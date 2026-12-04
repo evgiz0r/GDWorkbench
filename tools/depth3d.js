@@ -318,7 +318,7 @@ function tableVel(st, t) {
 function build(st, ctx, o = {}) {
   const out = [], add = a => { for (const x of a) out.push(x); }, { xOfT, tOfX, tb } = st, [t0, t1] = st.t;
   const C = (rgb, op) => ctx.channel(rgb, op ? { opacity: op } : {});
-  const pal = Object.assign({ room: [28, 22, 34], wall: [40, 32, 46], top: [176, 122, 70], grain: [156, 104, 58], edge: [214, 168, 112], front: [128, 84, 46], side: [96, 60, 32], leg: [82, 52, 28],
+  const pal = Object.assign({ room: [28, 22, 34], wall: [40, 32, 46], top: [176, 122, 70], grain: [156, 104, 58], edge: [214, 168, 112], front: [128, 84, 46], side: [96, 60, 32], leg: [82, 52, 28], legSide: [56, 34, 18],
     lane: [204, 156, 100], dash: [252, 244, 220], mark: [255, 120, 70] }, (require("./depththeme.js").get(o.theme) || {}).pal || {}, o.pal || {});
   const ch = {}; for (const [k, v] of Object.entries(pal)) ch[k] = C(v);
   ch.dark = C([16, 12, 18]); ch.kill = C([235, 40, 40]); ch.core = C([0, 0, 0], 0.7); ch.shade = C([0, 0, 0], 0.4);
@@ -349,8 +349,12 @@ function build(st, ctx, o = {}) {
   add([O(211, xL + 100, 70, { ch: ch.room, z: "T2", zo: -30, sx: 36, sy: 18, groups: [gCv] }), O(211, xL + 100, 250, { ch: ch.wall, z: "T2", zo: -29, sx: 36, sy: 3, groups: [gCv] })]);
   // the table: legs, top, its edge faces, grain along it
   const Lu = tb.Lu, Lv = tb.Lv;
-  for (const [u, v] of [[8, Lv - 8], [Lu - 8, Lv - 8], [Lu - 8, 8]]) { const a = Sw(u - 5, v, -tb.thick), b = Sw(u + 5, v, -tb.thick);
-    add(poly([[a[0], a[1] - tb.legs], [b[0], b[1] - tb.legs], b, a], ch.leg, "T2", -22, [gT])); }
+  // four legs as square posts (Evgeni 2026-12-04 on HouseAdventure: "the table is missing a leg"; the far-left one was never
+  // drawn and the rest were flat strips): far legs first, each a prism lit like the table, its top hidden under the table
+  for (const [u, v] of [[8, 8], [Lu - 8, 8], [8, Lv - 8], [Lu - 8, Lv - 8]])
+    add(prism(stw, [[u - 4, v - 4], [u + 4, v - 4], [u + 4, v + 4], [u - 4, v + 4]], tb.legs, -tb.thick - tb.legs, { front: ch.leg, side: ch.legSide || ch.leg }, "T2", v < Lv / 2 ? -24 : -22, [gT]));
+  // an apron under the top between the legs (Evgeni 2026-12-04: "a bit more details" in the 3D): a rail set 6 in from the edges
+  add(prism(stw, [[6, 6], [Lu - 6, 6], [Lu - 6, Lv - 6], [6, Lv - 6]], 9, -tb.thick - 9, { front: ch.leg, side: ch.legSide || ch.leg }, "T2", -21, [gT]));
   add(prism(stw, [[0, 0], [Lu, 0], [Lu, Lv], [0, Lv]], tb.thick, -tb.thick, { top: ch.top, front: ch.front, side: ch.side }, "T2", -20, [gT]));
   for (const v of [Lv * 0.2, Lv * 0.8]) add(poly([Sw(4, v - 0.6), Sw(Lu - 4, v - 0.6), Sw(Lu - 4, v + 0.6), Sw(4, v + 0.6)], ch.grain, "T2", -16, [gT]));
   add(poly([Sw(0, 0), Sw(Lu, 0), Sw(Lu, 1.6), Sw(0, 1.6)], ch.edge, "T2", -16, [gT]));
@@ -370,7 +374,10 @@ function build(st, ctx, o = {}) {
   // rule 7: the stand-ins, each where the path is when the real player gets there
   const hz = (u, v, s) => [[u - s, v - s], [u + s, v - s], [u + s, v + s], [u - s, v + s]];
   const solids = st.real.filter(r => r.kind === "solid").map(r => r.o).sort((a, b) => a.x - b.x), runs = [];
-  for (const b of solids) { const last = runs[runs.length - 1], top = b.y + 15; if (last && b.x - last.x1 <= 31 && Math.abs(last.top - top) < 1) last.x1 = b.x; else runs.push({ x0: b.x, x1: b.x, top }); }
+  // a column of blocks (a loaf two high, round 22) is ONE box as high as its top block: boxes per row stacked on one base drew
+  // two loaves inside each other (Evgeni 2026-12-04: "the 3d is wrong. i see through things i shouldnt")
+  const colTop = new Map(); for (const b of solids) colTop.set(b.x, Math.max(colTop.get(b.x) || -1e9, b.y + 15));
+  for (const b of solids.filter(b => colTop.get(b.x) === b.y + 15 && !runs.some(r => b.x >= r.x0 && b.x <= r.x1 && Math.abs(r.top - b.y - 15) < 1))) { const last = runs[runs.length - 1], top = b.y + 15; if (last && b.x - last.x1 <= 31 && Math.abs(last.top - top) < 1) last.x1 = b.x; else runs.push({ x0: b.x, x1: b.x, top }); }
   // themed stand-ins (tools/depththeme.js; Evgeni: "all objects are part of the 'theme', no simple blocks or spikes")
   const TH = require("./depththeme.js").get(o.theme), tenv = { stw, Sw, C, poly, prism };
   // things that FALL onto the path (o.fall = { t, secs, from: [dv, dh], window: [a, b] }; Evgeni: "after the cat jumped the

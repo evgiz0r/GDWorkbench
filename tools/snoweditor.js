@@ -36,17 +36,21 @@ function startAsBall(GD, levelStr) {
   for (const o of ob) o.y -= 30;
   return GD.serializeLevel({ header: hdr.replace(/kA2,\d+/, "kA2,2"), objects: ob });
 }
+// the song's beat grid as numbers only (knowledge/song_notes; Evgeni 2026-12-04: "lets add the beats to the layout and that i can turn off")
+function beatsOf(key) { try { const n = require("../knowledge/song_notes/" + key + ".json");
+  return { t0: n.t0, period: n.period, n: n.beats, down: n.downbeat || 0, hits: (n.impacts || []).filter(i => i[2] >= 0.5).map(i => +(+i[0]).toFixed(3)) }; } catch (x) { return null; } }
+
 function build(e, o = {}) {
   const out = o.out || path.join(ROOT, "local", "snoweditor"); fs.mkdirSync(path.join(out, "lib"), { recursive: true });
   const files = {};
   for (const f of LIBS) { fs.copyFileSync(path.join(ROOT, "lib", f), path.join(out, "lib", f)); files["lib/" + f] = "lib/" + f; }
-  fs.writeFileSync(path.join(out, "snow.js"), "// built by tools/snoweditor.js -- do not edit\nwindow.SNOW_ENTRY = " + JSON.stringify(e).replace(/</g, "\\u003c") + ";\n");
+  fs.writeFileSync(path.join(out, "snow.js"), "// built by tools/snoweditor.js -- do not edit\nwindow.SNOW_ENTRY = " + JSON.stringify(e).replace(/</g, "\\u003c") + ";\n" + "window.SNOW_BEATS = " + JSON.stringify(beatsOf(o.song || "custom_110798")) + ";\n");
   files["snow.js"] = "snow.js";
   let page = fs.readFileSync(path.join(__dirname, "snoweditor_page.html"), "utf8");
   page = page.replace("<!--LP-LIBS-->", LIBS.map(f => `<script src="lib/${f}"></script>`).join("\n") + `\n<script src="snow.js"></script>`);
   page += "\n" + fs.readFileSync(path.join(__dirname, "snippets", "refresh.html"), "utf8");
   fs.writeFileSync(path.join(out, "index.html"), page);
-  const pub = { file_path: path.join(out, "index.html"), root: out, files, capabilities: { db: {}, comments: {} },
+  const pub = { file_path: path.join(out, "index.html"), root: out, files, capabilities: { db: {}, comments: {}, assets: {} },
     description: "The Snow Games sketch: the layout editor with its 3D view on top, one level, every edit shown in 3D at once." };
   if (o.url) pub.url = o.url;
   fs.writeFileSync(path.join(out, "publish.json"), JSON.stringify(pub, null, 1));

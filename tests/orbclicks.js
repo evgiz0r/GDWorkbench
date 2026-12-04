@@ -8,8 +8,8 @@ const got = {}, solverCheck = [];
 for (const [key, mode] of [["my-mwz1637w", "cube"], ["flappy", "ufo"], ["my-mwz7nxue", "spider"], ["my-mwzejbmf", "robot"]]) {
   for (const seed of [1, 2, 3]) { const z = SG.make(key, { cols: 60, seed, tier: "normal", orbs: 0.6, orbKinds: ["Y", "B"] }), H = z.map.length;
     const c = q(key, z); assert(c.ok, `${key} seed ${seed}: plan with orbs dies at ${c.dieCol}`);
-    const z0 = SG.make(key, { cols: 60, seed, tier: "normal" }), c0 = q(key, z0), W = z.map[0].length, end = p => p.filter(x => x[0] > W - 1.5 && x[0] <= W).map(x => x[1]);
-    if ((z.orbClicks || []).length) { const a = end(c.path), b = end(c0.path); if (a.length && b.length) assert(Math.abs(a[a.length - 1] - b[b.length - 1]) < 1, `${key} seed ${seed}: exit moved ${b[b.length - 1]} -> ${a[a.length - 1]}`); }
+    const z0 = SG.make(key, { cols: 60, seed, tier: "normal" }), c0 = q(key, z0), W = z.map[0].length, W0 = z0.map[0].length, end = (p, w = W) => p.filter(x => x[0] > w - 1.5 && x[0] <= w).map(x => x[1]);
+    if ((z.orbClicks || []).length) { const a = end(c.path), b = end(c0.path, W0); /* each its own width: trimHead may cut either lead-in */ if (a.length && b.length) assert(Math.abs(a[a.length - 1] - b[b.length - 1]) < 1, `${key} seed ${seed}: exit moved ${b[b.length - 1]} -> ${a[a.length - 1]}`); }
     if ((z.orbClicks || []).length && mode !== "robot") solverCheck.push(z);
     for (const o of z.orbClicks || []) { got[mode] = (got[mode] || 0) + 1; assert(!(mode === "ufo" && o.kind === "Y"), `${key}: a yellow orb in the ufo only repeats its tap`); const m = z.map.slice(), li = H - 1 - o.row;
       assert(/[YOB]/.test(m[li][o.c]), `${key}: orb not on its cell`); m[li] = m[li].slice(0, o.c) + "." + m[li].slice(o.c + 1);

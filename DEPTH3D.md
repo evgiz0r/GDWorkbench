@@ -469,6 +469,88 @@ after i jump in )"; and "there is a music spike in the transition to the ball".
 - "lets make the 2 orb section a bit easier, 1 less hazard on each side": three things after each orb (was four); both
   orbs still needed (rules.js "orbs used").
 
+## Round 21 (Evgeni's 9 notes on the release, 2026-12-04)
+
+Every fix is in the builders (tools/tvscene.js, ballroom.js, depth3d.js, depthprops.js, scenes/story3d.js), none on the level.
+- "that hand is wierd it stays there forever, it should just come and click on that red button 1 second before the cloud
+  section ends": the person with the remote (tvscene `remote`, group gP) now waits under the view, rises 1.4 s before the
+  channel switch (o.channel 32.9, the clouds end 32.6), the thumb presses at the switch, and it sinks away 0.6 s after.
+- "the ball when it pops our of the tv it does some wierd teleporting between bottom to top": out of the TV GD's camera
+  glides from the ship's band to the ball's while the room was locked in x only, so the room slid up and down under the cut.
+  The room, its cover, the hop and the ball now ride the camera's height from the cut until it settles (ballroom `yHold`,
+  o.camAt = lib/camera.js on the saved route), shifted at the cut by the glide still to come. With make.js's zoom centring on
+  (the default) a lock already follows the view's centre, so the shift is the glide alone; the first try also took off the
+  zoom's 160 (1/z1 - 1/z0) and the room ended 53 units low (tools/focuscentre.js found it at the ending).
+- "the cat is ugly ... including the pc/keyboard": catParts (every cat: tables, TV, room) gains a light muzzle, chest and
+  socks, two tabby stripes, tapered ears, a dark-tipped tail (kind "light", CAT_COL.light); the room cat a face (slit pupils,
+  shine, nose, whiskers); the desk keys in rows, a mouse on a pad, two speakers.
+- "in the end the screen is not centered": the room is x-locked while the zoom is still 1.1, so the pan to the monitor used
+  the wrong zoom (genie `mid` now at zoomAt(tL)); measured off by 33.5 units (9-33% of the half view) before, 0 now.
+  **`node tools/focuscentre.js <level> --group <g>`**: a group's posed box against GD's view centre over the last 3 s
+  (OFFCENTRE past 8%); ballroom prints the monitor's focus group.
+- "the table is missing a leg": four square legs (prisms), far ones first, and an apron rail under the top.
+- "more things on the walls - medals, shelves with flowers": depthprops `wallKinds` 4 (a medal board: gold / silver / bronze
+  on ribbons, a name plate) and 5 (a shelf with three vases of flowers and a book), `wallEvery`.
+- "make things more organized ... a real family meal": depthprops `meal` (story3d both tables): a place setting every 64
+  units on each side (mat, plate with food, fork, knife, glass) and shared dishes along the middle (a roast, bottles, bread,
+  salad, a jug).
+- "the picture of the cat above the tv is ugly": a painted portrait (warm sky, round grey tabby head, green slit eyes, pink
+  ears and nose, whiskers, red collar with a bell).
+- Colour channels: the meal colours ran the tables into the TV's channels (and the TV into the signature's 973+). Effects
+  contexts take `share: true` now (one channel per colour; never for a channel a colour trigger changes: `o.own`), and
+  scenes/story3d.js throws on two parts sharing a channel, signature included: tables 500-723, tv 812-927, room 100-286.
+- Name "HouseAdventure" (no GDWB, Evgeni 2026-12-04) and the sign / description without Claude (PR 497). A renamed level is a
+  new level to GD: installing it adds "HouseAdventure" beside "HouseAdventure GDWB", and its Share makes a new upload.
+
+## Round 22 (Evgeni 2026-12-04, after round 21)
+
+- "it looks bad, the 3d doesnt make sense. lets get back to the easy 2 orb jumps": story3d drops `orbsNeeded` (orbneed's roof spike
+  and 4-high column stood as tall pillars on the table in 3D); the two spikes after each orb keep the orbs the easy way.
+- "add an extra height on that next longer block where we jump on the top": the loaf (18.0-18.7 s) is two blocks high.
+- "the dishes are too organized, and they are far from the table ... align like a real meal" + his sketch (plate, spoon, glass at the
+  table's edges): depthprops `meal` seats people at the far / near edge (one side or both, uneven gaps), the spoon beside the
+  plate, the glass beside it; shared dishes between the far seats and the lane, not in every slot.
+- "its not exactly what we see in game, we see the top of the screen" (the page's video cut the TV's top): the viewer's camera now
+  stops at GD's ground floor (cam y 0) when a camera offset would take it lower (`camFloor` in viewer/index.html; knowledge/camera_gd.md).
+- The GD name stays "HouseAdventure GDWB": the server refuses a rename of a shared level (PUBLISH.md), so Share updates ID 153374442.
+
+### The HouseAdventure layout page
+
+`node tools/videolayout.js` (default: GDLM 90) -> local/videolayout/house/: THE layout player on the level's gameplay only (1.3k of 82k objects;
+the deco and look-only triggers stripped, and the stripped level must play the saved route to the same tick), with the level's video
+(`tools/video.js --route --no-trail --fps 30 --size 960x540`: no trail / path line, Evgeni 2026-12-04 "can we not show the path on top video"; ~16 s render per 2 s in the cloud) on top that follows ▶ play, scrubs and clicks.
+💾 keep / marks / unkept edits as in the Snow Games editor. Page `link:houselayout`. Any level: `--video`, `--key`, `--title`.
+Open (Evgeni 2026-12-04: "its not updated as we change? its 6 min rerender every time?"): the video is a recording, so edits
+don't show in it; a whole re-render is ~6 min, a changed 2 s ~15 s. Next idea offered: draw the top view live in the page.
+
+## Round 23 (Evgeni 2026-12-04, on round 22 and the layout page)
+
+- "as the cat moves on the plates, they all fall on where it goes": depthprops `knockT` -- every table setting on the cat's run
+  (between its chase start and where it pounces, within 16 units of its lane) is drawn in its own group and falls off the near edge
+  as the cat passes (a hop, a drop to the floor, shards); settings in that range always sit at the near edge so the run reaches them.
+- "bit more detailed things on picture": napkin with a fold, fork with tines, plate rim shine, ice in the glass, grill marks on the roast.
+- "i see through things i shouldnt" (the two-high loaf drawn as two stacked rows): depth3d makes a column of blocks ONE box as high
+  as its top block (`colTop`), never one box per row.
+- "remove the skip where you can jump in the middle": story3d `orbsNeeded: "low"` -- orbneed's `--low` blockers are only floor
+  cells in the gap after the orb (singles, then pairs), so nothing tall stands on the table in 3D (round 22's pillars).
+- "the body is hanging of the ground": the TV watcher's shoulder slab reaches the screen bottom (tvscene).
+- "the ball teleports at around 47.61": the hand-over ball's camera lock was in seconds while the swap to the room's ball fires
+  by x, ~1.2 s later in the room's slow motion; the lock now runs 3 s past it (ballroom). Soft rule: a lock that must last
+  until an x-fired swap is timed on the slow-motion clock, or padded.
+- "i should get on the ramp, not from under it": shoes close the floor in front of the desk (ROOM.shoes 59.5, 59.75), so the
+  flip comes before the ramp's foot.
+- "make the spikes red so its clearer, with indicators where to jump" (the computer's mini level): red spikes with a dark rim and a
+  yellow chevron over each jump.
+
+## Round 24 (Evgeni 2026-12-04, his own edit on the house layout page)
+
+- He saved a layout in the page (db `layouts`, "the path clears"): the first bubble one column on (146), one run of five things
+  under both bubbles (146-150), nothing after the second. Five in a row should be past any plain jump, so both orbs needed by
+  themselves, we hoped. tools/orbneed.js: either orb ALONE carries the cube over the run (no blocker set changes that), none clears with neither. `orbsNeeded` off; he chose to keep it so.
+- "the strucuture is too high compared to other hazards height and their spike height" (the two-high loaf at 18.0-18.7 s, drawn
+  as a tall wall beside 1-high spikes in 3D): one block high now. Soft rule: in a 3D table scene a structure on the lane stands
+  no higher than the hazards round it unless the route rides on top of it.
+
 ## Snow Games: the 3D sketch (2026-12-03)
 
 Evgeni's idea (2026-12-03): a 3D "snow games" level in four events, sketched first "to see how the 3d feels".
@@ -551,6 +633,13 @@ levels/snow_games.gdlvl --key snowgames` (`link:snowlayout`).
 
 ### The Snow Games editor: one page, the layout editor with the 3D view on top (2026-12-03)
 
+**In GD: `tools/snowgd.js`** (2026-12-04) builds the 3D look into the level (snow lane, banks, flag poles, crash boards, a skier locked to the player, a 6 degree tilt from frame 1 behind a white start cover, a static camera chain on the lane's middle). Evgeni: views of the gameplay must be doable in GD (PREFERENCES.md); the editor's 3D view should be moved onto what snowgd.js does, not the other way round.
+
+**Spike walls cover every spike** (2026-12-04, "i keep dying to air" in the ship): runs are drawn along a spine through each column's
+mean, and a column whose members spread across the run gets a cross wall from its first to its last spike plus a post at each end
+(`hazRuns` -> `segs`, `posts`). Before, a spammed cluster's outer spikes (hidden, hitbox kept) were up to a cell off any drawing: 54 of
+377. tests/snoweditor.js fails on any hidden spike more than 8 units off a wall or post.
+
 Evgeni 2026-12-03: "these all layouts everywhere communicating on changes is impossible and the viewer sux always switches levels
 and if i click on edit by mistake its just a mess and jumps ... we open a new view for the 3d sketch, with a proper layout editor
 together with the 3d view on top of it". Page `link:snoweditor`, built by `node tools/snoweditor.js [--level <gdlvl | kept.json>]`
@@ -562,8 +651,25 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
 - The editor is THE layout player (LAYOUTPLAYER.md); the 3D view listens to its `draw` / `edit` / `check` events and redraws:
   the camera follows the player while it is in the editor's view, else the part he is looking at, so an edit shows at once.
 - The 3D view: ball / wave sections are seen from above (the editor's height = across the run, floor and roof rows = snow banks,
-  the hiker on skis turns smoothly toward the route, +-0.15 s smoothing, at most 360 deg/s); a ball after a cube and every other
+  the hiker on skis points along the movement: +-0.05 s window, up to 1440 deg/s, 2026-12-04); a ball after a cube and every other
   mode are side-on (height is height; roof spikes hang). Path green, dashed orange past an unsolved spot, red X where it dies.
+- The hiker is drawn 1.74x a block and stands taller (Evgeni 2026-12-04: "20% bigger, bit higher, we have room there"); the
+  📏 real size button (remembered per viewer) draws the player at its gameplay size instead: the hiker's skis one block long,
+  the side-view cube a full block ("an option so i see only the actual size of the gameplay").
+- The hiker's jacket shows the gravity, in the portals' colours: blue = normal, yellow = upside down (Evgeni 2026-12-04: "lets have
+  a blue and yellow shirts. according to our gravity"); the player's `draw` event carries `up` for it, also in 🎮 you play.
+- Every portal gate also lays a glowing strip of its colour on the snow under it: this camera sees a gate across the run edge-on,
+  so the thin frame alone vanished beside the path (Evgeni 2026-12-04: "the view is too thin of the portal ... too close to the
+  gameplay to be so unseen").
+- Top (sliding) sections have their own camera: the run goes DOWNHILL (tilt 0.62 rad, top to bottom) and shows about one GD
+  screen of run, 4 blocks back to 22 ahead (Evgeni 2026-12-04: "i want the sliding to be more from top to bottom i want to view
+  like i would see in the game not x5 screen"); side sections keep the wide left-to-right camera (`CAM` in lib/snow3d.js). The top
+  camera makes the lane FILL the frame: the banks run edge to edge on a gentle downhill (tilt 0.36 rad), the lane 62% of the
+  height, the lane's middle through the screen centre (lower, 0.68, for the perspective) with the hiker left of it, the run drawn as far as the frame shows (his sketch, 2026-12-04: "no gaps between
+  gameplay and map"; an earlier fit that framed the whole lane with snow around it left the play small). 🖥 game screen shows the 3D view as a 16:9 screen (▶ play, Esc back); previews for him are taken that way.
+- A republish of this page reloads it: hold it while he is active (lpwork / layouts written in the last 10 min) and ask first. The
+  work id is ONE fixed "snow" whatever the build bundles (a build-specific id once opened his 3-hour-old work over his newest
+  layout, 2026-12-04), and 💾 keep saves silently (no comment to Claude).
 - Open: no deco / colours from the real level yet (a plain snow look); a section's view is chosen by mode, not by his say.
 - Round 3 (Evgeni 2026-12-03): fences grey, low and sparse (posts every 3 blocks, one mid wire: "really close to those red flags in
   color. greyish for the fence would be better"); the hiker 1.45x ("the players is a bit bigger, while the barriers are a bit smaller");
@@ -571,3 +677,37 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
   slide tile (🧊, D block 1755) is a blue ice cushion (the wave slides it).
 - The start gate is a small hut over the lane the player starts on, with a sign above it showing a ball ("it looks like he sneaks
   on the side of the gate. make a smaller gate just in the bottom for him ... a textbox above it, with clear ball drawing").
+- Round 4 (Evgeni 2026-12-03): the 3D camera higher (TILT 0.17: "the path goes off screen bit too fast"); the start gate fixed
+  at the start (it rode the view's left edge: "the gate is stuck during gameplay"); seen from above, every portal is a small
+  gate like the start gate at its own place across the run, in its colour and named ("the gravity and the normal portals, in
+  the size of the first gate"); the ship flies across the run seen from above (x-y, the snow plane), the robot jumps in real
+  height (z) ("i wan the robot on the Z , and ship on the X Y"); a ship's along-run blocks are slide cushions (it slides block
+  faces by itself). Side-on sections have a track: a groomed lane with rails and a dashed centre line, the path drawn at the
+  player's feet on it and every hazard standing on it ("remember how we put a path in the house adventure ... the hazards
+  should be on there"). The track runs ON the blocks the path stands on, a strip per column at that block's top with a riser
+  between heights ("the track should go "on" the blocks not stay on the ground"); the player, the hazards (bold red spikes)
+  and the path are drawn over the see-through slabs, so nothing on a block top is hidden in the next block ("hazards should
+  be visible if they are on the top", "the robot is jumping wierd inside the blocks").
+- Every hazard has a glowing red ring on the ground under it; orbs are glowing poles of their colour (yellow, teal) with a ring
+  at the foot; portal gates are thin glowing outlines, mostly see-through, so they never hide the play (Evgeni 2026-12-04).
+- In a wave section the floor and roof edges glow red where they are blocks (touching them kills) and blue where a slide tile
+  lets the wave slide (Evgeni 2026-12-04).
+- The stripes end exactly on the field (per lane run, never over the banks); a crowd stands on the far bank only, just behind the
+  roof's fence (heights go up the screen, away from the lane, so no viewer covers the play): standing, sitting on a bench, holding a
+  sign, with a dog; cheering arms and signs bob every 0.25 s in two groups (GD: a move trigger per group). Shared code: lib/snow3d.js
+  `crowd` / `crowdParts`, built by tools/snowgd.js (Evgeni 2026-12-04: "some viewers cheering ... without obstructing the gameplay").
+- Next: fit the gameplay to Race around the World's beats; check the zoom framing in GD.
+- 0.5x and zoomed out (Evgeni 2026-12-04: "zooming a bit more out making the field bigger, us smaller. and playing on 0.5speed"):
+  his 12:23 layout at start speed 0.5x (header kA4 1) with the route re-planned by place (`tools/respeed.js`: 2 repairs, 26 s);
+  GD zoom 0.75 (lib/snow3d.js ZOOM_GD; whether GD's static camera keeps its aim centred at that zoom is unchecked), skier 0.8;
+  song Race around the World (Waterflame, NG 110798, CC BY-NC-SA) from 0 s (`snowgd.js --song 110798`, started 0.026 s in: lib/snow3d.js SONG_AT puts every input on its beat, `tools/snowbeats.js` checks), not fitted to
+  its beats yet.
+
+**Snow Games skier and scenery (2026-12-04, Evgeni: "for every movement, we want the skates to match the pattern on the game"; "our player ...
+face ... no eyes popping on top of the head"; "the current game mode on our shirt"; "some grass some flowers").** The skis are no longer
+the planned route's rotate chain: five pre-turned pairs (lib/snow3d.js `SKI_ANGLES`), one shown, picked by GD's event triggers (3604) on what
+the player does (`skiMap`: ball gravity 10 / 11 -> +-45, landings -> flat; wave push / release 21 / 22; ship boost 16 / 17, landings;
+swapped upside down), per stretch between mode / gravity changes (`skiSegments`, toggled on / off), a 0.1 s cross-fade (`SKI_FADE`).
+UNCHECKED in GD: that toggled-off spawn groups ignore events and that these event ids fire as named. The body is `skierParts()` (a profile
+looking down the run: goggles, nose, mouth only on that side), the chest badge `iconParts(mode)`, the crowd has faces / scarves / hats,
+`flora()` puts grass, flowers and stones outside the fences; the editor and tools/snowgd.js draw the same lists.

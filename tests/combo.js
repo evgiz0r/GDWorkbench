@@ -5,7 +5,7 @@ const SG = require("../tools/sectiongen.js"), PR = require("../lib/planreplay.js
 Object.assign(GD, require("../lib/difficulty.js"));
 const log = console.log; console.log = () => {};
 const rp = (z, o) => PR.replay(z, Object.assign({ GD, SJ }, o || {}));
-const mk = (k, tier, seed) => SG.make(k, { cols: 40, seed, tier, verify: false, replayer: rp, pageSim: true, window: false, blockers: 0.3, releaseWin: true });
+const mk = (k, tier, seed) => SG.make(k, { cols: 40, seed, tier, verify: false, replayer: rp, pageSim: true, calib: false /* the page has no tier_calib.json */, window: false, blockers: 0.3, releaseWin: true });
 const res = [];
 try {
   // one piece alone (the live check's way)

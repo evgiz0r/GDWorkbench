@@ -341,7 +341,7 @@ const INTERNAL = /\b\d{5,}\b|\bdB\b|\bBPM\b|\bb\d+\b|\bv\d+\b|\(the user\)|\bbea
 function checkDesc(desc, name) {
   if (desc.length > DESC_MAX) throw new Error(`description of "${name}" is ${desc.length} characters (GD's limit is about ${DESC_MAX}): write one or two short sentences for players in "desc", move notes to "notes"`);
   if (desc.length > DESC_TARGET) console.log(`   WARN description is ${desc.length} characters; aim for ${DESC_TARGET} or less (STYLE.md "Name and description")`);
-  const m = INTERNAL.exec([require("./signature.js").SIGN, ...require("./signature.js").OLD_SIGNS].reduce((d, t) => d.split(t).join(""), desc));
+  const m = INTERNAL.exec([...require("./signature.js").OLD_SIGNS, require("./signature.js").SIGN].reduce((d, t) => d.split(t).join(""), desc));
   if (m) console.log(`   WARN description reads like an internal note ("${m[0]}"): it is shown to players; notes go in "notes"`);
 }
 
@@ -519,7 +519,7 @@ function build(spec, specFile = "spec", opts = {}) {
     for (const e of o.entries(col)) objects.push(toObj(e, specFile));
     console.log(`   outro ${seed}: ${o.width} columns (${o.secs} s, no click) from column ${col}`);
   }
-  // The signature (tools/signature.js): quiet over the last 5 s, a human with a Claude wand, "Made by evgiz0r, with Claude".
+  // The signature (tools/signature.js): quiet over the last 5 s, a human with a Claude wand, "Made by evgiz0r".
   // On by default for every "GDLM ..." level (the user approved it for all, 2026-11-23); a spec opts out
   // with "signature": false. Its column: spec.signature.col, a scene's, else 3 blocks after the last gameplay object.
   let signCol = null, signEndX = null;
@@ -804,7 +804,7 @@ function make(specFile, specObj, opts = {}) {
   putStages(spec, level, ctx, Object.assign(["final"], { note: r && r.ok ? "beaten" : "not beaten", events: r && r.ok ? r.events : null }));
   buildIndex();
   if (obf && r && r.ok && !opts.orbPass) {
-    const ON = require("./orbneed.js"), t0 = Date.now(), b = ON.blockers(out);
+    const ON = require("./orbneed.js"), t0 = Date.now(), b = ON.blockers(out, undefined, { low: spec.orbsNeeded === "low" });
     for (const l of b.log) console.log("   orbsNeeded: " + l);
     console.log(`   orbsNeeded: checked in ${Math.round((Date.now() - t0) / 1000)} s`);
     if (b.add.length) { const old = fs.existsSync(obf) ? JSON.parse(fs.readFileSync(obf, "utf8")).objects || [] : [];

@@ -1,4 +1,4 @@
-// node tools/layoutstats.js [--runs 4] [--tiers easy,normal,...] [--cols 72] [--pieces 3] [--shard i/n] [--out dir] [--mirror dir: a copy of summary.md after each run] [--summary]
+// node tools/layoutstats.js [--doors off] [--runs 4] [--tiers easy,normal,...] [--cols 72] [--pieces 3] [--shard i/n] [--out dir] [--mirror dir: a copy of summary.md after each run] [--summary]
 //   -> HOW GOOD ARE TODAY'S GENERATED LAYOUTS, AND DO THEY HIT THE DIFFICULTY ASKED (Evgeni 2026-12-04: "whats the quality of
 //      the current layouts? and how much the difficulty matches per request? how many reverse/orbs ... some experiment on not
 //      that small layouts (besides the empty ones like entrance and hanging)").
@@ -65,11 +65,18 @@ function countsOf(map) { const DT = require("./designthemes.js"), S = DT.sampleO
 // one section: made as typebuild would, checked alone
 function section(type, mode, tier, seed, o) {
   const SG = require("./sectiongen.js"), GC = require("./gencheck.js"), FC = require("./freeclicks.js");
-  const ud = mode === "cube-ud" || (o.ud && FLYING.has(mode)), gt = genTier(type, mode, tier, ud), m = mode === "cube-ud" ? "cube" : mode;
-  const gopts = { cols: o.cols, seed, tier: gt, ud, ...(ud && m === "ufo" ? { reverse: true } : {}), speed: 1, window: false, blockers: BLOCK_SHARE[gt] ?? 0,
+  const ud = mode === "cube-ud" || (o.ud && FLYING.has(mode)), gt0 = genTier(type, mode, tier, ud), m = mode === "cube-ud" ? "cube" : mode;
+  // a measured tier (tools/tiercalib.js): the numeric tier for the tier ASKED; o.calib === false = the old downshifts
+  const cd = o.tierNum == null && o.calib !== false ? SG.calibTier(type, tier, mode === "cube-ud") : null, gt = gt0;   // the knobs (orbs, blockers, quick flips) stay the tier's: orbs and gravity by tier are rules of their own (2026-12-04: the calibrated tier's knobs halved the orbs)
+  // o.tierNum (tools/tiercalib.js): the generator's numeric tier as given (no calibration, no ease), the knobs still by `tier`
+  const gopts = { cols: o.cols, seed, tier: o.tierNum != null ? o.tierNum : cd != null ? cd : gt, ...(o.tierNum != null || cd != null ? { ease: false, calib: false } : {}), ud, ...(ud && m === "ufo" ? { reverse: true } : {}), speed: 1, window: false, blockers: BLOCK_SHARE[gt] ?? 0,
     quickFlip: QUICK_FLIP[gt] ?? 0, orbs: ORB_RATE[gt] ?? 0.3, orbKinds: ORB_KINDS_T(gt), releaseWin: true, ...(type === "wave" ? { gap: 7, grav: false } : {}) };
-  const row = { type, mode, tier, gt, ud, seed };
-  let z; try { z = quiet(() => SG.make(type, gopts)); } catch (e) { row.err = String(e.message).slice(0, 100); return { row }; }
+  const row = { type, mode, tier, gt, ud, seed, ...(cd != null ? { d: cd } : {}) };
+  // LEGO DOORS (lib/combo.js aim): o.door = the row the section before leaves at; this one is made to come in there
+  let z; try { if (o.door != null) { const C = require("../lib/combo.js"), SJ = require("../lib/scenejoin.js");
+      const a = quiet(() => C.door(e => SG.make(type, Object.assign({}, gopts, { entry: e })), o.door, type, SJ, o.off)); z = a.z; row.door = { at: o.door, got: a.got, miss: a.miss, raised: a.raised || 0 }; }
+    else z = quiet(() => SG.make(type, gopts));
+    if (o.doors && z && z.map) { z = require("../lib/combo.js").trim(z); if (z.trimmed) row.trimmed = z.trimmed; } } catch (e) { row.err = String(e.message).slice(0, 100); return { row }; }
   if (!z || !z.map || !(z.presses || []).length) { row.flags = ["noplan"]; return { row, z: null }; }
   z.key = type; const c = countsOf(z.map); Object.assign(row, { orbs: c.orbs, pads: c.pads, grav: c.grav, rows: z.map.length, cols: z.map[0].length });
   const st = {}; let f = {}; try { f = quiet(() => GC.checkPiece(z, gt, st)); } catch (e) { f = { error: { why: e.message } }; }
@@ -104,17 +111,25 @@ function run(tier, idx, o) {
   for (let k = 0; k < o.pieces; k++) { const [mode, types] = MODES[(idx * o.pieces + k + TIERS.indexOf(tier)) % MODES.length];
     const seed = 1 + idx * 7 + k * 101 + TIERS.indexOf(tier) * 13, type = types[(idx + k) % types.length];
     const ud = FLYING.has(mode) && tier !== "easy" && tier !== "normal" && (flyK++ % 2 === 1);   // songplan: every 2nd flying section
-    let s; try { s = section(type, mode, tier, seed, { cols: o.cols, ud }); } catch (e) { s = { row: { type, mode, tier, err: String(e.message).slice(0, 100) } }; }
+    const prevOk = k > 0 && zs.length && out.secs[k - 1] && !out.secs[k - 1].dies && !out.secs[k - 1].err && (out.secs[k - 1].flags || []).indexOf("noplan") < 0;
+    const door = o.doors !== false && prevOk ? C.doorOf(zs[zs.length - 1], SJ, "exit") : null;
+    let s; try { s = section(type, mode, tier, seed, { cols: o.cols, ud, door, doors: o.doors !== false, off: o.off || (o.off = {}) }); } catch (e) { s = { row: { type, mode, tier, err: String(e.message).slice(0, 100) } }; }
     out.secs.push(s.row); if (s.z && !s.row.dies) zs.push(s.z); }
   // the run joined (only the sections whose plan clears alone)
   if (zs.length >= 2) try {
-    const Cb = quiet(() => C.buildN(zs, { GD, SJ, PR })); let r = quiet(() => C.play(Cb, GD)), fixes = 0;
+    const Cb = quiet(() => C.buildN(o.doors !== false ? C.level(zs, SJ) : zs, { GD, SJ, PR })); let r = quiet(() => C.play(Cb, GD)), fixes = 0;
     for (let g = 0; g < zs.length && !r.ok && r.where === "join"; g++) { const f = quiet(() => C.fixJoin(Cb, GD, { join: r.join })); if (!f.events) break; Cb.events = Cb.events.concat(f.events).sort((p, q) => p.tick - q.tick); fixes++; r = quiet(() => C.play(Cb, GD)); }
     out.combo = { pieces: zs.length, ok: r.ok, where: r.ok ? null : r.where, joinFixes: fixes, seconds: +r.seconds.toFixed(1) };
-    if (r.ok) { const pace = C.pace(Cb); out.combo.across = (pace.joins || []).map(q => q.across);
+    let pace = {}; if (r.ok) { pace = C.pace(Cb); out.combo.across = (pace.joins || []).map(q => q.across);
       try { const d = quiet(() => GD.difficulty(Cb.world, { events: Cb.events }, { raw: true, route: false })), v = d.v2 || {};
         out.combo.v2 = +(v.score || 0).toFixed(3); out.combo.rate = +((v.score || 0) / r.seconds).toFixed(4); out.combo.label = labelOfRate(out.combo.rate); out.combo.peak = peakLabel(out.combo.rate); } catch (e) {}
-      try { out.combo.skips = quiet(() => C.skips(Cb, GD)).length; } catch (e) {}
+      try { const sk = quiet(() => C.skips(Cb, GD)); out.combo.skips = sk.length; out.combo.skipAt = sk.map(q => q.side); } catch (e) {}
+      // THE JOINS IN DETAIL (Evgeni 2026-12-04, his lego sketch: "how are we not just connecting two sections like legos"):
+      // per join the no-click columns it is made of -- the section before's tail, the join's own columns, the next one's head --
+      // the heights it has to bridge (exit floor / row vs entry floor) and whether the mode changes
+      out.combo.joins = Cb.secs.slice(1).map((R, i) => { const L = Cb.secs[i], ea = SJ.edgesOf(zs[i]), eb = SJ.edgesOf(zs[i + 1]), pj = (pace.joins || [])[i] || {};
+        return { modes: L.mode + ">" + R.mode, tail: ea.exit && ea.exit.tail, cols: R.x0 - L.x1, head: eb.entry && eb.entry.head, across: pj.across,
+          exitFloor: ea.exit && ea.exit.floor, exitRow: ea.exit && ea.exit.row, entryFloor: eb.entry && eb.entry.floor }; });
       try { const N = require("./needs.js"), fnd = quiet(() => N.find(GD, { objects: Cb.objects, header: Cb.header }, Cb.events, { skip: ["lastclick"] }));
         const cnt = {}; for (const q of fnd.list || []) if (!q.error) cnt[q.kind] = (cnt[q.kind] || 0) + 1; out.combo.needs = cnt; } catch (e) { out.combo.needsErr = String(e.message).slice(0, 80); }
       if (o.keep) { out.combo.level = C.levelStr(Cb, GD); out.combo.events = Cb.events; } } } catch (e) { out.combo = { err: String(e.message).slice(0, 100) }; }
@@ -159,6 +174,16 @@ function summary(rows, total) {
       `Skippable presses: ${okR.reduce((a, r) => a + (r.combo.skips || 0), 0)} in ${okR.length} runs (runs with any: ${okR.filter(r => r.combo.skips).length}).`,
       `Fixer findings (tools/needs.js, never patched): ${Object.entries(nd).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}; runs with any: ${okR.filter(r => Object.keys(r.combo.needs || {}).length).length}.`,
       `No-click time across joins: median ${med(acr) ?? "-"} s, over 1.4 s: ${acr.filter(x => x > 1.4).length} of ${acr.length}.`); }
+  // 4b. the joins in detail: what a no-click gap across a join is made of (columns at 1x: 10.4 a second)
+  const JJ = rows.filter(r => r.combo && r.combo.joins).flatMap(r => r.combo.joins);
+  if (JJ.length) { const sk = rows.filter(r => r.combo && r.combo.skipAt).flatMap(r => r.combo.skipAt), sc = {};
+    for (const w of sk) sc[/^[A-Z]$/.test(w) ? "in a section" : w] = (sc[/^[A-Z]$/.test(w) ? "in a section" : w] || 0) + 1;
+    const row = (name, R) => `| ${name} | ${R.length} | ${med(R.map(q => q.tail)) ?? "-"} | ${med(R.map(q => q.cols)) ?? "-"} | ${med(R.map(q => q.head)) ?? "-"} | ${med(R.map(q => q.across)) ?? "-"} | ${R.filter(q => q.across > 1.4).length} |`;
+    const mc = q => q.modes.split(">")[0] !== q.modes.split(">")[1];
+    L.push("", "## Joins in detail", "", "Columns at 1x (10.4 a second). tail = the section before's columns after its last press, cols = the join's own columns, head = the next section's columns before its first press.", "",
+      "| joins | n | tail | join cols | head | across s (median) | over 1.4 s |", "|---|---|---|---|---|---|---|",
+      row("all", JJ), row("mode change", JJ.filter(mc)), row("same mode", JJ.filter(q => !mc(q))), "",
+      `Skippable presses by where they are: ${Object.entries(sc).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}.`); }
   // 5. worst
   const bad = []; for (const s of S) { if (s.dies) bad.push(`- ${s.tier} ${s.mode} (${s.type} seed ${s.seed}): plan dies at col ${s.dies.col} ${s.dies.why || ""}`); else if ((s.st || {}).gapS > 2.5) bad.push(`- ${s.tier} ${s.mode} (${s.type} seed ${s.seed}): ${s.st.gapS} s with no click`); }
   L.push("", "## Worst sections", "", ...bad.slice(0, 25), "");
@@ -168,7 +193,7 @@ module.exports = { run, section, summary, labelOfRate, peakLabel, MODES, TIERS }
 
 if (require.main === module) {
   const OUT = path.resolve(arg("out", path.join(ROOT, "local", "layoutstats"))), RES = path.join(OUT, "results.jsonl"), SUM = path.join(OUT, "summary.md");
-  const tiers = arg("tiers", TIERS.join(",")).split(","), RUNS = +arg("runs", 4), o = { cols: +arg("cols", 72), pieces: +arg("pieces", 3), keep: true };
+  const tiers = arg("tiers", TIERS.join(",")).split(","), RUNS = +arg("runs", 4), o = { cols: +arg("cols", 72), pieces: +arg("pieces", 3), keep: true, doors: arg("doors", "on") !== "off" };
   const [si, sn] = (arg("shard", "0/1")).split("/").map(Number), total = tiers.length * RUNS;
   fs.mkdirSync(OUT, { recursive: true });
   const read = () => fs.existsSync(RES) ? fs.readFileSync(RES, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)) : [];

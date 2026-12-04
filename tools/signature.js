@@ -32,13 +32,15 @@
 //               the animation follows the beats the player hears while running up to the signature
 // opts.period   seconds per beat (default 0.5)
 // opts.group0   first free group (default 960; it uses 5)
-// opts.text / opts.text2 / opts.text3  the lines (default "MADE BY EVGIZ0R" / "with Claude" / "GDWorkbench"; text3 false = none)
+// opts.text / opts.text2 / opts.text3  the lines (default "MADE BY EVGIZ0R" / none / "GDWorkbench"; text3 false = none).
+//               Since 2026-12-04 no "with Claude" line and no Claude spark by default (opts.badge true brings the spark back).
 // Checked in our GD-art render (tools/shoot.js); GD's font is approximated there. In the game the text is
 // GD's own font (as the user's screenshot shows).
 "use strict";
-const SIGN = "Made by evgiz0r, with Claude";
+// Evgeni 2026-12-04: "remove Claude and AI from descriptions and sign, just keep the GDWorkbench"
+const SIGN = "Made by evgiz0r";
 const WORKBENCH_LINE = "GDWorkbench";   // the sign's small third line (opts.text3; false = none)
-const OLD_SIGNS = ["Made by Claude (and some humans)"];   // replaced in a description by describe()
+const OLD_SIGNS = ["Made by evgiz0r, with Claude", "Made by humans, with Claude", "Made by Claude (and some humans)"];   // replaced in a description by describe()
 const PX = 6, BLOCK = 211;
 // the pair, top row first, 19 pixels wide. Robot (left): d antenna, e eyes and c chest lights (glow),
 // h head / b body / a arms (metal), k mouth (dark), l legs and feet (dark metal). Human (right): r hair,
@@ -148,15 +150,16 @@ function signature(opts = {}) {
   for (const [dx, dy] of [[0, 0], [-4, 4], [4, 4], [0, 8]]) o(211, cx + dx, headY + dy, Object.assign(both(CH.spark), { 24: "3", 25: "9", 32: r3(4 / 30), 57: String(G.spark) }));
   // two lines above: the name big in gold, the humans smaller in white
   const ty = top + 2.8 * 30 + 26;
-  const lines = [{ str: opts.text || "MADE BY EVGIZ0R", y: ty + 22, scale: 0.62, ch: CH.text }, { str: opts.text2 || "with Claude", y: ty, scale: 0.5, ch: 1011 }];
-  if (opts.text3 !== false) lines.push({ str: opts.text3 || WORKBENCH_LINE, y: ty - 17, scale: 0.45, ch: 1011 });
+  const lines = [{ str: opts.text || "MADE BY EVGIZ0R", y: ty + 22, scale: 0.62, ch: CH.text }];
+  if (opts.text2) lines.push({ str: opts.text2, y: ty, scale: 0.5, ch: 1011 });
+  if (opts.text3 !== false) lines.push({ str: opts.text3 || WORKBENCH_LINE, y: opts.text2 ? ty - 17 : ty, scale: 0.45, ch: 1011 });
   out.push(...plate(lines, cx, CH, {}));
   for (const l of lines) o(914, cx, l.y, Object.assign(both(l.ch), { 24: "11", 25: "8", 32: r3(l.scale),
     31: Buffer.from(l.str).toString("base64").replace(/\+/g, "-").replace(/\//g, "_") }));
   // the Claude spark crowning the sign (the user, 2026-11-24: "add such icon also in the sign in the end of the level"):
   // a round terracotta badge with 12 cream rays, 2 blocks, above the gold title; it hops with the spark group on the beat.
   // Private levels only for now: the spark evokes Anthropic's Claude mark (ART.md "Claude icons").
-  if (opts.badge !== false) {
+  if (opts.badge === true) {
     const CI = require("../lib/claude_icons.js"), PA = require("../lib/pixelart.js");
     const b = PA.toObjects(CI.badge(24), { x: cx, y: ty + 20 + 48, px: 2.5, anchor: "center", z: "B1", zo: 10, groups: [G.spark],
       ch: { outline: CH.outline, body: CH.claude, shade: CH.claude2, mark: CH.claudeRay } });
@@ -199,6 +202,8 @@ function overlay(opts = {}) {
   // v2 (Evgeni, 2026-11-28: "tune down the joke ... made by humans, but with claude, and somehow a wand a human holds";
   // "its like its empowering the human, not replacing"): ONE figure, the human, holding up a wand whose tip is the Claude
   // spark; "MADE BY EVGIZ0R" over "with Claude" over a small "GDWorkbench". No robot: Claude is the tool in the human's hand.
+  // v3 (Evgeni 2026-12-04: "remove Claude and AI from descriptions and sign, just keep the GDWorkbench"): no "with Claude"
+  // line and no Claude spark; the wand ends in a plain star, "MADE BY EVGIZ0R" over "GDWorkbench" (opts.text2 / badge: true = old).
   // On top of the play (Evgeni 2026-11-30: "we need the signs above the gameplay ( the blocks sometimes hide them )"): the figure
   // and spark on T3, the words on T4 -- blocks and spikes draw on T1 (textcover.js COVERED).
   const { CH, RGB } = channelsOf(opts), sc = opts.scale || 0.7, secs = opts.secs == null ? 5 : opts.secs;
@@ -220,25 +225,27 @@ function overlay(opts = {}) {
   Object.assign(out[out.length - 1], { rot: +ang.toFixed(2) });
   o(211, (hand[0] + tip[0]) / 2, (hand[1] + tip[1]) / 2, Object.assign(both(CH.light), { 24: "3", 25: "6", 128: r3(2 * sc / 30), 129: r3((len - 3) / 30), 57: String(G) }));
   Object.assign(out[out.length - 1], { rot: +ang.toFixed(2) });
-  if (opts.badge !== false) {
+  if (opts.badge === true) {
     const CI = require("../lib/claude_icons.js"), PA = require("../lib/pixelart.js");
     const b = PA.toObjects(CI.badge(24), { x: tip[0], y: tip[1], px: 1.1 * sc, anchor: "center", z: "T3", zo: 10, groups: [G],
       ch: { outline: CH.outline, body: CH.claude, shade: CH.claude2, mark: CH.claudeRay } });
     out.push(...b.objects);
   }
+  else o(211, tip[0], tip[1], Object.assign(both(CH.spark), { 24: "3", 25: "10", 32: r3(9 * sc / 30), 6: "45", 57: String(G) }));   // a plain star at the tip
   for (const [dx, dy, s] of [[-18, 4, 3], [17, 10, 2.5], [10, 21, 2], [19, -9, 2], [-15, -12, 2.5]])
     o(211, tip[0] + dx * sc, tip[1] + dy * sc, Object.assign(both(CH.spark), { 24: "3", 25: "9", 32: r3(s * sc / 30), 6: "45", 57: String(G) }));
-  // the words: what it is (made by evgiz0r) big, how (with Claude) small, over the figure
+  // the words: who made it (made by evgiz0r) big, the tool (GDWorkbench) small, over the figure
   // sizes on screen at the default scale 0.7: 0.6 / 0.48 / 0.45 (text_design.md: nothing under 0.45; textcover.js SMALL), one
   // plate behind all three (loosetext.js LOOSE), plate T3 under the words T4, both over the play (textcover.js COVERED)
   const lines = [{ str: opts.text || "MADE BY EVGIZ0R", y: base + 146 * sc, scale: 0.86 * sc, ch: CH.text },
-    { str: opts.text2 || "with Claude", y: base + 122 * sc, scale: 0.69 * sc, ch: 1011 }];
-  // a small third line, the tool's name, matching the -GDWB upload names (Evgeni 2026-11-29: "yes" to a GDWorkbench line)
-  if (opts.text3 !== false) lines.push({ str: opts.text3 || WORKBENCH_LINE, y: base + 101 * sc, scale: 0.645 * sc, ch: 1011 });
+  ];
+  if (opts.text2) lines.push({ str: opts.text2, y: base + 122 * sc, scale: 0.69 * sc, ch: 1011 });
+  // the tool's name (Evgeni 2026-11-29: "yes" to a GDWorkbench line; 2026-12-04: it replaces "with Claude")
+  if (opts.text3 !== false) lines.push({ str: opts.text3 || WORKBENCH_LINE, y: base + (opts.text2 ? 101 : 120) * sc, scale: 0.645 * sc, ch: 1011 });
   out.push(...plate(lines, cx, CH, { group: G }));
   // the GDWorkbench mark left of its line, the line's height, on the words' layer (opts.mark false = none)
   if (opts.text3 !== false && opts.mark !== false) {
-    const l3 = lines[2], hh = 42 * l3.scale, w3 = l3.str.length * 25 * l3.scale * 0.8;
+    const l3 = lines[lines.length - 1], hh = 42 * l3.scale, w3 = l3.str.length * 25 * l3.scale * 0.8;
     const m = require("../lib/pixelart.js").toObjects(benchGrid(), { x: cx - w3 / 2 - hh / 2 - 3, y: l3.y + 1 * sc, px: hh / 16, anchor: "center",
       z: "T4", zo: 8, groups: [G], ch: { ink: 1011, acc: CH.shirt } });
     out.push(...m.objects);

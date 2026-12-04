@@ -93,7 +93,7 @@ function context(o) {
   const at = t => { const i = Math.round(t * TPS); return i < 0 ? p[0] : i < p.length ? p[i] : null; };
   const xAt = t => { const s = at(t); return s ? s.x : last.x + (t * TPS - p.length + 1) * v / TPS; };
   const yAt = t => { const s = at(t); return s ? s.y : last.y; };
-  let nextGroup = o.group0 || 2001, nextCh = o.ch0 || 800;
+  let nextGroup = o.group0 || 2001, nextCh = o.ch0 || 800; const ch0 = nextCh, shareCh = o.share ? new Map() : null;
   const chans = {}, hidden = new Set(), off = new Set();
   const ctx = {
     path: p, grid: g, xAt, yAt, v, pal: palette(o.hue), setHue(h) { this.pal = palette(h); },
@@ -108,7 +108,12 @@ function context(o) {
     // a colour channel of the effects', defined in the header; blend = additive (glows)
     // v6 FamilyGuard: its scene ran from 860 into the signature's 973-989 and the ship's clouds came out in the sign's
     // colours; a context that runs into them says so loudly
-    channel(rgb, o = {}) { const ch = nextCh++; if (ch === 973) console.warn(`!!! effects context: colour channels ran into the signature's 973-989 (from ch0 ${o.ch0 || 800}): start lower`); chans[ch] = { rgb, blend: !!o.blend, opacity: o.opacity ?? 1 }; return ch; },
+    // a context made with share: true hands out ONE channel per colour (rgb + blend + opacity): HouseAdventure's tables, TV and
+    // room ran out of GD's 999 channels with one per call (2026-12-04, the family-meal tables); never share a channel a colour
+    // trigger will change -- pass o.own for those
+    channel(rgb, o = {}) { const key = shareCh && !o.own ? `${(rgb || []).join(",")}|${!!o.blend}|${o.opacity ?? 1}` : null;
+      if (key && shareCh.has(key)) return shareCh.get(key);
+      const ch = nextCh++; if (key) shareCh.set(key, ch); if (ch === 973) console.warn(`!!! effects context: colour channels ran into the signature's 973-989 (from ch0 ${ch0}): start lower`); chans[ch] = { rgb, blend: !!o.blend, opacity: o.opacity ?? 1 }; return ch; },
     hideAtStart: gr => { hidden.add(gr); return gr; },     // alpha 0 from the first tick
     offAtStart: gr => { off.add(gr); return gr; },         // toggled off from the first tick
     // behind the start, so it acts on load: at x + 3 GD drew the group on the first frames (Evgeni 2026-11-28, held items

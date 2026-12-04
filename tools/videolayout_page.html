@@ -1,0 +1,96 @@
+<!-- A LEVEL'S LAYOUT WITH ITS VIDEO ON TOP, built by tools/videolayout.js: one level, its video above (as the game look draws it),
+     THE layout player under it (lib/layoutplayer.js); the video follows the player. Evgeni 2026-12-04: "can you add a similar to the
+     snow games artifact here just for the house ( layout + video on top )". Made from tools/snoweditor_page.html. -->
+<title>__TITLE__ layout</title>
+<style>
+:root{--bg:#0e0828;--pn:#160d33;--ln:#3b2f73;--tx:#e8e4ff;--dim:#8b84b8;--ac:#3dffb0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+/* HOVER ON EVERY BUTTON (tools/snippets/hover.css) */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 150px 6px 16px;border-bottom:1px solid var(--ln)}
+.top h1{font-size:16px;margin:0;color:var(--ac)}
+button{font:13px system-ui;padding:4px 9px;border-radius:7px;border:1px solid var(--ln);background:#241a52;color:var(--tx);min-height:30px}
+button:disabled{opacity:.5}
+.ds{color:var(--dim);font-size:12px}
+.main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:8px;padding:8px 16px 10px}
+.stage{min-height:0;display:grid;grid-template-rows:minmax(140px,48%) minmax(0,1fr);gap:6px}
+.v3{position:relative;min-height:0;border-radius:10px;overflow:hidden;background:#000}
+.v3 video{display:block;width:100%;height:100%;object-fit:contain}
+.v3 .none{color:var(--dim);padding:12px}
+.v3.folded{display:none}.stage.no3d{grid-template-rows:minmax(0,1fr)}
+#lpView{min-height:0;height:100%}
+.side{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.band{background:var(--pn);border-radius:10px;padding:2px 12px}
+.fold-h{font-size:14px;margin:8px 0;display:flex;align-items:center;gap:8px;user-select:none}
+.fold-h::before{content:"▾";color:var(--dim);width:10px}.band.folded .fold-h::before{content:"▸"}.band.folded>.bd{display:none}
+.bd{padding-bottom:8px}.side p{margin:4px 0;font-size:13px}
+@media (max-width:800px){.top{padding:6px 10px;padding-right:150px}.main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;padding:6px 10px}.side{max-height:30vh}}
+</style>
+<div class="top"><h1>🏠 __TITLE__ layout</h1><span class="ds" id="snSrc"></span>
+  <button id="sn3d" title="show / hide the video">🎬 video</button>
+  <button id="snKeep" disabled title="saves this layout as a NEW kept version (db collection layouts) and tells Claude; older versions stay">💾 keep</button><span class="ds" id="snKeepSt"></span></div>
+<div class="main"><div class="stage" id="snStage"><div class="v3" id="snV3"><video id="vl" muted playsinline preload="auto" src="video.mp4"></video></div><div id="lpView"></div></div>
+  <div class="side">
+    <div class="band" data-fold="sn-marks"><h2 class="fold-h" role="button" tabindex="0">📍 Marks</h2><div class="bd">
+      <div id="lpMarks"></div><p><button id="lpSend" title="sends every mark not sent yet">📨 send to Claude</button> <span class="ds" id="lpSendSt"></span></p></div></div>
+    <div class="band folded" data-fold="sn-help"><h2 class="fold-h" role="button" tabindex="0">How it works</h2><div class="bd">
+      <p>One level only. The layout is the lower part (gameplay only, no deco); the video above is the level as built, and follows it: ▶ play plays both, a scrub or a click on the path moves the video to the same moment.</p>
+      <p>The video shows the level as built. Your edits change the layout, not the video: keep them and Claude rebuilds.</p>
+      <p>Tools under the layout: ✋ move, 📍 mark, block / spike / orb / pad / 🌀 portal paint cells, 🧽 erase. Right drag pans with any tool. Esc goes back to ✋ move.</p>
+      <p>Every edit re-checks the path. 🧭 finds a path when you ask; "auto" is off. ↶ undo. Your edits stay when the page reloads.</p>
+      <p>💾 keep saves a new version for Claude; it never overwrites an older one.</p>
+</div></div>
+  </div></div>
+<!--LP-LIBS-->
+<script>
+(function () {
+  const $ = id => document.getElementById(id), E0 = window.VL_ENTRY, KEY = window.VL_KEY || "vl", K = "videolayout:" + KEY + ":view";
+  const ls = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, lss = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const VIEW = Object.assign({ folds: {}, no3d: false }, ls(K, {})), saveView = () => lss(K, VIEW);
+  const hm = iso => { try { return new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (x) { return ""; } };
+  for (const b of document.querySelectorAll("[data-fold]")) { if (VIEW.folds[b.dataset.fold] != null) b.classList.toggle("folded", VIEW.folds[b.dataset.fold]);
+    const h = b.querySelector(".fold-h"); const go = () => { b.classList.toggle("folded"); VIEW.folds[b.dataset.fold] = b.classList.contains("folded"); saveView(); };
+    h.onclick = go; h.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; }
+  const show3d = () => { $("snV3").classList.toggle("folded", VIEW.no3d); $("snStage").classList.toggle("no3d", VIEW.no3d); $("sn3d").classList.toggle("on", !VIEW.no3d); };
+  $("sn3d").onclick = () => { VIEW.no3d = !VIEW.no3d; saveView(); show3d(); setTimeout(() => { LP.fit && LP.fit(); }, 30); }; show3d();
+
+  // the editor: ONE fixed work id, so an edit not kept yet comes back whatever version opens
+  const LP = window.LayoutPlayer.mount($("lpView"), { key: "videolayout-" + KEY, marks: "marks" });
+  window.LP = LP; LP.bindList($("lpMarks"));
+  // the video follows the player: playing -> the video plays at the player's speed (re-synced past 0.15 s of drift); still ->
+  // every draw seeks it to the player's moment
+  const VD = $("vl"); let vOk = true, playing = false, lastF = { t: 0 };
+  VD.onerror = () => { vOk = false; $("snV3").innerHTML = '<div class="none">no video in this build</div>'; };
+  if (VD.error) VD.onerror();
+  const parse = () => {}, redraw = () => {};
+  LP.on("play", on => { playing = !!on; if (!vOk) return; if (on) { try { VD.currentTime = lastF.t || 0; } catch (e) {} VD.play().catch(() => {}); } else VD.pause(); });
+  LP.on("draw", f => { lastF = f; if (!vOk || VIEW.no3d || !(VD.readyState >= 1)) return; const d = Math.abs((VD.currentTime || 0) - f.t);
+    if (playing ? d > 0.15 : d > 0.02) try { VD.currentTime = Math.max(0, Math.min(f.t, (VD.duration || 1e9) - 0.01)); } catch (e) {} });
+  LP.on("edit", () => { $("snKeep").disabled = false; $("snKeepSt").textContent = "edited, not kept yet"; });
+  LP.on("discard", () => { $("snKeep").disabled = true; $("snKeepSt").textContent = ""; });
+
+  // the database: the newest kept version opens
+  const dbP = window.claude && window.claude.use ? Promise.race([window.claude.use("db").catch(() => null), new Promise(r => setTimeout(() => r(null), 10000))]) : Promise.resolve(null);
+  let base = E0;
+  async function start() { const DB = await dbP; let docs = [];
+    if (DB) try { docs = (await DB.collection("layouts").get()).docs.map(d => Object.assign({ id: d.id }, JSON.parse(JSON.stringify(d.data())))).filter(d => d.level && d.name === E0.name); } catch (x) {}
+    docs.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const d = docs[0]; if (d && (!E0.at || String(d.at) >= String(E0.at))) base = { name: E0.name, file: d.file || E0.file, level: d.level, events: d.events || E0.events, at: d.at, keptId: d.id };
+    $("snSrc").textContent = base.keptId ? `kept ${hm(base.at)}` : (base.at ? `your edit of ${hm(base.at)}` : "as built");
+    await LP.load(Object.assign({ workId: E0.workId || KEY }, base));   // a new bundled base (his work folded in) gets a new work id, so an older work doc never lands on it
+    if (LP.state.edited) { $("snKeep").disabled = false; $("snKeepSt").textContent = "your edits are back, not kept yet"; }
+    parse(); redraw(); }
+  $("lpSend").onclick = async () => { $("lpSendSt").textContent = "sending…"; $("lpSendSt").textContent = await LP.sendMarks(""); };
+  $("snKeep").onclick = async () => { const st = LP.state, lv = LP.levelString(), id = (String(E0.name).replace(/\W+/g, "_") + "-edit-" + Date.now().toString(36)), DB = await dbP;
+    if (!DB) { $("snKeepSt").textContent = "not kept: no database on this page"; return; }
+    const doc = { name: base.name, file: base.file || "", level: lv, events: st.events || [], at: new Date().toISOString(), ok: !!(st.run && st.run.ok), unsolved: st.run ? st.run.deaths.length : null };
+    try { await DB.collection("layouts").doc(id).set(JSON.parse(JSON.stringify(doc))); } catch (x) { $("snKeepSt").textContent = "not kept: " + (x && (x.code || x.message) || x); return; }
+    base = Object.assign({}, base, { level: lv, at: doc.at, keptId: id }); $("snSrc").textContent = `kept ${hm(doc.at)}`;
+    $("snKeepSt").textContent = await LP.sendMarks(`✏ ${E0.name} layout page: layout kept in db collection "layouts", doc ${id} (${doc.ok ? "the path clears" : doc.unsolved + " unsolved spot(s)"})`); };
+  window.rfBeforeReload = async () => true;
+  start();
+})();
+</script>
