@@ -396,7 +396,11 @@ function build(ctx, o) {
   // coin lane behind the sofa, a flip a little early -- drew the ball up to 130 units off its real spot (on the sofa, through
   // things, swinging round as the two parts disagreed). GD can't add a sideways share of a height lock (a follow trigger keeps
   // its axes), so the projection changed, not the ball.
-  add([T.lockCamera(X(tL), gBall, (finB ? finB.end + HOLD_END : tEnd + 1) - tL, { y: false }), T.lockPlayer(X(tL), gBall, finB ? tEnd - tL : tEnd - tL + 1, { x: false, y: true, modY: KS }),
+  // round 24 (Evgeni 2026-12-04: "the visuals of the ball dont match the gameplay near the pc"): a lock's duration is real seconds,
+  // but these start in the hit's slow motion, which takes o.lockPad s longer than its span on the level; unpadded, the height lock
+  // ended ~1.7 s of level early and the drawn ball stayed by the near wall while the real one rolled up to the desk
+  const PAD = o.lockPad || 0;
+  add([T.lockCamera(X(tL), gBall, (finB ? finB.end + HOLD_END : tEnd + 1) - tL + PAD, { y: false }), T.lockPlayer(X(tL), gBall, (finB ? tEnd - tL : tEnd - tL + 1) + PAD, { x: false, y: true, modY: KS }),
     T.alpha(X(tShow), gBall, 1, 0)]);
   if (o.ramp) add([T.move(X(o.ramp.from), gBall, 0, RAMP_H, o.ramp.to - o.ramp.from, 0)]);   // up the ramp with the ball
   // round 14 (Evgeni 2026-11-30: "lets make the ball completely invisible if it goes behind the sofa ... and it appears only when
@@ -502,6 +506,15 @@ function build(ctx, o) {
       // of the TV from the start (the ship is gone in the crash); else the ship flies out and turns into the ball half way
       ...(o.handBall ? [T.alpha(X(t0), gShip, 0, 0), T.alpha(X(t0), gB2, 1, 0)] : [T.alpha(X(t0 + h * 0.9), gShip, 0, h * 0.7), T.alpha(X(t0 + h * 0.9), gB2, 1, h * 0.7)]),
       T.alpha(X(o.show), gM, 0, 0)]);
+    // round 24 (Evgeni 2026-12-04: "when the ball drops into our ball, lets mark somewhere during the flying, with soft soft
+    // arrow where our gameplay goint to be"): two faint white chevrons on the floor just ahead of the ball's spot, pointing on
+    // along the lane; they breathe in while the ball flies, and fade as it lands. Camera space, like the flying ball
+    { const gA = ctx.hideAtStart(ctx.group()), wh = C([255, 255, 255]);
+      for (const k of [0, 1]) { const ax = ep[0] + (46 + 26 * k) * CO, ay = ep[1] - 6 + (46 + 26 * k) * SI;
+        for (const sd of [-1, 1]) out.push(O(211, ax - 4 * CO - sd * 5 * SI, ay - 4 * SI + sd * 5 * CO, { ch: wh, z: "T3", zo: 29, sx: 16 / 30, sy: 4 / 30, rot: -THETA + sd * 40, groups: [gA] })); }
+      if (yHold) add([T.move(X(yHold.t0), gA, 0, yHold.d, 0, 0), T.lockCamera(X(yHold.t0), gA, yHold.t1 - yHold.t0, { x: false })]);
+      add([T.lockCamera(X(t0), gA, d + 3.3, { y: false }), T.alpha(X(t0 + 0.15), gA, 0.45, 0.4), T.alpha(X(t0 + 0.55), gA, 0.2, h),
+        T.alpha(X(t0 + 0.55 + h), gA, 0.45, h * 0.6), T.alpha(X(o.show), gA, 0, 0.8)]); }
     // the ship's screen x drifts by the room's slide while it flies (the TV moves on): the fly-out ends on the ball's spot,
     // which is screen-fixed, so nothing to correct; its start is the TV's screen as drawn at tL
     if (d < 0.8 || d > 1.8) notes.push({ level: "WARN", what: `the hand-over takes ${d.toFixed(2)} s (Evgeni: slower than 0.6 s, about 1-1.5 s)` }); }
@@ -632,7 +645,11 @@ function build(ctx, o) {
         for (const t0 of MI.spikes) { const g = ctx.hideAtStart(ctx.group()), span = (hole.x1 - 6 - cxm) / v, back = (cxm - hole.x0 - 6) / v, xs = xR(t0), xS = t => xs + (t - t0) * 311.58, t = t0;
           out.push(O(211, hole.x1 - 6, gy, { ch: spkD, z: "T2", zo: hole.zo + 6, s: 34 * sc / 30, rot: 45, groups: [gT, g] }), O(211, hole.x1 - 6, gy, { ch: spk, z: "T2", zo: hole.zo + 7, s: 26 * sc / 30, rot: 45, groups: [gT, g] }));   // a square on its corner, its lower half under the ground: a red spike with a dark rim, not a hazard
           // the jump mark: a yellow chevron pointing down where the cube takes off (0.2 s before the spike, the planned tap), riding with it
-          { const jx = hole.x1 - 6 - 0.2 * v, jy = gy + 40 * sc; for (const sd of [-1, 1]) out.push(O(211, jx + sd * 4 * sc * 3, jy + 6 * sc, { ch: ind, z: "T2", zo: hole.zo + 7, sx: 12 * sc / 30, sy: 3 * sc / 30, rot: sd * 40, groups: [gT, g] })); }
+          // round 24 (Evgeni 2026-12-04: "this yellow thing is supposed to be indicator? something more visible, closer to the
+          // ground"): twice as big, a dark rim round each arm, its point a cube's height over the ground
+          { const jx = hole.x1 - 6 - 0.2 * v, jy = gy + 22 * sc; for (const sd of [-1, 1]) { const ax = jx + sd * 9 * sc, ay = jy + 8 * sc;
+            out.push(O(211, ax, ay, { ch: ink, z: "T2", zo: hole.zo + 6, sx: 30 * sc / 30, sy: 11 * sc / 30, rot: -sd * 40, groups: [gT, g] }),
+              O(211, ax, ay, { ch: ind, z: "T2", zo: hole.zo + 7, sx: 26 * sc / 30, sy: 7 * sc / 30, rot: -sd * 40, groups: [gT, g] })); } }
           add([T.alpha(xS(t - span), g, 1, 0.12), T.move(xS(t - span), g, -(span + back) * v, 0, span + back, 0), T.alpha(xS(t + back - 0.12), g, 0, 0.12)]); }
         add([T.alpha(X(MI.to), gMC, 0, 0.3), T.alpha(X(MI.to), gFl, 0, 0.3)]);
         if (MI.spikes.some(t => t < MI.from + 0.6)) notes.push({ level: "WARN", what: "a spike inside the computer comes before the little level has shown" }); }

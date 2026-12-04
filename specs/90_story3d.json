@@ -1,5 +1,5 @@
 {
- "orbsNeeded": "low",
+ "orbsNeeded": false,
  "name": "GDLM 90 cat and tv",
  "title": "HouseAdventure GDWB",
  "signature": {
@@ -195,6 +195,7 @@
    53.95,
    54.85
   ],
+  "lockPad": 1.702,
   "things": {
    "shoe": [
     47.95,
@@ -819,7 +820,7 @@
   ],
   [
    "yellow orb",
-   145,
+   146,
    1
   ],
   [
@@ -866,46 +867,6 @@
    "block",
    194,
    0
-  ],
-  [
-   "block",
-   187,
-   1
-  ],
-  [
-   "block",
-   188,
-   1
-  ],
-  [
-   "block",
-   189,
-   1
-  ],
-  [
-   "block",
-   190,
-   1
-  ],
-  [
-   "block",
-   191,
-   1
-  ],
-  [
-   "block",
-   192,
-   1
-  ],
-  [
-   "block",
-   193,
-   1
-  ],
-  [
-   "block",
-   194,
-   1
   ],
   [
    "spike",
@@ -3812,19 +3773,24 @@
    0
   ],
   [
+   "spike",
+   148,
+   0
+  ],
+  [
+   "spike",
+   149,
+   0
+  ],
+  [
+   "spike",
+   150,
+   0
+  ],
+  [
    "yellow orb",
    150,
    1
-  ],
-  [
-   "spike",
-   151,
-   0
-  ],
-  [
-   "spike",
-   152,
-   0
   ]
  ]
 }

@@ -542,6 +542,15 @@ don't show in it; a whole re-render is ~6 min, a changed 2 s ~15 s. Next idea of
 - "make the spikes red so its clearer, with indicators where to jump" (the computer's mini level): red spikes with a dark rim and a
   yellow chevron over each jump.
 
+## Round 24 (Evgeni 2026-12-04, his own edit on the house layout page)
+
+- He saved a layout in the page (db `layouts`, "the path clears"): the first bubble one column on (146), one run of five things
+  under both bubbles (146-150), nothing after the second. Five in a row should be past any plain jump, so both orbs needed by
+  themselves, we hoped. tools/orbneed.js: either orb ALONE carries the cube over the run (no blocker set changes that), none clears with neither. `orbsNeeded` off; he chose to keep it so.
+- "the strucuture is too high compared to other hazards height and their spike height" (the two-high loaf at 18.0-18.7 s, drawn
+  as a tall wall beside 1-high spikes in 3D): one block high now. Soft rule: in a 3D table scene a structure on the lane stands
+  no higher than the hazards round it unless the route rides on top of it.
+
 ## Snow Games: the 3D sketch (2026-12-03)
 
 Evgeni's idea (2026-12-03): a 3D "snow games" level in four events, sketched first "to see how the 3d feels".

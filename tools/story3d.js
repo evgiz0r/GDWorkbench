@@ -19,7 +19,7 @@ const block = (t0, t1, r = 0) => { for (let c = col(t0); c <= col(t1); c++) o.pu
 // PART 1, table 1 (1.7-8.2 s): the cat scene; mug, sponge, glass + spoon, a loaf, a mug
 put("spike", 2.8, 0); put("yellow pad", 4.2, 0); put("spike", 5.5, 0); block(6.3, 7.0); put("spike", 7.7, 0);
 // table 2 (8.2-20.2 s): the two that fall off the shelf at the shake (10.4, 11.3), then the turns at 12.2-13.0 and 15.5-16.3 (round 15: moved 0.5 s on for the second orb's things)
-put("spike", 10.4, 0); put("spike", 11.3, 0); put("yellow orb", 14.0, 1); put("spike", 17.2, 0); block(18.0, 18.7); block(18.0, 18.7, 1); put("spike", 19.5, 0);
+put("spike", 10.4, 0); put("spike", 11.3, 0); o.push(["yellow orb", 146, 1]); put("spike", 17.2, 0); block(18.0, 18.7); put("spike", 19.5, 0);
 // round 22 (Evgeni 2026-12-04: "add an extra height on that next longer block where we jump on the top"): the loaf is two high
 
 // table 2's end: a sponge launches the cube into the TV standing there (20.0 s); ship portals (hidden) catch it in the air
@@ -61,6 +61,8 @@ const ROOM = { handBall: true, cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.
   sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35,
   catChase: [52.2, 53.95, 54.85] };
 const SLOW = +(1 / (1 + 4 * (60 / 141.012) / (ROOM.show - 45.19))).toFixed(4);   // the hit's slow motion: the song gains one bar on the level
+// the slow motion's extra real time: triggers that start in it and run in seconds (the drawn ball's locks) are padded by it (round 24)
+ROOM.lockPad = +((ROOM.show - 45.19) * (1 / SLOW - 1)).toFixed(3);
 ROOM.things = { shoe: ROOM.shoes, sock: ROOM.socks, slipper: ROOM.slipper, yarn: ROOM.yarn, duck: ROOM.duck, remote: ROOM.remote, paw: ROOM.cat, mouse: ROOM.mouse };
 ROOM.ramp = { from: 59.75, to: 60.2 };
 // round 23 (Evgeni 2026-12-04: "i should get on the ramp, not from under it, should be blocked"): two shoes by the near wall at
@@ -154,10 +156,13 @@ taps.push(6.12, 13.8, 14.0, 17.85, ...MINI.spikes.map(t => +(t - 0.2).toFixed(3)
 // each orb, not four. Round 17 (Evgeni in GD, same day: "still too many hazards under the yellow orbs"): two after each.
 // tools/orbneed.js: at 3 a two-jump line already cleared without the orbs (36 of 9073 tap pairs), at 2 more do (303), so the
 // orbs are the easy way through, no longer the only one
-for (let k = 1; k <= 2; k++) o.push(["spike", col(14.0) + k, 0]);
+// round 24 (Evgeni 2026-12-04, his own edit on the house layout page, "the path clears"): the first bubble one column on (146),
+// one run of five things under both bubbles (146-150) and nothing after the second -- the plain jump can't clear five, so both
+// bubbles are needed with no extra blockers (tools/orbneed.js checks it after the build)
+for (let c = 146; c <= 150; c++) o.push(["spike", c, 0]);
 // round 15 (Evgeni 2026-12-02: "add two yellow orbs, instead of 1 in the table section"): a second bubble on the first one's way
 // down, four more things under its fall -- only its press clears them (sim: no press dies; a press 14.39-14.53 s clears)
-put("yellow orb", 14.443, 1); for (let k = 1; k <= 2; k++) o.push(["spike", col(14.443) + k, 0]);
+put("yellow orb", 14.443, 1);
 taps.push(14.46); taps.sort((a, b) => a - b);
 // (the ship's presses are not planned: tools/taproute.js saves the taps only where they clear the whole level, so the TV part
 // gets its route from the solver; the tables keep these)
@@ -168,7 +173,9 @@ const spec = {
   // spikes after each orb keep the orbs the easy way (round 17)
   // round 23 (Evgeni 2026-12-04: "remove the skip where you can jump in the middle"): on again, with low blockers only
   // (tools/orbneed.js o.low: one more cup on the table where the plain jump lands, never a pillar)
-  orbsNeeded: "low",
+  // round 24: off -- on his layout either orb alone carries the cube over the five-thing run (tools/orbneed.js: 293 / 2243 of
+  // 34121 lines clear without one of them; no blocker set fixes it), while no line clears with neither, so the mid-run skip is gone
+  orbsNeeded: false,
   name: "GDLM 90 cat and tv", title: "HouseAdventure GDWB",   // the shared name: the server refuses a rename (PUBLISH.md), so the GD name stays to keep online ID 153374442
   signature: { secs: 3.4 },   // the level ends inside the computer at zoom 1: the sign at its usual place and size
   desc: "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r",
