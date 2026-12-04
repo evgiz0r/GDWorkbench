@@ -53,6 +53,14 @@ if (require.main === module) (async () => {
   if (!lv.solution) {
     try { const s = require("./solutions.js").get(lv.levelStr, true); if (s && s.events) lv.solution = s; } catch (e) {}
   }
+  // the build's planned presses when they clear (as the viewer does, tools/planned.js plannedRoute): without them a big level
+  // ran as a ghost, with its dashed camera line drawn on every frame (Evgeni 2026-12-04 on the welcome page's house clip)
+  if (!lv.solution && /\.gdlvl$/.test(what)) {
+    try { const r = require("./planned.js").plannedRoute(lv.name, what, require("../lib/gd.js").parseLevel(lv.levelStr)); if (r) lv.solution = r; } catch (e) {}
+  }
+  // then the viewer's own entry for the same level string (its route clears; a stale plan may not: GDLM 90's dies at 47 s)
+  if (!lv.solution) try { const w = {}; new Function("window", require("fs").readFileSync(require("path").join(__dirname, "..", "viewer", "levels.js"), "utf8"))(w);
+    const v = (w.GD_LEVELS || []).find(x => x.level === lv.levelStr && x.solution && x.solution.ok && x.solution.events); if (v) lv.solution = v.solution; } catch (e) {}
   // no saved route on a big level (a demon, a community level): never solve in the page (it hung renders for their whole
   // 10 min: Spooky Dash, Brave Blue) -- the camera runs at the level's speed as a ghost, as compare_frames.js does.
   // --solve forces the page's solve.
