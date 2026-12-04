@@ -56,7 +56,8 @@ const W = 240 * KS;                                                  // the floo
 // view 19 x 10.67 blocks / zoom, the player 36% across, the band's middle in the view's middle (lib/camera.js "flying").
 // Was a fixed box measured at another cy (2026-11-30: it said the ball's spot at y -28 was in view at zoom 0.85; the view's
 // bottom was at -68 and the ball sat in the dark under the near edge)
-const frameAt = (z = 0.85) => { const w = 570 / z, h = 320.1 / z; return { x0: -0.36 * w, x1: 0.64 * w, y0: 120 - h / 2, y1: 120 + h / 2 }; };
+// dy: the view's middle over the band's (round 25: GD keeps its camera at its floor here, so the view's middle is at ~181, not 120)
+const frameAt = (z = 0.85, dy = 0) => { const w = 570 / z, h = 320.1 / z; return { x0: -0.36 * w, x1: 0.64 * w, y0: 120 + dy - h / 2, y1: 120 + dy + h / 2 }; };
 const FRAME = frameAt(0.85);
 
 function build(ctx, o) {
@@ -546,7 +547,7 @@ function build(ctx, o) {
       // still 1.1, and a lock keeps its offset from the view's centre AT THE LOCK -- 0.14 * 569 / z ahead of the player with z
       // the zoom then, not the room's 0.75 (the sim's pose put the screen 29 units right of the centre, x3 at the full zoom)
       const z = zoomAt(tL), w = 569 / z, mid = [xS + 0.14 * w, 120 + (o.viewDy || 0)], P = [mid[0] - H[0], mid[1] - H[1] - (FIN.panUp || 0)];
-      const tP = FIN.stop + 0.05, dP = FIN.panSecs || 0.9;
+      const tP = FIN.panAt != null ? FIN.panAt : FIN.stop + 0.05, dP = FIN.panSecs || 0.9;  // panAt: round 25b, the pan starts before the desk so the monitor's top is never cut
       add([T.move(X(tP), gT, P[0], P[1], dP, 1), T.move(X(tP), gBall, P[0], P[1], dP, 1)]);
       const Bp = [B[0] + P[0], B[1] + P[1]], Hp = [H[0] + P[0], H[1] + P[1]];
       build.genie = { ball: Bp.map(Math.round), screen: Hp.map(Math.round), mid: mid.map(Math.round), pan: P.map(Math.round) };
@@ -749,7 +750,7 @@ function build(ctx, o) {
   // rule 3: the ball (screen-fixed) in the frame; what comes within AHEAD s in view (at its far-wall top)
   // (the ball's own spot, with a margin, and the far wall level with it -- where the cat sleeps and runs -- not only the lane's
   //  middle: the cat on its bed was off the view's left edge, Evgeni 2026-11-30 "the cat jumping after us ... out of the frame")
-  { const F = frameAt(o.zoom || 0.85), M = 24, farX = cx - W * LEAN;
+  { const F = frameAt(o.zoom || 0.85, o.frameDy || 0), M = 24, farX = cx - W * LEAN;
     if (cx < F.x0 + M || cx > F.x1 - M || by0 - 14 < F.y0 + 6 || by0 + 14 > F.y1) notes.push({ level: "FAIL", what: `rule 3: the ball's spot (${cx.toFixed(0)}, ${by0.toFixed(0)}) is not well inside the view (${F.x0.toFixed(0)}..${F.x1.toFixed(0)}, ${F.y0.toFixed(0)}..${F.y1.toFixed(0)})` });
     if (farX < F.x0 + 40) notes.push({ level: "FAIL", what: `rule 3: the far wall level with the ball (x ${farX.toFixed(0)}) is off the view's left (${F.x0.toFixed(0)}): what sits or runs there is unseen` });
     if (cy + W + 70 > F.y1) notes.push({ level: "FAIL", what: `rule 3: the far wall's top (${(cy + W + 70).toFixed(0)}) is over the view's top (${F.y1.toFixed(0)})` });
