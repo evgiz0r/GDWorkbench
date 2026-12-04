@@ -60,7 +60,9 @@ specific generation, or feedback on specific generator. All collapsible and orga
 
 ## Files
 
-- `lib/combo.js` -- build / play / fixJoin / skips / pace / lazy / balance; node and browser. Test `node tests/combo.js`.
+- `lib/combo.js` -- build / play / fixJoin / skips / pace / lazy / balance, and the lego doors (2026-12-04: `door` makes each section
+  enter at the previous exit's height, `trim` cuts plain lead-in / tail columns, `level` raises earlier boxes to a higher next door;
+  the page's `doorSide` runs them after each make / reroll); node and browser. Test `node tests/combo.js`.
 - `tools/pagebundle.js` -- sectiongen.js as page code (`window.SectionGen`, `window.SectionGenRequire`). Also the catalogue's 🎲:
   before this, ship and wave threw "not in the page: ./corridorroom.js" there (since the corridor-room change); the catalogue page
   needs a rebuild + republish to get the fix. `node tests/sectiongen_page.js` runs this same text.
