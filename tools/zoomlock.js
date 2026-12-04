@@ -32,7 +32,7 @@ add(FX.zoomE(X(tIn), 0.75, 0));
 add(FX.zoomE(X(tZoom), 1.8, zDur, 2));
 add(FX.zoomE(X(tBack), 1, 1, 0));
 function spec() {
-  return { name: NAME, desc: "Zoom lock lab: camera-locked groups through a zoom. Made by evgiz0r, with Claude",
+  return { name: NAME, desc: "Zoom lock lab: camera-locked groups through a zoom. Made by evgiz0r",
     objects: objs, speed: "1x", endCol: Math.ceil(X(tEnd + 1) / 30), structures: false, signature: false };
 }
 function make() {

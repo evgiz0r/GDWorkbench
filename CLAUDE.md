@@ -98,11 +98,11 @@ not after it:
   blocks (beat-first for synced levels), a playable layout at once, stages shown as they happen, alternatives
   shown, reuse, measured times, and a retro in BUILDS.md. Read it before any build; change it when a build
   teaches something.
-- **Every level ends with the Claude signature, quiet: the last 5 s, out of the gameplay.** Evgeni (2026-11-26): "from now-on
+- **Every level ends with the signature, quiet: the last 5 s, out of the gameplay.** Evgeni (2026-11-26): "from now-on
   everywhere, we add the latest end screen claude sign on every level we make"; (2026-11-27): "cut our signature for now from actual gameplay and make it appear in like the last 5 seconds of the level not bothering the game play with whatever effects". Default in make.js
   and autobeat: `signature.js overlay` -- no stage, no run-on, no beat effects; it fades in at T - 5 s in the view's top right,
   behind the player, and rides with the camera to the end. What it shows (2026-11-28): "tune down the joke of the signature. so its made by humans, but with claude, and somehow a wand a human holds" -- "its like its empowering the human, not replacing": one human holding a wand tipped with the Claude spark, "MADE BY EVGIZ0R" / "with Claude" / a small "GDWorkbench" (Evgeni 2026-11-29, to match the -GDWB upload names; the description line: "Made by evgiz0r, with Claude"; Evgeni 2026-11-28: "made by evgiz0r ... instead of humans"). The auto outro (`"outro": <seed>`) and the stage sign
-  (`"signature": {"style": "stage"}`, autobeat `--ending beat|outro`) are options now (BUILDING.md section 5).
+  (`"signature": {"style": "stage"}`, autobeat `--ending beat|outro`) are options now (BUILDING.md section 5). Since 2026-12-04 (Evgeni: "remove Claude and AI from descriptions and sign, just keep the GDWorkbench"): no "with Claude" line, no Claude spark; the sign reads "MADE BY EVGIZ0R" / "GDWorkbench" (wand with a plain star), the description "Made by evgiz0r. GitHub: evgiz0r GDWorkbench Dont forget to credit :)"; tests/release_desc.js fails on Claude / AI in either.
 - **Process rules go in the repo, never only in a message.** The user (2026-11-24): "never just for one session
   if its a big repeatable process". A rule, a process step or a lesson that one session was told applies to
   every session and every future build: write it in CLAUDE.md, BUILDING.md or the topic's doc in the same round.
@@ -569,7 +569,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   <level.gdlvl | save:<name> | official:N> [--at 2,5 | --x <block> | --pct <%> | --death] [--rec <video> --t0 <s>]` -> PNGs in `local/shots/`.
   **The whole level as one picture with its path:** `node tools/levelmap.js <level> [--brief briefs/NN.json]`
   -> `local/maps/<name>.jpg` (viewer: "level map").
-  **Every level ends with the signature** (a human with a Claude wand, "Made by evgiz0r, with Claude"; quiet, the last 5 s):
+  **Every level ends with the signature** (a human with a wand, "MADE BY EVGIZ0R" / "GDWorkbench", description "Made by evgiz0r"; no Claude / AI since 2026-12-04; quiet, the last 5 s):
   `tools/signature.js` (signature() objects, describe() for the description).
 - **Deco catalogue** (knowledge/objects/README.md): `tools/catalogue.js index | sheets | usage` --
   every id with its picture on contact sheets (`local/catalogue/`, or browse `viewer/catalogue.html`),

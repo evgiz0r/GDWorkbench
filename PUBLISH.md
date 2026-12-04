@@ -295,7 +295,7 @@ Before that, install.js refused while GD runs (GD rewrites the save on exit), so
   `--slot`: `--desc` > the slot's `desc` > the spec's.
 - **Every level goes out with the GDWorkbench line** (Evgeni, 2026-11-29: "the workbench details and made outside the
   edit[or]"): install.js (so every upload from the game) writes `tools/signature.js` `release(desc)` as the description:
-  `<player text> -- Made by evgiz0r, with Claude. GitHub: evgiz0r GDWorkbench Dont forget to credit :)`
+  `<player text> -- Made by evgiz0r. GitHub: evgiz0r GDWorkbench Dont forget to credit :)` (no Claude / AI since 2026-12-04, Evgeni: "just keep the GDWorkbench"; uploaded levels keep their old text until their next re-share)
   -- the repo from `knowledge/public_links.json` "description" (Evgeni 2026-12-01: "link to the git", never the claude artifact), written as plain words: **GD shows any link in a description as \*\*\*** (Evgeni 2026-12-01, BoringAuto GDWB online: "the description shows no links, they are ***"), so `signature.js plainLink` turns `github.com/evgiz0r/GDWorkbench` into `GitHub: evgiz0r GDWorkbench` and `linkish()` (no http, www, dot-domain or slash) is asserted on every description by the test. **Pending:** the live BoringAuto GDWB (ID 153319802) still shows `***`; re-share it with the fixed description in the NEXT upload round, not on its own (Evgeni 2026-12-03: "in the next upload not now"). With "description" null it is the old
   repo line (`... Built outside the GD editor with GDWorkbench (GitHub: evgiz0r GDWorkbench) Dont forget to credit :)`).
   The release levels' player lines are fixed in `knowledge/descriptions.json` by GD name (over the spec's desc, so rebuilds

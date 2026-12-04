@@ -46,7 +46,7 @@ console.log(`blocks ${FROM}-${TO} of ${R.name}: ${objs.length} objects (${trigs}
 if (process.argv.includes("--check")) process.exit(r.done ? 0 : 1);
 if (!r.done) process.exit(1);
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
-const rec = { prefix: R.rec.prefix, fields: R.rec.fields.map(f => f.key === "k2" ? { ...f, value: NAME } : f.key === "k3" ? { ...f, value: Buffer.from("Motion lab: does our deco move in GD as in the viewer. Made by humans, with Claude").toString("base64") } : f) };
+const rec = { prefix: R.rec.prefix, fields: R.rec.fields.map(f => f.key === "k2" ? { ...f, value: NAME } : f.key === "k3" ? { ...f, value: Buffer.from("Motion lab: does our deco move in GD as in the viewer. Made by evgiz0r").toString("base64") } : f) };
 writeGdlvl(OUT, rec, level);
 fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: NAME, from: "tools/motionlab.js", source: path.relative(ROOT, SRC), blocks: [FROM, TO], events: [], watch: { groups: [], every: 60, shots, half: true } }, null, 1));
 const sols = require("./solutions.js"), lv = readGdlvl(OUT); sols.put(lv.levelStr, { ok: true, events: [], kind: "planned", plan: sols.planCommit(), name: NAME });

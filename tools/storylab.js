@@ -43,7 +43,7 @@ const story = [
 ];
 const spec = {
   name: "GDLM story lab",
-  desc: "Story transitions: a blackout and a plane that becomes the ship, a kicked ball, a saucer, a paper dart. Made by humans, with Claude",
+  desc: "Story transitions: a blackout and a plane that becomes the ship, a kicked ball, a saucer, a paper dart. Made by evgiz0r",
   colours: { bg: [40, 60, 110], ground: [30, 40, 70] },
   song: { official: 7 }, grid: { bpm: BPM, t0: T0 },
   scene: "tools/scenes/story.js", story, stations: { A, B, C, D }, objects: o,

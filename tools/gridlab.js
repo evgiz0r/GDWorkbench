@@ -15,7 +15,7 @@ const quiet = f => { const log = console.log; console.log = () => {}; try { retu
 const notes = JSON.parse(fs.readFileSync(path.join(__dirname, "../knowledge/song_notes/custom_657019.json"), "utf8"));
 
 function make() {
-  const spec = { name: NAME, desc: "Computed panels lab: Game of Life, equalizer, snake, waveform. Made by evgiz0r, with Claude",
+  const spec = { name: NAME, desc: "Computed panels lab: Game of Life, equalizer, snake, waveform. Made by evgiz0r",
     song: { custom: SONG }, offset: OFFSET, grid: { bpm: notes.bpm, t0: notes.t0 }, objects: [["block", Math.round(SECS * 10.4), 14]], speed: "1x",
     structures: false, signature: false, colours: { bg: [10, 8, 22], ground: [14, 10, 30] } };
   const B0 = quiet(() => build(spec, "gridlab", {})), w0 = GD.makeWorld(B0.level.objects, B0.level.header), r0 = GD.run(w0, []);

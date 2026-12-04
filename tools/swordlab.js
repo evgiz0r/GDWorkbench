@@ -14,7 +14,7 @@ const FOES = [[3.5, "walker"], [5.4, "flyer"], [7.0, "walker"], [10.0, "flyer"],
 for (const f of FOES) for (const s of SPIKES) if (Math.abs(f.t - s) < 0.9) throw new Error(`foe at ${f.t} s too near the spike at ${s} s`);
 const spec = {
   name: "GDLM sword fight lab",
-  desc: "Sword fight lab: goblins and bats come at the cube, the sword cuts them down. Made by humans, with Claude",
+  desc: "Sword fight lab: goblins and bats come at the cube, the sword cuts them down. Made by evgiz0r",
   colours: { bg: [40, 46, 70], ground: [60, 70, 110] },
   song: { official: 7 }, grid: { bpm: 178.001, t0: 0.0099 },
   scene: "tools/scenes/swordfight.js",

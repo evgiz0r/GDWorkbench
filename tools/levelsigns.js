@@ -138,7 +138,7 @@ if (require.main === module) {
     kt.sign(ctx, { t: 17, text: "THE END", style: "hang", objects: lv0.objects })].flat();
   header = kt.header(header);
   const all = objs.concat(signs);
-  const rec = GD.newRecord("GDLM signs lab", "Designed in-level signs: hanging, on a post, with a label line (auto). Made by humans, with Claude");
+  const rec = GD.newRecord("GDLM signs lab", "Designed in-level signs: hanging, on a post, with a label line (auto). Made by evgiz0r");
   writeGdlvl(outF, rec, { header, objects: all.map(o => GD.parseLevel("h;" + objStr(o) + ";").objects[0]) });
   try { require("./planned.js").writeAuto(outF, "tools/levelsigns.js lab: no gameplay"); } catch (e) {}
   console.log(`wrote ${path.relative(ROOT, outF)}: ${signs.length} sign objects, run ${run.dead ? "DIES" : "clears"}`);

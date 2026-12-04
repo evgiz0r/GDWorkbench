@@ -161,7 +161,7 @@ if (require.main === module) {
   const { GD, writeGdlvl } = require("./io.js");
   const round = +opt("--round", 1), b = build({ round });
   const out = path.resolve(opt("--out", path.join(ROOT, "levels", "lab", round >= 2 ? "gdlm_backdrop_lab" + round + ".gdlvl" : "gdlm_backdrop_lab.gdlvl")));
-  const rec = GD.newRecord("GDLM backdrop lab", "Five backgrounds behind the same structures (auto). Made by humans, with Claude");
+  const rec = GD.newRecord("GDLM backdrop lab", "Five backgrounds behind the same structures (auto). Made by evgiz0r");
   fs.mkdirSync(path.dirname(out), { recursive: true }); writeGdlvl(out, rec, b.lvl);
   const p = b.run.path, tOf = x => { const i = p.findIndex(s => s.x >= x); return (i < 0 ? p.length - 1 : i) / 240; };
   console.log(`-> ${out}: ${b.stations.length} stations, ${(p.length / 240).toFixed(1)} s, ${b.run.dead ? "DIES " + (b.run.why || "") : "clears with no press"}`);
