@@ -1,4 +1,4 @@
-// node tools/snowgd.js <level.gdlvl> --events <plan.json> [--out <file>] [--tilt 6] [--scale 1.4] [--song <ng id> [--offset <s>]]
+// node tools/snowgd.js <level.gdlvl> --events <plan.json> [--out <file>] [--tilt 6] [--scale 1.4] [--hazrun flags|rope|cones|boards] [--song <ng id> [--offset <s>]]
 //   -- the Snow Games editor's 3D view (lib/snow3d.js, his picture 2026-12-04: "whats the point of showing me something if you
 //   are not doing it") built into the GD level itself, as deco over the unchanged gameplay. GD's camera looks straight at the
 //   layout, which IS the editor's top view (x = down the run, y = across it), so every ball / wave / ship section gets:
@@ -16,7 +16,7 @@ const FX = require("./effects.js"), K = require("./scenekit.js"), S3 = require("
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const TPS = 240, B = 30;
 
-const COL = { sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [244, 249, 255], bankEdge: [176, 192, 214],
+const COL = { cone: [255, 128, 32], tape: [230, 30, 60], board: [214, 26, 66], sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [244, 249, 255], bankEdge: [176, 192, 214],
   fence: [120, 132, 150], red: [224, 35, 78], white: [255, 255, 255], top: [255, 233, 238], dark: [122, 16, 32], ring: [255, 42, 74], ringIn: [158, 21, 48], foot: [122, 16, 32], front: [224, 35, 78], frontS: [67, 180, 255], whiteA: [255, 255, 255], topA: [255, 220, 228], shade: [0, 0, 0], net: [224, 35, 78], netLine: [224, 35, 78], ball: [120, 132, 150], railHi: [255, 138, 160], post: [122, 16, 32], plate: [42, 58, 88], side: [122, 16, 32], slide: [67, 180, 255], slideTop: [191, 230, 255], orbY: [255, 210, 61], orbT: [25, 211, 197],
   pole: [255, 255, 255], flag: [214, 26, 66], knob: [29, 43, 68], glow: [224, 35, 78], ice: [120, 205, 255],
   skin: [255, 217, 184], beanie: [224, 57, 62], blue: [47, 123, 255], yellow: [255, 204, 31], pack: [74, 79, 92], legs: [51, 65, 90], ski: [224, 57, 62], skiSole: [15, 22, 38], shadow: [170, 186, 210] };
@@ -121,10 +121,35 @@ function build(file, o = {}) {
   const windG = S3.WIND.map(() => c.group()), T_END = (p.length - 1) / TPS + 2;
   S3.WIND.forEach((w, g) => { let t = w.d, k = 0;   // +A, then -2A, +2A, ... (GD's rotate is relative); windAngle: GD's angle sign is clockwise
     while (t < T_END) { const secs = k ? w.p : w.p / 2, d = k ? (k % 2 ? -2 : 2) * S3.WIND_A : S3.WIND_A; out.push(K.rotate(c.xAt(t), windG[g], -d, secs, { ease: 3 })); t += secs; k++; } });
-  for (const [ob] of hz) { const x = ob.x, y = ob.y;
+  // hazard runs (Evgeni 2026-12-04: "for the series of spikes ( which is not a single ), we could make some other hazards. and connect
+  // them ... something that doesnt hide the gameplay much, like the flags now"): spikes touching (8 ways) form a run; o.hazRun picks how a
+  // run of 2+ is drawn -- "flags" (each its own flag pole), "rope" (poles, a rope between their tops, pennants only at the ends),
+  // "cones" (orange cones with a tape between), "boards" (a low red crash board per spike, joined into a wall); singles stay flag poles
+  const HR = o.hazRun || "flags", hcell = new Map(); hz.forEach(([ob], i) => hcell.set(Math.floor(ob.x / B) + "," + Math.floor(ob.y / B), i));
+  const runOf = new Array(hz.length).fill(-1), runs = [];
+  hz.forEach(([ob], i) => { if (runOf[i] >= 0) return; const st = [i], m = []; runOf[i] = runs.length;
+    while (st.length) { const k = st.pop(); m.push(k); const cx0 = Math.floor(hz[k][0].x / B), cy0 = Math.floor(hz[k][0].y / B);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const j = hcell.get((cx0 + dx) + "," + (cy0 + dy)); if (j != null && runOf[j] < 0) { runOf[j] = runs.length; st.push(j); } } }
+    runs.push(m); });
+  const inRun = i => HR !== "flags" && runs[runOf[i]].length > 1;
+  const bar = (ax, ay, bx, by, h, op) => { const x0 = ax - ZS * h, y0 = ay + ZC * h, x1 = bx - ZS * h, y1 = by + ZC * h, L = Math.hypot(x1 - x0, y1 - y0);
+    D(211, (x0 + x1) / 2, (y0 + y1) / 2, Object.assign({ z: "T1", sx: L / B, rot: -Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI }, op)); };
+  if (HR !== "flags") for (const m of runs) if (m.length > 1) {   // the links: each member to its touching members further on, once
+    for (const a of m) for (const b of m) { const A = hz[a][0], Bo = hz[b][0]; if (!(A.x < Bo.x || (A.x === Bo.x && A.y < Bo.y))) continue; if (Math.abs(A.x - Bo.x) > 31 || Math.abs(A.y - Bo.y) > 31) continue;
+      const zo = DZ(Math.max(A.y, Bo.y), 1);
+      if (HR === "rope") { bar(A.x, A.y, Bo.x, Bo.y, 26, { ch: ch.tape, zo, sy: 2.4 / B }); bar(A.x, A.y, Bo.x, Bo.y, 14, { ch: ch.white, zo, sy: 1.6 / B }); }
+      else if (HR === "cones") bar(A.x, A.y, Bo.x, Bo.y, 9, { ch: ch.tape, zo, sy: 2.2 / B });
+      else if (HR === "boards") { bar(A.x, A.y, Bo.x, Bo.y, 7, { ch: ch.board, zo, sy: 12 / B }); bar(A.x, A.y, Bo.x, Bo.y, 9, { ch: ch.white, zo: zo + 1, sy: 2 / B }); } } }
+  for (let hi = 0; hi < hz.length; hi++) { const [ob] = hz[hi], x = ob.x, y = ob.y, mem = inRun(hi), m = mem ? runs[runOf[hi]] : null;
     ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG;
+    if (mem && HR === "cones") { D(497, x, y, { ch: ch.ringIn, z: "B2", zo: 5, sx: 0.3, sy: 0.15 });
+      for (const [h, w, cc] of [[2, 0.5, ch.cone], [7, 0.4, ch.cone], [11, 0.3, ch.white], [15, 0.22, ch.cone], [19, 0.13, ch.cone]]) UP(211, x, y, 0, h, { ch: cc, z: "T1", zo: DZ(y, 2), sx: w, sy: 5 / B });
+      continue; }
+    if (mem && HR === "boards") { D(211, x, y, { ch: ch.ringIn, z: "B2", zo: 5, sx: 0.9, sy: 0.3 }); UP(211, x, y, 0, 7, { ch: ch.board, z: "T1", zo: DZ(y, 2), sx: 0.4, sy: 14 / B }); continue; }
+    const pennant = !mem || ob === hz[m.reduce((a, b) => hz[b][0].x < hz[a][0].x ? b : a)][0] || ob === hz[m.reduce((a, b) => hz[b][0].x > hz[a][0].x ? b : a)][0];
     D(497, x, y, { ch: ch.ring, z: "B2", zo: 5, sx: 0.52, sy: 0.26 }); D(497, x, y, { ch: ch.ringIn, z: "B2", zo: 6, sx: 0.34, sy: 0.17 });   // a solid red ring, dark core: never white on the snow (Evgeni 2026-12-04)
     for (let k = 0; k < 5; k++) UP(211, x, y, 0, 3.5 + k * 7, { ch: k % 2 ? ch.white : ch.red, z: "T1", zo: DZ(y, 2), sx: 0.12, sy: 0.233 });   // a slim banded pole straight up the screen
+    if (!pennant) { UP(497, x, y, 0, 36, { ch: ch.knob, z: "T1", zo: DZ(y, 3), s: 0.1 }); continue; }
     const wg = [windG[S3.windGroup(x)]]; UP(693, x, y, 9, 29.5, { ch: ch.flag, z: "T1", zo: DZ(y, 2), sx: 0.6, sy: 0.37, groups: wg }); UP(211, x, y, 6, 29.5, { ch: ch.white, z: "T1", zo: DZ(y, 3), sx: 0.4, sy: 0.06, groups: wg }); UP(497, x, y, 0, 36, { ch: ch.knob, z: "T1", zo: DZ(y, 3), s: 0.1 }); }
   // portals -> gates (a glowing line across the lane, two posts with a banner of the portal's colour), orbs -> glowing poles; the
   // real portal / orb faded out (it still works), as the editor's GD view draws them (Evgeni 2026-12-04: "the orbs and balls as poles
@@ -273,7 +298,7 @@ function build(file, o = {}) {
 if (require.main === module) {
   const file = process.argv[2]; if (!file || !arg("--events")) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(0, 10).join("\n")); process.exit(1); }
   const j = JSON.parse(fs.readFileSync(arg("--events"), "utf8")), events = Array.isArray(j) ? j : j.events;
-  const r = build(file, { events, trim: !process.argv.includes("--no-trim"), tilt: +arg("--tilt", S3.TILT_GD), scale: +arg("--scale", S3.SKIER) });
+  const r = build(file, { events, trim: !process.argv.includes("--no-trim"), tilt: +arg("--tilt", S3.TILT_GD), scale: +arg("--scale", S3.SKIER), hazRun: arg("--hazrun", "flags") });
   const outF = arg("--out", file.replace(/\.gdlvl$/, "_3d.gdlvl"));
   // --song <newgrounds id> [--offset <s>]: the level's custom song (record k45) and where in it the level starts (header kA13)
   if (arg("--song")) { GD.setField(r.rec, "k45", "i", String(+arg("--song")));
