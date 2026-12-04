@@ -42,7 +42,10 @@ if (process.argv.includes("--no-page")) done();
         await p.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2); await p.mouse.wheel(0, -400); await p.waitForTimeout(200);
         const z0 = await p.evaluate(() => LP.state.view.s); await p.click('[data-a="tool:mark"]'); await p.mouse.click(cb.x + cb.width / 2, cb.y + cb.height / 2); await p.waitForTimeout(500);
         const z1 = await p.evaluate(() => LP.state.view.s); check(Math.abs(z1 - z0) < 1e-9, `${tag} placing a mark keeps the zoom (${z0.toFixed(3)} -> ${z1.toFixed(3)})`);
-        await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); }
+        await p.keyboard.press("Escape"); await p.keyboard.press("Escape");
+        // 🧭 is clickable again after a solve (a stray comment once left it greyed out for good: Evgeni 2026-12-04)
+        await p.click('[data-a="solve"]'); await p.waitForFunction(() => !document.querySelector('[data-a="solve"]').disabled, null, { timeout: 30000 }).catch(() => {});
+        check(await p.evaluate(() => !document.querySelector('[data-a="solve"]').disabled), `${tag} 🧭 is clickable again after a solve`); }
       await p.reload(); await p.waitForFunction(() => window.LP && LP.state.run, null, { timeout: 30000 }); await p.waitForTimeout(1200);
       check(await p.evaluate(() => LP.state.edited), `${tag} the edit is back after a reload`);
       await p.evaluate(() => LP.discardWork()); await p.waitForTimeout(300);

@@ -582,3 +582,5 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
   between heights ("the track should go "on" the blocks not stay on the ground"); the player, the hazards (bold red spikes)
   and the path are drawn over the see-through slabs, so nothing on a block top is hidden in the next block ("hazards should
   be visible if they are on the top", "the robot is jumping wierd inside the blocks").
+- Every hazard has a glowing red ring on the ground under it; orbs are glowing poles of their colour (yellow, teal) with a ring
+  at the foot; portal gates are thin glowing outlines, mostly see-through, so they never hide the play (Evgeni 2026-12-04).
