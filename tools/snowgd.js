@@ -28,6 +28,12 @@ function build(file, o = {}) {
   const c = FX.context({ path: p, grid: { t0: 0, period: 0.5 }, ch0: 700, group0: 7001 });
   const ch = {}; for (const k in COL) ch[k] = c.channel(COL[k], k === "glow" || k === "net" ? { opacity: k === "net" ? 0.2 : 0.22 } : k === "foot" ? { opacity: 0.16 } : k === "front" || k === "frontS" ? { opacity: 0.75 } : k === "whiteA" || k === "topA" ? { opacity: 0.55 } : k === "shade" ? { opacity: 0.25 } : k === "netLine" ? { opacity: 0.35 } : k === "ball" ? { opacity: 0.12 } : {});
   const out = [], D = (id, x, y, op) => out.push(K.obj(id, x, y, op));
+  // heights go straight up the SCREEN, only the ground (x, y) is tilted with the camera (Evgeni 2026-12-04: "the Z in the objects has to be
+  // parallel to the screen ... if all is tilted is like tilted 2d"): a height h is the world vector h (-sin t, cos t), so a lifted flat
+  // piece moves by it, and an upright piece is turned back by the tilt about its base (lib/snow3d.js gdView draws the same)
+  const TT = (o.tilt || 0) * Math.PI / 180, ZS = Math.sin(TT), ZC = Math.cos(TT), ROT = -(o.tilt || 0);
+  const LIFT = (id, x, y, h, op) => D(id, x - ZS * h, y + ZC * h, op);
+  const UP = (id, bx, by, lx, ly, op) => D(id, bx + lx * ZC - ly * ZS, by + lx * ZS + ly * ZC, Object.assign({ rot: ROT }, op));
   const SS = S3.sections(GD, lv).filter(s => s.view === "top");
   const solid = new Set(), hz = [];
   for (const ob of lv.objects) { const d = GD.objInfo(ob.id); if (!d) continue; if (d.kind === "solid") solid.add(Math.floor(ob.x / B) + "," + Math.floor(ob.y / B)); }
@@ -45,13 +51,13 @@ function build(file, o = {}) {
       const xa = run.c0 * B, w = (j - i + 1) * B, xm = xa + w / 2, yLo = (run.f + 1) * B, yHi = run.r * B, sx = w / B + 0.05;
       D(211, xm, (yLo + yHi) / 2, { ch: ch.snow, z: "B4", zo: 1, sx, sy: (yHi - yLo) / B });
       D(211, xm, yLo - 210, { ch: ch.bank, z: "B3", zo: 1, sx, sy: 14 }); D(211, xm, yHi + 210, { ch: ch.bank, z: "B3", zo: 1, sx, sy: 14 });
-      for (const [e, d] of [[yLo, -1], [yHi, 1]]) { D(211, xm, e + d * 6, { ch: ch.fence, z: "T1", zo: 4, sx, sy: 0.067 }); D(211, xm, e + d * 14, { ch: ch.fence, z: "T1", zo: 4, sx, sy: 0.067 }); }   // a two-rail fence just outside the lane
+      for (const [e, d] of [[yLo, -1], [yHi, 1]]) for (const h of [7, 14]) LIFT(211, xm, e + d * 4, h, { ch: ch.fence, z: "T1", zo: 4, sx, sy: 0.067 });   // a two-rail fence standing just outside the lane
       if (deadly) { D(211, xm, yLo + 3, { ch: ch.glow, z: "B2", zo: 3, sx, sy: 0.2 }); D(211, xm, yHi - 3, { ch: ch.glow, z: "B2", zo: 3, sx, sy: 0.2 }); D(211, xm, yLo + 0.75, { ch: ch.red, z: "B2", zo: 4, sx, sy: 0.05 }); D(211, xm, yHi - 0.75, { ch: ch.red, z: "B2", zo: 4, sx, sy: 0.05 }); }
       }
     if (s.mode === "wave") for (const cl of cols) { const x = cl.cc * B + 15, lo = (cl.f + 1) * B, hi = cl.r * B;   // the wave's slide edges
       if (dcell.has(cl.cc + "," + cl.f) || dcell.has(cl.cc + "," + (cl.f + 1))) { D(211, x, lo + 4, { ch: ch.slide, z: "T1", zo: 5, sx: 1.02, sy: 0.27 }); D(211, x, lo + 7, { ch: ch.slideTop, z: "T1", zo: 6, sx: 1.02, sy: 0.07 }); }
       if (dcell.has(cl.cc + "," + cl.r) || dcell.has(cl.cc + "," + (cl.r - 1))) { D(211, x, hi - 4, { ch: ch.slide, z: "T1", zo: 5, sx: 1.02, sy: 0.27 }); D(211, x, hi - 7, { ch: ch.slideTop, z: "T1", zo: 6, sx: 1.02, sy: 0.07 }); } }
-    for (const cl of cols) if (cl.cc % 2 === 0) for (const [e, d] of [[(cl.f + 1) * B, -1], [cl.r * B, 1]]) { D(211, cl.cc * B, e + d * 10, { ch: ch.knob, z: "T1", zo: 5, sx: 0.1, sy: 0.53 }); D(211, cl.cc * B, e + d * 18, { ch: ch.knob, z: "T1", zo: 5, sx: 0.17, sy: 0.1 }); }
+    for (const cl of cols) if (cl.cc % 2 === 0) for (const [e, d] of [[(cl.f + 1) * B, -1], [cl.r * B, 1]]) { UP(211, cl.cc * B, e + d * 4, 0, 8, { ch: ch.knob, z: "T1", zo: 5, sx: 0.1, sy: 0.53 }); UP(211, cl.cc * B, e + d * 4, 0, 16, { ch: ch.knob, z: "T1", zo: 5, sx: 0.17, sy: 0.1 }); }
     const lo = Math.min(...cols.map(c => c.f)) + 1, hi = Math.max(...cols.map(c => c.r)), ang = 22, sl = (hi - lo) / Math.cos(ang * Math.PI / 180);
     for (let cc = Math.ceil(c0 / 4) * 4; cc < c1; cc += 4) D(211, cc * B + B, (lo + hi) * B / 2, { ch: ch.stripe, z: "B3", zo: 2, sx: 2, sy: hi - lo + 30 });   // straight across, on the block grid: the field's lines match the objects'   // over the banks too: the border is only its fences (Evgeni 2026-12-04)
     // the play inside the lane
@@ -65,25 +71,25 @@ function build(file, o = {}) {
           // front face where the cell below is open, a see-through raised top, rails (blue where it slides), corner posts -- lib/snow3d.js gdView draws the same
           const HW = 14, upO = !solid.has(cc + "," + (r + 1)), dnO = !solid.has(cc + "," + (r - 1)), lO = !solid.has((cc - 1) + "," + r), rO = !solid.has((cc + 1) + "," + r);
           const slU = s.mode === "ship" || dcell.has(cc + "," + (r + 1)), slD = s.mode === "ship" || dcell.has(cc + "," + (r - 1));
-          D(211, x, y, { ch: ch.foot, z: "T1", zo: 5, s: 1 });
-          if (dnO) { D(211, x, y - 15 + HW / 2, { ch: slD ? ch.frontS : ch.front, z: "T1", zo: 6, sx: 1, sy: HW / B });
-            for (const q of [-7.5, 0, 7.5]) D(211, x + q, y - 15 + HW / 2, { ch: ch.whiteA, z: "T1", zo: 7, sx: 0.04, sy: HW / B }); D(211, x, y - 15 + HW / 2, { ch: ch.whiteA, z: "T1", zo: 7, sx: 1, sy: 0.04 }); }
-          D(211, x, y + HW, { ch: ch.topA, z: "T1", zo: 8, s: 1 });
-          for (const q of [-7.5, 0, 7.5]) { D(211, x + q, y + HW, { ch: ch.netLine, z: "T1", zo: 9, sx: 0.033, sy: 1 }); D(211, x, y + q + HW, { ch: ch.netLine, z: "T1", zo: 9, sx: 1, sy: 0.033 }); }
-          for (const [dy, op, sl] of [[1, upO, slU], [-1, dnO, slD]]) if (op) { D(211, x, y + dy * 15 + HW, { ch: sl ? ch.slide : ch.red, z: "T1", zo: 10, sx: 1, sy: 0.133 }); D(211, x, y + dy * 15 + HW, { ch: sl ? ch.white : ch.railHi, z: "T1", zo: 11, sx: 1, sy: 0.04 }); }
-          if (lO) D(211, x - 15, y + HW, { ch: ch.red, z: "T1", zo: 10, sx: 0.1, sy: 1 }); if (rO) D(211, x + 15, y + HW, { ch: ch.red, z: "T1", zo: 10, sx: 0.1, sy: 1 });
-          for (const [qx, on] of [[-1, lO], [1, rO]]) if (on || (cc % 2 === 0 && qx < 0)) for (const qy of [-1, 1]) if (qy < 0 ? dnO : upO) D(211, x + qx * 15, y + qy * 15 + (HW + 1) / 2, { ch: ch.post, z: "T1", zo: 12, sx: 0.133, sy: (HW + 1) / B }); }
+          D(211, x, y, { ch: ch.foot, z: "T1", zo: 5, s: 1 });   // footprint
+          if (upO) { LIFT(211, x, y + 15, HW / 2, { ch: ch.foot, z: "T1", zo: 5, sx: 1, sy: HW / B }); for (const qx of [-1, 1]) UP(211, x + qx * 15, y + 15, 0, (HW + 1) / 2, { ch: ch.post, z: "T1", zo: 6, sx: 0.133, sy: (HW + 1) / B }); }   // the back posts
+          if (dnO) { LIFT(211, x, y - 15, HW / 2, { ch: slD ? ch.frontS : ch.front, z: "T1", zo: 9, sx: 1, sy: HW / B });   // the front wall, straight up the screen
+            for (const q of [-7.5, 0, 7.5]) UP(211, x + q, y - 15, 0, HW / 2, { ch: ch.whiteA, z: "T1", zo: 10, sx: 0.04, sy: HW / B }); LIFT(211, x, y - 15, HW / 2, { ch: ch.whiteA, z: "T1", zo: 10, sx: 1, sy: 0.04 }); }
+          LIFT(211, x, y, HW, { ch: ch.topA, z: "T1", zo: 7, s: 1 });   // the raised top: a see-through net
+          for (const q of [-7.5, 0, 7.5]) { LIFT(211, x + q, y, HW, { ch: ch.netLine, z: "T1", zo: 8, sx: 0.033, sy: 1 }); LIFT(211, x, y + q, HW, { ch: ch.netLine, z: "T1", zo: 8, sx: 1, sy: 0.033 }); }
+          for (const [dy, op, sl] of [[1, upO, slU], [-1, dnO, slD]]) if (op) { LIFT(211, x, y + dy * 15, HW, { ch: sl ? ch.slide : ch.red, z: "T1", zo: 11, sx: 1, sy: 0.133 }); LIFT(211, x, y + dy * 15, HW, { ch: sl ? ch.white : ch.railHi, z: "T1", zo: 12, sx: 1, sy: 0.04 }); }
+          if (lO) LIFT(211, x - 15, y, HW, { ch: ch.red, z: "T1", zo: 11, sx: 0.1, sy: 1 }); if (rO) LIFT(211, x + 15, y, HW, { ch: ch.red, z: "T1", zo: 11, sx: 0.1, sy: 1 });
+          if (dnO) for (const qx of [-1, 1]) if (qx < 0 ? (lO || cc % 2 === 0) : rO) UP(211, x + qx * 15, y - 15, 0, (HW + 1) / 2, { ch: ch.post, z: "T1", zo: 13, sx: 0.133, sy: (HW + 1) / B }); }   // the front corner posts
         else { D(211, x, y, { ch: ch.ball, z: "T1", zo: 6, s: 1 });   // ball: a grey fence on the block, see-through
-          if (!solid.has(cc + "," + (r + 1))) { D(211, x, y + 12, { ch: ch.fence, z: "T1", zo: 8, sx: 1, sy: 0.067 }); D(211, x, y + 4, { ch: ch.fence, z: "T1", zo: 8, sx: 1, sy: 0.067 }); }
-          if (!solid.has(cc + "," + (r - 1))) { D(211, x, y - 12, { ch: ch.fence, z: "T1", zo: 8, sx: 1, sy: 0.067 }); D(211, x, y - 4, { ch: ch.fence, z: "T1", zo: 8, sx: 1, sy: 0.067 }); }
-          if (cc % 2 === 0) D(211, x - 15, y, { ch: ch.knob, z: "T1", zo: 9, sx: 0.1, sy: 1 }); } } }
+          for (const [dy, op] of [[1, !solid.has(cc + "," + (r + 1))], [-1, !solid.has(cc + "," + (r - 1))]]) if (op) for (const h of [4, 11]) LIFT(211, x, y + dy * 15, h, { ch: ch.fence, z: "T1", zo: 8, sx: 1, sy: 0.067 });   // rails standing on its open edges
+          if (cc % 2 === 0) for (const dy of [-15, 15]) UP(211, x - 15, y + dy, 0, 6.5, { ch: ch.knob, z: "T1", zo: 9, sx: 0.1, sy: 13 / B }); } } }
   }
   // spikes -> flag poles (the spike faded out; its hitbox stays)
   for (const [ob] of hz) { const x = ob.x, y = ob.y;
     ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG;
     D(497, x, y, { ch: ch.ring, z: "B2", zo: 5, sx: 0.52, sy: 0.26 }); D(497, x, y, { ch: ch.ringIn, z: "B2", zo: 6, sx: 0.34, sy: 0.17 });   // a solid red ring, dark core: never white on the snow (Evgeni 2026-12-04)
-    for (let k = 0; k < 5; k++) D(211, x, y + 3.5 + k * 7, { ch: k % 2 ? ch.white : ch.red, z: "T1", zo: 9, sx: 0.12, sy: 0.233 });   // a slim banded pole
-    D(693, x + 9, y + 29.5, { ch: ch.flag, z: "T1", zo: 9, sx: 0.6, sy: 0.37 }); D(211, x + 6, y + 29.5, { ch: ch.white, z: "T1", zo: 10, sx: 0.4, sy: 0.06 }); D(497, x, y + 36, { ch: ch.knob, z: "T1", zo: 10, s: 0.1 }); }
+    for (let k = 0; k < 5; k++) UP(211, x, y, 0, 3.5 + k * 7, { ch: k % 2 ? ch.white : ch.red, z: "T1", zo: 9, sx: 0.12, sy: 0.233 });   // a slim banded pole straight up the screen
+    UP(693, x, y, 9, 29.5, { ch: ch.flag, z: "T1", zo: 9, sx: 0.6, sy: 0.37 }); UP(211, x, y, 6, 29.5, { ch: ch.white, z: "T1", zo: 10, sx: 0.4, sy: 0.06 }); UP(497, x, y, 0, 36, { ch: ch.knob, z: "T1", zo: 10, s: 0.1 }); }
   // portals -> gates (a glowing line across the lane, two posts with a banner of the portal's colour), orbs -> glowing poles; the
   // real portal / orb faded out (it still works), as the editor's GD view draws them (Evgeni 2026-12-04: "the orbs and balls as poles
   // again, the portals as gates")
@@ -94,15 +100,18 @@ function build(file, o = {}) {
     if (portal) { const rgb = MCOL[ob.id] || [180, 140, 255], key = rgb.join(","), cc = mch[key] || (mch[key] = c.channel(rgb, {})), cg = cc;   // no blending: additive on white snow is white
       const cl = Math.floor(x / B), rn = LN.runs.find(q => cl >= q.c0 && cl <= q.c1), sc = +ob.props[32] || 1, ya = Math.max(rn ? (rn.f + 1) * B + 6 : -1e9, y - 40 * sc), yb = Math.min(rn ? rn.r * B - 6 : 1e9, y + 40 * sc), sp = (yb - ya) / 2; const yc = (ya + yb) / 2;
       const HG = 26, pa = mch[key + "a"] || (mch[key + "a"] = c.channel(rgb, { opacity: 0.25 }));   // the gate: foot line, a see-through panel, a crossbar, two pillar boxes (lib/snow3d.js gdView)
-      D(211, x, yc, { ch: cc, z: "B2", zo: 4, sx: 0.2, sy: 2 * sp / B }); D(211, x, yc + HG / 2, { ch: pa, z: "T1", zo: 8, sx: 8 / B, sy: (2 * sp + HG) / B });
-      D(211, x, yc + HG, { ch: cc, z: "T1", zo: 9, sx: 8 / B, sy: 2 * sp / B }); D(211, x, yc + HG - 4, { ch: ch.shade, z: "T1", zo: 9, sx: 8 / B, sy: 2 * sp / B }); D(211, x, yc + HG, { ch: ch.whiteA, z: "T1", zo: 10, sx: 2 / B, sy: 2 * sp / B });
-      for (const e of [-sp, sp]) { D(211, x, yc + e - 5 + HG / 2, { ch: ch.knob, z: "T1", zo: 11, sx: 14 / B, sy: HG / B }); D(211, x, yc + e + HG, { ch: cc, z: "T1", zo: 12, sx: 14 / B, sy: 10 / B }); D(211, x, yc + e - 4 + HG, { ch: ch.whiteA, z: "T1", zo: 13, sx: 14 / B, sy: 2 / B }); } }
+      D(211, x, yc, { ch: cc, z: "B2", zo: 4, sx: 0.2, sy: 2 * sp / B }); LIFT(211, x, yc, HG / 2, { ch: pa, z: "T1", zo: 8, sx: 8 / B, sy: (2 * sp + HG) / B });   // foot line, the see-through panel standing on it
+      UP(211, x, yc + sp, 0, (HG + 4) / 2, { ch: ch.knob, z: "T1", zo: 8, sx: 10 / B, sy: (HG + 4) / B }); UP(211, x, yc + sp, 0, HG + 6, { ch: cc, z: "T1", zo: 8, sx: 10 / B, sy: 4 / B });   // the far pillar, behind the crossbar
+      LIFT(211, x, yc, HG, { ch: cc, z: "T1", zo: 9, sx: 8 / B, sy: 2 * sp / B }); LIFT(211, x, yc, HG - 4, { ch: ch.shade, z: "T1", zo: 9, sx: 8 / B, sy: 2 * sp / B }); LIFT(211, x, yc, HG, { ch: ch.whiteA, z: "T1", zo: 10, sx: 2 / B, sy: 2 * sp / B });   // the crossbar
+      UP(211, x, yc - sp, 0, (HG + 4) / 2, { ch: ch.knob, z: "T1", zo: 11, sx: 10 / B, sy: (HG + 4) / B }); UP(211, x, yc - sp, 0, HG + 6, { ch: cc, z: "T1", zo: 12, sx: 10 / B, sy: 4 / B }); UP(211, x, yc - sp, 0, HG + 7.25, { ch: ch.whiteA, z: "T1", zo: 13, sx: 10 / B, sy: 1.5 / B }); }
     else { const oc = ob.id === 84 ? ch.orbT : ch.orbY, og = ch[ob.id === 84 ? "orbTg" : "orbYg"] || (ch[ob.id === 84 ? "orbTg" : "orbYg"] = c.channel((ob.id === 84 ? COL.orbT : COL.orbY).map(v => Math.round(v * 0.35 + 255 * 0.65)), {}));
-      D(497, x, y, { ch: og, z: "B2", zo: 5, sx: 0.64, sy: 0.32 }); D(211, x, y + 17, { ch: oc, z: "T1", zo: 9, sx: 0.17, sy: 1.13 }); D(211, x, y + 17, { ch: ch.white, z: "T1", zo: 10, sx: 0.05, sy: 1.13 });
-      D(497, x, y + 36, { ch: oc, z: "T1", zo: 11, s: 0.28 }); } }
+      D(497, x, y, { ch: og, z: "B2", zo: 5, sx: 0.64, sy: 0.32 }); UP(211, x, y, 0, 17, { ch: oc, z: "T1", zo: 9, sx: 0.17, sy: 1.13 }); UP(211, x, y, 0, 17, { ch: ch.white, z: "T1", zo: 10, sx: 0.05, sy: 1.13 });   // the pole straight up the screen
+      UP(497, x, y, 0, 36, { ch: oc, z: "T1", zo: 11, s: 0.28 }); } }
   // the skier: body locked to the player (x and y), skis turning with the route; the jacket's colour follows the gravity
   const body = c.group(), skis = c.group(), centre = c.group(), x0 = p[0].x, y0 = p[0].y, S = o.scale || 1.4, t1 = (p.length - 1) / TPS;
-  const P = (id, dx, dy, op, g) => out.push(K.obj(id, x0 + dx * S, y0 + (dy - 3) * S, Object.assign({ z: "T2", groups: g || [body] }, op)));
+  const P = (id, dx, dy, op, g) => { if (g) return out.push(K.obj(id, x0 + dx * S, y0 + (dy - 3) * S, Object.assign({ z: "T2", groups: g }, op)));   // the skis lie on the snow
+    const lx = dx * S, ly = dy * S;   // the body stands straight up the screen from the skis
+    out.push(K.obj(id, x0 + lx * ZC - ly * ZS, y0 - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: [body], rot: ROT }, op))); };
   P(211, 0, 0, { ch: ch.skiSole, zo: 2, sx: 1.0 * S, sy: 0.08 * S }, [skis]); P(211, 0, 4, { ch: ch.ski, zo: 3, sx: 1.0 * S, sy: 0.08 * S }, [skis]);   // no shadow; skis a bit smaller (Evgeni 2026-12-04)
   P(211, 0, 2, { ch: ch.ski, zo: 0, s: 0.05 }, [skis, centre]);
   P(211, -2.5, 9, { ch: ch.legs, zo: 4, sx: 0.12 * S, sy: 0.42 * S }); P(211, 2.5, 9, { ch: ch.legs, zo: 4, sx: 0.12 * S, sy: 0.42 * S });
