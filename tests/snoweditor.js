@@ -20,6 +20,8 @@ if (process.argv.includes("--no-page")) done();
 (async () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "snowed-")), r = SE.build(e, { out });
   check(r.pub.files["lib/snow3d.js"] && r.pub.capabilities.db && r.pub.capabilities.comments, "the page build: snow3d + the player, db + comments");
+  { const pg = fs.readFileSync(path.join(out, "index.html"), "utf8");   // 2026-12-04 "you reset my layout": a build's own work id opened stale work on a republish
+    check(/workId: "snow", workSince:/.test(pg) && !/E0\.workId/.test(pg), "one work id whatever the build bundles, and work older than the newest kept version is skipped"); }
   const srv = http.createServer((q, s) => { const f = path.join(out, decodeURIComponent(q.url.split("?")[0].split("#")[0]).replace(/\/$/, "/index.html"));
     fs.readFile(f, (er, b) => { if (er) { s.writeHead(404); s.end(); return; } s.writeHead(200, { "Content-Type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); s.end(b); }); }).listen(0);
   const { chromium } = require("playwright"), b = await chromium.launch();

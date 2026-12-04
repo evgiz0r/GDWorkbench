@@ -31,7 +31,7 @@ button:disabled{opacity:.5}
 <div class="top"><h1>❄ Snow Games editor</h1><span class="ds" id="snSrc"></span>
   <button id="sn3d" title="show / hide the 3D view">🧊 3D</button>
   <button id="snReal" title="draw the player at its real gameplay size (its 1-block hitbox) instead of the bigger picture">📏 real size</button>
-  <button id="snKeep" disabled title="saves this layout as a NEW kept version (db collection layouts) and tells Claude; older versions stay">💾 keep</button><span class="ds" id="snKeepSt"></span></div>
+  <button id="snKeep" disabled title="saves this layout as a NEW kept version; older versions stay. Nothing is sent to Claude">💾 keep</button><span class="ds" id="snKeepSt"></span></div>
 <div class="main"><div class="stage" id="snStage"><div class="v3" id="snV3"><canvas id="sn3"></canvas></div><div id="lpView"></div></div>
   <div class="side">
     <div class="band" data-fold="sn-marks"><h2 class="fold-h" role="button" tabindex="0">📍 Marks</h2><div class="bd">
@@ -80,7 +80,7 @@ button:disabled{opacity:.5}
     docs.sort((a, b) => String(b.at).localeCompare(String(a.at)));
     const d = docs[0]; if (d && (!E0.at || String(d.at) >= String(E0.at))) base = { name: E0.name, file: d.file || E0.file, level: d.level, events: d.events || E0.events, at: d.at, keptId: d.id };
     $("snSrc").textContent = base.keptId ? `kept ${hm(base.at)}` : (base.at ? `your edit of ${hm(base.at)}` : "as built");
-    await LP.load(Object.assign({ workId: E0.workId || "snow" }, base));   // a new bundled base (his work folded in) gets a new work id, so an older work doc never lands on it
+    await LP.load(Object.assign({ workId: "snow", workSince: base.keptId ? base.at : null }, base));   // ONE work id forever: a build that brought its own id (the bundled kept file's "snow-ballstart") once opened his 3-hour-old work over his newest layout on a republish (2026-12-04, "you reset my layout"); a work doc older than the base is skipped by the player instead
     if (LP.state.edited) { $("snKeep").disabled = false; $("snKeepSt").textContent = "your edits are back, not kept yet"; }
     parse(); redraw(); }
   $("lpSend").onclick = async () => { $("lpSendSt").textContent = "sending…"; $("lpSendSt").textContent = await LP.sendMarks(""); };
@@ -89,7 +89,7 @@ button:disabled{opacity:.5}
     const doc = { name: base.name, file: base.file || "", level: lv, events: st.events || [], at: new Date().toISOString(), ok: !!(st.run && st.run.ok), unsolved: st.run ? st.run.deaths.length : null };
     try { await DB.collection("layouts").doc(id).set(JSON.parse(JSON.stringify(doc))); } catch (x) { $("snKeepSt").textContent = "not kept: " + (x && (x.code || x.message) || x); return; }
     base = Object.assign({}, base, { level: lv, at: doc.at, keptId: id }); $("snSrc").textContent = `kept ${hm(doc.at)}`;
-    $("snKeepSt").textContent = await LP.sendMarks(`✏ Snow Games editor: layout kept in db collection "layouts", doc ${id} (${doc.ok ? "the path clears" : doc.unsolved + " unsolved spot(s)"})`); };
+    $("snKeepSt").textContent = "kept ✓ " + hm(doc.at); };   // saved only, nothing sent to Claude (Evgeni 2026-12-04: "i keep pressing kept i dont even understand why it sends something to you"); Claude reads the newest doc of "layouts"
   window.rfBeforeReload = async () => true;
   start();
 })();
