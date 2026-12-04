@@ -18,7 +18,7 @@ for (const t of [2.8, 4.8, 6.8, 8.8, 10.8]) put("spike", col(t), 0);
 
 const spec = {
   name: "GDLM cinema lab",
-  desc: "Cinema lab: a 3D cube running along a table, seen from the side. Made by evgiz0r, with Claude",
+  desc: "Cinema lab: a 3D cube running along a table, seen from the side. Made by evgiz0r",
   colours: { bg: [34, 28, 40], ground: [150, 98, 52] },
   song: { official: 7 }, grid: { bpm: 178.001, t0: 0.0099 },
   scene: "tools/scenes/cinema.js",

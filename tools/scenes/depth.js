@@ -7,7 +7,7 @@ const FX = require("../effects.js"), D3 = require("../depth3d.js");
 module.exports = function ({ spec, xOfT, header, objects, GD }) {
   const TPS = 240, path = [];
   for (let i = 0; i <= 60 * TPS; i++) path.push({ x: xOfT(i / TPS), y: 15 });
-  const ctx = FX.context({ path, group0: 4101, ch0: 500 }), out = [];
+  const ctx = FX.context({ path, share: true, group0: 4101, ch0: 500 }), out = [];
   const tOfX = x => { let lo = -1, hi = 120; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (xOfT(m) < x) lo = m; else hi = m; } return (lo + hi) / 2; };
   // when the cube is in the air (for its roll): the saved route of the last build, replayed on this level; else a guess
   // around each spike and pad (a rebuild with --look after the first make uses the real route)

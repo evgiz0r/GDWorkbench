@@ -64,7 +64,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   top. some secret ways can be like that"): when the player comes into a corridor from above, or a stretch's ceiling is off
   screen, its roof must show (a visible top edge or deco line); an open sky above a corridor reads as a way over it. Checked: `tools/judge.js` "unseen roof" (the route at its band's roof or a raised band floor with no solid there).
 - [ ] **The sign credits the humans, Claude as their tool** (Evgeni 2026-11-28: "its like its empowering the human, not
-  replacing"): a human with a Claude wand, "Made by evgiz0r, with Claude" -- never a robot taking the credit. signature.js overlay.
+  replacing"): a human with a wand, "MADE BY EVGIZ0R" / "GDWorkbench" -- never a robot taking the credit; no Claude / AI in the sign or the description (2026-12-04, tests/release_desc.js). signature.js overlay.
 - [ ] **The signature stays out of the gameplay** (Evgeni 2026-11-27: "cut our signature for now from actual gameplay and make it appear in like the last 5 seconds of the level not bothering the game play with whatever effects"): the sign is the quiet overlay
   (signature.js `overlay`, the default in make.js and autobeat): it shows over the last 5 s, behind the player, no effects, and
   the level ends at its last gameplay object. The two lines below (designed ending, no plain blocks) apply only to a level
@@ -1013,3 +1013,5 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **One frame for every line of a gameplay view** (Evgeni 2026-12-04: "the lines of the objects have to match the lines of the field"): stripes, fences, walls, sliders, gates and poles on the same two axes, each object on its hitbox; DESIGN_RULES.md section 7. Not caught by a tool yet.
 - [ ] **Heights straight up the screen, only the ground tilted** (Evgeni 2026-12-04: "if all is tilted is like tilted 2d"): under a camera tilt, upright deco is turned back by the tilt so it stands vertical on screen (snowgd.js UP / LIFT). Not caught by a tool yet.
 - [ ] **Nearer covers farther in a 3D view** (Evgeni 2026-12-04: "every item down hides the item below"): z order from ground y, far to near (snow3d gdView draw list, snowgd `DZ`); walls on legs, a shaded side, see-through faces. Not caught by a tool yet.
+- A drawn helper (a hand, a person) is on screen only while it acts; a scene on screen never slides with a camera glide it does not mean; the ending's focus is centred before its zoom (tools/focuscentre.js). Not caught by a tool yet: the helper's idle time and the glide (Evgeni 2026-12-04, HouseAdventure round 21).
+- Drawn furniture is whole and dressed as people use it (a table with four legs, set for a meal; walls with varied things). Not caught by a tool yet (Evgeni 2026-12-04).

@@ -16,7 +16,7 @@ for (const [name, objs] of [["overlay", S.overlay({ endX, xOfT, tOfX, secs: 5 })
   const level = { header: S.header(R.level.header.replace(/kA13,[^,]*,?/, "")), objects: floor.concat(objs) };
   const f = path.join(tmp, name + ".gdlvl"); writeGdlvl(f, R.rec, level);
   const L = readGdlvl(f).level, texts = L.objects.filter(o => o.id === 914);
-  assert.ok(texts.length >= 3, name + ": three lines");
+  assert.ok(texts.length >= 2, name + ": MADE BY + GDWorkbench lines");
   for (const t of texts) assert.strictEqual(String(t.props[24]), "11", name + ": words on T4");
   assert.deepStrictEqual(TC.check(L), [], name + ": a block on the words' layer");
   assert.deepStrictEqual(TC.covered(L), [], name + ": covered");

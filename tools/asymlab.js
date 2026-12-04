@@ -114,7 +114,7 @@ if (require.main === module) {
   const { GD, writeGdlvl } = require("./io.js");
   const out = path.resolve(opt("--out", path.join(ROOT, "levels", "lab", "gdlm_asym_lab.gdlvl")));
   const b = build();
-  const rec = GD.newRecord("GDLM asymmetry lab", "Asymmetric deco around spikes and steps, six ways (auto). Made by humans, with Claude");
+  const rec = GD.newRecord("GDLM asymmetry lab", "Asymmetric deco around spikes and steps, six ways (auto). Made by evgiz0r");
   fs.mkdirSync(path.dirname(out), { recursive: true }); writeGdlvl(out, rec, b.lvl);
   const p = b.run.path, tOf = x => { const i = p.findIndex(s => s.x >= x); return (i < 0 ? p.length - 1 : i) / 240; };
   console.log(`-> ${out}: ${stations.length} stations, ${(p.length / 240).toFixed(1)} s, ${b.run.dead ? "DIES " + (b.run.why || "") : "clears with no press"}`);

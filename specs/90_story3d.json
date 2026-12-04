@@ -1,11 +1,11 @@
 {
  "name": "GDLM 90 cat and tv",
  "orbsNeeded": true,
- "title": "HouseAdventure GDWB",
+ "title": "HouseAdventure",
  "signature": {
   "secs": 3.4
  },
- "desc": "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r, with Claude",
+ "desc": "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r",
  "colours": {
   "bg": [
    28,
@@ -514,7 +514,23 @@
         783
        ]
       ],
-      "clock": false
+      "clock": false,
+      "meal": {
+       "every": 64
+      },
+      "wallKinds": [
+       0,
+       4,
+       5,
+       2,
+       3,
+       5,
+       4
+      ],
+      "wallEvery": [
+       150,
+       50
+      ]
      },
      "cat": {
       "u": 682,
@@ -634,7 +650,22 @@
         2175
        ]
       ],
-      "clock": false
+      "clock": false,
+      "meal": {
+       "every": 64
+      },
+      "wallKinds": [
+       5,
+       0,
+       4,
+       3,
+       5,
+       2
+      ],
+      "wallEvery": [
+       150,
+       50
+      ]
      }
     }
    }

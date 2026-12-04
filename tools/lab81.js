@@ -48,7 +48,7 @@ function spec(extra) {
     if (e) objects.push([kind === "green" ? GREEN : FLIP, col + e.dc, e.row]);
     st.push({ n: i + 1, label, kind, from: col, at: col + (e ? e.dc : 6), x0: col, w: W, target: o.target, presses: o.presses.map(([a, b]) => [col + a, b]), orb: kind === "green" });
     col += W; });
-  return { spec: { name: NAME, desc: "Mismatch follow-up lab: hold vs tap, swing heights, the flipped cube onto the ground. Made by humans, with Claude", objects, speed: "1x", endCol: col + 10, structures: false }, st };
+  return { spec: { name: NAME, desc: "Mismatch follow-up lab: hold vs tap, swing heights, the flipped cube onto the ground. Made by evgiz0r", objects, speed: "1x", endCol: col + 10, structures: false }, st };
 }
 
 // presses as ticks; past the sim's death, ticks from the 1x speed (the sim kills the fastest flipped landings)

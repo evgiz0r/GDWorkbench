@@ -260,13 +260,29 @@ function build(ctx, o) {
     add(R(cx - w / 2 - 10, cx + w / 2 + 10, cy - h / 2 - 10, cy + h / 2 + 10, wood, 41)); add(R(cx - w / 2 - 10, cx + w / 2 + 10, cy + h / 2 + 4, cy + h / 2 + 10, woodL, 42));
     add(R(cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2, mat, 42)); add(R(cx - w / 2 + 12, cx + w / 2 - 12, cy - h / 2 + 12, cy + h / 2 - 12, bgP, 42));
     P([[cx - 2, cy + h / 2 + 10], [cx, cy + h / 2 + 30], [cx + 2, cy + h / 2 + 10]], nail, 41);
-    const kc = o.pictureK || 2.2 * Math.min(w / 170, h / 130), pcat = require("./depthprops.js").drawCat({ x: X0 + cx + 6, y: cy - h / 2 + 18, k: kc, cu: 0, cv: 0, d: [-1, 0], C, z: "T3", zo: 43, groups: [gB] });
-    add(pcat.objects);
-    // the mug in front of its chest, the same mug as on the table (white, coffee on top, a handle)
-    const mug = { top: C([92, 54, 30]), front: C([244, 242, 236]), side: C([186, 184, 196]) }, mu = -12, mv = -7;
-    const oct = Array.from({ length: 8 }, (_, j) => [mu + 3.2 * Math.cos(j * Math.PI / 4 + Math.PI / 8), mv + 3.2 * Math.sin(j * Math.PI / 4 + Math.PI / 8)]);
-    add(D3.prism({ S: pcat.S }, oct, 7, 8, mug, "T3", pcat.zoNext + 2, [gB]));
-    add(D3.prism({ S: pcat.S }, [[mu + 3, mv - 0.8], [mu + 5, mv - 0.8], [mu + 5, mv + 0.8], [mu + 3, mv + 0.8]], 4, 9.5, mug, "T3", pcat.zoNext + 1, [gB]));
+    // round 21 (Evgeni 2026-12-04: "the picture of the cat above the tv is ugly"): a painted portrait instead of the boxy 3D cat
+    // shrunk into the frame -- one flat face read at a glance: a round grey head with tabby stripes, ears with pink insides, a
+    // white muzzle, big green eyes with slit pupils and a highlight, a pink nose, whiskers, a warm sky behind and a collar bell
+    { const g = [gB], k = Math.min(w / 150, h / 110), D = (x, y, r, ch, zo, sx = 1, sy = 1) => add([O(497, X0 + x, y, { ch, z: "T3", zo, sx: r / 15 * sx, sy: r / 15 * sy, groups: g })]);
+      const fur = C([150, 150, 162]), furD = C([104, 104, 118]), furL = C([196, 196, 206]), pink = C([240, 160, 170]), white = C([246, 244, 240]);
+      const eyeG = C([120, 200, 90]), pupil = C([20, 26, 20]), shine = C([255, 255, 255]), nose = C([226, 110, 130]), wisk = C([250, 250, 250]);
+      const sky1 = C([250, 206, 150]), sky2 = C([238, 168, 120]), collar = C([200, 50, 60]), bell = C([250, 210, 70]);
+      const hx = cx, hy = cy - 4 * k, r = 30 * k;
+      add(R(cx - w / 2 + 12, cx + w / 2 - 12, cy - 4 * k, cy + h / 2 - 12, sky1, 43)); add(R(cx - w / 2 + 12, cx + w / 2 - 12, cy - h / 2 + 12, cy - 4 * k, sky2, 43));
+      // shoulders, then the ears behind the head
+      P([[hx - r * 1.35, cy - h / 2 + 12], [hx + r * 1.35, cy - h / 2 + 12], [hx + r * 0.85, hy - r * 0.6], [hx - r * 0.85, hy - r * 0.6]], fur, 44, g);
+      for (const sd of [-1, 1]) { P([[hx + sd * r * 0.95, hy + r * 0.25], [hx + sd * r * 0.25, hy + r * 0.9], [hx + sd * r * 0.85, hy + r * 1.45]], furD, 45, g);
+        P([[hx + sd * r * 0.8, hy + r * 0.45], [hx + sd * r * 0.42, hy + r * 0.88], [hx + sd * r * 0.78, hy + r * 1.22]], pink, 46, g); }
+      D(hx, hy, r, fur, 47, 1.12, 1);
+      for (const dx of [-0.3, 0, 0.3]) P([[hx + dx * r - 2.2 * k, hy + r * 0.98], [hx + dx * r + 2.2 * k, hy + r * 0.98], [hx + dx * r * 0.6 + 1.2 * k, hy + r * 0.55], [hx + dx * r * 0.6 - 1.2 * k, hy + r * 0.55]], furD, 48, g, false);
+      for (const sd of [-1, 1]) P([[hx + sd * r * 1.1, hy - r * 0.05], [hx + sd * r * 0.82, hy + r * 0.02], [hx + sd * r * 0.84, hy - r * 0.14]], furD, 48, g, false);
+      D(hx - r * 0.24, hy - r * 0.45, r * 0.34, white, 48, 1.1, 0.85); D(hx + r * 0.24, hy - r * 0.45, r * 0.34, white, 48, 1.1, 0.85); D(hx, hy - r * 0.62, r * 0.26, white, 48, 1.1, 0.7);
+      for (const sd of [-1, 1]) { const ex = hx + sd * r * 0.42, ey = hy + r * 0.12;
+        D(ex, ey, r * 0.27, furL, 49, 1.15, 1); D(ex, ey, r * 0.22, eyeG, 50, 1.1, 1); D(ex, ey, r * 0.2, pupil, 51, 0.32, 1); D(ex - sd * 0.06 * r + 0.05 * r, ey + r * 0.09, r * 0.07, shine, 52);
+        for (const [a, dy] of [[8, 0.02], [-6, -0.1]]) add([O(211, X0 + hx + sd * r * 0.62, hy - r * 0.38 + dy * r, { ch: wisk, z: "T3", zo: 53, sx: r * 0.9 / 30, sy: 0.04, rot: sd * a, groups: g })]); }
+      P([[hx - r * 0.13, hy - r * 0.22], [hx + r * 0.13, hy - r * 0.22], [hx, hy - r * 0.37]], nose, 52, g, false);
+      add([O(211, X0 + hx, hy - r * 0.5, { ch: furD, z: "T3", zo: 52, sx: 0.04, sy: r * 0.18 / 30, groups: g })]);
+      add(R(cx - r * 0.75, cx + r * 0.75, hy - r * 1.04, hy - r * 0.9, collar, 49)); D(hx, hy - r * 1.07, r * 0.13, bell, 50); }
     pieces.push({ name: "the cat picture", x0: cx - w / 2 - 10, x1: cx + w / 2 + 10, y0: cy - h / 2 - 10, y1: cy + h / 2 + 30 }); }
   // 4c a hand with the remote (Evgeni: "when the channel switches the tv, lets add some hand clicking that button in the 3d"):
   //    from the bottom right of the room, below the TV (never over the screen), it comes up holding a remote at the TV, the
@@ -278,28 +294,34 @@ function build(ctx, o) {
   // behind (head and shoulders, dark), watching. The arm rests low beside the head, rises with the remote toward the TV's right
   // edge (never over the screen), the thumb presses as the channel switches, and it goes down again. Everything locked with
   // the TV (gB), so it rides the zoom with it.
-  if (o.remote) { const tc = o.channel, gH = ctx.group(), gT2 = ctx.group(), skin = C([236, 190, 150]), skinD = C([196, 146, 110]), rem = C([34, 34, 40]), remT = C([60, 60, 70]), btn = C([230, 60, 50]), cuff = C([60, 90, 150]);
+  // round 21 (Evgeni 2026-12-04: "that hand is wierd it stays there forever, it should just come and click on that red button 1
+  // second before the cloud section ends"): the whole person is a group of its own (gP) that waits below the view, rises into
+  // it 1.4 s before the switch, the arm lifts the remote, the thumb presses the red button as the clouds end (the switch), and
+  // the person sinks out of the view again 0.6 s later. A body part only on screen while it does something (checklist).
+  if (o.remote) { const tc = o.channel, gH = ctx.group(), gT2 = ctx.group(), gP = ctx.group(), skin = C([236, 190, 150]), skinD = C([196, 146, 110]), rem = C([34, 34, 40]), remT = C([60, 60, 70]), btn = C([230, 60, 50]), cuff = C([60, 90, 150]);
     const R0 = typeof o.remote === "object" ? o.remote : {}, hx = R0.x != null ? R0.x : ix1 + 60, hy = R0.y != null ? R0.y : (iy0 + iy1) / 2 + 20, lift = R0.lift || 150;
     const bx = R0.headX != null ? R0.headX : hx + 85, by = R0.headY != null ? R0.headY : hy - 135, hair = C([34, 26, 30]), shirt = C([46, 62, 104]), shirtD = C([34, 46, 80]);
     // the person: shoulders (a wide rounded slab running out of the view's bottom), the neck, the head with its hair from behind
-    P([[bx - 95, by - 160], [bx + 120, by - 160], [bx + 110, by - 30], [bx + 70, by - 4], [bx - 60, by - 4], [bx - 88, by - 34]], shirt, 64, [gB]);
-    P([[bx - 60, by - 4], [bx + 70, by - 4], [bx + 50, by + 6], [bx - 40, by + 6]], shirtD, 64, [gB]);
+    P([[bx - 95, by - 160], [bx + 120, by - 160], [bx + 110, by - 30], [bx + 70, by - 4], [bx - 60, by - 4], [bx - 88, by - 34]], shirt, 64, [gB, gP]);
+    P([[bx - 60, by - 4], [bx + 70, by - 4], [bx + 50, by + 6], [bx - 40, by + 6]], shirtD, 64, [gB, gP]);
     add(R(bx - 13, bx + 13, by - 8, by + 18, skinD, 64));
-    add([O(497, X0 + bx, by + 52, { ch: hair, z: "T3", zo: 65, sx: 2.5, sy: 2.85, groups: [gB] }), O(497, X0 + bx - 33, by + 44, { ch: skin, z: "T3", zo: 64, sx: 0.45, sy: 0.7, groups: [gB] }),
-      O(497, X0 + bx + 4, by + 76, { ch: C([58, 44, 46]), z: "T3", zo: 66, sx: 1.4, sy: 0.9, groups: [gB] })]);
+    add([O(497, X0 + bx, by + 52, { ch: hair, z: "T3", zo: 65, sx: 2.5, sy: 2.85, groups: [gB, gP] }), O(497, X0 + bx - 33, by + 44, { ch: skin, z: "T3", zo: 64, sx: 0.45, sy: 0.7, groups: [gB, gP] }),
+      O(497, X0 + bx + 4, by + 76, { ch: C([58, 44, 46]), z: "T3", zo: 66, sx: 1.4, sy: 0.9, groups: [gB, gP] })]);
     // the arm (sleeve from behind the shoulder up to the hand), the hand (back of the hand toward us, fingers round the remote),
     // the remote pointing up-left at the TV; drawn under the head and shoulders so the lowered arm hides behind them
-    P([[bx - 30, hy - 150 - lift * 0.2], [bx + 30, hy - 150 - lift * 0.2], [hx + 66, hy - 20], [hx + 18, hy - 30]], cuff, 57, [gB, gH]);
-    P([[hx - 20, hy - 34], [hx + 72, hy - 24], [hx + 60, hy + 30], [hx - 26, hy + 20]], skin, 58, [gB, gH]);
-    P([[hx - 44, hy + 6], [hx + 30, hy + 40], [hx + 24, hy + 56], [hx - 50, hy + 22]], rem, 59, [gB, gH]);
-    P([[hx - 40, hy + 12], [hx + 24, hy + 42], [hx + 22, hy + 47], [hx - 42, hy + 17]], remT, 60, [gB, gH]);
-    add([O(497, X0 + hx - 28, hy + 22, { ch: btn, z: "T3", zo: 61, s: 0.16, groups: [gB, gH] })]);
-    for (let k = 0; k < 3; k++) P([[hx - 14 + k * 20, hy + 14], [hx + 4 + k * 20, hy + 22], [hx - 2 + k * 20, hy + 40], [hx - 20 + k * 20, hy + 30]], skinD, 62, [gB, gH]);
+    P([[bx - 30, hy - 150 - lift * 0.2], [bx + 30, hy - 150 - lift * 0.2], [hx + 66, hy - 20], [hx + 18, hy - 30]], cuff, 57, [gB, gP, gH]);
+    P([[hx - 20, hy - 34], [hx + 72, hy - 24], [hx + 60, hy + 30], [hx - 26, hy + 20]], skin, 58, [gB, gP, gH]);
+    P([[hx - 44, hy + 6], [hx + 30, hy + 40], [hx + 24, hy + 56], [hx - 50, hy + 22]], rem, 59, [gB, gP, gH]);
+    P([[hx - 40, hy + 12], [hx + 24, hy + 42], [hx + 22, hy + 47], [hx - 42, hy + 17]], remT, 60, [gB, gP, gH]);
+    add([O(497, X0 + hx - 28, hy + 22, { ch: btn, z: "T3", zo: 61, s: 0.16, groups: [gB, gP, gH] })]);
+    for (let k = 0; k < 3; k++) P([[hx - 14 + k * 20, hy + 14], [hx + 4 + k * 20, hy + 22], [hx - 2 + k * 20, hy + 40], [hx - 20 + k * 20, hy + 30]], skinD, 62, [gB, gP, gH]);
     // the thumb, its own group: it dips onto the button
-    P([[hx - 30, hy + 30], [hx - 4, hy + 18], [hx + 2, hy + 30], [hx - 22, hy + 42]], skin, 63, [gB, gH, gT2]);
-    add([T.move(xOn - 5, gH, 0, -lift, 0, 0), T.move(xOfT(tc - 1.4), gH, 0, lift, 1.2, 2),
+    P([[hx - 30, hy + 30], [hx - 4, hy + 18], [hx + 2, hy + 30], [hx - 22, hy + 42]], skin, 63, [gB, gP, gH, gT2]);
+    const sink = R0.sink || 420;                                       // well under the view's bottom at the TV's zoom
+    add([T.move(xOn - 5, gP, 0, -sink, 0, 0), T.move(xOn - 5, gH, 0, -lift, 0, 0),
+      T.move(xOfT(tc - 1.4), gP, 0, sink, 0.8, 2), T.move(xOfT(tc - 0.95), gH, 0, lift, 0.7, 2),
       T.move(xOfT(tc - 0.12), gT2, -6, -6, 0.1, 3), T.move(xOfT(tc + 0.1), gT2, 6, 6, 0.12, 2),
-      T.move(xOfT(tc + 0.7), gH, 0, -lift, 1.2, 2)]);
+      T.move(xOfT(tc + 0.35), gH, 0, -lift, 0.6, 1), T.move(xOfT(tc + 0.6), gP, 0, -sink, 0.9, 1)]);
     if (hx - 52 < ix1) notes.push({ level: "FAIL", what: "the remote hand reaches over the screen" });
     pieces.push({ name: "the remote hand", x0: hx - 50, x1: hx + 72, y0: hy - 34, y1: hy + 56 }, { name: "the person's head", x0: bx - 42, x1: bx + 42, y0: by + 6, y1: by + 100 }); }
   // 5  the channel switch: static bars flicker over the screen, the sky turns to the desert's

@@ -469,6 +469,46 @@ after i jump in )"; and "there is a music spike in the transition to the ball".
 - "lets make the 2 orb section a bit easier, 1 less hazard on each side": three things after each orb (was four); both
   orbs still needed (rules.js "orbs used").
 
+## Round 21 (Evgeni's 9 notes on the release, 2026-12-04)
+
+Every fix is in the builders (tools/tvscene.js, ballroom.js, depth3d.js, depthprops.js, scenes/story3d.js), none on the level.
+- "that hand is wierd it stays there forever, it should just come and click on that red button 1 second before the cloud
+  section ends": the person with the remote (tvscene `remote`, group gP) now waits under the view, rises 1.4 s before the
+  channel switch (o.channel 32.9, the clouds end 32.6), the thumb presses at the switch, and it sinks away 0.6 s after.
+- "the ball when it pops our of the tv it does some wierd teleporting between bottom to top": out of the TV GD's camera
+  glides from the ship's band to the ball's while the room was locked in x only, so the room slid up and down under the cut.
+  The room, its cover, the hop and the ball now ride the camera's height from the cut until it settles (ballroom `yHold`,
+  o.camAt = lib/camera.js on the saved route), shifted at the cut by the glide still to come. With make.js's zoom centring on
+  (the default) a lock already follows the view's centre, so the shift is the glide alone; the first try also took off the
+  zoom's 160 (1/z1 - 1/z0) and the room ended 53 units low (tools/focuscentre.js found it at the ending).
+- "the cat is ugly ... including the pc/keyboard": catParts (every cat: tables, TV, room) gains a light muzzle, chest and
+  socks, two tabby stripes, tapered ears, a dark-tipped tail (kind "light", CAT_COL.light); the room cat a face (slit pupils,
+  shine, nose, whiskers); the desk keys in rows, a mouse on a pad, two speakers.
+- "in the end the screen is not centered": the room is x-locked while the zoom is still 1.1, so the pan to the monitor used
+  the wrong zoom (genie `mid` now at zoomAt(tL)); measured off by 33.5 units (9-33% of the half view) before, 0 now.
+  **`node tools/focuscentre.js <level> --group <g>`**: a group's posed box against GD's view centre over the last 3 s
+  (OFFCENTRE past 8%); ballroom prints the monitor's focus group.
+- "the table is missing a leg": four square legs (prisms), far ones first, and an apron rail under the top.
+- "more things on the walls - medals, shelves with flowers": depthprops `wallKinds` 4 (a medal board: gold / silver / bronze
+  on ribbons, a name plate) and 5 (a shelf with three vases of flowers and a book), `wallEvery`.
+- "make things more organized ... a real family meal": depthprops `meal` (story3d both tables): a place setting every 64
+  units on each side (mat, plate with food, fork, knife, glass) and shared dishes along the middle (a roast, bottles, bread,
+  salad, a jug).
+- "the picture of the cat above the tv is ugly": a painted portrait (warm sky, round grey tabby head, green slit eyes, pink
+  ears and nose, whiskers, red collar with a bell).
+- Colour channels: the meal colours ran the tables into the TV's channels (and the TV into the signature's 973+). Effects
+  contexts take `share: true` now (one channel per colour; never for a channel a colour trigger changes: `o.own`), and
+  scenes/story3d.js throws on two parts sharing a channel, signature included: tables 500-723, tv 812-927, room 100-286.
+- Name "HouseAdventure" (no GDWB, Evgeni 2026-12-04) and the sign / description without Claude (PR 497). A renamed level is a
+  new level to GD: installing it adds "HouseAdventure" beside "HouseAdventure GDWB", and its Share makes a new upload.
+
+### The HouseAdventure layout page
+
+`node tools/videolayout.js` (default: GDLM 90) -> local/videolayout/house/: THE layout player on the level's gameplay only (1.3k of 82k objects;
+the deco and look-only triggers stripped, and the stripped level must play the saved route to the same tick), with the level's video
+(`tools/video.js --route --fps 30 --size 960x540`, ~16 s render per 2 s in the cloud) on top that follows ▶ play, scrubs and clicks.
+💾 keep / marks / unkept edits as in the Snow Games editor. Page `link:houselayout`. Any level: `--video`, `--key`, `--title`.
+
 ## Snow Games: the 3D sketch (2026-12-03)
 
 Evgeni's idea (2026-12-03): a 3D "snow games" level in four events, sketched first "to see how the 3d feels".
