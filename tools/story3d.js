@@ -65,10 +65,14 @@ put("ball portal", 45.58, 1);
 // ("i drew specifically like the sofa, so we play infront of it and not behind"). The ball band is 0-240 (rows 0-7).
 // The hand-over is slower (his note: "the transition to the last part is a bit too quick"): the ship flies out of the room's TV
 // over 1.2 s and becomes the ball, then 1.3 s before the first thing to dodge.
-const ROOM = { handBall: true, cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.2, cy: -60, cx: -30, lock: 45.5, show: 46.65, tv: [46.0], innerFrom: 60.62, end: 61.0,
+const ROOM = { handBall: true, cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.2, cy: 1, frameDy: 61, cx: -30, lock: 45.5, show: 46.65, tv: [46.0], innerFrom: 60.62, end: 61.0,
   shoes: [47.95, 58.35, 59.5, 59.75], socks: [48.85, 50.25, 57.4], crate: [49.45, 3], slipper: 51.05, cat: 51.95, yarn: 53.05,
   sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35,
   catChase: [52.2, 53.95, 54.85] };
+// round 25 (Evgeni 2026-12-04: "the ballgameplay is now too down"; camera probe run 2, knowledge/labs/gdlm_90_cat_and_tv_cam.jsonl):
+// GD keeps its camera at its floor (cam y 0) in the room -- the zoom's centring offset -53 can't take it lower -- so at zoom 0.75
+// the view runs from y ~-32 to ~395, its middle at ~181, not the band's middle 120 the room was drawn for (the ball's centre sat
+// at pixel 570 of 640). The room is drawn 61 higher (cy -60 -> 1; frameDy 61 for the frame check); the finale pan still ends the monitor where GD showed it centred.
 const SLOW = +(1 / (1 + 4 * (60 / 141.012) / (ROOM.show - 45.19))).toFixed(4);   // the hit's slow motion: the song gains one bar on the level
 // the slow motion's extra real time: triggers that start in it and run in seconds (the drawn ball's locks) are padded by it (round 24)
 ROOM.lockPad = +((ROOM.show - 45.19) * (1 / SLOW - 1)).toFixed(3);
