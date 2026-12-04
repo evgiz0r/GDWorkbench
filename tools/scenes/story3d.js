@@ -9,16 +9,19 @@ module.exports = function (args) {
   // the player's height over time on the last build's saved route (the TV's homing plane, the room's drawn ball), if any
   // (built after the TV part: its triggers -- the planes' moves, the slow motion over the hit (time warp 1935) -- move every later press, so the route only
   // replays right with those triggers in -- without them the room's ball checks read another path, 2026-11-30)
-  let yAtRoute = null; const routeY = extra => {
+  let yAtRoute = null, camAtRoute = null; const routeY = extra => {
   try { const fs = require("fs"), p2 = require("path"), f = p2.join(__dirname, "..", "..", "levels", args.spec.name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + ".gdlvl");
     if (fs.existsSync(f)) { const sol = require("../solutions.js").get(require("../io.js").readGdlvl(f).levelStr, true);
       if (sol && sol.ok) { const P = args.GD.run(args.GD.makeWorld(args.objects.concat(extra || []), args.header), sol.events).path;
         { const e = P[P.length - 1]; console.log(`   story3d: the saved route replays to ${(args.GD.progressX ? args.GD.progressX(e) : e.x).toFixed(0)} (${e.done ? "clears" : e.dead ? "dies" : "ends"})`); }
         // by x, not tick: the hit's slow motion (time warp) puts ticks off level time after it
-        yAtRoute = t => { const x = args.xOfT(t); let lo = 0, hi = P.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (P[m].x < x) lo = m + 1; else hi = m; } return P[lo].y; }; } } } catch (e) { console.log("   story3d: no saved route (" + e.message + ")"); } };
+        const at = t => { const x = args.xOfT(t); let lo = 0, hi = P.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (P[m].x < x) lo = m + 1; else hi = m; } return lo; };
+        yAtRoute = t => P[at(t)].y;
+        // GD's camera height (the view's bottom) over the route, for the room's hand-over (ballroom o.camAt, round 21)
+        try { const cam = require("../../lib/camera.js").track(P, { look: true, GD: args.GD }); camAtRoute = t => cam[at(t)]; } catch (e) {} } } } catch (e) { console.log("   story3d: no saved route (" + e.message + ")"); } };
   if (args.spec.tv) {
     const TPS = 240, path = []; for (let i = 0; i <= 120 * TPS; i++) path.push({ x: args.xOfT(i / TPS), y: 15 });
-    const ctx = FX.context({ path, group0: 7001, ch0: 812 });
+    const ctx = FX.context({ path, share: true, group0: 7001, ch0: 812 });
     // the player's height over time on the last build's saved route (the homing plane is drawn there), if there is one
     let yAt = null;
     try { const fs = require("fs"), p2 = require("path"), f = p2.join(__dirname, "..", "..", "levels", args.spec.name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + ".gdlvl");
@@ -33,9 +36,9 @@ module.exports = function (args) {
   let roomModel = null;
   if (args.spec.room) {
     const TPS = 240, path = []; for (let i = 0; i <= 120 * TPS; i++) path.push({ x: args.xOfT(i / TPS), y: 15 });
-    const ctx = FX.context({ path, group0: 8001, ch0: args.spec.room.ch0 || 100 });
+    const ctx = FX.context({ path, share: true, group0: 8001, ch0: args.spec.room.ch0 || 100 });
     // the room in 3D (tools/ballroom.js; the side-on tools/roomscene.js before 2026-11-30)
-    const r3 = require("../ballroom.js").build(ctx, Object.assign({ xOfT: args.xOfT, objects: args.objects, yAt: yAtRoute }, args.spec.room));
+    const r3 = require("../ballroom.js").build(ctx, Object.assign({ xOfT: args.xOfT, objects: args.objects, yAt: yAtRoute, camAt: camAtRoute, zoomCentre: args.spec.zoomCentre !== false }, args.spec.room));
     for (const n of r3.notes) console.log(`   ballroom: ${n.level} ${n.what}`);
     if (r3.notes.some(n => n.level === "FAIL") && !args.spec.room.force) throw new Error("ballroom: " + r3.notes.filter(n => n.level === "FAIL").map(n => n.what).join("; "));
     out.push(...r3.objects, ...ctx.prelude()); header = ctx.header(header); partObjs.push(["room", r3.objects]); roomModel = r3.model;
@@ -43,7 +46,7 @@ module.exports = function (args) {
   // the world inside the computer (round 12, tools/insidepc.js): after the genie's white cut
   if (args.spec.inside) {
     const TPS = 240, path = []; for (let i = 0; i <= 120 * TPS; i++) path.push({ x: args.xOfT(i / TPS), y: 15 });
-    const ctx = FX.context({ path, group0: 8800, ch0: args.spec.inside.ch0 || 420 });
+    const ctx = FX.context({ path, share: true, group0: 8800, ch0: args.spec.inside.ch0 || 420 });
     const r4 = require("../insidepc.js").build(ctx, Object.assign({ xOfT: args.xOfT, objects: args.objects }, args.spec.grid || {}, args.spec.inside));
     for (const n of r4.notes) console.log(`   insidepc: ${n.level} ${n.what}`);
     out.push(...r4.objects, ...ctx.prelude()); header = ctx.header(header); partObjs.push(["inside", r4.objects]);
@@ -51,7 +54,7 @@ module.exports = function (args) {
   if (args.spec.monitor) {
     if (roomModel && roomModel.ending) args.spec.monitor = Object.assign({}, args.spec.monitor, { window: roomModel.ending });
     const TPS = 240, path = []; for (let i = 0; i <= 120 * TPS; i++) path.push({ x: args.xOfT(i / TPS), y: 15 });
-    const ctx = FX.context({ path, group0: 8601, ch0: args.spec.monitor.ch0 || 330 });
+    const ctx = FX.context({ path, share: true, group0: 8601, ch0: args.spec.monitor.ch0 || 330 });
     const m = require("../monitorscene.js").build(ctx, Object.assign({ xOfT: args.xOfT, objects: args.objects }, args.spec.monitor));
     for (const n of m.notes) console.log(`   monitor: ${n.level} ${n.what}`);
     if (m.notes.some(n => n.level === "FAIL") && !args.spec.monitor.force) throw new Error("monitor: " + m.notes.filter(n => n.level === "FAIL").map(n => n.what).join("; "));
@@ -65,7 +68,7 @@ module.exports = function (args) {
   if (args.spec.coins) {
     const CO = args.spec.coins, K = require("../scenekit.js"), CK = require("../coinkit.js"), D3 = require("../depth3d.js"), X = args.xOfT;
     const TPS = 240, path = []; for (let i = 0; i <= 120 * TPS; i++) path.push({ x: X(i / TPS), y: 15 });
-    const ctx = FX.context({ path, group0: 9300, ch0: CO.ch0 || 360 }), co = [], add = a => { for (const q of [].concat(a)) co.push(q); };
+    const ctx = FX.context({ path, share: true, group0: 9300, ch0: CO.ch0 || 360 }), co = [], add = a => { for (const q of [].concat(a)) co.push(q); };
     const C = (rgb, op) => ctx.channel(rgb, op || {});
     ctx.hideAtStart(CO.c1.g); ctx.offAtStart(CO.c2.g);
     const red = C([226, 64, 64]), white = C([246, 244, 238]), cord = C([90, 80, 70]);
@@ -96,7 +99,10 @@ module.exports = function (args) {
   // the parts' colour channels must not overlap (2026-11-30: the table dressing pushed part 1's channels into the TV's 760+
   // and table 2 came out pink): every part's channels by its objects, a throw on a shared one
   const chs = objs => new Set(objs.flatMap(q => [q.props && q.props[21], q.props && q.props[22]]).filter(c => c && +c >= 1 && +c < 1000).map(Number));
-  const parts = [["tables", chs(r.objects)], ...partObjs.map(([n, o]) => [n, chs(o)])];
+  // and none may reach the signature's 973-999 (round 21: the TV part ran from 812 to 989, so some of its colours were the
+  // sign's and the sign took some of the TV's -- effects.js warned, nothing threw)
+  const parts = [["tables", chs(r.objects)], ...partObjs.map(([n, o]) => [n, chs(o)]), ["signature", new Set(Array.from({ length: 27 }, (_, k) => 973 + k))]];
+  console.log("   story3d: colour channels " + parts.map(([n, c]) => n + " " + Math.min(...c) + "-" + Math.max(...c) + " (" + c.size + ")").join(", "));
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const both = [...parts[i][1]].filter(c => parts[j][1].has(c));
     if (both.length) throw new Error(`story3d: colour channels ${both.slice(0, 5).join(", ")} used by both ${parts[i][0]} and ${parts[j][0]}: move a part's ch0 (${parts.map(([n, c]) => n + " " + Math.min(...c) + "-" + Math.max(...c) + " (" + c.size + ")").join(", ")})`); }
   return { objects: out, header };
