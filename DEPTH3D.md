@@ -572,6 +572,12 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
 - Every portal gate also lays a glowing strip of its colour on the snow under it: this camera sees a gate across the run edge-on,
   so the thin frame alone vanished beside the path (Evgeni 2026-12-04: "the view is too thin of the portal ... too close to the
   gameplay to be so unseen").
+- Top (sliding) sections have their own camera: the run goes DOWNHILL (tilt 0.62 rad, top to bottom) and shows about one GD
+  screen of run, 4 blocks back to 22 ahead (Evgeni 2026-12-04: "i want the sliding to be more from top to bottom i want to view
+  like i would see in the game not x5 screen"); side sections keep the wide left-to-right camera (`CAM` in lib/snow3d.js).
+- A republish of this page reloads it: hold it while he is active (lpwork / layouts written in the last 10 min) and ask first. The
+  work id is ONE fixed "snow" whatever the build bundles (a build-specific id once opened his 3-hour-old work over his newest
+  layout, 2026-12-04), and 💾 keep saves silently (no comment to Claude).
 - Open: no deco / colours from the real level yet (a plain snow look); a section's view is chosen by mode, not by his say.
 - Round 3 (Evgeni 2026-12-03): fences grey, low and sparse (posts every 3 blocks, one mid wire: "really close to those red flags in
   color. greyish for the fence would be better"); the hiker 1.45x ("the players is a bit bigger, while the barriers are a bit smaller");
