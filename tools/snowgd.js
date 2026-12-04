@@ -285,7 +285,7 @@ function build(file, o = {}) {
       const ry = S3.routeYAt(xs, ys, lx), lo = (rn.f + 1) * B + 12, hi = rn.r * B - 12; let ly = null;
       for (const y of [hi, hi - 30, lo + 30, lo]) if (y >= lo && y <= hi && (ry == null || Math.abs(y - ry) > 45)) { ly = y; break; } if (ly == null) continue;
       last = w.x; n++; const g = c.group(), cg = c.group(), xs0 = w.x - 260;
-      for (const q0 of S3.floraParts("flower", w.v, false, false)) { const q = Object.assign({}, q0, { x: q0.x * 1.6, y: q0.y * 1.6, w: q0.w * 1.6, h: q0.h * 1.6 });   // big enough to read in flight const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
+      for (const q0 of S3.floraParts("flower", w.v, false, false)) { const q = Object.assign({}, q0, { x: q0.x * 1.6, y: q0.y * 1.6, w: q0.w * 1.6, h: q0.h * 1.6 }); const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));   // big enough to read in flight
         UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y + hand, { ch: chq, z: "T1", zo: DZ(w.y, 4) + 3, sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50), groups: [g] }); }
       const [hx, hy] = lift(hand);
       out.push(K.obj(211, w.x + hx, w.y + hy, { z: "T1", groups: [g, cg], ch: cch.stem, zo: 0, sx: 0.05, sy: 0.05, props: { 35: "0" } }), K.alpha(p[0].x - 14, cg, 0, 0));
