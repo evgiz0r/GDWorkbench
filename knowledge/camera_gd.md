@@ -42,7 +42,8 @@ doorcam.js can't see a climbing cube ride the top edge (fit the dead zone on the
 - **GD never takes the camera under its ground floor (cam y 0).** At zoom 0.5 the -160 offset moved it down only ~70, then it
   stopped: a band that sits on the ground stays ~2 blocks low at zoom 0.5, and no offset can fix that. The sim (tools/sceneview.js
   `view`) now clamps the view's bottom at -CAM.BELOW the same way, so gdframe flags it. A big zoom-out of a ground-level band
-  needs the band raised (or a smaller zoom-out), not an offset.
+  needs the band raised (or a smaller zoom-out), not an offset. The viewer (and so video.js) clamps the same way since
+  2026-12-04 (`camFloor`): it had dropped HouseAdventure's TV view under the floor and cut the TV's top.
 
 ## The check
 

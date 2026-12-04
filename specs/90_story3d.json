@@ -1,7 +1,6 @@
 {
  "name": "GDLM 90 cat and tv",
- "orbsNeeded": true,
- "title": "HouseAdventure",
+ "title": "HouseAdventure GDWB",
  "signature": {
   "secs": 3.4
  },
@@ -862,6 +861,46 @@
    "block",
    194,
    0
+  ],
+  [
+   "block",
+   187,
+   1
+  ],
+  [
+   "block",
+   188,
+   1
+  ],
+  [
+   "block",
+   189,
+   1
+  ],
+  [
+   "block",
+   190,
+   1
+  ],
+  [
+   "block",
+   191,
+   1
+  ],
+  [
+   "block",
+   192,
+   1
+  ],
+  [
+   "block",
+   193,
+   1
+  ],
+  [
+   "block",
+   194,
+   1
   ],
   [
    "spike",

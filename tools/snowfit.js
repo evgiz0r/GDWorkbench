@@ -19,7 +19,7 @@ function fit(level, events, o = {}) {
   const r0 = GD.run(GD.makeWorld(lv.objects, lv.header), events), seeds = []; let cur = null;
   for (const e of events) { const q = r0.path[Math.min(r0.path.length - 1, e.tick)]; if (e.type === "press") cur = { x: q.x }; else if (cur) { cur.x1 = q.x; seeds.push(cur); cur = null; } }
   if (cur) seeds.push(cur);
-  const isMode = q => !!S3.MODES[q.id], log = [];
+  const isMode = q => !!S3.MODES[q.id] || (GD.objInfo(q.id) || {}).kind === "speed", log = [];
   // 1. stack gravity portals onto a mode portal next to them
   const D = o.stack == null ? 90 : o.stack;
   if (D > 0) for (const g of lv.objects.filter(q => GRAV.has(q.id))) { const m = lv.objects.filter(isMode).find(q => Math.abs(q.x - g.x) <= D);
