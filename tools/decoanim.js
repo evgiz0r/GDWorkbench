@@ -259,7 +259,7 @@ if (require.main === module) {
   if (cmd === "build" || cmd === "all") {
     const { GD, writeGdlvl } = require("./io.js"), b = build(round);
     fs.mkdirSync(path.dirname(LVL), { recursive: true });
-    writeGdlvl(LVL, GD.newRecord(round === 1 ? "GDLM deco anim lab" : `GDLM deco anim lab r${round}`, "Glow, light running round the blocks, a sweep inside, spikes that beat, mixed (auto). Made by humans, with Claude"), b.lvl);
+    writeGdlvl(LVL, GD.newRecord(round === 1 ? "GDLM deco anim lab" : `GDLM deco anim lab r${round}`, "Glow, light running round the blocks, a sweep inside, spikes that beat, mixed (auto). Made by evgiz0r"), b.lvl);
     const slug = s => s.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "");
     fs.writeFileSync(LVL.replace(/\.gdlvl$/, ".stations.json"), JSON.stringify({ stations: b.stations.map(s => Object.assign({ slug: slug(s.id) }, s)) }, null, 1));
     console.log(`-> ${path.relative(ROOT, LVL)}: ${b.stations.length} stations, ${b.nTrig} triggers, ${b.secs.toFixed(1)} s`);

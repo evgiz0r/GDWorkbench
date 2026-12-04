@@ -57,7 +57,7 @@ function spec(L) {
     if (q.t === "block") for (let c = a; c < b; c++) B(c, q.r); else if (q.t === "spike") S(a, q.r, q.r >= 2); }
   // the grid edits in the other events (his own, from the sketch's editor)
   for (const q of L.cells.filter(q => q.c < 320)) if (q.t === "block") B(col(q.c), q.r); else if (q.t === "spike") S(col(q.c), q.r);
-  return { name: "Snow Games", title: "GDLM Snow Games", desc: "The Snow Games sketch's run in 2D: ball, robot, wave, cube, ball. Made by evgiz0r, with Claude",
+  return { name: "Snow Games", title: "GDLM Snow Games", desc: "The Snow Games sketch's run in 2D: ball, robot, wave, cube, ball. Made by evgiz0r",
     speed: "1x", objects: O };
 }
 // the empty run: the events' spans and corridor heights as spec() lays them out (ball 5 rows, robot / cube 5, wave 8, classic
@@ -73,7 +73,7 @@ function emptySpec(room) {
     O.push("// " + name + ": rows 1-" + (top - 1) + " free"); O.push(free ? [portal, col(u0) - 1, 2, { props: { 111: "1" } }] : [portal, col(u0) - 1, 2]);
     O.push(["zoom", col(u0) - 3, { to: z }]);
     for (let c = col(u0) - 1; c < col(u1); c++) { B(c, 0); B(c, top); } }
-  return { name: "Snow Games empty", title: "GDLM Snow Games empty", desc: "The Snow Games run with nothing in it: floor, roof and portals. Made by evgiz0r, with Claude",
+  return { name: "Snow Games empty", title: "GDLM Snow Games empty", desc: "The Snow Games run with nothing in it: floor, roof and portals. Made by evgiz0r",
     speed: "1x", objects: O };
 }
 (async () => { if (process.argv.includes("--empty")) { const sp = emptySpec(+arg("--room", 3)), out = path.join(ROOT, "specs", "snow_games_empty.json");

@@ -41,7 +41,7 @@ function renderCrops(name, lvl, rects) {
   const { GD, writeGdlvl } = require("./io.js");
   fs.mkdirSync(path.join(OUT, "levels"), { recursive: true }); fs.mkdirSync(path.join(OUT, "crops"), { recursive: true });
   const file = path.join(OUT, "levels", name + ".gdlvl");
-  writeGdlvl(file, GD.newRecord("GDLM taste " + name, "deco taste judge render. Made by humans, with Claude"), lvl);
+  writeGdlvl(file, GD.newRecord("GDLM taste " + name, "deco taste judge render. Made by evgiz0r"), lvl);
   sh(process.execPath, [path.join(__dirname, "levelmap.js"), file, "--clean", "--shapes", "--scale", String(S), "--name", "taste_" + name]);
   const stem = path.join(ROOT, "local", "maps", "taste_" + name + "_shapes"), geo = JSON.parse(fs.readFileSync(stem + ".geo.json", "utf8"));
   const px = (x, y) => [Math.round(x * S), Math.round(geo.sceneH - geo.GROUND * S - (y - geo.camY0) * S)];

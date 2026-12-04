@@ -52,7 +52,7 @@ function spec(orbRows) {
     for (let k = col; k < col + W; k++) objects.push(["block", k, 10]);
     st.push({ n: i + 1, label, mode, id, thing: nameOf(id), kind, from: col, at: c, row, presses: ((o && o.presses) || []).map(([a, b]) => [col + a, b]) });
     col += W; });
-  return { spec: { name: NAME, desc: "Orb / pad lab: which orbs and pads act in which mode. Made by humans, with Claude", objects, speed: "1x", endCol: col + 10, structures: false }, st };
+  return { spec: { name: NAME, desc: "Orb / pad lab: which orbs and pads act in which mode. Made by evgiz0r", objects, speed: "1x", endCol: col + 10, structures: false }, st };
 }
 
 // presses as ticks: a [col, len] press starts as the player's centre passes the column; an "orb" tap as it meets the orb

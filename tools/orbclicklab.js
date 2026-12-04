@@ -28,6 +28,6 @@ for (let g = 0; g < zs.length && !r.ok && r.where === "join"; g++) { const f = C
 if (r.ok) break; console.log(`seeds from ${s0}: dies in a join, next`); }
 if (!r.ok) console.log("sections", c.secs.map(q => q.id + ":" + q.mode + " " + q.x0 * 30 + "-" + q.x1 * 30).join(" | "), "join", r.join);
 const level = { header: c.header, objects: c.objects };
-writeGdlvl(out, GD.newRecord("GDLM orb clicks lab", "Every generator with orb clicks (yellow and blue), " + tier + ". Made by evgiz0r, with Claude"), level);
+writeGdlvl(out, GD.newRecord("GDLM orb clicks lab", "Every generator with orb clicks (yellow and blue), " + tier + ". Made by evgiz0r"), level);
 fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: c.events.map(e => ({ tick: e.tick, type: e.type })), note: "tools/orbclicklab.js: the pieces' planned presses" }));
 console.log(`${path.relative(process.cwd(), out)}: ${zs.length} pieces, ${zs.reduce((a, z) => a + (z.orbClicks || []).length, 0)} orbs, plan ${r.ok ? "clears" : "dies at x " + Math.round(r.dieX || 0) + " (" + r.where + ")"}`);
