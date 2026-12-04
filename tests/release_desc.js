@@ -37,7 +37,10 @@ for (const [n] of Object.entries(lines)) if (!n.startsWith("_")) assert(!S.relea
 // the censor check itself: what GD turned into *** must be caught, the words we send must not
 for (const bad of ["github.com/evgiz0r/GDWorkbench", "https://x", "see evgiz0r.github.io", "www.site", "youtube.com", "a/b"]) assert(S.linkish(bad), bad);
 for (const ok of ["GitHub: evgiz0r GDWorkbench", "(song CC BY-NC-SA)", "Made by evgiz0r. Dont forget to credit :)"]) assert(!S.linkish(ok), ok);
-assert.strictEqual(S.plainLink("https://evgiz0r.github.io/GDWorkbench/"), "GitHub: evgiz0r GDWorkbench");
+assert.strictEqual(S.plainLink("https://evgiz0r.github.io/GDWorkbench/"), "Site: evgiz0r github io GDWorkbench");
+assert.strictEqual(S.plainLink("github.com/evgiz0r/GDWorkbench"), "GitHub: evgiz0r GDWorkbench");
+// the default tail names the welcome site (knowledge/public_links.json, Evgeni 2026-12-04)
+assert(S.release("x").includes("Site: evgiz0r github io GDWorkbench"), S.release("x"));
 // an old description with the link tail is rewritten, not doubled
 const old = "Sit back -- Made by evgiz0r, with Claude. GDWorkbench: github.com/evgiz0r/GDWorkbench Dont forget to credit :)";
 assert(!S.linkish(S.release(old)), S.release(old));

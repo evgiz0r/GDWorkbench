@@ -1,5 +1,5 @@
 {
-  "_about": "Public links the repo points newcomers to (README, SETUP.md step 6, tools/setup.js's last lines). GitHub links only (Evgeni 2026-12-01: 'no claude links in the repo, only github'); null = none. 'description' = the repo every level's GD description names (tools/signature.js release(), used by install.js), written there as plain words ('GitHub: evgiz0r GDWorkbench') because GD shows links in descriptions as ***. Private claude.ai pages: local/private_links.json (tools/privlinks.js).",
+  "_about": "Public links the repo points newcomers to (README, SETUP.md step 6, tools/setup.js's last lines). GitHub links only (Evgeni 2026-12-01: 'no claude links in the repo, only github'); null = none. 'description' = the repo every level's GD description names (tools/signature.js release(), used by install.js), the welcome site since 2026-12-04 (Evgeni: so people and AIs find it), written there as plain words ('Site: evgiz0r github io GDWorkbench') because GD shows links in descriptions as ***. Private claude.ai pages: local/private_links.json (tools/privlinks.js).",
   "welcome": "https://evgiz0r.github.io/GDWorkbench/",
-  "description": "github.com/evgiz0r/GDWorkbench"
+  "description": "evgiz0r.github.io/GDWorkbench"
 }
