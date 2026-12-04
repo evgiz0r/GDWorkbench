@@ -720,3 +720,8 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   1-unit strips (his sketch: not a slab lying on the snow).
 - Cones end at the snow in the front arc of an oval as wide as the body (no darker foot disk: "it feels like they are flying"); the
   shadow sits beside the foot. Pennants are two right triangles with their straight edge flush on the pole.
+- Ship strips walled off by hazards (Evgeni 2026-12-04: "in the ship, in blocked areas from both sides, lets remove the fences. and let
+  the people stand inside those empty areas"): lib/snow3d.js lanes().open marks columns where a hazard wall (this column and both
+  neighbours) stands between the route and the lane's edge, on spans of 4+ columns; there the fence and red edge go and crowd() puts
+  viewers on the snow (facing us over a top wall, from behind under a tall bottom wall). Cross boards carry no patches (they stuck out
+  edge on). Orb halos sit on B1 (one orb in GD showed only its halo). Flora keeps off orbs and pads too.
