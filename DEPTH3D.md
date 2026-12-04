@@ -791,6 +791,9 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   past the hand-off): the finish at 42.8 s, the level 43.3 s (was ~45 s of bare snow).
 
 #### The skier's body, skis and end sign (2026-12-04, evening)
+- Speed gates close the whole path (Evgeni 2026-12-04: "stretch the speed gates to close the whole path (some have 1 block gap)"): a
+  speed portal's gate runs from the nearest block / slope / hazard below the route to the nearest above, in its own column
+  (lib/snow3d.js `gateSpan(..., full)`); mode and gravity gates stay small. Cones and the wave rope carry a yellow band, never white.
 - Skis (latest, 2026-12-04 late): NO copy. Every ski piece is centred on 0,0 (lib/snow3d.js `skiCentred`: sole, ski, snow line,
   boot, all along +x), so the Advanced Follow (3016, Rotate Dir) moving each object of its group onto him puts the whole pair on his
   centre and turns it with his motion directly: one mechanism, nothing to drift (Evgeni: "it has to be consistent ... no wierd

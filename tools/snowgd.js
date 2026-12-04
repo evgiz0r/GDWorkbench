@@ -68,6 +68,8 @@ function build(file, o = {}) {
   const SS = S3.sections(GD, lv).filter(s => s.view === "top");
   const solid = new Set(), hz = [];
   for (const ob of lv.objects) { const d = GD.objInfo(ob.id); if (!d) continue; if (d.kind === "solid") solid.add(Math.floor(ob.x / B) + "," + Math.floor(ob.y / B)); }
+  // what bounds a speed gate's span: blocks, slopes and hazards (the ship's fences are spikes), as cells
+  const wall = new Set(); for (const ob of lv.objects) { const d = GD.objInfo(ob.id); if (d && /^(solid|slope|hazard)$/.test(d.kind)) wall.add(Math.floor(ob.x / B) + "," + Math.floor(ob.y / B)); }
   const dcell = new Set(); for (const ob of lv.objects) if (ob.id === 1755) dcell.add(Math.floor(ob.x / B) + "," + Math.floor(ob.y / B));
   const endX = p[p.length - 1].x;
   const hideG = c.hideAtStart(c.group());
@@ -235,7 +237,7 @@ function build(file, o = {}) {
     const portal = S3.isGate(GD, ob), orb = /orb/.test(nm); if (!portal && !orb) continue;
     ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG; const x = ob.x, y = ob.y;
     if (portal) { const rgb = MCOL[ob.id] || (d.kind === "speed" && d.color ? hexC(d.color) : [180, 140, 255]), key = rgb.join(","), cc = mch[key] || (mch[key] = c.channel(rgb, {})), cg = cc;   // no blending: additive on white snow is white
-      const cl = Math.floor(x / B), rn = LN.runs.find(q => cl >= q.c0 && cl <= q.c1), sc = +ob.props[32] || 1, st0 = STK.get(ob) || {}, [ya, yb] = S3.gateSpan(Object.assign({ c: cl }, st0), rn, y, S3.routeYAt(p.map(q => q.x), p.map(q => q.y), x), solid), sp = (yb - ya) / 2; const yc = (ya + yb) / 2;
+      const cl = Math.floor(x / B), rn = LN.runs.find(q => cl >= q.c0 && cl <= q.c1), sc = +ob.props[32] || 1, st0 = STK.get(ob) || {}, [ya, yb] = S3.gateSpan(Object.assign({ c: cl }, st0), rn, y, S3.routeYAt(p.map(q => q.x), p.map(q => q.y), x), d.kind === "speed" ? wall : solid, d.kind === "speed"), sp = (yb - ya) / 2; const yc = (ya + yb) / 2;
       const st = STK.get(ob) || { i: 0, n: 1, lead: true }, sgn = S3.gateSign(GD, ob);
       if (st.skip) continue;
       if (!st.lead) { modeSign(sgn, x, yc, 26, cc, DZ(yc - sp, 5), S3.signX(st.i, st.n)); continue; }
