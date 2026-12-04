@@ -57,12 +57,15 @@ put("ball portal", 45.58, 1);
 // The hand-over is slower (his note: "the transition to the last part is a bit too quick"): the ship flies out of the room's TV
 // over 1.2 s and becomes the ball, then 1.3 s before the first thing to dodge.
 const ROOM = { handBall: true, cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.2, cy: -60, cx: -30, lock: 45.5, show: 46.65, tv: [46.0], innerFrom: 60.62, end: 61.0,
-  shoes: [47.95, 58.35], socks: [48.85, 50.25, 57.4], crate: [49.45, 3], slipper: 51.05, cat: 51.95, yarn: 53.05,
+  shoes: [47.95, 58.35, 59.5, 59.75], socks: [48.85, 50.25, 57.4], crate: [49.45, 3], slipper: 51.05, cat: 51.95, yarn: 53.05,
   sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35,
   catChase: [52.2, 53.95, 54.85] };
 const SLOW = +(1 / (1 + 4 * (60 / 141.012) / (ROOM.show - 45.19))).toFixed(4);   // the hit's slow motion: the song gains one bar on the level
 ROOM.things = { shoe: ROOM.shoes, sock: ROOM.socks, slipper: ROOM.slipper, yarn: ROOM.yarn, duck: ROOM.duck, remote: ROOM.remote, paw: ROOM.cat, mouse: ROOM.mouse };
 ROOM.ramp = { from: 59.75, to: 60.2 };
+// round 23 (Evgeni 2026-12-04: "i should get on the ramp, not from under it, should be blocked"): two shoes by the near wall at
+// 59.5 and 59.75 (with the mouse at 60.0 the floor in front of the desk is closed), so the flip up to the desk lane comes before
+// 59.5 and the ball is on the ramp's lane at its foot, never crossing to it under the ramp
 // the room's roof as SOLID blocks (row 8, hidden with the rest): GD gave this ball a roof at y 320, not the band's 240 our sim
 // uses, so the ball rode 80 units over every far-wall thing (Evgeni 2026-11-30: "im sliding on the top with the ball and the
 // things dont kill me"; the autorun probe log: the ball rests at y 305 in GD, 225 in the sim). A solid roof is the same in both;
@@ -163,6 +166,9 @@ const spec = {
   // orbsNeeded off (Evgeni 2026-12-04, round 22: "the 3d doesnt make sense. lets get back to the easy 2 orb jumps"): orbneed's
   // blockers (a roof spike over the first orb, a 4-high column after the second) stand as tall pillars on the table in 3D; the two
   // spikes after each orb keep the orbs the easy way (round 17)
+  // round 23 (Evgeni 2026-12-04: "remove the skip where you can jump in the middle"): on again, with low blockers only
+  // (tools/orbneed.js o.low: one more cup on the table where the plain jump lands, never a pillar)
+  orbsNeeded: "low",
   name: "GDLM 90 cat and tv", title: "HouseAdventure GDWB",   // the shared name: the server refuses a rename (PUBLISH.md), so the GD name stays to keep online ID 153374442
   signature: { secs: 3.4 },   // the level ends inside the computer at zoom 1: the sign at its usual place and size
   desc: "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r",

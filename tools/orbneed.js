@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Usage: node tools/orbneed.js <level.gdlvl> [--x0 X --x1 X]   -- is each cube orb on the route really needed?
-//        node tools/orbneed.js <level.gdlvl> --block              -- and the blockers that would make every one needed
+//        node tools/orbneed.js <level.gdlvl> --block [--low]      -- and the blockers that would make every one needed (--low: floor hazards only)
 //
 // Evgeni 2026-12-02, HouseAdventure round 16 -> 17: "still too many hazards under the yellow orbs". rules.js "orbs used"
 // (skippress.js) only drops the route's own orb press and sees it die; it never asks whether another line of plain jumps
@@ -98,6 +98,13 @@ function blockers(file, R, o = {}) {
     const haz = cur.filter(q => (GD.objInfo(q.id) || {}).kind === "hazard").map(q => cell(q.x, q.y)).filter(([c, r]) => r === fr && c > oc && c < Math.min(oc + 8, next + 4)).map(([c]) => c).sort((x, y) => x - y);
     if (!haz.length) return [];
     const last = haz[haz.length - 1], out = [];
+    // low ones first (Evgeni 2026-12-04, HouseAdventure round 23: the hanging spikes and walls stood as tall pillars on the 3D
+    // table, "the 3d doesnt make sense"; then "remove the skip where you can jump in the middle"): one more floor hazard in an
+    // empty floor cell between / just past the hazards, where a plain jump lands; o.low = only these
+    const gaps = []; for (let c = oc + 1; c <= last + 2; c++) if (!haz.includes(c)) gaps.push(c);
+    for (const c of gaps) out.push([["spike", c, fr]]);
+    for (let a = 0; a < gaps.length; a++) for (let b = a + 1; b < gaps.length; b++) out.push([["spike", gaps[a], fr], ["spike", gaps[b], fr]]);
+    if (o.low) return out.filter(cand => !cand.some(([, c, r]) => solidAt(cur, c, r) || c === oc && Math.abs(r - or) <= 1 || Math.abs(c - oc) <= 1 && r === or));
     for (const hc of haz) for (const h of [2, 3]) out.push([["block", hc, fr + h + 1], ["spike", hc, fr + h, { rot: 180 }]]);
     for (const dc of [1, 2]) for (const ht of [3, 4]) { const wall = []; for (let r = fr; r < fr + ht; r++) wall.push(["block", last + dc, r]); out.push(wall); }
     return out.filter(cand => !cand.some(([, c, r]) => solidAt(cur, c, r) || c === oc && Math.abs(r - or) <= 1 || Math.abs(c - oc) <= 1 && r === or)); };   // the orb's own column and row stay clear; a diagonal neighbour may hold one
@@ -128,7 +135,7 @@ module.exports = { check, blockers, sweep };
 if (require.main === module) {
   const a = process.argv.slice(2), f = a.find(x => !x.startsWith("--")), arg = k => { const i = a.indexOf(k); return i < 0 ? null : +a[i + 1]; };
   if (!f) { console.log("usage: node tools/orbneed.js <level.gdlvl> [--x0 X --x1 X] [--block]"); process.exit(1); }
-  if (a.includes("--block")) { const r = blockers(f); for (const l of r.log) console.log(l); console.log(JSON.stringify(r.add)); if (r.lines.length) console.log(JSON.stringify(r.lines)); console.log(r.allOk ? "every cube orb needed with them" : "!! not every orb needed"); }
+  if (a.includes("--block")) { const r = blockers(f, undefined, { low: a.includes("--low") }); for (const l of r.log) console.log(l); console.log(JSON.stringify(r.add)); if (r.lines.length) console.log(JSON.stringify(r.lines)); console.log(r.allOk ? "every cube orb needed with them" : "!! not every orb needed"); }
   else { const r = check(f, null, { x0: arg("--x0"), x1: arg("--x1") });
     if (!r.length) console.log("no cube orb on the route");
     for (const e of r) console.log(`block ${e.block} (${e.t} s): ${e.needed ? "needed" : "NOT NEEDED"} -- of ${e.runs} one to three tap lines, ${e.clearsWith} clear with it, ${e.clearsWithout} without`); }

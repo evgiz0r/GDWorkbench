@@ -804,7 +804,7 @@ function make(specFile, specObj, opts = {}) {
   putStages(spec, level, ctx, Object.assign(["final"], { note: r && r.ok ? "beaten" : "not beaten", events: r && r.ok ? r.events : null }));
   buildIndex();
   if (obf && r && r.ok && !opts.orbPass) {
-    const ON = require("./orbneed.js"), t0 = Date.now(), b = ON.blockers(out);
+    const ON = require("./orbneed.js"), t0 = Date.now(), b = ON.blockers(out, undefined, { low: spec.orbsNeeded === "low" });
     for (const l of b.log) console.log("   orbsNeeded: " + l);
     console.log(`   orbsNeeded: checked in ${Math.round((Date.now() - t0) / 1000)} s`);
     if (b.add.length) { const old = fs.existsSync(obf) ? JSON.parse(fs.readFileSync(obf, "utf8")).objects || [] : [];

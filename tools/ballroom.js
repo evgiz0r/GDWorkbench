@@ -491,7 +491,11 @@ function build(ctx, o) {
     // in camera space -- gM locked to the camera
     const h = d / 2, up = 70;
     if (yHold) add([T.move(X(yHold.t0), gM, 0, yHold.d, 0, 0), T.lockCamera(X(yHold.t0), gM, yHold.t1 - yHold.t0, { x: false })]);
-    add([T.lockCamera(X(t0), gM, d + 0.3, { y: false }), T.alpha(X(t0), gM, 1, 0),
+    // round 23 (Evgeni 2026-12-04: "the ball teleports at around 47.61"): the lock held d + 0.3 s, but the swap to the room's
+    // ball fires by x (X(o.show)), which the run reached ~1.2 s later than the timeline says (the TV part's teleport): the
+    // hand-over ball slid off its spot for a second, then the room's ball appeared 150 units on. Held 3 s longer: it waits on
+    // its spot (camera space) until the swap, wherever in time that lands
+    add([T.lockCamera(X(t0), gM, d + 3.3, { y: false }), T.alpha(X(t0), gM, 1, 0),
       T.move(X(t0), gM, (ep[0] - sx) * 0.5 - (X(t0 + h) - X(t0)) * 0, up, h, 2), T.move(X(t0 + h), gM, (ep[0] - sx) * 0.5, ep[1] - sy - up, h, 1),
       T.rotate(X(t0), gM, 720, d, { centre: gC2 }),
       // o.handBall (round 12, Evgeni: "in the crash ... we can see the ball jumping out into the next scene"): the BALL hops out
@@ -617,7 +621,7 @@ function build(ctx, o) {
       // crossing the cube on the tick its real one does. Then the confetti, and GD's own level complete.
       const MI = FIN.mini;
       if (MI) { const sc = MI.sc || 0.27, gy = hole.y0 + 8, cxm = hole.x0 + 26, v = 311.58 * sc, gMC = ctx.hideAtStart(ctx.group()), gFl = ctx.hideAtStart(ctx.group());
-        const ink = C([20, 30, 60]), cubeC = C([120, 236, 60]), spk = C([24, 34, 70]);
+        const ink = C([20, 30, 60]), cubeC = C([120, 236, 60]), spk = C([235, 40, 40]), spkD = C([130, 10, 18]), ind = C([255, 230, 90]);   // round 23 (Evgeni 2026-12-04: "lets make the spikes red so its clearer, with indicators where to jump")
         out.push(O(211, (hole.x0 + hole.x1) / 2, (hole.y0 + gy) / 2, { ch: ink, z: "T2", zo: hole.zo + 8, sx: (hole.x1 - hole.x0) / 30, sy: (gy - hole.y0) / 30, groups: [gT, gFl] }));
         out.push(O(211, cxm, gy + 15 * sc, { ch: ink, z: "T2", zo: hole.zo + 6, s: 34 * sc / 30, groups: [gT, gMC] }), O(211, cxm, gy + 15 * sc, { ch: cubeC, z: "T2", zo: hole.zo + 7, s: 26 * sc / 30, groups: [gT, gMC] }));
         add([T.alpha(X(MI.from), gFl, 1, 0.4), T.alpha(X(MI.from), gMC, 1, 0.4), T.lockPlayer(X(MI.from), gMC, MI.to - MI.from, { x: false, y: true, modY: sc })]);
@@ -626,7 +630,9 @@ function build(ctx, o) {
         const hz = (o.objects || []).filter(q => GD_HAZ(q.id) && q.y < 30), xR = t => { const xt = X(t), q = hz.reduce((b, q) => !b || Math.abs(q.x - xt) < Math.abs(b.x - xt) ? q : b, null);
           return q && Math.abs(q.x - xt) < 60 ? q.x : xt; };
         for (const t0 of MI.spikes) { const g = ctx.hideAtStart(ctx.group()), span = (hole.x1 - 6 - cxm) / v, back = (cxm - hole.x0 - 6) / v, xs = xR(t0), xS = t => xs + (t - t0) * 311.58, t = t0;
-          out.push(O(211, hole.x1 - 6, gy, { ch: spk, z: "T2", zo: hole.zo + 6, s: 28 * sc / 30, rot: 45, groups: [gT, g] }));   // a square on its corner, its lower half under the ground: a spike that is not a hazard
+          out.push(O(211, hole.x1 - 6, gy, { ch: spkD, z: "T2", zo: hole.zo + 6, s: 34 * sc / 30, rot: 45, groups: [gT, g] }), O(211, hole.x1 - 6, gy, { ch: spk, z: "T2", zo: hole.zo + 7, s: 26 * sc / 30, rot: 45, groups: [gT, g] }));   // a square on its corner, its lower half under the ground: a red spike with a dark rim, not a hazard
+          // the jump mark: a yellow chevron pointing down where the cube takes off (0.2 s before the spike, the planned tap), riding with it
+          { const jx = hole.x1 - 6 - 0.2 * v, jy = gy + 40 * sc; for (const sd of [-1, 1]) out.push(O(211, jx + sd * 4 * sc * 3, jy + 6 * sc, { ch: ind, z: "T2", zo: hole.zo + 7, sx: 12 * sc / 30, sy: 3 * sc / 30, rot: sd * 40, groups: [gT, g] })); }
           add([T.alpha(xS(t - span), g, 1, 0.12), T.move(xS(t - span), g, -(span + back) * v, 0, span + back, 0), T.alpha(xS(t + back - 0.12), g, 0, 0.12)]); }
         add([T.alpha(X(MI.to), gMC, 0, 0.3), T.alpha(X(MI.to), gFl, 0, 0.3)]);
         if (MI.spikes.some(t => t < MI.from + 0.6)) notes.push({ level: "WARN", what: "a spike inside the computer comes before the little level has shown" }); }

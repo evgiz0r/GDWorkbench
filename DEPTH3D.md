@@ -518,8 +518,29 @@ Every fix is in the builders (tools/tvscene.js, ballroom.js, depth3d.js, depthpr
 
 `node tools/videolayout.js` (default: GDLM 90) -> local/videolayout/house/: THE layout player on the level's gameplay only (1.3k of 82k objects;
 the deco and look-only triggers stripped, and the stripped level must play the saved route to the same tick), with the level's video
-(`tools/video.js --route --fps 30 --size 960x540`, ~16 s render per 2 s in the cloud) on top that follows ▶ play, scrubs and clicks.
+(`tools/video.js --route --no-trail --fps 30 --size 960x540`: no trail / path line, Evgeni 2026-12-04 "can we not show the path on top video"; ~16 s render per 2 s in the cloud) on top that follows ▶ play, scrubs and clicks.
 💾 keep / marks / unkept edits as in the Snow Games editor. Page `link:houselayout`. Any level: `--video`, `--key`, `--title`.
+Open (Evgeni 2026-12-04: "its not updated as we change? its 6 min rerender every time?"): the video is a recording, so edits
+don't show in it; a whole re-render is ~6 min, a changed 2 s ~15 s. Next idea offered: draw the top view live in the page.
+
+## Round 23 (Evgeni 2026-12-04, on round 22 and the layout page)
+
+- "as the cat moves on the plates, they all fall on where it goes": depthprops `knockT` -- every table setting on the cat's run
+  (between its chase start and where it pounces, within 16 units of its lane) is drawn in its own group and falls off the near edge
+  as the cat passes (a hop, a drop to the floor, shards); settings in that range always sit at the near edge so the run reaches them.
+- "bit more detailed things on picture": napkin with a fold, fork with tines, plate rim shine, ice in the glass, grill marks on the roast.
+- "i see through things i shouldnt" (the two-high loaf drawn as two stacked rows): depth3d makes a column of blocks ONE box as high
+  as its top block (`colTop`), never one box per row.
+- "remove the skip where you can jump in the middle": story3d `orbsNeeded: "low"` -- orbneed's `--low` blockers are only floor
+  cells in the gap after the orb (singles, then pairs), so nothing tall stands on the table in 3D (round 22's pillars).
+- "the body is hanging of the ground": the TV watcher's shoulder slab reaches the screen bottom (tvscene).
+- "the ball teleports at around 47.61": the hand-over ball's camera lock was in seconds while the swap to the room's ball fires
+  by x, ~1.2 s later in the room's slow motion; the lock now runs 3 s past it (ballroom). Soft rule: a lock that must last
+  until an x-fired swap is timed on the slow-motion clock, or padded.
+- "i should get on the ramp, not from under it": shoes close the floor in front of the desk (ROOM.shoes 59.5, 59.75), so the
+  flip comes before the ramp's foot.
+- "make the spikes red so its clearer, with indicators where to jump" (the computer's mini level): red spikes with a dark rim and a
+  yellow chevron over each jump.
 
 ## Snow Games: the 3D sketch (2026-12-03)
 

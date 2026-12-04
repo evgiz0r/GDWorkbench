@@ -255,7 +255,8 @@ const dressCache = new WeakMap();
 function dressCols(C) {   // made once per build context: 2 stations share them (channels are few)
   let c = dressCache.get(C); if (c) return c;
   c = {
-    plate: { top: C([250, 248, 242]), front: C([220, 218, 226]), side: C([180, 178, 190]) }, rim: C([228, 226, 232]),
+    plate: { top: C([250, 248, 242]), front: C([220, 218, 226]), side: C([180, 178, 190]) }, rim: C([228, 226, 232]), napkin: { top: C([236, 90, 80]), front: C([206, 70, 64]), side: C([170, 52, 50]) }, napkinD: C([196, 64, 60]), shine: C([255, 255, 255]),
+    ice: { top: C([236, 248, 255]), front: C([210, 232, 246]), side: C([180, 210, 230]) }, grill: C([70, 36, 22]),
     bread: { top: C([232, 180, 104]), front: C([196, 134, 64]), side: C([150, 96, 44]) },
     apple: { top: C([226, 62, 56]), front: C([200, 44, 44]), side: C([150, 30, 32]) }, leaf: C([80, 170, 70]),
     cheese: { top: C([255, 214, 90]), front: C([240, 190, 60]), side: C([200, 150, 40]) },
@@ -298,7 +299,7 @@ function dressing(env, d) {
   const pathV = u => { let best = null; for (const [a, b] of pts) if (!best || Math.abs(a - u) < Math.abs(best[0] - u)) best = [a, b]; return best ? best[1] : Lv / 2; };
   const P = (cols) => cols, oct = (u, v, r, n = 8, ru = r) => Array.from({ length: n }, (_, k) => [u + ru * Math.cos((k + 0.5) * 2 * Math.PI / n), v + r * Math.sin((k + 0.5) * 2 * Math.PI / n)]);
   const rect = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
-  const g = [gT], z = "T2";
+  let g = [gT]; const z = "T2";
   const col = dressCols(C);
   const flat = (base, ch, h, zo) => poly(base.map(([a, b]) => Sw(a, b, h)), ch, z, zo, g);
   // one thing on the table, (u, v) its centre; near = in front of the lane (kept low)
@@ -340,7 +341,14 @@ function dressing(env, d) {
   // a roast on a big dish, a bottle, a bread basket, a salad bowl, a water jug. Near-side settings stay low (rule 11).
   const meal = d.meal && ((u, pv) => {
     const M = d.meal === true ? {} : d.meal, sp = M.every || 64, k = Math.round(u / sp);
-    const setting = (uu, v, near) => { const zo = near ? -10 : -13, mat = col.mat[k % 2];
+    // round 23 (Evgeni 2026-12-04: "as the cat moves on the plates, they all fall on where it goes"): a setting on the cat's run
+    // (d.cat: its chase along runTo) gets a group of its own; when the cat gets there it is swept off the near edge, falls to the
+    // floor and breaks (as the cup does)
+    const knockT = (uu, v) => { const c = d.cat; if (!c || !c.runTo) return null; const [ru, rv] = c.runTo;
+      if (uu < c.u + 20 || uu > ru + 4 || Math.abs(v - rv) > 16) return null; return c.chase + 0.25 + (uu - c.u) / (ru - c.u) * (c.pounce[0] - c.chase - 0.25); };
+    const setting = (uu, v, near) => { const tk = knockT(uu + 5, v), g0 = g, gS = tk != null ? env.ctx.group() : null; if (gS) g = [gT, gS];
+      setting0(uu, v, near); g = g0; if (gS) knocked.push({ t: tk, g: gS, u: uu, v }); };
+    const setting0 = (uu, v, near) => { const zo = near ? -10 : -13, mat = col.mat[k % 2];
       add(flat(rect(uu - 11, uu + 21, v - 8, v + 8), mat, 0.15, zo - 1)); add(flat(rect(uu - 11, uu + 21, near ? v + 6.5 : v - 8, near ? v + 8 : v - 6.5), col.matE, 0.2, zo - 1));
       add(prism(stw, oct(uu, v, 7.5), 1.4, 0.2, col.plate, z, zo, g)); add(flat(oct(uu, v, 5.2), col.rim, 1.7, zo + 1));
       const food = k % 3; if (food === 0) { add(prism(stw, rect(uu - 3.5, uu + 3.5, v - 2.5, v + 2.5), 2.2, 1.7, col.roast, z, zo + 2, g)); add(flat(oct(uu + 3, v + 2, 1.6), col.herb, 4, zo + 3)); }
@@ -348,7 +356,16 @@ function dressing(env, d) {
       else add(prism(stw, rect(uu - 4, uu + 4, v - 3, v + 3), near ? 2 : 3, 1.7, col.bread, z, zo + 2, g));
       // round 22 (Evgeni's sketch: a plate, the spoon beside it, the glass beside that): spoon handle toward the edge, bowl inward
       const sb = near ? v - 4.5 : v + 4.5; add(flat(rect(uu + 9.5, uu + 10.7, Math.min(v, sb) - (near ? 0 : 5), Math.max(v, sb) + (near ? 5 : 0)), col.steel, 0.3, zo)); add(flat(oct(uu + 10.1, sb, 2.2, 8, 3), col.steelD, 0.35, zo + 1));
-      const H = near ? 7 : 11; add(prism(stw, oct(uu + 17, v, 2.6), H, 0, col.glass, z, zo + 2, g)); add(flat(oct(uu + 17, v, 2), k % 2 ? col.juice : col.water, H * 0.55, zo + 3)); placed++; };
+      const H = near ? 7 : 11; add(prism(stw, oct(uu + 17, v, 2.6), H, 0, col.glass, z, zo + 2, g)); add(flat(oct(uu + 17, v, 2), k % 2 ? col.juice : col.water, H * 0.55, zo + 3));
+      // round 23 (Evgeni 2026-12-04: "bit more detailed things on picture"): a folded napkin and a fork on the plate's other
+      // side, a shine on the plate's rim, an ice cube and a light streak in the glass, a crumb of sauce on the food
+      add(prism(stw, rect(uu - 10, uu - 5.5, v - 4, v + 4), 0.8, 0.2, col.napkin, z, zo, g)); add(flat(rect(uu - 9.9, uu - 5.6, v - 0.3, v + 0.3), col.napkinD, 1.05, zo + 1));
+      add(flat(rect(uu - 8.2, uu - 7.4, v - 4.5, v + 4.5), col.steel, 1.1, zo + 2)); for (const dv of [-1, 0, 1]) add(flat(rect(uu - 8.4, uu - 8.0 + 0.2, v + (near ? -1 : 1) * 4.5 + dv * 0.8 - 0.2, v + (near ? -1 : 1) * 4.5 + dv * 0.8 + 0.2), col.steelD, 1.15, zo + 3));
+      add(flat([[uu - 6, v - 4.5], [uu - 2, v - 6.4], [uu - 1.4, v - 5.8], [uu - 5.4, v - 3.9]], col.shine, 1.75, zo + 2));
+      add(prism(stw, rect(uu + 16, uu + 18, v - 1, v + 1), 1.6, H * 0.55 - 1, col.ice, z, zo + 4, g));
+      { const a = Sw(uu + 15.2, v + 2.4, 1), b = Sw(uu + 15.2, v + 2.4, H - 1); add(poly([[a[0] - 0.5, a[1]], [a[0] + 0.5, a[1]], [b[0] + 0.5, b[1]], [b[0] - 0.5, b[1]]], col.shine, z, zo + 5, g)); }
+      if (food === 0) for (const dd of [-1.6, 0, 1.6]) add(flat(rect(uu - 3 + dd, uu - 2.4 + dd, v - 2.3, v + 2.3), col.grill, 3.95, zo + 3));
+      placed++; };
     const shared = (uu, v, j) => { const zo = -14;
       if (j === 0) { add(prism(stw, oct(uu, v, 7, 10, 14), 2, 0, col.dish, z, zo, g)); add(flat(oct(uu, v, 5.5, 10, 12), col.rim, 2.1, zo + 1));
         add(prism(stw, oct(uu, v, 4.5, 8, 9), 6, 2.1, col.roast, z, zo + 2, g)); for (const dx of [-7, 7]) add(flat(oct(uu + dx, v + 3, 1.8), col.herb, 2.3, zo + 3)); }   // the roast on a big oval dish
@@ -364,12 +381,21 @@ function dressing(env, d) {
     // round 22 (Evgeni 2026-12-04: "the dishes are too organized, and they are far from the table ... align like a real meal", his
     // sketch: settings at the table's edges where people sit, a few on each side, not one in every slot): a seat at the far edge
     // or the near edge (or both), the shared dishes in the middle between the far seats and the lane, the gaps uneven
-    const r = rnd(), farE = 13, nearE = Lv - 13, sides = r < 0.35 ? [false] : r < 0.7 ? [true] : [false, true];
+    const r = rnd(), farE = 13, nearE = Lv - 13, onRun = knockT(u + 5, nearE) != null, sides = onRun ? [false, true] : r < 0.35 ? [false] : r < 0.7 ? [true] : [false, true];
     for (const near of sides) { const v = near ? nearE : farE; if (clear(u, v, 10) && clear(u + 17, v, 6)) setting(u, v, near); }
     const um = u + sp * (0.45 + rnd() * 0.2), pm = pathV(um), fm = (farE + 18 + pm - lane - 8) / 2;
     if (um < Lu - 24 && rnd() < 0.6 && fm >= farE + 14 && clear(um, fm, 12)) shared(um, fm, (k + (rnd() * 5 | 0)) % 5);
   });
+  const knocked = [];
   if (meal) for (let u = 30; u < Lu - 40; u += (d.meal.every || 64) * (0.8 + rnd() * 0.8)) meal(u, pathV(u));
+  if (knocked.length) { const { T, xOfT, U, V } = env, M = (t, gg, du, dv, dh, secs, ease = 0) => T.move(xOfT(t), gg, du * U[0] + dv * V[0], du * U[1] + dv * V[1] + dh, secs, ease);
+    for (const q of knocked) { const off = Lv + 10 - q.v, fall = 0.4;      // a paw swipe: out over the edge, then down past the table's front
+      add([M(q.t, q.g, 4, off, 3, 0.16, 3), M(q.t + 0.16, q.g, 0, 6, floorH, fall, 2), T.alpha(xOfT(q.t + 0.16 + fall), q.g, 0, 0)]);
+      const fu = q.u, fv = Lv + 16, tb = q.t + 0.16 + fall;
+      for (let j = 0; j < 4; j++) { const gg = env.ctx.hideAtStart(env.ctx.group()), an = j * 1.6 + 0.3, s2 = 2 + (j % 2);
+        const tri = [[0, s2], [s2 * 0.9, -s2 * 0.6], [-s2 * 0.9, -s2 * 0.5]].map(([a, b]) => Sw(fu + a, fv + b, floorH + 1));
+        add(poly(tri, j % 2 ? col.plate.front : col.plate.side, z, -20, [gT, gg]));
+        add([T.alpha(xOfT(tb), gg, 1, 0), M(tb, gg, 8 * Math.cos(an), 4 * Math.sin(an), 0, 0.3, 3), M(tb, gg, 0, 0, 5, 0.12, 3), M(tb + 0.12, gg, 0, 0, -5, 0.15, 2)]); } } }
   else for (let u = 24; u < Lu - 24; u += every * (0.7 + rnd() * 0.6)) {
     const pv = pathV(u);
     for (const side of [-1, 1]) {                                          // one behind the lane, one in front, when there is room
@@ -440,7 +466,7 @@ function build(env, props) {
   if (props.closet) out.push(...closet(env, props.closet));
   if (props.shelf) out.push(...shelf(env, props.shelf));
   if (props.tv) out.push(...tv(env, props.tv));
-  if (props.dress) out.push(...dressing(env, props.dress).objects);
+  if (props.dress) out.push(...dressing(env, Object.assign({ cat: props.cat }, props.dress)).objects);
   if (props.cat) { scene = catScene(env, props); out.push(...scene.objects); }
   return { objects: out, scene };
 }

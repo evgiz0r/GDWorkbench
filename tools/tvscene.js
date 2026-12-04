@@ -302,7 +302,8 @@ function build(ctx, o) {
     const R0 = typeof o.remote === "object" ? o.remote : {}, hx = R0.x != null ? R0.x : ix1 + 60, hy = R0.y != null ? R0.y : (iy0 + iy1) / 2 + 20, lift = R0.lift || 150;
     const bx = R0.headX != null ? R0.headX : hx + 85, by = R0.headY != null ? R0.headY : hy - 135, hair = C([34, 26, 30]), shirt = C([46, 62, 104]), shirtD = C([34, 46, 80]);
     // the person: shoulders (a wide rounded slab running out of the view's bottom), the neck, the head with its hair from behind
-    P([[bx - 95, by - 160], [bx + 120, by - 160], [bx + 110, by - 30], [bx + 70, by - 4], [bx - 60, by - 4], [bx - 88, by - 34]], shirt, 64, [gB, gP]);
+    // round 23 (Evgeni 2026-12-04: "the body is hanging of the ground"): the back runs 300 further down, past the view's bottom
+    P([[bx - 100, by - 460], [bx + 125, by - 460], [bx + 110, by - 30], [bx + 70, by - 4], [bx - 60, by - 4], [bx - 88, by - 34]], shirt, 64, [gB, gP]);
     P([[bx - 60, by - 4], [bx + 70, by - 4], [bx + 50, by + 6], [bx - 40, by + 6]], shirtD, 64, [gB, gP]);
     add(R(bx - 13, bx + 13, by - 8, by + 18, skinD, 64));
     add([O(497, X0 + bx, by + 52, { ch: hair, z: "T3", zo: 65, sx: 2.5, sy: 2.85, groups: [gB, gP] }), O(497, X0 + bx - 33, by + 44, { ch: skin, z: "T3", zo: 64, sx: 0.45, sy: 0.7, groups: [gB, gP] }),
