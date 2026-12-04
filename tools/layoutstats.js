@@ -1,0 +1,183 @@
+// node tools/layoutstats.js [--runs 4] [--tiers easy,normal,...] [--cols 72] [--pieces 3] [--shard i/n] [--out dir] [--mirror dir: a copy of summary.md after each run] [--summary]
+//   -> HOW GOOD ARE TODAY'S GENERATED LAYOUTS, AND DO THEY HIT THE DIFFICULTY ASKED (Evgeni 2026-12-04: "whats the quality of
+//      the current layouts? and how much the difficulty matches per request? how many reverse/orbs ... some experiment on not
+//      that small layouts (besides the empty ones like entrance and hanging)").
+//   Each RUN is a short level of --pieces sections (--cols each, ~7 s at 1x), made the way typebuild makes them for a requested
+//   tier (its per-type tier map, blockers, quick flips, orb rate and kinds, release windows, upside down on every 2nd flying
+//   section from hard up) and joined by lib/combo.js (the layout lab's joins, a join fix where a plan dies in a join). The modes
+//   go round robin so every mode meets every tier; entrance / hanging (near-empty pieces) are left out. Per section:
+//     gencheck.checkPiece flags (dies, unforced, empty, bareride, cliff, pass, ...), inputs / s, longest no-click gap,
+//     orbs by colour, pads, gravity portals, unforced orbs (an unforced press on an orb's column), free clicks (open windows),
+//     upside-down share outside ball / spider / swing, the difficulty v2 cost a second -> the label an 85 s level at that rate
+//     gets (the mains' median length; lib/difficulty.js CUTS);
+//   per run: clears with its plan (+ join fix), skippable presses, the fixers' finders (tools/needs.js: dead ends, slides,
+//     floating spikes, confusing drops ...), no-click time across joins, the whole run's label.
+//   Streams one line a run to <out>/results.jsonl and rewrites <out>/summary.md (done / total, the confusion table, quality
+//   and counts per tier and mode) as it goes; --summary only rewrites it. Default out local/layoutstats/.
+//   Exported: run(tier, idx, o), summary(rows), labelOfRate(rate).
+if (require.main === module) require("./heavy.js").claim();
+"use strict";
+const fs = require("fs"), path = require("path");
+const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
+const ROOT = path.join(__dirname, "..");
+const quiet = f => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return f(); } finally { console.log = l; console.warn = w; } };
+const med = a => { const b = a.filter(x => x != null && isFinite(x)).sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
+
+// typebuild's knobs (tools/typebuild.js: BLOCK_SHARE, QUICK_FLIP, ORB_RATE / ORB_KINDS_T, the per-type tier map)
+const BLOCK_SHARE = { easy: 0, normal: 0.15, hard: 0.3, harder: 0.45, insane: 0.6, extreme: 0.7 };
+const QUICK_FLIP = { hard: 0.25, harder: 0.45, insane: 0.6, extreme: 0.75 };
+const ORB_RATE = { easy: 0.2, normal: 0.3, hard: 0.45, harder: 0.55, insane: 0.6, extreme: 0.6 }, ORB_KINDS_T = t => t === "easy" ? ["Y"] : ["Y", "B"];
+const DOWN = { easy: "easy", normal: "easy", hard: "normal", harder: "hard", extreme: "harder", insane: "harder" }, TYPE_EASE = { "my-mwz1637w": 1 };
+const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "hard" }, SHIP_TIER = { extreme: "insane" };
+const TIERS = ["easy", "normal", "hard", "harder", "insane", "extreme"], LABEL = { easy: "Easy", normal: "Normal", hard: "Hard", harder: "Harder", insane: "Insane", extreme: "Demon" };
+const LABELS = ["Easy", "Normal", "Hard", "Harder", "Insane", "Demon"];
+// modes and the types typebuild picks for them (TYPES), minus entrance / hanging
+const MODES = [["cube", ["opencube", "closecube", "staircase", "my-mwz1637w", "my-mwz2haf0"]], ["ship", ["fly", "my-mwz1s7po"]], ["ball", ["ball", "my-mwz8kaem"]],
+  ["wave", ["wave"]], ["robot", ["my-mwzejbmf"]], ["ufo", ["flappy"]], ["spider", ["my-mwz7nxue"]], ["cube-ud", ["closecube", "my-mwz1637w"]], ["swing", ["my-mwz1890c"]]];
+const FLYING = new Set(["ship", "wave", "ufo"]), REV_FREE = new Set(["ball", "spider", "swing"]);
+const REF_SECS = 85;   // the mains' median length (knowledge/mains/hard.json): a section's cost a second x 85 s -> the label
+// the PEAK scale: the mains' hardest 5 s (knowledge/mains/hard.json), per label the median of each main's hardest window; cuts at
+// the geometric middle between neighbouring labels. A section is all gameplay (no rests), so it is also put beside the hard parts
+// of a main of each label, not only its average.
+let PEAK = null;
+function peakCuts() { if (PEAK) return PEAK; const j = require("../knowledge/mains/hard.json").levels, by = {};
+  for (const L of Object.values(j)) { const h = (L.sections || []).map(q => q.cost / ((q.to - q.from) || 5)); if (h.length) (by[L.label] = by[L.label] || []).push(Math.max(...h)); }
+  const m = LABELS.map(l => med(by[l] || [])); PEAK = [];
+  for (let i = 0; i + 1 < LABELS.length; i++) if (m[i] != null && m[i + 1] != null) PEAK.push([Math.sqrt(m[i] * m[i + 1]), LABELS[i]]);
+  return PEAK; }
+function peakLabel(rate) { for (const [c, l] of peakCuts()) if (rate < c) return l; return "Demon"; }
+function labelOfRate(rate) { const GD = require("./io.js").GD; Object.assign(GD, require("../lib/difficulty.js")); return GD.difficultyLabel(rate * REF_SECS); }
+// objects by kind (tools/designthemes.js sampleOf ids)
+const ORB = { 36: "yellow", 84: "blue", 1022: "green", 1333: "red", 1330: "black", 1704: "dash green", 1751: "dash pink" }, PAD = { 35: "yellow", 67: "blue", 1332: "red" };
+
+function genTier(type, mode, tier, ud) {
+  let g = type === "wave" ? (WAVE_TIER[tier] || tier) : TYPE_EASE[type] ? (DOWN[tier] || tier) : mode === "ship" ? (SHIP_TIER[tier] || tier) : tier;
+  if (ud && !REV_FREE.has(mode)) g = DOWN[g] || g;   // typebuild: a section upside down outside the click-flip modes, one tier down
+  return g;
+}
+function countsOf(map) { const DT = require("./designthemes.js"), S = DT.sampleOf(map), o = { orbs: {}, pads: {}, grav: 0, orbCols: [] };
+  for (const q of S) { const id = q[0];
+    if (ORB[id]) { o.orbs[ORB[id]] = (o.orbs[ORB[id]] || 0) + 1; o.orbCols.push(q[1]); }
+    else if (PAD[id]) o.pads[PAD[id]] = (o.pads[PAD[id]] || 0) + 1;
+    else if (id === 10 || id === 11) o.grav++; }
+  return o; }
+
+// one section: made as typebuild would, checked alone
+function section(type, mode, tier, seed, o) {
+  const SG = require("./sectiongen.js"), GC = require("./gencheck.js"), FC = require("./freeclicks.js");
+  const ud = mode === "cube-ud" || (o.ud && FLYING.has(mode)), gt = genTier(type, mode, tier, ud), m = mode === "cube-ud" ? "cube" : mode;
+  const gopts = { cols: o.cols, seed, tier: gt, ud, ...(ud && m === "ufo" ? { reverse: true } : {}), speed: 1, window: false, blockers: BLOCK_SHARE[gt] ?? 0,
+    quickFlip: QUICK_FLIP[gt] ?? 0, orbs: ORB_RATE[gt] ?? 0.3, orbKinds: ORB_KINDS_T(gt), releaseWin: true, ...(type === "wave" ? { gap: 7, grav: false } : {}) };
+  const row = { type, mode, tier, gt, ud, seed };
+  let z; try { z = quiet(() => SG.make(type, gopts)); } catch (e) { row.err = String(e.message).slice(0, 100); return { row }; }
+  if (!z || !z.map || !(z.presses || []).length) { row.flags = ["noplan"]; return { row, z: null }; }
+  z.key = type; const c = countsOf(z.map); Object.assign(row, { orbs: c.orbs, pads: c.pads, grav: c.grav, rows: z.map.length, cols: z.map[0].length });
+  const st = {}; let f = {}; try { f = quiet(() => GC.checkPiece(z, gt, st)); } catch (e) { f = { error: { why: e.message } }; }
+  row.flags = Object.keys(f); row.st = { secs: st.secs, ips: st.ips, gapS: st.gapS, spanRows: st.spanRows };
+  // unforced orbs: an unforced press on an orb's column (+-1.5)
+  const un = (f.unforced && f.unforced.cols || []).flatMap(q => String(q).split("+").map(Number));
+  row.orbsN = c.orbCols.length; row.orbsUnforced = c.orbCols.filter(oc => un.some(u => Math.abs(u - oc) <= 1.5)).length;
+  row.unforced = un.length; row.presses = (z.presses || []).length;
+  if (f.dies) row.dies = f.dies;
+  // free clicks, cost a second and upside-down share, on the section's own level and plan (freeclicks.js / secbalance.js measure)
+  try { const GD = require("./io.js").GD; Object.assign(GD, require("../lib/difficulty.js"));
+    const LC = require("./layoutcheck.js"), { build } = require("./make.js"), S = LC.specOf(z), lv = quiet(() => build(S.spec, "layoutstats:" + type, {}).level);
+    const w = GD.makeWorld(lv.objects, lv.header), p0 = GD.run(w, []).path, dx = p0[1].x - p0[0].x, T0 = Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9), tk = cc => T0 + Math.round(cc * 30 / dx), ev = [];
+    for (const q of z.presses) if (Array.isArray(q)) ev.push({ tick: tk(q[0]), type: "press" }, { tick: Math.max(tk(q[0]) + 1, tk(q[1])), type: "release" }); else ev.push({ tick: tk(q), type: "press" }, { tick: tk(q) + 1, type: "release" });
+    if (!f.dies) { const d = quiet(() => GD.difficulty(w, { events: ev }, { raw: true, route: false })), acts = d.actions.filter(a => !(a.type === "release" && !a.hold));
+      row.free = acts.filter(a => a.open).length; row.clicks = acts.length;
+      const secs = require("./secbalance.js").sections(GD, w, ev).filter(q => q.mode === m || (m === "cube" && q.mode === "cube"));
+      const cost = secs.reduce((a, q) => a + q.cost, 0), dur = secs.reduce((a, q) => a + Math.max(0.5, q.t1 - q.t0), 0);
+      row.rate = dur ? +(cost / dur).toFixed(4) : null; row.label = row.rate != null ? labelOfRate(row.rate) : null; row.peak = row.rate != null ? peakLabel(row.rate) : null;
+      const pth = GD.run(w, ev).path, x0 = S.x0 * 30, x1 = S.x1 * 30, inS = pth.filter(s => GD.worldXY(s)[0] >= x0 && GD.worldXY(s)[0] <= x1);
+      row.upside = inS.length ? +(inS.filter(s => s.grav < 0 && !REV_FREE.has(s.mode)).length / inS.length).toFixed(2) : 0;
+      row.flips = inS.slice(1).filter((s, i) => s.grav !== inS[i].grav && !REV_FREE.has(s.mode)).length; } } catch (e) { row.measureErr = String(e.message).slice(0, 100); }
+  return { row, z };
+}
+
+// a run: --pieces sections of the requested tier, joined
+function run(tier, idx, o) {
+  const GD = require("./io.js").GD; Object.assign(GD, require("../lib/difficulty.js"));
+  const C = require("../lib/combo.js"), SJ = require("../lib/scenejoin.js"), PR = require("../lib/planreplay.js");
+  const t0 = Date.now(), out = { tier, idx, secs: [], at: new Date().toISOString() }, zs = [];
+  let flyK = 0;
+  for (let k = 0; k < o.pieces; k++) { const [mode, types] = MODES[(idx * o.pieces + k + TIERS.indexOf(tier)) % MODES.length];
+    const seed = 1 + idx * 7 + k * 101 + TIERS.indexOf(tier) * 13, type = types[(idx + k) % types.length];
+    const ud = FLYING.has(mode) && tier !== "easy" && tier !== "normal" && (flyK++ % 2 === 1);   // songplan: every 2nd flying section
+    let s; try { s = section(type, mode, tier, seed, { cols: o.cols, ud }); } catch (e) { s = { row: { type, mode, tier, err: String(e.message).slice(0, 100) } }; }
+    out.secs.push(s.row); if (s.z && !s.row.dies) zs.push(s.z); }
+  // the run joined (only the sections whose plan clears alone)
+  if (zs.length >= 2) try {
+    const Cb = quiet(() => C.buildN(zs, { GD, SJ, PR })); let r = quiet(() => C.play(Cb, GD)), fixes = 0;
+    for (let g = 0; g < zs.length && !r.ok && r.where === "join"; g++) { const f = quiet(() => C.fixJoin(Cb, GD, { join: r.join })); if (!f.events) break; Cb.events = Cb.events.concat(f.events).sort((p, q) => p.tick - q.tick); fixes++; r = quiet(() => C.play(Cb, GD)); }
+    out.combo = { pieces: zs.length, ok: r.ok, where: r.ok ? null : r.where, joinFixes: fixes, seconds: +r.seconds.toFixed(1) };
+    if (r.ok) { const pace = C.pace(Cb); out.combo.across = (pace.joins || []).map(q => q.across);
+      try { const d = quiet(() => GD.difficulty(Cb.world, { events: Cb.events }, { raw: true, route: false })), v = d.v2 || {};
+        out.combo.v2 = +(v.score || 0).toFixed(3); out.combo.rate = +((v.score || 0) / r.seconds).toFixed(4); out.combo.label = labelOfRate(out.combo.rate); out.combo.peak = peakLabel(out.combo.rate); } catch (e) {}
+      try { out.combo.skips = quiet(() => C.skips(Cb, GD)).length; } catch (e) {}
+      try { const N = require("./needs.js"), fnd = quiet(() => N.find(GD, { objects: Cb.objects, header: Cb.header }, Cb.events, { skip: ["lastclick"] }));
+        const cnt = {}; for (const q of fnd.list || []) if (!q.error) cnt[q.kind] = (cnt[q.kind] || 0) + 1; out.combo.needs = cnt; } catch (e) { out.combo.needsErr = String(e.message).slice(0, 80); }
+      if (o.keep) { out.combo.level = C.levelStr(Cb, GD); out.combo.events = Cb.events; } } } catch (e) { out.combo = { err: String(e.message).slice(0, 100) }; }
+  out.ms = Date.now() - t0; return out;
+}
+
+// ---- the summary ----
+function summary(rows, total) {
+  const S = rows.flatMap(r => r.secs.map(s => Object.assign({ run: r.idx }, s))), ok = S.filter(s => !s.err && s.flags && !s.flags.includes("noplan"));
+  const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "-";
+  const L = [`# Layout stats: quality and difficulty of generated layouts`, "", `${rows.length} / ${total} runs (${S.length} sections), ${new Date().toISOString().slice(0, 16)} UTC. Sections ~${med(ok.map(s => s.st && s.st.secs)) ?? "?"} s each, made as typebuild makes them for the requested tier; entrance / hanging left out.`, ""];
+  // 1. requested tier vs measured label (sections), on two scales
+  const conf = (title, note, items, key) => { L.push(title, "", note, "", "| asked \\ got | " + LABELS.join(" | ") + " | exact | within 1 | median off |", "|---" + "|---".repeat(LABELS.length + 3) + "|");
+    for (const t of TIERS) { const R = items.filter(s => s.tier === t && key(s)); if (!R.length) continue; const want = LABELS.indexOf(LABEL[t]);
+      const c = LABELS.map(l => R.filter(s => key(s) === l).length), w1 = R.filter(s => Math.abs(LABELS.indexOf(key(s)) - want) <= 1).length, off = med(R.map(s => LABELS.indexOf(key(s)) - want));
+      L.push(`| ${t} | ${c.join(" | ")} | ${pct(c[want], R.length)} | ${pct(w1, R.length)} | ${off > 0 ? "+" : ""}${off} |`); }
+    const all = items.filter(s => key(s)), ex = all.filter(s => key(s) === LABEL[s.tier]).length; L.push("", `Exact: ${ex} of ${all.length} (${pct(ex, all.length)}).`, ""); };
+  conf("## Requested tier vs measured difficulty: as a level", "Each section's difficulty v2 cost a second x 85 s (a main level's length) -> the label a level made of such sections gets (lib/difficulty.js cuts). Rows: asked; columns: got; off: label steps, + = harder than asked.", ok, s => s.label);
+  conf("## The same against the mains' hardest 5 s", "Each section's cost a second against the hardest 5 s of the main levels of each label (knowledge/mains/hard.json): is it as hard as the hard parts of a main of the tier asked.", ok, s => s.peak);
+  const R2 = rows.filter(r => r.combo && r.combo.label).map(r => ({ tier: r.tier, label: r.combo.label, peak: r.combo.peak }));
+  if (R2.length) conf("## Whole runs (sections joined), as a level", "", R2, s => s.label);
+  // 2. per mode: measured label offset (got - asked) and quality
+  L.push("", "## Per mode", "", "| mode | n | dies | label off (median steps, + = harder) | inputs/s | longest no-click s | free clicks | unforced presses | flagged | top flags |", "|---|---|---|---|---|---|---|---|---|---|");
+  for (const [mode] of MODES) { const R = S.filter(s => s.mode === mode); if (!R.length) continue; const G = R.filter(s => s.label);
+    const off = med(G.map(s => LABELS.indexOf(s.label) - LABELS.indexOf(LABEL[s.tier]))), cnt = {};
+    for (const s of R) for (const f of s.flags || []) cnt[f] = (cnt[f] || 0) + 1;
+    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${v}`).join(", ");
+    const fr = R.reduce((a, s) => a + (s.free || 0), 0), cl = R.reduce((a, s) => a + (s.clicks || 0), 0), un = R.reduce((a, s) => a + (s.unforced || 0), 0), pr = R.reduce((a, s) => a + (s.presses || 0), 0);
+    L.push(`| ${mode} | ${R.length} | ${R.filter(s => s.dies || (s.flags || []).includes("noplan") || s.err).length} | ${off ?? "-"} | ${med(R.map(s => s.st && s.st.ips)) ?? "-"} | ${med(R.map(s => s.st && s.st.gapS)) ?? "-"} | ${pct(fr, cl)} | ${pct(un, pr)} | ${pct(R.filter(s => (s.flags || []).length).length, R.length)} | ${top} |`); }
+  // 3. per tier: quality + counts
+  L.push("", "## Per tier: quality and what is in the sections", "", "| tier | sections | dies | empty | bareride | unforced presses | free clicks | orbs / section (Y B G other) | unforced orbs | pads / section | gravity portals / section | upside-down share | reverse sections |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+  for (const t of TIERS) { const R = S.filter(s => s.tier === t); if (!R.length) continue; const n = R.length, f = k => R.filter(s => (s.flags || []).includes(k)).length;
+    const o = col => (R.reduce((a, s) => a + ((s.orbs || {})[col] || 0), 0) / n).toFixed(1), oth = (R.reduce((a, s) => a + Object.entries(s.orbs || {}).filter(([k]) => !["yellow", "blue", "green"].includes(k)).reduce((p, [, v]) => p + v, 0), 0) / n).toFixed(1);
+    const on = R.reduce((a, s) => a + (s.orbsN || 0), 0), ou = R.reduce((a, s) => a + (s.orbsUnforced || 0), 0), pads = (R.reduce((a, s) => a + Object.values(s.pads || {}).reduce((p, v) => p + v, 0), 0) / n).toFixed(1);
+    const fr = R.reduce((a, s) => a + (s.free || 0), 0), cl = R.reduce((a, s) => a + (s.clicks || 0), 0), un = R.reduce((a, s) => a + (s.unforced || 0), 0), pr = R.reduce((a, s) => a + (s.presses || 0), 0);
+    L.push(`| ${t} | ${n} | ${R.filter(s => s.dies || (s.flags || []).includes("noplan") || s.err).length} | ${f("empty")} | ${f("bareride")} | ${pct(un, pr)} | ${pct(fr, cl)} | ${o("yellow")} ${o("blue")} ${o("green")} ${oth} | ${on ? `${ou} of ${on} (${pct(ou, on)})` : "-"} | ${pads} | ${(R.reduce((a, s) => a + (s.grav || 0), 0) / n).toFixed(1)} | ${med(R.map(s => s.upside)) ?? "-"} (mean ${(R.reduce((a, s) => a + (s.upside || 0), 0) / n).toFixed(2)}) | ${R.filter(s => s.ud || (s.upside || 0) > 0.3).length} |`); }
+  // 4. runs
+  const J = rows.filter(r => r.combo && !r.combo.err);
+  if (J.length) { const okR = J.filter(r => r.combo.ok), nd = {}; for (const r of okR) for (const [k, v] of Object.entries(r.combo.needs || {})) nd[k] = (nd[k] || 0) + v;
+    const acr = okR.flatMap(r => r.combo.across || []);
+    L.push("", "## Runs (sections joined)", "", `${okR.length} of ${J.length} runs clear with their plans (${J.reduce((a, r) => a + (r.combo.joinFixes || 0), 0)} join fixes; failing at: ${Object.entries(J.filter(r => !r.combo.ok).reduce((m, r) => (m[r.combo.where] = (m[r.combo.where] || 0) + 1, m), {})).map(([k, v]) => k + " " + v).join(", ") || "-"}).`,
+      `Skippable presses: ${okR.reduce((a, r) => a + (r.combo.skips || 0), 0)} in ${okR.length} runs (runs with any: ${okR.filter(r => r.combo.skips).length}).`,
+      `Fixer findings (tools/needs.js, never patched): ${Object.entries(nd).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}; runs with any: ${okR.filter(r => Object.keys(r.combo.needs || {}).length).length}.`,
+      `No-click time across joins: median ${med(acr) ?? "-"} s, over 1.4 s: ${acr.filter(x => x > 1.4).length} of ${acr.length}.`); }
+  // 5. worst
+  const bad = []; for (const s of S) { if (s.dies) bad.push(`- ${s.tier} ${s.mode} (${s.type} seed ${s.seed}): plan dies at col ${s.dies.col} ${s.dies.why || ""}`); else if ((s.st || {}).gapS > 2.5) bad.push(`- ${s.tier} ${s.mode} (${s.type} seed ${s.seed}): ${s.st.gapS} s with no click`); }
+  L.push("", "## Worst sections", "", ...bad.slice(0, 25), "");
+  return L.join("\n");
+}
+module.exports = { run, section, summary, labelOfRate, peakLabel, MODES, TIERS };
+
+if (require.main === module) {
+  const OUT = path.resolve(arg("out", path.join(ROOT, "local", "layoutstats"))), RES = path.join(OUT, "results.jsonl"), SUM = path.join(OUT, "summary.md");
+  const tiers = arg("tiers", TIERS.join(",")).split(","), RUNS = +arg("runs", 4), o = { cols: +arg("cols", 72), pieces: +arg("pieces", 3), keep: true };
+  const [si, sn] = (arg("shard", "0/1")).split("/").map(Number), total = tiers.length * RUNS;
+  fs.mkdirSync(OUT, { recursive: true });
+  const read = () => fs.existsSync(RES) ? fs.readFileSync(RES, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)) : [];
+  if (process.argv.includes("--summary")) { fs.writeFileSync(SUM, summary(read(), total)); console.log(SUM); process.exit(0); }
+  const done = new Set(read().map(r => r.tier + "|" + r.idx)); let n = 0;
+  for (let idx = 0; idx < RUNS; idx++) for (const tier of tiers) {   // broad first: every tier a run, then the next round
+    if ((n++ % sn) !== si || done.has(tier + "|" + idx)) continue;
+    const r = run(tier, idx, o); fs.appendFileSync(RES, JSON.stringify(r) + "\n");
+    fs.writeFileSync(SUM, summary(read(), total));
+    if (arg("mirror")) try { fs.mkdirSync(arg("mirror"), { recursive: true }); fs.copyFileSync(SUM, path.join(arg("mirror"), "summary.md")); } catch (e) {}
+    console.log(`${tier} run ${idx}: ${r.secs.map(s => `${s.mode}:${s.label || (s.dies ? "DIES" : s.err ? "ERR" : "?")}`).join(" ")} | run ${r.combo ? (r.combo.ok ? r.combo.label : "fails " + r.combo.where) : "-"} ${(r.ms / 1000).toFixed(0)} s`); }
+}
