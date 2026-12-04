@@ -34,6 +34,9 @@ if (process.argv.includes("--no-page")) done();
       check(lay.a <= lay.c + 1 && lay.sh <= lay.ih + 1, `${tag} 3D on top of the editor, no page scroll`);
       check(!(await p.evaluate(() => !!document.querySelector("select#lpPick,#lpOpen"))), `${tag} no level picker`);
       await p.evaluate(() => LP.seek(6)); await p.waitForTimeout(200); const s1 = await px(); check(s1.hsh !== s0.hsh, `${tag} a seek moves the 3D view`);
+      { await p.click("#snReal"); await p.waitForTimeout(200); const r1 = await px(), on = await p.evaluate(() => document.getElementById("snReal").classList.contains("on"));
+        await p.click("#snReal"); await p.waitForTimeout(200); const r0 = await px();
+        check(on && r1.hsh !== s1.hsh && r0.hsh === s1.hsh, `${tag} 📏 real size draws the player at its hitbox size and back`); }
       await p.click('[data-a="tool:block"]'); const cb = await p.locator("#lpView canvas").boundingBox();
       const sp = await p.evaluate(() => { const R = LP.state.run, v = LP.state.view, c = document.querySelector("#lpView canvas"), H = c.clientHeight, k = Math.round(LP.state.t * 240);   // just ahead of the player, on its path
         const x = R.xs[k] + 75, y = R.ys[k]; return [(x - v.x0) * v.s, H - (y - v.y0) * v.s]; });

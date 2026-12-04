@@ -30,6 +30,7 @@ button:disabled{opacity:.5}
 </style>
 <div class="top"><h1>❄ Snow Games editor</h1><span class="ds" id="snSrc"></span>
   <button id="sn3d" title="show / hide the 3D view">🧊 3D</button>
+  <button id="snReal" title="draw the player at its real gameplay size (its 1-block hitbox) instead of the bigger picture">📏 real size</button>
   <button id="snKeep" disabled title="saves this layout as a NEW kept version (db collection layouts) and tells Claude; older versions stay">💾 keep</button><span class="ds" id="snKeepSt"></span></div>
 <div class="main"><div class="stage" id="snStage"><div class="v3" id="snV3"><canvas id="sn3"></canvas></div><div id="lpView"></div></div>
   <div class="side">
@@ -53,6 +54,9 @@ button:disabled{opacity:.5}
     const h = b.querySelector(".fold-h"); const go = () => { b.classList.toggle("folded"); VIEW.folds[b.dataset.fold] = b.classList.contains("folded"); saveView(); };
     h.onclick = go; h.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; }
   const show3d = () => { $("snV3").classList.toggle("folded", VIEW.no3d); $("snStage").classList.toggle("no3d", VIEW.no3d); $("sn3d").classList.toggle("on", !VIEW.no3d); };
+  // 📏 real size (Evgeni 2026-12-04: "an option so i see only the actual size of the gameplay"): the hiker / cube at its hitbox size
+  const showReal = () => $("snReal").classList.toggle("on", !!VIEW.real);
+  $("snReal").onclick = () => { VIEW.real = !VIEW.real; saveView(); showReal(); redraw(); }; showReal();
   $("sn3d").onclick = () => { VIEW.no3d = !VIEW.no3d; saveView(); show3d(); setTimeout(() => { LP.fit && LP.fit(); redraw(); }, 30); }; show3d();
 
   // the editor: ONE fixed work id, so an edit not kept yet comes back whatever version opens
@@ -61,7 +65,7 @@ button:disabled{opacity:.5}
   // the 3D view of the same layout
   const V3 = window.Snow3D.view($("sn3")); window.V3 = V3; let LVL = null, lastF = { t: 0 };
   const parse = () => { const s = LP.levelString(); LVL = s ? window.GD.parseLevel(s) : null; };
-  function redraw(f) { if (f) lastF = f; if (VIEW.no3d) return; try { V3.draw(window.GD, LVL, LP.state.run, lastF); } catch (e) { console.error(e); } }
+  function redraw(f) { if (f) lastF = f; if (VIEW.no3d) return; try { V3.draw(window.GD, LVL, LP.state.run, Object.assign({}, lastF, { real: !!VIEW.real })); } catch (e) { console.error(e); } }
   let rq = 0; LP.on("draw", f => { lastF = f; if (!rq) rq = requestAnimationFrame(() => { rq = 0; redraw(); }); });
   for (const k of ["load", "check", "edit", "discard", "solved"]) LP.on(k, () => { parse(); redraw(); });
   LP.on("edit", () => { $("snKeep").disabled = false; $("snKeepSt").textContent = "edited, not kept yet"; });

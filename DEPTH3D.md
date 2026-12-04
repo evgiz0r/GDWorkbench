@@ -562,8 +562,11 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
 - The editor is THE layout player (LAYOUTPLAYER.md); the 3D view listens to its `draw` / `edit` / `check` events and redraws:
   the camera follows the player while it is in the editor's view, else the part he is looking at, so an edit shows at once.
 - The 3D view: ball / wave sections are seen from above (the editor's height = across the run, floor and roof rows = snow banks,
-  the hiker on skis turns smoothly toward the route, +-0.15 s smoothing, at most 360 deg/s); a ball after a cube and every other
+  the hiker on skis points along the movement: +-0.05 s window, up to 1440 deg/s, 2026-12-04); a ball after a cube and every other
   mode are side-on (height is height; roof spikes hang). Path green, dashed orange past an unsolved spot, red X where it dies.
+- The hiker is drawn 1.74x a block and stands taller (Evgeni 2026-12-04: "20% bigger, bit higher, we have room there"); the
+  📏 real size button (remembered per viewer) draws the player at its gameplay size instead: the hiker's skis one block long,
+  the side-view cube a full block ("an option so i see only the actual size of the gameplay").
 - Open: no deco / colours from the real level yet (a plain snow look); a section's view is chosen by mode, not by his say.
 - Round 3 (Evgeni 2026-12-03): fences grey, low and sparse (posts every 3 blocks, one mid wire: "really close to those red flags in
   color. greyish for the fence would be better"); the hiker 1.45x ("the players is a bit bigger, while the barriers are a bit smaller");
