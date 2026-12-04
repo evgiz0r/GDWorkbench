@@ -110,9 +110,9 @@ function build(file, o = {}) {
     D(211, xm, (yLo + yHi) / 2, { ch: ch.snow, z: "B4", zo: 0, sx, sy: (yHi - yLo) / B + 30 });
     for (const [e, d] of [[yLo, -1], [yHi, 1]]) for (const h of [7, 14]) LIFT(211, xm, e + d * 4, h, { ch: ch.fence, z: "T1", zo: DZ(e + d * 4, 1), sx, sy: 0.067 }); }
   // ski tracks behind the skier (lib/snow3d.js trackSegs; the editor draws the same): two faint lines per piece, each chunk of TRACK_CHUNK s
-  // a group at alpha 0, faded in as the player passes its start
+  // a group at alpha 0, faded in once the player has passed its END: laid behind the skis as he goes, never ahead (Evgeni 2026-12-04: "ski marks on our path, appearing as we go")
   { const tch = c.channel([185, 203, 227], { opacity: 0.8 }), segs = S3.trackSegs(p.map(q => q.x), p.map(q => q.y), S3.sections(GD, lv)), gs = new Map();
-    for (const q of segs) { const k = Math.floor(q.t / S3.TRACK_CHUNK); if (!gs.has(k)) { const g = c.group(); gs.set(k, g); out.push(K.alpha(p[0].x - 20, g, 0, 0), K.alpha(c.xAt(k * S3.TRACK_CHUNK + 0.05), g, 1, 0.15)); }
+    for (const q of segs) { const k = Math.floor(q.t / S3.TRACK_CHUNK); if (!gs.has(k)) { const g = c.group(); gs.set(k, g); out.push(K.alpha(p[0].x - 20, g, 0, 0), K.alpha(c.xAt((k + 1) * S3.TRACK_CHUNK), g, 1, 0.1)); }
       const a = q.ang * Math.PI / 180, nx = -Math.sin(a), ny = Math.cos(a);
       for (const s2 of [-1, 1]) D(211, q.x + nx * s2 * S3.TRACK_GAP, q.y + ny * s2 * S3.TRACK_GAP, { ch: tch, z: "B2", zo: 2, sx: q.len / B, sy: 1.5 / B, rot: -q.ang, groups: [gs.get(k)] }); }
     console.log("ski tracks: " + segs.length * 2 + " pieces in " + gs.size + " groups"); }
@@ -170,7 +170,7 @@ function build(file, o = {}) {
   const hopG = S3.HOP.map(() => c.group()), tailG = c.group(), TE = (p.length - 1) / TPS + 2;
   S3.HOP.forEach((h, g) => { for (let t = h.d; t < TE; t += h.p) { const u = S3.HOP_UP; out.push(K.trig(901, c.xAt(t), { 51: String(hopG[g]), 28: String(+(-ZS * u).toFixed(3)), 29: String(+(ZC * u).toFixed(3)), 10: String(S3.HOP_T), 30: "2", 85: "2" }), K.trig(901, c.xAt(t + S3.HOP_T), { 51: String(hopG[g]), 28: String(+(ZS * u).toFixed(3)), 29: String(+(-ZC * u).toFixed(3)), 10: String(S3.HOP_T), 30: "1", 85: "2" })); } });
   for (let t = 0, k = 0; t < TE; t += 0.18, k++) out.push(K.rotate(c.xAt(t), tailG, k ? (k % 2 ? 24 : -24) : 12, 0.18, { ease: 3 }));   // dogs wag
-  for (const w of crowd) for (const q of S3.crowdParts(w.kind, w.v)) { const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
+  for (const w of crowd) for (const q of S3.crowdParts(w.kind, w.v, w.back)) { const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
     const hg = w.kind === "sit" || w.kind === "dog" ? -1 : S3.hopGroup(w.v), gs = [];
     if (q.g === "a" || q.g === "b") gs.push(cg[q.g]); if (q.g === "tail") gs.push(tailG); if (hg >= 0) gs.push(hopG[hg]);
     const op = { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (gs.length) op.groups = gs;
@@ -182,14 +182,14 @@ function build(file, o = {}) {
       out.push(K.trig(901, x, { 51: String(cg[g]), 28: String(+(-ZS * d).toFixed(3)), 29: String(+(ZC * d).toFixed(3)), 10: "0.1", 30: "0", 85: "2" })); } }
   console.log("crowd: " + crowd.length + " viewers, " + crowdN + " objects");
   // grass and flowers outside the field (lib/snow3d.js flora / floraParts: the editor draws the same)
-  const flora = S3.flora(LN, gates); let floraN = 0;
+  const flora = S3.flora(LN, gates, S3.occOf(GD, lv)); let floraN = 0;
   // their sway, on the flags' wind (lib/snow3d.js FLORA_K / FLORA_M): blades turn about themselves, flower heads slide across the screen
   const floraR = S3.WIND.map(() => c.group()), floraM = S3.WIND.map(() => c.group());
   S3.WIND.forEach((w, g) => { let t = w.d, k = 0;
     while (t < TE) { const secs = k ? w.p : w.p / 2, m = k ? (k % 2 ? -2 : 2) : 1;
       out.push(K.rotate(c.xAt(t), floraR[g], -m * S3.WIND_A * S3.FLORA_K, secs, { ease: 3 }));
       const d = m * S3.FLORA_M; out.push(K.trig(901, c.xAt(t), { 51: String(floraM[g]), 28: String(+(ZC * d).toFixed(3)), 29: String(+(ZS * d).toFixed(3)), 10: String(+secs.toFixed(3)), 30: "3", 85: "2" })); t += secs; k++; } });
-  for (const w of flora) for (const q of S3.floraParts(w.kind, w.v, w.low)) { const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
+  for (const w of flora) for (const q of S3.floraParts(w.kind, w.v, w.low, w.field)) { const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
     const g = S3.windGroup(w.x); UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50), groups: [q.t === "r" ? floraR[g] : q.top ? floraM[g] : floraR[g]] }); floraN++; }
   console.log("flora: " + flora.length + " tufts / flowers, " + floraN + " objects");
   // the skier: body locked to the player (x and y), skis turning with the route; the jacket's colour follows the gravity
@@ -214,7 +214,9 @@ function build(file, o = {}) {
   const segs = S3.skiSegments(GD, lv, p), segG = [];
   segs.forEach((sg, k) => { const gs = {}; segG.push(gs);
     for (const [ev, a] of sg.map) { const g = gs[a] || (gs[a] = c.group()); }
-    for (const a in gs) { for (const t of show(-20, +a, S3.SKI_FADE)) out.push(spT(t, gs[a])); out.push(K.trig(3604, x0 - 15, { 430: sg.map.filter(m => m[1] === +a).map(m => m[0]).join("."), 51: String(gs[a]) })); }
+    for (const a in gs) { const half = sg.mode === "ship" && +a !== 0 ? +a / 2 : null;   // the ship eases through the half angle (S3.SHIP_EASE)
+      if (half != null) { const g2 = c.group(); for (const t of show(-20, half, S3.SKI_FADE)) out.push(spT(t, gs[a])); out.push(spT(K.trig(1268, -20, { 51: String(g2), 63: String(S3.SHIP_EASE) }), gs[a])); for (const t of show(-20, +a, S3.SKI_FADE)) out.push(spT(t, g2)); }
+      else for (const t of show(-20, +a, S3.SKI_FADE)) out.push(spT(t, gs[a])); out.push(K.trig(3604, x0 - 15, { 430: sg.map.filter(m => m[1] === +a).map(m => m[0]).join("."), 51: String(gs[a]) })); }
     for (const a in gs) out.push(K.toggle(k === 0 ? x0 - 16 : sg.x - 1, gs[a], true));
     if (k > 0) for (const a in segG[k - 1]) out.push(K.toggle(sg.x - 1, segG[k - 1][a], false));
     if (k > 0) out.push(...show(sg.x, 0)); });
@@ -248,7 +250,7 @@ function build(file, o = {}) {
     for (const q of S3.boardPlaced(ZS, ZC)) { const op = { ch: bch[q.c], z: "T1", zo: zo + (q.lit != null ? 2 : q.c === "plate" ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (q.lit != null) op.groups = [lamp[q.lit]];
       if (q.up || q.t === "d") op.rot = ROT; D(q.t === "r" ? 211 : 497, at.x + q.dx, at.y + q.dy, op); }   // the face along the field's x, posts and lamps upright
     const tp = [at.x - S3.BOARD_TXT.y * ZS, at.y + S3.BOARD_TXT.y * ZC];
-    cp.steps.forEach((st, j) => { out.push(K.text(tp[0], tp[1], st.k, S3.BOARD_TXT.s, { ch: st.k === "GO" ? bch.green : bch.text, z: "T1", zo: zo + 3, rot: ROT, groups: [num[j]] }), K.alpha(-190, num[j], 0, 0));
+    cp.steps.forEach((st, j) => { out.push(K.text(tp[0], tp[1], st.k, S3.BOARD_TXT.s, { ch: st.k === "GO" ? bch.green : bch.text, z: "T4", zo: 1, rot: ROT, groups: [num[j]] }), K.alpha(-190, num[j], 0, 0));
       out.push(K.alpha(c.xAt(Math.max(0.01, st.t)), num[j], 1, 0)); const t1 = j < 3 ? cp.steps[j + 1].t : cp.end; out.push(K.alpha(c.xAt(t1), num[j], 0, j < 3 ? 0 : 0.3)); });
     lamp.forEach((g, j) => { out.push(K.alpha(-190, g, 0, 0), K.alpha(c.xAt(cp.steps[j].t), g, 1, 0.05)); if (j < 3) out.push(K.alpha(c.xAt(cp.steps[3].t), g, 0, 0.05)); });
     console.log("start board at x " + Math.round(at.x) + ": " + cp.steps.map(q => q.k + " " + q.t.toFixed(2) + " s").join(", ")); } }
