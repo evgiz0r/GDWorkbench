@@ -505,5 +505,9 @@ if (require.main === module) {
     const off = String(+arg("--offset", S3.SONG_AT)); r.level.header = /(^|,)kA13,/.test(r.level.header) ? r.level.header.replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + off) : r.level.header + ",kA13," + off; }
   writeGdlvl(outF, r.rec, r.level); fs.writeFileSync(outF.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: r.events }));   // the route beside it (it was left stale)
   console.log(`${path.relative(process.cwd(), outF)}: +${r.objs} objects (${r.flags} flags), sections ${r.sections}`);
+  // the whole level's count against GD's 40k high-object line (2026-12-04: it went in at 40,084; aim under levelbudget's MARGIN_OBJ)
+  const LB = require("./levelbudget.js"), n = r.level.objects.length;
+  console.log(n > LB.MARGIN_OBJ ? `!! ${n} objects in all, over ${LB.MARGIN_OBJ} (GD's mark at ${LB.HIGH_OBJ}): raise FLORA_STEP in lib/snow3d.js` : `${n} objects in all (under ${LB.MARGIN_OBJ})`);
+  if (n > LB.MARGIN_OBJ) process.exitCode = 1;
 }
 module.exports = { build };
