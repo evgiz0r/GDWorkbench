@@ -130,6 +130,7 @@ without a burst in a numbered level (the depth lab has one).
 | After the play the scene settles: short run-out, no beat pulses once the finale lands, a slow breathe stays | no check yet (endscene.js WALK counts the scroll only) |
 | Group ids stay at 9999 or under (GD ignores higher ones) | `tools/machinery.js` |
 | The first attempt opens without a jump of the view: a black cover over the first 0.9 s when the camera changes or the player teleports then | `tools/startfade.js` (rules.js "start fade") |
+| A respawn looks like a normal run at that spot: every lane trigger fires before the respawn teleport (lib/lives.js LANE_SAFE 80, teleports at TP_X 100), so picks, seeks and colours are set | `tools/respawnlook.js` (rules.js "respawn look": LANE RACE, RAW RESPAWN, START FADE) |
 | A death with lives gets a small countdown (slow motion, "-1 LIFE 3 2 1"), never an instant reset | rules.js "respawn" (tools/lives.js `--respawn-pause`) |
 | No real portal on screen while the player is hidden and a scene draws its own player (Evgeni 2026-11-30, GDLM 90: "i see the portal spam behind me") | `tools/machinery.js` (in rules.js) |
 | A wave's entry and its exit have D tiles on the surfaces it can slide on | `tools/wavearm.js`, rules.js "wave D" |

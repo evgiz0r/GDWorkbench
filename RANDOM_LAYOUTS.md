@@ -144,4 +144,26 @@ The first playable one: 2 floors x 3 rooms = 9 towers, song Time Shaper (DJ-Zyzy
 - Checks it prints: every tower's composed route clears (9 / 9), and a 9-attempt session (rolled tower kept through respawns, the
   rooms entered are the picked ones, the attempt after the game over rolls again). `<out>.routes.json` = every tower's route;
   `<out>.planned.json` = the tower the sim rolls with no seed (the viewer replays that one: tower 9).
-- Unchecked in GD: everything new here (the joined level was never played); the respawn shake fix (tools/lives.js quietShakes).
+- Unchecked in GD: the respawn shake fix (tools/lives.js quietShakes) and the respawn look fix below.
+
+### First play in GD (Evgeni, 2026-12-05) and the respawn fix
+
+"during the respawn (and in the start i think), i see the layout for a bit before the level "appears". and i think the background
+deco is lost on floor2 after respawn". Cause found in the sim: lives' respawn teleport (2902 at x 63) is touched ~16 units before
+its x, so a respawn left the lane at x 47 -- before the pick lane's door / room switches (x 57.5 / 57.7). The chosen rooms stayed
+off, so their colour triggers (jumped over by the teleport) never fired: the hall and floor 2 showed the header's colours and
+missed their deco. The same race hit lives' own song seeks (x 60) and the shake spans (x 61) in every lives level.
+Fix (general, lib/lives.js): the teleports sit at TP_X 100, and lane triggers that must fire on a respawn sit at x <= LANE_SAFE 80.
+Check: `node tools/respawnlook.js <level>` (rules.js "respawn look"; test `node tests/respawnlook.js`): LANE RACE, RAW RESPAWN
+(the view after a respawn vs a normal run at the same x), START FADE. GDLM 105 rebuilt: no race, the respawn view = a normal run.
+The start did not reproduce in the sim (0% of the view off in the first 1.5 s); if he still sees it there, it is GD-side (camera
+parked on the first attempt, tools/startfade.js) and wants a probe run.
+The older lives levels (GDLM 44 Hellgate lives, 87 lab, 89 TowerOfSkill, 102 tower regen) all show the LANE RACE: they were built
+before the fix and need a rebuild of their lives (`tools/lives.js add`) the next time they are touched.
+
+### Where this thread stopped (2026-12-05)
+
+Done: PR 526 (branch claude/project-thread-119quy, not merged): lib/layoutpick.js, the GD labs GDLM 104 v1-v3 (the random chain
+works in GD), tools/towervariants.js, GDLM 105 Random Tower, the "TOWER NUMBER X" sign, game over re-rolls, quiet shakes,
+the respawn look fix. Open: two fresh loads in GD both rolled the same tower (is GD's random seeded per load?); a GD run of
+GDLM 105 after the fix (respawn look, no shake); more floors / rooms (K^F layouts, the 80k object cap) once he likes this one.

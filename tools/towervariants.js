@@ -15,7 +15,7 @@
 //     send it into the run's room: lives needs nothing per room;
 //   - every trigger of a room carries the room's group, OFF unless picked: a forward teleport FIRES the x triggers it jumps
 //     over (CONFIRMED in GD), so the rooms not picked must be silent;
-//   - the pick lane (after lives, in its lane: x 33-58, before lives' respawn teleports at 63): P_s persistent, everything off,
+//   - the pick lane (after lives, in its lane: x 33-58, before lives' respawn teleports at TP_X 100: lib/lives.js LANE_SAFE): P_s persistent, everything off,
 //     a game over (lives' over group) takes the picks back (the next attempt rolls: DECIDED 2026-12-04), P_s == 0 -> roll
 //     (1912 chain), P_s == v -> door_s_v + room_s_v on; TOWER NUMBER sign at the start; the end resets P_s.
 //   --check: build + every layout's route in the sim, no file. Routes: one per layout code composed from each room's own

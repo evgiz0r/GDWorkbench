@@ -109,7 +109,7 @@ if (/(^|,)kA2,[1-7]/.test(R.level.header)) { console.log("!! the level starts in
 // NO SHAKE ON A RESPAWN (Evgeni 2026-12-04: "can we make the respawn in the tower without the level shaking"): a forward
 // teleport FIRES the x triggers it jumps over (CONFIRMED, GDLM 87), so a respawn at checkpoint k played every shake (1520)
 // between the start and k at once. Each x-fired shake goes in a group per checkpoint span; tp_k switches spans 1..k off in the
-// lane before it teleports (x 61, the teleports sit at 63+; group toggles reset each attempt, so a run from the start shakes as
+// lane before it teleports (x 61, under lib/lives.js LANE_SAFE; the teleports sit at TP_X 100+; group toggles reset each attempt, so a run from the start shakes as
 // built). cps = [{x: checkpoint x, tp: its tp group}]. `add` does it (--keep-shakes = off); `noshake` on a finished lives level.
 function quietShakes(L, cps, x0) {
   if (!cps.length) return 0;
