@@ -2676,6 +2676,35 @@ const LOOSE_KNOB = 1.5;
 // (presses after it fixed) and the hazard that kills there is moved away from that run (offsets) or taken out, the first try
 // that keeps the plan clearing, widens that press's player window and leaves every press still needed (no skip) and no other
 // press tighter. The generator's own hazards stay where they do their job; only the one boxing that press in moves.
+// NO LONG STRETCH WITHOUT A HAZARD NEAR (2026-12-05, Evgeni on GDLM 110 v3 at 64.17 s and 74.40 s, the ends of the ufo and the
+// ship: "too long without hazards in the end of the section"; g118, tools/hazgap.js): along the planned path, a stretch over
+// HG_EDGE s at the piece's start or end, or over HG_GAP s inside, with no spike / saw within 2.5 blocks of the player gets one:
+// a spike on a floor / roof the path passes 1.5-2.5 rows off, else a small saw in the air 1.5-2 rows off, every ~0.5 s of the
+// stretch, each kept only when the plan still clears. A threat beside the path, never on it: the plan is unchanged.
+const HG_EDGE = 0.6, HG_GAP = 1.2;
+function hazGaps(key, r, LC2, speed = 1) {
+  const HG = require("./hazgap.js"), q = z => { const log = console.log; console.log = () => {}; try { return LC2.planCheck(Object.assign({ key }, z), { every: 1 }); } finally { console.log = log; } };
+  const cps = COLS_PER_SEC * speed, H = r.map.length, W = r.map[0].length; let c0 = q(r); if (!c0.ok || !c0.path) return;
+  const at = (m, c, y) => c < 0 || c >= W || y < 0 || y >= H ? "#" : m[H - 1 - y][c], sol = ch => "#/\\7".includes(ch);
+  let added = 0;
+  for (let round = 0; round < 8; round++) { const pth = c0.path.filter(p => p[0] >= 0 && p[0] <= W), g = HG.gaps(r.map, pth, { cps }); if (!g) break;
+    // the stretches to fill, as column spans
+    const spans = []; if (g.head > HG_EDGE) spans.push([1.5, g.head * cps - 1]); if (g.tail > HG_EDGE) spans.push([W - g.tail * cps + 1, W - 1.5]);
+    if (g.longest > HG_GAP) spans.push([g.at + 2, g.at + g.longest * cps - 2]); if (!spans.length) break;
+    let placed = false;
+    for (const [a, b] of spans) { const mid = (a + b) / 2, xs = pth.filter(p => p[0] >= a && p[0] <= b).sort((p1, p2) => Math.abs(p1[0] - mid) - Math.abs(p2[0] - mid));
+      for (const [x, y] of xs.filter((_, i) => i % 6 === 0).slice(0, 12)) { const c = Math.floor(x), cands = [];
+        for (const dy of [-2, 2, -3, 3]) { const yy = Math.round(y + dy - 0.5); if (at(r.map, c, yy) !== ".") continue;
+          if (pth.some(([px, py]) => Math.abs(px - (c + 0.5)) < 1.2 && Math.abs(py - (yy + 0.5)) < 1.4)) continue;   // clear of the path
+          if (sol(at(r.map, c, yy - 1))) cands.push([yy, "^"]); else if (sol(at(r.map, c, yy + 1))) cands.push([yy, "v"]);
+          else if (![-1, 0, 1].some(dc => [-1, 0, 1].some(dr => at(r.map, c + dc, yy + dr) !== "."))) cands.push([yy, "q"]); }
+        for (const [yy, ch] of cands) { const m = r.map.slice(), li = H - 1 - yy; m[li] = m[li].slice(0, c) + ch + m[li].slice(c + 1);
+          const c2 = q(Object.assign({}, r, { map: m })); if (!c2.ok) continue;
+          r.map = m; c0 = c2; added++; placed = true; break; }
+        if (placed) break; }
+      if (placed) break; }
+    if (!placed) break; }
+  if (added) { r.hazGaps = added; if (c0.path) r.path = c0.path; } }
 const TIGHT_REL = 0.6, TIGHT_TIER = 0.75;
 // the solid cells joined to (c, y), or null past `max` cells (a platform, not a blocker)
 function blob(map, c, y, max = 4) { const H = map.length, W = map[0].length, out = [], seen = new Set([c + "," + y]), st = [[c, y]];
@@ -3999,6 +4028,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // still set by the structure (the knob); only where the plan presses inside its window moves. opts.centre === false = off;
   // r.centred = taps moved
   if (LC2 && r.map && r.presses && r.presses.length && r.planOk !== false && !r.dual && opts.centre !== false) centrePresses(key, r, LC2, +o.speed || 1);
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && !r.dual && opts.hazGaps !== false) try { hazGaps(key, r, LC2, +o.speed || 1); } catch (e) { if (ENV.KNOBDBG) console.error("hazGaps", e.message); }
   // SLIDES AGAIN, LAST (2026-12-05, GDLM 110 v3: 5 slides in the built level, none in the pieces as checked): the passes after
   // closeSlides (saws made small or swapped for spikes, the ride cover, the head trim) can open a slide it had closed, so the
   // finished piece is looked at once more and what is open is closed the same way
