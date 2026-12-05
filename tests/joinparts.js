@@ -1,0 +1,19 @@
+// node tests/joinparts.js  -- short joins (g110, Evgeni 2026-12-05: "a simple corridor connecting two sections, like 4 blocks length")
+"use strict";
+const assert = require("assert"), TB = require("../tools/typebuild.js");
+// two flat cube pieces on the same floor: the join is its core + 1 lead + 2 tail columns, portal inside it
+const flat = (w, r) => { const T = []; for (let c = 0; c < w; c++) for (let k = 0; k < r; k++) T.push({ t: "#", c, r: k }); return { T, w, h: 12, mode: "cube" }; };
+const j = TB.joinPad(flat(20, 2), Object.assign(flat(20, 2), { mode: "ship" }));
+assert.ok(j.n <= 6, `a same-floor join is short: ${j.n} columns`);
+assert.ok(j.portalAt < j.n && j.portalAt >= j.n - 3, `the portal in the join's last columns: ${j.portalAt} of ${j.n}`);
+assert.ok(TB.JOIN.LEAD <= 1 && TB.JOIN.FLEX <= 5 && TB.JOIN.PRE <= 8, "join constants stay short");
+// the breakdown tool runs on a built level
+const JP = require("../tools/joinparts.js"), fs = require("fs"), path = require("path"), lv = path.join(__dirname, "../levels/gdlm_110_hellgate_90.gdlvl");
+if (fs.existsSync(lv)) { const r = JP.ofLevel(lv); assert.ok(Array.isArray(r.joins)); }
+console.log(`ok joinparts: same-floor join ${j.n} columns, portal at ${j.portalAt}`);
+// a ball that leaves hanging under its roof keeps the roof over it to the wall (g104)
+{ const a = flat(20, 1); a.mode = "ball"; for (let c = 0; c < 20; c++) a.T.push({ t: "#", c, r: 8 });
+  const jb = TB.joinPad(a, Object.assign(flat(20, 1), { mode: "robot" }), 0, null, 0, 7);
+  const roof = new Set(jb.tiles.filter(q => q.r === 8 && q.t === "#").map(q => q.c));
+  for (let c = 0; c < jb.portalAt; c++) assert.ok(roof.has(c), `roof over the ball at join column ${c}`);
+  console.log(`ok joinparts: ball roof carried ${jb.portalAt} columns to the wall`); }

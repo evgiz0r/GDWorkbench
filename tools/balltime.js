@@ -21,7 +21,7 @@ function windowsOf(type, o = {}) { const ms = []; let seconds = 0, pieces = 0;
     for (const a of d.actions) if ((o.modes || ["ball", "spider"]).includes(a.mode) && (!o.kind || (o.kind === "release") === (a.type === "release"))) ms.push(Math.round(a.ms)); }
   return { pieces, ms: ms.sort((a, b) => a - b), seconds };
 }
-module.exports = { windowsOf };
+module.exports = { windowsOf, asLevel };
 if (require.main === module) {
   const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const tiers = a.filter((x, i, l) => !x.startsWith("--") && !(l[i - 1] || "").startsWith("--") || false).filter(x => SG.WINDOW_MS[x] != null);

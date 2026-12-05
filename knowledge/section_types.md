@@ -1087,7 +1087,11 @@ gameplay").
   press still clears) closecube 4/4 -> 0/4, hanging 4/4 -> 0/4, opencube 4/4 -> 0-1/4, entrance 4/4 -> 0-1/4; median windows
   at extreme now 96-113 ms. Still loose: staircase (its steps bound the window from both sides), ball 2-3/4, spider 4/4
   (window set by teleports, not by one nudgeable edge), robot (holds: not tuned yet).
-- **Open:** dy nudges and spike scale (a taller or wider spike) as further knobs; robot holds; a per-click target from the
+- **The whole window (2026-12-05, g112):** each press must reach 60% of its piece's median window (60-100% of the target); a
+  side's range follows the other side; saws (o, q, s) are bounders and move up / down too; the result checked on the player's
+  windows (lib/difficulty.js), a press made worse and an outlier left untuned. Measured with `tools/winspread.js`
+  (GENERATOR_ISSUES.md "Jumps into tight spots").
+- **Open:** spike scale (a taller or wider spike) as a further knob; robot holds; a per-click target from the
   orchestrator (a hard click on the drop, easy ones around it); the page.
 
 ## Ball: which face of a floating ledge is played (2026-11-29)

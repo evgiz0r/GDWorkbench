@@ -37,6 +37,13 @@ The hero clip (2026-11-30, Evgeni: "update the video to the 3d one"): the first 
 (/mnt/project-files/depth3d/gdlm90_v2_tables_tv.mp4: the tables with the cat, into the TV), `ffmpeg -t 22 -an
 -vf scale=800:450,fade=out`; the bubble's prompt is in tools/showcase_hero.py.
 
+**2026-12-04 (Evgeni: "update the welcome with that levels as well. lets put hell and tower as in WIP status still, last in
+the list"):** six cards -- Snow Games (153471009, new), HouseAdventure, BoringAuto, FamilyGuard, then ThroughHell and
+TowerOfSkill with `wip: true` (an orange WIP tag). A card's `yt` adds "watch Evgeni's clear" (his own recorded clears,
+knowledge/youtube.json). Snow Games' picture and clip are our shapes render of `levels/gdlm_snow_games_3d.gdlvl`
+(`shoot.js --shapes --at 12.000,12.067,...` 75 frames -> 15 fps 480x270 mp4, ~2 min in the cloud). Credit on the band:
+"made by evgiz0r", no Claude / AI.
+
 ## Solve times on the main cards (2026-11-29)
 
 Each card shows the newest clearing solve of that main from knowledge/measurements.jsonl (tools/showcase_mains.js):

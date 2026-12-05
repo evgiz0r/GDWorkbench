@@ -803,6 +803,10 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
 - The level ends right after the jump: the lane and every trigger / camera aim past the finish + 0.3 s are cut (`END_AFTER` 2.55 s
   past the hand-off): the finish at 42.8 s, the level 43.3 s (was ~45 s of bare snow).
 
+- Gate names (Evgeni 2026-12-05: "lets add 'Ball, Wave, Ship' in the section gates"): the ball, wave and ship gates carry their
+  mode's name in its colour on a word plate over the icon plate (lib/snow3d.js `MODE_WORD` / `WORD`, text scale 0.65 so it reads at
+  zoom 0.75; snowgd.js and the editor's GD view draw the same). +9 objects (38,717).
+
 #### The skier's body, skis and end sign (2026-12-04, evening)
 - Finish judges (Evgeni 2026-12-04): three judges behind a table in the field past the finish, a bit above GG; at the top of the jump
   their cards rise and each shows 9.0 .. 10.0 picked in GD on every attempt (a chain of random triggers 1912, value k with
