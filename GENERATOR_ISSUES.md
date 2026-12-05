@@ -338,6 +338,18 @@ Result: **47 of 48 runs clear** (was 46, best so far), skippable presses 22 in 4
 descent columns): still open, with the easy end (easy asks land at hard-harder on the blend scale: 6 of 24 exact) and the
 Hellgate thread's g092-g097. Tables: /mnt/project-files/layoutstats/summary_sync.md.
 
+### Lazy slides closed in the generator (2026-12-05, same harness, 48 runs; g094)
+
+The Hellgate 1:30 build (GDLM 110) let a held or let-go ship skip 3-4 presses four times: typebuild blocked slides only on a
+solved seed, the layout lab and layoutstats never. sectiongen `closeSlides` (in make(), every ship / wave / ufo / swing piece):
+the plan replayed, tools/slides.js holds / lets go from each input, a slide that lives through 3+ planned presses gets a
+blocker where it runs off the route (blockSlide, moved from typebuild: a spike on a block, by tier SLIDE_OFF from the route,
+never on a ship's cliff edge; where a ship has no such cell, a small saw floating in the slide's way), kept while the plan
+clears and the slides skip fewer presses. Pieces: fly hard 22 -> 9 presses skippable by a slide, my-mwz1s7po hard 4 -> 0, wave
+hard 4 -> 0. Layout stats: slides 11 -> 4, clears 47 / 48, skippable presses 22, blend exact 52 / 144 (all unchanged).
+Left: a ship that dips 2 rows between small bumps at hard (the blocker would sit closer than the tier's wall margin).
+g096 (cube-ud -> ship "no gravity reset") was a judge false alarm: the cube-ud piece's planned G .. N pair closes inside it.
+
 ## Each fix: seeds thrown and time, before / after
 
 One row per typebuild build from the reject log (`node tools/genstats.js --write`), with the generator commits that landed
