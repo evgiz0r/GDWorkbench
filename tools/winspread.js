@@ -13,7 +13,8 @@ if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 // a press is an outlier when it is BOTH far under its piece's median and under the tier's target (a tight piece all over is
 // the tier's business, not an outlier; a loose piece's ordinary press is not one either)
-const OUT_REL = 0.6, OUT_TIER = 0.75, LOOSE_TIER = 1.6;   // loose: over 1.6 x the tier's target (the other way off, g053 "too free")
+const OUT_REL = 0.6, OUT_TIER = 0.75, LOOSE_TIER = 1.6, FREE_REL = 1.8, FREE_MS = 380;   // free: judge.js's "free press" (g119: over 1.8 x the piece's median or 380 ms)
+   // loose: over 1.6 x the tier's target (the other way off, g053 "too free")
 function outliers(ms, tier, target) { const s = ms.slice().sort((a, b) => a - b), med = s[s.length >> 1] || 0;
   const T = target || ({ easy: 300, normal: 250, hard: 200, harder: 160, insane: 125, extreme: 100 })[tier] || 250;
   return ms.map((m, i) => ({ i, ms: m })).filter(x => x.ms < OUT_REL * med && x.ms < OUT_TIER * T); }
@@ -25,7 +26,7 @@ function spread(type, o = {}) { const SG = require("./sectiongen.js"), LC = requ
     let d; try { const L = BT.asLevel(type, z); d = GD.difficulty(L.w, { events: L.ev }, { raw: true, route: false }); } catch (e) { continue; }
     const acts = d.actions.filter(a => a.type !== "release" && a.mode === z.mode), ms = acts.map(a => Math.round(a.ms)); if (!ms.length) continue;
     const ol = outliers(ms, tier, SG.WINDOW_MS[tier]); pieces++; presses += ms.length; out += ol.length;
-    const srt = ms.slice().sort((a, b) => a - b), row = { type, tier, seed: s, mode: z.mode, presses: ms.length, med: srt[srt.length >> 1], min: srt[0], out: ol.map(x => x.ms), loose: ms.filter(m => m > LOOSE_TIER * (SG.WINDOW_MS[tier] ?? 250)).length, widened: (z.widened || []).length };
+    const srt = ms.slice().sort((a, b) => a - b), row = { type, tier, seed: s, mode: z.mode, presses: ms.length, med: srt[srt.length >> 1], min: srt[0], out: ol.map(x => x.ms), loose: ms.filter(m => m > LOOSE_TIER * (SG.WINDOW_MS[tier] ?? 250)).length, free: ms.filter(m => m >= FREE_MS || m > FREE_REL * srt[srt.length >> 1]).length, widened: (z.widened || []).length };
     rows.push(row); if (o.onRow) o.onRow(row); }
   return { pieces, presses, out, rows }; }
 module.exports = { outliers, spread, OUT_REL, OUT_TIER, LOOSE_TIER };
@@ -37,6 +38,6 @@ if (require.main === module) {
   for (const type of types.length ? types : ["entrance", "opencube", "closecube", "staircase", "hanging", "my-mwz1637w", "ball", "my-mwz8kaem"]) for (const tier of tiers) {
     const r = spread(type, { tier, seeds: +opt("--seeds", 4), cols: +opt("--cols", 48), knob: !a.includes("--no-knob"), onRow: row => fs.appendFileSync(file, JSON.stringify(row) + "\n") });
     const meds = r.rows.map(x => x.med).sort((p, q) => p - q), mins = r.rows.map(x => x.min).sort((p, q) => p - q);
-    console.log(`${type.padEnd(12)} ${tier.padEnd(7)} ${r.pieces} pieces, ${r.presses} presses: outliers ${r.out} (${(100 * r.out / Math.max(1, r.presses)).toFixed(1)}%), pieces with one ${r.rows.filter(x => x.out.length).length}; median window ${meds[meds.length >> 1]} ms, tightest press median ${mins[mins.length >> 1]} ms; loose (over ${LOOSE_TIER} x target) ${r.rows.reduce((a, x) => a + x.loose, 0)}`);
+    console.log(`${type.padEnd(12)} ${tier.padEnd(7)} ${r.pieces} pieces, ${r.presses} presses: outliers ${r.out} (${(100 * r.out / Math.max(1, r.presses)).toFixed(1)}%), pieces with one ${r.rows.filter(x => x.out.length).length}; median window ${meds[meds.length >> 1]} ms, tightest press median ${mins[mins.length >> 1]} ms; loose (over ${LOOSE_TIER} x target) ${r.rows.reduce((a, x) => a + x.loose, 0)}, free (judge's rule) ${r.rows.reduce((a, x) => a + x.free, 0)}`);
   }
 }
