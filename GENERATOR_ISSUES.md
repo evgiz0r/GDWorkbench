@@ -318,6 +318,26 @@ run 4's ship, which flies open-loop holds: it arrives 0.2 rows lower from the jo
 grows until a saw (a ship plan that needs a ceiling touch to stay on its line; the plan should hold from a small entry
 offset). Tables: /mnt/project-files/layoutstats/summary_blend_fixed.md.
 
+### Entry sync, hold centring, ball bands, high joins (2026-12-05, same harness, 48 runs)
+
+All general, in the generators and the joins (nothing patched after a build):
+- **Flying entries synced to the plan** (lib/combo.js `syncEntry`): a flying piece's plan was checked from its own run-up, and
+  the join delivered the player a little off that state (extreme ship drift). Now each flying section's first presses get
+  one planned input in the join (a tap or hold from the last columns of the piece before) that brings the player within
+  0.12 rows (and the run-up's vy) of the state the plan was checked from; the one that clears the whole run wins.
+- **Hold edges centred** (sectiongen `centrePresses`, every mode): hold starts and ends with under 2 ticks on a side move to
+  the middle of their window, taps as before (3 ticks).
+- **Ball / spider bands covered** (sectiongen rides): a ball rolling on GD's invisible band roof or floor gets a block row
+  drawn there (no naked roof), and ball / spider boxes are raised by a lego door again (the band moves with them).
+- **High ground exits into flying pieces** (lib/scenejoin.js): a cube / robot leaving high now keeps its floor to the portal,
+  descends under a roof into the flying piece, a second portal resets the band to the piece's own height, D tiles at a
+  wave's start; reversed ufo pieces get a climbing lead-in.
+
+Result: **47 of 48 runs clear** (was 46, best so far), skippable presses 22 in 47 runs (24 in 46), on the blend scale 52 of
+144 sections on the tier asked (50). Joins over 1.4 s with no click 15 of 94 (9 of 88 before the high-exit fix, which adds
+descent columns): still open, with the easy end (easy asks land at hard-harder on the blend scale: 6 of 24 exact) and the
+Hellgate thread's g092-g097. Tables: /mnt/project-files/layoutstats/summary_sync.md.
+
 ## Each fix: seeds thrown and time, before / after
 
 One row per typebuild build from the reject log (`node tools/genstats.js --write`), with the generator commits that landed
