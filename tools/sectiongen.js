@@ -2623,7 +2623,29 @@ function tracePath(z) { const map = z.map, H = map.length, W = map[0].length, mo
 // THE TIMING KNOB (see make(): "EVERY CLICK'S WINDOW TO ITS TARGET"). Target windows in ms by tier, gradual (genstudy
 // cycle 2's medians were 250-400 easy, 140-300 harder and the same at insane): the knob is the same for every type.
 const WINDOW_MS = { easy: 300, normal: 250, hard: 200, harder: 160, insane: 125, extreme: 100 };
+// THE KNOB CHECKED AS A PLAYER PLAYS IT (2026-12-05, g112): the knob measures a side with the other presses fixed, a player
+// re-plans the presses after a late or early one (lib/difficulty.js, tools/winspread.js). On opencube seed 5 a nudge that
+// widened a press's fixed-presses side cut its player window 217 -> 63 ms. So after tuning, every press's player window is
+// measured again (node only); a press that came out worse AND under 0.6 x the piece's median and 0.75 x the target is left untuned (with its
+// neighbours, whose nudges may be what hurt it) and the piece tuned again, at most 3 rounds.
+function playerWins(key, z) { if (typeof window !== "undefined" || typeof require !== "function") return null;
+  try { const { GD } = require("./io.js"); Object.assign(GD, require("../lib/difficulty.js")); const L = require("./balltime.js").asLevel(key, z);
+    const d = GD.difficulty(L.w, { events: L.ev }, { raw: true, route: false });
+    return d.actions.filter(a => a.type !== "release" && a.mode === z.mode).map(a => Math.round(a.ms)); } catch (e) { return null; } }
 function tuneWindows(key, r, LC, targetMs, speed = 1) {
+  if (!r.presses || !r.presses.length || !/^(cube|ball|robot|spider)$/.test(r.mode || "") || r.dual) return;
+  const map0 = r.map, off0 = r.offsets, path0 = r.path, pw = r.presses.every(p => !Array.isArray(p)) ? playerWins(key, r) : null, skip = new Set();
+  for (let round = 0; round < 3; round++) {
+    tuneOnce(key, r, LC, targetMs, speed, skip);
+    if (!pw || !r.tuned || pw.length !== r.presses.length) return;
+    const pw2 = playerWins(key, r); if (!pw2 || pw2.length !== pw.length) return;
+    const srt = pw2.slice().sort((a, b) => a - b), m = srt[srt.length >> 1];
+    const bad = pw2.map((ms, i) => i).filter(i => pw2[i] < pw[i] - 8 && pw2[i] < 0.6 * m && pw2[i] < 0.75 * targetMs && !skip.has(i));   // (tools/winspread.js's outlier rule: a press tightened TO the tier's target in a loose piece is the knob's job, not a regression)
+    if (ENV.KNOBDBG) console.error("player", pw.join(" "), "->", pw2.join(" "), "bad", bad.join(","));
+    if (!bad.length) return;
+    for (const i of bad) for (const j of [i - 1, i, i + 1]) skip.add(j);
+    r.map = map0; r.offsets = off0; r.path = path0; delete r.tuned; delete r.knobMin; } }
+function tuneOnce(key, r, LC, targetMs, speed = 1, skip = new Set()) {
   if (!r.presses || !r.presses.length || !/^(cube|ball|robot|spider)$/.test(r.mode || "") || r.dual) return;
   const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), {}); } finally { console.log = log; } };
   const TPC = 30 / (CUBE.X * speed), tick = 1 / TPC, msT = 1000 / 240, half = Math.max(6, Math.round(targetMs / msT / 2)), floor = Math.max(5, Math.round(half * 0.6));
@@ -2648,29 +2670,53 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
   const bounders = (i, sg, n) => { const c = q(Object.assign({}, r, { presses: shifted(i, sg * (n + 1)), offsets: offs }));
     if (c.ok || c.dieCol == null) return []; const out = [];
     for (let x = Math.floor(c.dieCol) - 1; x <= Math.ceil(c.dieCol) + 1; x++) for (let y = Math.floor(c.dieRow) - 1; y <= Math.ceil(c.dieRow) + 1; y++)
-      if (/[\^vijmnoq]/.test(at(x, y)) && x > 1 && x < W - 2) out.push([x, y, Math.hypot(x + 0.5 - c.dieCol, y + 0.5 - c.dieRow)]);
+      if (/[\^vijmnoqs]/.test(at(x, y)) && x > 1 && x < W - 2) out.push([x, y, Math.hypot(x + 0.5 - c.dieCol, y + 0.5 - c.dieRow)]);
     return out.sort((a, b) => a[2] - b[2]).slice(0, 3); };
   // a spike stays on what holds it: the cells under (or over, hanging) the span it covers once moved
   const holds = (x, y, dx) => { const ch = at(x, y); if (!"^vijmn".includes(ch)) return true; const dy = "^im".includes(ch) ? -1 : 1, k = dx > 0 ? x + 1 : x - 1;
     return Math.abs(dx) <= 6 || at(k, y + dy) === "#"; };
-  for (const i of E) for (const sg of [-1, 1]) {
-    const n = side(i, sg, offs, half * 3); if (n >= floor && n <= half + 1) continue;
-    const tighten = n > half + 1, cand = bounders(i, sg, Math.min(n, half * 3)); let best = null;
-    for (const [x, y] of cand) { if (best && best.m >= floor && best.m <= half + 1) break;
-      for (const dir of [-1, 1]) for (const mag of [3, 6, 9, 12, 15]) { const dx = dir * mag, k = x + "," + y, o0 = offs[k] || [0, 0];
-        if (Math.abs(o0[0] + dx) > 15 || !holds(x, y, o0[0] + dx)) break;
-        const o = Object.assign({}, offs, { [k]: [o0[0] + dx, o0[1]] }); if (!clears(r.presses, o)) break;   // further this way only gets worse
-        const m = side(i, sg, o, half * 3), good = tighten ? m <= n - 1 && m >= floor : m > n; if (!good) { if (tighten && m < floor) break; continue; }
-        if (side(i, -sg, o, floor) < Math.min(floor, side(i, -sg, offs, floor))) break;
-        const sc = Math.abs(m - half) + mag * 0.05; if (!best || sc < best.sc) best = { sc, o, k, dx: o0[0] + dx, m };
-        if (m <= half + 1) break; } }
-    if (best) { Object.assign(offs, best.o); tuned.push([+val(i).toFixed(2), sg < 0 ? "early" : "late", best.k, best.dx, n, best.m]); if (best.m <= half + 1) continue; }
+  // THE WHOLE WINDOW, NOT ONE SIDE AT A TIME (Evgeni 2026-12-05 on GDLM 110 / 105: "those cube jumps into tight corridors
+  // with saw are a bit too hard compared to other timings ... very hard to aim a timing 'into' something ... its common in
+  // ball"; GENERATOR_ISSUES g112): a jump that has to land INTO a tight spot is bounded on both sides by where it lands, so
+  // each side alone looked near its floor and the press as a whole came out far under the rest of its piece (tools/winspread.js:
+  // up to 21% of a type's presses under 0.6 x their piece's median). Now each side's range follows the other side: the whole
+  // window must reach minTot (60% of the piece's median window, at least 60% of the tier's target, at most the target), so a
+  // side under that is widened first, and a loose side is tightened only down to what the other side leaves (the knob used
+  // to tighten a loose late side to 12 ticks beside a 5-tick early side: a 71 ms press in a 158 ms piece).
+  const TT = 2 * half, tot = E.map(e => side(e, -1, offs, half * 3) + side(e, 1, offs, half * 3)).sort((p, q) => p - q), M = tot[tot.length >> 1] || TT;
+  const minTot = Math.round(Math.min(TT, Math.max(0.6 * TT, 0.6 * M)));
+  r.knobMin = minTot;
+  for (const i of E) for (const sg of [-1, 1]) { if (skip.has(i.i)) continue;
+    const o = side(i, -sg, offs, half * 3), n = side(i, sg, offs, half * 3);
+    // this side's range: enough for the whole window to reach minTot (a side alone at most 1.4 x half), and no looser than
+    // the tier's target leaves beside the other side
+    // (the other side counted at most half + 1: looser than that, it is tightened in its turn. A side tightened aims at 0.8 -
+    // 1.3 x what the whole window leaves it, never under the old per-side floor less 2 ticks)
+    const oE = Math.min(o, half + 1), want0 = Math.max(5, Math.min(Math.round(half * 1.4), minTot - oE)), hiT = Math.max(half + 1, Math.round(1.3 * (TT - oE)));
+    const tight0 = n > hiS0(), hiS = tight0 ? hiT : Math.max(half + 1, TT - oE), want = tight0 ? Math.max(floor - 2, Math.round(0.8 * (minTot - oE))) : want0;
+    function hiS0() { return Math.max(half + 1, Math.round(1.3 * (TT - Math.min(o, half + 1)))); }
+    if (ENV.KNOBDBG) console.error("side", val(i), sg, n, "other", o, "want", want, "hi", hiS);
+    if (n >= want && n <= hiS) continue;
+    const tighten = n > hiS, cand = bounders(i, sg, Math.min(n, half * 3)); let best = null;
+    for (const [x, y] of cand) { if (best && best.m >= want && best.m <= hiS) break;
+      // saws (o, q, s: nothing holds them) may also move up or down, a spike only along what holds it
+      const saw = /[oqs]/.test(at(x, y)), moves = [];
+      for (const dir of [-1, 1]) moves.push([3, 6, 9, 12, 15].map(mag => [dir * mag, 0]));
+      if (saw && !tighten) for (const dir of [-1, 1]) moves.push([3, 6, 9, 12].map(mag => [0, dir * mag]));
+      for (const line of moves) for (const [dx, dy] of line) { const k = x + "," + y, o0 = offs[k] || [0, 0], nx = o0[0] + dx, ny = (o0[1] || 0) + dy;
+        if (Math.abs(nx) > 15 || Math.abs(ny) > 12 || !holds(x, y, nx)) break;
+        const oo = Object.assign({}, offs, { [k]: [nx, ny] }); if (!clears(r.presses, oo)) break;   // further this way only gets worse
+        const m = side(i, sg, oo, half * 3), good = tighten ? m <= n - 1 && m >= want : m > n; if (!good) { if (tighten && m < want) break; continue; }
+        if (side(i, -sg, oo, o) < o) break;   // the other side keeps what it had
+        const mid = Math.max(want, Math.min(hiS, half)), sc = Math.abs(m - mid) + (Math.abs(dx) + Math.abs(dy)) * 0.05; if (!best || sc < best.sc) best = { sc, o: oo, k, dx: nx, dy: ny, m };
+        if (m >= want && m <= hiS) break; } }
+    if (best) { Object.assign(offs, best.o); tuned.push([+val(i).toFixed(2), sg < 0 ? "early" : "late", best.k, best.dy ? [best.dx, best.dy] : best.dx, n, best.m]); if (best.m >= want && best.m <= hiS) continue; }
     // NOTHING BOUNDS IT (Evgeni 2026-12-02 on GDLM 101's ball at 14.78-21.73 s: "click too free, fake timing as it jumps so
     // late"; GENERATOR_ISSUES g053): the run pressed past the target lands or rolls where the planned run never goes, with no
     // hazard to move. A spike goes there (on the surface it meets), the nearest such cell to where the two runs part first,
-    // kept when the plan still clears and that side's window comes down to the target (never under the floor)
-    if (tighten) { const add = boundBy(i, sg, half, floor); if (ENV.KNOBDBG) console.error("bound", val(i), sg, n, best && best.m, add); if (add) tuned.push([+val(i).toFixed(2), sg < 0 ? "early" : "late", "add " + add.k, 0, n, add.m]); } }
-  function boundBy(i, sg, half, floor) {
+    // kept when the plan still clears and that side's window comes down to the target (never under what the whole window needs)
+    if (tighten) { const add = boundBy(i, sg, hiS, want, o, floor); if (ENV.KNOBDBG) console.error("bound", val(i), sg, n, best && best.m, add); if (add) tuned.push([+val(i).toFixed(2), sg < 0 ? "early" : "late", "add " + add.k, 0, n, add.m]); } }
+  function boundBy(i, sg, half, floor, oth = floor, floor0 = floor) {
     const plan = (q(Object.assign({}, r, { offsets: offs }), { every: 1 }).path || []), off = q(Object.assign({}, r, { presses: shifted(i, sg * (half + 2)), offsets: offs }), { every: 1 });
     if (ENV.KNOBDBG) console.error(" off", off.ok, off.dieCol, (off.path || []).length, "plan", plan.length, "from", val(i));
     if (!off.path) return null; const near = (x, y, d = 0.35) => plan.some(([px, py]) => Math.abs(px - x) < d && Math.abs(py - y) < d);
@@ -2689,8 +2735,10 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
           if (!ok(r.presses)) continue;
           let lo = 0, hi = half * 3 + 1; if (!ok(shifted(i, sg * hi))) { while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ok(shifted(i, sg * m))) lo = m; else hi = m; } } else lo = hi;
           if (ENV.KNOBDBG) console.error("  try", c, cr, ch, dx, "side", lo);
-          if (lo > half + 2) break;   // nudging it more only frees the plan
-          if (lo >= Math.max(5, floor - 2) && ok(shifted(i, -sg * Math.min(floor, side(i, -sg, offs, floor))))) { r.map = map; if (dx) Object.assign(offs, { [c + "," + cr]: [dx, 0] }); return { k: c + "," + cr + ch + (dx ? (dx > 0 ? "+" : "") + dx : ""), m: lo }; } }
+          if (lo > half + 1) break;   // nudging it more only frees the plan (half: this side's upper bound here)
+          // (the other side keeps what the whole window needs beside this one: a spike added for a loose late side once left the
+          // early side 5 ticks, a 71 ms press in a 158 ms piece)
+          if (lo >= Math.max(5, floor) && ok(shifted(i, -sg * Math.min(oth, Math.max(minTot - lo, floor0 - 2))))) { r.map = map; if (dx) Object.assign(offs, { [c + "," + cr]: [dx, 0] }); return { k: c + "," + cr + ch + (dx ? (dx > 0 ? "+" : "") + dx : ""), m: lo }; } }
         if (seen.size > 24) return null; } }
     return null; }
   if (tuned.length) { r.offsets = offs; r.tuned = tuned; const c = q(r); if (c.path) r.path = c.path; } }

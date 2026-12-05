@@ -148,29 +148,57 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 115. [play-test] joins -- 1: 1 report(s) (g089-p76), 0 not fixed at the source; layout stats (tools/layoutstats.js)
 116. [play-test] portal -- 1: 1 report(s) (g091-505), 0 not fixed at the source; layout stats sample, extreme run 0 (ufo entry)
 117. [play-test] gravity -- 1: 1 report(s) (g096-bz1), 0 not fixed at the source; GDLM 110 hellgate 90
-118. [thrown] tight -- 1: 10% of 22277 seeds; fly 50%, my-mwz1s7po 19%, my-mwzejbmf 11%
-119. [thrown] seam in -- 1: 10% of 22277 seeds; my-mwzejbmf 22%, wave 16%, my-mwz7nxue 21%
-120. [need] needs drops -- 1: 2 time(s), 2 in all; my-mwzejbmf 1, my-mwz1637w 1
-121. [thrown] flies around -- 0.7: 7% of 22277 seeds; my-mwzejbmf 32%, opencube 51%, wave 5%
-122. [thrown] lazy slide -- 0.6: 6% of 22277 seeds; my-mwz1s7po 25%, fly 56%, flappy 3%
-123. [thrown] top hug -- 0.6: 6% of 22277 seeds; wave 25%, fly 19%, my-mwz1s7po 7%
-124. [thrown] needs floating -- 0.3: 3% of 22277 seeds; my-mwz1s7po 25%, staircase 2%, opencube 0%
-125. [thrown] slide blocked -- 0.3: 3% of 22277 seeds; my-mwz1s7po 10%, fly 19%, flappy 7%
-126. [thrown] flat flight -- 0.3: 3% of 22277 seeds; fly 42%, my-mwz1s7po 7%, flappy 7%
-127. [thrown] needs deadend -- 0.2: 2% of 22277 seeds; flappy 11%, my-mwz7nxue 7%, my-mwz1637w 2%
-128. [thrown] floor ride -- 0.2: 2% of 22277 seeds; flappy 10%, my-mwz1s7po 6%, fly 2%
-129. [thrown] needs landskip -- 0.1: 1% of 22277 seeds; my-mwz1637w 11%, closecube 1%, staircase 1%
-130. [thrown] facing spikes -- 0.1: 1% of 22277 seeds; my-mwz1637w 9%, my-mwz7nxue 3%, ball 1%
-131. [thrown] spam -- 0.1: 1% of 22277 seeds; flappy 4%, fly 2%, wave 0%
-132. [thrown] narrow corridor -- 0.1: 1% of 22277 seeds; wave 7%
-133. [thrown] too hard -- 0.1: 1% of 22277 seeds; my-mwz1s7po 7%
-134. [thrown] needs drops -- 0: 0% of 22277 seeds; my-mwz1637w 3%, my-mwzejbmf 2%, staircase 0%
-135. [thrown] fail -- 0: 0% of 22277 seeds; my-mwz1s7po 2%, my-mwz1637w 1%, wave 0%
-136. [thrown] needs portalflat -- 0: 0% of 22277 seeds; my-mwz8kaem 1%, my-mwz1s7po 1%, my-mwzejbmf 1%
-137. [thrown] empty corridor -- 0: 0% of 22277 seeds; fly 0%
+118. [play-test] uneven timing -- 1: 1 report(s) (g112-twv), 0 not fixed at the source; GDLM 110 hellgate 90 v2, GDLM 105 Random Tower
+119. [thrown] tight -- 1: 10% of 22277 seeds; fly 50%, my-mwz1s7po 19%, my-mwzejbmf 11%
+120. [thrown] seam in -- 1: 10% of 22277 seeds; my-mwzejbmf 22%, wave 16%, my-mwz7nxue 21%
+121. [need] needs drops -- 1: 2 time(s), 2 in all; my-mwzejbmf 1, my-mwz1637w 1
+122. [thrown] flies around -- 0.7: 7% of 22277 seeds; my-mwzejbmf 32%, opencube 51%, wave 5%
+123. [thrown] lazy slide -- 0.6: 6% of 22277 seeds; my-mwz1s7po 25%, fly 56%, flappy 3%
+124. [thrown] top hug -- 0.6: 6% of 22277 seeds; wave 25%, fly 19%, my-mwz1s7po 7%
+125. [thrown] needs floating -- 0.3: 3% of 22277 seeds; my-mwz1s7po 25%, staircase 2%, opencube 0%
+126. [thrown] slide blocked -- 0.3: 3% of 22277 seeds; my-mwz1s7po 10%, fly 19%, flappy 7%
+127. [thrown] flat flight -- 0.3: 3% of 22277 seeds; fly 42%, my-mwz1s7po 7%, flappy 7%
+128. [thrown] needs deadend -- 0.2: 2% of 22277 seeds; flappy 11%, my-mwz7nxue 7%, my-mwz1637w 2%
+129. [thrown] floor ride -- 0.2: 2% of 22277 seeds; flappy 10%, my-mwz1s7po 6%, fly 2%
+130. [thrown] needs landskip -- 0.1: 1% of 22277 seeds; my-mwz1637w 11%, closecube 1%, staircase 1%
+131. [thrown] facing spikes -- 0.1: 1% of 22277 seeds; my-mwz1637w 9%, my-mwz7nxue 3%, ball 1%
+132. [thrown] spam -- 0.1: 1% of 22277 seeds; flappy 4%, fly 2%, wave 0%
+133. [thrown] narrow corridor -- 0.1: 1% of 22277 seeds; wave 7%
+134. [thrown] too hard -- 0.1: 1% of 22277 seeds; my-mwz1s7po 7%
+135. [thrown] needs drops -- 0: 0% of 22277 seeds; my-mwz1637w 3%, my-mwzejbmf 2%, staircase 0%
+136. [thrown] fail -- 0: 0% of 22277 seeds; my-mwz1s7po 2%, my-mwz1637w 1%, wave 0%
+137. [thrown] needs portalflat -- 0: 0% of 22277 seeds; my-mwz8kaem 1%, my-mwz1s7po 1%, my-mwzejbmf 1%
+138. [thrown] empty corridor -- 0: 0% of 22277 seeds; fly 0%
 ```
-(2026-12-05 18:36 UTC, `node tools/genissues.js write`)
+(2026-12-05 18:39 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
+
+## Jumps into tight spots (2026-12-05, g112; tools/winspread.js)
+
+Evgeni on GDLM 110 / 105: "those cube jumps into tight corridors with saw are a bit too hard compared to other timings ... very
+hard to aim a timing 'into' something, instead of where the jumping itself happens ... its common in ball"; then "its VERY
+unbalanced. some ball cliks are very hard some are free, and spider i think most are free" (g111).
+
+- **Cause:** the timing knob (sectiongen tuneWindows) set each SIDE of a press alone (floor 60% of half the target each). A jump
+  that lands into a tight spot is bounded on both sides by the landing, so both sides sat near their floor and the whole press
+  came out far under the rest of its piece; the knob could not move small saws `s`; and tightening a loose late side once left
+  its early side 5 ticks (a 71 ms press in a 158 ms piece). The knob also measures with the other presses fixed; a player
+  re-plans them, and one nudge widened a fixed-presses side while cutting the player's window 217 -> 63 ms.
+- **Fix (generator):** the knob works on the whole window: each press must reach 60% of its piece's median window (at least 60%,
+  at most 100% of the tier's target); a side's range follows the other side; small saws `s` are bounders and saws may move up /
+  down (12 units) when widening; after tuning every press's PLAYER window is measured again (lib/difficulty.js) and a press
+  that came out worse and is now an outlier is left untuned with its neighbours (3 rounds at most). typebuild's knob cache key
+  is `knob3` (old results are not reused).
+- **Checks:** `tools/winspread.js [type ...] --tiers` (generators: outlier = under 0.6 x its piece's median and under 0.75 x the
+  target; loose = over 1.6 x the target); judge.js `tight press` (under 0.6 x its section's median, under 150 ms) and `free press`
+  (a cube / ball / spider / robot press of 380 ms+, nothing bounds it), both in report.js. On GDLM 110: tight cube at 0.95 /
+  2.78 s, tight ball at 22.18 s, free ball at 14.5 / 15.9 / 19.7 s (his mark: 19.69 "too free").
+- **Measured** (8 cube / ball types x normal, hard, harder, 8 seeds, 1294 presses; old knob vs new): tight outliers 78 -> 23
+  (my-mwz1637w hard 10 -> 1, staircase 15 -> 1, closecube 7 -> 2, opencube 15 -> 12); loose presses 82 -> 109 (staircase
+  harder 13 -> 22: its early sides are held jumps nothing bounds; ball harder 11 -> 18: the old knob tightened them with
+  spikes that cut presses to ~100 ms).
+- **Open (g111):** loose presses (ball, staircase early sides, a piece's first press) need a bounder the knob can place at a
+  finer step than a whole cell; opencube's last landing next to the piece's end (cells past W - 2 are never nudged).
 
 ## Layout stats, 2026-12-04 (tools/layoutstats.js)
 
