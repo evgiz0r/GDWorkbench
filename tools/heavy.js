@@ -410,20 +410,24 @@ function pin(script = process.argv[1]) {
       const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== "node_modules") walk(f); } else if (e.isFile()) { const st = fs.statSync(f); h.update(`${path.relative(ROOT, f)}:${st.size}:${st.mtimeMs}\n`); } } };
     for (const d of PIN_DIRS) walk(path.join(ROOT, d));
     const key = h.digest("hex").slice(0, 12), base = pinBase(), P = path.join(base, key);
+    // built in a dir of its own and renamed into place (2026-12-05: four tiercalib shards started together each dropped and
+    // re-copied the same pin under the others, and one ran with no tools/heavy.js: "Cannot find module './heavy.js'")
     if (!fs.existsSync(path.join(P, ".ready"))) {
-      dropPin(P); fs.mkdirSync(P, { recursive: true });
-      for (const d of PIN_DIRS) fs.cpSync(path.join(ROOT, d), path.join(P, d), { recursive: true, filter: s => !/node_modules/.test(s) });
+      const F = P + ".tmp-" + process.pid; dropPin(F); fs.mkdirSync(F, { recursive: true });
+      for (const d of PIN_DIRS) fs.cpSync(path.join(ROOT, d), path.join(F, d), { recursive: true, filter: s => !/node_modules/.test(s) });
       for (const e of fs.readdirSync(ROOT, { withFileTypes: true })) {
         if (PIN_DIRS.includes(e.name) || e.name === ".git") continue;   // git: GIT_DIR / GIT_WORK_TREE point at the live tree
         // a dirent that is itself a link (local/ after link_local.js, a junction on Windows) says isDirectory() false: ask stat,
         // which follows it, and junction to its real path -- a "file" symlink needs a privilege Windows refuses (EPERM), and
         // the old fallback then tried to copy local/ as a file (2026-11-29, scratch worktrees)
-        const from = path.join(ROOT, e.name), to = path.join(P, e.name);
+        const from = path.join(ROOT, e.name), to = path.join(F, e.name);
         let dir = false, real = from; try { dir = fs.statSync(from).isDirectory(); real = fs.realpathSync(from); } catch (err) { continue; }   // a dangling link: skip it
         if (dir) { fs.symlinkSync(real, to, "junction"); continue; }
         try { fs.symlinkSync(real, to, "file"); } catch (err) { fs.copyFileSync(real, to); }
       }
-      fs.writeFileSync(path.join(P, ".ready"), JSON.stringify({ root: ROOT, at: new Date().toISOString() }));
+      fs.writeFileSync(path.join(F, ".ready"), JSON.stringify({ root: ROOT, at: new Date().toISOString() }));
+      if (fs.existsSync(path.join(P, ".ready"))) dropPin(F);   // another job finished the same pin first: use it
+      else { try { dropPin(P); fs.renameSync(F, P); } catch (err) { if (!fs.existsSync(path.join(P, ".ready"))) throw err; dropPin(F); } }
     }
     fs.utimesSync(path.join(P, ".ready"), new Date(), new Date());
     try { for (const k of fs.readdirSync(base)) { const r = path.join(base, k, ".ready");
