@@ -31,6 +31,10 @@ let CALIB = {}; try { if (typeof require === "function") CALIB = (require("../kn
 function calibTier(key, name, ud) { if (ENV.GDLM_CALIB === "0") return null; const row = (ud && CALIB[key + ":ud"]) || CALIB[key];
   return row && row.tiers && row.tiers[name] != null ? row.tiers[name] : null; }
 // the tier name nearest a numeric tier (the knobs that go with it: blockers, orbs, quick flips)
+// the timing target in ms for a piece: its named tier's WINDOW_MS, else interpolated on the numeric tier (TIERS)
+function targetMsOf(o, d) { if (o.windowMs) return o.windowMs; if (o.tierName && WINDOW_MS[o.tierName]) return WINDOW_MS[o.tierName];
+  const ks = Object.keys(TIERS); for (let i = 1; i < ks.length; i++) if (d <= TIERS[ks[i]]) { const a = ks[i - 1], b = ks[i], t = (d - TIERS[a]) / (TIERS[b] - TIERS[a]); return WINDOW_MS[a] + (WINDOW_MS[b] - WINDOW_MS[a]) * Math.max(0, t); }
+  return WINDOW_MS.extreme; }
 function nearestTier(d) { return Object.keys(TIERS).reduce((b, n) => Math.abs(TIERS[n] - d) < Math.abs(TIERS[b] - d) ? n : b, "easy"); }
 const LS = require("./layoutsections.js");
 
@@ -2145,7 +2149,7 @@ function robotStep(map, presses, e) { const H = map.length, W = map[0].length, T
     path.push([+(cx).toFixed(2), +(y / 30).toFixed(2)]); if (cx > W) return { ok: true, path }; }
   return { ok: true, path }; }
 function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); } catch (e) {} if (o.pageSim || (LC && typeof LC.planCheck !== "function")) LC = null;   // o.pageSim: as the page (tests)
-  const { R, mix, imix, W, H, G, onBeat, entry } = ctx(Object.assign({ cols: 48 }, o), 14), key = "my-mwzejbmf";
+  const { R, d, mix, imix, W, H, G, onBeat, entry } = ctx(Object.assign({ cols: 48 }, o), 14), key = "my-mwzejbmf";
   // the page's real-physics replayer when it has one (2026-11-28: robotStep's stand-in missed seed 66425's walk-off skip)
   const q = (m, ps) => { if (!LC && typeof o.replayer === "function") { try { const c = o.replayer({ key, map: m, mode: "robot", presses: ps }, { every: 1 }); if (c && !c.err) return c; } catch (er) {} }
     if (!LC) return robotStep(m, ps, e); const log = console.log; console.log = () => {}; try { return LC.planCheck({ key, map: m, mode: "robot", presses: ps }, { every: 1 }); } finally { console.log = log; } };
@@ -2240,7 +2244,12 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
   // --type my-mwzejbmf --modes robot). A hanging spike (on a block) where a hold `robotCap` ms longer than the plan flies
   // and the plan never comes within a row (110 ms on easy down to 45 on the top tier), kept where the plan still clears and
   // that longer hold now dies. Platforms are shorter up the tiers too (fewer columns to take off from early). Full holds (the boost spent, so the release is free by nature) are rarer up the tiers (robotFull).
-  if (o.robotCap !== false) { const TPC = 30 / CUBE.X, dc = (o.robotCap ?? mix(110, 45)) / 1000 * 240 / TPC;   // ms a longer hold may take, in columns
+  // (2026-12-05, Evgeni on GDLM 110's robot at 84.33 s: "this looks impossibe lol, i guess robot timtings somehow not calculated
+  // well"; g117): the cap and the roof below were fixed numbers (110 -> 45 ms, 0.9 -> 0.4 columns), tighter than half the
+  // tier's timing target, so they bounded take-offs to 30-80 ms player windows. Both now leave the early side `ROBOT_SIDE` of the
+  // tier's target (sectiongen WINDOW_MS): normal 250 ms -> 125 ms early.
+  const ROBOT_SIDE = 0.5, sideMs = ROBOT_SIDE * targetMsOf(o, d);
+  if (o.robotCap !== false) { const TPC = 30 / CUBE.X, dc = (o.robotCap ?? sideMs) / 1000 * 240 / TPC;   // ms a longer hold may take, in columns
     const rowsAt = (c, r) => (G.rows()[H - 1 - r] || "")[c];
     for (let i = 0; i < presses.length; i++) { const P = plats[i]; if (!P || P.s < 0 || !plats[i + 1]) continue;
       const longer = presses.map((x, k) => k === i ? [x[0], x[1] + dc] : x);
@@ -2258,7 +2267,7 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
   // A LOW ROOF BEFORE EACH TAKE-OFF (the same note: "where you jump from"): a robot that takes off early and holds longer lands
   // in the same place, so hanging spikes (on blocks) right over the robot's head on the platform up to `robotRoof` columns before the planned
   // take-off: an early jump rises into them. Kept where the plan clears.
-  if (o.robotRoof !== false) { const m0 = o.robotRoof ?? mix(0.9, 0.4);
+  if (o.robotRoof !== false) { const m0 = o.robotRoof ?? sideMs / 1000 * 240 / (30 / CUBE.X);
     for (let i = 1; i < presses.length; i++) { const P = plats[i]; if (!P || P.s < 0) continue; const r = P.h + (o.roofGap ?? 1);   // not the way in (the first press right after the join)
       if (r + 1 > H - 3) continue;
       for (let c = Math.floor(presses[i][0] - 0.5 - m0) - 1; c >= Math.max(P.a, Math.floor(presses[i][0]) - 5); c--) {   // the roof ends m0 columns behind the robot's back at take-off
@@ -2650,7 +2659,8 @@ function playerSides(key, z) { if (typeof window !== "undefined" || typeof requi
 function tuneWindows(key, r, LC, targetMs, speed = 1) {
   if (!r.presses || !r.presses.length || !/^(cube|ball|robot|spider)$/.test(r.mode || "") || r.dual) return;
   tuneRounds(key, r, LC, targetMs, speed);
-  try { loosePass(key, r, LC, targetMs, speed); } catch (e) { if (ENV.KNOBDBG) console.error("loose pass", e.message); } }
+  try { loosePass(key, r, LC, targetMs, speed); } catch (e) { if (ENV.KNOBDBG) console.error("loose pass", e.message); }
+  try { tightPass(key, r, LC, targetMs, speed); } catch (e) { if (ENV.KNOBDBG) console.error("tight pass", e.message); } }
 // FREE PRESSES THE KNOB DID NOT SEE (Evgeni 2026-12-05 on GDLM 110: "some ball cliks are very hard some are free, and spider i
 // think most are free", "idk if the solver just jumps very late"; g111 / g103 / g107): the knob measures a side with the other
 // presses FIXED, so a ball flip pressed late looked bounded (the next fixed press then came at the wrong place and died) while a
@@ -2660,6 +2670,58 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
 // kept only when the plan still clears, that press's player window comes into 0.6-1.3 x the target and no other press's player
 // window drops under its own or 0.75 x the target. ~50 ms a measure, a few dozen a piece.
 const LOOSE_KNOB = 1.5;
+// TIGHT PRESSES THE KNOB LEFT (2026-12-05, g117: Evgeni on GDLM 110's robot at 84.33 s, "this looks impossibe lol"; tools/winspread.js
+// robot normal: one press in every piece at 40-100 ms against a 220 ms median): a press whose PLAYER window is an outlier
+// (under TIGHT_REL x the piece's median and TIGHT_TIER x the target, tools/winspread.js's rule) is pressed just past each edge
+// (presses after it fixed) and the hazard that kills there is moved away from that run (offsets) or taken out, the first try
+// that keeps the plan clearing, widens that press's player window and leaves every press still needed (no skip) and no other
+// press tighter. The generator's own hazards stay where they do their job; only the one boxing that press in moves.
+const TIGHT_REL = 0.6, TIGHT_TIER = 0.75;
+// the solid cells joined to (c, y), or null past `max` cells (a platform, not a blocker)
+function blob(map, c, y, max = 4) { const H = map.length, W = map[0].length, out = [], seen = new Set([c + "," + y]), st = [[c, y]];
+  while (st.length) { const [x, yy] = st.pop(); out.push([x, yy]); if (out.length > max) return null;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = yy + dy, k = nx + "," + ny;
+      if (nx < 0 || nx >= W || ny < 0 || ny >= H || seen.has(k) || map[H - 1 - ny][nx] !== "#") continue; seen.add(k); st.push([nx, ny]); } }
+  return out; }
+function tightPass(key, r, LC, targetMs, speed = 1) {
+  let S = playerSides(key, r); if (!S || S.length !== r.presses.length) return;
+  const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o || {}); } finally { console.log = log; } };
+  const tick = CUBE.X * speed / 30, H = r.map.length, W = r.map[0].length, HZ = "^vijmnqsoj";
+  const med = () => { const a = S.map(x => x.ms).sort((x, y) => x - y); return a[a.length >> 1]; };
+  const st = p => Array.isArray(p) ? p[0] : p, shift = (p, dx) => Array.isArray(p) ? [p[0] + dx, p[1]] : p + dx;
+  const skips = (z, i) => [i - 1, i, i + 1].some(k => k >= 0 && k < z.presses.length && q(Object.assign({}, z, { presses: z.presses.filter((_, j) => j !== k) })).ok);
+  const tuned = r.tuned ? r.tuned.slice() : []; let fixed = 0;
+  for (let round = 0; round < 6; round++) { const m = med();
+    const i = S.map((x, k) => k).filter(k => !S[k].open && S[k].ms < TIGHT_REL * m && S[k].ms < TIGHT_TIER * targetMs).sort((a, b) => S[a].ms - S[b].ms)[0];
+    if (i == null) break; const s = S[i], skip0 = skips(r, i); let best = null; const plan = q(r, { every: 1 }).path || [];
+    for (const sg of s.e <= s.l ? [-1, 1] : [1, -1]) { const n = sg < 0 ? s.e : s.l;
+      const run = q(Object.assign({}, r, { presses: r.presses.map((p, k) => k === i ? shift(p, sg * (n + 2) * tick) : p) }), { every: 1 });
+      if (run.ok || !run.path || !run.path.length) continue; const [dx0, dy0] = run.path[run.path.length - 1];
+      const cand = []; for (let c = Math.floor(dx0) - 1; c <= Math.floor(dx0) + 2; c++) for (let y = Math.floor(dy0) - 2; y <= Math.floor(dy0) + 2; y++) {
+        if (c < 1 || c >= W - 1 || y < 0 || y >= H) continue; const ch = r.map[H - 1 - y][c];
+        if (HZ.includes(ch)) cand.push({ c, y, ch, d: Math.hypot(c + 0.5 - dx0, y + 0.5 - dy0) });
+        else if (ch === "#") { const cells = blob(r.map, c, y); if (cells && !cells.some(([bc, by]) => plan.some(([px, py]) => px > bc - 0.45 && px < bc + 1.45 && py > by - 0.55 && py < by + 1.55)))
+          cand.push({ c, y, ch, cells, d: Math.hypot(c + 0.5 - dx0, y + 0.5 - dy0) }); } }   // a small free block (a blocker, a roof) the plan never touches: out, never off the grid
+      cand.sort((a, b) => a.d - b.d); const seenB = new Set();
+      for (const { c, y, cells } of cand.slice(0, 4)) { const k0 = c + "," + y, o0 = (r.offsets || {})[k0] || [0, 0];
+        if (cells) { const kb = cells.map(x => x.join(",")).sort().join(";"); if (seenB.has(kb)) continue; seenB.add(kb); }
+        const tries = cells ? [null] : [[-sg * 6, 0], [-sg * 12, 0], [0, (dy0 > y + 0.5 ? -1 : 1) * 8], [-sg * 12, (dy0 > y + 0.5 ? -1 : 1) * 8], null];
+        for (const t of tries) { let map = r.map, o = r.offsets || {};
+          if (t) o = Object.assign({}, o, { [k0]: [o0[0] + t[0], o0[1] + t[1]] });
+          else { map = map.slice(); o = Object.assign({}, o); for (const [cc, yy] of cells || [[c, y]]) { const li = H - 1 - yy; map[li] = map[li].slice(0, cc) + "." + map[li].slice(cc + 1); delete o[cc + "," + yy];
+            if (!cells) continue; const hz = [[cc, yy - 1], [cc, yy + 1]];   // a spike the block held goes with it
+            for (const [hc, hy] of hz) if (hy >= 0 && hy < H && HZ.includes(map[H - 1 - hy][hc])) { const l2 = H - 1 - hy; map[l2] = map[l2].slice(0, hc) + "." + map[l2].slice(hc + 1); } } }
+          const z2 = Object.assign({}, r, { map, offsets: o }); if (!q(z2).ok) { if (ENV.KNOBDBG > 1) console.error("  t", k0, t, "plan dies"); continue; } if (!skip0 && skips(z2, i)) { if (ENV.KNOBDBG > 1) console.error("  t", k0, t, "skip"); continue; }
+          const S2 = playerSides(key, z2); if (ENV.KNOBDBG > 1) console.error("  t", k0, t, S2 && S2[i].ms); if (!S2 || S2.length !== S.length || S2[i].ms < s.ms + 25) continue;
+          if (S2.some((x, j) => j !== i && x.ms < Math.min(S[j].ms, TIGHT_TIER * targetMs) - 8)) continue;
+          if (!best || S2[i].ms > best.S2[i].ms) best = { map, o, S2, k: k0 + (t ? " moved " + t.join(",") : " out") };
+          break; }
+        if (best && best.S2[i].ms >= TIGHT_TIER * targetMs) break; }
+      if (best && best.S2[i].ms >= TIGHT_TIER * targetMs) break; }
+    if (ENV.KNOBDBG) console.error("tight", i, s.ms, "->", best && best.S2[i].ms, best && best.k);
+    if (!best) { S[i] = Object.assign({}, S[i], { open: true }); continue; }   // (nothing helps: leave it, try the next)
+    r.map = best.map; r.offsets = best.o; S = best.S2; fixed++; tuned.push([+st(r.presses[i]).toFixed(2), "tight", best.k, 0, s.ms, S[i].ms]); }
+  if (fixed) { r.tuned = tuned; const c = q(r); if (c.path) r.path = c.path; } }
 function loosePass(key, r, LC, targetMs, speed = 1) {
   if (!r.presses || !r.presses.every(p => !Array.isArray(p))) return;
   let S = playerSides(key, r); if (!S || S.length !== r.presses.length) return;
@@ -2699,7 +2761,7 @@ function loosePass(key, r, LC, targetMs, speed = 1) {
       if (best) { r.map = best.map; r.offsets = best.o; S = best.S2; tuned.push([+r.presses[i].toFixed(2), sg < 0 ? "early" : "late", "loose " + best.k, 0, n, sg > 0 ? S[i].l : S[i].e]); } } }
   if (tuned.length !== (r.tuned || []).length) { r.tuned = tuned; const c = q(r); if (c.path) r.path = c.path; } }
 function tuneRounds(key, r, LC, targetMs, speed = 1) {
-  const map0 = r.map, off0 = r.offsets, path0 = r.path, pw = r.presses.every(p => !Array.isArray(p)) ? playerWins(key, r) : null, skip = new Set();
+  const map0 = r.map, off0 = r.offsets, path0 = r.path, pw = playerWins(key, r), skip = new Set();
   for (let round = 0; round < 3; round++) {
     tuneOnce(key, r, LC, targetMs, speed, skip);
     if (!pw || !r.tuned || pw.length !== r.presses.length) return;
@@ -3586,6 +3648,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // makes this type's sections score in the middle of that tier's difficulty v2 band (knowledge/tier_calib.json); the ease below
   // is then skipped. A number, `calib: false` or a type with no row keep the old way.
   const calD = typeof o.tier === "string" && opts.calib !== false ? calibTier(key, o.tier, opts.ud) : null;
+  if (typeof o.tier === "string" && opts.tierName == null) opts = Object.assign({}, opts, { tierName: o.tier });   // the named tier's timing target stays known (robot cap / roof)
   if (calD != null) { o.tier = calD; o.calibrated = true; opts = Object.assign({}, opts, { tier: o.tier, ease: false }); }
   if (o.tier != null && opts.ease !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_EASE === "0") && TYPE_EASE[key] != null) { const d0 = typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2;
     o.tier = +(d0 * TYPE_EASE[key]).toFixed(3); opts = Object.assign({}, opts, { tier: o.tier }); }
