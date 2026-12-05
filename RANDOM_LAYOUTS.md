@@ -122,9 +122,26 @@ floors 630 units apart; lane ~800 objects; ending ~600.
 
 - GD lab READY (`tools/layoutlab.js` -> GDLM 104, LABS.md; needs his go): the counter label showing the tower number, spawn-only pickup, 1912 chain, a teleport with two groups (AND), persistent items after leaving the
   level and coming back, load time of a 70k-object level.
-- Not built: towerlab `--variants K` (K rooms a floor from the latest generators), the room-group check, the tower number sign's look (levelsigns plate),
+- Built 2026-12-05: K rooms a floor as K whole towers joined (`tools/towervariants.js`, below). Not built: the room-group check, the tower number sign's look (levelsigns plate),
   the viewer's layout picker, per-room solutions in tools/solutions.js.
 
 - v2 lab in GD (2026-12-04): floor 1 picked from the first attempt; floor 2 never did. The lane had toggled the chain's spawn-only links off, and GD ignores a spawn into an off group. Fixed (links stay on); the sim models the rule now. v3 lab ready.
 
 - v3 lab in GD (2026-12-05): everything as the sim says -- both floors roll on attempt 1, the run keeps its rooms through respawns, the tower number shows (7), the end reset clears. Open: two fresh plays both rolled 7. If GD's random draws the same on every fresh load, every first run is the same tower and the variety only comes after a clear or a game over (reset -> a new roll in the same session). One more play tells.
+
+## GDLM 105 Random Tower (built 2026-12-05)
+
+The first playable one: 2 floors x 3 rooms = 9 towers, song Time Shaper (DJ-Zyzyx, CC BY-NC-SA; 743197), 37.8k objects.
+
+- The rooms: 3 towers from the latest generators, one song, the same floor bars, different seeds and layouts
+  (`node tools/towerlab.js --side faces --seed 5|6|7 --layouts "<floor1>,<floor2>" --song 743197:150:0.0416:42,50 --no-lives`),
+  kept in `levels/random_tower/v1..3.gdlvl` with their `.planned.json`.
+- The join: `node tools/towervariants.js --rooms levels/random_tower/v1.gdlvl,v2,v3 --out levels/gdlm_105_random_tower.gdlvl`
+  (its header says how: slot-major x order, halls with the checkpoint and the slot's doors, groups renumbered per tower, every
+  room trigger in its room group, one fade group for all teleports / exits, the pick lane in lives' lane, a game over re-rolls).
+- Each room's entry sits on a tick of its own tower's run (the tower's x and y there), so a room plays its tower's route tick
+  for tick. The first try put entries on round x values: 3 of 9 towers died in the sim from a quarter-tick phase in a tight spot.
+- Checks it prints: every tower's composed route clears (9 / 9), and a 9-attempt session (rolled tower kept through respawns, the
+  rooms entered are the picked ones, the attempt after the game over rolls again). `<out>.routes.json` = every tower's route;
+  `<out>.planned.json` = the tower the sim rolls with no seed (the viewer replays that one: tower 9).
+- Unchecked in GD: everything new here (the joined level was never played); the respawn shake fix (tools/lives.js quietShakes).
