@@ -350,6 +350,27 @@ hard 4 -> 0. Layout stats: slides 11 -> 4, clears 47 / 48, skippable presses 22,
 Left: a ship that dips 2 rows between small bumps at hard (the blocker would sit closer than the tier's wall margin).
 g096 (cube-ud -> ship "no gravity reset") was a judge false alarm: the cube-ud piece's planned G .. N pair closes inside it.
 
+### The easy end: why easy asks land hard (2026-12-05, open, the next generator work)
+
+On the blend scale an easy ask lands on easy 6 of 24 times (normal 41%). The calibration cannot help: it already asks
+these types at their lowest setting (tier 0, knowledge/tier_calib.json), and there they are harder than easy (blend middle
+0.35, normal 0.78, hard 1.12, harder 2.5; v2 cost a second x 85, 72 columns, 3 seeds each):
+
+| type | tier 0 | with the pace knob 0.75 | 0.55 |
+|---|---|---|---|
+| robot (my-mwzejbmf) | 2.4 / 3.6 / 0.7 | same (does not read the pace) | same |
+| spider (my-mwz7nxue) | 2.8 / 1.3 / 2.1 | 1.8 / 0.8 / 1.7 | 1.4 / 0.4 / 1.3 |
+| swing (my-mwz1890c) | 2.4 / 2.3 / 2.4 | 2.3 / 2.2 / 2.3 | 2.2 / 2.2 / 2.3 |
+| ball | 1.3 / 1.1 / 1.6 | 1.1 / 0.7 / 1.6 | 0.5 / 1.6 / 1.2 |
+| ufo (flappy) | 0.9 / 1.2 / 6.5 | 0.8 / 1.2 / 1.0 | 1.8 / 3.5 / 1.4 |
+| ship (fly) | 0.7 / 1.3 / 0.6 | 1.0 / 0.3 / 1.1 | 0.4 / 2.0 / 0.4 |
+
+Fewer presses (the style pace, `paceMul`) brings only the spider down. The cost at the bottom is timing, not density:
+the robot's and swing's windows are as tight at tier 0 as higher up, and ufo / ship seeds vary 2-10x. So the work is an
+easy floor per generator (wider windows and more room under tier 0: the timing knob's WINDOW_MS for easy on every type,
+the robot's hold lengths, the swing's flip spacing), then a tiercalib sweep that goes below 0. layoutstats `section` now
+passes `o.paceMul` through for such sweeps.
+
 ## Each fix: seeds thrown and time, before / after
 
 One row per typebuild build from the reject log (`node tools/genstats.js --write`), with the generator commits that landed
