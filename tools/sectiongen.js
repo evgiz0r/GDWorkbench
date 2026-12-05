@@ -3501,6 +3501,9 @@ function blockSlide(map, q, minOff = 40, noEdge = false) {
   // pointing away from what holds it (GDLM 78's flappy had a hanging spike standing on the floor): same box, flipped
   return orientHazards(g.map(l => l.join(""))).map;
 }
+// a slide is looked for from every 0.1 s of the plan, not only its own presses (tools/slides.js o.every; GDLM 110 v3: the level's route
+// pressed elsewhere and found 4 ship / ufo slides the pieces never showed)
+const SLIDE_EVERY = 24, SLIDE_ROUNDS = 8;
 function slidesOfPlan(r) { let PR, SL, GD, SJ;
   try { PR = require("../lib/planreplay.js"); SL = require("./slides.js"); GD = require("./io.js").GD; SJ = require("../lib/scenejoin.js"); } catch (e) { return null; }
   const log = console.log; console.log = () => {}; let rp; try { rp = PR.replay(r, { GD, SJ }, { raw: true, every: 1 }); } catch (e) { rp = null; } finally { console.log = log; }
@@ -3510,19 +3513,25 @@ function slidesOfPlan(r) { let PR, SL, GD, SJ;
   const run = GD.run(rp.world, ev), p0 = run.path, x0 = Math.round(rp.path.length ? 0 : 0), W = r.map[0].length, H = r.map.length;
   // the piece's column 0 in world units: where the replay's path says column 0 is
   const L = PR.level(r, SJ), X0 = L.x0;
-  let out; try { out = SL.slides(GD, rp.world, ev, p0, { paths: true }); } catch (e) { return null; }
+  let out; try { out = SL.slides(GD, rp.world, ev, p0, { paths: true, every: SLIDE_EVERY }); } catch (e) { return null; }
   for (const q of out) { q.cells = (q.pts || []).filter(([x, y, ry]) => ry != null && Math.abs(y - ry) >= 40).map(([x, y, ry]) => [Math.floor(x / 30 - X0), Math.floor(y / 30), Math.round(Math.abs(y - ry))])
     .filter(([c, rr]) => c >= 2 && c < W - 2 && rr >= 0 && rr < H); delete q.pts; }
   return out.filter(q => q.x0 - X0 >= 0 && q.x0 - X0 < W); }
 function closeSlides(key, r, LC2, tierName) {
   let sl = slidesOfPlan(r); if (!sl) return 0; let lazy = sl.reduce((a, q) => a + q.skipped, 0), n = 0;
-  for (let round = 0; lazy && round < 4; round++) {
-    const q = sl.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(r.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship"); if (!m2) break;
+  // a blocker often moves a slide a moment later instead of ending it (GDLM 110 v3's ufo: blocked from 2.4 s, the hold from
+  // 2.6 s rode past it), so a round that leaves as many presses skippable is kept too and the next round blocks the moved
+  // slide; the best state seen wins, so blockers that ended nothing are dropped again
+  let best = { map: r.map, path: r.path, lazy, n: 0 }, cur = { map: r.map, path: r.path };
+  for (let round = 0; lazy && round < SLIDE_ROUNDS; round++) {
+    const q = sl.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship"); if (!m2) break;
     const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, r, { map: m2 }), { every: 2 }); } finally { console.log = log; }
     if (!c || !c.ok) break;
     const r2 = Object.assign({}, r, { map: m2 }), sl2 = slidesOfPlan(r2); if (!sl2) break; const l2 = sl2.reduce((a, q) => a + q.skipped, 0);
-    if (l2 >= lazy) break;
-    r.map = m2; if (c.path && c.path.length) r.path = c.path; sl = sl2; lazy = l2; n++; }
+    if (l2 > lazy) break;
+    cur = { map: m2, path: c.path && c.path.length ? c.path : cur.path }; sl = sl2; lazy = l2; n++;
+    if (lazy < best.lazy) best = { map: cur.map, path: cur.path, lazy, n }; }
+  r.map = best.map; r.path = best.path; n = best.n; lazy = best.lazy;
   if (n) r.slidesClosed = n; if (lazy) r.slidesLeft = lazy; return n; }
 // WRONG LANDINGS CLOSED IN THE GENERATOR (2026-12-02; GENERATOR_ISSUES.md: the stair path's "unplanned landings" on 28 of 65 seeds,
 // a jump timed earlier or later landing on a lattice block or the end platform the plan never stands on, and running on from
@@ -3927,6 +3936,11 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // still set by the structure (the knob); only where the plan presses inside its window moves. opts.centre === false = off;
   // r.centred = taps moved
   if (LC2 && r.map && r.presses && r.presses.length && r.planOk !== false && !r.dual && opts.centre !== false) centrePresses(key, r, LC2, +o.speed || 1);
+  // SLIDES AGAIN, LAST (2026-12-05, GDLM 110 v3: 5 slides in the built level, none in the pieces as checked): the passes after
+  // closeSlides (saws made small or swapped for spikes, the ride cover, the head trim) can open a slide it had closed, so the
+  // finished piece is looked at once more and what is open is closed the same way
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FLYING_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false) {
+    const n0 = r.slidesClosed || 0; delete r.slidesLeft; closeSlides(key, r, LC2, typeof opts.tier === "string" ? opts.tier : null); if (r.slidesClosed) r.slidesClosed += n0; else if (n0) r.slidesClosed = n0; }
   const z = (LS.SECTIONS || []).find(s => s.key === key);
   // a section taller than 12 rows asks the builder to zoom out (Evgeni 2026-11-27: "maybe we need to zoom out a bit to allow
   // bigger gameplay"): camera zoom trigger 1913 at 0.85 over it, back to 1 after

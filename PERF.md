@@ -722,3 +722,9 @@ none of which the test reads. Profiled (one robot piece at extreme, 113 s): 70-7
   (6 s). A timed-out solve counts as "not proven needed": no orb there (the page's rule).
 - Robot extreme 113 s -> 6 s, robot hard ~11 -> 9 s, flappy 10.5 -> 6.7 s, staircase 9.4 -> 7.6 s (one seed each, cloud, 4 cores
   shared with a sweep). Orbs per section before / after: GENERATOR_ISSUES.md "Layout stats".
+- **Done 2026-12-05 (wins 1 and 2):** typebuild `--jobs N` now generates each section's seed pool in parallel first:
+  `GC.record()` runs the pool's loop with every gencache miss written down (and answered null; what the loop learns is put back),
+  `GC.prefetch()` makes them in N child processes (`tools/gen_batch.js`, sectiongen loaded once a child), up to 3 rounds; the
+  loop then reads hits. Short Hellgate cold, first pass: generation 585 s serial (with other jobs beside it) -> 174 s in
+  parallel + 98 s serial for the calls the recording could not foresee (a seed's second call after its first came back).
+  `GDLM_GENPAR=0` = off. And the align passes stop at the first pass that is not better than the best.

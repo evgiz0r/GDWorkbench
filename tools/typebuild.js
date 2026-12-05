@@ -301,9 +301,11 @@ function climbOf(mode, exitRow, entry) {
   return { cols: Math.min(24, 2 * d + 2), lo: Math.min(entry, exitRow) - 1, hi: Math.max(entry, exitRow) + 2 };
 }
 // the empty run of a column (rows from the ground) the player passes through: bounded by something on both sides first
-function runsOf(map, c) {
+// (hazOpen: hazards count as open, the band's own question -- GDLM 110 v3's ball, 2026-12-05: the ground spikes in row 0 made
+// the run start at row 1, so the ball's band floor went a block over them and the ball rode the spikes' tips the whole section)
+function runsOf(map, c, hazOpen) {
   const H = map.length, runs = []; let a = null;
-  for (let r = 0; r <= H; r++) { const ch = r < H ? map[H - 1 - r][c] : "#", empty = ch === "." || "GND".includes(ch);
+  for (let r = 0; r <= H; r++) { const ch = r < H ? map[H - 1 - r][c] : "#", empty = ch === "." || "GND".includes(ch) || (hazOpen && "^vqsojnm".includes(ch));
     if (empty && a == null) a = r; if (!empty && a != null) { runs.push({ a, b: r - 1, closed: a > 0 && r < H }); a = null; } }
   return runs;
 }
@@ -313,7 +315,7 @@ function runsOf(map, c) {
 // the gate (its box still covers the gate's middle row), else left as it was. -> {dy, scale, moved, floor} | null
 function bandPortalY(map, p, gate, at, dy0, sc0) {
   const B = { ship: 300, ufo: 300, wave: 300, swing: 300, ball: 240, spider: 270 }[p.mode]; if (!B) return null;
-  const nc = Math.floor(p.next != null ? p.next : p.c + 2), mid = (gate.a + gate.b) / 2, run = gapOf(map, Math.min(map[0].length - 1, nc), Math.round(mid));
+  const nc = Math.floor(p.next != null ? p.next : p.c + 2), mid = (gate.a + gate.b) / 2, run = gapOf(map, Math.min(map[0].length - 1, nc), Math.round(mid), true);
   if (!run) return null;
   // the run's floor; a run taller than the band keeps the gate inside the band (its rows a block clear of the floor and roof)
   const F = Math.max(0, Math.ceil(Math.max(30 * (gate.b + 1) - B, Math.min(30 * gate.a, 30 * run.a)) / 30) * 30);
@@ -331,8 +333,8 @@ function bandPortalY(map, p, gate, at, dy0, sc0) {
   }
   return null;
 }
-function gapOf(map, c, row) {
-  const H = map.length, runs = runsOf(map, c);
+function gapOf(map, c, row, hazOpen) {
+  const H = map.length, runs = runsOf(map, c, hazOpen);
   if (row != null && runs.length) return runs.slice().sort((x, y) => dist(x, row) - dist(y, row))[0];
   const closed = runs.filter(x => x.closed && x.b - x.a >= 2);
   const pool = closed.length ? closed : runs;
@@ -583,9 +585,17 @@ let build = function build(brief, o = {}) {
     PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
     const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
     const preZ = new Map(), polished = new Map(), gz = new Map(); let rank = null, jnGuess = null;
-    const rankSeeds = genBoth => { const pool = Math.max(nSeeds, brief.seedPool ?? 16), ids = [...Array(pool).keys()];
+    const rankSeeds = (genBoth, genBoth0) => { const pool = Math.max(nSeeds, brief.seedPool ?? 16), ids = [...Array(pool).keys()];
       if (pin || s.seed != null || o.dry || brief.match === false || (!prev && !secs[si + 1])) return ids;
       const nx = secs[si + 1], held = SEAMS && SEAMS.out.length === secs.length && nx && SEAMS.out[si] != null ? SEAMS.out[si] : null, nr = nx && nx.type !== "entrance" ? (held != null ? { lo: held + 1, hi: held - 1 } : entryRange(nx.type, nx.speed)) : null, miss = {};
+      // the pool generated in parallel first (--jobs): a recording pass finds each seed's generator calls that are not on disk
+      // yet, tools/gen_batch.js makes them in child processes, and the loop below then reads them from the cache; up to 3 rounds,
+      // as a hit lets a seed get to its next call (re-aimed entry, the join's own width). What the loop learns on the way
+      // (the entry offset, the join guess) is put back after each recording, so the choice is the one a serial run makes.
+      if (o.jobs > 1 && genBoth0 && GC.prefetch && process.env.GDLM_GENPAR !== "0") PROF.time("seed pool: parallel generation", () => { for (let round = 0; round < 3; round++) {
+        const eo = new Map(ENTRY_OFF), jg = jnGuess, todo = GC.record(() => { for (const kk of ids) try { genBoth0(rank0(kk), kk); } catch (e) { if (process.env.GENPAR_DEBUG) console.log("   prefetch record: " + e.stack.split("\n").slice(0, 3).join(" | ")); } });
+        ENTRY_OFF.clear(); for (const [a, b] of eo) ENTRY_OFF.set(a, b); jnGuess = jg;
+        if (!todo.length) break; GC.prefetch(todo, o.jobs); PROF.add("seed pool: generated in parallel", 0, todo.length); } });
       const g0 = PROF.t.generation || 0; PROF.time("seed pool (incl. its generation)", () => { for (const kk of ids) { const z = genBoth(rank0(kk), kk), e = plannedEnds(z);
         miss[kk] = !e ? 99 : CORR && prev && prev.lane ? (e.in == null ? 99 : Math.abs(e.in - prev.lane.row) > LANE_STEP_MAX ? 20 : Math.abs(e.in - prev.lane.row)) + (nr && e.out != null ? Math.max(0, nr.lo - e.out - 1, e.out - nr.hi - 1) : 0) : (prev && prev.exitRow != null && e.in != null ? Math.max(0, Math.abs(e.in - prev.exitRow) - 1) : 0) + (nr && e.out != null ? Math.max(0, nr.lo - e.out - 1, e.out - nr.hi - 1) : 0); } }); PROF.add("seed pool: its generation", (PROF.t.generation || 0) - g0, 0);
       const order = ids.slice().sort((a, b) => miss[a] - miss[b] || a - b), good = ids.filter(kk => miss[kk] === 0).length;
@@ -654,7 +664,7 @@ let build = function build(brief, o = {}) {
       // column wider or narrower, 2026-12-01)
       genRaw0 = (W, seed, kk = k, ent = null) => { const z = genRaw00(W, seed, kk, ent);
         if (z && typeof z === "object") Object.defineProperty(z, "genArgs", { value: { W: Math.round(W), ent, kk }, enumerable: false, configurable: true, writable: true }); return z; },
-      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gTier, ...(calD != null ? { ease: false, calib: false } : {}), ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), ...(s.reverse != null ? { reverse: s.reverse } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, orbs: s.orbs ?? brief.orbs ?? ORB_RATE[gt] ?? 0.3, orbKinds: s.orbKinds || brief.orbKinds || ORB_KINDS_T(gt), releaseWin: true, knobTier: gt }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin });
+      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gTier, ...(calD != null ? { ease: false, calib: false } : {}), ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), ...(s.reverse != null ? { reverse: s.reverse } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, orbs: s.orbs ?? brief.orbs ?? ORB_RATE[gt] ?? 0.3, orbKinds: s.orbKinds || brief.orbKinds || ORB_KINDS_T(gt), releaseWin: true, knobTier: gt }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin }); if (!z) return z;
         if (z && typeof z === "object" && z.tier == null) Object.defineProperty(z, "tier", { value: gt, enumerable: false, configurable: true, writable: true });   // blockSlide's wall margin by tier
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;
@@ -681,7 +691,7 @@ let build = function build(brief, o = {}) {
       // generated first (0.1-1 s each, no solve) and ordered by how far their planned presses come in from where the previous
       // section leaves and go out from the rows the next one can come in at (a row of slack each); the checks then go
       // through them in that order, so the seeds solved are the ones that meet both seams. A brief's pinned seed keeps its order.
-      if (!rank) { rank = rankSeeds(genBoth); seed = seedOf(k); }
+      if (!rank) { rank = rankSeeds(genBoth, genBoth0); seed = seedOf(k); }
       if (o.avoid && o.avoid.has(seed)) { console.log(`   s${s.i} seed ${seed}: left out (rerolled: the join check found no way through it, or the fixers patched it)`); continue; }
       // --jobs N: the seeds of a batch (0-2, then 3-5 after the tier step) generated in order, as one at a time would, and
       // checked in parallel (tools/lc_batch.js); the choice below reads them in order, so the result is the same
@@ -1486,7 +1496,10 @@ if (require.main === module) {
     const pk = JSON.stringify(Object.entries(pre).sort()); if (tried.has(pk)) { console.log("   (those leads were tried already: the best pass stands)"); break; } tried.add(pk);
     r = build(brief, { dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre), window: false });
     console.log(`after: ${r.aligned.map(q => q.late).join(", ")} columns from the beat (worst ${worst(r).toFixed(1)})`);
+    // a pass no better than the best so far ends the passes (PERF.md "GDLM 110's hour": pass 2 came out worse and pass 3 still
+    // ran, ~25 min for nothing): the next one would start from the same best build's leads
     if (worst(r) < worst(best)) { best = r; bestPre = Object.assign({}, pre); }
+    else { r = best; console.log("   not better than the best pass: the passes stop"); break; }
     r = best; }
   const bestLate = {}; for (const q of (r.aligned || [])) bestLate[q.si] = q.late;
   // the leads the kept build was made with (not the last pass's, when an earlier pass was better)
