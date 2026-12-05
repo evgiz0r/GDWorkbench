@@ -1841,7 +1841,13 @@ GEN["my-mwz7nxue"] = o => { const { R, d, mix, W, H, G, style, onBeat, beats, en
   // it comes in on a mass of random height from the ground (taller maps any height, short ones 2-3), in the band the
   // join's spider portal sets from there (3 rows under it: lib/physics.js)
   const aE = entry(2, tall ? H - BT + 2 : 3); let O = clamp(aE - 3, 0, Math.max(0, H - 1 - BT));
-  const S = [{ side: 1, y: aE - O, O, a: 0, b: null, mass: true, first: true }], presses = []; let p = onBeat(cubeLead(R) + Math.max(0, arriveCol("spider", o.speed) - 3.3), arriveCol("spider", o.speed) + 0.6 - Math.min(0.6, e));
+  const S = [{ side: 1, y: aE - O, O, a: 0, b: null, mass: true, first: true }], presses = [];
+  // (g119, Evgeni 2026-12-05 on GDLM 110's spider at 46.32 s: "some clicks are clearly harder than the previous ones ... the
+  // previous ones are free": the section's FIRST tap sat 0.4 column past where the spider lands from the join, its ceiling
+  // starting before that landing, so a press held from anywhere in the fall flipped the moment it landed and lived -- 304-404
+  // ms of window beside a 163 ms median. The first tap now comes a window's half and 0.6 column past the landing (0.4: 92 ms on 3 of 6 seeds, its floor walked off too soon), so the
+  // ceiling starts after it: a press held through the landing flips into the band's spikes)
+  let p = onBeat(cubeLead(R) + Math.max(0, arriveCol("spider", o.speed) - 3.3), arriveCol("spider", o.speed) + e + 0.6);
   while (p < W - 3) { const q = S[S.length - 1];
     q.b = Math.ceil(p + l - 1.5);
     // tall: a portal on a long surface re-bands around the spider (between its landing window and its leaving one)
@@ -2669,7 +2675,7 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
 // that is open: candidate cells along the run pressed that much off (on the surface it rolls or lands on, as boundBy), each
 // kept only when the plan still clears, that press's player window comes into 0.6-1.3 x the target and no other press's player
 // window drops under its own or 0.75 x the target. ~50 ms a measure, a few dozen a piece.
-const LOOSE_KNOB = 1.5;
+const LOOSE_KNOB = 1.5, LOOSE_REL = 1.5;
 // TIGHT PRESSES THE KNOB LEFT (2026-12-05, g117: Evgeni on GDLM 110's robot at 84.33 s, "this looks impossibe lol"; tools/winspread.js
 // robot normal: one press in every piece at 40-100 ms against a 220 ms median): a press whose PLAYER window is an outlier
 // (under TIGHT_REL x the piece's median and TIGHT_TIER x the target, tools/winspread.js's rule) is pressed just past each edge
@@ -2758,16 +2764,29 @@ function loosePass(key, r, LC, targetMs, speed = 1) {
   const msT = 1000 / 240, TT = Math.round(targetMs / msT), half = TT >> 1, tick = CUBE.X * speed / 30, H = r.map.length, W = r.map[0].length;
   const at = (map, c, y) => c < 0 || c >= W || y < 0 || y >= H ? "#" : map[H - 1 - y][c];
   const tuned = r.tuned ? r.tuned.slice() : [];
-  for (let i = 0; i < r.presses.length; i++) { const s0 = S[i]; if ((s0.e + s0.l) * msT <= LOOSE_KNOB * targetMs) continue;
+  // (2026-12-05, g119, Evgeni on GDLM 110's spider at 46.32 s: "some clicks are clearly harder than the previous ones ... the
+  // previous ones are free": a 304 ms press beside a 163 ms median was under 1.5 x the 200 ms target, so it was left. A press is
+  // loose over LOOSE_KNOB x the target OR over LOOSE_REL x its piece's median, never under the target itself)
+  const medMs = (() => { const a = S.map(x => x.ms).sort((x, y) => x - y); return a[a.length >> 1]; })(), looseAt = Math.max(targetMs, Math.min(LOOSE_KNOB * targetMs, LOOSE_REL * medMs));
+  for (let i = 0; i < r.presses.length; i++) { const s0 = S[i]; if ((s0.e + s0.l) * msT <= looseAt) continue;
     for (const sg of s0.l >= s0.e ? [1, -1] : [-1, 1]) { const s = S[i], n = sg > 0 ? s.l : s.e, oth = sg > 0 ? s.e : s.l;
-      if ((s.e + s.l) * msT <= LOOSE_KNOB * targetMs || n <= half + 2) continue;
+      if ((s.e + s.l) * msT <= looseAt || n <= half + 2) continue;
       const ps = r.presses.slice(); ps[i] = r.presses[i] + sg * Math.max(half + 2, n - 2) * tick;   // as far off as the player can press
+      // (g119: the piece's FIRST press pressed early happens in the join before it, its LAST press pressed late in the one after:
+      // off the piece's own map, so the run never saw it and nothing bounded it -- his 46.32 s spider press was the section's
+      // first. Pressed at the piece's very edge instead, and hazards may go in its edge columns)
+      const edge = (i === 0 && sg < 0) || (i === r.presses.length - 1 && sg > 0);
+      if (i === 0 && sg < 0) ps[i] = Math.max(ps[i], 0.15); if (i === r.presses.length - 1 && sg > 0) ps[i] = Math.min(ps[i], W - 1.2);
+      // (g119: pressed early, a player HOLDS to the press's own moment, as lib/difficulty.js measures it: a ball / spider held
+      // through a landing flips the moment it lands, so the early side of a flip planned just after a landing is free, and
+      // a tap off path -- a press in the air that does nothing -- never showed where that held flip goes)
+      if (sg < 0 && /^(cube|ball|spider)$/.test(r.mode || "")) ps[i] = [ps[i], r.presses[i] + tick];
       const plan = q(r, { every: 1 }).path || [], off = q(Object.assign({}, r, { presses: ps }), { every: 1 }).path || [];
       const near = (x, y) => plan.some(([px, py]) => Math.abs(px - x) < 0.35 && Math.abs(py - y) < 0.35);
-      const nx = r.presses[i + 1] != null ? r.presses[i + 1] : W - 2, from = Math.min(r.presses[i], ps[i]) - 0.5;
+      const nx = r.presses[i + 1] != null ? r.presses[i + 1] : W - 2, from = Math.min(r.presses[i], [].concat(ps[i])[0]) - 0.5;
       const seen = new Set(); let best = null;
       for (const [x, y] of off) { if (x < from || x > nx + 1 || near(x, y)) continue;
-        const c = Math.floor(x), row = Math.floor(y); if (c < 2 || c > W - 3) continue;
+        const c = Math.floor(x), row = Math.floor(y); if (c < (edge ? 0 : 2) || c > W - (edge ? 1 : 3)) continue;
         // in the air (a ball that rolls off an edge late and is caught by the next flip): a small saw on that fall, clear of the
         // plan's own path by a row and of every solid around it
         const air = !plan.some(([px, py]) => Math.abs(px - x) < 1.1 && Math.abs(py - y) < 1.1) && ![-1, 0, 1].some(dc => [-1, 0, 1].some(dr => /[#\/7r\\^v]/.test(at(r.map, c + dc, row + dr)))) ? "q" : null;

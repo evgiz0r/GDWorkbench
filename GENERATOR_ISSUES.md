@@ -175,7 +175,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 142. [thrown] needs portalflat -- 0: 0% of 22277 seeds; my-mwz8kaem 1%, my-mwz1s7po 1%, my-mwzejbmf 1%
 143. [thrown] empty corridor -- 0: 0% of 22277 seeds; fly 0%
 ```
-(2026-12-05 22:33 UTC, `node tools/genissues.js write`)
+(2026-12-05 23:04 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)
@@ -727,4 +727,12 @@ Found on the pure v3 build (route in /mnt/project-files/handoff/gdlm110/, `tools
   when the plan clears (the plan itself unchanged), before the last slide check. 8 types x 4 seeds, normal: flagged pieces
   25 -> 7 (flappy 4 -> 0, ship 3 -> 1, wave 8 -> 5: its calm entry, spider 3 -> 1); gencheck flappy / wave unchanged.
   Not done: the join's own columns after a piece (tools/joinparts.js measures them).
-- **Open: spider free press beside harder ones (g119, his 46.32 s):** judge free press 45.1 s, 304 ms vs median 163.
+- **Fixed: spider free press beside harder ones (g119, his 46.32 s):** judge free press 45.1 s, 304 ms vs median 163 -- the
+  spider section's FIRST tap. It sat 0.4 column past the spot where the spider lands from the join, with the ceiling it flips to
+  starting before that landing, so a press held anywhere through the fall flipped on landing and lived (313-404 ms on every
+  harder seed). The spider generator now puts the first tap half a window and 0.6 column past the landing, so the ceiling
+  starts after it and a held press flips into the band's spikes: first-tap windows 188-329 ms on 6 harder seeds (0.4 column
+  gave 92 ms on 3 of 6). tools/winspread.js now also counts free presses by the judge's rule (>= 380 ms or over 1.8 x the
+  piece median): spider hard + harder 6 -> 3 of 151 presses. loosePass also closes a press loose next to its own piece
+  (over 1.5 x the piece median) and tries its moves as a press held to its moment, as a player does; on these seeds it
+  found nothing more to close.
