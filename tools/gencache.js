@@ -26,7 +26,7 @@ function codeKey() {
   // the data the section list reads (tools/layoutsections.js: his board's drafts, added and removed sections)
   const kn = path.join(ROOT, "knowledge"); if (fs.existsSync(kn)) for (const f of fs.readdirSync(kn)) if (/^layout_sections.*\.json$/.test(f)) seen.add(path.join(kn, f));
   // and the switches the generator and the sim read from the environment (GDLM_*, DW, ORBDBG ...)
-  h.update(JSON.stringify(Object.keys(process.env).filter(k => /^(GDLM_(?!HEAVY|SESSION|GENCACHE|TYPEBUILD|PIN|LOCKDIR)|DW$|ORBDBG$|NATURAL_DEBUG$)/.test(k)).sort().map(k => [k, process.env[k]])));
+  h.update(JSON.stringify(Object.keys(process.env).filter(k => /^(GDLM_(?!HEAVY|SESSION|GENCACHE|GENPAR|TYPEBUILD|PIN|LOCKDIR)|DW$|ORBDBG$|NATURAL_DEBUG$)/.test(k)).sort().map(k => [k, process.env[k]])));
   for (const f of [...seen].sort()) h.update(path.relative(ROOT, f).replace(/\\/g, "/") + "\0").update(fs.readFileSync(f)).update("\0");
   return (CODE = h.digest("hex").slice(0, 16));
 }
@@ -48,6 +48,8 @@ function make(SG, type, opts, how) {
   const f = fileOf(type, opts);
   try { if (fs.existsSync(f)) { const v = JSON.parse(fs.readFileSync(f, "utf8")); stats.hit++; return v.z; } } catch (e) {}
   if ((how && how.anyCode) || process.env.GDLM_GENCACHE_ANY === "1") try { const g = anyOld(type, opts); if (g) { const v = JSON.parse(fs.readFileSync(g, "utf8")); stats.hit++; stats.old = (stats.old || 0) + 1; return v.z; } } catch (e) {}
+  // a recording pass (record(), typebuild's parallel seed pool): a miss is written down instead of generated
+  if (REC) { REC.push({ type, opts: JSON.parse(JSON.stringify(opts)) }); return null; }
   const z = SG.make(type, opts); stats.miss++;
   // kept only when JSON gives back the same piece (no Map, NaN, -0, undefined in an array ...), so a hit is the value a
   // generation would have returned. A function in it (z.opts._check: the generator's own hook into the sim, read by nobody
@@ -65,7 +67,25 @@ function same(a, b) {
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (typeof a[k] !== "function" && !same(a[k], b[k])) return false;
   return true;
 }
-module.exports = { make, codeKey, stats, same };
+// record(fn): run fn with every MISS recorded and answered null (hits come back as usual); returns the misses, [{type, opts}],
+// once each. prefetch(list, jobs): generate them in parallel child processes (tools/gen_batch.js) into the cache.
+// A caller runs its loop once under record() (keeping any state the loop learns aside), prefetches, then runs it for real,
+// which hits the cache wherever its calls are the same. Pure speed: a call that comes out different just misses.
+let REC = null;
+function record(fn) {
+  const prev = REC, mine = []; REC = mine;
+  try { fn(); } finally { REC = prev; }
+  const seen = new Set(); return mine.filter(q => { const k = fileOf(q.type, q.opts); if (seen.has(k) || fs.existsSync(k)) return false; seen.add(k); return true; });
+}
+function prefetch(list, jobs) {
+  if (!on() || !list.length) return 0;
+  const os = require("os"), dir = fs.mkdtempSync(path.join(os.tmpdir(), "genb-")), fin = path.join(dir, "in.json");
+  fs.writeFileSync(fin, JSON.stringify(list));
+  require("child_process").spawnSync(process.execPath, [path.join(__dirname, "gen_batch.js"), fin, "--jobs", String(jobs)], { stdio: ["ignore", "inherit", "inherit"], windowsHide: true });
+  fs.rmSync(dir, { recursive: true, force: true });
+  return list.length;
+}
+module.exports = { make, codeKey, stats, same, record, prefetch };
 
 if (require.main === module) {
   const d = dirOf(); console.log(`gencache: code ${codeKey()}, ${fs.existsSync(d) ? fs.readdirSync(d).length : 0} pieces kept in ${path.relative(ROOT, d)}`);
