@@ -3348,6 +3348,63 @@ function forceAll(key, r, LC2) {
     if (c && c.ok && c.path && c.path.length && same) { r.presses = drop; r.path = c.path; gone++; i--; continue; }
     left++; (r.unforcedWhy = r.unforcedWhy || []).push(p + ":" + (why[0] || "check")); }
   if (n) r.forced = n; if (gone) r.unforcedDropped = gone; if (left) r.unforcedLeft = left; return n; }
+// LAZY SLIDES CLOSED IN THE GENERATOR (2026-12-05, g094: the Hellgate 1:30 build's "flying on the grounds" ship let a held or
+// let-go button skip 3-4 presses four times; typebuild's seed polish blocked slides only where a full solve of the seed found
+// them, and the layout lab / layoutstats never did): a flying piece's own plan is replayed (lib/planreplay.js, raw), tools/slides.js
+// holds / lets go from each input, and a slide that lives through 3+ planned presses gets a spike where it runs off the route
+// (blockSlide: on a block, by tier SLIDE_OFF from the route, never on a ship's cliff edge), kept while the plan clears and
+// the slides skip fewer presses; up to 4 rounds. r.slidesClosed = spikes kept, r.slidesLeft = presses still skippable that way.
+// node only (the page has no slides.js); typebuild's polish still runs after it on the solved seed.
+const SLIDE_OFF = { easy: 75, normal: 75, hard: 75, harder: 75, insane: 52, extreme: 40 };
+function blockSlide(map, q, minOff = 40, noEdge = false) {
+  const H = map.length, cells = (q.cells || []).filter(([c, r, off]) => r >= 0 && r < H && map[H - 1 - r][c] === "." && (off == null || off >= minOff));
+  if (!cells.length) return null;
+  // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" -- this put a hanging spike in mid
+  // air): a cell with a block over it (hanging) or under it / the floor (standing) first, the middle one of those; with none,
+  // the middle cell gets a one-block holder on its base side. tools/spikebase.js checks every level for the rest.
+  const at = (c, r) => r < 0 ? "#" : r >= H ? "." : map[H - 1 - r][c], sol = ch => "#/\\7".includes(ch);
+  const mount = ([c, r]) => at(c, r + 1) === "#" ? "v" : at(c, r - 1) === "#" ? "^" : null;   // a block, never a slope (Evgeni 2026-12-01: "a spike cannot be on a slope like this")
+  const mid = cells[Math.floor(cells.length / 2)], held = cells.filter(m => mount(m)).sort((a, b) => Math.abs(a[0] - mid[0]) - Math.abs(b[0] - mid[0]));
+  const g = map.map(l => [...l]);
+  // ship: never on a cliff edge or by a slope (Evgeni 2026-12-01: "in ship corridors, we dont have spikdes on the edge of a
+  // cliff"; sectiongen shipEdgeCells), and never a free spike with a holder (that holder is a new edge)
+  if (noEdge) { const ok = m => { const t = map.map(l => [...l]); t[H - 1 - m[1]][m[0]] = mount(m); return !shipEdgeCells(t.map(l => l.join(""))).some(([c, r]) => c === m[0] && r === m[1]); };
+    const h2 = held.filter(ok);
+    // (2026-12-05, g094: a ship's roof-riding slide often has no block cell to hang a spike from that is not a cliff edge or
+    // by a slope; a small saw floating in the slide's way, the cells beside, over and under it empty, blocks it the way the mains' air saws do)
+    if (!h2.length) { const free = ([c, r]) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([dc, dr]) => c + dc >= 0 && c + dc < map[0].length && at(c + dc, r + dr) === ".");
+      const air = cells.filter(free).sort((a, b) => (b[2] || 0) - (a[2] || 0) || Math.abs(a[0] - mid[0]) - Math.abs(b[0] - mid[0]));
+      if (!air.length) return null; g[H - 1 - air[0][1]][air[0][0]] = "q"; return g.map(l => l.join("")); }
+    held.splice(0, held.length, ...h2); }
+  if (held.length) { const [c, r] = held[0]; g[H - 1 - r][c] = mount(held[0]); }
+  else { const [c, r] = mid, ch = q.input === "hold" ? "v" : "^", rb = ch === "v" ? r + 1 : r - 1;
+    g[H - 1 - r][c] = ch; if (rb >= 0 && rb < H && at(c, rb) === ".") g[H - 1 - rb][c] = "#"; }
+  // pointing away from what holds it (GDLM 78's flappy had a hanging spike standing on the floor): same box, flipped
+  return orientHazards(g.map(l => l.join(""))).map;
+}
+function slidesOfPlan(r) { let PR, SL, GD, SJ;
+  try { PR = require("../lib/planreplay.js"); SL = require("./slides.js"); GD = require("./io.js").GD; SJ = require("../lib/scenejoin.js"); } catch (e) { return null; }
+  const log = console.log; console.log = () => {}; let rp; try { rp = PR.replay(r, { GD, SJ }, { raw: true, every: 1 }); } catch (e) { rp = null; } finally { console.log = log; }
+  if (!rp || !rp.ok || !rp.world) return null;
+  const ev = []; for (const e of rp.events) if (typeof e === "number") ev.push({ tick: e, type: "press" }, { tick: e + 1, type: "release" }); else ev.push(e);
+  ev.sort((a, b) => a.tick - b.tick);
+  const run = GD.run(rp.world, ev), p0 = run.path, x0 = Math.round(rp.path.length ? 0 : 0), W = r.map[0].length, H = r.map.length;
+  // the piece's column 0 in world units: where the replay's path says column 0 is
+  const L = PR.level(r, SJ), X0 = L.x0;
+  let out; try { out = SL.slides(GD, rp.world, ev, p0, { paths: true }); } catch (e) { return null; }
+  for (const q of out) { q.cells = (q.pts || []).filter(([x, y, ry]) => ry != null && Math.abs(y - ry) >= 40).map(([x, y, ry]) => [Math.floor(x / 30 - X0), Math.floor(y / 30), Math.round(Math.abs(y - ry))])
+    .filter(([c, rr]) => c >= 2 && c < W - 2 && rr >= 0 && rr < H); delete q.pts; }
+  return out.filter(q => q.x0 - X0 >= 0 && q.x0 - X0 < W); }
+function closeSlides(key, r, LC2, tierName) {
+  let sl = slidesOfPlan(r); if (!sl) return 0; let lazy = sl.reduce((a, q) => a + q.skipped, 0), n = 0;
+  for (let round = 0; lazy && round < 4; round++) {
+    const q = sl.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(r.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship"); if (!m2) break;
+    const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, r, { map: m2 }), { every: 2 }); } finally { console.log = log; }
+    if (!c || !c.ok) break;
+    const r2 = Object.assign({}, r, { map: m2 }), sl2 = slidesOfPlan(r2); if (!sl2) break; const l2 = sl2.reduce((a, q) => a + q.skipped, 0);
+    if (l2 >= lazy) break;
+    r.map = m2; if (c.path && c.path.length) r.path = c.path; sl = sl2; lazy = l2; n++; }
+  if (n) r.slidesClosed = n; if (lazy) r.slidesLeft = lazy; return n; }
 // WRONG LANDINGS CLOSED IN THE GENERATOR (2026-12-02; GENERATOR_ISSUES.md: the stair path's "unplanned landings" on 28 of 65 seeds,
 // a jump timed earlier or later landing on a lattice block or the end platform the plan never stands on, and running on from
 // there -- typebuild's landskip fixer patched them after the build, which Evgeni asked to stop): the piece's own plan is checked
@@ -3707,6 +3764,9 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FORCE_ALL.has(r.mode) && !r.dual && opts.forceAll !== false) forceAll(key, r, LC2);
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.mode === "ship" && !r.dual && Array.isArray(r.presses[0]) && opts.busyFill !== false)
     shipBusy(key, r, LC2, o.tier0 ?? TIERS.normal, +o.speed || 1);
+  // (after the busy fill: its extra presses open slides of their own)
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FLYING_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false)
+    closeSlides(key, r, LC2, typeof opts.tier === "string" ? opts.tier : null);
   // SPIKES POINT AWAY FROM WHAT HOLDS THEM (Evgeni on GDLM 78's flappy, 2026-11-28: "reversed spike on the floor"): a
   // hanging spike on a floor with nothing over it becomes a floor spike, a floor spike hanging under a roof with nothing
   // under it a hanging one. Same 6 x 12 box either way, so the plan is untouched (orientHazards, typebuild uses it too)
@@ -3924,7 +3984,7 @@ function coverRides(key, r, LC2) {
     if (left.bare >= q.bare) continue;
     r.map = t.m; r.path = path; r.rideCover = { roof: roof ? roofs.length : 0, floor: floor ? floors.length : 0 }; if (left.bare) r.bareRides = left.bare; else delete r.bareRides; return; }
   r.bareRides = q.bare; }
-module.exports = { calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { blockSlide, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
