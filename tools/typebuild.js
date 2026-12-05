@@ -89,7 +89,9 @@ const SOLIDC = /[#^vosqij\/\\7r]/;
 // row between them. Cells [c, r] (r up from the ground) of the map's ^ / v that do.
 const SPAM_S = 0.4;
 const STOP_GOOD = 0, GOOD_SCORE = 60;   // the early stop, off by default: on the short Hellgate (2026-12-01) --stop-good 3 checked 163 seeds vs 171 (the pool already stops at 6-9 a section), so it saves ~5%; brief.stopGood / --stop-good N turn it on
-const EDGE_S = 0.5, JOIN_GAP_S = 1.2;   // 1.2 (was 1.4, 2026-11-30 "transitions still feel long"): the mains' p97 input gap is 1.37 s
+// EDGE_S 0.3 (was 0.5) and maxEdge 0.4 (was 0.7) below (Evgeni 2026-12-05 on GDLM 110, g110: "each section somewhat ends in a jump
+// or close"; tails of 0.3-1.2 s before joins, heads up to 0.8 s after)
+const EDGE_S = 0.3, JOIN_GAP_S = 1.2;   // 1.2 (was 1.4, 2026-11-30 "transitions still feel long"): the mains' p97 input gap is 1.37 s
 const GS = require("./genscore.js"), GC = require("./gencache.js");
 // WOULD-BE PATCHES ARE A SEED'S FAULT, NOT A FIX'S JOB (Evgeni 2026-12-01: "the fixing ... adds a lot of quirks and inconsistent",
 // "generating something good ... without just generating tons and throwing"): the post-build fixers' finders (dead ends,
@@ -161,7 +163,7 @@ const GATE_DX = 12;   // units between the overlapping portals of one gate (spee
 // section types whose portals never move (the path is the only way through: Evgeni 2026-11-30)
 const STATIC_PORTAL_TYPES = new Set(["closecube", "staircase", "my-mwz1637w"]);
 const FGROUP0 = 7600, FLEAD = 5, SPIX = { "0.5x": 0, "1x": 1, "2x": 2, "3x": 3, "4x": 4 };   // follow portals: groups from 7600, triggers FLEAD columns before the wall
-const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3, FLEX = 5, TRIM = 8, TAIL0 = 3, PRE = 13, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
+const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 1, FLEX = 5, TRIM = 8, TAIL0 = 2, PRE = 6, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
 // A NEW PLACE IS SHOWN BEFORE THE PLAYER GETS THERE (Evgeni 2026-11-29: "when there is a new place where we come out and its
 // not clear, we should give some indication. usually its moving the camera early to that location, and marking where the
 // gameplay will begin"; "that small delay gives the adjusting for the new gameplay"; "not only for towers"). An arrival is
@@ -169,7 +171,14 @@ const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3,
 // after the portal runs SETTLE_S seconds (nothing to press, no hazard: a flat floor or the corridor carried on), the camera
 // slides toward the new row ~1 s before the portal (camera offset 1916, back to 0 as the section starts), and a start mark
 // (group ARRIVE_G) shows where the gameplay begins. brief.settle: seconds, or false = off. Judged by tools/joinarrival.js.
-const SETTLE_S = 0.25, ARRIVE_G = 7590;
+// SHORT JOINS (Evgeni 2026-12-05 on GDLM 110, g110: "i dont understand why its not just a simple corridor connecting two sections,
+// like 4 blocks length"; its 11 joins ran 10-19 columns, 1-1.9 s, around a scenejoin core of 3-8): the join is its core (the
+// door-to-door ramp, lib/scenejoin.js) with ONE column of the section before (LEAD 1, was 3), 2 after (TAIL0 2, was 3), a 1-column
+// settle on a new arrival (SETTLE_S 0.1, was 0.25: 2-3 columns), and PRE 6 (was 13) = the portal's expected column in such a
+// join, learned per build from the joins made (preLearn), so the flat lead FLEX adds for a portal that would come early stays small
+// on average. FLEX stays 5: at 2 a 40 s build re-made its sections 7 times and still ended 3.2 columns off the beat (24 min, was
+// 6). JOIN_V marks leads files of the old joins.
+const SETTLE_S = 0.1, ARRIVE_G = 7590, JOIN_V = 2;
 // D tiles on every floor top / roof bottom around wave portals (see "NO INPUT NEVER KILLS AT A WAVE ENTRY"); g = rows top first
 function fillSlits(g, H, W) {
   const at = (c, r) => r < 0 ? "#" : r >= H || c < 0 || c >= W ? "." : g[H - 1 - r][c], SOL = "#", BACK = "#^v/\\7r";
@@ -217,7 +226,7 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null) {
   // the portal wall 2 columns into the flat tail, not on the join's last column: a join that steps the floor down right
   // before the wall left the cube no room to drop into the wall's opening, so it had to jump 4 blocks early (GDLM 78
   // block 61: a prejump and an "abrupt switch")
-  const n = L + j.n + TAIL, portalAt = L + j.n - 1 + Math.min(2, TAIL - 2);
+  const n = L + j.n + TAIL, portalAt = L + j.n - 1 + Math.max(0, Math.min(2, TAIL - 1));
   return { n, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt), blocked: joinBlock(a, out, n, portalAt, exitRow) };
 }
 // A PRESS IN EVERY LONG JOIN (Evgeni 2026-11-29 on the short Hellgate: "strong transitions between sections", "energetic a bit
@@ -541,7 +550,8 @@ let build = function build(brief, o = {}) {
   // re-makes only the section before it, with its lead moved by the miss (localPre), and goes on from there -- two sections
   // made again, not a whole pass over every section after it. Each join gets up to 2 such redos; brief.localAlign: false = off
   const localPre = {}, redos = {}, snaps = [];
-  const preOf = si => CORR ? 0 : (localPre[si] != null ? localPre[si] : o.pre && o.pre[si] != null ? o.pre[si] : PRE), aligned = [];
+  const preSeen = [], preLearn = () => { if (!preSeen.length) return PRE; const v = preSeen.slice().sort((a, b) => a - b); return v[v.length >> 1]; };
+  const preOf = si => CORR ? 0 : (localPre[si] != null ? localPre[si] : o.pre && o.pre[si] != null ? o.pre[si] : preLearn()), aligned = [];
   let tPrev = 0;
   sections: for (let si = 0; si < secs.length; si++) { const s = secs[si];
     snaps[si] = { col, tcol, tPrev, prev, prevSpeed, type: s.type, n: [tiles.length, portals.length, report.length, extra.length, arrivals.length, aligned.length, chosen.length, parts.length, secTimes.length], off: new Set(Object.keys(offsets)) };
@@ -586,7 +596,7 @@ let build = function build(brief, o = {}) {
     // is this section's arrival new (see joinPad)? then the extra tail columns after the portal
     const isNew = cur => !!prev && ((s.mode === "cube-ud" ? "cube" : s.mode) !== prev.mode || s.speed !== prevSpeed || FLIPS.has(prev.raw) ||
       Math.abs(SJ.floorEdge(cur.T, 0, "L") - SJ.floorEdge(prev.cur.T, prev.cur.w - 1, "R")) >= 3);
-    const settleOf = cur => brief.settle === false || !isNew(cur) ? 0 : Math.max(0, Math.ceil((typeof brief.settle === "number" ? brief.settle : SETTLE_S) * BPS[s.speed]) - (TAIL0 - 2));
+    const settleOf = cur => brief.settle === false || !isNew(cur) ? 0 : Math.max(0, Math.round((typeof brief.settle === "number" ? brief.settle : SETTLE_S) * BPS[s.speed]) - (TAIL0 - 2));
     let goodN = 0; const stopGood = o.stopGood ?? brief.stopGood ?? STOP_GOOD;
     for (let k = pin ? pin.kk : 0; k < (pin ? pin.kk + 1 : nSeeds); k++) {
       // dead time (Evgeni, GDLM 78: "way too much dead time"): after 3 seeds under the tier's clicks a second, a tier harder
@@ -713,7 +723,7 @@ let build = function build(brief, o = {}) {
       // 1.5-2.8 s across joins and at section edges, and a 2x cube with 2 presses in 3.3 s): every brief now has a press-to-press cap
       // (DEAD_GAP by tier), a 0.7 s empty edge cap and a 1.2 s cap across a join, and over them ranks a seed below every seed
       // inside them (hardDead on unless the brief says false); GENERATOR_ISSUES g042; tools/clickdensity.js GAP / EDGE / JOIN
-      const maxGap = brief.maxGap ?? DEAD_GAP[String(gt || tier || "").toLowerCase()] ?? 1.5, maxEdge = brief.maxEdge ?? 0.7;
+      const maxGap = brief.maxGap ?? DEAD_GAP[String(gt || tier || "").toLowerCase()] ?? 1.5, maxEdge = brief.maxEdge ?? 0.4;
       const overGap = maxGap ? Math.max(0, innerGap - maxGap) : 0, overTail = brief.maxTail && si === secs.length - 1 ? Math.max(0, edges.tail - brief.maxTail) : 0;
       // SHORT CONNECTORS (Evgeni 2026-12-01 on TowerOfSkill v19: "connectors still bit too big. maybe we finish the layout way after
       // the last jump lands"): brief.maxEdge caps every inner section's empty end and empty start after a join, brief.maxAcross the
@@ -877,6 +887,7 @@ let build = function build(brief, o = {}) {
           [tiles, portals, report, extra, arrivals, aligned, chosen, parts].forEach((arr, i) => { arr.length = q.n[i]; });
           for (const k of Object.keys(offsets)) if (!q.off.has(k)) delete offsets[k];
           si -= 2; continue sections; } }
+      if (portalHere) preSeen.push(j.portalAt);   // what a join here takes (preLearn)
       const late0 = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev, flex = portalHere && brief.flex !== false ? Math.min(FLEX, Math.round(-late0 - 0.5)) : 0;
       if (flex > 0 && late0 < -1) { j = joinPad(prev.cur, cur, settleOf(cur), climb, flex, xr); console.log(`   join before s${s.i}: ${flex} column(s) of flat lead added, the portal on the beat`); }
       jn = j.n; if (j.pressAt != null) console.log(`   join before s${s.i}: a spike to jump at col ${Math.round(col + j.pressAt)} (a press in the change)`); if (j.blocked) console.log(`   join before s${s.i}: ${j.blocked} hazard(s) on the far side of the ${prev.mode}'s way out (no free flip in the merge)`); for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
@@ -1348,7 +1359,7 @@ function toTimed(events) {
     out.push(rel ? { t: +(e.tick / TPS).toFixed(6), hold: +((rel.tick - e.tick) / TPS).toFixed(6) } : { t: +(e.tick / TPS).toFixed(6), hold: 0.02, open: true }); }
   return out;
 }
-module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, bandPortalY, blockSlide, closeBelow, joinCheck, toTimed };
+module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, bandPortalY, blockSlide, closeBelow, joinCheck, toTimed, joinPad, JOIN: { LEAD, TAIL0, FLEX, PRE, SETTLE_S } };
 
 // THE CHECKS AFTER MAKE (judge, secret ways, view, deco and joint sheets, deco geometry -> <level>.report.txt). A --section run
 // starts them in the background (Evgeni 2026-12-01: "i want the joining at least to be almost instant"): the swapped level is
@@ -1437,7 +1448,7 @@ if (require.main === module) {
     const t0 = Date.now(), r = build0(b, o); runs.push({ t0, label: o.first ? "first build" : o.window === false ? "align pass" : o.label || "knob build", r }); return r; };
   const leadsFile = path.join(ROOT, brief.out.replace(/\.json$/, ".leads.json"));
   let saved = null, savedLate = {};
-  if (!a.includes("--fresh-leads") && !a.includes("--no-align") && !a.includes("--dry")) try { const L = JSON.parse(fs.readFileSync(leadsFile, "utf8")); if (L && L.pre && Object.keys(L.pre).length) { saved = L.pre; savedLate = L.late || {}; } } catch (e) {}
+  if (!a.includes("--fresh-leads") && !a.includes("--no-align") && !a.includes("--dry")) try { const L = JSON.parse(fs.readFileSync(leadsFile, "utf8")); if (L && L.pre && Object.keys(L.pre).length && L.joinV === JOIN_V) { saved = L.pre; savedLate = L.late || {}; } } catch (e) {}
   if (RES && RES.head) { saved = RES.head.pre || null; savedLate = RES.head.late || {}; }
   else if (RES) RES.put({ head: true, at: new Date().toISOString(), pre: saved, late: savedLate });
   if (saved) console.log(`align: starting from the last build's leads (${path.relative(ROOT, leadsFile)}: ${Object.entries(saved).map(([k, v]) => "s" + k + " " + v).join(", ")})`);
@@ -1472,7 +1483,7 @@ if (require.main === module) {
   const bestLate = {}; for (const q of (r.aligned || [])) bestLate[q.si] = q.late;
   // the leads the kept build was made with (not the last pass's, when an earlier pass was better)
   if (!a.includes("--dry") && !a.includes("--no-align")) { Object.keys(pre).forEach(k => delete pre[k]); Object.assign(pre, bestPre);
-    try { fs.writeFileSync(leadsFile, JSON.stringify({ note: "typebuild's align leads (columns before each section change) and where each join landed with them (late); the next build starts from them", pre, late: bestLate }, null, 1) + "\n"); } catch (e) {} }
+    try { fs.writeFileSync(leadsFile, JSON.stringify({ note: "typebuild's align leads (columns before each section change) and where each join landed with them (late); the next build starts from them", joinV: JOIN_V, pre, late: bestLate }, null, 1) + "\n"); } catch (e) {} }
   if (alignOn) { console.log("timing knob: the chosen seeds tuned, on the kept leads");
     r = build(brief, { dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre) });
     console.log(`after the knob: ${r.aligned.map(q => q.late).join(", ")} columns from the beat (worst ${worst(r).toFixed(1)})`); }
