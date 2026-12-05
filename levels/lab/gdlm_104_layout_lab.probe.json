@@ -1,0 +1,113 @@
+{
+ "level": "GDLM 104 layout lab",
+ "from": "tools/layoutlab.js",
+ "attempts": 3,
+ "events": [],
+ "note": "GD rolls its own layout: compare the rooms each attempt plays with each other (all 3 the same), not with the sim's code",
+ "stations": [
+  {
+   "n": 1,
+   "label": "attempt 1",
+   "sim": {
+    "done": false,
+    "deathX": 9783,
+    "itemsIn": {},
+    "itemsOut": {
+     "30": 3,
+     "31": 1,
+     "40": 3,
+     "41": 1,
+     "45": 1,
+     "50": 3
+    }
+   }
+  },
+  {
+   "n": 2,
+   "label": "attempt 2",
+   "sim": {
+    "done": false,
+    "deathX": 9783,
+    "itemsIn": {
+     "30": 3,
+     "31": 1,
+     "45": 1,
+     "50": 3
+    },
+    "itemsOut": {
+     "30": 3,
+     "31": 1,
+     "40": 3,
+     "41": 1,
+     "45": 2,
+     "50": 3
+    }
+   }
+  },
+  {
+   "n": 3,
+   "label": "attempt 3",
+   "sim": {
+    "done": true,
+    "deathX": null,
+    "itemsIn": {
+     "30": 3,
+     "31": 1,
+     "45": 2,
+     "50": 3
+    },
+    "itemsOut": {
+     "30": 0,
+     "31": 0,
+     "40": 3,
+     "41": 1,
+     "45": 3,
+     "50": 0
+    }
+   }
+  }
+ ],
+ "items": {
+  "picks": [
+   30,
+   31
+  ],
+  "number": 50,
+  "seen": [
+   40,
+   41
+  ],
+  "attempts": 45
+ },
+ "watch": {
+  "groups": [
+   9000,
+   9001,
+   9014,
+   9017,
+   9020,
+   9023,
+   9015,
+   9018,
+   9021,
+   9024,
+   9016,
+   9019,
+   9022,
+   9025,
+   9690
+  ],
+  "every": 0,
+  "ticks": [
+   10,
+   40,
+   120
+  ],
+  "shots": [
+   30,
+   120,
+   240
+  ],
+  "half": true
+ }
+}
