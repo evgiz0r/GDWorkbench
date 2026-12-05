@@ -51,6 +51,7 @@ const RULES = { maxAngle: 40, frame: { x0: -190, x1: 340, y0: 0, y1: 205 }, minS
 // land"): 0.6 -> 0.9, and the shadow shrinks while the cube is up (build), so height and landing spot read apart
 // v7d (Evgeni on v7c: "can we jump even more, like 1.5 distance of now"): 0.9 -> 1.35
 const LIFT = 1.35;
+const LOCK_CALM = 0.35;   // s of ground ahead of a lock to player y: a press that early still finds it on the ground (round 26)
 
 function kindOf(o) {
   if (o.id === 1612 || o.id === 1613) return null;
@@ -492,7 +493,21 @@ function build(st, ctx, o = {}) {
   // the level loads as a first-tick jump). When the plan stays on the ground from the level's start to the station (no air span
   // before xL), the lock fires at the level's start (tick 0: always on the ground) and runs on to the station's end; checked by
   // tools/holdstart.js
-  const grounded0 = o.lockFromStart !== false && !(st.air || []).some(([a]) => xOfT(a) < xL), xP = grounded0 ? -15 : xL;
+  // Round 26 (Evgeni 2026-12-05: "sometimes ... if i hold at the start the cube glitches"): the second table's lock fired at the
+  // station's start, 0.08 s before a planned jump, so a jump pressed a little early (or a held button's bounce) had the player up
+  // when it fired: the drawn cube 89 units under the lane for the whole station. Now the lock fires at the latest moment before
+  // the station where the plan is on the ground with LOCK_CALM s of no jump ahead (an early press up to that much still lands).
+  // With the plan's heights known (st.yOf, from the scene's replay), the lock fires at the level's start whenever the player is
+  // back at the start's height when the station takes over: jumps before it come and go (the lock follows CHANGES), so a held
+  // button, an early press or a bounce can never catch the lock in the air (tick 0 is always on the ground).
+  const tLk = st.tL - pre;   // the lock goes on with the camera lock, a preview before the station's own start
+  const sameH = st.yOf && st.yOf(tLk) != null && Math.abs(st.yOf(tLk) - st.yOf(0)) < 1;   // on the start's ground then, in the replayed route
+  const grounded0 = o.lockFromStart !== false && (sameH || !(st.air || []).some(([a]) => xOfT(a) < xL));
+  let tP = tLk;
+  for (let guard = 0; guard < 50 && !grounded0; guard++) {
+    const hit = (st.air || []).find(([a, b]) => a < tP + LOCK_CALM && b > tP - 0.05); if (!hit) break;
+    tP = hit[0] - LOCK_CALM - 0.01; }
+  const xP = grounded0 || tP <= 0.05 ? -15 : Math.min(xL, xOfT(tP));
   add([T.lockCamera(xL, gCv, dur, { y: false }), T.lockPlayer(xP, gCube, dur + (xL - xP) / V1X, { x: false, y: true, modY: st.lift })]);
   for (let i = 0; i < P.length; i++) { const ta = i ? P[i - 1][0] : st.tL, tb4 = P[i][0]; if (tb4 <= ta) continue;
     const a = Sw(...st.at(ta)), b = Sw(...st.at(tb4)), dx = b[0] - a[0], dy = b[1] - a[1], x = xOfT(ta), secs = tb4 - ta;
