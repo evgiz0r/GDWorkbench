@@ -11,3 +11,9 @@ assert.ok(TB.JOIN.LEAD <= 1 && TB.JOIN.FLEX <= 5 && TB.JOIN.PRE <= 8, "join cons
 const JP = require("../tools/joinparts.js"), fs = require("fs"), path = require("path"), lv = path.join(__dirname, "../levels/gdlm_110_hellgate_90.gdlvl");
 if (fs.existsSync(lv)) { const r = JP.ofLevel(lv); assert.ok(Array.isArray(r.joins)); }
 console.log(`ok joinparts: same-floor join ${j.n} columns, portal at ${j.portalAt}`);
+// a ball that leaves hanging under its roof keeps the roof over it to the wall (g104)
+{ const a = flat(20, 1); a.mode = "ball"; for (let c = 0; c < 20; c++) a.T.push({ t: "#", c, r: 8 });
+  const jb = TB.joinPad(a, Object.assign(flat(20, 1), { mode: "robot" }), 0, null, 0, 7);
+  const roof = new Set(jb.tiles.filter(q => q.r === 8 && q.t === "#").map(q => q.c));
+  for (let c = 0; c < jb.portalAt; c++) assert.ok(roof.has(c), `roof over the ball at join column ${c}`);
+  console.log(`ok joinparts: ball roof carried ${jb.portalAt} columns to the wall`); }

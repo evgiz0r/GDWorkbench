@@ -227,6 +227,14 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null) {
   // before the wall left the cube no room to drop into the wall's opening, so it had to jump 4 blocks early (GDLM 78
   // block 61: a prejump and an "abrupt switch")
   const n = L + j.n + TAIL, portalAt = L + j.n - 1 + Math.max(0, Math.min(2, TAIL - 1));
+  // A BALL / SPIDER LEAVING ON THE ROOF KEEPS ITS ROOF TO THE WALL (Evgeni 2026-12-05 on GDLM 110 at 22.6 s: "this roof without
+  // structure path is really annoying"; g104 / g097): the section ends hanging under its roof, the join's core lets that roof
+  // climb away, and the player rolled on GD's invisible band roof up to the portal (tools/bandfloor.js AIR, 23.2 s). The roof
+  // rows over the exit row are carried on to the column before the wall
+  if (exitRow != null && a && /^(ball|spider)$/.test(a.mode || "")) { const lc = (a.T || []).filter(q => q.c === a.w - 1 && q.t === "#").map(q => q.r);
+    if (lc.includes(exitRow + 1)) { const rows = []; for (let rr = exitRow + 1; lc.includes(rr); rr++) rows.push(rr);
+      const has = new Set(out.map(q => q.c + "," + q.r));
+      for (let c = 0; c < portalAt; c++) for (const rr of rows) if (!has.has(c + "," + rr)) out.push({ t: "#", c, r: rr }); } }
   return { n, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt), blocked: joinBlock(a, out, n, portalAt, exitRow) };
 }
 // A PRESS IN EVERY LONG JOIN (Evgeni 2026-11-29 on the short Hellgate: "strong transitions between sections", "energetic a bit
@@ -824,8 +832,8 @@ let build = function build(brief, o = {}) {
       // the knob's result kept like a check (MEMO: in the run and on disk), so an align pass or a rebuild that ends on the
       // same seed does not tune it again (~20-50 s a section, PERF.md 2026-11-30)
       // knob2: results kept on disk from before the knob moved only hazards (PR 374) still carried block nudges -- 6 off-grid blocks came back from the cache
-      // knob3: the whole-window knob (2026-12-05, g112): results of the side-by-side knob are not reused
-      const kk = "knob3|" + tgt + "|" + memoKey(best.z), kv = MEMO.get(kk);
+      // knob3: the whole-window knob (2026-12-05, g112): results of the side-by-side knob are not reused; knob4: + the loose pass (g111)
+      const kk = "knob4|" + tgt + "|" + memoKey(best.z), kv = MEMO.get(kk);
       if (kv && kv.knob) { if (kv.tuned) { z2.offsets = kv.offsets; z2.tuned = kv.tuned; if (kv.path) z2.path = kv.path; } }
       else { console.log = () => {}; try { PROF.time("timing knob", () => SG.tuneWindows(s.type, z2, LC, tgt, BPS[s.speed] / BPS["1x"])); } catch (e) {} finally { console.log = log; }
         MEMO.set(kk, { knob: true, ok: true, inputs: [], tuned: z2.tuned || null, offsets: z2.offsets || null, path: z2.path || null }); }

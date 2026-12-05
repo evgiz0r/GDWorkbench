@@ -2632,8 +2632,64 @@ function playerWins(key, z) { if (typeof window !== "undefined" || typeof requir
   try { const { GD } = require("./io.js"); Object.assign(GD, require("../lib/difficulty.js")); const L = require("./balltime.js").asLevel(key, z);
     const d = GD.difficulty(L.w, { events: L.ev }, { raw: true, route: false });
     return d.actions.filter(a => a.type !== "release" && a.mode === z.mode).map(a => Math.round(a.ms)); } catch (e) { return null; } }
+// the player's side of each tap in ticks (early = press - first tick that works, late = last tick - press; later presses
+// re-planned, lib/difficulty.js), in press order; null in the page or when it fails
+function playerSides(key, z) { if (typeof window !== "undefined" || typeof require !== "function") return null;
+  try { const { GD } = require("./io.js"); Object.assign(GD, require("../lib/difficulty.js")); const L = require("./balltime.js").asLevel(key, z);
+    const d = GD.difficulty(L.w, { events: L.ev }, { raw: true, route: false });
+    return d.actions.filter(a => a.type !== "release" && a.mode === z.mode).map(a => ({ e: a.tick - a.lo, l: a.hi - a.tick, ms: Math.round(a.ms), open: !!a.open })); } catch (e) { return null; } }
 function tuneWindows(key, r, LC, targetMs, speed = 1) {
   if (!r.presses || !r.presses.length || !/^(cube|ball|robot|spider)$/.test(r.mode || "") || r.dual) return;
+  tuneRounds(key, r, LC, targetMs, speed);
+  try { loosePass(key, r, LC, targetMs, speed); } catch (e) { if (ENV.KNOBDBG) console.error("loose pass", e.message); } }
+// FREE PRESSES THE KNOB DID NOT SEE (Evgeni 2026-12-05 on GDLM 110: "some ball cliks are very hard some are free, and spider i
+// think most are free", "idk if the solver just jumps very late"; g111 / g103 / g107): the knob measures a side with the other
+// presses FIXED, so a ball flip pressed late looked bounded (the next fixed press then came at the wrong place and died) while a
+// player, who just presses the next one later too, had 200 ms of free room there (tools/winspread.js: ball harder 10 of 28
+// presses over 1.6 x the target). Here each tap's PLAYER window (playerSides) over LOOSE x the target gets a hazard on the side
+// that is open: candidate cells along the run pressed that much off (on the surface it rolls or lands on, as boundBy), each
+// kept only when the plan still clears, that press's player window comes into 0.6-1.3 x the target and no other press's player
+// window drops under its own or 0.75 x the target. ~50 ms a measure, a few dozen a piece.
+const LOOSE_KNOB = 1.5;
+function loosePass(key, r, LC, targetMs, speed = 1) {
+  if (!r.presses || !r.presses.every(p => !Array.isArray(p))) return;
+  let S = playerSides(key, r); if (!S || S.length !== r.presses.length) return;
+  const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o || {}); } finally { console.log = log; } };
+  const msT = 1000 / 240, TT = Math.round(targetMs / msT), half = TT >> 1, tick = CUBE.X * speed / 30, H = r.map.length, W = r.map[0].length;
+  const at = (map, c, y) => c < 0 || c >= W || y < 0 || y >= H ? "#" : map[H - 1 - y][c];
+  const tuned = r.tuned ? r.tuned.slice() : [];
+  for (let i = 0; i < r.presses.length; i++) { const s0 = S[i]; if ((s0.e + s0.l) * msT <= LOOSE_KNOB * targetMs) continue;
+    for (const sg of s0.l >= s0.e ? [1, -1] : [-1, 1]) { const s = S[i], n = sg > 0 ? s.l : s.e, oth = sg > 0 ? s.e : s.l;
+      if ((s.e + s.l) * msT <= LOOSE_KNOB * targetMs || n <= half + 2) continue;
+      const ps = r.presses.slice(); ps[i] = r.presses[i] + sg * Math.max(half + 2, n - 2) * tick;   // as far off as the player can press
+      const plan = q(r, { every: 1 }).path || [], off = q(Object.assign({}, r, { presses: ps }), { every: 1 }).path || [];
+      const near = (x, y) => plan.some(([px, py]) => Math.abs(px - x) < 0.35 && Math.abs(py - y) < 0.35);
+      const nx = r.presses[i + 1] != null ? r.presses[i + 1] : W - 2, from = Math.min(r.presses[i], ps[i]) - 0.5;
+      const seen = new Set(); let best = null;
+      for (const [x, y] of off) { if (x < from || x > nx + 1 || near(x, y)) continue;
+        const c = Math.floor(x), row = Math.floor(y); if (c < 2 || c > W - 3) continue;
+        // in the air (a ball that rolls off an edge late and is caught by the next flip): a small saw on that fall, clear of the
+        // plan's own path by a row and of every solid around it
+        const air = !plan.some(([px, py]) => Math.abs(px - x) < 1.1 && Math.abs(py - y) < 1.1) && ![-1, 0, 1].some(dc => [-1, 0, 1].some(dr => /[#\/7r\\^v]/.test(at(r.map, c + dc, row + dr)))) ? "q" : null;
+        for (const [cr, ch] of [[row, at(r.map, c, row - 1) === "#" ? "^" : at(r.map, c, row + 1) === "#" ? "v" : air], [row - 1, at(r.map, c, row - 2) === "#" ? "^" : null], [row + 1, at(r.map, c, row + 2) === "#" ? "v" : null]]) {
+          if (!ch || at(r.map, c, cr) !== "." || seen.has(c + "," + cr)) continue; seen.add(c + "," + cr);
+          const map = r.map.slice(), li = H - 1 - cr; map[li] = map[li].slice(0, c) + ch + map[li].slice(c + 1);
+          for (const dx of [0, -6, 6, -12, 12, -15, 15]) { const o = dx ? Object.assign({}, r.offsets || {}, { [c + "," + cr]: [dx, 0] }) : (r.offsets || {});
+            const z2 = Object.assign({}, r, { map, offsets: o }); if (!q(z2).ok) { if (ENV.KNOBDBG > 1) console.error("  cand", c, cr, ch, dx, "plan dies"); continue; }
+            const S2 = playerSides(key, z2); if (!S2 || S2.length !== S.length) continue;
+            if (ENV.KNOBDBG > 1) console.error("  cand", c, cr, ch, dx, "player", S2[i].e, S2[i].l, S2.map(x => x.ms).join(" "));
+            // (the side closed keeps at least 0.6 of half the target: a 5-tick late side is a press you may never be late on)
+            const t2 = S2[i].e + S2[i].l, n2 = sg > 0 ? S2[i].l : S2[i].e, o2 = sg > 0 ? S2[i].e : S2[i].l;
+            if (t2 < 0.7 * TT || n2 >= n || n2 < 0.6 * half || o2 < Math.min(oth, 0.6 * half)) continue;
+            if (S2.some((x2, j) => j !== i && x2.ms < Math.min(S[j].ms, 0.75 * targetMs) - 8)) continue;
+            const sc = Math.abs(t2 - TT); if (!best || sc < best.sc) best = { sc, map, o, k: c + "," + cr + ch + (dx ? (dx > 0 ? "+" : "") + dx : ""), S2, t2 };
+            if (sc <= 0.15 * TT) break; }
+          if ((best && best.sc <= 0.15 * TT) || seen.size > 20) break; }
+        if ((best && best.sc <= 0.15 * TT) || seen.size > 20) break; }
+      if (ENV.KNOBDBG) console.error("loose", i, sg, "player", s.e, s.l, "->", best && best.S2[i].e, best && best.S2[i].l, best && best.k);
+      if (best) { r.map = best.map; r.offsets = best.o; S = best.S2; tuned.push([+r.presses[i].toFixed(2), sg < 0 ? "early" : "late", "loose " + best.k, 0, n, sg > 0 ? S[i].l : S[i].e]); } } }
+  if (tuned.length !== (r.tuned || []).length) { r.tuned = tuned; const c = q(r); if (c.path) r.path = c.path; } }
+function tuneRounds(key, r, LC, targetMs, speed = 1) {
   const map0 = r.map, off0 = r.offsets, path0 = r.path, pw = r.presses.every(p => !Array.isArray(p)) ? playerWins(key, r) : null, skip = new Set();
   for (let round = 0; round < 3; round++) {
     tuneOnce(key, r, LC, targetMs, speed, skip);
