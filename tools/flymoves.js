@@ -121,7 +121,7 @@ if (require.main === module) {
   const { GD, readGdlvl } = require("./io.js"), OUT = arg("out", path.join(ROOT, "local", "flymoves"));
   fs.mkdirSync(OUT, { recursive: true }); const res = path.join(OUT, "results.jsonl"); fs.writeFileSync(res, "");
   const all = [], stars = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10, 11: 10, 12: 10, 13: 10, 14: 10, 15: 10, 16: 9, 17: 9, 18: 10, 19: 10, 20: 10, 21: 10, 22: 10 };
-  const grp = r => r.src.startsWith("gen") ? `ours ${r.mode} ${r.tier}` : r.level ? `mains ${r.mode} ${r.stars <= 5 ? "1-5*" : r.stars <= 9 ? "6-9*" : "10*"}` : `levels ${r.mode}`;
+  const grp = r => r.src.startsWith("gen") ? `ours ${r.type ? r.type + " " : ""}${r.mode} ${r.tier}` : r.level ? `mains ${r.mode} ${r.stars <= 5 ? "1-5*" : r.stars <= 9 ? "6-9*" : "10*"}` : `levels ${r.mode}`;
   const flush = () => { const g = {}; for (const r of all) (g[grp(r)] = g[grp(r)] || []).push(r);
     const keys = Object.keys(g).sort(); const G = {}; for (const k of keys) G[k] = g[k];
     fs.writeFileSync(path.join(OUT, "summary.md"), `# Ship / ufo moves: ${all.length} stretches, ${new Date().toISOString().slice(0, 16)} UTC\n\nShare of flown time per move.\n\n${table(G)}\n`); return G; };
