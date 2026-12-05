@@ -172,7 +172,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 139. [thrown] needs portalflat -- 0: 0% of 22277 seeds; my-mwz8kaem 1%, my-mwz1s7po 1%, my-mwzejbmf 1%
 140. [thrown] empty corridor -- 0: 0% of 22277 seeds; fly 0%
 ```
-(2026-12-05 19:45 UTC, `node tools/genissues.js write`)
+(2026-12-05 19:46 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)
