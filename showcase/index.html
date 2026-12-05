@@ -161,6 +161,8 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 .rel .lv{border:1px solid var(--line,#3334);border-radius:12px;overflow:hidden;background:var(--card,transparent)}
 .rel .lv img,.rel .lv video{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#0003}
 .rel .lv div{padding:10px 12px}.rel .lv b{display:block}.rel .lv .meta{margin:4px 0 0}
+.rel .lv .wiptag{display:inline-block;font-size:.7em;font-weight:700;padding:1px 6px;margin-left:6px;border-radius:6px;background:var(--ember,#ff9a3c);color:#2a1100;vertical-align:middle}
+.rel .lv .yt{font-size:.86em;white-space:nowrap}
 .rel .lv.soon{border-style:dashed}.rel .lv.soon .ph{aspect-ratio:16/9;display:grid;place-items:center;color:var(--mute)}
 .rel button,.play button.listid{margin-top:8px;font:inherit;font-size:13px;padding:4px 10px;border-radius:8px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer}
 .topsig{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;margin:0 0 18px}
@@ -214,7 +216,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 
 <section class="band play" id="play"><div class="wrap">
   <h2>Just go play these levels first</h2>
-  <p class="lead">Five levels made with the workbench, each on one idea. Search the name or ID in GD's online levels: all five are up. Or get all five at once: the GD list <b>GDWB evgiz0r</b>, list ID <b class="id" style="display:inline">2794901</b> <button class="listid" data-id="2794901">copy list ID</button> (search the ID in GD's Lists).</p>
+  <p class="lead">Six levels made by evgiz0r with the workbench, each on one idea, all up: search the name or ID in GD's online levels. The two newest come with a video of Evgeni’s own clear; the last two are still being worked on (WIP). Five of them are also in the GD list <b>GDWB evgiz0r</b>, list ID <b class="id" style="display:inline">2794901</b> <button class="listid" data-id="2794901">copy list ID</button> (search the ID in GD's Lists).</p>
   <div class="rel" id="rel"></div>
 </div></section>
 
@@ -320,12 +322,13 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 // released levels: the catalogue grows each time Evgeni publishes one on the server or shares it (2026-11-29)
 // the 5 release levels (knowledge/release_levels.json: upload name, what it is); id once it is on the server
 const REL=[
- {name:"ThroughHell GDWB",what:"Short Hellgate · normal level",img:"img/rel/hellgate.jpg",clip:"clips/hellgate.mp4",id:"153375120",news:"v5.15: a new world every 2 bars, the end sign after the play, no black gaps between looks"},
- {name:"HouseAdventure GDWB",what:"Cat and TV · 3D story level",img:"img/rel/cat_tv.jpg",clip:"clips/cat_tv.mp4",id:"153374442",news:"round 14: the song straight through, three coins, a game on the computer's own screen at the end"},
- {name:"TowerOfSkill GDWB",what:"Tower climb · Glorious Morning 2",img:"img/rel/tower.jpg",clip:"clips/tower.mp4",id:"153375338",news:"v20: three floors, each a tier harder, mixed modes, lives, a summit with a trophy"},
+ {name:"Snow Games",what:"Ski run · top-down 3D on the snow",img:"img/rel/snow.jpg",clip:"clips/snow.mp4",id:"153471009",yt:"https://youtu.be/skhWr79Ruqc",news:"new: a skier down a 3D slope past flags and a cheering crowd, built in our layout editor"},
+ {name:"HouseAdventure GDWB",what:"Cat and TV · 3D story level",img:"img/rel/cat_tv.jpg",clip:"clips/cat_tv.mp4",id:"153374442",yt:"https://youtu.be/9DMj5XLjdL8",news:"the song straight through, three coins, a game on the computer's own screen at the end"},
  {name:"BoringAuto GDWB",what:"Highscore · auto level",img:"img/rel/highscore.jpg",clip:"clips/highscore.mp4",id:"153319802",news:"v9: pong, tetris, snake and a live equalizer, a score that keeps climbing"},
- {name:"FamilyGuard GDWB",what:"Sword and laser · story level",img:"img/rel/sword.jpg",clip:"clips/sword.mp4",id:"153374554",news:"v7: boss HP bars, ghosts with auras and glowing eyes, hidden end portals"}];
-document.getElementById("rel").innerHTML=REL.map(l=>`<div class="lv${l.id?"":" soon"}">${l.clip?`<video src="${l.clip}" poster="${l.img}" autoplay muted loop playsinline preload="metadata" aria-label="A few seconds of ${l.name}"></video>`:`<img src="${l.img}" alt="A frame of ${l.name}" loading="lazy">`}<div><b>${l.name}</b><span class="meta">${l.what}</span>${l.news?`<span class="news">${l.news}</span>`:""}<br>${l.id?`<span class="meta">ID <b class="id" style="display:inline">${l.id}</b></span> <button data-id="${l.id}">copy ID</button>`:`<span class="meta">waiting for upload${l.note?" · "+l.note:""}</span>`}</div></div>`).join("");
+ {name:"FamilyGuard GDWB",what:"Sword and laser · story level",img:"img/rel/sword.jpg",clip:"clips/sword.mp4",id:"153374554",news:"v7: boss HP bars, ghosts with auras and glowing eyes, hidden end portals"},
+ {name:"ThroughHell GDWB",what:"Short Hellgate · normal level",img:"img/rel/hellgate.jpg",clip:"clips/hellgate.mp4",id:"153375120",wip:true,news:"a new world every 2 bars; being rebuilt on the new generators"},
+ {name:"TowerOfSkill GDWB",what:"Tower climb · Glorious Morning 2",img:"img/rel/tower.jpg",clip:"clips/tower.mp4",id:"153375338",wip:true,news:"three floors, each a tier harder, lives, a trophy at the top; being rebuilt on the new generators"}];
+document.getElementById("rel").innerHTML=REL.map(l=>`<div class="lv${l.id?"":" soon"}">${l.clip?`<video src="${l.clip}" poster="${l.img}" autoplay muted loop playsinline preload="metadata" aria-label="A few seconds of ${l.name}"></video>`:`<img src="${l.img}" alt="A frame of ${l.name}" loading="lazy">`}<div><b>${l.name}${l.wip?` <span class="wiptag">WIP</span>`:""}</b><span class="meta">${l.what}</span>${l.news?`<span class="news">${l.news}</span>`:""}<br>${l.id?`<span class="meta">ID <b class="id" style="display:inline">${l.id}</b></span> <button data-id="${l.id}">copy ID</button>${l.yt?` <a class="yt" href="${l.yt}" target="_blank" rel="noopener">▶ watch Evgeni’s clear</a>`:""}`:`<span class="meta">waiting for upload${l.note?" · "+l.note:""}</span>`}</div></div>`).join("");
 document.getElementById("play").addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(!b)return;const was=b.classList.contains("listid")?"copy list ID":"copy ID";try{navigator.clipboard.writeText(b.dataset.id);b.textContent="copied ✓"}catch(x){b.textContent=b.dataset.id}setTimeout(()=>b.textContent=was,1500)});
 </script>
 <script src="gens.js"></script>
