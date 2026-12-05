@@ -722,3 +722,16 @@ none of which the test reads. Profiled (one robot piece at extreme, 113 s): 70-7
   (6 s). A timed-out solve counts as "not proven needed": no orb there (the page's rule).
 - Robot extreme 113 s -> 6 s, robot hard ~11 -> 9 s, flappy 10.5 -> 6.7 s, staircase 9.4 -> 7.6 s (one seed each, cloud, 4 cores
   shared with a sweep). Orbs per section before / after: GENERATOR_ISSUES.md "Layout stats".
+
+## GDLM 110's hour: section generation, run one at a time (2026-12-05, 94 s Hellgate, 8 sections, cold, --jobs 4, pure)
+Evgeni: "1 hour yeah? hmm". The time table of the pure rebuild (`"pure": true`, no deco) on the cloud's 4 cores:
+- align pass 1 (gencache warm from a killed run): sections 299 s, of it generation 271 s (584 generator calls).
+- align pass 2 (new leads = every piece new): sections 1517 s, of it **generation 1442 s (555 calls, ~2.6 s each)**;
+  the solver checks of new maps only 40 s (164, these run on 4 jobs), seed scores 24 s.
+- pass 3 and the knob build cost the same again; make + the checks come after.
+So ~95% of a pass is `sectiongen.make`, called one seed after another in typebuild's seed pool (rankSeeds: 16 seeds a
+section, genBoth also re-generates to aim the entry row), while `--jobs` only spreads the solver checks.
+Next wins, in order: (1) generate the seed pool in `--jobs` worker processes (prefetch each seed's first call into
+tools/gencache.js, the serial loop then hits the cache: ~3.5x on 4 cores); (2) stop the align passes when a pass is not
+better than the best so far (pass 2 here was worse, worst 4.3 columns off the beat, and pass 3 still ran); (3) a
+smaller pool (`seedPool`) once the generators pass on the first try (GENERATOR_ISSUES "Right the first time").

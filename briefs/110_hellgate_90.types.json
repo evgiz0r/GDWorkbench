@@ -25,6 +25,7 @@
  "indicator": "spark",
  "indicators": false,
  "session": "hellgate-90",
+ "pure": true,
  "sections": [
   {
    "mode": "cube-ud",
