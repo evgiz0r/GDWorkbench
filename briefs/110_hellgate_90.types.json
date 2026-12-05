@@ -14,7 +14,7 @@
   88
  ],
  "marksOnly": true,
- "split": 13.5,
+ "split": 15,
  "tier": "Normal",
  "seed": 104,
  "looks": {
@@ -29,64 +29,46 @@
   {
    "mode": "cube-ud",
    "tier": "normal",
-   "modeB": "ship",
-   "why": "1.1-14.8 s opening, split at 7.7: reverse cube then ship (one mode per section (Evgeni 2026-12-01), Normal-Hard, harder only on the big releases (41, 88))",
-   "speed": "1x"
+   "speed": "1x",
+   "why": "1.1-16 s opening to his first transition (one long section, Evgeni 12-05: short sections are not sections)"
   },
   {
    "mode": "ball",
    "tier": "hard",
-   "why": "14.8-24.7 s: at normal the ball is free (his v5.6 note); hard = the timed ball",
-   "speed": "1x"
-  },
-  {
-   "mode": "robot",
-   "tier": "normal",
-   "why": "24.7-28 s: 2 bars into his boom at 28",
-   "speed": "1x"
+   "speed": "1x",
+   "why": "16-28 s to his boom at 28; hard = the timed ball"
   },
   {
    "mode": "wave",
    "tier": "normal",
-   "why": "28-37.9 s: his build 28-41",
-   "speed": "1x"
-  },
-  {
-   "mode": "cube",
-   "tier": "normal",
-   "speed": "2x",
-   "why": "37.9-41.2 s: the fast build-up into the 41 s release (as GDLM 101)"
+   "speed": "1x",
+   "why": "28-41 s: his build 28-41"
   },
   {
    "mode": "spider",
    "tier": "hard",
    "speed": "2x",
-   "why": "41.2-51.6 s: his VERY big release at 41: energetic speed change, the one harder stretch"
-  },
-  {
-   "mode": "cube",
-   "tier": "normal",
-   "why": "51.6-54.5 s: breath before the 54 s change",
-   "speed": "1x"
+   "why": "41-54 s: his VERY big release at 41, energetic speed change"
   },
   {
    "mode": "ufo",
    "tier": "normal",
-   "why": "54.5-66.9 s: his change at 54",
-   "speed": "1x"
+   "speed": "1x",
+   "why": "54-67 s: his change at 54"
   },
   {
    "mode": "ship",
    "tier": "normal",
    "modeB": "robot",
-   "why": "66.9-88 s: his long break, calm ship then robot",
-   "speed": "1x"
+   "speed": "1x",
+   "why": "67-88 s: his long break, calm ship then robot (21 s, split in two); the robot always with upside-down stretches (reverseB, Evgeni 12-05: 'lacking reverse in the robot')",
+   "reverseB": 1
   },
   {
    "mode": "ball",
    "tier": "hard",
    "speed": "2x",
-   "why": "88-94.6 s: his build 88-94 to the end; the second big release, fast"
+   "why": "88-94.6 s: his build to the drop, fast"
   }
  ],
  "marksWhy": "Evgeni's marks by ear (knowledge/song_notes/hellgate_marks.json): boom 28, build 28-41, very big release 41, change 54, break 67-88, build 88-94, calm 94",
@@ -98,7 +80,9 @@
    88
   ]
  },
- "notes": "Coordinator 2026-12-05 for Evgeni: a Hellgate layout about 1:30, ending at a song drop, latest generators, Normal-Hard with harder only on big releases, one mode per section. Cut: the level ends at 94.6 s where the 88-94 build stops and the song drops into its calm part.",
+ "notes": "Coordinator 2026-12-05 for Evgeni: a Hellgate layout about 1:30, ending at a song drop, latest generators, Normal-Hard with harder only on big releases, one mode per section. Cut: the level ends at 94.6 s where the 88-94 build stops and the song drops into its calm part. v3 (Evgeni 2026-12-05 20:33 local): fewer, longer sections -- one per stretch between his marks (7, the 21 s break split in two), no 3 s pieces.",
  "reuseSong": true,
- "reuseWhy": "Hellgate made again on its own song"
+ "reuseWhy": "Hellgate made again on its own song",
+ "builds": false,
+ "buildsWhy": "no separate 3 s build-up sections before the drops (Evgeni 2026-12-05: 'some sections are way too short, its probably better making 1 long section')"
 }
