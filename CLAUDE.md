@@ -930,6 +930,8 @@ Confirmed:
   them (GDLM 85). The sim does not model it yet (open). LIVES.md "v7".
 - A trigger SPAWNED into a group a toggle switched off does nothing (GDLM 104 v2, 2026-12-04: a 1912 random's spawn-only
   link in an off group never fired, so floor 2 never picked). lib/physics.js skips it since then. RANDOM_LAYOUTS.md.
+- Random 1912 chains with spawn-only links and spawn-only pickups (62) work, and persistent items keep a rolled layout
+  through respawns (GDLM 104 v3, 2026-12-05). Open: two fresh loads both rolled the same tower. RANDOM_LAYOUTS.md.
 - A respawn teleport replays the shakes (1520) it jumps over (Evgeni, the tower: "the level shaking"): tools/lives.js add puts
   them in a group per checkpoint span that tp_k switches off first (`lives.js noshake <level>` for a finished one). LIVES.md.
 - Group ids stop at 9999: a trigger aimed at a group past 9999 does nothing in GD (Hellgate lives v7, 2026-11-30: its HUD

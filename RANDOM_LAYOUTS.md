@@ -26,8 +26,8 @@ again. Routes are remembered per ROOM, not per level, and composed by the code.
 |---|---|---|
 | store the pick | persistent item 3641 (491 = 1), one per slot | survives a classic restart: CONFIRMED (GDLM 87) |
 | roll only on a fresh run | instant count 1811: P_s == 0 -> roll group ON | CONFIRMED (lives lane) |
-| the roll | random 1912 chain: link j at 100/(K-j+1) % -> pick j, else the next link (K=3: 33.3 %, then 50 %) | 1912 keys CONFIRMED (GDLM 82); spawned links (62) not yet seen in GD |
-| write it | pickup 1817 P_s += v, spawn-only (62 = 1) | pickup CONFIRMED; spawn-only pickup unchecked |
+| the roll | random 1912 chain: link j at 100/(K-j+1) % -> pick j, else the next link (K=3: 33.3 %, then 50 %) | 1912 keys CONFIRMED (GDLM 82); spawned links (62) CONFIRMED (GDLM 104 v3) |
+| write it | pickup 1817 P_s += v, spawn-only (62 = 1) | pickup and spawn-only pickup CONFIRMED (GDLM 104 v3) |
 | open the room | instant count P_s == v -> door_s_v ON (K teleport stacks 2902 in the door, only the run's is on) and room_s_v ON | toggled 2902 CONFIRMED (GDLM 87) |
 | keep the other rooms quiet | every trigger of room v (colour, alpha, camera, song, effects, its markers) carries group room_s_v, OFF unless picked | needed: a forward teleport FIRES the x triggers it jumps over (CONFIRMED, GDLM 87) and x triggers fire whatever the y |
 | leave the room | its own always-on door (2902) to the next slot's way in | as the tower today |
@@ -126,3 +126,5 @@ floors 630 units apart; lane ~800 objects; ending ~600.
   the viewer's layout picker, per-room solutions in tools/solutions.js.
 
 - v2 lab in GD (2026-12-04): floor 1 picked from the first attempt; floor 2 never did. The lane had toggled the chain's spawn-only links off, and GD ignores a spawn into an off group. Fixed (links stay on); the sim models the rule now. v3 lab ready.
+
+- v3 lab in GD (2026-12-05): everything as the sim says -- both floors roll on attempt 1, the run keeps its rooms through respawns, the tower number shows (7), the end reset clears. Open: two fresh plays both rolled 7. If GD's random draws the same on every fresh load, every first run is the same tower and the variety only comes after a clear or a game over (reset -> a new roll in the same session). One more play tells.
