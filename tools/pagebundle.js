@@ -18,7 +18,7 @@ function orbTable() { try { return JSON.parse(fs.readFileSync(path.join(__dirnam
 const factory = src => "function (module, exports, require) {\n" + src.replace(/^#!.*\n/, "").replace(/^"use strict";/m, "") + "\n}";
 
 function sectionGen(o = {}) {
-  const mods = { "./corridorroom.js": T("corridorroom.js"), "./blockers.js": T("blockers.js") };
+  const mods = { "./corridorroom.js": T("corridorroom.js"), "./blockers.js": T("blockers.js"), "./shipmoves.js": T("shipmoves.js") };
   return `window.SectionGen = (function () {
   const FACT = {${Object.entries(mods).map(([k, s]) => JSON.stringify(k) + ": " + factory(s)).join(",\n")}}, CACHE = {};
   ${gridSrc()}
