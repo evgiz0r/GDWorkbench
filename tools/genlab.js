@@ -26,7 +26,7 @@ function types() {
   const SG = require("./sectiongen.js"), LS = require("./layoutsections.js"), names = {};
   for (const z of LS.SECTIONS) names[z.key] = z.name;
   let ratings = {}; try { ratings = JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "gen_ratings.json"), "utf8")); } catch (e) {}
-  return SG.KEYS.filter(k => !HIDDEN.includes(k)).map(k => ({ key: k, name: names[k] || k, concept: SG.CONCEPT[k] || "", rating: ratings[k] ? ratings[k].score : null }));
+  return SG.KEYS.filter(k => !HIDDEN.includes(k)).map(k => ({ key: k, name: names[k] || { shipmoves: "ship moves (new)" }[k] || k, concept: SG.CONCEPT[k] || "", rating: ratings[k] ? ratings[k].score : null }));
 }
 // what the logs say about each generator today
 function health() {

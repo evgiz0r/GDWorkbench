@@ -172,7 +172,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 139. [thrown] needs portalflat -- 0: 0% of 22277 seeds; my-mwz8kaem 1%, my-mwz1s7po 1%, my-mwzejbmf 1%
 140. [thrown] empty corridor -- 0: 0% of 22277 seeds; fly 0%
 ```
-(2026-12-05 19:46 UTC, `node tools/genissues.js write`)
+(2026-12-05 20:01 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)
@@ -257,6 +257,34 @@ die in the ship on today's physics.
 **Next:** a ship section built from moves, presses first (the proposal Evgeni agreed to, 2026-12-05): weave, saw gate,
 pad / orb kick, flip pass, mini squeeze, a gate that opens on the beat, a room with one exit. 3-5 moves on the bars, and
 neighbours differ. The check is flymoves' distinct moves per stretch and its shares against the mains' row of the tier.
+
+**Built: `GEN.shipmoves` (tools/shipmoves.js), round 1, 2026-12-05.** A ship section of 3-5 moves drawn by tier (neighbours
+differ; mini and flip from normal up):
+- weave (pillars from the roof and the floor in turn), window (a wall with one gap, a saw over the dip at hard+), room (saws
+  to steer round, a wall with its one exit), tunnel (walls hugging a bending flight), mini (mini portal `I` in a wall, a mini
+  tunnel the big ship would not fit, normal portal `S` out), flip (`G` wall, pillars flown upside down, `N` wall).
+- How: the moves give waypoints; a small controller flies the planner's ship (mini and gravity included) through them, holds
+  ending on the beats. The plan is then REPLAYED in the real physics on a map with only the entry floor and the portals
+  (layoutcheck in node, the page's replayer in the layout lab), and every wall is built round that true flight with the
+  tier's margin. So the planned presses clear the piece by construction: 40 of 40 pieces (easy-extreme) cleared on the first
+  seed (it was 14 of 40 with the planner's own flight, which drifts after a gravity or size portal).
+- Map letters `I` (mini portal 101) and `S` (normal-size portal 99) in lib/planreplay.js and tools/designthemes.js.
+- Test `node tests/shipmoves.js`.
+
+| flymoves, 6 seeds a tier | fly hard | shipmoves normal | shipmoves hard | shipmoves insane | mains ship 10* |
+|---|---|---|---|---|---|
+| kinds of move / stretch | 4 | 7 | 6 | 5 | 6-8 |
+| weave | 0% | 5% | 10% | 7% | 15% |
+| tunnel + zigzag | 3% | 6% | 10% | 4% | 11% |
+| flip | 2% | 11% | 11% | 12% | 12% |
+| flown small (mini) | 0 | 8% | 8% | 8% | 50% |
+| saw | 45% | 39% | 38% | 56% | 23% |
+| open + straight | 43% | 21% | 14% | 11% | 18% |
+
+**Open:** saws are still over the mains' share: most come from make()'s forcing pass (a saw where a press could be left
+out), so the moves themselves should force more of their presses. Not in typebuild yet: it waits for Evgeni's rating in the
+layout lab. Still to do: kick (pad / orb), the moving gate (needs move triggers in the map format), the ufo's moves, and
+mini in the other modes (g114 stays open).
 
 ## Free presses: the player's window (2026-12-05, g111 / g103; sectiongen loosePass)
 
