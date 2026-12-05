@@ -571,6 +571,17 @@ GD probe of the raised room (build acf66564, knowledge/labs/house_room2_probe_20
 
 GD probe of 25b (main 21295e85, knowledge/labs/house_room3_probe_20261204.jsonl): one ball, bolt into the screen, ending fine; the monitor whole from ~60.5 s (was 61.0), still cut 59.5-60.25 s; a faint square grid (~115 px) over the picture at 64.0-64.5 s. Round 25c: the pan starts 0.6 s earlier (desk - 0.8, 2 s long), and the dark fade tiles round the monitor butt with no overlap (depth3d `tiles(..., lap)`: a 0.3 overlap is drawn twice at partial alpha, the grid).
 
+### Round 26 (2026-12-05): a held / early press on table 2, a held button into the ball
+
+Evgeni: "sometimes in houseadventure if i hold at the start the cube glitches" and "the ball also glitches in the last transition
+now starting from the top". (1) Table 2's height lock fired with its preview at 5.2 s, 0.08 s before a planned jump: a button
+held from the start (or bouncing) through it left the drawn cube 89 units under the lane for the whole table. depth3d now fires a
+station's lock at the level's start whenever the replayed route is back on the start's ground at the lock (scenes/depth.js passes
+`yOf`, even from a held route), else at the latest moment with LOCK_CALM (0.35 s) of ground ahead. tools/holdstart.js now also
+holds THROUGH each lock in the first 20 s and moves each press just after a lock up to 0.35 s early (FAIL); it found this one.
+(2) A button held from the ship into the ball portal is GD's first ball flip, so the ball rolled in on the roof (portalpress OFF):
+a normal-gravity column at 45.75 s puts it back on the floor before the room shows.
+
 ## Snow Games: the 3D sketch (2026-12-03)
 
 Evgeni's idea (2026-12-03): a 3D "snow games" level in four events, sketched first "to see how the 3d feels".
@@ -791,6 +802,10 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
 - People's depth: the darker side copy now steps sideways (SIDE_D 2.5 along x, one copy), not back along y, which drew a second head.
 - The level ends right after the jump: the lane and every trigger / camera aim past the finish + 0.3 s are cut (`END_AFTER` 2.55 s
   past the hand-off): the finish at 42.8 s, the level 43.3 s (was ~45 s of bare snow).
+
+- Gate names (Evgeni 2026-12-05: "lets add 'Ball, Wave, Ship' in the section gates"): the ball, wave and ship gates carry their
+  mode's name in its colour on a word plate over the icon plate (lib/snow3d.js `MODE_WORD` / `WORD`, text scale 0.65 so it reads at
+  zoom 0.75; snowgd.js and the editor's GD view draw the same). +9 objects (38,717).
 
 #### The skier's body, skis and end sign (2026-12-04, evening)
 - Finish judges (Evgeni 2026-12-04): three judges behind a table in the field past the finish, a bit above GG; at the top of the jump

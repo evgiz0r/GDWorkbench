@@ -229,7 +229,9 @@ function build(file, o = {}) {
       for (const q of [-1, 1]) UP(211, x, y, q * 3, c + d * 3, o(10 / B, 3 / B, { ch: cc, zo: zo + 1, rot: ROT + q * d * 45 })); }
     else if (m === "cube" || m === "robot") UP(211, x, y, 0, c, o(12 / B, 12 / B, { ch: cc, zo: zo + 1 }));
     else if (/^s\d/.test(m)) { const n = Math.max(1, +m.slice(1)); for (let i = 0; i < n; i++) for (const q of [-1, 1]) UP(211, x, y, (i - (n - 1) / 2) * 4, c + q * 2.5, o(6 / B, 1.8 / B, { ch: cc, zo: zo + 1, rot: ROT + q * 45 })); }   // a speed: n chevrons (lib/snow3d.js)
-    else UP(497, x, y, 0, c, o(0.28, 0.2, { ch: cc, zo: zo + 1 })); };
+    else UP(497, x, y, 0, c, o(0.28, 0.2, { ch: cc, zo: zo + 1 }))
+    if (S3.MODE_WORD[m]) { const W = S3.WORD, wy = c + W.dy; UP(211, x, y, 0, wy, o(W.w / B, W.h / B)); UP(211, x, y, 0, wy, o((W.w - 4) / B, (W.h - 4) / B, { ch: ch.plate, zo: zo + 1 }));   // the mode's name on a word plate (lib/snow3d.js MODE_WORD)
+      out.push(K.text(x + ox - wy * ZS, y + wy * ZC, S3.MODE_WORD[m], W.s, { ch: cc, z: "T4", zo: 1 })); } };
   const hexC = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const MCOL = { 12: [61, 255, 176], 13: [255, 138, 216], 47: [255, 91, 91], 111: [255, 177, 61], 660: [61, 216, 255], 745: [224, 224, 224], 1331: [180, 140, 255], 1933: [255, 225, 77], 10: [67, 180, 255], 11: [255, 210, 61] }, mch = {};
   const STK = S3.gateStacks(lv.objects, ob => S3.isGate(GD, ob));

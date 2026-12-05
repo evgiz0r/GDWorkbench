@@ -14,11 +14,14 @@ module.exports = function ({ spec, xOfT, header, objects, GD }) {
   // a route that holds the button through jumps (the solver's fewest presses: one press held over the whole table) bounces
   // all the time; a player taps, so its roll would be wrong -- then the guess below (a tap at each spike and pad) is used
   const longHold = ev => { for (let i = 0; i + 1 < ev.length; i++) if (ev[i].type === "press" && ev[i + 1].type === "release" && ev[i + 1].tick - ev[i].tick > 120) return true; return false; };
-  let air = null;
+  let air = null, yOf = null;   // yOf: the plan's height at a level second (depth3d fires its height locks by it)
   try {
     const fs = require("fs"), path2 = require("path"), out2 = path2.join(__dirname, "..", "..", "levels", spec.name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + ".gdlvl");
     if (fs.existsSync(out2)) { const sol = require("../solutions.js").get(require("../io.js").readGdlvl(out2).levelStr, true);
-      if (sol && sol.ok && sol.events && !longHold(sol.events)) { const r = GD.run(GD.makeWorld(objects, header), sol.events); air = D3.airOf(r.path); } }
+      if (sol && sol.events && sol.events.length) { const r = GD.run(GD.makeWorld(objects, header), sol.events), P = r.path;
+        // heights for the locks even from a held route (its ground is the same); the roll only from a tapped one
+        yOf = t => (P[Math.max(0, Math.min(P.length - 1, Math.round(t * 240)))] || {}).y;
+        if (sol.ok && !longHold(sol.events)) air = D3.airOf(P); } }
   } catch (e) { console.log("   depth3d: no saved route for the roll (" + e.message + ")"); }
   if (!air) { air = [];
     for (const o of objects) { const k = o.id === 8 ? "spike" : o.id === 35 ? "pad" : null; if (!k) continue; const t = tOfX(o.x); air.push(k === "pad" ? [t, t + 0.6] : [t - 0.21, t + 0.21]); } }
@@ -35,7 +38,7 @@ module.exports = function ({ spec, xOfT, header, objects, GD }) {
       s.table = Object.assign({}, s.table, { x: want[0] - got[0], y: want[1] - got[1] });
       s.inVel = D3.tableVel(prev.st, prev.st.t[1]);
     }
-    built.push({ st: D3.station(Object.assign({ xOfT, tOfX, objects, air }, s)), o: s });
+    built.push({ st: D3.station(Object.assign({ xOfT, tOfX, objects, air, yOf }, s)), o: s });
   }
   // the depth part covers the level to its end when its last station ends near it (nothing of the 2D level after it either)
   const xEnd = objects.reduce((m, o) => Math.max(m, o.x), 0), tEnd = tOfX(xEnd + 300), last = built[built.length - 1];

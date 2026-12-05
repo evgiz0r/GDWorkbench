@@ -133,3 +133,15 @@ tower regen" --out levels/gdlm_102_tower_regen.gdlvl`). His 2026-12-02 marks are
 still open from them: reverse play in long sections (g063), flat 5-block corridor ends at joins (g064), no-click time across
 joins (JOIN_GAP_S 1.2 not holding: 1.6-4.3 s seen on 103b). After the relayout: nakedsurf, clickdensity, freeclick, judge,
 then reply on his phone-viewer marks thread. Tower 102 rebuilt 2026-12-03 (naked floor 0.97 s) is in the viewer.
+
+## GDLM 110 hellgate 90 -- the first 1:34 (2026-12-05)
+
+Coordinator for Evgeni: a Hellgate layout about 1:30 to a drop, latest generators only, one mode per section, Normal-Hard with
+harder only on the big releases. Brief `briefs/110_hellgate_90.types.json`: song 1.1-94.6 s (it ends where his 88-94 build
+stops and the song drops into its calm part), his marks 16 / 28 / 41 / 54 / 67 / 88 as cuts, 12 sections: cube-ud, ship,
+ball (hard), robot, wave, 2x cube, 2x spider (hard, the 41 s release), cube, ufo, ship, robot, 2x ball (hard, the 88 s release).
+Built cold with `typebuild --run --jobs 4`: v1 67 min on main 695ddfd, v2 72 min on PR 574. Both clear in the sim; judge layout
+2.9 (v1) / 2.2 (v2): short 3 s build sections nearly empty, 10 s single-idea wave / ship corridors, walked mode portals, ship
+slides, a band roof with nothing drawn. Logged g092-g099 (GENERATOR_ISSUES.md), the generator thread works them; rebuild the
+same brief after its fixes (layout page `link:hellgate90`). Gotcha: a cloud build started with `nohup ... &` dies when the
+thread's turn ends; keep the turn alive (Bash run_in_background + waits) until it finishes.

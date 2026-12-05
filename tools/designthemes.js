@@ -134,73 +134,9 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
 // saw's drawn disc that reaches into a spike's triangle is scaled down to the room it has; two saws whose discs touch are
 // both scaled so they sit apart (a pit floor of small saws one a cell: 16 + 16 > 30). Not under 0.45 (then
 // tools/hazoverlap.js flags it). The hitbox shrinks with the scale, and the section checks build from this same list.
-function spikeTri(o) { const ex = o[3] || {}, s = +((ex.props || {})[32] || 1), cx = o[1] * 30 + 15 + (ex.dx || 0), cy = o[2] * 30 + 15 + (ex.dy || 0), up = Math.round(+(ex.rot || 0)) % 360 !== 180 ? 1 : -1;
-  return [[cx - 15 * s, cy - up * 15 * s], [cx + 15 * s, cy - up * 15 * s], [cx, cy + up * 15 * s]]; }
-function hazardsClear(objs) {
-  const saws = [], tris = [];
-  for (const o of objs) { if (SAW_VIS[o[0]]) saws.push(o); else if (o[0] === "spike") tris.push(spikeTri(o)); }
-  if (!saws.length) return objs;
-  const pos = o => { const ex = o[3] || {}; return [o[1] * 30 + 15 + (ex.dx || 0), o[2] * 30 + 15 + (ex.dy || 0)]; };
-  const scl = o => +(((o[3] || {}).props || {})[32] || 1), R = o => SAW_VIS[o[0]] * scl(o);
-  const setS = (o, s) => { o[3] = Object.assign({}, o[3] || {}); o[3].props = Object.assign({}, o[3].props || {}, { 32: String(+Math.max(0.45, s).toFixed(2)) }); };
-  // blocks as drawn (block and slope cells as squares) for the room a moved saw has
-  const blocks = objs.filter(o => o[0] === "block" || o[0] === "slope").map(o => [o[1] * 30, o[2] * 30]);
-  const toBlocks = (x, y) => { let m = Infinity; for (const [bx, by] of blocks) { if (Math.abs(bx + 15 - x) > 75 || Math.abs(by + 15 - y) > 75) continue;
-    m = Math.min(m, Math.hypot(Math.max(bx - x, 0, x - bx - 30), Math.max(by - y, 0, y - by - 30))); } return m; };
-  const toSpikes = (x, y) => { let m = Infinity; for (const T of tris) { if (Math.abs(T[2][0] - x) > 60 || Math.abs(T[2][1] - y) > 60) continue; m = Math.min(m, triDist(x, y, T)); } return m; };
-  for (const o of saws) { const [x, y] = pos(o), r = R(o), m = toSpikes(x, y); if (m >= r - 1) continue;
-    // on top of the spike it sits in (a saw stacked on a spike's tip): moved up off an upright one, down off a hanging one,
-    // as little as it takes, while it stays clear of blocks; else scaled to the room it has
-    const near = tris.filter(T => Math.abs(T[2][0] - x) < 30 && Math.abs(T[2][1] - y) < 45), up = near.some(T => T[2][1] > T[0][1]) ? 1 : near.length ? -1 : 0; let moved = false;
-    if (up) for (let k = 1; k <= 30; k++) { const y2 = y + up * k; if (toSpikes(x, y2) >= r - 1 && toBlocks(x, y2) >= r - 1) { o[3] = Object.assign({}, o[3] || {}, { dy: +(((o[3] || {}).dy || 0) + up * k).toFixed(1) }); moved = true; break; } }
-    if (!moved) setS(o, Math.min(scl(o), (m - 1) / SAW_VIS[o[0]])); }
-  // each saw by the tightest of its pairs, all from the sizes before this pass: a row of them comes out even
-  const f = saws.map(() => 1), P = saws.map(pos), R0 = saws.map(R);
-  for (let i = 0; i < saws.length; i++) for (let j = i + 1; j < saws.length; j++) { const d = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]);
-    if (d > 70 || R0[i] + R0[j] <= d - 1) continue; const k = Math.max(0, d - 1) / (R0[i] + R0[j]); f[i] = Math.min(f[i], k); f[j] = Math.min(f[j], k); }
-  saws.forEach((o, i) => { if (f[i] < 1) setS(o, scl(o) * f[i]); });
-  return objs; }
-// SAWS NEVER INSIDE A STRUCTURE (Evgeni 2026-11-30: "we have some saws inside structures. just put on top of the block if
-// possible, or scale it to the size so it doesnt overlap with the blocks ( by the generator )"): a saw whose drawn disc (its
-// hitbox / 0.75: 1706 ~29, 1707 ~16 units) reaches into a block cell is lifted to rest on the block when it sits on one (or
-// hangs under it), else scaled down (key 32, the hitbox scales with it) to the room it has, not under 0.45. The section
-// checks build from this same list, so a seed whose route the change touches is checked as it is drawn.
-// tools/sawblock.js checks a finished level.
-const SAW_VIS = { 1706: 21.6 / 0.75, 1707: 12 / 0.75 };
-// a point's distance to a triangle (0 inside): the slopes' solid half for sawsClear and tools/sawblock.js
-function triDist(x, y, T) {
-  const side = (a, b) => (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
-  const s0 = side(T[0], T[1]), s1 = side(T[1], T[2]), s2 = side(T[2], T[0]);
-  if ((s0 >= 0 && s1 >= 0 && s2 >= 0) || (s0 <= 0 && s1 <= 0 && s2 <= 0)) return 0;
-  let m = Infinity;
-  for (let i = 0; i < 3; i++) { const a = T[i], b = T[(i + 1) % 3], dx = b[0] - a[0], dy = b[1] - a[1];
-    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)));
-    m = Math.min(m, Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)); }
-  return m; }
-function sawsClear(MAP, SAMPLE) {
-  // slopes count as their solid half (GDLM 101 regen, Evgeni 2026-12-02: "saw merged into the structure" -- a small saw at a
-  // slope's foot, 5 units into it, that a blocks-only test passed; GENERATOR_ISSUES g040): the square corner of "/" is
-  // bottom-right, "\\" bottom-left, "7" top-right, "r" top-left (sectiongen DUAL_FLIP)
-  const H = MAP.length, ch = (c, r) => r >= 0 && r < H && c >= 0 ? (MAP[H - 1 - r] || "")[c] || "." : ".";
-  const CORNER = { "/": [1, 0], "\\": [0, 0], "7": [1, 1], "r": [0, 1] };
-  const blk = (c, r) => "#:".includes(ch(c, r)) || !!CORNER[ch(c, r)];
-  const dist = (x, y, c, r) => { const k = CORNER[ch(c, r)];
-    if (k) return triDist(x, y, [[c + k[0], r + k[1]], [c + 1 - k[0], r + k[1]], [c + k[0], r + 1 - k[1]]].map(([a, b]) => [a * 30, b * 30]));
-    const dx = Math.max(c * 30 - x, 0, x - (c + 1) * 30), dy = Math.max(r * 30 - y, 0, y - (r + 1) * 30); return Math.hypot(dx, dy); };
-  const room = (x, y, c0, r0) => { let m = Infinity; for (let c = c0 - 2; c <= c0 + 2; c++) for (let r = r0 - 2; r <= r0 + 2; r++) if (blk(c, r)) m = Math.min(m, dist(x, y, c, r)); return m; };
-  for (const e of SAMPLE) { const R = SAW_VIS[e[0]]; if (!R) continue;
-    const c = e[1], r = e[2], ex = e[3] = Object.assign({}, e[3] || {}), x = c * 30 + 15, y = r * 30 + 15 + (ex.dy || 0);
-    if (room(x, y, c, r) >= R - 1) continue;
-    // resting on the block under it (its centre on the block's top): lifted so the disc sits on it; hanging under one: lowered
-    const on = blk(c, r - 1) && y - r * 30 < R, under = blk(c, r + 1) && (r + 1) * 30 - y < R;
-    let best = { dy: ex.dy || 0, rm: room(x, y, c, r) };
-    for (const dy of (on ? [R + 0.5 - 15] : under ? [15 - R - 0.5] : []).concat([0])) { const rm = room(x, r * 30 + 15 + dy, c, r);
-      if (rm >= R - 1) { best = { dy, rm }; break; } if (rm > best.rm + 0.5) best = { dy, rm }; }   // else the cell's centre: the most room
-    ex.dy = +best.dy.toFixed(1);
-    const y2 = r * 30 + 15 + (ex.dy || 0), rm = room(x, y2, c, r);
-    if (rm < R - 1) ex.props = Object.assign({}, ex.props || {}, { 32: String(+Math.max(0.45, (rm - 1) / R).toFixed(2)) });
-  }
-  return SAMPLE; }
+// SAWS CLEAR (the code lives in lib/planreplay.js since 2026-12-04, so the page, lib/combo.js and the checks draw a piece the same)
+const DK = { block: "block", slope: "slope", spike: "spike" };
+const spikeTri = PR.spikeTri, hazardsClear = objs => PR.hazardsClear(objs, DK), SAW_VIS = PR.SAW_VIS, triDist = PR.triDist, sawsClear = PR.sawsClear;
 const SAMPLE = sampleOf(SCENE);
 // ON DEMAND (Evgeni 2026-11-27: "we will update the themes on demand dont want to burn updating the whole universe"): a
 // theme listed in knowledge/theme_scenes.json as "joined" plays the theme layout's sections joined
