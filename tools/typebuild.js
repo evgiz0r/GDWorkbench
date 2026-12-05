@@ -1211,6 +1211,9 @@ let build = function build(brief, o = {}) {
     spec.decochunk = Object.assign({ route: "auto" }, brief.decochunk || {}, { sections: spec.decochunk.sections });
     spec.objColour = spec.objColour || "auto";
   } else if (brief.decochunk) { spec.scene = "tools/scenes/decochunk.js"; spec.decochunk = Object.assign({ route: "auto" }, brief.decochunk); }
+  // PURE (Evgeni 2026-12-05: "lets do pure without deco"): brief "pure": true = the layout alone -- no structure deco, scene,
+  // effects, moments, indicators or signature; make.js then only solves, and the checks skip the deco / joint sheets
+  if (brief.pure) { spec.structures = false; delete spec.scene; delete spec.decochunk; spec.fx = []; spec.moments = []; spec.indicators = false; spec.signature = false; delete spec.palette; spec.pure = true; }
   PGs("step", "layout", "done", { note: `${Math.ceil(col)} columns, ${portals.length} portal walls`, now: "", next: "solve + deco (make.js)" });
   if (CORR && seamsFile && !o.dry) try { fs.writeFileSync(seamsFile, JSON.stringify({ brief: o.briefFile || null, out: seamOut.map(v => v ?? null) }) + "\n"); } catch (e) {}
   return { spec, report, map: mapW, parts, aligned, secTimes, ms: Date.now() - tBuild };
@@ -1396,10 +1399,10 @@ function runChecks(brief, run, PB, PG, pg, lv) {
   const sk = run(["tools/skips.js", lv], "skipped portals"), ou = run(["tools/outside.js", lv], "flown around"), iv = run(["tools/inview.js", lv], "in GD's view");
   // the deco sheet (Evgeni 2026-11-28: "do we do screenshots of deco on passes" -> "lets do 2 per section"): two frames
   // per song section after the deco pass, no route drawn, with the deco prompt for the visual judge (tools/visualjudge.js)
-  const ds = run(["tools/visualjudge.js", "shots", lv, "--sections"], "deco sheet"), sheets = (ds.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
+  const ds = brief.pure ? { stdout: "", status: 0 } : run(["tools/visualjudge.js", "shots", lv, "--sections"], "deco sheet"), sheets = (ds.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
   // the 3D joint sheet beside it (Evgeni: "the issues were with the 3d usually"): zoomed crops of seams, corners, edges
-  const jt = run(["tools/joints.js", lv, "--3d"], "3D joints"), jsheets = (jt.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
-  const geo = run(["tools/decogeom.js", lv], "deco geometry");
+  const jt = brief.pure ? { stdout: "" } : run(["tools/joints.js", lv, "--3d"], "3D joints"), jsheets = (jt.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
+  const geo = brief.pure ? { stdout: "" } : run(["tools/decogeom.js", lv], "deco geometry");
   fs.writeFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), (rep.stdout || "") + "Deco geometry: " + ((geo.stdout || "").split(/\r?\n/)[0] || "").replace(/^.*-> /, "") +
     "\n3D joint sheets: " + (jsheets.length ? jsheets.map(x => path.relative(ROOT, x.trim()).replace(/\\/g, "/")).join(", ") + "  -- judge: the prompt beside them, then visualjudge.js put " + lv + " <answer> --focus joints" : "none") + "\nSecret ways: " + (sk.stdout || "").trim() + "; " + (ou.stdout || "").trim() + "\nView: " + (iv.stdout || "").trim() +
     "\nDeco sheets (2 frames a section): " + (sheets.length ? sheets.map(x => path.relative(ROOT, x.trim()).replace(/\\/g, "/")).join(", ") + "  -- judge: node tools/visualjudge.js review " + lv + " --sections" : "none (" + (ds.status ? "failed" : "no sections") + ")") + "\n");
