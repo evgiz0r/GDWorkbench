@@ -200,6 +200,14 @@ before the next portal", "we want the portal after the last hazard") and 37.2 s 
 - **Open:** across still over the 1.2 s rule on 2 of 3 (a 0.79 s empty end of a closecube piece, a 0.44 s empty start); the
   pieces' own empty ends are the generators' (each section ending in its last jump). Check on the next GDLM 110 build with
   `node tools/joinparts.js levels/gdlm_110_hellgate_90.gdlvl` and clickdensity JOIN.
+- **GDLM 110 v3 (2026-12-05):** joins 6-13 columns (joinparts on the handed-over route: ball -> wave 13, ship -> robot 12,
+  ufo -> ship 11, cube -> ball 10). typebuild now logs each join's parts (`join before sN: 12 columns (lead L, core C, tail T)`,
+  and a climb with its rows); a dry build of the brief: lead 1-6 (the flat lead FLEX adds to put the portal on the beat: 2 and
+  5), core 3-8 (lib/scenejoin.js ramps between the two floors: ufo -> ship 8, ship -> robot 7, ball -> wave 6), tail 3. Fixed:
+  the ship's v3 seed came from the random-entry third of seeds, so its join climbed 2 x rows + 2 columns; a flying section
+  (ship / ufo / wave / swing) now aims every seed at the exit door. **Open, the next join work:** the cores are floor ramps
+  because typebuild joins boxes at their own floor heights -- use lib/combo.js's lego doors (each box raised / levelled to the
+  door) so a core is a wall; and the beat's flat lead (up to FLEX 5 columns) should come from the section's own length.
 
 ## Jumps into tight spots (2026-12-05, g112; tools/winspread.js)
 
