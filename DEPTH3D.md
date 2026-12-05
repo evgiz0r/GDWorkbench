@@ -571,6 +571,17 @@ GD probe of the raised room (build acf66564, knowledge/labs/house_room2_probe_20
 
 GD probe of 25b (main 21295e85, knowledge/labs/house_room3_probe_20261204.jsonl): one ball, bolt into the screen, ending fine; the monitor whole from ~60.5 s (was 61.0), still cut 59.5-60.25 s; a faint square grid (~115 px) over the picture at 64.0-64.5 s. Round 25c: the pan starts 0.6 s earlier (desk - 0.8, 2 s long), and the dark fade tiles round the monitor butt with no overlap (depth3d `tiles(..., lap)`: a 0.3 overlap is drawn twice at partial alpha, the grid).
 
+### Round 26 (2026-12-05): a held / early press on table 2, a held button into the ball
+
+Evgeni: "sometimes in houseadventure if i hold at the start the cube glitches" and "the ball also glitches in the last transition
+now starting from the top". (1) Table 2's height lock fired with its preview at 5.2 s, 0.08 s before a planned jump: a button
+held from the start (or bouncing) through it left the drawn cube 89 units under the lane for the whole table. depth3d now fires a
+station's lock at the level's start whenever the replayed route is back on the start's ground at the lock (scenes/depth.js passes
+`yOf`, even from a held route), else at the latest moment with LOCK_CALM (0.35 s) of ground ahead. tools/holdstart.js now also
+holds THROUGH each lock in the first 20 s and moves each press just after a lock up to 0.35 s early (FAIL); it found this one.
+(2) A button held from the ship into the ball portal is GD's first ball flip, so the ball rolled in on the roof (portalpress OFF):
+a normal-gravity column at 45.75 s puts it back on the floor before the room shows.
+
 ## Snow Games: the 3D sketch (2026-12-03)
 
 Evgeni's idea (2026-12-03): a 3D "snow games" level in four events, sketched first "to see how the 3d feels".
@@ -652,6 +663,8 @@ columns. `node tools/make.js specs/snow_games.json` solves it: 45 s, 39 presses,
 levels/snow_games.gdlvl --key snowgames` (`link:snowlayout`).
 
 ### The Snow Games editor: one page, the layout editor with the 3D view on top (2026-12-03)
+
+**Shared 2026-12-04: "Snow Games" online ID 153471009** (v1, commit a636089b / PR 566, 38,708 objects; Evgeni: "looks good for v1"). A re-share updates the same ID (install.js keeps it).
 
 **In GD: `tools/snowgd.js`** (2026-12-04) builds the 3D look into the level (snow lane, banks, flag poles, crash boards, a skier locked to the player, a 6 degree tilt from frame 1 behind a white start cover, a static camera chain on the lane's middle). Evgeni: views of the gameplay must be doable in GD (PREFERENCES.md); the editor's 3D view should be moved onto what snowgd.js does, not the other way round.
 
@@ -763,7 +776,7 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
 - **Ending** (tools/snowgd.js `ending()`, on by default, `--no-ending` = off; Evgeni's sketch: "up a ramp, flips, land through a finish"):
   the presses stop right after the last hazard (40.54 s); an ending skier locked to his x only takes over, so nothing he presses shows
   or matters (sim: route, held, tapped all clear). It glides to the lane's middle, rides a snow wedge (ice-blue near face, red lip),
-  jumps with a full flip over its shadow, lands and skis over a chequered line with FINISH painted on the snow and a chequered flag pole
+  jumps with a full flip over its shadow, lands and skis over a chequered line with GG painted on the snow and a chequered flag pole
   at each lane edge (an arch across the run is edge-on from above). Level 43.9 s.
 - **Ski marks** (tools/skitrail.js `tracks`, on by default, `--trail off`): the trail lab in GD (LABS.md) showed only the free,
   long-lived "trail" emitter leaves a line along the path he really flies; spray and grouped spray read as faint puffs, and a
@@ -791,9 +804,21 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   past the hand-off): the finish at 42.8 s, the level 43.3 s (was ~45 s of bare snow).
 
 #### The skier's body, skis and end sign (2026-12-04, evening)
-- Skis: the Follow rotate (1346) fires at 2.5 s (at x0 - 20, the first frame, GD turned the skis at once: "it starts wrong on frame 1");
-  through the cube run-up F rides the player (901, no turn) and the Advanced Follow (3016) starts only at the first mode gate
-  (Evgeni: "in the beginning in the cube, if i just jump the skis sometimes go crazy").
+- Finish judges (Evgeni 2026-12-04): three judges behind a table in the field past the finish, a bit above GG; at the top of the jump
+  their cards rise and each shows 9.0 .. 10.0 picked in GD on every attempt (a chain of random triggers 1912, value k with
+  1 / (11 - k)). FLORA_STEP 18 -> 20 paid for them; it still went in at 40,084, so 20 -> 23 (38,708). snowgd.js now prints the whole count and fails over levelbudget MARGIN_OBJ 39,500. The mode icon sits mid-chest (ICON_AT 0, 20), off the head.
+- Wave edges (Evgeni chose "both kill"): the wave's floor was GD's own ground under a row of blocks at row -1, so it always slid while
+  the roof's plain blocks killed. Past the entry sliders the floor now has a row of plain blocks at row 0 (in
+  levels/gdlm_snow_games.gdlvl, route re-planned by tools/routefix.js); a fresh cut from the editor needs the same row.
+- Speed gates close the whole path (Evgeni 2026-12-04: "stretch the speed gates to close the whole path (some have 1 block gap)"): a
+  speed portal's gate runs from the nearest block / slope / hazard below the route to the nearest above, in its own column
+  (lib/snow3d.js `gateSpan(..., full)`); mode and gravity gates stay small. Cones and the wave rope carry a yellow band, never white.
+- Skis (latest, 2026-12-04 late): NO copy. Every ski piece is centred on 0,0 (lib/snow3d.js `skiCentred`: sole, ski, snow line,
+  boot, all along +x), so the Advanced Follow (3016, Rotate Dir) moving each object of its group onto him puts the whole pair on his
+  centre and turns it with his motion directly: one mechanism, nothing to drift (Evgeni: "it has to be consistent ... no wierd
+  shifts"). In the cube run-up the pair rides a 901 lock to him until the first mode gate, where the 3016 starts. Why: the PC's 9-attempt
+  probe on the 1346 Follow-copy build (d3b9bbe4) had F right at the gate every time but the skis off by a random 17-166 deg from the
+  moment the copy began (1 of 9 right), so the copy was the bug.
 - Body: no longer turned with the skis ("it turns too much ... looks janky", "the player should tilt less, it looks like shaking, and
   should rotate more with the body"). It leans 1 / BODY_K (8) of the route's pattern (S3.bodyAngles, eased 0.4 s) and shows one of
   five pre-turned views (S3.YAWS -50..50, skierParts(yaw): parts with a depth z turned about the up axis, cross-faded 0.12 s, by
@@ -801,5 +826,6 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
 - End sign: placed on the static camera's centre at its first frame (S3.camAt, x lead AHEAD) and turned with the camera tilt, since
   GD keeps a camera-locked object's offset from the view centre; it was placed for GD's own camera and fell off this view.
 - Trees (Evgeni 2026-12-04: "some trees behined the people, with some veriaty"): S3.trees / treeParts, a loose row TREE_DY past the
-  far bank's fence behind the crowd: fir, snowy fir, round, autumn, birch, sizes 1.1-1.7, still (no wind); 124 trees, 1434 objects,
+  far bank's fence behind the crowd: fir, snowy fir, round, autumn, birch, sizes 1.8-2.6, TREE_DY 78 behind the crowd (his "more on the back, and bigger"), still (no wind); 124 trees, 1434 objects,
   the level at 39.6k objects (GD's 40k line: little room left for more deco).
+- Nothing white on the snow (Evgeni 2026-12-04: "some people have white stuff which are hidden in the snow"): sign boards cream in a dark frame (signFr), the white hat yellow, white petals blue, birch bark cream; tests/snoweditor.js fails on any crowd / flora / tree colour within 10% of the snow's lightness unless it sits on another body.

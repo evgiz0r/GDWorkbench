@@ -58,6 +58,11 @@ const TP = 9100;
 for (const r of [1, 4, 7, 10]) put(2902, 45.27, r, { props: { 51: String(TP), 11: "1", 36: "1", 350: "1" } });
 put(2064, 45.45, 0, { props: { 57: String(TP) } });
 put("ball portal", 45.58, 1);
+// round 26 (Evgeni 2026-12-05: "the ball also glitches in the last transition now starting from the top and not the bottom where
+// the arrows are"): a button held from the ship (or a tap AT the portal) is GD's first ball flip, so the ball rolled in on the roof
+// (tools/portalpress.js OFF). A normal gravity column right after the portal over the whole band puts it back on the floor before
+// the room shows; a flip pressed after it is the player's own
+for (let r = 0; r <= 7; r++) put("normal gravity", 45.75, r);
 // PART 3, the room IN 3D (Evgeni 2026-11-30, his sketches; tools/ballroom.js): the ball's run seen as a floor plan -- x along
 // the walls, y across the floor, so a gravity flip rolls the ball from the near wall to the far one. Floor spikes are things by
 // the near wall (shoes, a slipper, yarn, a duck), roof spikes things by the far wall (socks on pegs, the cat's paw, the remote

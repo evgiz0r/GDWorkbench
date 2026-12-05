@@ -1,0 +1,7 @@
+{
+ "note": "Evgeni's own play videos of our levels on YouTube (recorded with tools/record.js, cut with tools/playcut.js). Add a row per upload.",
+ "videos": [
+  {"level": "Snow Games", "online_id": 153471009, "url": "https://youtu.be/skhWr79Ruqc", "kind": "first-try clear", "date": "2026-12-04"},
+  {"level": "HouseAdventure GDWB", "online_id": 153374442, "url": "https://youtu.be/9DMj5XLjdL8", "kind": "clear", "date": "2026-12-04"}
+ ]
+}

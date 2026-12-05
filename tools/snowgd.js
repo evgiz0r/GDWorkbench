@@ -14,9 +14,9 @@ const fs = require("fs"), path = require("path");
 const { readGdlvl, writeGdlvl, GD } = require("./io.js");
 const FX = require("./effects.js"), K = require("./scenekit.js"), S3 = require("../lib/snow3d.js"), SG = require("./signature.js");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const TPS = 240, B = 30, END_TAIL = 1900, END_AFTER = 2.55;   // units of lane kept past the last play for the auto ending
+const TPS = 240, B = 30, END_TAIL = 1900, END_AFTER = 2.55;     // units of lane kept past the last play for the auto ending
 
-const COL = { cone: [255, 128, 32], coneDk: [214, 84, 14], orbTd: [12, 120, 112], orbYd: [196, 140, 10], tape: [230, 30, 60], board: [214, 26, 66], boardDk: [140, 14, 40], boardLt: [255, 120, 140], post: [52, 60, 78], sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [244, 249, 255], bankEdge: [176, 192, 214],
+const COL = { cone: [255, 128, 32], coneDk: [214, 84, 14], band: [255, 214, 40], bandDk: [222, 170, 12], orbTd: [12, 120, 112], orbYd: [196, 140, 10], tape: [230, 30, 60], board: [214, 26, 66], boardDk: [140, 14, 40], boardLt: [255, 120, 140], post: [52, 60, 78], sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [244, 249, 255], bankEdge: [176, 192, 214],
   fence: [120, 132, 150], red: [224, 35, 78], white: [255, 255, 255], top: [255, 233, 238], dark: [122, 16, 32], ring: [255, 42, 74], ringIn: [158, 21, 48], foot: [122, 16, 32], front: [224, 35, 78], frontS: [67, 180, 255], whiteA: [255, 255, 255], topA: [255, 220, 228], shade: [0, 0, 0], net: [224, 35, 78], netLine: [224, 35, 78], ball: [120, 132, 150], railHi: [255, 138, 160], post: [122, 16, 32], plate: [42, 58, 88], side: [122, 16, 32], slide: [67, 180, 255], slideTop: [191, 230, 255], orbY: [255, 210, 61], orbT: [25, 211, 197],
   pole: [255, 255, 255], flag: [214, 26, 66], knob: [29, 43, 68], glow: [224, 35, 78], ice: [120, 205, 255],
   skin: [255, 217, 184], beanie: [224, 57, 62], blue: [47, 123, 255], yellow: [255, 204, 31], pack: [74, 79, 92], legs: [51, 65, 90], ski: [224, 57, 62], skiSole: [15, 22, 38], shadow: [170, 186, 210] };
@@ -42,7 +42,7 @@ function build(file, o = {}) {
   if (o.ending && lastPlay != null) { kL = run.path.findIndex(q => q.x > lastPlay + 30);
     const ev = events.filter(e => e.tick <= kL); if (ev.length && ev[ev.length - 1].type === "press") ev.push({ tick: kL + 1, type: "release" }); events = ev; run = GD.run(world, events); }
   // end right after the jump (Evgeni 2026-12-04: "can we end after jump directly? i dont like that empty continuation without deco"):
-  // the lane is cut END_AFTER s past the hand-off (ramp 0.6 + 0.3, flight 1.0, the finish line 0.35 after landing, then 0.3 more)
+  // the lane is cut END_AFTER s past the hand-off (ramp 0.6 + 0.3, flight 1.0, the finish line 0.35 after landing, then 0.3 more; the judges score him in the air)
   let xEnd = Infinity;
   if (kL != null && kL > 0) { const xE = xEnd = run.path[Math.min(run.path.length - 1, kL + Math.round(END_AFTER * TPS))].x, n1 = lv.objects.length;
     lv.objects = lv.objects.filter(ob => ob.x <= xE); if (lv.objects.length < n1) { console.log("ending: lane cut at x " + Math.round(xE) + " (" + (n1 - lv.objects.length) + " objects)"); world = GD.makeWorld(lv.objects, lv.header); run = GD.run(world, events); } }
@@ -68,6 +68,8 @@ function build(file, o = {}) {
   const SS = S3.sections(GD, lv).filter(s => s.view === "top");
   const solid = new Set(), hz = [];
   for (const ob of lv.objects) { const d = GD.objInfo(ob.id); if (!d) continue; if (d.kind === "solid") solid.add(Math.floor(ob.x / B) + "," + Math.floor(ob.y / B)); }
+  // what bounds a speed gate's span: blocks, slopes and hazards (the ship's fences are spikes), as cells
+  const wall = new Set(); for (const ob of lv.objects) { const d = GD.objInfo(ob.id); if (d && /^(solid|slope|hazard)$/.test(d.kind)) wall.add(Math.floor(ob.x / B) + "," + Math.floor(ob.y / B)); }
   const dcell = new Set(); for (const ob of lv.objects) if (ob.id === 1755) dcell.add(Math.floor(ob.x / B) + "," + Math.floor(ob.y / B));
   const endX = p[p.length - 1].x;
   const hideG = c.hideAtStart(c.group());
@@ -179,7 +181,7 @@ function build(file, o = {}) {
   for (const run of runs) { const HS = run.style, P = run.pts;
     if (HS === "flags") { for (const k of run.m) flagPole(hz[k][0].x, hz[k][0].y, true); continue; }
     for (const [A, Bo] of run.segs) { const zo = DZ(Math.max(A.y, Bo.y), 1);   // the spine and the cross walls over spread clusters (lib/snow3d.js hazRuns)
-      if (HS === "rope") { bar(A.x, A.y, Bo.x, Bo.y, 26, { ch: ch.tape, zo, sy: 2.4 / B }); bar(A.x, A.y, Bo.x, Bo.y, 14, { ch: ch.white, zo, sy: 1.6 / B }); }
+      if (HS === "rope") { bar(A.x, A.y, Bo.x, Bo.y, 26, { ch: ch.tape, zo, sy: 2.4 / B }); bar(A.x, A.y, Bo.x, Bo.y, 14, { ch: ch.band, zo, sy: 1.6 / B }); }   // nothing white on the snow: a yellow band (Evgeni 2026-12-04)
       else if (HS === "cones") bar(A.x, A.y, Bo.x, Bo.y, 9, { ch: ch.tape, zo, sy: 2.2 / B });
       else if (HS === "boards") {   // a padded race board, as detailed as the poles and people (Evgeni 2026-12-04: "very weak hazards ... we need the detail balanced in the field of game"):
         // its shadow on the snow, a shaded foot, the red pad, a lit top rail, a white band with sponsor patches along it
@@ -199,7 +201,7 @@ function build(file, o = {}) {
       if (HS === "cones") { D(497, x + 5, y - 1, { ch: ch.shade, z: "B2", zo: 5, sx: 0.36, sy: 0.14 });   // a soft shadow beside the foot, not under it
         // a smooth cone (Evgeni 2026-12-04: "the cones are too pixelated compared to other objects"): each layer a triangle with its
         // apex at the top, as two of GD's right triangles (693: right angle bottom right, legs left and up) back to back, so the
-        // white band is cut on the cone's own slope; a flat foot plate under it
+        // yellow band (never white on the snow) is cut on the cone's own slope; a flat foot plate under it
         // (2nd round, "the details on the pole way too pixelated compared to the flag"): bigger, each layer's right half a shade darker
         // so it reads as round, an oval foot on the snow instead of a square plate
         const CH = 27, CB = 11, cone = (h0, h1, cl, cr, zk) => { const hh = CH - h0, bw = CB * hh / CH;
@@ -207,7 +209,7 @@ function build(file, o = {}) {
         // (3rd round, "it feels like they are flying and we see their bottom"): no foot disk; the body reaches the snow and ends in the
         // front arc of its base, an oval exactly as wide as the body behind it, so no outline of the underside shows
         UP(497, x, y, 0, 0, { ch: ch.cone, z: "T1", zo: DZ(y, 1), sx: CB / B, sy: 3.6 / B });
-        cone(0, CH, ch.cone, ch.coneDk, 2); cone(10, CH, ch.white, ch.stripe, 3); cone(16, CH, ch.cone, ch.coneDk, 4); }
+        cone(0, CH, ch.cone, ch.coneDk, 2); cone(10, CH, ch.band, ch.bandDk, 3); cone(16, CH, ch.cone, ch.coneDk, 4); }
       else if (HS === "boards") { D(497, x + 3, y - 2, { ch: ch.shade, z: "B2", zo: 5, sx: 0.4, sy: 0.18 }); UP(211, x, y, 0, 0.8, { ch: ch.post, z: "T1", zo: DZ(y, 3), sx: 9 / B, sy: 1.6 / B });   // a post with a foot on the snow
         UP(211, x, y, 0, 9, { ch: ch.post, z: "T1", zo: DZ(y, 3), sx: 3.5 / B, sy: 18 / B }); UP(211, x, y, -0.8, 9, { ch: ch.white, z: "T1", zo: DZ(y, 4), sx: 1 / B, sy: 16 / B, hsv: "0a1a1a0a0" }); UP(497, x, y, 0, 18.5, { ch: ch.knob, z: "T1", zo: DZ(y, 4), s: 0.09 }); }
       else flagPole(x, y, i === 0 || i === P.length - 1); }); }
@@ -235,7 +237,7 @@ function build(file, o = {}) {
     const portal = S3.isGate(GD, ob), orb = /orb/.test(nm); if (!portal && !orb) continue;
     ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG; const x = ob.x, y = ob.y;
     if (portal) { const rgb = MCOL[ob.id] || (d.kind === "speed" && d.color ? hexC(d.color) : [180, 140, 255]), key = rgb.join(","), cc = mch[key] || (mch[key] = c.channel(rgb, {})), cg = cc;   // no blending: additive on white snow is white
-      const cl = Math.floor(x / B), rn = LN.runs.find(q => cl >= q.c0 && cl <= q.c1), sc = +ob.props[32] || 1, st0 = STK.get(ob) || {}, [ya, yb] = S3.gateSpan(Object.assign({ c: cl }, st0), rn, y, S3.routeYAt(p.map(q => q.x), p.map(q => q.y), x), solid), sp = (yb - ya) / 2; const yc = (ya + yb) / 2;
+      const cl = Math.floor(x / B), rn = LN.runs.find(q => cl >= q.c0 && cl <= q.c1), sc = +ob.props[32] || 1, st0 = STK.get(ob) || {}, [ya, yb] = S3.gateSpan(Object.assign({ c: cl }, st0), rn, y, S3.routeYAt(p.map(q => q.x), p.map(q => q.y), x), d.kind === "speed" ? wall : solid, d.kind === "speed"), sp = (yb - ya) / 2; const yc = (ya + yb) / 2;
       const st = STK.get(ob) || { i: 0, n: 1, lead: true }, sgn = S3.gateSign(GD, ob);
       if (st.skip) continue;
       if (!st.lead) { modeSign(sgn, x, yc, 26, cc, DZ(yc - sp, 5), S3.signX(st.i, st.n)); continue; }
@@ -319,34 +321,19 @@ function build(file, o = {}) {
   const P = (id, dx, dy, op, g) => { if (g) return out.push(K.obj(id, x0 + dx * S, y0 + (dy - 3) * S, Object.assign({ z: "T2", groups: g }, op)));   // the skis lie on the snow
     const lx = dx * S, ly = dy * S;   // the body stands straight up the screen from the skis
     out.push(K.obj(id, x0 + lx * ZC - ly * ZS, y0 - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: [body], rot: ROT }, op))); };
-  // the skis: ONE pair drawn along +x, turned by GD itself to the way he really moves (Evgeni 2026-12-04: the skis "dont turn on 1st
-  // click", "were turned where the ball was just sliding on the wall": the old event-picked pre-turned pairs missed events). The PC's
-  // follow labs in GD (tools/followlab.js --v2 / --v3, knowledge/gdkeys/advanced_follow.md): an Advanced Follow (3016) on Player 1 with
-  // Rotate Dir points along his motion (median 0 deg in cube / ball / wave / ship, p90 <= 9) but moves EACH object of its group onto him
-  // (a multi-piece ski collapsed into one bar). So: an invisible one-object follower F turns, the skis are locked to the player (901) and
-  // a rotate (1346) in Follow mode copies F's turns about the middle (lab 3: shape kept, 5-7 units from him). The copy keeps whatever
-  // F and the skis differed by when it fired, so it fires at 0.3 s on the level's straight opening run (F along +x, the skis drawn so).
-  const skc0 = {}, skCh0 = k => skc0[k] || (skc0[k] = c.channel(hex(S3.SKIER_COL[k]), {}));
+  // the skis turned by GD itself to the way he really moves: an Advanced Follow (3016) on Player 1 with Rotate Dir points along his motion
+  // (the PC's follow labs: median 0 deg in cube / ball / wave / ship, p90 <= 9) but moves EACH object of its group onto him, so the pair is
+  // drawn from pieces that all sit on his centre (lib/snow3d.js skiCentred: a dark sole, the red skis, a snow line between them, the
+  // boots across both). No copy: the follower turns the skis themselves (Evgeni 2026-12-04: "it has to be consistent"; the old 1346
+  // Follow copy kept whatever angle it saw when it fired, off by 20-40 on some attempts). Through the cube run-up they ride him (901, no
+  // turn) and the 3016 starts at the first mode gate (Evgeni: "in the beginning in the cube, if i just jump the skis sometimes go crazy").
+  const skc0 = {}, skCh0 = k => skc0[k] || (skc0[k] = c.channel(hex(S3.SKIER_COL[k] || S3.SC[k]), {}));
   const skiG = { 0: c.group() }, segG = [], shipGs = [];
-  { const g = skiG[0], fg = c.group(), mg = c.group();
-    for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, x0, y0 + d * S, { z: "T2", groups: [g], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S }));
-    out.push(K.obj(211, x0 + 15 * S, y0, { z: "T2", groups: [g], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S }));   // the tips
-    S3.skiBoots().forEach((q, i) => out.push(K.obj(211, x0 + q.x * S, y0 + q.y * S, { z: "T2", groups: [g], ch: skCh0(q.c), zo: 4 + i, sx: q.w / B * S, sy: q.h / B * S })));   // the boots on the skis
-    out.push(K.obj(211, x0, y0, { z: "T2", groups: [g, mg], ch: ch.ski, zo: 1, sx: 0.05, sy: 0.05, props: { 35: "0" } }));   // the turn's centre (hidden)
-    out.push(K.obj(497, x0, y0, { z: "T2", groups: [fg], ch: ch.ski, zo: 0, s: 0.15, props: { 35: "0" } }));   // F, hidden
-    // F waits through the cube run-up (Evgeni 2026-12-04: "in the beginning in the cube, if i just jump the skis sometimes go crazy"): it
-    // rides the player (901, no turn) until the first mode gate, and only there starts pointing along his motion; the Follow rotate fires
-    // before anything (x0 - 20), when F and the skis both lie along +x, so the copy keeps no offset whatever he presses
+  { const g = skiG[0];
+    S3.skiCentred().forEach((q, i) => out.push(K.obj(211, x0, y0, { z: "T2", groups: [g], ch: skCh0(q.c), zo: 2 + i, sx: q.w / B * S, sy: q.h / B * S })));
     const kGo = Math.max(0, p.findIndex(q => q.mode !== p[0].mode)), xGo = p[kGo].x, wait = p[0].mode === "cube" && kGo > 0;
-    if (wait) out.push(FX.T.lockPlayer(x0 - 10, fg, kGo / TPS + 0.05, { y: true }));
-    out.push(K.trig(3016, wait ? xGo - 2 : x0 - 10, { 51: String(fg), 138: "1", 339: "1", 340: "-90", 298: "50000", 316: "1000", 64: "1", 67: "1", 96: "1", 116: "1", 507: "1" }));
-    out.push(K.alpha(x0 - 14, fg, 0, 0));
-    out.push(K.alpha(x0 - 14, mg, 0, 0));   // the turn's centre too (the red dot under his skis in the 17:48 GD frames)   // F hidden by an alpha trigger too (Evgeni 2026-12-04: "a red ball on the floor where the jump in the end": key 35 on the object alone left it drawn)
-    out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true }));
-    // Follow mode keeps whatever skis - F angle it sees when it fires (Evgeni 2026-12-04: "sometimes the direction of the skis just goes
-    // crazy"). Fired on the first frame (x0 - 20) the skis came out turned at once ("it starts wrong on frame 1": nothing has settled
-    // yet), so it fires at 2.5 s as before; F no longer turns in the cube run-up, so a jump there can no longer leave an offset
-    out.push(K.trig(1346, Math.min(c.xAt(2.5), xGo - 10), { 51: String(g), 71: String(mg), 394: "1", 401: String(fg), 10: String(+(t1 + 1).toFixed(1)), 397: "1", 403: "0" })); }
+    if (wait) out.push(FX.T.lockPlayer(x0 - 10, g, kGo / TPS + 0.05, { y: true }));
+    out.push(K.trig(3016, wait ? xGo - 2 : x0 - 10, { 51: String(g), 138: "1", 339: "1", 340: "-90", 298: "50000", 316: "1000", 64: "1", 67: "1", 96: "1", 116: "1", 507: "1" })); }
   const spT = (o, g) => { o.props["62"] = "1"; o.props["87"] = "1"; o.props["57"] = String(g); delete o.props["36"]; return o; };
   const bodyG = { 0: body };   // one body width only (Evgeni 2026-12-04: "our player still pulsing")
   // the body (lib/snow3d.js skierParts: the editor draws the same list): a profile facing down the run, the face only on that side
@@ -391,8 +378,7 @@ function build(file, o = {}) {
     const wg0 = c.group(), ym = LN.midAt(xk), eg = c.group(), fg = c.group(), cg = c.group(), sg = c.group(), lift = h => [-ZS * h, ZC * h], H = 40, JT = 1.0;
     const put = (id, lx, ly, op, gs) => out.push(K.obj(id, xk + lx * ZC - ly * ZS, yk - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: gs, rot: ROT }, op)));
     const PARTe = (q, zo, gs) => put(q.t === "r" ? 211 : 497, q.x * S, q.y * S, { ch: skCh(q.c), zo, sx: q.w / (q.t === "r" ? B : 50) * S, sy: q.h / (q.t === "r" ? B : 50) * S, rot: ROT + (q.rot || 0) }, gs);
-    for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, xk, yk - S + d * S, { z: "T2", groups: [eg, fg], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S }));
-    out.push(K.obj(211, xk + 15 * S, yk - S, { z: "T2", groups: [eg, fg], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S }));
+    S3.skiCentred().forEach((q, i) => out.push(K.obj(211, xk, yk - S, { z: "T2", groups: [eg, fg], ch: skCh0(q.c), zo: 2 + i, sx: q.w / B * S, sy: q.h / B * S })));   // the same pair as in play
     const f0 = S3.BODY_SQ[0]; S3.skierParts().forEach((q, i) => PARTe(Object.assign({}, q, { x: q.x * f0, w: q.w * f0 }), 4 + i, [eg, fg]));
     S3.iconParts(p[kL].mode).forEach((q, i) => PARTe(q, 40 + i, [eg, fg]));
     put(211, 0, 14, { ch: ch.shade, zo: 0, sx: 0.05, sy: 0.05 }, [eg, cg]);   // the flip's centre (hidden), mid-body
@@ -427,11 +413,34 @@ function build(file, o = {}) {
     const run = LN.runs.find(q => Math.floor(xk / B) <= q.c1 && Math.floor(xk / B) >= q.c0) || LN.runs[LN.runs.length - 1];
     const xf = at(tr0 + RT + JT + 0.35), lo = (run.f + 1) * B, hi = run.r * B, sq = 15;
     for (let k = 0, y = lo + sq / 2; y < hi; y += sq, k++) for (const j of [0, 1]) D(211, xf + (j - 0.5) * sq, y, { ch: (k + j) % 2 ? ch.knob : ch.white, z: "B2", zo: 10, sx: sq / B, sy: sq / B });
-    // seen from above an arch across the run is edge-on, so: FINISH painted on the snow before the line, and a tall pole at each lane edge
+    // seen from above an arch across the run is edge-on, so: GG painted (Evgeni 2026-12-04: "instead of FINISH, lets do GG") on the snow before the line, and a tall pole at each lane edge
     // flying a chequered flag (straight up the screen, as every upright piece)
-    const word = K.text(xf - 95, (lo + hi) / 2, "FINISH", 1.3, { ch: ch.red, z: "B2", zo: 12 }); out.push(word);
+    const word = K.text(xf - 95, (lo + hi) / 2, "GG", 2.2, { ch: ch.red, z: "B2", zo: 12 }); out.push(word);
     const HA = 62; for (const y of [lo - 10, hi + 10]) { UP(211, xf, y, 0, HA / 2, { ch: ch.knob, z: "T1", zo: DZ(y, 2), sx: 5 / B, sy: HA / B }); D(497, xf + 4, y - 1, { ch: ch.shade, z: "B2", zo: 11, sx: 0.3, sy: 0.12 });
       for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) UP(211, xf, y, 4 + i * 6, HA - 4 - j * 6, { ch: (i + j) % 2 ? ch.knob : ch.white, z: "T1", zo: DZ(y, 3), sx: 6 / B, sy: 6 / B, groups: [wg0] }); }
+    // three judges behind a table in the field, a bit above GG (Evgeni 2026-12-04: "3 judges on a table rasing a score. random 0.1 number
+    // between 9 and 10"): each holds a card; at the top of his jump the cards rise and each shows one of 9.0 .. 10.0, picked in the game
+    // on every attempt by a chain of random triggers (1912: value k with 1 / (11 - k), else the next), so the scores differ run to run
+    { const jx = xf + 150, jy = (lo + hi) / 2 + 52, jch = {}, JC = k => jch[k] || (jch[k] = c.channel(hex(S3.CROWD_COL[k]), {})), tch = c.channel([110, 74, 50], {}), tchD = c.channel([74, 48, 32], {});
+      const tFin = tr0 + RT + JT / 2, xF = at(tFin), up = 12, spawnT = o2 => { o2.props["62"] = "1"; o2.props["87"] = "1"; delete o2.props["36"]; return o2; };
+      [-24, 0, 24].forEach((dx, j) => { const v = [7, 300, 4100][j];
+        for (const q of S3.crowdParts("stand", v, false)) UP(q.t === "r" ? 211 : 497, jx + dx, jy + 6, q.x, q.y, { ch: JC(q.c), z: "T1", zo: DZ(jy + 6, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) });
+        if (j === 0) { UP(211, jx, jy, 0, 7, { ch: tchD, z: "T1", zo: DZ(jy, 8), sx: 76 / B, sy: 14 / B }); UP(211, jx, jy, 0, 15, { ch: tch, z: "T1", zo: DZ(jy, 8) + 1, sx: 80 / B, sy: 3 / B });   // the table in front of them: its front panel and top
+          UP(211, jx, jy, 0, 9, { ch: JC("signFr"), z: "T1", zo: DZ(jy, 8) + 1, sx: 60 / B, sy: 3 / B }); }
+        const cg = c.group(), cy = 46;   // the card on a stick, held over the head, hidden and low until the finish
+        UP(211, jx + dx, jy + 6, 0, cy - 8, { ch: JC("stick"), z: "T1", zo: DZ(jy + 6, 6), sx: 1.4 / B, sy: 14 / B, groups: [cg] });
+        UP(211, jx + dx, jy + 6, 0, cy, { ch: JC("signFr"), z: "T1", zo: DZ(jy + 6, 6), sx: 19 / B, sy: 13 / B, groups: [cg] });
+        UP(211, jx + dx, jy + 6, 0, cy, { ch: JC("sign"), z: "T1", zo: DZ(jy + 6, 7), sx: 17 / B, sy: 11 / B, groups: [cg] });
+        out.push(K.alpha(-190, cg, 0, 0), K.alpha(xF, cg, 1, 0.15), K.trig(901, xF, { 51: String(cg), 28: String(+(-ZS * up).toFixed(3)), 29: String(+(ZC * up).toFixed(3)), 10: "0.35", 30: "2", 85: "2" }));
+        const tg = [], rg = [], ag = [];
+        for (let k = 0; k <= 10; k++) { tg.push(c.group()); rg.push(c.group()); ag.push(c.group()); }
+        for (let k = 0; k <= 10; k++) { const str = k === 10 ? "10" : "9." + k, tx = jx + dx - (cy + up - 12) * ZS, ty = jy + 6 + (cy + up - 12) * ZC;   // GD draws a text above its point: down onto the card
+          out.push(K.text(tx, ty, str, 0.36, { ch: JC("signFr"), z: "T2", zo: 1, rot: ROT, groups: [tg[k], cg] }), K.alpha(-190, tg[k], 0, 0));
+          out.push(spawnT(K.trig(1007, xF + 4 + k, { 51: String(tg[k]), 35: "1", 10: "0.1", 57: String(ag[k]) })));
+          if (k < 10) out.push(spawnT(K.trig(1912, xF + 4 + k, { 51: String(ag[k]), 71: String(rg[k + 1]), 10: String(+(100 / (11 - k)).toFixed(2)), 57: String(rg[k]) })));
+          else out.push(spawnT(K.trig(1268, xF + 4 + k, { 51: String(ag[k]), 63: "0", 57: String(rg[k]) }))); }
+        out.push(K.trig(1268, xF + 0.5, { 51: String(rg[0]), 63: String(0.35 + 0.15 * j) })); });
+      console.log("judges at x " + Math.round(jx) + ", y " + Math.round(jy) + ", scores at " + tFin.toFixed(2) + " s"); }
     console.log(`ending: presses stop at ${tk.toFixed(2)} s (x ${Math.round(xk)}), ramp ${tr0.toFixed(2)} s, jump ${(tr0 + RT).toFixed(2)}-${(tr0 + RT + JT).toFixed(2)} s, finish ${c.tAt(xf).toFixed(2)} s, level ${t1.toFixed(2)} s`); }
   // the jacket's colour changes only at the gravity portals (Evgeni 2026-12-04: "the player is still pulsing": GD's gravity events swapped
   // it on every flip, and in the ball every click is a flip, so it flashed blue / yellow with each press). Portals sit where they are,
@@ -496,5 +505,9 @@ if (require.main === module) {
     const off = String(+arg("--offset", S3.SONG_AT)); r.level.header = /(^|,)kA13,/.test(r.level.header) ? r.level.header.replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + off) : r.level.header + ",kA13," + off; }
   writeGdlvl(outF, r.rec, r.level); fs.writeFileSync(outF.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: r.events }));   // the route beside it (it was left stale)
   console.log(`${path.relative(process.cwd(), outF)}: +${r.objs} objects (${r.flags} flags), sections ${r.sections}`);
+  // the whole level's count against GD's 40k high-object line (2026-12-04: it went in at 40,084; aim under levelbudget's MARGIN_OBJ)
+  const LB = require("./levelbudget.js"), n = r.level.objects.length;
+  console.log(n > LB.MARGIN_OBJ ? `!! ${n} objects in all, over ${LB.MARGIN_OBJ} (GD's mark at ${LB.HIGH_OBJ}): raise FLORA_STEP in lib/snow3d.js` : `${n} objects in all (under ${LB.MARGIN_OBJ})`);
+  if (n > LB.MARGIN_OBJ) process.exitCode = 1;
 }
 module.exports = { build };

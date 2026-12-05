@@ -9,6 +9,7 @@
 //   fit: per key, score against d (log, made monotone), and for each tier the d that lands its score in the middle of the
 //      tier's v2 band (lib/difficulty.js V2.CUTS) -> knowledge/tier_calib.json with --write. sectiongen.make uses it for a
 //      tier given by name (opts.calib === false = the raw TIERS value).
+//   --scale peak | blend: fit against the mains' hardest 5 s per label instead of the 85 s level scale (see SCALE below).
 //   Default out local/tiercalib/.
 if (require.main === module && process.argv[2] === "sweep") require("./heavy.js").claim();   // fit is light
 "use strict";
@@ -22,6 +23,21 @@ const TIERS = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extrem
 // the score each tier aims at: the geometric middle of its v2 band (Easy under 0.25: 0.15; Demon over 3.4: 5)
 const TARGET = { easy: 0.15, normal: Math.sqrt(0.25 * 0.47), hard: Math.sqrt(0.47 * 0.7), harder: Math.sqrt(0.7 * 1.45), insane: Math.sqrt(1.45 * 3.4), extreme: 5 };
 const REF = 85;
+// --scale peak (2026-12-04, the ship / ufo study, tools/flystudy.js): the 85 s level scale charges every flown second (a ship
+// in a 7-row corridor, cost 0.007 a second, reads Hard as a level), so it pushed ship / ufo to numeric tier 0 for easy-hard
+// (one and the same piece) and to 0.1-0.7 for insane / extreme (a ufo asked Insane solved Normal). The peak scale puts a
+// section beside the mains' hardest 5 s of each label (knowledge/mains/hard.json, tools/layoutstats.js peakCuts): a typebuild
+// level is sections back to back, so its hard parts are its sections. Target per tier = the median of those windows (cost a
+// second) for its label; extreme = Demon.
+const SCALE = arg("scale", "level");
+// --scale blend: the geometric middle of the two (a section is neither a whole level's average nor its single hardest window)
+function targets() { if (SCALE === "level") return TARGET; const P = peakTargets(); if (SCALE === "peak") return P;
+  const t = {}; for (const n of NAMES) t[n] = Math.sqrt(TARGET[n] * P[n]); return t; }
+function peakTargets() { const j = require("../knowledge/mains/hard.json").levels, by = {}, LBL = { easy: "Easy", normal: "Normal", hard: "Hard", harder: "Harder", insane: "Insane", extreme: "Demon" };
+  for (const L of Object.values(j)) { const h = (L.sections || []).map(q => q.cost / ((q.to - q.from) || 5)); if (h.length) (by[L.label] = by[L.label] || []).push(Math.max(...h)); }
+  const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; }, t = {};
+  for (const n of NAMES) t[n] = med(by[LBL[n]] || []) * REF;   // in the sweep's score units (rate x REF)
+  return t; }
 const nearest = d => NAMES.reduce((b, n) => Math.abs(TIERS[n] - d) < Math.abs(TIERS[b] - d) ? n : b, "easy");
 function keys() { const LS = require("./layoutstats.js"), out = [];
   for (const [mode, types] of LS.MODES) for (const type of types) out.push({ key: type + (mode === "cube-ud" ? ":ud" : ""), type, mode });
@@ -45,13 +61,14 @@ function fit() { const rows = fs.readFileSync(SW, "utf8").split("\n").filter(Boo
   const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
   for (const k of keys()) { const pts = D_GRID.map(d => [d, med(rows.filter(r => r.key === k.key && r.d === d).map(r => Math.max(0.01, r.score)))]).filter(p => p[1] != null);
     if (pts.length < 3) continue; iso(pts);
-    const m = {}; for (const t of NAMES) { const y = Math.log(TARGET[t]); let d = null;
+    const TG = targets();
+    const m = {}; for (const t of NAMES) { const y = Math.log(TG[t]); let d = null;
       if (y <= Math.log(pts[0][1])) d = D_GRID[0];   // easier than its easiest point: the floor of the grid else if (y >= Math.log(pts[pts.length - 1][1])) d = pts[pts.length - 1][0];
       else for (let i = 1; i < pts.length; i++) { const a = Math.log(pts[i - 1][1]), b = Math.log(pts[i][1]); if (y >= a && y <= b) { d = b > a ? pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * (y - a) / (b - a) : pts[i - 1][0]; break; } }
       if (d == null) d = pts.reduce((b, p) => Math.abs(Math.log(p[1]) - y) < Math.abs(Math.log(b[1]) - y) ? p : b)[0];
       m[t] = +d.toFixed(2); }
     out[k.key] = { tiers: m, scores: pts.map(([d, sc]) => [d, +sc.toFixed(3)]) }; }
-  const doc = { note: "tools/tiercalib.js fit: sectiongen numeric tier per type and tier name, so each tier's sections score in the middle of its difficulty v2 band (85 s level scale)", at: new Date().toISOString().slice(0, 10), target: TARGET, grid: D_GRID, types: out };
+  const doc = { note: SCALE !== "level" ? "tools/tiercalib.js fit --scale " + SCALE + ": sectiongen numeric tier per type and tier name, so each tier's sections cost what the mains' hardest 5 s of that label cost (score = cost a second x 85)" : "tools/tiercalib.js fit: sectiongen numeric tier per type and tier name, so each tier's sections score in the middle of its difficulty v2 band (85 s level scale)", at: new Date().toISOString().slice(0, 10), scale: SCALE, target: targets(), grid: D_GRID, types: out };
   if (process.argv.includes("--write")) { fs.writeFileSync(path.join(ROOT, "knowledge", "tier_calib.json"), JSON.stringify(doc, null, 1) + "\n"); console.log("wrote knowledge/tier_calib.json"); }
   for (const [k, v] of Object.entries(out)) console.log(k.padEnd(16), NAMES.map(t => t + " " + v.tiers[t]).join("  "), " | ", v.scores.map(p => p.join(":")).join(" "));
   return doc; }

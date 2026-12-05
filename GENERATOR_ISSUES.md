@@ -223,6 +223,101 @@ beat's 7 extra columns only go into joins of 7+ columns. `layoutstats.js --doors
 Skippable presses (27 in 45 runs) are inside the sections, not at the joins (26 of 27): the generators' unforced presses,
 to close with blockers (the one post-pass Evgeni allows). Tables: /mnt/project-files/layoutstats/summary_doors.md.
 
+### Skippable presses (2026-12-04, same harness, 48 runs)
+
+`node tools/unforced.js local/ls_after5/results.jsonl` made each section with a skippable press again and asked forceAll
+why it stayed: 25 of 26 had no spot for a blocker ("nocand": the run without the press moved under 1.4 rows inside the
+piece), 18 of them in the last 5 columns (a press the next piece absorbs). sectiongen forceAll now (1) tries a blocker
+where the run without it goes 1+ row off, then (2) TAKES OUT a click that changes nothing -- only when the plan clears in
+full without it AND the piece still leaves as it did (last 1.5 columns within half a row: a spider / ufo whose last flip
+went came out on the other surface and the next join died; `r.unforcedDropped`).
+
+| | doors | + blockers |
+|---|---|---|
+| skippable presses | 27 in 45 runs | 16 in 45 runs |
+| unforced presses per mode (ship / ufo / robot / spider / wave) | 7 / 4 / 3 / 2 / 2% | 3 / 0 / 0 / 0 / 0% |
+| runs that clear | 45 of 48 | 45 of 48 (the same 3) |
+| clicks in all sections | 1693 | 1679 |
+
+Left: cube / cube-ud / ball presses (not in FORCE_ALL) and ship holds gencheck still finds. Tables:
+/mnt/project-files/layoutstats/summary_blockers.md.
+
+### Gravity planned in the flight (2026-12-04, same harness, 48 runs)
+
+Evgeni: "everything should be planned ... only blockers make sense in post". sectiongen's gravPairs put G / N walls into a
+finished ship / wave piece and kept them only where it still cleared; it is now off (opts.gravPost brings it back). GEN.fly
+plans its pairs: flyPlan picks each pair's span before the flight (o.gravRate = GRAV_RATE by tier, as pairs), flies it upside
+down (shipStepG: a hold dives, vy halved at each portal), and the corridor and the walls are built round that path. The wave
+keeps its own planned pair (wavePlan), extreme only. `opts.knobTier`: the tier asked, by name, when the caller passes a
+calibrated number (layoutstats, typebuild): a calibrated ship at harder is numeric tier 0 and had had no gravity at all.
+
+| | blockers | + planned gravity |
+|---|---|---|
+| fly ship pieces with a gravity pair (harder / insane / extreme) | 0 / 0 / 0 | 1 / 2 / 1 pairs (all of them) |
+| sections dying in their own plan | 0 | 0 |
+| runs that clear | 45 of 48 | 46 of 48 |
+| skippable presses | 16 | 16 |
+| gravity portals / section (harder / insane / extreme) | 0.5 / 0.7 / 0.6 | 0.6 / 0.9 / 0.7 |
+
+flyPlan on 12 seeds a tier: pairs normal 2, hard 3, harder 11, insane 13, extreme 18; every plan clears.
+Tables: /mnt/project-files/layoutstats/summary_gravity.md.
+
+**The bar-corridor ship and the ufo plan theirs too** (2026-12-04, round 3). One span picker for all three (sectiongen
+`gravSpans` / `gravAt`). groundsPlan (my-mwz1s7po): each wall moved to the nearest flat column (a wall on a slope leaves the
+slope cell's open half without a portal), the rides flown upside down inside a span (a hold dives; "a ride reaches its
+side" and the climb / drop needs read the gravity), no spike within 2 columns of a wall, the spikes still against the
+replayed path. flappyUp (the ufo): the flight upside down inside a span (a tap pushes down, it falls up), its targets 3
+rows under the band's roof (no ride on the bare roof), no floor rests in it, the poles fitted round that path and kept out
+of the wall columns, the G / N walls a whole open column; the skip-a-tap test steps the same gravity. The reversed ufo
+(a whole piece upside down behind a G) now keeps its planned pairs, mirrored (G <-> N). The three types are in
+GRAV_PLANNED; gravPairs stays off.
+
+| 12 seeds a tier, 72 columns | normal | hard | harder | insane | extreme |
+|---|---|---|---|---|---|
+| bar-corridor ship: pieces with a pair / pairs | 3 / 3 | 5 / 5 | 9 / 9 | 12 / 15 | 12 / 18 |
+| ufo: pieces with a pair / pairs | 4 / 4 | 5 / 5 | 9 / 9 | 12 / 14 | 12 / 18 |
+| plans that clear | 12 of 12 everywhere | | | | |
+
+Layout stats, same harness (48 runs): gravity portals / section harder 0.6 -> 0.6, insane 0.9 -> 1.3, extreme 0.7 -> 1.1;
+sections dying in their own plan 0; runs that clear 45 of 48 (was 46: insane run 5's new ship -> ball join dies; the
+join, not the section, the same join that needed a fix before); skippable presses 16 (16). Tables:
+/mnt/project-files/layoutstats/summary_gravity2.md.
+
+### Tier targeting on the blend scale (2026-12-04 / 05, same harness, 48 runs)
+
+**The study** (tools/flystudy.js, ship / bar ship / ufo against the mains' ship and ufo hardest 5 s; tables
+/mnt/project-files/layoutstats/flystudy_before.md, flystudy_blend.md). Before: easy, normal and hard pieces were the same
+piece (the calibration clamped them all to tier 0), and their flight room (free height round the player, median) stayed at
+90-120 units at every tier, against 53 in the mains' insane ships and 30 in their demons. As a level every flown second is
+charged, so a fly piece costing 0.007 a second already read Hard: the "as a level" scale asked flying pieces to stay easy
+and the top tiers could not be reached.
+
+**The scale** (Evgeni's pick): each tier aims at the geometric middle of its band as a whole level and the mains' hardest
+5 s (`node tools/tiercalib.js fit --scale blend --write`, knowledge/tier_calib.json `scale: "blend"`). Ship / ufo now step
+through the tiers (fly 0 / 0 / 0 / 0.25 / 0.58 / 1.39, ufo up to 1.54 at extreme; was 0.5-0.6 at the top). On the blend scale
+50 of 144 sections land on the tier asked (was 42 before the refit); against the mains' hardest 5 s alone, 33.
+
+**Three join bugs it brought out** (runs that clear fell 45 -> 41: the top tiers now make tighter pieces). All general:
+- **Saw sizes were lost in a join.** The section checks (make.js through designthemes sampleOf) scale saws to the room
+  they have (sawsClear / hazardsClear); lib/combo.js and the page drew from planreplay `cells`, which did not, so a joined
+  run met full-size saws the piece was never checked with (extreme run 3: a reversed ufo, killed at col 19 by a 1706 checked
+  at 0.68). The two passes now live in lib/planreplay.js, `cells` and `offs` run them, designthemes calls the same code.
+  41 -> 43 of 48.
+- **A planned tap on its window's edge** (harder run 2: a ball's last flip, +2 ticks dies). The joined run meets a column a
+  tick or two apart from the check, and so does a player. sectiongen `centrePresses` (in make(), every cube / ball / robot /
+  spider tap): a tap with under 3 ticks on a side moves to the middle of its window; `opts.centre === false` = off,
+  `r.centred` = taps moved. Timing still comes from the structure (the knob); only where the plan presses inside it moves.
+- **Raised ball / spider boxes** (extreme run 5): a lego door raised a ball box a row, but the ball's band roof stays where
+  its portal puts it, so the run rode the roof a row lower than checked. Only cube and robot boxes are raised now (combo
+  `door` and `level`); a ball / spider box is met by the join, as flying ones are.
+
+After them: **46 of 48 runs clear** (was 45 before the calibration). Gravity portals / section easy 0.4, normal 0.4, hard 0.6,
+harder 0.6, insane 1.1, extreme 1.1. Costs: skippable presses 24 in 46 runs (18 in 41), joins over 1.4 s with no click 15
+of 92 (8 of 82; the ball / spider boxes not raised any more). Still open: easy run 3 (an old ship -> ball join) and extreme
+run 4's ship, which flies open-loop holds: it arrives 0.2 rows lower from the join than from its check's run-up and the drift
+grows until a saw (a ship plan that needs a ceiling touch to stay on its line; the plan should hold from a small entry
+offset). Tables: /mnt/project-files/layoutstats/summary_blend_fixed.md.
+
 ## Each fix: seeds thrown and time, before / after
 
 One row per typebuild build from the reject log (`node tools/genstats.js --write`), with the generator commits that landed
