@@ -3,7 +3,7 @@
 //      of generated sections on the tier asked, the mode deciding more than the tier: easy ball / spider / ufo pieces played
 //      Harder to Demon). sectiongen's numeric tier d (0 easy .. 1.4 extreme) means a different difficulty in each type, and
 //      TYPE_EASE was a guess per type. Here it is measured:
-//   sweep: every type layoutstats makes (cube-ud as its own key) at numeric tiers D_GRID (0 .. 1.6), --seeds each, made with typebuild's knobs for the nearest tier, measured as layoutstats does (difficulty
+//   sweep: every type layoutstats makes (cube-ud as its own key) at numeric tiers D_GRID (-1 .. 1.6; --d a,b sweeps only those), --seeds each, made with typebuild's knobs for the nearest tier, measured as layoutstats does (difficulty
 //      v2 cost a second on the section's own level -> the score an 85 s level of it gets). One line a section to
 //      <out>/sweep.jsonl as it goes (peek at any time).
 //   fit: per key, score against d (log, made monotone), and for each tier the d that lands its score in the middle of the
