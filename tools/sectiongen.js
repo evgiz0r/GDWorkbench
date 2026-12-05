@@ -65,8 +65,14 @@ const COLS_PER_SEC = 311.58 / 30;
 // len(lo, hi) -> a motif length snapped to half beats when a tempo is given, chance(easyP, hardP)
 function ctx(o, defRows) {
   const R = rng(o.seed ?? 1), d = typeof o.tier === "number" ? clamp(o.tier, 0, 1.6) : (TIERS[o.tier] ?? 0.2);
+  // UNDER TIER 0, THE EASY FLOOR (2026-12-05, GENERATOR_ISSUES "The easy end"): robot / spider / swing / ball / ufo pieces were
+  // Hard+ at tier 0, so an easy ask could not be met. A numeric tier below 0 (to -1) keeps the tier-0 piece and adds room
+  // (up to 2 rows: the swing went Harder -> Easy; never past H - 4, so 4 rows of the band stay wall -- a 10-row ship band with an
+  // 8-row corridor flew flat, the same piece for every seed) and a calmer pace (up to 0.55x presses: the spider Harder -> Normal);
+  // tools/tiercalib.js sweeps it like any other tier.
+  const under = typeof o.tier === "number" && o.tier < 0 ? Math.min(1, -o.tier) : 0;
   const beatCols = o.beatCols || (o.bpm ? COLS_PER_SEC * 60 / o.bpm : 0);
-  const mix = (a, b) => a + (b - a) * d, imix = (a, b) => Math.round(mix(a, b)), room = (a, b) => Math.round(a + (b - a) * Math.min(1, d)) + (o.roomAdd || 0);   // o.roomAdd: rows more room (TowerOfSkill v22, Evgeni: the ship / wave corridors too tight)
+  const mix = (a, b) => a + (b - a) * d, imix = (a, b) => Math.round(mix(a, b)), room = (a, b) => { const r0 = Math.round(a + (b - a) * Math.min(1, d)) + (o.roomAdd || 0); return r0 + Math.max(0, Math.min(Math.round(2 * under), H - 4 - r0)); };   // o.roomAdd: rows more room (TowerOfSkill v22, Evgeni: the ship / wave corridors too tight)
   const len = (lo, hi) => { let n = R.int(Math.min(lo, hi), Math.max(lo, hi)); if (beatCols) { const h = beatCols / 2; n = Math.max(2, Math.round(Math.round(n / h) * h)); } return n; };
   const W = o.cols || 32, H = o.rows || defRows;
   // THE GENERATION'S CLICK STYLE (Evgeni 2026-11-27: "the click pattern/holds/cps differs between generations. not
@@ -78,7 +84,7 @@ function ctx(o, defRows) {
   const Rs = rng(((o.seed ?? 1) * 7919 + 13) >>> 0), dens = 0.82 + Rs() * 0.4, holdF = 0.7 + Rs() * 0.7;
   const amp = 0.06 + Rs() * 0.06, per = 25 + Rs() * 20, ph = Rs() * 6.283, drift = c => 1 + amp * Math.sin(6.283 * c / per + ph);
   // o.paceMul: a caller's own pace on top (the tower's floors: busier toward demon, tools/towergen.js), 1 = as the tier
-  const pm = o.paceMul > 0 ? o.paceMul : 1;
+  const pm = (o.paceMul > 0 ? o.paceMul : 1) * (1 - 0.45 * under);
   const style = { dens: +(dens * pm).toFixed(2), hold: +holdF.toFixed(2), pace: c => dens * pm * drift(c), holdAt: c => holdF * drift(c + per / 3) };
   // BEATS (Evgeni 2026-11-27: "i want to be able to generate according to a beat as well, so its not just random stats,
   // should be applicable in a level ... in the long run much more efficient than solving"): o.beats = the song's beats in
@@ -1556,7 +1562,7 @@ function swingPlan(o, C) { const { R, mix, room, W, G, style, onBeat, entry } = 
   // piece (rows over 12, the page's height x1.5) lifts the band to the middle of its rows, the entry coming in up there
   const lift = o.rows > 12 ? Math.floor((o.rows - 10) / 2) : 0;
   const e = C.e0 ?? (lift ? entry(lift + 2, lift + 6) : entry(0, 3)), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + 10;
-  const gMin = mix(110, 70), gMax = mix(220, 140), gap = o.gap ?? room(5, 4), m = 7, RK = 15 + 21.6;   // (was 6-5: inside the 10-row band with both chains in, a 6-row tube had no room left to swing)
+  const gMin = mix(110, 70), gMax = mix(220, 140), gap = o.gap ?? Math.min(5, room(5, 4)), m = 7, RK = 15 + 21.6;   // (was 6-5: inside the 10-row band with both chains in, a 6-row tube had no room left to swing; so the easy floor's extra room stops at 5 here -- with 6 every plan failed and the shape-first fallback came out, the same piece for two seeds)
   const next = tour(R, bandLo + 2, H - 3); let tgt = Math.max(next(e + 3), bandLo + 5);   // the first climb goes past the band's middle
   const st = { y: e * 30 + 15, vy: 0, grav: 1, pend: false }, ys = [], taps = []; let last = -1e9, want = null;
   // BOTH CHAINS EVERYWHERE (Evgeni 2026-11-29 on the full Hellgate: "the saws deco is unevenly distributed in the section.
@@ -3425,7 +3431,7 @@ function closeLandings(key, r, LC) {
       if (ok(m)) { r.map = m; n++; break; } } }
   if (n) r.landsClosed = n; return n; }
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear"]) if (opts[k] != null) o[k] = +opts[k];
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "roomAdd", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear"]) if (opts[k] != null) o[k] = +opts[k];
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
   if (opts.gates === false) o.gates = false;
   // DUAL STYLES (Evgeni 2026-11-28, "for starters"): 1 same mode, symmetrical; 2 different modes, the same clicks; 3 same
