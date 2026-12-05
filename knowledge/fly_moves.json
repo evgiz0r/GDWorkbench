@@ -1,0 +1,234 @@
+{
+ "made": "2026-12-05",
+ "note": "tools/flymoves.js; mains 9 and 10 left out (their saved routes die in the ship on today physics)",
+ "mains ship 1-5*": {
+  "n": 6,
+  "secs": 78.2,
+  "distinct": 4,
+  "perSec": 0.48,
+  "eventShare": 0,
+  "small": 0,
+  "share": {
+   "weave": 0.17,
+   "zigzag": 0.01,
+   "tunnel": 0.02,
+   "climb": 0.06,
+   "dive": 0.05,
+   "open": 0.63,
+   "straight": 0.05
+  }
+ },
+ "mains ship 10*": {
+  "n": 24,
+  "secs": 133.7,
+  "distinct": 4,
+  "perSec": 1.1,
+  "eventShare": 0.56,
+  "small": 0.5,
+  "share": {
+   "flip": 0.12,
+   "mini": 0.02,
+   "speed": 0.02,
+   "kick": 0,
+   "gate": 0.13,
+   "saw": 0.23,
+   "weave": 0.15,
+   "zigzag": 0.06,
+   "tunnel": 0.05,
+   "climb": 0.02,
+   "dive": 0.02,
+   "open": 0.06,
+   "straight": 0.12
+  }
+ },
+ "mains ship 6-9*": {
+  "n": 9,
+  "secs": 66.4,
+  "distinct": 2,
+  "perSec": 0.82,
+  "eventShare": 0.16,
+  "small": 0,
+  "share": {
+   "flip": 0.05,
+   "saw": 0.13,
+   "weave": 0.15,
+   "tunnel": 0.01,
+   "dive": 0.01,
+   "open": 0.35,
+   "straight": 0.3
+  }
+ },
+ "mains ufo 10*": {
+  "n": 14,
+  "secs": 66.6,
+  "distinct": 3,
+  "perSec": 1.18,
+  "eventShare": 0.73,
+  "small": 0.5,
+  "share": {
+   "flip": 0.16,
+   "mini": 0.02,
+   "speed": 0.03,
+   "gate": 0.14,
+   "saw": 0.2,
+   "weave": 0.09,
+   "zigzag": 0.03,
+   "tunnel": 0.05,
+   "open": 0.12,
+   "straight": 0.16
+  }
+ },
+ "mains ufo 6-9*": {
+  "n": 2,
+  "secs": 10.9,
+  "distinct": 3,
+  "perSec": 0.68,
+  "eventShare": 1,
+  "small": 0,
+  "share": {
+   "saw": 0.37,
+   "open": 0.17,
+   "straight": 0.46
+  }
+ },
+ "ours ship hard": {
+  "n": 6,
+  "secs": 44.9,
+  "distinct": 5,
+  "perSec": 1.2,
+  "eventShare": 0.4,
+  "small": 0,
+  "share": {
+   "flip": 0.05,
+   "saw": 0.34,
+   "tunnel": 0.02,
+   "climb": 0.08,
+   "dive": 0.08,
+   "ride": 0.03,
+   "open": 0.24,
+   "straight": 0.16
+  }
+ },
+ "ours ship harder": {
+  "n": 6,
+  "secs": 45,
+  "distinct": 5,
+  "perSec": 1.2,
+  "eventShare": 0.56,
+  "small": 0,
+  "share": {
+   "flip": 0.1,
+   "saw": 0.47,
+   "weave": 0.02,
+   "tunnel": 0.01,
+   "climb": 0.04,
+   "dive": 0.03,
+   "ride": 0.01,
+   "open": 0.23,
+   "straight": 0.09
+  }
+ },
+ "ours ship insane": {
+  "n": 6,
+  "secs": 46,
+  "distinct": 5,
+  "perSec": 1.18,
+  "eventShare": 0.73,
+  "small": 0,
+  "share": {
+   "flip": 0.17,
+   "saw": 0.52,
+   "tunnel": 0.01,
+   "climb": 0.05,
+   "dive": 0.06,
+   "ride": 0.01,
+   "open": 0.13,
+   "straight": 0.04
+  }
+ },
+ "ours ship normal": {
+  "n": 6,
+  "secs": 45.1,
+  "distinct": 4,
+  "perSec": 1.09,
+  "eventShare": 0.44,
+  "small": 0,
+  "share": {
+   "flip": 0.04,
+   "saw": 0.36,
+   "tunnel": 0.02,
+   "climb": 0.04,
+   "dive": 0.07,
+   "ride": 0.06,
+   "open": 0.28,
+   "straight": 0.13
+  }
+ },
+ "ours ufo hard": {
+  "n": 3,
+  "secs": 22.6,
+  "distinct": 3,
+  "perSec": 0.66,
+  "eventShare": 0.09,
+  "small": 0,
+  "share": {
+   "flip": 0.06,
+   "saw": 0.07,
+   "tunnel": 0.01,
+   "dive": 0.04,
+   "open": 0.75,
+   "straight": 0.06
+  }
+ },
+ "ours ufo harder": {
+  "n": 3,
+  "secs": 22.6,
+  "distinct": 4,
+  "perSec": 1.06,
+  "eventShare": 0.22,
+  "small": 0,
+  "share": {
+   "flip": 0.11,
+   "saw": 0.1,
+   "weave": 0.04,
+   "tunnel": 0.01,
+   "climb": 0.04,
+   "dive": 0.04,
+   "ride": 0.04,
+   "open": 0.58,
+   "straight": 0.04
+  }
+ },
+ "ours ufo insane": {
+  "n": 3,
+  "secs": 22.2,
+  "distinct": 5,
+  "perSec": 1.26,
+  "eventShare": 0.17,
+  "small": 0,
+  "share": {
+   "flip": 0.15,
+   "saw": 0.09,
+   "weave": 0.16,
+   "tunnel": 0.01,
+   "climb": 0.04,
+   "dive": 0.04,
+   "open": 0.39,
+   "straight": 0.1
+  }
+ },
+ "ours ufo normal": {
+  "n": 3,
+  "secs": 21.7,
+  "distinct": 2,
+  "perSec": 0.4,
+  "eventShare": 0.08,
+  "small": 0,
+  "share": {
+   "flip": 0.06,
+   "saw": 0.06,
+   "open": 0.79,
+   "straight": 0.09
+  }
+ }
+}
