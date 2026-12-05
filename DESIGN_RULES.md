@@ -67,6 +67,7 @@ without a burst in a numbered level (the depth lab has one).
 | Portals normal size and static; a follower only out of a flying mode into open space (Evgeni 2026-11-30) | rules.js "moving portal", "stretched portal"; sectiongen gateFill, typebuild joins |
 | No saw inside a structure: on top of the block, or scaled to fit (Evgeni 2026-11-30) | tools/sawblock.js (rules.js "saw in block"); designthemes sawsClear |
 | No saw merged into a spike or another saw: lifted on top, or scaled to fit (Evgeni 2026-12-02) | tools/hazoverlap.js (rules.js "hazard overlap"); designthemes hazardsClear |
+| No press far harder or freer than the rest of its section: a jump aimed INTO a tight spot gets a wider window (Evgeni 2026-12-05) | `tools/winspread.js` (generators); judge.js `tight press` / `free press`; sectiongen tuneWindows (whole window, player-checked) |
 | No free timings: every click has a window near its tier; at Extreme, ground sections have none at all (Evgeni 2026-12-02/03) | tools/freeclicks.js (per generator); sectiongen tuneWindows (cube too, early press held) |
 | No gravity portal that repeats the gravity the player already has | `tools/gravrepeat.js` (score.js gate, gencheck, report.js) |
 | No portal a player can get past (jumped over, run under, a dropped / moved press, a hold); out of a cube / robot the portal stands on the step | `tools/portalpass.js` (rules.js "portal pass", gencheck `pass`) |

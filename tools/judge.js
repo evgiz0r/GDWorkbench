@@ -21,6 +21,9 @@
 //   (v8, Evgeni on GDLM 44 v7 -- it scored 6.6, he: "the judge seems to be too nice")
 //   uneven piece    a piece (presses split at PAUSE s with the button up) far tighter (UNEVEN_WIN x the typical piece's
 //                   window, under 150 ms) or busier (UNEVEN_CPS x) than the rest ("some seem mega hard")
+//   tight press     one press under TIGHT_REL x its mode section's median window, under TIGHT_MS (2026-12-05: jumps aimed into
+//                   tight spots, "much harder than the other section gameplay")
+//   free press      one press over FREE_REL x its section's (or the level's, the smaller) median window and over FREE_MS (g111: "some are free")
 //   too much cube   over CUBE_MAX of the play is cube (75% for an Easy tier: opt.tier) ("still too much cube")
 //   no reverse      under REVERSE_MIN of the play upside down ("almost no reverse"; the mains ~17%)
 //   no gravity reset  a mode change out of a both-ways stretch (ball, spider, swing, or one that ends upside down) with no gravity portal at the join
@@ -33,6 +36,7 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 const GAP = 1.2, FLYMAX = 4.0, FEWCPS = 0.5, SAME = 0.75, VARIETY_S = 4.0, ENDFLAT = 3;
+const TIGHT_REL = 0.6, TIGHT_MS = 150, FREE_REL = 1.8, FREE_MS = 380, TAPS = new Set(["cube", "ball", "spider", "robot"]);   // 380: nothing bounds it within ~0.2 s either way (windows are measured to 400)
 const PAUSE = 0.6, UNEVEN_WIN = 0.55, UNEVEN_CPS = 1.6, CUBE_MAX = 0.5, REVERSE_MIN = 0.15, REST = 1.0, RESTS_MIN = 4;
 const FLY = new Set(["ship", "wave", "swing"]), BANDED = new Set(["ship", "ufo", "wave", "swing", "ball", "spider"]);
 
@@ -147,6 +151,16 @@ function judge(file, opt = {}) {
   for (const pc of pcs) {
     if (pc.win && medWin && pc.win < UNEVEN_WIN * medWin && pc.win < 150) at(pc.a, "uneven piece", `a piece ${Math.round(pc.win)} ms tight, the level's typical piece ${Math.round(medWin)} ms (unbalanced: one far harder than the rest)`, pc.a, pc.b);
     else if (pc.cps > UNEVEN_CPS * medCps) at(pc.a, "uneven piece", `a piece at ${pc.cps.toFixed(1)} clicks/s, the level's typical piece ${medCps.toFixed(1)}`, pc.a, pc.b); }
+  // tight press (Evgeni 2026-12-05 on GDLM 110 / 105: cube and ball jumps INTO tight spots "a bit too hard compared to other
+  // timings ... much harder than the other section gameplay"; GENERATOR_ISSUES g112): a press whose window is under
+  // TIGHT_REL x its mode section's median window and under TIGHT_MS (tools/winspread.js is the same rule on the generators)
+  const lvMed = med(win.map(x => x.ms));
+  if (opt.secWins) for (const sc of secs) { const ws = win.filter(x => x.k >= sc.a && x.k <= sc.b).map(x => Math.round(x.ms)); console.error(sc.mode, tt(sc.a), ws.join(" ")); }
+  for (const sc of secs) { const ws = win.filter(x => x.k >= sc.a && x.k <= sc.b); if (ws.length < 3) continue; const m = med(ws.map(x => x.ms));
+    for (const x of ws) if (x.ms < TIGHT_REL * m && x.ms < TIGHT_MS) at(x.k, "tight press", `${sc.mode}: a press ${Math.round(x.ms)} ms, the section's typical press ${Math.round(m)} ms (aimed into a tight spot?)`);
+      // free press, the other way off (Evgeni 2026-12-05 on GDLM 110: "some ball cliks are very hard some are free, and spider i
+      // think most are free"; g111): a press over FREE_REL x its section's or the level's (the smaller) median and over FREE_MS
+      else if (TAPS.has(sc.mode) && (x.ms >= FREE_MS || x.ms > FREE_REL * Math.min(m, lvMed))) at(x.k, "free press", `${sc.mode}: a press ${Math.round(x.ms)} ms, the section's typical press ${Math.round(m)} ms (nothing bounds it)`); }
   // mode share and upside down over the played part (the outro left out): the mains average 57% cube, 69-87% in the easy
   // ones and 24-50% in the harder ones, 17% upside down (tools/modeshare.js, knowledge/levels/variety.md "Mode share")
   const share = {}; let up = 0; for (let k = 0; k <= gameEnd; k++) { share[p[k].mode] = (share[p[k].mode] || 0) + 1; if (p[k].grav < 0) up++; }
@@ -208,7 +222,7 @@ function similar(a, b) {
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
   if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
-  const r = judge(a[0]);
+  const r = judge(a[0], { secWins: a.includes("--wins") });   // --wins: every section's press windows (ms) to stderr
   if (a.includes("--json")) { console.log(JSON.stringify(r, null, 1)); process.exit(0); }
   console.log(`${path.basename(a[0])}: ${r.notes.length} notes (level ${r.levelCps} clicks/s)`);
   for (const n of r.notes) console.log(`  ${String(n.t).padStart(6)} s  block ${String(n.x).padStart(6)}  ${n.kind.padEnd(14)} ${n.note}`);
