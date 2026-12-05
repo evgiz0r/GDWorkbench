@@ -162,6 +162,9 @@ const MIN_PPS = { easy: 0.5, normal: 0.7, hard: 0.9, harder: 1.05, insane: 1.2, 
 const GATE_DX = 12;   // units between the overlapping portals of one gate (speed, gravity, mode)
 // section types whose portals never move (the path is the only way through: Evgeni 2026-11-30)
 const STATIC_PORTAL_TYPES = new Set(["closecube", "staircase", "my-mwz1637w"]);
+// robot sections keep their portals where they are, in the section and at its exit (Evgeni 2026-12-05 on GDLM 110 v3 at 78 s:
+// "lets put the portals in their normal location without swinging in the robot"): STATIC_PORTAL_MODES, by the section's mode
+const STATIC_PORTAL_MODES = new Set(["robot"]);
 const FGROUP0 = 7600, FLEAD = 5, SPIX = { "0.5x": 0, "1x": 1, "2x": 2, "3x": 3, "4x": 4 };   // follow portals: groups from 7600, triggers FLEAD columns before the wall
 const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 1, FLEX = 5, TRIM = 8, TAIL0 = 2, PRE = 6, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
 // A NEW PLACE IS SHOWN BEFORE THE PLAYER GETS THERE (Evgeni 2026-11-29: "when there is a new place where we come out and its
@@ -1055,7 +1058,7 @@ let build = function build(brief, o = {}) {
     // fine (Evgeni 2026-11-30: "its fine to do something in big open space")
     // never into a cube corridor, staircase or stair path (Evgeni 2026-11-30: "in the cube corridos/staircase/stairpath also lets
     // not move the portals. no real skips there besides the path"): STATIC_PORTAL_TYPES
-    const FOLLOW = brief.followPortals === true || brief.followPortals !== false && !STATIC_PORTAL_TYPES.has(p.to) && /^(ship|wave|ufo|swing|robot)$/.test(p.from || "") && runsHere.some(x => x.b - x.a + 1 >= 6);
+    const FOLLOW = brief.followPortals === true || brief.followPortals !== false && !STATIC_PORTAL_TYPES.has(p.to) && /^(ship|wave|ufo|swing)$/.test(p.from || "") && !STATIC_PORTAL_MODES.has(p.mode) && runsHere.some(x => x.b - x.a + 1 >= 6);
     const gates = (FOLLOW ? runsHere.slice().sort((x, y) => (x.a <= run.b && x.b >= run.a ? -1 : 0) - (y.a <= run.b && y.b >= run.a ? -1 : 0)) : runsHere).map((rn, gi) => {
       const tall = FLIPS.has(p.from) && rn.b - rn.a + 1 > 3;
       const rp = rn.b - rn.a < 2 ? Math.round((rn.a + rn.b) / 2) : Math.max(rn.a + 1, Math.min(rn.b - 1, p.row != null ? p.row : Math.round((rn.a + rn.b) / 2)));
@@ -1139,7 +1142,7 @@ let build = function build(brief, o = {}) {
     order.sort((a, b) => objects[a][1] - objects[b][1] || objects[a][2] - objects[b][2] || a - b);
     for (const i of order) { const e = objects[i];
       const sec = parts.find(q => e[1] >= q.c0 && e[1] < q.c1);
-      if (sec && STATIC_PORTAL_TYPES.has(sec.type)) {   // static: scale 1.3 at most, its foot where the run's foot was
+      if (sec && (STATIC_PORTAL_TYPES.has(sec.type) || STATIC_PORTAL_MODES.has(sec.mode))) {   // static: scale 1.3 at most, its foot where the run's foot was
         const s2 = Math.min(1.3, +e[3].props["129"]), props = Object.assign({}, e[3].props); if (s2 > 1) props["129"] = String(s2); else delete props["129"];
         objects[i] = [e[0], e[1], e[2], Object.assign({}, e[3], { props, dy: +(85 * s2 / 2 - 15).toFixed(1) })]; fs2++; continue; }
       const G = String(FGROUP0 + 80 + fk++), tc = e[1] - 2 - FLEAD, ups = 60 * require("./io.js").GD.SPEEDS[1].x, hold = +(((FLEAD + 4) * 30) / ups + 0.3).toFixed(2);
