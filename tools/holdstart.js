@@ -11,6 +11,7 @@
 // Variants, each against the saved route (tools/sceneview.js routeOf: saved, viewer, planned):
 //   hold H    the button held from tick 0 for H s (0.2, 0.5, 1, 1.5), then the route (its presses before the release dropped)
 //   tap L     one stray tap 0.12 s before each lock-to-player-Y fires (when the route has no press there)
+//   early     each route press within EARLY s after a lock pressed up to EARLY s sooner (FAIL: that is normal play)
 // Flags:
 //   DIES      the variant dies where the route lives
 //   LOCK      a lock to player y fires with the variant's player off the route's height: the group it moves is left
@@ -22,7 +23,7 @@
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path"), SV = require("./sceneview.js"), { GD, readGdlvl } = require("./io.js");
-const TPS = 240, HOLDS = [0.2, 0.5, 1, 1.5], TAP_LEAD = 0.12, TAP_LEN = 18, TOL = 4, BACK_SECS = 1.5;
+const TPS = 240, HOLDS = [0.2, 0.5, 1, 1.5], TAP_LEAD = 0.12, TAP_LEN = 18, TOL = 4, BACK_SECS = 1.5, EARLY = 0.35;
 
 function locksOf(level, path) {
   const out = [];
@@ -56,7 +57,9 @@ function check(file, o = {}) {
   const w = GD.makeWorld(level.objects, level.header), base = GD.run(w, ev);
   const locks = locksOf(level, base.path), seen = new Set();
   const add = (list, sev) => { for (const q of list) { const key = q.what.replace(/^[^:]+: /, "").replace(/\d+ units/g, ""); if (seen.has(key)) continue; seen.add(key); res.issues.push(Object.assign(q, { sev })); } };
-  for (const H of HOLDS) { const kR = Math.round(H * TPS);
+  // round 26: a hold also runs on THROUGH each early lock (Evgeni held the cube from the start past GDLM 90's second table)
+  const holds = HOLDS.concat(locks.filter(L => L.k > 0 && L.k < 20 * TPS).map(L => +(L.k / TPS + 0.3).toFixed(2)));
+  for (const H of holds) { const kR = Math.round(H * TPS);
     const v = [{ type: "press", tick: 0 }, { type: "release", tick: kR }, ...ev.filter(e => e.tick > kR + 1)];
     // a route press that was held through: its release before kR is dropped with it
     // a lock left off its place is a FAIL at any hold (nothing on screen tells why); a death or another route only for a hold
@@ -66,6 +69,16 @@ function check(file, o = {}) {
     if (ev.some(e => e.type === "press" && Math.abs(e.tick - kT) < 0.4 * TPS)) continue;
     const v = ev.filter(e => e.tick < kT).concat([{ type: "press", tick: kT }, { type: "release", tick: kT + TAP_LEN }], ev.filter(e => e.tick > kT + TAP_LEN));
     add(compare(base, GD.run(w, v), [L], kT + TAP_LEN, `a stray tap at ${(kT / TPS).toFixed(2)} s`).filter(q => /lock to player y/.test(q.what)), "WARN"); }
+  // an EARLY press (Evgeni 2026-12-05, round 26: "sometimes ... the cube glitches"): a route press just after a lock, pressed up
+  // to EARLY s sooner, must not have the player up when the lock fires -- that is normal play, so a FAIL. The stray-tap test
+  // above skips locks with a press near them, which is how GDLM 90's second table (a press 0.08 s after its lock) got through.
+  for (const L of locks) for (const e of ev) { if (e.type !== "press" || e.tick < L.k || e.tick > L.k + EARLY * TPS) continue;
+    const rel = ev.find(r => r.type === "release" && r.tick > e.tick);
+    for (let d = 4; d <= EARLY * TPS; d += 4) { const kE = e.tick - d, sh = q => q.tick - (q === e || q === rel ? d : 0);
+      const v = ev.map(q => Object.assign({}, q, { tick: sh(q) })).sort((a, b) => a.tick - b.tick);
+      const got = compare(base, GD.run(w, v), [L], (rel ? rel.tick : e.tick) + 2, `a press ${(d / TPS).toFixed(2)} s early at ${(kE / TPS).toFixed(2)} s`)
+        .filter(q => /lock to player y/.test(q.what));
+      if (got.length) { add(got.slice(0, 1), "FAIL"); break; } } }
   res.rows.push(`${locks.length} lock(s) to player y, ${res.issues.length} issue(s)`);
   return res;
 }

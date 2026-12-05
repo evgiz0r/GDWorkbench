@@ -571,6 +571,17 @@ GD probe of the raised room (build acf66564, knowledge/labs/house_room2_probe_20
 
 GD probe of 25b (main 21295e85, knowledge/labs/house_room3_probe_20261204.jsonl): one ball, bolt into the screen, ending fine; the monitor whole from ~60.5 s (was 61.0), still cut 59.5-60.25 s; a faint square grid (~115 px) over the picture at 64.0-64.5 s. Round 25c: the pan starts 0.6 s earlier (desk - 0.8, 2 s long), and the dark fade tiles round the monitor butt with no overlap (depth3d `tiles(..., lap)`: a 0.3 overlap is drawn twice at partial alpha, the grid).
 
+### Round 26 (2026-12-05): a held / early press on table 2, a held button into the ball
+
+Evgeni: "sometimes in houseadventure if i hold at the start the cube glitches" and "the ball also glitches in the last transition
+now starting from the top". (1) Table 2's height lock fired with its preview at 5.2 s, 0.08 s before a planned jump: a button
+held from the start (or bouncing) through it left the drawn cube 89 units under the lane for the whole table. depth3d now fires a
+station's lock at the level's start whenever the replayed route is back on the start's ground at the lock (scenes/depth.js passes
+`yOf`, even from a held route), else at the latest moment with LOCK_CALM (0.35 s) of ground ahead. tools/holdstart.js now also
+holds THROUGH each lock in the first 20 s and moves each press just after a lock up to 0.35 s early (FAIL); it found this one.
+(2) A button held from the ship into the ball portal is GD's first ball flip, so the ball rolled in on the roof (portalpress OFF):
+a normal-gravity column at 45.75 s puts it back on the floor before the room shows.
+
 ## Snow Games: the 3D sketch (2026-12-03)
 
 Evgeni's idea (2026-12-03): a 3D "snow games" level in four events, sketched first "to see how the 3d feels".
