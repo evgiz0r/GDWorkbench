@@ -3737,6 +3737,13 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // shifted -- kept when the plan still clears from the new edge (planCheck plays it in a join, as every piece is checked);
   // else a smaller cut, else none. opts.trimHead === false = off. r.headCut = columns cut.
   if (LC2 && r.map && r.presses && r.presses.length && r.planOk !== false && !r.dual && opts.trimHead !== false && !/^(entrance|hanging)$/.test(key)) trimHead(key, r, LC2, +o.speed || 1);
+  // EVERY TAP OFF ITS WINDOW'S EDGE (2026-12-04, layout stats harder run 2: a ball's last flip planned a tick from the late
+  // edge of its window cleared alone and died in the joined run, which meets the same column a tick or two apart -- and a
+  // player pressing "on time" would die there too): each planned tap with under CENTRE_MIN ticks on a side is moved toward
+  // the middle of its window (the other taps kept, the plan replayed), so the plan itself stands a little off. Timing is
+  // still set by the structure (the knob); only where the plan presses inside its window moves. opts.centre === false = off;
+  // r.centred = taps moved
+  if (LC2 && r.map && r.presses && r.presses.length && r.planOk !== false && !r.dual && opts.centre !== false) centrePresses(key, r, LC2, +o.speed || 1);
   const z = (LS.SECTIONS || []).find(s => s.key === key);
   // a section taller than 12 rows asks the builder to zoom out (Evgeni 2026-11-27: "maybe we need to zoom out a bit to allow
   // bigger gameplay"): camera zoom trigger 1913 at 0.85 over it, back to 1 after
@@ -3764,6 +3771,19 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   if (pick && DS === 5 && r && !r.dualTopFailed) r.dualTopFailed = String(opts.top);   // the swap is same-mode only (style 6 not yet)
   return Object.assign({ key, name: (z && z.name) || key, concept: CONCEPT[key], opts: o }, r); }
 
+const CENTRE_MIN = 3, CENTRE_CAP = 16;   // ticks (240 a second): 12.5 ms a side at least; windows looked at up to 67 ms a side
+function centrePresses(key, r, LC, speed) {
+  if (!/^(cube|ball|robot|spider)$/.test(r.mode || "") || !r.presses.every(p => !Array.isArray(p))) return;
+  const tick = CUBE.X * speed / 30, W = r.map[0].length;
+  const ok = ps => { const log = console.log; console.log = () => {}; try { return !!LC.planCheck(Object.assign({ key }, r, { presses: ps })).ok; } catch (e) { return false; } finally { console.log = log; } };
+  const at = (ps, i, d) => { const p2 = ps.slice(); p2[i] = +(ps[i] + d * tick).toFixed(4); return (i && p2[i] <= p2[i - 1]) || (i + 1 < p2.length && p2[i] >= p2[i + 1]) || p2[i] < 0 || p2[i] > W ? null : p2; };
+  const side = (ps, i, sg) => { let lo = 0, hi = CENTRE_CAP + 1; const t = d => { const p2 = at(ps, i, sg * d); return !!p2 && ok(p2); };
+    if (t(hi)) return hi; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t(m)) lo = m; else hi = m; } return lo; };
+  let ps = r.presses.slice(), n = 0;
+  for (let i = 0; i < ps.length; i++) { const a = at(ps, i, -CENTRE_MIN), b = at(ps, i, CENTRE_MIN); if (a && b && ok(a) && ok(b)) continue;
+    const e = side(ps, i, -1), l = side(ps, i, 1), d = Math.round((l - e) / 2); if (!d) continue;
+    const p2 = at(ps, i, d); if (p2 && ok(p2)) { ps = p2; n++; } }
+  if (n) { r.presses = ps; r.centred = n; const log = console.log; console.log = () => {}; try { const c = LC.planCheck(Object.assign({ key }, r)); if (c.path && c.path.length) r.path = c.path; } catch (e) {} finally { console.log = log; } } }
 const HEAD_COLS = 3.5;   // the first press at most this many columns (~0.34 s at 1x) from a piece's left edge
 function trimHead(key, r, LC2, sp) {
   const st = p => Array.isArray(p) ? p[0] : p, W = r.map[0].length, first = Math.min(...r.presses.map(st)), want = Math.floor(first - HEAD_COLS * sp);
