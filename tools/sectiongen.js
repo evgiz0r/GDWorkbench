@@ -31,6 +31,10 @@ let CALIB = {}; try { if (typeof require === "function") CALIB = (require("../kn
 function calibTier(key, name, ud) { if (ENV.GDLM_CALIB === "0") return null; const row = (ud && CALIB[key + ":ud"]) || CALIB[key];
   return row && row.tiers && row.tiers[name] != null ? row.tiers[name] : null; }
 // the tier name nearest a numeric tier (the knobs that go with it: blockers, orbs, quick flips)
+// the timing target in ms for a piece: its named tier's WINDOW_MS, else interpolated on the numeric tier (TIERS)
+function targetMsOf(o, d) { if (o.windowMs) return o.windowMs; if (o.tierName && WINDOW_MS[o.tierName]) return WINDOW_MS[o.tierName];
+  const ks = Object.keys(TIERS); for (let i = 1; i < ks.length; i++) if (d <= TIERS[ks[i]]) { const a = ks[i - 1], b = ks[i], t = (d - TIERS[a]) / (TIERS[b] - TIERS[a]); return WINDOW_MS[a] + (WINDOW_MS[b] - WINDOW_MS[a]) * Math.max(0, t); }
+  return WINDOW_MS.extreme; }
 function nearestTier(d) { return Object.keys(TIERS).reduce((b, n) => Math.abs(TIERS[n] - d) < Math.abs(TIERS[b] - d) ? n : b, "easy"); }
 const LS = require("./layoutsections.js");
 
@@ -1837,7 +1841,13 @@ GEN["my-mwz7nxue"] = o => { const { R, d, mix, W, H, G, style, onBeat, beats, en
   // it comes in on a mass of random height from the ground (taller maps any height, short ones 2-3), in the band the
   // join's spider portal sets from there (3 rows under it: lib/physics.js)
   const aE = entry(2, tall ? H - BT + 2 : 3); let O = clamp(aE - 3, 0, Math.max(0, H - 1 - BT));
-  const S = [{ side: 1, y: aE - O, O, a: 0, b: null, mass: true, first: true }], presses = []; let p = onBeat(cubeLead(R) + Math.max(0, arriveCol("spider", o.speed) - 3.3), arriveCol("spider", o.speed) + 0.6 - Math.min(0.6, e));
+  const S = [{ side: 1, y: aE - O, O, a: 0, b: null, mass: true, first: true }], presses = [];
+  // (g119, Evgeni 2026-12-05 on GDLM 110's spider at 46.32 s: "some clicks are clearly harder than the previous ones ... the
+  // previous ones are free": the section's FIRST tap sat 0.4 column past where the spider lands from the join, its ceiling
+  // starting before that landing, so a press held from anywhere in the fall flipped the moment it landed and lived -- 304-404
+  // ms of window beside a 163 ms median. The first tap now comes a window's half and 0.6 column past the landing (0.4: 92 ms on 3 of 6 seeds, its floor walked off too soon), so the
+  // ceiling starts after it: a press held through the landing flips into the band's spikes)
+  let p = onBeat(cubeLead(R) + Math.max(0, arriveCol("spider", o.speed) - 3.3), arriveCol("spider", o.speed) + e + 0.6);
   while (p < W - 3) { const q = S[S.length - 1];
     q.b = Math.ceil(p + l - 1.5);
     // tall: a portal on a long surface re-bands around the spider (between its landing window and its leaving one)
@@ -2145,7 +2155,7 @@ function robotStep(map, presses, e) { const H = map.length, W = map[0].length, T
     path.push([+(cx).toFixed(2), +(y / 30).toFixed(2)]); if (cx > W) return { ok: true, path }; }
   return { ok: true, path }; }
 function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); } catch (e) {} if (o.pageSim || (LC && typeof LC.planCheck !== "function")) LC = null;   // o.pageSim: as the page (tests)
-  const { R, mix, imix, W, H, G, onBeat, entry } = ctx(Object.assign({ cols: 48 }, o), 14), key = "my-mwzejbmf";
+  const { R, d, mix, imix, W, H, G, onBeat, entry } = ctx(Object.assign({ cols: 48 }, o), 14), key = "my-mwzejbmf";
   // the page's real-physics replayer when it has one (2026-11-28: robotStep's stand-in missed seed 66425's walk-off skip)
   const q = (m, ps) => { if (!LC && typeof o.replayer === "function") { try { const c = o.replayer({ key, map: m, mode: "robot", presses: ps }, { every: 1 }); if (c && !c.err) return c; } catch (er) {} }
     if (!LC) return robotStep(m, ps, e); const log = console.log; console.log = () => {}; try { return LC.planCheck({ key, map: m, mode: "robot", presses: ps }, { every: 1 }); } finally { console.log = log; } };
@@ -2240,7 +2250,12 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
   // --type my-mwzejbmf --modes robot). A hanging spike (on a block) where a hold `robotCap` ms longer than the plan flies
   // and the plan never comes within a row (110 ms on easy down to 45 on the top tier), kept where the plan still clears and
   // that longer hold now dies. Platforms are shorter up the tiers too (fewer columns to take off from early). Full holds (the boost spent, so the release is free by nature) are rarer up the tiers (robotFull).
-  if (o.robotCap !== false) { const TPC = 30 / CUBE.X, dc = (o.robotCap ?? mix(110, 45)) / 1000 * 240 / TPC;   // ms a longer hold may take, in columns
+  // (2026-12-05, Evgeni on GDLM 110's robot at 84.33 s: "this looks impossibe lol, i guess robot timtings somehow not calculated
+  // well"; g117): the cap and the roof below were fixed numbers (110 -> 45 ms, 0.9 -> 0.4 columns), tighter than half the
+  // tier's timing target, so they bounded take-offs to 30-80 ms player windows. Both now leave the early side `ROBOT_SIDE` of the
+  // tier's target (sectiongen WINDOW_MS): normal 250 ms -> 125 ms early.
+  const ROBOT_SIDE = 0.5, sideMs = ROBOT_SIDE * targetMsOf(o, d);
+  if (o.robotCap !== false) { const TPC = 30 / CUBE.X, dc = (o.robotCap ?? sideMs) / 1000 * 240 / TPC;   // ms a longer hold may take, in columns
     const rowsAt = (c, r) => (G.rows()[H - 1 - r] || "")[c];
     for (let i = 0; i < presses.length; i++) { const P = plats[i]; if (!P || P.s < 0 || !plats[i + 1]) continue;
       const longer = presses.map((x, k) => k === i ? [x[0], x[1] + dc] : x);
@@ -2258,7 +2273,7 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
   // A LOW ROOF BEFORE EACH TAKE-OFF (the same note: "where you jump from"): a robot that takes off early and holds longer lands
   // in the same place, so hanging spikes (on blocks) right over the robot's head on the platform up to `robotRoof` columns before the planned
   // take-off: an early jump rises into them. Kept where the plan clears.
-  if (o.robotRoof !== false) { const m0 = o.robotRoof ?? mix(0.9, 0.4);
+  if (o.robotRoof !== false) { const m0 = o.robotRoof ?? sideMs / 1000 * 240 / (30 / CUBE.X);
     for (let i = 1; i < presses.length; i++) { const P = plats[i]; if (!P || P.s < 0) continue; const r = P.h + (o.roofGap ?? 1);   // not the way in (the first press right after the join)
       if (r + 1 > H - 3) continue;
       for (let c = Math.floor(presses[i][0] - 0.5 - m0) - 1; c >= Math.max(P.a, Math.floor(presses[i][0]) - 5); c--) {   // the roof ends m0 columns behind the robot's back at take-off
@@ -2650,7 +2665,8 @@ function playerSides(key, z) { if (typeof window !== "undefined" || typeof requi
 function tuneWindows(key, r, LC, targetMs, speed = 1) {
   if (!r.presses || !r.presses.length || !/^(cube|ball|robot|spider)$/.test(r.mode || "") || r.dual) return;
   tuneRounds(key, r, LC, targetMs, speed);
-  try { loosePass(key, r, LC, targetMs, speed); } catch (e) { if (ENV.KNOBDBG) console.error("loose pass", e.message); } }
+  try { loosePass(key, r, LC, targetMs, speed); } catch (e) { if (ENV.KNOBDBG) console.error("loose pass", e.message); }
+  try { tightPass(key, r, LC, targetMs, speed); } catch (e) { if (ENV.KNOBDBG) console.error("tight pass", e.message); } }
 // FREE PRESSES THE KNOB DID NOT SEE (Evgeni 2026-12-05 on GDLM 110: "some ball cliks are very hard some are free, and spider i
 // think most are free", "idk if the solver just jumps very late"; g111 / g103 / g107): the knob measures a side with the other
 // presses FIXED, so a ball flip pressed late looked bounded (the next fixed press then came at the wrong place and died) while a
@@ -2659,7 +2675,88 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
 // that is open: candidate cells along the run pressed that much off (on the surface it rolls or lands on, as boundBy), each
 // kept only when the plan still clears, that press's player window comes into 0.6-1.3 x the target and no other press's player
 // window drops under its own or 0.75 x the target. ~50 ms a measure, a few dozen a piece.
-const LOOSE_KNOB = 1.5;
+const LOOSE_KNOB = 1.5, LOOSE_REL = 1.5;
+// TIGHT PRESSES THE KNOB LEFT (2026-12-05, g117: Evgeni on GDLM 110's robot at 84.33 s, "this looks impossibe lol"; tools/winspread.js
+// robot normal: one press in every piece at 40-100 ms against a 220 ms median): a press whose PLAYER window is an outlier
+// (under TIGHT_REL x the piece's median and TIGHT_TIER x the target, tools/winspread.js's rule) is pressed just past each edge
+// (presses after it fixed) and the hazard that kills there is moved away from that run (offsets) or taken out, the first try
+// that keeps the plan clearing, widens that press's player window and leaves every press still needed (no skip) and no other
+// press tighter. The generator's own hazards stay where they do their job; only the one boxing that press in moves.
+// NO LONG STRETCH WITHOUT A HAZARD NEAR (2026-12-05, Evgeni on GDLM 110 v3 at 64.17 s and 74.40 s, the ends of the ufo and the
+// ship: "too long without hazards in the end of the section"; g118, tools/hazgap.js): along the planned path, a stretch over
+// HG_EDGE s at the piece's start or end, or over HG_GAP s inside, with no spike / saw within 2.5 blocks of the player gets one:
+// a spike on a floor / roof the path passes 1.5-2.5 rows off, else a small saw in the air 1.5-2 rows off, every ~0.5 s of the
+// stretch, each kept only when the plan still clears. A threat beside the path, never on it: the plan is unchanged.
+const HG_EDGE = 0.6, HG_GAP = 1.2;
+function hazGaps(key, r, LC2, speed = 1) {
+  const HG = require("./hazgap.js"), q = z => { const log = console.log; console.log = () => {}; try { return LC2.planCheck(Object.assign({ key }, z), { every: 1 }); } finally { console.log = log; } };
+  const cps = COLS_PER_SEC * speed, H = r.map.length, W = r.map[0].length; let c0 = q(r); if (!c0.ok || !c0.path) return;
+  const at = (m, c, y) => c < 0 || c >= W || y < 0 || y >= H ? "#" : m[H - 1 - y][c], sol = ch => "#/\\7".includes(ch);
+  let added = 0;
+  for (let round = 0; round < 8; round++) { const pth = c0.path.filter(p => p[0] >= 0 && p[0] <= W), g = HG.gaps(r.map, pth, { cps }); if (!g) break;
+    // the stretches to fill, as column spans
+    const spans = []; if (g.head > HG_EDGE) spans.push([1.5, g.head * cps - 1]); if (g.tail > HG_EDGE) spans.push([W - g.tail * cps + 1, W - 1.5]);
+    if (g.longest > HG_GAP) spans.push([g.at + 2, g.at + g.longest * cps - 2]); if (!spans.length) break;
+    let placed = false;
+    for (const [a, b] of spans) { const mid = (a + b) / 2, xs = pth.filter(p => p[0] >= a && p[0] <= b).sort((p1, p2) => Math.abs(p1[0] - mid) - Math.abs(p2[0] - mid));
+      for (const [x, y] of xs.filter((_, i) => i % 6 === 0).slice(0, 12)) { const c = Math.floor(x), cands = [];
+        for (const dy of [-2, 2, -3, 3]) { const yy = Math.round(y + dy - 0.5); if (at(r.map, c, yy) !== ".") continue;
+          if (pth.some(([px, py]) => Math.abs(px - (c + 0.5)) < 1.2 && Math.abs(py - (yy + 0.5)) < 1.4)) continue;   // clear of the path
+          if (sol(at(r.map, c, yy - 1))) cands.push([yy, "^"]); else if (sol(at(r.map, c, yy + 1))) cands.push([yy, "v"]);
+          else if (![-1, 0, 1].some(dc => [-1, 0, 1].some(dr => at(r.map, c + dc, yy + dr) !== "."))) cands.push([yy, "q"]); }
+        for (const [yy, ch] of cands) { const m = r.map.slice(), li = H - 1 - yy; m[li] = m[li].slice(0, c) + ch + m[li].slice(c + 1);
+          const c2 = q(Object.assign({}, r, { map: m })); if (!c2.ok) continue;
+          r.map = m; c0 = c2; added++; placed = true; break; }
+        if (placed) break; }
+      if (placed) break; }
+    if (!placed) break; }
+  if (added) { r.hazGaps = added; if (c0.path) r.path = c0.path; } }
+const TIGHT_REL = 0.6, TIGHT_TIER = 0.75;
+// the solid cells joined to (c, y), or null past `max` cells (a platform, not a blocker)
+function blob(map, c, y, max = 4) { const H = map.length, W = map[0].length, out = [], seen = new Set([c + "," + y]), st = [[c, y]];
+  while (st.length) { const [x, yy] = st.pop(); out.push([x, yy]); if (out.length > max) return null;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = yy + dy, k = nx + "," + ny;
+      if (nx < 0 || nx >= W || ny < 0 || ny >= H || seen.has(k) || map[H - 1 - ny][nx] !== "#") continue; seen.add(k); st.push([nx, ny]); } }
+  return out; }
+function tightPass(key, r, LC, targetMs, speed = 1) {
+  let S = playerSides(key, r); if (!S || S.length !== r.presses.length) return;
+  const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o || {}); } finally { console.log = log; } };
+  const tick = CUBE.X * speed / 30, H = r.map.length, W = r.map[0].length, HZ = "^vijmnqsoj";
+  const med = () => { const a = S.map(x => x.ms).sort((x, y) => x - y); return a[a.length >> 1]; };
+  const st = p => Array.isArray(p) ? p[0] : p, shift = (p, dx) => Array.isArray(p) ? [p[0] + dx, p[1]] : p + dx;
+  const skips = (z, i) => [i - 1, i, i + 1].some(k => k >= 0 && k < z.presses.length && q(Object.assign({}, z, { presses: z.presses.filter((_, j) => j !== k) })).ok);
+  const tuned = r.tuned ? r.tuned.slice() : []; let fixed = 0;
+  for (let round = 0; round < 6; round++) { const m = med();
+    const i = S.map((x, k) => k).filter(k => !S[k].open && S[k].ms < TIGHT_REL * m && S[k].ms < TIGHT_TIER * targetMs).sort((a, b) => S[a].ms - S[b].ms)[0];
+    if (i == null) break; const s = S[i], skip0 = skips(r, i); let best = null; const plan = q(r, { every: 1 }).path || [];
+    for (const sg of s.e <= s.l ? [-1, 1] : [1, -1]) { const n = sg < 0 ? s.e : s.l;
+      const run = q(Object.assign({}, r, { presses: r.presses.map((p, k) => k === i ? shift(p, sg * (n + 2) * tick) : p) }), { every: 1 });
+      if (run.ok || !run.path || !run.path.length) continue; const [dx0, dy0] = run.path[run.path.length - 1];
+      const cand = []; for (let c = Math.floor(dx0) - 1; c <= Math.floor(dx0) + 2; c++) for (let y = Math.floor(dy0) - 2; y <= Math.floor(dy0) + 2; y++) {
+        if (c < 1 || c >= W - 1 || y < 0 || y >= H) continue; const ch = r.map[H - 1 - y][c];
+        if (HZ.includes(ch)) cand.push({ c, y, ch, d: Math.hypot(c + 0.5 - dx0, y + 0.5 - dy0) });
+        else if (ch === "#") { const cells = blob(r.map, c, y); if (cells && !cells.some(([bc, by]) => plan.some(([px, py]) => px > bc - 0.45 && px < bc + 1.45 && py > by - 0.55 && py < by + 1.55)))
+          cand.push({ c, y, ch, cells, d: Math.hypot(c + 0.5 - dx0, y + 0.5 - dy0) }); } }   // a small free block (a blocker, a roof) the plan never touches: out, never off the grid
+      cand.sort((a, b) => a.d - b.d); const seenB = new Set();
+      for (const { c, y, cells } of cand.slice(0, 4)) { const k0 = c + "," + y, o0 = (r.offsets || {})[k0] || [0, 0];
+        if (cells) { const kb = cells.map(x => x.join(",")).sort().join(";"); if (seenB.has(kb)) continue; seenB.add(kb); }
+        const tries = cells ? [null] : [[-sg * 6, 0], [-sg * 12, 0], [0, (dy0 > y + 0.5 ? -1 : 1) * 8], [-sg * 12, (dy0 > y + 0.5 ? -1 : 1) * 8], null];
+        for (const t of tries) { let map = r.map, o = r.offsets || {};
+          if (t) o = Object.assign({}, o, { [k0]: [o0[0] + t[0], o0[1] + t[1]] });
+          else { map = map.slice(); o = Object.assign({}, o); for (const [cc, yy] of cells || [[c, y]]) { const li = H - 1 - yy; map[li] = map[li].slice(0, cc) + "." + map[li].slice(cc + 1); delete o[cc + "," + yy];
+            if (!cells) continue; const hz = [[cc, yy - 1], [cc, yy + 1]];   // a spike the block held goes with it
+            for (const [hc, hy] of hz) if (hy >= 0 && hy < H && HZ.includes(map[H - 1 - hy][hc])) { const l2 = H - 1 - hy; map[l2] = map[l2].slice(0, hc) + "." + map[l2].slice(hc + 1); } } }
+          const z2 = Object.assign({}, r, { map, offsets: o }); if (!q(z2).ok) { if (ENV.KNOBDBG > 1) console.error("  t", k0, t, "plan dies"); continue; } if (!skip0 && skips(z2, i)) { if (ENV.KNOBDBG > 1) console.error("  t", k0, t, "skip"); continue; }
+          const S2 = playerSides(key, z2); if (ENV.KNOBDBG > 1) console.error("  t", k0, t, S2 && S2[i].ms); if (!S2 || S2.length !== S.length || S2[i].ms < s.ms + 25) continue;
+          if (S2.some((x, j) => j !== i && x.ms < Math.min(S[j].ms, TIGHT_TIER * targetMs) - 8)) continue;
+          if (!best || S2[i].ms > best.S2[i].ms) best = { map, o, S2, k: k0 + (t ? " moved " + t.join(",") : " out") };
+          break; }
+        if (best && best.S2[i].ms >= TIGHT_TIER * targetMs) break; }
+      if (best && best.S2[i].ms >= TIGHT_TIER * targetMs) break; }
+    if (ENV.KNOBDBG) console.error("tight", i, s.ms, "->", best && best.S2[i].ms, best && best.k);
+    if (!best) { S[i] = Object.assign({}, S[i], { open: true }); continue; }   // (nothing helps: leave it, try the next)
+    r.map = best.map; r.offsets = best.o; S = best.S2; fixed++; tuned.push([+st(r.presses[i]).toFixed(2), "tight", best.k, 0, s.ms, S[i].ms]); }
+  if (fixed) { r.tuned = tuned; const c = q(r); if (c.path) r.path = c.path; } }
 function loosePass(key, r, LC, targetMs, speed = 1) {
   if (!r.presses || !r.presses.every(p => !Array.isArray(p))) return;
   let S = playerSides(key, r); if (!S || S.length !== r.presses.length) return;
@@ -2667,16 +2764,29 @@ function loosePass(key, r, LC, targetMs, speed = 1) {
   const msT = 1000 / 240, TT = Math.round(targetMs / msT), half = TT >> 1, tick = CUBE.X * speed / 30, H = r.map.length, W = r.map[0].length;
   const at = (map, c, y) => c < 0 || c >= W || y < 0 || y >= H ? "#" : map[H - 1 - y][c];
   const tuned = r.tuned ? r.tuned.slice() : [];
-  for (let i = 0; i < r.presses.length; i++) { const s0 = S[i]; if ((s0.e + s0.l) * msT <= LOOSE_KNOB * targetMs) continue;
+  // (2026-12-05, g119, Evgeni on GDLM 110's spider at 46.32 s: "some clicks are clearly harder than the previous ones ... the
+  // previous ones are free": a 304 ms press beside a 163 ms median was under 1.5 x the 200 ms target, so it was left. A press is
+  // loose over LOOSE_KNOB x the target OR over LOOSE_REL x its piece's median, never under the target itself)
+  const medMs = (() => { const a = S.map(x => x.ms).sort((x, y) => x - y); return a[a.length >> 1]; })(), looseAt = Math.max(targetMs, Math.min(LOOSE_KNOB * targetMs, LOOSE_REL * medMs));
+  for (let i = 0; i < r.presses.length; i++) { const s0 = S[i]; if ((s0.e + s0.l) * msT <= looseAt) continue;
     for (const sg of s0.l >= s0.e ? [1, -1] : [-1, 1]) { const s = S[i], n = sg > 0 ? s.l : s.e, oth = sg > 0 ? s.e : s.l;
-      if ((s.e + s.l) * msT <= LOOSE_KNOB * targetMs || n <= half + 2) continue;
+      if ((s.e + s.l) * msT <= looseAt || n <= half + 2) continue;
       const ps = r.presses.slice(); ps[i] = r.presses[i] + sg * Math.max(half + 2, n - 2) * tick;   // as far off as the player can press
+      // (g119: the piece's FIRST press pressed early happens in the join before it, its LAST press pressed late in the one after:
+      // off the piece's own map, so the run never saw it and nothing bounded it -- his 46.32 s spider press was the section's
+      // first. Pressed at the piece's very edge instead, and hazards may go in its edge columns)
+      const edge = (i === 0 && sg < 0) || (i === r.presses.length - 1 && sg > 0);
+      if (i === 0 && sg < 0) ps[i] = Math.max(ps[i], 0.15); if (i === r.presses.length - 1 && sg > 0) ps[i] = Math.min(ps[i], W - 1.2);
+      // (g119: pressed early, a player HOLDS to the press's own moment, as lib/difficulty.js measures it: a ball / spider held
+      // through a landing flips the moment it lands, so the early side of a flip planned just after a landing is free, and
+      // a tap off path -- a press in the air that does nothing -- never showed where that held flip goes)
+      if (sg < 0 && /^(cube|ball|spider)$/.test(r.mode || "")) ps[i] = [ps[i], r.presses[i] + tick];
       const plan = q(r, { every: 1 }).path || [], off = q(Object.assign({}, r, { presses: ps }), { every: 1 }).path || [];
       const near = (x, y) => plan.some(([px, py]) => Math.abs(px - x) < 0.35 && Math.abs(py - y) < 0.35);
-      const nx = r.presses[i + 1] != null ? r.presses[i + 1] : W - 2, from = Math.min(r.presses[i], ps[i]) - 0.5;
+      const nx = r.presses[i + 1] != null ? r.presses[i + 1] : W - 2, from = Math.min(r.presses[i], [].concat(ps[i])[0]) - 0.5;
       const seen = new Set(); let best = null;
       for (const [x, y] of off) { if (x < from || x > nx + 1 || near(x, y)) continue;
-        const c = Math.floor(x), row = Math.floor(y); if (c < 2 || c > W - 3) continue;
+        const c = Math.floor(x), row = Math.floor(y); if (c < (edge ? 0 : 2) || c > W - (edge ? 1 : 3)) continue;
         // in the air (a ball that rolls off an edge late and is caught by the next flip): a small saw on that fall, clear of the
         // plan's own path by a row and of every solid around it
         const air = !plan.some(([px, py]) => Math.abs(px - x) < 1.1 && Math.abs(py - y) < 1.1) && ![-1, 0, 1].some(dc => [-1, 0, 1].some(dr => /[#\/7r\\^v]/.test(at(r.map, c + dc, row + dr)))) ? "q" : null;
@@ -2699,7 +2809,7 @@ function loosePass(key, r, LC, targetMs, speed = 1) {
       if (best) { r.map = best.map; r.offsets = best.o; S = best.S2; tuned.push([+r.presses[i].toFixed(2), sg < 0 ? "early" : "late", "loose " + best.k, 0, n, sg > 0 ? S[i].l : S[i].e]); } } }
   if (tuned.length !== (r.tuned || []).length) { r.tuned = tuned; const c = q(r); if (c.path) r.path = c.path; } }
 function tuneRounds(key, r, LC, targetMs, speed = 1) {
-  const map0 = r.map, off0 = r.offsets, path0 = r.path, pw = r.presses.every(p => !Array.isArray(p)) ? playerWins(key, r) : null, skip = new Set();
+  const map0 = r.map, off0 = r.offsets, path0 = r.path, pw = playerWins(key, r), skip = new Set();
   for (let round = 0; round < 3; round++) {
     tuneOnce(key, r, LC, targetMs, speed, skip);
     if (!pw || !r.tuned || pw.length !== r.presses.length) return;
@@ -3501,6 +3611,9 @@ function blockSlide(map, q, minOff = 40, noEdge = false) {
   // pointing away from what holds it (GDLM 78's flappy had a hanging spike standing on the floor): same box, flipped
   return orientHazards(g.map(l => l.join(""))).map;
 }
+// a slide is looked for from every 0.1 s of the plan, not only its own presses (tools/slides.js o.every; GDLM 110 v3: the level's route
+// pressed elsewhere and found 4 ship / ufo slides the pieces never showed)
+const SLIDE_EVERY = 24, SLIDE_ROUNDS = 8;
 function slidesOfPlan(r) { let PR, SL, GD, SJ;
   try { PR = require("../lib/planreplay.js"); SL = require("./slides.js"); GD = require("./io.js").GD; SJ = require("../lib/scenejoin.js"); } catch (e) { return null; }
   const log = console.log; console.log = () => {}; let rp; try { rp = PR.replay(r, { GD, SJ }, { raw: true, every: 1 }); } catch (e) { rp = null; } finally { console.log = log; }
@@ -3510,19 +3623,25 @@ function slidesOfPlan(r) { let PR, SL, GD, SJ;
   const run = GD.run(rp.world, ev), p0 = run.path, x0 = Math.round(rp.path.length ? 0 : 0), W = r.map[0].length, H = r.map.length;
   // the piece's column 0 in world units: where the replay's path says column 0 is
   const L = PR.level(r, SJ), X0 = L.x0;
-  let out; try { out = SL.slides(GD, rp.world, ev, p0, { paths: true }); } catch (e) { return null; }
+  let out; try { out = SL.slides(GD, rp.world, ev, p0, { paths: true, every: SLIDE_EVERY }); } catch (e) { return null; }
   for (const q of out) { q.cells = (q.pts || []).filter(([x, y, ry]) => ry != null && Math.abs(y - ry) >= 40).map(([x, y, ry]) => [Math.floor(x / 30 - X0), Math.floor(y / 30), Math.round(Math.abs(y - ry))])
     .filter(([c, rr]) => c >= 2 && c < W - 2 && rr >= 0 && rr < H); delete q.pts; }
   return out.filter(q => q.x0 - X0 >= 0 && q.x0 - X0 < W); }
 function closeSlides(key, r, LC2, tierName) {
   let sl = slidesOfPlan(r); if (!sl) return 0; let lazy = sl.reduce((a, q) => a + q.skipped, 0), n = 0;
-  for (let round = 0; lazy && round < 4; round++) {
-    const q = sl.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(r.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship"); if (!m2) break;
+  // a blocker often moves a slide a moment later instead of ending it (GDLM 110 v3's ufo: blocked from 2.4 s, the hold from
+  // 2.6 s rode past it), so a round that leaves as many presses skippable is kept too and the next round blocks the moved
+  // slide; the best state seen wins, so blockers that ended nothing are dropped again
+  let best = { map: r.map, path: r.path, lazy, n: 0 }, cur = { map: r.map, path: r.path };
+  for (let round = 0; lazy && round < SLIDE_ROUNDS; round++) {
+    const q = sl.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship"); if (!m2) break;
     const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, r, { map: m2 }), { every: 2 }); } finally { console.log = log; }
     if (!c || !c.ok) break;
     const r2 = Object.assign({}, r, { map: m2 }), sl2 = slidesOfPlan(r2); if (!sl2) break; const l2 = sl2.reduce((a, q) => a + q.skipped, 0);
-    if (l2 >= lazy) break;
-    r.map = m2; if (c.path && c.path.length) r.path = c.path; sl = sl2; lazy = l2; n++; }
+    if (l2 > lazy) break;
+    cur = { map: m2, path: c.path && c.path.length ? c.path : cur.path }; sl = sl2; lazy = l2; n++;
+    if (lazy < best.lazy) best = { map: cur.map, path: cur.path, lazy, n }; }
+  r.map = best.map; r.path = best.path; n = best.n; lazy = best.lazy;
   if (n) r.slidesClosed = n; if (lazy) r.slidesLeft = lazy; return n; }
 // WRONG LANDINGS CLOSED IN THE GENERATOR (2026-12-02; GENERATOR_ISSUES.md: the stair path's "unplanned landings" on 28 of 65 seeds,
 // a jump timed earlier or later landing on a lattice block or the end platform the plan never stands on, and running on from
@@ -3577,6 +3696,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // makes this type's sections score in the middle of that tier's difficulty v2 band (knowledge/tier_calib.json); the ease below
   // is then skipped. A number, `calib: false` or a type with no row keep the old way.
   const calD = typeof o.tier === "string" && opts.calib !== false ? calibTier(key, o.tier, opts.ud) : null;
+  if (typeof o.tier === "string" && opts.tierName == null) opts = Object.assign({}, opts, { tierName: o.tier });   // the named tier's timing target stays known (robot cap / roof)
   if (calD != null) { o.tier = calD; o.calibrated = true; opts = Object.assign({}, opts, { tier: o.tier, ease: false }); }
   if (o.tier != null && opts.ease !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_EASE === "0") && TYPE_EASE[key] != null) { const d0 = typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2;
     o.tier = +(d0 * TYPE_EASE[key]).toFixed(3); opts = Object.assign({}, opts, { tier: o.tier }); }
@@ -3927,6 +4047,12 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // still set by the structure (the knob); only where the plan presses inside its window moves. opts.centre === false = off;
   // r.centred = taps moved
   if (LC2 && r.map && r.presses && r.presses.length && r.planOk !== false && !r.dual && opts.centre !== false) centrePresses(key, r, LC2, +o.speed || 1);
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && !r.dual && opts.hazGaps !== false) try { hazGaps(key, r, LC2, +o.speed || 1); } catch (e) { if (ENV.KNOBDBG) console.error("hazGaps", e.message); }
+  // SLIDES AGAIN, LAST (2026-12-05, GDLM 110 v3: 5 slides in the built level, none in the pieces as checked): the passes after
+  // closeSlides (saws made small or swapped for spikes, the ride cover, the head trim) can open a slide it had closed, so the
+  // finished piece is looked at once more and what is open is closed the same way
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FLYING_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false) {
+    const n0 = r.slidesClosed || 0; delete r.slidesLeft; closeSlides(key, r, LC2, typeof opts.tier === "string" ? opts.tier : null); if (r.slidesClosed) r.slidesClosed += n0; else if (n0) r.slidesClosed = n0; }
   const z = (LS.SECTIONS || []).find(s => s.key === key);
   // a section taller than 12 rows asks the builder to zoom out (Evgeni 2026-11-27: "maybe we need to zoom out a bit to allow
   // bigger gameplay"): camera zoom trigger 1913 at 0.85 over it, back to 1 after

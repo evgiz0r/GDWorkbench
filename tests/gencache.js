@@ -16,6 +16,13 @@ for (const [t, tier, cols, speed] of cases) {
 { const o = { cols: 40, seed: 77, tier: "normal", beatCols: 10, speed: 1, window: false };
   GC.make(SG, "ball", { ...o }); const a = GC.make(SG, "ball", { ...o }); a.map[0] = "edited"; const b = GC.make(SG, "ball", { ...o });
   const ok = b.map[0] !== "edited"; if (!ok) bad++; console.log(`${ok ? "ok  " : "BAD "} a hit is a copy`); }
+// record + prefetch (typebuild's parallel seed pool): a recorded miss comes back null, the prefetch makes it in a child
+// process, and the next call is a hit equal to a plain generation
+{ const o = { cols: 40, seed: 9177 + (Date.now() % 100000), tier: "normal", beatCols: 10, speed: 1, window: false };
+  const todo = GC.record(() => { const z = GC.make(SG, "ball", { ...o }); if (z !== null) { bad++; console.log("BAD  a recorded miss was generated"); } });
+  GC.prefetch(todo, 2); const h0 = GC.stats.hit, z = GC.make(SG, "ball", { ...o }), plain = SG.make("ball", { ...o });
+  const ok = todo.length === 1 && GC.stats.hit === h0 + 1 && JSON.stringify(z) === JSON.stringify(JSON.parse(JSON.stringify(plain)));
+  if (!ok) bad++; console.log(`${ok ? "ok  " : "BAD "} record -> prefetch in a child -> a hit equal to a plain generation`); }
 if (!GC.stats.hit) { bad++; console.log("BAD  nothing was kept"); }
 console.log(`gencache: ${GC.stats.hit} hits, ${GC.stats.miss} generated, code ${GC.codeKey()}`);
 process.exit(bad ? 1 : 0);

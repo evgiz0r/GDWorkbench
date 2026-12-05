@@ -1,4 +1,6 @@
-// node tools/slides.js <level.gdlvl> [--min 3]  -- lazy slides: where holding (or letting go of) the button the whole way
+// node tools/slides.js <level.gdlvl> [--min 3] [--route r.json] [--paths]  -- (--route: a route file of {events} instead of the
+//   saved one, e.g. a build handed over from another computer; --paths: each slide's way, a point every 0.1 s, against the route's)
+//   lazy slides: where holding (or letting go of) the button the whole way
 //   skips a run of the route's presses in a flying mode (ship, ufo, wave, swing) or by holding a dash orb's dash on.
 //
 // Evgeni on GDLM 78 v9 (2026-11-28): "the ship has a lot of places it could slide, as these are slopes, need to block full sliding
@@ -19,12 +21,23 @@ function slides(GD, w, events, path, o = {}) {
   // a dash is a hold like a flying mode (Evgeni 2026-11-28): the press that starts one, held for good, is tested too
   const at = t => path[Math.min(t, path.length - 1)] || {};
   const starts = events.filter(e => FLY.has(at(e.tick).mode) || (e.type === "press" && EDGE.has(at(e.tick).mode)) || (e.type === "press" && (at(e.tick + 1).dashing || at(e.tick + 2).dashing)));
+  // o.every (ticks): also from every that many ticks of the route, not only at its own inputs (GDLM 110 v3, 2026-12-05: the
+  // generators close the slides from their planned presses, but the level's route presses elsewhere, and a hold or a let-go
+  // from there rode a ceiling past 3-4 presses; a player can let go at any moment, so a piece is checked from any moment)
+  if (o.every > 0) { for (let t = 1; t < path.length; t += o.every) { const m = at(t).mode;
+      if (FLY.has(m)) starts.push({ tick: t, type: "press", synth: true }, { tick: t, type: "release", synth: true });
+      else if (EDGE.has(m)) starts.push({ tick: t, type: "press", synth: true }); }
+    starts.sort((a, b) => a.tick - b.tick); }
   let coveredTo = -1;
   for (const e of starts) {
     if (e.tick < coveredTo) continue;
     const edge = EDGE.has(at(e.tick).mode), dash = !edge && !FLY.has(at(e.tick).mode), mode = path[e.tick].mode, input = edge ? "edge" : e.type === "press" ? "hold" : "release";
-    const prefix = events.filter(q => q.tick <= e.tick);
-    if (edge) { const rel = events.find(q => q.type === "release" && q.tick > e.tick); prefix.push({ type: "release", tick: rel ? rel.tick : e.tick + 1 }); }   // up to and with this input, then nothing more: the button stays as it is
+    const prefix = e.synth ? events.filter(q => q.tick < e.tick) : events.filter(q => q.tick <= e.tick);
+    if (e.synth) { const last = prefix[prefix.length - 1], down = last && last.type === "press";
+      if (!edge && e.type === "press" && !down) prefix.push({ type: "press", tick: e.tick });
+      if (!edge && e.type === "release" && down) prefix.push({ type: "release", tick: e.tick });
+      if (edge && down) prefix.push({ type: "release", tick: e.tick }); }
+    if (edge && !e.synth) { const rel = events.find(q => q.type === "release" && q.tick > e.tick); prefix.push({ type: "release", tick: rel ? rel.tick : e.tick + 1 }); }   // up to and with this input, then nothing more: the button stays as it is
     const p = GD.run(w, prefix).path;
     // how far it lives while still in the same mode
     let k = e.tick; while (k + 1 < p.length && !p[k + 1].dead && p[k + 1].mode === mode) k++;
@@ -45,10 +58,11 @@ if (require.main === module) {
   const a = process.argv.slice(2), f = a.find(x => !x.startsWith("--"));
   if (!f) { console.log(require("fs").readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   require("./heavy.js").claim();
-  const { readGdlvl, GD } = require("./io.js"), L = readGdlvl(f), S = require("./solutions.js").get(L.levelStr, true);
+  const { readGdlvl, GD } = require("./io.js"), L = readGdlvl(f), ri = a.indexOf("--route"), S = ri >= 0 ? JSON.parse(require("fs").readFileSync(a[ri + 1], "utf8")) : require("./solutions.js").get(L.levelStr, true);
   if (!S || !S.events) { console.log("no saved route: node tools/solutions.js " + f); process.exit(1); }
   const w = GD.makeWorld(L.level.objects, L.level.header), path = GD.run(w, S.events).path;
-  const r = slides(GD, w, S.events, path, { min: a.includes("--min") ? +a[a.indexOf("--min") + 1] : 3 });
+  const r = slides(GD, w, S.events, path, { min: a.includes("--min") ? +a[a.indexOf("--min") + 1] : 3, paths: a.includes("--paths") });
   console.log(`${L.name}: ${r.length ? r.length + " lazy slide(s)" : "no lazy slide (holding or letting go never skips 3+ presses)"}`);
-  for (const s of r) console.log(`   ${s.t0}-${s.t1} s, blocks ${s.x0}-${s.x1}, ${s.mode}: ${s.input === "edge" ? "riding that edge (no more flips)" : s.input + " the whole way"} skips ${s.skipped} presses`);
+  for (const s of r) { console.log(`   ${s.t0}-${s.t1} s, blocks ${s.x0}-${s.x1}, ${s.mode}: ${s.input === "edge" ? "riding that edge (no more flips)" : s.input + " the whole way"} skips ${s.skipped} presses`);
+    if (s.pts) console.log("      " + s.pts.filter((q, i) => i % 24 === 0).map(([x, y, ry]) => `${(x / 30).toFixed(0)}:${(y / 30).toFixed(1)}${ry != null ? "/" + (ry / 30).toFixed(1) : ""}`).join(" ")); }
 }
