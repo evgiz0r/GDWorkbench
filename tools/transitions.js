@@ -1,4 +1,4 @@
-// node tools/transitions.js <level.gdlvl> [...] | all [--secs 0.5] [--static] [--json] [--fix]
+// node tools/transitions.js <level.gdlvl> [...] | all [--secs 0.5] [--static] [--json] [--fix] [--route r.json]
 //   -> EVERY transition is safe (Evgeni 2026-11-30: "we have a check on a level has ok transitions? doesnt die instantly after
 //      some portal if on the ground normally"; before: 2026-11-30 on GDLM 90's ship entry, "cant die in like 0.5 seconds of
 //      transition"). A transition = any portal that changes the player: mode, gravity, speed, size, dual. After it, a player who
@@ -119,7 +119,8 @@ function grace(GD, level, events = [], o = {}) {
 function checkLevel(f, o = {}) {
   const { GD, readGdlvl } = require("./io.js"), L = readGdlvl(f), w = GD.makeWorld(L.level.objects, L.level.header);
   let ev = null;
-  if (!o.static) { const GR = require("./gravrepeat.js"); try { const S = require("./solutions.js").get(L.levelStr, true); if (S && S.events) ev = S.events; } catch (e) {}
+  if (!o.static && o.route) ev = require("./gravrepeat.js").routeOf(f, o.route);   // --route r.json: a handed-over route
+  if (!o.static && !ev) { const GR = require("./gravrepeat.js"); try { const S = require("./solutions.js").get(L.levelStr, true); if (S && S.events) ev = S.events; } catch (e) {}
     if (!ev) { try { global.window = global.window || {}; if (!window.GD_LEVELS) require("../viewer/levels.js"); const e = (window.GD_LEVELS || []).find(l => l.file && f.replace(/\\/g, "/").endsWith(l.file)); if (e && e.solution && e.solution.events) ev = e.solution.events; } catch (e) {} }
     if (!ev) ev = GR.routeOf(f); }
   if (ev) { const p = GD.run(w, ev).path; return { file: f, name: L.name, route: true, presses: ev.filter(e => e.type === "press").length, checks: routeChecks(GD, w, ev, p, o) }; }
@@ -144,7 +145,7 @@ if (require.main === module) {
     return; }
   let fails = 0;
   for (const f of files) {
-    let c; try { c = checkLevel(f, { secs, static: a.includes("--static") }); } catch (e) { console.log(`${f}: error ${e.message}`); continue; }
+    let c; try { c = checkLevel(f, { secs, static: a.includes("--static"), route: a.includes("--route") ? a[a.indexOf("--route") + 1] : null }); } catch (e) { console.log(`${f}: error ${e.message}`); continue; }
     const bad = c.checks.filter(q => q.fail); fails += bad.length;
     if (a.includes("--json")) { console.log(JSON.stringify({ file: f, route: c.route, n: c.checks.length, fail: bad })); continue; }
     console.log(`${c.name} (${f})${c.route ? "" : " [no route: each portal from its way in]"}: ${c.checks.length} transition(s), ${bad.length} kill within ${secs} s`);
