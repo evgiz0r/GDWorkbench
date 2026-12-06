@@ -829,4 +829,14 @@ Route for a handed-over build: `node tools/seedsolve.js <lvl> <seed.json> --out 
   still pair `presses[i]` with `plats[i]`. my-mwzejbmf, 100 cols, 6 seeds: normal / hard median 1.14 -> 1.35 presses/s, max
   gap 1.25 -> 1.15 s, gaps over 1 s 17 -> 7; insane 1.35 -> 1.45, max gap 1.06 -> 0.92 s, 3 gaps over 1 s. 60 hops in 18
   pieces. gencheck (8 seeds): outside 63% -> 38%, cliff 38% -> 50%, sunk 75% -> 88% (one piece each).
+- **Join length, part 1: the beat pad no longer hides a miss (typebuild).** A join's length is lead + core + tail (the build
+  log's "join before sN: lead L, core C, tail 3"). The lead takes up to FLEX = 5 flat columns so an early portal lands on the
+  beat, and the align passes read that padded join as on the beat, so a lead that once grew (v7's saved leads: 13-15 columns
+  against PRE 6) never came back down. Now a join's miss is counted without its pad (`aligned[].pad`, `lateOf`), so the passes
+  move the section before's end instead (it runs on to the beat with gameplay) and a padded join is never frozen. Test build
+  of the 110 brief (cloud, from v7's leads): pass 1 had 3 joins padded by 3 columns; pass 2 had 1 (joins 7, 13, 9, 13, 11, 10, 9
+  columns). The mean join stayed ~10 columns (~1 s at 1x), because the re-made sections came out with larger cores. **The core
+  is the next term:** 3-9 columns from the height between one section's exit and the next one's way in (+5 into a flying
+  mode, a roof taper, a descent). Matched seams meet "within a row" on 10 of 16 seeds, yet cores of 6-9 remain; next: measure
+  which core term sets n per join (lib/scenejoin.js n0) on a build log. A pass costs ~20 min on this brief.
 - Not looked at yet: the ufo -> ship join's 2.8 s, walked portals (his call, g095).

@@ -941,7 +941,7 @@ let build = function build(brief, o = {}) {
     // and ANY section whose last gravity thing leaves it upside down gets one, a FLIPS mode or not (the full Hellgate's flappy
     // UFO flies mirrored from the roof to its end: the cube after it came in upside down, and its own G then did nothing)
     const fixGrav = prev && (CLICKFLIP.has(prev.raw) || prev.endsFlipped);
-    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev + (s.boomLead || 0) * BPS[prevSpeed]).toFixed(2), pre: preOf(si - 1), ...(s.boom ? { boom: s.boom } : {}) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
+    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev + (s.boomLead || 0) * BPS[prevSpeed]).toFixed(2), pre: preOf(si - 1), pad: j && !j.lane && j.lead != null ? j.lead - LEAD : 0, ...(s.boom ? { boom: s.boom } : {}) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ to: s.type, c: col + (j ? j.portalAt : 0), row: j && j.lane ? laneIn.row : prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1, lane: !!(j && j.lane) });
     // the level's OPENING without the entrance type (Evgeni 2026-11-30: "straight decent gameplay from the start"): GD spawns the
     // cube on the ground, the first section's floor stands rows up -- a start ramp (tools/startramp.js's 45-degree slopes on
@@ -1517,20 +1517,25 @@ if (require.main === module) {
   // the portals on the beat: a second pass with each section's lead set from the first pass's joins (a hair early: 0.5 column)
   // repeated (up to --align-passes, default 3) while a portal is over a column off: a pass changes the sections after a moved
   // one, so one pass left Hellgate's full gameplay up to 4 columns (0.3 s at 2x) off; the pass with the smallest worst miss wins
-  const worst = r => Math.max(0, ...(r.aligned || []).map(q => Math.abs(q.late + 0.5)));
+  // A PADDED JOIN COUNTS AS EARLY (2026-12-06, GDLM 110's judge: every join 1.0-1.6 s with no click, 10-19 columns): the flat lead
+  // a join gets to put an early portal on the beat (up to FLEX columns) hid the miss from the passes, so a lead that once grew
+  // (a late join) never came back down and every later build padded its joins. A join's miss is its portal's place WITHOUT that
+  // pad: the passes move the section before's end by it, so the section before runs on to the beat (gameplay), not the join
+  const lateOf = q => q.late - (q.pad || 0);
+  const worst = r => Math.max(0, ...(r.aligned || []).map(q => Math.abs(lateOf(q) + 0.5)));
   const pre = Object.assign({}, saved || {});
   // the leads the first build ended on (its local align moved some): the knob build and any pass start from them
   for (const q of (r.aligned || [])) pre[q.si] = q.pre;
   let bestPre = Object.assign({}, pre); const tried = new Set([JSON.stringify(Object.entries(pre).sort())]);
   if (alignOn) for (let pass = 0, best = r; pass < +(opt("--align-passes") || 3); pass++) {
-    const off = (r.aligned || []).filter(q => Math.abs(q.late + 0.5) > 1);
+    const off = (r.aligned || []).filter(q => Math.abs(lateOf(q) + 0.5) > 1);
     if (!off.length) break;
-    console.log(`portals off the beat by ${off.map(q => q.late).join(", ")} columns: pass ${pass + 2} with the leads set`);
+    console.log(`portals off the beat by ${off.map(q => q.pad ? `${q.late} (+${q.pad} pad)` : q.late).join(", ")} columns: pass ${pass + 2} with the leads set`);
     // a join that lands where it landed in the last build, on the same lead, keeps its lead: the last build's passes already
     // tried moving it and kept this (on the one-section change, moving the untouched first join rebuilt every section after it)
     const frozen = [];
-    for (const q of r.aligned) { if (saved && saved[q.si] != null && savedLate[q.si] != null && Math.abs(savedLate[q.si] - q.late) < 0.01 && Math.abs(saved[q.si] - q.pre) < 0.01) { frozen.push("s" + q.si); continue; }
-      pre[q.si] = Math.max(0, q.pre + q.late + 0.5); }
+    for (const q of r.aligned) { if (saved && saved[q.si] != null && savedLate[q.si] != null && Math.abs(savedLate[q.si] - q.late) < 0.01 && Math.abs(saved[q.si] - q.pre) < 0.01 && (q.pad || 0) < 2) { frozen.push("s" + q.si); continue; }
+      pre[q.si] = Math.max(0, q.pre + lateOf(q) + 0.5); }
     if (frozen.length) console.log(`   (${frozen.join(", ")}: as in the last build, lead kept)`);
     // leads tried already give the same build again (the passes go back to the best one): nothing new to try
     const pk = JSON.stringify(Object.entries(pre).sort()); if (tried.has(pk)) { console.log("   (those leads were tried already: the best pass stands)"); break; } tried.add(pk);
