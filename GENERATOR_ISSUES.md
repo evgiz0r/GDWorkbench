@@ -844,4 +844,16 @@ Route for a handed-over build: `node tools/seedsolve.js <lvl> <seed.json> --out 
   (robot -> wave 7, ufo -> ship 8: the ramp up, then 4 flat columns so a launched cube settles before the portal). Next
   (part 2): into a flying mode, the portal at the exit's own floor and the flyer climbing to its way in after the wall
   (typebuild's `climb` columns), instead of a ramp + 4 flat; and matched seams aiming the way in at the exit row exactly.
-- Not looked at yet: the ufo -> ship join's 2.8 s, walked portals (his call, g095).
+- **Fixed in the joins: walked portals (g095), Evgeni's pick "Jump in (spike before portal)" (2026-12-06).** A cube / robot
+  join into a new mode no longer walks onto its portal: typebuild's `joinJump` puts a spike 2 columns before the portal on
+  the flat lead (also from a ramp's end), so the planned press jumps into the portal in the air. Its jump room is kept clear
+  (the clear zone round the gate, no D tile on it), `tools/cliffspikes.js` now starts a flying section at its own mode portal
+  (the join before it is still played in the old mode; it had taken the spike out as a "cliff edge"), and
+  `tools/portalflat.js` takes a spike right before a ground portal as the jump-in (no STEP / flat-run note there). The
+  2-flat-blocks rule holds for every portal a player still walks into. Joins with fewer than 5 columns now get a jump too
+  (was 10). Upside-down cube exits (a hanging spike) are not done yet.
+- **seedsolve: short flight repairs capped (`GDLM_SEED_SHORT_MAX`, 4).** Short repairs back onto the plan (g122) could chain
+  without end in a ship stretch and leave it STUCK; after 4 in a row the solver repairs the long way.
+- **Join pads: only a pad of 3+ columns counts against the beat** (`lateOf`), so 1-2 column pads no longer move sections in
+  the align passes (a pass on the 99 brief ran 25 min on them).
+- Not looked at yet: the ufo -> ship join's 2.8 s.

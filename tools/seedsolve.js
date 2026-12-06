@@ -18,7 +18,7 @@ const FLY = { ship: 1, wave: 1, ufo: 1, swing: 1 };
 // GDLM_REPAIR_MS); past it the solve stops with {stuck: true}: typebuild's join check gives that section another seed,
 // make.js / check.js say so and do not fall back to a whole-level solve. Each one goes to local/issues.jsonl.
 // a short repair in a flight is kept when the planned presses after it fly on this far past its goal before the next death
-const SHORT_ON = +(process.env.GDLM_SEED_SHORT_ON || 30);
+const SHORT_ON = +(process.env.GDLM_SEED_SHORT_ON || 30), SHORT_MAX = +(process.env.GDLM_SEED_SHORT_MAX || 4);
 const REPAIR_MS = o => +(o.repairMs || process.env.GDLM_REPAIR_MS || 180000);
 function issue(q) { try { const fs = require("fs"), path = require("path"), f = path.join(__dirname, "..", "local", "issues.jsonl");
   fs.mkdirSync(path.dirname(f), { recursive: true }); fs.appendFileSync(f, JSON.stringify(Object.assign({ at: new Date().toISOString(), tool: "seedsolve" }, q)) + "\n"); } catch (e) {} }
@@ -64,7 +64,7 @@ function solveSeeded(w, seeds, opts = {}) {
   const I = require("../lib/incsolve.js").incsolve, t0 = Date.now(), log = [];
   // each repair is printed as it ends with opts.verbose (make.js / check.js pass it), so a long solve shows where it is
   const say = m => { if (opts.verbose) console.log("     seeded: " + m); };
-  let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0, spotX = -1e9, spotT0 = 0;
+  let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0, spotX = -1e9, spotT0 = 0, shorts = 0;
   for (;;) {
     const res = GD.run(w, events), p = res.path, end = p[p.length - 1];
     // opts.through(res): a goal short of the level's end (tools/towergen.js: one floor of a tower whose upper floors are not
@@ -91,7 +91,10 @@ function solveSeeded(w, seeds, opts = {}) {
         // ...but first only past the death, back onto the planned presses (g122, GDLM 110: one join repair before the ship made
         // the sweep fly the whole ship its own way, 20 presses where the piece's plan has 9, and the judge then found hold
         // slides the piece never had): a short search to 3 blocks past the death, kept when the seeds after it fly on
-        if (opts.keepPlan !== false && process.env.GDLM_SEED_SHORT !== "0") shortX = xd + 90;
+        // (at most SHORT_MAX in a row: a plan that keeps dying a few blocks on is off its own piece -- a join's way in moved it --
+        // and a chain of short repairs ended in a STUCK whole-flight search on ThumperJumper's ship, 2026-12-06; then the flight
+        // is searched as one, as before)
+        if (opts.keepPlan !== false && process.env.GDLM_SEED_SHORT !== "0" && shorts < SHORT_MAX) shortX = xd + 90;
       }
       const h = heldAt(events, c);
       const goalAt = gx => st => GD.progressX ? GD.progressX(st) >= gx && (!!st.grounded || !!FLY[st.mode]) : st.x >= gx && (!!st.grounded || !!FLY[st.mode]);
@@ -110,8 +113,9 @@ function solveSeeded(w, seeds, opts = {}) {
           if (!q.path[Math.min(T, q.path.length - 1)].dead && (e2.done || px(e2) > shortX + SHORT_ON)) {
             events = ev2; log.push(`block ${(xd / 30).toFixed(1)}: searched from block ${(p[cs].x / 30).toFixed(1)} (${back} s back, in the air) to ${(shortX / 30).toFixed(0)}, back on the plan`);
             say(`block ${(xd / 30).toFixed(1)}: repaired back onto the plan from block ${(p[cs].x / 30).toFixed(1)} (${back} s back)`);
-            fixed = true; break; } } }
+            fixed = true; shorts++; break; } } }
       if (fixed) break;
+      shorts = 0;
       // the coarse ladder first (10-frame presses, refined where it dies: PERF.md "Sweep grain"), then the 1-tick sweep: a
       // repair across a long flying stretch at 1 tick was what kept Hellgate's seeded solve busy for 30+ min (2026-11-29)
       const ts = Date.now(), deadline = spotT0 + REPAIR_MS(opts);

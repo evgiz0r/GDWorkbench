@@ -242,11 +242,23 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null) {
 // mode (cube, robot) a join of 10+ columns gets one spike on a flat stretch of its floor with open air above, so the player jumps
 // in the middle of the change instead of riding it out. Returns the spike's column (null: none fits, the join stays as drawn).
 function joinJump(a, out, n, portalAt) {
-  if (!a || !/^(cube|robot)$/.test(a.mode || "") || n < 10) return null;
+  if (!a || !/^(cube|robot)$/.test(a.mode || "") || n < 5) return null;
   const at = new Map(); for (const q of out) { if (!at.has(q.c)) at.set(q.c, new Map()); at.get(q.c).set(q.r, q.t); }
   // left of the join is the section before, whose last column the LEAD columns copy: same floor
   const floor = c => { const m = at.get(Math.max(0, c)); if (!m) return 0; let r = 0; while (m.get(r) === "#") r++; return r; };
   const clear = (c, r) => { const m = at.get(Math.max(0, c)); for (let k = r; k < r + 4; k++) if (m && m.has(k)) return false; return true; };
+  // JUMP INTO THE PORTAL (Evgeni 2026-12-06, his pick on the walked-portal card, g095: "jump in (spike before portal)"; the mains
+  // take 93% of their portals on the move): a spike 2 columns before the portal, on the portal's own flat floor, so the jump
+  // over it carries the player into the change in the air; the column before the portal stays flat and the take-off column
+  // before the spike is that floor or a row under it (the end of the join's ramp)
+  // (tools/portalflat.js reads that shape as a jump-in, not a hazard on the flat). Any join of 5+ columns
+  { const c = portalAt - 2, f = floor(portalAt); const low = (k, r, hh = 3) => { const m = at.get(Math.max(0, k)); for (let h = r; h < r + hh; h++) if (m && m.has(h) && m.get(h) !== "D") return false; return true; };
+    // (the gate's roof over the portal's mouth, 3 rows up, may hang over the arc: the cube's head under it is no death, the
+    // join check's solve proves the jump; the wave's D tiles are no obstacle)
+    if (c >= 1 && [c, c + 1, portalAt].every(k => floor(k) === f) && floor(c - 1) <= f && floor(c - 1) >= f - 1 && (low(c - 1, f) || /[\/\\]/.test((at.get(c - 1) || new Map()).get(f) || "") && low(c - 1, f + 1, 2)) && low(c, f) && low(c + 1, f)) {
+      for (let k = out.length - 1; k >= 0; k--) if (out[k].c === c && out[k].r === f && out[k].t === "D") out.splice(k, 1);
+      out.push({ t: "^", c, r: f, jumpIn: true }); return c; } }
+  if (n < 10) return null;
   const ok = [];
   // right after the section (c 1) only when its last 3 columns hold no hazard: no spike 2 blocks after its own
   const tailHaz = (a.T || []).some(q => q.c >= a.w - 3 && /[\^vojnim]/.test(q.t));
@@ -926,7 +938,7 @@ let build = function build(brief, o = {}) {
       if (portalHere) preSeen.push(j.portalAt);   // what a join here takes (preLearn)
       const late0 = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev, flex = portalHere && brief.flex !== false ? Math.min(FLEX, Math.round(-late0 - 0.5)) : 0;
       if (flex > 0 && late0 < -1) { j = joinPad(prev.cur, cur, settleOf(cur), climb, flex, xr); console.log(`   join before s${s.i}: ${flex} column(s) of flat lead added, the portal on the beat`); }
-      jn = j.n; console.log(`   join before s${s.i}: ${j.n} columns${j.core != null ? ` (lead ${j.lead}, core ${j.core}${j.why ? ": " + j.why : ""}, tail ${j.tail})` : ""}${climb ? ` (a climb of ${climb.cols} for the way in ${Math.abs(climb.hi - climb.lo - 3)} rows off the exit)` : ""}`); if (j.pressAt != null) console.log(`   join before s${s.i}: a spike to jump at col ${Math.round(col + j.pressAt)} (a press in the change)`); if (j.blocked) console.log(`   join before s${s.i}: ${j.blocked} hazard(s) on the far side of the ${prev.mode}'s way out (no free flip in the merge)`); for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
+      jn = j.n; console.log(`   join before s${s.i}: ${j.n} columns${j.core != null ? ` (lead ${j.lead}, core ${j.core}${j.why ? ": " + j.why : ""}, tail ${j.tail})` : ""}${climb ? ` (a climb of ${climb.cols} for the way in ${Math.abs(climb.hi - climb.lo - 3)} rows off the exit)` : ""}`); if (j.pressAt != null) console.log(`   join before s${s.i}: a spike to jump at col ${Math.round(col + j.pressAt)} (a press in the change)`); if (j.blocked) console.log(`   join before s${s.i}: ${j.blocked} hazard(s) on the far side of the ${prev.mode}'s way out (no free flip in the merge)`); for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r, ...(q.jumpIn ? { jumpIn: true } : {}) }); }
     // the portal wall: the last column of the join, across the gap the player can be in there
     // after a section the player can leave upside down (ball, spider, wave, an upside-down cube) a gravity portal back to
     // normal stands in the wall (Evgeni on GDLM 78: "after things that can be in both gravities ( ball spider wave ), we need
@@ -1127,7 +1139,9 @@ let build = function build(brief, o = {}) {
   const Hw = Math.max(H, ...wallCells.map(([, r]) => r + 1)), gw = Array.from({ length: Hw - H }, () => Array(W).fill(".")).concat(g);
   for (const [cc, r] of wallCells) { const ci = Math.floor(cc); if (ci >= 0 && ci < W && ".D".includes(gw[Hw - 1 - r][ci])) gw[Hw - 1 - r][ci] = "#"; }
   for (const [cc, r] of slopeCells) { const ci = Math.floor(cc); if (ci >= 0 && ci < W && ".D".includes(gw[Hw - 1 - r][ci]) && (r === 0 || gw[Hw - r][ci] === "#")) gw[Hw - 1 - r][ci] = "/"; }
+  // (a join's JUMP-IN spike, see joinJump, stays: it is there to send the player into the portal in the air)
   { const wset = new Set(wallCells.map(([cc, r]) => Math.floor(cc) + "," + r)); let nc = 0;
+    for (const q of tiles) if (q.jumpIn) { wset.add(Math.floor(q.c) + "," + q.r); wset.add(Math.floor(q.c) + "," + (q.r - 1)); }
     for (const [cc, r] of clearCells) { const ci = Math.floor(cc); if (ci < 0 || ci >= W || wset.has(ci + "," + r) || r >= Hw) continue; const ch = gw[Hw - 1 - r][ci];
       if (ch !== "." && ch !== "D" && !/[A-Z]/.test(ch)) { gw[Hw - 1 - r][ci] = "."; nc++;
         // a spike the cleared cell held goes with it (hanging under it, standing on it): left behind it stood on nothing and
@@ -1521,7 +1535,7 @@ if (require.main === module) {
   // a join gets to put an early portal on the beat (up to FLEX columns) hid the miss from the passes, so a lead that once grew
   // (a late join) never came back down and every later build padded its joins. A join's miss is its portal's place WITHOUT that
   // pad: the passes move the section before's end by it, so the section before runs on to the beat (gameplay), not the join
-  const lateOf = q => q.late - (q.pad || 0);
+  const lateOf = q => q.late - ((q.pad || 0) >= 3 ? q.pad : 0);   // (a pad of 1-2 columns, ~0.2 s, is left: a pass costs minutes)
   const worst = r => Math.max(0, ...(r.aligned || []).map(q => Math.abs(lateOf(q) + 0.5)));
   const pre = Object.assign({}, saved || {});
   // the leads the first build ended on (its local align moved some): the knob build and any pass start from them
