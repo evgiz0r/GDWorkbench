@@ -162,6 +162,9 @@ const MIN_PPS = { easy: 0.5, normal: 0.7, hard: 0.9, harder: 1.05, insane: 1.2, 
 const GATE_DX = 12;   // units between the overlapping portals of one gate (speed, gravity, mode)
 // section types whose portals never move (the path is the only way through: Evgeni 2026-11-30)
 const STATIC_PORTAL_TYPES = new Set(["closecube", "staircase", "my-mwz1637w"]);
+// robot sections keep their portals where they are, in the section and at its exit (Evgeni 2026-12-05 on GDLM 110 v3 at 78 s:
+// "lets put the portals in their normal location without swinging in the robot"): STATIC_PORTAL_MODES, by the section's mode
+const STATIC_PORTAL_MODES = new Set(["robot"]);
 const FGROUP0 = 7600, FLEAD = 5, SPIX = { "0.5x": 0, "1x": 1, "2x": 2, "3x": 3, "4x": 4 };   // follow portals: groups from 7600, triggers FLEAD columns before the wall
 const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 1, FLEX = 5, TRIM = 8, TAIL0 = 2, PRE = 6, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
 // A NEW PLACE IS SHOWN BEFORE THE PLAYER GETS THERE (Evgeni 2026-11-29: "when there is a new place where we come out and its
@@ -1055,7 +1058,7 @@ let build = function build(brief, o = {}) {
     // fine (Evgeni 2026-11-30: "its fine to do something in big open space")
     // never into a cube corridor, staircase or stair path (Evgeni 2026-11-30: "in the cube corridos/staircase/stairpath also lets
     // not move the portals. no real skips there besides the path"): STATIC_PORTAL_TYPES
-    const FOLLOW = brief.followPortals === true || brief.followPortals !== false && !STATIC_PORTAL_TYPES.has(p.to) && /^(ship|wave|ufo|swing|robot)$/.test(p.from || "") && runsHere.some(x => x.b - x.a + 1 >= 6);
+    const FOLLOW = brief.followPortals === true || brief.followPortals !== false && !STATIC_PORTAL_TYPES.has(p.to) && /^(ship|wave|ufo|swing)$/.test(p.from || "") && !STATIC_PORTAL_MODES.has(p.mode) && runsHere.some(x => x.b - x.a + 1 >= 6);
     const gates = (FOLLOW ? runsHere.slice().sort((x, y) => (x.a <= run.b && x.b >= run.a ? -1 : 0) - (y.a <= run.b && y.b >= run.a ? -1 : 0)) : runsHere).map((rn, gi) => {
       const tall = FLIPS.has(p.from) && rn.b - rn.a + 1 > 3;
       const rp = rn.b - rn.a < 2 ? Math.round((rn.a + rn.b) / 2) : Math.max(rn.a + 1, Math.min(rn.b - 1, p.row != null ? p.row : Math.round((rn.a + rn.b) / 2)));
@@ -1139,7 +1142,7 @@ let build = function build(brief, o = {}) {
     order.sort((a, b) => objects[a][1] - objects[b][1] || objects[a][2] - objects[b][2] || a - b);
     for (const i of order) { const e = objects[i];
       const sec = parts.find(q => e[1] >= q.c0 && e[1] < q.c1);
-      if (sec && STATIC_PORTAL_TYPES.has(sec.type)) {   // static: scale 1.3 at most, its foot where the run's foot was
+      if (sec && (STATIC_PORTAL_TYPES.has(sec.type) || STATIC_PORTAL_MODES.has(sec.mode))) {   // static: scale 1.3 at most, its foot where the run's foot was
         const s2 = Math.min(1.3, +e[3].props["129"]), props = Object.assign({}, e[3].props); if (s2 > 1) props["129"] = String(s2); else delete props["129"];
         objects[i] = [e[0], e[1], e[2], Object.assign({}, e[3], { props, dy: +(85 * s2 / 2 - 15).toFixed(1) })]; fs2++; continue; }
       const G = String(FGROUP0 + 80 + fk++), tc = e[1] - 2 - FLEAD, ups = 60 * require("./io.js").GD.SPEEDS[1].x, hold = +(((FLEAD + 4) * 30) / ups + 0.3).toFixed(2);
@@ -1208,6 +1211,9 @@ let build = function build(brief, o = {}) {
     spec.decochunk = Object.assign({ route: "auto" }, brief.decochunk || {}, { sections: spec.decochunk.sections });
     spec.objColour = spec.objColour || "auto";
   } else if (brief.decochunk) { spec.scene = "tools/scenes/decochunk.js"; spec.decochunk = Object.assign({ route: "auto" }, brief.decochunk); }
+  // PURE (Evgeni 2026-12-05: "lets do pure without deco"): brief "pure": true = the layout alone -- no structure deco, scene,
+  // effects, moments, indicators or signature; make.js then only solves, and the checks skip the deco / joint sheets
+  if (brief.pure) { spec.structures = false; delete spec.scene; delete spec.decochunk; spec.fx = []; spec.moments = []; spec.indicators = false; spec.signature = false; delete spec.palette; spec.pure = true; }
   PGs("step", "layout", "done", { note: `${Math.ceil(col)} columns, ${portals.length} portal walls`, now: "", next: "solve + deco (make.js)" });
   if (CORR && seamsFile && !o.dry) try { fs.writeFileSync(seamsFile, JSON.stringify({ brief: o.briefFile || null, out: seamOut.map(v => v ?? null) }) + "\n"); } catch (e) {}
   return { spec, report, map: mapW, parts, aligned, secTimes, ms: Date.now() - tBuild };
@@ -1393,10 +1399,10 @@ function runChecks(brief, run, PB, PG, pg, lv) {
   const sk = run(["tools/skips.js", lv], "skipped portals"), ou = run(["tools/outside.js", lv], "flown around"), iv = run(["tools/inview.js", lv], "in GD's view");
   // the deco sheet (Evgeni 2026-11-28: "do we do screenshots of deco on passes" -> "lets do 2 per section"): two frames
   // per song section after the deco pass, no route drawn, with the deco prompt for the visual judge (tools/visualjudge.js)
-  const ds = run(["tools/visualjudge.js", "shots", lv, "--sections"], "deco sheet"), sheets = (ds.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
+  const ds = brief.pure ? { stdout: "", status: 0 } : run(["tools/visualjudge.js", "shots", lv, "--sections"], "deco sheet"), sheets = (ds.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
   // the 3D joint sheet beside it (Evgeni: "the issues were with the 3d usually"): zoomed crops of seams, corners, edges
-  const jt = run(["tools/joints.js", lv, "--3d"], "3D joints"), jsheets = (jt.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
-  const geo = run(["tools/decogeom.js", lv], "deco geometry");
+  const jt = brief.pure ? { stdout: "" } : run(["tools/joints.js", lv, "--3d"], "3D joints"), jsheets = (jt.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
+  const geo = brief.pure ? { stdout: "" } : run(["tools/decogeom.js", lv], "deco geometry");
   fs.writeFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), (rep.stdout || "") + "Deco geometry: " + ((geo.stdout || "").split(/\r?\n/)[0] || "").replace(/^.*-> /, "") +
     "\n3D joint sheets: " + (jsheets.length ? jsheets.map(x => path.relative(ROOT, x.trim()).replace(/\\/g, "/")).join(", ") + "  -- judge: the prompt beside them, then visualjudge.js put " + lv + " <answer> --focus joints" : "none") + "\nSecret ways: " + (sk.stdout || "").trim() + "; " + (ou.stdout || "").trim() + "\nView: " + (iv.stdout || "").trim() +
     "\nDeco sheets (2 frames a section): " + (sheets.length ? sheets.map(x => path.relative(ROOT, x.trim()).replace(/\\/g, "/")).join(", ") + "  -- judge: node tools/visualjudge.js review " + lv + " --sections" : "none (" + (ds.status ? "failed" : "no sections") + ")") + "\n");
