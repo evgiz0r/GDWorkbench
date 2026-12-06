@@ -71,6 +71,10 @@ const FACE_FLOORS = (!FIVE ? [["opencube", "ball", "ship"], ["my-mwz1637w", "rob
 // Glorious Morning 2 (554504, CC BY-NC-SA), 150 BPM, 8 bars a floor: two floors on the strongest stretch, the big hit at 38.7 s
 // (bar 24) and the full drop at 51.5 (bar 32) to 64.3; the build-up before plays in the run-in (five floors: from bar 8).
 const FACE_SONG = { id: 554504, starts: (FIVE ? [8, 16, 24, 32, 40] : [24, 32]).map(i => +(0.3348 + i * 240 / 150).toFixed(4)), bpm: 150, t0: 0.3348 };
+// --song 743197:150:0.0416:42,50 (2026-12-05, the random tower: no song twice): another song for the faces tower -- id, BPM, the
+// first downbeat (knowledge/song_notes) and the bar each floor starts on (one per floor)
+if (argOf("--song")) { const [id, bpm, t0, bars] = argOf("--song").split(":"); Object.assign(FACE_SONG, { id: +id, bpm: +bpm, t0: +t0,
+  starts: bars.split(",").map(i => +(+t0 + +i * 240 / +bpm).toFixed(4)) }); }
 // --slots 2,3,4 (with --floors5; Evgeni 2026-12-01: "tower - 3 floors - 3 - 3 - 4 sections" after a 5-floor build): a tower of
 // some of the five slots -- their tiers, paces, song parts and layouts -- each floor's layout seed set so it comes out the SAME
 // as in the five-floor tower (towergen's brief seed is (seed * 1009 + k * 97 + try * 13) mod 9973: solved for the new index k),
@@ -265,6 +269,7 @@ function main(argv = process.argv.slice(2)) {
   // press needed), the lives' own marker in the floor's colours; no slow-motion respawn (the door's 3-2-1 is the countdown);
   // the song seeks to the floor's moment on a respawn. The route and the probe file follow the lives' start lane.
   if (side === "faces" && !argv.includes("--no-lives")) addLives(OUT, M.events, M.L.objects, M.L.end - (M.L.after || 10) * 30);
+  else if (side === "faces") fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: M.events, from: "tools/towerlab.js" }));   // --no-lives (the random tower's rooms, tools/towervariants.js): the route the steps below read
   // v6: the first moments under a black cover that fades out once GD's parked first-attempt camera has caught up (Evgeni on
   // v5.1: 'there is still a "jump" in the tower in the first attempt. maybe we hide the first few moments and fade in')
   if (side === "faces") { const io = require("./io.js"), R = io.readGdlvl(OUT), PLf = OUT.replace(/\.gdlvl$/, ".planned.json"), ev = JSON.parse(fs.readFileSync(PLf, "utf8")).events;
