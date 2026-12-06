@@ -728,3 +728,11 @@ none of which the test reads. Profiled (one robot piece at extreme, 113 s): 70-7
   loop then reads hits. Short Hellgate cold, first pass: generation 585 s serial (with other jobs beside it) -> 174 s in
   parallel + 98 s serial for the calls the recording could not foresee (a seed's second call after its first came back).
   `GDLM_GENPAR=0` = off. And the align passes stop at the first pass that is not better than the best.
+
+## Draft seed pools (2026-12-06)
+
+typebuild ranks a section's seed pool by where each seed's planned presses come in and go out. Those ends do not move in
+sectiongen's finishing passes, so the pool is generated with `make(type, {draft: true})` (orb clicks, free-click tightening,
+slide closing and hazard gaps skipped) and only the seeds that get checked are made in full. Per piece 2-6x faster, same ends
+on 15 of 15 test pieces; a 4-section 42 s test build 15.3 -> 4.9 min (pool generation 499 -> 63 s). Off: `brief.draftPool:
+false` or `GDLM_DRAFT=0`. GENERATOR_ISSUES.md "GDLM 110 v4 leftovers".

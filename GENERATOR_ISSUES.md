@@ -33,26 +33,26 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 ```
  1. [play-test] empty space -- 17: 5 report(s) (g062-1np, g067-25u, g070-rz8, g071-m3t, g073-u0r), 4 not fixed at the source; all generated, layout lab 10 (strairpath + spider), layout lab 2, layout lab 4
  2. [play-test] free timing -- 13: 4 report(s) (g065-kkm, g069-3rd, g072-t2h, g074-p42), 3 not fixed at the source; layout lab 10 (strairpath + spider), layout lab 2 (strairpath + wave + strairpath), layout lab 4 (ball + spider corridors + orb gameplay), layout lab (any)
- 3. [patch] patched blocks -- 10: 136 time(s), 509 in all; my-mwz1637w 220, my-mwz1s7po 157, flappy 33, my-mwzejbmf 28, fly 18, wave 17, my-mwz8kaem 10, ball 7, closecube 6, staircase 6, my-mwz1890c 4, my-mwz7nxue 3
- 4. [patch] patched hazards -- 10: 162 time(s), 235 in all; my-mwz1s7po 48, wave 48, flappy 33, ball 31, my-mwzejbmf 29, fly 12, my-mwz7nxue 10, my-mwz1637w 8, staircase 7, my-mwz2haf0 6, my-mwz8kaem 3
- 5. [reroll] patched blocks -- 10: 21 time(s), 95 in all; my-mwz1637w 50, my-mwz1s7po 32, my-mwzejbmf 5, ball 2, flappy 2, my-mwz1890c 2, my-mwz7nxue 1, wave 1
- 6. [need] needs lastclick -- 10: 23 time(s), 23 in all; my-mwz1s7po 4, my-mwz8kaem 4, my-mwzejbmf 3, wave 3, ball 3, my-mwz7nxue 2, flappy 2, my-mwz1637w 1, fly 1
- 7. [need] needs deadend -- 10: 19 time(s), 25 in all; my-mwz7nxue 6, my-mwzejbmf 6, my-mwz1s7po 4, my-mwz1637w 3, wave 2, closecube 2, flappy 1, my-mwz8kaem 1
- 8. [need] needs portalflat -- 10: 30 time(s), 39 in all; my-mwz1s7po 6, my-mwz7nxue 5, ball 5, my-mwz8kaem 5, wave 5, fly 5, flappy 4, my-mwzejbmf 2, my-mwz1637w 1, staircase 1
- 9. [reroll] no way through -- 8.5: 17 time(s), 17 in all; flappy 6, wave 4, ball 3, my-mwz7nxue 2, my-mwz1s7po 1, my-mwz1637w 1
-10. [thrown] empty ends -- 8.4: 84% of 22277 seeds; wave 85%, my-mwz1s7po 82%, my-mwzejbmf 87%
-11. [play-test] sparse section -- 8: 2 report(s) (g031-mp6, g092-n55), 2 not fixed at the source; GDLM 100 clubstep, GDLM 110 hellgate 90
-12. [play-test] dead time -- 8: 2 report(s) (g041-ukr, g062-ych), 2 not fixed at the source; GDLM 101 hellgate regen, GDLM 103, GDLM 102
-13. [play-test] naked floor/roof -- 8: 2 report(s) (g061-oz1, g097-w64), 2 not fixed at the source; GDLM 103, GDLM 102, GDLM 110 hellgate 90
-14. [play-test] fake hazard -- 8: 2 report(s) (g080-idl, g082-bkn), 2 not fixed at the source; decobook snippet (th-p1), decobook snippet (th-p4, th-p2)
-15. [thrown] low cps -- 7.5: 75% of 22277 seeds; my-mwz1s7po 87%, my-mwzejbmf 86%, closecube 100%
-16. [need] needs slides -- 7.5: 9 time(s), 15 in all; my-mwz1s7po 9, my-mwz7nxue 2, wave 1, ball 1, flappy 1, fly 1
-17. [play-test] bare hazards -- 7: 2 report(s) (g001, g022-utm), 2 not fixed at the source; TowerOfSkill v13, TowerOfSkill v22
-18. [play-test] hard ships -- 6: 3 report(s) (g008, g018, g017), 1 not fixed at the source; ThumperJumper v2, ThroughHell v5.17, TowerOfSkill preview ship
-19. [play-test] click too free -- 6: 6 report(s) (g050-cjx, g052-9co, g053-z2w, g054-xzi, g055-qzv, g056-uq1), 0 not fixed at the source; GDLM 101 hellgate regen
-20. [play-test] orb skip -- 6: 3 report(s) (g063-j3e, g064-gg8, g077-hcg), 1 not fixed at the source; all generated, layout lab 1 (robot platforms)
-21. [play-test] lazy slide -- 6: 3 report(s) (g094-ph1, g099-55b, g116-k7n), 1 not fixed at the source; GDLM 110 hellgate 90, GDLM 110 hellgate 90 v2, GDLM 110 hellgate 90 v3
-22. [thrown] too easy -- 5.3: 53% of 22277 seeds; my-mwz8kaem 80%, ball 77%, closecube 77%
+ 3. [play-test] lazy slide -- 10: 4 report(s) (g094-ph1, g099-55b, g116-k7n, g122-j63), 2 not fixed at the source; GDLM 110 hellgate 90, GDLM 110 hellgate 90 v2, GDLM 110 hellgate 90 v3, GDLM T4 join test (110 v4 sections)
+ 4. [patch] patched blocks -- 10: 136 time(s), 509 in all; my-mwz1637w 220, my-mwz1s7po 157, flappy 33, my-mwzejbmf 28, fly 18, wave 17, my-mwz8kaem 10, ball 7, closecube 6, staircase 6, my-mwz1890c 4, my-mwz7nxue 3
+ 5. [patch] patched hazards -- 10: 162 time(s), 235 in all; my-mwz1s7po 48, wave 48, flappy 33, ball 31, my-mwzejbmf 29, fly 12, my-mwz7nxue 10, my-mwz1637w 8, staircase 7, my-mwz2haf0 6, my-mwz8kaem 3
+ 6. [reroll] patched blocks -- 10: 21 time(s), 95 in all; my-mwz1637w 50, my-mwz1s7po 32, my-mwzejbmf 5, ball 2, flappy 2, my-mwz1890c 2, my-mwz7nxue 1, wave 1
+ 7. [need] needs lastclick -- 10: 27 time(s), 27 in all; my-mwz8kaem 6, my-mwz1s7po 4, flappy 4, my-mwzejbmf 3, wave 3, ball 3, my-mwz7nxue 2, my-mwz1637w 1, fly 1
+ 8. [need] needs deadend -- 10: 21 time(s), 27 in all; my-mwz7nxue 6, my-mwzejbmf 6, my-mwz1637w 4, my-mwz1s7po 4, wave 2, my-mwz8kaem 2, closecube 2, flappy 1
+ 9. [need] needs portalflat -- 10: 33 time(s), 42 in all; my-mwz1s7po 8, my-mwz8kaem 6, my-mwz7nxue 5, ball 5, wave 5, fly 5, flappy 4, my-mwzejbmf 2, my-mwz1637w 1, staircase 1
+10. [need] needs slides -- 10: 11 time(s), 21 in all; my-mwz1s7po 15, my-mwz7nxue 2, wave 1, ball 1, flappy 1, fly 1
+11. [reroll] no way through -- 8.5: 17 time(s), 17 in all; flappy 6, wave 4, ball 3, my-mwz7nxue 2, my-mwz1s7po 1, my-mwz1637w 1
+12. [thrown] empty ends -- 8.3: 83% of 22517 seeds; wave 85%, my-mwz1s7po 82%, my-mwzejbmf 87%
+13. [play-test] sparse section -- 8: 2 report(s) (g031-mp6, g092-n55), 2 not fixed at the source; GDLM 100 clubstep, GDLM 110 hellgate 90
+14. [play-test] dead time -- 8: 2 report(s) (g041-ukr, g062-ych), 2 not fixed at the source; GDLM 101 hellgate regen, GDLM 103, GDLM 102
+15. [play-test] naked floor/roof -- 8: 2 report(s) (g061-oz1, g097-w64), 2 not fixed at the source; GDLM 103, GDLM 102, GDLM 110 hellgate 90
+16. [play-test] fake hazard -- 8: 2 report(s) (g080-idl, g082-bkn), 2 not fixed at the source; decobook snippet (th-p1), decobook snippet (th-p4, th-p2)
+17. [thrown] low cps -- 7.5: 75% of 22517 seeds; my-mwz1s7po 87%, my-mwzejbmf 86%, closecube 100%
+18. [play-test] bare hazards -- 7: 2 report(s) (g001, g022-utm), 2 not fixed at the source; TowerOfSkill v13, TowerOfSkill v22
+19. [play-test] hard ships -- 6: 3 report(s) (g008, g018, g017), 1 not fixed at the source; ThumperJumper v2, ThroughHell v5.17, TowerOfSkill preview ship
+20. [play-test] click too free -- 6: 6 report(s) (g050-cjx, g052-9co, g053-z2w, g054-xzi, g055-qzv, g056-uq1), 0 not fixed at the source; GDLM 101 hellgate regen
+21. [play-test] orb skip -- 6: 3 report(s) (g063-j3e, g064-gg8, g077-hcg), 1 not fixed at the source; all generated, layout lab 1 (robot platforms)
+22. [thrown] too easy -- 5.3: 53% of 22517 seeds; my-mwz8kaem 81%, ball 77%, closecube 77%
 23. [play-test] indicators -- 5: 2 report(s) (g004, g014), 1 not fixed at the source; ThroughHell v5.11
 24. [play-test] section balance -- 5: 2 report(s) (g015, g068-dyp), 1 not fixed at the source; ThroughHell v5.15, layout lab (any combo)
 25. [play-test] bare blocks -- 5: 2 report(s) (g019, g020), 1 not fixed at the source; ThroughHell v5.17
@@ -98,17 +98,17 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 65. [play-test] no mini -- 4: 1 report(s) (g114-lg7), 1 not fixed at the source; GDLM 110 hellgate 90
 66. [play-test] free press -- 4: 1 report(s) (g119-bd3), 1 not fixed at the source; GDLM 110 hellgate 90 v3
 67. [reroll] join stuck -- 4: 8 time(s), 8 in all; my-mwz1s7po 3, my-mwz7nxue 2, flappy 2, ball 1
-68. [need] needs landskip -- 3.5: 5 time(s), 7 in all; my-mwz7nxue 3, my-mwz1637w 3, wave 1
-69. [thrown] sparse -- 3.4: 34% of 22277 seeds; my-mwz1s7po 65%, my-mwz8kaem 66%, my-mwzejbmf 50%
+68. [need] needs landskip -- 4: 6 time(s), 8 in all; my-mwz7nxue 3, my-mwz1637w 3, wave 1, my-mwz8kaem 1
+69. [thrown] sparse -- 3.4: 34% of 22517 seeds; my-mwz1s7po 64%, my-mwz8kaem 63%, my-mwzejbmf 50%
 70. [play-test] patch blocks -- 3: 1 report(s) (g007), 1 not fixed at the source; short Hellgate copy
 71. [play-test] corridor room -- 3: 3 report(s) (g021-3ck, g023-z7a, g024-y30), 0 not fixed at the source; Hellgate v5.17, tower / Hellgate (after the corridor change)
 72. [play-test] skippable orb -- 3: 3 report(s) (g058-i61, g059-0e6, g060-njs), 0 not fixed at the source; GDLM orb clicks lab
-73. [need] needs floating -- 3: 3 time(s), 6 in all; my-mwz1s7po 6
-74. [play-test] off-grid blocks -- 2: 2 report(s) (g003, g016), 0 not fixed at the source; ThroughHell (Hellgate), ThroughHell v5.16 build
-75. [play-test] empty transitions -- 2: 1 report(s) (g006), 1 not fixed at the source; TowerOfSkill v19
-76. [play-test] ending -- 2: 2 report(s) (g013, g045-4bw), 0 not fixed at the source; ThroughHell v5.13, GDLM 101 hellgate regen
-77. [play-test] band floor -- 2: 2 report(s) (g061-tti, g115-r2d), 0 not fixed at the source; GDLM 103 hellgate full, GDLM 110 hellgate 90 v3
-78. [thrown] seam out -- 1.6: 16% of 22277 seeds; wave 32%, ball 22%, my-mwz7nxue 18%
+73. [play-test] band floor -- 3: 3 report(s) (g061-tti, g115-r2d, g120-gwd), 0 not fixed at the source; GDLM 103 hellgate full, GDLM 110 hellgate 90 v3, GDLM 110 hellgate 90 v4
+74. [need] needs floating -- 3: 3 time(s), 6 in all; my-mwz1s7po 6
+75. [play-test] off-grid blocks -- 2: 2 report(s) (g003, g016), 0 not fixed at the source; ThroughHell (Hellgate), ThroughHell v5.16 build
+76. [play-test] empty transitions -- 2: 1 report(s) (g006), 1 not fixed at the source; TowerOfSkill v19
+77. [play-test] ending -- 2: 2 report(s) (g013, g045-4bw), 0 not fixed at the source; ThroughHell v5.13, GDLM 101 hellgate regen
+78. [thrown] seam out -- 1.6: 16% of 22517 seeds; wave 32%, ball 22%, my-mwz7nxue 18%
 79. [play-test] black slots -- 1: 1 report(s) (g002), 0 not fixed at the source; ThumperJumper v3.3
 80. [play-test] end sign -- 1: 1 report(s) (g005), 0 not fixed at the source; ThroughHell v5.13
 81. [play-test] spikes on slopes -- 1: 1 report(s) (g009), 0 not fixed at the source; ThumperJumper
@@ -154,28 +154,29 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 121. [play-test] uneven timing -- 1: 1 report(s) (g112-twv), 0 not fixed at the source; GDLM 110 hellgate 90 v2, GDLM 105 Random Tower
 122. [play-test] tight press -- 1: 1 report(s) (g117-94h), 0 not fixed at the source; GDLM 110 hellgate 90 v3
 123. [play-test] empty end -- 1: 1 report(s) (g118-6f3), 0 not fixed at the source; GDLM 110 hellgate 90 v3
-124. [thrown] tight -- 1: 10% of 22277 seeds; fly 50%, my-mwz1s7po 19%, my-mwzejbmf 11%
-125. [thrown] seam in -- 1: 10% of 22277 seeds; my-mwzejbmf 22%, wave 16%, my-mwz7nxue 21%
+124. [play-test] transition grace -- 1: 1 report(s) (g121-7qy), 0 not fixed at the source; GDLM 110 hellgate 90 v4
+125. [thrown] seam in -- 1: 10% of 22517 seeds; my-mwzejbmf 22%, wave 16%, my-mwz7nxue 21%
 126. [need] needs drops -- 1: 2 time(s), 2 in all; my-mwzejbmf 1, my-mwz1637w 1
-127. [thrown] flies around -- 0.7: 7% of 22277 seeds; my-mwzejbmf 32%, opencube 51%, wave 5%
-128. [thrown] lazy slide -- 0.6: 6% of 22277 seeds; my-mwz1s7po 25%, fly 56%, flappy 3%
-129. [thrown] top hug -- 0.6: 6% of 22277 seeds; wave 25%, fly 19%, my-mwz1s7po 7%
-130. [thrown] needs floating -- 0.3: 3% of 22277 seeds; my-mwz1s7po 25%, staircase 2%, opencube 0%
-131. [thrown] slide blocked -- 0.3: 3% of 22277 seeds; my-mwz1s7po 10%, fly 19%, flappy 7%
-132. [thrown] flat flight -- 0.3: 3% of 22277 seeds; fly 42%, my-mwz1s7po 7%, flappy 7%
-133. [thrown] needs deadend -- 0.2: 2% of 22277 seeds; flappy 11%, my-mwz7nxue 7%, my-mwz1637w 2%
-134. [thrown] floor ride -- 0.2: 2% of 22277 seeds; flappy 10%, my-mwz1s7po 6%, fly 2%
-135. [thrown] needs landskip -- 0.1: 1% of 22277 seeds; my-mwz1637w 11%, closecube 1%, staircase 1%
-136. [thrown] facing spikes -- 0.1: 1% of 22277 seeds; my-mwz1637w 9%, my-mwz7nxue 3%, ball 1%
-137. [thrown] spam -- 0.1: 1% of 22277 seeds; flappy 4%, fly 2%, wave 0%
-138. [thrown] narrow corridor -- 0.1: 1% of 22277 seeds; wave 7%
-139. [thrown] too hard -- 0.1: 1% of 22277 seeds; my-mwz1s7po 7%
-140. [thrown] needs drops -- 0: 0% of 22277 seeds; my-mwz1637w 3%, my-mwzejbmf 2%, staircase 0%
-141. [thrown] fail -- 0: 0% of 22277 seeds; my-mwz1s7po 2%, my-mwz1637w 1%, wave 0%
-142. [thrown] needs portalflat -- 0: 0% of 22277 seeds; my-mwz8kaem 1%, my-mwz1s7po 1%, my-mwzejbmf 1%
-143. [thrown] empty corridor -- 0: 0% of 22277 seeds; fly 0%
+127. [thrown] tight -- 0.9: 9% of 22517 seeds; my-mwz1s7po 19%, fly 50%, my-mwzejbmf 11%
+128. [thrown] flies around -- 0.7: 7% of 22517 seeds; my-mwzejbmf 32%, opencube 51%, wave 5%
+129. [thrown] lazy slide -- 0.6: 6% of 22517 seeds; my-mwz1s7po 25%, fly 56%, flappy 3%
+130. [thrown] top hug -- 0.6: 6% of 22517 seeds; wave 25%, fly 19%, my-mwz1s7po 7%
+131. [thrown] needs floating -- 0.3: 3% of 22517 seeds; my-mwz1s7po 27%, staircase 2%, opencube 0%
+132. [thrown] slide blocked -- 0.3: 3% of 22517 seeds; my-mwz1s7po 10%, fly 19%, flappy 7%
+133. [thrown] flat flight -- 0.3: 3% of 22517 seeds; fly 42%, my-mwz1s7po 7%, flappy 8%
+134. [thrown] needs deadend -- 0.2: 2% of 22517 seeds; flappy 12%, my-mwz7nxue 7%, my-mwz8kaem 3%
+135. [thrown] floor ride -- 0.2: 2% of 22517 seeds; flappy 12%, my-mwz1s7po 6%, fly 2%
+136. [thrown] needs drops -- 0.1: 1% of 22517 seeds; my-mwz1637w 4%, my-mwzejbmf 2%, staircase 0%
+137. [thrown] needs landskip -- 0.1: 1% of 22517 seeds; my-mwz1637w 11%, closecube 1%, staircase 1%
+138. [thrown] facing spikes -- 0.1: 1% of 22517 seeds; my-mwz1637w 9%, my-mwz7nxue 3%, ball 1%
+139. [thrown] spam -- 0.1: 1% of 22517 seeds; flappy 4%, fly 2%, wave 0%
+140. [thrown] narrow corridor -- 0.1: 1% of 22517 seeds; wave 7%
+141. [thrown] too hard -- 0.1: 1% of 22517 seeds; my-mwz1s7po 7%
+142. [thrown] fail -- 0: 0% of 22517 seeds; my-mwz1s7po 2%, my-mwz1637w 1%, wave 0%
+143. [thrown] needs portalflat -- 0: 0% of 22517 seeds; my-mwz8kaem 1%, my-mwz1s7po 1%, my-mwzejbmf 1%
+144. [thrown] empty corridor -- 0: 0% of 22517 seeds; fly 0%
 ```
-(2026-12-05 23:04 UTC, `node tools/genissues.js write`)
+(2026-12-06 00:46 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)
@@ -744,3 +745,30 @@ Found on the pure v3 build (route in /mnt/project-files/handoff/gdlm110/, `tools
   piece median): spider hard + harder 6 -> 3 of 151 presses. loosePass also closes a press loose next to its own piece
   (over 1.5 x the piece median) and tries its moves as a press held to its moment, as a player does; on these seeds it
   found nothing more to close.
+
+## GDLM 110 v4 leftovers (2026-12-06, g120-g122)
+
+Checked on a test build of 110's cube-ud / ball / ufo / ship sections (`briefs/t4_jointest.types.json`, not committed; any
+4-section brief works) with `tools/transitions.js`, `tools/bandfloor.js`, `tools/slides.js`, `tools/inview.js` (all four take
+`--route r.json` now, for a route handed over from another build).
+- **Fixed: ball band floor (g120: ball slides 14.8 / 23.11 s, free ball presses, nothing drawn at 16.42 s).** Two causes in
+  typebuild `bandPortalY`. (1) The wall's gate ran a row over the ball room's roof, and "keep the gate inside the band" lifted
+  the floor a block: the gate is now cut to the rows that open into the room. (2) The floor was read at the next column only,
+  a raised entry step, while the room ran on the ground after it: the run is now followed to the next portal and the band's
+  floor is the lowest floor it comes down to. Test build: band spots 5 -> 0, ball slides 2 -> 0. `tests/bandfloor.js` has both.
+- **Fixed: no grace out of ufo / ship (g121, 65.68 s).** The wall out of a flying mode had a 3-row gate, so a held ship hit the
+  wall's roof within 0.5 s. Out of ship / ufo the gate is 5 rows round the exit row (portal at x1.3 to cover it). Test build:
+  17 transitions, 0 deaths.
+- **Faster seed pools (spider / ufo / robot pools 600-710 s each).** The pool is ranked only on where each seed's planned
+  presses come in and go out, which sectiongen's finishing passes keep, so the pool is made as drafts (`make(type, {draft:
+  true})`: no orb clicks, free-click tightening, slide closing, hazard gaps) and only the checked seeds are made in full.
+  Per piece 2-6x faster with the same ends (flappy 4.3 -> 0.6 s, spider 6.9 -> 1.7 s, robot 4.4 -> 1.2 s); test build 15.3 ->
+  4.9 min, pool generation 499 -> 63 s. `brief.draftPool: false` / `GDLM_DRAFT=0` = off.
+- **Spider under the view at 52.57 s: not changed.** Its band is 120-390 and the camera's bottom ~116 there; only the floor
+  block's edge is cut, within the camera model's error.
+- **Walked portals (13.5, 26.8, 53.3 s, g095): left for Evgeni's call** (it conflicts with 2 flat blocks before a ground portal).
+- **Open: ship slides in the level, none in the piece (g122).** The test build's ship (my-mwz1s7po normal, seed 10431) slides 3
+  times (hold / release, 3-4 presses); the same piece alone, made with the logged options (`GDLM_GENCACHE_LOG=<file>` writes
+  every generator call), has none: closeSlides checks from every 0.1 s of the plan's own path, and the level's route flies
+  other heights. Next: closeSlides from states a row or two off the plan, or from the solved route typebuild already has.
+- **Open: joins 6-13 columns** (scenejoin floor-ramp cores): lego doors in typebuild, see "Short joins".
