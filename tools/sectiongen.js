@@ -3817,7 +3817,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // tools/orbmatrix.js works(mode, thing): the wave ignores jump orbs and jump pads (knowledge/orb_modes.json)
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow pad") && opts.extras && opts.extras.pads > 0) withPads(key, r, LC2, +opts.extras.pads, o.seed ?? 1);
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow orb") && opts.extras && opts.extras.orbs > 0) withOrbs(key, r, LC2, +opts.extras.orbs, o.seed ?? 1);
-  if (LC2 && r.presses && r.planOk && !r.dual && opts.orbs > 0) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"]);
+  if (LC2 && r.presses && r.planOk && !r.dual && opts.orbs > 0 && !opts.draft) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"]);
   // the post-pass (portals put into a finished piece) only on request now (opts.gravPost): Evgeni 2026-12-04, "everything should
   // be planned ... only blockers make sense in post". Types not in GRAV_PLANNED carry no gravity pairs until they plan them.
   if (LC2 && r.presses && r.planOk && !r.dual && opts.gravity !== false && opts.gravPost && !GRAV_PLANNED.has(key)) gravPairs(key, r, LC2, gravRate, o.seed ?? 1);   // gravity by tier (g075); opts.gravity: changes per 10 s, false = off
@@ -3859,7 +3859,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     // shifted a quarter of it must still clear (never too tight). tools/freeclicks.js measures it.
     const dT = o.tier0 ?? (typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2), lab = Object.keys(TIERS).reduce((a, k) => TIERS[k] <= dT + 1e-9 ? k : a, "easy");
     const D = (WINDOW_MS[lab] || 250) / 2000 * 10.386, Q = Math.max(0.22, D / 2);
-    if (RPc && r.presses && r.planOk && (r.mode === "ball" || r.mode === "spider" || r.mode === "cube" && !r.dual) && r.presses.every(p => !Array.isArray(p)) && (opts.free ?? (dT >= TIERS.normal - 1e-9 ? "tight" : "allow")) === "tight") {
+    if (RPc && !opts.draft && r.presses && r.planOk && (r.mode === "ball" || r.mode === "spider" || r.mode === "cube" && !r.dual) && r.presses.every(p => !Array.isArray(p)) && (opts.free ?? (dT >= TIERS.normal - 1e-9 ? "tight" : "allow")) === "tight") {
       const H = r.map.length, W = r.map[0].length, at = (m, c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "#" : m[H - 1 - q][c];
       const put = (m, c, q, ch) => { const n = m.slice(); n[H - 1 - q] = n[H - 1 - q].slice(0, c) + ch + n[H - 1 - q].slice(c + 1); return n; };
       const run = (map, ps) => { try { return RPc(Object.assign({}, r, { map, presses: ps })) || {}; } catch (e) { return {}; } };
@@ -4004,7 +4004,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.mode === "ship" && !r.dual && Array.isArray(r.presses[0]) && opts.busyFill !== false)
     shipBusy(key, r, LC2, o.tier0 ?? TIERS.normal, +o.speed || 1);
   // (after the busy fill: its extra presses open slides of their own)
-  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FLYING_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false)
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FLYING_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft)
     closeSlides(key, r, LC2, typeof opts.tier === "string" ? opts.tier : null);
   // SPIKES POINT AWAY FROM WHAT HOLDS THEM (Evgeni on GDLM 78's flappy, 2026-11-28: "reversed spike on the floor"): a
   // hanging spike on a floor with nothing over it becomes a floor spike, a floor spike hanging under a roof with nothing
@@ -4047,11 +4047,11 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // still set by the structure (the knob); only where the plan presses inside its window moves. opts.centre === false = off;
   // r.centred = taps moved
   if (LC2 && r.map && r.presses && r.presses.length && r.planOk !== false && !r.dual && opts.centre !== false) centrePresses(key, r, LC2, +o.speed || 1);
-  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && !r.dual && opts.hazGaps !== false) try { hazGaps(key, r, LC2, +o.speed || 1); } catch (e) { if (ENV.KNOBDBG) console.error("hazGaps", e.message); }
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && !r.dual && opts.hazGaps !== false && !opts.draft) try { hazGaps(key, r, LC2, +o.speed || 1); } catch (e) { if (ENV.KNOBDBG) console.error("hazGaps", e.message); }
   // SLIDES AGAIN, LAST (2026-12-05, GDLM 110 v3: 5 slides in the built level, none in the pieces as checked): the passes after
   // closeSlides (saws made small or swapped for spikes, the ride cover, the head trim) can open a slide it had closed, so the
   // finished piece is looked at once more and what is open is closed the same way
-  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FLYING_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false) {
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FLYING_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft) {
     const n0 = r.slidesClosed || 0; delete r.slidesLeft; closeSlides(key, r, LC2, typeof opts.tier === "string" ? opts.tier : null); if (r.slidesClosed) r.slidesClosed += n0; else if (n0) r.slidesClosed = n0; }
   const z = (LS.SECTIONS || []).find(s => s.key === key);
   // a section taller than 12 rows asks the builder to zoom out (Evgeni 2026-11-27: "maybe we need to zoom out a bit to allow

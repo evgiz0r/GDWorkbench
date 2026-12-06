@@ -44,6 +44,8 @@ function anyOld(type, opts) {
   return best;
 }
 function make(SG, type, opts, how) {
+  // GDLM_GENCACHE_LOG=<file>: every call's type and options appended as a line (to make one builder's piece again by hand)
+  if (process.env.GDLM_GENCACHE_LOG) try { fs.appendFileSync(process.env.GDLM_GENCACHE_LOG, JSON.stringify({ type, opts }) + "\n"); } catch (e) {}
   if (!on()) return SG.make(type, opts);
   const f = fileOf(type, opts);
   try { if (fs.existsSync(f)) { const v = JSON.parse(fs.readFileSync(f, "utf8")); stats.hit++; return v.z; } } catch (e) {}

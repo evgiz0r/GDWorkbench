@@ -1,4 +1,4 @@
-// node tools/inview.js <level.gdlvl> [--json]  -- gameplay out of GD's view: the saved route replayed with GD's camera (lib/camera.js:
+// node tools/inview.js <level.gdlvl> [--json] [--route r.json]  -- gameplay out of GD's view: the saved route replayed with GD's camera (lib/camera.js:
 //   flying modes hold the camera on the portal's band and ease to a new band at ~4/s; the ground modes follow the player), and at
 //   each tick the solid / hazard objects the player passes within 1.5 blocks of (from 1 block behind to 3 ahead). A stretch of
 //   0.15 s or more where the player or such an object is outside the window is "off-screen gameplay".
@@ -34,7 +34,7 @@ module.exports = { inview };
 if (require.main === module) {
   const a = process.argv.slice(2), f = a.find(x => !x.startsWith("--"));
   if (!f) { console.log(require("fs").readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
-  const { readGdlvl, GD } = require("./io.js"), L = readGdlvl(f), S = require("./solutions.js").get(L.levelStr, true);
+  const { readGdlvl, GD } = require("./io.js"), L = readGdlvl(f), ri = a.indexOf("--route"), S = ri >= 0 ? JSON.parse(require("fs").readFileSync(a[ri + 1], "utf8")) : require("./solutions.js").get(L.levelStr, true);   // --route r.json: a handed-over route
   if (!S || !S.events) { console.log("no saved route: node tools/solutions.js " + f); process.exit(1); }
   const w = GD.makeWorld(L.level.objects, L.level.header), path = GD.run(w, S.events).path, r = inview(GD, w, path);
   if (a.includes("--json")) { console.log(JSON.stringify(r)); process.exit(0); }

@@ -316,17 +316,27 @@ function runsOf(map, c, hazOpen) {
 // the mode portal's dy (and scale) so the band GD sets from its y (lib/physics.js: floor = max(0, floor((y - B / 2) / 30) * 30))
 // has its floor on the next section's floor: the open run at the next section's first column holding the gate. Kept inside
 // the gate (its box still covers the gate's middle row), else left as it was. -> {dy, scale, moved, floor} | null
-function bandPortalY(map, p, gate, at, dy0, sc0) {
+function bandPortalY(map, p, gate, at, dy0, sc0, end) {
   const B = { ship: 300, ufo: 300, wave: 300, swing: 300, ball: 240, spider: 270 }[p.mode]; if (!B) return null;
-  const nc = Math.floor(p.next != null ? p.next : p.c + 2), mid = (gate.a + gate.b) / 2, run = gapOf(map, Math.min(map[0].length - 1, nc), Math.round(mid), true);
+  const nc = Math.floor(p.next != null ? p.next : p.c + 2); let mid = (gate.a + gate.b) / 2; const run = gapOf(map, Math.min(map[0].length - 1, nc), Math.round(mid), true);
   if (!run) return null;
+  // the gate's rows that open into the run (GDLM 110 v4's ball, 2026-12-06: the wall's gate ran a row over the ball room's roof,
+  // so "keep the gate inside the band" lifted the floor a block over the ground spikes again -- the ball rode their tips and
+  // skipped 13 + 4 flips; the rows over the run's roof are blocked by the next section anyway)
+  const ga = Math.max(gate.a, run.a), gb = Math.min(gate.b, run.b); if (ga <= gb) { gate = { a: ga, b: gb }; mid = (ga + gb) / 2; }
   // the run's floor; a run taller than the band keeps the gate inside the band (its rows a block clear of the floor and roof)
-  const F = Math.max(0, Math.ceil(Math.max(30 * (gate.b + 1) - B, Math.min(30 * gate.a, 30 * run.a)) / 30) * 30);
+  // and the lowest floor the section's room comes down to further on (GDLM T4 / 110 v4's ball, 2026-12-06: the ball piece came
+  // in on a raised step, rows 1-2, and then ran along the ground: the band set on the step's floor rode a block over the
+  // ground spikes all through the section). The run is followed column by column (the one holding the row it came from) up
+  // to the next portal, the band's floor taken as low as the room goes while the gate stays inside the band.
+  let lowA = run.a; { let row = Math.round(mid); const c1 = Math.min(map[0].length - 1, Math.floor(end != null ? end : nc + 120));
+    for (let c = nc + 1; c <= c1; c++) { const r = gapOf(map, c, row, true); if (!r || r.b < gate.a) break; lowA = Math.min(lowA, r.a); row = Math.max(r.a, Math.min(r.b, row)); } }
+  const F = Math.max(0, Math.ceil(Math.max(30 * (gate.b + 1) - B, Math.min(30 * gate.a, 30 * lowA)) / 30) * 30);
   const yNow = 30 * at + 15 + dy0, bandNow = Math.max(0, Math.floor((yNow - B / 2) / 30) * 30);
   // only when the band cuts into the run: its floor over the run's floor, or its roof under a closed run's roof (a band floor
   // hidden under real blocks, or a roof over them, is harmless and the portal stays where the gate put it)
   const top = run.b + 1 < map.length ? 30 * (run.b + 1) : Infinity;
-  if (bandNow <= 30 * run.a && (bandNow + B >= top || 30 * run.a + B < top)) return null;
+  if (bandNow <= 30 * lowA && (bandNow + B >= top || 30 * lowA + B < top)) return null;
   if (bandNow === F) return null;
   const lo = F === 0 ? -Infinity : F + B / 2, hi = F + B / 2 + 29, gy = 30 * mid + 15;
   for (const sc of [sc0, 1.15, 1.3].filter(x => x >= sc0)) {
@@ -587,9 +597,14 @@ let build = function build(brief, o = {}) {
     let best = null, tier = pin && pin.tier ? pin.tier : s.tier; const secT0 = Date.now(), secP0 = Object.assign({}, PROF.t);
     PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
     const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
-    const preZ = new Map(), polished = new Map(), gz = new Map(); let rank = null, jnGuess = null;
+    const preZ = new Map(), polished = new Map(), gz = new Map(); let rank = null, jnGuess = null, DRAFT = false;
     const rankSeeds = (genBoth, genBoth0) => { const pool = Math.max(nSeeds, brief.seedPool ?? 16), ids = [...Array(pool).keys()];
       if (pin || s.seed != null || o.dry || brief.match === false || (!prev && !secs[si + 1])) return ids;
+      // DRAFTS FOR THE POOL (2026-12-06: spider / ufo / robot pools took 600-710 s): the pool is ranked on where each seed's
+      // planned presses come in and go out, which sectiongen's finishing passes (orb clicks, free-click tightening, slide
+      // closing, hazard gaps) keep as they are, so the pool is made as drafts (2-6x faster) and only the seeds that get
+      // checked are made in full. brief.draftPool false / GDLM_DRAFT=0 = off.
+      DRAFT = brief.draftPool !== false && process.env.GDLM_DRAFT !== "0"; try {
       const nx = secs[si + 1], held = SEAMS && SEAMS.out.length === secs.length && nx && SEAMS.out[si] != null ? SEAMS.out[si] : null, nr = nx && nx.type !== "entrance" ? (held != null ? { lo: held + 1, hi: held - 1 } : entryRange(nx.type, nx.speed)) : null, miss = {};
       // the pool generated in parallel first (--jobs): a recording pass finds each seed's generator calls that are not on disk
       // yet, tools/gen_batch.js makes them in child processes, and the loop below then reads them from the cache; up to 3 rounds,
@@ -603,7 +618,7 @@ let build = function build(brief, o = {}) {
         miss[kk] = !e ? 99 : CORR && prev && prev.lane ? (e.in == null ? 99 : Math.abs(e.in - prev.lane.row) > LANE_STEP_MAX ? 20 : Math.abs(e.in - prev.lane.row)) + (nr && e.out != null ? Math.max(0, nr.lo - e.out - 1, e.out - nr.hi - 1) : 0) : (prev && prev.exitRow != null && e.in != null ? Math.max(0, Math.abs(e.in - prev.exitRow) - 1) : 0) + (nr && e.out != null ? Math.max(0, nr.lo - e.out - 1, e.out - nr.hi - 1) : 0); } }); PROF.add("seed pool: its generation", (PROF.t.generation || 0) - g0, 0);
       const order = ids.slice().sort((a, b) => miss[a] - miss[b] || a - b), good = ids.filter(kk => miss[kk] === 0).length;
       console.log(`   s${s.i}: ${pool} seeds generated, ${good} meet both seams within a row${prev && prev.exitRow != null ? ` (in at ${prev.exitRow}` : " ("}${nr ? `${prev && prev.exitRow != null ? ", " : ""}${held != null ? `out at ${held}, its fixed seam` : `out at ${nr.lo}-${nr.hi}`} for the ${nx.type})` : ")"}`);
-      return order; }, rank0 = kk => s.seed != null ? s.seed + kk : seed0 * 100 + s.i * 10 + (kk < 10 ? kk : 50000 + kk);
+      return order; } finally { DRAFT = false; } }, rank0 = kk => s.seed != null ? s.seed + kk : seed0 * 100 + s.i * 10 + (kk < 10 ? kk : 50000 + kk);
     // MATCHED SEAMS: the row this section is asked to come in at (null = a free entry) and where a piece's planned presses
     // really come in (the first route point past column 1, as layoutcheck's route and the climb below read it)
     // (2026-12-05, GDLM 110 v3: the flying sections' joins ran 11-13 columns, 1.1-1.25 s: the ship's seed was one of the random-
@@ -670,7 +685,7 @@ let build = function build(brief, o = {}) {
       // column wider or narrower, 2026-12-01)
       genRaw0 = (W, seed, kk = k, ent = null) => { const z = genRaw00(W, seed, kk, ent);
         if (z && typeof z === "object") Object.defineProperty(z, "genArgs", { value: { W: Math.round(W), ent, kk }, enumerable: false, configurable: true, writable: true }); return z; },
-      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gTier, ...(calD != null ? { ease: false, calib: false } : {}), ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), ...(s.reverse != null ? { reverse: s.reverse } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, orbs: s.orbs ?? brief.orbs ?? ORB_RATE[gt] ?? 0.3, orbKinds: s.orbKinds || brief.orbKinds || ORB_KINDS_T(gt), releaseWin: true, knobTier: gt }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin }); if (!z) return z;
+      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ ...(DRAFT ? { draft: true } : {}), cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gTier, ...(calD != null ? { ease: false, calib: false } : {}), ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), ...(s.reverse != null ? { reverse: s.reverse } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, orbs: s.orbs ?? brief.orbs ?? ORB_RATE[gt] ?? 0.3, orbKinds: s.orbKinds || brief.orbKinds || ORB_KINDS_T(gt), releaseWin: true, knobTier: gt }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin }); if (!z) return z;
         if (z && typeof z === "object" && z.tier == null) Object.defineProperty(z, "tier", { value: gt, enumerable: false, configurable: true, writable: true });   // blockSlide's wall margin by tier
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;
@@ -679,7 +694,7 @@ let build = function build(brief, o = {}) {
           return kk > 1 ? z : null; }   // none flips at this length: the plain cube after a few tries
         if (z && (s.mode === "ship" || s.mode === "wave")) z.map = closeBelow(z.map);
         return z; };
-      const genBoth = (sd, kk = k) => { const gk = sd + "|" + gt; if (gz.has(gk)) return gz.get(gk); const z = genBoth0(sd, kk); gz.set(gk, z); return z; },
+      const genBoth = (sd, kk = k) => { const gk = sd + "|" + gt + (DRAFT ? "|d" : ""); if (gz.has(gk)) return gz.get(gk); const z = genBoth0(sd, kk); gz.set(gk, z); return z; },
         // the piece's width is the room left after the join, and the join's length depends on the piece's first columns:
         // generated once at the width the last seed's join left (JN_GUESS; the first seed: 4), again only when its own join
         // comes out another length (2026-11-30: every seed was generated twice, half of all generation)
@@ -1062,7 +1077,12 @@ let build = function build(brief, o = {}) {
     const gates = (FOLLOW ? runsHere.slice().sort((x, y) => (x.a <= run.b && x.b >= run.a ? -1 : 0) - (y.a <= run.b && y.b >= run.a ? -1 : 0)) : runsHere).map((rn, gi) => {
       const tall = FLIPS.has(p.from) && rn.b - rn.a + 1 > 3;
       const rp = rn.b - rn.a < 2 ? Math.round((rn.a + rn.b) / 2) : Math.max(rn.a + 1, Math.min(rn.b - 1, p.row != null ? p.row : Math.round((rn.a + rn.b) / 2)));
-      const jr = { cube: 4, robot: 6 }[p.from], gate = tall || rn.b - rn.a < 2 ? { a: rn.a, b: Math.min(rn.b, top) } : ground && jr ? { a: rn.a, b: Math.min(rn.b, rn.a + jr - 1) } : { a: Math.max(rn.a, rp - 1), b: Math.min(rn.b, rp + 1) };
+      // GRACE ROOM THROUGH A FLYING GATE (GDLM 110 v4, 2026-12-06, ufo -> ship at 65.68 s: the ufo left at row 5.7, the 3-row gate
+      // was clamped to rows 3-5 inside its run, so the wall's cell at row 6 stood a few units over the player and a held ship flew
+      // into its face 8 ticks after the portal -- tools/transitions.js "held dies"): out of a ship / ufo the gate is the player's row
+      // and 2 rows either side (5 rows, the one portal stretched to 1.3 covers the player's row); the wall's cells start 2 rows off
+      const fr = !tall && !(ground && ({ cube: 4, robot: 6 })[p.from]) && /^(ship|ufo)$/.test(p.from || "") && p.row != null ? Math.max(rn.a, Math.min(rn.b, Math.round(p.row))) : null;
+      const jr = { cube: 4, robot: 6 }[p.from], gate = tall || rn.b - rn.a < 2 ? { a: rn.a, b: Math.min(rn.b, top) } : ground && jr ? { a: rn.a, b: Math.min(rn.b, rn.a + jr - 1) } : fr != null ? { a: Math.max(rn.a, fr - 2), b: Math.min(rn.b, fr + 2) } : { a: Math.max(rn.a, rp - 1), b: Math.min(rn.b, rp + 1) };
       // ON THE GROUND, ANCHORED (Evgeni 2026-11-30 on Tower v9 in GD: "we miss some portals sometimes ( they are not always fully
       // on the ground ), and sometimes we skip them"): a follower glides to the row the player is on WHEN its trigger fires -- a
       // cube or robot mid-jump then leaves it in the air and lands under it. Out of a ground mode the portal stands on the step,
@@ -1070,8 +1090,8 @@ let build = function build(brief, o = {}) {
       // stretched portals are ugly"), so a run can't pass under it and a jump from the step can't clear it
       // (tools/portalpass.js: extra taps and held jumps before each portal)
       const anchor = !!(ground && jr && !FLIPS.has(p.from)), F = FOLLOW && !anchor, AS = Math.min(1.3, (gate.b - gate.a + 1) / 3);
-      const mid = (gate.a + gate.b) / 2, at = anchor ? gate.a : tall ? (FOLLOW ? Math.floor(mid) : Math.max(gate.a + 1, Math.min(gate.b - 1, rp))) : rp;   // static: a tall gate's one portal (x1.3 at most) on the route's row
-      const ex = anchor ? { dy: 45 * AS - 15, props: AS > 1.01 ? { 129: String(+AS.toFixed(3)) } : {} } : tall ? (FOLLOW ? { dy: (mid - Math.floor(mid)) * 30, props: { 129: String(+((gate.b - gate.a + 1) / 3).toFixed(3)) } } : { props: { 129: String(+Math.min(1.3, (gate.b - gate.a + 1) / 3).toFixed(3)) } }) : undefined;
+      const mid = (gate.a + gate.b) / 2, at = anchor ? gate.a : tall ? (FOLLOW ? Math.floor(mid) : Math.max(gate.a + 1, Math.min(gate.b - 1, rp))) : fr != null ? Math.max(gate.a + 1, Math.min(gate.b - 1, fr)) : rp;   // static: a tall gate's one portal (x1.3 at most) on the route's row
+      const ex = fr != null && !anchor && !tall ? (gate.b - gate.a > 2 ? { props: { 129: "1.3" } } : undefined) : anchor ? { dy: 45 * AS - 15, props: AS > 1.01 ? { 129: String(+AS.toFixed(3)) } : {} } : tall ? (FOLLOW ? { dy: (mid - Math.floor(mid)) * 30, props: { 129: String(+((gate.b - gate.a + 1) / 3).toFixed(3)) } } : { props: { 129: String(+Math.min(1.3, (gate.b - gate.a + 1) / 3).toFixed(3)) } }) : undefined;
       if (F && gi > 0) return gate;   // an opening only: the one set of portals follows the player here too
       const fx = F ? { group: FGROUP0 + portals.indexOf(p) } : ex;   // a follower is one plain portal: it goes where the player is
       // ONE GATE, the portals overlapping (Evgeni 2026-11-29 on the full Hellgate: "the 2 portals can be even closer together, dont
@@ -1082,7 +1102,7 @@ let build = function build(brief, o = {}) {
       // grid), so an anchored portal on a cube's step put the ball's floor a block over the ground spikes it rolls past. The
       // portal is moved (and stretched up to 1.3) inside its gate until the band's floor is the next section's floor
       // (tools/bandfloor.js HAZ / AIR, rules.js "band floor")
-      const bandY = !F && p.mode && !p.lane ? bandPortalY(map, p, gate, at, (fx && fx.dy) || 0, +(((fx && fx.props) || {})[129] || 1)) : null;
+      const bandY = !F && p.mode && !p.lane ? bandPortalY(map, p, gate, at, (fx && fx.dy) || 0, +(((fx && fx.props) || {})[129] || 1), (portals[portals.indexOf(p) + 1] || {}).c) : null;
       const fxB = bandY ? Object.assign({}, fx || {}, { dy: bandY.dy, props: Object.assign({}, (fx && fx.props) || {}, bandY.scale > 1.01 ? { 129: String(bandY.scale) } : {}) }) : fx;
       if (bandY && bandY.moved) console.log(`   portal ${p.mode} at col ${Math.round(c)}: moved ${bandY.moved > 0 ? "up" : "down"} ${Math.abs(bandY.moved)} so its band's floor is the next section's (y ${bandY.floor})`);
       const dxS = p.grav ? -GATE_DX * 2 : -GATE_DX, add = (id, dx) => extra.push([id, c, at, Object.assign({}, (id === PORTAL[p.mode] ? fxB : fx) || {}, { dx: ((fx && fx.dx) || 0) + dx })]);

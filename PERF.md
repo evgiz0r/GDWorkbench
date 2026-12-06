@@ -742,3 +742,10 @@ Next wins, in order: (1) generate the seed pool in `--jobs` worker processes (pr
 tools/gencache.js, the serial loop then hits the cache: ~3.5x on 4 cores); (2) stop the align passes when a pass is not
 better than the best so far (pass 2 here was worse, worst 4.3 columns off the beat, and pass 3 still ran); (3) a
 smaller pool (`seedPool`) once the generators pass on the first try (GENERATOR_ISSUES "Right the first time").
+## Draft seed pools (2026-12-06)
+
+typebuild ranks a section's seed pool by where each seed's planned presses come in and go out. Those ends do not move in
+sectiongen's finishing passes, so the pool is generated with `make(type, {draft: true})` (orb clicks, free-click tightening,
+slide closing and hazard gaps skipped) and only the seeds that get checked are made in full. Per piece 2-6x faster, same ends
+on 15 of 15 test pieces; a 4-section 42 s test build 15.3 -> 4.9 min (pool generation 499 -> 63 s). Off: `brief.draftPool:
+false` or `GDLM_DRAFT=0`. GENERATOR_ISSUES.md "GDLM 110 v4 leftovers".
