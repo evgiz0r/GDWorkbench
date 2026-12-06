@@ -1078,8 +1078,11 @@ let build = function build(brief, o = {}) {
       // was clamped to rows 3-5 inside its run, so the wall's cell at row 6 stood a few units over the player and a held ship flew
       // into its face 8 ticks after the portal -- tools/transitions.js "held dies"): out of a ship / ufo the gate is the player's row
       // and 2 rows either side (5 rows, the one portal stretched to 1.3 covers the player's row); the wall's cells start 2 rows off
-      const fr = !tall && !(ground && ({ cube: 4, robot: 6 })[p.from]) && /^(ship|ufo)$/.test(p.from || "") && p.row != null ? Math.max(rn.a, Math.min(rn.b, Math.round(p.row))) : null;
-      const jr = { cube: 4, robot: 6 }[p.from], gate = tall || rn.b - rn.a < 2 ? { a: rn.a, b: Math.min(rn.b, top) } : ground && jr ? { a: rn.a, b: Math.min(rn.b, rn.a + jr - 1) } : fr != null ? { a: Math.max(rn.a, fr - 2), b: Math.min(rn.b, fr + 2) } : { a: Math.max(rn.a, rp - 1), b: Math.min(rn.b, rp + 1) };
+      // (GDLM 110 v5, 65.67 s: the ufo came out at row 4.75 under a run whose roof at the wall's column was row 5, so the gate was
+      // still cut to rows 2-4 and a held ship hit the wall's face: the gate now reaches at least a row over the player's row,
+      // past the run's roof -- the clear zone opens those cells 2 columns either side, and the roof after it is the next piece's)
+      const fr = !tall && !(ground && ({ cube: 4, robot: 6 })[p.from]) && /^(ship|ufo)$/.test(p.from || "") && p.row != null ? Math.max(rn.a, Math.min(top - 1, Math.round(p.row))) : null;
+      const jr = { cube: 4, robot: 6 }[p.from], gate = tall || rn.b - rn.a < 2 ? { a: rn.a, b: Math.min(rn.b, top) } : ground && jr ? { a: rn.a, b: Math.min(rn.b, rn.a + jr - 1) } : fr != null ? { a: Math.max(rn.a, fr - 2), b: Math.max(Math.min(rn.b, fr + 2), Math.min(top, fr + 1)) } : { a: Math.max(rn.a, rp - 1), b: Math.min(rn.b, rp + 1) };
       // ON THE GROUND, ANCHORED (Evgeni 2026-11-30 on Tower v9 in GD: "we miss some portals sometimes ( they are not always fully
       // on the ground ), and sometimes we skip them"): a follower glides to the row the player is on WHEN its trigger fires -- a
       // cube or robot mid-jump then leaves it in the air and lands under it. Out of a ground mode the portal stands on the step,
