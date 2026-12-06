@@ -447,3 +447,22 @@ just 1 game mode per floor"); towerlab `--mid` brings them back.
 TowerOfSkill v18 (2026-12-01): the ending is ~4 s after the last floor (Evgeni: "the ending is too long, just finish 3-4 seconds
 after last floor"): 42 columns, the trophy in by 0.8 s, its words and the signature side by side. The band roofs are dressed as
 whole rows (dressblock.dressRun); bareblocks GRID flags rows dressed block by block, and only pieces drawn IN FRONT count.
+
+## No shake on a respawn (2026-12-04)
+Evgeni on the tower: "can we make the respawn in the tower without the level shaking". A forward respawn teleport fires every
+x trigger it jumps over (GDLM 87), so the floor downbeat shakes (tools/towerdeco.js, 1520) all played at once on a respawn.
+`tools/lives.js add` now puts each x-fired shake in a group per checkpoint span, and tp_k toggles spans 1..k off at lane x 61,
+before its teleport at x 63+ (toggles reset each attempt, so a run from the start shakes as built; `--keep-shakes` = old way).
+`tools/lives.js noshake <level>` does it on a finished lives level (TowerOfSkill: 2 shakes, 2 spans). Not yet seen in GD; the sim
+does not model the teleport firing skipped triggers, so the check is in GD.
+
+## The respawn teleport left the lane too early (2026-12-05, GDLM 105)
+
+Evgeni on GDLM 105: after a respawn the raw layout showed for a while and floor 2's background deco was gone. In the sim a
+respawn touches the lane's 2902 (then at x 63) ~16 units early, at x 47, so every lane trigger at x 47-63 never fired on a
+respawn: GDLM 105's room pick (58), lives' own song seeks (60), the hearts' second count (51) and the quiet-shake spans (61).
+Fix: the teleports at TP_X 100 + 2 (k - 1), the seeks just before them (TP_X - 19 + 2 i); lane triggers that must fire on a
+respawn at x <= LANE_SAFE 80 (both exported by lib/lives.js). Check: tools/respawnlook.js (LANE RACE; RAW RESPAWN = the view
+after a respawn against a normal run at the same x, colour and opacity per drawn object), rules.js "respawn look",
+tests/respawnlook.js. GD's real touch point for 2902 is not measured: the new layout works whether it is at x 47 or at 63.
+Levels built before it (44 lives, 87, 89, 102) still have the race until their lives are added again.
