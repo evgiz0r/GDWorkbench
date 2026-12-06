@@ -11,7 +11,11 @@ const fs = require("fs");
 const FLY = new Set(["ship", "wave"]);
 
 function find(spec) {
-  const fly = (spec.sectionsInfo || []).filter(s => FLY.has(s.mode)).map(s => [s.from, s.to, s.mode]);
+  // a section's columns start at its join, which is still played in the mode before: the rule holds from the section's own
+  // mode portal on (the cube / robot join jumps into that portal over a spike: Evgeni 2026-12-05, "Jump in (spike before portal)")
+  const portalAt = s => { const cs = (spec.objects || []).filter(e => Array.isArray(e) && e[0] === s.mode + " portal" && e[1] >= s.from && e[1] < s.to).map(e => e[1]);
+    return cs.length ? Math.min(...cs) : s.from; };
+  const fly = (spec.sectionsInfo || []).filter(s => FLY.has(s.mode)).map(s => [portalAt(s), s.to, s.mode]);
   if (!fly.length) return [];
   const solid = new Set(), slope = new Set(), key = (c, r) => c + "," + r;
   for (const e of spec.objects || []) if (Array.isArray(e)) {
