@@ -165,6 +165,12 @@ published to `link:hellgate90` (newest first, older versions kept, his marks in 
   ship lazy slides 71.5 / 73.8 s (g124); ufo -> ship abrupt switch 65.7 s (g121); ball / robot free presses 400 ms (g119);
   spider / ufo tight presses 125-129 ms (g117); walked portals 13.5 / 26.8 / 53.4 / 86.8 s (g095); wave 13.3 s and ship 9.9 s
   one corridor (g093); joins 0.65-1.25 s, heads 0.42-0.63 s.
+- v7 (main 953998a after PRs 597 / 602: jump-in joins, robot hops, flight repairs; 2026-12-06): 35 min cold build, 93.7 s,
+  143 presses, 8 sections, layout 6.6 (v6 6.3), clears, secret ways and view clean. Worse than v6 on two counts: tightest press
+  29 ms (robot 81.7 s, 25 ms vs its typical 275: g126; v6 96 ms) and one unfair floor at the cube-ud -> ball join, block 135
+  (an early press lands on it: g125). Also a ufo lazy slide 63.5-65.7 s and 2 prejumps in s0 (g127). Still open from v6: ball /
+  robot free presses 400 ms (g119), spider tight presses 125-129 ms (g117), walked portals 26.8 / 53.4 / 86.8 s (13.5 s gone),
+  wave 13.3 s / ship 9.9 s one corridor (g093), joins 0.65-1.54 s. Copies in /mnt/project-files/handoff/gdlm110/v7/.
 Open PRs waiting on his "merge N": 590 (pure brief), 591 (static robot portals), 597 (v3-v5 levels, includes 590 + 591).
 Rebuild plan: after the generator thread lands fixes, merge main into the branch, then
 `GDLM_HEAVY_PRIORITY=high node tools/typebuild.js briefs/110_hellgate_90.types.json --run --jobs 4` (wait in-turn), then
