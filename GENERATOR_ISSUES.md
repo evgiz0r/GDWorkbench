@@ -790,10 +790,19 @@ Route for a handed-over build: `node tools/seedsolve.js <lvl> <seed.json> --out 
   never place there (`shipEdgeCells` also counts a step up); `node tests/shipedge.js` fails if the joins would remove one.
   (2) The piece's slide check ended on join b's flat roof, but the level leaves the ship through a 5-row exit gate, so a held
   ship lived out past it: `slidesOfPlan` now replays with that gate (lib/planreplay.js `level(z, SJ, {exitGate})`).
-  Ship-only rebuild of 110 (5.1 min): would-be patches 9 -> 4. **Still open:** one hold slide, 71.5-73.39 s (blocks 776-796,
-  skips 4 presses, rides down a ceiling slope) that `node tools/partslides.js gdlm_110_hellgate_90` does not see on the part
-  (every part: no slide). The level lacks one part hazard (718, 6, the ship's gate clear zone); next: slide the level's own
-  route from 71.5 s on the part alone to split route vs layout.
+  Ship-only rebuild of 110 (5.1 min): would-be patches 9 -> 4. **Still open, and likely the route, not the piece:** the cold
+  rebuild after PR 600 (v7, 73.6 min) still shows 2 ship and 1 ufo hold slides in the level (tools/slides.js on the saved
+  route), and none on any part (`tools/partslides.js`). The level's saved route flies the ship with 20 presses where the
+  section's plan has 9, so "hold skips 4 presses" counts presses the plan never needed. Next: make.js's saved route for a
+  typebuild level should keep the sections' planned flying presses (seedPresses) instead of re-planning them (lib/natural.js),
+  then the judge and the generator measure the same route.
+- **g123 spider entry from the air: new seed instead of a patch.** typebuild's join check, when the grace pass cannot clear a
+  mode change (it keeps pieces with solid on both sides, like the 4-row pillar), now rebuilds the section where the let-go /
+  held player dies with another seed, as for a join with no way through (`brief.graceReroll: false` = off; not on the last
+  round). v7: no spider entry failure (did not occur, so the reroll path is not proven on a real build yet).
+- **Open: ball in-piece gravity (v6 and v7, 20.62 s and 22.06 s):** tools/transitions.js FAIL, a ball that does not press dies
+  after the planned gravity portals inside my-mwz8kaem / ball pieces; the join check's grace pass looks only at mode changes.
+  Next: sectiongen's planned gravity checks no-input for 0.5 s after each portal it plans.
 - **Spider tight press (43.65 s, 129 vs 217 ms) and free ball presses:** the pieces alone at hard (tools/winspread.js, 4 seeds)
   show no outliers; the rebuild still has the spider one, the ball ones are gone. Same question as g122: the level's piece vs
   the checked piece.

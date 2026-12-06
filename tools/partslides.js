@@ -11,5 +11,6 @@ const dir = fs.existsSync(arg) ? arg : path.join(__dirname, "..", "local", "part
 for (const [id, p] of Object.entries(idx.parts)) {
   if (!p.events || !p.events.length) { console.log(`${id} ${p.label}: no route`); continue; }
   const L = GD.parseLevel(fs.readFileSync(path.join(dir, p.file || id + ".gdlvl"), "utf8")), w = GD.makeWorld(L.objects, L.header), run = GD.run(w, p.events);
-  const s = SL.slides(GD, w, p.events, run.path, every ? { every } : {});
+  if (run.dead || !run.done) { const e = run.path[run.path.length - 1]; console.log(`${id} ${p.label}: its route ${run.dead ? "dies" : "stops"} at block ${(GD.worldXY(e)[0] / 30).toFixed(1)} (no slide check)`); continue; }
+  const ev = p.events.filter(e => (e.tick ?? e) < run.path.length - 1), s = SL.slides(GD, w, ev, run.path, every ? { every } : {});   // presses past the part's end left out
   console.log(`${id} ${p.label}: ${s.length ? s.map(q => `${q.mode} ${q.input} ${q.t0}-${q.t1} s skips ${q.skipped}`).join("; ") : "no slide"}`); }

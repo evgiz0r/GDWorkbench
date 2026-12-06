@@ -1365,9 +1365,23 @@ function joinCheck(brief, r, bo, rounds = 4) {
         const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
         w = GD.makeWorld(level.objects, level.header);
       }
+      // NO GRACE LEFT -> A NEW SEED, NOT A PATCH (g123, GDLM 110 rebuild 41.17 s: a spider coming in from the wave in the air fell
+      // into the face of a 4-row pillar 0.45 s after its portal; the pass above keeps a pillar -- cutting it makes a hole): a mode
+      // change where holding or letting go still dies gets the section after it built again with another seed, as a join that
+      // has no way through; brief.graceReroll: false = off
+      let noGrace = null;
+      if (brief.grace !== false && brief.graceReroll !== false && round < rounds) {
+        const WE = require("./waveentry.js"), path = GD.run(w, sd.events).path, TPS = GD.PHYS.TPS;
+        const left = WE.entries(GD, w, sd.events, path, { all: true, secs: 0.5 }).filter(q => q.noinput.dies || q.held.dies);
+        if (left.length) { const q = left[0], hold = !q.noinput.dies, t = Math.round(q.t * TPS), pre = sd.events.filter(e => e.tick < t), down = pre.length && pre[pre.length - 1].type === "press";
+          if (down && !hold) pre.push({ tick: t, type: "release" }); if (!down && hold) pre.push({ tick: t, type: "press" });
+          const P = GD.run(w, pre).path, st = P.find(z => z.dead) || path[Math.min(path.length - 1, t)];   // where the let-go / held player dies: that section gets the new seed
+          noGrace = { x: GD.progressX ? GD.progressX(st) : st.x, what: `${q.from} -> ${q.to} at ${q.t} s ${q.noinput.dies ? "let go" : "held"}` }; } }
+      if (!noGrace) {
       spec.seedPresses = toTimed(sd.events);
       console.log(`   join check: clears (${sd.repairs} local searches, ${((Date.now() - t0) / 1000).toFixed(0)} s); make.js replays this route`);
-      return r;
+      return r; }
+      sd.dieX = noGrace.x; sd.noGrace = noGrace.what;
     }
     const col = sd.dieX / 30, k = info.findIndex(q => col < q.to + 0.5);
     // dies at the way into section k, or inside it: k's seed is the one to change -- until k has failed twice near its start
@@ -1384,8 +1398,8 @@ function joinCheck(brief, r, bo, rounds = 4) {
     const sec = info[near];
     if (!sec || round === rounds) { console.log(`   join check: no way at block ${col.toFixed(1)} and ${round === rounds ? "no rounds left" : "no section there"}: left to make.js`); return r; }
     avoid.add(sec.seed);
-    try { require("./genreject.js").record({ kind: "reroll", level: brief.name || null, sec: near, type: sec.type, mode: sec.mode, seed: sec.seed, terms: [sd.stuck ? "join stuck" : "no way through"] }); } catch (e) {}
-    console.log(`   join check: ${sd.stuck ? "stuck (a repair over its time limit)" : "no way"} at block ${col.toFixed(1)} (section ${near}, ${sec.type} seed ${sec.seed}, cols ${sec.from}-${sec.to}): building it again with another seed`);
+    try { require("./genreject.js").record({ kind: "reroll", level: brief.name || null, sec: near, type: sec.type, mode: sec.mode, seed: sec.seed, terms: [sd.noGrace ? "no grace" : sd.stuck ? "join stuck" : "no way through"] }); } catch (e) {}
+    console.log(`   join check: ${sd.noGrace ? "no grace at " + sd.noGrace : sd.stuck ? "stuck (a repair over its time limit)" : "no way"} at block ${col.toFixed(1)} (section ${near}, ${sec.type} seed ${sec.seed}, cols ${sec.from}-${sec.to}): building it again with another seed`);
     // the route so far, up to a calm stretch before the section before this one, is kept: those columns do not move
     fromX = (info[Math.max(0, near - 1)].from) * 30;
     const p = GD.run(w, sd.events).path, tCut = p.findIndex(q => (GD.progressX ? GD.progressX(q) : q.x) >= fromX);
