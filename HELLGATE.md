@@ -160,6 +160,11 @@ published to `link:hellgate90` (newest first, older versions kept, his marks in 
   Still open, sent to the generator thread: ufo -> ship no grace (65.7 s); ship lazy slides 68.8 / 70.5 / 73.2 s (g122); ball
   free presses 400 vs 304 ms; spider tight presses 125 / 129 vs 221 ms; ufo unseen roof 57.4 s; robot 1.2 s gaps and one
   obstacle kind for 11 s; walked portals 13.5 / 26.8 / 53.4 / 86.8 s; ufo -> ship join 2.8 s (others 1.2-1.9 s).
+- v6 (main after PRs 598-601, 2026-12-06): 33 min cold build, 93.8 s, 157 presses, 8 sections, Insane (96 ms tightest),
+  layout 6.3 (v5 4.5), clears, no unfair spot. Still open (all in GENERATOR_ISSUES.md): spider entry no grace 41.2 s (g123);
+  ship lazy slides 71.5 / 73.8 s (g124); ufo -> ship abrupt switch 65.7 s (g121); ball / robot free presses 400 ms (g119);
+  spider / ufo tight presses 125-129 ms (g117); walked portals 13.5 / 26.8 / 53.4 / 86.8 s (g095); wave 13.3 s and ship 9.9 s
+  one corridor (g093); joins 0.65-1.25 s, heads 0.42-0.63 s.
 Open PRs waiting on his "merge N": 590 (pure brief), 591 (static robot portals), 597 (v3-v5 levels, includes 590 + 591).
 Rebuild plan: after the generator thread lands fixes, merge main into the branch, then
 `GDLM_HEAVY_PRIORITY=high node tools/typebuild.js briefs/110_hellgate_90.types.json --run --jobs 4` (wait in-turn), then
