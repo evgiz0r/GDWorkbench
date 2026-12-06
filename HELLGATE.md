@@ -145,3 +145,23 @@ Built cold with `typebuild --run --jobs 4`: v1 67 min on main 695ddfd, v2 72 min
 slides, a band roof with nothing drawn. Logged g092-g099 (GENERATOR_ISSUES.md), the generator thread works them; rebuild the
 same brief after its fixes (layout page `link:hellgate90`). Gotcha: a cloud build started with `nohup ... &` dies when the
 thread's turn ends; keep the turn alive (Bash run_in_background + waits) until it finishes.
+
+### v3-v5 and where it stands (2026-12-06)
+
+Brief now `"pure": true` (no deco, PR 590). Evgeni's rule on this level: "no local fixes, i want the fixes in the generators" --
+every mark becomes a generator / builder change for all levels. Each version is rebuilt from the same brief on the newest main,
+published to `link:hellgate90` (newest first, older versions kept, his marks in db `marks`), copies in
+/mnt/project-files/handoff/gdlm110/ (v3 + route at the top, v5/).
+- v3 (pure, short joins): his marks -- robot jumps "impossible" at 84 s, no hazards at 64 / 74 s, spider presses harder than the
+  rest at 46 s, an unseen floor at 21.7 s, the robot's following ("swinging") portal at 78 s.
+- v4 (generator fixes): tightest press 33 -> 117 ms, layout 4.6; 59 min build.
+- v5 (main + PR 598, 1741d69 on branch claude/hellgate90-v4-1796512074): 19 min build, 93.8 s, 156 presses, Insane (129 ms),
+  layout 4.5, clears, no unfair spot. Robot portals stay static (typebuild `STATIC_PORTAL_MODES`, PR 591).
+  Still open, sent to the generator thread: ufo -> ship no grace (65.7 s); ship lazy slides 68.8 / 70.5 / 73.2 s (g122); ball
+  free presses 400 vs 304 ms; spider tight presses 125 / 129 vs 221 ms; ufo unseen roof 57.4 s; robot 1.2 s gaps and one
+  obstacle kind for 11 s; walked portals 13.5 / 26.8 / 53.4 / 86.8 s; ufo -> ship join 2.8 s (others 1.2-1.9 s).
+Open PRs waiting on his "merge N": 590 (pure brief), 591 (static robot portals), 597 (v3-v5 levels, includes 590 + 591).
+Rebuild plan: after the generator thread lands fixes, merge main into the branch, then
+`GDLM_HEAVY_PRIORITY=high node tools/typebuild.js briefs/110_hellgate_90.types.json --run --jobs 4` (wait in-turn), then
+`tools/joinparts.js`, `tools/judge.js`, and `node tools/layoutpage.js <layouts.json> --key hellgate90` -> republish (check his page
+activity first). Leave the thread open until he says the layout is good.
