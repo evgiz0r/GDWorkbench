@@ -2705,6 +2705,7 @@ function hazGaps(key, r, LC2, speed = 1) {
           if (sol(at(r.map, c, yy - 1))) cands.push([yy, "^"]); else if (sol(at(r.map, c, yy + 1))) cands.push([yy, "v"]);
           else if (![-1, 0, 1].some(dc => [-1, 0, 1].some(dr => at(r.map, c + dc, yy + dr) !== "."))) cands.push([yy, "q"]); }
         for (const [yy, ch] of cands) { const m = r.map.slice(), li = H - 1 - yy; m[li] = m[li].slice(0, c) + ch + m[li].slice(c + 1);
+          if ((r.mode === "ship" || r.mode === "wave") && ch !== "q" && shipEdgeCells(m).some(([a, b]) => a === c && b === yy)) continue;   // never on a ship's cliff edge (g122)
           const c2 = q(Object.assign({}, r, { map: m })); if (!c2.ok) continue;
           r.map = m; c0 = c2; added++; placed = true; break; }
         if (placed) break; }
@@ -3616,7 +3617,12 @@ function blockSlide(map, q, minOff = 40, noEdge = false) {
 const SLIDE_EVERY = 24, SLIDE_ROUNDS = 8;
 function slidesOfPlan(r) { let PR, SL, GD, SJ;
   try { PR = require("../lib/planreplay.js"); SL = require("./slides.js"); GD = require("./io.js").GD; SJ = require("../lib/scenejoin.js"); } catch (e) { return null; }
-  const log = console.log; console.log = () => {}; let rp; try { rp = PR.replay(r, { GD, SJ }, { raw: true, every: 1 }); } catch (e) { rp = null; } finally { console.log = log; }
+  // the way out as the level's join makes it (planreplay o.exitGate): the wall's gate round the row the plan leaves at, 2 rows either
+  // side out of a ship / ufo (typebuild's grace gate, g121), 1 out of the rest, open past it (g122)
+  const W0 = r.map[0].length, H0 = r.map.length, last = (r.path || []).filter(q => q[0] <= W0).slice(-1)[0];
+  const fr = last ? Math.round(last[1]) : null, sp = /^(ship|ufo)$/.test(r.mode) ? 2 : 1;
+  const exitGate = fr != null && r.mode !== "cube" ? { a: Math.max(0, fr - sp), b: Math.min(H0 + 2, Math.max(fr + sp, sp > 1 ? fr + 1 : fr)) } : null;
+  const log = console.log; console.log = () => {}; let rp; try { rp = PR.replay(r, { GD, SJ }, { raw: true, every: 1, exitGate }); if (exitGate && (!rp || !rp.ok)) rp = PR.replay(r, { GD, SJ }, { raw: true, every: 1 }); } catch (e) { rp = null; } finally { console.log = log; }
   if (!rp || !rp.ok || !rp.world) return null;
   const ev = []; for (const e of rp.events) if (typeof e === "number") ev.push({ tick: e, type: "press" }, { tick: e + 1, type: "release" }); else ev.push(e);
   ev.sort((a, b) => a.tick - b.tick);
@@ -3634,7 +3640,7 @@ function closeSlides(key, r, LC2, tierName) {
   // slide; the best state seen wins, so blockers that ended nothing are dropped again
   let best = { map: r.map, path: r.path, lazy, n: 0 }, cur = { map: r.map, path: r.path };
   for (let round = 0; lazy && round < SLIDE_ROUNDS; round++) {
-    const q = sl.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship"); if (!m2) break;
+    const q = sl.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship" || r.mode === "wave"); if (!m2) break;
     const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, r, { map: m2 }), { every: 2 }); } finally { console.log = log; }
     if (!c || !c.ok) break;
     const r2 = Object.assign({}, r, { map: m2 }), sl2 = slidesOfPlan(r2); if (!sl2) break; const l2 = sl2.reduce((a, q) => a + q.skipped, 0);
@@ -4051,6 +4057,13 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // SLIDES AGAIN, LAST (2026-12-05, GDLM 110 v3: 5 slides in the built level, none in the pieces as checked): the passes after
   // closeSlides (saws made small or swapped for spikes, the ride cover, the head trim) can open a slide it had closed, so the
   // finished piece is looked at once more and what is open is closed the same way
+  // NO EDGE SPIKE IN A SHIP, LAST TOO (g122, 2026-12-06: GDLM 110's ship slid on every build, the piece alone never): the passes
+  // after the first edge strip (hazGaps, the trims, slide blockers' orientation) can leave a spike on a cliff edge / by a slope,
+  // which typebuild's joins (tools/cliffspikes.js) take out of the level AFTER this piece's slides were closed with it in
+  // place. So they go here, before the last slide closing, and the piece checked is the piece the level holds
+  // (the wave too: tools/cliffspikes.js takes them out of ship AND wave stretches; GDLM 110 v6 lost 7 wave spikes that way)
+  if (r && r.map && (r.mode === "ship" || r.mode === "wave") && !r.dual) { const e = shipEdgeCells(r.map); if (e.length) { const g = r.map.map(l => [...l]), H = r.map.length;
+    for (const [c, row] of e) g[H - 1 - row][c] = "."; r.map = g.map(l => l.join("")); r.edgeSpikes = (r.edgeSpikes || 0) + e.length; } }
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FLYING_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft) {
     const n0 = r.slidesClosed || 0; delete r.slidesLeft; closeSlides(key, r, LC2, typeof opts.tier === "string" ? opts.tier : null); if (r.slidesClosed) r.slidesClosed += n0; else if (n0) r.slidesClosed = n0; }
   const z = (LS.SECTIONS || []).find(s => s.key === key);
@@ -4165,7 +4178,11 @@ function shipEdgeCells(map, m = 2) { const H = map.length, W = map[0].length, at
   for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = at(c, r), up = "^im".includes(ch), dn = "vjn".includes(ch); if (!up && !dn) continue;
     const b = up ? r - 1 : r + 1; let edge = (up ? b >= 0 : b < H) && !HOLD.includes(at(c, b));   // on a slope, or on nothing
     for (let k = 1; k <= m && !edge; k++) for (const x of [c - k, c + k]) { if (x < 0 || x >= W) continue;
-      if (SL.includes(at(x, r)) || SL.includes(at(x, b)) || (up ? b >= 0 : b < H) && !HOLD.includes(at(x, b))) edge = true; }
+      if (SL.includes(at(x, r)) || SL.includes(at(x, b)) || (up ? b >= 0 : b < H) && !HOLD.includes(at(x, b))) edge = true;
+      // the surface steps up beside it (a block in the spike's own row next to it): tools/cliffspikes.js's "edge" too, which the
+      // joins run on the level (g122, 2026-12-06: a spike the piece kept here was taken out of the level after its slides were
+      // closed, so the level's piece slid where the checked one did not)
+      if (k === 1 && HOLD.includes(at(x, r)) && x >= 0 && x < W) edge = true; }
     if (edge) out.push([c, r]); }
   return out; }
 const PRIORITY = { hanging: 0.2 };

@@ -784,10 +784,16 @@ Route for a handed-over build: `node tools/seedsolve.js <lvl> <seed.json> --out 
   passes; 72 transitions, 1 left (below).
 - **Open: spider entry from the air (g123, rebuild 41.17 s).** The spider comes in from the wave at row 5 and, let go, falls
   into the face of a 4-row pillar 6 columns in before it lands (dies 0.45 s in).
-- **Open: ship slides (g122).** On every build (v4, v5, the rebuild): my-mwz1s7po normal, hold rides the band's roof and
-  release the ground past 3-5 presses. The piece made alone with the build's logged options (seed 10451) shows no slide and a
-  different path, so the piece the level holds is not the piece the check saw (trim / shift at the join?): next, compare the
-  two maps column by column.
+- **Ship slides (g122), part fixed.** Two causes found by comparing each handed-over part (local/parts) with the level:
+  (1) typebuild's joins (tools/cliffspikes.js) took spikes off cliff edges and slope ends AFTER the generator's checks (v6:
+  7 wave hazards, 1 ship): the generator now strips those cells itself for ship and wave, last, and hazGaps / blockSlide
+  never place there (`shipEdgeCells` also counts a step up); `node tests/shipedge.js` fails if the joins would remove one.
+  (2) The piece's slide check ended on join b's flat roof, but the level leaves the ship through a 5-row exit gate, so a held
+  ship lived out past it: `slidesOfPlan` now replays with that gate (lib/planreplay.js `level(z, SJ, {exitGate})`).
+  Ship-only rebuild of 110 (5.1 min): would-be patches 9 -> 4. **Still open:** one hold slide, 71.5-73.39 s (blocks 776-796,
+  skips 4 presses, rides down a ceiling slope) that `node tools/partslides.js gdlm_110_hellgate_90` does not see on the part
+  (every part: no slide). The level lacks one part hazard (718, 6, the ship's gate clear zone); next: slide the level's own
+  route from 71.5 s on the part alone to split route vs layout.
 - **Spider tight press (43.65 s, 129 vs 217 ms) and free ball presses:** the pieces alone at hard (tools/winspread.js, 4 seeds)
   show no outliers; the rebuild still has the spider one, the ball ones are gone. Same question as g122: the level's piece vs
   the checked piece.
