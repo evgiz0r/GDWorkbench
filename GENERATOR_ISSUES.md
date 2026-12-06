@@ -839,4 +839,9 @@ Route for a handed-over build: `node tools/seedsolve.js <lvl> <seed.json> --out 
   is the next term:** 3-9 columns from the height between one section's exit and the next one's way in (+5 into a flying
   mode, a roof taper, a descent). Matched seams meet "within a row" on 10 of 16 seeds, yet cores of 6-9 remain; next: measure
   which core term sets n per join (lib/scenejoin.js n0) on a build log. A pass costs ~20 min on this brief.
+  The build log now names it (`join before sN: ... core C: <term>`, scenejoin `why`). On v7's sections (map cut, no plan edges)
+  the floor term sets every long core: 2-3 rows between exit and way in (4-5 columns), and **+5 columns into a flying mode**
+  (robot -> wave 7, ufo -> ship 8: the ramp up, then 4 flat columns so a launched cube settles before the portal). Next
+  (part 2): into a flying mode, the portal at the exit's own floor and the flyer climbing to its way in after the wall
+  (typebuild's `climb` columns), instead of a ramp + 4 flat; and matched seams aiming the way in at the exit row exactly.
 - Not looked at yet: the ufo -> ship join's 2.8 s, walked portals (his call, g095).
