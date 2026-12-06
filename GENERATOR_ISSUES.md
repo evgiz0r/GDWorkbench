@@ -866,4 +866,13 @@ Route for a handed-over build: `node tools/seedsolve.js <lvl> <seed.json> --out 
   join's core ended on its ramp and the portal stood on the first column after it (portalflat STEP); a core that ends on a
   slope now gets one more flat tail column and its portal 2 flat blocks after the ramp. Still open there: the upside-down
   cube exit into a portal (ThumperJumper's cube-ud -> ship gate at block 285 has a step under the portal).
+- **g127 (open, handoff 2026-12-06): the ufo slide is a JOIN slide, not the piece's.** The v7 spec re-made (make.js replays its
+  seedPresses) gives the same note: tools/slides.js, 63.52-65.66 s, blocks 693.2-715.4, hold from 693 skips 3 presses. The flappy
+  piece alone (seed 60454, 117 cols, normal; also after the timing knob) has no slide: closeSlides closed 8 and left 0, and on
+  8 seeds x normal / hard only one piece kept one. The hold drops the ufo onto the floor of the piece's last ~14 columns and the
+  join lane (map cols 700-712: a floor with one saw at row 7 above it), rolls it to the ship portal and flies the ship on: the
+  skipped presses are the ufo's last ones and the ship's first. Next: typebuild's join check runs tools/slides.js over each
+  join with the sections on both sides (the level route from the join check is there) and a blocker on the join floor where
+  a slide leaves the route (blockers are the one allowed post pass), or closeSlides' exit gate made as tall as the real join's
+  floor-to-gate span. Also open from v7: make.js prejumps at blocks 105.5-107.1 (s0 cube-ud) and 169.7-172.2 (s1 ball).
 - Not looked at yet: the ufo -> ship join's 2.8 s.
