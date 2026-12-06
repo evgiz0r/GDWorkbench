@@ -14,4 +14,10 @@ ok(Date.now() - t < 20000, `wall gave up in ${((Date.now() - t) / 1000).toFixed(
 // a repair past its time limit stops as stuck (PR 159), not a whole-level solve
 r = solveSeeded(world([{ id: 8, x: 615, y: 15 }, { id: 1, x: 1500, y: 15 }]), [], { repairMs: 1, level: "test-seedsolve" });
 ok(!r.ok && r.stuck && /STUCK/.test(r.log.join(" ")), "a repair over its time limit stops as stuck");
+// g122: a flight's repair goes back onto the planned presses, not a sweep of the whole flight (GDLM 110's ship: one bad seed
+// made the ship fly 21 presses where the plan has 17)
+{ const io = require("../tools/io.js"), L = io.readGdlvl(__dirname + "/../levels/gdlm_110_hellgate_90.gdlvl"), w = GD.makeWorld(L.level.objects, L.level.header);
+  const seeds = require("../specs/110_hellgate_90.json").seedPresses.map(q => Object.assign({}, q)), inS = seeds.filter(q => q.t >= 64.6 && q.t < 73.7);
+  inS[3].t += 0.2; const r2 = solveSeeded(w, seeds, {}), n = r2.events.filter(e => e.type === "press" && e.tick / GD.PHYS.TPS >= 64.6 && e.tick / GD.PHYS.TPS < 74.7).length;
+  ok(r2.ok && n === inS.length, `ship with one shifted seed: ${n} presses, plan ${inS.length}`); }
 process.exit(bad ? 1 : 0);

@@ -42,6 +42,9 @@ function routeChecks(GD, w, events, path, o = {}) {
       for (let k = t; k < Math.min(p.length, t + NN); k++) { if (p[k].dead) return { dies: true, at: +((k - t) / TPS).toFixed(2), why: p[k].why }; if (k > t && keyOf(p[k]) !== k1) break; }
       return { dies: false }; };
     if (!big && !GROUNDED.has(b.mode)) continue;   // a gravity / speed portal inside a flying section is its gameplay
+    // a gravity change the player's own press made (a ball / spider flip, a blue orb) is gameplay, not a transition: GDLM 110 v7's
+    // "no input dies" at 20.62 / 22.06 s were two ball flips with the next flip 0.23 s later (2026-12-06; a portal flip still counts)
+    if (!big && a.sp === b.sp && events.some(e => e.type === "press" && e.tick >= t - 3 && e.tick < t) && !(w.items || []).some(q => q.kind === "gravity" && b.x >= q.x0 - 30 && a.x <= q.x1 + 30 && b.y >= q.y0 - 30 && b.y <= q.y1 + 30)) continue;
     out.push({ t: +(t / TPS).toFixed(2), x: +((GD.progressX ? GD.progressX(b) : b.x) / 30).toFixed(1), change: what(a, b), from: a.mode, big, noinput: tryIt(false), held: big ? tryIt(true) : { dies: false } });
   }
   return out.filter(scope);

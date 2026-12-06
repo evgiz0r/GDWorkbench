@@ -2157,7 +2157,10 @@ function robotStep(map, presses, e) { const H = map.length, W = map[0].length, T
 function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); } catch (e) {} if (o.pageSim || (LC && typeof LC.planCheck !== "function")) LC = null;   // o.pageSim: as the page (tests)
   const { R, d, mix, imix, W, H, G, onBeat, entry } = ctx(Object.assign({ cols: 48 }, o), 14), key = "my-mwzejbmf";
   // the page's real-physics replayer when it has one (2026-11-28: robotStep's stand-in missed seed 66425's walk-off skip)
-  const q = (m, ps) => { if (!LC && typeof o.replayer === "function") { try { const c = o.replayer({ key, map: m, mode: "robot", presses: ps }, { every: 1 }); if (c && !c.err) return c; } catch (er) {} }
+  // HOPS ON A PLATFORM (below) are kept apart from the take-offs (presses[i] is always the take-off from plats[i]); every check
+  // replays both
+  const hops = [], withHops = ps => hops.length ? ps.concat(hops.filter(h => !ps.some(x => x[0] === h[0]))).sort((u, v) => u[0] - v[0]) : ps;
+  const q = (m, ps0) => { const ps = withHops(ps0); if (!LC && typeof o.replayer === "function") { try { const c = o.replayer({ key, map: m, mode: "robot", presses: ps }, { every: 1 }); if (c && !c.err) return c; } catch (er) {} }
     if (!LC) return robotStep(m, ps, e); const log = console.log; console.log = () => {}; try { return LC.planCheck({ key, map: m, mode: "robot", presses: ps }, { every: 1 }); } finally { console.log = log; } };
   // an asked-for way in reaches H-5 (matched seams: with H-7 a robot after a high exit came in 3+ rows off); random ones as before
   const e = entry(2, Math.max(2, H - (o.entry != null ? 5 : 7))); G.box(0, 0, 0, e - 1); G.box(1, 4, e - 1, e - 1);
@@ -2220,7 +2223,28 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
     // free and no spike can tell the two apart (they land within a column): another platform instead
     if (!portal) { const wk = q(withSpikes(), ps.slice(0, -1)).path || []; if (wk.some(pt => pt[0] >= a && pt[0] <= b + 1 && Math.abs(pt[1] - t.h) < 0.06 && pt[0] > p + 1)) {
       G.box(a, b, blk(P), blk(P), "."); undo(); if (fail()) continue; break; } }
-    presses.push(ps[ps.length - 1]); plats.push(P); land = on[0]; tries = 0; gv = g2; }
+    presses.push(ps[ps.length - 1]); plats.push(P); land = on[0]; tries = 0; gv = g2;
+    // A HOP ON THE PLATFORM (Evgeni via GDLM 110 v5's judge, 2026-12-06: "robot gaps of 1.2-1.3 s with nothing to press ... 11 s
+    // with one kind of obstacle"; one press per platform left ~1.2 s between presses at every tier): the platform runs on a few
+    // columns with a spike on its top, and a short tap hops it before the take-off. The tap is planned: the robot's own arc
+    // (replayed) picks the spike's column under it and the landing back on the platform; a walker dies on the spike. Kept only
+    // when the hop lands with room to walk to the take-off. o.robotHops: the chance per standing platform (false = none).
+    if (g2 > 0 && o.robotHops !== false && P.b < W - 14 && R.chance(o.robotHops ?? mix(0.55, 0.8))) {
+      const ext = Math.min(W - 9, P.b + R.int(4, 5)), walk = 2.1;
+      if (ext > P.b + 2) { G.box(P.b + 1, ext, blk(P), blk(P)); let kept = false;
+        for (const hl of [0.35, 0.6, 0.9]) {
+          const tp = +(on[0] + R.pick([0.7, 1, 1.3])).toFixed(4), tap = [tp, +(tp + hl).toFixed(4)];
+          const air = (q(withSpikes(), presses.concat([tap])).path || []).filter(pt => pt[0] > tp);
+          let top = -1; for (let i = 0; i < air.length && air[i][0] < ext + 1; i++) if (top < 0 || air[i][1] > air[top][1]) top = i;
+          if (top < 0 || air[top][1] < t.h + 0.9) continue;
+          const dn = air.findIndex((pt, i) => i > top && Math.abs(pt[1] - t.h) < 0.06); if (dn < 0 || air[dn][0] + walk > ext) continue;
+          const sc = Math.floor(air[top][0]); if (sc <= Math.floor(tp) || sc >= Math.floor(air[dn][0]) || G.rows()[H - 1 - t.h][sc] !== ".") continue;
+          G.put(sc, t.h, "^");
+          const after = q(withSpikes(), presses.concat([tap])).path || [], walker = q(withSpikes(), presses).path || [];
+          if (after.length && after[after.length - 1][0] >= air[dn][0] + 0.5 && !walker.some(pt => pt[0] > sc + 1 && Math.abs(pt[1] - t.h) < 0.06)) {
+            hops.push(tap); P.b = ext; land = air[dn][0]; kept = true; break; }
+          G.put(sc, t.h, "."); }
+        if (!kept) G.box(P.b + 1, ext, blk(P), blk(P), "."); } } }
   const last = plats[plats.length - 1]; if (plats.length < 3 || gv < 0) return null;
   // the last platform would run flat over a third of the piece: try another seed (and on a long piece over 14 columns, ~1.3 s:
   // Evgeni 2026-12-02 "we have too much space"; tools/edgetail.js: 128-column pieces ended in up to 38 flat columns, 3.6 s)
@@ -2282,7 +2306,7 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
         const k = o.roofKind ?? "#"; G.put(c, r + 1, "#"); G.put(c, r, k);
         if (!q(withSpikes(), presses).ok) { G.put(c, r + 1, "."); G.put(c, r, "."); break; } } } }
   const map = withSpikes(), c = q(map, presses); if (!c.ok) return null;
-  return { map, mode: "robot", presses, path: c.path.filter((_, i) => i % 8 === 0), pathFrom: LC ? "replay" : undefined, reversed: plats.some(P => P.s < 0) || undefined }; }
+  return { map, mode: "robot", presses: withHops(presses), hops: hops.length || undefined, path: c.path.filter((_, i) => i % 8 === 0), pathFrom: LC ? "replay" : undefined, reversed: plats.some(P => P.s < 0) || undefined }; }
 GEN["my-mwzejbmf"] = o => { for (let k = 0; k < 8; k++) { const z = robotPlan(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k })); if (z) return z; }
   // a song's hits that leave no room for three platforms: the same piece off the beat (a plain floor is a failed generation)
   // (beatCols too: typebuild passes the beat in columns, and at 2x no seed fitted it -- ThroughHell v5.16's robot section came

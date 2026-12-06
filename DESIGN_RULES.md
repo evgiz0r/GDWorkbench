@@ -48,6 +48,7 @@ without a burst in a numbered level (the depth lab has one).
 | Falls off the map are blocked where they start: a player who leaves the route dies there, not on a side way seconds later | `tools/deadend.js` (rules.js "dead end"); `--fix` in typebuild --run |
 | One tier feels alike in every mode: spider, stair path, swing, ship, ufo eased toward the cube staircases | sectiongen `TYPE_EASE` (his ratings); `tools/secbalance.js --gen` |
 | 2 blocks of flat ground before every portal entered on the ground | `tools/portalflat.js` (rules.js "portal flat"); `--fix` in typebuild --run |
+| Cube / robot joins jump into a new mode's portal over a spike 2 blocks before it, never walk in (Evgeni 2026-12-06, g095) | typebuild `joinJump`; judge.js "walked portal"; portalflat.js leaves the jump-in spike alone |
 | Robot take-offs are timed (no jumping from anywhere back on the platform); a FULL hold is a jump, only its take-off timed; a hold cut short by blocks is timed in where and how long (Evgeni 2026-11-30) | tools/robotfree.js (rules.js "robot free"); sectiongen robotPlan roofs + caps |
 | A drop off a ledge never reads like a jump: no short open gap with a near lower structure where jumping kills; extend the structure so it is a step down (Evgeni 2026-11-30) | tools/dropread.js (rules.js "confusing drop"); typebuild --run fixes |
 | Generators pass on the first try: a rule that throws many seeds away moves into the generator (Evgeni 2026-12-01) | tools/genreject.js (per type, from typebuild's local/genreject/results.jsonl); sectiongen `facing`, `edgeFill` |

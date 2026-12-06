@@ -28,6 +28,10 @@ function spotsOf(GD, objects, o = {}) {
       const ok = tops.some(t => Math.abs(t - floor) <= 6);
       const hz = hazards.some(q => Math.abs(q.x - x) < 15 && q.y > floor - 5 && q.y < floor + 35);
       if (!ok) bad.push({ k, x, why: tops.length ? "STEP" : "HOLE" }); else if (hz) bad.push({ k, x, why: "HAZARD" }); }
+    // a JUMP-IN spike (Evgeni 2026-12-06, g095: cube / robot joins jump into their portal): a spike 2 blocks before it on the
+    // ground under it (a row lower at most: the join's ramp) -- the player is in the air over the portal's column, not walking
+    // onto it, so the flat-ground rule (for portals entered on the ground) does not apply
+    if (bad.some(b => b.k === 2) && hazards.some(q => Math.abs(q.x - (low.x - 60)) < 15 && q.y > floor - 35 && q.y < floor + 35 && /spike/i.test(info(q).name || "spike"))) bad.length = 0;
     if (bad.length) out.push({ x: Math.round(low.x), block: Math.round(low.x / 30), floor: Math.round(floor), kinds: [...new Set(c.ps.map(p => info(p).name))], bad });
   }
   return out;

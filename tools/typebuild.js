@@ -235,18 +235,30 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null) {
     if (lc.includes(exitRow + 1)) { const rows = []; for (let rr = exitRow + 1; lc.includes(rr); rr++) rows.push(rr);
       const has = new Set(out.map(q => q.c + "," + q.r));
       for (let c = 0; c < portalAt; c++) for (const rr of rows) if (!has.has(c + "," + rr)) out.push({ t: "#", c, r: rr }); } }
-  return { n, core: j.n, lead: L, tail: TAIL, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt), blocked: joinBlock(a, out, n, portalAt, exitRow) };
+  return { n, core: j.n, why: j.why, lead: L, tail: TAIL, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt), blocked: joinBlock(a, out, n, portalAt, exitRow) };
 }
 // A PRESS IN EVERY LONG JOIN (Evgeni 2026-11-29 on the short Hellgate: "strong transitions between sections", "energetic a bit
 // more"; its judge found 2.0-3.4 s with no click across every join, the join's ramps and tapers alone ~1-1.8 s): out of a jumping
 // mode (cube, robot) a join of 10+ columns gets one spike on a flat stretch of its floor with open air above, so the player jumps
 // in the middle of the change instead of riding it out. Returns the spike's column (null: none fits, the join stays as drawn).
 function joinJump(a, out, n, portalAt) {
-  if (!a || !/^(cube|robot)$/.test(a.mode || "") || n < 10) return null;
+  if (!a || !/^(cube|robot)$/.test(a.mode || "") || n < 5) return null;
   const at = new Map(); for (const q of out) { if (!at.has(q.c)) at.set(q.c, new Map()); at.get(q.c).set(q.r, q.t); }
   // left of the join is the section before, whose last column the LEAD columns copy: same floor
   const floor = c => { const m = at.get(Math.max(0, c)); if (!m) return 0; let r = 0; while (m.get(r) === "#") r++; return r; };
   const clear = (c, r) => { const m = at.get(Math.max(0, c)); for (let k = r; k < r + 4; k++) if (m && m.has(k)) return false; return true; };
+  // JUMP INTO THE PORTAL (Evgeni 2026-12-06, his pick on the walked-portal card, g095: "jump in (spike before portal)"; the mains
+  // take 93% of their portals on the move): a spike 2 columns before the portal, on the portal's own flat floor, so the jump
+  // over it carries the player into the change in the air; the column before the portal stays flat and the take-off column
+  // before the spike is that floor or a row under it (the end of the join's ramp)
+  // (tools/portalflat.js reads that shape as a jump-in, not a hazard on the flat). Any join of 5+ columns
+  { const c = portalAt - 2, f = floor(portalAt); const low = (k, r, hh = 3) => { const m = at.get(Math.max(0, k)); for (let h = r; h < r + hh; h++) if (m && m.has(h) && m.get(h) !== "D") return false; return true; };
+    // (the gate's roof over the portal's mouth, 3 rows up, may hang over the arc: the cube's head under it is no death, the
+    // join check's solve proves the jump; the wave's D tiles are no obstacle)
+    if (c >= 1 && [c, c + 1, portalAt].every(k => floor(k) === f) && floor(c - 1) <= f && floor(c - 1) >= f - 1 && (low(c - 1, f) || /[\/\\]/.test((at.get(c - 1) || new Map()).get(f) || "") && low(c - 1, f + 1, 2)) && low(c, f) && low(c + 1, f)) {
+      for (let k = out.length - 1; k >= 0; k--) if (out[k].c === c && out[k].r === f && out[k].t === "D") out.splice(k, 1);
+      out.push({ t: "^", c, r: f, jumpIn: true }); return c; } }
+  if (n < 10) return null;
   const ok = [];
   // right after the section (c 1) only when its last 3 columns hold no hazard: no spike 2 blocks after its own
   const tailHaz = (a.T || []).some(q => q.c >= a.w - 3 && /[\^vojnim]/.test(q.t));
@@ -926,7 +938,7 @@ let build = function build(brief, o = {}) {
       if (portalHere) preSeen.push(j.portalAt);   // what a join here takes (preLearn)
       const late0 = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev, flex = portalHere && brief.flex !== false ? Math.min(FLEX, Math.round(-late0 - 0.5)) : 0;
       if (flex > 0 && late0 < -1) { j = joinPad(prev.cur, cur, settleOf(cur), climb, flex, xr); console.log(`   join before s${s.i}: ${flex} column(s) of flat lead added, the portal on the beat`); }
-      jn = j.n; console.log(`   join before s${s.i}: ${j.n} columns${j.core != null ? ` (lead ${j.lead}, core ${j.core}, tail ${j.tail})` : ""}${climb ? ` (a climb of ${climb.cols} for the way in ${Math.abs(climb.hi - climb.lo - 3)} rows off the exit)` : ""}`); if (j.pressAt != null) console.log(`   join before s${s.i}: a spike to jump at col ${Math.round(col + j.pressAt)} (a press in the change)`); if (j.blocked) console.log(`   join before s${s.i}: ${j.blocked} hazard(s) on the far side of the ${prev.mode}'s way out (no free flip in the merge)`); for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
+      jn = j.n; console.log(`   join before s${s.i}: ${j.n} columns${j.core != null ? ` (lead ${j.lead}, core ${j.core}${j.why ? ": " + j.why : ""}, tail ${j.tail})` : ""}${climb ? ` (a climb of ${climb.cols} for the way in ${Math.abs(climb.hi - climb.lo - 3)} rows off the exit)` : ""}`); if (j.pressAt != null) console.log(`   join before s${s.i}: a spike to jump at col ${Math.round(col + j.pressAt)} (a press in the change)`); if (j.blocked) console.log(`   join before s${s.i}: ${j.blocked} hazard(s) on the far side of the ${prev.mode}'s way out (no free flip in the merge)`); for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r, ...(q.jumpIn ? { jumpIn: true } : {}) }); }
     // the portal wall: the last column of the join, across the gap the player can be in there
     // after a section the player can leave upside down (ball, spider, wave, an upside-down cube) a gravity portal back to
     // normal stands in the wall (Evgeni on GDLM 78: "after things that can be in both gravities ( ball spider wave ), we need
@@ -941,7 +953,7 @@ let build = function build(brief, o = {}) {
     // and ANY section whose last gravity thing leaves it upside down gets one, a FLIPS mode or not (the full Hellgate's flappy
     // UFO flies mirrored from the roof to its end: the cube after it came in upside down, and its own G then did nothing)
     const fixGrav = prev && (CLICKFLIP.has(prev.raw) || prev.endsFlipped);
-    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev + (s.boomLead || 0) * BPS[prevSpeed]).toFixed(2), pre: preOf(si - 1), ...(s.boom ? { boom: s.boom } : {}) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
+    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev + (s.boomLead || 0) * BPS[prevSpeed]).toFixed(2), pre: preOf(si - 1), pad: j && !j.lane && j.lead != null ? j.lead - LEAD : 0, ...(s.boom ? { boom: s.boom } : {}) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ to: s.type, c: col + (j ? j.portalAt : 0), row: j && j.lane ? laneIn.row : prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1, lane: !!(j && j.lane) });
     // the level's OPENING without the entrance type (Evgeni 2026-11-30: "straight decent gameplay from the start"): GD spawns the
     // cube on the ground, the first section's floor stands rows up -- a start ramp (tools/startramp.js's 45-degree slopes on
@@ -1127,7 +1139,9 @@ let build = function build(brief, o = {}) {
   const Hw = Math.max(H, ...wallCells.map(([, r]) => r + 1)), gw = Array.from({ length: Hw - H }, () => Array(W).fill(".")).concat(g);
   for (const [cc, r] of wallCells) { const ci = Math.floor(cc); if (ci >= 0 && ci < W && ".D".includes(gw[Hw - 1 - r][ci])) gw[Hw - 1 - r][ci] = "#"; }
   for (const [cc, r] of slopeCells) { const ci = Math.floor(cc); if (ci >= 0 && ci < W && ".D".includes(gw[Hw - 1 - r][ci]) && (r === 0 || gw[Hw - r][ci] === "#")) gw[Hw - 1 - r][ci] = "/"; }
+  // (a join's JUMP-IN spike, see joinJump, stays: it is there to send the player into the portal in the air)
   { const wset = new Set(wallCells.map(([cc, r]) => Math.floor(cc) + "," + r)); let nc = 0;
+    for (const q of tiles) if (q.jumpIn) { wset.add(Math.floor(q.c) + "," + q.r); wset.add(Math.floor(q.c) + "," + (q.r - 1)); }
     for (const [cc, r] of clearCells) { const ci = Math.floor(cc); if (ci < 0 || ci >= W || wset.has(ci + "," + r) || r >= Hw) continue; const ch = gw[Hw - 1 - r][ci];
       if (ch !== "." && ch !== "D" && !/[A-Z]/.test(ch)) { gw[Hw - 1 - r][ci] = "."; nc++;
         // a spike the cleared cell held goes with it (hanging under it, standing on it): left behind it stood on nothing and
@@ -1517,20 +1531,25 @@ if (require.main === module) {
   // the portals on the beat: a second pass with each section's lead set from the first pass's joins (a hair early: 0.5 column)
   // repeated (up to --align-passes, default 3) while a portal is over a column off: a pass changes the sections after a moved
   // one, so one pass left Hellgate's full gameplay up to 4 columns (0.3 s at 2x) off; the pass with the smallest worst miss wins
-  const worst = r => Math.max(0, ...(r.aligned || []).map(q => Math.abs(q.late + 0.5)));
+  // A PADDED JOIN COUNTS AS EARLY (2026-12-06, GDLM 110's judge: every join 1.0-1.6 s with no click, 10-19 columns): the flat lead
+  // a join gets to put an early portal on the beat (up to FLEX columns) hid the miss from the passes, so a lead that once grew
+  // (a late join) never came back down and every later build padded its joins. A join's miss is its portal's place WITHOUT that
+  // pad: the passes move the section before's end by it, so the section before runs on to the beat (gameplay), not the join
+  const lateOf = q => q.late - ((q.pad || 0) >= 3 ? q.pad : 0);   // (a pad of 1-2 columns, ~0.2 s, is left: a pass costs minutes)
+  const worst = r => Math.max(0, ...(r.aligned || []).map(q => Math.abs(lateOf(q) + 0.5)));
   const pre = Object.assign({}, saved || {});
   // the leads the first build ended on (its local align moved some): the knob build and any pass start from them
   for (const q of (r.aligned || [])) pre[q.si] = q.pre;
   let bestPre = Object.assign({}, pre); const tried = new Set([JSON.stringify(Object.entries(pre).sort())]);
   if (alignOn) for (let pass = 0, best = r; pass < +(opt("--align-passes") || 3); pass++) {
-    const off = (r.aligned || []).filter(q => Math.abs(q.late + 0.5) > 1);
+    const off = (r.aligned || []).filter(q => Math.abs(lateOf(q) + 0.5) > 1);
     if (!off.length) break;
-    console.log(`portals off the beat by ${off.map(q => q.late).join(", ")} columns: pass ${pass + 2} with the leads set`);
+    console.log(`portals off the beat by ${off.map(q => q.pad ? `${q.late} (+${q.pad} pad)` : q.late).join(", ")} columns: pass ${pass + 2} with the leads set`);
     // a join that lands where it landed in the last build, on the same lead, keeps its lead: the last build's passes already
     // tried moving it and kept this (on the one-section change, moving the untouched first join rebuilt every section after it)
     const frozen = [];
-    for (const q of r.aligned) { if (saved && saved[q.si] != null && savedLate[q.si] != null && Math.abs(savedLate[q.si] - q.late) < 0.01 && Math.abs(saved[q.si] - q.pre) < 0.01) { frozen.push("s" + q.si); continue; }
-      pre[q.si] = Math.max(0, q.pre + q.late + 0.5); }
+    for (const q of r.aligned) { if (saved && saved[q.si] != null && savedLate[q.si] != null && Math.abs(savedLate[q.si] - q.late) < 0.01 && Math.abs(saved[q.si] - q.pre) < 0.01 && (q.pad || 0) < 2) { frozen.push("s" + q.si); continue; }
+      pre[q.si] = Math.max(0, q.pre + lateOf(q) + 0.5); }
     if (frozen.length) console.log(`   (${frozen.join(", ")}: as in the last build, lead kept)`);
     // leads tried already give the same build again (the passes go back to the best one): nothing new to try
     const pk = JSON.stringify(Object.entries(pre).sort()); if (tried.has(pk)) { console.log("   (those leads were tried already: the best pass stands)"); break; } tried.add(pk);
