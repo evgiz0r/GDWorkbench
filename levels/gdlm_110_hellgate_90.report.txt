@@ -1,21 +1,22 @@
 GDLM 110 hellgate 90: 93.5 s, 145 presses, 7 modes
-Layout     4.5/10  balance 5 · modes 10 · transitions 0 · rests 9.6 · flow 10 · variety 10 · pacing 6 · clarity 0 · height 10 · ending 10
-Difficulty Insane (~468 attempts, tightest 33 ms)
+Layout     4.6/10  balance 7.1 · modes 10 · transitions 0 · rests 9.6 · flow 10 · variety 7.5 · pacing 6 · clarity 0 · height 10 · ending 10
+Difficulty Harder (~25 attempts, tightest 117 ms)
 Fairness   no unfair spots
 Taste      46/100
-Deco       not judged yet; geometry: WEDGED 3, GLOW 1
+Deco       not judged yet; geometry: WEDGED 2, INTO 10, GLOW 1
 Colour     0 of 1 sections break a colour rule; hues 343
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 45):
-  1. 16.05 s, block 166.7: lazy slide: ball: edge the whole way from here skips 9 presses (to 22.38 s)
-  2. 63.6 s, block 694.2: lazy slide: ufo: hold the whole way from here skips 3 presses (to 65.74 s)
-  3. 69 s, block 750.3: lazy slide: ship: hold the whole way from here skips 3 presses (to 70.39 s)
-  4. 71 s, block 771.1: lazy slide: ship: hold the whole way from here skips 4 presses (to 73.08 s)
-  5. 73.83 s, block 800.5: lazy slide: ship: release the whole way from here skips 3 presses (to 75.56 s)
+Top notes (5 of 53):
+  1. 65.68 s, block 715.4: no grace: the ufo -> ship change at 65.68 s kills a player who holds within 0.5 s: open room after it, or a closed corridor (tools/waveentry.js --all)
+  2. 14.8 s, block 153.8: lazy slide: ball: edge the whole way from here skips 13 presses (to 23.05 s)
+  3. 23.11 s, block 240.1: lazy slide: ball: edge the whole way from here skips 4 presses (to 25.59 s)
+  4. 52.57 s, block 577.6: off-screen gameplay: spider: a solid below the view for 0.72 s
+  5. 64 s, block 697.9: lazy slide: ufo: hold the whole way from here skips 3 presses (to 65.68 s)
 Deco geometry: 
 3D joint sheets: none
-Secret ways: GDLM 110 hellgate 90: takes all 18 portals, 0 of 11 orbs/pads untouched; GDLM 110 hellgate 90: the route stays inside the structures
-View: GDLM 110 hellgate 90: the gameplay stays in GD's view
+Secret ways: GDLM 110 hellgate 90: takes all 37 portals, 0 of 4 orbs/pads untouched; GDLM 110 hellgate 90: the route stays inside the structures
+View: GDLM 110 hellgate 90: 1 stretch(es) of gameplay out of GD's view
+   52.57-53.29 s, block 577.6, spider: a solid below the view
 Deco sheets (2 frames a section): none (no sections)
