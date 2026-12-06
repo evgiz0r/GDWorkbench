@@ -215,8 +215,11 @@ function lastGrav(map) {
   return null;
 }
 function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null) {
-  const TAIL = TAIL0 + settle + (climb ? climb.cols : 0);
   const j = SJ.join(a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
+  // a core that ends on a slope (its ramp up to the next floor) gets one more flat tail column, so the portal 2 columns into
+  // the tail has 2 flat blocks before it (g125, Hellgate v7's ball portal right at the top of its ramp: "a step before it")
+  const ramp = last.some(q => q.t !== "#" && /[\/\\]/.test(q.t)) ? 1 : 0;
+  const TAIL = Math.max(TAIL0 + settle + (climb ? climb.cols : 0), ramp ? 3 : 0);
   const L = LEAD + flex;
   for (let k = 0; k < L; k++) for (const q of first) if (q.t === "#") out.push({ t: "#", c: k, r: q.r });
   // scenejoin's own normal-gravity portal at every mode change is left out: typebuild's portal wall decides gravity (only after
@@ -229,7 +232,7 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null) {
   // the portal wall 2 columns into the flat tail, not on the join's last column: a join that steps the floor down right
   // before the wall left the cube no room to drop into the wall's opening, so it had to jump 4 blocks early (GDLM 78
   // block 61: a prejump and an "abrupt switch")
-  const n = L + j.n + TAIL, portalAt = L + j.n - 1 + Math.max(0, Math.min(2, TAIL - 1));
+  const n = L + j.n + TAIL, portalAt = ramp ? L + j.n + 2 : L + j.n - 1 + Math.max(0, Math.min(2, TAIL - 1));
   // A BALL / SPIDER LEAVING ON THE ROOF KEEPS ITS ROOF TO THE WALL (Evgeni 2026-12-05 on GDLM 110 at 22.6 s: "this roof without
   // structure path is really annoying"; g104 / g097): the section ends hanging under its roof, the join's core lets that roof
   // climb away, and the player rolled on GD's invisible band roof up to the portal (tools/bandfloor.js AIR, 23.2 s). The roof
