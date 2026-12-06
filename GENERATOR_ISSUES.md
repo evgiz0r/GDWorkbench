@@ -810,6 +810,11 @@ Route for a handed-over build: `node tools/seedsolve.js <lvl> <seed.json> --out 
 - **Open: ball in-piece gravity (v6 and v7, 20.62 s and 22.06 s):** tools/transitions.js FAIL, a ball that does not press dies
   after the planned gravity portals inside my-mwz8kaem / ball pieces; the join check's grace pass looks only at mode changes.
   Next: sectiongen's planned gravity checks no-input for 0.5 s after each portal it plans.
+  **Not a generator bug (2026-12-06):** on v7 (viewer_live copy, 04:26) both were the ball's own flips: tools/transitions.js
+  counted every gravity change in a jumping mode, so a ball press was a "transition" and its next flip 0.23 s later made
+  "no input" die. A gravity change within 3 ticks after a press with no gravity portal there (a ball / spider flip, a blue orb)
+  is the player's gameplay now; portal flips still count. v7: 63 transitions, 2 FAIL -> 17, 0 FAIL. Pieces alone
+  (my-mwz8kaem / ball, hard + harder, 8 seeds each): 0 fails before and after.
 - **Spider tight press (43.65 s, 129 vs 217 ms) and free ball presses:** the pieces alone at hard (tools/winspread.js, 4 seeds)
   show no outliers; the rebuild still has the spider one, the ball ones are gone. Same question as g122: the level's piece vs
   the checked piece.
