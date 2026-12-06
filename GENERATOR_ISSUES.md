@@ -796,6 +796,13 @@ Route for a handed-over build: `node tools/seedsolve.js <lvl> <seed.json> --out 
   section's plan has 9, so "hold skips 4 presses" counts presses the plan never needed. Next: make.js's saved route for a
   typebuild level should keep the sections' planned flying presses (seedPresses) instead of re-planning them (lib/natural.js),
   then the judge and the generator measure the same route.
+  **Found and fixed (2026-12-06):** make.js already replays the seeded route; the presses came from tools/seedsolve.js. A
+  repair in a flying stretch searched from the last calm point (the ship's portal) to the flight's END, so one bad seed
+  (a join, a moved piece) made the sweep fly the whole ship its own way. Now a flight repair first searches from 0.3 / 0.6 /
+  1 s before the death, in the air, to 3 blocks past it, and is kept when the planned presses after it fly on
+  (`SHORT_ON`, 1 block); only then the old whole-flight search. GDLM 110 with one ship seed moved 0.2 s: ship presses
+  21 -> 17 (plan 17); ufo 26 / 25; ship s1 16 -> 9 (plan 10). The wave still falls back to the whole-flight search (a moved
+  wave press puts the zigzag off its line). `GDLM_SEED_SHORT=0` = off; `node tests/seedsolve.js`.
 - **g123 spider entry from the air: new seed instead of a patch.** typebuild's join check, when the grace pass cannot clear a
   mode change (it keeps pieces with solid on both sides, like the 4-row pillar), now rebuilds the section where the let-go /
   held player dies with another seed, as for a join with no way through (`brief.graceReroll: false` = off; not on the last
