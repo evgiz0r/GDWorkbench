@@ -2230,10 +2230,14 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
     // (replayed) picks the spike's column under it and the landing back on the platform; a walker dies on the spike. Kept only
     // when the hop lands with room to walk to the take-off. o.robotHops: the chance per standing platform (false = none).
     if (g2 > 0 && o.robotHops !== false && P.b < W - 14 && R.chance(o.robotHops ?? mix(0.55, 0.8))) {
-      const ext = Math.min(W - 9, P.b + R.int(4, 5)), walk = 2.1;
+      // the tap's window is the tier's (g126, Hellgate v7's 25 ms robot press: a tap 0.7 columns after the landing, aimed between
+      // the landing and the spike, had no room on its early side): the tap comes HD columns after the landing (half the tier's
+      // window at 1x, 10.386 columns a second), and the hop is kept only when the tap moved HD earlier or later still clears
+      const HD = targetMsOf(o, d) / 2000 * 10.386 * 0.8;
+      const ext = Math.min(W - 9, P.b + R.int(4, 5) + Math.ceil(HD)), walk = 2.1;
       if (ext > P.b + 2) { G.box(P.b + 1, ext, blk(P), blk(P)); let kept = false;
         for (const hl of [0.35, 0.6, 0.9]) {
-          const tp = +(on[0] + R.pick([0.7, 1, 1.3])).toFixed(4), tap = [tp, +(tp + hl).toFixed(4)];
+          const tp = +(on[0] + HD + R.pick([0.15, 0.4, 0.7])).toFixed(4), tap = [tp, +(tp + hl).toFixed(4)];
           const air = (q(withSpikes(), presses.concat([tap])).path || []).filter(pt => pt[0] > tp);
           let top = -1; for (let i = 0; i < air.length && air[i][0] < ext + 1; i++) if (top < 0 || air[i][1] > air[top][1]) top = i;
           if (top < 0 || air[top][1] < t.h + 0.9) continue;
@@ -2241,7 +2245,9 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
           const sc = Math.floor(air[top][0]); if (sc <= Math.floor(tp) || sc >= Math.floor(air[dn][0]) || G.rows()[H - 1 - t.h][sc] !== ".") continue;
           G.put(sc, t.h, "^");
           const after = q(withSpikes(), presses.concat([tap])).path || [], walker = q(withSpikes(), presses).path || [];
-          if (after.length && after[after.length - 1][0] >= air[dn][0] + 0.5 && !walker.some(pt => pt[0] > sc + 1 && Math.abs(pt[1] - t.h) < 0.06)) {
+          const endOf = dt => { const pp = q(withSpikes(), presses.concat([[+(tp + dt).toFixed(4), +(tp + dt + hl).toFixed(4)]])).path || []; return pp.length ? pp[pp.length - 1][0] : -1; };
+          const fullEnd = after.length ? after[after.length - 1][0] : -1, wide = () => endOf(-HD) >= fullEnd - 0.5 && endOf(HD) >= fullEnd - 0.5;
+          if (after.length && fullEnd >= air[dn][0] + 0.5 && !walker.some(pt => pt[0] > sc + 1 && Math.abs(pt[1] - t.h) < 0.06) && wide()) {
             hops.push(tap); P.b = ext; land = air[dn][0]; kept = true; break; }
           G.put(sc, t.h, "."); }
         if (!kept) G.box(P.b + 1, ext, blk(P), blk(P), "."); } } }
