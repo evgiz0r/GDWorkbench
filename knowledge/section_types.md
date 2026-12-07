@@ -967,6 +967,15 @@ except the short grace right after each floor's arrival (tools/arrival.js), and 
 (normal -> hard -> harder -> insane -> demon). Checks: tools/clickdensity.js (SPARSE, JOIN), tools/secbalance.js (the climb
 rises), tools/songend.js (the song lasts).
 
+**GDLM 111, the 3-minute 5-floor tower** (Evgeni 2026-12-07: "the tower - 5 floors, starting with 1 life. in the difficulty jumps we
+have ... a long level ( 3 min !? )"; song by his pick: Mainspring, Waterflame 763723, CC BY-NC-SA). Built with
+`node tools/towerlab.js --side faces --floors5 --bars 24 --song 763723:158.02:0.0794:8,32,56,80,104 --lives 1 --name "GDLM 111 tower of skill 5" --out levels/gdlm_111_tower_5.gdlvl`
+(floors normal / hard / harder / insane / extreme faces, generated a notch above; 24 bars = 36.4 s a floor; song bars 8-128 =
+12.2-194.5 s, ending before the break at 196.8 s). New knobs: `--lives N` (lives at the start, +1 a floor stays) and
+`--budget M` (a floor's minutes; default 10 x bars / 8, since a 24-bar floor's try takes ~15 min: the old flat 10 min threw
+floor 3 with its first try unfinished). Measured in the cloud (4 cores): floor 1 31 min (2 tries: try 1 too sparse), floor 2
+~25 min. Rebuild one floor: `--keep` the others (floor record `levels/gdlm_111_tower_5.floors.json`), `--reroll k:seed`.
+
 **GDLM 89 v2, floors from the generators, on the song** (Evgeni 2026-11-29: "using our generators", "we can reset the music in
 the tower per level right?", "make sure the song times correctly with all the porting waiting"). `towergen.gen({floorGen:
 true, song: {id, parts, bpm, t0}})`, rooms only:
