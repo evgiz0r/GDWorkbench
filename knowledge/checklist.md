@@ -149,6 +149,8 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   mark. Fitted on the user's labelled deaths: 12/12 unfair caught, the fair one left alone.
   (DIFFICULTY.md "Fairness")
 - [ ] **No prejumps.** Every jump is cued by what is in front. `node tools/sightread.js <level>`.
+  Per generator: `node tools/genprejump.js [type ...]` (each piece's planned presses; sectiongen closePrejumps closes most inside
+  make(); the stair path's guard saws are the main source, GENERATOR_ISSUES.md "Hellgate v7 follow-ups").
   (design.md "Fairness", GDLM 41)
 - [ ] **No forced input right after a mode or speed portal.** Give an empty lead-in: cube ~6 blocks,
   ship ~8, others 2-3. A flat, readable floor before the portal; never a portal on a block's end or a

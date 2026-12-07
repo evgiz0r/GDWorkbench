@@ -876,3 +876,37 @@ Route for a handed-over build: `node tools/seedsolve.js <lvl> <seed.json> --out 
   a slide leaves the route (blockers are the one allowed post pass), or closeSlides' exit gate made as tall as the real join's
   floor-to-gate span. Also open from v7: make.js prejumps at blocks 105.5-107.1 (s0 cube-ud) and 169.7-172.2 (s1 ball).
 - Not looked at yet: the ufo -> ship join's 2.8 s.
+
+## Hellgate v7 follow-ups: g127, prejumps, joins into flying modes (2026-12-07)
+
+- **g127 cause found and fixed at the source (lib/scenejoin.js).** The ufo -> ship join at 1:03 was the ramp-flat the join core
+  adds when the next mode flies (`modeUp`, +5 columns: a ramp from row 0 to 2, then 4 flat columns, portal at block 716). A
+  ufo leaving the piece on a hold dropped onto that floor, rolled to the ship portal and flew on: 3 presses skipped (the ufo's
+  last tap, the join's two). `modeUp` now applies only when the player LEAVES in a walking mode (cube / robot / ball /
+  spider): a flying exit already has the height, so ufo / ship / wave / swing -> a flying mode gets no ramp-flat and the
+  join is 5 columns shorter. Ground -> flying keeps it (open: "part 2", the portal at the exit floor then a climb inside the
+  next piece, not done: it moves every flying entry). Check on the 110 rebuild: tools/slides.js on the join.
+- **Prejumps in generated pieces: a new check, `tools/genprejump.js`** (each piece's planned presses, raw replay, through
+  tools/sightread.js with the piece's own route; per flagged press where the press-less run lands and what kills the press
+  moved late). Why the AI missed v7's two: sightread ran only on the built level (make.js prints it), never per generator.
+  Sweep, 6 seeds x normal / hard, no closing (`--no-close`): **the stair path (my-mwz1637w) has a prejump on every piece**
+  (normal 20 presses on 4 planned pieces, hard 35 on 6; lead 2.7 blocks), ball 2 / 4, my-mwz8kaem 2 / 4, staircase 1 / 0,
+  my-mwz2haf0 1 / 1 (lead 4.5), opencube / closecube / robot / cube-ud 0. Upside down (`type:ud`) gives the same numbers:
+  the cube generators ignore `ud`.
+- **Cause in the stair path:** each way block's guard saw (a small saw over its first column at h + 3, against jumps at the
+  landing) also kills a LATE jump into that block: the press's window ends 2.7 blocks before the thing that ends it.
+- **sectiongen `closePrejumps` (inside make(), like closeSlides):** per flagged press it tries, on the map, removing / moving
+  (1-3 columns on) the hazard that kills the late press, or a spike where the press-less run lands; a try is kept only if the
+  plan still clears, there are fewer prejumps and no blocked gap opens (tools/blockers.js spam / hold). With it: all types 125
+  -> 37 presses (both gravities; stair path normal 20 -> 4, hard 35 -> 11; ball 6 -> 2, my-mwz8kaem 6 -> 3, staircase 1 -> 0).
+  `opts.closePrejumps: false` = off. sightread also no longer flags a flip made in the air that saves a fall with no landing
+  before the death (the fall is the cue).
+- **Source fix tried for the stair path, not kept (study numbers, 12 pieces normal + hard):** guard 1 column on: 55 -> 17
+  presses; 2 columns on (clamped to the block's last column): 55 -> 4, blockers 100%, but hard windows 83 ms raw / 129 ms with
+  the timing knob (target 200) and normal 179 (target 250); 2 on with the block a column wider: 29 (the late killer is again a
+  guard); the next step spaced for a press at the block's edge: plans fail or 37-115. Open: a guard that stops the landing
+  jump but not a late arrival (higher, or a roof piece), with WAYW re-measured by tools/freeclicks.js --knob.
+- **Still open:** my-mwz2haf0's lead-4.5 piece (1 per tier), my-mwz8kaem hard (hanging roof spikes end the flip early), the
+  upside-down cube exit into a portal (ThumperJumper block 285; the cube-ud pieces end in normal gravity, so joinJump applies:
+  check on the 110 rebuild), the ufo -> ship join's 2.8 s.
+- `tools/textmap.js <level> --route r.json` draws a saved route (seedsolve --out) with no solve: a cloud thread can read a level.

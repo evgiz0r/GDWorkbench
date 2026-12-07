@@ -3685,6 +3685,51 @@ function closeSlides(key, r, LC2, tierName) {
 // by tools/landskip.js (each press moved up to 0.2 s), and each block top it finds gets a spike (on the face the wrong jump lands
 // on), kept when the plan still clears. "Wrong blocks carry hazards" is the stair path's own idea, made exact. r.landsClosed
 const LAND_CLOSE = new Set(["my-mwz1637w", "staircase", "opencube", "my-mwz2haf0", "entrance"]);   // the types tools/landskip.js found them in (8 seeds at hard: stair path 3, staircase 4, entrance 4, opencube 3, 2haf0 1; none in closecube, robot, ball, spider)
+// NO PREJUMP IN A PIECE (2026-12-07, GDLM 110 v7: make.js found two prejumps in the built level -- the cube-ud stair path at
+// block 105.5 and the ball at 169.7 -- and no generator check looked for them; tools/genprejump.js: 4 of 12 ball pieces, 4 of
+// 12 my-mwz8kaem, 1 of 12 staircase at normal / hard). Each ground-mode press of the piece's own plan is judged by
+// tools/sightread.js (the thing that ends its window within 1.5 blocks of the player at its latest moment). A flagged one is
+// closed by a blocker, the one kind of pass allowed after the plan: (a) the hazard that kills the press made a little LATE
+// goes (it ended the window too far ahead: a saw over the ball's spike, a spike on the step after a step-up), or (b) a spike
+// where the run WITHOUT the press first lands after walking off (a lower step that is a trap), so the walk-off dies in its
+// fall and the ledge is the cue. Each kept when the plan still clears and the piece has fewer prejumps; up to 4 rounds.
+// r.prejumpsClosed = blockers kept, r.prejumpsLeft = flagged presses left. node only.
+const PREJUMP_MODES = new Set(["cube", "robot", "ball", "spider"]);
+function closePrejumps(key, r, LC2) {
+  let GP; try { GP = require("./genprejump.js"); } catch (e) { return 0; }
+  let pj = GP.prejumpsOf(r); if (!pj || !pj.length) return 0;
+  let n = 0;
+  const ok = map => { const log = console.log; console.log = () => {}; try { const c = LC2.planCheck(Object.assign({ key }, r, { map }), { every: 2 }); return c && c.ok ? c : null; } finally { console.log = log; } };
+  // the blockers the tier asked for stay: a removal that opens a gap to spam or a hold (tools/blockers.js) is not kept (the
+  // stair path's head-height saws over each next step are its hold blockers AND what ended its jumps 2.7 blocks early)
+  const blocked = map => { try { const PR = require("../lib/planreplay.js"), SJ = require("../lib/scenejoin.js"), { GD } = require("./io.js"), BK = require("./blockers.js");
+      const log = console.log; console.log = () => {}; let rp; try { rp = PR.replay(Object.assign({}, r, { map }), { GD, SJ }, { raw: true, every: 1 }); } finally { console.log = log; }
+      if (!rp || !rp.ok) return -1; const ev = []; for (const e of rp.events) if (typeof e === "number") ev.push({ tick: e, type: "press" }, { tick: e + 1, type: "release" }); else ev.push(e);
+      ev.sort((a, b) => a.tick - b.tick); const b = BK.blockersOf(GD, rp.world, ev); return b.rows.filter(q => q.spam || q.hold).length; } catch (e) { return -1; } };
+  const b0 = blocked(r.map);
+  for (let round = 0; round < 4 && pj.length; round++) {
+    const H = r.map.length, W = r.map[0].length, at = (c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "." : r.map[H - 1 - q][c];
+    const set = (map, c, q, ch) => { const m = map.slice(); m[H - 1 - q] = m[H - 1 - q].slice(0, c) + ch + m[H - 1 - q].slice(c + 1); return m; };
+    const tries = [];
+    for (const p of pj) {
+      const HZ = "^vqsojnmij", k = p.lateKiller; if (k && k.col >= 0 && k.col < W && k.row >= 0 && k.row < H && HZ.includes(at(k.col, k.row))) { tries.push(set(r.map, k.col, k.row, "."));
+        // (a row of 2-3 such hazards: the late press meets the next one of the row, so the row goes together)
+        let a = k.col, b = k.col; while (a - 1 >= 0 && HZ.includes(at(a - 1, k.row)) && b - a < 2) a--; while (b + 1 < W && HZ.includes(at(b + 1, k.row)) && b - a < 2) b++;
+        if (b > a) { let m = r.map; for (let c = a; c <= b; c++) m = set(m, c, k.row, "."); tries.push(m); }
+        // (or moved on along its row / a row up: a hold blocker over the next step still stops the held re-jump there, and
+        // the late take-off passes under it -- the stair path's head-height saws)
+        const ch = at(k.col, k.row); for (const [dc, dr] of [[1, 0], [2, 0], [1, 1], [2, 1], [3, 0]]) { const c2 = k.col + dc, q2 = k.row + dr;
+          if (c2 < W - 1 && q2 < H && at(c2, q2) === "." && at(c2, q2 - 1) !== "#" ) tries.push(set(set(r.map, k.col, k.row, "."), c2, q2, ch)); } }
+      const L = p.land; if (L) for (const c of [L.col - 1, L.col, L.col + 1]) { const q = L.row, base = L.hang ? at(c, q + 1) : at(c, q - 1);
+        if (c >= 1 && c < W - 1 && q >= 0 && q < H && at(c, q) === "." && base === "#") { tries.push(set(r.map, c, q, L.hang ? "v" : "^")); break; } } }
+    let kept = false;
+    for (const m of tries) { const c = ok(m); if (!c) continue;
+      const r2 = Object.assign({}, r, { map: m, path: c.path && c.path.length ? c.path : r.path }), pj2 = GP.prejumpsOf(r2);
+      if (!pj2 || pj2.length >= pj.length) continue;
+      if (b0 > 0 && blocked(m) < b0) continue;
+      r.map = m; if (c.path && c.path.length) r.path = c.path; pj = pj2; n++; kept = true; break; }
+    if (!kept) break; }
+  if (n) r.prejumpsClosed = n; if (pj && pj.length) r.prejumpsLeft = pj.length; return n; }
 function closeLandings(key, r, LC) {
   const log = console.log; console.log = () => {}; let c; try { c = LC.check(Object.assign({ key, noNatural: true }, r)); } finally { console.log = log; }
   if (!c || !c.ok || !c.levelStr || !c.events) return 0;
@@ -4084,6 +4129,8 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // r.centred = taps moved
   if (LC2 && r.map && r.presses && r.presses.length && r.planOk !== false && !r.dual && opts.centre !== false) centrePresses(key, r, LC2, +o.speed || 1);
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && !r.dual && opts.hazGaps !== false && !opts.draft) try { hazGaps(key, r, LC2, +o.speed || 1); } catch (e) { if (ENV.KNOBDBG) console.error("hazGaps", e.message); }
+  // (after hazGaps and the trims: the hazards they add can end a window too far ahead)
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && PREJUMP_MODES.has(r.mode) && !r.dual && opts.closePrejumps !== false && !opts.draft) try { closePrejumps(key, r, LC2); } catch (e) { if (ENV.KNOBDBG) console.error("closePrejumps", e.message); }
   // SLIDES AGAIN, LAST (2026-12-05, GDLM 110 v3: 5 slides in the built level, none in the pieces as checked): the passes after
   // closeSlides (saws made small or swapped for spikes, the ride cover, the head trim) can open a slide it had closed, so the
   // finished piece is looked at once more and what is open is closed the same way
@@ -4276,7 +4323,7 @@ function coverRides(key, r, LC2) {
     if (left.bare >= q.bare) continue;
     r.map = t.m; r.path = path; r.rideCover = { roof: roof ? roofs.length : 0, floor: floor ? floors.length : 0 }; if (left.bare) r.bareRides = left.bare; else delete r.bareRides; return; }
   r.bareRides = q.bare; }
-module.exports = { blockSlide, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { closePrejumps, blockSlide, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
