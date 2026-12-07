@@ -1,21 +1,18 @@
-GDLM 110 hellgate 90: 93.7 s, 143 presses, 7 modes
-Layout     6.6/10  balance 5.3 · modes 10 · transitions 0 · rests 10 · flow 10 · variety 10 · pacing 6 · clarity 8 · height 10 · ending 10
-Difficulty Insane (~179 attempts, tightest 29 ms)
+heavy: running from pinned code /root/.gdlm/pins/8d2a7fb86e3c (merges into this worktree can't reach it; GDLM_HEAVY_PIN=0 = live)
+GDLM 110 hellgate 90: 95.7 s, 142 presses, 7 modes
+Layout     5.7/10  balance 2.7 · modes 10 · transitions 0 · rests 10 · flow 9.1 · variety 10 · pacing 6 · clarity 8 · height 10 · ending 10
+Difficulty Insane (~53 attempts, tightest 117 ms)
 Fairness   1 unfair spot: floor at block 135
-Taste      46/100
-Deco       not judged yet; geometry: WEDGED 6, INTO 1, GLOW 1
-Colour     0 of 1 sections break a colour rule; hues 343
+Taste      80/100
+Deco       not judged yet; geometry: WEDGED 3, LONG 362
+Colour     3 of 15 sections break a colour rule; hues 22 > 7 > 21 > 25 > 7 > 44 > 7 > 49 > 22 > 7 > 49 > 7 > 49 > 22 > 353; 4 of 14 section changes jump to an unrelated hue
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 40):
+Top notes (5 of 56):
   1. 63.52 s, block 693.2: lazy slide: ufo: hold the whole way from here skips 3 presses (to 65.66 s)
-  2. 40.75 s, block 425: uneven piece: a piece 125 ms tight, the level's typical piece 258 ms (unbalanced: one far harder than the rest)
-  3. 0 s, block 852.7: floating spike: spike 8 off the floor by 8 at x 25581
-  4. 11.6 s, block 120.5140625: late portal: the portal comes 0.84 s after the strong beat (0.64) it belongs to: put it on the beat, a hair early
-  5. 41.25 s, block 431.4: tight press: spider: a press 125 ms, the section's typical press 221 ms (aimed into a tight spot?)
-Deco geometry: 
-3D joint sheets: none
-Secret ways: GDLM 110 hellgate 90: takes all 20 portals, 0 of 9 orbs/pads untouched; GDLM 110 hellgate 90: the route stays inside the structures
-View: GDLM 110 hellgate 90: the gameplay stays in GD's view
-Deco sheets (2 frames a section): none (no sections)
+  2. 33.46 s, block 347.5: busy section: wave 1: 1.8 clicks/s (weighs 2.3), the level's typical section 1.4/s: ease it (more room, fewer turns) or lift the others
+  3. 40.75 s, block 425: uneven piece: a piece 125 ms tight, the level's typical piece 263 ms (unbalanced: one far harder than the rest)
+  4. 46.73 s, block 502.2: busy section: spider 2: 2.0 clicks/s, the level's typical section 1.4/s: ease it (more room, fewer turns) or lift the others
+  5. 0 s, block 852.7: floating spike: spike 8 off the floor by -14 at x 25581
+heavy: took 2 min (no estimate: not measured before)

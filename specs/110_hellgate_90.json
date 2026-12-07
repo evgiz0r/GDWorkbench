@@ -22,13 +22,1829 @@
    13
   ]
  },
- "structures": false,
+ "palette": {
+  "hue": 0,
+  "accent": 150,
+  "sections": [
+   {
+    "kind": "break",
+    "hue": 344,
+    "sky": {
+     "bg": [
+      66,
+      30,
+      40
+     ],
+     "ground": [
+      24,
+      10,
+      13
+     ]
+    },
+    "accent": [
+     64,
+     255,
+     159
+    ]
+   },
+   {
+    "kind": "break",
+    "hue": 344,
+    "sky": {
+     "bg": [
+      66,
+      30,
+      40
+     ],
+     "ground": [
+      24,
+      10,
+      13
+     ]
+    },
+    "accent": [
+     64,
+     255,
+     159
+    ]
+   },
+   {
+    "kind": "break",
+    "hue": 344,
+    "sky": {
+     "bg": [
+      66,
+      30,
+      40
+     ],
+     "ground": [
+      24,
+      10,
+      13
+     ]
+    },
+    "accent": [
+     64,
+     255,
+     159
+    ]
+   },
+   {
+    "kind": "drop",
+    "hue": 14,
+    "sky": {
+     "bg": [
+      107,
+      62,
+      48
+     ],
+     "ground": [
+      39,
+      21,
+      15
+     ]
+    },
+    "accent": [
+     64,
+     255,
+     159
+    ]
+   },
+   {
+    "kind": "entry",
+    "hue": 354,
+    "sky": {
+     "bg": [
+      77,
+      34,
+      39
+     ],
+     "ground": [
+      28,
+      11,
+      13
+     ]
+    },
+    "accent": [
+     64,
+     255,
+     159
+    ]
+   },
+   {
+    "kind": "entry",
+    "hue": 354,
+    "sky": {
+     "bg": [
+      77,
+      34,
+      39
+     ],
+     "ground": [
+      28,
+      11,
+      13
+     ]
+    },
+    "accent": [
+     64,
+     255,
+     159
+    ]
+   },
+   {
+    "kind": "entry",
+    "hue": 354,
+    "sky": {
+     "bg": [
+      77,
+      34,
+      39
+     ],
+     "ground": [
+      28,
+      11,
+      13
+     ]
+    },
+    "accent": [
+     64,
+     255,
+     159
+    ]
+   }
+  ]
+ },
+ "structures": {
+  "sections": [
+   {
+    "from": 0,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      26,
+      8,
+      8
+     ],
+     "deep": [
+      12,
+      3,
+      4
+     ],
+     "inner": [
+      200,
+      70,
+      30
+     ],
+     "line": [
+      255,
+      119,
+      40
+     ],
+     "inline": [
+      4,
+      0,
+      0
+     ],
+     "glow": [
+      255,
+      110,
+      30
+     ],
+     "hi": [
+      255,
+      170,
+      120
+     ],
+     "shadow": [
+      6,
+      1,
+      2
+     ],
+     "detail": [
+      255,
+      201,
+      170
+     ],
+     "core": [
+      255,
+      132,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       53,
+       24,
+       25
+      ],
+      "ground": [
+       19,
+       8,
+       8
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "b",
+    "rung": 1,
+    "hue": 359,
+    "design": "layered",
+    "texture": "tiles",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "layers",
+    "saws": "sawnest",
+    "holders": "rope",
+    "fire": 0,
+    "props": [
+     "smoke"
+    ]
+   },
+   {
+    "from": 66,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      42,
+      14,
+      12
+     ],
+     "deep": [
+      24,
+      8,
+      6
+     ],
+     "inner": [
+      255,
+      96,
+      40
+     ],
+     "line": [
+      255,
+      84,
+      60
+     ],
+     "inline": [
+      168,
+      46,
+      18
+     ],
+     "glow": [
+      255,
+      90,
+      40
+     ],
+     "hi": [
+      255,
+      170,
+      130
+     ],
+     "shadow": [
+      30,
+      8,
+      6
+     ],
+     "detail": [
+      255,
+      200,
+      170
+     ],
+     "core": [
+      255,
+      120,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       43,
+       20,
+       34
+      ],
+      "ground": [
+       16,
+       7,
+       11
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "a",
+    "rung": 1,
+    "hue": 324,
+    "sub": true,
+    "design": "outline",
+    "texture": "diagonal",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "crown",
+    "saws": "sawglow",
+    "holders": "gdchain",
+    "fire": 3,
+    "props": [
+     "smoke"
+    ]
+   },
+   {
+    "from": 134,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      176,
+      150,
+      118
+     ],
+     "deep": [
+      122,
+      98,
+      72
+     ],
+     "inner": [
+      255,
+      120,
+      40
+     ],
+     "line": [
+      250,
+      236,
+      204
+     ],
+     "inline": [
+      100,
+      62,
+      42
+     ],
+     "glow": [
+      255,
+      140,
+      60
+     ],
+     "hi": [
+      255,
+      240,
+      200
+     ],
+     "shadow": [
+      70,
+      50,
+      36
+     ],
+     "detail": [
+      255,
+      245,
+      220
+     ],
+     "core": [
+      255,
+      150,
+      70
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       43,
+       20,
+       20
+      ],
+      "ground": [
+       16,
+       7,
+       7
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "c",
+    "rung": 1,
+    "hue": 0,
+    "design": "drawn",
+    "texture": "inlay",
+    "effects": [
+     "depth",
+     "bevel"
+    ],
+    "spikes": "ember",
+    "saws": "cog",
+    "holders": "brick",
+    "fire": 2,
+    "props": [
+     "smoke"
+    ]
+   },
+   {
+    "from": 184,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      112,
+      100,
+      98
+     ],
+     "deep": [
+      74,
+      66,
+      66
+     ],
+     "inner": [
+      255,
+      140,
+      60
+     ],
+     "line": [
+      176,
+      170,
+      172
+     ],
+     "inline": [
+      44,
+      34,
+      32
+     ],
+     "glow": [
+      255,
+      150,
+      80
+     ],
+     "hi": [
+      255,
+      220,
+      190
+     ],
+     "shadow": [
+      40,
+      30,
+      28
+     ],
+     "detail": [
+      255,
+      230,
+      210
+     ],
+     "core": [
+      255,
+      160,
+      90
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       43,
+       20,
+       31
+      ],
+      "ground": [
+       16,
+       7,
+       10
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "b",
+    "rung": 2,
+    "hue": 331,
+    "sub": true,
+    "design": "nested frames",
+    "texture": "hatch",
+    "effects": [
+     "bevel"
+    ],
+    "spikes": "halo",
+    "saws": "sawnest",
+    "holders": "chain",
+    "fire": 3,
+    "props": [
+     "smoke"
+    ]
+   },
+   {
+    "from": 263,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      42,
+      14,
+      12
+     ],
+     "deep": [
+      24,
+      8,
+      6
+     ],
+     "inner": [
+      255,
+      96,
+      40
+     ],
+     "line": [
+      255,
+      84,
+      60
+     ],
+     "inline": [
+      168,
+      46,
+      18
+     ],
+     "glow": [
+      255,
+      90,
+      40
+     ],
+     "hi": [
+      255,
+      170,
+      130
+     ],
+     "shadow": [
+      30,
+      8,
+      6
+     ],
+     "detail": [
+      255,
+      200,
+      170
+     ],
+     "core": [
+      255,
+      120,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       43,
+       20,
+       21
+      ],
+      "ground": [
+       16,
+       7,
+       7
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "c",
+    "rung": 2,
+    "hue": 356,
+    "design": "outline",
+    "texture": "diagonal",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "fire",
+    "saws": "sawforge",
+    "holders": "rod",
+    "fire": 3,
+    "props": [
+     "smoke"
+    ]
+   },
+   {
+    "from": 331,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      176,
+      150,
+      118
+     ],
+     "deep": [
+      122,
+      98,
+      72
+     ],
+     "inner": [
+      255,
+      120,
+      40
+     ],
+     "line": [
+      250,
+      236,
+      204
+     ],
+     "inline": [
+      100,
+      62,
+      42
+     ],
+     "glow": [
+      255,
+      140,
+      60
+     ],
+     "hi": [
+      255,
+      240,
+      200
+     ],
+     "shadow": [
+      70,
+      50,
+      36
+     ],
+     "detail": [
+      255,
+      245,
+      220
+     ],
+     "core": [
+      255,
+      150,
+      70
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       43,
+       20,
+       31
+      ],
+      "ground": [
+       16,
+       7,
+       10
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "b",
+    "rung": 2,
+    "hue": 332,
+    "sub": true,
+    "design": "drawn",
+    "texture": "inlay",
+    "effects": [
+     "depth",
+     "bevel"
+    ],
+    "spikes": "inner",
+    "saws": "sawcore",
+    "holders": "brick",
+    "fire": 3,
+    "props": [
+     "smoke"
+    ]
+   },
+   {
+    "from": 408,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      42,
+      14,
+      12
+     ],
+     "deep": [
+      24,
+      8,
+      6
+     ],
+     "inner": [
+      255,
+      96,
+      40
+     ],
+     "line": [
+      255,
+      84,
+      60
+     ],
+     "inline": [
+      168,
+      46,
+      18
+     ],
+     "glow": [
+      255,
+      90,
+      40
+     ],
+     "hi": [
+      255,
+      170,
+      130
+     ],
+     "shadow": [
+      30,
+      8,
+      6
+     ],
+     "detail": [
+      255,
+      200,
+      170
+     ],
+     "core": [
+      255,
+      120,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       78,
+       59,
+       36
+      ],
+      "ground": [
+       29,
+       21,
+       12
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "a",
+    "rung": 4,
+    "hue": 32,
+    "design": "outline",
+    "texture": "diagonal",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "double",
+    "saws": "sawnest",
+    "holders": "rope",
+    "fire": 0,
+    "props": [
+     "thorns"
+    ]
+   },
+   {
+    "from": 492,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      196,
+      86,
+      22
+     ],
+     "deep": [
+      136,
+      48,
+      12
+     ],
+     "inner": [
+      255,
+      232,
+      130
+     ],
+     "line": [
+      255,
+      242,
+      184
+     ],
+     "inline": [
+      112,
+      32,
+      12
+     ],
+     "glow": [
+      255,
+      210,
+      90
+     ],
+     "hi": [
+      255,
+      250,
+      210
+     ],
+     "shadow": [
+      80,
+      20,
+      8
+     ],
+     "detail": [
+      255,
+      250,
+      220
+     ],
+     "core": [
+      255,
+      225,
+      120
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       130,
+       58,
+       60
+      ],
+      "ground": [
+       47,
+       18,
+       19
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "c",
+    "rung": 4,
+    "hue": 358,
+    "sub": true,
+    "design": "inner diamond",
+    "texture": "inlay",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "glow",
+    "saws": "cog",
+    "holders": "gdchain",
+    "fire": 3,
+    "props": [
+     "smoke"
+    ]
+   },
+   {
+    "from": 581,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      26,
+      8,
+      8
+     ],
+     "deep": [
+      12,
+      3,
+      4
+     ],
+     "inner": [
+      200,
+      70,
+      30
+     ],
+     "line": [
+      255,
+      119,
+      40
+     ],
+     "inline": [
+      4,
+      0,
+      0
+     ],
+     "glow": [
+      255,
+      110,
+      30
+     ],
+     "hi": [
+      255,
+      170,
+      120
+     ],
+     "shadow": [
+      6,
+      1,
+      2
+     ],
+     "detail": [
+      255,
+      201,
+      170
+     ],
+     "core": [
+      255,
+      132,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       96,
+       47,
+       43
+      ],
+      "ground": [
+       35,
+       16,
+       14
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "a",
+    "rung": 4,
+    "hue": 6,
+    "design": "layered",
+    "texture": "tiles",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "core",
+    "saws": "cog",
+    "holders": "brick",
+    "fire": 0,
+    "props": [
+     "lava",
+     "skull"
+    ]
+   },
+   {
+    "from": 647,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      42,
+      14,
+      12
+     ],
+     "deep": [
+      24,
+      8,
+      6
+     ],
+     "inner": [
+      255,
+      96,
+      40
+     ],
+     "line": [
+      255,
+      84,
+      60
+     ],
+     "inline": [
+      168,
+      46,
+      18
+     ],
+     "glow": [
+      255,
+      90,
+      40
+     ],
+     "hi": [
+      255,
+      170,
+      130
+     ],
+     "shadow": [
+      30,
+      8,
+      6
+     ],
+     "detail": [
+      255,
+      200,
+      170
+     ],
+     "core": [
+      255,
+      120,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       92,
+       41,
+       61
+      ],
+      "ground": [
+       33,
+       13,
+       21
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "c",
+    "rung": 3,
+    "hue": 337,
+    "sub": true,
+    "design": "outline",
+    "texture": "diagonal",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "double",
+    "saws": "sawglow",
+    "holders": "chain",
+    "fire": 3,
+    "props": [
+     "thorns",
+     "chain",
+     "lava"
+    ]
+   },
+   {
+    "from": 705,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      196,
+      86,
+      22
+     ],
+     "deep": [
+      136,
+      48,
+      12
+     ],
+     "inner": [
+      255,
+      232,
+      130
+     ],
+     "line": [
+      255,
+      242,
+      184
+     ],
+     "inline": [
+      112,
+      32,
+      12
+     ],
+     "glow": [
+      255,
+      210,
+      90
+     ],
+     "hi": [
+      255,
+      250,
+      210
+     ],
+     "shadow": [
+      80,
+      20,
+      8
+     ],
+     "detail": [
+      255,
+      250,
+      220
+     ],
+     "core": [
+      255,
+      225,
+      120
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       99,
+       50,
+       44
+      ],
+      "ground": [
+       36,
+       17,
+       14
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "b",
+    "rung": 4,
+    "hue": 8,
+    "design": "inner diamond",
+    "texture": "inlay",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "fire",
+    "saws": "cog",
+    "holders": "gdchain",
+    "fire": 2,
+    "props": [
+     "flame",
+     "fire"
+    ]
+   },
+   {
+    "from": 718,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      26,
+      8,
+      8
+     ],
+     "deep": [
+      12,
+      3,
+      4
+     ],
+     "inner": [
+      200,
+      70,
+      30
+     ],
+     "line": [
+      255,
+      119,
+      40
+     ],
+     "inline": [
+      4,
+      0,
+      0
+     ],
+     "glow": [
+      255,
+      110,
+      30
+     ],
+     "hi": [
+      255,
+      170,
+      120
+     ],
+     "shadow": [
+      6,
+      1,
+      2
+     ],
+     "detail": [
+      255,
+      201,
+      170
+     ],
+     "core": [
+      255,
+      132,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       97,
+       43,
+       66
+      ],
+      "ground": [
+       35,
+       14,
+       23
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "a",
+    "rung": 4,
+    "hue": 335,
+    "sub": true,
+    "design": "layered",
+    "texture": "tiles",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "crown",
+    "saws": "cog",
+    "holders": "chain",
+    "fire": 3,
+    "props": [
+     "smoke",
+     "chain"
+    ]
+   },
+   {
+    "from": 784,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      42,
+      14,
+      12
+     ],
+     "deep": [
+      24,
+      8,
+      6
+     ],
+     "inner": [
+      255,
+      96,
+      40
+     ],
+     "line": [
+      255,
+      84,
+      60
+     ],
+     "inline": [
+      168,
+      46,
+      18
+     ],
+     "glow": [
+      255,
+      90,
+      40
+     ],
+     "hi": [
+      255,
+      170,
+      130
+     ],
+     "shadow": [
+      30,
+      8,
+      6
+     ],
+     "detail": [
+      255,
+      200,
+      170
+     ],
+     "core": [
+      255,
+      120,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       93,
+       46,
+       41
+      ],
+      "ground": [
+       34,
+       15,
+       13
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "b",
+    "rung": 4,
+    "hue": 7,
+    "sub": true,
+    "design": "outline",
+    "texture": "diagonal",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "inner",
+    "saws": "sawnest",
+    "holders": "gdchain",
+    "fire": 0,
+    "props": [
+     "smoke",
+     "lava"
+    ]
+   },
+   {
+    "from": 847,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      196,
+      86,
+      22
+     ],
+     "deep": [
+      136,
+      48,
+      12
+     ],
+     "inner": [
+      255,
+      232,
+      130
+     ],
+     "line": [
+      255,
+      242,
+      184
+     ],
+     "inline": [
+      112,
+      32,
+      12
+     ],
+     "glow": [
+      255,
+      210,
+      90
+     ],
+     "hi": [
+      255,
+      250,
+      210
+     ],
+     "shadow": [
+      80,
+      20,
+      8
+     ],
+     "detail": [
+      255,
+      250,
+      220
+     ],
+     "core": [
+      255,
+      225,
+      120
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       94,
+       42,
+       64
+      ],
+      "ground": [
+       34,
+       13,
+       22
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "a",
+    "rung": 4,
+    "hue": 336,
+    "sub": true,
+    "design": "inner diamond",
+    "texture": "inlay",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "double",
+    "saws": "cog",
+    "holders": "rope",
+    "fire": 0,
+    "props": [
+     "fire",
+     "flame",
+     "lava"
+    ]
+   },
+   {
+    "from": 925,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      26,
+      8,
+      8
+     ],
+     "deep": [
+      12,
+      3,
+      4
+     ],
+     "inner": [
+      200,
+      70,
+      30
+     ],
+     "line": [
+      255,
+      119,
+      40
+     ],
+     "inline": [
+      4,
+      0,
+      0
+     ],
+     "glow": [
+      255,
+      110,
+      30
+     ],
+     "hi": [
+      255,
+      170,
+      120
+     ],
+     "shadow": [
+      6,
+      1,
+      2
+     ],
+     "detail": [
+      255,
+      201,
+      170
+     ],
+     "core": [
+      255,
+      132,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       96,
+       50,
+       42
+      ],
+      "ground": [
+       35,
+       17,
+       14
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "b",
+    "rung": 4,
+    "hue": 10,
+    "design": "layered",
+    "texture": "tiles",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "ember",
+    "saws": "sawcore",
+    "holders": "brick",
+    "fire": 2,
+    "props": [
+     "skull",
+     "thorns",
+     "fire"
+    ]
+   },
+   {
+    "from": 987,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      18,
+      92,
+      86
+     ],
+     "deep": [
+      8,
+      52,
+      50
+     ],
+     "inner": [
+      120,
+      255,
+      200
+     ],
+     "line": [
+      150,
+      255,
+      215
+     ],
+     "inline": [
+      6,
+      36,
+      34
+     ],
+     "glow": [
+      90,
+      255,
+      190
+     ],
+     "hi": [
+      200,
+      255,
+      235
+     ],
+     "shadow": [
+      6,
+      30,
+      30
+     ],
+     "detail": [
+      225,
+      255,
+      240
+     ],
+     "core": [
+      140,
+      255,
+      210
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       40,
+       90,
+       72
+      ],
+      "ground": [
+       13,
+       33,
+       25
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "a",
+    "rung": 3,
+    "hue": 159,
+    "sub": true,
+    "design": "inner base",
+    "texture": "tiles",
+    "effects": [
+     "depth",
+     "bevel"
+    ],
+    "spikes": "crystals",
+    "saws": "sawcore",
+    "holders": "chain",
+    "fire": 0,
+    "props": []
+   }
+  ]
+ },
  "indicators": false,
  "modern": false,
- "fx": [],
- "moments": [],
+ "scene": "tools/scenes/decochunk.js",
+ "fx": [
+  {
+   "effect": "clouds",
+   "t0": 0.3,
+   "t1": 13.45,
+   "hue": 344,
+   "y": 105,
+   "c0": 0,
+   "c1": 136
+  },
+  {
+   "effect": "clouds",
+   "t0": 27.19,
+   "t1": 39.93,
+   "hue": 344,
+   "y": 165,
+   "c0": 265,
+   "c1": 410
+  },
+  {
+   "effect": "screenFrame",
+   "t0": 40.43,
+   "t1": 53.17,
+   "hue": 14,
+   "y": 135,
+   "c0": 410,
+   "c1": 583
+  },
+  {
+   "effect": "clouds",
+   "t0": 53.67,
+   "t1": 65.59,
+   "hue": 354,
+   "y": 75,
+   "c0": 583,
+   "c1": 707
+  },
+  {
+   "effect": "screenFrame",
+   "t0": 66.09,
+   "t1": 86.69,
+   "hue": 354,
+   "y": 75,
+   "c0": 707,
+   "c1": 927
+  },
+  {
+   "effect": "clouds",
+   "t0": 87.19,
+   "t1": 93.31,
+   "hue": 354,
+   "y": 105,
+   "c0": 927,
+   "c1": 1022
+  }
+ ],
+ "moments": [
+  {
+   "t": 0.949,
+   "effects": [
+    "riseReveal",
+    "cameraBreath"
+   ],
+   "size": 1.2,
+   "y": 105,
+   "hue": 344,
+   "why": "his boom at 2 s",
+   "section": 0,
+   "boom": true
+  },
+  {
+   "t": 13.659,
+   "effects": [
+    "gateShut",
+    "cameraBreath"
+   ],
+   "size": 0.9,
+   "y": 135,
+   "hue": 344,
+   "why": "entry 0.69 at the s1 change",
+   "section": 1
+  },
+  {
+   "t": 17.189,
+   "effects": [
+    "slabsFall",
+    "cameraBreath"
+   ],
+   "size": 0.7,
+   "y": 135,
+   "hue": 344,
+   "why": "drum fill at 18.29 s (3 hits in a beat)",
+   "section": 1,
+   "fill": true
+  },
+  {
+   "t": 19.799,
+   "effects": [
+    "gateShut",
+    "cameraBreath"
+   ],
+   "size": 0.85,
+   "y": 135,
+   "hue": 344,
+   "why": "vocals in at 21.1 s (12 dB)",
+   "section": 1,
+   "layer": true
+  },
+  {
+   "t": 21.519,
+   "effects": [
+    "gateShut",
+    "cameraBreath"
+   ],
+   "size": 1.15,
+   "y": 135,
+   "hue": 344,
+   "why": "big drop 1.00 at 22.62 s inside s1",
+   "section": 1,
+   "boom": true
+  },
+  {
+   "t": 26.999,
+   "effects": [
+    "handoff",
+    "slabsFall"
+   ],
+   "size": 1.2,
+   "y": 165,
+   "hue": 344,
+   "why": "drop 1.50 at the s2 change; his boom at 28 s, story hand-off -> wave",
+   "section": 2,
+   "to": "wave"
+  },
+  {
+   "t": 31.999,
+   "effects": [
+    "riseReveal",
+    "slabsFall"
+   ],
+   "size": 0.85,
+   "y": 165,
+   "hue": 344,
+   "why": "bass out at 32.1 s (-17 dB)",
+   "section": 2,
+   "layer": true
+  },
+  {
+   "t": 33.699,
+   "effects": [
+    "riseReveal",
+    "slabsFall"
+   ],
+   "size": 1.15,
+   "y": 165,
+   "hue": 344,
+   "why": "big drop 1.25 at 34.80 s inside s2",
+   "section": 2,
+   "boom": true
+  },
+  {
+   "t": 35.569,
+   "effects": [
+    "gateShut",
+    "riseReveal"
+   ],
+   "size": 0.7,
+   "y": 165,
+   "hue": 344,
+   "why": "drum fill at 36.67 s (3 hits in a beat)",
+   "section": 2,
+   "fill": true
+  },
+  {
+   "t": 40.299,
+   "effects": [
+    "gateShut",
+    "riseReveal",
+    "cameraBreath"
+   ],
+   "size": 1.3,
+   "y": 135,
+   "hue": 14,
+   "why": "drop 1.23 at the s3 change (main drop); his boom at 41 s",
+   "section": 3
+  },
+  {
+   "t": 53.599,
+   "effects": [
+    "handoff",
+    "gateShut"
+   ],
+   "size": 1.15,
+   "y": 75,
+   "hue": 354,
+   "why": "drop 1.17 at the s4 change, story hand-off -> ufo",
+   "section": 4,
+   "to": "ufo"
+  },
+  {
+   "t": 67.999,
+   "effects": [
+    "slabsFall",
+    "cameraBreath"
+   ],
+   "size": 0.85,
+   "y": 75,
+   "hue": 354,
+   "why": "vocals in at 69.1 s (34 dB)",
+   "section": 5,
+   "layer": true
+  },
+  {
+   "t": 76.759,
+   "effects": [
+    "riseReveal",
+    "cameraBreath"
+   ],
+   "size": 0.7,
+   "y": 225,
+   "hue": 354,
+   "why": "drum fill at 77.86 s (5 hits in a beat)",
+   "section": 6,
+   "fill": true
+  },
+  {
+   "t": 84.499,
+   "effects": [
+    "gateShut",
+    "riseReveal"
+   ],
+   "size": 0.85,
+   "y": 225,
+   "hue": 354,
+   "why": "vocals in at 85.4 s (29 dB)",
+   "section": 6,
+   "layer": true
+  },
+  {
+   "t": 86.889,
+   "effects": [
+    "gateShut",
+    "slabsFall"
+   ],
+   "size": 1.2,
+   "y": 225,
+   "hue": 354,
+   "why": "his boom at 88 s",
+   "section": 6,
+   "boom": true
+  },
+  {
+   "t": 91.649,
+   "effects": [
+    "gateShut",
+    "slabsFall"
+   ],
+   "size": 0.7,
+   "y": 105,
+   "hue": 354,
+   "why": "drum fill at 92.75 s (5 hits in a beat)",
+   "section": 7,
+   "fill": true
+  }
+ ],
  "outro": false,
- "signature": false,
+ "signature": true,
  "session": "hellgate-90",
  "sectionsInfo": [
   {
@@ -149,12 +1965,12 @@
   },
   {
    "seed": 60473,
-   "kk": 8,
+   "kk": 6,
    "tier": "normal",
    "gen": {
     "W": 106,
-    "ent": null,
-    "kk": 8
+    "ent": 6,
+    "kk": 6
    },
    "i": 6,
    "sub": 1,
@@ -168,13 +1984,13 @@
    "beat": 184
   },
   {
-   "seed": 60485,
-   "kk": 3,
+   "seed": 10475,
+   "kk": 5,
    "tier": "hard",
    "gen": {
     "W": 86,
-    "ent": -21,
-    "kk": 3
+    "ent": null,
+    "kk": 5
    },
    "i": 7,
    "type": "ball",
@@ -685,12 +2501,16 @@
    "hold": 0.416667
   },
   {
-   "t": 81.658333,
-   "hold": 0.054167
+   "t": 81.208333,
+   "hold": 0.208333
   },
   {
-   "t": 82.45,
-   "hold": 0.4125
+   "t": 82.0375,
+   "hold": 0.204167
+  },
+  {
+   "t": 82.8625,
+   "hold": 0.208333
   },
   {
    "t": 83.691667,
@@ -713,47 +2533,39 @@
    "hold": 0.008333
   },
   {
-   "t": 88.125,
+   "t": 87.916667,
    "hold": 0.008333
   },
   {
-   "t": 88.533333,
+   "t": 88.325,
    "hold": 0.008333
   },
   {
-   "t": 88.95,
+   "t": 89.158333,
    "hold": 0.008333
   },
   {
-   "t": 89.3625,
+   "t": 89.9875,
    "hold": 0.008333
   },
   {
-   "t": 89.779167,
+   "t": 90.808333,
    "hold": 0.008333
   },
   {
-   "t": 89.966667,
+   "t": 91.225,
    "hold": 0.008333
   },
   {
-   "t": 90.4,
-   "hold": 0.008333
-  },
-  {
-   "t": 91.016667,
-   "hold": 0.008333
-  },
-  {
-   "t": 91.433333,
-   "hold": 0.008333
-  },
-  {
-   "t": 91.845833,
+   "t": 91.641667,
    "hold": 0.008333
   },
   {
    "t": 92.2625,
+   "hold": 0.008333
+  },
+  {
+   "t": 92.883333,
    "hold": 0.008333
   },
   {
@@ -4717,12 +6529,9 @@
    }
   ],
   [
-   "spike",
+   "block",
    908,
-   12,
-   {
-    "rot": 180
-   }
+   12
   ],
   [
    "spike",
@@ -5807,6 +7616,11 @@
   [
    "block",
    819,
+   11
+  ],
+  [
+   "block",
+   908,
    11
   ],
   [
@@ -7003,6 +8817,14 @@
    "block",
    819,
    10
+  ],
+  [
+   "spike",
+   908,
+   10,
+   {
+    "rot": 180
+   }
   ],
   [
    "block",
@@ -9384,6 +11206,11 @@
   ],
   [
    "block",
+   891,
+   9
+  ],
+  [
+   "block",
    933,
    9
   ],
@@ -9444,22 +11271,22 @@
   ],
   [
    "block",
-   952,
-   9
-  ],
-  [
-   "block",
-   953,
-   9
-  ],
-  [
-   "block",
-   954,
-   9
-  ],
-  [
-   "block",
    955,
+   9
+  ],
+  [
+   "block",
+   956,
+   9
+  ],
+  [
+   "block",
+   957,
+   9
+  ],
+  [
+   "block",
+   958,
    9
   ],
   [
@@ -9509,51 +11336,6 @@
   ],
   [
    "block",
-   968,
-   9
-  ],
-  [
-   "block",
-   969,
-   9
-  ],
-  [
-   "block",
-   970,
-   9
-  ],
-  [
-   "block",
-   971,
-   9
-  ],
-  [
-   "block",
-   972,
-   9
-  ],
-  [
-   "block",
-   973,
-   9
-  ],
-  [
-   "block",
-   974,
-   9
-  ],
-  [
-   "block",
-   975,
-   9
-  ],
-  [
-   "block",
-   976,
-   9
-  ],
-  [
-   "block",
    977,
    9
   ],
@@ -9590,6 +11372,36 @@
   [
    "block",
    984,
+   9
+  ],
+  [
+   "block",
+   985,
+   9
+  ],
+  [
+   "block",
+   986,
+   9
+  ],
+  [
+   "block",
+   987,
+   9
+  ],
+  [
+   "block",
+   988,
+   9
+  ],
+  [
+   "block",
+   989,
+   9
+  ],
+  [
+   "block",
+   990,
    9
   ],
   [
@@ -9639,47 +11451,42 @@
   ],
   [
    "block",
-   1000,
-   9
-  ],
-  [
-   "block",
-   1001,
-   9
-  ],
-  [
-   "block",
-   1002,
-   9
-  ],
-  [
-   "block",
-   1003,
-   9
-  ],
-  [
-   "block",
-   1004,
-   9
-  ],
-  [
-   "block",
-   1005,
-   9
-  ],
-  [
-   "block",
-   1006,
-   9
-  ],
-  [
-   "block",
-   1007,
-   9
-  ],
-  [
-   "block",
    1008,
+   9
+  ],
+  [
+   "block",
+   1009,
+   9
+  ],
+  [
+   "block",
+   1010,
+   9
+  ],
+  [
+   "block",
+   1011,
+   9
+  ],
+  [
+   "block",
+   1012,
+   9
+  ],
+  [
+   "block",
+   1013,
+   9
+  ],
+  [
+   "block",
+   1014,
+   9
+  ],
+  [
+   "block",
+   1015,
    9
   ],
   [
@@ -12726,11 +14533,18 @@
    8
   ],
   [
-   1707,
-   884,
+   "block",
+   862,
+   8
+  ],
+  [
+   "spike",
+   891,
    8,
    {
-    "dy": -8
+    "rot": 180,
+    "dx": 6,
+    "dy": 0
    }
   ],
   [
@@ -14945,9 +16759,7 @@
    832,
    7,
    {
-    "rot": 180,
-    "dx": 6,
-    "dy": 0
+    "rot": 180
    }
   ],
   [
@@ -15006,14 +16818,43 @@
    7
   ],
   [
+   "spike",
+   862,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1707,
+   871,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
    "block",
-   885,
+   881,
    7
   ],
   [
    "block",
-   886,
+   882,
    7
+  ],
+  [
+   "spike",
+   904,
+   7
+  ],
+  [
+   1707,
+   914,
+   7,
+   {
+    "dy": -8
+   }
   ],
   [
    "spike",
@@ -15068,83 +16909,72 @@
   ],
   [
    "block",
-   952,
-   7
-  ],
-  [
-   "block",
-   953,
-   7
-  ],
-  [
-   "block",
-   954,
-   7
-  ],
-  [
-   "block",
    955,
    7
   ],
   [
-   "spike",
+   "block",
+   956,
+   7
+  ],
+  [
+   "block",
+   957,
+   7
+  ],
+  [
+   "block",
    958,
-   7,
-   {
-    "rot": 180,
-    "dx": 6,
-    "dy": 0
-   }
+   7
   ],
   [
-   "spike",
+   "block",
+   959,
+   7
+  ],
+  [
+   "block",
+   960,
+   7
+  ],
+  [
+   "block",
+   961,
+   7
+  ],
+  [
+   "block",
+   962,
+   7
+  ],
+  [
+   "block",
+   963,
+   7
+  ],
+  [
+   "block",
+   964,
+   7
+  ],
+  [
+   "block",
+   965,
+   7
+  ],
+  [
+   "block",
    966,
-   7,
-   {
-    "rot": 180,
-    "dx": -9,
-    "dy": 0
-   }
+   7
   ],
   [
-   "spike",
-   969,
-   7,
-   {
-    "rot": 180,
-    "dx": -6,
-    "dy": 0
-   }
-  ],
-  [
-   "spike",
-   976,
-   7,
-   {
-    "rot": 180
-   }
-  ],
-  [
-   "spike",
-   984,
-   7,
-   {
-    "rot": 180,
-    "dx": -3,
-    "dy": 0
-   }
-  ],
-  [
-   "spike",
-   987,
-   7,
-   {
-    "rot": 180
-   }
+   "block",
+   967,
+   7
   ],
   [
    1707,
-   988,
+   970,
    7,
    {
     "dy": -15
@@ -15152,7 +16982,7 @@
   ],
   [
    "spike",
-   989,
+   972,
    7,
    {
     "rot": 180
@@ -15160,11 +16990,89 @@
   ],
   [
    "spike",
-   990,
+   973,
    7,
    {
     "rot": 180
    }
+  ],
+  [
+   "spike",
+   974,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   977,
+   7
+  ],
+  [
+   "block",
+   978,
+   7
+  ],
+  [
+   "block",
+   979,
+   7
+  ],
+  [
+   "block",
+   980,
+   7
+  ],
+  [
+   "block",
+   981,
+   7
+  ],
+  [
+   "block",
+   982,
+   7
+  ],
+  [
+   "block",
+   983,
+   7
+  ],
+  [
+   "block",
+   984,
+   7
+  ],
+  [
+   "block",
+   985,
+   7
+  ],
+  [
+   "block",
+   986,
+   7
+  ],
+  [
+   "block",
+   987,
+   7
+  ],
+  [
+   "block",
+   988,
+   7
+  ],
+  [
+   "block",
+   989,
+   7
+  ],
+  [
+   "block",
+   990,
+   7
   ],
   [
    "block",
@@ -15212,93 +17120,64 @@
    7
   ],
   [
-   "block",
-   1000,
-   7
-  ],
-  [
-   "block",
-   1001,
-   7
-  ],
-  [
-   "block",
+   "spike",
    1002,
-   7
+   7,
+   {
+    "rot": 180
+   }
   ],
   [
-   "block",
+   "spike",
    1003,
-   7
+   7,
+   {
+    "rot": 180
+   }
   ],
   [
-   "block",
+   1707,
    1004,
-   7
+   7,
+   {
+    "dy": -15,
+    "props": {
+     "32": "0.91"
+    }
+   }
   ],
   [
-   "block",
+   1707,
    1005,
-   7
+   7,
+   {
+    "dy": -15,
+    "props": {
+     "32": "0.91"
+    }
+   }
   ],
   [
-   "block",
-   1006,
-   7
-  ],
-  [
-   "block",
+   "spike",
    1007,
-   7
+   7,
+   {
+    "rot": 180,
+    "dx": 15,
+    "dy": 0
+   }
   ],
   [
-   "block",
+   "spike",
    1008,
-   7
-  ],
-  [
-   1707,
-   1011,
-   7,
-   {
-    "dy": -15
-   }
-  ],
-  [
-   "spike",
-   1013,
    7,
    {
     "rot": 180
-   }
-  ],
-  [
-   "spike",
-   1014,
-   7,
-   {
-    "rot": 180
-   }
-  ],
-  [
-   1707,
-   1015,
-   7,
-   {
-    "dy": -15
    }
   ],
   [
    "spike",
    1016,
-   7,
-   {
-    "rot": 180
-   }
-  ],
-  [
-   "spike",
-   1017,
    7,
    {
     "rot": 180
@@ -16474,42 +18353,72 @@
    {
     "rot": 180,
     "dx": 6,
-    "dy": 8
+    "dy": 16
    }
   ],
   [
    "block",
-   885,
+   881,
    6
   ],
   [
    "block",
-   886,
+   882,
+   6
+  ],
+  [
+   "block",
+   898,
+   6
+  ],
+  [
+   "block",
+   899,
+   6
+  ],
+  [
+   "block",
+   900,
+   6
+  ],
+  [
+   "block",
+   901,
+   6
+  ],
+  [
+   "block",
+   902,
+   6
+  ],
+  [
+   "block",
+   903,
+   6
+  ],
+  [
+   "block",
+   904,
+   6
+  ],
+  [
+   "block",
+   909,
+   6
+  ],
+  [
+   "block",
+   910,
+   6
+  ],
+  [
+   "block",
+   920,
    6
   ],
   [
    "spike",
-   955,
-   6,
-   {
-    "rot": 180,
-    "dx": -6,
-    "dy": 0
-   }
-  ],
-  [
-   "spike",
-   991,
-   6,
-   {
-    "rot": 180,
-    "dx": -6,
-    "dy": 0
-   }
-  ],
-  [
-   "spike",
-   998,
+   977,
    6,
    {
     "rot": 180,
@@ -16519,20 +18428,21 @@
   ],
   [
    "spike",
-   1001,
+   989,
    6,
    {
     "rot": 180,
-    "dx": -6,
+    "dx": 6,
     "dy": 0
    }
   ],
   [
-   "spike",
-   1008,
+   1707,
+   991,
    6,
    {
-    "rot": 180
+    "dy": 4,
+    "dx": 0
    }
   ],
   [
@@ -17582,31 +19492,62 @@
    }
   ],
   [
-   "spike",
-   883,
+   "block",
+   890,
    5
   ],
   [
    "block",
-   908,
+   891,
    5
   ],
   [
-   1707,
-   980,
+   "block",
+   892,
+   5
+  ],
+  [
+   "block",
+   893,
+   5
+  ],
+  [
+   "block",
+   894,
+   5
+  ],
+  [
+   "block",
+   895,
+   5
+  ],
+  [
+   "block",
+   909,
+   5
+  ],
+  [
+   "block",
+   910,
+   5
+  ],
+  [
+   "spike",
+   920,
    5,
    {
-    "dy": -8,
-    "dx": 15
+    "rot": 180,
+    "dx": 6,
+    "dy": 0
    }
   ],
   [
    1707,
-   1017,
+   1013,
    5,
    {
     "dy": -8,
-    "dx": 3
+    "dx": -6
    }
   ],
   [
@@ -18734,7 +20675,7 @@
   ],
   [
    1707,
-   868,
+   877,
    4,
    {
     "dy": -15
@@ -18776,50 +20717,36 @@
    4
   ],
   [
-   "block",
-   886,
-   4
-  ],
-  [
-   "block",
-   887,
-   4
-  ],
-  [
-   "block",
-   888,
-   4
-  ],
-  [
-   "block",
-   889,
+   "spike",
+   949,
    4
   ],
   [
    "spike",
-   908,
-   4,
-   {
-    "rot": 180
-   }
+   957,
+   4
   ],
   [
    1707,
-   951,
+   964,
    4,
    {
     "dy": -8,
-    "dx": 9
+    "dx": 15
    }
   ],
   [
    "spike",
-   963,
-   4
+   994,
+   4,
+   {
+    "dx": 6,
+    "dy": 0
+   }
   ],
   [
-   84,
-   976,
+   "spike",
+   1021,
    4
   ],
   [
@@ -19765,11 +21692,6 @@
   ],
   [
    "block",
-   899,
-   3
-  ],
-  [
-   "block",
    909,
    3
   ],
@@ -19779,84 +21701,156 @@
    3
   ],
   [
-   1707,
-   947,
-   3,
-   {
-    "dy": -15,
-    "dx": -12
-   }
+   "block",
+   911,
+   3
+  ],
+  [
+   "block",
+   912,
+   3
+  ],
+  [
+   "block",
+   913,
+   3
   ],
   [
    "spike",
-   960,
-   3,
-   {
-    "dx": -3,
-    "dy": 0
-   }
-  ],
-  [
-   "block",
-   963,
+   925,
    3
   ],
   [
    "block",
-   964,
+   949,
    3
   ],
   [
    "block",
-   965,
+   950,
    3
   ],
   [
    "block",
+   951,
+   3
+  ],
+  [
+   "block",
+   952,
+   3
+  ],
+  [
+   "block",
+   953,
+   3
+  ],
+  [
+   "block",
+   954,
+   3
+  ],
+  [
+   "block",
+   955,
+   3
+  ],
+  [
+   "block",
+   956,
+   3
+  ],
+  [
+   "block",
+   957,
+   3
+  ],
+  [
+   "spike",
    966,
-   3
-  ],
-  [
-   "block",
-   967,
-   3
-  ],
-  [
-   "block",
-   968,
-   3
-  ],
-  [
-   "block",
-   969,
-   3
-  ],
-  [
-   "block",
-   970,
-   3
-  ],
-  [
-   "spike",
-   995,
-   3
-  ],
-  [
-   "spike",
-   1002,
    3,
    {
-    "dx": 15,
+    "dx": -6,
     "dy": 0
    }
   ],
   [
-   "spike",
-   1006,
+   "block",
+   987,
    3
   ],
   [
-   "spike",
+   "block",
+   988,
+   3
+  ],
+  [
+   "block",
+   989,
+   3
+  ],
+  [
+   "block",
+   990,
+   3
+  ],
+  [
+   "block",
+   991,
+   3
+  ],
+  [
+   "block",
+   992,
+   3
+  ],
+  [
+   "block",
+   993,
+   3
+  ],
+  [
+   "block",
+   994,
+   3
+  ],
+  [
+   "block",
+   1014,
+   3
+  ],
+  [
+   "block",
+   1015,
+   3
+  ],
+  [
+   "block",
+   1016,
+   3
+  ],
+  [
+   "block",
+   1017,
+   3
+  ],
+  [
+   "block",
+   1018,
+   3
+  ],
+  [
+   "block",
+   1019,
+   3
+  ],
+  [
+   "block",
+   1020,
+   3
+  ],
+  [
+   "block",
    1021,
    3
   ],
@@ -21251,36 +23245,43 @@
    2
   ],
   [
-   "spike",
-   832,
-   2
-  ],
-  [
-   1707,
-   862,
-   2,
-   {
-    "dy": -15
-   }
-  ],
-  [
    "block",
-   899,
+   919,
    2
   ],
   [
    "block",
-   909,
+   920,
    2
   ],
   [
    "block",
-   910,
+   921,
    2
   ],
   [
-   "spike",
+   "block",
+   922,
+   2
+  ],
+  [
+   "block",
+   923,
+   2
+  ],
+  [
+   "block",
+   924,
+   2
+  ],
+  [
+   "block",
    925,
+   2
+  ],
+  [
+   "block",
+   926,
    2
   ],
   [
@@ -21296,6 +23297,35 @@
   [
    "block",
    936,
+   2
+  ],
+  [
+   "spike",
+   946,
+   2,
+   {
+    "dx": 6,
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   949,
+   2
+  ],
+  [
+   "block",
+   950,
+   2
+  ],
+  [
+   "block",
+   951,
+   2
+  ],
+  [
+   "block",
+   952,
    2
   ],
   [
@@ -21325,30 +23355,112 @@
   ],
   [
    "block",
-   958,
+   966,
    2
   ],
   [
    "block",
-   959,
+   967,
    2
   ],
   [
    "block",
-   960,
+   968,
    2
   ],
   [
-   "spike",
-   964,
-   2,
-   {
-    "rot": 180
-   }
-  ],
-  [
-   "spike",
+   "block",
    969,
+   2
+  ],
+  [
+   "block",
+   970,
+   2
+  ],
+  [
+   "block",
+   971,
+   2
+  ],
+  [
+   "block",
+   972,
+   2
+  ],
+  [
+   "block",
+   973,
+   2
+  ],
+  [
+   "block",
+   974,
+   2
+  ],
+  [
+   "block",
+   975,
+   2
+  ],
+  [
+   "block",
+   976,
+   2
+  ],
+  [
+   "block",
+   977,
+   2
+  ],
+  [
+   "block",
+   978,
+   2
+  ],
+  [
+   "block",
+   987,
+   2
+  ],
+  [
+   "block",
+   988,
+   2
+  ],
+  [
+   "block",
+   989,
+   2
+  ],
+  [
+   "block",
+   990,
+   2
+  ],
+  [
+   "block",
+   991,
+   2
+  ],
+  [
+   "block",
+   992,
+   2
+  ],
+  [
+   "block",
+   993,
+   2
+  ],
+  [
+   "block",
+   994,
+   2
+  ],
+  [
+   "spike",
+   1015,
    2,
    {
     "rot": 180
@@ -21356,128 +23468,11 @@
   ],
   [
    "spike",
-   983,
-   2
-  ],
-  [
-   "block",
-   995,
-   2
-  ],
-  [
-   "block",
-   996,
-   2
-  ],
-  [
-   "block",
-   997,
-   2
-  ],
-  [
-   "block",
-   998,
-   2
-  ],
-  [
-   "block",
-   999,
-   2
-  ],
-  [
-   "block",
-   1000,
-   2
-  ],
-  [
-   "block",
-   1001,
-   2
-  ],
-  [
-   "block",
-   1002,
-   2
-  ],
-  [
-   "block",
-   1006,
-   2
-  ],
-  [
-   "block",
-   1007,
-   2
-  ],
-  [
-   "block",
-   1008,
-   2
-  ],
-  [
-   "block",
-   1009,
-   2
-  ],
-  [
-   "block",
-   1010,
-   2
-  ],
-  [
-   "block",
-   1011,
-   2
-  ],
-  [
-   "block",
-   1012,
-   2
-  ],
-  [
-   "block",
-   1013,
-   2
-  ],
-  [
-   "block",
-   1014,
-   2
-  ],
-  [
-   "block",
-   1015,
-   2
-  ],
-  [
-   "block",
-   1016,
-   2
-  ],
-  [
-   "block",
-   1017,
-   2
-  ],
-  [
-   "block",
-   1018,
-   2
-  ],
-  [
-   "block",
-   1019,
-   2
-  ],
-  [
-   "block",
    1020,
-   2
-  ],
-  [
-   "block",
-   1021,
-   2
+   2,
+   {
+    "rot": 180
+   }
   ],
   [
    "slope",
@@ -23473,60 +25468,6 @@
    }
   ],
   [
-   "spike",
-   915,
-   1,
-   {
-    "dx": 6,
-    "dy": 0
-   }
-  ],
-  [
-   "block",
-   918,
-   1
-  ],
-  [
-   "block",
-   919,
-   1
-  ],
-  [
-   "block",
-   920,
-   1
-  ],
-  [
-   "block",
-   921,
-   1
-  ],
-  [
-   "block",
-   922,
-   1
-  ],
-  [
-   "block",
-   923,
-   1
-  ],
-  [
-   "block",
-   924,
-   1
-  ],
-  [
-   "block",
-   925,
-   1
-  ],
-  [
-   "block",
-   926,
-   1
-  ],
-  [
    "slope",
    933,
    1,
@@ -23602,7 +25543,7 @@
   ],
   [
    "spike",
-   954,
+   950,
    1,
    {
     "rot": 180
@@ -23610,7 +25551,7 @@
   ],
   [
    "spike",
-   959,
+   956,
    1,
    {
     "rot": 180
@@ -23618,52 +25559,72 @@
   ],
   [
    "block",
-   983,
+   966,
    1
   ],
   [
    "block",
-   984,
+   967,
    1
   ],
   [
    "block",
-   985,
+   968,
    1
   ],
   [
    "block",
-   986,
+   969,
    1
   ],
   [
    "block",
-   987,
+   970,
    1
   ],
   [
    "block",
+   971,
+   1
+  ],
+  [
+   "block",
+   972,
+   1
+  ],
+  [
+   "block",
+   973,
+   1
+  ],
+  [
+   "block",
+   974,
+   1
+  ],
+  [
+   "block",
+   975,
+   1
+  ],
+  [
+   "block",
+   976,
+   1
+  ],
+  [
+   "block",
+   977,
+   1
+  ],
+  [
+   "block",
+   978,
+   1
+  ],
+  [
+   "spike",
    988,
-   1
-  ],
-  [
-   "block",
-   989,
-   1
-  ],
-  [
-   "block",
-   990,
-   1
-  ],
-  [
-   "block",
-   991,
-   1
-  ],
-  [
-   "spike",
-   996,
    1,
    {
     "rot": 180
@@ -23671,23 +25632,7 @@
   ],
   [
    "spike",
-   1001,
-   1,
-   {
-    "rot": 180
-   }
-  ],
-  [
-   "spike",
-   1007,
-   1,
-   {
-    "rot": 180
-   }
-  ],
-  [
-   "spike",
-   1020,
+   993,
    1,
    {
     "rot": 180
@@ -28623,32 +30568,32 @@
    0
   ],
   [
-   "block",
+   "spike",
    897,
    0
   ],
   [
-   "block",
+   "spike",
    898,
    0
   ],
   [
-   "block",
+   "spike",
    899,
    0
   ],
   [
-   "block",
+   "spike",
    900,
    0
   ],
   [
-   "block",
+   "spike",
    901,
    0
   ],
   [
-   "block",
+   "spike",
    902,
    0
   ],
@@ -28678,42 +30623,42 @@
    0
   ],
   [
-   "block",
+   "spike",
    908,
    0
   ],
   [
-   "block",
+   "spike",
    909,
    0
   ],
   [
-   "block",
+   "spike",
    910,
    0
   ],
   [
-   "block",
+   "spike",
    911,
    0
   ],
   [
-   "block",
+   "spike",
    912,
    0
   ],
   [
-   "block",
+   "spike",
    913,
    0
   ],
   [
-   "block",
+   "spike",
    914,
    0
   ],
   [
-   "block",
+   "spike",
    915,
    0
   ],
@@ -28730,74 +30675,47 @@
   [
    "spike",
    918,
-   0,
-   {
-    "rot": 180
-   }
+   0
   ],
   [
    "spike",
    919,
-   0,
-   {
-    "rot": 180
-   }
+   0
   ],
   [
    "spike",
    920,
-   0,
-   {
-    "rot": 180
-   }
+   0
   ],
   [
    "spike",
    921,
-   0,
-   {
-    "rot": 180
-   }
+   0
   ],
   [
    "spike",
    922,
-   0,
-   {
-    "rot": 180
-   }
+   0
   ],
   [
    "spike",
    923,
-   0,
-   {
-    "rot": 180
-   }
+   0
   ],
   [
    "spike",
    924,
-   0,
-   {
-    "rot": 180
-   }
+   0
   ],
   [
    "spike",
    925,
-   0,
-   {
-    "rot": 180
-   }
+   0
   ],
   [
    "spike",
    926,
-   0,
-   {
-    "rot": 180
-   }
+   0
   ],
   [
    "slope",
@@ -28898,17 +30816,22 @@
   ],
   [
    "spike",
-   950,
-   0
-  ],
-  [
-   "spike",
    951,
    0
   ],
   [
+   "spike",
+   954,
+   0
+  ],
+  [
+   "spike",
+   955,
+   0
+  ],
+  [
    1707,
-   952,
+   956,
    0,
    {
     "dy": -15
@@ -28916,16 +30839,8 @@
   ],
   [
    "spike",
-   953,
+   957,
    0
-  ],
-  [
-   1707,
-   955,
-   0,
-   {
-    "dy": -15
-   }
   ],
   [
    "spike",
@@ -28955,18 +30870,22 @@
    962,
    0,
    {
-    "dy": -15
+    "dy": -15,
+    "props": {
+     "32": "0.91"
+    }
    }
   ],
   [
-   "spike",
+   1707,
    963,
-   0
-  ],
-  [
-   "spike",
-   964,
-   0
+   0,
+   {
+    "dy": -15,
+    "props": {
+     "32": "0.91"
+    }
+   }
   ],
   [
    "spike",
@@ -28974,68 +30893,75 @@
    0
   ],
   [
-   1707,
+   "block",
    966,
-   0,
-   {
-    "dy": -15
-   }
+   0
   ],
   [
-   "spike",
+   "block",
+   967,
+   0
+  ],
+  [
+   "block",
+   968,
+   0
+  ],
+  [
+   "block",
    969,
    0
   ],
   [
-   1707,
+   "block",
    970,
+   0
+  ],
+  [
+   1707,
+   971,
    0,
    {
     "dy": -15
    }
   ],
   [
-   "spike",
-   971,
-   0
-  ],
-  [
-   "spike",
+   "block",
    972,
    0
   ],
   [
-   "spike",
+   "block",
    973,
    0
   ],
   [
-   1707,
+   "block",
    974,
-   0,
-   {
-    "dy": -15
-   }
+   0
   ],
   [
-   "spike",
+   "block",
    975,
    0
   ],
   [
-   "spike",
+   "block",
    976,
    0
   ],
   [
-   "spike",
+   "block",
    977,
    0
   ],
   [
-   "spike",
+   1707,
    978,
-   0
+   0,
+   {
+    "dy": -15
+   }
   ],
   [
    "spike",
@@ -29061,48 +30987,44 @@
    0
   ],
   [
-   "block",
+   "spike",
    983,
    0
   ],
   [
-   "block",
+   1707,
    984,
-   0
+   0,
+   {
+    "dy": -15
+   }
   ],
   [
-   "block",
+   "spike",
    985,
    0
   ],
   [
-   "block",
+   "spike",
    986,
    0
   ],
   [
-   "block",
+   "spike",
    987,
    0
   ],
   [
-   "block",
+   1707,
    988,
-   0
+   0,
+   {
+    "dy": -15
+   }
   ],
   [
-   "block",
+   "spike",
    989,
-   0
-  ],
-  [
-   "block",
-   990,
-   0
-  ],
-  [
-   "block",
-   991,
    0
   ],
   [
@@ -29115,71 +31037,47 @@
   ],
   [
    "spike",
-   993,
-   0
-  ],
-  [
-   "spike",
    994,
    0
   ],
   [
-   "spike",
+   1707,
    995,
-   0
+   0,
+   {
+    "dy": -15,
+    "props": {
+     "32": "0.91"
+    }
+   }
   ],
   [
    1707,
    996,
    0,
    {
-    "dy": -15
+    "dy": -15,
+    "props": {
+     "32": "0.91"
+    }
    }
-  ],
-  [
-   "spike",
-   997,
-   0
   ],
   [
    "spike",
    998,
-   0
-  ],
-  [
-   "spike",
-   1002,
-   0
-  ],
-  [
-   "spike",
-   1003,
-   0
-  ],
-  [
-   1707,
-   1004,
    0,
    {
-    "dy": -15
+    "dx": 15,
+    "dy": 0
    }
   ],
   [
    "spike",
-   1005,
-   0
-  ],
-  [
-   "spike",
-   1006,
-   0
-  ],
-  [
-   1707,
-   1007,
+   1000,
    0,
    {
-    "dy": -15
+    "dx": -6,
+    "dy": 0
    }
   ],
   [
@@ -29188,29 +31086,35 @@
    0
   ],
   [
-   1707,
+   "spike",
+   1010,
+   0
+  ],
+  [
+   "spike",
    1011,
+   0
+  ],
+  [
+   1707,
+   1012,
    0,
    {
-    "dy": -15
+    "dy": -15,
+    "props": {
+     "32": "0.91"
+    }
    }
   ],
   [
-   "spike",
-   1012,
-   0
-  ],
-  [
-   "spike",
-   1013,
-   0
-  ],
-  [
    1707,
-   1014,
+   1013,
    0,
    {
-    "dy": -15
+    "dy": -15,
+    "props": {
+     "32": "0.91"
+    }
    }
   ],
   [
@@ -29220,17 +31124,12 @@
   ],
   [
    "spike",
-   1016,
-   0
-  ],
-  [
-   "spike",
-   1017,
-   0
-  ],
-  [
-   "spike",
    1019,
+   0
+  ],
+  [
+   "spike",
+   1020,
    0
   ],
   [
@@ -29430,19 +31329,67 @@
    0
   ],
   [
-   "spike",
-   954,
-   0
+   1707,
+   950,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   964,
+   0,
+   {
+    "dy": -15,
+    "props": {
+     "32": "0.91"
+    }
+   }
+  ],
+  [
+   1707,
+   993,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   997,
+   0,
+   {
+    "dy": -15,
+    "props": {
+     "32": "0.91"
+    }
+   }
   ],
   [
    "spike",
-   1018,
-   0
+   999,
+   0,
+   {
+    "dx": 15,
+    "dy": 0
+   }
   ],
   [
    "spike",
-   1020,
+   1009,
    0
+  ],
+  [
+   1707,
+   1014,
+   0,
+   {
+    "dy": -15,
+    "props": {
+     "32": "0.91"
+    }
+   }
   ],
   [
    "block",
@@ -29465,6 +31412,1066 @@
    8
   ]
  ],
- "pure": true,
+ "decochunk": {
+  "route": "auto",
+  "sections": [
+   {
+    "x0": 0,
+    "x1": 1980,
+    "extras": [
+     "light",
+     "fill",
+     "cracks"
+    ],
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
+   },
+   {
+    "x0": 1980,
+    "x1": 4020,
+    "extras": [
+     "light",
+     "fill",
+     "cracks",
+     "glow:inner rim",
+     "breathe"
+    ],
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
+   },
+   {
+    "x0": 4020,
+    "x1": 5520,
+    "extras": [
+     "light",
+     "fill",
+     "glow:lamps",
+     "cracks",
+     "breathe"
+    ],
+    "motion": {
+     "style": [
+      "breathe",
+      "colswap",
+      "updown",
+      "chess"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
+   },
+   {
+    "x0": 5520,
+    "x1": 7890,
+    "extras": [
+     "light",
+     "fill",
+     "glow:top light",
+     "lava",
+     "breathe"
+    ],
+    "motion": {
+     "style": [
+      "breathe",
+      "bigchess",
+      "rise",
+      "colswap"
+     ],
+     "every": 2,
+     "step": 1,
+     "opacity": 0.21
+    }
+   },
+   {
+    "x0": 7890,
+    "x1": 9930,
+    "extras": [
+     "light",
+     "fill",
+     "cracks",
+     "glow:inner rim",
+     "skyPulse"
+    ],
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 2,
+     "step": 2,
+     "opacity": 0.2
+    }
+   },
+   {
+    "x0": 9930,
+    "x1": 12240,
+    "extras": [
+     "light",
+     "fill",
+     "glow:lamps",
+     "skyPulse",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "breathe",
+      "colswap",
+      "updown",
+      "chess"
+     ],
+     "every": 2,
+     "step": 2,
+     "opacity": 0.2
+    }
+   },
+   {
+    "x0": 12240,
+    "x1": 14760,
+    "extras": [
+     "light",
+     "fill",
+     "fountains",
+     "cracks",
+     "glow:inner rim",
+     "lava",
+     "skyPulse",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.3
+    }
+   },
+   {
+    "x0": 14760,
+    "x1": 17430,
+    "extras": [
+     "light",
+     "fill",
+     "breathe",
+     "glow:neon",
+     "lava",
+     "fountains",
+     "skyPulse",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "rise",
+      "diagonal",
+      "bigchess",
+      "antidiag"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.29
+    }
+   },
+   {
+    "x0": 17430,
+    "x1": 19410,
+    "extras": [
+     "light",
+     "fill",
+     "skyPulse",
+     "cracks",
+     "fountains",
+     "wave",
+     "lava",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.31
+    }
+   },
+   {
+    "x0": 19410,
+    "x1": 21150,
+    "extras": [
+     "light",
+     "fill",
+     "fountains",
+     "cracks",
+     "glow:inner rim",
+     "wave",
+     "lava",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.29
+    }
+   },
+   {
+    "x0": 21150,
+    "x1": 21540,
+    "extras": [
+     "light",
+     "fill",
+     "lava",
+     "breathe",
+     "glow:neon",
+     "skyPulse",
+     "wave",
+     "fountains",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "rise",
+      "diagonal",
+      "bigchess",
+      "antidiag"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.32
+    }
+   },
+   {
+    "x0": 21540,
+    "x1": 23520,
+    "extras": [
+     "light",
+     "fill",
+     "spikeGlow",
+     "wave",
+     "skyPulse",
+     "lava"
+    ],
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.31
+    }
+   },
+   {
+    "x0": 23520,
+    "x1": 25410,
+    "extras": [
+     "light",
+     "fill",
+     "fountains",
+     "cracks",
+     "glow:inner rim",
+     "skyPulse",
+     "wave",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.29
+    }
+   },
+   {
+    "x0": 25410,
+    "x1": 27750,
+    "extras": [
+     "light",
+     "fill",
+     "fountains",
+     "breathe",
+     "glow:neon",
+     "wave",
+     "skyPulse",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "rise",
+      "diagonal",
+      "bigchess",
+      "antidiag"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.3
+    }
+   },
+   {
+    "x0": 27750,
+    "x1": 29610,
+    "extras": [
+     "light",
+     "fill",
+     "fountains",
+     "lava",
+     "wave",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.3
+    }
+   },
+   {
+    "x0": 29610,
+    "x1": 31410,
+    "extras": [
+     "light",
+     "fill",
+     "breathe",
+     "glow:top light",
+     "wave",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "updown",
+      "chess",
+      "bigchess",
+      "rowswap"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.28
+    }
+   }
+  ]
+ },
+ "sectionLook": {
+  "theme": "hellgate",
+  "change": "new",
+  "seed": 3,
+  "sections": [
+   {
+    "kind": "break",
+    "energy": 0.15,
+    "design": "layered",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "layers",
+    "saws": "sawnest",
+    "holders": "rope",
+    "props": [
+     "smoke"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "cracks"
+    ],
+    "sky": {
+     "hue": 15,
+     "value": -0.196
+    },
+    "material": "forge",
+    "dim": false,
+    "away": false,
+    "world": "rift",
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
+   },
+   {
+    "kind": "break",
+    "energy": 0.15,
+    "design": "outline",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "crown",
+    "saws": "sawglow",
+    "holders": "gdchain",
+    "props": [
+     "smoke"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "cracks",
+     "glow:inner rim",
+     "breathe"
+    ],
+    "sky": {
+     "hue": -20,
+     "value": -0.35
+    },
+    "material": "obsidian",
+    "dim": true,
+    "away": false,
+    "world": "ruins",
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
+   },
+   {
+    "kind": "break",
+    "energy": 0.22,
+    "design": "drawn",
+    "effects": [
+     "depth",
+     "bevel"
+    ],
+    "spikes": "ember",
+    "saws": "cog",
+    "holders": "brick",
+    "props": [
+     "smoke"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "glow:lamps",
+     "cracks",
+     "breathe"
+    ],
+    "sky": {
+     "hue": 16,
+     "value": -0.35
+    },
+    "material": "bone",
+    "dim": true,
+    "away": false,
+    "world": "cave",
+    "motion": {
+     "style": [
+      "breathe",
+      "colswap",
+      "updown",
+      "chess"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
+   },
+   {
+    "kind": "break",
+    "energy": 0.49,
+    "design": "nested frames",
+    "effects": [
+     "bevel"
+    ],
+    "spikes": "halo",
+    "saws": "sawnest",
+    "holders": "chain",
+    "props": [
+     "smoke"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "glow:top light",
+     "lava",
+     "breathe"
+    ],
+    "sky": {
+     "hue": -13,
+     "value": -0.35
+    },
+    "material": "ash",
+    "dim": true,
+    "away": false,
+    "world": "lavasea",
+    "motion": {
+     "style": [
+      "breathe",
+      "bigchess",
+      "rise",
+      "colswap"
+     ],
+     "every": 2,
+     "step": 1,
+     "opacity": 0.21
+    }
+   },
+   {
+    "kind": "break",
+    "energy": 0.44,
+    "design": "outline",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "fire",
+    "saws": "sawforge",
+    "holders": "rod",
+    "props": [
+     "smoke"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "cracks",
+     "glow:inner rim",
+     "skyPulse"
+    ],
+    "sky": {
+     "hue": 12,
+     "value": -0.35
+    },
+    "material": "obsidian",
+    "dim": true,
+    "away": false,
+    "world": "lavasea",
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 2,
+     "step": 2,
+     "opacity": 0.2
+    }
+   },
+   {
+    "kind": "break",
+    "energy": 0.45,
+    "design": "drawn",
+    "effects": [
+     "depth",
+     "bevel"
+    ],
+    "spikes": "inner",
+    "saws": "sawcore",
+    "holders": "brick",
+    "props": [
+     "smoke"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "glow:lamps",
+     "skyPulse",
+     "spikeGlow"
+    ],
+    "sky": {
+     "hue": -12,
+     "value": -0.35
+    },
+    "material": "bone",
+    "dim": true,
+    "away": false,
+    "world": "ruins",
+    "motion": {
+     "style": [
+      "breathe",
+      "colswap",
+      "updown",
+      "chess"
+     ],
+     "every": 2,
+     "step": 2,
+     "opacity": 0.2
+    }
+   },
+   {
+    "kind": "drop",
+    "energy": 0.93,
+    "design": "outline",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "double",
+    "saws": "sawnest",
+    "holders": "rope",
+    "props": [
+     "thorns"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "fountains",
+     "cracks",
+     "glow:inner rim",
+     "lava",
+     "skyPulse",
+     "spikeGlow"
+    ],
+    "sky": {
+     "hue": 18,
+     "value": 0.241
+    },
+    "material": "obsidian",
+    "dim": false,
+    "away": false,
+    "world": "rift",
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.3
+    }
+   },
+   {
+    "kind": "drop",
+    "energy": 0.88,
+    "design": "inner diamond",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "glow",
+    "saws": "cog",
+    "holders": "gdchain",
+    "props": [
+     "smoke"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "breathe",
+     "glow:neon",
+     "lava",
+     "fountains",
+     "skyPulse",
+     "spikeGlow"
+    ],
+    "sky": {
+     "hue": -16,
+     "value": 0.213
+    },
+    "material": "magma",
+    "dim": false,
+    "away": false,
+    "world": "city",
+    "motion": {
+     "style": [
+      "rise",
+      "diagonal",
+      "bigchess",
+      "antidiag"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.29
+    }
+   },
+   {
+    "kind": "entry",
+    "energy": 0.95,
+    "design": "layered",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "core",
+    "saws": "cog",
+    "holders": "brick",
+    "props": [
+     "lava",
+     "skull"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "skyPulse",
+     "cracks",
+     "fountains",
+     "wave",
+     "lava",
+     "spikeGlow"
+    ],
+    "sky": {
+     "hue": 12,
+     "value": 0.252
+    },
+    "material": "forge",
+    "dim": false,
+    "away": false,
+    "world": "lavasea",
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.31
+    }
+   },
+   {
+    "kind": "entry",
+    "energy": 0.85,
+    "design": "outline",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "double",
+    "saws": "sawglow",
+    "holders": "chain",
+    "props": [
+     "thorns",
+     "chain",
+     "lava"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "fountains",
+     "cracks",
+     "glow:inner rim",
+     "wave",
+     "lava",
+     "spikeGlow"
+    ],
+    "sky": {
+     "hue": -17,
+     "value": 0.196
+    },
+    "material": "obsidian",
+    "dim": false,
+    "away": false,
+    "world": "rift",
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.29
+    }
+   },
+   {
+    "kind": "entry",
+    "energy": 1,
+    "design": "inner diamond",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "fire",
+    "saws": "cog",
+    "holders": "gdchain",
+    "props": [
+     "flame",
+     "fire"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "lava",
+     "breathe",
+     "glow:neon",
+     "skyPulse",
+     "wave",
+     "fountains",
+     "spikeGlow"
+    ],
+    "sky": {
+     "hue": 14,
+     "value": 0.28
+    },
+    "material": "magma",
+    "dim": false,
+    "away": false,
+    "world": "ruins",
+    "motion": {
+     "style": [
+      "rise",
+      "diagonal",
+      "bigchess",
+      "antidiag"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.32
+    }
+   },
+   {
+    "kind": "entry",
+    "energy": 0.96,
+    "design": "layered",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "crown",
+    "saws": "cog",
+    "holders": "chain",
+    "props": [
+     "smoke",
+     "chain"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "spikeGlow",
+     "wave",
+     "skyPulse",
+     "lava"
+    ],
+    "sky": {
+     "hue": -19,
+     "value": 0.258
+    },
+    "material": "forge",
+    "dim": false,
+    "away": false,
+    "world": "city",
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.31
+    }
+   },
+   {
+    "kind": "entry",
+    "energy": 0.88,
+    "design": "outline",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "inner",
+    "saws": "sawnest",
+    "holders": "gdchain",
+    "props": [
+     "smoke",
+     "lava"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "fountains",
+     "cracks",
+     "glow:inner rim",
+     "skyPulse",
+     "wave",
+     "spikeGlow"
+    ],
+    "sky": {
+     "hue": 13,
+     "value": 0.213
+    },
+    "material": "obsidian",
+    "dim": false,
+    "away": false,
+    "world": "city",
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.29
+    }
+   },
+   {
+    "kind": "entry",
+    "energy": 0.9,
+    "design": "inner diamond",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "double",
+    "saws": "cog",
+    "holders": "rope",
+    "props": [
+     "fire",
+     "flame",
+     "lava"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "fountains",
+     "breathe",
+     "glow:neon",
+     "wave",
+     "skyPulse",
+     "spikeGlow"
+    ],
+    "sky": {
+     "hue": -18,
+     "value": 0.224
+    },
+    "material": "magma",
+    "dim": false,
+    "away": false,
+    "world": "rift",
+    "motion": {
+     "style": [
+      "rise",
+      "diagonal",
+      "bigchess",
+      "antidiag"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.3
+    }
+   },
+   {
+    "kind": "entry",
+    "energy": 0.93,
+    "design": "layered",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "ember",
+    "saws": "sawcore",
+    "holders": "brick",
+    "props": [
+     "skull",
+     "thorns",
+     "fire"
+    ],
+    "extras": [
+     "light",
+     "fill",
+     "fountains",
+     "lava",
+     "wave",
+     "spikeGlow"
+    ],
+    "sky": {
+     "hue": 16,
+     "value": 0.241
+    },
+    "material": "forge",
+    "dim": false,
+    "away": false,
+    "world": "rift",
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.3
+    }
+   },
+   {
+    "kind": "entry",
+    "energy": 0.8,
+    "design": "inner base",
+    "effects": [
+     "depth",
+     "bevel"
+    ],
+    "spikes": "crystals",
+    "saws": "sawcore",
+    "holders": "chain",
+    "props": [],
+    "extras": [
+     "light",
+     "fill",
+     "breathe",
+     "glow:top light",
+     "wave",
+     "spikeGlow"
+    ],
+    "sky": {
+     "hue": 165,
+     "value": 0.168
+    },
+    "material": "jade",
+    "dim": false,
+    "away": true,
+    "world": "city",
+    "motion": {
+     "style": [
+      "updown",
+      "chess",
+      "bigchess",
+      "rowswap"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.28
+    }
+   }
+  ]
+ },
  "objColour": "auto"
 }
