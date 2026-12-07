@@ -975,6 +975,13 @@ have ... a long level ( 3 min !? )"; song by his pick: Mainspring, Waterflame 76
 `--budget M` (a floor's minutes; default 10 x bars / 8, since a 24-bar floor's try takes ~15 min: the old flat 10 min threw
 floor 3 with its first try unfinished). Measured in the cloud (4 cores): floor 1 31 min (2 tries: try 1 too sparse), floor 2
 ~25 min. Rebuild one floor: `--keep` the others (floor record `levels/gdlm_111_tower_5.floors.json`), `--reroll k:seed`.
+v1 (2026-12-07/08, 4.5 h in the cloud incl. failures): floor 3's stair path (opencube + stair path + ship, insane) failed 11 of
+11 tries -- the joined route skipped its gravity flip or died on its first spike after the join ramp (g128, open) -- so floors
+3 / 4 were built as `--layouts ",,opencube+spider+ship,closecube+ball+ship"`. Result: 189.8 s, 285 presses, clears in the sim,
+every portal taken, 1 life + 4 door checkpoints. OPEN: 84,663 objects (deco +62.8k, 1411 dressed hazards) -- over GD's
+editor cap, the deco must be thinned before GD; floor 5 kept a sparse try (budget ran out); clickdensity GAPs 1.6-3.0 s and a
+2.1 s join into floor 5's ship; escape.js 2 ways out at 31.3 s; 6 extra-press deaths in floor 3-4 run-ins / run-outs.
+Layout page `link:tower111` (THE layout player, gameplay only: 12.4k objects).
 
 **GDLM 89 v2, floors from the generators, on the song** (Evgeni 2026-11-29: "using our generators", "we can reset the music in
 the tower per level right?", "make sure the song times correctly with all the porting waiting"). `towergen.gen({floorGen:
