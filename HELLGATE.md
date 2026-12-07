@@ -171,6 +171,20 @@ published to `link:hellgate90` (newest first, older versions kept, his marks in 
   (an early press lands on it: g125). Also a ufo lazy slide 63.5-65.7 s and 2 prejumps in s0 (g127). Still open from v6: ball /
   robot free presses 400 ms (g119), spider tight presses 125-129 ms (g117), walked portals 26.8 / 53.4 / 86.8 s (13.5 s gone),
   wave 13.3 s / ship 9.9 s one corridor (g093), joins 0.65-1.54 s. Copies in /mnt/project-files/handoff/gdlm110/v7/.
+- v8 (2026-12-07, Evgeni: "lets redo hellgate 1:30 minutes, full vibrant deco"; main d23af16 / PR 604): brief `pure` off,
+  `sectionLook` {change: new, seed 3, every 4} = the ThroughHell release's new-world looks, one per 4-bar phrase by loudness.
+  71 min cold (the robot s6 needed 5 seeds: its end died in the join check 4 times, 25 min of robot repairs). The first make
+  skipped the whole structure deco ("more than 5 palettes": 16 world sections); tools/structdeco.js now gives sections past its
+  5 channel slots the nearest kept palette, then `make.js --look` redressed it in 3 min. 95.7 s, 142 presses, layout 5.7, taste
+  80, clears. Open: unfair floor block 135 (g125 still there after PR 604), ufo lazy slide 63.5 s (g127, PR 605), 2 prejumps in
+  s0 (PR 605 closePrejumps), 6 structure looks (WARN, rule 2-3), screenFrame typefx outlines cross the play at 44-83 s, flame
+  tongues on the wave's slopes. Copies + deco sheets in /mnt/project-files/handoff/gdlm110/v8/. PR 606. Next: `--section 0,4`
+  on main 241251b (PR 605) for the prejumps and the ufo slide.
+- v9 (2026-12-07, main 241251b): `typebuild --section 0,4` in 11 min. 95.7 s, 140 presses, clears; Layout 5.8, taste 81,
+  Insane, tightest 108 ms. The ufo slide is gone; 2 prejumps remain (block 9-11 in the cube-ud opening, block 171 at the
+  ball entry: closePrejumps does not reach them -- generator item), unfair floor at block 136 (g125) still there, floating
+  spike block 852.7, busy wave 33 s / spider 47 s, 6 structure looks, screenFrame outlines over the play 44-83 s, the flappy
+  ufo now sparse. Copies + deco sheets /mnt/project-files/handoff/gdlm110/v9/. PR 606.
 Open PRs waiting on his "merge N": 590 (pure brief), 591 (static robot portals), 597 (v3-v5 levels, includes 590 + 591).
 Rebuild plan: after the generator thread lands fixes, merge main into the branch, then
 `GDLM_HEAVY_PRIORITY=high node tools/typebuild.js briefs/110_hellgate_90.types.json --run --jobs 4` (wait in-turn), then
