@@ -3836,8 +3836,8 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   const CO = opts.corridor ? (typeof opts.corridor === "object" ? opts.corridor : {}) : null; let firstOk = null;
   for (let k = 0; k < (LC || RP ? (CO ? CO.tries ?? 16 : 8) : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
     let q = (opts.ud && udMake(g, ok)) || g(ok); if (q && q.map && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map, q.dual ? "dual" : q.mode);
-    if (q && q.map && !q.dual && !q.top && (q.mode === "cube" || q.mode === "robot")) q.map = udCeiling(q.map);
-    if (q && q.map && !q.dual && opts.hazPattern !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_HAZPAT === "0")) q.map = hazPattern(q.map, q.path);
+    if (q && q.map && !q.dual && !q.top && !q.steps && (q.mode === "cube" || q.mode === "robot")) q.map = udCeiling(q.map);
+    if (q && q.map && !q.dual && !q.steps && opts.hazPattern !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_HAZPAT === "0")) q.map = hazPattern(q.map, q.path);
     if (opts.corridor && q && q.map && !q.dual) q = corridorStart(q, typeof opts.corridor === "object" ? opts.corridor : {});
     if (!LC && !RP) { r = q; break; }
     // a seed with no plan after one that has one goes on to the next seed (it once threw away a planned piece whose replay died)
@@ -3929,7 +3929,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // tools/orbmatrix.js works(mode, thing): the wave ignores jump orbs and jump pads (knowledge/orb_modes.json)
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow pad") && opts.extras && opts.extras.pads > 0) withPads(key, r, LC2, +opts.extras.pads, o.seed ?? 1);
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow orb") && opts.extras && opts.extras.orbs > 0) withOrbs(key, r, LC2, +opts.extras.orbs, o.seed ?? 1);
-  if (LC2 && r.presses && r.planOk && !r.dual && opts.orbs > 0 && !opts.draft) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"]);
+  if (LC2 && r.presses && r.planOk && !r.dual && !r.steps && opts.orbs > 0 && !opts.draft) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"]);
   // the post-pass (portals put into a finished piece) only on request now (opts.gravPost): Evgeni 2026-12-04, "everything should
   // be planned ... only blockers make sense in post". Types not in GRAV_PLANNED carry no gravity pairs until they plan them.
   if (LC2 && r.presses && r.planOk && !r.dual && opts.gravity !== false && opts.gravPost && !GRAV_PLANNED.has(key)) gravPairs(key, r, LC2, gravRate, o.seed ?? 1);   // gravity by tier (g075); opts.gravity: changes per 10 s, false = off
@@ -4355,6 +4355,8 @@ function coverRides(key, r, LC2) {
     r.map = t.m; r.path = path; r.rideCover = { roof: roof ? roofs.length : 0, floor: floor ? floors.length : 0 }; if (left.bare) r.bareRides = left.bare; else delete r.bareRides; return; }
   r.bareRides = q.bare; }
 module.exports = { closePrejumps, blockSlide, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+// click-by-click section types (tools/stepgen.js) register themselves in GEN; node only (the page bundle does not carry them yet)
+if (typeof require === "function" && typeof module !== "undefined" && module.exports && !(typeof window !== "undefined")) { try { require("./stepgen.js"); } catch (e) { if (process.env.STEPDBG) console.error(e); } }
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];

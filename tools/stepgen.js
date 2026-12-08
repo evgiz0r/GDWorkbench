@@ -1,0 +1,220 @@
+// CLICK-BY-CLICK SECTIONS (Evgeni 2026-12-08, his sketch: a cube on a platform jumps; at the next click "we have options what to
+// choose to do our jump ... a yellow orb ... a blue orb ... or just another jump", and the rest of the section continues from there,
+// shifted up or down or reversed; "and same way portals could be added along the way, even without a click"; the option odds are a
+// balance knob besides the timings; aesthetics -- symmetry, repeats -- built into the patterns, not patched in after).
+//
+// The piece is built one click at a time on its base play (the cube walking a platform). At each click slot (on the beat, at the
+// tier's pace) an ACTION is drawn from a weighted menu (MENU, by tier) and tried in the real physics (lib/planreplay.js on the
+// piece so far, everything not yet built a spike pit): its geometry is placed where the replayed press really goes -- the landing
+// platform under the real arc, the orb where the cube really is at the press -- and it is kept only if the planned press clears,
+// the press moved by the tier's window still clears, and no press dies. Then the section continues from the new state (height,
+// gravity). Nothing is added after but what sectiongen.make does to every piece (forcing blockers, the timing knob).
+//
+//   node tools/stepgen.js show [--tier hard] [--seed 1] [--cols 64] [--bpm 130] [--steps]   -- one piece, its actions, its map
+//   node tools/stepgen.js sweep [--tiers normal,hard,insane] [--seeds 6]                     -- clears / actions per tier
+//   require("./sectiongen.js").make("stepcube", {tier, seed, cols, bpm})                     -- as any section type
+//
+// Returns {map, mode: "cube", presses, path, actions: [{a, at, ...}], steps: [{map, presses, a, at}]} -- steps = the piece after
+// each click, for tools/genstages.js. Map letters as sectiongen (# block, ^ v spikes, Y / B yellow / blue orb, G / N gravity).
+"use strict";
+const SG = require("./sectiongen.js");
+const PR = require("../lib/planreplay.js");
+let DEPS = null; const deps = () => DEPS || (DEPS = { GD: require("./io.js").GD, SJ: require("../lib/scenejoin.js") });
+
+// THE MENU: action -> weight at tier 0 and at tier 1 (the odds are the balance knob, Evgeni: "how wacky it gets depends on the
+// probabilities"). The tier also sets the window each press must keep (DELTA, columns each side) and the press pace.
+const MENU = {
+  spike:  [3.0, 2.0],   // the base play: a jump over 1-3 spikes on the platform
+  up:     [1.4, 1.0],   // a jump onto a platform 1-2 rows up
+  down:   [1.2, 1.0],   // a jump over a pit onto a platform 0-3 rows down
+  orb:    [0.4, 1.2],   // walk off the edge into a yellow orb, land higher
+  jorb:   [0.2, 1.3],   // a jump, then a yellow orb in the air (two clicks), land up to 4 rows higher
+  flip:   [0.0, 0.9],   // walk off into a blue orb: gravity flips, the section goes on upside down on a ceiling
+  jflip:  [0.0, 0.8],   // a jump, then a blue orb in the air
+  portal: [0.0, 0.7],  // a gravity portal on the way (no click of its own: the jump's arc goes through it)
+};
+const FALL = [0.25, 0.4];   // between two clicks the platform walks off a row or two down (no click), this often
+// AESTHETICS IN THE PATTERN: an action repeats its last kind (same action, same sizes) with this chance -- runs of 2-3 alike read as
+// a motif (Evgeni: "symmetry, consecutive things"); otherwise the one before is weighted down so the section varies
+const REPEAT = 0.35, NO_REPEAT = 0.35;
+// GRAVITY BY TIER (his rule: Normal minimal, Hard some, Harder+ most): the flip / portal weights times GRAV(d); a flip is never
+// repeated as a motif (a repeat only flips back)
+// platforms higher than SLAB + 1 rows float as slabs SLAB rows thick (RobTop's small pieces over a hazard floor, CRAFT.md), not
+// towers from the ground
+const SLAB = 3;
+const GRAV_ACTS = new Set(["flip", "jflip", "portal"]);
+const GRAV = d => d < 0.3 ? 0 : d < 0.6 ? 0.25 : d < 0.9 ? 0.7 : 1;
+
+function stepcube(o) {
+  const C = SG.ctx(o, 12), { R, W, H, onBeat, style } = C, d = Math.max(0, Math.min(1.3, C.d));
+  const mixd = (a, b) => a + (b - a) * Math.min(1, d);
+  const CPS = SG.COLS_PER_SEC || 311.58 / 30;
+  const DELTA = mixd(0.5, 0.25);                 // the window each press keeps, columns each side (0.5 ~ 48 ms at 1x)
+  const gapS = () => mixd(0.85, 0.42) * (0.85 + R() * 0.3) / style.pace(0);   // seconds between clicks
+  const HMAX = H - 7;                           // a platform's top row (local), so jumps and orbs have room
+  const P = deps();
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  // the built piece: pillars {a, b (end, exclusive; null = open), h (local top row), ud}, items [c, r (actual), ch], per column
+  // the side(s) a fall goes to ("n" floor, "u" ceiling, "b" both), presses, the actions
+  const pillars = [], items = [], side = Array(W).fill("n"), presses = [], actions = [], steps = [];
+  let ud = false, h = C.entry(0, Math.min(4, HMAX)), cur = { a: 0, b: null, h, ud: false }, land = 0;
+  const act = (rl, u) => u ? H - 1 - rl : rl;                    // local row -> actual
+  const loc = (y, u) => u ? H - 1 - y : y;                       // actual path row -> local
+  const mir = (ch, u) => u ? ({ "^": "v", v: "^" }[ch] || ch) : ch;
+
+  // the map: built pillars, `extra` pillars / items of a candidate, everything past `open` (not built yet) a pit to both sides
+  function render(extra = {}, open = null, end = W) {
+    const g = Array.from({ length: H }, () => Array(W).fill(".")), put = (c, r, ch) => { if (c >= 0 && c < W && r >= 0 && r < H) g[H - 1 - r][c] = ch; };
+    const PL = pillars.concat(extra.pillars ? extra.pillars : [cur]), floor = Array(W).fill(false), ceil = Array(W).fill(false);
+    for (const p of PL) for (let c = p.a; c < Math.min(end, p.b == null ? end : p.b); c++) { for (let r = p.h > SLAB + 1 ? p.h - SLAB + 1 : 0; r <= p.h; r++) put(c, act(r, p.ud), "#"); (p.ud ? ceil : floor)[c] = true; }
+    for (const [c, r, ch] of items.concat(extra.items || [])) put(c, r, ch);
+    for (let c = 0; c < end; c++) { const s = open != null && c >= open ? "b" : (extra.side && extra.side[c]) || side[c];
+      if (!floor[c] && (s === "n" || s === "b") && g[H - 1][c] === ".") put(c, 0, "^");
+      if (!ceil[c] && (s === "u" || s === "b") && g[0][c] === ".") put(c, H - 1, "v"); }
+    return g.map(l => l.join(""));
+  }
+  const run = (map, pr) => PR.replay({ map, mode: "cube", presses: pr }, P, { every: 2 });
+  // after column x0: the first column the cube stands still on local row hl + 1 (frame u) for 1.5 columns, alive
+  function landed(res, x0, hl, u) { const p = res.path; let st = null;
+    for (const [c, y] of p) { if (c < x0) continue; if (Math.abs(loc(y, u) - (hl + 1)) < 0.06) { if (st == null) st = c; if (c - st >= 1.5) return st; } else st = null; }
+    return null; }
+  const alive = (res, upto) => res.ok || (res.dieCol != null && res.dieCol > upto);
+  // the cube's path after `from` in frame u (local rows)
+  const after = (res, from, u) => res.path.filter(q => q[0] >= from).map(([c, y]) => [c, loc(y, u)]);
+
+  // try one action at press column p; returns a plan {pillar, items, side, presses, newUd, land, a} or null
+  function attempt(a, p, rep) {
+    const n0 = presses.slice(), u = ud, keep = (q) => q;
+    const sideFor = (from, to, s) => { const S = {}; for (let c = Math.max(0, from); c < Math.min(W, to); c++) S[c] = s; return S; };
+    // check: the plan clears to `upto`, lands; each new press moved by +-DELTA still lands; the run without the last press dies
+    const check = (ex, pr, upto, lx, hl, uN) => {
+      const why = m => { if (process.env.STEPWHY) console.error(a, "@", p.toFixed(1), m, JSON.stringify(ex.pillars || []), JSON.stringify(ex.items || [])); return null; };
+      const map = render(ex, Math.ceil(upto) + 1), res = run(map, pr); if (!alive(res, upto)) return why("dies at " + res.dieCol + "," + res.dieRow + " " + res.why);
+      const L = landed(res, lx, hl, uN); if (L == null) return why("no landing on " + hl + " path " + JSON.stringify(after(res, lx - 2, uN).filter((_, i) => i % 6 === 0).slice(0, 12)));
+      for (let i = n0.length; i < pr.length; i++) for (const dl of [-DELTA, DELTA]) { const q = pr.slice(); q[i] = +(q[i] + dl).toFixed(3);
+        if (i + 1 < q.length && q[i] >= q[i + 1] - 0.3) return null; const r2 = run(map, q); if (!alive(r2, upto) || landed(r2, lx, hl, uN) == null) return why("window " + dl); }
+      for (let i = n0.length; i < pr.length; i++) { const r3 = run(map, pr.filter((_, k) => k !== i)); if (alive(r3, upto)) return why("press " + i + " not needed"); }   // every new press needed
+      return { res, L }; };
+    const C0 = Math.ceil(p);
+    if (a === "spike") { const N = rep && rep.n || 1 + R.int(0, d >= 0.6 ? 2 : 1);
+      for (const k of shuffle([1, 2, 3].map(x => C0 + x - (N > 2 ? 1 : 0)))) {
+        const it = []; for (let i = 0; i < N; i++) it.push([k + i, act(h + 1, u), mir("^", u)]);
+        const end = k + N + 4, ex = { items: it, pillars: [{ a: cur.a, b: end + 1, h, ud: u }] }, pr = n0.concat([+p.toFixed(3)]);
+        const ok = check(ex, pr, k + N + 1.5, k + N, h, u); if (ok) return { items: it, presses: pr, land: ok.L, h, newUd: u, edge: null, n: N, k: k - C0 }; }
+      return null; }
+    if (a === "up") { const K = rep && rep.k || R.pick([1, 1, 2]); if (h + K > HMAX) return null;
+      for (const s of [C0 + 2, C0 + 3, C0 + 1, C0 + 4]) { const nw = { a: s, b: s + 6, h: h + K, ud: u };
+        const ex = { pillars: [{ a: cur.a, b: s, h, ud: u }, nw] }, pr = n0.concat([+p.toFixed(3)]);
+        const ok = check(ex, pr, s + 2, s - 1, h + K, u); if (ok) return { pillar: { a: s, h: h + K, ud: u }, edge: s, presses: pr, land: ok.L, h: h + K, newUd: u, k: K }; }
+      return null; }
+    if (a === "down") { const K = rep && rep.k != null ? rep.k : R.pick([0, 1, 1, 2, 3]); if (h - K < 0) return null;
+      const e = Math.ceil(p + 0.6);
+      for (const s of shuffle([e + 2, e + 3, e + 4])) { const nw = { a: s, b: s + 6, h: h - K, ud: u };
+        const ex = { pillars: [{ a: cur.a, b: e, h, ud: u }, nw], side: sideFor(e, s, u ? "u" : "n") }, pr = n0.concat([+p.toFixed(3)]);
+        const ok = check(ex, pr, s + 2, s - 1, h - K, u); if (ok) return { pillar: { a: s, h: h - K, ud: u }, edge: e, presses: pr, land: ok.L, h: h - K, newUd: u, k: K, gap: [e, s] }; }
+      return null; }
+    // orbs: the cube walks off the edge (orb, flip) or jumps from it (jorb, jflip); the orb goes where the replay puts the cube at
+    // the press; the landing platform goes under the real arc after it
+    if (a === "orb" || a === "flip" || a === "jorb" || a === "jflip") {
+      const two = a[0] === "j", blue = a.endsWith("flip"), uN = blue ? !u : u, ch = blue ? "B" : "Y";
+      const p1 = +p.toFixed(3), e = two ? Math.ceil(p + 0.6) : Math.round(p);
+      const p2 = two ? onBeat(p + 1.6 + R() * 1.2, p + 1.4) : p1;
+      // the free run (no orb, nothing after the edge): where the cube is at the orb press
+      const base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, free = run(render(base, e), two ? n0.concat([p1]) : n0);
+      const at = free.path.find(q => q[0] >= p2 - 0.02); if (!at) return null;
+      const oc = Math.floor(p2), orr = Math.round(at[1]); if (orr < 1 || orr > H - 2) return null;
+      const it = [[oc, orr, ch]], pr = two ? n0.concat([p1, +p2.toFixed(3)]) : n0.concat([p1]);
+      // the arc after the orb with nothing to land on: the candidate heights and where the arc comes down to each
+      const fly = run(render({ pillars: base.pillars, items: it }, e), pr), path = after(fly, p2, uN); if (path.length < 4) return null;
+      let top = -1e9, ti = 0; path.forEach((q, i) => { if (q[1] > top) { top = q[1]; ti = i; } });
+      const lu = loc(at[1], uN);   // the cube's local row (new frame) at the orb
+      const want = blue ? [2, 3, 1, 4] : (rep && rep.k != null ? [rep.k] : two ? [3, 2, 4, 1] : [2, 1, 3, 0]);
+      for (const K of want) { const hl = blue ? Math.round(lu) - K - 1 : h + K; if (hl < 0 || hl > HMAX || hl + 1 > top - 0.3) continue;
+        // the column where the falling arc (local) reaches hl + 1.6: the platform starts at or before it, after the arc rose past hl + 1.4
+        const down = path.slice(ti).find(q => q[1] <= hl + 1.6), upAt = path.find(q => q[1] >= hl + 1.4); if (!down || !upAt) continue;
+        for (const s of [Math.floor(down[0]) - 1, Math.floor(down[0]), Math.floor(down[0]) - 2, Math.floor(down[0]) + 1]) { if (s < Math.max(e + 1, Math.ceil(upAt[0]) + 1)) continue;
+          const nw = { a: s, b: s + 6, h: hl, ud: uN }, ex = { pillars: base.pillars.concat([nw]), items: it, side: sideFor(e, s, blue ? "b" : u ? "u" : "n") };
+          const ok = check(ex, pr, s + 2, s - 1, hl, uN); if (ok) return { pillar: { a: s, h: hl, ud: uN }, edge: e, items: it, presses: pr, land: ok.L, h: hl, newUd: uN, k: K, gap: [e, s], flipSide: blue }; } }
+      return null; }
+    // a gravity portal on the way: the jump over a pit goes through it (G up, N back); no press of its own
+    if (a === "portal") { const e = Math.ceil(p + 0.6), uN = !u, ch = u ? "N" : "G";
+      const p1 = +p.toFixed(3), base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, free = run(render(base, e), n0.concat([p1]));
+      const fp = after(free, p1, u); let ap = fp[0]; for (const q of fp) if (q[1] > ap[1]) ap = q;   // the apex
+      const pc = Math.round(ap[0]), pr0 = Math.round(act(ap[1], u)); const it = [-1, 0, 1].map(dr => [pc, pr0 + dr, ch]);
+      if (pr0 < 2 || pr0 > H - 3) return null;
+      const fly = run(render({ pillars: base.pillars, items: it }, e), n0.concat([p1])), path = after(fly, pc, uN); if (path.length < 4) return null;
+      const lu = loc(ap[1], uN);
+      for (const K of [2, 3, 1, 4]) { const hl = Math.round(lu) - K - 1; if (hl < 0 || hl > HMAX) continue;
+        const down = path.find(q => q[1] <= hl + 1.6); if (!down) continue;
+        for (const s of [Math.floor(down[0]) - 1, Math.floor(down[0]), Math.floor(down[0]) + 1]) { if (s <= pc) continue;
+          const nw = { a: s, b: s + 6, h: hl, ud: uN }, ex = { pillars: base.pillars.concat([nw]), items: it, side: sideFor(e, s, "b") }, pr = n0.concat([p1]);
+          const ok = check(ex, pr, s + 2, s - 1, hl, uN); if (ok) return { pillar: { a: s, h: hl, ud: uN }, edge: e, items: it, presses: pr, land: ok.L, h: hl, newUd: uN, k: K, gap: [e, s], flipSide: true }; } }
+      return null; }
+    return null;
+  }
+  // a walk-off a row or two down between two clicks (no click)
+  function fall(e) { const K = R.pick([1, 1, 2]); if (h - K < 0) return null;
+    for (const s of [e + 1, e + 2, e]) { const nw = { a: s, b: s + 6, h: h - K, ud: ud }, ex = { pillars: [{ a: cur.a, b: e, h, ud }, nw] };
+      const map = render(ex, s + 6), res = run(map, presses); if (!alive(res, s + 2)) continue; const L = landed(res, e - 1, h - K, ud); if (L == null) continue;
+      return { pillar: { a: s, h: h - K, ud }, edge: e, land: L, h: h - K, gap: [e, s] }; }
+    return null; }
+  function commit(pl, a) {
+    if (pl.edge != null) { pillars.push(Object.assign({}, cur, { b: pl.edge })); cur = Object.assign({ b: null }, pl.pillar); }
+    if (pl.gap) for (let c = pl.gap[0]; c < Math.min(W, pl.gap[1]); c++) side[c] = pl.flipSide ? "b" : ud ? "u" : "n";
+    if (pl.items) items.push(...pl.items);
+    if (pl.presses) presses.splice(0, presses.length, ...pl.presses);
+    if (pl.newUd != null && pl.newUd !== ud) { for (let c = Math.max(0, pl.gap ? pl.gap[1] : 0); c < W; c++) side[c] = pl.newUd ? "u" : "n"; }
+    ud = pl.newUd ?? ud; h = pl.h; land = pl.land;
+    actions.push(Object.assign({ a, at: +(pl.presses ? pl.presses[pl.presses.length - 1] : pl.land).toFixed(2), h, ud }, pl.k != null ? { k: pl.k } : {}, pl.n ? { n: pl.n } : {}));
+    steps.push({ a, at: actions[actions.length - 1].at, map: render({}, null, Math.min(W, Math.ceil(land) + 2)), presses: presses.slice() });
+  }
+
+  const TRIES = {}, GOT = {}; let udFrom = 0, runN = 0, last = null, lastPl = null, x = SG.ctx(o, 12).onBeat(4 + R() * 1.5, 3.2), flips = 0;
+  while (x < W - 9) {
+    // the way out is upright: upside down near the end, only flips back
+    const late = ud && x > W - 22;
+    if (!late && !ud ? R.chance(mixd(FALL[0], FALL[1])) && x - land > 4 : false) { const e = Math.ceil(land + 1.5 + R() * Math.max(0, x - land - 3.5));
+      if (e < x - 2) { const f = fall(e); if (f) { commit(f, "fall"); if (x - land < 1.2) x = onBeat(land + 1.2, land + 1); } } }
+    let names = Object.keys(MENU).filter(a => !(late && !["flip", "jflip", "portal"].includes(a)));
+    if (!ud && x > W - 24) names = names.filter(a => !["flip", "jflip", "portal"].includes(a));   // no flip with no room to come back
+    // the order to try them: a repeat of the last first (a motif), else drawn by weight (the last one weighted down)
+    const order = []; if (last && names.includes(last) && !GRAV_ACTS.has(last) && R.chance(REPEAT)) order.push(last);
+    // upside down, the way back (a flip) is weighted up the longer it lasts, so the reversed stretch is a stretch, not the rest
+    const back = ud ? 1 + Math.max(0, x - udFrom - 12) / 8 : 1;
+    const pool = names.filter(a => !order.includes(a)).map(a => ({ a, w: Math.max(0.001, MENU[a][0] + (MENU[a][1] - MENU[a][0]) * Math.min(1, d)) * (a === last ? NO_REPEAT : 1) * (GRAV_ACTS.has(a) ? (ud ? Math.max(0.3, GRAV(d)) * back : GRAV(d)) : 1) }))
+      .filter(q => !(GRAV_ACTS.has(q.a) && q.w <= 0.001 && !ud));
+    while (pool.length) { let t = R() * pool.reduce((s, q) => s + q.w, 0), i = 0; for (; i < pool.length - 1; i++) { t -= pool[i].w; if (t <= 0) break; } order.push(pool.splice(i, 1)[0].a); }
+    let done = false;
+    for (const a of order) { if (a === last && runN >= 3) continue; const pl = attempt(a, x, a === last ? lastPl : null); TRIES[a] = (TRIES[a] || 0) + 1; if (!pl) continue; GOT[a] = (GOT[a] || 0) + 1;
+      runN = a === last ? runN + 1 : 1;
+      if (pl.newUd && !ud) udFrom = x; commit(pl, a); if (pl.newUd !== undefined && pl.flipSide) flips++; last = a; lastPl = pl; done = true; break; }
+    const prev = presses.length ? presses[presses.length - 1] : x;
+    x = done ? onBeat(Math.max(prev + gapS() * CPS, land + 0.9), land + 0.7) : onBeat(x + 1, x + 0.5);
+  }
+  // the rest of the piece: the platform goes on to the end; upside down still (no flip found) -> the piece fails its check
+  const map = render({ pillars: [Object.assign({}, cur, { b: W })] }, null), fin = run(map, presses);
+  if (process.env.STEPDBG) console.error("tries", JSON.stringify(TRIES), "got", JSON.stringify(GOT));
+  return { map, mode: "cube", presses, path: fin.path, actions, steps, flips, ud, stepOk: !!fin.ok };
+}
+
+SG.GEN.stepcube = stepcube;
+if (!SG.KEYS.includes("stepcube")) SG.KEYS.push("stepcube");
+if (SG.CONCEPT) SG.CONCEPT.stepcube = "click by click: the cube's platform, each click a jump / orb / flip / portal drawn by tier, placed by the real physics";
+module.exports = { stepcube, MENU };
+
+if (require.main === module) {
+  const a = process.argv.slice(2), arg = (k, dflt) => { const i = a.indexOf("--" + k); return i < 0 ? dflt : a[i + 1]; };
+  if (a[0] === "show") { const t0 = Date.now();
+    const z = SG.make("stepcube", { tier: arg("tier", "hard"), seed: +arg("seed", 1), cols: +arg("cols", 64), bpm: arg("bpm") ? +arg("bpm") : undefined });
+    console.log(`planOk ${z.planOk}  presses ${z.presses.length}  ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    console.log("actions:", (z.actions || []).map(q => `${q.a}@${q.at}${q.k != null ? " k" + q.k : ""}${q.n ? " n" + q.n : ""}${q.ud ? " (ud)" : ""}`).join(", "));
+    console.log(z.map.join("\n"));
+    if (a.includes("--steps")) for (const s of z.steps || []) console.log(`\n-- ${s.a} @ ${s.at}\n` + s.map.join("\n"));
+  } else if (a[0] === "sweep") { const tiers = arg("tiers", "normal,hard,insane").split(","), N = +arg("seeds", 6);
+    for (const t of tiers) { let ok = 0, n = 0; const cnt = {}; let ms = 0;
+      for (let s = 1; s <= N; s++) { const t0 = Date.now(); const z = SG.make("stepcube", { tier: t, seed: s, cols: 64 }); ms += Date.now() - t0; n++; if (z.planOk) ok++;
+        for (const q of z.actions || []) cnt[q.a] = (cnt[q.a] || 0) + 1; }
+      console.log(`${t}: ${ok}/${n} clear, ${(ms / n / 1000).toFixed(1)} s a piece, actions ${JSON.stringify(cnt)}`); }
+  } else console.log("usage: node tools/stepgen.js show [--tier T] [--seed N] [--cols C] [--bpm B] [--steps] | sweep [--tiers ...] [--seeds N]");
+}

@@ -107,15 +107,40 @@ function piece(type, tier, o) { if (o.cols0 == null) o.cols0 = o.cols;
   return out;
 }
 
+// CLICK-BY-CLICK PIECES (tools/stepgen.js, Evgeni 2026-12-08): one stage per click -- the piece as far as it is built after that
+// click, what the click chose and why it stayed (the real physics placed it and checked its window) -- then the piece as make()
+// hands it on (checked, forced, blockers)
+const ACT = (q) => { const k = q.k, n = q.n, rows = v => `${v} row${v === 1 ? "" : "s"}`, ud = q.ud ? " (upside down now)" : "";
+  return ({ spike: `a jump over ${n} spike${n > 1 ? "s" : ""}`, up: `a jump up ${rows(k)}`, down: k ? `a jump over a pit, ${rows(k)} down` : "a jump over a pit",
+    orb: `a walk off the edge into a yellow orb, landing ${k ? rows(k) + " up" : "at the same height"}`, jorb: `a jump, then a yellow orb in the air, landing ${rows(k)} up`,
+    flip: "a walk off the edge into a blue orb: gravity flips", jflip: "a jump, then a blue orb in the air: gravity flips",
+    portal: "a jump through a gravity portal in its arc (the portal needs no click of its own)", fall: `the platform drops ${rows(k || 1)} (no click)` })[q.a] + ud; };
+function stepPiece(type, tier, o) { const t0 = Date.now(), nm = `click by click (${tier})`, out = [];
+  require("./stepgen.js");
+  const G = Object.assign(gopts(type, tier, o.seed || 11, o), { orbs: 0 });
+  const z = quiet(() => SG.make(type, G)), W = z.map[0].length, steps = z.steps || [];
+  steps.forEach((s, i) => { const e = asEntry(type, { map: s.map, presses: s.presses, mode: "cube" }), q = z.actions[i];
+    out.push({ name: `${nm} · click ${i + 1}: ${q.a}`, level: e.level, events: e.events, x0: e.x0, W, lines: beatLines(e.x0, W, o.bpm),
+      about: `${i + 1} of ${steps.length}. At column ${q.at}: ${ACT(q)}. Drawn from the ${tier} menu, then placed by the real physics: the landing platform under the real arc, the orb where the cube really is at the press; kept because the press clears, the press moved by the tier's window still clears, and without the press the cube dies. The piece ends here for now (nothing built past it).` }); });
+  const e = asEntry(type, z), mix = {}; for (const q of z.actions) mix[q.a] = (mix[q.a] || 0) + 1;
+  out.push({ name: `${nm} · done: checked + blockers`, level: e.level, events: e.events, x0: e.x0, W, lines: beatLines(e.x0, W, o.bpm),
+    about: `The whole piece: ${z.presses.length} clicks, ${Object.entries(mix).map(([k, v]) => v + " " + k).join(", ")}; ${z.flips || 0} gravity changes. Then what make() does to every piece: replayed (${z.planOk ? "it clears" : "it DIES"}), forced (a hazard where a held or missing press still lives) and blockers by tier. No orbs added after: they were all chosen on the way.` });
+  out.forEach(q => { q.group = nm; q.fit = "all"; q.bands = [{ x0: q.x0, x1: q.x0 + q.W * 30, label: "the piece", color: "#3dffb0" }]; delete q.x0; delete q.W; });
+  console.log(`${nm}: ${out.length} stages, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  return out; }
+
 if (require.main === module) {
   const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i < 0 ? d : a[i + 1]; };
   const o = { cols: +opt("--cols", 48), seeds: +opt("--seeds", 6), bpm: +opt("--bpm", 130) };
   const out = path.resolve(opt("--out", path.join(__dirname, "..", "local", "genstages")));
   const pieces = opt("--pieces", "fly:harder:64,closecube:hard,ball:harder,flappy:harder,my-mwz7nxue:hard").split(",").map(s => s.split(":"));
   fs.mkdirSync(out, { recursive: true }); const all = [];
-  for (const [type, tier, cols] of pieces) { all.push(...piece(type, tier || "hard", Object.assign({}, o, { cols: +cols || o.cols }))); fs.writeFileSync(path.join(out, "stages.json"), JSON.stringify(all)); }
+  const kept = []; if (a.includes("--keep") && fs.existsSync(path.join(out, "stages.json"))) kept.push(...JSON.parse(fs.readFileSync(path.join(out, "stages.json"), "utf8")).filter(e => !/^click by click/.test(e.group || "")));
+  for (const [type, tier, cols] of pieces) { if (/^step/.test(type)) { all.push(...stepPiece(type, tier || "hard", Object.assign({}, o, { cols: +cols || 64 }))); fs.writeFileSync(path.join(out, "stages.json"), JSON.stringify(all)); continue; }
+    all.push(...piece(type, tier || "hard", Object.assign({}, o, { cols: +cols || o.cols }))); fs.writeFileSync(path.join(out, "stages.json"), JSON.stringify(all)); }
+  all.push(...kept); fs.writeFileSync(path.join(out, "stages.json"), JSON.stringify(all));
   const LP = require("./layoutpage.js"), r = LP.build(all, { out: path.join(out, "page"), key: "genstages", title: "How a layout gets built",
     description: "Generated layout pieces stepped through the generator's stages (plan, built, checked + forced, blockers + orbs, timing knob, thrown vs kept seed), in the shared layout player." });
   console.log(`${all.length} entries -> ${r.out}`);
 }
-module.exports = { piece, gopts, asEntry };
+module.exports = { piece, stepPiece, gopts, asEntry };

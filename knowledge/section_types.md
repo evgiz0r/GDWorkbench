@@ -1298,3 +1298,35 @@ That is the next step (gen issues g057-g060).
 
 Next (Evgeni 2026-12-02, queued after the orbs): MINI as a modifier like a speed change, not a mode -- most layouts still play
 in mini, harder (the wave's pattern may differ); a knob on the existing generators with a tier step and sim checks.
+
+## Click by click (tools/stepgen.js, 2026-12-08)
+
+Evgeni (2026-12-08, with a sketch): "we don't build the full layout of a section. We actually build click by click ... we are in a
+platform of the cube. So this is like the basic play of the section, and we jump. Then we have another jump ... we now have options
+what to choose to do our jump. We can choose a yellow orb ... a blue orb ... and we continue in reverse mode or just another jump ...
+we get the continuation of our section either shifted or reversed and shifted up or down." Also: portals "along the way, even without
+a click"; the option odds are a balance knob ("how wacky it gets depends on the probabilities"); aesthetics (symmetry, repeats) built
+into the patterns; patching after only for timings and secret ways. Scope: non-flying modes first.
+
+Today's generators plan a whole motif and then fit things in (orbs and most gravity are post-passes: `orbClicks`, `gravPairs`).
+`GEN.stepcube` instead keeps a state (column, platform height, gravity) and at each click slot (beat, tier pace) draws an action:
+
+| action | what | clicks |
+|---|---|---|
+| spike | a jump over 1-3 spikes on the platform (the base play) | 1 |
+| up / down | a jump onto a platform 1-2 rows up / over a pit 0-3 rows down | 1 |
+| orb | walk off the edge into a yellow orb, land 0-3 rows up | 1 |
+| jorb | a jump, then a yellow orb in the air, land 1-4 rows up | 2 |
+| flip / jflip | the same with a blue orb: the section goes on upside down on a ceiling | 1 / 2 |
+| portal | a gravity portal (G / N) in the jump's arc: no click of its own | 1 |
+| fall | the platform walks off 1-2 rows down between clicks | 0 |
+
+Each is placed by the real physics on the piece so far (everything not yet built is a spike pit both ways): the landing platform
+under the real arc, the orb where the cube really is at the press; kept only if the press clears, the press moved by the tier's
+window (DELTA, 0.5 -> 0.25 columns each side) still lands, and the run without any one of its presses dies. Odds `MENU` by tier,
+gravity actions times GRAV(d) (none at easy, few at normal), a repeat of the last action (same sizes) 35% for motifs, at most 3 alike,
+the way back from upside down weighted up the longer it lasts, upright by the end. Platforms over 4 rows float as 3-row slabs.
+
+First numbers (cloud, 64 columns, 6 seeds each): normal / hard / insane 6 / 6 clear each, 1-2 s a piece. make() then forces and
+adds blockers as for any piece; orbClicks, hazPattern and udCeiling are skipped (`r.steps`). Open: ball / robot / spider in the same
+mode (flip = the ball's click), the page bundle (genlab), tier calibration (no tier_calib row yet), symmetry beyond repeats.
