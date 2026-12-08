@@ -298,6 +298,10 @@ function snapStep(sn, T, x, y) { const on = []; for (let c = Math.ceil((x - 45) 
         const tx = cx + sn.d, nx = Math.abs(tx - x) > mx ? x + Math.sign(tx - x) * mx : tx; sn.off += nx - x; x = nx; } }
     sn.ref = { c, top: T[c] }; sn.d = x - cx; }
   return x; }
+// SAW_PAD: the planner's arc runs within ~1-2 units of the real sim's, so a press planned to graze a saw by under that dies in
+// the real replay (GDLM 110 v9: the stair path's own plan died on its guard saw in 8 of 12 seeds at 132 columns, so no
+// plan-based pass -- prejump closing, the timing knob -- ever ran on it). Circles keep this much room.
+const SAW_PAD = +(typeof process !== "undefined" && process.env && process.env.GDLM_SAWPAD || 3);
 function cubeTry(T, haz, c0, p, c1, sn0) { const sn = sn0 ? { ref: sn0.ref, d: sn0.d, off: sn0.off } : null, off0 = sn ? sn.off : 0;
   if (p != null && p * 30 + off0 < c0 * 30 - 1e-6) return { ok: false, why: "in the air" };   // c0: where it last landed
   let x = c0 * 30, y = 0, vy = 0, on = true, jumped = false, land = null, n = 0, snL = null;
@@ -313,7 +317,7 @@ function cubeTry(T, haz, c0, p, c1, sn0) { const sn = sn0 ? { ref: sn0.ref, d: s
     if (on && sn) x = snapStep(sn, T, x, y);
     if (on && jumped && land == null) { land = x / 30; if (sn) snL = { ref: sn.ref, d: sn.d, off: sn.off }; }
     if (y < -60) return { ok: false, why: "pit" };
-    for (const h of haz) if (h.r ? (x - h.cx) ** 2 + (y + 15 - h.cy) ** 2 < (15 + h.r) ** 2 : x + 15 > h.x0 && x - 15 < h.x1 && y + 30 > h.y0 && y < h.y1) return { ok: false, why: "hazard" }; }
+    for (const h of haz) if (h.r ? (x - h.cx) ** 2 + (y + 15 - h.cy) ** 2 < (15 + h.r + SAW_PAD) ** 2 : x + 15 > h.x0 && x - 15 < h.x1 && y + 30 > h.y0 && y < h.y1) return { ok: false, why: "hazard" }; }
   if (p != null && !jumped) return { ok: false, why: "no jump" };
   return { ok: true, land, sn: snL, end: sn }; }
 // does a held button (a jump the moment it lands, again and again, from c0) get past c1 alive?
@@ -1463,7 +1467,13 @@ function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } =
           // jump at the landing rises into it, so the press comes once the cube has walked past it (GX columns in) and the window
           // runs from there to the block's edge -- its width set by the block's width by tier (WAYW: 3 columns easy / normal,
           // 2 hard / harder, 1-2 insane, 1 extreme; measured with tools/freeclicks.js). The next column is spaced for that press.
-          const xp = Math.max(ell + PD, GX); while (xp + L - (c - prevC) > 1.3) c++; ell = Math.max(-0.3, xp + L - (c - prevC)); }
+          // SPACED FROM THE EDGE (2026-12-07, GDLM 110 v9's opening prejumps): the next column is placed for a press at the far edge of
+          // this block (STAIR_EDGE 1; 0 = the old spacing, from the earliest press GX in). Spaced from the early press, a jump
+          // made late on a wide block rose into the next block's guard saw, so the window ended ~2.7 blocks before the next
+          // block -- a prejump on most hops (tools/genprejump.js, 132 cols, 6 seeds x normal / hard x ud / not: 82 presses -> 6;
+          // free clicks 10-16% -> 2-4%; windows after the knob: normal median 204 -> 163 ms, hard 204 -> 138 ms).
+          const xp0 = Math.max(ell + PD, GX), Aw = ways.length ? ways[ways.length - 1].e - prevC + 1 : 1, xp = Math.max(xp0, xp0 + STAIR_EDGE * (Aw - 0.3 - xp0));
+          while (xp + L - (c - prevC) > 1.3) c++; ell = Math.max(-0.3, xp + L - (c - prevC)); }
         else { while (ell + PD + L - (c - prevC) > 1.3) c++;   // out of reach 3 on: the column goes on until a press PD after the landing lands on it
           ell = Math.max(-0.3, ell + PD + L - (c - prevC)); } } }
     if (c > lastC + 2) break;
@@ -2742,7 +2752,8 @@ function hazGaps(key, r, LC2, speed = 1) {
       if (placed) break; }
     if (!placed) break; }
   if (added) { r.hazGaps = added; if (c0.path) r.path = c0.path; } }
-const TIGHT_REL = 0.6, TIGHT_TIER = 0.75;
+const STAIR_EDGE = +(ENV.GDLM_STAIREDGE ?? 1);
+const TIGHT_REL = 0.6, TIGHT_TIER = 0.75, MOUNTED = "^vijmn";   // hazards that stand on / hang under a block
 // the solid cells joined to (c, y), or null past `max` cells (a platform, not a blocker)
 function blob(map, c, y, max = 4) { const H = map.length, W = map[0].length, out = [], seen = new Set([c + "," + y]), st = [[c, y]];
   while (st.length) { const [x, yy] = st.pop(); out.push([x, yy]); if (out.length > max) return null;
@@ -2769,9 +2780,12 @@ function tightPass(key, r, LC, targetMs, speed = 1) {
         else if (ch === "#") { const cells = blob(r.map, c, y); if (cells && !cells.some(([bc, by]) => plan.some(([px, py]) => px > bc - 0.45 && px < bc + 1.45 && py > by - 0.55 && py < by + 1.55)))
           cand.push({ c, y, ch, cells, d: Math.hypot(c + 0.5 - dx0, y + 0.5 - dy0) }); } }   // a small free block (a blocker, a roof) the plan never touches: out, never off the grid
       cand.sort((a, b) => a.d - b.d); const seenB = new Set();
-      for (const { c, y, cells } of cand.slice(0, 4)) { const k0 = c + "," + y, o0 = (r.offsets || {})[k0] || [0, 0];
+      for (const { c, y, ch, cells } of cand.slice(0, 4)) { const k0 = c + "," + y, o0 = (r.offsets || {})[k0] || [0, 0];
         if (cells) { const kb = cells.map(x => x.join(",")).sort().join(";"); if (seenB.has(kb)) continue; seenB.add(kb); }
-        const tries = cells ? [null] : [[-sg * 6, 0], [-sg * 12, 0], [0, (dy0 > y + 0.5 ? -1 : 1) * 8], [-sg * 12, (dy0 > y + 0.5 ? -1 : 1) * 8], null];
+        // a spike standing on a block or hanging under one keeps its base: no move up / down (two +8 rounds once pushed a hanging
+        // spike 16 into its block, GDLM 110 v9 block 852.7 "floating spike") and at most 12 sideways in all, so it stays over its cell
+        const mounted = MOUNTED.includes(ch), tries = (cells ? [null] : [[-sg * 6, 0], [-sg * 12, 0], [0, (dy0 > y + 0.5 ? -1 : 1) * 8], [-sg * 12, (dy0 > y + 0.5 ? -1 : 1) * 8], null])
+          .filter(t => !t || !mounted || (t[1] === 0 && Math.abs(o0[0] + t[0]) <= 12));
         for (const t of tries) { let map = r.map, o = r.offsets || {};
           if (t) o = Object.assign({}, o, { [k0]: [o0[0] + t[0], o0[1] + t[1]] });
           else { map = map.slice(); o = Object.assign({}, o); for (const [cc, yy] of cells || [[c, y]]) { const li = H - 1 - yy; map[li] = map[li].slice(0, cc) + "." + map[li].slice(cc + 1); delete o[cc + "," + yy];
