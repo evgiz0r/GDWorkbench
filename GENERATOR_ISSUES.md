@@ -162,27 +162,29 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 129. [play-test] g124-rkb -- 1: 1 report(s) (g124-rkb), 0 not fixed at the source; GDLM 110 hellgate 90 v5
 130. [play-test] join -- 1: 1 report(s) (g125-ke8), 0 not fixed at the source; GDLM 110 hellgate 90 v7
 131. [play-test] floating spike -- 1: 1 report(s) (g129-vf2), 0 not fixed at the source; GDLM 110 hellgate 90 v9
-132. [thrown] tight -- 1: 10% of 27318 seeds; my-mwz1s7po 20%, fly 49%, my-mwz1637w 14%
-133. [thrown] seam in -- 0.9: 9% of 27318 seeds; my-mwzejbmf 18%, wave 14%, my-mwz7nxue 16%
-134. [thrown] flies around -- 0.7: 7% of 27318 seeds; my-mwzejbmf 32%, opencube 48%, wave 4%
-135. [thrown] top hug -- 0.6: 6% of 27318 seeds; wave 22%, flappy 14%, fly 19%
-136. [thrown] lazy slide -- 0.5: 5% of 27318 seeds; my-mwz1s7po 21%, fly 56%, flappy 2%
-137. [thrown] needs floating -- 0.5: 5% of 27318 seeds; my-mwz1s7po 34%, flappy 2%, staircase 2%
-138. [thrown] needs deadend -- 0.4: 4% of 27318 seeds; flappy 16%, my-mwz7nxue 14%, my-mwzejbmf 8%
-139. [thrown] flat flight -- 0.4: 4% of 27318 seeds; fly 42%, flappy 15%, my-mwz1s7po 6%
-140. [thrown] floor ride -- 0.3: 3% of 27318 seeds; flappy 18%, my-mwz1s7po 13%, fly 2%
-141. [thrown] facing spikes -- 0.2: 2% of 27318 seeds; my-mwz1637w 7%, my-mwz7nxue 8%, ball 6%
-142. [thrown] slide blocked -- 0.2: 2% of 27318 seeds; my-mwz1s7po 9%, fly 18%, flappy 6%
-143. [thrown] narrow corridor -- 0.2: 2% of 27318 seeds; wave 18%
-144. [thrown] needs drops -- 0.1: 1% of 27318 seeds; my-mwz1637w 7%, my-mwzejbmf 2%, staircase 0%
-145. [thrown] needs landskip -- 0.1: 1% of 27318 seeds; my-mwz1637w 11%, closecube 1%, staircase 1%
-146. [thrown] needs portalflat -- 0.1: 1% of 27318 seeds; my-mwz1s7po 3%, my-mwzejbmf 1%, my-mwz8kaem 1%
-147. [thrown] too hard -- 0.1: 1% of 27318 seeds; my-mwz1s7po 5%
-148. [thrown] fail -- 0: 0% of 27318 seeds; my-mwz1s7po 2%, my-mwz1637w 1%, wave 0%
-149. [thrown] spam -- 0: 0% of 27318 seeds; flappy 3%, fly 2%, wave 0%
-150. [thrown] empty corridor -- 0: 0% of 27318 seeds; fly 0%
+132. [play-test] g132-s9o -- 1: 1 report(s) (g132-s9o), 0 not fixed at the source; GDLM 110
+133. [play-test] g133-fif -- 1: 1 report(s) (g133-fif), 0 not fixed at the source; GDLM 110
+134. [thrown] tight -- 1: 10% of 27318 seeds; my-mwz1s7po 20%, fly 49%, my-mwz1637w 14%
+135. [thrown] seam in -- 0.9: 9% of 27318 seeds; my-mwzejbmf 18%, wave 14%, my-mwz7nxue 16%
+136. [thrown] flies around -- 0.7: 7% of 27318 seeds; my-mwzejbmf 32%, opencube 48%, wave 4%
+137. [thrown] top hug -- 0.6: 6% of 27318 seeds; wave 22%, flappy 14%, fly 19%
+138. [thrown] lazy slide -- 0.5: 5% of 27318 seeds; my-mwz1s7po 21%, fly 56%, flappy 2%
+139. [thrown] needs floating -- 0.5: 5% of 27318 seeds; my-mwz1s7po 34%, flappy 2%, staircase 2%
+140. [thrown] needs deadend -- 0.4: 4% of 27318 seeds; flappy 16%, my-mwz7nxue 14%, my-mwzejbmf 8%
+141. [thrown] flat flight -- 0.4: 4% of 27318 seeds; fly 42%, flappy 15%, my-mwz1s7po 6%
+142. [thrown] floor ride -- 0.3: 3% of 27318 seeds; flappy 18%, my-mwz1s7po 13%, fly 2%
+143. [thrown] facing spikes -- 0.2: 2% of 27318 seeds; my-mwz1637w 7%, my-mwz7nxue 8%, ball 6%
+144. [thrown] slide blocked -- 0.2: 2% of 27318 seeds; my-mwz1s7po 9%, fly 18%, flappy 6%
+145. [thrown] narrow corridor -- 0.2: 2% of 27318 seeds; wave 18%
+146. [thrown] needs drops -- 0.1: 1% of 27318 seeds; my-mwz1637w 7%, my-mwzejbmf 2%, staircase 0%
+147. [thrown] needs landskip -- 0.1: 1% of 27318 seeds; my-mwz1637w 11%, closecube 1%, staircase 1%
+148. [thrown] needs portalflat -- 0.1: 1% of 27318 seeds; my-mwz1s7po 3%, my-mwzejbmf 1%, my-mwz8kaem 1%
+149. [thrown] too hard -- 0.1: 1% of 27318 seeds; my-mwz1s7po 5%
+150. [thrown] fail -- 0: 0% of 27318 seeds; my-mwz1s7po 2%, my-mwz1637w 1%, wave 0%
+151. [thrown] spam -- 0: 0% of 27318 seeds; flappy 3%, fly 2%, wave 0%
+152. [thrown] empty corridor -- 0: 0% of 27318 seeds; fly 0%
 ```
-(2026-12-07 21:02 UTC, `node tools/genissues.js write`)
+(2026-12-08 16:34 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)
@@ -936,3 +938,20 @@ stair path, 170.7 at the ball entry, 925.9 in the 2x ball) and a floating spike 
   closing; the 7.6-block one sits at the s6 -> s7 join); the stair path windows under target (a wider landing block, or a guard
   that stops the landing jump only); busy wave / spider against a sparse flappy ufo at the same tier (g131); unfair floor at the
   cube-ud -> ball join (g125).
+
+## Hellgate v10: PR 607's follow-ups (2026-12-08)
+
+- **g132, stair path prejumps back in the level (v9 1, v10 5 in s0).** With STAIR_EDGE a late press walks off the wide block and
+  lands on a lattice block the plan never stands on, then dies ~1.7 blocks on (the sightread limit is 1.5). closePrejumps had no
+  try for it. Now it also tries a mounted spike where a walk-off lands next to a guard saw, and taking out that wrong lattice block
+  (a blob of up to 3 cells the plan never uses, with the hazards on its play side), up to 8 rounds; its spikes never point into a
+  block 1-2 rows on. And typebuild's polish keeps "spikes pointing into a platform" when taking them out brings prejumps back
+  (it took the closer's spikes out). Raw plans, stair path at tier 0: 4 prejumps in 5 seeds -> 0 in 12; normal 3 -> 0; hard 0.
+  GDLM 110 s0 (seed 10404) in the level: 5 -> 2 (both 1.7 blocks on the human route, which the raw-plan sweep does not see).
+- **g133, robot -> ball join dead at block ~914 (seeds 10466, 60473, 10462).** Not PR 607: 241251b and all three switches off die
+  the same. The robot's gravity portal is static (STATIC_PORTAL_MODES, PR 597) and stood on the column's foot, while the upside-down
+  robot crosses ~3 rows higher, misses it and falls into the roof's spikes (v9's 60473 passed by luck). typebuild now puts a static
+  portal at the row its section's plan crosses that column (as lib/planreplay.js does; `GDLM_STATICFOOT=1` = the foot). Seed 10466:
+  join check clears; the whole level 139 presses, seeded with 0 local searches.
+- `GDLM_MOUNTED=0` switches PR 607's mounted rule off, like `GDLM_SAWPAD` / `GDLM_STAIREDGE`.
+- **Open:** the 2 human-route prejumps in s0 (a check of the human route inside closePrejumps), ball g130.
