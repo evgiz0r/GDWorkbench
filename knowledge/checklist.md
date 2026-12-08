@@ -233,6 +233,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - [ ] **Clean spike groups**: no overlapping or doubled hazards, no 1-2 column gap inside a group, no
   hazard within 1.5 blocks before a pad. `node tools/clusters.js <level>`. (critiques.md GDLM 44 v13)
 - [ ] **Orbs where the arc already goes**, not grazed at the arc's edge. (design.md; GDLM 44 orb ladder)
+- [ ] **Orbs clearly in the air, not at the floor's height** (Evgeni 2026-12-08 mark: "not a fan of these somewhat on the floor ... better to fall at least a bit"): the cube 1.2+ rows off the standing row of the floor it jumped from (else it reads as standing height and is buffered off the ground), 0.6+ off the landing's. stepgen enforces it as it places orbs and chain links (`AIR`, test `node tests/stepgen.js` "air"); not caught by a tool on built levels yet.
 - [ ] **Jump arrows only on real inputs**, ~1 block above the surface, right at the press (the hazard
   ~0.5 block ahead). Used where a jump can't be read in time (after a drop, after a portal, the first of
   a pattern), consistently, small and softer than the level. `node tools/obstacles.js indicators --file <level>`.

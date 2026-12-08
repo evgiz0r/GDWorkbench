@@ -46,6 +46,7 @@ const REPEAT = 0.35, NO_REPEAT = 0.35;
 // platforms higher than SLAB + 1 rows float as slabs SLAB rows thick (RobTop's small pieces over a hazard floor, CRAFT.md), not
 // towers from the ground
 const SLAB = 3;
+const AIR = 1.2, AIR_LAND = 0.6;   // off the floor it left 1.2+ rows; off the landing's standing row 0.6+   // an orb's cube row this far off the standing row of the floor before and after it (his mark 2026-12-08)
 const GRAV_ACTS = new Set(["flip", "jflip", "portal", "chain"]);
 const GRAV = d => d < 0.3 ? 0 : d < 0.6 ? 0.25 : d < 0.9 ? 0.7 : 1;
 
@@ -209,13 +210,16 @@ function stepcube(o) {
       const base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, free = run(render(base, e), two ? n0.concat([p1]) : n0);
       const at = free.path.find(q => q[0] >= p2 - 0.02); if (!at) return null;
       const oc = Math.floor(p2), orr = Math.round(at[1]); if (orr < 1 || orr > H - 2) return null;
+      // ORBS IN THE AIR (Evgeni 2026-12-08 mark: "not a fan of these somewhat on the floor ... better to fall at least a bit. not the
+      // same height of the floor"): the cube 1.2+ rows off the floor it left (and, below, off the one it lands on)
+      if (Math.abs(loc(at[1], u) - (h + 1)) < AIR) return null;
       const it = [[oc, orr, ch]], pr = two ? n0.concat([p1, +p2.toFixed(3)]) : n0.concat([p1]);
       // the arc after the orb with nothing to land on: the candidate heights and where the arc comes down to each
       const fly = run(render({ pillars: base.pillars, items: it }, e), pr), path = after(fly, p2, uN); if (path.length < 4) return null;
       let top = -1e9, ti = 0; path.forEach((q, i) => { if (q[1] > top) { top = q[1]; ti = i; } });
       const lu = loc(at[1], uN);   // the cube's local row (new frame) at the orb
       const want = blue ? [2, 3, 1, 4] : (rep && rep.k != null ? [rep.k] : two ? [3, 2, 4, 1] : [2, 1, 3, 0]);
-      for (const K of want) { const hl = blue ? Math.round(lu) - K - 1 : h + K; if (hl < 0 || hl > HMAX || hl + 1 > top - 0.3) continue;
+      for (const K of want) { const hl = blue ? Math.round(lu) - K - 1 : h + K; if (hl < 0 || hl > HMAX || hl + 1 > top - 0.3 || Math.abs(lu - (hl + 1)) < AIR_LAND) continue;
         // the column where the falling arc (local) reaches hl + 1.6: the platform starts at or before it, after the arc rose past hl + 1.4
         const down = path.slice(ti).find(q => q[1] <= hl + 1.6), upAt = path.find(q => q[1] >= hl + 1.4); if (!down || !upAt) continue;
         for (const s of [Math.floor(down[0]) - 1, Math.floor(down[0]), Math.floor(down[0]) - 2, Math.floor(down[0]) + 1]) { if (s < Math.max(e + 1, Math.ceil(upAt[0]) + 1)) continue;
@@ -233,20 +237,22 @@ function stepcube(o) {
           const flips = [...spec].filter(c => c !== "Y").length % 2; if (spec[0] !== "G" && !(ud && x0late && !flips)) break; } }
       if (spec[0] === "G") return null;   // a chain opens with a click
       const e = Math.ceil(p + 0.6), base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, pr = n0.concat([+p.toFixed(3)]), it = [];
-      let uC = u, tPrev = p;
+      let uC = u, tPrev = p; const orbYs = [];
       for (const L of spec) {
         const fr = run(render({ pillars: base.pillars, items: it }, e), pr), path = fr.path.filter(q => q[0] > tPrev + 1.1);
         if (!path.length) return null;
         const gap = (d >= 1.1 ? 1.15 : 1.3) + R() * (d >= 1.1 ? 0.6 : 0.9), at = path.find(q => q[0] >= tPrev + gap); if (!at) return null;
         const t = +at[0].toFixed(3), c = Math.floor(t + (L === "G" ? 0.5 : 0)), r = Math.round(at[1]); if (r < 2 || r > H - 3) return null;
         if (it.some(q => Math.abs(q[0] - c) < 2 && Math.abs(q[1] - r) < 2)) return null;
+        if (L !== "G" && Math.abs(loc(at[1], u) - (h + 1)) < AIR) return null;   // an orb clearly in the air, not at the floor's height
+        if (L !== "G") orbYs.push(at[1]);
         if (L === "G") { for (const dr of [-1, 0, 1]) it.push([c, r + dr, uC ? "N" : "G"]); uC = !uC; }
         else { it.push([c, r, L]); pr.push(t); if (L === "B") uC = !uC; }
         tPrev = t; }
       const fly = run(render({ pillars: base.pillars, items: it }, e), pr), path = after(fly, tPrev, uC); if (path.length < 4) return null;
       let top = -1e9, ti = 0; path.forEach((q, i) => { if (q[1] > top) { top = q[1]; ti = i; } });
       const flipped = uC !== u;
-      for (const K of [2, 1, 3, 0, 4]) { const hl = flipped ? Math.round(path[0][1]) - K - 1 : h + K - 1; if (hl < 0 || hl > HMAX || hl + 1 > top - 0.3) continue;
+      for (const K of [2, 1, 3, 0, 4]) { const hl = flipped ? Math.round(path[0][1]) - K - 1 : h + K - 1; if (hl < 0 || hl > HMAX || hl + 1 > top - 0.3 || orbYs.some(y => Math.abs(loc(y, uC) - (hl + 1)) < AIR_LAND)) continue;
         const down = path.slice(ti).find(q => q[1] <= hl + 1.6), upAt = path.find(q => q[1] >= hl + 1.4); if (!down || !upAt) continue;
         for (const s2 of [Math.floor(down[0]) - 1, Math.floor(down[0]), Math.floor(down[0]) - 2, Math.floor(down[0]) + 1]) { if (s2 < Math.max(e + 1, Math.ceil(upAt[0]) + 1, Math.ceil(tPrev) + 1)) continue;
           const nw = { a: s2, b: s2 + 6, h: hl, ud: uC }, ex = { pillars: base.pillars.concat([nw]), items: it, side: sideFor(e, s2, "b") };

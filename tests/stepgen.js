@@ -37,3 +37,11 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
   const ch = z.actions.filter(q => q.chain).map(q => q.chain);
   if (!z.planOk || ch.join() !== "YYY,YBG") { console.error("chains", z.planOk, ch); process.exit(1); }
   console.log("stepgen chain ok"); }
+// orbs in the air: no orb at the standing height of the floor it left
+{ const SG2 = require("../tools/sectiongen.js");
+  const z = SG2.make("stepcube", { tier: "hard", seed: 4, cols: 120, orbs: 0, design: { menu: { jorb: 3, chain: 2 } } });
+  const H = z.map.length, orbs = []; z.map.forEach((l, i) => [...l].forEach((ch, c) => { if (ch === "Y") orbs.push([c, H - 1 - i]); }));
+  const tops = c => { const r = []; for (let y = 0; y < H - 1; y++) if (z.map[H - 1 - y][c] === "#" && z.map[H - 2 - y][c] === ".") r.push(y + 1); return r; };
+  const bad = orbs.filter(([c, r]) => [c - 1, c, c + 1].some(cc => cc >= 0 && tops(cc).some(t => Math.abs(t - r) < 1)));
+  if (!z.planOk || bad.length) { console.error("orb at floor height", z.planOk, JSON.stringify(bad)); process.exit(1); }
+  console.log("stepgen air ok"); }
