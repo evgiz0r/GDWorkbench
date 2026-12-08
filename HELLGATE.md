@@ -191,6 +191,11 @@ published to `link:hellgate90` (newest first, older versions kept, his marks in 
   Bisect (2026-12-08): s0 with GDLM_STAIREDGE=0 -> 0 prejumps in the opening (STAIREDGE causes g132); s6 with
   GDLM_SAWPAD=0 -> the same stuck join at block 922.2 (not the saw pad; MOUNTED or the robot / 2x ball entry next).
   Owner: generator thread (8).
+- v10 (2026-12-08, main 183e8c6 / PR 608): `--section 0,6` in 14 min. 95.7 s, 137 presses, clears; Layout 5.7, taste 81,
+  Insane. Opening prejumps 0 (v9: 1), floating spike gone; one prejump left at block 171 (ball entry, g130). New: tightest
+  press 58 ms (v9 108, not located yet), robot at 84.6 s touches a solid above the view for 0.21 s. Still: unfair floor
+  block 135 (g125), busy wave 33 s / spider 47 s, screenFrame outlines over the play, 6 structure looks.
+  Copies + sheets /mnt/project-files/handoff/gdlm110/v10/.
 Open PRs waiting on his "merge N": 590 (pure brief), 591 (static robot portals), 597 (v3-v5 levels, includes 590 + 591).
 Rebuild plan: after the generator thread lands fixes, merge main into the branch, then
 `GDLM_HEAVY_PRIORITY=high node tools/typebuild.js briefs/110_hellgate_90.types.json --run --jobs 4` (wait in-turn), then
