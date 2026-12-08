@@ -188,6 +188,9 @@ published to `link:hellgate90` (newest first, older versions kept, his marks in 
 - v10 tries (2026-12-08, main 47bf0fd / PR 607), both thrown, v9 kept: `--section 0,6` = dead join robot -> 2x ball at
   block 913.9 (g133, 34 min); `--section 0` alone (2 min) clears but the stair opening has 5 prejumps (v9: 1; g132). Files +
   logs in /mnt/project-files/handoff/gdlm110/v10_rejected/. Next: rebuild s0 / s6 once g132 / g133 are fixed.
+  Bisect (2026-12-08): s0 with GDLM_STAIREDGE=0 -> 0 prejumps in the opening (STAIREDGE causes g132); s6 with
+  GDLM_SAWPAD=0 -> the same stuck join at block 922.2 (not the saw pad; MOUNTED or the robot / 2x ball entry next).
+  Owner: generator thread (8).
 Open PRs waiting on his "merge N": 590 (pure brief), 591 (static robot portals), 597 (v3-v5 levels, includes 590 + 591).
 Rebuild plan: after the generator thread lands fixes, merge main into the branch, then
 `GDLM_HEAVY_PRIORITY=high node tools/typebuild.js briefs/110_hellgate_90.types.json --run --jobs 4` (wait in-turn), then
