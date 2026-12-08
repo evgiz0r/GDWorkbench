@@ -104,6 +104,57 @@ function stepcube(o) {
   // the cube's path after `from` in frame u (local rows)
   const after = (res, from, u) => res.path.filter(q => q[0] >= from).map(([c, y]) => [c, loc(y, u)]);
 
+  // THE ORB'S TIMING, PLANNED (Evgeni 2026-12-08: "orbs are a bit more nuanced ... you have the previous jump as well to aim somewhere
+  // in the orb ... if you can jump into the orb pretty much wherever and click pretty much wherever (or buffer) its pretty easy.
+  // Anytime you cannot just buffer an orb its a difficulty spike"). Two knobs by tier (designer: design.noBuffer, design.aim):
+  //   noBuffer -- the share of orbs where a click held from early (a buffer) dies: the orb wants its own timing
+  //   aim      -- the jump INTO a two-click orb keeps about the tier's window (WINDOW_MS) and no more: a jump that far early / late,
+  //               the orb buffered, dies
+  // Both by a small saw ('s') on the way a buffered / off-aim run goes and the planned run (and its +-delta) does not; kept only
+  // if the plan still passes check(). Returns {items, L, buffer, aimMs, blocks} or null (the candidate is thrown, another tried).
+  const TMS = { easy: 300, normal: 250, hard: 200, harder: 160, insane: 125, extreme: 100 };
+  const tierMs = () => { const ks = Object.keys(TIERN); for (let i = 1; i < ks.length; i++) if (d <= TIERN[ks[i]]) { const a = ks[i - 1], b = ks[i], t = (d - TIERN[a]) / (TIERN[b] - TIERN[a]); return TMS[a] + (TMS[b] - TMS[a]) * t; } return TMS.extreme; };
+  function shapeOrb(ex, pr, upto, lx, hl, uN, two, ok0, check) {
+    const n = pr.length, p2 = pr[n - 1], prev = n > 1 ? pr[n - 2] : null, items0 = ex.items.slice();
+    const bufOf = (q, jp) => { q = q.slice(); const b = Math.max((jp != null ? jp : prev != null ? prev : -9) + 0.3, p2 - 1.0); q[n - 1] = [+b.toFixed(3), +(p2 + 0.2).toFixed(3)]; return q; };
+    const lives = (map, q, tag) => { const r = run(map, q); const L = alive(r, upto) && landed(r, lx, hl, uN) != null;
+      if (process.env.ORBDBG && tag) console.error(tag, JSON.stringify(q.slice(-2)), 'alive', alive(r, upto), 'die', r.dieCol, r.dieRow, r.why, 'landed', landed(r, lx, hl, uN), 'upto', upto, 'lx', lx, 'hl', hl); return L ? r : null; };
+    const noBuf = DS.noBuffer != null ? DS.noBuffer : d < 0.3 ? 0 : d < 0.6 ? 0.15 : d < 0.9 ? 0.35 : d < 1.1 ? 0.55 : 0.7;
+    const hw = (DS.aim != null ? DS.aim : tierMs()) / 2000 * CPS;   // half the aim window, columns
+    const goals = [];   // runs that must die: [name, presses]
+    const wantNoBuf = R.chance(noBuf); if (wantNoBuf) goals.push(["buffer", bufOf(pr)]);
+    if (two && prev != null) for (const sg of [-1, 1]) for (const f of [1.15, 1.6, 2.2]) { const jp = +(prev + sg * hw * f).toFixed(3); const q = pr.slice(); q[n - 2] = jp; goals.push(["aim" + sg, bufOf(q, jp), f]); }
+    let ex2 = Object.assign({}, ex, { items: items0.slice() }), res = ok0, blocks = 0;
+    const planned = [pr].concat([-delta(), delta()].map(dl => { const q = pr.slice(); q[n - 1] = +(q[n - 1] + dl).toFixed(3); return q; }));
+    const shut = new Set();
+    for (const [name, q] of goals) { if (shut.has(name)) continue;
+      let map = render(ex2, Math.ceil(upto) + 1); const v = lives(map, q, 'goal ' + name); if (!v) continue;   // already dies: nothing to do
+      // a cell the variant passes through (its centre within 0.6 of the run) and every planned run stays 1.15+ from (the small saw
+      // kills within ~0.9: half the cube + its radius)
+      const pp = []; for (const pq of planned) for (const pt of run(map, pq).path) pp.push(pt);
+      const cand = []; for (const [c, y] of v.path) { if (c < (prev != null && name !== "buffer" ? prev + 1 : p2 - 1.5) || c > upto) continue; const cc = Math.round(c), rr = Math.round(y);
+        if (rr < 1 || rr > H - 2 || cand.some(z => z[0] === cc && z[1] === rr)) continue; if (map[H - 1 - rr][cc] !== ".") continue;
+        if (Math.hypot(c - cc, y - rr) > 0.6) continue;
+        let dmin = 1e9; for (const [a2, b2] of pp) { const dd = Math.hypot(a2 - cc, b2 - rr); if (dd < dmin) dmin = dd; } if (dmin < 0.85) continue;
+        cand.push([cc, rr, dmin]); }
+      cand.sort((a, b) => b[2] - a[2]);
+      let done = false; if (process.env.ORBDBG) console.error("  cand", JSON.stringify(cand.slice(0, 8)));
+      for (const [cc, rr] of cand.slice(0, 6)) { const tr = Object.assign({}, ex2, { items: ex2.items.concat([[cc, rr, "s"]]) });
+        const m2 = render(tr, Math.ceil(upto) + 1); if (lives(m2, q)) { if (process.env.ORBDBG) console.error("   ", cc, rr, "still lives"); continue; }
+        const ok = check(tr, pr, upto, lx, hl, uN); if (!ok) { if (process.env.ORBDBG) console.error("   ", cc, rr, "plan fails"); continue; }
+        ex2 = tr; res = ok; blocks++; done = true; shut.add(name); break; }
+      if (!done && name === "buffer") return null;   // a no-buffer orb was asked and nothing blocks the buffer: try another landing
+    }
+    const map = render(ex2, Math.ceil(upto) + 1), buffer = !!lives(map, bufOf(pr), 'buffer');
+    // the aim window now (the orb buffered where it can be, else clicked as planned), ms
+    let aimMs = null; if (two && prev != null) { const tryJ = jp => { const q = pr.slice(); q[n - 2] = jp; return lives(map, buffer ? bufOf(q, jp) : q); };
+      const ed = sg => { let k = 0; for (let s2 = 0.04; s2 <= 2; s2 += 0.04) { const jp = +(prev + sg * s2).toFixed(3); if (n > 2 && jp <= pr[n - 3]) break; if (tryJ(jp)) k = s2; else break; } return k; };
+      aimMs = Math.round((ed(-1) + ed(1)) / CPS * 1000); }
+    if (!wantNoBuf && !buffer) return null;   // a bufferable orb was asked and it isn't (an accidental difficulty spike): another landing
+    if (aimMs != null && d >= 0.6 && aimMs > (DS.aim != null ? DS.aim : tierMs()) * (DS.aimSlack || 1.6)) return null;   // the jump into it far freer than the tier: another landing
+    return { items: ex2.items, L: res.L, buffer, aimMs, blocks };
+  }
+
   // try one action at press column p; returns a plan {pillar, items, side, presses, newUd, land, a} or null
   function attempt(a, p, rep) {
     const n0 = presses.slice(), u = ud, keep = (q) => q;
@@ -156,7 +207,9 @@ function stepcube(o) {
         const down = path.slice(ti).find(q => q[1] <= hl + 1.6), upAt = path.find(q => q[1] >= hl + 1.4); if (!down || !upAt) continue;
         for (const s of [Math.floor(down[0]) - 1, Math.floor(down[0]), Math.floor(down[0]) - 2, Math.floor(down[0]) + 1]) { if (s < Math.max(e + 1, Math.ceil(upAt[0]) + 1)) continue;
           const nw = { a: s, b: s + 6, h: hl, ud: uN }, ex = { pillars: base.pillars.concat([nw]), items: it, side: sideFor(e, s, blue ? "b" : u ? "u" : "n") };
-          const ok = check(ex, pr, s + 2, s - 1, hl, uN); if (ok) return { pillar: { a: s, h: hl, ud: uN }, edge: e, items: it, presses: pr, land: ok.L, h: hl, newUd: uN, k: K, gap: [e, s], flipSide: blue }; } }
+          const ok = check(ex, pr, s + 2, s - 1, hl, uN); if (!ok) continue;
+          const sh = shapeOrb(ex, pr, s + 2, s - 1, hl, uN, two, ok, check); if (!sh) continue;
+          return { pillar: { a: s, h: hl, ud: uN }, edge: e, items: sh.items, presses: pr, land: sh.L, h: hl, newUd: uN, k: K, gap: [e, s], flipSide: blue, buffer: sh.buffer, aimMs: sh.aimMs, blocks: sh.blocks }; } }
       return null; }
     // a gravity portal on the way: the jump over a pit goes through it (G up, N back); no press of its own
     if (a === "portal") { const e = Math.ceil(p + 0.6), uN = !u, ch = u ? "N" : "G";
@@ -187,7 +240,7 @@ function stepcube(o) {
     if (pl.presses) presses.splice(0, presses.length, ...pl.presses);
     if (pl.newUd != null && pl.newUd !== ud) { for (let c = Math.max(0, pl.gap ? pl.gap[1] : 0); c < W; c++) side[c] = pl.newUd ? "u" : "n"; }
     ud = pl.newUd ?? ud; h = pl.h; land = pl.land;
-    actions.push(Object.assign({ a, at: +(pl.presses ? pl.presses[pl.presses.length - 1] : pl.land).toFixed(2), h, ud, seg }, pl.k != null ? { k: pl.k } : {}, pl.n ? { n: pl.n } : {}));
+    actions.push(Object.assign({ a, at: +(pl.presses ? pl.presses[pl.presses.length - 1] : pl.land).toFixed(2), h, ud, seg }, pl.k != null ? { k: pl.k } : {}, pl.n ? { n: pl.n } : {}, pl.buffer != null ? { buffer: pl.buffer, aimMs: pl.aimMs, blocks: pl.blocks } : {}));
     steps.push({ a, at: actions[actions.length - 1].at, map: render({}, null, Math.min(W, Math.ceil(land) + 2)), presses: presses.slice() });
   }
 

@@ -137,9 +137,10 @@ function longPiece(o) { const t0 = Date.now(), S = require("./stepgen.js"), plan
   for (const q of z.actions) (by[q.seg] = by[q.seg] || {})[q.a] = ((by[q.seg] || {})[q.a] || 0) + 1;
   const cols = [0, ...plan.map(g => Math.round((g.to <= 1 ? g.to * W : g.to)))], hues = ["#3dffb0", "#ffd23d", "#5fa8ff", "#ff5f7a"];
   const segTxt = plan.map((g, i) => `${g.name} (${g.tier}; ${Object.entries(by[i] || {}).map(([k, v]) => v + " " + k).join(", ") || "none"})`).join(" · ");
+  const orbs = z.actions.filter(q => q.buffer != null).map(q => `col ${q.at} ${q.a}: ${q.buffer ? "bufferable" : "NOT bufferable"}${q.aimMs != null ? `, jump into it ${q.aimMs} ms` : ""}${q.blocks ? `, ${q.blocks} saw${q.blocks > 1 ? "s" : ""} to block` : ""}`);
   const ent = { name: `longer layout · ${o.plan || "long"} plan, seed ${o.seed || 2}`, group: "click by click: a longer layout", fit: "all", level: e.level, events: e.events,
     lines: beatLines(e.x0, W, o.bpm), bands: plan.map((g, i) => ({ x0: e.x0 + cols[i] * 30, x1: e.x0 + cols[i + 1] * 30, label: g.name.split(":")[0], color: hues[i % hues.length] })),
-    about: `One piece, ${(W / (311.58 / 30)).toFixed(0)} s, ${z.presses.length} clicks, built click by click from a designer plan: ${segTxt}. Each part sets its tier and its knobs (which actions, how often a click sits on the beat, repeats, pace, gravity); no joins, the parts flow into each other. ${z.planOk ? "Its planned clicks clear." : "Its planned clicks DIE."}` };
+    about: `One piece, ${(W / (311.58 / 30)).toFixed(0)} s, ${z.presses.length} clicks, built click by click from a designer plan: ${segTxt}. Each part sets its tier and its knobs (which actions, how often a click sits on the beat, repeats, pace, gravity); no joins, the parts flow into each other. ${z.planOk ? "Its planned clicks clear." : "Its planned clicks DIE."} ORB TIMINGS (bufferable = a click held from early takes it; the jump's window with the orb buffered): ${orbs.join("; ") || "none"}.` };
   console.log(`longer layout: ${W} cols, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   return [ent]; }
 

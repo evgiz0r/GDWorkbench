@@ -1337,3 +1337,13 @@ beat: share of clicks snapped to the beat (default 0.6), repeat, fall, pace, gra
 changes tier and design along ONE piece (no joins). `stepgen.PLANS.long` (intro normal on the beat -> orb run hard -> reversed
 harder -> drop insane), `node tools/stepgen.js long [--seed N] [--cols 400]`: 38 s, 67 clicks, clears, 1-2 min to build (every
 check replays from the start: the next speed-up). On the page: `node tools/genstages.js --out <dir> --keep --long`.
+
+**Orb timing: buffer and aim** (Evgeni 2026-12-08: "if you can jump into the orb pretty much wherever and click pretty much wherever
+(or buffer) its pretty easy. Anytime you cannot just buffer an orb its a difficulty spike"). Measured by `tools/stepwin.js` (every
+click's window, SKIP / SPAM, per orb BUFFER = a click held from early takes it, aim = the jump's window into it with the orb
+buffered). First long layout: yellow orbs all bufferable with 170-320 ms aims, blue never bufferable (by accident). Now planned per
+orb (`shapeOrb`): a share by tier must NOT be bufferable (0 easy, 15% normal, 35% hard, 55% harder, 70% insane; designer
+`design.noBuffer`), the rest must be (an accidental no-buffer orb is thrown); at hard+ an orb whose jump-in window is over 1.6x the
+tier's WINDOW_MS is thrown (`design.aim`, `design.aimSlack`); small saws ('s') go where a buffered / off-aim run passes and the
+planned run (+-delta) does not. Long layout after: 6 of 11 orbs not bufferable, aims 140-280 ms past the intro. Open: saws rarely
+separate runs closer than a row (aim stays loose where the arcs nearly coincide); SPAM still clears on ~15% of clicks.
