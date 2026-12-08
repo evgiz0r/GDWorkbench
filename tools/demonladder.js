@@ -109,14 +109,17 @@ function runOne(l) {
   return new Promise(res => {
     const t0 = Date.now();
     const p = spawn(process.execPath, [path.join(__dirname, "difficulty_solve.js"), "c" + l.id, "--max-states", "300000"],
-      { cwd: ROOT, windowsHide: true, env: { ...process.env, GDLM_HEAVY_PRIORITY: prio } });
+      { cwd: ROOT, windowsHide: true, detached: process.platform !== "win32", env: { ...process.env, GDLM_HEAVY_PRIORITY: prio } });
+    // the solve re-runs itself from a pinned copy (tools/heavy.js), so a plain kill stops only the parent and the real
+    // job ran on to the 30 min watchdog (2026-12-08: every "cap 15" run took 30 min): kill the whole tree
+    const killTree = () => { try { if (process.platform === "win32") require("child_process").execFileSync("taskkill", ["/PID", String(p.pid), "/T", "/F"], { windowsHide: true }); else process.kill(-p.pid, "SIGTERM"); } catch (e) { try { p.kill(); } catch (e2) { } } };
     const log = fs.createWriteStream(path.join(OUT, `c${l.id}.log`));
     p.stdout.pipe(log); p.stderr.pipe(log);
     let capped = false, started = null;
     // the cap counts from when the solve holds its slot (the log stops saying "waiting")
     const tick = setInterval(() => {
       if (!started) { const txt = fs.existsSync(log.path) ? fs.readFileSync(log.path, "utf8") : ""; if (!/heavy: waiting/.test(txt.split("\n").slice(-3).join("\n"))) started = Date.now(); }
-      if (started && Date.now() - started > capMin * 60e3) { capped = true; p.kill(); }
+      if (started && Date.now() - started > capMin * 60e3) { capped = true; killTree(); }
     }, 15e3);
     p.on("exit", () => {
       clearInterval(tick);
