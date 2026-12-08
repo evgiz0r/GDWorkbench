@@ -298,6 +298,10 @@ function snapStep(sn, T, x, y) { const on = []; for (let c = Math.ceil((x - 45) 
         const tx = cx + sn.d, nx = Math.abs(tx - x) > mx ? x + Math.sign(tx - x) * mx : tx; sn.off += nx - x; x = nx; } }
     sn.ref = { c, top: T[c] }; sn.d = x - cx; }
   return x; }
+// SAW_PAD: the planner's arc runs within ~1-2 units of the real sim's, so a press planned to graze a saw by under that dies in
+// the real replay (GDLM 110 v9: the stair path's own plan died on its guard saw in 8 of 12 seeds at 132 columns, so no
+// plan-based pass -- prejump closing, the timing knob -- ever ran on it). Circles keep this much room.
+const SAW_PAD = +(typeof process !== "undefined" && process.env && process.env.GDLM_SAWPAD || 3);
 function cubeTry(T, haz, c0, p, c1, sn0) { const sn = sn0 ? { ref: sn0.ref, d: sn0.d, off: sn0.off } : null, off0 = sn ? sn.off : 0;
   if (p != null && p * 30 + off0 < c0 * 30 - 1e-6) return { ok: false, why: "in the air" };   // c0: where it last landed
   let x = c0 * 30, y = 0, vy = 0, on = true, jumped = false, land = null, n = 0, snL = null;
@@ -313,7 +317,7 @@ function cubeTry(T, haz, c0, p, c1, sn0) { const sn = sn0 ? { ref: sn0.ref, d: s
     if (on && sn) x = snapStep(sn, T, x, y);
     if (on && jumped && land == null) { land = x / 30; if (sn) snL = { ref: sn.ref, d: sn.d, off: sn.off }; }
     if (y < -60) return { ok: false, why: "pit" };
-    for (const h of haz) if (h.r ? (x - h.cx) ** 2 + (y + 15 - h.cy) ** 2 < (15 + h.r) ** 2 : x + 15 > h.x0 && x - 15 < h.x1 && y + 30 > h.y0 && y < h.y1) return { ok: false, why: "hazard" }; }
+    for (const h of haz) if (h.r ? (x - h.cx) ** 2 + (y + 15 - h.cy) ** 2 < (15 + h.r + SAW_PAD) ** 2 : x + 15 > h.x0 && x - 15 < h.x1 && y + 30 > h.y0 && y < h.y1) return { ok: false, why: "hazard" }; }
   if (p != null && !jumped) return { ok: false, why: "no jump" };
   return { ok: true, land, sn: snL, end: sn }; }
 // does a held button (a jump the moment it lands, again and again, from c0) get past c1 alive?
@@ -1463,7 +1467,13 @@ function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } =
           // jump at the landing rises into it, so the press comes once the cube has walked past it (GX columns in) and the window
           // runs from there to the block's edge -- its width set by the block's width by tier (WAYW: 3 columns easy / normal,
           // 2 hard / harder, 1-2 insane, 1 extreme; measured with tools/freeclicks.js). The next column is spaced for that press.
-          const xp = Math.max(ell + PD, GX); while (xp + L - (c - prevC) > 1.3) c++; ell = Math.max(-0.3, xp + L - (c - prevC)); }
+          // SPACED FROM THE EDGE (2026-12-07, GDLM 110 v9's opening prejumps): the next column is placed for a press at the far edge of
+          // this block (STAIR_EDGE 1; 0 = the old spacing, from the earliest press GX in). Spaced from the early press, a jump
+          // made late on a wide block rose into the next block's guard saw, so the window ended ~2.7 blocks before the next
+          // block -- a prejump on most hops (tools/genprejump.js, 132 cols, 6 seeds x normal / hard x ud / not: 82 presses -> 6;
+          // free clicks 10-16% -> 2-4%; windows after the knob: normal median 204 -> 163 ms, hard 204 -> 138 ms).
+          const xp0 = Math.max(ell + PD, GX), Aw = ways.length ? ways[ways.length - 1].e - prevC + 1 : 1, xp = Math.max(xp0, xp0 + STAIR_EDGE * (Aw - 0.3 - xp0));
+          while (xp + L - (c - prevC) > 1.3) c++; ell = Math.max(-0.3, xp + L - (c - prevC)); }
         else { while (ell + PD + L - (c - prevC) > 1.3) c++;   // out of reach 3 on: the column goes on until a press PD after the landing lands on it
           ell = Math.max(-0.3, ell + PD + L - (c - prevC)); } } }
     if (c > lastC + 2) break;
@@ -2742,7 +2752,9 @@ function hazGaps(key, r, LC2, speed = 1) {
       if (placed) break; }
     if (!placed) break; }
   if (added) { r.hazGaps = added; if (c0.path) r.path = c0.path; } }
-const TIGHT_REL = 0.6, TIGHT_TIER = 0.75;
+const STAIR_EDGE = +(ENV.GDLM_STAIREDGE ?? 1);
+const TIGHT_REL = 0.6, TIGHT_TIER = 0.75, MOUNTED = "^vijmn";   // hazards that stand on / hang under a block
+const MOUNTED_ON = +(ENV.GDLM_MOUNTED ?? 1) !== 0;   // GDLM_MOUNTED=0: mounted spikes may move up / down again (before PR 607)
 // the solid cells joined to (c, y), or null past `max` cells (a platform, not a blocker)
 function blob(map, c, y, max = 4) { const H = map.length, W = map[0].length, out = [], seen = new Set([c + "," + y]), st = [[c, y]];
   while (st.length) { const [x, yy] = st.pop(); out.push([x, yy]); if (out.length > max) return null;
@@ -2769,9 +2781,12 @@ function tightPass(key, r, LC, targetMs, speed = 1) {
         else if (ch === "#") { const cells = blob(r.map, c, y); if (cells && !cells.some(([bc, by]) => plan.some(([px, py]) => px > bc - 0.45 && px < bc + 1.45 && py > by - 0.55 && py < by + 1.55)))
           cand.push({ c, y, ch, cells, d: Math.hypot(c + 0.5 - dx0, y + 0.5 - dy0) }); } }   // a small free block (a blocker, a roof) the plan never touches: out, never off the grid
       cand.sort((a, b) => a.d - b.d); const seenB = new Set();
-      for (const { c, y, cells } of cand.slice(0, 4)) { const k0 = c + "," + y, o0 = (r.offsets || {})[k0] || [0, 0];
+      for (const { c, y, ch, cells } of cand.slice(0, 4)) { const k0 = c + "," + y, o0 = (r.offsets || {})[k0] || [0, 0];
         if (cells) { const kb = cells.map(x => x.join(",")).sort().join(";"); if (seenB.has(kb)) continue; seenB.add(kb); }
-        const tries = cells ? [null] : [[-sg * 6, 0], [-sg * 12, 0], [0, (dy0 > y + 0.5 ? -1 : 1) * 8], [-sg * 12, (dy0 > y + 0.5 ? -1 : 1) * 8], null];
+        // a spike standing on a block or hanging under one keeps its base: no move up / down (two +8 rounds once pushed a hanging
+        // spike 16 into its block, GDLM 110 v9 block 852.7 "floating spike") and at most 12 sideways in all, so it stays over its cell
+        const mounted = MOUNTED_ON && MOUNTED.includes(ch), tries = (cells ? [null] : [[-sg * 6, 0], [-sg * 12, 0], [0, (dy0 > y + 0.5 ? -1 : 1) * 8], [-sg * 12, (dy0 > y + 0.5 ? -1 : 1) * 8], null])
+          .filter(t => !t || !mounted || (t[1] === 0 && Math.abs(o0[0] + t[0]) <= 12));
         for (const t of tries) { let map = r.map, o = r.offsets || {};
           if (t) o = Object.assign({}, o, { [k0]: [o0[0] + t[0], o0[1] + t[1]] });
           else { map = map.slice(); o = Object.assign({}, o); for (const [cc, yy] of cells || [[c, y]]) { const li = H - 1 - yy; map[li] = map[li].slice(0, cc) + "." + map[li].slice(cc + 1); delete o[cc + "," + yy];
@@ -3685,6 +3700,67 @@ function closeSlides(key, r, LC2, tierName) {
 // by tools/landskip.js (each press moved up to 0.2 s), and each block top it finds gets a spike (on the face the wrong jump lands
 // on), kept when the plan still clears. "Wrong blocks carry hazards" is the stair path's own idea, made exact. r.landsClosed
 const LAND_CLOSE = new Set(["my-mwz1637w", "staircase", "opencube", "my-mwz2haf0", "entrance"]);   // the types tools/landskip.js found them in (8 seeds at hard: stair path 3, staircase 4, entrance 4, opencube 3, 2haf0 1; none in closecube, robot, ball, spider)
+// NO PREJUMP IN A PIECE (2026-12-07, GDLM 110 v7: make.js found two prejumps in the built level -- the cube-ud stair path at
+// block 105.5 and the ball at 169.7 -- and no generator check looked for them; tools/genprejump.js: 4 of 12 ball pieces, 4 of
+// 12 my-mwz8kaem, 1 of 12 staircase at normal / hard). Each ground-mode press of the piece's own plan is judged by
+// tools/sightread.js (the thing that ends its window within 1.5 blocks of the player at its latest moment). A flagged one is
+// closed by a blocker, the one kind of pass allowed after the plan: (a) the hazard that kills the press made a little LATE
+// goes (it ended the window too far ahead: a saw over the ball's spike, a spike on the step after a step-up), or (b) a spike
+// where the run WITHOUT the press first lands after walking off (a lower step that is a trap), so the walk-off dies in its
+// fall and the ledge is the cue. Each kept when the plan still clears and the piece has fewer prejumps; up to 4 rounds.
+// r.prejumpsClosed = blockers kept, r.prejumpsLeft = flagged presses left. node only.
+const PREJUMP_MODES = new Set(["cube", "robot", "ball", "spider"]);
+function closePrejumps(key, r, LC2) {
+  let GP; try { GP = require("./genprejump.js"); } catch (e) { return 0; }
+  let pj = GP.prejumpsOf(r); if (!pj || !pj.length) return 0;
+  let n = 0;
+  const ok = map => { const log = console.log; console.log = () => {}; try { const c = LC2.planCheck(Object.assign({ key }, r, { map }), { every: 2 }); return c && c.ok ? c : null; } finally { console.log = log; } };
+  // the blockers the tier asked for stay: a removal that opens a gap to spam or a hold (tools/blockers.js) is not kept (the
+  // stair path's head-height saws over each next step are its hold blockers AND what ended its jumps 2.7 blocks early)
+  const blocked = map => { try { const PR = require("../lib/planreplay.js"), SJ = require("../lib/scenejoin.js"), { GD } = require("./io.js"), BK = require("./blockers.js");
+      const log = console.log; console.log = () => {}; let rp; try { rp = PR.replay(Object.assign({}, r, { map }), { GD, SJ }, { raw: true, every: 1 }); } finally { console.log = log; }
+      if (!rp || !rp.ok) return -1; const ev = []; for (const e of rp.events) if (typeof e === "number") ev.push({ tick: e, type: "press" }, { tick: e + 1, type: "release" }); else ev.push(e);
+      ev.sort((a, b) => a.tick - b.tick); const b = BK.blockersOf(GD, rp.world, ev); return b.rows.filter(q => q.spam || q.hold).length; } catch (e) { return -1; } };
+  const b0 = blocked(r.map);
+  for (let round = 0; round < 8 && pj.length; round++) {
+    const H = r.map.length, W = r.map[0].length, at = (c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "." : r.map[H - 1 - q][c];
+    const set = (map, c, q, ch) => { const m = map.slice(); m[H - 1 - q] = m[H - 1 - q].slice(0, c) + ch + m[H - 1 - q].slice(c + 1); return m; };
+    const tries = [];
+    // a spike whose tip points into a block 1-2 rows on (typebuild's polish takes those out as "pointing into a platform")
+    const facing = (c, q, hang) => { const d = hang ? -1 : 1, so = ch => "#/\\7".includes(ch); return so(at(c, q + d)) || (at(c, q + d) === "." && so(at(c, q + 2 * d))); };
+    for (const p of pj) {
+      const HZ = "^vqsojnmij", k = p.lateKiller; if (k && k.col >= 0 && k.col < W && k.row >= 0 && k.row < H && HZ.includes(at(k.col, k.row))) { tries.push(set(r.map, k.col, k.row, "."));
+        // (a row of 2-3 such hazards: the late press meets the next one of the row, so the row goes together)
+        let a = k.col, b = k.col; while (a - 1 >= 0 && HZ.includes(at(a - 1, k.row)) && b - a < 2) a--; while (b + 1 < W && HZ.includes(at(b + 1, k.row)) && b - a < 2) b++;
+        if (b > a) { let m = r.map; for (let c = a; c <= b; c++) m = set(m, c, k.row, "."); tries.push(m); }
+        // (or moved on along its row / a row up: a hold blocker over the next step still stops the held re-jump there, and
+        // the late take-off passes under it -- the stair path's head-height saws)
+        const ch = at(k.col, k.row); for (const [dc, dr] of [[1, 0], [2, 0], [1, 1], [2, 1], [3, 0]]) { const c2 = k.col + dc, q2 = k.row + dr;
+          if (c2 < W - 1 && q2 < H && at(c2, q2) === "." && at(c2, q2 - 1) !== "#" ) tries.push(set(set(r.map, k.col, k.row, "."), c2, q2, ch)); } }
+      const L = p.land; if (L) for (const c of [L.col - 1, L.col, L.col + 1]) { const q = L.row, base = L.hang ? at(c, q + 1) : at(c, q - 1);
+        if (c >= 1 && c < W - 1 && q >= 0 && q < H && at(c, q) === "." && base === "#" && !facing(c, q, L.hang)) { tries.push(set(r.map, c, q, L.hang ? "v" : "^")); break; } }
+      // THE WALK-OFF LANDS BY A GUARD (g132, GDLM 110 v10: the stair path spaced from the block edge): a late press walks off
+      // and lands on a block whose first cell holds a free saw (the guard), and dies on it ~1.7 blocks past the window's end.
+      // That saw becomes a spike mounted on the block at the landing (still a hold blocker in the same cell), so the walk-off
+      // dies where it lands
+      if (L) for (const c of [L.col, L.col + 1, L.col + 2]) { const q = L.row, base = L.hang ? at(c, q + 1) : at(c, q - 1);
+        if (c >= 1 && c < W - 1 && q >= 0 && q < H && "qso".includes(at(c, q)) && base === "#" && !facing(c, q, L.hang)) tries.push(set(r.map, c, q, L.hang ? "v" : "^")); }
+      // or that block is a WRONG lattice block (a small blob the plan never stands on): it goes, with the hazards on its play
+      // side, so the walk-off falls on into the pit (or the roof's spikes upside down) and dies in the fall -- a ledge cue
+      if (L) for (const c of [L.col, L.col + 1]) { const q = L.row, bq = L.hang ? q + 1 : q - 1; if (bq < 0 || bq >= H || at(c, bq) !== "#") continue;
+        const cells = blob(r.map, c, bq, 3); if (!cells) continue; let m = r.map;
+        for (const [bc, by] of cells) { m = set(m, bc, by, "."); const hq = L.hang ? by - 1 : by + 1; if (hq >= 0 && hq < H && "qso^vijmn".includes(at(bc, hq))) m = set(m, bc, hq, "."); }
+        tries.push(m); break; } }
+    let kept = false; const DBG = ENV.PJDBG ? (...x) => process.stderr.write(x.join(" ") + "\n") : () => {};
+    DBG("round", round, "pj", JSON.stringify(pj), "tries", tries.length);
+    if (ENV.PJDBG) { const p0 = pj[0]; if (p0 && p0.land) for (let q = H - 1; q >= 0; q--) DBG(String(q).padStart(2), r.map[H - 1 - q].slice(Math.max(0, p0.land.col - 6), p0.land.col + 6)); }
+    for (const m of tries) { const c = ok(m); if (!c) { DBG(" try: plan dies"); continue; }
+      const r2 = Object.assign({}, r, { map: m, path: c.path && c.path.length ? c.path : r.path }), pj2 = GP.prejumpsOf(r2);
+      if (!pj2 || pj2.length >= pj.length) { DBG(" try: prejumps", pj2 && pj2.length); continue; }
+      if (b0 > 0 && blocked(m) < b0) { DBG(" try: blockers lost"); continue; }
+      r.map = m; if (c.path && c.path.length) r.path = c.path; pj = pj2; n++; kept = true; break; }
+    if (!kept) break; }
+  if (n) r.prejumpsClosed = n; if (pj && pj.length) r.prejumpsLeft = pj.length; return n; }
 function closeLandings(key, r, LC) {
   const log = console.log; console.log = () => {}; let c; try { c = LC.check(Object.assign({ key, noNatural: true }, r)); } finally { console.log = log; }
   if (!c || !c.ok || !c.levelStr || !c.events) return 0;
@@ -4084,6 +4160,8 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // r.centred = taps moved
   if (LC2 && r.map && r.presses && r.presses.length && r.planOk !== false && !r.dual && opts.centre !== false) centrePresses(key, r, LC2, +o.speed || 1);
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && !r.dual && opts.hazGaps !== false && !opts.draft) try { hazGaps(key, r, LC2, +o.speed || 1); } catch (e) { if (ENV.KNOBDBG) console.error("hazGaps", e.message); }
+  // (after hazGaps and the trims: the hazards they add can end a window too far ahead)
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && PREJUMP_MODES.has(r.mode) && !r.dual && opts.closePrejumps !== false && !opts.draft) try { closePrejumps(key, r, LC2); } catch (e) { if (ENV.KNOBDBG) console.error("closePrejumps", e.message); }
   // SLIDES AGAIN, LAST (2026-12-05, GDLM 110 v3: 5 slides in the built level, none in the pieces as checked): the passes after
   // closeSlides (saws made small or swapped for spikes, the ride cover, the head trim) can open a slide it had closed, so the
   // finished piece is looked at once more and what is open is closed the same way
@@ -4276,7 +4354,7 @@ function coverRides(key, r, LC2) {
     if (left.bare >= q.bare) continue;
     r.map = t.m; r.path = path; r.rideCover = { roof: roof ? roofs.length : 0, floor: floor ? floors.length : 0 }; if (left.bare) r.bareRides = left.bare; else delete r.bareRides; return; }
   r.bareRides = q.bare; }
-module.exports = { blockSlide, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { closePrejumps, blockSlide, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];

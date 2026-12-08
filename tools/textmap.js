@@ -1,4 +1,5 @@
-// node tools/textmap.js <level.gdlvl | official:N> [--from COL] [--to COL] [--rows 12] [--row0 R] [--no-path]
+// node tools/textmap.js <level.gdlvl | official:N> [--from COL] [--to COL] [--rows 12] [--row0 R] [--no-path] [--route r.json]
+// --route: a saved route ({events}, e.g. from tools/seedsolve.js --out) instead of a solve (a cloud thread has no local/ solutions)
 // official:N reads level N from the GD install and draws the cached solve (local/difficulty/NN.json, also
 // an unbeaten run's trail, ending in X where it dies).
 // The level as text, one character per grid square, with the player's path from the saved / natural
@@ -30,7 +31,7 @@ for (const o of L.level.objects) {
   if (ch) put(c, r, ch, true);
 }
 if (!a.includes("--no-path")) {
-  let sol = null;
+  let sol = null; const ri = a.indexOf("--route"); if (ri >= 0) cached = JSON.parse(fs.readFileSync(a[ri + 1], "utf8"));
   if (!cached) try { sol = require("./solutions.js").get(L.levelStr, true); } catch (e) {}
   let ev = cached ? cached.events : sol && sol.ok ? sol.events : null;
   if (!ev) { const r = GD.solveAny(w); if (r.ok) { ev = r.events; try { const n = GD.naturalPlan(w, r, L.level.objects); if (n) ev = n.events; } catch (e) {} } }

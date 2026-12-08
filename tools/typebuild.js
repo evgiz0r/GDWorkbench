@@ -505,8 +505,12 @@ function* polishSteps(z, sI, seed) {
     if (fs_.length) { const H = z.map.length, g = z.map.map(l => [...l]); for (const [cc, rr] of fs_) g[H - 1 - rr][cc] = ".";
       const z2 = Object.assign({}, z, { map: g.map(l => l.join("")), baseEvents: c.events }), c2 = yield z2;
       const l2 = c2.ok ? (c2.slides || []).reduce((a, q) => a + q.skipped, 0) : Infinity, a2 = c2.ok ? OU.outsideMap(z2.map, c2.route) : 1;
-      console.log(`   s${sI} seed ${seed}: ${fs_.length} spike(s) pointing into a platform -> ${c2.ok && l2 <= lazy && a2 <= around + 0.01 ? "taken out" : "kept (the section needs them)"}`);
-      if (c2.ok && l2 <= lazy && a2 <= around + 0.01) { z = z2; c = c2; } } }
+      // (and not where a spike closed a prejump: sectiongen closePrejumps puts a spike where a late press's walk-off lands, which
+      // can stand under the next block; taking it out gave GDLM 110 v10's stair path its prejumps back, g132)
+      let pjUp = false; if (c2.ok && l2 <= lazy && a2 <= around + 0.01) try { const GP = require("./genprejump.js"), p0 = GP.prejumpsOf(z), p1 = GP.prejumpsOf(z2); pjUp = !!(p0 && p1 && p1.length > p0.length); } catch (e) {}
+      const out = c2.ok && l2 <= lazy && a2 <= around + 0.01 && !pjUp;
+      console.log(`   s${sI} seed ${seed}: ${fs_.length} spike(s) pointing into a platform -> ${out ? "taken out" : pjUp ? "kept (they close prejumps)" : "kept (the section needs them)"}`);
+      if (out) { z = z2; c = c2; } } }
   if (z.baseEvents) { z = Object.assign({}, z); delete z.baseEvents; }   // the parent's route was only for the checks above
   return { z, c, lazy, around };
 }
@@ -1184,7 +1188,17 @@ let build = function build(brief, o = {}) {
       const sec = parts.find(q => e[1] >= q.c0 && e[1] < q.c1);
       if (sec && (STATIC_PORTAL_TYPES.has(sec.type) || STATIC_PORTAL_MODES.has(sec.mode))) {   // static: scale 1.3 at most, its foot where the run's foot was
         const s2 = Math.min(1.3, +e[3].props["129"]), props = Object.assign({}, e[3].props); if (s2 > 1) props["129"] = String(s2); else delete props["129"];
-        objects[i] = [e[0], e[1], e[2], Object.assign({}, e[3], { props, dy: +(85 * s2 / 2 - 15).toFixed(1) })]; fs2++; continue; }
+        // AT THE ROW THE PLAN CROSSES (g133, GDLM 110 v10: a robot hanging upside down crossed its N column 5 rows up, the static
+        // portal sat on the column's foot, the run missed it and fell into the roof; the section alone solved because its check,
+        // lib/planreplay.js, already puts a long run's portal where the planned path crosses it). On the column's foot only
+        // where no planned path crosses it; always inside the column
+        const k = Math.max(1, Math.round(+e[3].props["129"] * 85 / 30)), hp = 85 * s2 / 30, ch = chosen.find(q => q.z && q.z.map && e[1] >= q.c0 && e[1] < q.c0 + q.z.map[0].length);
+        let dy = +(85 * s2 / 2 - 15).toFixed(1), row = e[2];
+        const pth = ch && Array.isArray(ch.z.path) && ch.z.path.length ? ch.z.path : null, cs = ch ? e[1] - ch.c0 : 0;
+        if (pth && process.env.GDLM_STATICFOOT !== "1") { const near = pth.reduce((b, p) => Math.abs(p[0] - cs - 0.5) < Math.abs(b[0] - cs - 0.5) ? p : b, pth[0]);
+          if (Math.abs(near[0] - cs - 0.5) < 2) { const yc = Math.max(e[2] + hp / 2, Math.min(e[2] + k - hp / 2, near[1] + 0.5));   // the portal's centre, blocks
+            row = Math.floor(yc); dy = +((yc - row - 0.5) * 30).toFixed(1); } }
+        objects[i] = [e[0], e[1], row, Object.assign({}, e[3], { props, dy })]; fs2++; continue; }
       const G = String(FGROUP0 + 80 + fk++), tc = e[1] - 2 - FLEAD, ups = 60 * require("./io.js").GD.SPEEDS[1].x, hold = +(((FLEAD + 4) * 30) / ups + 0.3).toFixed(2);
       const props = Object.assign({}, e[3].props); delete props["129"];
       objects[i] = [e[0], e[1], e[2], Object.assign({}, e[3], { props, group: +G })];

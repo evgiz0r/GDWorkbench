@@ -159,6 +159,14 @@ function judge(w, level, presses, base, limit, approx) {
       });
       if (ledge) { lead = 0; cue = null; }
     }
+    // a flip made IN THE AIR that saves a fall: at the latest moment the player is airborne and, without the press, never
+    // lands anywhere before it dies -- the hazards it falls into are under it, in view, and the fall itself is the cue (a
+    // ball rolling off a ledge over a spike pit flips while falling; its "lead" to the pit's far spike read 3.25 blocks,
+    // tools/genprejump.js 2026-12-07). A fall that lands safely and dies later is still judged by its lead.
+    if (hiState && !hiState.grounded && lead != null && lead > 0 && res.dead && c.hi < res.path.length) {
+      let landed = false; for (let t = c.hi; t < res.path.length - 1; t++) if (res.path[t].grounded) { landed = true; break; }
+      if (!landed && (res.path.length - 1 - c.hi) <= 240) { lead = 0; cue = null; }
+    }
     // a press that fires an orb is cued by that orb: the cube is touching it
     if (c.act && GD.objInfo && /orb/.test(c.act)) { lead = 0; cue = null; }
     if (c.free) { lead = 0; cue = null; }

@@ -149,6 +149,9 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   mark. Fitted on the user's labelled deaths: 12/12 unfair caught, the fair one left alone.
   (DIFFICULTY.md "Fairness")
 - [ ] **No prejumps.** Every jump is cued by what is in front. `node tools/sightread.js <level>`.
+  - A generator pass that needs the piece's plan (prejump closing, the timing knob) does nothing when the plan dies: check `planOk` on the type at the level's width (GDLM 110 v9: the stair path died on its own guard saws in 8 of 12 seeds, so its prejumps were never closed).
+  Per generator: `node tools/genprejump.js [type ...]` (each piece's planned presses; sectiongen closePrejumps closes most inside
+  make(); the stair path's guard saws are the main source, GENERATOR_ISSUES.md "Hellgate v7 follow-ups").
   (design.md "Fairness", GDLM 41)
 - [ ] **No forced input right after a mode or speed portal.** Give an empty lead-in: cube ~6 blocks,
   ship ~8, others 2-3. A flat, readable floor before the portal; never a portal on a block's end or a
