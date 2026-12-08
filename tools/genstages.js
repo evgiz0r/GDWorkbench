@@ -135,12 +135,12 @@ function longPiece(o) { const t0 = Date.now(), S = require("./stepgen.js"), plan
   const z = quiet(() => SG.make("stepcube", { tier: "hard", seed: o.seed || 2, cols: o.cols || 400, bpm: o.bpm, segments: plan, orbs: 0 }));
   const W = z.map[0].length, e = asEntry("stepcube", z), by = {};
   for (const q of z.actions) (by[q.seg] = by[q.seg] || {})[q.a] = ((by[q.seg] || {})[q.a] || 0) + 1;
-  const cols = [0, ...plan.map(g => Math.round((g.to <= 1 ? g.to * W : g.to)))], hues = ["#3dffb0", "#ffd23d", "#5fa8ff", "#ff5f7a"];
+  const cols = [0, ...plan.map(g => Math.round((g.to <= 1 ? g.to * W : g.to)))], hues = ["#3dffb0", "#ffd23d", "#5fa8ff", "#ff5f7a", "#c07dff"];
   const segTxt = plan.map((g, i) => `${g.name} (${g.tier}; ${Object.entries(by[i] || {}).map(([k, v]) => v + " " + k).join(", ") || "none"})`).join(" · ");
   const orbs = z.actions.filter(q => q.buffer != null).map(q => `col ${q.at} ${q.a}: ${q.buffer ? "bufferable" : "NOT bufferable"}${q.aimMs != null ? `, jump into it ${q.aimMs} ms` : ""}${q.blocks ? `, ${q.blocks} saw${q.blocks > 1 ? "s" : ""} to block` : ""}`);
   const asked = (z.asked || []).map(r => { const g = plan[r.seg] || {}, want = r.script ? `script ${r.script.join(" > ")}` : r.counts ? Object.entries(r.counts).map(([k, v]) => `${v} ${k}`).join(", ") : r.motif ? `runs of ${r.motif[0]}-${r.motif[1]}` : "";
-    let got = ""; const acts = z.actions.filter(q => q.seg === r.seg && q.a !== "fall");
-    if (r.script) { let best = 0, run = 0, k = 0; for (const q of acts) { if (q.a === r.script[k]) { run++; k = (k + 1) % r.script.length; best = Math.max(best, run); } else { run = q.a === r.script[0] ? 1 : 0; k = run; } } got = `${best} of ${r.script.length} in a row${r.scriptLeft.length ? `, not placed: ${r.scriptLeft.join(", ")}` : ""}`; }
+    let got = ""; const acts = z.actions.filter(q => q.seg === r.seg && q.a !== "fall").map(q => Object.assign({}, q, { a: q.chain ? "chain:" + q.chain : q.a }));
+    if (r.script) { let best = 0, run = 0, k = 0; for (const q of acts) { if (q.a === r.script[k]) { run++; k = (k + 1) % r.script.length; best = Math.max(best, run); } else { run = q.a === r.script[0] ? 1 : 0; k = run; } } got = r.script.every(x => /^chain:/.test(x)) ? `chains ${acts.filter(q => q.chain).map(q => q.chain).join(", ")}${r.scriptLeft.length ? `, not placed: ${r.scriptLeft.join(", ")}` : ""}` : `${best} of ${r.script.length} in a row${r.scriptLeft.length ? `, not placed: ${r.scriptLeft.join(", ")}` : ""}`; }
     else if (r.counts) got = Object.keys(r.counts).map(k => `${r.placed[k] || 0} ${k}`).join(", ");
     else if (r.motif) { let best = 0, mn = 1e9, run = 0, pa = null; const runs = []; for (const q of acts) { if (q.a === pa) run++; else { if (pa) runs.push(run); run = 1; pa = q.a; } } if (pa) runs.push(run); got = `runs ${runs.join(" ")}`; }
     return `${g.name}: asked ${want}, got ${got}`; });

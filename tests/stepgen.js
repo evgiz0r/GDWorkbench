@@ -24,10 +24,16 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
 // exact inputs: a script lands in a row, counts are hit exactly, a motif of [1,1] never repeats
 { const SG2 = require("../tools/sectiongen.js");
   const z = SG2.make("stepcube", { tier: "hard", seed: 2, cols: 120, segments: [
-    { to: 0.5, tier: "hard", design: { script: ["jflip", "jflip"], menu: { flip: 0, portal: 0 } } },
+    { to: 0.5, tier: "hard", design: { script: ["jorb", "jorb"], menu: { chain: 0 } } },
     { to: 1, tier: "hard", design: { motif: [1, 1], grav: 0 } }] });
-  const a = z.actions.filter(q => q.a !== "fall"), i = a.findIndex(q => q.a === "jflip");
-  if (!z.planOk || i < 0 || a[i + 1].a !== "jflip") { console.error("script not in a row", z.planOk, a.map(q => q.a).join(" ")); process.exit(1); }
+  const a = z.actions.filter(q => q.a !== "fall"), i = a.findIndex(q => q.a === "jorb");
+  if (!z.planOk || i < 0 || a[i + 1].a !== "jorb") { console.error("script not in a row", z.planOk, a.map(q => q.a).join(" ")); process.exit(1); }
   const s1 = a.filter(q => q.seg === 1); if (s1.some((q, k) => k && q.a === s1[k - 1].a && q.a !== "portal" && q.a !== "jflip")) { console.error("motif [1,1] repeated", s1.map(q => q.a).join(" ")); process.exit(1); }
   if (!(z.asked || []).length) { console.error("no asked report"); process.exit(1); }
   console.log("stepgen exact ok"); }
+// orb chains: "chain:YBG" = a jump, a yellow orb, a blue orb, a portal, then the landing (no landing between the links)
+{ const SG2 = require("../tools/sectiongen.js");
+  const z = SG2.make("stepcube", { tier: "hard", seed: 2, cols: 80, orbs: 0, design: { script: ["chain:YYY", "chain:YBG"] } });
+  const ch = z.actions.filter(q => q.chain).map(q => q.chain);
+  if (!z.planOk || ch.join() !== "YYY,YBG") { console.error("chains", z.planOk, ch); process.exit(1); }
+  console.log("stepgen chain ok"); }

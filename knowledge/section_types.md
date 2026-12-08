@@ -1358,3 +1358,13 @@ columns). The result's `asked` lists per segment what was asked and placed. `nod
 exactly; long runs come out 4 and 6 with 1-2 click breaks where the shape couldn't repeat; the way back upright after an even
 portal count is one more portal in the next part. On the page: `genstages.js --long --plan exact --keep` (the per-click step entries
 are dropped: he did not want the step spam).
+
+**Orb chains** (Evgeni 2026-12-08: "3 orb clicks in a row without landing ... we could chain orbs and portals without resetting to
+the gameplay ... such sequences are probably cool according to the vibe"): action `chain` = a jump, then 2-4 links in the air (Y
+yellow orb, B blue orb, G a gravity portal on the way, no click), each orb placed where the run is 1.2-2.2 columns after the last
+link, then one landing under the last arc; every click checked like any other (needed, +-delta still lands). Script one exactly as
+`"chain:YBG"`, or draw them (MENU chain, links by tier: 2 at hard, up to 4 at insane+, blue / portal links by the gravity knob).
+A count that falls behind (what is left needs 40%+ of the clicks left) now goes first and waits up to 3 columns, so counts land
+exactly more often. PLANS.exact (560 cols, seed 2, ~4-7 min): chains YYY, YBG, BY as asked, 8 portals, 3 chains on an insane drop,
+all clear; seed 3 got 0 of the drop's 3 drawn chains (drawn chains at insane often hit the band's top: open). A script of single
+actions (jorb x3) can still lose the 3rd when no landing fits within 8 columns: a chain is the way to ask for clicks in a row.

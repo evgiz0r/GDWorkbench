@@ -33,6 +33,9 @@ const MENU = {
   flip:   [0.0, 0.35],  // walk off, then a blue orb while falling: gravity flips, the section goes on upside down on a ceiling
   jflip:  [0.0, 1.1],   // (blue "more likely on the air" too, Evgeni 2026-12-08)   // a jump, then a blue orb in the air
   portal: [0.0, 0.7],  // a gravity portal on the way (no click of its own: the jump's arc goes through it)
+  chain:  [0.0, 0.6],   // ORB CHAINS (Evgeni 2026-12-08: "3 orb clicks in a row without landing ... we could chain orbs and portals
+                        // without resetting to the gameplay"): a jump, then 2-4 links in the air -- Y yellow orb, B blue orb, G a
+                        // gravity portal on the way (no click) -- and only then a landing. Spec "chain:YBY" asks one exactly
 };
 const FALL = [0.25, 0.4];   // between two clicks the platform walks off a row or two down (no click), this often
 // AESTHETICS IN THE PATTERN: an action repeats its last kind (same action, same sizes) with this chance -- runs of 2-3 alike read as
@@ -43,7 +46,7 @@ const REPEAT = 0.35, NO_REPEAT = 0.35;
 // platforms higher than SLAB + 1 rows float as slabs SLAB rows thick (RobTop's small pieces over a hazard floor, CRAFT.md), not
 // towers from the ground
 const SLAB = 3;
-const GRAV_ACTS = new Set(["flip", "jflip", "portal"]);
+const GRAV_ACTS = new Set(["flip", "jflip", "portal", "chain"]);
 const GRAV = d => d < 0.3 ? 0 : d < 0.6 ? 0.25 : d < 0.9 ? 0.7 : 1;
 
 // THE SECTION DESIGNER'S KNOBS (Evgeni 2026-12-08: "we dont need to hit every beat of the plan exactly, that and the features of
@@ -74,7 +77,7 @@ function stepcube(o) {
     if (i !== seg) { seg = i; d = SEGS[i].d; DS = SEGS[i].design; } };
   setAt(0);
   // exact inputs per segment: the script queue, the counts placed, the motif run wanted
-  const ST = {}, stOf = () => ST[seg] || (ST[seg] = { q: (DS.script || []).slice(), n: {}, runWant: 0, mMiss: 0, end: seg >= 0 && SEGS[seg] ? (SEGS[seg].to <= 1 ? SEGS[seg].to * W : SEGS[seg].to) : W, missed: 0 });
+  const ST = {}, stOf = () => ST[seg] || (ST[seg] = { q: (DS.script || []).slice(), n: {}, runWant: 0, mMiss: 0, dMiss: 0, end: seg >= 0 && SEGS[seg] ? (SEGS[seg].to <= 1 ? SEGS[seg].to * W : SEGS[seg].to) : W, missed: 0 });
   // a click on the beat only DS.beat of the time; otherwise where the pace wants it
   const onBeat = (want, min) => R.chance(DS.beat != null ? DS.beat : 0.6) ? C.onBeat(want, min) : Math.max(want, min == null ? -1e9 : min);
   const mixd = (a, b) => a + (b - a) * Math.min(1, d);
@@ -165,6 +168,7 @@ function stepcube(o) {
   }
 
   // try one action at press column p; returns a plan {pillar, items, side, presses, newUd, land, a} or null
+  let x0late = false;
   function attempt(a, p, rep) {
     const n0 = presses.slice(), u = ud, keep = (q) => q;
     const sideFor = (from, to, s) => { const S = {}; for (let c = Math.max(0, from); c < Math.min(W, to); c++) S[c] = s; return S; };
@@ -220,6 +224,35 @@ function stepcube(o) {
           const sh = shapeOrb(ex, pr, s + 2, s - 1, hl, uN, two, ok, check); if (!sh) continue;
           return { pillar: { a: s, h: hl, ud: uN }, edge: e, items: sh.items, presses: pr, land: sh.L, h: hl, newUd: uN, k: K, gap: [e, s], flipSide: blue, buffer: sh.buffer, aimMs: sh.aimMs, blocks: sh.blocks }; } }
       return null; }
+    // ORB CHAIN: a jump, then link after link in the air (each orb clicked where the run is when it gets there, each portal on the
+    // way), then the landing under the last arc. Every click is checked as any other: needed, and its +-delta still lands
+    if (a === "chain" || a.startsWith("chain:")) {
+      let spec = a.includes(":") ? a.split(":")[1] : rep && rep.chain ? rep.chain : null;
+      if (!spec) { const N = 2 + (d >= 0.6 ? R.int(0, 1) : 0) + (d >= 1.1 ? R.int(0, 1) : 0), g = Math.min(0.6, DS.grav != null ? DS.grav : GRAV(d));
+        for (let t = 0; t < 12; t++) { spec = ""; for (let i = 0; i < N; i++) spec += R.chance(g * 0.6) ? (R.chance(0.6) ? "B" : "G") : "Y";
+          const flips = [...spec].filter(c => c !== "Y").length % 2; if (spec[0] !== "G" && !(ud && x0late && !flips)) break; } }
+      if (spec[0] === "G") return null;   // a chain opens with a click
+      const e = Math.ceil(p + 0.6), base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, pr = n0.concat([+p.toFixed(3)]), it = [];
+      let uC = u, tPrev = p;
+      for (const L of spec) {
+        const fr = run(render({ pillars: base.pillars, items: it }, e), pr), path = fr.path.filter(q => q[0] > tPrev + 1.1);
+        if (!path.length) return null;
+        const gap = (d >= 1.1 ? 1.15 : 1.3) + R() * (d >= 1.1 ? 0.6 : 0.9), at = path.find(q => q[0] >= tPrev + gap); if (!at) return null;
+        const t = +at[0].toFixed(3), c = Math.floor(t + (L === "G" ? 0.5 : 0)), r = Math.round(at[1]); if (r < 2 || r > H - 3) return null;
+        if (it.some(q => Math.abs(q[0] - c) < 2 && Math.abs(q[1] - r) < 2)) return null;
+        if (L === "G") { for (const dr of [-1, 0, 1]) it.push([c, r + dr, uC ? "N" : "G"]); uC = !uC; }
+        else { it.push([c, r, L]); pr.push(t); if (L === "B") uC = !uC; }
+        tPrev = t; }
+      const fly = run(render({ pillars: base.pillars, items: it }, e), pr), path = after(fly, tPrev, uC); if (path.length < 4) return null;
+      let top = -1e9, ti = 0; path.forEach((q, i) => { if (q[1] > top) { top = q[1]; ti = i; } });
+      const flipped = uC !== u;
+      for (const K of [2, 1, 3, 0, 4]) { const hl = flipped ? Math.round(path[0][1]) - K - 1 : h + K - 1; if (hl < 0 || hl > HMAX || hl + 1 > top - 0.3) continue;
+        const down = path.slice(ti).find(q => q[1] <= hl + 1.6), upAt = path.find(q => q[1] >= hl + 1.4); if (!down || !upAt) continue;
+        for (const s2 of [Math.floor(down[0]) - 1, Math.floor(down[0]), Math.floor(down[0]) - 2, Math.floor(down[0]) + 1]) { if (s2 < Math.max(e + 1, Math.ceil(upAt[0]) + 1, Math.ceil(tPrev) + 1)) continue;
+          const nw = { a: s2, b: s2 + 6, h: hl, ud: uC }, ex = { pillars: base.pillars.concat([nw]), items: it, side: sideFor(e, s2, "b") };
+          const ok = check(ex, pr, s2 + 2, s2 - 1, hl, uC); if (!ok) continue;
+          return { pillar: { a: s2, h: hl, ud: uC }, edge: e, items: it, presses: pr, land: ok.L, h: hl, newUd: uC, k: K, gap: [e, s2], flipSide: true, chain: spec }; } }
+      return null; }
     // a gravity portal on the way: the jump over a pit goes through it (G up, N back); no press of its own
     if (a === "portal") { const e = Math.ceil(p + 0.6), uN = !u, ch = u ? "N" : "G";
       const p1 = +p.toFixed(3), base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, free = run(render(base, e), n0.concat([p1]));
@@ -249,7 +282,7 @@ function stepcube(o) {
     if (pl.presses) presses.splice(0, presses.length, ...pl.presses);
     if (pl.newUd != null && pl.newUd !== ud) { for (let c = Math.max(0, pl.gap ? pl.gap[1] : 0); c < W; c++) side[c] = pl.newUd ? "u" : "n"; }
     ud = pl.newUd ?? ud; h = pl.h; land = pl.land;
-    actions.push(Object.assign({ a, at: +(pl.presses ? pl.presses[pl.presses.length - 1] : pl.land).toFixed(2), h, ud, seg }, pl.k != null ? { k: pl.k } : {}, pl.n ? { n: pl.n } : {}, pl.buffer != null ? { buffer: pl.buffer, aimMs: pl.aimMs, blocks: pl.blocks } : {}));
+    actions.push(Object.assign({ a, at: +(pl.presses ? pl.presses[pl.presses.length - 1] : pl.land).toFixed(2), h, ud, seg }, pl.k != null ? { k: pl.k } : {}, pl.n ? { n: pl.n } : {}, pl.chain ? { chain: pl.chain } : {}, pl.buffer != null ? { buffer: pl.buffer, aimMs: pl.aimMs, blocks: pl.blocks } : {}));
     steps.push({ a, at: actions[actions.length - 1].at, map: render({}, null, Math.min(W, Math.ceil(land) + 2)), presses: presses.slice() });
   }
 
@@ -259,15 +292,18 @@ function stepcube(o) {
     setAt(x); segAt.push(seg);
     const grav = () => DS.grav != null ? DS.grav : GRAV(d), wOf = a => (DS.menu && DS.menu[a] != null ? DS.menu[a] : 1);
     // the way out is upright: upside down near the end, only flips back
-    const late = ud && x > W - 22;
+    const late = ud && x > W - 22; x0late = late;
     if (!late && !ud ? R.chance(DS.fall != null ? DS.fall : mixd(FALL[0], FALL[1])) && x - land > 4 : false) { const e = Math.ceil(land + 1.5 + R() * Math.max(0, x - land - 3.5));
       if (e < x - 2) { const f = fall(e); if (f) { commit(f, "fall"); if (x - land < 1.2) x = onBeat(land + 1.2, land + 1); } } }
-    let names = Object.keys(MENU).filter(a => !(late && !["flip", "jflip", "portal"].includes(a)));
-    if (!ud && x > W - 24) names = names.filter(a => !["flip", "jflip", "portal"].includes(a));   // no flip with no room to come back
+    let names = Object.keys(MENU).filter(a => !(late && !GRAV_ACTS.has(a)));
+    if (!ud && x > W - 24) names = names.filter(a => !GRAV_ACTS.has(a));   // no flip with no room to come back
     // the order to try them: a repeat of the last first (a motif), else drawn by weight (the last one weighted down)
     const S = stOf(), cnt = DS.counts || {}, mot = DS.motif, runMax = mot ? mot[1] : 3;
-    const order = [];
-    if (S.q.length && names.includes(S.q[0])) order.push(S.q[0]);   // the script first
+    const order = [], roomN = Math.max(1, (Math.min(S.end, W - 9) - x) / Math.max(1.5, gapS() * CPS));
+    // a count falling behind (what is left needs most of the clicks left) goes first, waiting a column when it can't be placed
+    const due = Object.keys(cnt).find(k => names.includes(k) && cnt[k] - (S.n[k] || 0) > 0 && (cnt[k] - (S.n[k] || 0)) / roomN > 0.4);
+    if (S.q.length && names.includes(S.q[0].split(":")[0])) order.push(S.q[0]);   // the script first
+    else if (due) order.push(due);
     else if (mot && last && names.includes(last) && runN < S.runWant && !(GRAV_ACTS.has(last) && cnt[last] == null)) order.push(last);   // the motif's run goes on
     else if (!mot && last && names.includes(last) && !GRAV_ACTS.has(last) && R.chance(DS.repeat != null ? DS.repeat : REPEAT)) order.push(last);
     // counts: short of n -> weighted up by how many are left for the room left; n reached -> never (a flip back while upside down stays)
@@ -279,13 +315,13 @@ function stepcube(o) {
       .filter(q => !(q.w <= 0.001 && !(ud && GRAV_ACTS.has(q.a))));
     while (pool.length) { let t = R() * pool.reduce((s, q) => s + q.w, 0), i = 0; for (; i < pool.length - 1; i++) { t -= pool[i].w; if (t <= 0) break; } order.push(pool.splice(i, 1)[0].a); }
     let done = false;
-    const motifGo = mot && order.length && order[0] === last && !S.q.length;
+    const motifGo = mot && order.length && order[0] === last && !S.q.length, dueGo = due && order[0] === due && !S.q.length;
     for (const a of order) { const scripted = S.q.length && a === S.q[0] && order[0] === a;
       if (a === last && runN >= runMax && !scripted) continue; const pl = attempt(a, x, a === last ? lastPl : null); TRIES[a] = (TRIES[a] || 0) + 1;
-      if (!pl) { if (scripted) { if (++S.missed > 8) { S.skipped = (S.skipped || []).concat([S.q.shift()]); S.missed = 0; } else break; } else if (motifGo && a === last && order[0] === a) { if (++S.mMiss <= 4) break; S.mMiss = 0; } continue; }   // scripted: wait a column, no filler (in a row) GOT[a] = (GOT[a] || 0) + 1;
-      if (scripted) { S.q.shift(); S.missed = 0; } S.mMiss = 0; S.n[a] = (S.n[a] || 0) + 1;
-      runN = a === last ? runN + 1 : 1; if (runN === 1 && mot) S.runWant = mot[0] + Math.floor(R() * (mot[1] - mot[0] + 1));
-      if (pl.newUd && !ud) udFrom = x; commit(pl, a); if (pl.newUd !== undefined && pl.flipSide) flips++; last = a; lastPl = pl; done = true; break; }
+      if (!pl) { if (scripted) { if (++S.missed > 8) { S.skipped = (S.skipped || []).concat([S.q.shift()]); S.missed = 0; } else break; } else if (dueGo && a === due) { if (++S.dMiss <= 3) break; S.dMiss = 0; } else if (motifGo && a === last && order[0] === a) { if (++S.mMiss <= 4) break; S.mMiss = 0; } continue; }   // scripted: wait a column, no filler (in a row) GOT[a] = (GOT[a] || 0) + 1;
+      if (scripted) { S.q.shift(); S.missed = 0; } S.mMiss = 0; S.dMiss = 0; const ab = a.split(":")[0]; S.n[ab] = (S.n[ab] || 0) + 1;
+      runN = ab === last ? runN + 1 : 1; if (runN === 1 && mot) S.runWant = mot[0] + Math.floor(R() * (mot[1] - mot[0] + 1));
+      if (pl.newUd && !ud) udFrom = x; commit(pl, ab); if (pl.newUd !== undefined && pl.flipSide) flips++; last = ab; lastPl = pl; done = true; break; }
     const prev = presses.length ? presses[presses.length - 1] : x;
     x = done ? onBeat(Math.max(prev + gapS() * CPS, land + 0.9), land + 0.7) : onBeat(x + 1, x + 0.5);
   }
@@ -312,9 +348,10 @@ const PLANS = {
   ],
   // exact inputs (his asks 2026-12-08): 3 blue orbs in a row, 8 reverse portals, long patterns here, short there
   exact: [
-    { name: "3 blue orbs in a row", to: 0.2, tier: "hard", design: { script: ["jflip", "jflip", "jflip"], menu: { flip: 0, portal: 0 } } },
-    { name: "8 reverse portals", to: 0.55, tier: "harder", design: { counts: { portal: 8 }, menu: { flip: 0, jflip: 0, orb: 0.3 } } },
-    { name: "long patterns (runs of 4-6)", to: 0.8, tier: "hard", design: { motif: [4, 6], grav: 0, menu: { orb: 0 } } },
+    { name: "orb chains: 3 yellow, yellow-blue-portal, blue-yellow", to: 0.2, tier: "hard", design: { script: ["chain:YYY", "chain:YBG", "chain:BY"], menu: { flip: 0, portal: 0, chain: 0 } } },
+    { name: "8 reverse portals", to: 0.5, tier: "harder", design: { counts: { portal: 8 }, menu: { flip: 0, jflip: 0, orb: 0.3, chain: 0 } } },
+    { name: "drop: 3 chains, links drawn by the tier", to: 0.68, tier: "insane", design: { counts: { chain: 3 }, grav: 0.7 } },
+    { name: "long patterns (runs of 4-6)", to: 0.82, tier: "hard", design: { motif: [4, 6], grav: 0, menu: { orb: 0 } } },
     { name: "short patterns (no repeats)", to: 1, tier: "hard", design: { motif: [1, 1], grav: 0 } },
   ],
 };
