@@ -138,9 +138,15 @@ function longPiece(o) { const t0 = Date.now(), S = require("./stepgen.js"), plan
   const cols = [0, ...plan.map(g => Math.round((g.to <= 1 ? g.to * W : g.to)))], hues = ["#3dffb0", "#ffd23d", "#5fa8ff", "#ff5f7a"];
   const segTxt = plan.map((g, i) => `${g.name} (${g.tier}; ${Object.entries(by[i] || {}).map(([k, v]) => v + " " + k).join(", ") || "none"})`).join(" · ");
   const orbs = z.actions.filter(q => q.buffer != null).map(q => `col ${q.at} ${q.a}: ${q.buffer ? "bufferable" : "NOT bufferable"}${q.aimMs != null ? `, jump into it ${q.aimMs} ms` : ""}${q.blocks ? `, ${q.blocks} saw${q.blocks > 1 ? "s" : ""} to block` : ""}`);
-  const ent = { name: `longer layout · ${o.plan || "long"} plan, seed ${o.seed || 2}`, group: "click by click: a longer layout", fit: "all", level: e.level, events: e.events,
+  const asked = (z.asked || []).map(r => { const g = plan[r.seg] || {}, want = r.script ? `script ${r.script.join(" > ")}` : r.counts ? Object.entries(r.counts).map(([k, v]) => `${v} ${k}`).join(", ") : r.motif ? `runs of ${r.motif[0]}-${r.motif[1]}` : "";
+    let got = ""; const acts = z.actions.filter(q => q.seg === r.seg && q.a !== "fall");
+    if (r.script) { let best = 0, run = 0, k = 0; for (const q of acts) { if (q.a === r.script[k]) { run++; k = (k + 1) % r.script.length; best = Math.max(best, run); } else { run = q.a === r.script[0] ? 1 : 0; k = run; } } got = `${best} of ${r.script.length} in a row${r.scriptLeft.length ? `, not placed: ${r.scriptLeft.join(", ")}` : ""}`; }
+    else if (r.counts) got = Object.keys(r.counts).map(k => `${r.placed[k] || 0} ${k}`).join(", ");
+    else if (r.motif) { let best = 0, mn = 1e9, run = 0, pa = null; const runs = []; for (const q of acts) { if (q.a === pa) run++; else { if (pa) runs.push(run); run = 1; pa = q.a; } } if (pa) runs.push(run); got = `runs ${runs.join(" ")}`; }
+    return `${g.name}: asked ${want}, got ${got}`; });
+  const ent = { name: `${o.plan === "exact" ? "exact inputs" : "longer layout"} · ${o.plan || "long"} plan, seed ${o.seed || 2}`, group: o.plan === "exact" ? "click by click: exact inputs" : "click by click: a longer layout", fit: "all", level: e.level, events: e.events,
     lines: beatLines(e.x0, W, o.bpm), bands: plan.map((g, i) => ({ x0: e.x0 + cols[i] * 30, x1: e.x0 + cols[i + 1] * 30, label: g.name.split(":")[0], color: hues[i % hues.length] })),
-    about: `One piece, ${(W / (311.58 / 30)).toFixed(0)} s, ${z.presses.length} clicks, built click by click from a designer plan: ${segTxt}. Each part sets its tier and its knobs (which actions, how often a click sits on the beat, repeats, pace, gravity); no joins, the parts flow into each other. ${z.planOk ? "Its planned clicks clear." : "Its planned clicks DIE."} ORB TIMINGS (bufferable = a click held from early takes it; the jump's window with the orb buffered): ${orbs.join("; ") || "none"}.` };
+    about: `One piece, ${(W / (311.58 / 30)).toFixed(0)} s, ${z.presses.length} clicks, built click by click from a designer plan: ${segTxt}. Each part sets its tier and its knobs (which actions, how often a click sits on the beat, repeats, pace, gravity); no joins, the parts flow into each other. ${z.planOk ? "Its planned clicks clear." : "Its planned clicks DIE."}${asked.length ? " ASKED vs GOT: " + asked.join("; ") + "." : ""} ORB TIMINGS (bufferable = a click held from early takes it; the jump's window with the orb buffered): ${orbs.join("; ") || "none"}.` };
   console.log(`longer layout: ${W} cols, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   return [ent]; }
 
@@ -150,7 +156,7 @@ if (require.main === module) {
   const out = path.resolve(opt("--out", path.join(__dirname, "..", "local", "genstages")));
   const pieces = opt("--pieces", "fly:harder:64,closecube:hard,ball:harder,flappy:harder,my-mwz7nxue:hard").split(",").map(s => s.split(":"));
   fs.mkdirSync(out, { recursive: true }); const all = [];
-  const kept = []; if (a.includes("--keep") && fs.existsSync(path.join(out, "stages.json"))) kept.push(...JSON.parse(fs.readFileSync(path.join(out, "stages.json"), "utf8")).filter(e => a.includes("--long") && !a.includes("--pieces") ? !/longer layout/.test(e.group || "") : !/^click by click/.test(e.group || "")));
+  const kept = []; if (a.includes("--keep") && fs.existsSync(path.join(out, "stages.json"))) kept.push(...JSON.parse(fs.readFileSync(path.join(out, "stages.json"), "utf8")).filter(e => a.includes("--long") && !a.includes("--pieces") ? !/^click by click \(/.test(e.group || "") && !(e.name || "").includes(`· ${opt("--plan", "long")} plan`) : !/^click by click/.test(e.group || "")));   // the per-click steps are dropped (Evgeni 2026-12-08: no step spam)
   if (a.includes("--long")) { all.push(...longPiece({ seed: +opt("--seed", 2), cols: +opt("--long-cols", 400), bpm: o.bpm, plan: opt("--plan", "long") })); fs.writeFileSync(path.join(out, "stages.json"), JSON.stringify(all)); }
   for (const [type, tier, cols] of (a.includes("--long") && !a.includes("--pieces") ? [] : pieces)) { if (/^step/.test(type)) { all.push(...stepPiece(type, tier || "hard", Object.assign({}, o, { cols: +cols || 64 }))); fs.writeFileSync(path.join(out, "stages.json"), JSON.stringify(all)); continue; }
     all.push(...piece(type, tier || "hard", Object.assign({}, o, { cols: +cols || o.cols }))); fs.writeFileSync(path.join(out, "stages.json"), JSON.stringify(all)); }

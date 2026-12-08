@@ -1347,3 +1347,14 @@ orb (`shapeOrb`): a share by tier must NOT be bufferable (0 easy, 15% normal, 35
 tier's WINDOW_MS is thrown (`design.aim`, `design.aimSlack`); small saws ('s') go where a buffered / off-aim run passes and the
 planned run (+-delta) does not. Long layout after: 6 of 11 orbs not bufferable, aims 140-280 ms past the intro. Open: saws rarely
 separate runs closer than a row (aim stays loose where the arcs nearly coincide); SPAM still clears on ~15% of clicks.
+
+**Exact inputs: scripts, counts, motifs** (Evgeni 2026-12-08: "lets say we want 3 blue orbs in a row ... or 8 reverse portals. or long
+patterns here short here"). A segment's design takes `script: [action, ...]` (tried first at each click; a click that can't take it
+waits a column instead of placing a filler, so the script lands in a row; given up after 8 columns and reported), `counts:
+{action: n}` (weighted up by how many are left for the room left, never once n is reached; a gravity count overrides the tier's
+gravity weight) and `motif: [min, max]` (each action repeats as a run of min..max; a repeat that can't be placed waits up to 4
+columns). The result's `asked` lists per segment what was asked and placed. `node tools/stepgen.js long --plan exact` (PLANS.exact:
+3 blue orbs in a row, 8 reverse portals, runs of 4-6, no repeats), 480 cols ~2-3.5 min: seeds 2 and 3 hit the script and the count
+exactly; long runs come out 4 and 6 with 1-2 click breaks where the shape couldn't repeat; the way back upright after an even
+portal count is one more portal in the next part. On the page: `genstages.js --long --plan exact --keep` (the per-click step entries
+are dropped: he did not want the step spam).

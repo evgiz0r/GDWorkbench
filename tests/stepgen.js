@@ -21,3 +21,13 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
   const y = SG2.make("stepcube", { tier: "hard", seed: 2, cols: 120, segments: S2.PLANS.long });
   if (!y.planOk || !y.segments || new Set(y.actions.map(q => q.seg)).size < 3) { console.error("segments", y.planOk, y.segments && y.segments.length); process.exit(1); }
   console.log("stepgen design ok"); }
+// exact inputs: a script lands in a row, counts are hit exactly, a motif of [1,1] never repeats
+{ const SG2 = require("../tools/sectiongen.js");
+  const z = SG2.make("stepcube", { tier: "hard", seed: 2, cols: 120, segments: [
+    { to: 0.5, tier: "hard", design: { script: ["jflip", "jflip"], menu: { flip: 0, portal: 0 } } },
+    { to: 1, tier: "hard", design: { motif: [1, 1], grav: 0 } }] });
+  const a = z.actions.filter(q => q.a !== "fall"), i = a.findIndex(q => q.a === "jflip");
+  if (!z.planOk || i < 0 || a[i + 1].a !== "jflip") { console.error("script not in a row", z.planOk, a.map(q => q.a).join(" ")); process.exit(1); }
+  const s1 = a.filter(q => q.seg === 1); if (s1.some((q, k) => k && q.a === s1[k - 1].a && q.a !== "portal" && q.a !== "jflip")) { console.error("motif [1,1] repeated", s1.map(q => q.a).join(" ")); process.exit(1); }
+  if (!(z.asked || []).length) { console.error("no asked report"); process.exit(1); }
+  console.log("stepgen exact ok"); }

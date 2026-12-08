@@ -54,6 +54,13 @@ const GRAV = d => d < 0.3 ? 0 : d < 0.6 ? 0.25 : d < 0.9 ? 0.7 : 1;
 //   fall: 0..1          -- chance of a walk-off between clicks (default by tier)
 //   pace: x             -- clicks a second, times this (default 1)
 //   grav: 0..1          -- gravity actions' weight, instead of GRAV(tier)
+//   EXACT INPUTS (Evgeni 2026-12-08: "we want 3 blue orbs in a row ... or 8 reverse portals. or long patterns here short here"):
+//   script: [action, ...] -- these actions in this order, tried first at each click (a click that can't take the next one gets
+//                            a filler and it is tried again at the next); e.g. ["jflip", "jflip", "jflip"] = 3 blue orbs in a row
+//   counts: {action: n}  -- exactly n of it in the segment: weighted up while short of n (more the less room is left), never
+//                            after; e.g. {portal: 8}
+//   motif: [min, max]    -- each action repeats as a run of min..max clicks (long patterns here, short there); default up to 3
+// The result's `asked` says per segment what was asked and what was placed.
 // }
 // o.segments = [{to: 0..1 share of the piece, tier, design}] -- one continuous piece whose tier and design change along it (a
 // longer layout from one designer plan: no joins). A segment's design is laid over o.design.
@@ -66,6 +73,8 @@ function stepcube(o) {
   const setAt = x => { if (!SEGS.length) return; let i = SEGS.findIndex(g => x < (g.to <= 1 ? g.to * W : g.to)); if (i < 0) i = SEGS.length - 1;
     if (i !== seg) { seg = i; d = SEGS[i].d; DS = SEGS[i].design; } };
   setAt(0);
+  // exact inputs per segment: the script queue, the counts placed, the motif run wanted
+  const ST = {}, stOf = () => ST[seg] || (ST[seg] = { q: (DS.script || []).slice(), n: {}, runWant: 0, mMiss: 0, end: seg >= 0 && SEGS[seg] ? (SEGS[seg].to <= 1 ? SEGS[seg].to * W : SEGS[seg].to) : W, missed: 0 });
   // a click on the beat only DS.beat of the time; otherwise where the pace wants it
   const onBeat = (want, min) => R.chance(DS.beat != null ? DS.beat : 0.6) ? C.onBeat(want, min) : Math.max(want, min == null ? -1e9 : min);
   const mixd = (a, b) => a + (b - a) * Math.min(1, d);
@@ -256,15 +265,26 @@ function stepcube(o) {
     let names = Object.keys(MENU).filter(a => !(late && !["flip", "jflip", "portal"].includes(a)));
     if (!ud && x > W - 24) names = names.filter(a => !["flip", "jflip", "portal"].includes(a));   // no flip with no room to come back
     // the order to try them: a repeat of the last first (a motif), else drawn by weight (the last one weighted down)
-    const order = []; if (last && names.includes(last) && !GRAV_ACTS.has(last) && R.chance(DS.repeat != null ? DS.repeat : REPEAT)) order.push(last);
+    const S = stOf(), cnt = DS.counts || {}, mot = DS.motif, runMax = mot ? mot[1] : 3;
+    const order = [];
+    if (S.q.length && names.includes(S.q[0])) order.push(S.q[0]);   // the script first
+    else if (mot && last && names.includes(last) && runN < S.runWant && !(GRAV_ACTS.has(last) && cnt[last] == null)) order.push(last);   // the motif's run goes on
+    else if (!mot && last && names.includes(last) && !GRAV_ACTS.has(last) && R.chance(DS.repeat != null ? DS.repeat : REPEAT)) order.push(last);
+    // counts: short of n -> weighted up by how many are left for the room left; n reached -> never (a flip back while upside down stays)
+    const room = Math.max(1, (Math.min(S.end, W - 9) - x) / Math.max(1.5, gapS() * CPS)), cw = a => { if (cnt[a] == null) return 1; const left = cnt[a] - (S.n[a] || 0);
+      return left <= 0 ? 0 : Math.max(1, 12 * left / room); };
     // upside down, the way back (a flip) is weighted up the longer it lasts, so the reversed stretch is a stretch, not the rest
     const back = ud ? 1 + Math.max(0, x - udFrom - 12) / 8 : 1;
-    const pool = names.filter(a => !order.includes(a)).map(a => ({ a, w: Math.max(0.001, (MENU[a][0] + (MENU[a][1] - MENU[a][0]) * Math.min(1, d)) * wOf(a)) * (a === last ? NO_REPEAT : 1) * (GRAV_ACTS.has(a) ? (ud ? Math.max(0.3, grav()) * back : grav()) : 1) }))
+    const pool = names.filter(a => !order.includes(a)).map(a => ({ a, w: Math.max(cnt[a] != null && cw(a) > 0 ? 0.4 : 0.001, (MENU[a][0] + (MENU[a][1] - MENU[a][0]) * Math.min(1, d)) * wOf(a)) * cw(a) * (a === last && !mot ? NO_REPEAT : 1) * (GRAV_ACTS.has(a) ? (cnt[a] != null && cw(a) > 0 ? 1 : ud ? Math.max(0.3, grav()) * back : grav()) : 1) }))
       .filter(q => !(q.w <= 0.001 && !(ud && GRAV_ACTS.has(q.a))));
     while (pool.length) { let t = R() * pool.reduce((s, q) => s + q.w, 0), i = 0; for (; i < pool.length - 1; i++) { t -= pool[i].w; if (t <= 0) break; } order.push(pool.splice(i, 1)[0].a); }
     let done = false;
-    for (const a of order) { if (a === last && runN >= 3) continue; const pl = attempt(a, x, a === last ? lastPl : null); TRIES[a] = (TRIES[a] || 0) + 1; if (!pl) continue; GOT[a] = (GOT[a] || 0) + 1;
-      runN = a === last ? runN + 1 : 1;
+    const motifGo = mot && order.length && order[0] === last && !S.q.length;
+    for (const a of order) { const scripted = S.q.length && a === S.q[0] && order[0] === a;
+      if (a === last && runN >= runMax && !scripted) continue; const pl = attempt(a, x, a === last ? lastPl : null); TRIES[a] = (TRIES[a] || 0) + 1;
+      if (!pl) { if (scripted) { if (++S.missed > 8) { S.skipped = (S.skipped || []).concat([S.q.shift()]); S.missed = 0; } else break; } else if (motifGo && a === last && order[0] === a) { if (++S.mMiss <= 4) break; S.mMiss = 0; } continue; }   // scripted: wait a column, no filler (in a row) GOT[a] = (GOT[a] || 0) + 1;
+      if (scripted) { S.q.shift(); S.missed = 0; } S.mMiss = 0; S.n[a] = (S.n[a] || 0) + 1;
+      runN = a === last ? runN + 1 : 1; if (runN === 1 && mot) S.runWant = mot[0] + Math.floor(R() * (mot[1] - mot[0] + 1));
       if (pl.newUd && !ud) udFrom = x; commit(pl, a); if (pl.newUd !== undefined && pl.flipSide) flips++; last = a; lastPl = pl; done = true; break; }
     const prev = presses.length ? presses[presses.length - 1] : x;
     x = done ? onBeat(Math.max(prev + gapS() * CPS, land + 0.9), land + 0.7) : onBeat(x + 1, x + 0.5);
@@ -272,7 +292,10 @@ function stepcube(o) {
   // the rest of the piece: the platform goes on to the end; upside down still (no flip found) -> the piece fails its check
   const map = render({ pillars: [Object.assign({}, cur, { b: W })] }, null), fin = run(map, presses);
   if (process.env.STEPDBG) console.error("tries", JSON.stringify(TRIES), "got", JSON.stringify(GOT));
-  return { map, mode: "cube", presses, path: fin.path, actions, steps, flips, ud, stepOk: !!fin.ok, segments: SEGS.length ? SEGS.map((g, i) => ({ to: g.to, tier: g.tier, d: g.d, name: g.name, design: g.design })) : undefined };
+  const asked = Object.keys(ST).map(k => { const g = SEGS[k] || { design: o.design || {} }, D = g.design || {}, q = ST[k];
+    return { seg: +k, script: D.script, scriptLeft: q.q.concat(q.skipped || []), counts: D.counts, placed: q.n, motif: D.motif }; })
+    .filter(r => r.script || r.counts || r.motif);
+  return { map, mode: "cube", presses, path: fin.path, actions, steps, flips, ud, stepOk: !!fin.ok, asked, segments: SEGS.length ? SEGS.map((g, i) => ({ to: g.to, tier: g.tier, d: g.d, name: g.name, design: g.design })) : undefined };
 }
 
 SG.GEN.stepcube = stepcube;
@@ -286,6 +309,13 @@ const PLANS = {
     { name: "orb run: jump + orb, loose beat", to: 0.45, tier: "hard", design: { menu: { jorb: 2.5, spike: 0.6 }, beat: 0.5 } },
     { name: "reversed: blue orbs, portals", to: 0.72, tier: "harder", design: { menu: { jflip: 2, flip: 1, portal: 1.2 }, grav: 1, beat: 0.4 } },
     { name: "drop: dense spikes and drops", to: 1, tier: "insane", design: { menu: { spike: 1.5, down: 1.5, jorb: 0.6 }, beat: 0.7, pace: 1.15, repeat: 0.55 } },
+  ],
+  // exact inputs (his asks 2026-12-08): 3 blue orbs in a row, 8 reverse portals, long patterns here, short there
+  exact: [
+    { name: "3 blue orbs in a row", to: 0.2, tier: "hard", design: { script: ["jflip", "jflip", "jflip"], menu: { flip: 0, portal: 0 } } },
+    { name: "8 reverse portals", to: 0.55, tier: "harder", design: { counts: { portal: 8 }, menu: { flip: 0, jflip: 0, orb: 0.3 } } },
+    { name: "long patterns (runs of 4-6)", to: 0.8, tier: "hard", design: { motif: [4, 6], grav: 0, menu: { orb: 0 } } },
+    { name: "short patterns (no repeats)", to: 1, tier: "hard", design: { motif: [1, 1], grav: 0 } },
   ],
 };
 module.exports = { stepcube, MENU, PLANS };
@@ -308,5 +338,8 @@ if (require.main === module) {
     const by = {}; for (const q of z.actions) { const k = q.seg; (by[k] = by[k] || {})[q.a] = (by[k][q.a] || 0) + 1; }
     console.log(`${z.map[0].length} cols, ${z.presses.length} clicks, plan ${z.planOk ? "clears" : "DIES"}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     (z.segments || []).forEach((g, i) => console.log(`  ${g.name}: ${JSON.stringify(by[i] || {})}`));
+    const runs = {}; let pa = null, rn = 0; for (const q of z.actions) { if (q.a === "fall") continue; rn = q.a === pa ? rn + 1 : 1; pa = q.a; (runs[q.seg] = runs[q.seg] || []).push(rn); }
+    (z.asked || []).forEach(r => console.log(`  asked s${r.seg}: ${JSON.stringify({ script: r.script, counts: r.counts, motif: r.motif })} -> placed ${JSON.stringify(r.placed)}, script left ${JSON.stringify(r.scriptLeft)}, longest run ${Math.max(0, ...(runs[r.seg] || [0]))}`));
+    console.log("  order:", z.actions.map(q => q.seg + ":" + q.a).join(" "));
   } else console.log("usage: node tools/stepgen.js show [--tier T] [--seed N] [--cols C] [--bpm B] [--steps] | sweep [--tiers ...] [--seeds N]");
 }
