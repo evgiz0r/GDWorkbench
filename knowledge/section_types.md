@@ -1368,3 +1368,19 @@ A count that falls behind (what is left needs 40%+ of the clicks left) now goes 
 exactly more often. PLANS.exact (560 cols, seed 2, ~4-7 min): chains YYY, YBG, BY as asked, 8 portals, 3 chains on an insane drop,
 all clear; seed 3 got 0 of the drop's 3 drawn chains (drawn chains at insane often hit the band's top: open). A script of single
 actions (jorb x3) can still lose the 3rd when no landing fits within 8 columns: a chain is the way to ask for clicks in a row.
+Two chains in a row (YYY then YBG) often find no landing for the second where every press +-delta still lands (with hazards on
+both sides a shifted blue orb flies into the ceiling row): open.
+
+**Green orbs, ball and spider, speed** (Evgeni 2026-12-08: "we can add green orbs ... preferably not on the floor ... lets do next
+modes ... a section of ball or spider with long swipes around the level or short swipes"; then "speed first that sounds like a
+bug"). Green orb = map letter `E` (1022): cube actions `jgreen` (jump into it) and walk-off `green`, chain link `E`; the same AIR
+rule as yellow. `GEN.stepball` / `GEN.stepspider` (= stepcube with `stepMode`, MENUS per mode): `swipe` = a click on the surface,
+the old surface ends in a guard spike, the new one D rows away on the other side (the spider teleports: its new surface is under the
+click column); `design.swipe: [min, max]` rows sets long or short swipes (PLANS.swipes: short [1,2], long [5,7], mixed with orbs;
+`genstages.js --long --plan swipes --type stepball`). Open: walk-off orbs on the way in ball / spider (0 placed), robot.
+Speed: every replay ran from column 0 (a piece cost O(columns^2)); lib/planreplay.js `resumeRun` now starts each replay from a kept
+state left of the first changed column (same pieces, tests/stepgen.js "resume"). make() per piece, before -> after: stepcube 64 cols
+4.0 / 4.6 / 1.6 -> 2.2 / 2.8 / 1.4 s (hard / insane / normal), 120 cols 12.9 / 7.2 / 5.3 -> 5.7 / 5.1 / 3.5 s, ball 80 cols 3.0 ->
+2.7, spider 3.6 -> 3.1. Half of what is left is sectiongen's shared passes (free-click tightening via layoutcheck, closePrejumps,
+unhold), which every generator runs; the old opencube is 0.3-1.7 s. Hazards on both sides of every gap (render, `oneSide` = old)
+cut prejumps from portal / flip actions 4 -> 1 in 8 seeds. `GDLM_RESUME=0` = replays from column 0.

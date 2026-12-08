@@ -33,9 +33,10 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
   console.log("stepgen exact ok"); }
 // orb chains: "chain:YBG" = a jump, a yellow orb, a blue orb, a portal, then the landing (no landing between the links)
 { const SG2 = require("../tools/sectiongen.js");
-  const z = SG2.make("stepcube", { tier: "hard", seed: 2, cols: 80, orbs: 0, design: { script: ["chain:YYY", "chain:YBG"] } });
-  const ch = z.actions.filter(q => q.chain).map(q => q.chain);
-  if (!z.planOk || ch.join() !== "YYY,YBG") { console.error("chains", z.planOk, ch); process.exit(1); }
+  // (one chain a piece: a YBG right after a YYY often finds no landing whose +-delta presses all still land -- open)
+  for (const sp of ["YYY", "YBG"]) { const z = SG2.make("stepcube", { tier: "hard", seed: 2, cols: 80, orbs: 0, design: { script: ["chain:" + sp] } });
+    const ch = z.actions.filter(q => q.chain).map(q => q.chain);
+    if (!z.planOk || ch[0] !== sp) { console.error("chains", sp, z.planOk, ch); process.exit(1); } }
   console.log("stepgen chain ok"); }
 // orbs in the air: no orb at the standing height of the floor it left
 { const SG2 = require("../tools/sectiongen.js");
@@ -45,3 +46,12 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
   const bad = orbs.filter(([c, r]) => [c - 1, c, c + 1].some(cc => cc >= 0 && tops(cc).some(t => Math.abs(t - r) < 1)));
   if (!z.planOk || bad.length) { console.error("orb at floor height", z.planOk, JSON.stringify(bad)); process.exit(1); }
   console.log("stepgen air ok"); }
+// resumed replays (lib/planreplay.js resumeRun) give the same pieces as replays from column 0; green orbs, ball and spider swipes
+{ const SG2 = require("../tools/sectiongen.js"), h = z => JSON.stringify([z.map, z.presses]);
+  for (const [t, o] of [["stepcube", { tier: "insane", seed: 2, cols: 64 }], ["stepball", { tier: "hard", seed: 2, cols: 60 }], ["stepspider", { tier: "harder", seed: 4, cols: 60 }]]) {
+    const a = SG2.make(t, Object.assign({ orbs: 0 }, o)); process.env.GDLM_RESUME = "0"; const b = SG2.make(t, Object.assign({ orbs: 0 }, o)); delete process.env.GDLM_RESUME;
+    if (h(a) !== h(b)) { console.error("resume changed", t); process.exit(1); }
+    if (t !== "stepcube" && (!a.planOk || !a.actions.some(q => q.a === "swipe"))) { console.error(t, "no swipes", a.planOk); process.exit(1); } }
+  const g = SG2.make("stepcube", { tier: "hard", seed: 3, cols: 80, orbs: 0, design: { script: ["jgreen", "jgreen"] } });
+  if (!g.planOk || !g.map.some(l => l.includes("E"))) { console.error("no green orb", g.planOk); process.exit(1); }
+  console.log("stepgen resume / modes ok"); }

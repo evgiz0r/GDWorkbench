@@ -32,10 +32,19 @@ const MENU = {
   jorb:   [0.5, 1.6],   // a jump, then a yellow orb in the air (two clicks), land up to 4 rows higher
   flip:   [0.0, 0.35],  // walk off, then a blue orb while falling: gravity flips, the section goes on upside down on a ceiling
   jflip:  [0.0, 1.1],   // (blue "more likely on the air" too, Evgeni 2026-12-08)   // a jump, then a blue orb in the air
+  jgreen: [0.0, 0.6],   // a jump, then a GREEN orb in the air: gravity flips and the cube jumps the new way (Evgeni 2026-12-08)
   portal: [0.0, 0.7],  // a gravity portal on the way (no click of its own: the jump's arc goes through it)
   chain:  [0.0, 0.6],   // ORB CHAINS (Evgeni 2026-12-08: "3 orb clicks in a row without landing ... we could chain orbs and portals
                         // without resetting to the gameplay"): a jump, then 2-4 links in the air -- Y yellow orb, B blue orb, G a
-                        // gravity portal on the way (no click) -- and only then a landing. Spec "chain:YBY" asks one exactly
+                        // gravity portal on the way (no click), E a green orb -- and only then a landing. Spec "chain:YBY" asks one exactly
+};
+// THE BALL AND THE SPIDER, CLICK BY CLICK (Evgeni 2026-12-08: "lets do next modes ... a section of ball or spider with long swipes
+// around the level or short swipes"): their base play is the SWIPE -- a click on a surface sends it to the other side, where a new
+// surface is built under where it arrives, D rows away (design.swipe: [min, max] rows; default by tier) -- with the cube's walk-off
+// orbs on the way (yellow, blue, green).
+const MENUS = {
+  ball:   { swipe: [3.0, 3.0], orb: [0.2, 0.5], flip: [0.0, 0.4], green: [0.0, 0.3] },
+  spider: { swipe: [3.0, 3.0], orb: [0.2, 0.4], flip: [0.0, 0.4], green: [0.0, 0.3] },
 };
 const FALL = [0.25, 0.4];   // between two clicks the platform walks off a row or two down (no click), this often
 // AESTHETICS IN THE PATTERN: an action repeats its last kind (same action, same sizes) with this chance -- runs of 2-3 alike read as
@@ -47,7 +56,7 @@ const REPEAT = 0.35, NO_REPEAT = 0.35;
 // towers from the ground
 const SLAB = 3;
 const AIR = 1.2, AIR_LAND = 0.6;   // off the floor it left 1.2+ rows; off the landing's standing row 0.6+   // an orb's cube row this far off the standing row of the floor before and after it (his mark 2026-12-08)
-const GRAV_ACTS = new Set(["flip", "jflip", "portal", "chain"]);
+const GRAV_ACTS = new Set(["flip", "jflip", "jgreen", "green", "portal", "chain"]);
 const GRAV = d => d < 0.3 ? 0 : d < 0.6 ? 0.25 : d < 0.9 ? 0.7 : 1;
 
 // THE SECTION DESIGNER'S KNOBS (Evgeni 2026-12-08: "we dont need to hit every beat of the plan exactly, that and the features of
@@ -70,7 +79,7 @@ const GRAV = d => d < 0.3 ? 0 : d < 0.6 ? 0.25 : d < 0.9 ? 0.7 : 1;
 // longer layout from one designer plan: no joins). A segment's design is laid over o.design.
 const TIERN = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 };
 function stepcube(o) {
-  const C = SG.ctx(o, 12), { R, W, H, style } = C, d0 = Math.max(0, Math.min(1.3, C.d));
+  const M = o.stepMode || "cube", MN = MENUS[M] || MENU, C = SG.ctx(o, M === "cube" ? 12 : 13), { R, W, H, style } = C, d0 = Math.max(0, Math.min(1.3, C.d));
   const SEGS = (o.segments || []).map(g => Object.assign({}, g, { d: g.tier == null ? d0 : Math.max(0, Math.min(1.3, typeof g.tier === "number" ? g.tier : TIERN[g.tier] != null ? TIERN[g.tier] : d0)),
     design: Object.assign({}, o.design || {}, g.design || {}, { menu: Object.assign({}, (o.design || {}).menu || {}, (g.design || {}).menu || {}) }) }));
   let d = d0, DS = o.design || {}, seg = -1;
@@ -91,7 +100,7 @@ function stepcube(o) {
 
   // the built piece: pillars {a, b (end, exclusive; null = open), h (local top row), ud}, items [c, r (actual), ch], per column
   // the side(s) a fall goes to ("n" floor, "u" ceiling, "b" both), presses, the actions
-  const pillars = [], items = [], side = Array(W).fill("n"), presses = [], actions = [], steps = [];
+  const ONE_SIDE = !!o.oneSide, pillars = [], items = [], side = Array(W).fill("n"), presses = [], actions = [], steps = [];
   let ud = false, h = C.entry(0, Math.min(4, HMAX)), cur = { a: 0, b: null, h, ud: false }, land = 0;
   const act = (rl, u) => u ? H - 1 - rl : rl;                    // local row -> actual
   const loc = (y, u) => u ? H - 1 - y : y;                       // actual path row -> local
@@ -101,14 +110,20 @@ function stepcube(o) {
   function render(extra = {}, open = null, end = W) {
     const g = Array.from({ length: H }, () => Array(W).fill(".")), put = (c, r, ch) => { if (c >= 0 && c < W && r >= 0 && r < H) g[H - 1 - r][c] = ch; };
     const PL = pillars.concat(extra.pillars ? extra.pillars : [cur]), floor = Array(W).fill(false), ceil = Array(W).fill(false);
-    for (const p of PL) for (let c = p.a; c < Math.min(end, p.b == null ? end : p.b); c++) { for (let r = p.h > SLAB + 1 ? p.h - SLAB + 1 : 0; r <= p.h; r++) put(c, act(r, p.ud), "#"); (p.ud ? ceil : floor)[c] = true; }
+    for (const p of PL) for (let c = p.a; c < Math.min(end, p.b == null ? end : p.b); c++) { for (let r = p.h > SLAB + 1 ? p.h - SLAB + 1 : 0; r <= p.h; r++) put(c, act(r, p.ud), "#"); if (p.h <= SLAB + 1) (p.ud ? ceil : floor)[c] = true; }   // a floating slab keeps the hazard floor under it (a walk-off under it dies, no prejump)
     for (const [c, r, ch] of items.concat(extra.items || [])) put(c, r, ch);
-    for (let c = 0; c < end; c++) { const s = open != null && c >= open ? "b" : (extra.side && extra.side[c]) || side[c];
+    // hazards on BOTH sides wherever no platform of that side stands (a late or missed click falls into them and dies: no walk-off
+    // survives to the other side's bare floor, which made prejumps -- 2026-12-08 speed study); o.oneSide = the old per-side pits
+    for (let c = 0; c < end; c++) { const s = !ONE_SIDE ? "b" : open != null && c >= open ? "b" : (extra.side && extra.side[c]) || side[c];
       if (!floor[c] && (s === "n" || s === "b") && g[H - 1][c] === ".") put(c, 0, "^");
       if (!ceil[c] && (s === "u" || s === "b") && g[0][c] === ".") put(c, H - 1, "v"); }
     return g.map(l => l.join(""));
   }
-  const run = (map, pr) => PR.replay({ map, mode: "cube", presses: pr }, P, { every: 2 });
+  // replays resume from a kept run's state left of the first changed column (lib/planreplay.js resumeRun): a piece no longer costs
+  // O(columns^2); o.resume === false = every replay from column 0
+  const RC = o.resume === false || (typeof process !== "undefined" && process.env && process.env.GDLM_RESUME === "0") ? null : {};
+  const run = (map, pr) => PR.replay({ map, mode: M, presses: pr }, P, { every: 2, cache: RC });
+  if (RC && process.env.RESDBG) process.on("exit", () => console.error("resume", JSON.stringify(RC, (k, v) => k === "runs" ? undefined : v)));
   // after column x0: the first column the cube stands still on local row hl + 1 (frame u) for 1.5 columns, alive
   function landed(res, x0, hl, u) { const p = res.path; let st = null;
     for (const [c, y] of p) { if (c < x0) continue; if (Math.abs(loc(y, u) - (hl + 1)) < 0.06) { if (st == null) st = c; if (c - st >= 1.5) return st; } else st = null; }
@@ -161,7 +176,10 @@ function stepcube(o) {
     const map = render(ex2, Math.ceil(upto) + 1), buffer = !!lives(map, bufOf(pr), 'buffer');
     // the aim window now (the orb buffered where it can be, else clicked as planned), ms
     let aimMs = null; if (two && prev != null) { const tryJ = jp => { const q = pr.slice(); q[n - 2] = jp; return lives(map, buffer ? bufOf(q, jp) : q); };
-      const ed = sg => { let k = 0; for (let s2 = 0.04; s2 <= 2; s2 += 0.04) { const jp = +(prev + sg * s2).toFixed(3); if (n > 2 && jp <= pr[n - 3]) break; if (tryJ(jp)) k = s2; else break; } return k; };
+      // the edge of the aim window on one side: coarse steps of 0.2 then halving (~8 replays a side, was up to 50)
+      const okAt = s2 => { const jp = +(prev + sg0 * s2).toFixed(3); if (n > 2 && jp <= pr[n - 3]) return false; return !!tryJ(jp); }; let sg0 = 1;
+      const ed = sg => { sg0 = sg; let lo = 0, hi = null; for (let s2 = 0.2; s2 <= 2.01; s2 += 0.2) { if (okAt(s2)) lo = s2; else { hi = s2; break; } }
+        if (hi == null) return lo; while (hi - lo > 0.04) { const m = (lo + hi) / 2; if (okAt(m)) lo = m; else hi = m; } return lo; };
       aimMs = Math.round((ed(-1) + ed(1)) / CPS * 1000); }
     if (!wantNoBuf && !buffer) return null;   // a bufferable orb was asked and it isn't (an accidental difficulty spike): another landing
     if (aimMs != null && d >= 0.6 && aimMs > (DS.aim != null ? DS.aim : tierMs()) * (DS.aimSlack || 1.6)) return null;   // the jump into it far freer than the tier: another landing
@@ -202,8 +220,8 @@ function stepcube(o) {
       return null; }
     // orbs: the cube walks off the edge (orb, flip) or jumps from it (jorb, jflip); the orb goes where the replay puts the cube at
     // the press; the landing platform goes under the real arc after it
-    if (a === "orb" || a === "flip" || a === "jorb" || a === "jflip") {
-      const two = a[0] === "j", blue = a.endsWith("flip"), uN = blue ? !u : u, ch = blue ? "B" : "Y";
+    if (a === "orb" || a === "flip" || a === "jorb" || a === "jflip" || a === "jgreen" || a === "green") {
+      const two = a[0] === "j", green = a === "jgreen" || a === "green", blue = a.endsWith("flip") || green, uN = blue ? !u : u, ch = green ? "E" : blue ? "B" : "Y";
       const p1 = +p.toFixed(3), e = two ? Math.ceil(p + 0.6) : Math.round(p) - 1;   // walk-off: the edge a column before the press, so the orb is met in the air
       const p2 = two ? onBeat(p + 1.6 + R() * 1.2, p + 1.4) : p1;
       // the free run (no orb, nothing after the edge): where the cube is at the orb press
@@ -218,7 +236,7 @@ function stepcube(o) {
       const fly = run(render({ pillars: base.pillars, items: it }, e), pr), path = after(fly, p2, uN); if (path.length < 4) return null;
       let top = -1e9, ti = 0; path.forEach((q, i) => { if (q[1] > top) { top = q[1]; ti = i; } });
       const lu = loc(at[1], uN);   // the cube's local row (new frame) at the orb
-      const want = blue ? [2, 3, 1, 4] : (rep && rep.k != null ? [rep.k] : two ? [3, 2, 4, 1] : [2, 1, 3, 0]);
+      const want = green ? [0, 1, -1, 2, 3] : blue ? [2, 3, 1, 4] : (rep && rep.k != null ? [rep.k] : two ? [3, 2, 4, 1] : [2, 1, 3, 0]);
       for (const K of want) { const hl = blue ? Math.round(lu) - K - 1 : h + K; if (hl < 0 || hl > HMAX || hl + 1 > top - 0.3 || Math.abs(lu - (hl + 1)) < AIR_LAND) continue;
         // the column where the falling arc (local) reaches hl + 1.6: the platform starts at or before it, after the arc rose past hl + 1.4
         const down = path.slice(ti).find(q => q[1] <= hl + 1.6), upAt = path.find(q => q[1] >= hl + 1.4); if (!down || !upAt) continue;
@@ -228,12 +246,30 @@ function stepcube(o) {
           const sh = shapeOrb(ex, pr, s + 2, s - 1, hl, uN, two, ok, check); if (!sh) continue;
           return { pillar: { a: s, h: hl, ud: uN }, edge: e, items: sh.items, presses: pr, land: sh.L, h: hl, newUd: uN, k: K, gap: [e, s], flipSide: blue, buffer: sh.buffer, aimMs: sh.aimMs, blocks: sh.blocks }; } }
       return null; }
+    // THE SWIPE (ball / spider): a click on the surface, the new surface D rows away on the other side under where it arrives; the
+    // old surface ends a little after the click (a missed click rolls off into the pit)
+    if (a === "swipe") {
+      const sw = DS.swipe || (d < 0.4 ? [2, 4] : d < 0.9 ? [1, 5] : [1, 6]), D = rep && rep.k != null ? rep.k : R.int(sw[0], sw[1]), uN = !u;
+      const p1 = +p.toFixed(3), pr = n0.concat([p1]);
+      for (const e of shuffle([Math.ceil(p + 1), Math.ceil(p + 2)]).concat([Math.ceil(p + 3)])) {
+        // the old surface ends in a spike: no click (or a late one) dies on it
+        const guard = [[e, act(h + 1, u), mir("^", u)]], base = { pillars: [{ a: cur.a, b: e + 1, h, ud: u }], items: guard }, fly = run(render(base, e + 1), pr), at = fly.path.find(q => q[0] >= p1 - 0.02); if (!at) return null;
+        const pre = M === "spider" ? (fly.path.filter(q => q[0] < p1 - 0.05).pop() || at) : at;   // the spider teleports at the click: its row just before
+        const lu = loc(pre[1], uN), hl = Math.round(lu) - D - 1; if (hl < 0 || hl > HMAX + 2) continue;
+        const path = after(fly, p1, uN), down = M === "spider" ? [p1 + 1] : path.find(q => q[1] <= hl + 1.6); if (!down) continue;
+        // the spider's new surface is under it at the click (it snaps to it); the ball's where its arc comes down
+        const S2 = M === "spider" ? [Math.floor(p1) - 1, Math.floor(p1) - 2, Math.floor(p1)] : [Math.floor(down[0]) - 1, Math.floor(down[0]) - 2, Math.floor(down[0]), Math.floor(down[0]) - 3];
+        for (const s2 of S2) { if (s2 < (M === "spider" ? cur.a + 1 : Math.ceil(p1))) continue;
+          const nw = { a: s2, b: s2 + 6, h: hl, ud: uN }, ex = { pillars: base.pillars.concat([nw]), items: guard, side: sideFor(e + 1, s2, "b") };
+          const ok = check(ex, pr, Math.max(s2, e) + 2, s2 - 1, hl, uN); if (!ok) continue;
+          return { pillar: { a: s2, h: hl, ud: uN }, edge: e + 1, items: guard, presses: pr, land: ok.L, h: hl, newUd: uN, k: D, gap: [e + 1, s2], flipSide: true }; } }
+      return null; }
     // ORB CHAIN: a jump, then link after link in the air (each orb clicked where the run is when it gets there, each portal on the
     // way), then the landing under the last arc. Every click is checked as any other: needed, and its +-delta still lands
     if (a === "chain" || a.startsWith("chain:")) {
       let spec = a.includes(":") ? a.split(":")[1] : rep && rep.chain ? rep.chain : null;
       if (!spec) { const N = 2 + (d >= 0.6 ? R.int(0, 1) : 0) + (d >= 1.1 ? R.int(0, 1) : 0), g = Math.min(0.6, DS.grav != null ? DS.grav : GRAV(d));
-        for (let t = 0; t < 12; t++) { spec = ""; for (let i = 0; i < N; i++) spec += R.chance(g * 0.6) ? (R.chance(0.6) ? "B" : "G") : "Y";
+        for (let t = 0; t < 12; t++) { spec = ""; for (let i = 0; i < N; i++) spec += R.chance(g * 0.6) ? R.pick(["B", "B", "E", "G"]) : "Y";
           const flips = [...spec].filter(c => c !== "Y").length % 2; if (spec[0] !== "G" && !(ud && x0late && !flips)) break; } }
       if (spec[0] === "G") return null;   // a chain opens with a click
       const e = Math.ceil(p + 0.6), base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, pr = n0.concat([+p.toFixed(3)]), it = [];
@@ -247,12 +283,12 @@ function stepcube(o) {
         if (L !== "G" && Math.abs(loc(at[1], u) - (h + 1)) < AIR) return null;   // an orb clearly in the air, not at the floor's height
         if (L !== "G") orbYs.push(at[1]);
         if (L === "G") { for (const dr of [-1, 0, 1]) it.push([c, r + dr, uC ? "N" : "G"]); uC = !uC; }
-        else { it.push([c, r, L]); pr.push(t); if (L === "B") uC = !uC; }
+        else { it.push([c, r, L]); pr.push(t); if (L === "B" || L === "E") uC = !uC; }
         tPrev = t; }
       const fly = run(render({ pillars: base.pillars, items: it }, e), pr), path = after(fly, tPrev, uC); if (path.length < 4) return null;
       let top = -1e9, ti = 0; path.forEach((q, i) => { if (q[1] > top) { top = q[1]; ti = i; } });
       const flipped = uC !== u;
-      for (const K of [2, 1, 3, 0, 4]) { const hl = flipped ? Math.round(path[0][1]) - K - 1 : h + K - 1; if (hl < 0 || hl > HMAX || hl + 1 > top - 0.3 || orbYs.some(y => Math.abs(loc(y, uC) - (hl + 1)) < AIR_LAND)) continue;
+      for (const K of [2, 1, 3, 0, 4, -1, -2, -3]) { const hl = flipped ? Math.round(path[0][1]) - K - 1 : h + K - 1; if (hl < 0 || hl > HMAX || hl + 1 > top - 0.3 || orbYs.some(y => Math.abs(loc(y, uC) - (hl + 1)) < AIR_LAND)) continue;
         const down = path.slice(ti).find(q => q[1] <= hl + 1.6), upAt = path.find(q => q[1] >= hl + 1.4); if (!down || !upAt) continue;
         for (const s2 of [Math.floor(down[0]) - 1, Math.floor(down[0]), Math.floor(down[0]) - 2, Math.floor(down[0]) + 1]) { if (s2 < Math.max(e + 1, Math.ceil(upAt[0]) + 1, Math.ceil(tPrev) + 1)) continue;
           const nw = { a: s2, b: s2 + 6, h: hl, ud: uC }, ex = { pillars: base.pillars.concat([nw]), items: it, side: sideFor(e, s2, "b") };
@@ -292,7 +328,7 @@ function stepcube(o) {
     steps.push({ a, at: actions[actions.length - 1].at, map: render({}, null, Math.min(W, Math.ceil(land) + 2)), presses: presses.slice() });
   }
 
-  const TRIES = {}, GOT = {}; let udFrom = 0, runN = 0, last = null, lastPl = null, x = SG.ctx(o, 12).onBeat(4 + R() * 1.5, 3.2), flips = 0;
+  const TRIES = {}, GOT = {}; let udFrom = 0, runN = 0, last = null, lastPl = null, x = C.onBeat(4 + R() * 1.5, 3.2), flips = 0;
   const segAt = [];
   while (x < W - 9) {
     setAt(x); segAt.push(seg);
@@ -301,15 +337,16 @@ function stepcube(o) {
     const late = ud && x > W - 22; x0late = late;
     if (!late && !ud ? R.chance(DS.fall != null ? DS.fall : mixd(FALL[0], FALL[1])) && x - land > 4 : false) { const e = Math.ceil(land + 1.5 + R() * Math.max(0, x - land - 3.5));
       if (e < x - 2) { const f = fall(e); if (f) { commit(f, "fall"); if (x - land < 1.2) x = onBeat(land + 1.2, land + 1); } } }
-    let names = Object.keys(MENU).filter(a => !(late && !GRAV_ACTS.has(a)));
-    if (!ud && x > W - 24) names = names.filter(a => !GRAV_ACTS.has(a));   // no flip with no room to come back
+    let names = Object.keys(MN).filter(a => !(late && !GRAV_ACTS.has(a) && a !== "swipe"));
+    if (!ud && x > W - 24) names = names.filter(a => !GRAV_ACTS.has(a) && !(a === "swipe" && x > W - 16));   // no flip with no room to come back
     // the order to try them: a repeat of the last first (a motif), else drawn by weight (the last one weighted down)
     const S = stOf(), cnt = DS.counts || {}, mot = DS.motif, runMax = mot ? mot[1] : 3;
-    const order = [], roomN = Math.max(1, (Math.min(S.end, W - 9) - x) / Math.max(1.5, gapS() * CPS));
+    let repFirst = mot ? true : false; const order = [], roomN = Math.max(1, (Math.min(S.end, W - 9) - x) / Math.max(1.5, gapS() * CPS));
     // a count falling behind (what is left needs most of the clicks left) goes first, waiting a column when it can't be placed
     const due = Object.keys(cnt).find(k => names.includes(k) && cnt[k] - (S.n[k] || 0) > 0 && (cnt[k] - (S.n[k] || 0)) / roomN > 0.4);
     if (S.q.length && names.includes(S.q[0].split(":")[0])) order.push(S.q[0]);   // the script first
     else if (due) order.push(due);
+    else if (M !== "cube" && last === "swipe" && R.chance(DS.repeat != null ? DS.repeat : REPEAT)) { order.push(last); repFirst = true; }
     else if (mot && last && names.includes(last) && runN < S.runWant && !(GRAV_ACTS.has(last) && cnt[last] == null)) order.push(last);   // the motif's run goes on
     else if (!mot && last && names.includes(last) && !GRAV_ACTS.has(last) && R.chance(DS.repeat != null ? DS.repeat : REPEAT)) order.push(last);
     // counts: short of n -> weighted up by how many are left for the room left; n reached -> never (a flip back while upside down stays)
@@ -317,13 +354,13 @@ function stepcube(o) {
       return left <= 0 ? 0 : Math.max(1, 12 * left / room); };
     // upside down, the way back (a flip) is weighted up the longer it lasts, so the reversed stretch is a stretch, not the rest
     const back = ud ? 1 + Math.max(0, x - udFrom - 12) / 8 : 1;
-    const pool = names.filter(a => !order.includes(a)).map(a => ({ a, w: Math.max(cnt[a] != null && cw(a) > 0 ? 0.4 : 0.001, (MENU[a][0] + (MENU[a][1] - MENU[a][0]) * Math.min(1, d)) * wOf(a)) * cw(a) * (a === last && !mot ? NO_REPEAT : 1) * (GRAV_ACTS.has(a) ? (cnt[a] != null && cw(a) > 0 ? 1 : ud ? Math.max(0.3, grav()) * back : grav()) : 1) }))
+    const pool = names.filter(a => !order.includes(a)).map(a => ({ a, w: Math.max(cnt[a] != null && cw(a) > 0 ? 0.4 : 0.001, (MN[a][0] + (MN[a][1] - MN[a][0]) * Math.min(1, d)) * wOf(a)) * cw(a) * (a === last && !mot && a !== "swipe" ? NO_REPEAT : 1) * (GRAV_ACTS.has(a) ? (cnt[a] != null && cw(a) > 0 ? 1 : ud ? Math.max(0.3, grav()) * back : grav()) : 1) }))
       .filter(q => !(q.w <= 0.001 && !(ud && GRAV_ACTS.has(q.a))));
     while (pool.length) { let t = R() * pool.reduce((s, q) => s + q.w, 0), i = 0; for (; i < pool.length - 1; i++) { t -= pool[i].w; if (t <= 0) break; } order.push(pool.splice(i, 1)[0].a); }
     let done = false;
     const motifGo = mot && order.length && order[0] === last && !S.q.length, dueGo = due && order[0] === due && !S.q.length;
     for (const a of order) { const scripted = S.q.length && a === S.q[0] && order[0] === a;
-      if (a === last && runN >= runMax && !scripted) continue; const pl = attempt(a, x, a === last ? lastPl : null); TRIES[a] = (TRIES[a] || 0) + 1;
+      if (a === last && runN >= runMax && !scripted && !(a === "swipe" && !mot)) continue; const pl = attempt(a, x, a === last && (repFirst || M === "cube") && order[0] === a ? lastPl : null); TRIES[a] = (TRIES[a] || 0) + 1;
       if (!pl) { if (scripted) { if (++S.missed > 8) { S.skipped = (S.skipped || []).concat([S.q.shift()]); S.missed = 0; } else break; } else if (dueGo && a === due) { if (++S.dMiss <= 3) break; S.dMiss = 0; } else if (motifGo && a === last && order[0] === a) { if (++S.mMiss <= 4) break; S.mMiss = 0; } continue; }   // scripted: wait a column, no filler (in a row) GOT[a] = (GOT[a] || 0) + 1;
       if (scripted) { S.q.shift(); S.missed = 0; } S.mMiss = 0; S.dMiss = 0; const ab = a.split(":")[0]; S.n[ab] = (S.n[ab] || 0) + 1;
       runN = ab === last ? runN + 1 : 1; if (runN === 1 && mot) S.runWant = mot[0] + Math.floor(R() * (mot[1] - mot[0] + 1));
@@ -337,10 +374,14 @@ function stepcube(o) {
   const asked = Object.keys(ST).map(k => { const g = SEGS[k] || { design: o.design || {} }, D = g.design || {}, q = ST[k];
     return { seg: +k, script: D.script, scriptLeft: q.q.concat(q.skipped || []), counts: D.counts, placed: q.n, motif: D.motif }; })
     .filter(r => r.script || r.counts || r.motif);
-  return { map, mode: "cube", presses, path: fin.path, actions, steps, flips, ud, stepOk: !!fin.ok, asked, segments: SEGS.length ? SEGS.map((g, i) => ({ to: g.to, tier: g.tier, d: g.d, name: g.name, design: g.design })) : undefined };
+  return { map, mode: M, presses, path: fin.path, actions, steps, flips, ud, stepOk: !!fin.ok, asked, segments: SEGS.length ? SEGS.map((g, i) => ({ to: g.to, tier: g.tier, d: g.d, name: g.name, design: g.design })) : undefined };
 }
 
 SG.GEN.stepcube = stepcube;
+SG.GEN.stepball = o => stepcube(Object.assign({}, o, { stepMode: "ball" }));
+SG.GEN.stepspider = o => stepcube(Object.assign({}, o, { stepMode: "spider" }));
+for (const k of ["stepball", "stepspider"]) if (!SG.KEYS.includes(k)) SG.KEYS.push(k);
+if (SG.CONCEPT) { SG.CONCEPT.stepball = "click by click: the ball's swipes (short or long, design.swipe), walk-off orbs on the way"; SG.CONCEPT.stepspider = "click by click: the spider's swipes, walk-off orbs on the way"; }
 if (!SG.KEYS.includes("stepcube")) SG.KEYS.push("stepcube");
 if (SG.CONCEPT) SG.CONCEPT.stepcube = "click by click: the cube's platform, each click a jump / orb / flip / portal drawn by tier, placed by the real physics";
 // A DESIGNER PLAN for a longer layout (one piece, the tier and design changing along it): what a section designer would hand
@@ -352,6 +393,12 @@ const PLANS = {
     { name: "reversed: blue orbs, portals", to: 0.72, tier: "harder", design: { menu: { jflip: 2, flip: 1, portal: 1.2 }, grav: 1, beat: 0.4 } },
     { name: "drop: dense spikes and drops", to: 1, tier: "insane", design: { menu: { spike: 1.5, down: 1.5, jorb: 0.6 }, beat: 0.7, pace: 1.15, repeat: 0.55 } },
   ],
+  // the ball / spider's swipes: short here, long there (his ask 2026-12-08), orbs on the way at the end
+  swipes: [
+    { name: "short swipes (1-2 rows)", to: 0.3, tier: "normal", design: { swipe: [1, 2], menu: { orb: 0, flip: 0, green: 0 } } },
+    { name: "long swipes (5-7 rows)", to: 0.6, tier: "hard", design: { swipe: [5, 7], menu: { orb: 0, flip: 0, green: 0 } } },
+    { name: "mixed, orbs on the way", to: 1, tier: "harder", design: { swipe: [1, 6], menu: { orb: 4, flip: 3, green: 3 } } },
+  ],
   // exact inputs (his asks 2026-12-08): 3 blue orbs in a row, 8 reverse portals, long patterns here, short there
   exact: [
     { name: "orb chains: 3 yellow, yellow-blue-portal, blue-yellow", to: 0.2, tier: "hard", design: { script: ["chain:YYY", "chain:YBG", "chain:BY"], menu: { flip: 0, portal: 0, chain: 0 } } },
@@ -361,7 +408,7 @@ const PLANS = {
     { name: "short patterns (no repeats)", to: 1, tier: "hard", design: { motif: [1, 1], grav: 0 } },
   ],
 };
-module.exports = { stepcube, MENU, PLANS };
+module.exports = { stepcube, MENU, MENUS, PLANS };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = (k, dflt) => { const i = a.indexOf("--" + k); return i < 0 ? dflt : a[i + 1]; };
