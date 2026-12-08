@@ -1315,9 +1315,9 @@ Today's generators plan a whole motif and then fit things in (orbs and most grav
 |---|---|---|
 | spike | a jump over 1-3 spikes on the platform (the base play) | 1 |
 | up / down | a jump onto a platform 1-2 rows up / over a pit 0-3 rows down | 1 |
-| orb | walk off the edge into a yellow orb, land 0-3 rows up | 1 |
+| orb | walk off the edge, a yellow orb met in the air past it, land 0-3 rows up (rare: Evgeni 2026-12-08 "yellow orbs mostly on the air") | 1 |
 | jorb | a jump, then a yellow orb in the air, land 1-4 rows up | 2 |
-| flip / jflip | the same with a blue orb: the section goes on upside down on a ceiling | 1 / 2 |
+| flip / jflip | the same with a blue orb: the section goes on upside down on a ceiling (jflip, in the air, the likelier) | 1 / 2 |
 | portal | a gravity portal (G / N) in the jump's arc: no click of its own | 1 |
 | fall | the platform walks off 1-2 rows down between clicks | 0 |
 
@@ -1330,3 +1330,10 @@ the way back from upside down weighted up the longer it lasts, upright by the en
 First numbers (cloud, 64 columns, 6 seeds each): normal / hard / insane 6 / 6 clear each, 1-2 s a piece. make() then forces and
 adds blockers as for any piece; orbClicks, hazPattern and udCeiling are skipped (`r.steps`). Open: ball / robot / spider in the same
 mode (flip = the ball's click), the page bundle (genlab), tier calibration (no tier_calib row yet), symmetry beyond repeats.
+
+**The section designer's knobs and a longer layout** (Evgeni 2026-12-08: "we dont need to hit every beat of the plan exactly, that and
+the features of the layout should be somewhat controllable by the section designer"). `o.design` = {menu: {action: weight x},
+beat: share of clicks snapped to the beat (default 0.6), repeat, fall, pace, grav}; `o.segments` = [{to, tier, name, design}]
+changes tier and design along ONE piece (no joins). `stepgen.PLANS.long` (intro normal on the beat -> orb run hard -> reversed
+harder -> drop insane), `node tools/stepgen.js long [--seed N] [--cols 400]`: 38 s, 67 clicks, clears, 1-2 min to build (every
+check replays from the start: the next speed-up). On the page: `node tools/genstages.js --out <dir> --keep --long`.

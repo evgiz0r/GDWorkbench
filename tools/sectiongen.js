@@ -3777,6 +3777,8 @@ function closeLandings(key, r, LC) {
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
   const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "roomAdd", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear"]) if (opts[k] != null) o[k] = +opts[k];
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
+  if (opts.design && typeof opts.design === "object") o.design = opts.design;   // the section designer's knobs (tools/stepgen.js)
+  if (Array.isArray(opts.segments)) o.segments = opts.segments;   // a designer plan along one piece (tools/stepgen.js)
   if (opts.gates === false) o.gates = false;
   // DUAL STYLES (Evgeni 2026-11-28, "for starters"): 1 same mode, symmetrical; 2 different modes, the same clicks; 3 same
   // mode, some hazards missing on one side; 4 different modes, some missing; (5, 6 intertwined: not yet)

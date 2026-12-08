@@ -129,18 +129,33 @@ function stepPiece(type, tier, o) { const t0 = Date.now(), nm = `click by click 
   console.log(`${nm}: ${out.length} stages, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   return out; }
 
+// A LONGER LAYOUT FROM ONE DESIGNER PLAN (Evgeni 2026-12-08: "see how a combination of these might look in a longer layout"):
+// one stepcube piece whose tier and design change along it (stepgen PLANS), a band per designer segment
+function longPiece(o) { const t0 = Date.now(), S = require("./stepgen.js"), plan = S.PLANS[o.plan || "long"];
+  const z = quiet(() => SG.make("stepcube", { tier: "hard", seed: o.seed || 2, cols: o.cols || 400, bpm: o.bpm, segments: plan, orbs: 0 }));
+  const W = z.map[0].length, e = asEntry("stepcube", z), by = {};
+  for (const q of z.actions) (by[q.seg] = by[q.seg] || {})[q.a] = ((by[q.seg] || {})[q.a] || 0) + 1;
+  const cols = [0, ...plan.map(g => Math.round((g.to <= 1 ? g.to * W : g.to)))], hues = ["#3dffb0", "#ffd23d", "#5fa8ff", "#ff5f7a"];
+  const segTxt = plan.map((g, i) => `${g.name} (${g.tier}; ${Object.entries(by[i] || {}).map(([k, v]) => v + " " + k).join(", ") || "none"})`).join(" · ");
+  const ent = { name: `longer layout · ${o.plan || "long"} plan, seed ${o.seed || 2}`, group: "click by click: a longer layout", fit: "all", level: e.level, events: e.events,
+    lines: beatLines(e.x0, W, o.bpm), bands: plan.map((g, i) => ({ x0: e.x0 + cols[i] * 30, x1: e.x0 + cols[i + 1] * 30, label: g.name.split(":")[0], color: hues[i % hues.length] })),
+    about: `One piece, ${(W / (311.58 / 30)).toFixed(0)} s, ${z.presses.length} clicks, built click by click from a designer plan: ${segTxt}. Each part sets its tier and its knobs (which actions, how often a click sits on the beat, repeats, pace, gravity); no joins, the parts flow into each other. ${z.planOk ? "Its planned clicks clear." : "Its planned clicks DIE."}` };
+  console.log(`longer layout: ${W} cols, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  return [ent]; }
+
 if (require.main === module) {
   const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i < 0 ? d : a[i + 1]; };
   const o = { cols: +opt("--cols", 48), seeds: +opt("--seeds", 6), bpm: +opt("--bpm", 130) };
   const out = path.resolve(opt("--out", path.join(__dirname, "..", "local", "genstages")));
   const pieces = opt("--pieces", "fly:harder:64,closecube:hard,ball:harder,flappy:harder,my-mwz7nxue:hard").split(",").map(s => s.split(":"));
   fs.mkdirSync(out, { recursive: true }); const all = [];
-  const kept = []; if (a.includes("--keep") && fs.existsSync(path.join(out, "stages.json"))) kept.push(...JSON.parse(fs.readFileSync(path.join(out, "stages.json"), "utf8")).filter(e => !/^click by click/.test(e.group || "")));
-  for (const [type, tier, cols] of pieces) { if (/^step/.test(type)) { all.push(...stepPiece(type, tier || "hard", Object.assign({}, o, { cols: +cols || 64 }))); fs.writeFileSync(path.join(out, "stages.json"), JSON.stringify(all)); continue; }
+  const kept = []; if (a.includes("--keep") && fs.existsSync(path.join(out, "stages.json"))) kept.push(...JSON.parse(fs.readFileSync(path.join(out, "stages.json"), "utf8")).filter(e => a.includes("--long") && !a.includes("--pieces") ? !/longer layout/.test(e.group || "") : !/^click by click/.test(e.group || "")));
+  if (a.includes("--long")) { all.push(...longPiece({ seed: +opt("--seed", 2), cols: +opt("--long-cols", 400), bpm: o.bpm, plan: opt("--plan", "long") })); fs.writeFileSync(path.join(out, "stages.json"), JSON.stringify(all)); }
+  for (const [type, tier, cols] of (a.includes("--long") && !a.includes("--pieces") ? [] : pieces)) { if (/^step/.test(type)) { all.push(...stepPiece(type, tier || "hard", Object.assign({}, o, { cols: +cols || 64 }))); fs.writeFileSync(path.join(out, "stages.json"), JSON.stringify(all)); continue; }
     all.push(...piece(type, tier || "hard", Object.assign({}, o, { cols: +cols || o.cols }))); fs.writeFileSync(path.join(out, "stages.json"), JSON.stringify(all)); }
   all.push(...kept); fs.writeFileSync(path.join(out, "stages.json"), JSON.stringify(all));
   const LP = require("./layoutpage.js"), r = LP.build(all, { out: path.join(out, "page"), key: "genstages", title: "How a layout gets built",
     description: "Generated layout pieces stepped through the generator's stages (plan, built, checked + forced, blockers + orbs, timing knob, thrown vs kept seed), in the shared layout player." });
   console.log(`${all.length} entries -> ${r.out}`);
 }
-module.exports = { piece, stepPiece, gopts, asEntry };
+module.exports = { piece, stepPiece, longPiece, gopts, asEntry };
