@@ -1,4 +1,5 @@
 // node tools/demonladder.js [--tier medium|hard|all] [--only <id,id>] [--cap <min>] [--priority low|normal|high]
+// (any list) --since <ISO>: carry on a stopped run, skipping what it already did
 // node tools/demonladder.js --list top1 [--from <id>] [--wall 3]  -- the historical Top 1 demons, oldest first (demon park
 //   2013 -> today; knowledge/levels/demonlist_top1.json's main table reversed, levels off the servers left out), streamed to
 //   local/demons/top1.jsonl + local/demons/top1_summary.md; stops after --wall levels in a row that do not clear (default 3,
@@ -68,7 +69,9 @@ async function waitGame() {
 }
 let WAITING = "";
 const RUNNING = new Map();   // one line per running rung (--jobs)
-const RUN_T0 = new Date().toISOString();
+// --since <ISO time>: carry on a run that was stopped (the cloud box restarts): results from then on count as this run's,
+// and their levels are not solved again
+const RUN_T0 = arg("--since", null) || new Date().toISOString();
 
 function classify(r) {
   if (r.ok) return "cleared";
@@ -167,6 +170,7 @@ async function windows() {
   const worker = async () => {
     while (!stop && next < list.length) {
       const l = list[next++];
+      if (arg("--since", null) && fs.existsSync(JL) && fs.readFileSync(JL, "utf8").split(/\r?\n/).some(t => { try { const r = JSON.parse(t); return r.id === l.id && r.at >= RUN_T0; } catch (e) { return false; } })) continue;
       if (!fs.existsSync(path.join(ROOT, "local", "community", `${l.id}.gdlvl`))) { console.log(`${l.name}: not fetched (node tools/fetch_level.js ${l.id})`); continue; }
       await waitGame();
       const r = await runOne(l);
