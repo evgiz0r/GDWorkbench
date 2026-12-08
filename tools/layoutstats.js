@@ -70,7 +70,7 @@ function section(type, mode, tier, seed, o) {
   const cd = o.tierNum == null && o.calib !== false ? SG.calibTier(type, tier, mode === "cube-ud") : null, gt = gt0;   // the knobs (orbs, blockers, quick flips) stay the tier's: orbs and gravity by tier are rules of their own (2026-12-04: the calibrated tier's knobs halved the orbs)
   // o.tierNum (tools/tiercalib.js): the generator's numeric tier as given (no calibration, no ease), the knobs still by `tier`
   const gopts = { cols: o.cols, seed, tier: o.tierNum != null ? o.tierNum : cd != null ? cd : gt, ...(o.tierNum != null || cd != null ? { ease: false, calib: false } : {}), ud, ...(ud && m === "ufo" ? { reverse: true } : {}), speed: 1, window: o.window ?? false, blockers: BLOCK_SHARE[gt] ?? 0,
-    quickFlip: QUICK_FLIP[gt] ?? 0, orbs: ORB_RATE[gt] ?? 0.3, orbKinds: ORB_KINDS_T(gt), releaseWin: true, knobTier: gt, ...(o.paceMul ? { paceMul: o.paceMul } : {}), ...(o.roomAdd ? { roomAdd: o.roomAdd } : {}), ...(type === "wave" ? { gap: 7, grav: false } : {}) };
+    quickFlip: QUICK_FLIP[gt] ?? 0, orbs: ORB_RATE[gt] ?? 0.3, orbKinds: ORB_KINDS_T(gt), releaseWin: true, knobTier: gt, ...(o.paceMul ? { paceMul: o.paceMul } : {}), ...(o.bpm ? { bpm: o.bpm } : {}), ...(o.roomAdd ? { roomAdd: o.roomAdd } : {}), ...(type === "wave" ? { gap: 7, grav: false } : {}) };
   const row = { type, mode, tier, gt, ud, seed, ...(cd != null ? { d: cd } : {}) };
   // LEGO DOORS (lib/combo.js aim): o.door = the row the section before leaves at; this one is made to come in there
   let z; try { if (o.door != null) { const C = require("../lib/combo.js"), SJ = require("../lib/scenejoin.js");
