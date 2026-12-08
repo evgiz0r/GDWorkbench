@@ -185,6 +185,9 @@ published to `link:hellgate90` (newest first, older versions kept, his marks in 
   ball entry: closePrejumps does not reach them -- generator item), unfair floor at block 136 (g125) still there, floating
   spike block 852.7, busy wave 33 s / spider 47 s, 6 structure looks, screenFrame outlines over the play 44-83 s, the flappy
   ufo now sparse. Copies + deco sheets /mnt/project-files/handoff/gdlm110/v9/. PR 606.
+- v10 tries (2026-12-08, main 47bf0fd / PR 607), both thrown, v9 kept: `--section 0,6` = dead join robot -> 2x ball at
+  block 913.9 (g133, 34 min); `--section 0` alone (2 min) clears but the stair opening has 5 prejumps (v9: 1; g132). Files +
+  logs in /mnt/project-files/handoff/gdlm110/v10_rejected/. Next: rebuild s0 / s6 once g132 / g133 are fixed.
 Open PRs waiting on his "merge N": 590 (pure brief), 591 (static robot portals), 597 (v3-v5 levels, includes 590 + 591).
 Rebuild plan: after the generator thread lands fixes, merge main into the branch, then
 `GDLM_HEAVY_PRIORITY=high node tools/typebuild.js briefs/110_hellgate_90.types.json --run --jobs 4` (wait in-turn), then
