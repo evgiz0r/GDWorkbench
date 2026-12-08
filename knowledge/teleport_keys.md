@@ -128,3 +128,10 @@ No run on this PC crosses a 2902 or 3022:
 - Backward (GDLM 85, a teleport walking the cube back past an x trigger): the trigger does NOT fire again.
 - Camera-locked objects (move 141 / 142) keep their screen place through a teleport.
 - Not in the sim yet: lib/physics.js does not fire the skipped triggers.
+
+## In the sim since 2026-12-08
+
+3022 is modelled (lib/physics.js `kind "tp"`): when fired (crossed, touched or spawned) the player is moved to the first
+non-2902 object of its target group (key 51), in the frame's coordinates, not grounded, with 2902's keys 354 / 345 / 346
+read on the trigger. First user: Dreams (141079854, rated ladder; DIFFICULTY.md "The rated ladder"). Open: a spawn delay
+(the sim jumps at once), and every key above 3022's group is unchecked in GD. `GDLM_TP3022=0` turns it off.

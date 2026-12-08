@@ -41,12 +41,15 @@ function top1List() {
   const all = require("../knowledge/levels/demonlist_top1.json").levels.filter(l => l.kind === "top1").reverse();
   return all.filter(l => l.onServer !== false).map((l, i) => ({ id: l.id, name: l.name, tier: "top1 " + (l.uploaded || "").replace(/^.* (\d{4})$/, "$1") }));
 }
-let list = LIST === "top1" ? top1List() : LADDER.filter(l => tier === "all" || l.tier === tier);
+// --list rated: the rated non-demon levels of the GD Awarded list, easiest first (knowledge/levels/rated_ladder.json; Evgeni
+// 2026-12-08: "solve some more levels on the cloud, slowly increasing the difficulty or covering more stuff")
+function ratedList() { return require("../knowledge/levels/rated_ladder.json").levels.map(l => ({ id: l.id, name: l.name, tier: l.tier })); }
+let list = LIST === "top1" ? top1List() : LIST === "rated" ? ratedList() : LADDER.filter(l => tier === "all" || l.tier === tier);
 if (only) { const s = new Set(only.split(",").map(Number)); list = list.filter(l => s.has(l.id)); }
 if (FROM) { const i = list.findIndex(l => String(l.id) === FROM); if (i > 0) list = list.slice(i); }
 fs.mkdirSync(OUT, { recursive: true });
-const JL = path.join(OUT, LIST === "top1" ? "top1.jsonl" : "ladder.jsonl");
-const SUMMARY = path.join(OUT, LIST === "top1" ? "top1_summary.md" : "summary.md");
+const JL = path.join(OUT, LIST === "ladder" ? "ladder.jsonl" : LIST + ".jsonl");
+const SUMMARY = path.join(OUT, LIST === "ladder" ? "summary.md" : LIST + "_summary.md");
 // the level's end x (for a % when a capped run left only a checkpoint): an earlier result's, else the rightmost object
 function endXOf(id) {
   try { const j = JSON.parse(fs.readFileSync(path.join(ROOT, "local", "difficulty", `c${id}.json`), "utf8")); if (j.endX) return j.endX; } catch (e) { }
@@ -63,7 +66,8 @@ async function waitGame() {
   while (gameRunning()) await new Promise(r => setTimeout(r, 60e3));
   WAITING = ""; summary();
 }
-let WAITING = "", RUNNING = "";
+let WAITING = "";
+const RUNNING = new Map();   // one line per running rung (--jobs)
 const RUN_T0 = new Date().toISOString();
 
 function classify(r) {
@@ -80,13 +84,13 @@ function summary() {
   done.forEach(l => { const c = cur(l).cls; cnt[c] = (cnt[c] || 0) + 1; });
   let md = `# Demon ladder (${LIST}) -- ${done.length} / ${list.length} done this run (started ${RUN_T0.slice(0, 16)}Z); ` + Object.entries(cnt).map(([k, v]) => `${k} ${v}`).join(", ") + WAITING + `
 
-` + (RUNNING ? `now: ${RUNNING}
+` + (RUNNING.size ? `now: ${[...RUNNING.values()].join("; ")}
 
 ` : "");
   md += `| level | tier | result | reached | block | killed by | tightest | class | time |
 |---|---|---|---|---|---|---|---|---|
 `;
-  for (const l of (LIST === "top1" ? list : LADDER)) {   // the ladder page always lists every rung; earlier runs show their date
+  for (const l of (LIST === "ladder" ? LADDER : list)) {   // the ladder page always lists every rung; earlier runs show their date
     const r = last.get(l.id), old = r && !cur(l) ? ` (old ${r.at.slice(0, 10)})` : "";
     md += r ? `| ${l.name} (${l.id}) | ${l.tier} | ${r.ok ? "CLEAR" : r.capped ? "capped" : "dies"}${old} | ${r.pct != null ? r.pct + "%" : "-"} | ${r.block != null ? r.block : "-"} | ${r.why || "-"} | ${r.minMs != null ? r.minMs + " ms" : "-"} | ${r.cls} | ${r.secs != null ? Math.round(r.secs) + " s" : "-"} |
 `
@@ -98,7 +102,7 @@ function summary() {
 }
 
 function runOne(l) {
-  RUNNING = `${l.name} (${l.id}) since ${new Date().toISOString().slice(11, 16)}Z, cap ${capMin} min`; summary();
+  RUNNING.set(l.id, `${l.name} (${l.id}) since ${new Date().toISOString().slice(11, 16)}Z, cap ${capMin} min`); summary();
   return new Promise(res => {
     const t0 = Date.now();
     const p = spawn(process.execPath, [path.join(__dirname, "difficulty_solve.js"), "c" + l.id, "--max-states", "300000"],
@@ -125,7 +129,7 @@ function runOne(l) {
           levelStr: readGdlvl(path.join(ROOT, "local", "community", `${l.id}.gdlvl`)).levelStr, measure: "solved", value: false,
           detail: { pct: r.pct, dieBlock: r.block || null, why: "capped (search still going)", how: "ladder cap", secs: Math.round(r.secs) } }); } catch (e) { }
       } else if (!j.ok && r.dieX != null) r.block = Math.round(r.dieX / 3) / 10;
-      r.cls = classify(r); RUNNING = "";
+      r.cls = classify(r); RUNNING.delete(l.id);
       fs.appendFileSync(JL, JSON.stringify(r) + "\n");
       console.log(`${l.name}: ${r.ok ? "CLEAR" : r.capped ? "capped" : "dies"} ${r.pct != null ? r.pct + "%" : ""} ${r.why || ""} ${r.cls} (${Math.round(r.secs)} s)  -- ${summary()}`);
       res(r);
@@ -155,14 +159,20 @@ async function windows() {
 
 (async () => {
   if (process.argv.includes("--windows")) return windows();
-  console.log(`demon ladder: ${list.length} levels, cap ${capMin} min each, priority ${prio}; peek: local/demons/summary.md`);
+  console.log(`demon ladder: ${list.length} levels, cap ${capMin} min each, priority ${prio}; peek: ${path.relative(ROOT, SUMMARY)}`);
   summary();
-  let miss = 0;
-  for (const l of list) {
-    if (!fs.existsSync(path.join(ROOT, "local", "community", `${l.id}.gdlvl`))) { console.log(`${l.name}: not fetched (node tools/fetch_level.js ${l.id})`); continue; }
-    await waitGame();
-    const r = await runOne(l);
-    miss = r.ok ? 0 : miss + 1;
-    if (WALL && miss >= WALL) { console.log(`wall: ${miss} levels in a row did not clear -- stopping (--wall 0 = go on)`); break; }
-  }
+  // --jobs N: N rungs at once (each solve still takes its heavy slot, so the lock decides how many really run;
+  // the cloud has 2 slots free). The wall counts results in the order they finish.
+  let miss = 0, next = 0, stop = false;
+  const worker = async () => {
+    while (!stop && next < list.length) {
+      const l = list[next++];
+      if (!fs.existsSync(path.join(ROOT, "local", "community", `${l.id}.gdlvl`))) { console.log(`${l.name}: not fetched (node tools/fetch_level.js ${l.id})`); continue; }
+      await waitGame();
+      const r = await runOne(l);
+      miss = r.ok ? 0 : miss + 1;
+      if (WALL && miss >= WALL) { console.log(`wall: ${miss} levels in a row did not clear -- stopping (--wall 0 = go on)`); stop = true; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, +arg("--jobs", 1)) }, worker));
 })();
