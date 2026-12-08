@@ -132,16 +132,16 @@ function make(o = {}) {
   if (faces && z.room.long && o.seal !== false) { const S = seal(L.objects, z, { xEnd: L.end - (L.after || 10) * 30 }); console.log(`  sealed: ${S.nCeil} ceiling blocks, ${S.nGate} gate portals stacked, ${S.nTp} teleports up to the ceiling`);
     // v8: band edges the route rides with no block on them get a real one (tools/bandroof.js: GD put HouseAdventure's ball roof
     // 80 units off the sim's band; hazards hung on a band roof are only right if a block holds that roof)
-    const B = require("./bandroof.js").solidify(L, events, { all: faces }); { L.objects.push(...B.added); if (B.spans.length) console.log(`  band edges made solid: ${B.spans.join("; ")}`); }
-    // v16 (Evgeni on v15 floor 1: "there is room for fly about us in the structures"): every flying stretch's band roof is a
-    // solid row (bandroof all), dressed like the blocks round it (a "plaster" row otherwise)
-    // v18: dressed as whole runs (dressblock.dressRun: the structure's strips stretched over each row), not block by block
-    if (faces && B.added.length) { const n = require("./dressblock.js").dressRun({ header: L.header, objects: L.objects }, B.added.filter(q => q.id === 211).map(q => { const w = 30 * +q.props[128]; return { x0: q.x - w / 2 + 15, x1: q.x + w / 2 - 15, y: q.y }; })); console.log(`  band roof rows dressed: ${n} deco`); }
+    // v11-v22: tools/bandroof.js solidify made every flying band edge solid and took ALL of them back out when one killed the
+    // route (GDLM 111 v1: 2 of 7 killed, so floor 1's ship roof went too and a hold rode the room's roof past the whole ship;
+    // Evgeni 2026-12-08: "Full skip ... fully block top bot with structures. In the tower"). Now tools/towerseal.js: each band
+    // edge kept on its own, then every lazy slide (tools/slides.js) closed by a hung / standing block column, a roof spike where
+    // there is no room for one; the new blocks dressed like their neighbours
+    const TSL = require("./towerseal.js"), SS = TSL.seal({ header: L.header, objects: L.objects }, events, faces ? { tierAt: y => FACE_GEN_TIERS[Math.max(0, Math.min(FACE_GEN_TIERS.length - 1, Math.floor(y / (z.pitch * 30))))] } : { bands: true, rounds: 0, spikes: false });
+    if (SS.objects && SS.left) { L.objects.length = 0; L.objects.push(...SS.objects); const nd = faces ? TSL.dress({ header: L.header, objects: L.objects }, SS.added) : 0;
+      for (const l of SS.log) console.log("  seal: " + l); console.log(`  sealed flying stretches: ${SS.added.length} blocks / spikes (+${nd} deco), ${SS.left.length} lazy slide(s) left`); }
     w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events);
     const where = r => { const [X, Y] = GD.worldXY(r.path[r.path.length - 1]); return `${r.why} at x ${Math.round(X)} y ${Math.round(Y)} (${((r.path.length - 1) / 240).toFixed(2)} s)`; };
-    // v11: a solid band edge that kills the route is taken back out (a spike that sat on the band's edge now meets a block)
-    if ((!r.done || r.dead) && B.added.length) { const why = where(r), keep = new Set(B.added); for (let i = L.objects.length - 1; i >= 0; i--) if (keep.has(L.objects[i])) L.objects.splice(i, 1);
-      w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events); console.log(`  band edges taken out again: they killed the route (${why})`); }
     if (!r.done || r.dead) console.log("  !! sealing kills the route: " + where(r));
     const X = require("./escape.js").escapes(GD, L.objects, L.header, events, { unscaled: true });
     console.log(`  escape: ${X.length ? X.length + " WAY(S) OUT: " + X.slice(0, 3).map(e => `${e.pattern} from ${e.t} s -> x ${e.x} y ${e.y}${e.unscaled ? " (unscaled)" : ""}`).join("; ") : "none (any presses stay in the rooms)"}`); }
@@ -220,6 +220,12 @@ function main(argv = process.argv.slice(2)) {
   // --seal-only: the sealing step on the written level (it has lives already: its route from .planned.json)
   if (argv.includes("--seal-only")) { const io = require("./io.js"), R = io.readGdlvl(OUT), z = { pitch: 20, floors: 5 };
     const S = seal(R.level.objects, z); writeGdlvl(OUT, R.rec, R.level); console.log(`sealed ${path.relative(process.cwd(), OUT)}: ${S.nCeil} ceiling blocks, ${S.nGate} gate portals stacked, ${S.nTp} teleports up to the ceiling`); return; }
+  // --slides-only: the flying-stretch sealing (tools/towerseal.js) on the written level, its route from .planned.json (no relayout)
+  if (argv.includes("--slides-only")) { const io = require("./io.js"), R = io.readGdlvl(OUT), ev = JSON.parse(fs.readFileSync(OUT.replace(/\.gdlvl$/, ".planned.json"), "utf8")).events, TSL = require("./towerseal.js");
+    const SS = TSL.seal(R.level, ev, { tierAt: y => FACE_GEN_TIERS[Math.max(0, Math.min(FACE_GEN_TIERS.length - 1, Math.floor(y / 600)))] }); for (const l of SS.log) console.log("  " + l);
+    if (!SS.left) { console.log("route broken: nothing written"); process.exit(1); }
+    R.level.objects = SS.objects; const nd = TSL.dress(R.level, SS.added); writeGdlvl(OUT, R.rec, R.level);
+    console.log(`sealed ${path.relative(process.cwd(), OUT)}: ${SS.added.length} blocks / spikes (+${nd} deco), ${SS.left.length} lazy slide(s) left`); return; }
   const M = make({ seed: +arg("seed", 5), floors: argv.includes("--floors") ? +arg("floors") : undefined, side, reuseSong: argv.includes("--reuse-song"), partsLevel: path.basename(OUT, ".gdlvl"), partsName: NAME, floorStore: side === "faces" ? OUT.replace(/\.gdlvl$/, ".floors.json") : undefined });   // parts: each floor playable as it lands (tools/parts.js)
   console.log(M.z.map.join("\n"));
   console.log(M.r.done && !M.r.dead ? `the route clears in the sim (${((M.r.path.length - 1) / 240).toFixed(1)} s, ${M.L.ticks.length} presses held ${HOLD} ticks)` : "the route DIES: " + M.r.why);

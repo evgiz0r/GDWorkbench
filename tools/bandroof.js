@@ -60,8 +60,9 @@ function stretches(level, events) {
   const iss = []; for (const c of out) { if (c.xe - c.x0 < 60) continue; iss.push({ edge: "roof", lineY: c.ceil, x0: c.x0, xe: c.xe }); if (c.floor > 0) iss.push({ edge: "floor", lineY: c.floor, x0: c.x0, xe: c.xe }); }
   return iss;
 }
+// o.only: one stretch from stretches() (tools/towerseal.js keeps each band edge on its own)
 function solidify(level, events, o = {}) {
-  const r = o.all ? { issues: stretches(level, events) } : check(null, { level, events }), added = [], spans = [];
+  const r = o.only ? { issues: [o.only] } : o.all ? { issues: stretches(level, events) } : check(null, { level, events }), added = [], spans = [];
   const solids = level.objects.filter(q => GD.objInfo(q.id).kind === "solid"), have = new Set(solids.map(q => Math.round(q.x / 30) + ":" + Math.round((q.y - 15) / 30)));
   for (const q of r.issues) { const row = q.edge === "roof" ? Math.round(q.lineY / 30) : Math.round(q.lineY / 30) - 1, cy = row * 30 + 15;
     const near = solids.filter(b => Math.abs(b.y - cy) < 200 && b.x > q.x0 - 300 && b.x < q.xe + 300 && (b.props || {})["21"]), ch = near.length ? near[0].props["21"] : null;

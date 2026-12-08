@@ -982,6 +982,17 @@ every portal taken, 1 life + 4 door checkpoints. OPEN: 84,663 objects (deco +62.
 editor cap, the deco must be thinned before GD; floor 5 kept a sparse try (budget ran out); clickdensity GAPs 1.6-3.0 s and a
 2.1 s join into floor 5's ship; escape.js 2 ways out at 31.3 s; 6 extra-press deaths in floor 3-4 run-ins / run-outs.
 Layout page `link:tower111` (THE layout player, gameplay only: 12.4k objects).
+**GDLM 111 skips (2026-12-08, his mark "23.46 s ... Full sip. Dont do full relayout ... fully block top bot with structures"):**
+8 lazy slides (`node tools/slides.js levels/gdlm_111_tower_5.gdlvl --route levels/gdlm_111_tower_5.planned.json`): the towerlab seal
+step dropped every flying band edge when ONE killed the route, and never ran slides.js. General fix, uncommitted work finished
+here: `tools/towerseal.js` (`seal(level, events, {tierAt})`): (1) band edges solid one stretch at a time, kept where the route
+clears; (2) blocker columns (hung / standing, ROOM units off the route by tier) at each slide's earliest column, kept when the
+slide goes or halves; (3) spikes via slidefix.js where the route hugs the edge. towerlab runs it in every faces build;
+`towerlab.js --side faces --slides-only --out levels/gdlm_111_tower_5.gdlvl` applies it to the built level (no relayout).
+Measured before step 3: 4 band edges solid, 2 left open, 812 blocks, 7 slides left (1 of 8 closed); each run 5-7 min. With
+step 3 the run took 40+ min (killed by a cloud restart, not finished). NEXT: profile why step 3 is slow (slidefix re-runs the
+whole 190 s route per candidate; limit it to the slide's floor / a window), run --slides-only, check slides.js + escape.js +
+object count (84.7k, over GD's cap), wip put, republish link:tower111, reply to his mark.
 
 **GDLM 89 v2, floors from the generators, on the song** (Evgeni 2026-11-29: "using our generators", "we can reset the music in
 the tower per level right?", "make sure the song times correctly with all the porting waiting"). `towergen.gen({floorGen:
