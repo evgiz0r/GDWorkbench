@@ -993,6 +993,16 @@ Measured before step 3: 4 band edges solid, 2 left open, 812 blocks, 7 slides le
 step 3 the run took 40+ min (killed by a cloud restart, not finished). NEXT: profile why step 3 is slow (slidefix re-runs the
 whole 190 s route per candidate; limit it to the slide's floor / a window), run --slides-only, check slides.js + escape.js +
 object count (84.7k, over GD's cap), wip put, republish link:tower111, reply to his mark.
+**Done 2026-12-08 (second thread):** each blocker is now checked over its own window (`tools/winrun.js`: from the base run's
+state where the route first comes near it, joined back once the state matches; 0 differences from a full replay in
+`tests/winrun.js`), so a `--slides-only` pass takes 6-10 min, not 40+. Three more general fixes: slidefix tries spots
+earliest first (middle first never closed a 30-press slide), a band edge off the 30-unit grid (the ship roofs at y 1658.57 /
+2948.57, 3000/7 tall bands) gets its solid row just outside the band when the nearest row kills the route (bandroof
+`outside`), and step 2b hangs a spike scaled x1.45 from that row so its hitbox reaches 8 units into the band. After 4 passes:
+all 6 band edges solid, every HOLD slide closed (his 23.5 s one: 30 presses -> gone), escape.js none (was 2). Left: 4
+let-go slides of 3-7 presses (28.3, 31.7, 104.5, 178.0 s) where the route flies 1 row over the structures' tops, so letting go
+rides those tops: no spike fits without touching the route -- the generator's to fix (g135). Objects 87.9k (deco), still
+over the 40k mark: thinning is open.
 
 **GDLM 89 v2, floors from the generators, on the song** (Evgeni 2026-11-29: "using our generators", "we can reset the music in
 the tower per level right?", "make sure the song times correctly with all the porting waiting"). `towergen.gen({floorGen:
