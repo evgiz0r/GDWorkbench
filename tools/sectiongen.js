@@ -2754,6 +2754,7 @@ function hazGaps(key, r, LC2, speed = 1) {
   if (added) { r.hazGaps = added; if (c0.path) r.path = c0.path; } }
 const STAIR_EDGE = +(ENV.GDLM_STAIREDGE ?? 1);
 const TIGHT_REL = 0.6, TIGHT_TIER = 0.75, MOUNTED = "^vijmn";   // hazards that stand on / hang under a block
+const MOUNTED_ON = +(ENV.GDLM_MOUNTED ?? 1) !== 0;   // GDLM_MOUNTED=0: mounted spikes may move up / down again (before PR 607)
 // the solid cells joined to (c, y), or null past `max` cells (a platform, not a blocker)
 function blob(map, c, y, max = 4) { const H = map.length, W = map[0].length, out = [], seen = new Set([c + "," + y]), st = [[c, y]];
   while (st.length) { const [x, yy] = st.pop(); out.push([x, yy]); if (out.length > max) return null;
@@ -2784,7 +2785,7 @@ function tightPass(key, r, LC, targetMs, speed = 1) {
         if (cells) { const kb = cells.map(x => x.join(",")).sort().join(";"); if (seenB.has(kb)) continue; seenB.add(kb); }
         // a spike standing on a block or hanging under one keeps its base: no move up / down (two +8 rounds once pushed a hanging
         // spike 16 into its block, GDLM 110 v9 block 852.7 "floating spike") and at most 12 sideways in all, so it stays over its cell
-        const mounted = MOUNTED.includes(ch), tries = (cells ? [null] : [[-sg * 6, 0], [-sg * 12, 0], [0, (dy0 > y + 0.5 ? -1 : 1) * 8], [-sg * 12, (dy0 > y + 0.5 ? -1 : 1) * 8], null])
+        const mounted = MOUNTED_ON && MOUNTED.includes(ch), tries = (cells ? [null] : [[-sg * 6, 0], [-sg * 12, 0], [0, (dy0 > y + 0.5 ? -1 : 1) * 8], [-sg * 12, (dy0 > y + 0.5 ? -1 : 1) * 8], null])
           .filter(t => !t || !mounted || (t[1] === 0 && Math.abs(o0[0] + t[0]) <= 12));
         for (const t of tries) { let map = r.map, o = r.offsets || {};
           if (t) o = Object.assign({}, o, { [k0]: [o0[0] + t[0], o0[1] + t[1]] });
@@ -3721,10 +3722,12 @@ function closePrejumps(key, r, LC2) {
       if (!rp || !rp.ok) return -1; const ev = []; for (const e of rp.events) if (typeof e === "number") ev.push({ tick: e, type: "press" }, { tick: e + 1, type: "release" }); else ev.push(e);
       ev.sort((a, b) => a.tick - b.tick); const b = BK.blockersOf(GD, rp.world, ev); return b.rows.filter(q => q.spam || q.hold).length; } catch (e) { return -1; } };
   const b0 = blocked(r.map);
-  for (let round = 0; round < 4 && pj.length; round++) {
+  for (let round = 0; round < 8 && pj.length; round++) {
     const H = r.map.length, W = r.map[0].length, at = (c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "." : r.map[H - 1 - q][c];
     const set = (map, c, q, ch) => { const m = map.slice(); m[H - 1 - q] = m[H - 1 - q].slice(0, c) + ch + m[H - 1 - q].slice(c + 1); return m; };
     const tries = [];
+    // a spike whose tip points into a block 1-2 rows on (typebuild's polish takes those out as "pointing into a platform")
+    const facing = (c, q, hang) => { const d = hang ? -1 : 1, so = ch => "#/\\7".includes(ch); return so(at(c, q + d)) || (at(c, q + d) === "." && so(at(c, q + 2 * d))); };
     for (const p of pj) {
       const HZ = "^vqsojnmij", k = p.lateKiller; if (k && k.col >= 0 && k.col < W && k.row >= 0 && k.row < H && HZ.includes(at(k.col, k.row))) { tries.push(set(r.map, k.col, k.row, "."));
         // (a row of 2-3 such hazards: the late press meets the next one of the row, so the row goes together)
@@ -3735,12 +3738,26 @@ function closePrejumps(key, r, LC2) {
         const ch = at(k.col, k.row); for (const [dc, dr] of [[1, 0], [2, 0], [1, 1], [2, 1], [3, 0]]) { const c2 = k.col + dc, q2 = k.row + dr;
           if (c2 < W - 1 && q2 < H && at(c2, q2) === "." && at(c2, q2 - 1) !== "#" ) tries.push(set(set(r.map, k.col, k.row, "."), c2, q2, ch)); } }
       const L = p.land; if (L) for (const c of [L.col - 1, L.col, L.col + 1]) { const q = L.row, base = L.hang ? at(c, q + 1) : at(c, q - 1);
-        if (c >= 1 && c < W - 1 && q >= 0 && q < H && at(c, q) === "." && base === "#") { tries.push(set(r.map, c, q, L.hang ? "v" : "^")); break; } } }
-    let kept = false;
-    for (const m of tries) { const c = ok(m); if (!c) continue;
+        if (c >= 1 && c < W - 1 && q >= 0 && q < H && at(c, q) === "." && base === "#" && !facing(c, q, L.hang)) { tries.push(set(r.map, c, q, L.hang ? "v" : "^")); break; } }
+      // THE WALK-OFF LANDS BY A GUARD (g132, GDLM 110 v10: the stair path spaced from the block edge): a late press walks off
+      // and lands on a block whose first cell holds a free saw (the guard), and dies on it ~1.7 blocks past the window's end.
+      // That saw becomes a spike mounted on the block at the landing (still a hold blocker in the same cell), so the walk-off
+      // dies where it lands
+      if (L) for (const c of [L.col, L.col + 1, L.col + 2]) { const q = L.row, base = L.hang ? at(c, q + 1) : at(c, q - 1);
+        if (c >= 1 && c < W - 1 && q >= 0 && q < H && "qso".includes(at(c, q)) && base === "#" && !facing(c, q, L.hang)) tries.push(set(r.map, c, q, L.hang ? "v" : "^")); }
+      // or that block is a WRONG lattice block (a small blob the plan never stands on): it goes, with the hazards on its play
+      // side, so the walk-off falls on into the pit (or the roof's spikes upside down) and dies in the fall -- a ledge cue
+      if (L) for (const c of [L.col, L.col + 1]) { const q = L.row, bq = L.hang ? q + 1 : q - 1; if (bq < 0 || bq >= H || at(c, bq) !== "#") continue;
+        const cells = blob(r.map, c, bq, 3); if (!cells) continue; let m = r.map;
+        for (const [bc, by] of cells) { m = set(m, bc, by, "."); const hq = L.hang ? by - 1 : by + 1; if (hq >= 0 && hq < H && "qso^vijmn".includes(at(bc, hq))) m = set(m, bc, hq, "."); }
+        tries.push(m); break; } }
+    let kept = false; const DBG = ENV.PJDBG ? (...x) => process.stderr.write(x.join(" ") + "\n") : () => {};
+    DBG("round", round, "pj", JSON.stringify(pj), "tries", tries.length);
+    if (ENV.PJDBG) { const p0 = pj[0]; if (p0 && p0.land) for (let q = H - 1; q >= 0; q--) DBG(String(q).padStart(2), r.map[H - 1 - q].slice(Math.max(0, p0.land.col - 6), p0.land.col + 6)); }
+    for (const m of tries) { const c = ok(m); if (!c) { DBG(" try: plan dies"); continue; }
       const r2 = Object.assign({}, r, { map: m, path: c.path && c.path.length ? c.path : r.path }), pj2 = GP.prejumpsOf(r2);
-      if (!pj2 || pj2.length >= pj.length) continue;
-      if (b0 > 0 && blocked(m) < b0) continue;
+      if (!pj2 || pj2.length >= pj.length) { DBG(" try: prejumps", pj2 && pj2.length); continue; }
+      if (b0 > 0 && blocked(m) < b0) { DBG(" try: blockers lost"); continue; }
       r.map = m; if (c.path && c.path.length) r.path = c.path; pj = pj2; n++; kept = true; break; }
     if (!kept) break; }
   if (n) r.prejumpsClosed = n; if (pj && pj.length) r.prejumpsLeft = pj.length; return n; }
