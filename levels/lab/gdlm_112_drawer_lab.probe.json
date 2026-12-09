@@ -1,0 +1,387 @@
+{
+ "level": "GDLM 112 drawer lab",
+ "from": "tools/drawerlab.js",
+ "attempts": 2,
+ "runs": [
+  {
+   "label": "PIP (no fork press)",
+   "events": [
+    {
+     "tick": 1432,
+     "type": "press"
+    },
+    {
+     "tick": 1433,
+     "type": "release"
+    },
+    {
+     "tick": 1578,
+     "type": "press"
+    },
+    {
+     "tick": 1579,
+     "type": "release"
+    },
+    {
+     "tick": 1715,
+     "type": "press"
+    },
+    {
+     "tick": 1716,
+     "type": "release"
+    },
+    {
+     "tick": 1857,
+     "type": "press"
+    },
+    {
+     "tick": 1858,
+     "type": "release"
+    },
+    {
+     "tick": 1969,
+     "type": "press"
+    },
+    {
+     "tick": 1970,
+     "type": "release"
+    },
+    {
+     "tick": 2057,
+     "type": "press"
+    },
+    {
+     "tick": 2058,
+     "type": "release"
+    },
+    {
+     "tick": 2194,
+     "type": "press"
+    },
+    {
+     "tick": 2195,
+     "type": "release"
+    },
+    {
+     "tick": 2331,
+     "type": "press"
+    },
+    {
+     "tick": 2332,
+     "type": "release"
+    },
+    {
+     "tick": 2457,
+     "type": "press"
+    },
+    {
+     "tick": 2458,
+     "type": "release"
+    },
+    {
+     "tick": 2650,
+     "type": "press"
+    },
+    {
+     "tick": 2651,
+     "type": "release"
+    },
+    {
+     "tick": 2892,
+     "type": "press"
+    },
+    {
+     "tick": 2893,
+     "type": "release"
+    },
+    {
+     "tick": 3133,
+     "type": "press"
+    },
+    {
+     "tick": 3134,
+     "type": "release"
+    },
+    {
+     "tick": 3323,
+     "type": "press"
+    },
+    {
+     "tick": 3324,
+     "type": "release"
+    },
+    {
+     "tick": 3656,
+     "type": "press"
+    },
+    {
+     "tick": 3657,
+     "type": "release"
+    },
+    {
+     "tick": 3887,
+     "type": "press"
+    },
+    {
+     "tick": 3888,
+     "type": "release"
+    },
+    {
+     "tick": 4083,
+     "type": "press"
+    },
+    {
+     "tick": 4084,
+     "type": "release"
+    }
+   ]
+  },
+  {
+   "label": "SCRAWL (jump + orb)",
+   "events": [
+    {
+     "tick": 174,
+     "type": "press"
+    },
+    {
+     "tick": 177,
+     "type": "release"
+    },
+    {
+     "tick": 262,
+     "type": "press"
+    },
+    {
+     "tick": 265,
+     "type": "release"
+    },
+    {
+     "tick": 1377,
+     "type": "press"
+    },
+    {
+     "tick": 1378,
+     "type": "release"
+    },
+    {
+     "tick": 1476,
+     "type": "press"
+    },
+    {
+     "tick": 1477,
+     "type": "release"
+    },
+    {
+     "tick": 1625,
+     "type": "press"
+    },
+    {
+     "tick": 1626,
+     "type": "release"
+    },
+    {
+     "tick": 1721,
+     "type": "press"
+    },
+    {
+     "tick": 1722,
+     "type": "release"
+    },
+    {
+     "tick": 1825,
+     "type": "press"
+    },
+    {
+     "tick": 1826,
+     "type": "release"
+    },
+    {
+     "tick": 1935,
+     "type": "press"
+    },
+    {
+     "tick": 1936,
+     "type": "release"
+    },
+    {
+     "tick": 2156,
+     "type": "press"
+    },
+    {
+     "tick": 2157,
+     "type": "release"
+    },
+    {
+     "tick": 2248,
+     "type": "press"
+    },
+    {
+     "tick": 2249,
+     "type": "release"
+    },
+    {
+     "tick": 2347,
+     "type": "press"
+    },
+    {
+     "tick": 2348,
+     "type": "release"
+    },
+    {
+     "tick": 2456,
+     "type": "press"
+    },
+    {
+     "tick": 2457,
+     "type": "release"
+    },
+    {
+     "tick": 2568,
+     "type": "press"
+    },
+    {
+     "tick": 2569,
+     "type": "release"
+    },
+    {
+     "tick": 2718,
+     "type": "press"
+    },
+    {
+     "tick": 2750,
+     "type": "release"
+    },
+    {
+     "tick": 2823,
+     "type": "press"
+    },
+    {
+     "tick": 2947,
+     "type": "release"
+    },
+    {
+     "tick": 3103,
+     "type": "press"
+    },
+    {
+     "tick": 3148,
+     "type": "release"
+    },
+    {
+     "tick": 3181,
+     "type": "press"
+    },
+    {
+     "tick": 3245,
+     "type": "release"
+    },
+    {
+     "tick": 3287,
+     "type": "press"
+    },
+    {
+     "tick": 3328,
+     "type": "release"
+    },
+    {
+     "tick": 3348,
+     "type": "press"
+    },
+    {
+     "tick": 3389,
+     "type": "release"
+    },
+    {
+     "tick": 3413,
+     "type": "press"
+    },
+    {
+     "tick": 3454,
+     "type": "release"
+    },
+    {
+     "tick": 3466,
+     "type": "press"
+    },
+    {
+     "tick": 3490,
+     "type": "release"
+    },
+    {
+     "tick": 3502,
+     "type": "press"
+    },
+    {
+     "tick": 3527,
+     "type": "release"
+    },
+    {
+     "tick": 3559,
+     "type": "press"
+    },
+    {
+     "tick": 3602,
+     "type": "release"
+    },
+    {
+     "tick": 3624,
+     "type": "press"
+    },
+    {
+     "tick": 3666,
+     "type": "release"
+    },
+    {
+     "tick": 3689,
+     "type": "press"
+    },
+    {
+     "tick": 3712,
+     "type": "release"
+    },
+    {
+     "tick": 3736,
+     "type": "press"
+    },
+    {
+     "tick": 3760,
+     "type": "release"
+    },
+    {
+     "tick": 3788,
+     "type": "press"
+    },
+    {
+     "tick": 3816,
+     "type": "release"
+    }
+   ]
+  }
+ ],
+ "note": "does each helper's path get drawn ahead (toggle + alpha / move-in) and the helper ride ahead; a forward teleport fires the skipped path's x triggers in GD (off screen)",
+ "watch": {
+  "groups": [
+   1990,
+   2990,
+   2004,
+   2003,
+   2001,
+   2002,
+   2007,
+   2008,
+   3002,
+   3001,
+   3003,
+   3004,
+   3005,
+   3006
+  ],
+  "every": 0,
+  "shots": [
+   60,
+   240,
+   480
+  ],
+  "half": true
+ }
+}
