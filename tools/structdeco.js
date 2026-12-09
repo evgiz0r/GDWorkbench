@@ -62,6 +62,19 @@ function pass(level, events, opts, spec) {
   // palettes: one channel block per distinct palette
   const palKey = p => typeof p === "string" ? p : JSON.stringify(p), pals = new Map(), hpals = new Map();
   const ch0 = o.ch0 || CH0, hz0 = o.hazCh0 || HAZ0, SPK = require("./spikedesign.js");
+  // MORE PALETTES THAN CHANNEL SLOTS (Hellgate 90 v8, 2026-12-07: a new world every 4 bars on a 94 s level asked for 15+
+  // palettes and the whole deco pass was skipped): keep the first slots' palettes and give every later section the kept
+  // palette nearest its own (base, deep, glow, line, inner by RGB distance); the section keeps its own design, material,
+  // effects and items, only its colours are shared
+  const palOf = p => typeof p === "string" ? B.PAL[p] : p, keyRgb = ["base", "deep", "glow", "line", "inner"];
+  const palDist = (a, b) => keyRgb.reduce((d, k) => d + (a[k] && b[k] ? a[k].reduce((e, v, j) => e + (v - b[k][j]) ** 2, 0) : 0), 0);
+  { const kept = []; let shared = 0;
+    for (const s of o.secs) { const k = palKey(s.pal); if (kept.some(q => palKey(q) === k)) continue;
+      if (kept.length < ch0.length) { kept.push(s.pal); continue; }
+      const P = palOf(s.pal); if (!P) continue;
+      let best = kept[0], bd = Infinity; for (const q of kept) { const Q = palOf(q), d = Q ? palDist(P, Q) : Infinity; if (d < bd) { bd = d; best = q; } }
+      const from = k; o.secs.forEach(t => { if (palKey(t.pal) === from) t.pal = best; }); shared++; }
+    if (shared) notes.push(`structures: ${shared} section palette(s) past the ${ch0.length} channel slots share the nearest kept palette`); }
   for (const s of o.secs) if (!pals.has(palKey(s.pal))) {
     if (pals.size >= ch0.length) throw new Error(`structures: more than ${ch0.length} palettes`);
     const P = typeof s.pal === "string" ? B.PAL[s.pal] : s.pal; if (!P) throw new Error("structures: no palette " + s.pal);
