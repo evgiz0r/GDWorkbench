@@ -96,7 +96,7 @@ function section(type, mode, tier, seed, o) {
     row.genMs = Date.now() - tg; if (z && z.presses) row.beats = beatsOf(z.presses, o.bpm || BASE_BPM);
     if (o.doors && z && z.map) { z = require("../lib/combo.js").trim(z); if (z.trimmed) row.trimmed = z.trimmed; } } catch (e) { row.err = String(e.message).slice(0, 100); return { row }; }
   if (!z || !z.map || !(z.presses || []).length) { row.flags = ["noplan"]; return { row, z: null }; }
-  z.key = type; const c = countsOf(z.map); Object.assign(row, { orbs: c.orbs, pads: c.pads, grav: c.grav, rows: z.map.length, cols: z.map[0].length });
+  z.key = type; z.tier = tier; const c = countsOf(z.map); Object.assign(row, { orbs: c.orbs, pads: c.pads, grav: c.grav, rows: z.map.length, cols: z.map[0].length });
   const st = {}; let f = {}; try { f = quiet(() => GC.checkPiece(z, gt, st)); } catch (e) { f = { error: { why: e.message } }; }
   row.flags = Object.keys(f); row.st = { secs: st.secs, ips: st.ips, gapS: st.gapS, spanRows: st.spanRows };
   // unforced orbs: an unforced press on an orb's column (+-1.5)
@@ -141,6 +141,11 @@ function run(tier, idx, o) {
     let pace = {}; if (r.ok) { pace = C.pace(Cb); out.combo.across = (pace.joins || []).map(q => q.across);
       try { const d = quiet(() => GD.difficulty(Cb.world, { events: Cb.events }, { raw: true, route: false })), v = d.v2 || {};
         out.combo.v2 = +(v.score || 0).toFixed(3); out.combo.rate = +((v.score || 0) / r.seconds).toFixed(4); out.combo.label = labelOfRate(out.combo.rate); out.combo.peak = peakLabel(out.combo.rate); } catch (e) {}
+      // PORTALS BY TIER (Evgeni 2026-12-09, "Mix by tier", g095): each mode change between sections walked into on the ground (as
+      // judge.js "walked portal": grounded 2 ticks before) or taken in the air, and the joins that jump into theirs
+      try { const pth = GD.run(Cb.world, Cb.events).path, ch = []; let c = Cb.secs[0].x1 * 30 - 30;
+        for (let k = 2; k < pth.length; k++) if (pth[k].mode !== pth[k - 1].mode && GD.worldXY(pth[k])[0] > c) { ch.push(!!pth[k - 2].grounded); c = GD.worldXY(pth[k])[0] + 60; }
+        out.combo.portals = { changes: ch.length, walked: ch.filter(Boolean).length, jumps: (Cb.joins || []).filter(j => j.jump != null).length }; } catch (e) {}
       try { const sk = quiet(() => C.skips(Cb, GD)); out.combo.skips = sk.length; out.combo.skipAt = sk.map(q => q.side); } catch (e) {}
       // THE JOINS IN DETAIL (Evgeni 2026-12-04, his lego sketch: "how are we not just connecting two sections like legos"):
       // per join the no-click columns it is made of -- the section before's tail, the join's own columns, the next one's head --
@@ -203,7 +208,11 @@ function summary(rows, total) {
     L.push("", "## Runs (sections joined)", "", `${okR.length} of ${J.length} runs clear with their plans (${J.reduce((a, r) => a + (r.combo.joinFixes || 0), 0)} join fixes; failing at: ${Object.entries(J.filter(r => !r.combo.ok).reduce((m, r) => (m[r.combo.where] = (m[r.combo.where] || 0) + 1, m), {})).map(([k, v]) => k + " " + v).join(", ") || "-"}).`,
       `Skippable presses: ${okR.reduce((a, r) => a + (r.combo.skips || 0), 0)} in ${okR.length} runs (runs with any: ${okR.filter(r => r.combo.skips).length}).`,
       `Fixer findings (tools/needs.js, never patched): ${Object.entries(nd).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}; runs with any: ${okR.filter(r => Object.keys(r.combo.needs || {}).length).length}.`,
-      `No-click time across joins: median ${med(acr) ?? "-"} s, over 1.4 s: ${acr.filter(x => x > 1.4).length} of ${acr.length}.`); }
+      `No-click time across joins: median ${med(acr) ?? "-"} s, over 1.4 s: ${acr.filter(x => x > 1.4).length} of ${acr.length}.`);
+    // portals by tier (g095): Easy / Normal walk in, Hard+ jump in
+    const pt = TIERS.map(t => { const R = okR.filter(r => r.tier === t && r.combo.portals); const s2 = k => R.reduce((a, r) => a + (r.combo.portals[k] || 0), 0);
+      return R.length ? `| ${t} | ${s2("changes")} | ${s2("walked")} | ${s2("jumps")} |` : null; }).filter(Boolean);
+    if (pt.length) L.push("", "Mode changes between sections (Easy / Normal walk onto a ground portal, Hard+ jump in: g095):", "", "| tier | changes | walked in | joins that jump in |", "|---|---|---|---|", ...pt); }
   // 4b. the joins in detail: what a no-click gap across a join is made of (columns at 1x: 10.4 a second)
   const JJ = rows.filter(r => r.combo && r.combo.joins).flatMap(r => r.combo.joins);
   if (JJ.length) { const sk = rows.filter(r => r.combo && r.combo.skipAt).flatMap(r => r.combo.skipAt), sc = {};

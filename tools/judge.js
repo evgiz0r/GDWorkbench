@@ -27,7 +27,8 @@
 //   too much cube   over CUBE_MAX of the play is cube (75% for an Easy tier: opt.tier) ("still too much cube")
 //   no reverse      under REVERSE_MIN of the play upside down ("almost no reverse"; the mains ~17%)
 //   no gravity reset  a mode change out of a both-ways stretch (ball, spider, swing, or one that ends upside down) with no gravity portal at the join
-//   walked portal   a mode change walked into on the ground (official: 7%) ("no proper transitions")
+//   walked portal   a mode change walked into on the ground (official: 7%) ("no proper transitions"); only into a Hard+ section
+//                   (Evgeni 2026-12-09: Easy / Normal walk onto their portals over 2 flat blocks)
 //   abrupt switch   a press under 0.15 s before a mode change or under 0.25 s after it (official p20)
 //   no rests        under RESTS_MIN breathers (REST s with nothing pressed) a minute ("some places just nothing for few
 //                   seconds"; the mains ~11)
@@ -186,7 +187,14 @@ function judge(file, opt = {}) {
       const flipped = BOTH.has(p[k - 1].mode) || p[k - 1].grav < 0;
       if (!flipped) continue; const x = prog(p[k]);
       if (!gp.some(gx => Math.abs(gx - x) <= 120)) at(k, "no gravity reset", `${p[k - 1].mode} -> ${p[k].mode}: the ${p[k - 1].mode} can end either way up, and no gravity portal sets it at the join (the next part starts ${p[k].grav < 0 ? "upside down" : "the right way up"} only by chance)`); } }
-  let walked = 0; for (const k of changes) { const q = p[Math.max(0, k - 2)]; if (q.grounded && !held[k - 1] && !held[Math.max(0, k - 30)]) { walked++; at(k, "walked portal", `${p[k - 1].mode} -> ${p[k].mode} walked into on the ground (official portals: 93% taken on the move)`); } }
+  // BY TIER (Evgeni 2026-12-09, "Mix by tier", g095): only a portal into a Hard+ section must be jumped into; Easy / Normal walk
+  // onto theirs over 2 flat blocks (tools/portalflat.js jumpsIn). A section's tier from its typebuild spec (sectionsInfo, found
+  // by the level's name, or opt.sections), else the level's opt.tier; neither known = every portal counts, as before
+  const PF = require("./portalflat.js"), secInfo = opt.sections || (() => { try { const fs = require("fs"), path = require("path"), dir = path.join(__dirname, "..", "specs");
+    for (const f of fs.readdirSync(dir)) { if (!f.endsWith(".json")) continue; const t = fs.readFileSync(path.join(dir, f), "utf8"); if (!t.includes(L.name)) continue;
+      const sp = JSON.parse(t); if (sp.name === L.name && sp.sectionsInfo) return sp.sectionsInfo; } } catch (e) {} return null; })();
+  const tierAt = xb => { const sc = secInfo && secInfo.filter(q => q.from <= xb + 1 && (q.to == null || q.to > xb)).pop(); return sc && sc.tier != null ? sc.tier : opt.tier; };
+  let walked = 0; for (const k of changes) { const q = p[Math.max(0, k - 2)], tr = tierAt(blk(p[k])); if (tr != null && !PF.jumpsIn(tr)) continue; if (q.grounded && !held[k - 1] && !held[Math.max(0, k - 30)]) { walked++; at(k, "walked portal", `${p[k - 1].mode} -> ${p[k].mode} walked into on the ground (official portals: 93% taken on the move)`); } }
   // the start: Evgeni (2026-11-26) "by default not make levels starting on the default ground, but immediately on some
   // height on top of blocks": a cube still on the default ground a second in (tools/startramp.js builds the opening)
   // (grounded on it at any tick from 0.5 s to 1.5 s)
