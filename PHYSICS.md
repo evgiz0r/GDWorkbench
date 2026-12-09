@@ -1874,3 +1874,25 @@ the TV entry are not trusted. A lab station with pad -> stacked ship portals (LA
 ## Camera offset and zoom move the band (2026-12-04)
 
 GD moves a flying / ball band by the camera offset (1916) and makes it taller with a zoom out: the band lab run 1 (tools/bandlab.js, knowledge/labs/band_lab_20261204.jsonl) and HouseAdventure's probe run (knowledge/labs/house_tvship_probe_20261204.jsonl, died at 23 s on it). lib/physics.js `offsetBand`: the portal's band + the offset's y at that moment (eased), floor never under 0, height H / zoom (the zoom a guess, > 489 measured at 0.55). The sim now replays the lab run within 6 units (was 270). Open: a negative offset on a band above the ground, the zoom's exact height, the portal's own band glide. `GDLM_OFFSETBAND=off` / `GDLM_ZOOMBAND=off` = the old band. Details: knowledge/camera_gd.md "The band and the camera offset".
+
+## Area move (3006) and GD's collision sections (2026-12-09, from the 2.2081 decompile; the rated ladder)
+
+**Area move** (lib/physics.js `areaOff`, `GDLM_AREA=0` = off; GJBaseGameLayer::processAreaMoveGroupAction): each object of
+the target group is moved by its distance to a centre -- P1 / P2 (538 = -1 / -2), the camera (-3, taken as the view's
+centre, player x + 79.7: UNCHECKED, the decompile stores the camera's target position), a centre group (71) or the
+origin, shifted by Offset 220 / Offset Y 252. Direction 262: 1 = x only, 2 = y only, 0 = round. Behind the centre the
+distance is negative (x Mod Front 263; ahead x Mod Back 264), ratio = distance / length 222 (deadzone 282), clamped 0-1,
+inbound 276 flips it; when ratio < 1 the object moves (1 - ease(ratio)) x the move: Move Dist 218 at angle 231 (0 =
+down), or Move X / Y 237 / 239 in xy mode 241, or away from the centre (relative 287, faded by 288). Past the centre the
+In ease (242 / 243), else the Out ease (248 / 249). A later area move with the same effect id 225 replaces an older one.
+Two directions 283 taken as "either side" (a guess). Not modelled: variances, duration 10 (fade-in), area rotate /
+scale / fade / tint and the edit-area triggers, the visible-section limit of the area pass.
+
+**Collision sections** (`GDLM_SECTIONS=0` = off; GJBaseGameLayer's collision loop and addToSection): objects sit in
+100-unit x sections by their CENTRE; the player is tested only against sections xs-1 .. xs+1 of its own x, plus the
+objects with "extended collision" (key 511). So a long scaled strip or platform collides only near its middle. This is
+why oSiriS's 3610 ground strips (centre far from the player) never kill in GD (his run, 2026-12-09, LABS.md "rated ladder
+damage squares"), while Imagine a place's 3610s (511 on 291 of 318) do. Y sections (a level setting) are not modelled.
+In makeWorld: a static big object gets `secLo / secHi` (near() filters by the player's x), a moving one `secCheck`
+(nearDyn tests its posed centre). Of the 57 rated levels 27 have such objects; of the cleared routes only Discolite's
+changed (it landed on the end of a 360-wide platform).

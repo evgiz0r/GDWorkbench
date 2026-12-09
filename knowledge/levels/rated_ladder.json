@@ -1,0 +1,404 @@
+{
+ "about": "Rated non-demon community levels from the GD Awarded list (2026-11-25 snapshot via gdbrowser, local/community/latest_rated.json on the PC), easiest first: the solver ladder below the demons (tools/demonladder.js --list rated). Ids and names only; the levels stay in local/.",
+ "levels": [
+  {
+   "id": 114044570,
+   "name": "The Journey",
+   "creator": "lTorenn",
+   "tier": "Normal 3",
+   "length": "Long"
+  },
+  {
+   "id": 150404577,
+   "name": "sky highway",
+   "creator": "waffybun",
+   "tier": "Hard 4",
+   "length": "XL"
+  },
+  {
+   "id": 137706235,
+   "name": "500 Cigarettes",
+   "creator": "AlessAntGD",
+   "tier": "Hard 4",
+   "length": "Long"
+  },
+  {
+   "id": 152275089,
+   "name": "Honeycrisp",
+   "creator": "tr4visXD",
+   "tier": "Hard 4",
+   "length": "Medium"
+  },
+  {
+   "id": 141079854,
+   "name": "Dreams",
+   "creator": "zLunaria",
+   "tier": "Hard 5",
+   "length": "Long"
+  },
+  {
+   "id": 149517742,
+   "name": "Leisure",
+   "creator": "cSwitch",
+   "tier": "Hard 5",
+   "length": "Long"
+  },
+  {
+   "id": 143564993,
+   "name": "Celebration Station",
+   "creator": "EnenzoGD",
+   "tier": "Harder 6",
+   "length": "Long"
+  },
+  {
+   "id": 150410719,
+   "name": "Blissful Anguish",
+   "creator": "keyjsybtab17",
+   "tier": "Harder 6",
+   "length": "Long"
+  },
+  {
+   "id": 142831332,
+   "name": "Not water",
+   "creator": "itsBanyaTV",
+   "tier": "Harder 6",
+   "length": "Long"
+  },
+  {
+   "id": 152693010,
+   "name": "purple guy",
+   "creator": "Bucklee",
+   "tier": "Harder 6",
+   "length": "Long"
+  },
+  {
+   "id": 152499624,
+   "name": "ColorBlast",
+   "creator": "Fabruuuu",
+   "tier": "Harder 6",
+   "length": "Medium"
+  },
+  {
+   "id": 151267978,
+   "name": "Mirage",
+   "creator": "XDream",
+   "tier": "Harder 6",
+   "length": "Medium"
+  },
+  {
+   "id": 151247337,
+   "name": "TurnOmori",
+   "creator": "TurnON",
+   "tier": "Harder 6",
+   "length": "Long"
+  },
+  {
+   "id": 152879694,
+   "name": "abyssal shrine",
+   "creator": "nitsGD",
+   "tier": "Harder 6",
+   "length": "Long"
+  },
+  {
+   "id": 152602754,
+   "name": "BIZARRO",
+   "creator": "Goalers",
+   "tier": "Harder 6",
+   "length": "Long"
+  },
+  {
+   "id": 151872047,
+   "name": "LiniX Land",
+   "creator": "GateLiniX",
+   "tier": "Harder 6",
+   "length": "Long"
+  },
+  {
+   "id": 146888885,
+   "name": "Nullspace",
+   "creator": "AFM561",
+   "tier": "Harder 6",
+   "length": "Long"
+  },
+  {
+   "id": 145352194,
+   "name": "WORLDWIDE",
+   "creator": "dkitey",
+   "tier": "Harder 6",
+   "length": "Medium"
+  },
+  {
+   "id": 151035232,
+   "name": "PASSING BY",
+   "creator": "Split72",
+   "tier": "Harder 6",
+   "length": "Long"
+  },
+  {
+   "id": 152689181,
+   "name": "ALL THE MARBLES",
+   "creator": "diamondstorm",
+   "tier": "Harder 6",
+   "length": "Long"
+  },
+  {
+   "id": 31912642,
+   "name": "Project Muse",
+   "creator": "IyuriI",
+   "tier": "Harder 6",
+   "length": "Long"
+  },
+  {
+   "id": 145226559,
+   "name": "Cougar Ambush",
+   "creator": "ENDOFJUNE",
+   "tier": "Harder 6",
+   "length": "Medium"
+  },
+  {
+   "id": 139882519,
+   "name": "Astro",
+   "creator": "Capiee",
+   "tier": "Harder 7",
+   "length": "Long"
+  },
+  {
+   "id": 152343286,
+   "name": "The Other Side",
+   "creator": "360gx",
+   "tier": "Harder 7",
+   "length": "Medium"
+  },
+  {
+   "id": 151163186,
+   "name": "Happy Land",
+   "creator": "Zeniux",
+   "tier": "Harder 7",
+   "length": "Medium"
+  },
+  {
+   "id": 144922805,
+   "name": "Astro III",
+   "creator": "Capiee",
+   "tier": "Harder 7",
+   "length": "Long"
+  },
+  {
+   "id": 150599400,
+   "name": "Vibrant Level",
+   "creator": "2Marley2",
+   "tier": "Harder 7",
+   "length": "Long"
+  },
+  {
+   "id": 139832800,
+   "name": "all night",
+   "creator": "Ashure",
+   "tier": "Harder 7",
+   "length": "Long"
+  },
+  {
+   "id": 152750722,
+   "name": "Crystal drops",
+   "creator": "goodfighter",
+   "tier": "Harder 7",
+   "length": "Long"
+  },
+  {
+   "id": 151677971,
+   "name": "CHAOTIC",
+   "creator": "LuixGMD",
+   "tier": "Harder 7",
+   "length": "XL"
+  },
+  {
+   "id": 152554545,
+   "name": "BIRTHDAY",
+   "creator": "CONTX",
+   "tier": "Harder 7",
+   "length": "Long"
+  },
+  {
+   "id": 139168426,
+   "name": "Artificial level",
+   "creator": "Bluxerr",
+   "tier": "Harder 7",
+   "length": "Long"
+  },
+  {
+   "id": 143563955,
+   "name": "Imagine a place",
+   "creator": "Sok1Production",
+   "tier": "Harder 7",
+   "length": "Long"
+  },
+  {
+   "id": 152803582,
+   "name": "Discolite",
+   "creator": "Duzty",
+   "tier": "Insane 8",
+   "length": "Long"
+  },
+  {
+   "id": 152755949,
+   "name": "Cosmic Harmony",
+   "creator": "TheFellaBoy06",
+   "tier": "Insane 8",
+   "length": "Long"
+  },
+  {
+   "id": 146197533,
+   "name": "lost in a dream",
+   "creator": "xGDFUNx",
+   "tier": "Insane 8",
+   "length": "Long"
+  },
+  {
+   "id": 152894176,
+   "name": "Buzz Wave",
+   "creator": "GS12",
+   "tier": "Insane 8",
+   "length": "Long"
+  },
+  {
+   "id": 152895958,
+   "name": "Vertical Collab 2",
+   "creator": "camgotbitten",
+   "tier": "Insane 8",
+   "length": "Long"
+  },
+  {
+   "id": 151575889,
+   "name": "Golden Haze",
+   "creator": "Sultan331",
+   "tier": "Insane 8",
+   "length": "Medium"
+  },
+  {
+   "id": 104679338,
+   "name": "Clubslide",
+   "creator": "kreeper360",
+   "tier": "Insane 8",
+   "length": "Long"
+  },
+  {
+   "id": 150822880,
+   "name": "Like That",
+   "creator": "solerion",
+   "tier": "Insane 8",
+   "length": "Long"
+  },
+  {
+   "id": 152826956,
+   "name": "Remember",
+   "creator": "Silvow",
+   "tier": "Insane 8",
+   "length": "Long"
+  },
+  {
+   "id": 151919974,
+   "name": "Cycles 2k26",
+   "creator": "BowtieGD",
+   "tier": "Insane 8",
+   "length": "XL"
+  },
+  {
+   "id": 152765343,
+   "name": "Finestra",
+   "creator": "AranyaDeCueva",
+   "tier": "Insane 8",
+   "length": "Long"
+  },
+  {
+   "id": 137750763,
+   "name": "Just Stuff Happening",
+   "creator": "Split72",
+   "tier": "Insane 8",
+   "length": "Long"
+  },
+  {
+   "id": 137210453,
+   "name": "snow",
+   "creator": "Digiviper",
+   "tier": "Insane 8",
+   "length": "Long"
+  },
+  {
+   "id": 143490003,
+   "name": "apokalipszis",
+   "creator": "trexhun",
+   "tier": "Insane 8",
+   "length": "Long"
+  },
+  {
+   "id": 108855943,
+   "name": "Rever Au Fond",
+   "creator": "Insomneux",
+   "tier": "Insane 9",
+   "length": "Long"
+  },
+  {
+   "id": 152702190,
+   "name": "Swaggy",
+   "creator": "ImNotNuub",
+   "tier": "Insane 9",
+   "length": "Long"
+  },
+  {
+   "id": 152430888,
+   "name": "Pristine",
+   "creator": "ImNotNuub",
+   "tier": "Insane 9",
+   "length": "Long"
+  },
+  {
+   "id": 152688999,
+   "name": "SAMMAN",
+   "creator": "CHO10",
+   "tier": "Insane 9",
+   "length": "Medium"
+  },
+  {
+   "id": 152685340,
+   "name": "Yellow Belly",
+   "creator": "TAWB",
+   "tier": "Insane 9",
+   "length": "Long"
+  },
+  {
+   "id": 151331147,
+   "name": "Spectral Mansion",
+   "creator": "LeonXSTP",
+   "tier": "Insane 9",
+   "length": "Long"
+  },
+  {
+   "id": 151071450,
+   "name": "EXECUTION",
+   "creator": "kanza0012",
+   "tier": "Insane 9",
+   "length": "Long"
+  },
+  {
+   "id": 152388952,
+   "name": "keep it moving",
+   "creator": "WKGames",
+   "tier": "Insane 9",
+   "length": "Long"
+  },
+  {
+   "id": 147921736,
+   "name": "oSiriS",
+   "creator": "MrFiniKUwUK",
+   "tier": "Insane 9",
+   "length": "Long"
+  },
+  {
+   "id": 151297066,
+   "name": "Monday October 26th",
+   "creator": "Lanugare",
+   "tier": "Insane 9",
+   "length": "Long"
+  }
+ ]
+}
