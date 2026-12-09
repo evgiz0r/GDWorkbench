@@ -1,5 +1,6 @@
 // node tools/demonladder.js [--tier medium|hard|all] [--only <id,id>] [--cap <min>] [--priority low|normal|high]
 // (any list) --since <ISO>: carry on a stopped run, skipping what it already did
+// node tools/demonladder.js --list own  -- Evgeni's own pre-GDWorkbench uploads (examples/own/)
 // node tools/demonladder.js --list top1 [--from <id>] [--wall 3]  -- the historical Top 1 demons, oldest first (demon park
 //   2013 -> today; knowledge/levels/demonlist_top1.json's main table reversed, levels off the servers left out), streamed to
 //   local/demons/top1.jsonl + local/demons/top1_summary.md; stops after --wall levels in a row that do not clear (default 3,
@@ -45,7 +46,18 @@ function top1List() {
 // --list rated: the rated non-demon levels of the GD Awarded list, easiest first (knowledge/levels/rated_ladder.json; Evgeni
 // 2026-12-08: "solve some more levels on the cloud, slowly increasing the difficulty or covering more stuff")
 function ratedList() { return require("../knowledge/levels/rated_ladder.json").levels.map(l => ({ id: l.id, name: l.name, tier: l.tier })); }
-let list = LIST === "top1" ? top1List() : LIST === "rated" ? ratedList() : LADDER.filter(l => tier === "all" || l.tier === tier);
+// --list own: Evgeni's own uploads (examples/own/, fetched from the servers 2026-12-09; his, so in git), the ones made before
+// GDWorkbench; each copied to local/community/<id>.gdlvl where difficulty_solve reads community levels
+function ownList() {
+  const dir = path.join(ROOT, "examples", "own"), out = [];
+  for (const f of fs.readdirSync(dir).filter(f => /^\d+_.*\.gdlvl$/.test(f) && !/GDWB|Snow_Games/.test(f))) {
+    const id = +f.split("_")[0], dst = path.join(ROOT, "local", "community", `${id}.gdlvl`);
+    fs.mkdirSync(path.dirname(dst), { recursive: true }); if (!fs.existsSync(dst)) fs.copyFileSync(path.join(dir, f), dst);
+    out.push({ id, name: f.replace(/^\d+_|\.gdlvl$/g, "").replace(/_/g, " "), tier: "own" });
+  }
+  return out.sort((a, b) => a.id - b.id);
+}
+let list = LIST === "top1" ? top1List() : LIST === "rated" ? ratedList() : LIST === "own" ? ownList() : LADDER.filter(l => tier === "all" || l.tier === tier);
 if (only) { const s = new Set(only.split(",").map(Number)); list = list.filter(l => s.has(l.id)); }
 if (FROM) { const i = list.findIndex(l => String(l.id) === FROM); if (i > 0) list = list.slice(i); }
 fs.mkdirSync(OUT, { recursive: true });
