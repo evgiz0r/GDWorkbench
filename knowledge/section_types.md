@@ -1405,3 +1405,8 @@ a click left out must never land again (it may fly on a while: a UFO hop keeps i
 insane, 3 seeds): 30 hops, 56 spikes, 17 blue orbs, 29 s. PLANS.ufo: hops, hops + spikes faster, reversed with blue orbs.
 Open: yellow orbs almost never pass (a plain hop at the orb's click lands as well), gravity portals after a jump neither (the
 portal flips it anyway). Next: ship, wave, dash orbs.
+**Verdict on the UFO click by click (Evgeni 2026-12-09, after seeing it): bad.** "You could fly a different path on the air.
+These clicks are very cube like. Almost no ufo clicks or proper patterns. Just flying works so all this planning is useless.
+The previous corridors or gates with gravity were better for flying for now." So click by click stays for the GROUNDED modes
+(cube, ball, spider, robot); flying modes (UFO, ship, wave) keep their corridor / gate generators (fly, shipmoves, flappy, wave),
+to be made more coherent later. `GEN.stepufo` stays in the code as a shelved experiment; no builder picks it.
