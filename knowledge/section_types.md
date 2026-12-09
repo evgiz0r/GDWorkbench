@@ -1395,3 +1395,13 @@ there does not land where it does). PLANS.robot: low hops, high jumps, a mix wit
 surfaces start right after its landings and its floor is often row 0. Bug found on the way: a resumed run that inherited snapshots
 from another map's run remapped their orbs with the wrong map's keys -- snapshots now keep their objects by key (`RESVERIFY=1` checks
 every resumed run against a plain one).
+
+**The UFO click by click** (Evgeni 2026-12-09, "balance the ship ufo wave and maybe add dashes": UFO first, as the closest to
+the cube). `GEN.stepufo` (map = its 10-row band): spikes as the cube, and `hops`: 1-4 clicks in the air over a pit (spaced
+1.3-2.4 columns: closer clicks stack like a hold, so one left out still made it), landing on a new platform. Every click is
+needed by construction: the arc with each click left out is flown first, and a platform up stands above all of those arcs
+(each meets its face); a level / lower one stands past where they come down (check() says). The "needed" test for the UFO:
+a click left out must never land again (it may fly on a while: a UFO hop keeps it in the air). First 12 pieces (normal to
+insane, 3 seeds): 30 hops, 56 spikes, 17 blue orbs, 29 s. PLANS.ufo: hops, hops + spikes faster, reversed with blue orbs.
+Open: yellow orbs almost never pass (a plain hop at the orb's click lands as well), gravity portals after a jump neither (the
+portal flips it anyway). Next: ship, wave, dash orbs.

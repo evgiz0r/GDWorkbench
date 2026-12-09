@@ -47,6 +47,9 @@ const MENUS = {
   spider: { swipe: [3.0, 3.0], orb: [0.2, 0.4], flip: [0.0, 0.4], green: [0.0, 0.3] },
   // THE ROBOT (2026-12-09): the cube's jumps with a HOLD -- how long the button stays down sets how high and far it goes; each jump's
   // hold is drawn and kept only if it lands (its press and its release each keep the window) and a short tap there would not
+  // THE UFO (2026-12-09): it clicks in the air -- `hops` = 1-4 clicks from the edge of a platform across a pit, each one needed (a missed
+  // one falls in), landing up to 3 rows higher or lower; the cube's spikes and orbs on the way. Its map is its band (10 rows)
+  ufo:    { spike: [2.0, 1.4], hops: [3.0, 3.0], orb: [0.1, 0.3], jorb: [0.3, 0.8], flip: [0.0, 0.3], jflip: [0.0, 0.6], portal: [0.0, 0.5] },
   robot:  { spike: [3.0, 2.0], up: [1.6, 1.2], down: [1.2, 1.0], orb: [0.2, 0.4], flip: [0.0, 0.35], green: [0.0, 0.3] },
 };
 // press start / end: a press is a column (a tap) or [press, release] (a robot's hold)
@@ -84,7 +87,7 @@ const GRAV = d => d < 0.3 ? 0 : d < 0.6 ? 0.25 : d < 0.9 ? 0.7 : 1;
 // longer layout from one designer plan: no joins). A segment's design is laid over o.design.
 const TIERN = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 };
 function stepcube(o) {
-  const M = o.stepMode || "cube", MN = MENUS[M] || MENU, C = SG.ctx(o, M === "cube" || M === "robot" ? 12 : M === "ball" ? 8 : M === "spider" ? 9 : 13), { R, W, H, style } = C, d0 = Math.max(0, Math.min(1.3, C.d));
+  const M = o.stepMode || "cube", MN = MENUS[M] || MENU, C = SG.ctx(o, M === "cube" || M === "robot" ? 12 : M === "ball" ? 8 : M === "spider" ? 9 : M === "ufo" ? 10 : 13), { R, W, H, style } = C, d0 = Math.max(0, Math.min(1.3, C.d));
   const SEGS = (o.segments || []).map(g => Object.assign({}, g, { d: g.tier == null ? d0 : Math.max(0, Math.min(1.3, typeof g.tier === "number" ? g.tier : TIERN[g.tier] != null ? TIERN[g.tier] : d0)),
     design: Object.assign({}, o.design || {}, g.design || {}, { menu: Object.assign({}, (o.design || {}).menu || {}, (g.design || {}).menu || {}) }) }));
   let d = d0, DS = o.design || {}, seg = -1;
@@ -207,7 +210,7 @@ function stepcube(o) {
       // a hold that a tap would do as well is no robot play: a tap there must not land where the plan does
       for (let i = n0.length; i < pr.length; i++) if (Array.isArray(pr[i]) && pr[i][1] - pr[i][0] >= 1) { const q = pr.slice(); q[i] = [pr[i][0], +(pr[i][0] + 0.15).toFixed(3)]; const r4 = run(map, q);
         if (alive(r4, upto) && landed(r4, lx, hl, uN) != null) return why("hold " + i + " not needed"); }
-      for (let i = n0.length; i < pr.length; i++) { const r3 = run(map, pr.filter((_, k) => k !== i)); if (alive(r3, upto)) return why("press " + i + " not needed " + JSON.stringify(after(r3, p - 1, uN).filter((_, k) => k % 8 === 0).slice(0, 12)) + " map\n" + map.join("\n")); }   // every new press needed
+      for (let i = n0.length; i < pr.length; i++) { const r3 = run(map, pr.filter((_, k) => k !== i)); if (M === "ufo" ? r3.ok || (alive(r3, upto) && landed(r3, lx, hl, uN) != null) : alive(r3, upto)) return why("press " + i + " not needed"); }   // every new press needed (the UFO: it may fly on a while with a click left out -- needed while it never lands)
       return { res, L }; };
     const C0 = Math.ceil(p), HOLDS = M === "robot" ? shuffle([0.4, 1.1, 1.8, 2.5].filter(x => !DS.hold || (x >= DS.hold[0] && x <= DS.hold[1]))) : [0], P1 = hd => hd ? [+p.toFixed(3), +(p + hd).toFixed(3)] : +p.toFixed(3);
     if (a === "spike") for (const hd of HOLDS) { const N = rep && rep.n || 1 + R.int(0, d >= 0.6 ? 2 : 1);
@@ -220,6 +223,22 @@ function stepcube(o) {
       for (const hd of HOLDS) for (const s of [C0 + 2, C0 + 3, C0 + 1, C0 + 4]) { const nw = { a: s, b: s + 6, h: h + K, ud: u };
         const ex = { pillars: [{ a: cur.a, b: s, h, ud: u }, nw] }, pr = n0.concat([P1(hd)]);
         const ok = check(ex, pr, s + 2, s - 1, h + K, u); if (ok) return { pillar: { a: s, h: h + K, ud: u }, edge: s, presses: pr, land: ok.L, h: h + K, newUd: u, k: K }; }
+      return null; }
+    // UFO HOPS: N clicks in the air over a pit (the gaps between them by the tier's pace), then a platform where the arc comes down
+    if (a === "hops") { const N = rep && rep.n || R.int(d < 0.4 ? 1 : 2, d < 0.4 ? 2 : d < 0.9 ? 3 : 4), e = Math.ceil(p + 0.6), pr = n0.concat([+p.toFixed(3)]);
+      for (let i = 1; i < N; i++) pr.push(+(onBeat(pr[pr.length - 1] + (d >= 1.1 ? 1.3 : 1.5) + R() * 0.9, pr[pr.length - 1] + 0.8)).toFixed(3));
+      const base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, fly = run(render(base, e), pr), path = after(fly, pr[pr.length - 1], u); if (path.length < 4) return null;
+      let top = -1e9, ti = 0; path.forEach((q, i) => { if (q[1] > top) { top = q[1]; ti = i; } });
+      // the platform just under the arc's top (each click needed: one fewer and the arc meets its wall), then lower ones
+      // each click needed by construction: the platform's top above every arc with one click left out (that arc meets its
+      // face), under the planned arc's top
+      let dropTop = -1e9; for (let i = n0.length; i < pr.length; i++) { const dr = run(render(base, e), pr.filter((_, k) => k !== i)); for (const q of after(dr, p - 1, u)) dropTop = Math.max(dropTop, q[1]); }
+      const kHi = Math.floor(top - 1.15) - h, kLo = Math.ceil(dropTop + 0.15) - 1 - h; const Ks = rep && rep.k != null ? [rep.k] : [...new Set([kHi, kHi - 1, kHi - 2].filter(k => k >= -2 && k >= kLo).concat(shuffle([0, -1, -2])))];   // up: above every shorter arc; level / down: past where a shorter arc comes down (check() says)
+      for (const K of Ks) { const hl = h + K; if (hl < 0 || hl > HMAX || hl + 1 > top - 0.3) continue;
+        const down = path.slice(ti).find(q => q[1] <= hl + 1.6); if (!down) continue;
+        for (const s2 of [Math.floor(down[0]) - 1, Math.floor(down[0]), Math.floor(down[0]) - 2]) { if (s2 < Math.max(e + 1, Math.ceil(pr[pr.length - 1]))) continue;
+          const nw = { a: s2, b: s2 + 6, h: hl, ud: u }, ex = { pillars: base.pillars.concat([nw]), side: sideFor(e, s2, "b") };
+          const ok = check(ex, pr, s2 + 2, s2 - 1, hl, u); if (ok) return { pillar: { a: s2, h: hl, ud: u }, edge: e, presses: pr, land: ok.L, h: hl, newUd: u, k: K, n: N, gap: [e, s2] }; } }
       return null; }
     if (a === "down") { const K = rep && rep.k != null ? rep.k : R.pick([0, 1, 1, 2, 3]); if (h - K < 0) return null;
       const e = Math.ceil(p + 0.6);
@@ -400,8 +419,9 @@ SG.GEN.stepcube = stepcube;
 SG.GEN.stepball = o => stepcube(Object.assign({}, o, { stepMode: "ball" }));
 SG.GEN.stepspider = o => stepcube(Object.assign({}, o, { stepMode: "spider" }));
 SG.GEN.steprobot = o => stepcube(Object.assign({}, o, { stepMode: "robot" }));
-for (const k of ["stepball", "stepspider", "steprobot"]) if (!SG.KEYS.includes(k)) SG.KEYS.push(k);
-if (SG.CONCEPT) { SG.CONCEPT.stepball = "click by click: the ball's swipes (short or long, design.swipe), walk-off orbs on the way"; SG.CONCEPT.stepspider = "click by click: the spider's swipes, walk-off orbs on the way"; SG.CONCEPT.steprobot = "click by click: the robot's jumps, each with its own hold (height), orbs on the way"; }
+SG.GEN.stepufo = o => stepcube(Object.assign({}, o, { stepMode: "ufo" }));
+for (const k of ["stepball", "stepspider", "steprobot", "stepufo"]) if (!SG.KEYS.includes(k)) SG.KEYS.push(k);
+if (SG.CONCEPT) { SG.CONCEPT.stepball = "click by click: the ball's swipes (short or long, design.swipe), walk-off orbs on the way"; SG.CONCEPT.stepspider = "click by click: the spider's swipes, walk-off orbs on the way"; SG.CONCEPT.stepufo = "click by click: the UFO's hops over pits (every click needed), spikes, orbs on the way"; SG.CONCEPT.steprobot = "click by click: the robot's jumps, each with its own hold (height), orbs on the way"; }
 if (!SG.KEYS.includes("stepcube")) SG.KEYS.push("stepcube");
 if (SG.CONCEPT) SG.CONCEPT.stepcube = "click by click: the cube's platform, each click a jump / orb / flip / portal drawn by tier, placed by the real physics";
 // A DESIGNER PLAN for a longer layout (one piece, the tier and design changing along it): what a section designer would hand
@@ -424,6 +444,12 @@ const PLANS = {
     { name: "low hops (short holds)", to: 0.33, tier: "normal", design: { hold: [0, 1.2], menu: { orb: 0, flip: 0, green: 0 } } },
     { name: "high jumps (long holds)", to: 0.66, tier: "hard", design: { hold: [1.6, 3], menu: { orb: 0, flip: 0, green: 0 } } },
     { name: "mixed, orbs on the way", to: 1, tier: "harder", design: { menu: { orb: 3, flip: 2, green: 2 } } },
+  ],
+  // the UFO (2026-12-09): hops over pits (each click needed), then orbs and blue orbs on the way
+  ufo: [
+    { name: "hops over pits", to: 0.4, tier: "normal", design: { menu: { hops: 4, orb: 0, jorb: 0, flip: 0, jflip: 0, portal: 0 } } },
+    { name: "hops and spikes, faster", to: 0.7, tier: "harder", design: { menu: { jorb: 0, jflip: 0, flip: 0 } } },
+    { name: "reversed: blue orbs, portals", to: 1, tier: "insane", design: { menu: { jorb: 2, jflip: 2, flip: 1, portal: 1 }, grav: 1 } },
   ],
   // exact inputs (his asks 2026-12-08): 3 blue orbs in a row, 8 reverse portals, long patterns here, short there
   exact: [

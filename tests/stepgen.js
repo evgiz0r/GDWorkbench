@@ -62,3 +62,8 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
   const r = SG2.make("steprobot", { tier: "hard", seed: 1, cols: 80, orbs: 0 }), hs = new Set(r.presses.filter(Array.isArray).map(q => Math.round((q[1] - q[0]) * 10)));
   if (!r.planOk || r.mode !== "robot" || hs.size < 2) { console.error("robot", r.planOk, r.mode, [...hs]); process.exit(1); }
   console.log("stepgen ball orbs / robot ok"); }
+// ufo: hops over pits, every click of a hop needed (a hop with one click left out dies), band height 10
+{ const SG2 = require("../tools/sectiongen.js");
+  const u = SG2.make("stepufo", { tier: "normal", seed: 2, cols: 80, orbs: 0 });
+  if (!u.planOk || u.mode !== "ufo" || u.map.length !== 10 || !u.actions.some(q => q.a === "hops")) { console.error("ufo", u.planOk, u.mode, u.map.length, u.actions.map(q => q.a).join(" ")); process.exit(1); }
+  console.log("stepgen ufo ok"); }
