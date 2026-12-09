@@ -1131,6 +1131,6 @@ older ones solved with `node tools/demonladder.js --list own --jobs 1 --cap 15 -
 my first rated level, yet another triple, orb adventure, quick skill check, ship chal only pros, cube timings, bit spammy).
 Open: flying effects capped at 27.9% (uses area scale 3008 / area fade 3009, not in the sim); puzzle room dies at a saw just
 past a 2902 teleport portal (the 2902 -> 2064 target is still a guess: a GD run there would settle it); RandomStep dies at
-8.3% on spikes moved by 901s on groups 51 / 54 at x 405 (check what fires them: likely a random / spawn chain).
+8.3% on spikes moved by 901s fired at random by an advanced random trigger (2068, not in the sim; wallwhy / mechanics list it since 2026-12-09: also EXECUTION and keep it moving use it).
 `node tools/mechanics.js <ids>`: 9 of the 12 use no gameplay trigger the sim lacks; area rotate 3007 in 2.
 Rated run 5 (12 capped / walled levels on the area + sections code, cap 20): Cosmic Harmony and apokalipszis clear.
