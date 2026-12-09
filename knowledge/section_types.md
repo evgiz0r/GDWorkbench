@@ -1434,3 +1434,11 @@ plan does -- a saw on its path, else hanging spikes over the end of the platform
 any jump meets them: reads "walk off here"), else another landing (`design.jumpRound: false` = off). Sweep: robot walk-off orbs
 kept as before (6 in 9 pieces); in one sample piece 2 of 5 needed a blocker against a landing jump. Dashes have the same check
 built in (a tap, an early / late release must not land).
+
+**Click by click: difficulty and speed, measured 2026-12-09** (tools/layoutstats.js `section`, 80 cols, seeds 1-3,
+normal / hard / harder / insane; label on the blend scale). The step types are NOT in knowledge/tier_calib.json yet, so
+the tier asked is used raw. Ball and spider land 1-2 tiers high (normal -> Harder/Insane, hard+ -> Demon as a level);
+cube and robot land low and do not climb with the tier (cube Normal-Insane by seed, robot mostly Easy-Normal), with many
+free clicks (cube harder/insane seed 2: 14 of 14 open, robot 8-9 of 10) because the timing knob is off in these runs.
+Generation 1.7-3.0 s a piece (SG.make, hard); with the full checks 3-7 s, robot ~19 s (its hold windows). Next: add the
+step types to tools/tiercalib.js and run the timing knob on them.
