@@ -101,7 +101,12 @@ function stepcube(o) {
   const onBeat = (want, min) => R.chance(DS.beat != null ? DS.beat : 0.6) ? C.onBeat(want, min) : Math.max(want, min == null ? -1e9 : min);
   const mixd = (a, b) => a + (b - a) * Math.min(1, d);
   const CPS = SG.COLS_PER_SEC || 311.58 / 30;
-  const delta = () => mixd(0.5, 0.25);           // the window each press keeps, columns each side (0.5 ~ 48 ms at 1x)
+  // the window each press keeps, columns each side. Since 2026-12-09 (Evgeni: cap how hard one click can be, non-flying modes):
+  // the tier's floor, 0.75 x its target window (sectiongen WINDOW_MS, the winspread outlier line), so no press of a piece is far
+  // tighter than its tier -- the old 0.5 .. 0.25 columns (+-48 .. +-24 ms) let one press make a hard piece Demon
+  const WMS = [[0, 300], [0.35, 250], [0.7, 200], [1, 160], [1.2, 125], [1.4, 100]];
+  const winMs = () => { if (d <= 0) return 300; for (let i = 1; i < WMS.length; i++) if (d <= WMS[i][0]) { const [a, x] = WMS[i - 1], [b, y] = WMS[i]; return x + (y - x) * (d - a) / (b - a); } return 100; };
+  const delta = () => DS.delta != null ? DS.delta : 0.375 * winMs() / 1000 * CPS;
   // past harder (d 1 .. 1.6) the pace keeps rising: insane / extreme were the same pieces as harder (2026-12-09 calibration)
   const gapS = () => mixd(0.85, 0.42) * (1 - 0.25 * Math.max(0, Math.min(0.6, d - 1)) / 0.6) * (0.85 + R() * 0.3) / style.pace(0) / (DS.pace || 1);   // seconds between clicks
   const HMAX = H - 7;                           // a platform's top row (local), so jumps and orbs have room
@@ -218,6 +223,9 @@ function stepcube(o) {
   // try one action at press column p; returns a plan {pillar, items, side, presses, newUd, land, a} or null
   let x0late = false;
   function attempt(a, p, rep) {
+    // an orb / dash click is hit in the air on something that passes by: its floor is 0.6 x the ground press's (a ball orb at
+    // harder could not keep the full +-62 ms and orbs vanished from the ball, 2026-12-09)
+    const DL = (/^j|orb|dash/.test(a) ? 0.6 : 1) * delta();
     const n0 = presses.slice(), u = ud, keep = (q) => q, TL = R.chance(tightShare()) ? tightL() : null;
     const sideFor = (from, to, s) => { const S = {}; for (let c = Math.max(0, from); c < Math.min(W, to); c++) S[c] = s; return S; };
     // check: the plan clears to `upto`, lands; each new press moved by +-DELTA still lands; the run without the last press dies
@@ -226,7 +234,7 @@ function stepcube(o) {
       const map = render(ex, Math.ceil(upto) + 1), res = run(map, pr); if (!alive(res, upto)) return why("dies at " + res.dieCol + "," + res.dieRow + " " + res.why);
       const L = landed(res, lx, hl, uN); if (L == null) return why("no landing on " + hl + " path " + JSON.stringify(after(res, lx - 2, uN).filter((_, i) => i % 6 === 0).slice(0, 12)));
       const mv = (q0, dl, rel) => Array.isArray(q0) ? (rel ? [q0[0], +Math.max(q0[0] + 0.2, q0[1] + dl).toFixed(3)] : [+(q0[0] + dl).toFixed(3), +(q0[1] + dl).toFixed(3)]) : +(q0 + dl).toFixed(3);
-      for (let i = n0.length; i < pr.length; i++) for (const [dl, rel] of [[-delta(), 0], [delta(), 0]].concat(Array.isArray(pr[i]) ? [[-delta() * 0.6, 1], [delta() * 0.6, 1]] : [])) { const q = pr.slice(); q[i] = mv(q[i], dl, rel);
+      for (let i = n0.length; i < pr.length; i++) for (const [dl, rel] of [[-DL, 0], [DL, 0]].concat(Array.isArray(pr[i]) ? [[-DL * 0.6, 1], [DL * 0.6, 1]] : [])) { const q = pr.slice(); q[i] = mv(q[i], dl, rel);
         if (i + 1 < q.length && pe(q[i]) >= ps(q[i + 1]) - 0.3) return null; const r2 = run(map, q); if (!alive(r2, upto) || landed(r2, lx, hl, uN) == null) return why((rel ? "release " : "window ") + dl); }
       // tight: the press moved by +-TL must fail on one side at least (the window is the tier's, not wide open)
       if (TL != null) for (let i = n0.length; i < pr.length; i++) { let fails = 0;

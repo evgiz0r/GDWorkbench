@@ -1456,3 +1456,12 @@ far noisier: at d 0.7 two seeds scored 0.65-0.71 and two 4.9-5.0, at d 1.6 0.6 t
 and asked vs got fell from 2 exact / 11 within one to 0 / 5 of 12. Reverted. The robot's difficulty is set by the seed more
 than the tier: a few presses decide a piece's cost (one very tight hold makes it Demon). Next before any per-tier hold
 grain: cap each press's cost against the tier (tools/winspread.js outliers) so pieces of one tier cluster, then calibrate.
+
+**One click never far harder than its tier (2026-12-09, Evgeni: cap it, "just for non ship and ufo").** stepgen's window floor
+per press is now 0.75 x the tier's target window (sectiongen WINDOW_MS: 300 ms easy .. 100 extreme; the winspread outlier
+line), orb / dash clicks 0.6 of that (a ball orb could not keep the full floor; orbs had vanished). Was a fixed +-48 .. +-24
+ms. Re-calibrated (`tiercalib sweep --seeds 3 --types stepcube,stepball,stepspider,steprobot --d -0.5,...,1.6`, fit blend).
+Asked vs got (48 pieces): exact 15 -> 18, within one 42 -> 43. Ball / spider cluster per tier (hard reads normal). Cube and
+robot can no longer reach insane at all: their hardest (d 1.6) scores 1.35 / 1.1 against harder's 2.5 and insane's 5.5, so
+harder = insane = d 1.6 for both, and cube still swings by seed. Their difficulty now has to come from density (clicks a
+second, shorter holds), not from single tight clicks: the next step.
