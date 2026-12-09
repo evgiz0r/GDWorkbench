@@ -1538,3 +1538,28 @@ this cheap cost against v2's measured rate was 0.1x .. 50x (cube harder: ours 0.
 per-press cost: v2's human window (lib/windows.js: later presses re-planned, the earlier one free), MODE_K / REV_K /
 FLIP_DIST, the gravity and slip terms, route bugs (windows under 17 ms cost nothing). Next: price each placed action with
 lib/difficulty.js scoreV2 on the piece so far (measured cost unknown; v2 on a whole 80-column piece is 1-15 s today).
+
+**Difficulty steered on v2's own price (2026-12-09, second try).** Each placed click is now priced with lib/difficulty.js itself
+(tools/stepgen.js `measure`): after every commit the piece so far is replayed (lib/planreplay.js), and v2 measures the new presses plus
+every earlier press whose look-ahead (MAX_SHIFT + 2 x HORIZON ticks) reaches the new geometry. The per-press v2 cost goes into
+z.strain.price; steering (`design.strain: true`) reads that running cost a second. `design.strain: "measure"` prices without
+steering. Study tool: `node tools/stepsteer.js [--types ...] [--d ...] [--seeds N] [--steer] [--perpress]`, which streams to
+local/stepsteer/<label>.jsonl, the generator's price against v2 on the finished piece measured the way layoutstats measures it.
+- **The price matches v2 once nothing changes the piece after the generator.** Two passes in sectiongen.make cut windows after it:
+  hazGaps put a "beside the path" saw that took a walk-off orb 213 -> 50 ms, and the "no free clicks" tightening added up to 11
+  hazards to a ball piece. Fixes: hazGaps keeps a hazard only when no press's player window drops under its own and 0.75 x the
+  tier's target (every generator). The no-free-click rule is built into each step click as it is placed: half the tier's target
+  either way must die on at least one side (both sides were too strict for hard cube pieces). sectiongen skips its pass for
+  stepcube / stepball / steprobot. The spider still gets the pass: its swipes land wherever the next surface is, and with the rule
+  built in it placed no piece at all from 1.3 up.
+- Price against v2 on 48 pieces: 0.8-1.4x (geometric mean 1.16). Cube reads about 1.35x (the rate's time base is from its first
+  click, not the whole stretch). Cost: 0.3-4 s a piece on top of 1-20 s, and robot 10-30 s (most of its generation time).
+- **Steering on vs off (v2 rate / the tier's target, 2 seeds, raw d, calib off; local/stepsteer/steer1 + base1):**
+  ball 0: 2.8 -> 1.0, 0.7: 2.8 -> 1.8, 1.3: 1.5 -> 1.4; spider 0: 2.3 -> 0.6, 0.7: 0.14 -> 1.0; cube 0.7: 0.34 -> 0.62.
+  Cube and robot stay far under their targets from harder up, steered or not: cube 1.3 = 0.05, robot 1.3 = 0.07.
+- **Why the cube / robot can't reach harder+: the per-click cap.** A click's window is floored at 0.75 x WINDOW_MS (160 ms at
+  harder), which v2 prices at about 0.0017 a press (mostly the slip). Harder's target, 0.0297 a second, then needs about 17 presses
+  a second. At a playable 2 a second, it needs windows of about 105 ms. The ball gets there through MODE_K, flips and gravity. This
+  needs Evgeni's pick (asked 2026-12-09): let single clicks go tighter at harder+ (floor from v2), or keep the cap and price the
+  cube / robot tiers on their own scale.
+- Steering stays off by default until that pick, and tier_calib's step rows were not re-fitted.

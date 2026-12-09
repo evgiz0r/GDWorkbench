@@ -115,6 +115,10 @@ function stepcube(o) {
   // keeps +-delta, so most windows stayed wide open. From hard up, a share of the actions must also be TIGHT: the new press moved
   // by +-tightL() has to fail on at least one side (window under 2 x tightL). design.tight = that share (0 = off).
   const tightL = () => Math.max(1.3 * delta(), 1.6 - 0.9 * Math.max(0, Math.min(0.9, d - 0.7)) / 0.9);   // columns: +-154 ms at hard .. +-67 ms at 1.6
+  // the "no free click" shift: half the tier's target window (winMs is 0.75 x it), columns; under normal none. design.free: false = off
+  // (not the spider yet: its swipes land wherever the next surface is, so no shift dies and from 1.3 up no piece placed at all;
+  // its free clicks are still closed after the piece by sectiongen's pass)
+  const FREE = () => DS.free === false || d < 0.35 - 1e-9 || M === "ufo" || M === "spider" ? 0 : winMs() / 0.75 / 2000 * CPS;
   const tightShare = () => DS.tight != null ? DS.tight : (M === "cube" || M === "robot") && d >= 0.6 ? Math.min(1, 0.3 + 0.7 * (d - 0.6)) : 0;
   // DIFFICULTY BUILT IN FROM THE START (Evgeni 2026-12-09: "the difficulty should be accounted from the start", "we rather build
   // properly than adjust and resolve"): every placed click's window is measured as it is placed (the press moved early / late
@@ -123,7 +127,9 @@ function stepcube(o) {
   // over it -> no tight demand and a longer gap. The target per d: the tier targets of knowledge/tier_calib.json (v2 cost a
   // second x 85) between the tiers' d (TIERN), x STRAIN_K (this cost is timing only, no slips). OFF by default (design.strain:
   // true = on): measured 2026-12-09 against v2 on 32 pieces, this cheap window (the press moved with the rest fixed, alive only)
-  // and v2's (lib/windows.js, the human window) differ 0.1x .. 50x, so it would steer the wrong way. Next: v2's own window.
+  // and v2's (lib/windows.js, the human window) differ 0.1x .. 50x, so it steered the wrong way. Since the second try the price IS
+  // v2 (measure() below; 0.8-1.4x of v2 on the finished piece, tools/stepsteer.js). Still off by default: the per-click floor keeps
+  // cube / robot far under v2's harder+ targets whatever the steering does (knowledge/section_types.md, waiting on Evgeni's pick).
   const SIGMA = 25, STRAIN_K = 1;
   const TGT = (() => { try { return require("../knowledge/tier_calib.json").target; } catch (e) { return null; } })();
   const tgtRate = () => { if (!TGT) return null; const T = Object.entries(TIERN).sort((p, q) => p[1] - q[1]); let lo = T[0], hi = T[T.length - 1];
@@ -132,7 +138,7 @@ function stepcube(o) {
     return Math.exp(a + (b - a) * f) / 85 * STRAIN_K; };
   const erf = x => { const t = 1 / (1 + 0.3275911 * x); return 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); };
   const costOf = ms => -Math.log(Math.max(1e-6, erf(ms / 2 / (SIGMA * Math.SQRT2))));
-  const STRAIN = { cost: 0, t0: null, wins: [] };
+  const STRAIN = { cost: 0, t0: null, wins: [], ms: 0 };
   const steer = () => { if (DS.strain !== true || STRAIN.t0 == null) return 0; const tg = tgtRate(); if (!tg) return 0;
     const el = Math.max(1.5, (xNow() - STRAIN.t0) / CPS), r = STRAIN.cost / el; return r < 0.8 * tg ? 1 : r > 1.25 * tg ? -1 : 0; };
   let xNow = () => 0;
@@ -261,6 +267,16 @@ function stepcube(o) {
       if (TL != null) for (let i = n0.length; i < pr.length; i++) { let fails = 0;
         for (const dl of [-TL, TL]) { const q = pr.slice(); q[i] = mv(q[i], dl, 0); const r5 = run(map, q); if (!alive(r5, upto) || landed(r5, lx, hl, uN) == null) fails++; }
         if (!fails) return why("loose " + i); }
+      // NO FREE CLICK (Evgeni 2026-12-02/03, g065 / g072 / g074: "free click", "free timing"), built in from the start (2026-12-09)
+      // instead of sectiongen's tightening pass after the piece (which added up to 11 hazards to a ball piece the generator had
+      // priced): from normal up, each new tap moved half the tier's target window either way must die (early = held from the
+      // shifted tick, as GD plays an early press into a landing). Holds (robot) keep their own height check below.
+      // One side at least (both sides only where the cube / robot geometry can't tell an early jump from a late one was too strict:
+      // hard cube pieces stopped placing); the other side is free up to the tier's floor, which v2 prices and the strain steers.
+      if (FREE() > 0) for (let i = n0.length; i < pr.length; i++) { if (Array.isArray(pr[i])) continue; let dies = 0;
+        for (const dl of [-FREE(), FREE()]) { const q = pr.slice(); q[i] = dl < 0 ? [+(pr[i] + dl).toFixed(3), +(pr[i] + 0.01).toFixed(3)] : +(pr[i] + dl).toFixed(3);
+          if (i > 0 && ps(q[i]) <= pe(q[i - 1]) + 0.05) { dies++; continue; } const r6 = run(map, q); if (!alive(r6, upto) || landed(r6, lx, hl, uN) == null) dies++; }
+        if (!dies) return why("free " + i); }
       // a hold that a tap would do as well is no robot play: a tap there must not land where the plan does
       for (let i = n0.length; i < pr.length; i++) if (Array.isArray(pr[i]) && pr[i][1] - pr[i][0] >= 1) { const q = pr.slice(); q[i] = [pr[i][0], +(pr[i][0] + 0.15).toFixed(3)]; const r4 = run(map, q);
         if (alive(r4, upto) && landed(r4, lx, hl, uN) != null) return why("hold " + i + " not needed"); }
@@ -453,14 +469,30 @@ function stepcube(o) {
     steps.push({ a, at: actions[actions.length - 1].at, map: render({}, null, Math.min(W, Math.ceil(land) + 2)), presses: presses.slice() });
   }
 
-  // the window of each press placed since index n0 (and of a hold's release), columns early + late, binary search to 2 columns
-  function measure(n0) { if (DS.strain !== true || !presses.length) return; const map = render({}, Math.ceil(land) + 1), upto = land + 1;
-    const ok = q => alive(run(map, q), upto), mv = (q0, dl, rel) => Array.isArray(q0) ? (rel ? [q0[0], +Math.max(q0[0] + 0.15, q0[1] + dl).toFixed(3)] : [+(q0[0] + dl).toFixed(3), +(q0[1] + dl).toFixed(3)]) : +(q0 + dl).toFixed(3);
-    const side = (i, sg, rel) => { let lo = 0, hi = 2; const q = presses.slice(); q[i] = mv(presses[i], sg * hi, rel); if (ok(q)) return hi;
-      for (let k = 0; k < 5; k++) { const m = (lo + hi) / 2, q2 = presses.slice(); q2[i] = mv(presses[i], sg * m, rel); if (ok(q2)) lo = m; else hi = m; } return lo; };
+  // V2 PRICE (2026-12-09, Evgeni: "the difficulty should be accounted from the start"): after each placed action the piece so far is
+  // run in the real physics and the presses it can change are priced by lib/difficulty.js ITSELF -- the human window (lib/windows
+  // definition: early taps held into the contact, a correction search after a shift, a tight press's neighbourhood, the press before
+  // it free to move), then scoreV2's own per-press cost (slip, timing / MODE_K / REV_K / FLIP_DIST, gravity, settle, react, route
+  // bugs under 17 ms). The earlier cheap window (the press moved, the rest fixed, alive only) read 0.1x .. 50x off v2 (an early
+  // press that JUMPS instead of taking its orb lived, v2 calls it missed; no slips; ln not log10). Re-priced each time: the new
+  // presses and every press whose look-ahead reaches the new geometry (REACH ticks), since a later saw can narrow an earlier window.
+  const DF = (() => { try { return require("../lib/difficulty.js"); } catch (e) { return null; } })();
+  const PRICE = [], REACH = DF ? DF.DIFF.MAX_SHIFT + 2 * DF.DIFF.HORIZON : 0;
+  function measure(n0, from) { if (!DS.strain || !presses.length || !DF) return; const tM = Date.now();
+    const map = render({}, Math.ceil(land) + 1), r = PR.replay({ map, mode: M, presses }, P, { raw: true, every: 8 });
+    if (!r.world) return;
+    const ev = []; for (const e of r.events) if (typeof e === "number") ev.push({ tick: e, type: "press" }, { tick: e + 1, type: "release" }); else ev.push(e);
+    ev.sort((p, q) => p.tick - q.tick || (p.type === "release" ? -1 : 1));
+    const pt = ev.filter(e => e.type === "press").map(e => e.tick); if (pt.length !== presses.length) return;
+    const t0 = r.events.T0 != null ? r.events.T0 : pt[0], tFrom = from == null ? 0 : pt[0] + (from - ps(presses[0])) * 30 / (311.58 / 240) - REACH;
+    const redo = pt.map((t, i) => i >= n0 || t >= tFrom || PRICE[i] == null);
+    let d; try { d = DF.difficulty(r.world, { events: ev }, { route: false, ticks: pt.filter((t, i) => redo[i]).concat(ev.filter(e => e.type === "release").map(e => e.tick)) }); } catch (e) { STRAIN.err = String(e.message).slice(0, 80); return; }
+    for (let i = 0; i < pt.length; i++) if (redo[i]) PRICE[i] = 0;
+    for (const a of d.actions) { if (a.v2 == null) continue; let i = pt.length - 1; while (i > 0 && pt[i] > a.tick) i--; if (redo[i]) PRICE[i] += a.v2; }
+    if (process.env.STRAINDBG) console.error('M', n0, from && from.toFixed(2), 'land', land.toFixed(2), 'redo', redo.map(b=>b?1:0).join(''), PRICE.map(c=>(c||0).toFixed(3)).join(' '), '| wins', d.actions.map(a=>a.type[0]+Math.round(a.ms)).join(' '));
+    STRAIN.cost = PRICE.reduce((s, c) => s + (c || 0), 0); STRAIN.wins = d.actions.map(a => Math.round(a.ms));
     if (STRAIN.t0 == null) STRAIN.t0 = ps(presses[0]) - 1;
-    for (let i = Math.max(0, n0); i < presses.length; i++) for (const rel of Array.isArray(presses[i]) && presses[i][1] - presses[i][0] >= 0.5 ? [0, 1] : [0]) {
-      const ms = (side(i, -1, rel) + side(i, 1, rel)) / CPS * 1000; STRAIN.cost += costOf(ms); STRAIN.wins.push(Math.round(ms)); } }
+    STRAIN.ms += Date.now() - tM; }
   const TRIES = {}, GOT = {}; let udFrom = 0, runN = 0, last = null, lastPl = null, x = C.onBeat(4 + R() * 1.5, 3.2), flips = 0;
   const segAt = [];
   xNow = () => x;
@@ -498,7 +530,7 @@ function stepcube(o) {
       if (!pl) { if (scripted) { if (++S.missed > 8) { S.skipped = (S.skipped || []).concat([S.q.shift()]); S.missed = 0; } else break; } else if (dueGo && a === due) { if (++S.dMiss <= 3) break; S.dMiss = 0; } else if (motifGo && a === last && order[0] === a) { if (++S.mMiss <= 4) break; S.mMiss = 0; } continue; }   // scripted: wait a column, no filler (in a row) GOT[a] = (GOT[a] || 0) + 1;
       if (scripted) { S.q.shift(); S.missed = 0; } S.mMiss = 0; S.dMiss = 0; const ab = a.split(":")[0]; S.n[ab] = (S.n[ab] || 0) + 1;
       runN = ab === last ? runN + 1 : 1; if (runN === 1 && mot) S.runWant = mot[0] + Math.floor(R() * (mot[1] - mot[0] + 1));
-      if (pl.newUd && !ud) udFrom = x; const nPrev = presses.length; commit(pl, ab); measure(nPrev); if (pl.newUd !== undefined && pl.flipSide) flips++; last = ab; lastPl = pl; done = true; break; }
+      if (pl.newUd && !ud) udFrom = x; const nPrev = presses.length; const from0 = land; commit(pl, ab); measure(nPrev, Math.min(from0, ps(pl.presses ? pl.presses[nPrev] ?? pl.presses[pl.presses.length - 1] : from0))); if (pl.newUd !== undefined && pl.flipSide) flips++; last = ab; lastPl = pl; done = true; break; }
     const prev = presses.length ? pe(presses[presses.length - 1]) : x;
     x = done ? onBeat(Math.max(prev + gapS() * CPS * (st => st > 0 ? 0.8 : st < 0 ? 1.25 : 1)(steer()), land + 0.9), land + 0.7) : onBeat(x + 1, x + 0.5);
   }
@@ -508,7 +540,7 @@ function stepcube(o) {
   const asked = Object.keys(ST).map(k => { const g = SEGS[k] || { design: o.design || {} }, D = g.design || {}, q = ST[k];
     return { seg: +k, script: D.script, scriptLeft: q.q.concat(q.skipped || []), counts: D.counts, placed: q.n, motif: D.motif }; })
     .filter(r => r.script || r.counts || r.motif);
-  return { map, mode: M, presses, path: fin.path, strain: { rate: STRAIN.t0 == null ? 0 : +(STRAIN.cost / Math.max(1.5, (x - STRAIN.t0) / CPS)).toFixed(4), target: tgtRate() && +tgtRate().toFixed(4), wins: STRAIN.wins }, actions, steps, flips, ud, stepOk: !!fin.ok, asked, segments: SEGS.length ? SEGS.map((g, i) => ({ to: g.to, tier: g.tier, d: g.d, name: g.name, design: g.design })) : undefined };
+  return { map, mode: M, presses, path: fin.path, strain: { rate: STRAIN.t0 == null ? 0 : +(STRAIN.cost / Math.max(1.5, (x - STRAIN.t0) / CPS)).toFixed(4), target: tgtRate() && +tgtRate().toFixed(4), wins: STRAIN.wins, ms: STRAIN.ms, price: PRICE.map(c => +(c || 0).toFixed(4)), err: STRAIN.err }, actions, steps, flips, ud, stepOk: !!fin.ok, asked, segments: SEGS.length ? SEGS.map((g, i) => ({ to: g.to, tier: g.tier, d: g.d, name: g.name, design: g.design })) : undefined };
 }
 
 SG.GEN.stepcube = stepcube;

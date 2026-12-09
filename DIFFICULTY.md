@@ -1180,3 +1180,6 @@ Against ours: v2 is the same core (Gaussian per press, SIGMA 25 ms, log attempts
 lacks: releases as their own windows, expected TIME (a death at 90% costs more than at 10%, so length and position count),
 nerve, and solving for the player's skill instead of a fixed sigma. Candidate for the generator's per-tier target: "expected
 time to clear for a player of the tier's skill".
+
+
+Steering generation on v2 (2026-12-09): the click-by-click generator prices each click with v2 as it places it. The per-click floor (0.75 x WINDOW_MS) keeps cube / robot under v2's harder+ targets; see knowledge/section_types.md "Difficulty steered on v2's own price".
