@@ -20,7 +20,7 @@ for (const d of ["levels", "levels/lab"]) { const dd = path.join(ROOT, d); if (!
   for (const f of fs.readdirSync(dd).filter(f => f.endsWith(".probe.json"))) {
     try { const j = JSON.parse(fs.readFileSync(path.join(dd, f), "utf8")); if (j.level) probes.push({ level: j.level, file: path.join(d, f) }); } catch (e) {} } }
 const probeOf = lv => probes.find(p => p.level === lv);
-const isLab = lv => /^GDLM (7[7-9]|8\d)\b/.test(lv) && (/lab|tower/i.test(lv) || probeOf(lv));
+const isLab = lv => /^GDLM (7[7-9]|8\d|1\d\d)\b/.test(lv) && (/lab|tower/i.test(lv) || probeOf(lv));
 // every log file once
 const seen = new Map();
 const addDir = d => { if (!fs.existsSync(d)) return; for (const f of fs.readdirSync(d)) {
@@ -54,7 +54,7 @@ for (const r of runs) {
   if (fs.existsSync(out) && !force) continue;
   const pr = probeOf(r.level), first = r.atts.find(t => t.playback) || r.atts[0], num = +((/^GDLM (\d+)/.exec(r.level) || [])[1] || 0);
   let compare = null;
-  if (pr) { const tool = num === 82 ? "fxvs.js" : num >= 84 && num <= 86 ? "towervs.js" : "labvs.js";
+  if (pr) { const tool = num === 82 ? "fxvs.js" : num === 112 ? "drawervs.js" : num >= 84 && num <= 86 ? "towervs.js" : "labvs.js";
     const q = spawnSync(process.execPath, [path.join(__dirname, tool), pr.file, first.path], { cwd: ROOT, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, timeout: 300e3 });
     const lines = String(q.stdout || "").split(/\r?\n/).filter(l => l.trim() && !/^heavy|^!!!/.test(l)).map(l => l.replace(/[A-Z]:\\[^ ]*\\/g, "").slice(0, 300));
     compare = { tool, probe: pr.file, rc: q.status, lines: lines.slice(0, 120) }; }

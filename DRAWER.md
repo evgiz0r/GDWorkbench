@@ -1,0 +1,59 @@
+# The drawer level: a helper runs ahead and draws the level for you
+
+Evgeni 2026-12-08: "some character ... runs in front of you and draws the level for you ... pick one of two people that might
+help me and they draw in some different ways. Or I might collect pencils". Three concepts were offered (A pick one of two
+helpers, B pencil power, C sketch-then-ink with a random redraw per run); he picked **A** (2026-12-09).
+
+## How it works in GD (all from triggers we have used before)
+
+- **The drawing**: every object of a path sits in a 2-column chunk group, switched off and invisible from the start
+  (toggle 1049 + alpha 1007 at x 30). A trigger LEAD seconds of running before each chunk switches it on and draws it in.
+  Opacity 0 still collides, so the toggle is what keeps an undrawn chunk out of play; the alpha only shows it.
+- **Two styles**: PIP (blue, neat) fades each chunk in over 0.35 s, 1.4 s ahead. SCRAWL (orange, messy) snaps each chunk back
+  from a scribbled offset (a move with ease 6, bounce out), 1.3 s ahead, with a little timing jitter.
+- **The helper**: a small figure (211 / 693) in its own group, locked to the player's x (901 key 58) at LEAD ahead, its height
+  following the route's coming height (tools/grounded.js `moves`), never a lock to the player's y.
+- **The choice**: a fork at the start with both helpers at two doors (2902 -> 2064). No press = Pip's low door. A jump and a
+  tap on the red orb = Scrawl's door on a ledge. One 90-tall portal per door, apart (stacked portals overlap the next lane).
+  The player lands LAND (14) columns before the path, so the helper is already drawing when the path starts.
+- **The paths** are generated (sectiongen pieces joined by lib/combo.js, as in the layout lab) with their planned presses:
+  Pip cube + ball at normal, Scrawl spider + wave at hard.
+
+## The lab: GDLM 112 drawer lab
+
+`node tools/drawerlab.js [--check] [--seed N]` -> `levels/lab/gdlm_112_drawer_lab.gdlvl` + `.planned.json` (Pip's plan,
+`alt.scrawl` Scrawl's) + `.probe.json` (both runs). Builds in ~15 s. Checks in the sim (`node tests/drawerlab.js`):
+
+- both plans clear (v1: Pip 16 presses 19.7 s, Scrawl 27 presses 19.8 s);
+- each run stays out of the other path;
+- every chunk with gameplay is drawn at least 1 s before the player reaches it (v1: Pip 1.35 s, Scrawl 1.00 s);
+- any single tap at the fork (65 ticks tried) goes to Pip's door alive: only the jump + orb picks Scrawl.
+
+## GD run 1 (2026-12-09)
+
+Played in GD by the probe mod (`probe.js play file:... --launch`, each run alone: the mod ends a batch on a clear, so a
+2-run file only plays the first), read by `node tools/drawervs.js <probe.json> <log>`; numbers in
+`knowledge/labs/gdlm_112_drawer_lab_20261209-1943.json`.
+
+- Both runs clear in GD (Pip 4940 ticks, Scrawl 4956). Each takes its door: Pip lands at x 1099 (path A), Scrawl at x 6019
+  (path B). The path agrees with the sim to 1.85 units (Pip) / 2.74 units (Scrawl) on average; the teleports come one tick
+  apart. The end: GD stops at x 11228, the sim's done at 11280.
+- The helper DOES ride in GD (lock to player x + the moves): 1.42 s (Pip) / 1.32 s (Scrawl) ahead, following the route's
+  height. **But it is off screen the whole ride**: screen x ~616-648, and GD's view is ~569 units wide.
+- Every chunk is first drawn at screen x ~560, the view's right edge, 1.02-1.11 s before the player gets there: that is
+  GD's own edge fade-in. The reveal (Pip's alpha fade, Scrawl's snap from the scribble) happens 1.3-1.4 s ahead, so
+  **off screen**. The player sees a normal level, not one being drawn.
+- Why the sim checks passed: they check the least lead (>= 1 s, so it is fair), not the most (so it is seen).
+  `drawerlab.js --check` now warns when a helper or a chunk is more than 0.95 s ahead (`SEEN_LEAD`).
+- Fix for v2: lead ~0.6-0.8 s (the helper at screen x ~400-480) with a slow fade (Pip ~0.3 s), and the paths at an easier
+  tier where a 0.6 s reveal is still fair; or zoom the camera out on the paths.
+- In the Scrawl run, Pip's helper locks to the player too (Scrawl's door teleport fires path A's x triggers it jumps over).
+  It stays off screen, so no harm.
+## Open
+
+- Played in GD 2026-12-09 ("GD run 1" above): the reveal and the helper are off screen; v2 needs a shorter lead.
+  In GD a forward teleport fires the x triggers it jumps over (Calibration): Scrawl's door fires path A's reveals off screen, harmless.
+- The viewer draws the drawing and the fork helpers, but in the first frames checked it did not show the riding helper (lock to
+  player x after an alpha fade-in): check in GD before blaming the trigger.
+- Next ideas if he likes it: each helper's own block / spike look, the helper actually "drawing" (a line from its hand), concept
+  B's pencils as a counter that unlocks Scrawl's shortcuts.
