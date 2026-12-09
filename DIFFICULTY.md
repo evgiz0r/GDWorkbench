@@ -1137,3 +1137,12 @@ Rated run 5 (12 capped / walled levels on the area + sections code, cap 20): Cos
 Evgeni on the 3 open ones (2026-12-09): puzzle room needs reasoning (probably out of reach of brute search); flying effects
 has random moves / scale / hue and other warping; RandomStep is a fully random staircase (a new one each attempt), so it has
 no one route: the sim would need 2068 and a solver that checks every roll. All 3 parked; not physics bugs.
+
+### Run 6 and where this thread stopped (2026-12-09)
+
+Run 6 (11 levels the collision-sections change touches, cap 20): Discolite clears again. Just Stuff Happening capped at 83.5%,
+BIZARRO 52.5%, ALL THE MARBLES 32.2%, Astro 26.7%, Remember 9.5%. Early walls: CHAOTIC 2.7% (was 57% before the kA36 spawn
+change: it spawns high and hits a scaled block (128/129) moved by group 6; check the spawn height and moved scaled blocks),
+Rever Au Fond 7.7% and Clubslide 7.9% (block), oSiriS 5.5% and lost in a dream 21.6% (portal skipped). The early walls go first
+(`node tools/wallwhy.js c<id>`). Then the per-tick pose cache (PHYSICS.md "Area move (3006) and GD's collision sections"),
+which should help every capped level, then re-run the capped ones with --cap 45.
