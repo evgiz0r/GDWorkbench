@@ -88,8 +88,8 @@ const GRAV = d => d < 0.3 ? 0 : d < 0.6 ? 0.25 : d < 0.9 ? 0.7 : 1;
 // longer layout from one designer plan: no joins). A segment's design is laid over o.design.
 const TIERN = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 };
 function stepcube(o) {
-  const M = o.stepMode || "cube", MN = MENUS[M] || MENU, C = SG.ctx(o, M === "cube" || M === "robot" ? 12 : M === "ball" ? 8 : M === "spider" ? 9 : M === "ufo" ? 10 : 13), { R, W, H, style } = C, d0 = Math.max(0, Math.min(1.3, C.d));
-  const SEGS = (o.segments || []).map(g => Object.assign({}, g, { d: g.tier == null ? d0 : Math.max(0, Math.min(1.3, typeof g.tier === "number" ? g.tier : TIERN[g.tier] != null ? TIERN[g.tier] : d0)),
+  const M = o.stepMode || "cube", MN = MENUS[M] || MENU, C = SG.ctx(o, M === "cube" || M === "robot" ? 12 : M === "ball" ? 8 : M === "spider" ? 9 : M === "ufo" ? 10 : 13), { R, W, H, style } = C, d0 = Math.max(0, Math.min(1.6, C.d));
+  const SEGS = (o.segments || []).map(g => Object.assign({}, g, { d: g.tier == null ? d0 : Math.max(0, Math.min(1.6, typeof g.tier === "number" ? g.tier : TIERN[g.tier] != null ? TIERN[g.tier] : d0)),
     design: Object.assign({}, o.design || {}, g.design || {}, { menu: Object.assign({}, (o.design || {}).menu || {}, (g.design || {}).menu || {}) }) }));
   let d = d0, DS = o.design || {}, seg = -1;
   const setAt = x => { if (!SEGS.length) return; let i = SEGS.findIndex(g => x < (g.to <= 1 ? g.to * W : g.to)); if (i < 0) i = SEGS.length - 1;
@@ -102,8 +102,14 @@ function stepcube(o) {
   const mixd = (a, b) => a + (b - a) * Math.min(1, d);
   const CPS = SG.COLS_PER_SEC || 311.58 / 30;
   const delta = () => mixd(0.5, 0.25);           // the window each press keeps, columns each side (0.5 ~ 48 ms at 1x)
-  const gapS = () => mixd(0.85, 0.42) * (0.85 + R() * 0.3) / style.pace(0) / (DS.pace || 1);   // seconds between clicks
+  // past harder (d 1 .. 1.6) the pace keeps rising: insane / extreme were the same pieces as harder (2026-12-09 calibration)
+  const gapS = () => mixd(0.85, 0.42) * (1 - 0.25 * Math.max(0, Math.min(0.6, d - 1)) / 0.6) * (0.85 + R() * 0.3) / style.pace(0) / (DS.pace || 1);   // seconds between clicks
   const HMAX = H - 7;                           // a platform's top row (local), so jumps and orbs have room
+  // TIGHT (2026-12-09, tools/tiercalib.js): cube / robot pieces stopped getting harder past hard -- check() asks only that a press
+  // keeps +-delta, so most windows stayed wide open. From hard up, a share of the actions must also be TIGHT: the new press moved
+  // by +-tightL() has to fail on at least one side (window under 2 x tightL). design.tight = that share (0 = off).
+  const tightL = () => 1.6 - 0.9 * Math.max(0, Math.min(0.9, d - 0.7)) / 0.9;   // columns: +-154 ms at hard .. +-67 ms at 1.6
+  const tightShare = () => DS.tight != null ? DS.tight : (M === "cube" || M === "robot") && d >= 0.6 ? Math.min(0.8, 0.3 + 0.5 * (d - 0.6)) : 0;
   const P = deps();
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -212,7 +218,7 @@ function stepcube(o) {
   // try one action at press column p; returns a plan {pillar, items, side, presses, newUd, land, a} or null
   let x0late = false;
   function attempt(a, p, rep) {
-    const n0 = presses.slice(), u = ud, keep = (q) => q;
+    const n0 = presses.slice(), u = ud, keep = (q) => q, TL = R.chance(tightShare()) ? tightL() : null;
     const sideFor = (from, to, s) => { const S = {}; for (let c = Math.max(0, from); c < Math.min(W, to); c++) S[c] = s; return S; };
     // check: the plan clears to `upto`, lands; each new press moved by +-DELTA still lands; the run without the last press dies
     const check = (ex, pr, upto, lx, hl, uN) => {
@@ -222,6 +228,10 @@ function stepcube(o) {
       const mv = (q0, dl, rel) => Array.isArray(q0) ? (rel ? [q0[0], +Math.max(q0[0] + 0.2, q0[1] + dl).toFixed(3)] : [+(q0[0] + dl).toFixed(3), +(q0[1] + dl).toFixed(3)]) : +(q0 + dl).toFixed(3);
       for (let i = n0.length; i < pr.length; i++) for (const [dl, rel] of [[-delta(), 0], [delta(), 0]].concat(Array.isArray(pr[i]) ? [[-delta() * 0.6, 1], [delta() * 0.6, 1]] : [])) { const q = pr.slice(); q[i] = mv(q[i], dl, rel);
         if (i + 1 < q.length && pe(q[i]) >= ps(q[i + 1]) - 0.3) return null; const r2 = run(map, q); if (!alive(r2, upto) || landed(r2, lx, hl, uN) == null) return why((rel ? "release " : "window ") + dl); }
+      // tight: the press moved by +-TL must fail on one side at least (the window is the tier's, not wide open)
+      if (TL != null) for (let i = n0.length; i < pr.length; i++) { let fails = 0;
+        for (const dl of [-TL, TL]) { const q = pr.slice(); q[i] = mv(q[i], dl, 0); const r5 = run(map, q); if (!alive(r5, upto) || landed(r5, lx, hl, uN) == null) fails++; }
+        if (!fails) return why("loose " + i); }
       // a hold that a tap would do as well is no robot play: a tap there must not land where the plan does
       for (let i = n0.length; i < pr.length; i++) if (Array.isArray(pr[i]) && pr[i][1] - pr[i][0] >= 1) { const q = pr.slice(); q[i] = [pr[i][0], +(pr[i][0] + 0.15).toFixed(3)]; const r4 = run(map, q);
         if (alive(r4, upto) && landed(r4, lx, hl, uN) != null) return why("hold " + i + " not needed"); }

@@ -1440,5 +1440,12 @@ normal / hard / harder / insane; label on the blend scale). The step types are N
 the tier asked is used raw. Ball and spider land 1-2 tiers high (normal -> Harder/Insane, hard+ -> Demon as a level);
 cube and robot land low and do not climb with the tier (cube Normal-Insane by seed, robot mostly Easy-Normal), with many
 free clicks (cube harder/insane seed 2: 14 of 14 open, robot 8-9 of 10) because the timing knob is off in these runs.
-Generation 1.7-3.0 s a piece (SG.make, hard); with the full checks 3-7 s, robot ~19 s (its hold windows). Next: add the
-step types to tools/tiercalib.js and run the timing knob on them.
+Generation 1.7-3.0 s a piece (SG.make, hard); with the full checks 3-7 s, robot ~19 s (its hold windows). Calibrated the same
+day: `node tools/tiercalib.js sweep --types stepcube,stepball,stepspider,steprobot` (tiercalib's keys now include the step
+types; `--types`, `--window`), fit `--scale blend --write`. The timing knob changed nothing on cube / robot (their windows are
+set by check(), not by an edge the knob moves), and both stopped getting harder past hard; stepgen now asks a share of the
+actions to be TIGHT from hard up (the press moved by +-tightL must fail on one side: +-154 ms at hard .. +-67 ms at d 1.6;
+`design.tight` = the share) and the pace keeps rising past d 1. Asked vs got on the blend scale (48 pieces, seeds 1-3, 80
+cols): exact 11 -> 15, within one tier 32 -> 42. Ball / spider now land on or one off; cube is the weak one (normal / hard come
+out easy, harder / insane split harder / easy by seed: the piece's difficulty swings with the seed more than with the tier),
+robot is one low at harder / insane.
