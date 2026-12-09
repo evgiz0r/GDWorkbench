@@ -4,7 +4,7 @@
 // short Hellgate v4, 2026-11-30: two ufo holds and a ship release, each skipping 3-4 presses, judge "lazy slide"). This works on
 // the finished level and writes the fix into its SPEC, so every later make.js / --look rebuild keeps it:
 //   for each slide (tools/slides.js on the level's saved route), the spots on the slide's own path that lie 1.5+ blocks off the
-//   route (and 1.3+ blocks from every route point near them; then 1 block off when none of those works) are tried one at a time, middle first: a spike there (hanging,
+//   route (and 1.3+ blocks from every route point near them; then 1 block off when none of those works) are tried one at a time, earliest first (each tried over its own window, tools/winrun.js): a spike there (hanging,
 //   rot 180, when the slide rides over the route; standing when it runs under it) is put in the level, and it is kept
 //   when the saved route still clears through it and that slide now dies. Then slides are measured again (a block can open a
 //   new one), up to --rounds rounds. The spikes go in the spec's objects as ["spike", col, row, {rot}] with a comment line.
@@ -13,7 +13,7 @@
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("./io.js");
-const SL = require("./slides.js");
+const SL = require("./slides.js"), WR = require("./winrun.js");
 const ROOT = path.join(__dirname, "..");
 const OFF = 45, CLEAR = 40;
 // by tier (--tier; Evgeni 2026-12-01: "if i just slide on the wall i die"): below insane the blocker sits 2.5 rows off the
@@ -27,12 +27,20 @@ function fix(level, events, o = {}) {
   const solidK = (x, y) => objs.some(q => { const k = (GD.objInfo(q.id) || {}).kind; return (k === "solid" || k === "slope") && Math.abs(q.x - x) < 16 && Math.abs(q.y - y) < 16; });
   const solidAt = (x, y) => objs.some(q => { const k = (GD.objInfo(q.id) || {}).kind; return (k === "solid" || k === "hazard" || k === "slope") && Math.abs(q.x - x) < 30 && Math.abs(q.y - y) < 30; });
   for (let round = 0; round < (o.rounds || 4); round++) {
-    const w = GD.makeWorld(objs, level.header), run = GD.run(w, events);
-    if (!run.done) { log.push("the saved route no longer clears: stop"); break; }
-    const sl = SL.slides(GD, w, events, run.path, { paths: true });
+    let B = WR.base(GD, objs, level.header, events);
+    if (!B.ok) { log.push("the saved route no longer clears: stop"); break; }
+    const w = B.w, run = B.run, sl = SL.slides(GD, w, events, run.path, { paths: true });
+    // a spike tried over its own window only (tools/winrun.js; GDLM 111, 2026-12-08: a whole 190 s route and every slide of
+    // the level replayed per spot took 40+ min): the route still clears, and this slide no longer slides at all
+    let cur = null;
+    const tryAdd = add => { const w2 = WR.worldOf(GD, B, add);
+      if (!WR.route(GD, B, add, w2).ok) return false;
+      const r = WR.slide(GD, B, add, cur, cur.prefix, cur.k0, w2); if (r.skipped >= 3 && r.secs >= 1) return false;
+      objs = objs.concat(add); B = WR.base(GD, objs, level.header, events); return true; };
     if (!sl.length) break;
     let any = false;
     for (const s of sl) {
+      cur = s;
       const routeNear = x => run.path.filter((p, i) => i % 4 === 0 && Math.abs(p.x - x) < 60);
       // strict spots first (1.5 blocks off the route), then looser ones (1 block) when none of those works
       const spots = (off, clear) => s.pts.filter(([x, y, ry]) => Math.abs(y - ry) >= off && routeNear(x).every(p => Math.hypot(p.x - x, p.y - y) >= clear && Math.abs(p.y - y) >= clear) && !solidAt(x, y));
@@ -43,18 +51,17 @@ function fix(level, events, o = {}) {
       // ship: never on a cliff edge or by a slope (Evgeni 2026-12-01; tools/corridorroom.js edgeOf)
       const edge = s.mode === "ship" ? require("./corridorroom.js").edgeOf(objs, GD) : null;
       const cand = [].concat(...OFF_T(o.tier).map(([a, b]) => spots(a, b))).filter(mounted).filter(([x, y, ry]) => !edge || !edge(Math.floor(x / 30) * 30 + 15, Math.floor(y / 30) * 30 + 15, y < ry));
-      cand.sort((a, b) => Math.abs(a[0] - (s.pts[0][0] + s.pts[s.pts.length - 1][0]) / 2) - Math.abs(b[0] - (s.pts[0][0] + s.pts[s.pts.length - 1][0]) / 2));
+      // earliest first (GDLM 111, 2026-12-08): a spike near the slide's start cuts it short; one in its middle leaves the
+      // first half still skipping 3+ presses, so a 30-press slide was never closed (middle first found nothing in 60 tries)
+      cand.sort((a, b) => a[0] - b[0]);
       let done = false;
       const tried = new Set();
       for (const [x, y, ry] of cand) {
         const c = Math.floor(x / 30), r = Math.floor(y / 30); if (r < 0 || tried.has(c + "," + r) || tried.size >= 60) continue; tried.add(c + "," + r);
         // the spike points at the slide from the side it lies on: standing when the slide runs under the route, hanging over it
         const rot = y < ry ? 0 : 180;
-        const sp = spikeObj(c, r, rot), o2 = objs.concat([sp]), w2 = GD.makeWorld(o2, level.header), r2 = GD.run(w2, events);
-        if (!r2.done) continue;
-        const after = SL.slides(GD, w2, events, r2.path, {}).filter(q => Math.abs(q.t0 - s.t0) < 0.05 && q.input === s.input);
-        if (after.length) continue;
-        objs = o2; added.push({ c, r, rot, slide: s }); log.push(`${s.mode} ${s.input} at ${s.t0} s (blocks ${s.x0}-${s.x1}, skipped ${s.skipped}): spike at column ${c}, row ${r}`); done = any = true; break;
+        const sp = spikeObj(c, r, rot);
+        if (!tryAdd([sp])) continue; added.push({ c, r, rot, slide: s }); log.push(`${s.mode} ${s.input} at ${s.t0} s (blocks ${s.x0}-${s.x1}, skipped ${s.skipped}): spike at column ${c}, row ${r}`); done = any = true; break;
       }
       // none on the slide's own path: every empty cell over the slide's span, mounted on a block (hanging under one, standing on
       // one), 1+ block from the route (the short Hellgate's last ship corridor: the hold rides 1 row over the route)
@@ -66,11 +73,9 @@ function fix(level, events, o = {}) {
           const rot = solidK(x, y + 30) ? 180 : solidK(x, y - 30) ? 0 : null; if (rot == null) continue;
           const d = Math.min(...run.path.filter((p, i) => i % 2 === 0 && Math.abs(p.x - x) < 45).map(p => Math.hypot(p.x - x, p.y - y)));
           if (d >= 30) opts.push({ c, r, rot, d }); }
-        opts.sort((a, b) => b.d - a.d);
+        opts.sort((a, b) => a.c - b.c || b.d - a.d);
         for (const q of opts.slice(0, 80)) {
-          const sp = spikeObj(q.c, q.r, q.rot), o2 = objs.concat([sp]), w2 = GD.makeWorld(o2, level.header), r2 = GD.run(w2, events);
-          if (!r2.done || SL.slides(GD, w2, events, r2.path, {}).some(z => Math.abs(z.t0 - s.t0) < 0.05 && z.input === s.input)) continue;
-          objs = o2; added.push({ c: q.c, r: q.r, rot: q.rot, slide: s }); log.push(`${s.mode} ${s.input} at ${s.t0} s (blocks ${s.x0}-${s.x1}, skipped ${s.skipped}): spike at column ${q.c}, row ${q.r} (mounted, ${Math.round(q.d)} units from the route)`); done = any = true; break; }
+          if (!tryAdd([spikeObj(q.c, q.r, q.rot)])) continue; added.push({ c: q.c, r: q.r, rot: q.rot, slide: s }); log.push(`${s.mode} ${s.input} at ${s.t0} s (blocks ${s.x0}-${s.x1}, skipped ${s.skipped}): spike at column ${q.c}, row ${q.r} (mounted, ${Math.round(q.d)} units from the route)`); done = any = true; break; }
       }
       if (!done) log.push(`${s.mode} ${s.input} at ${s.t0} s: no spot found that blocks it and keeps the route`);
     }
