@@ -202,12 +202,15 @@ FX.screenFrame = (c, o) => {
   return out;
 };
 
-doc.contactFlash = "ALPHA + SCALE: a ring and a glow at every take-off and landing (pads, ledges), growing and fading: {rgb, size, secs}";
+doc.contactFlash = "ALPHA + SCALE: a ring and a glow at every take-off and landing (pads, ledges), growing and fading: {rgb, size, secs, gap (s between rings), glow (false = ring only)}";
 FX.contactFlash = (c, o) => {
   const out = [], ch = c.channel(o.rgb || c.pal.warm, { blend: true }), secs = o.secs ?? 0.4, s0 = o.size ?? 0.4;
+  // o.gap (s): no ring within gap of the last one; o.glow false = the ring alone (an object budget: tools/towerdeco.js)
+  let last = -1e9;
   for (const k of c.contacts(o.t0, o.t1)) {
+    if (o.gap && k.t - last < o.gap) continue; last = k.t;
     const g = c.hideAtStart(c.group()), fy = k.y - 15;
-    out.push(D(236, k.x, fy, { ch, z: "T2", s: s0, groups: [g] }), D(1293, k.x, fy + 10, { ch, z: "T2", sx: 2, sy: 0.6, groups: [g] }));
+    out.push(D(236, k.x, fy, { ch, z: "T2", s: s0, groups: [g] })); if (o.glow !== false) out.push(D(1293, k.x, fy + 10, { ch, z: "T2", sx: 2, sy: 0.6, groups: [g] }));
     const x = k.x;  // the player is here at the contact: the trigger fires on that tick
     out.push(T.alpha(x - 1, g, 0.85, 0), T.scale(x, g, 2.5, 2.5, secs, { ease: E.hit, centre: g }), T.alpha(c.xAt(k.t + 0.04), g, 0, secs));
   }

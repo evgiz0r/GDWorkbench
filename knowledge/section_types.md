@@ -1003,6 +1003,18 @@ all 6 band edges solid, every HOLD slide closed (his 23.5 s one: 30 presses -> g
 let-go slides of 3-7 presses (28.3, 31.7, 104.5, 178.0 s) where the route flies 1 row over the structures' tops, so letting go
 rides those tops: no spike fits without touching the route -- the generator's to fix (g135). Objects 87.9k (deco), still
 over the 40k mark: thinning is open.
+**Thinned under GD's cap (2026-12-09, general, no hand edits):** towerdeco now spends an object budget (levelbudget.js
+MARGIN_OBJ 39,500): effects at a lite level (contactFlash rings spaced, path glow sparser), then the structure deco pass at the
+richest detail level that fits (tools/structdeco.js levels 0-10, DECOART.md "An object budget"), and towerlab ends with
+`tools/thin.js` (deco never in view, unreachable block insides). On GDLM 111 the pass lands at detail level 8 (3D blocks as lit
+faces, 3D spikes / saws plain, insides a flat fill): 67.4k -> 21.3k; the whole level 87.9k -> 38,719 (effects level 2, detail level 8, thin.js after; renders old vs new kept the 3D look,
+losing inner panels, spike flanks and most contact rings). The seal pass then ran twice more (`--slides-only`, 0.7-2.2 min
+each): lazy slides 4 -> 2 (31.8 s let go, 176.1 s hold). escape.js --every 0.1 finds a tap-fast ship out of floor 1's
+room at 32.7-33.6 s in the build before thinning too (g136, open). A rebuild with every floor
+kept (`--keep 1,2,3,4,5 --layouts ",,opencube+spider+ship,closecube+ball+ship"`) takes 10-11 min in the cloud. What towerlab adds
+after the deco varies (3.5-4.4k in two builds), so towerdeco's reserve is the high one; a build that ends over 39.5k says "!!".
+Next for more look in the same budget: scaled gameplay blocks (one object per block run) need a GD lab first (collision of scaled
+solids, GD's section culling).
 
 **GDLM 89 v2, floors from the generators, on the song** (Evgeni 2026-11-29: "using our generators", "we can reset the music in
 the tower per level right?", "make sure the song times correctly with all the porting waiting"). `towergen.gen({floorGen:

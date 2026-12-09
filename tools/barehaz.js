@@ -77,7 +77,13 @@ function redress(objects, only) {
   for (const q of parts) { const h = q._part.of; if (!by.has(h)) by.set(h, []); by.get(h).push(q); }
   const haz = objects.filter(o => SD.kindOf(o.id)), good = h => (by.get(h) || []).length >= 3 && (by.get(h) || []).some(q => q._part.front);
   const full = haz.filter(good); if (!full.length) return 0;
-  const poor = only ? haz.filter(h => only.has(h)) : haz.filter(h => (by.get(h) || []).length > 0 && !good(h)), drop = new Set(), add = [];
+  // A 3D HAZARD IS DRESSED (2026-12-09): a plain prism / disc (structdeco's detail level 8, an object budget) has its swept faces
+  // (693 / 211 pieces partsOf leaves out) and one front part; redressing it copied a hanging spike's faces onto standing ones,
+  // swept the wrong way. A hazard with a face piece within 20 units behind it is left alone
+  const tri = new Map(), tk = (x, y) => Math.floor(x / 60) + "," + Math.floor(y / 60);
+  for (const d of objects) if (d.id === 693 && (GD.objInfo(d.id) || {}).kind === "decoration") { const k = tk(d.x, d.y); if (!tri.has(k)) tri.set(k, []); tri.get(k).push(d); }
+  const is3d = h => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const d of tri.get((Math.floor(h.x / 60) + i) + "," + (Math.floor(h.y / 60) + j)) || []) if (Math.hypot(d.x - h.x, d.y - h.y) < 20) return true; return false; };
+  const poor = only ? haz.filter(h => only.has(h)) : haz.filter(h => (by.get(h) || []).length > 0 && !good(h) && !is3d(h)), drop = new Set(), add = [];
   const keyOf = q => q.x + "," + q.y + "," + q.id;
   for (const h of poor) {
     let s = null, bd = Infinity; for (const d of full) { if (d.id !== h.id || d === h) continue; const dd = Math.abs(d.x - h.x) + Math.abs(d.y - h.y) * 0.5; if (dd < bd) { bd = dd; s = d; } }

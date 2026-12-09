@@ -287,9 +287,16 @@ function depth(st, p, C, d, v) {
   // with its own full outline read as an empty frame behind. Now the side is a sweep of the body (copies at a third, two
   // thirds and the full depth, no outline of their own), and the theme's line runs only along the far top and right
   // edges, where the side ends
-  for (const k of [d / 3, (2 * d) / 3, d]) {
-    region(st.S, 0).forEach(q => p.rect([q[0] + k, q[1] + k, q[2] + k, q[3] + k], "base", 1, face));
+  // DETAIL LEVEL (o.lod, structdeco's object budget; Evgeni 2026-12-09, GDLM 111 at 87.9k objects against GD's 40k): from lod 1
+  // the side is ONE copy at the full depth and each lit face ONE strip as deep as the side, not three of each -- the faces
+  // and the corner wedges cover the same ground, a third of the objects
+  // From lod 5 the swept body is left out (behind the body and under the lit faces it shows only at inner corners opening up-right
+  // and along slopes): a square at each such corner, the slopes' triangles kept
+  const LOD = (p.opts && p.opts.lod) || 0, lite = LOD >= 1, sweep = lite ? [d] : [d / 3, (2 * d) / 3, d];
+  for (const k of sweep) {
+    if (LOD < 5) region(st.S, 0).forEach(q => p.rect([q[0] + k, q[1] + k, q[2] + k, q[3] + k], "base", 1, face));
     tris(st.S, 0).forEach(t => p.tri(t, "base", 1, face, k, k)); }
+  if (LOD >= 5) for (const k of corners(st.S)) if (k.inner && k.dx > 0 && k.dy > 0) p.rect([k.x, k.y, k.x + d, k.y + d], "inner", 1, { z: "B1", hsv: `0a1a${(0.55 + 0.1 * v).toFixed(2)}a0a0` });
   // LIT SIDES (Evgeni 2026-11-27 23:48: "the 3d feels like it has the front and back, but not the sides"): the sweep alone
   // came out nearly as dark as the body, so the top and right faces read as a gap between two outlines. Now the top face is
   // lit (brighter than the body) and the right face is a mid shade, strips stacked along each edge
@@ -300,21 +307,23 @@ function depth(st, p, C, d, v) {
   // was the viewer's no-art renderer drawing back deco in file order (a B5 backdrop over these B1 faces): fixed, and
   // tests/zorder_deco.js catches it
   const top = { z: "B1", hsv: `0a1a${(0.55 + 0.1 * v).toFixed(2)}a0a0` }, side = { z: "B1", hsv: `0a1a${(0.3 + 0.1 * v).toFixed(2)}a0a0` };
-  for (const k of [d / 3, (2 * d) / 3, d]) {
-    edges(st.S, "E", d / 3 + 0.5).forEach(q => p.rect([q[0] + k, q[1] + k, q[2] + k, q[3] + k], "inner", 1, side));
-    edges(st.S, "N", d / 3 + 0.5).forEach(q => p.rect([q[0] + k, q[1] + k, q[2] + k, q[3] + k], "inner", 1, top)); }
+  for (const k of sweep) { const w = lite ? d + 0.5 : d / 3 + 0.5;
+    edges(st.S, "E", w).forEach(q => p.rect([q[0] + k, q[1] + k, q[2] + k, q[3] + k], "inner", 1, side));
+    edges(st.S, "N", w).forEach(q => p.rect([q[0] + k, q[1] + k, q[2] + k, q[3] + k], "inner", 1, top)); }
   // THE SIDES CARRY THE DESIGN (Evgeni 2026-11-28, Two Moons 46 s: "the 3d looks hollow again, with the sides not having
   // the pattern"): the lit faces were flat fills, so only the front had the theme's inline. Now each face has the inline
   // as a groove down its middle, the same dark line the front runs inside its edge; the groove of the right face and the
   // top face meet at the far corner, so it turns round the structure like the front's does. decogeom.js PLAIN3D flags a
   // lit face without one
-  const g = d / 2 + IW / 2;
+  // detail level 7+ (structdeco's object budget): the lit faces alone -- no groove, no far rim, no joining edge at the corners
+  const g = d / 2 + IW / 2, bare = LOD >= 7;
+  if (!bare) {
   edges(st.S, "E", IW).forEach(q => p.rect([q[0] + g, q[1] + g, q[2] + g, q[3] + g], "inline", 3, { z: "B1", hsv: "0a1a0.9a0a0" }));
   edges(st.S, "N", IW).forEach(q => p.rect([q[0] + g, q[1] + g, q[2] + g, q[3] + g], "inline", 3, { z: "B1", hsv: "0a1a0.9a0a0" }));
   // the far rim ABOVE the lit faces and their groove (Evgeni 2026-11-30, a bone block: "the outline on the 3d is not
   // complete": on zo 0 the faces' outer strips covered most of it, so only the corner joins showed)
   edges(st.S, "N", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 4, rim));
-  edges(st.S, "E", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 4, rim));
+  edges(st.S, "E", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 4, rim)); }
   for (const k of corners(st.S)) if (!k.inner && ((k.dx > 0 && k.dy < 0) || (k.dx < 0 && k.dy > 0))) {
     // the corner wedge in the colour of the lit face it ends (the right face at the bottom-right, the top face at the
     // top-left): in the body's dark shade it read as a dark notch under the side face, the bevel line hanging past it
@@ -322,13 +331,14 @@ function depth(st, p, C, d, v) {
     const wedge = k.dx > 0 ? side : top;
     p.out.push(K.obj(693, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.inner, z: "B1", zo: 1, sx: d / 30, sy: d / 30, rot: k.dx > 0 ? 0 : 180, hsv: wedge.hsv }));
     // the joining edge, front corner to back corner (up-right: turned -45 degrees, GD turns clockwise)
-    p.out.push(K.obj(211, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.line, z: "B1", zo: 2, sx: (d * Math.SQRT2) / 30, sy: LW / 30, rot: 315, hsv: "0a1a0.8a0a0" }));
+    if (!bare) p.out.push(K.obj(211, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.line, z: "B1", zo: 2, sx: (d * Math.SQRT2) / 30, sy: LW / 30, rot: 315, hsv: "0a1a0.8a0a0" }));
   }
 }
 const EFFECTS = {
   depth: { note: "the shape pushed back up-right: a darker side face with a dim rim, joined at the corners", draw(st, p, C) { depth(st, p, C, 7, 0.5); } },
   bevel: { note: "lit along the top and left edges, dark along the bottom and right, inside the outline", draw(st, p, C, w = 4) {
     edges(st.S, "N", LW + w).forEach(q => p.rect([q[0], q[1], q[2], q[3] - LW], "hi", 7, { hsv: "0a1a0.8a0a0" }));
+    if (((p.opts && p.opts.lod) || 0) >= 7) return;   // detail level 7+: the lit top edge alone
     edges(st.S, "W", LW + w).forEach(q => p.rect([q[0] + LW, q[1], q[2], q[3]], "hi", 7, { hsv: "0a1a0.6a0a0" }));
     edges(st.S, "S", LW + w).forEach(q => p.rect([q[0], q[1] + LW, q[2], q[3]], "shadow", 7));
     edges(st.S, "E", LW + w).forEach(q => p.rect([q[0], q[1], q[2] - LW, q[3]], "shadow", 7));
@@ -378,8 +388,10 @@ function shade(st, p, C, o = {}) {
     const k = kOf(c, r); p.tri({ x: c * 30 + cx, y: r * 30 + cy, L, flipX: kd[1] === "l", flipY: kd[0] === "t", kind: kd }, "base", 9, { hsv: v((SV(k) + SV(k + 1)) / 2) }); }
   for (const q of region(S, I)) {
     // split the piece into cell rows; each row's k from the column at its middle (pieces are merged along rows first)
-    for (let r = Math.floor(q[1] / 30); r * 30 < q[3]; r++) {
-      const y0 = Math.max(q[1], r * 30), y1 = Math.min(q[3], r * 30 + 30); if (y1 - y0 < 0.5) continue;
+    // detail level 2+ (structdeco's budget): the shade steps every BAND rows, not every row (half / a third of the strips)
+    const BAND = (o.lod || 0) >= 4 ? 99 : (o.lod || 0) >= 3 ? 4 : (o.lod || 0) >= 2 ? 2 : 1;
+    for (let r = Math.floor(q[1] / 30); r * 30 < q[3]; r += BAND) {
+      const y0 = Math.max(q[1], r * 30), y1 = Math.min(q[3], r * 30 + 30 * BAND); if (y1 - y0 < 0.5) continue;
       // columns inside the piece with the same k share one strip
       let c = Math.floor(q[0] / 30), x = q[0];
       while (x < q[2] - 0.5) {
@@ -387,7 +399,7 @@ function shade(st, p, C, o = {}) {
         const k = depth(c); let c2 = c; while ((c2 + 1) * 30 < q[2] && depth(c2 + 1) === k) c2++;
         const x1 = Math.min(q[2], (c2 + 1) * 30), seg = [x, y0, x1, y1];
         {
-          p.rect(seg, "base", 9, { hsv: v(SV(k)) });
+          p.rect(seg, "base", 9, { hsv: v(SV(Math.max(0, k - Math.round((y1 - y0) / 30) + 1))) });   // a band: its top row's shade, the gradient to its bottom's
           p.out.push(K.obj(1293, p.X0 + (x + x1) / 2, p.Y0 + (y0 + y1) / 2, { ch: C.base, z: "T1", zo: 10, sx: (x1 - x) / 15, sy: (y1 - y0) / 30, hsv: v(SV(k + 1)), groups: o.groups }));
         }
         x = x1; c = c2 + 1;
@@ -447,13 +459,20 @@ const TEXTURES = {
 };
 function interior(st, p, C, o = {}) {
   const S = st.S, S1 = erode(S); if (S1.size < (o.minCore || 3)) return 0;
-  const n0 = p.out.length, sq = (c, r) => isSq(S, c, r);
+  const n0 = p.out.length, sq = (c, r) => isSq(S, c, r), lod = o.lod || 0;
+  // detail level 2+ (structdeco's object budget): plates twice as long and tall (a quarter of the seams); 3+: no lit edge beside
+  // each seam and no studs where seams meet
+  const pw = lod >= 2 ? 2 * PW : PW, ph = lod >= 2 ? 2 * PH : PH, plate = (c, r) => { const row = Math.floor(r / ph); return Math.floor((c + (row % 2 ? Math.ceil(pw / 3) : 0) + 1000 * pw) / pw) + "," + row; };
+  // detail level 5+ (structdeco's object budget): the inside is one flat fill in the base colour, a few merged pieces -- it still
+  // covers the body, so tools/thin.js can hollow the blocks under it
+  if (lod >= 5) { region(S, RING + 1.2).forEach(q => p.rect(q, "base", 8)); return p.out.length - n0; }
   if (o.shade !== false) shade(st, p, C, o);
   if (o.texture && o.texture !== "panels" && TEXTURES[o.texture]) { const n1 = p.out.length; TEXTURES[o.texture](st, p, C, o);
     // o.texGroup(piece) -> the group(s) the texture's pieces join (structdeco: pattern groups by cell), so a scene can move the pattern
     // itself (Evgeni 2026-11-30: "an effect on the structures as well (dancing / moving / updown / pulsing / textures moving)")
     texTag(p.out.slice(n1), o);
     return p.out.length - n0; }
+  if (lod >= 4) return p.out.length - n0;   // detail level 4+: the shade alone (one band a piece), no seams or lamps
   // a seam end: runs on when the cells past it on both sides are body, else stops TRIM short of the side
   const H = [], V = [], ends = [];
   for (const [c, r] of cellsOf(S)) {
@@ -465,11 +484,11 @@ function interior(st, p, C, o = {}) {
       ends.push([x, r * 30], [x, r * 30 + 30]); }
   }
   const HM = merge(H), VM = merge(V);
-  HM.forEach(q => { p.rect(q, "inline", 11, { hsv: "0a1a1a0a0" }); p.rect([q[0], q[1] - 1, q[2], q[1]], "hi", 11, { hsv: "0a1a0.3a0a0" }); });
-  VM.forEach(q => { p.rect(q, "inline", 11); p.rect([q[2], q[1], q[2] + 1, q[3]], "hi", 11, { hsv: "0a1a0.22a0a0" }); });
+  HM.forEach(q => { p.rect(q, "inline", 11, { hsv: "0a1a1a0a0" }); if (lod < 3) p.rect([q[0], q[1] - 1, q[2], q[1]], "hi", 11, { hsv: "0a1a0.3a0a0" }); });
+  VM.forEach(q => { p.rect(q, "inline", 11); if (lod < 3) p.rect([q[2], q[1], q[2] + 1, q[3]], "hi", 11, { hsv: "0a1a0.22a0a0" }); });
   const onH = (x, y) => HM.some(q => Math.abs(y - (q[1] + q[3]) / 2) < 0.1 && x > q[0] + 1 && x < q[2] - 1);
   const done = new Set();
-  for (const [x, y] of ends) { const k = x + "," + y; if (done.has(k) || !onH(x, y)) continue; done.add(k);
+  for (const [x, y] of lod >= 3 ? [] : ends) { const k = x + "," + y; if (done.has(k) || !onH(x, y)) continue; done.add(k);
     p.rect([x - 1.7, y - 1.7, x + 1.7, y + 1.7], "hi", 12, { hsv: "0a1a0.65a0a0" }); }
   // lamps: one cell per plate deep inside, every 5th plate
   const S2 = erode(S1), seen = new Map();
