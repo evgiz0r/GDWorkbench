@@ -17,6 +17,9 @@ function census(id) {
     const n = +m[1];
     if (GAMEPLAY[n] && !MODELLED.has(n) && !CAMERA_ONLY.has(n)) cnt[n] = (cnt[n] || 0) + 1;
   }
+  // unmodelled KEYS on modelled triggers: a spawn trigger's remap (1268 key 442 "old.new" pairs: the spawned triggers act on
+  // the new groups; lib/physics.js spawns them unmapped; oSiriS, rated ladder run 8)
+  for (const o of s.split(";")) if (/^1,1268,/.test(o) && /,442,/.test(o)) cnt["1268r"] = (cnt["1268r"] || 0) + 1;
   return cnt;
 }
 function listIds(name) {
@@ -31,7 +34,7 @@ if (require.main === module) {
   for (const l of set) {
     if (!fs.existsSync(path.join(ROOT, "local", "community", l.id + ".gdlvl"))) continue;
     const c = census(l.id); rows.push({ ...l, unmodelled: c });
-    for (const k in c) { by[k] = by[k] || { id: +k, name: GAMEPLAY[k], levels: 0, objects: 0, who: [] }; by[k].levels++; by[k].objects += c[k]; by[k].who.push(l.name || l.id); }
+    for (const k in c) { by[k] = by[k] || { id: k === "1268r" ? k : +k, name: k === "1268r" ? "spawn remap (1268 key 442)" : GAMEPLAY[k], levels: 0, objects: 0, who: [] }; by[k].levels++; by[k].objects += c[k]; by[k].who.push(l.name || l.id); }
   }
   if (process.argv.includes("--json")) { console.log(JSON.stringify({ rows, by: Object.values(by) })); process.exit(0); }
   console.log(`${rows.length} levels; ${rows.filter(r => !Object.keys(r.unmodelled).length).length} use no unmodelled gameplay trigger\n`);

@@ -1184,7 +1184,11 @@ which should help every capped level, then re-run the capped ones with --cap 45.
   group, the rule in lib/physics.js `spawnY` is too narrow.
 - **oSiriS** (5.5%): a ground-level start; the gravity portal at x 1879 (y 218-293, two scaled yellow pads turned 90 / 270
   beside it) is taken by no input from block 42.7 (stuck.js, 240 sequences): the yellow pad at x 1725 on a slab does not lift
-  the cube into it in the sim. Open: a physics lead (the pad's launch, or the turned side pads acting in GD).
+  the cube into it in the sim: launched at x 1704, the arc peaks at x 1797 (y 221) and is at y 111 by the portal, which wants
+  y 203+. The slabs under the pads are moved by touch spawn triggers with a REMAP (1268 key 442: the spawned move triggers on
+  group 356 act on 358 / 359 / 360), which the sim does not do (it moves 356); tools/mechanics.js now counts it ("1268r": only
+  oSiriS of the 57). Those moves are a half-block dip and back, so likely not the whole wall. Open: a physics lead (the pad's
+  launch, the turned side pads acting in GD, or the remap).
 - **Pose cache measured** (`GDLM_POSECACHE=0` vs on, same level at once, 4 min each, steps per CPU second): Dreams 9633 vs
   8571 (-11%), Just Stuff Happening 18064 vs 20026 (+11%), Remember 17677 vs 21171 (+20%); at 8 min Dreams reached the same
   block both ways and Just Stuff Happening 12 blocks further with it. So 0-20%, not the large gain the profile suggested:
