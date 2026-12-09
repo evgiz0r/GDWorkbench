@@ -49,9 +49,17 @@ Played in GD by the probe mod (`probe.js play file:... --launch`, each run alone
   tier where a 0.6 s reveal is still fair; or zoom the camera out on the paths.
 - In the Scrawl run, Pip's helper locks to the player too (Scrawl's door teleport fires path A's x triggers it jumps over).
   It stays off screen, so no harm.
+
+## v2 (2026-12-09): the drawing on screen
+
+Evgeni's pick: "v2: lead 0.7 s, easier paths". Pip rides 0.7 s ahead with a slower 0.5 s fade, Scrawl 0.75 s (+-0.1 s
+jitter, the snap kept). Both paths are a tier easier for the shorter warning: Pip easy (was normal), Scrawl normal (was
+hard). `MIN_LEAD` is now 0.55 s (the fair floor), and `SEEN_LEAD` 0.95 s is a check, no longer only a warning. Sim: both
+clear (15 / 27 presses), least lead 0.65 / 0.60 s, 0 chunks past 0.95 s. Not played in GD yet: run 2 needs his go.
+
 ## Open
 
-- Played in GD 2026-12-09 ("GD run 1" above): the reveal and the helper are off screen; v2 needs a shorter lead.
+- GD run 1 (2026-12-09): the reveal and the helper were off screen. v2 (above) shortens the lead; GD run 2 is still to come.
   In GD a forward teleport fires the x triggers it jumps over (Calibration): Scrawl's door fires path A's reveals off screen, harmless.
 - The viewer draws the drawing and the fork helpers, but in the first frames checked it did not show the riding helper (lock to
   player x after an alpha fade-in): check in GD before blaming the trigger.
