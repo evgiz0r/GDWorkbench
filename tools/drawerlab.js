@@ -44,7 +44,8 @@ const HELPERS = {
   B: { name: "SCRAWL", sub: "messy", ch: 51, rgb: [255, 150, 50], tier: "hard", types: [["my-mwz7nxue", "spider"], ["wave", "wave"]],
        lead: 1.3, jitter: 0.25, fade: 0.12, scribble: 24, g0: 3000, gHelper: 2990 },
 };
-const CH = 2, MIN_LEAD = 1.0, LAND = 14;                       // chunk width (columns); the least draw-ahead time a played chunk may get
+const SEEN_LEAD = 0.95;   // the most draw-ahead time GD's view shows at 1x (~1.1 s to the right edge, less the helper's width)
+const CH = 2, MIN_LEAD = 1.0, LAND = 14;                      // chunk width (columns); the least draw-ahead time a played chunk may get
 const XA = 50, GAP = 24, END_W = 20;                // path A's first column; columns between areas; the ending's length
 
 function pathOf(h, seed0) {
@@ -169,6 +170,11 @@ for (const k of ["A", "B"]) { const h = HELPERS[k], r = GD.run(w(), M.plan[k]), 
   say(!p.some(s => s.x > other[0] + 60 && s.x < other[1] - 60), `${h.name}: never enters the other helper's path`);
   const L = M.leads[k], lo = L.filter(q => q.lead < MIN_LEAD);
   say(lo.length === 0, `${h.name}: ${L.length} chunks drawn, least lead ${Math.min(...L.map(q => q.lead)).toFixed(2)} s` + (lo.length ? `; under ${MIN_LEAD} s: cols ${lo.map(q => q.c * CH).join(",")}` : ""));
+  // SEEN: GD's view at 1x and zoom 1 shows ~1.1 s ahead of the player (GD run 1, tools/drawervs.js: chunks first appear at
+  // screen x ~560 of ~569, 1.02-1.11 s ahead). A reveal or a helper further ahead happens off screen. A warning only
+  // (v1's leads 1.4 / 1.3 s fail it; MIN_LEAD 1.0 leaves little room under it); DRAWER.md "GD run 1".
+  const far = L.filter(q => q.lead > SEEN_LEAD);
+  console.log((far.length || h.lead > SEEN_LEAD ? "  WARN " : "  ok  ") + `${h.name}: drawing seen on screen: helper lead ${h.lead} s, ${far.length} of ${L.length} chunks drawn more than ${SEEN_LEAD} s ahead (off the view's right edge)`);
 }
 // any single tap at the fork (or none) goes to Pip's door alive
 let bad = []; for (let a = 0; a < 260; a += 4) { const p = GD.run(w(), [{ tick: a, type: "press" }, { tick: a + 3, type: "release" }], ).path, e = p[p.length - 1], d = doorOf(p);
@@ -182,5 +188,5 @@ fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ even
 fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: NAME, from: "tools/drawerlab.js", attempts: 2,
   runs: [{ label: "PIP (no fork press)", events: M.plan.A }, { label: "SCRAWL (jump + orb)", events: M.plan.B }],
   note: "does each helper's path get drawn ahead (toggle + alpha / move-in) and the helper ride ahead; a forward teleport fires the skipped path's x triggers in GD (off screen)",
-  watch: { groups: [HELPERS.A.gHelper, HELPERS.B.gHelper, ...M.chunks.A.slice(0, 6).map(c => c.g), ...M.chunks.B.slice(0, 6).map(c => c.g)], every: 0, shots: [60, 240, 480], half: true } }, null, 1));
+  watch: { groups: [HELPERS.A.gHelper, HELPERS.B.gHelper, ...M.chunks.A.slice(0, 6).map(c => c.g), ...M.chunks.B.slice(0, 6).map(c => c.g)], every: 6, shots: [480, 900, 1500, 2100, 2800, 3500, 4100], half: true } }, null, 1));
 console.log("wrote", path.relative(process.cwd(), OUT), "+ .planned.json + .probe.json");
