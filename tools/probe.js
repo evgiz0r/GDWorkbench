@@ -85,6 +85,8 @@ function routeOf(what, eventsFile) {
   const L = levelOf(what);
   // --events <file>: a stitched run (tools/stitch.js, local/stitched/*.json) or any {events: [{tick, type}]} instead of the saved route
   const sol = eventsFile ? Object.assign({ ok: true }, JSON.parse(fs.readFileSync(eventsFile, "utf8"))) : L.solution || require("./solutions.js").get(L.levelStr, true);
+  // a lab file with only "runs" (tools/drawerlab.js): run 0 stands for the route; each attempt plays its own run below
+  if (sol && !sol.events && Array.isArray(sol.runs) && sol.runs.length) sol.events = sol.runs[0].events || sol.runs[0];
   if (!sol || !sol.ok || !sol.events) throw new Error(`no saved route for ${L.name}: node tools/solutions.js <level> first`);
   const { GD } = require("./io.js");
   const lv = GD.parseLevel(L.levelStr);

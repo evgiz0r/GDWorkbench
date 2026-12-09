@@ -1,0 +1,62 @@
+{
+ "lab": "gdlm_112_drawer_lab",
+ "level": "GDLM 112 drawer lab",
+ "run": "20261209-1943",
+ "attempts": [
+  {
+   "file": "1796845392792_GDLM_112_drawer_lab_0.jsonl",
+   "level": "GDLM 112 drawer lab",
+   "wall": "2026-12-09T19:43:12.792Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 4944,
+   "presses": 32,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1796845455914_GDLM_112_drawer_lab_0.jsonl",
+   "level": "GDLM 112 drawer lab",
+   "wall": "2026-12-09T19:44:15.914Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 4956,
+   "presses": 54,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1796845581516_GDLM_112_drawer_lab_0.jsonl",
+   "level": "GDLM 112 drawer lab",
+   "wall": "2026-12-09T19:46:21.516Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 4940,
+   "presses": 32,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1796845626111_GDLM_112_drawer_lab_0.jsonl",
+   "level": "GDLM 112 drawer lab",
+   "wall": "2026-12-09T19:47:06.111Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 4956,
+   "presses": 54,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "drawervs.js",
+  "probe": "levels\\lab\\gdlm_112_drawer_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "PIP (no fork press): game complete at tick 4944 x 11228; sim clears x 11280",
+   "  teleports game: n 697 -> x 1099, n 4241 -> x 10636; sim: t 693 -> x 1095, t 4239 -> x 10635",
+   "  path game vs sim (lag 3, teleport ticks left out): mean 1.79 units, max 51.9 at n 4739 (x 11228)",
+   "  no object lines (watch.every = 0): no helper / chunk timing"
+  ]
+ }
+}
