@@ -1146,3 +1146,23 @@ change: it spawns high and hits a scaled block (128/129) moved by group 6; check
 Rever Au Fond 7.7% and Clubslide 7.9% (block), oSiriS 5.5% and lost in a dream 21.6% (portal skipped). The early walls go first
 (`node tools/wallwhy.js c<id>`). Then the per-tick pose cache (PHYSICS.md "Area move (3006) and GD's collision sections"),
 which should help every capped level, then re-run the capped ones with --cap 45.
+
+### Run 7: touch triggers in the solver's keys, the pose cache, the early walls (2026-12-09)
+
+- **Touch triggers split states** (`TOUCHKEY` in lib/physics.js, next to `COINKEY`; `GDLM_TOUCHKEY=0` = off): a touch trigger
+  (key 11) fires only when the player's box meets it, so two states at one place can differ by a block a touch moved. The
+  solvers' merge keys did not see it and kept the twin that walked under the touch. Now the live touch triggers fired within
+  30 blocks behind the player go in the keys. CHAOTIC's 2.7% wall was this (two touch 901s at x 960 / 1050 raise group 6 over
+  the way; a long held jump fires them): it gets to 5.2%. Its next stop is a search one: the route arrives upside down at the
+  spider pad 3005 at x 2205 and is sent onto the spike floor. The old 57% came from spawning on the ground under the level.
+- **Pose cache** (`poseCache` / `PoseCache` in lib/physics.js; `GDLM_POSECACHE=0` = off): moving objects' offsets and poses
+  are shared by every search state with the same tick and trigger fields (s.fired, stopped, paused, psum, wseg, tgt, fol,
+  lockAt, nfire), up to 6 contexts per s.fired; values that depend on the player (a lock-to-player still running, area moves
+  on P1 / camera) stay per call (`PDEP`). Routes are the same with it on and off (5 of our levels, hashes equal). The speed
+  on the capped community levels is not measured yet.
+- **Rever Au Fond** (7.7%): the player spawns at x 0 inside an invisible steep ramp (four 1744 slopes, rot 90 + flip Y, group 2
+  at alpha 0) that climbs to a floor at y 210; the sim walks under it on GD's ground into a funnel. Open: does GD carry a
+  player that starts inside a slope up it (a spawn / slope question, not a search one).
+- **Clubslide** (7.9%): the ball dies on a vertical thin line (468 rot 90, 1.5 x 30) at x 1919 beside moving 919 hazards;
+  open whether GD's thin line kills from the side and the 919 hitbox (already open).
+- Not looked at this round: oSiriS 5.5% and lost in a dream 21.6% (skipped portal), Remember 9.5%.
