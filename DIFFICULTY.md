@@ -1193,4 +1193,11 @@ which should help every capped level, then re-run the capped ones with --cap 45.
   8571 (-11%), Just Stuff Happening 18064 vs 20026 (+11%), Remember 17677 vs 21171 (+20%); at 8 min Dreams reached the same
   block both ways and Just Stuff Happening 12 blocks further with it. So 0-20%, not the large gain the profile suggested:
   the posing cost is mostly in contexts the cache cannot share (player-dependent locks and area moves, many s.fired sets).
-- **Remember**: 2.7% after 20 min (run 6: 9.5%). With 4 min it reaches block 36-46. Kept in the cap-45 re-run below.
+- **Remember**: 2.7% after 20 min (run 6: 9.5%). With 4 min it reaches block 36-46. Not re-run (stopped before its turn).
+- **Cap 45 re-run** (`GDLM_HEAVY_CAP=50`, two at once, physics aef6e84): Dreams 34.7% (was 31.8), BIZARRO 56.1 (52.5),
+  Astro 33.6 (26.7; stopped by the watchdog at 50 min, read from its checkpoint), TurnOmori 10.0 (11.3), ALL THE MARBLES
+  29.3 (32.2), Project Muse 7.9 (19.7). Three times longer buys a few % at most: these walls are search walls the sweep does
+  not get past by time. Stopped after Astro and CHAOTIC (the other 11 capped levels would take ~4 h for the same small gains).
+- **Project Muse runs out of memory** (8 GB heap at ~23 min, `--max-states 300000`): a dual UFO, so the search's states
+  are big. The same 6 min run with the pose cache on and off grows alike (5.5 and 5.6 GB, same block 41.2, same 0.32M steps,
+  ~700 steps per CPU s), so it is the search, not the cache. Next: `--max-states 100000` for duals, or a lighter dual state.
