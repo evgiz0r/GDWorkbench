@@ -23,7 +23,7 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
   console.log("stepgen design ok"); }
 // exact inputs: a script lands in a row, counts are hit exactly, a motif of [1,1] never repeats
 { const SG2 = require("../tools/sectiongen.js");
-  const z = SG2.make("stepcube", { tier: "hard", seed: 2, cols: 120, segments: [
+  const z = SG2.make("stepcube", { tier: "hard", seed: 1, cols: 120, segments: [
     { to: 0.5, tier: "hard", design: { script: ["jorb", "jorb"], menu: { chain: 0 } } },
     { to: 1, tier: "hard", design: { motif: [1, 1], grav: 0 } }] });
   const a = z.actions.filter(q => q.a !== "fall"), i = a.findIndex(q => q.a === "jorb");
@@ -67,3 +67,9 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
   const u = SG2.make("stepufo", { tier: "normal", seed: 2, cols: 80, orbs: 0 });
   if (!u.planOk || u.mode !== "ufo" || u.map.length !== 10 || !u.actions.some(q => q.a === "hops")) { console.error("ufo", u.planOk, u.mode, u.map.length, u.actions.map(q => q.a).join(" ")); process.exit(1); }
   console.log("stepgen ufo ok"); }
+// dash orbs: placed flat and at 45 degrees; each is a hold (press, release) on its orb, and a release a column late dies or misses
+{ const SG2 = require("../tools/sectiongen.js");
+  const z = SG2.make("stepcube", { tier: "harder", seed: 2, cols: 80, orbs: 0, design: { menu: { dash: 4, spike: 1 }, dashRot: [-45, 45] } });
+  const ds = z.actions.filter(q => q.dash);
+  if (!z.planOk || ds.length < 2 || !ds.some(q => q.dash.rot) || !z.map.some(l => /[Q↗↘]/.test(l))) { console.error("dash", z.planOk, JSON.stringify(ds.map(q => q.dash))); process.exit(1); }
+  console.log("stepgen dash ok"); }

@@ -1410,3 +1410,17 @@ These clicks are very cube like. Almost no ufo clicks or proper patterns. Just f
 The previous corridors or gates with gravity were better for flying for now." So click by click stays for the GROUNDED modes
 (cube, ball, spider, robot); flying modes (UFO, ship, wave) keep their corridor / gate generators (fly, shipmoves, flappy, wave),
 to be made more coherent later. `GEN.stepufo` stays in the code as a shelved experiment; no builder picks it.
+
+**Dash orbs, click by click** (Evgeni 2026-12-09: "dashing has big skip potential just holding more. A dash is a forced hold
+like some other gamemodes ... Dashes could in theory be angled ... a click and release timing. And similar to orbs, there is a
+preparation somewhere before. So in theory these have 3 separate timings ... Dashes can be skipped a lot of times, like orbs").
+The cube's `dash` action: a jump (the preparation), the dash orb 1.2+ rows up in the air, pressed and HELD along its line, the
+release, a landing. Map letters: `Q` flat, `↗` / `↘` the orb turned -45 / 45 degrees (lib/planreplay.js, designthemes sampleOf).
+All three timings keep their window (check(): each press +-delta, the release +-0.6 delta); a 0.15-column tap must not land;
+the jump and the dash press are each needed (without either it falls into the pit). Against holding more (the skip): a small
+saw on the line past the release (1.5-2.1 columns on a flat line, 1.1-1.3 on one rising away from the fall); a line going the
+way the cube falls has no saw (the released cube stays by it) and its platform is placed so the late holder meets its face.
+Then a release a column late or a column early must not land. Angles by tier: flat only under hard, +-45 from hard
+(`design.dashRot`, `design.dashLen`); an angled dash may land 2 rows higher than a jump's platform. MENU `dash` [0.1, 0.8];
+PLANS.dash: flat, then up / down, then mixed. First sweep: default menus 8 dashes in 12 pieces (harder / insane, all flat);
+with the dash menu up, 2-4 a piece, angled ones too. Open: no pink (gravity) dash orb yet; a dash into another orb (chains).

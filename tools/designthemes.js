@@ -120,6 +120,7 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     else if (ch === "E") SAMPLE.push([1022, c, r]);
     else if (ch === "O") SAMPLE.push([1333, c, r]); else if (ch === "F") SAMPLE.push([1330, c, r]);   // red orb, black orb (Evgeni 2026-11-28)
     else if (ch === "Q") SAMPLE.push([1704, c, r]); else if (ch === "M") SAMPLE.push([1751, c, r]);   // dash orbs: green, pink (gravity flips)
+    else if (ch === "↗" || ch === "↘") SAMPLE.push([1704, c, r, { rot: ch === "↗" ? -45 : 45 }]);   // a dash orb turned 45 degrees (tools/stepgen.js dash)
     else if (ch === "J") SAMPLE.push([35, c, r, { dy: -13 }]);
     else if (ch === "K") SAMPLE.push([67, c, r, { dy: -13 }]);
     else if (ch === "T") SAMPLE.push([1332, c, r, { dy: -13 }]);   // red pad (tower climbs)

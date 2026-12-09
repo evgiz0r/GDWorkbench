@@ -33,6 +33,7 @@ const MENU = {
   flip:   [0.0, 0.35],  // walk off, then a blue orb while falling: gravity flips, the section goes on upside down on a ceiling
   jflip:  [0.0, 1.1],   // (blue "more likely on the air" too, Evgeni 2026-12-08)   // a jump, then a blue orb in the air
   jgreen: [0.0, 0.6],   // a jump, then a GREEN orb in the air: gravity flips and the cube jumps the new way (Evgeni 2026-12-08)
+  dash:   [0.1, 0.8],   // a jump, then a DASH orb in the air held along its line (flat / 45 degrees), released, then a landing
   portal: [0.0, 0.7],  // a gravity portal on the way (no click of its own: the jump's arc goes through it)
   chain:  [0.0, 0.6],   // ORB CHAINS (Evgeni 2026-12-08: "3 orb clicks in a row without landing ... we could chain orbs and portals
                         // without resetting to the gameplay"): a jump, then 2-4 links in the air -- Y yellow orb, B blue orb, G a
@@ -240,6 +241,39 @@ function stepcube(o) {
           const nw = { a: s2, b: s2 + 6, h: hl, ud: u }, ex = { pillars: base.pillars.concat([nw]), side: sideFor(e, s2, "b") };
           const ok = check(ex, pr, s2 + 2, s2 - 1, hl, u); if (ok) return { pillar: { a: s2, h: hl, ud: u }, edge: e, presses: pr, land: ok.L, h: hl, newUd: u, k: K, n: N, gap: [e, s2] }; } }
       return null; }
+    // DASH (Evgeni 2026-12-09: "dashing has big skip potential just holding more ... a forced hold ... a click and release timing.
+    // And similar to orbs, there is a preparation somewhere before. So in theory these have 3 separate timings"): the jump (the
+    // preparation), the dash orb pressed in the air (1.2+ rows up) and HELD along its line, flat or turned 45 degrees by the tier,
+    // the release, then a landing. Each of the three keeps its window (check()); a saw on the line past the release kills a hold
+    // held on (the skip), the pit under the line kills no dash or a short one; a tap must not do it, and a release a column late or
+    // early must not land either
+    if (a === "dash") {
+      const p1 = +p.toFixed(3), e = Math.ceil(p + 0.6), p2 = +onBeat(p + 1.3 + R() * 1.0, p + 1.2).toFixed(3);
+      const base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, free = run(render(base, e), n0.concat([p1])), at = free.path.find(q => q[0] >= p2 - 0.02); if (!at) return null;
+      if (Math.abs(loc(at[1], u) - (h + 1)) < AIR) return null;
+      const oc = Math.floor(p2), orr = Math.round(at[1]); if (orr < 1 || orr > H - 2) return null;
+      const ROTS = DS.dashRot || (d < 0.4 ? [0] : d < 0.9 ? [0, 0, -45, 45] : [0, -45, 45]), LENS = DS.dashLen ? [DS.dashLen] : d < 0.4 ? [2, 2.5, 3] : [1.6, 2.4, 3.2, 4];
+      for (const rot of shuffle(ROTS.slice())) { const ch = rot === 0 ? "Q" : rot < 0 ? "↗" : "↘", sl = rot === 0 ? 0 : rot < 0 ? 1 : -1;
+        for (const L of shuffle(LENS.slice())) { const r = +(p2 + L).toFixed(3), pr = n0.concat([p1, [p2, r]]), orb = [oc, orr, ch];
+          const fly = run(render({ pillars: base.pillars, items: [orb] }, e), pr), atR = fly.path.find(q => q[0] >= r - 0.02); if (!atR || !alive(fly, r)) continue;
+          // the line goes on past the release: a saw on it 1.5-2.1 columns on (a hold held on meets it; the released cube falls under it)
+          // (a line going the way the cube falls, 45 degrees: the released cube stays by the line, so no saw there; the landing alone
+          // must refuse a late release)
+          const toward = (u ? -sl : sl) < 0;
+          for (const kd of toward ? [null] : sl ? [1.1, 1.3] : [1.5, 1.8, 2.1]) {   /* a line rising away from the fall: the late holder leaves it slowly too, so the saw is closer */ const kc = kd == null ? -99 : Math.round(r + kd), kr = kd == null ? -99 : Math.round(atR[1] + sl * (kc + 0.5 - atR[0]));
+            if (kd != null && (kr < 0 || kr > H - 1)) continue; const its = kd == null ? [orb] : [orb, [kc, kr, "s"]];
+            const path = after(run(render({ pillars: base.pillars, items: its }, e), pr), r, u), lr = loc(atR[1], u);
+            for (const K of [2, 3, 1, 4]) { const hl = Math.round(lr) - K; if (hl < 0 || hl > HMAX + (sl ? 2 : 0) || lr - (hl + 1) < AIR_LAND) continue;   // an angled dash may land up to 2 rows higher than a jump's platform
+              const down = path.find(q => q[1] <= hl + 1.6); if (!down) continue;
+              for (const s2 of [Math.floor(down[0]), Math.floor(down[0]) - 1, Math.floor(down[0]) + 1].concat(toward ? [Math.floor(down[0]) + 2] : [])) {   /* a line toward the fall: the platform's face takes the late holder */ if (s2 < Math.max(e + 1, Math.ceil(r) - 1) || s2 <= kc - 1 && s2 + 6 > kc && kr <= hl + 1) continue;
+                const nw = { a: s2, b: s2 + 6, h: hl, ud: u }, ex = { pillars: base.pillars.concat([nw]), items: its, side: sideFor(e, s2, "b") };
+                const ok = check(ex, pr, s2 + 2, s2 - 1, hl, u); if (!ok) continue;
+                // the forced hold: released a column late or early, it must not land
+                const map = render(ex, s2 + 3); let loose = false;
+                for (const dr of [1.0, -1.0]) { const q = pr.slice(); q[q.length - 1] = [p2, +Math.max(p2 + 0.2, r + dr).toFixed(3)]; const rr = run(map, q); if (alive(rr, s2 + 2) && landed(rr, s2 - 1, hl, u) != null) { loose = dr; break; } }
+                if (loose) { if (process.env.STEPWHY) console.error("dash @", p.toFixed(1), "release " + (loose > 0 ? "late" : "early") + " lands"); continue; }
+                return { pillar: { a: s2, h: hl, ud: u }, edge: e, items: its, presses: pr, land: ok.L, h: hl, newUd: u, k: K, gap: [e, s2], dash: { rot, len: L } }; } } } } }
+      return null; }
     if (a === "down") { const K = rep && rep.k != null ? rep.k : R.pick([0, 1, 1, 2, 3]); if (h - K < 0) return null;
       const e = Math.ceil(p + 0.6);
       for (const hd of HOLDS) for (const s of shuffle(M === "robot" && hd > 1.5 ? [e + 3, e + 4, e + 5] : [e + 2, e + 3, e + 4])) { const nw = { a: s, b: s + 6, h: h - K, ud: u };
@@ -362,7 +396,7 @@ function stepcube(o) {
     if (pl.presses) presses.splice(0, presses.length, ...pl.presses);
     if (pl.newUd != null && pl.newUd !== ud) { for (let c = Math.max(0, pl.gap ? pl.gap[1] : 0); c < W; c++) side[c] = pl.newUd ? "u" : "n"; }
     ud = pl.newUd ?? ud; h = pl.h; land = pl.land;
-    actions.push(Object.assign({ a, at: +(pl.presses ? ps(pl.presses[pl.presses.length - 1]) : pl.land).toFixed(2), h, ud, seg }, pl.k != null ? { k: pl.k } : {}, pl.n ? { n: pl.n } : {}, pl.chain ? { chain: pl.chain } : {}, pl.buffer != null ? { buffer: pl.buffer, aimMs: pl.aimMs, blocks: pl.blocks } : {}));
+    actions.push(Object.assign({ a, at: +(pl.presses ? ps(pl.presses[pl.presses.length - 1]) : pl.land).toFixed(2), h, ud, seg }, pl.k != null ? { k: pl.k } : {}, pl.n ? { n: pl.n } : {}, pl.chain ? { chain: pl.chain } : {}, pl.dash ? { dash: pl.dash } : {}, pl.buffer != null ? { buffer: pl.buffer, aimMs: pl.aimMs, blocks: pl.blocks } : {}));
     steps.push({ a, at: actions[actions.length - 1].at, map: render({}, null, Math.min(W, Math.ceil(land) + 2)), presses: presses.slice() });
   }
 
@@ -450,6 +484,12 @@ const PLANS = {
     { name: "hops over pits", to: 0.4, tier: "normal", design: { menu: { hops: 4, orb: 0, jorb: 0, flip: 0, jflip: 0, portal: 0 } } },
     { name: "hops and spikes, faster", to: 0.7, tier: "harder", design: { menu: { jorb: 0, jflip: 0, flip: 0 } } },
     { name: "reversed: blue orbs, portals", to: 1, tier: "insane", design: { menu: { jorb: 2, jflip: 2, flip: 1, portal: 1 }, grav: 1 } },
+  ],
+  // dash orbs (2026-12-09): flat first, then up / down at 45 degrees, then mixed in with orbs and gravity
+  dash: [
+    { name: "flat dashes", to: 0.35, tier: "hard", design: { dashRot: [0], menu: { dash: 3, orb: 0, flip: 0, jflip: 0, jgreen: 0, chain: 0, portal: 0 } } },
+    { name: "dashes up and down (45 degrees)", to: 0.7, tier: "harder", design: { dashRot: [-45, 45], menu: { dash: 3, orb: 0, flip: 0, jflip: 0, chain: 0 } } },
+    { name: "mixed: dashes, orbs, gravity", to: 1, tier: "insane", design: { menu: { dash: 1.5 } } },
   ],
   // exact inputs (his asks 2026-12-08): 3 blue orbs in a row, 8 reverse portals, long patterns here, short there
   exact: [
