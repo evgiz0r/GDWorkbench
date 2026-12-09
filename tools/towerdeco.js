@@ -70,37 +70,54 @@ function deco(L, z, r, o = {}) {
   const sections = faces.map((f, k) => Object.assign({ from: col0(k) }, THEMES[f] || THEMES.normal, { ladder: "none", props: [], skies: [] }));
   const events = L.events ? L.events(12) : L.ticks.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 12, type: "release" }]);
   const spec = { grid: { bpm: song.bpm, t0: song.t0 }, offset: off, sectionsInfo: sections.map((s, k) => ({ from: s.from, kind: KIND[k] || "drop" })) };
-  const P = SDK.pass({ objects: L.objects, header: L.header }, events, { sections, ch0: CH0, hazCh0: HAZ0, maxLooks: F, holders: "chain", backdrops: false }, spec);
-  notes.push(...P.notes);
-  let header = P.header; const out = P.objects.slice();
-  // 2. effects on the song, on the route's own path
+  // AN OBJECT BUDGET (GD caps a level at 40k objects; GDLM 111 came out at 87.9k): the effects first, at an effects level
+  // fl (0 full, 1 rings 0.35 s apart and half the path glow, 2 rings 0.7 s apart with no glow sprite and a third of it, 3 no
+  // rings or path glow: the beat swell and bar flares only), then the structure deco pass (tools/structdeco.js detail levels)
+  // with what is left; the first fl whose pass keeps 3D blocks AND 3D hazards (detail level 8 or under) wins, else the richest.
+  // o.budget (default tools/levelbudget.js MARGIN_OBJ) counts the whole level; o.reserve = what towerlab adds after the deco
+  // (seal blocks, gate portals, doors, lives: 3539 and 4361 in two GDLM 111 builds, 2026-12-09: the high one) less what tools/thin.js takes out after: the block
+  // insides it will hollow (counted here) and its cull of deco never in view (574-693 there: 500 counted); o.budget false = none
+  const BUD = o.budget === false ? null : (o.budget || require("./levelbudget.js").MARGIN_OBJ);
+  const RES = o.reserve ?? Math.max(0, 4400 - 500 - require("./thin.js").hollow({ objects: L.objects }).size);
   const path = r.path.map(s => { const [X, Y] = require("./io.js").GD.worldXY(s); return { x: X, y: Y, grounded: s.grounded }; });
-  const per = 60 / song.bpm, grid = { t0: song.t0 - off, period: per }, ctx = FX.context({ path, grid, notes: [], ch0: 790, group0: 5001 });
+  const per = 60 / song.bpm, grid = { t0: song.t0 - off, period: per };
   const HUE = { normal: 130, hard: 45, harder: 20, insane: 300, extreme: 355, easy: 200 };
   const light = k => room.theme ? room.theme.col(k)[2] : [255, 255, 255], sky = k => room.theme ? room.theme.col(k)[0] : [20, 20, 30];
   const zoom0 = room.long.zoom ?? 0.8, BARS = room.long.bars, bar = 4 * per;
-  const T = FX.T, xAt = ctx.xAt;
-  for (let k = 0; k < F; k++) {
-    const t0 = song.starts[k] - off, t1 = t0 + (BARS - 1) * bar - 0.05, big = k >= 2;
-    ctx.setHue(HUE[faces[k]] ?? 265);
-    // v23 (Evgeni 2026-12-01 on v22, a screenshot: "some naked spikes"): GD draws spike rims and uncovered block edges in Obj
-    // (1004), white by default -- each floor sets it to its own light at its start (tools/basecolour.js checks it)
-    out.push(T.colour(xAt(Math.max(0, t0 - 0.5)), 1004, light(k), 0));
-    out.push(...FX.contactFlash(ctx, { t0, t1, rgb: light(k), size: big ? 0.5 : 0.4 }));
-    out.push(...FX.pathGlow(ctx, { t0, t1, rgb: light(k), every: big ? 18 : 26 }));
-    // the floor's first downbeat: a shake. NO ZOOM (v8 in GD, Evgeni 2026-11-30: "in the first floor already the camera went
-    // janky"): every zoom slides the camera-locked HUD about the view's centre (tools/camzoom.js) and pumps the view while GD's
-    // camera follows the cube; the tower holds its 0.7 (tools/camjank.js counts camera moves)
-    const s = k === 2 ? 1.4 : k === F - 1 ? 1.2 : 0.7, x = xAt(t0);
-    out.push(T.shake(x, 2 * s, 0.35));
-    if (!big) continue;
-    out.push(...FX.beatFlash(ctx, { t0: t0 + per, t1, every: 1, amount: 0.22 + 0.05 * (k - 2), back: sky(k), rgb: light(k) }));
-    for (const tb of ctx.beats(t0 + bar, t1, 4)) {   // every bar's downbeat: the glow lines flare (the zoom punch is gone: see above)
-      const xb = xAt(tb), G = 640 + k, L1 = 620 + k;
-      out.push(T.colour(xb, G, light(k).map(v => Math.min(255, v + 60)), 0.05, 0.85), T.colour(xAt(tb + 0.06), G, light(k), bar * 0.6, 0.3));
-      out.push(T.colour(xb, L1, [255, 255, 255], 0.04), T.colour(xAt(tb + 0.05), L1, light(k), per * 1.5));
+  const effects = fl => { const ctx = FX.context({ path, grid, notes: [], ch0: 790, group0: 5001 }), T = FX.T, xAt = ctx.xAt, fx = [];
+    for (let k = 0; k < F; k++) {
+      const t0 = song.starts[k] - off, t1 = t0 + (BARS - 1) * bar - 0.05, big = k >= 2;
+      ctx.setHue(HUE[faces[k]] ?? 265);
+      // v23 (Evgeni 2026-12-01 on v22, a screenshot: "some naked spikes"): GD draws spike rims and uncovered block edges in Obj
+      // (1004), white by default -- each floor sets it to its own light at its start (tools/basecolour.js checks it)
+      fx.push(T.colour(xAt(Math.max(0, t0 - 0.5)), 1004, light(k), 0));
+      if (fl < 3) { fx.push(...FX.contactFlash(ctx, { t0, t1, rgb: light(k), size: big ? 0.5 : 0.4, gap: [0, 0.35, 0.7][fl], glow: fl < 2 }));
+        fx.push(...FX.pathGlow(ctx, { t0, t1, rgb: light(k), every: (big ? 18 : 26) * [1, 2, 3][fl] })); }
+      // the floor's first downbeat: a shake. NO ZOOM (v8 in GD, Evgeni 2026-11-30: "in the first floor already the camera went
+      // janky"): every zoom slides the camera-locked HUD about the view's centre (tools/camzoom.js) and pumps the view while GD's
+      // camera follows the cube; the tower holds its 0.7 (tools/camjank.js counts camera moves)
+      const s = k === 2 ? 1.4 : k === F - 1 ? 1.2 : 0.7, x = xAt(t0);
+      fx.push(T.shake(x, 2 * s, 0.35));
+      if (!big) continue;
+      fx.push(...FX.beatFlash(ctx, { t0: t0 + per, t1, every: 1, amount: 0.22 + 0.05 * (k - 2), back: sky(k), rgb: light(k) }));
+      for (const tb of ctx.beats(t0 + bar, t1, 4)) {   // every bar's downbeat: the glow lines flare (the zoom punch is gone: see above)
+        const xb = xAt(tb), G = 640 + k, L1 = 620 + k;
+        fx.push(T.colour(xb, G, light(k).map(v => Math.min(255, v + 60)), 0.05, 0.85), T.colour(xAt(tb + 0.06), G, light(k), bar * 0.6, 0.3));
+        fx.push(T.colour(xb, L1, [255, 255, 255], 0.04), T.colour(xAt(tb + 0.05), L1, light(k), per * 1.5));
+      }
     }
-  }
+    return { ctx, fx }; };
+  let best = null;
+  for (let fl = 0; fl <= (BUD ? 3 : 0); fl++) {
+    const E = effects(fl), left = BUD ? BUD - RES - L.objects.length - E.fx.length : null;
+    const P = SDK.pass({ objects: L.objects, header: L.header }, events, { sections, ch0: CH0, hazCh0: HAZ0, maxLooks: F, holders: "chain", backdrops: false, budget: left != null ? Math.max(0, left) : undefined }, spec);
+    const lod = P.lod || 0, fits = left == null || P.objects.length <= left;
+    if (!best || (fits && (!best.fits || lod < best.lod))) best = { P, E, fl, lod, fits };
+    if (fits && lod <= 8) break; }
+  const { P, E } = best, ctx = E.ctx, T = FX.T, xAt = ctx.xAt;
+  notes.push(...P.notes);
+  if (BUD) notes.push(`${best.fits ? "" : "!! "}object budget ${BUD} (reserve ${RES}): structure detail level ${best.lod}, effects level ${best.fl}, deco ${P.objects.length + E.fx.length} on ${L.objects.length} level objects`);
+  let header = P.header; const out = P.objects.concat(E.fx);
   // 3. A SIGN AT EACH FLOOR'S DOOR (Evgeni 2026-11-30: "lets a sign on the tower on floor entrance"): tools/levelsigns.js, hung
   // over the run-in as the player comes through the door -- "FLOOR 2" over the face's name ("HARD"), in the floor's own
   // colours (plate the floor's sky, frame and words its light), sized for the tower's zoom, riding the camera ~2.5 s so it is
