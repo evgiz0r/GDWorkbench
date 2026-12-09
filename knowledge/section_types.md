@@ -1384,3 +1384,14 @@ state left of the first changed column (same pieces, tests/stepgen.js "resume").
 2.7, spider 3.6 -> 3.1. Half of what is left is sectiongen's shared passes (free-click tightening via layoutcheck, closePrejumps,
 unhold), which every generator runs; the old opencube is 0.3-1.7 s. Hazards on both sides of every gap (render, `oneSide` = old)
 cut prejumps from portal / flip actions 4 -> 1 in 8 seeds. `GDLM_RESUME=0` = replays from column 0.
+
+**Orbs in ball / spider, the robot** (Evgeni 2026-12-09 "go", after the swipe layouts). Walk-off orbs never cleared the AIR rule (the
+edge was one column before the click: no fall yet), so none were placed in any mode: the edge now moves up to 5 columns earlier, or the
+click later, until the fall is 1.2 rows. The ball's map is now its band (8 rows; spider 9): on 13 rows an upside-down ball rolled on the
+band's invisible roof under bare hazards. Ball orbs are hit in the air on a swipe (`jorb` / `jflip` / `jgreen`: the first click flips
+it, the orb on the way across). `GEN.steprobot`: the cube's spike / up / down with a HOLD per jump (0.4-2.5 columns, `design.hold`
+[min, max]); the press, the whole hold +-delta and the release +-0.6 delta each still land, and a hold of 1+ column must matter (a tap
+there does not land where it does). PLANS.robot: low hops, high jumps, a mix with orbs. Spider orbs stay rare (1-2 per 80 columns): its
+surfaces start right after its landings and its floor is often row 0. Bug found on the way: a resumed run that inherited snapshots
+from another map's run remapped their orbs with the wrong map's keys -- snapshots now keep their objects by key (`RESVERIFY=1` checks
+every resumed run against a plain one).

@@ -55,3 +55,10 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
   const g = SG2.make("stepcube", { tier: "hard", seed: 3, cols: 80, orbs: 0, design: { script: ["jgreen", "jgreen"] } });
   if (!g.planOk || !g.map.some(l => l.includes("E"))) { console.error("no green orb", g.planOk); process.exit(1); }
   console.log("stepgen resume / modes ok"); }
+// ball: orbs hit in the air on a swipe; robot: holds of different lengths, plan clears
+{ const SG2 = require("../tools/sectiongen.js");
+  const b = SG2.make("stepball", { tier: "harder", seed: 2, cols: 80, orbs: 0, design: { counts: { jorb: 2, jflip: 1 } } });
+  if (!b.planOk || !b.actions.some(q => q.a === "jorb") || b.map.length !== 8) { console.error("ball orbs", b.planOk, b.actions.map(q => q.a).join(" ")); process.exit(1); }
+  const r = SG2.make("steprobot", { tier: "hard", seed: 1, cols: 80, orbs: 0 }), hs = new Set(r.presses.filter(Array.isArray).map(q => Math.round((q[1] - q[0]) * 10)));
+  if (!r.planOk || r.mode !== "robot" || hs.size < 2) { console.error("robot", r.planOk, r.mode, [...hs]); process.exit(1); }
+  console.log("stepgen ball orbs / robot ok"); }
