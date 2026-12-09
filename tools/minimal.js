@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node tools/minimal.js <level.gdlvl> [--route route.json] [--spec specs/X.json] [--hue 270] [--shapes orbs|tiles|shards|mix]
+// node tools/minimal.js <level.gdlvl> [--route route.json] [--spec specs/X.json] [--hue 190] [--shapes tiles|orbs|shards|mix]  (default teal tiles, his pick 2026-12-09)
 //                       [--seed N] [--out levels/<name>.gdlvl] [--name "GDLM ..."]
 //   -> MINIMAL DECO: one colour concept over a whole level (Evgeni 2026-12-08: "minimal decoration of single colors ... the
 //      background is many layers of soft color of whatever the concept of the theme is ... those shapes move in background
@@ -82,7 +82,7 @@ function shape(kind, x, y, size, R, o) {
 // opts: path (sim states: x, y, mode...), cam (window bottom per tick), hue, shapes, seed, sections [{x0, x1, kind}],
 //       beats [level s], tOfX, xOfT, GD
 function style(level, o) {
-  const R = K.rng(o.seed || 7), out = [], notes = [], hue = o.hue ?? 265, kind = o.shapes || "orbs";
+  const R = K.rng(o.seed || 7), out = [], notes = [], hue = o.hue ?? 190, kind = o.shapes || "tiles";
   const objs = level.objects, GD = o.GD;
   const info = q => (GD.objInfo(q.id) || {});
   const play = objs.filter(q => { const k = info(q).kind; return k && k !== "decoration" && k !== "trigger" && k !== "deco"; });
@@ -235,7 +235,7 @@ if (require.main === module) {
   const grid = spec && spec.grid, bpm = grid ? grid.bpm : 145, period = 60 / bpm;
   let first = grid ? (grid.t0 - (spec.offset || 0)) : 0; while (first < 0) first += period; while (first - period >= 0) first -= period; const beats = [];
   for (let t = first; t < p.length / TPS; t += period) if (t >= 0) beats.push(t);
-  const r = style(level, { GD, path: p, cam, hue: +(opt("--hue") || 265), shapes: opt("--shapes") || "orbs", seed: +(opt("--seed") || 7),
+  const r = style(level, { GD, path: p, cam, hue: +(opt("--hue") || 190), shapes: opt("--shapes") || "tiles", seed: +(opt("--seed") || 7),
     sections: sectionsOf(spec), beats, period, tOfX, xOfT });
   level.objects.push(...r.objects); level.header = r.header;
   const name = opt("--name") || (GD.getField(R.rec, "k2") || "GDLM level") + " minimal";
