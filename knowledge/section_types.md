@@ -1449,3 +1449,10 @@ actions to be TIGHT from hard up (the press moved by +-tightL must fail on one s
 cols): exact 11 -> 15, within one tier 32 -> 42. Ball / spider now land on or one off; cube is the weak one (normal / hard come
 out easy, harder / insane split harder / easy by seed: the piece's difficulty swings with the seed more than with the tier),
 robot is one low at harder / insane.
+
+**Robot holds by tier, tried and reverted (2026-12-09).** Hold lengths per tier (easy 3 long, insane 9 incl. short) plus a
+tight-release test from hard up (the release moved by +-0.6 tightL must fail on one side). The sweep (4 seeds) got harder but
+far noisier: at d 0.7 two seeds scored 0.65-0.71 and two 4.9-5.0, at d 1.6 0.6 to 5.8. The fit then put harder at d 0.65,
+and asked vs got fell from 2 exact / 11 within one to 0 / 5 of 12. Reverted. The robot's difficulty is set by the seed more
+than the tier: a few presses decide a piece's cost (one very tight hold makes it Demon). Next before any per-tier hold
+grain: cap each press's cost against the tier (tools/winspread.js outliers) so pieces of one tier cluster, then calibrate.
