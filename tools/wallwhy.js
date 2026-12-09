@@ -51,6 +51,14 @@ function why(n) {
     const c = m.get(o.id) || { id: o.id, name: GAMEPLAY[o.id] || (O.objInfo(o.id) || {}).name, n: 0, firstX: Math.round(o.x) }; c.n++; m.set(o.id, c); }
   out.unmodelled = [...un.values()].sort((a, b) => a.firstX - b.firstX);
   out.modelled = [...mod.values()].map(c => `${c.id} x${c.n}`).join(", ");
+  // a "skipped a portal" stop (the strict sweep's furthest state passed a portal untaken): the replay of the saved events says
+  // little (often 0 events), so name the portals round the stop, where the furthest state was, and what moves / hides them
+  if (sol.why === "skipped a portal") {
+    out.skip = { skipped: sol.skipped || null, x: sol.dieX != null ? Math.round(sol.dieX) : null, y: sol.dieY != null ? sol.dieY : null, mode: sol.dieMode || null };
+    const PK = ["mode", "gravity", "speed", "size", "teleport", "dual"], X = sol.dieX != null ? sol.dieX : e.x;
+    out.portals = W.items.filter(b => PK.includes(b.kind) && b.x1 > X - 450 && b.x0 < X + 150).map(b => ({ name: b.d.name, x: Math.round((b.x0 + b.x1) / 2),
+      y: Math.round((b.y0 + b.y1) / 2), h: Math.round(b.y1 - b.y0), trap: !!b.trap, groups: groupsOf(b.o), triggers: moving(b.o).slice(0, 6) }));
+  }
   out.start = { mode: (L.header || {}).kA2, speed: (L.header || {}).kA4, mini: (L.header || {}).kA3, dual: (L.header || {}).kA8, grav: (L.header || {}).kA11 };
   return out;
 }
@@ -63,6 +71,9 @@ if (require.main === module) {
     if (json) { console.log(JSON.stringify(w)); continue; }
     if (w.err) { console.log(`== ${n}: ${w.err}`); continue; }
     console.log(`== ${n}: ${w.ok ? "CLEARS" : "dies"} at x ${w.x} (block ${w.block}, ${w.pct}%), y ${w.y}, ${w.mode}, gravity ${w.grav}, why ${w.why}, tick ${w.tick}`);
+    if (w.skip) console.log(`   strict sweep's furthest state: x ${w.skip.x}, y ${w.skip.y}, ${w.skip.mode}; skipped ${w.skip.skipped || "(not saved: re-solve)"}`);
+    for (const p of w.portals || []) console.log(`   portal ${p.name} at ${p.x},${p.y} (h ${p.h})${p.trap ? " trap" : ""}${p.groups.length ? " groups " + p.groups.join(".") : ""}` +
+      (p.triggers.length ? ` -- ${p.triggers.map(t => `${t.id}${t.modelled ? "" : " (not modelled)"} on ${t.group} at x ${t.x}`).join("; ")}` : ""));
     if (w.killer) console.log(`   killer ${w.killer.id} ${w.killer.name} (${w.killer.kind}) at ${w.killer.x},${w.killer.y} rot ${w.killer.rot}  keys ${JSON.stringify(w.killer.keys).slice(0, 140)}` +
       (w.killer.triggers.length ? `\n   MOVES: ${w.killer.triggers.map(t => `${t.id}${t.modelled ? "" : " (not modelled)"} on group ${t.group} at x ${t.x}`).join("; ")}` : "  (static)"));
     for (const o of w.near) if (!w.killer || o.x !== w.killer.x || o.y !== w.killer.y || o.id !== w.killer.id) console.log(`   near ${o.id} ${o.name} (${o.kind}) at ${o.x},${o.y} rot ${o.rot}${o.moving ? " MOVING" : ""}`);

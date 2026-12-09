@@ -108,6 +108,11 @@ function solveOfficial(n, opts) {
     events: r.ok ? r.events : (r.trail || []),
     clicks: r.ok ? r.clicks : [],
     dieX: r.ok ? null : r.dieAt && GD.progressX(r.dieAt), why: r.ok ? null : r.why,
+    // where the furthest state was and, for a "skipped a portal" stop, which portal (tools/wallwhy.js prints them)
+    ...(r.ok || !r.dieAt ? {} : { dieY: +(+r.dieAt.y).toFixed(1), dieMode: r.dieAt.mode, dieGrav: r.dieAt.grav }),
+    ...(r.ok || !r.skipped ? {} : { skipped: r.skipped }),
+    // the sweep's work: states stepped and that per second of cpu (a solver speed-up shows here, not in how far a capped run got)
+    steps: (GD.SWEEPSTATS || {}).steps || 0, stepsPerCpuS: cpu > 0 ? Math.round(((GD.SWEEPSTATS || {}).steps || 0) / cpu) : null,
     endX: w.endX,
   };
   fs.mkdirSync(OUT, { recursive: true });
@@ -258,7 +263,7 @@ if (require.main === module) {
     }
     const fi = args.indexOf("--from"), o = { sweep: args.includes("--sweep") || args.includes("--coarse"), coarse: args.includes("--coarse"), fresh: args.includes("--fresh"), fine: args.includes("--fine"), noTraps: args.includes("--no-traps"), maxStates: args.includes("--max-states") ? +args[args.indexOf("--max-states") + 1] : null, from: fi < 0 ? null : +args[fi + 1] };
     const r = args.includes("--resume") || fi >= 0 ? resumeOfficial(n, o) : solveOfficial(n, o);
-    console.log(`${n}: ${r.ok ? "beaten" : "stops at block " + (r.dieX / 30).toFixed(1) + " (" + r.why + ")"}, ${r.events.length} events, ${r.secs.toFixed(0)} s, physics ${r.physics}` +
+    console.log(`${n}: ${r.ok ? "beaten" : "stops at block " + (r.dieX / 30).toFixed(1) + " (" + r.why + (r.skipped ? ": " + r.skipped : "") + (r.dieY != null ? ", y " + r.dieY + " " + r.dieMode : "") + ")"}, ${r.events.length} events, ${r.secs.toFixed(0)} s${r.steps ? ", " + (r.steps / 1e6).toFixed(2) + "M steps (" + r.stepsPerCpuS + "/cpu s)" : ""}, physics ${r.physics}` +
       (r.resumedFrom != null ? `, resumed from block ${(r.resumedFrom / 30).toFixed(1)}` : r.resumedOver !== undefined ? ", old inputs still hold" : ""));
     // a stop gets its picture at once (Evgeni 2026-11-30: "why its not easy to just ... get a picture of that stuck place"):
     // local/shots/stuck/<NN>_b<block>.svg, also served by serve.js /spot?level=N&block=B
