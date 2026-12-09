@@ -1108,3 +1108,17 @@ a mode that does not flip by a click (cube, robot; ball / spider / swing flip on
   rest, HARD over 2x (rules.js "reverse balance"). Test `node tests/revplay.js`.
 - Open: wave / ship upside down are not priced by REV_K (flying presses pay through flight room; reverse wave stays Extreme
   only, rules.js "reverse wave"). Not checked against his own attempts per section.
+
+## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
+
+Evgeni pointed to NaN GD's "CBF Window Counter" videos (e.g. GRIEF, youtu.be/ckMGJJhR3a8). The method (nandl.pages.dev):
+each input's frame window w_i (1-10 frames at 240 Hz, clicks AND releases, measured with LeTim's / viwigd's frame counters
+and DoggieDasher's click pattern tool); timing error ~ Normal(0, sigma); pass chance p_i = P(|X| <= w_i L / 2); a run clears
+with prod p_i; expected time per attempt counts where you die (t_i r_i q_i), so late inputs cost more; precision L (sigma/s)
+is solved so the expected time to clear is 24 h. Optional "nerve" inflation e^{-k t_i} (later inputs harder, calibrated so
+Flamewall sits between Thinking Space II and Amethyst), fatigue and CPS terms marked WIP. GRIEF: 242.6 sigma/s (282.8 with
+nerve).
+Against ours: v2 is the same core (Gaussian per press, SIGMA 25 ms, log attempts = sum of -log p_i). What it has that v2
+lacks: releases as their own windows, expected TIME (a death at 90% costs more than at 10%, so length and position count),
+nerve, and solving for the player's skill instead of a fixed sigma. Candidate for the generator's per-tier target: "expected
+time to clear for a player of the tier's skill".
