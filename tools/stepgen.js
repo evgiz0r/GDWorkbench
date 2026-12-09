@@ -107,14 +107,15 @@ function stepcube(o) {
   const WMS = [[0, 300], [0.35, 250], [0.7, 200], [1, 160], [1.2, 125], [1.4, 100]];
   const winMs = () => { if (d <= 0) return 300; for (let i = 1; i < WMS.length; i++) if (d <= WMS[i][0]) { const [a, x] = WMS[i - 1], [b, y] = WMS[i]; return x + (y - x) * (d - a) / (b - a); } return 100; };
   const delta = () => DS.delta != null ? DS.delta : 0.375 * winMs() / 1000 * CPS;
-  // past harder (d 1 .. 1.6) the pace keeps rising: insane / extreme were the same pieces as harder (2026-12-09 calibration)
-  const gapS = () => mixd(0.85, 0.42) * (1 - 0.25 * Math.max(0, Math.min(0.6, d - 1)) / 0.6) * (0.85 + R() * 0.3) / style.pace(0) / (DS.pace || 1);   // seconds between clicks
+  // past harder (d 1 .. 1.6) the pace keeps rising (to 0.55 x at 1.6: difficulty as density x tightness, the way rhythm games
+  // rate it -- osu strain -- once single clicks are capped by the tier's floor; 2026-12-09): insane / extreme were the same pieces as harder (2026-12-09 calibration)
+  const gapS = () => mixd(0.85, 0.42) * (1 - 0.45 * Math.max(0, Math.min(0.6, d - 1)) / 0.6) * (0.85 + R() * 0.3) / style.pace(0) / (DS.pace || 1);   // seconds between clicks
   const HMAX = H - 7;                           // a platform's top row (local), so jumps and orbs have room
   // TIGHT (2026-12-09, tools/tiercalib.js): cube / robot pieces stopped getting harder past hard -- check() asks only that a press
   // keeps +-delta, so most windows stayed wide open. From hard up, a share of the actions must also be TIGHT: the new press moved
   // by +-tightL() has to fail on at least one side (window under 2 x tightL). design.tight = that share (0 = off).
-  const tightL = () => 1.6 - 0.9 * Math.max(0, Math.min(0.9, d - 0.7)) / 0.9;   // columns: +-154 ms at hard .. +-67 ms at 1.6
-  const tightShare = () => DS.tight != null ? DS.tight : (M === "cube" || M === "robot") && d >= 0.6 ? Math.min(0.8, 0.3 + 0.5 * (d - 0.6)) : 0;
+  const tightL = () => Math.max(1.3 * delta(), 1.6 - 0.9 * Math.max(0, Math.min(0.9, d - 0.7)) / 0.9);   // columns: +-154 ms at hard .. +-67 ms at 1.6
+  const tightShare = () => DS.tight != null ? DS.tight : (M === "cube" || M === "robot") && d >= 0.6 ? Math.min(1, 0.3 + 0.7 * (d - 0.6)) : 0;
   const P = deps();
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -245,7 +246,7 @@ function stepcube(o) {
         if (alive(r4, upto) && landed(r4, lx, hl, uN) != null) return why("hold " + i + " not needed"); }
       for (let i = n0.length; i < pr.length; i++) { const r3 = run(map, pr.filter((_, k) => k !== i)); if (M === "ufo" ? r3.ok || (alive(r3, upto) && landed(r3, lx, hl, uN) != null) : alive(r3, upto)) return why("press " + i + " not needed"); }   // every new press needed (the UFO: it may fly on a while with a click left out -- needed while it never lands)
       return { res, L }; };
-    const C0 = Math.ceil(p), HOLDS = M === "robot" ? shuffle([0.4, 1.1, 1.8, 2.5].filter(x => !DS.hold || (x >= DS.hold[0] && x <= DS.hold[1]))) : [0], P1 = hd => hd ? [+p.toFixed(3), +(p + hd).toFixed(3)] : +p.toFixed(3);
+    const C0 = Math.ceil(p), HOLDS = M === "robot" ? (a => d >= 1 ? a.sort((x, y) => x - y + (R() - 0.5) * 0.8) : a)(shuffle([0.4, 1.1, 1.8, 2.5].filter(x => !DS.hold || (x >= DS.hold[0] && x <= DS.hold[1])))) : [0], P1 = hd => hd ? [+p.toFixed(3), +(p + hd).toFixed(3)] : +p.toFixed(3);
     if (a === "spike") for (const hd of HOLDS) { const N = rep && rep.n || 1 + R.int(0, d >= 0.6 ? 2 : 1);
       for (const k of shuffle([1, 2, 3].map(x => C0 + x - (N > 2 ? 1 : 0)))) {
         const it = []; for (let i = 0; i < N; i++) it.push([k + i, act(h + 1, u), mir("^", u)]);

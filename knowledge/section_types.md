@@ -1465,3 +1465,17 @@ Asked vs got (48 pieces): exact 15 -> 18, within one 42 -> 43. Ball / spider clu
 robot can no longer reach insane at all: their hardest (d 1.6) scores 1.35 / 1.1 against harder's 2.5 and insane's 5.5, so
 harder = insane = d 1.6 for both, and cube still swings by seed. Their difficulty now has to come from density (clicks a
 second, shorter holds), not from single tight clicks: the next step.
+
+**How others rate difficulty, and the density step (2026-12-09).** Research (Evgeni: "videos and probably tools that give some
+difficulty number"): GD has no formula -- RobTop's rating guide leaves difficulty to community votes then his own call
+(robtopgames.com/files/GDRating.pdf); the demon lists (GDDL, AREDL, Pointercrate) place levels by votes / victors; no public tool
+found that scores a level from its inputs. Rhythm games do it in code: osu's star rating gives each click a strain (distance
+or precision over the time since the last click), lets strain decay over time, keeps the hardest stretches (top strains
+weighted most) and joins the skills as sqrt(a^2 + b^2) (osu wiki "Star rating", ppy/osu difficulty calculators). Our v2 is that
+kind of model already (timing cost + slips per press, per second). So with single clicks capped, cube / robot get their
+difficulty from density: the pace keeps rising past d 1 (gap x 0.55 at 1.6), every action tight at the top (tightShare 1,
+tightL >= 1.3 delta), robot tries short holds first from d 1. Ceiling at d 1.6 (median of 3): cube 1.24 -> 2.12, robot 1.1 ->
+4.8 (insane target 5.5); re-fit. Asked vs got on cube / robot did not move (6 -> 7 exact, 19 -> 17 within one of 24): the seed
+still decides more than the tier. Cube's clicks a second stay ~2 at every tier (a jump's airtime): its density needs air
+clicks (orbs) or shorter hops. Next: make the generator steer toward a per-tier strain target as it builds (measure the
+running cost, pick the next gap / action to hit it) instead of fixed knobs, so seeds of one tier land together.
