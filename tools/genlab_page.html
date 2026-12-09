@@ -233,11 +233,11 @@ body{background:#0e0828;color:#e8e4ff;overflow:hidden;display:flex;flex-directio
       const C = window.Combo, GD = window.GD, M = [], J = secs.slice(1).map(() => ({ ms: 0, tries: 0, fixed: false, rerolls: 0 }));
       let c = null, r = null, joinMs = 0;
       for (let k = 0; k < secs.length; k++) { status(`making ${LET[k]} (${k + 1} of ${secs.length})…`); sst(k, "making…");
-        M[k] = await makeSide(secs[k]); doorSide(M, secs, k); sst(k, M[k].z ? ms(M[k].ms) : "failed");
+        M[k] = await makeSide(secs[k]); doorSide(M, secs, k); if (M[k].z) M[k].z.tier = secs[k].tier;   /* the join into it: walk in at easy / normal, jump in from hard up (g095, lib/scenejoin.js jumpsIn) */ sst(k, M[k].z ? ms(M[k].ms) : "failed");
         if (!M[k].z) { status(`${LET[k]} failed: ${(M[k].thrown.slice(-1)[0] || {}).why}`); CUR = { failed: true, secs, M, log, total: performance.now() - T0 }; render(); drawLayout(); return; } }   // (the old layout cleared: Evgeni 2026-12-03, "i dont see replaced layout after try new seeds")
       for (let round = 0; round < 3 * secs.length; round++) {
         status("joining…"); await yieldUI(); const tj = performance.now();
-        c = C.buildN(C.level ? C.level(M.map(m => m.z), window.SceneJoin) : M.map(m => m.z), deps()); c.evJ = []; r = C.play(c, GD); joinMs += performance.now() - tj;
+        c = C.buildN(C.level ? C.level(M.map(m => m.z), window.SceneJoin) : M.map(m => m.z), deps()); c.evJ = []; /* (a planned jump-in tap is in c.events, not a fix) */ r = C.play(c, GD); joinMs += performance.now() - tj;
         // a plan that dies in a join: one input searched there (each join in turn), the fixes kept
         for (let g = 0; g < secs.length && !r.ok && r.where === "join" && r.join; g++) { const k = r.join, t0 = performance.now();
           status(`join ${LET[k - 1]}→${LET[k]}: the plans don't meet, searching one input…`); await yieldUI();

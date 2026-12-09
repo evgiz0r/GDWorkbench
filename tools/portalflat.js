@@ -8,6 +8,9 @@
 //   the spec), kept when the saved route still clears (typebuild --run runs it after spikebase).
 //   Exported: check(file) -> {issues, spots}, spotsOf(objects, opts), fixSpec(spec, level, events).
 "use strict";
+// THE RULE BY TIER (Evgeni 2026-12-09, "Mix by tier" on g095): Easy / Normal walk onto a ground portal over FLAT blocks; from
+// Hard up the join jumps into it over a small spike (lib/scenejoin.js jumpsIn, shared with typebuild and the judge)
+const { jumpsIn, JUMP_IN_FROM } = require("../lib/scenejoin.js");
 const FLAT = 2, KINDS = new Set(["mode", "gravity", "size", "speed", "dual", "mirror"]);
 function spotsOf(GD, objects, o = {}) {
   const info = q => GD.objInfo(q.id) || {}, flat = o.flat || FLAT;
@@ -58,7 +61,7 @@ function fixSpec(spec, level, events) { const { GD } = require("./io.js"), log =
     objs = o2; n++; log.push(`block ${c}: ${b.why} before the ${s.kinds[0]} at block ${s.block}: ${add.length} block(s) in, ${drop.length} out`); }
   return { n, log, objects: objs };
 }
-module.exports = { check, spotsOf, fixSpec, FLAT };
+module.exports = { check, spotsOf, fixSpec, FLAT, jumpsIn, JUMP_IN_FROM };
 if (require.main === module) {
   const fs = require("fs"), path = require("path"), a = process.argv.slice(2);
   if (a[0] === "--fix") { const specF = a[1], spec = JSON.parse(fs.readFileSync(specF, "utf8")), { readGdlvl } = require("./io.js"), i = a.indexOf("--level");
