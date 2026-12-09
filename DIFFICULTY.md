@@ -1134,3 +1134,6 @@ past a 2902 teleport portal (the 2902 -> 2064 target is still a guess: a GD run 
 8.3% on spikes moved by 901s fired at random by an advanced random trigger (2068, not in the sim; wallwhy / mechanics list it since 2026-12-09: also EXECUTION and keep it moving use it).
 `node tools/mechanics.js <ids>`: 9 of the 12 use no gameplay trigger the sim lacks; area rotate 3007 in 2.
 Rated run 5 (12 capped / walled levels on the area + sections code, cap 20): Cosmic Harmony and apokalipszis clear.
+Evgeni on the 3 open ones (2026-12-09): puzzle room needs reasoning (probably out of reach of brute search); flying effects
+has random moves / scale / hue and other warping; RandomStep is a fully random staircase (a new one each attempt), so it has
+no one route: the sim would need 2068 and a solver that checks every roll. All 3 parked; not physics bugs.
