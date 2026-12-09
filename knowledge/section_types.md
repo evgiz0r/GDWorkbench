@@ -1424,3 +1424,13 @@ Then a release a column late or a column early must not land. Angles by tier: fl
 (`design.dashRot`, `design.dashLen`); an angled dash may land 2 rows higher than a jump's platform. MENU `dash` [0.1, 0.8];
 PLANS.dash: flat, then up / down, then mixed. First sweep: default menus 8 dashes in 12 pieces (harder / insane, all flat);
 with the dash menu up, 2-4 a piece, angled ones too. Open: no pink (gravity) dash orb yet; a dash into another orb (chains).
+
+**A jump instead of a walk-off orb** (Evgeni 2026-12-09 mark on the robot layout, 21.3 s: "This is easily skippable with a jump.
+A robot is decent at aiming so it will always prefer a jump over the orb in something like this. Especially if the orb is low
+and you need no jump to get it"). The family: any walk-off orb (yellow, blue, green; cube and robot; ball / spider swipe from
+the surface the same way) whose landing a jump from the platform also reaches. stepgen's shapeOrb now flies those jumps
+(takeoffs 0.3-2.6 columns before the edge; the robot with holds of 0.15 / 0.8 / 1.6 / 2.5 columns): each must not land where the
+plan does -- a saw on its path, else hanging spikes over the end of the platform one row over the cube (it walks off under them,
+any jump meets them: reads "walk off here"), else another landing (`design.jumpRound: false` = off). Sweep: robot walk-off orbs
+kept as before (6 in 9 pieces); in one sample piece 2 of 5 needed a blocker against a landing jump. Dashes have the same check
+built in (a tap, an early / late release must not land).

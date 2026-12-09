@@ -161,6 +161,13 @@ function stepcube(o) {
     const goals = [];   // runs that must die: [name, presses]
     const wantNoBuf = R.chance(noBuf); if (wantNoBuf) goals.push(["buffer", bufOf(pr)]);
     if (two && prev != null) for (const sg of [-1, 1]) for (const f of [1.15, 1.6, 2.2]) { const jp = +(prev + sg * hw * f).toFixed(3); const q = pr.slice(); q[n - 2] = jp; goals.push(["aim" + sg, bufOf(q, jp), f]); }
+    // THE WAY ROUND A WALK-OFF ORB (Evgeni 2026-12-09 mark on the robot layout: "easily skippable with a jump. A robot is decent at
+    // aiming so it will always prefer a jump over the orb ... Especially if the orb is low and you need no jump to get it"): a jump
+    // from the platform instead of the orb click (the robot: a hold of any length) must not land where the plan does -- a saw
+    // blocks it, else another landing
+    if (!two && DS.jumpRound !== false) { const eb = ex.pillars[0].b; let i = 0;   // takeoffs on the platform, up to its edge
+      for (const back of [0.3, 1, 1.8, 2.6]) { const jp = +(eb - back).toFixed(3); if (jp < 0.5 || (prev != null && jp <= prev + 0.3) || jp < (land || 0) + 0.3) continue;
+        for (const hd of M === "robot" ? [0.15, 0.8, 1.6, 2.5] : [0]) { const q = pr.slice(); q[n - 1] = hd ? [jp, +(jp + hd).toFixed(3)] : jp; goals.push(["jump" + i++, q]); } } }
     let ex2 = Object.assign({}, ex, { items: items0.slice() }), res = ok0, blocks = 0;
     const planned = [pr].concat([-delta(), delta()].map(dl => { const q = pr.slice(); q[n - 1] = +(q[n - 1] + dl).toFixed(3); return q; }));
     const shut = new Set();
@@ -180,7 +187,14 @@ function stepcube(o) {
         const m2 = render(tr, Math.ceil(upto) + 1); if (lives(m2, q)) { if (process.env.ORBDBG) console.error("   ", cc, rr, "still lives"); continue; }
         const ok = check(tr, pr, upto, lx, hl, uN); if (!ok) { if (process.env.ORBDBG) console.error("   ", cc, rr, "plan fails"); continue; }
         ex2 = tr; res = ok; blocks++; done = true; shut.add(name); break; }
-      if (!done && name === "buffer") return null;   // a no-buffer orb was asked and nothing blocks the buffer: try another landing
+      // a jump instead of the walk-off orb: hanging spikes over the end of the platform, one row over the cube (it walks off under
+      // them; any jump meets them) -- the read is "walk off here"
+      if (!done && name.startsWith("jump")) { const bp = ex.pillars[0];
+        for (const k of [1, 2, 3, 4]) { const its = []; for (let c = bp.b - k; c < bp.b; c++) its.push([c, act(bp.h + 2, bp.ud), mir("v", bp.ud)]); if (bp.b - k < Math.ceil(land || 0) + 1) break;   // never over the landing before
+          if (its.some(([c, r]) => r < 0 || r > H - 1 || map[H - 1 - r][c] !== ".")) continue;
+          const tr = Object.assign({}, ex2, { items: ex2.items.concat(its) }); if (lives(render(tr, Math.ceil(upto) + 1), q)) continue;
+          const ok = check(tr, pr, upto, lx, hl, uN); if (!ok) continue; ex2 = tr; res = ok; blocks += k; done = true; shut.add(name); break; } }
+      if (!done && (name === "buffer" || name.startsWith("jump"))) { if (process.env.STEPWHY && name !== "buffer") console.error("orb: a jump instead lands", JSON.stringify(q.slice(-1))); return null; }   // a no-buffer orb was asked and nothing blocks the buffer: try another landing
     }
     const map = render(ex2, Math.ceil(upto) + 1), buffer = !!lives(map, bufOf(pr), 'buffer');
     // the aim window now (the orb buffered where it can be, else clicked as planned), ms
