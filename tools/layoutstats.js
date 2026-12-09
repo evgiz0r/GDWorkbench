@@ -1,4 +1,4 @@
-// node tools/layoutstats.js [--doors off] [--runs 4] [--tiers easy,normal,...] [--cols 72] [--pieces 3] [--shard i/n] [--out dir] [--mirror dir: a copy of summary.md after each run] [--summary]
+// node tools/layoutstats.js [--bpm B] [--doors off] [--runs 4] [--tiers easy,normal,...] [--cols 72] [--pieces 3] [--shard i/n] [--out dir] [--mirror dir: a copy of summary.md after each run] [--summary]
 //   -> HOW GOOD ARE TODAY'S GENERATED LAYOUTS, AND DO THEY HIT THE DIFFICULTY ASKED (Evgeni 2026-12-04: "whats the quality of
 //      the current layouts? and how much the difficulty matches per request? how many reverse/orbs ... some experiment on not
 //      that small layouts (besides the empty ones like entrance and hanging)").
@@ -14,6 +14,10 @@
 //     floating spikes, confusing drops ...), no-click time across joins, the whole run's label.
 //   Streams one line a run to <out>/results.jsonl and rewrites <out>/summary.md (done / total, the confusion table, quality
 //   and counts per tier and mode) as it goes; --summary only rewrites it. Default out local/layoutstats/.
+//   Also per section (2026-12-08, Evgeni: "geenration time, cps and matching to beats"): genMs = sectiongen.make's own time
+//   (door search included), and the planned presses against a half-beat grid at --bpm (default grid 140 when the pieces are
+//   made with no tempo, as a chance baseline): onHalf / onBeat = share of press starts within BEAT_TOL s of a half beat / beat.
+//   --bpm B makes the pieces with that tempo (sectiongen bpm: presses snapped to half beats), as a song-built level does.
 //   Exported: run(tier, idx, o), summary(rows), labelOfRate(rate).
 if (require.main === module) require("./heavy.js").claim();
 "use strict";
@@ -35,6 +39,11 @@ const LABELS = ["Easy", "Normal", "Hard", "Harder", "Insane", "Demon"];
 const MODES = [["cube", ["opencube", "closecube", "staircase", "my-mwz1637w", "my-mwz2haf0"]], ["ship", ["fly", "my-mwz1s7po"]], ["ball", ["ball", "my-mwz8kaem"]],
   ["wave", ["wave"]], ["robot", ["my-mwzejbmf"]], ["ufo", ["flappy"]], ["spider", ["my-mwz7nxue"]], ["cube-ud", ["closecube", "my-mwz1637w"]], ["swing", ["my-mwz1890c"]]];
 const FLYING = new Set(["ship", "wave", "ufo"]), REV_FREE = new Set(["ball", "spider", "swing"]);
+const COLS_PER_SEC = 311.58 / 30, BEAT_TOL = 0.035, BASE_BPM = 140;
+// the planned presses (columns, before any trim) against a half-beat grid from column 0, as sectiongen ctx lays it
+function beatsOf(presses, bpm) { const hb = COLS_PER_SEC * 60 / bpm / 2, tol = BEAT_TOL * COLS_PER_SEC, st = (presses || []).map(q => Array.isArray(q) ? q[0] : q).filter(c => isFinite(c));
+  if (!st.length) return null; const off = (c, p) => { const r = ((c % p) + p) % p; return Math.min(r, p - r); };
+  return { n: st.length, onHalf: +(st.filter(c => off(c, hb) <= tol).length / st.length).toFixed(3), onBeat: +(st.filter(c => off(c, 2 * hb) <= tol).length / st.length).toFixed(3), chance: +(2 * tol / hb).toFixed(3) }; }
 const REF_SECS = 85;   // the mains' median length (knowledge/mains/hard.json): a section's cost a second x 85 s -> the label
 // the PEAK scale: the mains' hardest 5 s (knowledge/mains/hard.json), per label the median of each main's hardest window; cuts at
 // the geometric middle between neighbouring labels. A section is all gameplay (no rests), so it is also put beside the hard parts
@@ -46,6 +55,14 @@ function peakCuts() { if (PEAK) return PEAK; const j = require("../knowledge/mai
   for (let i = 0; i + 1 < LABELS.length; i++) if (m[i] != null && m[i + 1] != null) PEAK.push([Math.sqrt(m[i] * m[i + 1]), LABELS[i]]);
   return PEAK; }
 function peakLabel(rate) { for (const [c, l] of peakCuts()) if (rate < c) return l; return "Demon"; }
+// the BLEND scale (knowledge/tier_calib.json scale "blend", tools/tiercalib.js targets): per label the geometric middle of the
+// 85 s level band's middle and the mains' hardest-5 s median; a section gets the label whose target is nearest in log
+let BLEND = null;
+function blendTargets() { if (BLEND) return BLEND; const LT = [0.15, Math.sqrt(0.25 * 0.47), Math.sqrt(0.47 * 0.7), Math.sqrt(0.7 * 1.45), Math.sqrt(1.45 * 3.4), 5];
+  const j = require("../knowledge/mains/hard.json").levels, by = {};
+  for (const L of Object.values(j)) { const h = (L.sections || []).map(q => q.cost / ((q.to - q.from) || 5)); if (h.length) (by[L.label] = by[L.label] || []).push(Math.max(...h)); }
+  BLEND = LABELS.map((l, i) => [Math.sqrt(LT[i] * med(by[l] || []) * REF_SECS), l]); return BLEND; }
+function blendLabel(rate) { const v = Math.log(Math.max(1e-4, rate * REF_SECS)); return blendTargets().reduce((b, t) => Math.abs(Math.log(t[0]) - v) < Math.abs(Math.log(b[0]) - v) ? t : b)[1]; }
 function labelOfRate(rate) { const GD = require("./io.js").GD; Object.assign(GD, require("../lib/difficulty.js")); return GD.difficultyLabel(rate * REF_SECS); }
 // objects by kind (tools/designthemes.js sampleOf ids)
 const ORB = { 36: "yellow", 84: "blue", 1022: "green", 1333: "red", 1330: "black", 1704: "dash green", 1751: "dash pink" }, PAD = { 35: "yellow", 67: "blue", 1332: "red" };
@@ -70,12 +87,13 @@ function section(type, mode, tier, seed, o) {
   const cd = o.tierNum == null && o.calib !== false ? SG.calibTier(type, tier, mode === "cube-ud") : null, gt = gt0;   // the knobs (orbs, blockers, quick flips) stay the tier's: orbs and gravity by tier are rules of their own (2026-12-04: the calibrated tier's knobs halved the orbs)
   // o.tierNum (tools/tiercalib.js): the generator's numeric tier as given (no calibration, no ease), the knobs still by `tier`
   const gopts = { cols: o.cols, seed, tier: o.tierNum != null ? o.tierNum : cd != null ? cd : gt, ...(o.tierNum != null || cd != null ? { ease: false, calib: false } : {}), ud, ...(ud && m === "ufo" ? { reverse: true } : {}), speed: 1, window: o.window ?? false, blockers: BLOCK_SHARE[gt] ?? 0,
-    quickFlip: QUICK_FLIP[gt] ?? 0, orbs: ORB_RATE[gt] ?? 0.3, orbKinds: ORB_KINDS_T(gt), releaseWin: true, knobTier: gt, ...(o.paceMul ? { paceMul: o.paceMul } : {}), ...(o.roomAdd ? { roomAdd: o.roomAdd } : {}), ...(type === "wave" ? { gap: 7, grav: false } : {}) };
+    quickFlip: QUICK_FLIP[gt] ?? 0, orbs: ORB_RATE[gt] ?? 0.3, orbKinds: ORB_KINDS_T(gt), releaseWin: true, knobTier: gt, ...(o.paceMul ? { paceMul: o.paceMul } : {}), ...(o.roomAdd ? { roomAdd: o.roomAdd } : {}), ...(type === "wave" ? { gap: 7, grav: false } : {}), ...(o.bpm ? { bpm: o.bpm } : {}) };
   const row = { type, mode, tier, gt, ud, seed, ...(cd != null ? { d: cd } : {}) };
   // LEGO DOORS (lib/combo.js aim): o.door = the row the section before leaves at; this one is made to come in there
-  let z; try { if (o.door != null) { const C = require("../lib/combo.js"), SJ = require("../lib/scenejoin.js");
+  let z; const tg = Date.now(); try { if (o.door != null) { const C = require("../lib/combo.js"), SJ = require("../lib/scenejoin.js");
       const a = quiet(() => C.door(e => SG.make(type, Object.assign({}, gopts, { entry: e })), o.door, type, SJ, o.off)); z = a.z; row.door = { at: o.door, got: a.got, miss: a.miss, raised: a.raised || 0 }; }
     else z = quiet(() => SG.make(type, gopts));
+    row.genMs = Date.now() - tg; if (z && z.presses) row.beats = beatsOf(z.presses, o.bpm || BASE_BPM);
     if (o.doors && z && z.map) { z = require("../lib/combo.js").trim(z); if (z.trimmed) row.trimmed = z.trimmed; } } catch (e) { row.err = String(e.message).slice(0, 100); return { row }; }
   if (!z || !z.map || !(z.presses || []).length) { row.flags = ["noplan"]; return { row, z: null }; }
   z.key = type; const c = countsOf(z.map); Object.assign(row, { orbs: c.orbs, pads: c.pads, grav: c.grav, rows: z.map.length, cols: z.map[0].length });
@@ -113,7 +131,7 @@ function run(tier, idx, o) {
     const ud = FLYING.has(mode) && tier !== "easy" && tier !== "normal" && (flyK++ % 2 === 1);   // songplan: every 2nd flying section
     const prevOk = k > 0 && zs.length && out.secs[k - 1] && !out.secs[k - 1].dies && !out.secs[k - 1].err && (out.secs[k - 1].flags || []).indexOf("noplan") < 0;
     const door = o.doors !== false && prevOk ? C.doorOf(zs[zs.length - 1], SJ, "exit") : null;
-    let s; try { s = section(type, mode, tier, seed, { cols: o.cols, ud, door, doors: o.doors !== false, off: o.off || (o.off = {}) }); } catch (e) { s = { row: { type, mode, tier, err: String(e.message).slice(0, 100) } }; }
+    let s; try { s = section(type, mode, tier, seed, { cols: o.cols, bpm: o.bpm, ud, door, doors: o.doors !== false, off: o.off || (o.off = {}) }); } catch (e) { s = { row: { type, mode, tier, err: String(e.message).slice(0, 100) } }; }
     out.secs.push(s.row); if (s.z && !s.row.dies) zs.push(s.z); }
   // the run joined (only the sections whose plan clears alone)
   if (zs.length >= 2) try {
@@ -149,6 +167,7 @@ function summary(rows, total) {
     const all = items.filter(s => key(s)), ex = all.filter(s => key(s) === LABEL[s.tier]).length; L.push("", `Exact: ${ex} of ${all.length} (${pct(ex, all.length)}).`, ""); };
   conf("## Requested tier vs measured difficulty: as a level", "Each section's difficulty v2 cost a second x 85 s (a main level's length) -> the label a level made of such sections gets (lib/difficulty.js cuts). Rows: asked; columns: got; off: label steps, + = harder than asked.", ok, s => s.label);
   conf("## The same against the mains' hardest 5 s", "Each section's cost a second against the hardest 5 s of the main levels of each label (knowledge/mains/hard.json): is it as hard as the hard parts of a main of the tier asked.", ok, s => s.peak);
+  conf("## The same on the blend scale (the one tier_calib.json aims at)", "Per label the geometric middle of the level scale and the mains' hardest 5 s; a section takes the label whose middle is nearest (log).", ok.map(s => Object.assign({}, s, { blend: s.rate != null ? blendLabel(s.rate) : null })), s => s.blend);
   const R2 = rows.filter(r => r.combo && r.combo.label).map(r => ({ tier: r.tier, label: r.combo.label, peak: r.combo.peak }));
   if (R2.length) conf("## Whole runs (sections joined), as a level", "", R2, s => s.label);
   // 2. per mode: measured label offset (got - asked) and quality
@@ -159,6 +178,17 @@ function summary(rows, total) {
     const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${v}`).join(", ");
     const fr = R.reduce((a, s) => a + (s.free || 0), 0), cl = R.reduce((a, s) => a + (s.clicks || 0), 0), un = R.reduce((a, s) => a + (s.unforced || 0), 0), pr = R.reduce((a, s) => a + (s.presses || 0), 0);
     L.push(`| ${mode} | ${R.length} | ${R.filter(s => s.dies || (s.flags || []).includes("noplan") || s.err).length} | ${off ?? "-"} | ${med(R.map(s => s.st && s.st.ips)) ?? "-"} | ${med(R.map(s => s.st && s.st.gapS)) ?? "-"} | ${pct(fr, cl)} | ${pct(un, pr)} | ${pct(R.filter(s => (s.flags || []).length).length, R.length)} | ${top} |`); }
+  // 2b. generation time per mode, clicks a second and beats per tier
+  const pctl = (a, q) => { const b = a.filter(x => x != null && isFinite(x)).sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.floor(q * b.length))] : null; };
+  const bt = S.filter(s => s.beats); if (S.some(s => s.genMs != null)) {
+    L.push("", "## Generation time per mode (sectiongen.make, the door search included)", "", "| mode | n | median s | p90 s | max s |", "|---|---|---|---|---|");
+    for (const [mode] of MODES) { const g = S.filter(s => s.mode === mode && s.genMs != null).map(s => s.genMs / 1000); if (g.length) L.push(`| ${mode} | ${g.length} | ${med(g).toFixed(1)} | ${pctl(g, 0.9).toFixed(1)} | ${Math.max(...g).toFixed(1)} |`); }
+    const g = S.filter(s => s.genMs != null).map(s => s.genMs / 1000); L.push(`| all | ${g.length} | ${med(g).toFixed(1)} | ${pctl(g, 0.9).toFixed(1)} | ${Math.max(...g).toFixed(1)} |`); }
+  if (bt.length) { L.push("", `## Clicks a second and the beat, per tier (presses within ${BEAT_TOL * 1000} ms of the grid; chance ${Math.round(100 * bt[0].beats.chance)}% on half beats)`, "", "| tier | inputs/s (median) | p90 | on half beats | on beats |", "|---|---|---|---|---|");
+    const share = (R, k) => { const n = R.reduce((a, s) => a + s.beats.n, 0); return n ? Math.round(100 * R.reduce((a, s) => a + s.beats[k] * s.beats.n, 0) / n) + "%" : "-"; };
+    for (const t of TIERS) { const R = bt.filter(s => s.tier === t); if (!R.length) continue; const ips = S.filter(s => s.tier === t).map(s => s.st && s.st.ips);
+      L.push(`| ${t} | ${med(ips) ?? "-"} | ${pctl(ips, 0.9) ?? "-"} | ${share(R, "onHalf")} | ${share(R, "onBeat")} |`); }
+    L.push("", "| mode | on half beats | on beats |", "|---|---|---|"); for (const [mode] of MODES) { const R = bt.filter(s => s.mode === mode); if (R.length) L.push(`| ${mode} | ${share(R, "onHalf")} | ${share(R, "onBeat")} |`); } }
   // 3. per tier: quality + counts
   L.push("", "## Per tier: quality and what is in the sections", "", "| tier | sections | dies | empty | bareride | unforced presses | free clicks | orbs / section (Y B G other) | unforced orbs | pads / section | gravity portals / section | upside-down share | reverse sections |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|");
   for (const t of TIERS) { const R = S.filter(s => s.tier === t); if (!R.length) continue; const n = R.length, f = k => R.filter(s => (s.flags || []).includes(k)).length;
@@ -189,11 +219,11 @@ function summary(rows, total) {
   L.push("", "## Worst sections", "", ...bad.slice(0, 25), "");
   return L.join("\n");
 }
-module.exports = { run, section, summary, labelOfRate, peakLabel, MODES, TIERS };
+module.exports = { run, section, summary, labelOfRate, peakLabel, blendLabel, MODES, TIERS };
 
 if (require.main === module) {
   const OUT = path.resolve(arg("out", path.join(ROOT, "local", "layoutstats"))), RES = path.join(OUT, "results.jsonl"), SUM = path.join(OUT, "summary.md");
-  const tiers = arg("tiers", TIERS.join(",")).split(","), RUNS = +arg("runs", 4), o = { cols: +arg("cols", 72), pieces: +arg("pieces", 3), keep: true, doors: arg("doors", "on") !== "off" };
+  const tiers = arg("tiers", TIERS.join(",")).split(","), RUNS = +arg("runs", 4), o = { cols: +arg("cols", 72), pieces: +arg("pieces", 3), keep: true, bpm: arg("bpm") ? +arg("bpm") : null, doors: arg("doors", "on") !== "off" };
   const [si, sn] = (arg("shard", "0/1")).split("/").map(Number), total = tiers.length * RUNS;
   fs.mkdirSync(OUT, { recursive: true });
   const read = () => fs.existsSync(RES) ? fs.readFileSync(RES, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)) : [];
