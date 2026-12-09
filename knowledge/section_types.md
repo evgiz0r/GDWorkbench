@@ -1479,3 +1479,13 @@ tightL >= 1.3 delta), robot tries short holds first from d 1. Ceiling at d 1.6 (
 still decides more than the tier. Cube's clicks a second stay ~2 at every tier (a jump's airtime): its density needs air
 clicks (orbs) or shorter hops. Next: make the generator steer toward a per-tier strain target as it builds (measure the
 running cost, pick the next gap / action to hit it) instead of fixed knobs, so seeds of one tier land together.
+
+**Difficulty steered while building: first try (2026-12-09).** Evgeni: "the difficulty should be accounted from the start".
+stepgen now can measure each placed click's window as it is placed (the press moved early / late until the run dies,
+binary search, releases too), price it Gaussian like v2 (SIGMA 25 ms) and steer the next action (tight + sooner under the
+tier's target, loose + later over it): `design.strain: true`, z.strain = {rate, target, wins}. OFF by default: on 32 pieces
+this cheap cost against v2's measured rate was 0.1x .. 50x (cube harder: ours 0.023, v2 0.003; robot normal: ours 0.0002, v2
+0.010; ball: ours ~0 at 300 ms windows while v2 prices its flips, gravity and FLIP_DIST). The steering only works on v2's own
+per-press cost: v2's human window (lib/windows.js: later presses re-planned, the earlier one free), MODE_K / REV_K /
+FLIP_DIST, the gravity and slip terms, route bugs (windows under 17 ms cost nothing). Next: price each placed action with
+lib/difficulty.js scoreV2 on the piece so far (measured cost unknown; v2 on a whole 80-column piece is 1-15 s today).
