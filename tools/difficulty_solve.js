@@ -77,6 +77,10 @@ function partOf(n, opts) {
 
 // every solve goes into the measurements store (tools/measures.js, knowledge/measurements.jsonl): beaten or where
 // it stops, stamped with the physics it ran on and the level's version
+// GDLM_SOLVE_MIN=<min>: the sweep stops by itself after that long (a clean exit, so --cpu-prof writes its profile:
+// NODE_OPTIONS="--cpu-prof --cpu-prof-dir=<dir>" GDLM_SOLVE_MIN=3 node tools/difficulty_solve.js c<id>; tools/profsum.js <dir>)
+const SOLVE_T0 = Date.now();
+function DEADLINE() { const m = +process.env.GDLM_SOLVE_MIN; return m > 0 ? { deadline: SOLVE_T0 + m * 60000 } : {}; }
 function recordSolve(n, level, res) {
   let name = null; try { name = isCommunity(n) ? null : require("./difficulty.js").RATED[n][0]; } catch (e) { }
   require("./measures.js").record({ level: isCommunity(n) ? "community:" + String(n).slice(1) : "official:" + n, name, levelStr: level,
@@ -94,7 +98,7 @@ function solveOfficial(n, opts) {
   const L = GD.parseLevel(level);
   const w = mkW(L);
   const t0 = Date.now(), physics = physicsCommit();   // read at the start: a physics commit landing mid-solve must not stamp this run
-  const ck = { onCheckpoint: opts.sweep ? null : checkpointer(n, [], physics), ...(opts.maxStates ? { maxStates: opts.maxStates } : {}) };
+  const ck = { onCheckpoint: opts.sweep ? null : checkpointer(n, [], physics), ...(opts.maxStates ? { maxStates: opts.maxStates } : {}), ...DEADLINE() };
   const c0 = process.cpuUsage(), mode = opts.sweep ? (opts.coarse ? "coarse" : "sweep") : "solve";
   const r = opts.sweep ? GD.solveSweep(w, opts.coarse ? { coarse: true } : undefined) : GD.solveAny(w, ck);
   const cu = process.cpuUsage(c0), cpu = (cu.user + cu.system) / 1e6;
@@ -168,7 +172,7 @@ function continueFrom(n, events, trouble, backs, opts, old) {
     for (let k = t; k > Math.max(0, t - 60); k--) if (!rp.helds[k]) { t = k; break; }
     const start = rp.st[t], prefix = events.filter(e => e.tick < t);
     if (!opts.quiet) console.log(`  (solving from block ${(GD.progressX(start) / 30).toFixed(1)})`);
-    const r = GD.solveFrom(w, start, { held: rp.helds[t], onCheckpoint: checkpointer(n, prefix, physics), fine: !!opts.fine, noTraps: !!opts.noTraps });
+    const r = GD.solveFrom(w, start, { held: rp.helds[t], onCheckpoint: checkpointer(n, prefix, physics), fine: !!opts.fine, noTraps: !!opts.noTraps, ...DEADLINE() });
     const evs = prefix.concat(r.ok ? r.events : r.trail || []);
     const dieX = r.ok ? null : r.dieAt && GD.progressX(r.dieAt);
     // the kept prefix comes from the old run: if it went around a portal (made before the no-skip rule, or before

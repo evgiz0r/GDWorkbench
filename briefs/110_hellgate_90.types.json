@@ -25,7 +25,6 @@
  "indicator": "spark",
  "indicators": false,
  "session": "hellgate-90",
- "pure": true,
  "sections": [
   {
    "mode": "cube-ud",
@@ -85,5 +84,11 @@
  "reuseSong": true,
  "reuseWhy": "Hellgate made again on its own song",
  "builds": false,
- "buildsWhy": "no separate 3 s build-up sections before the drops (Evgeni 2026-12-05: 'some sections are way too short, its probably better making 1 long section')"
+ "buildsWhy": "no separate 3 s build-up sections before the drops (Evgeni 2026-12-05: 'some sections are way too short, its probably better making 1 long section')",
+ "sectionLook": {
+  "change": "new",
+  "seed": 3,
+  "every": 4
+ },
+ "sectionLookWhy": "Evgeni 2026-12-07: 'lets redo hellgate 1:30 minutes, full vibrant deco' -- the ThroughHell release's new-world looks (decochunk s), a new world per 4-bar phrase by the song's loudness"
 }

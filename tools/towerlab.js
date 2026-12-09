@@ -93,13 +93,15 @@ const BARS = +(argOf("--bars") || 8);
 if (BARS !== 8 && FACE_SONG.starts.length) { const bar = 240 / FACE_SONG.bpm, n = FACE_SONG.starts.length, last = FACE_SONG.starts[n - 1];
   FACE_SONG.starts = FACE_SONG.starts.map((_, k) => +(last - (n - 1 - k) * BARS * bar).toFixed(4)); }
 // --max-gap S: the longest no-click stretch inside a floor (towergen o.maxGap, 2.2 s before)
+// --lives N (Evgeni 2026-12-07, the 3-minute 5-floor tower: "starting with 1 life"): the lives at the start (3 before), +1 a floor stays
+const LIVES = String(+(argOf("--lives") || 3));
 const MAXGAP = argOf("--max-gap") ? +argOf("--max-gap") : undefined;
 
 function make(o = {}) {
   const faces = o.side === "faces";
   const z = T.gen({ floors: o.floors ?? (faces ? FACE_TIERS.length : o.side === "same" || o.side === "rooms" ? 4 : 5), cols: o.cols ?? (faces ? 40 : 22), seed: o.seed ?? (faces ? 2 : 5), tier: o.tier ?? "hard", climb: "mix",
     side: faces ? "rooms" : o.side, tiers: faces ? FACE_TIERS : undefined, theme: faces, floorGen: faces, song: faces ? FACE_SONG : undefined, long: faces ? { bars: BARS, cd: 8, out: +(argOf("--runout") || 6), zoom: 0.7 } : undefined, genCands: faces ? 5 : undefined,
-    floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, redo: Object.keys(REDO).length ? REDO : undefined, keep: KEEP.size ? KEEP : undefined, floorStore: o.floorStore, reuseSong: o.reuseSong, partsLevel: o.partsLevel, partsName: o.partsName, genTiers: faces && o.v5 !== true ? FACE_GEN_TIERS : undefined, doorSigns: faces, floorPace: 1.45, maxGap: MAXGAP, maxDoorGap: MAXGAP ? Math.max(3.2, MAXGAP) : undefined,   /* a door's grace (Evgeni 2026-12-01: "between levels need that grace of few moments"): run-out + teleport + a 1.5 s respawn run-in */ maxEndGap: MAXGAP ? Math.min(1.6, MAXGAP * 0.75) : undefined, genRows: faces && o.v4 !== true ? 18 : undefined /* 17 until v22: a wave one row wider (flyRoom) is 18 rows tall */, jobs: o.jobs || Math.max(2, require("os").cpus().length - 1),   /* all cores but one (Evgeni 2026-12-01: "i want to parallelize if possible") */
+    floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, redo: Object.keys(REDO).length ? REDO : undefined, keep: KEEP.size ? KEEP : undefined, floorStore: o.floorStore, reuseSong: o.reuseSong, partsLevel: o.partsLevel, partsName: o.partsName, genTiers: faces && o.v5 !== true ? FACE_GEN_TIERS : undefined, doorSigns: faces, floorPace: 1.45, floorBudgetMin: +(argOf("--budget") || 10 * Math.max(1, BARS / 8)),   /* a floor's budget grows with its length (2026-12-07: a 24-bar floor's one try takes ~15 min, the 10 min budget of 8-bar floors threw floor 3 with its first try unfinished) */ maxGap: MAXGAP, maxDoorGap: MAXGAP ? Math.max(3.2, MAXGAP) : undefined,   /* a door's grace (Evgeni 2026-12-01: "between levels need that grace of few moments"): run-out + teleport + a 1.5 s respawn run-in */ maxEndGap: MAXGAP ? Math.min(1.6, MAXGAP * 0.75) : undefined, genRows: faces && o.v4 !== true ? 18 : undefined /* 17 until v22: a wave one row wider (flyRoom) is 18 rows tall */, jobs: o.jobs || Math.max(2, require("os").cpus().length - 1),   /* all cores but one (Evgeni 2026-12-01: "i want to parallelize if possible") */
     floorLog: o.floorLog || ((k, att, lines) => { const f = path.join(__dirname, "..", "local", "towerlab", `floor${k + 1}_try${att + 1}.log`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, lines.join("\n")); console.log(`  floor ${k + 1} try ${att + 1}: ${lines.filter(l => / seed /.test(l)).length} seed lines, log ${path.relative(process.cwd(), f)}`); }) });
   if (!z.ok) throw new Error("tower: " + z.why);
   // v8 (Evgeni on v7: "the end of level is just regular blocks ... something that happens on top of towers"): a longer roof run
@@ -130,16 +132,22 @@ function make(o = {}) {
   if (faces && z.room.long && o.seal !== false) { const S = seal(L.objects, z, { xEnd: L.end - (L.after || 10) * 30 }); console.log(`  sealed: ${S.nCeil} ceiling blocks, ${S.nGate} gate portals stacked, ${S.nTp} teleports up to the ceiling`);
     // v8: band edges the route rides with no block on them get a real one (tools/bandroof.js: GD put HouseAdventure's ball roof
     // 80 units off the sim's band; hazards hung on a band roof are only right if a block holds that roof)
-    const B = require("./bandroof.js").solidify(L, events, { all: faces }); { L.objects.push(...B.added); if (B.spans.length) console.log(`  band edges made solid: ${B.spans.join("; ")}`); }
-    // v16 (Evgeni on v15 floor 1: "there is room for fly about us in the structures"): every flying stretch's band roof is a
-    // solid row (bandroof all), dressed like the blocks round it (a "plaster" row otherwise)
-    // v18: dressed as whole runs (dressblock.dressRun: the structure's strips stretched over each row), not block by block
-    if (faces && B.added.length) { const n = require("./dressblock.js").dressRun({ header: L.header, objects: L.objects }, B.added.filter(q => q.id === 211).map(q => { const w = 30 * +q.props[128]; return { x0: q.x - w / 2 + 15, x1: q.x + w / 2 - 15, y: q.y }; })); console.log(`  band roof rows dressed: ${n} deco`); }
+    // v11-v22: tools/bandroof.js solidify made every flying band edge solid and took ALL of them back out when one killed the
+    // route (GDLM 111 v1: 2 of 7 killed, so floor 1's ship roof went too and a hold rode the room's roof past the whole ship;
+    // Evgeni 2026-12-08: "Full skip ... fully block top bot with structures. In the tower"). Now tools/towerseal.js: each band
+    // edge kept on its own, then every lazy slide (tools/slides.js) closed by a hung / standing block column, a roof spike where
+    // there is no room for one; the new blocks dressed like their neighbours
+    // 2026-12-09: passes until no slide is left or a pass closes none (GDLM 111: one pass left 6 slides and a way out at 33.8 s,
+    // the --slides-only passes after it 4 then 2; each ~2 min)
+    const TSL = require("./towerseal.js"); let prevLeft = Infinity;
+    for (let pass = 0; pass < (faces ? 4 : 1); pass++) {
+      const SS = TSL.seal({ header: L.header, objects: L.objects }, events, faces ? { tierAt: y => FACE_GEN_TIERS[Math.max(0, Math.min(FACE_GEN_TIERS.length - 1, Math.floor(y / (z.pitch * 30))))] } : { bands: true, rounds: 0, spikes: false });
+      if (!(SS.objects && SS.left)) break;
+      L.objects.length = 0; L.objects.push(...SS.objects); const nd = faces ? TSL.dress({ header: L.header, objects: L.objects }, SS.added) : 0;
+      for (const l of SS.log) console.log("  seal: " + l); console.log(`  sealed flying stretches (pass ${pass + 1}): ${SS.added.length} blocks / spikes (+${nd} deco), ${SS.left.length} lazy slide(s) left`);
+      if (!SS.left.length || SS.left.length >= prevLeft || !SS.added.length) break; prevLeft = SS.left.length; }
     w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events);
     const where = r => { const [X, Y] = GD.worldXY(r.path[r.path.length - 1]); return `${r.why} at x ${Math.round(X)} y ${Math.round(Y)} (${((r.path.length - 1) / 240).toFixed(2)} s)`; };
-    // v11: a solid band edge that kills the route is taken back out (a spike that sat on the band's edge now meets a block)
-    if ((!r.done || r.dead) && B.added.length) { const why = where(r), keep = new Set(B.added); for (let i = L.objects.length - 1; i >= 0; i--) if (keep.has(L.objects[i])) L.objects.splice(i, 1);
-      w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events); console.log(`  band edges taken out again: they killed the route (${why})`); }
     if (!r.done || r.dead) console.log("  !! sealing kills the route: " + where(r));
     const X = require("./escape.js").escapes(GD, L.objects, L.header, events, { unscaled: true });
     console.log(`  escape: ${X.length ? X.length + " WAY(S) OUT: " + X.slice(0, 3).map(e => `${e.pattern} from ${e.t} s -> x ${e.x} y ${e.y}${e.unscaled ? " (unscaled)" : ""}`).join("; ") : "none (any presses stay in the rooms)"}`); }
@@ -201,11 +209,11 @@ const mids = doors => { const span = doors.length > 1 ? doors[1] - doors[0] : 36
 function addLives(OUT, events, objects, hudOff) {   // hudOff: the x where the HUD fades (the summit); --hud-y 268 + zoomcentre's offset (the view sits 69 lower since v9, so the HUD comes down with it) + --hud-zoom 0.7 + --hud-stack: the top-left corner at the tower's zoom 0.7 (v8 in GD sat 88 inward and its face covered the word)
   const PL = OUT.replace(/\.gdlvl$/, ".planned.json"); fs.writeFileSync(PL, JSON.stringify({ events: events, from: "tools/towerlab.js" }));
   const doors = objects.filter(q => q.id === 2064 && +((q.props || {})["57"] || "").split(".")[0] >= T.TP_G).map(q => Math.round(q.x + 45)).sort((a, b) => a - b);
-  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "2", "--hud-relock", "--hud-ui", "--groups", "9000", "--at", doors.join(","), ...(MID ? ["--mid", mids(doors).join(",")] : []), "--gain-at", doors.join(","), "--hud-floors", doors.join(","), "--hud-y", String(Math.round(268 + require("./zoomcentre.js").comp(0.7))), "--hud-zoom", "0.7", "--hud-cam-off", String(require("./zoomcentre.js").comp(0.7)), "--hud-stack", "--hud-scale", "0.7", ...(hudOff != null ? ["--hud-off", String(hudOff)] : []), "--hud-faces", FACE_TIERS.join(","), "--route", PL, "--out", OUT],
+  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", LIVES, "--gain", "1", "--respawn-pause", "2", "--hud-relock", "--hud-ui", "--groups", "9000", "--at", doors.join(","), ...(MID ? ["--mid", mids(doors).join(",")] : []), "--gain-at", doors.join(","), "--hud-floors", doors.join(","), "--hud-y", String(Math.round(268 + require("./zoomcentre.js").comp(0.7))), "--hud-zoom", "0.7", "--hud-cam-off", String(require("./zoomcentre.js").comp(0.7)), "--hud-stack", "--hud-scale", "0.7", ...(hudOff != null ? ["--hud-off", String(hudOff)] : []), "--hud-faces", FACE_TIERS.join(","), "--route", PL, "--out", OUT],
     { encoding: "utf8", windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }) });
   console.log((cp.stdout || "").trim().split("\n").map(l => "  lives: " + l).join("\n")); if (cp.status) { console.log(cp.stderr); process.exit(1); }
   const pj = OUT.replace(/\.gdlvl$/, ".probe.json"), probe = JSON.parse(fs.readFileSync(pj, "utf8")), ev = JSON.parse(fs.readFileSync(PL, "utf8")).events;
-  const sh = ev[0].tick - events[0].tick; probe.events = ev; probe.stations.forEach(st => { st.at += sh; }); probe.watch.shots = probe.watch.shots.map(t => t + sh); probe.lives = { lives: 3, gain: 1, doors };
+  const sh = ev[0].tick - events[0].tick; probe.events = ev; probe.stations.forEach(st => { st.at += sh; }); probe.watch.shots = probe.watch.shots.map(t => t + sh); probe.lives = { lives: +LIVES, gain: 1, doors };
   fs.writeFileSync(pj, JSON.stringify(probe, null, 1)); console.log("  lives: route and probe file moved by the start lane (" + sh + " ticks)");
 }
 
@@ -218,6 +226,12 @@ function main(argv = process.argv.slice(2)) {
   // --seal-only: the sealing step on the written level (it has lives already: its route from .planned.json)
   if (argv.includes("--seal-only")) { const io = require("./io.js"), R = io.readGdlvl(OUT), z = { pitch: 20, floors: 5 };
     const S = seal(R.level.objects, z); writeGdlvl(OUT, R.rec, R.level); console.log(`sealed ${path.relative(process.cwd(), OUT)}: ${S.nCeil} ceiling blocks, ${S.nGate} gate portals stacked, ${S.nTp} teleports up to the ceiling`); return; }
+  // --slides-only: the flying-stretch sealing (tools/towerseal.js) on the written level, its route from .planned.json (no relayout)
+  if (argv.includes("--slides-only")) { const io = require("./io.js"), R = io.readGdlvl(OUT), ev = JSON.parse(fs.readFileSync(OUT.replace(/\.gdlvl$/, ".planned.json"), "utf8")).events, TSL = require("./towerseal.js");
+    const SS = TSL.seal(R.level, ev, { tierAt: y => FACE_GEN_TIERS[Math.max(0, Math.min(FACE_GEN_TIERS.length - 1, Math.floor(y / 600)))] }); for (const l of SS.log) console.log("  " + l);
+    if (!SS.left) { console.log("route broken: nothing written"); process.exit(1); }
+    R.level.objects = SS.objects; const nd = TSL.dress(R.level, SS.added); writeGdlvl(OUT, R.rec, R.level);
+    console.log(`sealed ${path.relative(process.cwd(), OUT)}: ${SS.added.length} blocks / spikes (+${nd} deco), ${SS.left.length} lazy slide(s) left`); return; }
   const M = make({ seed: +arg("seed", 5), floors: argv.includes("--floors") ? +arg("floors") : undefined, side, reuseSong: argv.includes("--reuse-song"), partsLevel: path.basename(OUT, ".gdlvl"), partsName: NAME, floorStore: side === "faces" ? OUT.replace(/\.gdlvl$/, ".floors.json") : undefined });   // parts: each floor playable as it lands (tools/parts.js)
   console.log(M.z.map.join("\n"));
   console.log(M.r.done && !M.r.dead ? `the route clears in the sim (${((M.r.path.length - 1) / 240).toFixed(1)} s, ${M.L.ticks.length} presses held ${HOLD} ticks)` : "the route DIES: " + M.r.why);
@@ -225,7 +239,7 @@ function main(argv = process.argv.slice(2)) {
   for (const s of M.stations) console.log(`  station ${s.n}: ${s.label} at tick ${s.at}, world ${s.sim.X}, ${s.sim.Y}${s.sim.hd ? " (reversed)" : ""}`);
   if (argv.includes("--check")) return;
   if (!M.r.done || M.r.dead) process.exit(1);
-  const rec = GD.newRecord(NAME, (side === "faces" ? "Tower of Skill: climb the tower from hard to insane, each in its difficulty colours, on Glorious Morning 2 by Waterflame (CC BY-NC-SA)." : side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by evgiz0r");
+  const rec = GD.newRecord(NAME, (side === "faces" ? ("Tower of Skill: climb the tower floor by floor, each in its difficulty colours, on " + ((require("../knowledge/free_songs.json").songs || require("../knowledge/free_songs.json")).find?.(q => +q.id === FACE_SONG.id) || { credit: "its song" }).credit + ".") : side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by evgiz0r");
   if (M.z.song) { GD.setField(rec, "k45", "i", String(M.z.song.id)); GD.setField(rec, "k104", "s", String(M.z.song.id)); }
   // v11: loose last clicks closed (Evgeni 2026-11-30: "the last click in the tower in almost every section is free"):
   // v14 (the coordinator, from tools/portalflat.js and tools/dropread.js): 2 flat blocks before a portal entered on the ground,
@@ -319,6 +333,12 @@ function main(argv = process.argv.slice(2)) {
   // "that saw in the ufo its too hard" -- 38 units of room, the ship's rule at the floor's tier had passed it)
   if (side === "faces") { const SR = require("./shiproom.js"), q = SR.check(OUT, s => FACE_GEN_TIERS[Math.max(0, Math.min(4, Math.floor(s.cy / (M.z.pitch * 30))))]);
     console.log(q ? `saw room (${q.from}): ${q.list.length} saws passed in flight, ${q.bad.length} too tight` + q.bad.map(b => `\n  !! block ${b.x} (${b.t} s, ${b.mode}): ${b.room} < ${b.rule}`).join("") : "saw room: no route"); }
+  // GD's 40k object cap (GDLM 111 came out at 87.9k): towerdeco keeps its deco in a budget; last, tools/thin.js takes out the deco
+  // never in view along the route and the block insides nothing can reach, then tools/levelbudget.js says if it fits
+  if (side === "faces") { const io = require("./io.js"), TH = require("./thin.js"), R = io.readGdlvl(OUT), ev = TH.eventsOf(OUT);
+    const t = TH.thin(R, ev); io.writeGdlvl(OUT, R.rec, R.level); console.log(t.note);
+    const LB = require("./levelbudget.js"), n = R.level.objects.length;
+    console.log(n > LB.MARGIN_OBJ ? `!! objects: ${n}, over the ${LB.MARGIN_OBJ} mark (GD caps a level at ${LB.HIGH_OBJ}): lower towerdeco's budget` : `objects: ${n} (under ${LB.MARGIN_OBJ})`); }
 
 }
 module.exports = { make, main };

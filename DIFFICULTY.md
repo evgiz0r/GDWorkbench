@@ -1069,6 +1069,21 @@ Medium, then hard demons from Evgeni's save (B, HeLL, CastleMania, Still Life, E
 | Sakupen Egg (medium ladder) | | CLEAR (700 s) on the 12-03 physics (was capped at 64%) | | - |
 | (re-run 2026-12-03 evening, --wall 0, the 30 not clearing; physics with TP_FIRST / CAP_BOOST / ORB_WINS / CAP_SPREAD) | 2014-26 | 2 more CLEAR: Stereo Demoness (559 s), Sakupen Circles (343 s) -> **16 of 44** | | moved on: Acheron 4.2 -> 39.7%, Abyss of Darkness 1.5 -> 6.6%, Avernus 0 -> 1.9%, Thinking Space II 7.5 -> 13.1%. Every wall named by `tools/wallwhy.js` (the killer, moving or static, unmodelled triggers before it): only Society (3620 / 2899 / 3006 / 3016 / 3032 ... at x 0), Stalemate Redux, Acheron and GRIEF (1812 on death) and Crimson Planet (1611 count) have unmodelled gameplay triggers before their wall; the rest die on static hazards: search or hitbox walls. Firework and Avernus die next to a TOGGLE ORB (1594, not in the sim then; modelled 2026-12-03 from the decompile, PHYSICS.md "Toggle orb"): Firework's orb moves a blue orb into place (group 10); a fresh solve with it still stops at block 37.9 (open: the search, or the moved orb's place). Avernus with the toggle orb and the cap window (fresh, 2 x 30 min): its sweep reached block 1022.5 of 1026, but that route skips the 3x speed portal at x 7705, so the resume threw it away and solved again from the start: block 213.9 (21%, was 1.9%) when the watchdog stopped it; checkpoint kept (`difficulty_solve c89496627` carries on). Open: is the 7705 skip a real way past the portal (GD lets it) or a sim hole. Full table: local/demons/top1_summary.md |
 
+**The rated ladder (2026-12-08, cloud)** (Evgeni: "solve some more levels on the cloud, just slowly increasing the difficulty or covering more stuff"). 57 rated non-demon community levels his PC had fetched, Normal 3 -> Insane 9 (knowledge/levels/rated_ladder.json: id, name, creator, tier, length; the level files stay in local/community/, staged from the PC because boomlings is blocked in the cloud). `node tools/demonladder.js --list rated --jobs 2 --cap 15 --wall 0`: two solves at once, 15 min watchdog each, peek local/demons/rated_summary.md (+ rated.jsonl, rated_run.log). `node tools/mechanics.js --list rated` counts the unmodelled gameplay triggers over the set (which physics to add next, by how many levels need it). Walls found and fixed as general sim changes:
+- Dreams (Hard 5) died at 2.3% at once: its start teleports with a 3022 teleport TRIGGER (not 2902), which the sim did not have. lib/physics.js now fires 3022 (x / touch / spawn): the player goes to its target group's object, with 2902's keys 354 / 345 / 346 (`GDLM_TP3022=0` = off). UNCHECKED in GD (LABS.md wants a station). A spawned 3022 with a delay jumps at once (open).
+- 35 of 57 have an end trigger (3600): GD ends the level where it fires, with deco or a cut-scene past it, so "the last object's x + 90" was not the end. lib/physics.js now counts a fired 3600 as a clear (`GDLM_END3600=0` = off; UNCHECKED in GD).
+- Honeycrisp (Hard 4) 28.9%: the only route found skips a portal in a ship stretch (search?): open.
+- The next physics gap by count (`tools/mechanics.js --list rated`): the area triggers, area move 3006 in 45 of 57 levels. Mostly deco, but Celebration Station (3.9%) moves its blocks with it: a 901 drops group 12 by 60 at x 15, then a 3006 (key 218 -60, 222 length 600, 538 -1) brings them in near the player; the sim applies only the 901, so the blocks stay low and kill. The maths (strength from the distance to the centre over Length, deadzone, mod front / back, MoveDist 10 units a block, angle 0 = down) is in uhdanke.github.io/gd_docs "Area mechanics" / "Area triggers"; the key numbers are not, so map them from levels (`tools/teleportkeys.js`-style census) and check in a GD lab before trusting it. abyssal shrine (Harder 6) dies on tick 2 inside a plain block 1 at (15, 15), no group, no trigger on it: the player spawns inside it. Avernus (Top 1 ladder) and ALL THE MARBLES (ship start, blocks at x -15 and 15, nothing moves or hides them) die the same way at tick 0-2, and Remember (a hidden spike 8 at (15, 15), key 135, moved off later by a 901 at x 75) and Golden Haze too: 5 levels. The keys on them (116 = no effects, 96 = no glow, 507 = no particles, by gdlib's key table) do not explain it. GD plays both, so it does something at spawn the sim does not (push up? no collision for the first ticks?): a GD lab station to settle, not a guess. Blissful Anguish (0.1%) dies because a 3620 item compare at x 3 spawns the toggle that turns its first spikes off (4 levels use 3620).
+Results (57/57, physics 4fc067a + 3022/3600, 15 min cap, 2 jobs, ~4.7 h in the cloud):
+- **Cleared 18**: The Journey (N3), 500 Cigarettes (H4), ColorBlast, WORLDWIDE, PASSING BY, Cougar Ambush (Hr6), The Other Side, Astro III, Vibrant Level, BIRTHDAY, Imagine a place (Hr7), Cosmic Harmony, Discolite, Like That, Finestra (I8), Yellow Belly, Pristine, EXECUTION (I9). Clears do not fall with tier: 3 of 9 Insane 9s clear.
+- **Capped 16 (search, still alive at 15 min)**: Dreams 31.8% (was 2.3% before 3022), TurnOmori 73.1, BIZARRO 33.9, Project Muse 19.7, Astro 23.7, Artificial level 27.4, CHAOTIC 57.1, Buzz Wave 37.8, Vertical Collab 2 90.1, Cycles 2k26 9.3, Just Stuff Happening 71.5, Swaggy 53.8, Spectral Mansion 61.4, keep it moving 68.7, oSiriS 44.7, Monday October 26th 78.5. A longer cap (`--cap 45`) is the cheap next try.
+- **Search walls 8** (died past the start, no unmodelled trigger before it): Honeycrisp 28.9 (portal skip), sky highway 59.3, Leisure 87, purple guy 35.2, Mirage 67, LiniX Land 76.4 (portal skip), Nullspace 43.8, Happy Land 56.9.
+- **Physics walls 15**: at 0-0.3% (the player spawned inside / on deco the sim calls solid or killing): abyssal shrine, ALL THE MARBLES, Remember, Golden Haze, snow, Blissful Anguish (3620 compare gates a toggle); Celebration Station 3.9 (3006 area move); Clubslide 7.9, Rever Au Fond 7.7, apokalipszis 18.1, SAMMAN 17.9 (sky), Not water 25.7 and lost in a dream 21.6 (portal skip), all night 26.6, Crystal drops 40.9 -- each wants `node tools/wallwhy.js c<id>` next.
+- **GD run of the starts (2026-12-08, LABS.md "rated ladder starts")**: GD kills none at spawn; 4 of them start the player at another height on tick 1 (the sim keeps y 15) and snow starts as a thrown ball -- the spawn rule is header kA36 (the level's spawn group: its 38xx marker gives the start y; lib/physics.js `spawnY`, `GDLM_SPAWNGROUP=0` = off, 20 of the 57 use it), and 3610 / 3611 (GD's damage square / circle, invisible killers in 30 of 57) are hazards now. With both the sim dies where GD does on 5 of the 6 starts (LABS.md).
+- **Old numbers of kA36 levels were played at the wrong height** (run 2): WORLDWIDE's earlier clear and TurnOmori's 73.1% were the ground floor under a level that spawns at y 3015 / 1515; from the real spawn they fall to 28.6% (WORLDWIDE: a 3610 scaled 30x, its only damage squares with key 18, meaning unknown) and 11.3% capped. GD uses only the marker's y: abyssal shrine's marker sits at x 105 and GD still starts at x ~0.
+- **Run 2 (2026-12-08/09, the 38 levels with kA36 or damage squares, 15 min cap)**: 12 clear -- The Journey, 500 Cigarettes, ColorBlast, Cosmic Harmony, BIRTHDAY, Vibrant Level, EXECUTION, Finestra, Pristine, Yellow Belly, and new: all night, apokalipszis. Lost against run 1: WORLDWIDE (wrong height before), Imagine a place (9.8%, a 3610 wall turned -90 on the ground), Cougar Ambush (56.4%, a spike area-moved by 3006), Crystal drops (4%, new spawn height). New early deaths to check in GD: keep it moving spawns inside a slope (0%: its marker y 645 meets slopes that move triggers shift at the start), oSiriS dies on a 3610 floor strip at 5.5%. Open GD questions: do 3610s ever NOT kill (Imagine a place, oSiriS, WORLDWIDE's key 18), and does GD place the spawn after the first move triggers (keep it moving). `GDLM_DAMAGESQ=0` = squares off, for test routes. GD run 2026-12-09 (LABS.md "rated ladder damage squares"): Imagine a place's 3610 kills in GD (but GD's player is on a ledge at y ~806 the sim falls through, and 3% faster); oSiriS's ground strips do NOT kill -- the player rides through them. Not every 3610 kills; the rule is open (2899 key 532 is only "hide attempts", so not that).
+- **Next physics work, by levels it unlocks**: (1) the start-of-level spawn (6 levels at ~0%: likely objects GD does not collide at spawn, or start-pos / 3022 at x 0) -- a LABS.md row asks GD; (2) area move 3006 (45 of 57 levels use it, 1 known wall); (3) item compare 3620. Then re-run the capped ones at a longer cap.
+
 **Frame-perfect = extreme only** (Evgeni 2026-11-29): windows of ~4 ticks at 240 fps (~17 ms) show up only in extreme demons (the top ones have a few one-tick clicks); medium and hard demons "usually don't have really bad clicks". So a medium / hard clear whose route needs a window under 17 ms is tagged **physics? (too tight)**, likely a sim or route bug: `node tools/demonladder.js --windows`.
 
 
@@ -1108,6 +1123,49 @@ a mode that does not flip by a click (cube, robot; ball / spider / swing flip on
   rest, HARD over 2x (rules.js "reverse balance"). Test `node tests/revplay.js`.
 - Open: wave / ship upside down are not priced by REV_K (flying presses pay through flight room; reverse wave stays Extreme
   only, rules.js "reverse wave"). Not checked against his own attempts per section.
+
+### Evgeni's own pre-GDWorkbench levels (2026-12-09)
+
+His 18 server uploads are in `examples/own/` (fetched on the PC: account evgiz0r, player 207159149; his, so in git). The 12
+older ones solved with `node tools/demonladder.js --list own --jobs 1 --cap 15 --wall 0`: 9 clear (Machine Time, swingus,
+my first rated level, yet another triple, orb adventure, quick skill check, ship chal only pros, cube timings, bit spammy).
+Open: flying effects capped at 27.9% (uses area scale 3008 / area fade 3009, not in the sim); puzzle room dies at a saw just
+past a 2902 teleport portal (the 2902 -> 2064 target is still a guess: a GD run there would settle it); RandomStep dies at
+8.3% on spikes moved by 901s fired at random by an advanced random trigger (2068, not in the sim; wallwhy / mechanics list it since 2026-12-09: also EXECUTION and keep it moving use it).
+`node tools/mechanics.js <ids>`: 9 of the 12 use no gameplay trigger the sim lacks; area rotate 3007 in 2.
+Rated run 5 (12 capped / walled levels on the area + sections code, cap 20): Cosmic Harmony and apokalipszis clear.
+Evgeni on the 3 open ones (2026-12-09): puzzle room needs reasoning (probably out of reach of brute search); flying effects
+has random moves / scale / hue and other warping; RandomStep is a fully random staircase (a new one each attempt), so it has
+no one route: the sim would need 2068 and a solver that checks every roll. All 3 parked; not physics bugs.
+
+### Run 6 and where this thread stopped (2026-12-09)
+
+Run 6 (11 levels the collision-sections change touches, cap 20): Discolite clears again. Just Stuff Happening capped at 83.5%,
+BIZARRO 52.5%, ALL THE MARBLES 32.2%, Astro 26.7%, Remember 9.5%. Early walls: CHAOTIC 2.7% (was 57% before the kA36 spawn
+change: it spawns high and hits a scaled block (128/129) moved by group 6; check the spawn height and moved scaled blocks),
+Rever Au Fond 7.7% and Clubslide 7.9% (block), oSiriS 5.5% and lost in a dream 21.6% (portal skipped). The early walls go first
+(`node tools/wallwhy.js c<id>`). Then the per-tick pose cache (PHYSICS.md "Area move (3006) and GD's collision sections"),
+which should help every capped level, then re-run the capped ones with --cap 45.
+
+### Run 7: touch triggers in the solver's keys, the pose cache, the early walls (2026-12-09)
+
+- **Touch triggers split states** (`TOUCHKEY` in lib/physics.js, next to `COINKEY`; `GDLM_TOUCHKEY=0` = off): a touch trigger
+  (key 11) fires only when the player's box meets it, so two states at one place can differ by a block a touch moved. The
+  solvers' merge keys did not see it and kept the twin that walked under the touch. Now the live touch triggers fired within
+  30 blocks behind the player go in the keys. CHAOTIC's 2.7% wall was this (two touch 901s at x 960 / 1050 raise group 6 over
+  the way; a long held jump fires them): it gets to 5.2%. Its next stop is a search one: the route arrives upside down at the
+  spider pad 3005 at x 2205 and is sent onto the spike floor. The old 57% came from spawning on the ground under the level.
+- **Pose cache** (`poseCache` / `PoseCache` in lib/physics.js; `GDLM_POSECACHE=0` = off): moving objects' offsets and poses
+  are shared by every search state with the same tick and trigger fields (s.fired, stopped, paused, psum, wseg, tgt, fol,
+  lockAt, nfire), up to 6 contexts per s.fired; values that depend on the player (a lock-to-player still running, area moves
+  on P1 / camera) stay per call (`PDEP`). Routes are the same with it on and off (5 of our levels, hashes equal). The speed
+  on the capped community levels is not measured yet.
+- **Rever Au Fond** (7.7%): the player spawns at x 0 inside an invisible steep ramp (four 1744 slopes, rot 90 + flip Y, group 2
+  at alpha 0) that climbs to a floor at y 210; the sim walks under it on GD's ground into a funnel. Open: does GD carry a
+  player that starts inside a slope up it (a spawn / slope question, not a search one).
+- **Clubslide** (7.9%): the ball dies on a vertical thin line (468 rot 90, 1.5 x 30) at x 1919 beside moving 919 hazards;
+  open whether GD's thin line kills from the side and the 919 hitbox (already open).
+- Not looked at this round: oSiriS 5.5% and lost in a dream 21.6% (skipped portal), Remember 9.5%.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 

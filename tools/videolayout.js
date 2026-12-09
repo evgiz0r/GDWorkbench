@@ -12,7 +12,8 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, ".."), LP = require("./layoutpage.js");
 // what the layout player does not need: deco (but the collision blocks and teleport targets gameplay uses) and the triggers that
 // only change the look (colour, alpha, zoom, camera offset / rotate, hide / show player)
-const KEEP_DECO = new Set([1816, 2064, 2899]), LOOK_TRIG = new Set([899, 1007, 1913, 1916, 2015, 1612, 1613, 1914, 1917, 2062]);
+// zoom 1913 and camera offset 1916 stay (2026-12-07, GDLM 111: they set the flying / ball band, lib/physics.js offsetBand; stripped, the tower died on a spike)
+const KEEP_DECO = new Set([1816, 2064, 2899]), LOOK_TRIG = new Set([899, 1007, 2015, 1612, 1613, 1914, 1917, 2062]);
 function gameplayOnly(GD, levelStr) {
   const L = GD.parseLevel(levelStr);
   const ob = L.objects.filter(o => { const k = (GD.objInfo(o.id) || {}).kind; if (k === "decoration") return KEEP_DECO.has(o.id); if (k === "trigger") return !LOOK_TRIG.has(o.id); return true; });

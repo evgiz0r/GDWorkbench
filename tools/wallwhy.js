@@ -10,9 +10,9 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, ".."), G = require("../lib/physics.js"), GD = require("../lib/gd.js"), O = require("../lib/objects.js");
 const { readGdlvl, unpack } = require("./io.js");
 // gameplay triggers lib/physics.js runs (readTriggers + the time warp)
-const MODELLED = new Set([901, 1049, 1268, 1346, 1616, 1347, 2067, 1912, 1817, 1811, 3604, 1815, 1935, 1594]);
+const MODELLED = new Set([901, 1049, 1268, 1346, 1616, 1347, 2067, 1912, 1817, 1811, 3604, 1815, 1935, 1594, 3022, 3600, 3006]);
 // triggers that can change what the player meets (hitboxes, the player, the flow); camera / colour / sound ones left out
-const GAMEPLAY = { 1814: "follow player y", 1595: "touch", 1611: "count", 1812: "on death", 1932: "player control",
+const GAMEPLAY = { 2068: "advanced random", 1814: "follow player y", 1595: "touch", 1611: "count", 1812: "on death", 1932: "player control",
   2899: "options", 3006: "area move", 3007: "area rotate", 3008: "area scale", 3009: "area fade", 3010: "area tint",
   3011: "edit area move", 3012: "edit area rotate", 3013: "edit area scale", 3014: "edit area fade", 3015: "edit area tint",
   3016: "advanced follow", 3660: "edit advanced follow", 3661: "re-target advanced follow", 3022: "teleport trigger",

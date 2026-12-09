@@ -967,6 +967,55 @@ except the short grace right after each floor's arrival (tools/arrival.js), and 
 (normal -> hard -> harder -> insane -> demon). Checks: tools/clickdensity.js (SPARSE, JOIN), tools/secbalance.js (the climb
 rises), tools/songend.js (the song lasts).
 
+**GDLM 111, the 3-minute 5-floor tower** (Evgeni 2026-12-07: "the tower - 5 floors, starting with 1 life. in the difficulty jumps we
+have ... a long level ( 3 min !? )"; song by his pick: Mainspring, Waterflame 763723, CC BY-NC-SA). Built with
+`node tools/towerlab.js --side faces --floors5 --bars 24 --song 763723:158.02:0.0794:8,32,56,80,104 --lives 1 --name "GDLM 111 tower of skill 5" --out levels/gdlm_111_tower_5.gdlvl`
+(floors normal / hard / harder / insane / extreme faces, generated a notch above; 24 bars = 36.4 s a floor; song bars 8-128 =
+12.2-194.5 s, ending before the break at 196.8 s). New knobs: `--lives N` (lives at the start, +1 a floor stays) and
+`--budget M` (a floor's minutes; default 10 x bars / 8, since a 24-bar floor's try takes ~15 min: the old flat 10 min threw
+floor 3 with its first try unfinished). Measured in the cloud (4 cores): floor 1 31 min (2 tries: try 1 too sparse), floor 2
+~25 min. Rebuild one floor: `--keep` the others (floor record `levels/gdlm_111_tower_5.floors.json`), `--reroll k:seed`.
+v1 (2026-12-07/08, 4.5 h in the cloud incl. failures): floor 3's stair path (opencube + stair path + ship, insane) failed 11 of
+11 tries -- the joined route skipped its gravity flip or died on its first spike after the join ramp (g128, open) -- so floors
+3 / 4 were built as `--layouts ",,opencube+spider+ship,closecube+ball+ship"`. Result: 189.8 s, 285 presses, clears in the sim,
+every portal taken, 1 life + 4 door checkpoints. OPEN: 84,663 objects (deco +62.8k, 1411 dressed hazards) -- over GD's
+editor cap, the deco must be thinned before GD; floor 5 kept a sparse try (budget ran out); clickdensity GAPs 1.6-3.0 s and a
+2.1 s join into floor 5's ship; escape.js 2 ways out at 31.3 s; 6 extra-press deaths in floor 3-4 run-ins / run-outs.
+Layout page `link:tower111` (THE layout player, gameplay only: 12.4k objects).
+**GDLM 111 skips (2026-12-08, his mark "23.46 s ... Full sip. Dont do full relayout ... fully block top bot with structures"):**
+8 lazy slides (`node tools/slides.js levels/gdlm_111_tower_5.gdlvl --route levels/gdlm_111_tower_5.planned.json`): the towerlab seal
+step dropped every flying band edge when ONE killed the route, and never ran slides.js. General fix, uncommitted work finished
+here: `tools/towerseal.js` (`seal(level, events, {tierAt})`): (1) band edges solid one stretch at a time, kept where the route
+clears; (2) blocker columns (hung / standing, ROOM units off the route by tier) at each slide's earliest column, kept when the
+slide goes or halves; (3) spikes via slidefix.js where the route hugs the edge. towerlab runs it in every faces build;
+`towerlab.js --side faces --slides-only --out levels/gdlm_111_tower_5.gdlvl` applies it to the built level (no relayout).
+Measured before step 3: 4 band edges solid, 2 left open, 812 blocks, 7 slides left (1 of 8 closed); each run 5-7 min. With
+step 3 the run took 40+ min (killed by a cloud restart, not finished). NEXT: profile why step 3 is slow (slidefix re-runs the
+whole 190 s route per candidate; limit it to the slide's floor / a window), run --slides-only, check slides.js + escape.js +
+object count (84.7k, over GD's cap), wip put, republish link:tower111, reply to his mark.
+**Done 2026-12-08 (second thread):** each blocker is now checked over its own window (`tools/winrun.js`: from the base run's
+state where the route first comes near it, joined back once the state matches; 0 differences from a full replay in
+`tests/winrun.js`), so a `--slides-only` pass takes 6-10 min, not 40+. Three more general fixes: slidefix tries spots
+earliest first (middle first never closed a 30-press slide), a band edge off the 30-unit grid (the ship roofs at y 1658.57 /
+2948.57, 3000/7 tall bands) gets its solid row just outside the band when the nearest row kills the route (bandroof
+`outside`), and step 2b hangs a spike scaled x1.45 from that row so its hitbox reaches 8 units into the band. After 4 passes:
+all 6 band edges solid, every HOLD slide closed (his 23.5 s one: 30 presses -> gone), escape.js none (was 2). Left: 4
+let-go slides of 3-7 presses (28.3, 31.7, 104.5, 178.0 s) where the route flies 1 row over the structures' tops, so letting go
+rides those tops: no spike fits without touching the route -- the generator's to fix (g135). Objects 87.9k (deco), still
+over the 40k mark: thinning is open.
+**Thinned under GD's cap (2026-12-09, general, no hand edits):** towerdeco now spends an object budget (levelbudget.js
+MARGIN_OBJ 39,500): effects at a lite level (contactFlash rings spaced, path glow sparser), then the structure deco pass at the
+richest detail level that fits (tools/structdeco.js levels 0-10, DECOART.md "An object budget"), and towerlab ends with
+`tools/thin.js` (deco never in view, unreachable block insides). On GDLM 111 the pass lands at detail level 8 (3D blocks as lit
+faces, 3D spikes / saws plain, insides a flat fill): 67.4k -> 21.3k; the whole level 87.9k -> 38,719 (effects level 2, detail level 8, thin.js after; renders old vs new kept the 3D look,
+losing inner panels, spike flanks and most contact rings). The seal pass then ran twice more (`--slides-only`, 0.7-2.2 min
+each): lazy slides 4 -> 2 (31.8 s let go, 176.1 s hold). escape.js --every 0.1 finds a tap-fast ship out of floor 1's
+room at 32.7-33.6 s in the build before thinning too (g136, open). A rebuild with every floor
+kept (`--keep 1,2,3,4,5 --layouts ",,opencube+spider+ship,closecube+ball+ship"`) takes 10-11 min in the cloud. What towerlab adds
+after the deco varies (3.5-4.4k in two builds), so towerdeco's reserve is the high one; a build that ends over 39.5k says "!!".
+Next for more look in the same budget: scaled gameplay blocks (one object per block run) need a GD lab first (collision of scaled
+solids, GD's section culling).
+
 **GDLM 89 v2, floors from the generators, on the song** (Evgeni 2026-11-29: "using our generators", "we can reset the music in
 the tower per level right?", "make sure the song times correctly with all the porting waiting"). `towergen.gen({floorGen:
 true, song: {id, parts, bpm, t0}})`, rooms only:

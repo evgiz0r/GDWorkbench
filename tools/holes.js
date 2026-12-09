@@ -12,6 +12,14 @@ function check(level, o = {}) {
   for (const q of level.objects) { const k = (OBJ.objInfo(q.id) || {}).kind; if (k !== "solid" && k !== "slope") continue;
     const p = q.props || {}; if (+(p[32] || 1) !== 1 || p[128] || p[129]) continue;   // scaled pieces: not on the grid
     cell.add(Math.floor(q.x / 30) + "," + Math.floor(q.y / 30)); }
+  // ENCLOSED CELLS ARE NOT HOLES (tools/thin.js hollows the insides of thick walls to save objects: a cell with a solid on all
+  // four sides can never be touched): empty cells no path from outside the structures reaches count as solid
+  { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const k of cell) { const [c, r] = k.split(",").map(Number); if (c < x0) x0 = c; if (c > x1) x1 = c; if (r < y0) y0 = r; if (r > y1) y1 = r; }
+    if (cell.size) { x0--; x1++; y0--; y1++; const W = x1 - x0 + 1, H = y1 - y0 + 1, seen = new Uint8Array(W * H), st = [];
+      for (let c = 0; c < W; c++) for (const r of [0, H - 1]) st.push(r * W + c); for (let r = 0; r < H; r++) for (const c of [0, W - 1]) st.push(r * W + c);
+      while (st.length) { const i = st.pop(); if (seen[i]) continue; const c = i % W, r = (i - c) / W; if (cell.has((c + x0) + "," + (r + y0))) continue; seen[i] = 1;
+        if (c > 0) st.push(i - 1); if (c < W - 1) st.push(i + 1); if (r > 0) st.push(i - W); if (r < H - 1) st.push(i + W); }
+      for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (!seen[r * W + c]) cell.add((c + x0) + "," + (r + y0)); } }
   // a hazard behind the gap counts too (GDLM 101 regen, Evgeni 2026-12-02: "wierd gap in structure, cant fall through. better
   // fill such" -- a 1-cell gap in a floor over a spike row); typebuild fillSlits fills them as the level is joined
   const haz = new Set(); for (const q of level.objects) if ((OBJ.objInfo(q.id) || {}).kind === "hazard") haz.add(Math.floor(q.x / 30) + "," + Math.floor(q.y / 30));
