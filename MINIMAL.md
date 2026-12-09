@@ -11,7 +11,7 @@ This is on his gaps list as "minimalistic deco (colours, shapes, unique effects/
 
 ## The tool
 
-`node tools/minimal.js <level.gdlvl> --route <route.json> --spec <spec.json> --hue 265 --shapes orbs|tiles|shards|mix [--seed N] [--name "GDLM ..."]`
+`node tools/minimal.js <level.gdlvl> --route <route.json> --spec <spec.json> [--hue 190] [--shapes tiles|orbs|shards|mix] [--seed N] [--name "GDLM ..."]`
 
 It dresses any layout in about 0.5 s and does not touch the gameplay. The route gives the camera path, so the layers fill the
 height the view really visits. Then run `node tools/routesave.js <out> <route.json>` so the viewer and the checks replay it. That
@@ -59,3 +59,7 @@ Self-judged on renders (`shoot.js --shapes`):
   viewer does not draw scale on locked groups.
 - **A spec / typebuild option.** Wire `style()` as a make.js scene, so a brief can ask for `"deco": "minimal"`.
 - **Indicators.** None yet (indicators come last).
+
+## His pick (2026-12-09)
+
+Evgeni: "Lets try teal tiles". The defaults are now hue 190 with tiles. Next step: he tries `GDLM 110 minimal teal` in GD (installed from the PC thread when he says).
