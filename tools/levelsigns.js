@@ -99,7 +99,7 @@ function kit(o = {}) {
     // end of each floor ... no need to move it around or fade or something"): a sign that is simply THERE, part of the place --
     // no arrival, no breathing, no ride, no leaving (t only places it)
     if (p.still) return out;
-    const tin = Math.max(0, t - 1.5), xin = ctx.xAt(tin);
+    const tin = Math.max(0, t - (p.lead ?? 1.5)), xin = ctx.xAt(tin);   // p.lead: how long before t it comes in (0: at t, e.g. a sign behind the player that rides with the camera: tools/gatesigns.js)
     out.push(T.alpha(-1, G, 0, 0));
     out.push(T.alpha(xin, G, 1, 0.5));
     if (drop) out.push(T.move(xin, G, 0, -drop, 0.7, 3));

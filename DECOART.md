@@ -431,6 +431,24 @@ Test: `node tests/structdeco.js`. CLI: `node tools/structdeco.js <level> --route
 Open: a palette from a theme kit's variant (today only ice / fire, or rgb by role), indicator colour away from the block
 hue too, a director that picks the per-section looks from the song's sections by itself.
 
+**An object budget (2026-12-09, GDLM 111 at 87.9k objects, GD caps a level at 40k).** `pass(level, events, {budget, lod})`
+draws the deco at detail level `lod` (0 full) and, with a budget, steps down the ladder until it fits (`r.lod`, a note with
+every level tried; each level ~1 s on the 3-minute tower). The ladder (`LOD_NOTE`), cheapest losses first:
+1 lite 3D sides (one sweep copy, one strip per face), no spike flanks / grain; 2 the insides' shade every 2 rows, plates 2x,
+no costly spike shapes (`spikedesign.cost()` over 8: snake 46, totem 18, vase 10); 3 shade every 3 rows, plain seams, lite 3D
+spikes (`prismlite`: only the faces and edges that show outside the front triangle AND outside the block or ground the spike
+stands on, `h._held`); 4 one shade band, no seams; 5 the insides one flat fill (still covers the body); 6 3D spikes faces only
+(`prismmin`), no hazard glow, designs of cost 3 or less; 7 3D blocks as lit faces only (no groove, rim or corner edge;
+bevel keeps its top); 8 3D spikes / saws plain (the prism / disc alone); 9 flat hazards (rules.js "hazard 3d" warns); 10 no 3D blocks.
+GDLM 111's pass: 67.4k at level 0 -> 37.8k at 5 -> 31.1k at 6 -> 28.1k at 7 -> 23.0k at 8 (3D blocks and 3D spikes kept)
+-> 22.6k at 9 -> 20.3k at 10.
+tools/towerdeco.js spends the budget (`o.budget`, default levelbudget.js MARGIN_OBJ 39500, `o.reserve` 4400 - 500 - the block insides thin.js will hollow, for what towerlab
+adds later): the effects first at effects level 0-2 (contactFlash `gap` 0 / 0.35 / 0.7 s, `glow` off at 2; pathGlow 1x / 2x /
+3x apart), then the structure pass with what is left; the first effects level whose detail level fits at 8 or under (3D kept)
+wins. Last, **`tools/thin.js`** takes out what nobody sees or reaches: decoration with no group never in GD's view along the
+route (tools/sceneview.js, 90 units round the window), and plain grid blocks with a block on all 4 sides (route re-run, undone
+if it changes; tools/holes.js counts enclosed cells as solid). Test `node tests/thin.js`, the ladder in `node tests/structdeco.js`.
+
 
 **Geometry, checked (2026-11-28, `tools/decogeom.js`).** After Evgeni's play of the live scenery lab ("the blocks sometimes
 lose their texture", "a lot of structures have 3d or merging issues") and the visual judge's 3D sweep, the deco is checked

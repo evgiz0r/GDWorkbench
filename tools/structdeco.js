@@ -57,11 +57,53 @@ function normalise(opts, spec = {}) {
   return { secs, holders: opts.holders === undefined ? (top.holders || "chain") : opts.holders, interior: opts.interior !== false, lights: opts.lights, ch0: opts.ch0, hazCh0: opts.hazCh0, bgCh0: opts.bgCh0, maxLooks: opts.maxLooks, backdrops: opts.backdrops !== false, sky: opts.sky || {}, floor: opts.floor, skies: opts.skies !== false && !spec.theme };
 }
 
+// DETAIL LEVELS AND AN OBJECT BUDGET (Evgeni 2026-12-09: GDLM 111, the 3-minute tower, came out at 87.9k objects; GD marks a
+// level over 40,000 -- tools/levelbudget.js). opts.budget = the most objects this pass may add: it dresses at the richest
+// detail level that fits, each level cheaper than the one before, the look kept as long as it can be:
+//   0  everything
+//   1  3D sides as one sweep + one strip a face (not three of each); no flank pebbles or banded bodies on spikes
+//   2  the insides' shade steps every 2 rows, their plates twice as long and tall; no costly shapes (spikedesign cost() over 8)
+//      in the hazards' mix
+//   3  the shade every 3 rows, seams without their lit edge or studs; 3D spikes only the faces and edges that show (prismlite)
+//   4  the insides: the shade alone, one band a piece (no seams, no lamps)
+//   5  the insides of big structures one flat fill in the base colour (still covers the body: tools/thin.js hollows it)
+//   6  3D spikes as their showing side faces only (prismmin), no hazard glow, only the cheapest designs (cost 3 or less) mixed in
+//   7  3D blocks as their lit faces only: no groove down the faces, no far rim, no corner edges, of the bevel only the lit top
+//   8  3D hazards plain: the prism / disc with its own small front part, no design on top (3D blocks keep 3D hazards)
+//   9  flat hazards (no 3D spikes / saws)
+//   10 no 3D on the blocks
+// opts.lod = start at that level (no budget: just that level). The note says which level was used and why.
+const LOD_MAX = 10, LOD_NOTE = ["full", "lite 3D sides, no spike flanks / grain", "shade every 2 rows, plates 2x, no costly spike shapes", "shade every 3 rows, seams plain, lite 3D spikes",
+  "insides: one shade band, no seams", "insides one flat fill", "3D spikes: faces only, no hazard glow, cheap designs", "3D blocks: lit faces only (no groove, rim, corner edges, bevel lines but the top)", "3D hazards plain (the prism / disc alone, no design)", "flat hazards", "no 3D blocks"];
 function pass(level, events, opts, spec) {
+  const b = opts && typeof opts === "object" && opts.budget != null && opts.budget !== false ? Math.max(1, +opts.budget) : 0, lod0 = opts && typeof opts === "object" ? +opts.lod || 0 : 0;
+  if (!b) return lod0 ? passAt(level, events, opts, spec, lod0) : passAt(level, events, opts, spec, 0);
+  const tried = [];
+  for (let lod = lod0; ; lod++) { const r = passAt(level, events, opts, spec, lod); tried.push(r.objects.length);
+    if (r.objects.length <= b || lod >= LOD_MAX) { r.lod = lod;
+      r.notes.unshift(`${r.objects.length <= b ? "" : "!! "}detail level ${lod} (${LOD_NOTE[lod]}): ${r.objects.length} objects for a budget of ${b}` + (tried.length > 1 ? ` (levels ${lod0}-${lod}: ${tried.join(" -> ")})` : ""));
+      return r; } }
+}
+function passAt(level, events, opts, spec, lod) {
   const o = normalise(opts, spec), notes = [];
+  if (lod >= 1) o.secs = o.secs.map(s => Object.assign({}, s, { flank: false, grain: false }, lod >= 6 ? { hazardGlow: false } : {}, lod >= 9 ? { hazards3d: false } : {}, lod >= 10 ? { effects: [] } : {}));
+
   // palettes: one channel block per distinct palette
   const palKey = p => typeof p === "string" ? p : JSON.stringify(p), pals = new Map(), hpals = new Map();
   const ch0 = o.ch0 || CH0, hz0 = o.hazCh0 || HAZ0, SPK = require("./spikedesign.js");
+  // MORE PALETTES THAN CHANNEL SLOTS (Hellgate 90 v8, 2026-12-07: a new world every 4 bars on a 94 s level asked for 15+
+  // palettes and the whole deco pass was skipped): keep the first slots' palettes and give every later section the kept
+  // palette nearest its own (base, deep, glow, line, inner by RGB distance); the section keeps its own design, material,
+  // effects and items, only its colours are shared
+  const palOf = p => typeof p === "string" ? B.PAL[p] : p, keyRgb = ["base", "deep", "glow", "line", "inner"];
+  const palDist = (a, b) => keyRgb.reduce((d, k) => d + (a[k] && b[k] ? a[k].reduce((e, v, j) => e + (v - b[k][j]) ** 2, 0) : 0), 0);
+  { const kept = []; let shared = 0;
+    for (const s of o.secs) { const k = palKey(s.pal); if (kept.some(q => palKey(q) === k)) continue;
+      if (kept.length < ch0.length) { kept.push(s.pal); continue; }
+      const P = palOf(s.pal); if (!P) continue;
+      let best = kept[0], bd = Infinity; for (const q of kept) { const Q = palOf(q), d = Q ? palDist(P, Q) : Infinity; if (d < bd) { bd = d; best = q; } }
+      const from = k; o.secs.forEach(t => { if (palKey(t.pal) === from) t.pal = best; }); shared++; }
+    if (shared) notes.push(`structures: ${shared} section palette(s) past the ${ch0.length} channel slots share the nearest kept palette`); }
   for (const s of o.secs) if (!pals.has(palKey(s.pal))) {
     if (pals.size >= ch0.length) throw new Error(`structures: more than ${ch0.length} palettes`);
     const P = typeof s.pal === "string" ? B.PAL[s.pal] : s.pal; if (!P) throw new Error("structures: no palette " + s.pal);
@@ -148,7 +190,7 @@ function pass(level, events, opts, spec) {
     for (let c = Math.floor((b.x0 + 4) / 30); c <= Math.floor((b.x1 - 4) / 30); c++) for (let r = Math.floor((b.y0 + 4) / 30); r <= Math.floor((b.y1 - 4) / 30); r++) { const g = ownerOf.get(c + "," + r); if (g != null && g !== i && o.secs[g] && (o.secs[g].design !== o.secs[i].design || palKey(o.secs[g].pal) !== palKey(o.secs[i].pal))) return true; } return false; };
   let nSpill = 0;
   o.secs.forEach((s, i) => { if (!groups[i].length) return;
-    const d = SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior, texture: s.texture, shapes: s.shapes, texGroup: o.texGroup || TEXG, motif: s.motif != null ? s.motif : i });
+    const d = SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior, lod, texture: s.texture, shapes: s.shapes, texGroup: o.texGroup || TEXG, motif: s.motif != null ? s.motif : i });
     const keep = splitFloor ? d.filter(q => !spills(q, i)) : d; nSpill += d.length - keep.length; out.push(...keep); });
   if (nSpill) notes.push(`${nSpill} deco piece(s) that reached into another section's blocks left out`);
   // THE SEAM WHERE TWO LOOKS MEET (Evgeni 2026-11-30: "just the connecting points need to make not too wierd ... how to stitch
@@ -248,7 +290,7 @@ function pass(level, events, opts, spec) {
     for (const h of level.objects) { const k = SPK.kindOf(h.id); if (!k || secOf(h.x) !== i) continue;
       // a set of designs per section (s.mix false = the one design everywhere), one per hazard by its place
       const base = k === "spike" ? s.spikes : s.saws; if (!base) continue;
-      let name = s.mix === false || typeof base !== "string" && !Array.isArray(base) ? base : SPK.pickFor(SPK.mix(base, k, i + 1), h); if (!name) continue;
+      let name = s.mix === false || typeof base !== "string" && !Array.isArray(base) ? base : SPK.pickFor(SPK.mix(base, k, i + 1, lod >= 6 ? 3 : lod >= 2 ? 8 : 0), h); if (!name) continue;   // detail level 2+: no costly shapes (snake 46, totem 18, vase 10 objects) in the mix
       // FIRE ON THE GROUND, sometimes (Evgeni 2026-11-27): a section's "fire": N burns every Nth standing spike instead
       if (k === "spike" && s.fire && !h.flipY && !((h.rot || 0) % 360) && (fireN = (fireN || 0) + 1) % s.fire === 0) name = "fire";
       // 3D blocks -> 3D hazards (Evgeni 2026-12-03: "if 3d structures we need to make sure spike and hazards also bit of 3d";
@@ -258,6 +300,8 @@ function pass(level, events, opts, spec) {
       // a 3D hazard wears no bigger flat copy behind it (halo, double): over the side face it read as "two 2d spikes"
       // (Evgeni 2026-12-03); the rest of its design stays
       if (D3 != null && /prism|disc/.test(name)) name = name.split("+").filter(n => !/^(halo|double)$/.test(n)).join("+");
+      if (lod >= 8 && /prism|disc/.test(name)) name = name.split("+").filter(n => /prism|disc/.test(n)).join("+");   // detail level 8: the 3D hazard alone
+      if (lod >= 3) name = name.replace(/\bprism(long)?\b(?!lite|min)/, (m, l) => "prism" + (l || "") + (lod >= 6 ? "min" : "lite"));
       // VARIANCE AND TEXTURE ON EVERY SPIKE (Evgeni 2026-12-03: "more variance in the spikes. more small small spikes on the
       // side, bit more texture"): little flank spikes (a set picked by place, only on a side with a block or the ground under
       // it) and, on every other spike, the banded body; s.flank / s.grain false = off
@@ -268,7 +312,11 @@ function pass(level, events, opts, spec) {
       // LIT HAZARDS (Evgeni 2026-12-03: "the spikes are still much weaker than the structures"): every hazard glows like the
       // lit blocks round it -- a soft glow behind a spike, a round glow behind a saw -- unless its design brings one
       if (s.hazardGlow !== false) { if (k === "spike" && !shaped && !/glow|halo/.test(name)) name += "+glow"; if (k === "saw" && !/glow|forge/.test(name)) name += "+sawglow"; }
-      const raw = SPK.dress(h, name, C); if (raw.some(p => p._part && (p._part.spin || p._part.hideBody))) spinRaw.push(...raw);
+      // the square its base stands on, if a block (drawn over the hazard) or the ground is there: the lite prisms leave out
+      // what lies inside it (spikedesign prismFaces h._held)
+      if (k === "spike" && /prism(long)?(lite|min)/.test(name)) { const r = (h.rot || 0) * Math.PI / 180, up = h.flipY ? -1 : 1, ux = Math.sin(r) * up, uy = Math.cos(r) * up, bx = h.x - 30 * ux, by2 = h.y - 30 * uy;
+        if (by2 + 15 <= 1 || solidAt.has(Math.round(bx / 15) + "," + Math.round(by2 / 15))) h._held = [bx - 15, by2 - 15, bx + 15, by2 + 15]; }
+      const raw = SPK.dress(h, name, C); delete h._held; if (raw.some(p => p._part && (p._part.spin || p._part.hideBody))) spinRaw.push(...raw);
       const parts = SPK.strip(raw); delete h._flank; nh += parts.length ? 1 : 0; out.push(...parts); } });
   // spinning saw designs (swirlspin, slashspin): a group per saw's parts + its hub, one rotate trigger each (props are shared
   // with the stripped copies, so the groups land on them)
@@ -341,7 +389,7 @@ function depthAt(spec) {
   return x => { let s = o.secs[0]; for (const q of o.secs) if (x >= q.from * 30 - 1) s = q;
     return s.hazards3d !== false && /depth/.test([].concat(s.effects || []).join(" ")); };
 }
-module.exports = { TEX_W, TEX_G0, TEX_COL, TEX_ROW, TEX_CHESS, TEXG, pass, apply, normalise, indicators, depthAt };
+module.exports = { LOD_MAX, LOD_NOTE, passAt, TEX_W, TEX_G0, TEX_COL, TEX_ROW, TEX_CHESS, TEXG, pass, apply, normalise, indicators, depthAt };
 if (require.main === module) {
   const a = process.argv.slice(2), opt = n => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : null; };
   if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(0); }
