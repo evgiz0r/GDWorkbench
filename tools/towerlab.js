@@ -137,9 +137,15 @@ function make(o = {}) {
     // Evgeni 2026-12-08: "Full skip ... fully block top bot with structures. In the tower"). Now tools/towerseal.js: each band
     // edge kept on its own, then every lazy slide (tools/slides.js) closed by a hung / standing block column, a roof spike where
     // there is no room for one; the new blocks dressed like their neighbours
-    const TSL = require("./towerseal.js"), SS = TSL.seal({ header: L.header, objects: L.objects }, events, faces ? { tierAt: y => FACE_GEN_TIERS[Math.max(0, Math.min(FACE_GEN_TIERS.length - 1, Math.floor(y / (z.pitch * 30))))] } : { bands: true, rounds: 0, spikes: false });
-    if (SS.objects && SS.left) { L.objects.length = 0; L.objects.push(...SS.objects); const nd = faces ? TSL.dress({ header: L.header, objects: L.objects }, SS.added) : 0;
-      for (const l of SS.log) console.log("  seal: " + l); console.log(`  sealed flying stretches: ${SS.added.length} blocks / spikes (+${nd} deco), ${SS.left.length} lazy slide(s) left`); }
+    // 2026-12-09: passes until no slide is left or a pass closes none (GDLM 111: one pass left 6 slides and a way out at 33.8 s,
+    // the --slides-only passes after it 4 then 2; each ~2 min)
+    const TSL = require("./towerseal.js"); let prevLeft = Infinity;
+    for (let pass = 0; pass < (faces ? 4 : 1); pass++) {
+      const SS = TSL.seal({ header: L.header, objects: L.objects }, events, faces ? { tierAt: y => FACE_GEN_TIERS[Math.max(0, Math.min(FACE_GEN_TIERS.length - 1, Math.floor(y / (z.pitch * 30))))] } : { bands: true, rounds: 0, spikes: false });
+      if (!(SS.objects && SS.left)) break;
+      L.objects.length = 0; L.objects.push(...SS.objects); const nd = faces ? TSL.dress({ header: L.header, objects: L.objects }, SS.added) : 0;
+      for (const l of SS.log) console.log("  seal: " + l); console.log(`  sealed flying stretches (pass ${pass + 1}): ${SS.added.length} blocks / spikes (+${nd} deco), ${SS.left.length} lazy slide(s) left`);
+      if (!SS.left.length || SS.left.length >= prevLeft || !SS.added.length) break; prevLeft = SS.left.length; }
     w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events);
     const where = r => { const [X, Y] = GD.worldXY(r.path[r.path.length - 1]); return `${r.why} at x ${Math.round(X)} y ${Math.round(Y)} (${((r.path.length - 1) / 240).toFixed(2)} s)`; };
     if (!r.done || r.dead) console.log("  !! sealing kills the route: " + where(r));
@@ -327,6 +333,12 @@ function main(argv = process.argv.slice(2)) {
   // "that saw in the ufo its too hard" -- 38 units of room, the ship's rule at the floor's tier had passed it)
   if (side === "faces") { const SR = require("./shiproom.js"), q = SR.check(OUT, s => FACE_GEN_TIERS[Math.max(0, Math.min(4, Math.floor(s.cy / (M.z.pitch * 30))))]);
     console.log(q ? `saw room (${q.from}): ${q.list.length} saws passed in flight, ${q.bad.length} too tight` + q.bad.map(b => `\n  !! block ${b.x} (${b.t} s, ${b.mode}): ${b.room} < ${b.rule}`).join("") : "saw room: no route"); }
+  // GD's 40k object cap (GDLM 111 came out at 87.9k): towerdeco keeps its deco in a budget; last, tools/thin.js takes out the deco
+  // never in view along the route and the block insides nothing can reach, then tools/levelbudget.js says if it fits
+  if (side === "faces") { const io = require("./io.js"), TH = require("./thin.js"), R = io.readGdlvl(OUT), ev = TH.eventsOf(OUT);
+    const t = TH.thin(R, ev); io.writeGdlvl(OUT, R.rec, R.level); console.log(t.note);
+    const LB = require("./levelbudget.js"), n = R.level.objects.length;
+    console.log(n > LB.MARGIN_OBJ ? `!! objects: ${n}, over the ${LB.MARGIN_OBJ} mark (GD caps a level at ${LB.HIGH_OBJ}): lower towerdeco's budget` : `objects: ${n} (under ${LB.MARGIN_OBJ})`); }
 
 }
 module.exports = { make, main };

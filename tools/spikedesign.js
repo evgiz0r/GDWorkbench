@@ -121,6 +121,12 @@ const D = {
   // blocks carry depth; tools/hazard3d.js flags a flat hazard on a 3D section
   prism: { kind: "spike", src: "the spike as a prism: its shape swept back up-right by the block depth (7), lit far rim, dark side", parts: c => prismParts(c), faces: (h, c, size) => prismFaces(h, c, size, 7) },
   prismlong: { kind: "spike", src: "the prism with the long depth (14) of 'long depth' blocks", parts: c => prismParts(c), faces: (h, c, size) => prismFaces(h, c, size, 14) },
+  // the same pyramids with only what shows (structdeco's detail level 3+, an object budget): faces and edge lines that lie
+  // wholly behind the front face (or the back face behind the sides) are left out -- ~6 objects a spike instead of 11
+  prismlite: { kind: "spike", src: "the prism, only its parts that show outside the front face (an object budget)", parts: c => prismParts(c), faces: (h, c, size) => prismFaces(h, c, size, 7, true) },
+  prismlonglite: { kind: "spike", src: "prismlong, only its parts that show (an object budget)", parts: c => prismParts(c), faces: (h, c, size) => prismFaces(h, c, size, 14, true) },
+  prismmin: { kind: "spike", src: "the prism's side faces that show, no lit edges (the tightest object budget that keeps 3D)", parts: c => prismParts(c), faces: (h, c, size) => prismFaces(h, c, size, 7, 2) },
+  prismlongmin: { kind: "spike", src: "prismlong's side faces that show, no lit edges", parts: c => prismParts(c), faces: (h, c, size) => prismFaces(h, c, size, 14, 2) },
   disc: { kind: "saw", src: "the saw as a thick disc: wheels swept back up-right by the block depth (7), lit far rim, dark side", parts: c => discParts(c), faces: (h, c, size) => discFaces(h, c, size, 7) },
   disclong: { kind: "saw", src: "the disc with the long depth (14)", parts: c => discParts(c), faces: (h, c, size) => discFaces(h, c, size, 14) },
   // MORE VARIANCE AND TEXTURE (Evgeni 2026-12-03: "we need more variance in the spikes. more small small spikes on the side,
@@ -202,19 +208,31 @@ const SIDE_HSV = ["0a1a0.55a0a0", "0a1a0.8a0a0"];   // the face away from the li
 // solid has a marked silhouette against any background. World coordinates, so flips and turns come out right.
 function barObj(A, B, w, o) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
   return K.obj(211, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, { ch: o.ch, z: o.z, zo: o.zo, sx: +((L + w) / 30).toFixed(3), sy: +(w / 30).toFixed(3), rot: +((-Math.atan2(B[1] - A[1], B[0] - A[0]) * 180 / Math.PI + 360) % 360).toFixed(2), hsv: o.hsv }); }
-function prismFaces(h, c, size, d) {
+// is a point inside triangle t (with a margin m inward)
+function inTri(P, t, m = 0) { const [a, b, c] = t, s = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  const o = Math.sign(s(a, b, c)) || 1, d1 = s(a, b, P) * o, d2 = s(b, c, P) * o, d3 = s(c, a, P) * o;
+  const L = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return d1 / L(a, b) >= m && d2 / L(b, c) >= m && d3 / L(c, a) >= m; }
+const triSamples = t => { const out = []; for (let i = 0; i <= 6; i++) for (let j = 0; i + j <= 6; j++) { const k = 6 - i - j; out.push([(t[0][0] * i + t[1][0] * j + t[2][0] * k) / 6, (t[0][1] * i + t[1][1] * j + t[2][1] * k) / 6]); } return out; };
+function prismFaces(h, c, size, d, lite) {
   const dd = d * 1.6 * Math.max(0.6, size), z = (h.props || {})[24] === "3" ? 3 : 1;
   const [A, B, T] = [[-1, -1], [1, -1], [0, 1]].map(q => toWorld(h, q[0], q[1], size)), A2 = [A[0] + dd, A[1] + dd], B2 = [B[0] + dd, B[1] + dd];
   const out = [], cx = (A[0] + B[0] + T[0]) / 3, cy = (A[1] + B[1] + T[1]) / 3;
   // faces back to front: the back face, then the two sides; a face's shade from its base edge's outward normal against the light
   const faces = [[A2, B2, T], [A, A2, T], [B, B2, T]];
-  faces.forEach((f, i) => { const mx = (f[0][0] + f[1][0]) / 2 - cx, my = (f[0][1] + f[1][1]) / 2 - cy, n = Math.hypot(mx, my) || 1;
+  const front = [A, B, T], shows = (pts, cover) => pts.some(P => !cover.some(t => inTri(P, t, -0.5)));
+  // h._held = the square its base stands on ([x0, y0, x1, y1]: a block drawn over the hazard's layer, or GD's ground): what
+  // lies inside it never shows either (tools/structdeco.js sets it; a hanging spike's faces go up into its ceiling block)
+  const Hd = lite && h._held, held = Hd ? [[[Hd[0], Hd[1]], [Hd[2], Hd[1]], [Hd[2], Hd[3]]], [[Hd[0], Hd[1]], [Hd[2], Hd[3]], [Hd[0], Hd[3]]]] : [];
+  const keep = faces.map((f, i) => !lite || shows(triSamples(f), (i === 0 ? [front, faces[1], faces[2]] : [front]).concat(held)));
+  faces.forEach((f, i) => { if (!keep[i]) return; const mx = (f[0][0] + f[1][0]) / 2 - cx, my = (f[0][1] + f[1][1]) / 2 - cy, n = Math.hypot(mx, my) || 1;
     const lit = (-mx + my) / n / Math.SQRT2;   // light from the top left
     const v = i === 0 ? 0.35 : Math.max(0.4, Math.min(0.85, 0.62 + 0.25 * lit));
     out.push(...triObjs(f, { ch: c.inner, z, zo: -4 + i, hsv: "0a1a" + v.toFixed(2) + "a0a0" })); });
   // every edge as a lit line in the hazard's own colour, behind the front face (which hides the part inside it)
   const w = 1.6 * Math.max(0.7, size);
-  for (const [P, Q] of [[T, A2], [T, B2], [A, A2], [B, B2], [A2, B2]]) out.push(barObj(P, Q, w, { ch: c.line, z, zo: -1 }));
+  for (const [P, Q] of lite === 2 ? [] : [[T, A2], [T, B2], [A, A2], [B, B2], [A2, B2]]) {
+    if (lite && ![0.15, 0.35, 0.5, 0.65, 0.85].some(f => { const X = [P[0] + (Q[0] - P[0]) * f, P[1] + (Q[1] - P[1]) * f]; return ![front].concat(held).some(t => inTri(X, t, -0.5)); })) continue;
+    out.push(barObj(P, Q, w, { ch: c.line, z, zo: -1 })); }
   for (const o of out) { delete o.props[155]; o._part = { front: false, rel: 1, of: h, l: { face: true } }; }
   return out;
 }
@@ -311,9 +329,15 @@ const DESIGNS = D;
 // small set -- that design and two others of its kind, picked by the section's seed -- and pickFor() gives each hazard one of
 // them by its place, the same one along a row of touching spikes (a 3-block cell), so a triple spike stays one design
 const MIX = { spike: ["thorns", "flame", "spires", "vase", "totem", "snake", "grain"], saw: ["donut", "swirlspin", "slashspin", "swirl", "slash", "sawforge"] };
-function mix(base, kind, seed) {
+// how many objects a design puts on one hazard (a plain upright spike / saw), cached: structdeco's budget keeps costly ones out
+const COST = {};
+function cost(name, kind = "spike") { const k = kind + ":" + name; if (COST[k] == null) { const C = {}; ROLES.forEach((r, i) => { C[r] = 900 + i; });
+  try { COST[k] = strip(dress({ id: kind === "saw" ? 1705 : 8, x: 100, y: 45, rot: 0, flipX: false, flipY: false, props: {} }, name, C)).length; } catch (e) { COST[k] = 99; } }
+  return COST[k]; }
+// mix(base, kind, seed, maxCost): the base and two others by the seed; maxCost leaves designs costlier than that out of the pool
+function mix(base, kind, seed, maxCost) {
   if (Array.isArray(base)) return base; if (!base) return [];
-  const pool = MIX[kind].filter(n => n !== base), out = [base];
+  const pool = MIX[kind].filter(n => n !== base && (!maxCost || cost(n, kind) <= maxCost)), out = [base];
   let r = Math.abs(seed * 7919 + 13) % 997;
   while (out.length < 3 && pool.length) { r = (r * 31 + 17) % 997; out.push(pool.splice(r % pool.length, 1)[0]); }
   return out;
@@ -486,4 +510,4 @@ function catSize(id) {
   return CAT[id] || 1;
 }
 if (require.main === module) main();
-module.exports = { MIX, mix, pickFor, sizeOf, spin, hideBodies, partsOf, DESIGNS, CH, ROLES, palette, ICE, FIRE, dress, dressAll, check, strip, kindOf, gallery };
+module.exports = { cost, MIX, mix, pickFor, sizeOf, spin, hideBodies, partsOf, DESIGNS, CH, ROLES, palette, ICE, FIRE, dress, dressAll, check, strip, kindOf, gallery };

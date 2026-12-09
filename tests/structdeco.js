@@ -47,3 +47,13 @@ console.log("structdeco: ok");
   assert(BD.check(BP.fire, { bg: [92, 24, 22], ground: [10, 2, 2] }).length, "a sky in the blocks' own colour fails");
   console.log("structdeco themes: ok");
 }
+// THE OBJECT BUDGET (GD's 40k cap; GDLM 111): every detail level draws no more than the one before, a budget picks the first
+// level that fits, and level 5+ still covers a big structure's inside (tools/thin.js hollows the blocks under it)
+{ const counts = []; for (let lod = 0; lod <= SD.LOD_MAX; lod++) counts.push(SD.passAt({ header: level.header, objects: objs.map(o => JSON.parse(JSON.stringify(o))) }, null, { sections: [{ from: 0, theme: "temple" }], holders: false }, {}, lod).objects.length);
+  for (let i = 1; i < counts.length; i++) assert(counts[i] <= counts[i - 1], `detail level ${i} draws more than ${i - 1}: ${counts.join(" ")}`);
+  assert(counts[SD.LOD_MAX] < counts[0] * 0.7, "the ladder saves: " + counts.join(" "));
+  const b = Math.floor((counts[2] + counts[4]) / 2), r2 = SD.pass({ header: level.header, objects: objs.map(o => JSON.parse(JSON.stringify(o))) }, null, { sections: [{ from: 0, theme: "temple" }], holders: false, budget: b }, {});
+  assert(r2.objects.length <= b && r2.lod >= 3 && r2.lod <= 4, `budget ${b}: level ${r2.lod}, ${r2.objects.length}`);
+  const r5 = SD.passAt({ header: level.header, objects: objs.map(o => JSON.parse(JSON.stringify(o))) }, null, { sections: [{ from: 0, theme: "temple" }], holders: false }, {}, 5);
+  assert(r5.objects.some(o => o.id === 211 && o.x > 60 && o.x < 180 && o.y > 30 && o.y < 90), "level 5: the inside still covered");
+  console.log("ok budget ladder " + counts.join(" ")); }
