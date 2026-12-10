@@ -1591,3 +1591,30 @@ local/stepsteer/<label>.jsonl, the generator's price against v2 on the finished 
     - A landing gap that is tight at speed: spikes A only near the gap, or a lower landing step.
     - Why the 3x cube places few clicks.
     - After that, re-fit tier_calib's step rows. Its stepcube map (easy 0.6 .. harder+ 1.6) is stale.
+- **Round 3 (2026-12-10, "continue until it is more stable"): steering on, the tiers land on the build path.**
+  - Spike runs sized from a measured table (stepgen `spikeTable(mode, speed, hold)`): for 1-6 spikes on flat ground (plus a
+    trailing half / small spike) the first and last press that clear, found once per speed by bisection. The spike action picks
+    the run whose window is nearest the tier's (0.85x of it when the steering says "harder"), and moves the press to its centre.
+    2x: 1 spike 275 ms, 2 200, 3 120, 4 41; 3x: 1 278, 3 149, 4 87, 5 20. Before it the 3x cube threw nearly every spike "loose"
+    (1-3 spikes are free at that speed) and placed few clicks. `design.spikeFit: false` = the old 1-3 random.
+  - From harder (by the tier asked, `HI()`) a spike jump must be bounded on both sides (`TL2`, cube / robot), the fitted spike is
+    weighted up while under target (`SPIKE_UP`), and the mean gap is never under 0.5 s (a cube's airtime + landing at any speed).
+  - The price's time base (`PAD`, 16 columns; `STRAIN.t0` from the piece's start): the generator's price had been 1.37x v2 on the
+    finished piece, now ~1.05-1.2x.
+  - Steering is ON by default (`design.strain`; ufo and `GDLM_STEPSTEER=0` off), and its target is the tier ASKED, not the
+    calibrated d (`design.targetBy: "d"` = the old way). A column where no action meets the steering's "tighter" is tried once
+    more without that pull (`EASED`; a spider at insane+ placed 2 clicks and stopped). `design.easeRetry: false` = off.
+  - The speed reaches the level: typebuild sets a step cube / robot section's speed to stepgen `tierSpeed(mode, tier)` when that
+    is faster than the feel's (`brief.stepSpeed: false` = off), and tools/layoutstats.js passes it too. Both had passed 1x, which
+    switched the speed off in every build and in the tiercalib sweep.
+  - The step rows of knowledge/tier_calib.json are set by hand from **`tools/stepasked.js --around 0.3`** (the build path: tier by
+    name, its speed and knobs, d swept round the row, 3 seeds; `--sum` prints x = got / target). tiercalib's own sweep picks the
+    knob (and the speed) from d, so its step fit was 2x off; don't `fit --write` over them without rerunning stepasked.
+  - Asked vs got at the new rows, x = v2 / target (geometric mean of 3 seeds; the spread by seed in brackets):
+    - cube: normal 0.3-1.4 (a cliff between d 0.66 and 0.72; row 0.7), hard 0.6 (0.4-1.4), harder 0.7 (0.4-1.4), insane 1.0,
+      extreme 0.7 (d at its top, 1.6)
+    - ball: normal 1.0, hard 1.1, harder 0.5 (0.1-1.8), insane 0.95, extreme 1.1
+    - spider: normal 1.0, hard 0.85, harder 1.0, insane 0.95 (0.5-1.8), extreme 1.0
+    - robot: normal 1.0 (0.3-2.7), hard 0.7, harder 1.1, insane 1.2, extreme 1.0
+  - Still open: the seed spread (one seed 0.4x, the next 1.4x at the same tier: a build's best-of-N evens it, a single piece
+    does not); the extreme cube under target at d 1.6; the cube's normal cliff.

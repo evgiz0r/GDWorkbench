@@ -56,6 +56,21 @@ const MENUS = {
   ufo:    { spike: [2.0, 1.4], hops: [3.0, 3.0], orb: [0.1, 0.3], jorb: [0.3, 0.8], flip: [0.0, 0.3], jflip: [0.0, 0.6], portal: [0.0, 0.5] },
   robot:  { spike: [3.0, 2.0], gap: [0.0, 0.5], up: [1.6, 1.2], down: [1.2, 1.0], orb: [0.2, 0.4], flip: [0.0, 0.35], green: [0.0, 0.3] },
 };
+// SPIKE RUN WINDOWS (2026-12-10): for a mode, speed and hold, the presses that clear N spikes on flat ground, as [first, last]
+// columns relative to the run's first spike (measured once in the real physics, then cached), per pattern: N full spikes, then
+// a medium (m) or small (i) one pushed against them -- the steps between N and N + 1. 3x cube: 1 spike 276 ms .. 3 147 ms,
+// 4 83 ms, 5 16 ms -- the window a spike jump has comes from the run and the speed, so a tight click picks its run from this table
+const SPIKE_T = {};
+function spikeTable(mode, speedName, hd) { const key = mode + "|" + speedName + "|" + hd; if (SPIKE_T[key]) return SPIKE_T[key];
+  const P = deps(), H = 12, W = 60, k = 30, T = {};
+  const PATS = []; for (let N = 1; N <= 6; N++) PATS.push("^".repeat(N), "^".repeat(N) + "m", "^".repeat(N) + "i");   // N full spikes, then a medium / small one pushed against them (the squished triple's letters)
+  for (const pat of PATS) { const N = pat; const g = Array.from({ length: H }, () => Array(W).fill(".")); for (let c = 0; c < W; c++) g[H - 1][c] = "#"; for (let i = 0; i < pat.length; i++) g[H - 2][k + i] = pat[i];
+    const map = g.map(l => l.join("")), ok = p => PR.replay({ map, mode, presses: [hd ? [+p.toFixed(3), +(p + hd).toFixed(3)] : +p.toFixed(3)], speedName }, P, { every: 2 }).ok;
+    let a = null; for (let p = k - 9; p <= k + 1; p += 0.25) if (ok(p)) { a = p; break; } if (a == null) { T[N] = null; continue; }
+    let lo = a - 0.25, hi = a; while (hi - lo > 0.02) { const m = (lo + hi) / 2; if (ok(m)) hi = m; else lo = m; } const first = hi;
+    let b = a; while (b + 0.25 <= k + 2 && ok(b + 0.25)) b += 0.25; lo = b; hi = b + 0.25; while (hi - lo > 0.02) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; }
+    T[N] = [+(first - k).toFixed(3), +(lo - k).toFixed(3)]; }
+  return (SPIKE_T[key] = T); }
 // press start / end: a press is a column (a tap) or [press, release] (a robot's hold)
 const ps = q => Array.isArray(q) ? q[0] : q, pe = q => Array.isArray(q) ? q[1] : q;
 const FALL = [0.25, 0.4];   // between two clicks the platform walks off a row or two down (no click), this often
@@ -110,6 +125,9 @@ function stepcube(o) {
   // the tier AS ASKED (the knob: a tier by name before tier_calib moves it, or sectiongen's knobTier): gravity and the speed go by
   // it, as orbs and blockers do -- the calibrated d of an easy cube is 0.6, which let gravity into easy pieces (2026-12-10)
   const KD = () => SEGS.length ? d : o.knobD != null ? o.knobD : o.tier0 != null ? o.tier0 : d;
+  // the harder+ rules (the v2-derived floor, two-sided spike jumps, the fitted spike weighted up) go by the tier AS ASKED, as the
+  // speed does: tier_calib moves a "harder" step cube to d 0.89, and with the rules on d they switched off while it ran at 2x
+  const HI = () => KD() >= 1 - 1e-9;
   const SPB = { "0.5x": 8.372, "1x": 10.386, "2x": 12.914, "3x": 15.6 };
   const SPN = o.speedName || (o.speed ? Object.keys(SPB).reduce((b, k) => Math.abs(SPB[k] / SPB["1x"] - o.speed) < Math.abs(SPB[b] / SPB["1x"] - o.speed) ? k : b, "1x")
     : (M === "cube" || M === "robot") && (o.design || {}).speed !== false ? (KD() >= 1.4 - 1e-9 ? "3x" : KD() >= 1 - 1e-9 ? "2x" : "1x") : "1x");
@@ -123,11 +141,13 @@ function stepcube(o) {
   // tier's target at this pace -- slip + timing (-lg10 erf(w / 2 / (25 sqrt 2)) x MODE_K) = target a second x the mean gap -- when it
   // is tighter than the 0.75 x floor (~110 ms at harder, ~90 at extreme; never under 45 ms, so no route-bug windows)
   const needMs = () => { const r = tgtRate(); if (!r) return Infinity; const k = M === "robot" ? 1.5 : 1;
-    const gap = mixd(0.85, 0.42) * (1 - 0.45 * Math.max(0, Math.min(0.6, d - 1)) / 0.6) / style.pace(0) / (DS.pace || 1);
+    // the mean gap: the pace's, but never under a cube jump's airtime + its landing (~0.5 s at any speed: measured 2026-12-10, a 3x
+    // cube piece pressed every 0.5 s whatever the pace asked, so the old 0.23 s asked windows twice too loose)
+    const gap = Math.max(0.5, mixd(0.85, 0.42) * (1 - 0.45 * Math.max(0, Math.min(0.6, d - 1)) / 0.6) / style.pace(0) / (DS.pace || 1));
     const c = (r / STRAIN_K * gap - 0.0011) / k; if (c <= 0) return Infinity; const e = Math.pow(10, -c);
     let lo = 1, hi = 600; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (erf(m / 2 / (SIGMA * Math.SQRT2)) < e) lo = m; else hi = m; }
     return Math.max(45, hi); };
-  const winMs = () => (M === "cube" || M === "robot") && d >= 1 - 1e-9 && DS.need !== false ? Math.min(winMs0(), needMs()) : winMs0();
+  const winMs = () => (M === "cube" || M === "robot") && HI() && DS.need !== false ? Math.min(winMs0(), needMs()) : winMs0();
   const winMs0 = () => { if (d <= 0) return 300; for (let i = 1; i < WMS.length; i++) if (d <= WMS[i][0]) { const [a, x] = WMS[i - 1], [b, y] = WMS[i]; return x + (y - x) * (d - a) / (b - a); } return 100; };
   const delta = () => DS.delta != null ? DS.delta : 0.375 * winMs() / 1000 * CPS;
   // past harder (d 1 .. 1.6) the pace keeps rising (to 0.55 x at 1.6: difficulty as density x tightness, the way rhythm games
@@ -139,7 +159,7 @@ function stepcube(o) {
   // by +-tightL() has to fail on at least one side (window under 2 x tightL). design.tight = that share (0 = off).
   // from harder up (2026-12-10, the v2-derived floor) the tight bound follows the floor: the window under ~1.3 x winMs
   // (ground clicks only: an orb / dash keeps the older bound, as it keeps 0.6 x the floor)
-  const tightL = air => !air && (M === "cube" || M === "robot") && d >= 1 - 1e-9 && DS.need !== false ? Math.max(1.3 * delta(), 0.65 * winMs() / 1000 * CPS)
+  const tightL = air => !air && (M === "cube" || M === "robot") && HI() && DS.need !== false ? Math.max(1.3 * delta(), 0.65 * winMs() / 1000 * CPS)
     : Math.max(1.3 * delta(), 1.6 - 0.9 * Math.max(0, Math.min(0.9, d - 0.7)) / 0.9);   // columns: +-154 ms at hard .. +-67 ms at 1.6
   // the "no free click" shift: half the tier's target window (winMs is 0.75 x it), columns; under normal none. design.free: false = off
   // (not the spider yet: its swipes land wherever the next surface is, so no shift dies and from 1.3 up no piece placed at all;
@@ -154,19 +174,29 @@ function stepcube(o) {
   // second x 85) between the tiers' d (TIERN), x STRAIN_K (this cost is timing only, no slips). OFF by default (design.strain:
   // true = on): measured 2026-12-09 against v2 on 32 pieces, this cheap window (the press moved with the rest fixed, alive only)
   // and v2's (lib/windows.js, the human window) differ 0.1x .. 50x, so it steered the wrong way. Since the second try the price IS
-  // v2 (measure() below; 0.8-1.4x of v2 on the finished piece, tools/stepsteer.js). Still off by default: the per-click floor keeps
-  // cube / robot far under v2's harder+ targets whatever the steering does (knowledge/section_types.md, waiting on Evgeni's pick).
+  // v2 (measure() below; 0.8-1.4x of v2 on the finished piece, tools/stepsteer.js). ON by default since 2026-12-10 (round 3 in
+  // knowledge/section_types.md): with speed, the fitted spike runs and the time base it reaches the target for cube up to insane.
   const SIGMA = 25, STRAIN_K = 1;
   const TGT = (() => { try { return require("../knowledge/tier_calib.json").target; } catch (e) { return null; } })();
   const tgtRate = () => { if (!TGT) return null; const T = Object.entries(TIERN).sort((p, q) => p[1] - q[1]); let lo = T[0], hi = T[T.length - 1];
-    for (let i = 1; i < T.length; i++) if (d <= T[i][1]) { lo = T[i - 1]; hi = T[i]; break; }
-    const f = hi[1] > lo[1] ? Math.max(0, Math.min(1, (d - lo[1]) / (hi[1] - lo[1]))) : 0, a = Math.log(TGT[lo[0]]), b = Math.log(TGT[hi[0]]);
+    const dk = DS.targetBy === "d" ? d : KD();   // the target is the tier ASKED (2026-12-10: on the calibrated d it aimed a "harder" cube between hard and harder)
+    for (let i = 1; i < T.length; i++) if (dk <= T[i][1]) { lo = T[i - 1]; hi = T[i]; break; }
+    const f = hi[1] > lo[1] ? Math.max(0, Math.min(1, (dk - lo[1]) / (hi[1] - lo[1]))) : 0, a = Math.log(TGT[lo[0]]), b = Math.log(TGT[hi[0]]);
     return Math.exp(a + (b - a) * f) / 85 * STRAIN_K; };
   const erf = x => { const t = 1 / (1 + 0.3275911 * x); return 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); };
   const costOf = ms => -Math.log(Math.max(1e-6, erf(ms / 2 / (SIGMA * Math.SQRT2))));
   const STRAIN = { cost: 0, t0: null, wins: [], ms: 0 };
-  const steer = () => { if (DS.strain !== true || STRAIN.t0 == null) return 0; const tg = tgtRate(); if (!tg) return 0;
-    const el = Math.max(1.5, (xNow() - STRAIN.t0) / CPS), r = STRAIN.cost / el; return r < 0.8 * tg ? 1 : r > 1.25 * tg ? -1 : 0; };
+  // the price's time base as v2 measures a piece in a level (tools/stepsteer.js v2Of, like layoutstats / tiercalib): the mode
+  // stretch also holds the way in and out, ~16 columns more than the clicks (2026-12-10: with the base from the first click the
+  // price read 1.37x v2 and the steering let off at ~0.6x target). design.strainPad = columns
+  const PAD = () => DS.strainPad != null ? DS.strainPad : 16;
+  const SPIKE_UP = () => DS.spikeUp !== false && (M === "cube" || M === "robot") && HI() && steer() > 0;
+  // ON BY DEFAULT since 2026-12-10 (cube / robot / ball / spider; the UFO is shelved): the price is v2's, and with the spike runs
+  // sized by spikeTable and the time base fixed the cube reaches its tiers (knowledge/section_types.md "Round 3"). design.strain:
+  // false (or GDLM_STEPSTEER=0) = off, "measure" = price without steering
+  const STRAIN_ON = () => DS.strain != null ? DS.strain : M !== "ufo" && !(typeof process !== "undefined" && process.env && process.env.GDLM_STEPSTEER === "0");
+  const steer = () => { if (STRAIN_ON() !== true || STRAIN.t0 == null) return 0; const tg = tgtRate(); if (!tg) return 0;
+    const el = Math.max(1.5, (xNow() - STRAIN.t0 + PAD()) / CPS), r = STRAIN.cost / el; return r < 0.8 * tg ? 1 : r > 1.25 * tg ? -1 : 0; };
   let xNow = () => 0;
   const P = deps();
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -177,7 +207,7 @@ function stepcube(o) {
   let ud = false, h = C.entry(0, Math.min(4, HMAX)), cur = { a: 0, b: null, h, ud: false }, land = 0;
   const act = (rl, u) => u ? H - 1 - rl : rl;                    // local row -> actual
   const loc = (y, u) => u ? H - 1 - y : y;                       // actual path row -> local
-  const mir = (ch, u) => u ? ({ "^": "v", v: "^" }[ch] || ch) : ch;
+  const mir = (ch, u) => u ? ({ "^": "v", v: "^", i: "j", j: "i", m: "n", n: "m" }[ch] || ch) : ch;
 
   // the map: built pillars, `extra` pillars / items of a candidate, everything past `open` (not built yet) a pit to both sides
   function render(extra = {}, open = null, end = W) {
@@ -275,11 +305,17 @@ function stepcube(o) {
 
   // try one action at press column p; returns a plan {pillar, items, side, presses, newUd, land, a} or null
   let x0late = false;
+  let EASED = false;   // a column where no tight action placed: tried again with the steering's pull off (see the action loop)
   function attempt(a, p, rep) {
     // an orb / dash click is hit in the air on something that passes by: its floor is 0.6 x the ground press's (a ball orb at
     // harder could not keep the full +-62 ms and orbs vanished from the ball, 2026-12-09)
     const DL = (/^j|orb|dash/.test(a) ? 0.6 : 1) * delta();
-    const n0 = presses.slice(), u = ud, keep = (q) => q, TL = (st => st > 0 ? tightL(/^j|orb|dash/.test(a)) : st < 0 ? null : R.chance(tightShare()) ? tightL(/^j|orb|dash/.test(a)) : null)(steer());
+    const n0 = presses.slice(), u = ud, keep = (q) => q, ST0 = EASED ? 0 : steer(), TL = (st => st > 0 ? tightL(/^j|orb|dash/.test(a)) : st < 0 ? null : R.chance(tightShare()) ? tightL(/^j|orb|dash/.test(a)) : null)(ST0);
+    // TWO-SIDED when the piece is under its target (steer > 0) from harder up, cube / robot spike jumps: moved by +-TL it must die
+    // BOTH ways (2026-12-10: "one side" let a jump with a 250 ms window through as tight -- the press near one edge, the other
+    // side wide open -- and v2 prices it at 0.001). Spike runs sized by spikeTable are two-sided by construction; steps, drops
+    // and orbs can't be (asked of them, the robot placed 3 clicks a piece). design.tight2: false = one side, tight2All = all actions
+    const TL2 = ST0 > 0 && HI() && (M === "cube" || M === "robot") && (a === "spike" || DS.tight2All) && DS.tight2 !== false ? 2 : 1;
     const sideFor = (from, to, s) => { const S = {}; for (let c = Math.max(0, from); c < Math.min(W, to); c++) S[c] = s; return S; };
     // check: the plan clears to `upto`, lands; each new press moved by +-DELTA still lands; the run without the last press dies
     const check = (ex, pr, upto, lx, hl, uN) => {
@@ -293,7 +329,7 @@ function stepcube(o) {
       // tight: the press moved by +-TL must fail on one side at least (the window is the tier's, not wide open)
       if (TL != null) for (let i = n0.length; i < pr.length; i++) { let fails = 0;
         for (const dl of [-TL, TL]) { const q = pr.slice(); q[i] = mv(q[i], dl, 0); if (FW(i)) q[i + 1] = mv(q[i + 1], dl, 0); const r5 = run(map, q); if (!alive(r5, upto) || landed(r5, lx, hl, uN) == null) fails++; }
-        if (!fails) return why("loose " + i); }
+        if (fails < TL2) return why("loose " + i); }
       // NO FREE CLICK (Evgeni 2026-12-02/03, g065 / g072 / g074: "free click", "free timing"), built in from the start (2026-12-09)
       // instead of sectiongen's tightening pass after the piece (which added up to 11 hazards to a ball piece the generator had
       // priced): from normal up, each new tap moved half the tier's target window either way must die (early = held from the
@@ -311,11 +347,24 @@ function stepcube(o) {
       for (let i = n0.length; i < pr.length; i++) { const r3 = run(map, pr.filter((_, k) => k !== i)); if (M === "ufo" ? r3.ok || (alive(r3, upto) && landed(r3, lx, hl, uN) != null) : alive(r3, upto)) return why("press " + i + " not needed"); }   // every new press needed (the UFO: it may fly on a while with a click left out -- needed while it never lands)
       return { res, L }; };
     const C0 = Math.ceil(p), HOLDS = M === "robot" ? (a => d >= 1 ? a.sort((x, y) => x - y + (R() - 0.5) * 0.8) : a)(shuffle([0.4, 1.1, 1.8, 2.5].filter(x => !DS.hold || (x >= DS.hold[0] && x <= DS.hold[1])))) : [0], P1 = hd => hd ? [+p.toFixed(3), +(p + hd).toFixed(3)] : +p.toFixed(3);
-    if (a === "spike") for (const hd of HOLDS) { const N = rep && rep.n || 1 + R.int(0, d >= 0.6 ? 2 : 1);
-      for (const k of shuffle([1, 2, 3].map(x => C0 + x - (N > 2 ? 1 : 0)))) {
-        const it = []; for (let i = 0; i < N; i++) it.push([k + i, act(h + 1, u), mir("^", u)]);
-        const end = k + N + 4, ex = { items: it, pillars: [{ a: cur.a, b: end + 1, h, ud: u }] }, pr = n0.concat([P1(hd)]);
-        const ok = check(ex, pr, k + N + 1.5, k + N, h, u); if (ok) return { items: it, presses: pr, land: ok.L, h, newUd: u, edge: null, n: N, k: k - C0 }; } }
+    // A TIGHT SPIKE JUMP SIZED BY THE JUMP (2026-12-10): at 2x / 3x a cube jump spans 6-9 columns, so 1-3 spikes leave it free
+    // (its window in ms grows with speed: the airtime less the spikes' width over the speed) and "loose" threw nearly every spike
+    // action at 3x (the few-clicks question). When the click must be tight (TL), the spike run is measured from this press's own
+    // flat jump: the run whose window (measured once per speed, tools/stepgen.js spikeTable) is nearest the tier's, the
+    // press at its middle, so the window comes out of the geometry, not 1-3 spikes drawn by chance. design.spikeFit: false = off
+    const runsOf = hd => { if (rep && rep.pat) { const T = spikeTable(M, SPN, hd); if (T[rep.pat]) return [{ pat: rep.pat, n: rep.pat.length, m: -(T[rep.pat][0] + T[rep.pat][1]) / 2 }]; }   // a motif repeats the same run
+      if (rep && rep.n) return [rep.n]; const N0 = 1 + R.int(0, d >= 0.6 ? 2 : 1); if (TL == null || DS.spikeFit === false) return [N0];
+      const T = spikeTable(M, SPN, hd), want = winMs() / 1000 * CPS * (ST0 > 0 ? 0.85 : 1), lo = 2 * DL;   // under target: the tighter run   // columns: the tier's window; the +-delta check's least
+      const fit = Object.keys(T).filter(n => T[n] && T[n][1] - T[n][0] >= lo).sort((x, y) => Math.abs(T[x][1] - T[x][0] - want) - Math.abs(T[y][1] - T[y][0] - want));
+      return fit.length ? fit.slice(0, 3).map(pat => ({ pat, n: pat.length, m: -(T[pat][0] + T[pat][1]) / 2 })) : [N0]; };
+    if (a === "spike") for (const hd of HOLDS) for (const NN of runsOf(hd)) { const N = NN.n || NN;
+      // a fitted run sits under the middle of the measured arc (its first spike round mid - N / 2), else 1-3 columns after the press
+      // and the press moves later by under a column so the run is centred under it (cells are whole columns; at 3x one is 64 ms)
+      const KS = NN.m != null ? [0, 1].map(x => Math.ceil(p + NN.m) + x) : shuffle([1, 2, 3]).map(x => C0 + x - (N > 2 ? 1 : 0));
+      for (const k of KS) { const pk = NN.m != null ? +(k - NN.m).toFixed(3) : p; if (pk < p - 0.05 || k <= pk) continue;
+        const it = []; for (let i = 0; i < N; i++) it.push([k + i, act(h + 1, u), mir(NN.pat ? NN.pat[i] : "^", u)]);
+        const end = k + N + 4, ex = { items: it, pillars: [{ a: cur.a, b: end + 1, h, ud: u }] }, pr = n0.concat([hd ? [pk, +(pk + hd).toFixed(3)] : pk]);
+        const ok = check(ex, pr, k + N + 1.5, k + N, h, u); if (ok) return { items: it, presses: pr, land: ok.L, h, newUd: u, edge: null, n: N, k: k - C0, pat: NN.pat }; } }
     if (a === "spike") return null;
     if (a === "gap") for (const hd of HOLDS) for (const G of d >= 1 ? [2, 3, 4] : [3, 4]) { const N2 = 1 + R.int(0, d >= 1 ? 2 : 1);   // the narrowest gap that keeps the floor
       // where this press lands on flat ground: the gap is put round that column, the first spikes fill the way up to it
@@ -517,7 +566,7 @@ function stepcube(o) {
   // presses and every press whose look-ahead reaches the new geometry (REACH ticks), since a later saw can narrow an earlier window.
   const DF = (() => { try { return require("../lib/difficulty.js"); } catch (e) { return null; } })();
   const PRICE = [], REACH = DF ? DF.DIFF.MAX_SHIFT + 2 * DF.DIFF.HORIZON : 0;
-  function measure(n0, from) { if (!DS.strain || !presses.length || !DF) return; const tM = Date.now();
+  function measure(n0, from) { if (!STRAIN_ON() || !presses.length || !DF) return; const tM = Date.now();
     const map = render({}, Math.ceil(land) + 1), r = PR.replay({ map, mode: M, presses, speedName: SPN }, P, { raw: true, every: 8 });
     if (!r.world) return;
     const ev = []; for (const e of r.events) if (typeof e === "number") ev.push({ tick: e, type: "press" }, { tick: e + 1, type: "release" }); else ev.push(e);
@@ -530,14 +579,19 @@ function stepcube(o) {
     for (const a of d.actions) { if (a.v2 == null) continue; let i = pt.length - 1; while (i > 0 && pt[i] > a.tick) i--; if (redo[i]) PRICE[i] += a.v2; }
     if (process.env.STRAINDBG) console.error('M', n0, from && from.toFixed(2), 'land', land.toFixed(2), 'redo', redo.map(b=>b?1:0).join(''), PRICE.map(c=>(c||0).toFixed(3)).join(' '), '| wins', d.actions.map(a=>a.type[0]+Math.round(a.ms)).join(' '));
     STRAIN.cost = PRICE.reduce((s, c) => s + (c || 0), 0); STRAIN.wins = d.actions.map(a => Math.round(a.ms));
-    if (STRAIN.t0 == null) STRAIN.t0 = ps(presses[0]) - 1;
+    // the time base from the piece's start (2026-12-10): from its first click the price read ~1.35x v2 (v2 prices the whole mode
+    // stretch), so the steering let off at ~0.7x the target
+    if (STRAIN.t0 == null) STRAIN.t0 = DS.strainFrom != null ? DS.strainFrom : 0;
     STRAIN.ms += Date.now() - tM; }
   const TRIES = {}, GOT = {}; let udFrom = 0, runN = 0, last = null, lastPl = null, x = C.onBeat(4 + R() * 1.5, 3.2), flips = 0;
   const segAt = [];
   xNow = () => x;
   while (x < W - 9) {
     setAt(x); segAt.push(seg);
-    const grav = () => DS.grav != null ? DS.grav : GRAV(KD()), wOf = a => (DS.menu && DS.menu[a] != null ? DS.menu[a] : a === "gap" ? 0 : 1);
+    const grav = () => DS.grav != null ? DS.grav : GRAV(KD()), wOf = a => (DS.menu && DS.menu[a] != null ? DS.menu[a] : a === "gap" ? 0 : 1) * (a === "spike" && SPIKE_UP() ? 2.5 : 1);
+    // UNDER TARGET, THE FITTED SPIKE JUMP WEIGHS MORE (2026-12-10): from harder up a cube / robot piece below its v2 target draws the
+    // spike jump 2.5x as often -- its run is sized to the tier's window (spikeTable); steps, orbs and dashes mostly come out free
+    // under v2 at 2x / 3x (a step-up 254 ms, a buffered orb 213 ms). design.spikeUp: false = off
     // the way out is upright: upside down near the end, only flips back
     const late = ud && x > W - 22; x0late = late;
     if (!late && !ud ? R.chance(DS.fall != null ? DS.fall : mixd(FALL[0], FALL[1])) && x - land > 4 : false) { const e = Math.ceil(land + 1.5 + R() * Math.max(0, x - land - 3.5));
@@ -562,16 +616,26 @@ function stepcube(o) {
     const pool = names.filter(a => !order.includes(a)).map(a => ({ a, w: Math.max(cnt[a] != null && cw(a) > 0 ? 0.4 : 0.001, (MN[a][0] + (MN[a][1] - MN[a][0]) * Math.min(1, d)) * wOf(a)) * cw(a) * (a === last && !mot && a !== "swipe" ? NO_REPEAT : 1) * (GRAV_ACTS.has(a) ? (cnt[a] != null && cw(a) > 0 ? 1 : ud ? Math.max(0.3, grav()) * back : grav()) : 1) }))
       .filter(q => !(q.w <= 0.001 && !(ud && GRAV_ACTS.has(q.a) && M !== "ball" && M !== "spider")));   // (a ball / spider upside down is its normal play: a swipe turns it back)
     while (pool.length) { let t = R() * pool.reduce((s, q) => s + q.w, 0), i = 0; for (; i < pool.length - 1; i++) { t -= pool[i].w; if (t <= 0) break; } order.push(pool.splice(i, 1)[0].a); }
-    let done = false;
+    let done = false, capped = null;
     const motifGo = mot && order.length && order[0] === last && !S.q.length, dueGo = due && order[0] === due && !S.q.length;
-    for (const a of order) { const scripted = S.q.length && a === S.q[0] && order[0] === a;
-      if (a === last && runN >= runMax && !scripted && !(a === "swipe" && !mot)) continue; const pl = attempt(a, x, a === last && (repFirst || M === "cube") && order[0] === a ? lastPl : null); TRIES[a] = (TRIES[a] || 0) + 1;
+    // a motif run at its cap is tried again last when nothing else places (2026-12-10: a harder robot placed 3 spike jumps, then
+    // no step / orb fit for the rest of the piece, so it ended with 4 presses)
+    const ord2 = order.slice();
+    // and when steering asks for tighter than any action can give here, the actions are tried once more without that pull
+    // (2026-12-10: a spider at insane+ placed 2 clicks and gave up -- no spider action is two-sided tight)
+    EASED = false;
+    for (let oi = 0; ; oi++) { if (oi >= ord2.length) { if (capped && !ord2.uncap && !mot) { ord2.push(capped); ord2.uncap = true; }   // (a motif the design asks for stays exact)
+        else if (!EASED && DS.easeRetry !== false && steer() > 0 && !S.q.length) { EASED = true; ord2.push(...order); } else break; }
+      const a = ord2[oi], scripted = S.q.length && a === S.q[0] && order[0] === a;
+      if (a === last && runN >= runMax && !scripted && !(a === "swipe" && !mot) && !ord2.uncap) { capped = a; continue; } const wasE = EASED; if (scripted) EASED = true;   // a scripted action is the designer's: placed as its tier's, not pulled tighter
+      const pl = attempt(a, x, a === last && (repFirst || M === "cube") && order[0] === a ? lastPl : null); EASED = wasE; TRIES[a] = (TRIES[a] || 0) + 1;
       if (!pl) { if (scripted) { if (++S.missed > 8) { S.skipped = (S.skipped || []).concat([S.q.shift()]); S.missed = 0; } else break; } else if (dueGo && a === due) { if (++S.dMiss <= 3) break; S.dMiss = 0; } else if (motifGo && a === last && order[0] === a) { if (++S.mMiss <= 4) break; S.mMiss = 0; } continue; }   // scripted: wait a column, no filler (in a row) GOT[a] = (GOT[a] || 0) + 1;
       if (scripted) { S.q.shift(); S.missed = 0; } S.mMiss = 0; S.dMiss = 0; const ab = a.split(":")[0]; S.n[ab] = (S.n[ab] || 0) + 1;
       runN = ab === last ? runN + 1 : 1; if (runN === 1 && mot) S.runWant = mot[0] + Math.floor(R() * (mot[1] - mot[0] + 1));
       if (pl.newUd && !ud) udFrom = x; const nPrev = presses.length; const from0 = land; commit(pl, ab); measure(nPrev, Math.min(from0, ps(pl.presses ? pl.presses[nPrev] ?? pl.presses[pl.presses.length - 1] : from0))); if (pl.newUd !== undefined && pl.flipSide) flips++; last = ab; lastPl = pl; done = true; break; }
+    EASED = false;
     const prev = presses.length ? pe(presses[presses.length - 1]) : x;
-    x = done ? onBeat(Math.max(prev + gapS() * CPS * (st => st > 0 ? 0.8 : st < 0 ? 1.25 : 1)(steer()), land + 0.9), land + 0.7) : onBeat(x + 1, x + 0.5);
+    x = done ? onBeat(Math.max(prev + gapS() * CPS * (st => st > 0 ? 0.8 : st < 0 ? 1.25 : 1)(S.q.length ? 0 : steer()), land + 0.9), land + 0.7) : onBeat(x + 1, x + 0.5);
   }
   // the rest of the piece: the platform goes on to the end; upside down still (no flip found) -> the piece fails its check
   const map = render({ pillars: [Object.assign({}, cur, { b: W })] }, null), fin = run(map, presses);
@@ -579,7 +643,7 @@ function stepcube(o) {
   const asked = Object.keys(ST).map(k => { const g = SEGS[k] || { design: o.design || {} }, D = g.design || {}, q = ST[k];
     return { seg: +k, script: D.script, scriptLeft: q.q.concat(q.skipped || []), counts: D.counts, placed: q.n, motif: D.motif }; })
     .filter(r => r.script || r.counts || r.motif);
-  return { map, mode: M, presses, speedName: SPN, speed: +SPD.toFixed(3), path: fin.path, strain: { rate: STRAIN.t0 == null ? 0 : +(STRAIN.cost / Math.max(1.5, (x - STRAIN.t0) / CPS)).toFixed(4), target: tgtRate() && +tgtRate().toFixed(4), wins: STRAIN.wins, ms: STRAIN.ms, price: PRICE.map(c => +(c || 0).toFixed(4)), err: STRAIN.err }, actions, steps, flips, ud, stepOk: !!fin.ok, asked, segments: SEGS.length ? SEGS.map((g, i) => ({ to: g.to, tier: g.tier, d: g.d, name: g.name, design: g.design })) : undefined };
+  return { map, mode: M, presses, speedName: SPN, speed: +SPD.toFixed(3), path: fin.path, strain: { rate: STRAIN.t0 == null ? 0 : +(STRAIN.cost / Math.max(1.5, (x - STRAIN.t0 + PAD()) / CPS)).toFixed(4), target: tgtRate() && +tgtRate().toFixed(4), wins: STRAIN.wins, ms: STRAIN.ms, price: PRICE.map(c => +(c || 0).toFixed(4)), err: STRAIN.err }, actions, steps, flips, ud, stepOk: !!fin.ok, asked, segments: SEGS.length ? SEGS.map((g, i) => ({ to: g.to, tier: g.tier, d: g.d, name: g.name, design: g.design })) : undefined };
 }
 
 SG.GEN.stepcube = stepcube;
@@ -633,7 +697,12 @@ const PLANS = {
     { name: "short patterns (no repeats)", to: 1, tier: "hard", design: { motif: [1, 1], grav: 0 } },
   ],
 };
-module.exports = { stepcube, MENU, MENUS, PLANS };
+// the speed a step cube / robot piece runs at for a tier asked by name (the rule SPN uses): callers that place the speed portal
+// (typebuild, layoutstats, tiercalib) ask here so the piece and its level agree (2026-12-10: they passed 1x and switched it off)
+const TIER_D = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 };   // sectiongen TIERS
+function tierSpeed(mode, tier) { const k = typeof tier === "number" ? tier : TIER_D[String(tier).toLowerCase()];
+  if (k == null || !/^(cube|robot)/.test(mode)) return null; return k >= 1.4 - 1e-9 ? "3x" : k >= 1 - 1e-9 ? "2x" : "1x"; }
+module.exports = { stepcube, MENU, MENUS, PLANS, spikeTable, tierSpeed };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = (k, dflt) => { const i = a.indexOf("--" + k); return i < 0 ? dflt : a[i + 1]; };

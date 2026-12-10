@@ -1,6 +1,6 @@
 {
  "note": "tools/tiercalib.js fit --scale blend: sectiongen numeric tier per type and tier name, so each tier's sections cost what the mains' hardest 5 s of that label cost (score = cost a second x 85)",
- "at": "2026-12-09",
+ "at": "2026-12-10",
  "scale": "blend",
  "target": {
   "easy": 0.34985711369071804,
@@ -623,41 +623,45 @@
   },
   "stepcube": {
    "tiers": {
-    "easy": 0.6,
-    "normal": 0.82,
-    "hard": 0.92,
-    "harder": 1.6,
-    "insane": 1.6,
+    "easy": 0.22,
+    "normal": 0.7,
+    "hard": 0.75,
+    "harder": 0.89,
+    "insane": 1.37,
     "extreme": 1.6
    },
    "scores": [
     [
+     -1,
+     0.068
+    ],
+    [
      -0.5,
-     0.076
+     0.097
     ],
     [
      0,
-     0.093
+     0.097
     ],
     [
      0.35,
-     0.128
+     0.765
     ],
     [
      0.7,
-     0.51
+     0.858
     ],
     [
      1,
-     1.482
+     4.743
     ],
     [
      1.3,
-     1.482
+     9.171
     ],
     [
      1.6,
-     2.116
+     9.511
     ]
    ]
   },
@@ -666,9 +670,9 @@
     "easy": 0,
     "normal": 0.06,
     "hard": 0.16,
-    "harder": 0.41,
-    "insane": 1.04,
-    "extreme": 1.6
+    "harder": 0.52,
+    "insane": 0.98,
+    "extreme": 1.28
    },
    "scores": [
     [
@@ -700,10 +704,10 @@
   "stepspider": {
    "tiers": {
     "easy": -0.5,
-    "normal": 0.05,
-    "hard": 0.21,
-    "harder": 0.87,
-    "insane": 1.2,
+    "normal": 0.1,
+    "hard": 0.3,
+    "harder": 0.91,
+    "insane": 1.31,
     "extreme": 1.6
    },
    "scores": [
@@ -739,39 +743,48 @@
   },
   "steprobot": {
    "tiers": {
-    "easy": 0.6,
-    "normal": 0.93,
-    "hard": 1.34,
-    "harder": 1.48,
-    "insane": 1.6,
-    "extreme": 1.6
+    "easy": 0.44,
+    "normal": 0.86,
+    "hard": 0.76,
+    "harder": 0.55,
+    "insane": 0.81,
+    "extreme": 1.25
    },
    "scores": [
     [
+     -1,
+     0.119
+    ],
+    [
+     -0.5,
+     0.167
+    ],
+    [
      0,
-     0.128
+     0.167
     ],
     [
      0.35,
-     0.162
+     0.204
     ],
     [
      0.7,
-     0.476
+     1.819
     ],
     [
      1,
-     0.919
+     4.369
     ],
     [
      1.3,
-     0.919
+     12.062
     ],
     [
      1.6,
-     4.803
+     12.537
     ]
    ]
   }
- }
+ },
+ "stepNote": "step* rows (2026-12-10) set by hand from the build path (tools/stepasked.js: tier by name, its speed and knobs, d swept around the row, 3 seeds); a tiercalib fit --write would replace them from a sweep that plays 1x and gates speed on d -- rerun stepasked after it"
 }

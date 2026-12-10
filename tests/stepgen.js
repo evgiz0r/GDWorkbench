@@ -34,8 +34,9 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
 // orb chains: "chain:YBG" = a jump, a yellow orb, a blue orb, a portal, then the landing (no landing between the links)
 { const SG2 = require("../tools/sectiongen.js");
   // (one chain a piece: a YBG right after a YYY often finds no landing whose +-delta presses all still land -- open)
-  // (seed 3: a chain is placed in 4-5 of 6 seeds, which ones moves with the menu -- 2026-12-10)
-  for (const sp of ["YYY", "YBG"]) { const z = SG2.make("stepcube", { tier: "hard", seed: 3, cols: 80, orbs: 0, design: { script: ["chain:" + sp] } });
+  // (a chain is placed in 4-5 of 6 seeds, which ones moves with the menu: seed 3 until 2026-12-10, seed 6 since the spike table
+  // and the steering changed the draws -- seeds 1-6 then: YYY 2 of 6, YBG 4 of 6; the chain itself is checked, not the lottery)
+  for (const sp of ["YYY", "YBG"]) { const z = SG2.make("stepcube", { tier: "hard", seed: 6, cols: 80, orbs: 0, design: { script: ["chain:" + sp] } });
     const ch = z.actions.filter(q => q.chain).map(q => q.chain);
     if (!z.planOk || ch[0] !== sp) { console.error("chains", sp, z.planOk, ch); process.exit(1); } }
   console.log("stepgen chain ok"); }
@@ -58,7 +59,8 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
   console.log("stepgen resume / modes ok"); }
 // ball: orbs hit in the air on a swipe; robot: holds of different lengths, plan clears
 { const SG2 = require("../tools/sectiongen.js");
-  const b = SG2.make("stepball", { tier: 1, calib: false, seed: 2, cols: 80, orbs: 0, design: { counts: { jorb: 2, jflip: 1 } } });
+  // (seed 1 since 2026-12-10: with steering on seed 2 drew no jorb; seeds 1-4 place one in 3 of 4, as they did with it off)
+  const b = SG2.make("stepball", { tier: 1, calib: false, seed: 1, cols: 80, orbs: 0, design: { counts: { jorb: 2, jflip: 1 } } });
   if (!b.planOk || !b.actions.some(q => q.a === "jorb") || b.map.length !== 8) { console.error("ball orbs", b.planOk, b.actions.map(q => q.a).join(" ")); process.exit(1); }
   const r = SG2.make("steprobot", { tier: "hard", seed: 1, cols: 80, orbs: 0 }), hs = new Set(r.presses.filter(Array.isArray).map(q => Math.round((q[1] - q[0]) * 10)));
   if (!r.planOk || r.mode !== "robot" || hs.size < 2) { console.error("robot", r.planOk, r.mode, [...hs]); process.exit(1); }
