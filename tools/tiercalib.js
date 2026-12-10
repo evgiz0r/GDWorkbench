@@ -10,6 +10,7 @@
 //      tier's v2 band (lib/difficulty.js V2.CUTS) -> knowledge/tier_calib.json with --write. sectiongen.make uses it for a
 //      tier given by name (opts.calib === false = the raw TIERS value).
 //   --scale peak | blend: fit against the mains' hardest 5 s per label instead of the 85 s level scale (see SCALE below).
+//   --types stepcube,stepball: sweep only those types. --window: with the timing knob on (as typebuild's chosen seed gets it).
 //   Default out local/tiercalib/.
 if (require.main === module && process.argv[2] === "sweep") require("./heavy.js").claim();   // fit is light
 "use strict";
@@ -43,13 +44,17 @@ function peakTargets() { const j = require("../knowledge/mains/hard.json").level
 const nearest = d => NAMES.reduce((b, n) => Math.abs(TIERS[n] - d) < Math.abs(TIERS[b] - d) ? n : b, "easy");
 function keys() { const LS = require("./layoutstats.js"), out = [];
   for (const [mode, types] of LS.MODES) for (const type of types) out.push({ key: type + (mode === "cube-ud" ? ":ud" : ""), type, mode });
-  return out; }
+  // the click-by-click types (tools/stepgen.js, 2026-12-09) are not in layoutstats' mix yet: calibrated here all the same
+  for (const [type, mode] of STEP) out.push({ key: type, type, mode });
+  const only = (arg("types", "") || "").split(",").filter(Boolean);   // --types a,b: sweep only those (fit keeps the rest from the committed file)
+  return only.length && process.argv[2] === "sweep" ? out.filter(k => only.includes(k.type)) : out; }
+const STEP = [["stepcube", "cube"], ["stepball", "ball"], ["stepspider", "spider"], ["steprobot", "robot"]];
 function sweep() { const LS = require("./layoutstats.js"), seeds = +arg("seeds", 2), [si, sn] = arg("shard", "0/1").split("/").map(Number);
   fs.mkdirSync(OUT, { recursive: true }); const done = new Set(fs.existsSync(SW) ? fs.readFileSync(SW, "utf8").split("\n").filter(Boolean).map(l => { const j = JSON.parse(l); return j.key + "|" + j.d + "|" + j.seed; }) : []);
   let n = 0; const K = keys();
   for (let s = 1; s <= seeds; s++) for (const d of (SWEEP_D.length ? SWEEP_D : D_GRID)) for (const k of K) { const seed = 500 + s * 37;   // broad first: every key at every d, then the next seed
     if ((n++ % sn) !== si || done.has(k.key + "|" + d + "|" + seed)) continue;
-    const t0 = Date.now(); let row; try { row = LS.section(k.type, k.mode, nearest(d), seed, { cols: 72, tierNum: d }).row; } catch (e) { row = { err: String(e.message).slice(0, 80) }; }
+    const t0 = Date.now(); let row; try { row = LS.section(k.type, k.mode, nearest(d), seed, { cols: 72, tierNum: d, ...(process.argv.includes("--window") ? { window: true } : {}) }).row; } catch (e) { row = { err: String(e.message).slice(0, 80) }; }
     const line = { key: k.key, type: k.type, mode: k.mode, d, seed, rate: row.rate ?? null, score: row.rate != null ? +(row.rate * REF).toFixed(3) : null, dies: !!row.dies, err: row.err || row.measureErr || null, flags: row.flags, ips: row.st && row.st.ips, ms: Date.now() - t0 };
     fs.appendFileSync(SW, JSON.stringify(line) + "\n"); console.log(k.key, d, line.score, line.ms + " ms"); } }
 // isotonic (pool adjacent violators) on log score: the closest non-decreasing curve (a running max let one wild seed set

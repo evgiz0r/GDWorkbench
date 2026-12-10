@@ -1347,3 +1347,274 @@ That is the next step (gen issues g057-g060).
 
 Next (Evgeni 2026-12-02, queued after the orbs): MINI as a modifier like a speed change, not a mode -- most layouts still play
 in mini, harder (the wave's pattern may differ); a knob on the existing generators with a tier step and sim checks.
+
+## Click by click (tools/stepgen.js, 2026-12-08)
+
+Evgeni (2026-12-08, with a sketch): "we don't build the full layout of a section. We actually build click by click ... we are in a
+platform of the cube. So this is like the basic play of the section, and we jump. Then we have another jump ... we now have options
+what to choose to do our jump. We can choose a yellow orb ... a blue orb ... and we continue in reverse mode or just another jump ...
+we get the continuation of our section either shifted or reversed and shifted up or down." Also: portals "along the way, even without
+a click"; the option odds are a balance knob ("how wacky it gets depends on the probabilities"); aesthetics (symmetry, repeats) built
+into the patterns; patching after only for timings and secret ways. Scope: non-flying modes first.
+
+Today's generators plan a whole motif and then fit things in (orbs and most gravity are post-passes: `orbClicks`, `gravPairs`).
+`GEN.stepcube` instead keeps a state (column, platform height, gravity) and at each click slot (beat, tier pace) draws an action:
+
+| action | what | clicks |
+|---|---|---|
+| spike | a jump over 1-3 spikes on the platform (the base play) | 1 |
+| up / down | a jump onto a platform 1-2 rows up / over a pit 0-3 rows down | 1 |
+| orb | walk off the edge, a yellow orb met in the air past it, land 0-3 rows up (rare: Evgeni 2026-12-08 "yellow orbs mostly on the air") | 1 |
+| jorb | a jump, then a yellow orb in the air, land 1-4 rows up | 2 |
+| flip / jflip | the same with a blue orb: the section goes on upside down on a ceiling (jflip, in the air, the likelier) | 1 / 2 |
+| portal | a gravity portal (G / N) in the jump's arc: no click of its own | 1 |
+| fall | the platform walks off 1-2 rows down between clicks | 0 |
+
+Each is placed by the real physics on the piece so far (everything not yet built is a spike pit both ways): the landing platform
+under the real arc, the orb where the cube really is at the press; kept only if the press clears, the press moved by the tier's
+window (DELTA, 0.5 -> 0.25 columns each side) still lands, and the run without any one of its presses dies. Odds `MENU` by tier,
+gravity actions times GRAV(d) (none at easy, few at normal), a repeat of the last action (same sizes) 35% for motifs, at most 3 alike,
+the way back from upside down weighted up the longer it lasts, upright by the end. Platforms over 4 rows float as 3-row slabs.
+
+First numbers (cloud, 64 columns, 6 seeds each): normal / hard / insane 6 / 6 clear each, 1-2 s a piece. make() then forces and
+adds blockers as for any piece; orbClicks, hazPattern and udCeiling are skipped (`r.steps`). Open: ball / robot / spider in the same
+mode (flip = the ball's click), the page bundle (genlab), tier calibration (no tier_calib row yet), symmetry beyond repeats.
+
+**The section designer's knobs and a longer layout** (Evgeni 2026-12-08: "we dont need to hit every beat of the plan exactly, that and
+the features of the layout should be somewhat controllable by the section designer"). `o.design` = {menu: {action: weight x},
+beat: share of clicks snapped to the beat (default 0.6), repeat, fall, pace, grav}; `o.segments` = [{to, tier, name, design}]
+changes tier and design along ONE piece (no joins). `stepgen.PLANS.long` (intro normal on the beat -> orb run hard -> reversed
+harder -> drop insane), `node tools/stepgen.js long [--seed N] [--cols 400]`: 38 s, 67 clicks, clears, 1-2 min to build (every
+check replays from the start: the next speed-up). On the page: `node tools/genstages.js --out <dir> --keep --long`.
+
+**Orb timing: buffer and aim** (Evgeni 2026-12-08: "if you can jump into the orb pretty much wherever and click pretty much wherever
+(or buffer) its pretty easy. Anytime you cannot just buffer an orb its a difficulty spike"). Measured by `tools/stepwin.js` (every
+click's window, SKIP / SPAM, per orb BUFFER = a click held from early takes it, aim = the jump's window into it with the orb
+buffered). First long layout: yellow orbs all bufferable with 170-320 ms aims, blue never bufferable (by accident). Now planned per
+orb (`shapeOrb`): a share by tier must NOT be bufferable (0 easy, 15% normal, 35% hard, 55% harder, 70% insane; designer
+`design.noBuffer`), the rest must be (an accidental no-buffer orb is thrown); at hard+ an orb whose jump-in window is over 1.6x the
+tier's WINDOW_MS is thrown (`design.aim`, `design.aimSlack`); small saws ('s') go where a buffered / off-aim run passes and the
+planned run (+-delta) does not. Long layout after: 6 of 11 orbs not bufferable, aims 140-280 ms past the intro. Open: saws rarely
+separate runs closer than a row (aim stays loose where the arcs nearly coincide); SPAM still clears on ~15% of clicks.
+
+**Exact inputs: scripts, counts, motifs** (Evgeni 2026-12-08: "lets say we want 3 blue orbs in a row ... or 8 reverse portals. or long
+patterns here short here"). A segment's design takes `script: [action, ...]` (tried first at each click; a click that can't take it
+waits a column instead of placing a filler, so the script lands in a row; given up after 8 columns and reported), `counts:
+{action: n}` (weighted up by how many are left for the room left, never once n is reached; a gravity count overrides the tier's
+gravity weight) and `motif: [min, max]` (each action repeats as a run of min..max; a repeat that can't be placed waits up to 4
+columns). The result's `asked` lists per segment what was asked and placed. `node tools/stepgen.js long --plan exact` (PLANS.exact:
+3 blue orbs in a row, 8 reverse portals, runs of 4-6, no repeats), 480 cols ~2-3.5 min: seeds 2 and 3 hit the script and the count
+exactly; long runs come out 4 and 6 with 1-2 click breaks where the shape couldn't repeat; the way back upright after an even
+portal count is one more portal in the next part. On the page: `genstages.js --long --plan exact --keep` (the per-click step entries
+are dropped: he did not want the step spam).
+
+**Orb chains** (Evgeni 2026-12-08: "3 orb clicks in a row without landing ... we could chain orbs and portals without resetting to
+the gameplay ... such sequences are probably cool according to the vibe"): action `chain` = a jump, then 2-4 links in the air (Y
+yellow orb, B blue orb, G a gravity portal on the way, no click), each orb placed where the run is 1.2-2.2 columns after the last
+link, then one landing under the last arc; every click checked like any other (needed, +-delta still lands). Script one exactly as
+`"chain:YBG"`, or draw them (MENU chain, links by tier: 2 at hard, up to 4 at insane+, blue / portal links by the gravity knob).
+A count that falls behind (what is left needs 40%+ of the clicks left) now goes first and waits up to 3 columns, so counts land
+exactly more often. PLANS.exact (560 cols, seed 2, ~4-7 min): chains YYY, YBG, BY as asked, 8 portals, 3 chains on an insane drop,
+all clear; seed 3 got 0 of the drop's 3 drawn chains (drawn chains at insane often hit the band's top: open). A script of single
+actions (jorb x3) can still lose the 3rd when no landing fits within 8 columns: a chain is the way to ask for clicks in a row.
+Two chains in a row (YYY then YBG) often find no landing for the second where every press +-delta still lands (with hazards on
+both sides a shifted blue orb flies into the ceiling row): open.
+
+**Green orbs, ball and spider, speed** (Evgeni 2026-12-08: "we can add green orbs ... preferably not on the floor ... lets do next
+modes ... a section of ball or spider with long swipes around the level or short swipes"; then "speed first that sounds like a
+bug"). Green orb = map letter `E` (1022): cube actions `jgreen` (jump into it) and walk-off `green`, chain link `E`; the same AIR
+rule as yellow. `GEN.stepball` / `GEN.stepspider` (= stepcube with `stepMode`, MENUS per mode): `swipe` = a click on the surface,
+the old surface ends in a guard spike, the new one D rows away on the other side (the spider teleports: its new surface is under the
+click column); `design.swipe: [min, max]` rows sets long or short swipes (PLANS.swipes: short [1,2], long [5,7], mixed with orbs;
+`genstages.js --long --plan swipes --type stepball`). Open: walk-off orbs on the way in ball / spider (0 placed), robot.
+Speed: every replay ran from column 0 (a piece cost O(columns^2)); lib/planreplay.js `resumeRun` now starts each replay from a kept
+state left of the first changed column (same pieces, tests/stepgen.js "resume"). make() per piece, before -> after: stepcube 64 cols
+4.0 / 4.6 / 1.6 -> 2.2 / 2.8 / 1.4 s (hard / insane / normal), 120 cols 12.9 / 7.2 / 5.3 -> 5.7 / 5.1 / 3.5 s, ball 80 cols 3.0 ->
+2.7, spider 3.6 -> 3.1. Half of what is left is sectiongen's shared passes (free-click tightening via layoutcheck, closePrejumps,
+unhold), which every generator runs; the old opencube is 0.3-1.7 s. Hazards on both sides of every gap (render, `oneSide` = old)
+cut prejumps from portal / flip actions 4 -> 1 in 8 seeds. `GDLM_RESUME=0` = replays from column 0.
+
+**Orbs in ball / spider, the robot** (Evgeni 2026-12-09 "go", after the swipe layouts). Walk-off orbs never cleared the AIR rule (the
+edge was one column before the click: no fall yet), so none were placed in any mode: the edge now moves up to 5 columns earlier, or the
+click later, until the fall is 1.2 rows. The ball's map is now its band (8 rows; spider 9): on 13 rows an upside-down ball rolled on the
+band's invisible roof under bare hazards. Ball orbs are hit in the air on a swipe (`jorb` / `jflip` / `jgreen`: the first click flips
+it, the orb on the way across). `GEN.steprobot`: the cube's spike / up / down with a HOLD per jump (0.4-2.5 columns, `design.hold`
+[min, max]); the press, the whole hold +-delta and the release +-0.6 delta each still land, and a hold of 1+ column must matter (a tap
+there does not land where it does). PLANS.robot: low hops, high jumps, a mix with orbs. Spider orbs stay rare (1-2 per 80 columns): its
+surfaces start right after its landings and its floor is often row 0. Bug found on the way: a resumed run that inherited snapshots
+from another map's run remapped their orbs with the wrong map's keys -- snapshots now keep their objects by key (`RESVERIFY=1` checks
+every resumed run against a plain one).
+
+**The UFO click by click** (Evgeni 2026-12-09, "balance the ship ufo wave and maybe add dashes": UFO first, as the closest to
+the cube). `GEN.stepufo` (map = its 10-row band): spikes as the cube, and `hops`: 1-4 clicks in the air over a pit (spaced
+1.3-2.4 columns: closer clicks stack like a hold, so one left out still made it), landing on a new platform. Every click is
+needed by construction: the arc with each click left out is flown first, and a platform up stands above all of those arcs
+(each meets its face); a level / lower one stands past where they come down (check() says). The "needed" test for the UFO:
+a click left out must never land again (it may fly on a while: a UFO hop keeps it in the air). First 12 pieces (normal to
+insane, 3 seeds): 30 hops, 56 spikes, 17 blue orbs, 29 s. PLANS.ufo: hops, hops + spikes faster, reversed with blue orbs.
+Open: yellow orbs almost never pass (a plain hop at the orb's click lands as well), gravity portals after a jump neither (the
+portal flips it anyway). Next: ship, wave, dash orbs.
+**Verdict on the UFO click by click (Evgeni 2026-12-09, after seeing it): bad.** "You could fly a different path on the air.
+These clicks are very cube like. Almost no ufo clicks or proper patterns. Just flying works so all this planning is useless.
+The previous corridors or gates with gravity were better for flying for now." So click by click stays for the GROUNDED modes
+(cube, ball, spider, robot); flying modes (UFO, ship, wave) keep their corridor / gate generators (fly, shipmoves, flappy, wave),
+to be made more coherent later. `GEN.stepufo` stays in the code as a shelved experiment; no builder picks it.
+
+**Dash orbs, click by click** (Evgeni 2026-12-09: "dashing has big skip potential just holding more. A dash is a forced hold
+like some other gamemodes ... Dashes could in theory be angled ... a click and release timing. And similar to orbs, there is a
+preparation somewhere before. So in theory these have 3 separate timings ... Dashes can be skipped a lot of times, like orbs").
+The cube's `dash` action: a jump (the preparation), the dash orb 1.2+ rows up in the air, pressed and HELD along its line, the
+release, a landing. Map letters: `Q` flat, `↗` / `↘` the orb turned -45 / 45 degrees (lib/planreplay.js, designthemes sampleOf).
+All three timings keep their window (check(): each press +-delta, the release +-0.6 delta); a 0.15-column tap must not land;
+the jump and the dash press are each needed (without either it falls into the pit). Against holding more (the skip): a small
+saw on the line past the release (1.5-2.1 columns on a flat line, 1.1-1.3 on one rising away from the fall); a line going the
+way the cube falls has no saw (the released cube stays by it) and its platform is placed so the late holder meets its face.
+Then a release a column late or a column early must not land. Angles by tier: flat only under hard, +-45 from hard
+(`design.dashRot`, `design.dashLen`); an angled dash may land 2 rows higher than a jump's platform. MENU `dash` [0.1, 0.8];
+PLANS.dash: flat, then up / down, then mixed. First sweep: default menus 8 dashes in 12 pieces (harder / insane, all flat);
+with the dash menu up, 2-4 a piece, angled ones too. Open: no pink (gravity) dash orb yet; a dash into another orb (chains).
+
+**A jump instead of a walk-off orb** (Evgeni 2026-12-09 mark on the robot layout, 21.3 s: "This is easily skippable with a jump.
+A robot is decent at aiming so it will always prefer a jump over the orb in something like this. Especially if the orb is low
+and you need no jump to get it"). The family: any walk-off orb (yellow, blue, green; cube and robot; ball / spider swipe from
+the surface the same way) whose landing a jump from the platform also reaches. stepgen's shapeOrb now flies those jumps
+(takeoffs 0.3-2.6 columns before the edge; the robot with holds of 0.15 / 0.8 / 1.6 / 2.5 columns): each must not land where the
+plan does -- a saw on its path, else hanging spikes over the end of the platform one row over the cube (it walks off under them,
+any jump meets them: reads "walk off here"), else another landing (`design.jumpRound: false` = off). Sweep: robot walk-off orbs
+kept as before (6 in 9 pieces); in one sample piece 2 of 5 needed a blocker against a landing jump. Dashes have the same check
+built in (a tap, an early / late release must not land).
+
+**Click by click: difficulty and speed, measured 2026-12-09** (tools/layoutstats.js `section`, 80 cols, seeds 1-3,
+normal / hard / harder / insane; label on the blend scale). The step types are NOT in knowledge/tier_calib.json yet, so
+the tier asked is used raw. Ball and spider land 1-2 tiers high (normal -> Harder/Insane, hard+ -> Demon as a level);
+cube and robot land low and do not climb with the tier (cube Normal-Insane by seed, robot mostly Easy-Normal), with many
+free clicks (cube harder/insane seed 2: 14 of 14 open, robot 8-9 of 10) because the timing knob is off in these runs.
+Generation 1.7-3.0 s a piece (SG.make, hard); with the full checks 3-7 s, robot ~19 s (its hold windows). Calibrated the same
+day: `node tools/tiercalib.js sweep --types stepcube,stepball,stepspider,steprobot` (tiercalib's keys now include the step
+types; `--types`, `--window`), fit `--scale blend --write`. The timing knob changed nothing on cube / robot (their windows are
+set by check(), not by an edge the knob moves), and both stopped getting harder past hard; stepgen now asks a share of the
+actions to be TIGHT from hard up (the press moved by +-tightL must fail on one side: +-154 ms at hard .. +-67 ms at d 1.6;
+`design.tight` = the share) and the pace keeps rising past d 1. Asked vs got on the blend scale (48 pieces, seeds 1-3, 80
+cols): exact 11 -> 15, within one tier 32 -> 42. Ball / spider now land on or one off; cube is the weak one (normal / hard come
+out easy, harder / insane split harder / easy by seed: the piece's difficulty swings with the seed more than with the tier),
+robot is one low at harder / insane.
+
+**Robot holds by tier, tried and reverted (2026-12-09).** Hold lengths per tier (easy 3 long, insane 9 incl. short) plus a
+tight-release test from hard up (the release moved by +-0.6 tightL must fail on one side). The sweep (4 seeds) got harder but
+far noisier: at d 0.7 two seeds scored 0.65-0.71 and two 4.9-5.0, at d 1.6 0.6 to 5.8. The fit then put harder at d 0.65,
+and asked vs got fell from 2 exact / 11 within one to 0 / 5 of 12. Reverted. The robot's difficulty is set by the seed more
+than the tier: a few presses decide a piece's cost (one very tight hold makes it Demon). Next before any per-tier hold
+grain: cap each press's cost against the tier (tools/winspread.js outliers) so pieces of one tier cluster, then calibrate.
+
+**One click never far harder than its tier (2026-12-09, Evgeni: cap it, "just for non ship and ufo").** stepgen's window floor
+per press is now 0.75 x the tier's target window (sectiongen WINDOW_MS: 300 ms easy .. 100 extreme; the winspread outlier
+line), orb / dash clicks 0.6 of that (a ball orb could not keep the full floor; orbs had vanished). Was a fixed +-48 .. +-24
+ms. Re-calibrated (`tiercalib sweep --seeds 3 --types stepcube,stepball,stepspider,steprobot --d -0.5,...,1.6`, fit blend).
+Asked vs got (48 pieces): exact 15 -> 18, within one 42 -> 43. Ball / spider cluster per tier (hard reads normal). Cube and
+robot can no longer reach insane at all: their hardest (d 1.6) scores 1.35 / 1.1 against harder's 2.5 and insane's 5.5, so
+harder = insane = d 1.6 for both, and cube still swings by seed. Their difficulty now has to come from density (clicks a
+second, shorter holds), not from single tight clicks: the next step.
+
+**How others rate difficulty, and the density step (2026-12-09).** Research (Evgeni: "videos and probably tools that give some
+difficulty number"): GD has no formula -- RobTop's rating guide leaves difficulty to community votes then his own call
+(robtopgames.com/files/GDRating.pdf); the demon lists (GDDL, AREDL, Pointercrate) place levels by votes / victors; no public tool
+found that scores a level from its inputs. Rhythm games do it in code: osu's star rating gives each click a strain (distance
+or precision over the time since the last click), lets strain decay over time, keeps the hardest stretches (top strains
+weighted most) and joins the skills as sqrt(a^2 + b^2) (osu wiki "Star rating", ppy/osu difficulty calculators). Our v2 is that
+kind of model already (timing cost + slips per press, per second). So with single clicks capped, cube / robot get their
+difficulty from density: the pace keeps rising past d 1 (gap x 0.55 at 1.6), every action tight at the top (tightShare 1,
+tightL >= 1.3 delta), robot tries short holds first from d 1. Ceiling at d 1.6 (median of 3): cube 1.24 -> 2.12, robot 1.1 ->
+4.8 (insane target 5.5); re-fit. Asked vs got on cube / robot did not move (6 -> 7 exact, 19 -> 17 within one of 24): the seed
+still decides more than the tier. Cube's clicks a second stay ~2 at every tier (a jump's airtime): its density needs air
+clicks (orbs) or shorter hops. Next: make the generator steer toward a per-tier strain target as it builds (measure the
+running cost, pick the next gap / action to hit it) instead of fixed knobs, so seeds of one tier land together.
+
+**Difficulty steered while building: first try (2026-12-09).** Evgeni: "the difficulty should be accounted from the start".
+stepgen now can measure each placed click's window as it is placed (the press moved early / late until the run dies,
+binary search, releases too), price it Gaussian like v2 (SIGMA 25 ms) and steer the next action (tight + sooner under the
+tier's target, loose + later over it): `design.strain: true`, z.strain = {rate, target, wins}. OFF by default: on 32 pieces
+this cheap cost against v2's measured rate was 0.1x .. 50x (cube harder: ours 0.023, v2 0.003; robot normal: ours 0.0002, v2
+0.010; ball: ours ~0 at 300 ms windows while v2 prices its flips, gravity and FLIP_DIST). The steering only works on v2's own
+per-press cost: v2's human window (lib/windows.js: later presses re-planned, the earlier one free), MODE_K / REV_K /
+FLIP_DIST, the gravity and slip terms, route bugs (windows under 17 ms cost nothing). Next: price each placed action with
+lib/difficulty.js scoreV2 on the piece so far (measured cost unknown; v2 on a whole 80-column piece is 1-15 s today).
+
+**Difficulty steered on v2's own price (2026-12-09, second try).** Each placed click is now priced with lib/difficulty.js itself
+(tools/stepgen.js `measure`): after every commit the piece so far is replayed (lib/planreplay.js), and v2 measures the new presses plus
+every earlier press whose look-ahead (MAX_SHIFT + 2 x HORIZON ticks) reaches the new geometry. The per-press v2 cost goes into
+z.strain.price; steering (`design.strain: true`) reads that running cost a second. `design.strain: "measure"` prices without
+steering. Study tool: `node tools/stepsteer.js [--types ...] [--d ...] [--seeds N] [--steer] [--perpress]`, which streams to
+local/stepsteer/<label>.jsonl, the generator's price against v2 on the finished piece measured the way layoutstats measures it.
+- **The price matches v2 once nothing changes the piece after the generator.** Two passes in sectiongen.make cut windows after it:
+  hazGaps put a "beside the path" saw that took a walk-off orb 213 -> 50 ms, and the "no free clicks" tightening added up to 11
+  hazards to a ball piece. Fixes: hazGaps keeps a hazard only when no press's player window drops under its own and 0.75 x the
+  tier's target (every generator). The no-free-click rule is built into each step click as it is placed: half the tier's target
+  either way must die on at least one side (both sides were too strict for hard cube pieces). sectiongen skips its pass for
+  stepcube / stepball / steprobot. The spider still gets the pass: its swipes land wherever the next surface is, and with the rule
+  built in it placed no piece at all from 1.3 up.
+- Price against v2 on 48 pieces: 0.8-1.4x (geometric mean 1.16). Cube reads about 1.35x (the rate's time base is from its first
+  click, not the whole stretch). Cost: 0.3-4 s a piece on top of 1-20 s, and robot 10-30 s (most of its generation time).
+- **Steering on vs off (v2 rate / the tier's target, 2 seeds, raw d, calib off; local/stepsteer/steer1 + base1):**
+  ball 0: 2.8 -> 1.0, 0.7: 2.8 -> 1.8, 1.3: 1.5 -> 1.4; spider 0: 2.3 -> 0.6, 0.7: 0.14 -> 1.0; cube 0.7: 0.34 -> 0.62.
+  Cube and robot stay far under their targets from harder up, steered or not: cube 1.3 = 0.05, robot 1.3 = 0.07.
+- **Why the cube / robot can't reach harder+: the per-click cap.** A click's window is floored at 0.75 x WINDOW_MS (160 ms at
+  harder), which v2 prices at about 0.0017 a press (mostly the slip). Harder's target, 0.0297 a second, then needs about 17 presses
+  a second. At a playable 2 a second, it needs windows of about 105 ms. The ball gets there through MODE_K, flips and gravity. This
+  needs Evgeni's pick (asked 2026-12-09): let single clicks go tighter at harder+ (floor from v2), or keep the cap and price the
+  cube / robot tiers on their own scale.
+- Steering stays off by default until that pick, and tier_calib's step rows were not re-fitted.
+- **His pick (2026-12-10): tighter clicks from Harder up.** stepgen `needMs()`: from d 1 the cube / robot floor is the window v2
+  needs for the tier's target at the piece's pace (about 110 ms at harder, 90 at extreme, never under 45), `design.need: false` =
+  off; the tight bound (`tightL`) follows it for ground clicks. Measured (tools/stepsteer.js `floor1`, steering on, 2 seeds): cube
+  harder 0.49 / 0.12 x target, 1.3 0.10 / 0.03; robot harder 0.09 / 0.12 -- no better than before. The floor is a minimum, and the
+  cube / robot actions (spike jumps, steps, hops at 1x) give windows of 150-300 ms by their shape: asking both sides bounded at
+  ~125 ms left pieces with 2-3 clicks. So the floor is not the limit; the geometry is. Next lever: faster speed from harder up
+  (a jump window in ms shrinks with speed, as the mains do it) or new narrow actions (asked 2026-12-10). The step rows of
+  tier_calib stay as they are until cube / robot can reach the targets.
+- **His pick (2026-12-10): both, faster speed and narrow actions.**
+  - Speed: a cube / robot piece with no speed given runs at 2x from harder and 3x from extreme (by the tier as asked, `KD()`).
+    Every replay and v2 price plays at that speed, and the piece returns `speedName` / `speed`. `design.speed: false` = 1x.
+    o.speed / o.speedName from the caller (typebuild's feel) win.
+  - Gravity and speed now go by the asked tier (`o.tier0`, sectiongen's `knobTier` -> `o.knobD`), not the calibrated d. The calibrated
+    d of an easy cube was 0.6, which let gravity into easy pieces; it also sent a "harder" cube to 3x.
+  - Measured (tools/stepsteer.js `spd2`, steering on, 2 seeds), v2 / target:
+    - harder: cube 0.77 / 0.46, robot 0.91 / 0.75 (was about 0.1)
+    - insane (1.3): cube 0.43 / 0.43, robot 0.25 / 0.39
+    - extreme (1.6): cube 0.30 / 0.34, robot 0.18 / 0.25
+    - Generation takes 2-30 s a piece.
+  - Narrow action `gap`: two spike groups with a gap in which the jump lands, then a jump out. The jump out is a "follower" press,
+    moved with the one before in the window checks (`pr.followers`), as a player reacts to the landing.
+    - It is OFF by default (`design.menu.gap` turns it on). At 2x a 2-column gap can't be landed in: the arc comes down over the
+      first spikes. 3-4 columns are loose (v2 0.001 a press), so with the gap on, pieces came out easier (`gap1` / `gap2`).
+  - Open, next round:
+    - insane / extreme are still at 0.2-0.45 of target.
+    - A landing gap that is tight at speed: spikes A only near the gap, or a lower landing step.
+    - Why the 3x cube places few clicks.
+    - After that, re-fit tier_calib's step rows. Its stepcube map (easy 0.6 .. harder+ 1.6) is stale.
+- **Round 3 (2026-12-10, "continue until it is more stable"): steering on, the tiers land on the build path.**
+  - Spike runs sized from a measured table (stepgen `spikeTable(mode, speed, hold)`): for 1-6 spikes on flat ground (plus a
+    trailing half / small spike) the first and last press that clear, found once per speed by bisection. The spike action picks
+    the run whose window is nearest the tier's (0.85x of it when the steering says "harder"), and moves the press to its centre.
+    2x: 1 spike 275 ms, 2 200, 3 120, 4 41; 3x: 1 278, 3 149, 4 87, 5 20. Before it the 3x cube threw nearly every spike "loose"
+    (1-3 spikes are free at that speed) and placed few clicks. `design.spikeFit: false` = the old 1-3 random.
+  - From harder (by the tier asked, `HI()`) a spike jump must be bounded on both sides (`TL2`, cube / robot), the fitted spike is
+    weighted up while under target (`SPIKE_UP`), and the mean gap is never under 0.5 s (a cube's airtime + landing at any speed).
+  - The price's time base (`PAD`, 16 columns; `STRAIN.t0` from the piece's start): the generator's price had been 1.37x v2 on the
+    finished piece, now ~1.05-1.2x.
+  - Steering is ON by default (`design.strain`; ufo and `GDLM_STEPSTEER=0` off), and its target is the tier ASKED, not the
+    calibrated d (`design.targetBy: "d"` = the old way). A column where no action meets the steering's "tighter" is tried once
+    more without that pull (`EASED`; a spider at insane+ placed 2 clicks and stopped). `design.easeRetry: false` = off.
+  - The speed reaches the level: typebuild sets a step cube / robot section's speed to stepgen `tierSpeed(mode, tier)` when that
+    is faster than the feel's (`brief.stepSpeed: false` = off), and tools/layoutstats.js passes it too. Both had passed 1x, which
+    switched the speed off in every build and in the tiercalib sweep.
+  - The step rows of knowledge/tier_calib.json are set by hand from **`tools/stepasked.js --around 0.3`** (the build path: tier by
+    name, its speed and knobs, d swept round the row, 3 seeds; `--sum` prints x = got / target). tiercalib's own sweep picks the
+    knob (and the speed) from d, so its step fit was 2x off; don't `fit --write` over them without rerunning stepasked.
+  - Asked vs got at the new rows, x = v2 / target (geometric mean of 3 seeds; the spread by seed in brackets):
+    - cube: normal 0.3-1.4 (a cliff between d 0.66 and 0.72; row 0.7), hard 0.6 (0.4-1.4), harder 0.7 (0.4-1.4), insane 1.0,
+      extreme 0.7 (d at its top, 1.6)
+    - ball: normal 1.0, hard 1.1, harder 0.5 (0.1-1.8), insane 0.95, extreme 1.1
+    - spider: normal 1.0, hard 0.85, harder 1.0, insane 0.95 (0.5-1.8), extreme 1.0
+    - robot: normal 1.0 (0.3-2.7), hard 0.7, harder 1.1, insane 1.2, extreme 1.0
+  - Still open: the seed spread (one seed 0.4x, the next 1.4x at the same tier: a build's best-of-N evens it, a single piece
+    does not); the extreme cube under target at d 1.6; the cube's normal cliff.

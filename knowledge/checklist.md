@@ -139,6 +139,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   corridor recipe twice in a level, even in another mode.
 - [ ] **A long stretch gets a new idea halfway** ("bit too long without variety"): nothing runs over ~4 s with one kind
   of obstacle; the official levels add a twist (a new hazard, a height change, an orb) every few seconds.
+- [ ] **A jump must not do an orb's job** (Evgeni 2026-12-09, robot layout: "easily skippable with a jump"): a walk-off orb's landing is out of reach of any jump from the platform (robot: any hold) -- tools/stepgen.js shapeOrb blocks it (saw, or hanging spikes over the platform's end) or picks another landing. Not caught by a tool on built levels yet (orbneed.js drops presses, it does not swap the orb click for a jump).
 - [ ] **Every orb has an obvious reason** ("i dont get this orb"): an orb is there to clear something you can see
   from it; an orb on a ledge with nothing to clear is noise.
 - [ ] **`node tools/fairness.js <level>` passes** (also `tools/score.js` gate "fairness"). It
@@ -233,6 +234,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - [ ] **Clean spike groups**: no overlapping or doubled hazards, no 1-2 column gap inside a group, no
   hazard within 1.5 blocks before a pad. `node tools/clusters.js <level>`. (critiques.md GDLM 44 v13)
 - [ ] **Orbs where the arc already goes**, not grazed at the arc's edge. (design.md; GDLM 44 orb ladder)
+- [ ] **Orbs clearly in the air, not at the floor's height** (Evgeni 2026-12-08 mark: "not a fan of these somewhat on the floor ... better to fall at least a bit"): the cube 1.2+ rows off the standing row of the floor it jumped from (else it reads as standing height and is buffered off the ground), 0.6+ off the landing's. stepgen enforces it as it places orbs and chain links (`AIR`, test `node tests/stepgen.js` "air"); not caught by a tool on built levels yet.
 - [ ] **Jump arrows only on real inputs**, ~1 block above the surface, right at the press (the hazard
   ~0.5 block ahead). Used where a jump can't be read in time (after a drop, after a portal, the first of
   a pattern), consistently, small and softer than the level. `node tools/obstacles.js indicators --file <level>`.

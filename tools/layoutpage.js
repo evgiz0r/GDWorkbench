@@ -35,6 +35,7 @@ function build(entries, o = {}) {
   let page = fs.readFileSync(path.join(__dirname, "layoutpage_page.html"), "utf8");
   const libs = LIBS.map(f => `<script src="lib/${f}"></script>`).join("\n") + `\n<script src="layouts.js"></script>`;
   page = page.replace("<!--LP-LIBS-->", libs).replace(/<title>[^<]*<\/title>/, `<title>${(o.title || "Layouts").replace(/[<&]/g, "")}</title>`)
+    .replace(/(<title>[^<]*<\/title>)/, (m) => m + `\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="claude:search" content="${String(o.search || "A layout player for Geometry Dash style level layouts: pick a layout, play it with its planned presses, see its path, pin marks and edit it on a grid.").replace(/[<&"]/g, "")}">`)
     .replace('<h1 class="title">Layouts</h1>', `<h1 class="title">${(o.title || "Layouts").replace(/[<&]/g, "")}</h1>`);
   if (o.extra) page += "\n" + o.extra;   // a page's own band (tools/layoutvideo.js: 🎬 game-look video), after the player is up
   page += "\n" + fs.readFileSync(path.join(__dirname, "snippets", "refresh.html"), "utf8");

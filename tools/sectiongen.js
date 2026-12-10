@@ -2727,12 +2727,16 @@ const LOOSE_KNOB = 1.5, LOOSE_REL = 1.5;
 // HG_EDGE s at the piece's start or end, or over HG_GAP s inside, with no spike / saw within 2.5 blocks of the player gets one:
 // a spike on a floor / roof the path passes 1.5-2.5 rows off, else a small saw in the air 1.5-2 rows off, every ~0.5 s of the
 // stretch, each kept only when the plan still clears. A threat beside the path, never on it: the plan is unchanged.
+// NOR A WINDOW CUT (2026-12-09, the click-by-click difficulty study: a small saw "beside" a walk-off orb took its press 213 -> 50 ms,
+// the one press v2 priced at 4x the rest of the piece): a hazard is kept only when no press's player window drops under its own and
+// TIGHT_TIER x the tier's target (node; the page keeps the old way).
 const HG_EDGE = 0.6, HG_GAP = 1.2;
-function hazGaps(key, r, LC2, speed = 1) {
+function hazGaps(key, r, LC2, speed = 1, targetMs = null) {
   const HG = require("./hazgap.js"), q = z => { const log = console.log; console.log = () => {}; try { return LC2.planCheck(Object.assign({ key }, z), { every: 1 }); } finally { console.log = log; } };
   const cps = COLS_PER_SEC * speed, H = r.map.length, W = r.map[0].length; let c0 = q(r); if (!c0.ok || !c0.path) return;
   const at = (m, c, y) => c < 0 || c >= W || y < 0 || y >= H ? "#" : m[H - 1 - y][c], sol = ch => "#/\\7".includes(ch);
-  let added = 0;
+  let added = 0; const pw0 = targetMs ? playerWins(key, r) : null, floor = targetMs ? TIGHT_TIER * targetMs : 0;
+  const cuts = z => { if (!pw0) return false; const pw = playerWins(key, z); return !pw || pw.length !== pw0.length ? false : pw.some((ms, j) => ms < Math.min(pw0[j], floor) - 8); };
   for (let round = 0; round < 8; round++) { const pth = c0.path.filter(p => p[0] >= 0 && p[0] <= W), g = HG.gaps(r.map, pth, { cps }); if (!g) break;
     // the stretches to fill, as column spans
     const spans = []; if (g.head > HG_EDGE) spans.push([1.5, g.head * cps - 1]); if (g.tail > HG_EDGE) spans.push([W - g.tail * cps + 1, W - 1.5]);
@@ -2747,6 +2751,7 @@ function hazGaps(key, r, LC2, speed = 1) {
         for (const [yy, ch] of cands) { const m = r.map.slice(), li = H - 1 - yy; m[li] = m[li].slice(0, c) + ch + m[li].slice(c + 1);
           if ((r.mode === "ship" || r.mode === "wave") && ch !== "q" && shipEdgeCells(m).some(([a, b]) => a === c && b === yy)) continue;   // never on a ship's cliff edge (g122)
           const c2 = q(Object.assign({}, r, { map: m })); if (!c2.ok) continue;
+          if (cuts(Object.assign({}, r, { map: m }))) continue;
           r.map = m; c0 = c2; added++; placed = true; break; }
         if (placed) break; }
       if (placed) break; }
@@ -3777,6 +3782,8 @@ function closeLandings(key, r, LC) {
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
   const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "roomAdd", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear"]) if (opts[k] != null) o[k] = +opts[k];
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
+  if (opts.design && typeof opts.design === "object") o.design = opts.design;   // the section designer's knobs (tools/stepgen.js)
+  if (Array.isArray(opts.segments)) o.segments = opts.segments;   // a designer plan along one piece (tools/stepgen.js)
   if (opts.gates === false) o.gates = false;
   // DUAL STYLES (Evgeni 2026-11-28, "for starters"): 1 same mode, symmetrical; 2 different modes, the same clicks; 3 same
   // mode, some hazards missing on one side; 4 different modes, some missing; (5, 6 intertwined: not yet)
@@ -3804,6 +3811,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     if (d0 < TIERS.extreme && !opts.reverseWave) { o.grav = false; opts = Object.assign({}, opts, { ud: false, grav: false }); } }
   // the tier as asked, before the ease: the corridor's room and wall margin go by the label (WIDEN, WALL_M)
   if (o.tier != null) o.tier0 = typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2;
+  if (knob != null) o.knobD = knob;   // the click-by-click types (tools/stepgen.js) gate gravity and speed by it
   // MEASURED TIERS (tools/tiercalib.js, Evgeni 2026-12-04 "for all modes"): a tier given by NAME becomes the numeric tier that
   // makes this type's sections score in the middle of that tier's difficulty v2 band (knowledge/tier_calib.json); the ease below
   // is then skipped. A number, `calib: false` or a type with no row keep the old way.
@@ -3836,8 +3844,8 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   const CO = opts.corridor ? (typeof opts.corridor === "object" ? opts.corridor : {}) : null; let firstOk = null;
   for (let k = 0; k < (LC || RP ? (CO ? CO.tries ?? 16 : 8) : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
     let q = (opts.ud && udMake(g, ok)) || g(ok); if (q && q.map && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map, q.dual ? "dual" : q.mode);
-    if (q && q.map && !q.dual && !q.top && (q.mode === "cube" || q.mode === "robot")) q.map = udCeiling(q.map);
-    if (q && q.map && !q.dual && opts.hazPattern !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_HAZPAT === "0")) q.map = hazPattern(q.map, q.path);
+    if (q && q.map && !q.dual && !q.top && !q.steps && (q.mode === "cube" || q.mode === "robot")) q.map = udCeiling(q.map);
+    if (q && q.map && !q.dual && !q.steps && opts.hazPattern !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_HAZPAT === "0")) q.map = hazPattern(q.map, q.path);
     if (opts.corridor && q && q.map && !q.dual) q = corridorStart(q, typeof opts.corridor === "object" ? opts.corridor : {});
     if (!LC && !RP) { r = q; break; }
     // a seed with no plan after one that has one goes on to the next seed (it once threw away a planned piece whose replay died)
@@ -3929,7 +3937,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // tools/orbmatrix.js works(mode, thing): the wave ignores jump orbs and jump pads (knowledge/orb_modes.json)
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow pad") && opts.extras && opts.extras.pads > 0) withPads(key, r, LC2, +opts.extras.pads, o.seed ?? 1);
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow orb") && opts.extras && opts.extras.orbs > 0) withOrbs(key, r, LC2, +opts.extras.orbs, o.seed ?? 1);
-  if (LC2 && r.presses && r.planOk && !r.dual && opts.orbs > 0 && !opts.draft) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"]);
+  if (LC2 && r.presses && r.planOk && !r.dual && !r.steps && opts.orbs > 0 && !opts.draft) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"]);
   // the post-pass (portals put into a finished piece) only on request now (opts.gravPost): Evgeni 2026-12-04, "everything should
   // be planned ... only blockers make sense in post". Types not in GRAV_PLANNED carry no gravity pairs until they plan them.
   if (LC2 && r.presses && r.planOk && !r.dual && opts.gravity !== false && opts.gravPost && !GRAV_PLANNED.has(key)) gravPairs(key, r, LC2, gravRate, o.seed ?? 1);   // gravity by tier (g075); opts.gravity: changes per 10 s, false = off
@@ -3962,7 +3970,8 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // late or early flip). After the plan clears, each flip is tried 0.75 columns (~70 ms) late and early in the real physics;
   // where that still clears, a hazard goes in the ball's own row just past the press (late: a spike on its surface, a
   // hanging one under a roof) or just before where the flip lands (early), the first spot that kills the shifted run and
-  // keeps the plan clearing. r.tightened = hazards added
+  // keeps the plan clearing. r.tightened = hazards added. The click-by-click types but the spider (tools/stepgen.js) skip it: they build the same
+  // rule into each click as they place it (2026-12-09, difficulty from the start), so the piece they priced is the piece kept.
   { const RPc = LC ? z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), { every: 1 }); } finally { console.log = log; } } : RP;
     // EVERY TIER (Evgeni 2026-12-02/03, layout labs 2 / 4 / 10: "free click", "free timing", "fake timing"; "in extreme ... no free
     // clicks in the non flying sections"; GENERATOR_ISSUES g065 / g072 / g074): from normal up, ball, spider and cube, a flip
@@ -3971,7 +3980,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     // shifted a quarter of it must still clear (never too tight). tools/freeclicks.js measures it.
     const dT = o.tier0 ?? (typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2), lab = Object.keys(TIERS).reduce((a, k) => TIERS[k] <= dT + 1e-9 ? k : a, "easy");
     const D = (WINDOW_MS[lab] || 250) / 2000 * 10.386, Q = Math.max(0.22, D / 2);
-    if (RPc && !opts.draft && r.presses && r.planOk && (r.mode === "ball" || r.mode === "spider" || r.mode === "cube" && !r.dual) && r.presses.every(p => !Array.isArray(p)) && (opts.free ?? (dT >= TIERS.normal - 1e-9 ? "tight" : "allow")) === "tight") {
+    if (RPc && !opts.draft && r.presses && r.planOk && (r.mode === "ball" || r.mode === "spider" || r.mode === "cube" && !r.dual) && r.presses.every(p => !Array.isArray(p)) && (opts.free ?? (/^step(cube|ball|robot)$/.test(key) ? "allow" : dT >= TIERS.normal - 1e-9 ? "tight" : "allow")) === "tight") {
       const H = r.map.length, W = r.map[0].length, at = (m, c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "#" : m[H - 1 - q][c];
       const put = (m, c, q, ch) => { const n = m.slice(); n[H - 1 - q] = n[H - 1 - q].slice(0, c) + ch + n[H - 1 - q].slice(c + 1); return n; };
       const run = (map, ps) => { try { return RPc(Object.assign({}, r, { map, presses: ps })) || {}; } catch (e) { return {}; } };
@@ -4159,7 +4168,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // still set by the structure (the knob); only where the plan presses inside its window moves. opts.centre === false = off;
   // r.centred = taps moved
   if (LC2 && r.map && r.presses && r.presses.length && r.planOk !== false && !r.dual && opts.centre !== false) centrePresses(key, r, LC2, +o.speed || 1);
-  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && !r.dual && opts.hazGaps !== false && !opts.draft) try { hazGaps(key, r, LC2, +o.speed || 1); } catch (e) { if (ENV.KNOBDBG) console.error("hazGaps", e.message); }
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && !r.dual && opts.hazGaps !== false && !opts.draft) try { hazGaps(key, r, LC2, +r.speed || +o.speed || 1, typeof opts.window === "number" ? opts.window : WINDOW_MS[typeof opts.tier === "number" ? nearestTier(opts.tier) : opts.tier] ?? WINDOW_MS.normal); } catch (e) { if (ENV.KNOBDBG) console.error("hazGaps", e.message); }
   // (after hazGaps and the trims: the hazards they add can end a window too far ahead)
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && PREJUMP_MODES.has(r.mode) && !r.dual && opts.closePrejumps !== false && !opts.draft) try { closePrejumps(key, r, LC2); } catch (e) { if (ENV.KNOBDBG) console.error("closePrejumps", e.message); }
   // SLIDES AGAIN, LAST (2026-12-05, GDLM 110 v3: 5 slides in the built level, none in the pieces as checked): the passes after
@@ -4355,6 +4364,8 @@ function coverRides(key, r, LC2) {
     r.map = t.m; r.path = path; r.rideCover = { roof: roof ? roofs.length : 0, floor: floor ? floors.length : 0 }; if (left.bare) r.bareRides = left.bare; else delete r.bareRides; return; }
   r.bareRides = q.bare; }
 module.exports = { closePrejumps, blockSlide, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+// click-by-click section types (tools/stepgen.js) register themselves in GEN; node only (the page bundle does not carry them yet)
+if (typeof require === "function" && typeof module !== "undefined" && module.exports && !(typeof window !== "undefined")) { try { require("./stepgen.js"); } catch (e) { if (process.env.STEPDBG) console.error(e); } }
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
