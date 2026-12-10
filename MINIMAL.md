@@ -24,12 +24,17 @@ step takes about 2 min, because it computes the windows.
 | palette | one hue. Sky, ground, middleground hills, 4 layers, blocks, inner shade, edge, hazards, pattern and bands are all value / saturation steps of it. Each song section turns the hue a little (0, +14, -10, +22 ... degrees) and lands on its first beat. Drops are a bit brighter, breaks a bit darker | colour 899 on channels 850-859 + 1000-1004, 1013/1014 |
 | parallax | 4 layers of flat soft shapes: discs 497, squares / diamonds 211, triangles 693. Each layer is locked to the player's x at its own share. The far layer follows 88% (slides by slowly, faint, big shapes, B5), then 72%, 52%, and the near layer 30% (slides fastest, brightest, smaller, B2). The layers sway up and down on the bars, out of phase with each other. The near layers' colour breathes on each bar's first beat (in drops, every 2 beats, 3 layers) | move 901 with 58 + 143; move; colour |
 | blocks | one flat colour over each run of cells (at most 8 cells a piece, so GD keeps drawing it), and a lit strip on every open top. Cells with all 8 neighbours filled are a shade darker, which gives a bevel one cell in from every edge. Slopes get a flat triangle and a lit strip | 211, 693 on T1 |
-| hazards | spikes and saws in near-white of the hue: the brightest thing on screen | key 21 = 857 |
+| hazards | minimal, flat (Evgeni 2026-12-10: "the spikes also to be minimal"): GD's black-bodied spike / saw is faded out by one alpha trigger on a group (hitbox untouched) and drawn again: a near-white triangle a hair inside GD's own with a vivid core triangle of the hue on its base; a saw is a near-white disc, a vivid ring and a white hub. The brightest thing on screen, no black, no glow. `--no-hazards` = the old recolour only | key 21 = 857; 693 pairs, 497 / 1764, alpha 1007 |
+| outline | a thin line (3 units) on every open side and bottom of a structure, the top keeps its lit strip (Evgeni 2026-12-10: "the structures to have some kind of an out line"); runs of up to 8 cells. `--no-outline` = off | 211 on channel 860 |
 | pattern | every section has two rings round the view's middle: 6 shapes and 6 discs, or 8 in a drop. The rings turn opposite ways, slowly, behind the play (B3, blending, 0.4). They are locked to the camera, fade in on the section's start and out at its end | 1764, 497 / 211 / 693, rotate 1346, lock 141/142, alpha |
 | drop bands | mirrored soft light bands at the view's top and bottom that breathe on every beat | 1293 gradients, alpha |
 
-Object budget on GDLM 110 (94 s, 3542 block cells): about 2.7k new objects (857 fills, 566 edges, ~360 layer shapes, ~110
-pattern shapes, colour and alpha triggers). GD's cap is 40k objects.
+Object budget on GDLM 110 (94 s, 3542 block cells): about 6.6k new objects (862 fills, 566 edges, 633 outline pieces, 883
+hazards redrawn at ~4 objects each, ~360 layer shapes, ~110 pattern shapes, colour and alpha triggers); 11.4k in all. GD's cap
+is 40k objects.
+
+`--seeds` takes the route from the spec's seedPresses (no route file needed for a typebuild level). Dress a BARE layout: GDLM
+110's file in git has the full v10 deco now (74k objects); the minimal variants use the pure v7 layout (git 74d9b13).
 
 Channels 850-869 and groups 4001-4199 belong to this style.
 
@@ -50,7 +55,15 @@ Self-judged on renders (`shoot.js --shapes`):
 - Round 1: the edge line 1753 is not drawn by the viewer, so it is now a 211 strip.
 - Round 2: GD's middleground hills stayed lavender. They now take the hue.
 
+## Round 2 (2026-12-10): minimal hazards and outlines
+
+Frames in /mnt/project-files/minimal/round2_*.png. Self-judged: hazards read at once (white with a strong core, nothing else
+that bright: tools/hazdecoy.js 0), saws first drawn with 1764 blurred into soft squares at 8x, now 497. The outline makes every
+structure a clean shape against the parallax.
+
 ## Open
+- **A moving pattern / texture in the theme colour on the structures** (his "later maybe", 2026-12-10): e.g. a slow light
+  sweep or drifting stripes inside the fills (alpha / move on a group clipped by the block layer). Not started.
 - **Seen only in renders and the viewer, not yet in GD.** Lock to player x with a mod (143) and a move on the same group: in GD
   they should add up. The viewer adds them.
 - **Vertical parallax.** The layers are fixed in y, so when the camera climbs for a ship band, all layers move together. Next

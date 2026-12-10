@@ -1,4 +1,4 @@
-// node tools/stuck.js <n | level.gdlvl> --x <units> [--back <units>] [--past <units>] [--y <lo,hi>] [--every K] [--sweeps [--bounded --mins M]] [--trace]
+// node tools/stuck.js <n | c<id> | level.gdlvl> --x <units> [--back <units>] [--past <units>] [--y <lo,hi>] [--every K] [--sweeps [--bounded --mins M]] [--trace]
 //   --ymax Y: drop states above world y Y (keep a search off a secret way through the sky). x is progress x (GD.progressX: the same as x outside turned gameplay). --sweeps --bounded: each sweep stops once it is
 //   --past units beyond x (or after --mins), so a stuck spot in a long level costs minutes, not a solve to the end.
 //   Why a solve is stuck at a portal ("skipped a portal" / "stops at block B"): from the saved route's state --back
@@ -23,6 +23,12 @@ function load(a) {
     const L = GD.parseLevel(unpack(fs.readFileSync(path.join(SRC, a + ".txt"), "utf8")));
     const r = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "local", "difficulty", String(a).padStart(2, "0") + ".json"), "utf8"));
     return { L, events: r.events };
+  }
+  // c<id>: a downloaded community level (local/community/<id>.gdlvl) with its saved solve (local/difficulty/c<id>.json)
+  if (/^c\d+$/.test(a)) {
+    const L = GD.parseLevel(readGdlvl(path.join(__dirname, "..", "local", "community", a.slice(1) + ".gdlvl")).levelStr);
+    const f = path.join(__dirname, "..", "local", "difficulty", a + ".json");
+    return { L, events: fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")).events || [] : [] };
   }
   const lv = readGdlvl(a), sol = require("./solutions.js").get(lv.levelStr, true);
   return { L: lv.level, events: sol ? sol.events : [] };

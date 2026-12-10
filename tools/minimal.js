@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // node tools/minimal.js <level.gdlvl> [--route route.json] [--spec specs/X.json] [--hue 270] [--shapes orbs|tiles|shards|mix]
-//                       [--seed N] [--out levels/<name>.gdlvl] [--name "GDLM ..."]
+//                       [--seed N] [--out levels/<name>.gdlvl] [--name "GDLM ..."] [--seeds] [--no-hazards] [--no-outline]
+//   --seeds: the route from the spec's seedPresses (a typebuild level's checked section routes, tools/seedsolve.js), when no --route
 //   -> MINIMAL DECO: one colour concept over a whole level (Evgeni 2026-12-08: "minimal decoration of single colors ... the
 //      background is many layers of soft color of whatever the concept of the theme is ... those shapes move in background
 //      layers, where the closer, bigger layers are a bit more visible, are moving faster, and the backwards are moving slower
@@ -13,7 +14,11 @@
 //       player's x at its own share: the far one follows 88% (slides by slowly, faint, big shapes), the near one 30%
 //       (slides fast, brighter, smaller); each layer sways up / down on the bars and its colour breathes on the bar's first beat
 //     - the blocks one solid flat colour (211 over each run of cells), a lit line on every open top, inner cells a shade
-//       darker; slopes a flat triangle; spikes / saws near-white in the hue (the hazards are the brightest thing on screen)
+//       darker; slopes a flat triangle; an OUTLINE round every structure (Evgeni 2026-12-10: "the structures to have some kind of
+//       an out line"): a thin line on every open side and bottom, the top line a bit thicker
+//     - MINIMAL HAZARDS (Evgeni 2026-12-10: "the spikes also to be minimal"): GD's black-bodied spike / saw is faded out (alpha
+//       0 on a group, the hitbox untouched) and drawn again as flat shapes: a near-white triangle (disc) with a vivid core of
+//       the hue -- the brightest thing on screen, no black, no glow
 //     - a symmetric pattern per section (two rings of shapes round the view's middle, turning slowly, locked to the camera,
 //       behind the play); drops add mirrored light bands at the view's top and bottom that breathe on the beats
 //   Everything is plain GD objects and triggers (colour 899, move 901 with lock to player / camera, rotate 1346, alpha 1007):
@@ -29,7 +34,9 @@ const FX = require("./effects.js"), T = FX.T;
 const ROOT = path.join(__dirname, "..");
 
 // colour channels 850-869 and groups 4001-4199 belong to this style (effects 800-849 / 2001-3999, decoart 700-799)
-const CH = { L4: 850, L3: 851, L2: 852, L1: 853, BLOCK: 854, INNER: 855, EDGE: 856, HAZ: 857, PAT: 858, BAND: 859 };
+const CH = { L4: 850, L3: 851, L2: 852, L1: 853, BLOCK: 854, INNER: 855, EDGE: 856, HAZ: 857, PAT: 858, BAND: 859, LINE: 860, CORE: 861 };
+// the hazards redrawn flat: which ids are spikes / saws and their drawn size (half = 15 x size units) come from tools/spikedesign.js
+const SD = require("./spikedesign.js");
 const G0 = 4001;
 
 function hsv(h, s, v) {
@@ -55,6 +62,8 @@ function palette(h, lift = 0) {
     [CH.INNER]: hsv(h, 0.75, 0.52 + lift),
     [CH.EDGE]: hsv(h, 0.32, 0.96),
     [CH.HAZ]: hsv(h, 0.10, 1.00),
+    [CH.CORE]: hsv(h + 12, 0.85, 0.95),               // the hazards' vivid core: the hue at its strongest
+    [CH.LINE]: hsv(h, 0.30, 0.90),                    // the structures' outline (sides and bottoms)
     [CH.PAT]: hsv(h - 10, 0.40, 0.70),
     [CH.BAND]: hsv(h, 0.45, 0.85),
   };
@@ -143,9 +152,48 @@ function style(level, o) {
     out.push(K.obj(693, b.x, b.y, { ch: CH.BLOCK, z: "T1", zo: 2, flipX: b.flipX, flipY: b.flipY, rot: b.rot || 0, s: +(b.props && b.props[32]) || 1 }));
     out.push(K.obj(211, b.x, b.y, { ch: CH.EDGE, z: "T1", zo: 4, sx: 1.42, sy: 0.1, rot: (!!b.flipX !== !!b.flipY) ? 45 : -45 })); nEdge++;
   }
-  // hazards: the brightest thing on screen
-  let nHaz = 0; for (const q of objs) if (info(q).kind === "hazard" && q.id !== 1755) { q.props = q.props || {}; q.props[21] = String(CH.HAZ); nHaz++; }
-  notes.push(`blocks: ${blocks.length} cells + ${slopes.length} slopes -> ${nFill} fills, ${nEdge} edges; ${nHaz} hazards lit`);
+  // the outline: a thin line on every open side and bottom (the top has its lit strip), runs of up to 8 cells
+  let nLine = 0;
+  if (o.outline !== false) {
+    const W = 0.1, line = (x, y, sx, sy) => { out.push(K.obj(211, x, y, { ch: CH.LINE, z: "T1", zo: 4, sx, sy })); nLine++; };
+    for (const [r, cs0] of rows) {   // bottoms (not on GD's ground)
+      if (r <= 0) continue;
+      const bs = [...new Set(cs0)].sort((a, b) => a - b).filter(c => !at.has(c + "," + (r - 1)));
+      for (let i = 0; i < bs.length;) { let j = i; while (j + 1 < bs.length && bs[j + 1] === bs[j] + 1 && j + 1 - i < 8) j++;
+        line((bs[i] + bs[j] + 1) * 15, r * 30 + 1.2, (j - i + 1) * 1.02, W); i = j + 1; }
+    }
+    const cols = new Map();
+    for (const b of blocks) { const [c, r] = cell(b); if (!cols.has(c)) cols.set(c, new Set()); cols.get(c).add(r); }
+    for (const [c, rs0] of cols) for (const side of [-1, 1]) {   // left / right sides
+      const rs = [...rs0].sort((a, b) => a - b).filter(r => !at.has((c + side) + "," + r));
+      for (let i = 0; i < rs.length;) { let j = i; while (j + 1 < rs.length && rs[j + 1] === rs[j] + 1 && j + 1 - i < 8) j++;
+        line(c * 30 + 15 + side * 13.8, (rs[i] + rs[j] + 1) * 15, W, (j - i + 1) * 1.02); i = j + 1; }
+    }
+  }
+  // hazards: the brightest thing on screen. Minimal: GD's own body hidden, the shape drawn flat (near-white + a vivid core)
+  let nHaz = 0, nFlat = 0; const hide = o.hazards === false ? 0 : grp();
+  const toW = (h, lx, ly, half) => { lx *= half; ly *= half; if (h.flipX) lx = -lx; if (h.flipY) ly = -ly;
+    const a = (h.rot || 0) * Math.PI / 180; return [h.x + lx * Math.cos(a) + ly * Math.sin(a), h.y - lx * Math.sin(a) + ly * Math.cos(a)]; };
+  const S = hide ? require("./svg2gd.js") : null;
+  const tri = (t, ch, zo) => S.triToRight(t.map(p => [p[0], -p[1]]), null, 1, 0.6).map(r =>
+    K.obj(693, r.x, -r.y, { ch, z: "T1", zo, sx: +(r.w / 30).toFixed(3), sy: +(r.h / 30).toFixed(3), rot: ((r.rot % 360) + 360) % 360, flipX: !!r.fx }));
+  for (const q of objs) {
+    if (info(q).kind !== "hazard" || q.id === 1755) continue;
+    q.props = q.props || {}; q.props[21] = String(CH.HAZ); nHaz++;
+    if (!hide) continue;
+    const kd = SD.kindOf(q.id), half = 15 * SD.sizeOf(q);
+    if (kd === "spike") {
+      const P = (lx, ly) => toW(q, lx, ly, half);
+      // the outer triangle a hair inside GD's own (base -1, apex +1), the core a smaller one sat on the same base
+      out.push(...tri([P(-0.92, -1), P(0.92, -1), P(0, 0.94)], CH.HAZ, 6), ...tri([P(-0.5, -0.86), P(0.5, -0.86), P(0, 0.2)], CH.CORE, 7));
+    } else if (kd === "saw") {   // discs 497 (radius 25 at scale 1: crisp when big; 1764 blurs past ~3x), the hub 1764 (radius 4.05)
+      const d = (k, ch, zo) => k < 0.3 ? K.obj(1764, q.x, q.y, { ch, z: "T1", zo, s: +(half * k / 4.05).toFixed(3) }) : K.obj(497, q.x, q.y, { ch, z: "T1", zo, s: +(half * k / 25).toFixed(3) });
+      out.push(d(0.82, CH.HAZ, 6), d(0.5, CH.CORE, 7), d(0.18, CH.HAZ, 8));
+    } else continue;
+    q.props[57] = (q.props[57] ? q.props[57] + "." : "") + hide; nFlat++;
+  }
+  if (hide && nFlat) out.push(K.alpha(0, hide, 0, 0));
+  notes.push(`blocks: ${blocks.length} cells + ${slopes.length} slopes -> ${nFill} fills, ${nEdge} edges, ${nLine} outline pieces; ${nHaz} hazards lit, ${nFlat} redrawn flat`);
 
   // ---- the parallax layers
   const P = o.period || 60 / 145;
@@ -228,7 +276,10 @@ if (require.main === module) {
   const R = io.readGdlvl(file), level = R.level;
   const spec = opt("--spec") ? JSON.parse(fs.readFileSync(opt("--spec"), "utf8")) : null;
   const route = opt("--route") ? JSON.parse(fs.readFileSync(opt("--route"), "utf8")) : null;
-  const { path: p, cam } = runOf(GD, level, route && route.events);
+  let events = route && route.events;
+  if (!events && a.includes("--seeds") && spec) { const SS = require("./seedsolve.js");
+    events = SS.seedEvents(SS.timed(GD.makeWorld(level.objects, level.header), spec.seedPresses || [])); }
+  const { path: p, cam } = runOf(GD, level, events);
   const TPS = GD.PHYS ? GD.PHYS.TPS : 240;
   const tOfX = x => { let lo = 0, hi = p.length - 1; if (p[hi].x < x) return hi / TPS + (x - p[hi].x) / 311.58; while (lo < hi) { const m = (lo + hi) >> 1; if (p[m].x >= x) hi = m; else lo = m + 1; } return lo / TPS; };
   const xOfT = t => { const k = Math.round(t * TPS); return k < p.length ? p[Math.max(0, k)].x : p[p.length - 1].x + (k - p.length) / TPS * 311.58; };
@@ -236,7 +287,8 @@ if (require.main === module) {
   let first = grid ? (grid.t0 - (spec.offset || 0)) : 0; while (first < 0) first += period; while (first - period >= 0) first -= period; const beats = [];
   for (let t = first; t < p.length / TPS; t += period) if (t >= 0) beats.push(t);
   const r = style(level, { GD, path: p, cam, hue: +(opt("--hue") || 265), shapes: opt("--shapes") || "orbs", seed: +(opt("--seed") || 7),
-    sections: sectionsOf(spec), beats, period, tOfX, xOfT });
+    sections: sectionsOf(spec), beats, period, tOfX, xOfT,
+    hazards: !a.includes("--no-hazards"), outline: !a.includes("--no-outline") });
   level.objects.push(...r.objects); level.header = r.header;
   const name = opt("--name") || (GD.getField(R.rec, "k2") || "GDLM level") + " minimal";
   GD.setField(R.rec, "k2", "s", name);

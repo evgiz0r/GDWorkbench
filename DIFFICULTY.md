@@ -1167,6 +1167,41 @@ which should help every capped level, then re-run the capped ones with --cap 45.
   open whether GD's thin line kills from the side and the 919 hitbox (already open).
 - Not looked at this round: oSiriS 5.5% and lost in a dream 21.6% (skipped portal), Remember 9.5%.
 
+### Run 8: the "skipped a portal" walls, the pose cache measured, the capped levels at 45 min (2026-12-09)
+
+- **Getting the files with no folder tools**: `tools/stagecomm.js pack` on the PC (a Remote Control session can run it)
+  writes the ladder's .gdlvl files as base64 text parts under `local/xfer/ladder/`; OneDrive syncs them and the cloud reads
+  each part with the Microsoft 365 connector (`.txt` with `?as=file`; `.gdlvl` is refused), then `stagecomm.js unpack`
+  checks the sha256 and fills local/community/. 57 files, 11 MB, a few minutes.
+- **A "skipped a portal" stop now says which portal and where the search was**: difficulty_solve saves `skipped`, `dieY`,
+  `dieMode` (and prints them), tools/wallwhy.js lists the portals round the stop with what moves them, tools/stuck.js takes
+  `c<id>`. Before, wallwhy replayed the (often empty) saved events and named an unrelated death.
+- **lost in a dream** (21.6%): the whole course is 25-40 blocks up (solids and portals at y 750-1200 from x 0), but the sim
+  starts on GD's ground at y 15 and walks under it to the ship portal at x 4575 (y 150), which no input reaches from there
+  (stuck.js: 826 sequences pass, none takes it). Its kA36 spawn group (170) holds only an alpha trigger, no 38xx marker, so
+  `spawnY` stays unset. Open: where GD starts this player (a hands-off start run like LABS.md "rated ladder starts" settles
+  it). Group 181 does hold 291 3802 objects near the start, at y ~850: if GD takes ANY 38xx marker, or a marker of another
+  group, the rule in lib/physics.js `spawnY` is too narrow.
+- **oSiriS** (5.5%): a ground-level start; the gravity portal at x 1879 (y 218-293, two scaled yellow pads turned 90 / 270
+  beside it) is taken by no input from block 42.7 (stuck.js, 240 sequences): the yellow pad at x 1725 on a slab does not lift
+  the cube into it in the sim: launched at x 1704, the arc peaks at x 1797 (y 221) and is at y 111 by the portal, which wants
+  y 203+. The slabs under the pads are moved by touch spawn triggers with a REMAP (1268 key 442: the spawned move triggers on
+  group 356 act on 358 / 359 / 360), which the sim does not do (it moves 356); tools/mechanics.js now counts it ("1268r": only
+  oSiriS of the 57). Those moves are a half-block dip and back, so likely not the whole wall. Open: a physics lead (the pad's
+  launch, the turned side pads acting in GD, or the remap).
+- **Pose cache measured** (`GDLM_POSECACHE=0` vs on, same level at once, 4 min each, steps per CPU second): Dreams 9633 vs
+  8571 (-11%), Just Stuff Happening 18064 vs 20026 (+11%), Remember 17677 vs 21171 (+20%); at 8 min Dreams reached the same
+  block both ways and Just Stuff Happening 12 blocks further with it. So 0-20%, not the large gain the profile suggested:
+  the posing cost is mostly in contexts the cache cannot share (player-dependent locks and area moves, many s.fired sets).
+- **Remember**: 2.7% after 20 min (run 6: 9.5%). With 4 min it reaches block 36-46. Not re-run (stopped before its turn).
+- **Cap 45 re-run** (`GDLM_HEAVY_CAP=50`, two at once, physics aef6e84): Dreams 34.7% (was 31.8), BIZARRO 56.1 (52.5),
+  Astro 33.6 (26.7; stopped by the watchdog at 50 min, read from its checkpoint), TurnOmori 10.0 (11.3), ALL THE MARBLES
+  29.3 (32.2), Project Muse 7.9 (19.7). Three times longer buys a few % at most: these walls are search walls the sweep does
+  not get past by time. Stopped after Astro and CHAOTIC (the other 11 capped levels would take ~4 h for the same small gains).
+- **Project Muse runs out of memory** (8 GB heap at ~23 min, `--max-states 300000`): a dual UFO, so the search's states
+  are big. The same 6 min run with the pose cache on and off grows alike (5.5 and 5.6 GB, same block 41.2, same 0.32M steps,
+  ~700 steps per CPU s), so it is the search, not the cache. Next: `--max-states 100000` for duals, or a lighter dual state.
+
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
 Evgeni pointed to NaN GD's "CBF Window Counter" videos (e.g. GRIEF, youtu.be/ckMGJJhR3a8). The method (nandl.pages.dev):
