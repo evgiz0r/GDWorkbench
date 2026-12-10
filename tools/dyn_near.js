@@ -7,7 +7,7 @@ const fs = require("fs");
 const { GD, unpack, readGdlvl } = require("./io.js");
 const [src, a, b, c, d] = process.argv.slice(2);
 const SRC = require("./gdpaths.js").LEVELS;
-const level = /^\d+$/.test(src) ? unpack(fs.readFileSync(SRC + src + ".txt", "utf8")) : readGdlvl(src).level;
+const level = /^\d+$/.test(src) ? unpack(fs.readFileSync(SRC + src + ".txt", "utf8")) : readGdlvl(src).levelStr;
 const L = GD.parseLevel(level), w = GD.makeWorld(L.objects, L.header);
 const x0 = +a, x1 = +b, y0 = c !== undefined ? +c : -1e9, y1 = d !== undefined ? +d : 1e9;
 const near = w.dyn.filter(it => it.reach[0] < x1 && it.reach[1] > x0 && it.y1 > y0 - 300 && it.y0 < y1 + 300);

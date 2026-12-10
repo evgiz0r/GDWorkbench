@@ -1022,6 +1022,7 @@ spider orb + pad, the upside-down red-orb dive under a hanging column.
 The toggle orb (1594) is simulated since 2026-12-03 (toggles / spawns group 51 on a press, from the decompile; unchecked in GD).
 Items: pickup 1817 and instant count 1811 are simulated since 2026-11-29 (LIVES.md, unchecked in GD); item edit / compare (3619 / 3620), count 1611, on death 1812 are not.
 The teleport trigger 3022 (to its target group's object, keys 354/345/346 as 2902) and the end trigger 3600 (fired = a clear) are simulated since 2026-12-08 (the rated ladder; unchecked in GD; `GDLM_TP3022=0` / `GDLM_END3600=0` = off).
+The teleport orb 3027 (a press while touching it moves the player to its group-51 object, as 3022) is simulated since 2026-12-10 (oSiriS 5.5% -> 27.1%; unchecked in GD; `GDLM_TPORB=0` = off; DIFFICULTY.md "Run 9").
 The area move trigger 3006 is simulated since 2026-12-09 (lib/physics.js `areaOff`, read from the 2.2081 decompile's processAreaMoveGroupAction: distance to P1 / camera / a centre group, length, deadzone, inbound, mod front / back, in / out easing, xy / angle / relative; unchecked in GD; `GDLM_AREA=0` = off; DIFFICULTY.md "The rated ladder"). Area tint / fade / scale / rotate and the edit-area triggers are not.
 Mirror and dual portals (2902 -> 2064 is a guess until GDLM 85 runs); follow and "move to target" triggers, and a player carried sideways by a moving
 block; speed-dependent ring scaling for ball/UFO; spike slopes (any slope skin that kills is

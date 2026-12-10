@@ -1,4 +1,4 @@
-// node tools/demonladder.js [--tier medium|hard|all] [--only <id,id>] [--cap <min>] [--priority low|normal|high]
+// node tools/demonladder.js [--tier medium|hard|all] [--only <id,id>] [--cap <min>] [--max-states N (300000)] [--priority low|normal|high]
 // (any list) --since <ISO>: carry on a stopped run, skipping what it already did
 // node tools/demonladder.js --list own  -- Evgeni's own pre-GDWorkbench uploads (examples/own/)
 // node tools/demonladder.js --list top1 [--from <id>] [--wall 3]  -- the historical Top 1 demons, oldest first (demon park
@@ -37,7 +37,7 @@ const LADDER = [
   { id: 44062068, name: "Future Funk", tier: "hard" },
 ];
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const tier = arg("--tier", "all"), capMin = +arg("--cap", 30), prio = arg("--priority", "low");
+const tier = arg("--tier", "all"), capMin = +arg("--cap", 30), prio = arg("--priority", "low"), MAXST = +arg("--max-states", 300000);
 const only = arg("--only", null), LIST = arg("--list", "ladder"), WALL = +arg("--wall", LIST === "top1" ? 3 : 0), FROM = arg("--from", null);
 function top1List() {
   const all = require("../knowledge/levels/demonlist_top1.json").levels.filter(l => l.kind === "top1").reverse();
@@ -120,7 +120,7 @@ function runOne(l) {
   RUNNING.set(l.id, `${l.name} (${l.id}) since ${new Date().toISOString().slice(11, 16)}Z, cap ${capMin} min`); summary();
   return new Promise(res => {
     const t0 = Date.now();
-    const p = spawn(process.execPath, [path.join(__dirname, "difficulty_solve.js"), "c" + l.id, "--max-states", "300000"],
+    const p = spawn(process.execPath, [path.join(__dirname, "difficulty_solve.js"), "c" + l.id, "--max-states", String(MAXST)],
       { cwd: ROOT, windowsHide: true, detached: process.platform !== "win32", env: { ...process.env, GDLM_HEAVY_PRIORITY: prio } });
     // the solve re-runs itself from a pinned copy (tools/heavy.js), so a plain kill stops only the parent and the real
     // job ran on to the 30 min watchdog (2026-12-08: every "cap 15" run took 30 min): kill the whole tree
