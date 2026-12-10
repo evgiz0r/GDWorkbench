@@ -1202,6 +1202,29 @@ which should help every capped level, then re-run the capped ones with --cap 45.
   are big. The same 6 min run with the pose cache on and off grows alike (5.5 and 5.6 GB, same block 41.2, same 0.32M steps,
   ~700 steps per CPU s), so it is the search, not the cache. Next: `--max-states 100000` for duals, or a lighter dual state.
 
+### Run 9: the teleport orb, Project Muse without the OOM, the early walls again (2026-12-10)
+
+- **Getting the files**: this thread had folder tools, so `device_stage_files` copied the 57 `.gdlvl` files straight from
+  the PC's `local/community/` into the container (a few seconds). Use that when a thread has folder access; tools/stagecomm.js
+  (run 8) is only for threads without it.
+- **The teleport orb 3027** (GD 2.2): a press while touching it moves the player to the object of its group 51 target, as the
+  3022 trigger does (keys 354 / 345 / 346 by teleportOptions). Modelled in lib/physics.js useOrb (`act: "tport"`, lib/objects.js;
+  UNCHECKED in GD; `GDLM_TPORB=0` = an orb that does nothing). It is in 3 of the 57: oSiriS, BIRTHDAY, Clubslide (no target).
+- **oSiriS 5.5% -> 27.1%** (block 314.9, 77 s): run 8's "pad does not lift into the gravity portal at x 1879" was wrong: the
+  way in is a teleport orb at (1875, 105) whose target (group 382) is a second orb at (1875, 255) inside the portal. New stop
+  x 9446 in a spider part reached through group 152 (toggled at x 12615; black orbs, scaled yellow pads, a toggle gravity
+  portal 2926, a static camera 1914): the spider dies into a block at (9465, 855). Unmodelled before it: 3016 advanced follow,
+  3641, area fade / tint / scale, 2899. Open (search or the toggled group's place).
+- **BIRTHDAY** still clears with the orb (129 s).
+- **Project Muse** with `demonladder --max-states 100000`: no OOM (6.6 GB peak at 12 min, was 8 GB at 23 min), but capped at
+  7.9% (block 45.4) after 25 min, the same as run 8. A dual-UFO search wall, not memory. `--max-states` is a demonladder option now.
+- **10 min re-runs**: CHAOTIC 10.5% (a 5 min fresh run once got 15.9%, past the spider pad at x 2205, dying upside down into a
+  static block at (6675, 645)), Remember 9.6% (run 8: 2.7%), Clubslide 7.9% and Rever Au Fond 7.7% (1 s: the spawn wall).
+- **Clubslide**: the ball dies at x 1915.6 into a wall of three thin lines 468 turned 90 at x 1919.25 (y 165 / 195 / 225,
+  ground level), with 919 sludge just past it. 468 is solid in GD 2.2's own list (objects_gd22 has it as non-deco; 30 x 1.5).
+  Open: does GD let the ball through a 1.5-wide line side-on, or is the way over it (search)?
+- tools/dyn_near.js fixed (`readGdlvl().levelStr`; it crashed on every level).
+
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
 Evgeni pointed to NaN GD's "CBF Window Counter" videos (e.g. GRIEF, youtu.be/ckMGJJhR3a8). The method (nandl.pages.dev):
