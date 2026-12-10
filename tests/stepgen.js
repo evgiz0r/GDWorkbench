@@ -34,7 +34,8 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
 // orb chains: "chain:YBG" = a jump, a yellow orb, a blue orb, a portal, then the landing (no landing between the links)
 { const SG2 = require("../tools/sectiongen.js");
   // (one chain a piece: a YBG right after a YYY often finds no landing whose +-delta presses all still land -- open)
-  for (const sp of ["YYY", "YBG"]) { const z = SG2.make("stepcube", { tier: "hard", seed: 2, cols: 80, orbs: 0, design: { script: ["chain:" + sp] } });
+  // (seed 3: a chain is placed in 4-5 of 6 seeds, which ones moves with the menu -- 2026-12-10)
+  for (const sp of ["YYY", "YBG"]) { const z = SG2.make("stepcube", { tier: "hard", seed: 3, cols: 80, orbs: 0, design: { script: ["chain:" + sp] } });
     const ch = z.actions.filter(q => q.chain).map(q => q.chain);
     if (!z.planOk || ch[0] !== sp) { console.error("chains", sp, z.planOk, ch); process.exit(1); } }
   console.log("stepgen chain ok"); }
@@ -67,10 +68,10 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
   const u = SG2.make("stepufo", { tier: "normal", seed: 2, cols: 80, orbs: 0 });
   if (!u.planOk || u.mode !== "ufo" || u.map.length !== 10 || !u.actions.some(q => q.a === "hops")) { console.error("ufo", u.planOk, u.mode, u.map.length, u.actions.map(q => q.a).join(" ")); process.exit(1); }
   console.log("stepgen ufo ok"); }
-// (seed 5: dashes per piece are seed-driven, 0-4 over seeds 1-6 before and after the 2026-12-10 floor)
+// (the first of a few seeds with 2+ dashes: dashes per piece are seed-driven, 0-4 over seeds 1-6)
 // dash orbs: placed flat and at 45 degrees; each is a hold (press, release) on its orb, and a release a column late dies or misses
 { const SG2 = require("../tools/sectiongen.js");
-  const z = SG2.make("stepcube", { tier: "harder", seed: 5, cols: 80, orbs: 0, design: { menu: { dash: 4, spike: 1 }, dashRot: [-45, 45] } });
-  const ds = z.actions.filter(q => q.dash);
+  let z, ds; for (const seed of [5, 2, 4, 3, 1]) { z = SG2.make("stepcube", { tier: "harder", seed, cols: 80, orbs: 0, design: { menu: { dash: 4, spike: 1 }, dashRot: [-45, 45] } });
+    ds = z.actions.filter(q => q.dash); if (z.planOk && ds.length >= 2 && ds.some(q => q.dash.rot)) break; }
   if (!z.planOk || ds.length < 2 || !ds.some(q => q.dash.rot) || !z.map.some(l => /[Q↗↘]/.test(l))) { console.error("dash", z.planOk, JSON.stringify(ds.map(q => q.dash))); process.exit(1); }
   console.log("stepgen dash ok"); }

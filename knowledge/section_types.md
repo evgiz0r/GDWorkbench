@@ -1571,3 +1571,23 @@ local/stepsteer/<label>.jsonl, the generator's price against v2 on the finished 
   ~125 ms left pieces with 2-3 clicks. So the floor is not the limit; the geometry is. Next lever: faster speed from harder up
   (a jump window in ms shrinks with speed, as the mains do it) or new narrow actions (asked 2026-12-10). The step rows of
   tier_calib stay as they are until cube / robot can reach the targets.
+- **His pick (2026-12-10): both, faster speed and narrow actions.**
+  - Speed: a cube / robot piece with no speed given runs at 2x from harder and 3x from extreme (by the tier as asked, `KD()`).
+    Every replay and v2 price plays at that speed, and the piece returns `speedName` / `speed`. `design.speed: false` = 1x.
+    o.speed / o.speedName from the caller (typebuild's feel) win.
+  - Gravity and speed now go by the asked tier (`o.tier0`, sectiongen's `knobTier` -> `o.knobD`), not the calibrated d. The calibrated
+    d of an easy cube was 0.6, which let gravity into easy pieces; it also sent a "harder" cube to 3x.
+  - Measured (tools/stepsteer.js `spd2`, steering on, 2 seeds), v2 / target:
+    - harder: cube 0.77 / 0.46, robot 0.91 / 0.75 (was about 0.1)
+    - insane (1.3): cube 0.43 / 0.43, robot 0.25 / 0.39
+    - extreme (1.6): cube 0.30 / 0.34, robot 0.18 / 0.25
+    - Generation takes 2-30 s a piece.
+  - Narrow action `gap`: two spike groups with a gap in which the jump lands, then a jump out. The jump out is a "follower" press,
+    moved with the one before in the window checks (`pr.followers`), as a player reacts to the landing.
+    - It is OFF by default (`design.menu.gap` turns it on). At 2x a 2-column gap can't be landed in: the arc comes down over the
+      first spikes. 3-4 columns are loose (v2 0.001 a press), so with the gap on, pieces came out easier (`gap1` / `gap2`).
+  - Open, next round:
+    - insane / extreme are still at 0.2-0.45 of target.
+    - A landing gap that is tight at speed: spikes A only near the gap, or a lower landing step.
+    - Why the 3x cube places few clicks.
+    - After that, re-fit tier_calib's step rows. Its stepcube map (easy 0.6 .. harder+ 1.6) is stale.
