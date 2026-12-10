@@ -129,3 +129,7 @@ session then: ArtifactData list `videoasks` -> file -> `node tools/layoutvideo.j
 `{url, file_path, asset: true}` -> `row <id> <url> <secs>` -> ArtifactData set `videos/<id>` and update the ask's `state`
 (asked -> rendering -> done | failed). The band lists the videos of the open layout. The video has GD's art: private page only.
 Page `link:layoutvideo`. Open: a real in-game capture (probe mod playback + recorder) instead of the viewer's GD-art render.
+
+## Entry extras (2026-12-08, tools/genstages.js)
+
+An entry of `tools/layoutpage.js` may carry `about` (a short text shown in an ℹ band above the marks), `lines` ([{x, color, w, label}] in world units: beat lines), `bands` ([{x0, x1, label, color}]: a stretch framed), `fit: "all"` (opens on its whole length) and `group` (entries of one group keep the view between them, so stages compare in place). ◀ ▶ beside the picker step through the list.

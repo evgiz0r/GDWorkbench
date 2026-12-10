@@ -25,11 +25,12 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 .side p{margin:4px 0;font-size:13px}
 @media (max-width:800px){.top{padding:6px 10px;padding-right:150px}.main{grid-template-columns:1fr;grid-template-rows:58% minmax(0,1fr);padding:6px 10px}}
 </style>
-<div class="top"><h1 class="title">Layouts</h1><select id="lpPick" title="which layout"></select>
+<div class="top"><h1 class="title">Layouts</h1><button id="lpPrev" title="previous layout">◀</button><select id="lpPick" title="which layout"></select><button id="lpNext" title="next layout">▶</button>
   <button id="lpOpen" title="open a .gdlvl from this device">📂 open .gdlvl</button><input type="file" id="lpFile" accept=".gdlvl,.txt" hidden>
   <span class="ds" id="lpSum"></span></div>
 <div class="main"><div id="lpView"></div>
   <div class="side">
+    <div class="band" id="lpAboutB" data-fold="lp-about" hidden><h2 class="fold-h" role="button" tabindex="0">ℹ About this layout</h2><div class="bd"><p id="lpAbout"></p></div></div>
     <div class="band" data-fold="lp-marks"><h2 class="fold-h" role="button" tabindex="0">📍 Marks <span class="ds" id="lpMkSum"></span></h2><div class="bd">
       <div id="lpMarks"></div><p><button id="lpSend" title="sends every mark not sent yet">📨 send to Claude</button> <span class="ds" id="lpSendSt"></span></p></div></div>
     <div class="band" data-fold="lp-edit"><h2 class="fold-h" role="button" tabindex="0">✏ Edits <span class="ds" id="lpEdSum">none</span></h2><div class="bd">
@@ -53,12 +54,15 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   for (const b of document.querySelectorAll("[data-fold]")) { if (VIEW.folds[b.dataset.fold] != null) b.classList.toggle("folded", VIEW.folds[b.dataset.fold]);
     const h = b.querySelector(".fold-h"); const go = () => { b.classList.toggle("folded"); VIEW.folds[b.dataset.fold] = b.classList.contains("folded"); saveView(); };
     h.onclick = go; h.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; }
-  const lp = window.LayoutPlayer.mount($("lpView"), { key: window.LP_KEY || "layoutpage", marks: "marks" });
+  // an entry may carry `about` (a short text shown above the marks), `bands` ([{x0, x1, label, color}]: a stretch to frame), `fit: "all"` and `lines` ([{x, color, w, label}] in world units: beats,
+  // section starts) drawn under the level; ◀ ▶ step through the list (tools/genstages.js: one entry per build stage)
+  const lp = window.LayoutPlayer.mount($("lpView"), { key: window.LP_KEY || "layoutpage", marks: "marks", hooks: { lines: () => (L[VIEW.pick] || {}).lines || [], bands: () => (L[VIEW.pick] || {}).bands || [] } });
   lp.bindList($("lpMarks"));
   window.LP = lp;   // for tests
   function list() { $("lpPick").innerHTML = L.map((e, i) => `<option value="${i}">${esc(e.name)}${e.level || e.gdlvl ? "" : " (not built yet)"}</option>`).join(""); $("lpSum").textContent = L.length + " layout" + (L.length === 1 ? "" : "s"); }
   async function open(i) { i = Math.max(0, Math.min(L.length - 1, i | 0)); VIEW.pick = i; saveView(); $("lpPick").value = String(i); const e = L[i]; if (!e) return;
     if (!e.level && !e.gdlvl && e.ask) e.build = null;   // a layout not built yet: Claude builds it (the 🔨 button below)
+    $("lpAboutB").hidden = !e.about; $("lpAbout").textContent = e.about || "";
     await lp.load(e); note(); const ed = lp.state.edited; $("lpKeep").disabled = !ed; $("lpEdSum").textContent = ed ? "your edits are back, not kept yet" : "none"; askBtn(e); }
   function askBtn(e) { let b = $("lpAsk"); if (!(e && !e.level && !e.gdlvl && e.ask)) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement("button"); b.id = "lpAsk"; b.title = "asks Claude to build this layout"; $("lpSum").after(b); }
@@ -66,6 +70,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
       if (!CM || !CM.sendToClaude) { b.textContent = "no link to Claude here"; return; }
       try { await CM.sendToClaude({ anchor: await CM.anchorFor(b), text: `🔨 please build the layout "${e.name}": ${e.ask}` }); b.textContent = "asked Claude " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch (x) { b.textContent = "not sent: try again"; } }; }
   $("lpPick").onchange = () => open(+$("lpPick").value);
+  $("lpPrev").onclick = () => open(VIEW.pick - 1); $("lpNext").onclick = () => open(VIEW.pick + 1);
   // a .gdlvl from this device
   $("lpOpen").onclick = () => $("lpFile").click();
   $("lpFile").onchange = async () => { const f = $("lpFile").files[0]; if (!f) return; const txt = await f.text();

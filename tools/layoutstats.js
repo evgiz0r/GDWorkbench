@@ -80,13 +80,15 @@ function countsOf(map) { const DT = require("./designthemes.js"), S = DT.sampleO
   return o; }
 
 // one section: made as typebuild would, checked alone
+// a click-by-click cube / robot runs at its tier's speed, as typebuild gives its section (tools/stepgen.js tierSpeed)
+const STEP_SP = (type, m, tier) => /^step/.test(type) ? require("./stepgen.js").tierSpeed(m, tier) : null;
 function section(type, mode, tier, seed, o) {
   const SG = require("./sectiongen.js"), GC = require("./gencheck.js"), FC = require("./freeclicks.js");
   const ud = mode === "cube-ud" || (o.ud && FLYING.has(mode)), gt0 = genTier(type, mode, tier, ud), m = mode === "cube-ud" ? "cube" : mode;
   // a measured tier (tools/tiercalib.js): the numeric tier for the tier ASKED; o.calib === false = the old downshifts
   const cd = o.tierNum == null && o.calib !== false ? SG.calibTier(type, tier, mode === "cube-ud") : null, gt = gt0;   // the knobs (orbs, blockers, quick flips) stay the tier's: orbs and gravity by tier are rules of their own (2026-12-04: the calibrated tier's knobs halved the orbs)
   // o.tierNum (tools/tiercalib.js): the generator's numeric tier as given (no calibration, no ease), the knobs still by `tier`
-  const gopts = { cols: o.cols, seed, tier: o.tierNum != null ? o.tierNum : cd != null ? cd : gt, ...(o.tierNum != null || cd != null ? { ease: false, calib: false } : {}), ud, ...(ud && m === "ufo" ? { reverse: true } : {}), speed: 1, window: o.window ?? false, blockers: BLOCK_SHARE[gt] ?? 0,
+  const gopts = { cols: o.cols, seed, tier: o.tierNum != null ? o.tierNum : cd != null ? cd : gt, ...(o.tierNum != null || cd != null ? { ease: false, calib: false } : {}), ud, ...(ud && m === "ufo" ? { reverse: true } : {}), ...(STEP_SP(type, m, tier) ? { speedName: STEP_SP(type, m, tier) } : { speed: 1 }), window: o.window ?? false, blockers: BLOCK_SHARE[gt] ?? 0,
     quickFlip: QUICK_FLIP[gt] ?? 0, orbs: ORB_RATE[gt] ?? 0.3, orbKinds: ORB_KINDS_T(gt), releaseWin: true, knobTier: gt, ...(o.paceMul ? { paceMul: o.paceMul } : {}), ...(o.roomAdd ? { roomAdd: o.roomAdd } : {}), ...(type === "wave" ? { gap: 7, grav: false } : {}), ...(o.bpm ? { bpm: o.bpm } : {}) };
   const row = { type, mode, tier, gt, ud, seed, ...(cd != null ? { d: cd } : {}) };
   // LEGO DOORS (lib/combo.js aim): o.door = the row the section before leaves at; this one is made to come in there

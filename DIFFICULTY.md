@@ -1224,3 +1224,20 @@ which should help every capped level, then re-run the capped ones with --cap 45.
   ground level), with 919 sludge just past it. 468 is solid in GD 2.2's own list (objects_gd22 has it as non-deco; 30 x 1.5).
   Open: does GD let the ball through a 1.5-wide line side-on, or is the way over it (search)?
 - tools/dyn_near.js fixed (`readGdlvl().levelStr`; it crashed on every level).
+
+## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
+
+Evgeni pointed to NaN GD's "CBF Window Counter" videos (e.g. GRIEF, youtu.be/ckMGJJhR3a8). The method (nandl.pages.dev):
+each input's frame window w_i (1-10 frames at 240 Hz, clicks AND releases, measured with LeTim's / viwigd's frame counters
+and DoggieDasher's click pattern tool); timing error ~ Normal(0, sigma); pass chance p_i = P(|X| <= w_i L / 2); a run clears
+with prod p_i; expected time per attempt counts where you die (t_i r_i q_i), so late inputs cost more; precision L (sigma/s)
+is solved so the expected time to clear is 24 h. Optional "nerve" inflation e^{-k t_i} (later inputs harder, calibrated so
+Flamewall sits between Thinking Space II and Amethyst), fatigue and CPS terms marked WIP. GRIEF: 242.6 sigma/s (282.8 with
+nerve).
+Against ours: v2 is the same core (Gaussian per press, SIGMA 25 ms, log attempts = sum of -log p_i). What it has that v2
+lacks: releases as their own windows, expected TIME (a death at 90% costs more than at 10%, so length and position count),
+nerve, and solving for the player's skill instead of a fixed sigma. Candidate for the generator's per-tier target: "expected
+time to clear for a player of the tier's skill".
+
+
+Steering generation on v2 (2026-12-09): the click-by-click generator prices each click with v2 as it places it. The per-click floor (0.75 x WINDOW_MS) keeps cube / robot under v2's harder+ targets; see knowledge/section_types.md "Difficulty steered on v2's own price".

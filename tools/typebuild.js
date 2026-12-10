@@ -573,6 +573,10 @@ let build = function build(brief, o = {}) {
   // a 30 s chunk failed there after 38 min of section building)
   if (brief.desc && brief.desc.length > 180) throw new Error(`brief "desc" is ${brief.desc.length} characters (GD's limit is about 180): one or two short sentences for players; notes go in "notes"`);
   const { SP, P, secs } = plan(brief, o);
+  // STEP SPEED (2026-12-10): a click-by-click cube / robot runs faster from harder up (tools/stepgen.js tierSpeed); the section takes
+  // that speed (never slower than the feel's), so its portal and its columns match the piece. brief.stepSpeed === false = off
+  if (brief.stepSpeed !== false) { const SO = ["0.5x", "1x", "2x", "3x"], ST = require("./stepgen.js").tierSpeed;
+    for (const s of secs) if (/^step/.test(s.type || "")) { const v = ST(s.mode, s.tier); if (v && SO.indexOf(v) > SO.indexOf(s.speed)) s.speed = v; } }
   // the level's page (tools/progress.js, LEVELPAGE.md): each stage as it lands, each section playable the moment it is checked
   const PB = o.dry ? null : require("./make.js").slug(brief.name), PGs = (fn, ...x) => { if (PB) try { require("./progress.js")[fn](PB, ...x); } catch (e) {} };
   if (PB && (!o.pre || o.first)) PGs("start", { name: brief.name, brief: o.briefFile || null, song: { id: +brief.song, from: SP.from || 0 } });
