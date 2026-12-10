@@ -1,13 +1,13 @@
 // node tools/drawerlab.js [--check] [--seed N] [--out levels/lab/gdlm_112_drawer_lab.gdlvl]
 //   -> GDLM 112 drawer lab (DRAWER.md): "pick one of two helpers who draw the level in front of you" (Evgeni 2026-12-08/09).
 //   A fork at the start with the two helpers waiting at two doors:
-//     PIP (blue, neat)       no press           -> the low door   -> path A: cube + ball at normal, drawn left to right,
+//     PIP (blue, neat)       no press           -> the low door   -> path A: cube + ball at easy, drawn left to right,
 //                                                                    each stroke fades in calmly
-//     SCRAWL (orange, messy) jump, then the red orb -> the high door  -> path B: spider + wave at hard, drawn out of order,
+//     SCRAWL (orange, messy) jump, then the red orb -> the high door  -> path B: spider + wave at normal, drawn out of order,
 //                                                                    each stroke snaps into place from a scribbled offset
 //   Both paths are generated (tools/sectiongen.js pieces joined by lib/combo.js, the layout lab's way), their planned presses
 //   go with them. Every object of a path starts switched off and invisible (toggle 1049 + alpha 1007 at x 30); a trigger
-//   LEAD seconds of running before each 2-column chunk switches it on and draws it in. The helper rides that far ahead of the
+//   LEAD seconds (v2: 0.7-0.75, on screen) of running before each 2-column chunk switches it on and draws it in. The helper rides that far ahead of the
 //   player (lock to player x) at the height the route will have there (move triggers, smoothed), so it is where the drawing
 //   happens. A path's end door sends to the shared ending.
 //   GD-doable only: toggle, alpha, move, lock to player x, 2902 -> 2064 teleports (all confirmed in earlier labs).
@@ -39,13 +39,13 @@ const TPS = 240, U = 311.58;      // 1x: units a second
 
 // the two helpers: who they are, what they draw, how they draw it
 const HELPERS = {
-  A: { name: "PIP", sub: "neat", ch: 50, rgb: [80, 170, 255], tier: "normal", types: [["opencube", "cube"], ["ball", "ball"]],
-       lead: 1.4, jitter: 0, fade: 0.35, scribble: 0, g0: 2000, gHelper: 1990 },
-  B: { name: "SCRAWL", sub: "messy", ch: 51, rgb: [255, 150, 50], tier: "hard", types: [["my-mwz7nxue", "spider"], ["wave", "wave"]],
-       lead: 1.3, jitter: 0.25, fade: 0.12, scribble: 24, g0: 3000, gHelper: 2990 },
+  A: { name: "PIP", sub: "neat", ch: 50, rgb: [80, 170, 255], tier: "easy", types: [["opencube", "cube"], ["ball", "ball"]],
+       lead: 0.7, jitter: 0, fade: 0.5, scribble: 0, g0: 2000, gHelper: 1990 },
+  B: { name: "SCRAWL", sub: "messy", ch: 51, rgb: [255, 150, 50], tier: "normal", types: [["my-mwz7nxue", "spider"], ["wave", "wave"]],
+       lead: 0.75, jitter: 0.1, fade: 0.12, scribble: 24, g0: 3000, gHelper: 2990 },
 };
 const SEEN_LEAD = 0.95;   // the most draw-ahead time GD's view shows at 1x (~1.1 s to the right edge, less the helper's width)
-const CH = 2, MIN_LEAD = 1.0, LAND = 14;                      // chunk width (columns); the least draw-ahead time a played chunk may get
+const CH = 2, MIN_LEAD = 0.55, LAND = 14;                     // chunk width (columns); the least draw-ahead time a played chunk may get
 const XA = 50, GAP = 24, END_W = 20;                // path A's first column; columns between areas; the ending's length
 
 function pathOf(h, seed0) {
@@ -173,8 +173,9 @@ for (const k of ["A", "B"]) { const h = HELPERS[k], r = GD.run(w(), M.plan[k]), 
   // SEEN: GD's view at 1x and zoom 1 shows ~1.1 s ahead of the player (GD run 1, tools/drawervs.js: chunks first appear at
   // screen x ~560 of ~569, 1.02-1.11 s ahead). A reveal or a helper further ahead happens off screen. A warning only
   // (v1's leads 1.4 / 1.3 s fail it; MIN_LEAD 1.0 leaves little room under it); DRAWER.md "GD run 1".
+  // v2 (Evgeni 2026-12-09, "lead 0.7 s, easier paths"): a check now, the paths one tier easier for the shorter warning.
   const far = L.filter(q => q.lead > SEEN_LEAD);
-  console.log((far.length || h.lead > SEEN_LEAD ? "  WARN " : "  ok  ") + `${h.name}: drawing seen on screen: helper lead ${h.lead} s, ${far.length} of ${L.length} chunks drawn more than ${SEEN_LEAD} s ahead (off the view's right edge)`);
+  say(!far.length && h.lead <= SEEN_LEAD, `${h.name}: drawing seen on screen: helper lead ${h.lead} s, ${far.length} of ${L.length} chunks drawn more than ${SEEN_LEAD} s ahead (off the view's right edge)`);
 }
 // any single tap at the fork (or none) goes to Pip's door alive
 let bad = []; for (let a = 0; a < 260; a += 4) { const p = GD.run(w(), [{ tick: a, type: "press" }, { tick: a + 3, type: "release" }], ).path, e = p[p.length - 1], d = doorOf(p);
