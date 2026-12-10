@@ -105,7 +105,16 @@ function stepcube(o) {
   // the tier's floor, 0.75 x its target window (sectiongen WINDOW_MS, the winspread outlier line), so no press of a piece is far
   // tighter than its tier -- the old 0.5 .. 0.25 columns (+-48 .. +-24 ms) let one press make a hard piece Demon
   const WMS = [[0, 300], [0.35, 250], [0.7, 200], [1, 160], [1.2, 125], [1.4, 100]];
-  const winMs = () => { if (d <= 0) return 300; for (let i = 1; i < WMS.length; i++) if (d <= WMS[i][0]) { const [a, x] = WMS[i - 1], [b, y] = WMS[i]; return x + (y - x) * (d - a) / (b - a); } return 100; };
+  // FROM HARDER UP (Evgeni 2026-12-10, his pick "tighter clicks from Harder up"): cube / robot take the window v2 needs to reach the
+  // tier's target at this pace -- slip + timing (-lg10 erf(w / 2 / (25 sqrt 2)) x MODE_K) = target a second x the mean gap -- when it
+  // is tighter than the 0.75 x floor (~110 ms at harder, ~90 at extreme; never under 45 ms, so no route-bug windows)
+  const needMs = () => { const r = tgtRate(); if (!r) return Infinity; const k = M === "robot" ? 1.5 : 1;
+    const gap = mixd(0.85, 0.42) * (1 - 0.45 * Math.max(0, Math.min(0.6, d - 1)) / 0.6) / style.pace(0) / (DS.pace || 1);
+    const c = (r / STRAIN_K * gap - 0.0011) / k; if (c <= 0) return Infinity; const e = Math.pow(10, -c);
+    let lo = 1, hi = 600; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (erf(m / 2 / (SIGMA * Math.SQRT2)) < e) lo = m; else hi = m; }
+    return Math.max(45, hi); };
+  const winMs = () => (M === "cube" || M === "robot") && d >= 1 - 1e-9 && DS.need !== false ? Math.min(winMs0(), needMs()) : winMs0();
+  const winMs0 = () => { if (d <= 0) return 300; for (let i = 1; i < WMS.length; i++) if (d <= WMS[i][0]) { const [a, x] = WMS[i - 1], [b, y] = WMS[i]; return x + (y - x) * (d - a) / (b - a); } return 100; };
   const delta = () => DS.delta != null ? DS.delta : 0.375 * winMs() / 1000 * CPS;
   // past harder (d 1 .. 1.6) the pace keeps rising (to 0.55 x at 1.6: difficulty as density x tightness, the way rhythm games
   // rate it -- osu strain -- once single clicks are capped by the tier's floor; 2026-12-09): insane / extreme were the same pieces as harder (2026-12-09 calibration)
@@ -114,7 +123,10 @@ function stepcube(o) {
   // TIGHT (2026-12-09, tools/tiercalib.js): cube / robot pieces stopped getting harder past hard -- check() asks only that a press
   // keeps +-delta, so most windows stayed wide open. From hard up, a share of the actions must also be TIGHT: the new press moved
   // by +-tightL() has to fail on at least one side (window under 2 x tightL). design.tight = that share (0 = off).
-  const tightL = () => Math.max(1.3 * delta(), 1.6 - 0.9 * Math.max(0, Math.min(0.9, d - 0.7)) / 0.9);   // columns: +-154 ms at hard .. +-67 ms at 1.6
+  // from harder up (2026-12-10, the v2-derived floor) the tight bound follows the floor: the window under ~1.3 x winMs
+  // (ground clicks only: an orb / dash keeps the older bound, as it keeps 0.6 x the floor)
+  const tightL = air => !air && (M === "cube" || M === "robot") && d >= 1 - 1e-9 && DS.need !== false ? Math.max(1.3 * delta(), 0.65 * winMs() / 1000 * CPS)
+    : Math.max(1.3 * delta(), 1.6 - 0.9 * Math.max(0, Math.min(0.9, d - 0.7)) / 0.9);   // columns: +-154 ms at hard .. +-67 ms at 1.6
   // the "no free click" shift: half the tier's target window (winMs is 0.75 x it), columns; under normal none. design.free: false = off
   // (not the spider yet: its swipes land wherever the next surface is, so no shift dies and from 1.3 up no piece placed at all;
   // its free clicks are still closed after the piece by sectiongen's pass)
@@ -253,7 +265,7 @@ function stepcube(o) {
     // an orb / dash click is hit in the air on something that passes by: its floor is 0.6 x the ground press's (a ball orb at
     // harder could not keep the full +-62 ms and orbs vanished from the ball, 2026-12-09)
     const DL = (/^j|orb|dash/.test(a) ? 0.6 : 1) * delta();
-    const n0 = presses.slice(), u = ud, keep = (q) => q, TL = (st => st > 0 ? tightL() : st < 0 ? null : R.chance(tightShare()) ? tightL() : null)(steer());
+    const n0 = presses.slice(), u = ud, keep = (q) => q, TL = (st => st > 0 ? tightL(/^j|orb|dash/.test(a)) : st < 0 ? null : R.chance(tightShare()) ? tightL(/^j|orb|dash/.test(a)) : null)(steer());
     const sideFor = (from, to, s) => { const S = {}; for (let c = Math.max(0, from); c < Math.min(W, to); c++) S[c] = s; return S; };
     // check: the plan clears to `upto`, lands; each new press moved by +-DELTA still lands; the run without the last press dies
     const check = (ex, pr, upto, lx, hl, uN) => {

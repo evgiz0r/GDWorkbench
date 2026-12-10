@@ -1563,3 +1563,11 @@ local/stepsteer/<label>.jsonl, the generator's price against v2 on the finished 
   needs Evgeni's pick (asked 2026-12-09): let single clicks go tighter at harder+ (floor from v2), or keep the cap and price the
   cube / robot tiers on their own scale.
 - Steering stays off by default until that pick, and tier_calib's step rows were not re-fitted.
+- **His pick (2026-12-10): tighter clicks from Harder up.** stepgen `needMs()`: from d 1 the cube / robot floor is the window v2
+  needs for the tier's target at the piece's pace (about 110 ms at harder, 90 at extreme, never under 45), `design.need: false` =
+  off; the tight bound (`tightL`) follows it for ground clicks. Measured (tools/stepsteer.js `floor1`, steering on, 2 seeds): cube
+  harder 0.49 / 0.12 x target, 1.3 0.10 / 0.03; robot harder 0.09 / 0.12 -- no better than before. The floor is a minimum, and the
+  cube / robot actions (spike jumps, steps, hops at 1x) give windows of 150-300 ms by their shape: asking both sides bounded at
+  ~125 ms left pieces with 2-3 clicks. So the floor is not the limit; the geometry is. Next lever: faster speed from harder up
+  (a jump window in ms shrinks with speed, as the mains do it) or new narrow actions (asked 2026-12-10). The step rows of
+  tier_calib stay as they are until cube / robot can reach the targets.
