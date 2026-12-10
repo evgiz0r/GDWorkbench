@@ -57,9 +57,22 @@ jitter, the snap kept). Both paths are a tier easier for the shorter warning: Pi
 hard). `MIN_LEAD` is now 0.55 s (the fair floor), and `SEEN_LEAD` 0.95 s is a check, no longer only a warning. Sim: both
 clear (15 / 27 presses), least lead 0.65 / 0.60 s, 0 chunks past 0.95 s. Not played in GD yet: run 2 needs his go.
 
+## GD run 2 (2026-12-10): v2, the drawing is seen
+
+v2 (main 16a3e7bc) played by the probe mod, each run alone; `node tools/drawervs.js`; numbers in
+`knowledge/labs/gdlm_112_drawer_lab_20261210-0828.json`; frames in local/labs/gdlm_112_run2/ (GD art, local only).
+
+- Both clear (Pip 4916 ticks, Scrawl 4980), right doors (Pip x 1099, Scrawl x 5989). Path vs sim: mean 1.83 / 2.57 units.
+- **The helper is on screen**: Pip 0.72 s ahead at screen x ~432 of ~569, Scrawl 0.77 s at ~445 (the view's right third).
+- **The chunks are drawn on screen**, at screen x ~420-500, 0.65-0.83 s before the player gets there. Pip's fade is
+  seen: opacity 0 -> 255 over 0.47-0.50 s (the planned 0.5 s). Scrawl's snap is seen: 0.10-0.13 s, the piece sliding
+  from its scribble offset (up to ~19 units) into place.
+- In the frames the drawn level ends at the helper and the sky is empty past it: it reads as being drawn.
+- Seen in the frames, not checked by a tool yet: Scrawl's helper can overlap a play block as it rides (scrawl_t2800, in
+  front of a slope structure). It is deco, but it hides the block it sits on. Next: ride a block higher, or behind (B layer).
 ## Open
 
-- GD run 1 (2026-12-09): the reveal and the helper were off screen. v2 (above) shortens the lead; GD run 2 is still to come.
+- GD run 1 (2026-12-09): the reveal and the helper were off screen. v2 shortened the lead; GD run 2 (2026-12-10, above) shows the helper and the drawing on screen.
   In GD a forward teleport fires the x triggers it jumps over (Calibration): Scrawl's door fires path A's reveals off screen, harmless.
 - The viewer draws the drawing and the fork helpers, but in the first frames checked it did not show the riding helper (lock to
   player x after an alpha fade-in): check in GD before blaming the trigger.

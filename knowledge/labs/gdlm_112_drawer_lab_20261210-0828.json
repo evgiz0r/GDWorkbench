@@ -1,0 +1,47 @@
+{
+ "lab": "gdlm_112_drawer_lab",
+ "level": "GDLM 112 drawer lab",
+ "run": "20261210-0828",
+ "attempts": [
+  {
+   "file": "1796891310118_GDLM_112_drawer_lab_0.jsonl",
+   "level": "GDLM 112 drawer lab",
+   "wall": "2026-12-10T08:28:30.118Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 4916,
+   "presses": 30,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1796891461357_GDLM_112_drawer_lab_0.jsonl",
+   "level": "GDLM 112 drawer lab",
+   "wall": "2026-12-10T08:31:01.357Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 4980,
+   "presses": 54,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "drawervs.js",
+  "probe": "levels\\lab\\gdlm_112_drawer_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "PIP (no fork press): game complete at tick 4916 x 11228; sim clears x 11280",
+   "  teleports game: n 697 -> x 1099, n 4217 -> x 10636; sim: t 693 -> x 1095, t 4215 -> x 10635",
+   "  path game vs sim (lag 3, teleport ticks left out): mean 1.83 units, max 51.9 at n 4715 (x 11228)",
+   "  helper 1990: rides 16.2 s, lead 0.72 s, screen x median 432 (min 317) of ~569: on screen",
+   "  helper 2990: not riding with this player (the other path's helper)",
+   "  chunk 2003: first drawn at n 1026, screen x 468, player there 0.80 s later",
+   "  chunk 2002: first drawn at n 1074, screen x 436, player there 0.70 s later",
+   "  chunk 2001: first drawn at n 1122, screen x 434, player there 0.68 s later",
+   "  chunk 2006: first drawn at n 1170, screen x 432, player there 0.68 s later",
+   "  chunk 2007: first drawn at n 1212, screen x 437, player there 0.69 s later",
+   "  chunk 2004: first drawn at n 1260, screen x 435, player there 0.69 s later"
+  ]
+ }
+}
