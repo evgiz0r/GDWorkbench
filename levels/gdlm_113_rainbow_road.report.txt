@@ -1,0 +1,22 @@
+RainbowRoad GDWB: 90.3 s, 139 presses, 7 modes
+Layout     2.5/10  balance 3.2 · modes 10 · transitions 0 · rests 5.9 · flow 8.5 · variety 7.5 · pacing 4 · clarity 0 · height 10 · ending 10
+Difficulty Insane (~494 attempts, tightest 54 ms)
+Fairness   5 unfair spots: wave at block 509, wave at block 586, switch at block 601
+Taste      75/100
+Deco       not judged yet; geometry: MERGE3D 2, INTO 1, LONG 1, HALF 38
+Colour     2 of 7 sections break a colour rule; hues 22 > 28 > 51 > 125 > 205 > 248 > 285; 5 different base hues over 7 sections (rated levels: one hue per section, a few families per level); 3 of 6 section changes jump to an unrelated hue
+Visual     not reviewed (node tools/visualjudge.js shots <level>)
+Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
+Joints     no joint review (node tools/joints.js <level>)
+Top notes (5 of 45):
+  1. 34.88 s, block 362.5: no grace: the ufo -> ball change at 34.88 s kills a player who holds within 0.5 s: open room after it, or a closed corridor (tools/waveentry.js --all)
+  2. 11.67 s, block 121.2: lazy slide: ship: release the whole way from here skips 3 presses (to 13.26 s)
+  3. 16.33 s, block 169.6: lazy slide: ship: hold the whole way from here skips 4 presses (to 18.18 s)
+  4. 56.92 s, block 638.1: lazy slide: ship: hold the whole way from here skips 4 presses (to 61.8 s)
+  5. 43.8 s, block 477.6: uneven piece: a piece 88 ms tight, the level's typical piece 171 ms (unbalanced: one far harder than the rest)
+Deco geometry: MERGE3D 2, INTO 1, LONG 1, HALF 38
+3D joint sheets: none
+Secret ways: RainbowRoad GDWB: takes all 23 portals, 1 of 17 orbs/pads untouched; RainbowRoad GDWB: 1 stretch(es) flown around the structures
+   above everything, ship, blocks 610.6-618
+View: RainbowRoad GDWB: the gameplay stays in GD's view
+Deco sheets (2 frames a section): none (failed)

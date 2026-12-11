@@ -102,8 +102,10 @@ function levelPalette(o = {}) {
   // no muddy pair between the level's hue and its accent (the "mud" rule): the accent steps on round the wheel
   if (o.accent == null) for (let k = 0; k < 6 && [0.36, 0.6, 0.9].some(v => mud(rgbOf(hue, 0.55, v), rgbOf(accent, 0.75, 1))); k++) accent = (accent + 30) % 360;
   // one sky per section KIND (structdeco has 5 backdrop palette slots, 3 block palettes: the blocks take the level hue, per look)
-  const sections = (o.kinds || []).map(kind => { const [dhh, v] = KIND_STEP[kind] || [0, 0.32];
-    const h = (hue + walk * dhh + 360) % 360;
+  // o.hues: one hue per section, given by the brief (a journey through colours, e.g. a rainbow: GDLM rainbow road,
+  // 2026-12-11); the kind's value step is kept, the walk is not used
+  const sections = (o.kinds || []).map((kind, i) => { const [dhh, v] = KIND_STEP[kind] || [0, 0.32];
+    const h = o.hues && o.hues[i] != null ? (o.hues[i] + 360) % 360 : (hue + walk * dhh + 360) % 360;
     return { kind, hue: Math.round(h), sky: { bg: rgbOf(h, 0.55, v), ground: rgbOf(h, 0.6, v * 0.36) }, accent: rgbOf(accent, 0.75, 1) }; });
   return { hue: Math.round(hue), accent: Math.round(accent), sections };
 }

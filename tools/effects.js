@@ -526,6 +526,68 @@ FX.pump = (c, o) => {
   return out;
 };
 
+// WEATHER (Evgeni 2026-12-11, the rainbow level: "vibrant effects, can give some vibes according to that color feeling
+// (sunny snowy windy ...)"): a field of small particles over the section, spawned in batches on the beat grid ahead of the
+// camera around the section's running height, each batch one group that drifts, turns and fades. `par` = the share of the
+// camera's motion a batch keeps (parallax: it slides by slowly instead of rushing past). Kinds:
+//   snow     slow dots drifting down and sideways, a soft sway
+//   rain     thin slanted streaks falling fast
+//   leaves   small diamonds tumbling across on the wind
+//   wind     long horizontal streaks whooshing back, a few leaves in them
+//   embers   warm dots rising and fading (heat)
+//   sparkles twinkling dots and diamonds that pop in on the beat and fade (magic)
+//   sun      wide soft light shafts slanting from the top, swelling on every bar (camera-locked), with floating motes
+//   stars    dots that light up one by one high in the sky and stay twinkling
+// Options: {kind, every (beats between batches), n (particles a batch), rgb, rgb2, par, size, life (s)}
+const WX = {
+  snow: { every: 0.5, n: 3, life: 2.6, par: 0.75, ids: [1764], size: [0.8, 1.6], dy: [-260, -200], dx: [-50, 40], spin: 0, op: 0.95, blend: false, sway: 18 },
+  rain: { every: 0.25, n: 4, life: 0.7, par: 0.85, ids: [1753], size: [0.7, 1.2], dy: [-330, -290], dx: [-110, -90], spin: 0, op: 0.7, blend: true, rot: -70, sx: 0.7, sy: 2.2 },
+  leaves: { every: 0.5, n: 2, life: 2.2, par: 0.55, ids: [211], size: [0.22, 0.34], dy: [-140, -60], dx: [-260, -180], spin: 540, op: 0.95, blend: false, sway: 26, rot: 45 },
+  wind: { every: 0.5, n: 2, life: 0.8, par: 0.3, ids: [1753], size: [3, 6], dy: [-10, 10], dx: [-330, -260], spin: 0, op: 0.75, blend: true, rot: 0, sy: 1.2, extra: "leaves" },
+  embers: { every: 0.5, n: 3, life: 1.8, par: 0.8, ids: [1764], size: [0.6, 1.3], dy: [150, 230], dx: [-30, 30], spin: 0, op: 1, blend: true, sway: 14, from: "low" },
+  sparkles: { every: 0.5, n: 3, life: 0.9, par: 0.9, ids: [1764], size: [0.5, 1.1], dy: [10, 30], dx: [-10, 10], spin: 180, op: 1, blend: true, rot: 45, pop: true },
+  stars: { every: 1, n: 2, life: 0, par: 0.97, ids: [1764], size: [0.6, 1.4], dy: [0, 0], dx: [0, 0], spin: 0, op: 1, blend: true, stay: true },
+};
+doc.weather = "MOVE + ROTATE + ALPHA (+ LOCK camera for sun): weather over the section -- snow, rain, leaves, wind, embers, sparkles, sun, stars; particles in batches on the beats, in parallax: {kind, every, n, rgb, rgb2, par, size, life}";
+FX.weather = (c, o) => {
+  const kind = o.kind || "snow", out = [], R = K.rng(o.seed || (kind.length * 131 + 7)), P = c.grid.period;
+  if (kind === "sun") {   // light shafts: wide soft gradient bars, slanted, locked to the camera, swelling on every bar
+    const x0 = c.xAt(o.t0), y0 = c.yAt(o.t0), dur = o.t1 - o.t0, all = c.hideAtStart(c.group()), n = o.n ?? 5;
+    const ch = c.channel(o.rgb || c.pal.warm, { blend: true, opacity: 0.45 }), gs = [];
+    for (let i = 0; i < n; i++) { const g = c.group(); gs.push(g);
+      out.push(D(1011, x0 - 60 + i * 95 + R() * 30, y0 + 170, { ch, z: "B4", sx: 1.6 + R() * 1.2, sy: 14, rot: -28 + R() * 8, groups: [all, g] })); }
+    out.push(T.lockCamera(x0, all, dur, { modX: 1, y: false }), T.alpha(x0, all, 0.7, 1.2));
+    c.beats(o.t0, o.t1 - 0.8, 4).forEach((t, k) => gs.forEach((g, i) => { if ((k + i) % 2) return;
+      out.push(T.alpha(c.xAt(t), g, 1, P * 0.5), T.alpha(c.xAt(t + P), g, 0.55, P * 2.5)); }));
+    out.push(T.alpha(c.xAt(o.t1 - 0.9), all, 0, 0.8));
+    return out.concat(FX.weather(c, Object.assign({}, o, { kind: "embers", rgb: o.rgb2 || c.pal.light, every: 1, n: 2, seed: 77 })));
+  }
+  const W = Object.assign({}, WX[kind] || WX.snow); if (o.every != null) W.every = o.every; if (o.n != null) W.n = o.n; if (o.life != null) W.life = o.life; if (o.par != null) W.par = o.par;
+  const k = o.size ?? 1, ch = c.channel(o.rgb || (W.blend ? c.pal.light : c.pal.soft), { blend: W.blend, opacity: W.op }), ch2 = o.rgb2 ? c.channel(o.rgb2, { blend: W.blend, opacity: W.op }) : ch;
+  const lerp = (a, R) => a[0] + (a[1] - a[0]) * R();
+  for (const t of c.beats(o.t0, o.t1 - Math.max(0.3, W.life * 0.6), W.every)) {
+    const g = c.hideAtStart(c.group()), x = c.xAt(t), y = c.yAt(t), life = W.life || (o.t1 - t);
+    const carry = W.par * (c.xAt(Math.min(o.t1, t + life)) - x);   // keep up with the camera by this much
+    for (let i = 0; i < W.n; i++) {
+      const id = W.ids[Math.floor(R() * W.ids.length)], s = lerp(W.size, R) * k;
+      const px = x - 120 + R() * 520, py = W.from === "low" ? y - 40 + R() * 60 : W.stay ? y + 150 + R() * 110 : y + 120 + R() * 140;
+      out.push(D(id, px, py, { ch: i % 2 ? ch2 : ch, z: W.stay ? "B4" : "B1", rot: W.rot ?? 0,
+        ...(W.sx || W.sy ? { sx: (W.sx || 1) * s, sy: (W.sy || 1) * (id === 1753 ? 1 : s) } : { s }), groups: [g] }));
+    }
+    if (W.stay) { out.push(T.alpha(x, g, 1, 0.6), T.lockCamera(x, g, o.t1 - t, { modX: W.par, y: false }));
+      c.beats(t + P, o.t1 - 0.6, 2).forEach((tb, j) => out.push(T.alpha(c.xAt(tb), g, j % 2 ? 1 : 0.45, P * 0.8)));
+      out.push(T.alpha(c.xAt(o.t1 - 0.6), g, 0, 0.5)); continue; }
+    const dx = carry + lerp(W.dx, R), dy = lerp(W.dy, R);
+    out.push(T.alpha(x, g, 1, W.pop ? 0.05 : 0.2), T.move(x, g, dx, dy, life, W.pop ? E.hit : 0));
+    if (W.sway) { const n = Math.max(1, Math.round(life / (P * 2))); for (let j = 0; j < n; j++) out.push(T.move(c.xAt(t + j * P * 2), g, j % 2 ? -W.sway : W.sway, 0, P * 2, E.settle)); }
+    if (W.spin) out.push(T.rotate(x, g, (R() < 0.5 ? -1 : 1) * W.spin * life / 2, life, {}));
+    if (W.pop) out.push(T.scale(x, g, 1.6, 1.6, 0.08, { ease: E.hit, centre: g }), T.scale(c.xAt(t + 0.1), g, 1.6, 1.6, life * 0.8, { ease: E.settle, centre: g, div: true }));
+    out.push(T.alpha(c.xAt(t + life * (W.pop ? 0.35 : 0.7)), g, 0, life * (W.pop ? 0.6 : 0.3)));
+  }
+  if (W.extra && !o.noExtra) out.push(...FX.weather(c, Object.assign({}, o, { kind: W.extra, every: 1, n: 1, noExtra: true, seed: 91, rgb: o.rgb2 || o.rgb })));
+  return out;
+};
+
 module.exports = Object.assign({ context, T, E, palette, doc }, FX);
 
 if (require.main === module) for (const [k, v] of Object.entries(doc)) console.log(`${k.padEnd(13)} ${v}`);

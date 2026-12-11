@@ -1,4 +1,4 @@
-// node tools/typebuild.js <briefs/NN_name.types.json> [--run] [--dry] [--seeds 9] [--min-seeds 6] [--jobs N: check a section's seeds N at a time] [--map]  -- a level built from SECTION TYPES, not the lego
+// node tools/typebuild.js <briefs/NN_name.types.json> [--run] [--align-passes N (0 = keep the first build, portals as they land)] [--dry] [--seeds 9] [--min-seeds 6] [--jobs N: check a section's seeds N at a time] [--map]  -- a level built from SECTION TYPES, not the lego
 //   --run = the whole flow, one command: plan -> sections -> layout -> make (solve + deco) -> judge report
 //   --fresh = ignore the journal of a stopped run (local/typebuild_resume/; the same command again resumes from its accepted sections)
 //   --section 3[,5] [--seed N] = rebuild ONLY those sections (the report's sN), every other one pinned to the last build's seed;
@@ -1246,18 +1246,29 @@ let build = function build(brief, o = {}) {
   // "Colour combinations"). brief.palette: {hue, accent, walk} | false (the old per-look skies)
   const PC = require("./palettecheck.js"), DT = require("./designthemes.js"), main = parts.filter(p => !p.sub);
   const palOn = brief.palette !== false, palO = typeof brief.palette === "object" && brief.palette ? brief.palette : {};
-  const baseLook = looks.drop || looks.calm, baseTh = DT.resolve(baseLook), B0 = typeof baseTh.pal === "string" ? require("./blockdesigns.js").PAL[baseTh.pal] : baseTh.pal;
-  const LP = palOn ? PC.levelPalette({ hue: palO.hue ?? PC.hsv(B0.base)[0], accent: palO.accent, walk: palO.walk, kinds: main.map(p => p.kind) }) : null;
+  const baseLook = looks.drop || looks.calm || Object.values(looks)[0], baseTh = DT.resolve(baseLook), B0 = typeof baseTh.pal === "string" ? require("./blockdesigns.js").PAL[baseTh.pal] : baseTh.pal;
+  const LP = palOn ? PC.levelPalette({ hue: palO.hue ?? PC.hsv(B0.base)[0], accent: palO.accent, walk: palO.walk, hues: palO.hues, kinds: main.map(p => p.kind) }) : null;
   if (LP) console.log(`   palette: base hue ${LP.hue}, accent ${LP.accent}; sections ${LP.sections.map(x => x.hue).join(" ")}`);
   const lsecs = [], nLook = {};
-  main.forEach((p, i) => { const th = looks[p.look] || looks.calm, k = nLook[p.look] = (nLook[p.look] ?? -1) + 1;
-    const ent = LP ? PC.sectionTheme(th, LP.sections[i], LP.hue) : Object.assign(typeof th === "string" ? { theme: th } : Object.assign({}, th), { sky: k % 3 });
+  main.forEach((p, i) => { const th = looks[p.look] || looks.calm || Object.values(looks)[0], k = nLook[p.look] = (nLook[p.look] ?? -1) + 1;
+    const ent = LP ? PC.sectionTheme(th, LP.sections[i], palO.hues ? LP.sections[i].hue : LP.hue) : Object.assign(typeof th === "string" ? { theme: th } : Object.assign({}, th), { sky: k % 3 });
     lsecs.push(Object.assign({ from: Math.max(0, Math.round(p.c0) - 2) }, ent, { backdrop: p.kind === "drop" ? ["b", "c"][k % 2] : ["a", "c", "b"][k % 3],
       rung: require("./hellsky.js").rungOf(p.kind, p.drop && p.drop.rank, p.noSplit), ...(LP ? { hue: LP.sections[i].hue } : {}) })); });   // the hell ladder's rung and hue (themes with ladder "hell")
   const hueOf = p => { if (LP) { const i = main.indexOf(p.sub ? main.filter(q => q.c0 <= p.c0).pop() : p); if (i >= 0) return LP.sections[i].hue; } return null; };
   // one calm effect per section, never the same as the section before
   const fx = []; let lastFx = null;
-  for (const p of parts) { if (p.sub) { const f = fx[fx.length - 1]; if (f && lastFx !== "none") { f.t1 = +((p.b1 - 1) * P - 0.2).toFixed(2); f.c1 = Math.round(p.c1); } continue; }
+  // brief.sections[k] counts the song plan's sections before the split (the report's sN / p.i count after it): k = the
+  // part's place among the main parts, a sub-part takes its main part's
+  const secOf = p => main.indexOf(p.sub ? main.filter(q => q.c0 <= p.c0).pop() : p);
+  for (const p of parts) { if (p.sub && lastFx === "own") { for (const f of fx) if (f.own && f.sec === secOf(p)) { f.t1 = +((p.b1 - 1) * P - 0.2).toFixed(2); f.c1 = Math.round(p.c1); } continue; }
+    if (p.sub) { const f = fx[fx.length - 1]; if (f && lastFx !== "none") { f.t1 = +((p.b1 - 1) * P - 0.2).toFixed(2); f.c1 = Math.round(p.c1); } continue; }
+    // a section's own effects (brief.sections[i].fx: a name, {effect, ...options} or a list of them; the options go to the
+    // effect, e.g. {effect: "weather", kind: "snow"}), else one calm effect by the section's kind
+    const own = (brief.sections || [])[secOf(p)]?.fx;
+    if (own) {
+      for (const f of [].concat(own)) { const { effect, ...opts } = typeof f === "string" ? { effect: f } : f;
+        fx.push({ effect, opts, own: true, sec: secOf(p), t0: +((p.b0 - 1) * P + 0.3).toFixed(2), t1: +((p.b1 - 1) * P - 0.2).toFixed(2), hue: hueOf(p) ?? 265, y: (p.floor + 1.5) * 30, c0: Math.round(p.c0), c1: Math.round(p.c1) }); }
+      lastFx = "own"; continue; }
     const list = FX_OF[p.kind] || ["none"], e = list.find(x => x !== lastFx) || "none"; lastFx = e;
     if (e !== "none") fx.push({ effect: e, t0: +((p.b0 - 1) * P + 0.3).toFixed(2), t1: +((p.b1 - 1) * P - 0.2).toFixed(2), hue: hueOf(p) ?? { void: 270, hellgate: 15, frost: 195, toxic: 110, temple: 45 }[looks[p.look]] ?? 265, y: (p.floor + 1.5) * 30, c0: Math.round(p.c0), c1: Math.round(p.c1) }); }
   // transition moments (Evgeni 2026-11-28: a strong beat at a transition must make something happen, "today those feel too
@@ -1598,7 +1609,7 @@ if (require.main === module) {
   // the leads the first build ended on (its local align moved some): the knob build and any pass start from them
   for (const q of (r.aligned || [])) pre[q.si] = q.pre;
   let bestPre = Object.assign({}, pre); const tried = new Set([JSON.stringify(Object.entries(pre).sort())]);
-  if (alignOn) for (let pass = 0, best = r; pass < +(opt("--align-passes") || 3); pass++) {
+  if (alignOn) for (let pass = 0, best = r; pass < (opt("--align-passes") != null ? +opt("--align-passes") : 3); pass++) {
     const off = (r.aligned || []).filter(q => Math.abs(lateOf(q) + 0.5) > 1);
     if (!off.length) break;
     console.log(`portals off the beat by ${off.map(q => q.pad ? `${q.late} (+${q.pad} pad)` : q.late).join(", ")} columns: pass ${pass + 2} with the leads set`);

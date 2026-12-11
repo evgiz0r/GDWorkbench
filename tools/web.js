@@ -8,6 +8,7 @@
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, ".."), oi = process.argv.indexOf("--out");
 const OUT = oi > 0 ? path.resolve(process.argv[oi + 1]) : path.join(ROOT, "local", "web");
+// --only <part of a level's file name>[,...]: only those levels (a small page to send one level's link)
 // --private: the user's own private phone viewer (PHONE.md "Private build"): it also loads levels.local.js (the main
 // levels, already published next to the page, never in git) and fetches their songs from songs/ on first use.
 // Never for a shared or public page.
@@ -39,7 +40,10 @@ if (ART && ART !== "kept") {
 }
 // the levels, in parts under the Artifact's 16 MB per-file limit (2026-11-30: levels.js reached 25 MB with the long
 // Hellgate cuts): levels.js starts the list, levels_2.js ... add to it, each loaded by its own script tag
-const LV = (() => { const w = {}; new Function("window", fs.readFileSync(path.join(ROOT, "viewer", "levels.js"), "utf8"))(w); return w.GD_LEVELS || []; })();
+// --only a,b: only the levels whose file holds one of these (a small page for one level's link: the full list is ~100 MB,
+// over one publish's 64 MB; GDLM 113, 2026-12-11)
+const oo = process.argv.indexOf("--only"), ONLY = oo > 0 ? process.argv[oo + 1].split(",") : null;
+const LV = (() => { const w = {}; new Function("window", fs.readFileSync(path.join(ROOT, "viewer", "levels.js"), "utf8"))(w); return (w.GD_LEVELS || []).filter(l => !ONLY || ONLY.some(k => (l.file || "").includes(k))); })();
 const levelParts = [[]]; let partBytes = 0;
 for (const l of LV) { const n = Buffer.byteLength(JSON.stringify(l)); if (partBytes + n > 12e6 && levelParts[levelParts.length - 1].length) { levelParts.push([]); partBytes = 0; } levelParts[levelParts.length - 1].push(l); partBytes += n; }
 const levelFiles = levelParts.map((p, i) => i ? `levels_${i + 1}.js` : "levels.js");
