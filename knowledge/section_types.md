@@ -1013,6 +1013,7 @@ each): lazy slides 4 -> 2 (31.8 s let go, 176.1 s hold). escape.js --every 0.1 f
 room at 32.7-33.6 s in the build before thinning too (g136, open). A rebuild with every floor
 kept (`--keep 1,2,3,4,5 --layouts ",,opencube+spider+ship,closecube+ball+ship"`) takes 10-11 min in the cloud. What towerlab adds
 after the deco varies (3.5-4.4k in two builds), so towerdeco's reserve is the high one; a build that ends over 39.5k says "!!".
+**Rebuild on the latest generators (2026-12-11, after PR 625):** a cold relayout of all 5 floors with the same command (no --keep / --layouts). **Next after it (Evgeni 2026-12-11): the many-seeds tower** (RANDOM_LAYOUTS.md: K rooms a floor, one picked per run) -- "go above the object count if needed (and see that it's not too laggy)": for that try the 40k cap may be passed; check lag with tools/levelbudget.js (animated groups under ~1000) and his play.
 Next for more look in the same budget: scaled gameplay blocks (one object per block run) need a GD lab first (collision of scaled
 solids, GD's section culling).
 
