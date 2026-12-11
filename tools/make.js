@@ -850,7 +850,10 @@ function lookOnly(out, rec, level, spec) {
   const io = require("./io.js"), sols = require("./solutions.js");
   if (!fs.existsSync(out)) { console.log("   --look: no previous build, solving"); return false; }
   const old = io.readGdlvl(out), sol = sols.get(old.levelStr, true);
-  const sig = (objs, h) => JSON.stringify(GD.makeWorld(objs, h).items.map(b => [b.kind, Math.round(b.x), Math.round(b.y)]));
+  // block insides nothing can reach are left out of the compare: the structure pass hollows them (tools/thin.js) after the
+  // gameplay is built, so the saved level lacks them while a fresh build has them (2026-12-11: every --look solved again)
+  const solidOnly = objs => { const d = require("./thin.js").hollow({ objects: objs }); return d.size ? objs.filter((q, i) => !d.has(i)) : objs; };
+  const sig = (objs, h) => JSON.stringify(GD.makeWorld(solidOnly(objs), h).items.map(b => [b.kind, Math.round(b.x), Math.round(b.y)]));
   if (!sol || !sol.ok) { console.log("   --look: no saved solution (none yet, or lib/physics.js changed since: saved solves go stale), solving"); return false; }
   if (sig(old.level.objects, old.level.header) !== sig(level.objects, level.header)) { console.log("   --look: gameplay changed, solving"); return false; }
   // the jump marks: placed again from the saved route (the rules in tools/decorate.js may have changed

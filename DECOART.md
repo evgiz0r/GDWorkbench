@@ -939,3 +939,27 @@ props) is drawn at random from what fits. `variants(20, 1)` spreads 20 requests 
 on the section looks page (`link:looks`). The 20 levels are not in git (the viewer's
 levels.js is past 60 MB): rebuild with `node tools/decochunk.js build --spec specs/44_hellgate_short.json --only w1,...,w20`
 (~22 s each). Open: which request fits which song moment -- the section's own request from tools/sectionlook.js energy.
+
+## Hazards apart from the background (2026-12-11, the default)
+
+Evgeni on Hellgate 1:30 v11: "its hard to tell from background to the actual hazards ... super black or thoe fountians, just
+look like hazards ... the background seems way too random ... as if the whole screen is one big board with holes ... the
+patterns on the structures are barely visible and seem to be moving very slow". What was wrong, measured on v11's GD-art frames:
+hazards wore the section's structure palette (a red spike on an orange block), bgfill's towers and the hell sky's ranges were
+near black, the fountains white-hot, and the structure light sat at opacity 0.2-0.3 stepping every 1-2 beats.
+
+Three directions were rendered side by side (A black hazards + board, B own-hue hazards + board, C black hazards + sweeping
+bands; frames in project files deco/contrast/). His pick: **C**, now the default for every dressed level (`spec.structures`):
+
+- `spec.contrast` (tools/structdeco.js `contrastOf`, default `{hazards: "black", board: "bands", pace: true}`, `false` = the old look):
+  `hazards: "black"` = near-black bodies, a white-hot rim and core, a glow in the hue opposite the structures (`"hue"` = one bright
+  reserved hue instead; `hazardHue` fixes it); `board` = a screen-wide board of 120-unit background tiles (B3) over the camera's view
+  along the route, each tile a dim resting panel + a light in the structures' pattern families, tiles touched by play objects left
+  out (`tile`, `boardOpacity`, `restOpacity`, `boardRgb`); `"bands"` = the sections' motion styles become sweeping bands
+  (diagonal, rise, antidiag, fall); `pace: true` = the light steps every half beat, rests near dark and is near full strength, in
+  the fire hue (`light`), never white.
+- With the board: the halo light, its breathe, the fiery wave, the glowing cracks and lava streams, the structure glows (rim, lamps, neon), the lava fountains and bgfill's towers go (`contrast.keep` brings one
+  back); the hell sky's ranges are lifted (`skyBright`, default 0.45) so nothing big behind the play is near black.
+- The structure pass takes an object budget by itself (what is left under tools/levelbudget.js's 39.5k mark after the gameplay and
+  the scene, less a 200 reserve, after taking out the scene deco never in view (tools/thin.js; the block insides are hollowed after the pass and counted in); `structures.budget` / `reserve` to set it, `false` = none) and steps its detail level down to fit.
+- Check: tools/hazcontrast.js (BLEND / LOOKALIKE / HOT), rules.js "hazard contrast".

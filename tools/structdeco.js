@@ -74,7 +74,30 @@ function normalise(opts, spec = {}) {
 //   10 no 3D on the blocks
 // opts.lod = start at that level (no budget: just that level). The note says which level was used and why.
 const LOD_MAX = 10, LOD_NOTE = ["full", "lite 3D sides, no spike flanks / grain", "shade every 2 rows, plates 2x, no costly spike shapes", "shade every 3 rows, seams plain, lite 3D spikes",
-  "insides: one shade band, no seams", "insides one flat fill", "3D spikes: faces only, no hazard glow, cheap designs", "3D blocks: lit faces only (no groove, rim, corner edges, bevel lines but the top)", "3D hazards plain (the prism / disc alone, no design)", "flat hazards", "no 3D blocks"];
+  "insides: one shade band, no seams", "insides one flat fill", "3D spikes: faces only, no hazard glow, cheap designs", "3D blocks: lit faces only (no groove, rim, corner edges, bevel lines but the top)", "3D hazards plain (the prism / disc alone, no design; kept hazards: no 3D blocks in every 2nd section)", "flat hazards (kept hazards: no 3D blocks in 2 of 3 sections)", "no 3D blocks"];
+// HAZARDS IN THEIR OWN COLOURS (Evgeni 2026-12-11 on Hellgate 1:30 v11: "its hard to tell from background to the actual hazards
+// ... super black or those fountains just look like hazards ... while some spikes are less visible. we need to clearly
+// differentiate"): with spec.contrast.hazards the hazards no longer wear the section's structure palette (a red spike on an
+// orange block vanished). "black" = black means danger: near-black bodies, a white-hot edge and core, a glow in the hue
+// opposite the structures (nothing else in the level may be black: the board / fountains / towers keep off it); "hue" = one
+// reserved hue opposite the structures', bright, with a white edge. Without contrast: the section's palette, as before.
+const hsv = (h, sat, v) => { h = ((h % 360) + 360) % 360 / 60; const c = v * sat, x = c * (1 - Math.abs(h % 2 - 1)), m = v - c;
+  const [r, g, b] = h < 1 ? [c, x, 0] : h < 2 ? [x, c, 0] : h < 3 ? [0, c, x] : h < 4 ? [0, x, c] : h < 5 ? [x, 0, c] : [c, 0, x]; return [r, g, b].map(q => Math.round((q + m) * 255)); };
+// THE DEFAULT since Evgeni's pick (2026-12-11, card: "C: black hazards + sweeping bands"): every dressed level (spec.structures)
+// gets black hazards, a screen-wide board lit in sweeping bands and the light stepping every half beat; spec.contrast = {...}
+// to change a part, false = the old look (hazards in the section palette, no board, the section's own pace)
+const CONTRAST_DEFAULT = { hazards: "black", board: "bands", pace: true };
+function contrastOf(spec) {
+  if (!spec || spec.contrast === false) return null;
+  if (spec.contrast && typeof spec.contrast === "object") return Object.assign({}, CONTRAST_DEFAULT, spec.contrast);
+  return spec.structures ? Object.assign({}, CONTRAST_DEFAULT) : null;
+}
+function hazardPal(P, s, ct) {
+  const mode = ct && ct.hazards; if (!mode) return P;
+  const hue = ct.hazardHue != null ? +ct.hazardHue : ((s && s.hue != null ? +s.hue : 0) + 180) % 360;
+  if (mode === "hue") return { line: [255, 255, 255], inner: hsv(hue, 0.85, 1), deep: hsv(hue, 1, 0.55), shadow: hsv(hue, 1, 0.18), glow: hsv(hue, 0.9, 1), core: hsv(hue, 0.25, 1), detail: [255, 255, 255] };
+  return { line: [255, 250, 240], inner: [12, 6, 10], deep: [4, 2, 4], shadow: [0, 0, 0], glow: hsv(hue, 0.85, 1), core: [255, 255, 255], detail: [255, 255, 255] };
+}
 function pass(level, events, opts, spec) {
   const b = opts && typeof opts === "object" && opts.budget != null && opts.budget !== false ? Math.max(1, +opts.budget) : 0, lod0 = opts && typeof opts === "object" ? +opts.lod || 0 : 0;
   if (!b) return lod0 ? passAt(level, events, opts, spec, lod0) : passAt(level, events, opts, spec, 0);
@@ -86,7 +109,13 @@ function pass(level, events, opts, spec) {
 }
 function passAt(level, events, opts, spec, lod) {
   const o = normalise(opts, spec), notes = [];
-  if (lod >= 1) o.secs = o.secs.map(s => Object.assign({}, s, { flank: false, grain: false }, lod >= 6 ? { hazardGlow: false } : {}, lod >= 9 ? { hazards3d: false } : {}, lod >= 10 ? { effects: [] } : {}));
+  // hazards in their own colours (contrastOf) are the one thing the budget never takes from: their glow, design and 3D stay
+  // whatever the detail level (2026-12-11: at level 8 the black spikes lost their white rim and vanished on dark blocks)
+  const keepHaz = !!(contrastOf(spec) || {}).hazards, hl = keepHaz ? Math.min(lod, 5) : lod;
+  // with the hazards kept, levels 8 / 9 (hazard steps) take the blocks' 3D off every 2nd / 2 of 3 sections instead, so a tight
+  // budget keeps 3D in part of the level rather than none (GDLM 110 v12: 24.0k at level 7, 18.1k at 10, budget 23.2k)
+  const flat3d = i => lod >= 10 || (keepHaz && (lod === 8 ? i % 2 === 1 : lod === 9 ? i % 3 !== 0 : false));
+  if (lod >= 1) o.secs = o.secs.map((s, i) => Object.assign({}, s, { flank: false, grain: false }, hl >= 6 ? { hazardGlow: false } : {}, hl >= 9 ? { hazards3d: false } : {}, flat3d(i) ? { effects: [] } : {}));
 
   // palettes: one channel block per distinct palette
   const palKey = p => typeof p === "string" ? p : JSON.stringify(p), pals = new Map(), hpals = new Map();
@@ -109,7 +138,8 @@ function passAt(level, events, opts, spec, lod) {
     const P = typeof s.pal === "string" ? B.PAL[s.pal] : s.pal; if (!P) throw new Error("structures: no palette " + s.pal);
     pals.set(palKey(s.pal), B.channels(P, ch0[pals.size]));
     // the hazards' roles from the same palette (spikedesign's 7 roles), on their own channels
-    const C = {}, defs = {}; SPK.ROLES.forEach((r, i) => { C[r] = hz0[hpals.size] + i; defs[C[r]] = Object.assign({ rgb: P[r] },
+    const HP = hazardPal(P, s, contrastOf(spec));
+    const C = {}, defs = {}; SPK.ROLES.forEach((r, i) => { C[r] = hz0[hpals.size] + i; defs[C[r]] = Object.assign({ rgb: HP[r] },
       r === "glow" ? { opacity: 0.6, blend: true } : r === "core" ? { opacity: 0.8, blend: true } : r === "detail" ? { blend: true } : {}); });
     hpals.set(palKey(s.pal), { C, defs });
   }
@@ -255,7 +285,7 @@ function passAt(level, events, opts, spec, lod) {
       bgs.set(key, C); }
     const objs = require("./scenekit.js").splitLong(BD.draw(names, x0, x1, bgs.get(key), { seed: i + 1 }));   // long backdrop strips cut too (decogeom LONG) out.push(...objs); nb += objs.length;
   });
-  if (hell.length) { const HS = require("./hellsky.js").draw(hell, Object.assign({ ch0: 1150, group: 7900 }, o.sky));   // o.sky: {continuous, moon} (hellsky.js). 1150-1159: 860-869 clashed with themeprops 860-865 (2026-11-30: the first section's mountains came out peach, its "hi" colour)
+  if (hell.length) { const CTs = contrastOf(spec), HS = require("./hellsky.js").draw(hell, Object.assign({ ch0: 1150, group: 7900 }, o.sky, CTs && CTs.hazards === "black" ? { bright: Math.max(+(o.sky || {}).bright || 0, CTs.skyBright != null ? +CTs.skyBright : 0.45) } : {}));   // black hazards: no near-black ranges behind them (tools/hazcontrast.js LOOKALIKE)   // o.sky: {continuous, moon} (hellsky.js). 1150-1159: 860-869 clashed with themeprops 860-865 (2026-11-30: the first section's mountains came out peach, its "hi" colour)
     out.push(...HS.objects); header = K.channels(header, HS.defs);
     notes.push(`hell sky: ${hell.length} sections, rungs ${hell.map(h => h.rung).join(" ")}, ${HS.objects.length} pieces`); }
   if (ns || nb) notes.push(`backdrops: ${ns} skies, ${nb} background pieces`);
@@ -290,7 +320,7 @@ function passAt(level, events, opts, spec, lod) {
     for (const h of level.objects) { const k = SPK.kindOf(h.id); if (!k || secOf(h.x) !== i) continue;
       // a set of designs per section (s.mix false = the one design everywhere), one per hazard by its place
       const base = k === "spike" ? s.spikes : s.saws; if (!base) continue;
-      let name = s.mix === false || typeof base !== "string" && !Array.isArray(base) ? base : SPK.pickFor(SPK.mix(base, k, i + 1, lod >= 6 ? 3 : lod >= 2 ? 8 : 0), h); if (!name) continue;   // detail level 2+: no costly shapes (snake 46, totem 18, vase 10 objects) in the mix
+      let name = s.mix === false || typeof base !== "string" && !Array.isArray(base) ? base : SPK.pickFor(SPK.mix(base, k, i + 1, hl >= 6 ? 3 : hl >= 2 ? 8 : 0), h); if (!name) continue;   // detail level 2+: no costly shapes (snake 46, totem 18, vase 10 objects) in the mix
       // FIRE ON THE GROUND, sometimes (Evgeni 2026-11-27): a section's "fire": N burns every Nth standing spike instead
       if (k === "spike" && s.fire && !h.flipY && !((h.rot || 0) % 360) && (fireN = (fireN || 0) + 1) % s.fire === 0) name = "fire";
       // 3D blocks -> 3D hazards (Evgeni 2026-12-03: "if 3d structures we need to make sure spike and hazards also bit of 3d";
@@ -300,8 +330,8 @@ function passAt(level, events, opts, spec, lod) {
       // a 3D hazard wears no bigger flat copy behind it (halo, double): over the side face it read as "two 2d spikes"
       // (Evgeni 2026-12-03); the rest of its design stays
       if (D3 != null && /prism|disc/.test(name)) name = name.split("+").filter(n => !/^(halo|double)$/.test(n)).join("+");
-      if (lod >= 8 && /prism|disc/.test(name)) name = name.split("+").filter(n => /prism|disc/.test(n)).join("+");   // detail level 8: the 3D hazard alone
-      if (lod >= 3) name = name.replace(/\bprism(long)?\b(?!lite|min)/, (m, l) => "prism" + (l || "") + (lod >= 6 ? "min" : "lite"));
+      if (hl >= 8 && /prism|disc/.test(name)) name = name.split("+").filter(n => /prism|disc/.test(n)).join("+");   // detail level 8: the 3D hazard alone
+      if (hl >= 3) name = name.replace(/\bprism(long)?\b(?!lite|min)/, (m, l) => "prism" + (l || "") + (hl >= 6 ? "min" : "lite"));
       // VARIANCE AND TEXTURE ON EVERY SPIKE (Evgeni 2026-12-03: "more variance in the spikes. more small small spikes on the
       // side, bit more texture"): little flank spikes (a set picked by place, only on a side with a block or the ground under
       // it) and, on every other spike, the banded body; s.flank / s.grain false = off
@@ -334,7 +364,7 @@ function passAt(level, events, opts, spec, lod) {
   // draws spikes, saws and plain blocks in Obj (1004), one colour for the whole level; with "objColour": "auto" and more than
   // one palette, a colour trigger on 1004 at each section change turns it to that palette's edge colour
   if (spec && spec.objColour === "auto" && pals.size > 1) { const SK = require("./scenekit.js"); let last = "";
-    o.secs.forEach((s, i) => { const P = typeof s.pal === "string" ? B.PAL[s.pal] : s.pal, rgb = P && (P.line || P.glow); if (!rgb || rgb.join() === last) return; last = rgb.join();
+    o.secs.forEach((s, i) => { const P0 = typeof s.pal === "string" ? B.PAL[s.pal] : s.pal, P = P0 && hazardPal(P0, s, contrastOf(spec)), rgb = P && ((contrastOf(spec) || {}).hazards === "black" ? P.inner : P.line || P.glow); if (!rgb || rgb.join() === last) return; last = rgb.join();
       out.push(SK.colour(Math.max(15, s.from * 30 - 45), 1004, rgb, i ? 0.4 : 0)); });
     notes.push("Obj colour: one per section palette (colour triggers on 1004)"); }
   if (nh) notes.push(`hazards: ${nh} dressed (${[...new Set(o.secs.map(s => [s.spikes, s.saws].filter(Boolean).join("/")))].join(", ")})`);
@@ -352,8 +382,22 @@ function passAt(level, events, opts, spec, lod) {
 function apply(level, events, spec) {
   if (!spec || !spec.structures) return;
   try {
-    const r = pass(level, events, spec.structures, spec);
+    // GD'S 40k OBJECT CAP (Hellgate 1:30 v11 came out at 74k, 2026-12-11): with no budget of its own the pass takes what is left
+    // under tools/levelbudget.js's mark after the gameplay and the scene, less a reserve for the passes after it (indicators,
+    // signature, gate signs), and steps its detail level down to fit; "budget": false = no cap
+    let opts = spec.structures; const SO = typeof opts === "object" ? opts : {};
+    // Lossless first (tools/thin.js): the scene's deco never in GD's view along the route goes before the pass, and the block
+    // insides nothing can reach after it (hollowed blocks before the pass would cut the structures it dresses into rings); the
+    // budget counts the hollow it will get
+    let hollowAfter = 0;
+    if (SO.budget == null) { const LB = require("./levelbudget.js"), TH = require("./thin.js");
+      if (events && events.length && SO.thin !== false) { try { const t = TH.thin({ level }, events, { hollow: false }); console.log("   structures: " + t.note); hollowAfter = TH.hollow(level).size; } catch (e) { console.log("   structures: thin skipped (" + e.message + ")"); } }
+      const left = LB.MARGIN_OBJ - level.objects.length - (SO.reserve != null ? +SO.reserve : 200) + hollowAfter;
+      opts = Object.assign({}, SO, { budget: Math.max(3000, left) });
+      console.log(`   structures: object budget ${opts.budget} (${level.objects.length} objects before the pass, ${hollowAfter} block insides to hollow after it, mark ${LB.MARGIN_OBJ})`); }
+    const r = pass(level, events, opts, spec);
     level.objects.push(...r.objects); level.header = r.header;
+    if (hollowAfter) { const t = require("./thin.js").thin({ level }, events, { cull: false }); console.log("   structures: " + t.note); }
     // NO GLOW ON DRESSED BLOCKS (Evgeni 2026-11-28: "why is our block design not crisp?"): GD draws its own soft glow
     // sprite round blocks 1-7 (square_0N_glow) unless the object's key 96 ("no glow") is 1. Our design covers the block,
     // but the glow spills a few units past every edge: a blur round each structure, in the game and in the viewer. A
@@ -389,7 +433,7 @@ function depthAt(spec) {
   return x => { let s = o.secs[0]; for (const q of o.secs) if (x >= q.from * 30 - 1) s = q;
     return s.hazards3d !== false && /depth/.test([].concat(s.effects || []).join(" ")); };
 }
-module.exports = { LOD_MAX, LOD_NOTE, passAt, TEX_W, TEX_G0, TEX_COL, TEX_ROW, TEX_CHESS, TEXG, pass, apply, normalise, indicators, depthAt };
+module.exports = { CONTRAST_DEFAULT, contrastOf, hazardPal, LOD_MAX, LOD_NOTE, passAt, TEX_W, TEX_G0, TEX_COL, TEX_ROW, TEX_CHESS, TEXG, pass, apply, normalise, indicators, depthAt };
 if (require.main === module) {
   const a = process.argv.slice(2), opt = n => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : null; };
   if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(0); }
