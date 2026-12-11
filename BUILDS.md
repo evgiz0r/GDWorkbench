@@ -286,3 +286,12 @@ PR 398): "no need to work on clubstep for now i wanted 1 prompt->level".
 - viewer/levels.js is at GitHub's 100 MiB file limit (97.9 MiB on main, 2026-12-11): with GDLM 113 added it was 103 MiB and
   GitHub refused the push (GH001). GDLM 113 went in without its viewer/levels.js entry; the viewer needs levels.js split
   into parts (as tools/web.js does for the phone page) before any new level can be added to it. Open.
+
+## GDLM 113 v2 RainbowRoad (2026-12-11, cloud)
+
+Evgeni's 10 marks on the v1 layout page (genissues g137-g146) -> `typebuild --section 1,2,3,5,6,7,8 --align-passes 0`: 70 min
+(join check 5 rounds, 870 s; the seeded solve STUCK at the s6 ship -> s7 cube join); `--section 6` 2 min; `--section 2,8` (s2 to
+opencube: the orb piece still threw the player off screen) ~6 min. Steering in the brief, no patches: shipmoves for both ships
+("same height", "long top flights"), s2 orbs yellow only. Judge after: 90.4 s, 129 presses, Insane, 1 unfair spot (was 5), nothing
+off screen; layout 4/10 (was 2.5). Deco: tools/playfulbuild.js (MINIMAL.md "Playful"), 3 min. Lesson: a one-section rebuild is
+minutes now, so after a big --section run, rebuild the sections the judge still flags right away.

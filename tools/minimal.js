@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // node tools/minimal.js <level.gdlvl> [--route route.json] [--spec specs/X.json] [--hue 270] [--shapes orbs|tiles|shards|mix]
 //                       [--seed N] [--out levels/<name>.gdlvl] [--name "GDLM ..."] [--seeds] [--no-hazards] [--no-outline]
+//                       [--playful] [--looks red=0,orange=28,...]  (the playful variant, a hue per section look: MINIMAL.md "Playful")
 //   --seeds: the route from the spec's seedPresses (a typebuild level's checked section routes, tools/seedsolve.js), when no --route
 //   -> MINIMAL DECO: one colour concept over a whole level (Evgeni 2026-12-08: "minimal decoration of single colors ... the
 //      background is many layers of soft color of whatever the concept of the theme is ... those shapes move in background
@@ -34,7 +35,8 @@ const FX = require("./effects.js"), T = FX.T;
 const ROOT = path.join(__dirname, "..");
 
 // colour channels 850-869 and groups 4001-4199 belong to this style (effects 800-849 / 2001-3999, decoart 700-799)
-const CH = { L4: 850, L3: 851, L2: 852, L1: 853, BLOCK: 854, INNER: 855, EDGE: 856, HAZ: 857, PAT: 858, BAND: 859, LINE: 860, CORE: 861 };
+const CH = { L4: 850, L3: 851, L2: 852, L1: 853, BLOCK: 854, INNER: 855, EDGE: 856, HAZ: 857, PAT: 858, BAND: 859, LINE: 860, CORE: 861,
+  SKY: 862, INL: 863, HGLOW: 864, MOTE: 865, DOT: 866 };   // 862-866: the playful variant (cover, hazard inline + glow, motes, block dots)
 // the hazards redrawn flat: which ids are spikes / saws and their drawn size (half = 15 x size units) come from tools/spikedesign.js
 const SD = require("./spikedesign.js");
 const G0 = 4001;
@@ -46,7 +48,8 @@ function hsv(h, s, v) {
   return [r, g, b].map(q => Math.round((q + m) * 255));
 }
 // the palette of one hue: value steps from the sky (dark) through the layers to the blocks (vivid) and the hazards (near white)
-function palette(h, lift = 0) {
+function palette0(h, lift = 0, mood) {
+  if (mood === "playful") return playfulPalette(h, lift);
   return {
     1000: hsv(h, 0.62, 0.22 + lift * 0.5),            // sky
     1001: hsv(h, 0.70, 0.30 + lift),                  // GD's ground (under y 0): the blocks' inner shade
@@ -68,8 +71,41 @@ function palette(h, lift = 0) {
     [CH.BAND]: hsv(h, 0.45, 0.85),
   };
 }
-const OPACITY = { [CH.L4]: 0.45, [CH.L3]: 0.45, [CH.L2]: 0.45, [CH.L1]: 0.4, [CH.PAT]: 0.4, [CH.BAND]: 0.5 };
-const BLEND = { [CH.BAND]: true, [CH.PAT]: true };
+// PLAYFUL (Evgeni 2026-12-11 on GDLM 113 v1: "nothing of the default stuff in the background. much more playful atmosphere,
+// things moving. much less ugly spikes, lets just do pretty 2d stuff. with just good inlines and patterns. Sometimes the
+// background stuff look like hazards, so the real hazards and blocks need to be more understood somehow. can use some more
+// glowy or effect stuff"): a lighter, more saturated sky, round shapes only behind the play, hazards white with an inline of
+// the hue and a soft glow, blocks the most solid thing with a dot pattern inside. Yellow / green hues get more value (a dark
+// yellow reads olive, a dark green muddy).
+function playfulPalette(h, lift = 0) {
+  const hh = ((h % 360) + 360) % 360, warm = hh > 40 && hh < 70 ? 0.2 : hh > 35 && hh < 160 ? 0.08 : 0;
+  return {
+    1000: hsv(h, 0.55, 0.36 + warm + lift * 0.5),
+    1001: hsv(h, 0.80, 0.30 + lift),
+    1002: hsv(h, 0.25, 1.00),
+    1004: hsv(h, 0.80, 0.72 + warm + lift),
+    1013: hsv(h + 6, 0.50, 0.46 + warm), 1014: hsv(h - 6, 0.45, 0.52 + warm),
+    [CH.SKY]: hsv(h, 0.55, 0.36 + warm + lift * 0.5),
+    [CH.L4]: hsv(h + 14, 0.45, 0.46 + warm + lift * 0.6),
+    [CH.L3]: hsv(h + 8, 0.45, 0.53 + warm + lift * 0.6),
+    [CH.L2]: hsv(h, 0.42, 0.60 + warm + lift * 0.6),
+    [CH.L1]: hsv(h - 8, 0.38, 0.68 + warm + lift * 0.6),
+    [CH.BLOCK]: hsv(h, 0.85, 0.60 + warm + lift),
+    [CH.INNER]: hsv(h, 0.90, 0.44 + warm + lift),
+    [CH.EDGE]: hsv(h, 0.20, 1.00),
+    [CH.HAZ]: hsv(h, 0.04, 1.00),
+    [CH.INL]: hsv(h + 10, 0.95, 0.80),
+    [CH.CORE]: hsv(h, 0.15, 1.00),
+    [CH.HGLOW]: hsv(h + 10, 0.55, 1.00),
+    [CH.LINE]: hsv(h, 0.25, 0.98),
+    [CH.PAT]: hsv(h - 10, 0.35, 0.85),
+    [CH.BAND]: hsv(h, 0.40, 0.95),
+    [CH.MOTE]: hsv(h + 20, 0.35, 1.00),
+    [CH.DOT]: hsv(h, 0.80, 0.70 + warm),
+  };
+}
+const OPACITY = { [CH.L4]: 0.45, [CH.L3]: 0.45, [CH.L2]: 0.45, [CH.L1]: 0.4, [CH.PAT]: 0.4, [CH.BAND]: 0.5, [CH.HGLOW]: 0.55, [CH.MOTE]: 0.7, [CH.DOT]: 0.9 };
+const BLEND = { [CH.BAND]: true, [CH.PAT]: true, [CH.HGLOW]: true, [CH.MOTE]: true };
 
 // the four layers, far to near: the share of the player's motion each follows (1 = stays on screen), shape size (units), how
 // many a screen, the layer (key 24) and how far it sways
@@ -91,7 +127,8 @@ function shape(kind, x, y, size, R, o) {
 // opts: path (sim states: x, y, mode...), cam (window bottom per tick), hue, shapes, seed, sections [{x0, x1, kind}],
 //       beats [level s], tOfX, xOfT, GD
 function style(level, o) {
-  const R = K.rng(o.seed || 7), out = [], notes = [], hue = o.hue ?? 265, kind = o.shapes || "orbs";
+  const R = K.rng(o.seed || 7), out = [], notes = [], hue = o.hue ?? 265, mood = o.playful ? "playful" : null, kind = o.playful ? "orbs" : o.shapes || "orbs";
+  const palette = (h, lift) => palette0(h, lift, mood);
   const objs = level.objects, GD = o.GD;
   const info = q => (GD.objInfo(q.id) || {});
   const play = objs.filter(q => { const k = info(q).kind; return k && k !== "decoration" && k !== "trigger" && k !== "deco"; });
@@ -107,7 +144,7 @@ function style(level, o) {
   // ---- sections: hue turns and lifts
   const secs = (o.sections && o.sections.length ? o.sections : [{ x0: 0, x1: endX, kind: "groove" }]).map((s, i) => {
     const turn = [0, 14, -10, 22, -16, 8, -22, 16][i % 8], drop = /drop/.test(s.kind || "");
-    return Object.assign({}, s, { i, hue: hue + turn, lift: drop ? 0.06 : /break|calm/.test(s.kind || "") ? -0.02 : 0, drop });
+    return Object.assign({}, s, { i, hue: o.hueOf && o.hueOf(s, i) != null ? o.hueOf(s, i) : hue + turn, lift: drop ? 0.06 : /break|calm/.test(s.kind || "") ? -0.02 : 0, drop });
   });
   const pal0 = palette(secs[0].hue, secs[0].lift);
   const defs = {}; for (const [c, rgb] of Object.entries(pal0)) defs[c] = { rgb, blend: !!BLEND[c], opacity: OPACITY[c] ?? 1 };
@@ -148,6 +185,11 @@ function style(level, o) {
     while (i < tops.length) { let j = i; while (j + 1 < tops.length && tops[j + 1] === tops[j] + 1 && j + 1 - i < 8) j++;
       const n = j - i + 1; out.push(K.obj(211, (tops[i] + tops[j] + 1) * 15, r * 30 + 28.5, { ch: CH.EDGE, z: "T1", zo: 4, sx: n * 1.02, sy: 0.1 })); nEdge++; i = j + 1; }
   }
+  // playful: a pattern inside the structures, a small dot on every other inner cell (checker), so blocks read as made things
+  let nDot = 0;
+  if (mood === "playful") for (const k of at) { const [c, r] = k.split(",").map(Number);
+    if ((c + r) % 2 || ![-1, 0, 1].every(dx => [-1, 0, 1].every(dy => at.has((c + dx) + "," + (r + dy))))) continue;
+    out.push(K.obj(1764, c * 30 + 15, r * 30 + 15, { ch: CH.DOT, z: "T1", zo: 3, s: 1.3 })); nDot++; }
   for (const b of slopes) {
     out.push(K.obj(693, b.x, b.y, { ch: CH.BLOCK, z: "T1", zo: 2, flipX: b.flipX, flipY: b.flipY, rot: b.rot || 0, s: +(b.props && b.props[32]) || 1 }));
     out.push(K.obj(211, b.x, b.y, { ch: CH.EDGE, z: "T1", zo: 4, sx: 1.42, sy: 0.1, rot: (!!b.flipX !== !!b.flipY) ? 45 : -45 })); nEdge++;
@@ -185,16 +227,47 @@ function style(level, o) {
     if (kd === "spike") {
       const P = (lx, ly) => toW(q, lx, ly, half);
       // the outer triangle a hair inside GD's own (base -1, apex +1), the core a smaller one sat on the same base
+      if (mood === "playful") {   // white body, an INLINE of the hue (a band one step in), a white heart, a soft glow behind
+        out.push(...tri([P(-0.92, -1), P(0.92, -1), P(0, 0.94)], CH.HAZ, 6), ...tri([P(-0.66, -0.84), P(0.66, -0.84), P(0, 0.52)], CH.INL, 7),
+          ...tri([P(-0.36, -0.72), P(0.36, -0.72), P(0, 0.08)], CH.CORE, 8));
+        const [gx, gy] = P(0, -0.25); out.push(K.obj(1764, gx, gy, { ch: CH.HGLOW, z: "B1", zo: 9, s: +(half * 1.7 / 4.05 / 3).toFixed(3) }));
+      } else
       out.push(...tri([P(-0.92, -1), P(0.92, -1), P(0, 0.94)], CH.HAZ, 6), ...tri([P(-0.5, -0.86), P(0.5, -0.86), P(0, 0.2)], CH.CORE, 7));
     } else if (kd === "saw") {   // discs 497 (radius 25 at scale 1: crisp when big; 1764 blurs past ~3x), the hub 1764 (radius 4.05)
       const d = (k, ch, zo) => k < 0.3 ? K.obj(1764, q.x, q.y, { ch, z: "T1", zo, s: +(half * k / 4.05).toFixed(3) }) : K.obj(497, q.x, q.y, { ch, z: "T1", zo, s: +(half * k / 25).toFixed(3) });
-      out.push(d(0.82, CH.HAZ, 6), d(0.5, CH.CORE, 7), d(0.18, CH.HAZ, 8));
+      if (mood === "playful") {   // a SAW, not a ring: white teeth round a white disc (rings of discs read as orbs, GDLM 113 v2)
+        out.push(K.obj(1764, q.x, q.y, { ch: CH.HGLOW, z: "B1", zo: 9, s: +(half * 1.5 / 4.05 / 3).toFixed(3) }));
+        const n = 10, R0 = half * 0.95;
+        for (let k = 0; k < n; k++) { const a = k * 2 * Math.PI / n, w = Math.PI / n * 0.85, pt = (r, b) => [q.x + r * Math.cos(b), q.y + r * Math.sin(b)];
+          out.push(...tri([pt(R0 * 0.62, a - w), pt(R0 * 0.62, a + w), pt(R0, a)], CH.HAZ, 6)); }
+        out.push(d(0.66, CH.HAZ, 6), d(0.5, CH.INL, 7), d(0.3, CH.HAZ, 8));
+      }
+      else out.push(d(0.82, CH.HAZ, 6), d(0.5, CH.CORE, 7), d(0.18, CH.HAZ, 8));
     } else continue;
     q.props[57] = (q.props[57] ? q.props[57] + "." : "") + hide; nFlat++;
   }
   if (hide && nFlat) out.push(K.alpha(0, hide, 0, 0));
-  notes.push(`blocks: ${blocks.length} cells + ${slopes.length} slopes -> ${nFill} fills, ${nEdge} edges, ${nLine} outline pieces; ${nHaz} hazards lit, ${nFlat} redrawn flat`);
+  notes.push(`blocks: ${blocks.length} cells + ${slopes.length} slopes -> ${nFill} fills, ${nEdge} edges, ${nLine} outline pieces, ${nDot} pattern dots; ${nHaz} hazards lit, ${nFlat} redrawn flat`);
 
+  // ---- playful: a sky COVER over GD's own background and hills (one big flat piece locked to the player, x and y, behind
+  // everything), and glowing MOTES that bob through each section on the bars
+  if (mood === "playful") {
+    const gC = grp(); out.push(K.obj(211, 160, 150, { ch: CH.SKY, z: "B5", zo: -100, sx: 44, sy: 36, groups: [gC] }));
+    out.push(T.lockPlayer(1, gC, T_END + 1, { y: true }));
+    // (GD draws its ground over every object layer, so it cannot be covered: it takes the blocks' inner shade, 1001)
+    let nMote = 0; const P0 = o.period || 60 / 145;
+    for (const s of secs) {
+      const gs = [grp(), grp(), grp()];
+      for (let x = s.x0 + 60; x < s.x1; x += 70 + R() * 90) {
+        const [y0, y1] = camAt(x), y = y0 + 20 + R() * (y1 - y0 - 40), k = Math.floor(R() * 3), sz = 0.5 + R() * 0.9;
+        out.push(K.obj(1764, x, y, { ch: CH.MOTE, z: "B2", zo: 8, s: +(sz * 2.2).toFixed(2), groups: [gs[k]] }),
+          K.obj(1764, x, y, { ch: CH.HAZ, z: "B2", zo: 9, s: +(sz * 0.6).toFixed(2), groups: [gs[k]] })); nMote++;
+      }
+      const t0 = tOfX(s.x0), t1 = tOfX(s.x1), bar = P0 * 4;
+      gs.forEach((gm, k) => { let n = 0; for (let t = t0 + k * P0; t < t1 - bar; t += bar, n++) out.push(T.move(xOfT(t), gm, (k - 1) * 6, (n % 2 ? -1 : 1) * (14 + k * 6), bar, 13)); });
+    }
+    notes.push(`playful: a sky cover over GD's background, ${nMote} glowing motes bobbing on the bars`);
+  }
   // ---- the parallax layers
   const P = o.period || 60 / 145;
   let nShapes = 0;
@@ -230,6 +303,8 @@ function style(level, o) {
   // ---- a symmetric pattern per section round the view's middle, turning slowly (locked to the camera, behind the play)
   let nPat = 0;
   for (const s of secs) {
+    // playful: no rings (round rings of discs read as orbs -- the background must never look like gameplay)
+    if (mood === "playful") continue;
     const x0 = Math.max(s.x0, 260), dur = tOfX(s.x1) - tOfX(x0); if (dur < 3) continue;
     const [vb, vt] = camAt(x0), cx = x0 + 135, cy = (vb + vt) / 2 + 10;
     const all = grp(), outer = grp(), innerG = grp(), centre = grp();
@@ -267,7 +342,8 @@ function runOf(GD, level, events) {
   return { path: p, cam: CAM.track(p, { look: true, GD }) };
 }
 
-module.exports = { style, palette, hsv, sectionsOf, runOf, CH, LAYERS };
+const palette = palette0;
+module.exports = { style, palette, playfulPalette, hsv, sectionsOf, runOf, CH, LAYERS };
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
@@ -287,7 +363,8 @@ if (require.main === module) {
   let first = grid ? (grid.t0 - (spec.offset || 0)) : 0; while (first < 0) first += period; while (first - period >= 0) first -= period; const beats = [];
   for (let t = first; t < p.length / TPS; t += period) if (t >= 0) beats.push(t);
   const r = style(level, { GD, path: p, cam, hue: +(opt("--hue") || 265), shapes: opt("--shapes") || "orbs", seed: +(opt("--seed") || 7),
-    sections: sectionsOf(spec), beats, period, tOfX, xOfT,
+    sections: sectionsOf(spec), beats, period, tOfX, xOfT, playful: a.includes("--playful"),
+    hueOf: opt("--looks") ? (s => { const m = Object.fromEntries(opt("--looks").split(",").map(kv => kv.split("="))); return m[s.kind] != null ? +m[s.kind] : null; }) : null,
     hazards: !a.includes("--no-hazards"), outline: !a.includes("--no-outline") });
   level.objects.push(...r.objects); level.header = r.header;
   const name = opt("--name") || (GD.getField(R.rec, "k2") || "GDLM level") + " minimal";

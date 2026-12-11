@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+// node tools/playfulbuild.js <specs/NN_name.json> [--looks red=0,orange=28,...] [--out levels/x.gdlvl] [--title "GD name"]
+//   -> a typebuild level re-dressed in the PLAYFUL minimal look (MINIMAL.md "Playful"; Evgeni 2026-12-11 on GDLM 113 v1:
+//      "nothing of the default stuff in the background ... much more playful ... pretty 2d stuff ... more glowy"):
+//   1. a bare copy of the spec (structures: false; the typefx scene with its weather, moments, indicators and signature kept)
+//      -> make.js -> levels/<base>_bare.gdlvl (replays the spec's seedPresses: ~3 min for 90 s)
+//   2. tools/minimal.js --playful on it, a hue per section look (--looks, default: the brief's palette hues by look order)
+//   3. tools/routesave.js: the bare level's saved route saved for the dressed one (~2 min), so the viewer and checks replay it
+//   Out: the spec's level file (levels/<name>.gdlvl) unless --out. Gameplay is the bare build's, untouched.
+"use strict";
+const fs = require("fs"), path = require("path"), cp = require("child_process");
+const ROOT = path.join(__dirname, "..");
+const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
+const specFile = a[0];
+if (!specFile) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(1, 9).join("\n")); process.exit(1); }
+const run = args => { const r = cp.spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 28 });
+  if (r.status) { console.log(r.stdout + r.stderr); throw new Error(args[0] + " failed"); } return r.stdout; };
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+
+const spec = JSON.parse(fs.readFileSync(specFile, "utf8"));
+const out = opt("--out") || path.join("levels", slug(spec.name) + ".gdlvl");
+const bare = Object.assign({}, spec, { name: spec.name + " bare", structures: false });
+delete bare.objColour;
+const bareSpec = specFile.replace(/\.json$/, ".bare.json");
+fs.writeFileSync(path.join(ROOT, bareSpec), JSON.stringify(bare));
+let t = Date.now();
+console.log("1. bare build: " + bareSpec);
+run(["tools/make.js", bareSpec]);
+const bareLv = path.join("levels", slug(bare.name) + ".gdlvl");
+console.log(`   ${bareLv} (${((Date.now() - t) / 60000).toFixed(1)} min)`);
+
+// the looks' hues: --looks, else the brief palette's hues in the order the looks first appear
+let looks = opt("--looks");
+if (!looks) { const order = [...new Set((spec.sectionsInfo || []).map(s => s.look))], hues = (spec.palette && spec.palette.sections || []).map(s => s.hue);
+  looks = order.map((l, i) => l + "=" + (hues[i] ?? i * 50)).join(","); }
+console.log("2. playful dress, looks " + looks);
+const title = opt("--title") || spec.title || spec.name;
+process.stdout.write(run(["tools/minimal.js", bareLv, "--spec", bareSpec, "--seeds", "--playful", "--looks", looks, "--out", out, "--name", title]));
+
+console.log("3. the route");
+t = Date.now();
+const S = require("./solutions.js"), io = require("./io.js");
+const L = io.readGdlvl(path.join(ROOT, bareLv)), sol = S.get(L.levelStr, true);
+let routeFile = null;
+if (sol && sol.events) { routeFile = path.join(ROOT, "local", "tmp", "playful_route.json"); fs.mkdirSync(path.dirname(routeFile), { recursive: true }); fs.writeFileSync(routeFile, JSON.stringify({ events: sol.events })); }
+process.stdout.write(run(["tools/routesave.js", out].concat(routeFile ? [routeFile] : ["--seeds", bareSpec])));
+console.log(`   (${((Date.now() - t) / 60000).toFixed(1)} min)\n${out}: ready`);
+void io;

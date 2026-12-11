@@ -72,3 +72,24 @@ structure a clean shape against the parallax.
   viewer does not draw scale on locked groups.
 - **A spec / typebuild option.** Wire `style()` as a make.js scene, so a brief can ask for `"deco": "minimal"`.
 - **Indicators.** None yet (indicators come last).
+
+## Playful (2026-12-11, GDLM 113 v2)
+
+Evgeni on GDLM 113 v1 (the structdeco look): "i want nothing of the default stuff in the background. much more playful
+atmosphere, things moving. much less ugly spikes, lets just do pretty 2d stuff. with just good inlines and patterns. Sometimes
+the background stuff look like hazards, so the real hazards and blocks need to be more understood somehow. can use some more
+glowy or effect stuff".
+
+`node tools/minimal.js <bare level> --spec <spec> --seeds --playful --looks red=0,orange=28,...` adds, on top of the style above:
+- **a hue per section** (`--looks look=hue,...`, keyed by the spec's `sectionsInfo[].look`; `style({hueOf})` as a module);
+- **a lighter, more saturated palette** (`playfulPalette`); yellow / green hues get extra value (a dark yellow reads olive);
+- **a sky cover**: one flat 1320 x 1080 piece on B5 (channel 862) locked to the player in x and y, over GD's own background
+  and hills. GD's GROUND cannot be covered (GD draws it over every object layer), so it only takes a dark shade of the hue;
+- **round shapes only behind the play** (orbs), and **no pattern rings** (rings of discs read as orbs: the background must
+  never look like gameplay);
+- **hazards**: white body, an inline band of the hue, a white heart, a soft blending glow behind (channels 863 / 861 / 864);
+  saws: 10 white teeth round a white disc with a hue band (concentric rings alone read as orbs), glow;
+- **blocks**: a dot pattern (1764) on every other inner cell (channel 866);
+- **motes**: glowing dots with a white heart through each section, three groups bobbing out of phase on the bars (865).
+The section weather from typefx (embers, wind, sun, rain, snow, stars, sparkles) stays: build the bare level with the spec's
+`structures: false` and the typefx scene, then run minimal on it.

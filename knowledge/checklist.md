@@ -535,6 +535,9 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - [ ] **Every build puts its stages** (song, layout, path, deco, final) for the viewer: compose and make.js do it by
   themselves (tools/stages.js, visuals); a hand-made build that skips them shows only its end. (the user, 2026-11-24)
 
+- [ ] **The background never looks like gameplay** (Evgeni 2026-12-11, GDLM 113: "Sometimes the background stuff look like hazards, so the real hazards and blocks need to be more understood"): round soft shapes behind the play, no triangles / rings / targets there; hazards the brightest, outlined thing with a glow; blocks solid with an outline and a pattern. Check: tools/hazdecoy.js (bright pointed deco near hazards); rings that read as orbs: not caught by a tool yet. The playful minimal look builds it (MINIMAL.md "Playful").
+- [ ] **No GD default background in a designed level** (same note: "i want nothing of the default stuff in the background"): a sky cover over GD's bg / hills (minimal --playful). Not caught by a tool yet.
+
 ## Name, description, signature (the user, 2026-11-23)
 
 - [ ] **The name is final from the first upload**: the GD server refuses a renamed shared level, so the
