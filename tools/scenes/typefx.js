@@ -13,7 +13,7 @@ module.exports = function ({ spec, xOfT, header }) {
   for (let i = 0; i <= end * TPS; i++) path.push({ x: xOfT(i / TPS), y: yAt(i / TPS) });
   const g = spec.grid ? { t0: (spec.grid.t0 || 0) - (spec.offset || 0), period: 60 / spec.grid.bpm } : { t0: 0, period: 0.5 };
   const ctx = FX.context({ path, grid: g, notes: [] }), out = [];
-  for (const f of list) { if (!FX[f.effect]) continue; ctx.setHue(f.hue ?? 265); out.push(...FX[f.effect](ctx, { t0: f.t0, t1: f.t1 })); }
+  for (const f of list) { if (!FX[f.effect]) continue; ctx.setHue(f.hue ?? 265); out.push(...FX[f.effect](ctx, Object.assign({}, f.opts, { t0: f.t0, t1: f.t1 }))); }
   // the transition moments the orchestrator planned (tools/moments.js): one event on a strong beat at a section change
   for (const m of moments) for (const e of m.effects) { if (!FX[e]) continue; ctx.setHue(m.hue ?? 265); for (const o of FX[e](ctx, Object.assign({}, m, { effect: e }))) {
     // the moment's triggers carry group 991, so tools/moments.js check() tells them from the section effects' beat triggers

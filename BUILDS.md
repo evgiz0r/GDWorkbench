@@ -268,3 +268,21 @@ PR 398): "no need to work on clubstep for now i wanted 1 prompt->level".
   player with no hazard to remove, g031-g035 sparse sections, long joins, open / straight waves, a weak UFO structure
   (no check yet), the palette.
 - The song is RobTop's, so this level can't be uploaded as is; a CC song is needed for that.
+
+## GDLM 113 rainbow road (2026-12-11, cloud, first prompt -> level in a fresh container)
+
+- Prompt: ~1:30, happy song, harder, the colours of the rainbow, each colour its own style and weather feel. Brief
+  `briefs/113_rainbow_road.types.json`: Friends (Newgrounds 720737, CC BY-NC-SA, 110 bpm) to 88.6 s, 7 sections by hand marks,
+  red cube / orange ship / yellow cube / green ufo / blue ball + wave / indigo ship + cube / violet robot + spider, Harder.
+- New for it: `palette.hues` (one hue per section, palettecheck levelPalette), per-section `fx` in a brief (typebuild), the
+  `weather` effect (tools/effects.js: embers, wind, sun, rain, leaves, snow, stars, sparkles), structdeco 7 palette slots
+  (was 5: indigo and violet were silently merged into the blue palette; 6th / 7th on channels 640-673).
+- Bugs found: typebuild `--align-passes 0` read as 3 (`|| 3`); per-section fx indexed by the split index, not the brief's.
+- Time: ~4 h of cloud over 3 runs (first one killed at the 2 h tool limit, resumed from the journal; the third with
+  `--align-passes 0` took 97.7 min: knob build 54 min, 4 join-check rebuilds 35 min). eta.js said 1.6 h. `make --look` 25 s.
+- Judge: 90.3 s, 139 presses, Insane by v2 (tightest 54 ms), Layout 2.5/10, 5 unfair spots (wave 509 / 586, a switch at 601),
+  lazy ship slides at 11.7 / 16.3 / 56.9 s, no grace at ufo -> ball 34.9 s. Colour judge flags the hue jumps (wanted here).
+- Open: the fairness notes above; the deco sheets (visualjudge) fail in the cloud.
+- viewer/levels.js is at GitHub's 100 MiB file limit (97.9 MiB on main, 2026-12-11): with GDLM 113 added it was 103 MiB and
+  GitHub refused the push (GH001). GDLM 113 went in without its viewer/levels.js entry; the viewer needs levels.js split
+  into parts (as tools/web.js does for the phone page) before any new level can be added to it. Open.

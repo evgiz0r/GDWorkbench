@@ -50,9 +50,14 @@ run (`ctx.xAt`), so pads, falls and speed portals are taken into account. `ctx.b
 | `beatFlash` | colour 899 | the background flashes on the beats and settles back | every, rgb, back, ch |
 | `pulseFlash` | **pulse 1006 (untested)** | the same flash with pulse triggers | every, rgb, ch |
 | `zoomPunch` | zoom 1913 | the camera punches in on the strongest notes | to, minS |
+| `weather` | move, rotate, alpha, scale (+ lock to camera for sun / stars) | a section's weather: `kind` snow, rain, leaves, wind (streaks + leaves), embers (rising), sparkles (pop on the beat), sun (light shafts swelling on the bar + motes), stars (light up and twinkle); particles in batches on the beat grid, in parallax (`par`), one group a batch (Evgeni 2026-12-11, the rainbow level: "vibes according to that color feeling (sunny snowy windy ...)"). Not checked in GD yet | kind, every, n, rgb, rgb2, par, size, life |
 
 Hidden gameplay: alpha never changes collision, so a pad (or block) at alpha 0 still works. The gallery's demo 5b hides
 its pads that way (group 3990, set to alpha 0 from the first tick); only the contact flashes show where they are.
+
+A section's own effects (typebuild, 2026-12-11): `brief.sections[i].fx` = a name, `{effect, ...options}` or a list of them;
+the options go to the effect (e.g. `{"effect": "weather", "kind": "snow"}`), in place of the calm effect picked by the section's
+kind. A per-section colour list: `brief.palette.hues` = one hue per section (blocks and sky in that hue; GDLM 113 rainbow road).
 
 ## Moments (2026-11-28)
 One event on one strong beat at a section change, planned by the orchestrator (tools/moments.js, BUILDING.md "Transition

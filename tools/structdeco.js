@@ -33,7 +33,7 @@ const fs = require("fs");
 const K = require("./scenekit.js"), SD = require("./structdesign.js"), CN = require("./connect.js"), B = require("./blockdesigns.js");
 const SOLID = id => (id >= 1 && id <= 7) || id === 1338;
 const PORTAL = new Set([12, 13, 47, 111, 660, 745, 1331, 1933, 10, 11, 200, 201, 202, 203, 1334, 99, 101, 286, 287]);
-const CH0 = [912, 922, 933, 600, 610], HAZ0 = [943, 950, 957, 620, 627], MAX_LOOKS = 3;   // 4th / 5th palette (sectionlook materials, 2026-11-30) on 600-633   // blocks 10 channels each, hazards 7
+const CH0 = [912, 922, 933, 600, 610, 640, 650], HAZ0 = [943, 950, 957, 620, 627, 660, 667], MAX_LOOKS = 3;   // 4th / 5th palette (sectionlook materials, 2026-11-30) on 600-633, 6th / 7th (a rainbow level: 7 colours, GDLM 113, 2026-12-11) on 640-673   // blocks 10 channels each, hazards 7
 
 // a section's look: the level's defaults, then its design theme (tools/designthemes.js resolve: a name, a theme with fields
 // changed, or a whole new combination), then the section's own fields

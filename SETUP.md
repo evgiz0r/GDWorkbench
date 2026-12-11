@@ -95,6 +95,19 @@ Stop and tell the user at any step that fails, with the line the script printed.
 That is the whole setup. Re-running `node tools/setup.js` is safe: it keeps routes already in `local/` (`--force`
 replaces them with the ones from git).
 
+## A fresh cloud container: what is missing (measured 2026-12-11, prompt -> level test)
+
+A claude.ai cloud container with a fresh clone (Node 22, git, ffmpeg, Python + numpy / Pillow, Chrome and Playwright came
+installed) builds and checks our own levels with nothing installed. What it lacks, and the way round each:
+
+| missing | effect | way round |
+|---|---|---|
+| Geometry Dash | `setup.js` ends NOT READY (no GD, no main levels, no GD art, no main songs) | expected: our own levels, the solver, the viewer's drawn look and the phone viewer all work; installing / probe runs need the PC |
+| boomlings.com and newgrounds.com (network blocked) | `tools/songs.js` can't fetch a song; no new song's beats or stems | build from `knowledge/song_notes/custom_<id>.json` (numbers in git: beats, sections, impacts) -- `sections.js`, `songplan.js` and `typebuild.js` run from them with no mp3. Pick a song that has notes. The audio is played from the person's own copy |
+| `local/` | empty: no shared solves, wip, timings | `setup.js` makes it; `rebuild_local.js --quick` for the rest |
+| shallow clone | caches look stale | `setup.js` unshallows (~2 min of its 2m17s here) |
+| a song already used | typebuild stops: "song N is already used by ..." | pick another (`require("./tools/songend.js").usedSongs()`), or brief `"reuseSong": true` |
+
 ## Rebuilding local data: what a new computer has, and how long the rest takes
 
 The owner's PC has a lot in `local/` that is not in git. A new computer starts with what git carries and rebuilds the
