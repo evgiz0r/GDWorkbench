@@ -196,6 +196,9 @@ things take" below). The tools below still work one by one.
 
 Every level the tool makes is named `GDLM NN ...` so it is easy to find (and delete) in the
 user's created-levels list.
+**The name in GD (spec / brief `"title"`) has no GDWB in it** (Evgeni 2026-12-04 on HouseAdventure, again 2026-12-11 on
+RainbowRoad: "i want no GDWB anymore"): a plain name like `RainbowRoad`; only letters, digits and spaces (tools/gdname.js).
+The probe mod's hot-install inbox only takes `GDLM ...` / `... GDWB` names, so install such a level with GD closed (or queued).
 
 ## Heavy jobs: two at most, in code (tools/heavy.js)
 

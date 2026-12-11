@@ -1,6 +1,6 @@
 {
  "name": "GDLM 113 rainbow road",
- "title": "RainbowRoad-GDWB",
+ "title": "RainbowRoad",
  "desc": "89 s on Friends (ColBreakz & Wubbaduck): through the colours of the rainbow, red to violet, each colour its own world and weather.",
  "notes": "built by tools/typebuild.js from briefs/113_rainbow_road.types.json: 10 sections from section types (staircase, fly, my-mwz2haf0, flappy, my-mwz8kaem, wave, my-mwz1s7po, closecube, my-mwzejbmf, my-mwz7nxue), cut at the song's transitions, feel per section; no lego bricks",
  "song": {
