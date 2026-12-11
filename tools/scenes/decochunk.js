@@ -33,7 +33,7 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
 const K = require("../scenekit.js"), D = require("../structdesign.js"), B = require("../blockdesigns.js");
 const SOLID = id => (id >= 1 && id <= 7) || id === 1338;
-const CH_TEXL = 1189, CH_LIGHT = 1190, CH_HALO = 1191, CH_GL = [1192, 1193, 1194, 1195], CH_WAVE = 1196, G_WAVE = 5000, CH_FILL = { body: 1197, edge: 1198, win: 1199 }, G_RUN = 4990,
+const CH_TEXL = 1189, CH_BOARD = 1188, CH_LIGHT = 1190, CH_HALO = 1191, CH_GL = [1192, 1193, 1194, 1195], CH_WAVE = 1196, G_WAVE = 5000, CH_FILL = { body: 1197, edge: 1198, win: 1199 }, G_RUN = 4990,
   CH_CRACK = { core: 1170, glow: 1171 }, CH_LAVA = { lava: 1172, hot: 1173, splash: 1174, core: 1170 }, G_LAVA = 4980, CH_FOUNT = { dark: 1175, hot: 1176, white: 1177 }, G_FOUNT = 4984, G_CRACK = 4970;
 const GDobj = id => require("../io.js").GD.objInfo(id);   // free: livescene 1101-1140, effects 800-849, structdeco 912-963, signature 960+
 
@@ -222,7 +222,15 @@ module.exports = function (args) {
   // per section (sectionlook "new" with worlds): each section's own motion {style, every, step, opacity} plays over its span
   const SECM = SECX ? SECX.filter(q => q.motion && q.motion.style) : [];
   if (SECM.length && !V.texfx) V.texfx = { style: [...new Set(SECM.flatMap(q => [].concat(q.motion.style)))], opacity: Math.max(...SECM.map(q => +q.motion.opacity || 0.2)) };
-  if (V.texfx) { const st = typeof V.texfx === "string" ? { style: V.texfx } : V.texfx, M8 = v => ((v % 8) + 8) % 8, P2 = v => ((v % 2) + 2) % 2;
+  // CONTRAST (Evgeni 2026-12-11 on Hellgate 1:30 v11: "the patterns on the structures are barely visible and seem to be moving
+  // very slow, it feels just not fast paced"; "as if the whole screen is one big board with holes"): spec.contrast =
+  // {pace, board, hazards} -- pace: the light steps every half beat, rests near dark (so the step reads) and is near full
+  // strength; board: the same light pattern on a screen-wide board of background tiles behind the play ("bands" = sweeping
+  // bands instead of the section's styles); hazards: tools/structdeco.js gives the hazards their own colours (black = danger,
+  // or a reserved hue). The background's black towers and white-hot fountains go: black and white-hot belong to hazards only.
+  const CT = spec.contrast || null;
+  if (CT && CT.board === "bands" && SECM.length) SECM.forEach(q => { q.motion = Object.assign({}, q.motion, { style: ["diagonal", "rise", "antidiag", "fall"] }); });
+  if (V.texfx) { const st = Object.assign({}, typeof V.texfx === "string" ? { style: V.texfx } : V.texfx), M8 = v => ((v % 8) + 8) % 8, P2 = v => ((v % 2) + 2) % 2;
     // ONE BOARD (Evgeni 2026-12-02, deco workbook: "it should be consistent, as if the whole board is full of bricks"; "if there
     // is a block or the screen, it should be part of the pattern ... you project the pattern only the existing blocks, that
     // way you dont skip any"): every family is a function of the world cell, the same for every structure, island or floor
@@ -242,6 +250,8 @@ module.exports = function (args) {
     // ALWAYS RUNNING (Evgeni 2026-12-02: "always some pattern running ... it stops sometimes and kills the flow, needs to be
     // constant"; "nothing happens on the structure in the start"): an "off" cell rests at LO (st.lo, 0.3 of the peak), never
     // dark, the layer is on from the first tick, and a pattern hands over to the next at LO -- no dark gap between them
+    if (CT && CT.pace) { st.lo = st.lo != null ? st.lo : 0.06; st.opacity = Math.max(st.opacity || 0, 0.85); st.rgb = st.rgb || CT.light || [255, 150, 70]; }   // the light in the fire hue, never white: white-hot is the hazards' edge
+    const PACE = CT && CT.pace ? (CT.pace === true ? 2 : +CT.pace) : 1;   // steps per beat
     const peak = st.peak || 1, LO = st.lo != null ? st.lo : 0.3 * peak, bar = beat * 4, dur = st.dur || Math.max(0.15, 0.4 * (st.step || 1) * beat), durOff = st.dur ? st.dur * 2 : Math.max(0.25, 0.7 * (st.step || 1) * beat);
     // VIBRANT, A QUARTER LIT AT ALL TIMES (Evgeni 2026-12-03 on part 1: "still nothing happens in the start, no effects. they
     // should always be on the screen somehow, ideally the pattern should be like at least on like 1/4 of the blocks ... always
@@ -263,6 +273,24 @@ module.exports = function (args) {
     for (const [k, b] of cells) { const [c, r] = k.split(",").map(Number), groups = islOf.has(k) ? [G_ISL + islOf.get(k)] : Object.keys(FAM).map(f => FB[f] + FAM[f][0](c, r));
       out.push(b.id === 1338 ? K.obj(693, b.x, b.y, { ch: CH_TEXL, z: "T1", zo: 10, flipX: !!+(b.props && b.props[4]), flipY: !!+(b.props && b.props[5]), groups })
         : K.obj(211, c * 30 + 15, r * 30 + 15, { ch: CH_TEXL, z: "T1", zo: 10, sx: 1.01, sy: 1.01, groups })); }
+    // THE BOARD: background tiles (BT units square, a seam between them) on the same world grid and the same pattern groups as
+    // the structures, over the band the camera shows along the route, cut out where a play object stands: one board with holes
+    // where the play is. One blending square each, so a resting tile is a faint panel and a lit one glows; behind everything.
+    let nBoard = 0;
+    if (CT && CT.board && V.route) { const BF = require("../bgfill.js"), BT = CT.tile || 60, route = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8")), vw = BF.views(route);
+      const occ = new Set(); for (const q of objects) { const i = GDobj(q.id) || {}; if (!(SOLID(q.id) || i.kind === "hazard" || i.kind === "hazard" || i.kind === "orb" || i.kind === "pad" || i.kind === "mode" || i.kind === "gravity" || i.kind === "speed" || i.kind === "teleport" || i.kind === "size")) continue;
+        for (let dx = -14; dx <= 14; dx += 14) for (let dy = -14; dy <= 14; dy += 14) occ.add(Math.floor((q.x + dx) / BT) + "," + Math.floor((q.y + dy) / BT)); }
+      const xEnd = Math.max(...objects.filter(q => SOLID(q.id)).map(q => q.x)), seen = new Set(); let vi = 0;
+      for (let x = -BT * 4; x < xEnd; x += BT) { while (vi + 1 < vw.length && vw[vi + 1].x < x + 330) vi++;
+        let y0 = 1e9, y1 = -1e9; for (let j = Math.max(0, vi - 30); j < Math.min(vw.length, vi + 30); j++) { y0 = Math.min(y0, vw[j].y0); y1 = Math.max(y1, vw[j].y1); }
+        const bc = Math.floor(x / BT); for (let br = Math.floor(Math.max(-60, y0) / BT) - 1; br <= Math.floor(y1 / BT) + 1; br++) { const k = bc + "," + br; if (seen.has(k) || occ.has(k)) continue; seen.add(k);
+          const cx = bc * BT + BT / 2, cy = br * BT + BT / 2, c = Math.floor(cx / 30), r = Math.floor(cy / 30);
+          // a resting panel (no group: always there, so the board reads as one surface) and its light on the pattern's groups
+          out.push(K.obj(211, cx, cy, { ch: CH_BOARD - 1, z: "B3", zo: -21, sx: (BT - 6) / 30, sy: (BT - 6) / 30 }));
+          out.push(K.obj(211, cx, cy, { ch: CH_BOARD, z: "B3", zo: -20, sx: (BT - 6) / 30, sy: (BT - 6) / 30, groups: Object.keys(FAM).map(f => FB[f] + FAM[f][0](c, r)) })); nBoard++; } }
+      defs[CH_BOARD - 1] = { rgb: CT.boardRgb || st.rgb || [255, 150, 70], blend: true, opacity: CT.restOpacity || 0.09 };
+      defs[CH_BOARD] = { rgb: CT.boardRgb || st.rgb || [255, 150, 70], blend: true, opacity: CT.boardOpacity || 0.5 };
+      notes.push(`board: ${nBoard} background tiles of ${BT} on the structures' pattern`); }
     let n = 0; const A = (t, f, i, a, d) => { out.push(K.alpha(xOfT(t), FB[f] + i, a, d)); n++; }, N = f => FAM[f][1], A0 = (t, i, a, d) => { out.push(K.alpha(xOfT(t), G_ISL + i, a, d)); n++; };
     // each style: its family, and play(t0, t1) = its triggers between t0 and t1
     let stp = st.step || 1; const swap = f => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { A(t, f, k % 2, peak, dur); A(t, f, 1 - k % 2, LO, durOff); });
@@ -284,7 +312,7 @@ module.exports = function (args) {
     // the spans that play: one per section with its own motion, else the whole level with st. A section from x 0 starts ON the
     // first beat: tOfX(0) came back a hair past 0, so beat 0 fell out of the span and the board stood still for a whole step
     // (up to a bar: 1.7 s on part 1; Evgeni 2026-12-03: "only now it appears and starts moving, needs from time 0")
-    const SEG = SECM.length ? SECM.map(q => ({ t0: Math.max(T[0] || 0, tOfX(q.x0) - 0.01), t1: Math.min(tEnd, tOfX(q.x1)), list: [].concat(q.motion.style).filter(x => PATTERNS[x]), every: (q.motion.every || 4) * bar, step: q.motion.step || 1 }))
+    const SEG = SECM.length ? SECM.map(q => ({ t0: Math.max(T[0] || 0, tOfX(q.x0) - 0.01), t1: Math.min(tEnd, tOfX(q.x1)), list: [].concat(q.motion.style).filter(x => PATTERNS[x]), every: Math.min(q.motion.every || 4, PACE > 1 ? 2 : 99) * bar, step: PACE > 1 ? 1 / PACE : (q.motion.step || 1) }))
       : [{ t0: T[0] || 0, t1: tEnd, list: [].concat(st.style).filter(x => PATTERNS[x]), every: (st.every || 4) * bar, step: st.step || 1 }];
     // every family rests at 1 (neutral) except the one playing
     for (const f of Object.keys(FAM)) for (let i = 0; i < N(f); i++) { out.push(K.alpha(-30, FB[f] + i, 1, 0)); n++; }
@@ -355,6 +383,9 @@ module.exports = function (args) {
     if (V.fountains && V.route) { const Fo = V.fountains === true ? {} : V.fountains, p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));
       defs[CH_FOUNT.dark] = { rgb: Fo.dark || [205, 52, 12], opacity: 0.75 }; defs[CH_FOUNT.hot] = { rgb: Fo.hot || [255, 205, 90], blend: true, opacity: 1 };
       defs[CH_FOUNT.white] = { rgb: [255, 240, 190], blend: true, opacity: 0.6 };
+      // contrast: a fountain is a soft glow far behind, never white-hot like a hazard's core (Evgeni 2026-12-11: "those fountains
+      // just look like hazards with their effect")
+      if (CT && CT.hazards) { defs[CH_FOUNT.dark].opacity = 0.3; defs[CH_FOUNT.hot] = { rgb: Fo.hot || [255, 140, 60], blend: true, opacity: 0.3 }; defs[CH_FOUNT.white] = { rgb: [255, 200, 150], blend: true, opacity: 0 }; }
       const gEnd = Math.max(...objects.filter(q => SOLID(q.id)).map(q => q.x));
       // every block, slope and hazard: a fountain keeps a clear margin round them (Evgeni 2026-11-30 in GD: "like a big mess in
       // that area" -- a fountain behind a floating block and saws, all one orange)
@@ -375,7 +406,7 @@ module.exports = function (args) {
       for (const [ch, d] of blends) { const t = K.colour(Math.max(0, q.from * 30 - 30), ch, d.rgb.map(v => Math.round(v * f)), 0.5, d.opacity ?? 1); t.props[17] = "1"; out.push(t); } });
     if (blends.length) notes.push(`blend vs sky: ${blends.length} glow channels scaled per section by the sky's brightness`); }
 { const n0_fill = out.length;
-    if (V.fill && V.route) {
+    if (V.fill && V.route && !(CT && CT.board)) {   // the board fills the empty views itself (its towers were the black shapes that read as hazards)
     const BF = require("../bgfill.js"), F = V.fill === true ? {} : V.fill;
     const p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));
     const pdeep = (P0 && P0.deep) || [98, 26, 16], dk = (c, k) => c.map(v => Math.round(v * k));

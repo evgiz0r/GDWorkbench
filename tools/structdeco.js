@@ -75,6 +75,20 @@ function normalise(opts, spec = {}) {
 // opts.lod = start at that level (no budget: just that level). The note says which level was used and why.
 const LOD_MAX = 10, LOD_NOTE = ["full", "lite 3D sides, no spike flanks / grain", "shade every 2 rows, plates 2x, no costly spike shapes", "shade every 3 rows, seams plain, lite 3D spikes",
   "insides: one shade band, no seams", "insides one flat fill", "3D spikes: faces only, no hazard glow, cheap designs", "3D blocks: lit faces only (no groove, rim, corner edges, bevel lines but the top)", "3D hazards plain (the prism / disc alone, no design)", "flat hazards", "no 3D blocks"];
+// HAZARDS IN THEIR OWN COLOURS (Evgeni 2026-12-11 on Hellgate 1:30 v11: "its hard to tell from background to the actual hazards
+// ... super black or those fountains just look like hazards ... while some spikes are less visible. we need to clearly
+// differentiate"): with spec.contrast.hazards the hazards no longer wear the section's structure palette (a red spike on an
+// orange block vanished). "black" = black means danger: near-black bodies, a white-hot edge and core, a glow in the hue
+// opposite the structures (nothing else in the level may be black: the board / fountains / towers keep off it); "hue" = one
+// reserved hue opposite the structures', bright, with a white edge. Without contrast: the section's palette, as before.
+const hsv = (h, sat, v) => { h = ((h % 360) + 360) % 360 / 60; const c = v * sat, x = c * (1 - Math.abs(h % 2 - 1)), m = v - c;
+  const [r, g, b] = h < 1 ? [c, x, 0] : h < 2 ? [x, c, 0] : h < 3 ? [0, c, x] : h < 4 ? [0, x, c] : h < 5 ? [x, 0, c] : [c, 0, x]; return [r, g, b].map(q => Math.round((q + m) * 255)); };
+function hazardPal(P, s, ct) {
+  const mode = ct && ct.hazards; if (!mode) return P;
+  const hue = ct.hazardHue != null ? +ct.hazardHue : ((s && s.hue != null ? +s.hue : 0) + 180) % 360;
+  if (mode === "hue") return { line: [255, 255, 255], inner: hsv(hue, 0.85, 1), deep: hsv(hue, 1, 0.55), shadow: hsv(hue, 1, 0.18), glow: hsv(hue, 0.9, 1), core: hsv(hue, 0.25, 1), detail: [255, 255, 255] };
+  return { line: [255, 250, 240], inner: [12, 6, 10], deep: [4, 2, 4], shadow: [0, 0, 0], glow: hsv(hue, 0.85, 1), core: [255, 255, 255], detail: [255, 255, 255] };
+}
 function pass(level, events, opts, spec) {
   const b = opts && typeof opts === "object" && opts.budget != null && opts.budget !== false ? Math.max(1, +opts.budget) : 0, lod0 = opts && typeof opts === "object" ? +opts.lod || 0 : 0;
   if (!b) return lod0 ? passAt(level, events, opts, spec, lod0) : passAt(level, events, opts, spec, 0);
@@ -109,7 +123,8 @@ function passAt(level, events, opts, spec, lod) {
     const P = typeof s.pal === "string" ? B.PAL[s.pal] : s.pal; if (!P) throw new Error("structures: no palette " + s.pal);
     pals.set(palKey(s.pal), B.channels(P, ch0[pals.size]));
     // the hazards' roles from the same palette (spikedesign's 7 roles), on their own channels
-    const C = {}, defs = {}; SPK.ROLES.forEach((r, i) => { C[r] = hz0[hpals.size] + i; defs[C[r]] = Object.assign({ rgb: P[r] },
+    const HP = hazardPal(P, s, spec && spec.contrast);
+    const C = {}, defs = {}; SPK.ROLES.forEach((r, i) => { C[r] = hz0[hpals.size] + i; defs[C[r]] = Object.assign({ rgb: HP[r] },
       r === "glow" ? { opacity: 0.6, blend: true } : r === "core" ? { opacity: 0.8, blend: true } : r === "detail" ? { blend: true } : {}); });
     hpals.set(palKey(s.pal), { C, defs });
   }
@@ -334,7 +349,7 @@ function passAt(level, events, opts, spec, lod) {
   // draws spikes, saws and plain blocks in Obj (1004), one colour for the whole level; with "objColour": "auto" and more than
   // one palette, a colour trigger on 1004 at each section change turns it to that palette's edge colour
   if (spec && spec.objColour === "auto" && pals.size > 1) { const SK = require("./scenekit.js"); let last = "";
-    o.secs.forEach((s, i) => { const P = typeof s.pal === "string" ? B.PAL[s.pal] : s.pal, rgb = P && (P.line || P.glow); if (!rgb || rgb.join() === last) return; last = rgb.join();
+    o.secs.forEach((s, i) => { const P0 = typeof s.pal === "string" ? B.PAL[s.pal] : s.pal, P = P0 && hazardPal(P0, s, spec.contrast), rgb = P && (spec.contrast && spec.contrast.hazards === "black" ? P.inner : P.line || P.glow); if (!rgb || rgb.join() === last) return; last = rgb.join();
       out.push(SK.colour(Math.max(15, s.from * 30 - 45), 1004, rgb, i ? 0.4 : 0)); });
     notes.push("Obj colour: one per section palette (colour triggers on 1004)"); }
   if (nh) notes.push(`hazards: ${nh} dressed (${[...new Set(o.secs.map(s => [s.spikes, s.saws].filter(Boolean).join("/")))].join(", ")})`);
