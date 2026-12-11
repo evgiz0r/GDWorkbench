@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node tools/playfulbuild.js <specs/NN_name.json> [--looks red=0,orange=28,...] [--out levels/x.gdlvl] [--title "GD name"]
+// node tools/playfulbuild.js <specs/NN_name.json> [--looks red=0,orange=28,...] [--out levels/x.gdlvl] [--title "GD name"] [--reuse-bare]
 //   -> a typebuild level re-dressed in the PLAYFUL minimal look (MINIMAL.md "Playful"; Evgeni 2026-12-11 on GDLM 113 v1:
 //      "nothing of the default stuff in the background ... much more playful ... pretty 2d stuff ... more glowy"):
 //   1. a bare copy of the spec (structures: false; the typefx scene with its weather, moments, indicators and signature kept)
@@ -24,9 +24,10 @@ delete bare.objColour;
 const bareSpec = specFile.replace(/\.json$/, ".bare.json");
 fs.writeFileSync(path.join(ROOT, bareSpec), JSON.stringify(bare));
 let t = Date.now();
-console.log("1. bare build: " + bareSpec);
-run(["tools/make.js", bareSpec]);
 const bareLv = path.join("levels", slug(bare.name) + ".gdlvl");
+// --reuse-bare: the gameplay did not change, only the dressing: keep the bare build (saves its make, ~1 min a 30 s of level)
+if (a.includes("--reuse-bare") && fs.existsSync(path.join(ROOT, bareLv))) console.log("1. bare build kept: " + bareLv);
+else { console.log("1. bare build: " + bareSpec); run(["tools/make.js", bareSpec]); }
 console.log(`   ${bareLv} (${((Date.now() - t) / 60000).toFixed(1)} min)`);
 
 // the looks' hues: --looks, else the brief palette's hues in the order the looks first appear

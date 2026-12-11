@@ -36,7 +36,7 @@ is 40k objects.
 `--seeds` takes the route from the spec's seedPresses (no route file needed for a typebuild level). Dress a BARE layout: GDLM
 110's file in git has the full v10 deco now (74k objects); the minimal variants use the pure v7 layout (git 74d9b13).
 
-Channels 850-869 and groups 4001-4199 belong to this style.
+Channels 850-869 and groups 4001-4299 belong to this style.
 
 ## First try: GDLM 110 (the generated 1:34 Hellgate layout)
 
@@ -93,3 +93,22 @@ glowy or effect stuff".
 - **motes**: glowing dots with a white heart through each section, three groups bobbing out of phase on the bars (865).
 The section weather from typefx (embers, wind, sun, rain, snow, stars, sparkles) stays: build the bare level with the spec's
 `structures: false` and the typefx scene, then run minimal on it.
+
+### v3: structures that move, and the background story (2026-12-11, GDLM 113 v3)
+
+Evgeni on v2: "i am missing some more effects on the structures. they seem just bland compared to the other movements. maybe
+bit more outline in the glow or a bit more transparent structures ... could have more variaty (smaller patterns, more
+structural movement)", with three sketches (rectangles like a beatbox wave, a grid of circles with a wave through it, circles
+orbiting something) and "The point is mainly i cover the whole screen with my deco and its like a background story happening".
+- **Structures**: GD's own block drawing hidden by an alpha-0 group (hitboxes untouched), so the flat fills are the structure
+  and a little see-through (0.84 / 0.8); a **glow outline** (channel 869, blending, ~0.4 block wide, half outside) along every
+  lit top, side and bottom, which flares on the beats (every beat in a drop) with the outline going white for a moment;
+- **a small pattern per section** inside the blocks (dots, squares, plus signs, stripes, small rings, double dots; channel 866)
+  and a **shimmer**: the pattern cells in 6 column-band groups, a light wave running left to right through them every 2 beats;
+- **the background story**: `tools/bgpatterns.js`, a registry of whole-screen patterns (`eq` equalizer bars on the song's loudness
+  per band from knowledge/song_notes env, `field` a grid of discs / squares / bars with a wave, shimmer or ripple through it, `orbit`
+  satellites round a centre). One or two per section (`style({patterns: (s, i) => [[name, opts], ...]})`; default: a plan of 10),
+  channels 867 (main, 0.5) and 868 (accent, blending). **A new pattern** = a function in its PATTERNS + a DOC line.
+- Gotcha: solid dark eq bars read as pillars to land on (the green section of the first v3 render), so eq draws as light (the
+  blending accent channel). Every pattern: round or rectangular, never pointed, behind the play (B5-B3).
+- Groups 4001-4299 now (GDLM 113 v3 used up to ~4250). `playfulbuild.js --reuse-bare` re-dresses without remaking (~3 min, the route save).

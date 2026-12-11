@@ -440,11 +440,13 @@ FX.gateShut = (c, o) => {
 };
 doc.riseReveal = "MOMENT, MOVE + ALPHA: the next part's skyline rises out of the ground ahead on the beat, tallest in the middle, one after another: {t, y, size, hue}";
 FX.riseReveal = (c, o) => {
-  const x = c.xAt(o.t), k = o.size ?? 1, n = 7, out = [], ch = c.channel(c.pal.deep), chL = c.channel(c.pal.soft, { opacity: 0.7 });
+  // drawn as LIGHT (soft, see-through, no lit top): a dark skyline with a lit top reads as platforms to land on (Evgeni
+  // 2026-12-11 on GDLM 113: "the background stuff look like hazards"; the green section's rising pillars, knowledge/checklist.md)
+  const x = c.xAt(o.t), k = o.size ?? 1, n = 7, out = [], ch = c.channel(c.pal.soft, { opacity: 0.35 }), chL = c.channel(c.pal.soft, { opacity: 0.55 });
   for (let i = 0; i < n; i++) {
     const g = c.hideAtStart(c.group()), h = (110 + 90 * Math.sin(Math.PI * (i + 0.5) / n)) * k, bx = x + 150 + i * 75 * k, lift = 260 * k;
     out.push(D(211, bx, h / 2 - lift, { ch, z: "B3", sx: 1.9 * k, sy: h / 30, groups: [g] }),
-      D(211, bx, h - lift - 4, { ch: chL, z: "B3", sx: 1.9 * k, sy: 0.15, groups: [g] }));
+      D(211, bx, h - lift - 4, { ch: chL, z: "B3", sx: 1.9 * k, sy: 0.6, groups: [g] }));
     const t = o.t + i * 0.045;
     out.push(T.alpha(c.xAt(t), g, 1, 0.1), ease(c.xAt(t), g, 0, lift, 0.5, 3));
   }
@@ -461,7 +463,8 @@ FX.cameraBreath = (c, o) => {
 };
 doc.slabsFall = "MOMENT, MOVE + ROTATE: heavy slabs fall from the top of the screen ahead and land on the ground together on the beat, tilted, with a small bounce: {t, size}";
 FX.slabsFall = (c, o) => {
-  const x = c.xAt(o.t), k = o.size ?? 1, out = [], ch = c.channel(c.pal.deep), chE = c.channel(c.pal.soft, { opacity: 0.8 }), n = 5;
+  // see-through, as riseReveal: solid slabs with a lit top read as platforms
+  const x = c.xAt(o.t), k = o.size ?? 1, out = [], ch = c.channel(c.pal.soft, { opacity: 0.4 }), chE = c.channel(c.pal.soft, { opacity: 0.6 }), n = 5;
   for (let i = 0; i < n; i++) {
     const g = c.hideAtStart(c.group()), bx = x + 200 + i * 70 * k, h = (40 + (i * 37) % 50) * k, fall = 420, land = h / 2 - 20, rot = ((i * 53) % 30) - 15;
     out.push(D(211, bx, land + fall, { ch, z: "B2", sx: 1.6 * k, sy: h / 30, groups: [g] }), D(211, bx, land + fall + h / 2 - 3, { ch: chE, z: "B2", sx: 1.6 * k, sy: 0.12, groups: [g] }));

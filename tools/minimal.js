@@ -34,9 +34,10 @@ const K = require("./scenekit.js");
 const FX = require("./effects.js"), T = FX.T;
 const ROOT = path.join(__dirname, "..");
 
-// colour channels 850-869 and groups 4001-4199 belong to this style (effects 800-849 / 2001-3999, decoart 700-799)
+// colour channels 850-869 and groups 4001-4299 belong to this style (effects 800-849 / 2001-3999, decoart 700-799)
 const CH = { L4: 850, L3: 851, L2: 852, L1: 853, BLOCK: 854, INNER: 855, EDGE: 856, HAZ: 857, PAT: 858, BAND: 859, LINE: 860, CORE: 861,
-  SKY: 862, INL: 863, HGLOW: 864, MOTE: 865, DOT: 866 };   // 862-866: the playful variant (cover, hazard inline + glow, motes, block dots)
+  SKY: 862, INL: 863, HGLOW: 864, MOTE: 865, DOT: 866, BGP: 867, BGA: 868, GLINE: 869 };   // 862-869: the playful variant (cover, hazard inline + glow,
+// motes, block pattern, the background patterns' main and accent (tools/bgpatterns.js), the structures' glow outline)
 // the hazards redrawn flat: which ids are spikes / saws and their drawn size (half = 15 x size units) come from tools/spikedesign.js
 const SD = require("./spikedesign.js");
 const G0 = 4001;
@@ -102,10 +103,13 @@ function playfulPalette(h, lift = 0) {
     [CH.BAND]: hsv(h, 0.40, 0.95),
     [CH.MOTE]: hsv(h + 20, 0.35, 1.00),
     [CH.DOT]: hsv(h, 0.80, 0.70 + warm),
+    [CH.BGP]: hsv(h - 12, 0.50, 0.62 + warm),
+    [CH.BGA]: hsv(h + 18, 0.45, 1.00),
+    [CH.GLINE]: hsv(h + 8, 0.60, 1.00),
   };
 }
-const OPACITY = { [CH.L4]: 0.45, [CH.L3]: 0.45, [CH.L2]: 0.45, [CH.L1]: 0.4, [CH.PAT]: 0.4, [CH.BAND]: 0.5, [CH.HGLOW]: 0.55, [CH.MOTE]: 0.7, [CH.DOT]: 0.9 };
-const BLEND = { [CH.BAND]: true, [CH.PAT]: true, [CH.HGLOW]: true, [CH.MOTE]: true };
+const OPACITY = { [CH.L4]: 0.45, [CH.L3]: 0.45, [CH.L2]: 0.45, [CH.L1]: 0.4, [CH.PAT]: 0.4, [CH.BAND]: 0.5, [CH.HGLOW]: 0.55, [CH.MOTE]: 0.7, [CH.DOT]: 0.9, [CH.BGP]: 0.5, [CH.BGA]: 0.5, [CH.GLINE]: 0.6 };
+const BLEND = { [CH.BAND]: true, [CH.PAT]: true, [CH.HGLOW]: true, [CH.MOTE]: true, [CH.BGA]: true, [CH.GLINE]: true };
 
 // the four layers, far to near: the share of the player's motion each follows (1 = stays on screen), shape size (units), how
 // many a screen, the layer (key 24) and how far it sways
@@ -129,6 +133,8 @@ function shape(kind, x, y, size, R, o) {
 function style(level, o) {
   const R = K.rng(o.seed || 7), out = [], notes = [], hue = o.hue ?? 265, mood = o.playful ? "playful" : null, kind = o.playful ? "orbs" : o.shapes || "orbs";
   const palette = (h, lift) => palette0(h, lift, mood);
+  // playful structures are a little see-through (GD's own block drawing hidden), so the background story shows through them
+  const OP = mood === "playful" ? Object.assign({}, OPACITY, { [CH.BLOCK]: 0.84, [CH.INNER]: 0.8 }) : OPACITY;
   const objs = level.objects, GD = o.GD;
   const info = q => (GD.objInfo(q.id) || {});
   const play = objs.filter(q => { const k = info(q).kind; return k && k !== "decoration" && k !== "trigger" && k !== "deco"; });
@@ -147,11 +153,11 @@ function style(level, o) {
     return Object.assign({}, s, { i, hue: o.hueOf && o.hueOf(s, i) != null ? o.hueOf(s, i) : hue + turn, lift: drop ? 0.06 : /break|calm/.test(s.kind || "") ? -0.02 : 0, drop });
   });
   const pal0 = palette(secs[0].hue, secs[0].lift);
-  const defs = {}; for (const [c, rgb] of Object.entries(pal0)) defs[c] = { rgb, blend: !!BLEND[c], opacity: OPACITY[c] ?? 1 };
+  const defs = {}; for (const [c, rgb] of Object.entries(pal0)) defs[c] = { rgb, blend: !!BLEND[c], opacity: OP[c] ?? 1 };
   const header = K.channels(level.header, defs);
   for (const s of secs.slice(1)) {   // the new hue fades in over a beat just before the section, so it lands on its first beat
     const P = palette(s.hue, s.lift), x = Math.max(0, s.x0 - xOfT(0.4));
-    for (const [c, rgb] of Object.entries(P)) out.push(K.colour(x, +c, rgb, 0.4, OPACITY[c] ?? 1));
+    for (const [c, rgb] of Object.entries(P)) out.push(K.colour(x, +c, rgb, 0.4, OP[c] ?? 1));
   }
   // the builder's own sky / ground colour triggers give way
   for (let k = objs.length - 1; k >= 0; k--) { const q = objs[k]; if (q.id === 899 && q.props && [1000, 1001, 1002, 1004].includes(+q.props[23])) objs.splice(k, 1); }
@@ -183,13 +189,36 @@ function style(level, o) {
     // lit tops
     i = 0; const tops = cs.filter(open);
     while (i < tops.length) { let j = i; while (j + 1 < tops.length && tops[j + 1] === tops[j] + 1 && j + 1 - i < 8) j++;
-      const n = j - i + 1; out.push(K.obj(211, (tops[i] + tops[j] + 1) * 15, r * 30 + 28.5, { ch: CH.EDGE, z: "T1", zo: 4, sx: n * 1.02, sy: 0.1 })); nEdge++; i = j + 1; }
+      const n = j - i + 1; out.push(K.obj(211, (tops[i] + tops[j] + 1) * 15, r * 30 + 28.5, { ch: CH.EDGE, z: "T1", zo: 4, sx: n * 1.02, sy: 0.1 })); nEdge++;
+      if (mood === "playful") out.push(K.obj(211, (tops[i] + tops[j] + 1) * 15, r * 30 + 30, { ch: CH.GLINE, z: "T1", zo: 1, sx: n * 1.02 + 0.3, sy: 0.42 }));
+      i = j + 1; }
   }
   // playful: a pattern inside the structures, a small dot on every other inner cell (checker), so blocks read as made things
-  let nDot = 0;
+  // (Evgeni 2026-12-11 on v2: "more variaty ( smaller patterns, more structural movement )"): each section its own small pattern
+  // (dots, squares, plus signs, stripes, small rings), and a shimmer that runs through it on the bars, column band by band
+  let nDot = 0; const SHIM = 6, shim = mood === "playful" ? Array.from({ length: SHIM }, () => grp()) : [];
+  const secAt = x => secs.find(s => x >= s.x0 && x < s.x1) || secs[secs.length - 1];
+  const INNER_PAT = ["dots", "squares", "plus", "stripes", "rings", "dots2"];
   if (mood === "playful") for (const k of at) { const [c, r] = k.split(",").map(Number);
-    if ((c + r) % 2 || ![-1, 0, 1].every(dx => [-1, 0, 1].every(dy => at.has((c + dx) + "," + (r + dy))))) continue;
-    out.push(K.obj(1764, c * 30 + 15, r * 30 + 15, { ch: CH.DOT, z: "T1", zo: 3, s: 1.3 })); nDot++; }
+    const sec = secAt(c * 30 + 15), pat = INNER_PAT[sec.i % INNER_PAT.length], every = /dots2|squares/.test(pat) ? 1 : 2;
+    if ((every === 2 && (c + r) % 2) || ![-1, 0, 1].every(dx => [-1, 0, 1].every(dy => at.has((c + dx) + "," + (r + dy))))) continue;
+    const x = c * 30 + 15, y = r * 30 + 15, gs = [shim[Math.floor(c / 2) % SHIM]], o2 = { ch: CH.DOT, z: "T1", zo: 3, groups: gs };
+    if (pat === "dots") out.push(K.obj(1764, x, y, Object.assign({ s: 1.3 }, o2)));
+    else if (pat === "dots2") out.push(K.obj(1764, x - 7, y - 7, Object.assign({ s: 0.75 }, o2)), K.obj(1764, x + 7, y + 7, Object.assign({ s: 0.75 }, o2)));
+    else if (pat === "squares") out.push(K.obj(211, x, y, Object.assign({ s: 0.28 }, o2)));
+    else if (pat === "plus") out.push(K.obj(211, x, y, Object.assign({ sx: 0.5, sy: 0.12 }, o2)), K.obj(211, x, y, Object.assign({ sx: 0.12, sy: 0.5 }, o2)));
+    else if (pat === "stripes") out.push(K.obj(211, x, y, Object.assign({ sx: 0.75, sy: 0.12, rot: 45 }, o2)));
+    else out.push(K.obj(1764, x, y, Object.assign({ s: 1.6 }, o2)), K.obj(1764, x, y, Object.assign({ s: 0.9, ch: CH.INNER, zo: 4 }, o2)));
+    nDot++; }
+  if (mood === "playful") {   // the shimmer: each bar a wave of light runs left to right through the patterns (band by band)
+    const P1 = o.period || 60 / 145;
+    for (const t of (o.beats || []).filter((t, k) => k % 2 === 0)) shim.forEach((gS, k) => { const t1 = t + k * P1 * 0.1;
+      out.push(T.alpha(xOfT(t1), gS, 0.35, P1 * 0.25), T.alpha(xOfT(t1 + P1 * 0.25), gS, 1, P1 * 0.55)); });
+  }
+  // playful: GD's own drawing of the blocks hidden (the hitboxes stay), so the flat fills above are the structure, see-through
+  if (mood === "playful") { const hb = grp();
+    for (const b of blocks.concat(slopes)) { b.props = b.props || {}; b.props[57] = (b.props[57] ? b.props[57] + "." : "") + hb; }
+    out.push(K.alpha(0, hb, 0, 0)); }
   for (const b of slopes) {
     out.push(K.obj(693, b.x, b.y, { ch: CH.BLOCK, z: "T1", zo: 2, flipX: b.flipX, flipY: b.flipY, rot: b.rot || 0, s: +(b.props && b.props[32]) || 1 }));
     out.push(K.obj(211, b.x, b.y, { ch: CH.EDGE, z: "T1", zo: 4, sx: 1.42, sy: 0.1, rot: (!!b.flipX !== !!b.flipY) ? 45 : -45 })); nEdge++;
@@ -197,7 +226,9 @@ function style(level, o) {
   // the outline: a thin line on every open side and bottom (the top has its lit strip), runs of up to 8 cells
   let nLine = 0;
   if (o.outline !== false) {
-    const W = 0.1, line = (x, y, sx, sy) => { out.push(K.obj(211, x, y, { ch: CH.LINE, z: "T1", zo: 4, sx, sy })); nLine++; };
+    const W = 0.1, line = (x, y, sx, sy) => { out.push(K.obj(211, x, y, { ch: CH.LINE, z: "T1", zo: 4, sx, sy })); nLine++;
+      // playful: a soft glow band along the outline, half outside the structure (blending: it lights what is behind it)
+      if (mood === "playful") out.push(K.obj(211, x, y, { ch: CH.GLINE, z: "T1", zo: 1, sx: sx === W ? 0.42 : sx + 0.3, sy: sy === W ? 0.42 : sy + 0.3 })); };
     for (const [r, cs0] of rows) {   // bottoms (not on GD's ground)
       if (r <= 0) continue;
       const bs = [...new Set(cs0)].sort((a, b) => a - b).filter(c => !at.has(c + "," + (r - 1)));
@@ -267,6 +298,19 @@ function style(level, o) {
       gs.forEach((gm, k) => { let n = 0; for (let t = t0 + k * P0; t < t1 - bar; t += bar, n++) out.push(T.move(xOfT(t), gm, (k - 1) * 6, (n % 2 ? -1 : 1) * (14 + k * 6), bar, 13)); });
     }
     notes.push(`playful: a sky cover over GD's background, ${nMote} glowing motes bobbing on the bars`);
+    // the BACKGROUND STORY (tools/bgpatterns.js): whole-screen patterns moving with the song, a different one (or two) per section
+    const BP = require("./bgpatterns.js"), used = {};
+    const plan = o.patterns || ((s, i) => s.drop ? [["eq", { mirror: true }]]
+      : [[["field", { mode: "wave", shape: "disc" }]], [["eq", {}]], [["orbit", { n: 2 }], ["field", { mode: "shimmer", shape: "square", spacing: 70, size: 0.3 }]],
+         [["field", { mode: "ripple", shape: "disc", spacing: 60 }]], [["eq", { mirror: true, n: 18 }]], [["field", { mode: "wave", shape: "bar", spacing: 48, amp: 24 }]],
+         [["orbit", { n: 3, radius: 60 }]], [["field", { mode: "shimmer", shape: "disc", spacing: 44, size: 0.3 }], ["orbit", { n: 1, radius: 90 }]],
+         [["eq", { mirror: true, n: 16, height: 0.36 }]], [["field", { mode: "ripple", shape: "square", spacing: 64, size: 0.3 }]]][i % 10]);
+    for (const s of secs) {
+      if (tOfX(s.x1) - tOfX(s.x0) < 2.5) continue;
+      const ctx = { x0: Math.max(s.x0, 30), x1: s.x1, xOfT, tOfX, beats: o.beats || [], period: o.period || 60 / 145, camAt, grp, env: o.env || null, ch: { main: CH.BGP, accent: CH.BGA } };
+      for (const [name, po] of plan(s, s.i)) { const objs2 = BP.PATTERNS[name](ctx, Object.assign({ seed: s.i * 31 + 5 }, po)); out.push(...objs2); used[name] = (used[name] || 0) + objs2.length; }
+    }
+    notes.push(`background story: ${Object.entries(used).map(([k, v]) => k + " " + v).join(", ")} objects`);
   }
   // ---- the parallax layers
   const P = o.period || 60 / 145;
@@ -297,7 +341,11 @@ function style(level, o) {
     const bs = beats.filter(t => xOfT(t) >= s.x0 && xOfT(t) < s.x1 - xOfT(P * (every + 1)) + xOfT(0));
     bs.forEach((t, k) => { if (k % every) return;
       for (const c of s.drop ? [CH.L1, CH.L2, CH.L3] : [CH.L1, CH.L2]) {
-        out.push(K.colour(xOfT(t), c, up[c], 0.06, OPACITY[c]), K.colour(xOfT(t + 0.08), c, Pal[c], P * (every - 0.5), OPACITY[c])); nBreath++; } });
+        out.push(K.colour(xOfT(t), c, up[c], 0.06, OP[c]), K.colour(xOfT(t + 0.08), c, Pal[c], P * (every - 0.5), OP[c])); nBreath++; } });
+    // playful: the structures' glow outline flares on the beats (every beat in a drop, every 2nd elsewhere) and the lit tops with it
+    if (mood === "playful") bs.forEach((t, k) => { if (k % (s.drop ? 1 : 2)) return;
+      out.push(K.colour(xOfT(t), CH.GLINE, up[CH.GLINE], 0.05, 1), K.colour(xOfT(t + 0.06), CH.GLINE, Pal[CH.GLINE], P * 0.8, OP[CH.GLINE]),
+        K.colour(xOfT(t), CH.LINE, [255, 255, 255], 0.05, 1), K.colour(xOfT(t + 0.06), CH.LINE, Pal[CH.LINE], P * 0.8, 1)); nBreath++; });
   }
 
   // ---- a symmetric pattern per section round the view's middle, turning slowly (locked to the camera, behind the play)
@@ -336,6 +384,14 @@ function sectionsOf(spec) {
   return (spec && spec.sectionsInfo || []).map(s => ({ x0: s.from * 30, x1: s.to * 30, kind: s.look || s.kind }));
 }
 
+// the song's loudness per band at LEVEL time (song notes in knowledge/song_notes; the level starts at spec.offset into the song)
+function envFor(spec) {
+  const id = spec && spec.song && (spec.song.custom || spec.song.id), f = id && path.join(ROOT, "knowledge", "song_notes", "custom_" + id + ".json");
+  if (!f || !fs.existsSync(f)) return null;
+  const e = require("./bgpatterns.js").envOf(JSON.parse(fs.readFileSync(f, "utf8"))), off = spec.offset || 0;
+  return e && ((t, band) => e(t + off, band));
+}
+
 function runOf(GD, level, events) {
   const CAM = require("../lib/camera.js"), w = GD.makeWorld(level.objects, level.header);
   const run = GD.run(w, events || []), p = (run.path || run).slice();
@@ -363,7 +419,7 @@ if (require.main === module) {
   let first = grid ? (grid.t0 - (spec.offset || 0)) : 0; while (first < 0) first += period; while (first - period >= 0) first -= period; const beats = [];
   for (let t = first; t < p.length / TPS; t += period) if (t >= 0) beats.push(t);
   const r = style(level, { GD, path: p, cam, hue: +(opt("--hue") || 265), shapes: opt("--shapes") || "orbs", seed: +(opt("--seed") || 7),
-    sections: sectionsOf(spec), beats, period, tOfX, xOfT, playful: a.includes("--playful"),
+    sections: sectionsOf(spec), beats, period, tOfX, xOfT, playful: a.includes("--playful"), env: envFor(spec),
     hueOf: opt("--looks") ? (s => { const m = Object.fromEntries(opt("--looks").split(",").map(kv => kv.split("="))); return m[s.kind] != null ? +m[s.kind] : null; }) : null,
     hazards: !a.includes("--no-hazards"), outline: !a.includes("--no-outline") });
   level.objects.push(...r.objects); level.header = r.header;
