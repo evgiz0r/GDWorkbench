@@ -110,6 +110,12 @@ module.exports = function (args) {
   const SECX = V.sections && V.sections.length ? V.sections : null, EXTRAS = ["light", "breathe", "spikeGlow", "glow", "wave", "skyPulse", "cracks", "lava", "fountains", "fill"];
   if (SECX) for (const e of EXTRAS) { const want = SECX.some(q => (q.extras || []).some(x => x === e || x.startsWith(e + ":"))); V[e] = want ? (V[e] && V[e] !== false ? V[e] : (e === "glow" ? "top light" : true)) : false; }
   if (SECX && V.skyPulse) V.skyPulse = Object.assign({}, V.skyPulse === true ? {} : V.skyPulse, { sky: false });
+  // THE BOARD TAKES THEIR PLACE (Evgeni's pick 2026-12-11, C): with a screen-wide board the halo light round the structures,
+  // its breathe, the fiery wave through them and the lava fountains go (the fountains "just look like hazards"; the rest is the
+  // board's job now, and a dressed level must fit GD's 40k object cap). spec.contrast.keep = ["fountains", ...] keeps some.
+  { const C0 = require("../structdeco.js").contrastOf(spec);
+    if (C0 && C0.board) { const keep = new Set(C0.keep || []), off = ["light", "breathe", "wave", "fountains", "cracks", "lava", "glow"].filter(e => V[e] && !keep.has(e));
+      for (const e of off) V[e] = false; if (off.length) notes.push(`board: ${off.join(", ")} off (the board lights the screen; contrast.keep brings one back)`); } }
   if (SECX && V.breathe && !V.light) V.light = { where: "outside", width: 3, shape: "round", opacity: 0.3, pattern: "all" };
   const cut = (name, n0) => { if (!SECX) return; const R = SECX.filter(q => (q.extras || []).includes(name) || (name === "light" && (q.extras || []).includes("breathe")));
     // the first section runs on to the left of the level and the last to its end (Evgeni 2026-12-02, deco workbook: "there is a
@@ -228,7 +234,7 @@ module.exports = function (args) {
   // strength; board: the same light pattern on a screen-wide board of background tiles behind the play ("bands" = sweeping
   // bands instead of the section's styles); hazards: tools/structdeco.js gives the hazards their own colours (black = danger,
   // or a reserved hue). The background's black towers and white-hot fountains go: black and white-hot belong to hazards only.
-  const CT = spec.contrast || null;
+  const CT = require("../structdeco.js").contrastOf(spec);   // C by default on dressed levels (Evgeni's pick 2026-12-11)
   if (CT && CT.board === "bands" && SECM.length) SECM.forEach(q => { q.motion = Object.assign({}, q.motion, { style: ["diagonal", "rise", "antidiag", "fall"] }); });
   if (V.texfx) { const st = Object.assign({}, typeof V.texfx === "string" ? { style: V.texfx } : V.texfx), M8 = v => ((v % 8) + 8) % 8, P2 = v => ((v % 2) + 2) % 2;
     // ONE BOARD (Evgeni 2026-12-02, deco workbook: "it should be consistent, as if the whole board is full of bricks"; "if there
@@ -277,7 +283,7 @@ module.exports = function (args) {
     // the structures, over the band the camera shows along the route, cut out where a play object stands: one board with holes
     // where the play is. One blending square each, so a resting tile is a faint panel and a lit one glows; behind everything.
     let nBoard = 0;
-    if (CT && CT.board && V.route) { const BF = require("../bgfill.js"), BT = CT.tile || 60, route = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8")), vw = BF.views(route);
+    if (CT && CT.board && V.route) { const BF = require("../bgfill.js"), BT = CT.tile || 120, route = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8")), vw = BF.views(route);
       const occ = new Set(); for (const q of objects) { const i = GDobj(q.id) || {}; if (!(SOLID(q.id) || i.kind === "hazard" || i.kind === "hazard" || i.kind === "orb" || i.kind === "pad" || i.kind === "mode" || i.kind === "gravity" || i.kind === "speed" || i.kind === "teleport" || i.kind === "size")) continue;
         for (let dx = -14; dx <= 14; dx += 14) for (let dy = -14; dy <= 14; dy += 14) occ.add(Math.floor((q.x + dx) / BT) + "," + Math.floor((q.y + dy) / BT)); }
       const xEnd = Math.max(...objects.filter(q => SOLID(q.id)).map(q => q.x)), seen = new Set(); let vi = 0;
@@ -406,7 +412,7 @@ module.exports = function (args) {
       for (const [ch, d] of blends) { const t = K.colour(Math.max(0, q.from * 30 - 30), ch, d.rgb.map(v => Math.round(v * f)), 0.5, d.opacity ?? 1); t.props[17] = "1"; out.push(t); } });
     if (blends.length) notes.push(`blend vs sky: ${blends.length} glow channels scaled per section by the sky's brightness`); }
 { const n0_fill = out.length;
-    if (V.fill && V.route && !(CT && CT.board)) {   // the board fills the empty views itself (its towers were the black shapes that read as hazards)
+    if (V.fill && V.route && !(CT && CT.board && V.texfx)) {   // the board fills the empty views itself (its towers were the black shapes that read as hazards)
     const BF = require("../bgfill.js"), F = V.fill === true ? {} : V.fill;
     const p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));
     const pdeep = (P0 && P0.deep) || [98, 26, 16], dk = (c, k) => c.map(v => Math.round(v * k));

@@ -61,6 +61,7 @@
 //   island motion   a floating strip of blocks left out of the board-wide light pattern, or the board light dim (under a quarter of the blocks in view lit) for 0.5 s+ (tools/islandmotion.js)
 //   hazard 3d       spikes / saws next to 3D structures drawn flat, with no depth of their own (tools/hazard3d.js)
 //   hazard decoy    bright pointed deco standing beside a spike / saw (a fake hazard), or a dressed spike with nothing bright (tools/hazdecoy.js)
+//   hazard contrast a hazard in its block's colour (BLEND), big background deco in the hazards' body colour (LOOKALIKE), white-hot glow away from hazards (HOT) (tools/hazcontrast.js)
 //   edge glow       an edge halo lying on the ground line under structures that stand on it: a lit line cut across them (tools/edgeglow.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
 //   start           late start (first press after 1.5 s, under 3 presses in 4 s) and dull cube stretches (4 s+ under 1 press/s)
@@ -129,6 +130,10 @@ function rulesOf(file, opts = {}) {
   // hazards themelves"; "the spikes are still much weaker than the structures")
   try { const r = require("./hazdecoy.js").check(require("./io.js").readGdlvl(file).level);
     add("hazard decoy", [].concat(r.decoy.length ? [`DECOY ${r.decoy.length} bright pointed deco beside hazards (first at block ${(r.decoy[0].x / 30).toFixed(1)})`] : [], r.weak.length ? [`WEAK ${r.weak.length} of ${r.dressed} dressed spikes with nothing bright`] : [])); } catch (e) { add("hazard decoy", ["error: " + e.message]); }
+  // hazards that blend in, background that looks like hazards (Evgeni 2026-12-11 on Hellgate 1:30 v11: "its hard to tell from
+  // background to the actual hazards")
+  try { const r = require("./hazcontrast.js").check(require("./io.js").readGdlvl(file).level);
+    add("hazard contrast", [].concat(r.blend.length ? [`BLEND ${r.blend.length} hazards in their block's colour (first at block ${(r.blend[0].x / 30).toFixed(1)})`] : [], r.lookalike.length ? [`LOOKALIKE ${r.lookalike.length} screens of big background deco in the hazards' body colour (first at block ${(r.lookalike[0].x / 30).toFixed(0)})`] : [], r.hot.length ? [`HOT ${r.hot.length} big white-hot glows away from any hazard`] : [])); } catch (e) { add("hazard contrast", ["error: " + e.message]); }
   // edges that are not there (Evgeni 2026-12-03, decobook th-p5 / th-p11: "those cutting lines are a bit annoying")
   try { const r = require("./edgeglow.js").check(require("./io.js").readGdlvl(file).level);
     add("edge glow", r.ground.length ? [`GROUND ${r.ground.length} edge halos along the ground under structures (first at block ${(r.ground[0].x / 30).toFixed(1)})`] : []); } catch (e) { add("edge glow", ["error: " + e.message]); }
