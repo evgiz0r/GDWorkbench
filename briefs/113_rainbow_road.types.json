@@ -63,19 +63,24 @@
      "kind": "wind"
     }
    ],
-   "why": "ORANGE: autumn wind on the drop, streaks and leaves blown back"
+   "why": "ORANGE: autumn wind on the drop, streaks and leaves blown back | v2 (Evgeni: \"way too much flying on the same height\"): a ship made of moves",
+   "type": "shipmoves"
   },
   {
    "look": "yellow",
    "mode": "cube",
-   "tier": "harder",
+   "tier": "hard",
    "fx": [
     {
      "effect": "weather",
      "kind": "sun"
     }
    ],
-   "why": "YELLOW: sunny, light shafts swelling on the bars"
+   "why": "YELLOW: sunny, light shafts swelling on the bars | v2: yellow orbs only, hard (his note: the orbs needed predicting) | v2b: opencube (the orb piece still threw the player off screen, 22.7 s)",
+   "orbKinds": [
+    "Y"
+   ],
+   "type": "opencube"
   },
   {
    "look": "green",
@@ -118,8 +123,9 @@
      "kind": "stars"
     }
    ],
-   "why": "INDIGO: a starry night over the groove",
-   "modeB": "cube"
+   "why": "INDIGO: a starry night over the groove | v2: ship made of moves (his note: long flights on the top, bumps)",
+   "modeB": "cube",
+   "type": "shipmoves"
   },
   {
    "look": "violet",
@@ -137,5 +143,6 @@
  ],
  "title": "RainbowRoad",
  "exactEnd": true,
- "notes": "Evgeni 2026-12-11 (new-environment test, prompt -> level): ~1:30, a happy song, ~Harder, going through the colours of the rainbow, the whole styling per colour, vibrant effects with each colour's feeling (sunny, snowy, windy ...)."
+ "notes": "Evgeni 2026-12-11 (new-environment test, prompt -> level): ~1:30, a happy song, ~Harder, going through the colours of the rainbow, the whole styling per colour, vibrant effects with each colour's feeling (sunny, snowy, windy ...).",
+ "v2": "2026-12-11: s1 2 3 5 6 7 8 regenerated from his 10 layout-page marks (genissues g137-g146), no local patches"
 }
