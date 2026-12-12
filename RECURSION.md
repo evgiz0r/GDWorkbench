@@ -93,6 +93,13 @@ Lab v3 (`node tools/recurselab.js`, defaults `--reveal 5 --dives 15,25,35,45 --f
 Open: his look at v3; the song (~1:00-2:00, a drop per jump); his layout (we keep the jump spots clear); a ship part?;
 the reverse / roof idea; GD checks (below), the shake and pulse show only in GD.
 
+## Lab v9 (12-12)
+v8's probe run on the laptop (cleared, 61 presses, 84 s): the climb in and out reads right, but the dreams ahead showed from the
+start as white windows with lime avatars in them. GD ignored the channel opacity 0 from the load colour triggers AND from the
+header kS38 (the colour itself was applied). v9 hides by group alpha too: windows + their copies carry group 91-93 (alpha 0 at x -2,
+alpha 1 when each opens), avatars get an alpha with every show / hide, the real layout group 5 alpha 0. The probe file now has
+stations (phases) so tools/fxvs.js reads it. Open: the white flash at ~40 s, the real icon after 1612 (needs the raw log).
+
 ## Lab v8 (2026-12-12, after his v7 run in GD)
 
 His v7 notes: the later dreams were all visible from the start; his real icon still showed over the avatar after the first jump;

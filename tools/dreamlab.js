@@ -46,7 +46,7 @@ const PAL = [[[90, 175, 255], [20, 45, 100], [255, 255, 255]],          // day: 
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, obj: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, border: k => 841 + k,
   av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, ghost: 880, eyes: 881, gem: 882, glow: 883, burst: 884, deco: 890 };
-const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n };
+const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n, win: k => 90 + k };
 const DIMF = 0.55, dimN = (c, n) => { for (let i = 0; i < n; i++) c = c.map(v => Math.round(v * DIMF + 10)); return c; };
 const mapK = (k, u, v, P = PR) => { const s = Math.pow(S, k); return [P + (u - P) * s, PY + (v - PY) * s]; };
 const FK = k => Math.pow(S, -FZ * k);                      // the camera's zoom toward the nest at depth k
@@ -165,7 +165,7 @@ function build() {
   objs.push(bar(camL0 - 2 * W, CAMB - H, camL0 + 3 * W, CAMB + 3 * H, 1000, String(G.frame), -100, "-5"));   // a still sky over GD's scrolling background
   const RP = rng(SEED + 3), PF = puffs(0, 0, W, H, RP);
   for (let k = 1; k <= D; k++) {                           // window k: plate, ground, cloud border
-    const s = Math.pow(S, k), [x0, y0] = mapK(k, 0, 0), [x1, y1] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = G.frame + lg(k);
+    const s = Math.pow(S, k), [x0, y0] = mapK(k, 0, 0), [x1, y1] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = G.frame + lg(k) + "." + G.win(k);
     objs.push(bar(wx(x0), wy(y0), wx(x1), wy(y1), CH.plate(k), gs, 10 * k + 1));
     objs.push(bar(wx(x0), wy(y0), wx(x1), wy(gy1), CH.gnd(k), gs, 10 * k + 2));
     for (const [u, v, sc] of PF) { const [p, q] = mapK(k, u, v); objs.push(o(497, wx(p), wy(q), { 32: r2(sc * s), 21: String(CH.border(k)), 57: gs, 24: "-3", 25: String(10 * k + 6) })); }
@@ -183,7 +183,7 @@ function build() {
   const shown = play.map(q => ({ k: q.dream, X: q.x - off(q), y: q.y, id: q.id, gem: false })).concat([{ k: D, X: xa, y: GY + 45, id: 0, gem: true }]);
   for (const q of shown) {
     const s = Math.pow(S, q.k), [u, v] = mapK(q.k, q.X - camL0, q.y - CAMB);
-    let groups = String(G.copy(q.k)) + lg(q.k);
+    let groups = String(G.copy(q.k)) + lg(q.k) + (q.k ? "." + G.win(q.k) : "");
     if (q.k > 0) { const g = G.clip(nClip++); groups += "." + g; clips.push({ g, k: q.k, X: q.X, hw: q.gem ? 20 : 15 }); }
     const base = { 32: r2(s), 21: String(CH.obj(q.k)), 121: "1", 57: groups };
     if (!q.gem) { objs.push(o(q.id, wx(u), wy(v), base)); continue; }
@@ -217,7 +217,7 @@ function build() {
       } else for (const ch of [CH.plate(j), CH.gnd(j), CH.obj(j), CH.border(j)]) colTo(x, ch, WHITE, secs, 0);
     }
   };
-  const avShow = (x, k, op, secs = 0) => { colTo(x, CH.av(k), LIME, secs, op); colTo(x, CH.avO(k), BLACK, secs, op); colTo(x, CH.avI(k), CYAN, secs, op); };
+  const avShow = (x, k, op, secs = 0) => { alpha(x, G.av(k), op, secs); colTo(x, CH.av(k), LIME, secs, op); colTo(x, CH.avO(k), BLACK, secs, op); colTo(x, CH.avI(k), CYAN, secs, op); };
   cam(X0, [0, 0], 1, 0);
   trig.push(o(2899, X0, 630, { 161: "1", 195: "1", 532: "1" }));
   layers(X0, 0, 0, 0);
@@ -227,6 +227,9 @@ function build() {
   colTo(X0, CH.gem, [120, 255, 230], 0, 0); colTo(X0, CH.glow, [80, 255, 210], 0, 0); colTo(X0, CH.burst, [255, 255, 200], 0);
   for (let k = 0; k <= D; k++) alpha(X0, G.ghost(k), 0, 0);
   alpha(X0, G.burst, 0, 0);
+  // v9: GD ignored the channel opacity (v8 probe run: windows white, avatars lime from the start), so hide by group alpha too
+  alpha(X0, G.real, 0, 0);
+  for (let k = 1; k <= D; k++) alpha(X0, G.win(k), 0, 0);
   // the locks: avatars, windows and ghosts ride with the player (the camera); dream k's play scrolls at s^k
   const lock = (x, g, key, mod, y, secs = 999) => trig.push(o(901, x, y, { 51: String(g), [key]: "1", [key === 58 ? 143 : 144]: r2(mod), 10: r2(secs) }));
   lock(X_LOCK, G.frame, 58, 1, 630);
@@ -254,6 +257,7 @@ function build() {
     move(X0, G.ghost(0), -260, 0, 0); alpha(xr, G.ghost(0), 1, 0.4); move(xr, G.ghost(0), 260, 0, 1.4, 2);
     bob(0, xr + 1.5 * V1, lin[0].xp); }
   OPEN.forEach((t, i) => { const k = i + 1, x = t * V1;
+    alpha(x, G.win(k), 1, 0.6);
     colTo(x, CH.border(k), WHITE, 0.15); colTo(x + 0.2 * V1, CH.plate(k), PAL[k][0], 0.8); colTo(x + 0.4 * V1, CH.gnd(k), PAL[k][1], 0.6);
     colTo(x + 0.6 * V1, CH.obj(k), PAL[k][1], 0.6); colTo(x + 0.9 * V1, CH.border(k), PAL[k][2], 0.6);
     if (k === D) { colTo(x + 0.6 * V1, CH.gem, [120, 255, 230], 0.6); colTo(x + 0.6 * V1, CH.glow, [80, 255, 210], 0.6, 0.45); } });
@@ -333,8 +337,12 @@ function solveAndSave() {
   const shots = [3, 5, 8, 10.1, 10.3, 11, 18.2, 19, 26.2, 27, 34.3, 36, 38, 41, 45, 48.2, 49, 60.2, 61, 72.2, 73, 77].map(t => Math.round(t * TPS));
   require("fs").writeFileSync(OUT.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: NAME, from: "tools/dreamlab.js", attempts: 1,
     runs: [{ label: "route", events: r.events }],
-    note: "v8: do the windows stay hidden till they open (header opacity), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
-    watch: { groups: [5, 30, 10, 11, 12, 13, 20, 21, 22, 23, 81, 82, 83], every: 6, shots, half: true } }, null, 1));
+    // stations for tools/fxvs.js: the phases of the run, each with every watched group
+    stations: [[0, 9.9, "start: dream 0, windows hidden"], [9.9, 17.9, "dream 1"], [17.9, 25.9, "dream 2"], [25.9, 34, "dream 3"],
+      [34, 47.9, "gem + slide"], [47.9, 59.9, "back in 2"], [59.9, 71.9, "back in 1"], [71.9, END + 2, "back home"]]
+      .map(([t0, t1, name], n) => ({ n: n + 1, name, span: [Math.round(t0 * TPS), Math.round(t1 * TPS)], groups: [5, 30, 10, 11, 12, 13, 20, 21, 22, 23, 81, 82, 83, 91, 92, 93] })),
+    note: "v9: do the windows stay hidden till they open (group alpha 91-93), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
+    watch: { groups: [5, 30, 10, 11, 12, 13, 20, 21, 22, 23, 81, 82, 83, 91, 92, 93], every: 6, shots, half: true } }, null, 1));
   return { ok: true, presses: r.events.filter(e => e.type === "press").length };
 }
 if (require.main === module) {

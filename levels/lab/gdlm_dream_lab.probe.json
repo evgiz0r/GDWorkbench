@@ -497,7 +497,217 @@
    ]
   }
  ],
- "note": "v8: do the windows stay hidden till they open (header opacity), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
+ "stations": [
+  {
+   "n": 1,
+   "name": "start: dream 0, windows hidden",
+   "span": [
+    0,
+    2376
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  },
+  {
+   "n": 2,
+   "name": "dream 1",
+   "span": [
+    2376,
+    4296
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  },
+  {
+   "n": 3,
+   "name": "dream 2",
+   "span": [
+    4296,
+    6216
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  },
+  {
+   "n": 4,
+   "name": "dream 3",
+   "span": [
+    6216,
+    8160
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  },
+  {
+   "n": 5,
+   "name": "gem + slide",
+   "span": [
+    8160,
+    11496
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  },
+  {
+   "n": 6,
+   "name": "back in 2",
+   "span": [
+    11496,
+    14376
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  },
+  {
+   "n": 7,
+   "name": "back in 1",
+   "span": [
+    14376,
+    17256
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  },
+  {
+   "n": 8,
+   "name": "back home",
+   "span": [
+    17256,
+    19680
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  }
+ ],
+ "note": "v9: do the windows stay hidden till they open (group alpha 91-93), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
  "watch": {
   "groups": [
    5,
@@ -512,7 +722,10 @@
    23,
    81,
    82,
-   83
+   83,
+   91,
+   92,
+   93
   ],
   "every": 6,
   "shots": [
