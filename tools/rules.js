@@ -37,6 +37,8 @@
 //   sign clear      a sign (text + its plate) partly off the view, or under other deco (tools/signclear.js; Evgeni 2026-11-30)
 //   ship edge      a ship stretch's spike on a cliff edge / slope end, floor or roof (tools/shipedge.js; Evgeni 2026-12-01)
 //   portal taken   the route rides past one of the level's own mode / gravity portals (tools/portaltaken.js; Evgeni 2026-12-01)
+//   load triggers  a setup trigger (colour / alpha / zoom / camera / move / ground) on the start line, 0 <= x < 30: GD may not fire
+//                  it at load, x < 0 is confirmed (dream lab v6 in GD, 2026-12-12: windows early, the real blocks shown, the ground scrolling)
 //   respawn run-in  a checkpoint respawn meets a hazard / needed press within 1.5 s (tools/respawnrun.js; Evgeni 2026-12-01)
 //   click density  mode stretches with almost no clicks (SPARSE) and long no-click joins (JOIN, 1.2 s), GAP over 1.5 s, FALL after the last press (tools/clickdensity.js; Evgeni 2026-12-01 / 12-02)
 //   hazard pattern  hazards strewn along a roof / floor off the path with no pattern (tools/hazpattern.js; Evgeni 2026-12-02)
@@ -252,6 +254,8 @@ function rulesOf(file, opts = {}) {
   // a wave entry or exit with a bare floor / roof (tools/wavearm.js would add D tiles: Evgeni on the tower v6, 2026-11-30: "i cant
   // slide with my wave into the swing, need d blocks in the entrance")
   try { const WA = require("./wavearm.js").arm({ objects: L.level.objects.slice(), header: L.level.header }); add("wave D", WA.per.filter(p => p.tiles).map(p => `block ${p.block}: wave ${p.exit ? "exit" : "entry"} with ${p.tiles} bare surface cell(s): node tools/wavearm.js <level>`)); } catch (e) { add("wave D", ["error: " + e.message]); }
+  add("load triggers", L.level.objects.filter(q => [899, 1007, 1913, 1916, 901, 2899, 1612, 1613, 1346].includes(q.id) && q.x >= 0 && q.x < 30 && q.props[62] !== "1")
+    .slice(0, 20).map(q => `trigger ${q.id} at x ${q.x}: on the start line, may not fire at load in GD (dream lab v6); put load triggers at x < 0 (x -2)`));
   add("respawn", L.level.objects.some(q => q.id === 3641) && !L.level.objects.some(q => q.id === 1935) ? ["a lives level whose respawn has no slow-motion countdown (tools/lives.js add without --respawn off)"] : []);
   // saws too tight for a flying player, a UFO with a whole hop more (Evgeni 2026-11-29 on Hellgate's ship, 2026-11-30 on the
   // tower's UFO: "that saw in the ufo its too hard"): tools/shiproom.js on the route it finds (saved, beside the level, planned)

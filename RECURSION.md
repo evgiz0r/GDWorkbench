@@ -93,6 +93,28 @@ Lab v3 (`node tools/recurselab.js`, defaults `--reveal 5 --dives 15,25,35,45 --f
 Open: his look at v3; the song (~1:00-2:00, a drop per jump); his layout (we keep the jump spots clear); a ship part?;
 the reverse / roof idea; GD checks (below), the shake and pulse show only in GD.
 
+## Lab v7 (2026-12-12): fixed for GD, real jumps, his icon (`tools/dreamlab.js`)
+
+His v6 run in GD (laptop): "works in concept", but the dreams opened early, the original kept moving, the real blocks showed
+(black, over the drawn ones: "we fall into the spikes"), hidden things showed white. **Cause: every setup trigger sat on the
+start line (x 0 / 15); GD fires load triggers only at x < 0** (EFFECTS.md). New check: rules.js "load triggers" (it flags 91 of
+160 committed levels, labs and two release levels included: not all of those are known to misbehave, only the dream lab is).
+v7, all from his notes:
+- Every load trigger at x -2; a camera-locked sky plate on BG over GD's scrolling background; 2899 hides ground + middleground.
+- Zoom 0.6 from the start; the player at 0.2 of the view (offset 1916 = 0.36 W / F - BACK - c / F), low (window 1 at 0.25 H).
+- Freeze = one more x lock of s^k on the copy for the frozen span (lock + lock = the camera), no linear move.
+- His own icon: the real player plays dream 0 until the first jump press (1612 hides it, avatar 0 shows on the same spot),
+  and again once home (1613); inside, a drawn icon-1 cube (outline, lime, inner square) at each dream's size.
+- REAL jumps: every jump in / out is a ledge (a step, 2 high) over a 5-spike pit; the press off its end is the player's own.
+  Two passes: solve the run, then read each leap's press / landing tick and height from the route; both avatars move along it
+  (lerp + the y lock's arc; the inner one gets (s0 - s1) h(t) back), cross-fade mid-air, camera zoom over ~1.1 s.
+- Every dream pans: before a jump out its view slides (play and avatar together) till you are by its right edge; after you land
+  in the outer dream (right of the window you left) its view slides back so you are at 0.2 again, the play going on all the way.
+- Play in the inner dream after the gem (35-42 s), then out at 43 / 51 / 59 s, home by ~63 s.
+- Build 2207 objects (234 play, 1271 triggers), 69 s, route 73 presses. Renders /mnt/project-files/recursion/dream_v7_frames_in.png,
+  dream_v7_frames_out.png (viewer look). Not played in GD yet.
+- Open: dreams still cover most of the view when deep (the nest's fixed point); deco per dream; the song; his own layout.
+
 ## Lab v6 (2026-12-12): a clean freeze, the dream goes on, jump off its edge (`tools/dreamlab.js`)
 
 His notes on v5: "make sure the external stuff actually freeze when we jump in, and the gameplay doesnt go off the dream.
