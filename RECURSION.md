@@ -93,6 +93,28 @@ Lab v3 (`node tools/recurselab.js`, defaults `--reveal 5 --dives 15,25,35,45 --f
 Open: his look at v3; the song (~1:00-2:00, a drop per jump); his layout (we keep the jump spots clear); a ship part?;
 the reverse / roof idea; GD checks (below), the shake and pulse show only in GD.
 
+## Lab v6 (2026-12-12): a clean freeze, the dream goes on, jump off its edge (`tools/dreamlab.js`)
+
+His notes on v5: "make sure the external stuff actually freeze when we jump in, and the gameplay doesnt go off the dream.
+everything freezes outside, deco spikes and so on. and when we jump back, it actually continutes that same screen without
+twitches or jumps"; "when we jump out, we can literraly jump off the the dream, us moving forward on the dream"; "each time we
+iterate we need some kind of gameplay".
+- v5's freeze was a swapped picture and the dream came back at a LATER spot of the level (every copy showed the same x). Now
+  every dream, dream 0 too, is drawn from its own play (copies, no-touch; the real blocks are invisible, collision only), and
+  a frozen dream rides the camera: a linear move of s^k per unit run, on top of its lock, for as long as it is frozen
+  (`FROZEN`, `eOf`). Nothing is swapped, so it cannot twitch; when the move ends it scrolls on from the same picture.
+- A dream we come back to goes on from where it froze: its second stretch of play stands at real x = X + offset
+  (`offBack`), so what the player meets is what that dream showed. Day clouds are in dream 0's group and freeze with it.
+- Each copy shows only while it is whole inside its window (alpha per object, times from eOf), so no play leaves a dream.
+- Jumping out: dream d stops, its avatar runs forward on it to the window's right edge and leaps off, forward and down, into
+  dream d - 1, landing right of the inner window (A_OUT = edge + 0.07 of the outer window); dream d - 1 unfreezes on the
+  landing, the inner window closes. The two avatars fly the same path and cross-fade mid-air (no size pop).
+- Play in every stretch (an easy low cube run, calm 0.8-0.9 s round each jump). Timeline (s): event 4; jumps in 10 / 18 / 26;
+  gem 34; slide 35.5-38; runs out 40 / 48 / 56 (land 43.5 / 50.8 / 58.8); zoom back 64. 41 presses, solves in seconds
+  (`maxStates` 40M: the default ran out on the long flat run).
+- Open in GD: a move trigger and a lock on one group at once must stay in step (a frozen dream must not creep); renders
+  /mnt/project-files/recursion/dream_v6.gif, dream_v6_frames.png. Not played in GD.
+
 ## Lab v5 (2026-12-12): dreams in and out (`tools/dreamlab.js` -> GDLM dream lab)
 
 His notes on v4: "not zoom all the way each time, so we keep the original screen frozen. we can zoom slightly but i want the
@@ -184,5 +206,5 @@ next zone's look, so layer k carries zone (z + k)'s palette and block skin; only
   Blocker: GD's cube camera follows an upside-down player at the roof, so the view moves in y; copies would then need a
   camera-y lock (142) with mod 1 - s^k, and camera locks keep their offset from the view's centre under a zoom, which
   breaks the copies during a dive. Options: no dive while on the roof, or a static camera (1914) for the roof part.
-- **The story is a dream within a dream** (labs v3, v4, v5 above); the GD-updates zone plan is shelved. Next: his notes on v5, the song, his layout.
+- **The story is a dream within a dream** (labs v3-v6 above); the GD-updates zone plan is shelved. Next: his notes on v6, the song, his layout.
 - The avatar's spin (rotate trigger on jumps from the route), a frame look per theme, a song.
