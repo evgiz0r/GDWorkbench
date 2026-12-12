@@ -1065,3 +1065,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - Not caught by a tool yet: the viewer's vertical camera vs GD's (Stereo Madness 2026-12-12: ~25 units off in the ship, more in a cube jump), GD's right-edge fade, the default background/ground of a header with no bg keys. `tools/visualmatch.js` shows them side by side; no pass/fail check yet.
 
 - Not caught by a tool yet: the deco must read in grayscale (play vs background by value alone; knowledge/deco_guides.md, 2026-12-12).
+- A flying route never needs a zoom or camera slide that comes after its portal to reach its way out (RainbowRoad v10 18%): the sim takes the zoom at the band's portal only, typebuild places no camera slide out of a band; bandcam TALL / portalframe CUT / gdframe HIDDEN flag what is left.

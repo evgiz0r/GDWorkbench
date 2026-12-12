@@ -92,3 +92,8 @@ units (was off by 270). Open: a negative offset on a band above the ground; the 
 glide (HouseAdventure's TV floor rose slower than the offset). **Check: `tools/bandcam.js`** (rules.js "band camera": LIFT =
 the floor carried up, TALL = a zoom opening the roof over a route with no block over it). Design: a flying section keeps its
 camera offset at 0 or under, and a zoomed-out one puts real (hidden) blocks on its roof.
+**A zoom AFTER the portal (2026-12-12, RainbowRoad v10, Evgeni died at 18% in GD):** a camera-breath zoom (0.82) eased in
+~9 s after the orange ship's portal; the sim grew the roof with it and the route flew 30 over GD's roof into a cube portal
+at the band's top. GD killed him there; since then the sim takes the zoom's height only as it is when the band is set
+(`s.obZ`; `GDLM_ZOOMBAND=live` = the old rule), and v10's route dies at 18.6% in the sim too. routecheck over 178 levels:
+nothing else changed. typebuild also places no camera slide out of a banded mode (it fired before the portal, in the band).
