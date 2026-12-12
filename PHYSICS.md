@@ -1970,3 +1970,16 @@ is a spot where the sim, playing the game's own presses, matched GD up to that t
   portal ends a dash.
 Checked on every probe log (`tools/probeagree.js --all`, 672 attempts from the start): 169 -> 172 end where the game did
 (Clubstep, Back On Track, Clutterfunk), none lost.
+
+**Second GD replay, after the re-solves (2026-12-12).** Back On Track, Clutterfunk, Deadlocked and Fingerdash re-solved on the
+fixes above and played in GD again: Back On Track COMPLETE; the 3 deaths, each matched by the sim to that tick:
+- Clutterfunk (8573): a flipped ball rolls off a ceiling ledge and a press 3 ticks later (an older run: ~15 ticks) still flips
+  it in GD. The upside-down coyote (GD's bugged "is falling" test keeps the on-ground flag until the fall passes 2g) holds for
+  the ball, not only the cube, with one tick of slack at the 2g edge; a ball LAUNCHED away from its surface loses it (Blast
+  Processing's run: an orb took that press). FIXED (`GDLM_BALLCOYOTE=0` = ground only); all 4 Clutterfunk logs end as in GD.
+- Deadlocked (3591): a wave diving head-on into a rising 45-degree FLOOR slope dies once its whole box (half 5) touches the face
+  (centre 8 above it: dead; 11.9: alive). FIXED for floor slopes (`GDLM_WAVESLOPE=old`); under a ceiling V the 1.5 kill box
+  stays (Blast Processing's plan grazes a V's tip in GD, GDLM 89's wave climbs into one). All 4 Deadlocked logs end as in GD.
+- Fingerdash (1255): the thorns 458 / 459 (2.6 x 4.8 from OpenGD) are 5.2 x 9.6 in GD: the cube dies 1 tick from GD's death,
+  the two older runs still end as in GD (10.4 tall kills one that lived). FIXED (`GDLM_THORN=old`). 458 is in Hexagon Force,
+  ToE2, Geometrical Dominator, Deadlocked, Dash and Fingerdash: their routes need a re-check.
