@@ -190,6 +190,8 @@ function style(level, o) {
   if (crystal) for (let k = 0; k < NWAVE; k++) defs[CH.WAVE0 + k] = Object.assign({}, defs[CH.LINE]);
   const patRest = h => hsv(h, 0.7, 0.5), patHot = h => hsv(h + 15, 0.4, 1);   // the pattern's own tone at rest and as the wave passes
   if (crystal) for (let k = 0; k < NPW; k++) defs[PWAVE0 + k] = { rgb: patRest(secs[0].hue), blend: false, opacity: 1 };
+  const HFL = 905;   // the hazards' flashing heart: warning yellow / black on the beats (Evgeni 2026-12-12: "switch between yellow black")
+  if (crystal) defs[HFL] = { rgb: hsv(50, 0.9, 1), blend: false, opacity: 1 };
   const header = K.channels(level.header, defs);
   for (const s of secs.slice(1)) {   // the new hue fades in over a beat just before the section, so it lands on its first beat
     const P = palette(s.hue, s.lift), x = Math.max(0, s.x0 - xOfT(0.4));
@@ -216,7 +218,12 @@ function style(level, o) {
   const cell = q => [Math.round(q.x / 30 - 0.5), Math.round(q.y / 30 - 0.5)];
   const at = new Set(); const blocks = objs.filter(isBlock);
   for (const b of blocks) at.add(cell(b).join(","));
-  const slopes = objs.filter(q => info(q).kind === "slope");
+  let slopes = objs.filter(q => info(q).kind === "slope");
+  { // a slope boxed in on both open sides is drawn as a block (tools/outline.js boxedSlopes; Evgeni 2026-12-12 on v12: "a wierd
+    // artifact on the structure" -- the slope's empty half was a triangle hole inside the structure, traced as its own nested loop)
+    const bs = new Set(blocks.map(b => cell(b).join(","))), sc = slopes.map(b => { const [c, r] = cell(b); return { c, r, flipX: !!b.flipX, flipY: !!b.flipY, b }; });
+    const boxed = require("./outline.js").boxedSlopes(sc, (c, r) => r < 0 || bs.has(c + "," + r)).map(x => x.b);
+    if (boxed.length) { notes.push(`${boxed.length} slope(s) boxed in by blocks: drawn as blocks`); blocks.push(...boxed); boxed.forEach(b => at.add(cell(b).join(","))); slopes = slopes.filter(b => !boxed.includes(b)); } }
   for (const b of slopes) at.add(cell(b).join(","));
   const rows = new Map();
   for (const b of blocks) { const [c, r] = cell(b); if (!rows.has(r)) rows.set(r, []); rows.get(r).push(c); }
@@ -420,12 +427,12 @@ function style(level, o) {
     }
   }
   // hazards: the brightest thing on screen. Minimal: GD's own body hidden, the shape drawn flat (near-white + a vivid core)
-  let nHaz = 0, nFlat = 0; const hide = o.hazards === false ? 0 : grp(), twk = crystal ? [grp(), grp()] : [];
+  let nHaz = 0, nFlat = 0; const hide = o.hazards === false ? 0 : grp(), twk = crystal ? [grp(), grp()] : []; const spin = crystal ? grp() : 0;
   const toW = (h, lx, ly, half) => { lx *= half; ly *= half; if (h.flipX) lx = -lx; if (h.flipY) ly = -ly;
     const a = (h.rot || 0) * Math.PI / 180; return [h.x + lx * Math.cos(a) + ly * Math.sin(a), h.y - lx * Math.sin(a) + ly * Math.cos(a)]; };
   const S = hide ? require("./svg2gd.js") : null;
-  const tri = (t, ch, zo) => S.triToRight(t.map(p => [p[0], -p[1]]), null, 1, 0.6).map(r =>
-    K.obj(693, r.x, -r.y, { ch, z: "T1", zo, sx: +(r.w / 30).toFixed(3), sy: +(r.h / 30).toFixed(3), rot: ((r.rot % 360) + 360) % 360, flipX: !!r.fx }));
+  const tri = (t, ch, zo, z = "T1") => S.triToRight(t.map(p => [p[0], -p[1]]), null, 1, 0.6).map(r =>
+    K.obj(693, r.x, -r.y, { ch, z, zo, sx: +(r.w / 30).toFixed(3), sy: +(r.h / 30).toFixed(3), rot: ((r.rot % 360) + 360) % 360, flipX: !!r.fx }));
   for (const q of objs) {
     if (info(q).kind !== "hazard" || q.id === 1755) continue;
     q.props = q.props || {}; q.props[21] = String(CH.HAZ); nHaz++;
@@ -445,7 +452,16 @@ function style(level, o) {
         else out.push(...tri([P(-0.22, 0.06), P(0.22, 0.06), P(0, 0.5)], CH.INL, 8), ...tri([P(-0.62, -0.84), P(0.62, -0.84), P(0, -0.24)], CH.INL, 8), ...tri([P(-0.38, -0.84), P(0.38, -0.84), P(0, -0.46)], CH.CORE, 9));
         // a spike made small to sit flush on a ledge end (tools/spikeedge.js) keeps a full-size glow, so it reads as strongly as the
         // others (Evgeni 2026-12-12, RainbowRoad v9 at 19%: he died on a small edge spike he read as plain)
-        const [gx, gy] = P(0, -0.2); out.push(K.obj(1764, gx, gy, { ch: CH.HGLOW, z: "B1", zo: 9, s: +(Math.max(half, 12) * 2.5 / 4.05 / 3).toFixed(3), groups: [twk[nHaz % 2]] }));
+        // GLOW IN THE SPIKE'S OWN SHAPE (Evgeni 2026-12-12 on v12: "not a fan of this yellow circle on top of the spikes ... some
+        // proper radial glow ( like the structures )"): two bigger copies of the triangle about its centre on the blending glow
+        // channel, stacked so the light falls off outward; no round disc. A spike made small on a ledge end (tools/spikeedge.js)
+        // keeps a full-size glow so it reads as strongly as the others (v9 at 19%).
+        const gk = Math.max(1, 12 / half), C = [0, -0.36], G = (lx, ly, k) => P(C[0] + (lx - C[0]) * k * gk, C[1] + (ly - C[1]) * k * gk);
+        for (const k of [1.55, 1.28]) for (const r of tri([G(-0.92, -1, k), G(0.92, -1, k), G(0, 0.94, k)], CH.HGLOW, 9, "B1")) { r.props[57] = String(twk[nHaz % 2]); out.push(r); }
+        // A TURNING HEART (Evgeni: "some rotating pattern inside"; "switch between yellow black"): a small diamond on the heart turning
+        // about its own centre, on the flashing channel; it fits inside the triangle's inner circle at every angle
+        const [hx, hy] = P(0, -0.42), sq = +(half * 0.5 / 30).toFixed(3);
+        out.push(K.obj(211, hx, hy, { ch: HFL, z: "T1", zo: 10, s: sq, rot: 45, groups: [spin] }), K.obj(211, hx, hy, { ch: CH.CORE, z: "T1", zo: 11, s: +(sq * 0.45).toFixed(3), rot: 45, groups: [spin] }));
       } else if (mood === "playful") {   // white body, an INLINE of the hue (a band one step in), a white heart, a soft glow behind
         out.push(...tri([P(-0.92, -1), P(0.92, -1), P(0, 0.94)], CH.HAZ, 6), ...tri([P(-0.66, -0.84), P(0.66, -0.84), P(0, 0.52)], CH.INL, 7),
           ...tri([P(-0.36, -0.72), P(0.36, -0.72), P(0, 0.08)], CH.CORE, 8));
@@ -463,7 +479,7 @@ function style(level, o) {
           // a dark ring, a hue GEAR of six small teeth, a hue disc, a dark ring, a white hub -- and the whole saw turns about its hub
           out.push(d(0.66, CH.HAZ, 6), d(0.56, CH.CORE, 7));
           for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.3, w = 0.32; out.push(...tri([pt(R0 * 0.3, a - w), pt(R0 * 0.3, a + w), pt(R0 * 0.52, a)], CH.INL, 8)); }
-          out.push(d(0.34, CH.INL, 8), d(0.24, CH.CORE, 9));
+          out.push(d(0.34, CH.INL, 8), d(0.24, HFL, 9));   // the saw's heart flashes with the spikes'
           const hub = d(0.12, CH.HAZ, 10), gS = grp(), gC = grp(); out.push(hub);
           for (let k = s0; k < out.length; k++) out[k].props[57] = (out[k].props[57] ? out[k].props[57] + "." : "") + gS;
           hub.props[57] += "." + gC;
@@ -479,6 +495,9 @@ function style(level, o) {
     const P1 = o.period || 60 / 145;
     (o.beats || []).forEach((t, n) => { const gT = twk[n % 2];
       out.push(T.alpha(xOfT(t), gT, 1, 0.05), T.alpha(xOfT(t + 0.06), gT, 0.45, P1 * 1.6)); });
+    // the hearts: warning yellow on one beat, near black on the next, snapping in and easing out; the diamonds turn all level long
+    (o.beats || []).forEach((t, n) => out.push(T.colour(xOfT(t), HFL, n % 2 ? hsv(0, 0, 0.06) : hsv(50, 0.95, 1), P1 * 0.35)));
+    if (nHaz) { const xe = Math.max(...objs.map(q => q.x)) + 600, dur = xe / 311.6; out.push(K.rotate(1, spin, 360 * dur / (P1 * 4), dur)); }
   }
   notes.push(`blocks: ${blocks.length} cells + ${slopes.length} slopes -> ${nFill} fills, ${nEdge} edges, ${nLine} outline pieces, ${nDot} pattern dots; ${nHaz} hazards lit, ${nFlat} redrawn flat`);
 
@@ -596,7 +615,7 @@ function style(level, o) {
   // player, and sink away once the player is past. Only the DRAWING moves: the hitboxes never move (GD's blocks are hidden).
   let nRev = 0, floorComp = null;
   if (crystal && o.reveal !== false) {
-    const STRUCT = new Set([CH.BLOCK, CH.INNER, CH.EDGE, CH.LINE, CH.GLINE, CH.DOT, CH.SHINE, CH.HAZ, CH.INL, CH.CORE, CH.HGLOW, CH.IN2, CH.IN3, ...Array.from({ length: NWAVE }, (_, k) => CH.WAVE0 + k), ...Array.from({ length: NPW }, (_, k) => PWAVE0 + k)]);   // (v12 left the inlines IN2 / IN3 and the colour-wave line behind while the body built in)
+    const STRUCT = new Set([CH.BLOCK, CH.INNER, CH.EDGE, CH.LINE, CH.GLINE, CH.DOT, CH.SHINE, CH.HAZ, CH.INL, CH.CORE, CH.HGLOW, CH.IN2, CH.IN3, 905, ...Array.from({ length: NWAVE }, (_, k) => CH.WAVE0 + k), ...Array.from({ length: NPW }, (_, k) => PWAVE0 + k)]);   // (v12 left the inlines IN2 / IN3 and the colour-wave line behind while the body built in)
     const DRAW = new Set([211, 693, 1764, 497]), CHUNK = 240, AHEAD = 480, IN = 0.45, BEHIND = 330;   // GD shows ~250 behind the player at zoom 1; 0.82 zoomed out ~300
     const pick = secs.filter(s => s.i % 2 === 1 && !s.drop && tOfX(s.x1) - tOfX(s.x0) >= 4);
     for (const [n, s] of pick.entries()) {
