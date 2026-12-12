@@ -1939,9 +1939,13 @@ All three runs matched the sim to under 0.5 units until these points (Stereo Mad
   (one sample). In lib/physics.js `SLOPE_JUMP_ADD` per speed and rise; other speeds, mini and down slopes not measured (no
   change); `GDLM_SLOPEJUMP=0` = off. Open: why these numbers (+0.741 / +0.400 are close to 1.047 x sin of 45 / 22.5 deg).
 
-**Dash and the options trigger (2026-12-12).** Dash's saved route (cleared on 2026-12-01 physics) stopped clearing from
-1dc0bb0a, the options 165 rule. Bisected by replaying the saved route on each physics commit's lib/. Dash has ten 2899s
-with 165 = 1 / -1, and all of them also set 199 (most have 170 = 9..14 too). The game's own Dash run (probe log Dash_12) pressed
-at x 15575, inside the 165 = 1 .. -1 stretch at 15255-15765, and jumped. So those triggers do not take player 1's controls.
-The rule now skips a 2899 that also sets 199 (`GDLM_OPT199=1` models it anyway), and Dash's saved route clears again. Why
-is open: what 199 / 170 change, and whether the options lab's lone 165 behaves differently in a level that has a P2.
+**Dash and the options trigger (2026-12-12).** Dash's saved route (clear on 2026-12-01 physics) stops clearing from
+1dc0bb0a, the options 165 rule (bisected over the physics commits). A first fix skipped every 2899 that also sets 199. The
+options lab 2 (`tools/optlab2.js`, GDLM options lab 2, played in GD) proved that wrong: 165 + 199 takes the button like
+165 alone. What matters is key 170, the trigger channel: a 165 in channel 9 or 12 never fired in a level with no channel
+switch. The sim's channel queue already gets all 5 stations right, so the plain rule is back. So Dash's sim death at block 554
+is the CHANNEL being wrong in its turned part: the sim has channel 9 active where the game did not (the game's Dash_12 run
+jumped at x 15575, inside the 165 = 1 (channel 9) .. -1 (channel 10) stretch). Open. Also, Dash's saved route played in GD dies
+at 7.6 s (spider). The first difference is at 2.07 s: the cube lands on a platform that touch rotate triggers (1346, groups 38 /
+39) tilt by -5 / +7 degrees. The sim lands a tick early and 0.6 higher, then jumps a tick early (an earlier landing there was
+0.067 off). Open: landing on a block turned by a rotate trigger.
