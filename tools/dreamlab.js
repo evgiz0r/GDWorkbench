@@ -50,7 +50,7 @@ const PAL = [[[90, 175, 255], [20, 45, 100], [255, 255, 255]],          // day: 
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, obj: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, border: k => 841 + k,
   av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, ghost: 880, eyes: 881, gem: 882, glow: 883, burst: 884, deco: 890, dec: k => 851 + k, markIn: 856, markOut: 857 };
-const DEC = [[70, 140, 215], [140, 65, 95], [45, 60, 140], [40, 0, 8]];   // each dream's own deco: between its sky and its blocks
+const DEC = [[75, 150, 225], [160, 80, 110], [35, 45, 110], [50, 5, 15]];   // v11.1: close to each sky, quiet   // each dream's own deco: between its sky and its blocks
 const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n, win: k => 90 + k, pc: k => 100 + k };   // pc: a dream's blocks + marks (fade while it is frozen)
 const DIMF = 0.55, dimN = (c, n) => { for (let i = 0; i < n; i++) c = c.map(v => Math.round(v * DIMF + 10)); return c; };
 const mapK = (k, u, v, P = PR) => { const s = Math.pow(S, k); return [P + (u - P) * s, PY + (v - PY) * s]; };
@@ -107,15 +107,15 @@ function dayDeco() {                                      // day clouds (dream 0
 function sceneOf(k, x0, x1, R) {
   const out = [], yTop = H + CAMB0 - 60, add = (x, parts, hw) => out.push({ k, x, parts, hw });
   const hill = sc => [497, 0, 0, sc, {}];
-  const tree = h => [[211, 0, 15 * h, 1, { 128: "0.3", 129: r2(h) }], [497, 0, 30 * h + 10, 1.7, {}]];
-  const dead = h => [[211, 0, 15 * h, 1, { 128: "0.25", 129: r2(h) }], [211, -14, 30 * h - 10, 1, { 128: "0.18", 129: "1.2", 6: "-40" }],
+  const tree = h => [[211, 0, 15 * h, 1, { 128: "0.3", 129: r2(h) }], [497, 0, 30 * h + 8, 1.1, {}]];
+  const deadOld = 0, dead = h => [[211, 0, 15 * h, 1, { 128: "0.25", 129: r2(h) }], [211, -14, 30 * h - 10, 1, { 128: "0.18", 129: "1.2", 6: "-40" }],
     [211, 16, 30 * h - 20, 1, { 128: "0.18", 129: "1.0", 6: "35" }]];
-  for (let x = x0; x < x1; x += 230 + R() * 200) {
+  for (let x = x0; x < x1; x += 420 + R() * 320) {   // v11.1: sparser
     const y = GY, r = R();
-    if (k === 0) add(x, [hill(3 + 2 * r)], 70);
-    else if (k === 1) add(x, r < 0.5 ? [hill(3 + 2 * R())] : tree(2 + 2 * R()), 60);
-    else if (k === 2) { add(x, [[211, 0, 0, 1, { 128: r2(1.2 + R()), 129: r2(6 + 6 * R()) }]], 35); if (R() < 0.7) add(x + 90, [[211, 0, yTop - y - 60 * R(), 0.3, { 6: "45" }]], 10); }
-    else add(x, dead(2 + 2 * R()), 40);
+    if (k === 0) add(x, tree(1.5 + 1.2 * r), 40);
+    else if (k === 1) add(x, r < 0.6 ? tree(1.5 + 1.2 * R()) : [[211, 0, 24, 1, { 128: "1.8", 129: "1.6" }], [211, -13, 58, 1, { 128: "1.5", 129: "0.3", 6: "-32" }], [211, 13, 58, 1, { 128: "1.5", 129: "0.3", 6: "32" }]], 40);
+    else if (k === 2) { { const hh = 3 + 3 * R(); add(x, [[211, 0, 15 * hh, 1, { 128: r2(1 + 0.6 * R()), 129: r2(hh) }]], 30); } if (R() < 0.4) add(x + 90, [[211, 0, yTop - y - 60 * R(), 0.3, { 6: "45" }]], 10); }
+    else add(x, dead(1.5 + 1.2 * R()), 35);
     out[out.length - 1].y = y;
     if (k === 2 && out.length > 1 && out[out.length - 2].x === x) out[out.length - 2].y = y;
   }
@@ -222,7 +222,10 @@ function build() {
     if (q.k > 0) { const g = G.clip(nClip++); groups += "." + g; clips.push({ g, k: q.k, X: q.X, hw: q.hw || (q.gem ? 20 : 15) }); }
     const base = { 32: r2(s), 21: String(CH.obj(q.k)), 121: "1", 57: groups };
     if (q.parts) { for (const [id, dx, dy, sc, p] of q.parts) { const [pu, pv] = mapK(q.k, q.X + dx - camL0, q.y + dy - CAMB);
-      objs.push(o(id, wx(pu), wy(pv), Object.assign({}, base, p, { 32: r2(s * sc) }))); } continue; }
+      const q2 = Object.assign({}, base, p, { 32: r2(s * sc) });
+      // v11.1: GD ignores the scale (32) once an object has scale x / y (128 / 129): fold it into them (v11 probe: towers 3-5x tall)
+      if (p[128] || p[129]) { q2[128] = r2((+p[128] || 1) * s * sc); q2[129] = r2((+p[129] || 1) * s * sc); delete q2[32]; }
+      objs.push(o(id, wx(pu), wy(pv), q2)); } continue; }
     if (!q.gem) { objs.push(o(q.id, wx(u), wy(v), base)); continue; }
     const gsg = groups + "." + G.gem;
     objs.push(o(497, wx(u), wy(v), { 32: r2(2.6 * s), 21: String(CH.glow), 57: gsg, 24: "3", 25: "300" }));
@@ -299,7 +302,7 @@ function build() {
   OPEN.forEach((t, i) => { const k = i + 1, x = t * V1;
     alpha(x, G.win(k), 1, 0.6);
     colTo(x, CH.border(k), WHITE, 0.15); colTo(x + 0.2 * V1, CH.plate(k), PAL[k][0], 0.8); colTo(x + 0.4 * V1, CH.gnd(k), PAL[k][1], 0.6);
-    colTo(x + 0.6 * V1, CH.obj(k), PAL[k][1], 0.6); colTo(x + 0.9 * V1, CH.border(k), PAL[k][2], 0.6);
+    colTo(x + 0.6 * V1, CH.obj(k), PAL[k][1], 0.6); colTo(x + 0.6 * V1, CH.dec(k), DEC[k], 0.6); colTo(x + 0.9 * V1, CH.border(k), PAL[k][2], 0.6);
     if (k === D) { colTo(x + 0.6 * V1, CH.gem, [120, 255, 230], 0.6); colTo(x + 0.6 * V1, CH.glow, [80, 255, 210], 0.6, 0.45); } });
   // a leap: YOUR press off the ledge carries you from dream k0 to dream k1. Both avatars draw the same path: from where you
   // were to where you land (linear moves at the route's own ticks), the up-and-down is the real jump through the y locks
@@ -386,7 +389,7 @@ function solveAndSave() {
       [34, 41.9, "gem"], [41.9, 49.9, "back in 2"], [49.9, 57.9, "back in 1"], [57.9, END + 2, "back home"]]
       .map(([t0, t1, name], n) => ({ n: n + 1, name, span: [Math.round(t0 * TPS), Math.round(t1 * TPS)], groups: [5, 30, 10, 11, 12, 13, 20, 21, 22, 23, 81, 82, 83, 91, 92, 93, 100, 101, 102, 103] })),
     note: "v11: jumps straight up / down (no edge, no slide, no pans), chevrons on every jump, frozen dreams keep only deco; v10: does each dream you leave vanish (group alpha), no white pulse at 34 s; v9: do the windows stay hidden till they open (group alpha 91-93), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
-    watch: { groups: [5, 30, 10, 11, 12, 13, 20, 21, 22, 23, 81, 82, 83, 91, 92, 93], every: 6, shots, half: true } }, null, 1));
+    watch: { groups: [5, 30, 20, 21, 22, 23, 91, 92, 93], every: 24, shots, half: true } }, null, 1));
   return { ok: true, presses: r.events.filter(e => e.type === "press").length };
 }
 if (require.main === module) {
