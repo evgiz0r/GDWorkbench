@@ -41,7 +41,7 @@ const PR = BACK, PL = BACK;                                // v11: the nest's fi
 const A_OUT = PL / W + (1 - PL / W) * S + 0.07;            // where we land in a dream when we come back (right of the window we left)
 const U_EDGE = W - 110;                                    // where in its dream we leave from when jumping out: by its right edge
 const X_LOCK = 330, COLS = Math.ceil((END + 2) * V1 / 30), LEN = COLS * 30, X0 = -2;   // X0: triggers that fire at load (x < 0)
-const o = (id, x, y, props = {}) => ({ id, x, y, rot: +(props[6] || 0), flipX: false, flipY: false, props: Object.assign({ 1: String(id), 2: String(+x.toFixed(2)), 3: String(+y.toFixed(2)) }, props) });
+const o = (id, x, y, props = {}) => ({ id, x, y, rot: +(props[6] || 0), flipX: props[4] === "1", flipY: props[5] === "1", props: Object.assign({ 1: String(id), 2: String(+x.toFixed(2)), 3: String(+y.toFixed(2)) }, props) });
 const r2 = v => String(+v.toFixed(4));
 const PAL = [[[90, 175, 255], [20, 45, 100], [255, 255, 255]],          // day: sky, blocks, border
   [[190, 90, 120], [55, 20, 60], [255, 205, 150]],                       // dusk
@@ -51,11 +51,13 @@ const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [25
 const CH = { real: 800, obj: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, border: k => 841 + k,
   av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, ghost: 880, eyes: 881, gem: 882, glow: 883, burst: 884, deco: 890, dec: k => 851 + k, markIn: 856, markOut: 857 };
 const DEC = [[75, 150, 225], [160, 80, 110], [35, 45, 110], [50, 5, 15]];   // v11.1: close to each sky, quiet   // each dream's own deco: between its sky and its blocks
-const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n, win: k => 90 + k, pc: k => 100 + k };   // pc: a dream's blocks + marks (fade while it is frozen)
+const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n, win: k => 90 + k, pc: k => 100 + k, used: k => 110 + k };   // used: a dream's jump-in ledge + mark, gone for good once you jumped in   // pc: a dream's blocks + marks (fade while it is frozen)
 // v11.2: how a frozen dream looks, one switch (--frozen dim | grey | dark), n = how many dreams deeper you are
-const FROZEN = arg("frozen", "dark"), BORDER = arg("border", "line");   // his pick 12-13: C, line frames + dark frozen dreams
+const FROZEN = arg("frozen", "wash"), BORDER = arg("border", "soft");   // v12 (his 12-13 note: "a frozen picture", "not too rectangular"): washed-out still + soft fog edges
 const DIMF = 0.55, dimN = (c, n) => { if (!n) return c;
   if (FROZEN === "grey") { const l = (c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15) * Math.pow(0.7, n - 1) * 0.8; return [l, l, l * 1.05].map(Math.round); }
+  if (FROZEN === "wash") { const t = Math.pow(0.45, n), l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, F = [176, 180, 204];   // a faded photo: paler and greyer each dream deeper
+    return c.map((v, i) => Math.round(F[i] + ((v * 0.4 + l * 0.6) - F[i]) * t)); }
   if (FROZEN === "dark") { const t = Math.pow(0.3, n); return c.map((v, i) => Math.round([14, 12, 24][i] + (v - [14, 12, 24][i]) * t)); }
   for (let i = 0; i < n; i++) c = c.map(v => Math.round(v * DIMF + 10)); return c; };
 const mapK = (k, u, v, P = PR) => { const s = Math.pow(S, k); return [P + (u - P) * s, PY + (v - PY) * s]; };
@@ -66,14 +68,15 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 16
 // the real run (collision only, invisible): an easy low cube run in every stretch, and at every jump between dreams a ledge
 // (a step, then 2 blocks high) over a spike pit -- the player's own press off its end is the jump into (or out of) a dream
 const LEDGES = IN.map((t, d) => ({ t, from: d, to: d + 1 })).concat(OUTP.map((t, i) => ({ t, from: D - i, to: D - i - 1 })));
-const AIR = 0.52;                                          // the leap off a ledge, planned (the route's own air time is used)
+const AIR = 0.52, CALM = 1.8;                            // v12: CALM s with no hazard after each landing, the camera settles first
+                                          // the leap off a ledge, planned (the route's own air time is used)
 function stretches() {
   const L = OUTP.map(t => t + AIR);
   return [[0, 1.8, REVEAL - 0.6], [0, REVEAL + 1.4, IN[0] - 1.7]]
-    .concat([1, 2].map(k => [k, IN[k - 1] + AIR + 0.8, IN[k] - 1.7]))
-    .concat([[3, IN[2] + AIR + 0.8, CLIMAX - 0.6], [3, CLIMAX + 1.5, OUTP[0] - 1.7]])
-    .concat([2, 1].map((k, i) => [k, L[i] + 0.9, OUTP[i + 1] - 1.7]))
-    .concat([[0, L[2] + 0.9, END - 1.2]]);
+    .concat([1, 2].map(k => [k, IN[k - 1] + AIR + CALM, IN[k] - 1.7]))
+    .concat([[3, IN[2] + AIR + CALM, CLIMAX - 0.6], [3, CLIMAX + 1.5, OUTP[0] - 1.7]])
+    .concat([2, 1].map((k, i) => [k, L[i] + CALM, OUTP[i + 1] - 1.7]))
+    .concat([[0, L[2] + CALM, END - 1.2]]);
 }
 function gameplay() {
   const R = rng(SEED), out = [], put = (id, c, y, k, tag) => out.push(Object.assign(o(id, c * 30 + 15, y, { 21: String(CH.real), 57: String(G.real) }), { dream: k, tag }));
@@ -136,14 +139,18 @@ function puffs(u0, v0, u1, v1, R) {                       // cloud puffs round a
   }
   return out;
 }
-// the ghost of dream k: a round head, a body, a wavy tail, two dark eyes; drawn at screen (u, v), size sc
-function ghost(k, u, v, sc, wx, wy) {
-  const g = [G.frame, G.ghost(k)].concat(k ? [G.layer(k)] : []).join("."), out = [], z = 200 + 4 * k;
-  const p = (id, dx, dy, props) => out.push(o(id, wx(u + dx * sc), wy(v + dy * sc), Object.assign({ 57: g, 24: "3" }, props)));
-  p(497, 0, 8, { 32: r2(1.25 * sc), 21: String(CH.ghost), 25: String(z) });
-  p(211, 0, -12, { 128: r2(1.25 * sc), 129: r2(1.1 * sc), 21: String(CH.ghost), 25: String(z) });
-  for (const [dx, dy] of [[-13, -30], [0, -34], [13, -30]]) p(497, dx, dy, { 32: r2(0.55 * sc), 21: String(CH.ghost), 25: String(z) });
-  for (const dx of [-7, 7]) p(497, dx, 9, { 128: r2(0.22 * sc), 129: r2(0.4 * sc), 21: String(CH.eyes), 25: String(z + 1) });
+// v12 (his pick 12-13: "creeping darkness", the ghost was "too childish"): the dark of dream k, a black void over the left
+// part of its window with a soft edge (1293, solid on the dark side) and a few bulges reaching out; it sits under the next
+// window (B3, between dream k's plate and window k+1), so a frozen dream keeps its darkness where it got to
+const DARK_U = 0.06;                                       // its edge, as a share of the window from the left, when it comes in
+function dark(k, wx, wy) {
+  const s = Math.pow(S, k), g = [G.frame, G.ghost(k)].concat(k ? [G.layer(k)] : []).join("."), out = [], z = String(k ? 10 * k + 4 : 4);
+  const uR = DARK_U * W, f = 0.14 * W, put = (id, u, v, p) => { const [a, b] = mapK(k, u, v); out.push(o(id, wx(a), wy(b), Object.assign({ 57: g, 21: String(CH.ghost), 24: "-3", 25: z }, p))); };
+  const n = 3;                                             // the void itself: pieces, so GD draws each (it culls by centre)
+  for (let i = 0; i < n; i++) put(211, uR - W + (i + 0.5) * W / n, H / 2, { 128: r2((W) / n * s / 30 + 0.05), 129: r2(H * s / 30) });
+  for (let i = 0; i < 4; i++) put(1293, uR + f / 2, (i + 0.5) * H / 4, { 128: r2((H / 4 + 2) * s / 15), 129: r2(f * s / 30), 6: "90" });   // its soft edge
+  const R = rng(SEED + 31 + k);
+  for (let i = 0; i < 4; i++) { const r = (0.06 + 0.05 * R()) * H; put(497, uR + 0.25 * f, (0.15 + 0.7 * R()) * H, { 32: r2(2 * r * s / 50) }); }   // bulges
   return out;
 }
 function writeLevel(objs, hdr = {}) {
@@ -202,7 +209,16 @@ function build() {
     const s = Math.pow(S, k), [x0, y0] = mapK(k, 0, 0), [x1, y1] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = G.frame + lg(k) + "." + G.win(k);
     objs.push(...bar(wx(x0), wy(y0), wx(x1), wy(y1), CH.plate(k), gs, 10 * k + 1));
     objs.push(...bar(wx(x0), wy(y0), wx(x1), wy(gy1), CH.gnd(k), gs, 10 * k + 2));
-    if (BORDER === "line") { const t = 5;                  // a thin frame line round the window
+    if (BORDER === "soft") {                               // v12: no hard frame: the dream glows out over whatever is round it (1293
+      // gradients in its own colours, solid at its edge, fading outward), so the window reads as a soft bubble of light, not a box
+      const hw = x1 - x0, hh = y1 - y0;
+      let f = 0.22 * hh; if (k > 1) { const [ox0, oy0] = mapK(k - 1, 0, 0), [ox1, oy1] = mapK(k - 1, W, H); f = Math.min(f, 0.85 * Math.min(x0 - ox0, y0 - oy0, ox1 - x1, oy1 - y1)); }
+      const z = String(10 * k), g = (cx, cy, sx, sy, rot, fy, ch) => o(1293, wx(cx), wy(cy), Object.assign({ 128: r2(sx), 129: r2(sy), 6: String(rot), 21: String(ch), 57: gs, 24: "-3", 25: z }, fy ? { 5: "1" } : {}));
+      for (let i = 0, n = Math.ceil((hw + 2 * f) / BARW); i < n; i++) { const w = (hw + 2 * f) / n, cx = x0 - f + (i + 0.5) * w;   // top / bottom run on past the corners
+        objs.push(g(cx, y1 + f / 2, (w + 2) / 15, f / 30, 0, false, CH.plate(k)), g(cx, y0 - f / 2, (w + 2) / 15, f / 30, 0, true, CH.gnd(k))); }   // top (solid at the edge), bottom (flipped)
+      for (let i = 0, n = Math.ceil(hh / BARW); i < n; i++) { const w = hh / n, cy = y0 + (i + 0.5) * w;
+        objs.push(g(x0 - f / 2, cy, (w + 2) / 15, f / 30, -90, false, CH.plate(k)), g(x1 + f / 2, cy, (w + 2) / 15, f / 30, 90, false, CH.plate(k))); }   // left, right: turned
+    } else if (BORDER === "line") { const t = 5;                  // a thin frame line round the window
       for (const [a0, b0, a1, b1] of [[x0 - t, y0 - t, x1 + t, y0], [x0 - t, y1, x1 + t, y1 + t], [x0 - t, y0, x0, y1], [x1, y0, x1 + t, y1]])
         objs.push(...bar(wx(a0), wy(b0), wx(a1), wy(b1), CH.border(k), gs, 10 * k + 6)); }
     else for (const [u, v, sc] of PF) { const [p, q] = mapK(k, u, v); objs.push(o(497, wx(p), wy(q), { 32: r2(sc * s), 21: String(CH.border(k)), 57: gs, 24: "-3", 25: String(10 * k + 6) })); }
@@ -217,12 +233,13 @@ function build() {
   // window u = X + BACK - x + e_k(x) + delta_k(x), so it is under the avatar when the real player is on it
   const clips = []; let nClip = 0;
   const xa = (CLIMAX + 0.2) * V1;                          // the gem: an object of dream D
-  const shown = play.map(q => ({ k: q.dream, X: q.x - off(q), y: q.y, id: q.id, gem: false, pc: true })).concat([{ k: D, X: xa, y: GY + 45, id: 0, gem: true }]);
+  const usedOf = q => { const m = /^ledge(\d+)$/.exec(q.tag || ""); return m && +m[1] < D ? +m[1] : -1; };
+  const shown = play.map(q => ({ k: q.dream, X: q.x - off(q), y: q.y, id: q.id, gem: false, pc: true, used: usedOf(q) })).concat([{ k: D, X: xa, y: GY + 45, id: 0, gem: true }]);
   // v11: a chevron over every jump's ledge end (up: into the next dream, down: out of it), and each dream's own scenery
   LP.forEach((L, i) => { const q = play.filter(z => z.tag === "ledge" + i && z.id === 1).reduce((a, b) => (b.x > a.x ? b : a));
     const up = L.to > L.from, ch = up ? CH.markIn : CH.markOut, sg = up ? 1 : -1, parts = [];
     for (const dy of [0, 26]) for (const sd of [-1, 1]) parts.push([211, sd * 9, 75 + dy - sg * 9, 1, { 128: "1.1", 129: "0.28", 6: String(sd * sg * 45), 21: String(ch), 24: "3", 25: "40" }]);
-    shown.push({ k: L.from, X: q.x - off(q), y: q.y, parts, pc: true, hw: 25 }); });
+    shown.push({ k: L.from, X: q.x - off(q), y: q.y, parts, pc: true, hw: 25, used: i < D ? i : -1 }); });
   const RS = rng(SEED + 11);
   for (let k = 0; k <= D; k++) {
     const t0 = k ? OPEN[k - 1] - 1 : 0, t1 = k ? OUTP[D - k] + 2 : END + 2;
@@ -237,7 +254,7 @@ function build() {
   const outside = [];
   for (const q of shown) {
     const s = Math.pow(S, q.k), [u, v] = mapK(q.k, q.X - camL0, q.y - CAMB), em = [];
-    let groups = String(G.copy(q.k)) + lg(q.k) + (q.k ? "." + G.win(q.k) : "") + (q.pc ? "." + G.pc(q.k) : "");
+    let groups = String(G.copy(q.k)) + lg(q.k) + (q.k ? "." + G.win(q.k) : "") + (q.pc ? "." + (q.used >= 0 ? G.used(q.used) : G.pc(q.k)) : "");
     const gClip = q.k > 0 ? G.clip(nClip++) : 0; if (gClip) groups += "." + gClip;
     const base = { 32: r2(s), 21: String(CH.obj(q.k)), 121: "1", 57: groups };
     if (q.parts) for (const [id, dx, dy, sc, p] of q.parts) { const [pu, pv] = mapK(q.k, q.X + dx - camL0, q.y + dy - CAMB);
@@ -259,7 +276,7 @@ function build() {
   }
   if (outside.length) throw new Error(`${outside.length} dream objects reach out of their window:\n  ` + outside.slice(0, 12).join("\n  "));
   const gspot = k => mapK(k, BACK - 110, 15 - CAMB + 60);
-  for (let k = 0; k <= D; k++) { const [u, v] = gspot(k); objs.push(...ghost(k, u, v, 0.9 * Math.pow(S, k), wx, wy)); }
+  for (let k = 0; k <= D; k++) objs.push(...dark(k, wx, wy));
   const [bu, bv] = mapK(D, BACK, GY + 45 - CAMB), BURST = 10;
   for (let i = 0; i < BURST; i++) objs.push(o(211, wx(bu), wy(bv), { 32: r2(0.3), 6: String(i * 36), 21: String(CH.burst), 57: [G.frame, G.burst, G.burst + 10 + i].join("."), 24: "3", 25: "310" }));
 
@@ -291,7 +308,7 @@ function build() {
   layers(X0, 0, 0, 0);
   colTo(X0, CH.real, [0, 0, 0], 0, 0);
   for (let k = 0; k <= D; k++) avShow(X0, k, 0);
-  colTo(X0, CH.ghost, [225, 235, 255], 0, 0.75); colTo(X0, CH.eyes, [20, 15, 40], 0);
+  colTo(X0, CH.ghost, [6, 4, 12], 0); colTo(X0, CH.eyes, [20, 15, 40], 0);
   colTo(X0, CH.markIn, [255, 225, 70], 0); colTo(X0, CH.markOut, [120, 240, 255], 0);
   colTo(X0, CH.gem, [120, 255, 230], 0, 0); colTo(X0, CH.glow, [80, 255, 210], 0, 0); colTo(X0, CH.burst, [255, 255, 200], 0);
   for (let k = 0; k <= D; k++) alpha(X0, G.ghost(k), 0, 0);
@@ -318,7 +335,7 @@ function build() {
     let on = false; trig.push(o(1007, X0, -300, { 51: String(c.g), 35: "0", 10: "0" }));
     for (let x = X_LOCK + 2; x < LEN; x += 2) { const v = vis(x); if (v !== on) { trig.push(o(1007, x, -330 - (on ? 30 : 0), { 51: String(c.g), 35: v ? "1" : "0", 10: "0.05" })); on = v; } }
   }
-  const bob = (k, x0, x1) => { const a = 8 * Math.pow(S, k); for (let x = x0; x < x1 - 0.5 * V1; x += 1.2 * V1) { move(x, G.ghost(k), 0, a, 0.6, 2); move(x + 0.6 * V1, G.ghost(k), 0, -a, 0.6, 2); } };
+  const bob = (k, x0, x1) => { const a = 14 * Math.pow(S, k); for (let x = x0; x < x1 - 0.5 * V1; x += 1.2 * V1) { move(x, G.ghost(k), a, 0, 0.6, 2); move(x + 0.6 * V1, G.ghost(k), -0.6 * a, 0, 0.6, 2); } };   // v12: it breathes and gains a little each time
   // the event: a dark flash, a shake, the ghost drifts in from the left
   { const xr = REVEAL * V1;
     trig.push(o(1006, xr, Y(), { 51: "1000", 7: "40", 8: "0", 9: "60", 45: "0.05", 46: "0.15", 47: "0.8" }));
@@ -326,7 +343,7 @@ function build() {
     move(X0, G.ghost(0), -260, 0, 0); alpha(xr, G.ghost(0), 1, 0.4); move(xr, G.ghost(0), 260, 0, 1.4, 2);
     bob(0, xr + 1.5 * V1, lin[0].xp); }
   OPEN.forEach((t, i) => { const k = i + 1, x = t * V1;
-    alpha(x, G.win(k), 1, 0.6);
+    alpha(x, G.win(k), 1, 1.4);   // v12: the dream fades up slowly
     colTo(x, CH.border(k), WHITE, 0.15); colTo(x + 0.2 * V1, CH.plate(k), PAL[k][0], 0.8); colTo(x + 0.4 * V1, CH.gnd(k), PAL[k][1], 0.6);
     colTo(x + 0.6 * V1, CH.obj(k), PAL[k][1], 0.6); colTo(x + 0.6 * V1, CH.dec(k), DEC[k], 0.6); colTo(x + 0.9 * V1, CH.border(k), PAL[k][2], 0.6);
     if (k === D) { colTo(x + 0.6 * V1, CH.gem, [120, 255, 230], 0.6); colTo(x + 0.6 * V1, CH.glow, [80, 255, 210], 0.6, 0.45); } });
@@ -348,7 +365,7 @@ function build() {
       const t0 = L.tp + Math.round(n * i / STEPS), t1 = L.tp + Math.round(n * (i + 1) / STEPS), xi = L.xAt(t0), secs = (t1 - t0) / TPS;
       for (const k of [k0, k1]) { const a = want(i, k), b = want(i + 1, k); avMove(xi, k, b[0] - a[0], b[1] - a[1], secs); }
     }
-    const air = n / TPS, camSecs = Math.max(air, 1.1);
+    const air = n / TPS, camSecs = Math.max(air, 1.8);   // v12: a slower, eased camera through each jump
     for (let i = 1; i <= 8; i++) { const u = smooth(i / 8); cam(x0 + (i - 1) * camSecs / 8 * V1, [0, 1].map(j => c0[j] + (c1[j] - c0[j]) * u), F0 + (F1 - F0) * u, camSecs / 8); }
     for (const k of [k0, k1]) trig.push(o(1346, x0, Y(), { 51: String(G.av(k)), 71: String(G.av(k)), 68: "180", 10: r2(air), 30: "0" }));
     avShow(L.xAt(L.tp + Math.round(0.3 * n)), k0, 0, 0.4 * air); avShow(L.xAt(L.tp + Math.round(0.3 * n)), k1, 1, 0.4 * air);
@@ -359,12 +376,12 @@ function build() {
   lin.forEach((L, d) => {
     if (d === 0) { trig.push(o(1612, L.xp, 600)); avShow(L.xp, 0, 1); }
     layers(L.xp, d + 1, d + 1, 0.6);
-    alpha(L.xp + 0.4 * V1, G.pc(d), 0, 0.8);               // v11: the dream you leave keeps its deco, its blocks fade
+    alpha(L.xp + 0.4 * V1, G.pc(d), 0, 0.8); alpha(L.xp + 0.4 * V1, G.used(d), 0, 0.8);   // v11: the dream you leave keeps its deco, its blocks fade (v12: its jump-in ledge + mark for good)
     const xl = leap(L, avPos[d + 1].slice(), camAt(PR, FK(d)), FK(d), camAt(PR, FK(d + 1)), FK(d + 1));
     const [g0u, g0v] = gspot(d), [g1u, g1v] = gspot(d + 1);
-    move(L.xp + 0.2 * V1, G.ghost(d), g1u - g0u, g1v - g0v, 1.2, 1); alpha(L.xp + 0.5 * V1, G.ghost(d), 0, 0.9);
-    move(X0, G.ghost(d + 1), -90 * Math.pow(S, d + 1), 0, 0);
-    alpha(xl + 0.3 * V1, G.ghost(d + 1), 1, 0.6); move(xl + 0.3 * V1, G.ghost(d + 1), 90 * Math.pow(S, d + 1), 0, 1.2, 2);
+    move(L.xp + 0.2 * V1, G.ghost(d), 0.3 * W * Math.pow(S, d), 0, 2.0, 2);   // the dark swallows the dream behind you (the next window covers it)
+    move(X0, G.ghost(d + 1), -0.15 * W * Math.pow(S, d + 1), 0, 0);
+    alpha(xl + 0.6 * V1, G.ghost(d + 1), 1, 1.5); move(xl + 0.6 * V1, G.ghost(d + 1), 0.15 * W * Math.pow(S, d + 1), 0, 2.5, 2);
     bob(d + 1, xl + 1.5 * V1, d + 1 < D ? lin[d + 1].xp : (CLIMAX * V1));
   });
   { const xc = (CLIMAX + 0.2) * V1;
@@ -383,7 +400,9 @@ function build() {
     const d = L.from, target = SPOT[d - 1].slice();
     alpha(L.xp - 1.2 * V1, G.pc(d - 1), 1, 0.8);
     colTo(L.xp - 0.8 * V1, CH.border(d - 1), WHITE, 0.15); colTo(L.xp - 0.5 * V1, CH.border(d - 1), d - 1 ? PAL[d - 1][2] : WHITE, 0.6, d - 1 ? 1 : 0);
+    if (d < D) alpha(L.xp - 0.3 * V1, G.ghost(d), 0, 0.6);
     const xl = leap(L, target, camAt(PR, FK(d)), FK(d), camAt(PR, FK(d - 1)), FK(d - 1));
+    alpha(xl + 0.2 * V1, G.ghost(d - 1), 0, 2.2); move(xl + 0.2 * V1, G.ghost(d - 1), -0.5 * W * Math.pow(S, d - 1), 0, 2.2, 2);   // v12: going home, the light drives the dark back
     layers(L.xp + 0.1 * V1, d - 1, d, 0.4);
     colTo(xl, CH.border(d), WHITE, 0.12);
     layers(xl + 0.25 * V1, d - 1, d - 1, 0.6);
