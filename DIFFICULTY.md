@@ -989,6 +989,15 @@ only, so it gets no new card. mainshots needs Pillow: it calls `PYTHON` or `pyth
 
 ## Main levels kept current (tools/mains.js)
 
+**The finish check: a GD play (2026-12-12).** A main's saved route counts as current only after GD has played it, with the
+probe mod (`probe.js play official:N`, practice mode, hands-off, muted), on the physics it was solved on, and the run ended
+where the sim says. Until then it is "sim only". Why: every route had been judged by the sim alone since the 2026-11-26 batch.
+When the sim had a rule wrong, the solver used it: the one-tick landing grace and the plain jump off a slope (PHYSICS.md "Two
+landing facts from the visual-match runs"). The slope-lab fix then broke 11 of the 22 saved routes, and each of those would
+have died in GD at that spot. After each re-solve round, play the 22 in batches (no heavy jobs while GD is open), compare tick
+by tick (`tools/visualmatch.js`, `tools/probeagree.js`), and report per level: cleared, or died where and which sim rule was
+at fault. Each spot where they part becomes the next lab. Log each batch's time.
+
 **Three ways to fly a ship (Evgeni 2026-11-29, Stereo Madness):** "one is, in a way, like a noob. You just sit on the floor
 and then you hold to the roof, and then you fly really a bit. Or someone, like me, would just straight fly with not too many
 clicks somewhere in the vague middle. Or somebody really pro who just say, okay, whatever, I will straight fly with a lot of

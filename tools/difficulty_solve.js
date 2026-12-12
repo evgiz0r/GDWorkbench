@@ -100,7 +100,7 @@ function DEADLINE() { const m = +process.env.GDLM_SOLVE_MIN; return m > 0 ? { de
 function recordSolve(n, level, res) {
   let name = null; try { name = isCommunity(n) ? null : require("./difficulty.js").RATED[n][0]; } catch (e) { }
   require("./measures.js").record({ level: isCommunity(n) ? "community:" + String(n).slice(1) : "official:" + n, name, levelStr: level,
-    measure: "solved", value: !!res.ok, stamps: { physics: res.physics },
+    measure: COINS ? "solved_coins" : "solved", value: !!res.ok, stamps: { physics: res.physics },
     detail: { pct: res.ok ? 100 : res.dieX != null && res.endX ? Math.round(1000 * res.dieX / res.endX) / 10 : null,
       dieBlock: res.ok || res.dieX == null ? null : Math.round(res.dieX / 3) / 10, why: res.why || null,
       how: res.resumedFrom != null ? "resume" : res.sweep ? "sweep" : "solve", mode: res.mode || null, secs: Math.round(res.secs * 10) / 10,
