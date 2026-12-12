@@ -1938,3 +1938,10 @@ All three runs matched the sim to under 0.5 units until these points (Stereo Mad
   is plain 11.18. TowerOfSkill's cube stood on the slope's foot (y 47.28), so the same +0.741. The Journey's 0.5x case: +0.21
   (one sample). In lib/physics.js `SLOPE_JUMP_ADD` per speed and rise; other speeds, mini and down slopes not measured (no
   change); `GDLM_SLOPEJUMP=0` = off. Open: why these numbers (+0.741 / +0.400 are close to 1.047 x sin of 45 / 22.5 deg).
+
+**Dash and the options trigger (2026-12-12).** Dash's saved route (cleared on 2026-12-01 physics) stopped clearing from
+1dc0bb0a, the options 165 rule. Bisected by replaying the saved route on each physics commit's lib/. Dash has ten 2899s
+with 165 = 1 / -1, and all of them also set 199 (most have 170 = 9..14 too). The game's own Dash run (probe log Dash_12) pressed
+at x 15575, inside the 165 = 1 .. -1 stretch at 15255-15765, and jumped. So those triggers do not take player 1's controls.
+The rule now skips a 2899 that also sets 199 (`GDLM_OPT199=1` models it anyway), and Dash's saved route clears again. Why
+is open: what 199 / 170 change, and whether the options lab's lone 165 behaves differently in a level that has a P2.
