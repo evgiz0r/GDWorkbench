@@ -5,14 +5,23 @@
 //   start     record now (until `stop`); stop = finish, mux, print the file. The clean cut runs once GD is closed.
 //   status    is a recording running, since when, which file.
 // While recording a red dot sits in the tray (tools/rectray.ps1) with a balloon on start / stop.
-// Video: Desktop Duplication (ddagrab) straight into the GPU's H.264 encoder (h264_nvenc on the RTX 3060; libx264
-// if there is none), 60 fps, whole screen -- no CPU encode, nothing on GD's input path. Windows drops the duplication
+// Video: Desktop Duplication (ddagrab) straight into the GPU's H.264 encoder (the first that really encodes: h264_nvenc on the RTX 3060,
+// h264_amf on the laptop's AMD chip, else libx264), 60 fps, whole screen -- no CPU encode, nothing on GD's input path. Windows drops the duplication
 // when GD switches fullscreen, so each drop starts a new segment; on stop they are joined. Sound: the PC's own output by
 // WASAPI loopback (tools/audiolog.ps1, the same logger record.sh used), lined up with each segment by wall clock.
 // Files: ~/Videos/Captures/GD play <name> <time>.mp4 (+ "... clean.mp4" from the cut); raw parts in a "parts" folder
 // beside it are kept until the mp4 is checked, never deleted on a guess.
 const fs = require("fs"), os = require("os"), path = require("path"), { spawn, spawnSync } = require("child_process");
-const FF = process.env.FFMPEG || "ffmpeg";
+// ffmpeg: $FFMPEG, else the one on PATH, else winget's Gyan build (a PATH set by winget is stale in a shell started before it);
+// set back into process.env.FFMPEG so the children (playcut.js, runs.js) use the same one
+const FF = process.env.FFMPEG = (() => {
+  if (process.env.FFMPEG) return process.env.FFMPEG;
+  if (!spawnSync("ffmpeg", ["-version"], { windowsHide: true }).error) return "ffmpeg";
+  const root = path.join(process.env.LOCALAPPDATA || "", "Microsoft", "WinGet", "Packages");
+  try { for (const d of fs.readdirSync(root).filter(d => /^Gyan\.FFmpeg/i.test(d))) for (const sub of fs.readdirSync(path.join(root, d))) {
+    const f = path.join(root, d, sub, "bin", "ffmpeg.exe"); if (fs.existsSync(f)) return f; } } catch (e) {}
+  return "ffmpeg";
+})();
 const OUT = process.env.CAPTURES || path.join(os.homedir(), "Videos", "Captures");
 const STATE = path.join(OUT, ".gd-play.json"), STOP = path.join(OUT, ".gd-play-stop"), AUTO = path.join(OUT, ".gd-play-auto.json"), AUTOSTOP = path.join(OUT, ".gd-play-auto-stop");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -20,13 +29,25 @@ const stamp = () => new Date().toISOString().slice(0, 19).replace("T", "_").repl
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
 const readJ = f => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return null; } };
 const gdRunning = () => /GeometryDash\.exe/i.test(spawnSync("tasklist", ["/FI", "IMAGENAME eq GeometryDash.exe", "/NH"], { windowsHide: true, encoding: "utf8" }).stdout || "");
-let ENC = null;
+// The encoder: the first candidate that really encodes 5 captured frames (Evgeni's laptop 2026-12-12: h264_nvenc is LISTED by
+// Gyan ffmpeg 8.1+ but needs NVIDIA driver 610+; the laptop has 573, so every recording failed. There it is h264_amf on the
+// AMD integrated chip). Returns the full output args (filters included); ENC_NAME says which one won.
+let ENC = null, ENC_NAME = null;
+const ENCODERS = [
+  ["h264_nvenc", ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "21", "-b:v", "0"]],
+  ["h264_amf", ["-vf", "hwdownload,format=bgra", "-c:v", "h264_amf", "-quality", "speed", "-rc", "cqp", "-qp_i", "21", "-qp_p", "23", "-pix_fmt", "yuv420p"]],
+  ["libx264", ["-vf", "hwdownload,format=bgra", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p"]],
+];
 function encoder() {
   if (ENC) return ENC;
-  const r = spawnSync(FF, ["-hide_banner", "-encoders"], { windowsHide: true, encoding: "utf8" });
-  ENC = /h264_nvenc/.test(r.stdout || "") ? ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "21", "-b:v", "0"]
-    : null;
-  return ENC;
+  const listed = spawnSync(FF, ["-hide_banner", "-encoders"], { windowsHide: true, encoding: "utf8" }).stdout || "";
+  for (const [name, args] of ENCODERS) {
+    if (!new RegExp(name).test(listed)) continue;
+    const t = spawnSync(FF, ["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "ddagrab=output_idx=0:framerate=30", "-frames:v", "5", ...args, "-f", "null", "-"],
+      { windowsHide: true, encoding: "utf8", timeout: 20000 });
+    if (t.status === 0) { ENC = args; ENC_NAME = name; return ENC; }
+  }
+  ENC = ENCODERS[ENCODERS.length - 1][1]; ENC_NAME = "libx264 (untested)"; return ENC;
 }
 // GD's play area on screen (x, y, width) while windowed; null when fullscreen or closed
 function gdWindow() {
@@ -63,9 +84,8 @@ async function run(name) {
   let lastWin = 0;
   while (!fs.existsSync(STOP)) {
     const file = path.join(parts, `seg${String(++n).padStart(2, "0")}.mkv`), seg = { file, start_ms: null };
-    const vf = encoder() ? [] : ["-vf", "hwdownload,format=bgra", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p"];
     const ff = spawn(FF, ["-y", "-hide_banner", "-loglevel", "error", "-progress", "pipe:1", "-f", "lavfi", "-i", "ddagrab=output_idx=0:framerate=60",
-      ...(encoder() || vf), file], { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
+      ...encoder(), file], { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
     try { os.setPriority(ff.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch (e) {}
     let buf = "";
     ff.stdout.on("data", d => { // the first progress block pins the segment's start on the wall clock
@@ -142,7 +162,7 @@ async function main() {
   }
   if (cmd === "start") {
     if (on) return console.log("already recording: " + cur.mp4);
-    if (!encoder()) console.log("no GPU encoder found: using libx264 ultrafast (CPU)");
+    encoder(); console.log("encoder: " + ENC_NAME + (ENC_NAME.startsWith("libx264") ? " (CPU: no GPU encoder works here)" : ""));
     try { fs.unlinkSync(STOP); } catch (e) {}
     bg(["_run", name]);
     for (let i = 0; i < 40; i++) { await sleep(250); const s = readJ(STATE); if (s && s.segs && s.segs.length && s.state === "recording") return console.log("recording: " + s.mp4 + "\nstop: node tools/record.js stop"); }
