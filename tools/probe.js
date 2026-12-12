@@ -122,7 +122,24 @@ function play(args, dir) {
     if (!off && !/^GDLM/.test(R.name)) { console.log(`skip ${R.name}: playback is for GDLM levels and main levels (official:N) only`); continue; }
     const len = (R.run.path.length - 1) / 240;
     if (maxSec && len > maxSec) { console.log(`skip ${R.name}: ${len.toFixed(0)} s > --max-seconds`); continue; }
-    const presses = R.events.filter((e) => e.type === "press" || e.type === "release").map((e) => [e.tick, e.type === "press" ? 1 : 0, 0]);
+    // GD teleports a spider the moment the button goes down (pushButton), a tick before the sim does on the same press tick
+    // (Fingerdash probe logs, 2026-12-12: 18 teleports, each a tick early; at 16620 the sim's later teleport hits a wall). So
+    // a press that teleports a grounded spider in the route is sent a tick later, and GD teleports when the sim does.
+    // GDLM_SPIDERPLAY=0 = as planned
+    const spiderLate = (ev, path) => {
+      if (process.env.GDLM_SPIDERPLAY === "0") return ev;
+      const out = ev.map((e) => Object.assign({}, e)), n = { moved: 0 };
+      for (let i = 0; i < out.length; i++) {
+        const e = out[i], st = path[e.tick];
+        if (e.type !== "press" || !st || st.mode !== "spider" || !st.grounded) continue;
+        const next = out[i + 1];
+        if (next && next.tick <= e.tick + 1) { if (next.type !== "release" || (out[i + 2] && out[i + 2].tick <= e.tick + 2)) continue; next.tick = e.tick + 2; }
+        e.tick += 1; n.moved++;
+      }
+      if (n.moved) console.log(`  ${n.moved} spider teleport presses sent a tick later (GD teleports at once)`);
+      return out;
+    };
+    const presses = spiderLate(R.events.filter((e) => e.type === "press" || e.type === "release"), R.run.path).map((e) => [e.tick, e.type === "press" ? 1 : 0, 0]);
     const e = off ? { level: OFF[off[1] - 1], official: Number(off[1]), attempts, offset, presses, ticks: R.run.path.length } : { level: R.name, attempts, offset, presses, ticks: R.run.path.length };
     if (/^file:/.test(what)) {
       try { const r = recordEntry(what.slice(5)); if (r.name !== R.name) throw new Error(`the record's name '${r.name}' is not '${R.name}'`); e.record = r.record; }

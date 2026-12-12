@@ -2017,3 +2017,15 @@ all 4 die, 3 of them further on, each a new rule (the sim then ends where GD did
 - Open: Theory of Everything 2 (8834) -- a held ship rising past a rising slope's corner dies in GD (destroyPlayer with no
   object, the slope branch of collidedWithSlopeInternal). With the cube's foot rule for the ship the sim follows GD to that tick
   but lives; the sim rides the slope instead (it leaves GD at 8826). Not changed yet.
+
+**Sixth GD replay (2026-12-12).** Deadlocked and Fingerdash re-solved and played again: both die far further on. Rules:
+- The wave meets a portal turned off the grid with its square TURNED along its flight (45 degrees; half 4.75, mini 2.85 and
+  63.4 degrees UNMEASURED): Deadlocked's 2x portal at 41 degrees and Fingerdash's 1x portals at 44 and 30 degrees and a mini
+  portal at 38 were each taken a tick early or late by the upright square; a turned half of 4.65-4.85 fits all four (upright:
+  none); one more (Deadlocked's mini portal at 4283) fits neither (`GDLM_WAVEPORTAL=old`). Deadlocked 8 / 8 logs.
+- A size portal taken this tick does not grow the box the tick's other portals meet (Fingerdash 18531: a 1x portal beside a
+  normal-size portal, taken a tick after the sim; `GDLM_PORTALSIZE=old`).
+- GD teleports a spider the moment the button goes down, a tick before the sim on the same press tick (18 teleports in one
+  Fingerdash run; at 16620 the sim's later teleport meets a wall). Not in the sim: tools/probe.js play sends each press that
+  teleports a grounded spider a tick later (`GDLM_SPIDERPLAY=0` = as planned).
+- Open: Fingerdash 19634, an upside-down cube jumping past a flipped slope's side is moved 6.1 down in one tick in GD.
