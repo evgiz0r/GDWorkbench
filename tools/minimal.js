@@ -218,7 +218,9 @@ function style(level, o) {
     const cs = [...new Set(cs0)].sort((a, b) => a - b);
     const open = c => !at.has(c + "," + (r + 1));
     // inner = all 8 neighbours filled: a bevel one cell in from every edge
-    const inner = c => [-1, 0, 1].every(dx => [-1, 0, 1].every(dy => at.has((c + dx) + "," + (r + dy))));
+    // crystal: ONE dark body for the whole structure (its nested inlines are the bevel). The cell bevel there made blocky
+    // dark squares against the slopes' diagonals (Evgeni 2026-12-12 on v5's wave: "grey dashed squares" in the background)
+    const inner = c => crystal || [-1, 0, 1].every(dx => [-1, 0, 1].every(dy => at.has((c + dx) + "," + (r + dy))));
     // runs of the same style, at most 8 cells (GD draws an object by its centre's section: LONG PIECES SPLIT, scenekit.js)
     let i = 0;
     while (i < cs.length) {
@@ -307,7 +309,7 @@ function style(level, o) {
     for (const b of blocks.concat(slopes)) { b.props = b.props || {}; b.props[57] = (b.props[57] ? b.props[57] + "." : "") + hb; }
     out.push(K.alpha(0, hb, 0, 0)); }
   for (const b of slopes) {
-    out.push(K.obj(693, b.x, b.y, { ch: CH.BLOCK, z: "T1", zo: 2, flipX: b.flipX, flipY: b.flipY, rot: b.rot || 0, s: +(b.props && b.props[32]) || 1 }));
+    out.push(K.obj(693, b.x, b.y, { ch: crystal ? CH.INNER : CH.BLOCK, z: "T1", zo: 2, flipX: b.flipX, flipY: b.flipY, rot: b.rot || 0, s: +(b.props && b.props[32]) || 1 }));
     if (!crystal) { out.push(K.obj(211, b.x, b.y, { ch: CH.EDGE, z: "T1", zo: 4, sx: 1.42, sy: 0.1, rot: (!!b.flipX !== !!b.flipY) ? 45 : -45 })); nEdge++; }
     // crystal: the slope's lines come from the structure's outline loops (the neon pass), joined to the flats beside it
   }
