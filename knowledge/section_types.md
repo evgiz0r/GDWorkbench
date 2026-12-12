@@ -1669,6 +1669,20 @@ roof bulging down and the floor up round the portal.
 - **Open (smooth)**: in GD, key 135 hiding a saw with its hitbox kept, 211 stretched with 128 / 129, and the z layers (24 / 25)
   are not lab-checked; the deco pass (structdeco / minimal) doesn't dress `free` walls yet (channels 890-892 only); the
   hitbox outline against the drawn edge in GD (a lab with hitboxes on).
+- **Consistent corridors** (Evgeni 2026-12-12 on the smooth page: "very consistent corridors with the same heights or close"):
+  curvedWalls `consistent` (default; `o.consistent: false` = the old envelope walls) puts both walls one fixed gap apart round
+  a centre line (the path's middle smoothed over `centreWin` columns); the gap is what the path needs at 90% of the piece +
+  the margin, and the hard limit bulges one wall out where a spot needs more. Swing: 3.3-3.8 rows off the gates.
+- **Smooth ship** (`GEN.smoothship`, tools/smoothship.js; his notes: "more up down play in the ship", "more releases and
+  more holds", "if the space is limited then we can zoom out a bit"): a target line of legs (climbs / dives of 1.5-6.5 rows at a
+  tier slope, now and then a level leg), flown tick by tick (hold while the line ahead is above, a dwell before switching, so
+  a climb is one long hold and a dive one long release); gates on level legs, portals where the flight crosses. The legs'
+  span sets a ZOOM (0.75-1) put 1.5 columns before the ship portal with a camera offset 0 at the same x (zoomcentre leaves the
+  pair alone), so GD's band is 10 / z rows; back to 1 at the end. Corridor consistent, centre window 0.6-0.9 column (it follows
+  each leg). Numbers (cloud, 80 columns): 15 / 15 clear easy .. extreme, 10-21 holds, longest 4-7.6 columns, up and down over
+  4.4-9.3 rows, corridor 2.2-3.9 rows, 3-5 s a piece; test `node tests/smoothship.js`. Open: in GD, whether the band really is
+  10 / z with the zoom eased in before the portal (camera_gd.md says a zoom set before the portal counts; a lab), typebuild
+  doesn't pick it yet, the page version.
 - **Open**: the 1339 hitbox in GD (a lab: a swing / cube riding a 2:1 floor and roof); typebuild doesn't pick the type yet
   (no rating, not in a brief's mode menu); the deco pipeline (outline.js loops, structdeco) knows only 45-degree slopes
   (DECOART.md "Open: 2:1 slopes"); UFO / wave versions (the same walls round a flown wave / ufo path); the page (browser)
