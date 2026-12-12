@@ -113,8 +113,7 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     // X dual portal (two players, one button: lib/dual.js), Z solo portal (back to one; the player that touches it stays)
     else if (ch === "X") SAMPLE.push([286, c, r]);
     else if (ch === "Z") SAMPLE.push([287, c, r]);
-    else if (ch === "I") SAMPLE.push([101, c, r]);   // mini portal
-    else if (ch === "S") SAMPLE.push([99, c, r]);    // normal-size portal
+    else if (ch === "I" || ch === "S") { const e = portalRun(MAP, c, r, ch); if (e) SAMPLE.push([ch === "I" ? 101 : 99, c, r].concat(Object.keys(e).length ? [e] : [])); }   // mini / normal-size portal: a run is ONE portal stretched (no stacks)
     else if (ch === "Y") SAMPLE.push([36, c, r]);
     else if (ch === "B") SAMPLE.push([84, c, r]);
     else if (ch === "E") SAMPLE.push([1022, c, r]);

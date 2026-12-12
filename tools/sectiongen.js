@@ -893,7 +893,11 @@ CONCEPT.wave = "a 45-degree zigzag tunnel; slow legs, a quick middle, slow again
 // fitted around it (fitCorridor). The gravity pair makes two of the turns itself (Evgeni: "portals in waves should usually
 // be on connecting points of clicks or holds"): the portal stands where the wave touches it at that turn. Taller than the
 // band: a hidden A portal re-bands as in fly. Presses as [press, release] column pairs, plus the planned path.
-function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = false, noGrav = false) {   // b0: the entry floor's row (as flyPlan)
+function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = false, noGrav = false, miniSpan = null) {   // b0: the entry floor's row (as flyPlan)
+  // miniSpan [cA, cB, ...]: MINI STRETCHES (g093 / g139, Hellgate 1:30 v11: a 13 s wave was one zigzag idea all through; the mains'
+  // 10-star waves fly half their time small, and none of ours ever went mini, g114): the first turn past cA meets a mini portal
+  // (I) a column ahead, the wave flies twice as steep (lib/physics.js waveDy x 2), legs half as long in columns, and the first
+  // turn past cB meets a normal-size portal (S). Both on a turn (Evgeni 2026-11-27: wave portals on the joins of inputs).
   const hiNear = y => y > Math.min(H * 30, band0 * 30 + 300) - 10 - 45 && Math.min(H * 30, band0 * 30 + 300) < H * 30;   // a portal turn there would overshoot the band
   const TPC = 30 / CUBE.X, T = Math.floor(W * TPC), DY = CUBE.X, top = H * 30, GR = 10, RF = 10;   // the wave rests 10 above the ground
   // NO PLANNED SLIDES (Evgeni 2026-11-28: "the wave corridors now stay a bit too much on the grounds. could basically slide
@@ -902,7 +906,7 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
   // the last column or two
   const gp = noGrav ? null : gravPair(W, 30), slideAt = W >= 30 && waveSlide ? R.int(Math.round(W * 0.3), Math.round(W * 0.6)) : -1;
   const next = tour(R, 1, H - 2); let tgt = next(Math.round(H / 2)), band0 = clamp(b0 - 4, 0, Math.max(0, H - 10)), lastMover = -99, slid = false, sliding = 0;
-  let y = b0 * 30 + GR, held = false, grav = 1, left = 0, gpi = 0, longs = 0; const ys = [], bands = [], ev = [], movers = [], portals = [];
+  let y = b0 * 30 + GR, held = false, grav = 1, left = 0, gpi = 0, longs = 0, sl = 1, pendM = null, mi = 0; const ys = [], bands = [], ev = [], movers = [], portals = [];
   for (let t = 0; t < T; t++) { const c = t / TPC, row = y / 30;
     // the way out: down to the ground and along it to the end, as it came in (a wave sliding off a floor block's end at
     // the exit dies: CLAUDE.md Calibration), with no portal still to come
@@ -918,7 +922,7 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
         // 7-row tunnel fit as a flat corridor): easier tiers fly longer legs, never under mix(2.5, 1) columns, and only the
         // hard tiers have the quick middle. tools/gencps.js measures it against the other types.
         const quick = mid && mix(0, 1) >= 0.6;
-        let amp = Math.max(mix(2.5, 1), (quick ? R.pick([1, 1, 2, 2, 3]) : R.pick([2, 3, 3, 4, 5, 6])) * mix(1.5, 1)) / style.pace(c);
+        let amp = Math.max(mix(2.5, 1), (quick ? R.pick([1, 1, 2, 2, 3]) : R.pick([2, 3, 3, 4, 5, 6])) * mix(1.5, 1)) / style.pace(c) / sl;
         const up = (held ? 1 : -1) * grav < 0;   // after this turn the wave goes up
         if (Math.abs(tgt - row) < 1) tgt = next(Math.round(row));
         // tall: back down to the first band for the way out, starting when the columns left get short for the rows to come
@@ -929,11 +933,14 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
         // a gravity portal makes this turn when it is the first turn past its spot
         if (gp && gpi < 2 && c >= gp[gpi] && !(hiNear(y))) { const pc = Math.round((c * 30 + 17.5 - 15) / 30), xt = pc * 30 + 15 - 12.5 - 5;
           if (pc < W - 2 && xt >= c * 30) { const wait = Math.ceil((xt - c * 30) / DY); left = wait; pend = { tick: t + wait, pc }; gpi++; } }
+        // the mini stretch's portals: this turn is pressed as usual, the size portal met a column ahead (not while a gravity turn waits)
+        if (miniSpan && !pend && !pendM && mi < miniSpan.length && c >= miniSpan[mi]) { const pc = Math.floor(c) + 2, xt = pc * 30 + 15 - 12.5 - (sl > 1 ? 3 : 5);
+          if (pc < W - 3) { pendM = { tick: t + Math.ceil((xt - c * 30) / DY), pc, on: mi % 2 === 0 }; mi++; } }
         if (!pend) { held = !held; ev.push([+c.toFixed(4), held ? "press" : "release"]);
           // a leg that would reach the band's edge is cut to the last beat before it (the edge turn below is off the beat:
           // tests/sectiongen.js "beats wave" 8/12 once the legs got longer, 2026-11-29)
           const dn = (held ? 1 : -1) * grav, lo0 = band0 * 30 + GR, hi0 = Math.min(top, band0 * 30 + 300) - RF;
-          const roomC = (dn > 0 ? hi0 - 30 - y : y - lo0 - 30) / 30;
+          const roomC = (dn > 0 ? hi0 - 30 - y : y - lo0 - 30) / 30 / sl;
           // LONG HOLDS AND RELEASES (Evgeni 2026-12-02 on GDLM 101 at 23.45 s: "we need some longer holds releases in the wave";
           // GENERATOR_ISSUES g051): two legs a piece fly the band's whole room (6+ columns), one in each third past the entry
           if (!quick && !home && longs < 2 && c > W * (0.15 + 0.3 * longs) && c < W * 0.8 && roomC >= 6) { amp = roomC; longs++; }
@@ -942,7 +949,8 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
           left = Math.max(4, Math.round(end * TPC) - t); } } }
     if (pend && t === pend.tick) { grav = -grav; portals.push([pend.pc, Math.floor(y / 30), grav < 0 ? "G" : "N"]); pend = null;
       left = Math.max(4, Math.round(onBeat(c + R.pick([1, 2, 2, 3]), c + 4 / TPC) * TPC) - t); }
-    y += (held ? 1 : -1) * grav * DY; left--;
+    if (pendM && t === pendM.tick) { sl = pendM.on ? 2 : 1; portals.push([pendM.pc, Math.floor(y / 30), pendM.on ? "I" : "S"]); pendM = null; }
+    y += (held ? 1 : -1) * grav * DY * sl; left--;
     const vf = c < 1.5 ? b0 : b0 - 1 - Math.floor(c - 1.5);   // the entry floor, then down at the corridor's slope
     const lo = Math.max(band0, vf) * 30 + GR, hi = Math.min(top, band0 * 30 + 300) - RF; if (y < lo) y = lo; if (y > hi) y = hi;
     // never ride an invisible band edge (it looks like flying straight in the open, and GD 2.2091 may hold no band for the
@@ -952,6 +960,7 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
       if (nb !== band0 && ((y > hi - 75) || (y < lo + 75))) { movers.push([Math.floor(c), r]); band0 = nb; lastMover = c; } }
     ys.push(y); bands.push(band0); }
   if (band0 !== 0 || ys[ys.length - 1] > GR + 0.5) return null;   // didn't get back down to the ground: draw again
+  if (miniSpan && (mi < miniSpan.length || sl !== 1 || pendM)) return null;   // the mini stretch not closed: draw again
   const e = fitCorridor(ys, bands, W, H, gap, TPC, { m: 8, half: 5, rest: GR, bandSafe: false, g0: b0 }); if (!e) return null;
   if (e[0] !== b0 || e[1] !== b0) return null;   // (a slope at column 0 kills the wave as it comes in: "block edge")
   const presses = []; for (let i = 0; i < ev.length; i++) if (ev[i][1] === "press") presses.push([ev[i][0], ev[i + 1] ? ev[i + 1][0] : W]);
@@ -965,7 +974,12 @@ CONCEPT.wave = "a 45-degree zigzag tunnel fitted around a planned flight: legs o
 GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx(o, 13), gap = Math.max(o.gap ?? room(7, 5), Math.min(H - 3, (o.gap ?? room(7, 5)) + (o.noWiden ? 0 : WIDEN_WAVE(o.tier0 ?? d) + SPEED_W(o.speed)))), q0 = mix(0.35, 0.2), q1 = mix(0.65, 0.8);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4)
   const b0 = entry(0, H > 13 ? H - gap - 2 : Math.min(4, H - gap - 2));
-  let P = null; for (let k = 0; k < 12 && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false); }
+  // a mini stretch in a long wave (g093 / g139): from normal up in a piece of 6 s or more (o.mini true / false forces it);
+  // between the gravity pair's portals' ends when the piece has one, else its middle
+  const secs = W / COLS_PER_SEC / (+o.speed || 1), wantMini = o.mini != null ? !!o.mini : (o.tier0 ?? d) >= 0.3 && secs >= 6 && W >= 40;
+  // (two mini stretches past 10 s with no gravity pair, so no idea runs much over 4 s: the judge's long corridor)
+  const mspan = !wantMini ? null : (o.grav === false || !gravPair(W, 30)) ? (secs >= 10 ? [0.28, 0.43, 0.6, 0.75] : [0.4, 0.62]).map(f => W * f) : [W * 0.76, W * 0.88];
+  let P = null; for (let k = 0; k < 12 && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false, k < 9 ? mspan : null); }
   if (!P) return waveShape(o);
   const E = x => P.e[clamp(x, 0, P.e.length - 1)]; tunnel(G, W, E, gap, H - 1);
   for (const [c, r] of P.movers) G.put(c, r, "A");
@@ -982,7 +996,7 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx
 // per leg; then spikes on the flats the flight passes clear of (easy 35% of them, harder 85%). The plan is replayed by make().
 function hugWave(map, ys, TPC, d, R, o = {}) {
   const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (d <= 0.35 ? 1.3 - d : d <= 0.7 ? 0.95 - (d - 0.35) * 0.7 : d <= 1 ? 0.7 - (d - 0.7) * 0.6 : Math.max(0, 0.52 - (d - 1) * 1.3)) + WIDEN_WAVE(o.tier0 ?? d) / 2) * 30, wx = WALL_M(o.tier0 ?? d) - 8;   // + a row a side up to harder, half insane (WIDEN)
-  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = map[H - 1 - r][c]; if ("GNAD".includes(ch)) keep.set(c + "," + r, ch); }
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = map[H - 1 - r][c]; if ("GNADIS".includes(ch)) keep.set(c + "," + r, ch); }
   // rebuilt edge to edge (a kept strip at the ends left steps at the seam, "#\\.\\"); the ends only open up to the original
   // floor / roof there, so the way in and out stays as the join expects
   const C0 = 0, C1 = W; if (W < 12) return map;
@@ -3523,7 +3537,7 @@ function gateFill(map, mode) {
   if (mode === "ball" || mode === "spider") return map;
   if (mode === "dual") return map;   // a dual's G / N pairs are per half: a stack would cross into the other half (dual staircase died)
   const H = map.length, rows = map.map(l => l.split("")), at = (c, r) => r < 0 || r >= H ? null : rows[H - 1 - r][c];
-  for (let r = 0; r < H; r++) for (let c = 0; c < rows[0].length; c++) { const ch = at(c, r); if (ch !== "G" && ch !== "N") continue;
+  for (let r = 0; r < H; r++) for (let c = 0; c < rows[0].length; c++) { const ch = at(c, r); if (ch !== "G" && ch !== "N" && ch !== "I" && ch !== "S") continue;   // size portals too (the wave's mini stretch)
     if (at(c, r - 1) === ch || at(c, r + 1) === ch || at(c, r - 2) === ch || at(c, r + 2) === ch) continue;   // already a gate
     // ONE NORMAL PORTAL, STATIC (Evgeni 2026-11-30: "in the cube stairpath, lets make the portals normal size and not moving";
     // the whole open run used to be stretched, then typebuild made the stretched ones follow the player): the gate is the
@@ -3636,31 +3650,38 @@ function forceAll(key, r, LC2) {
 // the slides skip fewer presses; up to 4 rounds. r.slidesClosed = spikes kept, r.slidesLeft = presses still skippable that way.
 // node only (the page has no slides.js); typebuild's polish still runs after it on the solved seed.
 const SLIDE_OFF = { easy: 75, normal: 75, hard: 75, harder: 75, insane: 52, extreme: 40 };
-function blockSlide(map, q, minOff = 40, noEdge = false) {
+function blockSlide(map, q, minOff = 40, noEdge = false) { return blockSlides(map, q, minOff, noEdge, 1)[0] || null; }
+// every blocker that could close slide q, best first (2026-12-12, g135: closeSlides tried only the first and gave up when it broke
+// the plan, so 4 of 8 my-mwz1s7po pieces at insane / extreme kept slides with 34-131 cells of room off the route)
+function blockSlides(map, q, minOff = 40, noEdge = false, max = 6) {
   const H = map.length, cells = (q.cells || []).filter(([c, r, off]) => r >= 0 && r < H && map[H - 1 - r][c] === "." && (off == null || off >= minOff));
-  if (!cells.length) return null;
+  if (!cells.length) return [];
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" -- this put a hanging spike in mid
   // air): a cell with a block over it (hanging) or under it / the floor (standing) first, the middle one of those; with none,
   // the middle cell gets a one-block holder on its base side. tools/spikebase.js checks every level for the rest.
   const at = (c, r) => r < 0 ? "#" : r >= H ? "." : map[H - 1 - r][c], sol = ch => "#/\\7".includes(ch);
   const mount = ([c, r]) => at(c, r + 1) === "#" ? "v" : at(c, r - 1) === "#" ? "^" : null;   // a block, never a slope (Evgeni 2026-12-01: "a spike cannot be on a slope like this")
   const mid = cells[Math.floor(cells.length / 2)], held = cells.filter(m => mount(m)).sort((a, b) => Math.abs(a[0] - mid[0]) - Math.abs(b[0] - mid[0]));
-  const g = map.map(l => [...l]);
+  const out = [], seen = new Set(), add = (c, r, ch, hold) => { const k = c + "," + r; if (seen.has(k) || out.length >= max) return; seen.add(k);
+    const g = map.map(l => [...l]); g[H - 1 - r][c] = ch; if (hold) { const rb = ch === "v" ? r + 1 : r - 1; if (rb >= 0 && rb < H && at(c, rb) === ".") g[H - 1 - rb][c] = "#"; }
+    // pointing away from what holds it (GDLM 78's flappy had a hanging spike standing on the floor): same box, flipped
+    out.push(orientHazards(g.map(l => l.join(""))).map); };
   // ship: never on a cliff edge or by a slope (Evgeni 2026-12-01: "in ship corridors, we dont have spikdes on the edge of a
   // cliff"; sectiongen shipEdgeCells), and never a free spike with a holder (that holder is a new edge)
   if (noEdge) { const ok = m => { const t = map.map(l => [...l]); t[H - 1 - m[1]][m[0]] = mount(m); return !shipEdgeCells(t.map(l => l.join(""))).some(([c, r]) => c === m[0] && r === m[1]); };
-    const h2 = held.filter(ok);
+    for (const m of held.filter(ok)) add(m[0], m[1], mount(m));
     // (2026-12-05, g094: a ship's roof-riding slide often has no block cell to hang a spike from that is not a cliff edge or
     // by a slope; a small saw floating in the slide's way, the cells beside, over and under it empty, blocks it the way the mains' air saws do)
-    if (!h2.length) { const free = ([c, r]) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([dc, dr]) => c + dc >= 0 && c + dc < map[0].length && at(c + dc, r + dr) === ".");
-      const air = cells.filter(free).sort((a, b) => (b[2] || 0) - (a[2] || 0) || Math.abs(a[0] - mid[0]) - Math.abs(b[0] - mid[0]));
-      if (!air.length) return null; g[H - 1 - air[0][1]][air[0][0]] = "q"; return g.map(l => l.join("")); }
-    held.splice(0, held.length, ...h2); }
-  if (held.length) { const [c, r] = held[0]; g[H - 1 - r][c] = mount(held[0]); }
-  else { const [c, r] = mid, ch = q.input === "hold" ? "v" : "^", rb = ch === "v" ? r + 1 : r - 1;
-    g[H - 1 - r][c] = ch; if (rb >= 0 && rb < H && at(c, rb) === ".") g[H - 1 - rb][c] = "#"; }
-  // pointing away from what holds it (GDLM 78's flappy had a hanging spike standing on the floor): same box, flipped
-  return orientHazards(g.map(l => l.join(""))).map;
+    const free = ([c, r]) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([dc, dr]) => c + dc >= 0 && c + dc < map[0].length && at(c + dc, r + dr) === ".");
+    const air = cells.filter(free).sort((a, b) => (b[2] || 0) - (a[2] || 0) || Math.abs(a[0] - mid[0]) - Math.abs(b[0] - mid[0]));
+    // (spread along the slide: the farthest-off cell of each column first, so a saw that clips the route is followed by one further on)
+    const byCol = new Map(); for (const m of air) if (!byCol.has(m[0])) byCol.set(m[0], m);
+    const cols = [...byCol.values()].sort((a, b) => (b[2] || 0) - (a[2] || 0));
+    for (const m of cols) add(m[0], m[1], "q");
+    return out; }
+  for (const m of held) add(m[0], m[1], mount(m));
+  add(mid[0], mid[1], q.input === "hold" ? "v" : "^", true);
+  return out;
 }
 // a slide is looked for from every 0.1 s of the plan, not only its own presses (tools/slides.js o.every; GDLM 110 v3: the level's route
 // pressed elsewhere and found 4 ship / ufo slides the pieces never showed)
@@ -3690,11 +3711,18 @@ function closeSlides(key, r, LC2, tierName) {
   // slide; the best state seen wins, so blockers that ended nothing are dropped again
   let best = { map: r.map, path: r.path, lazy, n: 0 }, cur = { map: r.map, path: r.path };
   for (let round = 0; lazy && round < SLIDE_ROUNDS; round++) {
-    const q = sl.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship" || r.mode === "wave"); if (!m2) break;
-    const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, r, { map: m2 }), { every: 2 }); } finally { console.log = log; }
-    if (!c || !c.ok) break;
-    const r2 = Object.assign({}, r, { map: m2 }), sl2 = slidesOfPlan(r2); if (!sl2) break; const l2 = sl2.reduce((a, q) => a + q.skipped, 0);
-    if (l2 > lazy) break;
+    // each slide (most presses first) and each blocker for it (best first) until one keeps the plan and leaves no more skippable;
+    // one that lowers it wins at once, an equal one is kept only when nothing lowers it (2026-12-12, g135)
+    let got = null;
+    for (const q of sl.slice().sort((a, b) => b.skipped - a.skipped).slice(0, 2)) { for (const m2 of blockSlides(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship" || r.mode === "wave", 4)) {
+      const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, r, { map: m2 }), { every: 2 }); } finally { console.log = log; }
+      if (!c || !c.ok) continue;
+      const sl2 = slidesOfPlan(Object.assign({}, r, { map: m2 })); if (!sl2) continue; const l2 = sl2.reduce((a, q) => a + q.skipped, 0);
+      if (l2 > lazy) continue;
+      if (!got || l2 < got.l2) got = { m2, c, sl2, l2 }; if (l2 < lazy) break; }
+      if (got && got.l2 < lazy) break; }
+    if (!got) break;
+    const { m2, c, sl2, l2 } = got;
     cur = { map: m2, path: c.path && c.path.length ? c.path : cur.path }; sl = sl2; lazy = l2; n++;
     if (lazy < best.lazy) best = { map: cur.map, path: cur.path, lazy, n }; }
   r.map = best.map; r.path = best.path; n = best.n; lazy = best.lazy;
@@ -4363,7 +4391,7 @@ function coverRides(key, r, LC2) {
     if (left.bare >= q.bare) continue;
     r.map = t.m; r.path = path; r.rideCover = { roof: roof ? roofs.length : 0, floor: floor ? floors.length : 0 }; if (left.bare) r.bareRides = left.bare; else delete r.bareRides; return; }
   r.bareRides = q.bare; }
-module.exports = { closePrejumps, blockSlide, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { closePrejumps, blockSlide, blockSlides, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 // click-by-click section types (tools/stepgen.js) register themselves in GEN; node only (the page bundle does not carry them yet)
 if (typeof require === "function" && typeof module !== "undefined" && module.exports && !(typeof window !== "undefined")) { try { require("./stepgen.js"); } catch (e) { if (process.env.STEPDBG) console.error(e); } }
 

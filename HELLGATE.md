@@ -196,6 +196,17 @@ published to `link:hellgate90` (newest first, older versions kept, his marks in 
   press 58 ms (v9 108, not located yet), robot at 84.6 s touches a solid above the view for 0.21 s. Still: unfair floor
   block 135 (g125), busy wave 33 s / spider 47 s, screenFrame outlines over the play, 6 structure looks.
   Copies + sheets /mnt/project-files/handoff/gdlm110/v10/.
+- v11 (2026-12-11, main 18ee2c4 after PR 625 tier steering): cold `typebuild --run --jobs 4`. The first run hit the 2 h
+  background cap in the last beat-align pass (passes 2-4 never got the portals on the beat: 0.76 -> 1.83 columns, g138); the
+  rerun from local/gencache + local/typebuild_checks + specs/110_hellgate_90.leads.json finished in 15 min. 95.4 s, 139 presses,
+  7 modes, full deco, clears, sight-readable (0 prejumps; v10 1), no unfair spot (g125's floor gone), tightest 108 ms (v10 58),
+  Layout 5.0 (v10 5.7: transitions 0, clarity 4, balance 3.6), taste 80, Insane. Open: wave 13.3 s / ship 9.9 s one corridor
+  (g093, wave corridors 3 rows at normal: g139), ball free presses 400 ms (g119), spider tight presses 125-129 ms (g117) and a
+  2-tap burst 88 ms at 41.2 s (g137), unseen band roof / floor in the balls at 25.9 / 91.8 s, robot 1.2-1.3 s gaps, 2.8 s with no
+  press at the end, walked cube -> ball portal at 13.5 s (normal tier: allowed by g095), deco geometry LONG 402 / WEDGED 6.
+  Would-be patches 5 (deadend 2, portalflat 1, lastclick 2). Copies + logs + deco sheets /mnt/project-files/handoff/gdlm110/v11/;
+  on `link:hellgate90` as the top entry (gameplay only, deco stripped; route checked the same). Gotcha: give a cold build of this
+  brief Bash's longest background timeout (7200000) and, if it is cut, rerun: the caches make it ~15 min.
 Open PRs waiting on his "merge N": 590 (pure brief), 591 (static robot portals), 597 (v3-v5 levels, includes 590 + 591).
 Rebuild plan: after the generator thread lands fixes, merge main into the branch, then
 `GDLM_HEAVY_PRIORITY=high node tools/typebuild.js briefs/110_hellgate_90.types.json --run --jobs 4` (wait in-turn), then

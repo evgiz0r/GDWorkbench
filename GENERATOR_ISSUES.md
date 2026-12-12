@@ -31,17 +31,17 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 
 <!-- RANK -->
 ```
- 1. [play-test] lazy slide -- 18: 6 report(s) (g094-ph1, g099-55b, g116-k7n, g122-j63, g124-a6o, g135-nv9), 4 not fixed at the source; GDLM 110 hellgate 90, GDLM 110 hellgate 90 v2, GDLM 110 hellgate 90 v3, GDLM T4 join test (110 v4 sections), GDLM 110 hellgate 90 v6, GDLM 111
- 2. [play-test] empty space -- 17: 5 report(s) (g062-1np, g067-25u, g070-rz8, g071-m3t, g073-u0r), 4 not fixed at the source; all generated, layout lab 10 (strairpath + spider), layout lab 2, layout lab 4
+ 1. [play-test] empty space -- 21: 6 report(s) (g062-1np, g067-25u, g070-rz8, g071-m3t, g073-u0r, g149-jq3), 5 not fixed at the source; all generated, layout lab 10 (strairpath + spider), layout lab 2, layout lab 4, GDLM 111 v3
+ 2. [play-test] lazy slide -- 18: 6 report(s) (g094-ph1, g099-55b, g116-k7n, g122-j63, g124-a6o, g135-nv9), 4 not fixed at the source; GDLM 110 hellgate 90, GDLM 110 hellgate 90 v2, GDLM 110 hellgate 90 v3, GDLM T4 join test (110 v4 sections), GDLM 110 hellgate 90 v6, GDLM 111
  3. [play-test] free timing -- 13: 4 report(s) (g065-kkm, g069-3rd, g072-t2h, g074-p42), 3 not fixed at the source; layout lab 10 (strairpath + spider), layout lab 2 (strairpath + wave + strairpath), layout lab 4 (ball + spider corridors + orb gameplay), layout lab (any)
  4. [patch] patched blocks -- 10: 136 time(s), 509 in all; my-mwz1637w 220, my-mwz1s7po 157, flappy 33, my-mwzejbmf 28, fly 18, wave 17, my-mwz8kaem 10, ball 7, closecube 6, staircase 6, my-mwz1890c 4, my-mwz7nxue 3
  5. [patch] patched hazards -- 10: 162 time(s), 235 in all; my-mwz1s7po 48, wave 48, flappy 33, ball 31, my-mwzejbmf 29, fly 12, my-mwz7nxue 10, my-mwz1637w 8, staircase 7, my-mwz2haf0 6, my-mwz8kaem 3
  6. [reroll] patched blocks -- 10: 21 time(s), 95 in all; my-mwz1637w 50, my-mwz1s7po 32, my-mwzejbmf 5, ball 2, flappy 2, my-mwz1890c 2, my-mwz7nxue 1, wave 1
- 7. [reroll] no way through -- 10: 27 time(s), 27 in all; flappy 9, my-mwzejbmf 6, wave 4, ball 3, my-mwz7nxue 3, my-mwz1s7po 1, my-mwz1637w 1
- 8. [need] needs lastclick -- 10: 58 time(s), 58 in all; my-mwz8kaem 14, my-mwz1s7po 10, flappy 10, ball 8, my-mwzejbmf 6, wave 6, my-mwz7nxue 2, my-mwz1637w 1, fly 1
- 9. [need] needs deadend -- 10: 38 time(s), 51 in all; my-mwzejbmf 12, my-mwz7nxue 9, my-mwz8kaem 9, my-mwz1s7po 6, my-mwz1637w 4, flappy 4, wave 3, closecube 2, ball 2
-10. [need] needs portalflat -- 10: 66 time(s), 84 in all; my-mwz8kaem 18, my-mwz1s7po 17, ball 17, my-mwzejbmf 11, my-mwz7nxue 5, wave 5, fly 5, flappy 4, my-mwz1637w 1, staircase 1
-11. [need] needs slides -- 10: 26 time(s), 48 in all; my-mwz1s7po 34, flappy 6, my-mwz8kaem 3, my-mwz7nxue 2, wave 1, ball 1, fly 1
+ 7. [reroll] no way through -- 10: 35 time(s), 35 in all; flappy 9, wave 6, my-mwzejbmf 6, ball 3, my-mwz7nxue 3, shipmoves 3, my-mwz8kaem 2, my-mwz1s7po 1, my-mwz1637w 1, closecube 1
+ 8. [need] needs lastclick -- 10: 65 time(s), 65 in all; my-mwz8kaem 15, flappy 13, my-mwz1s7po 10, ball 8, my-mwzejbmf 7, wave 6, my-mwz7nxue 4, my-mwz1637w 1, fly 1
+ 9. [need] needs deadend -- 10: 43 time(s), 56 in all; my-mwzejbmf 12, my-mwz8kaem 11, my-mwz7nxue 10, my-mwz1s7po 6, flappy 5, my-mwz1637w 4, wave 4, closecube 2, ball 2
+10. [need] needs portalflat -- 10: 71 time(s), 92 in all; my-mwz1s7po 19, my-mwz8kaem 19, ball 17, my-mwzejbmf 11, my-mwz7nxue 5, wave 5, fly 5, flappy 4, shipmoves 4, my-mwz1637w 1, staircase 1, my-mwz2haf0 1
+11. [need] needs slides -- 10: 30 time(s), 53 in all; my-mwz1s7po 35, flappy 6, fly 3, my-mwz8kaem 3, my-mwz7nxue 2, shipmoves 2, wave 1, ball 1
 12. [need] needs floating -- 10: 10 time(s), 37 in all; my-mwz1s7po 34, my-mwzejbmf 3
 13. [play-test] section balance -- 9: 3 report(s) (g015, g068-dyp, g131-not), 2 not fixed at the source; ThroughHell v5.15, layout lab (any combo), GDLM 110 hellgate 90 v9
 14. [reroll] join stuck -- 8.5: 17 time(s), 17 in all; my-mwzejbmf 9, my-mwz1s7po 3, my-mwz7nxue 2, flappy 2, ball 1
@@ -49,151 +49,165 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 16. [play-test] dead time -- 8: 2 report(s) (g041-ukr, g062-ych), 2 not fixed at the source; GDLM 101 hellgate regen, GDLM 103, GDLM 102
 17. [play-test] naked floor/roof -- 8: 2 report(s) (g061-oz1, g097-w64), 2 not fixed at the source; GDLM 103, GDLM 102, GDLM 110 hellgate 90
 18. [play-test] fake hazard -- 8: 2 report(s) (g080-idl, g082-bkn), 2 not fixed at the source; decobook snippet (th-p1), decobook snippet (th-p4, th-p2)
-19. [thrown] empty ends -- 7.8: 78% of 29111 seeds; my-mwz1s7po 77%, my-mwzejbmf 88%, wave 75%
-20. [thrown] low cps -- 7.2: 72% of 29111 seeds; my-mwz1s7po 89%, my-mwzejbmf 90%, my-mwz8kaem 91%
-21. [play-test] bare hazards -- 7: 2 report(s) (g001, g022-utm), 2 not fixed at the source; TowerOfSkill v13, TowerOfSkill v22
-22. [need] needs landskip -- 7: 10 time(s), 14 in all; my-mwz1637w 5, my-mwz8kaem 5, my-mwz7nxue 3, wave 1
-23. [play-test] hard ships -- 6: 3 report(s) (g008, g018, g017), 1 not fixed at the source; ThumperJumper v2, ThroughHell v5.17, TowerOfSkill preview ship
-24. [play-test] click too free -- 6: 6 report(s) (g050-cjx, g052-9co, g053-z2w, g054-xzi, g055-qzv, g056-uq1), 0 not fixed at the source; GDLM 101 hellgate regen
-25. [play-test] orb skip -- 6: 3 report(s) (g063-j3e, g064-gg8, g077-hcg), 1 not fixed at the source; all generated, layout lab 1 (robot platforms)
-26. [play-test] indicators -- 5: 2 report(s) (g004, g014), 1 not fixed at the source; ThroughHell v5.11
-27. [play-test] bare blocks -- 5: 2 report(s) (g019, g020), 1 not fixed at the source; ThroughHell v5.17
-28. [play-test] orbs -- 5: 2 report(s) (g079-wrd, g090-qtc), 1 not fixed at the source; layout lab, layout stats (tools/layoutstats.js)
-29. [play-test] transition grace -- 5: 2 report(s) (g121-7qy, g123-v9k), 1 not fixed at the source; GDLM 110 hellgate 90 v4, GDLM 110 hellgate 90 v6 (test rebuild)
-30. [play-test] prejump -- 5: 2 report(s) (g128-zna, g130-wqt), 1 not fixed at the source; GDLM 110 hellgate 90 v9
-31. [thrown] too easy -- 4.9: 49% of 29111 seeds; ball 83%, my-mwz8kaem 72%, my-mwzejbmf 50%
-32. [play-test] g027-qr3 -- 4: 1 report(s) (g027-qr3), 1 not fixed at the source; ThumperJumper v3.7
-33. [play-test] g028-zg8 -- 4: 1 report(s) (g028-zg8), 1 not fixed at the source; TowerOfSkill-GDWB
-34. [play-test] wave slide -- 4: 1 report(s) (g029-lph), 1 not fixed at the source; GDLM 100 clubstep
-35. [play-test] wave entry -- 4: 1 report(s) (g030-qqp), 1 not fixed at the source; GDLM 100 clubstep
-36. [play-test] long join -- 4: 1 report(s) (g032-gtv), 1 not fixed at the source; GDLM 100 clubstep
-37. [play-test] open / straight wave -- 4: 1 report(s) (g033-ep6), 1 not fixed at the source; GDLM 100 clubstep
-38. [play-test] weak ufo structure -- 4: 1 report(s) (g034-74l), 1 not fixed at the source; GDLM 100 clubstep
-39. [play-test] palette -- 4: 1 report(s) (g035-fwp), 1 not fixed at the source; GDLM 100 clubstep
-40. [play-test] dead join into a flying mode at another height -- 4: 1 report(s) (g037-mjc), 1 not fixed at the source; GDLM 101 hellgate regen
-41. [play-test] seam drops to the ground -- 4: 1 report(s) (g039-4mh), 1 not fixed at the source; Clubstep GDWB
-42. [play-test] follow portal into a ground mode -- 4: 1 report(s) (g040-hn3), 1 not fixed at the source; Clubstep GDWB
-43. [play-test] too-open flying corridor -- 4: 1 report(s) (g041-ojh), 1 not fixed at the source; Clubstep GDWB
-44. [play-test] no mini play -- 4: 1 report(s) (g043-a2i), 1 not fixed at the source; (design note)
-45. [play-test] holdable easy run-up into a portal -- 4: 1 report(s) (g049-kj9), 1 not fixed at the source; GDLM 101 hellgate regen
-46. [play-test] uniform short wave legs -- 4: 1 report(s) (g050-kkj), 1 not fixed at the source; GDLM 101 hellgate regen
-47. [play-test] robot jump skips onto a structure -- 4: 1 report(s) (g051-sr6), 1 not fixed at the source; GDLM 101 hellgate regen
-48. [play-test] reverse play -- 4: 1 report(s) (g063-12h), 1 not fixed at the source; GDLM 103
-49. [play-test] join holes -- 4: 1 report(s) (g064-16i), 1 not fixed at the source; GDLM 103
-50. [play-test] join marker -- 4: 1 report(s) (g065-9dz), 1 not fixed at the source; GDLM 103
-51. [play-test] free click -- 4: 1 report(s) (g078-9cx), 1 not fixed at the source; decobook snippet (th-p1)
-52. [play-test] hazard in structure -- 4: 1 report(s) (g079-ae1), 1 not fixed at the source; decobook snippet (th-p1)
-53. [play-test] too easy for the tier -- 4: 1 report(s) (g080-his), 1 not fixed at the source; layout lab 1 (basic staircase + spider corridors, extreme)
-54. [play-test] too easy -- 4: 1 report(s) (g082-0se), 1 not fixed at the source; layout lab
-55. [play-test] joints -- 4: 1 report(s) (g083-sbx), 1 not fixed at the source; decobook snippet (th-p4)
-56. [play-test] g087-35e -- 4: 1 report(s) (g087-35e), 1 not fixed at the source; layout lab 2 (basic staircase + spider corridors, extreme)
-57. [play-test] difficulty balance -- 4: 1 report(s) (g088-444), 1 not fixed at the source; layout stats (tools/layoutstats.js)
-58. [play-test] long corridor -- 4: 1 report(s) (g093-yv4), 1 not fixed at the source; GDLM 110 hellgate 90
-59. [play-test] transitions -- 4: 1 report(s) (g098-y5c), 1 not fixed at the source; GDLM 110 hellgate 90 v2
-60. [play-test] g100-zpu -- 4: 1 report(s) (g100-zpu), 1 not fixed at the source; GDLM 110 hellgate 90 v2
-61. [play-test] g101-ctl -- 4: 1 report(s) (g101-ctl), 1 not fixed at the source; GDLM 110 hellgate 90 v2
-62. [play-test] g102-z07 -- 4: 1 report(s) (g102-z07), 1 not fixed at the source; GDLM 110 hellgate 90 v2
-63. [play-test] g105-pgl -- 4: 1 report(s) (g105-pgl), 1 not fixed at the source; GDLM 110 hellgate 90 v2
-64. [play-test] g106-2hd -- 4: 1 report(s) (g106-2hd), 1 not fixed at the source; GDLM 110 hellgate 90 v2
-65. [play-test] g107-2vf -- 4: 1 report(s) (g107-2vf), 1 not fixed at the source; GDLM 110 hellgate 90 v2
-66. [play-test] g108-cof -- 4: 1 report(s) (g108-cof), 1 not fixed at the source; GDLM 110 hellgate 90 v2
-67. [play-test] g109-o48 -- 4: 1 report(s) (g109-o48), 1 not fixed at the source; GDLM 110 hellgate 90 v2
-68. [play-test] bland flight -- 4: 1 report(s) (g113-ngq), 1 not fixed at the source; GDLM 110 hellgate 90
-69. [play-test] no mini -- 4: 1 report(s) (g114-lg7), 1 not fixed at the source; GDLM 110 hellgate 90
-70. [play-test] moving portal -- 4: 1 report(s) (g115-qit), 1 not fixed at the source; GDLM 110 hellgate 90 v3
-71. [play-test] free press -- 4: 1 report(s) (g119-bd3), 1 not fixed at the source; GDLM 110 hellgate 90 v3
-72. [play-test] slide -- 4: 1 report(s) (g127-uod), 1 not fixed at the source; GDLM 110 hellgate 90 v7
-73. [play-test] join skips a piece idea -- 4: 1 report(s) (g128-f6g), 1 not fixed at the source; GDLM 111 tower of skill 5
-74. [play-test] g132-9az -- 4: 1 report(s) (g132-9az), 1 not fixed at the source; GDLM 110 hellgate 90 v10 try (main 47bf0fd)
-75. [play-test] g133-thy -- 4: 1 report(s) (g133-thy), 1 not fixed at the source; GDLM 110 hellgate 90 v10 try (main 47bf0fd)
-76. [play-test] g134-h08 -- 4: 1 report(s) (g134-h08), 1 not fixed at the source; GDLM 110 hellgate 90 v10 (main 183e8c6)
-77. [play-test] g135-31l -- 4: 1 report(s) (g135-31l), 1 not fixed at the source; GDLM 110 hellgate 90 v10 (main 183e8c6)
-78. [play-test] g134-rvf -- 4: 1 report(s) (g134-rvf), 1 not fixed at the source; layoutstats 2026-12-08
-79. [play-test] g135-ynl -- 4: 1 report(s) (g135-ynl), 1 not fixed at the source; layoutstats 2026-12-08
-80. [play-test] portal in the path -- 4: 1 report(s) (g136-xiu), 1 not fixed at the source; all generated
-81. [thrown] sparse -- 3.1: 31% of 29111 seeds; my-mwz1s7po 60%, my-mwz8kaem 52%, my-mwzejbmf 43%
-82. [play-test] patch blocks -- 3: 1 report(s) (g007), 1 not fixed at the source; short Hellgate copy
-83. [play-test] corridor room -- 3: 3 report(s) (g021-3ck, g023-z7a, g024-y30), 0 not fixed at the source; Hellgate v5.17, tower / Hellgate (after the corridor change)
-84. [play-test] skippable orb -- 3: 3 report(s) (g058-i61, g059-0e6, g060-njs), 0 not fixed at the source; GDLM orb clicks lab
-85. [play-test] band floor -- 3: 3 report(s) (g061-tti, g115-r2d, g120-gwd), 0 not fixed at the source; GDLM 103 hellgate full, GDLM 110 hellgate 90 v3, GDLM 110 hellgate 90 v4
-86. [play-test] g134-lc7 -- 3: 1 report(s) (g134-lc7), 1 not fixed at the source; GDLM 111
-87. [play-test] off-grid blocks -- 2: 2 report(s) (g003, g016), 0 not fixed at the source; ThroughHell (Hellgate), ThroughHell v5.16 build
-88. [play-test] empty transitions -- 2: 1 report(s) (g006), 1 not fixed at the source; TowerOfSkill v19
-89. [play-test] ending -- 2: 2 report(s) (g013, g045-4bw), 0 not fixed at the source; ThroughHell v5.13, GDLM 101 hellgate regen
-90. [play-test] tight press -- 2: 2 report(s) (g117-94h, g126-s8w), 0 not fixed at the source; GDLM 110 hellgate 90 v3, GDLM 110 hellgate 90 v7
-91. [need] needs drops -- 2: 4 time(s), 4 in all; ball 2, my-mwzejbmf 1, my-mwz1637w 1
-92. [thrown] seam out -- 1.6: 16% of 29111 seeds; wave 26%, my-mwz7nxue 32%, my-mwzejbmf 18%
-93. [thrown] tight -- 1.1: 11% of 29111 seeds; my-mwz1s7po 22%, fly 50%, my-mwz1637w 14%
-94. [play-test] black slots -- 1: 1 report(s) (g002), 0 not fixed at the source; ThumperJumper v3.3
-95. [play-test] end sign -- 1: 1 report(s) (g005), 0 not fixed at the source; ThroughHell v5.13
-96. [play-test] spikes on slopes -- 1: 1 report(s) (g009), 0 not fixed at the source; ThumperJumper
-97. [play-test] seams -- 1: 1 report(s) (g010), 0 not fixed at the source; 
-98. [play-test] respawn run-in -- 1: 1 report(s) (g011), 0 not fixed at the source; TowerOfSkill v21
-99. [play-test] fly corridor room -- 1: 1 report(s) (g012), 0 not fixed at the source; TowerOfSkill v21
-100. [play-test] g021-i47 -- 1: 1 report(s) (g021-i47), 0 not fixed at the source; TowerOfSkill
-101. [play-test] speed -- 1: 1 report(s) (g022-dxa), 0 not fixed at the source; ThumperJumper
-102. [play-test] g025-wgc -- 1: 1 report(s) (g025-wgc), 0 not fixed at the source; TowerOfSkill v23
-103. [play-test] g026-tgd -- 1: 1 report(s) (g026-tgd), 0 not fixed at the source; TowerOfSkill v23
-104. [play-test] section change after the music -- 1: 1 report(s) (g036-qg9), 0 not fixed at the source; ThroughHell GDWB v5.19
-105. [play-test] start ramp over the play -- 1: 1 report(s) (g038-5yv), 0 not fixed at the source; GDLM 101 hellgate regen
-106. [play-test] portal covered by blocks -- 1: 1 report(s) (g039-s8t), 0 not fixed at the source; GDLM 101 hellgate regen
-107. [play-test] saw inside a structure -- 1: 1 report(s) (g040-nk9), 0 not fixed at the source; GDLM 101 hellgate regen
-108. [play-test] holes in structures -- 1: 1 report(s) (g042-nep), 0 not fixed at the source; GDLM 101 hellgate regen
-109. [play-test] short gravity flip -- 1: 1 report(s) (g043-s09), 0 not fixed at the source; GDLM 101 hellgate regen
-110. [play-test] wave too open -- 1: 1 report(s) (g044-u9v), 0 not fixed at the source; GDLM 101 hellgate regen
-111. [play-test] slide-safe ground unreadable -- 1: 1 report(s) (g046-zsg), 0 not fixed at the source; GDLM 101 hellgate regen
-112. [play-test] hazard scatter -- 1: 1 report(s) (g047-54h), 0 not fixed at the source; GDLM 101 hellgate regen
-113. [play-test] late presses in the route -- 1: 1 report(s) (g048-ly3), 0 not fixed at the source; GDLM 101 hellgate regen
-114. [play-test] saw-only flying corridor -- 1: 1 report(s) (g038-7sz), 0 not fixed at the source; Clubstep GDWB
-115. [play-test] viewer camera / no route -- 1: 1 report(s) (g038-542), 0 not fixed at the source; GDLM 102 tower regen
-116. [play-test] no orb play -- 1: 1 report(s) (g042-3bd), 0 not fixed at the source; Clubstep GDWB
-117. [play-test] portal reached with no press -- 1: 1 report(s) (g049-nmr), 0 not fixed at the source; GDLM 101 hellgate regen
-118. [play-test] wave legs all short -- 1: 1 report(s) (g051-x70), 0 not fixed at the source; GDLM 101 hellgate regen
-119. [play-test] useless orb -- 1: 1 report(s) (g057-bye), 0 not fixed at the source; GDLM orb clicks lab
-120. [play-test] reverse play harder than its tier -- 1: 1 report(s) (g038-7rm), 0 not fixed at the source; mains (Dry Out, Cant Let Go)
-121. [play-test] hazard overlap -- 1: 1 report(s) (g066-vqj), 0 not fixed at the source; layout lab 10 (strairpath + spider)
-122. [play-test] tier balance -- 1: 1 report(s) (g075-pj1), 0 not fixed at the source; layout lab (any)
-123. [play-test] bare ride -- 1: 1 report(s) (g076-fr1), 0 not fixed at the source; layout lab 1 (flying on the grounds + robot platforms)
-124. [play-test] hazard look -- 1: 1 report(s) (g081-5il), 0 not fixed at the source; decobook snippet (th-p1)
-125. [play-test] way in -- 1: 1 report(s) (g078-5tp), 0 not fixed at the source; layout lab
-126. [play-test] deco artifacts -- 1: 1 report(s) (g084-dq9), 0 not fixed at the source; decobook snippet (th-p5, th-p11)
-127. [play-test] block look -- 1: 1 report(s) (g085-0vg), 0 not fixed at the source; decobook snippet (th-p5)
-128. [play-test] endings -- 1: 1 report(s) (g086-f8b), 0 not fixed at the source; decobook snippet (th-p4)
-129. [play-test] joins -- 1: 1 report(s) (g089-p76), 0 not fixed at the source; layout stats (tools/layoutstats.js)
-130. [play-test] portal -- 1: 1 report(s) (g091-505), 0 not fixed at the source; layout stats sample, extreme run 0 (ufo entry)
-131. [play-test] walked portal -- 1: 1 report(s) (g095-842), 0 not fixed at the source; GDLM 110 hellgate 90
-132. [play-test] gravity -- 1: 1 report(s) (g096-bz1), 0 not fixed at the source; GDLM 110 hellgate 90
-133. [play-test] g103-wjg -- 1: 1 report(s) (g103-wjg), 0 not fixed at the source; GDLM 110 hellgate 90 v2
-134. [play-test] g104-rgn -- 1: 1 report(s) (g104-rgn), 0 not fixed at the source; GDLM 110 hellgate 90 v2
-135. [play-test] g110-uns -- 1: 1 report(s) (g110-uns), 0 not fixed at the source; GDLM 110 hellgate 90 v2
-136. [play-test] g111-gmd -- 1: 1 report(s) (g111-gmd), 0 not fixed at the source; GDLM 110 hellgate 90 v2
-137. [play-test] uneven timing -- 1: 1 report(s) (g112-twv), 0 not fixed at the source; GDLM 110 hellgate 90 v2, GDLM 105 Random Tower
-138. [play-test] empty end -- 1: 1 report(s) (g118-6f3), 0 not fixed at the source; GDLM 110 hellgate 90 v3
-139. [play-test] g124-rkb -- 1: 1 report(s) (g124-rkb), 0 not fixed at the source; GDLM 110 hellgate 90 v5
-140. [play-test] join -- 1: 1 report(s) (g125-ke8), 0 not fixed at the source; GDLM 110 hellgate 90 v7
-141. [play-test] floating spike -- 1: 1 report(s) (g129-vf2), 0 not fixed at the source; GDLM 110 hellgate 90 v9
-142. [play-test] g132-s9o -- 1: 1 report(s) (g132-s9o), 0 not fixed at the source; GDLM 110
-143. [play-test] g133-fif -- 1: 1 report(s) (g133-fif), 0 not fixed at the source; GDLM 110
-144. [thrown] seam in -- 0.8: 8% of 29111 seeds; my-mwzejbmf 16%, wave 13%, my-mwz7nxue 15%
-145. [thrown] flies around -- 0.7: 7% of 29111 seeds; my-mwzejbmf 30%, opencube 51%, wave 4%
-146. [thrown] top hug -- 0.6: 6% of 29111 seeds; wave 22%, flappy 14%, fly 20%
-147. [thrown] needs deadend -- 0.5: 5% of 29111 seeds; flappy 17%, my-mwz7nxue 15%, my-mwzejbmf 9%
-148. [thrown] lazy slide -- 0.5: 5% of 29111 seeds; my-mwz1s7po 21%, fly 57%, flappy 2%
-149. [thrown] needs floating -- 0.5: 5% of 29111 seeds; my-mwz1s7po 34%, flappy 3%, opencube 2%
-150. [thrown] flat flight -- 0.4: 4% of 29111 seeds; fly 44%, flappy 16%, my-mwz1s7po 6%
-151. [thrown] floor ride -- 0.4: 4% of 29111 seeds; my-mwz1s7po 14%, flappy 18%, fly 2%
-152. [thrown] facing spikes -- 0.3: 3% of 29111 seeds; my-mwz1637w 10%, my-mwz7nxue 9%, ball 7%
-153. [thrown] slide blocked -- 0.3: 3% of 29111 seeds; my-mwz1s7po 10%, fly 19%, flappy 5%
-154. [thrown] narrow corridor -- 0.2: 2% of 29111 seeds; wave 20%
-155. [thrown] needs drops -- 0.1: 1% of 29111 seeds; my-mwz1637w 6%, my-mwzejbmf 1%, staircase 0%
-156. [thrown] needs landskip -- 0.1: 1% of 29111 seeds; my-mwz1637w 11%, closecube 1%, staircase 1%
-157. [thrown] needs portalflat -- 0.1: 1% of 29111 seeds; my-mwz1s7po 5%, my-mwzejbmf 3%, my-mwz8kaem 2%
-158. [thrown] too hard -- 0.1: 1% of 29111 seeds; my-mwz1s7po 5%
-159. [thrown] fail -- 0: 0% of 29111 seeds; my-mwz1s7po 2%, my-mwz1637w 1%, wave 0%
-160. [thrown] spam -- 0: 0% of 29111 seeds; flappy 3%, fly 2%, wave 0%
-161. [thrown] empty corridor -- 0: 0% of 29111 seeds; fly 0%
+19. [play-test] flat flight -- 8: 2 report(s) (g137-m2p, g140-52r), 2 not fixed at the source; GDLM 113 v1 (RainbowRoad)
+20. [play-test] awkward bumps -- 8: 2 report(s) (g141-wp5, g142-p0a), 2 not fixed at the source; GDLM 113 v1 (RainbowRoad)
+21. [thrown] empty ends -- 7.5: 75% of 32120 seeds; my-mwz1s7po 77%, my-mwzejbmf 80%, wave 71%
+22. [need] needs landskip -- 7.5: 11 time(s), 15 in all; my-mwz1637w 5, my-mwz8kaem 5, my-mwz7nxue 3, wave 1, flappy 1
+23. [thrown] low cps -- 7.2: 72% of 32120 seeds; my-mwz1s7po 90%, my-mwzejbmf 91%, my-mwz8kaem 90%
+24. [play-test] bare hazards -- 7: 2 report(s) (g001, g022-utm), 2 not fixed at the source; TowerOfSkill v13, TowerOfSkill v22
+25. [play-test] hard ships -- 6: 3 report(s) (g008, g018, g017), 1 not fixed at the source; ThumperJumper v2, ThroughHell v5.17, TowerOfSkill preview ship
+26. [play-test] click too free -- 6: 6 report(s) (g050-cjx, g052-9co, g053-z2w, g054-xzi, g055-qzv, g056-uq1), 0 not fixed at the source; GDLM 101 hellgate regen
+27. [play-test] orb skip -- 6: 3 report(s) (g063-j3e, g064-gg8, g077-hcg), 1 not fixed at the source; all generated, layout lab 1 (robot platforms)
+28. [play-test] tight press -- 6: 3 report(s) (g117-94h, g126-s8w, g145-fl4), 1 not fixed at the source; GDLM 110 hellgate 90 v3, GDLM 110 hellgate 90 v7, GDLM 113 v1 (RainbowRoad)
+29. [play-test] indicators -- 5: 2 report(s) (g004, g014), 1 not fixed at the source; ThroughHell v5.11
+30. [play-test] bare blocks -- 5: 2 report(s) (g019, g020), 1 not fixed at the source; ThroughHell v5.17
+31. [play-test] orbs -- 5: 2 report(s) (g079-wrd, g090-qtc), 1 not fixed at the source; layout lab, layout stats (tools/layoutstats.js)
+32. [play-test] long corridor -- 5: 2 report(s) (g093-yv4, g139-xpd), 1 not fixed at the source; GDLM 110 hellgate 90, GDLM 110 hellgate 90 v11
+33. [play-test] transition grace -- 5: 2 report(s) (g121-7qy, g123-v9k), 1 not fixed at the source; GDLM 110 hellgate 90 v4, GDLM 110 hellgate 90 v6 (test rebuild)
+34. [play-test] prejump -- 5: 2 report(s) (g128-zna, g130-wqt), 1 not fixed at the source; GDLM 110 hellgate 90 v9
+35. [thrown] too easy -- 5: 50% of 32120 seeds; my-mwz8kaem 74%, ball 83%, my-mwzejbmf 50%
+36. [play-test] g027-qr3 -- 4: 1 report(s) (g027-qr3), 1 not fixed at the source; ThumperJumper v3.7
+37. [play-test] g028-zg8 -- 4: 1 report(s) (g028-zg8), 1 not fixed at the source; TowerOfSkill-GDWB
+38. [play-test] wave slide -- 4: 1 report(s) (g029-lph), 1 not fixed at the source; GDLM 100 clubstep
+39. [play-test] wave entry -- 4: 1 report(s) (g030-qqp), 1 not fixed at the source; GDLM 100 clubstep
+40. [play-test] long join -- 4: 1 report(s) (g032-gtv), 1 not fixed at the source; GDLM 100 clubstep
+41. [play-test] open / straight wave -- 4: 1 report(s) (g033-ep6), 1 not fixed at the source; GDLM 100 clubstep
+42. [play-test] weak ufo structure -- 4: 1 report(s) (g034-74l), 1 not fixed at the source; GDLM 100 clubstep
+43. [play-test] palette -- 4: 1 report(s) (g035-fwp), 1 not fixed at the source; GDLM 100 clubstep
+44. [play-test] dead join into a flying mode at another height -- 4: 1 report(s) (g037-mjc), 1 not fixed at the source; GDLM 101 hellgate regen
+45. [play-test] seam drops to the ground -- 4: 1 report(s) (g039-4mh), 1 not fixed at the source; Clubstep GDWB
+46. [play-test] follow portal into a ground mode -- 4: 1 report(s) (g040-hn3), 1 not fixed at the source; Clubstep GDWB
+47. [play-test] too-open flying corridor -- 4: 1 report(s) (g041-ojh), 1 not fixed at the source; Clubstep GDWB
+48. [play-test] no mini play -- 4: 1 report(s) (g043-a2i), 1 not fixed at the source; (design note)
+49. [play-test] holdable easy run-up into a portal -- 4: 1 report(s) (g049-kj9), 1 not fixed at the source; GDLM 101 hellgate regen
+50. [play-test] uniform short wave legs -- 4: 1 report(s) (g050-kkj), 1 not fixed at the source; GDLM 101 hellgate regen
+51. [play-test] robot jump skips onto a structure -- 4: 1 report(s) (g051-sr6), 1 not fixed at the source; GDLM 101 hellgate regen
+52. [play-test] reverse play -- 4: 1 report(s) (g063-12h), 1 not fixed at the source; GDLM 103
+53. [play-test] join holes -- 4: 1 report(s) (g064-16i), 1 not fixed at the source; GDLM 103
+54. [play-test] join marker -- 4: 1 report(s) (g065-9dz), 1 not fixed at the source; GDLM 103
+55. [play-test] free click -- 4: 1 report(s) (g078-9cx), 1 not fixed at the source; decobook snippet (th-p1)
+56. [play-test] hazard in structure -- 4: 1 report(s) (g079-ae1), 1 not fixed at the source; decobook snippet (th-p1)
+57. [play-test] too easy for the tier -- 4: 1 report(s) (g080-his), 1 not fixed at the source; layout lab 1 (basic staircase + spider corridors, extreme)
+58. [play-test] too easy -- 4: 1 report(s) (g082-0se), 1 not fixed at the source; layout lab
+59. [play-test] joints -- 4: 1 report(s) (g083-sbx), 1 not fixed at the source; decobook snippet (th-p4)
+60. [play-test] g087-35e -- 4: 1 report(s) (g087-35e), 1 not fixed at the source; layout lab 2 (basic staircase + spider corridors, extreme)
+61. [play-test] difficulty balance -- 4: 1 report(s) (g088-444), 1 not fixed at the source; layout stats (tools/layoutstats.js)
+62. [play-test] transitions -- 4: 1 report(s) (g098-y5c), 1 not fixed at the source; GDLM 110 hellgate 90 v2
+63. [play-test] g100-zpu -- 4: 1 report(s) (g100-zpu), 1 not fixed at the source; GDLM 110 hellgate 90 v2
+64. [play-test] g101-ctl -- 4: 1 report(s) (g101-ctl), 1 not fixed at the source; GDLM 110 hellgate 90 v2
+65. [play-test] g102-z07 -- 4: 1 report(s) (g102-z07), 1 not fixed at the source; GDLM 110 hellgate 90 v2
+66. [play-test] g105-pgl -- 4: 1 report(s) (g105-pgl), 1 not fixed at the source; GDLM 110 hellgate 90 v2
+67. [play-test] g106-2hd -- 4: 1 report(s) (g106-2hd), 1 not fixed at the source; GDLM 110 hellgate 90 v2
+68. [play-test] g107-2vf -- 4: 1 report(s) (g107-2vf), 1 not fixed at the source; GDLM 110 hellgate 90 v2
+69. [play-test] g108-cof -- 4: 1 report(s) (g108-cof), 1 not fixed at the source; GDLM 110 hellgate 90 v2
+70. [play-test] g109-o48 -- 4: 1 report(s) (g109-o48), 1 not fixed at the source; GDLM 110 hellgate 90 v2
+71. [play-test] bland flight -- 4: 1 report(s) (g113-ngq), 1 not fixed at the source; GDLM 110 hellgate 90
+72. [play-test] no mini -- 4: 1 report(s) (g114-lg7), 1 not fixed at the source; GDLM 110 hellgate 90
+73. [play-test] moving portal -- 4: 1 report(s) (g115-qit), 1 not fixed at the source; GDLM 110 hellgate 90 v3
+74. [play-test] free press -- 4: 1 report(s) (g119-bd3), 1 not fixed at the source; GDLM 110 hellgate 90 v3
+75. [play-test] slide -- 4: 1 report(s) (g127-uod), 1 not fixed at the source; GDLM 110 hellgate 90 v7
+76. [play-test] join skips a piece idea -- 4: 1 report(s) (g128-f6g), 1 not fixed at the source; GDLM 111 tower of skill 5
+77. [play-test] g132-9az -- 4: 1 report(s) (g132-9az), 1 not fixed at the source; GDLM 110 hellgate 90 v10 try (main 47bf0fd)
+78. [play-test] g133-thy -- 4: 1 report(s) (g133-thy), 1 not fixed at the source; GDLM 110 hellgate 90 v10 try (main 47bf0fd)
+79. [play-test] g134-h08 -- 4: 1 report(s) (g134-h08), 1 not fixed at the source; GDLM 110 hellgate 90 v10 (main 183e8c6)
+80. [play-test] g135-31l -- 4: 1 report(s) (g135-31l), 1 not fixed at the source; GDLM 110 hellgate 90 v10 (main 183e8c6)
+81. [play-test] g134-rvf -- 4: 1 report(s) (g134-rvf), 1 not fixed at the source; layoutstats 2026-12-08
+82. [play-test] g135-ynl -- 4: 1 report(s) (g135-ynl), 1 not fixed at the source; layoutstats 2026-12-08
+83. [play-test] portal in the path -- 4: 1 report(s) (g136-xiu), 1 not fixed at the source; all generated
+84. [play-test] escape -- 4: 1 report(s) (g136-hc7), 1 not fixed at the source; GDLM 111
+85. [play-test] orb sightread -- 4: 1 report(s) (g138-h1g), 1 not fixed at the source; GDLM 113 v1 (RainbowRoad)
+86. [play-test] spike after slope -- 4: 1 report(s) (g139-2h6), 1 not fixed at the source; GDLM 113 v1 (RainbowRoad)
+87. [play-test] top hug -- 4: 1 report(s) (g143-5w2), 1 not fixed at the source; GDLM 113 v1 (RainbowRoad)
+88. [play-test] indicator placement -- 4: 1 report(s) (g144-j4e), 1 not fixed at the source; GDLM 113 v1 (RainbowRoad)
+89. [play-test] blind jump -- 4: 1 report(s) (g146-e1l), 1 not fixed at the source; GDLM 113 v1 (RainbowRoad)
+90. [play-test] tap burst -- 4: 1 report(s) (g137-90h), 1 not fixed at the source; GDLM 110 hellgate 90 v11
+91. [play-test] build time -- 4: 1 report(s) (g138-b85), 1 not fixed at the source; GDLM 110 hellgate 90 v11
+92. [play-test] hazard right after a portal -- 4: 1 report(s) (g147-cun), 1 not fixed at the source; gdlm_113_rainbow_road
+93. [play-test] music sync -- 4: 1 report(s) (g148-d3l), 1 not fixed at the source; tests/sectiongen.js (main and PR 629 alike)
+94. [play-test] patch blocks -- 3: 1 report(s) (g007), 1 not fixed at the source; short Hellgate copy
+95. [play-test] corridor room -- 3: 3 report(s) (g021-3ck, g023-z7a, g024-y30), 0 not fixed at the source; Hellgate v5.17, tower / Hellgate (after the corridor change)
+96. [play-test] skippable orb -- 3: 3 report(s) (g058-i61, g059-0e6, g060-njs), 0 not fixed at the source; GDLM orb clicks lab
+97. [play-test] band floor -- 3: 3 report(s) (g061-tti, g115-r2d, g120-gwd), 0 not fixed at the source; GDLM 103 hellgate full, GDLM 110 hellgate 90 v3, GDLM 110 hellgate 90 v4
+98. [play-test] g134-lc7 -- 3: 1 report(s) (g134-lc7), 1 not fixed at the source; GDLM 111
+99. [thrown] sparse -- 3: 30% of 32120 seeds; my-mwz1s7po 60%, my-mwzejbmf 46%, my-mwz8kaem 46%
+100. [need] needs drops -- 2.5: 5 time(s), 5 in all; ball 2, my-mwzejbmf 1, my-mwz1637w 1, my-mwz7nxue 1
+101. [play-test] off-grid blocks -- 2: 2 report(s) (g003, g016), 0 not fixed at the source; ThroughHell (Hellgate), ThroughHell v5.16 build
+102. [play-test] empty transitions -- 2: 1 report(s) (g006), 1 not fixed at the source; TowerOfSkill v19
+103. [play-test] ending -- 2: 2 report(s) (g013, g045-4bw), 0 not fixed at the source; ThroughHell v5.13, GDLM 101 hellgate regen
+104. [thrown] seam out -- 1.6: 16% of 32120 seeds; wave 26%, my-mwz7nxue 31%, my-mwzejbmf 18%
+105. [thrown] tight -- 1.1: 11% of 32120 seeds; my-mwz1s7po 23%, fly 51%, my-mwzejbmf 13%
+106. [play-test] black slots -- 1: 1 report(s) (g002), 0 not fixed at the source; ThumperJumper v3.3
+107. [play-test] end sign -- 1: 1 report(s) (g005), 0 not fixed at the source; ThroughHell v5.13
+108. [play-test] spikes on slopes -- 1: 1 report(s) (g009), 0 not fixed at the source; ThumperJumper
+109. [play-test] seams -- 1: 1 report(s) (g010), 0 not fixed at the source; 
+110. [play-test] respawn run-in -- 1: 1 report(s) (g011), 0 not fixed at the source; TowerOfSkill v21
+111. [play-test] fly corridor room -- 1: 1 report(s) (g012), 0 not fixed at the source; TowerOfSkill v21
+112. [play-test] g021-i47 -- 1: 1 report(s) (g021-i47), 0 not fixed at the source; TowerOfSkill
+113. [play-test] speed -- 1: 1 report(s) (g022-dxa), 0 not fixed at the source; ThumperJumper
+114. [play-test] g025-wgc -- 1: 1 report(s) (g025-wgc), 0 not fixed at the source; TowerOfSkill v23
+115. [play-test] g026-tgd -- 1: 1 report(s) (g026-tgd), 0 not fixed at the source; TowerOfSkill v23
+116. [play-test] section change after the music -- 1: 1 report(s) (g036-qg9), 0 not fixed at the source; ThroughHell GDWB v5.19
+117. [play-test] start ramp over the play -- 1: 1 report(s) (g038-5yv), 0 not fixed at the source; GDLM 101 hellgate regen
+118. [play-test] portal covered by blocks -- 1: 1 report(s) (g039-s8t), 0 not fixed at the source; GDLM 101 hellgate regen
+119. [play-test] saw inside a structure -- 1: 1 report(s) (g040-nk9), 0 not fixed at the source; GDLM 101 hellgate regen
+120. [play-test] holes in structures -- 1: 1 report(s) (g042-nep), 0 not fixed at the source; GDLM 101 hellgate regen
+121. [play-test] short gravity flip -- 1: 1 report(s) (g043-s09), 0 not fixed at the source; GDLM 101 hellgate regen
+122. [play-test] wave too open -- 1: 1 report(s) (g044-u9v), 0 not fixed at the source; GDLM 101 hellgate regen
+123. [play-test] slide-safe ground unreadable -- 1: 1 report(s) (g046-zsg), 0 not fixed at the source; GDLM 101 hellgate regen
+124. [play-test] hazard scatter -- 1: 1 report(s) (g047-54h), 0 not fixed at the source; GDLM 101 hellgate regen
+125. [play-test] late presses in the route -- 1: 1 report(s) (g048-ly3), 0 not fixed at the source; GDLM 101 hellgate regen
+126. [play-test] saw-only flying corridor -- 1: 1 report(s) (g038-7sz), 0 not fixed at the source; Clubstep GDWB
+127. [play-test] viewer camera / no route -- 1: 1 report(s) (g038-542), 0 not fixed at the source; GDLM 102 tower regen
+128. [play-test] no orb play -- 1: 1 report(s) (g042-3bd), 0 not fixed at the source; Clubstep GDWB
+129. [play-test] portal reached with no press -- 1: 1 report(s) (g049-nmr), 0 not fixed at the source; GDLM 101 hellgate regen
+130. [play-test] wave legs all short -- 1: 1 report(s) (g051-x70), 0 not fixed at the source; GDLM 101 hellgate regen
+131. [play-test] useless orb -- 1: 1 report(s) (g057-bye), 0 not fixed at the source; GDLM orb clicks lab
+132. [play-test] reverse play harder than its tier -- 1: 1 report(s) (g038-7rm), 0 not fixed at the source; mains (Dry Out, Cant Let Go)
+133. [play-test] hazard overlap -- 1: 1 report(s) (g066-vqj), 0 not fixed at the source; layout lab 10 (strairpath + spider)
+134. [play-test] tier balance -- 1: 1 report(s) (g075-pj1), 0 not fixed at the source; layout lab (any)
+135. [play-test] bare ride -- 1: 1 report(s) (g076-fr1), 0 not fixed at the source; layout lab 1 (flying on the grounds + robot platforms)
+136. [play-test] hazard look -- 1: 1 report(s) (g081-5il), 0 not fixed at the source; decobook snippet (th-p1)
+137. [play-test] way in -- 1: 1 report(s) (g078-5tp), 0 not fixed at the source; layout lab
+138. [play-test] deco artifacts -- 1: 1 report(s) (g084-dq9), 0 not fixed at the source; decobook snippet (th-p5, th-p11)
+139. [play-test] block look -- 1: 1 report(s) (g085-0vg), 0 not fixed at the source; decobook snippet (th-p5)
+140. [play-test] endings -- 1: 1 report(s) (g086-f8b), 0 not fixed at the source; decobook snippet (th-p4)
+141. [play-test] joins -- 1: 1 report(s) (g089-p76), 0 not fixed at the source; layout stats (tools/layoutstats.js)
+142. [play-test] portal -- 1: 1 report(s) (g091-505), 0 not fixed at the source; layout stats sample, extreme run 0 (ufo entry)
+143. [play-test] walked portal -- 1: 1 report(s) (g095-842), 0 not fixed at the source; GDLM 110 hellgate 90
+144. [play-test] gravity -- 1: 1 report(s) (g096-bz1), 0 not fixed at the source; GDLM 110 hellgate 90
+145. [play-test] g103-wjg -- 1: 1 report(s) (g103-wjg), 0 not fixed at the source; GDLM 110 hellgate 90 v2
+146. [play-test] g104-rgn -- 1: 1 report(s) (g104-rgn), 0 not fixed at the source; GDLM 110 hellgate 90 v2
+147. [play-test] g110-uns -- 1: 1 report(s) (g110-uns), 0 not fixed at the source; GDLM 110 hellgate 90 v2
+148. [play-test] g111-gmd -- 1: 1 report(s) (g111-gmd), 0 not fixed at the source; GDLM 110 hellgate 90 v2
+149. [play-test] uneven timing -- 1: 1 report(s) (g112-twv), 0 not fixed at the source; GDLM 110 hellgate 90 v2, GDLM 105 Random Tower
+150. [play-test] empty end -- 1: 1 report(s) (g118-6f3), 0 not fixed at the source; GDLM 110 hellgate 90 v3
+151. [play-test] g124-rkb -- 1: 1 report(s) (g124-rkb), 0 not fixed at the source; GDLM 110 hellgate 90 v5
+152. [play-test] join -- 1: 1 report(s) (g125-ke8), 0 not fixed at the source; GDLM 110 hellgate 90 v7
+153. [play-test] floating spike -- 1: 1 report(s) (g129-vf2), 0 not fixed at the source; GDLM 110 hellgate 90 v9
+154. [play-test] g132-s9o -- 1: 1 report(s) (g132-s9o), 0 not fixed at the source; GDLM 110
+155. [play-test] g133-fif -- 1: 1 report(s) (g133-fif), 0 not fixed at the source; GDLM 110
+156. [play-test] g137-r9b -- 1: 1 report(s) (g137-r9b), 0 not fixed at the source; GDLM 111 rebuild 2026-12-11
+157. [play-test] g138-1e0 -- 1: 1 report(s) (g138-1e0), 0 not fixed at the source; GDLM 111 rebuild 2026-12-11
+158. [thrown] seam in -- 0.8: 8% of 32120 seeds; my-mwzejbmf 15%, wave 13%, my-mwz7nxue 14%
+159. [thrown] flies around -- 0.8: 8% of 32120 seeds; my-mwzejbmf 30%, opencube 52%, ball 6%
+160. [thrown] needs deadend -- 0.6: 6% of 32120 seeds; flappy 19%, my-mwz7nxue 16%, my-mwzejbmf 11%
+161. [thrown] lazy slide -- 0.5: 5% of 32120 seeds; my-mwz1s7po 21%, fly 53%, flappy 2%
+162. [thrown] needs floating -- 0.5: 5% of 32120 seeds; my-mwz1s7po 35%, flappy 4%, shipmoves 56%
+163. [thrown] top hug -- 0.5: 5% of 32120 seeds; wave 20%, flappy 14%, fly 19%
+164. [thrown] flat flight -- 0.4: 4% of 32120 seeds; flappy 18%, fly 41%, my-mwz1s7po 6%
+165. [thrown] floor ride -- 0.4: 4% of 32120 seeds; my-mwz1s7po 15%, flappy 19%, fly 3%
+166. [thrown] facing spikes -- 0.3: 3% of 32120 seeds; my-mwz1637w 9%, my-mwz7nxue 10%, ball 9%
+167. [thrown] slide blocked -- 0.3: 3% of 32120 seeds; my-mwz1s7po 10%, fly 20%, flappy 5%
+168. [thrown] narrow corridor -- 0.3: 3% of 32120 seeds; wave 26%, shipmoves 7%
+169. [thrown] needs portalflat -- 0.2: 2% of 32120 seeds; my-mwz1s7po 6%, shipmoves 95%, my-mwzejbmf 3%
+170. [thrown] needs drops -- 0.1: 1% of 32120 seeds; my-mwz1637w 6%, staircase 6%, my-mwzejbmf 1%
+171. [thrown] needs landskip -- 0.1: 1% of 32120 seeds; my-mwz1637w 13%, closecube 1%, staircase 2%
+172. [thrown] too hard -- 0.1: 1% of 32120 seeds; my-mwz1s7po 4%
+173. [thrown] fail -- 0: 0% of 32120 seeds; my-mwz1s7po 2%, my-mwz1637w 1%, fly 1%
+174. [thrown] spam -- 0: 0% of 32120 seeds; flappy 3%, fly 3%, wave 0%
+175. [thrown] empty corridor -- 0: 0% of 32120 seeds; shipmoves 13%, fly 0%
 ```
-(2026-12-09 10:32 UTC, `node tools/genissues.js write`)
+(2026-12-12 08:17 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)
@@ -1002,3 +1016,25 @@ stair path, 170.7 at the ball entry, 925.9 in the 2x ball) and a floating spike 
 - `GDLM_MOUNTED=0` switches PR 607's mounted rule off, like `GDLM_SAWPAD` / `GDLM_STAIREDGE`.
 - **Open:** the 2 human-route prejumps in s0 (a check of the human route inside closePrejumps), ball g130.
 - **Open (v10 build, 183e8c6, --section 0,6):** g134 robot s6 at 84.6 s / block 912 passes a solid above the view 0.21 s (likely the g133 portal row, ~3 rows higher); g135 tightest press 58 ms (v9 108 ms), not located. The 2 s0 prejumps above did not show in this build (0 in s0).
+
+## Tower v3 and Hellgate's long waves (2026-12-12)
+
+- **g138-1e0, tower floor 3 rides past 2 gravity portals: fixed in towergen.** Not the cube-ud piece: assemble() shifted each
+  object of a long tower by the floor band its y falls in, and a follow portal's lock-to-player trigger stands 2-3 rows above
+  its section's top, so it landed a whole room to the right (x 41565 for a portal at 31485): the portal never rode with the
+  player. Now a generated floor's objects keep their own floor's shift. GDLM 111 re-assembled from the same floors: 0 missed.
+- **g093, Hellgate waves one long corridor: mini stretches planned in the wave.** sectiongen wavePlan takes `miniSpan` (column
+  boundaries, on / off alternating): a mini portal (I) at a turn, the zigzag at twice the slope inside, a normal-size portal (S)
+  to leave, both on the planned path, placed and replayed like the gravity pair (gateFill, stretched portals via designthemes
+  portalRun, lib/planreplay.js). GEN.wave plans them from hard-ish tiers (tier >= 0.3) on waves of 6 s+: one stretch with a
+  gravity pair, two without on waves of 10 s+. Test sweep: 12 / 12 pieces (normal / hard / insane, 135 columns) clear with mini
+  in and out, 17-34 s each. judge.js "long corridor" now measures the longest run with no mini or gravity change inside a fly
+  stretch, so a varied 13 s wave is not one corridor.
+- **g135 step 1, slide closer:** closeSlides tries up to 4 blockers on each of the 2 biggest slides a round (`blockSlides`), not only
+  the first. my-mwz1s7po at insane / extreme, 4 seeds each: skippable presses 23 -> 18. What is left: slides whose path stays
+  within 1-2 rows of the route (every blocker that fits clips the route) and holds that run out past the piece's end (no cell
+  inside the piece is 40+ off the route); the fix there is in groundsPlan (rides that reach their side, spikes in the slide's way).
+- **Floor joins with no click (g149):** not the pieces (edgetail: heads / tails 0.2-0.56 s); typebuild joinPad. See the issue line.
+- **Open:** tower ship lazy slides (g135, my-mwz1s7po), floor-door joins 1.4-2.2 s with no click, Hellgate ship one corridor
+  (shipmoves is not in typebuild's ship menu yet), loose ball presses (g119), Hellgate's 2.8 s empty end.
+

@@ -1091,7 +1091,11 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // fallback put the gate 7 rows up on the ship's way in and the wall killed it; the portals follow the player anyway)
       const fb = { a: Math.max(run0.a, nr.a - 1), b: Math.min(run0.b, Math.max(nr.b, nr.a + 2)) };
       run0 = b - a >= 2 ? { a, b } : fb.b - fb.a >= 2 && (p.row == null || (p.row >= fb.a - 1 && p.row <= fb.b + 1)) ? fb : run0; }
-    const top = Math.max(H, run0.b + 4) + 2;
+    // A ROOM'S ROOF CAPS THE WALL (2026-12-11, GDLM 111 rebuild: the tower's floor 2 was thrown twice "too big for the room",
+    // 19-20 rows against the room's 18, though every section was 10-15 rows: a portal opening onto open air above has run0.b at
+    // the map's top, so the wall stood H + 5 rows): brief.maxRows = the room's height (towergen's GEN_ROWS) -- the room's own
+    // roof closes the column above it, so the wall needs to go no higher
+    const top = Math.min(brief.maxRows ? brief.maxRows - 1 : Infinity, Math.max(H, run0.b + 4) + 2);
     // arriving on the ground in a jumping mode (cube, robot; a ball cannot climb it): a one-block step under the portals, so it is taken in the air on
     // a jump, not walked into (the judge's "walked portal": official portals 93% taken on the move; Hellgate thread's run)
     // (3 rows open over the step are enough for a cube: the short Hellgate's cube -> ball wall had a ceiling 4 rows up and was walked into)

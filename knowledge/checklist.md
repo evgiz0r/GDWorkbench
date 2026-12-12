@@ -137,6 +137,8 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - [ ] **No corridor twice, none too long** (same review: "way too long corridor", "again same corridor", "same corridor
   x3"): a fly part is a few short ideas (gates, open stretch, a narrowing, a wall to follow), each 2-4 s; never the same
   corridor recipe twice in a level, even in another mode.
+  A wave of 6 s+ (hard up) gets a mini stretch planned inside (sectiongen wavePlan miniSpan); judge.js "long corridor"
+  counts a run between mini / gravity changes (2026-12-12).
 - [ ] **A long stretch gets a new idea halfway** ("bit too long without variety"): nothing runs over ~4 s with one kind
   of obstacle; the official levels add a twist (a new hazard, a height change, an orb) every few seconds.
 - [ ] **A jump must not do an orb's job** (Evgeni 2026-12-09, robot layout: "easily skippable with a jump"): a walk-off orb's landing is out of reach of any jump from the platform (robot: any hold) -- tools/stepgen.js shapeOrb blocks it (saw, or hanging spikes over the platform's end) or picks another landing. Not caught by a tool on built levels yet (orbneed.js drops presses, it does not swap the orb click for a jump).
