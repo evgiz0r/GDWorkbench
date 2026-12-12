@@ -93,6 +93,16 @@ Lab v3 (`node tools/recurselab.js`, defaults `--reveal 5 --dives 15,25,35,45 --f
 Open: his look at v3; the song (~1:00-2:00, a drop per jump); his layout (we keep the jump spots clear); a ship part?;
 the reverse / roof idea; GD checks (below), the shake and pulse show only in GD.
 
+## Lab v10 (12-12): his icon, the real cause of the "hitbox mismatch"
+
+The v8 probe frames, set beside the viewer at the same 22 ticks (/mnt/project-files/recursion/v8_gd_vs_sim.png): every
+drawn dream, avatar and window sits where the sim puts it. The one difference is GD drawing the REAL player, at full size,
+on the invisible full-scale play of the current dream, from the first jump to the end. 1612 (x-fired, bare) did not hide
+it -- nor did the tower lab's 1612 (GDLM 86 v3: "the cube ... all white during the countdown"). So the "hitboxes don't
+match" note was his own icon playing the hidden real layout while the drawn copy played the scaled one. v10 adds the
+options trigger's hide P1 (2899 key 162 = 1, and -1 at home with 1613; key read as "hide P1" in GLUNGUS's study, value
+ASSUMED like 165). Open: does 162 hide the icon in GD; does -1 bring it back; the white patch left of the frame at ~38 s.
+
 ## Lab v9 (12-12)
 v8's probe run on the laptop (cleared, 61 presses, 84 s): the climb in and out reads right, but the dreams ahead showed from the
 start as white windows with lime avatars in them. GD ignored the channel opacity 0 from the load colour triggers AND from the

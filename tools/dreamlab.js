@@ -288,7 +288,9 @@ function build() {
   };
   // the jumps in: the real player hides as it leaves the original (the avatar takes its place exactly), dream d freezes
   lin.forEach((L, d) => {
-    if (d === 0) { trig.push(o(1612, L.xp, 600)); avShow(L.xp, 0, 1); }
+    // v10: 1612 alone left his icon on screen in GD (v8 probe frames; the tower lab's 1612 too), so the options trigger's
+    // hide P1 (2899 key 162, ASSUMED from GLUNGUS's use: on 1, off -1 like 165) goes with it
+    if (d === 0) { trig.push(o(1612, L.xp, 600), o(2899, L.xp, 570, { 162: "1" })); avShow(L.xp, 0, 1); }
     layers(L.xp, d + 1, d + 1, 0.6);
     const xl = leap(L, avPos[d + 1].slice(), camAt(PR, FK(d)), FK(d), camAt(PR, FK(d + 1)), FK(d + 1));
     const [g0u, g0v] = gspot(d), [g1u, g1v] = gspot(d + 1);
@@ -323,7 +325,7 @@ function build() {
     layers(xl + 0.25 * V1, d - 1, d - 1, 0.6);
   });
   // home: once the original's view has slid back, the avatar is exactly where you are, and you are yourself again
-  { const xs = lout[D - 1].xl + (0.4 + PAN_OUT) * V1; trig.push(o(1613, xs, 600)); avShow(xs, 0, 0); }
+  { const xs = lout[D - 1].xl + (0.4 + PAN_OUT) * V1; trig.push(o(1613, xs, 600), o(2899, xs, 570, { 162: "-1" })); avShow(xs, 0, 0); }
   objs.push(o(1, LEN + 600, -300));
   objs.push(...trig);
   const level = writeLevel(objs, HDR);
@@ -341,7 +343,7 @@ function solveAndSave() {
     stations: [[0, 9.9, "start: dream 0, windows hidden"], [9.9, 17.9, "dream 1"], [17.9, 25.9, "dream 2"], [25.9, 34, "dream 3"],
       [34, 47.9, "gem + slide"], [47.9, 59.9, "back in 2"], [59.9, 71.9, "back in 1"], [71.9, END + 2, "back home"]]
       .map(([t0, t1, name], n) => ({ n: n + 1, name, span: [Math.round(t0 * TPS), Math.round(t1 * TPS)], groups: [5, 30, 10, 11, 12, 13, 20, 21, 22, 23, 81, 82, 83, 91, 92, 93] })),
-    note: "v9: do the windows stay hidden till they open (group alpha 91-93), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
+    note: "v10: is the real player hidden after the first jump (1612 + options 162); v9: do the windows stay hidden till they open (group alpha 91-93), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
     watch: { groups: [5, 30, 10, 11, 12, 13, 20, 21, 22, 23, 81, 82, 83, 91, 92, 93], every: 6, shots, half: true } }, null, 1));
   return { ok: true, presses: r.events.filter(e => e.type === "press").length };
 }
