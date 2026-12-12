@@ -54,7 +54,7 @@ function normalise(opts, spec = {}) {
   const top = look(opts);
   const base = Object.assign({ design: "layered", pal: themeName === "ice" ? "ice" : "fire", effects: [] }, top);
   const secs = (opts.sections && opts.sections.length ? opts.sections : [{ from: 0 }]).map(s => Object.assign({}, base, look(s), { from: s.from || 0 })).sort((a, b) => a.from - b.from);
-  return { secs, holders: opts.holders === undefined ? (top.holders || "chain") : opts.holders, interior: opts.interior !== false, lights: opts.lights, ch0: opts.ch0, hazCh0: opts.hazCh0, bgCh0: opts.bgCh0, maxLooks: opts.maxLooks, backdrops: opts.backdrops !== false, sky: opts.sky || {}, floor: opts.floor, skies: opts.skies !== false && !spec.theme };
+  return { secs, holders: opts.holders === undefined ? (top.holders || "chain") : opts.holders, interior: opts.interior !== false, lights: opts.lights, ch0: opts.ch0, hazCh0: opts.hazCh0, bgCh0: opts.bgCh0, maxLooks: opts.maxLooks, backdrops: opts.backdrops !== false, sky: opts.sky || {}, floor: opts.floor, skies: opts.skies !== false && !spec.theme, separation: opts.separation };
 }
 
 // DETAIL LEVELS AND AN OBJECT BUDGET (Evgeni 2026-12-09: GDLM 111, the 3-minute tower, came out at 87.9k objects; GD marks a
@@ -260,6 +260,22 @@ function passAt(level, events, opts, spec, lod) {
         for (let y = Math.min(bq.y0, bq.y1) + 15; y < Math.max(bq.y0, bq.y1); y += 30) { const r = Math.floor(y / 30), i = ownerOf.get((cb + side) + "," + r); if (i != null) rows.push({ r, A: i }); }
         for (const [f, l] of runs(rows)) { const C0 = pals.get(palKey(o.secs[f.A].pal)).C; pillar(xs, f.r, l.r, C0, C0); nh++; } } }
     if (nh) notes.push(`holder joints: ${nh} pillar(s) where a brick holder meets a structure`); }
+  // SEPARATION: OUTLINE, DARK RIM, DROP SHADOW (Evgeni 2026-12-12, on top levels' shots: "a good outline difference between the
+  // background and structures/hazards ... the outline + small shadows, or clearer edges and consistent coloring"): every
+  // structure (blocks + slopes as one shape, tools/outline.js) gets, behind it on B2 (over the board on B3, under the body):
+  // a dark rim SEP.rim units wide hugging the whole outline, and a soft shadow SEP.shadow units further, shifted down-right,
+  // so a structure stands off any background. One rim colour for every structure (dark, in the level's first palette's hue),
+  // so the class reads the same all level. 2 rectangles an edge. spec.structures.separation: false = off, {rim, shadow} widths.
+  const SEP = o.separation === false ? null : Object.assign({ rim: 4, shadow: 9, dx: 5, dy: -5 }, typeof o.separation === "object" ? o.separation : {});
+  if (SEP) { const OL = require("./outline.js"), cellsOf = new Set(), slp = [];
+    for (const b of dressB) { const c = Math.floor(b.x / 30), r = Math.floor(b.y / 30); if (b.id === 1338) slp.push({ c, r, flipX: !!b.flipX, flipY: !!b.flipY }); else cellsOf.add(c + "," + r); }
+    const lps = OL.loops(cellsOf, slp), onGround = e => !nFloor && e.a[1] === 0 && e.b[1] === 0;
+    const P0 = palOf(o.secs[0].pal) || {}, base = P0.deep || P0.base || [40, 20, 30], dark = base.map(v => Math.round(v * 0.18));
+    header = K.channels(header, { 836: { rgb: dark }, 837: { rgb: [0, 0, 0], opacity: 0.45 } });
+    let nr = 0;
+    for (const L of OL.inlines(lps, [[-SEP.rim / 2, SEP.rim, "rim"], [-(SEP.rim + SEP.shadow / 2), SEP.shadow, "shadow"]], { skip: onGround })) {
+      const sh = L.tag === "shadow"; out.push(K.obj(211, L.x + (sh ? SEP.dx : 0), L.y + (sh ? SEP.dy : 0), { ch: sh ? 837 : 836, z: "B2", zo: sh ? -2 : -1, sx: L.len / 30, sy: L.th / 30, rot: L.rot })); nr++; }
+    notes.push(`separation: ${lps.length} outlines, ${nr} rim / shadow pieces (dark rim ${SEP.rim}, shadow ${SEP.shadow} at ${SEP.dx},${SEP.dy})`); }
   // skies and backdrops: a section with a theme gets its sky (colour triggers at its start, unless a theme kit owns the
   // colours) and its backdrop option drawn over its span, on 4 channels per palette (880, 884, 888 ...)
   const BD = require("./backdrops.js"), bg0 = o.bgCh0 || [880, 884, 888, 892, 896], bgs = new Map(), warned = new Set(); let nb = 0, ns = 0;
