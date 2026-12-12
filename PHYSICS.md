@@ -1983,3 +1983,17 @@ fixes above and played in GD again: Back On Track COMPLETE; the 3 deaths, each m
 - Fingerdash (1255): the thorns 458 / 459 (2.6 x 4.8 from OpenGD) are 5.2 x 9.6 in GD: the cube dies 1 tick from GD's death,
   the two older runs still end as in GD (10.4 tall kills one that lived). FIXED (`GDLM_THORN=old`). 458 is in Hexagon Force,
   ToE2, Geometrical Dominator, Deadlocked, Dash and Fingerdash: their routes need a re-check.
+
+**Third GD replay (2026-12-12).** Clutterfunk, Hexagon Force, Deadlocked and Fingerdash re-solved on those and played again:
+all 4 die, 3 of them further on, each a new rule (the sim then ends where GD did on every log of the level):
+- Clutterfunk (11065): a ball going UP into a block's underside bumps its head: set 9 under the face, vy 0, then falls (step
+  11028). The cube has no bump; the ball does (`GDLM_BALLHEAD=old`). 5 / 5 Clutterfunk logs.
+- Deadlocked (3803): an UPSIDE-DOWN wave diving into a floor slope dies by the same whole-box rule; the sim skipped floor
+  slopes upside down (`GDLM_WAVESLOPE=old`). 5 / 5 Deadlocked logs.
+- Fingerdash (10305): a gravity portal at a 747's exit acts a tick after the teleport, as a pad does (step 4711,
+  `GDLM_TPPAD=old`); the SPIDER takes the pink orb at the cube's 0.72 x 0.7 (vy 5.635; the ball's 0.77 is the ball's only,
+  `GDLM_SPIDERORB=old`). 4 / 4 Fingerdash logs.
+- Hexagon Force (6176): the same ball-on-a-1:2-slope spot as the first replay (open, `GDLM_BALL_FOOT=1`).
+- Seen, not changed: GD moves the spider (teleport, orb) on the log tick of the press, a tick before the sim (every spider
+  press in the Dash and Fingerdash logs). From the next tick the two are identical, so only collisions on that one tick
+  could differ; the solver keeps the sim's order.
