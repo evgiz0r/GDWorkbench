@@ -30,6 +30,10 @@
 //   music first     a strong song change (entry / drop) with its section portal 0.15-2.5 s after it: the music moved on first (tools/musicfirst.js; Evgeni 2026-12-02)
 //   sign during play the end sign fades in 0.3 s+ after the last hazard / orb / pad / portal (tools/signplay.js; Evgeni 2026-12-01)
 //   outline joins  an outline line (minimal.js crystal EDGE / LINE / IN2 / IN3) that stops with nothing joining it (tools/outline.js; Evgeni 2026-12-12)
+//   slope trap     a hazard right where a slope ends (CREST), or a slope whose way past a hazard is a reflex (TRAP) (tools/slopetrap.js; Evgeni 2026-12-12)
+//   open gate      a mode change out of a flying mode in open air, not through a corridor (tools/opengate.js; Evgeni 2026-12-12)
+//   pattern edge   a structure's pattern motif touching its outline, or off the even lattice (tools/patcheck.js; Evgeni 2026-12-12)
+//   structure motion  windows where the structures' visible changes cover under half their deco (DULL; tools/structmotion.js; Evgeni 2026-12-12)
 //   sign clear      a sign (text + its plate) partly off the view, or under other deco (tools/signclear.js; Evgeni 2026-11-30)
 //   ship edge      a ship stretch's spike on a cliff edge / slope end, floor or roof (tools/shipedge.js; Evgeni 2026-12-01)
 //   portal taken   the route rides past one of the level's own mode / gravity portals (tools/portaltaken.js; Evgeni 2026-12-01)
@@ -374,6 +378,10 @@ function rulesOf(file, opts = {}) {
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" hanging in mid air): tools/spikebase.js
   add("slope inline", (require("./slopeinline.js").bare(L.level) || []).map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a slope with no inlines where the flat edges have them`));
   add("outline joins", ((r => r.outlined ? r.gaps : [])(require("./outline.js").check(L.level, GD))).map(g => `block ${(g.x / 30).toFixed(1)}, row ${(g.y / 30).toFixed(1)}: an outline line stops with nothing joining it (channel ${g.ch})`));
+  if (sol && sol.events) add("slope trap", require("./slopetrap.js").slopeTraps(L.level, sol.events).map(q => `${q.t} s, block ${q.block} (${q.mode}): ${q.crest ? `a hazard at block ${q.at} right where the slope ends` : `only presses within ${q.span} ms get past`}`));
+  add("pattern edge", (r => r.edge ? [`EDGE ${r.edge} of ${r.n} pattern pieces touch the outline (first at block ${r.spots[0].block}, row ${r.spots[0].row})`] : [])(require("./patcheck.js").patCheck(L.level)));
+  add("structure motion", (r => r.dull.length > r.windows * 0.25 ? [`DULL in ${r.dull.length} of ${r.windows} 3 s windows: ${r.dull.slice(0, 8).join(", ")} s`] : [])(require("./structmotion.js").structMotion(L.level)));
+  if (sol && sol.events) add("open gate", require("./opengate.js").openGates(L.level, GD.run(GD.makeWorld(L.level.objects, L.level.header), sol.events).path).map(q => `${q.t} s, block ${q.block}: ${q.from} -> ${q.to} in open air (${Math.round(q.open * 100)}% of the way in has no roof + floor)`));
   add("spike edge", require("./spikeedge.js").over(L.level).map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a spike over its structure's edge (fits at size ${q.need})`));
   add("spike base", require("./spikebase.js").floating(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a ${q.rot === 180 ? "hanging" : q.rot ? "side" : "standing"} spike with nothing on its base side`));
   add("spike on slope", require("./slopespike.js").onSlope(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a spike square to the grid on a slope -- turn it to the slope or use a saw`));
