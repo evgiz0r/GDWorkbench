@@ -225,7 +225,13 @@ function stepcube(o) {
   // replays resume from a kept run's state left of the first changed column (lib/planreplay.js resumeRun): a piece no longer costs
   // O(columns^2); o.resume === false = every replay from column 0
   const RC = o.resume === false || (typeof process !== "undefined" && process.env && process.env.GDLM_RESUME === "0") ? null : {};
-  const run = (map, pr) => PR.replay({ map, mode: M, presses: pr, speedName: SPN }, P, { every: 2, cache: RC });
+  // THE SAME REPLAY ONCE (2026-12-12: a quarter of a stepcube piece's ~4300 replays asked a map + presses it had just run --
+  // check() and the orb shaping re-test the same candidate): replay() is a pure function of them, so the last RUN_MEMO results
+  // are kept (read only by the callers). GDLM_RUNMEMO=0 = off
+  const MEMO = typeof process !== "undefined" && process.env && process.env.GDLM_RUNMEMO === "0" ? null : new Map(), RUN_MEMO = 400;
+  const run0 = (map, pr) => PR.replay({ map, mode: M, presses: pr, speedName: SPN }, P, { every: 2, cache: RC });
+  const run = (map, pr) => { if (!MEMO) return run0(map, pr); const k = map.join("") + "#" + JSON.stringify(pr); let r = MEMO.get(k);
+    if (r) { MEMO.delete(k); MEMO.set(k, r); return r; } r = run0(map, pr); MEMO.set(k, r); if (MEMO.size > RUN_MEMO) MEMO.delete(MEMO.keys().next().value); return r; };
   if (RC && process.env.RESDBG) process.on("exit", () => console.error("resume", JSON.stringify(RC, (k, v) => k === "runs" ? undefined : v)));
   // after column x0: the first column the cube stands still on local row hl + 1 (frame u) for 1.5 columns, alive
   function landed(res, x0, hl, u) { const p = res.path; let st = null;
@@ -638,7 +644,11 @@ function stepcube(o) {
     x = done ? onBeat(Math.max(prev + gapS() * CPS * (st => st > 0 ? 0.8 : st < 0 ? 1.25 : 1)(S.q.length ? 0 : steer()), land + 0.9), land + 0.7) : onBeat(x + 1, x + 0.5);
   }
   // the rest of the piece: the platform goes on to the end; upside down still (no flip found) -> the piece fails its check
-  const map = render({ pillars: [Object.assign({}, cur, { b: W })] }, null), fin = run(map, presses);
+  // THE SKY SPIKES HANG FROM A ROOF (2026-12-12: the top row of hanging spikes over every pit stood on nothing -- 60-90 "spike on
+  // nothing" findings a piece in tools/needs.js, which swamped typebuild's seed scores): a block row over each of them, as
+  // sectiongen's udCeiling does; the play is the same (checked on stepcube / ball / robot / spider seeds). o.roof === false = off
+  const map0 = render({ pillars: [Object.assign({}, cur, { b: W })] }, null);
+  const map = o.roof === false || !map0[0].includes("v") ? map0 : [[...map0[0]].map(ch => ch === "v" ? "#" : ".").join("")].concat(map0), fin = run(map, presses);
   if (process.env.STEPDBG) console.error("tries", JSON.stringify(TRIES), "got", JSON.stringify(GOT));
   const asked = Object.keys(ST).map(k => { const g = SEGS[k] || { design: o.design || {} }, D = g.design || {}, q = ST[k];
     return { seg: +k, script: D.script, scriptLeft: q.q.concat(q.skipped || []), counts: D.counts, placed: q.n, motif: D.motif }; })

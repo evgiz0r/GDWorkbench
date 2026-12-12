@@ -1357,6 +1357,11 @@ in mini, harder (the wave's pattern may differ); a knob on the existing generato
 
 ## Click by click (tools/stepgen.js, 2026-12-08)
 
+**The default in builds since 2026-12-12** (Evgeni: "yes lets try the new generators, they were better a bit"): typebuild gives a
+cube / ball / robot / spider section with no type in the brief its step type (`STEP_TYPES` in tools/typebuild.js); flying modes and
+the upside-down cube keep the old types; `brief.clickByClick: false` = off. Its pieces hang the sky spikes from a roof row
+(g157). Open: step seeds come out under the tier asked in typebuild (g156).
+
 Evgeni (2026-12-08, with a sketch): "we don't build the full layout of a section. We actually build click by click ... we are in a
 platform of the cube. So this is like the basic play of the section, and we jump. Then we have another jump ... we now have options
 what to choose to do our jump. We can choose a yellow orb ... a blue orb ... and we continue in reverse mode or just another jump ...
