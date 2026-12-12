@@ -1,0 +1,18 @@
+{
+ "note": "typebuild's align leads (columns before each section change) and where each join landed with them (late); the next build starts from them",
+ "joinV": 2,
+ "pre": {
+  "0": 10.689067858000016,
+  "1": 12.553844482000045,
+  "2": 7,
+  "3": 9.936627266000073,
+  "4": 9.380714916000102
+ },
+ "late": {
+  "0": -0.81,
+  "1": -0.95,
+  "2": 2.03,
+  "3": -0.56,
+  "4": 1.07
+ }
+}
