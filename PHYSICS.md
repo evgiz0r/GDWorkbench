@@ -1961,7 +1961,10 @@ is a spot where the sim, playing the game's own presses, matched GD up to that t
 - Hexagon Force (6176): a falling ball landing on a 1:2 slope sits 5.7 lower in GD, where GD's foot rule puts it. The rule is
   opt-in (`GDLM_BALL_FOOT=1`): the ball still leaves the slope top 2 ticks after GD, and the rule changes no death in the probe logs.
 - ToE2 (9318, ship): GD kills the ship with no object named (obj -1); the sim's position is exact and it lives. Open.
-- Deadlocked (2581): after a teleport the sim's vy is one gravity tick behind (15.568 vs 15.784). Open, older than today.
-- Fingerdash (2089): the cube starts to fall at block ~90 in GD; the sim keeps it standing (vy 0). Open, older than today.
+- Deadlocked (2581): a yellow pad at a teleport portal's exit fired on the teleport tick in the sim, a tick later in GD.
+  FIXED: no pad on the tick a 747 teleports (`GDLM_TPPAD=old`); the run then matches GD to its death (a wave into a slope,
+  8 ticks apart). Probe logs: no attempt changes; committed routes: no new break.
+- Fingerdash (2089): the cube starts to fall at block ~90 in GD; the sim keeps it standing (vy 0) on a platform a move
+  trigger raised (no static block under it). Open, older than today.
 Checked on every probe log (`tools/probeagree.js --all`, 672 attempts from the start): 169 -> 172 end where the game did
 (Clubstep, Back On Track, Clutterfunk), none lost.
