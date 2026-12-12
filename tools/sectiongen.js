@@ -3507,6 +3507,33 @@ const OPEN_FLY = new Set(["ship", "wave", "ufo", "swing", "robot"]);
 // 1-2-3-3-2-1 with one gap between them, or every other cell -- centred in the run; a run with saws or small spikes alternates
 // spike / saw groups (^ / o under a floor top is a spike, a small saw "s" on it). The piece is checked after it (make()).
 // GENERATOR_ISSUES g046; tools/hazpattern.js finds scatter on a finished level.
+// WALLS, NOT FLOATING STACKS (Evgeni 2026-12-12, on top levels' shots: "those wall structures, which are just more interesting
+// than the block + slopes. can make much cleaner corridors and gameplay"): in each column, everything past the first solid
+// above the planned path is grown up to the piece's top row, and everything past the first solid under it down to row 0 --
+// a roof becomes a pillar hanging from the top, a floor a wall standing on the bottom, islands become columns. Only cells
+// the path never comes near change (the player's own rows, within 1.5 columns of the path), so the plan's corridor is the
+// same; the piece is replayed after as always. A side that holds anything but blocks, slopes, hazards or air (portal, orb,
+// pad, gravity gate) is left alone. Hazards inside the grown wall become wall. opts.walls === false or GDLM_WALLS=0 = off.
+// Unreachable insides are hollowed later (tools/thin.js) and dressed as one fill (tools/structdeco.js).
+const WALL_MARGIN = 0.15, WALL_KEEP = new Set([..."#/\\7r^vijmnoqs.D:"]);
+function wallFill(map, path) {
+  if (!map || !path || path.length < 2) return map;
+  const H = map.length, W = map[0].length, g = map.map(l => [...l]), at = (c, r) => g[H - 1 - r][c];
+  const lo = new Array(W).fill(Infinity), hi = new Array(W).fill(-Infinity);
+  for (const [pc, pr] of path) for (let c = Math.max(0, Math.floor(pc - 1.5)); c <= Math.min(W - 1, Math.ceil(pc + 1.5)); c++) { if (pr < lo[c]) lo[c] = pr; if (pr > hi[c]) hi[c] = pr; }
+  let grown = 0;
+  for (let c = 1; c < W - 1; c++) { if (!isFinite(lo[c])) continue;
+    const r0 = Math.ceil(hi[c] + 1 - WALL_MARGIN), r1 = Math.floor(lo[c] - 1 + WALL_MARGIN);   // path y = the player's bottom row (layoutcheck), the player one row tall
+    // up: the first solid at or over r0, then everything over it
+    let top = -1; for (let r = Math.max(0, r0); r < H; r++) if (SOLID.includes(at(c, r))) { top = r; break; }
+    if (top >= 0) { let ok = true; for (let r = top; r < H; r++) if (!WALL_KEEP.has(at(c, r))) { ok = false; break; }
+      if (ok) for (let r = top + 1; r < H; r++) { const ch = at(c, r); if (ch === "." || HAZ.includes(ch)) { g[H - 1 - r][c] = "#"; grown++; } } }
+    let bot = -1; for (let r = Math.min(H - 1, r1); r >= 0; r--) if (SOLID.includes(at(c, r))) { bot = r; break; }
+    if (bot >= 0) { let ok = true; for (let r = bot; r >= 0; r--) if (!WALL_KEEP.has(at(c, r))) { ok = false; break; }
+      if (ok) for (let r = bot - 1; r >= 0; r--) { const ch = at(c, r); if (ch === "." || HAZ.includes(ch)) { g[H - 1 - r][c] = "#"; grown++; } } } }
+  if (!grown) return map;
+  const out = g.map(l => l.join("")); Object.defineProperty(out, "wallGrown", { value: grown, enumerable: false }); return out;
+}
 function hazPattern(map, path) {
   const H = map.length, W = map[0].length, g = map.map(l => [...l]), at = (c, r) => r < 0 ? "#" : r >= H || c < 0 || c >= W ? "." : g[H - 1 - r][c];
   const near = new Set(); for (const p of path || []) { const c0 = Math.floor(p[0]); for (let c = c0 - 1; c <= c0 + 2; c++) for (let d = -1; d <= 1; d++) near.add(c + "," + Math.round(p[1] + d)); }
@@ -3892,6 +3919,11 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   if (CO && (!r || !r.planOk) && firstOk) r = firstOk;
   if (CO && r && r.corridors && !r.corridors.end && r.planOk && o._check && r.path) { const a = corridorAppend(r, r.path, CO);
     if (a) { let c2 = null; try { c2 = o._check(Object.assign({ key }, a)); } catch (e) {} if (c2 && c2.ok) { r = Object.assign(a, { path: c2.path, planOk: true }); } } }
+  // walls (wallFill): grown around the REPLAYED route, then the piece replayed again; kept only when the plan still clears
+  if (r && r.map && r.planOk && r.path && r.path.length > 1 && !r.dual && !r.steps && o._check && opts.walls !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_WALLS === "0")) {
+    const m2 = wallFill(r.map, r.path);
+    if (m2 !== r.map) { let c2 = null; try { c2 = o._check(Object.assign({ key }, r, { map: m2 })); } catch (e) { c2 = null; }
+      if (c2 && c2.ok) { r.wallGrown = m2.wallGrown; r.map = m2.slice(); if (c2.path && c2.path.length) r.path = c2.path; } else r.wallFailed = true; } }
   // flying and the rest: held all the way, no press, then each input; one that nothing forces stays (it shapes the path)
   // the forced-press passes below in the page too (Evgeni 2026-11-28, robot platforms 66425: "im asking if in the page i get
   // these. because this is a no click skip"): with no layoutcheck the real-physics replayer stands in for planCheck, so the
@@ -4391,7 +4423,7 @@ function coverRides(key, r, LC2) {
     if (left.bare >= q.bare) continue;
     r.map = t.m; r.path = path; r.rideCover = { roof: roof ? roofs.length : 0, floor: floor ? floors.length : 0 }; if (left.bare) r.bareRides = left.bare; else delete r.bareRides; return; }
   r.bareRides = q.bare; }
-module.exports = { closePrejumps, blockSlide, blockSlides, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { wallFill, closePrejumps, blockSlide, blockSlides, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 // click-by-click section types (tools/stepgen.js) register themselves in GEN; node only (the page bundle does not carry them yet)
 if (typeof require === "function" && typeof module !== "undefined" && module.exports && !(typeof window !== "undefined")) { try { require("./stepgen.js"); } catch (e) { if (process.env.STEPDBG) console.error(e); } }
 

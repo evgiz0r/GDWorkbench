@@ -963,3 +963,33 @@ bands; frames in project files deco/contrast/). His pick: **C**, now the default
 - The structure pass takes an object budget by itself (what is left under tools/levelbudget.js's 39.5k mark after the gameplay and
   the scene, less a 200 reserve, after taking out the scene deco never in view (tools/thin.js; the block insides are hollowed after the pass and counted in); `structures.budget` / `reserve` to set it, `false` = none) and steps its detail level down to fit.
 - Check: tools/hazcontrast.js (BLEND / LOOKALIKE / HOT), rules.js "hazard contrast".
+
+## Walls, rims and flight arrows (2026-12-12)
+
+Evgeni 2026-12-12, with reference shots of top community levels (an extreme in the top 70, Astral Divinity): wall
+structures "just more interesting than the block + slopes ... much cleaner corridors and gameplay"; a clear split between
+the background and structures / hazards ("the outline + small shadows, or clearer edges and consistent coloring"); ship /
+UFO "arrows" that show the general path ("the wave is usually obvious so no need"); deco mostly behind the play,
+sometimes in front; "people dont leave almost any space on the structures with nothing". This thread owns the deco
+pipeline now (the minimal-spikes thread folded in).
+
+- **Walls** -- `tools/sectiongen.js` `wallFill(map, path)`, run by make() after the seed loop on the replayed path: a
+  platform the route only touches from one side (above it, or under a roof piece) grows into a wall down to row 0 (or up
+  to the top), only through empty cells and hazards, its side columns already block or hazard; kept only if the planned
+  presses still clear (`o._check`). `r.wallGrown` = cells added. First test (40 cols, hard, seed 3): opencube +24, ball
+  +24, staircase +5 (thin 1-column pillars: watch these), fly / flappy / hanging / wave / stepball unchanged. Off:
+  `walls: false` or `GDLM_WALLS=0`. Built levels need a typebuild rebuild to show it (GDLM 114 walls demo).
+- **Rim + shadow** -- `tools/structdeco.js` `separation` (default on, `{rim: 4, shadow: 9, dx: 5, dy: -5}`, `false` = off):
+  the structures' outline loops (`tools/outline.js` loops / inlines with a negative offset) drawn just outside as a dark
+  rim (channel 836, the first section's deep colour at 18%) and a soft black shadow (837, opacity 0.45) offset down
+  right, on B2 behind the blocks, none on the floor line. GDLM 110: 120 outlines, 1860 pieces. hazcontrast on GDLM 110
+  vs main's copy: BLEND 177 -> 8, LOOKALIKE 53 -> 46, HOT 32 -> 0 (the rims add no lookalike).
+- **Path arrows** -- `tools/patharrows.js`: chevrons every 75 units along the route's ship / UFO ticks (never wave /
+  swing), pointing where the general path goes (UFO hops averaged over 0.3 s, ship over 0.12 s), none in the first
+  0.25 s of a stretch, none within 35 units of a block or hazard; channel 838 (a pale tint of the section light, 50%),
+  B2. make.js runs it after the structure pass in both the full make and `--look` (dressed levels, `spec.pathArrows`
+  false = off). GDLM 110: 84 chevrons on its UFO and ship. rules.js "path arrows" flags a dressed level's ship / UFO
+  stretch over 1.5 s with none.
+- Open: a dense pattern inside walls (no empty structure faces; the object budget flattens insides at detail level 8),
+  deco in front of the play only now and then at the edges (tools/overplayer.js is the guard), a moving pattern in the
+  theme colour (from the minimal thread), checks for a missing rim and for walls on built levels.

@@ -62,3 +62,10 @@ for (const key of SG.KEYS) { const hs = new Set(); let pr = false;
     let f = 0; while (f < H && "#/\\".includes(z.map[H - 1 - f][0])) f++; hs.add(f); }
   if (pr && key !== "flappy" && key !== "entrance" && key !== "dual") ok(hs.size >= 4, `entry ${key}: ${hs.size} heights over 12 seeds (${[...hs].sort((a, b) => a - b).join(" ")})`); }   // the entrance starts the level: always from the ground; a dual comes in on its band's floor
 process.exit(bad ? 1 : 0);
+// wallFill (Evgeni 2026-12-12: wall structures, not floating stacks): a platform the route rides on grows down to the floor
+{ const SGw = require("../tools/sectiongen.js");
+  const m = ["..........", "..........", "..........", "..###.....", "..........", ".........."];   // platform at row 2 (from the bottom)
+  const out = SGw.wallFill(m, [[2, 3], [3, 3], [4, 3], [5, 3]]);
+  require("assert")(out !== m && out.wallGrown > 0 && out[5][3] === "#" && out[4][3] === "#", "platform grown into a wall");
+  require("assert")(out[0].indexOf("#") < 0, "nothing above the route");
+  console.log("ok   wallFill grows a ridden platform into a wall (+" + out.wallGrown + ")"); }
