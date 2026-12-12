@@ -45,5 +45,15 @@ const L = io.readGdlvl(path.join(ROOT, bareLv)), sol = S.get(L.levelStr, true);
 let routeFile = null;
 if (sol && sol.events) { routeFile = path.join(ROOT, "local", "tmp", "playful_route.json"); fs.mkdirSync(path.dirname(routeFile), { recursive: true }); fs.writeFileSync(routeFile, JSON.stringify({ events: sol.events })); }
 process.stdout.write(run(["tools/routesave.js", out].concat(routeFile ? [routeFile] : ["--seeds", bareSpec])));
-console.log(`   (${((Date.now() - t) / 60000).toFixed(1)} min)\n${out}: ready`);
+console.log(`   (${((Date.now() - t) / 60000).toFixed(1)} min)`);
+// 4. THE TRANSITIONS, LOUD (Evgeni 2026-12-12 on RainbowRoad v7's ship -> cube: "how do we miss such stuff" -- portalroom had
+// warned about that join, but only in a sweep nobody read before the level went out): every mode change's checks printed
+// here as "!!" lines, so the build report carries them
+{ const D = io.readGdlvl(path.resolve(ROOT, out)), dsol = S.get(D.levelStr, true) || sol;
+  if (dsol && dsol.events) { const pr = require("./portalroom.js").check(D.level, dsol.events);
+    for (const q of pr.offPath) console.log(`!! portal off the corridor ${q.t} s: ${q.from} -> ${q.to}, taken by its edge (player y ${q.y}, portal y ${q.py})`);
+    for (const q of pr.noRoom.filter(q => q.flying)) console.log(`!! no room after the portal ${q.t} s: ${q.from} -> ${q.to}`);
+    try { const r = require("./transitions.js").checkLevel(path.resolve(ROOT, out));
+      for (const f of (r.checks || []).filter(q => q.fail)) console.log(`!! transition ${f.t} s ${f.change}: ${f.noinput && f.noinput.dies ? "no input dies" : ""}${f.held && f.held.dies ? " held dies" : ""}`); } catch (e) { console.log("   transitions: " + e.message); } } }
+console.log(`${out}: ready`);
 void io;

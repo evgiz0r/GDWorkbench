@@ -1150,8 +1150,12 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // stretched portals are ugly"), so a run can't pass under it and a jump from the step can't clear it
       // (tools/portalpass.js: extra taps and held jumps before each portal)
       const anchor = !!(ground && jr && !FLIPS.has(p.from)), F = FOLLOW && !anchor, AS = Math.min(1.3, (gate.b - gate.a + 1) / 3);
-      const mid = (gate.a + gate.b) / 2, at = anchor ? gate.a : tall ? (FOLLOW ? Math.floor(mid) : Math.max(gate.a + 1, Math.min(gate.b - 1, rp))) : fr != null ? Math.max(gate.a + 1, Math.min(gate.b - 1, fr)) : rp;   // static: a tall gate's one portal (x1.3 at most) on the route's row
-      const ex = fr != null && !anchor && !tall ? (gate.b - gate.a > 2 ? { props: { 129: "1.3" } } : undefined) : anchor ? { dy: 45 * AS - 15, props: AS > 1.01 ? { 129: String(+AS.toFixed(3)) } : {} } : tall ? (FOLLOW ? { dy: (mid - Math.floor(mid)) * 30, props: { 129: String(+((gate.b - gate.a + 1) / 3).toFixed(3)) } } : { props: { 129: String(+Math.min(1.3, (gate.b - gate.a + 1) / 3).toFixed(3)) } }) : undefined;
+      const mid = (gate.a + gate.b) / 2, at = anchor ? gate.a : tall ? (FOLLOW ? Math.floor(mid) : Math.max(gate.a + 1, Math.min(gate.b - 1, rp))) : fr != null ? Math.floor(mid) : rp;   // static: a tall gate's one portal (x1.3 at most) on the route's row
+      // OUT OF A SHIP / UFO the one portal sits in the gate's MIDDLE, stretched over the gate (Evgeni 2026-12-12 on RainbowRoad's
+      // ship -> cube: "its not in the corridor its bugged up"): the gate is clamped into its run, so a portal on the section's
+      // own exit row sat at the gate's top, in a notch under the roof, and the joined level's ship (which flies the stretch
+      // another way) took it by its box's edge (tools/portalroom.js OFFPATH)
+      const ex = fr != null && !anchor && !tall ? { dy: (mid - Math.floor(mid)) * 30, props: gate.b - gate.a >= 2 ? { 129: String(+Math.min(1.3, (gate.b - gate.a + 1) / 3).toFixed(3)) } : {} } : anchor ? { dy: 45 * AS - 15, props: AS > 1.01 ? { 129: String(+AS.toFixed(3)) } : {} } : tall ? (FOLLOW ? { dy: (mid - Math.floor(mid)) * 30, props: { 129: String(+((gate.b - gate.a + 1) / 3).toFixed(3)) } } : { props: { 129: String(+Math.min(1.3, (gate.b - gate.a + 1) / 3).toFixed(3)) } }) : undefined;
       if (F && gi > 0) return gate;   // an opening only: the one set of portals follows the player here too
       const fx = F ? { group: FGROUP0 + portals.indexOf(p) } : ex;   // a follower is one plain portal: it goes where the player is
       // ONE GATE, the portals overlapping (Evgeni 2026-11-29 on the full Hellgate: "the 2 portals can be even closer together, dont
