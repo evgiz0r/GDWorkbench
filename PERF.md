@@ -749,3 +749,51 @@ sectiongen's finishing passes, so the pool is generated with `make(type, {draft:
 slide closing and hazard gaps skipped) and only the seeds that get checked are made in full. Per piece 2-6x faster, same ends
 on 15 of 15 test pieces; a 4-section 42 s test build 15.3 -> 4.9 min (pool generation 499 -> 63 s). Off: `brief.draftPool:
 false` or `GDLM_DRAFT=0`. GENERATOR_ISSUES.md "GDLM 110 v4 leftovers".
+
+## Objects and lag (2026-12-12)
+
+Evgeni: "lets think a bit about object and other optimizations ... we probably can optimize many stuff". 40k objects is not a
+hard cap (HouseAdventure 94k uploaded); lag is the limit.
+
+**What GD pays for** (web: the GD docs at uhdanke.github.io/gd_docs, pages area_performance, collisions/performance_optimization,
+extra_object_options; ludo.guide on object limits):
+- Area triggers (3006-3024) re-apply every tick; area scale / rotate with object links are the worst.
+- Collisions are checked every tick for the 100-unit chunks near the player, on screen or not: few solids / hazards per chunk.
+- Move / alpha / rotate / scale / lock triggers walk every object of their group each frame they run, on screen or not. A
+  colour-channel change costs one channel, not N objects.
+- "Hide" still counts as drawn. High Detail objects are left out in Low Detail Mode.
+- GD (and our viewer) cull an object by where its CENTRE is: a very long scaled object vanishes while its end is still in view.
+
+**Measured on our levels** (`node tools/levelbudget.js <level>`, its "trigger work" line = objects x seconds per kind):
+
+| level | objects | trigger work | heaviest |
+|---|---|---|---|
+| HouseAdventure | 93.6k (81k triangles 693) | lock 2.8M, move 1.3M | group 4171 (41k objects) shaken by 18 short moves; 8001 (17.8k) and 4102 (20k) locked to the camera 10-53 s |
+| Hellgate 90 | 71.9k | alpha 314k | structdeco texfx pattern groups 6200+ (68 groups, 30k objects, 1.9k alpha triggers) |
+| BoringAuto | 21.6k | lock 169k | group 1901 (1.2k objects) locked to the camera |
+
+**`tools/objopt.js` -- lossless, on every make.js write** (spec `"objopt": false` = off; on a copy, so later passes see the
+level as built): DUP exact copies, COVERED deco wholly under an opaque square drawn above it (layer / order written on both),
+MERGE touching or overlapping squares 211 of one look (never past 150 units or the biggest piece: centre culling; never across
+another object of the same layer and order; translucent ones only when they touch), GROUPS twin groups moved / faded by the very
+same triggers become one. Checked by rendering 36 fixed views of each level before / after (`shoot.js --frames`): Hellgate 90
+0.001% of pixels differ, TowerOfSkill 0.004%. The first version merged long strips and lost TowerOfSkill's rims (centre culling)
+and dropped a door's fill (a missing key 24 read differently): both rules above come from that. `node tests/objopt.js`.
+
+| level | before | after | saved |
+|---|---|---|---|
+| Hellgate 90 | 71,854 | 69,069 | 2,785 objects (incl. 1,079 triggers) |
+| BoringAuto | 21,552 | 19,048 | 2,504 (803 triggers) |
+| ThroughHell | 39,853 | 38,006 | 1,847 |
+| TowerOfSkill | 27,153 | 25,626 | 1,527 |
+| FamilyGuard | 11,200 | 9,692 | 1,508 |
+| tower 105 | 37,783 | 36,336 | 1,447 |
+| HouseAdventure | 93,563 | 93,454 | 109 |
+
+**Next, bigger wins (not lossless, need his OK or builder changes):** HouseAdventure's scenes as a static camera / shake
+trigger instead of moving and locking 20-41k objects; structdeco's texfx pattern driven by colour-channel opacity instead of
+group alpha (one channel, not 30k objects); coarser triangle fitting in the HouseAdventure scenes; High Detail on background
+glow; thin.js's cull of never-seen deco on every build, not only the tower.
+
+The viewer's ghost camera (no saved route, `shoot.js` on a big level) follows the level's objects, so a before / after render
+without a route can differ by a few pixels of camera; compare with fixed views (`--frames`) instead.

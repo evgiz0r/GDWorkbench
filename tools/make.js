@@ -101,7 +101,13 @@ const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level);
   // (Evgeni 2026-11-30: "we need to see the gameplay we generated top to bottom"; tools/zoomcentre.js, spec "zoomCentre": false = off)
   if (ZOOM_CENTRE) { const zc = require("./zoomcentre.js").fix(level); if (zc) console.log(`   ${zc} camera offset(s) keep the zooms centred (tools/zoomcentre.js)`); }
   if (MARK_SPEC) recolourMarks(level, MARK_SPEC, true);   // the marks' colour from the whole finished look
-  const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); const se = require("./spikeedge.js").fix(level); if (se) console.log(`   ${se} spike(s) over a structure edge made smaller to sit flush on it (tools/spikeedge.js)`); const pt = require("./playtop.js").fix(level); if (pt) console.log(`   ${pt} portal / orb / pad lift(s) above the blocks and deco over them (tools/playtop.js)`); return require("./io.js").writeGdlvl(out, rec, level); };
+  const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); const se = require("./spikeedge.js").fix(level); if (se) console.log(`   ${se} spike(s) over a structure edge made smaller to sit flush on it (tools/spikeedge.js)`); const pt = require("./playtop.js").fix(level); if (pt) console.log(`   ${pt} portal / orb / pad lift(s) above the blocks and deco over them (tools/playtop.js)`);
+  // fewer objects, the same picture and play: duplicates, deco under opaque squares, squares merged, twin groups joined
+  // (Evgeni 2026-12-12: "we probably can optimize many stuff"; tools/objopt.js, PERF.md "Objects and lag"; spec "objopt": false = off)
+  // on a copy: later passes of this build still see the level as built (a group joined here would lose a trigger added later)
+  if (OBJOPT) { const oo = require("./objopt.js"), w = { header: level.header, objects: level.objects.map(o => Object.assign({}, o, { props: Object.assign({}, o.props) })) };
+    const r = oo.opt(w); if (r.before > r.after) { console.log(`   objects: ${oo.line(r)} (tools/objopt.js)`); return require("./io.js").writeGdlvl(out, rec, Object.assign({}, level, { objects: w.objects })); } }
+  return require("./io.js").writeGdlvl(out, rec, level); };
 Object.assign(GD, require("../lib/sync.js"));
 const { report } = require("./check.js");
 const { sightread } = require("./sightread.js");
@@ -386,12 +392,12 @@ function outroArrival(spec, col) {
     return { mode: s.mode, grav: s.grav, mini: !!s.mini, speed: sp, row: +((s.y - 15) / 30).toFixed(1) };
   } catch (e) { return null; }
 }
-let OBJ_COLOUR = null, ZOOM_CENTRE = true, MARK_SPEC = null;
+let OBJ_COLOUR = null, ZOOM_CENTRE = true, MARK_SPEC = null, OBJOPT = true;
 function build(spec, specFile = "spec", opts = {}) {
   // every level sets Obj (1004): "auto" unless the spec names a colour or "white" (BoringAuto's pong look); per section look when
   // it has several (structdeco). TowerOfSkill 2026-12-01: never set, its designed spikes drew GD's white rims
   if (spec.objColour == null) spec.objColour = "auto";
-  OBJ_COLOUR = spec.objColour === "white" ? null : spec.objColour; MARK_SPEC = spec; ZOOM_CENTRE = spec.zoomCentre !== false;   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
+  OBJ_COLOUR = spec.objColour === "white" ? null : spec.objColour; MARK_SPEC = spec; ZOOM_CENTRE = spec.zoomCentre !== false; OBJOPT = spec.objopt !== false;   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
   spec = Object.assign({}, spec, { objects: spec.objects.filter(e => Array.isArray(e)) });   // a string entry is a comment
   const song = songOf(spec);
   const kA4 = spec.speed ? SPEED_NAMES[spec.speed] : 0;
