@@ -56,9 +56,12 @@ const TYPES = {
   cube: { break: ["staircase", "opencube", "my-mwz1637w"], build: ["my-mwz1637w", "staircase", "closecube"], groove: ["closecube", "opencube", "staircase"],
     entry: ["opencube", "my-mwz2haf0", "closecube"], drop: ["closecube", "my-mwz1637w", "my-mwz2haf0"] },
   "cube-ud": { any: ["closecube", "my-mwz1637w"] },
-  ship: { drop: ["fly", "my-mwz1s7po"], any: ["my-mwz1s7po", "fly"] }, wave: { any: ["wave"] }, ufo: { any: ["flappy"] }, ball: { any: ["ball", "my-mwz8kaem"] }, spider: { any: ["my-mwz7nxue"] }, robot: { any: ["my-mwzejbmf"] },
-  swing: { any: ["my-mwz1890c"] },
+  // smooth corridors first (Evgeni 2026-12-12: "lets do the flying smooth thingy"; tools/smoothship.js / smoothfly.js, curved
+  // deco walls with hidden saws as their hitbox); brief / env "smooth": false or GDLM_SMOOTH=0 = the block corridors as before
+  ship: { drop: ["smoothship", "fly", "my-mwz1s7po"], any: ["smoothship", "my-mwz1s7po", "fly"] }, wave: { any: ["wave"] }, ufo: { any: ["flappy"] }, ball: { any: ["ball", "my-mwz8kaem"] }, spider: { any: ["my-mwz7nxue"] }, robot: { any: ["my-mwzejbmf"] },
+  swing: { any: ["smoothswing", "my-mwz1890c"] },
 };
+const SMOOTH_TYPES = new Set(["smoothship", "smoothswing"]);
 // the generators' presses a second run under the ~2 cps the levels need (Evgeni: "not so sparse"; the first GDLM 76 pass at
 // easy/normal/hard gave 0.9-1.4 cps, every section Easy), so each kind asks a step more of its type's pace
 // deliberate blockers (sectiongen opts.blockers): the share of a piece's press gaps that get a hazard against a spammed tap or
@@ -459,7 +462,10 @@ function plan(brief, o = {}) {
       // weighted by Evgeni's rating of each generator (tools/genrating.js: a low one is picked rarely), a fresh type first
       { const tr = SG.TIERS[s.tier || brief.tier] ?? null, ok = list.filter(t => !TYPE_MAX_TIER[t] || tr == null || tr <= SG.TIERS[TYPE_MAX_TIER[t]]);
         if (ok.length) list.splice(0, list.length, ...ok); }
-      s.type = GR.pick(list, SG.rng((brief.seed || 7) * 131 + s.i), { avoid: usedT, last }); }
+      const smoothOn = brief.smooth !== false && process.env.GDLM_SMOOTH !== "0";
+      if (!smoothOn) list.splice(0, list.length, ...list.filter(t => !SMOOTH_TYPES.has(t)));
+      const sm = smoothOn && list.find(t => SMOOTH_TYPES.has(t));   // the smooth corridor whenever the mode has one
+      s.type = sm || GR.pick(list, SG.rng((brief.seed || 7) * 131 + s.i), { avoid: usedT, last }); }
     last = s.type; usedT.add(s.type);
   }
   // (SPLIT_S was 5 until GDLM 78: its 6 s song sections came out as 3 s halves with 0-3 presses each; Evgeni: "some
@@ -613,7 +619,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       if (got.length) v = { lo: Math.min(...got), hi: Math.max(...got) }; } catch (e) {}
     ENTRY_RANGE.set(k, v); return v; };
   const ENTRY_OFF = new Map();   // per type: the planned way-in row minus the entry asked (see MATCHED SEAMS), learned as seeds come
-  const secTimes = [], chosen = [], parts = [], tiles = [], portals = [], report = [], offsets = {}, extra = [], arrivals = [];
+  const secTimes = [], chosen = [], parts = [], tiles = [], portals = [], report = [], offsets = {}, extra = [], arrivals = [], freeChannels = {};
   // the portal on the beat (Evgeni on GDLM 78 v9: "on 40.49 there is a big beat, but we still didnt enter the portal ... it needs to
   // match the speed (even entering the speed very slightly before the song)"): the next section's join and portal wall used to
   // start AT the song's section change, so its portal came LEAD + join + 1 columns late (13 columns, 1.2 s, at 40.5 s). Now each
@@ -1042,6 +1048,13 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
         extra.push([460, c0, entry + 1, { group: ARRIVE_G, ch: 1011, rot: 90, dy: -6, props: { 32: "0.5" } }]); }
         arrivals.push({ i: s.i, c: c0, entry, camera: Math.abs(d) >= 3 ? d : 0 }); } }
     chosen.push({ z, c0, c: best.c });
+    // FREE OBJECTS (smooth corridors: curved wall deco + the hidden saws that are its hitbox, the ship's zoom pair) into the spec,
+    // with their colour channels; triggers the piece put before its column 0 (the zoom must be on before the mode portal sets
+    // the band, tools/smoothship.js) go before the join's portal instead
+    if (z.free && z.free.length) { const pp = portals.length && portals[portals.length - 1].to === s.type ? portals[portals.length - 1].c : null,
+        pre = pp != null ? Math.min(0, (pp - c0) * 30 - 45) : 0;
+      for (const f of z.free) { const g = f.x < 0 ? Object.assign({}, f, { x: Math.min(f.x, pre) }) : f; extra.push(...require("../lib/planreplay.js").freeCells([g], c0)); }
+      Object.assign(freeChannels, z.colours || {}); }
     if (o.journal) o.journal(si, { seed: best.seed, kk: best.kk, tier: best.tier || null, ...(best.gen ? { gen: best.gen } : {}) });
     parts.push({ i: s.i, sub: s.sub, seed: best.seed, kk: best.kk, tier: best.tier, gen: best.gen, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, ud: !!s.ud, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
@@ -1328,6 +1341,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     signature: brief.signature ?? true, session: brief.session || "typebuild",
     sectionsInfo: parts.map(p => ({ seed: p.seed, kk: p.kk, tier: p.tier, ...(p.gen ? { gen: p.gen } : {}), i: p.i, sub: p.sub, type: p.type, mode: p.mode, speed: p.speed, kind: p.kind, ...(p.drop ? { drop: p.drop.rank } : {}), look: p.look, from: Math.round(p.c0), to: Math.round(p.c1), beat: p.b0 })),
     seedPresses: seedPresses.length ? seedPresses : undefined,
+    ...(Object.keys(freeChannels).length ? { channels: freeChannels } : {}),
     objects,
   };
   // SECTION LOOKS (Evgeni 2026-11-30: "background deco color changes, and general deco changes between the sections. all in the
