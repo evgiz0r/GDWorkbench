@@ -2009,3 +2009,11 @@ all 4 die, 3 of them further on, each a new rule (the sim then ends where GD did
 - Deadlocked (4254): the wave's head-on slope test came after the foot rule, whose point runs past a slope's high end, so a
   wave diving at a peak's top never met it; it comes first now. 6 / 6 Deadlocked logs, and Blast Processing's second log
   (2 / 2). GDLM 105's planned route clipped a block with the robot's higher hover: repaired (tools/routefix.js).
+
+**Fifth GD replay (2026-12-12).** Clutterfunk COMPLETE in GD. Two more rules from the other three:
+- Fingerdash (12700): a press in the air no longer re-arms the robot's hover; only a jump does (`GDLM_ROBOT_LJ=old`). 6 / 6 logs.
+- Deadlocked (5233-5253): the ball rides a floor slope by GD's foot rule, is held at the top a tick and launched as the cube
+  is, at 0.625 of it (vy 5.755 at 2x off 45 degrees; `GDLM_BALL_FOOT=0` = the old corner rule, `GDLM_BALL_LAUNCH`). 7 / 7 logs.
+- Open: Theory of Everything 2 (8834) -- a held ship rising past a rising slope's corner dies in GD (destroyPlayer with no
+  object, the slope branch of collidedWithSlopeInternal). With the cube's foot rule for the ship the sim follows GD to that tick
+  but lives; the sim rides the slope instead (it leaves GD at 8826). Not changed yet.
