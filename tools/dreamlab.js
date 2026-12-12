@@ -1,0 +1,357 @@
+// node tools/dreamlab.js [--s 0.58] [--zoom 0.75] [--fz 0.35] [--seed 1] [--py 0.33]
+//   -> levels/lab/gdlm_dream_lab.gdlvl (+ its saved route): recursion lab v5, "dreams in and out" (Evgeni 2026-12-12, RECURSION.md)
+//
+// His v5 notes on lab v4: "not zoom all the way each time, so we keep the original screen frozen. we can zoom slightly but i want
+// the original thing to remain"; "each next dream to appear one by one, not all together"; "after such few, we reach some climax
+// (collect artifact or some event)"; "then the dreams move left and i start now jumping out of them. every time i jump out the
+// gameplay continues and the dream closes. until i am back to the original screen. it unfreezes as i jump out in the reverse
+// steps"; the monster "more simple like some ghost flying".
+//
+// How: the copies of v1-v3 (tools/recurselab.js): dream k is the level's own play again, scaled s^k and placed by the similarity
+// map M (fixed point P), scrolling at s^k because its group is locked to the player's x with mod 1 - s^k; the avatar of dream k
+// is a square locked to the player's x (mod 1) and y (mod s^k). The real player is hidden. One dream is LIVE at a time (depth d):
+//   - dreams under d are FROZEN: a still picture of that dream as it was when we jumped out of it (its blocks in view mapped by
+//     M^j, camera-locked), dimmed one step more for every dream deeper we are; its live copy is hidden (colour opacity 0);
+//   - dream d plays; the next window opens one by one (border flash, then the dream fades in) a few seconds before the jump;
+//   - the camera zooms only slightly toward P (F_k = s^(-fz k)), so the original stays round every window.
+// Jump in: the avatar leaps from dream d's spot into dream d+1's, the ghost drifts after us and a ghost of the next dream comes in.
+// Climax: a glowing gem in the deepest dream; touching it flashes the screen white, shakes, bursts and the ghost is gone.
+// Then every window slides left (dream k moves by (PL - P)(1 - s^k): the same nest about a fixed point on the left, PL) and
+// the camera's fixed point moves with it; each jump OUT unfreezes the outer dream (its live copy comes back at full colour),
+// the avatar leaps down-left into it, and the inner window closes. Back in the original: day again, zoom back to full screen.
+// Layout: an easy low cube run, calm round every transition (he may draw the real one).
+"use strict";
+const path = require("path");
+const { GD, readGdlvl, writeGdlvl } = require("./io.js");
+const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "levels/lab/gdlm_dream_lab.gdlvl"), NAME = "GDLM dream lab";
+const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
+const S = +arg("s", 0.58), Z = +arg("zoom", 0.6), FZ = +arg("fz", 0.2), SEED = +arg("seed", 1);
+const D = 3;                                               // dreams deep
+const V1 = 311.58, SL = 4.5, TPS = 240;                    // 1x speed; the slide (s); ticks a second
+// the timeline (seconds): the event, each jump in (its press), the gem, the slide, each jump out (its press), the end
+const REVEAL = 4, IN = [10, 18, 26], OPEN = IN.map(t => t - 2.5), CLIMAX = 34, SLIDE = 35.5, OUTP = [48, 60, 72], END = 80;   // v8: a slower slide, no hazards while the view moves
+const PAN_IN = 3.0, PAN_OUT = 3.0;                          // the dream's view slides to its edge before a jump out / back after a landing
+const W = 569 / Z, H = 320 / Z, GDB = 0.36 * W, BACK = +arg("back", 0.2) * W, CAMB0 = -90, GY = 0, CAMB = GY + CAMB0;
+const PY = +arg("py", 0.25) * H / (1 - S);                // window 1's bottom at --py of the view
+const PR = W - 0.025 * W / (1 - S), PL = 0.025 * W / (1 - S);   // the nest's fixed point: right (going in), left (coming out)
+const A_OUT = PL / W + (1 - PL / W) * S + 0.07;            // where we land in a dream when we come back (right of the window we left)
+const U_EDGE = W - 110;                                    // where in its dream we leave from when jumping out: by its right edge
+const X_LOCK = 330, COLS = Math.ceil((END + 2) * V1 / 30), LEN = COLS * 30, X0 = -2;   // X0: triggers that fire at load (x < 0)
+const o = (id, x, y, props = {}) => ({ id, x, y, rot: 0, flipX: false, flipY: false, props: Object.assign({ 1: String(id), 2: String(+x.toFixed(2)), 3: String(+y.toFixed(2)) }, props) });
+const r2 = v => String(+v.toFixed(4));
+const PAL = [[[90, 175, 255], [20, 45, 100], [255, 255, 255]],          // day: sky, blocks, border
+  [[190, 90, 120], [55, 20, 60], [255, 205, 150]],                       // dusk
+  [[20, 30, 85], [150, 180, 255], [150, 170, 255]],                      // night
+  [[70, 0, 12], [0, 0, 0], [255, 60, 60]]];                              // nightmare
+const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
+const CH = { real: 800, obj: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, border: k => 841 + k,
+  av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, ghost: 880, eyes: 881, gem: 882, glow: 883, burst: 884, deco: 890 };
+const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n, win: k => 90 + k };
+const DIMF = 0.55, dimN = (c, n) => { for (let i = 0; i < n; i++) c = c.map(v => Math.round(v * DIMF + 10)); return c; };
+const mapK = (k, u, v, P = PR) => { const s = Math.pow(S, k); return [P + (u - P) * s, PY + (v - PY) * s]; };
+const FK = k => Math.pow(S, -FZ * k);                      // the camera's zoom toward the nest at depth k
+const smooth = u => u * u * (3 - 2 * u);
+
+function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
+// the real run (collision only, invisible): an easy low cube run in every stretch, and at every jump between dreams a ledge
+// (a step, then 2 blocks high) over a spike pit -- the player's own press off its end is the jump into (or out of) a dream
+const LEDGES = IN.map((t, d) => ({ t, from: d, to: d + 1 })).concat(OUTP.map((t, i) => ({ t, from: D - i, to: D - i - 1 })));
+const AIR = 0.52;                                          // the leap off a ledge, planned (the route's own air time is used)
+function stretches() {
+  const L = OUTP.map(t => t + AIR);
+  return [[0, 1.8, REVEAL - 0.6], [0, REVEAL + 1.4, IN[0] - 1.7]]
+    .concat([1, 2].map(k => [k, IN[k - 1] + AIR + 0.8, IN[k] - 1.7]))
+    .concat([[3, IN[2] + AIR + 0.8, CLIMAX - 0.6], [3, SLIDE + SL + 0.6, OUTP[0] - PAN_IN - 1.3]])
+    .concat([2, 1].map((k, i) => [k, L[i] + PAN_OUT + 0.9, OUTP[i + 1] - PAN_IN - 1.3]))
+    .concat([[0, L[2] + PAN_OUT + 0.9, END - 1.2]]);   // v8 (Evgeni): nothing to dodge while the view slides or pans
+}
+function gameplay() {
+  const R = rng(SEED), out = [], put = (id, c, y, k, tag) => out.push(Object.assign(o(id, c * 30 + 15, y, { 21: String(CH.real), 57: String(G.real) }), { dream: k, tag }));
+  for (const [k, t0, t1] of stretches()) {
+    let c = Math.ceil(t0 * V1 / 30); const cEnd = Math.floor(t1 * V1 / 30);
+    while (true) {
+      const r = R(), q = [];
+      if (r < 0.35) q.push([8, c]);
+      else if (r < 0.55) q.push([8, c], [8, c + 1]);
+      else if (r < 0.8) { const n = 3 + Math.floor(R() * 3); for (let i = 0; i < n; i++) q.push([1, c + i]); q.push([8, c + n + 1]); }
+      else q.push([1, c], [8, c + 1], [1, c + 2]);
+      const c1 = Math.max(...q.map(z => z[1]));
+      if (c1 > cEnd) break;
+      for (const [id, cc] of q) put(id, cc, GY + 15, k);
+      c = c1 + 6 + Math.floor(R() * 4);
+    }
+  }
+  LEDGES.forEach((L, i) => {                               // the ledge ends where the leap's press is planned
+    const e = Math.round(L.t * V1 / 30) - 1;
+    put(1, e - 6, GY + 15, L.from, "ledge" + i);
+    for (let c = e - 5; c <= e; c++) { put(1, c, GY + 15, L.from, "ledge" + i); put(1, c, GY + 45, L.from, "ledge" + i); }
+    for (let c = e + 1; c <= e + 3; c++) put(8, c, GY + 15, L.from, "ledge" + i);   // v8: 3 spikes (was 5): the press may come ~2 blocks early (falling off still dies)
+  });
+  return out;
+}
+function dayDeco() {                                      // day clouds (dream 0's own, they freeze and pan with it)
+  const R = rng(SEED + 7), out = [], yTop = H + CAMB0 - 40;
+  for (let x = 300; x < LEN - 120; x += 380 + R() * 260) {
+    const y = GY + 170 + R() * (yTop - 280), put = (id, dx, dy, sc, p = {}) => out.push(o(id, x + dx, y + dy, Object.assign({ 21: String(CH.deco), 32: r2(sc), 24: "-3", 25: "-20", 57: String(G.copy(0)) }, p)));
+    put(497, 0, 0, 2.2); put(497, 55, 18, 2.8); put(497, 115, 0, 2.0); put(211, 55, -18, 1, { 128: r2(4.6), 129: r2(1.3) });
+  }
+  return out;
+}
+function puffs(u0, v0, u1, v1, R) {                       // cloud puffs round a rectangle: a ragged border, a dream not a box
+  const out = [], per = 2 * (u1 - u0 + v1 - v0), n = Math.round(per / 38);
+  for (let i = 0; i < n; i++) {
+    let d = (i + 0.3 * R()) / n * per, u, v;
+    if (d < u1 - u0) { u = u0 + d; v = v0; } else if ((d -= u1 - u0) < v1 - v0) { u = u1; v = v0 + d; }
+    else if ((d -= v1 - v0) < u1 - u0) { u = u1 - d; v = v1; } else { d -= u1 - u0; u = u0; v = v1 - d; }
+    out.push([u, v, 0.75 + 0.6 * R()]);
+  }
+  return out;
+}
+// the ghost of dream k: a round head, a body, a wavy tail, two dark eyes; drawn at screen (u, v), size sc
+function ghost(k, u, v, sc, wx, wy) {
+  const g = [G.frame, G.ghost(k)].concat(k ? [G.layer(k)] : []).join("."), out = [], z = 200 + 4 * k;
+  const p = (id, dx, dy, props) => out.push(o(id, wx(u + dx * sc), wy(v + dy * sc), Object.assign({ 57: g, 24: "3" }, props)));
+  p(497, 0, 8, { 32: r2(1.25 * sc), 21: String(CH.ghost), 25: String(z) });
+  p(211, 0, -12, { 128: r2(1.25 * sc), 129: r2(1.1 * sc), 21: String(CH.ghost), 25: String(z) });
+  for (const [dx, dy] of [[-13, -30], [0, -34], [13, -30]]) p(497, dx, dy, { 32: r2(0.55 * sc), 21: String(CH.ghost), 25: String(z) });
+  for (const dx of [-7, 7]) p(497, dx, 9, { 128: r2(0.22 * sc), 129: r2(0.4 * sc), 21: String(CH.eyes), 25: String(z + 1) });
+  return out;
+}
+function writeLevel(objs, hdr = {}) {
+  const src = readGdlvl(path.join(ROOT, "levels/lab/gdlm_98_camera_lab.gdlvl"));
+  const level = { header: require("./scenekit.js").channels(src.level.header, hdr), objects: objs };
+  GD.setField(src.rec, "k2", "s", NAME); GD.setField(src.rec, "k45", "i", "0");
+  writeGdlvl(OUT, src.rec, level);
+  return level;
+}
+// the route of the real run: when each leap's press is, when it lands, and the player's height on the way
+function leapsOf(play) {
+  const objs = play.map(q => { const c = Object.assign({}, q); delete c.dream; delete c.tag; return c; }).concat([o(1, LEN + 600, -300)]);
+  const w = GD.makeWorld(objs, readGdlvl(path.join(ROOT, "levels/lab/gdlm_98_camera_lab.gdlvl")).level.header);
+  const r = GD.solve(w, { maxStates: 40000000 });
+  if (!r || !r.ok) throw new Error("the real run does not solve: " + (r && r.why));
+  const pth = GD.run(w, r.events).path, presses = r.events.filter(e => e.type === "press").map(e => e.tick);
+  const leaps = LEDGES.map((L, i) => {
+    const xs = play.filter(q => q.tag === "ledge" + i && q.id === 8)[0].x;
+    const tp = presses.filter(t => pth[t].x < xs).pop();
+    let tl = tp + 2; while (pth[tl] && !(pth[tl].grounded && pth[tl].y < GY + 20)) tl++;
+    return Object.assign({}, L, { tp, tl, xp: pth[tp].x, xl: pth[tl].x, h: t => pth[Math.min(t, pth.length - 1)].y - (GY + 15), xAt: t => pth[Math.min(t, pth.length - 1)].x });
+  });
+  return { leaps, events: r.events, path: pth };
+}
+function build() {
+  const play = gameplay(), R0 = leapsOf(play), LP = R0.leaps, xAt = LP[0].xAt;
+  const lin = LP.slice(0, D), lout = LP.slice(D);
+  // per dream: frozen spans (real x), the view's pan delta(x) and the avatar's lead alpha(x), in dream units
+  const frozen = k => (k < D ? [[lin[k].xp, lout[D - 1 - k].xl]] : []).concat(k > 0 ? [[lout[D - k].xp, lout[D - k].xl + 1.5 * V1]] : []);
+  const eOf = (k, x) => frozen(k).reduce((e, [p, q]) => e + Math.min(Math.max(x - p, 0), q - p), 0);
+  const ALPHA = A_OUT * W - BACK, PANS = [], panSteps = 8;
+  const alphaOf = (k, x) => (k < D && x >= lout[D - 1 - k].xl ? ALPHA : 0);
+  for (let k = 0; k <= D; k++) {
+    if (k < D) { const L = lout[D - 1 - k]; PANS.push({ k, x0: L.xl + 0.3 * V1, x1: L.xl + (0.3 + PAN_OUT) * V1, d: -ALPHA }); }
+    if (k > 0) { const P = lout[D - k], back = k < D ? lout[D - k - 1] : null;
+      const lead = k < D ? ALPHA - ALPHA : 0;           // after its pan back the avatar is at BACK again (delta = -alpha, lead alpha)
+      PANS.push({ k, x0: P.xp - (PAN_IN + 0.9) * V1, x1: P.xp - 0.9 * V1, d: U_EDGE - BACK - lead }); }
+  }
+  const deltaOf = (k, x) => PANS.filter(p => p.k === k).reduce((s, p) => s + p.d * smooth(Math.min(Math.max((x - p.x0) / (p.x1 - p.x0), 0), 1)), 0);
+  // steps of a pan (linear moves between smoothstep samples): the same curve deltaOf draws
+  const off = q => eOf(q.dream, q.x) - alphaOf(q.dream, q.x);
+
+  const objs = play.map(q => { const c = Object.assign({}, q); delete c.dream; delete c.tag; return c; }).concat(dayDeco()), trig = [], HDR = {};   // HDR: load colours also go in the header (EFFECTS.md: channel opacity in the header is what GD keeps)
+  const camL0 = X_LOCK - BACK, wx = u => camL0 + u, wy = v => CAMB + v;
+  const lg = k => (k ? "." + G.layer(k) : "");
+  const bar = (x0, y0, x1, y1, ch, groups, z, layer = "-3") => o(211, (x0 + x1) / 2, (y0 + y1) / 2, Object.assign({ 128: r2((x1 - x0) / 30), 129: r2((y1 - y0) / 30), 21: String(ch), 24: layer, 25: String(z) }, groups ? { 57: groups } : {}));
+  objs.push(bar(-300, CAMB - 600, LEN + 900, GY, CH.gnd(0), "", 1));         // dream 0's ground, the whole level
+  objs.push(bar(camL0 - 2 * W, CAMB - H, camL0 + 3 * W, CAMB + 3 * H, 1000, String(G.frame), -100, "-5"));   // a still sky over GD's scrolling background
+  const RP = rng(SEED + 3), PF = puffs(0, 0, W, H, RP);
+  for (let k = 1; k <= D; k++) {                           // window k: plate, ground, cloud border
+    const s = Math.pow(S, k), [x0, y0] = mapK(k, 0, 0), [x1, y1] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = G.frame + lg(k) + "." + G.win(k);
+    objs.push(bar(wx(x0), wy(y0), wx(x1), wy(y1), CH.plate(k), gs, 10 * k + 1));
+    objs.push(bar(wx(x0), wy(y0), wx(x1), wy(gy1), CH.gnd(k), gs, 10 * k + 2));
+    for (const [u, v, sc] of PF) { const [p, q] = mapK(k, u, v); objs.push(o(497, wx(p), wy(q), { 32: r2(sc * s), 21: String(CH.border(k)), 57: gs, 24: "-3", 25: String(10 * k + 6) })); }
+  }
+  // the avatar of dream k: your cube (icon 1: lime face, cyan inner square, black lines) at its dream's size; the real player
+  // plays dream 0 itself, the avatar takes over in the air of the first jump in
+  const spot = k => mapK(k, BACK, 15 - CAMB), avPos = [];
+  for (let k = 0; k <= D; k++) { const [u, v] = spot(k), s = Math.pow(S, k), g = G.av(k) + lg(k); avPos[k] = [wx(u), wy(v)];
+    for (const [sc, ch, z] of [[1, CH.avO(k), 0], [0.82, CH.av(k), 1], [0.5, CH.avO(k), 2], [0.36, CH.avI(k), 3]])
+      objs.push(o(211, wx(u), wy(v), { 32: r2(s * sc), 21: String(ch), 57: g, 24: "5", 25: String(40 * k + 8 + z) })); }
+  // every dream shows its own play: an object of dream k (real x, offset off = frozen so far - the avatar's lead) stands at
+  // window u = X + BACK - x + e_k(x) + delta_k(x), so it is under the avatar when the real player is on it
+  const clips = []; let nClip = 0;
+  const xa = (CLIMAX + 0.2) * V1;                          // the gem: an object of dream D
+  const shown = play.map(q => ({ k: q.dream, X: q.x - off(q), y: q.y, id: q.id, gem: false })).concat([{ k: D, X: xa, y: GY + 45, id: 0, gem: true }]);
+  for (const q of shown) {
+    const s = Math.pow(S, q.k), [u, v] = mapK(q.k, q.X - camL0, q.y - CAMB);
+    let groups = String(G.copy(q.k)) + lg(q.k) + (q.k ? "." + G.win(q.k) : "");
+    if (q.k > 0) { const g = G.clip(nClip++); groups += "." + g; clips.push({ g, k: q.k, X: q.X, hw: q.gem ? 20 : 15 }); }
+    const base = { 32: r2(s), 21: String(CH.obj(q.k)), 121: "1", 57: groups };
+    if (!q.gem) { objs.push(o(q.id, wx(u), wy(v), base)); continue; }
+    const gsg = groups + "." + G.gem;
+    objs.push(o(497, wx(u), wy(v), { 32: r2(2.6 * s), 21: String(CH.glow), 57: gsg, 24: "3", 25: "300" }));
+    objs.push(o(211, wx(u), wy(v), { 32: r2(1.0 * s), 6: "45", 21: String(CH.gem), 57: gsg, 24: "3", 25: "301" }));
+    objs.push(o(211, wx(u), wy(v), { 32: r2(0.45 * s), 6: "45", 21: "1011", 57: gsg, 24: "3", 25: "302" }));
+  }
+  const gspot = k => mapK(k, BACK - 110, 15 - CAMB + 60);
+  for (let k = 0; k <= D; k++) { const [u, v] = gspot(k); objs.push(...ghost(k, u, v, 0.9 * Math.pow(S, k), wx, wy)); }
+  const [bu, bv] = mapK(D, BACK, GY + 45 - CAMB), BURST = 10;
+  for (let i = 0; i < BURST; i++) objs.push(o(211, wx(bu), wy(bv), { 32: r2(0.3), 6: String(i * 36), 21: String(CH.burst), 57: [G.frame, G.burst, G.burst + 10 + i].join("."), 24: "3", 25: "310" }));
+
+  // triggers. Load (x < 0: GD fires those at load, never ones on the start line): zoom, camera, colours, hidden things
+  let ty = 0; const Y = () => 660 + 30 * (ty++ % 60);
+  const colTo = (x, ch, c, secs, op = 1) => (x === X0 && (HDR[ch] = { rgb: c, opacity: op }), trig.push(o(899, x, Y(), { 23: String(ch), 7: String(c[0]), 8: String(c[1]), 9: String(c[2]), 10: r2(secs), 35: String(op) })));
+  const move = (x, g, dx, dy, secs, ease = 0) => trig.push(o(901, x, Y(), { 51: String(g), 28: r2(dx), 29: r2(dy), 10: r2(secs), 30: String(ease) }));
+  const alpha = (x, g, to, secs) => trig.push(o(1007, x, Y(), { 51: String(g), 35: String(to), 10: r2(secs) }));
+  // GD keeps the player GDB from the view's left edge; the offset puts it at BACK, and the zoom F about the nest point c
+  const cam = (x, c, F, secs, ease = 0) => { const oy = -c[1] / F; if (oy < -0.01) console.warn(`camera under the ground at x ${x | 0}: ${oy.toFixed(1)}`);
+    trig.push(o(1913, x, 900, { 371: r2(Z * F), 10: r2(secs), 30: String(ease) }),
+      o(1916, x, 930, { 28: r2(GDB / F - BACK - c[0] / F), 29: r2(oy), 10: r2(secs), 30: String(ease) })); };
+  const camAt = (P, F) => [P * (1 - F), PY * (1 - F)];
+  const layers = (x, d, open, secs) => {
+    for (let j = 0; j <= D; j++) {
+      const L = PAL[j], n = j < d ? d - j : 0;
+      if (j <= open) {
+        if (j === 0) { colTo(x, 1000, dimN(L[0], n), secs); colTo(x, CH.gnd(0), dimN(L[1], n), secs); colTo(x, CH.deco, dimN(WHITE, n), secs, 0.9); }
+        else { colTo(x, CH.plate(j), dimN(L[0], n), secs); colTo(x, CH.gnd(j), dimN(L[1], n), secs); colTo(x, CH.border(j), dimN(L[2], n), secs); }
+        colTo(x, CH.obj(j), dimN(L[1], n), secs);
+      } else for (const ch of [CH.plate(j), CH.gnd(j), CH.obj(j), CH.border(j)]) colTo(x, ch, WHITE, secs, 0);
+      // v10: GD ignores the channel opacity (v9 probe: a dream you left stayed as a white cloud box), so close it by group alpha
+      if (j >= 1 && j > open) alpha(x, G.win(j), 0, secs);
+    }
+  };
+  const avShow = (x, k, op, secs = 0) => { alpha(x, G.av(k), op, secs); colTo(x, CH.av(k), LIME, secs, op); colTo(x, CH.avO(k), BLACK, secs, op); colTo(x, CH.avI(k), CYAN, secs, op); };
+  cam(X0, [0, 0], 1, 0);
+  trig.push(o(2899, X0, 630, { 161: "1", 195: "1", 532: "1" }));
+  layers(X0, 0, 0, 0);
+  colTo(X0, CH.real, [0, 0, 0], 0, 0);
+  for (let k = 0; k <= D; k++) avShow(X0, k, 0);
+  colTo(X0, CH.ghost, [225, 235, 255], 0, 0.75); colTo(X0, CH.eyes, [20, 15, 40], 0);
+  colTo(X0, CH.gem, [120, 255, 230], 0, 0); colTo(X0, CH.glow, [80, 255, 210], 0, 0); colTo(X0, CH.burst, [255, 255, 200], 0);
+  for (let k = 0; k <= D; k++) alpha(X0, G.ghost(k), 0, 0);
+  alpha(X0, G.burst, 0, 0);
+  // v9: GD ignored the channel opacity (v8 probe run: windows white, avatars lime from the start), so hide by group alpha too
+  alpha(X0, G.real, 0, 0);
+  for (let k = 1; k <= D; k++) alpha(X0, G.win(k), 0, 0);
+  // the locks: avatars, windows and ghosts ride with the player (the camera); dream k's play scrolls at s^k
+  const lock = (x, g, key, mod, y, secs = 999) => trig.push(o(901, x, y, { 51: String(g), [key]: "1", [key === 58 ? 143 : 144]: r2(mod), 10: r2(secs) }));
+  lock(X_LOCK, G.frame, 58, 1, 630);
+  for (let k = 0; k <= D; k++) { lock(X_LOCK, G.av(k), 58, 1, 660 + 60 * k); lock(X_LOCK, G.av(k), 59, Math.pow(S, k), 690 + 60 * k); }
+  for (let k = 1; k <= D; k++) lock(X_LOCK, G.copy(k), 58, 1 - Math.pow(S, k), 1200 + 30 * k);
+  // a frozen dream rides the camera: one more lock of s^k for as long as it is frozen (lock + lock = the camera's own speed)
+  for (let k = 0; k <= D; k++) for (const [p, q] of frozen(k)) lock(p, G.copy(k), 58, Math.pow(S, k), Y(), (q - p) / V1);
+  // the view of a dream pans (its play and its avatar together, so what you see is always what you play)
+  for (const p of PANS) { const s = Math.pow(S, p.k);
+    for (let i = 0; i < panSteps; i++) { const a0 = smooth(i / panSteps), a1 = smooth((i + 1) / panSteps), xi = p.x0 + (p.x1 - p.x0) * i / panSteps;
+      for (const g of [G.copy(p.k), G.av(p.k)]) move(xi, g, p.d * (a1 - a0) * s, 0, (p.x1 - p.x0) / panSteps / V1); }
+  }
+  const avMove = (x, k, dx, dy, secs) => { move(x, G.av(k), dx, dy, secs); avPos[k] = [avPos[k][0] + dx, avPos[k][1] + dy]; };
+  // clipping: dream k's object shows while it is whole inside its window
+  for (const c of clips) {
+    const vis = x => { const u = c.X + BACK - x + eOf(c.k, x) + deltaOf(c.k, x); return u >= c.hw && u <= W - c.hw; };
+    let on = false; trig.push(o(1007, X0, -300, { 51: String(c.g), 35: "0", 10: "0" }));
+    for (let x = X_LOCK + 2; x < LEN; x += 2) { const v = vis(x); if (v !== on) { trig.push(o(1007, x, -330 - (on ? 30 : 0), { 51: String(c.g), 35: v ? "1" : "0", 10: "0.05" })); on = v; } }
+  }
+  const bob = (k, x0, x1) => { const a = 8 * Math.pow(S, k); for (let x = x0; x < x1 - 0.5 * V1; x += 1.2 * V1) { move(x, G.ghost(k), 0, a, 0.6, 2); move(x + 0.6 * V1, G.ghost(k), 0, -a, 0.6, 2); } };
+  // the event: a dark flash, a shake, the ghost drifts in from the left
+  { const xr = REVEAL * V1;
+    trig.push(o(1006, xr, Y(), { 51: "1000", 7: "40", 8: "0", 9: "60", 45: "0.05", 46: "0.15", 47: "0.8" }));
+    trig.push(o(1520, xr, Y(), { 75: "2", 84: "0.05", 10: "0.6" }));
+    move(X0, G.ghost(0), -260, 0, 0); alpha(xr, G.ghost(0), 1, 0.4); move(xr, G.ghost(0), 260, 0, 1.4, 2);
+    bob(0, xr + 1.5 * V1, lin[0].xp); }
+  OPEN.forEach((t, i) => { const k = i + 1, x = t * V1;
+    alpha(x, G.win(k), 1, 0.6);
+    colTo(x, CH.border(k), WHITE, 0.15); colTo(x + 0.2 * V1, CH.plate(k), PAL[k][0], 0.8); colTo(x + 0.4 * V1, CH.gnd(k), PAL[k][1], 0.6);
+    colTo(x + 0.6 * V1, CH.obj(k), PAL[k][1], 0.6); colTo(x + 0.9 * V1, CH.border(k), PAL[k][2], 0.6);
+    if (k === D) { colTo(x + 0.6 * V1, CH.gem, [120, 255, 230], 0.6); colTo(x + 0.6 * V1, CH.glow, [80, 255, 210], 0.6, 0.45); } });
+  // a leap: YOUR press off the ledge carries you from dream k0 to dream k1. Both avatars draw the same path: from where you
+  // were to where you land (linear moves at the route's own ticks), the up-and-down is the real jump through the y locks
+  // (dream k1's lock is smaller, so it gets the difference back while you are in the air); mid-air one fades into the other
+  const STEPS = 10;
+  const leap = (L, target, c0, F0, c1, F1) => {
+    const k0 = L.from, k1 = L.to, s0 = Math.pow(S, k0), s1 = Math.pow(S, k1), n = L.tl - L.tp;
+    const panAt = k => Math.pow(S, k) * deltaOf(k, L.xp - 1);   // the pans already done on that dream (moved its avatar too)
+    const P0 = [avPos[k0][0] + panAt(k0), avPos[k0][1]];
+    avPos[k1] = [avPos[k1][0] + panAt(k1), avPos[k1][1]];       // positions as drawn now (pans included) for this leap
+    const back = [panAt(k0), panAt(k1)];
+    const want = (i, k) => { const u = i / STEPS, t = L.tp + Math.round(n * u), h = L.h(t);
+      return [P0[0] + (target[0] - P0[0]) * u, P0[1] + (target[1] - P0[1]) * u + (k === k1 ? (s0 - s1) * h : 0)]; };
+    const x0 = L.xp;
+    { const w0 = want(0, k1); avMove(x0 - 1, k1, w0[0] - avPos[k1][0], w0[1] - avPos[k1][1], 0); }
+    for (let i = 0; i < STEPS; i++) {
+      const t0 = L.tp + Math.round(n * i / STEPS), t1 = L.tp + Math.round(n * (i + 1) / STEPS), xi = L.xAt(t0), secs = (t1 - t0) / TPS;
+      for (const k of [k0, k1]) { const a = want(i, k), b = want(i + 1, k); avMove(xi, k, b[0] - a[0], b[1] - a[1], secs); }
+    }
+    const air = n / TPS, camSecs = Math.max(air, 1.1);
+    for (let i = 1; i <= 8; i++) { const u = smooth(i / 8); cam(x0 + (i - 1) * camSecs / 8 * V1, [0, 1].map(j => c0[j] + (c1[j] - c0[j]) * u), F0 + (F1 - F0) * u, camSecs / 8); }
+    for (const k of [k0, k1]) trig.push(o(1346, x0, Y(), { 51: String(G.av(k)), 71: String(G.av(k)), 68: "180", 10: r2(air), 30: "0" }));
+    avShow(L.xAt(L.tp + Math.round(0.3 * n)), k0, 0, 0.4 * air); avShow(L.xAt(L.tp + Math.round(0.3 * n)), k1, 1, 0.4 * air);
+    avPos[k1][0] -= back[1];                                  // keep avPos free of pans (deltaOf adds them back)
+    return L.xl;
+  };
+  // the jumps in: the real player hides as it leaves the original (the avatar takes its place exactly), dream d freezes
+  lin.forEach((L, d) => {
+    if (d === 0) { trig.push(o(1612, L.xp, 600)); avShow(L.xp, 0, 1); }
+    layers(L.xp, d + 1, d + 1, 0.6);
+    const xl = leap(L, avPos[d + 1].slice(), camAt(PR, FK(d)), FK(d), camAt(PR, FK(d + 1)), FK(d + 1));
+    const [g0u, g0v] = gspot(d), [g1u, g1v] = gspot(d + 1);
+    move(L.xp + 0.2 * V1, G.ghost(d), g1u - g0u, g1v - g0v, 1.2, 1); alpha(L.xp + 0.5 * V1, G.ghost(d), 0, 0.9);
+    move(X0, G.ghost(d + 1), -90 * Math.pow(S, d + 1), 0, 0);
+    alpha(xl + 0.3 * V1, G.ghost(d + 1), 1, 0.6); move(xl + 0.3 * V1, G.ghost(d + 1), 90 * Math.pow(S, d + 1), 0, 1.2, 2);
+    bob(d + 1, xl + 1.5 * V1, d + 1 < D ? lin[d + 1].xp : (CLIMAX * V1));
+  });
+  { const xc = (CLIMAX + 0.2) * V1;
+    alpha(xc, G.gem, 0, 0.25);
+    // v10: no white pulse on the background channel: in GD it lit only GD's own background round the still sky plate (v9 probe, 34 s)
+    trig.push(o(1520, xc, Y(), { 75: "1.5", 84: "0.05", 10: "0.5" }));
+    alpha(xc, G.burst, 1, 0); const rr = 70 * Math.pow(S, D);
+    for (let i = 0; i < BURST; i++) { const an = 2 * Math.PI * i / BURST; move(xc, G.burst + 10 + i, Math.cos(an) * rr, Math.sin(an) * rr, 0.7, 2); }
+    alpha(xc + 0.5 * V1, G.burst, 0, 0.5);
+    alpha(xc + 0.1 * V1, G.ghost(D), 0, 0.6); move(xc + 0.1 * V1, G.ghost(D), -40 * Math.pow(S, D), 30 * Math.pow(S, D), 0.6, 2);
+    for (let k = 0; k <= D; k++) colTo(xc + 0.3 * V1, CH.border(k), WHITE, 0.1);
+    layers(xc + 0.6 * V1, D, D, 0.8); }
+  // the slide: every window moves left (dream k by (PL - PR)(1 - s^k)), the camera's fixed point with it; you play on
+  const slideOf = k => (PL - PR) * (1 - Math.pow(S, k));
+  { const x0 = SLIDE * V1, F = FK(D), c0 = camAt(PR, F), c1 = camAt(PL, F);
+    for (let k = 1; k <= D; k++) { move(x0, G.layer(k), slideOf(k), 0, SL, 2); avPos[k] = [avPos[k][0] + slideOf(k), avPos[k][1]]; }
+    for (let i = 1; i <= 10; i++) { const u = 0.5 - 0.5 * Math.cos(Math.PI * i / 10); cam(x0 + (i - 1) * SL / 10 * V1, c0.map((v, j) => v + (c1[j] - v) * u), F, SL / 10); } }
+  // the jumps out: the dream's view slides till you are by its edge; YOUR press off the ledge there jumps you off it, forward and
+  // down into the dream around it, which goes on from where it froze; the window you left closes behind you
+  lout.forEach((L, i) => {
+    const d = L.from, [tu, tv] = mapK(d - 1, A_OUT * W, 15 - CAMB), target = [wx(tu) + (d - 1 ? slideOf(d - 1) : 0), wy(tv)];
+    colTo(L.xp - 0.8 * V1, CH.border(d - 1), WHITE, 0.15); colTo(L.xp - 0.5 * V1, CH.border(d - 1), d - 1 ? PAL[d - 1][2] : WHITE, 0.6, d - 1 ? 1 : 0);
+    const xl = leap(L, target, camAt(PL, FK(d)), FK(d), camAt(PL, FK(d - 1)), FK(d - 1));
+    layers(L.xp + 0.1 * V1, d - 1, d, 0.4);
+    colTo(xl, CH.border(d), WHITE, 0.12);
+    layers(xl + 0.25 * V1, d - 1, d - 1, 0.6);
+  });
+  // home: once the original's view has slid back, the avatar is exactly where you are, and you are yourself again
+  { const xs = lout[D - 1].xl + (0.4 + PAN_OUT) * V1; trig.push(o(1613, xs, 600)); avShow(xs, 0, 0); }
+  objs.push(o(1, LEN + 600, -300));
+  objs.push(...trig);
+  const level = writeLevel(objs, HDR);
+  return { level, play, triggers: trig.length, route: R0 };
+}
+function solveAndSave() {
+  const S_ = require("./solutions.js"), L = readGdlvl(OUT), w = GD.makeWorld(L.level.objects, L.level.header), r = GD.solve(w, { maxStates: 40000000 });
+  if (!r || !r.ok) return { ok: false, why: r && r.why };
+  S_.put(L.levelStr, Object.assign({}, r, { plan: S_.planCommit() }), L.level, w);
+  // the probe run (his go first): node tools/probe.js play file:levels/lab/gdlm_dream_lab.gdlvl --launch --events <this> ; read: tools/fxvs.js
+  const shots = [3, 5, 8, 10.1, 10.3, 11, 18.2, 19, 26.2, 27, 34.3, 36, 38, 41, 45, 48.2, 49, 60.2, 61, 72.2, 73, 77].map(t => Math.round(t * TPS));
+  require("fs").writeFileSync(OUT.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: NAME, from: "tools/dreamlab.js", attempts: 1,
+    runs: [{ label: "route", events: r.events }],
+    // stations for tools/fxvs.js: the phases of the run, each with every watched group
+    stations: [[0, 9.9, "start: dream 0, windows hidden"], [9.9, 17.9, "dream 1"], [17.9, 25.9, "dream 2"], [25.9, 34, "dream 3"],
+      [34, 47.9, "gem + slide"], [47.9, 59.9, "back in 2"], [59.9, 71.9, "back in 1"], [71.9, END + 2, "back home"]]
+      .map(([t0, t1, name], n) => ({ n: n + 1, name, span: [Math.round(t0 * TPS), Math.round(t1 * TPS)], groups: [5, 30, 10, 11, 12, 13, 20, 21, 22, 23, 81, 82, 83, 91, 92, 93] })),
+    note: "v10: does each dream you leave vanish (group alpha), no white pulse at 34 s; v9: do the windows stay hidden till they open (group alpha 91-93), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
+    watch: { groups: [5, 30, 10, 11, 12, 13, 20, 21, 22, 23, 81, 82, 83, 91, 92, 93], every: 6, shots, half: true } }, null, 1));
+  return { ok: true, presses: r.events.filter(e => e.type === "press").length };
+}
+if (require.main === module) {
+  require("./heavy.js").claim();
+  const b = build();
+  console.log(`wrote ${path.relative(ROOT, OUT)}: ${b.level.objects.length} objects (${b.play.length} play, ${b.triggers} triggers), ${(LEN / V1).toFixed(0)} s`);
+  for (const L of b.route.leaps) console.log(`  leap ${L.from} -> ${L.to}: press ${(L.tp / TPS).toFixed(2)} s, ${((L.tl - L.tp) / TPS).toFixed(2)} s in the air`);
+  const s = solveAndSave(); console.log(s.ok ? `route saved: ${s.presses} presses` : `NOT solved: ${s.why}`);
+}
+module.exports = { build, mapK };

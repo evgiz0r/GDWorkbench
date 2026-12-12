@@ -6,7 +6,8 @@ zooms slowly out, and replaces the previous"; "when you hit a reverse, the recur
 Then: zoom out a bit for vision, the play at the bottom (or top) with the screens moved to fit; "each time the previous
 screen shuts down, and I enter the next smaller screen"; each screen a different colour or deco; a consistent story where
 the recursion is thematic. Owner: the thread "Explore a recursive self-view level". Status: lab v1 built and judged in
-renders (PR 644), not played in GD yet; story picked: GD updates.
+renders (PR 644), not played in GD yet. Story: first GD updates (lab v2), then (12-12 evening) replaced by **a dream
+within a dream: an escape** (lab v3, below).
 
 ## How GD can do it (no render-to-texture: every copy is real objects)
 
@@ -59,7 +60,164 @@ modes in low tunnels and lock the frames to the camera's y outside the dives.
 3. B4 plates under the copies; 121 copies never kill; zoom 0.6 set at x 0 on the first attempt (camera parked?).
 4. Hidden player: does GD still show the death burst (tools/deathvis.js wants one).
 
-## The story: GD's own updates (Evgeni 2026-12-12, evening)
+## The story now: a dream within a dream, an escape (Evgeni 2026-12-12, late evening) -- lab v3
+
+He dropped the GD-updates story and the tour of every mode ("not a fan of all these gamemodes ... hard to put good vision
+on all of those"; "the story is ... a bit weak"). Picked: a dream within a dream, then his own shape for it:
+"start is happy, then some event happens and we are being chased, we 'activate' the dream and jump into and in the
+transition we jump into the next screen (1 at a time). we escape each time from something chasing, near the transition,
+and we jump into the next ... in the end, when we 'break' free, we zoom back into full screen slowly back into the happy
+mood. each transition has to look like we are 'jumping' into the next screen." And: "we dont need exact generations for
+now, maybe ill build most of the layout myself ... the point for now is the deco, transitions, atmosphere." So: cube (maybe
+ship), an easy layout he may draw, the work is atmosphere + transitions.
+
+Lab v3 (`node tools/recurselab.js`, defaults `--reveal 5 --dives 15,25,35,45 --free 55`, 63 s, ~2k objects, 40 presses):
+- **Dreams** (one per zone, a screen k levels in shows dream n + k, so the nightmare waits deep inside from the start):
+  day, daydream (pastel pink), dusk (mauve, a low sun, first stars), night (blue, stars, a crescent moon), nightmare (dark
+  red, black blocks, eyes in the dark that blink), then abyss / void for the deepest screens. The avatar stays lime: that is you.
+- **The event** (`--reveal`): a dark pulse and a shake (1520, GD only), the chaser comes in from the left, the camera
+  eases back to `--zoom` and the screens boot up one by one (v2's boot).
+- **The chaser**: one per dream (groups 40+), a shadow disk with a ragged top, glowing eyes and a mouth (~16 objects),
+  locked to the player's x; it comes in from off the left edge, hops every 0.5 s and creeps up until the jump. Bigger every
+  dream (diameter 85 -> 195 units), its eyes yellow -> orange -> red. Layer 0 only (copies carry no deco).
+- **The jump into the next screen**: drawn in screen space. While the camera dives into frame 1 (zoom + offset, 16 steps,
+  P fixed), the avatar arcs up 5 blocks and back down onto the same screen spot with one turn (rotate 1346), so it lands
+  exactly on frame 1's avatar as frame 1 becomes the screen. Its world offset per step = P + (A - P) lam - spot, A the
+  screen arc. The real player runs on the ground meanwhile; the ground is kept clear round every jump.
+- **Break free** (`--free`): a white pulse, the screens shut from the inside out (border flash, then every channel to
+  opacity 0), the last chaser falls away, a slow 4 s zoom back to 1 and the day palette; clouds again.
+- Atmosphere is cheap by design: colour channels recolour every copy at once; scenery (clouds, stars, moon, eyes) lives in
+  layer 0 only, so the object count does not multiply by the depth.
+- Render: /mnt/project-files/recursion/dream_v3.gif (viewer's shapes look; GD's own background will differ).
+
+Open: his look at v3; the song (~1:00-2:00, a drop per jump); his layout (we keep the jump spots clear); a ship part?;
+the reverse / roof idea; GD checks (below), the shake and pulse show only in GD.
+
+## Lab v10 (12-13): dreams close by group alpha too
+
+v9's probe run (laptop, cleared, 84 s): the windows stay hidden till they open (group alpha works) and no big icon shows
+inside the dreams any more. So v8's "real icon" over the dream was avatar 0 (full size, on channels whose opacity 0 GD
+ignores), not the player: 1612 does hide it. v8's GD frames beside the viewer (/mnt/project-files/recursion/v8_gd_vs_sim.png)
+show every drawn dream where the sim puts it. Left in v9: a dream you jump out of stayed as a white cloud box (its channels
+set to opacity 0 only), and at 34 s the climax pulse on channel 1000 lit only GD's background round the still sky plate
+(white). v10: `layers` closes a dream by alpha on its window group (90 + k) too; the 1000 pulse is gone.
+v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades out (red, navy, peach, pink), no white
+patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
+monster, fxvs station matching (stations lack `sim`).
+
+## Lab v9 (12-12)
+v8's probe run on the laptop (cleared, 61 presses, 84 s): the climb in and out reads right, but the dreams ahead showed from the
+start as white windows with lime avatars in them. GD ignored the channel opacity 0 from the load colour triggers AND from the
+header kS38 (the colour itself was applied). v9 hides by group alpha too: windows + their copies carry group 91-93 (alpha 0 at x -2,
+alpha 1 when each opens), avatars get an alpha with every show / hide, the real layout group 5 alpha 0. The probe file now has
+stations (phases) so tools/fxvs.js reads it. Open: the white flash at ~40 s, the real icon after 1612 (needs the raw log).
+
+## Lab v8 (2026-12-12, after his v7 run in GD)
+
+His v7 notes: the later dreams were all visible from the start; his real icon still showed over the avatar after the first jump;
+after jumping in the hitboxes no longer matched what he saw ("we fall into the spikes"); the slide after the gem was too fast to
+read with hazards in it; a slightly early press at a jump-in killed him without a visible cause.
+- Hidden at start: every load colour (window plates, grounds, borders, objects, avatars at opacity 0) now also goes into the
+  level header (kS38), the way EFFECTS.md confirmed in GD ("hide by channel opacity"); x -2 triggers alone did not hide them.
+- The slide takes 4.5 s (was 2.5) and no hazards stand while any view moves (slide, pan to the edge, pan back); the jumps out
+  moved to 48 / 60 / 72 s, the level is 82 s.
+- Jump ledges have 3 spikes (were 5): the press window is ~0.24 s (57 ticks); falling off the ledge still dies.
+- The icon and the hitbox mismatch are not explained by the sim (the viewer draws both right), so v8 ships a probe run:
+  `levels/lab/gdlm_dream_lab.probe.json` (the route, watch groups real / frame / copy / avatar / layer, 22 shots), played on
+  his go with `node tools/probe.js play file:levels/lab/gdlm_dream_lab.gdlvl --launch --events levels/lab/gdlm_dream_lab.probe.json`,
+  read with `node tools/fxvs.js levels/lab/gdlm_dream_lab.probe.json --shots`.
+
+## Lab v7 (2026-12-12): fixed for GD, real jumps, his icon (`tools/dreamlab.js`)
+
+His v6 run in GD (laptop): "works in concept", but the dreams opened early, the original kept moving, the real blocks showed
+(black, over the drawn ones: "we fall into the spikes"), hidden things showed white. **Cause: every setup trigger sat on the
+start line (x 0 / 15); GD fires load triggers only at x < 0** (EFFECTS.md). New check: rules.js "load triggers" (it flags 91 of
+160 committed levels, labs and two release levels included: not all of those are known to misbehave, only the dream lab is).
+v7, all from his notes:
+- Every load trigger at x -2; a camera-locked sky plate on BG over GD's scrolling background; 2899 hides ground + middleground.
+- Zoom 0.6 from the start; the player at 0.2 of the view (offset 1916 = 0.36 W / F - BACK - c / F), low (window 1 at 0.25 H).
+- Freeze = one more x lock of s^k on the copy for the frozen span (lock + lock = the camera), no linear move.
+- His own icon: the real player plays dream 0 until the first jump press (1612 hides it, avatar 0 shows on the same spot),
+  and again once home (1613); inside, a drawn icon-1 cube (outline, lime, inner square) at each dream's size.
+- REAL jumps: every jump in / out is a ledge (a step, 2 high) over a 5-spike pit; the press off its end is the player's own.
+  Two passes: solve the run, then read each leap's press / landing tick and height from the route; both avatars move along it
+  (lerp + the y lock's arc; the inner one gets (s0 - s1) h(t) back), cross-fade mid-air, camera zoom over ~1.1 s.
+- Every dream pans: before a jump out its view slides (play and avatar together) till you are by its right edge; after you land
+  in the outer dream (right of the window you left) its view slides back so you are at 0.2 again, the play going on all the way.
+- Play in the inner dream after the gem (35-42 s), then out at 43 / 51 / 59 s, home by ~63 s.
+- Build 2207 objects (234 play, 1271 triggers), 69 s, route 73 presses. Renders /mnt/project-files/recursion/dream_v7_frames_in.png,
+  dream_v7_frames_out.png (viewer look). Not played in GD yet.
+- Open: dreams still cover most of the view when deep (the nest's fixed point); deco per dream; the song; his own layout.
+
+## Lab v6 (2026-12-12): a clean freeze, the dream goes on, jump off its edge (`tools/dreamlab.js`)
+
+His notes on v5: "make sure the external stuff actually freeze when we jump in, and the gameplay doesnt go off the dream.
+everything freezes outside, deco spikes and so on. and when we jump back, it actually continutes that same screen without
+twitches or jumps"; "when we jump out, we can literraly jump off the the dream, us moving forward on the dream"; "each time we
+iterate we need some kind of gameplay".
+- v5's freeze was a swapped picture and the dream came back at a LATER spot of the level (every copy showed the same x). Now
+  every dream, dream 0 too, is drawn from its own play (copies, no-touch; the real blocks are invisible, collision only), and
+  a frozen dream rides the camera: a linear move of s^k per unit run, on top of its lock, for as long as it is frozen
+  (`FROZEN`, `eOf`). Nothing is swapped, so it cannot twitch; when the move ends it scrolls on from the same picture.
+- A dream we come back to goes on from where it froze: its second stretch of play stands at real x = X + offset
+  (`offBack`), so what the player meets is what that dream showed. Day clouds are in dream 0's group and freeze with it.
+- Each copy shows only while it is whole inside its window (alpha per object, times from eOf), so no play leaves a dream.
+- Jumping out: dream d stops, its avatar runs forward on it to the window's right edge and leaps off, forward and down, into
+  dream d - 1, landing right of the inner window (A_OUT = edge + 0.07 of the outer window); dream d - 1 unfreezes on the
+  landing, the inner window closes. The two avatars fly the same path and cross-fade mid-air (no size pop).
+- Play in every stretch (an easy low cube run, calm 0.8-0.9 s round each jump). Timeline (s): event 4; jumps in 10 / 18 / 26;
+  gem 34; slide 35.5-38; runs out 40 / 48 / 56 (land 43.5 / 50.8 / 58.8); zoom back 64. 41 presses, solves in seconds
+  (`maxStates` 40M: the default ran out on the long flat run).
+- Open in GD: a move trigger and a lock on one group at once must stay in step (a frozen dream must not creep); renders
+  /mnt/project-files/recursion/dream_v6.gif, dream_v6_frames.png. Not played in GD.
+
+## Lab v5 (2026-12-12): dreams in and out (`tools/dreamlab.js` -> GDLM dream lab)
+
+His notes on v4: "not zoom all the way each time, so we keep the original screen frozen. we can zoom slightly but i want the
+original thing to remain"; "each next dream to appear one by one"; "after such few, we reach some climax (collect artifact or
+some event)"; "then the dreams move left and i start now jumping out of them ... until i am back to the original screen. it
+unfreezes as i jump out in the reverse steps"; the monster "more simple like some ghost flying" (maybe a Clubstep monster later).
+
+- Back to the v1-v3 copies (dream k = the play again at s^k, mod 1 - s^k locks), but only ONE dream is live (depth d). Dreams
+  under d are frozen pictures (their blocks in view when we left, camera-locked, dimmed a step more per dream deeper); their
+  live copies are hidden by colour opacity. Windows deeper than the next one are not there yet.
+- The camera zooms only slightly toward the nest's fixed point P: F_k = s^(-fz k) (fz 0.35: windows on screen 70 / 49 / 35 %),
+  so the original stays round every window. 3 dreams deep: day, dusk, night, nightmare.
+- Timeline (s): event 5 (ghost drifts in, zoom out to 0.75); window k opens 2.5 s before each jump (border flash, fade in) at
+  8.5 / 17 / 25.5; jumps in 11 / 19.5 / 28; gem 34 (white flash, shake, burst, ghost gone); slide 36-38.5; jumps out 40 / 46 / 52;
+  zoom back to full screen 55.5.
+- The slide: dream k moves by (PL - PR)(1 - s^k) -- the same nest about a fixed point on the left -- one move trigger per
+  dream group (layer groups 81-83), the camera's fixed point with it. Jumping out leaps down into the outer window.
+- Ghost: round head, body, three tail bumps, oval eyes, 75% opacity, bobbing; one per dream, the one we leave drifts toward the
+  next window and fades, the next dream's comes in. A Clubstep-style monster needs GD's own monster objects: ids not checked yet.
+- Open in GD: two locks + moves on one group (the slide on locked copies), channel opacity on copies, 2067-free (no scale).
+  Renders: /mnt/project-files/recursion/dream_v5.gif, dream_v5_frames.png. Not played in GD.
+
+## Lab v4 (2026-12-12): freeze, the monster follows, cloud screens
+
+Evgeni on v3: "after i jump in, the original screen freezes on where i was, and i continue from the screen within. The
+monster is waiting, and it jumps in into the screen with me ... i want the recursion to look like actual dreams (surrounded
+with clouds), it doesnt have to be perfect rectangle". v4 (`node tools/recurselab.js [--ring 0.72] [--py 0.33]`):
+- **Freeze ring.** After each dive the play sits in a window scaled RING (0.72) about Q = the view's bottom-right; around
+  it a frozen, dimmed copy of the dream you left (the outer view mapped by M^-1: P + (pt - P) / S), one ring per dive,
+  shown at the swap, the older ring hidden. Its own channels 950+n / 960+n / 970+n, groups 70+n.
+- **GD's camera never goes under its ground** (knowledge/camera_gd.md), so the window must touch the screen's bottom
+  edge: the frozen dream shows only on the LEFT and TOP of the window (mostly sky plus some frozen obstacles), never
+  below. Tried: lifting the play (GY 300 + a 747 teleport + floor blocks) -- the viewer's cube follow (205 over the bottom)
+  is not GD's dead zone (120), so the camera y was unpredictable; reverted.
+- **Camera model.** screen = c + F x (x window coords); 1913 zoom = ZW F (ZW = Z / RING), 1916 offset =
+  (-c_x / F - BACK (1 - 1/F), -c_y / F) (y >= 0 or it is under the ground: the builder warns). Dives go from (CR, RING)
+  to (c1 = Q (1 - RING) + RING P (1 - 1/S), RING / S) as one similarity (camPath), so the next screen grows into the window.
+- **The monster follows.** Chaser n >= 1 waits on cloud disks in the frozen ring where the last one stood, leaps in
+  (arc + 360 spin) 0.5 s after the swap, then creeps and hops as before.
+- **Cloud screens.** Every screen edge is puffs (about one each 38 units, scale 0.75-1.35) instead of a bar; the
+  window's own clouds take each dream's cloud colour (white -> peach -> lilac -> smoky red).
+- **Break free:** the last ring and clouds fade, the camera eases back to full screen, then zoom 1.
+- Build: 2506 objects (82 play, 574 copies, 1129 triggers), 63 s, saved route 40 presses. Renders
+  /mnt/project-files/recursion/dream_v4.gif, dream_v4_frames.png.
+- Open: his verdict; GD check (zooms + 1916 offsets in GD, ask first); the frame px print still uses Z.
+
+## (Earlier) The story: GD's own updates (Evgeni 2026-12-12, evening)
 
 His words: "something about time", not "impossible to make"; "going through the updates of GD, and each time adding more
 and more features of that release"; "go all the way up to the latest release ... understanding somewhat what was added
@@ -104,5 +262,5 @@ next zone's look, so layer k carries zone (z + k)'s palette and block skin; only
   Blocker: GD's cube camera follows an upside-down player at the roof, so the view moves in y; copies would then need a
   camera-y lock (142) with mod 1 - s^k, and camera locks keep their offset from the view's centre under a zoom, which
   breaks the copies during a dive. Options: no dive while on the roof, or a static camera (1914) for the roof part.
-- **The story is GD's own updates** (above). Lab v2 done (reveal + 1.0 -> 1.x); next: the band camera (above), zones 2-6, the song.
+- **The story is a dream within a dream** (labs v3-v6 above); the GD-updates zone plan is shelved. Next: his notes on v6, the song, his layout.
 - The avatar's spin (rotate trigger on jumps from the route), a frame look per theme, a song.

@@ -1,0 +1,757 @@
+{
+ "level": "GDLM dream lab",
+ "from": "tools/dreamlab.js",
+ "attempts": 1,
+ "runs": [
+  {
+   "label": "route",
+   "events": [
+    {
+     "tick": 399,
+     "type": "press"
+    },
+    {
+     "tick": 400,
+     "type": "release"
+    },
+    {
+     "tick": 572,
+     "type": "press"
+    },
+    {
+     "tick": 573,
+     "type": "release"
+    },
+    {
+     "tick": 769,
+     "type": "press"
+    },
+    {
+     "tick": 770,
+     "type": "release"
+    },
+    {
+     "tick": 1277,
+     "type": "press"
+    },
+    {
+     "tick": 1278,
+     "type": "release"
+    },
+    {
+     "tick": 1462,
+     "type": "press"
+    },
+    {
+     "tick": 1463,
+     "type": "release"
+    },
+    {
+     "tick": 1608,
+     "type": "press"
+    },
+    {
+     "tick": 1609,
+     "type": "release"
+    },
+    {
+     "tick": 1755,
+     "type": "press"
+    },
+    {
+     "tick": 1756,
+     "type": "release"
+    },
+    {
+     "tick": 1899,
+     "type": "press"
+    },
+    {
+     "tick": 1900,
+     "type": "release"
+    },
+    {
+     "tick": 2203,
+     "type": "press"
+    },
+    {
+     "tick": 2204,
+     "type": "release"
+    },
+    {
+     "tick": 2386,
+     "type": "press"
+    },
+    {
+     "tick": 2387,
+     "type": "release"
+    },
+    {
+     "tick": 2668,
+     "type": "press"
+    },
+    {
+     "tick": 2669,
+     "type": "release"
+    },
+    {
+     "tick": 2795,
+     "type": "press"
+    },
+    {
+     "tick": 2796,
+     "type": "release"
+    },
+    {
+     "tick": 2941,
+     "type": "press"
+    },
+    {
+     "tick": 2942,
+     "type": "release"
+    },
+    {
+     "tick": 3079,
+     "type": "press"
+    },
+    {
+     "tick": 3080,
+     "type": "release"
+    },
+    {
+     "tick": 3214,
+     "type": "press"
+    },
+    {
+     "tick": 3215,
+     "type": "release"
+    },
+    {
+     "tick": 3332,
+     "type": "press"
+    },
+    {
+     "tick": 3333,
+     "type": "release"
+    },
+    {
+     "tick": 3495,
+     "type": "press"
+    },
+    {
+     "tick": 3496,
+     "type": "release"
+    },
+    {
+     "tick": 3684,
+     "type": "press"
+    },
+    {
+     "tick": 3685,
+     "type": "release"
+    },
+    {
+     "tick": 4121,
+     "type": "press"
+    },
+    {
+     "tick": 4122,
+     "type": "release"
+    },
+    {
+     "tick": 4304,
+     "type": "press"
+    },
+    {
+     "tick": 4305,
+     "type": "release"
+    },
+    {
+     "tick": 4586,
+     "type": "press"
+    },
+    {
+     "tick": 4587,
+     "type": "release"
+    },
+    {
+     "tick": 4824,
+     "type": "press"
+    },
+    {
+     "tick": 4825,
+     "type": "release"
+    },
+    {
+     "tick": 4978,
+     "type": "press"
+    },
+    {
+     "tick": 4979,
+     "type": "release"
+    },
+    {
+     "tick": 5233,
+     "type": "press"
+    },
+    {
+     "tick": 5234,
+     "type": "release"
+    },
+    {
+     "tick": 5383,
+     "type": "press"
+    },
+    {
+     "tick": 5384,
+     "type": "release"
+    },
+    {
+     "tick": 5598,
+     "type": "press"
+    },
+    {
+     "tick": 5599,
+     "type": "release"
+    },
+    {
+     "tick": 6039,
+     "type": "press"
+    },
+    {
+     "tick": 6040,
+     "type": "release"
+    },
+    {
+     "tick": 6222,
+     "type": "press"
+    },
+    {
+     "tick": 6223,
+     "type": "release"
+    },
+    {
+     "tick": 6534,
+     "type": "press"
+    },
+    {
+     "tick": 6535,
+     "type": "release"
+    },
+    {
+     "tick": 6674,
+     "type": "press"
+    },
+    {
+     "tick": 6675,
+     "type": "release"
+    },
+    {
+     "tick": 6816,
+     "type": "press"
+    },
+    {
+     "tick": 6817,
+     "type": "release"
+    },
+    {
+     "tick": 6985,
+     "type": "press"
+    },
+    {
+     "tick": 6986,
+     "type": "release"
+    },
+    {
+     "tick": 7193,
+     "type": "press"
+    },
+    {
+     "tick": 7194,
+     "type": "release"
+    },
+    {
+     "tick": 7401,
+     "type": "press"
+    },
+    {
+     "tick": 7402,
+     "type": "release"
+    },
+    {
+     "tick": 7563,
+     "type": "press"
+    },
+    {
+     "tick": 7564,
+     "type": "release"
+    },
+    {
+     "tick": 7724,
+     "type": "press"
+    },
+    {
+     "tick": 7725,
+     "type": "release"
+    },
+    {
+     "tick": 7944,
+     "type": "press"
+    },
+    {
+     "tick": 7945,
+     "type": "release"
+    },
+    {
+     "tick": 9693,
+     "type": "press"
+    },
+    {
+     "tick": 9694,
+     "type": "release"
+    },
+    {
+     "tick": 9897,
+     "type": "press"
+    },
+    {
+     "tick": 9898,
+     "type": "release"
+    },
+    {
+     "tick": 10086,
+     "type": "press"
+    },
+    {
+     "tick": 10087,
+     "type": "release"
+    },
+    {
+     "tick": 10325,
+     "type": "press"
+    },
+    {
+     "tick": 10326,
+     "type": "release"
+    },
+    {
+     "tick": 11332,
+     "type": "press"
+    },
+    {
+     "tick": 11333,
+     "type": "release"
+    },
+    {
+     "tick": 11515,
+     "type": "press"
+    },
+    {
+     "tick": 11516,
+     "type": "release"
+    },
+    {
+     "tick": 12537,
+     "type": "press"
+    },
+    {
+     "tick": 12538,
+     "type": "release"
+    },
+    {
+     "tick": 12664,
+     "type": "press"
+    },
+    {
+     "tick": 12665,
+     "type": "release"
+    },
+    {
+     "tick": 12833,
+     "type": "press"
+    },
+    {
+     "tick": 12834,
+     "type": "release"
+    },
+    {
+     "tick": 13022,
+     "type": "press"
+    },
+    {
+     "tick": 13023,
+     "type": "release"
+    },
+    {
+     "tick": 13149,
+     "type": "press"
+    },
+    {
+     "tick": 13150,
+     "type": "release"
+    },
+    {
+     "tick": 14197,
+     "type": "press"
+    },
+    {
+     "tick": 14198,
+     "type": "release"
+    },
+    {
+     "tick": 14380,
+     "type": "press"
+    },
+    {
+     "tick": 14381,
+     "type": "release"
+    },
+    {
+     "tick": 15443,
+     "type": "press"
+    },
+    {
+     "tick": 15444,
+     "type": "release"
+    },
+    {
+     "tick": 15589,
+     "type": "press"
+    },
+    {
+     "tick": 15590,
+     "type": "release"
+    },
+    {
+     "tick": 15736,
+     "type": "press"
+    },
+    {
+     "tick": 15737,
+     "type": "release"
+    },
+    {
+     "tick": 15891,
+     "type": "press"
+    },
+    {
+     "tick": 15892,
+     "type": "release"
+    },
+    {
+     "tick": 16002,
+     "type": "press"
+    },
+    {
+     "tick": 16003,
+     "type": "release"
+    },
+    {
+     "tick": 17085,
+     "type": "press"
+    },
+    {
+     "tick": 17086,
+     "type": "release"
+    },
+    {
+     "tick": 17267,
+     "type": "press"
+    },
+    {
+     "tick": 17268,
+     "type": "release"
+    },
+    {
+     "tick": 18318,
+     "type": "press"
+    },
+    {
+     "tick": 18319,
+     "type": "release"
+    },
+    {
+     "tick": 18503,
+     "type": "press"
+    },
+    {
+     "tick": 18504,
+     "type": "release"
+    },
+    {
+     "tick": 18643,
+     "type": "press"
+    },
+    {
+     "tick": 18644,
+     "type": "release"
+    },
+    {
+     "tick": 18785,
+     "type": "press"
+    },
+    {
+     "tick": 18786,
+     "type": "release"
+    }
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "n": 1,
+   "name": "start: dream 0, windows hidden",
+   "span": [
+    0,
+    2376
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  },
+  {
+   "n": 2,
+   "name": "dream 1",
+   "span": [
+    2376,
+    4296
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  },
+  {
+   "n": 3,
+   "name": "dream 2",
+   "span": [
+    4296,
+    6216
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  },
+  {
+   "n": 4,
+   "name": "dream 3",
+   "span": [
+    6216,
+    8160
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  },
+  {
+   "n": 5,
+   "name": "gem + slide",
+   "span": [
+    8160,
+    11496
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  },
+  {
+   "n": 6,
+   "name": "back in 2",
+   "span": [
+    11496,
+    14376
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  },
+  {
+   "n": 7,
+   "name": "back in 1",
+   "span": [
+    14376,
+    17256
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  },
+  {
+   "n": 8,
+   "name": "back home",
+   "span": [
+    17256,
+    19680
+   ],
+   "groups": [
+    5,
+    30,
+    10,
+    11,
+    12,
+    13,
+    20,
+    21,
+    22,
+    23,
+    81,
+    82,
+    83,
+    91,
+    92,
+    93
+   ]
+  }
+ ],
+ "note": "v10: does each dream you leave vanish (group alpha), no white pulse at 34 s; v9: do the windows stay hidden till they open (group alpha 91-93), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
+ "watch": {
+  "groups": [
+   5,
+   30,
+   10,
+   11,
+   12,
+   13,
+   20,
+   21,
+   22,
+   23,
+   81,
+   82,
+   83,
+   91,
+   92,
+   93
+  ],
+  "every": 6,
+  "shots": [
+   720,
+   1200,
+   1920,
+   2424,
+   2472,
+   2640,
+   4368,
+   4560,
+   6288,
+   6480,
+   8232,
+   8640,
+   9120,
+   9840,
+   10800,
+   11568,
+   11760,
+   14448,
+   14640,
+   17328,
+   17520,
+   18480
+  ],
+  "half": true
+ }
+}
