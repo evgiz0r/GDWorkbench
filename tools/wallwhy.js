@@ -31,7 +31,10 @@ function levelText(n) {
 const groupsOf = o => String((o.props || {})["57"] || "").split(".").filter(Boolean).map(Number);
 function why(n) {
   const L = GD.parseLevel(levelText(n)), W = G.makeWorld(L.objects, L.header);
-  const f = path.join(ROOT, "local", "difficulty", (/^c/.test(n) ? n : String(n).padStart(2, "0")) + ".json");
+  let f = path.join(ROOT, "local", "difficulty", (/^c/.test(n) ? n : String(n).padStart(2, "0")) + ".json");
+  // a capped run keeps only its checkpoint, and an older full solve may still lie beside it: take the newer one
+  const fp = f.replace(/\.json$/, ".part.json");
+  if (fs.existsSync(fp) && (!fs.existsSync(f) || fs.statSync(fp).mtimeMs > fs.statSync(f).mtimeMs)) f = fp;
   if (!fs.existsSync(f)) return { n, err: "no saved solve " + f };
   const sol = JSON.parse(fs.readFileSync(f, "utf8")), r = G.run(W, sol.events || []), e = r.end;
   const out = { n, ok: !!sol.ok, x: +e.x.toFixed(1), block: +(e.x / 30).toFixed(1), pct: +(100 * e.x / W.endX).toFixed(1), y: +e.y.toFixed(1),

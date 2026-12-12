@@ -1,0 +1,115 @@
+{
+ "level": "GDLM options lab",
+ "from": "tools/optlab.js",
+ "stations": [
+  {
+   "n": 1,
+   "name": "options 165 on, press, 165 off, press",
+   "note": "GUESS 165 = disable P1 controls: GD ignores the first press",
+   "from": 22,
+   "to": 40,
+   "presses": [
+    {
+     "col": 27,
+     "hold": 0.1
+    },
+    {
+     "col": 35,
+     "hold": 0.1
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "name": "options 199 on, press, 199 off",
+   "note": "GUESS 199 = P2 controls: player 1 still jumps",
+   "from": 40,
+   "to": 58,
+   "presses": [
+    {
+     "col": 45,
+     "hold": 0.1
+    },
+    {
+     "col": 53,
+     "hold": 0.1
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "name": "165 on, a press held across 165 off",
+   "note": "a press from 2 blocks before the switch-back to 2 blocks after: does it jump when controls come back?",
+   "from": 58,
+   "to": 76,
+   "presses": [
+    {
+     "col": 64,
+     "hold": 0.38513383400731754
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "name": "outline spike 3037 (10 units) in the lane",
+   "note": "the sim: a hazard, box 2 x 4 (guessed): dies here",
+   "from": 76,
+   "to": 94,
+   "presses": []
+  },
+  {
+   "n": 5,
+   "name": "outline spike 3034 (30 units) in the lane",
+   "note": "reached only if 3037 does not kill; the sim: box 6 x 12",
+   "from": 94,
+   "to": 112,
+   "presses": []
+  }
+ ],
+ "events": [
+  {
+   "tick": 624,
+   "type": "press"
+  },
+  {
+   "tick": 648,
+   "type": "release"
+  },
+  {
+   "tick": 809,
+   "type": "press"
+  },
+  {
+   "tick": 833,
+   "type": "release"
+  },
+  {
+   "tick": 1040,
+   "type": "press"
+  },
+  {
+   "tick": 1064,
+   "type": "release"
+  },
+  {
+   "tick": 1225,
+   "type": "press"
+  },
+  {
+   "tick": 1249,
+   "type": "release"
+  },
+  {
+   "tick": 1479,
+   "type": "press"
+  },
+  {
+   "tick": 1571,
+   "type": "release"
+  }
+ ],
+ "predict": {
+  "simDeathBlock": 84,
+  "simWhy": "spike"
+ }
+}

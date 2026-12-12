@@ -57,7 +57,16 @@ function ownList() {
   }
   return out.sort((a, b) => a.id - b.id);
 }
-let list = LIST === "top1" ? top1List() : LIST === "rated" ? ratedList() : LIST === "own" ? ownList() : LADDER.filter(l => tier === "all" || l.tier === tier);
+// --list gauntlets: every Gauntlet, oldest first (gauntlet id), its 5 levels in the game's order (knowledge/levels/gauntlets.json
+// from tools/gauntlets.js; Evgeni 2026-12-12: "lets try to solve all guantlets from the oldest to newest"); a level in two
+// gauntlets is solved once. The summary gets a per-gauntlet table (cleared x / 5).
+function gauntletList() {
+  const seen = new Set(), out = [];
+  for (const g of require("../knowledge/levels/gauntlets.json").gauntlets) for (const id of g.levels) {
+    if (seen.has(id)) continue; seen.add(id); out.push({ id, name: `${g.name} #${g.levels.indexOf(id) + 1}`, tier: `G${g.id} ${g.name}`, gauntlet: g.id }); }
+  return out;
+}
+let list = LIST === "top1" ? top1List() : LIST === "rated" ? ratedList() : LIST === "gauntlets" ? gauntletList() : LIST === "own" ? ownList() : LADDER.filter(l => tier === "all" || l.tier === tier);
 if (only) { const s = new Set(only.split(",").map(Number)); list = list.filter(l => s.has(l.id)); }
 if (FROM) { const i = list.findIndex(l => String(l.id) === FROM); if (i > 0) list = list.slice(i); }
 fs.mkdirSync(OUT, { recursive: true });
@@ -102,6 +111,14 @@ function summary() {
 ` + (RUNNING.size ? `now: ${[...RUNNING.values()].join("; ")}
 
 ` : "");
+  if (LIST === "gauntlets") {   // one row per gauntlet: cleared x / 5 this run (a level shared with an earlier gauntlet counts in both)
+    md += `| gauntlet | cleared | done | levels (% reached) |\n|---|---|---|---|\n`;
+    for (const g of require("../knowledge/levels/gauntlets.json").gauntlets) {
+      const rs = g.levels.map(id => { const r = last.get(id); return r && r.at >= RUN_T0 ? r : null; });
+      md += `| G${g.id} ${g.name} | ${rs.filter(r => r && r.ok).length} / ${g.levels.length} | ${rs.filter(Boolean).length} | ${rs.map((r, i) => r ? (r.ok ? "CLEAR" : (r.pct ?? "?") + "%") : "-").join(", ")} |\n`;
+    }
+    md += `\n`;
+  }
   md += `| level | tier | result | reached | block | killed by | tightest | class | time |
 |---|---|---|---|---|---|---|---|---|
 `;
