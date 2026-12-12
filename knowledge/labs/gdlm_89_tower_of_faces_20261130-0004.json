@@ -1,0 +1,30 @@
+{
+ "lab": "gdlm_89_tower_of_faces",
+ "level": "GDLM 89 tower of faces",
+ "run": "20261130-0004",
+ "attempts": [
+  {
+   "file": "1795997044463_GDLM_89_tower_of_faces_0.jsonl",
+   "level": "GDLM 89 tower of faces",
+   "wall": "2026-11-30T00:04:04.463Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 7460,
+   "presses": 30,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1795997171768_GDLM_89_tower_of_faces_0.jsonl",
+   "level": "GDLM 89 tower of faces",
+   "wall": "2026-11-30T00:06:11.768Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 7456,
+   "presses": 30,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": null
+}

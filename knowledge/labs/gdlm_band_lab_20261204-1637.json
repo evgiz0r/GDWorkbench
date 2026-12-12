@@ -1,0 +1,35 @@
+{
+ "lab": "gdlm_band_lab",
+ "level": "GDLM band lab",
+ "run": "20261204-1637",
+ "attempts": [
+  {
+   "file": "1796402275404_GDLM_band_lab_0.jsonl",
+   "level": "GDLM band lab",
+   "wall": "2026-12-04T16:37:55.404Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 8640,
+   "presses": 16,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_band_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM band lab: 1796402275404_GDLM_band_lab_0.jsonl, 8640 ticks, complete",
+   "undefined undefined: no ticks (the run ended before it?)",
+   "undefined undefined: no ticks (the run ended before it?)",
+   "undefined undefined: no ticks (the run ended before it?)",
+   "undefined undefined: no ticks (the run ended before it?)",
+   "undefined undefined: no ticks (the run ended before it?)",
+   "undefined undefined: no ticks (the run ended before it?)",
+   "undefined undefined: no ticks (the run ended before it?)",
+   "undefined undefined: no ticks (the run ended before it?)",
+   "8 of 8 stations differ"
+  ]
+ }
+}

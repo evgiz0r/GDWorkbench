@@ -1,0 +1,53 @@
+{
+ "lab": "gdlm_follow_keyframe_lab",
+ "level": "GDLM follow keyframe lab",
+ "run": "20261212-0800",
+ "attempts": [
+  {
+   "file": "1797062458056_GDLM_follow_keyframe_lab_0.jsonl",
+   "level": "GDLM follow keyframe lab",
+   "wall": "2026-12-12T08:00:58.056Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 591,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 591,
+    "x": 763.4,
+    "y": 15,
+    "obj": -1
+   }
+  },
+  {
+   "file": "1797062585341_GDLM_follow_keyframe_lab_0.jsonl",
+   "level": "GDLM follow keyframe lab",
+   "wall": "2026-12-12T08:03:05.341Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2848,
+   "presses": 0,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_follow_keyframe_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM follow keyframe lab: 1797062458056_GDLM_follow_keyframe_lab_0.jsonl, 591 ticks, death",
+   " 1 undefined: no ticks (the run ended before it?)",
+   " 2 undefined: no ticks (the run ended before it?)",
+   " 3 undefined: no ticks (the run ended before it?)",
+   "3 of 3 stations differ"
+  ]
+ },
+ "findings": [
+  "run 1 (solid marker blocks): died at x 763.4, log tick 591, death object -1, the tick the first advanced follow fired: the marker was brought onto the cube and crushed it",
+  "run 2 (deco markers 211), station 1: advanced follow 3016 {51, 138: 1}, no other keys: the marker jumps from (975,225) onto the player (766,105) the tick it fires and rides exactly with the player to the end of the level",
+  "station 2: 3016 {51: follower, 71: leader}: the follower jumps from (1995,255) onto the leader (1815,196) and moves with it exactly (the leader rises 60 in 1 s by its 901)",
+  "station 3: keyframe animation 3033 over three 3032 keys at (2835,225) (2955,285) (3075,225), 10 = 1 s: the marker (2775,225) moves by the path relative to the first key, (+120,+60) then (+120,-60), 1 s a segment, x even, y a smooth curve peaking at 285, ending at (3015,225) and staying",
+  "not modelled in the sim yet: the bare-key cases are clear, but the rated levels carry more keys on 3016 / 3033 (speed, delay, offsets) that this lab did not test"
+ ]
+}
