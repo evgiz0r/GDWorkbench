@@ -174,7 +174,15 @@ function check(level, GD, opts = {}) {
   return { lines: tested.length, outlined: tested.length > 20, gaps };
 }
 
-module.exports = { loops, inlines, solidAt, check, cellPoly };
+// slopes boxed in on both open sides (Evgeni 2026-12-12, RainbowRoad v12: "a wierd artifact on the structure" -- a slope set in a
+// floor with blocks over and beside it left a triangle HOLE inside the structure, which the outline traced as its own loop of
+// nested triangles). Such a slope is drawn as a full block: the pocket can't be reached, so nothing about play changes.
+// slopes [{c, r, flipX, flipY}], isSolid(c, r) -> true where a block is. Returns the boxed-in ones.
+function boxedSlopes(slopes, isSolid) {
+  return slopes.filter(sl => { const dx = sl.flipX ? 1 : -1, dy = sl.flipY ? -1 : 1;   // the open legs: above (below if flipY), left (right if flipX)
+    return isSolid(sl.c, sl.r + dy) && isSolid(sl.c + dx, sl.r); });
+}
+module.exports = { loops, inlines, solidAt, check, cellPoly, boxedSlopes };
 
 if (require.main === module) {
   const files = process.argv.slice(2); if (!files.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(1, 3).join("\n")); process.exit(1); }
