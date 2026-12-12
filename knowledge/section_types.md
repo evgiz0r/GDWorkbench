@@ -1014,6 +1014,12 @@ room at 32.7-33.6 s in the build before thinning too (g136, open). A rebuild wit
 kept (`--keep 1,2,3,4,5 --layouts ",,opencube+spider+ship,closecube+ball+ship"`) takes 10-11 min in the cloud. What towerlab adds
 after the deco varies (3.5-4.4k in two builds), so towerdeco's reserve is the high one; a build that ends over 39.5k says "!!".
 **Rebuild on the latest generators (2026-12-11, after PR 625):** a cold relayout of all 5 floors with the same command (no --keep / --layouts). Result (v2, ~7 h in the cloud incl. one failed start): typebuild's portal walls had grown the hard floor to 19-20 rows against the room's 18 (g137, fixed: brief.maxRows caps the wall at the room's roof); floor 3 (opencube + cube-ud + ship, insane) threw 4 tries (one a column too wide, two riding past their gravity portals: g138, one too sparse) and kept its best: the shipped route still rides past 2 gravity portals at 96-100 s; floor 5 kept a sparse first try. 38,408 objects (deco level 8, thin.js), 1 life, 4 door checkpoints, route clears. Open: 4 lazy slides (99, 108, 171-180 s: a 12-press hold through floor 5's ship, 182 s), gaps 1.6-2.1 s inside floors (83, 91, 164 s). Rebuild floors 1-5 kept: `--keep 1,2,3,4,5`; next fix g138 in the generator, then `--reroll 3:<seed>`. **Next after it (Evgeni 2026-12-11): the many-seeds tower** (RANDOM_LAYOUTS.md: K rooms a floor, one picked per run) -- "go above the object count if needed (and see that it's not too laggy)": for that try the 40k cap may be passed; check lag with tools/levelbudget.js (animated groups under ~1000) and his play.
+**v3, re-assembled (2026-12-12, g138):** the v2 floors kept (`--keep 1,2,3,4,5`, 13.8 min in the cloud), assembled again after the
+towergen fix: in a long tower every object of a generated floor now takes its own floor's x shift (before, a follow portal's
+lock-to-player trigger sat a row above its floor's top and was shifted a whole room right, so the portal stood still and the
+upside-down cube flew past it at 96 / 100 s). tools/portaltaken.js: 0 portals ridden past (was 2); 189.2 s, 279 presses, clears,
+38,367 objects. Open: 2 lazy slides (ship, my-mwz1s7po at insane / extreme: let go 108.1-110.2 s, hold 171-179.9 s; g135), 3
+run-in transition deaths on floor 3 (extra press every 0.1 s), no-click joins 1.4-2.2 s across floor doors (clickdensity JOIN).
 Next for more look in the same budget: scaled gameplay blocks (one object per block run) need a GD lab first (collision of scaled
 solids, GD's section culling).
 

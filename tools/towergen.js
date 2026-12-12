@@ -736,7 +736,11 @@ function assemble(room, o = {}) {
   for (let c = -runup; c < 0; c++) objs.push(obj(1, c * 30 + 15 + dx, -15));
   for (let c = 0; c < W; c++) objs.push(obj(1, c * 30 + 15 + dx, -15));
   for (const [c, r] of room.blocks) objs.push(obj(1, c * 30 + 15 + dx, r * 30 + 15));
-  for (const p of room.parts) objs.push(Object.assign({}, p.o, { x: p.o.x + dx }));
+  // a generated floor's objects keep THEIR floor's shift below, whatever their height (g138, GDLM 111 v2: a follow portal's
+  // lock trigger sat a row over the floor's map top, so its y put it in the next floor's band and the long tower shifted it a
+  // whole room to the right; the portal glided to the player's row but never rode with it, and the run passed under it)
+  const flOf = new Map();
+  for (const p of room.parts) { const m = Object.assign({}, p.o, { x: p.o.x + dx }); objs.push(m); if (p.k != null && /^gen/.test(p.part)) flOf.set(m, p.k); }
   for (const d of room.deco || []) objs.push(Object.assign({}, d, { x: d.x + dx }));
   for (const d of room.lane || []) objs.push(Object.assign({}, d, { x: d.x + dx }));
   const exitY = (F - 1) * P * 30;   // the top floor's top: a run out at that height, then the end
@@ -758,7 +762,7 @@ function assemble(room, o = {}) {
   // LONG floors: each room one room further right than the one below (a staircase of rooms), so level x and time only ever
   // go forward -- every x trigger fires on its own floor (effects, colours, block lights, the deco pass by x), and each
   // teleport is a lift straight up into the next room's door, just ahead
-  if (room.long) for (const m of objs) m.x = +(m.x + floorShift(room, m.y)).toFixed(3);
+  if (room.long) for (const m of objs) m.x = +(m.x + (flOf.has(m) ? Math.max(0, Math.min(F - 1, flOf.get(m))) * W * 30 : floorShift(room, m.y))).toFixed(3);
   // T0: the tick the player's centre crosses the room's x 0 (it starts at x 0 of the level, on the flat run-up)
   const T0 = Math.ceil(dx / 1.2982501983642578 - 1e-9);
   return { objects: objs, header, T0, x0: dx, after, end: (W + after) * 30 + dx + (room.long ? (F - 1) * W * 30 : 0) };
