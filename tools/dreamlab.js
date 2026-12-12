@@ -215,6 +215,8 @@ function build() {
         else { colTo(x, CH.plate(j), dimN(L[0], n), secs); colTo(x, CH.gnd(j), dimN(L[1], n), secs); colTo(x, CH.border(j), dimN(L[2], n), secs); }
         colTo(x, CH.obj(j), dimN(L[1], n), secs);
       } else for (const ch of [CH.plate(j), CH.gnd(j), CH.obj(j), CH.border(j)]) colTo(x, ch, WHITE, secs, 0);
+      // v10: GD ignores the channel opacity (v9 probe: a dream you left stayed as a white cloud box), so close it by group alpha
+      if (j >= 1 && j > open) alpha(x, G.win(j), 0, secs);
     }
   };
   const avShow = (x, k, op, secs = 0) => { alpha(x, G.av(k), op, secs); colTo(x, CH.av(k), LIME, secs, op); colTo(x, CH.avO(k), BLACK, secs, op); colTo(x, CH.avI(k), CYAN, secs, op); };
@@ -288,9 +290,7 @@ function build() {
   };
   // the jumps in: the real player hides as it leaves the original (the avatar takes its place exactly), dream d freezes
   lin.forEach((L, d) => {
-    // v10: 1612 alone left his icon on screen in GD (v8 probe frames; the tower lab's 1612 too), so the options trigger's
-    // hide P1 (2899 key 162, ASSUMED from GLUNGUS's use: on 1, off -1 like 165) goes with it
-    if (d === 0) { trig.push(o(1612, L.xp, 600), o(2899, L.xp, 570, { 162: "1" })); avShow(L.xp, 0, 1); }
+    if (d === 0) { trig.push(o(1612, L.xp, 600)); avShow(L.xp, 0, 1); }
     layers(L.xp, d + 1, d + 1, 0.6);
     const xl = leap(L, avPos[d + 1].slice(), camAt(PR, FK(d)), FK(d), camAt(PR, FK(d + 1)), FK(d + 1));
     const [g0u, g0v] = gspot(d), [g1u, g1v] = gspot(d + 1);
@@ -301,7 +301,7 @@ function build() {
   });
   { const xc = (CLIMAX + 0.2) * V1;
     alpha(xc, G.gem, 0, 0.25);
-    trig.push(o(1006, xc, Y(), { 51: "1000", 7: "255", 8: "255", 9: "255", 45: "0.05", 46: "0.25", 47: "1.2" }));
+    // v10: no white pulse on the background channel: in GD it lit only GD's own background round the still sky plate (v9 probe, 34 s)
     trig.push(o(1520, xc, Y(), { 75: "1.5", 84: "0.05", 10: "0.5" }));
     alpha(xc, G.burst, 1, 0); const rr = 70 * Math.pow(S, D);
     for (let i = 0; i < BURST; i++) { const an = 2 * Math.PI * i / BURST; move(xc, G.burst + 10 + i, Math.cos(an) * rr, Math.sin(an) * rr, 0.7, 2); }
@@ -325,7 +325,7 @@ function build() {
     layers(xl + 0.25 * V1, d - 1, d - 1, 0.6);
   });
   // home: once the original's view has slid back, the avatar is exactly where you are, and you are yourself again
-  { const xs = lout[D - 1].xl + (0.4 + PAN_OUT) * V1; trig.push(o(1613, xs, 600), o(2899, xs, 570, { 162: "-1" })); avShow(xs, 0, 0); }
+  { const xs = lout[D - 1].xl + (0.4 + PAN_OUT) * V1; trig.push(o(1613, xs, 600)); avShow(xs, 0, 0); }
   objs.push(o(1, LEN + 600, -300));
   objs.push(...trig);
   const level = writeLevel(objs, HDR);
@@ -343,7 +343,7 @@ function solveAndSave() {
     stations: [[0, 9.9, "start: dream 0, windows hidden"], [9.9, 17.9, "dream 1"], [17.9, 25.9, "dream 2"], [25.9, 34, "dream 3"],
       [34, 47.9, "gem + slide"], [47.9, 59.9, "back in 2"], [59.9, 71.9, "back in 1"], [71.9, END + 2, "back home"]]
       .map(([t0, t1, name], n) => ({ n: n + 1, name, span: [Math.round(t0 * TPS), Math.round(t1 * TPS)], groups: [5, 30, 10, 11, 12, 13, 20, 21, 22, 23, 81, 82, 83, 91, 92, 93] })),
-    note: "v10: is the real player hidden after the first jump (1612 + options 162); v9: do the windows stay hidden till they open (group alpha 91-93), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
+    note: "v10: does each dream you leave vanish (group alpha), no white pulse at 34 s; v9: do the windows stay hidden till they open (group alpha 91-93), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
     watch: { groups: [5, 30, 10, 11, 12, 13, 20, 21, 22, 23, 81, 82, 83, 91, 92, 93], every: 6, shots, half: true } }, null, 1));
   return { ok: true, presses: r.events.filter(e => e.type === "press").length };
 }

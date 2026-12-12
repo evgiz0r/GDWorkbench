@@ -707,7 +707,7 @@
    ]
   }
  ],
- "note": "v10: is the real player hidden after the first jump (1612 + options 162); v9: do the windows stay hidden till they open (group alpha 91-93), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
+ "note": "v10: does each dream you leave vanish (group alpha), no white pulse at 34 s; v9: do the windows stay hidden till they open (group alpha 91-93), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
  "watch": {
   "groups": [
    5,
