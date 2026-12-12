@@ -20,7 +20,7 @@ for (const d of ["levels", "levels/lab"]) { const dd = path.join(ROOT, d); if (!
   for (const f of fs.readdirSync(dd).filter(f => f.endsWith(".probe.json"))) {
     try { const j = JSON.parse(fs.readFileSync(path.join(dd, f), "utf8")); if (j.level) probes.push({ level: j.level, file: path.join(d, f) }); } catch (e) {} } }
 const probeOf = lv => probes.find(p => p.level === lv);
-const isLab = lv => /^GDLM (7[7-9]|8\d|1\d\d)\b/.test(lv) && (/lab|tower/i.test(lv) || probeOf(lv));
+const isLab = lv => (/^GDLM (7[7-9]|8\d|1\d\d)\b/.test(lv) && (/lab|tower/i.test(lv) || probeOf(lv))) || (/^GDLM \D/.test(lv) && /\blab\b/i.test(lv) && !!probeOf(lv));   // + unnumbered labs (GDLM options lab, 2026-12-12)
 // every log file once
 const seen = new Map();
 const addDir = d => { if (!fs.existsSync(d)) return; for (const f of fs.readdirSync(d)) {

@@ -24,7 +24,9 @@ const W = 30, FIRE = 3;
 let G = 100; const newG = () => ++G;
 const objs = [], stations = [];
 const T = (id, c, row, props) => objs.push([id, c, row, { props: Object.assign({ 36: "1" }, props) }]);
-const block = (c, row, g) => objs.push([1, c, row, { group: g }]);
+// markers are deco squares (211), not blocks: run 1 in GD (2026-12-12) died at the first follow trigger, the solid marker
+// brought onto the cube (death object -1, a crush)
+const block = (c, row, g) => objs.push([211, c, row, { group: g }]);
 const label = (c, text) => objs.push([914, c, 9.3, { props: { 31: b64(text), 32: "0.45" } }]);
 let col = 22;
 function station(name, note, buildIt) {

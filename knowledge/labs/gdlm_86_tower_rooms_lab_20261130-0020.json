@@ -1,0 +1,47 @@
+{
+ "lab": "gdlm_86_tower_rooms_lab",
+ "level": "GDLM 86 tower rooms lab",
+ "run": "20261130-0020",
+ "attempts": [
+  {
+   "file": "1795998027344_GDLM_86_tower_rooms_lab_0.jsonl",
+   "level": "GDLM 86 tower rooms lab",
+   "wall": "2026-11-30T00:20:27.344Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 531,
+   "presses": 2,
+   "result": "death",
+   "death": {
+    "tick": 531,
+    "x": 686.5,
+    "y": 38.5,
+    "obj": 39
+   }
+  },
+  {
+   "file": "1795998031651_GDLM_86_tower_rooms_lab_1.jsonl",
+   "level": "GDLM 86 tower rooms lab",
+   "wall": "2026-11-30T00:20:31.651Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 28,
+   "presses": 0,
+   "result": "quit",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "towervs.js",
+  "probe": "levels\\lab\\gdlm_86_tower_rooms_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM 86 tower rooms lab: 1795998027344_GDLM_86_tower_rooms_lab_0.jsonl, 531 ticks, death",
+   " 1 lands on floor 0 (tick 0): game x 0.00 y 15.00 | +1: x 1.30 y 15.00 | sim x 0 y 15 -> ok (0.00)",
+   " 2 lands on floor 1: no tick 1380",
+   " 3 lands on floor 2: no tick 2493",
+   " 4 lands on floor 3: no tick 3606",
+   "3 station(s) differ"
+  ]
+ }
+}
