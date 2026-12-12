@@ -85,6 +85,7 @@ without a burst in a numbered level (the depth lab has one).
 
 - The start ramp climbs to the floor the first section's route starts on, never over the section (Evgeni 2026-12-02: "we skip the gameplay"). Check: tools/clickdensity.js GAP at the start.
 - A portal's box is clear of blocks: seal above / below its real (moved, scaled) box (Evgeni 2026-12-02: "portal hidden with half block"). Check: rules.js portal in block.
+- A transition out of a ship / ufo / wave / swing is a short corridor: a roof and a floor over the last 4 columns before the portal wall, never a lone portal in open sky (Evgeni 2026-12-12: "out transitions supposed to be corridort"). Built: typebuild JOIN_CORR (brief `joinCorridor: false` = off). Check: tools/opengate.js, rules.js open gate.
 
 ## 2. Slow-downs, story moments, respawns
 
@@ -256,6 +257,10 @@ without a burst in a numbered level (the depth lab has one).
 | Background lights never read as orbs / saws: soft, dim, no white heart (Evgeni 2026-12-12) | no check yet |
 
 - Saws clear blocks AND slopes (Evgeni 2026-12-02: "saw merged into the structure"). Check: tools/sawblock.js.
+- No hazard right where a slope ends (its crest or its foot, 2 columns): the slope's launch throws the player into it, "you instant die whatever you do" (Evgeni 2026-12-12). Built: sectiongen's slope-trap pass, typebuild's jump-in spike needs 2 flat take-off columns. Check: tools/slopetrap.js (route: CREST / TRAP; `--maps` every built map), rules.js slope trap.
+- Deco never switches off in view: a piece's build-in happens ahead of the view and its fall-away behind it, by its real width; strips wider than a chunk stay (Evgeni 2026-12-12: "a lot of the deco keeps turning off"). Check: tools/popin.js VANISH.
+- Patterns inside structures are even (one 2-block lattice), a full block clear of the outline, big enough to read (Evgeni 2026-12-12: "not evenly spread, the hit the outline. their effect is small"). Check: tools/patcheck.js, rules.js pattern edge.
+- The structures move as much as the background deco: a visible change (colour 90+ apart, alpha 0.35+) across at least half their deco in every 3 s -- minimal.js's colour wave (a hue band through the main inline every 2 beats) (Evgeni 2026-12-12: "some color passing by ... feels much slower than the deco"). Check: tools/structmotion.js DULL, rules.js structure motion.
 - Ground a wave may slide on (D blocks) is marked with a dashed line in the indicator colour (Evgeni 2026-12-02). No check yet.
 
 ## 7. 3D / drawn scenes

@@ -1066,3 +1066,8 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 
 - Not caught by a tool yet: the deco must read in grayscale (play vs background by value alone; knowledge/deco_guides.md, 2026-12-12).
 - A flying route never needs a zoom or camera slide that comes after its portal to reach its way out (RainbowRoad v10 18%): the sim takes the zoom at the band's portal only, typebuild places no camera slide out of a band; bandcam TALL / portalframe CUT / gdframe HIDDEN flag what is left.
+- No floor hazard within 2 columns of a slope's crest or foot, every mode (Evgeni 2026-12-12, v11's robot): tools/slopetrap.js (rules.js "slope trap"; `--maps` swept 15 built maps, 142 spots).
+- A flying exit reaches its portal through a 4-column corridor (roof + floor): tools/opengate.js (rules.js "open gate").
+- Deco never switches off while in view: tools/popin.js VANISH.
+- Structure patterns on an even lattice, a block clear of the outline: tools/patcheck.js (rules.js "pattern edge").
+- Structures change visibly at least as often as the background (minimal.js colour wave): tools/structmotion.js DULL (rules.js "structure motion").

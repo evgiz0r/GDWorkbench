@@ -36,7 +36,7 @@ const ROOT = path.join(__dirname, "..");
 
 // colour channels 850-870 and groups 4001-4999 belong to this style (effects 800-849 / 2001-3999, decoart 700-799)
 const CH = { L4: 850, L3: 851, L2: 852, L1: 853, BLOCK: 854, INNER: 855, EDGE: 856, HAZ: 857, PAT: 858, BAND: 859, LINE: 860, CORE: 861,
-  SKY: 862, INL: 863, HGLOW: 864, MOTE: 865, DOT: 866, BGP: 867, BGA: 868, GLINE: 869, SHINE: 870, IN2: 879, IN3: 880 };   // 870: crystal shine (v4)   // 862-869: the playful variant (cover, hazard inline + glow,
+  SKY: 862, INL: 863, WAVE0: 881, HGLOW: 864, MOTE: 865, DOT: 866, BGP: 867, BGA: 868, GLINE: 869, SHINE: 870, IN2: 879, IN3: 880 };   // 870: crystal shine (v4)   // 862-869: the playful variant (cover, hazard inline + glow,
 // motes, block pattern, the background patterns' main and accent (tools/bgpatterns.js), the structures' glow outline)
 // the hazards redrawn flat: which ids are spikes / saws and their drawn size (half = 15 x size units) come from tools/spikedesign.js
 const SD = require("./spikedesign.js");
@@ -184,14 +184,17 @@ function style(level, o) {
   const pal0 = palette(secs[0].hue, secs[0].lift);
   const defs = {}; for (const [c, rgb] of Object.entries(pal0)) defs[c] = { rgb, blend: !!BLEND[c], opacity: OP[c] ?? 1 };
   if (crystal) Object.assign(defs, require("./rainbowfx.js").header());
+  const NWAVE = 8, WBAND = 120, waveCh = x => CH.WAVE0 + ((Math.floor(x / WBAND) % NWAVE) + NWAVE) % NWAVE;
+  if (crystal) for (let k = 0; k < NWAVE; k++) defs[CH.WAVE0 + k] = Object.assign({}, defs[CH.LINE]);
   const header = K.channels(level.header, defs);
   for (const s of secs.slice(1)) {   // the new hue fades in over a beat just before the section, so it lands on its first beat
     const P = palette(s.hue, s.lift), x = Math.max(0, s.x0 - xOfT(0.4));
     for (const [c, rgb] of Object.entries(P)) out.push(K.colour(x, +c, rgb, 0.4, OP[c] ?? 1));
+    if (crystal) for (let k = 0; k < NWAVE; k++) out.push(K.colour(x, CH.WAVE0 + k, P[CH.LINE], 0.4, OP[CH.LINE] ?? 1));
     // the switch PULSES (Evgeni 2026-12-12: "On every switch, there is some effect ( small pulse maybe ) that switches the color"):
     // the structures' inlines flash white on the section's first beat and settle into the new hue
     if (crystal && s.x0 > 0) { const t0 = tOfX(s.x0);
-      for (const c of [CH.LINE, CH.IN2, CH.IN3, CH.GLINE]) out.push(K.colour(xOfT(t0), c, [255, 255, 255], 0.06, 1), K.colour(xOfT(t0 + 0.1), c, P[c], 0.5, OP[c] ?? 1)); }
+      for (const c of [CH.LINE, CH.IN2, CH.IN3, CH.GLINE, ...Array.from({ length: NWAVE }, (_, k) => CH.WAVE0 + k)]) out.push(K.colour(xOfT(t0), c, [255, 255, 255], 0.06, 1), K.colour(xOfT(t0 + 0.1), c, P[c] || P[CH.LINE], 0.5, OP[c] ?? OP[CH.LINE] ?? 1)); }
   }
   // crystal: the typefx moments' soft slabs, pillars and light rays (effects.js riseReveal / slabsFall / rays on channels 800-849)
   // go: on the dark world they read as pale platforms and mix a second look in (Evgeni 2026-12-12: "not to mix too much
@@ -254,25 +257,26 @@ function style(level, o) {
   // (sec.kind), any other level by section in turn. All dim at rest, slow, inside the bodies; no hitbox moves.
   const worldOf = sec => WORLD_BY_COLOUR[sec.kind] || WORLDS[sec.i % WORLDS.length];
   const hash = (c, r) => ((c * 73856093) ^ (r * 19349663)) >>> 0;
+  // EVEN, CLEAR OF THE OUTLINE, BIG ENOUGH (Evgeni 2026-12-12 on v11: "these patterns are bad / they are not evenly spread, the
+  // hit the outline. their effect is small"): a motif only on a cell with all 8 neighbours inside the structure (its centre a
+  // full block in from the edge, past the nested inlines), on one 2-block lattice for the whole level (staggered for the
+  // honeycomb and the stars), no random jitter, each motif ~0.8 of a block and lit brighter at rest. tools/patcheck.js checks it.
+  const even = v => ((v % 2) + 2) % 2 === 0;
   const worldCell = (c, r) => {
-    const x = c * 30 + 15, y = r * 30 + 15, w = worldOf(secAt(x)), h = hash(c, r);
-    const ph = w === "embers" || w === "stars" ? h % SHIM : w === "honeycomb" ? (c + 2 * r) % SHIM : w === "stripes" ? ((c + r) % SHIM + SHIM) % SHIM : Math.floor(c / (w === "water" ? 1 : 1)) % SHIM;
+    const x = c * 30 + 15, y = r * 30 + 15, w = worldOf(secAt(x));
+    const stag = w === "honeycomb" || w === "stars" || w === "embers";
+    if (!even(r) || (stag ? !even(c + (even(r / 2) ? 0 : 1)) : !even(c))) return;
+    const ph = Math.floor(c / 2) % SHIM;
     const gs = [shim[(ph + SHIM) % SHIM]], o2 = (ch, z) => ({ ch, z: "T1", zo: z || 3, groups: gs });
     const add = (...a) => { out.push(...a); nDot += a.length; };
-    if (w === "crystal") { if (!(((c + 2 * r) % 3 + 3) % 3 === 0 || h % 3 === 0)) return;
-      add(K.obj(211, x, y, Object.assign({ sx: 1.25, sy: 0.176, rot: -45 }, o2(CH.SHINE))), K.obj(211, x + 7, y - 7, Object.assign({ sx: 0.55, sy: 0.11, rot: -45 }, o2(CH.SHINE)))); }
-    else if (w === "embers") { if (h % 2) return; const jx = (h >> 3) % 13 - 6, jy = (h >> 7) % 13 - 6;
-      add(K.obj(1764, x + jx, y + jy, Object.assign({ s: 0.77 }, o2(CH.DOT))), K.obj(211, x - jx, y - jy, Object.assign({ sx: 0.6, sy: 0.11, rot: (h >> 11) % 60 - 30 }, o2(CH.SHINE)))); }
-    else if (w === "stripes") { add(K.obj(211, x, y + 5, Object.assign({ sx: 1.02, sy: 0.22 }, o2(CH.SHINE)))); }
-    else if (w === "honeycomb") { if ((c + ((r % 2) + 2) % 2) % 2) return;
-      add(K.obj(211, x, y, Object.assign({ s: 0.7, rot: 45 }, o2(CH.DOT))), K.obj(211, x, y, Object.assign({ s: 0.45, rot: 45 }, o2(CH.INNER, 4)))); }
-    else if (w === "circuit") { if (((r % 2) + 2) % 2) { if (!(((c % 3) + 3) % 3)) add(K.obj(211, x, y, Object.assign({ sx: 0.132, sy: 1.02 }, o2(CH.SHINE)))); return; } add(K.obj(211, x, y, Object.assign({ sx: 1.02, sy: 0.132 }, o2(CH.SHINE))));
-      if (((c % 2) + 2) % 2 === 0) add(K.obj(1764, x, y, Object.assign({ s: 0.84 }, o2(CH.DOT, 4)))); }
-    else if (w === "water") { if (((r % 2) + 2) % 2) return;
-      add(K.obj(211, x - 7, y, Object.assign({ sx: 0.52, sy: 0.154, rot: -20 }, o2(CH.SHINE))), K.obj(211, x + 7, y, Object.assign({ sx: 0.52, sy: 0.154, rot: 20 }, o2(CH.SHINE)))); }
-    else if (w === "stars") { if (h % 2) return; const jx = (h >> 3) % 11 - 5, jy = (h >> 7) % 11 - 5;
-      add(K.obj(211, x + jx, y + jy, Object.assign({ sx: 0.45, sy: 0.132 }, o2(CH.SHINE))), K.obj(211, x + jx, y + jy, Object.assign({ sx: 0.132, sy: 0.45 }, o2(CH.SHINE))),
-        K.obj(1764, x + jx, y + jy, Object.assign({ s: 0.42 }, o2(CH.DOT, 4)))); }
+    if (w === "crystal") add(K.obj(211, x, y, Object.assign({ sx: 0.8, sy: 0.8, rot: 45 }, o2(CH.SHINE))), K.obj(211, x, y, Object.assign({ sx: 0.45, sy: 0.45, rot: 45 }, o2(CH.INNER, 4))));
+    else if (w === "embers") add(K.obj(1764, x, y, Object.assign({ s: 1.5 }, o2(CH.DOT))), K.obj(1764, x, y, Object.assign({ s: 0.7 }, o2(CH.SHINE, 4))));
+    else if (w === "stripes") add(K.obj(211, x, y, Object.assign({ sx: 0.85, sy: 0.3, rot: 45 }, o2(CH.SHINE))));
+    else if (w === "honeycomb") add(K.obj(211, x, y, Object.assign({ s: 0.8, rot: 45 }, o2(CH.DOT))), K.obj(211, x, y, Object.assign({ s: 0.48, rot: 45 }, o2(CH.INNER, 4))));
+    else if (w === "circuit") add(K.obj(211, x, y, Object.assign({ sx: 0.8, sy: 0.16 }, o2(CH.SHINE))), K.obj(211, x, y, Object.assign({ sx: 0.16, sy: 0.8 }, o2(CH.SHINE))), K.obj(1764, x, y, Object.assign({ s: 0.9 }, o2(CH.DOT, 4))));
+    else if (w === "water") add(K.obj(211, x - 6, y, Object.assign({ sx: 0.5, sy: 0.2, rot: -25 }, o2(CH.SHINE))), K.obj(211, x + 6, y, Object.assign({ sx: 0.5, sy: 0.2, rot: 25 }, o2(CH.SHINE))));
+    else if (w === "stars") add(K.obj(211, x, y, Object.assign({ sx: 0.8, sy: 0.16 }, o2(CH.SHINE))), K.obj(211, x, y, Object.assign({ sx: 0.16, sy: 0.8 }, o2(CH.SHINE))),
+        K.obj(1764, x, y, Object.assign({ s: 0.7 }, o2(CH.DOT, 4))));
   }
   if (mood === "playful" && !crystal) for (const k of at) { const [c, r] = k.split(",").map(Number);
     const sec = secAt(c * 30 + 15), pat = INNER_PAT[sec.i % INNER_PAT.length], every = /dots2|squares/.test(pat) ? 1 : 2;
@@ -293,19 +297,20 @@ function style(level, o) {
   // (Evgeni 2026-12-12 on v9: "still not much is happening within the structures, no textures no patterns": most structures
   // are 2-3 rows thick, so a cell with all 8 neighbours was rare -- now any cell with its 4 side neighbours carries the world)
   const inner4 = (c, r) => [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => at.has((c + dx) + "," + (r + dy)));
-  if (crystal) for (const k of at) { const [c, r] = k.split(",").map(Number); if (inner4(c, r)) worldCell(c, r); }
+  const inner8 = (c, r) => [-1, 0, 1].every(dx => [-1, 0, 1].every(dy => at.has((c + dx) + "," + (r + dy))));
+  if (crystal) for (const k of at) { const [c, r] = k.split(",").map(Number); if (inner8(c, r)) worldCell(c, r); }
   if (crystal) {   // each world's motion: everything rests dim; per beat a sweep (left to right, its own speed), a chase, or a twinkle
     const P1 = o.period || 60 / 145, secOfT = t => { const x = xOfT(t); return secs.find(s => x >= s.x0 && x < s.x1) || secs[secs.length - 1]; };
-    out.push(...shim.map(gS => K.alpha(0, gS, 0.6, 0)));   // rest at 0.6 (was 0.25: v9's patterns could not be seen)
+    out.push(...shim.map(gS => K.alpha(0, gS, 0.75, 0)));   // rest at 0.75 (v11: 0.6, "their effect is small") (was 0.25: v9's patterns could not be seen)
     const SWEEP = { crystal: [0.07, 2], stripes: [0.1, 1], water: [0.18, 2], honeycomb: [0.12, 1], circuit: [0.05, 1] };
     for (const [n, t] of (o.beats || []).entries()) { const sec = secOfT(t), w = worldOf(sec);
       if (w === "embers" || w === "stars") { const tw = w === "stars" ? [0.15, 0.9] : [0.35, 1.4];
         for (const k of [(n * 3) % SHIM, (n * 3 + 4) % SHIM, ...(sec.drop ? [(n * 3 + 2) % SHIM] : [])])
-          out.push(T.alpha(xOfT(t), shim[k], 1, P1 * tw[0]), T.alpha(xOfT(t + P1 * tw[0]), shim[k], 0.6, P1 * tw[1]));
+          out.push(T.alpha(xOfT(t), shim[k], 1, P1 * tw[0]), T.alpha(xOfT(t + P1 * tw[0]), shim[k], 0.75, P1 * tw[1]));
         continue; }
       const [step, every] = SWEEP[w]; if (n % every && !sec.drop) continue;
       shim.forEach((gS, k) => { const t1 = t + k * P1 * step;
-        out.push(T.alpha(xOfT(t1), gS, 1, P1 * 0.12), T.alpha(xOfT(t1 + P1 * 0.14), gS, 0.6, P1 * 0.6)); }); }
+        out.push(T.alpha(xOfT(t1), gS, 1, P1 * 0.12), T.alpha(xOfT(t1 + P1 * 0.14), gS, 0.75, P1 * 0.6)); }); }
   }
   // playful: GD's own drawing of the blocks hidden (the hitboxes stay), so the flat fills above are the structure, see-through
   if (mood === "playful") { const hb = grp();
@@ -331,7 +336,20 @@ function style(level, o) {
     const lps = OL.loops(blockSet, slopeCells), sMap = new Map(slopeCells.map(sc => [sc.c + "," + sc.r, sc]));
     const isGround = e => e.a[1] === e.b[1] && e.b[0] > e.a[0] && e.a[1] <= 0;
     for (const L of OL.inlines(lps, INS, { skip: isGround, skipOff: d => -d, solid: OL.solidAt(blockSet, sMap) })) {
-      out.push(K.obj(211, +L.x.toFixed(2), +L.y.toFixed(2), { ch: L.tag, z: "T1", zo: 5, sx: +(L.len / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 })); nEdge++; }
+      // the main inline (CH.LINE) carries the COLOUR WAVE: cut into pieces no longer than a band, each on its band's channel
+      if (L.tag !== CH.LINE) { out.push(K.obj(211, +L.x.toFixed(2), +L.y.toFixed(2), { ch: L.tag, z: "T1", zo: 5, sx: +(L.len / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 })); nEdge++; continue; }
+      const r = (L.rot || 0) * Math.PI / 180, ux = Math.cos(r), uy = -Math.sin(r), n = Math.max(1, Math.ceil(Math.abs(L.len * ux) / WBAND)), pl = L.len / n;
+      for (let i = 0; i < n; i++) { const d = (i + 0.5) * pl - L.len / 2, px = L.x + ux * d, py = L.y + uy * d;
+        out.push(K.obj(211, +px.toFixed(2), +py.toFixed(2), { ch: waveCh(px), z: "T1", zo: 5, sx: +((pl + (n > 1 ? L.th * 0.5 : 0)) / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 })); nEdge++; } }
+    // THE COLOUR WAVE (Evgeni 2026-12-12 on v11: "i want something more happening on the structures themselves, some color passing
+    // by, or some gradient change ... its just feels much slower than the deco"): every 2 beats a band of the next rainbow hue runs
+    // left to right through every structure's main inline, band by band (8 channels, 4 blocks each), and settles back -- the
+    // structures move as fast as the background. tools/structmotion.js checks a dressed level has it.
+    { const P1 = o.period || 60 / 145, secOfT = t => { const x = xOfT(t); return secs.find(s => x >= s.x0 && x < s.x1) || secs[secs.length - 1]; };
+      for (const [n, t] of (o.beats || []).entries()) { if (n % 2) continue; const sec = secOfT(t), hot = hsv(sec.hue + 50, 0.5, 1), rest = palette(sec.hue, sec.lift)[CH.LINE];
+        if (xOfT(t) < sec.x0 + 30 || xOfT(t + P1) > sec.x1) continue;   // never across a section change (its own colour fade runs then)
+        for (let k = 0; k < NWAVE; k++) { const t1 = t + k * P1 * 0.12;
+          out.push(K.colour(xOfT(t1), CH.WAVE0 + k, hot, P1 * 0.12, 1), K.colour(xOfT(t1 + P1 * 0.14), CH.WAVE0 + k, rest, P1 * 0.7, OP[CH.LINE] ?? 1)); } } }
     // the bloom: a gradient bright at the edge, fading outwards, behind the player (B1), on the straight sides
     // (tight: 7 units -- Evgeni 2026-12-12 on v4's 18: "its a bit too much outside the structure")
     for (const lp of lps) for (const e of lp) { if (isGround(e)) continue;
@@ -551,17 +569,23 @@ function style(level, o) {
   let nRev = 0;
   if (crystal && o.reveal !== false) {
     const STRUCT = new Set([CH.BLOCK, CH.INNER, CH.EDGE, CH.LINE, CH.GLINE, CH.DOT, CH.SHINE, CH.HAZ, CH.INL, CH.CORE, CH.HGLOW]);
-    const DRAW = new Set([211, 693, 1764, 497]), CHUNK = 240, AHEAD = 480, IN = 0.45;
+    const DRAW = new Set([211, 693, 1764, 497]), CHUNK = 240, AHEAD = 480, IN = 0.45, BEHIND = 330;   // GD shows ~250 behind the player at zoom 1; 0.82 zoomed out ~300
     const pick = secs.filter(s => s.i % 2 === 1 && !s.drop && tOfX(s.x1) - tOfX(s.x0) >= 4);
     for (const [n, s] of pick.entries()) {
-      const dir = n % 2 ? 1 : -1, chunks = new Map();
+      // a chunk is placed by each piece's real span, not its centre, and falls away only once its right end is out of the
+      // view behind the player (RainbowRoad v11, Evgeni 2026-12-12: "a lot of the deco keeps turning off", "ground turns off":
+      // a wide floor strip grouped by its centre sank 60 units past the chunk while its right half was still under the player)
+      const dir = n % 2 ? 1 : -1, chunks = new Map(), span = new Map();
+      const half = q => 15 * Math.abs(+(q.props[128] || q.props[32] || 1));
       for (const q of out) { if (!DRAW.has(q.id) || !q.props || !STRUCT.has(+q.props[21]) || q.x < s.x0 || q.x >= s.x1) continue;
-        const k = Math.floor((q.x - s.x0) / CHUNK); if (!chunks.has(k)) chunks.set(k, grp());
+        if (half(q) > CHUNK) continue;                      // floor strips and long bars stay put
+        const k = Math.floor((q.x - s.x0) / CHUNK); if (!chunks.has(k)) { chunks.set(k, grp()); span.set(k, [Infinity, -Infinity]); }
+        const sp = span.get(k); sp[0] = Math.min(sp[0], q.x - half(q)); sp[1] = Math.max(sp[1], q.x + half(q));
         q.props[57] = (q.props[57] ? q.props[57] + "." : "") + chunks.get(k); }
-      for (const [k, gC] of chunks) { const cx0 = s.x0 + k * CHUNK, cx1 = cx0 + CHUNK, dy = dir * (60 + (k % 3) * 20);
+      for (const [k, gC] of chunks) { const [l, r] = span.get(k), dy = dir * (60 + (k % 3) * 20);
         out.push(T.move(0, gC, 0, dy, 0), K.alpha(0, gC, 0, 0),
-          T.move(Math.max(1, cx0 - AHEAD), gC, 0, -dy, IN, 3), T.alpha(Math.max(1, cx0 - AHEAD), gC, 1, IN * 0.8),
-          T.move(cx1 + 60, gC, 0, -dir * 150, 0.7, 2), T.alpha(cx1 + 60, gC, 0, 0.6)); nRev++; }
+          T.move(Math.max(1, l - AHEAD), gC, 0, -dy, IN, 3), T.alpha(Math.max(1, l - AHEAD), gC, 1, IN * 0.8),
+          T.move(r + BEHIND, gC, 0, -dir * 150, 0.7, 2), T.alpha(r + BEHIND, gC, 0, 0.6)); nRev++; }
     }
     notes.push(`crystal: shine sweep in ${SHIM} bands, hazard glow twinkle; level build-in / fall-away: ${nRev} chunks in ${pick.length} sections`);
   }

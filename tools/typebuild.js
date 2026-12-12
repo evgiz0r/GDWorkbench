@@ -179,7 +179,7 @@ const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, insane: 1.9, e
 // hard ("sparse"), and towergen tries a floor again at a busier pace. tools/clickdensity.js checks finished levels.
 const DEAD_GAP = { easy: 1.9, normal: 1.5, hard: 1.35, harder: 1.25, insane: 1.15, extreme: 1.05 };   // the longest press-to-press gap inside a section, s
 const MIN_PPS = { easy: 0.5, normal: 0.7, hard: 0.9, harder: 1.05, insane: 1.2, extreme: 1.4 };
-const GATE_DX = 12;   // units between the overlapping portals of one gate (speed, gravity, mode)
+const GATE_DX = 12, JOIN_CORR = 4;   // JOIN_CORR: columns of roof + floor before a gate out of a flying mode   // units between the overlapping portals of one gate (speed, gravity, mode)
 // section types whose portals never move (the path is the only way through: Evgeni 2026-11-30)
 const STATIC_PORTAL_TYPES = new Set(["closecube", "staircase", "my-mwz1637w"]);
 // robot sections keep their portals where they are, in the section and at its exit (Evgeni 2026-12-05 on GDLM 110 v3 at 78 s:
@@ -286,7 +286,12 @@ function joinJump(a, out, n, portalAt, tier = null) {
   if (SJ.jumpsIn(tier)) { const c = portalAt - 2, f = floor(portalAt); const low = (k, r, hh = 3) => { const m = at.get(Math.max(0, k)); for (let h = r; h < r + hh; h++) if (m && m.has(h) && m.get(h) !== "D") return false; return true; };
     // (the gate's roof over the portal's mouth, 3 rows up, may hang over the arc: the cube's head under it is no death, the
     // join check's solve proves the jump; the wave's D tiles are no obstacle)
-    if (c >= 1 && [c, c + 1, portalAt].every(k => floor(k) === f) && floor(c - 1) <= f && floor(c - 1) >= f - 1 && (low(c - 1, f) || /[\/\\]/.test((at.get(c - 1) || new Map()).get(f) || "") && low(c - 1, f + 1, 2)) && low(c, f) && low(c + 1, f)) {
+    // NOT RIGHT AFTER A SLOPE (Evgeni 2026-12-12 on RainbowRoad v11: "there are still spikes after slopes ... if there is a slope
+    // and you instant die whatever you do, just dont"; both of v11's were this spike at the top of the join's ramp): the two
+    // take-off columns before it are the portal's own flat floor with no slope cell, else no jump-in (walk onto the portal).
+    // tools/slopetrap.js checks built levels (rules.js "slope trap")
+    const slopeAt = k => [...((at.get(Math.max(0, k)) || new Map()).values())].some(t => /[\/\\r7]/.test(t));
+    if (c >= 2 && [c - 2, c - 1, c, c + 1, portalAt].every(k => floor(k) === f) && ![c - 2, c - 1].some(slopeAt) && low(c - 1, f) && low(c, f) && low(c + 1, f)) {
       for (let k = out.length - 1; k >= 0; k--) if (out[k].c === c && out[k].r === f && out[k].t === "D") out.splice(k, 1);
       out.push({ t: "i", c, r: f, jumpIn: true }); return c; } }
   if (n < 10) return null;
@@ -1184,7 +1189,13 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // flying modes) kept open 2 columns either side of the wall, so no block, slope or spike of either section sits in the
       // portals (tools/portalroom.js CROWDED, rules.js "portal room")
       if (!p.lane) { const GRD = new Set(["cube", "robot", "ball", "spider"]), pad = GRD.has(p.from) || GRD.has(p.mode) ? 0 : 1;
-        for (let cc = c - 2; cc <= c + 2; cc++) for (let r = gate.a - pad; r <= gate.b + pad; r++) if (r >= 0 && r <= top) clearCells.push([cc, r]); }
+        for (let cc = c - 2; cc <= c + 2; cc++) for (let r = gate.a - pad; r <= gate.b + pad; r++) if (r >= 0 && r <= top) clearCells.push([cc, r]);
+        // A CORRIDOR INTO THE GATE out of a flying mode (Evgeni 2026-12-12 on RainbowRoad v11's ship -> cube: "out transitions
+        // supposed to be corridor, dunno what this is"; the ship flew open sky to a lone portal): a roof and a floor just outside
+        // the gate's clear rows, JOIN_CORR columns before the wall, so the way in is a short lane the portal fills. Only open
+        // cells; the join check and make still have to clear it. brief.joinCorridor: false = off. tools/opengate.js checks it.
+        if (BANDED.has(p.from) && !tall && !F && brief.joinCorridor !== false) for (let cc = c - JOIN_CORR; cc < c; cc++)
+          for (const r of [gate.a - 1 - pad, gate.b + 1 + pad]) if (r >= 0 && r <= top && (map[H - 1 - r] === undefined || ".D".includes((map[H - 1 - r] || "")[Math.floor(cc)] || "."))) wallCells.push([cc, r]); }
       return gate;
     });
     const inGate = r => gates.some(g => r >= g.a && r <= g.b);

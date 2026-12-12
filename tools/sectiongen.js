@@ -4123,6 +4123,16 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
       if (!ok) { for (const [c, q] of hits) m[H - 1 - q][c] = "."; r.map = m.map(l => l.join(""));
         if (LC2 && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { if (!LC2.planCheck(Object.assign({ key }, r)).ok) r.map = old; } finally { console.log = log; } } }
       if (r.map !== old) r.slopeSpikes = hits.length; } }
+  // NO SPIKE RIGHT AFTER A SLOPE (Evgeni 2026-12-12 on RainbowRoad v11's robot: "there are still spikes after slopes ... if there
+  // is a slope and you instant die whatever you do, just dont"): a floor spike (^, small i, mounted m) within 2 columns past a rising slope's crest
+  // (/ one row down) or a falling slope's foot (\ on its row) -- the slope's launch throws the player into it -- goes, the plan
+  // replayed once (kept only when it still clears). tools/slopetrap.js checks built levels (rules.js "slope trap").
+  if (r.map && opts.slopeTrap !== false) { const H = r.map.length, W = r.map[0].length, m = r.map.map(l => [...l]), cell = (c, q) => q < 0 || q >= H || c < 0 ? "." : m[H - 1 - q][c], hits = [];
+    for (let c = 0; c < W; c++) for (let q = 1; q < H; q++) { if (!"^im".includes(cell(c, q))) continue;
+      if ([1, 2].some(k => cell(c - k, q - 1) === "/" || cell(c - k, q) === "\\")) hits.push([c, q]); }
+    if (hits.length) { const old = r.map; for (const [c, q] of hits) m[H - 1 - q][c] = "."; r.map = m.map(l => l.join(""));
+      if (LC2 && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { if (!LC2.planCheck(Object.assign({ key }, r)).ok) r.map = old; } finally { console.log = log; } }
+      if (r.map !== old) r.slopeTraps = hits.length; } }
   // GAMEPLAY TO THE EDGE (2026-12-01, tools/genreject.js: 68% of typebuild's seeds were scored down for empty ends; the cube
   // types -- closecube, staircase, the stair path, robot, entrance -- end ~1 s before their edge, typebuild's EDGE_S is 0.5 s):
   // a cube / robot piece whose last press leaves more than 0.55 s gets one more jump near its end: a spike on the flat floor
