@@ -1,0 +1,194 @@
+{
+ "level": "GDLM options lab 2",
+ "from": "tools/optlab2.js",
+ "stations": [
+  {
+   "n": 1,
+   "name": "165 alone",
+   "on": {
+    "165": "1"
+   },
+   "off": {
+    "165": "-1"
+   },
+   "from": 22,
+   "presses": [
+    27,
+    35
+   ],
+   "sim": [
+    "nothing",
+    "jumps"
+   ]
+  },
+  {
+   "n": 2,
+   "name": "165 + 199",
+   "on": {
+    "165": "1",
+    "199": "1"
+   },
+   "off": {
+    "165": "-1",
+    "199": "-1"
+   },
+   "from": 40,
+   "presses": [
+    45,
+    53
+   ],
+   "sim": [
+    "nothing",
+    "jumps"
+   ]
+  },
+  {
+   "n": 3,
+   "name": "165 + 170",
+   "on": {
+    "165": "1",
+    "170": "9"
+   },
+   "off": {
+    "165": "-1",
+    "170": "10"
+   },
+   "from": 58,
+   "presses": [
+    63,
+    71
+   ],
+   "sim": [
+    "jumps",
+    "jumps"
+   ]
+  },
+  {
+   "n": 4,
+   "name": "165 + 199 + 170 (Dash)",
+   "on": {
+    "165": "1",
+    "170": "9",
+    "199": "1"
+   },
+   "off": {
+    "165": "-1",
+    "170": "10",
+    "199": "-1"
+   },
+   "from": 76,
+   "presses": [
+    81,
+    89
+   ],
+   "sim": [
+    "jumps",
+    "jumps"
+   ]
+  },
+  {
+   "n": 5,
+   "name": "Dash's other pair",
+   "on": {
+    "165": "1",
+    "199": "1"
+   },
+   "off": {
+    "165": "-1",
+    "170": "12",
+    "199": "-1"
+   },
+   "from": 94,
+   "presses": [
+    99,
+    107
+   ],
+   "sim": [
+    "nothing",
+    "nothing"
+   ]
+  }
+ ],
+ "events": [
+  {
+   "tick": 624,
+   "type": "press"
+  },
+  {
+   "tick": 648,
+   "type": "release"
+  },
+  {
+   "tick": 809,
+   "type": "press"
+  },
+  {
+   "tick": 833,
+   "type": "release"
+  },
+  {
+   "tick": 1040,
+   "type": "press"
+  },
+  {
+   "tick": 1064,
+   "type": "release"
+  },
+  {
+   "tick": 1225,
+   "type": "press"
+  },
+  {
+   "tick": 1249,
+   "type": "release"
+  },
+  {
+   "tick": 1456,
+   "type": "press"
+  },
+  {
+   "tick": 1480,
+   "type": "release"
+  },
+  {
+   "tick": 1641,
+   "type": "press"
+  },
+  {
+   "tick": 1665,
+   "type": "release"
+  },
+  {
+   "tick": 1872,
+   "type": "press"
+  },
+  {
+   "tick": 1896,
+   "type": "release"
+  },
+  {
+   "tick": 2057,
+   "type": "press"
+  },
+  {
+   "tick": 2081,
+   "type": "release"
+  },
+  {
+   "tick": 2288,
+   "type": "press"
+  },
+  {
+   "tick": 2312,
+   "type": "release"
+  },
+  {
+   "tick": -1,
+   "type": "press"
+  },
+  {
+   "tick": 23,
+   "type": "release"
+  }
+ ]
+}
