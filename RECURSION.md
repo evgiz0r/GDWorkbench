@@ -112,7 +112,7 @@ His pick: keep the nesting ("the point is to show the power of AI in GD"), and m
 v11.2: every dream object goes through one emit: its size read as GD reads it (128 / 129 replace 32; lib/look.js now draws it
 that way too, as lib/art.js and the hitboxes already did), its clip width from its real extent, and an object reaching out of
 its window's height stops the build. A frozen dream's look and the frame style are one switch each: `--frozen dim | grey | dark`,
-`--border cloud | line` (sheet /mnt/project-files/recursion/dream_looks.png).
+`--border cloud | line` (his pick: C = line + dark, the default; sheet /mnt/project-files/recursion/dream_looks.png).
 
 ## Lab v10 (12-13): dreams close by group alpha too
 

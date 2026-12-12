@@ -53,7 +53,7 @@ const CH = { real: 800, obj: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + 
 const DEC = [[75, 150, 225], [160, 80, 110], [35, 45, 110], [50, 5, 15]];   // v11.1: close to each sky, quiet   // each dream's own deco: between its sky and its blocks
 const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n, win: k => 90 + k, pc: k => 100 + k };   // pc: a dream's blocks + marks (fade while it is frozen)
 // v11.2: how a frozen dream looks, one switch (--frozen dim | grey | dark), n = how many dreams deeper you are
-const FROZEN = arg("frozen", "dim"), BORDER = arg("border", "cloud");
+const FROZEN = arg("frozen", "dark"), BORDER = arg("border", "line");   // his pick 12-13: C, line frames + dark frozen dreams
 const DIMF = 0.55, dimN = (c, n) => { if (!n) return c;
   if (FROZEN === "grey") { const l = (c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15) * Math.pow(0.7, n - 1) * 0.8; return [l, l, l * 1.05].map(Math.round); }
   if (FROZEN === "dark") { const t = Math.pow(0.3, n); return c.map((v, i) => Math.round([14, 12, 24][i] + (v - [14, 12, 24][i]) * t)); }
