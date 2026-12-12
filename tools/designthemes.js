@@ -89,6 +89,8 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
   [...line].forEach((ch, c) => {
     if (ch === "#" || ch === ":") SAMPLE.push(["block", c, r]);
     else if (ch === "/" || ch === "\\" || ch === "7" || ch === "r") SAMPLE.push(["slope", c, r, { flipX: ch === "\\" || ch === "r", flipY: ch === "7" || ch === "r" }]);
+    else if (PR.SHALLOW[ch]) SAMPLE.push([1339, c, r, { dx: 15, flipX: PR.SHALLOW[ch].fx, flipY: PR.SHALLOW[ch].fy }]);   // a 2:1 slope over this cell and the next (lib/planreplay.js)
+    else if (PR.SPEEDCH[ch] != null) SAMPLE.push([PR.SPEEDCH[ch], c, r]);
     else if (ch === "^") SAMPLE.push(["spike", c, r]);
     else if (ch === "v") SAMPLE.push(["spike", c, r, { rot: 180 }]);
     else if ("ijmn".includes(ch)) SAMPLE.push(["spike", c, r, PR.smallSpike(MAP, c, r, ch === "j" || ch === "n", "mn".includes(ch) ? PR.MEDIUM_SPIKE : null)]);   // the squished third of a triple: small i / j, medium m / n, on the floor and against its neighbour (lib/planreplay.js smallSpike)

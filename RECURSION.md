@@ -1,0 +1,108 @@
+# RECURSION.md -- a level where you see yourself recursively
+
+Evgeni (2026-12-12), with a sketch of nested screens, each a smaller copy of the play in the top-right corner of the one
+before: "we see ourselves recursively ... with many layers inside as much as possible"; "something between each screen
+zooms slowly out, and replaces the previous"; "when you hit a reverse, the recursion moves down, and you play on the roof".
+Then: zoom out a bit for vision, the play at the bottom (or top) with the screens moved to fit; "each time the previous
+screen shuts down, and I enter the next smaller screen"; each screen a different colour or deco; a consistent story where
+the recursion is thematic. Owner: the thread "Explore a recursive self-view level". Status: lab v1 built and judged in
+renders (PR 644), not played in GD yet; story picked: GD updates.
+
+## How GD can do it (no render-to-texture: every copy is real objects)
+
+- **One similarity map.** Frame k = M^k(the view), M = scale s about a fixed point P near the top-right corner (a 2.5% / 3%
+  margin round every frame falls out of P). A copy of a level object is the same id at M^k of where it is on screen,
+  scaled by key 32 = s^k, with 121 (no touch).
+- **Scrolling at s^k of the speed**: each layer's copies are one group, locked to the player's x with mod 1 - s^k (901
+  keys 58 + 143). Then a copy stays exactly where M^k puts the real object, at any moment. The frames (plate, border,
+  ground strip) lock x with mod 1, so they stay put on screen.
+- **The mini players**: a deco square per layer, locked to the player's x (mod 1) and y (mod s^k, a second 901 with 59 +
+  144). The real player is hidden (1612) and layer 0 uses the same square, so every layer looks alike and the dive's snap
+  is seamless. No spin yet.
+- **Clipping without clipping**: GD cannot clip, so each copied column fades in (0.08 s) when the real column's centre
+  enters the view's right edge and out when it leaves the left edge -- the same moment in every layer, so one alpha group
+  per column serves all layers: 3 triggers a column whatever the depth.
+- **The dive** ("enter the next smaller screen"): zoom 1913 + camera offset 1916 in 16 linear steps along
+  lambda = s^(i/16), with offset ((P.x - 0.36 W) (1 - lambda), P.y (1 - lambda)) so P stays fixed (GD's zoom keeps the
+  player 0.36 of the view from the left and the bottom fixed: DEPTH3D.md "Round 8.3"). During it the outer screen dims
+  ("shuts down"); at the end zoom and offset snap back while every layer's colour channels move one palette step on, so
+  frame 1 has become the screen and the next screen has a new colour. The play goes on through the dive: frame 1 is an
+  exact copy, so you play by it.
+- **Keep the play out of the frames**: zoom 0.6 (more room ahead: ~20 blocks), nothing over 1 block high, the player at
+  0.36 of the view -- left of frame 1's left edge (0.395 at s 0.58), so even a high jump never runs under a frame.
+
+## Lab v1 (`node tools/recurselab.js`) -> `levels/lab/gdlm_recursion_lab.gdlvl`
+
+28 s cube run, 7 layers at s 0.58, dives at 7, 14, 21 s, 5 palettes. 1076 objects: 61 play, 427 copies, 557 triggers
+(budget: play x (1 + layers) + 3 triggers a column + ~60 a dive). Frame 7 is 42 px wide at 1080p; 8+ layers would be
+specks. Renders (viewer shapes look): `/mnt/project-files/recursion/` (lab_v1_frames.png, dive_v1.gif). Route: 33 presses,
+clears in the sim. Viewer fix on the way: blocks and spikes now draw at their key 32 / 128 / 129 size (they had drawn full
+size, only their hitbox scaled).
+
+## Lab v2 (2026-12-12): the reveal and 1.0 -> 1.x
+
+`node tools/recurselab.js` (defaults `--reveal 5 --dives 16,26`): screens coloured by release (ERA / PAL in the tool). 0-5 s
+a plain 1.0 level at zoom 1 (every inner screen's channels at opacity 0: 899 key 35); 5-7.5 s the camera eases back to
+zoom 0.6; from 7.8 s each screen boots, 0.45 s apart (its border flashes white, then plate, copies and avatar fade in).
+The first dive (16 s) enters 1.x: a mini portal and small hops, a normal portal, pink orbs over 6-spike beds (era objects
+start only after the snap, so the outer 1.0 screen never shows them). Copied portals / orbs are deco stand-ins (211 bars
+in the layer's avatar colour), never touchable. 1241 objects, 38 presses, clears.
+Viewer fix with it: a colour channel's opacity now fades play objects on it too (viewer drawObj, lib/look.js drawBlocks),
+as GD does (it did only for flat deco). Renders: project files recursion/reveal_dive_v2.gif, lab_v2_frames.png.
+Open for the zones after 1.x: ball / UFO / ship / wave bands move GD's camera (lib/camera.js: the band is centred), so the
+screens, fixed to the view's bottom, would shift; candidates: a static camera y (1914) for the whole level, or keep those
+modes in low tunnels and lock the frames to the camera's y outside the dives.
+
+## Open in GD (lab questions, ask before playing)
+1. Does a 901 player-x lock honour mod 143 for deco groups (parallax does); two locks (x and y, different mods) on one group.
+2. Are the stepped zoom + offset exact enough that the snap back is invisible; is the colour swap on the same frame.
+3. B4 plates under the copies; 121 copies never kill; zoom 0.6 set at x 0 on the first attempt (camera parked?).
+4. Hidden player: does GD still show the death burst (tools/deathvis.js wants one).
+
+## The story: GD's own updates (Evgeni 2026-12-12, evening)
+
+His words: "something about time", not "impossible to make"; "going through the updates of GD, and each time adding more
+and more features of that release"; "go all the way up to the latest release ... understanding somewhat what was added
+each release and improving the levels inside (deco/objects/triggers)". The level "starts normal for a few seconds, then
+some event happens that reveals the recursion (not instantly, slowly)"; each zoom in = a new "zone"; the zooms are the
+level's transitions, "spaced decently". Finale open: zoom on while recursion remains, or the last screen is the last
+thing seen. Proposed: the last screen is the latest release, with no screen inside it ("the present").
+
+### What each release added (sources: the GD wiki's Update 2.0 / 2.1 / 2.2 pages, versionmuseum.com's GD history)
+
+| release | year | gameplay | editor / look |
+|---|---|---|---|
+| 1.0 | 2013 | cube, ship, yellow pad + orb, gravity portals | plain grid blocks, spikes, stock background + ground, few colours |
+| 1.1-1.5 | 2013 | mirror portal (1.1), ball (1.2), mini portal (1.4), UFO + pink orb (1.5) | stars, demons |
+| 1.6-1.7 | 2014 | secret coins, fade-in blocks (1.6), speed portals (1.7) | map packs |
+| 1.8-1.9 | 2014 | dual (1.8), wave (1.9) | slopes (1.8), more block sets |
+| 2.0 | 2015 | robot, green orb, teleport portals | move / alpha / toggle / pulse / spawn triggers, groups, unlimited colour channels, Z layers, scale, text, monsters, flames, new backgrounds and grounds |
+| 2.1 | 2017 | spider, dash orb, red pad, black orb, 4x speed | rotate / follow / shake / count triggers, glow, fireballs, lava, waterfall, stone blocks, D block |
+| 2.2 | 2023-24 | swing, spider orb + pad, green gravity portal, platformer | camera triggers (zoom, offset, rotate, static), shaders, area triggers, particles, keyframes, SFX, random, time warp, 1000+ pixel art pieces, 39 backgrounds; patches 2.201-2.209 |
+
+### Zone plan (7 zones, ~2:00 song, a dive every ~16 s)
+
+| zone | release | modes | look | new on screen |
+|---|---|---|---|---|
+| 0 | 1.0 | cube, ship | grid blocks, flat blue bg, plain ground | nothing moves; 6 s normal, then the reveal |
+| 1 | 1.2-1.5 | ball, mini, UFO | same blocks, more colours | the first pink orb |
+| 2 | 1.6-1.9 | wave, dual, speed | slopes, coins, fade-in blocks | blocks fade in as you come |
+| 3 | 2.0 | robot | moving blocks, pulses, flames, monsters, a new bg | the level starts to move |
+| 4 | 2.1 | spider, dash orb, 4x | glow, rotating saws, lava, shake | glow everywhere |
+| 5 | 2.2 | swing, spider orb | particles, area moves, camera rotate, our full deco pass | the camera itself plays |
+| 6 | now | all | the innermost screen; no screen inside it | the recursion ends here |
+
+Notes: the reveal = zone 0's frame "boots up" (an outline fades in, a pulse) and the camera eases back to the recursion
+zoom while copies fade in layer by layer. The mirror portal is skipped (the sim has no mirror and the copies would mirror
+too). Shaders are GD-only (no viewer render): at most one in the 2.2 zone, flagged for a GD lab. Inner screens show the
+next zone's look, so layer k carries zone (z + k)'s palette and block skin; only play objects plus light deco are copied
+(the budget). Open: the song (CC Newgrounds, ~2:00, clear drops for the dives).
+
+## Next
+- **Reverse = recursion moves down, play on the roof**: a second copy set with P at the bottom-right, switched at the
+  gravity portal by per-column alpha (set A columns cut at the switch, set B from it; no object in two alpha groups).
+  Blocker: GD's cube camera follows an upside-down player at the roof, so the view moves in y; copies would then need a
+  camera-y lock (142) with mod 1 - s^k, and camera locks keep their offset from the view's centre under a zoom, which
+  breaks the copies during a dive. Options: no dive while on the roof, or a static camera (1914) for the roof part.
+- **The story is GD's own updates** (above). Lab v2 done (reveal + 1.0 -> 1.x); next: the band camera (above), zones 2-6, the song.
+- The avatar's spin (rotate trigger on jumps from the route), a frame look per theme, a song.

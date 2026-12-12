@@ -22,7 +22,7 @@ const FX = require("./effects.js"), T = FX.T;
 const VIEW_W = 640, PX = 135;   // the view's width round the player and where its middle sits ahead of the player (units)
 const DOC = {
   eq: "rectangles in a row along the view's bottom (and mirrored at the top: o.mirror), rising and falling with the song's loudness per band each beat -- a beatbox / equalizer wave",
-  field: "a grid over the whole view (discs, squares or bars: o.shape), a wave running through it each bar like wind through a field (o.mode wave = columns rise and fall in turn, shimmer = columns fade in turn, ripple = rings of cells from the centre)",
+  field: "a grid over the whole view (discs, squares, bars, diamonds or crosses: o.shape), a wave running through it each bar like wind through a field (o.mode wave = columns rise and fall in turn, shimmer = columns fade in turn, ripple = rings of cells from the centre)",
   orbit: "a soft centre with satellites turning round it and a smaller ring turning the other way -- a sub-pattern, placed one to three at a time (o.n), parallax-slow",
 };
 
@@ -77,9 +77,12 @@ PATTERNS.field = (ctx, o = {}) => {
     const x = cx - VIEW_W / 2 + c * sp + (r % 2 ? sp / 2 : 0), y = vb + sp / 2 + r * sp;
     const gs = [all, mode === "ripple" ? ringG[Math.min(R0 - 1, Math.floor(Math.hypot((c - midC) / 1.6, r - midR)))] : colG[c]];
     const s = sp * size;
-    out.push(shape === "disc" ? K.obj(1764, x, y, { ch: ctx.ch.main, z: "B4", zo: 4, s: +(s / 8).toFixed(2), groups: gs })
+    out.push(...[].concat(shape === "disc" ? K.obj(1764, x, y, { ch: ctx.ch.main, z: "B4", zo: 4, s: +(s / 8).toFixed(2), groups: gs })
       : shape === "bar" ? K.obj(211, x, y, { ch: ctx.ch.main, z: "B4", zo: 4, sx: +(s * 0.35 / 30).toFixed(2), sy: +(s * 1.1 / 30).toFixed(2), groups: gs })
-      : K.obj(211, x, y, { ch: ctx.ch.main, z: "B4", zo: 4, s: +(s / 30).toFixed(2), groups: gs }));
+      : shape === "diamond" ? K.obj(211, x, y, { ch: ctx.ch.main, z: "B4", zo: 4, s: +(s * 0.8 / 30).toFixed(2), rot: 45, groups: gs })
+      : shape === "cross" ? [K.obj(211, x, y, { ch: ctx.ch.main, z: "B4", zo: 4, sx: +(s * 1.1 / 30).toFixed(2), sy: +(s * 0.22 / 30).toFixed(2), groups: gs }),
+          K.obj(211, x, y, { ch: ctx.ch.main, z: "B4", zo: 4, sx: +(s * 0.22 / 30).toFixed(2), sy: +(s * 1.1 / 30).toFixed(2), groups: gs })]
+      : K.obj(211, x, y, { ch: ctx.ch.main, z: "B4", zo: 4, s: +(s / 30).toFixed(2), groups: gs })));
   }
   out.push(...frame(ctx, all, { alpha: 1 }));
   const bars = beatsIn(ctx).filter((t, k) => k % (o.every || 2) === 0), P = ctx.period;

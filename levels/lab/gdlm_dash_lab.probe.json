@@ -1,0 +1,84 @@
+{
+ "level": "GDLM dash lab",
+ "from": "tools/dashlab.js",
+ "stations": [
+  {
+   "n": 1,
+   "name": "nothing",
+   "id": null,
+   "from": 22,
+   "pressTick": 674,
+   "sim": {
+    "tick": null,
+    "x": null
+   }
+  },
+  {
+   "n": 2,
+   "name": "gravity portal normal",
+   "id": 10,
+   "from": 56,
+   "pressTick": 1460,
+   "sim": {
+    "tick": 1633,
+    "x": 2120
+   }
+  },
+  {
+   "n": 3,
+   "name": "cube portal",
+   "id": 12,
+   "from": 90,
+   "pressTick": 2246,
+   "sim": {
+    "tick": null,
+    "x": null
+   }
+  },
+  {
+   "n": 4,
+   "name": "1x speed portal",
+   "id": 201,
+   "from": 124,
+   "pressTick": 3031,
+   "sim": {
+    "tick": null,
+    "x": null
+   }
+  }
+ ],
+ "events": [
+  {
+   "tick": 674,
+   "type": "press"
+  },
+  {
+   "tick": 914,
+   "type": "release"
+  },
+  {
+   "tick": 1460,
+   "type": "press"
+  },
+  {
+   "tick": 1700,
+   "type": "release"
+  },
+  {
+   "tick": 2246,
+   "type": "press"
+  },
+  {
+   "tick": 2486,
+   "type": "release"
+  },
+  {
+   "tick": 3031,
+   "type": "press"
+  },
+  {
+   "tick": 3271,
+   "type": "release"
+  }
+ ]
+}

@@ -1887,7 +1887,7 @@ the TV entry are not trusted. A lab station with pad -> stacked ship portals (LA
 
 ## Camera offset and zoom move the band (2026-12-04)
 
-GD moves a flying / ball band by the camera offset (1916) and makes it taller with a zoom out: the band lab run 1 (tools/bandlab.js, knowledge/labs/band_lab_20261204.jsonl) and HouseAdventure's probe run (knowledge/labs/house_tvship_probe_20261204.jsonl, died at 23 s on it). lib/physics.js `offsetBand`: the portal's band + the offset's y at that moment (eased), floor never under 0, height H / zoom (the zoom a guess, > 489 measured at 0.55). The sim now replays the lab run within 6 units (was 270). Open: a negative offset on a band above the ground, the zoom's exact height, the portal's own band glide. `GDLM_OFFSETBAND=off` / `GDLM_ZOOMBAND=off` = the old band. Details: knowledge/camera_gd.md "The band and the camera offset".
+GD moves a flying / ball band by the camera offset (1916) and makes it taller with a zoom out: the band lab run 1 (tools/bandlab.js, knowledge/labs/band_lab_20261204.jsonl) and HouseAdventure's probe run (knowledge/labs/house_tvship_probe_20261204.jsonl, died at 23 s on it). lib/physics.js `offsetBand`: the portal's band + the offset's y at that moment (eased), floor never under 0, height H / zoom (the zoom a guess, > 489 measured at 0.55). The sim now replays the lab run within 6 units (was 270). Open: a negative offset on a band above the ground, the zoom's exact height, the portal's own band glide. `GDLM_OFFSETBAND=off` / `GDLM_ZOOMBAND=off` = the old band. Since 2026-12-12 the zoom counts only as it is when the band is set (RainbowRoad v10 died in GD where a later zoom had opened the sim's roof; `GDLM_ZOOMBAND=live` = the zoom at each moment; knowledge/camera_gd.md). Details: knowledge/camera_gd.md "The band and the camera offset".
 
 ## Area move (3006) and GD's collision sections (2026-12-09, from the 2.2081 decompile; the rated ladder)
 
@@ -1939,9 +1939,81 @@ All three runs matched the sim to under 0.5 units until these points (Stereo Mad
   (one sample). In lib/physics.js `SLOPE_JUMP_ADD` per speed and rise; other speeds, mini and down slopes not measured (no
   change); `GDLM_SLOPEJUMP=0` = off. Open: why these numbers (+0.741 / +0.400 are close to 1.047 x sin of 45 / 22.5 deg).
 
-**Dash and the options trigger (2026-12-12).** Dash's saved route (cleared on 2026-12-01 physics) stopped clearing from
-1dc0bb0a, the options 165 rule. Bisected by replaying the saved route on each physics commit's lib/. Dash has ten 2899s
-with 165 = 1 / -1, and all of them also set 199 (most have 170 = 9..14 too). The game's own Dash run (probe log Dash_12) pressed
-at x 15575, inside the 165 = 1 .. -1 stretch at 15255-15765, and jumped. So those triggers do not take player 1's controls.
-The rule now skips a 2899 that also sets 199 (`GDLM_OPT199=1` models it anyway), and Dash's saved route clears again. Why
-is open: what 199 / 170 change, and whether the options lab's lone 165 behaves differently in a level that has a P2.
+**Dash and the options trigger (2026-12-12).** Dash's saved route (clear on 2026-12-01 physics) stops clearing from
+1dc0bb0a, the options 165 rule (bisected over the physics commits). A first fix skipped every 2899 that also sets 199. The
+options lab 2 (`tools/optlab2.js`, GDLM options lab 2, played in GD) proved that wrong: 165 + 199 takes the button like
+165 alone. What matters is key 170, the trigger channel: a 165 in channel 9 or 12 never fired in a level with no channel
+switch. The sim's channel queue already gets all 5 stations right, so the plain rule is back. So Dash's sim death at block 554
+is the CHANNEL being wrong in its turned part: the sim has channel 9 active where the game did not (the game's Dash_12 run
+jumped at x 15575, inside the 165 = 1 (channel 9) .. -1 (channel 10) stretch). Open. Also, Dash's saved route played in GD dies
+at 7.6 s (spider). The first difference is at 2.07 s: the cube lands on a platform that touch rotate triggers (1346, groups 38 /
+39) tilt by -5 / +7 degrees. The sim lands a tick early and 0.6 higher, then jumps a tick early (an earlier landing there was
+0.067 off). Open: landing on a block turned by a rotate trigger.
+**The GD replay of the main levels (2026-12-12).** Every main whose saved human route clears in the sim was played in GD with
+the probe (practice mode, hands-off, one GD launch per level). 13 of 19 COMPLETE: Polargeist, Dry Out, Base After Base, Can't
+Let Go, Jumper, Time Machine, Cycles, xStep, ToE, Electroman, Clubstep, Electrodynamix, Blast Processing. Each of the 6 deaths
+is a spot where the sim, playing the game's own presses, matched GD up to that tick:
+- Back On Track (11980, ship): a yellow pad touched on the tick the cube meets a block's corner. GD takes the pad and keeps x;
+  the sim's jump snap moved it 0.448 ahead, so it left the next ledge a tick early. FIXED: no sideways snap on a pad tick
+  (`GDLM_PADSNAPX=old`).
+- Clutterfunk (7223, ship): a downward medium spike 103. The old box (4 x 7.6, oy -2) came from memory. FIXED: a centred 4 x 8
+  (2/3 of the big spike, like outline spike 3035), and the sim dies on GD's tick (`GDLM_SPIKE103=old`).
+- Hexagon Force (6176): a falling ball landing on a 1:2 slope sits 5.7 lower in GD, where GD's foot rule puts it. The rule is
+  opt-in (`GDLM_BALL_FOOT=1`): the ball still leaves the slope top 2 ticks after GD, and the rule changes no death in the probe logs.
+- ToE2 (9318, ship): GD kills the ship with no object named (obj -1); the sim's position is exact and it lives. Open.
+- Deadlocked (2581): a yellow pad at a teleport portal's exit fired on the teleport tick in the sim, a tick later in GD.
+  FIXED: no pad on the tick a 747 teleports (`GDLM_TPPAD=old`); the run then matches GD to its death (a wave into a slope,
+  8 ticks apart). Probe logs: no attempt changes; committed routes: no new break.
+- Fingerdash (2089): the dash ends at the S block (1829) beside the gravity portal: touching it while dashing stops the dash
+  and spends the hold (GD clears m_jumpBuffered; a cube landing with the button still down does not jump). FIXED: 1829 is a
+  modifier now (`GDLM_SBLOCK=old` = scenery); both Fingerdash probe logs end where the game did. The dash lab showed no
+  portal ends a dash.
+Checked on every probe log (`tools/probeagree.js --all`, 672 attempts from the start): 169 -> 172 end where the game did
+(Clubstep, Back On Track, Clutterfunk), none lost.
+
+**Second GD replay, after the re-solves (2026-12-12).** Back On Track, Clutterfunk, Deadlocked and Fingerdash re-solved on the
+fixes above and played in GD again: Back On Track COMPLETE; the 3 deaths, each matched by the sim to that tick:
+- Clutterfunk (8573): a flipped ball rolls off a ceiling ledge and a press 3 ticks later (an older run: ~15 ticks) still flips
+  it in GD. The upside-down coyote (GD's bugged "is falling" test keeps the on-ground flag until the fall passes 2g) holds for
+  the ball, not only the cube, with one tick of slack at the 2g edge; a ball LAUNCHED away from its surface loses it (Blast
+  Processing's run: an orb took that press). FIXED (`GDLM_BALLCOYOTE=0` = ground only); all 4 Clutterfunk logs end as in GD.
+- Deadlocked (3591): a wave diving head-on into a rising 45-degree FLOOR slope dies once its whole box (half 5) touches the face
+  (centre 8 above it: dead; 11.9: alive). FIXED for floor slopes (`GDLM_WAVESLOPE=old`); under a ceiling V the 1.5 kill box
+  stays (Blast Processing's plan grazes a V's tip in GD, GDLM 89's wave climbs into one). All 4 Deadlocked logs end as in GD.
+- Fingerdash (1255): the thorns 458 / 459 (2.6 x 4.8 from OpenGD) are 5.2 x 9.6 in GD: the cube dies 1 tick from GD's death,
+  the two older runs still end as in GD (10.4 tall kills one that lived). FIXED (`GDLM_THORN=old`). 458 is in Hexagon Force,
+  ToE2, Geometrical Dominator, Deadlocked, Dash and Fingerdash: their routes need a re-check.
+
+**Third GD replay (2026-12-12).** Clutterfunk, Hexagon Force, Deadlocked and Fingerdash re-solved on those and played again:
+all 4 die, 3 of them further on, each a new rule (the sim then ends where GD did on every log of the level):
+- Clutterfunk (11065): a ball going UP into a block's underside bumps its head: set 9 under the face, vy 0, then falls (step
+  11028). The cube has no bump; the ball does (`GDLM_BALLHEAD=old`). 5 / 5 Clutterfunk logs.
+- Deadlocked (3803): an UPSIDE-DOWN wave diving into a floor slope dies by the same whole-box rule; the sim skipped floor
+  slopes upside down (`GDLM_WAVESLOPE=old`). 5 / 5 Deadlocked logs.
+- Fingerdash (10305): a gravity portal at a 747's exit acts a tick after the teleport, as a pad does (step 4711,
+  `GDLM_TPPAD=old`); the SPIDER takes the pink orb at the cube's 0.72 x 0.7 (vy 5.635; the ball's 0.77 is the ball's only,
+  `GDLM_SPIDERORB=old`). 4 / 4 Fingerdash logs.
+- Hexagon Force (6176): the same ball-on-a-1:2-slope spot as the first replay (open, `GDLM_BALL_FOOT=1`).
+- Seen, not changed: GD moves the spider (teleport, orb) on the log tick of the press, a tick before the sim (every spider
+  press in the Dash and Fingerdash logs). From the next tick the two are identical, so only collisions on that one tick
+  could differ; the solver keeps the sim's order.
+
+**Fourth GD replay (2026-12-12).** Clutterfunk, Deadlocked and Fingerdash re-solved and played again: all 3 die further on
+(Clutterfunk at 89%), each a rule:
+- Clutterfunk (20260): the upside-down coyote ends once the cube is carried AWAY from its ceiling (an orb / pad / launch),
+  as the ball's does: the flag stays only for a walk off a ledge (`GDLM_COYOTE_AWAY=old`). 6 / 6 Clutterfunk logs.
+- Fingerdash (12356, 12617): the robot's hover starts on the jump's own tick (no gravity: vy 5.590 = half the jump); and GD's
+  ring table by mode from ringJump (12716: a robot's red orb 1.28 x yStart = 14.310): yellow 0.9 robot; red 1.28 robot,
+  1.34 ball, 1.0 spider, 1.02 UFO (mini 1.36), 1.4 mini ship; a ring ends the robot's hover (`GDLM_ROBOT_LJ=old`,
+  `GDLM_RINGTABLE=old`). The run now follows GD to its death.
+- Deadlocked (4254): the wave's head-on slope test came after the foot rule, whose point runs past a slope's high end, so a
+  wave diving at a peak's top never met it; it comes first now. 6 / 6 Deadlocked logs, and Blast Processing's second log
+  (2 / 2). GDLM 105's planned route clipped a block with the robot's higher hover: repaired (tools/routefix.js).
+
+**Fifth GD replay (2026-12-12).** Clutterfunk COMPLETE in GD. Two more rules from the other three:
+- Fingerdash (12700): a press in the air no longer re-arms the robot's hover; only a jump does (`GDLM_ROBOT_LJ=old`). 6 / 6 logs.
+- Deadlocked (5233-5253): the ball rides a floor slope by GD's foot rule, is held at the top a tick and launched as the cube
+  is, at 0.625 of it (vy 5.755 at 2x off 45 degrees; `GDLM_BALL_FOOT=0` = the old corner rule, `GDLM_BALL_LAUNCH`). 7 / 7 logs.
+- Open: Theory of Everything 2 (8834) -- a held ship rising past a rising slope's corner dies in GD (destroyPlayer with no
+  object, the slope branch of collidedWithSlopeInternal). With the cube's foot rule for the ship the sim follows GD to that tick
+  but lives; the sim rides the slope instead (it leaves GD at 8826). Not changed yet.

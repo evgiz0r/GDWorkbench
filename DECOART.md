@@ -993,3 +993,17 @@ pipeline now (the minimal-spikes thread folded in).
 - Open: a dense pattern inside walls (no empty structure faces; the object budget flattens insides at detail level 8),
   deco in front of the play only now and then at the edges (tools/overplayer.js is the guard), a moving pattern in the
   theme colour (from the minimal thread), checks for a missing rim and for walls on built levels.
+## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
+
+GEN.smoothswing (tools/smoothfly.js, knowledge/section_types.md "Smooth swing") builds its walls from 45-degree AND 2:1 slopes
+(map letters a-h, object 1339, two cells wide). The deco pipeline's owner: outline.js `loops()` traces only cells and 45-degree
+triangles, and structdeco / minimal draw slope dressing for 1338 only, so a dressed smooth-swing piece will show the 2:1 slopes
+bare or outlined as steps. Needed: 1339 in outline.js loops / inlines and the slope dressing (and slopeinline.js).
+- Smooth curved walls (tools/smoothfly.js, 2026-12-12): sections may carry `z.free` deco (211 squares on channels 890 fill /
+  891 edge / 892 line) drawn along a curve, with hidden saws as the hitbox. The deco pass should dress these walls in the
+  level's look (recolour 890-892 per section, maybe a texture along the curve) and never put block deco on them.
+- Smooth walls should look like the block structures (Evgeni 2026-12-12: "we need to think how to make the deco of these
+  structures consistent, similar to the block structures"): GEN.smoothship / smoothswing walls are free 211 strips (fill /
+  edge / inner line); the structure designs (structdesign.js layers following the shape, rims, inlines, 3D) should run along a
+  curve too, so a level's smooth walls and block walls share one look. Needs a curve input in structdesign / outline (the
+  curves are in z.curves: floor / roof heights every 5 units). Owner: the deco pipeline thread.

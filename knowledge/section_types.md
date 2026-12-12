@@ -1625,3 +1625,65 @@ local/stepsteer/<label>.jsonl, the generator's price against v2 on the finished 
     - robot: normal 1.0 (0.3-2.7), hard 0.7, harder 1.1, insane 1.2, extreme 1.0
   - Still open: the seed spread (one seed 0.4x, the next 1.4x at the same tier: a build's best-of-N evens it, a single piece
     does not); the extreme cube under target at d 1.6; the cube's normal cliff.
+
+## Smooth swing: curved walls and gates (tools/smoothfly.js, GEN.smoothswing, 2026-12-12)
+
+Evgeni (2026-12-12, two sketches): "flying smooth structures, both corridors and 'gates' (where you can place reverse /
+speeds). these are not made of regular blocks, but the hitboxes should be decent and the view smooth. those will be used for
+swings (and maybe ufo / wave) as well." Sketch 1: a corridor whose roof and floor curve roughly together; sketch 2: gates, the
+roof bulging down and the floor up round the portal.
+
+- **The pieces**: GD's two slope shapes with real triangle hitboxes -- 1338 (45 degrees, one cell) and 1339 (2:1, two cells,
+  `sure: false` in lib/objects.js: its exact hitbox in GD is not lab-checked yet). New map letters (lib/planreplay.js `SHALLOW`,
+  tools/designthemes.js): floor rising `a b`, floor falling `c d`, roof falling `e f`, roof rising `g h` (the first letter is
+  the 1339 object, the second its tail cell); speed portals `0 1 2 3 4` = 0.5x .. 4x (`SPEEDCH`). sectiongen's flip tables and
+  `SOLID` know them; the layout player draws 1339 two cells wide.
+- **Presses first, in the real physics**: the swing is flown tick by tick on a map of only the entry floor and the gate
+  portals. A flip happens on a beat when there is one, as late as it can while the turn stays in a slowly meandering zone (the
+  corridor's middle); out of the zone with the pull still outward = flip now.
+- **Gates**: one per ~22-30 columns. A *gravity* gate is a click the level makes for you (portals are no-click path elements):
+  in the 3 columns round its place it stands where the swing would have to flip anyway, so the portal turns it. A *speed* gate
+  (or a plain pinch) gets one flip timed so the swing's turn (its top or bottom) lands on the gate, level there, so both walls
+  can come in. The last gate puts gravity and speed back as they came in. Presses are base-speed time columns (as every
+  `z.presses`), so speed portals inside the piece replay right.
+- **Smooth walls, the default** (Evgeni 2026-12-12, after seeing the slope walls: "no, i want something better. I want the
+  deco to look like the path, while some hazards behind the scenes match the hitboxes. so it looks like a smooth path instead
+  of a block corridor"): each wall is a curve y(x) sampled every 5 units -- the flown path's envelope over a window minus the
+  tier's margin, relaxed 600 rounds toward it (never past the hard limit = the envelope +-0.6 col minus the margin), so it
+  never bends sharply (largest second difference ~1.3 units over 5). The LOOK is flat deco, `z.free` (off-grid objects, x / y
+  in units from the piece's corner; lib/planreplay.js `freeCells`, layoutcheck specOf): per 10 units a skin square (211)
+  turned to the curve, an upright column from the band's edge under it, a lit edge line and a dim inner line (channels 890
+  fill / 891 edge / 892 line, `z.colours` -> spec `channels` -> the header). The HITBOX is hidden saws (1705, key 135) whose
+  tops lie on the curve along its normal, every 18 units (scallop < 1.5 units): touching a wall kills. The grid keeps only
+  the entry floor, the last column (the exit join reads it) and the portals. sectiongen's gateFill / hazPattern / hazGaps
+  skip pieces with `free` (the walls are the hazards). `smooth: false` = the slope-block walls below. The layout player draws
+  211 squares in their channel colour and hidden objects faintly (key H shows them).
+- **Walls (grid, `smooth: false`)**: a dynamic program per wall over surface heights in half rows: flat, 2:1 (paired halves) or 45-degree steps, the
+  slope changing one step at a time (flat -> 2:1 -> 45), hugging the flown path's envelope (window +-3 / 2 columns, margin by
+  tier) and hard on it at the gates (margin `gm`, weight 10). Solid under the surface is plain blocks (the deco pass dresses
+  them); at least one block row over the band's floor. Spikes only on flat wall stretches the path clears.
+- **Numbers** (cloud, 2026-12-12): 30 / 30 pieces clear on their planned clicks, easy .. insane, 60 columns, 2-11 s each;
+  80 columns normal 13-19 clicks. Test `node tests/smoothfly.js`; page `node tools/smoothfly.js page` (link:smoothfly).
+- **Smooth numbers** (cloud, 2026-12-12): 32 / 32 clear, easy .. extreme, 60 columns, 9-35 s each; ~1530 deco pieces + ~200
+  hidden saws per 64 columns (object budget: merge the upright columns if it matters). A press-less run dies on a saw at col ~4.
+- **Open (smooth)**: in GD, key 135 hiding a saw with its hitbox kept, 211 stretched with 128 / 129, and the z layers (24 / 25)
+  are not lab-checked; the deco pass (structdeco / minimal) doesn't dress `free` walls yet (channels 890-892 only); the
+  hitbox outline against the drawn edge in GD (a lab with hitboxes on).
+- **Consistent corridors** (Evgeni 2026-12-12 on the smooth page: "very consistent corridors with the same heights or close"):
+  curvedWalls `consistent` (default; `o.consistent: false` = the old envelope walls) puts both walls one fixed gap apart round
+  a centre line (the path's middle smoothed over `centreWin` columns); the gap is what the path needs at 90% of the piece +
+  the margin, and the hard limit bulges one wall out where a spot needs more. Swing: 3.3-3.8 rows off the gates.
+- **Smooth ship** (`GEN.smoothship`, tools/smoothship.js; his notes: "more up down play in the ship", "more releases and
+  more holds", "if the space is limited then we can zoom out a bit"): a target line of legs (climbs / dives of 1.5-6.5 rows at a
+  tier slope, now and then a level leg), flown tick by tick (hold while the line ahead is above, a dwell before switching, so
+  a climb is one long hold and a dive one long release); gates on level legs, portals where the flight crosses. The legs'
+  span sets a ZOOM (0.75-1) put 1.5 columns before the ship portal with a camera offset 0 at the same x (zoomcentre leaves the
+  pair alone), so GD's band is 10 / z rows; back to 1 at the end. Corridor consistent, centre window 0.6-0.9 column (it follows
+  each leg). Numbers (cloud, 80 columns): 15 / 15 clear easy .. extreme, 10-21 holds, longest 4-7.6 columns, up and down over
+  4.4-9.3 rows, corridor 2.2-3.9 rows, 3-5 s a piece; test `node tests/smoothship.js`. Open: in GD, whether the band really is
+  10 / z with the zoom eased in before the portal (camera_gd.md says a zoom set before the portal counts; a lab), typebuild
+  doesn't pick it yet, the page version.
+- **Open**: the 1339 hitbox in GD (a lab: a swing / cube riding a 2:1 floor and roof); typebuild doesn't pick the type yet
+  (no rating, not in a brief's mode menu); the deco pipeline (outline.js loops, structdeco) knows only 45-degree slopes
+  (DECOART.md "Open: 2:1 slopes"); UFO / wave versions (the same walls round a flown wave / ufo path); the page (browser)
+  version (node only: `o.pageSim` gives null).

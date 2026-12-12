@@ -74,7 +74,7 @@ function arch(ctx) {
   // visible patern, or rotate"): per band a highlight group -- a white rim on both edges, a soft glow of the colour behind it
   // (the burst channel, recoloured at each change) and bright dashes on the band that run along it (a ring of dashes turning
   // round the arch's centre; its lower half lies under the view). Only the current colour's highlight is shown.
-  const gC = ctx.grp(), gH = COLOURS.map(() => ctx.grp()), gRun = COLOURS.map(() => ctx.grp()), SPIN = 14;   // degrees a beat
+  const gC = ctx.grp(), gH = COLOURS.map(() => ctx.grp()), gRun = COLOURS.map(() => ctx.grp()), SPIN = 28;   // degrees a beat (Evgeni 2026-12-12 on v9: "a bit faster")
   out.push(K.obj(1764, cx, cy, { ch: CH.burst, z: "B4", s: 0.1, groups: [gAll, gC] }));   // the turning centre (a speck under the view)
   COLOURS.forEach((c, i) => {
     const o = { z: "B3", groups: [gAll, gH[i]] };
@@ -92,6 +92,14 @@ function arch(ctx) {
   gH.forEach((g, i) => out.push(K.alpha(1, g, i === s0.c ? 1 : 0, 0)));
   out.push(K.colour(0, CH.burst, RGB[COLOURS[s0.c]], 0, 0.5));
   gRun.forEach((g, i) => out.push(T.rotate(xL + 5, g, -SPIN * dur / P, dur, { centre: gC })));
+  // THE WHOLE ARCH ALIVE (Evgeni 2026-12-12 on v9: "a little less static, moving a bit as well in the back"): it sways a few
+  // degrees about its centre, one way a bar then back, and every 2 bars a light runs through the dim bands from the outside in
+  const BAR = 4 * P, cur = t => { let c = s0.c; for (const q of cs) if (tOfX(q.x0) <= t) c = q.c; return c; };
+  let side = 1;
+  for (let t = tL + 0.2; t < tEnd; t += BAR, side = -side) out.push(T.rotate(xOfT(t), gAll, side * (t === tL + 0.2 ? 2.5 : 5), BAR, { centre: gC, ease: 13 }));
+  for (let t = tL + 0.2, n = 0; t < tEnd - 1; t += BAR, n++) { if (n % 2) continue; const c = cur(t);
+    COLOURS.forEach((_, i) => { if (i === c) return; const ti = t + i * P * 0.12;
+      out.push(T.alpha(xOfT(ti), gB[i], 0.6, P * 0.25), T.alpha(xOfT(ti + P * 0.3), gB[i], DIM, P * 0.6)); }); }
   cs.forEach((s, k) => { if (!k) return;
     const x = xOfT(tOfX(s.x0));
     gB.forEach((g, i) => out.push(T.alpha(x, g, i === s.c ? 1 : DIM, P * 0.5)));

@@ -1,0 +1,129 @@
+// require("./smoothship.js").make(o, X) -- GEN.smoothship in tools/sectiongen.js: a SHIP section in a smooth curved corridor
+// of one steady height that follows the flight up and down, with gates (pinches) carrying the planned gravity / speed portals.
+//   node tools/smoothship.js sweep [--seeds 1-4] [--cols 60] [--tiers easy,normal,hard,insane,extreme]
+//
+// Evgeni 2026-12-12, on the smooth swing page: "very consistent corridors with the same heights or close ... some more up
+// down play in the ship ... some more releases and more holds in the ship sometimes, if the space is limited then we can
+// zoom out a bit and give more manouvering".
+//
+// THE FLIGHT, FIRST, IN THE REAL PHYSICS: a target line of LEGS -- climbs and dives of 1.5-6 rows at a tier's slope (a long
+// hold or a long release each), and now and then a level leg (short taps) -- the ship flown tick by tick along it: hold while
+// the line ahead is above, let go while it is below, never switching sooner than a dwell (so a climb is one hold, a dive one
+// release). Each gate stands on a level leg; its portal goes where the flight crosses the gate's column (the world rebuilt
+// with it and the flight replayed up to there). Gravity portals swap what a hold does; the target line doesn't care.
+// ZOOM: when the legs want more rows than the 10-row ship band holds, the piece zooms out (1913, 0.75-0.95) a column and a
+// half before its ship portal, with a camera offset of 0 at the same x (tools/zoomcentre.js leaves a hand-made pair alone),
+// so GD's band -- taken at the portal -- is 10 / z rows tall (lib/physics.js offsetBand; knowledge/camera_gd.md); back to 1
+// at the piece's end.
+// THE WALLS: tools/smoothfly.js curvedWalls, consistent: a centre line (the path's middle smoothed over ~0.8 column, so the
+// corridor follows each leg) with the walls one fixed gap apart; drawn as flat deco, hidden saws as the hitbox.
+"use strict";
+const fail = n => { if (process.env.SMOOTHDBG) console.error("smoothship: fail", n); return null; };
+const BAND = 10;
+
+function make(o, X) {
+  const { ctx, clamp, GD, SJ, PR, grid } = X; if (!GD || !SJ || !PR) return fail(1);
+  const C = ctx(Object.assign({ cols: 60 }, o), BAND), { R, d, mix, W, entry } = C;
+  const m = Math.round(mix(26, 12)), gm = Math.round(mix(20, 9));
+  // how much up and down: the legs' span in rows, and the zoom that makes room for it
+  const span = mix(3.5, 6.5) + R() * 1.5, gapR = (30 + 2 * m) / 30 + 0.6;
+  const z = o.zoom ?? clamp(Math.floor(20 * BAND / Math.max(BAND, span + gapR + 2.2)) / 20, 0.75, 1);
+  const e = entry(0, 4), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + Math.ceil(BAND / z) + 1;
+  // ---- the gates (as tools/smoothfly.js): kinds by tier, the last one putting gravity / speed back
+  const gates = []; { const n = W < 20 ? 0 : W < 40 ? 1 : Math.max(2, Math.round((W - 12) / R.int(22, 30))), sp = (W - 14) / Math.max(1, n);
+    for (let i = 0; i < n; i++) gates.push({ c: Math.round(8 + sp * (i + 0.5) + (R() - 0.5) * sp * 0.3) }); }
+  const base = o.speedName || "1x", SP = ["0.5x", "1x", "2x", "3x"], LET = { "0.5x": "0", "1x": "1", "2x": "2", "3x": "3", "4x": "4" };
+  let grav = 1, spd = base; const reach = d >= 0.7 ? 2 : 1, bi = SP.indexOf(base) < 0 ? 1 : SP.indexOf(base);
+  gates.forEach((g, i) => { const last = i === gates.length - 1, want = o.gateKinds ? o.gateKinds[i % o.gateKinds.length] : null;
+    let k = want || (last ? "none" : R() < mix(0.3, 0.1) ? "none" : R() < 0.55 ? "grav" : "speed");
+    if (!last && i === gates.length - 2 && !want && k === "none") k = R() < 0.6 ? "grav" : "speed";
+    if (k === "grav") grav = -grav;
+    else if (k === "speed") { spd = R.pick(SP.filter((s, j) => s !== spd && Math.abs(j - bi) <= reach)); g.speed = spd; }
+    if (last) { const fg = grav !== 1, fs = spd !== base;
+      if (fs) { g.speed = base; k = fg ? "both" : "speed"; } else k = fg ? "grav" : "none"; }
+    g.k = k; });
+  // ---- the world: the entry floor, the gate portals so far, the zoom pair
+  const header = GD.DEFAULT_HEADER.replace(/(^|,)kA4,\d+/, "$1kA4," + ({ "0.5x": 1, "1x": 0, "2x": 2, "3x": 3, "4x": 4 }[base] || 0));
+  const portals = []; let zoomX = null;
+  const zoomObjs = () => zoomX == null || z === 1 ? [] : [
+    { id: 1913, x: zoomX, y: 15, rot: 0, props: { 371: String(z), 10: "0.4", 30: "2" } }, { id: 1916, x: zoomX, y: 45, rot: 0, props: { 29: "0", 10: "0.4", 30: "2" } },
+    { id: 1913, x: (W - 1) * 30, y: 15, rot: 0, props: { 371: "1", 10: "0.4", 30: "2" } }, { id: 1916, x: (W - 1) * 30, y: 45, rot: 0, props: { 29: "0", 10: "0.4", 30: "2" } }];
+  const world = () => { const G0 = grid(W, H); G0.box(0, 1, 0, e - 1); G0.put(W - 1, H - 1, LET[base]);
+    for (const [c, r, ch] of portals) { if (ch === "G" || ch === "N") { for (let q = r - 1; q <= r + 1; q++) if (q >= 0 && q < H) G0.put(c, q, ch); } else G0.put(c, r, ch); }
+    const zz = { map: G0.rows(), mode: "ship", presses: [], free: zoomObjs() }, L = PR.level(zz, SJ); return { w: GD.makeWorld(L.objects, header), L }; };
+  let Wd = world();
+  // where the ship portal is (the zoom goes 1.5 columns before it)
+  { const s = GD.startState(Wd.w); s.used = []; let k = 0; while (!s.dead && s.mode !== "ship" && k++ < 4000) GD.step(Wd.w, s, { press: false, held: false });
+    if (s.mode !== "ship") return fail(2); zoomX = Math.round((s.x / 30 - Wd.L.x0 - 1.5) * 30); Wd = world(); }
+  const s0 = GD.startState(Wd.w), s1 = { ...s0, used: [] }; GD.step(Wd.w, s1, { press: false, held: false });
+  const dx0 = s1.x - s0.x, T0 = Math.ceil((Wd.L.x0 * 30 - s0.x) / dx0 - 1e-9), colOf = s => s.x / 30 - Wd.L.x0;
+  const held = [];   // per tick from T0
+  const run = upTo => { let s = GD.startState(Wd.w); s.used = []; const P = [];
+    while (!s.dead && !s.done && s.tick < upTo) { const t = s.tick - T0, h = t >= 0 && !!held[t], ph = t >= 1 && !!held[t - 1];
+      GD.step(Wd.w, s, { press: h && !ph, held: h }); P.push({ x: s.x, y: s.y }); } return { s, P }; };
+  let { s } = run(T0);
+  if (s.mode !== "ship" || s.floorY == null) return fail(3);
+  const bLo = s.floorY, bHi = s.ceilY, half = 15 + m + 8;   // the band GD gives (its zoom), the room the walls need round the path
+  const yMin = bLo + half + 6, yMax = bHi - half - 6; if (yMax - yMin < 60) return fail(4);
+  // ---- the target line: legs
+  const pts = [[0, clamp(s.y, yMin, yMax)], [2, clamp(s.y, yMin, yMax)]];
+  const gateNear = c => gates.some(g => c > g.c - 2.2 && c < g.c + 2.2);
+  let c = 2, y = pts[1][1], dir = R() < 0.5 ? 1 : -1;
+  while (c < W - 1) {
+    if (gateNear(c + 0.5)) { const g = gates.find(q => c + 0.5 > q.c - 2.2 && c + 0.5 < q.c + 2.2); c = g.c + 2.2; pts.push([c, y]); continue; }
+    if (R() < mix(0.25, 0.12)) { c += R.int(2, 4); pts.push([c, y]); continue; }   // a level leg: taps
+    const lo = Math.max(yMin, y - span * 30), hi = Math.min(yMax, y + span * 30);
+    const want = Math.max(1.5, R() * span) * 30 * dir; let ny = clamp(y + want, lo, hi);
+    if (Math.abs(ny - y) < 45) { dir = -dir; ny = clamp(y + Math.max(1.5, R() * span) * 30 * dir, lo, hi); }
+    const slope = mix(0.45, 0.85) * (0.75 + R() * 0.5), len = Math.abs(ny - y) / 30 / slope;
+    let nc = c + len; const g = gates.find(q => q.c - 2.2 > c && q.c - 2.2 < nc); if (g) { nc = g.c - 2.2; ny = y + (ny - y) * (nc - c) / len; }
+    c = nc; y = ny; pts.push([c, y]); dir = -dir; }
+  const target = cc => { if (cc <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (cc <= pts[i][0]) { const [a, ya] = pts[i - 1], [b, yb] = pts[i]; return ya + (yb - ya) * (cc - a) / Math.max(1e-6, b - a); } return pts[pts.length - 1][1]; };
+  // ---- fly it
+  const dwell = Math.round(mix(14, 7)), tol = mix(10, 6), lead = 0.7;
+  const gateDone = new Set(); let cur = false, lastSw = -1e9;
+  const endT = T0 + Math.ceil((W + 0.5) * 30 / dx0 * 2.2) + 40;   // room for a 0.5x stretch
+  while (!s.dead && !s.done && s.tick < endT) {
+    const cc = colOf(s); if (cc > W + 0.3) break;
+    for (const g of gates) if (!gateDone.has(g) && cc > g.c - 0.8) { gateDone.add(g);
+      const q = { ...s, used: (s.used || []).slice() }; while (!q.dead && colOf(q) < g.c + 0.5) GD.step(Wd.w, q, { press: false, held: cur });
+      g.r = clamp(Math.floor(q.y / 30), Math.ceil(yMin / 30), Math.floor(yMax / 30)); g.y = q.y;
+      const gw = g.k === "grav" || g.k === "both" ? (q.grav > 0 ? "G" : "N") : null;
+      if (gw) portals.push([g.c, g.r, gw]); if (g.k === "speed" || g.k === "both") portals.push([g.c + (gw ? 1 : 0), g.r, LET[g.speed]]);
+      if (gw || g.speed) { Wd = world(); s = run(s.tick).s; } }
+    const t = s.tick - T0, dxs = s.vx || dx0, ahead = target(cc + lead), pred = s.y + (s.vy || 0) * 6;
+    const up = ahead - pred > tol ? true : pred - ahead > tol ? false : null, gup = s.grav > 0;
+    // with beats (o.bpm / o.beats), a hold starts and ends on one (SYNC: the official ship rides the song loosely) unless the
+    // line ahead is far off
+    const tc = t * dx0 / 30, hc = dx0 / 60, onB = !C.beats || C.beats.some(b => Math.abs(b.c - tc) <= hc), far = Math.abs(ahead - pred) > 5 * tol;
+    let h = cur; if (up !== null && t - lastSw >= dwell && (onB || far)) { const want = up === gup; if (want !== cur) { h = want; lastSw = t; } }
+    if (cc < 1 || cc > W - 0.6) h = false;
+    held[t] = h; GD.step(Wd.w, s, { press: h && !cur, held: h }); cur = h; }
+  if (s.dead) return fail(5);
+  const fin = run(endT); if (fin.s.dead) return fail(6);
+  const path = fin.P.map(p => [p.x / 30 - Wd.L.x0, p.y]).filter(p => p[0] > -1 && p[0] < W + 1);
+  // ---- the walls
+  const lo0 = yMin - 15, hi0 = yMax + 15;
+  const cw = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
+    consistent: true, centreWin: mix(0.9, 0.6), yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
+  if (!cw) return fail(7);
+  cw.free.push(...zoomObjs());
+  // presses: [start, end] columns of each hold (base-speed time)
+  const presses = []; for (let t = 0; t < held.length; t++) if (held[t] && !held[t - 1]) { let u = t; while (held[u + 1]) u++;
+    presses.push([+(t * dx0 / 30).toFixed(4), +((u + 1) * dx0 / 30).toFixed(4)]); t = u; }
+  const pth = []; for (let i = 0; i < path.length; i += 8) pth.push([+path[i][0].toFixed(2), +(path[i][1] / 30 - 0.5).toFixed(2)]);
+  const holdC = presses.map(p => p[1] - p[0]);
+  return Object.assign(cw, { mode: "ship", presses, path: pth, zoom: z, gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed",
+    flight: { holds: presses.length, longest: holdC.length ? +Math.max(...holdC).toFixed(2) : 0, span: +((Math.max(...path.map(p => p[1])) - Math.min(...path.map(p => p[1]))) / 30).toFixed(1) } });
+}
+module.exports = { make };
+
+if (require.main === module) {
+  const a = process.argv.slice(2), arg = (k, dv) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : dv; };
+  const SG = require("./sectiongen.js");
+  const [s0, s1] = String(arg("seeds", "1-4")).split("-").map(Number); let ok = 0, n = 0;
+  for (const tier of arg("tiers", "easy,normal,hard,insane,extreme").split(",")) for (let sd = s0; sd <= (s1 || s0); sd++) { const t = Date.now();
+    const z = SG.make("smoothship", { seed: sd, cols: +arg("cols", 60), tier }); n++; const good = z && z.planOk !== false; if (good) ok++;
+    console.log(`${tier} seed ${sd}: ${z ? (good ? "clears" : "DIES " + JSON.stringify(z.planDies)) : "no piece"}  holds ${z ? z.presses.length : 0}  zoom ${z ? z.zoom : ""}  ${z ? JSON.stringify(z.flight) + " gap " + JSON.stringify(z.gap) : ""}  gates ${z ? z.gates.map(g => g.k + (g.speed ? ":" + g.speed : "")).join(" ") : ""}  ${Date.now() - t} ms`); }
+  console.log(`${ok}/${n} clear`);
+}
