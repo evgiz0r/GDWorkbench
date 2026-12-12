@@ -103,6 +103,14 @@ const GS = require("./genscore.js"), GC = require("./gencache.js");
 // unplanned landings, spikes on nothing, confusing drops, no flat ground before an inner portal: tools/needs.js) run on each
 // solved seed alone (~0.1-0.3 s, kept with its check), NEED_PEN a finding, so the seed picked needs no patch. brief.needs: false = off.
 const NEED_PEN = 80;
+// LEGO DOORS, STRICT (Evgeni 2026-12-12 on RainbowRoad v14: "just fix those joins before anything if its doesnt lego just fix
+// the generators. no patches. any generator bug we regenerate"): every seed is generated to come in at the exact row the
+// section before leaves at (no random third, no +-1 jitter), a ground piece that comes in lower is raised whole onto a solid
+// base to meet it (lib/combo.js raise, up to DOOR_RAISE rows), a flying piece is aimed out at the next section's way in on
+// every seed, a seed that still misses its door by more than DOOR_MISS rows is THROWN (score -1000, never ramped), and the
+// join check no longer takes pieces out round a death point (that section is regenerated instead). brief.doors: false = the
+// old matched seams.
+const DOOR_RAISE = 6, DOOR_MISS = 1, GROUND_DOOR = /^(cube|cube-ud|robot|ball|spider)$/;
 const N_ = require("./needs.js");
 // the mode name at each section gate (brief "gateSigns": true | {first: true, speed: false}): one sign where the mode (or its
 // gravity) changes, t = the section's start in level seconds; tools/scenes/typefx.js hangs them with tools/levelsigns.js
@@ -677,8 +685,9 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // (2026-12-05, GDLM 110 v3: the flying sections' joins ran 11-13 columns, 1.1-1.25 s: the ship's seed was one of the random-
     // entry third, so the join climbed 2 x rows + 2 columns to reach it. A flying section's way in is always aimed at the exit
     // door now -- its variety comes from the exit rows; a cube / robot / ball takes a step in the join's ramp for a column or two)
-    const entryTarget = (seed, kk) => CORR && prev && prev.lane ? prev.lane.row : !prev || prev.exitRow == null || s.type === "entrance" || brief.match === false || (kk % 3 === 2 && !BANDED.has(s.mode)) ? null
-      : Math.max(0, prev.exitRow + [0, 1, -1, 0][((seed * 2654435761) >>> 0) % 4]);
+    const DOORS = brief.doors !== false && brief.match !== false;
+    const entryTarget = (seed, kk) => CORR && prev && prev.lane ? prev.lane.row : !prev || prev.exitRow == null || s.type === "entrance" || brief.match === false || (!DOORS && kk % 3 === 2 && !BANDED.has(s.mode)) ? null
+      : Math.max(0, prev.exitRow + (DOORS ? 0 : [0, 1, -1, 0][((seed * 2654435761) >>> 0) % 4]));
     const plannedEnds = z => { if (!z) return null; if (CORR && z.corridors) return { in: z.corridors.start ? z.corridors.start.row : null, out: z.corridors.end ? z.corridors.end.row : null }; try { const p = require("../lib/planreplay.js").replay(Object.assign({}, z, { speedName: s.speed }), { GD: require("./io.js").GD, SJ });
       // a plan that dies on the way (common in the flying types: the solver finds a way the plan did not) still tells where it
       // comes in; its way out is then the generator's own planned path (z.path, the route's units)
@@ -696,8 +705,8 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const baseSeed = kk => pin ? pin.seed : s.seed != null ? s.seed + kk : seed0 * 100 + s.i * 10 + (kk < 10 ? kk : 50000 + kk), seedOf = kk => baseSeed(rank ? rank[kk] : kk);
       let seed = seedOf(k);
       // and the way OUT aimed at the next section's way in (the generators that take o.exit: the ship), two seeds of three
-      const exitAim = kk => { if (!EXIT_AIM.has(s.type) || brief.match === false || kk % 3 === 2) return null; const nx = secs[si + 1];
-        const nr = nx && nx.type !== "entrance" ? entryRange(nx.type, nx.speed) : null; return nr ? Math.round((nr.lo + nr.hi) / 2) + (kk % 3 ? 1 : 0) : null; };
+      const exitAim = kk => { if (!(EXIT_AIM.has(s.type) || (DOORS && BANDED.has(s.mode))) || brief.match === false || (!DOORS && kk % 3 === 2)) return null; const nx = secs[si + 1];
+        const nr = nx && nx.type !== "entrance" ? entryRange(nx.type, nx.speed) : null; return nr ? Math.round((nr.lo + nr.hi) / 2) + (!DOORS && kk % 3 ? 1 : 0) : null; };
       // the wave eased (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest imo. the gravity
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
@@ -723,6 +732,10 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
         for (let t = 0; t < (CORR ? 3 : 2) && z && ep != null && Math.abs(tgt - ep) > (CORR ? 0 : 1); t++) { ENTRY_OFF.set(s.type, ep - e);
           const e2 = e + tgt - ep, z2 = genRaw(W, seed, kk, e2), ep2 = plannedEntry(z2);
           if (!z2 || ep2 == null || Math.abs(tgt - ep2) >= Math.abs(tgt - ep)) break; z = z2; e = e2; ep = ep2; }
+        // the box raised to the door (lib/combo.js raise): a ground piece that can't come in as high gets solid rows under it
+        if (DOORS && z && z.map && ep != null && ep < tgt && GROUND_DOOR.test(s.mode)) { const dy = Math.min(DOOR_RAISE, tgt - ep);
+          const z2 = require("../lib/combo.js").raise(z, dy); for (const kx of ["genArgs", "tier"]) { const dsc = Object.getOwnPropertyDescriptor(z, kx); if (dsc) Object.defineProperty(z2, kx, dsc); }
+          if (z.genArgs) z2.genArgs = Object.assign({}, z.genArgs, { raise: dy }); z = z2; }
         return z; },
       genRaw = (W, seed, kk = k, ent = null) => { if (CORR) { let z = genRaw0(W - 4, seed, kk, ent); const d = z && z.map ? Math.round(W) - z.map[0].length : 0;
           if (z && d) { const z2 = genRaw0(W - 4 + d, seed, kk, ent); if (z2 && z2.map && Math.abs(Math.round(W) - z2.map[0].length) < Math.abs(d)) z = z2; } return z; }
@@ -751,7 +764,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
         // the piece's width is the room left after the join, and the join's length depends on the piece's first columns:
         // generated once at the width the last seed's join left (JN_GUESS; the first seed: 4), again only when its own join
         // comes out another length (2026-11-30: every seed was generated twice, half of all generation)
-        genBoth0 = (sd, kk = k) => { if (pin && pin.gen) { const z = genRaw0(pin.gen.W, sd, pin.gen.kk ?? kk, pin.gen.ent);
+        genBoth0 = (sd, kk = k) => { if (pin && pin.gen) { let z = genRaw0(pin.gen.W, sd, pin.gen.kk ?? kk, pin.gen.ent); if (z && pin.gen.raise) { const ga = z.genArgs; z = require("../lib/combo.js").raise(z, pin.gen.raise); Object.defineProperty(z, "genArgs", { value: Object.assign({}, ga, { raise: pin.gen.raise }), enumerable: false, configurable: true, writable: true }); }
           if (z) { z.speedName = s.speed; if ((!RAW_PLAN || RAW_PLAN.has(s.mode)) && !o.dry && brief.rawCandidates !== false) z.noNatural = true; } return z; }
           const g = prev && !CORR ? (jnGuess ?? 4) : 0; let z = gen(endCol - col - g, sd, kk); if (!z) return null;
         const cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length };
@@ -880,7 +893,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       if (gs) console.log(`   s${s.i} seed ${seed}: genscore ${GS.report(gs)}`);
       // MATCHED SEAMS: a way in 3+ rows from where the previous section leaves needs a climb in the join, 15 a row past 2
       const way = c.ok && prev && prev.exitRow != null ? (() => { const q = c.route && c.route.find(q => q[0] >= 1); return q ? Math.abs(Math.round(q[1]) - prev.exitRow) : 0; })() : 0;
-      const seam = 15 * Math.max(0, way - 2);
+      const seam = DOORS && prev && prev.exitRow != null && s.type !== "entrance" && way > DOOR_MISS ? 1000 + 15 * way : 15 * Math.max(0, way - 2);
       if (seam) console.log(`   s${s.i} seed ${seed}: comes in ${way} rows from where s${secs[si - 1] ? secs[si - 1].i : "?"} leaves (-${seam})`);
       // ... and the way out: an exit 2+ rows outside the rows the next section's type can come in at, 10 a row
       const nx = secs[si + 1], nr = c.ok && nx && nx.type !== "entrance" && brief.match !== false ? entryRange(nx.type, nx.speed) : null, xq = c.ok && c.route && c.route.length ? Math.round(c.route[c.route.length - 1][1]) : null;
@@ -1453,7 +1466,7 @@ function joinCheck(brief, r, bo, rounds = 4) {
       // tools/waveentry.js --all, rules.js "transitions"): on the clearing route, each mode change where holding or letting go
       // for 0.5 s dies has the pieces round that death point (blocks, slopes, spikes, saws; never within a row of the route)
       // taken out, up to 6 rounds; fewer pieces never kill the route, which make.js replays
-      if (brief.grace !== false) for (let k = 0; k < 6; k++) {
+      if (brief.grace !== false && (brief.doors === false || brief.match === false || brief.grace === "patch")) for (let k = 0; k < 6; k++) {
         const WE = require("./waveentry.js"), path = GD.run(w, sd.events).path, TPS = GD.PHYS.TPS;
         const bad = WE.entries(GD, w, sd.events, path, { all: true, secs: 0.5 }).filter(q => q.noinput.dies || q.held.dies);
         if (!bad.length) break;
