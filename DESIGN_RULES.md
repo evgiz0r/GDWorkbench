@@ -205,6 +205,11 @@ without a burst in a numbered level (the depth lab has one).
 | A coin is a choice you can see: the coin is in GD's view where its way leaves the main route, and the normal way misses it (Evgeni 2026-11-30: "its not sightreadable coin", "if you just go normal way you miss the coin") | `tools/coinview.js` (rules.js "coin view") |
 | GD counts a level's coins: the record carries k64 = the user coin count (GD's editor writes it; we must too) | `tools/coincount.js` |
 | One world top to bottom: never GD's default ground beside designed structures, no sky seam or sky ending mid-view | `tools/bgseam.js` (rules.js "background") |
+| Structures read clearly from everything else: dark bodies, the light in the edges (a white-hot outline + nested inlines of the hue), strong inner patterns; spikes / saws in the same nested neon (Evgeni 2026-12-12, 4 reference pictures; MINIMAL.md "v4") | ⚠ no check yet (`tools/blockpattern.js` catches faint dressing only) |
+| Glow and outlines never draw over the player: a bloom outside a structure goes on B1 (behind the player), anything on T1-T4 stays inside the structure (Evgeni 2026-12-12: "it hides the player") | `tools/overplayer.js` (rules.js "deco over player") |
+| Something moves on the structures too, not only in the background (a shine sweep, beat flares, parts that build in / fall away) | ⚠ no check yet |
+| The background is calm and of a piece with the rest: one family of shapes, few kinds, nothing that reads as gameplay or platforms (Evgeni 2026-12-12: "too random and messy ... not to mix too much stuff") | ⚠ no check yet |
+| No GD default ground in a designed level: hide it (options 2899) and draw a floor in the level's style (Evgeni 2026-12-12: "this default thing is really meh") | `tools/bgseam.js` GROUND |
 | Deco reads as one place: one background range and hue, sections shift colours a rung at a time; blocks lighter than the ground | tests/hellsky.js (channel clash) ⚠ no check for value jumps between sections |
 | One palette per level (one hue family + one accent), sections take subsets | `tools/palettecheck.js built` (report.js "Colour") |
 | No green / teal beside olive, mustard or brown ("mud"; dark ones are fine; soft, partly taste; Evgeni 2026-11-30) | `tools/palettecheck.js` rule `mud` (report.js "Colour"); levelPalette steps the accent off it |
