@@ -136,7 +136,69 @@ function make(o, X) {
   // the flown path (every tick) from a clean replay of the final plan on the final portals
   const fin = run(endT); if (fin.s.dead) return fail(4);
   const path = fin.P.map(p => [p.x / 30 - Wd.L.x0, p.y]).filter(p => p[0] > -1 && p[0] < W + 1);
-  // ---- the walls round the path
+  if (o.smooth !== false) return curved();
+  // ---- SMOOTH WALLS (Evgeni 2026-12-12: "I want the deco to look like the path, while some hazards behind the scenes match the
+  // hitboxes. so it looks like a smooth path instead of a block corridor"): the floor and the roof are curves y(x) fitted round
+  // the flown path (pulled in to the tier's margin, smoothed so they never bend sharply, never closer than the margin); the
+  // look is flat deco along each curve (a fill strip per 10 units turned to the curve's slope, a lit edge line and a dim inner
+  // line, all GD squares 211 stretched with keys 128 / 129), and the hitbox is a row of HIDDEN saws (1705, key 135) whose
+  // tops lie on the curve, 18 units apart (the scallop between two is under 1.5 units deep). Touching a wall kills, as in GD.
+  function curved() {
+    const K = 6, N = W * K + 1, xs = i => i / K, NEAR = 0.62;   // samples every 5 units; the player's half width + a bit
+    const bot = Array(N).fill(1e9), top = Array(N).fill(-1e9);
+    for (const [x, y] of path) { const i0 = Math.max(0, Math.ceil((x - NEAR) * K)), i1 = Math.min(N - 1, Math.floor((x + NEAR) * K));
+      for (let i = i0; i <= i1; i++) { bot[i] = Math.min(bot[i], y - 15); top[i] = Math.max(top[i], y + 15); } }
+    for (let i = 0; i < N; i++) if (bot[i] > top[i]) { bot[i] = lo0 - 15; top[i] = hi0 + 15; }
+    const ngOf = x => gates.reduce((b, g) => Math.min(b, Math.abs(x - g.c)), 99);
+    const mmOf = x => { const ng = ngOf(x); return ng < 0.7 ? gm : ng < 3 ? gm + (m - gm) * (ng - 0.7) / 2.3 : m; };
+    // the hard limit (path envelope minus the margin) and the wanted line (the envelope over a window: the walls go round the
+    // swing's whole swing, pinching in only at the gates)
+    const win = Math.round(mix(2.2, 1.2) * K), limF = [], limC = [], tF = [], tC = [];
+    for (let i = 0; i < N; i++) { const mm = mmOf(xs(i)), wr = ngOf(xs(i)) < 2.5 ? 0 : win; let b = 1e9, t = -1e9;
+      for (let k = i - wr; k <= i + wr; k++) if (k >= 0 && k < N) { b = Math.min(b, bot[k]); t = Math.max(t, top[k]); }
+      limF.push(bot[i] - mm); limC.push(top[i] + mm); tF.push(b - mm); tC.push(t + mm); }
+    const yLo = bandLo * 30 + 8, yHi = H * 30 - 8, eY = e * 30;   // inside the band; the entry floor's top
+    const smooth = (lim, t, sgn) => { let f = t.map((v, i) => sgn * Math.min(sgn * v, sgn * lim[i]));
+      for (let it = 0; it < 600; it++) { const g = f.slice();
+        for (let i = 1; i < N - 1; i++) { const v = 0.97 * (f[i - 1] + f[i + 1]) / 2 + 0.03 * t[i]; g[i] = sgn > 0 ? Math.min(lim[i], v) : Math.max(lim[i], v); }
+        g[0] = sgn > 0 ? Math.min(lim[0], g[1]) : Math.max(lim[0], g[1]); g[N - 1] = sgn > 0 ? Math.min(lim[N - 1], g[N - 2]) : Math.max(lim[N - 1], g[N - 2]); f = g; }
+      return f; };
+    // the entry: the floor comes off the join's floor (top e*30 at columns 0-1) and the roof off the band's roof
+    for (let i = 0; i <= 2 * K; i++) { limF[i] = Math.min(limF[i], i <= 2 * K ? eY + (limF[i] - eY) * Math.max(0, (i - K) / K) : limF[i]); }
+    let fl = smooth(limF, tF, 1).map(v => clamp(v, yLo, yHi - 48)), cl = smooth(limC, tC, -1).map(v => clamp(v, yLo + 48, yHi));
+    for (let i = 0; i <= K * 2; i++) fl[i] = Math.min(fl[i], i <= K ? eY : fl[i]);
+    for (let i = 0; i < N; i++) { if (fl[i] > limF[i] + 0.01 && fl[i] > yLo + 0.01) return fail(11); if (cl[i] < limC[i] - 0.01 && cl[i] < yHi - 0.01) return fail(12); if (cl[i] - fl[i] < 30 + 2 * gm - 1) return fail(13); }
+    // the objects, x / y in units from the piece's corner
+    const free = [], CH = { fill: 890, edge: 891, line: 892 }, SAW = 1705, SR = GD.objInfo(SAW).r || 32.3;
+    const sq = (x, y, w, h, deg, ch, z) => free.push({ id: 211, x: +x.toFixed(2), y: +y.toFixed(2), rot: +deg.toFixed(2), props: { 21: String(ch), 128: (w / 30).toFixed(3), 129: (h / 30).toFixed(3), 24: String(z), 25: "0" } });
+    const wall = (f, up) => {   // up: the open side is above (a floor)
+      const S = 2;   // samples per deco strip (10 units)
+      for (let i = 0; i + S < N; i += S) { const xa = xs(i) * 30, ya = f[i], xb = xs(i + S) * 30, yb2 = f[i + S], len = Math.hypot(xb - xa, yb2 - ya),
+          ang = Math.atan2(yb2 - ya, xb - xa), deg = -ang * 180 / Math.PI, nx = -Math.sin(ang) * (up ? 1 : -1), ny = Math.cos(ang) * (up ? 1 : -1),
+          mx = (xa + xb) / 2, my = (ya + yb2) / 2;
+        // a skin turned to the curve right under it, and a plain upright column from the band's edge up under the skin
+        sq(mx - nx * 12, my - ny * 12, len + 3, 24, deg, CH.fill, -1);
+        const c0 = up ? bandLo * 30 : Math.max(ya, yb2) + 10, c1 = up ? Math.min(ya, yb2) - 10 : H * 30;
+        if (c1 - c0 > 1) sq(mx, (c0 + c1) / 2, xb - xa + 1, c1 - c0, 0, CH.fill, -1);
+        sq(mx - nx * 2.5, my - ny * 2.5, len + 1.5, 5, deg, CH.edge, 3);
+        sq(mx - nx * 16, my - ny * 16, len + 1.5, 2.5, deg, CH.line, 1); }
+      // the hitbox: hidden saws, their top on the curve (along the normal), every 18 units of arc
+      let acc = 18; for (let i = 0; i + 1 < N; i++) { const xa = xs(i) * 30, ya = f[i], xb = xs(i + 1) * 30, yb2 = f[i + 1], len = Math.hypot(xb - xa, yb2 - ya);
+        acc += len; if (acc < 18) continue; acc = 0;
+        const ang = Math.atan2(yb2 - ya, xb - xa), nx = -Math.sin(ang) * (up ? 1 : -1), ny = Math.cos(ang) * (up ? 1 : -1);
+        free.push({ id: SAW, x: +(xa - nx * SR).toFixed(2), y: +(ya - ny * SR).toFixed(2), rot: 0, props: { 135: "1" } }); } };
+    wall(fl, true); wall(cl, false);
+    // the grid keeps the join's floor at the entry, the last column's floor / roof (the exit join reads them) and the portals
+    const G = grid(W, H); G.box(0, 1, 0, e - 1);
+    const lastF = Math.floor(fl[N - 1] / 30), lastC = Math.ceil(cl[N - 1] / 30);
+    for (let r = bandLo; r < lastF; r++) G.put(W - 1, r, "#"); for (let r = lastC; r < H; r++) G.put(W - 1, r, "#");
+    const at = (cc, r) => r < 0 || r >= H ? "#" : G.rows()[H - 1 - r][cc];
+    for (const [c, r, ch] of portals) { if (ch === "G" || ch === "N") { for (let q = r - 1; q <= r + 1; q++) if (q >= 0 && q < H && at(c, q) === ".") G.put(c, q, ch); } else if (at(c, r) === ".") G.put(c, r, ch); }
+    const presses = taps.map(t => +((t - T0) * dx0 / 30).toFixed(4));
+    const pth = []; for (let i = 0; i < path.length; i += 8) pth.push([+path[i][0].toFixed(2), +(path[i][1] / 30 - 0.5).toFixed(2)]);
+    return { map: G.rows(), free, colours: { 890: [38, 50, 118], 891: [140, 220, 255], 892: [70, 110, 190] }, curves: { floor: fl, roof: cl, step: 1 / K },
+      mode: "swing", presses, path: pth, gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed" }; }
+  // ---- the walls round the path (the grid way: o.smooth false)
   const yb = Array(W).fill(1e9), yt = Array(W).fill(-1e9);
   for (const [x, y] of path) for (let cc = Math.floor(x - 0.5 - 0.3); cc <= Math.floor(x + 0.5 + 0.3); cc++) if (cc >= 0 && cc < W) { yb[cc] = Math.min(yb[cc], y - 15); yt[cc] = Math.max(yt[cc], y + 15); }
   for (let cc = 0; cc < W; cc++) if (yb[cc] > yt[cc]) { yb[cc] = lo0 - 15; yt[cc] = hi0 + 15; }
@@ -244,7 +306,7 @@ if (require.main === module) {
       const e = GS.asEntry("smoothswing", z), W = z.map[0].length;
       all.push({ name: `swing ${tier} · seed ${sd}`, group: "smooth swing", fit: "all", level: e.level, events: e.events,
         bands: (z.gates || []).map(g => ({ x0: e.x0 + (g.c - 1.5) * 30, x1: e.x0 + (g.c + 2.5) * 30, label: KN[g.k] + (g.speed ? " " + g.speed : ""), color: g.k === "none" ? "#8a8fb0" : g.k === "speed" ? "#ffd84d" : "#5adcff" })),
-        about: `Smooth swing, ${tier}, ${W} columns, ${z.presses.length} clicks. Walls of 45-degree and 2:1 slopes fitted round the flown path; gates pinch in where the reverse / speed portals stand. ${e.ok ? "Its planned clicks clear it." : "Its plan dies here: " + e.why + "."}` });
+        about: `Smooth swing, ${tier}, ${W} columns, ${z.presses.length} clicks. The walls are smooth curves fitted round the flown path, drawn as deco; hidden saws along each curve are the hitbox (faint here, press H to show them). Gates pinch in where the reverse / speed portals stand. ${e.ok ? "Its planned clicks clear it." : "Its plan dies here: " + e.why + "."}` });
       console.log(all[all.length - 1].name, e.ok ? "clears" : "DIES " + e.why); fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, "entries.json"), JSON.stringify(all)); }
     const r = LP.build(all, { out: path.join(out, "page"), key: "smoothfly", title: "Smooth flying structures",
       description: "Generated swing corridors with smooth curved walls (45-degree and 2:1 slopes) and gates carrying reverse / speed portals, in the shared layout player." });

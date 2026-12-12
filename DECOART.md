@@ -970,3 +970,6 @@ GEN.smoothswing (tools/smoothfly.js, knowledge/section_types.md "Smooth swing") 
 (map letters a-h, object 1339, two cells wide). The deco pipeline's owner: outline.js `loops()` traces only cells and 45-degree
 triangles, and structdeco / minimal draw slope dressing for 1338 only, so a dressed smooth-swing piece will show the 2:1 slopes
 bare or outlined as steps. Needed: 1339 in outline.js loops / inlines and the slope dressing (and slopeinline.js).
+- Smooth curved walls (tools/smoothfly.js, 2026-12-12): sections may carry `z.free` deco (211 squares on channels 890 fill /
+  891 edge / 892 line) drawn along a curve, with hidden saws as the hitbox. The deco pass should dress these walls in the
+  level's look (recolour 890-892 per section, maybe a texture along the curve) and never put block deco on them.

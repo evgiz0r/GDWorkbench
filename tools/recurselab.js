@@ -1,4 +1,4 @@
-// node tools/recurselab.js [--layers 7] [--s 0.58] [--zoom 0.6] [--dives 7,14,21] [--seed 1] [--check]
+// node tools/recurselab.js [--layers 7] [--s 0.58] [--zoom 0.6] [--dives 16,26] [--reveal 5] [--seed 1]
 //   -> levels/lab/gdlm_recursion_lab.gdlvl (+ its saved route): "we see ourselves recursively" (Evgeni 2026-12-12, RECURSION.md)
 //
 // The screen holds a smaller copy of itself in its top-right corner, which holds a smaller copy, ... (--layers deep, each
@@ -12,25 +12,34 @@
 // Dives (--dives, seconds): the camera zooms into frame 1 (zoom 1913 + offset 1916 in steps that keep P fixed), the outer
 // screen "shuts down" (its colours dim), and at the end everything snaps back: zoom and offset reset while every layer's
 // colours move one palette step on -- frame 1 is now the screen, seamless, and the next screen has a new colour.
-// --check: renders nothing, prints the object budget, whether the route clears, and the frames' rects.
+// v2 (the story: GD's own updates, RECURSION.md "The story"): each screen is a GD release (ERA: 1.0, 1.x, 1.6-1.9, 2.0,
+// 2.1, 2.2, now) in its colours; the level starts as a plain 1.0 level at zoom 1 and at --reveal s the camera eases back to
+// --zoom, then the screens "boot up" one by one (a white border flash, then plate, copy and avatar fade in). After the first
+// dive the gameplay has 1.x's features (mini portal, pink orbs); copied portals / orbs are deco stand-ins, never touchable.
 "use strict";
 const fs = require("fs"), path = require("path");
 const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "levels/lab/gdlm_recursion_lab.gdlvl"), NAME = "GDLM recursion lab";
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
 const K = +arg("layers", 7), S = +arg("s", 0.58), Z = +arg("zoom", 0.6), SEED = +arg("seed", 1);
-const DIVES = String(arg("dives", "7,14,21")).split(",").map(Number).filter(v => v > 0);
+const REVEAL = +arg("reveal", 5);
+const DIVES = String(arg("dives", "16,26")).split(",").map(Number).filter(v => v > 0);
 const V1 = 311.58;                                         // 1x speed, units a second
 const W = 569 / Z, H = 320 / Z, BACK = 0.36 * W, CAMB = -90;  // GD's view at zoom Z: left edge BACK behind the player, bottom fixed
 const PX = W - 0.025 * W / (1 - S), PY = H - 0.03 * H / (1 - S);   // the fixed point: a 2.5% / 3% margin round every frame
 const X_LOCK = 330;                                        // locks fire after ~1 s (a camera parked on the first attempt: EFFECTS.md)
-const COLS = 300, LEN = COLS * 30;
+const COLS = 330, LEN = COLS * 30;
 const o = (id, x, y, props = {}) => ({ id, x, y, rot: 0, flipX: false, flipY: false, props: Object.assign({ 1: String(id), 2: String(+x.toFixed(2)), 3: String(+y.toFixed(2)) }, props) });
 const r2 = v => String(+v.toFixed(4));
-// palette: one hue per screen; [bg, objects, border, avatar]
-const PAL = [[[14, 22, 48], [120, 200, 255], [150, 220, 240], [255, 60, 70]], [[40, 12, 40], [255, 140, 220], [255, 190, 240], [255, 230, 80]],
-  [[10, 36, 24], [120, 255, 170], [190, 255, 210], [255, 120, 40]], [[44, 26, 8], [255, 200, 90], [255, 230, 160], [80, 200, 255]],
-  [[26, 14, 52], [190, 150, 255], [220, 200, 255], [120, 255, 140]]];
+// palette: one GD release per screen; [bg, objects, border, avatar] (ERA names for the doc / renders)
+const ERA = ["1.0", "1.2-1.5", "1.6-1.9", "2.0", "2.1", "2.2", "now"];
+const PAL = [[[40, 125, 255], [8, 12, 40], [255, 255, 255], [125, 255, 0]],      // 1.0: Stereo Madness blue, black blocks, the lime cube
+  [[125, 0, 255], [20, 0, 50], [255, 230, 0], [255, 230, 0]],                    // 1.x: Time Machine purple
+  [[0, 170, 120], [0, 40, 30], [200, 255, 230], [255, 120, 200]],                // 1.6-1.9: Electroman / Blast Processing teal
+  [[230, 80, 20], [50, 10, 0], [255, 220, 150], [0, 220, 255]],                  // 2.0: Deadlocked fire
+  [[10, 30, 80], [120, 220, 255], [120, 220, 255], [255, 255, 255]],             // 2.1: Fingerdash night, glowing blocks
+  [[20, 20, 28], [255, 90, 160], [255, 255, 255], [255, 200, 0]],                // 2.2: Dash dark with neon
+  [[240, 240, 245], [30, 30, 40], [30, 30, 40], [255, 60, 60]]];                 // now
 const CH = { obj: k => 801 + k, plate: k => 821 + k, border: k => 841 + k, av: k => 861 + k };   // layer 0's plate is the bg (1000)
 const G = { copy: k => 10 + k, av: k => 20 + k, frame: 30, col: c => 100 + c };
 
@@ -38,8 +47,18 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 16
 // layer 0: a low cube run (nothing over 1 block, so the frames never cover the play)
 function gameplay() {
   const R = rng(SEED), objs = [];
-  let c = 22;
+  const z1 = DIVES.length ? Math.ceil((DIVES[0] + 2) * V1 / 30) + 2 : Infinity, z1end = DIVES.length > 1 ? Math.floor(DIVES[1] * V1 / 30) : COLS - 14;
+  let c = 22, mini = false, stage = 0;
   while (c < COLS - 14) {
+    if (c >= z1 && c < z1end) {                                // 1.x: a mini portal and small hops, then pink orbs over long spike beds
+      if (stage === 0) { objs.push(o(101, c * 30 + 15, 45)); mini = true; stage = 1; c += 5; continue; }
+      if (stage <= 4) { objs.push(o(8, c * 30 + 15, 15, { 32: "0.6" })); stage++; c += 6; continue; }
+      if (stage === 5) { objs.push(o(99, c * 30 + 15, 45)); mini = false; stage = 6; c += 6; continue; }
+      if (c + 13 >= z1end) { c = z1end; continue; }
+      for (let i = 0; i < 6; i++) objs.push(o(8, (c + i) * 30 + 15, 15)); objs.push(o(141, (c + 2) * 30 + 15, 60)); c += 13;
+      continue;
+    }
+    if (mini && c >= z1end) { objs.push(o(99, c * 30 + 15, 45)); mini = false; c += 5; continue; }
     const k = R();
     if (k < 0.35) objs.push(o(8, c * 30 + 15, 15));
     else if (k < 0.55) objs.push(o(8, c * 30 + 15, 15), o(8, c * 30 + 45, 15));
@@ -47,7 +66,7 @@ function gameplay() {
     else { objs.push(o(1, c * 30 + 15, 15), o(8, c * 30 + 45, 15), o(1, c * 30 + 75, 15)); c += 2; }
     c += 7 + Math.floor(R() * 4);
   }
-  for (const q of objs) q.props[21] = String(CH.obj(0));
+  for (const q of objs) if (q.id === 1 || q.id === 8) q.props[21] = String(CH.obj(0));
   return objs;
 }
 // screen point (u, v) of the view -> the same point in frame k (screen coords)
@@ -58,7 +77,7 @@ function build() {
   const bar = (x0, y0, x1, y1, ch, groups, z) => o(211, (x0 + x1) / 2, (y0 + y1) / 2, { 128: r2((x1 - x0) / 30), 129: r2((y1 - y0) / 30), 21: String(ch), 57: groups, 24: "-3", 25: String(z) });
   // frames (plate + border) and ground strips, fixed on screen: world = camL0 + u, then locked to the player's x
   const wx = u => camL0 + u, wy = v => CAMB + v;
-  objs.push(bar(wx(0), wy(0), wx(W), wy(-CAMB), CH.obj(0), String(G.frame), 1));      // layer 0's ground strip (GD's ground is hidden)
+  objs.push(bar(-300, CAMB, LEN + 900, 0, CH.obj(0), "", 1));                      // layer 0's ground (GD's ground is hidden), the whole level
   for (let k = 1; k <= K; k++) {
     const [x0, y0] = mapK(k, 0, 0), [x1, y1] = mapK(k, W, H), s = Math.pow(S, k), th = Math.max(1.2, 4 * s);
     objs.push(bar(wx(x0 - th), wy(y0 - th), wx(x1 + th), wy(y1 + th), CH.border(k), String(G.frame), 10 * k));
@@ -78,20 +97,36 @@ function build() {
     for (const q of play) {
       const c = Math.floor(q.x / 30); cols.add(c);
       const [u, v] = mapK(k, q.x - camL0, q.y - CAMB);
-      objs.push(o(q.id, wx(u), wy(v), { 32: r2(s), 21: String(CH.obj(k)), 121: "1", 57: G.copy(k) + "." + G.col(c) }));
+      if (q.id === 1 || q.id === 8) objs.push(o(q.id, wx(u), wy(v), { 32: r2(s * (+q.props[32] || 1)), 21: String(CH.obj(k)), 121: "1", 57: G.copy(k) + "." + G.col(c) }));
+      else {                                                   // a portal / orb copy: a deco stand-in (never touched), in the avatar's colour
+        const tall = q.id === 141 ? 1.1 : 3, wide = q.id === 141 ? 1.1 : 1;
+        objs.push(o(211, wx(u), wy(v), { 128: r2(s * wide), 129: r2(s * tall), 21: String(CH.av(k)), 57: G.copy(k) + "." + G.col(c), 24: "1" }));
+      }
     }
   }
   // triggers. Start: zoom, hide GD's ground, colours
-  trig.push(o(1913, 0, 600, { 371: String(Z), 10: "0" }), o(2899, 0, 630, { 161: "1", 195: "1" }));
-  const colTo = (x, chans, c, secs) => trig.push(o(899, x, 660 + 30 * (trig.length % 40), { 23: String(chans), 7: String(c[0]), 8: String(c[1]), 9: String(c[2]), 10: String(secs) }));
-  const palette = (x, n, secs, dim) => {
+  trig.push(o(1913, 0, 600, { 371: String(REVEAL > 0 ? 1 : Z), 10: "0" }), o(2899, 0, 630, { 161: "1", 195: "1" }));
+  const colTo = (x, chans, c, secs, op = 1) => trig.push(o(899, x, 660 + 30 * (trig.length % 40), { 23: String(chans), 7: String(c[0]), 8: String(c[1]), 9: String(c[2]), 10: String(secs), 35: String(op) }));
+  const palette = (x, n, secs, dim, hideFrom = Infinity) => {
     for (let k = 0; k <= K + 1; k++) {
-      const p = PAL[(k + n) % PAL.length], d = c => dim && k === 0 ? c.map(v => Math.round(v * 0.15)) : c;
+      const p = PAL[Math.min(k + n, PAL.length - 1)], d = c => dim && k === 0 ? c.map(v => Math.round(v * 0.15)) : c;
+      if (k >= hideFrom) { colTo(x, CH.plate(k), p[0], secs, 0); colTo(x, CH.obj(k), p[1], secs, 0); colTo(x, CH.av(k), p[3], secs, 0); colTo(x, CH.border(k), p[2], secs, 0); continue; }   // not booted yet: opacity 0
       if (k === 0) colTo(x, 1000, d(p[0]), secs); else colTo(x, CH.plate(k), p[0], secs);
       colTo(x, CH.obj(k), d(p[1]), secs); colTo(x, CH.av(k), d(p[3]), secs); if (k) colTo(x, CH.border(k), p[2], secs);
     }
   };
-  palette(0, 0, 0, false);
+  palette(0, 0, 0, false, REVEAL > 0 ? 1 : Infinity);
+  // the reveal: the camera eases back from 1 to Z, then each screen boots up (border flash white, then plate, copy, avatar)
+  if (REVEAL > 0) {
+    const xr = REVEAL * V1, TZ = 2.5;
+    trig.push(o(1913, xr, 600, { 371: String(Z), 10: String(TZ), 30: "0" }));
+    for (let k = 1; k <= K; k++) {
+      const xb = xr + (TZ + 0.3 + 0.45 * (k - 1)) * V1, p = PAL[Math.min(k, PAL.length - 1)];
+      colTo(xb, CH.border(k), [255, 255, 255], 0.08);
+      colTo(xb + 0.15 * V1, CH.border(k), p[2], 0.5);
+      colTo(xb + 0.1 * V1, CH.plate(k), p[0], 0.6); colTo(xb + 0.25 * V1, CH.obj(k), p[1], 0.6); colTo(xb + 0.3 * V1, CH.av(k), p[3], 0.4);
+    }
+  }
   // the locks, at X_LOCK: the real player hides, the avatars and frames ride
   trig.push(o(1612, X_LOCK, 600));
   const lock = (g, key, mod, y) => trig.push(o(901, X_LOCK, y, { 51: String(g), [key]: "1", [key === 58 ? 143 : 144]: r2(mod), 10: "999" }));

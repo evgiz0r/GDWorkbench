@@ -1646,12 +1646,29 @@ roof bulging down and the floor up round the portal.
   (or a plain pinch) gets one flip timed so the swing's turn (its top or bottom) lands on the gate, level there, so both walls
   can come in. The last gate puts gravity and speed back as they came in. Presses are base-speed time columns (as every
   `z.presses`), so speed portals inside the piece replay right.
-- **Walls**: a dynamic program per wall over surface heights in half rows: flat, 2:1 (paired halves) or 45-degree steps, the
+- **Smooth walls, the default** (Evgeni 2026-12-12, after seeing the slope walls: "no, i want something better. I want the
+  deco to look like the path, while some hazards behind the scenes match the hitboxes. so it looks like a smooth path instead
+  of a block corridor"): each wall is a curve y(x) sampled every 5 units -- the flown path's envelope over a window minus the
+  tier's margin, relaxed 600 rounds toward it (never past the hard limit = the envelope +-0.6 col minus the margin), so it
+  never bends sharply (largest second difference ~1.3 units over 5). The LOOK is flat deco, `z.free` (off-grid objects, x / y
+  in units from the piece's corner; lib/planreplay.js `freeCells`, layoutcheck specOf): per 10 units a skin square (211)
+  turned to the curve, an upright column from the band's edge under it, a lit edge line and a dim inner line (channels 890
+  fill / 891 edge / 892 line, `z.colours` -> spec `channels` -> the header). The HITBOX is hidden saws (1705, key 135) whose
+  tops lie on the curve along its normal, every 18 units (scallop < 1.5 units): touching a wall kills. The grid keeps only
+  the entry floor, the last column (the exit join reads it) and the portals. sectiongen's gateFill / hazPattern / hazGaps
+  skip pieces with `free` (the walls are the hazards). `smooth: false` = the slope-block walls below. The layout player draws
+  211 squares in their channel colour and hidden objects faintly (key H shows them).
+- **Walls (grid, `smooth: false`)**: a dynamic program per wall over surface heights in half rows: flat, 2:1 (paired halves) or 45-degree steps, the
   slope changing one step at a time (flat -> 2:1 -> 45), hugging the flown path's envelope (window +-3 / 2 columns, margin by
   tier) and hard on it at the gates (margin `gm`, weight 10). Solid under the surface is plain blocks (the deco pass dresses
   them); at least one block row over the band's floor. Spikes only on flat wall stretches the path clears.
 - **Numbers** (cloud, 2026-12-12): 30 / 30 pieces clear on their planned clicks, easy .. insane, 60 columns, 2-11 s each;
   80 columns normal 13-19 clicks. Test `node tests/smoothfly.js`; page `node tools/smoothfly.js page` (link:smoothfly).
+- **Smooth numbers** (cloud, 2026-12-12): 32 / 32 clear, easy .. extreme, 60 columns, 9-35 s each; ~1530 deco pieces + ~200
+  hidden saws per 64 columns (object budget: merge the upright columns if it matters). A press-less run dies on a saw at col ~4.
+- **Open (smooth)**: in GD, key 135 hiding a saw with its hitbox kept, 211 stretched with 128 / 129, and the z layers (24 / 25)
+  are not lab-checked; the deco pass (structdeco / minimal) doesn't dress `free` walls yet (channels 890-892 only); the
+  hitbox outline against the drawn edge in GD (a lab with hitboxes on).
 - **Open**: the 1339 hitbox in GD (a lab: a swing / cube riding a 2:1 floor and roof); typebuild doesn't pick the type yet
   (no rating, not in a brief's mode menu); the deco pipeline (outline.js loops, structdeco) knows only 45-degree slopes
   (DECOART.md "Open: 2:1 slopes"); UFO / wave versions (the same walls round a flown wave / ufo path); the page (browser)
