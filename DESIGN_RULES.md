@@ -254,6 +254,9 @@ without a burst in a numbered level (the depth lab has one).
 - Saws clear blocks AND slopes (Evgeni 2026-12-02: "saw merged into the structure"). Check: tools/sawblock.js.
 - Ground a wave may slide on (D blocks) is marked with a dashed line in the indicator colour (Evgeni 2026-12-02). No check yet.
 
+| Spikes sit fully on their structure: one over an edge is made smaller, flush with the border (Evgeni 2026-12-12) | tools/spikeedge.js, make.js fixes on write |
+| Structures change per section beyond colour: a world (pattern + soft motion inside) per section (Evgeni 2026-12-12) | no check yet (minimal.js WORLDS builds it) |
+| Background lights never read as orbs / saws: soft, dim, no white heart (Evgeni 2026-12-12) | no check yet |
 ## 7. 3D / drawn scenes
 
 | rule | check |
