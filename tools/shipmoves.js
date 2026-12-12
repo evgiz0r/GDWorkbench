@@ -118,11 +118,15 @@ function make(o, X) {
     for (let r = 0; r < r0; r++) G.put(cc, r, "#"); for (let r = r1 + 1; r < H; r++) G.put(cc, r, "#"); return [r0, r1]; };
   // entry: the floor under the first columns (the join comes in on it)
   if (b0 > 0) G.box(0, 1, 0, b0 - 1);
+  // GRACE AFTER A PORTAL (Evgeni 2026-12-12, his real death at 13% of GDLM 113: "the saw right at the green portal's exit"; tools/
+  // transitions.js FAILed 3 of these: "held dies" 0.5 s after a mini / normal-size portal): no wall, pillar, spike or saw in the
+  // 5 columns after a portal wall -- the walls take up again past them, so a player who holds or lets go lives 0.5 s
+  const grace = cc => ports.some(p => cc > p.c && cc <= p.c + 5);
   const used = [];
   for (const m of moves) {
     if (m.k === "weave" || m.k === "flip") { // pillars: down from the roof over each low point, up from the floor under each high point
       const a0 = m.k === "flip" ? m.c0 + 2 : m.c0, a1 = m.k === "flip" ? m.c1 - 2 : m.c1;
-      for (let cc = a0 + 1; cc < a1 - 1; cc++) { const r = rowOf(cc), pv = rowOf(cc - 1), nx = rowOf(cc + 1);
+      for (let cc = a0 + 1; cc < a1 - 1; cc++) { if (grace(cc)) continue; const r = rowOf(cc), pv = rowOf(cc - 1), nx = rowOf(cc + 1);
         if (r <= pv && r <= nx) { let rr = H - 1; while (rr > 0 && above(cc, rr - 1)) rr--; if (rr < H - 1) { G.box(cc, cc, rr + 1, H - 1); G.put(cc, rr, above(cc, rr, M + 6) ? "v" : "#"); cc++; } }
         else if (r >= pv && r >= nx) { let rr = 0; while (rr < H - 1 && below(cc, rr + 1)) rr++; if (rr > 0) { G.box(cc, cc, 0, rr - 1); G.put(cc, rr, below(cc, rr, M + 6) ? "^" : "#"); cc++; } } }
       if (m.k === "flip") { wallGap(m.c0 + 1); wallGap(m.c1 - 2); } }
@@ -130,11 +134,11 @@ function make(o, X) {
       if (d >= 0.6) { const dc = Math.round(m.c0 + (m.c1 - m.c0) * 0.35); for (let r = H - 2; r > 0; r--) if (above(dc, r, M + 10) && !above(dc, r - 1, M + 10)) { G.put(dc, r, "o"); break; } } }
     else if (m.k === "room") { wallGap(m.c1 - 2);
       // saws to steer round: off the path, one per ~4 columns, alternating sides
-      let side = R() < 0.5; for (let cc = m.c0 + 2; cc < m.c1 - 3; cc += 4) { const cands = []; for (let r = 1; r < H - 1; r++) if (clearCell(cc, r, M + 12) && (side ? above(cc, r, M + 12) : below(cc, r, M + 12))) cands.push(r);
+      let side = R() < 0.5; for (let cc = m.c0 + 2; cc < m.c1 - 3; cc += 4) { if (grace(cc)) continue; const cands = []; for (let r = 1; r < H - 1; r++) if (clearCell(cc, r, M + 12) && (side ? above(cc, r, M + 12) : below(cc, r, M + 12))) cands.push(r);
         if (cands.length) { const r = side ? cands[0] : cands[cands.length - 1]; G.put(cc, r, "s"); } side = !side; } }
     else if (m.k === "tunnel" || m.k === "mini") { // walls hugging the path: a floor under it and a roof over it, `room` rows of air
       const a0 = m.k === "mini" ? m.c0 + 2 : m.c0, a1 = m.k === "mini" ? m.c1 - 2 : m.c1;
-      for (let cc = a0; cc < a1; cc++) { let f = Math.floor((yb[cc] - M) / 30) - 1; let r = Math.ceil((yt[cc] + M) / 30);
+      for (let cc = a0; cc < a1; cc++) { if (grace(cc)) continue; let f = Math.floor((yb[cc] - M) / 30) - 1; let r = Math.ceil((yt[cc] + M) / 30);
         while (f >= 0 && !below(cc, f)) f--; while (r < H && !above(cc, r)) r++;
         if (f >= 0) { G.box(cc, cc, 0, f); if ((cc - a0) % 3 === 1 && f + 1 < H && below(cc, f + 1, M + 6) && clearCell(cc, f + 1, M + 6)) G.put(cc, f + 1, "^"); }
         if (r < H) { G.box(cc, cc, r, H - 1); if ((cc - a0) % 3 === 2 && r - 1 >= 0 && above(cc, r - 1, M + 6) && clearCell(cc, r - 1, M + 6)) G.put(cc, r - 1, "v"); } }

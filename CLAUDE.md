@@ -865,7 +865,7 @@ Keep it that way: one copy of the physics, used by the checker and the viewer al
 
 - A `.gdlvl` is `base64url(gzip(record))`. The record is a plist `<dict>`: `k2` name, `k3`
   description (base64url), `k4` level string (base64url(gzip)), `k45` custom song id,
-  `k48` object count, `k64` user coin count (GD shows coins on the complete screen only with it), `k21` 2 = local level, `kCEK` 4 = level.
+  `k48` object count, `k64` user coin count (GD shows coins on the complete screen only with it), `k134` the player's deaths as `%,count,%,count...` pairs (normal mode; read from his RainbowRoad v3 save, matched his recorded deaths 2026-12-12), `k21` 2 = local level, `kCEK` 4 = level.
 - Level string: `header;obj;obj;...;`. Object = `key,value,...`: 1 id, 2 x, 3 y,
   4 flipX, 5 flipY, 6 rotation (deg), 21 colour channel. 155 = GD 2.2's colour-batch
   index: objects sharing a value get ONE colour in the game -- never write it (tools/io.js strips it; ART.md "Colour"). Header `kA4` = start speed (0 = 1x).
