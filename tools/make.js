@@ -399,6 +399,8 @@ function build(spec, specFile = "spec", opts = {}) {
   let header = GD.DEFAULT_HEADER.replace(/(^|,)kA4,\d+/, "$1kA4," + kA4);
   if (spec.offset) header = header.replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + spec.offset);
   if (spec.colours) header = deco.setHeaderColours(header, spec.colours);
+  // spec.channels {ch: [r, g, b]}: extra colour channels straight into the header (tools/smoothfly.js's curved walls, 890-892)
+  if (spec.channels) header = require("../lib/props.js").header(header, spec.channels);
   if (spec.art) header = deco.setHeaderArt(header, spec.art.bg, spec.art.ground);
   // middleground (kA25: 0 none, 1.. the hill bands) and ground line (kA17)
   if (spec.art) for (const [k, v] of [["kA25", spec.art.mg], ["kA17", spec.art.line]]) if (v != null) header = header.replace(new RegExp(k + ",\\d+"), k + "," + v);
