@@ -1,0 +1,200 @@
+{
+ "lab": "gdlm_89_tower_test",
+ "level": "GDLM 89 tower test",
+ "run": "20261130-2121",
+ "attempts": [
+  {
+   "file": "1796073717371_GDLM_89_tower_test_0.jsonl",
+   "level": "GDLM 89 tower test",
+   "wall": "2026-11-30T21:21:57.371Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 1639,
+   "presses": 8,
+   "result": "death",
+   "death": {
+    "tick": 1639,
+    "x": 2125.2,
+    "y": 225,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1796073726850_GDLM_89_tower_test_1.jsonl",
+   "level": "GDLM 89 tower test",
+   "wall": "2026-11-30T21:22:06.850Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2217,
+   "presses": 10,
+   "result": "death",
+   "death": {
+    "tick": 2217,
+    "x": 2877,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1796073737601_GDLM_89_tower_test_2.jsonl",
+   "level": "GDLM 89 tower test",
+   "wall": "2026-11-30T21:22:17.601Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2074,
+   "presses": 14,
+   "result": "death",
+   "death": {
+    "tick": 2074,
+    "x": 4689.9,
+    "y": 629,
+    "obj": 1707
+   }
+  },
+  {
+   "file": "1796073747684_GDLM_89_tower_test_3.jsonl",
+   "level": "GDLM 89 tower test",
+   "wall": "2026-11-30T21:22:27.684Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 1629,
+   "presses": 10,
+   "result": "death",
+   "death": {
+    "tick": 1629,
+    "x": 5858.5,
+    "y": 641.4,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1796073756034_GDLM_89_tower_test_4.jsonl",
+   "level": "GDLM 89 tower test",
+   "wall": "2026-11-30T21:22:36.034Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2141,
+   "presses": 20,
+   "result": "death",
+   "death": {
+    "tick": 2141,
+    "x": 8342.1,
+    "y": 1365,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1796073766411_GDLM_89_tower_test_5.jsonl",
+   "level": "GDLM 89 tower test",
+   "wall": "2026-11-30T21:22:46.411Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2177,
+   "presses": 10,
+   "result": "death",
+   "death": {
+    "tick": 2177,
+    "x": 10224,
+    "y": 1305,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1796073776995_GDLM_89_tower_test_6.jsonl",
+   "level": "GDLM 89 tower test",
+   "wall": "2026-11-30T21:22:56.995Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 4406,
+   "presses": 34,
+   "result": "death",
+   "death": {
+    "tick": 4406,
+    "x": 5858.4,
+    "y": 641.4,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1796073796459_GDLM_89_tower_test_7.jsonl",
+   "level": "GDLM 89 tower test",
+   "wall": "2026-11-30T21:23:16.459Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 557,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 557,
+    "x": 6146.6,
+    "y": 675,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1796073799797_GDLM_89_tower_test_8.jsonl",
+   "level": "GDLM 89 tower test",
+   "wall": "2026-11-30T21:23:19.797Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 557,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 557,
+    "x": 6146.6,
+    "y": 675,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1796073803150_GDLM_89_tower_test_9.jsonl",
+   "level": "GDLM 89 tower test",
+   "wall": "2026-11-30T21:23:23.150Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 557,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 557,
+    "x": 6146.6,
+    "y": 675,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1796073806500_GDLM_89_tower_test_10.jsonl",
+   "level": "GDLM 89 tower test",
+   "wall": "2026-11-30T21:23:26.500Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 923,
+   "presses": 4,
+   "result": "death",
+   "death": {
+    "tick": 923,
+    "x": 1194.4,
+    "y": 105,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1796073811483_GDLM_89_tower_test_11.jsonl",
+   "level": "GDLM 89 tower test",
+   "wall": "2026-11-30T21:23:31.483Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 761,
+   "presses": 6,
+   "result": "death",
+   "death": {
+    "tick": 761,
+    "x": 986.7,
+    "y": 135,
+    "obj": 8
+   }
+  }
+ ],
+ "compare": null
+}

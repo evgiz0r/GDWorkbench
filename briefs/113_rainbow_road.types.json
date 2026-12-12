@@ -111,7 +111,8 @@
      "kind": "snow"
     }
    ],
-   "why": "BLUE: snowfall"
+   "why": "BLUE: snowfall | v4 (Evgeni 2026-12-12: the wave 'no longer holds, no longer releases, no change of heights'): rowsB 18, so the wave moves its band and flies long legs",
+   "rowsB": 18
   },
   {
    "look": "indigo",
@@ -144,5 +145,6 @@
  "title": "RainbowRoad",
  "exactEnd": true,
  "notes": "Evgeni 2026-12-11 (new-environment test, prompt -> level): ~1:30, a happy song, ~Harder, going through the colours of the rainbow, the whole styling per colour, vibrant effects with each colour's feeling (sunny, snowy, windy ...).",
- "v2": "2026-12-11: s1 2 3 5 6 7 8 regenerated from his 10 layout-page marks (genissues g137-g146), no local patches"
+ "v2": "2026-12-11: s1 2 3 5 6 7 8 regenerated from his 10 layout-page marks (genissues g137-g146), no local patches",
+ "v4": "2026-12-12: s1 s5 s6 regenerated: shipmoves keeps 5 columns clear after each portal (his deaths at 11-13%), the wave 18 rows; the look is minimal --playful v4 (crystal)"
 }

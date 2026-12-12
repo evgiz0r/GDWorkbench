@@ -41,6 +41,11 @@ const EXIT_AIM = new Set(["fly"]), RAW_PLAN = null;
 // that stay sound there (planned way in and out measured: staircase / opencube / ball / spider reach rows 7-12 at 14, 1-5 at
 // their default), so a section can meet a previous one that leaves high; the ship's planner dies at 14 rows (7 of 8), the wave
 // always leaves on the ground, so neither is made taller
+// brief.sections[i].rows / rowsB: the generated piece's rows for that half (Evgeni 2026-12-12 on GDLM 113's wave: "no longer holds,
+// no longer releases, no change of heights" -- at the default rows the wave zigzags in one band; 16+ rows let wavePlan move its band
+// and fly long legs)
+const rowsOf = s => { const bs = (BRIEF_SECS || [])[s.i] || {}; return s.sub ? bs.rowsB : bs.rows; };
+let BRIEF_SECS = null;
 const TALL_OK = new Set(["staircase", "opencube", "ball", "my-mwz7nxue"]), TALL_ROWS = 14;   // modes whose seed candidates are checked without the natural plan (see THE WINNER IN FULL)
 const BPS = { "0.5x": 8.372, "1x": 10.386, "2x": 12.914, "3x": 15.6, "4x": 19.2 };   // blocks a second (planbuild.js)
 const PORTAL = { cube: "cube portal", ship: "ship portal", wave: "wave portal", ufo: "ufo portal", ball: "ball portal", swing: "swing portal", robot: "robot portal", spider: "spider portal" };
@@ -553,7 +558,7 @@ function polishMany(items, sI, jobs, many = checkMany) {
   return items.map((it, i) => ({ kk: it.kk, out: Object.assign({}, gens[i].st.value, { lines: lines[i] }) }));
 }
 
-let build = function build(brief, o = {}) {
+let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF_SECS;
   PROF.reset(); const tBuild = Date.now();
   // LANE JOINS (Evgeni 2026-11-30: "if they finish on a corridor where they are, whats the stich? ... the joining should be just
   // free by design"): brief.corridors: true -- every piece starts and ends in a short closed lane (sectiongen opts.corridor:
@@ -726,7 +731,7 @@ let build = function build(brief, o = {}) {
       // column wider or narrower, 2026-12-01)
       genRaw0 = (W, seed, kk = k, ent = null) => { const z = genRaw00(W, seed, kk, ent);
         if (z && typeof z === "object") Object.defineProperty(z, "genArgs", { value: { W: Math.round(W), ent, kk }, enumerable: false, configurable: true, writable: true }); return z; },
-      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ ...(DRAFT ? { draft: true } : {}), cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gTier, ...(calD != null ? { ease: false, calib: false } : {}), ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), ...(s.reverse != null ? { reverse: s.reverse } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, orbs: s.orbs ?? brief.orbs ?? ORB_RATE[gt] ?? 0.3, orbKinds: s.orbKinds || brief.orbKinds || ORB_KINDS_T(gt), releaseWin: true, knobTier: gt }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin }); if (!z) return z;
+      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ ...(DRAFT ? { draft: true } : {}), cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gTier, ...(calD != null ? { ease: false, calib: false } : {}), ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(rowsOf(s) ? { rows: rowsOf(s) } : kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), ...(s.reverse != null ? { reverse: s.reverse } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, orbs: s.orbs ?? brief.orbs ?? ORB_RATE[gt] ?? 0.3, orbKinds: s.orbKinds || brief.orbKinds || ORB_KINDS_T(gt), releaseWin: true, knobTier: gt }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin }); if (!z) return z;
         if (z && typeof z === "object" && z.tier == null) Object.defineProperty(z, "tier", { value: gt, enumerable: false, configurable: true, writable: true });   // blockSlide's wall margin by tier
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;
@@ -1527,7 +1532,7 @@ if (require.main === module) {
   require("./heavy.js").claim();
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
-  const brief = JSON.parse(fs.readFileSync(a[0], "utf8"));
+  const brief = JSON.parse(fs.readFileSync(a[0], "utf8")); BRIEF_SECS = brief.sections || [];
   // FAIL FAST (2026-12-02: GDLM 101's first run died in make after a 5 min layout on a description 18 characters too long):
   // the description with the signature line is checked before anything is built
   if (brief.desc != null && brief.signature !== false) require("./make.js").checkDesc(require("./signature.js").describe(brief.desc), brief.name);

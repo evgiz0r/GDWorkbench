@@ -1,4 +1,4 @@
-// node tools/spotmap.js <n | level.gdlvl> (--block B [--span 30] | --x0 <world x> --x1 <world x>) [--y0 Y --y1 Y] [--route local/difficulty/NN.json] [--out f.svg] [--title "..."]
+﻿// node tools/spotmap.js <n | level.gdlvl> (--block B [--span 30] | --x0 <world x> --x1 <world x>) [--y0 Y --y1 Y] [--route local/difficulty/NN.json] [--out f.svg] [--title "..."]
 //   --block B: the spot where the route has travelled B blocks (progress, turned gameplay too), --span blocks each side;
 //   no --block / --x0: where the route ends. Also: require("./spotmap.js").render(n, {block, span, title}) -> {svg, ...},
 //   serve.js GET /spot?level=22&block=1249 (the picture in the browser), and difficulty_solve.js writes one per stop
@@ -40,11 +40,24 @@ function render(lv, o = {}) {
     `<rect width="${W}" height="${H + 40}" fill="#14161c"/>`];
   for (let gx = Math.ceil(x0 / 300) * 300; gx <= x1; gx += 300) out.push(`<line x1="${X(gx)}" y1="0" x2="${X(gx)}" y2="${H}" stroke="#262a33"/><text x="${+X(gx) + 3}" y="${H + 14}" fill="#7d8596" font-size="12">block ${gx / 30}</text>`);
   const labels = [];
-  for (const b of w.items) {
+  // objects triggers move are drawn where they are at the route's LAST tick (lib/physics.js posedObjects), not where they
+  // start (a ladder level's killer swung in by a rotate trigger came out as an empty picture, 2026-12-12); toggled-off ones
+  // left out; moved ones get a dashed edge. o.pose === false = the old start positions.
+  const pose = new Map();
+  if (o.pose !== false && last && GD.posedObjects) for (const p of GD.posedObjects(w, last)) pose.set(p.i, p);
+  const drawn = w.items.map(b => {
+    const p = b.dyn && b.i != null ? pose.get(b.i) : null;
+    if (!p) return b;
+    if (p.off) return null;
+    const dx = p.o.x - (b.o ? b.o.x : p.o.x), dy = p.o.y - (b.o ? b.o.y : p.o.y);
+    return Object.assign({}, b, { x0: b.x0 + dx, x1: b.x1 + dx, y0: b.y0 + dy, y1: b.y1 + dy, moved: dx || dy || (p.o.rot || 0) !== ((b.o && b.o.rot) || 0) });
+  }).filter(Boolean);
+  for (const b of drawn) {
     if (b.x1 < x0 || b.x0 > x1 || b.y1 < y0 || b.y0 > y1) continue;
     const c = col[b.kind]; if (!c) continue;
     const fill = b.kind === "solid" ? c : "none", stroke = b.kind === "solid" ? "none" : c;
-    out.push(`<rect x="${X(b.x0)}" y="${Y(b.y1)}" width="${((b.x1 - b.x0) * S).toFixed(1)}" height="${((b.y1 - b.y0) * S).toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="${b.kind === "solid" ? 0 : 2}" opacity="${b.kind === "solid" ? 0.85 : 1}"/>`);
+    out.push(`<rect x="${X(b.x0)}" y="${Y(b.y1)}" width="${((b.x1 - b.x0) * S).toFixed(1)}" height="${((b.y1 - b.y0) * S).toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="${b.kind === "solid" ? 0 : 2}" opacity="${b.kind === "solid" ? 0.85 : 1}"${b.moved ? ` stroke-dasharray="5,3"` : ""}/>`);
+    if (b.moved && b.kind === "solid") out.push(`<rect x="${X(b.x0)}" y="${Y(b.y1)}" width="${((b.x1 - b.x0) * S).toFixed(1)}" height="${((b.y1 - b.y0) * S).toFixed(1)}" fill="none" stroke="#ffb86c" stroke-width="2" stroke-dasharray="5,3"/>`);
     if (["mode", "gravity", "speed", "size", "teleport", "dual", "orb"].includes(b.kind)) labels.push([(b.x0 + b.x1) / 2, b.y1, b.d.name, c]);
   }
   for (const [lx, ly, t, c] of labels) out.push(`<text x="${X(lx)}" y="${+Y(ly) - 4}" fill="${c}" font-size="13" text-anchor="middle">${t.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`);
@@ -60,7 +73,7 @@ function render(lv, o = {}) {
   for (const e of events) if (e.type === "press" && pts[e.tick]) { const p = pts[e.tick]; if (p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1) out.push(`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="#5eead4"/>`); }
   const end = pts[pts.length - 1];
   if (end && end[0] >= x0 && end[0] <= x1) out.push(`<path d="M${+X(end[0]) - 9},${+Y(end[1]) - 9} l18,18 m0,-18 l-18,18" stroke="#ff3b3b" stroke-width="4"/>`);
-  out.push(`<text x="8" y="${H + 32}" fill="#e6e8ee" font-size="14">${(o.title || "").replace(/&/g, "&amp;")}  (white: the route, dots: presses, red X: where it ends${q.path.length && q.path[q.path.length - 1].dead ? ", " + q.path[q.path.length - 1].why : ""})</text>`, "</svg>");
+  out.push(`<text x="8" y="${H + 32}" fill="#e6e8ee" font-size="14">${(o.title || "").replace(/&/g, "&amp;")}  (white: the route, dots: presses, red X: where it ends, dashed: moved by triggers, drawn where they are at the end${q.path.length && q.path[q.path.length - 1].dead ? ", " + q.path[q.path.length - 1].why : ""})</text>`, "</svg>");
   return { svg: out.join("\n"), W, H: H + 40, events: events.length, end, endBlock: +(GD.progressX(last) / 30).toFixed(1), why: last && last.dead ? last.why : null };
 }
 

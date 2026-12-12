@@ -10,7 +10,7 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, ".."), G = require("../lib/physics.js"), GD = require("../lib/gd.js"), O = require("../lib/objects.js");
 const { readGdlvl, unpack } = require("./io.js");
 // gameplay triggers lib/physics.js runs (readTriggers + the time warp)
-const MODELLED = new Set([901, 1049, 1268, 1346, 1616, 1347, 2067, 1912, 1817, 1811, 3604, 1815, 1935, 1594, 3022, 3600, 3006]);
+const MODELLED = new Set([901, 1049, 1268, 1346, 1616, 1347, 2067, 1912, 1817, 1811, 3604, 1815, 1935, 1594, 3022, 3600, 3006]);   // + options 2899 with key 165 (player controls off / on, measured 2026-12-12)
 // triggers that can change what the player meets (hitboxes, the player, the flow); camera / colour / sound ones left out
 const GAMEPLAY = { 2068: "advanced random", 1814: "follow player y", 1595: "touch", 1611: "count", 1812: "on death", 1932: "player control",
   2899: "options", 3006: "area move", 3007: "area rotate", 3008: "area scale", 3009: "area fade", 3010: "area tint",
@@ -31,7 +31,10 @@ function levelText(n) {
 const groupsOf = o => String((o.props || {})["57"] || "").split(".").filter(Boolean).map(Number);
 function why(n) {
   const L = GD.parseLevel(levelText(n)), W = G.makeWorld(L.objects, L.header);
-  const f = path.join(ROOT, "local", "difficulty", (/^c/.test(n) ? n : String(n).padStart(2, "0")) + ".json");
+  let f = path.join(ROOT, "local", "difficulty", (/^c/.test(n) ? n : String(n).padStart(2, "0")) + ".json");
+  // a capped run keeps only its checkpoint, and an older full solve may still lie beside it: take the newer one
+  const fp = f.replace(/\.json$/, ".part.json");
+  if (fs.existsSync(fp) && (!fs.existsSync(f) || fs.statSync(fp).mtimeMs > fs.statSync(f).mtimeMs)) f = fp;
   if (!fs.existsSync(f)) return { n, err: "no saved solve " + f };
   const sol = JSON.parse(fs.readFileSync(f, "utf8")), r = G.run(W, sol.events || []), e = r.end;
   const out = { n, ok: !!sol.ok, x: +e.x.toFixed(1), block: +(e.x / 30).toFixed(1), pct: +(100 * e.x / W.endX).toFixed(1), y: +e.y.toFixed(1),
@@ -47,7 +50,7 @@ function why(n) {
     .slice(0, 12).map(o => ({ ...desc(o), moving: moving(o).length }));
   const un = new Map(), mod = new Map();
   for (const o of L.objects) { if (o.x > e.x + 300) continue;
-    const m = MODELLED.has(o.id) ? mod : GAMEPLAY[o.id] && !CAMERA_ONLY.has(o.id) ? un : null; if (!m) continue;
+    const m = MODELLED.has(o.id) || (o.id === 2899 && +(o.props || {})["165"]) ? mod : GAMEPLAY[o.id] && !CAMERA_ONLY.has(o.id) ? un : null; if (!m) continue;
     const c = m.get(o.id) || { id: o.id, name: GAMEPLAY[o.id] || (O.objInfo(o.id) || {}).name, n: 0, firstX: Math.round(o.x) }; c.n++; m.set(o.id, c); }
   out.unmodelled = [...un.values()].sort((a, b) => a.firstX - b.firstX);
   out.modelled = [...mod.values()].map(c => `${c.id} x${c.n}`).join(", ");

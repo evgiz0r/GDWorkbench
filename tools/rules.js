@@ -55,6 +55,7 @@
 //   floor pit       a near-black background ridge right over the floor's lit line, a hole in the ground (tools/floorpit.js)
 //   bare hazards    a spike / saw with no design on it in a level where most are dressed (tools/barehaz.js; --fix dresses it)
 //   play on top     a portal / orb / pad with a block or deco piece drawn over it (tools/playtop.js; make.js lifts them)
+//   deco over player  front-layer deco (T1-T4) the player's box runs through, outside the structures (tools/overplayer.js; GDLM 113 v3's glow band)
 //   machinery shows a portal / orb / pad drawn over a scene's camera-locked cover, so the hidden 2D level shows through
 //                   (tools/playtop.js throughCover; Evgeni 2026-12-03, HouseAdventure's real yellow pads)
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
@@ -219,6 +220,7 @@ function rulesOf(file, opts = {}) {
   try { const S = specOfLevel(file); add("off palette", S && S.sectionLook ? require("./sectionlook.js").offPalette(S.sectionLook.sections, S.sectionLook.theme || "hellgate") : []); } catch (e) { add("off palette", ["error: " + e.message]); }
   try { add("floor pit", require("./floorpit.js").spots(L.level).map(q => `blocks ${q.block}-${Math.round(q.x1 / 30)}: a near-black ridge over the lit floor reads as a hole`)); } catch (e) { add("floor pit", ["error: " + e.message]); }
   // "the portal is behind the blocks or the deco" (Evgeni 2026-12-01, ThroughHell v5.11): play objects draw over everything (tools/playtop.js)
+  try { const ev = SVP && SVP.route && SVP.route.events; add("deco over player", ev && ev.length ? require("./overplayer.js").check(L.level, ev).map(q => `OVER block ${Math.round(q.x / 30)}: id ${q.id} ch ${q.ch}, ${q.secs} s`) : []); } catch (e) { add("deco over player", ["error: " + e.message]); }
   try { add("play on top", require("./playtop.js").check(L.level).map(q => `block ${q.block}: id ${q.id} under id ${q.by}`)); } catch (e) { add("play on top", ["error: " + e.message]); }
   try { add("machinery shows", require("./playtop.js").throughCover(L.level).map(q => `block ${q.block}: id ${q.id} drawn over the cover (id ${q.cover})`)); } catch (e) { add("machinery shows", ["error: " + e.message]); }
   try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }

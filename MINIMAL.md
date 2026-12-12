@@ -112,3 +112,30 @@ orbiting something) and "The point is mainly i cover the whole screen with my de
 - Gotcha: solid dark eq bars read as pillars to land on (the green section of the first v3 render), so eq draws as light (the
   blending accent channel). Every pattern: round or rectangular, never pointed, behind the play (B5-B3).
 - Groups 4001-4299 now (GDLM 113 v3 used up to ~4250). `playfulbuild.js --reuse-bare` re-dresses without remaking (~3 min, the route save).
+
+### v4: crystal / neon (2026-12-12, GDLM 113 v4) -- the default for `--playful` (`--no-crystal` = v3)
+
+Evgeni on v3 (four reference pictures of "really clear standing structures with good inlines ... and strong patterns, they are
+very visible from the rest"; "the spikes/saws/strcutures are not glowy enough ... i want something moving on the structures";
+the background "a bit too random and messy ... not to mix too much stuff"; "why do we have this ugly ground"; the v3 glow band
+"hides the player ... like some wierd artifact of semi 3d"). **A general deco rule, not only this level** (his words: "its all not
+just for this level but for all general deco").
+- **Dark bodies, the light in the edges** (`crystalPalette`): block bodies near-black in the hue (0.97 opaque), every open side a
+  **white-hot outline** then up to **three inlines of the hue** stepping inward (6, 10.6, 14.8 units in) and fading (860 / 879 / 880),
+  shortened at open corners so the frames nest; thin pieces get fewer. A **lit jewel** (diamond + dark heart + white point) on a
+  sparse grid inside big structures.
+- **Glow only BEHIND the player**: a gradient bloom (1293, blending 869) outside each edge on **B1**. Never a glow on T1-T4 outside a
+  structure: T layers draw over the player (v3's band tinted the cube). Check: `tools/overplayer.js` (rules.js "deco over player").
+- **Spikes / saws as nested neon**: white outline triangle, dark band, hue inline, dark heart; saws the same in discs; their glow
+  twinkles on the beats (two groups taking turns).
+- **Movement on the structures**: diagonal shine facets (870) every 3rd inner cell in 8 column bands; a flash of light sweeps
+  through them left to right every 2 beats (every beat in drops). And **the level builds itself**: in every other calm section the
+  drawing (never the hitboxes) comes in chunk by chunk (8 columns) from below / above at the view's right edge, settled ~1 s before
+  the player, and sinks away behind (`reveal: false` / `--no-reveal` = off).
+- **A calm background of one family**: a darker world (sky ~0.1 value), one pattern per section from `field` discs (wave / ripple /
+  shimmer) and the drops' `eq`, half the motes; the typefx moments' soft slabs, pillars and light rays (800-849 shapes) taken out.
+- **No GD ground**: options 2899 hides ground + middleground; our own floor (dark body, outline + inlines, bloom, facets).
+- **The rainbow** (`tools/rainbowfx.js`, sections named by colour): a small 7-arc rainbow locked to the camera top right, the
+  current colour lit and breathing on the beats, a white flash + a burst of the new colour at each change; a big rainbow arch behind
+  the play for a bar at each change (channels 871-878).
+- Channels 850-880, groups 4001-4999 (v4 used to ~4290). Objects: 26k on 90 s (v3 22k).

@@ -1,0 +1,91 @@
+{
+ "level": "GDLM follow keyframe lab",
+ "from": "tools/advlab.js",
+ "stations": [
+  {
+   "n": 1,
+   "name": "advanced follow player 1",
+   "note": "3016 51 = marker, 138 = 1 (census: 49 of 55)",
+   "from": 22,
+   "to": 52,
+   "fire": 25,
+   "groups": [
+    101
+   ],
+   "sim": "none (not modelled)",
+   "secs": 3,
+   "ticks": [
+    590,
+    830,
+    1070,
+    1310
+   ]
+  },
+  {
+   "n": 2,
+   "name": "advanced follow a moving leader",
+   "note": "3016 51 = follower, 71 = leader (Dreams' form); the leader moves up 2 blocks in 1 s",
+   "from": 52,
+   "to": 82,
+   "fire": 55,
+   "groups": [
+    102,
+    103
+   ],
+   "sim": "none (not modelled)",
+   "secs": 3,
+   "ticks": [
+    1283,
+    1523,
+    1763,
+    2003
+   ]
+  },
+  {
+   "n": 3,
+   "name": "keyframe animation over 3 points",
+   "note": "3033 51 = marker, 76 = K; keyframes 3032 in K at (c+12,4) (c+16,6) (c+20,4), 1 s each",
+   "from": 82,
+   "to": 112,
+   "fire": 85,
+   "groups": [
+    104,
+    105
+   ],
+   "sim": "none (not modelled)",
+   "secs": 3,
+   "ticks": [
+    1976,
+    2216,
+    2456,
+    2696
+   ]
+  }
+ ],
+ "events": [],
+ "watch": {
+  "groups": [
+   101,
+   102,
+   103,
+   104,
+   105
+  ],
+  "every": 4,
+  "shots": [
+   590,
+   830,
+   1070,
+   1310,
+   1283,
+   1523,
+   1763,
+   2003,
+   1976,
+   2216,
+   2456,
+   2696
+  ],
+  "half": true
+ }
+}

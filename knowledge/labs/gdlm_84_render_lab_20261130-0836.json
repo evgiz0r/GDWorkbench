@@ -1,0 +1,33 @@
+{
+ "lab": "gdlm_84_render_lab",
+ "level": "GDLM 84 render lab",
+ "run": "20261130-0836",
+ "attempts": [
+  {
+   "file": "1796027819279_GDLM_84_render_lab_0.jsonl",
+   "level": "GDLM 84 render lab",
+   "wall": "2026-11-30T08:36:59.279Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 4484,
+   "presses": 0,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "towervs.js",
+  "probe": "levels\\lab\\gdlm_84_render_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM 84 render lab: 1796027819279_GDLM_84_render_lab_0.jsonl, 4484 ticks, complete",
+   " 1 undefined: no tick undefined",
+   " 2 undefined: no tick undefined",
+   " 3 undefined: no tick undefined",
+   " 4 undefined: no tick undefined",
+   " 5 undefined: no tick undefined",
+   " 6 undefined: no tick undefined",
+   "6 station(s) differ"
+  ]
+ }
+}

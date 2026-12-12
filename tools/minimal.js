@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // node tools/minimal.js <level.gdlvl> [--route route.json] [--spec specs/X.json] [--hue 270] [--shapes orbs|tiles|shards|mix]
 //                       [--seed N] [--out levels/<name>.gdlvl] [--name "GDLM ..."] [--seeds] [--no-hazards] [--no-outline]
-//                       [--playful] [--looks red=0,orange=28,...]  (the playful variant, a hue per section look: MINIMAL.md "Playful")
+//                       [--playful [--no-crystal] [--no-reveal]] [--looks red=0,orange=28,...]  (the playful variant, a hue per section look: MINIMAL.md "Playful")
 //   --seeds: the route from the spec's seedPresses (a typebuild level's checked section routes, tools/seedsolve.js), when no --route
 //   -> MINIMAL DECO: one colour concept over a whole level (Evgeni 2026-12-08: "minimal decoration of single colors ... the
 //      background is many layers of soft color of whatever the concept of the theme is ... those shapes move in background
@@ -34,9 +34,9 @@ const K = require("./scenekit.js");
 const FX = require("./effects.js"), T = FX.T;
 const ROOT = path.join(__dirname, "..");
 
-// colour channels 850-869 and groups 4001-4299 belong to this style (effects 800-849 / 2001-3999, decoart 700-799)
+// colour channels 850-870 and groups 4001-4999 belong to this style (effects 800-849 / 2001-3999, decoart 700-799)
 const CH = { L4: 850, L3: 851, L2: 852, L1: 853, BLOCK: 854, INNER: 855, EDGE: 856, HAZ: 857, PAT: 858, BAND: 859, LINE: 860, CORE: 861,
-  SKY: 862, INL: 863, HGLOW: 864, MOTE: 865, DOT: 866, BGP: 867, BGA: 868, GLINE: 869 };   // 862-869: the playful variant (cover, hazard inline + glow,
+  SKY: 862, INL: 863, HGLOW: 864, MOTE: 865, DOT: 866, BGP: 867, BGA: 868, GLINE: 869, SHINE: 870, IN2: 879, IN3: 880 };   // 870: crystal shine (v4)   // 862-869: the playful variant (cover, hazard inline + glow,
 // motes, block pattern, the background patterns' main and accent (tools/bgpatterns.js), the structures' glow outline)
 // the hazards redrawn flat: which ids are spikes / saws and their drawn size (half = 15 x size units) come from tools/spikedesign.js
 const SD = require("./spikedesign.js");
@@ -50,6 +50,7 @@ function hsv(h, s, v) {
 }
 // the palette of one hue: value steps from the sky (dark) through the layers to the blocks (vivid) and the hazards (near white)
 function palette0(h, lift = 0, mood) {
+  if (mood === "crystal") return crystalPalette(h, lift);
   if (mood === "playful") return playfulPalette(h, lift);
   return {
     1000: hsv(h, 0.62, 0.22 + lift * 0.5),            // sky
@@ -78,6 +79,21 @@ function palette0(h, lift = 0, mood) {
 // glowy or effect stuff"): a lighter, more saturated sky, round shapes only behind the play, hazards white with an inline of
 // the hue and a soft glow, blocks the most solid thing with a dot pattern inside. Yellow / green hues get more value (a dark
 // yellow reads olive, a dark green muddy).
+// CRYSTAL (v4, Evgeni 2026-12-12, four pictures of "really clear standing structures with good inlines ... strong patterns,
+// they are very visible from the rest"): dark bodies, the light in the edges -- a white-hot outline, nested inlines of the hue
+// stepping inward and fading --, a glow bloom behind, and a darker world so the structures stand out.
+function crystalPalette(h, lift = 0) {
+  const P = playfulPalette(h, lift), hh = ((h % 360) + 360) % 360, warm = hh > 40 && hh < 70 ? 0.1 : hh > 35 && hh < 160 ? 0.05 : 0;
+  return Object.assign(P, {
+    1000: hsv(h, 0.7, 0.10 + lift * 0.5), [CH.SKY]: hsv(h, 0.7, 0.10 + lift * 0.5),
+    [CH.L4]: hsv(h + 14, 0.6, 0.15), [CH.L3]: hsv(h + 8, 0.6, 0.17), [CH.L2]: hsv(h, 0.55, 0.19), [CH.L1]: hsv(h - 8, 0.55, 0.21),
+    [CH.BGP]: hsv(h - 12, 0.6, 0.24), [CH.BGA]: hsv(h + 18, 0.55, 0.6),
+    [CH.BLOCK]: hsv(h, 0.75, 0.15 + warm), [CH.INNER]: hsv(h, 0.8, 0.11 + warm), 1001: hsv(h, 0.8, 0.11 + warm),
+    [CH.EDGE]: hsv(h, 0.12, 1.00), [CH.LINE]: hsv(h, 0.62, 1.00), [CH.IN2]: hsv(h, 0.8, 0.82), [CH.IN3]: hsv(h, 0.85, 0.55),
+    [CH.GLINE]: hsv(h, 0.65, 1.00), [CH.SHINE]: hsv(h, 0.35, 1.00), [CH.DOT]: hsv(h, 0.55, 1.00),
+    [CH.HAZ]: hsv(h, 0.05, 1.00), [CH.INL]: hsv(h, 0.7, 1.00), [CH.CORE]: hsv(h, 0.8, 0.14),
+  });
+}
 function playfulPalette(h, lift = 0) {
   const hh = ((h % 360) + 360) % 360, warm = hh > 40 && hh < 70 ? 0.2 : hh > 35 && hh < 160 ? 0.08 : 0;
   return {
@@ -106,10 +122,12 @@ function playfulPalette(h, lift = 0) {
     [CH.BGP]: hsv(h - 12, 0.50, 0.62 + warm),
     [CH.BGA]: hsv(h + 18, 0.45, 1.00),
     [CH.GLINE]: hsv(h + 8, 0.60, 1.00),
+    [CH.SHINE]: hsv(h + 20, 0.12, 1.00),
+    [CH.IN2]: hsv(h, 0.80, 0.80), [CH.IN3]: hsv(h, 0.85, 0.52),
   };
 }
-const OPACITY = { [CH.L4]: 0.45, [CH.L3]: 0.45, [CH.L2]: 0.45, [CH.L1]: 0.4, [CH.PAT]: 0.4, [CH.BAND]: 0.5, [CH.HGLOW]: 0.55, [CH.MOTE]: 0.7, [CH.DOT]: 0.9, [CH.BGP]: 0.5, [CH.BGA]: 0.5, [CH.GLINE]: 0.6 };
-const BLEND = { [CH.BAND]: true, [CH.PAT]: true, [CH.HGLOW]: true, [CH.MOTE]: true, [CH.BGA]: true, [CH.GLINE]: true };
+const OPACITY = { [CH.L4]: 0.45, [CH.L3]: 0.45, [CH.L2]: 0.45, [CH.L1]: 0.4, [CH.PAT]: 0.4, [CH.BAND]: 0.5, [CH.HGLOW]: 0.55, [CH.MOTE]: 0.7, [CH.DOT]: 0.9, [CH.BGP]: 0.5, [CH.BGA]: 0.5, [CH.GLINE]: 0.6, [CH.SHINE]: 0.7 };
+const BLEND = { [CH.BAND]: true, [CH.PAT]: true, [CH.HGLOW]: true, [CH.MOTE]: true, [CH.BGA]: true, [CH.GLINE]: true, [CH.SHINE]: true };
 
 // the four layers, far to near: the share of the player's motion each follows (1 = stays on screen), shape size (units), how
 // many a screen, the layer (key 24) and how far it sways
@@ -132,9 +150,16 @@ function shape(kind, x, y, size, R, o) {
 //       beats [level s], tOfX, xOfT, GD
 function style(level, o) {
   const R = K.rng(o.seed || 7), out = [], notes = [], hue = o.hue ?? 265, mood = o.playful ? "playful" : null, kind = o.playful ? "orbs" : o.shapes || "orbs";
-  const palette = (h, lift) => palette0(h, lift, mood);
+  const palette = (h, lift) => palette0(h, lift, mood === "playful" && o.crystal !== false ? "crystal" : mood);
   // playful structures are a little see-through (GD's own block drawing hidden), so the background story shows through them
-  const OP = mood === "playful" ? Object.assign({}, OPACITY, { [CH.BLOCK]: 0.84, [CH.INNER]: 0.8 }) : OPACITY;
+  // CRYSTAL (v4, Evgeni 2026-12-12 on v3: "the spikes/saws/strcutures are not glowy enough ... something moving on the
+  // structures ... more crystal, more shiny"; the background "too random and messy ... not to mix too much stuff"): facets of
+  // shine that sweep through the structures on the beats, a stronger glow outline, gem spikes (a white face and a tinted one)
+  // with a twinkling glow, one calm background family per level, and parts of the level that build in ahead and fall away
+  // behind (o.reveal). On by default for playful; o.crystal === false = v3.
+  const crystal = mood === "playful" && o.crystal !== false;
+  const OP = mood === "playful" ? Object.assign({}, OPACITY, { [CH.BLOCK]: 0.84, [CH.INNER]: 0.8 }, crystal ? { [CH.GLINE]: 0.7, [CH.HGLOW]: 0.75, [CH.BLOCK]: 0.97, [CH.INNER]: 0.97, [CH.SHINE]: 0.8 } : {}) : OPACITY;
+  const GW = crystal ? 0.62 : 0.42;   // the glow band's width (cells)
   const objs = level.objects, GD = o.GD;
   const info = q => (GD.objInfo(q.id) || {});
   const play = objs.filter(q => { const k = info(q).kind; return k && k !== "decoration" && k !== "trigger" && k !== "deco"; });
@@ -154,11 +179,20 @@ function style(level, o) {
   });
   const pal0 = palette(secs[0].hue, secs[0].lift);
   const defs = {}; for (const [c, rgb] of Object.entries(pal0)) defs[c] = { rgb, blend: !!BLEND[c], opacity: OP[c] ?? 1 };
+  if (crystal) Object.assign(defs, require("./rainbowfx.js").header());
   const header = K.channels(level.header, defs);
   for (const s of secs.slice(1)) {   // the new hue fades in over a beat just before the section, so it lands on its first beat
     const P = palette(s.hue, s.lift), x = Math.max(0, s.x0 - xOfT(0.4));
     for (const [c, rgb] of Object.entries(P)) out.push(K.colour(x, +c, rgb, 0.4, OP[c] ?? 1));
   }
+  // crystal: the typefx moments' soft slabs, pillars and light rays (effects.js riseReveal / slabsFall / rays on channels 800-849)
+  // go: on the dark world they read as pale platforms and mix a second look in (Evgeni 2026-12-12: "not to mix too much
+  // stuff"); the colour changes get the rainbow's own transition instead (tools/rainbowfx.js)
+  if (crystal) { let nGone = 0;
+    for (let k = objs.length - 1; k >= 0; k--) { const q = objs[k], P = q.props || {}, ch = +P[21];
+      if (![211, 1293, 1753, 1011].includes(q.id) || !(ch >= 800 && ch <= 849)) continue;   // shapes and rays; particles (1764) stay
+      objs.splice(k, 1); nGone++; }
+    notes.push(`crystal: ${nGone} big soft effect shapes taken out`); }
   // the builder's own sky / ground colour triggers give way
   for (let k = objs.length - 1; k >= 0; k--) { const q = objs[k]; if (q.id === 899 && q.props && [1000, 1001, 1002, 1004].includes(+q.props[23])) objs.splice(k, 1); }
 
@@ -186,20 +220,30 @@ function style(level, o) {
       out.push(K.obj(211, cx, r * 30 + 15, { ch: st ? CH.INNER : CH.BLOCK, z: "T1", zo: 2, sx: n * 1.02, sy: 1.02 })); nFill++;
       i = j + 1;
     }
-    // lit tops
-    i = 0; const tops = cs.filter(open);
+    // lit tops (crystal: the neon pass below draws every edge)
+    i = 0; const tops = crystal ? [] : cs.filter(open);
     while (i < tops.length) { let j = i; while (j + 1 < tops.length && tops[j + 1] === tops[j] + 1 && j + 1 - i < 8) j++;
       const n = j - i + 1; out.push(K.obj(211, (tops[i] + tops[j] + 1) * 15, r * 30 + 28.5, { ch: CH.EDGE, z: "T1", zo: 4, sx: n * 1.02, sy: 0.1 })); nEdge++;
-      if (mood === "playful") out.push(K.obj(211, (tops[i] + tops[j] + 1) * 15, r * 30 + 30, { ch: CH.GLINE, z: "T1", zo: 1, sx: n * 1.02 + 0.3, sy: 0.42 }));
+      // the glow: INSIDE the structure, a gradient (1293 turned over: bright at the edge) under the lit top. Never outside: a
+      // band over the open top lay in front of the player (T1 is over the player) and read as a "weird artifact of semi 3d"
+      // (Evgeni 2026-12-12 on v3; tools/overplayer.js catches deco over the player)
+      if (mood === "playful") out.push(K.obj(1293, (tops[i] + tops[j] + 1) * 15, r * 30 + 30 - 12 * GW, { ch: CH.GLINE, z: "T1", zo: 3, sx: n * 2.04, sy: 0.8 * GW, flipY: true }));
       i = j + 1; }
   }
   // playful: a pattern inside the structures, a small dot on every other inner cell (checker), so blocks read as made things
   // (Evgeni 2026-12-11 on v2: "more variaty ( smaller patterns, more structural movement )"): each section its own small pattern
   // (dots, squares, plus signs, stripes, small rings), and a shimmer that runs through it on the bars, column band by band
-  let nDot = 0; const SHIM = 6, shim = mood === "playful" ? Array.from({ length: SHIM }, () => grp()) : [];
+  let nDot = 0; const SHIM = crystal ? 8 : 6, shim = mood === "playful" ? Array.from({ length: SHIM }, () => grp()) : [];
   const secAt = x => secs.find(s => x >= s.x0 && x < s.x1) || secs[secs.length - 1];
   const INNER_PAT = ["dots", "squares", "plus", "stripes", "rings", "dots2"];
-  if (mood === "playful") for (const k of at) { const [c, r] = k.split(",").map(Number);
+  const full = (c, r) => [-1, 0, 1].every(dx => [-1, 0, 1].every(dy => at.has((c + dx) + "," + (r + dy))));
+  if (crystal) for (const k of at) { const [c, r] = k.split(",").map(Number);
+    // a facet of light: a diagonal streak on every 3rd inner cell (staggered row by row), a short twin beside it
+    if (((c + 2 * r) % 3 + 3) % 3 || !full(c, r)) continue;
+    const x = c * 30 + 15, y = r * 30 + 15, gs = [shim[Math.floor(c / 2) % SHIM]];
+    out.push(K.obj(211, x, y, { ch: CH.SHINE, z: "T1", zo: 3, sx: 1.25, sy: 0.08, rot: -45, groups: gs }),
+      K.obj(211, x + 7, y - 7, { ch: CH.SHINE, z: "T1", zo: 3, sx: 0.55, sy: 0.05, rot: -45, groups: gs })); nDot += 2; }
+  if (mood === "playful" && !crystal) for (const k of at) { const [c, r] = k.split(",").map(Number);
     const sec = secAt(c * 30 + 15), pat = INNER_PAT[sec.i % INNER_PAT.length], every = /dots2|squares/.test(pat) ? 1 : 2;
     if ((every === 2 && (c + r) % 2) || ![-1, 0, 1].every(dx => [-1, 0, 1].every(dy => at.has((c + dx) + "," + (r + dy))))) continue;
     const x = c * 30 + 15, y = r * 30 + 15, gs = [shim[Math.floor(c / 2) % SHIM]], o2 = { ch: CH.DOT, z: "T1", zo: 3, groups: gs };
@@ -210,10 +254,17 @@ function style(level, o) {
     else if (pat === "stripes") out.push(K.obj(211, x, y, Object.assign({ sx: 0.75, sy: 0.12, rot: 45 }, o2)));
     else out.push(K.obj(1764, x, y, Object.assign({ s: 1.6 }, o2)), K.obj(1764, x, y, Object.assign({ s: 0.9, ch: CH.INNER, zo: 4 }, o2)));
     nDot++; }
-  if (mood === "playful") {   // the shimmer: each bar a wave of light runs left to right through the patterns (band by band)
+  if (mood === "playful" && !crystal) {   // the shimmer: each bar a wave of light runs left to right through the patterns (band by band)
     const P1 = o.period || 60 / 145;
     for (const t of (o.beats || []).filter((t, k) => k % 2 === 0)) shim.forEach((gS, k) => { const t1 = t + k * P1 * 0.1;
       out.push(T.alpha(xOfT(t1), gS, 0.35, P1 * 0.25), T.alpha(xOfT(t1 + P1 * 0.25), gS, 1, P1 * 0.55)); });
+  }
+  if (crystal) {   // the shine sweep: facets rest dim, and a flash of light runs left to right through them, band by band
+    const P1 = o.period || 60 / 145, dropAt = t => { const x = xOfT(t); return (secs.find(s => x >= s.x0 && x < s.x1) || {}).drop; };
+    out.push(...shim.map(gS => K.alpha(0, gS, 0.25, 0)));
+    for (const [n, t] of (o.beats || []).entries()) { if (n % 2 && !dropAt(t)) continue;
+      shim.forEach((gS, k) => { const t1 = t + k * P1 * 0.07;
+        out.push(T.alpha(xOfT(t1), gS, 1, P1 * 0.12), T.alpha(xOfT(t1 + P1 * 0.14), gS, 0.25, P1 * 0.6)); }); }
   }
   // playful: GD's own drawing of the blocks hidden (the hitboxes stay), so the flat fills above are the structure, see-through
   if (mood === "playful") { const hb = grp();
@@ -223,12 +274,54 @@ function style(level, o) {
     out.push(K.obj(693, b.x, b.y, { ch: CH.BLOCK, z: "T1", zo: 2, flipX: b.flipX, flipY: b.flipY, rot: b.rot || 0, s: +(b.props && b.props[32]) || 1 }));
     out.push(K.obj(211, b.x, b.y, { ch: CH.EDGE, z: "T1", zo: 4, sx: 1.42, sy: 0.1, rot: (!!b.flipX !== !!b.flipY) ? 45 : -45 })); nEdge++;
   }
+  // ---- crystal: the NEON pass. Every open side of a structure gets a white-hot outline and up to three inlines of the hue,
+  // stepping inward and fading (a frame inside a frame; shortened at open corners so they nest), and a glow bloom OUTSIDE on
+  // B1 (behind the player: never over it, tools/overplayer.js). A structure too thin for an inline gets fewer.
+  if (crystal) {
+    const has = (c, r) => at.has(c + "," + r), INS = [[1.4, 3, CH.EDGE], [6.2, 2.4, CH.LINE], [10.6, 2, CH.IN2], [14.8, 1.6, CH.IN3]];
+    const sides = [   // [cell open test, run axis, edge position, inward sign]
+      { open: (c, r) => !has(c, r + 1), horiz: true, edge: (c, r) => (r + 1) * 30, inw: -1, skip: () => false },
+      { open: (c, r) => !has(c, r - 1), horiz: true, edge: (c, r) => r * 30, inw: 1, skip: (c, r) => r <= 0 },
+      { open: (c, r) => !has(c - 1, r), horiz: false, edge: (c, r) => c * 30, inw: 1, skip: () => false },
+      { open: (c, r) => !has(c + 1, r), horiz: false, edge: (c, r) => (c + 1) * 30, inw: -1, skip: () => false } ];
+    const cellsB = blocks.map(cell);
+    for (const sd of sides) {
+      const keyOf = ([c, r]) => sd.horiz ? [r, c] : [c, r], seen = new Set(), list = [];
+      for (const cr of cellsB) { const k = cr.join(","); if (seen.has(k)) continue; seen.add(k); if (sd.open(...cr) && !sd.skip(...cr)) list.push(cr); }
+      list.sort((a2, b2) => { const ka = keyOf(a2), kb = keyOf(b2); return ka[0] - kb[0] || ka[1] - kb[1]; });
+      for (let i = 0; i < list.length;) { let j = i; const [l0] = keyOf(list[i]);
+        while (j + 1 < list.length && keyOf(list[j + 1])[0] === l0 && keyOf(list[j + 1])[1] === keyOf(list[j])[1] + 1 && j + 1 - i < 8) j++;
+        const a0 = list[i], a1 = list[j], n = j - i + 1, E = sd.edge(...a0);
+        // the run's ends: open there (the neighbour cell along the run is empty) -> the inline is shortened, so frames nest
+        const endOpen = sd.horiz ? [!has(a0[0] - 1, a0[1]), !has(a1[0] + 1, a1[1])] : [!has(a0[0], a0[1] - 1), !has(a1[0], a1[1] + 1)];
+        const from = (sd.horiz ? a0[0] : a0[1]) * 30, to = ((sd.horiz ? a1[0] : a1[1]) + 1) * 30;
+        // depth: how many cells deep the structure is behind this edge (thin pieces take fewer inlines)
+        const deep = sd.horiz ? has(a0[0], a0[1] + sd.inw) : has(a0[0] + sd.inw, a0[1]);
+        for (const [d, th, ch] of INS) { if (d > 12 && !deep) break;
+          const lo = from + (endOpen[0] ? d : 0), hi = to - (endOpen[1] ? d : 0); if (hi - lo < 4) continue;
+          const mid = (lo + hi) / 2, pos = E + sd.inw * d, len = (hi - lo + th * (endOpen[0] && endOpen[1] ? 1 : 0)) / 30;
+          out.push(sd.horiz ? K.obj(211, mid, pos, { ch, z: "T1", zo: 5, sx: +len.toFixed(3), sy: th / 30 }) : K.obj(211, pos, mid, { ch, z: "T1", zo: 5, sx: th / 30, sy: +len.toFixed(3) })); nEdge++; }
+        // the bloom: a gradient bright at the edge, fading outwards, behind the player (B1)
+        const bl = (to - from) / 15, gp = E - sd.inw * 9;
+        out.push(sd.horiz ? K.obj(1293, (from + to) / 2, gp, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.6, flipY: sd.inw > 0 })
+          : K.obj(1293, gp, (from + to) / 2, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.6, rot: sd.inw > 0 ? 90 : -90 }));
+        i = j + 1; }
+    }
+    // a jewel in big structures: a lit diamond with a dark heart and a white point, on a sparse grid, in the shine sweep
+    for (const k of at) { const [c, r] = k.split(",").map(Number); if ((c % 5 + 5) % 5 || (r % 4 + 4) % 4 !== 1) continue;
+      if (![-2, -1, 0, 1, 2].every(dx => [-2, -1, 0, 1, 2].every(dy => has(c + dx, r + dy)))) continue;
+      const x = c * 30 + 15, y = r * 30 + 15, gs = [shim[Math.floor(c / 2) % SHIM]];
+      out.push(K.obj(211, x, y, { ch: CH.LINE, z: "T1", zo: 6, s: 0.62, rot: 45, groups: gs }), K.obj(211, x, y, { ch: CH.INNER, z: "T1", zo: 7, s: 0.46, rot: 45 }),
+        K.obj(211, x, y, { ch: CH.IN2, z: "T1", zo: 8, s: 0.28, rot: 45, groups: gs }), K.obj(1764, x, y, { ch: CH.EDGE, z: "T1", zo: 9, s: 0.7 })); nDot += 4; }
+  }
   // the outline: a thin line on every open side and bottom (the top has its lit strip), runs of up to 8 cells
   let nLine = 0;
-  if (o.outline !== false) {
+  if (o.outline !== false && !crystal) {
     const W = 0.1, line = (x, y, sx, sy) => { out.push(K.obj(211, x, y, { ch: CH.LINE, z: "T1", zo: 4, sx, sy })); nLine++;
       // playful: a soft glow band along the outline, half outside the structure (blending: it lights what is behind it)
-      if (mood === "playful") out.push(K.obj(211, x, y, { ch: CH.GLINE, z: "T1", zo: 1, sx: sx === W ? 0.42 : sx + 0.3, sy: sy === W ? 0.42 : sy + 0.3 })); };
+      // playful: the glow along the outline, INSIDE the structure (a gradient bright at the edge, fading inwards)
+      if (mood === "playful") out.push(sy === W ? K.obj(1293, x, y + 12 * GW - 1.2, { ch: CH.GLINE, z: "T1", zo: 3, sx: sx * 2, sy: 0.8 * GW })
+        : K.obj(1293, x + (x % 30 < 15 ? 12 * GW - 1.2 : -(12 * GW - 1.2)), y, { ch: CH.GLINE, z: "T1", zo: 3, sx: sy * 2, sy: 0.8 * GW, rot: x % 30 < 15 ? 90 : -90 })); };
     for (const [r, cs0] of rows) {   // bottoms (not on GD's ground)
       if (r <= 0) continue;
       const bs = [...new Set(cs0)].sort((a, b) => a - b).filter(c => !at.has(c + "," + (r - 1)));
@@ -244,7 +337,7 @@ function style(level, o) {
     }
   }
   // hazards: the brightest thing on screen. Minimal: GD's own body hidden, the shape drawn flat (near-white + a vivid core)
-  let nHaz = 0, nFlat = 0; const hide = o.hazards === false ? 0 : grp();
+  let nHaz = 0, nFlat = 0; const hide = o.hazards === false ? 0 : grp(), twk = crystal ? [grp(), grp()] : [];
   const toW = (h, lx, ly, half) => { lx *= half; ly *= half; if (h.flipX) lx = -lx; if (h.flipY) ly = -ly;
     const a = (h.rot || 0) * Math.PI / 180; return [h.x + lx * Math.cos(a) + ly * Math.sin(a), h.y - lx * Math.sin(a) + ly * Math.cos(a)]; };
   const S = hide ? require("./svg2gd.js") : null;
@@ -258,7 +351,11 @@ function style(level, o) {
     if (kd === "spike") {
       const P = (lx, ly) => toW(q, lx, ly, half);
       // the outer triangle a hair inside GD's own (base -1, apex +1), the core a smaller one sat on the same base
-      if (mood === "playful") {   // white body, an INLINE of the hue (a band one step in), a white heart, a soft glow behind
+      if (crystal) {   // nested triangles: a white-hot outline, a dark band, a hue inline, a dark heart, a white point (the pictures' spikes)
+        out.push(...tri([P(-0.92, -1), P(0.92, -1), P(0, 0.94)], CH.HAZ, 6), ...tri([P(-0.7, -0.88), P(0.7, -0.88), P(0, 0.6)], CH.CORE, 7),
+          ...tri([P(-0.56, -0.8), P(0.56, -0.8), P(0, 0.4)], CH.INL, 8), ...tri([P(-0.36, -0.7), P(0.36, -0.7), P(0, 0.1)], CH.CORE, 9));
+        const [gx, gy] = P(0, -0.2); out.push(K.obj(1764, gx, gy, { ch: CH.HGLOW, z: "B1", zo: 9, s: +(half * 2.5 / 4.05 / 3).toFixed(3), groups: [twk[nHaz % 2]] }));
+      } else if (mood === "playful") {   // white body, an INLINE of the hue (a band one step in), a white heart, a soft glow behind
         out.push(...tri([P(-0.92, -1), P(0.92, -1), P(0, 0.94)], CH.HAZ, 6), ...tri([P(-0.66, -0.84), P(0.66, -0.84), P(0, 0.52)], CH.INL, 7),
           ...tri([P(-0.36, -0.72), P(0.36, -0.72), P(0, 0.08)], CH.CORE, 8));
         const [gx, gy] = P(0, -0.25); out.push(K.obj(1764, gx, gy, { ch: CH.HGLOW, z: "B1", zo: 9, s: +(half * 1.7 / 4.05 / 3).toFixed(3) }));
@@ -267,17 +364,23 @@ function style(level, o) {
     } else if (kd === "saw") {   // discs 497 (radius 25 at scale 1: crisp when big; 1764 blurs past ~3x), the hub 1764 (radius 4.05)
       const d = (k, ch, zo) => k < 0.3 ? K.obj(1764, q.x, q.y, { ch, z: "T1", zo, s: +(half * k / 4.05).toFixed(3) }) : K.obj(497, q.x, q.y, { ch, z: "T1", zo, s: +(half * k / 25).toFixed(3) });
       if (mood === "playful") {   // a SAW, not a ring: white teeth round a white disc (rings of discs read as orbs, GDLM 113 v2)
-        out.push(K.obj(1764, q.x, q.y, { ch: CH.HGLOW, z: "B1", zo: 9, s: +(half * 1.5 / 4.05 / 3).toFixed(3) }));
-        const n = 10, R0 = half * 0.95;
+        out.push(K.obj(1764, q.x, q.y, { ch: CH.HGLOW, z: "B1", zo: 9, s: +(half * (crystal ? 2.1 : 1.5) / 4.05 / 3).toFixed(3), groups: crystal ? [twk[nHaz % 2]] : [] }));
+        const n = crystal ? 8 : 10, R0 = half * 0.95;
         for (let k = 0; k < n; k++) { const a = k * 2 * Math.PI / n, w = Math.PI / n * 0.85, pt = (r, b) => [q.x + r * Math.cos(b), q.y + r * Math.sin(b)];
           out.push(...tri([pt(R0 * 0.62, a - w), pt(R0 * 0.62, a + w), pt(R0, a)], CH.HAZ, 6)); }
-        out.push(d(0.66, CH.HAZ, 6), d(0.5, CH.INL, 7), d(0.3, CH.HAZ, 8));
+        if (crystal) out.push(d(0.66, CH.HAZ, 6), d(0.54, CH.CORE, 7), d(0.42, CH.INL, 8), d(0.3, CH.CORE, 9), d(0.14, CH.HAZ, 10));
+        else out.push(d(0.66, CH.HAZ, 6), d(0.5, CH.INL, 7), d(0.3, CH.HAZ, 8));
       }
       else out.push(d(0.82, CH.HAZ, 6), d(0.5, CH.CORE, 7), d(0.18, CH.HAZ, 8));
     } else continue;
     q.props[57] = (q.props[57] ? q.props[57] + "." : "") + hide; nFlat++;
   }
   if (hide && nFlat) out.push(K.alpha(0, hide, 0, 0));
+  if (crystal) {   // the hazards' glow twinkles, the two halves taking turns on the beats
+    const P1 = o.period || 60 / 145;
+    (o.beats || []).forEach((t, n) => { const gT = twk[n % 2];
+      out.push(T.alpha(xOfT(t), gT, 1, 0.05), T.alpha(xOfT(t + 0.06), gT, 0.45, P1 * 1.6)); });
+  }
   notes.push(`blocks: ${blocks.length} cells + ${slopes.length} slopes -> ${nFill} fills, ${nEdge} edges, ${nLine} outline pieces, ${nDot} pattern dots; ${nHaz} hazards lit, ${nFlat} redrawn flat`);
 
   // ---- playful: a sky COVER over GD's own background and hills (one big flat piece locked to the player, x and y, behind
@@ -289,7 +392,7 @@ function style(level, o) {
     let nMote = 0; const P0 = o.period || 60 / 145;
     for (const s of secs) {
       const gs = [grp(), grp(), grp()];
-      for (let x = s.x0 + 60; x < s.x1; x += 70 + R() * 90) {
+      for (let x = s.x0 + 60; x < s.x1; x += crystal ? 160 + R() * 160 : 70 + R() * 90) {
         const [y0, y1] = camAt(x), y = y0 + 20 + R() * (y1 - y0 - 40), k = Math.floor(R() * 3), sz = 0.5 + R() * 0.9;
         out.push(K.obj(1764, x, y, { ch: CH.MOTE, z: "B2", zo: 8, s: +(sz * 2.2).toFixed(2), groups: [gs[k]] }),
           K.obj(1764, x, y, { ch: CH.HAZ, z: "B2", zo: 9, s: +(sz * 0.6).toFixed(2), groups: [gs[k]] })); nMote++;
@@ -300,7 +403,10 @@ function style(level, o) {
     notes.push(`playful: a sky cover over GD's background, ${nMote} glowing motes bobbing on the bars`);
     // the BACKGROUND STORY (tools/bgpatterns.js): whole-screen patterns moving with the song, a different one (or two) per section
     const BP = require("./bgpatterns.js"), used = {};
-    const plan = o.patterns || ((s, i) => s.drop ? [["eq", { mirror: true }]]
+    // crystal: ONE family (discs in a field, the drops' equalizer) so the background is calm and of a piece with the rest
+    const calm = (s, i) => s.drop ? [["eq", { mirror: true }]]
+      : [[["field", { mode: "wave", shape: "disc" }]], [["field", { mode: "ripple", shape: "disc", spacing: 60 }]], [["field", { mode: "shimmer", shape: "disc", spacing: 52, size: 0.3 }]]][i % 3];
+    const plan = o.patterns || (crystal ? calm : null) || ((s, i) => s.drop ? [["eq", { mirror: true }]]
       : [[["field", { mode: "wave", shape: "disc" }]], [["eq", {}]], [["orbit", { n: 2 }], ["field", { mode: "shimmer", shape: "square", spacing: 70, size: 0.3 }]],
          [["field", { mode: "ripple", shape: "disc", spacing: 60 }]], [["eq", { mirror: true, n: 18 }]], [["field", { mode: "wave", shape: "bar", spacing: 48, amp: 24 }]],
          [["orbit", { n: 3, radius: 60 }]], [["field", { mode: "shimmer", shape: "disc", spacing: 44, size: 0.3 }], ["orbit", { n: 1, radius: 90 }]],
@@ -375,7 +481,50 @@ function style(level, o) {
       out.push(T.alpha(s.x1 - xOfT(P), band, 0, P));
     }
   }
+  // ---- crystal: the level builds itself ahead and falls away behind (Evgeni 2026-12-12: "sometimes we can make the level move
+  // ( somehow appearing stuff, or dissapearing )"). In every other calm section the drawn structures and hazards come in chunk
+  // by chunk (8 columns) from below or above as they enter the view's right edge, settled ~340 units (1.1 s at 1x) before the
+  // player, and sink away once the player is past. Only the DRAWING moves: the hitboxes never move (GD's blocks are hidden).
+  let nRev = 0;
+  if (crystal && o.reveal !== false) {
+    const STRUCT = new Set([CH.BLOCK, CH.INNER, CH.EDGE, CH.LINE, CH.GLINE, CH.DOT, CH.SHINE, CH.HAZ, CH.INL, CH.CORE, CH.HGLOW]);
+    const DRAW = new Set([211, 693, 1764, 497]), CHUNK = 240, AHEAD = 480, IN = 0.45;
+    const pick = secs.filter(s => s.i % 2 === 1 && !s.drop && tOfX(s.x1) - tOfX(s.x0) >= 4);
+    for (const [n, s] of pick.entries()) {
+      const dir = n % 2 ? 1 : -1, chunks = new Map();
+      for (const q of out) { if (!DRAW.has(q.id) || !q.props || !STRUCT.has(+q.props[21]) || q.x < s.x0 || q.x >= s.x1) continue;
+        const k = Math.floor((q.x - s.x0) / CHUNK); if (!chunks.has(k)) chunks.set(k, grp());
+        q.props[57] = (q.props[57] ? q.props[57] + "." : "") + chunks.get(k); }
+      for (const [k, gC] of chunks) { const cx0 = s.x0 + k * CHUNK, cx1 = cx0 + CHUNK, dy = dir * (60 + (k % 3) * 20);
+        out.push(T.move(0, gC, 0, dy, 0), K.alpha(0, gC, 0, 0),
+          T.move(Math.max(1, cx0 - AHEAD), gC, 0, -dy, IN, 3), T.alpha(Math.max(1, cx0 - AHEAD), gC, 1, IN * 0.8),
+          T.move(cx1 + 60, gC, 0, -dir * 150, 0.7, 2), T.alpha(cx1 + 60, gC, 0, 0.6)); nRev++; }
+    }
+    notes.push(`crystal: shine sweep in ${SHIM} bands, hazard glow twinkle; level build-in / fall-away: ${nRev} chunks in ${pick.length} sections`);
+  }
+  // ---- crystal: OUR floor instead of GD's ground (Evgeni 2026-12-12: "why do we have this ugly ground on the bottom, this
+  // default thing is really meh"): GD's ground and middleground hidden (options 2899 161 / 195, confirmed in GD; the ground
+  // still holds the player) and a floor drawn like the structures -- the inner shade, a lit top line with its glow, facets
+  // that take part in the shine sweep. Pieces of 8 columns (GD draws an object by its centre's section).
+  if (crystal && o.floor !== false) {
+    out.push(T.hideGameUI(-2, { 532: "0" }));
+    let nF = 0;
+    for (let x = -600; x < endX + 600; x += 240) {
+      const [vb] = camAt(Math.max(0, x)); if (vb > 40 && camAt(Math.max(0, x + 240))[0] > 40) continue;   // never in view
+      out.push(K.obj(211, x + 120, -165, { ch: CH.INNER, z: "T1", zo: 2, sx: 8.04, sy: 11 }),
+        K.obj(211, x + 120, -1.4, { ch: CH.EDGE, z: "T1", zo: 5, sx: 8.04, sy: 0.1 }), K.obj(211, x + 120, -6.2, { ch: CH.LINE, z: "T1", zo: 5, sx: 8.04, sy: 0.08 }),
+        K.obj(211, x + 120, -10.6, { ch: CH.IN2, z: "T1", zo: 5, sx: 8.04, sy: 0.067 }), K.obj(211, x + 120, -14.8, { ch: CH.IN3, z: "T1", zo: 5, sx: 8.04, sy: 0.053 }),
+        K.obj(1293, x + 120, 9, { ch: CH.GLINE, z: "B1", zo: 9, sx: 16.08, sy: 0.6 }));
+      for (let c = 0; c < 8; c += 3) out.push(K.obj(211, x + c * 30 + 15 + (x / 240 % 2 ? 30 : 0), -40, { ch: CH.SHINE, z: "T1", zo: 3, sx: 1.25, sy: 0.08, rot: -45, groups: [shim[Math.floor((x / 30 + c) / 2) % SHIM]] }));
+      nF++;
+    }
+    notes.push(`floor: GD's ground hidden, ${nF} floor pieces of our own`);
+    // ---- the rainbow made clear (tools/rainbowfx.js): a HUD rainbow in the top right lit by section, and an arch at each change
+    const RBX = require("./rainbowfx.js"), rctx = { secs, xOfT, tOfX, camAt, grp, beats: o.beats || [], period: o.period, endX, T, K };
+    for (const f of [RBX.hud, RBX.arch]) { const r = f(rctx); out.push(...r.objects); notes.push(...r.notes); }
+  }
   notes.push(`patterns: ${nPat} shapes over ${secs.length} sections; ${nBreath} colour breaths; groups ${G0}-${g - 1}`);
+  if (g > 4999) throw new Error("minimal: groups past 4999 (" + g + "): the style's range is 4001-4999");
   return { objects: out, header, notes };
 }
 
@@ -419,7 +568,7 @@ if (require.main === module) {
   let first = grid ? (grid.t0 - (spec.offset || 0)) : 0; while (first < 0) first += period; while (first - period >= 0) first -= period; const beats = [];
   for (let t = first; t < p.length / TPS; t += period) if (t >= 0) beats.push(t);
   const r = style(level, { GD, path: p, cam, hue: +(opt("--hue") || 265), shapes: opt("--shapes") || "orbs", seed: +(opt("--seed") || 7),
-    sections: sectionsOf(spec), beats, period, tOfX, xOfT, playful: a.includes("--playful"), env: envFor(spec),
+    sections: sectionsOf(spec), beats, period, tOfX, xOfT, playful: a.includes("--playful"), crystal: !a.includes("--no-crystal"), reveal: !a.includes("--no-reveal"), env: envFor(spec),
     hueOf: opt("--looks") ? (s => { const m = Object.fromEntries(opt("--looks").split(",").map(kv => kv.split("="))); return m[s.kind] != null ? +m[s.kind] : null; }) : null,
     hazards: !a.includes("--no-hazards"), outline: !a.includes("--no-outline") });
   level.objects.push(...r.objects); level.header = r.header;
