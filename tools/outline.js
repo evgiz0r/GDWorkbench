@@ -75,28 +75,59 @@ function inlines(lps, depths, opts = {}) {
       e.thick = 999; if (!opts.solid) continue;
       for (const f of [0.5]) { const px = e.a[0] + (e.b[0] - e.a[0]) * f, py = e.a[1] + (e.b[1] - e.a[1]) * f; let t = 0.5;
         while (t < 120 && opts.solid((px + e.n[0] * t) / S, (py + e.n[1] * t) / S)) t += 1; e.thick = Math.min(e.thick, t); } }
-    const N = E.length;
-    for (const [d, th, tag] of depths) {
-      // one depth runs round the WHOLE loop or not at all: a loop too thin anywhere for it (a 1-cell lip, a lone slope)
-      // drops that depth everywhere, so no inline ever stops at a neck (Evgeni: "consistent ... uninterupted")
-      if (E.some(e => !e.skip && e.thick < 2 * d + 2)) continue;
-      const off = e => e.skip ? (opts.skipOff ? opts.skipOff(d) : 0) : d;
-      // corner between edge i-1 and i: the two offset lines meet
-      const corner = i => { const p = E[(i - 1 + N) % N], q = E[i], dp = off(p), dq = off(q);
-        const P = [p.a[0] + p.n[0] * dp, p.a[1] + p.n[1] * dp], Q = [q.a[0] + q.n[0] * dq, q.a[1] + q.n[1] * dq];
-        const den = p.u[0] * q.u[1] - p.u[1] * q.u[0]; if (Math.abs(den) < 1e-9) return [Q, 0];
-        const t = ((Q[0] - P[0]) * q.u[1] - (Q[1] - P[1]) * q.u[0]) / den;
-        return [[P[0] + p.u[0] * t, P[1] + p.u[1] * t], Math.acos(Math.max(-1, Math.min(1, p.u[0] * q.u[0] + p.u[1] * q.u[1])))]; };
-      const C = E.map((_, i) => corner(i));
-      const segs = []; let folded = false;
-      E.forEach((e, i) => { if (e.skip) return;
-        const [A, ta] = C[i], [B, tb] = C[(i + 1) % N];
-        const len = (B[0] - A[0]) * e.u[0] + (B[1] - A[1]) * e.u[1]; if (len < 2) { folded = true; return; }   // folded away (a thin piece)
-        const ea = th / 2 * Math.tan(ta / 2), eb = th / 2 * Math.tan(tb / 2), L2 = len + ea + eb, sh = (eb - ea) / 2;
-        segs.push({ x: (A[0] + B[0]) / 2 + e.u[0] * sh, y: (A[1] + B[1]) / 2 + e.u[1] * sh, len: L2, th,
-          rot: +(-Math.atan2(e.u[1], e.u[0]) * 180 / Math.PI).toFixed(3), tag, edge: e }); });
-      if (!folded) res.push(...segs);
-    }
+    const N = E.length, mod = i => ((i % N) + N) % N;
+    const off = (e, d) => e.skip ? (opts.skipOff ? opts.skipOff(d) : 0) : d;
+    // where edge p's line at depth dp meets edge q's line at depth dq, and the turn between them
+    const meet = (p, dp, q, dq) => { const P = [p.a[0] + p.n[0] * dp, p.a[1] + p.n[1] * dp], Q = [q.a[0] + q.n[0] * dq, q.a[1] + q.n[1] * dq];
+      const den = p.u[0] * q.u[1] - p.u[1] * q.u[0]; if (Math.abs(den) < 1e-9) return [Q, 0, 0];
+      const t = ((Q[0] - P[0]) * q.u[1] - (Q[1] - P[1]) * q.u[0]) / den;
+      return [[P[0] + p.u[0] * t, P[1] + p.u[1] * t], Math.acos(Math.max(-1, Math.min(1, p.u[0] * q.u[0] + p.u[1] * q.u[1]))), den]; };
+    const seg = (A, B, e, ea, eb, th, tag) => { const len = (B[0] - A[0]) * e.u[0] + (B[1] - A[1]) * e.u[1];
+      const L2 = len + ea + eb, sh = (eb - ea) / 2;
+      return { x: (A[0] + B[0]) / 2 + e.u[0] * sh, y: (A[1] + B[1]) / 2 + e.u[1] * sh, len: L2, th, rot: +(-Math.atan2(e.u[1], e.u[0]) * 180 / Math.PI).toFixed(3), tag, edge: e, raw: len }; };
+    const bar = (A, B, th, tag) => { const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy);   // a short connector, ends padded
+      return { x: (A[0] + B[0]) / 2, y: (A[1] + B[1]) / 2, len: L + th, th, rot: +(-Math.atan2(dy, dx) * 180 / Math.PI).toFixed(3), tag, raw: L }; };
+    const fits = depths.map(([d]) => E.map(e => e.skip || e.thick >= 2 * d + 2));
+    depths.forEach(([d, th, tag], k) => {
+      const ok = fits[k];
+      // a depth runs round the whole loop when it fits everywhere. Where the structure is too thin for it (a 1-cell lip),
+      // it stops -- but never as a loose end: it turns into the next shallower line there (the nested frames merge, as
+      // a frame inside a frame does at a narrow neck). So the top of a structure keeps its inlines even when some far part
+      // of it is thin (Evgeni 2026-12-12 on v7: "The top lines ... miss some of the lines the bottom has").
+      const outer = i => { for (let j = k - 1; j >= 0; j--) if (fits[j][i]) return depths[j][0]; return 0; };   // the next shallower depth drawn on edge i
+      if (ok.every(Boolean)) {
+        const C = E.map((_, i) => meet(E[mod(i - 1)], off(E[mod(i - 1)], d), E[i], off(E[i], d)));
+        const segs = []; let folded = false;
+        E.forEach((e, i) => { if (e.skip) return; const [A, ta] = C[i], [B, tb] = C[mod(i + 1)];
+          const g = seg(A, B, e, th / 2 * Math.tan(ta / 2), th / 2 * Math.tan(tb / 2), th, tag); if (g.raw < 2) folded = true; segs.push(g); });
+        if (!folded) res.push(...segs);
+        return; }
+      if (!ok.some(Boolean)) return;
+      // runs of edges the depth fits, each closed onto the shallower line at both ends
+      const s0 = ok.findIndex(v => !v);
+      for (let i = 1; i <= N; i++) { const a = mod(s0 + i); if (!ok[a] || ok[mod(a - 1)]) continue;
+        let b = a; while (ok[mod(b + 1)] && mod(b + 1) !== a) b = mod(b + 1);
+        const run = []; for (let j = a; ; j = mod(j + 1)) { run.push(j); if (j === b) break; }
+        if (run.every(j => E[j].skip)) continue;
+        const segs = [], extra = []; let folded = false;
+        const endAt = (j, side) => {   // side -1: the run's start (edge j-1 outside), +1: its end (edge j+1 outside)
+          const p = side < 0 ? E[mod(j - 1)] : E[mod(j + 1)], q = E[j], dp = outer(side < 0 ? mod(j - 1) : mod(j + 1));
+          const [X, t, den] = side < 0 ? meet(p, off(p, dp), q, off(q, d)) : meet(q, off(q, d), p, off(p, dp));
+          const convex = side < 0 ? den > 1e-9 : den > 1e-9;
+          if (convex) return [X, th / 2 * Math.tan(t / 2) + th / 2];
+          // a concave turn (or straight on): the deep line stops where the shallower corner is, and a short bar joins them
+          const [Y] = side < 0 ? meet(p, off(p, dp), q, off(q, dp)) : meet(q, off(q, dp), p, off(p, dp));
+          const Z = [Y[0] + q.n[0] * (off(q, d) - off(q, dp)), Y[1] + q.n[1] * (off(q, d) - off(q, dp))];
+          if (dp < d - 0.5) extra.push(bar(Y, Z, th, tag));
+          return [Z, th / 2]; };
+        run.forEach((j, n) => { const e = E[j]; if (e.skip) return;
+          const [A, ea] = n === 0 ? endAt(j, -1) : (r => [r[0], th / 2 * Math.tan(r[1] / 2)])(meet(E[mod(j - 1)], off(E[mod(j - 1)], d), e, off(e, d)));
+          const [B, eb] = n === run.length - 1 ? endAt(j, 1) : (r => [r[0], th / 2 * Math.tan(r[1] / 2)])(meet(e, off(e, d), E[mod(j + 1)], off(E[mod(j + 1)], d)));
+          const g = seg(A, B, e, ea, eb, th, tag); if (g.raw < 2) folded = true; segs.push(g); });
+        const total = segs.reduce((t, g) => t + g.raw, 0);
+        if (!folded && total >= 45) res.push(...segs, ...extra);
+      }
+    });
   }
   return res;
 }
@@ -131,7 +162,7 @@ function check(level, GD, opts = {}) {
   for (const l of tested) for (const sg of [-1, 1]) {
     const ex = l.x + sg * l.u[0] * l.L / 2, ey = l.y + sg * l.u[1] * l.L / 2;
     const near = grid.get(Math.floor(ex / G) + "," + Math.floor(ey / G)) || [];
-    const ok = near.some(m => m !== l && m.ch === l.ch && [0, 0.75, 1.5].some(t => inside(m, ex + sg * l.u[0] * t, ey + sg * l.u[1] * t, Math.max(0.4, l.T * 0.6))));
+    const ok = near.some(m => m !== l && [0, 0.75, 1.5].some(t => inside(m, ex + sg * l.u[0] * t, ey + sg * l.u[1] * t, Math.max(0.4, l.T * 0.6))));
     if (!ok) gaps.push({ x: +ex.toFixed(0), y: +ey.toFixed(0), ch: l.ch }); }
   return { lines: tested.length, outlined: tested.length > 20, gaps };
 }

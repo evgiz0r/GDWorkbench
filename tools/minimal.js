@@ -336,7 +336,11 @@ function style(level, o) {
       if (ay === by) { const inw = bx > ax ? 1 : -1, bl = Math.abs(bx - ax) / 15;
         out.push(K.obj(1293, (ax + bx) / 2, ay - inw * 3.5, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.23, flipY: inw > 0 })); }
       else if (ax === bx) { const inw = by < ay ? 1 : -1, bl = Math.abs(by - ay) / 15;
-        out.push(K.obj(1293, ax - inw * 3.5, (ay + by) / 2, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.23, rot: inw > 0 ? 90 : -90 })); } }
+        out.push(K.obj(1293, ax - inw * 3.5, (ay + by) / 2, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.23, rot: inw > 0 ? 90 : -90 })); }
+      else {   // slopes glow too, the same bloom along the diagonal (Evgeni 2026-12-12: "the slopes dont have that glow line")
+        const L = Math.hypot(bx - ax, by - ay), ox = (by - ay) / L, oy = -(bx - ax) / L;   // outward = right of the CCW edge
+        out.push(K.obj(1293, (ax + bx) / 2 + ox * 3.5, (ay + by) / 2 + oy * 3.5, { ch: CH.GLINE, z: "B1", zo: 9, sx: +(L / 15).toFixed(3), sy: 0.23,
+          rot: +(-Math.atan2(-ox, oy) * 180 / Math.PI).toFixed(2) })); } }
     // a jewel in big structures: a lit diamond with a dark heart and a white point, on a sparse grid, in the shine sweep
     for (const k of at) { const [c, r] = k.split(",").map(Number); if ((c % 5 + 5) % 5 || (r % 4 + 4) % 4 !== 1) continue;
       if (![-2, -1, 0, 1, 2].every(dx => [-2, -1, 0, 1, 2].every(dy => has(c + dx, r + dy)))) continue;
