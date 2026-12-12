@@ -108,6 +108,11 @@ v11 probe run (laptop, cleared, 70 s): jumps and marks read right, but in GD dec
 3-5x tall, poking out of their windows) and the dream deco stayed white until the jump (its colour set only then). His verdict:
 "very messy ... the whole screen is just one big mess": 3-4 nested frames at once is the mess. Offered: full-screen dreams with a
 zoom dive (recommended), two layers only, or clean up v11.
+His pick: keep the nesting ("the point is to show the power of AI in GD"), and make it work by design, not by patching.
+v11.2: every dream object goes through one emit: its size read as GD reads it (128 / 129 replace 32; lib/look.js now draws it
+that way too, as lib/art.js and the hitboxes already did), its clip width from its real extent, and an object reaching out of
+its window's height stops the build. A frozen dream's look and the frame style are one switch each: `--frozen dim | grey | dark`,
+`--border cloud | line` (sheet /mnt/project-files/recursion/dream_looks.png).
 
 ## Lab v10 (12-13): dreams close by group alpha too
 

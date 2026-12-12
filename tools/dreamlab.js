@@ -27,7 +27,7 @@
 "use strict";
 const path = require("path");
 const { GD, readGdlvl, writeGdlvl } = require("./io.js");
-const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "levels/lab/gdlm_dream_lab.gdlvl"), NAME = "GDLM dream lab";
+const ROOT = path.join(__dirname, ".."), OUT = path.resolve(ROOT, (process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : "levels/lab/gdlm_dream_lab.gdlvl")), NAME = "GDLM dream lab";
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
 const S = +arg("s", 0.58), Z = +arg("zoom", 0.6), FZ = +arg("fz", 0.2), SEED = +arg("seed", 1);
 const D = 3;                                               // dreams deep
@@ -52,7 +52,12 @@ const CH = { real: 800, obj: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + 
   av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, ghost: 880, eyes: 881, gem: 882, glow: 883, burst: 884, deco: 890, dec: k => 851 + k, markIn: 856, markOut: 857 };
 const DEC = [[75, 150, 225], [160, 80, 110], [35, 45, 110], [50, 5, 15]];   // v11.1: close to each sky, quiet   // each dream's own deco: between its sky and its blocks
 const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n, win: k => 90 + k, pc: k => 100 + k };   // pc: a dream's blocks + marks (fade while it is frozen)
-const DIMF = 0.55, dimN = (c, n) => { for (let i = 0; i < n; i++) c = c.map(v => Math.round(v * DIMF + 10)); return c; };
+// v11.2: how a frozen dream looks, one switch (--frozen dim | grey | dark), n = how many dreams deeper you are
+const FROZEN = arg("frozen", "dim"), BORDER = arg("border", "cloud");
+const DIMF = 0.55, dimN = (c, n) => { if (!n) return c;
+  if (FROZEN === "grey") { const l = (c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15) * Math.pow(0.7, n - 1) * 0.8; return [l, l, l * 1.05].map(Math.round); }
+  if (FROZEN === "dark") { const t = Math.pow(0.3, n); return c.map((v, i) => Math.round([14, 12, 24][i] + (v - [14, 12, 24][i]) * t)); }
+  for (let i = 0; i < n; i++) c = c.map(v => Math.round(v * DIMF + 10)); return c; };
 const mapK = (k, u, v, P = PR) => { const s = Math.pow(S, k); return [P + (u - P) * s, PY + (v - PY) * s]; };
 const FK = k => Math.pow(S, -FZ * k);                      // the camera's zoom toward the nest at depth k
 const smooth = u => u * u * (3 - 2 * u);
@@ -192,7 +197,10 @@ function build() {
     const s = Math.pow(S, k), [x0, y0] = mapK(k, 0, 0), [x1, y1] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = G.frame + lg(k) + "." + G.win(k);
     objs.push(bar(wx(x0), wy(y0), wx(x1), wy(y1), CH.plate(k), gs, 10 * k + 1));
     objs.push(bar(wx(x0), wy(y0), wx(x1), wy(gy1), CH.gnd(k), gs, 10 * k + 2));
-    for (const [u, v, sc] of PF) { const [p, q] = mapK(k, u, v); objs.push(o(497, wx(p), wy(q), { 32: r2(sc * s), 21: String(CH.border(k)), 57: gs, 24: "-3", 25: String(10 * k + 6) })); }
+    if (BORDER === "line") { const t = 5;                  // a thin frame line round the window
+      for (const [a0, b0, a1, b1] of [[x0 - t, y0 - t, x1 + t, y0], [x0 - t, y1, x1 + t, y1 + t], [x0 - t, y0, x0, y1], [x1, y0, x1 + t, y1]])
+        objs.push(bar(wx(a0), wy(b0), wx(a1), wy(b1), CH.border(k), gs, 10 * k + 6)); }
+    else for (const [u, v, sc] of PF) { const [p, q] = mapK(k, u, v); objs.push(o(497, wx(p), wy(q), { 32: r2(sc * s), 21: String(CH.border(k)), 57: gs, 24: "-3", 25: String(10 * k + 6) })); }
   }
   // the avatar of dream k: your cube (icon 1: lime face, cyan inner square, black lines) at its dream's size; the real player
   // plays dream 0 itself, the avatar takes over in the air of the first jump in
@@ -216,22 +224,35 @@ function build() {
     for (const sc of sceneOf(k, t0 * V1, t1 * V1 + W, RS)) shown.push({ k, X: sc.x - eOf(k, sc.x), y: sc.y, deco: true, hw: sc.hw,
       parts: sc.parts.map(([id, dx, dy, z, p]) => [id, dx, dy, z, Object.assign({ 21: String(CH.dec(k)), 24: "-3", 25: String(k ? 10 * k + 3 : -12) }, p)]) });
   }
+  // v11.2, by design: one emit per object. Every object's size is read as GD reads it (128 / 129 replace 32), its clip
+  // half-width comes from its real extent, and an object of dream k that reaches out of window k's height stops the build.
+  const ext = (id, p) => { const has = z => p[z] != null && p[z] !== "", sc = has(32) ? +p[32] : 1, sx = has(128) ? +p[128] : sc, sy = has(129) ? +p[129] : sc;
+    const t = (+p[6] || 0) * Math.PI / 180, w = 15 * sx, h = 15 * sy; return [Math.abs(w * Math.cos(t)) + Math.abs(h * Math.sin(t)), Math.abs(w * Math.sin(t)) + Math.abs(h * Math.cos(t))]; };
+  const winRect = k => { const [x0, y0] = mapK(k, 0, 0), [x1, y1] = mapK(k, W, H); return [wx(x0), wy(y0), wx(x1), wy(y1)]; };
+  const outside = [];
   for (const q of shown) {
-    const s = Math.pow(S, q.k), [u, v] = mapK(q.k, q.X - camL0, q.y - CAMB);
+    const s = Math.pow(S, q.k), [u, v] = mapK(q.k, q.X - camL0, q.y - CAMB), em = [];
     let groups = String(G.copy(q.k)) + lg(q.k) + (q.k ? "." + G.win(q.k) : "") + (q.pc ? "." + G.pc(q.k) : "");
-    if (q.k > 0) { const g = G.clip(nClip++); groups += "." + g; clips.push({ g, k: q.k, X: q.X, hw: q.hw || (q.gem ? 20 : 15) }); }
+    const gClip = q.k > 0 ? G.clip(nClip++) : 0; if (gClip) groups += "." + gClip;
     const base = { 32: r2(s), 21: String(CH.obj(q.k)), 121: "1", 57: groups };
-    if (q.parts) { for (const [id, dx, dy, sc, p] of q.parts) { const [pu, pv] = mapK(q.k, q.X + dx - camL0, q.y + dy - CAMB);
+    if (q.parts) for (const [id, dx, dy, sc, p] of q.parts) { const [pu, pv] = mapK(q.k, q.X + dx - camL0, q.y + dy - CAMB);
       const q2 = Object.assign({}, base, p, { 32: r2(s * sc) });
-      // v11.1: GD ignores the scale (32) once an object has scale x / y (128 / 129): fold it into them (v11 probe: towers 3-5x tall)
       if (p[128] || p[129]) { q2[128] = r2((+p[128] || 1) * s * sc); q2[129] = r2((+p[129] || 1) * s * sc); delete q2[32]; }
-      objs.push(o(id, wx(pu), wy(pv), q2)); } continue; }
-    if (!q.gem) { objs.push(o(q.id, wx(u), wy(v), base)); continue; }
-    const gsg = groups + "." + G.gem;
-    objs.push(o(497, wx(u), wy(v), { 32: r2(2.6 * s), 21: String(CH.glow), 57: gsg, 24: "3", 25: "300" }));
-    objs.push(o(211, wx(u), wy(v), { 32: r2(1.0 * s), 6: "45", 21: String(CH.gem), 57: gsg, 24: "3", 25: "301" }));
-    objs.push(o(211, wx(u), wy(v), { 32: r2(0.45 * s), 6: "45", 21: "1011", 57: gsg, 24: "3", 25: "302" }));
+      em.push(o(id, wx(pu), wy(pv), q2)); }
+    else if (!q.gem) em.push(o(q.id, wx(u), wy(v), base));
+    else { const gsg = groups + "." + G.gem;
+      em.push(o(497, wx(u), wy(v), { 32: r2(2.6 * s), 21: String(CH.glow), 57: gsg, 24: "3", 25: "300" }));
+      em.push(o(211, wx(u), wy(v), { 32: r2(1.0 * s), 6: "45", 21: String(CH.gem), 57: gsg, 24: "3", 25: "301" }));
+      em.push(o(211, wx(u), wy(v), { 32: r2(0.45 * s), 6: "45", 21: "1011", 57: gsg, 24: "3", 25: "302" })); }
+    if (gClip) {
+      const R_ = winRect(q.k); let hw = 0;
+      for (const e of em) { const [ex, ey] = ext(e.id, e.props); hw = Math.max(hw, Math.abs(e.x - wx(u)) + ex);
+        if (e.y - ey < R_[1] - 0.5 || e.y + ey > R_[3] + 0.5) outside.push(`dream ${q.k} id ${e.id} at x ${q.X | 0}: y ${(e.y - ey) | 0}..${(e.y + ey) | 0} outside ${R_[1] | 0}..${R_[3] | 0}`); }
+      clips.push({ g: gClip, k: q.k, X: q.X, hw: hw / s });
+    }
+    objs.push(...em);
   }
+  if (outside.length) throw new Error(`${outside.length} dream objects reach out of their window:\n  ` + outside.slice(0, 12).join("\n  "));
   const gspot = k => mapK(k, BACK - 110, 15 - CAMB + 60);
   for (let k = 0; k <= D; k++) { const [u, v] = gspot(k); objs.push(...ghost(k, u, v, 0.9 * Math.pow(S, k), wx, wy)); }
   const [bu, bv] = mapK(D, BACK, GY + 45 - CAMB), BURST = 10;
