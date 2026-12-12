@@ -1964,7 +1964,9 @@ is a spot where the sim, playing the game's own presses, matched GD up to that t
 - Deadlocked (2581): a yellow pad at a teleport portal's exit fired on the teleport tick in the sim, a tick later in GD.
   FIXED: no pad on the tick a 747 teleports (`GDLM_TPPAD=old`); the run then matches GD to its death (a wave into a slope,
   8 ticks apart). Probe logs: no attempt changes; committed routes: no new break.
-- Fingerdash (2089): the cube starts to fall at block ~90 in GD; the sim keeps it standing (vy 0) on a platform a move
-  trigger raised (no static block under it). Open, older than today.
+- Fingerdash (2089): the dash ends at the S block (1829) beside the gravity portal: touching it while dashing stops the dash
+  and spends the hold (GD clears m_jumpBuffered; a cube landing with the button still down does not jump). FIXED: 1829 is a
+  modifier now (`GDLM_SBLOCK=old` = scenery); both Fingerdash probe logs end where the game did. The dash lab showed no
+  portal ends a dash.
 Checked on every probe log (`tools/probeagree.js --all`, 672 attempts from the start): 169 -> 172 end where the game did
 (Clubstep, Back On Track, Clutterfunk), none lost.
