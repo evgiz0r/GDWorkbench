@@ -2029,3 +2029,15 @@ all 4 die, 3 of them further on, each a new rule (the sim then ends where GD did
   Fingerdash run; at 16620 the sim's later teleport meets a wall). Not in the sim: tools/probe.js play sends each press that
   teleports a grounded spider a tick later (`GDLM_SPIDERPLAY=0` = as planned).
 - Open: Fingerdash 19634, an upside-down cube jumping past a flipped slope's side is moved 6.1 down in one tick in GD.
+
+**Seventh GD replay (2026-12-13).** Deadlocked and Fingerdash re-solved on the sixth's rules: Deadlocked died 3595 (earlier than
+the sixth's 6832: a new route), Fingerdash 17253 (sixth: 19735). Rules:
+- The wave's head-on test with a slope reads the slope's own steepness (rise and direction), not two samples a unit apart:
+  within a unit of a 45-degree peak's high end the second sample was clamped to the end, the slope read as 0.3 and the
+  wave glided over the peak where GD kills it (Deadlocked 3595, 0.3 before the top; `GDLM_WAVESURF=old`). The log is now
+  exact to GD's death tick.
+- The mini wave meets a turned portal with a square of half 3 at 63.4 degrees: Deadlocked's cube + normal-size portal at
+  53 degrees, taken at log tick 848, fits half 2.95-5.35 turned (earlier half 2.85 missed it by a tick).
+- Sending spider-teleport presses a tick later (sixth replay) killed Fingerdash at 17253: the route's last teleport there
+  needs GD's early one. Playback sends every press as planned again (`GDLM_SPIDERPLAY=1` = the shift). Open: the sim should
+  teleport the spider on the tick GD does (a look-ahead at the next tick's press), so routes are planned with GD's timing.
