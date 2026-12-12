@@ -95,7 +95,11 @@ function judge(file, opt = {}) {
     return out.map(o => o.f); };
   const fly = secs.filter(s => FLY.has(s.mode) && s.dur >= 1.5);
   fly.forEach((s, i) => {
-    if (s.dur > FLYMAX) at((s.a + s.b) >> 1, "long corridor", `${s.mode} ${s.sp}: ${s.dur.toFixed(1)} s of one corridor (want ${FLYMAX} s or less per idea)`, s.a, s.b);
+    // a size or gravity portal inside the stretch starts a new idea (the wave's mini stretches, g093): the longest run without one
+    let ia = s.a, best = [s.a, s.a];
+    for (let k = s.a + 1; k <= s.b + 1; k++) if (k > s.b || !!p[k].mini !== !!p[k - 1].mini || Math.sign(p[k].grav || 1) !== Math.sign(p[k - 1].grav || 1)) { if (k - 1 - ia > best[1] - best[0]) best = [ia, k - 1]; ia = k; }
+    const idur = (best[1] - best[0]) / TPS;
+    if (idur > FLYMAX) at((best[0] + best[1]) >> 1, "long corridor", `${s.mode} ${s.sp}: ${idur.toFixed(1)} s of one corridor${idur < s.dur - 0.05 ? ` (of ${s.dur.toFixed(1)} s)` : ""} (want ${FLYMAX} s or less per idea)`, best[0], best[1]);
     s.sh = shape(s);
     for (let j = 0; j < i; j++) { const sim = similar(s.sh, fly[j].sh); if (sim >= SAME) { at((s.a + s.b) >> 1, "same corridor", `corridor shaped like the ${fly[j].mode} at ${tt(fly[j].a)} s (${Math.round(sim * 100)}% alike)`, s.a, s.b); break; } }
   });

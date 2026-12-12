@@ -1,0 +1,105 @@
+{
+ "lab": "gdlm_104_layout_lab",
+ "level": "GDLM 104 layout lab",
+ "run": "20261205-0101",
+ "attempts": [
+  {
+   "file": "1796432492460_GDLM_104_layout_lab_0.jsonl",
+   "level": "GDLM 104 layout lab",
+   "wall": "2026-12-05T01:01:32.460Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2729,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 2729,
+    "x": 13781.4,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1796432506383_GDLM_104_layout_lab_1.jsonl",
+   "level": "GDLM 104 layout lab",
+   "wall": "2026-12-05T01:01:46.383Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2729,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 2729,
+    "x": 13781.4,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1796432518833_GDLM_104_layout_lab_2.jsonl",
+   "level": "GDLM 104 layout lab",
+   "wall": "2026-12-05T01:01:58.833Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 4164,
+   "presses": 0,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1796432558444_GDLM_104_layout_lab_0.jsonl",
+   "level": "GDLM 104 layout lab",
+   "wall": "2026-12-05T01:02:38.444Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2729,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 2729,
+    "x": 13781.4,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1796432572367_GDLM_104_layout_lab_1.jsonl",
+   "level": "GDLM 104 layout lab",
+   "wall": "2026-12-05T01:02:52.367Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2729,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 2729,
+    "x": 13781.4,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1796432584826_GDLM_104_layout_lab_2.jsonl",
+   "level": "GDLM 104 layout lab",
+   "wall": "2026-12-05T01:03:04.826Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 4160,
+   "presses": 0,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_104_layout_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM 104 layout lab: 1796432492460_GDLM_104_layout_lab_0.jsonl, 2729 ticks, death",
+   " 1 attempt 1: no ticks (the run ended before it?)",
+   " 2 attempt 2: no ticks (the run ended before it?)",
+   " 3 attempt 3: no ticks (the run ended before it?)",
+   "3 of 3 stations differ"
+  ]
+ }
+}

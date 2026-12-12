@@ -137,6 +137,8 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - [ ] **No corridor twice, none too long** (same review: "way too long corridor", "again same corridor", "same corridor
   x3"): a fly part is a few short ideas (gates, open stretch, a narrowing, a wall to follow), each 2-4 s; never the same
   corridor recipe twice in a level, even in another mode.
+  A wave of 6 s+ (hard up) gets a mini stretch planned inside (sectiongen wavePlan miniSpan); judge.js "long corridor"
+  counts a run between mini / gravity changes (2026-12-12).
 - [ ] **A long stretch gets a new idea halfway** ("bit too long without variety"): nothing runs over ~4 s with one kind
   of obstacle; the official levels add a twist (a new hazard, a height change, an orb) every few seconds.
 - [ ] **A jump must not do an orb's job** (Evgeni 2026-12-09, robot layout: "easily skippable with a jump"): a walk-off orb's landing is out of reach of any jump from the platform (robot: any hold) -- tools/stepgen.js shapeOrb blocks it (saw, or hanging spikes over the platform's end) or picks another landing. Not caught by a tool on built levels yet (orbneed.js drops presses, it does not swap the orb click for a jump).
@@ -1049,3 +1051,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - A tower's flying stretches have no lazy slide: band edges solid per stretch, slides.js on the planned route (tools/towerseal.js, towerlab seal step).
 - [ ] **A reveal or a guide ahead of the player happens inside the view** (GDLM 112 drawer lab, GD run 1 2026-12-09: the helper rode 1.4 s ahead and every chunk was drawn there, off screen; GD's view shows ~1.1 s ahead at 1x, zoom 1): `tools/drawerlab.js --check` warns past `SEEN_LEAD` 0.95 s, `tools/drawervs.js` measures it in a probe run. Not caught by a tool yet for other levels: a general "is this effect on screen when it fires" check.
 - A guide figure riding ahead of the player keeps off the play blocks (GDLM 112 GD run 2, 2026-12-10: Scrawl's helper sat in front of a slope structure). Not caught by a tool yet.
+- [ ] **A follower is never a solid on the player's path**: an advanced follow (3016, 138 = 1) puts its group ON the player at once (GD, 2026-12-12: a solid follower crushed the cube). Not caught by a tool yet.

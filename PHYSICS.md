@@ -1055,6 +1055,20 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   vy < -4, a guess inside GDLM 67's band (~-6 dies, ~-1.7 lives; section "Upside-down cube and the ground")
   (`GDLM_FLIP_GROUND=old`).
 
+## Options 165 (player controls) and the outline spikes (2026-12-12, measured; GDLM options lab)
+
+- **Options trigger 2899, key 165**: 1 = player 1's button does nothing (a press there does not jump), -1 = back on (the next
+  press jumps as normal). A button pressed while off and still held when -1 fires counts as a press that tick (the game left
+  the ground at log tick 1539, the sim a tick later: the trigger acts from the next step). Key 199 left player 1 alone. IN the
+  sim (lib/physics.js kind "options"; `GDLM_OPT165=0` = off); `tests/options165.js` replays the game's presses. Other 2899
+  keys (161 hide ground, 195, 532, 573-575 ...) are not modelled; 165 came before 8 of the first 11 rated-ladder stops.
+- **Outline spikes 3034-3037** (gdh_spike_01..04, GD 2.2): hazards (they were decoration). 3037 killed at x 2518.6, one tick
+  before a 2-wide box would: width 2.8-5.4, now 4; the others' boxes are still scaled guesses (sure: false).
+- **Advanced follow 3016 and keyframes 3032 / 3033** (GDLM follow keyframe lab, same day, NOT modelled): with bare keys a
+  3016 {51, 138: 1} puts its group ON the player at once and keeps it there (a solid follower crushes the player);
+  {51, 71: leader} puts it on the leader and moves with it; a 3033 moves its group by the keyframe path relative to the first
+  key, 1 s a segment (key 10), x even, y a smooth curve through the middle key. LABS.md has the next lab.
+
 ## A dead hold: a press a ball used up is no hold (2026-12-03, measured; the demon ladder)
 
 GD keeps the held button as m_jumpBuffered (+0x98d). Only a press sets it; a ball's tap, a spider's teleport, a ring taken as

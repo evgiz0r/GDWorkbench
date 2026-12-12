@@ -1,0 +1,45 @@
+{
+ "lab": "gdlm_options_lab",
+ "level": "GDLM options lab",
+ "run": "20261212-0758",
+ "attempts": [
+  {
+   "file": "1797062288174_GDLM_options_lab_0.jsonl",
+   "level": "GDLM options lab",
+   "wall": "2026-12-12T07:58:08.174Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 1941,
+   "presses": 10,
+   "result": "death",
+   "death": {
+    "tick": 1941,
+    "x": 2518.6,
+    "y": 15,
+    "obj": 3037
+   }
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_options_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM options lab: 1797062288174_GDLM_options_lab_0.jsonl, 1941 ticks, death",
+   " 1 undefined: no ticks (the run ended before it?)",
+   " 2 undefined: no ticks (the run ended before it?)",
+   " 3 undefined: no ticks (the run ended before it?)",
+   " 4 undefined: no ticks (the run ended before it?)",
+   " 5 undefined: no ticks (the run ended before it?)",
+   "5 of 5 stations differ"
+  ]
+ },
+ "findings": [
+  "options 2899 key 165 = 1: the press at block 27 (log tick 624) did not jump (rise 0); after 165 = -1 the press at block 35 jumped (rise 63.8)",
+  "options 199 = 1 / -1: both presses jumped as normal (rise 63.8): 199 does nothing to player 1",
+  "165 on, button pressed at block 64 and held across 165 = -1 at col 66: the cube left the ground at log tick 1539 (x 1996.7), the tick controls came back",
+  "outline spike 3037 (10-unit sprite) on the floor kills: death at x 2518.6 on the object at (2535,105); a 2-wide box would hit a tick later, so its width is 2.8-5.4 (sim now 4)",
+  "3034 not reached (the run died on 3037 first)",
+  "modelled: lib/physics.js options kind (165), lib/objects.js 3037 w 4; tests/options165.js replays the game presses and matches"
+ ]
+}
