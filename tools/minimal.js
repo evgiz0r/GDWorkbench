@@ -184,13 +184,17 @@ function style(level, o) {
   const pal0 = palette(secs[0].hue, secs[0].lift);
   const defs = {}; for (const [c, rgb] of Object.entries(pal0)) defs[c] = { rgb, blend: !!BLEND[c], opacity: OP[c] ?? 1 };
   if (crystal) Object.assign(defs, require("./rainbowfx.js").header());
-  const NWAVE = 8, WBAND = 120, waveCh = x => CH.WAVE0 + ((Math.floor(x / WBAND) % NWAVE) + NWAVE) % NWAVE;
+  const FLOOR_UNION = crystal && o.floor !== false;   // (the floor traced with the structures: the neon pass below)
+  const PWAVE0 = 897, NPW = 8, pwCh = x => PWAVE0 + ((Math.floor(x / 120) % NPW) + NPW) % NPW;   // the pattern's gradient channels 897-904 (4-block bands)
+  const NWAVE = 16, WBAND = 60, waveCh = x => CH.WAVE0 + ((Math.floor(x / WBAND) % NWAVE) + NWAVE) % NWAVE;
   if (crystal) for (let k = 0; k < NWAVE; k++) defs[CH.WAVE0 + k] = Object.assign({}, defs[CH.LINE]);
+  const patRest = h => hsv(h, 0.7, 0.5), patHot = h => hsv(h + 15, 0.4, 1);   // the pattern's own tone at rest and as the wave passes
+  if (crystal) for (let k = 0; k < NPW; k++) defs[PWAVE0 + k] = { rgb: patRest(secs[0].hue), blend: false, opacity: 1 };
   const header = K.channels(level.header, defs);
   for (const s of secs.slice(1)) {   // the new hue fades in over a beat just before the section, so it lands on its first beat
     const P = palette(s.hue, s.lift), x = Math.max(0, s.x0 - xOfT(0.4));
     for (const [c, rgb] of Object.entries(P)) out.push(K.colour(x, +c, rgb, 0.4, OP[c] ?? 1));
-    if (crystal) for (let k = 0; k < NWAVE; k++) out.push(K.colour(x, CH.WAVE0 + k, P[CH.LINE], 0.4, OP[CH.LINE] ?? 1));
+    if (crystal) for (let k = 0; k < NWAVE; k++) out.push(K.colour(x, CH.WAVE0 + k, P[CH.LINE], 0.4, OP[CH.LINE] ?? 1), ...(k < NPW ? [K.colour(x, PWAVE0 + k, patRest(s.hue), 0.4, 1)] : []));
     // the switch PULSES (Evgeni 2026-12-12: "On every switch, there is some effect ( small pulse maybe ) that switches the color"):
     // the structures' inlines flash white on the section's first beat and settle into the new hue
     if (crystal && s.x0 > 0) { const t0 = tOfX(s.x0);
@@ -263,21 +267,24 @@ function style(level, o) {
   // honeycomb and the stars), no random jitter, each motif ~0.8 of a block and lit brighter at rest. tools/patcheck.js checks it.
   const even = v => ((v % 2) + 2) % 2 === 0;
   const worldCell = (c, r) => {
-    const x = c * 30 + 15, y = r * 30 + 15, w = worldOf(secAt(x));
-    const stag = w === "honeycomb" || w === "stars" || w === "embers";
+    const w = worldOf(secAt(c * 30 + 15)), stag = w === "honeycomb" || w === "stars" || w === "embers";
     if (!even(r) || (stag ? !even(c + (even(r / 2) ? 0 : 1)) : !even(c))) return;
-    const ph = Math.floor(c / 2) % SHIM;
-    const gs = [shim[(ph + SHIM) % SHIM]], o2 = (ch, z) => ({ ch, z: "T1", zo: z || 3, groups: gs });
+    worldAt(c * 30 + 15, r * 30 + 15); };
+  const worldAt = (x, y) => tileAt(Math.floor(x / 30), Math.floor(y / 30));
+  const tileAt = (c, r) => {
+    const x = c * 30 + 15, y = r * 30 + 15, w = worldOf(secAt(x)), ph = Math.floor(x / 60) % SHIM;
+    const gs = [shim[(ph + SHIM) % SHIM]], o2 = (ch, z) => ({ ch, z: "T1", zo: z || 3, groups: gs }), pw = pwCh(x);
     const add = (...a) => { out.push(...a); nDot += a.length; };
-    if (w === "crystal") add(K.obj(211, x, y, Object.assign({ sx: 0.8, sy: 0.8, rot: 45 }, o2(CH.SHINE))), K.obj(211, x, y, Object.assign({ sx: 0.45, sy: 0.45, rot: 45 }, o2(CH.INNER, 4))));
-    else if (w === "embers") add(K.obj(1764, x, y, Object.assign({ s: 1.5 }, o2(CH.DOT))), K.obj(1764, x, y, Object.assign({ s: 0.7 }, o2(CH.SHINE, 4))));
-    else if (w === "stripes") add(K.obj(211, x, y, Object.assign({ sx: 0.85, sy: 0.3, rot: 45 }, o2(CH.SHINE))));
-    else if (w === "honeycomb") add(K.obj(211, x, y, Object.assign({ s: 0.8, rot: 45 }, o2(CH.DOT))), K.obj(211, x, y, Object.assign({ s: 0.48, rot: 45 }, o2(CH.INNER, 4))));
-    else if (w === "circuit") add(K.obj(211, x, y, Object.assign({ sx: 0.8, sy: 0.16 }, o2(CH.SHINE))), K.obj(211, x, y, Object.assign({ sx: 0.16, sy: 0.8 }, o2(CH.SHINE))), K.obj(1764, x, y, Object.assign({ s: 0.9 }, o2(CH.DOT, 4))));
-    else if (w === "water") add(K.obj(211, x - 6, y, Object.assign({ sx: 0.5, sy: 0.2, rot: -25 }, o2(CH.SHINE))), K.obj(211, x + 6, y, Object.assign({ sx: 0.5, sy: 0.2, rot: 25 }, o2(CH.SHINE))));
-    else if (w === "stars") add(K.obj(211, x, y, Object.assign({ sx: 0.8, sy: 0.16 }, o2(CH.SHINE))), K.obj(211, x, y, Object.assign({ sx: 0.16, sy: 0.8 }, o2(CH.SHINE))),
-        K.obj(1764, x, y, Object.assign({ s: 0.7 }, o2(CH.DOT, 4))));
-  }
+    // each motif stays inside its 30 x 30 cell; the ones that touch the cell's sides (stripes, circuit, water) join their neighbours'
+    // ONE object a cell (the level's object budget: GD's cap is ~40k)
+    if (w === "crystal") add(K.obj(211, x, y, Object.assign({ s: 0.45, rot: 45 }, o2(pw))));
+    else if (w === "embers") add(K.obj(1764, x, y, Object.assign({ s: (c + r) % 2 ? 0.6 : 1.0 }, o2(pw))));
+    else if (w === "stripes") add(K.obj(211, x, y, Object.assign({ sx: 1.38, sy: 0.14, rot: 45 }, o2(pw))));
+    else if (w === "honeycomb") add(K.obj(211, x, y, Object.assign({ s: (c + r) % 2 ? 0.32 : 0.6, rot: 45 }, o2(pw))));
+    else if (w === "circuit") add(K.obj(211, x, y, Object.assign((c + r) % 2 ? { sx: 1, sy: 0.08 } : { sx: 0.08, sy: 1 }, o2(pw))));
+    else if (w === "water") add(K.obj(211, x, y, Object.assign({ sx: 1.04, sy: 0.12, rot: c % 2 ? -16 : 16 }, o2(pw))));
+    else if (w === "stars") add(K.obj(211, x, y, Object.assign({ s: (c * 7 + r * 3) % 5 ? 0.18 : 0.36, rot: 45 }, o2(pw))));
+  };
   if (mood === "playful" && !crystal) for (const k of at) { const [c, r] = k.split(",").map(Number);
     const sec = secAt(c * 30 + 15), pat = INNER_PAT[sec.i % INNER_PAT.length], every = /dots2|squares/.test(pat) ? 1 : 2;
     if ((every === 2 && (c + r) % 2) || ![-1, 0, 1].every(dx => [-1, 0, 1].every(dy => at.has((c + dx) + "," + (r + dy))))) return;
@@ -298,7 +305,17 @@ function style(level, o) {
   // are 2-3 rows thick, so a cell with all 8 neighbours was rare -- now any cell with its 4 side neighbours carries the world)
   const inner4 = (c, r) => [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => at.has((c + dx) + "," + (r + dy)));
   const inner8 = (c, r) => [-1, 0, 1].every(dx => [-1, 0, 1].every(dy => at.has((c + dx) + "," + (r + dy))));
-  if (crystal) for (const k of at) { const [c, r] = k.split(",").map(Number); if (inner8(c, r)) worldCell(c, r); }
+  // ONE PATTERN OVER THE WHOLE SCREEN, SEEN ONLY THROUGH THE BLOCKS (Evgeni 2026-12-12, after v11 / v12's motifs fitted into each
+  // structure kept landing uneven, off centre or on the lines: "so its like we have a pattern on the whole screen. but only the
+  // structures/blocks get the effect of the textures ... i want the 1 gap blocks ... also to have the texture"): every block cell
+  // (1-wide ones too; the floor's top rows with our floor) gets its own tile of the section world's pattern, cut to the cell,
+  // so neighbouring cells join into one continuous pattern; slopes keep their plain fill. The tiles lie under the outline and
+  // inlines (zo 3-4 under 5), so the lines always cover them; the moving gradient: each tile's lit piece is on the pattern
+  // wave channel of its 2-block band (PWAVE, gliding with the outline's colour wave), plus the shine sweep's alpha.
+  // tools/patcheck.js checks it: a tile outside a block cell (OUTSIDE), block cells with no tile (coverage).
+  if (crystal) { const cellsP = new Set(blocks.map(b => cell(b).join(",")));
+    if (FLOOR_UNION) for (let c = Math.floor(-600 / 30); c <= Math.ceil((endX + 600) / 30); c++) cellsP.add(c + ",-1");   // the floor's top row (the rows under it are out of view)
+    for (const k of cellsP) { const [c, r] = k.split(",").map(Number); tileAt(c, r); } }
   if (crystal) {   // each world's motion: everything rests dim; per beat a sweep (left to right, its own speed), a chase, or a twinkle
     const P1 = o.period || 60 / 145, secOfT = t => { const x = xOfT(t); return secs.find(s => x >= s.x0 && x < s.x1) || secs[secs.length - 1]; };
     out.push(...shim.map(gS => K.alpha(0, gS, 0.75, 0)));   // rest at 0.75 (v11: 0.6, "their effect is small") (was 0.25: v9's patterns could not be seen)
@@ -333,31 +350,42 @@ function style(level, o) {
     // neighbours run on down into the floor's own line of that depth. tools/outline.js check finds any line end nothing joins.
     const OL = require("./outline.js"), slopeCells = slopes.map(b => { const [c, r] = cell(b); return { c, r, flipX: !!b.flipX, flipY: !!b.flipY }; });
     const blockSet = new Set(blocks.map(b => cell(b).join(",")));
+    // THE FLOOR IS PART OF THE STRUCTURE (Evgeni 2026-12-12 on v11's purple robot: "the purple structures seem unconnected" --
+    // a structure standing on the floor was its own loop, so its slope's nested lines ran down through the floor's own lines in
+    // crossing V tails): with our floor on, one row of ground cells joins the union, so the floor top and everything standing
+    // on it trace as ONE loop and the lines nest through the foot of every slope and step. Long lines are cut in 8-block pieces.
+    if (FLOOR_UNION) for (let c = Math.floor(-600 / 30); c <= Math.ceil((endX + 600) / 30); c++) for (const r of [-1, -2, -3, -4]) blockSet.add(c + "," + r);   // four rows: the floor and the low structures on it hold patterns too
     const lps = OL.loops(blockSet, slopeCells), sMap = new Map(slopeCells.map(sc => [sc.c + "," + sc.r, sc]));
     const isGround = e => e.a[1] === e.b[1] && e.b[0] > e.a[0] && e.a[1] <= 0;
     for (const L of OL.inlines(lps, INS, { skip: isGround, skipOff: d => -d, solid: OL.solidAt(blockSet, sMap) })) {
       // the main inline (CH.LINE) carries the COLOUR WAVE: cut into pieces no longer than a band, each on its band's channel
-      if (L.tag !== CH.LINE) { out.push(K.obj(211, +L.x.toFixed(2), +L.y.toFixed(2), { ch: L.tag, z: "T1", zo: 5, sx: +(L.len / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 })); nEdge++; continue; }
-      const r = (L.rot || 0) * Math.PI / 180, ux = Math.cos(r), uy = -Math.sin(r), n = Math.max(1, Math.ceil(Math.abs(L.len * ux) / WBAND)), pl = L.len / n;
+      const wave = L.tag === CH.LINE, r = (L.rot || 0) * Math.PI / 180, ux = Math.cos(r), uy = -Math.sin(r), n = Math.max(1, Math.ceil(Math.abs(L.len * ux) / (wave ? WBAND : 240))), pl = L.len / n;
       for (let i = 0; i < n; i++) { const d = (i + 0.5) * pl - L.len / 2, px = L.x + ux * d, py = L.y + uy * d;
-        out.push(K.obj(211, +px.toFixed(2), +py.toFixed(2), { ch: waveCh(px), z: "T1", zo: 5, sx: +((pl + (n > 1 ? L.th * 0.5 : 0)) / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 })); nEdge++; } }
+        out.push(K.obj(211, +px.toFixed(2), +py.toFixed(2), { ch: wave ? waveCh(px) : L.tag, z: "T1", zo: 5, sx: +((pl + (n > 1 ? L.th * 0.5 : 0)) / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 })); nEdge++; } }
     // THE COLOUR WAVE (Evgeni 2026-12-12 on v11: "i want something more happening on the structures themselves, some color passing
     // by, or some gradient change ... its just feels much slower than the deco"): every 2 beats a band of the next rainbow hue runs
     // left to right through every structure's main inline, band by band (8 channels, 4 blocks each), and settles back -- the
     // structures move as fast as the background. tools/structmotion.js checks a dressed level has it.
     { const P1 = o.period || 60 / 145, secOfT = t => { const x = xOfT(t); return secs.find(s => x >= s.x0 && x < s.x1) || secs[secs.length - 1]; };
-      for (const [n, t] of (o.beats || []).entries()) { if (n % 2) continue; const sec = secOfT(t), hot = hsv(sec.hue + 50, 0.5, 1), rest = palette(sec.hue, sec.lift)[CH.LINE];
+      for (const [n, t] of (o.beats || []).entries()) { if (n % 2) continue; const sec = secOfT(t), hot = hsv(sec.hue + 15, 0.35, 1), rest = palette(sec.hue, sec.lift)[CH.LINE];
         if (xOfT(t) < sec.x0 + 30 || xOfT(t + P1) > sec.x1) continue;   // never across a section change (its own colour fade runs then)
-        for (let k = 0; k < NWAVE; k++) { const t1 = t + k * P1 * 0.12;
-          out.push(K.colour(xOfT(t1), CH.WAVE0 + k, hot, P1 * 0.12, 1), K.colour(xOfT(t1 + P1 * 0.14), CH.WAVE0 + k, rest, P1 * 0.7, OP[CH.LINE] ?? 1)); } } }
+        // (Evgeni 2026-12-12 on v12: "sometimes the outline switches" -- 8 bands of 4 blocks with a hue 50 deg off cut hard along a
+        // line: now 16 bands of 2 blocks, a lighter tint of the section's own hue, slow fades that overlap, so it reads as a glide)
+        for (let k = 0; k < NWAVE; k++) { const t1 = t + k * P1 * 0.06;
+          out.push(K.colour(xOfT(t1), CH.WAVE0 + k, hot, P1 * 0.3, 1), K.colour(xOfT(t1 + P1 * 0.3), CH.WAVE0 + k, rest, P1 * 0.9, OP[CH.LINE] ?? 1),
+            ...(k % 2 ? [] : [K.colour(xOfT(t1), PWAVE0 + k / 2, patHot(sec.hue), P1 * 0.4, 1), K.colour(xOfT(t1 + P1 * 0.4), PWAVE0 + k / 2, patRest(sec.hue), P1 * 1.0, 1)])); }
+        // the bodies breathe with it (Evgeni 2026-12-12: "the structures are just solid, nothing happening ... just hard black"): the
+        // inner shade lifts toward the line's hue and settles, every 2 beats
+        for (const [ch, v] of [[CH.INNER, 0.27], [CH.BLOCK, 0.32]]) { const r0 = palette(sec.hue, sec.lift)[ch], hi = hsv(sec.hue, 0.8, v);
+          out.push(K.colour(xOfT(t), ch, hi, P1 * 0.25, OP[ch] ?? 1), K.colour(xOfT(t + P1 * 0.3), ch, r0, P1 * 1.4, OP[ch] ?? 1)); } } }
     // the bloom: a gradient bright at the edge, fading outwards, behind the player (B1), on the straight sides
     // (tight: 7 units -- Evgeni 2026-12-12 on v4's 18: "its a bit too much outside the structure")
     for (const lp of lps) for (const e of lp) { if (isGround(e)) continue;
       const ax = e.a[0] * 30, ay = e.a[1] * 30, bx = e.b[0] * 30, by = e.b[1] * 30;
-      if (ay === by) { const inw = bx > ax ? 1 : -1, bl = Math.abs(bx - ax) / 15;
-        out.push(K.obj(1293, (ax + bx) / 2, ay - inw * 3.5, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.23, flipY: inw > 0 })); }
+      if (ay === by) { const inw = bx > ax ? 1 : -1, len = Math.abs(bx - ax), np = Math.max(1, Math.ceil(len / 240)), pl = len / np, x0 = Math.min(ax, bx);
+        for (let i = 0; i < np; i++) out.push(K.obj(1293, x0 + (i + 0.5) * pl, ay - inw * 3.5, { ch: CH.GLINE, z: "B1", zo: 9, sx: +(pl / 15).toFixed(3), sy: 0.23, flipY: inw > 0 })); }
       else if (ax === bx) { const inw = by < ay ? 1 : -1, bl = Math.abs(by - ay) / 15;
-        out.push(K.obj(1293, ax - inw * 3.5, (ay + by) / 2, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.23, rot: inw > 0 ? 90 : -90 })); }
+        out.push(K.obj(1293, ax - inw * 3.5, (ay + by) / 2, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.23, rot: inw > 0 ? -90 : 90 })); }   // (v12 had these the wrong way: the bright end away from the line, "shifted ... standing")
       else {   // slopes glow too, the same bloom along the diagonal (Evgeni 2026-12-12: "the slopes dont have that glow line")
         const L = Math.hypot(bx - ax, by - ay), ox = (by - ay) / L, oy = -(bx - ax) / L;   // outward = right of the CCW edge
         out.push(K.obj(1293, (ax + bx) / 2 + ox * 3.5, (ay + by) / 2 + oy * 3.5, { ch: CH.GLINE, z: "B1", zo: 9, sx: +(L / 15).toFixed(3), sy: 0.23,
@@ -566,9 +594,9 @@ function style(level, o) {
   // ( somehow appearing stuff, or dissapearing )"). In every other calm section the drawn structures and hazards come in chunk
   // by chunk (8 columns) from below or above as they enter the view's right edge, settled ~340 units (1.1 s at 1x) before the
   // player, and sink away once the player is past. Only the DRAWING moves: the hitboxes never move (GD's blocks are hidden).
-  let nRev = 0;
+  let nRev = 0, floorComp = null;
   if (crystal && o.reveal !== false) {
-    const STRUCT = new Set([CH.BLOCK, CH.INNER, CH.EDGE, CH.LINE, CH.GLINE, CH.DOT, CH.SHINE, CH.HAZ, CH.INL, CH.CORE, CH.HGLOW]);
+    const STRUCT = new Set([CH.BLOCK, CH.INNER, CH.EDGE, CH.LINE, CH.GLINE, CH.DOT, CH.SHINE, CH.HAZ, CH.INL, CH.CORE, CH.HGLOW, CH.IN2, CH.IN3, ...Array.from({ length: NWAVE }, (_, k) => CH.WAVE0 + k), ...Array.from({ length: NPW }, (_, k) => PWAVE0 + k)]);   // (v12 left the inlines IN2 / IN3 and the colour-wave line behind while the body built in)
     const DRAW = new Set([211, 693, 1764, 497]), CHUNK = 240, AHEAD = 480, IN = 0.45, BEHIND = 330;   // GD shows ~250 behind the player at zoom 1; 0.82 zoomed out ~300
     const pick = secs.filter(s => s.i % 2 === 1 && !s.drop && tOfX(s.x1) - tOfX(s.x0) >= 4);
     for (const [n, s] of pick.entries()) {
@@ -577,9 +605,21 @@ function style(level, o) {
       // a wide floor strip grouped by its centre sank 60 units past the chunk while its right half was still under the player)
       const dir = n % 2 ? 1 : -1, chunks = new Map(), span = new Map();
       const half = q => 15 * Math.abs(+(q.props[128] || q.props[32] || 1));
+      const rotG = new Set(out.filter(q => q.id === 1346 && q.props).map(q => +q.props[51])), unitK = new Map();
+      // (with our floor, whatever stands on it is ONE structure with it -- one outline -- so it stays with the floor too; only
+      // structures not joined to the floor build in and fall away)
+      if (!floorComp) { floorComp = new Set(); if (FLOOR_UNION) { const st = [...at].filter(k => +k.split(",")[1] === 0);
+        while (st.length) { const k = st.pop(); if (floorComp.has(k) || !at.has(k)) continue; floorComp.add(k); const [c, r] = k.split(",").map(Number);
+          st.push((c + 1) + "," + r, (c - 1) + "," + r, c + "," + (r + 1), c + "," + (r - 1)); } } }
+      const nearFloor = q => { const c = Math.floor(q.x / 30), r = Math.floor(q.y / 30); return [-1, 0, 1].some(dx => [-1, 0, 1].some(dy => floorComp.has((c + dx) + "," + (r + dy)))); };
       for (const q of out) { if (!DRAW.has(q.id) || !q.props || !STRUCT.has(+q.props[21]) || q.x < s.x0 || q.x >= s.x1) continue;
         if (half(q) > CHUNK) continue;                      // floor strips and long bars stay put
-        const k = Math.floor((q.x - s.x0) / CHUNK); if (!chunks.has(k)) { chunks.set(k, grp()); span.set(k, [Infinity, -Infinity]); }
+        if (q.y < 8 || nearFloor(q)) continue;   // THE FLOOR NEVER MOVES (Evgeni 2026-12-12 on v12 at 18%, in practice: "still deco dissapears"): our floor's
+                                 // 8-block pieces were 241 wide, under the cut above, so they sank and rose with the chunks
+        // one turning saw is ONE unit: all its pieces in the chunk of the first one met (Evgeni 2026-12-12 on v12: "still these
+        // triangles flying around not where they are from" -- a saw across a chunk edge rose in two halves while it turned)
+        const ug = String(q.props[57] || "").split(".").find(g => rotG.has(+g));
+        const k = ug && unitK.has(ug) ? unitK.get(ug) : Math.floor((q.x - s.x0) / CHUNK); if (ug && !unitK.has(ug)) unitK.set(ug, k); if (!chunks.has(k)) { chunks.set(k, grp()); span.set(k, [Infinity, -Infinity]); }
         const sp = span.get(k); sp[0] = Math.min(sp[0], q.x - half(q)); sp[1] = Math.max(sp[1], q.x + half(q));
         q.props[57] = (q.props[57] ? q.props[57] + "." : "") + chunks.get(k); }
       for (const [k, gC] of chunks) { const [l, r] = span.get(k), dy = dir * (60 + (k % 3) * 20);
@@ -597,12 +637,12 @@ function style(level, o) {
     out.push(T.hideGameUI(-2, { 532: "0" }));
     let nF = 0;
     for (let x = -600; x < endX + 600; x += 240) {
-      const [vb] = camAt(Math.max(0, x)); if (vb > 40 && camAt(Math.max(0, x + 240))[0] > 40) continue;   // never in view
+      // (no cull by the sim's camera: GD's own camera -- a practice respawn, a different path -- can show the floor where the sim's did not)
       out.push(K.obj(211, x + 120, -165, { ch: CH.INNER, z: "T1", zo: 2, sx: 8.04, sy: 11 }),
-        K.obj(211, x + 120, -1.4, { ch: CH.EDGE, z: "T1", zo: 5, sx: 8.04, sy: 0.1 }), K.obj(211, x + 120, -6.2, { ch: CH.LINE, z: "T1", zo: 5, sx: 8.04, sy: 0.08 }),
+        ...(FLOOR_UNION ? [] : [K.obj(211, x + 120, -1.4, { ch: CH.EDGE, z: "T1", zo: 5, sx: 8.04, sy: 0.1 }), K.obj(211, x + 120, -6.2, { ch: CH.LINE, z: "T1", zo: 5, sx: 8.04, sy: 0.08 }),
         K.obj(211, x + 120, -10.6, { ch: CH.IN2, z: "T1", zo: 5, sx: 8.04, sy: 0.067 }), K.obj(211, x + 120, -14.8, { ch: CH.IN3, z: "T1", zo: 5, sx: 8.04, sy: 0.053 }),
-        K.obj(1293, x + 120, 3.5, { ch: CH.GLINE, z: "B1", zo: 9, sx: 16.08, sy: 0.23 }));
-      for (let c = 0; c < 8; c++) for (const r of [-2, -3, -4]) worldCell(x / 30 + c, r);   // the floor shows the section's world too
+        K.obj(1293, x + 120, 3.5, { ch: CH.GLINE, z: "B1", zo: 9, sx: 16.08, sy: 0.23 })]));   // (with the floor in the union its lines come from the loops)
+      if (!FLOOR_UNION) for (let c = 0; c < 8; c++) for (const r of [-2, -3, -4]) worldCell(x / 30 + c, r);   // the floor shows the section's world too (in the union: centred with the rest)
       nF++;
     }
     notes.push(`floor: GD's ground hidden, ${nF} floor pieces of our own`);

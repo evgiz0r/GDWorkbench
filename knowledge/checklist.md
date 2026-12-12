@@ -1071,3 +1071,6 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - Deco never switches off while in view: tools/popin.js VANISH.
 - Structure patterns on an even lattice, a block clear of the outline: tools/patcheck.js (rules.js "pattern edge").
 - Structures change visibly at least as often as the background (minimal.js colour wave): tools/structmotion.js DULL (rules.js "structure motion").
+- No hazard boxed in by blocks where no route can reach it: tools/sealedhaz.js (typebuild fills such pockets).
+- Pattern motifs centred in each structure, symmetric per row: tools/patcheck.js OFFCENTRE (rules.js "pattern edge").
+- A structure's drawing moves as one (body, lines, patterns together) and joins the floor as one outline: tools/splitmove.js SPLIT (rules.js "split move").
