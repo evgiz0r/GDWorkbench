@@ -1195,7 +1195,12 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
         // the gate's clear rows, JOIN_CORR columns before the wall, so the way in is a short lane the portal fills. Only open
         // cells; the join check and make still have to clear it. brief.joinCorridor: false = off. tools/opengate.js checks it.
         if (BANDED.has(p.from) && !tall && !F && brief.joinCorridor !== false) for (let cc = c - JOIN_CORR; cc < c; cc++)
-          for (const r of [gate.a - 1 - pad, gate.b + 1 + pad]) if (r >= 0 && r <= top && (map[H - 1 - r] === undefined || ".D".includes((map[H - 1 - r] || "")[Math.floor(cc)] || "."))) wallCells.push([cc, r]); }
+          for (const [r, d] of [[gate.a - 1 - pad, -1], [gate.b + 1 + pad, 1]]) { const at = q => (map[H - 1 - q] || "")[Math.floor(cc)] || ".", open = q => map[H - 1 - q] === undefined || ".D".includes(at(q));
+            if (!(r >= 0 && r <= top && open(r))) continue; wallCells.push([cc, r]);
+            // CONNECTED, never a thin floating bar (Evgeni 2026-12-12 on v12's ship exit: "bad transition structure looks wierd"):
+            // the roof grows up / the floor down to the structure or the band edge within 4 rows, so the lane is cut into mass
+            let q = r + d; while (q >= 0 && q <= top && Math.abs(q - r) <= 4 && open(q)) q += d;
+            if (q < 0 || q > top || !open(q)) for (let k = r + d; k !== q; k += d) if (k >= 0 && k <= top) wallCells.push([cc, k]); } }
       return gate;
     });
     const inGate = r => gates.some(g => r >= g.a && r <= g.b);
@@ -1229,6 +1234,9 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // empty between solids of one row, with a solid or a hazard right behind it (under a floor, over a ceiling), is filled -- the
   // player cannot get into it, so it only reads as a broken structure (sections and joins both made them); tools/holes.js
   const slits = fillSlits(gw, Hw, W); if (slits) console.log(`   slits: ${slits} one / two-cell gap(s) in a floor or ceiling filled`);
+  // NO HAZARD SEALED IN A STRUCTURE (Evgeni 2026-12-12 on RainbowRoad v11: "weird spikes inside nowhere", saws boxed in by
+  // blocks): a hazard pocket closed in by blocks on every side is filled with block -- no route reaches it; tools/sealedhaz.js
+  const sealedN = process.env.GDLM_SEALED === "0" ? 0 : require("./sealedhaz.js").fill(gw, Hw, W); if (sealedN) console.log(`   sealed: ${sealedN} hazard(s) boxed in by blocks filled`);
   const mapW = gw.map(l => l.join(""));
   const objects = ["// built by tools/typebuild.js from section types (tools/sectiongen.js)"];
   for (const e of require("./designthemes.js").withOffsets(require("./designthemes.js").sampleOf(mapW), offsets)) objects.push(e);
