@@ -6,7 +6,7 @@ zooms slowly out, and replaces the previous"; "when you hit a reverse, the recur
 Then: zoom out a bit for vision, the play at the bottom (or top) with the screens moved to fit; "each time the previous
 screen shuts down, and I enter the next smaller screen"; each screen a different colour or deco; a consistent story where
 the recursion is thematic. Owner: the thread "Explore a recursive self-view level". Status: lab v1 built and judged in
-renders, not played in GD yet.
+renders (PR 644), not played in GD yet; story picked: GD updates.
 
 ## How GD can do it (no render-to-texture: every copy is real objects)
 
@@ -39,11 +39,64 @@ specks. Renders (viewer shapes look): `/mnt/project-files/recursion/` (lab_v1_fr
 clears in the sim. Viewer fix on the way: blocks and spikes now draw at their key 32 / 128 / 129 size (they had drawn full
 size, only their hitbox scaled).
 
+## Lab v2 (2026-12-12): the reveal and 1.0 -> 1.x
+
+`node tools/recurselab.js` (defaults `--reveal 5 --dives 16,26`): screens coloured by release (ERA / PAL in the tool). 0-5 s
+a plain 1.0 level at zoom 1 (every inner screen's channels at opacity 0: 899 key 35); 5-7.5 s the camera eases back to
+zoom 0.6; from 7.8 s each screen boots, 0.45 s apart (its border flashes white, then plate, copies and avatar fade in).
+The first dive (16 s) enters 1.x: a mini portal and small hops, a normal portal, pink orbs over 6-spike beds (era objects
+start only after the snap, so the outer 1.0 screen never shows them). Copied portals / orbs are deco stand-ins (211 bars
+in the layer's avatar colour), never touchable. 1241 objects, 38 presses, clears.
+Viewer fix with it: a colour channel's opacity now fades play objects on it too (viewer drawObj, lib/look.js drawBlocks),
+as GD does (it did only for flat deco). Renders: project files recursion/reveal_dive_v2.gif, lab_v2_frames.png.
+Open for the zones after 1.x: ball / UFO / ship / wave bands move GD's camera (lib/camera.js: the band is centred), so the
+screens, fixed to the view's bottom, would shift; candidates: a static camera y (1914) for the whole level, or keep those
+modes in low tunnels and lock the frames to the camera's y outside the dives.
+
 ## Open in GD (lab questions, ask before playing)
 1. Does a 901 player-x lock honour mod 143 for deco groups (parallax does); two locks (x and y, different mods) on one group.
 2. Are the stepped zoom + offset exact enough that the snap back is invisible; is the colour swap on the same frame.
 3. B4 plates under the copies; 121 copies never kill; zoom 0.6 set at x 0 on the first attempt (camera parked?).
 4. Hidden player: does GD still show the death burst (tools/deathvis.js wants one).
+
+## The story: GD's own updates (Evgeni 2026-12-12, evening)
+
+His words: "something about time", not "impossible to make"; "going through the updates of GD, and each time adding more
+and more features of that release"; "go all the way up to the latest release ... understanding somewhat what was added
+each release and improving the levels inside (deco/objects/triggers)". The level "starts normal for a few seconds, then
+some event happens that reveals the recursion (not instantly, slowly)"; each zoom in = a new "zone"; the zooms are the
+level's transitions, "spaced decently". Finale open: zoom on while recursion remains, or the last screen is the last
+thing seen. Proposed: the last screen is the latest release, with no screen inside it ("the present").
+
+### What each release added (sources: the GD wiki's Update 2.0 / 2.1 / 2.2 pages, versionmuseum.com's GD history)
+
+| release | year | gameplay | editor / look |
+|---|---|---|---|
+| 1.0 | 2013 | cube, ship, yellow pad + orb, gravity portals | plain grid blocks, spikes, stock background + ground, few colours |
+| 1.1-1.5 | 2013 | mirror portal (1.1), ball (1.2), mini portal (1.4), UFO + pink orb (1.5) | stars, demons |
+| 1.6-1.7 | 2014 | secret coins, fade-in blocks (1.6), speed portals (1.7) | map packs |
+| 1.8-1.9 | 2014 | dual (1.8), wave (1.9) | slopes (1.8), more block sets |
+| 2.0 | 2015 | robot, green orb, teleport portals | move / alpha / toggle / pulse / spawn triggers, groups, unlimited colour channels, Z layers, scale, text, monsters, flames, new backgrounds and grounds |
+| 2.1 | 2017 | spider, dash orb, red pad, black orb, 4x speed | rotate / follow / shake / count triggers, glow, fireballs, lava, waterfall, stone blocks, D block |
+| 2.2 | 2023-24 | swing, spider orb + pad, green gravity portal, platformer | camera triggers (zoom, offset, rotate, static), shaders, area triggers, particles, keyframes, SFX, random, time warp, 1000+ pixel art pieces, 39 backgrounds; patches 2.201-2.209 |
+
+### Zone plan (7 zones, ~2:00 song, a dive every ~16 s)
+
+| zone | release | modes | look | new on screen |
+|---|---|---|---|---|
+| 0 | 1.0 | cube, ship | grid blocks, flat blue bg, plain ground | nothing moves; 6 s normal, then the reveal |
+| 1 | 1.2-1.5 | ball, mini, UFO | same blocks, more colours | the first pink orb |
+| 2 | 1.6-1.9 | wave, dual, speed | slopes, coins, fade-in blocks | blocks fade in as you come |
+| 3 | 2.0 | robot | moving blocks, pulses, flames, monsters, a new bg | the level starts to move |
+| 4 | 2.1 | spider, dash orb, 4x | glow, rotating saws, lava, shake | glow everywhere |
+| 5 | 2.2 | swing, spider orb | particles, area moves, camera rotate, our full deco pass | the camera itself plays |
+| 6 | now | all | the innermost screen; no screen inside it | the recursion ends here |
+
+Notes: the reveal = zone 0's frame "boots up" (an outline fades in, a pulse) and the camera eases back to the recursion
+zoom while copies fade in layer by layer. The mirror portal is skipped (the sim has no mirror and the copies would mirror
+too). Shaders are GD-only (no viewer render): at most one in the 2.2 zone, flagged for a GD lab. Inner screens show the
+next zone's look, so layer k carries zone (z + k)'s palette and block skin; only play objects plus light deco are copied
+(the budget). Open: the song (CC Newgrounds, ~2:00, clear drops for the dives).
 
 ## Next
 - **Reverse = recursion moves down, play on the roof**: a second copy set with P at the bottom-right, switched at the
@@ -51,6 +104,5 @@ size, only their hitbox scaled).
   Blocker: GD's cube camera follows an upside-down player at the roof, so the view moves in y; copies would then need a
   camera-y lock (142) with mod 1 - s^k, and camera locks keep their offset from the view's centre under a zoom, which
   breaks the copies during a dive. Options: no dive while on the roof, or a static camera (1914) for the roof part.
-- **A thematic story** (his ask): e.g. CRT monitors (each dive = the outer CRT switching off), dreams within dreams (each
-  layer a darker dream), or Russian dolls; each layer its own palette + deco family.
+- **The story is GD's own updates** (above). Lab v2 done (reveal + 1.0 -> 1.x); next: the band camera (above), zones 2-6, the song.
 - The avatar's spin (rotate trigger on jumps from the route), a frame look per theme, a song.
