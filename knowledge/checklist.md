@@ -1062,3 +1062,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - Not caught by a tool yet: the viewer's vertical camera vs GD's (Stereo Madness 2026-12-12: ~25 units off in the ship, more in a cube jump), GD's right-edge fade, the default background/ground of a header with no bg keys. `tools/visualmatch.js` shows them side by side; no pass/fail check yet.
 
 - Not caught by a tool yet: the deco must read in grayscale (play vs background by value alone; knowledge/deco_guides.md, 2026-12-12).
+- Structures are walls, cut out from the background: wallFill grows floating platforms into walls, structdeco draws a dark rim + drop shadow round every structure, and ship / UFO stretches carry faint path chevrons (Evgeni 2026-12-12, top-level references; tools/patharrows.js, rules.js "path arrows"). Not caught by a tool yet: walls on a built level, rim present.

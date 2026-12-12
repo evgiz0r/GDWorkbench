@@ -63,6 +63,7 @@
 //   island motion   a floating strip of blocks left out of the board-wide light pattern, or the board light dim (under a quarter of the blocks in view lit) for 0.5 s+ (tools/islandmotion.js)
 //   hazard 3d       spikes / saws next to 3D structures drawn flat, with no depth of their own (tools/hazard3d.js)
 //   hazard decoy    bright pointed deco standing beside a spike / saw (a fake hazard), or a dressed spike with nothing bright (tools/hazdecoy.js)
+//   path arrows   a dressed level's ship / UFO stretch over 1.5 s with no chevron along its route (tools/patharrows.js)
 //   hazard contrast a hazard in its block's colour (BLEND), big background deco in the hazards' body colour (LOOKALIKE), white-hot glow away from hazards (HOT) (tools/hazcontrast.js)
 //   edge glow       an edge halo lying on the ground line under structures that stand on it: a lit line cut across them (tools/edgeglow.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
@@ -378,6 +379,9 @@ function rulesOf(file, opts = {}) {
   add("spike base", require("./spikebase.js").floating(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a ${q.rot === 180 ? "hanging" : q.rot ? "side" : "standing"} spike with nothing on its base side`));
   add("spike on slope", require("./slopespike.js").onSlope(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a spike square to the grid on a slope -- turn it to the slope or use a saw`));
   // blending deco GD draws under the plain pieces of its layer (GDLM 84 render lab, Evgeni 2026-11-30: "no lava from the game")
+  // ship / UFO path arrows (Evgeni 2026-12-12: "ship/ufo can show a general 'path'"); only on levels the structure pass dressed
+  // (its rim channel 836 is there), so labs and bare layouts are left alone
+  if (sol && sol.events && L.level.objects.some(o => o.props && o.props[21] === "836")) add("path arrows", require("./patharrows.js").check(GD, L.level, sol.events).map(q => `${q.t} s, block ${q.block}: ${q.secs} s of ${q.mode} with no path arrow`));
   if (sol && sol.events) add("flat flight", require("./flatflight.js").flatOfLevel(GD, L.level, sol.events).spots.map(q => `${q.t} s, block ${q.block}: the ${q.mode} flies level (${q.rows} rows in ${require("./flatflight.js").FLAT_S} s): nothing to do`));
   if (sol && sol.events) { const pr = require("./portalroom.js").check(L.level, sol.events); add("portal room", pr.offPath.map(q => `${q.t} s: ${q.from} -> ${q.to} portal at y ${q.py} taken by its edge from y ${q.y}${q.wall ? " through a block" : ""} (OFFPATH: not in the corridor)`).concat(pr.crowded.map(q => `${q.t} s: ${q.from} -> ${q.to} with ${q.n} ${q.what} piece(s) within 1.5 blocks of the player at the portal`))); }
   { const d = require("./decorepeat.js").check(L.level); add("deco repeat", d.repeats.map(r => `${r.n}x the same ${r.size}-object piece (${r.w} x ${r.h} blocks): blocks ${r.blocks.slice(0, 8).join(", ")}`)); }
