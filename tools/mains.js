@@ -180,7 +180,7 @@ function replanAll(ns) {
 // dont we put the solutions on git?"). Press timings only -- our solver's output, no RobTop level data: per level its
 // human route (events), the raw solve (raw), the all-coins human route when there is one (coins), a hash of the level text
 // it was solved on and the physics commit. Same format as tools/mains_routes.js (PR #2: `import` replays them on a new PC's
-// own game). --push commits just that file and pushes. run and replan do it at their end.
+// own game). --push commits just that file and pushes. run and replan do it at their end. GDLM_MAINS_PUSH=0: never.
 function exportRoutes(push) {
   const crypto = require("crypto"), sha = t => crypto.createHash("sha1").update(t).digest("hex").slice(0, 12);
   const out = { note: "Human routes (press timings) for RobTop's 22 main levels, made by our solver. No level data: the levels come from the player's own game (tools/mains_routes.js import, SETUP.md).", exported: new Date().toISOString(), levels: [] };
@@ -201,7 +201,8 @@ function exportRoutes(push) {
   if (strip(prev) === strip(next)) { log("mains: export: routes unchanged"); return; }
   fs.writeFileSync(file, next);
   log(`mains: export: ${out.levels.length} routes -> knowledge/mains/routes.json`);
-  if (!push) return;
+  // GDLM_MAINS_PUSH=0: write the file, commit and push nothing (a session that may push only to its own branch, 2026-12-12)
+  if (!push || process.env.GDLM_MAINS_PUSH === "0") return;
   const git = a => cp.execFileSync("git", a, { windowsHide: true, cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   try {
     // and what the solves wrote beside it (bricks, windows, measurements: numbers only), so the main checkout stays clean

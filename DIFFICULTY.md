@@ -1241,3 +1241,42 @@ time to clear for a player of the tier's skill".
 
 
 Steering generation on v2 (2026-12-09): the click-by-click generator prices each click with v2 as it places it. The per-click floor (0.75 x WINDOW_MS) keeps cube / robot under v2's harder+ targets; see knowledge/section_types.md "Difficulty steered on v2's own price".
+
+## Coins: hidden ways in, and coin routes may skip (2026-12-12)
+
+Evgeni (2026-12-12): "sometimes coins are hidden, in stereo madness you have to fly in the last ship into the roof ... some coins
+are really cheeky"; going back from a coin must not assume its mode; and "taking a coin often needs a skip or a secret way".
+
+**Status on 1dc0bb0a physics** (`node tools/coins.js status`): 11 of 22 mains have a human coin route that clears with 3/3
+(2, 3, 4, 5, 6, 7, 8, 13, 14, 17, 18); Stereo Madness 2/3; 9, 10, 11, 12, 15, 16, 19, 20, 21 broken by the physics changes since
+11-26 (the same ones that broke their plain routes); Dash none.
+
+**Stereo Madness's 3rd coin is a search miss, not physics.** gdsolver's real all-coins plan clears 3/3 in our sim
+(`coins.js plans 1`). The way in: in the last ship, fly up to the band's roof at x ~24000 and touch a second ship portal hidden in
+deco blocks (id 13 at x 24045, y 315, turned 90) -- it moves the band 0-300 -> 150-450 -- then fly the upper lane ~2,300 units to
+the coin (26325, 375). The coin solve kills a state only past the coin (x > 26355), 8 s after the fork, so the states that went
+up were merged away long before.
+
+**Seeding at the coin** (`tools/coinseed.js <n | all> [--write]`): states seeded AT each coin for every mode the level has before
+it (start mode + mode portals), each band such a portal sets, gravity both ways, a few vy, and five input policies; a seed lives
+when it takes the coin and is alive 600 units past it. The living seeds name the coin's mode and band; when the normal route's
+mode / band there matches none, the portal that sets a living band, nearest before the coin, is its WAY IN. Hints of a cheeky
+coin: a portal drawn inside deco, deco blocks (id 5) laid like walls, passable / no-touch keys, alpha-0 groups.
+-> knowledge/mains/coins.json (numbers only). Stereo Madness: coin 3 = ship band 150-450, way in = that hidden portal.
+
+**Coin gates**: `difficulty_solve.js <n> --coins` reads coins.json and sets `w.coinGates` -- passing a coin's way-in portal in
+another mode / band before taking the coin is a dead end AT THE PORTAL (lib/physics.js "missed coin gate"), so the search keeps
+the states that go the coin's way. `GDLM_COINGATES=0` = off. Normal solves never see it.
+
+**A coin route may skip.** With `--coins` the solver runs with `allowSkips` and none of the no-skip refusals apply. The rules a
+normal route has and a coin route now does not:
+1. the sweep's strict no-skip pruning (lib/physics.js `strict`: a state that passes a portal untaken is dropped) and its trap
+   rounds (solveSweep re-runs with skips allowed to find decoy portals);
+2. difficulty_solve resume: "a finishing old route that skips is redone from before the skip";
+3. difficulty_solve resume: "the kept prefix skips a portal: solve from the start";
+4. the viewer route: "a natural / humanize plan that skips a portal the raw route takes is refused";
+5. `--replan`: "the saved run skips a portal: a secret way".
+Kept for coin routes too: the sky limit (300 above the highest object -- a real GD death), the merge keys (they already split
+states by coins under needCoins), the natural planner itself (it only re-times presses). Not in the solver at all (judges, not
+pruning): outside.js / slides.js / skippress.js / holds.js -- they flag a coin route's skips; read them as expected there.
+A coin route is judged by: every coin taken + it clears.
