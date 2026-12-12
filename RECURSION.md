@@ -6,7 +6,8 @@ zooms slowly out, and replaces the previous"; "when you hit a reverse, the recur
 Then: zoom out a bit for vision, the play at the bottom (or top) with the screens moved to fit; "each time the previous
 screen shuts down, and I enter the next smaller screen"; each screen a different colour or deco; a consistent story where
 the recursion is thematic. Owner: the thread "Explore a recursive self-view level". Status: lab v1 built and judged in
-renders (PR 644), not played in GD yet; story picked: GD updates.
+renders (PR 644), not played in GD yet. Story: first GD updates (lab v2), then (12-12 evening) replaced by **a dream
+within a dream: an escape** (lab v3, below).
 
 ## How GD can do it (no render-to-texture: every copy is real objects)
 
@@ -59,7 +60,40 @@ modes in low tunnels and lock the frames to the camera's y outside the dives.
 3. B4 plates under the copies; 121 copies never kill; zoom 0.6 set at x 0 on the first attempt (camera parked?).
 4. Hidden player: does GD still show the death burst (tools/deathvis.js wants one).
 
-## The story: GD's own updates (Evgeni 2026-12-12, evening)
+## The story now: a dream within a dream, an escape (Evgeni 2026-12-12, late evening) -- lab v3
+
+He dropped the GD-updates story and the tour of every mode ("not a fan of all these gamemodes ... hard to put good vision
+on all of those"; "the story is ... a bit weak"). Picked: a dream within a dream, then his own shape for it:
+"start is happy, then some event happens and we are being chased, we 'activate' the dream and jump into and in the
+transition we jump into the next screen (1 at a time). we escape each time from something chasing, near the transition,
+and we jump into the next ... in the end, when we 'break' free, we zoom back into full screen slowly back into the happy
+mood. each transition has to look like we are 'jumping' into the next screen." And: "we dont need exact generations for
+now, maybe ill build most of the layout myself ... the point for now is the deco, transitions, atmosphere." So: cube (maybe
+ship), an easy layout he may draw, the work is atmosphere + transitions.
+
+Lab v3 (`node tools/recurselab.js`, defaults `--reveal 5 --dives 15,25,35,45 --free 55`, 63 s, ~2k objects, 40 presses):
+- **Dreams** (one per zone, a screen k levels in shows dream n + k, so the nightmare waits deep inside from the start):
+  day, daydream (pastel pink), dusk (mauve, a low sun, first stars), night (blue, stars, a crescent moon), nightmare (dark
+  red, black blocks, eyes in the dark that blink), then abyss / void for the deepest screens. The avatar stays lime: that is you.
+- **The event** (`--reveal`): a dark pulse and a shake (1520, GD only), the chaser comes in from the left, the camera
+  eases back to `--zoom` and the screens boot up one by one (v2's boot).
+- **The chaser**: one per dream (groups 40+), a shadow disk with a ragged top, glowing eyes and a mouth (~16 objects),
+  locked to the player's x; it comes in from off the left edge, hops every 0.5 s and creeps up until the jump. Bigger every
+  dream (diameter 85 -> 195 units), its eyes yellow -> orange -> red. Layer 0 only (copies carry no deco).
+- **The jump into the next screen**: drawn in screen space. While the camera dives into frame 1 (zoom + offset, 16 steps,
+  P fixed), the avatar arcs up 5 blocks and back down onto the same screen spot with one turn (rotate 1346), so it lands
+  exactly on frame 1's avatar as frame 1 becomes the screen. Its world offset per step = P + (A - P) lam - spot, A the
+  screen arc. The real player runs on the ground meanwhile; the ground is kept clear round every jump.
+- **Break free** (`--free`): a white pulse, the screens shut from the inside out (border flash, then every channel to
+  opacity 0), the last chaser falls away, a slow 4 s zoom back to 1 and the day palette; clouds again.
+- Atmosphere is cheap by design: colour channels recolour every copy at once; scenery (clouds, stars, moon, eyes) lives in
+  layer 0 only, so the object count does not multiply by the depth.
+- Render: /mnt/project-files/recursion/dream_v3.gif (viewer's shapes look; GD's own background will differ).
+
+Open: his look at v3; the song (~1:00-2:00, a drop per jump); his layout (we keep the jump spots clear); a ship part?;
+the reverse / roof idea; GD checks (below), the shake and pulse show only in GD.
+
+## (Earlier) The story: GD's own updates (Evgeni 2026-12-12, evening)
 
 His words: "something about time", not "impossible to make"; "going through the updates of GD, and each time adding more
 and more features of that release"; "go all the way up to the latest release ... understanding somewhat what was added
@@ -104,5 +138,5 @@ next zone's look, so layer k carries zone (z + k)'s palette and block skin; only
   Blocker: GD's cube camera follows an upside-down player at the roof, so the view moves in y; copies would then need a
   camera-y lock (142) with mod 1 - s^k, and camera locks keep their offset from the view's centre under a zoom, which
   breaks the copies during a dive. Options: no dive while on the roof, or a static camera (1914) for the roof part.
-- **The story is GD's own updates** (above). Lab v2 done (reveal + 1.0 -> 1.x); next: the band camera (above), zones 2-6, the song.
+- **The story is a dream within a dream** (lab v3 above); the GD-updates zone plan is shelved. Next: his notes on v3, the song, his layout.
 - The avatar's spin (rotate trigger on jumps from the route), a frame look per theme, a song.
