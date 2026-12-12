@@ -3,7 +3,7 @@
 // is a run of rising %, ending in a drop back to 0 (a death, at the % before the drop) or 100
 // (beaten). Lime bar = normal mode, so practice runs (cyan bar) are left out.
 // Writes local/runs/<video name>.json; with --level N the deaths also go to the viewer and the fit.
-// The bar's place is for 1920x1080 (other sizes are scaled); the recording needs no sound.
+// The bar's place is for 1920x1080 (other sizes scaled by the height, centred: 16:10 screens too); no sound needed.
 // --window X,Y,W: GD ran in a window, its play area's top-left at screen (X,Y), W px wide (the
 // user's 1600x900 window at 160,101 on the 2026-11-23 Spooky Dash recording).
 const fs = require("fs"), path = require("path"), { spawnSync } = require("child_process");
@@ -15,7 +15,8 @@ const FPS = 30;
 function barSeries(video, win) {
   const probe = spawnSync(FF.replace(/ffmpeg(?=(\.exe)?$)/, "ffprobe"), ["-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height", "-of", "csv=p=0", video], { windowsHide: true, encoding: "utf8" });
   const [W, H] = ((probe.stdout || "").trim() || "1920,1080").split(",").map(Number);
-  const k = win ? win[2] / 1920 : W / 1920, ox = win ? win[0] : 0, oy = win ? win[1] : 0, ky = win ? k : H / 1080;
+  // no --window: GD scales its 16:9 view by the screen's height, centred (a 16:10 2560x1600 laptop = width 2844 at x -142)
+  const k = win ? win[2] / 1920 : H / 1080, ox = win ? win[0] : (W - 1920 * k) / 2, oy = win ? win[1] : 0, ky = k;
   const crop = `format=rgb24,crop=${Math.round(BAR.w * k)}:2:${Math.round(ox + BAR.from * k)}:${Math.round(oy + BAR.y * ky)},scale=${BAR.w}:2`; // 2 rows (yuv needs even sizes); row 0 is read
   const r = spawnSync(FF, ["-v", "error", "-i", video, "-vf", `fps=${FPS},${crop}`, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { windowsHide: true, maxBuffer: 1 << 30 });
   if (r.status !== 0) throw new Error("ffmpeg failed on " + video + ": " + r.stderr);

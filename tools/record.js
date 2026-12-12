@@ -53,9 +53,9 @@ function encoder() {
 function gdWindow() {
   const r = spawnSync("powershell", ["-NoProfile", "-Command", `Add-Type @"
 using System;using System.Runtime.InteropServices;
-public class GW{[DllImport("user32.dll")]public static extern bool GetClientRect(IntPtr h,out R r);[DllImport("user32.dll")]public static extern bool ClientToScreen(IntPtr h,ref P p);public struct R{public int l,t,r,b;}public struct P{public int x,y;}}
+public class GW{[DllImport("user32.dll")]public static extern bool SetProcessDPIAware();[DllImport("user32.dll")]public static extern bool GetClientRect(IntPtr h,out R r);[DllImport("user32.dll")]public static extern bool ClientToScreen(IntPtr h,ref P p);public struct R{public int l,t,r,b;}public struct P{public int x,y;}}
 "@
-$p=Get-Process GeometryDash -ErrorAction SilentlyContinue|select -First 1; if($p){$r=New-Object GW+R;[GW]::GetClientRect($p.MainWindowHandle,[ref]$r)|Out-Null;$q=New-Object GW+P;[GW]::ClientToScreen($p.MainWindowHandle,[ref]$q)|Out-Null;"$($q.x),$($q.y),$($r.r),$($r.b)"}`], { windowsHide: true, encoding: "utf8" });
+[GW]::SetProcessDPIAware()|Out-Null; $p=Get-Process GeometryDash -ErrorAction SilentlyContinue|select -First 1; if($p){$r=New-Object GW+R;[GW]::GetClientRect($p.MainWindowHandle,[ref]$r)|Out-Null;$q=New-Object GW+P;[GW]::ClientToScreen($p.MainWindowHandle,[ref]$q)|Out-Null;"$($q.x),$($q.y),$($r.r),$($r.b)"}`], { windowsHide: true, encoding: "utf8" });
   const v = (r.stdout || "").trim().split(",").map(Number);
   return v.length === 4 && v[2] > 0 && !(v[0] === 0 && v[1] === 0 && v[2] >= 1900) ? v.slice(0, 3) : null;
 }
