@@ -963,3 +963,10 @@ bands; frames in project files deco/contrast/). His pick: **C**, now the default
 - The structure pass takes an object budget by itself (what is left under tools/levelbudget.js's 39.5k mark after the gameplay and
   the scene, less a 200 reserve, after taking out the scene deco never in view (tools/thin.js; the block insides are hollowed after the pass and counted in); `structures.budget` / `reserve` to set it, `false` = none) and steps its detail level down to fit.
 - Check: tools/hazcontrast.js (BLEND / LOOKALIKE / HOT), rules.js "hazard contrast".
+
+## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
+
+GEN.smoothswing (tools/smoothfly.js, knowledge/section_types.md "Smooth swing") builds its walls from 45-degree AND 2:1 slopes
+(map letters a-h, object 1339, two cells wide). The deco pipeline's owner: outline.js `loops()` traces only cells and 45-degree
+triangles, and structdeco / minimal draw slope dressing for 1338 only, so a dressed smooth-swing piece will show the 2:1 slopes
+bare or outlined as steps. Needed: 1339 in outline.js loops / inlines and the slope dressing (and slopeinline.js).

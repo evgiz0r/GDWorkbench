@@ -815,6 +815,13 @@ GEN.shipmoves = o => { let LC = null; try { LC = require("./layoutcheck.js"); } 
     if (!LC) return null; const log = console.log; console.log = () => {}; try { return LC.planCheck(z, { every: 1 }); } finally { console.log = log; } };
   return require("./shipmoves.js").make(o, { ctx, clamp, SHIP, replay, grid: LS.grid }); };
 CONCEPT.shipmoves = "a ship section made of moves: weave between pillars, dive and pull up through a window, a room with one exit, a bending tunnel, a mini squeeze, a stretch upside down; flown first, built round the flight";
+// SMOOTH SWING (Evgeni 2026-12-12, his two sketches): a swing corridor between curved walls of 45-degree and 2:1 slopes, with
+// gates (pinch points) carrying the planned gravity / speed portals; flown first in the real physics (tools/smoothfly.js)
+GEN.smoothswing = o => { if (o.pageSim) return null; const GD = require("./io.js").GD, SJ = require("../lib/scenejoin.js"), PR = require("../lib/planreplay.js");
+  // a seed whose walls or flight don't fit goes on to the next (make() tries only one seed when it has no replayer)
+  for (let k = 0; k < 8; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, grid: LS.grid }); if (z) return z; }
+  return null; };
+CONCEPT.smoothswing = "a swing corridor between smooth curved walls (45-degree and 2:1 slopes), pinching to gates where the reverse / speed portals stand; flown first, walls fitted round the flight";
 GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry, d } = ctx(o, 10), gap = Math.max(o.gap ?? room(6, 4), Math.min(H - 2, (o.gap ?? room(6, 4)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d) + SPEED_W(o.speed)))), wm = o.noWiden ? 8 : WALL_M(o.tier0 ?? d) * Math.max(1, +o.speed || 1);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4, so the
   // band stays at the ground); a draw whose corridor doesn't start there is drawn again
@@ -2455,7 +2462,7 @@ const dualCubes = o => { const { R, mix, chance, W, G, style, onBeat, entry } = 
 // where the other side alone still forces every press (`dualThin`), so the halves differ.
 // The band (lib/dual.js): 300 units for cube / ship / wave / ufo / swing, 240 ball, 270 spider, its floor at the ground.
 const DUAL_BAND = { ball: 8, spider: 9 };
-const DUAL_FLIP = { "^": "v", "v": "^", "/": "7", "7": "/", "\\": "r", "r": "\\", G: "N", N: "G" };
+const DUAL_FLIP = { "^": "v", "v": "^", "/": "7", "7": "/", "\\": "r", "r": "\\", G: "N", N: "G", a: "e", e: "a", b: "f", f: "b", c: "g", g: "c", d: "h", h: "d" };
 const DUAL_OK = /^[.#^v\/7\\rGNoYBEOF]*$/;   // letters that turn upside down cleanly (pads, room movers: not yet)
 // ball / spider not yet: they flip between the band's floor and roof, so in a dual the two players swap halves (a
 // mirrored half can't hold them; the piece must be the whole band, the same upside down); fly: no piece 4 rows high;
@@ -3046,7 +3053,7 @@ const ORB_MENU = { ufo: k => k === "Y" ? "O" : k };
 // releases become the holds there), then replayed in the real physics; a pair is kept when the plan still clears, stays in
 // the map and leaves the piece as it did. A blue orb alone can't do this (it threw the cube into the sky: a flip needs a way
 // back), so the pair is planned as one move. want = changes per 10 s / 2 pairs. r.gravPairs = [{g0, g1}].
-const GRAV_PLANNED = new Set(["fly", "shipmoves", "wave", "flappy", "my-mwz1s7po"]);   // generators that plan their gravity pairs in the flight, gravPairs skipped for them (the wave: its own pair in wavePlan, at extreme only -- "reverse wave only for extreme")
+const GRAV_PLANNED = new Set(["fly", "shipmoves", "wave", "flappy", "my-mwz1s7po", "smoothswing"]);   // generators that plan their gravity pairs in the flight, gravPairs skipped for them (the wave: its own pair in wavePlan, at extreme only -- "reverse wave only for extreme")
 const GRAV_RATE = { easy: 0, normal: 0.4, hard: 0.8, harder: 2.6, insane: 3.4, extreme: 4.4 };   // a pair is 2 changes; the part of a pair left over is a chance (a 6 s piece: normal 12%, hard 25%, harder 80%, insane 1 + 5%, extreme 1 + 36%)
 function gravPairs(key, r, LC, rate, seed) { const H = r.map.length, W = r.map[0].length; if (ENV.GRAVDBG) console.error("grav in", key, rate, r.mode, r.presses && r.presses.every(Array.isArray));
   if (!rate || !r.presses || !r.presses.length || !r.presses.every(Array.isArray) || (r.mode !== "ship" && r.mode !== "wave")) return 0;   // hold modes: ship, wave (upside down a hold goes down in both)
@@ -3424,7 +3431,7 @@ function hazardFaults(map) { const H = map.length, W = map[0].length, at = (c, q
 // but one column turns it back. make()'s replay keeps only seeds whose plan clears that way. Pieces with pads (J K T) are not
 // mirrored (a pad does not turn over). The wave also keeps its own gravity pair (GEN.wave; typebuild turns it off, o.grav); the ufo has
 // GEN.flappy's reverse, the robot its own (o.reverse); the cube its "cube-ud" types.
-const UD_SW = { "^": "v", "v": "^", "/": "7", "7": "/", "\\": "r", "r": "\\", "i": "j", "j": "i", "m": "n", "n": "m", "G": "N", "N": "G" };
+const UD_SW = { "^": "v", "v": "^", "/": "7", "7": "/", "\\": "r", "r": "\\", "i": "j", "j": "i", "m": "n", "n": "m", "G": "N", "N": "G", a: "e", e: "a", b: "f", f: "b", c: "g", g: "c", d: "h", h: "d" };
 const UD_LEAD = 12, UD_MODES = new Set(["ship", "wave"]);
 // CORRIDOR ENDS (Evgeni 2026-11-30: "the point of the generation that we start and end in a small corridor of any height (we
 // can force the start at least), and even the ending if we just spam generations"): opts.corridor = true | {len, gap} on
@@ -3433,7 +3440,7 @@ const UD_LEAD = 12, UD_MODES = new Set(["ship", "wave"]);
 // seeds are made until one's last `len` columns are such a lane with the replayed route level in it (corridorEnd); its roof
 // is added there. z.corridors = {start: {row, gap, len}, end: {...} | null}. The join between two pieces is then two lanes
 // side by side (typebuild, the ThroughHell thread). Test: node tests/corridorroom.js.
-const SOLID = "#/\\7r", HAZ = "^vijmnoqs";
+const SOLID = "#/\\7rabcdefgh", HAZ = "^vijmnoqs";
 const GROUND = new Set(["cube", "robot", "ball", "spider"]);
 const corGap = (mode, o) => (o && o.gap) || (mode === "cube" || mode === "robot" ? 4 : 3);
 function corridorStart(q, o = {}) { const m = q.map, H = m.length, W = m[0].length, K = o.len ?? 4, wave = q.mode === "wave", gap = corGap(q.mode, o) + (wave ? 2 : 0), wall = wave ? "D" : "#", at = (c, r) => m[H - 1 - r][c];
@@ -3881,7 +3888,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     if (opts.corridor && q && q.map && !q.dual) q = corridorStart(q, typeof opts.corridor === "object" ? opts.corridor : {});
     if (!LC && !RP) { r = q; break; }
     // a seed with no plan after one that has one goes on to the next seed (it once threw away a planned piece whose replay died)
-    if (!q.presses) { if (!r) r = q; continue; }
+    if (!q || !q.presses) { if (!r) r = q; continue; }
     let c; if (LC) { const log = console.log; console.log = () => {}; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; } }
     else { try { c = RP(Object.assign({ key }, q)); } catch (e) { c = null; } if (!c || c.err) { r = q; break; } }   // a replayer that can't run: keep the piece as made
     if (c.ok || !r || !r.presses) { r = q; if (c.path && c.path.length) { const own = q.path || [], last = c.path[c.path.length - 1][0];
