@@ -93,6 +93,28 @@ Lab v3 (`node tools/recurselab.js`, defaults `--reveal 5 --dives 15,25,35,45 --f
 Open: his look at v3; the song (~1:00-2:00, a drop per jump); his layout (we keep the jump spots clear); a ship part?;
 the reverse / roof idea; GD checks (below), the shake and pulse show only in GD.
 
+## Lab v5 (2026-12-12): dreams in and out (`tools/dreamlab.js` -> GDLM dream lab)
+
+His notes on v4: "not zoom all the way each time, so we keep the original screen frozen. we can zoom slightly but i want the
+original thing to remain"; "each next dream to appear one by one"; "after such few, we reach some climax (collect artifact or
+some event)"; "then the dreams move left and i start now jumping out of them ... until i am back to the original screen. it
+unfreezes as i jump out in the reverse steps"; the monster "more simple like some ghost flying" (maybe a Clubstep monster later).
+
+- Back to the v1-v3 copies (dream k = the play again at s^k, mod 1 - s^k locks), but only ONE dream is live (depth d). Dreams
+  under d are frozen pictures (their blocks in view when we left, camera-locked, dimmed a step more per dream deeper); their
+  live copies are hidden by colour opacity. Windows deeper than the next one are not there yet.
+- The camera zooms only slightly toward the nest's fixed point P: F_k = s^(-fz k) (fz 0.35: windows on screen 70 / 49 / 35 %),
+  so the original stays round every window. 3 dreams deep: day, dusk, night, nightmare.
+- Timeline (s): event 5 (ghost drifts in, zoom out to 0.75); window k opens 2.5 s before each jump (border flash, fade in) at
+  8.5 / 17 / 25.5; jumps in 11 / 19.5 / 28; gem 34 (white flash, shake, burst, ghost gone); slide 36-38.5; jumps out 40 / 46 / 52;
+  zoom back to full screen 55.5.
+- The slide: dream k moves by (PL - PR)(1 - s^k) -- the same nest about a fixed point on the left -- one move trigger per
+  dream group (layer groups 81-83), the camera's fixed point with it. Jumping out leaps down into the outer window.
+- Ghost: round head, body, three tail bumps, oval eyes, 75% opacity, bobbing; one per dream, the one we leave drifts toward the
+  next window and fades, the next dream's comes in. A Clubstep-style monster needs GD's own monster objects: ids not checked yet.
+- Open in GD: two locks + moves on one group (the slide on locked copies), channel opacity on copies, 2067-free (no scale).
+  Renders: /mnt/project-files/recursion/dream_v5.gif, dream_v5_frames.png. Not played in GD.
+
 ## Lab v4 (2026-12-12): freeze, the monster follows, cloud screens
 
 Evgeni on v3: "after i jump in, the original screen freezes on where i was, and i continue from the screen within. The
@@ -162,5 +184,5 @@ next zone's look, so layer k carries zone (z + k)'s palette and block skin; only
   Blocker: GD's cube camera follows an upside-down player at the roof, so the view moves in y; copies would then need a
   camera-y lock (142) with mod 1 - s^k, and camera locks keep their offset from the view's centre under a zoom, which
   breaks the copies during a dive. Options: no dive while on the roof, or a static camera (1914) for the roof part.
-- **The story is a dream within a dream** (labs v3, v4 above); the GD-updates zone plan is shelved. Next: his notes on v4, the song, his layout.
+- **The story is a dream within a dream** (labs v3, v4, v5 above); the GD-updates zone plan is shelved. Next: his notes on v5, the song, his layout.
 - The avatar's spin (rotate trigger on jumps from the route), a frame look per theme, a song.
