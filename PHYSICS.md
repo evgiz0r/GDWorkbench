@@ -1997,3 +1997,15 @@ all 4 die, 3 of them further on, each a new rule (the sim then ends where GD did
 - Seen, not changed: GD moves the spider (teleport, orb) on the log tick of the press, a tick before the sim (every spider
   press in the Dash and Fingerdash logs). From the next tick the two are identical, so only collisions on that one tick
   could differ; the solver keeps the sim's order.
+
+**Fourth GD replay (2026-12-12).** Clutterfunk, Deadlocked and Fingerdash re-solved and played again: all 3 die further on
+(Clutterfunk at 89%), each a rule:
+- Clutterfunk (20260): the upside-down coyote ends once the cube is carried AWAY from its ceiling (an orb / pad / launch),
+  as the ball's does: the flag stays only for a walk off a ledge (`GDLM_COYOTE_AWAY=old`). 6 / 6 Clutterfunk logs.
+- Fingerdash (12356, 12617): the robot's hover starts on the jump's own tick (no gravity: vy 5.590 = half the jump); and GD's
+  ring table by mode from ringJump (12716: a robot's red orb 1.28 x yStart = 14.310): yellow 0.9 robot; red 1.28 robot,
+  1.34 ball, 1.0 spider, 1.02 UFO (mini 1.36), 1.4 mini ship; a ring ends the robot's hover (`GDLM_ROBOT_LJ=old`,
+  `GDLM_RINGTABLE=old`). The run now follows GD to its death.
+- Deadlocked (4254): the wave's head-on slope test came after the foot rule, whose point runs past a slope's high end, so a
+  wave diving at a peak's top never met it; it comes first now. 6 / 6 Deadlocked logs, and Blast Processing's second log
+  (2 / 2). GDLM 105's planned route clipped a block with the robot's higher hover: repaired (tools/routefix.js).
