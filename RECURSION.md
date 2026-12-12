@@ -104,6 +104,10 @@ jump's ledge (gold up = in, cyan down = out; channels 856 / 857). A frozen dream
 keeps its own scenery (`sceneOf`: day hills, dusk hills + trees, night towers + stars, nightmare dead trees, channels 851-854). The
 avatar spins half a turn over each of its own jumps (1346 per press). Frames: /mnt/project-files/recursion/dream_v11.png.
 Sound (his ask): happy -> scary by two song channels and Edit Song fades (MUSIC.md); songs proposed, not built.
+v11 probe run (laptop, cleared, 70 s): jumps and marks read right, but in GD deco with 128 / 129 ignored the scale 32 (towers
+3-5x tall, poking out of their windows) and the dream deco stayed white until the jump (its colour set only then). His verdict:
+"very messy ... the whole screen is just one big mess": 3-4 nested frames at once is the mess. Offered: full-screen dreams with a
+zoom dive (recommended), two layers only, or clean up v11.
 
 ## Lab v10 (12-13): dreams close by group alpha too
 
