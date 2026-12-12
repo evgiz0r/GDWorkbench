@@ -3824,6 +3824,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   if (opts.design && typeof opts.design === "object") o.design = opts.design;   // the section designer's knobs (tools/stepgen.js)
   if (Array.isArray(opts.segments)) o.segments = opts.segments;   // a designer plan along one piece (tools/stepgen.js)
   if (opts.gates === false) o.gates = false;
+  if (opts.smooth === false) o.smooth = false;   // smoothswing: the grid walls (tools/smoothfly.js)
   // DUAL STYLES (Evgeni 2026-11-28, "for starters"): 1 same mode, symmetrical; 2 different modes, the same clicks; 3 same
   // mode, some hazards missing on one side; 4 different modes, some missing; (5, 6 intertwined: not yet)
   const DS = +opts.dualStyle || 0; if (typeof opts.top === "string") o.top = opts.top;
@@ -3882,9 +3883,9 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   if (LC || RP) o._check = z => { if (LC) { const log = console.log; console.log = () => {}; try { return LC.planCheck(z); } finally { console.log = log; } } return RP(z); };
   const CO = opts.corridor ? (typeof opts.corridor === "object" ? opts.corridor : {}) : null; let firstOk = null;
   for (let k = 0; k < (LC || RP ? (CO ? CO.tries ?? 16 : 8) : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
-    let q = (opts.ud && udMake(g, ok)) || g(ok); if (q && q.map && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map, q.dual ? "dual" : q.mode);
+    let q = (opts.ud && udMake(g, ok)) || g(ok); if (q && q.map && !q.free && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map, q.dual ? "dual" : q.mode);
     if (q && q.map && !q.dual && !q.top && !q.steps && (q.mode === "cube" || q.mode === "robot")) q.map = udCeiling(q.map);
-    if (q && q.map && !q.dual && !q.steps && opts.hazPattern !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_HAZPAT === "0")) q.map = hazPattern(q.map, q.path);
+    if (q && q.map && !q.free && !q.dual && !q.steps && opts.hazPattern !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_HAZPAT === "0")) q.map = hazPattern(q.map, q.path);
     if (opts.corridor && q && q.map && !q.dual) q = corridorStart(q, typeof opts.corridor === "object" ? opts.corridor : {});
     if (!LC && !RP) { r = q; break; }
     // a seed with no plan after one that has one goes on to the next seed (it once threw away a planned piece whose replay died)
@@ -4207,7 +4208,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // still set by the structure (the knob); only where the plan presses inside its window moves. opts.centre === false = off;
   // r.centred = taps moved
   if (LC2 && r.map && r.presses && r.presses.length && r.planOk !== false && !r.dual && opts.centre !== false) centrePresses(key, r, LC2, +o.speed || 1);
-  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && !r.dual && opts.hazGaps !== false && !opts.draft) try { hazGaps(key, r, LC2, +r.speed || +o.speed || 1, typeof opts.window === "number" ? opts.window : WINDOW_MS[typeof opts.tier === "number" ? nearestTier(opts.tier) : opts.tier] ?? WINDOW_MS.normal); } catch (e) { if (ENV.KNOBDBG) console.error("hazGaps", e.message); }
+  if (r.map && !r.free && LC2 && r.presses && r.presses.length && r.planOk && !r.dual && opts.hazGaps !== false && !opts.draft) try { hazGaps(key, r, LC2, +r.speed || +o.speed || 1, typeof opts.window === "number" ? opts.window : WINDOW_MS[typeof opts.tier === "number" ? nearestTier(opts.tier) : opts.tier] ?? WINDOW_MS.normal); } catch (e) { if (ENV.KNOBDBG) console.error("hazGaps", e.message); }
   // (after hazGaps and the trims: the hazards they add can end a window too far ahead)
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && PREJUMP_MODES.has(r.mode) && !r.dual && opts.closePrejumps !== false && !opts.draft) try { closePrejumps(key, r, LC2); } catch (e) { if (ENV.KNOBDBG) console.error("closePrejumps", e.message); }
   // SLIDES AGAIN, LAST (2026-12-05, GDLM 110 v3: 5 slides in the built level, none in the pieces as checked): the passes after
