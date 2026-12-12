@@ -101,6 +101,9 @@ ignores), not the player: 1612 does hide it. v8's GD frames beside the viewer (/
 show every drawn dream where the sim puts it. Left in v9: a dream you jump out of stayed as a white cloud box (its channels
 set to opacity 0 only), and at 34 s the climax pulse on channel 1000 lit only GD's background round the still sky plate
 (white). v10: `layers` closes a dream by alpha on its window group (90 + k) too; the 1000 pulse is gone.
+v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades out (red, navy, peach, pink), no white
+patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
+monster, fxvs station matching (stations lack `sim`).
 
 ## Lab v9 (12-12)
 v8's probe run on the laptop (cleared, 61 presses, 84 s): the climb in and out reads right, but the dreams ahead showed from the
