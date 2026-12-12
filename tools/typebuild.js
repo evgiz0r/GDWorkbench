@@ -235,7 +235,9 @@ function lastGrav(map) {
   return null;
 }
 function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier = null) {
-  const j = SJ.join(a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
+  // a ball / spider that ends hanging under its roof: scenejoin leaves the floor far under it as a step, no ramp (g149)
+  const hang = exitRow != null && a && /^(ball|spider)$/.test(a.mode || "") && (a.T || []).some(q => q.c === a.w - 1 && q.r === exitRow + 1 && q.t === "#");
+  const j = SJ.join(hang ? { ...a, exit: { row: exitRow, hang: true } } : a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
   // a core that ends on a slope (its ramp up to the next floor) gets one more flat tail column, so the portal 2 columns into
   // the tail has 2 flat blocks before it (g125, Hellgate v7's ball portal right at the top of its ramp: "a step before it")
   const ramp = last.some(q => q.t !== "#" && /[\/\\]/.test(q.t)) ? 1 : 0;
@@ -795,7 +797,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // across the join just before it: the previous section's empty end + the join's columns + this one's empty start, past
       // JOIN_GAP_S (a hair under the judge's 1.6 s), scored down twice as hard
       const zc = prev && c.ok ? { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length } : null;
-      const jp = zc ? joinPad(prev.cur, zc, settleOf(zc), null, 0, null, s.tier) : null, B = BPS[s.speed];
+      const jp = zc ? joinPad(prev.cur, zc, settleOf(zc), null, 0, /^(ball|spider)$/.test(prev.mode) ? prev.exitRow : null, s.tier) : null, B = BPS[s.speed];
       // with a press in the join (joinJump) the no-click stretch is the longer of its two sides
       const across = !jp ? 0 : jp.pressAt == null ? (prev.tail || 0) + jp.n / B + edges.head : Math.max((prev.tail || 0) + jp.pressAt / B, (jp.n - jp.pressAt) / B + edges.head);
       const empty = Math.max(0, edges.tail - EDGE_S) * (si < secs.length - 1 ? 1 : 0) + Math.max(0, edges.head - EDGE_S) * (prev ? 1 : 0) + 2 * Math.max(0, across - JOIN_GAP_S);

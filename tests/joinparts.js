@@ -17,3 +17,10 @@ console.log(`ok joinparts: same-floor join ${j.n} columns, portal at ${j.portalA
   const roof = new Set(jb.tiles.filter(q => q.r === 8 && q.t === "#").map(q => q.c));
   for (let c = 0; c < jb.portalAt; c++) assert.ok(roof.has(c), `roof over the ball at join column ${c}`);
   console.log(`ok joinparts: ball roof carried ${jb.portalAt} columns to the wall`); }
+// g149: a spider HANGING under its roof into a ship whose floor is 5 rows higher: no floor ramp under it (the floor steps up
+// far under the player), so the join is short; the same spider on its floor still ramps
+{ const mk = (roof) => { const a = flat(20, 1); a.mode = "spider"; if (roof) for (let c = 0; c < 20; c++) a.T.push({ t: "#", c, r: 10 }); return a; };
+  const ship = Object.assign(flat(20, 6), { mode: "ship" });
+  const hang = TB.joinPad(mk(true), ship, 0, null, 0, 9, "insane"), floor = TB.joinPad(mk(false), ship, 0, null, 0, 1, "insane");
+  assert.ok(!hang.tiles.some(q => /[\/\\]/.test(q.t)) && hang.portalAt < floor.portalAt, `hanging: no ramp, portal at ${hang.portalAt} (on the floor: ${floor.portalAt})`);
+  console.log(`ok joinparts: hanging spider -> ship portal at col ${hang.portalAt}, ${floor.portalAt} from the floor`); }
