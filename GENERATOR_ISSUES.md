@@ -207,7 +207,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 174. [thrown] spam -- 0: 0% of 32120 seeds; flappy 3%, fly 3%, wave 0%
 175. [thrown] empty corridor -- 0: 0% of 32120 seeds; shipmoves 13%, fly 0%
 ```
-(2026-12-12 08:17 UTC, `node tools/genissues.js write`)
+(2026-12-12 09:31 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)
@@ -1034,7 +1034,10 @@ stair path, 170.7 at the ball entry, 925.9 in the 2x ball) and a floating spike 
   the first. my-mwz1s7po at insane / extreme, 4 seeds each: skippable presses 23 -> 18. What is left: slides whose path stays
   within 1-2 rows of the route (every blocker that fits clips the route) and holds that run out past the piece's end (no cell
   inside the piece is 40+ off the route); the fix there is in groundsPlan (rides that reach their side, spikes in the slide's way).
-- **Floor joins with no click (g149):** not the pieces (edgetail: heads / tails 0.2-0.56 s); typebuild joinPad. See the issue line.
+- **Floor joins with no click (g149):** not the pieces (edgetail: heads / tails 0.2-0.56 s); typebuild joinPad. Step 1: a ball /
+  spider leaving hanging under its roof gets no floor ramp under it (lib/scenejoin.js `hangs`), the 165 s spider -> ship join
+  14 -> ~5 columns (tests/joinparts.js); tower floor 5's brief now scores its ship seeds at 1.36-1.45 s across the join (v3:
+  2.12 s). Open: a ball / spider on its floor into a higher flying floor still ramps +5 columns.
 - **Open:** tower ship lazy slides (g135, my-mwz1s7po), floor-door joins 1.4-2.2 s with no click, Hellgate ship one corridor
   (shipmoves is not in typebuild's ship menu yet), loose ball presses (g119), Hellgate's 2.8 s empty end.
 
