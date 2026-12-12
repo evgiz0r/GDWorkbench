@@ -3165,7 +3165,11 @@ function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((s
       let hi = 0; for (let j = 1; j < arc.length; j++) if (arc[j][1] > arc[hi][1]) hi = j;
       for (const x of [arc[hi], arc[Math.min(arc.length - 1, hi + 2)], arc[pk], arc[Math.floor(arc.length / 2)], arc[Math.min(arc.length - 1, pk + 2)]]) cand.push({ c: Math.floor(x[0]), row: Math.round(x[1]), t: +(Math.floor(x[0]) + 0.5).toFixed(2) }); }
     const seen = new Set();
-    cands: for (const cd0 of cand) for (const k of kOrder) { const cd = cd0, kk = cd.c + "," + cd.row + k; if (seen.has(kk) || !open(r.map, cd.c, cd.row)) continue; seen.add(kk); tries++;
+    cands: for (const cd0 of cand) for (const k of kOrder) { const cd = cd0, kk = cd.c + "," + cd.row + k; if (seen.has(kk) || !open(r.map, cd.c, cd.row)) continue;
+      // NO BLUE ORB BEFORE A GRAVITY PORTAL of the piece (Evgeni 2026-12-12 on RainbowRoad v9's closecube: "the reverse portal still
+      // comes when im already reversed" -- the orb turned him, the piece's own yellow portal then did nothing; tools/gravrepeat.js)
+      if (k === "B" && r.map.some(line => /[GN]/.test(line.slice(cd.c + 1)))) continue;
+      seen.add(kk); tries++;
       const m = put(r.map, cd.c, cd.row, k); let ok = null;
       { const base = addTap(r.presses, cd.t), nxi = base.findIndex(x => st(x) > cd.t + 0.3 && !Array.isArray(x));
         // the later presses as they were; the next tap left out (the orb carries it); or the next press re-timed (an orb's

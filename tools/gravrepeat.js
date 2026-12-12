@@ -26,17 +26,29 @@ function repeatsOf(w, P) {
   for (let k = 1; k < P.length; k++) {
     const p = P[k], q = P[k - 1];
     if (FLIPM.has(q.mode)) { if (++flipT >= FLIP_TICKS) could = true; } else flipT = 0;
-    if (p.grav !== q.grav) could = true;
+    // a flip the player made in a flip mode (ball / spider / swing) excuses a "back to normal" portal; a flip by an orb or pad
+    // in cube / ship / robot / ufo / wave does NOT (Evgeni 2026-12-12 on RainbowRoad v9 at 64.5 s: "the reverse portal still
+    // comes when im already reversed" -- a needed blue orb had already turned him, the yellow portal after it did nothing)
+    if (p.grav !== q.grav && FLIPM.has(q.mode)) could = true;
     for (const i of p.used || []) {
       if (seen.has(i)) continue; seen.add(i);
       const b = w.items[i]; if (!b) continue;
-      if ((b.kind === "orb" || b.kind === "pad") && FLIP_ACT.has((b.d || b).act)) { could = true; continue; }
+      if ((b.kind === "orb" || b.kind === "pad") && FLIP_ACT.has((b.d || b).act)) { if (FLIPM.has(q.mode)) could = true; continue; }
       if (b.kind !== "gravity") continue;
       const g = (b.d || b).grav, same = g != null && g !== 0 && q.grav === g;
       if (same) out.push({ x: b.x0, block: +(b.x0 / 30).toFixed(1), tick: k, id: (b.d && b.d.id) || b.id, grav: g, prevX: last.start ? null : last.x0, kind: !could ? "REPEAT" : "SAFETY" });
       last = b; could = false; flipT = 0;
     }
   }
+  // a gravity portal the player flies THROUGH with that gravity already: the sim never lists it as used (it changes nothing), so
+  // the pass above never saw it (RainbowRoad v9's yellow portal at 64.5 s, after a blue orb had turned the cube). Box against box.
+  const H = 15;
+  for (let i = 0; i < w.items.length; i++) { const b = w.items[i]; if (!b || b.kind !== "gravity" || seen.has(i)) continue;
+    const g = (b.d || b).grav; if (!g || b.x1 == null) continue;
+    const k = P.findIndex(p => p.x + H > b.x0 && p.x - H < b.x1 && p.y + H > b.y0 && p.y - H < b.y1); if (k < 1) continue;
+    const q = P[k - 1]; if (q.grav !== g || FLIPM.has(q.mode)) continue;
+    out.push({ x: b.x0, block: +(b.x0 / 30).toFixed(1), tick: k, id: (b.d && b.d.id) || b.id, grav: g, prevX: null, kind: "REPEAT", through: true }); }
+  out.sort((a, b) => a.x - b.x);
   return out;
 }
 
@@ -97,6 +109,6 @@ if (require.main === module) {
     if (json) { console.log(JSON.stringify(c)); continue; }
     if (c.error) { console.log(`${f}: ${c.error}`); continue; }
     console.log(`${f}${c.layout ? " (no route: by the layout)" : ""}: ${c.repeats.length} repeated gravity portal(s), ${c.safety.length} safety portal(s) after a flip mode` + (c.repeats.length ? "" : " -- ok"));
-    for (const q of c.repeats) console.log(`  REPEAT block ${q.block}: ${q.grav > 0 ? "normal" : "upside-down"} gravity portal again (${q.prevX == null ? "since the start" : "the last one at block " + (q.prevX / 30).toFixed(1)}), nothing in between flips the player`);
+    for (const q of c.repeats) console.log(`  REPEAT block ${q.block}: ${q.grav > 0 ? "normal" : "upside-down"} gravity portal again (${q.through ? "the player flies through it already turned" : q.prevX == null ? "since the start" : "the last one at block " + (q.prevX / 30).toFixed(1)}), nothing in between flips the player`);
   }
 }
