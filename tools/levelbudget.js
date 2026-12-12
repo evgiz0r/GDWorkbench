@@ -1,5 +1,5 @@
 // usage: node tools/levelbudget.js <level.gdlvl> [...] -- a level's lag budget: objects, triggers by kind, the busiest 20-block
-// window, and how many objects each moved / rotated group carries (Evgeni 2026-12-04 on Snow Games: "we need to make sure level
+// window, how many objects each moved / rotated group carries, and the trigger work (objects x seconds per kind, heaviest groups) (Evgeni 2026-12-04 on Snow Games: "we need to make sure level
 // doesnt get laggy"). GD pays per object a move / rotate trigger moves, on screen or not, so a group of thousands animated all level
 // long is the risk to watch; aim for every animated group under ~1000 objects (snowgd.js chunks its wind / crowd / flora groups).
 "use strict";
@@ -13,7 +13,17 @@ function budget(level) { const g = new Map(), tc = {}, anim = new Set(), cols = 
     const c = Math.floor(o.x / 600); cols.set(c, (cols.get(c) || 0) + 1); }
   const moved = [...anim].map(id => [id, g.get(id) || 0]).sort((a, b) => b[1] - a[1]);
   let peak = 0, at = 0; for (const [c, n] of cols) if (n > peak) { peak = n; at = c * 20; }
-  return { objects: level.objects.length, triggers: tc, groups: g.size, animated: moved.length, biggest: moved.slice(0, 5), over1000: moved.filter(a => a[1] > 1000).length,
+  // the work GD does per frame: objects x seconds each move / lock / alpha / rotate / scale trigger keeps its group changing
+  // (GD walks every object of the group each frame it runs, on screen or not; 2026-12-12, PERF.md "Objects and lag"). A lock to
+  // the camera or the player (901 keys 58 / 59 / 141 / 142) runs for its whole duration, capped at the level's length.
+  let maxX = 0; for (const o of level.objects) if (o.x > maxX) maxX = o.x;
+  const len = maxX / 311.58, work = { move: 0, lock: 0, alpha: 0, rotate: 0, scale: 0 }, byG = new Map();
+  for (const o of level.objects) { const pr = o.props || {}, gid = pr["51"]; if (!gid) continue;
+    const kind = o.id === 901 ? (["58", "59", "141", "142"].some(k => pr[k] === "1") ? "lock" : "move") : o.id === 1007 ? "alpha" : o.id === 1346 ? "rotate" : o.id === 2067 ? "scale" : null;
+    if (!kind) continue; const n = g.get(String(gid)) || 0, d = Math.min(len, Math.max(1 / 60, +(pr["10"] || 0))), w = n * d;
+    work[kind] += w; const e = byG.get(gid) || { group: gid, objects: n, os: 0, kinds: new Set() }; e.os += w; e.kinds.add(kind); byG.set(gid, e); }
+  const heavy = [...byG.values()].sort((a, b) => b.os - a.os).slice(0, 5).map(e => ({ group: e.group, objects: e.objects, os: Math.round(e.os), kinds: [...e.kinds] }));
+  return { work, heavy, objects: level.objects.length, triggers: tc, groups: g.size, animated: moved.length, biggest: moved.slice(0, 5), over1000: moved.filter(a => a[1] > 1000).length,
     movedObjects: moved.reduce((a, b) => a + b[1], 0), peak20: peak, peakAt: at }; }
 module.exports = { budget, HIGH_OBJ, MARGIN_OBJ };
 if (require.main === module) for (const f of process.argv.slice(2)) { const b = budget(readGdlvl(f).level);
@@ -22,4 +32,7 @@ if (require.main === module) for (const f of process.argv.slice(2)) { const b = 
   if (b.objects > HIGH_OBJ) { console.log(`!! ${f}: ${b.objects} objects, over ${HIGH_OBJ}: GD's high-object mark (likely)`); process.exitCode = 1; }
   else if (b.objects > MARGIN_OBJ) { console.log(`!! ${f}: ${b.objects} objects, within ${HIGH_OBJ - b.objects} of the ${HIGH_OBJ} line: trim to under ${MARGIN_OBJ}`); process.exitCode = 1; }
   console.log(`${f}: ${b.objects} objects, triggers ${JSON.stringify(b.triggers)}, busiest 20 blocks ${b.peak20} (block ${b.peakAt}); ` +
-    `${b.animated} animated groups carrying ${b.movedObjects} objects, biggest ${b.biggest.map(a => a[1]).join(" / ")}, over 1000: ${b.over1000}`); }
+    `${b.animated} animated groups carrying ${b.movedObjects} objects, biggest ${b.biggest.map(a => a[1]).join(" / ")}, over 1000: ${b.over1000}`);
+  const k = v => v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "k" : String(Math.round(v));
+  console.log(`   trigger work (objects x seconds): ${Object.entries(b.work).map(([a, v]) => a + " " + k(v)).join(", ")}; heaviest groups ` +
+    b.heavy.map(e => `${e.group} (${e.objects} obj, ${k(e.os)}, ${e.kinds.join("+")})`).join(", ")); }
