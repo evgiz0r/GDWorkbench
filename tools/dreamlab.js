@@ -27,9 +27,9 @@ const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "levels/lab/gdlm_
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
 const S = +arg("s", 0.58), Z = +arg("zoom", 0.6), FZ = +arg("fz", 0.2), SEED = +arg("seed", 1);
 const D = 3;                                               // dreams deep
-const V1 = 311.58, SL = 2.5, TPS = 240;                    // 1x speed; the slide (s); ticks a second
+const V1 = 311.58, SL = 4.5, TPS = 240;                    // 1x speed; the slide (s); ticks a second
 // the timeline (seconds): the event, each jump in (its press), the gem, the slide, each jump out (its press), the end
-const REVEAL = 4, IN = [10, 18, 26], OPEN = IN.map(t => t - 2.5), CLIMAX = 34, SLIDE = 35.5, OUTP = [43, 51, 59], END = 67;
+const REVEAL = 4, IN = [10, 18, 26], OPEN = IN.map(t => t - 2.5), CLIMAX = 34, SLIDE = 35.5, OUTP = [48, 60, 72], END = 80;   // v8: a slower slide, no hazards while the view moves
 const PAN_IN = 3.0, PAN_OUT = 3.0;                          // the dream's view slides to its edge before a jump out / back after a landing
 const W = 569 / Z, H = 320 / Z, GDB = 0.36 * W, BACK = +arg("back", 0.2) * W, CAMB0 = -90, GY = 0, CAMB = GY + CAMB0;
 const PY = +arg("py", 0.25) * H / (1 - S);                // window 1's bottom at --py of the view
@@ -61,9 +61,9 @@ function stretches() {
   const L = OUTP.map(t => t + AIR);
   return [[0, 1.8, REVEAL - 0.6], [0, REVEAL + 1.4, IN[0] - 1.7]]
     .concat([1, 2].map(k => [k, IN[k - 1] + AIR + 0.8, IN[k] - 1.7]))
-    .concat([[3, IN[2] + AIR + 0.8, CLIMAX - 0.6], [3, CLIMAX + 0.9, OUTP[0] - 1.7]])
-    .concat([2, 1].map((k, i) => [k, L[i] + 0.8, OUTP[i + 1] - 1.7]))
-    .concat([[0, L[2] + 0.8, END - 1.2]]);
+    .concat([[3, IN[2] + AIR + 0.8, CLIMAX - 0.6], [3, SLIDE + SL + 0.6, OUTP[0] - PAN_IN - 1.3]])
+    .concat([2, 1].map((k, i) => [k, L[i] + PAN_OUT + 0.9, OUTP[i + 1] - PAN_IN - 1.3]))
+    .concat([[0, L[2] + PAN_OUT + 0.9, END - 1.2]]);   // v8 (Evgeni): nothing to dodge while the view slides or pans
 }
 function gameplay() {
   const R = rng(SEED), out = [], put = (id, c, y, k, tag) => out.push(Object.assign(o(id, c * 30 + 15, y, { 21: String(CH.real), 57: String(G.real) }), { dream: k, tag }));
@@ -85,7 +85,7 @@ function gameplay() {
     const e = Math.round(L.t * V1 / 30) - 1;
     put(1, e - 6, GY + 15, L.from, "ledge" + i);
     for (let c = e - 5; c <= e; c++) { put(1, c, GY + 15, L.from, "ledge" + i); put(1, c, GY + 45, L.from, "ledge" + i); }
-    for (let c = e + 1; c <= e + 5; c++) put(8, c, GY + 15, L.from, "ledge" + i);
+    for (let c = e + 1; c <= e + 3; c++) put(8, c, GY + 15, L.from, "ledge" + i);   // v8: 3 spikes (was 5): the press may come ~2 blocks early (falling off still dies)
   });
   return out;
 }
@@ -117,9 +117,9 @@ function ghost(k, u, v, sc, wx, wy) {
   for (const dx of [-7, 7]) p(497, dx, 9, { 128: r2(0.22 * sc), 129: r2(0.4 * sc), 21: String(CH.eyes), 25: String(z + 1) });
   return out;
 }
-function writeLevel(objs) {
+function writeLevel(objs, hdr = {}) {
   const src = readGdlvl(path.join(ROOT, "levels/lab/gdlm_98_camera_lab.gdlvl"));
-  const level = { header: src.level.header, objects: objs };
+  const level = { header: require("./scenekit.js").channels(src.level.header, hdr), objects: objs };
   GD.setField(src.rec, "k2", "s", NAME); GD.setField(src.rec, "k45", "i", "0");
   writeGdlvl(OUT, src.rec, level);
   return level;
@@ -157,7 +157,7 @@ function build() {
   // steps of a pan (linear moves between smoothstep samples): the same curve deltaOf draws
   const off = q => eOf(q.dream, q.x) - alphaOf(q.dream, q.x);
 
-  const objs = play.map(q => { const c = Object.assign({}, q); delete c.dream; delete c.tag; return c; }).concat(dayDeco()), trig = [];
+  const objs = play.map(q => { const c = Object.assign({}, q); delete c.dream; delete c.tag; return c; }).concat(dayDeco()), trig = [], HDR = {};   // HDR: load colours also go in the header (EFFECTS.md: channel opacity in the header is what GD keeps)
   const camL0 = X_LOCK - BACK, wx = u => camL0 + u, wy = v => CAMB + v;
   const lg = k => (k ? "." + G.layer(k) : "");
   const bar = (x0, y0, x1, y1, ch, groups, z, layer = "-3") => o(211, (x0 + x1) / 2, (y0 + y1) / 2, Object.assign({ 128: r2((x1 - x0) / 30), 129: r2((y1 - y0) / 30), 21: String(ch), 24: layer, 25: String(z) }, groups ? { 57: groups } : {}));
@@ -199,7 +199,7 @@ function build() {
 
   // triggers. Load (x < 0: GD fires those at load, never ones on the start line): zoom, camera, colours, hidden things
   let ty = 0; const Y = () => 660 + 30 * (ty++ % 60);
-  const colTo = (x, ch, c, secs, op = 1) => trig.push(o(899, x, Y(), { 23: String(ch), 7: String(c[0]), 8: String(c[1]), 9: String(c[2]), 10: r2(secs), 35: String(op) }));
+  const colTo = (x, ch, c, secs, op = 1) => (x === X0 && (HDR[ch] = { rgb: c, opacity: op }), trig.push(o(899, x, Y(), { 23: String(ch), 7: String(c[0]), 8: String(c[1]), 9: String(c[2]), 10: r2(secs), 35: String(op) })));
   const move = (x, g, dx, dy, secs, ease = 0) => trig.push(o(901, x, Y(), { 51: String(g), 28: r2(dx), 29: r2(dy), 10: r2(secs), 30: String(ease) }));
   const alpha = (x, g, to, secs) => trig.push(o(1007, x, Y(), { 51: String(g), 35: String(to), 10: r2(secs) }));
   // GD keeps the player GDB from the view's left edge; the offset puts it at BACK, and the zoom F about the nest point c
@@ -322,13 +322,19 @@ function build() {
   { const xs = lout[D - 1].xl + (0.4 + PAN_OUT) * V1; trig.push(o(1613, xs, 600)); avShow(xs, 0, 0); }
   objs.push(o(1, LEN + 600, -300));
   objs.push(...trig);
-  const level = writeLevel(objs);
+  const level = writeLevel(objs, HDR);
   return { level, play, triggers: trig.length, route: R0 };
 }
 function solveAndSave() {
   const S_ = require("./solutions.js"), L = readGdlvl(OUT), w = GD.makeWorld(L.level.objects, L.level.header), r = GD.solve(w, { maxStates: 40000000 });
   if (!r || !r.ok) return { ok: false, why: r && r.why };
   S_.put(L.levelStr, Object.assign({}, r, { plan: S_.planCommit() }), L.level, w);
+  // the probe run (his go first): node tools/probe.js play file:levels/lab/gdlm_dream_lab.gdlvl --launch --events <this> ; read: tools/fxvs.js
+  const shots = [3, 5, 8, 10.1, 10.3, 11, 18.2, 19, 26.2, 27, 34.3, 36, 38, 41, 45, 48.2, 49, 60.2, 61, 72.2, 73, 77].map(t => Math.round(t * TPS));
+  require("fs").writeFileSync(OUT.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: NAME, from: "tools/dreamlab.js", attempts: 1,
+    runs: [{ label: "route", events: r.events }],
+    note: "v8: do the windows stay hidden till they open (header opacity), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
+    watch: { groups: [5, 30, 10, 11, 12, 13, 20, 21, 22, 23, 81, 82, 83], every: 6, shots, half: true } }, null, 1));
   return { ok: true, presses: r.events.filter(e => e.type === "press").length };
 }
 if (require.main === module) {

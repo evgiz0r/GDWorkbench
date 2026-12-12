@@ -93,6 +93,21 @@ Lab v3 (`node tools/recurselab.js`, defaults `--reveal 5 --dives 15,25,35,45 --f
 Open: his look at v3; the song (~1:00-2:00, a drop per jump); his layout (we keep the jump spots clear); a ship part?;
 the reverse / roof idea; GD checks (below), the shake and pulse show only in GD.
 
+## Lab v8 (2026-12-12, after his v7 run in GD)
+
+His v7 notes: the later dreams were all visible from the start; his real icon still showed over the avatar after the first jump;
+after jumping in the hitboxes no longer matched what he saw ("we fall into the spikes"); the slide after the gem was too fast to
+read with hazards in it; a slightly early press at a jump-in killed him without a visible cause.
+- Hidden at start: every load colour (window plates, grounds, borders, objects, avatars at opacity 0) now also goes into the
+  level header (kS38), the way EFFECTS.md confirmed in GD ("hide by channel opacity"); x -2 triggers alone did not hide them.
+- The slide takes 4.5 s (was 2.5) and no hazards stand while any view moves (slide, pan to the edge, pan back); the jumps out
+  moved to 48 / 60 / 72 s, the level is 82 s.
+- Jump ledges have 3 spikes (were 5): the press window is ~0.24 s (57 ticks); falling off the ledge still dies.
+- The icon and the hitbox mismatch are not explained by the sim (the viewer draws both right), so v8 ships a probe run:
+  `levels/lab/gdlm_dream_lab.probe.json` (the route, watch groups real / frame / copy / avatar / layer, 22 shots), played on
+  his go with `node tools/probe.js play file:levels/lab/gdlm_dream_lab.gdlvl --launch --events levels/lab/gdlm_dream_lab.probe.json`,
+  read with `node tools/fxvs.js levels/lab/gdlm_dream_lab.probe.json --shots`.
+
 ## Lab v7 (2026-12-12): fixed for GD, real jumps, his icon (`tools/dreamlab.js`)
 
 His v6 run in GD (laptop): "works in concept", but the dreams opened early, the original kept moving, the real blocks showed
