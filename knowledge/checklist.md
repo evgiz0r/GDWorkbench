@@ -1059,3 +1059,5 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - Background lights never look like play objects: no bright disc with a white heart near the play (Evgeni 2026-12-12, RainbowRoad v4: "might seem like hazard"); minimal.js crystal motes are soft and dim. Not caught by a tool yet: hazdecoy.js only flags pointed deco, not orb-like discs.
 - Structures differ per section beyond colour: a world per section (pattern inside + its own soft motion; minimal.js WORLDS) (Evgeni 2026-12-12).
 - Not caught by a tool yet: the viewer's vertical camera vs GD's (Stereo Madness 2026-12-12: ~25 units off in the ship, more in a cube jump), GD's right-edge fade, the default background/ground of a header with no bg keys. `tools/visualmatch.js` shows them side by side; no pass/fail check yet.
+
+- Not caught by a tool yet: the deco must read in grayscale (play vs background by value alone; knowledge/deco_guides.md, 2026-12-12).
