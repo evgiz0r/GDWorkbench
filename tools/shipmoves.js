@@ -144,6 +144,14 @@ function make(o, X) {
         if (r < H) { G.box(cc, cc, r, H - 1); if ((cc - a0) % 3 === 2 && r - 1 >= 0 && above(cc, r - 1, M + 6) && clearCell(cc, r - 1, M + 6)) G.put(cc, r - 1, "v"); } }
       if (m.k === "mini") { wallGap(m.c0 + 1); wallGap(m.c1 - 2); } }
     used.push(m.k); }
+  // THE CORRIDOR SHELL (Evgeni 2026-12-12 on GDLM 113 v4: "the ships have to be somewhat corridors, even if can die from both
+  // sides" -- the moves alone left pillars scattered top and bottom with no way to read the path): every column but the joins'
+  // and the grace after a portal gets a floor under the flown box and a roof over it, `air` rows past the margin (easy 2, hard 0),
+  // so the moves become a corridor that bends, narrows and opens with them. o.corridor === false: the old open moves.
+  if (o.corridor !== false) { const air = Math.round(mix(2, 0));
+    for (let cc = 2; cc < W - 2; cc++) { if (grace(cc) || ports.some(p => p.c === cc)) continue;
+      const f = Math.floor((yb[cc] - M) / 30) - 1 - air, r = Math.ceil((yt[cc] + M) / 30) + air;
+      if (f >= 0 && below(cc, f)) G.box(cc, cc, 0, f); if (r < H && above(cc, r)) G.box(cc, cc, r, H - 1); } }
   for (const p of ports) putPort(G, p);
   const path = []; for (let i = 0; i < fl.length; i += 8) path.push([+fl[i][0].toFixed(2), +(fl[i][1] / 30 - 0.5).toFixed(2)]);
   return { map: G.rows(), mode: "ship", presses, path, moves: moves.map(m => ({ k: m.k, c0: m.c0, c1: m.c1 })) };

@@ -138,6 +138,7 @@ const LAYERS = [
   { ch: CH.L1, mod: 0.30, size: [70, 110], per: 2.2, z: "B2", sway: 22 },
 ];
 const SCREEN = 570, VIEW_H = 320;
+const SPIKE_DESIGNS = ["nested", "spine", "split", "crown"];   // crystal spikes, one per section in turn
 
 function shape(kind, x, y, size, R, o) {
   const k = kind === "mix" ? ["orbs", "tiles", "shards"][Math.floor(R() * 3)] : kind;
@@ -273,6 +274,11 @@ function style(level, o) {
   for (const b of slopes) {
     out.push(K.obj(693, b.x, b.y, { ch: CH.BLOCK, z: "T1", zo: 2, flipX: b.flipX, flipY: b.flipY, rot: b.rot || 0, s: +(b.props && b.props[32]) || 1 }));
     out.push(K.obj(211, b.x, b.y, { ch: CH.EDGE, z: "T1", zo: 4, sx: 1.42, sy: 0.1, rot: (!!b.flipX !== !!b.flipY) ? 45 : -45 })); nEdge++;
+    // crystal: the slope's inlines like the flat edges' (Evgeni 2026-12-12: "the slopes on the wave dont have effect ... incosistent"),
+    // parallel to the face, stepping in towards the solid side
+    if (crystal) { const fall = !!b.flipX !== !!b.flipY, ny = b.flipY ? 1 : -1, nx = (fall ? -1 : 1) * (b.flipY ? -1 : 1);
+      for (const [dd, th, ch] of [[6.2, 2.4, CH.LINE], [10.6, 2, CH.IN2]]) { const k = dd / Math.SQRT2;
+        out.push(K.obj(211, b.x + nx * k, b.y + ny * k, { ch, z: "T1", zo: 5, sx: +((42.4 - 2 * dd) / 30).toFixed(3), sy: th / 30, rot: fall ? 45 : -45 })); nEdge++; } }
   }
   // ---- crystal: the NEON pass. Every open side of a structure gets a white-hot outline and up to three inlines of the hue,
   // stepping inward and fading (a frame inside a frame; shortened at open corners so they nest), and a glow bloom OUTSIDE on
@@ -302,9 +308,10 @@ function style(level, o) {
           const mid = (lo + hi) / 2, pos = E + sd.inw * d, len = (hi - lo + th * (endOpen[0] && endOpen[1] ? 1 : 0)) / 30;
           out.push(sd.horiz ? K.obj(211, mid, pos, { ch, z: "T1", zo: 5, sx: +len.toFixed(3), sy: th / 30 }) : K.obj(211, pos, mid, { ch, z: "T1", zo: 5, sx: th / 30, sy: +len.toFixed(3) })); nEdge++; }
         // the bloom: a gradient bright at the edge, fading outwards, behind the player (B1)
-        const bl = (to - from) / 15, gp = E - sd.inw * 9;
-        out.push(sd.horiz ? K.obj(1293, (from + to) / 2, gp, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.6, flipY: sd.inw > 0 })
-          : K.obj(1293, gp, (from + to) / 2, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.6, rot: sd.inw > 0 ? 90 : -90 }));
+        // (tight: 7 units -- Evgeni 2026-12-12 on v4's 18: "its a bit too much outside the structure")
+        const bl = (to - from) / 15, gp = E - sd.inw * 3.5;
+        out.push(sd.horiz ? K.obj(1293, (from + to) / 2, gp, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.23, flipY: sd.inw > 0 })
+          : K.obj(1293, gp, (from + to) / 2, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.23, rot: sd.inw > 0 ? 90 : -90 }));
         i = j + 1; }
     }
     // a jewel in big structures: a lit diamond with a dark heart and a white point, on a sparse grid, in the shine sweep
@@ -351,9 +358,15 @@ function style(level, o) {
     if (kd === "spike") {
       const P = (lx, ly) => toW(q, lx, ly, half);
       // the outer triangle a hair inside GD's own (base -1, apex +1), the core a smaller one sat on the same base
-      if (crystal) {   // nested triangles: a white-hot outline, a dark band, a hue inline, a dark heart, a white point (the pictures' spikes)
-        out.push(...tri([P(-0.92, -1), P(0.92, -1), P(0, 0.94)], CH.HAZ, 6), ...tri([P(-0.7, -0.88), P(0.7, -0.88), P(0, 0.6)], CH.CORE, 7),
-          ...tri([P(-0.56, -0.8), P(0.56, -0.8), P(0, 0.4)], CH.INL, 8), ...tri([P(-0.36, -0.7), P(0.36, -0.7), P(0, 0.1)], CH.CORE, 9));
+      if (crystal) {   // neon spikes, a DESIGN PER SECTION (Evgeni 2026-12-12: "a bit more veriaty in the spikes ... but different across
+        // sections"): all start with a white-hot outline and a dark body; then nested (hue inline + dark heart), spine (a hue blade up
+        // the middle), split (a two-tone gem, the left face lit), crown (a hue tip over a hue base band)
+        const design = SPIKE_DESIGNS[secAt(q.x).i % SPIKE_DESIGNS.length];
+        out.push(...tri([P(-0.92, -1), P(0.92, -1), P(0, 0.94)], CH.HAZ, 6), ...tri([P(-0.7, -0.88), P(0.7, -0.88), P(0, 0.6)], CH.CORE, 7));
+        if (design === "nested") out.push(...tri([P(-0.56, -0.8), P(0.56, -0.8), P(0, 0.4)], CH.INL, 8), ...tri([P(-0.36, -0.7), P(0.36, -0.7), P(0, 0.1)], CH.CORE, 9));
+        else if (design === "spine") out.push(...tri([P(-0.16, -0.84), P(0.16, -0.84), P(0, 0.5)], CH.INL, 8));
+        else if (design === "split") out.push(...tri([P(-0.62, -0.84), P(-0.04, -0.84), P(-0.04, 0.48)], CH.INL, 8));
+        else out.push(...tri([P(-0.22, 0.06), P(0.22, 0.06), P(0, 0.5)], CH.INL, 8), ...tri([P(-0.62, -0.84), P(0.62, -0.84), P(0, -0.24)], CH.INL, 8), ...tri([P(-0.38, -0.84), P(0.38, -0.84), P(0, -0.46)], CH.CORE, 9));
         const [gx, gy] = P(0, -0.2); out.push(K.obj(1764, gx, gy, { ch: CH.HGLOW, z: "B1", zo: 9, s: +(half * 2.5 / 4.05 / 3).toFixed(3), groups: [twk[nHaz % 2]] }));
       } else if (mood === "playful") {   // white body, an INLINE of the hue (a band one step in), a white heart, a soft glow behind
         out.push(...tri([P(-0.92, -1), P(0.92, -1), P(0, 0.94)], CH.HAZ, 6), ...tri([P(-0.66, -0.84), P(0.66, -0.84), P(0, 0.52)], CH.INL, 7),
@@ -365,10 +378,18 @@ function style(level, o) {
       const d = (k, ch, zo) => k < 0.3 ? K.obj(1764, q.x, q.y, { ch, z: "T1", zo, s: +(half * k / 4.05).toFixed(3) }) : K.obj(497, q.x, q.y, { ch, z: "T1", zo, s: +(half * k / 25).toFixed(3) });
       if (mood === "playful") {   // a SAW, not a ring: white teeth round a white disc (rings of discs read as orbs, GDLM 113 v2)
         out.push(K.obj(1764, q.x, q.y, { ch: CH.HGLOW, z: "B1", zo: 9, s: +(half * (crystal ? 2.1 : 1.5) / 4.05 / 3).toFixed(3), groups: crystal ? [twk[nHaz % 2]] : [] }));
-        const n = crystal ? 8 : 10, R0 = half * 0.95;
-        for (let k = 0; k < n; k++) { const a = k * 2 * Math.PI / n, w = Math.PI / n * 0.85, pt = (r, b) => [q.x + r * Math.cos(b), q.y + r * Math.sin(b)];
+        const n = crystal ? 8 : 10, R0 = half * 0.95, s0 = out.length, pt = (r, b) => [q.x + r * Math.cos(b), q.y + r * Math.sin(b)];
+        for (let k = 0; k < n; k++) { const a = k * 2 * Math.PI / n, w = Math.PI / n * 0.85;
           out.push(...tri([pt(R0 * 0.62, a - w), pt(R0 * 0.62, a + w), pt(R0, a)], CH.HAZ, 6)); }
-        if (crystal) out.push(d(0.66, CH.HAZ, 6), d(0.54, CH.CORE, 7), d(0.42, CH.INL, 8), d(0.3, CH.CORE, 9), d(0.14, CH.HAZ, 10));
+        if (crystal) {   // NEON SAWS (Evgeni 2026-12-12: "the saws are somewhat bland compared to spikes and structures"): white teeth,
+          // a dark ring, a hue GEAR of six small teeth, a hue disc, a dark ring, a white hub -- and the whole saw turns about its hub
+          out.push(d(0.66, CH.HAZ, 6), d(0.56, CH.CORE, 7));
+          for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.3, w = 0.32; out.push(...tri([pt(R0 * 0.3, a - w), pt(R0 * 0.3, a + w), pt(R0 * 0.52, a)], CH.INL, 8)); }
+          out.push(d(0.34, CH.INL, 8), d(0.24, CH.CORE, 9));
+          const hub = d(0.12, CH.HAZ, 10), gS = grp(), gC = grp(); out.push(hub);
+          for (let k = s0; k < out.length; k++) out[k].props[57] = (out[k].props[57] ? out[k].props[57] + "." : "") + gS;
+          hub.props[57] += "." + gC;
+          const xa = Math.max(1, q.x - 700), dur = (q.x + 500 - xa) / 311.6; out.push(K.rotate(xa, gS, 360 * dur / 1.4, dur, { centre: gC })); }
         else out.push(d(0.66, CH.HAZ, 6), d(0.5, CH.INL, 7), d(0.3, CH.HAZ, 8));
       }
       else out.push(d(0.82, CH.HAZ, 6), d(0.5, CH.CORE, 7), d(0.18, CH.HAZ, 8));
@@ -514,7 +535,7 @@ function style(level, o) {
       out.push(K.obj(211, x + 120, -165, { ch: CH.INNER, z: "T1", zo: 2, sx: 8.04, sy: 11 }),
         K.obj(211, x + 120, -1.4, { ch: CH.EDGE, z: "T1", zo: 5, sx: 8.04, sy: 0.1 }), K.obj(211, x + 120, -6.2, { ch: CH.LINE, z: "T1", zo: 5, sx: 8.04, sy: 0.08 }),
         K.obj(211, x + 120, -10.6, { ch: CH.IN2, z: "T1", zo: 5, sx: 8.04, sy: 0.067 }), K.obj(211, x + 120, -14.8, { ch: CH.IN3, z: "T1", zo: 5, sx: 8.04, sy: 0.053 }),
-        K.obj(1293, x + 120, 9, { ch: CH.GLINE, z: "B1", zo: 9, sx: 16.08, sy: 0.6 }));
+        K.obj(1293, x + 120, 3.5, { ch: CH.GLINE, z: "B1", zo: 9, sx: 16.08, sy: 0.23 }));
       for (let c = 0; c < 8; c += 3) out.push(K.obj(211, x + c * 30 + 15 + (x / 240 % 2 ? 30 : 0), -40, { ch: CH.SHINE, z: "T1", zo: 3, sx: 1.25, sy: 0.08, rot: -45, groups: [shim[Math.floor((x / 30 + c) / 2) % SHIM]] }));
       nF++;
     }
