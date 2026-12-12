@@ -251,6 +251,7 @@ without a burst in a numbered level (the depth lab has one).
 | Play blocks stay on the 30-unit grid; a tool that tunes timing moves only spikes and saws (Hellgate 2026-12-01: the timing knob nudged 11 single blocks, which lost their design) | sectiongen `tuneWindows` (hazards only); `tools/offgrid.js` (rules.js "off grid") |
 | Checks judge by GD's draw order (z layer, then z order, blending under plain, GD's own black block body at T1 order 0), not the viewer's; GD-verified lab facts win | `tools/blockpattern.js` (block pattern, dark slot, raw seam), playtop, hazlayer, blendlayer |
 | Spikes sit fully on their structure: one over an edge is made smaller, flush with the border (Evgeni 2026-12-12) | tools/spikeedge.js, make.js fixes on write |
+| A structure's outline and inlines are unbroken lines round the whole structure, through slopes, steps and corners; an inline too deep for a thin part is dropped round that whole structure, never cut (Evgeni 2026-12-12) | tools/outline.js, rules.js "outline joins" |
 | Structures change per section beyond colour: a world (pattern + soft motion inside) per section (Evgeni 2026-12-12) | no check yet (minimal.js WORLDS builds it) |
 | Background lights never read as orbs / saws: soft, dim, no white heart (Evgeni 2026-12-12) | no check yet |
 

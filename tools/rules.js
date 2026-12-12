@@ -29,6 +29,7 @@
 //   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
 //   music first     a strong song change (entry / drop) with its section portal 0.15-2.5 s after it: the music moved on first (tools/musicfirst.js; Evgeni 2026-12-02)
 //   sign during play the end sign fades in 0.3 s+ after the last hazard / orb / pad / portal (tools/signplay.js; Evgeni 2026-12-01)
+//   outline joins  an outline line (minimal.js crystal EDGE / LINE / IN2 / IN3) that stops with nothing joining it (tools/outline.js; Evgeni 2026-12-12)
 //   sign clear      a sign (text + its plate) partly off the view, or under other deco (tools/signclear.js; Evgeni 2026-11-30)
 //   ship edge      a ship stretch's spike on a cliff edge / slope end, floor or roof (tools/shipedge.js; Evgeni 2026-12-01)
 //   portal taken   the route rides past one of the level's own mode / gravity portals (tools/portaltaken.js; Evgeni 2026-12-01)
@@ -372,6 +373,7 @@ function rulesOf(file, opts = {}) {
     add("start", out); }
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" hanging in mid air): tools/spikebase.js
   add("slope inline", (require("./slopeinline.js").bare(L.level) || []).map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a slope with no inlines where the flat edges have them`));
+  add("outline joins", ((r => r.outlined ? r.gaps : [])(require("./outline.js").check(L.level, GD))).map(g => `block ${(g.x / 30).toFixed(1)}, row ${(g.y / 30).toFixed(1)}: an outline line stops with nothing joining it (channel ${g.ch})`));
   add("spike edge", require("./spikeedge.js").over(L.level).map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a spike over its structure's edge (fits at size ${q.need})`));
   add("spike base", require("./spikebase.js").floating(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a ${q.rot === 180 ? "hanging" : q.rot ? "side" : "standing"} spike with nothing on its base side`));
   add("spike on slope", require("./slopespike.js").onSlope(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a spike square to the grid on a slope -- turn it to the slope or use a saw`));

@@ -308,47 +308,33 @@ function style(level, o) {
     out.push(K.alpha(0, hb, 0, 0)); }
   for (const b of slopes) {
     out.push(K.obj(693, b.x, b.y, { ch: CH.BLOCK, z: "T1", zo: 2, flipX: b.flipX, flipY: b.flipY, rot: b.rot || 0, s: +(b.props && b.props[32]) || 1 }));
-    out.push(K.obj(211, b.x, b.y, { ch: CH.EDGE, z: "T1", zo: 4, sx: 1.42, sy: 0.1, rot: (!!b.flipX !== !!b.flipY) ? 45 : -45 })); nEdge++;
-    // crystal: the slope's inlines like the flat edges' (Evgeni 2026-12-12: "the slopes on the wave dont have effect ... incosistent"),
-    // parallel to the face, stepping in towards the solid side
-    if (crystal) { const fall = !!b.flipX !== !!b.flipY, ny = b.flipY ? 1 : -1, nx = (fall ? -1 : 1) * (b.flipY ? -1 : 1);
-      for (const [dd, th, ch] of [[6.2, 2.4, CH.LINE], [10.6, 2, CH.IN2]]) { const k = dd / Math.SQRT2;
-        out.push(K.obj(211, b.x + nx * k, b.y + ny * k, { ch, z: "T1", zo: 5, sx: +((42.4 - 2 * dd) / 30).toFixed(3), sy: th / 30, rot: fall ? 45 : -45 })); nEdge++; } }
+    if (!crystal) { out.push(K.obj(211, b.x, b.y, { ch: CH.EDGE, z: "T1", zo: 4, sx: 1.42, sy: 0.1, rot: (!!b.flipX !== !!b.flipY) ? 45 : -45 })); nEdge++; }
+    // crystal: the slope's lines come from the structure's outline loops (the neon pass), joined to the flats beside it
   }
   // ---- crystal: the NEON pass. Every open side of a structure gets a white-hot outline and up to three inlines of the hue,
   // stepping inward and fading (a frame inside a frame; shortened at open corners so they nest), and a glow bloom OUTSIDE on
   // B1 (behind the player: never over it, tools/overplayer.js). A structure too thin for an inline gets fewer.
   if (crystal) {
     const has = (c, r) => at.has(c + "," + r), INS = [[1.4, 3, CH.EDGE], [6.2, 2.4, CH.LINE], [10.6, 2, CH.IN2], [14.8, 1.6, CH.IN3]];
-    const sides = [   // [cell open test, run axis, edge position, inward sign]
-      { open: (c, r) => !has(c, r + 1), horiz: true, edge: (c, r) => (r + 1) * 30, inw: -1, skip: () => false },
-      { open: (c, r) => !has(c, r - 1), horiz: true, edge: (c, r) => r * 30, inw: 1, skip: (c, r) => r <= 0 },
-      { open: (c, r) => !has(c - 1, r), horiz: false, edge: (c, r) => c * 30, inw: 1, skip: () => false },
-      { open: (c, r) => !has(c + 1, r), horiz: false, edge: (c, r) => (c + 1) * 30, inw: -1, skip: () => false } ];
-    const cellsB = blocks.map(cell);
-    for (const sd of sides) {
-      const keyOf = ([c, r]) => sd.horiz ? [r, c] : [c, r], seen = new Set(), list = [];
-      for (const cr of cellsB) { const k = cr.join(","); if (seen.has(k)) continue; seen.add(k); if (sd.open(...cr) && !sd.skip(...cr)) list.push(cr); }
-      list.sort((a2, b2) => { const ka = keyOf(a2), kb = keyOf(b2); return ka[0] - kb[0] || ka[1] - kb[1]; });
-      for (let i = 0; i < list.length;) { let j = i; const [l0] = keyOf(list[i]);
-        while (j + 1 < list.length && keyOf(list[j + 1])[0] === l0 && keyOf(list[j + 1])[1] === keyOf(list[j])[1] + 1 && j + 1 - i < 8) j++;
-        const a0 = list[i], a1 = list[j], n = j - i + 1, E = sd.edge(...a0);
-        // the run's ends: open there (the neighbour cell along the run is empty) -> the inline is shortened, so frames nest
-        const endOpen = sd.horiz ? [!has(a0[0] - 1, a0[1]), !has(a1[0] + 1, a1[1])] : [!has(a0[0], a0[1] - 1), !has(a1[0], a1[1] + 1)];
-        const from = (sd.horiz ? a0[0] : a0[1]) * 30, to = ((sd.horiz ? a1[0] : a1[1]) + 1) * 30;
-        // depth: how many cells deep the structure is behind this edge (thin pieces take fewer inlines)
-        const deep = sd.horiz ? has(a0[0], a0[1] + sd.inw) : has(a0[0] + sd.inw, a0[1]);
-        for (const [d, th, ch] of INS) { if (d > 12 && !deep) break;
-          const lo = from + (endOpen[0] ? d : 0), hi = to - (endOpen[1] ? d : 0); if (hi - lo < 4) continue;
-          const mid = (lo + hi) / 2, pos = E + sd.inw * d, len = (hi - lo + th * (endOpen[0] && endOpen[1] ? 1 : 0)) / 30;
-          out.push(sd.horiz ? K.obj(211, mid, pos, { ch, z: "T1", zo: 5, sx: +len.toFixed(3), sy: th / 30 }) : K.obj(211, pos, mid, { ch, z: "T1", zo: 5, sx: th / 30, sy: +len.toFixed(3) })); nEdge++; }
-        // the bloom: a gradient bright at the edge, fading outwards, behind the player (B1)
-        // (tight: 7 units -- Evgeni 2026-12-12 on v4's 18: "its a bit too much outside the structure")
-        const bl = (to - from) / 15, gp = E - sd.inw * 3.5;
-        out.push(sd.horiz ? K.obj(1293, (from + to) / 2, gp, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.23, flipY: sd.inw > 0 })
-          : K.obj(1293, gp, (from + to) / 2, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.23, rot: sd.inw > 0 ? 90 : -90 }));
-        i = j + 1; }
-    }
+    // ONE unbroken line per depth round the whole structure (Evgeni 2026-12-12 on v5: "The connections of the outsides are not
+    // smooth on the structures. Should be consistent solid uninterupted lines across any strcuture"): the union of block cells
+    // and slope triangles traced as loops (tools/outline.js), each inline that loop offset inward with mitred corners, so the
+    // lines run through flats, slopes, steps and corners with no cut; bottoms on the ground draw nothing and their
+    // neighbours run on down into the floor's own line of that depth. tools/outline.js check finds any line end nothing joins.
+    const OL = require("./outline.js"), slopeCells = slopes.map(b => { const [c, r] = cell(b); return { c, r, flipX: !!b.flipX, flipY: !!b.flipY }; });
+    const blockSet = new Set(blocks.map(b => cell(b).join(",")));
+    const lps = OL.loops(blockSet, slopeCells), sMap = new Map(slopeCells.map(sc => [sc.c + "," + sc.r, sc]));
+    const isGround = e => e.a[1] === e.b[1] && e.b[0] > e.a[0] && e.a[1] <= 0;
+    for (const L of OL.inlines(lps, INS, { skip: isGround, skipOff: d => -d, solid: OL.solidAt(blockSet, sMap) })) {
+      out.push(K.obj(211, +L.x.toFixed(2), +L.y.toFixed(2), { ch: L.tag, z: "T1", zo: 5, sx: +(L.len / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 })); nEdge++; }
+    // the bloom: a gradient bright at the edge, fading outwards, behind the player (B1), on the straight sides
+    // (tight: 7 units -- Evgeni 2026-12-12 on v4's 18: "its a bit too much outside the structure")
+    for (const lp of lps) for (const e of lp) { if (isGround(e)) continue;
+      const ax = e.a[0] * 30, ay = e.a[1] * 30, bx = e.b[0] * 30, by = e.b[1] * 30;
+      if (ay === by) { const inw = bx > ax ? 1 : -1, bl = Math.abs(bx - ax) / 15;
+        out.push(K.obj(1293, (ax + bx) / 2, ay - inw * 3.5, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.23, flipY: inw > 0 })); }
+      else if (ax === bx) { const inw = by < ay ? 1 : -1, bl = Math.abs(by - ay) / 15;
+        out.push(K.obj(1293, ax - inw * 3.5, (ay + by) / 2, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.23, rot: inw > 0 ? 90 : -90 })); } }
     // a jewel in big structures: a lit diamond with a dark heart and a white point, on a sparse grid, in the shine sweep
     for (const k of at) { const [c, r] = k.split(",").map(Number); if ((c % 5 + 5) % 5 || (r % 4 + 4) % 4 !== 1) continue;
       if (![-2, -1, 0, 1, 2].every(dx => [-2, -1, 0, 1, 2].every(dy => has(c + dx, r + dy)))) continue;
