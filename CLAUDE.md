@@ -133,6 +133,28 @@ not after it:
 - **Share, don't duplicate.** Results go into the shared `local/` (see below) so no session redoes
   another's work; tell the session that owns an area when you learn something about it.
 
+## Working with other projects and machines: one main, always in sync
+
+Evgeni (2026-12-12): "i want things not to get out of sync ... i work on the laptop too sometimes now". More than one
+claude.ai project works on this repo (the PC project, the laptop project "Set up latop", any later one), on more than one
+machine (the PC `GDLevelMaker` clone, the laptop `Documents\GDWorkbench` clone, cloud containers). They cannot see each
+other's chats, so **the repo is the only shared state**:
+- **Pull before every round.** `git fetch origin && git merge origin/main` before each build, fix or edit round, and again
+  before you push. Work from what main says now, not what your session read hours ago.
+- **Merge, never rewrite.** Bring main in with a merge (`git merge origin/main`), never rebase a pushed branch or
+  force-push main. Push small commits often (direct to main or a PR; a PR merges `origin/main` first and passes the quick
+  tests).
+- **One owner per shared area.** The section generators (sectiongen / typebuild / stepgen / shipmoves / scenejoin) and the
+  deco pipeline (structdeco / minimal / outline / the deco checks) each have ONE owner thread at a time, named in
+  GENERATOR_ISSUES.md and DECOART.md. A thread in another project that needs a general change there logs it (a g-issue via
+  `tools/genissues.js add`, or a line in DECOART.md "Open") and makes only the smallest change its own level needs, said
+  in its commit message, so the owner picks it up. Level-specific work (its own spec, brief, scene) is free.
+- **State lives in docs, not chats.** Where a level, tool or area stands goes in its doc (HELLGATE.md, MINIMAL.md,
+  GENERATOR_ISSUES.md, RELEASE.md ...) in the same commit, so a thread in any project, on any machine, starts from it.
+- **Before building on a tool, check it isn't there already** (`git log origin/main --since=2.days --stat`, grep the
+  Files list here): on 12-12 the deco thread planned an outline pass the laptop project had pushed as tools/outline.js
+  that morning.
+
 **The lego / structure library is ARCHIVED (Evgeni 2026-11-29): generate, never build from library pieces** -- even small
 patches are generated; the library code stays, opt-in only; the lego cut stays as a measure (BRICKGEN.md "Archived").
 
