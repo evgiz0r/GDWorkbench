@@ -97,6 +97,8 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
 
 ## Work and experiments
 
+- **Everything stays in sync across projects and machines.** (2026-12-12: "i want things not to get out of sync. i dont mind even starting new projects or threads, but prefer it to be just consistent as i work on the laptop too sometimes now".) Pull main before every round, merge (never rebase / force-push), one owner thread for generators and for deco, the rest log g-issues / DECOART notes; CLAUDE.md "Working with other projects and machines".
+
 - **Experiments can be peeked at any moment.** Each result is written as it finishes, with a running summary. Run broad
   first, then deep. (2026-11-28)
 - **Self-healing generator loop.** A note becomes a gencheck flag, then many seeds, a fix, and the shares before and

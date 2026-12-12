@@ -1,21 +1,21 @@
-RainbowRoad: 90.4 s, 128 presses, 7 modes
-Layout     2/10  balance 1.7 · modes 10 · transitions 0 · rests 5.1 · flow 8.2 · variety 5 · pacing 4 · clarity 2 · height 10 · ending 10
-Difficulty Insane (~571 attempts, tightest 63 ms)
+RainbowRoad: 90.4 s, 125 presses, 7 modes
+Layout     2.4/10  balance 2.5 · modes 10 · transitions 0 · rests 5.9 · flow 8.2 · variety 5 · pacing 4 · clarity 2 · height 10 · ending 10
+Difficulty Insane (~1387 attempts, tightest 63 ms)
 Fairness   4 unfair spots: switch at block 528, switch at block 552, mark at block 752
 Taste      77/100
-Deco       not judged yet; geometry: MERGE3D 290, WEDGED 4, INTO 1, LONG 1, HALF 22
+Deco       not judged yet; geometry: MERGE3D 272, WEDGED 4, INTO 1, LONG 1, HALF 20
 Colour     1 of 7 sections break a colour rule; hues 313 > 28 > 51 > 125 > 205 > 248 > 285; 5 different base hues over 7 sections (rated levels: one hue per section, a few families per level); 4 of 6 section changes jump to an unrelated hue
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 41):
-  1. 58.55 s, block 655.1: lazy slide: ship: hold the whole way from here skips 3 presses (to 60.6 s)
-  2. 43.8 s, block 477.5: uneven piece: a piece 58 ms tight, the level's typical piece 179 ms (unbalanced: one far harder than the rest)
+Top notes (5 of 39):
+  1. 57.08 s, block 639.8: lazy slide: ship: hold the whole way from here skips 4 presses (to 59.59 s)
+  2. 43.8 s, block 477.5: uneven piece: a piece 58 ms tight, the level's typical piece 171 ms (unbalanced: one far harder than the rest)
   3. 48.49 s, block 538.1: busy section: wave 2: 1.8 clicks/s (weighs 2.4), the level's typical section 1.4/s: ease it (more room, fewer turns) or lift the others
-  4. 55.83 s, block 626.8: uneven piece: a piece at 3.6 clicks/s, the level's typical piece 2.2
-  5. 57.19 s, block 641: uneven piece: a piece 75 ms tight, the level's typical piece 179 ms (unbalanced: one far harder than the rest)
-Deco geometry: MERGE3D 290, WEDGED 4, INTO 1, LONG 1, HALF 22
+  4. 57.08 s, block 639.8: uneven piece: a piece 75 ms tight, the level's typical piece 171 ms (unbalanced: one far harder than the rest)
+  5. 62.58 s, block 697: uneven piece: a piece at 3.9 clicks/s, the level's typical piece 2.2
+Deco geometry: MERGE3D 272, WEDGED 4, INTO 1, LONG 1, HALF 20
 3D joint sheets: none
-Secret ways: RainbowRoad: takes all 20 portals, 0 of 6 orbs/pads untouched; RainbowRoad: the route stays inside the structures
+Secret ways: RainbowRoad: takes all 24 portals, 0 of 6 orbs/pads untouched; RainbowRoad: the route stays inside the structures
 View: RainbowRoad: the gameplay stays in GD's view
 Deco sheets (2 frames a section): none (failed)

@@ -133,6 +133,28 @@ not after it:
 - **Share, don't duplicate.** Results go into the shared `local/` (see below) so no session redoes
   another's work; tell the session that owns an area when you learn something about it.
 
+## Working with other projects and machines: one main, always in sync
+
+Evgeni (2026-12-12): "i want things not to get out of sync ... i work on the laptop too sometimes now". More than one
+claude.ai project works on this repo (the PC project, the laptop project "Set up latop", any later one), on more than one
+machine (the PC `GDLevelMaker` clone, the laptop `Documents\GDWorkbench` clone, cloud containers). They cannot see each
+other's chats, so **the repo is the only shared state**:
+- **Pull before every round.** `git fetch origin && git merge origin/main` before each build, fix or edit round, and again
+  before you push. Work from what main says now, not what your session read hours ago.
+- **Merge, never rewrite.** Bring main in with a merge (`git merge origin/main`), never rebase a pushed branch or
+  force-push main. Push small commits often (direct to main or a PR; a PR merges `origin/main` first and passes the quick
+  tests).
+- **One owner per shared area.** The section generators (sectiongen / typebuild / stepgen / shipmoves / scenejoin) and the
+  deco pipeline (structdeco / minimal / outline / the deco checks) each have ONE owner thread at a time, named in
+  GENERATOR_ISSUES.md and DECOART.md. A thread in another project that needs a general change there logs it (a g-issue via
+  `tools/genissues.js add`, or a line in DECOART.md "Open") and makes only the smallest change its own level needs, said
+  in its commit message, so the owner picks it up. Level-specific work (its own spec, brief, scene) is free.
+- **State lives in docs, not chats.** Where a level, tool or area stands goes in its doc (HELLGATE.md, MINIMAL.md,
+  GENERATOR_ISSUES.md, RELEASE.md ...) in the same commit, so a thread in any project, on any machine, starts from it.
+- **Before building on a tool, check it isn't there already** (`git log origin/main --since=2.days --stat`, grep the
+  Files list here): on 12-12 the deco thread planned an outline pass the laptop project had pushed as tools/outline.js
+  that morning.
+
 **The lego / structure library is ARCHIVED (Evgeni 2026-11-29): generate, never build from library pieces** -- even small
 patches are generated; the library code stays, opt-in only; the lego cut stays as a measure (BRICKGEN.md "Archived").
 
@@ -785,7 +807,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **`tools/glowlab.js [--shots]` -- block lights and hazard looks** (Evgeni 2026-11-28: "glowy designs", "our saws are really dim hazards"): seven lights on one structure set (halo, inner rim, top light, neon, lamps, backlight) and five hazard looks (own hue, blazing, white-hot, lights up) -> levels/lab/gdlm_glow_lab.gdlvl; DECOART.md "Glow and light on blocks".
 - **`tools/decotaste.js data | fit | score | labels` -- the deco taste judge** (Evgeni 2026-11-29: "close the cycle"): picture features from his words (`tools/decotaste_feat.py`), fit on his verdicts (knowledge/deco_taste/), 0-10 + reasons with the knob to move; `tools/decoround.js` = judge-driven rounds of block lights; page `tools/decotaste_pagebuild.js` (`link:decotaste`); knowledge/deco_taste/README.md. **`tools/decoanim.js build | render | judge`**: animated combos (breathe, runner round the edges, sweep inside, spike beat) as looping clips, made with `levelmap.js --at` (the map at fixed level times). **`tools/decoguide.js`**: plain advice per look (works / fix / try next, each with its principle and why, knowledge/deco_taste/guide.md: the tools guide a non-expert creator, DECOART.md "The goal"); `tools/decoprofile.js` (whose eye the judge uses), `tools/decopacks.js` (a deco style as data). **`tools/palettecheck.js themes | level`** -- colour combinations as GD creators make them (one dominant hue family, one accent in a scheme, no 40-80 deg discord, ground darker in the sky's hue, few families per level; `built <level>` = the judge's check on a finished level, report.js "Colour"; `levelPalette` / `sectionTheme` = typebuild's level palette and each section's subset, brief `"palette"`; DECOART.md "Colour combinations"; test `node tests/palettecheck.js`).
 - **`tools/sectionlook.js <theme> <kinds> [--change subtle|medium|bold|new] [--seed N]` -- the section designer** (Evgeni 2026-11-30: "background deco color changes, and general deco changes between the sections. all in the theme of the song, keeping proper contrasts"; "each section might have its unique items"; "completely changing the textures ... new feels"): per section a block design + 3D, spikes, saws, holders, palette, sky turn (contrast-checked) and its OWN signature items (props + chunk extras), louder sections hotter; `apply(spec, plan)` writes structures.sections + decochunk.sections (scenes/decochunk.js switches each extra per section); showcase `tools/decochunk.js --spec specs/44_hellgate_short.json --only g,h,i,j` (page `link:looks`); test `node tests/sectionlook.js`. **knowledge/layers.md -- the layer plan** (what is in front of what; GD's blend-under-plain and one-sheet order rules) and **`tools/sheetorder.js <level>`** (deco of two sprite sheets overlapping on one layer: GD may flip which is in front; rules.js "sheet order").
-- **knowledge/deco_guides.md -- what GD deco guides advise, against our deco** (Evgeni 2026-12-12: guides and videos on colour, structure, layers): rules by topic with have / gap, and the next gaps by gain; the YouTube videos still unread (blocked in the cloud).
+- **knowledge/deco_guides.md -- what GD deco guides advise, against our deco** (Evgeni 2026-12-12: guides and videos on colour, structure, layers): rules by topic with have / gap, and the next gaps by gain. **knowledge/deco_study.md -- the 9 deco videos he sent, read on the laptop** (captions + frame sheets): rules by area with the creators' numbers, and the gaps in our deco ranked (slope glow with round pieces, glow clipped at the outline, less glow, a value ladder).
 - **knowledge/deco_toolbox.md -- every deco option by who chooses it** (orchestrator / section designer / deco pass extras / set pieces), the hellish theme as the example, and what is not wired yet.
 - **DECOBOOK.md -- the deco workbook** (Evgeni 2026-12-02: "see the different intended deco in each part, how they connect ... play a small snippet with the theme. and comment. all collapsible. efficient"): page `link:decobook`, `node tools/decobook.js build | page` (panel `tools/decobook_page.html`): every look on ONE short solved snippet (`specs/decobook/snippet.json`), ~1.3 s a look with make.js `--look`; ThroughHell's parts and joins, the design themes, new backgrounds, the deco chunk looks; notes in db `decobook`. **`tools/islandmotion.js`** -- floating blocks that show a slice of the light pattern instead of moving as one (rules.js "island motion").
 - **`tools/decochunk.js build | render | page` -- deco chunk variants**: one 30 s gameplay chunk dressed several ways on the same route (make.js --look), viewer videos side by side on a page with ratings and notes (`link:decochunk`); extras in `tools/scenes/decochunk.js` (capsule light, breathe, spike halos, glow lab styles, livescene creatures); `--spec` takes any built level; DECOART.md "Deco chunk variants".

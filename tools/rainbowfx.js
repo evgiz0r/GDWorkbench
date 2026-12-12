@@ -67,17 +67,38 @@ function arch(ctx) {
   if (cs.length < 2) return { objects: out, notes: [] };
   const tL = LOCK_T, xL = xOfT(tL), [vBot] = ctx.camAt(xL), tEnd = tOfX(cs[cs.length - 1].x1);
   const cx = xL + 80, cy = vBot + 10, gAll = ctx.grp(), gB = COLOURS.map(() => ctx.grp()), P = ctx.period || 0.5;
-  COLOURS.forEach((c, i) => out.push(...arc(K, cx, cy, 250 - i * 11, 9, CH.band(i), { z: "B3", zo: 30 + i, groups: [gAll, gB[i]] })));
+  const R = i => 250 - i * 11, TH = 9;
+  COLOURS.forEach((c, i) => out.push(...arc(K, cx, cy, R(i), TH, CH.band(i), { z: "B3", zo: 30 + i, groups: [gAll, gB[i]] })));
+  // THE CURRENT COLOUR STANDS OUT (Evgeni 2026-12-12 on v7: "i want the selected color to be outlined somehow, or glowing just a
+  // bit more. its not visible on the rainbow behind what color exactly is there. maybe that specific slice ... will run some
+  // visible patern, or rotate"): per band a highlight group -- a white rim on both edges, a soft glow of the colour behind it
+  // (the burst channel, recoloured at each change) and bright dashes on the band that run along it (a ring of dashes turning
+  // round the arch's centre; its lower half lies under the view). Only the current colour's highlight is shown.
+  const gC = ctx.grp(), gH = COLOURS.map(() => ctx.grp()), gRun = COLOURS.map(() => ctx.grp()), SPIN = 14;   // degrees a beat
+  out.push(K.obj(1764, cx, cy, { ch: CH.burst, z: "B4", s: 0.1, groups: [gAll, gC] }));   // the turning centre (a speck under the view)
+  COLOURS.forEach((c, i) => {
+    const o = { z: "B3", groups: [gAll, gH[i]] };
+    out.push(...arc(K, cx, cy, R(i) + TH / 2 + 1.2, 2.2, 1011, Object.assign({ zo: 45 }, o)), ...arc(K, cx, cy, R(i) - TH / 2 - 1.2, 2.2, 1011, Object.assign({ zo: 45 }, o)));
+    out.push(...arc(K, cx, cy, R(i), TH + 16, CH.burst, Object.assign({ zo: 20 }, o)).filter((_, k) => k % 2 === 0).map(q => (q.props && (q.props[128] = String(+(q.props[128] * 2).toFixed(3))), q)));
+    const n = 18;
+    for (let k = 0; k < n; k++) { const a = 2 * Math.PI * k / n;
+      out.push(K.obj(211, cx + R(i) * Math.cos(a), cy + R(i) * Math.sin(a), { ch: 1011, z: "B3", zo: 46, sx: 0.55, sy: +((TH - 3) / 30).toFixed(3), rot: -(a * 180 / Math.PI + 90), groups: [gAll, gH[i], gRun[i]] })); }
+  });
   // ALWAYS behind the play (Evgeni 2026-12-12: "lets keep it always through the level, and highlight on that instead of the one on
-  // the right top"): the whole arch faint, the current colour's band lit, a flash of the whole arch on each change
-  const BASE = 0.3, DIM = 0.3, s0 = cs[0];
-  out.push(K.alpha(0, gAll, BASE, 0), T.lockCamera(xL, gAll, tEnd - tL + 1));
+  // the right top"): the dim bands faint, the current colour's band full, a flash on each change
+  const DIM = 0.22, s0 = cs[0], dur = tEnd - tL + 1;
+  out.push(K.alpha(0, gAll, 0.85, 0), T.lockCamera(xL, gAll, dur));
   gB.forEach((g, i) => out.push(K.alpha(1, g, i === s0.c ? 1 : DIM, 0)));
+  gH.forEach((g, i) => out.push(K.alpha(1, g, i === s0.c ? 1 : 0, 0)));
+  out.push(K.colour(0, CH.burst, RGB[COLOURS[s0.c]], 0, 0.5));
+  gRun.forEach((g, i) => out.push(T.rotate(xL + 5, g, -SPIN * dur / P, dur, { centre: gC })));
   cs.forEach((s, k) => { if (!k) return;
     const x = xOfT(tOfX(s.x0));
     gB.forEach((g, i) => out.push(T.alpha(x, g, i === s.c ? 1 : DIM, P * 0.5)));
-    out.push(T.alpha(x, gAll, 0.75, P * 0.25), T.alpha(xOfT(tOfX(s.x0) + P), gAll, BASE, P * 1.5)); });
-  return { objects: out, notes: [`rainbow arch: ${cs.length - 1} colour changes, ${out.length} objects`] };
+    out.push(K.colour(x - 1, CH.burst, RGB[COLOURS[s.c]], P * 0.5, 0.5));
+    gH.forEach((g, i) => { if (i === s.c || i === cs[k - 1].c) out.push(T.alpha(x, g, i === s.c ? 1 : 0, P * 0.5)); });
+    out.push(T.alpha(x, gAll, 1, P * 0.25), T.alpha(xOfT(tOfX(s.x0) + P), gAll, 0.85, P * 1.5)); });
+  return { objects: out, notes: [`rainbow arch: ${cs.length - 1} colour changes, the current band rimmed, glowing and running, ${out.length} objects`] };
 }
 
 module.exports = { hud, arch, header, COLOURS, RGB, CH, colourSecs };
