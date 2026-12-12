@@ -189,17 +189,22 @@ function build() {
   const objs = play.map(q => { const c = Object.assign({}, q); delete c.dream; delete c.tag; return c; }).concat(dayDeco()), trig = [], HDR = {};   // HDR: load colours also go in the header (EFFECTS.md: channel opacity in the header is what GD keeps)
   const camL0 = X_LOCK - BACK, wx = u => camL0 + u, wy = v => CAMB + v;
   const lg = k => (k ? "." + G.layer(k) : "");
-  const bar = (x0, y0, x1, y1, ch, groups, z, layer = "-3") => o(211, (x0 + x1) / 2, (y0 + y1) / 2, Object.assign({ 128: r2((x1 - x0) / 30), 129: r2((y1 - y0) / 30), 21: String(ch), 24: layer, 25: String(z) }, groups ? { 57: groups } : {}));
-  objs.push(bar(-300, CAMB - 600, LEN + 900, GY, CH.gnd(0), "", 1));         // dream 0's ground, the whole level
-  objs.push(bar(camL0 - 2 * W, CAMB - H, camL0 + 3 * W, CAMB + 3 * H, 1000, String(G.frame), -100, "-5"));   // a still sky over GD's scrolling background
+  // v11.3: GD culls an object by its centre, so one huge bar (dream 0's ground, LEN wide) was never drawn in GD (v11.2 probe:
+  // the day cube ran on bare sky). By design every bar is cut into pieces at most BARW wide, so each piece is drawn near it.
+  const BARW = 300;
+  const bar1 = (x0, y0, x1, y1, ch, groups, z, layer) => o(211, (x0 + x1) / 2, (y0 + y1) / 2, Object.assign({ 128: r2((x1 - x0) / 30), 129: r2((y1 - y0) / 30), 21: String(ch), 24: layer, 25: String(z) }, groups ? { 57: groups } : {}));
+  const bar = (x0, y0, x1, y1, ch, groups, z, layer = "-3") => { const n = Math.ceil((x1 - x0) / BARW), w = (x1 - x0) / n, out = [];
+    for (let i = 0; i < n; i++) out.push(bar1(x0 + i * w - (i ? 1 : 0), y0, x0 + (i + 1) * w, y1, ch, groups, z, layer)); return out; };
+  objs.push(...bar(-300, CAMB - 600, LEN + 900, GY, CH.gnd(0), "", 1));         // dream 0's ground, the whole level
+  objs.push(...bar(camL0 - 2 * W, CAMB - H, camL0 + 3 * W, CAMB + 3 * H, 1000, String(G.frame), -100, "-5"));   // a still sky over GD's scrolling background
   const RP = rng(SEED + 3), PF = puffs(0, 0, W, H, RP);
   for (let k = 1; k <= D; k++) {                           // window k: plate, ground, cloud border
     const s = Math.pow(S, k), [x0, y0] = mapK(k, 0, 0), [x1, y1] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = G.frame + lg(k) + "." + G.win(k);
-    objs.push(bar(wx(x0), wy(y0), wx(x1), wy(y1), CH.plate(k), gs, 10 * k + 1));
-    objs.push(bar(wx(x0), wy(y0), wx(x1), wy(gy1), CH.gnd(k), gs, 10 * k + 2));
+    objs.push(...bar(wx(x0), wy(y0), wx(x1), wy(y1), CH.plate(k), gs, 10 * k + 1));
+    objs.push(...bar(wx(x0), wy(y0), wx(x1), wy(gy1), CH.gnd(k), gs, 10 * k + 2));
     if (BORDER === "line") { const t = 5;                  // a thin frame line round the window
       for (const [a0, b0, a1, b1] of [[x0 - t, y0 - t, x1 + t, y0], [x0 - t, y1, x1 + t, y1 + t], [x0 - t, y0, x0, y1], [x1, y0, x1 + t, y1]])
-        objs.push(bar(wx(a0), wy(b0), wx(a1), wy(b1), CH.border(k), gs, 10 * k + 6)); }
+        objs.push(...bar(wx(a0), wy(b0), wx(a1), wy(b1), CH.border(k), gs, 10 * k + 6)); }
     else for (const [u, v, sc] of PF) { const [p, q] = mapK(k, u, v); objs.push(o(497, wx(p), wy(q), { 32: r2(sc * s), 21: String(CH.border(k)), 57: gs, 24: "-3", 25: String(10 * k + 6) })); }
   }
   // the avatar of dream k: your cube (icon 1: lime face, cyan inner square, black lines) at its dream's size; the real player
