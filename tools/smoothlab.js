@@ -5,6 +5,7 @@
 // (1705, key 135) on the curve; the ship piece turns the camera's zoom to 0.75-0.95 before its portal so the band is 10 / z
 // rows. None of it is checked in GD yet: does a hidden saw kill where the sim says, does the band follow the zoom, does the
 // stretched 211 deco show (picture). One lab level per piece (hard, seed 1, as tools/layoutcheck.js checks a piece), played
+// (the mod, v0.11.0, ends a "runs" batch on a clear: play run 0 alone, then the death runs as their own batch)
 // by the probe mod with "runs" (mod v0.9.0): run 0 = the piece's planned presses (the sim clears), runs 1.. = the plan cut
 // after press k and then the button HELD for good, or LET GO for good -- the sim dies on a hidden saw of the roof / floor (or
 // the band's edge) at a known tick and spot. Same death tick and spot in GD = the hidden saw's hitbox is the sim's.
