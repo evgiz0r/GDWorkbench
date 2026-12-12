@@ -1019,7 +1019,12 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
         const d = prev.exitRow != null ? entry - prev.exitRow : 0, pc = col + (j ? j.portalAt : 0), ahead = Math.ceil(1.0 * BPS[prevSpeed]);
         // no slide into a banded mode: GD centres the camera on the new band by itself, and an offset held into it pushes the
         // band's floor or roof out of the view (TowerOfSkill floor 1, 2026-11-30: +84 into a ship, 3 deaths of 3; tools/gdframe.js)
-        if (Math.abs(d) >= 3 && brief.camSlide !== false && !(BANDED.has(mode) || mode === "ball" || mode === "spider")) { const dy = Math.max(-150, Math.min(150, Math.round(d * 30 * 0.7)));
+        // ... nor OUT of one: the slide starts `ahead` before the portal, while the player is still in the band, and GD moves the
+        // band with the offset -- RainbowRoad v10 at 18% (Evgeni 2026-12-12: "the portal on the top is still bugged"): a -105
+        // slide under the orange ship's climb to a cube portal at the band's top put the portal over GD's view and the roof
+        // under it (tools/portalframe.js CUT, tools/gdframe.js HIDDEN, tools/bandcam.js)
+        const bandOf = m => BANDED.has(m) || m === "ball" || m === "spider";
+        if (Math.abs(d) >= 3 && brief.camSlide !== false && !bandOf(mode) && !bandOf(prev.mode)) { const dy = Math.max(-150, Math.min(150, Math.round(d * 30 * 0.7)));
           extra.push([1916, pc - ahead, (z.map.length + 4), { props: { 28: "0", 29: String(dy), 10: "0.8", 30: "2", 85: "2" } }]);
           extra.push([1916, c0 + 1, (z.map.length + 4), { props: { 28: "0", 29: "0", 10: "0.6", 30: "2", 85: "2" } }]); }
         // the start mark: a soft dot over the spot the gameplay starts at, a small caret under it pointing down at the way in

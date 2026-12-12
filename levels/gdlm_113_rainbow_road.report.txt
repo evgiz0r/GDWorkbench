@@ -1,21 +1,21 @@
-RainbowRoad: 90.4 s, 130 presses, 7 modes
-Layout     2.3/10  balance 4.8 · modes 10 · transitions 0 · rests 5.1 · flow 8.2 · variety 5 · pacing 4 · clarity 0 · height 10 · ending 10
-Difficulty Demon (~3196 attempts, tightest 75 ms)
-Fairness   6 unfair spots: switch at block 528, switch at block 552, switch at block 601
+RainbowRoad: 90.4 s, 141 presses, 7 modes
+Layout     3.1/10  balance 3.4 · modes 10 · transitions 0 · rests 4.3 · flow 8.2 · variety 5 · pacing 6 · clarity 3 · height 10 · ending 10
+Difficulty Demon (~4075 attempts, tightest 63 ms)
+Fairness   7 unfair spots: switch at block 528, wave at block 539, wave at block 541
 Taste      77/100
-Deco       not judged yet; geometry: MERGE3D 238, WEDGED 4, INTO 1, LONG 1, HALF 19
+Deco       not judged yet; geometry: MERGE3D 225, WEDGED 4, INTO 2, LONG 1, HALF 16
 Colour     1 of 7 sections break a colour rule; hues 313 > 28 > 51 > 125 > 205 > 248 > 285; 5 different base hues over 7 sections (rated levels: one hue per section, a few families per level); 4 of 6 section changes jump to an unrelated hue
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 39):
-  1. 54.5 s, block 612.9: lazy slide: ship: release the whole way from here skips 3 presses (to 56.81 s)
-  2. 58.83 s, block 657.9: lazy slide: ship: release the whole way from here skips 4 presses (to 60.46 s)
-  3. 48.49 s, block 538.2: busy section: wave 2: 1.8 clicks/s (weighs 2.4), the level's typical section 1.4/s: ease it (more room, fewer turns) or lift the others
-  4. 70.55 s, block 779.7: uneven piece: a piece 71 ms tight, the level's typical piece 158 ms (unbalanced: one far harder than the rest)
-  5. 4.48 s, block 46.5206787109375: late portal: the portal comes 0.66 s after the strong beat (0.8) it belongs to: put it on the beat, a hair early
-Deco geometry: MERGE3D 238, WEDGED 4, INTO 1, LONG 1, HALF 19
+Top notes (5 of 46):
+  1. 34.88 s, block 362.5: no grace: the ufo -> ball change at 34.88 s kills a player who holds within 0.5 s: open room after it, or a closed corridor (tools/waveentry.js --all)
+  2. 52.17 s, block 585.6: lazy slide: wave: release the whole way from here skips 3 presses (to 53.38 s)
+  3. 54.5 s, block 612.9: lazy slide: ship: release the whole way from here skips 4 presses (to 56.8 s)
+  4. 26 s, block 270.1: uneven piece: a piece 75 ms tight, the level's typical piece 171 ms (unbalanced: one far harder than the rest)
+  5. 48.49 s, block 538.1: busy section: wave 2: 2.4 clicks/s (weighs 3.2), the level's typical section 1.5/s: ease it (more room, fewer turns) or lift the others
+Deco geometry: MERGE3D 225, WEDGED 4, INTO 2, LONG 1, HALF 16
 3D joint sheets: none
-Secret ways: RainbowRoad: takes all 22 portals, 0 of 5 orbs/pads untouched; RainbowRoad: the route stays inside the structures
+Secret ways: RainbowRoad: takes all 26 portals, 0 of 5 orbs/pads untouched; RainbowRoad: the route stays inside the structures
 View: RainbowRoad: the gameplay stays in GD's view
 Deco sheets (2 frames a section): none (failed)
