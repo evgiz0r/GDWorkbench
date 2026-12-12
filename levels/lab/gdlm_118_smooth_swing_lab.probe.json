@@ -1,0 +1,576 @@
+{
+ "level": "GDLM 118 smooth swing lab",
+ "from": "tools/smoothlab.js",
+ "piece": {
+  "key": "smoothswing",
+  "seed": 1,
+  "tier": "hard",
+  "zoom": 1,
+  "x0": 17
+ },
+ "band": {
+  "floor": 0,
+  "roof": 300
+ },
+ "runs": [
+  {
+   "label": "plan",
+   "events": [
+    {
+     "tick": 430,
+     "type": "press"
+    },
+    {
+     "tick": 431,
+     "type": "release"
+    },
+    {
+     "tick": 500,
+     "type": "press"
+    },
+    {
+     "tick": 501,
+     "type": "release"
+    },
+    {
+     "tick": 573,
+     "type": "press"
+    },
+    {
+     "tick": 574,
+     "type": "release"
+    },
+    {
+     "tick": 587,
+     "type": "press"
+    },
+    {
+     "tick": 588,
+     "type": "release"
+    },
+    {
+     "tick": 660,
+     "type": "press"
+    },
+    {
+     "tick": 661,
+     "type": "release"
+    },
+    {
+     "tick": 754,
+     "type": "press"
+    },
+    {
+     "tick": 755,
+     "type": "release"
+    },
+    {
+     "tick": 836,
+     "type": "press"
+    },
+    {
+     "tick": 837,
+     "type": "release"
+    },
+    {
+     "tick": 963,
+     "type": "press"
+    },
+    {
+     "tick": 964,
+     "type": "release"
+    },
+    {
+     "tick": 988,
+     "type": "press"
+    },
+    {
+     "tick": 989,
+     "type": "release"
+    },
+    {
+     "tick": 1002,
+     "type": "press"
+    },
+    {
+     "tick": 1003,
+     "type": "release"
+    },
+    {
+     "tick": 1075,
+     "type": "press"
+    },
+    {
+     "tick": 1076,
+     "type": "release"
+    },
+    {
+     "tick": 1140,
+     "type": "press"
+    },
+    {
+     "tick": 1141,
+     "type": "release"
+    },
+    {
+     "tick": 1213,
+     "type": "press"
+    },
+    {
+     "tick": 1214,
+     "type": "release"
+    },
+    {
+     "tick": 1288,
+     "type": "press"
+    },
+    {
+     "tick": 1289,
+     "type": "release"
+    },
+    {
+     "tick": 1361,
+     "type": "press"
+    },
+    {
+     "tick": 1362,
+     "type": "release"
+    },
+    {
+     "tick": 1375,
+     "type": "press"
+    },
+    {
+     "tick": 1376,
+     "type": "release"
+    },
+    {
+     "tick": 1448,
+     "type": "press"
+    },
+    {
+     "tick": 1449,
+     "type": "release"
+    },
+    {
+     "tick": 1609,
+     "type": "press"
+    },
+    {
+     "tick": 1610,
+     "type": "release"
+    },
+    {
+     "tick": 1660,
+     "type": "press"
+    },
+    {
+     "tick": 1661,
+     "type": "release"
+    }
+   ],
+   "sim": {
+    "result": "clears",
+    "ticks": 1844
+   }
+  },
+  {
+   "label": "cut at press 1 then hold",
+   "events": [
+    {
+     "tick": 430,
+     "type": "press"
+    },
+    {
+     "tick": 431,
+     "type": "release"
+    },
+    {
+     "tick": 500,
+     "type": "press"
+    }
+   ],
+   "sim": {
+    "result": "dies",
+    "tick": 651,
+    "x": 845.17,
+    "y": 126.5,
+    "why": "saw",
+    "hiddenSaw": {
+     "d": 46.9,
+     "x": 815.19,
+     "y": 90.38
+    }
+   }
+  },
+  {
+   "label": "cut at press 1 then let go",
+   "events": [
+    {
+     "tick": 430,
+     "type": "press"
+    },
+    {
+     "tick": 431,
+     "type": "release"
+    }
+   ],
+   "sim": {
+    "result": "dies",
+    "tick": 534,
+    "x": 693.27,
+    "y": 237.58,
+    "why": "saw",
+    "hiddenSaw": {
+     "d": 47.1,
+     "x": 680.32,
+     "y": 282.85
+    }
+   }
+  },
+  {
+   "label": "cut at press 9 then hold",
+   "events": [
+    {
+     "tick": 430,
+     "type": "press"
+    },
+    {
+     "tick": 431,
+     "type": "release"
+    },
+    {
+     "tick": 500,
+     "type": "press"
+    },
+    {
+     "tick": 501,
+     "type": "release"
+    },
+    {
+     "tick": 573,
+     "type": "press"
+    },
+    {
+     "tick": 574,
+     "type": "release"
+    },
+    {
+     "tick": 587,
+     "type": "press"
+    },
+    {
+     "tick": 588,
+     "type": "release"
+    },
+    {
+     "tick": 660,
+     "type": "press"
+    },
+    {
+     "tick": 661,
+     "type": "release"
+    },
+    {
+     "tick": 754,
+     "type": "press"
+    },
+    {
+     "tick": 755,
+     "type": "release"
+    },
+    {
+     "tick": 836,
+     "type": "press"
+    },
+    {
+     "tick": 837,
+     "type": "release"
+    },
+    {
+     "tick": 963,
+     "type": "press"
+    },
+    {
+     "tick": 964,
+     "type": "release"
+    },
+    {
+     "tick": 988,
+     "type": "press"
+    },
+    {
+     "tick": 989,
+     "type": "release"
+    },
+    {
+     "tick": 1002,
+     "type": "press"
+    }
+   ],
+   "sim": {
+    "result": "dies",
+    "tick": 1113,
+    "x": 1525.23,
+    "y": 170.41,
+    "why": "saw",
+    "hiddenSaw": {
+     "d": 46.8,
+     "x": 1532.13,
+     "y": 124.1
+    }
+   }
+  },
+  {
+   "label": "cut at press 9 then let go",
+   "events": [
+    {
+     "tick": 430,
+     "type": "press"
+    },
+    {
+     "tick": 431,
+     "type": "release"
+    },
+    {
+     "tick": 500,
+     "type": "press"
+    },
+    {
+     "tick": 501,
+     "type": "release"
+    },
+    {
+     "tick": 573,
+     "type": "press"
+    },
+    {
+     "tick": 574,
+     "type": "release"
+    },
+    {
+     "tick": 587,
+     "type": "press"
+    },
+    {
+     "tick": 588,
+     "type": "release"
+    },
+    {
+     "tick": 660,
+     "type": "press"
+    },
+    {
+     "tick": 661,
+     "type": "release"
+    },
+    {
+     "tick": 754,
+     "type": "press"
+    },
+    {
+     "tick": 755,
+     "type": "release"
+    },
+    {
+     "tick": 836,
+     "type": "press"
+    },
+    {
+     "tick": 837,
+     "type": "release"
+    },
+    {
+     "tick": 963,
+     "type": "press"
+    },
+    {
+     "tick": 964,
+     "type": "release"
+    },
+    {
+     "tick": 988,
+     "type": "press"
+    },
+    {
+     "tick": 989,
+     "type": "release"
+    }
+   ],
+   "sim": {
+    "result": "dies",
+    "tick": 1043,
+    "x": 1412.23,
+    "y": 259.85,
+    "why": "saw",
+    "hiddenSaw": {
+     "d": 45.9,
+     "x": 1408.8,
+     "y": 305.65
+    }
+   }
+  },
+  {
+   "label": "cut at press 17 then let go",
+   "events": [
+    {
+     "tick": 430,
+     "type": "press"
+    },
+    {
+     "tick": 431,
+     "type": "release"
+    },
+    {
+     "tick": 500,
+     "type": "press"
+    },
+    {
+     "tick": 501,
+     "type": "release"
+    },
+    {
+     "tick": 573,
+     "type": "press"
+    },
+    {
+     "tick": 574,
+     "type": "release"
+    },
+    {
+     "tick": 587,
+     "type": "press"
+    },
+    {
+     "tick": 588,
+     "type": "release"
+    },
+    {
+     "tick": 660,
+     "type": "press"
+    },
+    {
+     "tick": 661,
+     "type": "release"
+    },
+    {
+     "tick": 754,
+     "type": "press"
+    },
+    {
+     "tick": 755,
+     "type": "release"
+    },
+    {
+     "tick": 836,
+     "type": "press"
+    },
+    {
+     "tick": 837,
+     "type": "release"
+    },
+    {
+     "tick": 963,
+     "type": "press"
+    },
+    {
+     "tick": 964,
+     "type": "release"
+    },
+    {
+     "tick": 988,
+     "type": "press"
+    },
+    {
+     "tick": 989,
+     "type": "release"
+    },
+    {
+     "tick": 1002,
+     "type": "press"
+    },
+    {
+     "tick": 1003,
+     "type": "release"
+    },
+    {
+     "tick": 1075,
+     "type": "press"
+    },
+    {
+     "tick": 1076,
+     "type": "release"
+    },
+    {
+     "tick": 1140,
+     "type": "press"
+    },
+    {
+     "tick": 1141,
+     "type": "release"
+    },
+    {
+     "tick": 1213,
+     "type": "press"
+    },
+    {
+     "tick": 1214,
+     "type": "release"
+    },
+    {
+     "tick": 1288,
+     "type": "press"
+    },
+    {
+     "tick": 1289,
+     "type": "release"
+    },
+    {
+     "tick": 1361,
+     "type": "press"
+    },
+    {
+     "tick": 1362,
+     "type": "release"
+    },
+    {
+     "tick": 1375,
+     "type": "press"
+    },
+    {
+     "tick": 1376,
+     "type": "release"
+    },
+    {
+     "tick": 1448,
+     "type": "press"
+    },
+    {
+     "tick": 1449,
+     "type": "release"
+    }
+   ],
+   "sim": {
+    "result": "dies",
+    "tick": 1649,
+    "x": 2283.67,
+    "y": 227.69,
+    "why": "saw",
+    "hiddenSaw": {
+     "d": 46.7,
+     "x": 2254.6,
+     "y": 264.26
+    }
+   }
+  }
+ ],
+ "watch": {
+  "groups": [],
+  "every": 100000,
+  "shots": [
+   553,
+   1106
+  ],
+  "half": false
+ }
+}
