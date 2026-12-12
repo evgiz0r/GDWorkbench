@@ -303,99 +303,227 @@
      "type": "release"
     },
     {
-     "tick": 9693,
+     "tick": 8468,
      "type": "press"
     },
     {
-     "tick": 9694,
+     "tick": 8469,
      "type": "release"
     },
     {
-     "tick": 9897,
+     "tick": 8672,
      "type": "press"
     },
     {
-     "tick": 9898,
+     "tick": 8673,
      "type": "release"
     },
     {
-     "tick": 10086,
+     "tick": 8861,
      "type": "press"
     },
     {
-     "tick": 10087,
+     "tick": 8862,
      "type": "release"
     },
     {
-     "tick": 10325,
+     "tick": 9099,
      "type": "press"
     },
     {
-     "tick": 10326,
+     "tick": 9100,
      "type": "release"
     },
     {
-     "tick": 11332,
+     "tick": 9277,
      "type": "press"
     },
     {
-     "tick": 11333,
+     "tick": 9278,
      "type": "release"
     },
     {
-     "tick": 11515,
+     "tick": 9539,
      "type": "press"
     },
     {
-     "tick": 11516,
+     "tick": 9540,
      "type": "release"
     },
     {
-     "tick": 12537,
+     "tick": 9876,
      "type": "press"
     },
     {
-     "tick": 12538,
+     "tick": 9877,
      "type": "release"
     },
     {
-     "tick": 12664,
+     "tick": 10059,
      "type": "press"
     },
     {
-     "tick": 12665,
+     "tick": 10060,
      "type": "release"
     },
     {
-     "tick": 12833,
+     "tick": 10364,
      "type": "press"
     },
     {
-     "tick": 12834,
+     "tick": 10365,
      "type": "release"
     },
     {
-     "tick": 13022,
+     "tick": 10595,
      "type": "press"
     },
     {
-     "tick": 13023,
+     "tick": 10596,
      "type": "release"
     },
     {
-     "tick": 13149,
+     "tick": 10722,
      "type": "press"
     },
     {
-     "tick": 13150,
+     "tick": 10723,
      "type": "release"
     },
     {
-     "tick": 14197,
+     "tick": 10914,
      "type": "press"
     },
     {
-     "tick": 14198,
+     "tick": 10915,
+     "type": "release"
+    },
+    {
+     "tick": 11060,
+     "type": "press"
+    },
+    {
+     "tick": 11061,
+     "type": "release"
+    },
+    {
+     "tick": 11208,
+     "type": "press"
+    },
+    {
+     "tick": 11209,
+     "type": "release"
+    },
+    {
+     "tick": 11363,
+     "type": "press"
+    },
+    {
+     "tick": 11364,
+     "type": "release"
+    },
+    {
+     "tick": 11474,
+     "type": "press"
+    },
+    {
+     "tick": 11475,
+     "type": "release"
+    },
+    {
+     "tick": 11795,
+     "type": "press"
+    },
+    {
+     "tick": 11796,
+     "type": "release"
+    },
+    {
+     "tick": 11978,
+     "type": "press"
+    },
+    {
+     "tick": 11979,
+     "type": "release"
+    },
+    {
+     "tick": 12336,
+     "type": "press"
+    },
+    {
+     "tick": 12337,
+     "type": "release"
+    },
+    {
+     "tick": 12520,
+     "type": "press"
+    },
+    {
+     "tick": 12521,
+     "type": "release"
+    },
+    {
+     "tick": 12661,
+     "type": "press"
+    },
+    {
+     "tick": 12662,
+     "type": "release"
+    },
+    {
+     "tick": 12803,
+     "type": "press"
+    },
+    {
+     "tick": 12804,
+     "type": "release"
+    },
+    {
+     "tick": 12982,
+     "type": "press"
+    },
+    {
+     "tick": 12983,
+     "type": "release"
+    },
+    {
+     "tick": 13202,
+     "type": "press"
+    },
+    {
+     "tick": 13203,
+     "type": "release"
+    },
+    {
+     "tick": 13352,
+     "type": "press"
+    },
+    {
+     "tick": 13353,
+     "type": "release"
+    },
+    {
+     "tick": 13712,
+     "type": "press"
+    },
+    {
+     "tick": 13713,
+     "type": "release"
+    },
+    {
+     "tick": 13895,
+     "type": "press"
+    },
+    {
+     "tick": 13896,
+     "type": "release"
+    },
+    {
+     "tick": 14242,
+     "type": "press"
+    },
+    {
+     "tick": 14243,
      "type": "release"
     },
     {
@@ -407,91 +535,51 @@
      "type": "release"
     },
     {
-     "tick": 15443,
+     "tick": 14599,
      "type": "press"
     },
     {
-     "tick": 15444,
+     "tick": 14600,
      "type": "release"
     },
     {
-     "tick": 15589,
+     "tick": 14777,
      "type": "press"
     },
     {
-     "tick": 15590,
+     "tick": 14778,
      "type": "release"
     },
     {
-     "tick": 15736,
+     "tick": 14928,
      "type": "press"
     },
     {
-     "tick": 15737,
+     "tick": 14929,
      "type": "release"
     },
     {
-     "tick": 15891,
+     "tick": 15096,
      "type": "press"
     },
     {
-     "tick": 15892,
+     "tick": 15097,
      "type": "release"
     },
     {
-     "tick": 16002,
+     "tick": 15285,
      "type": "press"
     },
     {
-     "tick": 16003,
+     "tick": 15286,
      "type": "release"
     },
     {
-     "tick": 17085,
+     "tick": 15413,
      "type": "press"
     },
     {
-     "tick": 17086,
-     "type": "release"
-    },
-    {
-     "tick": 17267,
-     "type": "press"
-    },
-    {
-     "tick": 17268,
-     "type": "release"
-    },
-    {
-     "tick": 18318,
-     "type": "press"
-    },
-    {
-     "tick": 18319,
-     "type": "release"
-    },
-    {
-     "tick": 18503,
-     "type": "press"
-    },
-    {
-     "tick": 18504,
-     "type": "release"
-    },
-    {
-     "tick": 18643,
-     "type": "press"
-    },
-    {
-     "tick": 18644,
-     "type": "release"
-    },
-    {
-     "tick": 18785,
-     "type": "press"
-    },
-    {
-     "tick": 18786,
+     "tick": 15414,
      "type": "release"
     }
    ]
@@ -521,7 +609,11 @@
     83,
     91,
     92,
-    93
+    93,
+    100,
+    101,
+    102,
+    103
    ]
   },
   {
@@ -547,7 +639,11 @@
     83,
     91,
     92,
-    93
+    93,
+    100,
+    101,
+    102,
+    103
    ]
   },
   {
@@ -573,7 +669,11 @@
     83,
     91,
     92,
-    93
+    93,
+    100,
+    101,
+    102,
+    103
    ]
   },
   {
@@ -599,15 +699,19 @@
     83,
     91,
     92,
-    93
+    93,
+    100,
+    101,
+    102,
+    103
    ]
   },
   {
    "n": 5,
-   "name": "gem + slide",
+   "name": "gem",
    "span": [
     8160,
-    11496
+    10056
    ],
    "groups": [
     5,
@@ -625,15 +729,19 @@
     83,
     91,
     92,
-    93
+    93,
+    100,
+    101,
+    102,
+    103
    ]
   },
   {
    "n": 6,
    "name": "back in 2",
    "span": [
-    11496,
-    14376
+    10056,
+    11976
    ],
    "groups": [
     5,
@@ -651,15 +759,19 @@
     83,
     91,
     92,
-    93
+    93,
+    100,
+    101,
+    102,
+    103
    ]
   },
   {
    "n": 7,
    "name": "back in 1",
    "span": [
-    14376,
-    17256
+    11976,
+    13896
    ],
    "groups": [
     5,
@@ -677,15 +789,19 @@
     83,
     91,
     92,
-    93
+    93,
+    100,
+    101,
+    102,
+    103
    ]
   },
   {
    "n": 8,
    "name": "back home",
    "span": [
-    17256,
-    19680
+    13896,
+    16320
    ],
    "groups": [
     5,
@@ -703,11 +819,15 @@
     83,
     91,
     92,
-    93
+    93,
+    100,
+    101,
+    102,
+    103
    ]
   }
  ],
- "note": "v10: does each dream you leave vanish (group alpha), no white pulse at 34 s; v9: do the windows stay hidden till they open (group alpha 91-93), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
+ "note": "v11: jumps straight up / down (no edge, no slide, no pans), chevrons on every jump, frozen dreams keep only deco; v10: does each dream you leave vanish (group alpha), no white pulse at 34 s; v9: do the windows stay hidden till they open (group alpha 91-93), is the real player hidden after the first jump (1612), do the dream copies sit where the sim puts them (copy / avatar / layer groups)",
  "watch": {
   "groups": [
    5,
@@ -732,25 +852,28 @@
    720,
    1200,
    1920,
-   2424,
+   2280,
    2472,
    2640,
+   4200,
    4368,
    4560,
+   6120,
    6288,
    6480,
    8232,
    8640,
-   9120,
-   9840,
-   10800,
-   11568,
-   11760,
-   14448,
-   14640,
-   17328,
-   17520,
-   18480
+   9600,
+   9960,
+   10128,
+   10320,
+   11880,
+   12048,
+   12240,
+   13800,
+   13968,
+   14160,
+   15120
   ],
   "half": true
  }

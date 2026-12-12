@@ -93,6 +93,18 @@ Lab v3 (`node tools/recurselab.js`, defaults `--reveal 5 --dives 15,25,35,45 --f
 Open: his look at v3; the song (~1:00-2:00, a drop per jump); his layout (we keep the jump spots clear); a ship part?;
 the reverse / roof idea; GD checks (below), the shake and pulse show only in GD.
 
+## Lab v11 (12-13): straight up in, straight down out
+
+His v10 notes: no forced movements at the end (the slide after the gem and the pans to a dream's edge), the frozen blocks left in
+the outer dreams look weird, don't jump off a dream's edge (can't see what's coming), mark the jumps in and out, deco in every dream
+so the freeze reads, the avatar must spin like a cube. v11 (tools/dreamlab.js): the nest's fixed point is the avatar's own x
+(`PR = PL = BACK`), so every avatar sits at the same screen x: a jump in goes straight up into the next window, a jump out drops
+straight down, from the middle of play; no slide, no pans (timeline: gem 34 s, outs 42 / 50 / 58 s, end 66 s). Chevrons over each
+jump's ledge (gold up = in, cyan down = out; channels 856 / 857). A frozen dream fades its blocks + marks (group `pc` 100 + k) and
+keeps its own scenery (`sceneOf`: day hills, dusk hills + trees, night towers + stars, nightmare dead trees, channels 851-854). The
+avatar spins half a turn over each of its own jumps (1346 per press). Frames: /mnt/project-files/recursion/dream_v11.png.
+Sound (his ask): happy -> scary by two song channels and Edit Song fades (MUSIC.md); songs proposed, not built.
+
 ## Lab v10 (12-13): dreams close by group alpha too
 
 v9's probe run (laptop, cleared, 84 s): the windows stay hidden till they open (group alpha works) and no big icon shows
