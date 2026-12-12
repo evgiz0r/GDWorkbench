@@ -434,3 +434,25 @@ machine (needs the PC on). Until then the phone page stays shape-drawn (PHONE.md
 - OpenGD table: see the top of `tools/import_art.js` (clone OpenGD to a scratch folder, run it on it).
 - Not used, on purpose: GDRWeb (MIT, but its README forbids use for AI level generation or modification,
   which is what this project does) and GDWeb (CC BY-NC-ND).
+
+## The sim against the game, frame by frame (tools/visualmatch.js, 2026-12-12)
+
+Evgeni (2026-12-12): "play some sample on the pc to see if our sim matches visually perfectly". `node tools/visualmatch.js
+<official:N | level.gdlvl | c<id>> --play` plays the saved route in GD with the probe mod (mod v0.8.0 watch shots at 8 ticks: mode
+changes first, the rest spread), renders the sim at the same ticks with GD's art (shoot.js) and puts them side by side ->
+local/shots/visualmatch/<key>/sheet.png + report.json (local only: RobTop's art). Game left (practice mode: hitboxes, the practice
+buttons, his icon), sim right.
+
+**Stereo Madness (first run):**
+- **Path: exact.** Over 20,335 ticks the game's player and the sim's agree to under 0.5 units; mean 0.05. Only GD's
+  end walk-in (the last 38 ticks, x > 26,425) differs. The probe log's y is 90 above ours (GD's ground line): a constant, taken out.
+- **Zoom and x framing: the same** (player ~35% from the left, obstacle sizes equal).
+- **Vertical camera: off.** In the ship (73.7 s) the sim's view sits ~42 px (of 540, ~25 units) higher than GD's; in a cube
+  jump (18.8 s) ~75 px. On the ground (9.4 s) it matches. lib/camera.js's ship band and cube-jump follow need a refit on this run.
+- **Objects GD fades near the right edge, the sim draws full:** the yellow chain discs / faces at the screen's right edge are
+  faint pink in GD (an edge fade), bright in the sim.
+- **Drawn differently:** the hanging yellow discs (GD: solid disc; sim: ring or face).
+- **Missing in the sim:** faint outline triangles in the ship's sky (37.7 s).
+- **Background / ground:** at 9.4 s the sim draws big blob shapes and a hexagon ground where GD has the square-tile background
+  and plain ground (Stereo Madness's header has no bg / ground keys: GD's defaults); later frames have the squares.
+Open: the camera refit, the edge fade, the three art differences. Clubstep, The Journey and TowerOfSkill runs follow.

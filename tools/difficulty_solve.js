@@ -52,7 +52,23 @@ function levelText(n) {
 // a secret coin without it is a dead end, lib/physics.js), saved beside the plain route as NN.coins.json /
 // official_NN_coins.json; a resume with no coin route yet starts from the plain route (it breaks at the first missed coin)
 const COINS = process.argv.includes("--coins"), SUF = COINS ? ".coins" : "";
-const mkW = L => { const w = GD.makeWorld(L.objects, L.header); if (COINS) w.needCoins = true; return w; };
+// A COIN ROUTE MAY SKIP (Evgeni 2026-12-12: "taking a coin often needs a skip or a secret way"): with --coins the solver runs with
+// allowSkips (no strict no-skip pruning, no trap rounds) and none of the no-skip refusals below apply (a finishing old route
+// that skips, a stitched resume that skips, a human plan that skips a portal the raw one takes, --replan). A coin route is
+// judged by: every coin taken + it clears. Its skips are reported, not refused (DIFFICULTY.md "Coins").
+const ASK = COINS ? { allowSkips: true } : {};
+const mkW = L => { const w = GD.makeWorld(L.objects, L.header); if (COINS) { w.needCoins = true; const g = coinGates(w); if (g.length) w.coinGates = g; } return w; };
+// the coins' ways in from tools/coinseed.js (knowledge/mains/coins.json): a coin taken in another band than the normal route's
+// gets a gate at the portal that sets it (GDLM_COINGATES=0: none). Matched by the coin's place, so any level with a seeded entry.
+function coinGates(w) {
+  if (process.env.GDLM_COINGATES === "0") return [];
+  let J; try { J = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "knowledge", "mains", "coins.json"), "utf8")); } catch (e) { return []; }
+  const out = [];
+  for (const c of GD.coinList(w)) for (const [n, list] of Object.entries(J)) if (Array.isArray(list)) for (const e of list)
+    if (e.gate && e.x === c.o.x && e.y === c.o.y) out.push({ k: c.k, cx: c.o.x, x: e.gate.x, mode: e.gate.mode, floorY: e.gate.band ? e.gate.band[0] : null });
+  if (out.length) console.log(`coin gates: ${out.map(g => `coin ${g.k + 1} via ${g.mode} portal at x ${g.x}`).join(", ")}`);
+  return out;
+}
 const partFile = n => path.join(OUT, tag(n) + SUF + ".part.json");
 function checkpointer(n, prefix, physics) {
   return (ev, st) => { fs.mkdirSync(OUT, { recursive: true });
@@ -98,9 +114,9 @@ function solveOfficial(n, opts) {
   const L = GD.parseLevel(level);
   const w = mkW(L);
   const t0 = Date.now(), physics = physicsCommit();   // read at the start: a physics commit landing mid-solve must not stamp this run
-  const ck = { onCheckpoint: opts.sweep ? null : checkpointer(n, [], physics), ...(opts.maxStates ? { maxStates: opts.maxStates } : {}), ...DEADLINE() };
+  const ck = { onCheckpoint: opts.sweep ? null : checkpointer(n, [], physics), ...(opts.maxStates ? { maxStates: opts.maxStates } : {}), ...ASK, ...DEADLINE() };
   const c0 = process.cpuUsage(), mode = opts.sweep ? (opts.coarse ? "coarse" : "sweep") : "solve";
-  const r = opts.sweep ? GD.solveSweep(w, opts.coarse ? { coarse: true } : undefined) : GD.solveAny(w, ck);
+  const r = opts.sweep ? GD.solveSweep(w, Object.assign(opts.coarse ? { coarse: true } : {}, ASK)) : GD.solveAny(w, ck);
   const cu = process.cpuUsage(c0), cpu = (cu.user + cu.system) / 1e6;
   if (!opts.sweep && fs.existsSync(partFile(n))) fs.unlinkSync(partFile(n));
   const res = {
@@ -165,7 +181,7 @@ function continueFrom(n, events, trouble, backs, opts, old) {
   // the old inputs still beat it, and take every portal: nothing to redo. A finishing route that skips (a secret
   // way: made before the no-skip rule, or before a portal kind counted) is redone from a bit before the skip; it
   // used to be kept as "old inputs still hold" (2026-11-24: Cant Let Go, Cycles, xStep, ... kept their skips)
-  const fin = old && (endS.done || (!endS.dead && endS.x >= w.endX)), sk = fin ? GD.skipCheck(w, rp.st, events) : null;
+  const fin = old && (endS.done || (!endS.dead && endS.x >= w.endX)), sk = fin && !COINS ? GD.skipCheck(w, rp.st, events) : null;
   if (fin && !sk) return save({ ok: true, clicks: old.clicks }, old.events, null);
   // where the change matters: the skip, the new death, or the old one if the old inputs now get past it
   if (trouble == null) trouble = sk ? GD.progressX(sk.dieAt) : old.dieX != null && GD.progressX(endS) > old.dieX + 1 ? old.dieX : GD.progressX(endS);
@@ -177,12 +193,12 @@ function continueFrom(n, events, trouble, backs, opts, old) {
     for (let k = t; k > Math.max(0, t - 60); k--) if (!rp.helds[k]) { t = k; break; }
     const start = rp.st[t], prefix = events.filter(e => e.tick < t);
     if (!opts.quiet) console.log(`  (solving from block ${(GD.progressX(start) / 30).toFixed(1)})`);
-    const r = GD.solveFrom(w, start, { held: rp.helds[t], onCheckpoint: checkpointer(n, prefix, physics), fine: !!opts.fine, noTraps: !!opts.noTraps, ...DEADLINE() });
+    const r = GD.solveFrom(w, start, { held: rp.helds[t], onCheckpoint: checkpointer(n, prefix, physics), fine: !!opts.fine, noTraps: !!opts.noTraps, ...ASK, ...DEADLINE() });
     const evs = prefix.concat(r.ok ? r.events : r.trail || []);
     const dieX = r.ok ? null : r.dieAt && GD.progressX(r.dieAt);
     // the kept prefix comes from the old run: if it went around a portal (made before the no-skip rule, or before
     // dual portals counted), the stitched route is a secret way. Check the whole route; then a full solve.
-    if (r.ok) { const q = GD.run(w, evs), sk = GD.skipCheck(w, q.path, evs);
+    if (r.ok && !COINS) { const q = GD.run(w, evs), sk = GD.skipCheck(w, q.path, evs);
       if (sk) { if (!opts.quiet) console.log(`  (the kept old run skips ${sk.skipped}: solving from the start)`); return null; } }
     // never trade the saved route for one that dies sooner (2026-11-29: a --from resume of Hexagon Force stopped at block 961
     // and overwrote the saved one that reached 978)
@@ -215,7 +231,7 @@ function toViewer(n, level, res) {
   // plan that skips a portal the raw route does not is refused, then humanize's is tried, then the raw route itself (kind "raw")
   const GDp = GD, skipsOf = evs => { try { const q = GDp.run(w, evs, { path: true }); return q.done ? GDp.skipCheck(w, q.path, evs) : null; } catch (e) { return null; } };
   const rawSkip = res.ok ? skipsOf(res.events) : null;
-  const clean = evs => !res.ok || rawSkip || !skipsOf(evs);
+  const clean = evs => COINS || !res.ok || rawSkip || !skipsOf(evs);
   try { const np = require("../lib/natural.js").naturalPlan(w, { ok: res.ok, events: res.events }, L.objects, { cost: true, stars, budgetMs: 10 * 60e3 });
     if (np && (res.ok ? np.path[np.path.length - 1].done : true)) {
       if (clean(np.events)) events = np.events;
@@ -255,7 +271,7 @@ if (require.main === module) {
     if (args.includes("--replan")) {   // the viewer's route again from the saved run, no solve (it must still finish and skip nothing)
       const file = path.join(OUT, tag(n) + SUF + ".json"), r = JSON.parse(fs.readFileSync(file, "utf8")), level = levelText(n);
       const L = GD.parseLevel(level), w = mkW(L), q = GD.run(w, r.events);
-      const sk = r.ok && GD.skipCheck(w, q.path, r.events);
+      const sk = r.ok && !COINS && GD.skipCheck(w, q.path, r.events);
       if (r.ok && (q.dead || !(q.done || q.end.x >= w.endX))) { console.log(`${n}: the saved run no longer finishes: solve it again (--resume)`); process.exit(1); }
       if (sk) { console.log(`${n}: the saved run skips ${sk.skipped}: a secret way, solve it again`); process.exit(1); }
       toViewer(n, level, r); const v = JSON.parse(fs.readFileSync(path.join(OUT, "..", `official_${tag(n)}${COINS ? "_coins" : ""}.json`), "utf8"));

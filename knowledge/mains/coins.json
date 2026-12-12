@@ -1,0 +1,1490 @@
+{
+ "1": [
+  {
+   "k": 1,
+   "x": 13499,
+   "y": 91,
+   "coinRoute": "takes it",
+   "live": 54,
+   "tried": 100,
+   "modes": [
+    "cube band 0-Infinity",
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -16
+   },
+   "gate": null,
+   "hints": [
+    "103 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  },
+  {
+   "k": 2,
+   "x": 20069,
+   "y": 203,
+   "coinRoute": "takes it",
+   "live": 38,
+   "tried": 100,
+   "modes": [
+    "cube band 0-Infinity",
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     300
+    ],
+    "dy": 23
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 3,
+   "x": 26325,
+   "y": 375,
+   "coinRoute": "passes it",
+   "live": 100,
+   "tried": 100,
+   "modes": [
+    "cube band 0-Infinity",
+    "ship band 150-450"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -225
+   },
+   "gate": {
+    "mode": "ship",
+    "band": [
+     150,
+     450
+    ],
+    "x": 24045,
+    "y": 315,
+    "id": 13,
+    "rot": 90
+   },
+   "hints": [
+    "portal 13 at 24045,315 sits in 9 deco pieces (hidden way in)",
+    "87 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  }
+ ],
+ "2": [
+  {
+   "k": 1,
+   "x": 10545,
+   "y": 255,
+   "coinRoute": "dies before",
+   "live": 0,
+   "tried": 50,
+   "modes": [],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     null
+    ],
+    "dy": 21
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 2,
+   "x": 13995,
+   "y": 225,
+   "coinRoute": "dies before",
+   "live": 5,
+   "tried": 100,
+   "modes": [
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -183
+   },
+   "gate": null,
+   "hints": [
+    "299 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  },
+  {
+   "k": 3,
+   "x": 21345,
+   "y": 57,
+   "coinRoute": "dies before",
+   "live": 23,
+   "tried": 100,
+   "modes": [
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     300
+    ],
+    "dy": 31
+   },
+   "gate": null,
+   "hints": []
+  }
+ ],
+ "3": [
+  {
+   "k": 1,
+   "x": 12405,
+   "y": 255,
+   "coinRoute": "dies before",
+   "live": 30,
+   "tried": 100,
+   "modes": [
+    "cube band 0-Infinity",
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -122
+   },
+   "gate": null,
+   "hints": [
+    "19 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  },
+  {
+   "k": 2,
+   "x": 17761,
+   "y": 67,
+   "coinRoute": "dies before",
+   "live": 16,
+   "tried": 100,
+   "modes": [
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     300
+    ],
+    "dy": 120
+   },
+   "gate": null,
+   "hints": [
+    "6 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  },
+  {
+   "k": 3,
+   "x": 21585,
+   "y": 383,
+   "coinRoute": "dies before",
+   "live": 8,
+   "tried": 50,
+   "modes": [
+    "cube band 0-Infinity"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -147
+   },
+   "gate": null,
+   "hints": [
+    "14 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  }
+ ],
+ "4": [
+  {
+   "k": 1,
+   "x": 7529,
+   "y": 41,
+   "coinRoute": "dies before",
+   "live": 12,
+   "tried": 50,
+   "modes": [
+    "cube band 0-Infinity"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     null
+    ],
+    "dy": -3
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 2,
+   "x": 15915,
+   "y": 135,
+   "coinRoute": "dies before",
+   "live": 0,
+   "tried": 50,
+   "modes": [],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     null
+    ],
+    "dy": 93
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 3,
+   "x": 20295,
+   "y": 255,
+   "coinRoute": "dies before",
+   "live": 0,
+   "tried": 100,
+   "modes": [],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -183
+   },
+   "gate": null,
+   "hints": [
+    "36 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  }
+ ],
+ "5": [
+  {
+   "k": 1,
+   "x": 5865,
+   "y": 45,
+   "coinRoute": "dies before",
+   "live": 0,
+   "tried": 50,
+   "modes": [],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     null
+    ],
+    "dy": -15
+   },
+   "gate": null,
+   "hints": [
+    "27 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  },
+  {
+   "k": 2,
+   "x": 12285,
+   "y": 45,
+   "coinRoute": "dies before",
+   "live": 4,
+   "tried": 50,
+   "modes": [
+    "cube band 0-Infinity"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     null
+    ],
+    "dy": 12
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 3,
+   "x": 17545,
+   "y": 279,
+   "coinRoute": "dies before",
+   "live": 1,
+   "tried": 100,
+   "modes": [
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -114
+   },
+   "gate": null,
+   "hints": [
+    "174 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  }
+ ],
+ "6": [
+  {
+   "k": 1,
+   "x": 6585,
+   "y": 47,
+   "coinRoute": "takes it",
+   "live": 24,
+   "tried": 50,
+   "modes": [
+    "cube band 0-Infinity"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     null
+    ],
+    "dy": 273
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 2,
+   "x": 15675,
+   "y": 255,
+   "coinRoute": "takes it",
+   "live": 2,
+   "tried": 100,
+   "modes": [
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -159
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 3,
+   "x": 19065,
+   "y": 465,
+   "coinRoute": "takes it",
+   "live": 4,
+   "tried": 50,
+   "modes": [
+    "cube band 0-Infinity"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -305
+   },
+   "gate": null,
+   "hints": []
+  }
+ ],
+ "7": [
+  {
+   "k": 1,
+   "x": 9655,
+   "y": 45,
+   "coinRoute": "dies before",
+   "live": 7,
+   "tried": 100,
+   "modes": [
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": 126
+   },
+   "gate": null,
+   "hints": [
+    "39 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  },
+  {
+   "k": 2,
+   "x": 11685,
+   "y": 283,
+   "coinRoute": "dies before",
+   "live": 33,
+   "tried": 100,
+   "modes": [
+    "cube band 0-Infinity",
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -154
+   },
+   "gate": null,
+   "hints": [
+    "70 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  },
+  {
+   "k": 3,
+   "x": 18495,
+   "y": 45,
+   "coinRoute": "dies before",
+   "live": 3,
+   "tried": 100,
+   "modes": [
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": 133
+   },
+   "gate": null,
+   "hints": []
+  }
+ ],
+ "8": [
+  {
+   "k": 1,
+   "x": 3855,
+   "y": 135,
+   "coinRoute": "none",
+   "live": 0,
+   "tried": 50,
+   "modes": [],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     null
+    ],
+    "dy": 4
+   },
+   "gate": null,
+   "hints": [
+    "68 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  },
+  {
+   "k": 2,
+   "x": 11055,
+   "y": 151,
+   "coinRoute": "none",
+   "live": 0,
+   "tried": 100,
+   "modes": [],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": 95
+   },
+   "gate": null,
+   "hints": [
+    "88 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  },
+  {
+   "k": 3,
+   "x": 20595,
+   "y": 405,
+   "coinRoute": "none",
+   "live": 1,
+   "tried": 50,
+   "modes": [
+    "cube band 0-Infinity"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -390
+   },
+   "gate": null,
+   "hints": [
+    "24 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  }
+ ],
+ "9": [
+  {
+   "k": 1,
+   "x": 10455,
+   "y": 185,
+   "coinRoute": "dies before",
+   "live": 0,
+   "tried": 100,
+   "modes": [],
+   "route": {
+    "mode": "ball",
+    "band": [
+     0,
+     240
+    ],
+    "dy": 2
+   },
+   "gate": null,
+   "hints": [
+    "92 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  },
+  {
+   "k": 2,
+   "x": 15555,
+   "y": 249,
+   "coinRoute": "dies before",
+   "live": 0,
+   "tried": 150,
+   "modes": [],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -44
+   },
+   "gate": null,
+   "hints": [
+    "312 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  },
+  {
+   "k": 3,
+   "x": 21465,
+   "y": 189,
+   "coinRoute": "dies before",
+   "live": 2,
+   "tried": 150,
+   "modes": [
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "ball",
+    "band": [
+     0,
+     240
+    ],
+    "dy": -114
+   },
+   "gate": null,
+   "hints": [
+    "100 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  }
+ ],
+ "10": [
+  {
+   "k": 1,
+   "x": 5505,
+   "y": 45,
+   "coinRoute": "dies before",
+   "live": 0,
+   "tried": 150,
+   "modes": [],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": 34
+   },
+   "gate": null,
+   "hints": [
+    "140 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  },
+  {
+   "k": 2,
+   "x": 13545,
+   "y": 35,
+   "coinRoute": "dies before",
+   "live": 0,
+   "tried": 150,
+   "modes": [],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": 186
+   },
+   "gate": null,
+   "hints": [
+    "63 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  },
+  {
+   "k": 3,
+   "x": 15169,
+   "y": 231,
+   "coinRoute": "dies before",
+   "live": 5,
+   "tried": 150,
+   "modes": [
+    "ball band 0-240"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -56
+   },
+   "gate": null,
+   "hints": [
+    "192 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  }
+ ],
+ "11": [
+  {
+   "k": 1,
+   "x": 9375,
+   "y": 255,
+   "coinRoute": "dies before",
+   "live": 0,
+   "tried": 100,
+   "modes": [],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -114
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 2,
+   "x": 19647,
+   "y": 87,
+   "coinRoute": "dies before",
+   "live": 8,
+   "tried": 150,
+   "modes": [
+    "cube band 0-Infinity",
+    "ship band 0-300",
+    "ball band 0-240"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": 84
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 3,
+   "x": 25649,
+   "y": 47,
+   "coinRoute": "dies before",
+   "live": 21,
+   "tried": 150,
+   "modes": [
+    "cube band 0-Infinity",
+    "ship band 0-300",
+    "ball band 0-240"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -27
+   },
+   "gate": null,
+   "hints": []
+  }
+ ],
+ "12": [
+  {
+   "k": 1,
+   "x": 7955,
+   "y": 333,
+   "coinRoute": "takes it",
+   "live": 6,
+   "tried": 100,
+   "modes": [
+    "ufo band 90-390"
+   ],
+   "route": {
+    "mode": "ufo",
+    "band": [
+     90,
+     390
+    ],
+    "dy": -95
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 2,
+   "x": 14685,
+   "y": 75,
+   "coinRoute": "dies before",
+   "live": 3,
+   "tried": 200,
+   "modes": [
+    "ship band 0-300",
+    "ball band 60-300",
+    "ship band 30-330"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     30,
+     330
+    ],
+    "dy": 150
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 3,
+   "x": 21765,
+   "y": 611,
+   "coinRoute": "dies before",
+   "live": 4,
+   "tried": 50,
+   "modes": [
+    "cube band 0-Infinity"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     840,
+     1140
+    ],
+    "dy": 19
+   },
+   "gate": null,
+   "hints": []
+  }
+ ],
+ "13": [
+  {
+   "k": 1,
+   "x": 3235,
+   "y": 391,
+   "coinRoute": "takes it",
+   "live": 0,
+   "tried": 50,
+   "modes": [],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     null
+    ],
+    "dy": -16
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 2,
+   "x": 5145,
+   "y": 75,
+   "coinRoute": "takes it",
+   "live": 0,
+   "tried": 100,
+   "modes": [],
+   "route": {
+    "mode": "ship",
+    "band": [
+     30,
+     330
+    ],
+    "dy": 213
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 3,
+   "x": 24179,
+   "y": 61,
+   "coinRoute": "takes it",
+   "live": 17,
+   "tried": 250,
+   "modes": [
+    "ship band 30-330",
+    "ufo band 0-300",
+    "ship band 0-300",
+    "ball band 0-240"
+   ],
+   "route": {
+    "mode": "ball",
+    "band": [
+     0,
+     240
+    ],
+    "dy": -22
+   },
+   "gate": null,
+   "hints": [
+    "40 deco blocks (id 5, drawn like walls, no collision) within 80 blocks of the coin"
+   ]
+  }
+ ],
+ "14": [
+  {
+   "k": 1,
+   "x": 2685,
+   "y": 105,
+   "coinRoute": "takes it",
+   "live": 0,
+   "tried": 50,
+   "modes": [],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     null
+    ],
+    "dy": 178
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 2,
+   "x": 19173,
+   "y": 585,
+   "coinRoute": "takes it",
+   "live": 0,
+   "tried": 200,
+   "modes": [],
+   "route": {
+    "mode": "ufo",
+    "band": [
+     330,
+     630
+    ],
+    "dy": -100
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 3,
+   "x": 26085,
+   "y": 75,
+   "coinRoute": "takes it",
+   "live": 0,
+   "tried": 200,
+   "modes": [],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": 108
+   },
+   "gate": null,
+   "hints": []
+  }
+ ],
+ "15": [
+  {
+   "k": 1,
+   "x": 13231,
+   "y": 235,
+   "coinRoute": "takes it",
+   "live": 9,
+   "tried": 150,
+   "modes": [
+    "ship band 30-330",
+    "ufo band 30-330"
+   ],
+   "route": {
+    "mode": "ufo",
+    "band": [
+     30,
+     330
+    ],
+    "dy": -93
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 2,
+   "x": 18961,
+   "y": 33,
+   "coinRoute": "dies before",
+   "live": 0,
+   "tried": 200,
+   "modes": [],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     240
+    ],
+    "dy": 32
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 3,
+   "x": 28281,
+   "y": 133,
+   "coinRoute": "dies before",
+   "live": 19,
+   "tried": 250,
+   "modes": [
+    "cube band 0-Infinity",
+    "ship band 30-330",
+    "ufo band 30-330",
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     240
+    ],
+    "dy": 21
+   },
+   "gate": null,
+   "hints": []
+  }
+ ],
+ "16": [
+  {
+   "k": 1,
+   "x": 7089.7,
+   "y": 240.9,
+   "coinRoute": "dies before",
+   "live": 9,
+   "tried": 150,
+   "modes": [
+    "ship band 90-390",
+    "ball band 150-390"
+   ],
+   "route": {
+    "mode": "ball",
+    "band": [
+     150,
+     390
+    ],
+    "dy": 84
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 2,
+   "x": 22560.9,
+   "y": 339.1,
+   "coinRoute": "dies before",
+   "live": 24,
+   "tried": 350,
+   "modes": [
+    "ship band 300-600",
+    "ufo band 300-600",
+    "ball band 330-570"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     240,
+     540
+    ],
+    "dy": -17
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 3,
+   "x": 30675,
+   "y": 634.2,
+   "coinRoute": "dies before",
+   "live": 33,
+   "tried": 100,
+   "modes": [
+    "cube band 0-Infinity",
+    "ship band 570-870"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     240,
+     540
+    ],
+    "dy": -312
+   },
+   "gate": null,
+   "hints": []
+  }
+ ],
+ "17": [
+  {
+   "k": 1,
+   "x": 16410.6,
+   "y": 150.822,
+   "coinRoute": "dies before",
+   "live": 0,
+   "tried": 200,
+   "modes": [],
+   "route": {
+    "mode": "wave",
+    "band": [
+     0,
+     300
+    ],
+    "dy": 1
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 2,
+   "x": 21627.9,
+   "y": 75.4961,
+   "coinRoute": "dies before",
+   "live": 1,
+   "tried": 250,
+   "modes": [
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "ufo",
+    "band": [
+     0,
+     300
+    ],
+    "dy": 104
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 3,
+   "x": 26677,
+   "y": 57,
+   "coinRoute": "dies before",
+   "live": 3,
+   "tried": 250,
+   "modes": [
+    "ship band 0-300"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     0,
+     300
+    ],
+    "dy": 111
+   },
+   "gate": null,
+   "hints": []
+  }
+ ],
+ "18": [
+  {
+   "k": 1,
+   "x": 4035,
+   "y": 183,
+   "coinRoute": "takes it",
+   "live": 1,
+   "tried": 100,
+   "modes": [
+    "ship band 90-390"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     90,
+     390
+    ],
+    "dy": 107
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 2,
+   "x": 19048.9,
+   "y": 100.486,
+   "coinRoute": "takes it",
+   "live": 9,
+   "tried": 300,
+   "modes": [
+    "ship band 90-390"
+   ],
+   "route": {
+    "mode": "wave",
+    "band": [
+     30,
+     330
+    ],
+    "dy": 111
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 3,
+   "x": 24511.5,
+   "y": 420.519,
+   "coinRoute": "takes it",
+   "live": 0,
+   "tried": 50,
+   "modes": [],
+   "route": {
+    "mode": "cube",
+    "band": [
+     60,
+     360
+    ],
+    "dy": -233
+   },
+   "gate": null,
+   "hints": []
+  }
+ ],
+ "19": [
+  {
+   "k": 1,
+   "x": 5655,
+   "y": 345,
+   "coinRoute": "takes it",
+   "live": 0,
+   "tried": 100,
+   "modes": [],
+   "route": {
+    "mode": "robot",
+    "band": [
+     0,
+     null
+    ],
+    "dy": 9
+   },
+   "gate": null,
+   "hints": [
+    "3 alpha triggers to 0 near the coin (hidden groups)"
+   ]
+  },
+  {
+   "k": 2,
+   "x": 15247,
+   "y": 523,
+   "coinRoute": "passes it",
+   "live": 9,
+   "tried": 200,
+   "modes": [
+    "ship band 270-570"
+   ],
+   "route": {
+    "mode": "robot",
+    "band": [
+     270,
+     570
+    ],
+    "dy": -178
+   },
+   "gate": {
+    "mode": "ship",
+    "band": [
+     270,
+     570
+    ],
+    "x": 5925,
+    "y": 435,
+    "id": 13,
+    "rot": 0
+   },
+   "hints": [
+    "portal 13 at 5925,435 sits in 1 deco pieces (hidden way in)"
+   ]
+  },
+  {
+   "k": 3,
+   "x": 30075,
+   "y": 105,
+   "coinRoute": "dies before",
+   "live": 2,
+   "tried": 300,
+   "modes": [
+    "ship band 60-360"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     60,
+     360
+    ],
+    "dy": 116
+   },
+   "gate": null,
+   "hints": [
+    "16 alpha triggers to 0 near the coin (hidden groups)"
+   ]
+  }
+ ],
+ "20": [
+  {
+   "k": 1,
+   "x": 15631,
+   "y": 299,
+   "coinRoute": "none",
+   "live": 0,
+   "tried": 400,
+   "modes": [],
+   "route": {
+    "mode": "cube",
+    "band": [
+     180,
+     420
+    ],
+    "dy": -145
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 2,
+   "x": 18869,
+   "y": 101,
+   "coinRoute": "none",
+   "live": 0,
+   "tried": 350,
+   "modes": [],
+   "route": {
+    "mode": "robot",
+    "band": [
+     180,
+     420
+    ],
+    "dy": 47
+   },
+   "gate": null,
+   "hints": []
+  },
+  {
+   "k": 3,
+   "x": 23805,
+   "y": 251,
+   "coinRoute": "none",
+   "live": 0,
+   "tried": 500,
+   "modes": [],
+   "route": {
+    "mode": "ufo",
+    "band": [
+     0,
+     300
+    ],
+    "dy": -129
+   },
+   "gate": null,
+   "hints": [
+    "18 alpha triggers to 0 near the coin (hidden groups)"
+   ]
+  }
+ ],
+ "21": [
+  {
+   "k": 1,
+   "x": 11631,
+   "y": 159,
+   "coinRoute": "takes it",
+   "live": 0,
+   "tried": 100,
+   "modes": [],
+   "route": {
+    "mode": "spider",
+    "band": [
+     90,
+     360
+    ],
+    "dy": 157
+   },
+   "gate": null,
+   "hints": [
+    "1 alpha triggers to 0 near the coin (hidden groups)"
+   ]
+  },
+  {
+   "k": 2,
+   "x": 15363,
+   "y": 307,
+   "coinRoute": "takes it",
+   "live": 10,
+   "tried": 150,
+   "modes": [
+    "cube band 0-Infinity"
+   ],
+   "route": {
+    "mode": "ship",
+    "band": [
+     60,
+     360
+    ],
+    "dy": -108
+   },
+   "gate": null,
+   "hints": [
+    "1 alpha triggers to 0 near the coin (hidden groups)"
+   ]
+  },
+  {
+   "k": 3,
+   "x": 21813,
+   "y": 101,
+   "coinRoute": "takes it",
+   "live": 0,
+   "tried": 300,
+   "modes": [],
+   "route": {
+    "mode": "spider",
+    "band": [
+     0,
+     270
+    ],
+    "dy": -6
+   },
+   "gate": null,
+   "hints": [
+    "1 alpha triggers to 0 near the coin (hidden groups)"
+   ]
+  }
+ ],
+ "22": [
+  {
+   "k": 1,
+   "x": 3919,
+   "y": 33,
+   "coinRoute": "none",
+   "live": 36,
+   "tried": 200,
+   "modes": [
+    "cube band 0-Infinity",
+    "spider band 0-270",
+    "spider band 30-300",
+    "ball band 0-240"
+   ],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     null
+    ],
+    "dy": 160
+   },
+   "gate": null,
+   "hints": [
+    "1 other block-like deco near the coin",
+    "42 passable / no-touch objects near the coin",
+    "9 alpha triggers to 0 near the coin (hidden groups)"
+   ]
+  },
+  {
+   "k": 2,
+   "x": 10513,
+   "y": 548.161,
+   "coinRoute": "none",
+   "live": 0,
+   "tried": 100,
+   "modes": [],
+   "route": {
+    "mode": "swing",
+    "band": [
+     0,
+     null
+    ],
+    "dy": 14
+   },
+   "gate": null,
+   "hints": [
+    "4 alpha triggers to 0 near the coin (hidden groups)"
+   ]
+  },
+  {
+   "k": 3,
+   "x": 16097.1,
+   "y": 591.391,
+   "coinRoute": "none",
+   "live": 0,
+   "tried": 150,
+   "modes": [],
+   "route": {
+    "mode": "cube",
+    "band": [
+     0,
+     null
+    ],
+    "dy": -192
+   },
+   "gate": null,
+   "hints": [
+    "11 passable / no-touch objects near the coin",
+    "18 alpha triggers to 0 near the coin (hidden groups)"
+   ]
+  }
+ ],
+ "_about": "Each main level's coins seeded at the coin (tools/coinseed.js): the mode and band they are taken in, the way-in portal when the normal route's band misses them, cheeky hints. Numbers only."
+}
