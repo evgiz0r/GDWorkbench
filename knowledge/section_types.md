@@ -1686,9 +1686,10 @@ roof bulging down and the floor up round the portal.
   pair alone), so GD's band is 10 / z rows; back to 1 at the end. Corridor consistent, centre window 0.6-0.9 column (it follows
   each leg). Numbers (cloud, 80 columns): 15 / 15 clear easy .. extreme, 10-21 holds, longest 4-7.6 columns, up and down over
   4.4-9.3 rows, corridor 2.2-3.9 rows, 3-5 s a piece; test `node tests/smoothship.js`. Open: in GD, whether the band really is
-  10 / z with the zoom eased in before the portal (camera_gd.md says a zoom set before the portal counts; a lab), typebuild
-  doesn't pick it yet, the page version.
-- **Open**: the 1339 hitbox in GD (a lab: a swing / cube riding a 2:1 floor and roof); typebuild doesn't pick the type yet
-  (no rating, not in a brief's mode menu); the deco pipeline (outline.js loops, structdeco) knows only 45-degree slopes
+  10 / z with the zoom eased in before the portal (lab GDLM 117, tools/smoothlab.js), the page version.
+- **typebuild picks them first** (Evgeni 2026-12-12: "lets do the flying smooth thingy"): a ship section is smoothship, a swing
+  section smoothswing; their off-grid walls (z.free) and channels go into the spec; brief `"smooth": false` or `GDLM_SMOOTH=0` =
+  the block corridors. Test level briefs/116_smooth_flying.types.json.
+- **Open**: the 1339 / hidden-saw hitboxes in GD (labs GDLM 117 / 118, tools/smoothlab.js); the deco pipeline (outline.js loops, structdeco) knows only 45-degree slopes
   (DECOART.md "Open: 2:1 slopes"); UFO / wave versions (the same walls round a flown wave / ufo path); the page (browser)
   version (node only: `o.pageSim` gives null).
