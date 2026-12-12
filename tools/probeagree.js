@@ -40,7 +40,9 @@ for (const f of fl) {
     try { str = levelOf(probe.whatOf(st.level)).levelStr; } catch (e) { }
     // a community level played from its file (probe.js play file:local/community/<id>.gdlvl names it "GDLM <name>")
     if (!str) { const c = communityByName()[st.level.replace(/^GDLM /, "").trim()]; if (c) str = c; }
-    w = str ? (() => { const lv = GD.parseLevel(str); return GD.makeWorld(lv.objects, lv.header); })() : null; cache.set(st.level, w); }
+    w = str ? (() => { const lv = GD.parseLevel(str); return GD.makeWorld(lv.objects, lv.header); })() : null; cache.set(st.level, w);
+    // keep only the last few worlds: each holds its run cache, and all of them ran the heap out at ~290 attempts (2026-12-12)
+    while (cache.size > 4) cache.delete(cache.keys().next().value); }
   if (!w) { skip++; continue; }
   const ev = r.btn.filter(b => b.button === 1 && b.p1).map(b => ({ tick: b.n, type: b.down ? "press" : "release" }));
   const run = GD.run(w, ev), simSteps = run.path.length - 1, gSteps = r.ticks.length;
