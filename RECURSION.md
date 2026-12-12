@@ -39,6 +39,20 @@ specks. Renders (viewer shapes look): `/mnt/project-files/recursion/` (lab_v1_fr
 clears in the sim. Viewer fix on the way: blocks and spikes now draw at their key 32 / 128 / 129 size (they had drawn full
 size, only their hitbox scaled).
 
+## Lab v2 (2026-12-12): the reveal and 1.0 -> 1.x
+
+`node tools/recurselab.js` (defaults `--reveal 5 --dives 16,26`): screens coloured by release (ERA / PAL in the tool). 0-5 s
+a plain 1.0 level at zoom 1 (every inner screen's channels at opacity 0: 899 key 35); 5-7.5 s the camera eases back to
+zoom 0.6; from 7.8 s each screen boots, 0.45 s apart (its border flashes white, then plate, copies and avatar fade in).
+The first dive (16 s) enters 1.x: a mini portal and small hops, a normal portal, pink orbs over 6-spike beds (era objects
+start only after the snap, so the outer 1.0 screen never shows them). Copied portals / orbs are deco stand-ins (211 bars
+in the layer's avatar colour), never touchable. 1241 objects, 38 presses, clears.
+Viewer fix with it: a colour channel's opacity now fades play objects on it too (viewer drawObj, lib/look.js drawBlocks),
+as GD does (it did only for flat deco). Renders: project files recursion/reveal_dive_v2.gif, lab_v2_frames.png.
+Open for the zones after 1.x: ball / UFO / ship / wave bands move GD's camera (lib/camera.js: the band is centred), so the
+screens, fixed to the view's bottom, would shift; candidates: a static camera y (1914) for the whole level, or keep those
+modes in low tunnels and lock the frames to the camera's y outside the dives.
+
 ## Open in GD (lab questions, ask before playing)
 1. Does a 901 player-x lock honour mod 143 for deco groups (parallax does); two locks (x and y, different mods) on one group.
 2. Are the stepped zoom + offset exact enough that the snap back is invisible; is the colour swap on the same frame.
@@ -90,5 +104,5 @@ next zone's look, so layer k carries zone (z + k)'s palette and block skin; only
   Blocker: GD's cube camera follows an upside-down player at the roof, so the view moves in y; copies would then need a
   camera-y lock (142) with mod 1 - s^k, and camera locks keep their offset from the view's centre under a zoom, which
   breaks the copies during a dive. Options: no dive while on the roof, or a static camera (1914) for the roof part.
-- **The story is GD's own updates** (above). Lab v2: the reveal + zones 0 -> 1.
+- **The story is GD's own updates** (above). Lab v2 done (reveal + 1.0 -> 1.x); next: the band camera (above), zones 2-6, the song.
 - The avatar's spin (rotate trigger on jumps from the route), a frame look per theme, a song.

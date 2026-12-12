@@ -2986,7 +2986,15 @@ function posedNow(s) {
   for (const i of idx) { const o = posed.has(i) ? posed.get(i) : objs[i]; if (o) out.push(o); }
   return out;
 }
+// a colour channel's opacity (899 key 35, header) fades every object on it, play objects too (RECURSION.md: screens boot up)
 function drawObj(o) {
+  const ch = o.props && +o.props[21], op = LS && LS.opacity && ch && LS.opacity[ch] != null ? LS.opacity[ch] : 1;
+  if (op >= 1) return drawObj1(o);
+  if (op <= 0.003) return;
+  const ga = ctx.globalAlpha; ctx.globalAlpha = ga * op;
+  try { drawObj1(o); } finally { ctx.globalAlpha = ga; }
+}
+function drawObj1(o) {
   if (LS && o.props && o.props["135"] === "1") return;   // hidden (key 135): the game never draws it
   const d = GD.objInfo(o.id);
   if (d.kind === "decoration" || d.kind === "trigger") return;
