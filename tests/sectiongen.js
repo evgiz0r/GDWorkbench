@@ -27,9 +27,10 @@ if (!process.argv.includes("--quick")) { const LC = require("../tools/layoutchec
     if (key === "my-mwz1637w") { const off = cs.reduce((a, c) => a + Math.abs(c / hb - Math.round(c / hb)), 0) / cs.length;
       ok(off < 0.25 * 0.8, `beats ${key}: presses near the beat, mean ${(off * hb / CPS * 1000).toFixed(0)} ms off (random ${(0.25 * hb / CPS * 1000).toFixed(0)})`); continue; }
     const holds = z.presses.some(q => Array.isArray(q)); // the swing (my-mwz1890c): 9 in 10 -- a flip that would wait for the beat and touch the saw chain goes now (its chains
-    // sit a row inside the band since 2026-11-29); smoothswing 7 in 10: its gate turns are timed to the gate, and a flip that
+    // sit a row inside the band since 2026-11-29); smoothship half its hold ends (a leg's hold may end off the beat when the
+    // line ahead is far off: SYNC "how much to sync", the ship rides the song loosely); smoothswing 7 in 10: its gate turns are timed to the gate, and a flip that
     // would leave the swing's zone goes now
-    ok(on >= (holds ? 0.75 : key === "my-mwz2haf0" ? 0.5 : key === "my-mwz1890c" ? 0.9 : key === "smoothswing" ? 0.7 : 1) * cs.length, `beats ${key}: ${on}/${cs.length} presses on half beats`); } }
+    ok(on >= (holds ? 0.75 : key === "my-mwz2haf0" ? 0.5 : key === "my-mwz1890c" ? 0.9 : key === "smoothswing" ? 0.7 : key === "smoothship" ? 0.5 : 1) * cs.length, `beats ${key}: ${on}/${cs.length} presses on half beats`); } }
 // A SONG'S REAL HITS (tools/sectionbeats.js, from the committed knowledge/song_notes): the cube, ball and spider types put
 // every planned press on a note of Back On Track from 20 s, and the plans still clear
 { const { songBeats } = require("../tools/sectionbeats.js"), CPS = 311.58 / 30, beats = songBeats("official_BackOnTrack", 20, 20 + 70 / CPS);

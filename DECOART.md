@@ -973,3 +973,8 @@ bare or outlined as steps. Needed: 1339 in outline.js loops / inlines and the sl
 - Smooth curved walls (tools/smoothfly.js, 2026-12-12): sections may carry `z.free` deco (211 squares on channels 890 fill /
   891 edge / 892 line) drawn along a curve, with hidden saws as the hitbox. The deco pass should dress these walls in the
   level's look (recolour 890-892 per section, maybe a texture along the curve) and never put block deco on them.
+- Smooth walls should look like the block structures (Evgeni 2026-12-12: "we need to think how to make the deco of these
+  structures consistent, similar to the block structures"): GEN.smoothship / smoothswing walls are free 211 strips (fill /
+  edge / inner line); the structure designs (structdesign.js layers following the shape, rims, inlines, 3D) should run along a
+  curve too, so a level's smooth walls and block walls share one look. Needs a curve input in structdesign / outline (the
+  curves are in z.curves: floor / roof heights every 5 units). Owner: the deco pipeline thread.
