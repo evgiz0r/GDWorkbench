@@ -1949,3 +1949,19 @@ jumped at x 15575, inside the 165 = 1 (channel 9) .. -1 (channel 10) stretch). O
 at 7.6 s (spider). The first difference is at 2.07 s: the cube lands on a platform that touch rotate triggers (1346, groups 38 /
 39) tilt by -5 / +7 degrees. The sim lands a tick early and 0.6 higher, then jumps a tick early (an earlier landing there was
 0.067 off). Open: landing on a block turned by a rotate trigger.
+**The GD replay of the main levels (2026-12-12).** Every main whose saved human route clears in the sim was played in GD with
+the probe (practice mode, hands-off, one GD launch per level). 13 of 19 COMPLETE: Polargeist, Dry Out, Base After Base, Can't
+Let Go, Jumper, Time Machine, Cycles, xStep, ToE, Electroman, Clubstep, Electrodynamix, Blast Processing. Each of the 6 deaths
+is a spot where the sim, playing the game's own presses, matched GD up to that tick:
+- Back On Track (11980, ship): a yellow pad touched on the tick the cube meets a block's corner. GD takes the pad and keeps x;
+  the sim's jump snap moved it 0.448 ahead, so it left the next ledge a tick early. FIXED: no sideways snap on a pad tick
+  (`GDLM_PADSNAPX=old`).
+- Clutterfunk (7223, ship): a downward medium spike 103. The old box (4 x 7.6, oy -2) came from memory. FIXED: a centred 4 x 8
+  (2/3 of the big spike, like outline spike 3035), and the sim dies on GD's tick (`GDLM_SPIKE103=old`).
+- Hexagon Force (6176): a falling ball landing on a 1:2 slope sits 5.7 lower in GD, where GD's foot rule puts it. The rule is
+  opt-in (`GDLM_BALL_FOOT=1`): the ball still leaves the slope top 2 ticks after GD, and the rule changes no death in the probe logs.
+- ToE2 (9318, ship): GD kills the ship with no object named (obj -1); the sim's position is exact and it lives. Open.
+- Deadlocked (2581): after a teleport the sim's vy is one gravity tick behind (15.568 vs 15.784). Open, older than today.
+- Fingerdash (2089): the cube starts to fall at block ~90 in GD; the sim keeps it standing (vy 0). Open, older than today.
+Checked on every probe log (`tools/probeagree.js --all`, 672 attempts from the start): 169 -> 172 end where the game did
+(Clubstep, Back On Track, Clutterfunk), none lost.
