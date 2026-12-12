@@ -822,6 +822,12 @@ GEN.smoothswing = o => { if (o.pageSim) return null; const GD = require("./io.js
   for (let k = 0; k < 8; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, grid: LS.grid }); if (z) return z; }
   return null; };
 CONCEPT.smoothswing = "a swing corridor between smooth curved walls (45-degree and 2:1 slopes), pinching to gates where the reverse / speed portals stand; flown first, walls fitted round the flight";
+// SMOOTH SHIP (Evgeni 2026-12-12: steady-height corridors, more up / down, longer holds and releases, a zoom-out for room):
+// a ship flown along legs in the real physics, the curved corridor fitted round it (tools/smoothship.js)
+GEN.smoothship = o => { if (o.pageSim) return null; const GD = require("./io.js").GD, SJ = require("../lib/scenejoin.js"), PR = require("../lib/planreplay.js");
+  for (let k = 0; k < 8; k++) { const z = require("./smoothship.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, grid: LS.grid }); if (z) return z; }
+  return null; };
+CONCEPT.smoothship = "a ship corridor of one steady height between smooth curved walls, following long climbs and dives (holds and releases), zoomed out a bit where it needs room; gates carry the reverse / speed portals";
 GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry, d } = ctx(o, 10), gap = Math.max(o.gap ?? room(6, 4), Math.min(H - 2, (o.gap ?? room(6, 4)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d) + SPEED_W(o.speed)))), wm = o.noWiden ? 8 : WALL_M(o.tier0 ?? d) * Math.max(1, +o.speed || 1);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4, so the
   // band stays at the ground); a draw whose corridor doesn't start there is drawn again
@@ -3053,7 +3059,7 @@ const ORB_MENU = { ufo: k => k === "Y" ? "O" : k };
 // releases become the holds there), then replayed in the real physics; a pair is kept when the plan still clears, stays in
 // the map and leaves the piece as it did. A blue orb alone can't do this (it threw the cube into the sky: a flip needs a way
 // back), so the pair is planned as one move. want = changes per 10 s / 2 pairs. r.gravPairs = [{g0, g1}].
-const GRAV_PLANNED = new Set(["fly", "shipmoves", "wave", "flappy", "my-mwz1s7po", "smoothswing"]);   // generators that plan their gravity pairs in the flight, gravPairs skipped for them (the wave: its own pair in wavePlan, at extreme only -- "reverse wave only for extreme")
+const GRAV_PLANNED = new Set(["fly", "shipmoves", "wave", "flappy", "my-mwz1s7po", "smoothswing", "smoothship"]);   // generators that plan their gravity pairs in the flight, gravPairs skipped for them (the wave: its own pair in wavePlan, at extreme only -- "reverse wave only for extreme")
 const GRAV_RATE = { easy: 0, normal: 0.4, hard: 0.8, harder: 2.6, insane: 3.4, extreme: 4.4 };   // a pair is 2 changes; the part of a pair left over is a chance (a 6 s piece: normal 12%, hard 25%, harder 80%, insane 1 + 5%, extreme 1 + 36%)
 function gravPairs(key, r, LC, rate, seed) { const H = r.map.length, W = r.map[0].length; if (ENV.GRAVDBG) console.error("grav in", key, rate, r.mode, r.presses && r.presses.every(Array.isArray));
   if (!rate || !r.presses || !r.presses.length || !r.presses.every(Array.isArray) || (r.mode !== "ship" && r.mode !== "wave")) return 0;   // hold modes: ship, wave (upside down a hold goes down in both)
