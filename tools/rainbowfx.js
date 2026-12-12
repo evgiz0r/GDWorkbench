@@ -68,11 +68,15 @@ function arch(ctx) {
   const tL = LOCK_T, xL = xOfT(tL), [vBot] = ctx.camAt(xL), tEnd = tOfX(cs[cs.length - 1].x1);
   const cx = xL + 80, cy = vBot + 10, gAll = ctx.grp(), gB = COLOURS.map(() => ctx.grp()), P = ctx.period || 0.5;
   COLOURS.forEach((c, i) => out.push(...arc(K, cx, cy, 250 - i * 11, 9, CH.band(i), { z: "B3", zo: 30 + i, groups: [gAll, gB[i]] })));
-  out.push(K.alpha(0, gAll, 0, 0), T.lockCamera(xL, gAll, tEnd - tL + 1));
+  // ALWAYS behind the play (Evgeni 2026-12-12: "lets keep it always through the level, and highlight on that instead of the one on
+  // the right top"): the whole arch faint, the current colour's band lit, a flash of the whole arch on each change
+  const BASE = 0.3, DIM = 0.3, s0 = cs[0];
+  out.push(K.alpha(0, gAll, BASE, 0), T.lockCamera(xL, gAll, tEnd - tL + 1));
+  gB.forEach((g, i) => out.push(K.alpha(1, g, i === s0.c ? 1 : DIM, 0)));
   cs.forEach((s, k) => { if (!k) return;
-    const x = xOfT(tOfX(s.x0) - P), bar = P * 4;   // rises a beat before the change, holds a bar, fades
-    gB.forEach((g, i) => out.push(K.alpha(x - 2, g, i === s.c ? 1 : 0.4, 0)));
-    out.push(T.alpha(x, gAll, 0.38, P * 0.8), T.alpha(xOfT(tOfX(s.x0) + bar), gAll, 0, P * 2)); });
+    const x = xOfT(tOfX(s.x0));
+    gB.forEach((g, i) => out.push(T.alpha(x, g, i === s.c ? 1 : DIM, P * 0.5)));
+    out.push(T.alpha(x, gAll, 0.75, P * 0.25), T.alpha(xOfT(tOfX(s.x0) + P), gAll, BASE, P * 1.5)); });
   return { objects: out, notes: [`rainbow arch: ${cs.length - 1} colour changes, ${out.length} objects`] };
 }
 

@@ -101,7 +101,7 @@ const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level);
   // (Evgeni 2026-11-30: "we need to see the gameplay we generated top to bottom"; tools/zoomcentre.js, spec "zoomCentre": false = off)
   if (ZOOM_CENTRE) { const zc = require("./zoomcentre.js").fix(level); if (zc) console.log(`   ${zc} camera offset(s) keep the zooms centred (tools/zoomcentre.js)`); }
   if (MARK_SPEC) recolourMarks(level, MARK_SPEC, true);   // the marks' colour from the whole finished look
-  const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); const pt = require("./playtop.js").fix(level); if (pt) console.log(`   ${pt} portal / orb / pad lift(s) above the blocks and deco over them (tools/playtop.js)`); return require("./io.js").writeGdlvl(out, rec, level); };
+  const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); const se = require("./spikeedge.js").fix(level); if (se) console.log(`   ${se} spike(s) over a structure edge made smaller to sit flush on it (tools/spikeedge.js)`); const pt = require("./playtop.js").fix(level); if (pt) console.log(`   ${pt} portal / orb / pad lift(s) above the blocks and deco over them (tools/playtop.js)`); return require("./io.js").writeGdlvl(out, rec, level); };
 Object.assign(GD, require("../lib/sync.js"));
 const { report } = require("./check.js");
 const { sightread } = require("./sightread.js");
@@ -587,7 +587,9 @@ function build(spec, specFile = "spec", opts = {}) {
       const sx = {}; for (const k of ["dx", "scale", "top"]) if (spec.signature && spec.signature[k] != null) sx[k] = spec.signature[k];
       // the sign in the view's top-LEFT corner (behind the player) by default: GD ends a level at its furthest object, and a
       // sign drawn ahead of the player (dx 220) stretched ThroughHell's tail by ~0.6 s past the run-on (v5.16, 2026-12-01)
-      if (!during && sx.dx == null) sx.dx = -90;   // a level that ends zoomed in places its sign for that zoom
+      // dx -30 (was -90): on a 16:10 screen GD's view is ~57 units narrower and the left of the sign was cut ("ADE BY EVGIZOR",
+      // Evgeni's 2560x1600 laptop, RainbowRoad v4, 2026-12-12); the sign must fit 16:9 AND 16:10
+      if (!during && sx.dx == null) sx.dx = -30;   // a level that ends zoomed in places its sign for that zoom
       // WHERE IN THE VIEW (2026-11-30, short Hellgate v5: the sign sat over the last ship corridor -- it was placed for a camera
       // at 0, a cube on the ground, while the ship's camera rode higher): the camera at the moment it appears, from the
       // level's own route (its pieces' presses, else the last build's saved route), and the spot in the view -- top, bottom --
