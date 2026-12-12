@@ -1,0 +1,252 @@
+// require("./smoothfly.js").make(o, X) -- GEN.smoothswing in tools/sectiongen.js: a SWING section between SMOOTH curved walls,
+// with GATES (pinch points) that carry the section's planned gravity / speed portals.
+//   node tools/smoothfly.js show [--seed 1] [--cols 60] [--tier hard] [--bpm 128]   -- the map, presses, gates (text)
+//   node tools/smoothfly.js sweep [--seeds 1-8] [--cols 60] [--tiers easy,normal,hard,harder]  -- does each piece's plan clear
+//   node tools/smoothfly.js page [--out dir] [--seeds 1-3] [--tiers normal,hard,insane] [--cols 80]  -- the pieces in THE layout
+//     player (tools/layoutpage.js; each gate framed and named), then publish its publish.json (link:smoothfly)
+//
+// Evgeni 2026-12-12 (his two sketches): "flying smooth structures, both corridors and 'gates' (where you can place reverse /
+// speeds). these are not made of regular blocks, but the hitboxes should be decent and the view smooth. those will be used
+// for swings (and maybe ufo / wave) as well". Sketch 1: a corridor whose ceiling and floor curve roughly together; sketch 2:
+// gates, the ceiling bulging down and the floor up to a pinch, where the reverse / speed portal stands.
+//
+// THE PIECES: GD has two slope shapes with real triangle hitboxes, the 45-degree 1338 (one cell) and the 2:1 1339 (two cells,
+// map letters a b / c d / e f / g h, lib/planreplay.js). A wall's surface is a chain of flat, 2:1 and 45-degree pieces whose
+// slope changes one step at a time (flat -> 2:1 -> 45 -> 2:1 -> flat), so the hitbox is the drawn curve to within a few units
+// and the look is a smooth bend, not a staircase. The solid under the surface is plain blocks (the deco pass dresses them).
+//
+// PRESSES FIRST, IN THE REAL PHYSICS: the swing is flown tick by tick in lib/physics.js on a map of only the entry floor and
+// the gate portals (nothing else can touch it), each flip on a beat when there is one, as late as it can be while the swing's
+// turn stays inside a meandering zone; no flip near a gate, and each gate's portal goes where the flight crosses the gate's
+// column (the world is rebuilt with it, the flight replayed: the portal is ahead of the player, so the run up to there is
+// the same). The walls are then fitted round the flown path (a dynamic program over the surface heights: as close to the
+// path's envelope as the margin lets, with the fewest slope changes), pinched to the gate margin at each gate.
+//   gates: one per ~24-34 columns; each a gravity flip (reverse) or a speed change by tier (o.gateKinds: ["grav","speed",
+//   "none"] to force), the last one putting gravity and speed back so the piece leaves as it came in. The presses are TIME
+//   in base-speed columns (as every z.presses: replayers turn a column into ticks at the base speed), so a speed portal
+//   inside the piece is fine.
+//   hazards: spikes on the walls' flat stretches only (never on a slope: DESIGN_RULES "no upright spikes on slopes"), where
+//   the flown path clears them; a held or let-go swing that rides a wall meets them (sectiongen's make() closes what is left).
+"use strict";
+const fail = n => { if (process.env.SMOOTHDBG) console.error("smoothfly: fail", n); return null; };
+
+const BAND = 10;
+
+function make(o, X) {
+  const { ctx, clamp, GD, SJ, PR, grid } = X; if (!GD || !SJ || !PR) return fail(1);
+  const C = ctx(Object.assign({ cols: 60 }, o), BAND), { R, d, mix, W, style, onBeat, entry } = C;
+  const e = entry(0, 5), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + BAND;
+  const m = Math.round(mix(30, 14)), gm = Math.round(mix(22, 9));   // units of air: along the corridor, at a gate
+  const minGap = Math.round(mix(95, 55) / (style.pace ? style.pace(W / 2) : 1));   // ticks between flips at least
+  // ---- the gates: columns and kinds
+  const gates = []; { const n = W < 20 ? 0 : W < 40 ? 1 : Math.max(2, Math.round((W - 12) / (R.int(22, 30)))), span = (W - 14) / Math.max(1, n);
+    for (let i = 0; i < n; i++) gates.push({ c: Math.round(8 + span * (i + 0.5) + (R() - 0.5) * span * 0.3) }); }
+  const base = o.speedName || "1x", SP = ["0.5x", "1x", "2x", "3x"], LET = { "0.5x": "0", "1x": "1", "2x": "2", "3x": "3", "4x": "4" };
+  let grav = 1, spd = base;
+  const reach = d >= 0.7 ? 2 : 1, bi = SP.indexOf(base) < 0 ? 1 : SP.indexOf(base);
+  gates.forEach((g, i) => { const last = i === gates.length - 1, want = o.gateKinds ? o.gateKinds[i % o.gateKinds.length] : null;
+    let k = want || (last ? "none" : R() < mix(0.3, 0.1) ? "none" : R() < 0.55 ? "grav" : "speed");
+    if (last && !want && grav === 1 && spd === base) k = "none";   // nothing to put back: a plain pinch
+    if (!last && i === gates.length - 2 && !want && k === "none") k = R() < 0.6 ? "grav" : "speed";   // at least one change in the piece
+
+    if (k === "grav") grav = -grav;
+    else if (k === "speed") { const opts = SP.filter((sp, j) => sp !== spd && Math.abs(j - bi) <= reach); spd = R.pick(opts); g.speed = spd; }
+    if (last) { const fg = grav !== 1, fs = spd !== base;   // the way out as the way in
+      if (fg && (k === "speed" || (fs && k !== "speed"))) k = "both"; else if (fg) k = "grav";
+      if (fs) { g.speed = base; if (k === "none") k = "speed"; else if (k === "grav") k = "both"; }
+      else if (k === "speed") k = fg ? "grav" : "none";
+      if (k === "both" && !fs) k = "grav"; }
+    g.k = k; });
+  // ---- the flight
+  const map0 = grid(W, H); map0.box(0, 1, 0, e - 1); map0.put(W - 1, H - 1, "1"); // a harmless object at the far end (runs end past it)
+  const header = GD.DEFAULT_HEADER.replace(/(^|,)kA4,\d+/, "$1kA4," + ({ "0.5x": 1, "1x": 0, "2x": 2, "3x": 3, "4x": 4 }[base] || 0));
+  const portals = [];   // [col, row, letter] put so far
+  const world = () => { const G0 = grid(W, H); G0.box(0, 1, 0, e - 1); G0.put(W - 1, H - 1, LET[base]);
+    for (const [c, r, ch] of portals) { if (ch === "G" || ch === "N") { for (let q = r - 1; q <= r + 1; q++) if (q >= 0 && q < H) G0.put(c, q, ch); } else G0.put(c, r, ch); }
+    const z = { map: G0.rows(), mode: "swing", presses: [] }, L = PR.level(z, SJ); return { w: GD.makeWorld(L.objects, header), L, map: z.map }; };
+  let Wd = world();
+  const s0 = GD.startState(Wd.w), s1 = { ...s0, used: (s0.used || []).slice() }; GD.step(Wd.w, s1, { press: false, held: false });
+  const dx0 = s1.x - s0.x, T0 = Math.ceil((Wd.L.x0 * 30 - s0.x) / dx0 - 1e-9), colOf = s => s.x / 30 - Wd.L.x0;
+  const taps = [];   // ticks
+  const run = (upTo) => { let s = GD.startState(Wd.w); s.used = (s.used || []).slice(); const set = new Set(taps); const P = [];
+    while (!s.dead && !s.done && s.tick < upTo) { const t = s.tick; GD.step(Wd.w, s, { press: set.has(t), held: set.has(t) }); P.push({ x: s.x, y: s.y, t: s.tick }); } return { s, P }; };
+  const clone = s => ({ ...s, used: (s.used || []).slice() });
+  // the zone the swing's turns stay in: a slow meander of the corridor's middle
+  const lo0 = (bandLo + 1) * 30 + m + 15, hi0 = (H - 1) * 30 - m - 15, mid0 = (lo0 + hi0) / 2, room = (hi0 - lo0) / 2;
+  const A = Math.min(room, mix(50, 36)), mAmp = Math.max(0, room - A), P1 = R.int(28, 46), ph = R() * 6.283;
+  const center = c => mid0 + mAmp * Math.sin(6.283 * c / P1 + ph);
+  const zone = c => [center(c) - A, center(c) + A];
+  const freeze = c => gates.some(g => !(g.k === "grav" || g.k === "both") && c > g.c - 2.2 && c < g.c + 1.6);   // no flip near a gate
+  // the extreme height of the swing's next turn if it flips after `wait` ticks (pressing then), and whether it stays in its zone
+  // the turn's far end if the swing flips after `wait` ticks: {y, up} (null: it dies first)
+  const turnEnd = (s, wait) => { const q = clone(s); for (let k = 0; k < wait; k++) GD.step(Wd.w, q, { press: false, held: false });
+    if (q.dead) return null; GD.step(Wd.w, q, { press: true, held: true }); GD.step(Wd.w, q, { press: false, held: false }); const g1 = q.grav, up = q.vy > 0;
+    let ext = q.y; for (let k = 0; k < 240 && !q.dead; k++) { ext = up ? Math.max(ext, q.y) : Math.min(ext, q.y);
+      if (q.vy * g1 < 0) break; GD.step(Wd.w, q, { press: false, held: false }); if (q.grav !== g1) break; }
+    return q.dead ? null : { y: ext, up, c: colOf(q) }; };
+  // does a flip after `wait` ticks keep the turn inside its zone (on the side it heads to)
+  const turnOK = (s, wait) => { const t = turnEnd(s, wait); if (!t) return false; const [a, b] = zone(t.c);
+    return t.up ? t.y <= Math.min(b, hi0) : t.y >= Math.max(a, lo0); };
+  let { s } = run(T0); let last = -1e9; const gateDone = new Set(); let forced = -1, hold = -1;   // hold: no free flips till this column
+  const AIM = 5, flipGate = g => g.k === "grav" || g.k === "both";   // columns before a gate: the flip that puts the swing's turn (its top or bottom) on the gate is chosen
+
+  const endT = T0 + Math.ceil(W * 30 / dx0) + 400;
+  while (!s.dead && !s.done && s.tick < endT) {
+    const c = colOf(s); if (c > W + 0.5) break;
+    // a GRAVITY gate is a click the level makes for you (Evgeni 2026-12-09: a portal is a no-click path element): within 3
+    // columns of its place it stands where the swing would have to flip anyway -- the last column a flip still keeps the turn in
+    // its zone -- so the gravity portal turns the swing there, no press near it
+    let pend = false;
+    for (const g of gates) if (flipGate(g) && !gateDone.has(g) && c > g.c - 3) { pend = true;
+      const k = Math.floor(c) + 2, wk = Math.max(0, Math.round(((k + 0.5) * 30 - 27 - c * 30) / dx0));
+      if (k >= g.c + 3 || !turnOK(s, wk + 2)) { gateDone.add(g); g.c = k;
+        const q = clone(s); while (!q.dead && colOf(q) < k) GD.step(Wd.w, q, { press: false, held: false }); if (q.dead) return fail(2);
+        g.r = clamp(Math.floor(q.y / 30), bandLo + 1, H - 2); g.y = q.y;
+        portals.push([k, g.r, q.grav > 0 ? "G" : "N"]); if (g.k === "both") portals.push([k + 1, g.r, LET[g.speed]]);
+        Wd = world(); s = run(s.tick).s; hold = k + 1.2; pend = false; } }
+    // a speed gate (or a plain pinch): one flip timed so the swing turns ON the gate (level there, so both walls pinch in round it)
+    for (const g of gates) if (!flipGate(g) && !g.aimed && c > g.c - AIM) { g.aimed = true; let best = null;
+      for (let wait = 0; wait * dx0 / 30 < AIM - 0.5; wait += 2) { const t = turnEnd(s, wait); if (!t || t.y < lo0 || t.y > hi0) continue;
+        const sc = Math.abs(t.c - g.c) + (s.tick + wait - last < 14 ? 9 : 0); if (!best || sc < best.sc) best = { sc, wait }; }
+      if (best && best.sc < 2) forced = s.tick + best.wait;
+      hold = g.c + 1.6; }
+    for (const g of gates) if (!flipGate(g) && !gateDone.has(g) && c > g.c - 2.4) { gateDone.add(g);
+      const q = clone(s); while (!q.dead && colOf(q) < g.c + 0.5) { const f = q.tick === forced; GD.step(Wd.w, q, { press: f, held: f }); } if (q.dead) return fail(2);
+      g.r = clamp(Math.floor(q.y / 30), bandLo + 1, H - 2); g.y = q.y;
+      const want = g.k === "grav" || g.k === "both" ? (q.grav > 0 ? "G" : "N") : null;
+      if (want) portals.push([g.c, g.r, want]);
+      if (g.k === "speed" || g.k === "both") portals.push([g.c + (want ? 1 : 0), g.r, LET[g.speed]]);
+      if (want || g.k === "speed" || g.k === "both") { Wd = world(); s = run(s.tick).s; } }
+    let press = s.tick === forced;
+    if (press || pend || c < hold) { /* the gate's own turn: no other flip */ }
+    else if (c > 1.6 && c < W - 0.3 && !freeze(c) && s.tick - last >= 14) {
+      // wait one more tick (or through a freeze) if the turn after it still stays in its zone; else flip now. With beats,
+      // only flip on a beat unless waiting for the next beat would leave the zone.
+      let wait = 1; while (freeze(c + wait * dx0 / 30) && wait < 400) wait++;
+      const tc = (s.tick - T0) * dx0 / 30, hc = dx0 / 60, hasB = !!C.beats, nbB = hasB && C.beats.find(b => b.c >= tc - hc), nb = nbB ? nbB.c : 1e9, nxB = hasB && C.beats.find(b => b.c > tc + hc), nx = nxB ? nxB.c : tc + 99, wb = Math.max(1, Math.round((nx - tc) * 30 / dx0));
+      const [za, zb] = zone(c), away0 = (s.y < za && s.grav > 0) || (s.y > zb && s.grav < 0);   // out of the zone with the pull still outward (a flip pending counts as done)
+      const away = away0 && !s.swingPend, late = away || !turnOK(s, wait), onB = !hasB || nb <= tc + hc;
+      if (hasB && onB && !away && !turnOK(s, wb) && turnOK(s, 0)) press = true;   // on a beat, and waiting for the next beat would leave the zone
+      else if (late && turnOK(s, 0)) press = true;
+      else if (late && s.vy * s.grav < 0) press = true;   // already late but falling with the pull: flip anyway (the walls fit what happens); mid-turn (against the pull): wait, the turn comes back by itself
+      else if (s.tick - last >= minGap && onB && !turnOK(s, Math.max(wait, wb)) && turnOK(s, 0)) press = true; }
+    if (press) { taps.push(s.tick); last = s.tick; }
+    GD.step(Wd.w, s, { press, held: press }); }
+  if (s.dead) return fail(3);
+  // the flown path (every tick) from a clean replay of the final plan on the final portals
+  const fin = run(endT); if (fin.s.dead) return fail(4);
+  const path = fin.P.map(p => [p.x / 30 - Wd.L.x0, p.y]).filter(p => p[0] > -1 && p[0] < W + 1);
+  // ---- the walls round the path
+  const yb = Array(W).fill(1e9), yt = Array(W).fill(-1e9);
+  for (const [x, y] of path) for (let cc = Math.floor(x - 0.5 - 0.3); cc <= Math.floor(x + 0.5 + 0.3); cc++) if (cc >= 0 && cc < W) { yb[cc] = Math.min(yb[cc], y - 15); yt[cc] = Math.max(yt[cc], y + 15); }
+  for (let cc = 0; cc < W; cc++) if (yb[cc] > yt[cc]) { yb[cc] = lo0 - 15; yt[cc] = hi0 + 15; }
+  const gateAt = cc => gates.find(g => Math.abs(cc - g.c) <= 0);
+  const nearGate = cc => gates.reduce((b, g) => Math.min(b, Math.abs(cc - g.c)), 99);
+  // the limits per column in half rows: the floor surface stays under yb - margin, the ceiling over yt + margin; a wide
+  // window away from gates (the corridor's walls go round the swing's whole swing, not each tick of it)
+  const win = Math.round(mix(3, 2));
+  const fLim = [], cLim = [], fHug = [], cHug = [];
+  for (let cc = 0; cc < W; cc++) { const ng = nearGate(cc), mm = ng < 1 ? gm : ng < 3 ? (gm + m) / 2 : m, wr = ng < 3 ? 0 : win;
+    let b = 1e9, t = -1e9; for (let k = cc - (ng < 1 ? 0 : 1); k <= cc + (ng < 1 ? 0 : 1); k++) if (k >= 0 && k < W) { b = Math.min(b, yb[k]); t = Math.max(t, yt[k]); }
+    fLim.push(Math.floor((b - mm) / 15)); cLim.push(Math.ceil((t + mm) / 15));
+    let bw = 1e9, tw = -1e9; for (let k = cc - wr; k <= cc + wr; k++) if (k >= 0 && k < W) { bw = Math.min(bw, yb[k]); tw = Math.max(tw, yt[k]); }
+    fHug.push(ng < 1 ? 10 : ng < 3 ? 3 : 1); cHug.push(fHug[cc]);
+    fLim[cc] = Math.min(fLim[cc], Math.floor((bw - mm) / 15)); cLim[cc] = Math.max(cLim[cc], Math.ceil((tw + mm) / 15)); }
+  // the entry columns: the floor stands at the entry (cols 0-1 hold the join's floor)
+  const fLo = 2 * bandLo + 2, fHi = 2 * (H - 3), cLo = 2, cHi = 2 * H - 2 * (bandLo + 3);
+  const fl = surface(W, fLim.map((v, c) => c < 2 ? Math.max(v, 2 * e) : clamp(v, fLo, fHi)), fHug, fLo, fHi, { start: 2 * e });
+  const cl = surface(W, cLim.map(v => clamp(2 * H - v, cLo, cHi)), cHug, cLo, cHi, {});
+  if (!fl || !cl) return fail(5);
+  const ceil = cl.map(v => 2 * H - v);
+  if (process.env.SMOOTHDBG) for (const g of gates) console.error("gate", g.c, g.k, "yt", yt.slice(g.c - 3, g.c + 4).map(Math.round).join(","), "cLim", cLim.slice(g.c - 3, g.c + 4).join(","), "ceil", ceil.slice(g.c - 3, g.c + 4).join(","), "| yb", yb.slice(g.c - 3, g.c + 4).map(Math.round).join(","), "fLim", fLim.slice(g.c - 3, g.c + 4).join(","), "fl", fl.slice(g.c - 3, g.c + 4).join(","));   // ceiling underside at each column edge, half rows
+  for (let k = 0; k <= W; k++) if (ceil[k] - fl[k] < 4) return fail(6);   // two rows at least everywhere
+  const G = grid(W, H);
+  drawWall(G, fl, W, H, bandLo, false); drawWall(G, ceil, W, H, bandLo, true);
+  G.box(0, 1, 0, e - 1);
+  if (bandLo > 0) for (let cc = 0; cc < W; cc++) if (G.rows()[H - bandLo][cc] === ".") G.put(cc, bandLo - 1, "#");
+  // ---- spikes on flat stretches the path clears (hazard rows: the floor's top cell row, the ceiling's under-row)
+  const rowsNow = () => G.rows(), at = (cc, r) => r < 0 ? "#" : r >= H ? "#" : rowsNow()[H - 1 - r][cc];
+  const every = d < 0.35 ? 3 : 2;
+  for (let cc = 3; cc < W - 3; cc++) { if (nearGate(cc) < 2) continue;
+    if (fl[cc] === fl[cc + 1] && fl[cc] % 2 === 0 && (cc % every === 0)) { const r = fl[cc] / 2; if (r > bandLo && r < H && at(cc, r) === "." && Math.min(yb[cc - 1], yb[cc], yb[cc + 1]) - (r * 30 + 21) > m * 0.6 + 6) G.put(cc, r, "^"); }
+    if (ceil[cc] === ceil[cc + 1] && ceil[cc] % 2 === 0 && (cc % every === 1)) { const r = ceil[cc] / 2 - 1; if (r >= 0 && r < H - 1 && at(cc, r) === "." && (r * 30 + 9) - Math.max(yt[cc - 1], yt[cc], yt[cc + 1]) > m * 0.6 + 6) G.put(cc, r, "v"); } }
+  for (const [c, r, ch] of portals) { if (ch === "G" || ch === "N") { for (let q = r - 1; q <= r + 1; q++) if (q >= 0 && q < H && at(c, q) === ".") G.put(c, q, ch); } else if (at(c, r) === ".") G.put(c, r, ch); }
+  const presses = taps.map(t => +((t - T0) * dx0 / 30).toFixed(4));
+  const pth = []; for (let i = 0; i < path.length; i += 8) pth.push([+path[i][0].toFixed(2), +(path[i][1] / 30 - 0.5).toFixed(2)]);
+  return { map: G.rows(), mode: "swing", presses, path: pth, gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed" };
+}
+
+// THE SURFACE: heights at the W + 1 column edges in half rows (a floor; a ceiling is passed upside down), each column one of
+// flat, a 2:1 slope half (+-1; they come in pairs from a whole row), or a 45-degree slope (+-2 from a whole row). Hard limit:
+// the surface over column c stays at or under lim[c] (both its edges). Cost: hug[c] x (lim - height) for being far under the
+// path's envelope, + the change of slope squared (flat -> 2:1 -> 45 costs 2, flat -> 45 costs 4: the bend is spread). DP over
+// (height, last step). o.start: the first edge's height (the entry floor), else free.
+function surface(W, lim, hug, lo, hi, o) {
+  const STEPS = [-2, -1, 0, 1, 2], NS = STEPS.length, NH = hi - lo + 1, INF = 1e18;
+  if (NH <= 0) return fail(7);
+  const idx = (h, si) => (h - lo) * NS + si;
+  let cost = new Float64Array(NH * NS).fill(INF); const back = [];
+  for (let h = lo; h <= hi; h++) if (h % 2 === 0 && (o.start == null || h === clamp2(o.start, lo, hi))) cost[idx(h, 2)] = 0;
+  if (o.start != null && !cost.some(v => v < INF)) for (let h = lo; h <= hi; h++) if (h % 2 === 0) cost[idx(h, 2)] = Math.abs(h - o.start) * 50;
+  for (let c = 0; c < W; c++) { const nx = new Float64Array(NH * NS).fill(INF), bk = new Int32Array(NH * NS).fill(-1);
+    for (let h = lo; h <= hi; h++) for (let si = 0; si < NS; si++) { const v = cost[idx(h, si)]; if (v >= INF) continue; const sp = STEPS[si];
+      for (let sj = 0; sj < NS; sj++) { const st = STEPS[sj], h2 = h + st; if (h2 < lo || h2 > hi) continue;
+        if (h % 2 !== 0 && st !== sp) continue;                 // the second half of a 2:1 slope
+        if (Math.abs(st) === 2 && h % 2 !== 0) continue;        // a 45 starts on a whole row
+        if (c === 0 && st !== 0 && o.start != null) continue;   // the entry column is flat
+        if (Math.max(h, h2) > lim[c]) continue;
+        const nv = v + hug[c] * (lim[c] - Math.max(h, h2)) + 1.2 * (st - sp) * (st - sp) + (st ? 0.3 : 0);
+        const j = idx(h2, sj); if (nv < nx[j]) { nx[j] = nv; bk[j] = idx(h, si); } } }
+    cost = nx; back.push(bk); }
+  let best = -1, bv = INF; for (let h = lo; h <= hi; h++) if (h % 2 === 0) for (let si = 0; si < NS; si++) if (cost[idx(h, si)] < bv) { bv = cost[idx(h, si)]; best = idx(h, si); }
+  if (best < 0) return fail(8);
+  const hs = Array(W + 1); let j = best;
+  for (let c = W; c >= 1; c--) { hs[c] = Math.floor(j / NS) + lo; j = back[c - 1][j]; if (j < 0 && c > 1) return fail(9); }
+  hs[0] = j >= 0 ? Math.floor(j / NS) + lo : hs[1];
+  return hs; }
+const clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// a surface (half-row heights at column edges) -> map letters. Floor: blocks from the band's foot up to the surface's lower
+// edge, a slope cell where it changes. Ceiling: the same upside down (7 r for 45s, e f / g h for 2:1).
+function drawWall(G, hs, W, H, bandLo, ceil) {
+  for (let c = 0; c < W; c++) { const a = hs[c], b = hs[c + 1];
+    if (!ceil) { const lowRow = Math.floor(Math.min(a, b) / 2);   // the row the slope cell sits in (flat: none)
+      for (let r = bandLo; r < lowRow; r++) G.put(c, r, "#");
+      if (a === b) { if (a % 2) return fail(10); continue; }
+      if (b - a === 2) G.put(c, a / 2, "/"); else if (a - b === 2) G.put(c, b / 2, "\\");
+      else if (b - a === 1) G.put(c, Math.floor(a / 2), a % 2 === 0 ? "a" : "b");
+      else if (a - b === 1) G.put(c, Math.floor(b / 2), a % 2 === 0 ? "d" : "c"); }
+    else { const hiRow = Math.ceil(Math.max(a, b) / 2);   // the ceiling's solid starts at this row (slope cell just under it)
+      for (let r = hiRow; r < H; r++) G.put(c, r, "#");
+      if (a === b) continue;
+      if (a - b === 2) G.put(c, b / 2, "7"); else if (b - a === 2) G.put(c, a / 2, "r");
+      else if (a - b === 1) G.put(c, Math.floor(b / 2), a % 2 === 0 ? "e" : "f");   // falling: from a whole row a down half a row (anchor), then the tail
+      else if (b - a === 1) G.put(c, Math.floor(a / 2), a % 2 === 1 ? "h" : "g"); } } }
+
+module.exports = { make, surface, drawWall };
+
+if (require.main === module) {
+  const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
+  const SG = require("./sectiongen.js"), cmd = a[0] || "show";
+  if (cmd === "show") { const z = SG.make("smoothswing", { seed: +arg("seed", 1), cols: +arg("cols", 60), tier: arg("tier", "hard"), bpm: arg("bpm") ? +arg("bpm") : undefined });
+    if (!z) { console.log("no piece"); process.exit(1); }
+    console.log(z.map.join("\n")); console.log("presses", JSON.stringify(z.presses)); console.log("gates", JSON.stringify(z.gates)); console.log("planOk", z.planOk, z.planDies ? JSON.stringify(z.planDies) : ""); }
+  else if (cmd === "sweep") { const [s0, s1] = String(arg("seeds", "1-8")).split("-").map(Number), tiers = arg("tiers", "easy,normal,hard,harder").split(",");
+    let ok = 0, n = 0; for (const tier of tiers) for (let sd = s0; sd <= (s1 || s0); sd++) { const t = Date.now(); const z = SG.make("smoothswing", { seed: sd, cols: +arg("cols", 60), tier });
+      n++; const good = z && z.planOk !== false; if (good) ok++;
+      console.log(`${tier} seed ${sd}: ${z ? (good ? "clears" : "DIES " + JSON.stringify(z.planDies)) : "no piece"}  presses ${z ? z.presses.length : 0}  gates ${z ? z.gates.map(g => g.k + (g.speed ? ":" + g.speed : "")).join(" ") : ""}  ${Date.now() - t} ms`); }
+    console.log(`${ok}/${n} clear`); }
+  else if (cmd === "page") { const path = require("path"), fs = require("fs"), GS = require("./genstages.js"), LP = require("./layoutpage.js");
+    const out = arg("out", path.join(__dirname, "..", "local", "smoothfly")), [s0, s1] = String(arg("seeds", "1-3")).split("-").map(Number), all = [];
+    const KN = { grav: "reverse", speed: "speed", both: "reverse +", none: "pinch" };
+    for (const tier of arg("tiers", "normal,hard,insane").split(",")) for (let sd = s0; sd <= (s1 || s0); sd++) {
+      const z = SG.make("smoothswing", { seed: sd, cols: +arg("cols", 80), tier }); if (!z || !z.presses) continue;
+      const e = GS.asEntry("smoothswing", z), W = z.map[0].length;
+      all.push({ name: `swing ${tier} · seed ${sd}`, group: "smooth swing", fit: "all", level: e.level, events: e.events,
+        bands: (z.gates || []).map(g => ({ x0: e.x0 + (g.c - 1.5) * 30, x1: e.x0 + (g.c + 2.5) * 30, label: KN[g.k] + (g.speed ? " " + g.speed : ""), color: g.k === "none" ? "#8a8fb0" : g.k === "speed" ? "#ffd84d" : "#5adcff" })),
+        about: `Smooth swing, ${tier}, ${W} columns, ${z.presses.length} clicks. Walls of 45-degree and 2:1 slopes fitted round the flown path; gates pinch in where the reverse / speed portals stand. ${e.ok ? "Its planned clicks clear it." : "Its plan dies here: " + e.why + "."}` });
+      console.log(all[all.length - 1].name, e.ok ? "clears" : "DIES " + e.why); fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, "entries.json"), JSON.stringify(all)); }
+    const r = LP.build(all, { out: path.join(out, "page"), key: "smoothfly", title: "Smooth flying structures",
+      description: "Generated swing corridors with smooth curved walls (45-degree and 2:1 slopes) and gates carrying reverse / speed portals, in the shared layout player." });
+    console.log(`${all.length} entries -> ${r.out}`); }
+}

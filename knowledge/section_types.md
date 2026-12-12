@@ -1625,3 +1625,34 @@ local/stepsteer/<label>.jsonl, the generator's price against v2 on the finished 
     - robot: normal 1.0 (0.3-2.7), hard 0.7, harder 1.1, insane 1.2, extreme 1.0
   - Still open: the seed spread (one seed 0.4x, the next 1.4x at the same tier: a build's best-of-N evens it, a single piece
     does not); the extreme cube under target at d 1.6; the cube's normal cliff.
+
+## Smooth swing: curved walls and gates (tools/smoothfly.js, GEN.smoothswing, 2026-12-12)
+
+Evgeni (2026-12-12, two sketches): "flying smooth structures, both corridors and 'gates' (where you can place reverse /
+speeds). these are not made of regular blocks, but the hitboxes should be decent and the view smooth. those will be used for
+swings (and maybe ufo / wave) as well." Sketch 1: a corridor whose roof and floor curve roughly together; sketch 2: gates, the
+roof bulging down and the floor up round the portal.
+
+- **The pieces**: GD's two slope shapes with real triangle hitboxes -- 1338 (45 degrees, one cell) and 1339 (2:1, two cells,
+  `sure: false` in lib/objects.js: its exact hitbox in GD is not lab-checked yet). New map letters (lib/planreplay.js `SHALLOW`,
+  tools/designthemes.js): floor rising `a b`, floor falling `c d`, roof falling `e f`, roof rising `g h` (the first letter is
+  the 1339 object, the second its tail cell); speed portals `0 1 2 3 4` = 0.5x .. 4x (`SPEEDCH`). sectiongen's flip tables and
+  `SOLID` know them; the layout player draws 1339 two cells wide.
+- **Presses first, in the real physics**: the swing is flown tick by tick on a map of only the entry floor and the gate
+  portals. A flip happens on a beat when there is one, as late as it can while the turn stays in a slowly meandering zone (the
+  corridor's middle); out of the zone with the pull still outward = flip now.
+- **Gates**: one per ~22-30 columns. A *gravity* gate is a click the level makes for you (portals are no-click path elements):
+  in the 3 columns round its place it stands where the swing would have to flip anyway, so the portal turns it. A *speed* gate
+  (or a plain pinch) gets one flip timed so the swing's turn (its top or bottom) lands on the gate, level there, so both walls
+  can come in. The last gate puts gravity and speed back as they came in. Presses are base-speed time columns (as every
+  `z.presses`), so speed portals inside the piece replay right.
+- **Walls**: a dynamic program per wall over surface heights in half rows: flat, 2:1 (paired halves) or 45-degree steps, the
+  slope changing one step at a time (flat -> 2:1 -> 45), hugging the flown path's envelope (window +-3 / 2 columns, margin by
+  tier) and hard on it at the gates (margin `gm`, weight 10). Solid under the surface is plain blocks (the deco pass dresses
+  them); at least one block row over the band's floor. Spikes only on flat wall stretches the path clears.
+- **Numbers** (cloud, 2026-12-12): 30 / 30 pieces clear on their planned clicks, easy .. insane, 60 columns, 2-11 s each;
+  80 columns normal 13-19 clicks. Test `node tests/smoothfly.js`; page `node tools/smoothfly.js page` (link:smoothfly).
+- **Open**: the 1339 hitbox in GD (a lab: a swing / cube riding a 2:1 floor and roof); typebuild doesn't pick the type yet
+  (no rating, not in a brief's mode menu); the deco pipeline (outline.js loops, structdeco) knows only 45-degree slopes
+  (DECOART.md "Open: 2:1 slopes"); UFO / wave versions (the same walls round a flown wave / ufo path); the page (browser)
+  version (node only: `o.pageSim` gives null).
