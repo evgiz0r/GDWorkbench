@@ -1,0 +1,186 @@
+{
+ "level": "GDLM 114 slope lab",
+ "from": "tools/slopelab.js",
+ "events": [
+  {
+   "tick": 232,
+   "type": "press"
+  },
+  {
+   "tick": 359,
+   "type": "release"
+  },
+  {
+   "tick": 786,
+   "type": "press"
+  },
+  {
+   "tick": 914,
+   "type": "release"
+  },
+  {
+   "tick": 1341,
+   "type": "press"
+  },
+  {
+   "tick": 1474,
+   "type": "release"
+  },
+  {
+   "tick": 1895,
+   "type": "press"
+  },
+  {
+   "tick": 2014,
+   "type": "release"
+  },
+  {
+   "tick": 2450,
+   "type": "press"
+  },
+  {
+   "tick": 2553,
+   "type": "release"
+  },
+  {
+   "tick": 3004,
+   "type": "press"
+  },
+  {
+   "tick": 3101,
+   "type": "release"
+  }
+ ],
+ "stations": [
+  {
+   "i": 1,
+   "kind": "45 mid",
+   "x": 300,
+   "pressTick": 232,
+   "releaseTick": 359,
+   "slope": {
+    "id": 1338,
+    "foot": 420,
+    "top": 450
+   },
+   "landTick": 329,
+   "landX": 427.12,
+   "landY": 28.34,
+   "onSlope": true,
+   "landVy": 5.77,
+   "jumpsOnLanding": true,
+   "leaveVy": 11.921,
+   "shotTick": 331
+  },
+  {
+   "i": 2,
+   "kind": "22 mid",
+   "x": 1020,
+   "pressTick": 786,
+   "releaseTick": 914,
+   "slope": {
+    "id": 1339,
+    "foot": 1124,
+    "top": 1184
+   },
+   "landTick": 884,
+   "landX": 1147.66,
+   "landY": 28.6,
+   "onSlope": true,
+   "landVy": 2.885,
+   "jumpsOnLanding": true,
+   "leaveVy": 11.58,
+   "shotTick": 886
+  },
+  {
+   "i": 3,
+   "kind": "45 foot",
+   "x": 1740,
+   "pressTick": 1341,
+   "releaseTick": 1474,
+   "slope": {
+    "id": 1338,
+    "foot": 1892,
+    "top": 1922
+   },
+   "landTick": 1444,
+   "landX": 1874.66,
+   "landY": 15,
+   "onSlope": false,
+   "landVy": 0,
+   "jumpsOnLanding": true,
+   "leaveVy": 11.18,
+   "shotTick": 1446
+  },
+  {
+   "i": 4,
+   "kind": "45 top",
+   "x": 2460,
+   "pressTick": 1895,
+   "releaseTick": 2014,
+   "slope": {
+    "id": 1338,
+    "foot": 2479,
+    "top": 2509
+   },
+   "landTick": 1984,
+   "landX": 2575.75,
+   "landY": 45,
+   "onSlope": false,
+   "landVy": 0,
+   "jumpsOnLanding": true,
+   "leaveVy": 11.18,
+   "shotTick": 1986
+  },
+  {
+   "i": 5,
+   "kind": "flat release-1",
+   "x": 3180,
+   "pressTick": 2450,
+   "releaseTick": 2553,
+   "slope": null,
+   "landTick": 2553,
+   "landX": 3314.51,
+   "landY": 15,
+   "onSlope": false,
+   "landVy": 0,
+   "jumpsOnLanding": false,
+   "leaveVy": null,
+   "shotTick": 2555
+  },
+  {
+   "i": 6,
+   "kind": "45 release-1",
+   "x": 3900,
+   "pressTick": 3004,
+   "releaseTick": 3101,
+   "slope": {
+    "id": 1338,
+    "foot": 4019,
+    "top": 4049
+   },
+   "landTick": 3101,
+   "landX": 4026,
+   "landY": 28.21,
+   "onSlope": true,
+   "landVy": 5.77,
+   "jumpsOnLanding": false,
+   "leaveVy": null,
+   "shotTick": 3103
+  }
+ ],
+ "simEnd": "clears",
+ "watch": {
+  "groups": [],
+  "every": 100000,
+  "shots": [
+   331,
+   886,
+   1446,
+   1986,
+   2555,
+   3103
+  ],
+  "half": false
+ }
+}
