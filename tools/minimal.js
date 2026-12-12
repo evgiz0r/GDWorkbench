@@ -259,20 +259,20 @@ function style(level, o) {
     const ph = w === "embers" || w === "stars" ? h % SHIM : w === "honeycomb" ? (c + 2 * r) % SHIM : w === "stripes" ? ((c + r) % SHIM + SHIM) % SHIM : Math.floor(c / (w === "water" ? 1 : 1)) % SHIM;
     const gs = [shim[(ph + SHIM) % SHIM]], o2 = (ch, z) => ({ ch, z: "T1", zo: z || 3, groups: gs });
     const add = (...a) => { out.push(...a); nDot += a.length; };
-    if (w === "crystal") { if (((c + 2 * r) % 3 + 3) % 3) return;
-      add(K.obj(211, x, y, Object.assign({ sx: 1.25, sy: 0.08, rot: -45 }, o2(CH.SHINE))), K.obj(211, x + 7, y - 7, Object.assign({ sx: 0.55, sy: 0.05, rot: -45 }, o2(CH.SHINE)))); }
-    else if (w === "embers") { if (h % 3) return; const jx = (h >> 3) % 13 - 6, jy = (h >> 7) % 13 - 6;
-      add(K.obj(1764, x + jx, y + jy, Object.assign({ s: 0.55 }, o2(CH.DOT))), K.obj(211, x - jx, y - jy, Object.assign({ sx: 0.6, sy: 0.05, rot: (h >> 11) % 60 - 30 }, o2(CH.SHINE)))); }
-    else if (w === "stripes") { if (((r % 2) + 2) % 2) return; add(K.obj(211, x, y + 5, Object.assign({ sx: 1.02, sy: 0.1 }, o2(CH.SHINE)))); }
+    if (w === "crystal") { if (!(((c + 2 * r) % 3 + 3) % 3 === 0 || h % 3 === 0)) return;
+      add(K.obj(211, x, y, Object.assign({ sx: 1.25, sy: 0.176, rot: -45 }, o2(CH.SHINE))), K.obj(211, x + 7, y - 7, Object.assign({ sx: 0.55, sy: 0.11, rot: -45 }, o2(CH.SHINE)))); }
+    else if (w === "embers") { if (h % 2) return; const jx = (h >> 3) % 13 - 6, jy = (h >> 7) % 13 - 6;
+      add(K.obj(1764, x + jx, y + jy, Object.assign({ s: 0.77 }, o2(CH.DOT))), K.obj(211, x - jx, y - jy, Object.assign({ sx: 0.6, sy: 0.11, rot: (h >> 11) % 60 - 30 }, o2(CH.SHINE)))); }
+    else if (w === "stripes") { add(K.obj(211, x, y + 5, Object.assign({ sx: 1.02, sy: 0.22 }, o2(CH.SHINE)))); }
     else if (w === "honeycomb") { if ((c + ((r % 2) + 2) % 2) % 2) return;
-      add(K.obj(211, x, y, Object.assign({ s: 0.5, rot: 45 }, o2(CH.DOT))), K.obj(211, x, y, Object.assign({ s: 0.32, rot: 45 }, o2(CH.INNER, 4)))); }
-    else if (w === "circuit") { if (((r % 3) + 3) % 3) return; add(K.obj(211, x, y, Object.assign({ sx: 1.02, sy: 0.06 }, o2(CH.SHINE))));
-      if (((c % 4) + 4) % 4 === 0) add(K.obj(1764, x, y, Object.assign({ s: 0.6 }, o2(CH.DOT, 4)))); }
+      add(K.obj(211, x, y, Object.assign({ s: 0.7, rot: 45 }, o2(CH.DOT))), K.obj(211, x, y, Object.assign({ s: 0.45, rot: 45 }, o2(CH.INNER, 4)))); }
+    else if (w === "circuit") { if (((r % 2) + 2) % 2) { if (!(((c % 3) + 3) % 3)) add(K.obj(211, x, y, Object.assign({ sx: 0.132, sy: 1.02 }, o2(CH.SHINE)))); return; } add(K.obj(211, x, y, Object.assign({ sx: 1.02, sy: 0.132 }, o2(CH.SHINE))));
+      if (((c % 2) + 2) % 2 === 0) add(K.obj(1764, x, y, Object.assign({ s: 0.84 }, o2(CH.DOT, 4)))); }
     else if (w === "water") { if (((r % 2) + 2) % 2) return;
-      add(K.obj(211, x - 7, y, Object.assign({ sx: 0.52, sy: 0.07, rot: -20 }, o2(CH.SHINE))), K.obj(211, x + 7, y, Object.assign({ sx: 0.52, sy: 0.07, rot: 20 }, o2(CH.SHINE)))); }
-    else if (w === "stars") { if (h % 4) return; const jx = (h >> 3) % 11 - 5, jy = (h >> 7) % 11 - 5;
-      add(K.obj(211, x + jx, y + jy, Object.assign({ sx: 0.45, sy: 0.06 }, o2(CH.SHINE))), K.obj(211, x + jx, y + jy, Object.assign({ sx: 0.06, sy: 0.45 }, o2(CH.SHINE))),
-        K.obj(1764, x + jx, y + jy, Object.assign({ s: 0.3 }, o2(CH.DOT, 4)))); }
+      add(K.obj(211, x - 7, y, Object.assign({ sx: 0.52, sy: 0.154, rot: -20 }, o2(CH.SHINE))), K.obj(211, x + 7, y, Object.assign({ sx: 0.52, sy: 0.154, rot: 20 }, o2(CH.SHINE)))); }
+    else if (w === "stars") { if (h % 2) return; const jx = (h >> 3) % 11 - 5, jy = (h >> 7) % 11 - 5;
+      add(K.obj(211, x + jx, y + jy, Object.assign({ sx: 0.45, sy: 0.132 }, o2(CH.SHINE))), K.obj(211, x + jx, y + jy, Object.assign({ sx: 0.132, sy: 0.45 }, o2(CH.SHINE))),
+        K.obj(1764, x + jx, y + jy, Object.assign({ s: 0.42 }, o2(CH.DOT, 4)))); }
   }
   if (mood === "playful" && !crystal) for (const k of at) { const [c, r] = k.split(",").map(Number);
     const sec = secAt(c * 30 + 15), pat = INNER_PAT[sec.i % INNER_PAT.length], every = /dots2|squares/.test(pat) ? 1 : 2;
@@ -290,19 +290,22 @@ function style(level, o) {
     for (const t of (o.beats || []).filter((t, k) => k % 2 === 0)) shim.forEach((gS, k) => { const t1 = t + k * P1 * 0.1;
       out.push(T.alpha(xOfT(t1), gS, 0.35, P1 * 0.25), T.alpha(xOfT(t1 + P1 * 0.25), gS, 1, P1 * 0.55)); });
   };
-  if (crystal) for (const k of at) { const [c, r] = k.split(",").map(Number); if (full(c, r)) worldCell(c, r); }
+  // (Evgeni 2026-12-12 on v9: "still not much is happening within the structures, no textures no patterns": most structures
+  // are 2-3 rows thick, so a cell with all 8 neighbours was rare -- now any cell with its 4 side neighbours carries the world)
+  const inner4 = (c, r) => [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => at.has((c + dx) + "," + (r + dy)));
+  if (crystal) for (const k of at) { const [c, r] = k.split(",").map(Number); if (inner4(c, r)) worldCell(c, r); }
   if (crystal) {   // each world's motion: everything rests dim; per beat a sweep (left to right, its own speed), a chase, or a twinkle
     const P1 = o.period || 60 / 145, secOfT = t => { const x = xOfT(t); return secs.find(s => x >= s.x0 && x < s.x1) || secs[secs.length - 1]; };
-    out.push(...shim.map(gS => K.alpha(0, gS, 0.25, 0)));
+    out.push(...shim.map(gS => K.alpha(0, gS, 0.6, 0)));   // rest at 0.6 (was 0.25: v9's patterns could not be seen)
     const SWEEP = { crystal: [0.07, 2], stripes: [0.1, 1], water: [0.18, 2], honeycomb: [0.12, 1], circuit: [0.05, 1] };
     for (const [n, t] of (o.beats || []).entries()) { const sec = secOfT(t), w = worldOf(sec);
       if (w === "embers" || w === "stars") { const tw = w === "stars" ? [0.15, 0.9] : [0.35, 1.4];
         for (const k of [(n * 3) % SHIM, (n * 3 + 4) % SHIM, ...(sec.drop ? [(n * 3 + 2) % SHIM] : [])])
-          out.push(T.alpha(xOfT(t), shim[k], 1, P1 * tw[0]), T.alpha(xOfT(t + P1 * tw[0]), shim[k], 0.25, P1 * tw[1]));
+          out.push(T.alpha(xOfT(t), shim[k], 1, P1 * tw[0]), T.alpha(xOfT(t + P1 * tw[0]), shim[k], 0.6, P1 * tw[1]));
         continue; }
       const [step, every] = SWEEP[w]; if (n % every && !sec.drop) continue;
       shim.forEach((gS, k) => { const t1 = t + k * P1 * step;
-        out.push(T.alpha(xOfT(t1), gS, 1, P1 * 0.12), T.alpha(xOfT(t1 + P1 * 0.14), gS, 0.25, P1 * 0.6)); }); }
+        out.push(T.alpha(xOfT(t1), gS, 1, P1 * 0.12), T.alpha(xOfT(t1 + P1 * 0.14), gS, 0.6, P1 * 0.6)); }); }
   }
   // playful: GD's own drawing of the blocks hidden (the hitboxes stay), so the flat fills above are the structure, see-through
   if (mood === "playful") { const hb = grp();
@@ -394,7 +397,9 @@ function style(level, o) {
         else if (design === "spine") out.push(...tri([P(-0.16, -0.84), P(0.16, -0.84), P(0, 0.5)], CH.INL, 8));
         else if (design === "split") out.push(...tri([P(-0.62, -0.84), P(-0.04, -0.84), P(-0.04, 0.48)], CH.INL, 8));
         else out.push(...tri([P(-0.22, 0.06), P(0.22, 0.06), P(0, 0.5)], CH.INL, 8), ...tri([P(-0.62, -0.84), P(0.62, -0.84), P(0, -0.24)], CH.INL, 8), ...tri([P(-0.38, -0.84), P(0.38, -0.84), P(0, -0.46)], CH.CORE, 9));
-        const [gx, gy] = P(0, -0.2); out.push(K.obj(1764, gx, gy, { ch: CH.HGLOW, z: "B1", zo: 9, s: +(half * 2.5 / 4.05 / 3).toFixed(3), groups: [twk[nHaz % 2]] }));
+        // a spike made small to sit flush on a ledge end (tools/spikeedge.js) keeps a full-size glow, so it reads as strongly as the
+        // others (Evgeni 2026-12-12, RainbowRoad v9 at 19%: he died on a small edge spike he read as plain)
+        const [gx, gy] = P(0, -0.2); out.push(K.obj(1764, gx, gy, { ch: CH.HGLOW, z: "B1", zo: 9, s: +(Math.max(half, 12) * 2.5 / 4.05 / 3).toFixed(3), groups: [twk[nHaz % 2]] }));
       } else if (mood === "playful") {   // white body, an INLINE of the hue (a band one step in), a white heart, a soft glow behind
         out.push(...tri([P(-0.92, -1), P(0.92, -1), P(0, 0.94)], CH.HAZ, 6), ...tri([P(-0.66, -0.84), P(0.66, -0.84), P(0, 0.52)], CH.INL, 7),
           ...tri([P(-0.36, -0.72), P(0.36, -0.72), P(0, 0.08)], CH.CORE, 8));
@@ -456,7 +461,15 @@ function style(level, o) {
     // crystal: ONE family (discs in a field, the drops' equalizer) so the background is calm and of a piece with the rest
     const calm = (s, i) => s.drop ? [["eq", { mirror: true }]]
       : [[["field", { mode: "wave", shape: "disc" }]], [["field", { mode: "ripple", shape: "disc", spacing: 60 }]], [["field", { mode: "shimmer", shape: "disc", spacing: 52, size: 0.3 }]]][i % 3];
-    const plan = o.patterns || (crystal ? calm : null) || ((s, i) => s.drop ? [["eq", { mirror: true }]]
+    // a RAINBOW level: a background kind per colour (Evgeni 2026-12-12 on v9: "we have only those circles in the background for
+    // all sections"), each one pattern only, in the colour's own world: embers ripple, orange bars sway, yellow diamonds shimmer,
+    // green circuit crosses, blue water waves, indigo small stars, violet satellites
+    const BY_COLOUR = { red: [["field", { mode: "ripple", shape: "disc", spacing: 60 }]], orange: [["field", { mode: "wave", shape: "bar", spacing: 48, amp: 24 }]],
+      yellow: [["field", { mode: "shimmer", shape: "diamond", spacing: 58, size: 0.4 }]], green: [["field", { mode: "wave", shape: "cross", spacing: 64, size: 0.4 }]],
+      blue: [["field", { mode: "wave", shape: "disc", amp: 26 }]], indigo: [["field", { mode: "shimmer", shape: "disc", spacing: 40, size: 0.18 }]],
+      violet: [["orbit", { n: 3, radius: 70 }]] };
+    const calmC = (s, i) => s.drop ? [["eq", { mirror: true }]] : BY_COLOUR[s.kind] || calm(s, i);
+    const plan = o.patterns || (crystal ? calmC : null) || ((s, i) => s.drop ? [["eq", { mirror: true }]]
       : [[["field", { mode: "wave", shape: "disc" }]], [["eq", {}]], [["orbit", { n: 2 }], ["field", { mode: "shimmer", shape: "square", spacing: 70, size: 0.3 }]],
          [["field", { mode: "ripple", shape: "disc", spacing: 60 }]], [["eq", { mirror: true, n: 18 }]], [["field", { mode: "wave", shape: "bar", spacing: 48, amp: 24 }]],
          [["orbit", { n: 3, radius: 60 }]], [["field", { mode: "shimmer", shape: "disc", spacing: 44, size: 0.3 }], ["orbit", { n: 1, radius: 90 }]],

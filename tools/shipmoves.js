@@ -98,7 +98,16 @@ function make(o, X) {
   let fl = null;
   if (X.replay) { const P = X.grid(W, H); if (b0 > 0) P.box(0, 1, 0, b0 - 1); for (const p of ports) putPort(P, p);
     P.put(W - 1, H - 1, "S");   // a harmless object at the far end: the run ends past the last object
-    const c = X.replay(P.rows(), presses); if (c && !c.ok) return null; if (c) fl = c.path.map(([x, r]) => [x, (r + 0.5) * 30]); }
+    const c = X.replay(P.rows(), presses); if (c && !c.ok) return null; if (c) fl = c.path.map(([x, r]) => [x, (r + 0.5) * 30]);
+    // the gravity portals CENTRED ON THE TRUE FLIGHT (Evgeni 2026-12-12 on v9: "these portals in the ship are just off"): the
+    // planner's rows drift from the real physics, and the ship took the portal by its edge; place them again where the replay
+    // flew and replay once more, kept only when it still clears
+    if (fl) { const flyRow = cc => { let best = null; for (const [x, y] of fl) if (best == null || Math.abs(x - (cc + 0.5)) < Math.abs(best[0] - (cc + 0.5))) best = [x, y]; return best ? clamp(Math.floor(best[1] / 30), 0, H - 1) : null; };
+      const moved = ports.filter(p => (p.ch === "G" || p.ch === "N") && flyRow(p.c) != null && flyRow(p.c) !== p.r);
+      if (moved.length) { const old = moved.map(p => p.r); moved.forEach(p => { p.r = flyRow(p.c); });
+        const P2 = X.grid(W, H); if (b0 > 0) P2.box(0, 1, 0, b0 - 1); for (const p of ports) putPort(P2, p); P2.put(W - 1, H - 1, "S");
+        const c2 = X.replay(P2.rows(), presses);
+        if (c2 && c2.ok) fl = c2.path.map(([x, r]) => [x, (r + 0.5) * 30]); else moved.forEach((p, k) => { p.r = old[k]; }); } } }
   if (!fl) fl = ys.map((y, t) => [t / TPC, y]);
   // the flown box per column: lowest bottom and highest top of the ship over the column and its neighbours (x overlap); mini
   // only well inside a mini stretch
@@ -113,6 +122,7 @@ function make(o, X) {
   const below = (cc, r, m = M) => [cc - 1, cc, cc + 1].every(x => x < 0 || x >= W || (r + 1) * 30 <= yb[x] - m);
   const rowOf = cc => (yb[at(cc)] + yt[at(cc)]) / 60;
   // a column wall with one gap round the path (a portal wall's letters go in after, over it)
+  const gapAt = {};
   const wallGap = cc => { const pr = Math.floor(rowOf(cc)); let r0 = pr, r1 = pr;
     while (r0 - 1 >= 0 && !below(cc, r0 - 1, 4)) r0--; while (r1 + 1 < H && !above(cc, r1 + 1, 4)) r1++;
     for (let r = 0; r < r0; r++) G.put(cc, r, "#"); for (let r = r1 + 1; r < H; r++) G.put(cc, r, "#"); return [r0, r1]; };
@@ -129,7 +139,7 @@ function make(o, X) {
       for (let cc = a0 + 1; cc < a1 - 1; cc++) { if (grace(cc)) continue; const r = rowOf(cc), pv = rowOf(cc - 1), nx = rowOf(cc + 1);
         if (r <= pv && r <= nx) { let rr = H - 1; while (rr > 0 && above(cc, rr - 1)) rr--; if (rr < H - 1) { G.box(cc, cc, rr + 1, H - 1); G.put(cc, rr, above(cc, rr, M + 6) ? "v" : "#"); cc++; } }
         else if (r >= pv && r >= nx) { let rr = 0; while (rr < H - 1 && below(cc, rr + 1)) rr++; if (rr > 0) { G.box(cc, cc, 0, rr - 1); G.put(cc, rr, below(cc, rr, M + 6) ? "^" : "#"); cc++; } } }
-      if (m.k === "flip") { wallGap(m.c0 + 1); wallGap(m.c1 - 2); } }
+      if (m.k === "flip") { gapAt[m.c0 + 1] = wallGap(m.c0 + 1); gapAt[m.c1 - 2] = wallGap(m.c1 - 2); } }
     else if (m.k === "window") { const wc = m.c1 - 2; wallGap(wc);
       if (d >= 0.6) { const dc = Math.round(m.c0 + (m.c1 - m.c0) * 0.35); for (let r = H - 2; r > 0; r--) if (above(dc, r, M + 10) && !above(dc, r - 1, M + 10)) { G.put(dc, r, "o"); break; } } }
     else if (m.k === "room") { wallGap(m.c1 - 2);
@@ -142,7 +152,7 @@ function make(o, X) {
         while (f >= 0 && !below(cc, f)) f--; while (r < H && !above(cc, r)) r++;
         if (f >= 0) { G.box(cc, cc, 0, f); if ((cc - a0) % 3 === 1 && f + 1 < H && below(cc, f + 1, M + 6) && clearCell(cc, f + 1, M + 6)) G.put(cc, f + 1, "^"); }
         if (r < H) { G.box(cc, cc, r, H - 1); if ((cc - a0) % 3 === 2 && r - 1 >= 0 && above(cc, r - 1, M + 6) && clearCell(cc, r - 1, M + 6)) G.put(cc, r - 1, "v"); } }
-      if (m.k === "mini") { wallGap(m.c0 + 1); wallGap(m.c1 - 2); } }
+      if (m.k === "mini") { gapAt[m.c0 + 1] = wallGap(m.c0 + 1); gapAt[m.c1 - 2] = wallGap(m.c1 - 2); } }
     used.push(m.k); }
   // THE CORRIDOR SHELL (Evgeni 2026-12-12 on GDLM 113 v4: "the ships have to be somewhat corridors, even if can die from both
   // sides" -- the moves alone left pillars scattered top and bottom with no way to read the path): every column but the joins'
@@ -152,7 +162,16 @@ function make(o, X) {
     for (let cc = 2; cc < W - 2; cc++) { if (grace(cc) || ports.some(p => p.c === cc)) continue;
       const f = Math.floor((yb[cc] - M) / 30) - 1 - air, r = Math.ceil((yt[cc] + M) / 30) + air;
       if (f >= 0 && below(cc, f)) G.box(cc, cc, 0, f); if (r < H && above(cc, r)) G.box(cc, cc, r, H - 1); } }
-  for (const p of ports) putPort(G, p);
+  // THE GRAVITY PORTAL FILLS ITS GATE (Evgeni 2026-12-12 on RainbowRoad v9's blue portal: "if we have a fixed transition
+  // space, lets put a non moving portal there"): 3 rows round the planned flight with open rows beside them, and the joined
+  // level's ship, flying lower, took the portal by its bottom edge (tools/portalroom.js OFFPATH)
+  // and (Evgeni 2026-12-12, v9's violet ship: "these portals in the ship are just off" -- the two gravity portals floated in
+  // the open room, a saw between them) the portal stands in a WALL: the column closed above and below the 3-row gate round
+  // the flight, the one portal stretched over the gate, so it reads as a door the ship goes through
+  for (const p of ports) { if (!(p.ch === "G" || p.ch === "N")) { putPort(G, p); continue; }
+    // the gate = the 3 portal rows the replay flew through (putPort), the rest of the column closed where the flight is not
+    const a = clamp(p.r - 1, 0, H - 3), b = a + 2; const rows = G.rows();
+    for (let r = 0; r < H; r++) { if (r >= a && r <= b) G.put(p.c, r, p.ch); else if (rows[H - 1 - r][p.c] === "." && clearCell(p.c, r, 4)) G.put(p.c, r, "#"); } }   // never on the true flight
   const path = []; for (let i = 0; i < fl.length; i += 8) path.push([+fl[i][0].toFixed(2), +(fl[i][1] / 30 - 0.5).toFixed(2)]);
   return { map: G.rows(), mode: "ship", presses, path, moves: moves.map(m => ({ k: m.k, c0: m.c0, c1: m.c1 })) };
 }

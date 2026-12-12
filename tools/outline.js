@@ -66,9 +66,9 @@ function solidAt(cells, slopeMap) {
 // the line opts.skipOff(d) inward of it (minimal.js: -d, so a side runs on down into the floor's own line at that depth).
 // opts.solid(x, y) (cells): a depth is drawn round a loop only where every edge has 2d + 2 units of structure behind it.
 // Returns [{x, y, len, th, rot, tag, edge}] rectangles (GD units; rot = GD's clockwise degrees).
-function inlines(lps, depths, opts = {}) {
+function inlines(lps, depths0, opts = {}) {
   const S = 30, res = [], skip = opts.skip || (() => false);
-  for (const lp of lps) {
+  for (const lp of lps) { let depths = depths0;
     const E = lp.map(e => { const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1], L = Math.hypot(dx, dy), u = [dx / L, dy / L];
       return { a: [e.a[0] * S, e.a[1] * S], b: [e.b[0] * S, e.b[1] * S], u, n: [-u[1], u[0]], L: L * S, skip: skip(e), src: e }; });
     for (const e of E) {   // how thick the structure is behind this edge (thinnest of 3 probes)
@@ -87,6 +87,13 @@ function inlines(lps, depths, opts = {}) {
       return { x: (A[0] + B[0]) / 2 + e.u[0] * sh, y: (A[1] + B[1]) / 2 + e.u[1] * sh, len: L2, th, rot: +(-Math.atan2(e.u[1], e.u[0]) * 180 / Math.PI).toFixed(3), tag, edge: e, raw: len }; };
     const bar = (A, B, th, tag) => { const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy);   // a short connector, ends padded
       return { x: (A[0] + B[0]) / 2, y: (A[1] + B[1]) / 2, len: L + th, th, rot: +(-Math.atan2(dy, dx) * 180 / Math.PI).toFixed(3), tag, raw: L }; };
+    // A THIN STRUCTURE KEEPS EVERY LINE (Evgeni 2026-12-12 on v7's roof bar: "the top structure, feels wierd, not consistent
+    // with the bottom design"): a 1-row bar dropped its deepest line, so the lines left sat far apart round a small inner
+    // frame while the floor showed its full tight stack. When the loop's thinnest part holds the whole stack at 60%+ of its
+    // depths, the stack is pressed to fit (same count, same order, a little closer); only thinner necks drop lines.
+    const dMax = Math.max(...depths.map(q => q[0])), mThick = Math.min(...E.filter(e => !e.skip).map(e => e.thick));
+    const sq = mThick < 2 * dMax + 2 ? (mThick - 2) / (2 * dMax) : 1;
+    if (sq < 1 && sq >= (opts.minSqueeze ?? 0.6)) depths = depths.map(([d, th, tag]) => [d * sq, th * Math.max(0.8, sq), tag]);
     const fits = depths.map(([d]) => E.map(e => e.skip || e.thick >= 2 * d + 2));
     depths.forEach(([d, th, tag], k) => {
       const ok = fits[k];
