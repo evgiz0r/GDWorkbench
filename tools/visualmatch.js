@@ -62,7 +62,8 @@ function sheet(R, logFile, outDir, ticks) {
   offs.sort((a, b) => a - b); const DY = offs.length ? +offs[offs.length >> 1].toFixed(2) : 0;
   // the path gap over the whole run
   let maxGap = 0, maxAt = null, sum = 0, cnt = 0;
-  for (const [n, l] of tick) { if (n - 1 >= P.length - 2 || (R.run.done && P[n - 1].x > R.run.end.x - 60)) continue; const s = at(n);   // the last 2 blocks: GD's end walk-in, not play if (!s || !l.p) continue; const g = Math.hypot(l.p[8] - GD.worldXY(s)[0], l.p[9] - DY - GD.worldXY(s)[1]);
+  for (const [n, l] of tick) { if (n - 1 >= P.length - 2 || (R.run.done && P[n - 1].x > R.run.end.x - 60)) continue; const s = at(n); if (!s || !l.p) continue;   // skipped: the last 2 blocks (GD's end walk-in, not play)
+    const g = Math.hypot(l.p[8] - GD.worldXY(s)[0], l.p[9] - DY - GD.worldXY(s)[1]);
     sum += g; cnt++; if (g > maxGap) { maxGap = g; maxAt = n; } }
   const pairs = [], shotDir = path.join(path.dirname(logFile), "shots");
   for (const s of shots) {

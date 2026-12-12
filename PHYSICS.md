@@ -1910,3 +1910,38 @@ damage squares"), while Imagine a place's 3610s (511 on 291 of 318) do. Y sectio
 In makeWorld: a static big object gets `secLo / secHi` (near() filters by the player's x), a moving one `secCheck`
 (nearDyn tests its posed centre). Of the 57 rated levels 27 have such objects; of the cleared routes only Discolite's
 changed (it landed on the end of a 360-wide platform).
+
+## Two landing facts from the visual-match runs (2026-12-12, probe logs, tools/visualmatch.js)
+
+1. **A release one tick before landing: GD does not jump** (Clubstep, our saved route, GD died at 10.4 s on spike 3255,225).
+   Held from game tick 2408, released at 2472, landed on a block at 2473: GD stays on the block; the sim jumps (vy 11.18)
+   through `LB_GRACE` ("the button down on the tick before still jumps", marked MEASURING). Being checked on every probe log
+   with `tools/probeagree.js --all` with and without `GDLM_LBGRACE=0` (local/probeagree/lbgrace_on|off.jsonl, `--cmp`).
+2. **A held jump off a 45-degree slope piece** (The Journey 114044570, x ~11560; slope 1743 at 11557,53 on blocks at y 45):
+   the sim lands on the slope a tick early (step 9328, vy 4.65 slope ride) and its held jump leaves at 10.62; GD lands a tick
+   later (y 80.2, vy 0) and leaves at **10.83**. The higher arc makes every following held bounce land 3, 5, then 10 ticks later
+   than the sim's (9419 vs 9416 ... 9945 vs 9935), until the route's release at 10948 falls before GD's landing and the cube
+   hits the spike at 13769,166 (GD death at 11005; the sim clears). Open: GD's jump speed off a slope while held (10.83 =
+   11.18 x ~0.969?), and where on the slope GD seats a falling cube.
+3. **A held jump at a slope's foot** (TowerOfSkill GDWB, levels/gdlm_89_tower_of_faces.gdlvl, x ~1946; slope 1338 at 1965,45 on
+   blocks with top 30): falling at vy -10.85, GD lands flat (vy 0, y 47.28) and its held jump leaves at **11.921**; the sim seats
+   the cube on the slope (vy 5.77 slope ride) and jumps at 11.18. From there GD's arc is higher (+1.3 u by 8 ticks); the run
+   died in GD at 30.7 s (spike 9705,735) in a robot stretch. Points 2 and 3 are one open question: what GD does with a cube
+   that lands on or next to a slope with the button held (seat tick, jump speed: 10.83 vs 10.62, 11.921 vs 11.18).
+All three runs matched the sim to under 0.5 units until these points (Stereo Madness the whole way).
+
+**Settled by the GDLM 114 slope lab (2026-12-12, `tools/slopelab.js`, probe run 1797071807420, 6 of 6 stations now SAME):**
+- A release on the tick the cube lands does not jump, on flat ground (station 5) or a 45 deg slope (6). `LB_GRACE` is now off by
+  default (`GDLM_LBGRACE=1` = the old rule). This is Clubstep's death.
+- A jump while standing on a rising slope leaves faster: 45 deg 11.921 (+0.741), the 2:1 slope (1339) 11.58 (+0.400), at 1x
+  (stations 1, 2: the seat tick and y were already right). Landing just before the foot (3) or past the top on the plateau (4)
+  is plain 11.18. TowerOfSkill's cube stood on the slope's foot (y 47.28), so the same +0.741. The Journey's 0.5x case: +0.21
+  (one sample). In lib/physics.js `SLOPE_JUMP_ADD` per speed and rise; other speeds, mini and down slopes not measured (no
+  change); `GDLM_SLOPEJUMP=0` = off. Open: why these numbers (+0.741 / +0.400 are close to 1.047 x sin of 45 / 22.5 deg).
+
+**Dash and the options trigger (2026-12-12).** Dash's saved route (cleared on 2026-12-01 physics) stopped clearing from
+1dc0bb0a, the options 165 rule. Bisected by replaying the saved route on each physics commit's lib/. Dash has ten 2899s
+with 165 = 1 / -1, and all of them also set 199 (most have 170 = 9..14 too). The game's own Dash run (probe log Dash_12) pressed
+at x 15575, inside the 165 = 1 .. -1 stretch at 15255-15765, and jumped. So those triggers do not take player 1's controls.
+The rule now skips a 2899 that also sets 199 (`GDLM_OPT199=1` models it anyway), and Dash's saved route clears again. Why
+is open: what 199 / 170 change, and whether the options lab's lone 165 behaves differently in a level that has a P2.
