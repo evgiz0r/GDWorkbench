@@ -1075,6 +1075,7 @@ gameplay kept, our scenes swapping at its mode portals (+1 swap mid cube), enter
 - **Background art never moves or pulses as a whole** -- not on the beat, not with the camera on each jump ("all trees are dancing
   together ... anti pattern"). Vertical camera follow 0.9 (near) .. 0.99 (far), never ~0.3. Life comes from small staggered details:
   drifting specks in groups on their own loops, city windows lighting one at a time, slow clouds.
+- **More detail (his ask: "fruit, birds, some signs, some more detailed structures here and there"):** fruit on some round trees (`o.fruit`), more bird flocks, a `props` row of cottages / signposts / fences spaced far apart (hue-shifted wood and roofs on the layer's channel), a mid pine row in snow so its middle is not bare.
 - **Depth inside one row:** trees stand at their own depth (`o.spread`), farther ones higher and smaller, drawn behind; the ground
   in front gets soft scattered items (`o.fill`: streaks, bushes, tufts, rocks) so climbing never shows a bare plane.
 
