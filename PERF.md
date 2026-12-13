@@ -844,3 +844,8 @@ Hexagon Force's three dual ships go from 268 s to 26 s and the whole sweep 3.9x 
 mirror; N = 200 is too few (the sweep fails). Deadlocked's dual wave was already mirrored (waves do not drift), so nothing to
 win there. Still off by default: next, the other levels with flying duals (Blast Processing's wave, our dual sections and the
 gauntlet / rated ladders' failures in duals) before it becomes the default.
+
+The rest (2026-12-13, coarse sweeps, off -> 500): Blast Processing 18.9 -> 16.8 s (its dual wave 1.64 -> 1.49 s, same 148
+presses); GDLM 79 dual lab 12.6 -> 11.7 s (its dual UFO 2.55 -> 1.93 s, peak 1279 -> 500; 15 dual stretches, same 101
+presses). The ladders: of the 24 failed gauntlet / rated levels with dual portals, only Haunted #5 dies inside a dual, and a
+cube one (the front is only cut in flying duals), so none is touched. Helps or does no harm everywhere: proposed as the default.
