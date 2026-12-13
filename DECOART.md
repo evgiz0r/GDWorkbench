@@ -1080,6 +1080,10 @@ gameplay kept, our scenes swapping at its mode portals (+1 swap mid cube), enter
   1293, 211 stay still. That was the first trees "still pulsing". `tools/io.js` writeGdlvl swaps every 497 for 1764 (8 units) at
   scale x 6.25 on every write (`GDLM_STILLDISK=0` = off), so every kit and every level gets still disks. Never use the pulsing ids.
 - **More detail (his ask: "fruit, birds, some signs, some more detailed structures here and there"):** fruit on some round trees (`o.fruit`), more bird flocks, a `props` row of cottages / signposts / fences spaced far apart (hue-shifted wood and roofs on the layer's channel), a mid pine row in snow so its middle is not bare.
+- **Trees stand on the ground, not on rectangles** (his note: "add some kind of roots ... they look too simple on the bottom"):
+  `trunk()` gives near trees a soft flat ground shadow, a flared foot (two right triangles), a root running out and a lit strip
+  (far / small trees keep a plain trunk for the object budget). Hell got a mid row of smaller dead trees and more embers ("the
+  part with the red is also slightly empty").
 - **Depth inside one row:** trees stand at their own depth (`o.spread`), farther ones higher and smaller, drawn behind; the ground
   in front gets soft scattered items (`o.fill`: streaks, bushes, tufts, rocks) so climbing never shows a bare plane.
 
