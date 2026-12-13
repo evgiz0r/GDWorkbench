@@ -1069,6 +1069,16 @@ default pixelated stuff in the background. the quality contrast is annoying. we 
   step <= 5 RGB (`SKY_STEP`; forest 42, city 8). Dead-tree branches thinner than ~4 units flickered while scrolling: bars >= 4 wide.
   ~50 fps with a screenshot every frame (run 4: 60) at 11.2k objects; now 10.6k, true fps to be measured without capture.
 
+### Stereo Madness test and the "no dancing" rule (Evgeni 2026-12-13)
+`tools/bgdress.js` dresses any level with the kit (a main level's copy stays local). Stereo Madness, private on the laptop: only its
+gameplay kept, our scenes swapping at its mode portals (+1 swap mid cube), enter / fade effects off (keys 64 / 67 on every object).
+- **Background art never moves or pulses as a whole** -- not on the beat, not with the camera on each jump ("all trees are dancing
+  together ... anti pattern"). Vertical camera follow 0.9 (near) .. 0.99 (far), never ~0.3. Life comes from small staggered details:
+  drifting specks in groups on their own loops, city windows lighting one at a time, slow clouds.
+- **More detail (his ask: "fruit, birds, some signs, some more detailed structures here and there"):** fruit on some round trees (`o.fruit`), more bird flocks, a `props` row of cottages / signposts / fences spaced far apart (hue-shifted wood and roofs on the layer's channel), a mid pine row in snow so its middle is not bare.
+- **Depth inside one row:** trees stand at their own depth (`o.spread`), farther ones higher and smaller, drawn behind; the ground
+  in front gets soft scattered items (`o.fill`: streaks, bushes, tufts, rocks) so climbing never shows a bare plane.
+
 ### General rules (Evgeni after run 4, 2026-12-13: "lets improve")
 
 His notes: "the buildings are ok, just the connection with the ground is the same color so it looks like 1 thing instead of
