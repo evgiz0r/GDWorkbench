@@ -37,7 +37,7 @@ const REVEAL = 4, IN = [10, 18, 26], OPEN = IN.map(t => t - 2.5), CLIMAX = 34, O
 const PAN_IN = 3.0, PAN_OUT = 3.0;                          // the dream's view slides to its edge before a jump out / back after a landing
 const W = 569 / Z, H = 320 / Z, GDB = 0.36 * W, BACK = +arg("back", 0.25) * W, CAMB0 = -90, GY = 0, CAMB = GY + CAMB0;
 const PY = +arg("py", 0.25) * H / (1 - S);                // window 1's bottom at --py of the view
-const PR = +arg("pr", 0.75) * W, PL = PR;                // v12 (his 12-13: "i liked when we jumped into a dream from behind"): the next dream
+const PR = +arg("pr", 0.66) * W, PL = PR;                // v12 (his 12-13: "i liked when we jumped into a dream from behind"): the next dream
 // opens AHEAD of you (its left edge in front of the avatar), you jump forward into it from behind; coming out you drop back down
 const A_OUT = PL / W + (1 - PL / W) * S + 0.07;            // where we land in a dream when we come back (right of the window we left)
 const U_EDGE = W - 110;                                    // where in its dream we leave from when jumping out: by its right edge
@@ -70,7 +70,7 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 16
 // the real run (collision only, invisible): an easy low cube run in every stretch, and at every jump between dreams a ledge
 // (a step, then 2 blocks high) over a spike pit -- the player's own press off its end is the jump into (or out of) a dream
 const LEDGES = IN.map((t, d) => ({ t, from: d, to: d + 1 })).concat(OUTP.map((t, i) => ({ t, from: D - i, to: D - i - 1 })));
-const AIR = 0.52, CALM = 1.8;                            // v12: CALM s with no hazard after each landing, the camera settles first
+const AIR = 0.52, CALM = 1.8, SLIDE_OUT = 3.0, CAMSIGN = +arg("camsign", -1);   // v13: the slow drift left before each jump out (s)                            // v12: CALM s with no hazard after each landing, the camera settles first
                                           // the leap off a ledge, planned (the route's own air time is used)
 function stretches() {
   const L = OUTP.map(t => t + AIR);
@@ -288,9 +288,10 @@ function build() {
   const move = (x, g, dx, dy, secs, ease = 0) => trig.push(o(901, x, Y(), { 51: String(g), 28: r2(dx), 29: r2(dy), 10: r2(secs), 30: String(ease) }));
   const alpha = (x, g, to, secs) => trig.push(o(1007, x, Y(), { 51: String(g), 35: String(to), 10: r2(secs) }));
   // GD keeps the player GDB from the view's left edge; the offset puts it at BACK, and the zoom F about the nest point c
-  const cam = (x, c, F, secs, ease = 0) => { const oy = -c[1] / F; if (oy < -0.01) console.warn(`camera under the ground at x ${x | 0}: ${oy.toFixed(1)}`);
+  let camSh = 0;   // v13: a sideways shift of the view (world units), the slide before a jump out keeps you in place on screen
+  const cam = (x, c, F, secs, ease = 0, sh = 0) => { const oy = -c[1] / F; if (oy < -0.01) console.warn(`camera under the ground at x ${x | 0}: ${oy.toFixed(1)}`);
     trig.push(o(1913, x, 900, { 371: r2(Z * F), 10: r2(secs), 30: String(ease) }),
-      o(1916, x, 930, { 28: r2(GDB / F - BACK - c[0] / F), 29: r2(oy), 10: r2(secs), 30: String(ease) })); };
+      o(1916, x, 930, { 28: r2(GDB / F - BACK - c[0] / F + sh), 29: r2(oy), 10: r2(secs), 30: String(ease) })); };
   const camAt = (P, F) => [P * (1 - F), PY * (1 - F)];
   const layers = (x, d, open, secs) => {
     for (let j = 0; j <= D; j++) {
@@ -368,7 +369,9 @@ function build() {
       for (const k of [k0, k1]) { const a = want(i, k), b = want(i + 1, k); avMove(xi, k, b[0] - a[0], b[1] - a[1], secs); }
     }
     const air = n / TPS, camSecs = Math.max(air, 1.8);   // v12: a slower, eased camera through each jump
-    for (let i = 1; i <= 8; i++) { const u = smooth(i / 8); cam(x0 + (i - 1) * camSecs / 8 * V1, [0, 1].map(j => c0[j] + (c1[j] - c0[j]) * u), F0 + (F1 - F0) * u, camSecs / 8); }
+    const xc0 = L.xl + 0.1 * V1;   // v13 (his: "less acrobatic"): the view settles only after you land, the jump itself is a plain jump
+    for (let i = 1; i <= 8; i++) { const u = smooth(i / 8); cam(xc0 + (i - 1) * camSecs / 8 * V1, [0, 1].map(j => c0[j] + (c1[j] - c0[j]) * u), F0 + (F1 - F0) * u, camSecs / 8, 0, camSh * (1 - u)); }
+    camSh = 0;
     for (const k of [k0, k1]) trig.push(o(1346, x0, Y(), { 51: String(G.av(k)), 71: String(G.av(k)), 68: "180", 10: r2(air), 30: "0" }));
     avShow(L.xAt(L.tp + Math.round(0.3 * n)), k0, 0, 0.4 * air); avShow(L.xAt(L.tp + Math.round(0.3 * n)), k1, 1, 0.4 * air);
     avPos[k1][0] -= back[1];                                  // keep avPos free of pans (deltaOf adds them back)
@@ -399,6 +402,13 @@ function build() {
   // on from where it froze (its blocks fade back in); the window you left closes behind you
   lout.forEach((L, i) => {
     const d = L.from, target = SPOT[d - 1].slice();
+    // v13 (his: "move the window slowly to the left, and then jump properly to the next, without the jump back"): before your
+    // press the whole dream (window, play, you) drifts left until the spot in the dream around is one plain jump ahead
+    { const dxJ = AIR * V1, ds = Math.pow(S, d - 1) - Math.pow(S, d), dl = dxJ + (PR - BACK) * ds, x0s = L.xp - (SLIDE_OUT + 0.5) * V1;
+      for (let j = 0; j < 8; j++) { move(x0s + j * SLIDE_OUT / 8 * V1, G.layer(d), -dl * (smooth((j + 1) / 8) - smooth(j / 8)), 0, SLIDE_OUT / 8);
+        cam(x0s + j * SLIDE_OUT / 8 * V1, camAt(PR, FK(d)), FK(d), SLIDE_OUT / 8, 0, CAMSIGN * dl * smooth((j + 1) / 8)); }
+      camSh = CAMSIGN * dl;
+      avPos[d][0] -= dl; }
     // v12b (his note): the dream below stays frozen until YOUR press; only then it wakes (blocks back, frame flash)
     alpha(L.xp + 0.05 * V1, G.pc(d - 1), 1, 0.35);
     if (d - 1) colTo(L.xp, CH.border(d - 1), PAL[d - 1][2], 0.4);   // v13: no white flash
