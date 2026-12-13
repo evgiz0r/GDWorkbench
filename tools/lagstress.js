@@ -16,6 +16,10 @@
 // node tools/lagstress.js gd <attempt.jsonl> [...]
 //      -> the real game's frames (probe mod v0.12.0 "frame" / "load" lines, played with `probe.js play file:<lvl>`): load time,
 //         objects GD created, frames, fps median, 1% low, frames over 20 ms / 33 ms and where (x) the worst ones were.
+// node tools/lagstress.js fixed <rtK.gdlvl> [...]
+//      -> a TEST copy for GD runs (RANDOM_LAYOUTS.md "Probe runs in GD", option a): every random link (1912) at 100 %, so GD always
+//         picks room 1 in each slot; writes <rtK>f.gdlvl + .planned.json (the "1-..-1" route from <rtK>.routes.json), checked in the sim.
+//         GD 2026-12-13: playing rtK itself with its planned route dies in seconds, GD rolls other rooms than the route's.
 // Light (no solve, no heavy slot) except `build`, which replays every layout's route in the sim (towervariants' own check).
 "use strict";
 const fs = require("fs"), path = require("path"), cp = require("child_process");
@@ -82,10 +86,19 @@ function shift(file, ats) {
     const r = GD.run(GD.makeWorld(objs, L.header), ev.map(e => Object.assign({}, e, { tick: e.tick + n })));
     console.log(`+${Math.round(S)}: ${r.done && !r.dead ? "clears" : "DIES (" + r.why + ") at room x " + Math.round(GD.worldXY(r.path[r.path.length - 1])[0] - S)}`); } }
 
-module.exports = { measure, shift };
+function fixed(file) {
+  const { GD, readGdlvl, writeGdlvl } = require("./io.js"), R = readGdlvl(file); let n = 0;
+  for (const q of R.level.objects) if (q.id === 1912) { q.props["10"] = "100"; n++; }
+  const RJ = JSON.parse(fs.readFileSync(file.replace(/\.gdlvl$/, ".routes.json"), "utf8")), code = RJ.slots.map(() => 1).join("-"), ev = RJ.routes[code];
+  const r = GD.run(GD.makeWorld(R.level.objects, R.level.header), ev), out = file.replace(/\.gdlvl$/, "f.gdlvl");
+  GD.setField(R.rec, "k2", "s", R.name + "f"); writeGdlvl(out, R.rec, R.level); fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: ev }));
+  console.log(`${path.basename(out)}: ${n} random links at 100 %, layout ${code}, sim ${r.done && !r.dead ? "clears" : "DIES"} (${(r.path.length / 240).toFixed(1)} s)`); }
+
+module.exports = { measure, shift, fixed };
 if (require.main === module) { const cmd = argv[0];
   if (cmd === "build") build();
   else if (cmd === "measure") for (const f of argv.slice(1).filter(a => !a.startsWith("--"))) { const m = measure(path.resolve(f)); console.log(JSON.stringify(m)); }
   else if (cmd === "gd") gd(argv.slice(1));
   else if (cmd === "shift") shift(path.resolve(argv[1]), String(arg("at", "0,100000,200000,300000")).split(",").map(Number));
-  else { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(1, 23).join("\n")); process.exitCode = 1; } }
+  else if (cmd === "fixed") for (const f of argv.slice(1)) fixed(path.resolve(f));
+  else { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(1, 27).join("\n")); process.exitCode = 1; } }

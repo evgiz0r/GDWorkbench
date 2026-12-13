@@ -196,6 +196,23 @@ local/lagstress/results.jsonl and measures what one run meets (`measure`). Rooms
 - GD numbers (load ms, fps median / 1% low, frames over 20 / 33 ms, where): probe mod v0.12.0 (`frame` and `load` lines), build it
   on the PC (`tools\geode_build.cmd`), then play rt2 / rt6 / rt12 from file with his go (`probe.js play file:local/lagstress/rt12.gdlvl`)
   and read them with `node tools/lagstress.js gd <attempt.jsonl>`. Never while he plays.
+- **GD run 2026-12-13** (probe mod v0.12.0 built from this branch and installed; played from file, muted, one attempt each):
+
+  | rooms a floor | objects GD made | load | fps median / 1% low | frames > 20 / > 33 ms | run |
+  |---|---|---|---|---|---|
+  | 2 (rt2) | 27,351 | 946 ms | 60 / 51 | 4 / 2 (worst 41 ms, in the first frames) | died at tick 1974 (8.2 s), x 9378 y 377; sim on the route there x 9380 y 160 |
+  | 6 (rt6) | 80,579 | 582 ms | 60 / 49 | 4 / 1 (worst 35 ms at x 0; the rest ~20 ms at x ~25.3k) | died at tick 845 (3.5 s), x 25846; sim at x 7915 |
+  | 12 (rt12) | - | - | - | - | not run: Steam stopped launching GD (below) |
+
+  So at 80k objects GD loads in about half a second and holds 60 fps; the only long frames are the first ones. The second load
+  was faster than the first with 3x the objects, so this is warm against cold cache, not a measure of object count. Both
+  deaths come from the roll, not physics: GD rolls its own rooms (rt6 was teleported to x ~25.8k by tick 845) while the
+  planned route is layout 1-1. For runs that follow the route: `node tools/lagstress.js fixed local/lagstress/rtK.gdlvl` writes
+  rtKf.gdlvl, with every random link at 100 % so GD always picks layout 1-1, plus its route. All three clear in the sim (32.9 s).
+  They were written but did not run: after rt6, `steam://rungameid` no longer started GD (a Steam window came up, likely a
+  sign-in prompt), and the waiting play.json was moved to play.json.notrun-20261213 in the mod's folder. Next: rt2f / rt6f /
+  rt12f once Steam is signed in. These runs play layout 1-1, so they stay near the tower's start. A test that reaches far x
+  needs other fixed picks (later rooms).
 - A new room on today's main (click by click default, smooth flying, walls, objopt; `towerlab.js --side faces --seed 11 --song
   743197:150:0.0416:42,50 --no-lives`, 2 floors): 21.5 min in the cloud (4 cores), 13.9k objects after thin.js. So K new rooms
   cost ~K x 22 min, about 4 at a time in parallel on 4 cores if memory allows (not measured).
