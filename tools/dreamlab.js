@@ -203,7 +203,7 @@ function build() {
   const BARW = +arg("barw", 60);   // v13b: GD culls an object by its centre, so a 300-wide piece popped in and out at the screen's left edge (his "flickering on the left bottom and top"): small pieces
   const bar1 = (x0, y0, x1, y1, ch, groups, z, layer) => o(211, (x0 + x1) / 2, (y0 + y1) / 2, Object.assign({ 128: r2((x1 - x0) / 30), 129: r2((y1 - y0) / 30), 21: String(ch), 24: layer, 25: String(z) }, groups ? { 57: groups } : {}));
   let BARW_ = BARW; const bar = (x0, y0, x1, y1, ch, groups, z, layer = "-3") => { const n = Math.ceil((x1 - x0) / BARW_), w = (x1 - x0) / n, out = [];
-    for (let i = 0; i < n; i++) out.push(bar1(x0 + i * w, y0, x0 + (i + 1) * w, y1, ch, groups, z, layer)); return out; };
+    for (let i = 0; i < n; i++) out.push(bar1(x0 + i * w - (i ? 1 : 0), y0, x0 + (i + 1) * w, y1, ch, groups, z, layer)); return out; };
   objs.push(...bar(-300, CAMB - 600, LEN + 900, GY, CH.gnd(0), "", 1));         // dream 0's ground, the whole level
   { const bw = BARW; BARW_ = 300; objs.push(...bar(camL0 - 2 * W, CAMB - H, camL0 + 3 * W, CAMB + 3 * H, 1000, String(G.frame), -100, "-5")); BARW_ = bw; }   // a still sky over GD's scrolling background
   const RP = rng(SEED + 3), PF = puffs(0, 0, W, H, RP);
