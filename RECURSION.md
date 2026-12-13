@@ -126,6 +126,20 @@ v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades ou
 patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
 monster, fxvs station matching (stations lack `sim`).
 
+## Lab v13 (2026-12-13): keep the dream, simpler (`tools/dreamlab.js`, PR 655 branch)
+
+His card pick: no chaser, plain flat colours. What GD runs on the laptop taught (each by a probe run, every one cleared):
+- **Two spikes at the take-off** (his sketch): the floor ends in two spikes, the chevron stands where you press, you jump OVER
+  them into the window. A dream freezes at the press, so an object just past it was squashed onto the take-off point; objects
+  inside a frozen span are now drawn where they stand at the freeze (`off()`).
+- **Windows creep in**: group alpha stripes where bar pieces overlap, a plain colour fade still pops (a sharp box shows at 12%
+  off), so each channel steps along u^3 over 5 s, the frame last (u^4). v13h run: 0-4 colour off for the first second.
+- **No zoom between dreams** (`--fz 0`): our zoom + y offset made GD's cube camera rise and sink back by itself (32 / 62 / 88).
+- **No camera shift on the slide before a jump out** (`--camsign 0`): it swung back after landing (v13i run).
+- **Flicker at the left edge**: a 297 x 2133 still-sky tile culled by its centre; the sky is now a grid of 100 x 200 cells.
+- Open: closing windows still fade by group alpha (stripes); dream 3 is small without zoom; songs (Glorious Morning 2 + Ichor
+  proposed).
+
 ## Lab v9 (12-12)
 v8's probe run on the laptop (cleared, 61 presses, 84 s): the climb in and out reads right, but the dreams ahead showed from the
 start as white windows with lime avatars in them. GD ignored the channel opacity 0 from the load colour triggers AND from the
