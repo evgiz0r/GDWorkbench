@@ -117,3 +117,10 @@ frame vs cam x, y, zoom) and the 7 shots; then fix lib/vfx.js / tools/sceneview.
 **Run 1 result** (`knowledge/labs/gdlm96_run1.log`): a camera-locked object keeps its world offset from the view's centre
 (x = cam.x + 74.2 + 284.7 / z, y = 5 + 160 / z for group 101; cam.x = the left edge, cam.y = 0 throughout), so it zooms about
 the screen centre. lib/vfx.js now does this; `node tests/zoomlock.js` checks the viewer against these numbers. DEPTH3D.md Round 8.3.
+
+## Pulse lab (GDLM pulse lab, tools/pulselab.js, 2026-12-13)
+
+Question: which round shapes does GD scale with the music by itself? The RGB dream v21 probe log showed all its 497 disks
+scaling 0.4x-1.7x with no scale trigger; the bgart lab's 497 disks stay still in GD. They differ in how 497 is written
+(RGB dream: key 32, often 121; bgart: 128 / 129). 14 stations: 497 in each form, 1764, 1765, 236, d_balls, roundCloud,
+1293, 211. Status: built, waiting on his go ("run pulse lab laptop"). Result -> tools/growpulse.js NATIVE and the RGB dream disks.
