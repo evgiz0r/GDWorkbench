@@ -139,7 +139,9 @@ v14e is the last lab of the daydream-clock story (all v13k..v14e cleared in GD f
 - **The dream moves left again before a jump out** (v14 stopped that, which is why you end too far right), and it all stays smooth:
   "the game continues as if it's all very smooth", each world's deco and background effects start properly.
 - **Windows appear later**, close to the jump, when there is little gameplay left, so the play has more room.
-- Clocks / dialog: not mentioned in this ask (ask him if they stay).
+- Clocks / dialog: OFF for now (his 18:46: "no dialog or clocks for now"; `--clock off --say off`). First goal: the RGB worlds with good
+  deco and effects, all smooth, done properly by design ("needs proper coding") -- "then it would already be pretty nice". Later
+  story layers he floated: a clock for blue running out, something thematic with the colours, transitions between dreams.
 
 Proposed approach (not built):
 1. One continuous real level as now (`dreamlab.js` frame: real player invisible, dreams drawn as scaled copies), with D = 2 and each
