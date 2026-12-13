@@ -213,6 +213,18 @@ local/lagstress/results.jsonl and measures what one run meets (`measure`). Rooms
   sign-in prompt), and the waiting play.json was moved to play.json.notrun-20261213 in the mod's folder. Next: rt2f / rt6f /
   rt12f once Steam is signed in. These runs play layout 1-1, so they stay near the tower's start. A test that reaches far x
   needs other fixed picks (later rooms).
+- **GD run 2026-12-13, fixed picks** (`lagstress.js fixed`, layout 1-1, the route followed to the end):
+
+  | rooms a floor | objects | load | fps median / 1% low | frames > 20 / > 33 ms | run |
+  |---|---|---|---|---|---|
+  | 2 (rt2f) | 27,351 | 312 ms | 60 / 57 | 1 / 1 (35.5 ms at x 0) | CLEARED (tick 8004; sim 32.9 s) |
+  | 6 (rt6f) | 80,579 | 514 ms | 60 / 56 | 2 / 1 (35.6 ms at x 0) | CLEARED (tick 8012) |
+  | 12 (rt12f) | - | - | - | - | not run: a "Steam Dialog" came up instead of GD on the third launch (again) |
+
+  The route clears in GD as in the sim. Load grows with the objects (0.3 s at 27k, 0.5 s at 80k, warm), and frames don't: the only
+  frame over 33 ms is the first one. Steam pops a dialog after about two quick launches in a row, so space the launches out or
+  run them as one batch. The rt12f request is in the mod's folder as play.json.rt12f-notrun; rename it to play.json and start GD
+  to run it.
 - A new room on today's main (click by click default, smooth flying, walls, objopt; `towerlab.js --side faces --seed 11 --song
   743197:150:0.0416:42,50 --no-lives`, 2 floors): 21.5 min in the cloud (4 cores), 13.9k objects after thin.js. So K new rooms
   cost ~K x 22 min, about 4 at a time in parallel on 4 cores if memory allows (not measured).
