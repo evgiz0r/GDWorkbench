@@ -307,6 +307,10 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   off-path hazards in patterns (hazpattern.js); presses not on a window's late edge (latepress.js). Not caught by a tool yet:
   slide-safe (D) ground drawn the same as deadly ground -- the dashed marker is built, no check reads it.
 
+- **Gameplay stays under x 2^18 = 262,144 units** (2026-12-13, many-seeds tower lag test): x is a 32-bit float, so past it a step
+  is 1/32 unit and a route timed near x 0 drifts (a room that clears at +250k dies at +270k). Check: towervariants.js warns
+  (`!! the tower reaches x`), `node tools/lagstress.js shift <room>`. Not caught yet for other builders (a 14 min 1x level).
+
 ## Not bland (rated Easy/Normal 2.0-2.1 medians)
 
 - [ ] **A single hazard can carry a design** (Evgeni 2026-11-26: "a spike inside a smaller spike ... glow, layers"): 81-87% of
