@@ -50,7 +50,8 @@ const WORLD = [
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, spk: k => 831 + k, cb: k => 841 + k, cs: k => 844 + k, chl: k => 847 + k,
   dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, cloud: (i, t) => 760 + 3 * i + t };
-const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => 200 + n };
+const DRIFT = [], MOTES = [];   // v23: the scenery rows that drift (world, group, amplitude, half period)
+const G = { drift: (k, i) => 300 + 10 * k + i, mote: (k, i) => 400 + 20 * k + i, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => 200 + n };
 { const seen = new Map(), all = [["real", G.real], ["frame", G.frame]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
   for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
   for (const [n, g] of all) { if (seen.has(g) && seen.get(g) !== n) throw new Error(`group ${g} is both ${seen.get(g)} and ${n}`); seen.set(g, n); if (g >= 200) throw new Error(`group ${g} runs into the clip groups`); } }
@@ -264,16 +265,21 @@ function build() {
     for (let k = 0; k <= D; k++) {
       const w = WORLD[k], s = Math.pow(S, k), gnd = GY - CAMB, [rx0, ry0, rx1, ry1] = k ? (() => { const [a0, b0] = mapK(k, 0, 0), [a1, b1] = mapK(k, W, H); return [wx(a0), wy(b0), wx(a1), wy(b1)]; })() : [wx(-60), GY, wx(W + 60), wy(H)];
       const lit = CH.bd(k, 14), glow = CH.bd(k, 15); BD[lit] = mix(w.sky, w.hi, 0.45); BD[glow] = mix(w.sky, w.ch, 0.5);
-      const emit = (pieces, ch) => {
-        for (const q of BA.toObjects(pieces, { ch, lit, glow, z: k ? -3 : -5, zo0: 0 })) {
+      // v23 (his: "the point of the deco is that its moving in the dreams well, its just static now"): each row of a world's
+      // scenery drifts gently to and fro, the near rows more than the far ones (parallax), the clouds most; it stops while
+      // its world is frozen. A row is clipped AMP inside its window, so its drift never crosses the window's edge.
+      // Trees and hills get twice the kit's light / shade (his: "textureless blobs").
+      const emit = (pieces, ch, row = null, name = "") => {
+        const amp = row ? row.amp * s : 0, tk = /trees|hills/.test(name) ? 2.2 : 1;
+        for (const q of BA.toObjects(pieces, { ch, lit, glow, z: k ? -3 : -5, zo0: 0, tk })) {
           const [u, v] = k ? mapK(k, q.x, q.y) : [q.x, q.y], X = wx(u), Y = wy(v), p = q.props;
-          p[128] = r2(+p[128] * s); p[129] = r2(+p[129] * s); p[25] = String(k ? 20 * k + 2 : -80); p[57] = k ? G.frame + lg(k) + "." + G.win(k) : String(G.frame);
+          p[128] = r2(+p[128] * s); p[129] = r2(+p[129] * s); p[25] = String(k ? 20 * k + 2 : -80); p[57] = (k ? G.frame + lg(k) + "." + G.win(k) : String(G.frame)) + (row ? "." + row.g : "");
           const t = (q.rot || 0) * Math.PI / 180, hw = 15 * +p[128], hh = 15 * +p[129], ex = Math.abs(hw * Math.cos(t)) + Math.abs(hh * Math.sin(t)), ey = Math.abs(hw * Math.sin(t)) + Math.abs(hh * Math.cos(t));
           let x = X, y = Y;
           if (q.id === 211 && !(q.rot % 180)) {           // a plain bar: cut to the window
-            const a0 = Math.max(X - ex, rx0), a1 = Math.min(X + ex, rx1), b0 = Math.max(Y - ey, ry0), b1 = Math.min(Y + ey, ry1);
+            const a0 = Math.max(X - ex, rx0 + (k ? amp : 0)), a1 = Math.min(X + ex, rx1 - (k ? amp : 0)), b0 = Math.max(Y - ey, ry0), b1 = Math.min(Y + ey, ry1);
             if (a1 - a0 < 1 || b1 - b0 < 1) continue; x = (a0 + a1) / 2; y = (b0 + b1) / 2; p[128] = r2((a1 - a0) / 30); p[129] = r2((b1 - b0) / 30); }
-          else if (X - ex < rx0 || X + ex > rx1 || Y - ey < ry0 || Y + ey > ry1) continue;
+          else if (X - ex < rx0 + (k ? amp : 0) || X + ex > rx1 - (k ? amp : 0) || Y - ey < ry0 || Y + ey > ry1) continue;
           p[1] = String(q.id); p[2] = String(+x.toFixed(2)); p[3] = String(+y.toFixed(2)); if (q.rot) p[6] = r2(q.rot); if (q.flipX) p[4] = "1";
           objs.push({ id: q.id, x, y, rot: q.rot || 0, flipX: !!q.flipX, flipY: false, props: p });
         }
@@ -283,10 +289,25 @@ function build() {
         [[1.7, 0.05], [1.4, 0.1], [1.18, 0.18]].forEach(([m, f], j) => { const ch = CH.bd(k, 10 + j); BD[ch] = mix(w.sky, core, f); emit([disk(sn.r * m)], ch); });
         const cc = CH.bd(k, 13); BD[cc] = mix(w.sky, core, 0.55);
         emit([disk(sn.r * 1.05), disk(sn.r * 0.93, 0, 0, 0.1), disk(sn.r * 0.62, -0.14 * sn.r, 0.14 * sn.r, 0.2)], cc); };   // rim, body, lit cap (hsv lifts)
+      // v23: motes that live in each world -- embers rising in red, fireflies wandering in green, sparks drifting down in blue;
+      // each its own group: fades in, moves, fades out, comes back unseen, staggered (no two together); they hold while their
+      // world is frozen. Kept 70 units (x s) inside the window, so their path never leaves it.
+      { const n = 9, RM = rng(SEED + 40 + k), [mx0, my0] = k ? mapK(k, 0, 0) : [0, 0], [mx1, my1] = k ? mapK(k, W, H) : [W, H];
+        const path = [[0, 1], [1, 0.4], [0, -1]][k];
+        for (let i = 0; i < n; i++) { const g = G.mote(k, i), m = 70 * s, u = mx0 + m + RM() * (mx1 - mx0 - 2 * m), v = my0 + m + (0.25 + 0.6 * RM()) * (my1 - my0 - 2 * m);
+          const dx = (path[0] + (k === 1 ? RM() * 2 - 1 : 0)) * 45 * s, dy = (path[1] + (k === 1 ? RM() - 0.5 : 0)) * 45 * s, sz = (3 + 3 * RM()) * s;
+          for (const q of BA.toObjects(BA.E.speck(0, 0, sz, RM), { ch: lit, lit, glow, z: k ? -3 : -5, zo0: 0 })) { const p = q.props;
+            p[57] = (k ? G.frame + lg(k) + "." + G.win(k) : String(G.frame)) + "." + g; p[25] = String(k ? 20 * k + 7 : -70);
+            const X = wx(u + q.x), Y = wy(v + q.y); p[1] = String(q.id); p[2] = String(+X.toFixed(2)); p[3] = String(+Y.toFixed(2));
+            objs.push({ id: q.id, x: X, y: Y, rot: 0, flipX: false, flipY: false, props: p }); }
+          MOTES.push({ k, g, dx, dy, per: 3.5 + 2 * RM(), at: RM() }); } }
       PLANS[k].forEach(([row, f, opt, lift], i) => {
         const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, f * (1 - 0.3 * k));   // v21: quieter backdrop deeper in, so the play reads
         if (i === [3, 1, 2][k]) sun();                  // red: in front of the burnt city; green: behind all; blue: in front of the far skyline
-        emit(BA.ROWS[row](-60, W + 60, gnd + lift, opt, RB), ch);
+        // only the clouds drift (trees, hills, buildings sliding to and fro would read as the ground swaying)
+        const dr = row === "clouds" ? { name: row, g: G.drift(k, i), amp: 40, half: 7 } : null;
+        if (dr) DRIFT.push(Object.assign({ k }, dr));
+        emit(BA.ROWS[row](-60 - (dr ? dr.amp : 0), W + 60 + (dr ? dr.amp : 0), gnd + lift, opt, RB), ch, dr, row);
       });
     }
   }
@@ -405,6 +426,20 @@ function build() {
   for (let k = 0; k <= D; k++) { lock(X_LOCK, G.av(k), 58, 1, 660 + 60 * k); lock(X_LOCK, G.av(k), 59, Math.pow(S, k), 690 + 60 * k); }
   for (let k = 1; k <= D; k++) lock(X_LOCK, G.copy(k), 58, 1 - Math.pow(S, k), 1200 + 30 * k);
   for (let k = 0; k <= D; k++) for (const [p, q] of frozen(k)) lock(p, G.copy(k), 58, Math.pow(S, k), Y(), (q - p) / V1);   // a frozen world rides the camera
+  // v23: the scenery drifts (DRIFT, filled with the backdrops): a move to the other side every half period, the first one from
+  // the middle, none that would run into a frozen stretch; a world that unfreezes goes on from where it stopped
+  { const xEnd = pth[pth.length - 1].x, inFrozen = (k, a, b) => frozen(k).some(([p, q]) => b > p && a < q);
+    for (const d of DRIFT) { const step = d.half * V1, amp = d.amp * Math.pow(S, d.k); let pos = 0, dir = 1, x = X_LOCK + 20 + 37 * (d.g % 10);
+      while (x + step < xEnd) {
+        if (inFrozen(d.k, x, x + step)) { const f = frozen(d.k).find(([p, q]) => x + step > p && x < q); x = f[1] + 2; continue; }
+        const to = dir * amp; move(x, d.g, to - pos, 0, d.half, 1); pos = to; dir = -dir; x += step; } } }
+  // v23: the motes' lives: fade in 0.8 s, travel (dx, dy) over per, fade out the last 0.8 s, jump back unseen; never across a freeze
+  { const xEnd = pth[pth.length - 1].x, inFrozen = (k, a, b) => frozen(k).some(([p, q]) => b > p && a < q);
+    for (const m of MOTES) { alpha(X0, m.g, 0, 0); const step = (m.per + 0.6) * V1; let x = X_LOCK + 30 + m.at * step;
+      while (x + step < xEnd) {
+        if (inFrozen(m.k, x, x + step)) { const f = frozen(m.k).find(([p, q]) => x + step > p && x < q); x = f[1] + 2; continue; }
+        alpha(x, m.g, 1, 0.8); move(x, m.g, m.dx, m.dy, m.per, 0); alpha(x + (m.per - 0.8) * V1, m.g, 0, 0.8);
+        move(x + (m.per + 0.1) * V1, m.g, -m.dx, -m.dy, 0, 0); x += step; } } }
   // v16: GD's lock to the player's y does not follow a spider's teleport (v15 run: the blue avatar stood still through every
   // flip while it followed the ball and the cube). Each teleport's landing gets a hidden collision block (1816) at the spot
   // the player lands on; touching it spawns a move of that world's avatar by s^k of the teleport. Pressed a little early or

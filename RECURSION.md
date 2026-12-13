@@ -535,3 +535,11 @@ the screen off); his verdict "looks way worse with the teleport ... 1 million mi
 dive (green built at 0.6 inside the window, mini portal + zoom 1 -> 1.67) was proposed: "nah mini solution is bad".
 Back to the DRAWN dreams (v22b). Next, v23: the dreams' deco moves (parallax rows, drifting clouds) and stops when a
 world freezes; the drawn icon made closer to his real one. tools/realdream.js stays as the record of the teleport try.
+
+### v23 (2026-12-13 21:20): the dreams move
+His note on v22: "the point of the deco is that its moving in the dreams, its just static now". In each world the cloud
+row drifts to and fro (40 units x s^k, 7 s each way, clipped 40 inside its window); nine motes per world (embers rising
+in red, fireflies wandering in green, sparks falling in blue), each its own group, fading in, travelling, fading out,
+staggered; nothing moves while its world is frozen (moves and fades only in live stretches). Only clouds drift: trees /
+hills / buildings sliding would read as the ground swaying. Trees and hills get 2.2x the kit's light / shade (his
+"textureless blobs"). growpulse.js clean, channels clean.
