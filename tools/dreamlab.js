@@ -297,7 +297,7 @@ function build() {
     for (let j = 0; j <= D; j++) {
       const L = PAL[j], n = j < d ? d - j : 0;
       if (j <= open) {
-        if (j === 0) { colTo(x, 1000, dimN(L[0], n), secs); colTo(x, CH.gnd(0), dimN(L[1], n), secs); colTo(x, CH.deco, dimN(WHITE, n), secs, 0.9); }
+        if (j === 0) { colTo(x, 1000, dimN(L[0], n), secs); colTo(x, CH.gnd(0), dimN(L[1], n), secs); colTo(x, 1001, dimN(L[1], n), secs); colTo(x, 1009, dimN(L[1], n), secs); colTo(x, CH.deco, dimN(WHITE, n), secs, 0.9); }   // v13e: GD's own ground under ours in the same colour, so a culled piece at the screen's left edge shows nothing different (his flicker)
         else { colTo(x, CH.plate(j), dimN(L[0], n), secs); colTo(x, CH.gnd(j), dimN(L[1], n), secs); colTo(x, CH.border(j), dimN(L[2], n), secs); }
         colTo(x, CH.obj(j), dimN(L[1], n), secs); colTo(x, CH.dec(j), dimN(DEC[j], n), secs);
       } else [L[0], L[1], L[1], L[2], DEC[j]].forEach((c, i) => colTo(x, [CH.plate(j), CH.gnd(j), CH.obj(j), CH.border(j), CH.dec(j)][i], c, secs));   // v13: a closed dream keeps its own colours (GD ignores the opacity: WHITE flashed while it faded)
