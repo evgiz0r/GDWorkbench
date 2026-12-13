@@ -30,6 +30,7 @@ const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, ".."), OUT = path.resolve(ROOT, (process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : "levels/lab/gdlm_dream_lab.gdlvl")), NAME = "GDLM dream lab";
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
 const SONG = +arg("song", 644761);
+const OUT_FWD = +arg("outfwd", 0.5);   // v14b: how far forward a jump out carries you, in plain cube jumps
 const EVENTS = arg("events", "off") === "on";   // v13m (his 12-13: "remove the event in the last dream and that spooky in the start"): no start flash / shake, no gem + burst
 const S = +arg("s", 0.68), Z = +arg("zoom", 0.6), FZ = +arg("fz", 0), SEED = +arg("seed", 1);
 const D = 3;                                               // dreams deep
@@ -54,7 +55,9 @@ const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [25
 const CH = { real: 800, obj: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, border: k => 841 + k,
   av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, ghost: 880, eyes: 881, gem: 882, glow: 883, burst: 884, deco: 890, dec: k => 851 + k, markIn: 856, markOut: 857 };
 const DEC = [[75, 150, 225], [160, 80, 110], [35, 45, 110], [50, 5, 15]];   // v11.1: close to each sky, quiet   // each dream's own deco: between its sky and its blocks
-const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n, win: k => 90 + k, pc: k => 100 + k, used: k => 110 + k };   // used: a dream's jump-in ledge + mark, gone for good once you jumped in   // pc: a dream's blocks + marks (fade while it is frozen)
+const CLOCK = arg("clock", "on") !== "off";   // v14 (his pick 12-13 "A. Daydream clock" + "the clock on each of the previous dream ... it actually moves"): every dream has its own clock, it ticks while you are in that dream and stops when it freezes; deeper = later in the day and faster
+const CLK = { base: [540, 780, 1080, null], rate: [2, 4, 6, 8] };   // minutes of the day when each dream first shows (dream 3: set so it strikes midnight at the climax), minutes per second
+const G = { clkC: k => 130 + k, clkM: k => 140 + k, clkH: k => 150 + k, real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n, win: k => 90 + k, pc: k => 100 + k, used: k => 110 + k };   // used: a dream's jump-in ledge + mark, gone for good once you jumped in   // pc: a dream's blocks + marks (fade while it is frozen)
 // v11.2: how a frozen dream looks, one switch (--frozen dim | grey | dark), n = how many dreams deeper you are
 const CAMY = arg("camy", "nest");   // v13g probe: zooming in at the jump into dream 3, our y offset lifted the view 88, then GD's own cube camera pulled it back down 47 over 2 s (his "camera adjusting around 50%"). OPEN: "gd" = no y offset (GD owns y) cuts the deeper windows at the top in our render; fit GD's dead zone first
 const CHASER = arg("chaser", "off") !== "off";   // v13 (his 12-13: "i dont like the chasing. lets remove that for now")
@@ -182,10 +185,17 @@ function build() {
   const play = gameplay(), R0 = leapsOf(play), LP = R0.leaps, xAt = LP[0].xAt;
   const lin = LP.slice(0, D), lout = LP.slice(D);
   // per dream: frozen spans (real x), the view's pan delta(x) and the avatar's lead alpha(x), in dream units
-  const frozen = k => (k < D ? [[lin[k].xp, lout[D - 1 - k].xl]] : []).concat(k > 0 ? [[lout[D - k].xl, lout[D - k].xl + 1.5 * V1]] : []);   // v13l: the dream you jump OUT of runs on through the jump (its spikes pass under you), it freezes as you land
+  const frozen = k => (k < D ? [[lin[k].xp, lout[D - 1 - k].xl]] : []).concat(k > 0 ? [[lout[D - k].xp, lout[D - k].xl + 1.5 * V1]] : []);   // v14b (his: "freeze the background properly"): the dream you jump out of freezes at your press again
   const eOf = (k, x) => frozen(k).reduce((e, [p, q]) => e + Math.min(Math.max(x - p, 0), q - p), 0);
   const ALPHA = A_OUT * W - BACK, PANS = [], panSteps = 8;
-  const alphaOf = () => 0;                                 // v11: the avatar never leads its dream
+  // v14b (his 12-13: on the way out "the two gameplays start moving together ... the impact is a bit weaker"): no slide
+  // before a jump out. The dream you leave freezes at the press, you leap FORWARD over its spikes, and the dream around stays
+  // still until you land. So you land ahead of that dream's usual spot: from then on it is drawn shifted by AOUT[k] (dream
+  // units, a fixed offset, never a pan), so its play continues right under you.
+  const AOUT = []; { AOUT[D] = 0; for (let d = D; d >= 1; d--) { const L = lout[D - d], sd = Math.pow(S, d), s1 = Math.pow(S, d - 1),
+      u = k => PR + (BACK - PR) * Math.pow(S, k), from = u(d) + AOUT[d] * sd, air = (L.tl - L.tp) / TPS * V1;
+      AOUT[d - 1] = (from + s1 * air * OUT_FWD - u(d - 1)) / s1; } }
+  const alphaOf = (k, x) => (k < D && x >= lout[D - 1 - k].xl - 1 ? AOUT[k] : 0);
   for (let k = 0; k <= D && false; k++) {   // v11: no pans (his note: no forced movements)
     if (k < D) { const L = lout[D - 1 - k]; PANS.push({ k, x0: L.xl + 0.3 * V1, x1: L.xl + (0.3 + PAN_OUT) * V1, d: -ALPHA }); }
     if (k > 0) { const P = lout[D - k], back = k < D ? lout[D - k - 1] : null;
@@ -212,6 +222,26 @@ function build() {
     // v13h (v13g probe: one of the 297 x 2133 sky tiles, its centre 130 off the screen's left edge, blinked off as GD culled it
     // by its centre): a grid of small cells, so no cell shows more than ~50 units past its centre at any edge
     const bw = BARW; BARW_ = SKW; for (let j = 0; j < ny; j++) objs.push(...bar(x0, y0 + j * hh - (j ? 1 : 0), x1, y0 + (j + 1) * hh, 1000, String(G.frame), -100, "-5")); BARW_ = bw; }
+  // v14: the clocks. Dream k's sits in its own top-left margin (left of window k+1), in its own colours (face = its border,
+  // hands = its blocks), so it opens and closes with its window by colour. Hands turn about a centre dot (rotate 1346, key 71).
+  const clockSpans = [];
+  if (CLOCK) for (let k = 0; k <= D; k++) {
+    const s = Math.pow(S, k), R = 0.075 * H * s, [cu, cv] = mapK(k, 0.105 * W, 0.74 * H), cx = wx(cu), cy = wy(cv), gs = (k ? G.frame + lg(k) + "." + G.win(k) : String(G.frame)), z = 10 * k + 4;
+    const live = [], a0 = k ? OPEN[k - 1] * V1 : 0, a1 = k ? lout[D - k].xl : END * V1; let a = a0;
+    for (const [p, q] of frozen(k).filter(f => f[1] > a0 && f[0] < a1).sort((x, y) => x[0] - y[0])) { if (p > a) live.push([a, Math.min(p, a1)]); a = Math.max(a, q); }
+    if (a < a1) live.push([a, a1]);
+    let base = CLK.base[k]; if (base == null) { const toClimax = live.reduce((t, [p, q]) => t + Math.max(0, Math.min(q, CLIMAX * V1) - p), 0) / V1; base = 1440 - CLK.rate[k] * toClimax; }
+    const mA = (base % 60) * 6, hA = ((base / 60) % 12) * 30;
+    const put = (id, x, y, ch, zz, g, p) => objs.push(o(id, x, y, Object.assign({ 21: String(ch), 57: gs + (g ? "." + g : ""), 24: "-3", 25: String(zz) }, p)));
+    put(497, cx, cy, CH.gnd(k), z, null, { 32: r2(2 * R * 1.12 / 50) });         // rim
+    put(497, cx, cy, CH.border(k), z + 1, null, { 32: r2(2 * R / 50) });                   // face
+    for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6, rr = 0.82 * R, w = (i % 3 ? 0.06 : 0.1) * R, l = (i % 3 ? 0.12 : 0.2) * R;
+      put(211, cx + rr * Math.sin(t), cy + rr * Math.cos(t), CH.gnd(k), z + 2, null, { 128: r2(w / 30), 129: r2(l / 30), 6: String(i * 30) }); }
+    const hand = (len, wid, ang, g) => { const t = ang * Math.PI / 180; put(211, cx + len / 2 * Math.sin(t), cy + len / 2 * Math.cos(t), CH.gnd(k), z + 3, g, { 128: r2(wid / 30), 129: r2(len / 30), 6: r2(ang) }); };
+    hand(0.5 * R, 0.13 * R, hA, G.clkH(k)); hand(0.78 * R, 0.08 * R, mA, G.clkM(k));
+    put(497, cx, cy, CH.gnd(k), z + 4, G.clkC(k), { 32: r2(0.22 * R / 50 * 2) });          // centre dot (the pivot)
+    clockSpans.push({ k, live, base });
+  }
   const RP = rng(SEED + 3), PF = puffs(0, 0, W, H, RP);
   for (let k = 1; k <= D; k++) {                           // window k: plate, ground, cloud border
     const s = Math.pow(S, k), [x0, y0] = mapK(k, 0, 0), [x1, y1] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = G.frame + lg(k) + "." + G.win(k);
@@ -251,7 +281,7 @@ function build() {
   const RS = rng(SEED + 11);
   for (let k = 0; k <= D; k++) {
     const t0 = k ? OPEN[k - 1] - 1 : 0, t1 = k ? OUTP[D - k] + 2 : END + 2;
-    for (const sc of sceneOf(k, t0 * V1, t1 * V1 + W, RS)) shown.push({ k, X: sc.x - eOf(k, sc.x), y: sc.y, deco: true, hw: sc.hw,
+    for (const sc of sceneOf(k, t0 * V1, t1 * V1 + W, RS)) shown.push({ k, X: sc.x - eOf(k, sc.x) + alphaOf(k, sc.x), y: sc.y, deco: true, hw: sc.hw,
       parts: sc.parts.map(([id, dx, dy, z, p]) => [id, dx, dy, z, Object.assign({ 21: String(CH.dec(k)), 24: "-3", 25: String(k ? 10 * k + 3 : -12) }, p)]) });
   }
   // v11.2, by design: one emit per object. Every object's size is read as GD reads it (128 / 129 replace 32), its clip
@@ -303,7 +333,7 @@ function build() {
     for (let j = 0; j <= D; j++) {
       const L = PAL[j], n = j < d ? d - j : 0;
       if (j <= open) {
-        if (j === 0) { colTo(x, 1000, dimN(L[0], n), secs); colTo(x, CH.gnd(0), dimN(L[1], n), secs); colTo(x, 1001, dimN(L[1], n), secs); colTo(x, 1009, dimN(L[1], n), secs); colTo(x, CH.deco, dimN(WHITE, n), secs, 0.9); }   // v13e: GD's own ground under ours in the same colour, so a culled piece at the screen's left edge shows nothing different (his flicker)
+        if (j === 0) { colTo(x, 1000, dimN(L[0], n), secs); colTo(x, CH.gnd(0), dimN(L[1], n), secs); colTo(x, 1001, dimN(L[1], n), secs); colTo(x, 1009, dimN(L[1], n), secs); colTo(x, CH.deco, dimN(WHITE, n), secs, 0.9); colTo(x, CH.border(0), dimN(L[2], n), secs); }   // v13e: GD's own ground under ours in the same colour, so a culled piece at the screen's left edge shows nothing different (his flicker)
         else { colTo(x, CH.plate(j), dimN(L[0], n), secs); colTo(x, CH.gnd(j), dimN(L[1], n), secs); colTo(x, CH.border(j), dimN(L[2], n), secs); }
         colTo(x, CH.obj(j), dimN(L[1], n), secs); colTo(x, CH.dec(j), dimN(DEC[j], n), secs);
       } else {
@@ -316,6 +346,11 @@ function build() {
       if (j >= 1 && j > open) alpha(x + (secs ? secs * V1 + 2 : 0), G.win(j), 0, 0);
     }
   };
+  for (const { k, live } of clockSpans) for (const [p, q] of live) {            // the hands turn while the dream is live
+    const n = Math.max(1, Math.ceil((q - p) / V1 / 1.5)), d = (q - p) / n, secs = d / V1;
+    for (let i = 0; i < n; i++) { const x = p + i * d;
+      trig.push(o(1346, x, Y(), { 51: String(G.clkM(k)), 71: String(G.clkC(k)), 68: r2(CLK.rate[k] * secs * 6), 10: r2(secs), 30: "0" }));
+      trig.push(o(1346, x, Y(), { 51: String(G.clkH(k)), 71: String(G.clkC(k)), 68: r2(CLK.rate[k] * secs * 0.5), 10: r2(secs), 30: "0" })); } }
   const avShow = (x, k, op, secs = 0) => { alpha(x, G.av(k), op, secs); colTo(x, CH.av(k), LIME, secs, op); colTo(x, CH.avO(k), BLACK, secs, op); colTo(x, CH.avI(k), CYAN, secs, op); };
   cam(X0, [0, 0], 1, 0);
   trig.push(o(2899, X0, 630, { 161: "1", 195: "1", 532: "1" }));
@@ -421,20 +456,15 @@ function build() {
   // the jumps out (v11): from where you play, YOUR press off the ledge drops you straight down into the dream around, which goes
   // on from where it froze (its blocks fade back in); the window you left closes behind you
   lout.forEach((L, i) => {
-    const d = L.from, target = SPOT[d - 1].slice();
+    const d = L.from, target = [SPOT[d - 1][0] + AOUT[d - 1] * Math.pow(S, d - 1), SPOT[d - 1][1]];
     // v13 (his: "move the window slowly to the left, and then jump properly to the next, without the jump back"): before your
     // press the whole dream (window, play, you) drifts left until the spot in the dream around is one plain jump ahead
-    { const dxJ = AIR * V1, ds = Math.pow(S, d - 1) - Math.pow(S, d), dl = Math.min(dxJ + (PR - BACK) * ds, PR * ds - 0.05 * W * Math.pow(S, d - 1)),   // v13b (his: "the window shouldnt get out of the previous dream window"): capped inside it
-         x0s = L.xp - (SLIDE_OUT + 0.5) * V1;
-      for (let j = 0; j < 8; j++) { move(x0s + j * SLIDE_OUT / 8 * V1, G.layer(d), -dl * (smooth((j + 1) / 8) - smooth(j / 8)), 0, SLIDE_OUT / 8);
-        cam(x0s + j * SLIDE_OUT / 8 * V1, camAt(PR, FK(d)), FK(d), SLIDE_OUT / 8, 0, CAMSIGN * dl * smooth((j + 1) / 8)); }
-      camSh = CAMSIGN * dl;
-      avPos[d][0] -= dl; }
+    // v14b: no slide before the jump out (it made both plays move together)
     // v12b (his note): the dream below stays frozen until YOUR press; only then it wakes (blocks back, frame flash)
-    alpha(L.xp + 0.05 * V1, G.pc(d - 1), 1, 0.35);
     if (d - 1) colTo(L.xp, CH.border(d - 1), PAL[d - 1][2], 0.4);   // v13: no white flash
     if (d < D) alpha(L.xp - 0.3 * V1, G.ghost(d), 0, 0.6);
     const xl = leap(L, target, camAt(PR, FK(d)), FK(d), camAt(PR, FK(d - 1)), FK(d - 1));
+    alpha(xl - 0.08 * V1, G.pc(d - 1), 1, 0.25);   // v14b: the dream around wakes as you land, not at the press
     alpha(xl + 0.2 * V1, G.ghost(d - 1), 0, 2.2); move(xl + 0.2 * V1, G.ghost(d - 1), -0.5 * W * Math.pow(S, d - 1), 0, 2.2, 2);   // v12: going home, the light drives the dark back
     layers(L.xp + 0.1 * V1, d - 1, d, 0.4);
     layers(xl + 0.25 * V1, d - 1, d - 1, 0.6);
@@ -447,7 +477,9 @@ function build() {
       const air = (tl - e.tick) / TPS; if (air < 0.1 || air > 1.5) continue;
       const k = liveAt(e.tick); trig.push(o(1346, pth[e.tick].x, Y(), { 51: String(G.av(k)), 71: String(G.av(k)), 68: "180", 10: r2(air), 30: "0" })); } }
   // home: once the original's view has slid back, the avatar is exactly where you are, and you are yourself again
-  { const xs = lout[D - 1].xl + 0.4 * V1; trig.push(o(1613, xs, 600)); avShow(xs, 0, 0); }
+  // v14b: when the last jump out lands forward (AOUT[0] > 0) the original is drawn shifted too, so avatar 0 stays to the end;
+  // swapping to the real player would snap you back by AOUT[0]. Only with no forward landing is the swap seamless.
+  if (Math.abs(AOUT[0]) < 1) { const xs = lout[D - 1].xl + 0.4 * V1; trig.push(o(1613, xs, 600)); avShow(xs, 0, 0); }
   objs.push(o(1, LEN + 600, -300));
   objs.push(...trig);
   const level = writeLevel(objs, HDR);

@@ -126,6 +126,18 @@ v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades ou
 patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
 monster, fxvs station matching (stations lack `sim`).
 
+## Lab v14b (clocks + a real freeze on the way out)
+
+His pick on the story card: A, the daydream clock. Each dream has a clock (rim, face, 12 ticks, hands) in its top left,
+ticking by rotate triggers (1346) only while that dream is live: 9:00 outside, later in the day each dream deeper, the deepest
+strikes midnight at the climax; a frozen dream's clock stops with it (`--clock off` = none). Groups 130+k / 140+k / 150+k.
+His note on the way out: "the two gameplays start moving together". v14b: the dream you leave freezes AT THE PRESS (frozen()
+gets [xp, xl + 1.5 s]); no slide-left before a jump out; the dream around stays still until you land, then plays on from where
+you land -- forward over the spikes by `--outfwd` (0.5 of the air time, default). The drawn world of each outer dream is shifted by
+AOUT[k] (computed deepest -> outer so each landing spot is exactly where the leap ends), so nothing snaps after landing. Because
+dream 0 is drawn shifted too, avatar 0 stays to the end (no swap to the real player, which would snap back by AOUT[0]); the
+home spot ends ~0.68 W from the left (less room ahead than before). Frames /mnt/project-files/recursion/dream_v14b.png.
+
 ## Lab v13m (12-13)
 
 - No events (his: "remove the event in the last dream and that spooky in the start"): no dark flash + shake at 4 s, no gem +
