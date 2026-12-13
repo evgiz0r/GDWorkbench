@@ -1,4 +1,4 @@
-// node tools/areafx.js <level.gdlvl> [--spec s.json] [--out f] [--styles rise,swell,drop,lean] [--max 600]
+// node tools/areafx.js <level.gdlvl> [--spec s.json] [--out f] [--styles rise,drop,lean] [--max 300]
 //    | census <level.gdlvl | official_NN.json ...>
 //
 // Area effects: background deco that reacts to the player as it comes near (GD 2.2's area move 3006 / area scale 3008).
@@ -11,16 +11,18 @@
 //       the play's x range, not in the first 2 s or the signature's last 5 s), cuts it into pieces (deco within 12 units of
 //       each other), keeps pieces at most MAXW wide (an area move offsets each object by its OWN distance, so a wide piece
 //       would shear), and gives each spec.structures section one style:
-//         rise   pieces ahead sit 3 blocks low and rise into place as the player comes (3006 inbound, x distance, P1)
+//         rise   pieces ahead sit 1.5 blocks low and rise into place as the player comes (3006 inbound, x distance, P1)
 //         drop   the same from above
-//         swell  pieces swell to 1.3x round the player and settle back (3008, radial, P1)
-//         lean   pieces ahead lean 2 blocks back toward the player and settle (3006 inbound, x move)
+//         swell  pieces swell to 1.3x round the player and settle back (3008, radial, P1) -- ONLY when asked by name
+//         lean   pieces ahead lean 1 block back toward the player and settle (3006 inbound, x move)
 //       one group per section style, one trigger at the section's start (key 538 -1 = player 1, 262 direction, 222
 //       length, 276 inbound, 248 / 249 out ease, 10 = 0.5 s fade in as Dash's own area triggers). A later section's
 //       trigger never touches an earlier group, so effects simply carry on.
-//   apply(level, events, spec) -> notes   what make.js runs in the deco stage (spec.areafx: false = off; on for dressed
-//       levels, spec.structures). Lag: GD re-applies an area effect to every object of its group each frame, so the
-//       level total is capped (MAX objects, default 600) and levelbudget.js counts it ("area objects").
+//   apply(level, events, spec) -> notes   what make.js runs in the deco stage, ONLY for a level that opts in (spec.areafx:
+//       true | {styles, max}; the coordinator 2026-12-13: subtle, off by default). Pieces are small details (<= 45 units, <= 6
+//       objects) that each move by their own distance, so they come in staggered, never as one big block; rise / drop 1.5
+//       blocks, lean 1 block. Lag: GD re-applies an area effect to every object of its group each frame, so the
+//       level total is capped (MAX objects, default 300) and levelbudget.js counts it ("area objects").
 //   census(levels) -> per id 3006-3024 the count and keys used (verify keys against real levels; Dash 2.2 uses 3006 with
 //       538 -1, 262, 276, 222, 282, 283 and 3010 tint with 260 / 265).
 //
@@ -29,8 +31,10 @@
 "use strict";
 const K = require("./scenekit.js");
 
-const MAXW = 75, NEAR = 60, GAP = 12, MAX = 600;
-const STYLES = ["rise", "swell", "drop", "lean"];
+const MAXW = 45, MAXN = 6, NEAR = 60, GAP = 12, MAX = 300, LIFT = 45, LEAN = 30;
+// swell (3008) only when a level asks for it by name: Evgeni 2026-12-13, "when i say pulsing i mean that object scale up and
+// down" -- objects scaling up and down, many at once, read as crude. Default = small pieces moving, each by its own distance.
+const STYLES = ["rise", "drop", "lean"];
 const PLAY = new Set(["solid", "hazard", "orb", "pad", "portal", "gravity", "speed", "special", "slope"]);
 
 function groupsOf(o) { const g = o.props && o.props["57"]; return g ? String(g).split(".").filter(Boolean).map(Number) : []; }
@@ -63,7 +67,7 @@ function plan(GD, level, spec = {}, o = {}) {
   const speed = 311.6;   // 1x units a second: the start / end margins in x only (the level's own speeds vary)
   const lo = x0 + 2 * speed, hi = x1 - 5 * speed;
   const cand = objs.filter(q => kind(q.id) === "decoration" && !groupsOf(q).length && q.x > lo && q.x < hi && !nearPlay(q));
-  const ps = pieces(cand).filter(p => { const a = Math.min(...p.map(q => q.x)), b = Math.max(...p.map(q => q.x)); return b - a <= (o.maxw || MAXW); });
+  const ps = pieces(cand).filter(p => { const a = Math.min(...p.map(q => q.x)), b = Math.max(...p.map(q => q.x)); return b - a <= (o.maxw || MAXW) && p.length <= (o.maxn || MAXN); });
   const secs = ((spec.structures && spec.structures.sections) || [{ from: 0 }]).map(s => s.from * 30).sort((a, b) => a - b);
   const styles = o.styles || STYLES, max = o.max || MAX, next = freeGroup(objs, o.group0);
   // even share of the budget along the level: pieces taken in x order, every k-th, until the cap
@@ -77,8 +81,8 @@ function plan(GD, level, spec = {}, o = {}) {
     const style = styles[k % styles.length], g = next(), sx = Math.max(secs[k], lo) - 30;
     for (const p of list) for (const q of p) { q.props = Object.assign({}, q.props, { 57: String(g) }); }
     const base = { 51: String(g), 538: "-1", 10: "0.5", 248: "2", 249: "2" };
-    if (style === "rise" || style === "drop") out.push(K.trig(3006, sx, Object.assign(base, { 262: "1", 222: "420", 276: "1", 241: "1", 239: style === "rise" ? "-90" : "90", 282: "0.15" })));
-    else if (style === "lean") out.push(K.trig(3006, sx, Object.assign(base, { 262: "1", 222: "360", 276: "1", 241: "1", 237: "60", 282: "0.2" })));
+    if (style === "rise" || style === "drop") out.push(K.trig(3006, sx, Object.assign(base, { 262: "1", 222: "420", 276: "1", 241: "1", 239: String(style === "rise" ? -LIFT : LIFT), 282: "0.15" })));
+    else if (style === "lean") out.push(K.trig(3006, sx, Object.assign(base, { 262: "1", 222: "360", 276: "1", 241: "1", 237: String(LEAN), 282: "0.2" })));
     else out.push(K.trig(3008, sx, Object.assign(base, { 262: "0", 222: "150", 233: "1.3", 235: "1.3" })));
     const n = list.reduce((a, p) => a + p.length, 0);
     groups.push({ section: k, style, group: g, pieces: list.length, objects: n });
@@ -88,7 +92,7 @@ function plan(GD, level, spec = {}, o = {}) {
 }
 
 function apply(level, events, spec = {}) {
-  if (spec.areafx === false || (!spec.structures && !spec.areafx)) return [];
+  if (!spec.areafx) return [];   // opt-in per level (spec / brief "areafx": true | {styles, max}); off by default
   const GD = require("./io.js").GD;
   const o = typeof spec.areafx === "object" ? spec.areafx : {};
   try { const r = plan(GD, level, spec, o); level.objects.push(...r.objs); return r.notes; }
