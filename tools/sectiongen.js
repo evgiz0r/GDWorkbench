@@ -3648,7 +3648,7 @@ function dipAt(presses, p, d) { const q = presses.map(x => x.slice()).sort((a, b
 // stretch with no input gets a side switch and back (dipAt), forced by a spike where riding on takes the ship (forceInput).
 // Each kept only if the plan clears with it and dies without it. r.busyFill = how many were added
 const SHIP_PPS = { easy: 0.65, normal: 0.9, hard: 1.17, harder: 1.37, insane: 1.56, extreme: 1.82 };
-function shipBusy(key, r, LC2, tier, sp) {
+function shipBusy(key, r, LC2, tier, sp, exit) {
   const W = r.map[0].length, secs = W / (COLS_PER_SEC * sp), name = Object.keys(TIERS).reduce((a, k) => TIERS[k] <= tier + 1e-9 ? k : a, "easy"), want = SHIP_PPS[name] * secs;
   let added = 0; const tried = new Set();
   for (let it = 0; it < 12 && r.presses.length < want; it++) {
@@ -3657,7 +3657,8 @@ function shipBusy(key, r, LC2, tier, sp) {
     if (!gaps.length) break; gaps.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0])); const [g0, g1] = gaps[0]; tried.add(g0.toFixed(2));
     let done = false;
     for (const f of [0.35, 0.5, 0.25, 0.65]) { const p = +(g0 + f * (g1 - g0)).toFixed(2); if (p < 3 || p > W - 3) continue;
-      for (const d of [2.5, 3.5, 1.8].map(x => x * sp)) { const pr2 = dipAt(r.presses, p, +d.toFixed(2)); if (!pr2) continue;
+      for (const d of [2.5, 3.5, 1.8].map(x => x * sp)) { if (exit != null && p + d > W - 9) continue;   // a door out asked: no dip in the last 9 columns (one there threw the ship 6 rows off its door, 2026-12-13)
+        const pr2 = dipAt(r.presses, p, +d.toFixed(2)); if (!pr2) continue;
         // held there: the dip's second half (pressed again at p + d) must be forced too -- released at p and never pressed again dies
         const held = r.presses.some(x => x[0] <= p && p < x[1]), half = held ? pr2.filter(x => !(x[0] > p && x[0] <= p + d + 1e-6)) : null;
         const fz = forceInput(key, r, LC2, pr2, p, { tries: 3, alts: half ? [half] : [] });
@@ -3854,7 +3855,20 @@ function closeLandings(key, r, LC) {
       const m = r.map.slice(); m[H - 1 - rr] = m[H - 1 - rr].slice(0, col) + ch + m[H - 1 - rr].slice(col + 1);
       if (ok(m)) { r.map = m; n++; break; } } }
   if (n) r.landsClosed = n; return n; }
-function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
+// THE DOOR OUT, CLOSED LOOP (Evgeni 2026-12-13: "just fix those joins before anything ... no patches. any generator bug we
+// regenerate"): a flying piece asked for an exit row is checked where its finished path really leaves (after every pass that
+// adds clicks or hazards), and made again aimed off by the miss (same seed, 0.7 of the miss, up to 3 more times); the closest
+// one is kept and carries exitMiss (rows). GDLM 113 v15: the ufo left at row 1 asked for 4, the ship at 0 asked for 5.
+const DOOR_TYPES = new Set(["fly", "shipmoves", "smoothship", "flappy", "wave", "my-mwz1s7po"]);
+function make(key, opts = {}) {
+  if (opts.exit != null && !opts._doorLoop && DOOR_TYPES.has(key)) { let best = null, ask = +opts.exit;
+    for (let k = 0; k < 4; k++) { const z = make(key, Object.assign({}, opts, { exit: ask, _doorLoop: true })); if (!z) { if (!best) return z; break; }
+      const W = z.map && z.map[0] ? z.map[0].length : 0, end = (z.path || []).filter(q => q[0] <= W).pop(), miss = end ? end[1] - opts.exit : null;
+      if (miss == null) return best || z;
+      if (!best || Math.abs(miss) < Math.abs(best.exitMiss)) { best = z; best.exitMiss = +miss.toFixed(2); }
+      if (Math.abs(miss) <= 0.75) break; ask = ask - 0.7 * miss; }
+    return best; }
+  const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
   const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "exit", "paceMul", "roomAdd", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
   if (opts.design && typeof opts.design === "object") o.design = opts.design;   // the section designer's knobs (tools/stepgen.js)
@@ -4210,11 +4224,16 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     if (W - lastIn > 0.5 * COLS_PER_SEC * sp) for (const back of [3, 3.8, 2.4, 4.6]) { const p = +(W - back * sp).toFixed(2); if (p - lastIn < 2.2 * sp) continue;
       const pr2 = hold ? toggleFrom(r.presses, p, W) : r.presses.concat([robot ? [p, +(p + 0.9 * sp).toFixed(2)] : p]); if (!pr2) continue;
       // (the stair path's lattice holds saws in the air already: one more there reads as its own)
-      const f = forceInput(key, r, LC2, pr2, p, { air: FLYING_MODES.has(r.mode) || key === "my-mwz1637w" }); if (f) { r.map = f.map; r.presses = f.presses; if (f.path && f.path.length) r.path = f.path; r.tailFill = p; break; } } }
+      const f = forceInput(key, r, LC2, pr2, p, { air: FLYING_MODES.has(r.mode) || key === "my-mwz1637w" });
+      // a door out asked (typebuild's strict doors): the fill may not take the piece off it (a ship's last toggle 3 columns from
+      // the edge left it up to 6 rows off its door, 2026-12-13); kept only when it ends no further from the door than before
+      if (f && o.exit != null && FLYING_MODES.has(r.mode)) { const er = pp => { const q = (pp || []).filter(z => z[0] <= W).pop(); return q ? Math.abs(q[1] - o.exit) : 99; };
+        if (er(f.path) > Math.max(0.75, er(r.path) + 0.25)) continue; }
+      if (f) { r.map = f.map; r.presses = f.presses; if (f.path && f.path.length) r.path = f.path; r.tailFill = p; break; } } }
   if (r.map && LC && r.presses && r.presses.length && r.planOk && LAND_CLOSE.has(key) && !r.dual && opts.closeLandings !== false) closeLandings(key, r, LC);
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FORCE_ALL.has(r.mode) && !r.dual && opts.forceAll !== false) forceAll(key, r, LC2);
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.mode === "ship" && !r.dual && Array.isArray(r.presses[0]) && opts.busyFill !== false)
-    shipBusy(key, r, LC2, o.tier0 ?? TIERS.normal, +o.speed || 1);
+    shipBusy(key, r, LC2, o.tier0 ?? TIERS.normal, +o.speed || 1, o.exit);
   // (after the busy fill: its extra presses open slides of their own)
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FLYING_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft)
     closeSlides(key, r, LC2, typeof opts.tier === "string" ? opts.tier : null);
