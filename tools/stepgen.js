@@ -315,7 +315,7 @@ function stepcube(o) {
   function attempt(a, p, rep) {
     // an orb / dash click is hit in the air on something that passes by: its floor is 0.6 x the ground press's (a ball orb at
     // harder could not keep the full +-62 ms and orbs vanished from the ball, 2026-12-09)
-    const DL = (/^j|orb|dash/.test(a) ? 0.6 : 1) * delta();
+    const DL = (/^j|orb|dash/.test(a) || ((M === "ball" || M === "spider") && /flip|green/.test(a)) ? 0.6 : 1) * delta();   // a walk-off blue / green orb is an orb too (ball / spider: none placed with the step window)
     const n0 = presses.slice(), u = ud, keep = (q) => q, ST0 = EASED ? 0 : steer(), TL = (st => st > 0 ? tightL(/^j|orb|dash/.test(a)) : st < 0 ? null : R.chance(tightShare()) ? tightL(/^j|orb|dash/.test(a)) : null)(ST0);
     // TWO-SIDED when the piece is under its target (steer > 0) from harder up, cube / robot spike jumps: moved by +-TL it must die
     // BOTH ways (2026-12-10: "one side" let a jump with a 250 ms window through as tight -- the press near one edge, the other
@@ -329,7 +329,8 @@ function stepcube(o) {
       const map = render(ex, Math.ceil(upto) + 1), res = run(map, pr); if (!alive(res, upto)) return why("dies at " + res.dieCol + "," + res.dieRow + " " + res.why);
       const L = landed(res, lx, hl, uN); if (L == null) return why("no landing on " + hl + " path " + JSON.stringify(after(res, lx - 2, uN).filter((_, i) => i % 6 === 0).slice(0, 12)));
       const FW = i => pr.followers && pr.followers.has(i + 1) && i + 1 < pr.length;   // the next press follows this one (a jump out of its landing): moved with it
-      const mv = (q0, dl, rel) => Array.isArray(q0) ? (rel ? [q0[0], +Math.max(q0[0] + 0.2, q0[1] + dl).toFixed(3)] : [+(q0[0] + dl).toFixed(3), +(q0[1] + dl).toFixed(3)]) : +(q0 + dl).toFixed(3);
+      const BUF = (M === "ball" || M === "spider") && /orb|flip|green/.test(a) && DS.orbBuffer !== false;   // ball / spider orbs: an early press is held into the orb (GD buffers a held click), as a player does
+      const mv = (q0, dl, rel) => !Array.isArray(q0) && BUF && dl < 0 && !rel ? [+(q0 + dl).toFixed(3), +(q0 + 0.01).toFixed(3)] : Array.isArray(q0) ? (rel ? [q0[0], +Math.max(q0[0] + 0.2, q0[1] + dl).toFixed(3)] : [+(q0[0] + dl).toFixed(3), +(q0[1] + dl).toFixed(3)]) : +(q0 + dl).toFixed(3);
       for (let i = n0.length; i < pr.length; i++) for (const [dl, rel] of [[-DL, 0], [DL, 0]].concat(Array.isArray(pr[i]) ? [[-DL * 0.6, 1], [DL * 0.6, 1]] : [])) { const q = pr.slice(); q[i] = mv(q[i], dl, rel); if (!rel && FW(i)) q[i + 1] = mv(q[i + 1], dl, 0);
         if (i + 1 < q.length && pe(q[i]) >= ps(q[i + 1]) - 0.3) return null; const r2 = run(map, q); if (!alive(r2, upto) || landed(r2, lx, hl, uN) == null) return why((rel ? "release " : "window ") + dl + " i" + i + " " + JSON.stringify(q.slice(n0.length)) + " die " + r2.dieCol + "," + r2.dieRow + " " + r2.why); }
       // tight: the press moved by +-TL must fail on one side at least (the window is the tier's, not wide open)
@@ -467,6 +468,7 @@ function stepcube(o) {
       // same height of the floor"): the cube 1.2+ rows off the floor it left (and, below, off the one it lands on)
       if (Math.abs(loc(at[1], u) - (h + 1)) < AIR) return null;
       const it = [[oc, orr, ch]], pr = two ? n0.concat([p1, +p2.toFixed(3)]) : n0.concat([p1]);
+      if (two && (M === "ball" || M === "spider") && DS.orbBuffer !== false) pr.followers = new Set([pr.length - 1]);   // the orb click follows the swipe: a player times it on the orb, not on the swipe's clock
       // the arc after the orb with nothing to land on: the candidate heights and where the arc comes down to each
       const fly = run(render({ pillars: base.pillars, items: it }, e), pr), path = after(fly, p2, uN); if (path.length < 4) return null;
       let top = -1e9, ti = 0; path.forEach((q, i) => { if (q[1] > top) { top = q[1]; ti = i; } });

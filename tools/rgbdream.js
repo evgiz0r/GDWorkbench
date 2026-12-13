@@ -30,7 +30,7 @@ const ROOT = path.join(__dirname, "..");
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
 const OUT = path.resolve(ROOT, arg("out", "levels/lab/gdlm_rgb_dream.gdlvl")), NAME = "GDLM RGB dream";
 const SONG = +arg("song", 644761), BPM = 156.016, OFFSET = +arg("songstart", 15), BEAT0 = 0.2129 - OFFSET;   // v18: the level starts OFFSET s into the song (GD kA13); BEAT0 in level time          // Ichor (Xtrullor, CC BY-SA): viewer/song_grids.js
-const SEED = +arg("seed", 1), TIER = arg("tier", "normal");
+const ORB_TRIES = +arg("orbtries", 6), SEED = +arg("seed", 1), TIER = arg("tier", "normal");
 const S = +arg("s", 0.68), Z = +arg("zoom", 0.6), D = 2;
 const OPEN_S = +arg("open", 1.1), FADE_S = +arg("fade", 0.5), SLIDE_S = +arg("slide", 3.0);
 const V1 = 311.58, TPS = 240, PER = 60 / BPM;
@@ -49,7 +49,7 @@ const WORLD = [
   { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [210, 225, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, spk: k => 831 + k, cb: k => 841 + k, cs: k => 844 + k, chl: k => 847 + k,
-  dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 10 * k + i, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, cloud: (i, t) => 760 + 3 * i + t };
+  dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, cloud: (i, t) => 760 + 3 * i + t };
 const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => 200 + n };
 { const seen = new Map(), all = [["real", G.real], ["frame", G.frame]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
   for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
@@ -57,7 +57,7 @@ const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 *
 const MODES = ["cube", "ball", "spider"];
 const BD = {};   // backdrop channels -> colour (filled by backdrop())
 const ch3 = k => [CH.plate(k), CH.gnd(k), CH.fill(k), CH.tile(k), CH.spk(k), CH.cb(k), CH.cs(k), CH.chl(k), CH.dec(k), CH.edge(k, 0), CH.edge(k, 1), CH.edge(k, 2), CH.edge(k, 3), CH.motif(k)]
-  .concat(Object.keys(BD).map(Number).filter(c => c >= CH.bd(k, 0) && c < CH.bd(k, 10)));
+  .concat(Object.keys(BD).map(Number).filter(c => c >= CH.bd(k, 0) && c < CH.bd(k, 16)));
 const colOf = (k, ch) => { const w = WORLD[k]; return ({ [CH.plate(k)]: w.sky, [CH.gnd(k)]: w.gnd, [CH.fill(k)]: w.fill, [CH.spk(k)]: w.spk, [CH.cb(k)]: w.cb, [CH.cs(k)]: w.cs,
   [CH.chl(k)]: w.ch, [CH.dec(k)]: w.dec, [CH.tile(k)]: w.fill.map((v, i) => Math.round(v + (w.lo[i] - v) * 0.22)), [CH.motif(k)]: w.fill.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.42)) })[ch] || BD[ch] || w.lo; };
 // a frozen world: a faded photo, paler and greyer each world deeper you are (the dream lab's "wash")
@@ -80,9 +80,9 @@ function leapZ(deps, lead = 12) { const LEAP_W = lead + 12, LEAP_SP = lead, rows
 // each piece asks the click-by-click generator for its own mix (design.counts: exactly n of each -- yellow / blue / green orbs,
 // dash orbs, gravity portals, orb chains), so every section has its mechanics whatever the tier
 const PLAN = [["stepcube", 62, 0, { jorb: 2, dash: 1, portal: 1 }], ["leap", 12, 0],
-  ["stepball", 105, 1, { jorb: 1, flip: 1, green: 1 }], ["stepcube", 100, 1, { dash: 2, jflip: 1, jorb: 1 }], ["leap", 12, 1],
-  ["stepspider", 105, 2, { orb: 2, flip: 1 }], ["leap", 12, 2],
-  ["stepball", 100, 1, { jorb: 2, green: 1 }], ["leap", 12, 1],
+  ["stepball", 105, 1, { jorb: 2, flip: 1, jgreen: 1 }], ["stepcube", 100, 1, { dash: 2, jflip: 1, jorb: 1 }], ["leap", 12, 1],
+  ["stepspider", 105, 2, { flip: 2, green: 1, orb: 1 }], ["leap", 12, 2],
+  ["stepball", 100, 1, { jorb: 2, jflip: 1, flip: 1 }], ["leap", 12, 1],
   ["stepcube", 90, 0, { dash: 1, chain: 1, jorb: 1 }]];
 // v17 SYNC (Evgeni: "i want the jumps into the dream to be with some song transition. the jumps out could be softer syncs";
 // "we could extend/regenerate a section if needed"): each LANDING on a moment of Ichor (measured on the laptop, tools/impacts.js:
@@ -102,17 +102,26 @@ function gameplay() {
   const pieces = () => { const zs = [flatZ(14, deps)], world = [0];
   PLAN.forEach(([type, cols, k, counts], i) => {
     if (type === "leap") { zs.push(leapZ(deps, cols)); world.push(k); return; }
-    const sd = SEED + i + 100 * (bump[i + 1] || 0), ck = counts ? "_" + Object.entries(counts).map(e => e.join("")).join("") : "", f = path.join(cdir, `${type}_${TIER}_${cols}_${sd}${ck}.json`);
-    let z = !a.includes("--fresh") && fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null;
-    if (!z) { const t = Date.now(); z = SG.make(type, Object.assign({ tier: TIER, seed: sd, cols, speed: 1 }, counts ? { design: { counts } } : {})); fs.writeFileSync(f, JSON.stringify(z));
-      console.log(`  ${type} ${cols} cols seed ${sd}: made in ${((Date.now() - t) / 1000).toFixed(1)} s`); }
+    const sd0 = SEED + i + 100 * (bump[i + 1] || 0), ck = counts ? "_" + Object.entries(counts).map(e => e.join("")).join("") : "";
+    const one = sd => { const f = path.join(cdir, `${type}_${TIER}_${cols}_${sd}${ck}.json`);
+      let z = !a.includes("--fresh") && fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null;
+      if (!z) { const t = Date.now(); z = SG.make(type, Object.assign({ tier: TIER, seed: sd, cols, speed: 1 }, counts ? { design: { counts } } : {})); fs.writeFileSync(f, JSON.stringify(z));
+        console.log(`  ${type} ${cols} cols seed ${sd}: made in ${((Date.now() - t) / 1000).toFixed(1)} s`); } return z; };
+    // v20 (his "0 orbs on both spider and ball"): a ball / spider piece is the best of ORB_TRIES seeds by orbs placed (the generator's own pieces, picked, not patched)
+    const orbsOf = z => ((z.map || []).join("").match(/[YBEOD]/g) || []).length;
+    let z = one(sd0); if (/ball|spider/.test(type)) for (let t = 1; t < ORB_TRIES; t++) { const z2 = one(sd0 + 1000 * t); if (orbsOf(z2) > orbsOf(z)) z = z2; }
+    console.log(`  ${type}: ${orbsOf(z)} orbs`);
     zs.push(z); world.push(k);
   }); return { zs, world }; };
   let zs, world, Cb, ev, fixes;
   for (let round = 0; ; round++) {
     ({ zs, world } = pieces()); Cb = C.buildN(zs, deps); ev = Cb.events.slice(); fixes = 0; let bad = null;
+    // v20: the plan is checked under the level's own zoom (the 1913 at X0): GD sets the ball / spider band from the camera, so a
+    // piece that rolls on its band's roof at zoom 1 flies past it at zoom Z (v20's first ball died on a block at 21 s)
+    Cb.world = GD.makeWorld(Cb.objects.concat([o(1913, X0, 900, { 371: r2(Z), 10: "0" })]), Cb.header);
     for (let it = 0; it < 8; it++) { const q = C.play(Cb, GD, ev); if (q.ok) break;
-      const j = C.joinOf(Cb, q.dieX); if (j == null) throw new Error(`the planned run dies inside ${q.where} at x ${q.dieX | 0}: a generator bug, not patched here`);
+      const j = C.joinOf(Cb, q.dieX); if (j == null) { const pi = Cb.secs.findIndex(sc => q.dieX >= sc.x0 * 30 && q.dieX < sc.x1 * 30 + 30);   // dies inside a piece (its band under the zoom): that piece takes its next seed
+        if (pi > 0 && !zs[pi].leap) { bad = pi; break; } throw new Error(`the planned run dies inside ${q.where} at x ${q.dieX | 0}: a generator bug, not patched here`); }
       const f = C.fixJoin(Object.assign({}, Cb, { events: ev }), GD, { join: j }); if (!f || !f.events) { bad = j; break; }
       ev = ev.concat(f.events).sort((p, q2) => p.tick - q2.tick); fixes++; }
     if (bad == null) break;
@@ -234,13 +243,25 @@ function build() {
     // v18 (his: the kit's sun "very crude with big black"): the kit's orb (dark see-through rings on an opaque channel) is left
     // out; each world gets its own soft sun / moon instead -- a core in the world's light hue and four halo rings that step
     // gently back into the sky (channels bd 4-7, so the halo freezes and washes with its world), a faint lit cap up-left.
-    const SC = ["hell", "meadow", "city"], PLANS = SC.map((n, k) => BA.SCENES[n].layers.filter(L => L.z !== "B2" && L.row !== "birds" && L.row !== "orb").map(L =>
-      [L.row, 0.1 + 0.32 * (1 - L.d), Object.assign({}, L.o), Math.max(0, L.base - 20)]));
-    const SUN = [{ r: 62, at: 0.72 }, { r: 48, at: 0.74 }, { r: 44, at: 0.76 }];
+    // v20 (his: "the deco is still a bit soft and empty", "the moons are too strong"): each world's own fuller layer list on the
+    // kit's rows (more depths, fewer gaps, a near row of detail), and more contrast from far to near (far near the sky, the
+    // nearest row well lit); the sun / moon smaller and dimmer, its halo barely off the sky
+    const L_ = (row, d, base, o) => ({ row, d, base, o });
+    const SCN = [
+      [L_("clouds", 0.95, 330, { size: 150, gap: 2 }), L_("mountains", 0.9, 40, { h: 250, snow: false }), L_("mountains", 0.75, 30, { h: 150, snow: false }),
+       L_("city", 0.6, 25, { size: 170, winShare: 0.1, open: 0.12 }), L_("trees", 0.42, 15, { kind: "dead", size: 140, gap: 0.5, rocks: true, open: 0.15 }),
+       L_("trees", 0.2, 5, { kind: "dead", size: 190, gap: 0.8, rocks: true, open: 0.2 })],
+      [L_("clouds", 0.95, 330, { size: 130, gap: 2 }), L_("mountains", 0.88, 40, { h: 210 }), L_("hills", 0.72, 50, { h: 100, trees: "round", treeSize: 46 }),
+       L_("trees", 0.5, 30, { kind: ["round", "poplar"], size: 110, gap: 0.35, open: 0.12 }),
+       L_("trees", 0.25, 15, { kind: ["round", "round", "poplar"], size: 150, bushes: true, rocks: true, grass: 42, open: 0.15 })],
+      [L_("clouds", 0.97, 340, { size: 120, gap: 3 }), L_("mountains", 0.93, 50, { h: 170, snow: false }), L_("city", 0.82, 40, { size: 210, winShare: 0.14, open: 0.02 }),
+       L_("city", 0.58, 30, { size: 175, winShare: 0.26, open: 0.05 }), L_("city", 0.32, 10, { size: 160, winShare: 0.38, open: 0.12 })]];
+    const PLANS = SCN.map(Ls => Ls.map(L => [L.row, 0.08 + 0.55 * Math.pow(1 - L.d, 0.8), Object.assign({}, L.o), Math.max(0, L.base - 20)]));
+    const SUN = [{ r: 46, at: 0.72 }, { r: 36, at: 0.74 }, { r: 32, at: 0.76 }];
     const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
     for (let k = 0; k <= D; k++) {
       const w = WORLD[k], s = Math.pow(S, k), gnd = GY - CAMB, [rx0, ry0, rx1, ry1] = k ? (() => { const [a0, b0] = mapK(k, 0, 0), [a1, b1] = mapK(k, W, H); return [wx(a0), wy(b0), wx(a1), wy(b1)]; })() : [wx(-60), GY, wx(W + 60), wy(H)];
-      const lit = CH.bd(k, 8), glow = CH.bd(k, 9); BD[lit] = mix(w.sky, w.hi, 0.45); BD[glow] = mix(w.sky, w.ch, 0.5);
+      const lit = CH.bd(k, 14), glow = CH.bd(k, 15); BD[lit] = mix(w.sky, w.hi, 0.45); BD[glow] = mix(w.sky, w.ch, 0.5);
       const emit = (pieces, ch) => {
         for (const q of BA.toObjects(pieces, { ch, lit, glow, z: k ? -3 : -5, zo0: 0 })) {
           const [u, v] = k ? mapK(k, q.x, q.y) : [q.x, q.y], X = wx(u), Y = wy(v), p = q.props;
@@ -256,13 +277,13 @@ function build() {
         }
       };
 
-      const sun = () => { const sn = SUN[k], cx = sn.at * W, cy = gnd + [300, 250, 300][k], core = mix(w.hi, [255, 255, 255], 0.3), disk = (r, dx = 0, dy = 0, t = 0) => ({ k: "disk", x: cx + dx, y: cy + dy, w: 2 * r, h: 2 * r, t });
-        [[1.9, 0.1], [1.6, 0.2], [1.38, 0.32], [1.18, 0.48]].forEach(([m, f], j) => { const ch = CH.bd(k, 4 + j); BD[ch] = mix(w.sky, core, f); emit([disk(sn.r * m)], ch); });
-        const cc = CH.bd(k, 7); BD[cc] = mix(w.sky, core, 0.7);
+      const sun = () => { const sn = SUN[k], cx = sn.at * W, cy = gnd + [300, 250, 300][k], core = mix(w.sky, w.hi, 0.75), disk = (r, dx = 0, dy = 0, t = 0) => ({ k: "disk", x: cx + dx, y: cy + dy, w: 2 * r, h: 2 * r, t });
+        [[1.7, 0.05], [1.4, 0.1], [1.18, 0.18]].forEach(([m, f], j) => { const ch = CH.bd(k, 10 + j); BD[ch] = mix(w.sky, core, f); emit([disk(sn.r * m)], ch); });
+        const cc = CH.bd(k, 13); BD[cc] = mix(w.sky, core, 0.55);
         emit([disk(sn.r * 1.05), disk(sn.r * 0.93, 0, 0, 0.1), disk(sn.r * 0.62, -0.14 * sn.r, 0.14 * sn.r, 0.2)], cc); };   // rim, body, lit cap (hsv lifts)
       PLANS[k].forEach(([row, f, opt, lift], i) => {
         const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, f);
-        if (i === [2, 0, 1][k]) sun();                  // red: in front of the burnt city; green: behind all; blue: in front of the far skyline
+        if (i === [3, 1, 2][k]) sun();                  // red: in front of the burnt city; green: behind all; blue: in front of the far skyline
         emit(BA.ROWS[row](-60, W + 60, gnd + lift, opt, RB), ch);
       });
     }

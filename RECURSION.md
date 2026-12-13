@@ -457,3 +457,19 @@ pieces place them all; ball / spider pieces mostly don't (g159: the swipes fill 
 24.84 / 49.39 / 61.81 / 74.04 song s. 69.3 s, 27.2k objects, 81 presses. Speed portals NOT yet: the builder converts x to time
 with one speed (V1: beat lights, freeze timing), so speeds need that made speed-aware first. The probe shots now sit round each
 landing. Frames /mnt/project-files/recursion/rgb_v19.jpg.
+
+## RGB dream v20: orbs in the ball and spider, fuller deco, softer suns
+
+His v19 notes: 0 orbs in the spider and ball pieces, the deco "a bit soft and empty", the moons too strong.
+- Orbs: stepgen's window check asked a ball / spider orb to survive a press moved +-0.68 columns as a bare tap, and moved the
+  swipe before a two-click orb on its own (the orb press then missed). Now, for ball / spider only: an early press is held
+  into the orb (GD buffers a held click), the orb click follows its swipe, and walk-off blue / green orbs get the orb window
+  (`design.orbBuffer: false` = off; the generator's owner should judge it -- logged). rgbdream takes each ball / spider piece
+  as the best of 6 seeds by orbs placed (`--orbtries`). v20: ball 3 + 3 orbs, spider 1.
+- The plan is now checked under the level's own zoom (GD sets the ball band from the camera): a ball piece that rolled on its
+  band roof at zoom 1 flew into a block at zoom 0.6. A piece that dies inside takes its next seed.
+- Deco: each world's own layer list on the kit's rows (red: smoke clouds, two mountain depths, burnt city, two dead-tree rows;
+  green: clouds, mountains, tree hills, two tree rows; blue: clouds, mountains, three city depths), fewer gaps, more contrast
+  far to near (0.08 + 0.55 (1 - d)^0.8). Backdrop channels are 16 per world now (700 + 16k + i).
+- Suns / moons ~25% smaller, core in the world's light hue (no white), three halo rings barely off the sky.
+Frames /mnt/project-files/recursion/rgb_v20.jpg.
