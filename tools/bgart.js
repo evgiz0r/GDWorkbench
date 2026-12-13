@@ -218,12 +218,15 @@ const ROWS = {
   // a row of trees of one kind (or a mix), varied sizes, on a ground strip
   trees(x0, x1, base, o, R) {
     const out = [], s0 = o.size ?? 90, kinds = [].concat(o.kind || "round"), open = openAt(R);
-    if (o.ground !== false) out.push(rect((x0 + x1) / 2, base - 100, x1 - x0, 200, -0.05), rect((x0 + x1) / 2, base - 3, x1 - x0, 6, 0.04));
+    // the ground strip reaches up to the farthest tree's foot (base + spread), so trees set back never float over the sky
+    // (Evgeni 2026-12-13: "some trees were flying on the air")
+    const spread = o.spread ?? Math.min(30, s0 * 0.2), gt = base + spread;
+    if (o.ground !== false) out.push(rect((x0 + x1) / 2, Math.round((gt + base - 200) / 2), x1 - x0, Math.round(gt - base + 200), -0.05), rect((x0 + x1) / 2, gt - 3, x1 - x0, 6, 0.04));
     // DEPTH INSIDE ONE ROW (Evgeni 2026-12-13: "the green trees seem to be sitting too much on the same line as a 2d effect"):
     // each tree stands at its own depth `dy` in 0..o.spread -- farther ones sit higher on the ground and a little smaller,
     // drawn first so the nearer ones overlap them; the ground in front gets soft scattered items (o.fill), never a bare plane
     // ("half of screen is plain color of the ground").
-    const spread = o.spread ?? s0 * 0.35, items = [];
+    const items = [];
     for (let x = x0 - 60; x < x1 + 60; x += s0 * (o.gap ?? 0.45) * (0.6 + R() * 0.9)) {
       if (open(x, o.open ?? 0.25)) { if (o.bushes && R() < 0.3) items.push([R() * spread, () => E.bush(x, base - 4, s0 * 0.4, R)]); continue; }
       const dy = Math.pow(R(), 1.4) * spread, k = 1 - 0.3 * dy / Math.max(1, spread);
