@@ -167,3 +167,67 @@ Done: PR 526 (branch claude/project-thread-119quy, not merged): lib/layoutpick.j
 works in GD), tools/towervariants.js, GDLM 105 Random Tower, the "TOWER NUMBER X" sign, game over re-rolls, quiet shakes,
 the respawn look fix. Open: two fresh loads in GD both rolled the same tower (is GD's random seeded per load?); a GD run of
 GDLM 105 after the fix (respawn look, no shake); more floors / rooms (K^F layouts, the 80k object cap) once he likes this one.
+
+## Lag stress: how many rooms a many-seeds tower takes (2026-12-13)
+
+Evgeni: "generate just large amount of simple layouts, and see if we have some lags when we get high amount of objects ... with
+the many seeds and swaps into new towers". `node tools/lagstress.js build --rooms a.gdlvl,b.gdlvl --k 2,6,12` builds a random tower
+with K rooms a floor (the rooms repeated round robin through tools/towervariants.js), streams a row per K to
+local/lagstress/results.jsonl and measures what one run meets (`measure`). Rooms: GDLM 105's v1 / v2 (2 floors, ~12-15k objects,
+~6.2k units long each; v3 no longer clears on today's physics).
+
+| rooms a floor | layouts | objects | file | length (units) | objects in view along a run (peak / mean) | solids + hazards near the player | build |
+|---|---|---|---|---|---|---|---|
+| 2 | 4 | 27,272 | 212 KB | 26.6k | 1,701 / 856 | 224 | 6 s |
+| 6 | 36 | 80,346 | 618 KB | 75.0k | 1,501 / 790 | 228 | 42 s |
+| 12 | 144 | 159,957 | 1.26 MB | 147.5k | 1,488 / 797 | 227 | 6 min |
+| 24 | 576 | 318k | - | ~295k | - | - | layout 1-1 dies in the sim |
+
+- What a frame costs does not grow with the rooms: the view and the collision sections near the player hold the same ~1.5k / ~230
+  objects at 27k and at 160k, and only the picked rooms' triggers run (the others are in OFF room groups). What grows: the file,
+  GD's load time and memory (not measured yet: probe mod v0.12.0 logs both, below), the groups (2,860 at 12 rooms; the room
+  pool ends at 8000, so ~2 x 33 rooms of this size), and the x span.
+- **The wall is x, not objects: 32-bit x.** The sim (as GD) keeps x as a 32-bit float; past 2^18 = 262,144 units its step is
+  1/32 of a unit and a route timed near x 0 no longer holds. Room v1 shifted along x with its route (`node tools/lagstress.js shift <room>`,
+  2026-12-13): clears at +200k and +250k, dies at +270k on a spike at room x 811 -- right past 2^18. At 24 rooms a floor the second slot starts past
+  that line and its first room dies. So a slot-major layout fits ~260k units of rooms: ~40 of these rooms, or ~23 rooms of
+  GDLM 111's 36 s floors (5 floors x 4). More rooms need rooms that share x: a slot's rooms stacked in y (one x span, K bands)
+  instead of side by side. Open: is GD's own drift past 262k the same (a lab: one room at +300k in GD)? Is there a y limit in GD?
+- GD numbers (load ms, fps median / 1% low, frames over 20 / 33 ms, where): probe mod v0.12.0 (`frame` and `load` lines), build it
+  on the PC (`tools\geode_build.cmd`), then play rt2 / rt6 / rt12 from file with his go (`probe.js play file:local/lagstress/rt12.gdlvl`)
+  and read them with `node tools/lagstress.js gd <attempt.jsonl>`. Never while he plays.
+- **GD run 2026-12-13** (probe mod v0.12.0 built from this branch and installed; played from file, muted, one attempt each):
+
+  | rooms a floor | objects GD made | load | fps median / 1% low | frames > 20 / > 33 ms | run |
+  |---|---|---|---|---|---|
+  | 2 (rt2) | 27,351 | 946 ms | 60 / 51 | 4 / 2 (worst 41 ms, in the first frames) | died at tick 1974 (8.2 s), x 9378 y 377; sim on the route there x 9380 y 160 |
+  | 6 (rt6) | 80,579 | 582 ms | 60 / 49 | 4 / 1 (worst 35 ms at x 0; the rest ~20 ms at x ~25.3k) | died at tick 845 (3.5 s), x 25846; sim at x 7915 |
+  | 12 (rt12) | - | - | - | - | not run: Steam stopped launching GD (below) |
+
+  So at 80k objects GD loads in about half a second and holds 60 fps; the only long frames are the first ones. The second load
+  was faster than the first with 3x the objects, so this is warm against cold cache, not a measure of object count. Both
+  deaths come from the roll, not physics: GD rolls its own rooms (rt6 was teleported to x ~25.8k by tick 845) while the
+  planned route is layout 1-1. For runs that follow the route: `node tools/lagstress.js fixed local/lagstress/rtK.gdlvl` writes
+  rtKf.gdlvl, with every random link at 100 % so GD always picks layout 1-1, plus its route. All three clear in the sim (32.9 s).
+  They were written but did not run: after rt6, `steam://rungameid` no longer started GD (a Steam window came up, likely a
+  sign-in prompt), and the waiting play.json was moved to play.json.notrun-20261213 in the mod's folder. Next: rt2f / rt6f /
+  rt12f once Steam is signed in. These runs play layout 1-1, so they stay near the tower's start. A test that reaches far x
+  needs other fixed picks (later rooms).
+- **GD run 2026-12-13, fixed picks** (`lagstress.js fixed`, layout 1-1, the route followed to the end):
+
+  | rooms a floor | objects | load | fps median / 1% low | frames > 20 / > 33 ms | run |
+  |---|---|---|---|---|---|
+  | 2 (rt2f) | 27,351 | 312 ms | 60 / 57 | 1 / 1 (35.5 ms at x 0) | CLEARED (tick 8004; sim 32.9 s) |
+  | 6 (rt6f) | 80,579 | 514 ms | 60 / 56 | 2 / 1 (35.6 ms at x 0) | CLEARED (tick 8012) |
+  | 12 (rt12f) | 160,421 | 795 ms | 60 / 58 | 2 / 1 (34.8 ms at x 0) | CLEARED (tick 8012; run 07:25 UTC, after the Steam dialog was closed) |
+
+  The route clears in GD as in the sim. Load grows with the objects (0.3 s at 27k, 0.5 s at 80k, 0.8 s at 160k), and frames
+  don't: at 160k the 1% low is still 58 fps and the only frame over 33 ms is the first one. So for one run, object count is not
+  the limit up to 160k; x past 2^18 is (above). Steam pops a dialog after about two quick launches in a row, so space the
+  launches out or run them as one batch. Open: these runs stay in layout 1-1 near the start, and nobody has played far-x rooms
+  in GD yet.
+- A new room on today's main (click by click default, smooth flying, walls, objopt; `towerlab.js --side faces --seed 11 --song
+  743197:150:0.0416:42,50 --no-lives`, 2 floors): 21.5 min in the cloud (4 cores), 13.9k objects after thin.js. So K new rooms
+  cost ~K x 22 min, about 4 at a time in parallel on 4 cores if memory allows (not measured).
+- Fixed on the way: `Math.max(...objects.map())` overflowed the stack at 160k objects in tools/lives.js and towervariants.js
+  (now a reduce). 21 more such spreads in tools/ over whole-level object lists: fix each when a big level reaches it.

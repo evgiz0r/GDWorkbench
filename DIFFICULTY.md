@@ -1096,6 +1096,34 @@ Results (57/57, physics 4fc067a + 3022/3600, 15 min cap, 2 jobs, ~4.7 h in the c
 **Frame-perfect = extreme only** (Evgeni 2026-11-29): windows of ~4 ticks at 240 fps (~17 ms) show up only in extreme demons (the top ones have a few one-tick clicks); medium and hard demons "usually don't have really bad clicks". So a medium / hard clear whose route needs a window under 17 ms is tagged **physics? (too tight)**, likely a sim or route bug: `node tools/demonladder.js --windows`.
 
 
+### The 38 "physics?" walls on 2026-12-13's rules (gauntlets + rated)
+
+Re-run of every gauntlet / rated level classed physics? (23 + 15) on main 3f028554 (wave slope fix, mini wave portal,
+mirror-first experiment flag off): **0 of 38 moved** -- each dies on the same tick as on 2026-12-12. `tools/wallwhy.js` on all
+38 (logs local/logs/gauntlets_physics_20261213.log, rated_physics_20261213.log):
+- **25 have a trigger the sim does not model before the wall.** Counts (levels): options 2899 14, area fade 3009 12, on death
+  1812 11, advanced follow 3016 9, persistent item 3641 8, area tint 3010 7, sequence 3608 5, keyframe 3032 / anim 3033 5,
+  gravity trigger 2066 5, follow player y 1814 5, area stop 3024 3, area scale 3008 3, item compare 3620 2, item edit 3619 2,
+  advanced random 2068 2, touch 1595 2. Options / tint are visual or settings; the ones that move hitboxes or switch groups
+  (advanced follow, keyframes, follow player y, item compare / edit + persistent items, area fade / scale on solids) are the
+  next physics work, in that order by levels unblocked.
+- **13 die on a static killer with nothing unmodelled before it**: hitbox or search walls (Lava #3, Demon #4, Magic #1,
+  Monster #3, Forest #4, Water #4, Halloween #5, Inferno #1, Portal #1, Fantasy #1, Honeycrisp, Mirage, Rever Au Fond).
+- **Seven die in the first 1%** -- a start the sim reads wrong, cheap to look at one by one: Blissful Anguish (a 3620 item
+  compare at x 3 switches off the spike group 73 the sim keeps), Forest #4, Water #4, Fantasy #1 and keep it moving
+  (a slope at tick 2-24), Buzz Wave, Acid #4.
+  One by one (2026-12-13): **Blissful Anguish CLEARS** with item compare 3620 in the sim (it kills attempt 1 on purpose; the
+  sim plays attempt 2, `GDLM_ATTEMPT`). **Forest #4**: the player starts on the ground over a 747 whose box ends at y 0 exactly;
+  with `GDLM_PORTALEDGE=1` (edge contact counts, as cocos2d's intersectsRect) it teleports up as meant -- checked against every
+  probe attempt before it is a default. **Water #4** and **Acid #4**: a hidden killer locked to the player's x (901 key 58; a
+  spike 15 units behind, a 4x damage square 15 ahead) -- a trap for the ground, so the floor or the player must be elsewhere:
+  Acid #4 has a follow player y 1814 on group 57 from x 15 (not modelled; GJBaseGameLayer::processPlayerFollowActions: each
+  object of the group moves toward the player's y `delay` s ago + offset, by speed x 60 dt, capped by max speed), Water #4 a
+  1-tick lock order to check in GD. **keep it moving**: spawns (kA36 marker 3802) at y 645 inside a flipped 22-degree slope 1744
+  (hidden) and dies at tick 2. **Fantasy #1**: a ball dies on a 22-degree slope turned 270 degrees at tick 24. Both slope
+  starts and Water #4 need a GD look (a lab), not a guess. Buzz Wave: advanced follow 3016 + area triggers, with the
+  hitbox triggers. Item edit 3619 is in the sim too now (item targets only).
+
 ## Solver struggle vs difficulty (2026-11-29)
 
 Evgeni: "maybe some how the solver data can help as it really struggles in more difficult levels". Measured with
@@ -1233,6 +1261,56 @@ which should help every capped level, then re-run the capped ones with --cap 45.
   ground level), with 919 sludge just past it. 468 is solid in GD 2.2's own list (objects_gd22 has it as non-deco; 30 x 1.5).
   Open: does GD let the ball through a 1.5-wide line side-on, or is the way over it (search)?
 - tools/dyn_near.js fixed (`readGdlvl().levelStr`; it crashed on every level).
+
+### Run 10: today's triggers, mirror-first, the open-air merge; hand-off (2026-12-12 / 13, PC thread)
+
+Where it stands (local/demons/*.jsonl, the newest row per level): before the re-run **gauntlets 225 levels: 48 cleared,
+154 search?, 23 physics?; rated 57: 12 cleared, 31 search?, 14 physics?**. **The whole re-run on ced718a7 (started 09:34Z,
+stopped 15:05Z, partial): gauntlets 97 / 225 -- 46 cleared, 23 physics?, 28 search? (most of them the 15 min cap); rated not
+started.** New clears in it: Fire #1, Fire #5, Poison #2, Shadow #2, Chaos #1; Poison #5 59.4 -> 79.8%, Ice #2 26.1 -> 77.5%
+(now physics?), Spooky #2 2.9 -> 33.7%; drops: Fire #4 (item 6), Lava #5 88.2 -> 38.4% (a saw, not looked at), Chaos #2
+cleared -> 14.1% and Chaos #3 18.1% -- Chaos #2's drop was the thorn box, fixed after (below). ced718a7 lacks the later fixes
+of the day (portal edge, spawn group, slope push-out, thorn box, wave over a peak, the upside-down cube on a ceiling slope),
+so the run was **restarted on main 7bafc486 at 15:05Z** (gauntlets, then rated, low priority, streaming into the same
+files: `local/demons/gauntlets_summary.md` / `rated_summary.md`, log local/logs/fullladder_20261213b.log).
+
+- **Later fixes of 2026-12-13** (PHYSICS.md, each with a switch; probeagree on the 705 real attempts from the start 195 ->
+  198, none lost; routecheck the same 10 BROKEN): the ladder starts lab in GD (Evgeni's go) settled a 747's edge contact
+  (`GDLM_PORTALEDGE`, on), the spawn group with no 38xx marker (`GDLM_SPAWNANY`) and Blissful's attempt 2; GD's slope
+  push-out (`GDLM_SLOPEPUSH`: Fantasy #1 now dies where GD does); thorn 458 / 459 back to OpenGD's box (`GDLM_THORN=big` =
+  the 5.2 x 9.6 one: tas 21 54 -> 487.6, Chaos #2 clears again); the wave's floor-slope head-on test not past the slope's
+  peak (`GDLM_WAVEPAST`: tas 17 200 -> 311.9); the upside-down cube on a ceiling slope (`GDLM_UDSLOPE`, `GDLM_UDLAUNCH`:
+  Fingerdash's seventh replay matches GD to its death).
+- **Triggers modelled today** (lib/physics.js, each from the 2.2081 decompile, each with a switch, routecheck the same 10
+  BROKEN after each; PHYSICS.md "Triggers modelled from the 2.2081 decompile"): item compare 3620 / item edit 3619
+  (`GDLM_ICMP`, attempts as `GDLM_ATTEMPT` = 2) -> **Blissful Anguish CLEARS** (353 s: attempt 1 dies on purpose, attempt 2's
+  compare spawns the toggle that takes the spikes away); follow player y 1814 (`GDLM_PFOLLOW`; its 5 ladder levels die where
+  they did: Force #3 3.5%, Acid #3 7.6%, Acid #4 1%, NCS I #1 12.6%, Spooky #2 see the summary); area scale 3008
+  (`GDLM_ASCALE`); advanced follow 3016 snap form (`GDLM_AFOLLOW`; follow lab worst miss 2414.7 -> 44.7 and 189.5 -> 0.25).
+  Counted on the ladder: 3009 is area FADE (no hitbox), keyframes 3032 / 3033 target no gameplay object, 3016 moves only a
+  few gameplay objects (Spider #3 7, Buzz Wave 6, Spider #1 3, NCS I #1 2), 3008 is the big one (Spider #2: 224).
+- **Solver speed**: the mirror-first dual front (`GDLM_DUALMIRROR`, default 500) and the open-air flyer merge
+  (`GDLM_FLYMERGE`, default 15: Deadlocked coarse 259 -> 135 s, fine 819 -> 257 s; six levels all faster, all clear). PERF.md.
+- **The first-1% levels** one by one: section "The 38 physics? walls" (Forest #4 a teleport portal's edge, `GDLM_PORTALEDGE`
+  opt-in: probeagree's 442 real attempts unchanged either way; Water #4 / Acid #4 a killer locked to player x; keep it moving
+  and Fantasy #1 slope starts).
+
+**Open, for the next thread:**
+1. **The ladder starts lab**: RUN 2026-12-13 (LABS.md); left open from it: Water #4 parts from GD in its first 10 ticks.
+   Fingerdash's practice playback dying at 1255 on a thorn (no thorn size fits it and gdsolver's plan): a thorn lab, only on
+   Evgeni's go.
+2. **Fingerdash's flipped slope**: FIXED (the upside-down cube on a ceiling slope, above).
+3. **Deadlocked's mini portal tick**: the mini wave meets the 53-degree turned portal with a half 2.95-5.35 box; which tick
+   GD takes it on is fitted, not read from the decompile.
+4. **Advanced follow beyond the snap form**: delay 292, max speed 298, range 308, easing > 1 and modes 1 / 2 (accelerate,
+   steer with friction / near distance) are left out (the trigger is skipped); GD's code is in
+   GJBaseGameLayer::processAdvancedFollowAction, with random variances (fast_rand) that a sim must fix.
+5. The re-run's new walls: read them with `node tools/wallwhy.js c<id>` (killer, moving neighbours, unmodelled triggers).
+6. **Fire #4 (28225110) 90.7% -> 24.3%, not a regression of today's triggers**: bisected over the physics commits since its
+   12-12 run (a coarse sweep per commit in a scratch worktree): it dies from 1e55f930 (GD replay 4) on, and only
+   `GDLM_COYOTE_AWAY=old` brings the clear back (36 s). The old route took a yellow pad off the ceiling as an upside-down
+   mini cube and then JUMPED in mid-air 11 ticks later on the coyote flag the pad launch should have cleared -- a jump GD
+   does not give. So its 90.7% stood on a sim bug; the wall at x 4290 (a slope) is the real search / physics question now.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 

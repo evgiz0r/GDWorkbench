@@ -164,7 +164,7 @@ if (cmd === "spots" || cmd === "add") {
       const i = list.findIndex(x => new RegExp("(^|_)6_" + ch + "(_|$)").test(x)); if (i >= 0) list[i] = e; else list.push(e); }
     const v = list.join("|") + "|"; L.header = m ? L.header.replace(/(^|,)kS38,[^,]*/, `$1kS38,${v}`) : "kS38," + v + "," + L.header; }
   if (early) console.log(`start setup: ${early} instant trigger(s) moved into the lane, ${cols.length} colour(s) into the header`);
-  const endX = Math.max(...L.objects.map(o => o.x)) + 90;
+  const endX = L.objects.reduce((m, o) => Math.max(m, o.x), -Infinity) + 90;   // no spread: 160k objects overflow the stack (tools/lagstress.js, 2026-12-13)
   // the song seeks to each checkpoint's moment on a respawn (custom songs only: GD's Song trigger cannot play RobTop's)
   const song = +(GD.getField(R.rec, "k45") || 0), off = +((/(?:^|,)kA13,([-0-9.]+)/.exec(L.header) || [])[1] || 0);
   if (!song) console.log("note: no custom song (k45): a respawn restarts the song from its start");

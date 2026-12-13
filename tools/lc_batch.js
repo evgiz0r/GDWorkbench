@@ -5,7 +5,7 @@
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), { fork } = require("child_process");
 if (process.argv[2] === "--child") {
-  process.on("message", z => { const c = require("./layoutcheck.js").check(z); process.send(c); process.exit(0); });
+  process.on("message", z => { const c = require("./layoutcheck.js").check(z); process.send(c, () => process.exit(0)); });
 } else {
   const a = process.argv.slice(2), zs = JSON.parse(fs.readFileSync(a[0], "utf8"));
   const ji = a.indexOf("--jobs"), N = Math.max(1, ji >= 0 ? +a[ji + 1] : os.cpus().length - 1);
