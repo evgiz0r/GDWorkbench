@@ -126,6 +126,32 @@ v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades ou
 patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
 monster, fxvs station matching (stations lack `sim`).
 
+## NEXT: the RGB dream (his redesign, 2026-12-13 18:44 local) -- start here
+
+v14e is the last lab of the daydream-clock story (all v13k..v14e cleared in GD first try, laptop + PC). His new direction:
+- **Three worlds, not four:** red (outside) -> green (dream 1) -> blue (dream 2). "The fourth is a bit too much ... too small and
+  makes the mechanics weird" -> D = 2.
+- **Real generated gameplay, our better generations:** red = cube, green = ball, blue = spider (sectiongen pieces). Every jump in /
+  out is still done as the cube; the mode changes happen INSIDE each dream (a portal after landing, back to cube before the ledge).
+- **Rich deco per dream**, our best: Hellgate-style effects, patterns running on the structures, block lights, everything we know
+  from the other levels, each world in its colour. The outer one freezes properly when you jump in.
+- **Prettier clouds:** the v14e puffs look "too simple and basic"; make them pretty, to show how much we control (freezing, moving).
+- **The dream moves left again before a jump out** (v14 stopped that, which is why you end too far right), and it all stays smooth:
+  "the game continues as if it's all very smooth", each world's deco and background effects start properly.
+- **Windows appear later**, close to the jump, when there is little gameplay left, so the play has more room.
+- Clocks / dialog: not mentioned in this ask (ask him if they stay).
+
+Proposed approach (not built):
+1. One continuous real level as now (`dreamlab.js` frame: real player invisible, dreams drawn as scaled copies), with D = 2 and each
+   dream's stretch built from a sectiongen piece: cube lead-in -> mode portal -> ball / spider piece -> cube portal -> the ledge.
+2. Avatars per mode per dream (cube / ball / spider drawn shapes), swapped by alpha at each portal's x.
+3. Deco: run the deco pass (structdeco / minimal) on each dream's full-size map, scale-copy the static deco into the dream;
+   colour-driven effects (block lights, patterns on channels) work unchanged per dream's own channels; move / rotate effects need a
+   scaled trigger per copy (start with colour / alpha only). Check the object budget with tools/levelbudget.js.
+4. Clouds: layered puffs in 2-3 tones (light top, shaded underside), a soft 1293 halo outside, a slow breathe / drift.
+5. Jump out: the inner dream drifts left while you still play it, freezes at your press, outer dream still until you land.
+6. OPEN = IN - ~2.5 s.
+
 ## Lab v14e (cloud borders back, less rectangular)
 
 His ask: "surround the dreams back with the clouds ... slightly less rectangular ... soft like now". `--border cloud` is the default
