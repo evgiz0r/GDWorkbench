@@ -605,6 +605,22 @@ Re-solved with dual (2026-11-24, physics 1d59689, `difficulty_solve --resume`, c
   in Stereo Madness (358-386: 14-18 presses a second), Back On Track (459-510) and Polargeist (342-378: gaps 25-46 ms)
   clear only with inhuman input: the known ship-height mismatches (physics leads, not route bugs).
 
+**Flying duals start with an alignment landing (Evgeni 2026-12-13).** "Almost everywhere after the dual there is some
+landing/release for alignment, otherwise duals are impossible to do pretty much normally." The dual portal spawns player 2 as a
+copy of player 1 with gravity flipped, so the two are mirrored only when the copy happens at the band's middle; and in a level
+without "Fix Gravity Bug" (every main) a flipped ship pulls differently from an upright one (the falling-bug threshold above),
+so mirrored ships drift apart even on the same presses: Hexagon Force's 2x dual ship (blocks 426-502) enters mirrored to 0.1
+units and drifts to 22 (median) / 122 (max) on its saved route, which never puts both on the floor and roof together; held
+ships there pull 0.108 a tick upright and 0.086 flipped. Releasing (or landing) until both sit on the band's floor and roof
+lines them up again. `tools/dualalign.js <level> [--from --to --svg]` measures a route's mirror error, how often both sit
+on the edges and how symmetric the stretch is; the mains' flying duals on their routes (2026-12-13): Hexagon Force 426-502
+ship never aligned (median 22), 639 ufo never (8), 682-709 ship never (1: stays mirrored), 944-994 ship both on the edges
+after 1.03 s (2), Blast Processing 512 wave never (43), Deadlocked 858-910 wave never (4). The solver keys both players and
+does not steer toward the mirror (GDLM_DUALALIGN keeps 20% of a CUT front for aligned states; Hexagon Force's dual ship never
+cut, peak front 3127, and took 81 s of a 134 s sweep); `GDLM_DUALMIRROR=N` (experiment, off) ranks a flying dual's front
+by mirror error first. Our generators: GEN.dual's flying pieces start on the floor and roof (no press for ~10 columns) and
+`dualReset` adds a settle lane mid-way in 40+ column pieces (tools/sectiongen.js).
+
 ## Rotated gameplay (id 2900): IN the sim (2026-11-25, first version)
 
 Only Dash (lv22) of the 22 main levels uses it: 20 triggers from block ~71 (before this, Dash stopped at block 75). The
