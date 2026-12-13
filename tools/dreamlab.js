@@ -54,6 +54,7 @@ const CH = { real: 800, obj: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + 
 const DEC = [[75, 150, 225], [160, 80, 110], [35, 45, 110], [50, 5, 15]];   // v11.1: close to each sky, quiet   // each dream's own deco: between its sky and its blocks
 const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n, win: k => 90 + k, pc: k => 100 + k, used: k => 110 + k };   // used: a dream's jump-in ledge + mark, gone for good once you jumped in   // pc: a dream's blocks + marks (fade while it is frozen)
 // v11.2: how a frozen dream looks, one switch (--frozen dim | grey | dark), n = how many dreams deeper you are
+const CHASER = arg("chaser", "off") !== "off";   // v13 (his 12-13: "i dont like the chasing. lets remove that for now")
 const FROZEN = arg("frozen", "wash"), BORDER = arg("border", "line");   // v12b: "the outline of the dreams should be very clear"   // v12 (his 12-13 note: "a frozen picture", "not too rectangular"): washed-out still + soft fog edges
 const DIMF = 0.55, dimN = (c, n) => { if (!n) return c;
   if (FROZEN === "grey") { const l = (c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15) * Math.pow(0.7, n - 1) * 0.8; return [l, l, l * 1.05].map(Math.round); }
@@ -277,7 +278,7 @@ function build() {
   }
   if (outside.length) throw new Error(`${outside.length} dream objects reach out of their window:\n  ` + outside.slice(0, 12).join("\n  "));
   const gspot = k => mapK(k, BACK - 110, 15 - CAMB + 60);
-  for (let k = 0; k <= D; k++) objs.push(...dark(k, wx, wy));
+  if (CHASER) for (let k = 0; k <= D; k++) objs.push(...dark(k, wx, wy));
   const [bu, bv] = mapK(D, BACK, GY + 45 - CAMB), BURST = 10;
   for (let i = 0; i < BURST; i++) objs.push(o(211, wx(bu), wy(bv), { 32: r2(0.3), 6: String(i * 36), 21: String(CH.burst), 57: [G.frame, G.burst, G.burst + 10 + i].join("."), 24: "3", 25: "310" }));
 
@@ -298,7 +299,7 @@ function build() {
         if (j === 0) { colTo(x, 1000, dimN(L[0], n), secs); colTo(x, CH.gnd(0), dimN(L[1], n), secs); colTo(x, CH.deco, dimN(WHITE, n), secs, 0.9); }
         else { colTo(x, CH.plate(j), dimN(L[0], n), secs); colTo(x, CH.gnd(j), dimN(L[1], n), secs); colTo(x, CH.border(j), dimN(L[2], n), secs); }
         colTo(x, CH.obj(j), dimN(L[1], n), secs); colTo(x, CH.dec(j), dimN(DEC[j], n), secs);
-      } else for (const ch of [CH.plate(j), CH.gnd(j), CH.obj(j), CH.border(j), CH.dec(j)]) colTo(x, ch, WHITE, secs, 0);
+      } else [L[0], L[1], L[1], L[2], DEC[j]].forEach((c, i) => colTo(x, [CH.plate(j), CH.gnd(j), CH.obj(j), CH.border(j), CH.dec(j)][i], c, secs));   // v13: a closed dream keeps its own colours (GD ignores the opacity: WHITE flashed while it faded)
       // v10: GD ignores the channel opacity (v9 probe: a dream you left stayed as a white cloud box), so close it by group alpha
       if (j >= 1 && j > open) alpha(x, G.win(j), 0, secs);
     }
@@ -345,7 +346,7 @@ function build() {
     bob(0, xr + 1.5 * V1, lin[0].xp); }
   OPEN.forEach((t, i) => { const k = i + 1, x = t * V1;
     alpha(x, G.win(k), 1, 1.4);   // v12: the dream fades up slowly
-    colTo(x, CH.border(k), WHITE, 0.15); colTo(x + 0.2 * V1, CH.plate(k), PAL[k][0], 0.8); colTo(x + 0.4 * V1, CH.gnd(k), PAL[k][1], 0.6);
+    colTo(x + 0.2 * V1, CH.plate(k), PAL[k][0], 0.8); colTo(x + 0.4 * V1, CH.gnd(k), PAL[k][1], 0.6);
     colTo(x + 0.6 * V1, CH.obj(k), PAL[k][1], 0.6); colTo(x + 0.6 * V1, CH.dec(k), DEC[k], 0.6); colTo(x + 0.9 * V1, CH.border(k), PAL[k][2], 0.6);
     if (k === D) { colTo(x + 0.6 * V1, CH.gem, [120, 255, 230], 0.6); colTo(x + 0.6 * V1, CH.glow, [80, 255, 210], 0.6, 0.45); } });
   // a leap: YOUR press off the ledge carries you from dream k0 to dream k1. Both avatars draw the same path: from where you
@@ -393,20 +394,18 @@ function build() {
     for (let i = 0; i < BURST; i++) { const an = 2 * Math.PI * i / BURST; move(xc, G.burst + 10 + i, Math.cos(an) * rr, Math.sin(an) * rr, 0.7, 2); }
     alpha(xc + 0.5 * V1, G.burst, 0, 0.5);
     alpha(xc + 0.1 * V1, G.ghost(D), 0, 0.6); move(xc + 0.1 * V1, G.ghost(D), -40 * Math.pow(S, D), 30 * Math.pow(S, D), 0.6, 2);
-    for (let k = 0; k <= D; k++) colTo(xc + 0.3 * V1, CH.border(k), WHITE, 0.1);
-    layers(xc + 0.6 * V1, D, D, 0.8); }
+        layers(xc + 0.6 * V1, D, D, 0.8); }
   // the jumps out (v11): from where you play, YOUR press off the ledge drops you straight down into the dream around, which goes
   // on from where it froze (its blocks fade back in); the window you left closes behind you
   lout.forEach((L, i) => {
     const d = L.from, target = SPOT[d - 1].slice();
     // v12b (his note): the dream below stays frozen until YOUR press; only then it wakes (blocks back, frame flash)
     alpha(L.xp + 0.05 * V1, G.pc(d - 1), 1, 0.35);
-    colTo(L.xp, CH.border(d - 1), WHITE, 0.1); colTo(L.xp + 0.3 * V1, CH.border(d - 1), d - 1 ? PAL[d - 1][2] : WHITE, 0.6, d - 1 ? 1 : 0);
+    if (d - 1) colTo(L.xp, CH.border(d - 1), PAL[d - 1][2], 0.4);   // v13: no white flash
     if (d < D) alpha(L.xp - 0.3 * V1, G.ghost(d), 0, 0.6);
     const xl = leap(L, target, camAt(PR, FK(d)), FK(d), camAt(PR, FK(d - 1)), FK(d - 1));
     alpha(xl + 0.2 * V1, G.ghost(d - 1), 0, 2.2); move(xl + 0.2 * V1, G.ghost(d - 1), -0.5 * W * Math.pow(S, d - 1), 0, 2.2, 2);   // v12: going home, the light drives the dark back
     layers(L.xp + 0.1 * V1, d - 1, d, 0.4);
-    colTo(xl, CH.border(d), WHITE, 0.12);
     layers(xl + 0.25 * V1, d - 1, d - 1, 0.6);
   });
   // v11 (his note): the avatar spins like a real cube on every jump of its own (half a turn over the air time), not only on leaps
