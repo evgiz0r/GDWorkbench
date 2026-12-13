@@ -605,6 +605,22 @@ Re-solved with dual (2026-11-24, physics 1d59689, `difficulty_solve --resume`, c
   in Stereo Madness (358-386: 14-18 presses a second), Back On Track (459-510) and Polargeist (342-378: gaps 25-46 ms)
   clear only with inhuman input: the known ship-height mismatches (physics leads, not route bugs).
 
+**Flying duals start with an alignment landing (Evgeni 2026-12-13).** "Almost everywhere after the dual there is some
+landing/release for alignment, otherwise duals are impossible to do pretty much normally." The dual portal spawns player 2 as a
+copy of player 1 with gravity flipped, so the two are mirrored only when the copy happens at the band's middle; and in a level
+without "Fix Gravity Bug" (every main) a flipped ship pulls differently from an upright one (the falling-bug threshold above),
+so mirrored ships drift apart even on the same presses: Hexagon Force's 2x dual ship (blocks 426-502) enters mirrored to 0.1
+units and drifts to 22 (median) / 122 (max) on its saved route, which never puts both on the floor and roof together; held
+ships there pull 0.108 a tick upright and 0.086 flipped. Releasing (or landing) until both sit on the band's floor and roof
+lines them up again. `tools/dualalign.js <level> [--from --to --svg]` measures a route's mirror error, how often both sit
+on the edges and how symmetric the stretch is; the mains' flying duals on their routes (2026-12-13): Hexagon Force 426-502
+ship never aligned (median 22), 639 ufo never (8), 682-709 ship never (1: stays mirrored), 944-994 ship both on the edges
+after 1.03 s (2), Blast Processing 512 wave never (43), Deadlocked 858-910 wave never (4). The solver keys both players and
+does not steer toward the mirror (GDLM_DUALALIGN keeps 20% of a CUT front for aligned states; Hexagon Force's dual ship never
+cut, peak front 3127, and took 81 s of a 134 s sweep); `GDLM_DUALMIRROR=N` (default 500 since 2026-12-13, 0 = off; PERF.md) ranks a flying dual's front
+by mirror error first. Our generators: GEN.dual's flying pieces start on the floor and roof (no press for ~10 columns) and
+`dualReset` adds a settle lane mid-way in 40+ column pieces (tools/sectiongen.js).
+
 ## Rotated gameplay (id 2900): IN the sim (2026-11-25, first version)
 
 Only Dash (lv22) of the 22 main levels uses it: 20 triggers from block ~71 (before this, Dash stopped at block 75). The
@@ -1064,6 +1080,35 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   keys (161 hide ground, 195, 532, 573-575 ...) are not modelled; 165 came before 8 of the first 11 rated-ladder stops.
 - **Outline spikes 3034-3037** (gdh_spike_01..04, GD 2.2): hazards (they were decoration). 3037 killed at x 2518.6, one tick
   before a 2-wide box would: width 2.8-5.4, now 4; the others' boxes are still scaled guesses (sure: false).
+- **Ladder starts lab in GD, 2026-12-13** (LABS.md "Ladder starts lab", 6 downloaded levels hands-off, 2 attempts each):
+  a 747 teleport portal counts when the player's box only meets its box edge to edge (Forest #4: GD teleports up;
+  `GDLM_PORTALEDGE`, now on by default; probeagree's 442 real attempts unchanged either way); the spawn group (kA36) needs
+  no 38xx marker -- GD spawns at any object of the group (Acid #4: a hidden no-touch block; `GDLM_SPAWNANY`); item compare
+  on the attempt count is right (Blissful Anguish dies on attempt 1, passes on 2, both to the tick). **Slope push-out, in the sim since
+  the same day** (`GDLM_SLOPEPUSH`, 0 = the old kill): GD does not kill a player inside a slope; PlayerObject::
+  collidedWithSlopeInternal sets it on the slope's line (clamped to the box's top + half its height; a slope whose floor
+  is not on top: below its line, clamped to the box's bottom), and only the upright side is a wall, met while the centre
+  is still before it (preSlopeCollision). keep it moving: 30 up in one tick, then rides down -- the sim now matches GD to
+  tick 360 (parts in a spider stretch after); Fantasy #1: the ball beside a steep turned slope is pushed down along it --
+  GD dies 852, sim 853 at the same block. probeagree on all 705 real attempts from the start: 195 -> 197 agree, none lost.
+  Not the wave (its head-on rule stands). Fingerdash 19634 checked the same day: NOT this rule. The sixth replay's log
+  (1797111759476) cannot be followed there (the sim dies at 16620, the spider-teleport tick); the seventh's (1797123151881)
+  passes the same spot and parts at 19654, the same with GDLM_SLOPEPUSH on or off: the upside-down cube rising at vy 4.8
+  is caught by a ceiling slope 4.9 units lower in the sim (y 288.9 vs the game's 293.7 at 19657) and the held button jumps it
+  off (vy -11.2), where GD lands it at 19657, holds it with vy 0 and lets it ride the slope down 45 degrees for 2 frames,
+  then falls at vy -3. FIXED the same day (no turned frame after all: a plain flipped 1338 at 26415, 225): an upside-down
+  cube under a ceiling slope is set as GD's collidedWithSlopeInternal sets it, its centre h / cos(angle) under the line at
+  its own x (the floor's foot rule; the sim used the box corner), rides it with vy 0 as the ship does, the block that carries
+  on from the low end does not catch it, and it leaves the low end at vy -2.962 on a 45-degree slope at 1x (as a share of
+  the floor launch; other slopes and speeds UNMEASURED). The log then matches GD at every frame to its end (death 19734).
+  `GDLM_UDSLOPE=0` = the corner rule, `GDLM_UDLAUNCH` = the launch. probeagree: 197 -> 198 of 705, none lost.
+- **Triggers modelled from the 2.2081 decompile, 2026-12-13** (each behind a switch; routecheck the same 10 BROKEN after each):
+  item compare 3620 / item edit 3619 (`GDLM_ICMP`; attempts read as `GDLM_ATTEMPT`, default 2 -- Blissful Anguish clears),
+  follow player y 1814 (`GDLM_PFOLLOW`; the group as one body), area scale 3008 (`GDLM_ASCALE`; scales the hitbox),
+  advanced follow 3016 in its common snap form (`GDLM_AFOLLOW`; mode 0, easing <= 1, no delay / max speed / range: 45 of
+  the ladder's 3016s): on the follow keyframe lab's probe log the sim's worst miss went 2414.7 -> 44.7 units (player 1) and
+  189.5 -> 0.25 (a moving leader) (`tools/fxvs.js levels/lab/gdlm_follow_keyframe_lab.probe.json`). 3009 is area FADE
+  (opacity only, no hitbox), keyframes target no gameplay object in any ladder level that has them.
 - **Advanced follow 3016 and keyframes 3032 / 3033** (GDLM follow keyframe lab, same day, NOT modelled): with bare keys a
   3016 {51, 138: 1} puts its group ON the player at once and keeps it there (a solid follower crushes the player);
   {51, 71: leader} puts it on the leader and moves with it; a 3033 moves its group by the keyframe path relative to the first
@@ -1980,8 +2025,15 @@ fixes above and played in GD again: Back On Track COMPLETE; the 3 deaths, each m
 - Deadlocked (3591): a wave diving head-on into a rising 45-degree FLOOR slope dies once its whole box (half 5) touches the face
   (centre 8 above it: dead; 11.9: alive). FIXED for floor slopes (`GDLM_WAVESLOPE=old`); under a ceiling V the 1.5 kill box
   stays (Blast Processing's plan grazes a V's tip in GD, GDLM 89's wave climbs into one). All 4 Deadlocked logs end as in GD.
+  Not once the wave's centre is past the slope's high end (2026-12-13, `GDLM_WAVEPAST=0` = test it there too): Blast
+  Processing's plan dives over a 45-degree peak (309 at 5985, 75) with its centre 4.8 past the top and 4.4 over it and clears
+  in GD (tas 17: 200 -> 311.9 again); the Deadlocked death was 0.3 before the top.
 - Fingerdash (1255): the thorns 458 / 459 (2.6 x 4.8 from OpenGD) are 5.2 x 9.6 in GD: the cube dies 1 tick from GD's death,
-  the two older runs still end as in GD (10.4 tall kills one that lived). FIXED (`GDLM_THORN=old`). 458 is in Hexagon Force,
+  the two older runs still end as in GD (10.4 tall kills one that lived). FIXED (`GDLM_THORN=old`). **REVERTED 2026-12-13**
+  (`GDLM_THORN=big` = the 5.2 x 9.6 box): on today's rules OpenGD's 2.6 x 4.8 box fits more -- gdsolver's real-game plan for
+  Fingerdash passes this same thorn (block 54, was 475 with the big box), Fingerdash's attempt dying at 17253 ends as in GD,
+  Chaos #2 (4259126) clears again; only the practice playback that died at 1255 now ends at 1400. No size between (3.5-4.5
+  wide, 4.8-7.5 tall) keeps both: the 1255 death needs about 4 x 8 or more, the plan needs under that. Open: a thorn lab in GD. 458 is in Hexagon Force,
   ToE2, Geometrical Dominator, Deadlocked, Dash and Fingerdash: their routes need a re-check.
 
 **Third GD replay (2026-12-12).** Clutterfunk, Hexagon Force, Deadlocked and Fingerdash re-solved on those and played again:
@@ -2029,3 +2081,15 @@ all 4 die, 3 of them further on, each a new rule (the sim then ends where GD did
   Fingerdash run; at 16620 the sim's later teleport meets a wall). Not in the sim: tools/probe.js play sends each press that
   teleports a grounded spider a tick later (`GDLM_SPIDERPLAY=0` = as planned).
 - Open: Fingerdash 19634, an upside-down cube jumping past a flipped slope's side is moved 6.1 down in one tick in GD.
+
+**Seventh GD replay (2026-12-13).** Deadlocked and Fingerdash re-solved on the sixth's rules: Deadlocked died 3595 (earlier than
+the sixth's 6832: a new route), Fingerdash 17253 (sixth: 19735). Rules:
+- The wave's head-on test with a slope reads the slope's own steepness (rise and direction), not two samples a unit apart:
+  within a unit of a 45-degree peak's high end the second sample was clamped to the end, the slope read as 0.3 and the
+  wave glided over the peak where GD kills it (Deadlocked 3595, 0.3 before the top; `GDLM_WAVESURF=old`). The log is now
+  exact to GD's death tick.
+- The mini wave meets a turned portal with a square of half 3 at 63.4 degrees: Deadlocked's cube + normal-size portal at
+  53 degrees, taken at log tick 848, fits half 2.95-5.35 turned (earlier half 2.85 missed it by a tick).
+- Sending spider-teleport presses a tick later (sixth replay) killed Fingerdash at 17253: the route's last teleport there
+  needs GD's early one. Playback sends every press as planned again (`GDLM_SPIDERPLAY=1` = the shift). Open: the sim should
+  teleport the spider on the tick GD does (a look-ahead at the next tick's press), so routes are planned with GD's timing.

@@ -269,7 +269,7 @@ without a burst in a numbered level (the depth lab has one).
 - The structures move as much as the background deco: a visible change (colour 90+ apart, alpha 0.35+) across at least half their deco in every 3 s -- minimal.js's colour wave (a hue band through the main inline every 2 beats) (Evgeni 2026-12-12: "some color passing by ... feels much slower than the deco"). Check: tools/structmotion.js DULL, rules.js structure motion.
 - Ground a wave may slide on (D blocks) is marked with a dashed line in the indicator colour (Evgeni 2026-12-02). No check yet.
 
-- Spikes and saws move like the structures: glow in the hazard's own shape (no round disc), a turning heart flashing warning yellow / black on the beats (Evgeni 2026-12-12). Check: no check yet.
+- Spikes and saws move like the structures: glow in the hazard's own shape (no round disc), a turning heart flashing light / deep in the section's hue on the beats (Evgeni 2026-12-12). Check: no check yet.
 - A slope boxed in by blocks is drawn as a block, never a triangle hole inside a structure (Evgeni 2026-12-12). Check: tools/outline.js boxedSlopes, applied by minimal.js.
 
 ## 7. 3D / drawn scenes

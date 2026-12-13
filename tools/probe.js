@@ -124,10 +124,11 @@ function play(args, dir) {
     if (maxSec && len > maxSec) { console.log(`skip ${R.name}: ${len.toFixed(0)} s > --max-seconds`); continue; }
     // GD teleports a spider the moment the button goes down (pushButton), a tick before the sim does on the same press tick
     // (Fingerdash probe logs, 2026-12-12: 18 teleports, each a tick early; at 16620 the sim's later teleport hits a wall). So
-    // a press that teleports a grounded spider in the route is sent a tick later, and GD teleports when the sim does.
-    // GDLM_SPIDERPLAY=0 = as planned
+    // a press that teleports a grounded spider in the route COULD be sent a tick later (GDLM_SPIDERPLAY=1), but replay 7
+    // (Fingerdash 17253) died on it: a route that teleports on the last tick before a wall needs GD's early teleport, so by
+    // default the presses go as planned (GD teleports a tick early, which spares that wall)
     const spiderLate = (ev, path) => {
-      if (process.env.GDLM_SPIDERPLAY === "0") return ev;
+      if (process.env.GDLM_SPIDERPLAY !== "1") return ev;
       const out = ev.map((e) => Object.assign({}, e)), n = { moved: 0 };
       for (let i = 0; i < out.length; i++) {
         const e = out[i], st = path[e.tick];

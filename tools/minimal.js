@@ -191,7 +191,7 @@ function style(level, o) {
   const patRest = h => hsv(h, 0.7, 0.5), patHot = h => hsv(h + 15, 0.4, 1);   // the pattern's own tone at rest and as the wave passes
   if (crystal) for (let k = 0; k < NPW; k++) defs[PWAVE0 + k] = { rgb: patRest(secs[0].hue), blend: false, opacity: 1 };
   const HFL = 905;   // the hazards' flashing heart: warning yellow / black on the beats (Evgeni 2026-12-12: "switch between yellow black")
-  if (crystal) defs[HFL] = { rgb: hsv(50, 0.9, 1), blend: false, opacity: 1 };
+  if (crystal) defs[HFL] = { rgb: hsv(secs[0].hue + 15, 0.3, 1), blend: false, opacity: 1 };
   const header = K.channels(level.header, defs);
   for (const s of secs.slice(1)) {   // the new hue fades in over a beat just before the section, so it lands on its first beat
     const P = palette(s.hue, s.lift), x = Math.max(0, s.x0 - xOfT(0.4));
@@ -495,8 +495,8 @@ function style(level, o) {
     const P1 = o.period || 60 / 145;
     (o.beats || []).forEach((t, n) => { const gT = twk[n % 2];
       out.push(T.alpha(xOfT(t), gT, 1, 0.05), T.alpha(xOfT(t + 0.06), gT, 0.45, P1 * 1.6)); });
-    // the hearts: warning yellow on one beat, near black on the next, snapping in and easing out; the diamonds turn all level long
-    (o.beats || []).forEach((t, n) => out.push(T.colour(xOfT(t), HFL, n % 2 ? hsv(0, 0, 0.06) : hsv(50, 0.95, 1), P1 * 0.35)));
+    // the hearts: the section's hue light on one beat, deep on the next, snapping in and easing out; the diamonds turn all level long
+    (o.beats || []).forEach((t, n) => { const hh = secAt(xOfT(t)).hue; out.push(T.colour(xOfT(t), HFL, n % 2 ? hsv(hh, 0.9, 0.16) : hsv(hh + 15, 0.3, 1), P1 * 0.35)); });   // in the section's own hue (Evgeni 2026-12-12 on v14: "i dont like the yellow squares in the spikes, lets keep close to the color of the sections")
     if (nHaz) { const xe = Math.max(...objs.map(q => q.x)) + 600, dur = xe / 311.6; out.push(K.rotate(1, spin, 360 * dur / (P1 * 4), dur)); }
   }
   notes.push(`blocks: ${blocks.length} cells + ${slopes.length} slopes -> ${nFill} fills, ${nEdge} edges, ${nLine} outline pieces, ${nDot} pattern dots; ${nHaz} hazards lit, ${nFlat} redrawn flat`);

@@ -42,6 +42,9 @@ function make(o, X) {
     if (left - n < SPAN.window[0] && left - n > 0) n = left;   // no scrap at the end: the last move takes it
     moves.push({ k, c0: c, c1: c + n }); c += n; }
   if (!moves.length) return null;
+  // with a door out asked, the last move carries no portal: a size or gravity portal 2 columns from the end throws the ship
+  // off the door row after the plan has steered it there (seen: mini -> normal at W - 5, the ship rose 3.5 rows)
+  if (o.exit != null) { const L = moves[moves.length - 1]; if (L.k === "mini" || L.k === "flip") L.k = moves.length > 1 && moves[moves.length - 2].k === "tunnel" ? "weave" : "tunnel"; }
   // waypoints: [col, row of the centre] per move, drawn inside the band (a row off its floor and roof: no bare-edge riding)
   const lo = 1.5, hi = H - 2.5, pts = [[0, b0 + 0.5]];
   const rowIn = (a, b) => a + R() * (b - a);
@@ -57,7 +60,11 @@ function make(o, X) {
     else if (m.k === "flip") { const r0 = rowIn(lo + 1, hi - 1); m.row = r0; m.pts.push([m.c0 + 1.5, r0]); const legs = Math.max(2, Math.round((n - 4) / mix(5, 3.5)));
       let up = R() < 0.5; for (let i = 0; i < legs; i++) { m.pts.push([m.c0 + 2 + (i + 0.5) * (n - 4) / legs, clamp(r0 + (up ? 1.6 : -1.6), lo, hi)]); up = !up; } m.pts.push([m.c1 - 1.5, m.pts[m.pts.length - 1][1]]); }
     pts.push(...m.pts); }
-  if (o.exit != null) pts.push([W - 1, clamp(o.exit + 0.5, lo, hi)]); else pts.push([W - 1, pts[pts.length - 1][1]]);
+  // THE DOOR OUT (Evgeni 2026-12-13: "just fix those joins ... if it doesnt lego just fix the generators"): with an exit asked,
+  // the last 6 columns fly level at its row, so the flight is there before the section ends (one point at W - 1 only bent
+  // the last look-ahead, and the ship left 3-5 rows off)
+  if (o.exit != null) { const ex = clamp(o.exit + 0.5 + (o._exitBias || 0), lo, hi); while (pts.length > 1 && pts[pts.length - 1][0] > W - 9) pts.pop(); pts.push([W - 7, ex], [W - 1, ex]); }
+  else pts.push([W - 1, pts[pts.length - 1][1]]);
   const tgtAt = cc => { for (let i = 1; i < pts.length; i++) if (pts[i][0] >= cc) { const [a, ya] = pts[i - 1], [b, yb] = pts[i]; return ya + (yb - ya) * (cc - a) / Math.max(1e-6, b - a); } return pts[pts.length - 1][1]; };
   const moveAt = cc => moves.find(m => cc >= m.c0 && cc < m.c1);
   // PORTALS: G / N (flip) and I / S (mini) walls at c0 + 1 and c1 - 2; the 25-wide portal meets the ship's box 0.92 columns
@@ -79,8 +86,9 @@ function make(o, X) {
       // how long: until the ship crosses its target line (seen ahead), within min / max, on a beat
       const q = { ...st }; let k = 0; const dir = (held ? 1 : -1) * g;
       while (k < maxD) { step(q, held, g, mini); k++; const ty = tgtAt(cc + (k + 18) / TPC) * 30; if (k >= minD && (dir > 0 ? q.y > ty : q.y < ty)) break; }
-      const want = Math.max(minD, k / (style.pace ? Math.max(0.7, Math.min(1.3, style.pace(cc))) : 1));
-      left = Math.max(8, Math.round(onBeat(cc + want / TPC, cc + minD / TPC) * TPC) - t); }
+      const tail = o.exit != null && cc > W - 10, mD = tail ? 6 : minD;   // near the door: short corrections, off the beat if need be
+      const want = Math.max(mD, k / (style.pace ? Math.max(0.7, Math.min(1.3, style.pace(cc))) : 1));
+      left = tail ? Math.max(6, Math.round(want)) : Math.max(8, Math.round(onBeat(cc + want / TPC, cc + minD / TPC) * TPC) - t); }
     step(st, held, g, mini); left--;
     // the band's floor and roof stop it (the planner never aims there; a ship that reaches one slides)
     const h = mini ? 9 : 15; if (st.y < h) { st.y = h; st.vy = 0; } if (st.y > top - h) { st.y = top - h; st.vy = 0; }
@@ -109,6 +117,14 @@ function make(o, X) {
         const c2 = X.replay(P2.rows(), presses);
         if (c2 && c2.ok) fl = c2.path.map(([x, r]) => [x, (r + 0.5) * 30]); else moved.forEach((p, k) => { p.r = old[k]; }); } } }
   if (!fl) fl = ys.map((y, t) => [t / TPC, y]);
+  // the door out, closed loop: the planner's ship drifts from the real physics (a flip's tail, the portals), so where the TRUE
+  // flight leaves is checked and the plan made again aimed off by the miss (same seed: the same moves), up to 3 times
+  let exitErr = null, better = null;
+  if (o.exit != null && X.replay) { const end = fl.filter(q => q[0] <= W - 0.5).pop(), er = end ? end[1] / 30 - 0.5 : null, n = o._exitTry || 0;
+    exitErr = er == null ? null : Math.abs(er - o.exit);
+    if (er != null && exitErr > 0.75 && n < 4) { const again = make(Object.assign({}, o, { _exitBias: (o._exitBias || 0) + 0.6 * (o.exit - er), _exitTry: n + 1 }), X);
+      if (again && again.exitErr != null && again.exitErr < exitErr) better = again; } }
+  if (better) return better;
   // the flown box per column: lowest bottom and highest top of the ship over the column and its neighbours (x overlap); mini
   // only well inside a mini stretch
   const yb = Array(W).fill(1e9), yt = Array(W).fill(-1e9);
@@ -173,7 +189,7 @@ function make(o, X) {
     const a = clamp(p.r - 1, 0, H - 3), b = a + 2; const rows = G.rows();
     for (let r = 0; r < H; r++) { if (r >= a && r <= b) G.put(p.c, r, p.ch); else if (rows[H - 1 - r][p.c] === "." && clearCell(p.c, r, 4)) G.put(p.c, r, "#"); } }   // never on the true flight
   const path = []; for (let i = 0; i < fl.length; i += 8) path.push([+fl[i][0].toFixed(2), +(fl[i][1] / 30 - 0.5).toFixed(2)]);
-  return { map: G.rows(), mode: "ship", presses, path, moves: moves.map(m => ({ k: m.k, c0: m.c0, c1: m.c1 })) };
+  return { map: G.rows(), mode: "ship", presses, path, moves: moves.map(m => ({ k: m.k, c0: m.c0, c1: m.c1 })), ...(exitErr != null ? { exitErr } : {}) };
 }
 
 // one tick of the ship, upright or upside down (g -1), big or mini (lib/physics.js: the pull / 0.85, limits 9.412 / -7.529)
