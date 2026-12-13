@@ -399,7 +399,7 @@ function scene(name, x0, x1, o = {}) {
     const n = Math.max(4, Math.ceil(D / SKY_STEP)), rowH = Math.ceil((SKY_H + 10) / n);
     for (let k = 0; k < n && dy - 10 + k * rowH < top; k++) { const t = (k + 0.5) / n; band(dy - 10 + k * rowH, Math.min(top, dy - 10 + (k + 1) * rowH), shift(mix(S.pal.hor, S.pal.top, t))); }
     if (o.cover !== false) for (let y = top; y < dy + 900; y += COVER_ROW) band(y, y + COVER_ROW, shift(S.pal.top));
-    if (o.mods !== false) objects.push(T.lockPlayer(xLock, gSky, Math.max(1, (x1 - xLock) / 311 + 2), { modX: 0.98 })); }
+    if (o.mods !== false) objects.push(T.lockPlayer(xLock, gSky, Math.max(1, (x1 - xLock) / 150 + 2), { modX: 0.98 })); }
   S.layers.forEach((Lr, i) => {
     const ch = ch0 + 3 + i, g = g0 + 1 + i, mod = o.mods === false ? 0 : Lr.mod, z = Lr.z || (Lr.row === "orb" ? "B4" : Z[Math.min(Z.length - 1, Math.round((1 - Lr.d) * 6))]);   // the orb's glow blends: GD draws blending under every plain object of its layer, so on B5 the sky cover hid its halo
     channels[ch] = { rgb: layerColour(S.pal, Lr) }; groups.push(g);
@@ -414,7 +414,7 @@ function scene(name, x0, x1, o = {}) {
       const fh = 40 + Lr.d * 80;
       for (const [u, v] of tiles(a, b, GMAXW)) objects.push(K.obj(1293, (u + v) / 2, Lr.base + dy + fh / 2 - 10, { ch: CH.fog, z, zo: i * 400 - 3000 + 390, sx: (v - u) / 15, sy: fh / 30, groups: [g] }));
     }
-    if (mod > 0) objects.push(T.lockPlayer(xLock, g, Math.max(1, (x1 - xLock) / 311 + 2), { modX: mod }));
+    if (mod > 0) objects.push(T.lockPlayer(xLock, g, Math.max(1, (x1 - xLock) / 150 + 2), { modX: mod }));
   });
   // a scene already in view at the level's start is never hidden: hide-at-start fired a frame late and then faded it in again,
   // a flash right after the start (Evgeni, laptop run 2026-12-13: "small flash ... a bit after i enter the oak trees")
