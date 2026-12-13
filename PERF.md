@@ -798,6 +798,32 @@ glow; thin.js's cull of never-seen deco on every build, not only the tower.
 The viewer's ghost camera (no saved route, `shoot.js` on a big level) follows the level's objects, so a before / after render
 without a route can differ by a few pixels of camera; compare with fixed views (`--frames`) instead.
 
+### The released levels optimized (2026-12-13, thread "Optimize the released levels for lag")
+
+Evgeni: "lets try the optimize on the levels that show by claude in the end sign" (and "what about hellgate?"). The 5 release
+levels and GDLM 110 hellgate 90 got objopt's lossless pass written into their files (they were built before objopt ran on every
+make). The four with the old sign also got today's sign (`tools/resign.js`). Each checked twice before it was kept:
+- play: `tools/playsame.js <before> <after>` -- the route plus no press, a held button and random tap patterns, tick for tick,
+  and every object a player can touch the same apart from its groups (a route that dies early still covers the whole level);
+- look: `tools/lookdiff.js <before> <after> --route ...` -- 16 fixed world views along the timeline, both drawn with the SAME
+  presses (with no route shoot.js solved in the page or followed the objects, and the two versions differed by camera alone).
+
+| level | objects before -> after | look: worst frame | note |
+|---|---|---|---|
+| ThroughHell | 39,798 -> 37,951 (-1,847) | 0.003% | sign swapped |
+| HouseAdventure | 94,189 -> 94,006 (-183) | 0.000% | its sign had no Claude already |
+| TowerOfSkill | 27,101 -> 25,574 (-1,527) | 0.019% | sign swapped |
+| BoringAuto | 21,497 -> 18,993 (-2,504, 803 triggers) | 1.2% | sign swapped; only the 1-px rims of merged platform strips |
+| FamilyGuard | 11,145 -> 9,637 (-1,508) | 0.057% | sign swapped |
+| hellgate 90 (GDLM 110 v11) | 37,370 -> 34,479 (-2,891, 2,383 triggers) | 0.21% | |
+
+Where the lag really is, per frame (trigger work / length): HouseAdventure ~53k object updates a frame (locks and moves of
+18-41k-object scenes) is the one heavy level; ThroughHell ~2.6k and hellgate 90 ~3.8k (texfx alpha), BoringAuto ~1.3k (a
+1.2k-object HUD locked to the camera), TowerOfSkill / FamilyGuard well under 1k. So the next win is HouseAdventure's scenes
+(static camera instead of locking the scene), not texfx: moving texfx to colour channels would need one channel per cell
+class (8 columns x up to 40 rows) and ~8x the triggers for a small per-frame cost. None of these levels uses area triggers
+(3006-3024); those re-apply every tick and would cost more, not less.
+
 ## Click-by-click sections in builds (2026-12-12, thread "Speed up generators and check sync")
 
 Since click by click is the default for cube / ball / robot / spider (CLAUDE.md), a stepgen piece is the build's main cost:
