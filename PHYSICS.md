@@ -1080,6 +1080,13 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   keys (161 hide ground, 195, 532, 573-575 ...) are not modelled; 165 came before 8 of the first 11 rated-ladder stops.
 - **Outline spikes 3034-3037** (gdh_spike_01..04, GD 2.2): hazards (they were decoration). 3037 killed at x 2518.6, one tick
   before a 2-wide box would: width 2.8-5.4, now 4; the others' boxes are still scaled guesses (sure: false).
+- **Triggers modelled from the 2.2081 decompile, 2026-12-13** (each behind a switch; routecheck the same 10 BROKEN after each):
+  item compare 3620 / item edit 3619 (`GDLM_ICMP`; attempts read as `GDLM_ATTEMPT`, default 2 -- Blissful Anguish clears),
+  follow player y 1814 (`GDLM_PFOLLOW`; the group as one body), area scale 3008 (`GDLM_ASCALE`; scales the hitbox),
+  advanced follow 3016 in its common snap form (`GDLM_AFOLLOW`; mode 0, easing <= 1, no delay / max speed / range: 45 of
+  the ladder's 3016s): on the follow keyframe lab's probe log the sim's worst miss went 2414.7 -> 44.7 units (player 1) and
+  189.5 -> 0.25 (a moving leader) (`tools/fxvs.js levels/lab/gdlm_follow_keyframe_lab.probe.json`). 3009 is area FADE
+  (opacity only, no hitbox), keyframes target no gameplay object in any ladder level that has them.
 - **Advanced follow 3016 and keyframes 3032 / 3033** (GDLM follow keyframe lab, same day, NOT modelled): with bare keys a
   3016 {51, 138: 1} puts its group ON the player at once and keeps it there (a solid follower crushes the player);
   {51, 71: leader} puts it on the leader and moves with it; a 3033 moves its group by the keyframe path relative to the first
