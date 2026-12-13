@@ -1075,7 +1075,19 @@ gameplay kept, our scenes swapping at its mode portals (+1 swap mid cube), enter
 - **Background art never moves or pulses as a whole** -- not on the beat, not with the camera on each jump ("all trees are dancing
   together ... anti pattern"). Vertical camera follow 0.9 (near) .. 0.99 (far), never ~0.3. Life comes from small staggered details:
   drifting specks in groups on their own loops, city windows lighting one at a time, slow clouds.
+- **GD pulses some round pieces with the music by itself** (pulse lab, laptop, 2026-12-13, with Ichor): 497 (the 50-unit disk, in
+  every form: key 32, 128 / 129, No Touch or not; 0.8x-1.4x), 236, 50, 148, 405 scale up and down with no trigger; 1764, 1765, 222,
+  1293, 211 stay still. That was the first trees "still pulsing". `tools/io.js` writeGdlvl swaps every 497 for 1764 (8 units) at
+  scale x 6.25 on every write (`GDLM_STILLDISK=0` = off), so every kit and every level gets still disks. Never use the pulsing ids.
 - **More detail (his ask: "fruit, birds, some signs, some more detailed structures here and there"):** fruit on some round trees (`o.fruit`), more bird flocks, a `props` row of cottages / signposts / fences spaced far apart (hue-shifted wood and roofs on the layer's channel), a mid pine row in snow so its middle is not bare.
+- **Trees stand on the ground, not on rectangles** (his note: "add some kind of roots ... they look too simple on the bottom"):
+  `trunk()` gives near trees a soft flat ground shadow, a flared foot (two right triangles), a root running out and a lit strip
+  (far / small trees keep a plain trunk for the object budget). Hell got a mid row of smaller dead trees and more embers ("the
+  part with the red is also slightly empty").
+- **Light pass + fine detail (his pick 2026-12-13, "how to improve detail, realism"):** one light, upper left: suns and moons
+  moved left with soft shafts down-right (`rays`, a faint blending channel, segments <= 140); trees cast a longer shadow to the
+  right, round canopies get a lighter rim behind their upper-left edge, big trunks a bark line, every trunk foot a grass tuft, big
+  pines needle teeth under each tier. Budget: forest ~2.9k objects over 60 blocks (test cap 3000).
 - **Depth inside one row:** trees stand at their own depth (`o.spread`), farther ones higher and smaller, drawn behind; the ground
   in front gets soft scattered items (`o.fill`: streaks, bushes, tufts, rocks) so climbing never shows a bare plane.
 
