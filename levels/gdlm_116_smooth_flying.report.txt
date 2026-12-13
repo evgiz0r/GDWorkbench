@@ -1,0 +1,25 @@
+Smooth Flying: 47.1 s, 71 presses, 4 modes
+Layout     3.8/10  balance 0 · modes 10 · transitions 0 · rests 10 · flow 10 · variety 10 · pacing 8 · clarity 2 · height 10 · ending 10
+Difficulty Demon (~1835124532667 attempts, tightest 50 ms)
+Fairness   4 unfair spots: switch at block 278, switch at block 301, switch at block 337
+Taste      75/100
+Deco       not judged yet; geometry: MERGE3D 84, LONG 17, HALF 5
+Colour     6 of 6 sections break a colour rule; hues 300 > 300 > 346 > 300 > 346 > 11; 3 of 5 section changes jump to an unrelated hue
+Visual     not reviewed (node tools/visualjudge.js shots <level>)
+Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
+Joints     no joint review (node tools/joints.js <level>)
+Top notes (5 of 94):
+  1. 13.53 s, block 140.5: no grace: the cube -> ship change at 13.53 s kills a player who holds within 0.5 s: open room after it, or a closed corridor (tools/waveentry.js --all)
+  2. 27.48 s, block 278.5: no grace: the ball -> swing change at 27.48 s kills a player who holds within 0.5 s: open room after it, or a closed corridor (tools/waveentry.js --all)
+  3. 40.7 s, block 417.5: no grace: the cube -> ship change at 40.7 s kills a player who holds within 0.5 s: open room after it, or a closed corridor (tools/waveentry.js --all)
+  4. 42.73 s, block 443.6: off-screen gameplay: ship: a hazard below the view for 0.45 s
+  5. 43.79 s, block 457.3: off-screen gameplay: ship: a hazard below the view for 0.76 s
+Deco geometry: MERGE3D 84, LONG 17, HALF 5
+3D joint sheets: local/visual_judge/gdlm_116_smooth_flying_joints/sheet_1.jpg, local/visual_judge/gdlm_116_smooth_flying_joints/sheet_2.jpg  -- judge: the prompt beside them, then visualjudge.js put levels/gdlm_116_smooth_flying.gdlvl <answer> --focus joints
+Secret ways: Smooth Flying: takes all 21 portals, 0 of 0 orbs/pads untouched; Smooth Flying: the route stays inside the structures
+View: Smooth Flying: 4 stretch(es) of gameplay out of GD's view
+   42.73-43.18 s, block 443.6, ship: a hazard below the view
+   43.79-44.55 s, block 457.3, ship: a hazard below the view
+   45.43-45.84 s, block 478.5, ship: a hazard below the view
+   46.68-46.86 s, block 494.6, ship: a solid below the view
+Deco sheets (2 frames a section): none (failed)
