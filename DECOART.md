@@ -1047,6 +1047,15 @@ default pixelated stuff in the background. the quality contrast is annoying. we 
   their alpha: overlaps removed, pieces abut), the sun / moon lost their halo (blending glow on B5 drawn under the new sky cover:
   the orb row is on B4 now), a lighter flat strip at the view's right edge at each station start (open: run 3 checks it), stepped
   edges on the misty mountains (open).
+- Run 3 (all frames): halos back, no crossfade grid. Found: the sky gradient's last tile culled ~42 units before the right view edge
+  (gradients now 45 wide, `GMAXW`); one-pixel seams sliding along the snow ground (pieces on fractional edges: every piece now on
+  whole units, exactly 150 wide but the last); the trees jumped for one frame at 0.9 s where the meadow's lock engaged at x 250 in
+  view (a lock that would start before 250 is now a load trigger at x -2). Thin edges (lit windows, branch tips) shimmer while
+  layers scroll at fractional speeds: open.
+- Evgeni after run 3: "its not bad. can we make a bit more detailed", "i dont like when my cube is above the trees, we need the deco
+  line to start slightly up", "some kind of structure on the ground to see it fits". So: every scene sits `LIFT` 45 units over the
+  play floor; more detail (grass tufts, rocks, birds, street lamps, snow / embers); the lab has its own 3-row floor and a step
+  structure per station. His open question: more scenes, or better ones + general rules (we proposed: better ones first).
 - Still open from the run: the black shelf blocks of the lab read as a black-to-light fade in GD (block 1's own texture). The lab's
   station labels were too high to see (moved down).
 
