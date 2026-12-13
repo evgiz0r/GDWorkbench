@@ -1026,6 +1026,39 @@ creators do it, and our kit for it, `tools/bgart.js`:
   wired into structdeco / sectionlook per theme yet (next: a section look's `bgart: "<scene>"`); more elements (rocks,
   castles, lanterns, bridges, waterfalls); beat-driven light per layer (backgrounds-move rule: slow value fades, no flashes).
 
+### First GD run (laptop, 2026-12-13): flashing, and GD's own background
+
+The lab cleared in GD with the sim matching exactly, and all 5 scenes draw as in the renders, parallax and crossfades included. Evgeni
+saw two problems: "something is flashing from time to time ... on the left bottom/middle" (in several sections), and "i dont like the
+default pixelated stuff in the background. the quality contrast is annoying. we should do full our own".
+- **Flashing = GD culls an object by its centre.** The ground strips were single rects up to 5240 units wide, and the sky and haze
+  gradients were tiles up to 1800 wide. When a strip's centre left the view, the whole strip vanished while its other half was still on
+  screen. Now no rect or gradient is wider than `MAXW` 150 (the same cap tools/objopt.js uses for merged squares). Opaque pieces
+  overlap by 2 units, so no seam line shows. tests/bgart.js fails on anything wider. Disks are still up to ~600 wide (big cloud and
+  hill disks); if a flash remains, they are next.
+- **Fully our own.** Opaque sky tiles (150 x 150, B5, behind the gradient) cover the whole view height: the horizon colour below it and
+  the top colour behind and above it. GD's background texture never shows. The lab also hides GD's ground and middleground
+  (2899 keys 161 / 195, as structdeco's floor does). The night tops were lifted (city 22/30/70, hell 62/10/14) so the sky cover is
+  not hazard black (hazcontrast LOOKALIKE).
+- Run 2 (fixed build): no flashes but one, "a bit after i enter the oak trees": the first scene was hidden at x 1 (a frame late, so
+  shown for a frame) and faded in again at x 408. A scene in view at the start is now never hidden; later ones hide by a load
+  trigger at x -2 (popin.js: 0 FLASH).
+- Run 2 frames: a grid of thin lines over the picture while scenes crossfade (the 2-unit overlaps of the opaque pieces doubled
+  their alpha: overlaps removed, pieces abut), the sun / moon lost their halo (blending glow on B5 drawn under the new sky cover:
+  the orb row is on B4 now), a lighter flat strip at the view's right edge at each station start (open: run 3 checks it), stepped
+  edges on the misty mountains (open).
+- Run 3 (all frames): halos back, no crossfade grid. Found: the sky gradient's last tile culled ~42 units before the right view edge
+  (gradients now 45 wide, `GMAXW`); one-pixel seams sliding along the snow ground (pieces on fractional edges: every piece now on
+  whole units, exactly 150 wide but the last); the trees jumped for one frame at 0.9 s where the meadow's lock engaged at x 250 in
+  view (a lock that would start before 250 is now a load trigger at x -2). Thin edges (lit windows, branch tips) shimmer while
+  layers scroll at fractional speeds: open.
+- Evgeni after run 3: "its not bad. can we make a bit more detailed", "i dont like when my cube is above the trees, we need the deco
+  line to start slightly up", "some kind of structure on the ground to see it fits". So: every scene sits `LIFT` 45 units over the
+  play floor; more detail (grass tufts, rocks, birds, street lamps, snow / embers); the lab has its own 3-row floor and a step
+  structure per station. His open question: more scenes, or better ones + general rules (we proposed: better ones first).
+- Still open from the run: the black shelf blocks of the lab read as a black-to-light fade in GD (block 1's own texture). The lab's
+  station labels were too high to see (moved down).
+
 ## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
 
 GEN.smoothswing (tools/smoothfly.js, knowledge/section_types.md "Smooth swing") builds its walls from 45-degree AND 2:1 slopes

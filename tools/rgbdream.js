@@ -49,17 +49,17 @@ const WORLD = [
   { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [210, 225, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, spk: k => 831 + k, cb: k => 841 + k, cs: k => 844 + k, chl: k => 847 + k,
-  dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 10 * k + i, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p };
+  dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 10 * k + i, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, cloud: (i, t) => 760 + 3 * i + t };
 const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => 200 + n };
 { const seen = new Map(), all = [["real", G.real], ["frame", G.frame]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
   for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
   for (const [n, g] of all) { if (seen.has(g) && seen.get(g) !== n) throw new Error(`group ${g} is both ${seen.get(g)} and ${n}`); seen.set(g, n); if (g >= 200) throw new Error(`group ${g} runs into the clip groups`); } }
 const MODES = ["cube", "ball", "spider"];
 const BD = {};   // backdrop channels -> colour (filled by backdrop())
-const ch3 = k => [CH.plate(k), CH.gnd(k), CH.fill(k), CH.tile(k), CH.spk(k), CH.cb(k), CH.cs(k), CH.chl(k), CH.dec(k), CH.edge(k, 0), CH.edge(k, 1), CH.edge(k, 2), CH.edge(k, 3)]
+const ch3 = k => [CH.plate(k), CH.gnd(k), CH.fill(k), CH.tile(k), CH.spk(k), CH.cb(k), CH.cs(k), CH.chl(k), CH.dec(k), CH.edge(k, 0), CH.edge(k, 1), CH.edge(k, 2), CH.edge(k, 3), CH.motif(k)]
   .concat(Object.keys(BD).map(Number).filter(c => c >= CH.bd(k, 0) && c < CH.bd(k, 10)));
 const colOf = (k, ch) => { const w = WORLD[k]; return ({ [CH.plate(k)]: w.sky, [CH.gnd(k)]: w.gnd, [CH.fill(k)]: w.fill, [CH.spk(k)]: w.spk, [CH.cb(k)]: w.cb, [CH.cs(k)]: w.cs,
-  [CH.chl(k)]: w.ch, [CH.dec(k)]: w.dec, [CH.tile(k)]: w.fill.map((v, i) => Math.round(v + (w.lo[i] - v) * 0.22)) })[ch] || BD[ch] || w.lo; };
+  [CH.chl(k)]: w.ch, [CH.dec(k)]: w.dec, [CH.tile(k)]: w.fill.map((v, i) => Math.round(v + (w.lo[i] - v) * 0.22)), [CH.motif(k)]: w.fill.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.42)) })[ch] || BD[ch] || w.lo; };
 // a frozen world: a faded photo, paler and greyer each world deeper you are (the dream lab's "wash")
 // v16 (his note on v15: the grey wash was ugly): it keeps its own hue, dimmer and a little flatter each world deeper
 const wash = (c, n) => { if (!n) return c; const l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, f = Math.pow(0.6, n), m = 0.25 * n;
@@ -238,6 +238,12 @@ function build() {
     const extra = Object.assign({}, q.rot ? { 6: r2(q.rot) } : {}, q.flipX ? { 4: "1" } : {}, q.flipY ? { 5: "1" } : {});
     if (q.id === 1) { parts.push([211, 0, 0, 1, { 21: String(CH.fill(k)), 25: String(k ? 20 * k + 6 : -10) }]);
       parts.push([211, 0, 0, 0.74, { 21: String(CH.tile(k)), 25: String(k ? 20 * k + 7 : -9) }]);   // a tile inside each block, a dark seam round it
+      // v17 (his note: "structures a bit more interesting, so the freeze looks cooler"): each world's own motif in every tile,
+      // red a diamond, green a round seed, blue two lit slats; on a checker the motif turns, so a structure reads as a pattern
+      const mz = String(k ? 20 * k + 8 : -8), mc = String(CH.motif(k)), alt = ((c + r) % 2 + 2) % 2;
+      if (k === 0) parts.push([211, 0, 0, 1, { 128: alt ? "0.34" : "0.22", 129: alt ? "0.34" : "0.22", 6: "45", 21: mc, 25: mz }]);
+      else if (k === 1) { parts.push([497, 0, 0, alt ? 0.26 : 0.16, { 21: mc, 25: mz }]); if (alt) parts.push([497, 0, 0, 0.1, { 21: String(CH.tile(k)), 25: String(20 * k + 9) }]); }
+      else for (const dy of alt ? [-5, 5] : [0]) parts.push([211, 0, dy, 1, { 128: "0.5", 129: "0.09", 21: mc, 25: mz }]);
       const band = ((c + r) % 4 + 4) % 4, e = String(CH.edge(k, band)), T = 0.12;
       if (!blocks.has(c + "," + (r + 1))) parts.push([211, 0, 13.2, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
       if (r > 0 && !blocks.has(c + "," + (r - 1))) parts.push([211, 0, -13.2, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
@@ -254,10 +260,16 @@ function build() {
     if (used >= 0) for (const pp of parts) pp[4] = Object.assign({}, pp[4], { 25: String(20 * (k + 1) + 12) });   // the leap's spikes stay over the window opening on them
     shown.push({ k, X, y: q.y, parts, hw: 15, used });
   }
-  // a chevron over every jump between worlds (up: in, down: out), 1.5 blocks before the spikes
-  LP.forEach((L, i) => { const up = L.to > L.from, ch = up ? CH.markIn : CH.markOut, sg = up ? 1 : -1, parts = [];
-    for (const dy of [0, 26]) for (const sd of [-1, 1]) parts.push([211, sd * 9, 50 + dy - sg * 9, 1, { 128: "1.1", 129: "0.28", 6: String(sd * sg * 45), 21: String(ch), 25: String(20 * (L.from + 1) + 13) }]);
-    const x = L.xs - 45; shown.push({ k: L.from, X: x - off(L.from, x), y: GY + 45, parts, hw: 25, used: i < D ? i : -1 }); });
+  // v17 (his note: "maybe the indicator could be something more interesting, like a cloud of the color"): over every jump
+  // between worlds a small puffy cloud in the colours of the world it takes you to (green before green, blue before blue,
+  // red on the way home), 1.5 blocks before the spikes, a little higher for the way out
+  const RC = rng(SEED + 31);
+  LP.forEach((L, i) => { const parts = [], z = 20 * (L.from + 1) + 13, up = L.to > L.from;
+    const P = [[0, 0, 0.55], [-17, -4, 0.4], [17, -4, 0.42], [-9, 9, 0.42], [10, 10, 0.36], [-27, -9, 0.26], [27, -9, 0.28]].map(([u, v, r]) => [u, v, r * (0.9 + 0.2 * RC())]);
+    for (const [u, v, r] of P) parts.push([497, u + 2, v - 3, r * 1.08, { 21: String(CH.cloud(i, 2)), 25: String(z) }]);
+    for (const [u, v, r] of P) parts.push([497, u, v, r, { 21: String(CH.cloud(i, 0)), 25: String(z + 1) }]);
+    for (const [u, v, r] of P.slice(0, 5)) parts.push([497, u - 0.2 * 25 * r, v + 0.24 * 25 * r, r * 0.5, { 21: String(CH.cloud(i, 1)), 25: String(z + 2) }]);
+    const x = L.xs - 45; shown.push({ k: L.from, X: x - off(L.from, x), y: GY + (up ? 60 : 72), parts, hw: 40, used: i < D ? i : -1 }); });
   // scenery over each world's own stretches (real x), placed like its play
   const RS = rng(SEED + 11), spans = [];
   { let k = 0, x = 0; for (const L of GP.leaps) { spans.push([k, x, L.xs + 60]); x = L.xs + 60; k = L.to; } spans.push([k, x, LEN]); }
@@ -295,16 +307,20 @@ function build() {
   // colours. world j shown at depth d (n = how many worlds deeper you are), or closed into the world behind it
   const layers = (x, d, open, secs) => {
     for (let j = 0; j <= D; j++) {
-      if (j <= open) { const n = j < d ? d - j : 0; for (const ch of ch3(j)) colTo(x, ch, wash(colOf(j, ch), n), secs);
+      if (j <= open) { const n = j < d ? d - j : 0; for (const ch of ch3(j)) colTo(x, ch, frost(j, ch, wash(colOf(j, ch), n), n), secs);
         if (j === 0) { colTo(x, 1000, wash(WORLD[0].sky, n), secs); colTo(x, 1001, wash(WORLD[0].gnd, n), secs); colTo(x, 1009, wash(WORLD[0].gnd, n), secs); } }
       else { const bk = wash(WORLD[open].sky, open < d ? d - open : 0); for (const ch of ch3(j)) colTo(x, ch, bk, secs); }
       if (j >= 1 && j > open) alpha(x + (secs ? secs * V1 + 2 : 0), G.win(j), 0, 0);
     }
   };
+  // v17: a frozen world's lines and motifs turn to frost (its washed colour, a third of the way to white), so the frozen
+  // structures read as a still picture; at the moment it freezes its lines flash white first
+  const frostCh = j => new Set([0, 1, 2, 3].map(p => CH.edge(j, p)).concat([CH.motif(j)]));
+  function frost(j, ch, c, n) { if (!n || !frostCh(j).has(ch)) return c; return c.map(v => Math.round(v + (255 - v) * 0.33)); }
   layers(X0, 0, 0, 0);
   colTo(X0, CH.real, BLACK, 0, 0); alpha(X0, G.real, 0, 0);
   for (let k = 0; k <= D; k++) { colTo(X0, CH.av(k), LIME, 0); colTo(X0, CH.avO(k), BLACK, 0); colTo(X0, CH.avI(k), CYAN, 0); alpha(X0, G.av(k), 0, 0); alpha(X0, G.avm(k, 1), 0, 0); alpha(X0, G.avm(k, 2), 0, 0); }
-  colTo(X0, CH.markIn, [255, 225, 70], 0); colTo(X0, CH.markOut, [120, 240, 255], 0);
+  LP.forEach((L, i) => { const w = WORLD[L.to]; colTo(X0, CH.cloud(i, 0), w.cb, 0); colTo(X0, CH.cloud(i, 1), w.ch, 0); colTo(X0, CH.cloud(i, 2), w.cs, 0); });
   for (let k = 1; k <= D; k++) alpha(X0, G.win(k), 0, 0);
   // the locks. Everything drawn rides the camera's y; the frame and the avatars ride the player's x; world k's play scrolls at s^k
   lock(X_LOCK, G.frame, 58, 1, 630);
@@ -354,7 +370,7 @@ function build() {
     const xm = xAt(L.tp + Math.round(0.3 * n)); alpha(xm, G.av(k0), 0, 0.4 * n / TPS); alpha(xm, G.av(k1), 1, 0.4 * n / TPS);
     return L.xl;
   };
-  lin.forEach((L, d) => { layers(L.xp, d + 1, d + 1, 0.6); alpha(L.xp + 0.4 * V1, G.used(d), 0, 0.8); leap(L, SPOT[d + 1]); });
+  lin.forEach((L, d) => { for (const ch of frostCh(d)) colTo(L.xp, ch, WHITE, 0.05); layers(L.xp + 0.12 * V1, d + 1, d + 1, 0.6); alpha(L.xp + 0.4 * V1, G.used(d), 0, 0.8); leap(L, SPOT[d + 1]); });
   // the jumps out: the window you are in drifts left for SLIDE_S before your press, by what puts your landing on the outer
   // world's own spot; the outer world wakes as you land; the window you left closes behind you
   lout.forEach(L => { const d = L.from, air = (L.tl - L.tp) / TPS * V1, s1 = Math.pow(S, d - 1);

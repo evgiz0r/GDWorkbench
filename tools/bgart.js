@@ -116,6 +116,22 @@ const E = {
     }
     return out;
   },
+  // a grass tuft: 2-3 thin blades (right triangles) leaning out
+  tuft(x, y, s, R) { const out = [], n = 2 + (R() < 0.5 ? 1 : 0);
+    for (let i = 0; i < n; i++) { const w = s * (0.12 + R() * 0.08), h = s * (0.55 + R() * 0.45), bx = x + (i - (n - 1) / 2) * s * 0.18;
+      out.push(rt(bx - (i % 2 ? 0 : w), y - 2, w, h, i % 2 ? "bl" : "br", i % 2 ? -0.05 : 0.05)); }
+    return out; },
+  // a rock: a flat disk, a darker foot right, a lit cap up-left
+  rock(x, y, s, R) { const r = s * (0.5 + R() * 0.3);
+    return [disk(x + r * 0.1, y + r * 0.25, r, -0.1, { ry: r * 0.55 }), disk(x, y + r * 0.3, r * 0.9, 0, { ry: r * 0.5 }), disk(x - r * 0.25, y + r * 0.45, r * 0.4, 0.08, { ry: r * 0.2 })]; },
+  // a bird far off: two thin turned bars in a V
+  bird(x, y, s, R) { const a = 18 + R() * 16;
+    return [rect(x - s * 0.24, y + s * 0.07, s * 0.5, Math.max(2.5, s * 0.07), 0, { rot: a }), rect(x + s * 0.24, y + s * 0.07, s * 0.5, Math.max(2.5, s * 0.07), 0, { rot: -a })]; },
+  // a street lamp: a pole, an arm, a lit head with a soft glow
+  lamp(x, y, s, R) { return [rect(x, y + s * 0.5, Math.max(3, s * 0.035), s, 0), rect(x + s * 0.08, y + s * 0.98, s * 0.18, Math.max(2.5, s * 0.03), 0),
+    disk(x + s * 0.16, y + s * 0.94, s * 0.16, -0.4, { ch: "glow" }), disk(x + s * 0.16, y + s * 0.94, s * 0.05, 0, { ch: "lit" })]; },
+  // a speck: a snowflake / ember / firefly, a lit dot with a faint glow
+  speck(x, y, s, R) { return [disk(x, y, s, -0.45, { ch: "glow" }), disk(x, y, s * 0.4, 0, { ch: "lit" })]; },
   // a sun or moon: the disk plus a soft glow of 3 see-through disks on the blending glow channel
   orb(x, y, s, R, o = {}) {
     const out = [disk(x, y, s * 1.6, -0.55, { ch: "glow" }), disk(x, y, s * 1.15, -0.35, { ch: "glow" }), disk(x, y, s * 0.8, -0.1, { ch: "glow" }), disk(x, y, s * 0.5, 0, { ch: "lit" })];
@@ -161,7 +177,9 @@ const ROWS = {
       const s = s0 * (0.75 + R() * 0.5), kind = kinds[Math.floor(R() * kinds.length)];
       out.push(...E[kind](x, base - 4 - R() * 8, s, R, o));
       if (o.bushes && R() < 0.35) out.push(...E.bush(x + s * 0.3, base - 4, s * 0.5, R));
+      if (o.rocks && R() < 0.25) out.push(...E.rock(x - s * 0.25, base - 6, s * 0.16, R));
     }
+    if (o.grass) for (let x = x0; x < x1; x += o.grass * (0.6 + R() * 0.9)) out.push(...E.tuft(x, base, 16 + R() * 10, R));
     return out;
   },
   // a city skyline: buildings side by side, heights varied, roofs mixed
@@ -175,6 +193,17 @@ const ROWS = {
     }
     return out;
   },
+  // a street of lamps along a skyline's foot
+  lamps(x0, x1, base, o, R) { const out = []; for (let x = x0; x < x1; x += (o.gap ?? 150) * (0.85 + R() * 0.3)) out.push(...E.lamp(x, base, o.size ?? 70, R)); return out; },
+  // birds in small flocks in a height band
+  birds(x0, x1, base, o, R) { const out = [];
+    for (let x = x0; x < x1; x += (o.gap ?? 900) * (0.6 + R() * 0.8)) { const n = 2 + Math.floor(R() * 4);
+      for (let i = 0; i < n; i++) out.push(...E.bird(x + i * 22 + R() * 14, base + (R() - 0.5) * 40 - Math.abs(i - n / 2) * 6, (o.size ?? 22) * (0.7 + R() * 0.5), R)); }
+    return out; },
+  // specks scattered over a height band (snow, embers, fireflies)
+  specks(x0, x1, base, o, R) { const out = [];
+    for (let x = x0; x < x1; x += (o.gap ?? 60) * (0.4 + R() * 1.2)) out.push(...E.speck(x, base + R() * (o.band ?? 300), (o.size ?? 6) * (0.6 + R() * 0.8), R));
+    return out; },
   // clouds scattered in a height band
   clouds(x0, x1, base, o, R) {
     const out = [], s0 = o.size ?? 110;
@@ -197,7 +226,8 @@ const SCENES = {
       { row: "clouds", d: 0.9, base: 330, tint: [250, 252, 255], fog: 0.15, o: { size: 120 }, mod: 0.92 },
       { row: "mountains", d: 0.85, base: 40, tint: [80, 110, 170], o: { h: 200 }, mod: 0.88 },
       { row: "hills", d: 0.6, base: 50, tint: [70, 150, 80], o: { h: 80, trees: "round", treeSize: 44 }, mod: 0.75 },
-      { row: "trees", d: 0.35, base: 20, tint: [30, 95, 45], o: { kind: ["round", "round", "poplar"], size: 110, bushes: true }, mod: 0.55 },
+      { row: "birds", d: 0.8, base: 280, tint: [40, 60, 90], o: {}, mod: 0.85 },
+      { row: "trees", d: 0.35, base: 20, tint: [30, 95, 45], o: { kind: ["round", "round", "poplar"], size: 110, bushes: true, rocks: true, grass: 42 }, mod: 0.55 },
     ] },
   forest: { note: "dusk: a low sun, layered pine ridges fading into orange fog",
     pal: { top: [40, 30, 80], hor: [250, 150, 90], glow: [255, 180, 110], lit: [255, 220, 160] },
@@ -207,23 +237,26 @@ const SCENES = {
       { row: "hills", d: 0.85, base: 60, tint: [110, 60, 110], o: { h: 120, trees: "pine", treeSize: 50 }, mod: 0.88 },
       { row: "trees", d: 0.65, base: 40, tint: [60, 40, 80], o: { kind: "pine", size: 120, gap: 0.3 }, mod: 0.78 },
       { row: "trees", d: 0.4, base: 20, tint: [30, 25, 50], o: { kind: "pine", size: 170, gap: 0.32 }, mod: 0.6 },
-      { row: "trees", d: 0.15, base: 0, tint: [12, 10, 22], o: { kind: "pine", size: 230, gap: 0.5 }, mod: 0.4 },
+      { row: "birds", d: 0.7, base: 250, tint: [40, 25, 50], o: { gap: 1200 }, mod: 0.82 },
+      { row: "trees", d: 0.15, base: 0, tint: [12, 10, 22], o: { kind: "pine", size: 230, gap: 0.5, grass: 60, rocks: true }, mod: 0.4 },
     ] },
   city: { note: "night: a moon, three skyline depths with lit windows, haze between",
-    pal: { top: [6, 10, 30], hor: [60, 70, 130], glow: [170, 190, 255], lit: [255, 220, 140] },
+    pal: { top: [22, 30, 70], hor: [60, 70, 130], glow: [170, 190, 255], lit: [255, 220, 140] },
     layers: [
       { row: "orb", d: 1, base: 300, tint: [230, 235, 255], o: { at: 420, size: 50, moon: true }, mod: 0.98 },
       { row: "city", d: 0.9, base: 40, tint: [70, 80, 140], o: { size: 200, winShare: 0.12 }, mod: 0.9 },
       { row: "city", d: 0.6, base: 30, tint: [36, 42, 90], o: { size: 170, winShare: 0.25 }, mod: 0.75 },
       { row: "city", d: 0.3, base: 10, tint: [14, 16, 40], o: { size: 150, winShare: 0.35 }, mod: 0.55 },
+      { row: "lamps", z: "B2", d: 0.2, base: 0, tint: [20, 22, 45], o: { gap: 170, size: 80 }, mod: 0.5 },
     ] },
   hell: { note: "hell: a blood sun, burnt city, black dead trees in red haze",
-    pal: { top: [20, 2, 4], hor: [200, 50, 20], glow: [255, 110, 40], lit: [255, 140, 50] },
+    pal: { top: [62, 10, 14], hor: [200, 50, 20], glow: [255, 110, 40], lit: [255, 140, 50] },
     layers: [
       { row: "orb", d: 1, base: 200, tint: [255, 120, 60], o: { at: 560, size: 80 }, mod: 0.98 },
       { row: "mountains", d: 0.9, base: 40, tint: [120, 30, 30], o: { h: 240, snow: false }, mod: 0.9 },
       { row: "city", d: 0.65, base: 30, tint: [70, 16, 16], o: { size: 170, winShare: 0.08 }, mod: 0.75 },
-      { row: "trees", d: 0.35, base: 10, tint: [30, 6, 8], o: { kind: "dead", size: 150, gap: 0.9 }, mod: 0.55 },
+      { row: "trees", d: 0.35, base: 10, tint: [30, 6, 8], o: { kind: "dead", size: 150, gap: 0.9, rocks: true }, mod: 0.55 },
+      { row: "specks", z: "B2", d: 0.25, base: 20, tint: [120, 30, 10], o: { gap: 70, band: 320, size: 7 }, mod: 0.5 },
     ] },
   snow: { note: "winter: pale sky, snowy mountains, snow-capped pines",
     pal: { top: [110, 140, 190], hor: [225, 235, 250], glow: [255, 255, 255], lit: [250, 252, 255] },
@@ -231,7 +264,8 @@ const SCENES = {
       { row: "clouds", d: 0.95, base: 340, tint: [245, 248, 255], o: { size: 130 }, mod: 0.94 },
       { row: "mountains", d: 0.85, base: 40, tint: [120, 140, 180], o: { h: 230 }, mod: 0.88 },
       { row: "hills", d: 0.6, base: 40, tint: [200, 215, 235], o: { h: 70, trees: "pine", treeSize: 50, snow: true }, mod: 0.72 },
-      { row: "trees", d: 0.3, base: 10, tint: [30, 70, 70], o: { kind: "pine", size: 150, gap: 0.45, snow: true }, mod: 0.5 },
+      { row: "trees", d: 0.3, base: 10, tint: [30, 70, 70], o: { kind: "pine", size: 150, gap: 0.45, snow: true, rocks: true }, mod: 0.5 },
+      { row: "specks", z: "B2", d: 0.2, base: 10, tint: [200, 210, 230], o: { gap: 55, band: 380, size: 5 }, mod: 0.45 },
     ] },
 };
 
@@ -239,6 +273,10 @@ const SCENES = {
 // A layer never goes near the hazards' black (tools/hazcontrast.js: LOOKALIKE within 60 of it, BLEND under 50 of luma apart
 // behind a spike): its darkest tone (base - 0.15) keeps a luma of at least NEAR_LUMA, so the nearest silhouettes stay a dark
 // colour, never hazard black.
+// THE SCENERY STARTS ABOVE THE PLAY FLOOR (Evgeni 2026-12-13: "i dont like when my cube is above the trees, we need the deco line to
+// start slightly up"): every base is lifted LIFT units over the level's floor (o.y overrides), so the cube runs in front of the
+// scenery's foot, not over it
+const LIFT = 45;
 const NEAR_LUMA = 55, lumaOf = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
 function layerColour(pal, Lr) {
   const c = mix(Lr.tint, pal.hor, Lr.fog ?? Math.min(0.85, Lr.d * Lr.d * 0.8));
@@ -259,7 +297,11 @@ function toObjects(pieces, o) {
   for (const p of pieces) {
     const ch = p.ch === "lit" ? o.lit : p.ch === "glow" ? o.glow : null;
     if (p.k === "disk") put(497, p.x, p.y, p.w / 50, p.h / 50, 0, false, p, ch);
-    else if (p.k === "rect") put(211, p.x, p.y, p.w / 30, p.h / 30, p.rot || 0, false, p, ch);
+    else if (p.k === "rect") {   // wide flat rects in pieces of <= MAXW: GD culls an object by its centre, so a strip wider
+      // than the view vanished whole once its centre left the screen (Evgeni on the lab in GD: "something is flashing")
+      if (Math.abs(p.rot || 0) >= 1 || p.w <= MAXW) put(211, p.x, p.y, p.w / 30, p.h / 30, p.rot || 0, false, p, ch);
+      else for (const [u, v] of tiles(p.x - p.w / 2, p.x + p.w / 2)) put(211, (u + v) / 2, p.y, (v - u) / 30, p.h / 30, 0, false, p, ch);
+    }
     else if (p.k === "rt") {   // 693 unturned: right angle bottom-right; flipX -> bottom-left; turned 180 -> top-left
       const c = p.corner, fx = c === "bl" || c === "tr", rot = c === "tl" || c === "tr" ? 180 : 0;
       put(693, p.x, p.y, p.w / 30, p.h / 30, rot, fx, p, ch);
@@ -285,28 +327,43 @@ function toObjects(pieces, o) {
 }
 
 // wide see-through gradients tile edge to edge, never overlapping (an overlap doubles the alpha: a light strip)
-function tiles(a, b, max = 1800) { const n = Math.max(1, Math.ceil((b - a) / max)), w = (b - a) / n; return Array.from({ length: n }, (_, i) => [a + i * w, a + (i + 1) * w]); }
+const MAXW = 150;   // widest piece we draw (tools/objopt.js merges squares up to the same 150: GD culls by centre)
+// gradients (1293) narrower still: GD's laptop run 3 showed the sky gradient's last tile culled ~42 units before the view's right
+// edge (the plain top colour showed there) while the opaque 150-wide cover tiles beside it were drawn
+const GMAXW = 45;
+// pieces on whole units, every one exactly max wide but the last: abutting pieces on fractional edges left hairline seams that
+// ran as lines along the bottom while the layers scroll (GD run 2026-12-13, last station)
+function tiles(a, b, max = MAXW) { a = Math.floor(a); b = Math.ceil(b); const out = []; for (let u = a; u < b; u += max) out.push([u, Math.min(b, u + max)]); return out; }
 
 // A whole scene over the level stretch [x0, x1]: every layer laid out over the span it really scrolls (mod), one group per
 // layer locked to the player's x from xLock (default x0 - 2 screens; never before ~250: tools/earlylock.js), a fog band at the
 // foot of each layer with d >= 0.5, the sky (channel 1000) and channels. o: ch0 (first channel), g0 (first group), seed,
 // screen (view width at the level's zoom, default 820 = zoom 0.7), fade: [xIn, xOut] the layers fade in / out there
-// (alpha 1007; hidden from x fade[2], default 1, until then) so scenes can follow each other, y (shift every base: a section higher up), mods: false = no parallax.
+// (alpha 1007; hidden from x fade[2], default -2 (a load trigger), until then; never hidden when it fades in within half a screen of the start) so scenes can follow each other, y (shift every base: a section higher up), mods: false = no parallax.
 // Returns { objects, channels: {ch: {rgb, blend?, opacity?}}, sky: rgb, groups, count }.
 function scene(name, x0, x1, o = {}) {
   const S = typeof name === "string" ? SCENES[name] : name; if (!S) throw new Error("bgart: no scene " + name);
-  const R = rng(o.seed ?? 7), ch0 = o.ch0 ?? 520, g0 = o.g0 ?? 6100, W = o.screen ?? 820, dy = o.y ?? 0;
+  const R = rng(o.seed ?? 7), ch0 = o.ch0 ?? 520, g0 = o.g0 ?? 6100, W = o.screen ?? 820, dy = o.y ?? LIFT;
   const CH = { lit: ch0, glow: ch0 + 1, fog: ch0 + 2 }, channels = {
     [CH.lit]: { rgb: S.pal.lit }, [CH.glow]: { rgb: S.pal.glow, blend: true, opacity: 0.6 }, [CH.fog]: { rgb: S.pal.hor, opacity: 0.55 } };
   const objects = [], groups = [], FX = require("./effects.js"), T = FX.T, K = require("./scenekit.js");
-  const xLock = Math.max(250, o.xLock ?? x0 - 2 * W), Z = ["B5", "B5", "B4", "B4", "B3", "B3", "B3"];
+  // a lock that would start in the first ~250 units starts as a load trigger instead (x -2): GD drew the layers a step off for one
+  // frame where the lock engaged (laptop run 3: the trees jumped at 0.9 s, x 275), in view right after the start
+  const xLock0 = o.xLock ?? x0 - 2 * W, xLock = xLock0 < 250 ? -2 : xLock0, Z = ["B5", "B5", "B4", "B4", "B3", "B3", "B3"];
   // the sky: a horizon gradient (1293, horizon colour fading up) over channel 1000's top colour, locked like the farthest layer
-  const gSky = g0; groups.push(gSky); channels[ch0 + 9] = { rgb: S.pal.hor };
+  const gSky = g0; groups.push(gSky); channels[ch0 + 15] = { rgb: S.pal.hor };
   { const a = x0 - 0.98 * (x0 - xLock) - W, b = x1 - 0.98 * (x1 - xLock) + W;
-    for (const [u, v] of tiles(a, b)) objects.push(K.obj(1293, (u + v) / 2, dy + 160, { ch: ch0 + 9, z: "B5", zo: -3999, sx: (v - u) / 15, sy: 340 / 30, groups: [gSky] }));
+    for (const [u, v] of tiles(a, b, GMAXW)) objects.push(K.obj(1293, (u + v) / 2, dy + 160, { ch: ch0 + 15, z: "B5", zo: -3999, sx: (v - u) / 15, sy: 340 / 30, groups: [gSky] }));
+    // FULLY OUR OWN (Evgeni 2026-12-13: "i dont like the default pixelated stuff in the background ... we should do full our
+    // own"): opaque tiles of the sky's own colours over the whole view height, so GD's background texture never shows; the
+    // horizon colour below the gradient, the top colour behind and above it. Tiles of MAXW x MAXW (culled by centre).
+    if (o.cover !== false) { channels[ch0 + 16] = { rgb: S.pal.top };
+      for (const [u, v] of tiles(a, b)) for (let y = -400; y < 1000; y += MAXW) {
+        const yc = dy + y + MAXW / 2, below = yc < dy - 10;
+        objects.push(K.obj(211, (u + v) / 2, yc, { ch: below ? ch0 + 15 : ch0 + 16, z: "B5", zo: -4000, sx: (v - u) / 30, sy: MAXW / 30, groups: [gSky] })); } }
     if (o.mods !== false) objects.push(T.lockPlayer(xLock, gSky, Math.max(1, (x1 - xLock) / 311 + 2), { modX: 0.98 })); }
   S.layers.forEach((Lr, i) => {
-    const ch = ch0 + 3 + i, g = g0 + 1 + i, mod = o.mods === false ? 0 : Lr.mod, z = Lr.z || Z[Math.min(Z.length - 1, Math.round((1 - Lr.d) * 6))];
+    const ch = ch0 + 3 + i, g = g0 + 1 + i, mod = o.mods === false ? 0 : Lr.mod, z = Lr.z || (Lr.row === "orb" ? "B4" : Z[Math.min(Z.length - 1, Math.round((1 - Lr.d) * 6))]);   // the orb's glow blends: GD draws blending under every plain object of its layer, so on B5 the sky cover hid its halo
     channels[ch] = { rgb: layerColour(S.pal, Lr) }; groups.push(g);
     // the stretch this layer's content needs: where it sits when the player is at x0 .. x1
     const a = x0 - mod * (x0 - xLock) - W, b = x1 - mod * (x1 - xLock) + W;
@@ -314,12 +371,15 @@ function scene(name, x0, x1, o = {}) {
     objects.push(...toObjects(pieces, { ch, lit: CH.lit, glow: CH.glow, z: L[z], zo0: i * 400 - 3000, groups: [g] }));
     if (Lr.d >= 0.5 && Lr.row !== "orb" && Lr.row !== "clouds") {      // the fog band in front of this layer's foot
       const fh = 40 + Lr.d * 80;
-      for (const [u, v] of tiles(a, b)) objects.push(K.obj(1293, (u + v) / 2, Lr.base + dy + fh / 2 - 10, { ch: CH.fog, z, zo: i * 400 - 3000 + 390, sx: (v - u) / 15, sy: fh / 30, groups: [g] }));
+      for (const [u, v] of tiles(a, b, GMAXW)) objects.push(K.obj(1293, (u + v) / 2, Lr.base + dy + fh / 2 - 10, { ch: CH.fog, z, zo: i * 400 - 3000 + 390, sx: (v - u) / 15, sy: fh / 30, groups: [g] }));
     }
     if (mod > 0) objects.push(T.lockPlayer(xLock, g, Math.max(1, (x1 - xLock) / 311 + 2), { modX: mod }));
   });
-  if (o.fade) for (const g of groups) { objects.push(K.alpha(o.fade[2] ?? 1, g, 0, 0));
-    objects.push(K.alpha(o.fade[0] - W * 0.6, g, 1, 0.6), K.alpha(o.fade[1], g, 0, 0.6)); }
+  // a scene already in view at the level's start is never hidden: hide-at-start fired a frame late and then faded it in again,
+  // a flash right after the start (Evgeni, laptop run 2026-12-13: "small flash ... a bit after i enter the oak trees")
+  if (o.fade) for (const g of groups) { const xin = o.fade[0] - W * 0.6;
+    if (xin > W / 2) objects.push(K.alpha(o.fade[2] ?? -2, g, 0, 0), K.alpha(xin, g, 1, 0.6));
+    objects.push(K.alpha(o.fade[1], g, 0, 0.6)); }
   const count = objects.filter(q => ![901, 1007].includes(q.id)).length;
   return { objects, channels, sky: S.pal.top, horizon: S.pal.hor, groups, count, note: S.note };
 }

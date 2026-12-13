@@ -114,6 +114,14 @@ that way too, as lib/art.js and the hitboxes already did), its clip width from i
 its window's height stops the build. A frozen dream's look and the frame style are one switch each: `--frozen dim | grey | dark`,
 `--border cloud | line` (his pick: C = line + dark, the default; sheet /mnt/project-files/recursion/dream_looks.png).
 
+## RGB dream v17
+
+His v16 notes (laptop run with Ichor, cleared): "not bad", deco still weak, transition OK but the indicator could be "a cloud of the color", structures more interesting "so that the freeze looks cooler".
+- Jump indicator: the chevrons are gone; a small puffy cloud (7 discs, shade / body / light) in the colours of the world the jump takes you to (green, blue, green, red), channels 760 + 3i + tone.
+- Block motifs per world in every tile (channel 877 + k): red diamonds, green round seeds (ringed on a checker), blue lit slats (two on a checker).
+- Freeze: the frozen world's lines and motifs flash white at the press, then settle to frost (its washed colour a third of the way to white), so the frozen structures read as a still picture.
+- 12.3k objects. Sync: only the deco is on Ichor's beat (lights per beat, sky per bar); the jumps are not placed on drops yet (open).
+
 ## Lab v10 (12-13): dreams close by group alpha too
 
 v9's probe run (laptop, cleared, 84 s): the windows stay hidden till they open (group alpha works) and no big icon shows
