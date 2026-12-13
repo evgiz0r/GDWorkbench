@@ -239,7 +239,7 @@ function build() {
   LP.forEach((L, i) => { const q = play.filter(z => z.tag === "ledge" + i && z.id === 8)[0];   // the chevron over the leap's spike
     const up = L.to > L.from, ch = up ? CH.markIn : CH.markOut, sg = up ? 1 : -1, parts = [];
     for (const dy of [0, 26]) for (const sd of [-1, 1]) parts.push([211, sd * 9, 75 + dy - sg * 9, 1, { 128: "1.1", 129: "0.28", 6: String(sd * sg * 45), 21: String(ch), 24: "3", 25: "40" }]);
-    shown.push({ k: L.from, X: q.x - off(q), y: q.y, parts, pc: true, hw: 25, used: i < D ? i : -1 }); });
+    shown.push({ k: L.from, X: q.x - 45 - off(q), y: q.y, parts, pc: true, hw: 25, used: i < D ? i : -1 }); });   // v13h (his: "the spike is not for indication, its for forcing the jump"): the mark stands where you press, 1.5 blocks before the spike
   const RS = rng(SEED + 11);
   for (let k = 0; k <= D; k++) {
     const t0 = k ? OPEN[k - 1] - 1 : 0, t1 = k ? OUTP[D - k] + 2 : END + 2;
@@ -348,10 +348,14 @@ function build() {
     // v13f (his: "each dream next dream form slowly ... the whole screen slowly revealing before the jump"): the window shows at
     // once in the colour of the dream behind it (unseen), then every part colours in over 4 s. A slow GROUP ALPHA fade drew
     // stripes where the bar pieces overlap (doubled alpha), so the fade is done by colour, fully opaque all the way.
-    const bh = PAL[k - 1][0], FS = 4.0, ch5 = [[CH.plate(k), PAL[k][0]], [CH.gnd(k), PAL[k][1]], [CH.obj(k), PAL[k][1]], [CH.dec(k), DEC[k]], [CH.border(k), PAL[k][2]]];
+    const bh = PAL[k - 1][0], FS = 5.0, ch5 = [[CH.plate(k), PAL[k][0]], [CH.gnd(k), PAL[k][1]], [CH.obj(k), PAL[k][1]], [CH.dec(k), DEC[k]], [CH.border(k), PAL[k][2]]];
     for (const [ch] of ch5) colTo(x - 0.05 * V1, ch, bh, 0);
     alpha(x, G.win(k), 1, 0);
-    for (const [ch, c] of ch5) colTo(x + 0.05 * V1, ch, c, ch === CH.border(k) ? 0.6 * FS : FS);
+    // v13h (his: "the window is not slowly appearing, it just pops"): GD did fade the colour (v13f frame at 5.0 s: 12% of the way),
+    // but a sharp-edged box reads at once even 12% off its surroundings. So the colour eases IN: a chain of steps along u^3,
+    // the first second barely moves, the border last (u^4)
+    const mix = (a, c, u) => a.map((v, i) => Math.round(v + (c[i] - v) * u)), NS = 8;
+    for (const [ch, c] of ch5) for (let i = 1; i <= NS; i++) colTo(x + 0.05 * V1 + (i - 1) * FS / NS * V1, ch, mix(bh, c, Math.pow(i / NS, ch === CH.border(k) ? 4 : 3)), FS / NS);
     if (k === D) { colTo(x + 0.6 * V1, CH.gem, [120, 255, 230], 0.6); colTo(x + 0.6 * V1, CH.glow, [80, 255, 210], 0.6, 0.45); } });
   // a leap: YOUR press off the ledge carries you from dream k0 to dream k1. Both avatars draw the same path: from where you
   // were to where you land (linear moves at the route's own ticks), the up-and-down is the real jump through the y locks
