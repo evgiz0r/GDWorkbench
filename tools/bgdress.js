@@ -29,12 +29,14 @@ function dress(levelStr, o = {}) {
     const sc = BA.scene(name, Math.max(0, x0 - W / 2), x1 + W / 2, { ch0, g0, seed: 11 + i, screen: W, fade: i ? [x0, i < names.length - 1 ? x1 + W * 0.3 : 1e7] : [0, i < names.length - 1 ? x1 + W * 0.3 : 1e7] });
     add.push(...sc.objects); Object.assign(defs, sc.channels);
   });
-  // our floor under the play: GD's ground is hidden (2899 161 / 195 at x -2), 3 rows of squares + a lit top line, 30 units a piece
-  // (pieces 150 wide: GD culls by centre, and 30-wide pieces cost ~4x the objects over a long level)
+  // our floor under the play: GD's ground is hidden (2899 161 / 195 at x -2). The floor is ONE lit line (Evgeni 2026-12-13: "make
+  // the floor a single line ... let the deco be visible below as well"): under it each scene's own "under" row (tools/bgart.js:
+  // a pond, soil, the street's lower floors, lava, ice). Only a dark fill on B5 stays far behind, for the 0.6 s scene crossfades.
+  // Pieces 150 wide: GD culls by centre.
   for (let x0 = -300; x0 < end + W; x0 += 150) { const x = x0 + 75;
-    add.push(K.obj(211, x, -15, { ch: 995, z: "T1", zo: 2, sx: 5 }), K.obj(211, x, -60, { ch: 996, z: "T1", zo: 2, sx: 5, sy: 2 }));
+    for (const y of [-25, -75, -125, -175]) add.push(K.obj(211, x, y, { ch: 996, z: "B5", zo: -6000, sx: 5, sy: 50 / 30 }));
     add.push(K.obj(211, x, -1.5, { ch: 991, z: "T1", zo: 3, sx: 5, sy: 3 / 30 })); }
-  Object.assign(defs, { 995: { rgb: [62, 64, 74] }, 996: { rgb: [44, 46, 54] }, 991: { rgb: [235, 235, 240] } });
+  Object.assign(defs, { 996: { rgb: [30, 32, 40] }, 991: { rgb: [235, 235, 240] } });
   add.push(K.trig(2899, -2, { 161: "1", 195: "1" }));
   if (zoom !== 1) add.push(K.zoom(5, zoom, 0));
   const header = K.channels(GD.serializeLevel({ header: lv.header, objects: [] }).split(";")[0], defs);
