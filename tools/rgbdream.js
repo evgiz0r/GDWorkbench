@@ -81,8 +81,11 @@ function leapZ(deps, lead = 12) { const LEAP_W = lead + 12, LEAP_SP = lead, rows
 // jump into the dream"): ~12 s sections; the first green dream turns from ball to cube half way (a mode portal inside the dream);
 // each piece asks the click-by-click generator for its own mix (design.counts: exactly n of each -- yellow / blue / green orbs,
 // dash orbs, gravity portals, orb chains), so every section has its mechanics whatever the tier
+// v24b (his: "dashes still off place"): no dash orbs inside the dreams. The hidden real player's dash flames are drawn by GD
+// where the REAL player is (hiding the player hides only the icon), which is off the drawn dream's avatar in every inner
+// world; in the red outside world the two are one spot, so dashes stay there.
 const PLAN = [["stepcube", 62, 0, { jorb: 2, dash: 1, portal: 1 }], ["leap", 12, 0],
-  ["stepball", 105, 1, { jorb: 2, flip: 1, jgreen: 1 }], ["stepcube", 100, 1, { dash: 2, jflip: 1, jorb: 1 }], ["leap", 12, 1],
+  ["stepball", 105, 1, { jorb: 2, flip: 1, jgreen: 1 }], ["stepcube", 100, 1, { jorb: 2, jflip: 1, chain: 1 }], ["leap", 12, 1],
   ["stepspider", 105, 2, { flip: 2, green: 1, orb: 1 }], ["leap", 12, 2],
   ["stepball", 100, 1, { jorb: 2, jflip: 1, flip: 1 }], ["leap", 12, 1],
   ["stepcube", 90, 0, { dash: 1, chain: 1, jorb: 1 }]];
@@ -434,7 +437,7 @@ function build() {
       if (j <= open) { const n = j < d ? d - j : 0; for (const ch of ch3(j)) colTo(x, ch, frost(j, ch, wash(colOf(j, ch), n), n), secs);
         if (j === 0) { colTo(x, 1000, wash(WORLD[0].sky, n), secs); colTo(x, 1001, wash(WORLD[0].gnd, n), secs); colTo(x, 1009, wash(WORLD[0].gnd, n), secs); } }
       else { const bk = wash(WORLD[open].sky, open < d ? d - open : 0); for (const ch of ch3(j)) colTo(x, ch, bk, secs); }
-      if (j >= 1 && j > open) alpha(x + (secs ? secs * V1 + 2 : 0), G.win(j), 0, 0);
+      if (j >= 1 && j > open) alpha(x + (secs ? secs * V1 + 2 : 0), G.win(j), 0, secs ? 0.5 : 0);   // v24b: the frame fades, no snap
     }
   };
   // v17: a frozen world's lines and motifs turn to frost (its washed colour, a third of the way to white), so the frozen
@@ -483,7 +486,7 @@ function build() {
     if (n > 999) throw new Error("too many spider teleports for the spawn groups");
   }
   // you become the red avatar the moment the locks hold (on the ground, so it stands exactly where you are)
-  trig.push(o(1612, X_LOCK + 2, 600), o(2899, X_LOCK + 2, 570, { 162: "1" }));   // v24: + options hide P1 (his: dash flames of the hidden player showed at the screen's left edge) alpha(X_LOCK + 2, G.av(0), 1, 0);
+  trig.push(o(1612, X_LOCK + 2, 600));   // (v24's options hide P1, key 162, hid his drawn player too in GD: dropped) alpha(X_LOCK + 2, G.av(0), 1, 0);
   // clipping
   for (const c of clips) {
     const FADE = 0.3 * V1, vis = x => { const u = c.X + BACK - x + eOf(c.k, x); return u >= c.hw + FADE && u <= W - c.hw; };
@@ -518,7 +521,7 @@ function build() {
     if (dl > 0) { for (let i = 0; i < NS; i++) move(x0 + i * SLIDE_S / NS * V1, G.layer(d), -dl * (smooth((i + 1) / NS) - smooth(i / NS)), 0, SLIDE_S / NS); avPos[d][0] -= dl; L.slide = dl; }
     if (d - 1) colTo(L.xp, CH.cb(d - 1), WORLD[d - 1].cb, 0.4);
     const xl = leap(L, SPOT[d - 1]);
-    layers(L.xp + 0.1 * V1, d - 1, d, 0.4); layers(xl + 0.25 * V1, d - 1, d - 1, 0.6); });
+    layers(L.xp + 0.1 * V1, d - 1, d, 0.4); layers(xl + 0.25 * V1, d - 1, d - 1, 1.6); });   // v24b (his: the dream "vanishes kinda suddenly"): it melts away over 1.6 s, then the frame fades
   // the avatar's shape follows the mode; a ball rolls, a spider turns over with its gravity, a cube spins on its own jumps
   { let m = 0, g = 1, xs = 0; const live = t => { let d = 0; for (const L of LP) if (L.tl <= t) d = L.to; return d; };
     const rollTo = (x0, x1, sign) => { for (let x = x0; x < x1; x += V1) { const secs = Math.min(V1, x1 - x) / V1; for (let k = 0; k <= D; k++) trig.push(o(1346, x, Y(), { 51: String(G.avm(k, 1)), 71: String(G.avm(k, 1)), 68: r2(sign * 1190 * secs), 10: r2(secs), 30: "0" })); } };

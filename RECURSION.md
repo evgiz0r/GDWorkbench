@@ -563,3 +563,8 @@ along that world's own stretches of play (real x, like the play copies) and scro
 groups at the window's edges and freezing with its world; the far rows, sun and clouds stay put behind it (depth). Bars cut
 to the window's height, others crossing it left out. 35.2k objects (was 29k), 740 clip groups. The dashes = the hidden real
 player's dash flames (1612 hides the icon only): + options 2899 key 162 (hide P1) at the first leap, unconfirmed in GD.
+v24b (22:25, his v24 run: no player in the first section, dashes still off place, the dream "vanishes kinda suddenly" on
+the way out): options key 162 hid the player from the very start (GD), so it is gone again; no dash orbs inside the dreams
+any more (GD draws the hidden real player's dash flames where the REAL player is, off the drawn avatar in every inner world;
+the red outside keeps its dashes, its avatar is the real spot); a dream you leave melts into the outer world's colour over
+1.6 s (was 0.6) and then its frame fades over 0.5 s (was an instant alpha 0).
