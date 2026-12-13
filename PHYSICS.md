@@ -617,7 +617,7 @@ on the edges and how symmetric the stretch is; the mains' flying duals on their 
 ship never aligned (median 22), 639 ufo never (8), 682-709 ship never (1: stays mirrored), 944-994 ship both on the edges
 after 1.03 s (2), Blast Processing 512 wave never (43), Deadlocked 858-910 wave never (4). The solver keys both players and
 does not steer toward the mirror (GDLM_DUALALIGN keeps 20% of a CUT front for aligned states; Hexagon Force's dual ship never
-cut, peak front 3127, and took 81 s of a 134 s sweep); `GDLM_DUALMIRROR=N` (experiment, off) ranks a flying dual's front
+cut, peak front 3127, and took 81 s of a 134 s sweep); `GDLM_DUALMIRROR=N` (default 500 since 2026-12-13, 0 = off; PERF.md) ranks a flying dual's front
 by mirror error first. Our generators: GEN.dual's flying pieces start on the floor and roof (no press for ~10 columns) and
 `dualReset` adds a settle lane mid-way in 40+ column pieces (tools/sectiongen.js).
 
@@ -1080,6 +1080,21 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   keys (161 hide ground, 195, 532, 573-575 ...) are not modelled; 165 came before 8 of the first 11 rated-ladder stops.
 - **Outline spikes 3034-3037** (gdh_spike_01..04, GD 2.2): hazards (they were decoration). 3037 killed at x 2518.6, one tick
   before a 2-wide box would: width 2.8-5.4, now 4; the others' boxes are still scaled guesses (sure: false).
+- **Ladder starts lab in GD, 2026-12-13** (LABS.md "Ladder starts lab", 6 downloaded levels hands-off, 2 attempts each):
+  a 747 teleport portal counts when the player's box only meets its box edge to edge (Forest #4: GD teleports up;
+  `GDLM_PORTALEDGE`, now on by default; probeagree's 442 real attempts unchanged either way); the spawn group (kA36) needs
+  no 38xx marker -- GD spawns at any object of the group (Acid #4: a hidden no-touch block; `GDLM_SPAWNANY`); item compare
+  on the attempt count is right (Blissful Anguish dies on attempt 1, passes on 2, both to the tick). **Open:** GD does not
+  kill a cube / ball that starts inside, or falls beside, a 1744 slope: it pushes it out along the slope (keep it moving:
+  30 up in one tick then rides down; Fantasy #1: a ball beside a steep rot-270 slope moves ~2.6 a tick down along it with
+  its own fall). The sim kills both on the slope. Likely the same rule as Fingerdash 19634 (6.1 down in one tick).
+- **Triggers modelled from the 2.2081 decompile, 2026-12-13** (each behind a switch; routecheck the same 10 BROKEN after each):
+  item compare 3620 / item edit 3619 (`GDLM_ICMP`; attempts read as `GDLM_ATTEMPT`, default 2 -- Blissful Anguish clears),
+  follow player y 1814 (`GDLM_PFOLLOW`; the group as one body), area scale 3008 (`GDLM_ASCALE`; scales the hitbox),
+  advanced follow 3016 in its common snap form (`GDLM_AFOLLOW`; mode 0, easing <= 1, no delay / max speed / range: 45 of
+  the ladder's 3016s): on the follow keyframe lab's probe log the sim's worst miss went 2414.7 -> 44.7 units (player 1) and
+  189.5 -> 0.25 (a moving leader) (`tools/fxvs.js levels/lab/gdlm_follow_keyframe_lab.probe.json`). 3009 is area FADE
+  (opacity only, no hitbox), keyframes target no gameplay object in any ladder level that has them.
 - **Advanced follow 3016 and keyframes 3032 / 3033** (GDLM follow keyframe lab, same day, NOT modelled): with bare keys a
   3016 {51, 138: 1} puts its group ON the player at once and keeps it there (a solid follower crushes the player);
   {51, 71: leader} puts it on the leader and moves with it; a 3033 moves its group by the keyframe path relative to the first
