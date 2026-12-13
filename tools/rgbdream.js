@@ -54,12 +54,13 @@ const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 *
 { const seen = new Map(), all = [["real", G.real], ["frame", G.frame]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
   for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
   for (const [n, g] of all) { if (seen.has(g) && seen.get(g) !== n) throw new Error(`group ${g} is both ${seen.get(g)} and ${n}`); seen.set(g, n); if (g >= 200) throw new Error(`group ${g} runs into the clip groups`); } }
+const EDGE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.85));   // v21: the structures' lit inline, steady (no beat pulse)
 const MODES = ["cube", "ball", "spider"];
 const BD = {};   // backdrop channels -> colour (filled by backdrop())
 const ch3 = k => [CH.plate(k), CH.gnd(k), CH.fill(k), CH.tile(k), CH.spk(k), CH.cb(k), CH.cs(k), CH.chl(k), CH.dec(k), CH.edge(k, 0), CH.edge(k, 1), CH.edge(k, 2), CH.edge(k, 3), CH.motif(k)]
   .concat(Object.keys(BD).map(Number).filter(c => c >= CH.bd(k, 0) && c < CH.bd(k, 16)));
 const colOf = (k, ch) => { const w = WORLD[k]; return ({ [CH.plate(k)]: w.sky, [CH.gnd(k)]: w.gnd, [CH.fill(k)]: w.fill, [CH.spk(k)]: w.spk, [CH.cb(k)]: w.cb, [CH.cs(k)]: w.cs,
-  [CH.chl(k)]: w.ch, [CH.dec(k)]: w.dec, [CH.tile(k)]: w.fill.map((v, i) => Math.round(v + (w.lo[i] - v) * 0.22)), [CH.motif(k)]: w.fill.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.42)) })[ch] || BD[ch] || w.lo; };
+  [CH.chl(k)]: w.ch, [CH.dec(k)]: w.dec, [CH.tile(k)]: w.fill.map((v, i) => Math.round(v + (w.lo[i] - v) * 0.22)), [CH.motif(k)]: w.fill.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.42)), [CH.edge(k, 0)]: EDGE(w), [CH.edge(k, 1)]: EDGE(w), [CH.edge(k, 2)]: EDGE(w), [CH.edge(k, 3)]: EDGE(w) })[ch] || BD[ch] || w.lo; };
 // a frozen world: a faded photo, paler and greyer each world deeper you are (the dream lab's "wash")
 // v16 (his note on v15: the grey wash was ugly): it keeps its own hue, dimmer and a little flatter each world deeper
 const wash = (c, n) => { if (!n) return c; const l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, f = Math.pow(0.6, n), m = 0.25 * n;
@@ -282,7 +283,7 @@ function build() {
         const cc = CH.bd(k, 13); BD[cc] = mix(w.sky, core, 0.55);
         emit([disk(sn.r * 1.05), disk(sn.r * 0.93, 0, 0, 0.1), disk(sn.r * 0.62, -0.14 * sn.r, 0.14 * sn.r, 0.2)], cc); };   // rim, body, lit cap (hsv lifts)
       PLANS[k].forEach(([row, f, opt, lift], i) => {
-        const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, f);
+        const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, f * (1 - 0.3 * k));   // v21: quieter backdrop deeper in, so the play reads
         if (i === [3, 1, 2][k]) sun();                  // red: in front of the burnt city; green: behind all; blue: in front of the far skyline
         emit(BA.ROWS[row](-60, W + 60, gnd + lift, opt, RB), ch);
       });
@@ -290,7 +291,7 @@ function build() {
   }
   // the avatars: cube (icon 1), ball (a disc with a bar across, so it reads rolling), spider (a flat body on four legs)
   const SPOT = [], avPos = [];
-  for (let k = 0; k <= D; k++) { const [u, v] = mapK(k, BACK, 15 - CAMB), s = Math.pow(S, k), g = G.av(k) + lg(k), X = wx(u), Y = wy(v); SPOT[k] = [X, Y]; avPos[k] = [X, Y];
+  for (let k = 0; k <= D; k++) { const [u, v] = mapK(k, BACK, 15 - CAMB), s = Math.pow(S, 0.7 * k), g = G.av(k) + lg(k), X = wx(u), Y = wy(v); SPOT[k] = [X, Y]; avPos[k] = [X, Y];   // v21 (his: the inner dreams "hard to see ... the gamemode"): the avatar a little bigger than its world (s^0.7k)
     const put = (m, id, dx, dy, p) => objs.push(o(id, X + dx * s, Y + dy * s, Object.assign({ 57: g + "." + G.avm(k, m), 24: "5" }, p)));
     const zz = n => String(40 * k + 8 + n);
     for (const [sc, ch, z] of [[1, CH.avO(k), 0], [0.82, CH.av(k), 1], [0.5, CH.avO(k), 2], [0.36, CH.avI(k), 3]]) put(0, 211, 0, 0, { 32: r2(s * sc), 21: String(ch), 25: zz(z) });
@@ -318,11 +319,11 @@ function build() {
       if (k === 0) parts.push([211, 0, 0, 1, { 128: alt ? "0.34" : "0.22", 129: alt ? "0.34" : "0.22", 6: "45", 21: mc, 25: mz }]);
       else if (k === 1) { parts.push([497, 0, 0, alt ? 0.26 : 0.16, { 21: mc, 25: mz }]); if (alt) parts.push([497, 0, 0, 0.1, { 21: String(CH.tile(k)), 25: String(20 * k + 9) }]); }
       else for (const dy of alt ? [-5, 5] : [0]) parts.push([211, 0, dy, 1, { 128: "0.5", 129: "0.09", 21: mc, 25: mz }]);
-      const band = ((c + r) % 4 + 4) % 4, e = String(CH.edge(k, band)), T = 0.12;
-      if (!blocks.has(c + "," + (r + 1))) parts.push([211, 0, 13.2, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
-      if (r > 0 && !blocks.has(c + "," + (r - 1))) parts.push([211, 0, -13.2, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
-      if (!blocks.has((c - 1) + "," + r)) parts.push([211, -13.2, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
-      if (!blocks.has((c + 1) + "," + r)) parts.push([211, 13.2, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]); }
+      const band = ((c + r) % 4 + 4) % 4, e = String(CH.edge(k, band)), T = +(0.12 * Math.pow(S, -k / 2)).toFixed(3), ED = +(15 - 15 * T).toFixed(2);   // v21: inlines thicker deeper in (read at s^k)
+      if (!blocks.has(c + "," + (r + 1))) parts.push([211, 0, ED, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
+      if (r > 0 && !blocks.has(c + "," + (r - 1))) parts.push([211, 0, -ED, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
+      if (!blocks.has((c - 1) + "," + r)) parts.push([211, -ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
+      if (!blocks.has((c + 1) + "," + r)) parts.push([211, ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]); }
     else if (q.id === 8) parts.push(...dreamSpike(k, q));
     else if (HAZ(q.id)) parts.push([q.id, 0, 0, 1, Object.assign({ 21: String(CH.spk(k)), 25: String(k ? 20 * k + 8 : -8) }, extra, q.props[32] ? { 32: q.props[32] } : {})]);
     else if (q.id === 1338 || q.id === 1339) {             // a slope: the fill, and a lit line along its open face (v15 had none)
@@ -478,12 +479,9 @@ function build() {
   // and bob. All by colour (works the same in every scaled copy) and one small move per window.
   { const live = []; { let k = 0, x = X_LOCK; for (const L of LP) { live.push([k, x, L.xp]); x = L.xl; k = L.to; } live.push([k, x, LEN]); }
     const bt = t => Math.ceil((t - BEAT0) / PER);
-    for (const [k, xa, xb] of live) { const w = WORLD[k];
-      for (let b = bt(xa / V1); BEAT0 + b * PER < xb / V1 - 0.05; b++) { const x = (BEAT0 + b * PER) * V1, p = ((b % 4) + 4) % 4;
-        colTo(x, CH.edge(k, p), w.hi, 0); colTo(x + 0.04 * V1, CH.edge(k, p), w.lo, PER * 1.6);
-        if (b % 4 === 0) { const sky = w.sky.map(v => Math.min(255, Math.round(v * 1.45 + 8))); colTo(x, CH.plate(k), sky, 0.05); colTo(x + 0.08 * V1, CH.plate(k), w.sky, PER * 3);
-          if (k === 0) { colTo(x, 1000, sky, 0.05); colTo(x + 0.08 * V1, 1000, w.sky, PER * 3); }
-          if (k) { colTo(x, CH.chl(k), WHITE, 0.1); colTo(x + 0.15 * V1, CH.chl(k), w.ch, PER * 2.5); } } } }
+    // v21 (his: "i dont like those pulses on all the objects its very crude anti patternish"): no beat pulses on the
+    // structures, the sky or the cloud tops any more; the lit inlines stay steady (colOf), the windows only bob slowly
+    void bt; void live;
     for (let k = 1; k <= D; k++) { const a0 = lin[k - 1].open, a1 = lout[D - k].xl, amp = 5 * Math.pow(S, k);
       for (let x = a0, i = 0; x < a1; x += 1.6 * V1, i++) move(x, G.hi(k), 0, i % 2 ? -amp : amp, 1.6, 2); }
   }

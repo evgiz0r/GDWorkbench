@@ -473,3 +473,17 @@ His v19 notes: 0 orbs in the spider and ball pieces, the deco "a bit soft and em
   far to near (0.08 + 0.55 (1 - d)^0.8). Backdrop channels are 16 per world now (700 + 16k + i).
 - Suns / moons ~25% smaller, core in the world's light hue (no white), three halo rings barely off the sky.
 Frames /mnt/project-files/recursion/rgb_v20.jpg.
+
+## RGB dream v21 (2026-12-13)
+
+His v20 notes: "i dont like those pulses on all the objects its very crude anti patternish"; "the inner dreams look a bit
+less and less like gd, a bit hard to see and inlines of strcutures and the gamemode".
+- Beat pulses gone: no edge / sky-plate / channel flashes on the beat (the project rule "no group pulsing"). Only the slow
+  window bob stays.
+- Structure inlines are steady and lit (EDGE = 85% from the world's lo to hi colour) and thicker deeper in
+  (T = 0.12 S^(-k/2)), so they keep their on-screen width inside the small dreams.
+- The avatar inside a dream is drawn bigger (S^(0.7k) instead of S^k), so the mode reads.
+- Backdrops get quieter deeper in (f (1 - 0.3k)), so play stands out from the scenery.
+- Build: 27,531 objects, 88 presses, route saved. Frames /mnt/project-files/recursion/rgb_v21.jpg.
+- Open: the spider's blue orb is placed but the route passes it without a press; GD's own portal / orb colours
+  (red-orange ball portal in green / blue) kept for now.
