@@ -262,7 +262,7 @@ function toObjects(pieces, o) {
     else if (p.k === "rect") {   // wide flat rects in pieces of <= MAXW: GD culls an object by its centre, so a strip wider
       // than the view vanished whole once its centre left the screen (Evgeni on the lab in GD: "something is flashing")
       const n = Math.abs(p.rot || 0) < 1 ? Math.max(1, Math.ceil(p.w / MAXW)) : 1, w = p.w / n;
-      for (let i = 0; i < n; i++) put(211, p.x - p.w / 2 + w * (i + 0.5), p.y, (w + (n > 1 ? 2 : 0)) / 30, p.h / 30, p.rot || 0, false, p, ch);
+      for (let i = 0; i < n; i++) put(211, p.x - p.w / 2 + w * (i + 0.5), p.y, w / 30, p.h / 30, p.rot || 0, false, p, ch);
     }
     else if (p.k === "rt") {   // 693 unturned: right angle bottom-right; flipX -> bottom-left; turned 180 -> top-left
       const c = p.corner, fx = c === "bl" || c === "tr", rot = c === "tl" || c === "tr" ? 180 : 0;
@@ -315,10 +315,10 @@ function scene(name, x0, x1, o = {}) {
     if (o.cover !== false) { channels[ch0 + 10] = { rgb: S.pal.top };
       for (const [u, v] of tiles(a, b)) for (let y = -400; y < 1000; y += MAXW) {
         const yc = dy + y + MAXW / 2, below = yc < dy - 10;
-        objects.push(K.obj(211, (u + v) / 2, yc, { ch: below ? ch0 + 9 : ch0 + 10, z: "B5", zo: -4000, sx: (v - u + 2) / 30, sy: (MAXW + 2) / 30, groups: [gSky] })); } }
+        objects.push(K.obj(211, (u + v) / 2, yc, { ch: below ? ch0 + 9 : ch0 + 10, z: "B5", zo: -4000, sx: (v - u) / 30, sy: MAXW / 30, groups: [gSky] })); } }
     if (o.mods !== false) objects.push(T.lockPlayer(xLock, gSky, Math.max(1, (x1 - xLock) / 311 + 2), { modX: 0.98 })); }
   S.layers.forEach((Lr, i) => {
-    const ch = ch0 + 3 + i, g = g0 + 1 + i, mod = o.mods === false ? 0 : Lr.mod, z = Lr.z || Z[Math.min(Z.length - 1, Math.round((1 - Lr.d) * 6))];
+    const ch = ch0 + 3 + i, g = g0 + 1 + i, mod = o.mods === false ? 0 : Lr.mod, z = Lr.z || (Lr.row === "orb" ? "B4" : Z[Math.min(Z.length - 1, Math.round((1 - Lr.d) * 6))]);   // the orb's glow blends: GD draws blending under every plain object of its layer, so on B5 the sky cover hid its halo
     channels[ch] = { rgb: layerColour(S.pal, Lr) }; groups.push(g);
     // the stretch this layer's content needs: where it sits when the player is at x0 .. x1
     const a = x0 - mod * (x0 - xLock) - W, b = x1 - mod * (x1 - xLock) + W;

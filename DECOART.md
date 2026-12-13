@@ -1043,6 +1043,10 @@ default pixelated stuff in the background. the quality contrast is annoying. we 
 - Run 2 (fixed build): no flashes but one, "a bit after i enter the oak trees": the first scene was hidden at x 1 (a frame late, so
   shown for a frame) and faded in again at x 408. A scene in view at the start is now never hidden; later ones hide by a load
   trigger at x -2 (popin.js: 0 FLASH).
+- Run 2 frames: a grid of thin lines over the picture while scenes crossfade (the 2-unit overlaps of the opaque pieces doubled
+  their alpha: overlaps removed, pieces abut), the sun / moon lost their halo (blending glow on B5 drawn under the new sky cover:
+  the orb row is on B4 now), a lighter flat strip at the view's right edge at each station start (open: run 3 checks it), stepped
+  edges on the misty mountains (open).
 - Still open from the run: the black shelf blocks of the lab read as a black-to-light fade in GD (block 1's own texture). The lab's
   station labels were too high to see (moved down).
 
