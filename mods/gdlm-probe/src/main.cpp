@@ -102,6 +102,14 @@ struct Attempt {
 
 Attempt g_att;
 int g_seq = 0;
+// v0.12.0 frame timing (Evgeni 2026-12-13, the many-seeds tower lag test): PlayLayer::init's time and object count go in the
+// start record ("load_ms", "objects"); every frame of an attempt logs {"t":"frame","n","us","dt"}: us = wall time since the last
+// frame (steady clock), dt = GD's own frame dt. tools/lagstress.js gd <log> reads them.
+long long g_loadUs = 0; int g_loadObjs = -1; long long g_lastFrameUs = 0;
+long long steadyUs() {
+    using namespace std::chrono;
+    return duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count();
+}
 
 struct Watch {
     std::vector<int> groups, ticks, shots;
@@ -456,12 +464,13 @@ void begin(PlayLayer* pl) {
     std::snprintf(b, sizeof b,
         "{\"t\":\"start\",\"level\":\"%s\",\"id\":%d,\"attempt\":%d,\"practice\":%d,\"dual\":%d,"
         "\"platformer\":%d,\"playback\":%d,\"wall_ms\":%lld,\"x\":%.4f,\"y\":%.4f,"
-        "\"lt\":%.6f,\"step\":%d,\"from\":%d,\"cps\":%d,\"hold\":%d}\n",
+        "\"lt\":%.6f,\"step\":%d,\"from\":%d,\"cps\":%d,\"hold\":%d,\"load_ms\":%.1f,\"objects\":%d}\n",
         esc(name).c_str(), static_cast<int>(pl->m_level->m_levelID.value()), pl->m_attempts,
         pl->m_isPracticeMode ? 1 : 0, pl->m_gameState.m_isDualMode ? 1 : 0, p && p->m_isPlatformer ? 1 : 0,
         g_play.active ? 1 : 0, ms, p ? p->m_position.x : 0.f, p ? p->m_position.y : 0.f,
         pl->m_gameState.m_levelTime, pl->m_currentStep, lastCheckpointId(pl),
-        pl->m_checkpointArray ? static_cast<int>(pl->m_checkpointArray->count()) : 0, held);
+        pl->m_checkpointArray ? static_cast<int>(pl->m_checkpointArray->count()) : 0, held, g_loadUs / 1000.0, g_loadObjs);
+    g_lastFrameUs = 0;
     g_att.buf.reserve(1 << 20);
     g_att.buf += b;
 }
@@ -852,7 +861,13 @@ class $modify(ProbeBase, GJBaseGameLayer) {
 
 class $modify(ProbePlay, PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
+        long long t0 = steadyUs();
+        g_loadUs = 0; g_loadObjs = -1;
         if (!PlayLayer::init(level, dontCreateObjects)) return false;
+        g_loadUs = steadyUs() - t0;
+        g_loadObjs = m_objects ? static_cast<int>(m_objects->count()) : -1;
+        // the first attempt began inside PlayLayer::init (its start record has no load time yet): add it as its own line
+        if (g_att.active) { char b[96]; std::snprintf(b, sizeof b, "{\"t\":\"load\",\"ms\":%.1f,\"objects\":%d}\n", g_loadUs / 1000.0, g_loadObjs); g_att.buf += b; }
         // a main-level playback runs in practice mode only (no progress)
         if (g_play.loaded && !g_play.done && g_play.official && level && level->m_levelID.value() == g_play.official) {
             if (!m_isPracticeMode) this->togglePracticeMode(true);
@@ -890,6 +905,15 @@ class $modify(ProbePlay, PlayLayer) {
     // a screenshot asked for in this frame's steps: taken once the frame's physics and camera are done
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
+        if (g_att.active && !g_att.dead) {
+            long long now = steadyUs();
+            if (g_lastFrameUs) {
+                char b[112];
+                std::snprintf(b, sizeof b, "{\"t\":\"frame\",\"n\":%lld,\"us\":%lld,\"dt\":%.5f}\n", g_att.n, now - g_lastFrameUs, dt);
+                g_att.buf += b;
+            }
+            g_lastFrameUs = now;
+        }
         if (g_play.active && g_play.shotPending && g_att.active && !g_att.dead) { g_play.shotPending = false; takeShot(); }
     }
 
