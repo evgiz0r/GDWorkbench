@@ -500,3 +500,22 @@ less and less like gd, a bit hard to see and inlines of strcutures and the gamem
   themselves (checked in GD by the bgart thread).
 - Pulse lab answer: GD scales every 497 disk with the music by itself (all forms), so every cloud / tree / moon disk grew and
   shrank. tools/io.js now writes 1764 (still, 8 units) at x 6.25 in place of 497 on every level write; v22 has 0 x 497.
+
+## Real play (2026-12-13, his pick after v22)
+
+Evgeni on v22b: "wouldnt it be easier to just zoom/use the actual game play, controlling the player ... i do feel we are losing
+the actual gameplay feel ... as you dont draw and feel exactly like the real icons"; card "Real play in each dream" picked.
+Also on v22b: "i thought the point of the deco is that its moving in the dreams" -- the dream deco only rode the camera
+(laptop v22b log: groups 91 / 92 move only by the camera lock), so moving deco comes back in the real-play build.
+
+Only one world is live at a time, so the world you are in is real GD gameplay with the real icon; only pictures are drawn:
+the dream ahead (a window, the next world's view at scale S) and the world you left (a frozen copy at 1/S round the window).
+`tools/realdream.js` -> GDLM real dream lab (one dive): red at zoom 1, jump up into the window through a 2902 teleport into
+the real green world (far away in x), zoom snaps to S = 0.68 so green lands where its drawing was; red's frozen copy (no
+touch, T2) rides the player's x; at green's end the camera stops, you run to the window's right edge and jump out through a
+second 2902 into red part 2 (a real copy of red's screen as you left it), zoom 1, the frozen green window left behind.
+Cameras: static 1914 chains on hidden aims (player x + offset, fixed y per world). Cost: the icon shrinks x S at the window.
+Gotcha found in the viewer: a lock to the player's x still running at a teleport carries its group along the jump (the
+preview showed up in green): end the lock before the teleport and switch the group off.
+Open (needs GD): static camera + zoom keeps the view centre on the aim? one clean frame at each teleport? Next: blue at
+S^2 = 0.46 (GD's zoom floor is 0.4), moving deco per world (parallax rows, drifting clouds) that stops when a world freezes.
