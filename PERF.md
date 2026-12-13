@@ -822,6 +822,32 @@ What changed (each gives the same pieces, checked by hashing stepcube / ball / r
 Next: steprobot's price (measure + sectiongen's free tightening run v2 per placed click); the first build's pool (16 pieces a
 section) is still ~2/3 of the run.
 
+## The 5-floor tower, cold, in 38 min (2026-12-13, thread "Rebuild the tower with 5 floors")
+
+Evgeni: "lets try to make 1 5 floor tower, see how long it takes and see where we can optmize". GDLM 111 (Mainspring, 5 floors x
+24 bars, 1 life), `towerlab.js --side faces --floors5 --bars 24 --song 763723:158.02:0.0794:8,32,56,80,104 --lives 1`, a fresh
+worktree with an empty local/ (no gencache, no check cache), cloud 4 cores, --jobs 3:
+
+| | first build (de3fa4ca) | with the fixes (5786e79a) |
+|---|---|---|
+| floors 1-5 (min, tries) | 4.9, 10.7, 26 (2), 17+9 (2), 9+10 (2) | 3.9, 4.4, 10.2, 3.9, 8.0 (1 each) |
+| all floors | 87 min | 31 min |
+| finishing (deco, seal, checks, lives, thin) | 6.5 min | 6.5 min |
+| whole | 94 min | 38 min |
+
+Before both runs (the first try crashed twice): click-by-click pieces get a seed pool of 6 (`GDLM_STEPPOOL`, was 16) and no
+timing knob (stepgen places every click at the tier's window; `brief.stepKnob: true` = on): floor 1 5.9 -> 4.9 min, floor 2 19.2 ->
+10.7. Then:
+- **local align redoes the pick, not the pool** (typebuild `picked` / `redoPin`; `brief.redoPool: true` = the old way): a portal
+  late on its beat made the section before again from its whole seed pool, 4-9 pools a floor at ~55 s each (floor 4: 519 s of
+  1006); now the seed it picked is made again at the new lead, and only a pick that no longer solves sends it to the pool.
+- **ALIGN_TOL 1.5 columns** (`brief.alignTol`, `GDLM_ALIGNTOL`; was 0.5): half the redos were 0.5-1.2 columns (~0.1 s) late.
+- **a floor within the 15% dead-time slack is kept on its first try** (towergen `o.floorSlackFirst`): floors 3 and 5 built a 2nd
+  full try for a door gap 4-10% over 2.8 s, and floor 3 kept its 1st anyway. A sparse try is still built again (a busier pace).
+Where a floor's time goes now: seed pool generation ~40-60%, solver checks ~25-45% (the smooth ship's checks are most of
+floor 3's: g158). Next: the smooth ship in towers (g158), stepgen's replays, floors in parallel (each floor is independent of the
+others except its door height).
+
 ## Flying duals: the mirror-first front (2026-12-13, GDLM_DUALMIRROR)
 
 Evgeni (2026-12-13, Hexagon Force's dual ship at 2x, blocks 426-502, 81 s of a 134 s sweep): "almost everywhere after the dual
