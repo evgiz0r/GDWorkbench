@@ -126,6 +126,13 @@ v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades ou
 patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
 monster, fxvs station matching (stations lack `sim`).
 
+## Lab v13k (12-13)
+
+- Closing dreams go BY COLOUR: every channel of a closing dream fades to the plate of the deepest dream still open, then
+  its group drops to alpha 0 once invisible (group-alpha fades striped where bar pieces overlap).
+- Deep dreams bigger without zoom: S 0.58 -> 0.68 (dream 3 about 31% of the screen, was 20%).
+- Song: Ichor by Xtrullor (NG 644761, CC BY-SA), his pick; header k45, `--song <id>`. No crossfade yet.
+
 ## Lab v13 (2026-12-13): keep the dream, simpler (`tools/dreamlab.js`, PR 655 branch)
 
 His card pick: no chaser, plain flat colours. What GD runs on the laptop taught (each by a probe run, every one cleared):

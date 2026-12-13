@@ -29,7 +29,8 @@ const path = require("path");
 const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, ".."), OUT = path.resolve(ROOT, (process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : "levels/lab/gdlm_dream_lab.gdlvl")), NAME = "GDLM dream lab";
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
-const S = +arg("s", 0.58), Z = +arg("zoom", 0.6), FZ = +arg("fz", 0), SEED = +arg("seed", 1);
+const SONG = +arg("song", 644761);
+const S = +arg("s", 0.68), Z = +arg("zoom", 0.6), FZ = +arg("fz", 0), SEED = +arg("seed", 1);
 const D = 3;                                               // dreams deep
 const V1 = 311.58, SL = 4.5, TPS = 240;                    // 1x speed; the slide (s); ticks a second
 // the timeline (seconds): the event, each jump in (its press), the gem, the slide, each jump out (its press), the end
@@ -157,7 +158,7 @@ function dark(k, wx, wy) {
 function writeLevel(objs, hdr = {}) {
   const src = readGdlvl(path.join(ROOT, "levels/lab/gdlm_98_camera_lab.gdlvl"));
   const level = { header: require("./scenekit.js").channels(src.level.header, hdr), objects: objs };
-  GD.setField(src.rec, "k2", "s", NAME); GD.setField(src.rec, "k45", "i", "0");
+  GD.setField(src.rec, "k2", "s", NAME); GD.setField(src.rec, "k45", "i", String(SONG));   // v13k: his pick (12-13), Ichor by Xtrullor (NG 644761, CC BY-SA)
   writeGdlvl(OUT, src.rec, level);
   return level;
 }
@@ -304,9 +305,14 @@ function build() {
         if (j === 0) { colTo(x, 1000, dimN(L[0], n), secs); colTo(x, CH.gnd(0), dimN(L[1], n), secs); colTo(x, 1001, dimN(L[1], n), secs); colTo(x, 1009, dimN(L[1], n), secs); colTo(x, CH.deco, dimN(WHITE, n), secs, 0.9); }   // v13e: GD's own ground under ours in the same colour, so a culled piece at the screen's left edge shows nothing different (his flicker)
         else { colTo(x, CH.plate(j), dimN(L[0], n), secs); colTo(x, CH.gnd(j), dimN(L[1], n), secs); colTo(x, CH.border(j), dimN(L[2], n), secs); }
         colTo(x, CH.obj(j), dimN(L[1], n), secs); colTo(x, CH.dec(j), dimN(DEC[j], n), secs);
-      } else [L[0], L[1], L[1], L[2], DEC[j]].forEach((c, i) => colTo(x, [CH.plate(j), CH.gnd(j), CH.obj(j), CH.border(j), CH.dec(j)][i], c, secs));   // v13: a closed dream keeps its own colours (GD ignores the opacity: WHITE flashed while it faded)
-      // v10: GD ignores the channel opacity (v9 probe: a dream you left stayed as a white cloud box), so close it by group alpha
-      if (j >= 1 && j > open) alpha(x, G.win(j), 0, secs);
+      } else {
+        // v13k: a dream closes BY COLOUR: all its channels fade to the plate of the deepest dream still open (what is behind
+        // it), then its group goes to alpha 0 once it is invisible. A group-alpha fade striped (overlapping bar pieces drew
+        // at double alpha); GD ignores the channel opacity (v9), so the colour itself must reach the background.
+        const bk = dimN(PAL[open][0], open < d ? d - open : 0);
+        [CH.plate(j), CH.gnd(j), CH.obj(j), CH.border(j), CH.dec(j)].forEach(ch => colTo(x, ch, bk, secs));
+      }
+      if (j >= 1 && j > open) alpha(x + (secs ? secs * V1 + 2 : 0), G.win(j), 0, 0);
     }
   };
   const avShow = (x, k, op, secs = 0) => { alpha(x, G.av(k), op, secs); colTo(x, CH.av(k), LIME, secs, op); colTo(x, CH.avO(k), BLACK, secs, op); colTo(x, CH.avI(k), CYAN, secs, op); };
