@@ -42,14 +42,34 @@ const peak = (x, y0, w, h, tl = 0.06, tr = -0.06, o = {}) => [rect(x, y0 + h * 0
   rt(x - w / 2, y0, w / 2, h, "br", tl, o), rt(x, y0, w / 2, h, "bl", tr, o)];
 
 // ---------------------------------------------------------------- elements: (x, base y, size, R, o) -> pieces
+// a trunk that stands on the ground (Evgeni 2026-12-13: "add some kind of roots to the trees, they look too simple on the bottom
+// as those rectangles"; "make the quality bit better with shadows"): a soft flat shadow on the ground, the trunk with a lit left
+// strip and a dark right one, a flare at the foot (two right triangles) and two or three roots running out into the ground
+function trunk(x, y, w, h, t, R, o = {}) {
+  if (w < (o.min ?? 8)) return [rect(x, y + h / 2, w, h, t)];          // far / small trees: the plain trunk (the object budget)
+  const out = [disk(x + w * 1.4, y + 1, w * 3, t - 0.12, { ry: Math.max(3, w * 0.32) })];        // the cast shadow, away from the sun (upper left)
+  out.push(rect(x, y + h / 2, w, h, t));
+  if (w >= 12) out.push(rect(x - w * 0.3, y + h * 0.55, w * 0.25, h * 0.8, t + 0.06),                  // a lit left strip on the big ones
+    rect(x + w * 0.12, y + h * (0.35 + R() * 0.2), Math.max(4, w * 0.1), h * 0.35, t - 0.1));               // a bark line
+  const fh = Math.min(h * 0.35, w * 1.3), fw = w * 0.75;
+  out.push(rt(x - w / 2 - fw, y, fw, fh, "br", t + 0.03), rt(x + w / 2, y, fw, fh, "bl", t - 0.04));
+  if (o.roots !== false && w >= 10) for (const side of [R() < 0.5 ? -1 : 1]) { const len = w * (1.1 + R() * 0.6), ang = 10 + R() * 12;
+    out.push(rect(x + side * (w / 2 + fw * 0.6 + len * 0.4), y + 1.5, len, Math.max(4, w * 0.22), t - 0.02, { rot: side * ang })); }
+  if (o.grass !== false) out.push(...E.tuft(x + (R() - 0.5) * w * 1.6, y + 1, w * 1.6, R));      // grass over the foot
+  return out;
+}
+
 const E = {
   // a round leafy tree: trunk, canopy of 6-9 disks; shade disks below-right first, light ones up-left last
   round(x, y, s, R, o = {}) {
-    const out = [rect(x, y + s * 0.22, s * 0.11, s * 0.46, -0.12), rect(x - s * 0.1, y + s * 0.32, s * 0.03, s * 0.2, -0.12, { rot: -35 })];
+    const out = [...trunk(x, y, s * 0.11, s * 0.45, -0.12, R), rect(x - s * 0.1, y + s * 0.32, s * 0.03, s * 0.2, -0.12, { rot: -35 })];
     const cy = y + s * 0.66, n = 6 + Math.floor(R() * 4), blobs = [];
     for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + R() * 0.5, d = s * (0.14 + R() * 0.08);
       blobs.push([x + Math.cos(a) * d * 1.2, cy + Math.sin(a) * d * 0.9, s * (0.17 + R() * 0.08)]); }
-    for (const [bx, by, br] of blobs) out.push(disk(bx + br * 0.15, by - br * 0.2, br, -0.1));
+    // the sun's rim (upper left): a lighter disk of its own colour behind the canopy, peeking out at the lit edge (a glow on the
+    // light channel read as snow caps)
+    if (s >= 90) out.push(disk(x - s * 0.06, cy + s * 0.05, s * 0.32, 0.22));
+    for (const [bx, by, br] of blobs) out.push(disk(bx + br * 0.15, by - br * 0.2, br, -0.12));
     out.push(disk(x, cy, s * 0.24, 0));
     for (const [bx, by, br] of blobs) out.push(disk(bx, by, br * 0.92, 0));
     for (const [bx, by, br] of blobs.filter(b => b[0] <= x + s * 0.05 && b[1] >= cy - s * 0.02)) out.push(disk(bx - br * 0.18, by + br * 0.2, br * 0.55, 0.08));
@@ -65,24 +85,26 @@ const E = {
   },
   // a pine: trunk, 3-4 tiers of triangles getting narrower up; the left half of each tier lit
   pine(x, y, s, R, o = {}) {
-    const out = [rect(x, y + s * 0.08, s * 0.08, s * 0.18, -0.15)], tiers = 3 + (R() < 0.5 ? 1 : 0);
+    const out = [...trunk(x, y, s * 0.08, s * 0.17, -0.15, R, { min: 15 })], tiers = 3 + (R() < 0.5 ? 1 : 0);
     for (let i = 0; i < tiers; i++) {
       const f = i / tiers, w = s * (0.52 - f * 0.3) * (0.9 + R() * 0.2), b = y + s * (0.12 + f * 0.62), top = b + s * (0.42 - f * 0.08);
       out.push(...peak(x, b, w, top - b, 0.07, -0.06));
       // a notch of shade under each tier's tips: the tiers read as boughs, not a stack of flat triangles
       if (s > 100) out.push(rt(x + w * 0.16, b - 2, w * 0.32, (top - b) * 0.16, "bl", -0.1));
+      // needles: two small teeth hanging off each tier's tips on the big ones, lit left, dark right
+      if (s >= 150) out.push(rt(x - w / 2, b - (top - b) * 0.1, w * 0.12, (top - b) * 0.1, "tr", 0.05), rt(x + w * 0.38, b - (top - b) * 0.1, w * 0.12, (top - b) * 0.1, "tl", -0.08));
       if (o.snow) out.push(...peak(x, top - (top - b) * 0.34, w * 0.34, (top - b) * 0.34, 0, -0.08, { ch: "lit" }));
     }
     return out;
   },
   // a tall poplar / cypress: an upright ellipse
   poplar(x, y, s, R) {
-    return [rect(x, y + s * 0.07, s * 0.06, s * 0.14, -0.15), disk(x + s * 0.02, y + s * 0.5, s * 0.14, -0.08, { ry: s * 0.4 }),
+    return [...trunk(x, y, s * 0.06, s * 0.14, -0.15, R, { roots: false }), disk(x + s * 0.02, y + s * 0.5, s * 0.14, -0.08, { ry: s * 0.4 }),
       disk(x, y + s * 0.52, s * 0.12, 0, { ry: s * 0.38 }), disk(x - s * 0.04, y + s * 0.6, s * 0.05, 0.08, { ry: s * 0.22 })];
   },
   // a dead tree (hell, winter): trunk and forked branches of thin turned bars
   dead(x, y, s, R) {
-    const out = [rect(x, y + s * 0.3, s * 0.07, s * 0.6, 0)];
+    const out = [...trunk(x, y, s * 0.07, s * 0.6, 0, R)];
     const branch = (bx, by, len, ang, w, d) => {
       const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len;
       out.push(rect((bx + ex) / 2, (by + ey) / 2, len, Math.max(4, w), 0, { rot: -ang * 180 / Math.PI }));   // >= 4 wide: thinner bars flickered while scrolling (run 5)
@@ -175,6 +197,11 @@ const E = {
   // a sun or moon: the disk plus a soft glow of 3 see-through disks on the blending glow channel
   orb(x, y, s, R, o = {}) {
     const out = [disk(x, y, s * 1.6, -0.55, { ch: "glow" }), disk(x, y, s * 1.15, -0.35, { ch: "glow" }), disk(x, y, s * 0.8, -0.1, { ch: "glow" }), disk(x, y, s * 0.5, 0, { ch: "lit" })];
+    // LIGHT SHAFTS (Evgeni 2026-12-13 picked the light pass): a few long soft beams down-right from the sun, on a faint blending
+    // channel, in segments of <= 140 (GD culls by centre); they ride with the sun (its layer barely scrolls)
+    if (o.rays) for (let k = 0, n = o.rays; k < n; k++) { const ang = (-52 - k * 9 - R() * 5) * Math.PI / 180, wb = s * (0.35 + R() * 0.45), L = 620 + R() * 260;
+      for (let d = s * 0.9; d < L; d += 140) { const len = Math.min(140, L - d), c = d + len / 2;
+        out.push(rect(x + Math.cos(ang) * c, y + Math.sin(ang) * c, len, wb * (1 + d / L), 0, { ch: "ray", rot: -ang * 180 / Math.PI })); } }
     if (o.moon) out.push(disk(x + s * 0.12, y + s * 0.1, s * 0.12, -0.12, { ch: "lit" }), disk(x - s * 0.15, y - s * 0.12, s * 0.08, -0.12, { ch: "lit" }));
     return out;
   },
@@ -293,7 +320,7 @@ const SCENES = {
   meadow: { note: "day: clouds, far blue mountains, green hills with trees, a near row of round trees",
     pal: { top: [70, 140, 230], hor: [190, 225, 250], glow: [255, 250, 220], lit: [255, 255, 250] },
     layers: [
-      { row: "orb", d: 1, base: 300, tint: [255, 250, 210], o: { at: 380, size: 46 }, mod: 0.98 },
+      { row: "orb", d: 1, base: 300, tint: [255, 250, 210], o: { at: 200, size: 46, rays: 4 }, mod: 0.98 },
       { row: "clouds", d: 0.9, base: 330, tint: [250, 252, 255], fog: 0.15, o: { size: 120 }, mod: 0.92 },
       { row: "mountains", d: 0.85, base: 40, tint: [80, 110, 170], o: { h: 200 }, mod: 0.92 },
       { row: "hills", d: 0.6, base: 50, tint: [70, 150, 80], o: { h: 80, trees: "round", treeSize: 44 }, mod: 0.72 },
@@ -304,7 +331,7 @@ const SCENES = {
   forest: { note: "dusk: a low sun, layered pine ridges fading into orange fog",
     pal: { top: [40, 30, 80], hor: [250, 150, 90], glow: [255, 180, 110], lit: [255, 220, 160] },
     layers: [
-      { row: "orb", d: 1, base: 120, tint: [255, 200, 140], o: { at: 420, size: 70 }, mod: 0.98 },
+      { row: "orb", d: 1, base: 120, tint: [255, 200, 140], o: { at: 230, size: 70, rays: 5 }, mod: 0.98 },
       { row: "clouds", d: 0.95, base: 340, tint: [230, 130, 140], o: { size: 140, gap: 3 }, mod: 0.94 },
       { row: "hills", d: 0.85, base: 60, tint: [110, 60, 110], o: { h: 120, trees: "pine", treeSize: 50 }, mod: 0.92 },
       { row: "trees", d: 0.65, base: 40, tint: [60, 40, 80], o: { kind: "pine", size: 120, gap: 0.3, open: 0.3, fill: false }, mod: 0.76 },
@@ -316,7 +343,7 @@ const SCENES = {
   city: { note: "night: a moon, three skyline depths with lit windows, haze between",
     pal: { top: [22, 30, 70], hor: [60, 70, 130], glow: [170, 190, 255], lit: [255, 220, 140] },
     layers: [
-      { row: "orb", d: 1, base: 300, tint: [230, 235, 255], o: { at: 420, size: 50, moon: true }, mod: 0.98 },
+      { row: "orb", d: 1, base: 300, tint: [230, 235, 255], o: { at: 230, size: 50, moon: true }, mod: 0.98 },
       { row: "city", d: 0.9, base: 40, tint: [70, 80, 140], o: { size: 200, winShare: 0.12, open: 0.05 }, mod: 0.93 },
       { row: "city", d: 0.6, base: 30, tint: [36, 42, 90], o: { size: 170, winShare: 0.25 }, mod: 0.72 },
       { row: "city", d: 0.3, base: 10, tint: [14, 16, 40], o: { size: 165, winShare: 0.35, open: 0.25 }, mod: 0.42 },
@@ -325,11 +352,13 @@ const SCENES = {
   hell: { note: "hell: a blood sun, burnt city, black dead trees in red haze",
     pal: { top: [62, 10, 14], hor: [200, 50, 20], glow: [255, 110, 40], lit: [255, 140, 50] },
     layers: [
-      { row: "orb", d: 1, base: 200, tint: [255, 120, 60], o: { at: 560, size: 80 }, mod: 0.98 },
+      { row: "orb", d: 1, base: 200, tint: [255, 120, 60], o: { at: 220, size: 80, rays: 4 }, mod: 0.98 },
       { row: "mountains", d: 0.9, base: 40, tint: [120, 30, 30], o: { h: 240, snow: false }, mod: 0.93 },
       { row: "city", d: 0.65, base: 30, tint: [70, 16, 16], o: { size: 170, winShare: 0.08, open: 0.3 }, mod: 0.7 },
-      { row: "trees", d: 0.35, base: 10, tint: [30, 6, 8], o: { kind: "dead", size: 165, gap: 0.9, rocks: true, open: 0.3 }, mod: 0.42 },
-      { row: "specks", z: "B2", d: 0.25, base: 20, tint: [120, 30, 10], o: { gap: 70, band: 320, size: 7 }, mod: 0.35 },
+      // a mid row of smaller dead trees (Evgeni 2026-12-13 on the SM test: "the part with the red is also slightly empty")
+      { row: "trees", d: 0.52, base: 24, tint: [62, 14, 14], o: { kind: "dead", size: 115, gap: 0.65, open: 0.35, fill: false }, mod: 0.6 },
+      { row: "trees", d: 0.35, base: 10, tint: [30, 6, 8], o: { kind: "dead", size: 165, gap: 0.7, rocks: true, open: 0.3 }, mod: 0.42 },
+      { row: "specks", z: "B2", d: 0.25, base: 20, tint: [120, 30, 10], o: { gap: 50, band: 320, size: 7 }, mod: 0.35 },
     ] },
   snow: { note: "winter: pale sky, snowy mountains, snow-capped pines",
     pal: { top: [110, 140, 190], hor: [225, 235, 250], glow: [255, 255, 255], lit: [250, 252, 255] },
@@ -371,7 +400,7 @@ function toObjects(pieces, o) {
     out.push({ id, x: +x.toFixed(2), y: +y.toFixed(2), rot: +(((rot % 360) + 360) % 360).toFixed(2), flipX: !!fx, flipY: false, props });
   };
   for (const p of pieces) {
-    const ch = p.ch === "lit" ? o.lit : p.ch === "glow" ? o.glow : null;
+    const ch = p.ch === "lit" ? o.lit : p.ch === "glow" ? o.glow : p.ch === "ray" ? o.ray : null;
     if (p.k === "disk") put(497, p.x, p.y, p.w / 50, p.h / 50, 0, false, p, ch);
     else if (p.k === "rect") {   // wide flat rects in pieces of <= MAXW: GD culls an object by its centre, so a strip wider
       // than the view vanished whole once its centre left the screen (Evgeni on the lab in GD: "something is flashing")
@@ -421,7 +450,8 @@ function tiles(a, b, max = MAXW) { a = Math.floor(a); b = Math.ceil(b); const ou
 function scene(name, x0, x1, o = {}) {
   const S = typeof name === "string" ? SCENES[name] : name; if (!S) throw new Error("bgart: no scene " + name);
   const R = rng(o.seed ?? 7), ch0 = o.ch0 ?? 520, g0 = o.g0 ?? 6100, W = o.screen ?? 820, dy = o.y ?? LIFT;
-  const CH = { lit: ch0, glow: ch0 + 1, fog: ch0 + 2 }, channels = {
+  const CH = { lit: ch0, glow: ch0 + 1, fog: ch0 + 2, ray: ch0 + 16 }, channels = {
+    [CH.ray]: { rgb: S.pal.glow, blend: true, opacity: S.rays ?? 0.06 },
     [CH.lit]: { rgb: S.pal.lit }, [CH.glow]: { rgb: S.pal.glow, blend: true, opacity: 0.6 }, [CH.fog]: { rgb: S.pal.hor, opacity: 0.55 } };
   const objects = [], groups = [], FX = require("./effects.js"), T = FX.T, K = require("./scenekit.js");
   // a lock that would start in the first ~250 units starts as a load trigger instead (x -2): GD drew the layers a step off for one
@@ -462,7 +492,7 @@ function scene(name, x0, x1, o = {}) {
     // DEPTH (Evgeni 2026-12-13: "increase the 3d effect even more"; "softer at some places to make sure doesnt look like the
     // gameplay"): far layers keep a third of their shading (flat, hazy), the nearest keep most of it but never all
     const tk = Lr.tk ?? Math.max(0.35, 0.9 - Lr.d * 0.65);
-    objects.push(...toObjects(pieces, { ch, lit: CH.lit, glow: CH.glow, z: L[z], zo0: i * 400 - 3000, groups: [g], tk }));
+    objects.push(...toObjects(pieces, { ch, lit: CH.lit, glow: CH.glow, ray: CH.ray, z: L[z], zo0: i * 400 - 3000, groups: [g], tk }));
     if (Lr.d >= 0.5 && ["hills", "mountains", "trees", "city"].includes(Lr.row)) {      // the fog band in front of a ground layer's foot (never birds / specks: a fog band at their height was a pale strip across the top of the sky)
       const fh = 40 + Lr.d * 80;
       for (const [u, v] of tiles(a, b, GMAXW)) objects.push(K.obj(1293, (u + v) / 2, Lr.base + dy + fh / 2 - 10, { ch: CH.fog, z, zo: i * 400 - 3000 + 390, sx: (v - u) / 15, sy: fh / 30, groups: [g] }));
