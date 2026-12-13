@@ -257,7 +257,11 @@ function gen(o = {}) {
     // the floor fails at once, naming why its tries were thrown (fails{}) -- never 12 more full builds
     const fT0 = Date.now(), BUDGET = (o.floorBudgetMin ?? 10) * 60e3, fails = {};
     const why = r => { fails[r] = (fails[r] || 0) + 1; };
-    for (let ai = 0; ai <= NT; ai++) { if (ai < NT && bestAtt != null && (ai - bestAtt > PAT || ai >= 2 && bestOver <= 1.15)) ai = NT;
+    // ... and (2026-12-13, the 5-floor timing run: floors 3 and 5 each built a 2nd full try, 10-14 min, for a door gap 4-10% over
+    // 2.8 s; floor 3 then kept its 1st try anyway): a try whose dead time is within the 15% slack is kept at once
+    // (a sparse try is still built again: the busier pace did fix floor 4). o.floorSlackFirst: false = the old 2 tries
+    let slackFirst = false;
+    for (let ai = 0; ai <= NT; ai++) { if (ai < NT && bestAtt != null && (ai - bestAtt > PAT || (ai >= 2 || slackFirst && o.floorSlackFirst !== false) && bestOver <= 1.15)) ai = NT;
       if (ai < NT && Date.now() - fT0 > BUDGET) { console.log(`  floor ${k + 1}: over its ${BUDGET / 60e3} min budget after ${ai} tries (${JSON.stringify(fails)})`); if (bestAtt == null) break; ai = NT; }
       if (useSv && KEEPk && ai > 0) break;   // a kept floor has one try
       const forced = ai === NT || !!(useSv && KEEPk), att = ai === NT ? bestAtt : ai; if (att == null) break;   // v9: 12 tries (v8: 8) (genscore and the dead-time limits reject more)
@@ -382,7 +386,7 @@ function gen(o = {}) {
         // ... and from the last press to this floor's door (the next floor cannot make up for a floor that ends idle)
         const pDoor = last ? null : q.wp.find(p => p.t >= tA && p.X >= (rec.padX || 1e9) - 30), tail = pDoor && tks.length ? (pDoor.t - q.T0 - tks[tks.length - 1]) / 240 : 0;
         rec.endGap = +tail.toFixed(2);
-        if ((gap > (o.maxGap ?? 2.2) * slack || door > (o.maxDoorGap ?? 2.8) * slack || tail > (o.maxEndGap ?? 1.6) * slack) && !forced) { const over = Math.max(gap / (o.maxGap ?? 2.2), door / (o.maxDoorGap ?? 2.8), tail / (o.maxEndGap ?? 1.6)); if (over < bestOver) { bestOver = over; bestAtt = att; } if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "dead time", gap.toFixed(2), "s, across the door", door.toFixed(2), "s, to its door", tail.toFixed(2), "s"); parts.length = np; restore(); continue; }
+        if ((gap > (o.maxGap ?? 2.2) * slack || door > (o.maxDoorGap ?? 2.8) * slack || tail > (o.maxEndGap ?? 1.6) * slack) && !forced) { const over = Math.max(gap / (o.maxGap ?? 2.2), door / (o.maxDoorGap ?? 2.8), tail / (o.maxEndGap ?? 1.6)); if (over < bestOver) { bestOver = over; bestAtt = att; } if (over <= 1.15) slackFirst = true; if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "dead time", gap.toFixed(2), "s, across the door", door.toFixed(2), "s, to its door", tail.toFixed(2), "s"); parts.length = np; restore(); continue; }
         rec.maxGap = +gap.toFixed(2); }
       // CLICK DENSITY PER SECTION (Evgeni 2026-12-01 on v19: "some sections have almost no clicks"): each section's presses a second
       // (its checked presses by place over its columns) against typebuild's MIN_PPS for its tier; a floor with a sparse section is
