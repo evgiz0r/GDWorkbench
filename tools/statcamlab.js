@@ -7,7 +7,8 @@
 //   1 (2 s)   hold on an aim 150 ahead, y 150; at 4 s a 1914 with 110 = 1: does EXIT STATIC give the view back to the player?
 //   2 (7 s)   hold; at 9 s 110 = 1 + 465 = 1: exit instant?
 //   3 (12 s)  hold with 101 = 1 (x only?) while yellow pads bounce the cube: does the view's y follow it? exit 110 at 15 s
-//   4 (17 s)  hold, then zoom 0.5 at 17.5 s and back to 1 at 19.5 s: does the aim stay in the view's centre? exit 110 at 21 s
+//   4 (17 s)  hold, then zoom 0.5 at 17.5 s and back to 1 at 19.5 s: does the aim stay in the view's centre? A camera offset
+//             +100 y at 18.5 s, 0 at 20 s: does it move a static view? exit 110 at 21 s
 // The probe mod's watch logs cam [x, y] every 0.125 s and takes a shot every 0.5 s; read with
 //   node tools/camprobe.js read levels/lab/gdlm_statcam_lab.gdlvl --png
 //   In GD (his typed go first):  node tools/probe.js play file:levels/lab/gdlm_statcam_lab.gdlvl --launch --events levels/lab/gdlm_statcam_lab.camprobe.json
@@ -21,7 +22,7 @@ const STATIONS = [
   { i: 1, hold: 2, exit: 4, keys: { 110: "1" }, what: "exit static (110)" },
   { i: 2, hold: 7, exit: 9, keys: { 110: "1", 465: "1" }, what: "exit instant (110 + 465)" },
   { i: 3, hold: 12, exit: 15, holdKeys: { 101: "1" }, keys: { 110: "1" }, pads: [12.6, 13.5], what: "x only (101 = 1) under pad bounces" },
-  { i: 4, hold: 17, exit: 21, keys: { 110: "1" }, zoom: [[17.5, 0.5], [19.5, 1]], what: "the aim centred through a zoom" },
+  { i: 4, hold: 17, exit: 21, keys: { 110: "1" }, zoom: [[17.5, 0.5], [19.5, 1]], offset: [[18.5, 100], [20, 0]], what: "the aim centred through a zoom; does a camera offset move a static view" },
 ];
 function build() {
   const objs = [];
@@ -35,6 +36,7 @@ function build() {
     objs.push(o(1914, X(s.exit), 300, Object.assign({ 71: String(ag), 10: "0.5", 30: "0", 85: "2" }, s.keys)));
     for (const t of s.pads || []) objs.push(o(35, X(t), 2));
     for (const [t, z] of s.zoom || []) objs.push(o(1913, X(t), 330, { 371: String(z), 10: "0.5" }));
+    for (const [t, dy] of s.offset || []) objs.push(o(1916, X(t), 360, { 28: "0", 29: String(dy), 10: "0.5" }));
   }
   objs.push(o(1, X(END) + 300, -300));
   const src = readGdlvl(path.join(ROOT, "levels/lab/gdlm_98_camera_lab.gdlvl"));

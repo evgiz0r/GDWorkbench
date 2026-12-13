@@ -35,7 +35,7 @@
   },
   {
    "i": 4,
-   "what": "the aim centred through a zoom",
+   "what": "the aim centred through a zoom; does a camera offset move a static view",
    "hold": 17,
    "exit": 21,
    "aim": [
