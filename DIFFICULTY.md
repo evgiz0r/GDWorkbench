@@ -1264,11 +1264,23 @@ which should help every capped level, then re-run the capped ones with --cap 45.
 
 ### Run 10: today's triggers, mirror-first, the open-air merge; hand-off (2026-12-12 / 13, PC thread)
 
-Where it stands (local/demons/*.jsonl, the newest row per level): **gauntlets 225 levels: 48 cleared, 154 search?, 23
-physics?; rated 57: 12 cleared, 31 search?, 14 physics?** (the 38 physics? walls re-run on 2026-12-13's rules: 0 moved,
-section above; then Blissful Anguish cleared). A whole re-run of both lists on today's physics was started 2026-12-13 at
-low priority (streams into the same files; peek at `local/demons/gauntlets_summary.md` / `rated_summary.md`).
+Where it stands (local/demons/*.jsonl, the newest row per level): before the re-run **gauntlets 225 levels: 48 cleared,
+154 search?, 23 physics?; rated 57: 12 cleared, 31 search?, 14 physics?**. **The whole re-run on ced718a7 (started 09:34Z,
+stopped 15:05Z, partial): gauntlets 97 / 225 -- 46 cleared, 23 physics?, 28 search? (most of them the 15 min cap); rated not
+started.** New clears in it: Fire #1, Fire #5, Poison #2, Shadow #2, Chaos #1; Poison #5 59.4 -> 79.8%, Ice #2 26.1 -> 77.5%
+(now physics?), Spooky #2 2.9 -> 33.7%; drops: Fire #4 (item 6), Lava #5 88.2 -> 38.4% (a saw, not looked at), Chaos #2
+cleared -> 14.1% and Chaos #3 18.1% -- Chaos #2's drop was the thorn box, fixed after (below). ced718a7 lacks the later fixes
+of the day (portal edge, spawn group, slope push-out, thorn box, wave over a peak, the upside-down cube on a ceiling slope),
+so the run was **restarted on main 7bafc486 at 15:05Z** (gauntlets, then rated, low priority, streaming into the same
+files: `local/demons/gauntlets_summary.md` / `rated_summary.md`, log local/logs/fullladder_20261213b.log).
 
+- **Later fixes of 2026-12-13** (PHYSICS.md, each with a switch; probeagree on the 705 real attempts from the start 195 ->
+  198, none lost; routecheck the same 10 BROKEN): the ladder starts lab in GD (Evgeni's go) settled a 747's edge contact
+  (`GDLM_PORTALEDGE`, on), the spawn group with no 38xx marker (`GDLM_SPAWNANY`) and Blissful's attempt 2; GD's slope
+  push-out (`GDLM_SLOPEPUSH`: Fantasy #1 now dies where GD does); thorn 458 / 459 back to OpenGD's box (`GDLM_THORN=big` =
+  the 5.2 x 9.6 one: tas 21 54 -> 487.6, Chaos #2 clears again); the wave's floor-slope head-on test not past the slope's
+  peak (`GDLM_WAVEPAST`: tas 17 200 -> 311.9); the upside-down cube on a ceiling slope (`GDLM_UDSLOPE`, `GDLM_UDLAUNCH`:
+  Fingerdash's seventh replay matches GD to its death).
 - **Triggers modelled today** (lib/physics.js, each from the 2.2081 decompile, each with a switch, routecheck the same 10
   BROKEN after each; PHYSICS.md "Triggers modelled from the 2.2081 decompile"): item compare 3620 / item edit 3619
   (`GDLM_ICMP`, attempts as `GDLM_ATTEMPT` = 2) -> **Blissful Anguish CLEARS** (353 s: attempt 1 dies on purpose, attempt 2's
@@ -1284,10 +1296,10 @@ low priority (streams into the same files; peek at `local/demons/gauntlets_summa
   and Fantasy #1 slope starts).
 
 **Open, for the next thread:**
-1. **The ladder starts lab** (LABS.md "Ladder starts lab"): ready, NOT RUN -- GD stays closed until Evgeni says go. It
-   settles GDLM_PORTALEDGE, the lock order (Water #4, Acid #4), the slope starts and Blissful's attempt 2.
-2. **Fingerdash's flipped slope** (PHYSICS.md "Seventh GD replay"): at 19634 an upside-down cube jumping past a flipped
-   slope's side is moved 6.1 down in one tick in GD; the sim does not.
+1. **The ladder starts lab**: RUN 2026-12-13 (LABS.md); left open from it: Water #4 parts from GD in its first 10 ticks.
+   Fingerdash's practice playback dying at 1255 on a thorn (no thorn size fits it and gdsolver's plan): a thorn lab, only on
+   Evgeni's go.
+2. **Fingerdash's flipped slope**: FIXED (the upside-down cube on a ceiling slope, above).
 3. **Deadlocked's mini portal tick**: the mini wave meets the 53-degree turned portal with a half 2.95-5.35 box; which tick
    GD takes it on is fitted, not read from the decompile.
 4. **Advanced follow beyond the snap form**: delay 292, max speed 298, range 308, easing > 1 and modes 1 / 2 (accelerate,
