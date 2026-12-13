@@ -192,13 +192,26 @@ const ROWS = {
   trees(x0, x1, base, o, R) {
     const out = [], s0 = o.size ?? 90, kinds = [].concat(o.kind || "round"), open = openAt(R);
     if (o.ground !== false) out.push(rect((x0 + x1) / 2, base - 100, x1 - x0, 200, -0.05), rect((x0 + x1) / 2, base - 3, x1 - x0, 6, 0.04));
+    // DEPTH INSIDE ONE ROW (Evgeni 2026-12-13: "the green trees seem to be sitting too much on the same line as a 2d effect"):
+    // each tree stands at its own depth `dy` in 0..o.spread -- farther ones sit higher on the ground and a little smaller,
+    // drawn first so the nearer ones overlap them; the ground in front gets soft scattered items (o.fill), never a bare plane
+    // ("half of screen is plain color of the ground").
+    const spread = o.spread ?? s0 * 0.35, items = [];
     for (let x = x0 - 60; x < x1 + 60; x += s0 * (o.gap ?? 0.45) * (0.6 + R() * 0.9)) {
-      if (open(x, o.open ?? 0.25)) { if (o.bushes && R() < 0.3) out.push(...E.bush(x, base - 4, s0 * 0.4, R)); continue; }
-      const s = s0 * (0.75 + R() * 0.5), kind = kinds[Math.floor(R() * kinds.length)];
-      out.push(...E[kind](x, base - 4 - R() * 8, s, R, o));
-      if (o.bushes && R() < 0.35) out.push(...E.bush(x + s * 0.3, base - 4, s * 0.5, R));
-      if (o.rocks && R() < 0.25) out.push(...E.rock(x - s * 0.25, base - 6, s * 0.16, R));
+      if (open(x, o.open ?? 0.25)) { if (o.bushes && R() < 0.3) items.push([R() * spread, () => E.bush(x, base - 4, s0 * 0.4, R)]); continue; }
+      const dy = Math.pow(R(), 1.4) * spread, k = 1 - 0.3 * dy / Math.max(1, spread);
+      const s = s0 * (0.75 + R() * 0.5) * k, kind = kinds[Math.floor(R() * kinds.length)], yb = base - 4 + dy;
+      items.push([dy, () => E[kind](x, yb, s, R, o)]);
+      if (o.bushes && R() < 0.35) items.push([dy - 1, () => E.bush(x + s * 0.3, yb, s * 0.5, R)]);
+      if (o.rocks && R() < 0.25) items.push([dy - 1, () => E.rock(x - s * 0.25, yb - 2, s * 0.16, R)]);
     }
+    items.sort((p, q) => q[0] - p[0]); for (const [, f] of items) out.push(...f());
+    if (o.fill !== false && o.ground !== false) { const fg = o.fillGap ?? 50, depth = o.fillDepth ?? 170;
+      for (let x = x0; x < x1; x += fg * (0.5 + R() * 1.0)) { const y = base - 14 - R() * depth, f = 0.6 + 0.4 * (1 - (base - y) / depth), r = R();
+        if (r < 0.35) out.push(rect(Math.round(x), Math.round(y), Math.round(40 + R() * 90), Math.round(4 + R() * 6), R() < 0.5 ? 0.03 : -0.08));   // a lighter / darker ground streak
+        else if (r < 0.6 && o.bushes !== false) out.push(...E.bush(x, y, s0 * 0.22 * f, R));
+        else if (r < 0.8) out.push(...E.tuft(x, y, (12 + R() * 8) * f, R));
+        else out.push(...E.rock(x, y, s0 * 0.1 * f, R)); } }
     if (o.grass) for (let x = x0; x < x1; x += o.grass * (0.6 + R() * 0.9)) out.push(...E.tuft(x, base, 16 + R() * 10, R));
     return out;
   },
@@ -258,8 +271,8 @@ const SCENES = {
       { row: "orb", d: 1, base: 120, tint: [255, 200, 140], o: { at: 420, size: 70 }, mod: 0.98 },
       { row: "clouds", d: 0.95, base: 340, tint: [230, 130, 140], o: { size: 140, gap: 3 }, mod: 0.94 },
       { row: "hills", d: 0.85, base: 60, tint: [110, 60, 110], o: { h: 120, trees: "pine", treeSize: 50 }, mod: 0.92 },
-      { row: "trees", d: 0.65, base: 40, tint: [60, 40, 80], o: { kind: "pine", size: 120, gap: 0.3, open: 0.3 }, mod: 0.76 },
-      { row: "trees", d: 0.4, base: 20, tint: [30, 25, 50], o: { kind: "pine", size: 170, gap: 0.32, open: 0.25 }, mod: 0.55 },
+      { row: "trees", d: 0.65, base: 40, tint: [60, 40, 80], o: { kind: "pine", size: 120, gap: 0.3, open: 0.3, fill: false }, mod: 0.76 },
+      { row: "trees", d: 0.4, base: 20, tint: [30, 25, 50], o: { kind: "pine", size: 170, gap: 0.32, open: 0.25, fill: false }, mod: 0.55 },
       { row: "birds", d: 0.7, base: 250, tint: [40, 25, 50], o: { gap: 1200 }, mod: 0.82 },
       { row: "trees", d: 0.15, base: 0, tint: [12, 10, 22], o: { kind: "pine", size: 250, gap: 0.5, grass: 60, rocks: true, open: 0.4 }, mod: 0.32 },
     ] },
