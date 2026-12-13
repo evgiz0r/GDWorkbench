@@ -121,6 +121,7 @@ function make(o, X) {
   // flight leaves is checked and the plan made again aimed off by the miss (same seed: the same moves), up to 3 times
   let exitErr = null, better = null;
   if (o.exit != null && X.replay) { const end = fl.filter(q => q[0] <= W - 0.5).pop(), er = end ? end[1] / 30 - 0.5 : null, n = o._exitTry || 0;
+    exitErr = er == null ? null : Math.abs(er - o.exit);
     if (er != null && exitErr > 0.75 && n < 4) { const again = make(Object.assign({}, o, { _exitBias: (o._exitBias || 0) + 0.6 * (o.exit - er), _exitTry: n + 1 }), X);
       if (again && again.exitErr != null && again.exitErr < exitErr) better = again; } }
   if (better) return better;
