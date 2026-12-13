@@ -528,3 +528,10 @@ camera / UI labs), and lib/look.js draws such a channel at opacity 0 like GD. Hi
 camera was a chain of static-camera aims every 0.25 s; v2 uses one linear move per stretch. The teleports still cut
 the camera in one step (by design: the drawn window should make that cut invisible, untested while nothing drew).
 The icon's trail draws a streak across the screen at each teleport (open).
+
+### Real play dropped (2026-12-13 20:33)
+v2 in GD (gameplay visible): the teleport is a hard cut and the window does not match what you land in (floor ~13% of
+the screen off); his verdict "looks way worse with the teleport ... 1 million miles worse looking and feeling". A no-teleport
+dive (green built at 0.6 inside the window, mini portal + zoom 1 -> 1.67) was proposed: "nah mini solution is bad".
+Back to the DRAWN dreams (v22b). Next, v23: the dreams' deco moves (parallax rows, drifting clouds) and stops when a
+world freezes; the drawn icon made closer to his real one. tools/realdream.js stays as the record of the teleport try.
