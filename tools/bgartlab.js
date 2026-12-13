@@ -33,7 +33,7 @@ function build(o = {}) {
   // a floor of our own under the play (Evgeni: "some kind of structure on the ground to see it fits"): 3 rows of plain squares
   // in a dark stone colour with a lit top line, one 30-unit piece each (GD culls by centre), and a platform with a step per station
   for (let c = 0; c * 30 < end + 600; c++) { const x = c * 30 + 15;
-    for (let r = 0; r < 3; r++) objs.push(K.obj(211, x, -15 - r * 30, { ch: r ? 996 : 995, z: "T1", zo: 2 }));
+    // the floor is ONE lit line now (Evgeni 2026-12-13): each scene's "under" row shows below it
     objs.push(K.obj(211, x, -1.5, { ch: 991, z: "T1", zo: 3, sy: 3 / 30 })); }
   names.forEach((name, i) => { const c0 = Math.round((X0 + i * STEP) / 30) + 32;
     // deco squares (the lab is an auto run with no press): a block shape with a lit top edge, as a structure would sit
