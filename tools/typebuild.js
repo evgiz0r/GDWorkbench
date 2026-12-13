@@ -106,6 +106,10 @@ const SPAM_S = 0.4;
 const STOP_GOOD = 0, GOOD_SCORE = 60;   // the early stop, off by default: on the short Hellgate (2026-12-01) --stop-good 3 checked 163 seeds vs 171 (the pool already stops at 6-9 a section), so it saves ~5%; brief.stopGood / --stop-good N turn it on
 // EDGE_S 0.3 (was 0.5) and maxEdge 0.4 (was 0.7) below (Evgeni 2026-12-05 on GDLM 110, g110: "each section somewhat ends in a jump
 // or close"; tails of 0.3-1.2 s before joins, heads up to 0.8 s after)
+// END_TAIL_S: the LAST section's empty end (2026-12-13, Hellgate v11: 2.8 s with no press at the level's end -- only a brief's
+// maxTail capped it, so the last section's seed was never scored on its tail): the default cap, ranked like dead time; the
+// ending (end sign, outro) comes after it. brief.maxTail wins; brief.endTail: false = no cap
+const END_TAIL_S = 1.0;
 const EDGE_S = 0.3, JOIN_GAP_S = 1.2;   // 1.2 (was 1.4, 2026-11-30 "transitions still feel long"): the mains' p97 input gap is 1.37 s
 const GS = require("./genscore.js"), GC = require("./gencache.js");
 // WOULD-BE PATCHES ARE A SEED'S FAULT, NOT A FIX'S JOB (Evgeni 2026-12-01: "the fixing ... adds a lot of quirks and inconsistent",
@@ -848,7 +852,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // (DEAD_GAP by tier), a 0.7 s empty edge cap and a 1.2 s cap across a join, and over them ranks a seed below every seed
       // inside them (hardDead on unless the brief says false); GENERATOR_ISSUES g042; tools/clickdensity.js GAP / EDGE / JOIN
       const maxGap = brief.maxGap ?? DEAD_GAP[String(gt || tier || "").toLowerCase()] ?? 1.5, maxEdge = brief.maxEdge ?? 0.4;
-      const overGap = maxGap ? Math.max(0, innerGap - maxGap) : 0, overTail = brief.maxTail && si === secs.length - 1 ? Math.max(0, edges.tail - brief.maxTail) : 0;
+      const overGap = maxGap ? Math.max(0, innerGap - maxGap) : 0, maxTail = brief.maxTail ?? (brief.endTail === false ? null : typeof brief.endTail === "number" ? brief.endTail : END_TAIL_S), overTail = maxTail && si === secs.length - 1 ? Math.max(0, edges.tail - maxTail) : 0;
       // SHORT CONNECTORS (Evgeni 2026-12-01 on TowerOfSkill v19: "connectors still bit too big. maybe we finish the layout way after
       // the last jump lands"): brief.maxEdge caps every inner section's empty end and empty start after a join, brief.maxAcross the
       // no-click stretch across a join (end + join + start); past them a seed is scored like dead time, so a seed with play up to
@@ -859,7 +863,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // brief.hardDead (the jumper thread's rule, 2026-12-01: "more than 1.4 s with no click across a join, or more than 0.7 s empty at
       // a section's end"): over a limit ranks a seed below EVERY seed inside them (1000+), not just a step down
       const dead = overGap + overTail + overEdge + overAcross > 0 ? (brief.hardDead !== false ? 1000 : 150) + Math.round(100 * (overGap + overTail + overEdge + overAcross)) : 0;
-      if (dead) console.log(`   s${s.i} seed ${seed}: dead time over the limit (gap ${innerGap.toFixed(2)} s / ${maxGap}${overTail ? `, end ${edges.tail.toFixed(2)} s / ${brief.maxTail}` : ""}${overEdge ? `, edges ${edges.head.toFixed(2)} / ${edges.tail.toFixed(2)} s over ${maxEdge}` : ""}${overAcross ? `, ${across.toFixed(2)} s across the join / ${brief.maxAcross ?? JOIN_GAP_S}` : ""}) (-${dead})`);
+      if (dead) console.log(`   s${s.i} seed ${seed}: dead time over the limit (gap ${innerGap.toFixed(2)} s / ${maxGap}${overTail ? `, end ${edges.tail.toFixed(2)} s / ${maxTail}` : ""}${overEdge ? `, edges ${edges.head.toFixed(2)} / ${edges.tail.toFixed(2)} s over ${maxEdge}` : ""}${overAcross ? `, ${across.toFixed(2)} s across the join / ${brief.maxAcross ?? JOIN_GAP_S}` : ""}) (-${dead})`);
       // TOO NARROW A CORRIDOR IS NEVER PICKED (2026-12-01: Hellgate v5.17's harder ship came out at 3.3 rows open, its type had
       // missed the corridor rule): a ship / wave seed whose route has less open room than tools/corridorroom.js's ROOM for its tier
       // ranks below every seed that has it (1000+), the same hard reject as dead time
@@ -1686,9 +1690,14 @@ if (require.main === module) {
   // the leads the first build ended on (its local align moved some): the knob build and any pass start from them
   for (const q of (r.aligned || [])) pre[q.si] = q.pre;
   let bestPre = Object.assign({}, pre); const tried = new Set([JSON.stringify(Object.entries(pre).sort())]);
+  // A TIME BUDGET FOR THE PASSES (g138-b85, 2026-12-13: Hellgate v11's cold build ran 1.9 h and was cut by the 2 h cap in its last
+  // pass, each pass ~25-30 min of fresh generation for a portal 1-2 columns off the beat): a pass starts only while the passes so
+  // far plus the longest one fit in GDLM_ALIGN_MIN minutes (default 30); past it the best pass stands (a portal ~0.1-0.2 s off)
+  const alignBudget = (process.env.GDLM_ALIGN_MIN != null ? +process.env.GDLM_ALIGN_MIN : 30) * 60e3; let alignMs = 0, passMax = 0;
   if (alignOn) for (let pass = 0, best = r; pass < (opt("--align-passes") != null ? +opt("--align-passes") : 3); pass++) {
     const off = (r.aligned || []).filter(q => Math.abs(lateOf(q) + 0.5) > 1);
     if (!off.length) break;
+    if (pass > 0 && alignMs + passMax > alignBudget) { console.log(`   align passes: ${(alignMs / 60e3).toFixed(1)} min so far, the next would pass the ${(alignBudget / 60e3).toFixed(0)} min budget (GDLM_ALIGN_MIN): the best pass stands`); break; }
     console.log(`portals off the beat by ${off.map(q => q.pad ? `${q.late} (+${q.pad} pad)` : q.late).join(", ")} columns: pass ${pass + 2} with the leads set`);
     // a join that lands where it landed in the last build, on the same lead, keeps its lead: the last build's passes already
     // tried moving it and kept this (on the one-section change, moving the untouched first join rebuilt every section after it)
@@ -1698,7 +1707,8 @@ if (require.main === module) {
     if (frozen.length) console.log(`   (${frozen.join(", ")}: as in the last build, lead kept)`);
     // leads tried already give the same build again (the passes go back to the best one): nothing new to try
     const pk = JSON.stringify(Object.entries(pre).sort()); if (tried.has(pk)) { console.log("   (those leads were tried already: the best pass stands)"); break; } tried.add(pk);
-    r = build(brief, { dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre), window: false });
+    const tP = Date.now(); r = build(brief, { dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre), window: false });
+    alignMs += Date.now() - tP; passMax = Math.max(passMax, Date.now() - tP);
     console.log(`after: ${r.aligned.map(q => q.late).join(", ")} columns from the beat (worst ${worst(r).toFixed(1)})`);
     // a pass no better than the best so far ends the passes (PERF.md "GDLM 110's hour": pass 2 came out worse and pass 3 still
     // ran, ~25 min for nothing): the next one would start from the same best build's leads
