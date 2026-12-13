@@ -2015,8 +2015,15 @@ fixes above and played in GD again: Back On Track COMPLETE; the 3 deaths, each m
 - Deadlocked (3591): a wave diving head-on into a rising 45-degree FLOOR slope dies once its whole box (half 5) touches the face
   (centre 8 above it: dead; 11.9: alive). FIXED for floor slopes (`GDLM_WAVESLOPE=old`); under a ceiling V the 1.5 kill box
   stays (Blast Processing's plan grazes a V's tip in GD, GDLM 89's wave climbs into one). All 4 Deadlocked logs end as in GD.
+  Not once the wave's centre is past the slope's high end (2026-12-13, `GDLM_WAVEPAST=0` = test it there too): Blast
+  Processing's plan dives over a 45-degree peak (309 at 5985, 75) with its centre 4.8 past the top and 4.4 over it and clears
+  in GD (tas 17: 200 -> 311.9 again); the Deadlocked death was 0.3 before the top.
 - Fingerdash (1255): the thorns 458 / 459 (2.6 x 4.8 from OpenGD) are 5.2 x 9.6 in GD: the cube dies 1 tick from GD's death,
-  the two older runs still end as in GD (10.4 tall kills one that lived). FIXED (`GDLM_THORN=old`). 458 is in Hexagon Force,
+  the two older runs still end as in GD (10.4 tall kills one that lived). FIXED (`GDLM_THORN=old`). **REVERTED 2026-12-13**
+  (`GDLM_THORN=big` = the 5.2 x 9.6 box): on today's rules OpenGD's 2.6 x 4.8 box fits more -- gdsolver's real-game plan for
+  Fingerdash passes this same thorn (block 54, was 475 with the big box), Fingerdash's attempt dying at 17253 ends as in GD,
+  Chaos #2 (4259126) clears again; only the practice playback that died at 1255 now ends at 1400. No size between (3.5-4.5
+  wide, 4.8-7.5 tall) keeps both: the 1255 death needs about 4 x 8 or more, the plan needs under that. Open: a thorn lab in GD. 458 is in Hexagon Force,
   ToE2, Geometrical Dominator, Deadlocked, Dash and Fingerdash: their routes need a re-check.
 
 **Third GD replay (2026-12-12).** Clutterfunk, Hexagon Force, Deadlocked and Fingerdash re-solved on those and played again:
