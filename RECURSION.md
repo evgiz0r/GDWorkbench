@@ -552,3 +552,6 @@ drift (300+) and mote (400+) groups overlapped the clip groups (200 + n, n up to
 groups. v23b: drift 2000+, motes 2100+, G.clip throws past 1800; motes on their own channels (CH.mote: a bright core and a
 soft halo in the world's light, 6-10 units); clouds at depth 0.6, base 250; red's tree rows are shaded pines. The puffs in
 the next world's colour on the take-off (green on red, green in blue, red in green) are the jump indicators, by design.
+v23c (21:50, after the v23b laptop run, cleared): motes were orb-sized (could pass for gameplay) -> 2.5-4.5 units x s, a
+dimmer halo; the "dark leaning single-colour poles" were sceneOf's old flat props (red shards, green stick trees, blue
+towers) -> off (RGB_PROPS=1 brings them back). The puffs at 47 / 59 s are the jump-out markers (by design).

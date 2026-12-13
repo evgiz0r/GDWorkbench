@@ -145,6 +145,9 @@ function gameplay() {
 // [id, dx, dy, sc, props] about (x, ground)
 function sceneOf(k, x0, x1, R) {
   const out = [], add = (x, parts, hw) => out.push({ k, x, parts, hw });
+  // v23c (laptop v23b run: "dark leaning single-colour poles" still there): these flat props were the red shards, the
+  // green stick trees and the blue towers -- one colour each, under the backdrop kit's shaded scenery. Gone.
+  if (!process.env.RGB_PROPS) return out;
   for (let x = x0 + 60; x < x1 - 60; x += 150 + R() * 170) {
     if (k === 0) { const h = 3 + 6 * R(), lean = (R() - 0.5) * 16, w = 0.5 + 0.5 * R();   // a shard: a tall thin diamond (two turned bars)
       add(x, [[211, 0, 15 * h, 1, { 128: r2(w), 129: r2(h), 6: r2(lean) }], [211, 0, 30 * h + 6, 1, { 128: r2(w * 0.9), 129: r2(w * 0.9), 6: r2(45 + lean) }]], 20); }
@@ -295,11 +298,11 @@ function build() {
       { const n = 9, RM = rng(SEED + 40 + k), [mx0, my0] = k ? mapK(k, 0, 0) : [0, 0], [mx1, my1] = k ? mapK(k, W, H) : [W, H];
         const path = [[0, 1], [1, 0.4], [0, -1]][k];
         for (let i = 0; i < n; i++) { const g = G.mote(k, i), m = 70 * s, u = mx0 + m + RM() * (mx1 - mx0 - 2 * m), v = my0 + m + (0.25 + 0.6 * RM()) * (my1 - my0 - 2 * m);
-          const dx = (path[0] + (k === 1 ? RM() * 2 - 1 : 0)) * 45 * s, dy = (path[1] + (k === 1 ? RM() - 0.5 : 0)) * 45 * s, sz = (6 + 4 * RM()) * s;
+          const dx = (path[0] + (k === 1 ? RM() * 2 - 1 : 0)) * 45 * s, dy = (path[1] + (k === 1 ? RM() - 0.5 : 0)) * 45 * s, sz = (2.5 + 2 * RM()) * s;
           // v23b (laptop run: the motes read as dark specks): a soft halo and a bright core on their own channels, bigger
-          const mc = CH.mote(k, 0), mh = CH.mote(k, 1); BD[mc] = mix(w.hi, [255, 255, 255], 0.55); BD[mh] = mix(w.sky, w.hi, 0.75);
+          const mc = CH.mote(k, 0), mh = CH.mote(k, 1); BD[mc] = mix(w.hi, [255, 255, 255], 0.55); BD[mh] = mix(w.sky, w.hi, 0.45);
           const dk = (r, c) => ({ k: "disk", x: 0, y: 0, w: 2 * r, h: 2 * r, t: 0, ch: c });
-          for (const q of BA.toObjects([dk(sz * 1.6, "glow"), dk(sz * 0.7, "lit")], { ch: mc, lit: mc, glow: mh, z: k ? -3 : -5, zo0: 0 })) { const p = q.props;
+          for (const q of BA.toObjects([dk(sz * 1.5, "glow"), dk(sz * 0.6, "lit")], { ch: mc, lit: mc, glow: mh, z: k ? -3 : -5, zo0: 0 })) { const p = q.props;
             p[57] = (k ? G.frame + lg(k) + "." + G.win(k) : String(G.frame)) + "." + g; p[25] = String(k ? 20 * k + 7 : -70);
             const X = wx(u + q.x), Y = wy(v + q.y); p[1] = String(q.id); p[2] = String(+X.toFixed(2)); p[3] = String(+Y.toFixed(2));
             objs.push({ id: q.id, x: X, y: Y, rot: 0, flipX: false, flipY: false, props: p }); }
