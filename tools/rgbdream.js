@@ -1,0 +1,366 @@
+// node tools/rgbdream.js [--seed 1] [--tier normal] [--open 2.5] [--fresh]
+//   -> levels/lab/gdlm_rgb_dream.gdlvl (+ .planned.json, + .probe.json, + the saved route): the RGB dream, dream lab v15
+//   (Evgeni 2026-12-13, RECURSION.md "The RGB dream").
+//
+// His redesign of the dream lab (tools/dreamlab.js v5-v14e): three worlds, not four -- RED outside, GREEN dream 1, BLUE dream 2
+// ("the fourth ... too small and just makes the mechanics a bit weird"); real gameplay from our better generators -- red the cube,
+// green the ball, blue the spider -- every jump in / out still done as the cube, the mode changing inside each dream; each world
+// with rich deco in its colour (structures with lit edges, a pattern of light running over them on the beat, scenery, effects),
+// the world you leave freezes; prettier clouds; the dream moves left again before each jump out (so you end where you started,
+// not on the right); each window shows up later, close to its jump. No clocks or dialog (his 12-13 answer).
+//
+// How (the dream lab's machinery, kept): ONE real run, invisible (the real player hidden, its objects on a black channel at
+// alpha 0). Every world k is drawn as a copy of its own stretch of that run, scaled s^k about the nest point (PR, PY) and locked
+// to the player's x with mod 1 - s^k, so it scrolls at s^k inside its window; the avatar of world k is a drawn cube / ball /
+// spider locked to the player's x (mod 1) and y (mod s^k). NEW in v15: every drawn group also rides the CAMERA's y (lock 142,
+// mod 1), so GD's camera following the cube up a staircase, or a ball / spider band, never moves the picture: on screen only
+// the avatars move, by s^k of the player's height (dream lab v1-v14 had a flat run, the camera never moved).
+//   The gameplay: lib/combo.js buildN of [cube, leap, ball, leap, spider, leap, ball, leap, cube] made by the click-by-click
+//   generators (tools/stepgen.js stepcube / stepball / stepspider), a flat walk in front (the locks start on flat ground) and a
+//   LEAP piece between worlds (a cube stretch ending in two spikes: your press over them IS the jump into / out of a dream);
+//   the mode portals come from the joins (lib/scenejoin.js), inside each world, after you land. Its planned presses are the
+//   route (a join that dies gets combo's one-press join fix, planned with the join).
+//   Jump out: for SLIDE s before your press the whole window you are in (plate, play, you, its clouds) drifts left by exactly
+//   what puts your landing spot at the outer world's own spot -- so the outer world goes on right under you and the last
+//   landing is where you started (BACK), with no pan at the end.
+"use strict";
+const fs = require("fs"), path = require("path");
+const { GD, readGdlvl, writeGdlvl } = require("./io.js");
+const ROOT = path.join(__dirname, "..");
+const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
+const OUT = path.resolve(ROOT, arg("out", "levels/lab/gdlm_rgb_dream.gdlvl")), NAME = "GDLM RGB dream";
+const SONG = +arg("song", 644761), BPM = 156.016, BEAT0 = 0.2129;          // Ichor (Xtrullor, CC BY-SA): viewer/song_grids.js
+const SEED = +arg("seed", 1), TIER = arg("tier", "normal");
+const S = +arg("s", 0.68), Z = +arg("zoom", 0.6), D = 2;
+const OPEN_S = +arg("open", 2.5), FADE_S = +arg("fade", 2.0), SLIDE_S = +arg("slide", 3.0);
+const V1 = 311.58, TPS = 240, PER = 60 / BPM;
+const W = 569 / Z, H = 320 / Z, GDB = 0.36 * W, BACK = 0.25 * W, CAMB0 = -90, GY = 0, CAMB = GY + CAMB0;
+const PY = 0.25 * H / (1 - S), PR = 0.66 * W;
+const X_LOCK = 330, X0 = -2;
+const o = (id, x, y, props = {}) => ({ id, x, y, rot: +(props[6] || 0), flipX: props[4] === "1", flipY: props[5] === "1", props: Object.assign({ 1: String(id), 2: String(+x.toFixed(2)), 3: String(+y.toFixed(2)) }, props) });
+const r2 = v => String(+(+v).toFixed(4));
+const smooth = u => u * u * (3 - 2 * u);
+function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
+
+// THE WORLDS: sky, ground band, block fill, hazards, edge light (low, high), scenery, clouds (shadow, body, light)
+const WORLD = [
+  { name: "red",   sky: [70, 6, 18],  gnd: [28, 2, 8],  fill: [24, 2, 8],  spk: [255, 215, 205], lo: [150, 20, 35], hi: [255, 95, 85],   dec: [105, 18, 32], cs: [120, 40, 55], cb: [255, 150, 150], ch: [255, 230, 225] },
+  { name: "green", sky: [6, 54, 30],  gnd: [2, 22, 10], fill: [2, 20, 10], spk: [215, 255, 220], lo: [20, 120, 50], hi: [90, 255, 130],  dec: [16, 88, 46],  cs: [40, 110, 70], cb: [150, 255, 175], ch: [230, 255, 235] },
+  { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [210, 225, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
+const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
+const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, spk: k => 831 + k, cb: k => 841 + k, cs: k => 844 + k, chl: k => 847 + k,
+  dec: k => 851 + k, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p };
+const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => 200 + n };
+{ const seen = new Map(), all = [["real", G.real], ["frame", G.frame]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
+  for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
+  for (const [n, g] of all) { if (seen.has(g) && seen.get(g) !== n) throw new Error(`group ${g} is both ${seen.get(g)} and ${n}`); seen.set(g, n); if (g >= 200) throw new Error(`group ${g} runs into the clip groups`); } }
+const MODES = ["cube", "ball", "spider"];
+const ch3 = k => [CH.plate(k), CH.gnd(k), CH.fill(k), CH.spk(k), CH.cb(k), CH.cs(k), CH.chl(k), CH.dec(k), CH.edge(k, 0), CH.edge(k, 1), CH.edge(k, 2), CH.edge(k, 3)];
+const colOf = (k, ch) => { const w = WORLD[k]; return ({ [CH.plate(k)]: w.sky, [CH.gnd(k)]: w.gnd, [CH.fill(k)]: w.fill, [CH.spk(k)]: w.spk, [CH.cb(k)]: w.cb, [CH.cs(k)]: w.cs,
+  [CH.chl(k)]: w.ch, [CH.dec(k)]: w.dec })[ch] || w.lo; };
+// a frozen world: a faded photo, paler and greyer each world deeper you are (the dream lab's "wash")
+const wash = (c, n) => { if (!n) return c; const t = Math.pow(0.55, n), l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, F = [150, 150, 165];
+  return c.map((v, i) => Math.round(F[i] + ((v * 0.35 + l * 0.65) - F[i]) * t)); };
+const mapK = (k, u, v) => { const s = Math.pow(S, k); return [PR + (u - PR) * s, PY + (v - PY) * s]; };
+
+// ---------------------------------------------------------------- the gameplay
+function flatZ(cols, deps) { const z = { map: Array.from({ length: 6 }, () => ".".repeat(cols)), mode: "cube", presses: [], tier: TIER };
+  const r = deps.PR.replay(z, deps); z.path = r.path; return z; }
+const LEAP_W = 24, LEAP_SP = LEAP_W - 12;                 // the leap: flat floor, two spikes at LEAP_SP, LEAP_SP + 1; the press 1.3 cols before
+function leapZ(deps) { const rows = []; for (let r = 5; r >= 0; r--) rows.push(r === 0 ? "#".repeat(LEAP_W) : r === 1 ? ".".repeat(LEAP_SP) + "^^" + ".".repeat(LEAP_W - LEAP_SP - 2) : ".".repeat(LEAP_W));
+  const z = { map: rows, mode: "cube", presses: [LEAP_SP - 1.3], tier: TIER, leap: true }, r = deps.PR.replay(z, deps);
+  if (!r.ok) throw new Error("the leap piece does not clear alone: " + r.why); z.path = r.path; return z; }
+// the stretches: [type, cols, world]; a leap between worlds
+const PLAN = [["stepcube", 84, 0], ["leap", 0, 0], ["stepball", 64, 1], ["leap", 0, 1], ["stepspider", 72, 2], ["leap", 0, 2], ["stepball", 46, 1], ["leap", 0, 1], ["stepcube", 50, 0]];
+function gameplay() {
+  const SG = require("./sectiongen.js"); require("./stepgen.js");
+  const deps = { GD, SJ: require("../lib/scenejoin.js"), PR: require("../lib/planreplay.js") }, C = require("../lib/combo.js");
+  const cdir = path.join(ROOT, "local/rgbdream"); fs.mkdirSync(cdir, { recursive: true });
+  const bump = {};                                          // a piece whose join no single press fixes: take its next seed (the generator's own pick)
+  const pieces = () => { const zs = [flatZ(14, deps)], world = [0];
+  PLAN.forEach(([type, cols, k], i) => {
+    if (type === "leap") { zs.push(leapZ(deps)); world.push(k); return; }
+    const sd = SEED + i + 100 * (bump[i + 1] || 0), f = path.join(cdir, `${type}_${TIER}_${cols}_${sd}.json`);
+    let z = !a.includes("--fresh") && fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null;
+    if (!z) { const t = Date.now(); z = SG.make(type, { tier: TIER, seed: sd, cols, speed: 1 }); fs.writeFileSync(f, JSON.stringify(z));
+      console.log(`  ${type} ${cols} cols seed ${sd}: made in ${((Date.now() - t) / 1000).toFixed(1)} s`); }
+    zs.push(z); world.push(k);
+  }); return { zs, world }; };
+  let zs, world, Cb, ev, fixes;
+  for (let round = 0; ; round++) {
+    ({ zs, world } = pieces()); Cb = C.buildN(zs, deps); ev = Cb.events.slice(); fixes = 0; let bad = null;
+    for (let it = 0; it < 8; it++) { const q = C.play(Cb, GD, ev); if (q.ok) break;
+      const j = C.joinOf(Cb, q.dieX); if (j == null) throw new Error(`the planned run dies inside ${q.where} at x ${q.dieX | 0}: a generator bug, not patched here`);
+      const f = C.fixJoin(Object.assign({}, Cb, { events: ev }), GD, { join: j }); if (!f || !f.events) { bad = j; break; }
+      ev = ev.concat(f.events).sort((p, q2) => p.tick - q2.tick); fixes++; }
+    if (bad == null) break;
+    const p = zs[bad] && !zs[bad].leap ? bad : bad - 1;          // C.joinOf k = the join between pieces k - 1 and k
+    if (round > 6 || zs[p].leap || p === 0) throw new Error(`join ${bad} dies and no press or reseed fixes it`);
+    bump[p] = (bump[p] || 0) + 1; console.log(`  join ${bad}: no single press fixes it, piece ${p} takes its next seed`);
+  }
+  if (!C.play(Cb, GD, ev).ok) throw new Error("the planned run does not clear");
+  // the leaps: which sections, where their spikes stand
+  const leaps = [], bounds = [];
+  Cb.secs.forEach((sc, i) => { if (!zs[i].leap) return; const xs = (sc.x0 + LEAP_SP) * 30, k0 = world[i];
+    const k1 = leaps.length < D ? k0 + 1 : k0 - 1; leaps.push({ i, from: k0, to: k1, xs }); bounds.push(xs + 60); });
+  const worldAt = x => { let k = 0; for (const L of leaps) if (x >= L.xs + 60) k = L.to; return k; };
+  return { C: Cb, events: ev, fixes, leaps, worldAt, secs: Cb.secs.map((sc, i) => Object.assign({}, sc, { world: world[i], type: i ? (PLAN[i - 1] || [])[0] : "walk" })) };
+}
+
+// ---------------------------------------------------------------- scenery, clouds
+// each world's own scenery, behind its play: red crystal spires, green trees on hills, blue towers under stars. Parts
+// [id, dx, dy, sc, props] about (x, ground)
+function sceneOf(k, x0, x1, R) {
+  const out = [], add = (x, parts, hw) => out.push({ k, x, parts, hw });
+  for (let x = x0 + 60; x < x1 - 60; x += 150 + R() * 170) {
+    if (k === 0) { const h = 3 + 6 * R(), lean = (R() - 0.5) * 16, w = 0.5 + 0.5 * R();   // a shard: a tall thin diamond (two turned bars)
+      add(x, [[211, 0, 15 * h, 1, { 128: r2(w), 129: r2(h), 6: r2(lean) }], [211, 0, 30 * h + 6, 1, { 128: r2(w * 0.9), 129: r2(w * 0.9), 6: r2(45 + lean) }]], 20); }
+    else if (k === 1) { const h = 1.6 + 1.6 * R();                              // a tree on a hill
+      add(x, [[497, 0, -5, 2.6 + 0.8 * R(), { 25: "-14" }], [211, 0, 15 * h, 1, { 128: "0.3", 129: r2(h) }], [497, 0, 30 * h + 10, 1.0 + 0.5 * R(), {}], [497, 14, 30 * h - 2, 0.7, {}], [497, -14, 30 * h - 2, 0.7, {}]], 45); }
+    else { const h = 4 + 6 * R(), w = 1 + 0.8 * R();                            // a tower with lit windows, a star above
+      const parts = [[211, 0, 15 * h, 1, { 128: r2(w), 129: r2(h) }]];
+      for (let j = 1; j < h - 0.5; j += 1.4) parts.push([211, 0, 30 * j, 1, { 128: r2(w * 0.35), 129: "0.18", 21: String(CH.edge(2, 1)), 25: "1" }]);
+      if (R() < 0.6) parts.push([211, (R() - 0.5) * 60, 30 * h + 60 + 60 * R(), 1, { 128: "0.18", 129: "0.18", 6: "45", 21: String(CH.chl(2)) }]);
+      add(x, parts, 30); }
+  }
+  return out;
+}
+// cloud puffs round a rectangle (the dream lab v14e border: waves along the edge, big round corners), each puff in three tones
+function puffs(u0, v0, u1, v1, R) {
+  const out = [], per = 2 * (u1 - u0 + v1 - v0), n = Math.round(per / 34);
+  for (let i = 0; i < n; i++) {
+    let d = (i + 0.3 * R()) / n * per, u, v;
+    if (d < u1 - u0) { u = u0 + d; v = v0; } else if ((d -= u1 - u0) < v1 - v0) { u = u1; v = v0 + d; }
+    else if ((d -= v1 - v0) < u1 - u0) { u = u1 - d; v = v1; } else { d -= u1 - u0; u = u0; v = v1 - d; }
+    const sw = 1 + 0.45 * Math.sin(2 * Math.PI * (i / n) * 7 + 1.3) + 0.25 * Math.sin(2 * Math.PI * (i / n) * 3 + 0.4);
+    out.push([u, v, (0.75 + 0.45 * R()) * sw]);
+  }
+  for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) out.push([u, v, 2.2 + 0.4 * R()]);
+  return out;
+}
+
+// ---------------------------------------------------------------- the level
+function build() {
+  const GP = gameplay(), C = GP.C, ev = GP.events, wr = GD.run(GD.makeWorld(C.objects, C.header), ev), pth = wr.path;
+  const xAt = t => pth[Math.min(t, pth.length - 1)].x, presses = ev.filter(e => e.type === "press").map(e => e.tick);
+  const LEN = C.xEnd * 30, END = pth.length / TPS;
+  const y0 = pth.find(p => p.x >= X_LOCK - 40).y, y1 = pth.find(p => p.x >= X_LOCK + 40).y;
+  if (Math.abs(y0 - (GY + 15)) > 0.5 || Math.abs(y1 - (GY + 15)) > 0.5) throw new Error(`the run is not on the ground round the locks (x ${X_LOCK}): ${y0}, ${y1}`);
+  // the leaps: YOUR press before the two spikes, where you land
+  const LP = GP.leaps.map(L => { const tp = presses.filter(t => pth[t].x < L.xs - 15).pop(); let tl = tp + 2; while (pth[tl] && !pth[tl].grounded) tl++;
+    return Object.assign({}, L, { tp, tl, xp: pth[tp].x, xl: pth[tl].x, h: t => pth[Math.min(t, pth.length - 1)].y - (pth[tp].y) }); });
+  const lin = LP.slice(0, D), lout = LP.slice(D);
+  // frozen spans of each world (real x): from the press that leaves it to the landing back in it (+ the dream you jump out of:
+  // from your press, while you are in the air)
+  const frozen = k => (k < D ? [[lin[k].xp, lout[D - 1 - k].xl]] : []).concat(k > 0 ? [[lout[D - k].xp, lout[D - k].xl + 1.5 * V1]] : []);
+  const eOf = (k, x) => frozen(k).reduce((e, [p, q]) => e + Math.min(Math.max(x - p, 0), q - p), 0);
+  const off = (k, x) => { const sp = frozen(k).find(([p, e]) => x > p && x < e); return eOf(k, sp ? sp[0] : x); };
+  const camL0 = X_LOCK - BACK, wx = u => camL0 + u, wy = v => CAMB + v, lg = k => (k ? "." + G.layer(k) : "");
+  const objs = [], trig = [], HDR = {};
+  // the real run: collision only, hidden
+  for (const q of C.objects) objs.push(o(q.id, q.x, q.y, Object.assign({}, q.props, { 21: String(CH.real), 57: String(G.real) }, q.rot ? { 6: r2(q.rot) } : {}, q.flipX ? { 4: "1" } : {}, q.flipY ? { 5: "1" } : {})));
+  // GD culls by an object's centre: every bar in pieces at most BARW wide
+  let BARW = 60;
+  const bar1 = (x0, y0_, x1, y1_, ch, groups, z, layer) => o(211, (x0 + x1) / 2, (y0_ + y1_) / 2, Object.assign({ 128: r2((x1 - x0) / 30), 129: r2((y1_ - y0_) / 30), 21: String(ch), 24: layer, 25: String(z) }, groups ? { 57: groups } : {}));
+  const bar = (x0, y0_, x1, y1_, ch, groups, z, layer = "-3") => { const n = Math.ceil((x1 - x0) / BARW), w = (x1 - x0) / n, out = [];
+    for (let i = 0; i < n; i++) out.push(bar1(x0 + i * w - (i ? 1 : 0), y0_, x0 + (i + 1) * w, y1_, ch, groups, z, layer)); return out; };
+  // the red world's sky and ground: screen-fixed (frame), in its own channels (it freezes and washes like the others)
+  { const SKW = 100, SKH = 200, x0 = camL0 - 2 * W, x1 = camL0 + 3 * W, ya = CAMB - H, yb = CAMB + 3 * H, ny = Math.ceil((yb - ya) / SKH), hh = (yb - ya) / ny;
+    BARW = SKW; for (let j = 0; j < ny; j++) objs.push(...bar(x0, ya + j * hh - (j ? 1 : 0), x1, ya + (j + 1) * hh, CH.plate(0), String(G.frame), -100, "-5")); BARW = 60;
+    objs.push(...bar(x0, ya, x1, GY, CH.gnd(0), String(G.frame), -90, "-5")); }
+  // windows 1..D: plate, ground band, clouds in three tones
+  const RP = rng(SEED + 3), PF = puffs(0, 0, W, H, RP);
+  for (let k = 1; k <= D; k++) {
+    const s = Math.pow(S, k), [x0, yA] = mapK(k, 0, 0), [x1, yB] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = G.frame + lg(k) + "." + G.win(k);
+    objs.push(...bar(wx(x0), wy(yA), wx(x1), wy(yB), CH.plate(k), gs, 10 * k + 1));
+    objs.push(...bar(wx(x0), wy(yA), wx(x1), wy(gy1), CH.gnd(k), gs, 10 * k + 2));
+    for (const [u, v, sc] of PF) { const [p, q] = mapK(k, u, v), r = 25 * sc * s;
+      objs.push(o(497, wx(p) + 0.08 * r, wy(q) - 0.22 * r, { 32: r2(sc * s * 1.06), 21: String(CH.cs(k)), 57: gs, 24: "-2", 25: String(10 * k + 6) }));   // shade under
+      objs.push(o(497, wx(p), wy(q), { 32: r2(sc * s), 21: String(CH.cb(k)), 57: gs, 24: "-2", 25: String(10 * k + 7) }));                                 // body
+      objs.push(o(497, wx(p) - 0.18 * r, wy(q) + 0.24 * r, { 32: r2(sc * s * 0.52), 21: String(CH.chl(k)), 57: gs + "." + G.hi(k), 24: "-2", 25: String(10 * k + 8) })); }   // light on top
+  }
+  // the avatars: cube (icon 1), ball (a disc with a bar across, so it reads rolling), spider (a flat body on four legs)
+  const SPOT = [], avPos = [];
+  for (let k = 0; k <= D; k++) { const [u, v] = mapK(k, BACK, 15 - CAMB), s = Math.pow(S, k), g = G.av(k) + lg(k), X = wx(u), Y = wy(v); SPOT[k] = [X, Y]; avPos[k] = [X, Y];
+    const put = (m, id, dx, dy, p) => objs.push(o(id, X + dx * s, Y + dy * s, Object.assign({ 57: g + "." + G.avm(k, m), 24: "5" }, p)));
+    const zz = n => String(40 * k + 8 + n);
+    for (const [sc, ch, z] of [[1, CH.avO(k), 0], [0.82, CH.av(k), 1], [0.5, CH.avO(k), 2], [0.36, CH.avI(k), 3]]) put(0, 211, 0, 0, { 32: r2(s * sc), 21: String(ch), 25: zz(z) });
+    put(1, 497, 0, 0, { 32: r2(0.62 * s), 21: String(CH.avO(k)), 25: zz(0) }); put(1, 497, 0, 0, { 32: r2(0.5 * s), 21: String(CH.av(k)), 25: zz(1) });
+    put(1, 211, 0, 0, { 128: r2(0.85 * s), 129: r2(0.16 * s), 21: String(CH.avO(k)), 25: zz(2) }); put(1, 497, 0, 0, { 32: r2(0.22 * s), 21: String(CH.avI(k)), 25: zz(3) });
+    put(2, 211, 0, 3, { 128: r2(1.0 * s), 129: r2(0.6 * s), 21: String(CH.avO(k)), 25: zz(0) }); put(2, 211, 0, 3, { 128: r2(0.82 * s), 129: r2(0.44 * s), 21: String(CH.av(k)), 25: zz(1) });
+    put(2, 211, 0, 3, { 32: r2(0.24 * s), 21: String(CH.avI(k)), 25: zz(2) });
+    for (const sd of [-1, 1]) for (const f of [0.18, 0.42]) put(2, 211, sd * f * 30, -9, { 128: "0.1", 129: r2(0.38 * s), 6: String(sd * 25), 21: String(CH.avO(k)), 25: zz(0) });
+  }
+  // every world's play, drawn: an object of world k (real x) stands at window u = X + BACK - x(player) + (frozen so far), so
+  // it is under the avatar when the real player is on it. Blocks: a flat fill + a lit line on each open edge, the line's
+  // channel by its diagonal band ((col + row) % 4: the pattern that runs over the structures); hazards light; the rest as is
+  const blocks = new Set(C.objects.filter(q => q.id === 1).map(q => Math.round((q.x - 15) / 30) + "," + Math.round((q.y - 15) / 30)));
+  const HAZ = id => { const d = GD.objInfo ? GD.objInfo(id) : null; return d ? d.kind === "hazard" : id === 8; };
+  const shown = [];   // {k, X, y, parts: [[id, dx, dy, sc, props]], hw, used}
+  const leapSpike = q => { const L = GP.leaps.findIndex(L => q.id === 8 && Math.abs(q.x - L.xs - 15) < 2 || q.id === 8 && Math.abs(q.x - L.xs - 45) < 2); return L; };
+  for (const q of C.objects) {
+    const k = GP.worldAt(q.x), X = q.x - off(k, q.x), c = Math.round((q.x - 15) / 30), r = Math.round((q.y - 15) / 30), parts = [];
+    const extra = Object.assign({}, q.rot ? { 6: r2(q.rot) } : {}, q.flipX ? { 4: "1" } : {}, q.flipY ? { 5: "1" } : {});
+    if (q.id === 1) { parts.push([211, 0, 0, 1, { 21: String(CH.fill(k)), 25: String(k ? 10 * k + 4 : -10) }]);
+      const band = ((c + r) % 4 + 4) % 4, e = String(CH.edge(k, band)), T = 0.12;
+      if (!blocks.has(c + "," + (r + 1))) parts.push([211, 0, 13.2, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 10 * k + 5 : -9) }]);
+      if (r > 0 && !blocks.has(c + "," + (r - 1))) parts.push([211, 0, -13.2, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 10 * k + 5 : -9) }]);
+      if (!blocks.has((c - 1) + "," + r)) parts.push([211, -13.2, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 10 * k + 5 : -9) }]);
+      if (!blocks.has((c + 1) + "," + r)) parts.push([211, 13.2, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 10 * k + 5 : -9) }]); }
+    else if (HAZ(q.id)) parts.push([q.id, 0, 0, 1, Object.assign({ 21: String(CH.spk(k)), 25: String(k ? 10 * k + 5 : -8) }, extra, q.props[32] ? { 32: q.props[32] } : {})]);
+    else parts.push([q.id, 0, 0, 1, Object.assign({ 25: String(k ? 10 * k + 5 : -8) }, extra, q.props[32] ? { 32: q.props[32] } : {}, q.id === 1338 || q.id === 1339 ? { 21: String(CH.fill(k)) } : {})]);
+    const li = leapSpike(q); shown.push({ k, X, y: q.y, parts, hw: 15, used: li >= 0 && li < D ? li : -1 });
+  }
+  // a chevron over every jump between worlds (up: in, down: out), 1.5 blocks before the spikes
+  LP.forEach((L, i) => { const up = L.to > L.from, ch = up ? CH.markIn : CH.markOut, sg = up ? 1 : -1, parts = [];
+    for (const dy of [0, 26]) for (const sd of [-1, 1]) parts.push([211, sd * 9, 50 + dy - sg * 9, 1, { 128: "1.1", 129: "0.28", 6: String(sd * sg * 45), 21: String(ch), 25: "40" }]);
+    const x = L.xs - 45; shown.push({ k: L.from, X: x - off(L.from, x), y: GY + 45, parts, hw: 25, used: i < D ? i : -1 }); });
+  // scenery over each world's own stretches (real x), placed like its play
+  const RS = rng(SEED + 11), spans = [];
+  { let k = 0, x = 0; for (const L of GP.leaps) { spans.push([k, x, L.xs + 60]); x = L.xs + 60; k = L.to; } spans.push([k, x, LEN]); }
+  for (const [k, xa, xb] of spans) for (const sc of sceneOf(k, xa, xb, RS))
+    shown.push({ k, X: sc.x - off(k, sc.x), y: GY, hw: sc.hw, parts: sc.parts.map(([id, dx, dy, z, p]) => [id, dx, dy, z, Object.assign({ 21: String(CH.dec(k)), 25: String(k ? 10 * k + 3 : -12) }, p)]) });
+  // emit. One clip group per (world, column): it shows while that column is whole inside its window
+  const clipOf = new Map(), clips = []; let nClip = 0;
+  const ext = p => { const has = z => p[z] != null && p[z] !== "", sc = has(32) ? +p[32] : 1, sx = has(128) ? +p[128] : sc, sy = has(129) ? +p[129] : sc;
+    const t = (+p[6] || 0) * Math.PI / 180, w = 15 * sx, h = 15 * sy; return [Math.abs(w * Math.cos(t)) + Math.abs(h * Math.sin(t)), Math.abs(w * Math.sin(t)) + Math.abs(h * Math.cos(t))]; };
+  const winRect = k => { const [x0, yA] = mapK(k, 0, 0), [x1, yB] = mapK(k, W, H); return [wx(x0), wy(yA), wx(x1), wy(yB)]; };
+  const outside = [];
+  for (const q of shown) {
+    const s = Math.pow(S, q.k), col = Math.round(q.X / 30), key = q.k + ":" + col + ":" + q.used;
+    let cg = clipOf.get(key); if (!cg) { cg = { g: G.clip(nClip++), k: q.k, X: col * 30 + 15, hw: 0 }; clipOf.set(key, cg); clips.push(cg); }
+    const groups = String(G.copy(q.k)) + lg(q.k) + (q.k ? "." + G.win(q.k) : "") + (q.used >= 0 ? "." + G.used(q.used) : "") + "." + cg.g;
+    const R_ = winRect(q.k);
+    for (const [id, dx, dy, sc, p] of q.parts) { const [pu, pv] = mapK(q.k, q.X + dx - camL0, q.y + dy - CAMB);
+      const p2 = Object.assign({ 32: r2(s * sc), 121: "1", 57: groups, 24: "-3" }, p, { 32: r2(s * sc * (p[32] ? +p[32] : 1)) });
+      if (p[128] || p[129]) { p2[128] = r2((+p[128] || 1) * s * sc); p2[129] = r2((+p[129] || 1) * s * sc); delete p2[32]; }
+      const e = o(id, wx(pu), wy(pv), p2), [ex, ey] = ext(p2); cg.hw = Math.max(cg.hw, (Math.abs(e.x - wx(mapK(q.k, cg.X - camL0, 0)[0])) + ex) / s);
+      if (q.k && (e.y - ey < R_[1] - 0.5 || e.y + ey > R_[3] + 0.5)) outside.push(`world ${q.k} id ${id} at x ${q.X | 0}: y ${(e.y - ey) | 0}..${(e.y + ey) | 0} outside ${R_[1] | 0}..${R_[3] | 0}`);
+      objs.push(e); }
+  }
+  if (outside.length) throw new Error(`${outside.length} dream objects reach out of their window:\n  ` + outside.slice(0, 12).join("\n  "));
+
+  // ------------------------------------------------------------ triggers
+  let ty = 0; const Y = () => 660 + 30 * (ty++ % 60);
+  const colTo = (x, ch, c, secs, op = 1) => (x === X0 && (HDR[ch] = { rgb: c, opacity: op }), trig.push(o(899, x, Y(), { 23: String(ch), 7: String(c[0]), 8: String(c[1]), 9: String(c[2]), 10: r2(secs), 35: String(op) })));
+  const move = (x, g, dx, dy, secs, ease = 0) => trig.push(o(901, x, Y(), { 51: String(g), 28: r2(dx), 29: r2(dy), 10: r2(secs), 30: String(ease) }));
+  const alpha = (x, g, to, secs) => trig.push(o(1007, x, Y(), { 51: String(g), 35: String(to), 10: r2(secs) }));
+  const lock = (x, g, key, mod, y, secs = 999) => trig.push(o(901, x, y, { 51: String(g), [key]: "1", [{ 58: 143, 59: 144, 141: 143, 142: 144 }[key]]: r2(mod), 10: r2(secs) }));
+  // the camera: zoom Z, the player at BACK from the view's left edge
+  trig.push(o(1913, X0, 900, { 371: r2(Z), 10: "0" }), o(1916, X0, 930, { 28: r2(GDB - BACK), 29: "0", 10: "0" }));
+  trig.push(o(2899, X0, 630, { 161: "1", 195: "1", 532: "1" }));
+  // colours. world j shown at depth d (n = how many worlds deeper you are), or closed into the world behind it
+  const layers = (x, d, open, secs) => {
+    for (let j = 0; j <= D; j++) {
+      if (j <= open) { const n = j < d ? d - j : 0; for (const ch of ch3(j)) colTo(x, ch, wash(colOf(j, ch), n), secs);
+        if (j === 0) { colTo(x, 1000, wash(WORLD[0].sky, n), secs); colTo(x, 1001, wash(WORLD[0].gnd, n), secs); colTo(x, 1009, wash(WORLD[0].gnd, n), secs); } }
+      else { const bk = wash(WORLD[open].sky, open < d ? d - open : 0); for (const ch of ch3(j)) colTo(x, ch, bk, secs); }
+      if (j >= 1 && j > open) alpha(x + (secs ? secs * V1 + 2 : 0), G.win(j), 0, 0);
+    }
+  };
+  layers(X0, 0, 0, 0);
+  colTo(X0, CH.real, BLACK, 0, 0); alpha(X0, G.real, 0, 0);
+  for (let k = 0; k <= D; k++) { colTo(X0, CH.av(k), LIME, 0); colTo(X0, CH.avO(k), BLACK, 0); colTo(X0, CH.avI(k), CYAN, 0); alpha(X0, G.av(k), 0, 0); alpha(X0, G.avm(k, 1), 0, 0); alpha(X0, G.avm(k, 2), 0, 0); }
+  colTo(X0, CH.markIn, [255, 225, 70], 0); colTo(X0, CH.markOut, [120, 240, 255], 0);
+  for (let k = 1; k <= D; k++) alpha(X0, G.win(k), 0, 0);
+  // the locks. Everything drawn rides the camera's y; the frame and the avatars ride the player's x; world k's play scrolls at s^k
+  lock(X_LOCK, G.frame, 58, 1, 630);
+  for (const g of [G.frame].concat([0, 1, 2].map(G.copy), [0, 1, 2].map(G.av))) lock(X_LOCK, g, 142, 1, 1500 + 30 * (ty++ % 30));
+  for (let k = 0; k <= D; k++) { lock(X_LOCK, G.av(k), 58, 1, 660 + 60 * k); lock(X_LOCK, G.av(k), 59, Math.pow(S, k), 690 + 60 * k); }
+  for (let k = 1; k <= D; k++) lock(X_LOCK, G.copy(k), 58, 1 - Math.pow(S, k), 1200 + 30 * k);
+  for (let k = 0; k <= D; k++) for (const [p, q] of frozen(k)) lock(p, G.copy(k), 58, Math.pow(S, k), Y(), (q - p) / V1);   // a frozen world rides the camera
+  // you become the red avatar the moment the locks hold (on the ground, so it stands exactly where you are)
+  trig.push(o(1612, X_LOCK + 2, 600)); alpha(X_LOCK + 2, G.av(0), 1, 0);
+  // clipping
+  for (const c of clips) {
+    const FADE = 0.3 * V1, vis = x => { const u = c.X + BACK - x + eOf(c.k, x); return u >= c.hw + FADE && u <= W - c.hw; };
+    let on = false; trig.push(o(1007, X0, -300, { 51: String(c.g), 35: "0", 10: "0" }));
+    for (let x = X_LOCK + 2; x < LEN; x += 2) { const v = vis(x); if (v !== on) { trig.push(o(1007, x, -330 - (on ? 30 : 0), { 51: String(c.g), 35: v ? "1" : "0", 10: v ? "0.25" : "0.3" })); on = v; } }
+  }
+  // the windows open late: OPEN_S before the jump, coloured in over FADE_S from the colour of the world behind (eased: u^3)
+  lin.forEach((L, i) => { const k = i + 1, x = L.xp - OPEN_S * V1, bh = WORLD[k - 1].sky, NS = 8, mix = (p, c, u) => p.map((v, j) => Math.round(v + (c[j] - v) * u));
+    for (const ch of ch3(k)) colTo(x - 0.05 * V1, ch, bh, 0);
+    alpha(x, G.win(k), 1, 0);
+    for (const ch of ch3(k)) for (let n = 1; n <= NS; n++) colTo(x + 0.05 * V1 + (n - 1) * FADE_S / NS * V1, ch, mix(bh, colOf(k, ch), Math.pow(n / NS, ch === CH.cb(k) || ch === CH.cs(k) || ch === CH.chl(k) ? 4 : 3)), FADE_S / NS); });
+  // a leap: your press off the spikes carries you from world k0 to world k1; both avatars draw the same path (linear moves at
+  // the route's own ticks; the up-and-down is the real jump through the y locks, both draw the bigger world's arc)
+  const STEPS = 10;
+  const leap = (L, target) => {
+    const k0 = L.from, k1 = L.to, s0 = Math.pow(S, k0), s1 = Math.pow(S, k1), n = L.tl - L.tp, P0 = avPos[k0].slice();
+    const want = (i, k) => { const u = i / STEPS, t = L.tp + Math.round(n * u), h = L.h(t);
+      return [P0[0] + (target[0] - P0[0]) * u, P0[1] + (target[1] - P0[1]) * u + (Math.max(s0, s1) - Math.pow(S, k)) * h]; };
+    { const w0 = want(0, k1); move(L.xp - 1, G.av(k1), w0[0] - avPos[k1][0], w0[1] - avPos[k1][1], 0); }
+    for (let i = 0; i < STEPS; i++) { const t0 = L.tp + Math.round(n * i / STEPS), t1 = L.tp + Math.round(n * (i + 1) / STEPS), xi = xAt(t0), secs = (t1 - t0) / TPS;
+      for (const k of [k0, k1]) { const p = want(i, k), q = want(i + 1, k); move(xi, G.av(k), q[0] - p[0], q[1] - p[1], secs); } }
+    for (const k of [k0, k1]) { avPos[k] = target.slice(); trig.push(o(1346, L.xp, Y(), { 51: String(G.av(k)), 71: String(G.av(k)), 68: "180", 10: r2(n / TPS), 30: "0" })); }
+    const xm = xAt(L.tp + Math.round(0.3 * n)); alpha(xm, G.av(k0), 0, 0.4 * n / TPS); alpha(xm, G.av(k1), 1, 0.4 * n / TPS);
+    return L.xl;
+  };
+  lin.forEach((L, d) => { layers(L.xp, d + 1, d + 1, 0.6); alpha(L.xp + 0.4 * V1, G.used(d), 0, 0.8); leap(L, SPOT[d + 1]); });
+  // the jumps out: the window you are in drifts left for SLIDE_S before your press, by what puts your landing on the outer
+  // world's own spot; the outer world wakes as you land; the window you left closes behind you
+  lout.forEach(L => { const d = L.from, air = (L.tl - L.tp) / TPS * V1, s1 = Math.pow(S, d - 1);
+    const dl = avPos[d][0] + 0.5 * air * s1 - SPOT[d - 1][0], NS = 10, x0 = L.xp - (SLIDE_S + 0.15) * V1;
+    if (dl > 0) { for (let i = 0; i < NS; i++) move(x0 + i * SLIDE_S / NS * V1, G.layer(d), -dl * (smooth((i + 1) / NS) - smooth(i / NS)), 0, SLIDE_S / NS); avPos[d][0] -= dl; L.slide = dl; }
+    if (d - 1) colTo(L.xp, CH.cb(d - 1), WORLD[d - 1].cb, 0.4);
+    const xl = leap(L, SPOT[d - 1]);
+    layers(L.xp + 0.1 * V1, d - 1, d, 0.4); layers(xl + 0.25 * V1, d - 1, d - 1, 0.6); });
+  // the avatar's shape follows the mode; a ball rolls, a spider turns over with its gravity, a cube spins on its own jumps
+  { let m = 0, g = 1, xs = 0; const live = t => { let d = 0; for (const L of LP) if (L.tl <= t) d = L.to; return d; };
+    const rollTo = (x0, x1, sign) => { for (let x = x0; x < x1; x += V1) { const secs = Math.min(V1, x1 - x) / V1; for (let k = 0; k <= D; k++) trig.push(o(1346, x, Y(), { 51: String(G.avm(k, 1)), 71: String(G.avm(k, 1)), 68: r2(sign * 1190 * secs), 10: r2(secs), 30: "0" })); } };
+    for (let t = 1; t < pth.length; t++) { const p = pth[t], mm = MODES.indexOf(p.mode), gg = p.grav < 0 ? -1 : 1;
+      if (mm >= 0 && mm !== m) { if (m === 1) rollTo(xs, p.x, g);
+        for (let k = 0; k <= D; k++) { alpha(p.x, G.avm(k, m), 0, 0); alpha(p.x, G.avm(k, mm), 1, 0); }
+        m = mm; xs = p.x; }
+      if (gg !== g) { if (m === 1) { rollTo(xs, p.x, g); xs = p.x; }
+        if (m === 2) for (let k = 0; k <= D; k++) trig.push(o(1346, p.x, Y(), { 51: String(G.avm(k, 2)), 71: String(G.avm(k, 2)), 68: "180", 10: "0.05", 30: "0" }));
+        g = gg; }
+    }
+    if (m === 1) rollTo(xs, LEN, g);
+    const leapT = new Set(LP.map(L => L.tp));
+    for (const t of presses) { if (leapT.has(t) || pth[t].mode !== "cube" || pth[t].x < X_LOCK) continue;
+      let tl = t + 2; while (pth[tl] && !pth[tl].grounded) tl++; const air = (tl - t) / TPS; if (air < 0.1 || air > 1.5) continue;
+      trig.push(o(1346, pth[t].x, Y(), { 51: String(G.av(live(t))), 71: String(G.av(live(t))), 68: "180", 10: r2(air), 30: "0" })); }
+  }
+  // EFFECTS, only in the world you are in (a frozen world keeps its last light): the light runs over the structures band by
+  // band on every beat (a diagonal wave, one band lit a beat, a bar round), the sky breathes on the bar, the cloud tops shimmer
+  // and bob. All by colour (works the same in every scaled copy) and one small move per window.
+  { const live = []; { let k = 0, x = X_LOCK; for (const L of LP) { live.push([k, x, L.xp]); x = L.xl; k = L.to; } live.push([k, x, LEN]); }
+    const bt = t => Math.ceil((t - BEAT0) / PER);
+    for (const [k, xa, xb] of live) { const w = WORLD[k];
+      for (let b = bt(xa / V1); BEAT0 + b * PER < xb / V1 - 0.05; b++) { const x = (BEAT0 + b * PER) * V1, p = ((b % 4) + 4) % 4;
+        colTo(x, CH.edge(k, p), w.hi, 0); colTo(x + 0.04 * V1, CH.edge(k, p), w.lo, PER * 1.6);
+        if (b % 4 === 0) { const sky = w.sky.map(v => Math.min(255, Math.round(v * 1.45 + 8))); colTo(x, CH.plate(k), sky, 0.05); colTo(x + 0.08 * V1, CH.plate(k), w.sky, PER * 3);
+          if (k === 0) { colTo(x, 1000, sky, 0.05); colTo(x + 0.08 * V1, 1000, w.sky, PER * 3); }
+          if (k) { colTo(x, CH.chl(k), WHITE, 0.1); colTo(x + 0.15 * V1, CH.chl(k), w.ch, PER * 2.5); } } } }
+    for (let k = 1; k <= D; k++) { const a0 = lin[k - 1].xp - OPEN_S * V1, a1 = lout[D - k].xl, amp = 5 * Math.pow(S, k);
+      for (let x = a0, i = 0; x < a1; x += 1.6 * V1, i++) move(x, G.hi(k), 0, i % 2 ? -amp : amp, 1.6, 2); }
+  }
+  objs.push(o(1, LEN + 600, -300));
+  objs.push(...trig);
+  const src = readGdlvl(path.join(ROOT, "levels/lab/gdlm_98_camera_lab.gdlvl"));
+  const level = { header: require("./scenekit.js").channels(src.level.header, HDR), objects: objs };
+  GD.setField(src.rec, "k2", "s", NAME); GD.setField(src.rec, "k45", "i", String(SONG));
+  writeGdlvl(OUT, src.rec, level);
+  return { level, GP, LP, trig: trig.length, END, events: ev, clips: clips.length };
+}
+function save(b) {
+  fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: b.events }));
+  const r = require("./routesave.js").save(OUT, b.events);
+  const shots = [2, 6, 8.5, 10, 12, 16, 19, 21, 25, 28, 31, 34, 37, 40, b.END - 2].filter(t => t < b.END).map(t => Math.round(t * TPS));
+  const stations = [[0, b.LP[0].tl / TPS, "red: cube"]].concat(b.LP.map((L, i) => [L.tl / TPS, i + 1 < b.LP.length ? b.LP[i + 1].tl / TPS : b.END + 1, `${WORLD[L.to].name} (after leap ${i + 1})`]));
+  fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: NAME, from: "tools/rgbdream.js", attempts: 1, runs: [{ label: "route", events: b.events }],
+    stations: stations.map(([t0, t1, name], n) => ({ n: n + 1, name, span: [Math.round(t0 * TPS), Math.round(t1 * TPS)], groups: [5, 30, 10, 11, 12, 20, 21, 22, 81, 82, 91, 92] })),
+    note: "v15 RGB dream: does the camera-y lock (142) keep every drawn world still while GD's camera follows the cube / ball / spider; the slide left before each jump out; windows open 2.5 s before each jump in",
+    watch: { groups: [5, 30, 20, 21, 22, 91, 92], every: 24, shots, half: true } }, null, 1));
+  return r;
+}
+if (require.main === module) {
+  require("./heavy.js").claim();
+  const b = build();
+  console.log(`wrote ${path.relative(ROOT, OUT)}: ${b.level.objects.length} objects (${b.trig} triggers, ${b.clips} clip groups), ${b.END.toFixed(1)} s, join fixes ${b.GP.fixes}`);
+  for (const L of b.LP) console.log(`  leap ${WORLD[L.from].name} -> ${WORLD[L.to].name}: press ${(L.tp / TPS).toFixed(2)} s, air ${((L.tl - L.tp) / TPS).toFixed(2)} s${L.slide ? `, slide left ${L.slide.toFixed(0)}` : ""}`);
+  b.GP.secs.forEach(sc => console.log(`  ${sc.id} ${sc.type} (${WORLD[sc.world].name}, ${sc.mode}): cols ${sc.x0}-${sc.x1}`));
+  const r = save(b); console.log(r.ok ? `route saved: ${r.presses} presses` : `route NOT saved: ${r.why}`);
+}
+module.exports = { build, mapK, WORLD };

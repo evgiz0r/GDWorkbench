@@ -126,7 +126,31 @@ v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades ou
 patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
 monster, fxvs station matching (stations lack `sim`).
 
-## NEXT: the RGB dream (his redesign, 2026-12-13 18:44 local) -- start here
+## RGB dream v15 (`tools/rgbdream.js`, 2026-12-13) -- start here
+
+His redesign below, built as its own tool (dreamlab.js stays as the v5-v14e lab). `node tools/rgbdream.js [--fresh]` ->
+levels/lab/gdlm_rgb_dream.gdlvl (GD name "GDLM RGB dream", 45.7 s, 8.8k objects, 2.7k triggers) + .planned.json + .probe.json +
+saved route; ~30 s warm (generated pieces cached in local/rgbdream/, `--fresh` makes them again). Frames
+/mnt/project-files/recursion/rgb_v15.png.
+- **Gameplay** = one real run: walk -> stepcube (red) -> leap -> stepball (green) -> leap -> stepspider (blue) -> leap -> stepball
+  (green) -> leap -> stepcube (red), joined by lib/combo.js buildN. A leap = a flat cube piece with two spikes and its press, the
+  only place a world changes. A join that dies gets one searched press (Combo.fixJoin); a join no press fixes takes the piece's
+  next seed (the generator's own pick, never a patched block). Today both ball pieces needed a reseed (ball -> leap joins).
+- **Worlds** red / green / blue (WORLD palettes), D = 2, windows open 2.5 s before each jump in (colour fade 2 s), mode avatars per
+  world (cube, ball with a rolling bar, spider with legs flipping with gravity) swapped at the path's mode changes.
+- **Camera-proof**: every drawn group also locks to the camera's y (901 key 142, mod 1), so GD's camera following a cube
+  staircase or a ball / spider band never moves the picture. In the viewer the spider stretch still sits ~half a block low
+  (viewer camera vs lib/vfx camY): check in GD.
+- **Slide left before a jump out**: the inner dream's layer eases left over 3 s (130 / 191 units) so you land on the outer world's
+  own spot: no home pan, no ending far right.
+- **Deco**: lit block edges in 4 bands chasing on the beat (Ichor 156 bpm), sky breathing per bar, 3-tone cloud puffs (shade,
+  body, light) with a shimmer + bob, scenery per world (red shards, green trees on hills, blue towers + stars).
+- Bug found on the way: a group id collision (avatar mode groups 24-32 overlapped the frame group 30), so hiding the blue cube
+  avatar hid every window. Group ids are now apart; keep G's ranges disjoint when adding any.
+- Open: GD probe run ("run v15"), the song (Ichor is not on the laptop), richer deco (structdeco / Hellgate patterns per world),
+  story layer later (his 12-13: no dialog / clocks for now).
+
+## The RGB dream ask (his redesign, 2026-12-13 18:44 local)
 
 v14e is the last lab of the daydream-clock story (all v13k..v14e cleared in GD first try, laptop + PC). His new direction:
 - **Three worlds, not four:** red (outside) -> green (dream 1) -> blue (dream 2). "The fourth is a bit too much ... too small and
