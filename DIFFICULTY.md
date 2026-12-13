@@ -1294,6 +1294,11 @@ low priority (streams into the same files; peek at `local/demons/gauntlets_summa
    steer with friction / near distance) are left out (the trigger is skipped); GD's code is in
    GJBaseGameLayer::processAdvancedFollowAction, with random variances (fast_rand) that a sim must fix.
 5. The re-run's new walls: read them with `node tools/wallwhy.js c<id>` (killer, moving neighbours, unmodelled triggers).
+6. **Fire #4 (28225110) 90.7% -> 24.3%, not a regression of today's triggers**: bisected over the physics commits since its
+   12-12 run (a coarse sweep per commit in a scratch worktree): it dies from 1e55f930 (GD replay 4) on, and only
+   `GDLM_COYOTE_AWAY=old` brings the clear back (36 s). The old route took a yellow pad off the ceiling as an upside-down
+   mini cube and then JUMPED in mid-air 11 ticks later on the coyote flag the pad launch should have cleared -- a jump GD
+   does not give. So its 90.7% stood on a sim bug; the wall at x 4290 (a slope) is the real search / physics question now.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
