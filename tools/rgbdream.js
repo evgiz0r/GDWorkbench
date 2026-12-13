@@ -29,7 +29,7 @@ const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, "..");
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
 const OUT = path.resolve(ROOT, arg("out", "levels/lab/gdlm_rgb_dream.gdlvl")), NAME = "GDLM RGB dream";
-const SONG = +arg("song", 644761), BPM = 156.016, BEAT0 = 0.2129;          // Ichor (Xtrullor, CC BY-SA): viewer/song_grids.js
+const SONG = +arg("song", 644761), BPM = 156.016, OFFSET = +arg("songstart", 40), BEAT0 = 0.2129 - OFFSET;   // v18: the level starts OFFSET s into the song (GD kA13); BEAT0 in level time          // Ichor (Xtrullor, CC BY-SA): viewer/song_grids.js
 const SEED = +arg("seed", 1), TIER = arg("tier", "normal");
 const S = +arg("s", 0.68), Z = +arg("zoom", 0.6), D = 2;
 const OPEN_S = +arg("open", 1.1), FADE_S = +arg("fade", 0.5), SLIDE_S = +arg("slide", 3.0);
@@ -80,7 +80,11 @@ const PLAN = [["stepcube", 84, 0], ["leap", 12, 0], ["stepball", 64, 1], ["leap"
 // "we could extend/regenerate a section if needed"): each LANDING on a moment of Ichor (measured on the laptop, tools/impacts.js:
 // drops 12.5 (0.65) and 24.8 (0.83) for the jumps in, the entry at 37.1 and the break at 46.4 for the jumps out). The section
 // lengths and run-ups that land there are found by --fit and kept in specs/rgbdream.sync.json (cols per PLAN entry)
-const SYNC = (arg("sync", "12.5,24.8,37.1,46.4")).split(",").map(Number), SYNCF = path.join(ROOT, "specs/rgbdream.sync.json");
+// v18 (his pick "the longer version that starts the song at about 40 s"): the song from 40 s; landings in SONG time -- in at the
+// drop 52.5 and the loudest drop 81.7, out at the entry 101.7 and the groove 112.5; the level runs on to the accent at 127.5.
+// --songstart 0 = v17's short level (its sync file kept as specs/rgbdream.sync.json)
+const SYNC = (arg("sync", OFFSET ? "52.5,81.7,101.7,112.5" : "12.5,24.8,37.1,46.4")).split(",").map(t => +t - OFFSET), SYNCF = path.join(ROOT, OFFSET ? `specs/rgbdream.sync${OFFSET}.json` : "specs/rgbdream.sync.json");
+if (OFFSET && !fs.existsSync(SYNCF)) [81, 12, 280, 12, 185, 12, 95, 12, 150].forEach((c, i) => { PLAN[i][1] = c; });   // a first guess for --fit
 if (fs.existsSync(SYNCF) && !a.includes("--nosync")) JSON.parse(fs.readFileSync(SYNCF, "utf8")).cols.forEach((c, i) => { PLAN[i][1] = c; });
 function gameplay() {
   const SG = require("./sectiongen.js"); require("./stepgen.js");
@@ -459,6 +463,7 @@ function build() {
   const src = readGdlvl(path.join(ROOT, "levels/lab/gdlm_98_camera_lab.gdlvl"));
   const level = { header: require("./scenekit.js").channels(src.level.header, HDR), objects: objs };
   GD.setField(src.rec, "k2", "s", NAME); GD.setField(src.rec, "k45", "i", String(SONG));
+  if (OFFSET) level.header = /(^|,)kA13,/.test(level.header) ? level.header.replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + OFFSET) : level.header + ",kA13," + OFFSET;
   writeGdlvl(OUT, src.rec, level);
   return { level, GP, LP, trig: trig.length, END, events: ev, clips: clips.length };
 }
@@ -471,7 +476,7 @@ function fit() {
   for (let round = 0; round < 24; round++) {
     const GP = gameplay(), got = landings(GP), j = got.findIndex((t, i) => Math.abs(SYNC[i] - t) > 0.06);
     console.log(`fit ${round}: landings ${got.map(t => t.toFixed(2)).join(", ")} (want ${SYNC.join(", ")})`);
-    if (j < 0) { fs.writeFileSync(SYNCF, JSON.stringify({ song: SONG, sync: SYNC, landings: got.map(t => +t.toFixed(3)), cols: PLAN.map(p => p[1]) }, null, 1) + "\n"); return got; }
+    if (j < 0) { fs.writeFileSync(SYNCF, JSON.stringify({ song: SONG, songstart: OFFSET, sync: SYNC, landings: got.map(t => +t.toFixed(3)), cols: PLAN.map(p => p[1]) }, null, 1) + "\n"); return got; }
     const dc = Math.round((SYNC[j] - got[j]) * V1 / 30), li = 2 * j + 1, si = 2 * j, lead = PLAN[li][1] + dc;
     if (dc && lead >= 8 && lead <= 18 && Math.abs(dc) <= 3) PLAN[li][1] = lead;
     else if (dc) { PLAN[si][1] += dc + (12 - PLAN[li][1]); PLAN[li][1] = 12; }

@@ -439,3 +439,10 @@ darkened by HSV on an opaque channel = the black rings) is left out of the backd
 halo rings stepping from the sky to a core in the world's light hue (backdrop channels bd 4-7, so it freezes / washes with its
 world), a rim, the body and a lit cap. Red's sun stands in front of the burnt city (it was hidden by a tower), green's behind
 all, blue's moon in front of the far skyline. Frames /mnt/project-files/recursion/rgb_v18_sun.jpg.
+
+### RGB dream v18: the longer version, the song from 40 s (2026-12-13)
+His pick "1" (the longer version starting the song at ~40 s): `--songstart 40` (default now; GD kA13 40, beat lights on the song's
+own beats). Landings in song time: in at the drop 52.5 and the loudest drop 81.7, out at the entry 101.7 and the groove 112.5;
+red runs on to the accent at 127.5. `--fit` landed 12.53 / 41.71 / 61.73 / 72.52 level s (52.53 / 81.71 / 101.73 / 112.52 song s),
+4 rounds, 2 min; cols in specs/rgbdream.sync40.json. 88.6 s, 33.1k objects, 101 presses. `--songstart 0` = v17's short level
+(specs/rgbdream.sync.json). Frames /mnt/project-files/recursion/rgb_v18.jpg. Next: parallax inside the windows (his "2").
