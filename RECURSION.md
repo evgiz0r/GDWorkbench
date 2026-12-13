@@ -519,3 +519,12 @@ Gotcha found in the viewer: a lock to the player's x still running at a teleport
 preview showed up in green): end the lock before the teleport and switch the group off.
 Open (needs GD): static camera + zoom keeps the view centre on the aim? one clean frame at each teleport? Next: blue at
 S^2 = 0.46 (GD's zoom floor is 0.4), moving deco per world (parallax rows, drifting clouds) that stops when a world freezes.
+
+### Real lab run 1 in GD (2026-12-13 20:20 UTC, laptop)
+Cleared, game = sim, but NOTHING of ours was drawn: GD read every colour trigger with no key 35 as opacity 0 (blocks,
+spikes, ground and pictures all invisible; only GD's background tinted). Fixed in realdream.js (35 always, load colours
+in kS38) and caught from now on: tools/channels.js FAILs "OPACITY 0" (also flags old towers 89 / 102 / 111 and the
+camera / UI labs), and lib/look.js draws such a channel at opacity 0 like GD. His note "all movements are bad": the
+camera was a chain of static-camera aims every 0.25 s; v2 uses one linear move per stretch. The teleports still cut
+the camera in one step (by design: the drawn window should make that cut invisible, untested while nothing drew).
+The icon's trail draws a streak across the screen at each teleport (open).

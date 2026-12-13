@@ -160,7 +160,10 @@ const [crx2, cry2] = [crx + shiftR2, cry];
 objs.push(...picture(green, XG, gBoxS, (x, y) => [crx2 - W1 / 2 + WIN.x + (x - gBoxS[0]) * S, cry2 - H1 / 2 + WIN.y + (y - gBoxS[1]) * S], S, CH.frozG, { 57: String(G.frozG), 24: "1" }));
 
 // ---------- triggers ----------
-const col = (x, ch, rgb, secs = 0) => T(899, x, { 23: String(ch), 7: String(rgb[0]), 8: String(rgb[1]), 9: String(rgb[2]), 10: r2(secs) });
+// GD reads a colour trigger with no key 35 as opacity 0 (lab run 1: nothing drawn at all), so 35 is always written; the load
+// colours (x -2) also go into the header (kS38), as the dream labs learned (v8)
+const HDR = {};
+const col = (x, ch, rgb, secs = 0) => { if (x < 0) HDR[ch] = rgb; return T(899, x, { 23: String(ch), 7: String(rgb[0]), 8: String(rgb[1]), 9: String(rgb[2]), 10: r2(secs), 35: "1" }); };
 // load (x < 0): hide GD's ground, the machinery, red sky, every channel
 T(2899, -2, { 161: "1", 195: "1" });
 T(1007, -2, { 51: String(G.mach), 35: "0", 10: "0" });
@@ -175,7 +178,9 @@ T(1049, XG + 2, { 51: String(G.prev), 56: "0" });   // and the preview is switch
 // static cameras: aims every 0.25 s on the player's x (+ the view's offset), a fixed y per world
 let ag = G.aim;
 function camChain(x0, x1, cam, zoom, snap) {
-  const n = Math.ceil((x1 - x0) / (0.25 * V1));
+  // one aim per stretch, eased linearly over it: the player runs at a steady speed, so the view slides with him in one
+  // move (lab run 1 had an aim every 0.25 s: the view moved in steps)
+  const n = 1;
   for (let i = 0; i < n; i++) { const xa = x0 + i * (x1 - x0) / n, xb = x0 + (i + 1) * (x1 - x0) / n, [cx, cy] = cam(xb), g = ag++;
     objs.push(o(211, cx, cy, { 57: g + "." + G.mach, 121: "1" }));
     trig.push(o(1914, i ? xa : x0 + 1, TY(), { 36: "1", 71: String(g), 10: r2(i || !snap ? (xb - xa) / V1 : 0), 30: "0", 85: "2" })); } }
@@ -200,7 +205,7 @@ PARTS.forEach((p, i) => col(xL + 0.3 * V1, CH.frozG + i, PAL.red.sky, 1.2));
 objs.push(o(1, xL + R2_END + 400, -400));   // the level's end
 
 // ---------- the route, checks, files ----------
-const header = "kS38,1_40_2_40_3_60_11_255_12_255_13_255_4_-1_6_1000_7_1_15_1_18_0_8_1|1_0_2_0_3_0_11_255_12_255_13_255_4_-1_6_1001_7_1_15_1_18_0_8_1,kA2,0,kA4,0,kA13," + OFFSET;
+const header = "kS38," + Object.entries(Object.assign({ 1001: [0, 0, 0] }, HDR)).map(([ch, c]) => `1_${c[0]}_2_${c[1]}_3_${c[2]}_11_255_12_255_13_255_4_-1_6_${ch}_7_1_15_1_18_0_8_1`).join("|") + ",kA2,0,kA4,0,kA13," + OFFSET;
 const level = { header, objects: objs.concat(trig) };
 const world = GD.makeWorld(level.objects, header);
 const sol = GD.solve(world);
