@@ -71,7 +71,7 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 16
 // the real run (collision only, invisible): an easy low cube run in every stretch, and at every jump between dreams a ledge
 // (a step, then 2 blocks high) over a spike pit -- the player's own press off its end is the jump into (or out of) a dream
 const LEDGES = IN.map((t, d) => ({ t, from: d, to: d + 1 })).concat(OUTP.map((t, i) => ({ t, from: D - i, to: D - i - 1 })));
-const AIR = 0.52, CALM = 1.8, SLIDE_OUT = 4.5, CAMSIGN = +arg("camsign", -1);   // v13: the slow drift left before each jump out (s)                            // v12: CALM s with no hazard after each landing, the camera settles first
+const AIR = 0.52, CALM = 1.8, SLIDE_OUT = 4.5, CAMSIGN = +arg("camsign", 0);   // v13j (v13i probe: the view slid with the dream, then swung back 1.5 s after each jump out, the swing growing): the camera stays put, the dream and you drift left on screen   // v13: the slow drift left before each jump out (s)                            // v12: CALM s with no hazard after each landing, the camera settles first
                                           // the leap off a ledge, planned (the route's own air time is used)
 function stretches() {
   const L = OUTP.map(t => t + AIR);
