@@ -151,6 +151,11 @@ other's chats, so **the repo is the only shared state**:
   in its commit message, so the owner picks it up. Level-specific work (its own spec, brief, scene) is free.
 - **State lives in docs, not chats.** Where a level, tool or area stands goes in its doc (HELLGATE.md, MINIMAL.md,
   GENERATOR_ISSUES.md, RELEASE.md ...) in the same commit, so a thread in any project, on any machine, starts from it.
+- **Click by click is the default for the ground modes** (Evgeni 2026-12-12: "yes lets try the new generators, they were
+  better a bit"): typebuild builds a cube / ball / robot / spider section the brief gives no type with stepcube / stepball /
+  steprobot / stepspider (tools/stepgen.js: every orb, gravity flip and portal placed on the route as it goes); flying modes
+  keep their corridors and gravity gates; a type named in the brief wins (RainbowRoad's brief names its types, so it builds
+  as before); `brief.clickByClick: false` = the old plan-then-fit types everywhere. A thread on any machine builds the same.
 - **Before building on a tool, check it isn't there already** (`git log origin/main --since=2.days --stat`, grep the
   Files list here): on 12-12 the deco thread planned an outline pass the laptop project had pushed as tools/outline.js
   that morning.
