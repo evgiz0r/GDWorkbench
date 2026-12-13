@@ -1112,6 +1112,17 @@ mirror-first experiment flag off): **0 of 38 moved** -- each dies on the same ti
 - **Seven die in the first 1%** -- a start the sim reads wrong, cheap to look at one by one: Blissful Anguish (a 3620 item
   compare at x 3 switches off the spike group 73 the sim keeps), Forest #4, Water #4, Fantasy #1 and keep it moving
   (a slope at tick 2-24), Buzz Wave, Acid #4.
+  One by one (2026-12-13): **Blissful Anguish CLEARS** with item compare 3620 in the sim (it kills attempt 1 on purpose; the
+  sim plays attempt 2, `GDLM_ATTEMPT`). **Forest #4**: the player starts on the ground over a 747 whose box ends at y 0 exactly;
+  with `GDLM_PORTALEDGE=1` (edge contact counts, as cocos2d's intersectsRect) it teleports up as meant -- checked against every
+  probe attempt before it is a default. **Water #4** and **Acid #4**: a hidden killer locked to the player's x (901 key 58; a
+  spike 15 units behind, a 4x damage square 15 ahead) -- a trap for the ground, so the floor or the player must be elsewhere:
+  Acid #4 has a follow player y 1814 on group 57 from x 15 (not modelled; GJBaseGameLayer::processPlayerFollowActions: each
+  object of the group moves toward the player's y `delay` s ago + offset, by speed x 60 dt, capped by max speed), Water #4 a
+  1-tick lock order to check in GD. **keep it moving**: spawns (kA36 marker 3802) at y 645 inside a flipped 22-degree slope 1744
+  (hidden) and dies at tick 2. **Fantasy #1**: a ball dies on a 22-degree slope turned 270 degrees at tick 24. Both slope
+  starts and Water #4 need a GD look (a lab), not a guess. Buzz Wave: advanced follow 3016 + area triggers, with the
+  hitbox triggers. Item edit 3619 is in the sim too now (item targets only).
 
 ## Solver struggle vs difficulty (2026-11-29)
 
