@@ -53,11 +53,12 @@ const PAL = [[[90, 175, 255], [20, 45, 100], [255, 255, 255]],          // day: 
   [[70, 0, 12], [0, 0, 0], [255, 60, 60]]];                              // nightmare
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, obj: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, border: k => 841 + k,
-  av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, ghost: 880, eyes: 881, gem: 882, glow: 883, burst: 884, deco: 890, dec: k => 851 + k, markIn: 856, markOut: 857 };
+  av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, ghost: 880, eyes: 881, gem: 882, glow: 883, burst: 884, deco: 890, say: 886, dec: k => 851 + k, markIn: 856, markOut: 857 };
 const DEC = [[75, 150, 225], [160, 80, 110], [35, 45, 110], [50, 5, 15]];   // v11.1: close to each sky, quiet   // each dream's own deco: between its sky and its blocks
 const CLOCK = arg("clock", "on") !== "off";   // v14 (his pick 12-13 "A. Daydream clock" + "the clock on each of the previous dream ... it actually moves"): every dream has its own clock, it ticks while you are in that dream and stops when it freezes; deeper = later in the day and faster
-const CLK = { base: [540, 780, 1080, null], rate: [2, 4, 6, 8] };   // minutes of the day when each dream first shows (dream 3: set so it strikes midnight at the climax), minutes per second
-const G = { clkC: k => 130 + k, clkM: k => 140 + k, clkH: k => 150 + k, real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n, win: k => 90 + k, pc: k => 100 + k, used: k => 110 + k };   // used: a dream's jump-in ledge + mark, gone for good once you jumped in   // pc: a dream's blocks + marks (fade while it is frozen)
+const CLK = { base: [540, 720, 1080, null], rate: [null, 4, 6, 8] };   // v14c: noon / evening; dream 0's rate set so the whole run outside is 2 minutes (his ending: "just 2 minutes passed")   // minutes of the day when each dream first shows (dream 3: set so it strikes midnight at the climax), minutes per second
+const SAY = arg("say", "on") !== "off";
+const G = { say: i => 160 + i, clkC: k => 130 + k, clkM: k => 140 + k, clkH: k => 150 + k, real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n, win: k => 90 + k, pc: k => 100 + k, used: k => 110 + k };   // used: a dream's jump-in ledge + mark, gone for good once you jumped in   // pc: a dream's blocks + marks (fade while it is frozen)
 // v11.2: how a frozen dream looks, one switch (--frozen dim | grey | dark), n = how many dreams deeper you are
 const CAMY = arg("camy", "nest");   // v13g probe: zooming in at the jump into dream 3, our y offset lifted the view 88, then GD's own cube camera pulled it back down 47 over 2 s (his "camera adjusting around 50%"). OPEN: "gd" = no y offset (GD owns y) cuts the deeper windows at the top in our render; fit GD's dead zone first
 const CHASER = arg("chaser", "off") !== "off";   // v13 (his 12-13: "i dont like the chasing. lets remove that for now")
@@ -230,18 +231,28 @@ function build() {
     const live = [], a0 = k ? OPEN[k - 1] * V1 : 0, a1 = k ? lout[D - k].xl : END * V1; let a = a0;
     for (const [p, q] of frozen(k).filter(f => f[1] > a0 && f[0] < a1).sort((x, y) => x[0] - y[0])) { if (p > a) live.push([a, Math.min(p, a1)]); a = Math.max(a, q); }
     if (a < a1) live.push([a, a1]);
+    if (k === 0) CLK.rate[0] = 2 / (live.reduce((t, [p, q]) => t + q - p, 0) / V1);
     let base = CLK.base[k]; if (base == null) { const toClimax = live.reduce((t, [p, q]) => t + Math.max(0, Math.min(q, CLIMAX * V1) - p), 0) / V1; base = 1440 - CLK.rate[k] * toClimax; }
+    const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2], face = PAL[k][2], hc = Math.abs(lum(PAL[k][1]) - lum(face)) >= Math.abs(lum(PAL[k][0]) - lum(face)) ? CH.gnd(k) : CH.plate(k);   // v14c: night's blocks are as pale as its border (his "3rd clock ... hard to see its hands")
     const mA = (base % 60) * 6, hA = ((base / 60) % 12) * 30;
     const put = (id, x, y, ch, zz, g, p) => objs.push(o(id, x, y, Object.assign({ 21: String(ch), 57: gs + (g ? "." + g : ""), 24: "-3", 25: String(zz) }, p)));
-    put(497, cx, cy, CH.gnd(k), z, null, { 32: r2(2 * R * 1.12 / 50) });         // rim
+    put(497, cx, cy, hc, z, null, { 32: r2(2 * R * 1.12 / 50) });         // rim
     put(497, cx, cy, CH.border(k), z + 1, null, { 32: r2(2 * R / 50) });                   // face
     for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6, rr = 0.82 * R, w = (i % 3 ? 0.06 : 0.1) * R, l = (i % 3 ? 0.12 : 0.2) * R;
-      put(211, cx + rr * Math.sin(t), cy + rr * Math.cos(t), CH.gnd(k), z + 2, null, { 128: r2(w / 30), 129: r2(l / 30), 6: String(i * 30) }); }
-    const hand = (len, wid, ang, g) => { const t = ang * Math.PI / 180; put(211, cx + len / 2 * Math.sin(t), cy + len / 2 * Math.cos(t), CH.gnd(k), z + 3, g, { 128: r2(wid / 30), 129: r2(len / 30), 6: r2(ang) }); };
+      put(211, cx + rr * Math.sin(t), cy + rr * Math.cos(t), hc, z + 2, null, { 128: r2(w / 30), 129: r2(l / 30), 6: String(i * 30) }); }
+    const hand = (len, wid, ang, g) => { const t = ang * Math.PI / 180; put(211, cx + len / 2 * Math.sin(t), cy + len / 2 * Math.cos(t), hc, z + 3, g, { 128: r2(wid / 30), 129: r2(len / 30), 6: r2(ang) }); };
     hand(0.5 * R, 0.13 * R, hA, G.clkH(k)); hand(0.78 * R, 0.08 * R, mA, G.clkM(k));
-    put(497, cx, cy, CH.gnd(k), z + 4, G.clkC(k), { 32: r2(0.22 * R / 50 * 2) });          // centre dot (the pivot)
+    put(497, cx, cy, hc, z + 4, G.clkC(k), { 32: r2(0.22 * R / 50 * 2) });          // centre dot (the pivot)
     clockSpans.push({ k, live, base });
   }
+  // v14c (his 12-13 script): the cube talks to itself. Subtitles in the bottom band under the play (dream 0's ground, nothing
+  // playable there), screen-fixed with the frame, white, one line at a time, never on the player.
+  const DIALOG = [[1.0, 4.0, "Another day of work..."], [5.0, 9.4, "Man, I wish it was noon"], [10.8, 13.6, "Yeah, it's noon!"],
+    [13.9, 17.4, "Still not fun. I wish it was evening"], [18.8, 21.6, "Yeah, evening already! Work is done!"],
+    [21.9, 25.4, "I wish it was party time..."], [26.8, 31.5, "Yeah, it's party time!!"], [35.0, 40.5, "Is it all just a dream?"],
+    [43.0, 46.5, "..."], [51.0, 54.5, "..."], [59.6, END - 0.5, "Oh man, it was just a dream. Only 2 minutes passed."]];
+  if (SAY) DIALOG.forEach(([t0, t1, str], i) => { const sc = Math.min(0.75, 0.86 * W / (str.length * 25));
+    objs.push(o(914, wx(0.5 * W), wy(0.085 * H), { 31: Buffer.from(str).toString("base64").replace(/\+/g, "-").replace(/\//g, "_"), 32: r2(sc), 21: String(CH.say), 57: G.frame + "." + G.say(i), 24: "11", 25: "50" })); });
   const RP = rng(SEED + 3), PF = puffs(0, 0, W, H, RP);
   for (let k = 1; k <= D; k++) {                           // window k: plate, ground, cloud border
     const s = Math.pow(S, k), [x0, y0] = mapK(k, 0, 0), [x1, y1] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = G.frame + lg(k) + "." + G.win(k);
@@ -355,6 +366,7 @@ function build() {
   cam(X0, [0, 0], 1, 0);
   trig.push(o(2899, X0, 630, { 161: "1", 195: "1", 532: "1" }));
   layers(X0, 0, 0, 0);
+  if (SAY) { colTo(X0, CH.say, WHITE, 0); DIALOG.forEach(([t0, t1], i) => { alpha(X0, G.say(i), 0, 0); alpha(t0 * V1, G.say(i), 1, 0.3); alpha(t1 * V1, G.say(i), 0, 0.4); }); }
   colTo(X0, CH.real, [0, 0, 0], 0, 0);
   for (let k = 0; k <= D; k++) avShow(X0, k, 0);
   colTo(X0, CH.ghost, [6, 4, 12], 0); colTo(X0, CH.eyes, [20, 15, 40], 0);
@@ -479,6 +491,8 @@ function build() {
   // home: once the original's view has slid back, the avatar is exactly where you are, and you are yourself again
   // v14b: when the last jump out lands forward (AOUT[0] > 0) the original is drawn shifted too, so avatar 0 stays to the end;
   // swapping to the real player would snap you back by AOUT[0]. Only with no forward landing is the swap seamless.
+  if (Math.abs(AOUT[0]) >= 1) { const xe = Math.max(lout[D - 1].xl + 0.25 * V1, ...trig.filter(t => t.id === 1916).map(t => t.x + 5)), secs = +arg("homepan", 2.5);   // v14c (his "playing a bit too much to the right after i exit")
+    cam(xe, [0, 0], 1, secs, 1, AOUT[0]); move(xe, G.frame, AOUT[0], 0, secs, 1); }
   if (Math.abs(AOUT[0]) < 1) { const xs = lout[D - 1].xl + 0.4 * V1; trig.push(o(1613, xs, 600)); avShow(xs, 0, 0); }
   objs.push(o(1, LEN + 600, -300));
   objs.push(...trig);

@@ -126,6 +126,16 @@ v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades ou
 patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
 monster, fxvs station matching (stations lack `sim`).
 
+## Lab v14c (his script as subtitles, home spot, clock contrast)
+
+His 12-13 notes on v14b: the 3rd clock's hands hard to see (night's blocks as pale as its border: hands / ticks / rim now take
+whichever of the dream's blocks or plate stands out most from its face); "playing a bit too much to the right after i exit" (after
+the last landing and the camera's settle, a 2.5 s ease of the camera offset by AOUT[0] (`--homepan`), the frame group counter-moved
+the same so the clock, sky and subtitles stay put: you end at BACK again); his dialog, the cube talking to itself, NOT on the player:
+white subtitles in the bottom band under the play (dream 0's ground), screen-fixed in the frame group, one line at a time by group
+alpha (groups 160+i, channel 886, `--say off`). Clocks: noon in dream 1, the outside clock runs 2 minutes over the whole level
+("just 2 minutes passed"). Frames /mnt/project-files/recursion/dream_v14c.png.
+
 ## Lab v14b (clocks + a real freeze on the way out)
 
 His pick on the story card: A, the daydream clock. Each dream has a clock (rim, face, 12 ticks, hands) in its top left,
