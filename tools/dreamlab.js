@@ -439,7 +439,9 @@ function solveAndSave() {
   if (!r || !r.ok) return { ok: false, why: r && r.why };
   S_.put(L.levelStr, Object.assign({}, r, { plan: S_.planCommit() }), L.level, w);
   // the probe run (his go first): node tools/probe.js play file:levels/lab/gdlm_dream_lab.gdlvl --launch --events <this> ; read: tools/fxvs.js
-  const shots = [3, 5, 8, 9.5, 10.3, 11, 17.5, 18.2, 19, 25.5, 26.2, 27, 34.3, 36, 40, 41.5, 42.2, 43, 49.5, 50.2, 51, 57.5, 58.2, 59, 63].map(t => Math.round(t * TPS));
+  const shots = [3, 5, 8, 9.5, 10.3, 11, 17.5, 18.2, 19, 25.5, 26.2, 27, 34.3, 36, 40, 41.5, 42.2, 43, 49.5, 50.2, 51, 57.5, 58.2, 59, 63].map(t => Math.round(t * TPS))
+    // v13d: his flicker at ~45% and ~70% on the left: one shot every 4 ticks (60 a second) over 1.2 s round each
+    .concat([30.6, 47.6].flatMap(c => Array.from({ length: 72 }, (_, i) => Math.round((c - 0.6) * TPS) + 4 * i)));
   require("fs").writeFileSync(OUT.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: NAME, from: "tools/dreamlab.js", attempts: 1,
     runs: [{ label: "route", events: r.events }],
     // stations for tools/fxvs.js: the phases of the run, each with every watched group
