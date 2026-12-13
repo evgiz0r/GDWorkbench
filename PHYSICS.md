@@ -1096,7 +1096,12 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   passes the same spot and parts at 19654, the same with GDLM_SLOPEPUSH on or off: the upside-down cube rising at vy 4.8
   is caught by a ceiling slope 4.9 units lower in the sim (y 288.9 vs the game's 293.7 at 19657) and the held button jumps it
   off (vy -11.2), where GD lands it at 19657, holds it with vy 0 and lets it ride the slope down 45 degrees for 2 frames,
-  then falls at vy -3. Open (rotated gameplay there: the slope is in a turned frame).
+  then falls at vy -3. FIXED the same day (no turned frame after all: a plain flipped 1338 at 26415, 225): an upside-down
+  cube under a ceiling slope is set as GD's collidedWithSlopeInternal sets it, its centre h / cos(angle) under the line at
+  its own x (the floor's foot rule; the sim used the box corner), rides it with vy 0 as the ship does, the block that carries
+  on from the low end does not catch it, and it leaves the low end at vy -2.962 on a 45-degree slope at 1x (as a share of
+  the floor launch; other slopes and speeds UNMEASURED). The log then matches GD at every frame to its end (death 19734).
+  `GDLM_UDSLOPE=0` = the corner rule, `GDLM_UDLAUNCH` = the launch. probeagree: 197 -> 198 of 705, none lost.
 - **Triggers modelled from the 2.2081 decompile, 2026-12-13** (each behind a switch; routecheck the same 10 BROKEN after each):
   item compare 3620 / item edit 3619 (`GDLM_ICMP`; attempts read as `GDLM_ATTEMPT`, default 2 -- Blissful Anguish clears),
   follow player y 1814 (`GDLM_PFOLLOW`; the group as one body), area scale 3008 (`GDLM_ASCALE`; scales the hitbox),
