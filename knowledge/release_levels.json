@@ -129,7 +129,8 @@
         "Round 8: the cat over the TV with a telescoping paw, a sphere ball, a game inside the computer, an orb you need",
         "From your GD runs: the computer stays on screen through GD's zoom (lab GDLM 96 measured it), the last ceiling sock earlier so an early flip lives, holding from the first frame no longer puts the cube under the table (PRs 250-259)",
         "Round 9 (PRs 266, 272): a solid ball-room roof (no sliding over the top), the TV desert gap closed, the cat over the ship reaching for it, no loose remote arm, the computer screen timed to the real jumps. Your verdict 2026-11-30: \"looks good for now\"",
-        "2026-12-13 lag pass (tools/objopt.js, lossless): -183 (94,189 -> 94,006) objects. Play checked tick for tick (tools/playsame.js), look on 16 fixed views (tools/lookdiff.js). Reaches GD on the next re-share."
+        "2026-12-13 lag pass (tools/objopt.js, lossless): -183 (94,189 -> 94,006) objects. Play checked tick for tick (tools/playsame.js), look on 16 fixed views (tools/lookdiff.js). Reaches GD on the next re-share.",
+        "2026-12-13 lag pass 2 (tools/chunkmove.js): the kitchen tables and the ball room (20k, 41k, 18k objects slid with the camera) now move in 120-unit chunks, each only while it can be seen. GD's per-frame move work 4.2M -> 1.75M object-seconds (lock 2.8M -> 1.1M, move 1.4M -> 0.65M). Plays tick for tick the same (15 input sets); 24 views through the level's own camera: 22 identical, 2 off by 1-2 units. Reaches GD on the next re-share."
       ],
       "open": [
         "The ball band in GD sits 80 units higher than the sim after a teleport (lab queued)",

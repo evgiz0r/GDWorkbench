@@ -824,6 +824,27 @@ Where the lag really is, per frame (trigger work / length): HouseAdventure ~53k 
 class (8 columns x up to 40 rows) and ~8x the triggers for a small per-frame cost. None of these levels uses area triggers
 (3006-3024); those re-apply every tick and would cost more, not less.
 
+### HouseAdventure's scenes: moved only where seen (2026-12-13, same thread; Evgeni: "yes, rework House scenes")
+
+The kitchen tables (groups 4102, 20k objects; 4171, 41k) and the ball room (8001, 18k) are scenes locked to the camera and
+slid by move triggers for 10-25 s each; GD moves every object of a moving group every frame, seen or not.
+- **Tried first: a static camera** (hold the scene still in the world, move the VIEW with a 1914 chain; GD's static camera
+  measured in the static camera lab, knowledge/camera_gd.md "Static camera"). It played the same and cut the work to 0.8M,
+  but the look failed (lookdiff --camera, mean 53%): the cube runs along a table that slides under it, and where the player
+  stands against a world object does not depend on the camera. A camera can only replace motion that everything on screen
+  shares. The tool was dropped; the sim and viewer kept the static-camera facts (exit 110, x only 101, offsets on a held view).
+- **Kept: `tools/chunkmove.js`** -- each group of 3000+ objects cut into 120-unit chunks along x; a chunk jumps to its place
+  in one instant move just before it can be seen (GD's view + 120 units + how far other groups move its objects, 0.25 s
+  ahead) and gets the group's moves and locks only while it can be seen; a chunk whose unmoved or left-behind spot would show
+  gets a longer window. Moves cut by a window become straight pieces within 0.5 units. A check pass measures each chunk
+  against the original in the new level and puts the rest (a trigger fires on the tick after) into its jump.
+- Result: trigger work 4.2M -> 1.75M object-seconds (lock 2.8M -> 1.1M, move 1.4M -> 0.65M), 871 triggers added;
+  playsame 15 input sets the same; lookdiff --camera 24 views: 22 identical, worst 1.6% (1-2 unit edges).
+- Gotchas: a lock under a time warp ends by GD's warped clock (tools/lockfall.js) but lib/vfx.js ends it in real seconds;
+  chunkmove makes a cut lock cover its window either way. A 901 with 142 but no 59 is a camera-y lock (vfx `camY`, not
+  `lockY`). `--cam <camprobe log>` takes the camera-y travel before a chunk comes in from GD's own camera (here 3 units at
+  most). Not wired into make.js: run it on a finished level (`node tools/chunkmove.js <lvl> --route r.json --cam log`).
+
 ## Click-by-click sections in builds (2026-12-12, thread "Speed up generators and check sync")
 
 Since click by click is the default for cube / ball / robot / spider (CLAUDE.md), a stepgen piece is the build's main cost:

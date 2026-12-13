@@ -3,7 +3,10 @@
 // render-checked this way by hand on 2026-12-12). Renders the same fixed world boxes at the same level times for both levels
 // (tools/shoot.js --frames: the camera can't drift between the two) and compares them pixel by pixel.
 //
-//   node tools/lookdiff.js <before.gdlvl> <after.gdlvl> [--n 24] [--out dir] [--skip-tail s] [--route r.json | --route-of level]
+//   node tools/lookdiff.js <before.gdlvl> <after.gdlvl> [--n 24] [--out dir] [--skip-tail s] [--route r.json | --route-of level] [--camera]
+//
+// --camera: each frame through the level's own camera (the viewer's, on the route) instead of fixed world boxes -- for a change
+// that moves the view itself (tools/camhold.js holds scenes with static cameras: the world under them is not the same).
 //
 // The boxes follow the level's timeline (speed portals) at --n times spread over it, each 570 x 320 units round the objects there.
 // Prints per frame the share of pixels that differ (any channel by more than 24 of 255) and a summary; frames over 0.5% get a
@@ -40,7 +43,7 @@ function run(before, after, o = {}) {
   for (const [f, d] of [[before, "a"], [after, "b"]]) {
     const L = readGdlvl(f), jf = path.join(out, d + ".json");
     fs.writeFileSync(jf, JSON.stringify({ name: L.name, level: L.levelStr, solution: { ok: false, events: ev || [], why: "lookdiff: a fixed route" } }));
-    const r = cp.spawnSync(process.execPath, [path.join(__dirname, "shoot.js"), jf, "--at", p.at.join(","), "--frames", fj, "--out", path.join(out, d)],
+    const r = cp.spawnSync(process.execPath, [path.join(__dirname, "shoot.js"), jf, "--at", p.at.join(",")].concat(o.camera ? [] : ["--frames", fj]).concat(["--out", path.join(out, d)]),
       { stdio: "inherit", windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY_CHILD: "1" }) });
     if (r.status) throw new Error("shoot.js failed on " + f);
   }
@@ -54,6 +57,6 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const files = a.filter((x, i) => x.endsWith(".gdlvl") && a[i - 1] !== "--route-of");
   if (files.length !== 2) { console.log("usage: node tools/lookdiff.js <before.gdlvl> <after.gdlvl> [--n 24] [--out dir] [--skip-tail s]"); process.exit(2); }
-  const r = run(files[0], files[1], { n: +(opt("--n") || 24), out: opt("--out"), skipTail: +(opt("--skip-tail") || 0), route: opt("--route"), routeOf: opt("--route-of") });
+  const r = run(files[0], files[1], { n: +(opt("--n") || 24), out: opt("--out"), skipTail: +(opt("--skip-tail") || 0), route: opt("--route"), routeOf: opt("--route-of"), camera: a.includes("--camera") });
   console.log(r.text); process.exit(r.bad ? 1 : 0);
 }
