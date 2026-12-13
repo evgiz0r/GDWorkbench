@@ -29,7 +29,7 @@ const path = require("path");
 const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, ".."), OUT = path.resolve(ROOT, (process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : "levels/lab/gdlm_dream_lab.gdlvl")), NAME = "GDLM dream lab";
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
-const S = +arg("s", 0.58), Z = +arg("zoom", 0.6), FZ = +arg("fz", 0.2), SEED = +arg("seed", 1);
+const S = +arg("s", 0.58), Z = +arg("zoom", 0.6), FZ = +arg("fz", 0), SEED = +arg("seed", 1);
 const D = 3;                                               // dreams deep
 const V1 = 311.58, SL = 4.5, TPS = 240;                    // 1x speed; the slide (s); ticks a second
 // the timeline (seconds): the event, each jump in (its press), the gem, the slide, each jump out (its press), the end
@@ -98,8 +98,8 @@ function gameplay() {
     }
   }
   LEDGES.forEach((L, i) => {                               // v13g (his: "a spike that will force you to jump from the cliff ... you jump over the spike into the next section"): no ledge, one spike on the floor, the jump over it IS the leap
-    const e = Math.round(L.t * V1 / 30) + 1;
-    put(8, e, GY + 15, L.from, "ledge" + i);
+    const e = Math.round(L.t * V1 / 30) + 1;   // v13i (his sketch 12-13: the floor ends in TWO spikes, the press is before them): you jump OVER both, into the window
+    put(8, e, GY + 15, L.from, "ledge" + i); put(8, e + 1, GY + 15, L.from, "ledge" + i);
   });
   return out;
 }
@@ -192,7 +192,9 @@ function build() {
   }
   const deltaOf = (k, x) => PANS.filter(p => p.k === k).reduce((s, p) => s + p.d * smooth(Math.min(Math.max((x - p.x0) / (p.x1 - p.x0), 0), 1)), 0);
   // steps of a pan (linear moves between smoothstep samples): the same curve deltaOf draws
-  const off = q => eOf(q.dream, q.x) - alphaOf(q.dream, q.x);
+  // v13i (his: "you jump OVER the spikes, not from the spike"): an object inside a span where its dream is frozen (the two
+  // spikes just past the press) is drawn where it stands at the freeze, ahead of you, not squashed onto the take-off point
+  const off = q => { const sp = frozen(q.dream).find(([p, e]) => q.x > p && q.x < e); return eOf(q.dream, sp ? sp[0] : q.x) - alphaOf(q.dream, q.x); };
 
   const objs = play.map(q => { const c = Object.assign({}, q); delete c.dream; delete c.tag; return c; }).concat(dayDeco()), trig = [], HDR = {};   // HDR: load colours also go in the header (EFFECTS.md: channel opacity in the header is what GD keeps)
   const camL0 = X_LOCK - BACK, wx = u => camL0 + u, wy = v => CAMB + v;
@@ -242,7 +244,7 @@ function build() {
   // v11: a chevron over every jump's ledge end (up: into the next dream, down: out of it), and each dream's own scenery
   LP.forEach((L, i) => { const q = play.filter(z => z.tag === "ledge" + i && z.id === 8)[0];   // the chevron over the leap's spike
     const up = L.to > L.from, ch = up ? CH.markIn : CH.markOut, sg = up ? 1 : -1, parts = [];
-    for (const dy of [0, 26]) for (const sd of [-1, 1]) parts.push([211, sd * 9, 75 + dy - sg * 9, 1, { 128: "1.1", 129: "0.28", 6: String(sd * sg * 45), 21: String(ch), 24: "3", 25: "40" }]);
+    for (const dy of [0, 26]) for (const sd of [-1, 1]) parts.push([211, sd * 9, 50 + dy - sg * 9, 1, { 128: "1.1", 129: "0.28", 6: String(sd * sg * 45), 21: String(ch), 24: "3", 25: "40" }]);
     shown.push({ k: L.from, X: q.x - 45 - off(q), y: q.y, parts, pc: true, hw: 25, used: i < D ? i : -1 }); });   // v13h (his: "the spike is not for indication, its for forcing the jump"): the mark stands where you press, 1.5 blocks before the spike
   const RS = rng(SEED + 11);
   for (let k = 0; k <= D; k++) {
