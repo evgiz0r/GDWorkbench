@@ -53,6 +53,9 @@ const E = {
     out.push(disk(x, cy, s * 0.24, 0));
     for (const [bx, by, br] of blobs) out.push(disk(bx, by, br * 0.92, 0));
     for (const [bx, by, br] of blobs.filter(b => b[0] <= x + s * 0.05 && b[1] >= cy - s * 0.02)) out.push(disk(bx - br * 0.18, by + br * 0.2, br * 0.55, 0.08));
+    // leaf texture: a few small dark clumps low right and light ones up left, so the canopy is not one flat blob
+    for (let k = 0, m = 3 + Math.floor(R() * 3); k < m; k++) { const a = R() * Math.PI * 2, d = s * 0.18 * Math.sqrt(R()), lx = x + Math.cos(a) * d * 1.2, ly = cy + Math.sin(a) * d;
+      out.push(disk(lx, ly, s * (0.035 + R() * 0.03), lx > x || ly < cy ? -0.09 : 0.1)); }
     return out;
   },
   // a pine: trunk, 3-4 tiers of triangles getting narrower up; the left half of each tier lit
@@ -61,6 +64,8 @@ const E = {
     for (let i = 0; i < tiers; i++) {
       const f = i / tiers, w = s * (0.52 - f * 0.3) * (0.9 + R() * 0.2), b = y + s * (0.12 + f * 0.62), top = b + s * (0.42 - f * 0.08);
       out.push(...peak(x, b, w, top - b, 0.07, -0.06));
+      // a notch of shade under each tier's tips: the tiers read as boughs, not a stack of flat triangles
+      if (s > 100) out.push(rt(x + w * 0.16, b - 2, w * 0.32, (top - b) * 0.16, "bl", -0.1));
       if (o.snow) out.push(...peak(x, top - (top - b) * 0.34, w * 0.34, (top - b) * 0.34, 0, -0.08, { ch: "lit" }));
     }
     return out;
@@ -75,8 +80,8 @@ const E = {
     const out = [rect(x, y + s * 0.3, s * 0.07, s * 0.6, 0)];
     const branch = (bx, by, len, ang, w, d) => {
       const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len;
-      out.push(rect((bx + ex) / 2, (by + ey) / 2, len, w, 0, { rot: -ang * 180 / Math.PI }));
-      if (d > 0) for (const da of [-0.45 - R() * 0.3, 0.35 + R() * 0.3]) branch(ex, ey, len * (0.55 + R() * 0.15), ang + da, w * 0.65, d - 1);
+      out.push(rect((bx + ex) / 2, (by + ey) / 2, len, Math.max(4, w), 0, { rot: -ang * 180 / Math.PI }));   // >= 4 wide: thinner bars flickered while scrolling (run 5)
+      if (d > 0) for (const da of [-0.45 - R() * 0.3, 0.35 + R() * 0.3]) branch(ex, ey, len * (0.6 + R() * 0.15), ang + da, w * 0.7, d - 1);
     };
     branch(x, y + s * 0.55, s * 0.28, Math.PI / 2 + 0.5 + R() * 0.2, s * 0.04, 2);
     branch(x, y + s * 0.5, s * 0.3, Math.PI / 2 - 0.55 - R() * 0.2, s * 0.04, 2);
@@ -102,13 +107,21 @@ const E = {
   // a building: body with a shaded right side, a roof by kind, a few lit windows (scene channel "lit")
   building(x, y, s, R, o = {}) {
     const w = s * (0.35 + R() * 0.35), h = s * (0.6 + R() * 1.1), top = y + h, out = [rect(x, y + h / 2, w, h, 0), rect(x + w * 0.38, y + h / 2, w * 0.24, h, -0.08)];
+    // each building stands apart from the ground and its neighbours (Evgeni 2026-12-13: "the connection with the ground is the
+    // same color so it looks like 1 thing instead of buildings"): a lit edge up its left side, a dark plinth at its foot,
+    // a ledge or two across the face, a door
+    out.push(rect(x - w * 0.47, y + h / 2, Math.max(2, w * 0.06), h, 0.06), rect(x, y + s * 0.035, w * 1.04, s * 0.07, -0.14));
+    for (let k = 1, n = h > s ? 2 : 1; k <= n; k++) if (R() < 0.7) out.push(rect(x, y + h * k / (n + 1), w * 1.02, Math.max(2, s * 0.018), 0.04));
+    if (R() < 0.6) out.push(rect(x + (R() - 0.5) * w * 0.4, y + s * 0.1, Math.min(w * 0.18, s * 0.06), s * 0.13, -0.16));
     const kind = o.roof || ["flat", "gable", "dome", "spire", "stepped", "antenna"][Math.floor(R() * 6)];
     if (kind === "gable") out.push(...peak(x, top, w * 1.12, w * 0.45, 0.05, -0.06));
     else if (kind === "dome") out.push(disk(x, top, w * 0.4, 0.03), rect(x, top + w * 0.47, w * 0.04, w * 0.18, 0));
     else if (kind === "spire") out.push(rect(x, top + s * 0.05, w * 0.5, s * 0.1, 0), ...peak(x, top + s * 0.1, w * 0.44, s * 0.45, 0.04, -0.06));
     else if (kind === "stepped") { out.push(rect(x, top + s * 0.08, w * 0.7, s * 0.16, 0)); out.push(rect(x, top + s * 0.22, w * 0.4, s * 0.12, 0)); }
     else if (kind === "antenna") out.push(rect(x, top + s * 0.18, s * 0.025, s * 0.36, 0), disk(x, top + s * 0.37, s * 0.03, 0, { ch: "lit" }));
-    else out.push(rect(x, top + s * 0.02, w * 1.08, s * 0.04, 0.05));
+    else { out.push(rect(x, top + s * 0.02, w * 1.08, s * 0.04, 0.05));
+      if (R() < 0.5) { const tx = x + (R() - 0.5) * w * 0.5;                              // a water tank on legs
+        out.push(rect(tx, top + s * 0.09, s * 0.07, s * 0.09, 0), rect(tx - s * 0.025, top + s * 0.04, 2, s * 0.05, -0.05), rect(tx + s * 0.025, top + s * 0.04, 2, s * 0.05, -0.05), disk(tx, top + s * 0.135, s * 0.04, 0.03, { ry: s * 0.015 })); } }
     if (o.windows !== false) {
       const cols = Math.max(1, Math.floor(w / (s * 0.12))), rows = Math.max(1, Math.floor(h / (s * 0.16))), share = o.winShare ?? 0.3;
       for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) if (R() < share)
@@ -141,15 +154,19 @@ const E = {
 };
 
 // ---------------------------------------------------------------- rows: one layer's content over [x0, x1]
+// OPEN PATCHES (Evgeni 2026-12-13: "maybe empty a bit more in some than others"): a slow wave along x, seeded per layer; where it
+// falls under o.open (share 0..1) the row places nothing, so a layer has clusters and gaps instead of an even fill
+function openAt(R) { const f = [0.0021 + R() * 0.001, 0.0047 + R() * 0.002], ph = [R() * 7, R() * 7];
+  return (x, share) => share > 0 && (Math.sin(x * f[0] + ph[0]) * 0.6 + Math.sin(x * f[1] + ph[1]) * 0.4 + 1) / 2 < share; }
 const ROWS = {
   // rolling hills: big disks sunk below the base, each with a lit crescent (a lighter disk up-left, the body over it)
   hills(x0, x1, base, o, R) {
-    const out = [], hgt = o.h ?? 90;
+    const out = [], hgt = o.h ?? 90; let hOpen = null;
     out.push(rect((x0 + x1) / 2, base - 200, x1 - x0, 400 + hgt * 0.4, 0));
     for (let x = x0 - 100; x < x1 + 100; x += hgt * (1.6 + R() * 1.4)) {
       const r = hgt * (1.4 + R() * 1.1), cy = base + hgt * (0.4 + R() * 0.6) - r;
       out.push(disk(x - r * 0.06, cy + r * 0.05, r, 0.06), disk(x + r * 0.03, cy - r * 0.02, r, 0));
-      if (o.trees) for (let k = 0, n = Math.floor(R() * 3); k < n; k++) {
+      if (o.trees && !(hOpen = hOpen || openAt(R))(x, o.open ?? 0.3)) for (let k = 0, n = Math.floor(R() * 3); k < n; k++) {
         const tx = x + (R() - 0.5) * r * 0.9, ty = cy + Math.sqrt(Math.max(0, r * r - (tx - x) ** 2)) - 6;
         out.push(...E[o.trees](tx, ty, o.treeSize ?? hgt * 0.55, R, o));
       }
@@ -165,31 +182,50 @@ const ROWS = {
       const sh = [px + w * (0.05 + R() * 0.1), base + h * (0.35 + R() * 0.2)];
       out.push(poly([[x - w / 2, base], [x + w / 2, base], [px, top]], 0));
       out.push(poly([[px, top], [x + w / 2, base], [sh[0], base], sh], -0.1));                 // shaded right face
+      if (R() < 0.45) { const fh = h * (0.3 + R() * 0.2), fx = x + (R() < 0.5 ? -1 : 1) * w * 0.3;   // a foothill in front: depth inside the ridge
+        out.push(poly([[fx - fh * 1.1, base], [fx + fh * 1.1, base], [fx, base + fh]], 0.04), poly([[fx, base + fh], [fx + fh * 1.1, base], [fx + fh * 0.2, base]], -0.06)); }
       if (o.snow !== false && h > hgt * 0.75) { const c = 0.25; out.push(poly([[px - w * c * 0.5, top - h * c], [px + w * c * 0.45, top - h * c * 1.1], [px, top]], 0, { ch: "lit" })); }
     }
     return out;
   },
   // a row of trees of one kind (or a mix), varied sizes, on a ground strip
   trees(x0, x1, base, o, R) {
-    const out = [], s0 = o.size ?? 90, kinds = [].concat(o.kind || "round");
-    if (o.ground !== false) out.push(rect((x0 + x1) / 2, base - 100, x1 - x0, 200, -0.05));
+    const out = [], s0 = o.size ?? 90, kinds = [].concat(o.kind || "round"), open = openAt(R);
+    if (o.ground !== false) out.push(rect((x0 + x1) / 2, base - 100, x1 - x0, 200, -0.05), rect((x0 + x1) / 2, base - 3, x1 - x0, 6, 0.04));
+    // DEPTH INSIDE ONE ROW (Evgeni 2026-12-13: "the green trees seem to be sitting too much on the same line as a 2d effect"):
+    // each tree stands at its own depth `dy` in 0..o.spread -- farther ones sit higher on the ground and a little smaller,
+    // drawn first so the nearer ones overlap them; the ground in front gets soft scattered items (o.fill), never a bare plane
+    // ("half of screen is plain color of the ground").
+    const spread = o.spread ?? s0 * 0.35, items = [];
     for (let x = x0 - 60; x < x1 + 60; x += s0 * (o.gap ?? 0.45) * (0.6 + R() * 0.9)) {
-      const s = s0 * (0.75 + R() * 0.5), kind = kinds[Math.floor(R() * kinds.length)];
-      out.push(...E[kind](x, base - 4 - R() * 8, s, R, o));
-      if (o.bushes && R() < 0.35) out.push(...E.bush(x + s * 0.3, base - 4, s * 0.5, R));
-      if (o.rocks && R() < 0.25) out.push(...E.rock(x - s * 0.25, base - 6, s * 0.16, R));
+      if (open(x, o.open ?? 0.25)) { if (o.bushes && R() < 0.3) items.push([R() * spread, () => E.bush(x, base - 4, s0 * 0.4, R)]); continue; }
+      const dy = Math.pow(R(), 1.4) * spread, k = 1 - 0.3 * dy / Math.max(1, spread);
+      const s = s0 * (0.75 + R() * 0.5) * k, kind = kinds[Math.floor(R() * kinds.length)], yb = base - 4 + dy;
+      items.push([dy, () => E[kind](x, yb, s, R, o)]);
+      if (o.bushes && R() < 0.35) items.push([dy - 1, () => E.bush(x + s * 0.3, yb, s * 0.5, R)]);
+      if (o.rocks && R() < 0.25) items.push([dy - 1, () => E.rock(x - s * 0.25, yb - 2, s * 0.16, R)]);
     }
+    items.sort((p, q) => q[0] - p[0]); for (const [, f] of items) out.push(...f());
+    if (o.fill !== false && o.ground !== false) { const fg = o.fillGap ?? 50, depth = o.fillDepth ?? 170;
+      for (let x = x0; x < x1; x += fg * (0.5 + R() * 1.0)) { const y = base - 14 - R() * depth, f = 0.6 + 0.4 * (1 - (base - y) / depth), r = R();
+        if (r < 0.35) out.push(rect(Math.round(x), Math.round(y), Math.round(40 + R() * 90), Math.round(4 + R() * 6), R() < 0.5 ? 0.03 : -0.08));   // a lighter / darker ground streak
+        else if (r < 0.6 && o.bushes !== false) out.push(...E.bush(x, y, s0 * 0.22 * f, R));
+        else if (r < 0.8) out.push(...E.tuft(x, y, (12 + R() * 8) * f, R));
+        else out.push(...E.rock(x, y, s0 * 0.1 * f, R)); } }
     if (o.grass) for (let x = x0; x < x1; x += o.grass * (0.6 + R() * 0.9)) out.push(...E.tuft(x, base, 16 + R() * 10, R));
     return out;
   },
   // a city skyline: buildings side by side, heights varied, roofs mixed
   city(x0, x1, base, o, R) {
-    const out = [], s0 = o.size ?? 160;
-    out.push(rect((x0 + x1) / 2, base - 100, x1 - x0, 200, 0));
+    const out = [], s0 = o.size ?? 160, open = openAt(R);
+    // the street is its own darker tone with a lit kerb line, so buildings stand ON it instead of growing out of it
+    out.push(rect((x0 + x1) / 2, base - 100, x1 - x0, 200, -0.17), rect((x0 + x1) / 2, base - 2, x1 - x0, 4, 0.05));
     for (let x = x0 - 60; x < x1 + 60;) {
-      const s = s0 * (0.7 + R() * 0.6), before = out.length;
+      const s = s0 * (0.7 + R() * 0.6);
+      if (open(x, o.open ?? 0.15)) { x += s * 0.5; continue; }
+      const before = out.length;
       out.push(...E.building(x, base, s, R, o));
-      const b = out[before]; x += b.w * (0.95 + R() * 0.3) + s * 0.04;
+      const b = out[before]; x += b.w * (1.02 + R() * 0.3) + s * (R() < 0.35 ? 0.12 + R() * 0.25 : 0.05);   // gaps between some
     }
     return out;
   },
@@ -224,48 +260,48 @@ const SCENES = {
     layers: [
       { row: "orb", d: 1, base: 300, tint: [255, 250, 210], o: { at: 380, size: 46 }, mod: 0.98 },
       { row: "clouds", d: 0.9, base: 330, tint: [250, 252, 255], fog: 0.15, o: { size: 120 }, mod: 0.92 },
-      { row: "mountains", d: 0.85, base: 40, tint: [80, 110, 170], o: { h: 200 }, mod: 0.88 },
-      { row: "hills", d: 0.6, base: 50, tint: [70, 150, 80], o: { h: 80, trees: "round", treeSize: 44 }, mod: 0.75 },
+      { row: "mountains", d: 0.85, base: 40, tint: [80, 110, 170], o: { h: 200 }, mod: 0.92 },
+      { row: "hills", d: 0.6, base: 50, tint: [70, 150, 80], o: { h: 80, trees: "round", treeSize: 44 }, mod: 0.72 },
       { row: "birds", d: 0.8, base: 280, tint: [40, 60, 90], o: {}, mod: 0.85 },
-      { row: "trees", d: 0.35, base: 20, tint: [30, 95, 45], o: { kind: ["round", "round", "poplar"], size: 110, bushes: true, rocks: true, grass: 42 }, mod: 0.55 },
+      { row: "trees", d: 0.35, base: 20, tint: [30, 95, 45], o: { kind: ["round", "round", "poplar"], size: 125, bushes: true, rocks: true, grass: 42, open: 0.3 }, mod: 0.4 },
     ] },
   forest: { note: "dusk: a low sun, layered pine ridges fading into orange fog",
     pal: { top: [40, 30, 80], hor: [250, 150, 90], glow: [255, 180, 110], lit: [255, 220, 160] },
     layers: [
       { row: "orb", d: 1, base: 120, tint: [255, 200, 140], o: { at: 420, size: 70 }, mod: 0.98 },
       { row: "clouds", d: 0.95, base: 340, tint: [230, 130, 140], o: { size: 140, gap: 3 }, mod: 0.94 },
-      { row: "hills", d: 0.85, base: 60, tint: [110, 60, 110], o: { h: 120, trees: "pine", treeSize: 50 }, mod: 0.88 },
-      { row: "trees", d: 0.65, base: 40, tint: [60, 40, 80], o: { kind: "pine", size: 120, gap: 0.3 }, mod: 0.78 },
-      { row: "trees", d: 0.4, base: 20, tint: [30, 25, 50], o: { kind: "pine", size: 170, gap: 0.32 }, mod: 0.6 },
+      { row: "hills", d: 0.85, base: 60, tint: [110, 60, 110], o: { h: 120, trees: "pine", treeSize: 50 }, mod: 0.92 },
+      { row: "trees", d: 0.65, base: 40, tint: [60, 40, 80], o: { kind: "pine", size: 120, gap: 0.3, open: 0.3, fill: false }, mod: 0.76 },
+      { row: "trees", d: 0.4, base: 20, tint: [30, 25, 50], o: { kind: "pine", size: 170, gap: 0.32, open: 0.25, fill: false }, mod: 0.55 },
       { row: "birds", d: 0.7, base: 250, tint: [40, 25, 50], o: { gap: 1200 }, mod: 0.82 },
-      { row: "trees", d: 0.15, base: 0, tint: [12, 10, 22], o: { kind: "pine", size: 230, gap: 0.5, grass: 60, rocks: true }, mod: 0.4 },
+      { row: "trees", d: 0.15, base: 0, tint: [12, 10, 22], o: { kind: "pine", size: 250, gap: 0.5, grass: 60, rocks: true, open: 0.4 }, mod: 0.32 },
     ] },
   city: { note: "night: a moon, three skyline depths with lit windows, haze between",
     pal: { top: [22, 30, 70], hor: [60, 70, 130], glow: [170, 190, 255], lit: [255, 220, 140] },
     layers: [
       { row: "orb", d: 1, base: 300, tint: [230, 235, 255], o: { at: 420, size: 50, moon: true }, mod: 0.98 },
-      { row: "city", d: 0.9, base: 40, tint: [70, 80, 140], o: { size: 200, winShare: 0.12 }, mod: 0.9 },
-      { row: "city", d: 0.6, base: 30, tint: [36, 42, 90], o: { size: 170, winShare: 0.25 }, mod: 0.75 },
-      { row: "city", d: 0.3, base: 10, tint: [14, 16, 40], o: { size: 150, winShare: 0.35 }, mod: 0.55 },
-      { row: "lamps", z: "B2", d: 0.2, base: 0, tint: [20, 22, 45], o: { gap: 170, size: 80 }, mod: 0.5 },
+      { row: "city", d: 0.9, base: 40, tint: [70, 80, 140], o: { size: 200, winShare: 0.12, open: 0.05 }, mod: 0.93 },
+      { row: "city", d: 0.6, base: 30, tint: [36, 42, 90], o: { size: 170, winShare: 0.25 }, mod: 0.72 },
+      { row: "city", d: 0.3, base: 10, tint: [14, 16, 40], o: { size: 165, winShare: 0.35, open: 0.25 }, mod: 0.42 },
+      { row: "lamps", z: "B2", d: 0.2, base: 0, tint: [20, 22, 45], o: { gap: 170, size: 80 }, mod: 0.38 },
     ] },
   hell: { note: "hell: a blood sun, burnt city, black dead trees in red haze",
     pal: { top: [62, 10, 14], hor: [200, 50, 20], glow: [255, 110, 40], lit: [255, 140, 50] },
     layers: [
       { row: "orb", d: 1, base: 200, tint: [255, 120, 60], o: { at: 560, size: 80 }, mod: 0.98 },
-      { row: "mountains", d: 0.9, base: 40, tint: [120, 30, 30], o: { h: 240, snow: false }, mod: 0.9 },
-      { row: "city", d: 0.65, base: 30, tint: [70, 16, 16], o: { size: 170, winShare: 0.08 }, mod: 0.75 },
-      { row: "trees", d: 0.35, base: 10, tint: [30, 6, 8], o: { kind: "dead", size: 150, gap: 0.9, rocks: true }, mod: 0.55 },
-      { row: "specks", z: "B2", d: 0.25, base: 20, tint: [120, 30, 10], o: { gap: 70, band: 320, size: 7 }, mod: 0.5 },
+      { row: "mountains", d: 0.9, base: 40, tint: [120, 30, 30], o: { h: 240, snow: false }, mod: 0.93 },
+      { row: "city", d: 0.65, base: 30, tint: [70, 16, 16], o: { size: 170, winShare: 0.08, open: 0.3 }, mod: 0.7 },
+      { row: "trees", d: 0.35, base: 10, tint: [30, 6, 8], o: { kind: "dead", size: 165, gap: 0.9, rocks: true, open: 0.3 }, mod: 0.42 },
+      { row: "specks", z: "B2", d: 0.25, base: 20, tint: [120, 30, 10], o: { gap: 70, band: 320, size: 7 }, mod: 0.35 },
     ] },
   snow: { note: "winter: pale sky, snowy mountains, snow-capped pines",
     pal: { top: [110, 140, 190], hor: [225, 235, 250], glow: [255, 255, 255], lit: [250, 252, 255] },
     layers: [
       { row: "clouds", d: 0.95, base: 340, tint: [245, 248, 255], o: { size: 130 }, mod: 0.94 },
-      { row: "mountains", d: 0.85, base: 40, tint: [120, 140, 180], o: { h: 230 }, mod: 0.88 },
-      { row: "hills", d: 0.6, base: 40, tint: [200, 215, 235], o: { h: 70, trees: "pine", treeSize: 50, snow: true }, mod: 0.72 },
-      { row: "trees", d: 0.3, base: 10, tint: [30, 70, 70], o: { kind: "pine", size: 150, gap: 0.45, snow: true, rocks: true }, mod: 0.5 },
-      { row: "specks", z: "B2", d: 0.2, base: 10, tint: [200, 210, 230], o: { gap: 55, band: 380, size: 5 }, mod: 0.45 },
+      { row: "mountains", d: 0.85, base: 40, tint: [120, 140, 180], o: { h: 230 }, mod: 0.92 },
+      { row: "hills", d: 0.6, base: 40, tint: [200, 215, 235], o: { h: 70, trees: "pine", treeSize: 50, snow: true }, mod: 0.7 },
+      { row: "trees", d: 0.3, base: 10, tint: [30, 70, 70], o: { kind: "pine", size: 165, gap: 0.45, snow: true, rocks: true, open: 0.3 }, mod: 0.38 },
+      { row: "specks", z: "B2", d: 0.2, base: 10, tint: [200, 210, 230], o: { gap: 55, band: 380, size: 5 }, mod: 0.32 },
     ] },
 };
 
@@ -279,7 +315,7 @@ const SCENES = {
 const LIFT = 45;
 const NEAR_LUMA = 55, lumaOf = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
 function layerColour(pal, Lr) {
-  const c = mix(Lr.tint, pal.hor, Lr.fog ?? Math.min(0.85, Lr.d * Lr.d * 0.8));
+  const c = mix(Lr.tint, pal.hor, Lr.fog ?? Math.min(0.9, Math.max(0.08, Math.pow(Lr.d, 1.6) * 0.95)));   // stronger haze far, a touch near
   for (let k = 0; k < 200; k += 2) { const t = c.map(q => Math.min(255, q + k)); if (lumaOf(t.map(q => Math.max(0, q - 38))) >= NEAR_LUMA) return t; }
   return c;
 }
@@ -287,7 +323,7 @@ function layerColour(pal, Lr) {
 // pieces -> GD objects on one channel (tones as additive HSV value), polygons as right-triangle pairs with a bar under
 // each seam (tools/triseams.js), disks 497, squares 211
 function toObjects(pieces, o) {
-  const out = [], hsv = p => (p.t || p.hue) ? { 41: "1", 43: `${p.hue || 0}a1a${r3(p.t || 0)}a0a1` } : {};
+  const tk = o.tk ?? 1, hsv = p => (p.t || p.hue) ? { 41: "1", 43: `${p.hue || 0}a1a${r3((p.t || 0) * (p.ch ? 1 : tk))}a0a1` } : {}, out = [];
   let zo = o.zo0 ?? 0;
   const put = (id, x, y, sx, sy, rot, fx, p, chOverride) => {
     const props = Object.assign({ 21: String(chOverride || o.ch), 24: String(o.z), 25: String(zo), 128: r3(sx), 129: r3(sy) }, hsv(p));
@@ -331,6 +367,7 @@ const MAXW = 150;   // widest piece we draw (tools/objopt.js merges squares up t
 // gradients (1293) narrower still: GD's laptop run 3 showed the sky gradient's last tile culled ~42 units before the view's right
 // edge (the plain top colour showed there) while the opaque 150-wide cover tiles beside it were drawn
 const GMAXW = 45;
+const SKY_H = 380, SKY_STEP = 5, COVER_ROW = 50;   // the sky blends from the horizon up in rows, each step <= 5 RGB
 // pieces on whole units, every one exactly max wide but the last: abutting pieces on fractional edges left hairline seams that
 // ran as lines along the bottom while the layers scroll (GD run 2026-12-13, last station)
 function tiles(a, b, max = MAXW) { a = Math.floor(a); b = Math.ceil(b); const out = []; for (let u = a; u < b; u += max) out.push([u, Math.min(b, u + max)]); return out; }
@@ -350,30 +387,47 @@ function scene(name, x0, x1, o = {}) {
   // a lock that would start in the first ~250 units starts as a load trigger instead (x -2): GD drew the layers a step off for one
   // frame where the lock engaged (laptop run 3: the trees jumped at 0.9 s, x 275), in view right after the start
   const xLock0 = o.xLock ?? x0 - 2 * W, xLock = xLock0 < 250 ? -2 : xLock0, Z = ["B5", "B5", "B4", "B4", "B3", "B3", "B3"];
-  // the sky: a horizon gradient (1293, horizon colour fading up) over channel 1000's top colour, locked like the farthest layer
+  // the sky, locked like the farthest layer
   const gSky = g0; groups.push(gSky); channels[ch0 + 15] = { rgb: S.pal.hor };
-  { const a = x0 - 0.98 * (x0 - xLock) - W, b = x1 - 0.98 * (x1 - xLock) + W;
-    for (const [u, v] of tiles(a, b, GMAXW)) objects.push(K.obj(1293, (u + v) / 2, dy + 160, { ch: ch0 + 15, z: "B5", zo: -3999, sx: (v - u) / 15, sy: 340 / 30, groups: [gSky] }));
-    // FULLY OUR OWN (Evgeni 2026-12-13: "i dont like the default pixelated stuff in the background ... we should do full our
-    // own"): opaque tiles of the sky's own colours over the whole view height, so GD's background texture never shows; the
-    // horizon colour below the gradient, the top colour behind and above it. Tiles of MAXW x MAXW (culled by centre).
-    if (o.cover !== false) { channels[ch0 + 16] = { rgb: S.pal.top };
-      for (const [u, v] of tiles(a, b)) for (let y = -400; y < 1000; y += MAXW) {
-        const yc = dy + y + MAXW / 2, below = yc < dy - 10;
-        objects.push(K.obj(211, (u + v) / 2, yc, { ch: below ? ch0 + 15 : ch0 + 16, z: "B5", zo: -4000, sx: (v - u) / 30, sy: MAXW / 30, groups: [gSky] })); } }
-    if (o.mods !== false) objects.push(T.lockPlayer(xLock, gSky, Math.max(1, (x1 - xLock) / 311 + 2), { modX: 0.98 })); }
+  { const a = x0 - 0.98 * (x0 - xLock) - 0.75 * W, b = x1 - 0.98 * (x1 - xLock) + 0.75 * W;   // it barely scrolls: 3/4 of a view each side is room enough
+    // THE SKY IS OPAQUE BANDS, NOT A GRADIENT OBJECT (laptop run 4, 2026-12-13: the 1293 gradient tiles were missing along the
+    // view's left, right and top edges, a frame of slightly different sky; GD culls 1293 differently from 211). Rows (SKY_STEP)
+    // units on ONE channel (the horizon colour), each row shifted to its own colour by exact additive HSV (h, s, v), even steps
+    // (rows of 18 showed as stripes in the dusk sky's wide purple -> orange range); below: the horizon colour, above: the top colour. Tiles of MAXW (culled by centre).
+    // FULLY OUR OWN (Evgeni 2026-12-13: "we should do full our own"): it covers the whole view height, GD's background never shows.
+    const hsvOf = c => { const [r, g, bl] = c.map(q => q / 255), mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), d = mx - mn;
+      let h = 0; if (d) h = mx === r ? ((g - bl) / d) % 6 : mx === g ? (bl - r) / d + 2 : (r - g) / d + 4;
+      return [h * 60, mx ? d / mx : 0, mx]; };
+    const h0 = hsvOf(S.pal.hor), shift = c => { const q = hsvOf(c); let dh = q[0] - h0[0]; if (dh > 180) dh -= 360; if (dh < -180) dh += 360;
+      return `${Math.round(dh)}a${r3(q[1] - h0[1])}a${r3(q[2] - h0[2])}a1a1`; };
+    // rows ABUT on whole units, never overlap: during a scene crossfade (alpha) an overlap doubled and every row edge showed as a
+    // line, like blinds (laptop run 5)
+    const band = (y0, y1, hsv) => { for (const [u, v] of tiles(a, b)) objects.push(K.obj(211, (u + v) / 2, (y0 + y1) / 2,
+      { ch: ch0 + 15, z: "B5", zo: -4000, sx: (v - u) / 30, sy: (y1 - y0) / 30, groups: [gSky], hsv: hsv || undefined })); };
+    // the cover's rows are short too (COVER_ROW): GD (and our renderer) cull by the CENTRE vertically as well, so a 150-tall row
+    // whose centre sat over the view's top was dropped and left a strip of other sky along the top (laptop run 4)
+    if (o.cover !== false) for (let y = dy - 160; y < dy - 10; y += COVER_ROW) band(y, Math.min(dy - 10, y + COVER_ROW), null);
+    const top = dy + SKY_H, D = Math.max(...S.pal.hor.map((q, i) => Math.abs(q - S.pal.top[i])));
+    // as few rows as keep each step <= SKY_STEP RGB (run 5: steps of 2-4 RGB were invisible; every row costs ~10 objects of lag)
+    const n = Math.max(4, Math.ceil(D / SKY_STEP)), rowH = Math.ceil((SKY_H + 10) / n);
+    for (let k = 0; k < n && dy - 10 + k * rowH < top; k++) { const t = (k + 0.5) / n; band(dy - 10 + k * rowH, Math.min(top, dy - 10 + (k + 1) * rowH), shift(mix(S.pal.hor, S.pal.top, t))); }
+    if (o.cover !== false) for (let y = top; y < dy + 900; y += COVER_ROW) band(y, y + COVER_ROW, shift(S.pal.top));
+    if (o.mods !== false) objects.push(T.lockPlayer(xLock, gSky, Math.max(1, (x1 - xLock) / 150 + 2), { modX: 0.98 })); }
   S.layers.forEach((Lr, i) => {
     const ch = ch0 + 3 + i, g = g0 + 1 + i, mod = o.mods === false ? 0 : Lr.mod, z = Lr.z || (Lr.row === "orb" ? "B4" : Z[Math.min(Z.length - 1, Math.round((1 - Lr.d) * 6))]);   // the orb's glow blends: GD draws blending under every plain object of its layer, so on B5 the sky cover hid its halo
     channels[ch] = { rgb: layerColour(S.pal, Lr) }; groups.push(g);
     // the stretch this layer's content needs: where it sits when the player is at x0 .. x1
     const a = x0 - mod * (x0 - xLock) - W, b = x1 - mod * (x1 - xLock) + W;
     const pieces = Lr.row === "orb" ? ROWS.orb(x0 - mod * (x0 - xLock), 0, Lr.base + dy, Lr.o || {}, R) : ROWS[Lr.row](a, b, Lr.base + dy, Lr.o || {}, R);
-    objects.push(...toObjects(pieces, { ch, lit: CH.lit, glow: CH.glow, z: L[z], zo0: i * 400 - 3000, groups: [g] }));
-    if (Lr.d >= 0.5 && Lr.row !== "orb" && Lr.row !== "clouds") {      // the fog band in front of this layer's foot
+    // DEPTH (Evgeni 2026-12-13: "increase the 3d effect even more"; "softer at some places to make sure doesnt look like the
+    // gameplay"): far layers keep a third of their shading (flat, hazy), the nearest keep most of it but never all
+    const tk = Lr.tk ?? Math.max(0.35, 0.9 - Lr.d * 0.65);
+    objects.push(...toObjects(pieces, { ch, lit: CH.lit, glow: CH.glow, z: L[z], zo0: i * 400 - 3000, groups: [g], tk }));
+    if (Lr.d >= 0.5 && ["hills", "mountains", "trees", "city"].includes(Lr.row)) {      // the fog band in front of a ground layer's foot (never birds / specks: a fog band at their height was a pale strip across the top of the sky)
       const fh = 40 + Lr.d * 80;
       for (const [u, v] of tiles(a, b, GMAXW)) objects.push(K.obj(1293, (u + v) / 2, Lr.base + dy + fh / 2 - 10, { ch: CH.fog, z, zo: i * 400 - 3000 + 390, sx: (v - u) / 15, sy: fh / 30, groups: [g] }));
     }
-    if (mod > 0) objects.push(T.lockPlayer(xLock, g, Math.max(1, (x1 - xLock) / 311 + 2), { modX: mod }));
+    if (mod > 0) objects.push(T.lockPlayer(xLock, g, Math.max(1, (x1 - xLock) / 150 + 2), { modX: mod }));
   });
   // a scene already in view at the level's start is never hidden: hide-at-start fired a frame late and then faded it in again,
   // a flash right after the start (Evgeni, laptop run 2026-12-13: "small flash ... a bit after i enter the oak trees")
