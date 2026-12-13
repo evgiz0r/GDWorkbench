@@ -96,12 +96,9 @@ function gameplay() {
       c = c1 + 6 + Math.floor(R() * 4);
     }
   }
-  LEDGES.forEach((L, i) => {                               // the ledge ends where the leap's press is planned
-    const e = Math.round(L.t * V1 / 30) - 1;
-    put(1, e - 6, GY + 15, L.from, "ledge" + i);
-    for (let c = e - 5; c <= e; c++) { put(1, c, GY + 15, L.from, "ledge" + i); put(1, c, GY + 45, L.from, "ledge" + i); }
-    for (let c = e + 1; c <= e + 3; c++) put(8, c, GY + 15, L.from, "ledge" + i);
-    put(8, e - 1, GY + 75, L.from, "ledge" + i);   // v13f (his: "a spike before the jump to force an actual jump where the indicator is"): a spike on the ledge top under the chevron   // v8: 3 spikes (was 5): the press may come ~2 blocks early (falling off still dies)
+  LEDGES.forEach((L, i) => {                               // v13g (his: "a spike that will force you to jump from the cliff ... you jump over the spike into the next section"): no ledge, one spike on the floor, the jump over it IS the leap
+    const e = Math.round(L.t * V1 / 30) + 1;
+    put(8, e, GY + 15, L.from, "ledge" + i);
   });
   return out;
 }
@@ -239,7 +236,7 @@ function build() {
   const usedOf = q => { const m = /^ledge(\d+)$/.exec(q.tag || ""); return m && +m[1] < D ? +m[1] : -1; };
   const shown = play.map(q => ({ k: q.dream, X: q.x - off(q), y: q.y, id: q.id, gem: false, pc: true, used: usedOf(q) })).concat([{ k: D, X: xa, y: GY + 45, id: 0, gem: true }]);
   // v11: a chevron over every jump's ledge end (up: into the next dream, down: out of it), and each dream's own scenery
-  LP.forEach((L, i) => { const q = play.filter(z => z.tag === "ledge" + i && z.id === 1).reduce((a, b) => (b.x > a.x ? b : a));
+  LP.forEach((L, i) => { const q = play.filter(z => z.tag === "ledge" + i && z.id === 8)[0];   // the chevron over the leap's spike
     const up = L.to > L.from, ch = up ? CH.markIn : CH.markOut, sg = up ? 1 : -1, parts = [];
     for (const dy of [0, 26]) for (const sd of [-1, 1]) parts.push([211, sd * 9, 75 + dy - sg * 9, 1, { 128: "1.1", 129: "0.28", 6: String(sd * sg * 45), 21: String(ch), 24: "3", 25: "40" }]);
     shown.push({ k: L.from, X: q.x - off(q), y: q.y, parts, pc: true, hw: 25, used: i < D ? i : -1 }); });
