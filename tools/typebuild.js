@@ -69,6 +69,10 @@ const TYPES = {
 const STEP_TYPES = { cube: "stepcube", ball: "stepball", robot: "steprobot", spider: "stepspider" };
 const stepTypeOf = (brief, mode, ud) => brief.clickByClick === false || ud ? null : STEP_TYPES[mode] || null;
 const SMOOTH_TYPES = new Set(["smoothship", "smoothswing"]);
+// THE SEED POOL FOR CLICK-BY-CLICK TYPES (2026-12-13, the 5-floor tower timing run: floor 2's pools took 779 s of its 1151 s):
+// a stepgen piece costs 10-18 s (its clicks placed by the real physics; no cheap draft), and it is built to its tier and its
+// entry as it goes, so 6 seeds rank the seams as well as 16 did. brief.seedPool / GDLM_STEPPOOL override
+const STEP_POOL = +(process.env.GDLM_STEPPOOL || 6);
 // the generators' presses a second run under the ~2 cps the levels need (Evgeni: "not so sparse"; the first GDLM 76 pass at
 // easy/normal/hard gave 0.9-1.4 cps, every section Easy), so each kind asks a step more of its type's pace
 // deliberate blockers (sectiongen opts.blockers): the share of a piece's press gaps that get a hazard against a spammed tap or
@@ -676,7 +680,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
     const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
     const preZ = new Map(), polished = new Map(), gz = new Map(); let rank = null, jnGuess = null, DRAFT = false;
-    const rankSeeds = (genBoth, genBoth0) => { const pool = Math.max(nSeeds, brief.seedPool ?? 16), ids = [...Array(pool).keys()];
+    const rankSeeds = (genBoth, genBoth0) => { const pool = Math.max(nSeeds, brief.seedPool ?? (/^step/.test(s.type) ? STEP_POOL : 16)), ids = [...Array(pool).keys()];
       if (pin || s.seed != null || o.dry || brief.match === false || (!prev && !secs[si + 1])) return ids;
       // DRAFTS FOR THE POOL (2026-12-06: spider / ufo / robot pools took 600-710 s): the pool is ranked on where each seed's
       // planned presses come in and go out, which sectiongen's finishing passes (orb clicks, free-click tightening, slide
@@ -944,7 +948,9 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     if (!best) { PGs("section", si, { state: "failed", note: "no seed generated" }); throw new Error(`s${s.i}: no ${s.type} for ${s.mode}`); }
     // THE TIMING KNOB on the chosen seed only (sectiongen tuneWindows: each tap's window to the tier's target, the edge
     // that bounds it nudged off the grid; ~5-25 s a piece, so not on every seed tried), checked again; kept if it still solves
-    if (best.c.ok && o.window !== false && !o.dry) { const z2 = JSON.parse(JSON.stringify(best.z)), log = console.log, tgt = typeof o.window === "number" ? o.window : SG.WINDOW_MS[best.tier || tier] ?? 250;
+    // not on click-by-click pieces (2026-12-13, the 5-floor tower timing run: 253 s of floor 2's 1151): stepgen places every
+    // click with the tier's window already (its tight / free-click checks), so the knob only re-did it; brief.stepKnob: true = on
+    if (best.c.ok && o.window !== false && !o.dry && !(/^step/.test(s.type) && brief.stepKnob !== true)) { const z2 = JSON.parse(JSON.stringify(best.z)), log = console.log, tgt = typeof o.window === "number" ? o.window : SG.WINDOW_MS[best.tier || tier] ?? 250;
       // the knob's result kept like a check (MEMO: in the run and on disk), so an align pass or a rebuild that ends on the
       // same seed does not tune it again (~20-50 s a section, PERF.md 2026-11-30)
       // knob2: results kept on disk from before the knob moved only hazards (PR 374) still carried block nudges -- 6 off-grid blocks came back from the cache
