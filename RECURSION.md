@@ -126,6 +126,11 @@ v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades ou
 patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
 monster, fxvs station matching (stations lack `sim`).
 
+## Lab v13m (12-13)
+
+- No events (his: "remove the event in the last dream and that spooky in the start"): no dark flash + shake at 4 s, no gem +
+  burst + shake at 34 s (`--events on` brings them back). His verdict on v13k: "the mechanisms are solid". Next: the story.
+
 ## Lab v13l (12-13)
 
 - Jump OUT over the spikes too (his note: "we like jump down"): the dream you jump out of runs on through the jump and

@@ -30,6 +30,7 @@ const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, ".."), OUT = path.resolve(ROOT, (process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : "levels/lab/gdlm_dream_lab.gdlvl")), NAME = "GDLM dream lab";
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
 const SONG = +arg("song", 644761);
+const EVENTS = arg("events", "off") === "on";   // v13m (his 12-13: "remove the event in the last dream and that spooky in the start"): no start flash / shake, no gem + burst
 const S = +arg("s", 0.68), Z = +arg("zoom", 0.6), FZ = +arg("fz", 0), SEED = +arg("seed", 1);
 const D = 3;                                               // dreams deep
 const V1 = 311.58, SL = 4.5, TPS = 240;                    // 1x speed; the slide (s); ticks a second
@@ -269,7 +270,7 @@ function build() {
       if (p[128] || p[129]) { q2[128] = r2((+p[128] || 1) * s * sc); q2[129] = r2((+p[129] || 1) * s * sc); delete q2[32]; }
       em.push(o(id, wx(pu), wy(pv), q2)); }
     else if (!q.gem) em.push(o(q.id, wx(u), wy(v), base));
-    else { const gsg = groups + "." + G.gem;
+    else if (EVENTS) { const gsg = groups + "." + G.gem;
       em.push(o(497, wx(u), wy(v), { 32: r2(2.6 * s), 21: String(CH.glow), 57: gsg, 24: "3", 25: "300" }));
       em.push(o(211, wx(u), wy(v), { 32: r2(1.0 * s), 6: "45", 21: String(CH.gem), 57: gsg, 24: "3", 25: "301" }));
       em.push(o(211, wx(u), wy(v), { 32: r2(0.45 * s), 6: "45", 21: "1011", 57: gsg, 24: "3", 25: "302" })); }
@@ -285,7 +286,7 @@ function build() {
   const gspot = k => mapK(k, BACK - 110, 15 - CAMB + 60);
   if (CHASER) for (let k = 0; k <= D; k++) objs.push(...dark(k, wx, wy));
   const [bu, bv] = mapK(D, BACK, GY + 45 - CAMB), BURST = 10;
-  for (let i = 0; i < BURST; i++) objs.push(o(211, wx(bu), wy(bv), { 32: r2(0.3), 6: String(i * 36), 21: String(CH.burst), 57: [G.frame, G.burst, G.burst + 10 + i].join("."), 24: "3", 25: "310" }));
+  if (EVENTS) for (let i = 0; i < BURST; i++) objs.push(o(211, wx(bu), wy(bv), { 32: r2(0.3), 6: String(i * 36), 21: String(CH.burst), 57: [G.frame, G.burst, G.burst + 10 + i].join("."), 24: "3", 25: "310" }));
 
   // triggers. Load (x < 0: GD fires those at load, never ones on the start line): zoom, camera, colours, hidden things
   let ty = 0; const Y = () => 660 + 30 * (ty++ % 60);
@@ -352,8 +353,8 @@ function build() {
   const bob = (k, x0, x1) => { const a = 14 * Math.pow(S, k); for (let x = x0; x < x1 - 0.5 * V1; x += 1.2 * V1) { move(x, G.ghost(k), a, 0, 0.6, 2); move(x + 0.6 * V1, G.ghost(k), -0.6 * a, 0, 0.6, 2); } };   // v12: it breathes and gains a little each time
   // the event: a dark flash, a shake, the ghost drifts in from the left
   { const xr = REVEAL * V1;
-    trig.push(o(1006, xr, Y(), { 51: "1000", 7: "40", 8: "0", 9: "60", 45: "0.05", 46: "0.15", 47: "0.8" }));
-    trig.push(o(1520, xr, Y(), { 75: "2", 84: "0.05", 10: "0.6" }));
+    if (EVENTS) { trig.push(o(1006, xr, Y(), { 51: "1000", 7: "40", 8: "0", 9: "60", 45: "0.05", 46: "0.15", 47: "0.8" }));
+    trig.push(o(1520, xr, Y(), { 75: "2", 84: "0.05", 10: "0.6" })); }
     move(X0, G.ghost(0), -260, 0, 0); alpha(xr, G.ghost(0), 1, 0.4); move(xr, G.ghost(0), 260, 0, 1.4, 2);
     bob(0, xr + 1.5 * V1, lin[0].xp); }
   OPEN.forEach((t, i) => { const k = i + 1, x = t * V1;
@@ -409,12 +410,12 @@ function build() {
     bob(d + 1, xl + 1.5 * V1, d + 1 < D ? lin[d + 1].xp : (CLIMAX * V1));
   });
   { const xc = (CLIMAX + 0.2) * V1;
-    alpha(xc, G.gem, 0, 0.25);
+    if (EVENTS) { alpha(xc, G.gem, 0, 0.25);
     // v10: no white pulse on the background channel: in GD it lit only GD's own background round the still sky plate (v9 probe, 34 s)
     trig.push(o(1520, xc, Y(), { 75: "1.5", 84: "0.05", 10: "0.5" }));
     alpha(xc, G.burst, 1, 0); const rr = 70 * Math.pow(S, D);
     for (let i = 0; i < BURST; i++) { const an = 2 * Math.PI * i / BURST; move(xc, G.burst + 10 + i, Math.cos(an) * rr, Math.sin(an) * rr, 0.7, 2); }
-    alpha(xc + 0.5 * V1, G.burst, 0, 0.5);
+    alpha(xc + 0.5 * V1, G.burst, 0, 0.5); }
     alpha(xc + 0.1 * V1, G.ghost(D), 0, 0.6); move(xc + 0.1 * V1, G.ghost(D), -40 * Math.pow(S, D), 30 * Math.pow(S, D), 0.6, 2);
         layers(xc + 0.6 * V1, D, D, 0.8); }
   // the jumps out (v11): from where you play, YOUR press off the ledge drops you straight down into the dream around, which goes
