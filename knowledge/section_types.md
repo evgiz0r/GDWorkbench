@@ -982,6 +982,14 @@ every portal taken, 1 life + 4 door checkpoints. OPEN: 84,663 objects (deco +62.
 editor cap, the deco must be thinned before GD; floor 5 kept a sparse try (budget ran out); clickdensity GAPs 1.6-3.0 s and a
 2.1 s join into floor 5's ship; escape.js 2 ways out at 31.3 s; 6 extra-press deaths in floor 3-4 run-ins / run-outs.
 Layout page `link:tower111` (THE layout player, gameplay only: 12.4k objects).
+**GDLM 111 v3, rebuilt on the generators of 2026-12-13** (Evgeni: "can we make 5 floors again, according to the currecnt difficulty"):
+cold 38 min (PERF.md "The 5-floor tower, cold, in 38 min"), clears in the sim (189.2 s, 375 presses), 2 lazy ship slides left,
+54.9k objects (detail level 10, over the 40k mark: he allows it if it is smooth). A tower floor is ONE speed (the door is timed on
+the song part): its brief turns off click-by-click's tier speed (`stepSpeed: false`, 2x from harder ran floor 2 into its wall 2.9 s
+early) and the smooth ship / swing speed gates (`speedGates: false`, 3x ran floor 1 into its wall 4 s early), and the tower drops a
+piece's own zoom pair (1913 / 1916: it owns zoom 0.7). g159; open: a per-floor speed with the room width from it. The smooth ship
+comes out Demon in the floors (g158). `TG_FAILDUMP=f.gdlvl` writes a failed floor's layout; the fail line names the death spot.
+
 **GDLM 111 skips (2026-12-08, his mark "23.46 s ... Full sip. Dont do full relayout ... fully block top bot with structures"):**
 8 lazy slides (`node tools/slides.js levels/gdlm_111_tower_5.gdlvl --route levels/gdlm_111_tower_5.planned.json`): the towerlab seal
 step dropped every flying band edge when ONE killed the route, and never ran slides.js. General fix, uncommitted work finished
