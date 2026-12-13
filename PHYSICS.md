@@ -605,6 +605,22 @@ Re-solved with dual (2026-11-24, physics 1d59689, `difficulty_solve --resume`, c
   in Stereo Madness (358-386: 14-18 presses a second), Back On Track (459-510) and Polargeist (342-378: gaps 25-46 ms)
   clear only with inhuman input: the known ship-height mismatches (physics leads, not route bugs).
 
+**Flying duals start with an alignment landing (Evgeni 2026-12-13).** "Almost everywhere after the dual there is some
+landing/release for alignment, otherwise duals are impossible to do pretty much normally." The dual portal spawns player 2 as a
+copy of player 1 with gravity flipped, so the two are mirrored only when the copy happens at the band's middle; and in a level
+without "Fix Gravity Bug" (every main) a flipped ship pulls differently from an upright one (the falling-bug threshold above),
+so mirrored ships drift apart even on the same presses: Hexagon Force's 2x dual ship (blocks 426-502) enters mirrored to 0.1
+units and drifts to 22 (median) / 122 (max) on its saved route, which never puts both on the floor and roof together; held
+ships there pull 0.108 a tick upright and 0.086 flipped. Releasing (or landing) until both sit on the band's floor and roof
+lines them up again. `tools/dualalign.js <level> [--from --to --svg]` measures a route's mirror error, how often both sit
+on the edges and how symmetric the stretch is; the mains' flying duals on their routes (2026-12-13): Hexagon Force 426-502
+ship never aligned (median 22), 639 ufo never (8), 682-709 ship never (1: stays mirrored), 944-994 ship both on the edges
+after 1.03 s (2), Blast Processing 512 wave never (43), Deadlocked 858-910 wave never (4). The solver keys both players and
+does not steer toward the mirror (GDLM_DUALALIGN keeps 20% of a CUT front for aligned states; Hexagon Force's dual ship never
+cut, peak front 3127, and took 81 s of a 134 s sweep); `GDLM_DUALMIRROR=N` (experiment, off) ranks a flying dual's front
+by mirror error first. Our generators: GEN.dual's flying pieces start on the floor and roof (no press for ~10 columns) and
+`dualReset` adds a settle lane mid-way in 40+ column pieces (tools/sectiongen.js).
+
 ## Rotated gameplay (id 2900): IN the sim (2026-11-25, first version)
 
 Only Dash (lv22) of the 22 main levels uses it: 20 triggers from block ~71 (before this, Dash stopped at block 75). The
@@ -2029,3 +2045,15 @@ all 4 die, 3 of them further on, each a new rule (the sim then ends where GD did
   Fingerdash run; at 16620 the sim's later teleport meets a wall). Not in the sim: tools/probe.js play sends each press that
   teleports a grounded spider a tick later (`GDLM_SPIDERPLAY=0` = as planned).
 - Open: Fingerdash 19634, an upside-down cube jumping past a flipped slope's side is moved 6.1 down in one tick in GD.
+
+**Seventh GD replay (2026-12-13).** Deadlocked and Fingerdash re-solved on the sixth's rules: Deadlocked died 3595 (earlier than
+the sixth's 6832: a new route), Fingerdash 17253 (sixth: 19735). Rules:
+- The wave's head-on test with a slope reads the slope's own steepness (rise and direction), not two samples a unit apart:
+  within a unit of a 45-degree peak's high end the second sample was clamped to the end, the slope read as 0.3 and the
+  wave glided over the peak where GD kills it (Deadlocked 3595, 0.3 before the top; `GDLM_WAVESURF=old`). The log is now
+  exact to GD's death tick.
+- The mini wave meets a turned portal with a square of half 3 at 63.4 degrees: Deadlocked's cube + normal-size portal at
+  53 degrees, taken at log tick 848, fits half 2.95-5.35 turned (earlier half 2.85 missed it by a tick).
+- Sending spider-teleport presses a tick later (sixth replay) killed Fingerdash at 17253: the route's last teleport there
+  needs GD's early one. Playback sends every press as planned again (`GDLM_SPIDERPLAY=1` = the shift). Open: the sim should
+  teleport the spider on the tick GD does (a look-ahead at the next tick's press), so routes are planned with GD's timing.

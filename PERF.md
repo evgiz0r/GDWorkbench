@@ -797,3 +797,27 @@ glow; thin.js's cull of never-seen deco on every build, not only the tower.
 
 The viewer's ghost camera (no saved route, `shoot.js` on a big level) follows the level's objects, so a before / after render
 without a route can differ by a few pixels of camera; compare with fixed views (`--frames`) instead.
+
+## Click-by-click sections in builds (2026-12-12, thread "Speed up generators and check sync")
+
+Since click by click is the default for cube / ball / robot / spider (CLAUDE.md), a stepgen piece is the build's main cost:
+stepcube ~10-25 s a 95-column piece, steprobot ~15-26 s, stepball / stepspider ~1.5-5 s. A stepcube piece ran ~4300 replays
+(~220 ticks each; physics step 46%, GC 18%), a quarter of them the same map + presses again; steprobot's time is mostly the v2
+price (lib/difficulty.js, 57%). Test build (36 s of song 720737, sections cube / ball / robot, Hard, cloud, --jobs 4, cold):
+
+| | before | after |
+|---|---|---|
+| whole run | 29.9 min | 18.1 min |
+| first build | 1075 s | 985 s |
+| knob build | 721 s | 99 s |
+| s0 stepcube / s1 stepball / s2 steprobot (all builds) | 289 / 195 / 1189 s | 109 / 91 / 486 s |
+
+What changed (each gives the same pieces, checked by hashing stepcube / ball / robot / spider seeds 500-501 with it off):
+- **stepgen replay memo** (`GDLM_RUNMEMO=0` = off): the last 400 replays kept by map + presses; stepcube -20%.
+- **sparse resume paths** in lib/planreplay.js resumeRun (`GDLM_SPARSE=0` = off): a kept run stores every 8th state, not every
+  tick (less copying and GC).
+- **the knob build keeps the picks** (`GDLM_KNOBPIN=0` = off): pinned to the kept build's seeds instead of ranking each 16-seed
+  pool again; a pin that no longer clears on the kept leads sends the knob build back to the full search.
+- **no draft pool for step types**: a stepgen draft costs as much as the piece, so drafts made every checked seed twice.
+Next: steprobot's price (measure + sectiongen's free tightening run v2 per placed click); the first build's pool (16 pieces a
+section) is still ~2/3 of the run.
