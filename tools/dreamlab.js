@@ -70,7 +70,7 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 16
 // the real run (collision only, invisible): an easy low cube run in every stretch, and at every jump between dreams a ledge
 // (a step, then 2 blocks high) over a spike pit -- the player's own press off its end is the jump into (or out of) a dream
 const LEDGES = IN.map((t, d) => ({ t, from: d, to: d + 1 })).concat(OUTP.map((t, i) => ({ t, from: D - i, to: D - i - 1 })));
-const AIR = 0.52, CALM = 1.8, SLIDE_OUT = 3.0, CAMSIGN = +arg("camsign", -1);   // v13: the slow drift left before each jump out (s)                            // v12: CALM s with no hazard after each landing, the camera settles first
+const AIR = 0.52, CALM = 1.8, SLIDE_OUT = 4.5, CAMSIGN = +arg("camsign", -1);   // v13: the slow drift left before each jump out (s)                            // v12: CALM s with no hazard after each landing, the camera settles first
                                           // the leap off a ledge, planned (the route's own air time is used)
 function stretches() {
   const L = OUTP.map(t => t + AIR);
@@ -200,12 +200,12 @@ function build() {
   const lg = k => (k ? "." + G.layer(k) : "");
   // v11.3: GD culls an object by its centre, so one huge bar (dream 0's ground, LEN wide) was never drawn in GD (v11.2 probe:
   // the day cube ran on bare sky). By design every bar is cut into pieces at most BARW wide, so each piece is drawn near it.
-  const BARW = 300;
+  const BARW = +arg("barw", 60);   // v13b: GD culls an object by its centre, so a 300-wide piece popped in and out at the screen's left edge (his "flickering on the left bottom and top"): small pieces
   const bar1 = (x0, y0, x1, y1, ch, groups, z, layer) => o(211, (x0 + x1) / 2, (y0 + y1) / 2, Object.assign({ 128: r2((x1 - x0) / 30), 129: r2((y1 - y0) / 30), 21: String(ch), 24: layer, 25: String(z) }, groups ? { 57: groups } : {}));
-  const bar = (x0, y0, x1, y1, ch, groups, z, layer = "-3") => { const n = Math.ceil((x1 - x0) / BARW), w = (x1 - x0) / n, out = [];
+  let BARW_ = BARW; const bar = (x0, y0, x1, y1, ch, groups, z, layer = "-3") => { const n = Math.ceil((x1 - x0) / BARW_), w = (x1 - x0) / n, out = [];
     for (let i = 0; i < n; i++) out.push(bar1(x0 + i * w - (i ? 1 : 0), y0, x0 + (i + 1) * w, y1, ch, groups, z, layer)); return out; };
   objs.push(...bar(-300, CAMB - 600, LEN + 900, GY, CH.gnd(0), "", 1));         // dream 0's ground, the whole level
-  objs.push(...bar(camL0 - 2 * W, CAMB - H, camL0 + 3 * W, CAMB + 3 * H, 1000, String(G.frame), -100, "-5"));   // a still sky over GD's scrolling background
+  { const bw = BARW; BARW_ = 300; objs.push(...bar(camL0 - 2 * W, CAMB - H, camL0 + 3 * W, CAMB + 3 * H, 1000, String(G.frame), -100, "-5")); BARW_ = bw; }   // a still sky over GD's scrolling background
   const RP = rng(SEED + 3), PF = puffs(0, 0, W, H, RP);
   for (let k = 1; k <= D; k++) {                           // window k: plate, ground, cloud border
     const s = Math.pow(S, k), [x0, y0] = mapK(k, 0, 0), [x1, y1] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = G.frame + lg(k) + "." + G.win(k);
@@ -404,7 +404,8 @@ function build() {
     const d = L.from, target = SPOT[d - 1].slice();
     // v13 (his: "move the window slowly to the left, and then jump properly to the next, without the jump back"): before your
     // press the whole dream (window, play, you) drifts left until the spot in the dream around is one plain jump ahead
-    { const dxJ = AIR * V1, ds = Math.pow(S, d - 1) - Math.pow(S, d), dl = dxJ + (PR - BACK) * ds, x0s = L.xp - (SLIDE_OUT + 0.5) * V1;
+    { const dxJ = AIR * V1, ds = Math.pow(S, d - 1) - Math.pow(S, d), dl = Math.min(dxJ + (PR - BACK) * ds, PR * ds - 0.05 * W * Math.pow(S, d - 1)),   // v13b (his: "the window shouldnt get out of the previous dream window"): capped inside it
+         x0s = L.xp - (SLIDE_OUT + 0.5) * V1;
       for (let j = 0; j < 8; j++) { move(x0s + j * SLIDE_OUT / 8 * V1, G.layer(d), -dl * (smooth((j + 1) / 8) - smooth(j / 8)), 0, SLIDE_OUT / 8);
         cam(x0s + j * SLIDE_OUT / 8 * V1, camAt(PR, FK(d)), FK(d), SLIDE_OUT / 8, 0, CAMSIGN * dl * smooth((j + 1) / 8)); }
       camSh = CAMSIGN * dl;
