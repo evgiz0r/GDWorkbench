@@ -210,7 +210,7 @@ const SCENES = {
       { row: "trees", d: 0.15, base: 0, tint: [12, 10, 22], o: { kind: "pine", size: 230, gap: 0.5 }, mod: 0.4 },
     ] },
   city: { note: "night: a moon, three skyline depths with lit windows, haze between",
-    pal: { top: [6, 10, 30], hor: [60, 70, 130], glow: [170, 190, 255], lit: [255, 220, 140] },
+    pal: { top: [22, 30, 70], hor: [60, 70, 130], glow: [170, 190, 255], lit: [255, 220, 140] },
     layers: [
       { row: "orb", d: 1, base: 300, tint: [230, 235, 255], o: { at: 420, size: 50, moon: true }, mod: 0.98 },
       { row: "city", d: 0.9, base: 40, tint: [70, 80, 140], o: { size: 200, winShare: 0.12 }, mod: 0.9 },
@@ -218,7 +218,7 @@ const SCENES = {
       { row: "city", d: 0.3, base: 10, tint: [14, 16, 40], o: { size: 150, winShare: 0.35 }, mod: 0.55 },
     ] },
   hell: { note: "hell: a blood sun, burnt city, black dead trees in red haze",
-    pal: { top: [20, 2, 4], hor: [200, 50, 20], glow: [255, 110, 40], lit: [255, 140, 50] },
+    pal: { top: [62, 10, 14], hor: [200, 50, 20], glow: [255, 110, 40], lit: [255, 140, 50] },
     layers: [
       { row: "orb", d: 1, base: 200, tint: [255, 120, 60], o: { at: 560, size: 80 }, mod: 0.98 },
       { row: "mountains", d: 0.9, base: 40, tint: [120, 30, 30], o: { h: 240, snow: false }, mod: 0.9 },
@@ -259,7 +259,11 @@ function toObjects(pieces, o) {
   for (const p of pieces) {
     const ch = p.ch === "lit" ? o.lit : p.ch === "glow" ? o.glow : null;
     if (p.k === "disk") put(497, p.x, p.y, p.w / 50, p.h / 50, 0, false, p, ch);
-    else if (p.k === "rect") put(211, p.x, p.y, p.w / 30, p.h / 30, p.rot || 0, false, p, ch);
+    else if (p.k === "rect") {   // wide flat rects in pieces of <= MAXW: GD culls an object by its centre, so a strip wider
+      // than the view vanished whole once its centre left the screen (Evgeni on the lab in GD: "something is flashing")
+      const n = Math.abs(p.rot || 0) < 1 ? Math.max(1, Math.ceil(p.w / MAXW)) : 1, w = p.w / n;
+      for (let i = 0; i < n; i++) put(211, p.x - p.w / 2 + w * (i + 0.5), p.y, (w + (n > 1 ? 2 : 0)) / 30, p.h / 30, p.rot || 0, false, p, ch);
+    }
     else if (p.k === "rt") {   // 693 unturned: right angle bottom-right; flipX -> bottom-left; turned 180 -> top-left
       const c = p.corner, fx = c === "bl" || c === "tr", rot = c === "tl" || c === "tr" ? 180 : 0;
       put(693, p.x, p.y, p.w / 30, p.h / 30, rot, fx, p, ch);
@@ -285,7 +289,8 @@ function toObjects(pieces, o) {
 }
 
 // wide see-through gradients tile edge to edge, never overlapping (an overlap doubles the alpha: a light strip)
-function tiles(a, b, max = 1800) { const n = Math.max(1, Math.ceil((b - a) / max)), w = (b - a) / n; return Array.from({ length: n }, (_, i) => [a + i * w, a + (i + 1) * w]); }
+const MAXW = 150;   // widest piece we draw (tools/objopt.js merges squares up to the same 150: GD culls by centre)
+function tiles(a, b, max = MAXW) { const n = Math.max(1, Math.ceil((b - a) / max)), w = (b - a) / n; return Array.from({ length: n }, (_, i) => [a + i * w, a + (i + 1) * w]); }
 
 // A whole scene over the level stretch [x0, x1]: every layer laid out over the span it really scrolls (mod), one group per
 // layer locked to the player's x from xLock (default x0 - 2 screens; never before ~250: tools/earlylock.js), a fog band at the
@@ -304,6 +309,13 @@ function scene(name, x0, x1, o = {}) {
   const gSky = g0; groups.push(gSky); channels[ch0 + 9] = { rgb: S.pal.hor };
   { const a = x0 - 0.98 * (x0 - xLock) - W, b = x1 - 0.98 * (x1 - xLock) + W;
     for (const [u, v] of tiles(a, b)) objects.push(K.obj(1293, (u + v) / 2, dy + 160, { ch: ch0 + 9, z: "B5", zo: -3999, sx: (v - u) / 15, sy: 340 / 30, groups: [gSky] }));
+    // FULLY OUR OWN (Evgeni 2026-12-13: "i dont like the default pixelated stuff in the background ... we should do full our
+    // own"): opaque tiles of the sky's own colours over the whole view height, so GD's background texture never shows; the
+    // horizon colour below the gradient, the top colour behind and above it. Tiles of MAXW x MAXW (culled by centre).
+    if (o.cover !== false) { channels[ch0 + 10] = { rgb: S.pal.top };
+      for (const [u, v] of tiles(a, b)) for (let y = -400; y < 1000; y += MAXW) {
+        const yc = dy + y + MAXW / 2, below = yc < dy - 10;
+        objects.push(K.obj(211, (u + v) / 2, yc, { ch: below ? ch0 + 9 : ch0 + 10, z: "B5", zo: -4000, sx: (v - u + 2) / 30, sy: (MAXW + 2) / 30, groups: [gSky] })); } }
     if (o.mods !== false) objects.push(T.lockPlayer(xLock, gSky, Math.max(1, (x1 - xLock) / 311 + 2), { modX: 0.98 })); }
   S.layers.forEach((Lr, i) => {
     const ch = ch0 + 3 + i, g = g0 + 1 + i, mod = o.mods === false ? 0 : Lr.mod, z = Lr.z || Z[Math.min(Z.length - 1, Math.round((1 - Lr.d) * 6))];
