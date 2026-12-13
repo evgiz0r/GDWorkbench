@@ -821,3 +821,26 @@ What changed (each gives the same pieces, checked by hashing stepcube / ball / r
 - **no draft pool for step types**: a stepgen draft costs as much as the piece, so drafts made every checked seed twice.
 Next: steprobot's price (measure + sectiongen's free tightening run v2 per placed click); the first build's pool (16 pieces a
 section) is still ~2/3 of the run.
+
+## Flying duals: the mirror-first front (2026-12-13, GDLM_DUALMIRROR)
+
+Evgeni (2026-12-13, Hexagon Force's dual ship at 2x, blocks 426-502, 81 s of a 134 s sweep): "almost everywhere after the dual
+there is some landing/release for alignment, otherwise duals are impossible". The solver keys both players, and nothing kept the
+two flyers mirrored (in the mains a flipped ship pulls 0.086 a tick held where an upright one pulls 0.108, so they drift; PHYSICS.md
+"Dual"). `GDLM_DUALMIRROR=N` cuts a flying dual's front to the N most mirror-aligned states (alignErr in 5-unit steps, then the
+usual rank). Whole-level coarse sweeps (`tools/sweepgrain.js official:N --every coarse --json --keep`, PC, other jobs running),
+the mirror error from `tools/dualalign.js --route` (position, median / max, units):
+
+| level, stretch | off | N = 500 | N = 200 |
+|---|---|---|---|
+| Hexagon Force, whole sweep | 335 s, clears, 175 presses | **85.6 s**, clears, 182 presses | fails |
+| HF dual ship 2x 426-502 | 116.6 s, peak 6000, mirror 10.2 / 73.7 | 11.2 s, mirror 1.4 / 18.5 | |
+| HF dual ship 2x 682-708 | 33.0 s, peak 6000, mirror 7.5 / 86.3 | 4.8 s, mirror 2.6 / 28.7 | |
+| HF dual ship 1x 943-994 | 118.5 s, peak 6000, mirror 7.5 / 62.3 | 10.1 s, mirror 2.7 / 40.6 | |
+| Deadlocked, whole sweep | 258.7 s, 217 presses | 259.4 s | 260.1 s |
+| DL dual wave 3x 858-910 | 8.5 s, peak 1551, mirror 0 / 1.1 | 6.5 s | 3.6 s |
+
+Hexagon Force's three dual ships go from 268 s to 26 s and the whole sweep 3.9x faster, with routes that stay near the
+mirror; N = 200 is too few (the sweep fails). Deadlocked's dual wave was already mirrored (waves do not drift), so nothing to
+win there. Still off by default: next, the other levels with flying duals (Blast Processing's wave, our dual sections and the
+gauntlet / rated ladders' failures in duals) before it becomes the default.
