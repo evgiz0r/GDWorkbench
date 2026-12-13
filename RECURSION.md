@@ -126,6 +126,11 @@ v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades ou
 patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
 monster, fxvs station matching (stations lack `sim`).
 
+## Lab v13l (12-13)
+
+- Jump OUT over the spikes too (his note: "we like jump down"): the dream you jump out of runs on through the jump and
+  freezes as you land, so its two spikes pass under you; both avatars draw the bigger dream's arc.
+
 ## Lab v13k (12-13)
 
 - Closing dreams go BY COLOUR: every channel of a closing dream fades to the plate of the deepest dream still open, then

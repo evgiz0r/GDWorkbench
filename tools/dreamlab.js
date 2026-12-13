@@ -181,7 +181,7 @@ function build() {
   const play = gameplay(), R0 = leapsOf(play), LP = R0.leaps, xAt = LP[0].xAt;
   const lin = LP.slice(0, D), lout = LP.slice(D);
   // per dream: frozen spans (real x), the view's pan delta(x) and the avatar's lead alpha(x), in dream units
-  const frozen = k => (k < D ? [[lin[k].xp, lout[D - 1 - k].xl]] : []).concat(k > 0 ? [[lout[D - k].xp, lout[D - k].xl + 1.5 * V1]] : []);
+  const frozen = k => (k < D ? [[lin[k].xp, lout[D - 1 - k].xl]] : []).concat(k > 0 ? [[lout[D - k].xl, lout[D - k].xl + 1.5 * V1]] : []);   // v13l: the dream you jump OUT of runs on through the jump (its spikes pass under you), it freezes as you land
   const eOf = (k, x) => frozen(k).reduce((e, [p, q]) => e + Math.min(Math.max(x - p, 0), q - p), 0);
   const ALPHA = A_OUT * W - BACK, PANS = [], panSteps = 8;
   const alphaOf = () => 0;                                 // v11: the avatar never leads its dream
@@ -380,7 +380,7 @@ function build() {
     avPos[k1] = [avPos[k1][0] + panAt(k1), avPos[k1][1]];       // positions as drawn now (pans included) for this leap
     const back = [panAt(k0), panAt(k1)];
     const want = (i, k) => { const u = i / STEPS, t = L.tp + Math.round(n * u), h = L.h(t);
-      return [P0[0] + (target[0] - P0[0]) * u, P0[1] + (target[1] - P0[1]) * u + (k === k1 ? (s0 - s1) * h : 0)]; };
+      return [P0[0] + (target[0] - P0[0]) * u, P0[1] + (target[1] - P0[1]) * u + (Math.max(s0, s1) - Math.pow(S, k)) * h]; };   // v13l (his: on the way out "we like jump down"): both avatars draw the BIGGER dream's arc, so a jump out rises over the spikes too
     const x0 = L.xp;
     { const w0 = want(0, k1); avMove(x0 - 1, k1, w0[0] - avPos[k1][0], w0[1] - avPos[k1][1], 0); }
     for (let i = 0; i < STEPS; i++) {
