@@ -1334,7 +1334,22 @@ Branch claude/solve6; every change behind a switch, on by default (PHYSICS.md "R
 
 Re-solved (`demonladder.js --only ... --cap 10 --out local/demons/run11`, low priority; before = the newest row of 12-12 / 13):
 
-RESOLVE_TABLE
+| level | why re-solved | before | after |
+|---|---|---|---|
+| Water #4 (80044470) | the fixed start | dies 0.2% (spike) | dies 1.4% (slope) |
+| Forest #5 (106517747) | keyframes | capped 1.9% | capped 2.6% |
+| Cyborg #5 (108627188) | keyframes | dies 4.3% (spike) | dies 4.3% (spike) |
+| NCS I #2 (110774313) | keyframes | capped 9.6% | capped 23.1% |
+| Treasure #3 (116662608) | keyframes | dies 22.7% (spike) | dies 22.7% (spike) |
+| Spider #1 (131860273) | keyframes | dies 15.8% (block) | dies 15.8% (block) |
+| abyssal shrine (152879694) | keyframes | dies 3.8% (skipped a portal) | dies 15.8% (skipped a portal) |
+| lost in a dream (146197533) | keyframes | dies 21.6% (skipped a portal) | dies 49.6% (block) |
+| TurnOmori (151247337) | advanced follow | capped 13.2% (12-12) | dies 11.3% (block) |
+
+TurnOmori's drop is NOT Run 11: solved again with all five switches off it stops at the same block 96.9 (its 12-12 checkpoint
+no longer replays on today's main physics; its only non-snap 3016 targets group 16, which holds no object). The eight
+NCS / Gauntlet 53 / 54 / Astro III levels with keyframes that were capped with no % were not re-run (a 10 min cap shows
+nothing there); the running full ladder reaches the gauntlet ones on its own code.
 
 **Open, for the next thread:** keyframe rotation / scale keys (522 / 523 / 546), close loop 376 and spawn on a key are not
 modelled; the time mod 520 is read as a duration factor (a guess); mode 2's steer sign is a guess (decompile lost it). A lab
