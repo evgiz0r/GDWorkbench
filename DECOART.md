@@ -993,6 +993,98 @@ pipeline now (the minimal-spikes thread folded in).
 - Open: a dense pattern inside walls (no empty structure faces; the object budget flattens insides at detail level 8),
   deco in front of the play only now and then at the edges (tools/overplayer.js is the guard), a moving pattern in the
   theme colour (from the minimal thread), checks for a missing rim and for walls on built levels.
+## Background art kit: trees, clouds, cities, hills in layers (2026-12-13)
+
+Evgeni (2026-12-13): "how do people do real art in the background, like good looking trees, clouds, cities, layers". How GD
+creators do it, and our kit for it, `tools/bgart.js`:
+- **A picture from a few primitives**: disks (497) for canopies, clouds, hills, moons; squares (211) for trunks, buildings,
+  windows; right triangles (693) for pines, roofs, mountains (an isosceles peak = two halves + a thin seam bar under the seam);
+  vertical gradients (1293) for sky, haze and glow. Each element is a few dozen pieces at most: round tree 16, pine 13, poplar
+  4, dead tree 15, bush 4, cloud 14, building 10 (roofs flat / gable / dome / spire / stepped / antenna, lit windows), sun /
+  moon with a soft glow.
+- **One colour per depth layer, three tones**: every layer is ONE channel; shade / base / light are additive HSV value shifts
+  on it, so a whole layer recolours with one 899. Aerial perspective: a layer's colour is pulled toward the horizon colour by
+  its depth (d^2 x 0.8, at most 0.85): far = pale and low contrast, near = saturated and darker. A shared "lit" channel
+  (snow, windows, crescents), a blending "glow" channel and a fog channel.
+- **Rows build layers**: hills (sunk disks + a lit crescent, small trees on top), mountains (jagged ridge, shaded right face,
+  snow caps), trees (a mix of kinds, bushes, a ground strip), city (skyline of buildings), clouds, orb (sun / moon). A haze
+  band (1293 in the horizon colour) sits at the foot of every layer d >= 0.5, so layers separate.
+- **Parallax**: each layer is a group locked to the player's x with its own mod (far 0.94-0.98, near 0.5); content is laid
+  out over the span that layer scrolls past, so it never runs out (`effects.js T.lockPlayer`, locks after x 250 for the
+  first-attempt camera). Sky gradient tiles go edge to edge (overlapping see-through gradients make light strips).
+- **Scenes** (`node tools/bgart.js list`): meadow (~1150 objects over a 60-block section), forest at dusk (~1600), night city
+  (~750), hell (~480), snow (~1330). `scene(name, x0, x1, {ch0, g0, seed, xLock, fade: [in, out, hideX]})` returns objects,
+  channels, groups; it fades in / out with the section (group alpha), so sections can each have their own scene.
+- **Rules kept**: near layers never reach hazard black (darkest tone luma >= 55, `NEAR_LUMA`; hazcontrast LOOKALIKE / BLEND),
+  so black hazards stay the darkest thing; every big triangle has its seam backed (triseams); no animated group over 1000.
+- **Lab**: `node tools/bgartlab.js [--shots]` -> `levels/lab/gdlm_bgart_lab.gdlvl` (37.8 s auto, 5 stations, 5523 objects,
+  clears with no press; levelbudget: 28 groups, biggest 824, lock work 56k objects x s). Test `node tests/bgart.js`.
+- **Checks changed with it**: triseams counts a thin same-channel bar laid along a triangle's side as its seam backing;
+  hazcontrast reads additive HSV value (`...a1` last flag) as an add, not a multiply, and no longer takes background layers
+  behind a spike for the spike's own parts.
+- **Open**: not seen in GD yet (lab needs his go: do 1293 sky tiles and the additive tones look the same in the game); not
+  wired into structdeco / sectionlook per theme yet (next: a section look's `bgart: "<scene>"`); more elements (rocks,
+  castles, lanterns, bridges, waterfalls); beat-driven light per layer (backgrounds-move rule: slow value fades, no flashes).
+
+### First GD run (laptop, 2026-12-13): flashing, and GD's own background
+
+The lab cleared in GD with the sim matching exactly, and all 5 scenes draw as in the renders, parallax and crossfades included. Evgeni
+saw two problems: "something is flashing from time to time ... on the left bottom/middle" (in several sections), and "i dont like the
+default pixelated stuff in the background. the quality contrast is annoying. we should do full our own".
+- **Flashing = GD culls an object by its centre.** The ground strips were single rects up to 5240 units wide, and the sky and haze
+  gradients were tiles up to 1800 wide. When a strip's centre left the view, the whole strip vanished while its other half was still on
+  screen. Now no rect or gradient is wider than `MAXW` 150 (the same cap tools/objopt.js uses for merged squares). Opaque pieces
+  overlap by 2 units, so no seam line shows. tests/bgart.js fails on anything wider. Disks are still up to ~600 wide (big cloud and
+  hill disks); if a flash remains, they are next.
+- **Fully our own.** Opaque sky tiles (150 x 150, B5, behind the gradient) cover the whole view height: the horizon colour below it and
+  the top colour behind and above it. GD's background texture never shows. The lab also hides GD's ground and middleground
+  (2899 keys 161 / 195, as structdeco's floor does). The night tops were lifted (city 22/30/70, hell 62/10/14) so the sky cover is
+  not hazard black (hazcontrast LOOKALIKE).
+- Run 2 (fixed build): no flashes but one, "a bit after i enter the oak trees": the first scene was hidden at x 1 (a frame late, so
+  shown for a frame) and faded in again at x 408. A scene in view at the start is now never hidden; later ones hide by a load
+  trigger at x -2 (popin.js: 0 FLASH).
+- Run 2 frames: a grid of thin lines over the picture while scenes crossfade (the 2-unit overlaps of the opaque pieces doubled
+  their alpha: overlaps removed, pieces abut), the sun / moon lost their halo (blending glow on B5 drawn under the new sky cover:
+  the orb row is on B4 now), a lighter flat strip at the view's right edge at each station start (open: run 3 checks it), stepped
+  edges on the misty mountains (open).
+- Run 3 (all frames): halos back, no crossfade grid. Found: the sky gradient's last tile culled ~42 units before the right view edge
+  (gradients now 45 wide, `GMAXW`); one-pixel seams sliding along the snow ground (pieces on fractional edges: every piece now on
+  whole units, exactly 150 wide but the last); the trees jumped for one frame at 0.9 s where the meadow's lock engaged at x 250 in
+  view (a lock that would start before 250 is now a load trigger at x -2). Thin edges (lit windows, branch tips) shimmer while
+  layers scroll at fractional speeds: open.
+- Evgeni after run 3: "its not bad. can we make a bit more detailed", "i dont like when my cube is above the trees, we need the deco
+  line to start slightly up", "some kind of structure on the ground to see it fits". So: every scene sits `LIFT` 45 units over the
+  play floor; more detail (grass tufts, rocks, birds, street lamps, snow / embers); the lab has its own 3-row floor and a step
+  structure per station. His open question: more scenes, or better ones + general rules (we proposed: better ones first).
+- Still open from the run: the black shelf blocks of the lab read as a black-to-light fade in GD (block 1's own texture). The lab's
+  station labels were too high to see (moved down).
+- Run 4 (all frames, 60 fps, game = sim): snow seams gone, the 0.9 s jump down to a 1-px edge. Left: a band of other sky along the
+  view's left, right and top edges. Cause: the 1293 sky gradient tiles are culled at the view edges differently from 211, and a
+  150-tall cover row whose centre sat over the view top was dropped (culling by centre works in y too); a fog band at bird height
+  made a pale strip across the top. Fix: **the sky is opaque 211 rows** (10 units, overlapping 1 unit: opaque, so overlap is safe)
+  on one channel, each row its own colour by exact additive HSV from the horizon colour (`SKY_ROW`); cover rows 50 tall
+  (`COVER_ROW`); fog bands only on ground layers (hills / mountains / trees / city). Steps of ~5 RGB show faintly in the dusk sky.
+- Run 5 (all frames): no edge bands, buildings apart from the street, still frames smooth (2-4 RGB steps unseen). Found: in the
+  crossfades the 1-unit row overlaps doubled their alpha (stripes like blinds): rows now abut on whole units, as many as keep each
+  step <= 5 RGB (`SKY_STEP`; forest 42, city 8). Dead-tree branches thinner than ~4 units flickered while scrolling: bars >= 4 wide.
+  ~50 fps with a screenshot every frame (run 4: 60) at 11.2k objects; now 10.6k, true fps to be measured without capture.
+
+### General rules (Evgeni after run 4, 2026-12-13: "lets improve")
+
+His notes: "the buildings are ok, just the connection with the ground is the same color so it looks like 1 thing instead of
+buildings"; "maybe empty a bit more in some than others, we could increase the 3d effect even more and give more details"; the blocks
+"pretty visible", the background "can be maybe softer at some places to make sure doesnt look like the gameplay". As rules:
+- **Every object stands apart from what it stands on**: a building gets a dark plinth, a lit left edge and ledges, and the street is its
+  own darker tone with a lit kerb line; a tree row's ground has a lit edge line. Never draw a thing and its ground in one tone.
+- **Clusters and gaps, not an even fill**: rows take `open` (share 0..1): a slow seeded wave along x where the row places nothing
+  (`openAt`), larger on near layers (0.25-0.4) than far ones; cities keep gaps between some buildings.
+- **Depth by spread**: parallax mods from ~0.93 (far) to ~0.3-0.4 (near); haze `d^1.6 * 0.95` toward the horizon colour; the shading
+  range shrinks with depth (`tk` = 0.9 - 0.65 d, at least 0.35: far layers flat and pale). Nearest layers bigger.
+- **Softer than the play**: no layer keeps its full shading (tk <= 0.9), near layers get a touch of haze (>= 0.08), so the solid
+  black play blocks stay the strongest shapes.
+- **Detail inside shapes, not more shapes**: leaf clumps in canopies, a shaded bough under pine tiers, foothills in ridges, roof tanks,
+  doors. Budget stays per scene (forest ~2350 over 60 blocks, biggest group < 1000).
+
 ## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
 
 GEN.smoothswing (tools/smoothfly.js, knowledge/section_types.md "Smooth swing") builds its walls from 45-degree AND 2:1 slopes

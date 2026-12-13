@@ -31,7 +31,9 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 function check(level) {
   const O = level.objects, C = channels(level.header, O);
   const colOf = o => { const p = o.props || {}, c = +(p[21] || 0); if (!c) return null; const rgb = C.rgb[c]; if (!rgb) return null;
-    const v = String(p[43] || "").split("a"), v2 = v.length >= 3 && v[2] !== "" ? +v[2] : 1, val = isFinite(v2) ? v2 : 1; return rgb.map(q => q * val); };
+    const v = String(p[43] || "").split("a"), v2 = v.length >= 3 && v[2] !== "" ? +v[2] : 1, val = isFinite(v2) ? v2 : 1;
+    if (v[4] === "1") return rgb.map(q => Math.max(0, Math.min(255, q + val * 255)));   // additive value (tools/bgart.js tones)
+    return rgb.map(q => q * val); };
   const size = o => { const p = o.props || {}, s = +(p[32] || 1); return [30 * s * +(p[128] || 1), 30 * s * +(p[129] || 1)]; };
   const kind = id => (OBJ.objInfo(id) || {}).kind;
   const H = O.filter(o => SPK.kindOf(o.id)), solids = O.filter(o => kind(o.id) === "solid");
@@ -43,7 +45,7 @@ function check(level) {
   // a hazard's drawn parts = deco inside its cell; a block's dressing = deco inside its cell, not blending
   const blend = [], bodies = [];
   for (const h of H) { const r = SPK.kindOf(h.id) === "saw" ? 15 * SPK.sizeOf(h) : 15 * SPK.sizeOf(h);
-    const parts = near(gD, 60, h, r).map(colOf).filter(Boolean), own = colOf(h), cols = [own, ...parts].filter(Boolean); if (!cols.length) continue;
+    const parts = near(gD, 60, h, r).filter(o => !BGZ.has(String((o.props || {})[24] || ""))).map(colOf).filter(Boolean), own = colOf(h), cols = [own, ...parts].filter(Boolean); if (!cols.length) continue;
     const body = parts.length ? parts.reduce((a, c) => luma(c) < luma(a) ? c : a) : own;   // the darkest part = the body
     const edge = cols.reduce((a, c) => luma(c) > luma(a) ? c : a); bodies.push(body);
     const bs = near(gS, 60, h, 45); if (!bs.length) continue;
