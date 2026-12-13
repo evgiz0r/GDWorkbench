@@ -253,10 +253,11 @@ function build() {
        L_("city", 0.6, 25, { size: 170, winShare: 0.1, open: 0.12 }), L_("trees", 0.42, 15, { kind: "dead", size: 140, gap: 0.5, rocks: true, open: 0.15 }),
        L_("trees", 0.2, 5, { kind: "dead", size: 190, gap: 0.8, rocks: true, open: 0.2 })],
       [L_("clouds", 0.95, 330, { size: 130, gap: 2 }), L_("mountains", 0.88, 40, { h: 210 }), L_("hills", 0.72, 50, { h: 100, trees: "round", treeSize: 46 }),
-       L_("trees", 0.5, 30, { kind: ["round", "poplar"], size: 110, gap: 0.35, open: 0.12 }),
-       L_("trees", 0.25, 15, { kind: ["round", "round", "poplar"], size: 150, bushes: true, rocks: true, grass: 42, open: 0.15 })],
+       L_("trees", 0.5, 30, { kind: "round", size: 110, gap: 0.35, open: 0.12 }),
+       L_("trees", 0.25, 15, { kind: "round", size: 150, bushes: true, rocks: true, grass: 42, open: 0.15 })],
       [L_("clouds", 0.97, 340, { size: 120, gap: 3 }), L_("mountains", 0.93, 50, { h: 170, snow: false }), L_("city", 0.82, 40, { size: 210, winShare: 0.14, open: 0.02 }),
        L_("city", 0.58, 30, { size: 175, winShare: 0.26, open: 0.05 }), L_("city", 0.32, 10, { size: 160, winShare: 0.38, open: 0.12 })]];
+    // v22b (his: "those bland single color poles ... way lower quality than the rest"): no poplars, round trees only
     const PLANS = SCN.map(Ls => Ls.map(L => [L.row, 0.08 + 0.55 * Math.pow(1 - L.d, 0.8), Object.assign({}, L.o), Math.max(0, L.base - 20)]));
     const SUN = [{ r: 46, at: 0.72 }, { r: 36, at: 0.74 }, { r: 32, at: 0.76 }];
     const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
