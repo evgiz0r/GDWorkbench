@@ -37,7 +37,8 @@ const REVEAL = 4, IN = [10, 18, 26], OPEN = IN.map(t => t - 2.5), CLIMAX = 34, O
 const PAN_IN = 3.0, PAN_OUT = 3.0;                          // the dream's view slides to its edge before a jump out / back after a landing
 const W = 569 / Z, H = 320 / Z, GDB = 0.36 * W, BACK = +arg("back", 0.25) * W, CAMB0 = -90, GY = 0, CAMB = GY + CAMB0;
 const PY = +arg("py", 0.25) * H / (1 - S);                // window 1's bottom at --py of the view
-const PR = BACK, PL = BACK;                                // v11: the nest's fixed point is the avatar's own x: jumps go straight up / down
+const PR = +arg("pr", 0.75) * W, PL = PR;                // v12 (his 12-13: "i liked when we jumped into a dream from behind"): the next dream
+// opens AHEAD of you (its left edge in front of the avatar), you jump forward into it from behind; coming out you drop back down
 const A_OUT = PL / W + (1 - PL / W) * S + 0.07;            // where we land in a dream when we come back (right of the window we left)
 const U_EDGE = W - 110;                                    // where in its dream we leave from when jumping out: by its right edge
 const X_LOCK = 330, COLS = Math.ceil((END + 2) * V1 / 30), LEN = COLS * 30, X0 = -2;   // X0: triggers that fire at load (x < 0)
@@ -53,10 +54,10 @@ const CH = { real: 800, obj: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + 
 const DEC = [[75, 150, 225], [160, 80, 110], [35, 45, 110], [50, 5, 15]];   // v11.1: close to each sky, quiet   // each dream's own deco: between its sky and its blocks
 const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n, win: k => 90 + k, pc: k => 100 + k, used: k => 110 + k };   // used: a dream's jump-in ledge + mark, gone for good once you jumped in   // pc: a dream's blocks + marks (fade while it is frozen)
 // v11.2: how a frozen dream looks, one switch (--frozen dim | grey | dark), n = how many dreams deeper you are
-const FROZEN = arg("frozen", "wash"), BORDER = arg("border", "soft");   // v12 (his 12-13 note: "a frozen picture", "not too rectangular"): washed-out still + soft fog edges
+const FROZEN = arg("frozen", "wash"), BORDER = arg("border", "line");   // v12b: "the outline of the dreams should be very clear"   // v12 (his 12-13 note: "a frozen picture", "not too rectangular"): washed-out still + soft fog edges
 const DIMF = 0.55, dimN = (c, n) => { if (!n) return c;
   if (FROZEN === "grey") { const l = (c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15) * Math.pow(0.7, n - 1) * 0.8; return [l, l, l * 1.05].map(Math.round); }
-  if (FROZEN === "wash") { const t = Math.pow(0.45, n), l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, F = [176, 180, 204];   // a faded photo: paler and greyer each dream deeper
+  if (FROZEN === "wash") { const t = Math.pow(0.6, n), l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, F = [176, 180, 204];   // a faded photo: paler and greyer each dream deeper
     return c.map((v, i) => Math.round(F[i] + ((v * 0.4 + l * 0.6) - F[i]) * t)); }
   if (FROZEN === "dark") { const t = Math.pow(0.3, n); return c.map((v, i) => Math.round([14, 12, 24][i] + (v - [14, 12, 24][i]) * t)); }
   for (let i = 0; i < n; i++) c = c.map(v => Math.round(v * DIMF + 10)); return c; };
@@ -218,9 +219,9 @@ function build() {
         objs.push(g(cx, y1 + f / 2, (w + 2) / 15, f / 30, 0, false, CH.plate(k)), g(cx, y0 - f / 2, (w + 2) / 15, f / 30, 0, true, CH.gnd(k))); }   // top (solid at the edge), bottom (flipped)
       for (let i = 0, n = Math.ceil(hh / BARW); i < n; i++) { const w = hh / n, cy = y0 + (i + 0.5) * w;
         objs.push(g(x0 - f / 2, cy, (w + 2) / 15, f / 30, -90, false, CH.plate(k)), g(x1 + f / 2, cy, (w + 2) / 15, f / 30, 90, false, CH.plate(k))); }   // left, right: turned
-    } else if (BORDER === "line") { const t = 5;                  // a thin frame line round the window
+    } else if (BORDER === "line") { const t = 8 * Math.pow(S, k - 1);                  // a thin frame line round the window
       for (const [a0, b0, a1, b1] of [[x0 - t, y0 - t, x1 + t, y0], [x0 - t, y1, x1 + t, y1 + t], [x0 - t, y0, x0, y1], [x1, y0, x1 + t, y1]])
-        objs.push(...bar(wx(a0), wy(b0), wx(a1), wy(b1), CH.border(k), gs, 10 * k + 6)); }
+        objs.push(...bar(wx(a0), wy(b0), wx(a1), wy(b1), CH.border(k), gs, 10 * k + 6, "-2")); }   // v12b: frame on B2, over every darkness
     else for (const [u, v, sc] of PF) { const [p, q] = mapK(k, u, v); objs.push(o(497, wx(p), wy(q), { 32: r2(sc * s), 21: String(CH.border(k)), 57: gs, 24: "-3", 25: String(10 * k + 6) })); }
   }
   // the avatar of dream k: your cube (icon 1: lime face, cyan inner square, black lines) at its dream's size; the real player
@@ -379,7 +380,7 @@ function build() {
     alpha(L.xp + 0.4 * V1, G.pc(d), 0, 0.8); alpha(L.xp + 0.4 * V1, G.used(d), 0, 0.8);   // v11: the dream you leave keeps its deco, its blocks fade (v12: its jump-in ledge + mark for good)
     const xl = leap(L, avPos[d + 1].slice(), camAt(PR, FK(d)), FK(d), camAt(PR, FK(d + 1)), FK(d + 1));
     const [g0u, g0v] = gspot(d), [g1u, g1v] = gspot(d + 1);
-    move(L.xp + 0.2 * V1, G.ghost(d), 0.3 * W * Math.pow(S, d), 0, 2.0, 2);   // the dark swallows the dream behind you (the next window covers it)
+    move(L.xp + 0.2 * V1, G.ghost(d), 0.2 * W * Math.pow(S, d), 0, 2.0, 2);   // the dark swallows the dream behind you (the next window covers it)
     move(X0, G.ghost(d + 1), -0.15 * W * Math.pow(S, d + 1), 0, 0);
     alpha(xl + 0.6 * V1, G.ghost(d + 1), 1, 1.5); move(xl + 0.6 * V1, G.ghost(d + 1), 0.15 * W * Math.pow(S, d + 1), 0, 2.5, 2);
     bob(d + 1, xl + 1.5 * V1, d + 1 < D ? lin[d + 1].xp : (CLIMAX * V1));
@@ -398,8 +399,9 @@ function build() {
   // on from where it froze (its blocks fade back in); the window you left closes behind you
   lout.forEach((L, i) => {
     const d = L.from, target = SPOT[d - 1].slice();
-    alpha(L.xp - 1.2 * V1, G.pc(d - 1), 1, 0.8);
-    colTo(L.xp - 0.8 * V1, CH.border(d - 1), WHITE, 0.15); colTo(L.xp - 0.5 * V1, CH.border(d - 1), d - 1 ? PAL[d - 1][2] : WHITE, 0.6, d - 1 ? 1 : 0);
+    // v12b (his note): the dream below stays frozen until YOUR press; only then it wakes (blocks back, frame flash)
+    alpha(L.xp + 0.05 * V1, G.pc(d - 1), 1, 0.35);
+    colTo(L.xp, CH.border(d - 1), WHITE, 0.1); colTo(L.xp + 0.3 * V1, CH.border(d - 1), d - 1 ? PAL[d - 1][2] : WHITE, 0.6, d - 1 ? 1 : 0);
     if (d < D) alpha(L.xp - 0.3 * V1, G.ghost(d), 0, 0.6);
     const xl = leap(L, target, camAt(PR, FK(d)), FK(d), camAt(PR, FK(d - 1)), FK(d - 1));
     alpha(xl + 0.2 * V1, G.ghost(d - 1), 0, 2.2); move(xl + 0.2 * V1, G.ghost(d - 1), -0.5 * W * Math.pow(S, d - 1), 0, 2.2, 2);   // v12: going home, the light drives the dark back
