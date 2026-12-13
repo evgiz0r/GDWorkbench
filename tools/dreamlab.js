@@ -54,6 +54,7 @@ const CH = { real: 800, obj: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + 
 const DEC = [[75, 150, 225], [160, 80, 110], [35, 45, 110], [50, 5, 15]];   // v11.1: close to each sky, quiet   // each dream's own deco: between its sky and its blocks
 const G = { real: 5, copy: k => 10 + k, av: k => 20 + k, frame: 30, ghost: k => 40 + k, gem: 50, burst: 51, layer: k => 80 + k, clip: n => 200 + n, win: k => 90 + k, pc: k => 100 + k, used: k => 110 + k };   // used: a dream's jump-in ledge + mark, gone for good once you jumped in   // pc: a dream's blocks + marks (fade while it is frozen)
 // v11.2: how a frozen dream looks, one switch (--frozen dim | grey | dark), n = how many dreams deeper you are
+const CAMY = arg("camy", "nest");   // v13g probe: zooming in at the jump into dream 3, our y offset lifted the view 88, then GD's own cube camera pulled it back down 47 over 2 s (his "camera adjusting around 50%"). OPEN: "gd" = no y offset (GD owns y) cuts the deeper windows at the top in our render; fit GD's dead zone first
 const CHASER = arg("chaser", "off") !== "off";   // v13 (his 12-13: "i dont like the chasing. lets remove that for now")
 const FROZEN = arg("frozen", "wash"), BORDER = arg("border", "line");   // v12b: "the outline of the dreams should be very clear"   // v12 (his 12-13 note: "a frozen picture", "not too rectangular"): washed-out still + soft fog edges
 const DIMF = 0.55, dimN = (c, n) => { if (!n) return c;
@@ -203,7 +204,10 @@ function build() {
   let BARW_ = BARW; const bar = (x0, y0, x1, y1, ch, groups, z, layer = "-3") => { const n = Math.ceil((x1 - x0) / BARW_), w = (x1 - x0) / n, out = [];
     for (let i = 0; i < n; i++) out.push(bar1(x0 + i * w - (i ? 1 : 0), y0, x0 + (i + 1) * w, y1, ch, groups, z, layer)); return out; };
   objs.push(...bar(-300, CAMB - 600, LEN + 900, GY, CH.gnd(0), "", 1));         // dream 0's ground, the whole level
-  { const bw = BARW; BARW_ = 300; objs.push(...bar(camL0 - 2 * W, CAMB - H, camL0 + 3 * W, CAMB + 3 * H, 1000, String(G.frame), -100, "-5")); BARW_ = bw; }   // a still sky over GD's scrolling background
+  { const SKW = 100, SKH = 200, x0 = camL0 - 2 * W, x1 = camL0 + 3 * W, y0 = CAMB - H, y1 = CAMB + 3 * H, ny = Math.ceil((y1 - y0) / SKH), hh = (y1 - y0) / ny;   // a still sky over GD's scrolling background
+    // v13h (v13g probe: one of the 297 x 2133 sky tiles, its centre 130 off the screen's left edge, blinked off as GD culled it
+    // by its centre): a grid of small cells, so no cell shows more than ~50 units past its centre at any edge
+    const bw = BARW; BARW_ = SKW; for (let j = 0; j < ny; j++) objs.push(...bar(x0, y0 + j * hh - (j ? 1 : 0), x1, y0 + (j + 1) * hh, 1000, String(G.frame), -100, "-5")); BARW_ = bw; }
   const RP = rng(SEED + 3), PF = puffs(0, 0, W, H, RP);
   for (let k = 1; k <= D; k++) {                           // window k: plate, ground, cloud border
     const s = Math.pow(S, k), [x0, y0] = mapK(k, 0, 0), [x1, y1] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = G.frame + lg(k) + "." + G.win(k);
@@ -289,7 +293,7 @@ function build() {
   let camSh = 0;   // v13: a sideways shift of the view (world units), the slide before a jump out keeps you in place on screen
   const cam = (x, c, F, secs, ease = 0, sh = 0) => { const oy = -c[1] / F; if (oy < -0.01) console.warn(`camera under the ground at x ${x | 0}: ${oy.toFixed(1)}`);
     trig.push(o(1913, x, 900, { 371: r2(Z * F), 10: r2(secs), 30: String(ease) }),
-      o(1916, x, 930, { 28: r2(GDB / F - BACK - c[0] / F + sh), 29: r2(oy), 10: r2(secs), 30: String(ease) })); };
+      o(1916, x, 930, { 28: r2(GDB / F - BACK - c[0] / F + sh), 29: r2(CAMY === "gd" ? 0 : oy), 10: r2(secs), 30: String(ease) })); };
   const camAt = (P, F) => [P * (1 - F), PY * (1 - F)];
   const layers = (x, d, open, secs) => {
     for (let j = 0; j <= D; j++) {
