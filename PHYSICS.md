@@ -1080,6 +1080,14 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   keys (161 hide ground, 195, 532, 573-575 ...) are not modelled; 165 came before 8 of the first 11 rated-ladder stops.
 - **Outline spikes 3034-3037** (gdh_spike_01..04, GD 2.2): hazards (they were decoration). 3037 killed at x 2518.6, one tick
   before a 2-wide box would: width 2.8-5.4, now 4; the others' boxes are still scaled guesses (sure: false).
+- **Ladder starts lab in GD, 2026-12-13** (LABS.md "Ladder starts lab", 6 downloaded levels hands-off, 2 attempts each):
+  a 747 teleport portal counts when the player's box only meets its box edge to edge (Forest #4: GD teleports up;
+  `GDLM_PORTALEDGE`, now on by default; probeagree's 442 real attempts unchanged either way); the spawn group (kA36) needs
+  no 38xx marker -- GD spawns at any object of the group (Acid #4: a hidden no-touch block; `GDLM_SPAWNANY`); item compare
+  on the attempt count is right (Blissful Anguish dies on attempt 1, passes on 2, both to the tick). **Open:** GD does not
+  kill a cube / ball that starts inside, or falls beside, a 1744 slope: it pushes it out along the slope (keep it moving:
+  30 up in one tick then rides down; Fantasy #1: a ball beside a steep rot-270 slope moves ~2.6 a tick down along it with
+  its own fall). The sim kills both on the slope. Likely the same rule as Fingerdash 19634 (6.1 down in one tick).
 - **Triggers modelled from the 2.2081 decompile, 2026-12-13** (each behind a switch; routecheck the same 10 BROKEN after each):
   item compare 3620 / item edit 3619 (`GDLM_ICMP`; attempts read as `GDLM_ATTEMPT`, default 2 -- Blissful Anguish clears),
   follow player y 1814 (`GDLM_PFOLLOW`; the group as one body), area scale 3008 (`GDLM_ASCALE`; scales the hitbox),
