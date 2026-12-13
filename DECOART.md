@@ -1084,6 +1084,10 @@ gameplay kept, our scenes swapping at its mode portals (+1 swap mid cube), enter
   `trunk()` gives near trees a soft flat ground shadow, a flared foot (two right triangles), a root running out and a lit strip
   (far / small trees keep a plain trunk for the object budget). Hell got a mid row of smaller dead trees and more embers ("the
   part with the red is also slightly empty").
+- **Light pass + fine detail (his pick 2026-12-13, "how to improve detail, realism"):** one light, upper left: suns and moons
+  moved left with soft shafts down-right (`rays`, a faint blending channel, segments <= 140); trees cast a longer shadow to the
+  right, round canopies get a lighter rim behind their upper-left edge, big trunks a bark line, every trunk foot a grass tuft, big
+  pines needle teeth under each tier. Budget: forest ~2.9k objects over 60 blocks (test cap 3000).
 - **Depth inside one row:** trees stand at their own depth (`o.spread`), farther ones higher and smaller, drawn behind; the ground
   in front gets soft scattered items (`o.fill`: streaks, bushes, tufts, rocks) so climbing never shows a bare plane.
 
