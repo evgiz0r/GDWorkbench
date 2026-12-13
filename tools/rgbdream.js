@@ -49,9 +49,9 @@ const WORLD = [
   { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [210, 225, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, spk: k => 831 + k, cb: k => 841 + k, cs: k => 844 + k, chl: k => 847 + k,
-  dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, cloud: (i, t) => 760 + 3 * i + t };
+  dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, cloud: (i, t) => 760 + 3 * i + t };
 const DRIFT = [], MOTES = [];   // v23: the scenery rows that drift (world, group, amplitude, half period)
-const G = { drift: (k, i) => 300 + 10 * k + i, mote: (k, i) => 400 + 20 * k + i, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => 200 + n };
+const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
 { const seen = new Map(), all = [["real", G.real], ["frame", G.frame]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
   for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
   for (const [n, g] of all) { if (seen.has(g) && seen.get(g) !== n) throw new Error(`group ${g} is both ${seen.get(g)} and ${n}`); seen.set(g, n); if (g >= 200) throw new Error(`group ${g} runs into the clip groups`); } }
@@ -59,7 +59,7 @@ const EDGE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.85));   //
 const MODES = ["cube", "ball", "spider"];
 const BD = {};   // backdrop channels -> colour (filled by backdrop())
 const ch3 = k => [CH.plate(k), CH.gnd(k), CH.fill(k), CH.tile(k), CH.spk(k), CH.cb(k), CH.cs(k), CH.chl(k), CH.dec(k), CH.edge(k, 0), CH.edge(k, 1), CH.edge(k, 2), CH.edge(k, 3), CH.motif(k)]
-  .concat(Object.keys(BD).map(Number).filter(c => c >= CH.bd(k, 0) && c < CH.bd(k, 16)));
+  .concat(Object.keys(BD).map(Number).filter(c => (c >= CH.bd(k, 0) && c < CH.bd(k, 16)) || c === CH.mote(k, 0) || c === CH.mote(k, 1)));
 const colOf = (k, ch) => { const w = WORLD[k]; return ({ [CH.plate(k)]: w.sky, [CH.gnd(k)]: w.gnd, [CH.fill(k)]: w.fill, [CH.spk(k)]: w.spk, [CH.cb(k)]: w.cb, [CH.cs(k)]: w.cs,
   [CH.chl(k)]: w.ch, [CH.dec(k)]: w.dec, [CH.tile(k)]: w.fill.map((v, i) => Math.round(v + (w.lo[i] - v) * 0.22)), [CH.motif(k)]: w.fill.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.42)), [CH.edge(k, 0)]: EDGE(w), [CH.edge(k, 1)]: EDGE(w), [CH.edge(k, 2)]: EDGE(w), [CH.edge(k, 3)]: EDGE(w) })[ch] || BD[ch] || w.lo; };
 // a frozen world: a faded photo, paler and greyer each world deeper you are (the dream lab's "wash")
@@ -250,13 +250,13 @@ function build() {
     // nearest row well lit); the sun / moon smaller and dimmer, its halo barely off the sky
     const L_ = (row, d, base, o) => ({ row, d, base, o });
     const SCN = [
-      [L_("clouds", 0.95, 330, { size: 150, gap: 2 }), L_("mountains", 0.9, 40, { h: 250, snow: false }), L_("mountains", 0.75, 30, { h: 150, snow: false }),
-       L_("city", 0.6, 25, { size: 170, winShare: 0.1, open: 0.12 }), L_("trees", 0.42, 15, { kind: "dead", size: 140, gap: 0.5, rocks: true, open: 0.15 }),
-       L_("trees", 0.2, 5, { kind: "dead", size: 190, gap: 0.8, rocks: true, open: 0.2 })],
-      [L_("clouds", 0.95, 330, { size: 130, gap: 2 }), L_("mountains", 0.88, 40, { h: 210 }), L_("hills", 0.72, 50, { h: 100, trees: "round", treeSize: 46 }),
+      [L_("clouds", 0.6, 250, { size: 120, gap: 2 }), L_("mountains", 0.9, 40, { h: 250, snow: false }), L_("mountains", 0.75, 30, { h: 150, snow: false }),
+       L_("city", 0.6, 25, { size: 170, winShare: 0.1, open: 0.12 }), L_("trees", 0.42, 15, { kind: "pine", size: 140, gap: 0.45, rocks: true, open: 0.15 }),
+       L_("trees", 0.2, 5, { kind: "pine", size: 190, gap: 0.6, rocks: true, open: 0.2 })],
+      [L_("clouds", 0.6, 250, { size: 110, gap: 2 }), L_("mountains", 0.88, 40, { h: 210 }), L_("hills", 0.72, 50, { h: 100, trees: "round", treeSize: 46 }),
        L_("trees", 0.5, 30, { kind: "round", size: 110, gap: 0.35, open: 0.12 }),
        L_("trees", 0.25, 15, { kind: "round", size: 150, bushes: true, rocks: true, grass: 42, open: 0.15 })],
-      [L_("clouds", 0.97, 340, { size: 120, gap: 3 }), L_("mountains", 0.93, 50, { h: 170, snow: false }), L_("city", 0.82, 40, { size: 210, winShare: 0.14, open: 0.02 }),
+      [L_("clouds", 0.65, 260, { size: 100, gap: 2.5 }), L_("mountains", 0.93, 50, { h: 170, snow: false }), L_("city", 0.82, 40, { size: 210, winShare: 0.14, open: 0.02 }),
        L_("city", 0.58, 30, { size: 175, winShare: 0.26, open: 0.05 }), L_("city", 0.32, 10, { size: 160, winShare: 0.38, open: 0.12 })]];
     // v22b (his: "those bland single color poles ... way lower quality than the rest"): no poplars, round trees only
     const PLANS = SCN.map(Ls => Ls.map(L => [L.row, 0.08 + 0.55 * Math.pow(1 - L.d, 0.8), Object.assign({}, L.o), Math.max(0, L.base - 20)]));
@@ -295,8 +295,11 @@ function build() {
       { const n = 9, RM = rng(SEED + 40 + k), [mx0, my0] = k ? mapK(k, 0, 0) : [0, 0], [mx1, my1] = k ? mapK(k, W, H) : [W, H];
         const path = [[0, 1], [1, 0.4], [0, -1]][k];
         for (let i = 0; i < n; i++) { const g = G.mote(k, i), m = 70 * s, u = mx0 + m + RM() * (mx1 - mx0 - 2 * m), v = my0 + m + (0.25 + 0.6 * RM()) * (my1 - my0 - 2 * m);
-          const dx = (path[0] + (k === 1 ? RM() * 2 - 1 : 0)) * 45 * s, dy = (path[1] + (k === 1 ? RM() - 0.5 : 0)) * 45 * s, sz = (3 + 3 * RM()) * s;
-          for (const q of BA.toObjects(BA.E.speck(0, 0, sz, RM), { ch: lit, lit, glow, z: k ? -3 : -5, zo0: 0 })) { const p = q.props;
+          const dx = (path[0] + (k === 1 ? RM() * 2 - 1 : 0)) * 45 * s, dy = (path[1] + (k === 1 ? RM() - 0.5 : 0)) * 45 * s, sz = (6 + 4 * RM()) * s;
+          // v23b (laptop run: the motes read as dark specks): a soft halo and a bright core on their own channels, bigger
+          const mc = CH.mote(k, 0), mh = CH.mote(k, 1); BD[mc] = mix(w.hi, [255, 255, 255], 0.55); BD[mh] = mix(w.sky, w.hi, 0.75);
+          const dk = (r, c) => ({ k: "disk", x: 0, y: 0, w: 2 * r, h: 2 * r, t: 0, ch: c });
+          for (const q of BA.toObjects([dk(sz * 1.6, "glow"), dk(sz * 0.7, "lit")], { ch: mc, lit: mc, glow: mh, z: k ? -3 : -5, zo0: 0 })) { const p = q.props;
             p[57] = (k ? G.frame + lg(k) + "." + G.win(k) : String(G.frame)) + "." + g; p[25] = String(k ? 20 * k + 7 : -70);
             const X = wx(u + q.x), Y = wy(v + q.y); p[1] = String(q.id); p[2] = String(+X.toFixed(2)); p[3] = String(+Y.toFixed(2));
             objs.push({ id: q.id, x: X, y: Y, rot: 0, flipX: false, flipY: false, props: p }); }

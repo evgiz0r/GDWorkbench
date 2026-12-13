@@ -543,3 +543,12 @@ in red, fireflies wandering in green, sparks falling in blue), each its own grou
 staggered; nothing moves while its world is frozen (moves and fades only in live stretches). Only clouds drift: trees /
 hills / buildings sliding would read as the ground swaying. Trees and hills get 2.2x the kit's light / shade (his
 "textureless blobs"). growpulse.js clean, channels clean.
+
+### v23b (2026-12-13 21:40): after the v23 laptop run
+v23 cleared in GD first try (game = sim on all 352 inputs). Seen in GD's frames: motes read as dark specks (the kit's speck
+draws its halo darker than the sky), clouds never seen (drawn at 0.95 depth = almost the sky colour, and high enough that
+most were cut by the window), red still had the flat dead-tree silhouettes. And a real bug found reading the groups: the
+drift (300+) and mote (400+) groups overlapped the clip groups (200 + n, n up to ~780), so a drift move also moved clip
+groups. v23b: drift 2000+, motes 2100+, G.clip throws past 1800; motes on their own channels (CH.mote: a bright core and a
+soft halo in the world's light, 6-10 units); clouds at depth 0.6, base 250; red's tree rows are shaded pines. The puffs in
+the next world's colour on the take-off (green on red, green in blue, red in green) are the jump indicators, by design.
