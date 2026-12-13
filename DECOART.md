@@ -993,6 +993,39 @@ pipeline now (the minimal-spikes thread folded in).
 - Open: a dense pattern inside walls (no empty structure faces; the object budget flattens insides at detail level 8),
   deco in front of the play only now and then at the edges (tools/overplayer.js is the guard), a moving pattern in the
   theme colour (from the minimal thread), checks for a missing rim and for walls on built levels.
+## Background art kit: trees, clouds, cities, hills in layers (2026-12-13)
+
+Evgeni (2026-12-13): "how do people do real art in the background, like good looking trees, clouds, cities, layers". How GD
+creators do it, and our kit for it, `tools/bgart.js`:
+- **A picture from a few primitives**: disks (497) for canopies, clouds, hills, moons; squares (211) for trunks, buildings,
+  windows; right triangles (693) for pines, roofs, mountains (an isosceles peak = two halves + a thin seam bar under the seam);
+  vertical gradients (1293) for sky, haze and glow. Each element is a few dozen pieces at most: round tree 16, pine 13, poplar
+  4, dead tree 15, bush 4, cloud 14, building 10 (roofs flat / gable / dome / spire / stepped / antenna, lit windows), sun /
+  moon with a soft glow.
+- **One colour per depth layer, three tones**: every layer is ONE channel; shade / base / light are additive HSV value shifts
+  on it, so a whole layer recolours with one 899. Aerial perspective: a layer's colour is pulled toward the horizon colour by
+  its depth (d^2 x 0.8, at most 0.85): far = pale and low contrast, near = saturated and darker. A shared "lit" channel
+  (snow, windows, crescents), a blending "glow" channel and a fog channel.
+- **Rows build layers**: hills (sunk disks + a lit crescent, small trees on top), mountains (jagged ridge, shaded right face,
+  snow caps), trees (a mix of kinds, bushes, a ground strip), city (skyline of buildings), clouds, orb (sun / moon). A haze
+  band (1293 in the horizon colour) sits at the foot of every layer d >= 0.5, so layers separate.
+- **Parallax**: each layer is a group locked to the player's x with its own mod (far 0.94-0.98, near 0.5); content is laid
+  out over the span that layer scrolls past, so it never runs out (`effects.js T.lockPlayer`, locks after x 250 for the
+  first-attempt camera). Sky gradient tiles go edge to edge (overlapping see-through gradients make light strips).
+- **Scenes** (`node tools/bgart.js list`): meadow (~1150 objects over a 60-block section), forest at dusk (~1600), night city
+  (~750), hell (~480), snow (~1330). `scene(name, x0, x1, {ch0, g0, seed, xLock, fade: [in, out, hideX]})` returns objects,
+  channels, groups; it fades in / out with the section (group alpha), so sections can each have their own scene.
+- **Rules kept**: near layers never reach hazard black (darkest tone luma >= 55, `NEAR_LUMA`; hazcontrast LOOKALIKE / BLEND),
+  so black hazards stay the darkest thing; every big triangle has its seam backed (triseams); no animated group over 1000.
+- **Lab**: `node tools/bgartlab.js [--shots]` -> `levels/lab/gdlm_bgart_lab.gdlvl` (37.8 s auto, 5 stations, 5523 objects,
+  clears with no press; levelbudget: 28 groups, biggest 824, lock work 56k objects x s). Test `node tests/bgart.js`.
+- **Checks changed with it**: triseams counts a thin same-channel bar laid along a triangle's side as its seam backing;
+  hazcontrast reads additive HSV value (`...a1` last flag) as an add, not a multiply, and no longer takes background layers
+  behind a spike for the spike's own parts.
+- **Open**: not seen in GD yet (lab needs his go: do 1293 sky tiles and the additive tones look the same in the game); not
+  wired into structdeco / sectionlook per theme yet (next: a section look's `bgart: "<scene>"`); more elements (rocks,
+  castles, lanterns, bridges, waterfalls); beat-driven light per layer (backgrounds-move rule: slow value fades, no flashes).
+
 ## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
 
 GEN.smoothswing (tools/smoothfly.js, knowledge/section_types.md "Smooth swing") builds its walls from 45-degree AND 2:1 slopes
