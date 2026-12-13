@@ -80,8 +80,8 @@ const E = {
     const out = [rect(x, y + s * 0.3, s * 0.07, s * 0.6, 0)];
     const branch = (bx, by, len, ang, w, d) => {
       const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len;
-      out.push(rect((bx + ex) / 2, (by + ey) / 2, len, w, 0, { rot: -ang * 180 / Math.PI }));
-      if (d > 0) for (const da of [-0.45 - R() * 0.3, 0.35 + R() * 0.3]) branch(ex, ey, len * (0.55 + R() * 0.15), ang + da, w * 0.65, d - 1);
+      out.push(rect((bx + ex) / 2, (by + ey) / 2, len, Math.max(4, w), 0, { rot: -ang * 180 / Math.PI }));   // >= 4 wide: thinner bars flickered while scrolling (run 5)
+      if (d > 0) for (const da of [-0.45 - R() * 0.3, 0.35 + R() * 0.3]) branch(ex, ey, len * (0.6 + R() * 0.15), ang + da, w * 0.7, d - 1);
     };
     branch(x, y + s * 0.55, s * 0.28, Math.PI / 2 + 0.5 + R() * 0.2, s * 0.04, 2);
     branch(x, y + s * 0.5, s * 0.3, Math.PI / 2 - 0.55 - R() * 0.2, s * 0.04, 2);
@@ -354,7 +354,7 @@ const MAXW = 150;   // widest piece we draw (tools/objopt.js merges squares up t
 // gradients (1293) narrower still: GD's laptop run 3 showed the sky gradient's last tile culled ~42 units before the view's right
 // edge (the plain top colour showed there) while the opaque 150-wide cover tiles beside it were drawn
 const GMAXW = 45;
-const SKY_H = 380, SKY_ROW = 10, COVER_ROW = 50;   // the sky blends from the horizon up in rows of 10 units: steps of ~5 RGB even at dusk
+const SKY_H = 380, SKY_STEP = 5, COVER_ROW = 50;   // the sky blends from the horizon up in rows, each step <= 5 RGB
 // pieces on whole units, every one exactly max wide but the last: abutting pieces on fractional edges left hairline seams that
 // ran as lines along the bottom while the layers scroll (GD run 2026-12-13, last station)
 function tiles(a, b, max = MAXW) { a = Math.floor(a); b = Math.ceil(b); const out = []; for (let u = a; u < b; u += max) out.push([u, Math.min(b, u + max)]); return out; }
@@ -378,7 +378,7 @@ function scene(name, x0, x1, o = {}) {
   const gSky = g0; groups.push(gSky); channels[ch0 + 15] = { rgb: S.pal.hor };
   { const a = x0 - 0.98 * (x0 - xLock) - 0.75 * W, b = x1 - 0.98 * (x1 - xLock) + 0.75 * W;   // it barely scrolls: 3/4 of a view each side is room enough
     // THE SKY IS OPAQUE BANDS, NOT A GRADIENT OBJECT (laptop run 4, 2026-12-13: the 1293 gradient tiles were missing along the
-    // view's left, right and top edges, a frame of slightly different sky; GD culls 1293 differently from 211). Rows of SKY_ROW
+    // view's left, right and top edges, a frame of slightly different sky; GD culls 1293 differently from 211). Rows (SKY_STEP)
     // units on ONE channel (the horizon colour), each row shifted to its own colour by exact additive HSV (h, s, v), even steps
     // (rows of 18 showed as stripes in the dusk sky's wide purple -> orange range); below: the horizon colour, above: the top colour. Tiles of MAXW (culled by centre).
     // FULLY OUR OWN (Evgeni 2026-12-13: "we should do full our own"): it covers the whole view height, GD's background never shows.
@@ -387,14 +387,17 @@ function scene(name, x0, x1, o = {}) {
       return [h * 60, mx ? d / mx : 0, mx]; };
     const h0 = hsvOf(S.pal.hor), shift = c => { const q = hsvOf(c); let dh = q[0] - h0[0]; if (dh > 180) dh -= 360; if (dh < -180) dh += 360;
       return `${Math.round(dh)}a${r3(q[1] - h0[1])}a${r3(q[2] - h0[2])}a1a1`; };
-    // opaque, so each band overlaps its neighbours by 1 unit all round: no hairline grid between tiles (alpha can't double here)
+    // rows ABUT on whole units, never overlap: during a scene crossfade (alpha) an overlap doubled and every row edge showed as a
+    // line, like blinds (laptop run 5)
     const band = (y0, y1, hsv) => { for (const [u, v] of tiles(a, b)) objects.push(K.obj(211, (u + v) / 2, (y0 + y1) / 2,
-      { ch: ch0 + 15, z: "B5", zo: -4000, sx: (v - u + 2) / 30, sy: (y1 - y0 + 2) / 30, groups: [gSky], hsv: hsv || undefined })); };
+      { ch: ch0 + 15, z: "B5", zo: -4000, sx: (v - u) / 30, sy: (y1 - y0) / 30, groups: [gSky], hsv: hsv || undefined })); };
     // the cover's rows are short too (COVER_ROW): GD (and our renderer) cull by the CENTRE vertically as well, so a 150-tall row
     // whose centre sat over the view's top was dropped and left a strip of other sky along the top (laptop run 4)
     if (o.cover !== false) for (let y = dy - 160; y < dy - 10; y += COVER_ROW) band(y, Math.min(dy - 10, y + COVER_ROW), null);
-    const top = dy + SKY_H, n = Math.ceil((SKY_H + 10) / SKY_ROW);
-    for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; band(dy - 10 + k * SKY_ROW, Math.min(top, dy - 10 + (k + 1) * SKY_ROW), shift(mix(S.pal.hor, S.pal.top, t))); }
+    const top = dy + SKY_H, D = Math.max(...S.pal.hor.map((q, i) => Math.abs(q - S.pal.top[i])));
+    // as few rows as keep each step <= SKY_STEP RGB (run 5: steps of 2-4 RGB were invisible; every row costs ~10 objects of lag)
+    const n = Math.max(4, Math.ceil(D / SKY_STEP)), rowH = Math.ceil((SKY_H + 10) / n);
+    for (let k = 0; k < n && dy - 10 + k * rowH < top; k++) { const t = (k + 0.5) / n; band(dy - 10 + k * rowH, Math.min(top, dy - 10 + (k + 1) * rowH), shift(mix(S.pal.hor, S.pal.top, t))); }
     if (o.cover !== false) for (let y = top; y < dy + 900; y += COVER_ROW) band(y, y + COVER_ROW, shift(S.pal.top));
     if (o.mods !== false) objects.push(T.lockPlayer(xLock, gSky, Math.max(1, (x1 - xLock) / 311 + 2), { modX: 0.98 })); }
   S.layers.forEach((Lr, i) => {
