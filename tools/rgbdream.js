@@ -215,10 +215,12 @@ function build() {
   // Far layers close to the sky, nearer ones a step lighter; in window coordinates (scaled s^k into each window, screen-fixed
   // for red), so it freezes, washes and opens with its world.
   { const BA = require("./bgart.js"), RB = BA.rng(SEED + 21);
-    const PLANS = [
-      [["orb", 0.10, { size: 70, at: 0.72 * W }, 330], ["mountains", 0.16, { h: 200, snow: false }, 0], ["city", 0.26, { size: 120, windows: false }, 0]],
-      [["orb", 0.10, { size: 55, at: 0.78 * W }, 360], ["mountains", 0.14, { h: 230 }, 0], ["hills", 0.25, { h: 80, trees: "round", treeSize: 45 }, 0]],
-      [["orb", 0.10, { size: 50, at: 0.7 * W }, 370], ["city", 0.15, { size: 170 }, 0], ["city", 0.26, { size: 110 }, 0]]];
+    // v17c (his: "grab the deco designs the other thread is building"): each world's backdrop is now a whole scene of the
+    // background art kit (tools/bgart.js SCENES: red = hell, green = meadow, blue = city), its layers in the kit's order and
+    // options, coloured in the world's own hue by depth (far = near the sky, near = lighter); still pictures (no parallax yet:
+    // they are clipped to the window). Layers marked for the play's own layer (z B2) are left out.
+    const SC = ["hell", "meadow", "city"], PLANS = SC.map((n, k) => BA.SCENES[n].layers.filter(L => L.z !== "B2" && L.row !== "birds").map(L =>
+      [L.row, L.row === "orb" ? 0.1 : 0.1 + 0.32 * (1 - L.d), Object.assign({}, L.o, L.row === "orb" ? { at: (0.7 + 0.04 * k) * W } : {}), L.row === "orb" ? 330 + 20 * k : Math.max(0, L.base - 20)]));
     const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
     for (let k = 0; k <= D; k++) {
       const w = WORLD[k], s = Math.pow(S, k), gnd = GY - CAMB, [rx0, ry0, rx1, ry1] = k ? (() => { const [a0, b0] = mapK(k, 0, 0), [a1, b1] = mapK(k, W, H); return [wx(a0), wy(b0), wx(a1), wy(b1)]; })() : [wx(-60), GY, wx(W + 60), wy(H)];
@@ -366,7 +368,9 @@ function build() {
       const k = GP.worldAt(b.x), id = 1 + n, sg = 3000 + n; n++;
       objs.push(o(1816, b.x + 6, b.y, { 128: "2.2", 129: "0.5", 80: String(id), 57: String(G.real) }));
       trig.push(o(1815, X0, 2100 + 30 * n, { 138: "1", 95: String(id), 51: String(sg), 56: "1" }));
-      trig.push(o(901, X0 + 40, 2100 + 30 * n, { 51: String(G.av(k)), 28: "0", 29: r2(Math.pow(S, k) * d), 10: "0", 30: "0", 62: "1", 87: "1", 57: String(sg) }));
+      // v17c: EVERY avatar is moved, not only the spider's: they all ride the same y lock, so a flip the others miss leaves them
+      // off by s^j of it for good (v17 laptop run: the green ball one row (0.68 x 30) over its floor after the blue world)
+      for (let j = 0; j <= D; j++) trig.push(o(901, X0 + 40 + 10 * j, 2100 + 30 * n, { 51: String(G.av(j)), 28: "0", 29: r2(Math.pow(S, j) * d), 10: "0", 30: "0", 62: "1", 87: "1", 57: String(sg) }));
     }
     if (n > 999) throw new Error("too many spider teleports for the spawn groups");
   }
