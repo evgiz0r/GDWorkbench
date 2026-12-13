@@ -1064,6 +1064,10 @@ default pixelated stuff in the background. the quality contrast is annoying. we 
   made a pale strip across the top. Fix: **the sky is opaque 211 rows** (10 units, overlapping 1 unit: opaque, so overlap is safe)
   on one channel, each row its own colour by exact additive HSV from the horizon colour (`SKY_ROW`); cover rows 50 tall
   (`COVER_ROW`); fog bands only on ground layers (hills / mountains / trees / city). Steps of ~5 RGB show faintly in the dusk sky.
+- Run 5 (all frames): no edge bands, buildings apart from the street, still frames smooth (2-4 RGB steps unseen). Found: in the
+  crossfades the 1-unit row overlaps doubled their alpha (stripes like blinds): rows now abut on whole units, as many as keep each
+  step <= 5 RGB (`SKY_STEP`; forest 42, city 8). Dead-tree branches thinner than ~4 units flickered while scrolling: bars >= 4 wide.
+  ~50 fps with a screenshot every frame (run 4: 60) at 11.2k objects; now 10.6k, true fps to be measured without capture.
 
 ### General rules (Evgeni after run 4, 2026-12-13: "lets improve")
 
