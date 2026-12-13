@@ -28,6 +28,13 @@ function check(level) {
   const skip = opacityChannels(level.header), sq = new Map(), key = (L, c) => L + ":" + c;
   for (const o of level.objects) if (o.id === 211 || o.id === 1764) { const k = key(layerOf(o), chOf(o)); if (!sq.has(k)) sq.set(k, []);
     const w = sc(o, 128) / 2, h = sc(o, 129) / 2, r = +(o.rot || 0) % 90 ? Math.max(w, h) : 0; sq.get(k).push(r ? [o.x - r, o.x + r, o.y - r, o.y + r] : [o.x - w, o.x + w, o.y - h, o.y + h]); }
+  // seam bars (tools/bgart.js): a thin 211 laid along the leg two right triangles share; a triangle with such a bar of its
+  // channel and layer along one of its sides (both ends of the bar inside its box) is backed where it matters, at the seam
+  const bars = new Map();
+  for (const o of level.objects) { if (o.id !== 211) continue; const w = sc(o, 128), h = sc(o, 129); if (Math.min(w, h) > 6) continue;
+    const len = Math.max(w, h) / 2, th = (+(o.rot || 0)) * Math.PI / 180, along = h >= w ? [Math.sin(th), Math.cos(th)] : [Math.cos(th), -Math.sin(th)];
+    const k = key(layerOf(o), chOf(o)); if (!bars.has(k)) bars.set(k, []);
+    bars.get(k).push([[o.x - along[0] * len, o.y - along[1] * len], [o.x + along[0] * len, o.y + along[1] * len]]); }
   const cl = new Map();
   for (const o of level.objects) { if (o.id !== 693) continue; const ch = chOf(o); if (skip.has(ch)) continue;
     const w = sc(o, 128), h = sc(o, 129); if (w * h / 2 < MIN_AREA) continue;
@@ -37,6 +44,8 @@ function check(level) {
     const L = layerOf(o), list = sq.get(key(L, ch)) || [], pts = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [o.x + a * w / 6, o.y + b * h / 6]);
     const hit = pts.filter(([x, y]) => list.some(b => x >= b[0] && x <= b[1] && y >= b[2] && y <= b[3])).length;
     if (hit >= 2) continue;
+    const r = Math.max(w, h) / 2 + 4, inBox = ([x, y]) => Math.abs(x - o.x) <= r && Math.abs(y - o.y) <= r;
+    if ((bars.get(key(L, ch)) || []).some(([a, b]) => inBox(a) && inBox(b) && Math.hypot(b[0] - a[0], b[1] - a[1]) >= 0.5 * Math.min(w, h))) continue;
     const c = Math.floor(o.x / 90); cl.set(c, (cl.get(c) || 0) + 1); }
   return [...cl].filter(([, n]) => n >= MIN_N).map(([c, n]) => ({ block: c * 3, n })).sort((a, b) => a.block - b.block);
 }
