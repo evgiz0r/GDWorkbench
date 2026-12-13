@@ -1091,7 +1091,12 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   is still before it (preSlopeCollision). keep it moving: 30 up in one tick, then rides down -- the sim now matches GD to
   tick 360 (parts in a spider stretch after); Fantasy #1: the ball beside a steep turned slope is pushed down along it --
   GD dies 852, sim 853 at the same block. probeagree on all 705 real attempts from the start: 195 -> 197 agree, none lost.
-  Not the wave (its head-on rule stands). Open: Fingerdash 19634 (6.1 down in one tick) is likely this rule, not checked.
+  Not the wave (its head-on rule stands). Fingerdash 19634 checked the same day: NOT this rule. The sixth replay's log
+  (1797111759476) cannot be followed there (the sim dies at 16620, the spider-teleport tick); the seventh's (1797123151881)
+  passes the same spot and parts at 19654, the same with GDLM_SLOPEPUSH on or off: the upside-down cube rising at vy 4.8
+  is caught by a ceiling slope 4.9 units lower in the sim (y 288.9 vs the game's 293.7 at 19657) and the held button jumps it
+  off (vy -11.2), where GD lands it at 19657, holds it with vy 0 and lets it ride the slope down 45 degrees for 2 frames,
+  then falls at vy -3. Open (rotated gameplay there: the slope is in a turned frame).
 - **Triggers modelled from the 2.2081 decompile, 2026-12-13** (each behind a switch; routecheck the same 10 BROKEN after each):
   item compare 3620 / item edit 3619 (`GDLM_ICMP`; attempts read as `GDLM_ATTEMPT`, default 2 -- Blissful Anguish clears),
   follow player y 1814 (`GDLM_PFOLLOW`; the group as one body), area scale 3008 (`GDLM_ASCALE`; scales the hitbox),
