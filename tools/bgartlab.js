@@ -24,12 +24,13 @@ function build(o = {}) {
     const c0 = Math.round(x0 / 30) + 14;
     for (const [c, r] of [[0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [4, 4], [5, 4], [5, 5]]) objs.push(K.obj(1, (c0 + c) * 30 + 15, r * 30 + 15, { ch: 990, ch2: 991, props: { 96: "1" } }));
     for (const c of [1, 2]) objs.push(K.obj(8, (c0 + c) * 30 + 15, 4 * 30 + 15, { ch: 992, ch2: 993 }));
-    objs.push(K.text((c0 + 3) * 30, 14 * 30, `${i + 1} ${name}`, 0.5, { ch: 994, z: "T1" }));
+    objs.push(K.text((c0 + 3) * 30, 11 * 30, `${i + 1} ${name}`, 0.5, { ch: 994, z: "T1" }));
     stations.push({ name, x: x0, count: sc.count, note: sc.note });
   });
   Object.assign(defs, { 990: { rgb: [70, 72, 82] }, 991: { rgb: [235, 235, 240] }, 992: { rgb: [0, 0, 0] }, 993: { rgb: [255, 255, 255] }, 994: { rgb: [235, 235, 240] } });
   const end = X0 + names.length * STEP + 300;
-  objs.push(K.zoom(5, 0.7, 0), K.obj(1764, end, 1200, {}));
+  // GD's own ground and middleground off (2899 keys 161 / 195, as structdeco's floor does): the scenes' near layers are the ground
+  objs.push(K.zoom(5, 0.7, 0), K.trig(2899, -2, { 161: "1", 195: "1" }), K.obj(1764, end, 1200, {}));
   for (const k of [1000, 1001, 1009]) defs[k] = { rgb: [20, 20, 30] };
   const header = K.channels(GD.DEFAULT_HEADER, defs);
   const objStr = q => { let s = `1,${q.id},2,${(+q.x).toFixed(2)},3,${(+q.y).toFixed(2)}`; if (q.flipX) s += ",4,1"; if (q.flipY) s += ",5,1"; if (q.rot) s += ",6," + q.rot;

@@ -11,6 +11,11 @@ for (const name of Object.keys(B.SCENES)) {
   for (const L of B.SCENES[name].layers) assert(luma(B.layerColour(B.SCENES[name].pal, L).map(q => Math.max(0, q - 38))) >= 54, `${name}: layer ${L.row} near black`);
   const sky = r.objects.filter(o => o.id === 1293 && +(o.props || {})[21] === r.sky).sort((a, b) => a.x - b.x);
   for (let i = 1; i < sky.length; i++) { const w = q => 15 * +((q.props || {})[128] || 1); assert(sky[i].x - w(sky[i]) >= sky[i - 1].x + w(sky[i - 1]) - 1, `${name}: sky tiles overlap`); }
+  // nothing wider than 152 units but disks: GD culls an object by its centre, so a wide strip vanished whole and flashed (GD run 2026-12-13)
+  for (const o of r.objects) if (o.id === 211 || o.id === 1293) { const p = o.props || {}, w = (o.id === 1293 ? 15 : 30) * +(p[128] || 1);
+    if (!o.rot || Math.abs(o.rot) < 1) assert(w <= 152.5, `${name}: ${o.id} ${w.toFixed(0)} wide at x ${o.x}`); }
+  // fully our own: opaque sky cover over the whole view height, so GD's background texture never shows
+  assert(r.objects.some(o => o.id === 211 && o.y > 800 && (o.props || {})[24] === "-5"), `${name}: no sky cover`);
   const level = { header: {}, objects: r.objects };
   if (TS.check) { const t = TS.check(level); const bad = Array.isArray(t) ? t : (t.bare || t.spots || []); assert.strictEqual(bad.length, 0, `${name}: ${bad.length} bare triangle seams`); }
 }
