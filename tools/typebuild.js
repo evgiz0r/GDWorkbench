@@ -72,6 +72,7 @@ const SMOOTH_TYPES = new Set(["smoothship", "smoothswing"]);
 // THE SEED POOL FOR CLICK-BY-CLICK TYPES (2026-12-13, the 5-floor tower timing run: floor 2's pools took 779 s of its 1151 s):
 // a stepgen piece costs 10-18 s (its clicks placed by the real physics; no cheap draft), and it is built to its tier and its
 // entry as it goes, so 6 seeds rank the seams as well as 16 did. brief.seedPool / GDLM_STEPPOOL override
+const ALIGN_TOL_ENV = process.env.GDLM_ALIGNTOL;
 const STEP_POOL = +(process.env.GDLM_STEPPOOL || 6);
 // the generators' presses a second run under the ~2 cps the levels need (Evgeni: "not so sparse"; the first GDLM 76 pass at
 // easy/normal/hard gave 0.9-1.4 cps, every section Easy), so each kind asks a step more of its type's pace
@@ -595,7 +596,7 @@ function polishMany(items, sI, jobs, many = checkMany) {
 }
 
 let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF_SECS;
-  PROF.reset(); const tBuild = Date.now();
+  PROF.reset(); const tBuild = Date.now(); const ALIGN_TOL = +(ALIGN_TOL_ENV ?? brief.alignTol ?? 1.5);
   // LANE JOINS (Evgeni 2026-11-30: "if they finish on a corridor where they are, whats the stich? ... the joining should be just
   // free by design"): brief.corridors: true -- every piece starts and ends in a short closed lane (sectiongen opts.corridor:
   // z.corridors), the next piece is made to start in a lane at the row the last one ends in, and the join is nothing: the two
@@ -655,6 +656,12 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // re-makes only the section before it, with its lead moved by the miss (localPre), and goes on from there -- two sections
   // made again, not a whole pass over every section after it. Each join gets up to 2 such redos; brief.localAlign: false = off
   const localPre = {}, redos = {}, snaps = [];
+  // REDO THE PICK, NOT THE POOL (2026-12-13, the 5-floor tower timing run: each redo made the whole seed pool of the section
+  // before again -- 4-9 pools a floor, ~55 s each): a redo re-makes the seed that section picked (picked[si]) at its new lead;
+  // only when that seed no longer solves at the new width is the pool searched again. brief.redoPool: true = the old way
+  const picked = {}, redoPin = {}, restoreTo = q => { col = q.col; tcol = q.tcol; tPrev = q.tPrev; prev = q.prev; prevSpeed = q.prevSpeed;
+    [tiles, portals, report, extra, arrivals, aligned, chosen, parts].forEach((arr, i) => { arr.length = q.n[i]; });
+    for (const k of Object.keys(offsets)) if (!q.off.has(k)) delete offsets[k]; };
   const preSeen = [], preLearn = () => { if (!preSeen.length) return PRE; const v = preSeen.slice().sort((a, b) => a - b); return v[v.length >> 1]; };
   const preOf = si => CORR ? 0 : (localPre[si] != null ? localPre[si] : o.pre && o.pre[si] != null ? o.pre[si] : preLearn()), aligned = [];
   let tPrev = 0;
@@ -675,7 +682,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // that piece"): a pinned section (o.pins[si] = {seed, kk, tier}, the last build's pick) is made from that one seed, as it
     // was picked, so it comes out as before and every check of it is a cache hit; a pin whose seed the join check or a reroll
     // has since left out is dropped (the section searches as usual)
-    const pin = o.pins && o.pins[si] && !(o.avoid && o.avoid.has(o.pins[si].seed)) ? o.pins[si] : null;
+    const pin = redoPin[si] ? redoPin[si] : o.pins && o.pins[si] && !(o.avoid && o.avoid.has(o.pins[si].seed)) ? o.pins[si] : null;
     let best = null, tier = pin && pin.tier ? pin.tier : s.tier; const secT0 = Date.now(), secP0 = Object.assign({}, PROF.t);
     PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
     const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
@@ -945,6 +952,8 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       if (c.ok && !(dead >= 1000 || narrow || emptyC) && score >= GOOD_SCORE) goodN++;
       if (stopGood > 0 && goodN >= stopGood && !pin && s.seed == null) { console.log(`   s${s.i}: ${goodN} good seeds of ${k + 1}: stop (best ${best.seed}, ${best.score})`); break; }
     }
+    if (redoPin[si] && (!best || !best.c.ok)) { console.log(`   s${s.i}: its pick (seed ${redoPin[si].seed}) does not solve at the new lead: the pool again`);
+      delete redoPin[si]; secs[si].type = snaps[si].type; restoreTo(snaps[si]); si -= 1; continue sections; }
     if (!best) { PGs("section", si, { state: "failed", note: "no seed generated" }); throw new Error(`s${s.i}: no ${s.type} for ${s.mode}`); }
     // THE TIMING KNOB on the chosen seed only (sectiongen tuneWindows: each tap's window to the tier's target, the edge
     // that bounds it nudged off the grid; ~5-25 s a piece, so not on every seed tried), checked again; kept if it still solves
@@ -1011,12 +1020,13 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
           const pp = parts[parts.length - 1]; if (pp) pp.c1 -= k;
           j = joinPad(prev.cur, cur, settleOf(cur), climb, 0, xr, s.tier); console.log(`   join before s${s.i}: s${prev.si} ends ${k} column(s) sooner (a plain end), the portal on the beat`); } }
       { const late = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev;
-        if (portalHere && (late > 0.5 || late < -FLEX - 0.5) && !o.dry && brief.localAlign !== false && !CORR && (redos[si - 1] || 0) < 2) { redos[si - 1] = (redos[si - 1] || 0) + 1;
+        // ALIGN_TOL (2026-12-13, tower timing run: 2 of a floor's 4 redos were 0.5-1.2 columns late, each one a whole seed pool
+        // made again, ~55 s): a portal within ALIGN_TOL columns of its beat (~0.1 s) stays; brief.alignTol / GDLM_ALIGNTOL
+        if (portalHere && (late > ALIGN_TOL || late < -FLEX - 0.5) && !o.dry && brief.localAlign !== false && !CORR && (redos[si - 1] || 0) < 2) { redos[si - 1] = (redos[si - 1] || 0) + 1;
           localPre[si - 1] = Math.max(0, preOf(si - 1) + late + 0.5); const q = snaps[si - 1];
           console.log(`   join before s${s.i}: portal ${Math.abs(late).toFixed(1)} columns ${late > 0 ? "late" : "early"}: s${secs[si - 1].i} made again with its lead ${localPre[si - 1].toFixed(1)}`);
-          col = q.col; tcol = q.tcol; tPrev = q.tPrev; prev = q.prev; prevSpeed = q.prevSpeed; secs[si - 1].type = q.type; s.type = snaps[si].type;
-          [tiles, portals, report, extra, arrivals, aligned, chosen, parts].forEach((arr, i) => { arr.length = q.n[i]; });
-          for (const k of Object.keys(offsets)) if (!q.off.has(k)) delete offsets[k];
+          if (brief.redoPool !== true && picked[si - 1] && !(o.pins && o.pins[si - 1])) redoPin[si - 1] = picked[si - 1];
+          secs[si - 1].type = redoPin[si - 1] ? redoPin[si - 1].type : q.type; s.type = snaps[si].type; restoreTo(q);
           si -= 2; continue sections; } }
       if (portalHere) preSeen.push(j.portalAt);   // what a join here takes (preLearn)
       const late0 = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev, flex = portalHere && brief.flex !== false ? Math.min(FLEX, Math.round(-late0 - 0.5)) : 0;
@@ -1088,6 +1098,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
         pre = pp != null ? Math.min(0, (pp - c0) * 30 - 45) : 0;
       for (const f of z.free) { const g = f.x < 0 ? Object.assign({}, f, { x: Math.min(f.x, pre) }) : f; extra.push(...require("../lib/planreplay.js").freeCells([g], c0)); }
       Object.assign(freeChannels, z.colours || {}); }
+    picked[si] = { seed: best.seed, kk: best.kk, tier: best.tier || null, type: s.type };
     if (o.journal) o.journal(si, { seed: best.seed, kk: best.kk, tier: best.tier || null, ...(best.gen ? { gen: best.gen } : {}) });
     parts.push({ i: s.i, sub: s.sub, seed: best.seed, kk: best.kk, tier: best.tier, gen: best.gen, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, ud: !!s.ud, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
