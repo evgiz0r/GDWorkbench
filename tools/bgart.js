@@ -296,7 +296,7 @@ function tiles(a, b, max = MAXW) { const n = Math.max(1, Math.ceil((b - a) / max
 // layer locked to the player's x from xLock (default x0 - 2 screens; never before ~250: tools/earlylock.js), a fog band at the
 // foot of each layer with d >= 0.5, the sky (channel 1000) and channels. o: ch0 (first channel), g0 (first group), seed,
 // screen (view width at the level's zoom, default 820 = zoom 0.7), fade: [xIn, xOut] the layers fade in / out there
-// (alpha 1007; hidden from x fade[2], default 1, until then) so scenes can follow each other, y (shift every base: a section higher up), mods: false = no parallax.
+// (alpha 1007; hidden from x fade[2], default -2 (a load trigger), until then; never hidden when it fades in within half a screen of the start) so scenes can follow each other, y (shift every base: a section higher up), mods: false = no parallax.
 // Returns { objects, channels: {ch: {rgb, blend?, opacity?}}, sky: rgb, groups, count }.
 function scene(name, x0, x1, o = {}) {
   const S = typeof name === "string" ? SCENES[name] : name; if (!S) throw new Error("bgart: no scene " + name);
@@ -330,8 +330,11 @@ function scene(name, x0, x1, o = {}) {
     }
     if (mod > 0) objects.push(T.lockPlayer(xLock, g, Math.max(1, (x1 - xLock) / 311 + 2), { modX: mod }));
   });
-  if (o.fade) for (const g of groups) { objects.push(K.alpha(o.fade[2] ?? 1, g, 0, 0));
-    objects.push(K.alpha(o.fade[0] - W * 0.6, g, 1, 0.6), K.alpha(o.fade[1], g, 0, 0.6)); }
+  // a scene already in view at the level's start is never hidden: hide-at-start fired a frame late and then faded it in again,
+  // a flash right after the start (Evgeni, laptop run 2026-12-13: "small flash ... a bit after i enter the oak trees")
+  if (o.fade) for (const g of groups) { const xin = o.fade[0] - W * 0.6;
+    if (xin > W / 2) objects.push(K.alpha(o.fade[2] ?? -2, g, 0, 0), K.alpha(xin, g, 1, 0.6));
+    objects.push(K.alpha(o.fade[1], g, 0, 0.6)); }
   const count = objects.filter(q => ![901, 1007].includes(q.id)).length;
   return { objects, channels, sky: S.pal.top, horizon: S.pal.hor, groups, count, note: S.note };
 }

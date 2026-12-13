@@ -1040,6 +1040,9 @@ default pixelated stuff in the background. the quality contrast is annoying. we 
   the top colour behind and above it. GD's background texture never shows. The lab also hides GD's ground and middleground
   (2899 keys 161 / 195, as structdeco's floor does). The night tops were lifted (city 22/30/70, hell 62/10/14) so the sky cover is
   not hazard black (hazcontrast LOOKALIKE).
+- Run 2 (fixed build): no flashes but one, "a bit after i enter the oak trees": the first scene was hidden at x 1 (a frame late, so
+  shown for a frame) and faded in again at x 408. A scene in view at the start is now never hidden; later ones hide by a load
+  trigger at x -2 (popin.js: 0 FLASH).
 - Still open from the run: the black shelf blocks of the lab read as a black-to-light fade in GD (block 1's own texture). The lab's
   station labels were too high to see (moved down).
 
