@@ -1084,10 +1084,14 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   a 747 teleport portal counts when the player's box only meets its box edge to edge (Forest #4: GD teleports up;
   `GDLM_PORTALEDGE`, now on by default; probeagree's 442 real attempts unchanged either way); the spawn group (kA36) needs
   no 38xx marker -- GD spawns at any object of the group (Acid #4: a hidden no-touch block; `GDLM_SPAWNANY`); item compare
-  on the attempt count is right (Blissful Anguish dies on attempt 1, passes on 2, both to the tick). **Open:** GD does not
-  kill a cube / ball that starts inside, or falls beside, a 1744 slope: it pushes it out along the slope (keep it moving:
-  30 up in one tick then rides down; Fantasy #1: a ball beside a steep rot-270 slope moves ~2.6 a tick down along it with
-  its own fall). The sim kills both on the slope. Likely the same rule as Fingerdash 19634 (6.1 down in one tick).
+  on the attempt count is right (Blissful Anguish dies on attempt 1, passes on 2, both to the tick). **Slope push-out, in the sim since
+  the same day** (`GDLM_SLOPEPUSH`, 0 = the old kill): GD does not kill a player inside a slope; PlayerObject::
+  collidedWithSlopeInternal sets it on the slope's line (clamped to the box's top + half its height; a slope whose floor
+  is not on top: below its line, clamped to the box's bottom), and only the upright side is a wall, met while the centre
+  is still before it (preSlopeCollision). keep it moving: 30 up in one tick, then rides down -- the sim now matches GD to
+  tick 360 (parts in a spider stretch after); Fantasy #1: the ball beside a steep turned slope is pushed down along it --
+  GD dies 852, sim 853 at the same block. probeagree on all 705 real attempts from the start: 195 -> 197 agree, none lost.
+  Not the wave (its head-on rule stands). Open: Fingerdash 19634 (6.1 down in one tick) is likely this rule, not checked.
 - **Triggers modelled from the 2.2081 decompile, 2026-12-13** (each behind a switch; routecheck the same 10 BROKEN after each):
   item compare 3620 / item edit 3619 (`GDLM_ICMP`; attempts read as `GDLM_ATTEMPT`, default 2 -- Blissful Anguish clears),
   follow player y 1814 (`GDLM_PFOLLOW`; the group as one body), area scale 3008 (`GDLM_ASCALE`; scales the hitbox),
