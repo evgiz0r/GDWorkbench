@@ -821,3 +821,52 @@ What changed (each gives the same pieces, checked by hashing stepcube / ball / r
 - **no draft pool for step types**: a stepgen draft costs as much as the piece, so drafts made every checked seed twice.
 Next: steprobot's price (measure + sectiongen's free tightening run v2 per placed click); the first build's pool (16 pieces a
 section) is still ~2/3 of the run.
+
+## Flying duals: the mirror-first front (2026-12-13, GDLM_DUALMIRROR)
+
+Evgeni (2026-12-13, Hexagon Force's dual ship at 2x, blocks 426-502, 81 s of a 134 s sweep): "almost everywhere after the dual
+there is some landing/release for alignment, otherwise duals are impossible". The solver keys both players, and nothing kept the
+two flyers mirrored (in the mains a flipped ship pulls 0.086 a tick held where an upright one pulls 0.108, so they drift; PHYSICS.md
+"Dual"). `GDLM_DUALMIRROR=N` cuts a flying dual's front to the N most mirror-aligned states (alignErr in 5-unit steps, then the
+usual rank). Whole-level coarse sweeps (`tools/sweepgrain.js official:N --every coarse --json --keep`, PC, other jobs running),
+the mirror error from `tools/dualalign.js --route` (position, median / max, units):
+
+| level, stretch | off | N = 500 | N = 200 |
+|---|---|---|---|
+| Hexagon Force, whole sweep | 335 s, clears, 175 presses | **85.6 s**, clears, 182 presses | fails |
+| HF dual ship 2x 426-502 | 116.6 s, peak 6000, mirror 10.2 / 73.7 | 11.2 s, mirror 1.4 / 18.5 | |
+| HF dual ship 2x 682-708 | 33.0 s, peak 6000, mirror 7.5 / 86.3 | 4.8 s, mirror 2.6 / 28.7 | |
+| HF dual ship 1x 943-994 | 118.5 s, peak 6000, mirror 7.5 / 62.3 | 10.1 s, mirror 2.7 / 40.6 | |
+| Deadlocked, whole sweep | 258.7 s, 217 presses | 259.4 s | 260.1 s |
+| DL dual wave 3x 858-910 | 8.5 s, peak 1551, mirror 0 / 1.1 | 6.5 s | 3.6 s |
+
+Hexagon Force's three dual ships go from 268 s to 26 s and the whole sweep 3.9x faster, with routes that stay near the
+mirror; N = 200 is too few (the sweep fails). Deadlocked's dual wave was already mirrored (waves do not drift), so nothing to
+win there. Still off by default: next, the other levels with flying duals (Blast Processing's wave, our dual sections and the
+gauntlet / rated ladders' failures in duals) before it becomes the default.
+
+The rest (2026-12-13, coarse sweeps, off -> 500): Blast Processing 18.9 -> 16.8 s (its dual wave 1.64 -> 1.49 s, same 148
+presses); GDLM 79 dual lab 12.6 -> 11.7 s (its dual UFO 2.55 -> 1.93 s, peak 1279 -> 500; 15 dual stretches, same 101
+presses). The ladders: of the 24 failed gauntlet / rated levels with dual portals, only Haunted #5 dies inside a dual, and a
+cube one (the front is only cut in flying duals), so none is touched. Helps or does no harm everywhere: **the default since
+2026-12-13 (N = 500; `GDLM_DUALMIRROR=0` = off).**
+
+## Open-air flyers merged on every pass (2026-12-13, GDLM_FLYMERGE)
+
+Deadlocked's 2x mini ship (blocks 204-252) took 134 s alone at every-4 (peak front 6000): ship / UFO / wave states with lots
+of room kept tiny y / vy differences apart. `GDLM_FLYMERGE Q` (lib/physics.js solveSweep, the merge key `fkey`): a flyer
+more than 2Q units from the nearest wall is merged by y to Q units and vy to 1; near walls nothing changes. On that stretch:
+Q 15 -> 16.0 s (peak 1517), Q 30 51 s, `--loose` 29.8 s. Whole levels, off -> 15 (tools/sweepgrain.js, all clear):
+
+| level | coarse off | coarse 15 | presses |
+|---|---|---|---|
+| Deadlocked | 259 s | 135 s | 217 -> 215 |
+| Hexagon Force | 89.7 s | 73 s | 182 -> 184 |
+| Blast Processing | 17.2 s | 9.5 s | 148 -> 150 |
+| Clubstep | 13.4 s | 8.9 s | 127 -> 124 |
+| GDLM 79 dual lab | 15.1 s | 12.1 s | 101 -> 101 |
+| Cycles | 3.5 s | 2.7 s | 98 -> 96 |
+
+Deadlocked at every-4 (the fine pass alone): 819 -> 257 s, the same 213 presses. tools/routecheck.js unchanged (it replays
+saved routes). **The default since 2026-12-13 (Q = 15; `GDLM_FLYMERGE=0` = off).** The older note above (flyMerge ~1.2x, off)
+was the coarse-bucket version before the wall-room test.
