@@ -93,6 +93,27 @@ Lab v3 (`node tools/recurselab.js`, defaults `--reveal 5 --dives 15,25,35,45 --f
 Open: his look at v3; the song (~1:00-2:00, a drop per jump); his layout (we keep the jump spots clear); a ship part?;
 the reverse / roof idea; GD checks (below), the shake and pulse show only in GD.
 
+## Lab v11 (12-13): straight up in, straight down out
+
+His v10 notes: no forced movements at the end (the slide after the gem and the pans to a dream's edge), the frozen blocks left in
+the outer dreams look weird, don't jump off a dream's edge (can't see what's coming), mark the jumps in and out, deco in every dream
+so the freeze reads, the avatar must spin like a cube. v11 (tools/dreamlab.js): the nest's fixed point is the avatar's own x
+(`PR = PL = BACK`), so every avatar sits at the same screen x: a jump in goes straight up into the next window, a jump out drops
+straight down, from the middle of play; no slide, no pans (timeline: gem 34 s, outs 42 / 50 / 58 s, end 66 s). Chevrons over each
+jump's ledge (gold up = in, cyan down = out; channels 856 / 857). A frozen dream fades its blocks + marks (group `pc` 100 + k) and
+keeps its own scenery (`sceneOf`: day hills, dusk hills + trees, night towers + stars, nightmare dead trees, channels 851-854). The
+avatar spins half a turn over each of its own jumps (1346 per press). Frames: /mnt/project-files/recursion/dream_v11.png.
+Sound (his ask): happy -> scary by two song channels and Edit Song fades (MUSIC.md); songs proposed, not built.
+v11 probe run (laptop, cleared, 70 s): jumps and marks read right, but in GD deco with 128 / 129 ignored the scale 32 (towers
+3-5x tall, poking out of their windows) and the dream deco stayed white until the jump (its colour set only then). His verdict:
+"very messy ... the whole screen is just one big mess": 3-4 nested frames at once is the mess. Offered: full-screen dreams with a
+zoom dive (recommended), two layers only, or clean up v11.
+His pick: keep the nesting ("the point is to show the power of AI in GD"), and make it work by design, not by patching.
+v11.2: every dream object goes through one emit: its size read as GD reads it (128 / 129 replace 32; lib/look.js now draws it
+that way too, as lib/art.js and the hitboxes already did), its clip width from its real extent, and an object reaching out of
+its window's height stops the build. A frozen dream's look and the frame style are one switch each: `--frozen dim | grey | dark`,
+`--border cloud | line` (his pick: C = line + dark, the default; sheet /mnt/project-files/recursion/dream_looks.png).
+
 ## Lab v10 (12-13): dreams close by group alpha too
 
 v9's probe run (laptop, cleared, 84 s): the windows stay hidden till they open (group alpha works) and no big icon shows
@@ -104,6 +125,100 @@ set to opacity 0 only), and at 34 s the climax pulse on channel 1000 lit only GD
 v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades out (red, navy, peach, pink), no white
 patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
 monster, fxvs station matching (stations lack `sim`).
+
+## NEXT: the RGB dream (his redesign, 2026-12-13 18:44 local) -- start here
+
+v14e is the last lab of the daydream-clock story (all v13k..v14e cleared in GD first try, laptop + PC). His new direction:
+- **Three worlds, not four:** red (outside) -> green (dream 1) -> blue (dream 2). "The fourth is a bit too much ... too small and
+  makes the mechanics weird" -> D = 2.
+- **Real generated gameplay, our better generations:** red = cube, green = ball, blue = spider (sectiongen pieces). Every jump in /
+  out is still done as the cube; the mode changes happen INSIDE each dream (a portal after landing, back to cube before the ledge).
+- **Rich deco per dream**, our best: Hellgate-style effects, patterns running on the structures, block lights, everything we know
+  from the other levels, each world in its colour. The outer one freezes properly when you jump in.
+- **Prettier clouds:** the v14e puffs look "too simple and basic"; make them pretty, to show how much we control (freezing, moving).
+- **The dream moves left again before a jump out** (v14 stopped that, which is why you end too far right), and it all stays smooth:
+  "the game continues as if it's all very smooth", each world's deco and background effects start properly.
+- **Windows appear later**, close to the jump, when there is little gameplay left, so the play has more room.
+- Clocks / dialog: OFF for now (his 18:46: "no dialog or clocks for now"; `--clock off --say off`). First goal: the RGB worlds with good
+  deco and effects, all smooth, done properly by design ("needs proper coding") -- "then it would already be pretty nice". Later
+  story layers he floated: a clock for blue running out, something thematic with the colours, transitions between dreams.
+
+Proposed approach (not built):
+1. One continuous real level as now (`dreamlab.js` frame: real player invisible, dreams drawn as scaled copies), with D = 2 and each
+   dream's stretch built from a sectiongen piece: cube lead-in -> mode portal -> ball / spider piece -> cube portal -> the ledge.
+2. Avatars per mode per dream (cube / ball / spider drawn shapes), swapped by alpha at each portal's x.
+3. Deco: run the deco pass (structdeco / minimal) on each dream's full-size map, scale-copy the static deco into the dream;
+   colour-driven effects (block lights, patterns on channels) work unchanged per dream's own channels; move / rotate effects need a
+   scaled trigger per copy (start with colour / alpha only). Check the object budget with tools/levelbudget.js.
+4. Clouds: layered puffs in 2-3 tones (light top, shaded underside), a soft 1293 halo outside, a slow breathe / drift.
+5. Jump out: the inner dream drifts left while you still play it, freezes at your press, outer dream still until you land.
+6. OPEN = IN - ~2.5 s.
+
+## Lab v14e (cloud borders back, less rectangular)
+
+His ask: "surround the dreams back with the clouds ... slightly less rectangular ... soft like now". `--border cloud` is the default
+again; the puffs swell and shrink in slow waves along each edge (two sines) and each corner gets a big round puff, so the outline
+bulges like a cloud. `--border line` = v14d. Frames /mnt/project-files/recursion/dream_v14e.png.
+
+## Lab v14d (lines inside the dream you are in, slower home pan)
+
+His v14c notes: "the screen in the end moves a bit too fast backwards" -> `--homepan` 5 s; "could be inside the dream panel" -> each
+line sits in the ground band of the dream you are in when it is said, fitted to its width, hidden with its window, dark words on
+night's pale ground (channel 887). Two long lines shortened. His worry: deco too empty, story not strong enough yet.
+Frames /mnt/project-files/recursion/dream_v14d.png.
+
+## Lab v14c (his script as subtitles, home spot, clock contrast)
+
+His 12-13 notes on v14b: the 3rd clock's hands hard to see (night's blocks as pale as its border: hands / ticks / rim now take
+whichever of the dream's blocks or plate stands out most from its face); "playing a bit too much to the right after i exit" (after
+the last landing and the camera's settle, a 2.5 s ease of the camera offset by AOUT[0] (`--homepan`), the frame group counter-moved
+the same so the clock, sky and subtitles stay put: you end at BACK again); his dialog, the cube talking to itself, NOT on the player:
+white subtitles in the bottom band under the play (dream 0's ground), screen-fixed in the frame group, one line at a time by group
+alpha (groups 160+i, channel 886, `--say off`). Clocks: noon in dream 1, the outside clock runs 2 minutes over the whole level
+("just 2 minutes passed"). Frames /mnt/project-files/recursion/dream_v14c.png.
+
+## Lab v14b (clocks + a real freeze on the way out)
+
+His pick on the story card: A, the daydream clock. Each dream has a clock (rim, face, 12 ticks, hands) in its top left,
+ticking by rotate triggers (1346) only while that dream is live: 9:00 outside, later in the day each dream deeper, the deepest
+strikes midnight at the climax; a frozen dream's clock stops with it (`--clock off` = none). Groups 130+k / 140+k / 150+k.
+His note on the way out: "the two gameplays start moving together". v14b: the dream you leave freezes AT THE PRESS (frozen()
+gets [xp, xl + 1.5 s]); no slide-left before a jump out; the dream around stays still until you land, then plays on from where
+you land -- forward over the spikes by `--outfwd` (0.5 of the air time, default). The drawn world of each outer dream is shifted by
+AOUT[k] (computed deepest -> outer so each landing spot is exactly where the leap ends), so nothing snaps after landing. Because
+dream 0 is drawn shifted too, avatar 0 stays to the end (no swap to the real player, which would snap back by AOUT[0]); the
+home spot ends ~0.68 W from the left (less room ahead than before). Frames /mnt/project-files/recursion/dream_v14b.png.
+
+## Lab v13m (12-13)
+
+- No events (his: "remove the event in the last dream and that spooky in the start"): no dark flash + shake at 4 s, no gem +
+  burst + shake at 34 s (`--events on` brings them back). His verdict on v13k: "the mechanisms are solid". Next: the story.
+
+## Lab v13l (12-13)
+
+- Jump OUT over the spikes too (his note: "we like jump down"): the dream you jump out of runs on through the jump and
+  freezes as you land, so its two spikes pass under you; both avatars draw the bigger dream's arc.
+
+## Lab v13k (12-13)
+
+- Closing dreams go BY COLOUR: every channel of a closing dream fades to the plate of the deepest dream still open, then
+  its group drops to alpha 0 once invisible (group-alpha fades striped where bar pieces overlap).
+- Deep dreams bigger without zoom: S 0.58 -> 0.68 (dream 3 about 31% of the screen, was 20%).
+- Song: Ichor by Xtrullor (NG 644761, CC BY-SA), his pick; header k45, `--song <id>`. No crossfade yet.
+
+## Lab v13 (2026-12-13): keep the dream, simpler (`tools/dreamlab.js`, PR 655 branch)
+
+His card pick: no chaser, plain flat colours. What GD runs on the laptop taught (each by a probe run, every one cleared):
+- **Two spikes at the take-off** (his sketch): the floor ends in two spikes, the chevron stands where you press, you jump OVER
+  them into the window. A dream freezes at the press, so an object just past it was squashed onto the take-off point; objects
+  inside a frozen span are now drawn where they stand at the freeze (`off()`).
+- **Windows creep in**: group alpha stripes where bar pieces overlap, a plain colour fade still pops (a sharp box shows at 12%
+  off), so each channel steps along u^3 over 5 s, the frame last (u^4). v13h run: 0-4 colour off for the first second.
+- **No zoom between dreams** (`--fz 0`): our zoom + y offset made GD's cube camera rise and sink back by itself (32 / 62 / 88).
+- **No camera shift on the slide before a jump out** (`--camsign 0`): it swung back after landing (v13i run).
+- **Flicker at the left edge**: a 297 x 2133 still-sky tile culled by its centre; the sky is now a grid of 100 x 200 cells.
+- Open: closing windows still fade by group alpha (stripes); dream 3 is small without zoom; songs (Glorious Morning 2 + Ichor
+  proposed).
 
 ## Lab v9 (12-12)
 v8's probe run on the laptop (cleared, 61 presses, 84 s): the climb in and out reads right, but the dreams ahead showed from the
