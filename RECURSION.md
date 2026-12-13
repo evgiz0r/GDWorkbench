@@ -126,6 +126,12 @@ v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades ou
 patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
 monster, fxvs station matching (stations lack `sim`).
 
+## Lab v14e (cloud borders back, less rectangular)
+
+His ask: "surround the dreams back with the clouds ... slightly less rectangular ... soft like now". `--border cloud` is the default
+again; the puffs swell and shrink in slow waves along each edge (two sines) and each corner gets a big round puff, so the outline
+bulges like a cloud. `--border line` = v14d. Frames /mnt/project-files/recursion/dream_v14e.png.
+
 ## Lab v14d (lines inside the dream you are in, slower home pan)
 
 His v14c notes: "the screen in the end moves a bit too fast backwards" -> `--homepan` 5 s; "could be inside the dream panel" -> each

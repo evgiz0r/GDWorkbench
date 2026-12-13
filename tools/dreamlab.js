@@ -62,7 +62,7 @@ const G = { say: i => 160 + i, clkC: k => 130 + k, clkM: k => 140 + k, clkH: k =
 // v11.2: how a frozen dream looks, one switch (--frozen dim | grey | dark), n = how many dreams deeper you are
 const CAMY = arg("camy", "nest");   // v13g probe: zooming in at the jump into dream 3, our y offset lifted the view 88, then GD's own cube camera pulled it back down 47 over 2 s (his "camera adjusting around 50%"). OPEN: "gd" = no y offset (GD owns y) cuts the deeper windows at the top in our render; fit GD's dead zone first
 const CHASER = arg("chaser", "off") !== "off";   // v13 (his 12-13: "i dont like the chasing. lets remove that for now")
-const FROZEN = arg("frozen", "wash"), BORDER = arg("border", "line");   // v12b: "the outline of the dreams should be very clear"   // v12 (his 12-13 note: "a frozen picture", "not too rectangular"): washed-out still + soft fog edges
+const FROZEN = arg("frozen", "wash"), BORDER = arg("border", "cloud");   // v12b: "the outline of the dreams should be very clear"   // v12 (his 12-13 note: "a frozen picture", "not too rectangular"): washed-out still + soft fog edges
 const DIMF = 0.55, dimN = (c, n) => { if (!n) return c;
   if (FROZEN === "grey") { const l = (c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15) * Math.pow(0.7, n - 1) * 0.8; return [l, l, l * 1.05].map(Math.round); }
   if (FROZEN === "wash") { const t = Math.pow(0.6, n), l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, F = [176, 180, 204];   // a faded photo: paler and greyer each dream deeper
@@ -142,8 +142,12 @@ function puffs(u0, v0, u1, v1, R) {                       // cloud puffs round a
     let d = (i + 0.3 * R()) / n * per, u, v;
     if (d < u1 - u0) { u = u0 + d; v = v0; } else if ((d -= u1 - u0) < v1 - v0) { u = u1; v = v0 + d; }
     else if ((d -= v1 - v0) < u1 - u0) { u = u1 - d; v = v1; } else { d -= u1 - u0; u = u0; v = v1 - d; }
-    out.push([u, v, 0.75 + 0.6 * R()]);
+    // v14e (his "slightly less rectangular ... soft"): the puffs swell and shrink along the edge in slow waves, so the outline
+    // bulges like a cloud instead of running straight
+    const sw = 1 + 0.45 * Math.sin(2 * Math.PI * (i / n) * 7 + 1.3) + 0.25 * Math.sin(2 * Math.PI * (i / n) * 3 + 0.4);
+    out.push([u, v, (0.7 + 0.45 * R()) * sw]);
   }
+  for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) out.push([u, v, 2.1 + 0.4 * R()]);   // big round corners
   return out;
 }
 // v12 (his pick 12-13: "creeping darkness", the ghost was "too childish"): the dark of dream k, a black void over the left
