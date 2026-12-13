@@ -1287,7 +1287,7 @@ files: `local/demons/gauntlets_summary.md` / `rated_summary.md`, log local/logs/
   compare spawns the toggle that takes the spikes away); follow player y 1814 (`GDLM_PFOLLOW`; its 5 ladder levels die where
   they did: Force #3 3.5%, Acid #3 7.6%, Acid #4 1%, NCS I #1 12.6%, Spooky #2 see the summary); area scale 3008
   (`GDLM_ASCALE`); advanced follow 3016 snap form (`GDLM_AFOLLOW`; follow lab worst miss 2414.7 -> 44.7 and 189.5 -> 0.25).
-  Counted on the ladder: 3009 is area FADE (no hitbox), keyframes 3032 / 3033 target no gameplay object, 3016 moves only a
+  Counted on the ladder: 3009 is area FADE (no hitbox), keyframes 3032 / 3033 target no gameplay object (WRONG: 16 ladder levels, Run 11), 3016 moves only a
   few gameplay objects (Spider #3 7, Buzz Wave 6, Spider #1 3, NCS I #1 2), 3008 is the big one (Spider #2: 224).
 - **Solver speed**: the mirror-first dual front (`GDLM_DUALMIRROR`, default 500) and the open-air flyer merge
   (`GDLM_FLYMERGE`, default 15: Deadlocked coarse 259 -> 135 s, fine 819 -> 257 s; six levels all faster, all clear). PERF.md.
@@ -1296,13 +1296,13 @@ files: `local/demons/gauntlets_summary.md` / `rated_summary.md`, log local/logs/
   and Fantasy #1 slope starts).
 
 **Open, for the next thread:**
-1. **The ladder starts lab**: RUN 2026-12-13 (LABS.md); left open from it: Water #4 parts from GD in its first 10 ticks.
+1. **The ladder starts lab**: RUN 2026-12-13 (LABS.md); Water #4 SOLVED in Run 11 below.
    Fingerdash's practice playback dying at 1255 on a thorn (no thorn size fits it and gdsolver's plan): a thorn lab, only on
    Evgeni's go.
 2. **Fingerdash's flipped slope**: FIXED (the upside-down cube on a ceiling slope, above).
 3. **Deadlocked's mini portal tick**: the mini wave meets the 53-degree turned portal with a half 2.95-5.35 box; which tick
    GD takes it on is fitted, not read from the decompile.
-4. **Advanced follow beyond the snap form**: delay 292, max speed 298, range 308, easing > 1 and modes 1 / 2 (accelerate,
+4. **Advanced follow beyond the snap form** (DONE in Run 11 below): delay 292, max speed 298, range 308, easing > 1 and modes 1 / 2 (accelerate,
    steer with friction / near distance) are left out (the trigger is skipped); GD's code is in
    GJBaseGameLayer::processAdvancedFollowAction, with random variances (fast_rand) that a sim must fix.
 5. The re-run's new walls: read them with `node tools/wallwhy.js c<id>` (killer, moving neighbours, unmodelled triggers).
@@ -1311,6 +1311,49 @@ files: `local/demons/gauntlets_summary.md` / `rated_summary.md`, log local/logs/
    `GDLM_COYOTE_AWAY=old` brings the clear back (36 s). The old route took a yellow pad off the ceiling as an upside-down
    mini cube and then JUMPED in mid-air 11 ticks later on the coyote flag the pad launch should have cleared -- a jump GD
    does not give. So its 90.7% stood on a sim bug; the wall at x 4290 (a slope) is the real search / physics question now.
+
+### Run 11: Water #4, advanced follow in full, keyframes on gameplay (2026-12-13, solve6 thread)
+
+Branch claude/solve6; every change behind a switch, on by default (PHYSICS.md "Run 11" has the rules and the guesses).
+
+- **Water #4 (80044470) agrees with GD**: three rules, read off its first ticks against the decompile. (1) A blue pad turned
+  266 at the start teleport's exit faces down (`GDLM_PADSIDE`; the sim had it facing neither way), (2) GD tests objects after
+  the 747 in its section walk with the teleported player the same tick (`GDLM_TPORDER`), (3) a follow 1347 follows a leader
+  that 1346 rotates about a centre (`GDLM_FOLROT`). Sim dies at step 225 on the block GD dies on at tick 225 (was tick 70 on
+  the locked spike), both attempts.
+- **Advanced follow 3016 in full** (`GDLM_AFFULL`): modes 0 / 1 / 2, easing, max speed, range, delay, x / y only,
+  acceleration, friction, steering; random variances as their mean. Follow keyframe lab unchanged (its stations use the snap
+  form). Only TurnOmori (151247337) has a non-snap 3016 on a gameplay group.
+- **Keyframes DO move gameplay** -- Run 10's count was wrong: 3033 animates groups with hitbox objects in 16 ladder levels
+  (Forest #5, Cyborg #5, NCS I #2 / #3, NCS II #1 / #3 / #4 / #5, Gauntlet 54 #1 / #4, Gauntlet 53 #5, Treasure #3,
+  Spider #1, Astro III, lost in a dream, abyssal shrine). Modelled (`GDLM_KFANIM`): position keys, linear or spline,
+  easing, X / Y / time mods. Follow keyframe lab station 3 (keyframe animation over 3 points): worst miss 240 -> 0 units.
+- **Checks on all of it**: routecheck 184 levels, 37 clear, the same 10 BROKEN (local/routecheck/run11c.jsonl); probeagree
+  **198 -> 200 of 705** real attempts end where the game did, 0 lost (the 2 = Water #4's; local/probeagree/run11_all.jsonl).
+- `tools/demonladder.js --out <dir>`: a re-solve of a few levels beside a running full ladder writes its own summary.
+
+Re-solved (`demonladder.js --only ... --cap 10 --out local/demons/run11`, low priority; before = the newest row of 12-12 / 13):
+
+| level | why re-solved | before | after |
+|---|---|---|---|
+| Water #4 (80044470) | the fixed start | dies 0.2% (spike) | dies 1.4% (slope) |
+| Forest #5 (106517747) | keyframes | capped 1.9% | capped 2.6% |
+| Cyborg #5 (108627188) | keyframes | dies 4.3% (spike) | dies 4.3% (spike) |
+| NCS I #2 (110774313) | keyframes | capped 9.6% | capped 23.1% |
+| Treasure #3 (116662608) | keyframes | dies 22.7% (spike) | dies 22.7% (spike) |
+| Spider #1 (131860273) | keyframes | dies 15.8% (block) | dies 15.8% (block) |
+| abyssal shrine (152879694) | keyframes | dies 3.8% (skipped a portal) | dies 15.8% (skipped a portal) |
+| lost in a dream (146197533) | keyframes | dies 21.6% (skipped a portal) | dies 49.6% (block) |
+| TurnOmori (151247337) | advanced follow | capped 13.2% (12-12) | dies 11.3% (block) |
+
+TurnOmori's drop is NOT Run 11: solved again with all five switches off it stops at the same block 96.9 (its 12-12 checkpoint
+no longer replays on today's main physics; its only non-snap 3016 targets group 16, which holds no object). The eight
+NCS / Gauntlet 53 / 54 / Astro III levels with keyframes that were capped with no % were not re-run (a 10 min cap shows
+nothing there); the running full ladder reaches the gauntlet ones on its own code.
+
+**Open, for the next thread:** keyframe rotation / scale keys (522 / 523 / 546), close loop 376 and spawn on a key are not
+modelled; the time mod 520 is read as a duration factor (a guess); mode 2's steer sign is a guess (decompile lost it). A lab
+for a mode 1 / 2 advanced follow and a rotating keyframe path would settle them (only on Evgeni's go).
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
