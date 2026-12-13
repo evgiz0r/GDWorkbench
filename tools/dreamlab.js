@@ -33,7 +33,7 @@ const S = +arg("s", 0.58), Z = +arg("zoom", 0.6), FZ = +arg("fz", 0.2), SEED = +
 const D = 3;                                               // dreams deep
 const V1 = 311.58, SL = 4.5, TPS = 240;                    // 1x speed; the slide (s); ticks a second
 // the timeline (seconds): the event, each jump in (its press), the gem, the slide, each jump out (its press), the end
-const REVEAL = 4, IN = [10, 18, 26], OPEN = IN.map(t => t - 2.5), CLIMAX = 34, OUTP = [42, 50, 58], END = 66;   // v11: no slide, no pans   // v8: a slower slide, no hazards while the view moves
+const REVEAL = 4, IN = [10, 18, 26], OPEN = IN.map(t => t - 5.5), CLIMAX = 34, OUTP = [42, 50, 58], END = 66;   // v11: no slide, no pans   // v8: a slower slide, no hazards while the view moves
 const PAN_IN = 3.0, PAN_OUT = 3.0;                          // the dream's view slides to its edge before a jump out / back after a landing
 const W = 569 / Z, H = 320 / Z, GDB = 0.36 * W, BACK = +arg("back", 0.25) * W, CAMB0 = -90, GY = 0, CAMB = GY + CAMB0;
 const PY = +arg("py", 0.25) * H / (1 - S);                // window 1's bottom at --py of the view
@@ -100,7 +100,8 @@ function gameplay() {
     const e = Math.round(L.t * V1 / 30) - 1;
     put(1, e - 6, GY + 15, L.from, "ledge" + i);
     for (let c = e - 5; c <= e; c++) { put(1, c, GY + 15, L.from, "ledge" + i); put(1, c, GY + 45, L.from, "ledge" + i); }
-    for (let c = e + 1; c <= e + 3; c++) put(8, c, GY + 15, L.from, "ledge" + i);   // v8: 3 spikes (was 5): the press may come ~2 blocks early (falling off still dies)
+    for (let c = e + 1; c <= e + 3; c++) put(8, c, GY + 15, L.from, "ledge" + i);
+    put(8, e - 1, GY + 75, L.from, "ledge" + i);   // v13f (his: "a spike before the jump to force an actual jump where the indicator is"): a spike on the ledge top under the chevron   // v8: 3 spikes (was 5): the press may come ~2 blocks early (falling off still dies)
   });
   return out;
 }
@@ -347,9 +348,13 @@ function build() {
     move(X0, G.ghost(0), -260, 0, 0); alpha(xr, G.ghost(0), 1, 0.4); move(xr, G.ghost(0), 260, 0, 1.4, 2);
     bob(0, xr + 1.5 * V1, lin[0].xp); }
   OPEN.forEach((t, i) => { const k = i + 1, x = t * V1;
-    alpha(x, G.win(k), 1, 1.4);   // v12: the dream fades up slowly
-    colTo(x + 0.2 * V1, CH.plate(k), PAL[k][0], 0.8); colTo(x + 0.4 * V1, CH.gnd(k), PAL[k][1], 0.6);
-    colTo(x + 0.6 * V1, CH.obj(k), PAL[k][1], 0.6); colTo(x + 0.6 * V1, CH.dec(k), DEC[k], 0.6); colTo(x + 0.9 * V1, CH.border(k), PAL[k][2], 0.6);
+    // v13f (his: "each dream next dream form slowly ... the whole screen slowly revealing before the jump"): the window shows at
+    // once in the colour of the dream behind it (unseen), then every part colours in over 4 s. A slow GROUP ALPHA fade drew
+    // stripes where the bar pieces overlap (doubled alpha), so the fade is done by colour, fully opaque all the way.
+    const bh = PAL[k - 1][0], FS = 4.0, ch5 = [[CH.plate(k), PAL[k][0]], [CH.gnd(k), PAL[k][1]], [CH.obj(k), PAL[k][1]], [CH.dec(k), DEC[k]], [CH.border(k), PAL[k][2]]];
+    for (const [ch] of ch5) colTo(x - 0.05 * V1, ch, bh, 0);
+    alpha(x, G.win(k), 1, 0);
+    for (const [ch, c] of ch5) colTo(x + 0.05 * V1, ch, c, ch === CH.border(k) ? 0.6 * FS : FS);
     if (k === D) { colTo(x + 0.6 * V1, CH.gem, [120, 255, 230], 0.6); colTo(x + 0.6 * V1, CH.glow, [80, 255, 210], 0.6, 0.45); } });
   // a leap: YOUR press off the ledge carries you from dream k0 to dream k1. Both avatars draw the same path: from where you
   // were to where you land (linear moves at the route's own ticks), the up-and-down is the real jump through the y locks
