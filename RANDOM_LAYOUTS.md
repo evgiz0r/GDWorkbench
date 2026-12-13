@@ -196,5 +196,8 @@ local/lagstress/results.jsonl and measures what one run meets (`measure`). Rooms
 - GD numbers (load ms, fps median / 1% low, frames over 20 / 33 ms, where): probe mod v0.12.0 (`frame` and `load` lines), build it
   on the PC (`tools\geode_build.cmd`), then play rt2 / rt6 / rt12 from file with his go (`probe.js play file:local/lagstress/rt12.gdlvl`)
   and read them with `node tools/lagstress.js gd <attempt.jsonl>`. Never while he plays.
+- A new room on today's main (click by click default, smooth flying, walls, objopt; `towerlab.js --side faces --seed 11 --song
+  743197:150:0.0416:42,50 --no-lives`, 2 floors): 21.5 min in the cloud (4 cores), 13.9k objects after thin.js. So K new rooms
+  cost ~K x 22 min, about 4 at a time in parallel on 4 cores if memory allows (not measured).
 - Fixed on the way: `Math.max(...objects.map())` overflowed the stack at 160k objects in tools/lives.js and towervariants.js
   (now a reduce). 21 more such spreads in tools/ over whole-level object lists: fix each when a big level reaches it.
