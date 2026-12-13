@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node tools/ringend.js <specs/NN_name.json> [--side 8] [--spikes 4] [--group 9701] [--dry]
+// node tools/ringend.js <specs/NN_name.json> [--side 8] [--spikes 4] [--group 9701] [--dry]   |   node tools/ringend.js --check <level.gdlvl>
 // RainbowRoad's ending (Evgeni 2026-12-13): "in the end after we finish all the colors, without much delay, i want the rainbow to
 // move to the path, and we "jump" onto it, moving in a circle around it. we need to finish a full circle for the end. ...
 // there are some spikes that appear along the rainbow". Writes the ring into a typebuild spec (run it after typebuild, before
@@ -17,6 +17,16 @@
 const fs = require("fs"), path = require("path");
 const { ring } = require("./ringlab.js");
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
+// --check <level.gdlvl>: the BUILT level's saved route (tools/shiproom.js routeOf) replayed: does it clear, and after the last
+// floor does the cube head right -> down -> left -> up -> right (the full loop) and land on the run-out
+if (a[0] === "--check") { const { readGdlvl, GD } = require("./io.js"), { routeOf } = require("./shiproom.js");
+  const L = readGdlvl(a[1]), R = routeOf(L, a[1]) || { events: [], from: "no presses" }, w = GD.makeWorld(L.level.objects, L.level.header);
+  const r = GD.run(w, R.events), P = r.path, hds = [];
+  for (const s of P) { const h = s.hd || 0; if (!hds.length || hds[hds.length - 1] !== h) hds.push(h); }
+  const lap = ("," + hds.join(",") + ",").includes(",0,2,1,3,0,"), end = P[P.length - 1], xy = GD.worldXY ? GD.worldXY(end) : { x: end.x, y: end.y };
+  console.log(`${a[1]} (${R.from}): ${r.dead ? "DIES" : r.done ? "clears" : "runs out"} at ${(P.length / 240).toFixed(2)} s, x ${(xy.x ?? xy[0]).toFixed(0)}, y ${(xy.y ?? xy[1]).toFixed(0)}`);
+  console.log(`headings: ${hds.join(" -> ")} (0 right, 2 down, 1 left, 3 up): ${lap ? "FULL LOOP" : "no full loop"}`);
+  process.exit(lap && !r.dead ? 0 : 1); }
 const file = a[0]; if (!file) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(1, 4).join("\n")); process.exit(1); }
 const N = +arg("--side", 8), NSPK = +arg("--spikes", 4), G = +arg("--group", 9701), RISE = 12, DRY = a.includes("--dry");
 const spec = JSON.parse(fs.readFileSync(file, "utf8"));

@@ -1015,11 +1015,16 @@ function hugWave(map, ys, TPC, d, R, o = {}) {
   const C0 = 0, C1 = W; if (W < 12) return map;
   const flo = c => { let r = 0; while (r < H && "#/\\".includes(map[H - 1 - r][c])) r++; return r; }, roo = c => { let r = H; while (r > 0 && "#7r".includes(map[H - r][c])) r--; return r; };
   // per column edge x: the flight's lowest / highest y over the half columns either side
+  // THE ENTRY ROOM (g158, 2026-12-13, RainbowRoad v15 s5): the first ~0.6 s hug the flight a row looser and carry no spikes,
+  // so a wave that comes in a row off its plan (a ball or a ramp in front, not the run-up it was checked from) can steer back:
+  // hugged edge to edge at harder (a fraction of a row), every arrival a row off died in the first legs
+  const KIN = o.entryRoom === false ? 0 : Math.max(4, Math.round(0.6 * COLS_PER_SEC * (+o.speed || 1)));
   const lo = [], hi = [];
   for (let x = 0; x <= W; x++) { let mn = Infinity, mx = -Infinity; for (let t = Math.max(0, Math.floor((x - 0.6) * TPC)); t <= Math.min(ys.length - 1, Math.ceil((x + 0.6) * TPC)); t++) { mn = Math.min(mn, ys[t]); mx = Math.max(mx, ys[t]); }
     if (!Number.isFinite(mn)) { mn = ys[ys.length - 1]; mx = mn; }
     const wp = 0.3 * Math.max(0, 1 - Math.max(0, d - 1) / 0.4), wob = R() < wp ? 15 : 0;   // no wobble at extreme (g082)
-    lo.push(Math.floor((mn - 5 - clr - wob) / 30)); hi.push(Math.ceil((mx + 5 + clr + (R() < wp ? 15 : 0)) / 30)); }
+    const ex = x < KIN ? 36 : 0;   // (the entry room, below)
+    lo.push(Math.floor((mn - 5 - clr - wob - ex) / 30)); hi.push(Math.ceil((mx + 5 + clr + ex + (R() < wp ? 15 : 0)) / 30)); }
   lo[0] = flo(0); lo[W] = Math.min(lo[W], flo(W - 1)); hi[0] = Math.max(hi[0], roo(0)); hi[W] = Math.max(hi[W], roo(W - 1));   // the player starts resting on column 0's floor
   // 45-degree envelopes: the floor never steeper than one row a column and never above its limit; the roof the same, from above
   const L = lo.map((_, x) => Math.max(0, Math.min(...lo.map((v, k) => v + Math.abs(k - x))))), U = hi.map((_, x) => Math.min(H, Math.max(...hi.map((v, k) => v - Math.abs(k - x)))));
@@ -1032,7 +1037,7 @@ function hugWave(map, ys, TPC, d, R, o = {}) {
   for (const [k, ch] of keep) { const [c, r] = k.split(",").map(Number); set(c, r, ch); }
   // spikes on the flats the flight passes clear of (a floor spike's tip 24 over the floor, the wave 5 + a margin)
   const pk = 0.45 + 0.45 * Math.min(1, d), ss = d <= 0.35 ? 0.4 : d <= 0.7 ? 0.5 : 0.6, small = [], at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c];
-  for (let c = C0 + 1; c < C1 - 1; c++) { if (R() > pk) continue;
+  for (let c = C0 + 1; c < C1 - 1; c++) { if (R() > pk || c < KIN) continue;
     let mn = Infinity, mx = -Infinity; for (let t = Math.floor((c - 0.5) * TPC); t <= Math.ceil((c + 1.5) * TPC) && t < ys.length; t++) if (t >= 0) { mn = Math.min(mn, ys[t]); mx = Math.max(mx, ys[t]); }
     const f = L[c] === L[c + 1] ? L[c] : null, u = U[c] === U[c + 1] ? U[c] : null;
     // a full spike where the flight passes 18+ over its tip, else a small one (the tier's size, z.offsets) where it passes
@@ -3580,6 +3585,17 @@ function hazPattern(map, path) {
       c = e + 1; } }
   return changed ? g.map(l => l.join("")) : map;
 }
+// the air runs in a gravity / size portal's column that do not touch the portal: walled (see make(): SEALED GATES)
+function sealGates(map) {
+  const H = map.length, rows = map.map(l => l.split("")), at = (c, r) => rows[H - 1 - r][c], P = new Set(["G", "N", "I", "S"]); let n = 0;
+  for (let c = 0; c < rows[0].length; c++) { let has = false; for (let r = 0; r < H; r++) if (P.has(at(c, r))) has = true; if (!has) continue;
+    // runs of air ('.') in the column; a run touching a portal letter is the gate's own, the rest are ways round it
+    for (let r = 0; r < H;) { if (at(c, r) !== ".") { r++; continue; } let e = r; while (e + 1 < H && at(c, e + 1) === ".") e++;
+      const touch = (r > 0 && P.has(at(c, r - 1))) || (e + 1 < H && P.has(at(c, e + 1)));
+      if (!touch) for (let y = r; y <= e; y++) { rows[H - 1 - y][c] = "#"; n++; }
+      r = e + 1; } }
+  return { map: n ? rows.map(l => l.join("")) : map, n };
+}
 function gateFill(map, mode) {
   if (mode === "ball" || mode === "spider") return map;
   if (mode === "dual") return map;   // a dual's G / N pairs are per half: a stack would cross into the other half (dual staircase died)
@@ -3981,6 +3997,7 @@ function make(key, opts = {}) {
   // is a death in the simu? i dont think it is in the game"): a cube or robot walks over a 30-unit gap (sim and game agree),
   // so the spike in it asked for a free click. The spike goes on top of the gap (block under it) where the plan clears,
   // else the gap is filled
+  if (LC2 && !r) return null;   // (every try came out empty: no piece -- the passes below read r; was a TypeError in typebuild)
   if (LC2 && r.presses && r.planOk && ["cube", "robot"].includes(r.mode) && !r.dual && opts.force !== false) onePits(key, r, LC2);
   // NO SPIKE ON A CLIFF EDGE IN A SHIP CORRIDOR (Evgeni 2026-12-01: "there is like a mega impossible ship corridor. lets do
   // so that in ship corridors, we dont have spikdes on the edge of a cliff ( if you slide the slope you done instantly die )
@@ -4318,6 +4335,14 @@ function make(key, opts = {}) {
     let roof = Hm; while (roof > 0 && "#vj".includes(r.map[Hm - roof][0])) roof--;
     r.paths = [r.path, r.path.map(([c, y, ...rest]) => [c, +(f0 + roof - 1 - y).toFixed(3), ...rest])]; }
   if (pick && DS === 5 && r && !r.dualTopFailed) r.dualTopFailed = String(opts.top);   // the swap is same-mode only (style 6 not yet)
+  // SEALED GATES (g158, 2026-12-13, RainbowRoad v15): a gravity / size portal's column with air in it OUTSIDE the portal's run is
+  // a way round the portal -- s1's ship flew over its normal-size portal (one cell, the wall over it open 5 rows higher) and
+  // stayed mini to the end of the level. After every pass, each such air run in a flying piece is walled ('#'), kept when the
+  // plan still clears; else the piece is marked (r.gateOpen) and layoutcheck's skip test throws it out
+  if (r && r.map && !r.dual && ["ship", "wave", "ufo", "swing"].includes(r.mode)) { const sealed = sealGates(r.map);
+    if (sealed.n) { let ok = true; if (LC2 && r.presses) { const log = console.log; console.log = () => {}; let c = null;
+        try { c = LC2.planCheck(Object.assign({ key }, r, { map: sealed.map })); } catch (e) { c = null; } finally { console.log = log; } ok = !!(c && c.ok); }
+      if (ok) { r.map = sealed.map; r.gateSealed = sealed.n; } else r.gateOpen = sealed.n; } }
   return Object.assign({ key, name: (z && z.name) || key, concept: CONCEPT[key], opts: o }, r); }
 
 const CENTRE_MIN = 3, CENTRE_CAP = 16, CENTRE_HOLD = 2;   // ticks (240 a second): 12.5 ms a side at least for a tap (8 for a hold's edge); windows looked at up to 67 ms a side
