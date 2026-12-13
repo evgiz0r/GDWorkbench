@@ -480,10 +480,11 @@ function build() {
   { const live = []; { let k = 0, x = X_LOCK; for (const L of LP) { live.push([k, x, L.xp]); x = L.xl; k = L.to; } live.push([k, x, LEN]); }
     const bt = t => Math.ceil((t - BEAT0) / PER);
     // v21 (his: "i dont like those pulses on all the objects its very crude anti patternish"): no beat pulses on the
-    // structures, the sky or the cloud tops any more; the lit inlines stay steady (colOf), the windows only bob slowly
+    // structures, the sky or the cloud tops any more; the lit inlines stay steady (colOf), the windows hold still
     void bt; void live;
-    for (let k = 1; k <= D; k++) { const a0 = lin[k - 1].open, a1 = lout[D - k].xl, amp = 5 * Math.pow(S, k);
-      for (let x = a0, i = 0; x < a1; x += 1.6 * V1, i++) move(x, G.hi(k), 0, i % 2 ? -amp : amp, 1.6, 2); }
+    // v22 (his: "when i say pulsing i mean that object scale up and down, its still there"): the window bob moved only the
+    // puff highlights (group hi) against their still bodies every 1.6 s, so every cloud puff seemed to swell and shrink.
+    // Gone: nothing in the level moves on a period now (tools/growpulse.js PARTBOB catches it).
   }
   objs.push(o(1, LEN + 600, -300));
   objs.push(...trig);

@@ -200,6 +200,7 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| No growth pulses over the level: deco never scales up and back on the beat as a whole (big groups or many groups together); motion lives on small details, staggered, and light / colour carries the beat (Evgeni 2026-12-13, RGB dream: "no just those grothw pulses on the whole level its very crude and no pattern like"). GD's own music-pulsing objects count too: a scene drawn with them pulses by itself (which ids: DECOART.md, the bgart kit) | `tools/growpulse.js` (rules.js "grow pulse"; trigger trains; native ids once confirmed) |
 | Every coin reads as a coin: shiny -- glow, sparkles, a highlight, a bob; a coin a scene hides is drawn by `tools/coinkit.js` (Evgeni 2026-11-30: "all coins should be shiny somehow so its clear") | `tools/coinshine.js` (rules.js "coins") |
 | A caught coin reads as collected, never just gone: hop + flash + rays + sparks, a spin, a glint, dissolves upward (`tools/coinkit.js` collect `fx`; Evgeni 2026-11-30: "it just dissapears") | no check yet (coinshine counts drawn coins, not their catch) |
 | A press at a portal (tap, hold, nothing, within 0.6 s) may move you, but one tap or release always brings the play back; a clickable-gravity mode (ball / spider / swing) leaving through a gravity column gets a second column past the mode portal (Evgeni 2026-11-30: "depends what i clicked in the portal") | `tools/portalpress.js` (rules.js "portal press") |

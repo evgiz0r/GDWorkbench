@@ -487,3 +487,14 @@ less and less like gd, a bit hard to see and inlines of strcutures and the gamem
 - Build: 27,531 objects, 88 presses, route saved. Frames /mnt/project-files/recursion/rgb_v21.jpg.
 - Open: the spider's blue orb is placed but the route passes it without a press; GD's own portal / orb colours
   (red-orange ball portal in green / blue) kept for now.
+
+### RGB dream v22 (2026-12-13)
+
+- v21 laptop run: cleared first try, landings exact, the spider's blue orb at 36.4 s IS taken (v20's note was wrong).
+- His note: "when i say pulsing i mean that object scale up and down, its still there". Cause: the window bob (move on group
+  hi every 1.6 s) moved only each cloud puff's highlight circle, the puff bodies stayed, so every puff seemed to swell and
+  shrink. No scale trigger was involved. v22 drops the bob: nothing in the level moves on a period now.
+- General rule (his: "lets do that general rule"): DESIGN_RULES.md section 6 "No growth pulses over the level", checklist line,
+  `tools/growpulse.js` (GROW = scale trains on big / many groups, BOB = a part of each piece moved back and forth) in
+  rules.js "grow pulse". It flags v21's groups 41 / 42 and passes v22. GD's circles 497 / 236 / 1764 do not pulse by
+  themselves (checked in GD by the bgart thread).
