@@ -1262,6 +1262,39 @@ which should help every capped level, then re-run the capped ones with --cap 45.
   Open: does GD let the ball through a 1.5-wide line side-on, or is the way over it (search)?
 - tools/dyn_near.js fixed (`readGdlvl().levelStr`; it crashed on every level).
 
+### Run 10: today's triggers, mirror-first, the open-air merge; hand-off (2026-12-12 / 13, PC thread)
+
+Where it stands (local/demons/*.jsonl, the newest row per level): **gauntlets 225 levels: 48 cleared, 154 search?, 23
+physics?; rated 57: 12 cleared, 31 search?, 14 physics?** (the 38 physics? walls re-run on 2026-12-13's rules: 0 moved,
+section above; then Blissful Anguish cleared). A whole re-run of both lists on today's physics was started 2026-12-13 at
+low priority (streams into the same files; peek at `local/demons/gauntlets_summary.md` / `rated_summary.md`).
+
+- **Triggers modelled today** (lib/physics.js, each from the 2.2081 decompile, each with a switch, routecheck the same 10
+  BROKEN after each; PHYSICS.md "Triggers modelled from the 2.2081 decompile"): item compare 3620 / item edit 3619
+  (`GDLM_ICMP`, attempts as `GDLM_ATTEMPT` = 2) -> **Blissful Anguish CLEARS** (353 s: attempt 1 dies on purpose, attempt 2's
+  compare spawns the toggle that takes the spikes away); follow player y 1814 (`GDLM_PFOLLOW`; its 5 ladder levels die where
+  they did: Force #3 3.5%, Acid #3 7.6%, Acid #4 1%, NCS I #1 12.6%, Spooky #2 see the summary); area scale 3008
+  (`GDLM_ASCALE`); advanced follow 3016 snap form (`GDLM_AFOLLOW`; follow lab worst miss 2414.7 -> 44.7 and 189.5 -> 0.25).
+  Counted on the ladder: 3009 is area FADE (no hitbox), keyframes 3032 / 3033 target no gameplay object, 3016 moves only a
+  few gameplay objects (Spider #3 7, Buzz Wave 6, Spider #1 3, NCS I #1 2), 3008 is the big one (Spider #2: 224).
+- **Solver speed**: the mirror-first dual front (`GDLM_DUALMIRROR`, default 500) and the open-air flyer merge
+  (`GDLM_FLYMERGE`, default 15: Deadlocked coarse 259 -> 135 s, fine 819 -> 257 s; six levels all faster, all clear). PERF.md.
+- **The first-1% levels** one by one: section "The 38 physics? walls" (Forest #4 a teleport portal's edge, `GDLM_PORTALEDGE`
+  opt-in: probeagree's 442 real attempts unchanged either way; Water #4 / Acid #4 a killer locked to player x; keep it moving
+  and Fantasy #1 slope starts).
+
+**Open, for the next thread:**
+1. **The ladder starts lab** (LABS.md "Ladder starts lab"): ready, NOT RUN -- GD stays closed until Evgeni says go. It
+   settles GDLM_PORTALEDGE, the lock order (Water #4, Acid #4), the slope starts and Blissful's attempt 2.
+2. **Fingerdash's flipped slope** (PHYSICS.md "Seventh GD replay"): at 19634 an upside-down cube jumping past a flipped
+   slope's side is moved 6.1 down in one tick in GD; the sim does not.
+3. **Deadlocked's mini portal tick**: the mini wave meets the 53-degree turned portal with a half 2.95-5.35 box; which tick
+   GD takes it on is fitted, not read from the decompile.
+4. **Advanced follow beyond the snap form**: delay 292, max speed 298, range 308, easing > 1 and modes 1 / 2 (accelerate,
+   steer with friction / near distance) are left out (the trigger is skipped); GD's code is in
+   GJBaseGameLayer::processAdvancedFollowAction, with random variances (fast_rand) that a sim must fix.
+5. The re-run's new walls: read them with `node tools/wallwhy.js c<id>` (killer, moving neighbours, unmodelled triggers).
+
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
 Evgeni pointed to NaN GD's "CBF Window Counter" videos (e.g. GRIEF, youtu.be/ckMGJJhR3a8). The method (nandl.pages.dev):
