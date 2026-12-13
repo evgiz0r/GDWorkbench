@@ -29,7 +29,7 @@ const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, "..");
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
 const OUT = path.resolve(ROOT, arg("out", "levels/lab/gdlm_rgb_dream.gdlvl")), NAME = "GDLM RGB dream";
-const SONG = +arg("song", 644761), BPM = 156.016, OFFSET = +arg("songstart", 40), BEAT0 = 0.2129 - OFFSET;   // v18: the level starts OFFSET s into the song (GD kA13); BEAT0 in level time          // Ichor (Xtrullor, CC BY-SA): viewer/song_grids.js
+const SONG = +arg("song", 644761), BPM = 156.016, OFFSET = +arg("songstart", 15), BEAT0 = 0.2129 - OFFSET;   // v18: the level starts OFFSET s into the song (GD kA13); BEAT0 in level time          // Ichor (Xtrullor, CC BY-SA): viewer/song_grids.js
 const SEED = +arg("seed", 1), TIER = arg("tier", "normal");
 const S = +arg("s", 0.68), Z = +arg("zoom", 0.6), D = 2;
 const OPEN_S = +arg("open", 1.1), FADE_S = +arg("fade", 0.5), SLIDE_S = +arg("slide", 3.0);
@@ -75,16 +75,24 @@ function leapZ(deps, lead = 12) { const LEAP_W = lead + 12, LEAP_SP = lead, rows
   const z = { map: rows, mode: "cube", presses: [LEAP_SP - 1.3], tier: TIER, leap: true, sp: LEAP_SP }, r = deps.PR.replay(z, deps);
   if (!r.ok) throw new Error("the leap piece does not clear alone: " + r.why); z.path = r.path; return z; }
 // the stretches: [type, cols, world]; a leap between worlds
-const PLAN = [["stepcube", 84, 0], ["leap", 12, 0], ["stepball", 64, 1], ["leap", 12, 1], ["stepspider", 72, 2], ["leap", 12, 2], ["stepball", 46, 1], ["leap", 12, 1], ["stepcube", 50, 0]];
+// v19 (his v18 notes: "the sections a bit too long", "i want some orb/dash/portals/speeds", "the biggest up beats should be when i
+// jump into the dream"): ~12 s sections; the first green dream turns from ball to cube half way (a mode portal inside the dream);
+// each piece asks the click-by-click generator for its own mix (design.counts: exactly n of each -- yellow / blue / green orbs,
+// dash orbs, gravity portals, orb chains), so every section has its mechanics whatever the tier
+const PLAN = [["stepcube", 62, 0, { jorb: 2, dash: 1, portal: 1 }], ["leap", 12, 0],
+  ["stepball", 105, 1, { jorb: 1, flip: 1, green: 1 }], ["stepcube", 100, 1, { dash: 2, jflip: 1, jorb: 1 }], ["leap", 12, 1],
+  ["stepspider", 105, 2, { orb: 2, flip: 1 }], ["leap", 12, 2],
+  ["stepball", 100, 1, { jorb: 2, green: 1 }], ["leap", 12, 1],
+  ["stepcube", 90, 0, { dash: 1, chain: 1, jorb: 1 }]];
 // v17 SYNC (Evgeni: "i want the jumps into the dream to be with some song transition. the jumps out could be softer syncs";
 // "we could extend/regenerate a section if needed"): each LANDING on a moment of Ichor (measured on the laptop, tools/impacts.js:
 // drops 12.5 (0.65) and 24.8 (0.83) for the jumps in, the entry at 37.1 and the break at 46.4 for the jumps out). The section
 // lengths and run-ups that land there are found by --fit and kept in specs/rgbdream.sync.json (cols per PLAN entry)
-// v18 (his pick "the longer version that starts the song at about 40 s"): the song from 40 s; landings in SONG time -- in at the
-// drop 52.5 and the loudest drop 81.7, out at the entry 101.7 and the groove 112.5; the level runs on to the accent at 127.5.
-// --songstart 0 = v17's short level (its sync file kept as specs/rgbdream.sync.json)
-const SYNC = (arg("sync", OFFSET ? "52.5,81.7,101.7,112.5" : "12.5,24.8,37.1,46.4")).split(",").map(t => +t - OFFSET), SYNCF = path.join(ROOT, OFFSET ? `specs/rgbdream.sync${OFFSET}.json` : "specs/rgbdream.sync.json");
-if (OFFSET && !fs.existsSync(SYNCF)) [81, 12, 280, 12, 185, 12, 95, 12, 150].forEach((c, i) => { PLAN[i][1] = c; });   // a first guess for --fit
+// v18 (his pick "the longer version that starts the song at about 40 s") -> v19 (his: "the biggest up beats should be when i
+// jump into the dream", sections shorter): the song from 15 s; the jumps IN land on Ichor's two biggest hits near the start --
+// the drop at 24.8 (0.83) and the accent at 49.4 (1.00, the biggest of the song) --, the jumps OUT on soft ones: the entry at 61.8,
+// the accent at 74.0; red runs on to the loudest drop at 81.7. --songstart 0 = v17's short level (specs/rgbdream.sync.json)
+const SYNC = (arg("sync", OFFSET ? "24.8,49.4,61.8,74.0" : "12.5,24.8,37.1,46.4")).split(",").map(t => +t - OFFSET), SYNCF = path.join(ROOT, OFFSET ? `specs/rgbdream.sync${OFFSET}.json` : "specs/rgbdream.sync.json");
 if (fs.existsSync(SYNCF) && !a.includes("--nosync")) JSON.parse(fs.readFileSync(SYNCF, "utf8")).cols.forEach((c, i) => { PLAN[i][1] = c; });
 function gameplay() {
   const SG = require("./sectiongen.js"); require("./stepgen.js");
@@ -92,11 +100,11 @@ function gameplay() {
   const cdir = path.join(ROOT, "local/rgbdream"); fs.mkdirSync(cdir, { recursive: true });
   const bump = {};                                          // a piece whose join no single press fixes: take its next seed (the generator's own pick)
   const pieces = () => { const zs = [flatZ(14, deps)], world = [0];
-  PLAN.forEach(([type, cols, k], i) => {
+  PLAN.forEach(([type, cols, k, counts], i) => {
     if (type === "leap") { zs.push(leapZ(deps, cols)); world.push(k); return; }
-    const sd = SEED + i + 100 * (bump[i + 1] || 0), f = path.join(cdir, `${type}_${TIER}_${cols}_${sd}.json`);
+    const sd = SEED + i + 100 * (bump[i + 1] || 0), ck = counts ? "_" + Object.entries(counts).map(e => e.join("")).join("") : "", f = path.join(cdir, `${type}_${TIER}_${cols}_${sd}${ck}.json`);
     let z = !a.includes("--fresh") && fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null;
-    if (!z) { const t = Date.now(); z = SG.make(type, { tier: TIER, seed: sd, cols, speed: 1 }); fs.writeFileSync(f, JSON.stringify(z));
+    if (!z) { const t = Date.now(); z = SG.make(type, Object.assign({ tier: TIER, seed: sd, cols, speed: 1 }, counts ? { design: { counts } } : {})); fs.writeFileSync(f, JSON.stringify(z));
       console.log(`  ${type} ${cols} cols seed ${sd}: made in ${((Date.now() - t) / 1000).toFixed(1)} s`); }
     zs.push(z); world.push(k);
   }); return { zs, world }; };
@@ -477,7 +485,7 @@ function fit() {
     const GP = gameplay(), got = landings(GP), j = got.findIndex((t, i) => Math.abs(SYNC[i] - t) > 0.06);
     console.log(`fit ${round}: landings ${got.map(t => t.toFixed(2)).join(", ")} (want ${SYNC.join(", ")})`);
     if (j < 0) { fs.writeFileSync(SYNCF, JSON.stringify({ song: SONG, songstart: OFFSET, sync: SYNC, landings: got.map(t => +t.toFixed(3)), cols: PLAN.map(p => p[1]) }, null, 1) + "\n"); return got; }
-    const dc = Math.round((SYNC[j] - got[j]) * V1 / 30), li = 2 * j + 1, si = 2 * j, lead = PLAN[li][1] + dc;
+    const dc = Math.round((SYNC[j] - got[j]) * V1 / 30), li = PLAN.map((p, i) => p[0] === "leap" ? i : -1).filter(i => i >= 0)[j], si = li - 1, lead = PLAN[li][1] + dc;
     if (dc && lead >= 8 && lead <= 18 && Math.abs(dc) <= 3) PLAN[li][1] = lead;
     else if (dc) { PLAN[si][1] += dc + (12 - PLAN[li][1]); PLAN[li][1] = 12; }
     else PLAN[li][1] += SYNC[j] > got[j] ? 1 : -1;   // under one col off but over 0.06 s: a col is 0.096 s
@@ -487,7 +495,7 @@ function fit() {
 function save(b) {
   fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: b.events }));
   const r = require("./routesave.js").save(OUT, b.events);
-  const shots = [2, 6, 8.5, 10, 12, 16, 19, 21, 25, 28, 31, 34, 37, 40, b.END - 2].filter(t => t < b.END).map(t => Math.round(t * TPS));
+  const shots = [2, 6].concat(...SYNC.map(t => [t - 0.6, t + 0.3, t + 2]), [b.END - 2]).filter(t => t < b.END).map(t => Math.round(t * TPS));
   const stations = [[0, b.LP[0].tl / TPS, "red: cube"]].concat(b.LP.map((L, i) => [L.tl / TPS, i + 1 < b.LP.length ? b.LP[i + 1].tl / TPS : b.END + 1, `${WORLD[L.to].name} (after leap ${i + 1})`]));
   fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: NAME, from: "tools/rgbdream.js", attempts: 1, runs: [{ label: "route", events: b.events }],
     stations: stations.map(([t0, t1, name], n) => ({ n: n + 1, name, span: [Math.round(t0 * TPS), Math.round(t1 * TPS)], groups: [5, 30, 10, 11, 12, 20, 21, 22, 81, 82, 91, 92] })),

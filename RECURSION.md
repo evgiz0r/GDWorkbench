@@ -446,3 +446,14 @@ own beats). Landings in song time: in at the drop 52.5 and the loudest drop 81.7
 red runs on to the accent at 127.5. `--fit` landed 12.53 / 41.71 / 61.73 / 72.52 level s (52.53 / 81.71 / 101.73 / 112.52 song s),
 4 rounds, 2 min; cols in specs/rgbdream.sync40.json. 88.6 s, 33.1k objects, 101 presses. `--songstart 0` = v17's short level
 (specs/rgbdream.sync.json). Frames /mnt/project-files/recursion/rgb_v18.jpg. Next: parallax inside the windows (his "2").
+
+### RGB dream v19: jumps in on the biggest hits, shorter sections, mechanics (2026-12-13)
+His v18 notes: "the sections a bit too long", "i want some orb/dash/portals/speeds whatever we have", "the biggest up beats should
+be when i jump into the dream". Song from 15 s (kA13 15). Jumps IN land on Ichor's drop at 24.8 (0.83) and its biggest hit, the
+accent at 49.4 (1.00); jumps OUT on soft moments, the entry at 61.8 and the accent at 74.0; red runs to the loudest drop at 81.7.
+Sections ~10-13 s; the first green dream goes ball -> cube through a mode portal inside the dream. Each piece asks stepgen for
+its mechanics by `design.counts` (PLAN's 4th field): yellow / blue / green orbs, dash orbs, gravity portals, an orb chain. Cube
+pieces place them all; ball / spider pieces mostly don't (g159: the swipes fill the room). `--fit` 6 rounds, 2 min: landings
+24.84 / 49.39 / 61.81 / 74.04 song s. 69.3 s, 27.2k objects, 81 presses. Speed portals NOT yet: the builder converts x to time
+with one speed (V1: beat lights, freeze timing), so speeds need that made speed-aware first. The probe shots now sit round each
+landing. Frames /mnt/project-files/recursion/rgb_v19.jpg.
