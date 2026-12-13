@@ -1015,6 +1015,8 @@ Confirmed:
   through respawns (GDLM 104 v3, 2026-12-05). Open: two fresh loads both rolled the same tower. RANDOM_LAYOUTS.md.
 - A respawn teleport replays the shakes (1520) it jumps over (Evgeni, the tower: "the level shaking"): tools/lives.js add puts
   them in a group per checkpoint span that tp_k switches off first (`lives.js noshake <level>` for a finished one). LIVES.md.
+- Lock to player Y (901 key 59) ignores spider teleports: a locked group stays put while the spider flips (RGB dream v15
+  laptop run, 2026-12-13); ball and cube follow it. Move such deco with collision-spawned moves (RECURSION.md "v16").
 - Group ids stop at 9999: a trigger aimed at a group past 9999 does nothing in GD (Hellgate lives v7, 2026-11-30: its HUD
   groups 10150+ never locked or hid). Allocate groups below 10000; `tools/machinery.js` flags any past 9999. LIVES.md "v8".
 - A camera lock (move 141 / 142) fired before ~0.8 s never engages on the FIRST attempt after entering a level (the camera is

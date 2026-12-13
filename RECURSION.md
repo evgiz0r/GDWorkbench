@@ -126,6 +126,23 @@ v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades ou
 patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
 monster, fxvs station matching (stations lack `sim`).
 
+## RGB dream v16 (2026-12-13) -- his notes on v15, fixed
+
+v15 cleared twice on the laptop (no Ichor there). His notes: transitions hide the gameplay, clouds too early and too big,
+the spider avatar stands still, the ball looks off its floor / roof, deco ugly, slopes bare, "something more impressive".
+- **Spider**: GD's lock to player Y (901 key 59) does NOT follow spider teleports (v15 log: the blue avatar stayed at
+  y 357.6 through 7 flips; ball x0.68 and cube 1:1 follow fine; 59 + 142 locks on one group add up). v16 puts a collision
+  block (1816) on the real path at every spider flip; its collision trigger (1815, P1) spawns a move of the avatar by
+  s^k x the flip. lib/vfx.js lockY now skips spider teleports, so the viewer shows what GD does.
+- **Windows** open 1.1 s before the leap (was 2.5) in the world's own colours and fade in over 0.5 s; smaller cloud puffs.
+- **Frozen worlds** keep their hue (darken + 25% grey per depth) instead of turning grey; copies of portals / orbs drop
+  particles (507) and real hidden objects drop effects (116).
+- **Deco**: an inner tile on every block, a lit edge bar along every slope, a backdrop per world from tools/bgart.js
+  (red: moon, mountains, city; green: moon, mountains, hills with trees; blue: moon, two city depths), clipped to the window.
+- Window z = 20k + layer (plate 1, backdrop 2, ground 4, scenery 5, fill 6, tile 7, edges / hazards 8, clouds 16-18).
+- Open: the ball's floor / roof gap (bandfloor not checked yet), a bigger "wow" for the transitions (zoom / burst).
+  Frames: /mnt/project-files/recursion/rgb_v16.jpg.
+
 ## RGB dream v15 (`tools/rgbdream.js`, 2026-12-13) -- start here
 
 His redesign below, built as its own tool (dreamlab.js stays as the v5-v14e lab). `node tools/rgbdream.js [--fresh]` ->
