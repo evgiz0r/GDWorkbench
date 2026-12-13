@@ -126,6 +126,13 @@ v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades ou
 patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
 monster, fxvs station matching (stations lack `sim`).
 
+## Lab v14d (lines inside the dream you are in, slower home pan)
+
+His v14c notes: "the screen in the end moves a bit too fast backwards" -> `--homepan` 5 s; "could be inside the dream panel" -> each
+line sits in the ground band of the dream you are in when it is said, fitted to its width, hidden with its window, dark words on
+night's pale ground (channel 887). Two long lines shortened. His worry: deco too empty, story not strong enough yet.
+Frames /mnt/project-files/recursion/dream_v14d.png.
+
 ## Lab v14c (his script as subtitles, home spot, clock contrast)
 
 His 12-13 notes on v14b: the 3rd clock's hands hard to see (night's blocks as pale as its border: hands / ticks / rim now take

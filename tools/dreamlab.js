@@ -53,7 +53,7 @@ const PAL = [[[90, 175, 255], [20, 45, 100], [255, 255, 255]],          // day: 
   [[70, 0, 12], [0, 0, 0], [255, 60, 60]]];                              // nightmare
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, obj: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, border: k => 841 + k,
-  av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, ghost: 880, eyes: 881, gem: 882, glow: 883, burst: 884, deco: 890, say: 886, dec: k => 851 + k, markIn: 856, markOut: 857 };
+  av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, ghost: 880, eyes: 881, gem: 882, glow: 883, burst: 884, deco: 890, say: 886, sayDark: 887, dec: k => 851 + k, markIn: 856, markOut: 857 };
 const DEC = [[75, 150, 225], [160, 80, 110], [35, 45, 110], [50, 5, 15]];   // v11.1: close to each sky, quiet   // each dream's own deco: between its sky and its blocks
 const CLOCK = arg("clock", "on") !== "off";   // v14 (his pick 12-13 "A. Daydream clock" + "the clock on each of the previous dream ... it actually moves"): every dream has its own clock, it ticks while you are in that dream and stops when it freezes; deeper = later in the day and faster
 const CLK = { base: [540, 720, 1080, null], rate: [null, 4, 6, 8] };   // v14c: noon / evening; dream 0's rate set so the whole run outside is 2 minutes (his ending: "just 2 minutes passed")   // minutes of the day when each dream first shows (dream 3: set so it strikes midnight at the climax), minutes per second
@@ -248,11 +248,14 @@ function build() {
   // v14c (his 12-13 script): the cube talks to itself. Subtitles in the bottom band under the play (dream 0's ground, nothing
   // playable there), screen-fixed with the frame, white, one line at a time, never on the player.
   const DIALOG = [[1.0, 4.0, "Another day of work..."], [5.0, 9.4, "Man, I wish it was noon"], [10.8, 13.6, "Yeah, it's noon!"],
-    [13.9, 17.4, "Still not fun. I wish it was evening"], [18.8, 21.6, "Yeah, evening already! Work is done!"],
+    [13.9, 17.4, "Still boring... I wish it was evening"], [18.8, 21.6, "Evening! Work is done!"],
     [21.9, 25.4, "I wish it was party time..."], [26.8, 31.5, "Yeah, it's party time!!"], [35.0, 40.5, "Is it all just a dream?"],
     [43.0, 46.5, "..."], [51.0, 54.5, "..."], [59.6, END - 0.5, "Oh man, it was just a dream. Only 2 minutes passed."]];
-  if (SAY) DIALOG.forEach(([t0, t1, str], i) => { const sc = Math.min(0.75, 0.86 * W / (str.length * 25));
-    objs.push(o(914, wx(0.5 * W), wy(0.085 * H), { 31: Buffer.from(str).toString("base64").replace(/\+/g, "-").replace(/\//g, "_"), 32: r2(sc), 21: String(CH.say), 57: G.frame + "." + G.say(i), 24: "11", 25: "50" })); });
+  // v14c.2 (his "could be inside the dream panel"): each line in the ground band of the dream you are in when it is said,
+  // fitted to that dream's width, hidden with its window
+  const liveDream = t => { let d = 0; for (let i = 0; i < D; i++) { if (t >= IN[i]) d = i + 1; } for (let i = 0; i < D; i++) if (t >= OUTP[i] + 0.5) d = D - 1 - i; return d; };
+  if (SAY) DIALOG.forEach(([t0, t1, str], i) => { const k = liveDream(t0), sk = Math.pow(S, k), sc = Math.min(0.75, 0.9 * W * sk / (str.length * 25)), [tu, tv] = mapK(k, 0.5 * W, 0.085 * H);
+    objs.push(o(914, wx(tu), wy(tv), { 31: Buffer.from(str).toString("base64").replace(/\+/g, "-").replace(/\//g, "_"), 32: r2(sc), 21: String(0.3 * PAL[k][1][0] + 0.59 * PAL[k][1][1] + 0.11 * PAL[k][1][2] > 128 ? CH.sayDark : CH.say), 57: (k ? G.frame + lg(k) + "." + G.win(k) : String(G.frame)) + "." + G.say(i), 24: "11", 25: "50" })); });
   const RP = rng(SEED + 3), PF = puffs(0, 0, W, H, RP);
   for (let k = 1; k <= D; k++) {                           // window k: plate, ground, cloud border
     const s = Math.pow(S, k), [x0, y0] = mapK(k, 0, 0), [x1, y1] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = G.frame + lg(k) + "." + G.win(k);
@@ -366,7 +369,7 @@ function build() {
   cam(X0, [0, 0], 1, 0);
   trig.push(o(2899, X0, 630, { 161: "1", 195: "1", 532: "1" }));
   layers(X0, 0, 0, 0);
-  if (SAY) { colTo(X0, CH.say, WHITE, 0); DIALOG.forEach(([t0, t1], i) => { alpha(X0, G.say(i), 0, 0); alpha(t0 * V1, G.say(i), 1, 0.3); alpha(t1 * V1, G.say(i), 0, 0.4); }); }
+  if (SAY) { colTo(X0, CH.say, WHITE, 0); colTo(X0, CH.sayDark, [15, 20, 60], 0); DIALOG.forEach(([t0, t1], i) => { alpha(X0, G.say(i), 0, 0); alpha(t0 * V1, G.say(i), 1, 0.3); alpha(t1 * V1, G.say(i), 0, 0.4); }); }
   colTo(X0, CH.real, [0, 0, 0], 0, 0);
   for (let k = 0; k <= D; k++) avShow(X0, k, 0);
   colTo(X0, CH.ghost, [6, 4, 12], 0); colTo(X0, CH.eyes, [20, 15, 40], 0);
@@ -491,7 +494,7 @@ function build() {
   // home: once the original's view has slid back, the avatar is exactly where you are, and you are yourself again
   // v14b: when the last jump out lands forward (AOUT[0] > 0) the original is drawn shifted too, so avatar 0 stays to the end;
   // swapping to the real player would snap you back by AOUT[0]. Only with no forward landing is the swap seamless.
-  if (Math.abs(AOUT[0]) >= 1) { const xe = Math.max(lout[D - 1].xl + 0.25 * V1, ...trig.filter(t => t.id === 1916).map(t => t.x + 5)), secs = +arg("homepan", 2.5);   // v14c (his "playing a bit too much to the right after i exit")
+  if (Math.abs(AOUT[0]) >= 1) { const xe = Math.max(lout[D - 1].xl + 0.25 * V1, ...trig.filter(t => t.id === 1916).map(t => t.x + 5)), secs = +arg("homepan", 5);   // v14c (his "playing a bit too much to the right after i exit")
     cam(xe, [0, 0], 1, secs, 1, AOUT[0]); move(xe, G.frame, AOUT[0], 0, secs, 1); }
   if (Math.abs(AOUT[0]) < 1) { const xs = lout[D - 1].xl + 0.4 * V1; trig.push(o(1613, xs, 600)); avShow(xs, 0, 0); }
   objs.push(o(1, LEN + 600, -300));
