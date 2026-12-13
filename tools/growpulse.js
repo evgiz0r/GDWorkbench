@@ -14,7 +14,8 @@
 // check(file) -> {issues, skipped} for tools/rules.js "grow pulse" (a soft rule: WARN).
 "use strict";
 const { readGdlvl } = require("./io.js");
-const NATIVE = new Set((process.env.GDLM_PULSE_IDS || "").split(",").filter(Boolean).map(Number));
+// measured in GD (pulse lab, laptop 2026-12-13): these scale with the music by themselves; 1764 / 1765 / 222 / 1293 / 211 stay still
+const NATIVE = new Set((process.env.GDLM_PULSE_IDS || "497,236,50,148,405").split(",").filter(Boolean).map(Number));
 const BIG = 30, TRAIN = 4;
 
 function scan(level) {

@@ -498,3 +498,5 @@ less and less like gd, a bit hard to see and inlines of strcutures and the gamem
   `tools/growpulse.js` (GROW = scale trains on big / many groups, BOB = a part of each piece moved back and forth) in
   rules.js "grow pulse". It flags v21's groups 41 / 42 and passes v22. GD's circles 497 / 236 / 1764 do not pulse by
   themselves (checked in GD by the bgart thread).
+- Pulse lab answer: GD scales every 497 disk with the music by itself (all forms), so every cloud / tree / moon disk grew and
+  shrank. tools/io.js now writes 1764 (still, 8 units) at x 6.25 in place of 497 on every level write; v22 has 0 x 497.
