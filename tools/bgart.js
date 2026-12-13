@@ -1,0 +1,338 @@
+#!/usr/bin/env node
+// node tools/bgart.js list                         the kit's elements and scene recipes, with objects per piece
+//   const BA = require("./bgart.js");
+//   const { objects, channels } = BA.scene("forest", x0, x1, { ch0: 520, g0: 6100, seed: 3 });
+//
+// THE BACKGROUND ART KIT (Evgeni 2026-12-13: "how do people do real art in the background, like good looking trees,
+// clouds, cities, layers"). GD creators draw background art by hand as mosaics of GD's flat pieces: circles, right
+// triangles, squares and gradients, each scaled, turned and tinted, layered by depth and moved at different speeds. This
+// kit draws the same kind of art from code, so the deco pipeline can put a place behind any section:
+//   elements  tree (round, pine, poplar, dead), bush, cloud, building (flat / gable / dome / spire / stepped / antenna roofs,
+//             lit windows), hills (rolling disks with a lit crescent), mountains (jagged, shaded face, snow cap), sun / moon
+//             with a soft glow. Each is a few dozen pieces at most, drawn in 3 tones of ONE colour: shade, base, light (the
+//             light from the top left), so a whole layer is one colour channel and the tones are HSV value shifts on it.
+//   layers    a scene is 4-7 layers far -> near. Each layer has its own channel, coloured by aerial perspective: the far
+//             layers mixed toward the horizon colour (pale, low contrast), the near ones dark and saturated. A fog band
+//             (gradient 1293 in the horizon colour) stands at the foot of each far layer, so the next one reads apart.
+//   parallax  each layer is one group locked to the player's x at its own rate (move 901, key 58 + 143 = mod): far 0.9
+//             (it barely scrolls), near 0.35. The content is laid out over the shorter span the layer really scrolls.
+//   reuse     every element has a seed: size, tint step, flip and shape vary per copy, so a row of trees is never twins.
+// Rules it keeps (DECOART.md "Background art kit"): all of it behind the play (B5-B3), weaker than the hazards (the near
+// layer's value stays under the play's; black hazards + board stay readable, tools/hazcontrast.js), GD-doable pieces only
+// (497 disk, 693 right triangle, 211 square, 1293 gradient, 1764 circle), no flashes, an object budget per scene
+// (tools/levelbudget.js; ~600-1500 for a whole scene across a section), seams under every triangle pair (tools/triseams.js).
+"use strict";
+const SV = require("./svg2gd.js");
+
+const r3 = v => String(Math.round(v * 1000) / 1000);
+const L = { B5: -5, B4: -3, B3: -1, B2: 1 };
+function rng(seed) { let s = (seed >>> 0) % 2147483646 + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+
+// ---------------------------------------------------------------- pieces (world units, y up)
+// tone t: added to the value (HSV, additive) on the layer's channel; ch: "lit" / "glow" = the scene's light channels
+const disk = (x, y, r, t = 0, o = {}) => Object.assign({ k: "disk", x, y, w: 2 * r, h: 2 * (o.ry ?? r), t }, o);
+const rect = (x, y, w, h, t = 0, o = {}) => Object.assign({ k: "rect", x, y, w, h, t }, o);
+const poly = (pts, t = 0, o = {}) => Object.assign({ k: "poly", pts, t }, o);
+// one right triangle, ONE object (693): its box [x0, y0 .. x0 + w, y0 + h], the right angle at corner "bl" / "br" / "tl" / "tr"
+const rt = (x0, y0, w, h, corner, t = 0, o = {}) => Object.assign({ k: "rt", x: x0 + w / 2, y: y0 + h / 2, w, h, corner, t }, o);
+// an upright isosceles triangle (base y0 from x - w/2 to x + w/2, apex h above) as two right triangles: left half lit by tl,
+// right half by tr (tone offsets), and a thin bar under the middle seam
+const peak = (x, y0, w, h, tl = 0.06, tr = -0.06, o = {}) => [rect(x, y0 + h * 0.42, Math.min(4, w * 0.06), h * 0.8, (tl + tr) / 2, o),
+  rt(x - w / 2, y0, w / 2, h, "br", tl, o), rt(x, y0, w / 2, h, "bl", tr, o)];
+
+// ---------------------------------------------------------------- elements: (x, base y, size, R, o) -> pieces
+const E = {
+  // a round leafy tree: trunk, canopy of 6-9 disks; shade disks below-right first, light ones up-left last
+  round(x, y, s, R) {
+    const out = [rect(x, y + s * 0.22, s * 0.11, s * 0.46, -0.12), rect(x - s * 0.1, y + s * 0.32, s * 0.03, s * 0.2, -0.12, { rot: -35 })];
+    const cy = y + s * 0.66, n = 6 + Math.floor(R() * 4), blobs = [];
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + R() * 0.5, d = s * (0.14 + R() * 0.08);
+      blobs.push([x + Math.cos(a) * d * 1.2, cy + Math.sin(a) * d * 0.9, s * (0.17 + R() * 0.08)]); }
+    for (const [bx, by, br] of blobs) out.push(disk(bx + br * 0.15, by - br * 0.2, br, -0.1));
+    out.push(disk(x, cy, s * 0.24, 0));
+    for (const [bx, by, br] of blobs) out.push(disk(bx, by, br * 0.92, 0));
+    for (const [bx, by, br] of blobs.filter(b => b[0] <= x + s * 0.05 && b[1] >= cy - s * 0.02)) out.push(disk(bx - br * 0.18, by + br * 0.2, br * 0.55, 0.08));
+    return out;
+  },
+  // a pine: trunk, 3-4 tiers of triangles getting narrower up; the left half of each tier lit
+  pine(x, y, s, R, o = {}) {
+    const out = [rect(x, y + s * 0.08, s * 0.08, s * 0.18, -0.15)], tiers = 3 + (R() < 0.5 ? 1 : 0);
+    for (let i = 0; i < tiers; i++) {
+      const f = i / tiers, w = s * (0.52 - f * 0.3) * (0.9 + R() * 0.2), b = y + s * (0.12 + f * 0.62), top = b + s * (0.42 - f * 0.08);
+      out.push(...peak(x, b, w, top - b, 0.07, -0.06));
+      if (o.snow) out.push(...peak(x, top - (top - b) * 0.34, w * 0.34, (top - b) * 0.34, 0, -0.08, { ch: "lit" }));
+    }
+    return out;
+  },
+  // a tall poplar / cypress: an upright ellipse
+  poplar(x, y, s, R) {
+    return [rect(x, y + s * 0.07, s * 0.06, s * 0.14, -0.15), disk(x + s * 0.02, y + s * 0.5, s * 0.14, -0.08, { ry: s * 0.4 }),
+      disk(x, y + s * 0.52, s * 0.12, 0, { ry: s * 0.38 }), disk(x - s * 0.04, y + s * 0.6, s * 0.05, 0.08, { ry: s * 0.22 })];
+  },
+  // a dead tree (hell, winter): trunk and forked branches of thin turned bars
+  dead(x, y, s, R) {
+    const out = [rect(x, y + s * 0.3, s * 0.07, s * 0.6, 0)];
+    const branch = (bx, by, len, ang, w, d) => {
+      const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len;
+      out.push(rect((bx + ex) / 2, (by + ey) / 2, len, w, 0, { rot: -ang * 180 / Math.PI }));
+      if (d > 0) for (const da of [-0.45 - R() * 0.3, 0.35 + R() * 0.3]) branch(ex, ey, len * (0.55 + R() * 0.15), ang + da, w * 0.65, d - 1);
+    };
+    branch(x, y + s * 0.55, s * 0.28, Math.PI / 2 + 0.5 + R() * 0.2, s * 0.04, 2);
+    branch(x, y + s * 0.5, s * 0.3, Math.PI / 2 - 0.55 - R() * 0.2, s * 0.04, 2);
+    return out;
+  },
+  bush(x, y, s, R) {
+    const out = [], n = 3 + Math.floor(R() * 2);
+    for (let i = 0; i < n; i++) { const bx = x + (i - (n - 1) / 2) * s * 0.22, r = s * (0.16 + R() * 0.08); out.push(disk(bx + r * 0.1, y + r * 0.6, r, -0.08)); }
+    out.push(disk(x - s * 0.08, y + s * 0.2, s * 0.13, 0.07));
+    return out;
+  },
+  // a cumulus cloud: a flat-bottomed row of puffs, bigger in the middle; grey underside, lit top-left
+  cloud(x, y, s, R) {
+    const out = [], n = 4 + Math.floor(R() * 4), puffs = [];
+    for (let i = 0; i < n; i++) { const u = n === 1 ? 0 : i / (n - 1) - 0.5, r = s * (0.32 - Math.abs(u) * 0.3) * (0.8 + R() * 0.4);
+      puffs.push([x + u * s * 1.3, y + r * 0.55, r]); }
+    out.push(disk(x, y, s * 0.68, -0.12, { ry: s * 0.13 }));                                        // the flat grey base
+    for (const [px, py, r] of puffs) out.push(disk(px + r * 0.12, py - r * 0.12, r, -0.08));
+    for (const [px, py, r] of puffs) out.push(disk(px, py + r * 0.05, r * 0.9, 0));
+    for (const [px, py, r] of puffs.slice(0, Math.ceil(n / 2))) out.push(disk(px - r * 0.2, py + r * 0.28, r * 0.5, 0.08));
+    return out;
+  },
+  // a building: body with a shaded right side, a roof by kind, a few lit windows (scene channel "lit")
+  building(x, y, s, R, o = {}) {
+    const w = s * (0.35 + R() * 0.35), h = s * (0.6 + R() * 1.1), top = y + h, out = [rect(x, y + h / 2, w, h, 0), rect(x + w * 0.38, y + h / 2, w * 0.24, h, -0.08)];
+    const kind = o.roof || ["flat", "gable", "dome", "spire", "stepped", "antenna"][Math.floor(R() * 6)];
+    if (kind === "gable") out.push(...peak(x, top, w * 1.12, w * 0.45, 0.05, -0.06));
+    else if (kind === "dome") out.push(disk(x, top, w * 0.4, 0.03), rect(x, top + w * 0.47, w * 0.04, w * 0.18, 0));
+    else if (kind === "spire") out.push(rect(x, top + s * 0.05, w * 0.5, s * 0.1, 0), ...peak(x, top + s * 0.1, w * 0.44, s * 0.45, 0.04, -0.06));
+    else if (kind === "stepped") { out.push(rect(x, top + s * 0.08, w * 0.7, s * 0.16, 0)); out.push(rect(x, top + s * 0.22, w * 0.4, s * 0.12, 0)); }
+    else if (kind === "antenna") out.push(rect(x, top + s * 0.18, s * 0.025, s * 0.36, 0), disk(x, top + s * 0.37, s * 0.03, 0, { ch: "lit" }));
+    else out.push(rect(x, top + s * 0.02, w * 1.08, s * 0.04, 0.05));
+    if (o.windows !== false) {
+      const cols = Math.max(1, Math.floor(w / (s * 0.12))), rows = Math.max(1, Math.floor(h / (s * 0.16))), share = o.winShare ?? 0.3;
+      for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) if (R() < share)
+        out.push(rect(x - w / 2 + (i + 0.5) * w / cols, y + (j + 0.6) * h / rows, Math.min(w / cols * 0.5, s * 0.05), Math.min(h / rows * 0.45, s * 0.07), R() < 0.3 ? -0.2 : 0, { ch: "lit" }));
+    }
+    return out;
+  },
+  // a sun or moon: the disk plus a soft glow of 3 see-through disks on the blending glow channel
+  orb(x, y, s, R, o = {}) {
+    const out = [disk(x, y, s * 1.6, -0.55, { ch: "glow" }), disk(x, y, s * 1.15, -0.35, { ch: "glow" }), disk(x, y, s * 0.8, -0.1, { ch: "glow" }), disk(x, y, s * 0.5, 0, { ch: "lit" })];
+    if (o.moon) out.push(disk(x + s * 0.12, y + s * 0.1, s * 0.12, -0.12, { ch: "lit" }), disk(x - s * 0.15, y - s * 0.12, s * 0.08, -0.12, { ch: "lit" }));
+    return out;
+  },
+};
+
+// ---------------------------------------------------------------- rows: one layer's content over [x0, x1]
+const ROWS = {
+  // rolling hills: big disks sunk below the base, each with a lit crescent (a lighter disk up-left, the body over it)
+  hills(x0, x1, base, o, R) {
+    const out = [], hgt = o.h ?? 90;
+    out.push(rect((x0 + x1) / 2, base - 200, x1 - x0, 400 + hgt * 0.4, 0));
+    for (let x = x0 - 100; x < x1 + 100; x += hgt * (1.6 + R() * 1.4)) {
+      const r = hgt * (1.4 + R() * 1.1), cy = base + hgt * (0.4 + R() * 0.6) - r;
+      out.push(disk(x - r * 0.06, cy + r * 0.05, r, 0.06), disk(x + r * 0.03, cy - r * 0.02, r, 0));
+      if (o.trees) for (let k = 0, n = Math.floor(R() * 3); k < n; k++) {
+        const tx = x + (R() - 0.5) * r * 0.9, ty = cy + Math.sqrt(Math.max(0, r * r - (tx - x) ** 2)) - 6;
+        out.push(...E[o.trees](tx, ty, o.treeSize ?? hgt * 0.55, R, o));
+      }
+    }
+    return out;
+  },
+  // jagged mountains: a ridge of peaks, the right face shaded, snow on the tall ones
+  mountains(x0, x1, base, o, R) {
+    const out = [], hgt = o.h ?? 220;
+    out.push(rect((x0 + x1) / 2, base - 150, x1 - x0, 300, 0));
+    for (let x = x0 - 150; x < x1 + 150; x += hgt * (0.9 + R() * 0.8)) {
+      const h = hgt * (0.55 + R() * 0.5), w = h * (1.3 + R() * 0.6), px = x + (R() - 0.5) * w * 0.2, top = base + h;
+      const sh = [px + w * (0.05 + R() * 0.1), base + h * (0.35 + R() * 0.2)];
+      out.push(poly([[x - w / 2, base], [x + w / 2, base], [px, top]], 0));
+      out.push(poly([[px, top], [x + w / 2, base], [sh[0], base], sh], -0.1));                 // shaded right face
+      if (o.snow !== false && h > hgt * 0.75) { const c = 0.25; out.push(poly([[px - w * c * 0.5, top - h * c], [px + w * c * 0.45, top - h * c * 1.1], [px, top]], 0, { ch: "lit" })); }
+    }
+    return out;
+  },
+  // a row of trees of one kind (or a mix), varied sizes, on a ground strip
+  trees(x0, x1, base, o, R) {
+    const out = [], s0 = o.size ?? 90, kinds = [].concat(o.kind || "round");
+    if (o.ground !== false) out.push(rect((x0 + x1) / 2, base - 100, x1 - x0, 200, -0.05));
+    for (let x = x0 - 60; x < x1 + 60; x += s0 * (o.gap ?? 0.45) * (0.6 + R() * 0.9)) {
+      const s = s0 * (0.75 + R() * 0.5), kind = kinds[Math.floor(R() * kinds.length)];
+      out.push(...E[kind](x, base - 4 - R() * 8, s, R, o));
+      if (o.bushes && R() < 0.35) out.push(...E.bush(x + s * 0.3, base - 4, s * 0.5, R));
+    }
+    return out;
+  },
+  // a city skyline: buildings side by side, heights varied, roofs mixed
+  city(x0, x1, base, o, R) {
+    const out = [], s0 = o.size ?? 160;
+    out.push(rect((x0 + x1) / 2, base - 100, x1 - x0, 200, 0));
+    for (let x = x0 - 60; x < x1 + 60;) {
+      const s = s0 * (0.7 + R() * 0.6), before = out.length;
+      out.push(...E.building(x, base, s, R, o));
+      const b = out[before]; x += b.w * (0.95 + R() * 0.3) + s * 0.04;
+    }
+    return out;
+  },
+  // clouds scattered in a height band
+  clouds(x0, x1, base, o, R) {
+    const out = [], s0 = o.size ?? 110;
+    for (let x = x0; x < x1; x += s0 * (o.gap ?? 2.2) * (0.6 + R() * 0.9))
+      out.push(...E.cloud(x, base + (R() - 0.5) * (o.band ?? 80), s0 * (0.6 + R() * 0.7), R));
+    return out;
+  },
+  // one sun / moon, at a fixed spot on the screen (o.lockScreen: the layer runs at mod ~1)
+  orb(x0, x1, base, o, R) { return E.orb(o.at != null ? x0 + o.at : (x0 + x1) / 2, base, o.size ?? 60, R, o); },
+};
+
+// ---------------------------------------------------------------- scenes: palettes + layers, far -> near
+// pal: sky top (channel 1000's colour), horizon, glow, lit (windows, snow, moon); each layer: row, d (depth 0 near .. 1 far),
+// base (y of its foot), tint (its own colour before fog), z, mod (parallax rate), o (row options)
+const SCENES = {
+  meadow: { note: "day: clouds, far blue mountains, green hills with trees, a near row of round trees",
+    pal: { top: [70, 140, 230], hor: [190, 225, 250], glow: [255, 250, 220], lit: [255, 255, 250] },
+    layers: [
+      { row: "orb", d: 1, base: 300, tint: [255, 250, 210], o: { at: 380, size: 46 }, mod: 0.98 },
+      { row: "clouds", d: 0.9, base: 330, tint: [250, 252, 255], fog: 0.15, o: { size: 120 }, mod: 0.92 },
+      { row: "mountains", d: 0.85, base: 40, tint: [80, 110, 170], o: { h: 200 }, mod: 0.88 },
+      { row: "hills", d: 0.6, base: 50, tint: [70, 150, 80], o: { h: 80, trees: "round", treeSize: 44 }, mod: 0.75 },
+      { row: "trees", d: 0.35, base: 20, tint: [30, 95, 45], o: { kind: ["round", "round", "poplar"], size: 110, bushes: true }, mod: 0.55 },
+    ] },
+  forest: { note: "dusk: a low sun, layered pine ridges fading into orange fog",
+    pal: { top: [40, 30, 80], hor: [250, 150, 90], glow: [255, 180, 110], lit: [255, 220, 160] },
+    layers: [
+      { row: "orb", d: 1, base: 120, tint: [255, 200, 140], o: { at: 420, size: 70 }, mod: 0.98 },
+      { row: "clouds", d: 0.95, base: 340, tint: [230, 130, 140], o: { size: 140, gap: 3 }, mod: 0.94 },
+      { row: "hills", d: 0.85, base: 60, tint: [110, 60, 110], o: { h: 120, trees: "pine", treeSize: 50 }, mod: 0.88 },
+      { row: "trees", d: 0.65, base: 40, tint: [60, 40, 80], o: { kind: "pine", size: 120, gap: 0.3 }, mod: 0.78 },
+      { row: "trees", d: 0.4, base: 20, tint: [30, 25, 50], o: { kind: "pine", size: 170, gap: 0.32 }, mod: 0.6 },
+      { row: "trees", d: 0.15, base: 0, tint: [12, 10, 22], o: { kind: "pine", size: 230, gap: 0.5 }, mod: 0.4 },
+    ] },
+  city: { note: "night: a moon, three skyline depths with lit windows, haze between",
+    pal: { top: [6, 10, 30], hor: [60, 70, 130], glow: [170, 190, 255], lit: [255, 220, 140] },
+    layers: [
+      { row: "orb", d: 1, base: 300, tint: [230, 235, 255], o: { at: 420, size: 50, moon: true }, mod: 0.98 },
+      { row: "city", d: 0.9, base: 40, tint: [70, 80, 140], o: { size: 200, winShare: 0.12 }, mod: 0.9 },
+      { row: "city", d: 0.6, base: 30, tint: [36, 42, 90], o: { size: 170, winShare: 0.25 }, mod: 0.75 },
+      { row: "city", d: 0.3, base: 10, tint: [14, 16, 40], o: { size: 150, winShare: 0.35 }, mod: 0.55 },
+    ] },
+  hell: { note: "hell: a blood sun, burnt city, black dead trees in red haze",
+    pal: { top: [20, 2, 4], hor: [200, 50, 20], glow: [255, 110, 40], lit: [255, 140, 50] },
+    layers: [
+      { row: "orb", d: 1, base: 200, tint: [255, 120, 60], o: { at: 560, size: 80 }, mod: 0.98 },
+      { row: "mountains", d: 0.9, base: 40, tint: [120, 30, 30], o: { h: 240, snow: false }, mod: 0.9 },
+      { row: "city", d: 0.65, base: 30, tint: [70, 16, 16], o: { size: 170, winShare: 0.08 }, mod: 0.75 },
+      { row: "trees", d: 0.35, base: 10, tint: [30, 6, 8], o: { kind: "dead", size: 150, gap: 0.9 }, mod: 0.55 },
+    ] },
+  snow: { note: "winter: pale sky, snowy mountains, snow-capped pines",
+    pal: { top: [110, 140, 190], hor: [225, 235, 250], glow: [255, 255, 255], lit: [250, 252, 255] },
+    layers: [
+      { row: "clouds", d: 0.95, base: 340, tint: [245, 248, 255], o: { size: 130 }, mod: 0.94 },
+      { row: "mountains", d: 0.85, base: 40, tint: [120, 140, 180], o: { h: 230 }, mod: 0.88 },
+      { row: "hills", d: 0.6, base: 40, tint: [200, 215, 235], o: { h: 70, trees: "pine", treeSize: 50, snow: true }, mod: 0.72 },
+      { row: "trees", d: 0.3, base: 10, tint: [30, 70, 70], o: { kind: "pine", size: 150, gap: 0.45, snow: true }, mod: 0.5 },
+    ] },
+};
+
+// aerial perspective: the layer's colour pulled toward the horizon by its depth (far = pale and low contrast)
+// A layer never goes near the hazards' black (tools/hazcontrast.js: LOOKALIKE within 60 of it, BLEND under 50 of luma apart
+// behind a spike): its darkest tone (base - 0.15) keeps a luma of at least NEAR_LUMA, so the nearest silhouettes stay a dark
+// colour, never hazard black.
+const NEAR_LUMA = 55, lumaOf = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+function layerColour(pal, Lr) {
+  const c = mix(Lr.tint, pal.hor, Lr.fog ?? Math.min(0.85, Lr.d * Lr.d * 0.8));
+  for (let k = 0; k < 200; k += 2) { const t = c.map(q => Math.min(255, q + k)); if (lumaOf(t.map(q => Math.max(0, q - 38))) >= NEAR_LUMA) return t; }
+  return c;
+}
+
+// pieces -> GD objects on one channel (tones as additive HSV value), polygons as right-triangle pairs with a bar under
+// each seam (tools/triseams.js), disks 497, squares 211
+function toObjects(pieces, o) {
+  const out = [], hsv = p => (p.t || p.hue) ? { 41: "1", 43: `${p.hue || 0}a1a${r3(p.t || 0)}a0a1` } : {};
+  let zo = o.zo0 ?? 0;
+  const put = (id, x, y, sx, sy, rot, fx, p, chOverride) => {
+    const props = Object.assign({ 21: String(chOverride || o.ch), 24: String(o.z), 25: String(zo), 128: r3(sx), 129: r3(sy) }, hsv(p));
+    if (o.groups && o.groups.length) props[57] = o.groups.join(".");
+    out.push({ id, x: +x.toFixed(2), y: +y.toFixed(2), rot: +(((rot % 360) + 360) % 360).toFixed(2), flipX: !!fx, flipY: false, props });
+  };
+  for (const p of pieces) {
+    const ch = p.ch === "lit" ? o.lit : p.ch === "glow" ? o.glow : null;
+    if (p.k === "disk") put(497, p.x, p.y, p.w / 50, p.h / 50, 0, false, p, ch);
+    else if (p.k === "rect") put(211, p.x, p.y, p.w / 30, p.h / 30, p.rot || 0, false, p, ch);
+    else if (p.k === "rt") {   // 693 unturned: right angle bottom-right; flipX -> bottom-left; turned 180 -> top-left
+      const c = p.corner, fx = c === "bl" || c === "tr", rot = c === "tl" || c === "tr" ? 180 : 0;
+      put(693, p.x, p.y, p.w / 30, p.h / 30, rot, fx, p, ch);
+    }
+    else if (p.k === "poly") {
+      const pts = p.pts.map(([x, y]) => [x, -y]);
+      for (const t of SV.triangulate(pts)) {
+        const halves = SV.triToRight(t, [0, 0, 0], 1, 0.8);
+        if (halves.length === 2 && o.seams !== false) {       // a bar along the shared leg: altitude foot H -> apex C
+          const D = (P, Q) => Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+          let [A, B, C] = t; const ab = D(A, B), bc = D(B, C), ca = D(C, A);
+          if (bc >= ab && bc >= ca) [A, B, C] = [B, C, A]; else if (ca >= ab && ca >= bc) [A, B, C] = [C, A, B];
+          const ux = B[0] - A[0], uy = B[1] - A[1], k = ((C[0] - A[0]) * ux + (C[1] - A[1]) * uy) / (ux * ux + uy * uy);
+          const H = [A[0] + k * ux, A[1] + k * uy], len = D(H, C), ang = Math.atan2(C[0] - H[0], -(C[1] - H[1])) * 180 / Math.PI;
+          put(211, (H[0] + C[0]) / 2, -(H[1] + C[1]) / 2, Math.min(4, len * 0.3) / 30, len * 0.85 / 30, -ang, false, p, ch);
+        }
+        for (const s of halves) put(693, s.x, -s.y, s.w / 30, s.h / 30, s.rot, s.fx, p, ch);
+      }
+    }
+    zo++;
+  }
+  return out;
+}
+
+// wide see-through gradients tile edge to edge, never overlapping (an overlap doubles the alpha: a light strip)
+function tiles(a, b, max = 1800) { const n = Math.max(1, Math.ceil((b - a) / max)), w = (b - a) / n; return Array.from({ length: n }, (_, i) => [a + i * w, a + (i + 1) * w]); }
+
+// A whole scene over the level stretch [x0, x1]: every layer laid out over the span it really scrolls (mod), one group per
+// layer locked to the player's x from xLock (default x0 - 2 screens; never before ~250: tools/earlylock.js), a fog band at the
+// foot of each layer with d >= 0.5, the sky (channel 1000) and channels. o: ch0 (first channel), g0 (first group), seed,
+// screen (view width at the level's zoom, default 820 = zoom 0.7), fade: [xIn, xOut] the layers fade in / out there
+// (alpha 1007; hidden from x fade[2], default 1, until then) so scenes can follow each other, y (shift every base: a section higher up), mods: false = no parallax.
+// Returns { objects, channels: {ch: {rgb, blend?, opacity?}}, sky: rgb, groups, count }.
+function scene(name, x0, x1, o = {}) {
+  const S = typeof name === "string" ? SCENES[name] : name; if (!S) throw new Error("bgart: no scene " + name);
+  const R = rng(o.seed ?? 7), ch0 = o.ch0 ?? 520, g0 = o.g0 ?? 6100, W = o.screen ?? 820, dy = o.y ?? 0;
+  const CH = { lit: ch0, glow: ch0 + 1, fog: ch0 + 2 }, channels = {
+    [CH.lit]: { rgb: S.pal.lit }, [CH.glow]: { rgb: S.pal.glow, blend: true, opacity: 0.6 }, [CH.fog]: { rgb: S.pal.hor, opacity: 0.55 } };
+  const objects = [], groups = [], FX = require("./effects.js"), T = FX.T, K = require("./scenekit.js");
+  const xLock = Math.max(250, o.xLock ?? x0 - 2 * W), Z = ["B5", "B5", "B4", "B4", "B3", "B3", "B3"];
+  // the sky: a horizon gradient (1293, horizon colour fading up) over channel 1000's top colour, locked like the farthest layer
+  const gSky = g0; groups.push(gSky); channels[ch0 + 9] = { rgb: S.pal.hor };
+  { const a = x0 - 0.98 * (x0 - xLock) - W, b = x1 - 0.98 * (x1 - xLock) + W;
+    for (const [u, v] of tiles(a, b)) objects.push(K.obj(1293, (u + v) / 2, dy + 160, { ch: ch0 + 9, z: "B5", zo: -3999, sx: (v - u) / 15, sy: 340 / 30, groups: [gSky] }));
+    if (o.mods !== false) objects.push(T.lockPlayer(xLock, gSky, Math.max(1, (x1 - xLock) / 311 + 2), { modX: 0.98 })); }
+  S.layers.forEach((Lr, i) => {
+    const ch = ch0 + 3 + i, g = g0 + 1 + i, mod = o.mods === false ? 0 : Lr.mod, z = Lr.z || Z[Math.min(Z.length - 1, Math.round((1 - Lr.d) * 6))];
+    channels[ch] = { rgb: layerColour(S.pal, Lr) }; groups.push(g);
+    // the stretch this layer's content needs: where it sits when the player is at x0 .. x1
+    const a = x0 - mod * (x0 - xLock) - W, b = x1 - mod * (x1 - xLock) + W;
+    const pieces = Lr.row === "orb" ? ROWS.orb(x0 - mod * (x0 - xLock), 0, Lr.base + dy, Lr.o || {}, R) : ROWS[Lr.row](a, b, Lr.base + dy, Lr.o || {}, R);
+    objects.push(...toObjects(pieces, { ch, lit: CH.lit, glow: CH.glow, z: L[z], zo0: i * 400 - 3000, groups: [g] }));
+    if (Lr.d >= 0.5 && Lr.row !== "orb" && Lr.row !== "clouds") {      // the fog band in front of this layer's foot
+      const fh = 40 + Lr.d * 80;
+      for (const [u, v] of tiles(a, b)) objects.push(K.obj(1293, (u + v) / 2, Lr.base + dy + fh / 2 - 10, { ch: CH.fog, z, zo: i * 400 - 3000 + 390, sx: (v - u) / 15, sy: fh / 30, groups: [g] }));
+    }
+    if (mod > 0) objects.push(T.lockPlayer(xLock, g, Math.max(1, (x1 - xLock) / 311 + 2), { modX: mod }));
+  });
+  if (o.fade) for (const g of groups) { objects.push(K.alpha(o.fade[2] ?? 1, g, 0, 0));
+    objects.push(K.alpha(o.fade[0] - W * 0.6, g, 1, 0.6), K.alpha(o.fade[1], g, 0, 0.6)); }
+  const count = objects.filter(q => ![901, 1007].includes(q.id)).length;
+  return { objects, channels, sky: S.pal.top, horizon: S.pal.hor, groups, count, note: S.note };
+}
+
+module.exports = { E, ROWS, SCENES, scene, toObjects, layerColour, rng };
+
+if (require.main === module) {
+  const a = process.argv.slice(2);
+  if (a[0] === "list" || !a.length) {
+    const R = rng(3);
+    console.log("elements (pieces -> objects):");
+    for (const k of Object.keys(E)) { const p = E[k](0, 0, 100, R, {}); console.log(`  ${k.padEnd(9)} ${toObjects(p, { ch: 1, z: -5 }).length} objects`); }
+    console.log("scenes (objects over a 60-block section, parallax on):");
+    for (const [k, S] of Object.entries(SCENES)) console.log(`  ${k.padEnd(8)} ${String(scene(k, 1000, 2800).count).padStart(5)}  ${S.note}`);
+  }
+}
