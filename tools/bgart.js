@@ -42,10 +42,25 @@ const peak = (x, y0, w, h, tl = 0.06, tr = -0.06, o = {}) => [rect(x, y0 + h * 0
   rt(x - w / 2, y0, w / 2, h, "br", tl, o), rt(x, y0, w / 2, h, "bl", tr, o)];
 
 // ---------------------------------------------------------------- elements: (x, base y, size, R, o) -> pieces
+// a trunk that stands on the ground (Evgeni 2026-12-13: "add some kind of roots to the trees, they look too simple on the bottom
+// as those rectangles"; "make the quality bit better with shadows"): a soft flat shadow on the ground, the trunk with a lit left
+// strip and a dark right one, a flare at the foot (two right triangles) and two or three roots running out into the ground
+function trunk(x, y, w, h, t, R, o = {}) {
+  if (w < (o.min ?? 8)) return [rect(x, y + h / 2, w, h, t)];          // far / small trees: the plain trunk (the object budget)
+  const out = [disk(x + w * 0.5, y + 1, w * 2.2, t - 0.1, { ry: Math.max(3, w * 0.35) })];        // the ground shadow, a little to the right
+  out.push(rect(x, y + h / 2, w, h, t));
+  if (w >= 12) out.push(rect(x - w * 0.3, y + h * 0.55, w * 0.25, h * 0.8, t + 0.06));                 // a lit left strip on the big ones
+  const fh = Math.min(h * 0.35, w * 1.3), fw = w * 0.75;
+  out.push(rt(x - w / 2 - fw, y, fw, fh, "br", t + 0.03), rt(x + w / 2, y, fw, fh, "bl", t - 0.04));
+  if (o.roots !== false && w >= 10) for (const side of [R() < 0.5 ? -1 : 1]) { const len = w * (1.1 + R() * 0.6), ang = 10 + R() * 12;
+    out.push(rect(x + side * (w / 2 + fw * 0.6 + len * 0.4), y + 1.5, len, Math.max(4, w * 0.22), t - 0.02, { rot: side * ang })); }
+  return out;
+}
+
 const E = {
   // a round leafy tree: trunk, canopy of 6-9 disks; shade disks below-right first, light ones up-left last
   round(x, y, s, R, o = {}) {
-    const out = [rect(x, y + s * 0.22, s * 0.11, s * 0.46, -0.12), rect(x - s * 0.1, y + s * 0.32, s * 0.03, s * 0.2, -0.12, { rot: -35 })];
+    const out = [...trunk(x, y, s * 0.11, s * 0.45, -0.12, R), rect(x - s * 0.1, y + s * 0.32, s * 0.03, s * 0.2, -0.12, { rot: -35 })];
     const cy = y + s * 0.66, n = 6 + Math.floor(R() * 4), blobs = [];
     for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + R() * 0.5, d = s * (0.14 + R() * 0.08);
       blobs.push([x + Math.cos(a) * d * 1.2, cy + Math.sin(a) * d * 0.9, s * (0.17 + R() * 0.08)]); }
@@ -65,7 +80,7 @@ const E = {
   },
   // a pine: trunk, 3-4 tiers of triangles getting narrower up; the left half of each tier lit
   pine(x, y, s, R, o = {}) {
-    const out = [rect(x, y + s * 0.08, s * 0.08, s * 0.18, -0.15)], tiers = 3 + (R() < 0.5 ? 1 : 0);
+    const out = [...trunk(x, y, s * 0.08, s * 0.17, -0.15, R, { min: 15 })], tiers = 3 + (R() < 0.5 ? 1 : 0);
     for (let i = 0; i < tiers; i++) {
       const f = i / tiers, w = s * (0.52 - f * 0.3) * (0.9 + R() * 0.2), b = y + s * (0.12 + f * 0.62), top = b + s * (0.42 - f * 0.08);
       out.push(...peak(x, b, w, top - b, 0.07, -0.06));
@@ -77,12 +92,12 @@ const E = {
   },
   // a tall poplar / cypress: an upright ellipse
   poplar(x, y, s, R) {
-    return [rect(x, y + s * 0.07, s * 0.06, s * 0.14, -0.15), disk(x + s * 0.02, y + s * 0.5, s * 0.14, -0.08, { ry: s * 0.4 }),
+    return [...trunk(x, y, s * 0.06, s * 0.14, -0.15, R, { roots: false }), disk(x + s * 0.02, y + s * 0.5, s * 0.14, -0.08, { ry: s * 0.4 }),
       disk(x, y + s * 0.52, s * 0.12, 0, { ry: s * 0.38 }), disk(x - s * 0.04, y + s * 0.6, s * 0.05, 0.08, { ry: s * 0.22 })];
   },
   // a dead tree (hell, winter): trunk and forked branches of thin turned bars
   dead(x, y, s, R) {
-    const out = [rect(x, y + s * 0.3, s * 0.07, s * 0.6, 0)];
+    const out = [...trunk(x, y, s * 0.07, s * 0.6, 0, R)];
     const branch = (bx, by, len, ang, w, d) => {
       const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len;
       out.push(rect((bx + ex) / 2, (by + ey) / 2, len, Math.max(4, w), 0, { rot: -ang * 180 / Math.PI }));   // >= 4 wide: thinner bars flickered while scrolling (run 5)
@@ -328,8 +343,10 @@ const SCENES = {
       { row: "orb", d: 1, base: 200, tint: [255, 120, 60], o: { at: 560, size: 80 }, mod: 0.98 },
       { row: "mountains", d: 0.9, base: 40, tint: [120, 30, 30], o: { h: 240, snow: false }, mod: 0.93 },
       { row: "city", d: 0.65, base: 30, tint: [70, 16, 16], o: { size: 170, winShare: 0.08, open: 0.3 }, mod: 0.7 },
-      { row: "trees", d: 0.35, base: 10, tint: [30, 6, 8], o: { kind: "dead", size: 165, gap: 0.9, rocks: true, open: 0.3 }, mod: 0.42 },
-      { row: "specks", z: "B2", d: 0.25, base: 20, tint: [120, 30, 10], o: { gap: 70, band: 320, size: 7 }, mod: 0.35 },
+      // a mid row of smaller dead trees (Evgeni 2026-12-13 on the SM test: "the part with the red is also slightly empty")
+      { row: "trees", d: 0.52, base: 24, tint: [62, 14, 14], o: { kind: "dead", size: 115, gap: 0.65, open: 0.35, fill: false }, mod: 0.6 },
+      { row: "trees", d: 0.35, base: 10, tint: [30, 6, 8], o: { kind: "dead", size: 165, gap: 0.7, rocks: true, open: 0.3 }, mod: 0.42 },
+      { row: "specks", z: "B2", d: 0.25, base: 20, tint: [120, 30, 10], o: { gap: 50, band: 320, size: 7 }, mod: 0.35 },
     ] },
   snow: { note: "winter: pale sky, snowy mountains, snow-capped pines",
     pal: { top: [110, 140, 190], hor: [225, 235, 250], glow: [255, 255, 255], lit: [250, 252, 255] },
