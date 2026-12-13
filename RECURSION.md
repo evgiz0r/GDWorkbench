@@ -120,7 +120,9 @@ His v16 notes (laptop run with Ichor, cleared): "not bad", deco still weak, tran
 - Jump indicator: the chevrons are gone; a small puffy cloud (7 discs, shade / body / light) in the colours of the world the jump takes you to (green, blue, green, red), channels 760 + 3i + tone.
 - Block motifs per world in every tile (channel 877 + k): red diamonds, green round seeds (ringed on a checker), blue lit slats (two on a checker).
 - Freeze: the frozen world's lines and motifs flash white at the press, then settle to frost (its washed colour a third of the way to white), so the frozen structures read as a still picture.
-- 12.3k objects. Sync: only the deco is on Ichor's beat (lights per beat, sky per bar); the jumps are not placed on drops yet (open).
+- v17b SYNC (his: jumps in "with some song transition", jumps out "softer syncs"; "we could extend/regenerate a section"): Ichor measured on the laptop (tools/impacts.js; OneDrive local/xfer/ichor/ichor_impacts.txt): drops 12.5 / 18.7 / 24.8, break 46.4, big hit 49.4, break 95.6, drop 98.7, entries 140.2 / 160.2, ~207 s. Landings now on 12.5 (drop, in), 24.8 (strongest drop, in), 37.1 (entry, out), 46.4 (break, out), each within 0.04 s: `node tools/rgbdream.js --fit` regenerates the section before a leap (coarse) and sets the leap's run-up (8-18 cols, fine); result in specs/rgbdream.sync.json, read on every build (`--nosync` = the old lengths). 53.3 s.
+- v17b NO PLAIN SPIKES (his: "i dont want normal spikes"): every spike drawn from 693 triangles as its world's hazard (red crystal shards, green hooked thorns, blue icicle crowns), pale body + dark core; the hidden real spike keeps the hitbox. 19.2k objects.
+- Option for a longer level: song from ~40 s (break 46.4, hit 49.4, drop 52.5; later break 95.6 + drop 98.7).
 
 ## Lab v10 (12-13): dreams close by group alpha too
 

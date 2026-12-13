@@ -69,12 +69,19 @@ const mapK = (k, u, v) => { const s = Math.pow(S, k); return [PR + (u - PR) * s,
 // ---------------------------------------------------------------- the gameplay
 function flatZ(cols, deps) { const z = { map: Array.from({ length: 6 }, () => ".".repeat(cols)), mode: "cube", presses: [], tier: TIER };
   const r = deps.PR.replay(z, deps); z.path = r.path; return z; }
-const LEAP_W = 24, LEAP_SP = LEAP_W - 12;                 // the leap: flat floor, two spikes at LEAP_SP, LEAP_SP + 1; the press 1.3 cols before
-function leapZ(deps) { const rows = []; for (let r = 5; r >= 0; r--) rows.push(r === 0 ? "#".repeat(LEAP_W) : r === 1 ? ".".repeat(LEAP_SP) + "^^" + ".".repeat(LEAP_W - LEAP_SP - 2) : ".".repeat(LEAP_W));
-  const z = { map: rows, mode: "cube", presses: [LEAP_SP - 1.3], tier: TIER, leap: true }, r = deps.PR.replay(z, deps);
+// the leap: flat floor, a run-up of `lead` cols, two spikes, 10 cols on; the press 1.3 cols before the spikes. v17: the run-up is
+// the fine knob that puts each landing on its song moment (the section lengths are the coarse one: SYNC below)
+function leapZ(deps, lead = 12) { const LEAP_W = lead + 12, LEAP_SP = lead, rows = []; for (let r = 5; r >= 0; r--) rows.push(r === 0 ? "#".repeat(LEAP_W) : r === 1 ? ".".repeat(LEAP_SP) + "^^" + ".".repeat(LEAP_W - LEAP_SP - 2) : ".".repeat(LEAP_W));
+  const z = { map: rows, mode: "cube", presses: [LEAP_SP - 1.3], tier: TIER, leap: true, sp: LEAP_SP }, r = deps.PR.replay(z, deps);
   if (!r.ok) throw new Error("the leap piece does not clear alone: " + r.why); z.path = r.path; return z; }
 // the stretches: [type, cols, world]; a leap between worlds
-const PLAN = [["stepcube", 84, 0], ["leap", 0, 0], ["stepball", 64, 1], ["leap", 0, 1], ["stepspider", 72, 2], ["leap", 0, 2], ["stepball", 46, 1], ["leap", 0, 1], ["stepcube", 50, 0]];
+const PLAN = [["stepcube", 84, 0], ["leap", 12, 0], ["stepball", 64, 1], ["leap", 12, 1], ["stepspider", 72, 2], ["leap", 12, 2], ["stepball", 46, 1], ["leap", 12, 1], ["stepcube", 50, 0]];
+// v17 SYNC (Evgeni: "i want the jumps into the dream to be with some song transition. the jumps out could be softer syncs";
+// "we could extend/regenerate a section if needed"): each LANDING on a moment of Ichor (measured on the laptop, tools/impacts.js:
+// drops 12.5 (0.65) and 24.8 (0.83) for the jumps in, the entry at 37.1 and the break at 46.4 for the jumps out). The section
+// lengths and run-ups that land there are found by --fit and kept in specs/rgbdream.sync.json (cols per PLAN entry)
+const SYNC = (arg("sync", "12.5,24.8,37.1,46.4")).split(",").map(Number), SYNCF = path.join(ROOT, "specs/rgbdream.sync.json");
+if (fs.existsSync(SYNCF) && !a.includes("--nosync")) JSON.parse(fs.readFileSync(SYNCF, "utf8")).cols.forEach((c, i) => { PLAN[i][1] = c; });
 function gameplay() {
   const SG = require("./sectiongen.js"); require("./stepgen.js");
   const deps = { GD, SJ: require("../lib/scenejoin.js"), PR: require("../lib/planreplay.js") }, C = require("../lib/combo.js");
@@ -82,7 +89,7 @@ function gameplay() {
   const bump = {};                                          // a piece whose join no single press fixes: take its next seed (the generator's own pick)
   const pieces = () => { const zs = [flatZ(14, deps)], world = [0];
   PLAN.forEach(([type, cols, k], i) => {
-    if (type === "leap") { zs.push(leapZ(deps)); world.push(k); return; }
+    if (type === "leap") { zs.push(leapZ(deps, cols)); world.push(k); return; }
     const sd = SEED + i + 100 * (bump[i + 1] || 0), f = path.join(cdir, `${type}_${TIER}_${cols}_${sd}.json`);
     let z = !a.includes("--fresh") && fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null;
     if (!z) { const t = Date.now(); z = SG.make(type, { tier: TIER, seed: sd, cols, speed: 1 }); fs.writeFileSync(f, JSON.stringify(z));
@@ -104,7 +111,7 @@ function gameplay() {
   if (!C.play(Cb, GD, ev).ok) throw new Error("the planned run does not clear");
   // the leaps: which sections, where their spikes stand
   const leaps = [], bounds = [];
-  Cb.secs.forEach((sc, i) => { if (!zs[i].leap) return; const xs = (sc.x0 + LEAP_SP) * 30, k0 = world[i];
+  Cb.secs.forEach((sc, i) => { if (!zs[i].leap) return; const xs = (sc.x0 + zs[i].sp) * 30, k0 = world[i];
     const k1 = leaps.length < D ? k0 + 1 : k0 - 1; leaps.push({ i, from: k0, to: k1, xs, x0: sc.x0 * 30 }); bounds.push(xs + 60); });
   const worldAt = x => { let k = 0; for (const L of leaps) if (x >= L.xs + 60) k = L.to; return k; };
   return { C: Cb, events: ev, fixes, leaps, worldAt, secs: Cb.secs.map((sc, i) => Object.assign({}, sc, { world: world[i], type: i ? (PLAN[i - 1] || [])[0] : "walk" })) };
@@ -125,6 +132,26 @@ function sceneOf(k, x0, x1, R) {
       for (let j = 1; j < h - 0.5; j += 1.4) parts.push([211, 0, 30 * j, 1, { 128: r2(w * 0.35), 129: "0.18", 21: String(CH.edge(2, 1)), 25: "1" }]);
       if (R() < 0.6) parts.push([211, (R() - 0.5) * 60, 30 * h + 60 + 60 * R(), 1, { 128: "0.18", 129: "0.18", 6: "45", 21: String(CH.chl(2)) }]);
       add(x, parts, 30); }
+  }
+  return out;
+}
+// v17 (his note: "i dont want normal spikes"): every spike is drawn as its world's own hazard, from GD's right triangles (693):
+// red crystal shards, green hooked thorns, blue icicle crowns; a pale body with a dark core. The real (hidden) spike keeps the
+// hitbox; the drawing stays inside its 30-unit cell, tip where GD's tip is
+const SPIKE_SHAPES = [
+  [[[-8, -14], [8, -14], [0, 14]], [[-14, -14], [-6, -14], [-11, 1]], [[6, -14], [14, -14], [11, -2]]],
+  [[[-11, -14], [9, -14], [3, 14]], [[-12, -14], [-4, -14], [-14, 0]], [[3, -14], [12, -14], [12, -4]]],
+  [[[-6, -14], [6, -14], [0, 14]], [[-14, -14], [-5, -14], [-10, 4]], [[5, -14], [14, -14], [10, 4]]]];
+function dreamSpike(k, q) {
+  const SVG = require("./svg2gd.js"), sc = q.props[32] ? +q.props[32] : 1, fx = q.flipX ? -1 : 1, fy = q.flipY ? -1 : 1;
+  const t = (+(q.rot || 0)) * Math.PI / 180, tf = ([x, y]) => { x *= fx * sc; y *= fy * sc; return [x * Math.cos(t) + y * Math.sin(t), -x * Math.sin(t) + y * Math.cos(t)]; };
+  const z = k ? 20 * k + 8 : -8, out = [];
+  const tri = (T, ch, zz) => { for (const r of SVG.triToRight(T.map(tf).map(([x, y]) => [x, -y]), null, 1, 0.4))
+    out.push([693, r.x, -r.y, 1, Object.assign({ 128: r2(r.w / 30), 129: r2(r.h / 30), 6: r2(((r.rot % 360) + 360) % 360), 21: String(ch), 25: String(zz) }, r.fx ? { 4: "1" } : {})]); };
+  for (const T of SPIKE_SHAPES[k]) {
+    tri(T, CH.spk(k), z);
+    const cx = (T[0][0] + T[1][0] + T[2][0]) / 3, cy = (T[0][1] + T[1][1] + T[2][1]) / 3;   // the dark core, a smaller copy toward the base
+    tri(T.map(([x, y]) => [cx + (x - cx) * 0.5, cy - 3 + (y - cy) * 0.5]), CH.fill(k), z + 1);
   }
   return out;
 }
@@ -249,6 +276,7 @@ function build() {
       if (r > 0 && !blocks.has(c + "," + (r - 1))) parts.push([211, 0, -13.2, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
       if (!blocks.has((c - 1) + "," + r)) parts.push([211, -13.2, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
       if (!blocks.has((c + 1) + "," + r)) parts.push([211, 13.2, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]); }
+    else if (q.id === 8) parts.push(...dreamSpike(k, q));
     else if (HAZ(q.id)) parts.push([q.id, 0, 0, 1, Object.assign({ 21: String(CH.spk(k)), 25: String(k ? 20 * k + 8 : -8) }, extra, q.props[32] ? { 32: q.props[32] } : {})]);
     else if (q.id === 1338 || q.id === 1339) {             // a slope: the fill, and a lit line along its open face (v15 had none)
       parts.push([q.id, 0, 0, 1, Object.assign({ 21: String(CH.fill(k)), 25: String(k ? 20 * k + 6 : -10) }, extra)]);
@@ -418,6 +446,23 @@ function build() {
   writeGdlvl(OUT, src.rec, level);
   return { level, GP, LP, trig: trig.length, END, events: ev, clips: clips.length };
 }
+// where each leap lands (s), on the planned run
+function landings(GP) { const pth = GD.run(GD.makeWorld(GP.C.objects, GP.C.header), GP.events).path, pr = GP.events.filter(e => e.type === "press").map(e => e.tick);
+  return GP.leaps.map(L => { const tp = pr.filter(t => pth[t].x < L.xs - 15).pop(); let tl = tp + 2; while (pth[tl] && !pth[tl].grounded) tl++; return tl / TPS; }); }
+// --fit: lengthen / shorten the section before each leap (coarse, regenerated) and its run-up (fine, 8-18 cols) till every
+// landing is within 0.06 s of its moment; one leap at a time, in order
+function fit() {
+  for (let round = 0; round < 24; round++) {
+    const GP = gameplay(), got = landings(GP), j = got.findIndex((t, i) => Math.abs(SYNC[i] - t) > 0.06);
+    console.log(`fit ${round}: landings ${got.map(t => t.toFixed(2)).join(", ")} (want ${SYNC.join(", ")})`);
+    if (j < 0) { fs.writeFileSync(SYNCF, JSON.stringify({ song: SONG, sync: SYNC, landings: got.map(t => +t.toFixed(3)), cols: PLAN.map(p => p[1]) }, null, 1) + "\n"); return got; }
+    const dc = Math.round((SYNC[j] - got[j]) * V1 / 30), li = 2 * j + 1, si = 2 * j, lead = PLAN[li][1] + dc;
+    if (dc && lead >= 8 && lead <= 18 && Math.abs(dc) <= 3) PLAN[li][1] = lead;
+    else if (dc) { PLAN[si][1] += dc + (12 - PLAN[li][1]); PLAN[li][1] = 12; }
+    else PLAN[li][1] += SYNC[j] > got[j] ? 1 : -1;   // under one col off but over 0.06 s: a col is 0.096 s
+  }
+  throw new Error("the fit did not settle");
+}
 function save(b) {
   fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: b.events }));
   const r = require("./routesave.js").save(OUT, b.events);
@@ -431,6 +476,7 @@ function save(b) {
 }
 if (require.main === module) {
   require("./heavy.js").claim();
+  if (a.includes("--fit")) fit();
   const b = build();
   console.log(`wrote ${path.relative(ROOT, OUT)}: ${b.level.objects.length} objects (${b.trig} triggers, ${b.clips} clip groups), ${b.END.toFixed(1)} s, join fixes ${b.GP.fixes}`);
   for (const L of b.LP) console.log(`  leap ${WORLD[L.from].name} -> ${WORLD[L.to].name}: press ${(L.tp / TPS).toFixed(2)} s, air ${((L.tl - L.tp) / TPS).toFixed(2)} s${L.slide ? `, slide left ${L.slide.toFixed(0)}` : ""}`);
