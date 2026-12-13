@@ -162,6 +162,9 @@ function main() {
   const OUT = path.resolve(arg("out", "levels/gdlm_105_random_tower.gdlvl")), NAME = arg("name", "GDLM 105 Random Tower");
   const B = build(files);
   console.log(`${B.K} towers x ${B.F} floors -> ${B.K ** B.F} layouts; ${B.objects.length} objects before lives`);
+  // 32-bit x (RANDOM_LAYOUTS.md "Lag stress"): past 2^18 units a step is 1/32 unit and a room's route, timed near x 0, drifts
+  { const X18 = 262144, xm = B.objects.reduce((m, q) => Math.max(m, q.x), -Infinity);
+    if (xm > X18) console.log(`!! the tower reaches x ${Math.round(xm)}, past 2^18 = ${X18}: rooms there may not clear (32-bit x); use fewer or shorter rooms a floor`); }
   const one = compose(B, B.objects, B.header, Array(B.F).fill(1));
   console.log(`layout ${Array(B.F).fill(1).join("-")} before lives: ${one.dead ? "DIES: " + one.why + " at x " + one.at : "clears (" + one.secs.toFixed(1) + " s)"}`);
   if (one.dead) process.exit(1);
@@ -205,7 +208,7 @@ function main() {
   // every trigger of a room in its room group
   let tagged = 0;
   for (const q of L.objects) { if (!isTrig(q)) continue; const sp = B.spans.find(s => q.x >= s.x0 + sh && q.x <= s.x1 + sh); if (sp) { inG(q, G.room(sp.k, sp.v + 1)); tagged++; } }
-  const endX = Math.max(...L.objects.filter(q => !isTrig(q)).map(q => q.x));
+  const endX = L.objects.reduce((m, q) => isTrig(q) ? m : Math.max(m, q.x), -Infinity);   // no spread: 160k+ objects overflow the stack
   lane.push(...LP.ends({ x: endX - 150, slots: B.slots, items, number: NUM_ITEM, row: 1800 }, G));
   // the sign: TOWER NUMBER n, in the opening view of the room the run starts in
   for (const R of B.rooms[0]) lane.push(...LP.sign({ x: R.entry.x + sh + 330, y: 255, number: NUM_ITEM, scale: 0.6, dx: 170 }));   // in each first room's opening view

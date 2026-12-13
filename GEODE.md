@@ -368,3 +368,12 @@ that attempt's start (attempts = at least the runs' count). For lives levels, wh
 attempt in GD: `tools/deathroute.js` writes them, `probe.js play ... --events <file with runs>` passes them. probe.js also
 plays a release level from file under a "GDLM " name for the run only (the mod plays only GDLM names; nothing is saved).
 Needs a build (tools\geode_build.cmd, then `node tools/geode_pack.js --install`, GD closed). Test `node tests/deathroute.js`.
+
+## Frame and load times (v0.12.0, 2026-12-13; not built yet)
+
+For the many-seeds tower lag test (RANDOM_LAYOUTS.md "Lag stress"): PlayLayer::init is timed (steady clock) and its object count
+read (`m_objects`); the first attempt gets a `{"t":"load","ms","objects"}` line (it began inside init), later attempts carry
+`load_ms` / `objects` in their start record. Every frame of an attempt adds `{"t":"frame","n","us","dt"}` (`us` = wall time since
+the last frame, `dt` = GD's own). Read with `node tools/lagstress.js gd <attempt.jsonl>`: load, fps median, 1% low, frames over
+20 / 33 ms and the x of the worst ones. Build on the PC with `tools\geode_build.cmd`; `m_objects` is from the bindings and
+unchecked until that build. Adds ~40 bytes a frame to the log.
