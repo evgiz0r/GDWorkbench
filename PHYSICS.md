@@ -617,7 +617,7 @@ on the edges and how symmetric the stretch is; the mains' flying duals on their 
 ship never aligned (median 22), 639 ufo never (8), 682-709 ship never (1: stays mirrored), 944-994 ship both on the edges
 after 1.03 s (2), Blast Processing 512 wave never (43), Deadlocked 858-910 wave never (4). The solver keys both players and
 does not steer toward the mirror (GDLM_DUALALIGN keeps 20% of a CUT front for aligned states; Hexagon Force's dual ship never
-cut, peak front 3127, and took 81 s of a 134 s sweep); `GDLM_DUALMIRROR=N` (experiment, off) ranks a flying dual's front
+cut, peak front 3127, and took 81 s of a 134 s sweep); `GDLM_DUALMIRROR=N` (default 500 since 2026-12-13, 0 = off; PERF.md) ranks a flying dual's front
 by mirror error first. Our generators: GEN.dual's flying pieces start on the floor and roof (no press for ~10 columns) and
 `dualReset` adds a settle lane mid-way in 40+ column pieces (tools/sectiongen.js).
 
