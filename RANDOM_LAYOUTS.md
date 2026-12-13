@@ -219,12 +219,13 @@ local/lagstress/results.jsonl and measures what one run meets (`measure`). Rooms
   |---|---|---|---|---|---|
   | 2 (rt2f) | 27,351 | 312 ms | 60 / 57 | 1 / 1 (35.5 ms at x 0) | CLEARED (tick 8004; sim 32.9 s) |
   | 6 (rt6f) | 80,579 | 514 ms | 60 / 56 | 2 / 1 (35.6 ms at x 0) | CLEARED (tick 8012) |
-  | 12 (rt12f) | - | - | - | - | not run: a "Steam Dialog" came up instead of GD on the third launch (again) |
+  | 12 (rt12f) | 160,421 | 795 ms | 60 / 58 | 2 / 1 (34.8 ms at x 0) | CLEARED (tick 8012; run 07:25 UTC, after the Steam dialog was closed) |
 
-  The route clears in GD as in the sim. Load grows with the objects (0.3 s at 27k, 0.5 s at 80k, warm), and frames don't: the only
-  frame over 33 ms is the first one. Steam pops a dialog after about two quick launches in a row, so space the launches out or
-  run them as one batch. The rt12f request is in the mod's folder as play.json.rt12f-notrun; rename it to play.json and start GD
-  to run it.
+  The route clears in GD as in the sim. Load grows with the objects (0.3 s at 27k, 0.5 s at 80k, 0.8 s at 160k), and frames
+  don't: at 160k the 1% low is still 58 fps and the only frame over 33 ms is the first one. So for one run, object count is not
+  the limit up to 160k; x past 2^18 is (above). Steam pops a dialog after about two quick launches in a row, so space the
+  launches out or run them as one batch. Open: these runs stay in layout 1-1 near the start, and nobody has played far-x rooms
+  in GD yet.
 - A new room on today's main (click by click default, smooth flying, walls, objopt; `towerlab.js --side faces --seed 11 --song
   743197:150:0.0416:42,50 --no-lives`, 2 floors): 21.5 min in the cloud (4 cores), 13.9k objects after thin.js. So K new rooms
   cost ~K x 22 min, about 4 at a time in parallel on 4 cores if memory allows (not measured).
