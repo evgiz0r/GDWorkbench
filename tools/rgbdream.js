@@ -50,7 +50,7 @@ const WORLD = [
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, spk: k => 831 + k, cb: k => 841 + k, cs: k => 844 + k, chl: k => 847 + k,
   dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, cloud: (i, t) => 760 + 3 * i + t };
-const DRIFT = [], MOTES = [];   // v23: the scenery rows that drift (world, group, amplitude, half period)
+const DRIFT = [], MOTES = [], NEAR = [];   // NEAR: v24, each world's nearest scenery row, which scrolls with its play   // v23: the scenery rows that drift (world, group, amplitude, half period)
 const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
 { const seen = new Map(), all = [["real", G.real], ["frame", G.frame]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
   for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
@@ -309,6 +309,9 @@ function build() {
           MOTES.push({ k, g, dx, dy, per: 3.5 + 2 * RM(), at: RM() }); } }
       PLANS[k].forEach(([row, f, opt, lift], i) => {
         const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, f * (1 - 0.3 * k));   // v21: quieter backdrop deeper in, so the play reads
+        // v24 (his: "the deco is still weak compared to the moving background in the real one"): the nearest row is not a
+        // still picture any more: it is laid along the world's own play and scrolls with it (emitted with the play below)
+        if (i === PLANS[k].length - 1) { NEAR[k] = { row, opt, lift, ch, gnd, lit, glow }; return; }
         if (i === [3, 1, 2][k]) sun();                  // red: in front of the burnt city; green: behind all; blue: in front of the far skyline
         // only the clouds drift (trees, hills, buildings sliding to and fro would read as the ground swaying)
         const dr = row === "clouds" ? { name: row, g: G.drift(k, i), amp: 40, half: 7 } : null;
@@ -379,6 +382,23 @@ function build() {
   { let k = 0, x = 0; for (const L of GP.leaps) { spans.push([k, x, L.xs + 60]); x = L.xs + 60; k = L.to; } spans.push([k, x, LEN]); }
   for (const [k, xa, xb] of spans) for (const sc of sceneOf(k, xa, xb, RS))
     shown.push({ k, X: sc.x - off(k, sc.x), y: GY, hw: sc.hw, parts: sc.parts.map(([id, dx, dy, z, p]) => [id, dx, dy, z, Object.assign({ 21: String(CH.dec(k)), 25: String(k ? 20 * k + 5 : -12) }, p)]) });
+  // v24: each world's nearest scenery row along its own stretches of play, scrolling with the play (the far rows, the sun and
+  // the clouds stay put behind it: depth). Placed like the play: real x, the same clip groups at the window's edges.
+  { const BA = require("./bgart.js"), RN = rng(SEED + 51);
+    for (const [k, xa, xb] of spans) { const N = NEAR[k]; if (!N) continue;
+      const opt = Object.assign({}, N.opt, { ground: false });
+      const pcs = BA.ROWS[N.row](xa - 200, xb + 200, N.gnd + N.lift, opt, RN);
+      for (const q of BA.toObjects(pcs, { ch: N.ch, lit: N.lit, glow: N.glow, z: k ? -3 : -5, zo0: 0, tk: /trees|hills/.test(N.row) ? 2.2 : 1 })) {
+        if (q.x < xa - 150 || q.x > xb + 150) continue;
+        const p = Object.assign({}, q.props, { 25: String(k ? 20 * k + 3 : -60) }); delete p[57];
+        // kept inside the window's height (v 0..H): a plain bar is cut at the bottom, anything else crossing it is left out
+        const t = (q.rot || 0) * Math.PI / 180, hw = 15 * +p[128], hh = 15 * +p[129], ey = Math.abs(hw * Math.sin(t)) + Math.abs(hh * Math.cos(t));
+        let v = q.y;
+        if (q.id === 211 && !(q.rot % 180)) { const b0 = Math.max(v - ey, 1), b1 = Math.min(v + ey, H - 1); if (b1 - b0 < 1) continue; v = (b0 + b1) / 2; p[129] = r2((b1 - b0) / 30); }
+        else if (v - ey < 1 || v + ey > H - 1) continue;
+        const y = v + CAMB;
+        if (q.rot) p[6] = r2(q.rot); if (q.flipX) p[4] = "1";
+        shown.push({ k, X: q.x - off(k, q.x), y, parts: [[q.id, 0, 0, 1, p]], hw: 15, used: -1 }); } } }
   // emit. One clip group per (world, column): it shows while that column is whole inside its window
   const clipOf = new Map(), clips = []; let nClip = 0;
   const ext = p => { const has = z => p[z] != null && p[z] !== "", sc = has(32) ? +p[32] : 1, sx = has(128) ? +p[128] : sc, sy = has(129) ? +p[129] : sc;
@@ -463,7 +483,7 @@ function build() {
     if (n > 999) throw new Error("too many spider teleports for the spawn groups");
   }
   // you become the red avatar the moment the locks hold (on the ground, so it stands exactly where you are)
-  trig.push(o(1612, X_LOCK + 2, 600)); alpha(X_LOCK + 2, G.av(0), 1, 0);
+  trig.push(o(1612, X_LOCK + 2, 600), o(2899, X_LOCK + 2, 570, { 162: "1" }));   // v24: + options hide P1 (his: dash flames of the hidden player showed at the screen's left edge) alpha(X_LOCK + 2, G.av(0), 1, 0);
   // clipping
   for (const c of clips) {
     const FADE = 0.3 * V1, vis = x => { const u = c.X + BACK - x + eOf(c.k, x); return u >= c.hw + FADE && u <= W - c.hw; };

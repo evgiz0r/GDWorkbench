@@ -555,3 +555,11 @@ the next world's colour on the take-off (green on red, green in blue, red in gre
 v23c (21:50, after the v23b laptop run, cleared): motes were orb-sized (could pass for gameplay) -> 2.5-4.5 units x s, a
 dimmer halo; the "dark leaning single-colour poles" were sceneOf's old flat props (red shards, green stick trees, blue
 towers) -> off (RGB_PROPS=1 brings them back). The puffs at 47 / 59 s are the jump-out markers (by design).
+
+### v24 (2026-12-13 22:20): the near scenery scrolls with the play
+His v23c note: "the deco is still weak compared to the moving background in the real one"; dashes seen at the screen's left
+edge in the inner dreams. Each world's NEAREST backdrop row (red pines, green round trees, blue near skyline) is now laid
+along that world's own stretches of play (real x, like the play copies) and scrolls with it, cut by the same per-column clip
+groups at the window's edges and freezing with its world; the far rows, sun and clouds stay put behind it (depth). Bars cut
+to the window's height, others crossing it left out. 35.2k objects (was 29k), 740 clip groups. The dashes = the hidden real
+player's dash flames (1612 hides the icon only): + options 2899 key 162 (hide P1) at the first leap, unconfirmed in GD.
