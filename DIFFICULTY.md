@@ -1351,6 +1351,14 @@ no longer replays on today's main physics; its only non-snap 3016 targets group 
 NCS / Gauntlet 53 / 54 / Astro III levels with keyframes that were capped with no % were not re-run (a 10 min cap shows
 nothing there); the running full ladder reaches the gauntlet ones on its own code.
 
+- **Time #5 (35165900) lost its clear in the 12-13 15:02Z full ladder (89.9%, capped) -- a search miss, not physics**: the
+  level clears with NO press on today's sim and on the ladder's own commit 7bafc486 (its 10:42 clear was `events: []`), but
+  the search took a pressing branch (226 presses) that sticks at x 26848 and ran into the 15 min cap. Fix in
+  `tools/difficulty_solve.js` (`oldRouteClears`): before any search, the level's saved clearing route, then no presses at
+  all, replayed on today's physics; a clear is kept at once (Time #5: 6 s, was 15 min capped). A ladder re-run so keeps every
+  clear that still stands and spends its time on the walls. `GDLM_REPLAYOLD=0` = off; never with `--sweep` (a measurement of
+  the search), `--fresh` or `--coins`. Open: why the search drops the no-press branch at all (the cheapest one).
+
 **Open, for the next thread:** keyframe rotation / scale keys (522 / 523 / 546), close loop 376 and spawn on a key are not
 modelled; the time mod 520 is read as a duration factor (a guess); mode 2's steer sign is a guess (decompile lost it). A lab
 for a mode 1 / 2 advanced follow and a rotating keyframe path would settle them (only on Evgeni's go).

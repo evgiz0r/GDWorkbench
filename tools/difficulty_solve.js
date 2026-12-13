@@ -107,7 +107,31 @@ function recordSolve(n, level, res) {
       cpu: res.cpu != null ? Math.round(res.cpu * 10) / 10 : null } });   // cpu: this process's CPU seconds in the solve (a shared PC: wall time grows with other jobs, CPU time much less)
 }
 
+// the level's last clearing route (and no presses at all), replayed on today's physics before any search: a re-run of the
+// ladder keeps a clear the search would not find again (Time #5, 35165900, 2026-12-13: it clears with NO press on today's
+// sim, yet the search took a pressing branch, stuck at 89.9% and capped). GDLM_REPLAYOLD=0 = off; never in a --sweep
+// (a measurement of the search) or with --fresh.
+function oldRouteClears(n, opts) {
+  if (opts.sweep || opts.fresh || COINS || process.env.GDLM_REPLAYOLD === "0") return null;
+  const f = path.join(OUT, tag(n) + ".json"), tries = [];
+  try { const j = JSON.parse(fs.readFileSync(f, "utf8")); if (j.ok && Array.isArray(j.events)) tries.push({ from: "its saved clear (physics " + j.physics + ")", events: j.events, clicks: j.clicks || [] }); } catch (e) { }
+  if (!tries.length || tries[0].events.length) tries.push({ from: "no presses", events: [], clicks: [] });
+  const level = levelText(n), L = GD.parseLevel(level), physics = physicsCommit(), t0 = Date.now();
+  for (const t of tries) {
+    const w = mkW(L), q = GD.run(w, t.events), e = q.path[q.path.length - 1];
+    if (!e.done || e.dead) continue;
+    console.log(`  (${t.from}: still clears on physics ${physics}, kept without a search)`);
+    const res = { n, ok: true, sweep: false, mode: "replay", cpu: null, secs: (Date.now() - t0) / 1000, physics, solvedAt: new Date().toISOString(),
+      events: t.events, clicks: t.clicks, dieX: null, why: null, replayed: t.from, steps: 0, stepsPerCpuS: null, endX: w.endX };
+    fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, tag(n) + ".json"), JSON.stringify(res));
+    toViewer(n, level, res); recordSolve(n, level, res);
+    return res;
+  }
+  return null;
+}
+
 function solveOfficial(n, opts) {
+  { const r = oldRouteClears(n, opts); if (r) return r; }
   const part = opts.sweep ? null : partOf(n, opts);
   if (part) { const r = continueFrom(n, part.events, part.x, [0, 300, 1200], opts, null); if (r) return r; }
   const level = levelText(n);
