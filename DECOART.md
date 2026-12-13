@@ -1058,6 +1058,28 @@ default pixelated stuff in the background. the quality contrast is annoying. we 
   structure per station. His open question: more scenes, or better ones + general rules (we proposed: better ones first).
 - Still open from the run: the black shelf blocks of the lab read as a black-to-light fade in GD (block 1's own texture). The lab's
   station labels were too high to see (moved down).
+- Run 4 (all frames, 60 fps, game = sim): snow seams gone, the 0.9 s jump down to a 1-px edge. Left: a band of other sky along the
+  view's left, right and top edges. Cause: the 1293 sky gradient tiles are culled at the view edges differently from 211, and a
+  150-tall cover row whose centre sat over the view top was dropped (culling by centre works in y too); a fog band at bird height
+  made a pale strip across the top. Fix: **the sky is opaque 211 rows** (10 units, overlapping 1 unit: opaque, so overlap is safe)
+  on one channel, each row its own colour by exact additive HSV from the horizon colour (`SKY_ROW`); cover rows 50 tall
+  (`COVER_ROW`); fog bands only on ground layers (hills / mountains / trees / city). Steps of ~5 RGB show faintly in the dusk sky.
+
+### General rules (Evgeni after run 4, 2026-12-13: "lets improve")
+
+His notes: "the buildings are ok, just the connection with the ground is the same color so it looks like 1 thing instead of
+buildings"; "maybe empty a bit more in some than others, we could increase the 3d effect even more and give more details"; the blocks
+"pretty visible", the background "can be maybe softer at some places to make sure doesnt look like the gameplay". As rules:
+- **Every object stands apart from what it stands on**: a building gets a dark plinth, a lit left edge and ledges, and the street is its
+  own darker tone with a lit kerb line; a tree row's ground has a lit edge line. Never draw a thing and its ground in one tone.
+- **Clusters and gaps, not an even fill**: rows take `open` (share 0..1): a slow seeded wave along x where the row places nothing
+  (`openAt`), larger on near layers (0.25-0.4) than far ones; cities keep gaps between some buildings.
+- **Depth by spread**: parallax mods from ~0.93 (far) to ~0.3-0.4 (near); haze `d^1.6 * 0.95` toward the horizon colour; the shading
+  range shrinks with depth (`tk` = 0.9 - 0.65 d, at least 0.35: far layers flat and pale). Nearest layers bigger.
+- **Softer than the play**: no layer keeps its full shading (tk <= 0.9), near layers get a touch of haze (>= 0.08), so the solid
+  black play blocks stay the strongest shapes.
+- **Detail inside shapes, not more shapes**: leaf clumps in canopies, a shaded bough under pine tiers, foothills in ridges, roof tanks,
+  doors. Budget stays per scene (forest ~2350 over 60 blocks, biggest group < 1000).
 
 ## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
 
