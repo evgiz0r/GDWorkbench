@@ -1098,7 +1098,7 @@ GEN.flappy = o => { const W0 = o.cols ?? 48, dA = o.tier0 ?? (typeof o.tier === 
   // (16 vs 17 of 24, harder), and the plan has clicks from its first column
   const PF = 9, PG = 6, LEAD = [1, 3]; if (!rev || W0 < 20 || (o.rows ?? 10) > 10) return flappyUp(o);
   // its planned gravity pairs mirror with it: the body plays upside down, so a pair's G / N walls swap (N flips it upright, G back)
-  const z = flappyUp(Object.assign({}, o, { cols: W0 - PF, entry: 0 })), H = z.map.length, sw = { "^": "v", "v": "^", G: "N", N: "G" };
+  const z = flappyUp(Object.assign({}, o, { cols: W0 - PF, entry: 0 }, o.exit != null ? { exit: (o.rows ?? 10) - 1 - o.exit } : {})), H = z.map.length, sw = { "^": "v", "v": "^", G: "N", N: "G" };
   const body = z.map.slice().reverse().map(l => [...l].map(ch => sw[ch] || ch).join(""));
   const map = ["#".repeat(W0)].concat(body.map((l, i) => (i === H - 1 ? "#".repeat(PF) : ".".repeat(PG) + (i >= 1 ? "G" : ".") + ".".repeat(PF - PG - 1)) + l));
   return { map, mode: "ufo", presses: LEAD.concat(z.presses.map(c => +(c + PF).toFixed(4))), reverse: true, ...(z.gravPlanned != null ? { gravPlanned: z.gravPlanned } : {}),
@@ -1134,6 +1134,9 @@ function flappyUp(o) { const { R, imix, room, len, chance, W, H, G, mix, style, 
       if (rest > 0 && c >= rest) { rest = -1; tgt = tgtG(Math.max(4, next(Math.round(row)))); }
       if (rest === -1 && (row > 3 || g < 0)) rest = 0;
       if (Math.abs(tgt - row) < 1 && rest === 0) tgt = tgtG(next(Math.round(row)));
+      // o.exit (2026-12-13, strict doors: the ufo left at row 1 whatever came next, and the ball after it climbed 4 rows in the join):
+      // the last 55% heads for the row the next section comes in at, as the ship (GEN.fly) does; no rests there
+      if (o.exit != null && c > W * 0.45) { tgt = tgtG(clamp(Math.round(o.exit), 1, H - 2)); if (rest > 0) rest = -1; }
       if (rest <= 0) { if (g > 0 ? row < tgt + 0.6 && st.y < top - 75 : row > tgt - 0.6 && st.y > 75) { tap = true; taps.push(+c.toFixed(4)); } }   // above the target: let it fall a beat (upside down: below it, let it rise)
       // climbing to a higher target takes quicker taps (one every 0.55 s can't hold a ufo up)
       // (no tap this time: look again a third of a gap on, so a falling ufo taps once it is down to its target, not a gap late)
@@ -3852,7 +3855,7 @@ function closeLandings(key, r, LC) {
       if (ok(m)) { r.map = m; n++; break; } } }
   if (n) r.landsClosed = n; return n; }
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "roomAdd", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear"]) if (opts[k] != null) o[k] = +opts[k];
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "exit", "paceMul", "roomAdd", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
   if (opts.design && typeof opts.design === "object") o.design = opts.design;   // the section designer's knobs (tools/stepgen.js)
   if (Array.isArray(opts.segments)) o.segments = opts.segments;   // a designer plan along one piece (tools/stepgen.js)
@@ -4248,7 +4251,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // join and that head): columns in front of the first press past HEAD_COLS are cut off the piece -- map, presses, path, offsets
   // shifted -- kept when the plan still clears from the new edge (planCheck plays it in a join, as every piece is checked);
   // else a smaller cut, else none. opts.trimHead === false = off. r.headCut = columns cut.
-  if (LC2 && r.map && r.presses && r.presses.length && r.planOk !== false && !r.dual && opts.trimHead !== false && !/^(entrance|hanging)$/.test(key)) trimHead(key, r, LC2, +o.speed || 1);
+  if (LC2 && r.map && r.presses && r.presses.length && r.planOk !== false && !r.dual && opts.trimHead !== false && !/^(entrance|hanging)$/.test(key)) trimHead(key, r, LC2, +o.speed || 1, o.entry != null);
   // EVERY TAP OFF ITS WINDOW'S EDGE (2026-12-04, layout stats harder run 2: a ball's last flip planned a tick from the late
   // edge of its window cleared alone and died in the joined run, which meets the same column a tick or two apart -- and a
   // player pressing "on time" would die there too): each planned tap with under CENTRE_MIN ticks on a side is moved toward
@@ -4324,7 +4327,11 @@ function centrePresses(key, r, LC, speed) {
     const p2 = at(ps, k, d); if (p2 && ok(p2)) { ps = p2; n++; } }
   if (n) { r.presses = ps; r.centred = n; const log = console.log; console.log = () => {}; try { const c = LC.planCheck(Object.assign({ key }, r)); if (c.path && c.path.length) r.path = c.path; } catch (e) {} finally { console.log = log; } } }
 const HEAD_COLS = 3.5;   // the first press at most this many columns (~0.34 s at 1x) from a piece's left edge
-function trimHead(key, r, LC2, sp) {
+// THE DOOR KEPT (2026-12-13, RainbowRoad with strict doors: every flappy came in at row 1 whatever entry it was asked -- the cut
+// took off the 3-column pillar it comes in on, and the plan, replayed from the new edge, fell to the floor): with an entry asked,
+// a cut is kept only when the plan still comes in at the same row (within half a row at column 1)
+function trimHead(key, r, LC2, sp, door) {
+  const rowAt1 = P => { const q = (P || []).find(q => q[0] >= 1); return q ? q[1] : null; }, door0 = door ? rowAt1(r.path) : null;
   const st = p => Array.isArray(p) ? p[0] : p, W = r.map[0].length, first = Math.min(...r.presses.map(st)), want = Math.floor(first - HEAD_COLS * sp);
   if (!(want >= 1) || W - want < 24) return 0;
   const sh = (p, k) => Array.isArray(p) ? p.map(x => +(x - k).toFixed(4)) : +(p - k).toFixed(4);
@@ -4333,6 +4340,7 @@ function trimHead(key, r, LC2, sp) {
     if (r.offsets) { z.offsets = {}; for (const [kk, v] of Object.entries(r.offsets)) { const [c, q] = kk.split(",").map(Number); if (c >= k) z.offsets[(c - k) + "," + q] = v; } }
     const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, z)); } catch (e) { c = null; } finally { console.log = log; }
     if (!c || !c.ok) continue;
+    if (door0 != null) { const d1 = rowAt1(c.path); if (d1 == null || Math.abs(d1 - door0) > 0.5) continue; }
     r.map = z.map; r.presses = z.presses; if (z.offsets) r.offsets = z.offsets;
     r.path = c.path && c.path.length ? c.path : (r.path || []).map(q => [+(q[0] - k).toFixed(2), ...q.slice(1)]);
     if (r.orbClicks) r.orbClicks = r.orbClicks.map(q => Array.isArray(q) ? [q[0] - k, ...q.slice(1)] : q && typeof q === "object" && q.c != null ? Object.assign({}, q, { c: q.c - k }) : q);
