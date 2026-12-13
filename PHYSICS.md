@@ -1108,11 +1108,38 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   advanced follow 3016 in its common snap form (`GDLM_AFOLLOW`; mode 0, easing <= 1, no delay / max speed / range: 45 of
   the ladder's 3016s): on the follow keyframe lab's probe log the sim's worst miss went 2414.7 -> 44.7 units (player 1) and
   189.5 -> 0.25 (a moving leader) (`tools/fxvs.js levels/lab/gdlm_follow_keyframe_lab.probe.json`). 3009 is area FADE
-  (opacity only, no hitbox), keyframes target no gameplay object in any ladder level that has them.
+  (opacity only, no hitbox), keyframes DO move gameplay objects in 16 ladder levels (Run 11 below; the earlier count missed them).
 - **Advanced follow 3016 and keyframes 3032 / 3033** (GDLM follow keyframe lab, same day, NOT modelled): with bare keys a
   3016 {51, 138: 1} puts its group ON the player at once and keeps it there (a solid follower crushes the player);
   {51, 71: leader} puts it on the leader and moves with it; a 3033 moves its group by the keyframe path relative to the first
   key, 1 s a segment (key 10), x even, y a smooth curve through the middle key. LABS.md has the next lab.
+- **Run 11 (2026-12-13, solve6 thread): Water #4, advanced follow, keyframes** (each behind a switch, on by default;
+  tests `node tests/water4_rules.js`, `node tests/afollow_full.js`, `node tests/kfanim.js`):
+  - **A blue pad turned sideways faces by its rotation** (`GDLM_PADSIDE`): a pad at rot 266 (q = 1/3) used to face neither
+    way in the sim; now a rotation in (90, 270), xor flip Y, faces down. gravBumpPlayer is not in the decompile: fitted on
+    Water #4 (80044470), where such a pad sits at the start teleport's exit and GD flips the cube back to normal (vy -6.4).
+  - **Objects after a teleport portal in GD's walk meet the teleported player the same tick** (`GDLM_TPORDER`;
+    `GDLM_TPPAD=old` the old one-tick wait for all): collisionCheckObjects walks the 100-unit sections round the player's x
+    BEFORE the 747 moved it, in object order; a pad / gravity portal later in that walk (a later section, or the same section
+    and later in the level string) is tested with the new rect. Earlier ones wait a tick, as before.
+  - **Follow 1347 follows a rotated leader** (`GDLM_FOLROT`): the follower moves by the leader group's first object's real
+    move, rotate (1346) / scale triggers about a centre included (processFollowActions reads the object's position delta).
+    Water #4: group 772 follows 769, which 1346 turns 173 deg about 771 over 5 s; with all three the sim dies at step 225 on
+    the block where GD dies at tick 225 (both attempts; was tick 70).
+  - **Advanced follow 3016 in full** (`GDLM_AFFULL`; `=0` = the snap form only, the rest skipped): modes 0 / 1 / 2 of
+    processAdvancedFollowAction -- easing (the gap / easing a tick), max speed 298, range 308 (no move outside), delay 292
+    (the player's position that long ago), x / y only 306 / 307, mode 1 acceleration 334 + friction 558 + near distance /
+    accel / friction 359 / 357 / 561, start speed 300 / dir 563, mode 2 steering 316 / 317 with low / high 318-324 and
+    break 326-332. Guesses: random variances (fast_rand) taken as their mean (+0.5 x var), m_varianceValues variances as 0;
+    mode 2's steer sign (the decompile lost it) = toward the target; the group moves as one body (its main object). The
+    follow keyframe lab: unchanged (44.7, 0.25: its stations use the snap form). Ladder: only TurnOmori (151247337) uses a
+    non-snap 3016 on a gameplay group.
+  - **Keyframe animation 3033 over 3032 keys** (`GDLM_KFANIM`): the anim group 76 moves by its keys' path (3032s in that
+    group, the first keyframe group 373, sorted by index 374) relative to key 0: duration key 10 a segment (x time mod 520,
+    a guess), easing 30 / 85 per segment, a natural cubic spline (tk::spline) through the keys where any has curve 378, else
+    straight lines; X / Y mods 521 / 545 (absent = 0). Not modelled: rotation / scale keys (522 / 523 / 546), close loop
+    376, ref only 375, spawn group 51 on a key. Follow keyframe lab station 3 "keyframe animation over 3 points": worst miss
+    240 -> 0 units. Run 10's "keyframes target no gameplay object" was wrong: 16 ladder levels move hitbox objects with them.
 
 ## A dead hold: a press a ball used up is no hold (2026-12-03, measured; the demon ladder)
 

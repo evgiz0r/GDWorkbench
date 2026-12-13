@@ -1287,7 +1287,7 @@ files: `local/demons/gauntlets_summary.md` / `rated_summary.md`, log local/logs/
   compare spawns the toggle that takes the spikes away); follow player y 1814 (`GDLM_PFOLLOW`; its 5 ladder levels die where
   they did: Force #3 3.5%, Acid #3 7.6%, Acid #4 1%, NCS I #1 12.6%, Spooky #2 see the summary); area scale 3008
   (`GDLM_ASCALE`); advanced follow 3016 snap form (`GDLM_AFOLLOW`; follow lab worst miss 2414.7 -> 44.7 and 189.5 -> 0.25).
-  Counted on the ladder: 3009 is area FADE (no hitbox), keyframes 3032 / 3033 target no gameplay object, 3016 moves only a
+  Counted on the ladder: 3009 is area FADE (no hitbox), keyframes 3032 / 3033 target no gameplay object (WRONG: 16 ladder levels, Run 11), 3016 moves only a
   few gameplay objects (Spider #3 7, Buzz Wave 6, Spider #1 3, NCS I #1 2), 3008 is the big one (Spider #2: 224).
 - **Solver speed**: the mirror-first dual front (`GDLM_DUALMIRROR`, default 500) and the open-air flyer merge
   (`GDLM_FLYMERGE`, default 15: Deadlocked coarse 259 -> 135 s, fine 819 -> 257 s; six levels all faster, all clear). PERF.md.

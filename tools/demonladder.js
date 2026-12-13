@@ -1,4 +1,4 @@
-// node tools/demonladder.js [--tier medium|hard|all] [--only <id,id>] [--cap <min>] [--max-states N (300000)] [--priority low|normal|high]
+// node tools/demonladder.js [--tier medium|hard|all] [--only <id,id>] [--cap <min>] [--max-states N (300000)] [--priority low|normal|high] [--out <dir>]
 // (any list) --since <ISO>: carry on a stopped run, skipping what it already did
 // node tools/demonladder.js --list own  -- Evgeni's own pre-GDWorkbench uploads (examples/own/)
 // node tools/demonladder.js --list top1 [--from <id>] [--wall 3]  -- the historical Top 1 demons, oldest first (demon park
@@ -23,7 +23,10 @@
 //   The class is a first guess from the run's shape; each rung's real verdict goes in DIFFICULTY.md "Demon ladder".
 // A capped run keeps its checkpoint (local/difficulty/c<id>.part.json): the next run carries on from it.
 const fs = require("fs"), path = require("path"), { spawn } = require("child_process");
-const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "local", "demons");
+// --out <dir>: results, logs and summary there instead of local/demons (a re-solve of a few levels beside a running full
+// ladder must not rewrite its summary / jsonl; Run 11, 2026-12-13)
+const _oi = process.argv.indexOf("--out");
+const ROOT = path.join(__dirname, ".."), OUT = _oi > 0 ? path.resolve(process.argv[_oi + 1]) : path.join(ROOT, "local", "demons");
 const LADDER = [
   // medium demons from Evgeni's save (B and CastleMania, Still Life beaten by him), then hard ones
   { id: 34085027, name: "B", tier: "medium" }, { id: 25706351, name: "HeLL", tier: "medium" },
