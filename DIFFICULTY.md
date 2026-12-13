@@ -1096,6 +1096,23 @@ Results (57/57, physics 4fc067a + 3022/3600, 15 min cap, 2 jobs, ~4.7 h in the c
 **Frame-perfect = extreme only** (Evgeni 2026-11-29): windows of ~4 ticks at 240 fps (~17 ms) show up only in extreme demons (the top ones have a few one-tick clicks); medium and hard demons "usually don't have really bad clicks". So a medium / hard clear whose route needs a window under 17 ms is tagged **physics? (too tight)**, likely a sim or route bug: `node tools/demonladder.js --windows`.
 
 
+### The 38 "physics?" walls on 2026-12-13's rules (gauntlets + rated)
+
+Re-run of every gauntlet / rated level classed physics? (23 + 15) on main 3f028554 (wave slope fix, mini wave portal,
+mirror-first experiment flag off): **0 of 38 moved** -- each dies on the same tick as on 2026-12-12. `tools/wallwhy.js` on all
+38 (logs local/logs/gauntlets_physics_20261213.log, rated_physics_20261213.log):
+- **25 have a trigger the sim does not model before the wall.** Counts (levels): options 2899 14, area fade 3009 12, on death
+  1812 11, advanced follow 3016 9, persistent item 3641 8, area tint 3010 7, sequence 3608 5, keyframe 3032 / anim 3033 5,
+  gravity trigger 2066 5, follow player y 1814 5, area stop 3024 3, area scale 3008 3, item compare 3620 2, item edit 3619 2,
+  advanced random 2068 2, touch 1595 2. Options / tint are visual or settings; the ones that move hitboxes or switch groups
+  (advanced follow, keyframes, follow player y, item compare / edit + persistent items, area fade / scale on solids) are the
+  next physics work, in that order by levels unblocked.
+- **13 die on a static killer with nothing unmodelled before it**: hitbox or search walls (Lava #3, Demon #4, Magic #1,
+  Monster #3, Forest #4, Water #4, Halloween #5, Inferno #1, Portal #1, Fantasy #1, Honeycrisp, Mirage, Rever Au Fond).
+- **Seven die in the first 1%** -- a start the sim reads wrong, cheap to look at one by one: Blissful Anguish (a 3620 item
+  compare at x 3 switches off the spike group 73 the sim keeps), Forest #4, Water #4, Fantasy #1 and keep it moving
+  (a slope at tick 2-24), Buzz Wave, Acid #4.
+
 ## Solver struggle vs difficulty (2026-11-29)
 
 Evgeni: "maybe some how the solver data can help as it really struggles in more difficult levels". Measured with
