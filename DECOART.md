@@ -1132,3 +1132,9 @@ Nothing in it rises over the floor line (no pointed shapes beside the hazards). 
 stays far behind for the 0.6 s scene crossfades. Cottages: the chimney sits in the roof with a cap, and a darker wall side + roof
 depth band give a slight 3D. ~200 objects a scene per 60 blocks. Open: big circles still use the 1764 swap (blurry edge) until
 GD's "No Audio Scale" key is known.
+
+Round 2 (his notes the same night): no lit line on the floor ("mega annoying"); the play runs on ONE row of the level's own
+gameplay block (tools/bgdress.js picks its most used block skin with its channels), top on GD's hidden ground, no ramp (a ramp
+up to a raised floor launches the cube ~1 block in GD). The under row's top is never one straight line ("way too straight ...
+very unnatural"): `under()` starts each style with a ragged edge under the block row (o.cut 30) -- bank lumps over the water,
+soil clods, rubble, a lava crust with glow at each dip, snow drifts (no white line on snow). Renders deco/bgart/ragged_edges.jpg.

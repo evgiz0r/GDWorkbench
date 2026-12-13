@@ -310,44 +310,57 @@ const ROWS = {
   // screen with the nothings"): the scene goes on under the play floor's line -- a pond, a soil cut, the street's lower floors, a
   // lava sea, a frozen lake (o.style) -- in rows of ROW_H (GD culls by the centre vertically too), each a step darker, so it fades
   // into the dark at the bottom of the view. Everything stays under `base` (the floor line): nothing pointed pokes up beside the
-  // hazards.
+  // hazards. Its top edge is NEVER one straight line (Evgeni 2026-12-13: "the viewline is just way too straight. its just a full
+  // line, which is very unnatural"): the play's floor is a row of blocks over base .. base - o.cut (30), and under it each style
+  // starts with a ragged edge -- bank lumps over the water, soil clods, rubble, a lava crust, snow drifts -- whose foot wanders
+  // 10-35 units, so the surface under it (water, lava ...) begins at a different height all along.
   under(x0, x1, base, o, R) { const out = [], st = o.style || "soil", rowH = 50, rows = o.rows ?? 8, fade = o.fade ?? 0.045;
     for (let k = 0; k < rows; k++) out.push(rect((x0 + x1) / 2, base - k * rowH - rowH / 2, x1 - x0, rowH, -(o.dim ?? 0.05) - k * fade));
-    const lineAt = (y, t, ch) => rect((x0 + x1) / 2, y, x1 - x0, 4, t, ch ? { ch } : {});
+    const top = base - (o.cut ?? 30);
+    // a band from top down to a wandering foot: lumps of r 9-26 whose lowest points vary by `vary`, over a solid strip `solid` tall
+    const ragged = (solid, vary, t, po = {}) => { const r = [rect((x0 + x1) / 2, top - solid / 2, x1 - x0, solid, t, po)], feet = [];
+      for (let x = x0 - 10; x < x1 + 10;) { const rr = 9 + R() * 17, dip = R() * vary; feet.push([x, top - solid - dip]);
+        r.push(disk(x, top - solid - dip + rr * 0.5, rr, t + (R() - 0.5) * 0.04, Object.assign({ ry: rr * 0.6 }, po))); x += rr * (0.9 + R() * 0.7); }
+      return { pieces: r, feet }; };
     const dpt = () => 14 + Math.pow(R(), 1.6) * (rows * rowH - 60);          // more near the top, where the eye is
     if (st === "pond") {
-      out.push(lineAt(base - 2, 0.22), rect((x0 + x1) / 2, base - 8, x1 - x0, 8, 0.1, { hue: -60 }));   // the lit water line and the grass bank's lip
-      for (let x = x0; x < x1; x += 26 + R() * 40) { const y = base - dpt(), w = 30 + R() * 80;
-        out.push(rect(x, y, w, R() < 0.5 ? 3 : 2, 0.12 - (base - y) / 1200)); }                               // ripples, fewer and fainter down
+      const bank = ragged(8, 26, -0.02, { hue: -150 }); out.push(...bank.pieces);                                 // the earth bank, its foot wandering into the water
+      for (const [x, y] of bank.feet) if (R() < 0.6) out.push(rect(x + 6, y - 3, 14 + R() * 26, 2, 0.2));          // light where the water meets each lump
+      for (let x = x0; x < x1; x += 50 + R() * 90) { const y = top - 4 - R() * 10;                                    // grass tufts hanging over the bank
+        for (let i = 0; i < 3; i++) out.push(rect(x + i * 5, y - 6, 2.5, 12 + R() * 8, 0.12, { hue: -60, rot: (R() - 0.5) * 30 })); }
+      for (let x = x0; x < x1; x += 26 + R() * 40) { const y = top - dpt(), w = 30 + R() * 80;
+        if (y < top - 40) out.push(rect(x, y, w, R() < 0.5 ? 3 : 2, 0.12 - (base - y) / 1200)); }               // ripples, fewer and fainter down
       for (let x = x0; x < x1; x += 120 + R() * 200) { const w = 40 + R() * 70;                                // the trees' reflection: soft dark shapes upside down
-        out.push(disk(x, base - 34 - R() * 14, w * 0.36, -0.06, { ry: w * 0.22 }), rect(x, base - 14, w * 0.08, 20, -0.06)); }
-      for (let x = x0; x < x1; x += 70 + R() * 160) { const r = 6 + R() * 9; out.push(disk(x, base - r * 0.6 - 3, r, -0.04, { ry: r * 0.55, hue: -150 }), disk(x - r * 0.3, base - 4, r * 0.4, 0.1, { ry: r * 0.2, hue: -150 })); }   // bank stones
-      for (let x = x0; x < x1; x += 90 + R() * 220) for (let i = 0; i < 3; i++) out.push(rect(x + i * 6, base - 18 - R() * 10, 2.5, 26 + R() * 14, -0.14, { hue: -60, rot: (R() - 0.5) * 14 }));   // reeds' reflections
+        out.push(disk(x, top - 50 - R() * 18, w * 0.36, -0.06, { ry: w * 0.22 }), rect(x, top - 36, w * 0.08, 20, -0.06)); }
+      for (let x = x0; x < x1; x += 70 + R() * 160) { const r = 6 + R() * 9; const y = top - 14 - R() * 18; out.push(disk(x, y, r, -0.04, { ry: r * 0.55, hue: -150 }), disk(x - r * 0.3, y + r * 0.3, r * 0.4, 0.1, { ry: r * 0.2, hue: -150 })); }   // bank stones
+      for (let x = x0; x < x1; x += 90 + R() * 220) for (let i = 0; i < 3; i++) out.push(rect(x + i * 6, top - 50 - R() * 10, 2.5, 26 + R() * 14, -0.14, { hue: -60, rot: (R() - 0.5) * 14 }));   // reeds' reflections
     } else if (st === "soil") {
-      out.push(rect((x0 + x1) / 2, base - 5, x1 - x0, 10, 0.08, { hue: o.lipHue ?? 0 }));
+      out.push(...ragged(4, 20, 0.06, { hue: o.lipHue ?? 0 }).pieces);                                               // clods of the top soil
       for (let k = 1; k < rows; k += 2) for (let x = x0; x < x1; x += 120 + R() * 180) out.push(rect(x, base - k * rowH + (R() - 0.5) * 20, 40 + R() * 90, 3, -0.08));   // strata
-      for (let x = x0; x < x1; x += 70 + R() * 120) { let px = x, py = base - 8, a = -90 + (R() - 0.5) * 50;          // roots: 2-3 bent segments down
+      for (let x = x0; x < x1; x += 70 + R() * 120) { let px = x, py = top - 6, a = -90 + (R() - 0.5) * 50;          // roots: 2-3 bent segments down
         for (let i = 0, L = 34 + R() * 30, w = 5; i < 3 && R() < 0.85; i++, L *= 0.7, w *= 0.7) { const rad = a * Math.PI / 180, ex = px + Math.cos(rad) * L, ey = py + Math.sin(rad) * L;
           out.push(rect((px + ex) / 2, (py + ey) / 2, L, Math.max(2, w), -0.1, { rot: -a })); px = ex; py = ey; a += (R() - 0.5) * 60; } }
-      for (let x = x0; x < x1; x += 70 + R() * 100) { const y = base - dpt(), r = 4 + R() * 10; out.push(disk(x, y, r, -0.02, { ry: r * 0.7 }), disk(x - r * 0.3, y + r * 0.25, r * 0.35, 0.09, { ry: r * 0.2 })); }   // stones
-      if (o.glowworms) for (let x = x0; x < x1; x += 160 + R() * 260) { const y = base - 30 - R() * 120; out.push(disk(x, y, 7, -0.5, { ch: "glow" }), disk(x, y, 2.5, 0, { ch: "lit" })); }
+      for (let x = x0; x < x1; x += 70 + R() * 100) { const y = top - dpt(), r = 4 + R() * 10; out.push(disk(x, y, r, -0.02, { ry: r * 0.7 }), disk(x - r * 0.3, y + r * 0.25, r * 0.35, 0.09, { ry: r * 0.2 })); }   // stones
+      if (o.glowworms) for (let x = x0; x < x1; x += 160 + R() * 260) { const y = top - 30 - R() * 110; out.push(disk(x, y, 7, -0.5, { ch: "glow" }), disk(x, y, 2.5, 0, { ch: "lit" })); }
     } else if (st === "street") {
-      out.push(lineAt(base - 2, 0.12), rect((x0 + x1) / 2, base - 9, x1 - x0, 10, -0.08));                         // kerb + gutter
+      out.push(...ragged(6, 14, -0.08).pieces);                                                                   // broken kerb and rubble
+      for (let x = x0; x < x1; x += 90 + R() * 160) out.push(rect(x, top - 4 - R() * 8, 18 + R() * 40, 3, 0.12));      // lit kerb stones, a few
       for (let x = x0; x < x1;) { const w = 90 + R() * 110, d = 40 + R() * 40;                                        // the lower floors of buildings, windows going down into the dark
-        out.push(rect(x + w / 2, base - 18 - (rows * rowH) / 2, w - 6, rows * rowH - 30, 0.03));
-        for (let fy = base - d; fy > base - rows * rowH + 40; fy -= 46) for (let wx = x + 14; wx < x + w - 14; wx += 24)
+        out.push(rect(x + w / 2, top - 22 - R() * 16 - (rows * rowH) / 2, w - 6, rows * rowH - 30, 0.03));
+        for (let fy = top - d; fy > base - rows * rowH + 40; fy -= 46) for (let wx = x + 14; wx < x + w - 14; wx += 24)
           if (R() < 0.2 * (1 - (base - fy) / (rows * rowH))) out.push(rect(wx, fy, 9, 13, -0.15 * (base - fy) / (rows * rowH), { ch: "lit" }));
         x += w; }
     } else if (st === "lava") {
-      out.push(lineAt(base - 2, 0, "glow"), rect((x0 + x1) / 2, base - 9, x1 - x0, 12, -0.2, { ch: "glow" }));         // the glowing surface
-      for (let x = x0; x < x1; x += 30 + R() * 50) { const y = base - dpt(); out.push(rect(x, y, 30 + R() * 70, 3, -0.3 - (base - y) / 800, { ch: "glow" })); }   // slow lava streaks
-      for (let x = x0; x < x1; x += 60 + R() * 90) { const r = 8 + R() * 18, y = base - dpt(); out.push(disk(x, y, r, -0.12, { ry: r * 0.5 })); }   // dark crust floating
+      const crust = ragged(6, 24, -0.14); out.push(...crust.pieces);                                              // a dark crust, its foot dipping into the lava
+      for (const [x, y] of crust.feet) out.push(disk(x + 8, y - 4, 10 + R() * 12, -0.15, { ch: "glow", ry: 4 + R() * 3 }));   // the glow along each dip
+      for (let x = x0; x < x1; x += 30 + R() * 50) { const y = top - dpt(); out.push(rect(x, y, 30 + R() * 70, 3, -0.3 - (base - y) / 800, { ch: "glow" })); }   // slow lava streaks
+      for (let x = x0; x < x1; x += 60 + R() * 90) { const r = 8 + R() * 18, y = top - dpt(); out.push(disk(x, y, r, -0.12, { ry: r * 0.5 })); }   // dark crust floating
     } else if (st === "ice") {
-      out.push(lineAt(base - 2, 0.15, "lit"), rect((x0 + x1) / 2, base - 8, x1 - x0, 8, 0.1));                           // the snow lip
-      for (let x = x0; x < x1; x += 60 + R() * 110) { let px = x, py = base - 10 - R() * 60, a = -60 - R() * 60;         // cracks
+      out.push(...ragged(5, 22, 0.08).pieces);                                                                     // snow drifts over the ice (no white line: his note on the snow edge)
+      for (let x = x0; x < x1; x += 60 + R() * 110) { let px = x, py = top - 30 - R() * 60, a = -60 - R() * 60;         // cracks
         for (let i = 0; i < 3; i++) { const L = 24 + R() * 40, rad = a * Math.PI / 180, ex = px + Math.cos(rad) * L, ey = py + Math.sin(rad) * L;
           out.push(rect((px + ex) / 2, (py + ey) / 2, L, 2, 0.14, { rot: -a })); px = ex; py = ey; a += (R() - 0.5) * 80; } }
-      for (let x = x0; x < x1; x += 34 + R() * 60) out.push(rect(x, base - dpt(), 20 + R() * 60, 3, 0.08));               // the sky's glints in the ice
+      for (let x = x0; x < x1; x += 34 + R() * 60) out.push(rect(x, top - dpt(), 20 + R() * 60, 3, 0.08));               // the sky's glints in the ice
     }
     return out; },
   specks(x0, x1, base, o, R) { const out = [];
