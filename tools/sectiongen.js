@@ -3869,7 +3869,7 @@ function make(key, opts = {}) {
       if (Math.abs(miss) <= 0.75) break; ask = ask - 0.7 * miss; }
     return best; }
   const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "exit", "paceMul", "roomAdd", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "paceMul", "roomAdd", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
   if (opts.design && typeof opts.design === "object") o.design = opts.design;   // the section designer's knobs (tools/stepgen.js)
   if (Array.isArray(opts.segments)) o.segments = opts.segments;   // a designer plan along one piece (tools/stepgen.js)

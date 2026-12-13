@@ -265,7 +265,7 @@ function gen(o = {}) {
       // time is cut by weight, a ship (o.shipWeight, 2) twice any other section; plan.modes[i].weight overrides
       const wts = plan.modes.map(m => m.weight ?? (m.mode === "ship" ? (o.shipWeight ?? 2) : 1)), wSum = wts.reduce((a, b) => a + b, 0);
       const marks = plan.marks ? plan.marks.map(b => s0 + b * BAR) : wts.slice(0, -1).map((_, i) => s0 + wts.slice(0, i + 1).reduce((a, b) => a + b, 0) / wSum * secs * 0.95);   // typebuild drops a cut under 3 s before the end
-      const brief = { name: "tower floor " + (k + 1), song: SONG.id, reuseSong: true, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, maxRows: GEN_ROWS, maxGap: 0.9 * (o.maxGap ?? 2.2), maxTail: last ? undefined : o.maxTail ?? 0.35, maxEdge: o.maxEdge ?? 0.7, maxAcross: o.maxAcross ?? 1.4, hardDead: o.hardDead !== false, flyRoom: o.flyRoom, split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
+      const brief = { name: "tower floor " + (k + 1), song: SONG.id, reuseSong: true, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, maxRows: GEN_ROWS, speedGates: false /* one speed a floor: the door is timed on the song part (2026-12-13: a smooth ship's 3x gate ran floor 1 into its wall 4 s early) */, maxGap: 0.9 * (o.maxGap ?? 2.2), maxTail: last ? undefined : o.maxTail ?? 0.35, maxEdge: o.maxEdge ?? 0.7, maxAcross: o.maxAcross ?? 1.4, hardDead: o.hardDead !== false, flyRoom: o.flyRoom, split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
        
         seed: ((plan.seed ?? seed) * 1009 + k * 97 + att * 13) % 9973 + 1, pace: +((plan.pace ?? o.floorPace ?? 1) * (1 + 0.2 * sparseBump)).toFixed(2), sections: plan.modes.map(m => Object.assign({ tier: m.tier || tierName, speed: "1x" }, m)) };
       if (useSv) Object.assign(brief, useSv.brief);   // the floor as it was built (its secs, pace and seed came from its try)
@@ -309,7 +309,11 @@ function gen(o = {}) {
       const np = parts.length, nt = ticks.length, nl = lane.length, G0 = 7600 + 120 * (k + 1);
       const push = (part, go) => { delete go.props["155"]; for (const key of ["51", "57"]) if (go.props[key]) go.props[key] = String(go.props[key]).split(".").map(g => +g >= 7600 && +g < 7720 ? String(+g - 7600 + G0) : g).join(".");
         parts.push({ k, part, o: obj(go.id, go.x, go.y, { rot: go.rot, flipX: go.flipX, flipY: go.flipY, props: go.props }) }); };
-      for (const q of r.spec.objects) if (Array.isArray(q)) push("gen", MK.toObj([q[0], q[1] + dc, q[2] + r0, q[3]], "towergen"));
+      // the tower owns the camera (its zoom and static cameras per room): a piece's own zoom / offset pair (smoothship's zoom-out,
+      // made for a zoom-1 level) is dropped -- at the tower's zoom it zoomed IN and its reset to 1 left the rest of the tower
+      // unzoomed (2026-12-13: floor 1 died 1.3 k units before its door on the first 5-floor rebuild with smooth ships)
+      const CAM_IDS = new Set([1913, 1916]);
+      for (const q of r.spec.objects) if (Array.isArray(q) && !(LONG && CAM_IDS.has(+q[0]))) push("gen", MK.toObj([q[0], q[1] + dc, q[2] + r0, q[3]], "towergen"));
       // the padded cells (walls up to the ceiling, the floor carried on)
       for (let rr = 0; rr < GEN_ROWS; rr++) for (let c = 0; c < L; c++) { const ch = map[GEN_ROWS - 1 - rr][c];
         if (ch === "#" && (rr >= H0 || c >= Wm)) parts.push({ k, part: "genpad", o: obj(1, (c + dc) * 30 + 15, top + rr * 30 + 15) }); }
@@ -418,7 +422,7 @@ function gen(o = {}) {
       if (LONG) { const pc = LCD * 30, cross = (q, kk, from) => { const t1 = fy(kk); const p = q.wp.find(w => w.t >= from && w.Y > t1 && w.Y < t1 + GEN_ROWS * 30 && w.X >= pc); return p ? p.t : null; };
         let q = sim(); const tS = cross(q, k, start.t == null ? 0 : start.t + q.T0); floors[k].pieceT = tS;
         if (k < F - 1) { const tp = parts.find(p => p.part === "tp" && p.k === k), want = tS + Math.round(LONG.bars * BAR * 240);
-          for (let it = 0; it < 6; it++) { q = sim(); const tN = cross(q, k + 1, tS + 240); if (tN == null) return fail("long floor " + k + ": no arrival on floor " + (k + 1) + " (tp x " + tp.o.x + ", " + (q.r.why || "") + ")", q);
+          for (let it = 0; it < 6; it++) { q = sim(); const tN = cross(q, k + 1, tS + 240); if (tN == null) return fail("long floor " + k + ": no arrival on floor " + (k + 1) + " (tp x " + tp.o.x + ", " + (q.r.why || "") + (q.wp.length ? ", died at x " + Math.round(q.wp[q.wp.length - 1].X) + " y " + Math.round(q.wp[q.wp.length - 1].Y) + " t " + ((q.wp[q.wp.length - 1].t - q.T0) / 240).toFixed(2) + " s" : "") + ")", q);
             if (process.env.TG_DEBUG) console.error("long tp", k, "it", it, "x", tp.o.x, "tN", tN, "want", want);
             if (tN === want) break; const nx = +(tp.o.x + (want - tN) / 240 * V1).toFixed(3); for (const p of parts) if (p.k === k && (p.part === "tp" || p.part === "tpstack")) p.o.x = nx; }
           floors[k].padX = padX = tp.o.x; }
@@ -616,7 +620,7 @@ function gen(o = {}) {
   // (gencheck); the ticks are what is played -- the travel reverses, so columns can't place a press
   z.presses = z.ticks.map(t => { const p = q.wp.find(w => w.t === t + q.T0); return p ? +(p.X / 30).toFixed(2) : 0; });   // exact turn / orb places for the board's map (tools/designthemes.js withOffsets)
   return z;
-  function fail(why, q) { return { key: "tower", ok: false, why, floors: F, cols: W, seed, tier: o.tier, dieAt: q && q.wp.length ? q.wp[q.wp.length - 1] : null }; }
+  function fail(why, q) { if (q && q.L && o.failDump) try { const IO = require("./io.js"); IO.writeGdlvl(o.failDump, IO.GD.newRecord("tower fail"), { header: q.L.header, objects: q.L.objects }); console.error("tower: failed layout dumped to " + o.failDump); } catch (e) {} return { key: "tower", ok: false, why, floors: F, cols: W, seed, tier: o.tier, dieAt: q && q.wp.length ? q.wp[q.wp.length - 1] : null }; }
 }
 
 // THE HOLDING LANE of floor k's teleport (see PAUSE in gen): a flat strip high above the tower, its exit 2064 (group LANE_G + k)

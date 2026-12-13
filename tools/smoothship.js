@@ -37,6 +37,7 @@ function make(o, X) {
   gates.forEach((g, i) => { const last = i === gates.length - 1, want = o.gateKinds ? o.gateKinds[i % o.gateKinds.length] : null;
     let k = want || (last ? "none" : R() < mix(0.3, 0.1) ? "none" : R() < 0.55 ? "grav" : "speed");
     if (!last && i === gates.length - 2 && !want && k === "none") k = R() < 0.6 ? "grav" : "speed";
+    if (k === "speed" && o.speedGates != null && !o.speedGates) k = "grav";   // one speed (tower floors: the floor's time is its song part)
     if (k === "grav") grav = -grav;
     else if (k === "speed") { spd = R.pick(SP.filter((s, j) => s !== spd && Math.abs(j - bi) <= reach)); g.speed = spd; }
     if (last) { const fg = grav !== 1, fs = spd !== base;
