@@ -432,3 +432,10 @@ next zone's look, so layer k carries zone (z + k)'s palette and block skin; only
   breaks the copies during a dive. Options: no dive while on the roof, or a static camera (1914) for the roof part.
 - **The story is a dream within a dream** (labs v3-v6 above); the GD-updates zone plan is shelved. Next: his notes on v6, the song, his layout.
 - The avatar's spin (rotate trigger on jumps from the route), a frame look per theme, a song.
+
+### RGB dream v18a: a soft sun per world (2026-12-13)
+Evgeni: the kit's sun was "very crude with big black ... not that crude as its a main element". The kit's orb (glow discs
+darkened by HSV on an opaque channel = the black rings) is left out of the backdrops; tools/rgbdream.js draws its own: four
+halo rings stepping from the sky to a core in the world's light hue (backdrop channels bd 4-7, so it freezes / washes with its
+world), a rim, the body and a lit cap. Red's sun stands in front of the burnt city (it was hidden by a tower), green's behind
+all, blue's moon in front of the far skyline. Frames /mnt/project-files/recursion/rgb_v18_sun.jpg.

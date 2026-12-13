@@ -219,15 +219,17 @@ function build() {
     // background art kit (tools/bgart.js SCENES: red = hell, green = meadow, blue = city), its layers in the kit's order and
     // options, coloured in the world's own hue by depth (far = near the sky, near = lighter); still pictures (no parallax yet:
     // they are clipped to the window). Layers marked for the play's own layer (z B2) are left out.
-    const SC = ["hell", "meadow", "city"], PLANS = SC.map((n, k) => BA.SCENES[n].layers.filter(L => L.z !== "B2" && L.row !== "birds").map(L =>
-      [L.row, L.row === "orb" ? 0.1 : 0.1 + 0.32 * (1 - L.d), Object.assign({}, L.o, L.row === "orb" ? { at: (0.7 + 0.04 * k) * W } : {}), L.row === "orb" ? 330 + 20 * k : Math.max(0, L.base - 20)]));
+    // v18 (his: the kit's sun "very crude with big black"): the kit's orb (dark see-through rings on an opaque channel) is left
+    // out; each world gets its own soft sun / moon instead -- a core in the world's light hue and four halo rings that step
+    // gently back into the sky (channels bd 4-7, so the halo freezes and washes with its world), a faint lit cap up-left.
+    const SC = ["hell", "meadow", "city"], PLANS = SC.map((n, k) => BA.SCENES[n].layers.filter(L => L.z !== "B2" && L.row !== "birds" && L.row !== "orb").map(L =>
+      [L.row, 0.1 + 0.32 * (1 - L.d), Object.assign({}, L.o), Math.max(0, L.base - 20)]));
+    const SUN = [{ r: 62, at: 0.72 }, { r: 48, at: 0.74 }, { r: 44, at: 0.76 }];
     const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
     for (let k = 0; k <= D; k++) {
       const w = WORLD[k], s = Math.pow(S, k), gnd = GY - CAMB, [rx0, ry0, rx1, ry1] = k ? (() => { const [a0, b0] = mapK(k, 0, 0), [a1, b1] = mapK(k, W, H); return [wx(a0), wy(b0), wx(a1), wy(b1)]; })() : [wx(-60), GY, wx(W + 60), wy(H)];
       const lit = CH.bd(k, 8), glow = CH.bd(k, 9); BD[lit] = mix(w.sky, w.hi, 0.45); BD[glow] = mix(w.sky, w.ch, 0.5);
-      PLANS[k].forEach(([row, f, opt, lift], i) => {
-        const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, f);
-        const pieces = BA.ROWS[row](-60, W + 60, gnd + lift, opt, RB);
+      const emit = (pieces, ch) => {
         for (const q of BA.toObjects(pieces, { ch, lit, glow, z: k ? -3 : -5, zo0: 0 })) {
           const [u, v] = k ? mapK(k, q.x, q.y) : [q.x, q.y], X = wx(u), Y = wy(v), p = q.props;
           p[128] = r2(+p[128] * s); p[129] = r2(+p[129] * s); p[25] = String(k ? 20 * k + 2 : -80); p[57] = k ? G.frame + lg(k) + "." + G.win(k) : String(G.frame);
@@ -240,6 +242,16 @@ function build() {
           p[1] = String(q.id); p[2] = String(+x.toFixed(2)); p[3] = String(+y.toFixed(2)); if (q.rot) p[6] = r2(q.rot); if (q.flipX) p[4] = "1";
           objs.push({ id: q.id, x, y, rot: q.rot || 0, flipX: !!q.flipX, flipY: false, props: p });
         }
+      };
+
+      const sun = () => { const sn = SUN[k], cx = sn.at * W, cy = gnd + [300, 250, 300][k], core = mix(w.hi, [255, 255, 255], 0.3), disk = (r, dx = 0, dy = 0, t = 0) => ({ k: "disk", x: cx + dx, y: cy + dy, w: 2 * r, h: 2 * r, t });
+        [[1.9, 0.1], [1.6, 0.2], [1.38, 0.32], [1.18, 0.48]].forEach(([m, f], j) => { const ch = CH.bd(k, 4 + j); BD[ch] = mix(w.sky, core, f); emit([disk(sn.r * m)], ch); });
+        const cc = CH.bd(k, 7); BD[cc] = mix(w.sky, core, 0.7);
+        emit([disk(sn.r * 1.05), disk(sn.r * 0.93, 0, 0, 0.1), disk(sn.r * 0.62, -0.14 * sn.r, 0.14 * sn.r, 0.2)], cc); };   // rim, body, lit cap (hsv lifts)
+      PLANS[k].forEach(([row, f, opt, lift], i) => {
+        const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, f);
+        if (i === [2, 0, 1][k]) sun();                  // red: in front of the burnt city; green: behind all; blue: in front of the far skyline
+        emit(BA.ROWS[row](-60, W + 60, gnd + lift, opt, RB), ch);
       });
     }
   }
