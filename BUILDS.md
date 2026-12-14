@@ -295,3 +295,14 @@ opencube: the orb piece still threw the player off screen) ~6 min. Steering in t
 ("same height", "long top flights"), s2 orbs yellow only. Judge after: 90.4 s, 129 presses, Insane, 1 unfair spot (was 5), nothing
 off screen; layout 4/10 (was 2.5). Deco: tools/playfulbuild.js (MINIMAL.md "Playful"), 3 min. Lesson: a one-section rebuild is
 minutes now, so after a big --section run, rebuild the sections the judge still flags right away.
+
+## GDLM 113 v20 RainbowRoad (2026-12-14, PC, C:\gdlm\rainbow)
+
+Evgeni's GD play test of v19 (died with the ball, two marks at the start, turning saws while flying, timid deco, wide spikes).
+Gameplay by regeneration only: `typebuild --section 4` (ball) and `--section 8` (robot) after flip grace was widened in sectiongen.
+Times: `--section 4,8` 9.3 min; `--section 4` 2.5-10 min warm, **61 min with GDLM_GENCACHE=off** (two runs stopped at once with
+"s1: no shipmoves for ship" on a pinned section; PERF.md); playfulbuild (bare make + dress + route) ~20 min. Took 7 ball builds:
+the generator's own held-press probes passed while the level's ball (entering held from the ufo) flipped 2 columns earlier and
+died on the roof -- probe in the generator, check in the level, they disagreed; fixed by clearing the far side by rule, not by
+probe. Then the ball's mid-flip exit got a wave portal at its old floor (g164), fixed in typebuild joinPad. Lesson: when a
+generator's probe passes and the level's transitions.js fails at the same spot, make the generator's rule wider than the probe.

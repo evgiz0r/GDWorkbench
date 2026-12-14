@@ -12,6 +12,8 @@
 // Also: every mark points into a block -- centred on one of its cells, INDICATOR.lift from its face (Evgeni 2026-11-30:
 // "they should always point to a block ... same distance"; decorate.js targetIssues). Rebuild with make.js --look to fix.
 // Also: never two marks side by side (closer than INDICATOR.adj on one height; decorate.js adjacentIssues).
+// Also: no mark over a jump that changes nothing (the saved route without that press lives and is back on it in 1.2 s; decorate.js
+// unneededMarks; 2026-12-14, RainbowRoad v19's two marks up the start ramp).
 // Static: milliseconds per level. POLISH.md "Soft rules from the user's notes".
 const fs = require("fs");
 const { GD, readGdlvl, writeGdlvl } = require("./io.js");
@@ -24,7 +26,10 @@ if (require.main === module) for (const f of args) {
   const L = readGdlvl(f), objs = L.level.objects, w = GD.makeWorld(objs, L.level.header);
   const bad = DECO.indicatorIssues(objs, w), off = DECO.targetIssues(objs, w);
   const adj = DECO.adjacentIssues(objs);
-  total += bad.length + off.length + adj.length;
+  // marks over jumps that change nothing (2026-12-14, RainbowRoad v19's two marks up the start ramp): decorate.js unneededMarks, on the saved route
+  let un = []; try { const R = require("./shiproom.js").routeOf(L, f); if (R && R.events) un = DECO.unneededMarks(objs, GD, w, R.events); } catch (e) {}
+  if (un.length) { console.log(`${L.name}: ${un.length} mark(s) over a jump that changes nothing`); for (const q of un) console.log(`   mark over the jump at block ${(q.x / 30 - 0.5).toFixed(1)} (${q.t} s): left out, the run is back on the route in 1.2 s`); }
+  total += bad.length + off.length + adj.length + un.length;
   if (adj.length) { console.log(`${L.name}: ${adj.length} pair(s) of marks side by side (Evgeni 2026-11-30)`); for (const q of adj) console.log(`   marks ${q.dx} units apart at block ${(q.x / 30 - 0.5).toFixed(1)}`); }
   // every mark points into a block from the same distance (Evgeni 2026-11-30): decorate.js targetIssues
   if (off.length) { console.log(`${L.name}: ${off.length} mark(s) not pointing into a block from ${DECO.INDICATOR.lift} units`); for (const b of off) console.log(`   mark at block ${(b.x / 30 - 0.5).toFixed(1)}, row ${(b.y / 30).toFixed(1)}: ${b.why}`); }

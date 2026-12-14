@@ -87,13 +87,19 @@ PATTERNS.field = (ctx, o = {}) => {
   out.push(...frame(ctx, all, { alpha: 1 }));
   const bars = beatsIn(ctx).filter((t, k) => k % (o.every || 2) === 0), P = ctx.period;
   for (const t of bars) {
-    if (mode === "wave") colG.forEach((g, c) => { const t1 = t + c * P * 0.12, a = (o.amp || 18);
-      out.push(T.move(ctx.xOfT(t1), g, 0, a, P * 0.5, 15), T.move(ctx.xOfT(t1 + P * 0.5), g, 0, -a, P * 0.7, 14)); });
+    // (o.every 1 = each beat: the moves shorten to fit the beat; RainbowRoad v20, Evgeni: "more virant background ( moving faster ...)")
+    const sp = (o.every || 2) === 1 ? 0.55 : 1;
+    if (mode === "wave") colG.forEach((g, c) => { const t1 = t + c * P * 0.12 * sp, a = (o.amp || 18);
+      out.push(T.move(ctx.xOfT(t1), g, 0, a, P * 0.5 * sp, 15), T.move(ctx.xOfT(t1 + P * 0.5 * sp), g, 0, -a, P * 0.7 * sp, 14)); });
     else if (mode === "shimmer") colG.forEach((g, c) => { const t1 = t + c * P * 0.1;
       out.push(T.alpha(ctx.xOfT(t1), g, 0.25, P * 0.3), T.alpha(ctx.xOfT(t1 + P * 0.3), g, 1, P * 0.6)); });
     else ringG.forEach((g, r) => { const t1 = t + r * P * 0.22;   // ripple: rings of cells light up from the centre outwards
       out.push(T.alpha(ctx.xOfT(t1), g, 1, P * 0.2), T.alpha(ctx.xOfT(t1 + P * 0.25), g, 0.35, P * 0.7)); });
   }
+  // o.spin: each beat every column turns o.spin degrees about each shape's own centre, column after column (the + dancers spin)
+  if (o.spin) beatsIn(ctx).forEach((t, k) => colG.forEach((g, c) => out.push(T.rotate(ctx.xOfT(t + c * P * 0.05), g, o.spin * (k % 2 ? -1 : 1), P * 0.45, { ease: 2 }))));
+  // o.hues: the pattern's colour steps through these each beat (more colour change, not only motion)
+  if (o.hues && o.hues.length) beatsIn(ctx).forEach((t, k) => out.push(K.colour(ctx.xOfT(t), ctx.ch.main, o.hues[k % o.hues.length], P * 0.5, 1)));
   if (mode === "ripple") out.push(...ringG.map(g => K.alpha(0, g, 0.35, 0)));
   return out;
 };

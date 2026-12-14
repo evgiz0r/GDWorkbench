@@ -264,7 +264,12 @@ function lastGrav(map) {
 function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier = null) {
   // a ball / spider that ends hanging under its roof: scenejoin leaves the floor far under it as a step, no ramp (g149)
   const hang = exitRow != null && a && /^(ball|spider)$/.test(a.mode || "") && (a.T || []).some(q => q.c === a.w - 1 && q.r === exitRow + 1 && q.t === "#");
-  const j = SJ.join(hang ? { ...a, lowRise: true, exit: { row: exitRow, hang: true } } : { ...a, lowRise: true }, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
+  // a ball / spider that leaves MID-FLIP, 2+ rows over the floor under its last column (g164, RainbowRoad v20: a 2x ball left at
+  // row 5 over its row-1 floor into a wave join built for a roll-in -- dead at the join for every seed): scenejoin is told its
+  // exit row (exit.air over exit.stood), so the portal stands where it flies, not on the floor it left
+  let fl = null; if (!hang && exitRow != null && a && /^(ball|spider)$/.test(a.mode || "")) { const under = (a.T || []).filter(q => q.c === a.w - 1 && q.t === "#" && q.r < exitRow).map(q => q.r); fl = under.length ? Math.max(...under) + 1 : 0; }
+  const midFlip = fl != null && exitRow >= fl + 2;
+  const j = SJ.join(hang ? { ...a, lowRise: true, exit: { row: exitRow, hang: true } } : midFlip ? { ...a, lowRise: true, exit: { air: exitRow, stood: fl } } : { ...a, lowRise: true }, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
   // a core that ends on a slope (its ramp up to the next floor) gets one more flat tail column, so the portal 2 columns into
   // the tail has 2 flat blocks before it (g125, Hellgate v7's ball portal right at the top of its ramp: "a step before it")
   const ramp = last.some(q => q.t !== "#" && /[\/\\]/.test(q.t)) ? 1 : 0;
@@ -300,7 +305,7 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier 
     if (lc.includes(exitRow + 1)) { const rows = []; for (let rr = exitRow + 1; lc.includes(rr); rr++) rows.push(rr);
       const has = new Set(out.map(q => q.c + "," + q.r));
       for (let c = 0; c < portalAt; c++) for (const rr of rows) if (!has.has(c + "," + rr)) out.push({ t: "#", c, r: rr }); } }
-  return { n, core: j.n, why: j.why, lead: L, tail: TAIL, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt, tier), jumpIn: out.some(q => q.jumpIn), blocked: joinBlock(a, out, n, portalAt, exitRow, !!j.low) };
+  return { n, core: j.n, why: j.why, lead: L, tail: TAIL, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt, tier), jumpIn: out.some(q => q.jumpIn), blocked: joinBlock(a, out, n, portalAt, exitRow, !!j.low, j.portal && j.portal.r) };
 }
 // A PRESS IN EVERY LONG JOIN (Evgeni 2026-11-29 on the short Hellgate: "strong transitions between sections", "energetic a bit
 // more"; its judge found 2.0-3.4 s with no click across every join, the join's ramps and tapers alone ~1-1.8 s): out of a jumping
@@ -350,7 +355,7 @@ function joinJump(a, out, n, portalAt, tier = null) {
 // (a ROLL-IN join -- lib/scenejoin.js rollIn, g158: the ball / spider meets a flying mode's portal rolling on its own floor, as
 // the next piece's check has it -- the hazards go on the ROOF side whichever side the section left on: a ball that left under
 // its roof flips down once in the join and rolls in; with the floor spiked it met RainbowRoad v15's wave portal mid-flip)
-function joinBlock(a, out, n, portalAt, exitRow, rollIn = false) {
+function joinBlock(a, out, n, portalAt, exitRow, rollIn = false, portalRow = null) {
   if (!a || !/^(ball|spider)$/.test(a.mode || "") || exitRow == null) return 0;
   const at = new Map(); for (const q of out) { if (!at.has(q.c)) at.set(q.c, new Map()); at.get(q.c).set(q.r, q.t); }
   const solid = (c, r) => { const m = at.get(c); return r < 0 || (m && /[#\/]/.test(m.get(r) || "")); };
@@ -369,6 +374,10 @@ function joinBlock(a, out, n, portalAt, exitRow, rollIn = false) {
     const onFloor = rollIn || (side ? side > 0 : exitRow - f <= (t >= exitRow + 40 ? 99 : t - exitRow));
     const row = onFloor ? (t < exitRow + 40 ? t : above.length ? Math.min(...above) : null) : f;
     if (row == null || Math.abs(row - exitRow) < 3 || solid(c, row)) { k = 0; continue; }
+    // never on the side the next mode's portal is (RainbowRoad v20, g164: a 2x ball left high, the wave portal stood 1 row over
+    // the floor, and the far-side spike went onto that floor 4 columns before it -- the ball had to cross there: every ball seed
+    // died at the join and the join check ran out of rounds)
+    if (portalRow != null && Math.abs(row - portalRow) <= 2) { k = 0; continue; }
     const m = at.get(c) || new Map(); if (m.has(row)) continue;
     // a spike needs what holds it (a hanging one a block over it, a floor one a block under it); over an open join the band
     // edge is carried with nothing there, so it is a saw (a flying hazard) -- tools/spikebase.js had bolted a holder block
