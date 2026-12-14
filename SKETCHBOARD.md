@@ -132,9 +132,11 @@ Evgeni draws with the note pen only: white boxes and lines, red lines, dashed co
 - 3+ short strokes of one other colour in a chain = a dashed trail = the path (the 〰 pen);
 - scale: a drawn box = one block high (median small-box height); the trail's start moves to x 90, off GD's ground;
 - the way in: a 45-degree ramp from GD's ground up to the floor under the trail's start (everything moved right for it);
-- a trail that climbs / drops 2+ blocks with no floor of its own under most of it = a UFO stretch (portal at its start,
+- a trail that climbs / drops 2+ blocks with no floor of its own under most of it (and no orb / pad on it) is flown:
+  in his own ship / UFO / wave portal's mode when he drew one at its start, else a UFO stretch (portal at its start,
   back to cube at its end unless he drew a portal there); `followFly` flies it in the real physics along his line
-  (a few tap styles, the one that gets furthest kept) and the taps become marks the timing rounds polish;
+  (UFO: a tap when it sinks under the line; ship / wave: held under it, let go over it; a few styles tried, the one that
+  gets furthest kept) and the taps become marks the timing rounds polish;
 - a red upright line the trail runs through = a cell door that slides up 8 blocks ahead of the player (lib/sketch.js
   convert: group 950+, a 901 move); red lines the trail passes by stay hazards.
 Also: a ground line drawn at 45 degrees or less is a slope now, steeper a wall (sketchfit tidy `gentle`).

@@ -26,3 +26,14 @@ assert.ok(path.some(s => s.mode === "ship"), "the route reaches his ship portal"
 const plain = { items: [{ k: "stroke", pen: "ground", pts: [[0, 0], [300, 0]] }, { k: "stroke", pen: "note", col: "#ffffff", pts: [[10, 10], [40, 10], [40, 40], [10, 40], [10, 10]] }] };
 assert.strictEqual(I.read(plain).found.length, 0, "pens in use: the notes stay notes");
 console.log("all ok");
+// a trail behind his own ship portal is flown as a ship (held under the line, let go over it)
+{
+  const items = [{ k: "stroke", pen: "note", col: "#ffffff", pts: [[0, 0], [1400, 0]] }, { k: "stroke", pen: "note", col: "#ffffff", pts: [[300, 330], [1400, 330]] },
+    { k: "stamp", what: "portal:ship", x: 290, y: 60 }];
+  const ys = x => 120 + 70 * Math.sin((x - 320) / 130);
+  for (let x = 320; x < 1300; x += 30) items.push({ k: "stroke", pen: "note", col: "#6ad1ff", pts: [[x, ys(x)], [x + 14, ys(x + 14)]] });
+  for (let x = 20; x < 280; x += 30) items.push({ k: "stroke", pen: "note", col: "#6ad1ff", pts: [[x, 15], [x + 14, 15]] });
+  const r = F.fit({ items, speed: 1 }, {});
+  assert.ok(r.clear && r.changes.some(c => /ship holds and lets go flown/.test(c.text)), "a ship trail is flown as a ship");
+  console.log("ship ok");
+}
