@@ -1,5 +1,8 @@
 # The whiteboard: drawing a level freehand
 
+> 2026-12-14: the board below went with the retired viewers. Its successor is the sketch board page, SKETCHBOARD.md (same
+> sketch format and layout fitter).
+
 The user (2026-11-24): "i dont want to draw on a grid. more freely. and with options to add deco (and view with / without)";
 "we can draw, say where we want to click, and some deco by painting, which will be turned into proper blocks"; "its not
 1:1 to what to play in the game ... it has to be redone properly, or reporting the user something is off"; "we could do

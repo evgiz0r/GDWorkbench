@@ -1,5 +1,8 @@
 # The viewer -- the place the user steers development
 
+> **RETIRED 2026-12-14.** The pages this doc describes were deleted at Evgeni's ask ("unworkable"). Every level is now seen, played and marked in the workbench viewer: WORKBENCH.md. Kept as history.
+
+
 The user (2026-11-24): "for the viewer to become the interaction in this development process". The PC viewer
 (http://localhost:8765/viewer/, `tools/serve.js`) shows every level and every build as it is made, and every answer the
 user gives there reaches the session that owns it at once. The phone page (PHONE.md) and the public site (PAGES.md)

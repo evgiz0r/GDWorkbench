@@ -264,11 +264,22 @@ function lastGrav(map) {
 function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier = null) {
   // a ball / spider that ends hanging under its roof: scenejoin leaves the floor far under it as a step, no ramp (g149)
   const hang = exitRow != null && a && /^(ball|spider)$/.test(a.mode || "") && (a.T || []).some(q => q.c === a.w - 1 && q.r === exitRow + 1 && q.t === "#");
-  const j = SJ.join(hang ? { ...a, exit: { row: exitRow, hang: true } } : a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
+  // a ball / spider that leaves MID-FLIP, 2+ rows over the floor under its last column (g164, RainbowRoad v20: a 2x ball left at
+  // row 5 over its row-1 floor into a wave join built for a roll-in -- dead at the join for every seed): scenejoin is told its
+  // exit row (exit.air over exit.stood), so the portal stands where it flies, not on the floor it left
+  let fl = null; if (!hang && exitRow != null && a && /^(ball|spider)$/.test(a.mode || "")) { const under = (a.T || []).filter(q => q.c === a.w - 1 && q.t === "#" && q.r < exitRow).map(q => q.r); fl = under.length ? Math.max(...under) + 1 : 0; }
+  const midFlip = fl != null && exitRow >= fl + 2;
+  const j = SJ.join(hang ? { ...a, lowRise: true, exit: { row: exitRow, hang: true } } : midFlip ? { ...a, lowRise: true, exit: { air: exitRow, stood: fl } } : { ...a, lowRise: true }, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
   // a core that ends on a slope (its ramp up to the next floor) gets one more flat tail column, so the portal 2 columns into
   // the tail has 2 flat blocks before it (g125, Hellgate v7's ball portal right at the top of its ramp: "a step before it")
   const ramp = last.some(q => q.t !== "#" && /[\/\\]/.test(q.t)) ? 1 : 0;
-  const TAIL = Math.max(TAIL0 + settle + (climb ? climb.cols : 0), ramp ? 3 : 0);
+  // a LOW EXIT under a flying entry (lib/scenejoin.js fromLow, 2026-12-13): the core already rises in the air, so no climb in the
+  // tail, and the portal wall stands at the core's own portal column, on the walking player's floor (not in the tail, a floor
+  // the walking player cannot get up to)
+  if (j.low) climb = null;
+  // (and no tail: the core ends on the next floor already, and the flyer's rise must meet the piece where its own check met it --
+  // tail columns after the rise put a held wave 3 rows off)
+  const TAIL = j.low ? 0 : Math.max(TAIL0 + settle + (climb ? climb.cols : 0), ramp ? 3 : 0);
   const L = LEAD + flex;
   for (let k = 0; k < L; k++) for (const q of first) if (q.t === "#") out.push({ t: "#", c: k, r: q.r });
   // scenejoin's own normal-gravity portal at every mode change is left out: typebuild's portal wall decides gravity (only after
@@ -281,7 +292,11 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier 
   // the portal wall 2 columns into the flat tail, not on the join's last column: a join that steps the floor down right
   // before the wall left the cube no room to drop into the wall's opening, so it had to jump 4 blocks early (GDLM 78
   // block 61: a prejump and an "abrupt switch")
-  const n = L + j.n + TAIL, portalAt = ramp ? L + j.n + 2 : L + j.n - 1 + Math.max(0, Math.min(2, TAIL - 1));
+  // INTO A FLYING MODE THE PORTAL IS THE TAIL'S LAST COLUMN (g158, 2026-12-13): the piece's own check (lib/planreplay.js level)
+  // meets the portal one column before the piece; 2 columns into a 3-column tail put the flyer a column further in the level,
+  // a row off its plan for a wave already in the air (RainbowRoad v15 s5: every wave seed died 1 block past its join)
+  const toFly = b && /^(wave|ufo)$/.test(b.mode || "") && a && a.mode !== b.mode;   // (not the ship / swing: their band is placed off the wall's column, and a pinned ship moved a column died 40 blocks in)
+  const n = L + j.n + TAIL, portalAt = j.low && j.portal ? L + j.portal.c : toFly && !ramp && TAIL > 0 ? L + j.n + TAIL - 1 : ramp ? L + j.n + 2 : L + j.n - 1 + Math.max(0, Math.min(2, TAIL - 1));
   // A BALL / SPIDER LEAVING ON THE ROOF KEEPS ITS ROOF TO THE WALL (Evgeni 2026-12-05 on GDLM 110 at 22.6 s: "this roof without
   // structure path is really annoying"; g104 / g097): the section ends hanging under its roof, the join's core lets that roof
   // climb away, and the player rolled on GD's invisible band roof up to the portal (tools/bandfloor.js AIR, 23.2 s). The roof
@@ -296,7 +311,7 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier 
       const FLT = new Set(["#", "/", "\\"]), ROOM = 3, ftop = c => { let r = 0; while (has.has(c + "," + r) && out.some(q => q.c === c && q.r === r && FLT.has(q.t))) r++; return r; };
       for (let c = 0; c < portalAt; c++) { const up = Math.max(0, ftop(c) + ROOM - rows[0]);
         for (const rr of rows) if (!has.has(c + "," + (rr + up))) out.push({ t: "#", c, r: rr + up }); } } }
-  return { n, core: j.n, why: j.why, lead: L, tail: TAIL, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt, tier), jumpIn: out.some(q => q.jumpIn), blocked: joinBlock(a, out, n, portalAt, exitRow) };
+  return { n, core: j.n, why: j.why, lead: L, tail: TAIL, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt, tier), jumpIn: out.some(q => q.jumpIn), blocked: joinBlock(a, out, n, portalAt, exitRow, !!j.low, j.portal && j.portal.r) };
 }
 // A PRESS IN EVERY LONG JOIN (Evgeni 2026-11-29 on the short Hellgate: "strong transitions between sections", "energetic a bit
 // more"; its judge found 2.0-3.4 s with no click across every join, the join's ramps and tapers alone ~1-1.8 s): out of a jumping
@@ -343,7 +358,10 @@ function joinJump(a, out, n, portalAt, tier = null) {
 // lived, so the section's last flip (and a stray one at the portal) had an open window (tools/lastclick.js: 8 of 14 mode
 // stretches on Hellgate and the tower). The side the player is NOT on gets hazards over the join -- 2 spikes then a saw,
 // as the rollers' band edges -- so a flip there dies; the 2 columns before the portal stay clear. Returns the count.
-function joinBlock(a, out, n, portalAt, exitRow) {
+// (a ROLL-IN join -- lib/scenejoin.js rollIn, g158: the ball / spider meets a flying mode's portal rolling on its own floor, as
+// the next piece's check has it -- the hazards go on the ROOF side whichever side the section left on: a ball that left under
+// its roof flips down once in the join and rolls in; with the floor spiked it met RainbowRoad v15's wave portal mid-flip)
+function joinBlock(a, out, n, portalAt, exitRow, rollIn = false, portalRow = null) {
   if (!a || !/^(ball|spider)$/.test(a.mode || "") || exitRow == null) return 0;
   const at = new Map(); for (const q of out) { if (!at.has(q.c)) at.set(q.c, new Map()); at.get(q.c).set(q.r, q.t); }
   const solid = (c, r) => { const m = at.get(c); return r < 0 || (m && /[#\/]/.test(m.get(r) || "")); };
@@ -359,9 +377,13 @@ function joinBlock(a, out, n, portalAt, exitRow) {
     if (solid(c, exitRow)) { k = 0; continue; }
     let f = exitRow; while (f > 0 && !solid(c, f - 1)) f--;
     let t = exitRow; while (t < exitRow + 40 && !solid(c, t + 1)) t++;
-    const onFloor = side ? side > 0 : exitRow - f <= (t >= exitRow + 40 ? 99 : t - exitRow);
+    const onFloor = rollIn || (side ? side > 0 : exitRow - f <= (t >= exitRow + 40 ? 99 : t - exitRow));
     const row = onFloor ? (t < exitRow + 40 ? t : above.length ? Math.min(...above) : null) : f;
     if (row == null || Math.abs(row - exitRow) < 3 || solid(c, row)) { k = 0; continue; }
+    // never on the side the next mode's portal is (RainbowRoad v20, g164: a 2x ball left high, the wave portal stood 1 row over
+    // the floor, and the far-side spike went onto that floor 4 columns before it -- the ball had to cross there: every ball seed
+    // died at the join and the join check ran out of rounds)
+    if (portalRow != null && Math.abs(row - portalRow) <= 2) { k = 0; continue; }
     const m = at.get(c) || new Map(); if (m.has(row)) continue;
     // a spike needs what holds it (a hanging one a block over it, a floor one a block under it); over an open join the band
     // edge is carried with nothing there, so it is a saw (a flying hazard) -- tools/spikebase.js had bolted a holder block
@@ -408,7 +430,10 @@ function bandPortalY(map, p, gate, at, dy0, sc0, end) {
   // ground spikes all through the section). The run is followed column by column (the one holding the row it came from) up
   // to the next portal, the band's floor taken as low as the room goes while the gate stays inside the band.
   let lowA = run.a; { let row = Math.round(mid); const c1 = Math.min(map[0].length - 1, Math.floor(end != null ? end : nc + 120));
-    for (let c = nc + 1; c <= c1; c++) { const r = gapOf(map, c, row, true); if (!r || r.b < gate.a) break; lowA = Math.min(lowA, r.a); row = Math.max(r.a, Math.min(r.b, row)); } }
+    for (let c = nc + 1; c <= c1; c++) { const r = gapOf(map, c, row, true); if (!r || r.b < gate.a) break; lowA = Math.min(lowA, r.a); row = Math.max(r.a, Math.min(r.b, row)); }
+    // (and the columns between the portal and the next section: a low exit's flyer rises from the floor it came in on -- lib/
+    // scenejoin.js fromLow, g158 -- and a band set on the next section's higher floor killed RainbowRoad v15's wave on the spot)
+    for (let c = Math.floor(p.c) + 1; c < nc && c < map[0].length; c++) { const r = gapOf(map, c, Math.round(mid), true); if (r && r.b >= gate.a) lowA = Math.min(lowA, r.a); } }
   const F = Math.max(0, Math.ceil(Math.max(30 * (gate.b + 1) - B, Math.min(30 * gate.a, 30 * lowA)) / 30) * 30);
   const yNow = 30 * at + 15 + dy0, bandNow = Math.max(0, Math.floor((yNow - B / 2) / 30) * 30);
   // only when the band cuts into the run: its floor over the run's floor, or its roof under a closed run's roof (a band floor
@@ -538,7 +563,7 @@ const MEMO = (() => { const m = new Map(), crypto = require("crypto"); let dir =
   // a cached check from before checks kept the route's inputs (the seed plan, the click-spam score) counts as missing
   const fresh = v => !(v && v.ok && !v.inputs);
   return { has: k => { if (m.has(k)) return fresh(m.get(k)); if (!dir || !fs.existsSync(f(k))) return false; try { const t0 = Date.now(), v = JSON.parse(fs.readFileSync(f(k), "utf8")); PROF.add("cache load", Date.now() - t0); m.set(k, v); return fresh(v); } catch (e) { return false; } }, get: k => { if (!m.has(k) && dir) try { m.set(k, JSON.parse(fs.readFileSync(f(k), "utf8"))); } catch (e) {} return m.get(k); },
-    set: (k, v) => { m.set(k, v); if (dir && v && v.why !== "check crashed") try { fs.writeFileSync(f(k), JSON.stringify(v)); } catch (e) {} } }; })(), memoKey = z => PROF.time("cache key", () => memoKey0(z)), memoKey0 = z => z.key + "|" + z.speedName + "|" + z.map.length + "x" + z.map[0].length + "|" + require("./layoutcheck.js").hashMap(z.map) + "|" + offKey(z.offsets) + (z.noNatural ? "|cand" : "") + (z.presses || z.ticks ? "|plan1" : "");
+    set: (k, v) => { m.set(k, v); if (dir && v && v.why !== "check crashed") try { fs.writeFileSync(f(k), JSON.stringify(v)); } catch (e) {} } }; })(), memoKey = z => PROF.time("cache key", () => memoKey0(z)), memoKey0 = z => z.key + "|" + z.speedName + "|" + z.map.length + "x" + z.map[0].length + "|" + require("./layoutcheck.js").hashMap(z.map) + "|" + offKey(z.offsets) + (z.noNatural ? "|cand" : "") + (z.presses || z.ticks ? "|plan1" : "") + "|sk1" + (z.runFloor ? "|rf2." + z.runFloor : "") + (z.runMode ? "|rm" + z.runMode : "") + (z.runRoof != null ? "|rr" + z.runRoof : "");
 // the timing knob's nudges in full (was their JSON's length: two different nudges of the same length shared a check); none = 2 as before
 const offKey = o => { const j = JSON.stringify(o || {}); return j === "{}" ? 2 : j; };
 // many section checks at once in child processes (tools/lc_batch.js)
@@ -800,7 +825,19 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
           return kk > 1 ? z : null; }   // none flips at this length: the plain cube after a few tries
         if (z && (s.mode === "ship" || s.mode === "wave")) z.map = closeBelow(z.map);
         return z; };
-      const genBoth = (sd, kk = k) => { const gk = sd + "|" + gt + (DRAFT ? "|d" : ""); if (gz.has(gk)) return gz.get(gk); const z = genBoth0(sd, kk); gz.set(gk, z); return z; },
+      // THE CHECK RUNS UP FROM THE REAL EXIT FLOOR (g158, 2026-12-13): a low ground exit under a flying piece (lib/scenejoin.js
+      // fromLow: the walking floor kept to the portal, the flyer rises in the air) is checked -- and its route, the level's
+      // seedPresses, found -- with the run-up on the floor the section before really leaves on (z.runFloor, planreplay / layoutcheck),
+      // not on the ground: checked from the ground, every RainbowRoad v15 wave seed arrived a row off in the level and died
+      const runOn = z => { if (!z || !z.map) return z; let f = null;
+        // (and in the mode it leaves in: a ball -> wave join is not a cube walking a ramp; RainbowRoad v15 s5: four wave seeds
+        // checked from a cube died 1 column past their join in the level, where a ball rolled in)
+        let m = null, rr = null;
+        if (prev && prev.cur && prev.mode !== s.mode && /^(ship|wave|ufo|swing)$/.test(s.mode) && /^(cube|robot|ball|spider)$/.test(prev.mode || "")) try {
+          const T = tilesOf(z.map), xr = /^(ball|spider)$/.test(prev.mode) ? prev.exitRow : null, hang = xr != null && prev.cur.T.some(q => q.c === prev.cur.w - 1 && q.r === xr + 1 && q.t === "#");   // (as joinPad: the same join)
+          const jj = SJ.join(hang ? { ...prev.cur, lowRise: true, exit: { row: xr, hang: true } } : { ...prev.cur, lowRise: true }, { T, w: z.map[0].length, h: z.map.length, mode: s.mode }); f = jj.exitFloor; m = prev.mode; rr = SJ.ceilEdge(prev.cur.T, prev.cur.w - 1, prev.cur.h, "R"); } catch (e) {}
+        if (f) z.runFloor = f; else delete z.runFloor; if (m && m !== "cube") z.runMode = m; else delete z.runMode; if (rr != null) z.runRoof = rr; else delete z.runRoof; return z; };
+      const genBoth = (sd, kk = k) => { const gk = sd + "|" + gt + (DRAFT ? "|d" : ""); if (gz.has(gk)) return runOn(gz.get(gk)); const z = runOn(genBoth0(sd, kk)); gz.set(gk, z); return z; },
         // the piece's width is the room left after the join, and the join's length depends on the piece's first columns:
         // generated once at the width the last seed's join left (JN_GUESS; the first seed: 4), again only when its own join
         // comes out another length (2026-11-30: every seed was generated twice, half of all generation)
@@ -1296,7 +1333,11 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // On the joined map, from 5 columns before each wave portal to as far as a wave let go from the top of its run falls
   // (45 degrees: the run's height + 3 columns), every floor top and roof bottom of every open run gets a D tile (1755).
   // Check: tools/waveentry.js (report.js; the route let go at each wave entry, or each portal from its whole height)
-  const armed = process.env.GDLM_WAVEARM === "0" ? 0 : waveArm(gw, Hw, W, portals.filter(p => p.mode === "wave").map(p => p.c));
+  // (and after each SIZE portal inside a wave: a wave changed to mini or back is a transition too -- tools/transitions.js FAILed
+  // RainbowRoad v17's two at 47.8 / 49.8 s, "no input dies, held dies", 2026-12-14)
+  const modeAt = c => { let m = null, mc = -1; for (const p of portals) if (p.mode && p.c <= c && p.c > mc) { mc = p.c; m = p.mode; } return m; }, sizeCols = [];
+  for (let c = 0; c < W; c++) for (let r = 0; r < Hw; r++) { const ch = gw[Hw - 1 - r][c]; if ((ch === "I" || ch === "S") && modeAt(c) === "wave") { sizeCols.push(c); break; } }
+  const armed = process.env.GDLM_WAVEARM === "0" ? 0 : waveArm(gw, Hw, W, portals.filter(p => p.mode === "wave").map(p => p.c).concat(sizeCols));
   if (armed) console.log(`   wave entries: ${armed} D tiles so a player who lets go lives`);
   // NO SLITS (Evgeni 2026-12-02 on GDLM 101: "wierd gap in structure, cant fall through. better fill such"): a cell (or two) left
   // empty between solids of one row, with a solid or a hazard right behind it (under a floor, over a ceiling), is filled -- the
@@ -1557,9 +1598,13 @@ function joinCheck(brief, r, bo, rounds = 4) {
       // change where holding or letting go still dies gets the section after it built again with another seed, as a join that
       // has no way through; brief.graceReroll: false = off
       let noGrace = null;
-      if (brief.grace !== false && brief.graceReroll !== false && round < rounds) {
-        const WE = require("./waveentry.js"), path = GD.run(w, sd.events).path, TPS = GD.PHYS.TPS;
-        const left = WE.entries(GD, w, sd.events, path, { all: true, secs: 0.5 }).filter(q => q.noinput.dies || q.held.dies);
+      // (tools/transitions.js routeChecks, the one definition: mode, size and dual changes, a gravity / speed portal on the
+      // ground; waveentry.entries saw only mode changes, so a wave's mini / big portal never counted -- RainbowRoad v17: 4 FAILs
+      // in transitions.js on a build whose join check said "clears"; and on the last round it still says so, not a silent clear)
+      if (brief.grace !== false && brief.graceReroll !== false) {
+        const TR = require("./transitions.js"), path = GD.run(w, sd.events).path, TPS = GD.PHYS.TPS;
+        const left = TR.routeChecks(GD, w, sd.events, path, { secs: 0.5 }).filter(q => q.fail).map(q => Object.assign({}, q, { to: q.change || "" }));
+        if (left.length && round >= rounds) { console.log(`   !! join check: no grace at ${left.map(q => q.t + " s " + (q.change || q.from)).join(", ")} -- out of rounds, left for tools/transitions.js`); left.length = 0; }
         if (left.length) { const q = left[0], hold = !q.noinput.dies, t = Math.round(q.t * TPS), pre = sd.events.filter(e => e.tick < t), down = pre.length && pre[pre.length - 1].type === "press";
           if (down && !hold) pre.push({ tick: t, type: "release" }); if (!down && hold) pre.push({ tick: t, type: "press" });
           const P = GD.run(w, pre).path, st = P.find(z => z.dead) || path[Math.min(path.length - 1, t)];   // where the let-go / held player dies: that section gets the new seed

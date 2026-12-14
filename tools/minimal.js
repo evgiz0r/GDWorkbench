@@ -88,10 +88,10 @@ function crystalPalette(h, lift = 0) {
     1000: hsv(h, 0.7, 0.10 + lift * 0.5), [CH.SKY]: hsv(h, 0.7, 0.10 + lift * 0.5),
     [CH.L4]: hsv(h + 14, 0.6, 0.15), [CH.L3]: hsv(h + 8, 0.6, 0.17), [CH.L2]: hsv(h, 0.55, 0.19), [CH.L1]: hsv(h - 8, 0.55, 0.21),
     [CH.BGP]: hsv(h - 12, 0.6, 0.24), [CH.BGA]: hsv(h + 18, 0.55, 0.6),
-    [CH.BLOCK]: hsv(h, 0.75, 0.15 + warm), [CH.INNER]: hsv(h, 0.8, 0.11 + warm), 1001: hsv(h, 0.8, 0.11 + warm),
+    [CH.BLOCK]: hsv(h, 0.8, 0.24 + warm), [CH.INNER]: hsv(h, 0.85, 0.18 + warm), 1001: hsv(h, 0.85, 0.18 + warm),   // (v20: brighter, "more vibrant strcutrues"; v19 0.15 / 0.11)
     [CH.EDGE]: hsv(h, 0.12, 1.00), [CH.LINE]: hsv(h, 0.62, 1.00), [CH.IN2]: hsv(h, 0.8, 0.82), [CH.IN3]: hsv(h, 0.85, 0.55),
     [CH.GLINE]: hsv(h, 0.65, 1.00), [CH.SHINE]: hsv(h, 0.35, 1.00), [CH.DOT]: hsv(h, 0.55, 1.00),
-    [CH.HAZ]: hsv(h, 0.05, 1.00), [CH.INL]: hsv(h, 0.7, 1.00), [CH.CORE]: hsv(h, 0.8, 0.14),
+    [CH.HAZ]: hsv(h, 0.05, 1.00), [CH.INL]: hsv(h, 0.7, 1.00), [CH.CORE]: hsv(h, 0.8, 0.08),
   });
 }
 function playfulPalette(h, lift = 0) {
@@ -162,7 +162,7 @@ function style(level, o) {
   // with a twinkling glow, one calm background family per level, and parts of the level that build in ahead and fall away
   // behind (o.reveal). On by default for playful; o.crystal === false = v3.
   const crystal = mood === "playful" && o.crystal !== false;
-  const OP = mood === "playful" ? Object.assign({}, OPACITY, { [CH.BLOCK]: 0.84, [CH.INNER]: 0.8 }, crystal ? { [CH.MOTE]: 0.3, [CH.GLINE]: 0.7, [CH.HGLOW]: 0.75, [CH.BLOCK]: 0.97, [CH.INNER]: 0.97, [CH.SHINE]: 0.8 } : {}) : OPACITY;
+  const OP = mood === "playful" ? Object.assign({}, OPACITY, { [CH.BLOCK]: 0.84, [CH.INNER]: 0.8 }, crystal ? { [CH.MOTE]: 0.3, [CH.GLINE]: 0.42, [CH.HGLOW]: 0.75, [CH.BLOCK]: 0.97, [CH.INNER]: 0.97, [CH.SHINE]: 0.8 } : {}) : OPACITY;
   const GW = crystal ? 0.62 : 0.42;   // the glow band's width (cells)
   const objs = level.objects, GD = o.GD;
   const info = q => (GD.objInfo(q.id) || {});
@@ -326,15 +326,22 @@ function style(level, o) {
   if (crystal) {   // each world's motion: everything rests dim; per beat a sweep (left to right, its own speed), a chase, or a twinkle
     const P1 = o.period || 60 / 145, secOfT = t => { const x = xOfT(t); return secs.find(s => x >= s.x0 && x < s.x1) || secs[secs.length - 1]; };
     out.push(...shim.map(gS => K.alpha(0, gS, 0.75, 0)));   // rest at 0.75 (v11: 0.6, "their effect is small") (was 0.25: v9's patterns could not be seen)
-    const SWEEP = { crystal: [0.07, 2], stripes: [0.1, 1], water: [0.18, 2], honeycomb: [0.12, 1], circuit: [0.05, 1] };
+    // THE PATTERN MOVES (Evgeni 2026-12-14 on v19: "the pattern in the deco ( not the rainbow ) its barely moving , if at all" --
+    // v19's sweep was an alpha 0.75 <-> 1 that cost ~3500 triggers and read as still): a TURNING WAVE through the pattern -- each
+    // bar (each 2 beats in a drop) the motifs of each 2-block band turn a quarter about their own centre (rotate 1346, no centre
+    // group), band after band left to right, so the whole texture visibly rolls like a crowd doing the wave; the stripes / circuit
+    // / water turn the other way every other bar. A quarter turn lands every motif back on its own shape, so nothing leaves its cell.
+    // Embers (circles) twinkle instead, deeper than before (1 <-> 0.4: a step tools/structmotion.js sees).
+    let bar = 0;
     for (const [n, t] of (o.beats || []).entries()) { const sec = secOfT(t), w = worldOf(sec);
-      if (w === "embers" || w === "stars") { const tw = w === "stars" ? [0.15, 0.9] : [0.35, 1.4];
-        for (const k of [(n * 3) % SHIM, (n * 3 + 4) % SHIM, ...(sec.drop ? [(n * 3 + 2) % SHIM] : [])])
-          out.push(T.alpha(xOfT(t), shim[k], 1, P1 * tw[0]), T.alpha(xOfT(t + P1 * tw[0]), shim[k], 0.75, P1 * tw[1]));
+      if (w === "embers") { for (const k of [(n * 3) % SHIM, (n * 3 + 4) % SHIM, ...(sec.drop ? [(n * 3 + 2) % SHIM] : [])])
+          out.push(T.alpha(xOfT(t), shim[k], 1, P1 * 0.3), T.alpha(xOfT(t + P1 * 0.3), shim[k], 0.4, P1 * 1.2));
         continue; }
-      const [step, every] = SWEEP[w]; if (n % every && !sec.drop) continue;
-      shim.forEach((gS, k) => { const t1 = t + k * P1 * step;
-        out.push(T.alpha(xOfT(t1), gS, 1, P1 * 0.12), T.alpha(xOfT(t1 + P1 * 0.14), gS, 0.75, P1 * 0.6)); }); }
+      if (n % (sec.drop ? 2 : 4)) continue; bar++;
+      const dir = /stripes|circuit|water/.test(w) && bar % 2 ? -1 : 1;
+      shim.forEach((gS, k) => out.push(T.rotate(xOfT(t + k * P1 * 0.12), gS, 90 * dir, P1 * 0.9, { ease: 2 }))); }
+    // back to rest at each section's start (a twinkle may have left a group dim)
+    for (const sec of secs) if (sec.x0 > 0) out.push(...shim.map(gS => T.alpha(sec.x0 + 2, gS, 0.75, 0.3)));
   }
   // playful: GD's own drawing of the blocks hidden (the hitboxes stay), so the flat fills above are the structure, see-through
   if (mood === "playful") { const hb = grp();
@@ -349,7 +356,7 @@ function style(level, o) {
   // stepping inward and fading (a frame inside a frame; shortened at open corners so they nest), and a glow bloom OUTSIDE on
   // B1 (behind the player: never over it, tools/overplayer.js). A structure too thin for an inline gets fewer.
   if (crystal) {
-    const has = (c, r) => at.has(c + "," + r), INS = [[1.4, 3, CH.EDGE], [6.2, 2.4, CH.LINE], [10.6, 2, CH.IN2], [14.8, 1.6, CH.IN3]];
+    const has = (c, r) => at.has(c + "," + r), INS = [[1.4, 3, CH.EDGE], [6.2, 2.4, CH.LINE], [10.6, 2, CH.IN2]];   // (v20: the 4th inline IN3 dropped: "a bit less glow lines ... these look crude")
     // ONE unbroken line per depth round the whole structure (Evgeni 2026-12-12 on v5: "The connections of the outsides are not
     // smooth on the structures. Should be consistent solid uninterupted lines across any strcuture"): the union of block cells
     // and slope triangles traced as loops (tools/outline.js), each inline that loop offset inward with mitred corners, so the
@@ -374,7 +381,7 @@ function style(level, o) {
     // left to right through every structure's main inline, band by band (8 channels, 4 blocks each), and settles back -- the
     // structures move as fast as the background. tools/structmotion.js checks a dressed level has it.
     { const P1 = o.period || 60 / 145, secOfT = t => { const x = xOfT(t); return secs.find(s => x >= s.x0 && x < s.x1) || secs[secs.length - 1]; };
-      for (const [n, t] of (o.beats || []).entries()) { if (n % 2) continue; const sec = secOfT(t), hot = hsv(sec.hue + 15, 0.35, 1), rest = palette(sec.hue, sec.lift)[CH.LINE];
+      for (const [n, t] of (o.beats || []).entries()) { if (n % ((o.thin || 0) >= 1 ? 4 : 2)) continue; const sec = secOfT(t), hot = hsv(sec.hue + 15, 0.35, 1), rest = palette(sec.hue, sec.lift)[CH.LINE];
         if (xOfT(t) < sec.x0 + 30 || xOfT(t + P1) > sec.x1) continue;   // never across a section change (its own colour fade runs then)
         // (Evgeni 2026-12-12 on v12: "sometimes the outline switches" -- 8 bands of 4 blocks with a hue 50 deg off cut hard along a
         // line: now 16 bands of 2 blocks, a lighter tint of the section's own hue, slow fades that overlap, so it reads as a glide)
@@ -383,19 +390,19 @@ function style(level, o) {
             ...(k % 2 ? [] : [K.colour(xOfT(t1), PWAVE0 + k / 2, patHot(sec.hue), P1 * 0.4, 1), K.colour(xOfT(t1 + P1 * 0.4), PWAVE0 + k / 2, patRest(sec.hue), P1 * 1.0, 1)])); }
         // the bodies breathe with it (Evgeni 2026-12-12: "the structures are just solid, nothing happening ... just hard black"): the
         // inner shade lifts toward the line's hue and settles, every 2 beats
-        for (const [ch, v] of [[CH.INNER, 0.27], [CH.BLOCK, 0.32]]) { const r0 = palette(sec.hue, sec.lift)[ch], hi = hsv(sec.hue, 0.8, v);
+        for (const [ch, v] of [[CH.INNER, 0.6], [CH.BLOCK, 0.66]]) { const r0 = palette(sec.hue, sec.lift)[ch], hi = hsv(sec.hue + 12, 0.7, v);   // (v20: 0.27 / 0.32 read as still)
           out.push(K.colour(xOfT(t), ch, hi, P1 * 0.25, OP[ch] ?? 1), K.colour(xOfT(t + P1 * 0.3), ch, r0, P1 * 1.4, OP[ch] ?? 1)); } } }
     // the bloom: a gradient bright at the edge, fading outwards, behind the player (B1), on the straight sides
     // (tight: 7 units -- Evgeni 2026-12-12 on v4's 18: "its a bit too much outside the structure")
     for (const lp of lps) for (const e of lp) { if (isGround(e)) continue;
       const ax = e.a[0] * 30, ay = e.a[1] * 30, bx = e.b[0] * 30, by = e.b[1] * 30;
       if (ay === by) { const inw = bx > ax ? 1 : -1, len = Math.abs(bx - ax), np = Math.max(1, Math.ceil(len / 240)), pl = len / np, x0 = Math.min(ax, bx);
-        for (let i = 0; i < np; i++) out.push(K.obj(1293, x0 + (i + 0.5) * pl, ay - inw * 3.5, { ch: CH.GLINE, z: "B1", zo: 9, sx: +(pl / 15).toFixed(3), sy: 0.23, flipY: inw > 0 })); }
+        for (let i = 0; i < np; i++) out.push(K.obj(1293, x0 + (i + 0.5) * pl, ay - inw * 2.2, { ch: CH.GLINE, z: "B1", zo: 9, sx: +(pl / 15).toFixed(3), sy: 0.14, flipY: inw > 0 })); }
       else if (ax === bx) { const inw = by < ay ? 1 : -1, bl = Math.abs(by - ay) / 15;
-        out.push(K.obj(1293, ax - inw * 3.5, (ay + by) / 2, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.23, rot: inw > 0 ? -90 : 90 })); }   // (v12 had these the wrong way: the bright end away from the line, "shifted ... standing")
+        out.push(K.obj(1293, ax - inw * 2.2, (ay + by) / 2, { ch: CH.GLINE, z: "B1", zo: 9, sx: +bl.toFixed(3), sy: 0.14, rot: inw > 0 ? -90 : 90 })); }   // (v12 had these the wrong way: the bright end away from the line, "shifted ... standing")
       else {   // slopes glow too, the same bloom along the diagonal (Evgeni 2026-12-12: "the slopes dont have that glow line")
         const L = Math.hypot(bx - ax, by - ay), ox = (by - ay) / L, oy = -(bx - ax) / L;   // outward = right of the CCW edge
-        out.push(K.obj(1293, (ax + bx) / 2 + ox * 3.5, (ay + by) / 2 + oy * 3.5, { ch: CH.GLINE, z: "B1", zo: 9, sx: +(L / 15).toFixed(3), sy: 0.23,
+        out.push(K.obj(1293, (ax + bx) / 2 + ox * 2.2, (ay + by) / 2 + oy * 2.2, { ch: CH.GLINE, z: "B1", zo: 9, sx: +(L / 15).toFixed(3), sy: 0.14,
           rot: +(-Math.atan2(-ox, oy) * 180 / Math.PI).toFixed(2) })); } }
     // a jewel in big structures: a lit diamond with a dark heart and a white point, on a sparse grid, in the shine sweep
     for (const k of at) { const [c, r] = k.split(",").map(Number); if ((c % 5 + 5) % 5 || (r % 4 + 4) % 4 !== 1) continue;
@@ -439,7 +446,8 @@ function style(level, o) {
     if (!hide) continue;
     const kd = SD.kindOf(q.id), half = 15 * SD.sizeOf(q);
     if (kd === "spike") {
-      const P = (lx, ly) => toW(q, lx, ly, half);
+      // (crystal spikes a little narrower: Evgeni 2026-12-14 on v19, "the spike is a bit too wide")
+      const NARROW = crystal ? 0.86 : 1, P = (lx, ly) => toW(q, lx * NARROW, ly, half);
       // the outer triangle a hair inside GD's own (base -1, apex +1), the core a smaller one sat on the same base
       if (crystal) {   // neon spikes, a DESIGN PER SECTION (Evgeni 2026-12-12: "a bit more veriaty in the spikes ... but different across
         // sections"): all start with a white-hot outline and a dark body; then nested (hue inline + dark heart), spine (a hue blade up
@@ -456,8 +464,16 @@ function style(level, o) {
         // proper radial glow ( like the structures )"): two bigger copies of the triangle about its centre on the blending glow
         // channel, stacked so the light falls off outward; no round disc. A spike made small on a ledge end (tools/spikeedge.js)
         // keeps a full-size glow so it reads as strongly as the others (v9 at 19%).
-        const gk = Math.max(1, 12 / half), C = [0, -0.36], G = (lx, ly, k) => P(C[0] + (lx - C[0]) * k * gk, C[1] + (ly - C[1]) * k * gk);
-        for (const k of [1.55, 1.28]) for (const r of tri([G(-0.92, -1, k), G(0.92, -1, k), G(0, 0.94, k)], CH.HGLOW, 9, "B1")) { r.props[57] = String(twk[nHaz % 2]); out.push(r); }
+        // A THIN HALO ON THE REAL EDGES (Evgeni 2026-12-14 on v19: "the spikes on the edges are now fitting, but the glow deco shines
+        // out it looks wierd, the spike is a bit too wide, doesnt look real glow just extended spike"): the two bigger triangle copies
+        // read as a wider spike, and on a small edge spike (gk > 1) as a spike much bigger than its hitbox. Now: a soft gradient
+        // (1293, bright at the edge, fading out over ~6 units) along each of the two slanted sides of the spike as drawn, the same
+        // size as the spike; the base sits on its block and gets none. Check: tools/spikehalo.js (rules.js "spike halo")
+        { const A = P(-0.92, -1), B = P(0.92, -1), Cp = P(0, 0.94), gx = (A[0] + B[0] + Cp[0]) / 3, gy = (A[1] + B[1] + Cp[1]) / 3, TH = (o.thin || 0) >= 2 ? 4 : 6;
+          for (const [a1, b1] of [[A, Cp], [B, Cp]]) { const L = Math.hypot(b1[0] - a1[0], b1[1] - a1[1]), mx = (a1[0] + b1[0]) / 2, my = (a1[1] + b1[1]) / 2;
+            let ox = (b1[1] - a1[1]) / L, oy = -(b1[0] - a1[0]) / L; if (ox * (mx - gx) + oy * (my - gy) < 0) { ox = -ox; oy = -oy; }
+            const r = K.obj(1293, mx + ox * TH / 2, my + oy * TH / 2, { ch: CH.HGLOW, z: "B1", zo: 9, sx: +(L / 15).toFixed(3), sy: +(TH / 30).toFixed(3), rot: +(-Math.atan2(-ox, oy) * 180 / Math.PI).toFixed(2) });
+            r.props[57] = String(twk[nHaz % 2]); out.push(r); } }
         // A TURNING HEART (Evgeni: "some rotating pattern inside"; "switch between yellow black"): a small diamond on the heart turning
         // about its own centre, on the flashing channel; it fits inside the triangle's inner circle at every angle
         const [hx, hy] = P(0, -0.42), sq = +(half * 0.5 / 30).toFixed(3);
@@ -533,7 +549,12 @@ function style(level, o) {
       yellow: [["field", { mode: "shimmer", shape: "diamond", spacing: 58, size: 0.4 }]], green: [["field", { mode: "wave", shape: "cross", spacing: 64, size: 0.4 }]],
       blue: [["field", { mode: "wave", shape: "disc", amp: 26 }]], indigo: [["field", { mode: "shimmer", shape: "disc", spacing: 40, size: 0.18 }]],
       violet: [["orbit", { n: 3, radius: 70 }]] };
-    const calmC = (s, i) => s.drop ? [["eq", { mirror: true }]] : BY_COLOUR[s.kind] || calm(s, i);
+    // (v20, Evgeni on v19: "more virant background ( moving faster, more color changing on the patterns )", "the + danciing is not
+    // bad, but still probably too slow"): every field moves each beat, its colour steps through three tints of the section's hue,
+    // and the green crosses spin a quarter each beat
+    const fast = (s, list) => list.map(([nm, po]) => nm !== "field" ? [nm, po] : [nm, Object.assign({ every: 1,
+      hues: [hsv(s.hue - 30, 0.75, 0.46), hsv(s.hue + 28, 0.7, 0.42), hsv(s.hue, 0.55, 0.34)] }, po, po.shape === "cross" ? { spin: 90 } : {})]);
+    const calmC = (s, i) => s.drop ? [["eq", { mirror: true }]] : fast(s, BY_COLOUR[s.kind] || calm(s, i));
     const plan = o.patterns || (crystal ? calmC : null) || ((s, i) => s.drop ? [["eq", { mirror: true }]]
       : [[["field", { mode: "wave", shape: "disc" }]], [["eq", {}]], [["orbit", { n: 2 }], ["field", { mode: "shimmer", shape: "square", spacing: 70, size: 0.3 }]],
          [["field", { mode: "ripple", shape: "disc", spacing: 60 }]], [["eq", { mirror: true, n: 18 }]], [["field", { mode: "wave", shape: "bar", spacing: 48, amp: 24 }]],
@@ -622,7 +643,7 @@ function style(level, o) {
       // a chunk is placed by each piece's real span, not its centre, and falls away only once its right end is out of the
       // view behind the player (RainbowRoad v11, Evgeni 2026-12-12: "a lot of the deco keeps turning off", "ground turns off":
       // a wide floor strip grouped by its centre sank 60 units past the chunk while its right half was still under the player)
-      const dir = n % 2 ? 1 : -1, chunks = new Map(), span = new Map();
+      const dir = n % 2 ? 1 : -1, chunks = new Map(), span = new Map(), members = new Map(), hazK = new Set(), HAZART = new Set([CH.HAZ, CH.INL, CH.CORE, CH.HGLOW, HFL]);
       const half = q => 15 * Math.abs(+(q.props[128] || q.props[32] || 1));
       const rotG = new Set(out.filter(q => q.id === 1346 && q.props).map(q => +q.props[51])), unitK = new Map();
       // (with our floor, whatever stands on it is ONE structure with it -- one outline -- so it stays with the floor too; only
@@ -640,7 +661,13 @@ function style(level, o) {
         const ug = String(q.props[57] || "").split(".").find(g => rotG.has(+g));
         const k = ug && unitK.has(ug) ? unitK.get(ug) : Math.floor((q.x - s.x0) / CHUNK); if (ug && !unitK.has(ug)) unitK.set(ug, k); if (!chunks.has(k)) { chunks.set(k, grp()); span.set(k, [Infinity, -Infinity]); }
         const sp = span.get(k); sp[0] = Math.min(sp[0], q.x - half(q)); sp[1] = Math.max(sp[1], q.x + half(q));
-        q.props[57] = (q.props[57] ? q.props[57] + "." : "") + chunks.get(k); }
+        (members.get(k) || members.set(k, []).get(k)).push(q); if (HAZART.has(+q.props[21])) hazK.add(k); }
+      // HAZARDS NEVER MOVE (Evgeni 2026-12-14 on v19: "still some rotating saws or something on the screen during flying - bug";
+      // v12: "triangles flying around not where they are from"): a saw's drawing rose in from below while it turned, away from its
+      // hitbox, in full view of a flying camera. A chunk holding any hazard drawing stays where it is (the hazard and the
+      // structure it sits on); only chunks of plain structure build in. Check: tools/hazart.js (rules.js "hazard art moves")
+      for (const k of [...chunks.keys()]) if (hazK.has(k)) chunks.delete(k);
+      for (const [k, gC] of chunks) for (const q of members.get(k) || []) q.props[57] = (q.props[57] ? q.props[57] + "." : "") + gC;
       for (const [k, gC] of chunks) { const [l, r] = span.get(k), dy = dir * (60 + (k % 3) * 20);
         out.push(T.move(0, gC, 0, dy, 0), K.alpha(0, gC, 0, 0),
           T.move(Math.max(1, l - AHEAD), gC, 0, -dy, IN, 3), T.alpha(Math.max(1, l - AHEAD), gC, 1, IN * 0.8),
@@ -659,8 +686,8 @@ function style(level, o) {
       // (no cull by the sim's camera: GD's own camera -- a practice respawn, a different path -- can show the floor where the sim's did not)
       out.push(K.obj(211, x + 120, -165, { ch: CH.INNER, z: "T1", zo: 2, sx: 8.04, sy: 11 }),
         ...(FLOOR_UNION ? [] : [K.obj(211, x + 120, -1.4, { ch: CH.EDGE, z: "T1", zo: 5, sx: 8.04, sy: 0.1 }), K.obj(211, x + 120, -6.2, { ch: CH.LINE, z: "T1", zo: 5, sx: 8.04, sy: 0.08 }),
-        K.obj(211, x + 120, -10.6, { ch: CH.IN2, z: "T1", zo: 5, sx: 8.04, sy: 0.067 }), K.obj(211, x + 120, -14.8, { ch: CH.IN3, z: "T1", zo: 5, sx: 8.04, sy: 0.053 }),
-        K.obj(1293, x + 120, 3.5, { ch: CH.GLINE, z: "B1", zo: 9, sx: 16.08, sy: 0.23 })]));   // (with the floor in the union its lines come from the loops)
+        K.obj(211, x + 120, -10.6, { ch: CH.IN2, z: "T1", zo: 5, sx: 8.04, sy: 0.067 }),
+        K.obj(1293, x + 120, 2.2, { ch: CH.GLINE, z: "B1", zo: 9, sx: 16.08, sy: 0.14 })]));   // (with the floor in the union its lines come from the loops)
       if (!FLOOR_UNION) for (let c = 0; c < 8; c++) for (const r of [-2, -3, -4]) worldCell(x / 30 + c, r);   // the floor shows the section's world too (in the union: centred with the rest)
       nF++;
     }
@@ -700,10 +727,13 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const io = require("./io.js"), GD = io.GD, file = a[0];
   if (!file) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(1, 4).join("\n")); process.exit(1); }
-  const R = io.readGdlvl(file), level = R.level;
+  const R = io.readGdlvl(file); let level = R.level;
   const spec = opt("--spec") ? JSON.parse(fs.readFileSync(opt("--spec"), "utf8")) : null;
   const route = opt("--route") ? JSON.parse(fs.readFileSync(opt("--route"), "utf8")) : null;
   let events = route && route.events;
+  // (2026-12-14, RainbowRoad v20: the spec's raw seedPresses died at block ~140 where make.js had repaired them, so the dress
+  // saw 10 s of beats: no colour wave, no pattern motion after that. The level's own saved route comes first)
+  if (!events) try { const sv = require("./solutions.js").get(R.levelStr, true); if (sv && sv.events) events = sv.events; } catch (e) {}
   if (!events && a.includes("--seeds") && spec) { const SS = require("./seedsolve.js");
     events = SS.seedEvents(SS.timed(GD.makeWorld(level.objects, level.header), spec.seedPresses || [])); }
   const { path: p, cam } = runOf(GD, level, events);
@@ -713,10 +743,16 @@ if (require.main === module) {
   const grid = spec && spec.grid, bpm = grid ? grid.bpm : 145, period = 60 / bpm;
   let first = grid ? (grid.t0 - (spec.offset || 0)) : 0; while (first < 0) first += period; while (first - period >= 0) first -= period; const beats = [];
   for (let t = first; t < p.length / TPS; t += period) if (t >= 0) beats.push(t);
-  const r = style(level, { GD, path: p, cam, hue: +(opt("--hue") || 265), shapes: opt("--shapes") || "orbs", seed: +(opt("--seed") || 7),
+  // THE OBJECT BUDGET (2026-12-14, RainbowRoad v18 dressed: 42,100 objects, over GD's ~40k mark -- tools/levelbudget.js): the dress
+  // thins itself in steps until the level fits --budget (default 38,400: room for the ring's rainbow cycle after): 1 = the colour
+  // wave every 4 beats (it is ~half of the colour triggers), 2 = + one glow ring per spike, not two
+  const BUDGET = +(opt("--budget") || 38400), base = level.objects.length; let r = null;
+  const level0 = JSON.stringify(level);   // (style() changes the level it dresses: each try on a fresh copy)
+  for (let thin = 0; thin <= 2; thin++) { if (thin) level = JSON.parse(level0); r = style(level, { GD, thin, path: p, cam, hue: +(opt("--hue") || 265), shapes: opt("--shapes") || "orbs", seed: +(opt("--seed") || 7),
     sections: sectionsOf(spec), beats, period, tOfX, xOfT, playful: a.includes("--playful"), crystal: !a.includes("--no-crystal"), reveal: !a.includes("--no-reveal"), env: envFor(spec),
     hueOf: opt("--looks") ? (s => { const m = Object.fromEntries(opt("--looks").split(",").map(kv => kv.split("="))); return m[s.kind] != null ? +m[s.kind] : null; }) : null,
     hazards: !a.includes("--no-hazards"), outline: !a.includes("--no-outline") });
+    if (level.objects.length + r.objects.length <= BUDGET || thin === 2) { if (thin) r.notes.push(`object budget ${BUDGET}: thinned to step ${thin} (${level.objects.length + r.objects.length} objects)`); break; } }
   level.objects.push(...r.objects); level.header = r.header;
   const name = opt("--name") || (GD.getField(R.rec, "k2") || "GDLM level") + " minimal";
   GD.setField(R.rec, "k2", "s", name);
