@@ -13,6 +13,8 @@
 //   start dies at its middle height or at a third of its heights.
 //   Covers wave entries too (tools/waveentry.js stays for its own report note). In tools/rules.js ("transitions"), score.js
 //   gate "transitions" (FAIL; WARN on an auto level), report.js note "no grace" (waveentry --all).
+//   Into a ball / spider / robot the HELD player lives 1.5x as long (0.75 s): a flip's death comes later (RainbowRoad v19's ball
+//   died 0.52 s after the portal, 2026-12-14), and the flip's own gravity change does not end the window.
 //   The joins that make it pass (tools/typebuild.js, 2026-11-30): a full jump's room over the floor through the gate and the
 //   next section's first columns (cube 4 rows, robot 6, into or out of either), and a slope up onto the gate's one-block step.
 //   A gravity / speed portal alone gets 0.3 s (0.6 x secs): a press is often planned right after a section's own flip.
@@ -21,6 +23,7 @@
 const TPS = 240;
 const KINDS = new Set(["mode", "gravity", "speed", "size", "dual"]);
 const GROUNDED = new Set(["cube", "robot", "ball", "spider"]);
+const FLIPS = new Set(["robot", "ball", "spider"]);   // a hold into these must live secs x 1.5 (0.75 s)
 const keyOf = s => [s.mode, s.grav, s.sp, !!s.mini, !!s.p2].join("|");
 const what = (a, b) => { const o = []; if (a.mode !== b.mode) o.push(a.mode + " -> " + b.mode); if (a.grav !== b.grav) o.push(b.grav > 0 ? "gravity normal" : "upside down");
   if (a.sp !== b.sp) o.push("speed " + b.sp); if (!!a.mini !== !!b.mini) o.push(b.mini ? "mini" : "big"); if (!!a.p2 !== !!b.p2) o.push(b.p2 ? "dual" : "solo"); return o.join(", "); };
@@ -37,9 +40,12 @@ function routeChecks(GD, w, events, path, o = {}) {
     if (!a || !b || b.dead || keyOf(a) === keyOf(b)) continue;
     const pre = events.filter(e => e.tick < t), down = pre.length && pre[pre.length - 1].type === "press";
     const big = a.mode !== b.mode || !!a.mini !== !!b.mini || !!a.p2 !== !!b.p2, NN = big ? N : Math.round(N * 0.6);
+    // INTO A FLIPPING MODE THE HOLD LIVES 0.75 s (2026-12-14, RainbowRoad v19's ball: a press held on from the ufo flipped the ball
+    // into roof spikes and died 0.52 s after the portal, just past 0.5 s): a held press there is one flip (ball, spider) or the
+    // biggest jump (robot), and its landing comes later than a cube's
     const tryIt = hold => { const ev = pre.slice(); if (down && !hold) ev.push({ tick: t, type: "release" }); if (!down && hold) ev.push({ tick: t, type: "press" });
-      const p = GD.run(w, ev).path, k1 = keyOf(b);
-      for (let k = t; k < Math.min(p.length, t + NN); k++) { if (p[k].dead) return { dies: true, at: +((k - t) / TPS).toFixed(2), why: p[k].why }; if (k > t && keyOf(p[k]) !== k1) break; }
+      const p = GD.run(w, ev).path, k1 = keyOf(b), NH = hold && big && FLIPS.has(b.mode) ? Math.round(NN * 1.5) : NN;
+      for (let k = t; k < Math.min(p.length, t + NH); k++) { if (p[k].dead) return { dies: true, at: +((k - t) / TPS).toFixed(2), why: p[k].why }; if (k > t && keyOf(p[k]) !== k1 && !(NH > NN && p[k].mode === b.mode && keyOf(Object.assign({}, p[k], { grav: b.grav })) === k1)) break; }   // (its own flip is not the next change)
       return { dies: false }; };
     if (!big && !GROUNDED.has(b.mode)) continue;   // a gravity / speed portal inside a flying section is its gameplay
     // a gravity change the player's own press made (a ball / spider flip, a blue orb) is gameplay, not a transition: GDLM 110 v7's
