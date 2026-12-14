@@ -1111,7 +1111,8 @@ buildings"; "maybe empty a bit more in some than others, we could increase the 3
 - Rule in code: bgart `el()` runs `texture()`: any body piece over BIG_SHARE (0.3) of its element's area gets DETAIL (5) marks per 10k units inside it (crack / band / plank / rivet / speck / leaf / puff by kind, lit left, dark right). `bgjudge.js --blobs` flags any kind that misses it (BLOB); tests fail on one.
 - Shapes: `oval()` (stretched, turned disks) for tree clumps; poplar tufts; palm = a solid curved trunk + fronds of leaflets on a bending rib; cactus ribs, spines, flowers; barrel / prickly pear pads.
 - 3D: `box3d()` (side + top faces) on city buildings and factory halls; halls get panel lines, mullions, a roll-up door. Crystals get side shards and pebbles.
-- Render: /mnt/project-files/deco/bgart/sheet_v7_detail.jpg. Not run in GD yet.
+- Render: /mnt/project-files/deco/bgart/sheet_v7_detail.jpg. Laptop GD run 12-14: cleared, no slowdown.
+- FLOATING (Evgeni 12-14 after the laptop run: "some objects are in the air. their bottom is in a lake or just air"): rows move at different parallax rates, so a piece standing on ANOTHER row's ground drifts off it. Rule: a foot sits on a piece moving at its own rate, or behind a nearer row's full ground strip. focal / props rows draw a foot skirt (`skirt()`, own darker base 200 down; o.skirtHsv / skirtT), the cave crystal row has its own dark rock ground (o.groundHsv / groundT). Check `bgjudge.js --floats` (FLOAT; elements record their feet via bgart `feet()`). Lab: the black shelf hangs on chains, play blocks have a solid backing (GD's block 1 fades see-through at its foot).
 
 ## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
 
