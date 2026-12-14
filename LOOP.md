@@ -74,6 +74,102 @@ sim's frame x, wrong once a 2900 turns it). Summary: knowledge/labs/gdlm_loop_la
   (the faces), or make the 45 run end a cell before the turn; and model GD's launch at a turn in the sim (`GDLM_TURNEDGE=0`
   as the default) so the sim dies where GD does. Turn 1 shows the game also keeps more speed through a turn than the sim.
 
+## GD run 2 (2026-12-15, v3: every turn in the air, radius 10): CLEARED, 3 laps
+
+Same command as run 1 (the .probe.json from looplab: 12 taps, a shot every 2 s); `node tools/turnvs.js
+levels/lab/gdlm_loop_lab.gdlvl <attempt>`; summary knowledge/labs/gdlm_loop_lab_20261214-2150.json (runs 1 and 2 grouped: under 10 min apart).
+
+- **Cleared** on the first attempt, 5060 ticks (21.08 s); the sim clears the same taps in 21.70 s (the game's run stops at the
+  end trigger, x 1045).
+- **Every turn**: the turn's vy sign is right in GD at all 12 (583 edit +-1 works; the air turns avoid the slope launch).
+  Gap at each turn (max in the 10 ticks before to 40 after): 8.6 / 8.9 / 3.6 / 3.8 (lap 1), 9.3 / 9.7 / 4.8 / 5.0 (lap 2),
+  10.2 / 10.6 / 6.1 / 6.2 units (lap 3): the game lands a few units further along after each right-side turn, then rejoins.
+- **One drift the sim lacks**: the game's vy at a turn grows by 0.216 (one tick of gravity) once a lap, at the lower-left turn:
+  5.409 -> 5.625 -> 5.841 -> 6.057; the sim stays 5.409. The path gap grows with it (0-1.5 units in lap 1, 2-3 in lap 2,
+  ~4.5 in lap 3) -- harmless at 3 laps, worth modelling before a longer loop (likely the edit-velocity trigger lands a tick
+  later / earlier in GD than in the sim at that turn).
+- **Laps and camera**: lap 2's doubles and lap 3's jump + yellow orbs toggle in on the left wall of the lap before, as planned;
+  the exit opens the lower-right quarter in lap 3; zoom 0.4 static camera shows the whole ring all run. Frames (local, GD's
+  art): local/shots/looplab/run2_t*.png every 2 s, sheet run2_sheet.png.
+
+## Outside the ring (2026-12-14): an island ridden on its outside, `tools/outlooplab.js`
+
+Evgeni after GD run 2: "we can play only inside the structure, how about outside in a circle as well?" -> GDLM outloop lab
+(`node tools/outlooplab.js [--check]` -> `levels/lab/gdlm_outloop_lab.gdlvl` + `.planned.json` + `.probe.json`; test
+`node tests/outlooplab.js`). The same machinery as the inside lab turned inside out:
+
+- a solid island (radius 8, shape 4,1,1: a 4-block half flat, one 2:1, one 45, one 1:2 per quarter), hitboxes hidden, drawn as
+  a disc with a lit rim on the outline's own radius; the cube runs CLOCKWISE over it, gravity always toward the centre;
+- each 45 cell is cut away (a notch). The cube runs off the 2:1 slope's low end, flies over the notch, and the turn (2900)
+  fires there in the air, as in v3 inside. It then lands on the next quarter's slope. Turns: top right travel down / gravity
+  left (rot 90), bottom right travel left / gravity up (flipX), bottom left travel up / gravity right (rot -90), top left
+  travel right / gravity down;
+- the turn's place: 1.1 blocks past the notch's middle along the travel (`--turn`). Earlier (0.4-0.9) the cube turns before
+  it has passed the next face's row and hits it; 1.0-1.2 clears 3 laps with NO taps for every 583 setting (`--vs`, default 0)
+  and with `GDLM_TURNEDGE=0` too;
+- the way in: a runway at the island's top height from x 0, the player spawned up there by the level's spawn group (header
+  kA36 + a 3802 marker: no ramp from GD's ground), taken away once the cube is on top; the way out: a bridge off the top to
+  the right, switched on during the last lap;
+- slope pieces per quarter: GD flips a piece in its own frame BEFORE the quarter turn (steep pieces: TR rot 90, TL rot 90 +
+  flipY, BR rot 90 + flipX, BL rot 90 + both); the first try had TL / BR swapped and the cube died on the 1:2 slope.
+
+Sim (2026-12-14): clears 3 laps in 21.2 s with 18 taps, windows 83-296 ms; whole island on one static screen at zoom 0.4
+(71% of the view's height); off the line away from taps worst 0.59 block (the hop across each notch and the small launch
+off each uphill slope's top); no turn on a surface. Frame sheet: /mnt/project-files/loop/outloop_v1_frames.png. Not run in
+GD yet (LABS.md row).
+
+### GD run 1 (outside, 2026-12-15, laptop, attempt 285): GD ended the level early; then rounder (v2)
+
+- GD and the sim agree to the tick (the spawn group put the cube on the runway; 2 taps on time) until tick 644 (2.68 s):
+  GD freezes the cube on the top-right corner slope at x 834.8 and calls level complete at tick 885. Cause: the **end
+  trigger (3600) fires ~335-395 units BEFORE its x in GD** (here 3600 at x 1230 -> frozen at 835; the inside lab too:
+  complete at x 1045 with its 3600 at 1380, where the exit was already past the ring, so it looked right). The sim fires it
+  at its x. Rule for now: put the 3600 far past any play (outside lab v2: on the exit bridge, 28 blocks right of the island).
+  The exact rule (player x + half a view? the static camera?) is open; model it in lib/physics.js once a lab measures it.
+- Evgeni on the picture: "its not circle" (radius 8, shape 4,1,1: an 8-block flat a side reads as a rounded square). v2 is a
+  proper 16-gon: **radius 10, shape 2,2,2** (per quarter a 2-block half flat, two 2:1, a two-cell 45 notch, two 1:2: sides
+  4 / 4.5 / 2.8 / 4.5 blocks), turns 1.4 past the notch's middle (`--turn`; 0.6-1.2 need taps at the corners, 1.4 none).
+  Island 86% of the view's height at zoom 0.4. Each lap adds a spike on the 2:1 slope before every corner: a single, a
+  double, a triple (u 3 / 2.6+3.2 / 2.6+3.2+3.8); the landing zone after a turn holds no spike until ~1.5 past the flat's
+  middle (spikes at u -1..1 die or get 11-tick windows). Sim: clears 3 laps in 24.3 s, 12 taps, windows 48-74 ticks, off the
+  line worst 0.57 block (the hop over each notch), no turn on a surface; OK with `GDLM_TURNEDGE=0` too.
+- The inside lab can be just as round: `node tools/looplab.js --shape 2,2,2 --turnh 0.5` clears 3 laps (worst 0.60 off the
+  line, over its 0.5 bar); not switched yet.
+
+## Off the four axes: where gameplay can go round a ring
+
+Evgeni: "how good is our circle if we place the gameplay not exaclty on those 0 90 180 ..". GD points gravity 4 ways, so a
+round ring is flats (the 4 axes), 2:1 slopes (~27 degrees off) and the 45 corners, which are the turn gaps. Measured in both
+labs' sims (spikes turned to the slope, `spikeAt`):
+
+- **The 2:1 slope BEFORE a corner works** (inside: u +4 on R 10, windows ~210 ms; outside: u +4.4 on R 8, 70 ticks): a
+  spike there is jumped like on a flat. Lap 3 of the outside lab has one.
+- **The slope AFTER a corner is the landing zone**: a spike there sits where the cube lands from the turn (inside u -4 /
+  -4.5: windows of 6 ticks or a death; outside u -4.2 to -5: dies on the landing or a jump carries the cube into the next
+  notch). Keep it empty, or put a breather there.
+- **Right at the corner (45)**: the turn itself; nothing solid. Orbs or saws in the air there are untested.
+- **Jumps that carry over a corner break the turn** (the cube turns high and falls into the notch): hazards on the outside's
+  downhill end at u 5 fail. Leave ~1 block before each notch free.
+- So per face: the flat + the slope before the corner hold the play, about 3/4 of the ring. Smaller angles than 27 degrees
+  are only drawn (deco over the hidden hitboxes, as the rim already is).
+
+## The lap gimmick, as a section type
+
+Evgeni 2026-12-14: "I like that lap idea in a circle as a gimmic, lets also have that idea somewhere. in each lap the
+gameplay is added (more spikes, orbs, blocks, maybe completely changes)". The pattern, ready to use in a level:
+
+- **What it is**: a ring (inside or outside) on one static screen, ridden N times (2-4), each lap its own set of items
+  that fades in during the lap before (on the last face, past its last item) and fades out as the next comes; the way
+  out opens on the last lap. One lap at 1x is ~7 s on R 8-10, so 3 laps = ~21 s, a song section.
+- **How a lap changes**: add (lap 1 one spike a face, lap 2 a double, lap 3 a spike pair or a slope spike), or change
+  (orbs instead of spikes, blocks / pillars on a face, the other side of the ring, a mode portal on a flat: ship / ball
+  laps are open), a colour / palette step per lap, "LAP n/N" in the middle.
+- **Rules from the labs**: every turn in the air over the 45 gap; no item in the landing zone after a corner or in the
+  last block before a gap; each lap's 2900s in their own channels; items toggled in where the cube will not see them pop.
+- **Where it goes in a level**: a section of its own between two normal ones (the ring's entry / exit on a runway at the
+  section's door height), e.g. a drop or a loop in the song; the camera goes static at the entry and back at the exit.
+  Not wired into typebuild yet (open: a `loop` section type in sectiongen with laps from the tier).
+
 ## Seen in the viewer
 
 The workbench viewer follows the player (it does not draw the static camera / zoom); the timeline's map shows the whole
@@ -87,4 +183,6 @@ a 2900 queue.
 - **Does GD keep the cube on the line at the turns** (TURN_EDGE and the 583 signs are read from the sim, not GD): the probe
   run says. Also: is 0.4 GD's real minimum zoom.
 - Not run in GD yet (LABS.md row): do the per-lap channels loop three times, does the static camera hold. Needs Evgeni's go.
+- Outside lab v2: run it in GD again (the same probe command on `gdlm_outloop_lab`); the 3600-early rule measured; orbs / saws in the air at the corners; a
+  `loop` section type for typebuild (the lap gimmick above).
 - Next: the sketch's spiral as gameplay (a smaller ring inside), other modes round the ring (ball flips, ship).

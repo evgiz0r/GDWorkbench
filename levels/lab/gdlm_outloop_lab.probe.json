@@ -1,0 +1,120 @@
+{
+ "level": "GDLM outloop lab",
+ "from": "tools/outlooplab.js planned taps",
+ "events": [
+  {
+   "tick": 532,
+   "type": "press"
+  },
+  {
+   "tick": 533,
+   "type": "release"
+  },
+  {
+   "tick": 884,
+   "type": "press"
+  },
+  {
+   "tick": 885,
+   "type": "release"
+  },
+  {
+   "tick": 1243,
+   "type": "press"
+  },
+  {
+   "tick": 1244,
+   "type": "release"
+  },
+  {
+   "tick": 1590,
+   "type": "press"
+  },
+  {
+   "tick": 1591,
+   "type": "release"
+  },
+  {
+   "tick": 1936,
+   "type": "press"
+  },
+  {
+   "tick": 1937,
+   "type": "release"
+  },
+  {
+   "tick": 2288,
+   "type": "press"
+  },
+  {
+   "tick": 2289,
+   "type": "release"
+  },
+  {
+   "tick": 2647,
+   "type": "press"
+  },
+  {
+   "tick": 2648,
+   "type": "release"
+  },
+  {
+   "tick": 2992,
+   "type": "press"
+  },
+  {
+   "tick": 2993,
+   "type": "release"
+  },
+  {
+   "tick": 3344,
+   "type": "press"
+  },
+  {
+   "tick": 3345,
+   "type": "release"
+  },
+  {
+   "tick": 3696,
+   "type": "press"
+  },
+  {
+   "tick": 3697,
+   "type": "release"
+  },
+  {
+   "tick": 4055,
+   "type": "press"
+  },
+  {
+   "tick": 4056,
+   "type": "release"
+  },
+  {
+   "tick": 4400,
+   "type": "press"
+  },
+  {
+   "tick": 4401,
+   "type": "release"
+  }
+ ],
+ "watch": {
+  "groups": [],
+  "every": 4,
+  "shots": [
+   240,
+   720,
+   1200,
+   1680,
+   2160,
+   2640,
+   3120,
+   3600,
+   4080,
+   4560,
+   5040,
+   5520
+  ]
+ }
+}
