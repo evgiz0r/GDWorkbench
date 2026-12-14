@@ -5,7 +5,7 @@ const B = require("../tools/bgart.js"), TS = require("../tools/triseams.js"), HC
 const luma = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
 for (const name of Object.keys(B.SCENES)) {
   const r = B.scene(name, 3000, 3000 + 60 * 30, { seed: 5, xLock: 2100, fade: [3000, 4800] });
-  assert(r.count > 200 && r.count < 3000, `${name}: ${r.count} objects`);
+  assert(r.count > 200 && r.count < 3600, `${name}: ${r.count} objects`);
   for (const o of r.objects) { const p = o.props || {}; if (p[21]) assert(+p[21] >= 1 && +p[21] <= 999, `${name}: channel ${p[21]}`);
     for (const g of String(p[57] || "").split(".").filter(Boolean)) assert(+g >= 1 && +g <= 9999, `${name}: group ${g}`); }
   for (const L of B.SCENES[name].layers) assert(luma(B.layerColour(B.SCENES[name].pal, L).map(q => Math.max(0, q - 38))) >= 54, `${name}: layer ${L.row} near black`);

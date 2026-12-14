@@ -486,7 +486,7 @@ function build() {
     if (n > 999) throw new Error("too many spider teleports for the spawn groups");
   }
   // you become the red avatar the moment the locks hold (on the ground, so it stands exactly where you are)
-  trig.push(o(1612, X_LOCK + 2, 600));   // (v24's options hide P1, key 162, hid his drawn player too in GD: dropped) alpha(X_LOCK + 2, G.av(0), 1, 0);
+  trig.push(o(1612, X_LOCK + 2, 600)); alpha(X_LOCK + 2, G.av(0), 1, 0);   // (v24's options hide P1, key 162: dropped; v24b had this alpha inside the comment, so no player showed in red)
   // clipping
   for (const c of clips) {
     const FADE = 0.3 * V1, vis = x => { const u = c.X + BACK - x + eOf(c.k, x); return u >= c.hw + FADE && u <= W - c.hw; };

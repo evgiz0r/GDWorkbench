@@ -23,11 +23,16 @@ function specOf(z) {
   const T = LS.tiles(z), w = z.map[0].length, h = z.map.length, flat = { T: [], w: 1, h };
   // the join in front as a level's join is (lib/scenejoin.js): the cube rides its ramp and meets the section's mode portal
   // in the join's gated last column (was: the portal before the join, so a ball rode a tall entry's ramp and died there)
-  const a = SJ.join(Object.assign({ mode: "cube" }, flat), { T, w, h, mode: z.mode }), b = SJ.join({ T, w, h }, flat), x0 = RUN + a.n;
+  // z.runFloor (tools/typebuild.js runOn, g158): the run-up on the floor the section before leaves on (as lib/planreplay.js level)
+  const RF = z.runFloor | 0, RR = z.runRoof != null && z.runRoof > RF + 2 && z.runRoof < h ? z.runRoof : null, rfT = []; for (let r = 0; r < RF; r++) rfT.push({ t: "#", c: 0, r });
+  if (RR != null) for (let r = RR; r < h; r++) rfT.push({ t: "#", c: 0, r });   // (z.runRoof: and under the roof it leaves under -- the level's join reads both edges)
+  const RM = z.runMode && PORTAL[z.runMode] ? z.runMode : "cube", a = SJ.join(Object.assign({ mode: RM }, flat, RF ? { T: rfT } : {}, RF || z.runMode ? { lowRise: true } : {}), { T, w, h, mode: z.mode }), b = SJ.join({ T, w, h }, flat), x0 = RUN + a.n;
   const objects = [];
   const put = (map, dc, offs) => { for (const [kind, c, r, ex] of withOffsets(sampleOf(map), offs)) objects.push(ex ? [kind, c + dc, r, ex] : [kind, c + dc, r]); };
   // the joins as text maps too, so sampleOf turns their tiles into the same objects
   const mapOf = (tiles, n) => { const g = Array.from({ length: h }, () => Array(n).fill(".")); for (const q of tiles) if (q.r < h && q.c >= 0 && q.c < n) g[h - 1 - q.r][q.c] = q.t; return g.map(l => l.join("")); };
+  if (RF || RR != null) { const run = []; for (let c = 0; c < RUN; c++) { for (let r = 0; r < Math.min(c, RF); r++) run.push({ t: "#", c, r }); if (c < RF) run.push({ t: "/", c, r: c }); if (RR != null && c >= 2) for (let r = RR; r < h; r++) run.push({ t: "#", c, r }); }   // (a 45-degree ramp up from the spawn, then the floor)
+    put(mapOf(run, RUN), 0); }
   put(mapOf(a.tiles, a.n), RUN); put(z.map, x0, z.offsets); put(mapOf(b.tiles, b.n), x0 + w);
   // join tiles that lie on the section itself (the wave's slide-safe D cells, lib/scenejoin.js): in its empty cells
   const on = [...a.tiles.filter(q => q.c >= a.n).map(q => ({ t: q.t, c: q.c - a.n, r: q.r })), ...b.tiles.filter(q => q.c < 0).map(q => ({ t: q.t, c: w + q.c, r: q.r }))]
@@ -35,6 +40,7 @@ function specOf(z) {
   if (on.length) put(mapOf(on, w).map(l => l.replace(/[^D]/g, ".")), x0);
   for (const q of require("../lib/planreplay.js").freeCells(z.free, x0)) objects.push(q);   // off-grid objects (tools/smoothfly.js)
   const end = x0 + w + b.n;
+  if (RM !== "cube") objects.unshift([PORTAL[RM], Math.min(RUN - 1, RF + 1), RF + 1]);   // (z.runMode: the run-up in the mode the section before leaves in)
   if (z.mode !== "cube") objects.unshift(a.portal ? [PORTAL[z.mode], RUN + a.portal.c, a.portal.r] : [PORTAL[z.mode], RUN - 3, 1]);
   return { spec: { name: "GDLM layout check " + z.key, desc: "Layout check", objects, speed: z.speedName || "1x", endCol: end + 12, structures: false, outro: false, signature: false, channels: z.colours },
     x0, x1: x0 + w, end };
@@ -54,13 +60,15 @@ function check(z) {
   // route: no solve and no natural plan (28 of a ship section's 30 s), only the measures below on it. Else a full check.
   const w = GD.makeWorld(level.objects, level.header), out = { key: z.key, name: z.name, mode: z.mode, cols: z.map[0].length, ms: Date.now() - t0 };
   let r = null, kept = false;
-  if (Array.isArray(z.baseEvents) && z.baseEvents.length) try { const q = GD.run(w, z.baseEvents).path; if (q.length && q[q.length - 1].done) { r = { ok: true, events: z.baseEvents }; kept = true; out.incremental = true; } } catch (e) {}
+  if (Array.isArray(z.baseEvents) && z.baseEvents.length) try { const q = GD.run(w, z.baseEvents).path; if (q.length && q[q.length - 1].done && !(GD.skipCheck && GD.skipCheck(w, q, z.baseEvents))) { r = { ok: true, events: z.baseEvents }; kept = true; out.incremental = true; } } catch (e) {}
   // THE PLAN IS THE ROUTE (Evgeni 2026-11-30 on 35 s a ship candidate, 18 s a wave: "they are not made from clicks and holds
   // but from patterns and solving?"): a generated piece carries its planned presses (presses first, human-like by
   // construction); when they clear the section as they are, they are its route -- no solve, no natural plan, only the measures
   // below on them. A plan that dies is solved as before. z.planRoute === false / GDLM_LC_PLAN=0: always solve.
   if (!r && (z.presses || z.ticks) && z.planRoute !== false && process.env.GDLM_LC_PLAN !== "0") try { const pe = planEvents(z, w, S);
-    const q = GD.run(w, pe).path; if (q.length && q[q.length - 1].done && !q[q.length - 1].dead) { r = { ok: true, events: pe }; kept = true; out.planned = true; } } catch (e) {}
+    const q = GD.run(w, pe).path; if (q.length && q[q.length - 1].done && !q[q.length - 1].dead && !(GD.skipCheck && GD.skipCheck(w, q, pe))) { r = { ok: true, events: pe }; kept = true; out.planned = true; } } catch (e) {}
+  // (and never when it skips a portal of its own: RainbowRoad v15's s1 ship plan flew over its normal-size portal, the piece
+  // "cleared" mini, and the level stayed mini to the wave four sections on -- g158; GD.skipCheck, as make.js's solve)
   // z.deadline (ms since epoch): the sweep stops there and says so (r.timeout); sectiongen's orb skip test gives each solve a few s
   if (!r) r = GD.solveAny(w, { coarse: process.env.GDLM_LC_FULL !== "1", deadline: z.deadline || undefined });
   if (!r.ok && r.timeout) return Object.assign(out, { ok: false, timeout: true, why: "timeout" });
@@ -77,7 +85,10 @@ function check(z) {
   let ev = r.events; if (!kept && !z.noNatural) try { const n = require("../lib/natural.js").naturalPlan(w, r, level.objects); if (n && n.path[n.path.length - 1].done) ev = n.events; } catch (e) {}
   // the section alone as a level with its route (tools/progress.js: the level page plays each section the moment it exists)
   try { out.levelStr = GD.serializeLevel(level); out.events = ev.map(e => ({ tick: e.tick, type: e.type })); out.x0 = S.x0; } catch (e) {}
-  const p = GD.run(w, ev).path, colOf = t => (p[Math.min(t, p.length - 1)] || {}).x / 30 - S.x0, inSec = t => { const c = colOf(t); return c >= -1 && c <= S.x1 - S.x0 + 1; };
+  const p = GD.run(w, ev).path, colOf = t => (p[Math.min(t, p.length - 1)] || {}).x / 30 - S.x0, inSec = t => { const c = colOf(t); return c >= (z.runFloor || z.runMode ? -(S.x0 - RUN) : -1) && c <= S.x1 - S.x0 + 1; };
+  // (a piece checked from the real join in front -- z.runFloor / runMode, tools/typebuild.js runOn, g158 -- keeps the presses it
+  // made in that join: the level has the same join, and a low exit's flyer rises there; without them the seed plan had none
+  // and the join check's search flew the rise its own way, 2-3 rows off the piece's plan -- RainbowRoad v15 s5)
   const presses = ev.filter(e => e.type === "press" && inSec(e.tick)).length;
   // lazy slides (tools/slides.js): holding or letting go from a point of the route skips 3+ of its presses
   try { out.slides = require("./slides.js").slides(GD, w, ev, p, { paths: true }).filter(q => inSec(Math.round(q.t0 * 240)));
