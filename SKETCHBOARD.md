@@ -178,3 +178,26 @@ Test `node tests/sketchink.js` (his prison opening, tests/fixtures/sketch_ink_pr
 hazard taken out, the UFO flies his whole trail through the doors, reaches his ship portal). Open: the rest of his sketch
 (ship corridor, the fall, the 4 code gates); filling what he left undrawn round the path (deco + structure in his theme);
 the y frame: lib/sketch.js is y UP (the board draws `H/2 - (y - cy)*scale`), tools/prisonv4.js reads y down.
+
+## A whole level drawn 1:1 (Evgeni 2026-12-14, the RGB dream sketch)
+
+His words: "i sketchet the whole RGB layout. with the path. to keep the slop minimal, i used no saws. all are floating
+structures, 1 block gaps. only spikes". Drawn on the board at 1:1 (board x = GD units, y up), white boxes, V / Λ spikes,
+one cyan path, stamps for portals / orbs / gravity. Read and fitted by shared pieces, not by the RGB dream's own code:
+
+- `lib/sketchink.js` `readLayout(sketch, {white, close, bridge})`: his WHITE strokes only (every channel >= 235). A stroke
+  whose extreme point is mid-stroke and far from its ends' mean is a spike (V = down, Λ = up), spread over round(w/40)
+  columns and set on the nearest box edge; a small loop round an orb stamp is the orb's ring (skipped); everything else is
+  rasterised (5 units, dots of 8), stroke ends bridged to the nearest end within 45 (his boxes are not always closed), the
+  outside flooded, and each closed shape cut into 30-unit columns (rows from the shape's centre, so a box drawn 2.6 rows
+  tall is 2 or 3 rows by where it sits). Lines that close nothing are reported ("open line at x ..."). ~0.1 s for 727 blocks.
+- `lib/pathroute.js` `follow(GD, world, path)`: a beam over hold / let go per 60 fps frame that stays alive and closest to his
+  drawn path (any mode: cube, ball, spider, gravity, orbs); `lineOf(path)` reads his back-and-forth strokes as y(x).
+- `tools/sketchlevel.js build(sketch)`: lift to 2 rows clear of GD's ground, a hidden spike pit over GD's ground (a missed
+  jump dies instead of running on the hidden ground), the spawn group (kA36 + 3802) on his first box, a 12-block runway
+  after his last box. Where no input gets on, the box (or orb) near it is moved a row / a block at a time, the smallest move
+  that lets the run go furthest kept and reported: his heights are a sketch (an orb drawn where the jump should go, a box a
+  row higher than a jump reaches). His RGB sketch: 5 such moves, 90 presses, ~4 min.
+- `tools/sketchlayout.js <sketch.json> --out sheet.png`: the reading drawn over his ink in strips (blocks white, spikes red,
+  path cyan), to check by eye.
+- Test `node tests/sketchlevel.js`. Used by tools/rgbdream.js v29 (RECURSION.md "v29").

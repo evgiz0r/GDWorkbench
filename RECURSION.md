@@ -649,3 +649,21 @@ viewer (tools/wbshot.js) at 2.5 / 12.8 / 36 / 47 s. Not in GD yet.
 and portals as a sketch (lib/sketch.js format); written to the sketch board's db `sketches/rgbdream_v28`, named
 "RGB dream beats + transitions". His rule: only beats and transitions, no level, so he can draw on it. Without the flag
 it also draws the level (blocks, spikes, path, presses).
+
+### v29 (Evgeni 2026-12-14: "ok i sketchet the whole RGB layout. with the path. to keep the slop minimal, i used no saws. all are floating structures, 1 block gaps. only spikes")
+
+The gameplay is HIS drawing now (sketch board doc `sketches/rgbdream_v28`, copied to `specs/rgbdream_v29.sketch.json`),
+read 1:1 by the shared sketch tools (SKETCHBOARD.md "A whole level drawn 1:1"): `tools/rgbdream.js` `gameplaySketch()`
+calls `tools/sketchlevel.js build` (cached in local/rgbdream/sketchfit_<hash>.json, ~4 min cold). `--gen` = the old
+generated gameplay (v15-v28).
+- Fit: lifted 2 rows, hidden spike pit over GD's ground, spawn group on his first box, a 12-block run-in (the frame locks
+  at x 330; the song starts 1.16 s earlier, kA13 13.84, so his board x 0 is still song 15 s), a 12-block runway after his
+  last box. The route follows his path under the level's zoom 0.6 (it sets the ball band). Moved where no jump reached:
+  box 58-71 up 1, box 74-109 up 1, box 632-639 down 1. 90 presses, 75 s.
+- Worlds switch at his mode portals: red -> green at the first ball portal, green -> blue at the first spider portal, blue ->
+  green at the first cube portal after it, green -> red at the last cube portal (a press before the portal = the jump).
+- No ground: no ground bands drawn (red or in the windows), ground colours = sky, backdrop rows without ground strips, no
+  ground props (sceneOf). The camera's start (CAMB) follows lib/camera.js for a high start: UNCHECKED in GD with a spawn
+  group at zoom 0.6 (if GD starts the camera at rest, the picture sits ~110 lower).
+- Open: under the backdrop's tree line the red sky is plain (may still read as a floor); the first second shows the frame
+  off its place (as before: locks at x 330); not played in GD.

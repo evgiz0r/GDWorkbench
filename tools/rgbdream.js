@@ -29,12 +29,17 @@ const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, "..");
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
 const OUT = path.resolve(ROOT, arg("out", "levels/lab/gdlm_rgb_dream.gdlvl")), NAME = "GDLM RGB dream";
-const SONG = +arg("song", 644761), BPM = 156.016, OFFSET = +arg("songstart", 15), BEAT0 = 0.2129 - OFFSET;   // v18: the level starts OFFSET s into the song (GD kA13); BEAT0 in level time          // Ichor (Xtrullor, CC BY-SA): viewer/song_grids.js
+// v29: his sketch starts 12 blocks in (a run-in on his first box while the frame locks at x 330), so the song starts that much
+// earlier and his board x 0 still lands on song 15 s
+const LEAD_U = a.includes("--gen") ? 0 : 360;
+const SONG = +arg("song", 644761), BPM = 156.016, OFFSET = +arg("songstart", +(15 - LEAD_U / 311.58).toFixed(4)), BEAT0 = 0.2129 - OFFSET;   // v18: the level starts OFFSET s into the song (GD kA13); BEAT0 in level time          // Ichor (Xtrullor, CC BY-SA): viewer/song_grids.js
 const ORB_TRIES = +arg("orbtries", 6), SEED = +arg("seed", 1), TIER = arg("tier", "normal");
 const S = +arg("s", 0.68), Z = +arg("zoom", 0.6), D = 2;
 const OPEN_S = +arg("open", 1.1), FADE_S = +arg("fade", 0.5), SLIDE_S = +arg("slide", 3.0);
 const V1 = 311.58, TPS = 240, PER = 60 / BPM;
-const W = 569 / Z, H = 320 / Z, GDB = 0.36 * W, BACK = 0.25 * W, CAMB0 = -90, GY = 0, CAMB = GY + CAMB0;
+const W = 569 / Z, H = 320 / Z, GDB = 0.36 * W, BACK = 0.25 * W, CAMB0 = -90;
+// GY = the floor the run starts on (v15-v28: GD's ground, 0; v29: his first box, spawned at height), CAMB the camera's bottom
+let GY = 0, CAMB = GY + CAMB0, SKETCHED = false;
 const PY = 0.25 * H / (1 - S), PR = 0.66 * W;
 const X_LOCK = 330, X0 = -2;
 const o = (id, x, y, props = {}) => ({ id, x, y, rot: +(props[6] || 0), flipX: props[4] === "1", flipY: props[5] === "1", props: Object.assign({ 1: String(id), 2: String(+x.toFixed(2)), 3: String(+y.toFixed(2)) }, props) });
@@ -171,6 +176,43 @@ function gameplay() {
   return { C: Cb, events: ev, fixes, leaps, worldAt, secs: Cb.secs.map((sc, i) => Object.assign({}, sc, { world: world[i], type: i ? (PLAN[i - 1] || [])[0] : "walk" })) };
 }
 
+// v29 (Evgeni 2026-12-14: "ok i sketchet the whole RGB layout. with the path. to keep the slop minimal, i used no saws. all are
+// floating structures, 1 block gaps. only spikes"): the gameplay is HIS drawing (specs/rgbdream_v29.sketch.json, the sketch
+// board doc sketches/rgbdream_v28 as he left it), read 1:1 by tools/sketchlevel.js (lib/sketchink.js readLayout: boxes ->
+// blocks, his V / Λ -> spikes; lib/pathroute.js: the route that follows his path), floating over a hidden spike pit, the
+// player spawned on his first box (spawn group: no ground, no ramp). The worlds switch at his mode portals, straight in (his
+// "just straight jump into portal and gameplay"): IN at the first ball portal (red -> green) and the first spider portal
+// (green -> blue), OUT at the first cube portal after the spider (blue -> green) and the last cube portal (green -> red).
+// --gen = the old generated gameplay (v15-v28)
+const SKETCH = path.resolve(ROOT, arg("sketch", "specs/rgbdream_v29.sketch.json")), SPAWN_G = 60;
+function gameplaySketch() {
+  const crypto = require("crypto"), src = ["tools/sketchlevel.js", "lib/sketchink.js", "lib/pathroute.js", "lib/physics.js", "lib/sketch.js"].map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("|");
+  const sk = JSON.parse(fs.readFileSync(SKETCH, "utf8")), hash = crypto.createHash("sha1").update(JSON.stringify(sk) + src + "|Z" + Z).digest("hex").slice(0, 12);
+  const cf = path.join(ROOT, "local/rgbdream", `sketchfit_${hash}.json`); fs.mkdirSync(path.dirname(cf), { recursive: true });
+  let F = fs.existsSync(cf) && !a.includes("--fresh") ? JSON.parse(fs.readFileSync(cf, "utf8")) : null;
+  if (!F) { const t = Date.now(); const r = require("./sketchlevel.js").build(sk, { GD, beam: +arg("beam", 120), lead: LEAD_U, extra: [o(1913, X0, 900, { 371: r2(Z), 10: "0" })], log: s => console.log("  sketch: " + s) });
+    F = { objects: r.objects, header: r.header, events: r.route.events, ok: r.route.ok, dieX: r.route.dieX, changes: r.changes, secs: (Date.now() - t) / 1000 };
+    fs.writeFileSync(cf, JSON.stringify(F)); console.log(`  sketch fitted in ${F.secs.toFixed(0)} s: ${F.changes.length} changes`); }
+  if (!F.ok) throw new Error(`his sketch does not clear yet: the route stops at x ${Math.round(F.dieX)} (block ${(F.dieX / 30).toFixed(1)})`);
+  for (const c of F.changes) console.log("  sketch: " + c.text);
+  const objects = F.objects.map(q => Object.assign({}, q, { props: Object.assign({}, q.props), pit: q.id === 8 && q.y === 15 && String((q.props || {})[57]) === "61", spawn: q.id === 3802 }));
+  // the world switches: the mode portals his route takes, in order
+  const wr = GD.run(GD.makeWorld(objects.concat([o(1913, X0, 900, { 371: r2(Z), 10: "0" })]), F.header), F.events), modeAt = [];
+  for (let i = 1; i < wr.path.length; i++) if (wr.path[i].mode !== wr.path[i - 1].mode) modeAt.push({ x: wr.path[i].x, mode: wr.path[i].mode });
+  const portalNear = x => objects.filter(q => [12, 47, 1331, 13, 111, 660, 745].includes(q.id) && Math.abs(q.x - x) < 45).sort((p, q) => Math.abs(p.x - x) - Math.abs(q.x - x))[0];
+  const iSp = modeAt.findIndex(m => m.mode === "spider"), iBall = modeAt.findIndex(m => m.mode === "ball");
+  const iOut1 = modeAt.findIndex((m, i) => i > iSp && m.mode === "cube"), iOut2 = modeAt.map(m => m.mode).lastIndexOf("cube");
+  if ([iSp, iBall, iOut1, iOut2].some(i => i < 0) || !(iBall < iSp && iSp < iOut1 && iOut1 < iOut2)) throw new Error("his portals do not give ball -> spider -> cube -> cube in order: " + modeAt.map(m => m.mode + "@" + Math.round(m.x)).join(" "));
+  const leaps = [[iBall, 0, 1], [iSp, 1, 2], [iOut1, 2, 1], [iOut2, 1, 0]].map(([i, from, to]) => { const p = portalNear(modeAt[i].x), px = p ? p.x : modeAt[i].x;
+    return { i, from, to, xs: px - 15, x0: px - 15, portal: px }; });
+  const worldAt = x => { let k = 0; for (const L of leaps) if (x >= L.xs + 60) k = L.to; return k; };
+  const xEnd = Math.ceil(Math.max(...objects.filter(q => q.id === 1).map(q => q.x)) / 30) + 4;
+  const secs = []; { let x = 0, k = 0, n = 0; for (const m of modeAt) { secs.push({ id: "s" + n++, type: "sketch", world: worldAt(x + 1), mode: secs.length ? secs[secs.length - 1].modeNext : "cube", x0: Math.round(x / 30), x1: Math.round(m.x / 30), modeNext: m.mode }); x = m.x; k++; }
+    secs.push({ id: "s" + n, type: "sketch", world: worldAt(x + 1), mode: modeAt.length ? modeAt[modeAt.length - 1].mode : "cube", x0: Math.round(x / 30), x1: xEnd }); void k; }
+  secs.forEach((sc, i) => { if (i === 0) sc.mode = "cube"; });
+  return { C: { objects, header: F.header, xEnd, secs }, events: F.events, fixes: F.changes.length, leaps, worldAt, secs, sketch: true };
+}
+
 // ---------------------------------------------------------------- scenery, clouds
 // each world's own scenery, behind its play: red crystal spires, green trees on hills, blue towers under stars. Parts
 // [id, dx, dy, sc, props] about (x, ground)
@@ -228,11 +270,18 @@ function puffs(u0, v0, u1, v1, R) {
 
 // ---------------------------------------------------------------- the level
 function build() {
-  const GP = gameplay(), C = GP.C, ev = GP.events, wr = GD.run(GD.makeWorld(C.objects, C.header), ev), pth = wr.path;
+  const GP = a.includes("--gen") ? gameplay() : gameplaySketch(), C = GP.C, ev = GP.events, wr = GD.run(GD.makeWorld(GP.sketch ? C.objects.concat([o(1913, X0, 900, { 371: r2(Z), 10: "0" })]) : C.objects, C.header), ev), pth = wr.path;   // v29: run under the level's zoom (it sets the ball band)
   const xAt = t => pth[Math.min(t, pth.length - 1)].x, presses = ev.filter(e => e.type === "press").map(e => e.tick);
   const LEN = C.xEnd * 30, END = pth.length / TPS;
+  SKETCHED = !!GP.sketch; GY = Math.round(pth[0].y - 15);   // v29: everything drawn round the floor he starts on
+  // the camera's bottom when the locks fire: GD's ground modes follow the cube 205 under it, never under the ground's rest view
+  // (lib/camera.js want: -90 for a run on the ground; his first box is high, so the camera starts higher). UNCHECKED in GD at
+  // zoom 0.6 with a spawn group: if GD starts it at rest, the whole picture sits (start y - 115) lower on screen
+  CAMB = SKETCHED ? Math.max(0, pth[0].y - 205 - CAMB0) + CAMB0 : GY + CAMB0;
   const y0 = pth.find(p => p.x >= X_LOCK - 40).y, y1 = pth.find(p => p.x >= X_LOCK + 40).y;
-  if (Math.abs(y0 - (GY + 15)) > 0.5 || Math.abs(y1 - (GY + 15)) > 0.5) throw new Error(`the run is not on the ground round the locks (x ${X_LOCK}): ${y0}, ${y1}`);
+  if (Math.abs(y0 - (GY + 15)) > 0.5 || Math.abs(y1 - (GY + 15)) > 0.5) {
+    const msg = `the run is not on its start floor (y ${GY + 15}) round the locks (x ${X_LOCK}): ${y0}, ${y1}`;
+    if (!SKETCHED) throw new Error(msg); console.log("  !! " + msg); }
   // the leaps: YOUR press before the two spikes, where you land
   const LP = GP.leaps.map(L => { const tp = presses.filter(t => pth[t].x < L.xs - 15).pop(); let tl = tp + 2; while (pth[tl] && !pth[tl].grounded) tl++;
     return Object.assign({}, L, { tp, tl, xp: pth[tp].x, xl: pth[tl].x, h: t => pth[Math.min(t, pth.length - 1)].y - (pth[tp].y) }); });
@@ -245,7 +294,7 @@ function build() {
   const camL0 = X_LOCK - BACK, wx = u => camL0 + u, wy = v => CAMB + v, lg = k => (k ? "." + G.layer(k) : "");
   const objs = [], trig = [], HDR = {};
   // the real run: collision only, hidden
-  for (const q of C.objects) objs.push(o(q.id, q.x, q.y, Object.assign({}, q.props, { 21: String(CH.real), 57: String(G.real), 507: "1", 116: "1" }, q.rot ? { 6: r2(q.rot) } : {}, q.flipX ? { 4: "1" } : {}, q.flipY ? { 5: "1" } : {})));
+  for (const q of C.objects) objs.push(o(q.id, q.x, q.y, Object.assign({}, q.props, { 21: String(CH.real), 57: (q.spawn ? q.props[57] + "." : "") + G.real, 507: "1", 116: "1" }, q.rot ? { 6: r2(q.rot) } : {}, q.flipX ? { 4: "1" } : {}, q.flipY ? { 5: "1" } : {})));
   // GD culls by an object's centre: every bar in pieces at most BARW wide
   let BARW = 60;
   const bar1 = (x0, y0_, x1, y1_, ch, groups, z, layer) => o(211, (x0 + x1) / 2, (y0_ + y1_) / 2, Object.assign({ 128: r2((x1 - x0) / 30), 129: r2((y1_ - y0_) / 30), 21: String(ch), 24: layer, 25: String(z) }, groups ? { 57: groups } : {}));
@@ -254,7 +303,7 @@ function build() {
   // the red world's sky and ground: screen-fixed (frame), in its own channels (it freezes and washes like the others)
   { const SKW = 100, SKH = 200, x0 = camL0 - 2 * W, x1 = camL0 + 3 * W, ya = CAMB - H, yb = CAMB + 3 * H, ny = Math.ceil((yb - ya) / SKH), hh = (yb - ya) / ny;
     BARW = SKW; for (let j = 0; j < ny; j++) objs.push(...bar(x0, ya + j * hh - (j ? 1 : 0), x1, ya + (j + 1) * hh, CH.plate(0), String(G.frame), -100, "-5")); BARW = 60;
-    objs.push(...bar(x0, ya, x1, GY, CH.gnd(0), String(G.frame), -90, "-5")); }
+    if (!SKETCHED) objs.push(...bar(x0, ya, x1, GY, CH.gnd(0), String(G.frame), -90, "-5")); }   // v29: no ground band (his "no ground")
   // windows 1..D: plate, ground band, clouds in three tones
   const RP = rng(SEED + 3), PF = puffs(0, 0, W, H, RP), PF0 = puffs(14, 12, W - 14, H - 12, rng(SEED + 4));   // PF0: red's, a little in from the screen's edge
   // v28 (his: "make the external, the first red also with the clouds on the perimeter"): world 0 gets the same puff border
@@ -262,7 +311,7 @@ function build() {
   for (let k = 0; k <= D; k++) {
     const s = Math.pow(S, k), [x0, yA] = mapK(k, 0, 0), [x1, yB] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = k ? G.frame + lg(k) + "." + G.win(k) : String(G.frame);
     if (k) objs.push(...bar(wx(x0), wy(yA), wx(x1), wy(yB), CH.plate(k), gs, 20 * k + 1));
-    if (k) objs.push(...bar(wx(x0), wy(yA), wx(x1), wy(gy1), CH.gnd(k), gs, 20 * k + 4));
+    if (k && !SKETCHED) objs.push(...bar(wx(x0), wy(yA), wx(x1), wy(gy1), CH.gnd(k), gs, 20 * k + 4));
     for (const [u, v, sc] of (k ? PF : PF0)) { const [p, q] = mapK(k, u, v), r = 25 * sc * s;
       objs.push(o(497, wx(p) + 0.08 * r, wy(q) - 0.22 * r, { 32: r2(sc * s * 1.06), 21: String(CH.cs(k)), 57: gs, 24: "-2", 25: String(20 * k + 16) }));   // shade under
       objs.push(o(497, wx(p), wy(q), { 32: r2(sc * s), 21: String(CH.cb(k)), 57: gs, 24: "-2", 25: String(20 * k + 17) }));                                 // body
@@ -295,11 +344,11 @@ function build() {
       [L_("clouds", 0.65, 260, { size: 100, gap: 2.5 }), L_("mountains", 0.93, 50, { h: 170, snow: false }), L_("city", 0.82, 40, { size: 210, winShare: 0.14, open: 0.02 }),
        L_("city", 0.58, 30, { size: 175, winShare: 0.26, open: 0.05 }), L_("city", 0.32, 10, { size: 160, winShare: 0.38, open: 0.12 })]];
     // v22b (his: "those bland single color poles ... way lower quality than the rest"): no poplars, round trees only
-    const PLANS = SCN.map(Ls => Ls.map(L => [L.row, 0.08 + 0.55 * Math.pow(1 - L.d, 0.8), Object.assign({}, L.o), Math.max(0, L.base - 20)]));
+    const PLANS = SCN.map(Ls => Ls.map(L => [L.row, 0.08 + 0.55 * Math.pow(1 - L.d, 0.8), Object.assign({}, L.o, SKETCHED ? { ground: false } : {}), Math.max(0, L.base - 20)]));   // v29: no ground strips under the rows (his "no ground")
     const SUN = [{ r: 46, at: 0.72 }, { r: 36, at: 0.74 }, { r: 32, at: 0.76 }];
     const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
     for (let k = 0; k <= D; k++) {
-      const w = WORLD[k], s = Math.pow(S, k), gnd = GY - CAMB, [rx0, ry0, rx1, ry1] = k ? (() => { const [a0, b0] = mapK(k, 0, 0), [a1, b1] = mapK(k, W, H); return [wx(a0), wy(b0), wx(a1), wy(b1)]; })() : [wx(-60), GY, wx(W + 60), wy(H)];
+      const w = WORLD[k], s = Math.pow(S, k), gnd = GY - CAMB, [rx0, ry0, rx1, ry1] = k ? (() => { const [a0, b0] = mapK(k, 0, 0), [a1, b1] = mapK(k, W, H); return [wx(a0), wy(b0), wx(a1), wy(b1)]; })() : [wx(-60), SKETCHED ? wy(0) : GY, wx(W + 60), wy(H)];
       const lit = CH.bd(k, 14), glow = CH.bd(k, 15); BD[lit] = mix(w.sky, w.hi, 0.45); BD[glow] = mix(w.sky, w.ch, 0.5);
       // v23 (his: "the point of the deco is that its moving in the dreams well, its just static now"): each row of a world's
       // scenery drifts gently to and fro, the near rows more than the far ones (parallax), the clouds most; it stops while
@@ -360,7 +409,7 @@ function build() {
   }
   // the avatars: cube (icon 1), ball (a disc with a bar across, so it reads rolling), spider (a flat body on four legs)
   const SPOT = [], avPos = [];
-  for (let k = 0; k <= D; k++) { const [u, v] = mapK(k, BACK, 15 - CAMB), s = Math.pow(S, 0.7 * k), g = G.av(k) + lg(k), X = wx(u), Y = wy(v); SPOT[k] = [X, Y]; avPos[k] = [X, Y];   // v21 (his: the inner dreams "hard to see ... the gamemode"): the avatar a little bigger than its world (s^0.7k)
+  for (let k = 0; k <= D; k++) { const [u, v] = mapK(k, BACK, GY + 15 - CAMB), s = Math.pow(S, 0.7 * k), g = G.av(k) + lg(k), X = wx(u), Y = wy(v); SPOT[k] = [X, Y]; avPos[k] = [X, Y];   // v21 (his: the inner dreams "hard to see ... the gamemode"): the avatar a little bigger than its world (s^0.7k)
     const put = (m, id, dx, dy, p) => objs.push(o(id, X + dx * s, Y + dy * s, Object.assign({ 57: g + "." + G.avm(k, m), 24: "5" }, p)));
     const zz = n => String(40 * k + 8 + n);
     for (const [sc, ch, z] of [[1, CH.avO(k), 0], [0.82, CH.av(k), 1], [0.5, CH.avO(k), 2], [0.36, CH.avI(k), 3]]) put(0, 211, 0, 0, { 32: r2(s * sc), 21: String(ch), 25: zz(z) });
@@ -390,6 +439,7 @@ function build() {
   const shown = [];   // {k, X, y, parts: [[id, dx, dy, sc, props]], hw, used}
   const leapSpike = q => { const L = GP.leaps.findIndex(L => q.id === 8 && Math.abs(q.x - L.xs - 15) < 2 || q.id === 8 && Math.abs(q.x - L.xs - 45) < 2); return L; };
   for (const q of C.objects) {
+    if (q.pit || q.spawn) continue;   // v29: the hidden spike pit over GD's ground and the spawn marker are machinery
     const k = GP.worldAt(q.x), X = q.x - off(k, q.x), c = Math.round((q.x - 15) / 30), r = Math.round((q.y - 15) / 30), parts = [];
     const extra = Object.assign({}, q.rot ? { 6: r2(q.rot) } : {}, q.flipX ? { 4: "1" } : {}, q.flipY ? { 5: "1" } : {});
     if (q.id === 1) { parts.push([211, 0, 0, 1, { 21: String(CH.fill(k)), 25: String(k ? 20 * k + 6 : -10) }]);
@@ -441,11 +491,11 @@ function build() {
     for (const [u, v, r] of P) parts.push([497, u + 2, v - 3, r * 1.08, { 21: String(CH.cloud(i, 2)), 25: String(z) }]);
     for (const [u, v, r] of P) parts.push([497, u, v, r, { 21: String(CH.cloud(i, 0)), 25: String(z + 1) }]);
     for (const [u, v, r] of P.slice(0, 5)) parts.push([497, u - 0.2 * 25 * r, v + 0.24 * 25 * r, r * 0.5, { 21: String(CH.cloud(i, 1)), 25: String(z + 2) }]);
-    const x = L.xs - 45; shown.push({ k: L.from, X: x - off(L.from, x), y: GY + (up ? 60 : 72), parts, hw: 40, used: i < D ? i : -1 }); });
+    const x = L.xs - 45; shown.push({ k: L.from, X: x - off(L.from, x), y: (SKETCHED ? pth[L.tp].y - 15 : GY) + (up ? 60 : 72), parts, hw: 40, used: i < D ? i : -1 }); });
   // scenery over each world's own stretches (real x), placed like its play
   const RS = rng(SEED + 11), spans = [];
   { let k = 0, x = 0; for (const L of GP.leaps) { spans.push([k, x, L.xs + 60]); x = L.xs + 60; k = L.to; } spans.push([k, x, LEN]); }
-  for (const [k, xa, xb] of spans) for (const sc of sceneOf(k, xa, xb, RS))
+  if (!SKETCHED) for (const [k, xa, xb] of spans) for (const sc of sceneOf(k, xa, xb, RS))   // ground props: none over his floating structures
     shown.push({ k, X: sc.x - off(k, sc.x), y: GY, hw: sc.hw, parts: sc.parts.map(([id, dx, dy, z, p]) => [id, dx, dy, z, Object.assign({ 21: String(CH.dec(k)), 25: String(k ? 20 * k + 5 : -12) }, p)]) });
   // v24: each world's nearest scenery row along its own stretches of play, scrolling with the play (the far rows, the sun and
   // the clouds stay put behind it: depth). Placed like the play: real x, the same clip groups at the window's edges.
@@ -515,7 +565,7 @@ function build() {
   const layers = (x, d, open, secs) => {
     for (let j = 0; j <= D; j++) {
       if (j <= open) { const n = j < d ? d - j : 0; for (const ch of ch3(j)) colTo(x, ch, frost(j, ch, wash(colOf(j, ch), n), n), secs);
-        if (j === 0) { colTo(x, 1000, wash(WORLD[0].sky, n), secs); colTo(x, 1001, wash(WORLD[0].gnd, n), secs); colTo(x, 1009, wash(WORLD[0].gnd, n), secs); } }
+        if (j === 0) { colTo(x, 1000, wash(WORLD[0].sky, n), secs); colTo(x, 1001, wash(SKETCHED ? WORLD[0].sky : WORLD[0].gnd, n), secs); colTo(x, 1009, wash(SKETCHED ? WORLD[0].sky : WORLD[0].gnd, n), secs); } }
       else { const bk = wash(WORLD[open].sky, open < d ? d - open : 0); for (const ch of ch3(j)) colTo(x, ch, bk, secs); }
       if (j >= 1 && j > open) alpha(x + (secs ? secs * V1 + 2 : 0), G.win(j), 0, secs ? 0.5 : 0);   // v24b: the frame fades, no snap
     }
@@ -655,6 +705,8 @@ function build() {
   const level = { header: require("./scenekit.js").channels(src.level.header, HDR), objects: objs };
   GD.setField(src.rec, "k2", "s", NAME); GD.setField(src.rec, "k45", "i", String(SONG));
   if (OFFSET) level.header = /(^|,)kA13,/.test(level.header) ? level.header.replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + OFFSET) : level.header + ",kA13," + OFFSET;
+  // v29: the player spawns on his first box (GD's spawn group: header kA36 + the 3802 marker in that group), no ramp, no ground
+  if (SKETCHED) level.header = level.header.replace(/(^|,)kA36,[^,]*/, "") + ",kA36," + SPAWN_G;
   writeGdlvl(OUT, src.rec, level);
   return { level, GP, LP, trig: trig.length, END, events: ev, clips: clips.length };
 }
