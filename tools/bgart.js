@@ -998,7 +998,9 @@ function tiles(a, b, max = MAXW) { a = Math.floor(a); b = Math.ceil(b); const ou
 // Returns { objects, channels: {ch: {rgb, blend?, opacity?}}, sky: rgb, groups, count }.
 const FADE_A = 0.4;   // s: one phase of a scene switch (sky / scenery)
 function scene(name, x0, x1, o = {}) {
-  const S = typeof name === "string" ? SCENES[name] : name; if (!S) throw new Error("bgart: no scene " + name);
+  const S0 = typeof name === "string" ? SCENES[name] : name; if (!S0) throw new Error("bgart: no scene " + name);
+  // o.skip: rows left out (["under"] where a level's own floor rows cover the scene's foot; tools/structdeco.js bgart)
+  const S = o.skip && o.skip.length ? Object.assign({}, S0, { layers: S0.layers.filter(l => !o.skip.includes(l.row)) }) : S0;
   const R = rng(o.seed ?? 7), ch0 = o.ch0 ?? 520, g0 = o.g0 ?? 6100, W = o.screen ?? 820, dy = o.y ?? LIFT;
   // ONE light per scene: S.light ("left" / "right"), else the side of the screen its sun / moon stands on
   const orbL = S.layers.find(l => l.row === "orb"), lightAt = orbL && orbL.o && orbL.o.at != null ? orbL.o.at : 200;

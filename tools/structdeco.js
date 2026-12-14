@@ -54,7 +54,7 @@ function normalise(opts, spec = {}) {
   const top = look(opts);
   const base = Object.assign({ design: "layered", pal: themeName === "ice" ? "ice" : "fire", effects: [] }, top);
   const secs = (opts.sections && opts.sections.length ? opts.sections : [{ from: 0 }]).map(s => Object.assign({}, base, look(s), { from: s.from || 0 })).sort((a, b) => a.from - b.from);
-  return { secs, holders: opts.holders === undefined ? (top.holders || "chain") : opts.holders, interior: opts.interior !== false, lights: opts.lights, ch0: opts.ch0, hazCh0: opts.hazCh0, bgCh0: opts.bgCh0, maxLooks: opts.maxLooks, backdrops: opts.backdrops !== false, sky: opts.sky || {}, floor: opts.floor === undefined ? 4 : opts.floor === false ? 0 : opts.floor,   /* NO GROUND by default (Evgeni 2026-12-14, g165): GD's ground hidden, our own floor rows */ skies: opts.skies !== false && !spec.theme, separation: opts.separation };
+  return { secs, holders: opts.holders === undefined ? (top.holders || "chain") : opts.holders, interior: opts.interior !== false, lights: opts.lights, ch0: opts.ch0, hazCh0: opts.hazCh0, bgCh0: opts.bgCh0, maxLooks: opts.maxLooks, backdrops: opts.backdrops !== false, sky: opts.sky || {}, floor: opts.floor === undefined ? 4 : opts.floor === false ? 0 : opts.floor,   /* NO GROUND by default (Evgeni 2026-12-14, g165): GD's ground hidden, our own floor rows */ skies: opts.skies !== false && !spec.theme, separation: opts.separation, bgart: opts.bgart };
 }
 
 // DETAIL LEVELS AND AN OBJECT BUDGET (Evgeni 2026-12-09: GDLM 111, the 3-minute tower, came out at 87.9k objects; GD marks a
@@ -158,6 +158,14 @@ function passAt(level, events, opts, spec, lod) {
   if (nFloor) { const xs = playXs(level), xa = Math.floor((Math.min(0, ...xs) - 600) / 30), xb = Math.ceil((Math.max(...xs) + 600) / 30)   /* as far as the sky (a screen past the last gameplay); further would lengthen the level: GD ends it after its last object */;
     for (let c = xa; c <= xb; c++) for (let r = 1; r <= nFloor; r++) floorB.push({ id: 1, x: c * 30 + 15, y: 15 - r * 30, floor: true }); }
   const secOf = x => { let k = 0; o.secs.forEach((s, i) => { if (x >= s.from * 30 - 1) k = i; }); return k; };
+  // SMOOTH CORRIDOR WALLS in the structures' palette (Evgeni 2026-12-14 on Hellgate's smooth ship: "there is no deco, its just
+  // ugly"): tools/smoothfly.js draws its curved walls on 890 (fill) / 891 (edge) / 892 (inlines, ribs) in a fixed blue; they take
+  // the look of the section they stand in -- the body in its base, the edge in its line colour, the panels in its inner colour
+  { const sw = level.objects.filter(q => q.id === 211 && q.props && ["890", "891", "892"].includes(String(q.props[21])));
+    if (sw.length) { const xm = sw.reduce((a, q) => a + q.x, 0) / sw.length, P = palOf(o.secs[secOf(xm)].pal) || {};
+      const dk = (c, f) => c && c.map(v => Math.round(v * f));
+      header = K.channels(header, { 890: { rgb: P.base || dk(P.deep, 2) || [40, 12, 10] }, 891: { rgb: P.line || P.glow || [255, 120, 40] }, 892: { rgb: dk(P.inner || P.line, 0.75) || [150, 50, 20] } });
+      notes.push(`smooth walls: ${sw.length} pieces in the look at x ${Math.round(xm)}`); } }
   const groups = o.secs.map(() => []);
   // THE FLOOR CHANGES WITH THE SECTION (Evgeni 2026-11-30: "complete different texture on the blocks" per section): with
   // more than one look, the floor rows go by each block's own x (a seam at the section change), not with the structure
@@ -281,7 +289,24 @@ function passAt(level, events, opts, spec, lod) {
   const BD = require("./backdrops.js"), bg0 = o.bgCh0 || [880, 884, 888, 892, 896], bgs = new Map(), warned = new Set(); let nb = 0, ns = 0;
   const end = Math.max(...playXs(level)) + 300;   // from the last GAMEPLAY object: from the last object, each deco pass added a screen (decobook th-p4, Evgeni 2026-12-03: "why such long ending into no texture": 46 blocks after the last play)
   const hell = [];   // sections of a theme with ladder "hell": drawn by tools/hellsky.js after this loop
-  o.secs.forEach((s, i) => {
+  // BACKGROUND ART (Evgeni 2026-12-14 on Hellgate 1:30: "hellish deco parts for hell ... no default background"): structures.bgart =
+  // {scenes: ["hell", ...], every: N} draws the background art kit's painted scenes (tools/bgart.js: sun, mountains, volcano, burnt
+  // city, dead trees, lava, a frame) behind the whole level, one stretch per N song sections (spec.sectionsInfo, else the looks),
+  // each crossfading into the next; the section skies and backdrops step aside. Stretches of one scene share channels.
+  if (o.bgart) { const BA = require("./bgart.js"), ba = o.bgart === true ? {} : o.bgart, names = ba.scenes || ["hell"], every = Math.max(1, ba.every || 1);
+    const info = (spec && spec.sectionsInfo) || [], froms = (info.length ? info.map(q => q.from) : o.secs.map(q => q.from)).filter((v, k, a) => a.indexOf(v) === k).sort((p, q) => p - q);
+    const cuts = froms.filter((_, k) => k > 0 && k % every === 0).map(c => c * 30), edges = [0, ...cuts, end], W = ba.screen || 820, chOf = new Map();
+    let nArt = 0;
+    for (let i = 0; i + 1 < edges.length; i++) { const name = names[i % names.length], x0 = edges[i], x1 = edges[i + 1];
+      const key = name + "#" + (i % 2); if (!chOf.has(key)) chOf.set(key, 520 + chOf.size * 20);   // same scene, same colours: 2 sets so neighbours can crossfade
+      // dim (0..1): the scene's colours stepped down so the play stands in front (deco weaker than hazards and structures)
+      const f = ba.dim == null ? 0.72 : 1 - ba.dim, lean = ba.lean !== false, dimC = c => c.map(v => Math.round(v * f)), S0 = BA.SCENES[name],
+        S = (f === 1 && !lean) || !S0 ? name : Object.assign({}, S0, { pal: Object.fromEntries(Object.entries(S0.pal).map(([k, v]) => [k, dimC(v)])), layers: S0.layers.filter((l, k, a) => ba.lean === false || !(l.row === "specks" || (l.row === "trees" && a.some((m, j) => j < k && m.row === "trees")))).map(l => Object.assign({}, l, l.tint ? { tint: dimC(l.tint) } : {})) });   // lean (default): one tree row, no specks -- the lag budget (59k objects with all rows on Hellgate 1:30)
+      const sc = BA.scene(S, Math.max(0, x0 - W / 2), x1 + W / 2, { ch0: chOf.get(key), g0: 7200 + i * 20, seed: (ba.seed || 11) + i, skip: ba.skip || (nFloor ? ["under"] : []),   /* our floor rows cover the scene's foot */ screen: W, order: i, fade: [i ? x0 : 0, i + 2 < edges.length ? x1 : 1e7] });
+      out.push(...sc.objects); header = K.channels(header, sc.channels); nArt += sc.objects.length; }
+    if (chOf.size > 4) notes.push(`!! bgart: ${chOf.size} channel sets (520-${520 + chOf.size * 20}) run into the palettes at 600`);
+    notes.push(`background art: ${names.join(" / ")} in ${edges.length - 1} stretches (cut at x ${cuts.join(", ") || "none"}), ${nArt} pieces`); }
+  if (!o.bgart) o.secs.forEach((s, i) => {
     const x0 = s.from * 30, x1 = i + 1 < o.secs.length ? o.secs[i + 1].from * 30 : end;
     if (s.ladder === "hell" && o.backdrops) { hell.push({ x0, x1, rung: s.rung ?? 2, hue: s.hue }); return; }
     const skies = s.skies || [], sky0 = skies.length ? skies[(s.sky != null ? s.sky : i) % skies.length] : null;

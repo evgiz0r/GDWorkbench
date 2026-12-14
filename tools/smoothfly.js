@@ -234,7 +234,12 @@ function curvedWalls(P) {
         const c0 = up ? bandLo * 30 : Math.max(ya, yb2) + 10, c1 = up ? Math.min(ya, yb2) - 10 : H * 30;
         if (c1 - c0 > 1) sq(mx, (c0 + c1) / 2, xb - xa + 1, c1 - c0, 0, CH.fill, -1);
         sq(mx - nx * 2.5, my - ny * 2.5, len + 1.5, 5, deg, CH.edge, 3);
-        sq(mx - nx * 16, my - ny * 16, len + 1.5, 2.5, deg, CH.line, 1); }
+        sq(mx - nx * 16, my - ny * 16, len + 1.5, 2.5, deg, CH.line, 1);
+        // PANELS like the block structures' (Evgeni 2026-12-14 on Hellgate's smooth ship: "there is no deco, its just ugly"): a
+        // second inline deeper in, and a rib across both every 60 units of curve, so the wall reads as built, in the structures'
+        // palette (tools/structdeco.js recolours 890-892 by the section's look)
+        sq(mx - nx * 44, my - ny * 44, len + 1.5, 2.5, deg, CH.line, 1);
+        if (i % 12 === 0) sq(mx - nx * 30, my - ny * 30, 2.5, 28, deg, CH.line, 1); }
       // the hitbox: hidden saws, their top on the curve (along the normal), every 18 units of arc
       let acc = 18; for (let i = 0; i + 1 < N; i++) { const xa = xs(i) * 30, ya = f[i], xb = xs(i + 1) * 30, yb2 = f[i + 1], len = Math.hypot(xb - xa, yb2 - ya);
         acc += len; if (acc < 18) continue; acc = 0;

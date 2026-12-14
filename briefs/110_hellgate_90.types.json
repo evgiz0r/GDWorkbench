@@ -31,7 +31,7 @@
    "mode": "cube-ud",
    "tier": "normal",
    "speed": "1x",
-   "why": "1.1-16 s opening to his first transition (one long section, Evgeni 12-05: short sections are not sections)"
+   "why": "1.1-16 s opening to his first transition (one long section, Evgeni 12-05: short sections are not sections) -- click-by-click cube with gravity play since 2026-12-14 (the old type stood 1-wide pillars in the pits: \"jumps into 1 gap timings\")"
   },
   {
    "mode": "ball",
@@ -42,8 +42,8 @@
   {
    "mode": "wave",
    "tier": "normal",
-   "speed": "1x",
-   "why": "28-41 s: his build 28-41"
+   "speed": "2x",
+   "why": "28-41 s: his build 28-41 -- 2x since 2026-12-14 (Evgeni: \"we can use bit more x2\")"
   },
   {
    "mode": "spider",
@@ -90,13 +90,20 @@
  "builds": false,
  "buildsWhy": "no separate 3 s build-up sections before the drops (Evgeni 2026-12-05: 'some sections are way too short, its probably better making 1 long section')",
  "sectionLook": {
-  "change": "new",
+  "change": "medium",
   "seed": 3,
   "every": 4
  },
- "sectionLookWhy": "Evgeni 2026-12-07: 'lets redo hellgate 1:30 minutes, full vibrant deco' -- the ThroughHell release's new-world looks (decochunk s), a new world per 4-bar phrase by the song's loudness",
+ "sectionLookWhy": "Evgeni 2026-12-14: \"hellish deco parts for hell\" -- looks stay in the hell family (medium), no teal / pink new worlds; was \"new\" (2026-12-07 full vibrant deco)",
  "noModes": [
   "ufo"
  ],
- "noModesWhy": "Evgeni 2026-12-14: no ufo in Hellgate for now (g167)"
+ "noModesWhy": "Evgeni 2026-12-14: no ufo in Hellgate for now (g167)",
+ "bgart": {
+  "scenes": [
+   "hell"
+  ],
+  "every": 2
+ },
+ "bgartWhy": "Evgeni 2026-12-14: \"no default background\" -- the background art kit's painted hell (blood sun, volcano, burnt city, dead trees, lava) behind the whole level, a new arrangement every 2 sections"
 }
