@@ -682,7 +682,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       if (got.length) v = { lo: Math.min(...got), hi: Math.max(...got) }; } catch (e) {}
     ENTRY_RANGE.set(k, v); return v; };
   const ENTRY_OFF = new Map();   // per type: the planned way-in row minus the entry asked (see MATCHED SEAMS), learned as seeds come
-  let nBad = 0; const secTimes = [], chosen = [], parts = [], tiles = [], portals = [], report = [], offsets = {}, extra = [], arrivals = [], freeChannels = {};
+  let nBad = 0, spawnRow = 0; const secTimes = [], chosen = [], parts = [], tiles = [], portals = [], report = [], offsets = {}, extra = [], arrivals = [], freeChannels = {};
   // the portal on the beat (Evgeni on GDLM 78 v9: "on 40.49 there is a big beat, but we still didnt enter the portal ... it needs to
   // match the speed (even entering the speed very slightly before the song)"): the next section's join and portal wall used to
   // start AT the song's section change, so its portal came LEAD + join + 1 columns late (13 columns, 1.2 s, at 40.5 s). Now each
@@ -1108,8 +1108,14 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // "really bad bug, we skip the gameplay"; GENERATOR_ISSUES g038; tools/startskip.js catches it)
       const rt0 = best.c && best.c.route, ep0 = rt0 && rt0.find(q => q[0] >= 0), under = ep0 ? ep0[1] + 0.5 : Infinity;
       const fl = Math.max(0, ...cur.T.filter(q => q.c <= 1 && "#/\\".includes(q.t) && q.r < under).map(q => q.r + 1));
-      if (fl > 0) { for (let k = 0; k < fl; k++) { for (let r = 0; r < k; r++) tiles.push({ t: "#", c: col + 1 + k, r }); tiles.push({ t: "/", c: col + 1 + k, r: k }); }
-        jn = fl + 1; console.log(`   s0: a ${fl}-row start ramp up to the first section's floor (columns 1-${fl})`); } }
+      // NO RAMP (Evgeni 2026-12-14: "can we just start somewhere else ( on height for example ) instead of teleporting or
+      // blacking the screen"; the ramp's slope launch read as "weird jumps"): the player is BORN on the floor -- make.js
+      // spec.spawn (GD's spawn group kA36 + a 38xx marker) -- on a pedestal of the level's own blocks from column 0 to the
+      // section; brief.startRamp: true = the old ramp. tools/startcheck.js
+      if (fl > 0 && brief.startRamp === true) { for (let k = 0; k < fl; k++) { for (let r = 0; r < k; r++) tiles.push({ t: "#", c: col + 1 + k, r }); tiles.push({ t: "/", c: col + 1 + k, r: k }); }
+        jn = fl + 1; console.log(`   s0: a ${fl}-row start ramp up to the first section's floor (columns 1-${fl})`); }
+      else if (fl > 0) { for (let k = 0; k <= 1; k++) for (let r = 0; r < fl; r++) tiles.push({ t: "#", c: col + k, r });
+        jn = 2; spawnRow = fl; console.log(`   s0: born on the first section's floor (row ${fl}, spawn group), no ramp`); } }
     const c0 = col + jn;
     // an apron after a mode portal: no hazard in the new section's first APRON columns (a section is generated and
     // checked entering at its own start, but the portal can leave the player at another row: GDLM 76 v3's swing put a saw
@@ -1433,6 +1439,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     grid: { bpm: 60 / P, t0: SP.t0 },
     colours: LP ? { bg: LP.sections[0].sky.bg, ground: LP.sections[0].sky.ground } : { bg: firstTheme.skies[0].bg, ground: firstTheme.skies[0].ground },
     palette: LP || undefined,
+    ...(spawnRow ? { spawn: spawnRow } : {}),
     structures: Object.assign({ sections: lsecs }, brief.bgart ? { bgart: brief.bgart } : {}), indicators: brief.indicators === false ? false : { style: brief.indicator || "spark", colour: "auto" },   // brief "indicators": false = none (Evgeni 2026-12-01, ThroughHell v5.18: "lets remove the indicators for hte next build")
     // gate signs (Evgeni 2026-12-05: "lets add "Ball, Wave, Ship" in the section gates"): brief "gateSigns": true = a designed
     // sign (tools/levelsigns.js, hung over the lane) naming the mode at every section's way in where the mode changes
