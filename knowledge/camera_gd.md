@@ -97,3 +97,16 @@ camera offset at 0 or under, and a zoomed-out one puts real (hidden) blocks on i
 at the band's top. GD killed him there; since then the sim takes the zoom's height only as it is when the band is set
 (`s.obZ`; `GDLM_ZOOMBAND=live` = the old rule), and v10's route dies at 18.6% in the sim too. routecheck over 178 levels:
 nothing else changed. typebuild also places no camera slide out of a banded mode (it fired before the portal, in the band).
+
+## Static camera (1914), measured (GDLM static camera lab run 1, 2026-12-13, knowledge/labs/gdlm_statcam_lab_cam.jsonl)
+
+camprobe's `cam` is the view's left / bottom corner: centre = (cam x + 284.5 / z, cam y - 90 + 160 / z); y reads 0 when the
+bottom is at -90 (GD's clamp).
+- A 1914 centres the view exactly on its target object as built and eases there over key 10.
+- 110 = 1 exits back to the follow camera, easing over key 10; 465 = 1 did NOT make it instant (use key 10 = 0).
+- 101 = 1 holds x only; y keeps following as usual.
+- A zoom keeps the held centre (zoom 0.5: corner 5162 -> 4878 = 5447 - 569).
+- A camera offset (1916) adds to a held view (+100: cam y 80 -> 180); the bottom stays clamped at -90.
+- The follow camera keeps the player ~205 units from the view's left edge at zoom 1.
+In the sim: lib/vfx.js (statics with exit / x only, centresOf for camera locks under a held view), viewer/index.html,
+tools/sceneview.js; lib/physics.js staticBand ends a static band at an exit / x-only 1914 (the band after an exit is ASSUMED).

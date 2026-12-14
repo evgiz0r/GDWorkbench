@@ -24,4 +24,17 @@ for (const name of Object.keys(B.SCENES)) {
   const level = { header: {}, objects: r.objects };
   if (TS.check) { const t = TS.check(level); const bad = Array.isArray(t) ? t : (t.bare || t.spots || []); assert.strictEqual(bad.length, 0, `${name}: ${bad.length} bare triangle seams`); }
 }
+// a scene switch never mixes two worlds' scenery (2026-12-14: underwater -> hell, both at half alpha for ~1.5 s): the outgoing
+// scenery is out before the incoming scenery starts in; the incoming sky / under rows are in before the outgoing ones go
+{ const v = 311.6, W = 820, A = B.scene("underwater", 0, 3000, { ch0: 520, g0: 6100, seed: 1, order: 0, fade: [0, 3000] }),
+    Bs = B.scene("hell", 3000, 6000, { ch0: 540, g0: 6120, seed: 2, order: 1, fade: [3000, 1e7] });
+  const fades = (r, to) => r.objects.filter(o => o.id === 1007 && +o.props[35] === to && o.x > 0);
+  const span = (r, to, gs) => fades(r, to).filter(o => gs.includes(+o.props[51])).map(o => [o.x, o.x + +o.props[10] * v]);
+  const baseA = [6100, ...B.SCENES.underwater.layers.map((L, i) => L.row === "under" ? 6101 + i : 0).filter(Boolean)];
+  const baseB = [6120, ...B.SCENES.hell.layers.map((L, i) => L.row === "under" ? 6121 + i : 0).filter(Boolean)];
+  const scA = A.groups.filter(g => !baseA.includes(g)), scB = Bs.groups.filter(g => !baseB.includes(g));
+  const outEnd = Math.max(...span(A, 0, scA).map(q => q[1])), inStart = Math.min(...span(Bs, 1, scB).map(q => q[0]));
+  assert(outEnd <= inStart + 1, `scene switch mixes scenery: out ends ${outEnd.toFixed(0)}, in starts ${inStart.toFixed(0)}`);
+  const skyIn = Math.max(...span(Bs, 1, baseB).map(q => q[1])), skyOut = Math.min(...span(A, 0, baseA).map(q => q[0]));
+  assert(skyIn <= skyOut + 1, `old sky gone before the new one is in: ${skyOut.toFixed(0)} < ${skyIn.toFixed(0)}`); }
 console.log("bgart ok:", Object.keys(B.SCENES).join(", "));

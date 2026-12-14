@@ -78,19 +78,21 @@ function prepare(file, o = {}) {
     let cx = px + (AHEAD - BACK) / 2, cy = cam[k] - CAM.BELOW + CAM.VIEW_H / 2;   // the view runs from ~3 blocks under the camera value (tools/actorview.js)
     // a static camera (1914) eases from its last aim (or the follow camera) to its aim over its time: in between the view is
     // on the way, not back on the player (GDLM 93's chain of 1 s pans read as the follow camera nearly all the time)
-    if (st && st.static && st.static.to) { const k = Math.max(0, Math.min(1, +st.static.k || 0)), f = st.static.from || [cx, cy];
-      cx = +f[0] + (+st.static.to[0] - +f[0]) * k; cy = +f[1] + (+st.static.to[1] - +f[1]) * k; }
+    const held = st && st.static;
+    if (held) { const z0 = Math.max(0.2, (st && st.zoom) || 1), fx = px - 0.36 * 569 / z0 + 569 / 2 / z0, fy = cam[k] - CAM.BELOW + CAM.VIEW_H / 2 / z0;
+      const kk = Math.max(0, Math.min(1, +st.static.k || 0)), f = st.static.from || [fx, fy], to = st.static.to || [fx, fy];   // to null = exit static
+      cx = +f[0] + (+to[0] - +f[0]) * kk; cy = st.static.xOnly ? fy : +f[1] + (+to[1] - +f[1]) * kk; }
     // the follow camera keeps the player 0.36 of the view's width (569 / zoom) from its left edge (tools/camzoom.js, measured on
     // HouseAdventure r8's probe log), so a zoom pivots there, not on the middle
-    if (!(st && st.static && st.static.to)) cx = px - 0.36 * 569 / z + 569 / 2 / z;
-    const hw = (st && st.static && st.static.to ? (BACK + AHEAD) / 2 : 569 / 2) / z, hh = CAM.VIEW_H / 2 / z, off = (st && st.camOff) || [0, 0];
+    if (!held) cx = px - 0.36 * 569 / z + 569 / 2 / z;
+    const hw = 569 / 2 / z, hh = CAM.VIEW_H / 2 / z, off = (st && st.camOff) || [0, 0];
     // and the view's bottom stays put (the viewer draws the ground at a fixed screen height; GD's cam.y held at 0 through
     // HouseAdventure's zoom), so the zoom shrinks the window from the top
-    if (!(st && st.static && st.static.to)) cy = cam[k] - CAM.BELOW + hh;
+    if (!held) cy = cam[k] - CAM.BELOW + hh;
     cx += +off[0] || 0; cy += +off[1] || 0;
     // GD never takes the camera under its ground floor (cam y 0 = the cube's rest view, CAM.BELOW under the ground): the GDLM 98
     // camera lab (2026-11-30) moved a zoom 0.5 band's camera down only ~70 of a -160 offset, then it stopped at cam y 0
-    if (!(st && st.static && st.static.to) && cy - hh < -CAM.BELOW) cy = -CAM.BELOW + hh;
+    if (cy - hh < -CAM.BELOW) cy = -CAM.BELOW + hh;
     return { x0: cx - hw, x1: cx + hw, y0: cy - hh, y1: cy + hh, px, py: s.y, cx, cy };
   };
   P.colourOf = (q, st) => { const p = q.props || {}; const ch = +(p[21] || 0) || (FLAT1.has(q.id) ? 1 : 1004); return st.col[ch] || start[ch] || [255, 255, 255]; };
