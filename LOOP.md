@@ -161,7 +161,8 @@ GD yet (LABS.md row).
   1.944/0.216, 0.648/0.216, -0.648/-0.216: the game is a few gravity ticks off at most turns (by 0.216 steps, never in a
   pattern), and at turns 4 and 5 the cube is mid-jump in GD (|vy| 8.4-8.6, a tap one turn earlier or later in its arc), still
   landing. Laps 2-3 spikes (doubles, triples) in place; frames local/shots/looplab/out3_t*.png, sheet out3_sheet.png.
-- **v4** (hazards at every angle: notch saws at the 4 diagonals, slope spikes and saws): **died at tick 1367 (5.70 s), lap 1**, on
+
+- **v4** (hazards at every angle: notch saws at the 4 diagonals, slope spikes and saws): **died at tick 1367 (5.70 s), lap 1**, on
   the bottom-left notch saw (1707 at 451, 331 world), cube at 455.5, 303.0, just before turn 3. The sim lives (closest pass
   33.4). Closest pass to each notch saw, game / sim: top-right 29.5 / 33.4, bottom-right 29.4 / 33.4, bottom-left 28.4 / 33.4
   (died): GD passes ~4-5 units closer at every notch (its few-gravity-tick drift at the turns), and the sim's margin over the
@@ -283,3 +284,36 @@ turn. Built: `--hop 2 --plan '[["n@0.5"],["n@0.5",0],["n@0.5","s-3@0.5",1.5]]' -
 levels/lab/gdlm_hoploop_lab.gdlvl` -> sim clears 3 laps, 16 taps (lap 1 none: only the corner hops), lowest y 161. The off-line
 measure skips a hop's arc (turn to landing). Kick 2.5 also clears; 1 is a small lift. Not in GD yet: GD fires a turn 1-3 ticks
 early, which with a fixed kick only moves the arc a little (the vy is set, not added).
+
+## The planet lab: turn the world, not the cube (2026-12-15), `tools/planetlab.js`
+
+Why: on the ring labs he saw "the player dies in the circle and the jumps look bad and uneven across all angles", and wants the
+round play "very close to what i sketched" (his "cirlce movement" sketch: a planet, structures sticking out of it, the path
+round its outside). The death in the viewer was the hop lap put with no route (no presses: dies at the first saw). The uneven
+jumps are the ring itself: GD points gravity 4 ways only, so on a diagonal face a jump goes along an axis, not straight out,
+and every corner turn launches or kicks the cube. No ring of 2900 turns can fix that.
+
+His own idea (12-15: "the circle is rotating under the cube ... the camera is rotating from the middle") does:
+- the real play is a straight line at y F = 660 (above GD's camera floor: at zoom 0.4 the view's centre can't go under y 307),
+  invisible floor and hazards, plain cube jumps at 1x;
+- a drawn planet, radius RR = 1500 / 2 pi (one lap = 50 blocks = 4.81 s), carries a copy of every obstacle "rolled" onto it:
+  (x, y) on the line -> angle pi/2 - (x - X0) / RR, radius RR + (y - F), turned to point outward;
+- the planet (and its centre C, and the stars) is locked to the player's x (901 key 58), so C stays under the cube; the planet
+  turns about C counterclockwise at v / RR (one 1346 for the run), so what is under the cube is what the line has there;
+- a chain of static cameras (1914, one every 0.5 s, linear) keeps C in the middle of the view at zoom 0.4, and camera rotate
+  (2015) turns the view by the planet's angle: on screen the planet stands still and the cube runs round it clockwise, every
+  jump straight out from the planet, the same at every angle; the stars wheel by;
+- laps: 4, each its own obstacles (spikes; his stepped teeth; an arch with a spike on top and an orb over a spike row; all
+  of it), the copies faded in half a lap ahead (on the far side) and out half a lap after, in 8 bins a lap;
+- every trigger that must agree (lock, rotate, 2015, the camera chain) sits at X0 + 15: GD fires at the player's front edge.
+- Steps stay 1 high: rim 8 + a step + a jump (+ an orb) must stay inside the view's half height (13.3 blocks) at every angle.
+
+Sim: clears 4 laps, 24 taps, highest point 12.8 blocks from the centre. Viewer: lib/scene.js now draws 2015 (the view turned
+about its centre, culling by the view's circle, no straight route line under a turned view); a page rebuild + republish shows it.
+The viewer's lock / rotate (lib/vfx.js) fire at the player's centre, its 2015 (lib/look.js) at the front edge, so in the viewer
+the planet sits ~3.6 degrees behind the view; GD fires both alike.
+
+Open, for its GD run (his "go"): the sign of 2015 in GD (the viewer: + = the world clockwise on screen; if GD turns the other
+way the planet spins twice as fast instead of standing still: flip key 68); does a 1346 about a centre a lock carries stay
+exact over 24 s; does the 1914 chain pan smoothly at 0.5 s steps. His sketch runs counterclockwise: a mirror portal would turn
+it round. Next: per-lap mode changes (ship / ball laps are as easy here: the line is straight), deco on the planet.
