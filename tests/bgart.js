@@ -8,6 +8,8 @@ for (const name of Object.keys(B.SCENES)) {
   assert(r.count > 200 && r.count < 4200, `${name}: ${r.count} objects`);
   for (const o of r.objects) { const p = o.props || {}; if (p[21]) assert(+p[21] >= 1 && +p[21] <= 999, `${name}: channel ${p[21]}`);
     for (const g of String(p[57] || "").split(".").filter(Boolean)) assert(+g >= 1 && +g <= 9999, `${name}: group ${g}`); }
+  // every layer draws something (12-14: a building's first piece became its 3D side and the city row stopped after one building)
+  B.SCENES[name].layers.forEach((L, i) => ["frame", "orb", "focal"].includes(L.row) || assert(r.objects.filter(o => String((o.props || {})[57] || "").split(".").includes(String(6100 + 1 + i))).length >= 6, `${name}: layer ${i} ${L.row} draws almost nothing`));
   for (const L of B.SCENES[name].layers) assert(luma(B.layerColour(B.SCENES[name].pal, L).map(q => Math.max(0, q - 38))) >= 54, `${name}: layer ${L.row} near black`);
   const sky = r.objects.filter(o => o.id === 1293 && +(o.props || {})[21] === r.sky).sort((a, b) => a.x - b.x);
   for (let i = 1; i < sky.length; i++) { const w = q => 15 * +((q.props || {})[128] || 1); assert(sky[i].x - w(sky[i]) >= sky[i - 1].x + w(sky[i - 1]) - 1, `${name}: sky tiles overlap`); }
