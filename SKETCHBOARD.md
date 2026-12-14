@@ -138,6 +138,24 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
     player on the ground, hop bars, stop with a STOP! sign; start close behind so they are SEEN: the first try started them
     260 units back and they never showed on screen), `liveWire`.
 
+## Your path is the route; floating play is sealed (his rule, 2026-12-14)
+
+Evgeni: "When i mark a path in a sketch, i prefer that the same exact path is taken into account as the route with the solver
+helping maybe finding secret ways and stuff, but softly" and "it should be completely blocked by spikes from top and bottom ( if
+i fall up or down i die ) cant use the ground or floor ... we can even make it hidden." Both are in lib/sketchfit.js `fit()`:
+- **Path = route.** When the sketch has a drawn path (〰 pen or a dashed trail), `pathLine(sk)` turns it into y(x) and the
+  timing search pays for every block the run strays from it (`opts.pathY`, weight `pathW` 4), so presses follow his line. Strict
+  mode (default with a path; `strict: false` = the old fitter): the fitter never takes out or moves his own pieces (no orb pulls,
+  no hazard removed). If his path runs into one of his pieces it stops there and says so ("your drawing stays as it is"). Only
+  a portal is still pulled onto his route.
+- **Sealed play.** `sealPlay(sk, changes)`: when the play is on floating structures (2+ own platforms, 4+ island blocks, no
+  plain ground pen), a row of kill spikes lies on GD's ground under them and a row hangs over them (2 rows over the highest
+  structure / path), from the first island to the last, gaps left only where his path passes or a column already reaches the
+  ground. The spikes are on colour channel 799 at opacity 0 (hidden, hitboxes intact; lib/sketch.js `convert` seal items).
+  `seal: false` = off. Prison v190 opening: sealed blocks 18 to 95, still clears with 17 presses.
+- Tests: tests/sketchfit.js "path is the route / sealed" block (clears, both rows hidden, a no-press run dies on the floor
+  seal, a path into his spikes stops and keeps them, `strict: false` still removes).
+
 ## Code and tests
 
 - `lib/sketchread.js` (the design reading above, test `node tests/sketchread.js`), `lib/sketchfit.js` (the layout fitter).
