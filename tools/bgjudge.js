@@ -14,10 +14,14 @@
 //   BLOBS (Evgeni 2026-12-14: "cant have just 1 big circle for something, when other details are small"): every element
 //   (bgart.js E) drawn through el() at size 200 in 4 variants; a piece over BIG_SHARE of its element with fewer than 0.7 x
 //   DETAIL small marks per 10k units^2 inside it is a BLOB. `blobs()` lists them; a scene using one is flagged BLOB.
+//   HIS REFERENCE PICTURE'S CONCEPTS (Evgeni 2026-12-14, "not exactly this, but the concepts"): HAZE = a ground row 0.15+ farther
+//   back not lighter than the nearer one (bgart.js LADDER; skipped under a dark haze), BUSYFAR = a far row (d >= 0.8) more than
+//   0.65 x as dense as the busiest near row (d <= 0.45), NOTEMP = under a quarter of the shaded / lit tones turn warm or cool,
+//   LOUD = the ground rows in more than 3 hue families (40-degree buckets, saturation > 0.25).
 "use strict";
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const BA = require("./bgart.js");
-const T = { opbLo: 12, opbHi: 75, hsv: 0.3, layers: 5, spread: 60, band: 60, empty: 0.7 };
+const T = { opbLo: 12, opbHi: 75, hsv: 0.3, layers: 5, spread: 60, band: 60, empty: 0.7, farNear: 0.65, temp: 0.25, families: 3 };
 function stat(name) {
   const S = BA.SCENES[name], blocks = 60, r = BA.scene(name, 3000, 3000 + blocks * 30, { seed: 5, xLock: 2100 });
   const objs = r.objects.filter(o => ![901, 1007, 899].includes(o.id)), n = objs.length;
@@ -26,8 +30,21 @@ function stat(name) {
   const blend = objs.filter(o => blendCh.has(+(o.props || {})[21])).length / n;
   const zs = new Set(objs.map(o => (o.props || {})[24]).filter(Boolean));
   const rows = S.layers.map(L => L.row);
+  // THE REFERENCE'S CONCEPTS (Evgeni 2026-12-14): depth from value, a quiet far, warm light / cool shade, a tight palette
+  const lum = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], col = i => r.channels[520 + 3 + i].rgb;
+  const G = S.layers.map((L, i) => i).filter(i => BA.GROUND_ROWS.has(S.layers[i].row)).sort((a, b) => S.layers[a].d - S.layers[b].d);
+  let haze = 0; if (lum(S.pal.hor) >= 70) for (let k = 1; k < G.length; k++) { const a = G[k - 1], b = G[k], dd = S.layers[b].d - S.layers[a].d;
+    if (dd >= 0.15 && lum(col(b)) < lum(col(a)) + 0.5 * BA.LADDER * dd) haze++; }
+  // detail per unit of each row's own stretch (a row scrolling at mod covers (x1 - x0)(1 - mod) + 2 views of content)
+  const per = i => { const L = S.layers[i], len = (blocks * 30) * (1 - L.mod) + 2 * 820;
+    return objs.filter(o => String((o.props || {})[57] || "").split(".").includes(String(6101 + i))).length / len * 1000; };
+  const nearMax = Math.max(0, ...G.filter(i => S.layers[i].d <= 0.45).map(per)), farMax = Math.max(0, ...G.filter(i => S.layers[i].d >= 0.8).map(per));
+  const tones = objs.filter(o => { const h = (o.props || {})[43]; return h && +h.split("a")[2] !== 0; });
+  const temp = tones.length ? tones.filter(o => +o.props[43].split("a")[0] !== 0).length / tones.length : 0;
+  const fam = new Set(G.map(col).map(BA.hsvOf).filter(q => q[1] > 0.25).map(q => Math.round(q[0] / 40) % 9));
   return { name, objects: n, perBlock: +(r.count / blocks).toFixed(1), hsv: +hsv.toFixed(2), blend: +blend.toFixed(2),
-    layers: S.layers.length, zLayers: zs.size, focal: rows.includes("focal") || rows.includes("orb"), frame: rows.includes("frame") };
+    layers: S.layers.length, zLayers: zs.size, focal: rows.includes("focal") || rows.includes("orb"), frame: rows.includes("frame"),
+    haze, farNear: nearMax ? +(farMax / nearMax).toFixed(2) : 0, temp: +temp.toFixed(2), families: fam.size };
 }
 function pictures(dir, names) {
   const files = fs.readdirSync(dir).filter(f => f.endsWith(".png")).sort().map(f => path.join(dir, f));
@@ -74,6 +91,8 @@ function judge(names, o = {}) {
     if (s.empty != null && s.empty > T.empty) f.push("EMPTY");
     const used = BA.SCENES[nm].layers.flatMap(L => [].concat((L.o || {}).kind || [], L.row === "trees" && !(L.o || {}).kind ? ["round"] : [])); if (used.some(k => bl.has(k))) f.push("BLOB");
     if (fl.has(nm)) f.push("FLOAT");
+    if (s.haze) f.push("HAZE"); if (s.farNear > T.farNear) f.push("BUSYFAR"); if (s.families > T.families) f.push("LOUD");
+    if (s.temp < T.temp && BA.hsvOf(BA.SCENES[nm].pal.glow)[1] > 0.2) f.push("NOTEMP");
     return { ...s, flags: f }; });
 }
 module.exports = { judge, stat, blobs, floats, T };
@@ -85,8 +104,8 @@ if (require.main === module) {
   if (a.includes("--blobs")) { console.log(JSON.stringify(blobs())); process.exit(0); }
   const res = judge(names, { shots: arg("--shots") });
   if (a.includes("--json")) console.log(JSON.stringify(res, null, 1));
-  else { console.log("scene        obj/blk  hsv  blend layers z  spread band  empty hues  flags");
-    for (const r of res) console.log(`${r.name.padEnd(12)} ${String(r.perBlock).padStart(6)} ${r.hsv.toFixed(2)} ${r.blend.toFixed(2)}  ${String(r.layers).padStart(3)}  ${r.zLayers}  ${r.spread ?? "-"} ${r.band != null ? r.band.toFixed(0) : "-"} ${r.empty ?? "-"} ${r.hues ?? "-"}  ${r.flags.join(" ") || "ok"}`);
+  else { console.log("scene        obj/blk  hsv  blend layers z  far/near temp fam  spread band  empty hues  flags");
+    for (const r of res) console.log(`${r.name.padEnd(12)} ${String(r.perBlock).padStart(6)} ${r.hsv.toFixed(2)} ${r.blend.toFixed(2)}  ${String(r.layers).padStart(3)}  ${r.zLayers}  ${r.farNear.toFixed(2).padStart(5)}  ${r.temp.toFixed(2)} ${r.families}  ${r.spread ?? "-"} ${r.band != null ? r.band.toFixed(0) : "-"} ${r.empty ?? "-"} ${r.hues ?? "-"}  ${r.flags.join(" ") || "ok"}`);
     console.log(`targets: ${T.opbLo}-${T.opbHi} obj/block (scene alone; rated levels 20-50 whole), HSV >= ${T.hsv} (rated ~0.4), layers >= ${T.layers}, spread >= ${T.spread}, play band luma >= ${T.band}, empty upper view <= ${T.empty}`); }
   if (a.includes("--write")) fs.writeFileSync(path.join(__dirname, "..", "knowledge", "bgjudge.json"), JSON.stringify({ at: new Date().toISOString().slice(0, 10), targets: T, scenes: res }, null, 1) + "\n");
 }

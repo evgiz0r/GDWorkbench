@@ -1137,6 +1137,26 @@ buildings"; "maybe empty a bit more in some than others, we could increase the 3
   mid row read as grey poles).
 - Not checked by 4 stills a scene: flashing while scrolling (needs a dense-shots run).
 
+### Art principles from his reference picture (2026-12-14)
+
+Evgeni sent a stylised low-poly landscape ("how is this so pretty"; "not exactly this, but the concepts, and if we can recreate
+things just by the concepts it would be nice"). Its concepts became kit-wide rules in tools/bgart.js, so every scene follows them,
+and checks in tools/bgjudge.js:
+
+| concept | rule in the kit | check |
+|---|---|---|
+| each row further back is lighter, bluer, lower in contrast | `ladder()`: ground rows near to far at least LADDER (60) luma per unit of depth lighter (an even add, so paler too); haze = the horizon pulled HAZE_SKY (0.3) toward the sky's top; shading kept falls to a quarter far (tk) | HAZE |
+| one warm light side, cool shadows | `toObjects` turns a lit tone's hue toward the light (`pal.glow`, up to WARM 12 deg) and a shade toward the sky top (up to COOL 14 deg, +8% saturation), less far away; pieces with their own hue keep it | NOTEMP |
+| a busy foreground, a quiet soft background | texture marks scale with depth (`detailAt`: full near, none past d 0.75); on rows at d >= 0.75 an element drops body pieces under (0.1 x size)^2 (`simple`), lights stay | BUSYFAR (far row > 0.65 x the busiest near row's density) |
+| one detailed focal set piece in front of simple clumped shapes | the focal row (d < 0.75) gets 1.6x the texture and keeps 80%+ contrast; new element `facet`: a low-poly tree, crown of 4 clumps cut into facets toned by their facing, a square under each clump (triseams) | -- |
+| a tight harmonious palette | -- (scenes already 1-3 families) | LOUD (> 3 hue families in the ground rows) |
+
+The finding behind the ladder: the dark scenes (city, hell, factory) had every row at the NEAR_LUMA floor, luma ~94 front to back,
+so no depth from value at all. Under a dark haze (cave, horizon luma < 70) the ladder is off: far recedes into the dark there.
+The old kit fails the new checks on 10 of 11 scenes; now 0. Meadow's near row mixes facet / round / poplar (facet costs ~25% more
+objects than round; meadow stays under the 4200 budget). Before / after render: /mnt/project-files/deco/bgart/concepts_before_after_*.jpg.
+Not yet in GD.
+
 ## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
 
 GEN.smoothswing (tools/smoothfly.js, knowledge/section_types.md "Smooth swing") builds its walls from 45-degree AND 2:1 slopes
