@@ -608,6 +608,13 @@ gameplay" (`link:livescene`). Tool: `tools/livescene.js` (test `node tests/lives
   together with the gameplay objects", no "akeward movements"): the first try locked dragons to the player (they copied
   his jumps) and floated zombies in open air rising and sinking. Now walkers stand on block tops and flyers fly fixed world
   lines; checked by FLOATING (a walker's feet not within 4 units of a solid's top) and LOCKED (a lock-to-player trigger on
+- **Scene switch, sea, sky islands (2026-12-14, after the SM build notes):** a switch between two scenes never mixes their scenery (it was
+  every layer of both at half alpha for ~1.5 s: a wreck in a burning city). bgart `scene()` fade = [xIn, xOut] switch points: the old
+  scenery fades out nearest first, the new sky + under rows fade in on top (`order` lifts their zo), then the new scenery grows in
+  farthest first; bgdress / bgartlab pass `order` and switch at the same x; tests/bgart.js checks the order. The beach sea has depth
+  (light horizon to dark shore, wave lines, glints, foam), not one band. Sky islands: deeper sky, no horizon glow behind the cloud sea,
+  blue-white near clouds, waterfalls as strands ending in spray; floating kinds (island, boat, cloud ...) never get a base (`FLY`).
+  Render deco/bgart/fix_switch_sea_sky.jpg. Not run in GD yet.
   our groups).
 - **Placed where it can be seen:** `openBand()` = a band in GD's cube camera view (player 205 over the view's bottom, view 320
   tall, lib/camera.js) for the event's whole length, mostly clear of blocks and hazards, and (sky events) 35+ units off the
