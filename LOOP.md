@@ -243,3 +243,21 @@ Evgeni: "the jumps over saws look wierd there is no jump animation" (the notch s
 `tools/outlooplab.js` with a spike at the slope's end plus a notch saw has no single tap that clears both (swept every tick,
 turn 0-1.4, 583 +-0.8). Corner hops from 583 alone stay under 0.6 block. So v5 keeps hazards on the faces only (u -4 .. -1.5 and
 1 .. 4.5), each a real tap jump. Open ideas: a camera that turns with the cube (the island spins under it), corners as ramps.
+
+## Real movement, round two: the wave lap (2026-12-15)
+
+Evgeni 12-15: keep real movement ("i want to experiment with how to make more non linear gameplay"), use zoom / rotate / scale /
+move freely to sell the circle; the turning-world version (the ring turns under the cube, the camera turns with it so the ring
+stands still on screen) stays queued as experiment 5. Experiments in order: 1 wave lap, 2 ship / UFO lap in a ring corridor,
+3 corner ramps for the cube, 4 the lap gimmick changing mode each lap, 5 the turning world.
+
+`tools/waveringlab.js [--check]` -> GDLM wavering lab (test `node tests/waveringlab.js`): a free-mode wave (111, no band, as Dash)
+flies 3 laps clockwise in a round corridor of spikes, an outer ring pointing in and an inner ring pointing out (radius 7 / 12, about
+a block apart: hazards at every angle round the circle); the island is deco only. Turns (2900) on the diagonals, gravity to the
+centre, a lap's four in their own channels. Why the wave: its 45 degree legs read the same on every side after a quarter turn, and
+it never lands, so no slope rule and no corner snap. Lap 2 adds saw pinches on the four axes, lap 3 the other side plus four in
+the middle of the lane between the axes. The route is flown by a lane-keeping hand (hold under its lane, let go over it, the lane
+leaning away from a saw), 88 holds; sim 22.2 s, 3 laps, nothing off screen. v1 frames: /mnt/project-files/loop/wavering_v1_frames.png.
+Gotchas: the wave portal must sit past the runway's end (a wave started on a block with no D tile dies on its face); a lap's
+next saws come in only after the lap's last saw (they were toggled in before the 180 degree pinch and the hand flew into them).
+Not in GD yet: does GD keep a free-mode wave unbanded through the turns (the sim ends the band at a turn).
