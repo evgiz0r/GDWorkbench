@@ -73,12 +73,27 @@ for (const sc of GP.secs) { const x0 = sc.x0 * 30, x1 = sc.x1 * 30, k = sc.world
   items.push({ k: "stroke", pen: "note", pts: [[x0, 340], [x0, 350], [x1, 350], [x1, 340]], col: col(k), w: 4 });
   items.push({ k: "text", x: x0 + 6, y: 372, text: `${NAMES[k]} ${sc.mode}${sc.type === "leap" ? " · leap" : sc.type === "walk" ? " · start" : ""}` }); }
 // the dives: where you jump in / out, in the colour of the world it takes you to, with the song time of the landing
-const SYNC = JSON.parse(fs.readFileSync(path.join(ROOT, "specs/rgbdream.sync.json"), "utf8"));
+const SYNC = JSON.parse(fs.readFileSync(path.join(ROOT, "specs/rgbdream.sync" + (OFFSET || "") + ".json"), "utf8"));   // the build's own sync file (level time)
 GP.leaps.forEach((Lp, i) => { const x = Lp.xs + 30, inn = Lp.to > Lp.from, land = (SYNC.landings || [])[i];
   items.push({ k: "stroke", pen: "note", pts: [[x, BOT - 30], [x, TOP + 40]], col: col(Lp.to), w: 6 });
   items.push({ k: "text", x: x + 8, y: TOP + 52, text: `${inn ? "DIVE IN" : "JUMP OUT"} -> ${NAMES[Lp.to]}${land ? ` · lands ${(land + OFFSET).toFixed(1)}s song` : ""}` }); });
 // the portals inside sections, named
 for (const q of objs) if ([10, 11, 12, 47, 1331].includes(q.id)) items.push({ k: "text", x: q.x - 20, y: q.y + 60, text: { 10: "grav down", 11: "grav up", 12: "cube", 47: "ball", 1331: "spider" }[q.id] });
+// the song's booms and strong beats (knowledge/song_notes/custom_644761.json, tools/impacts.js; his 2026-12-14 ask: "where is the
+// big boom of the transitions, the higher beats"): impacts as tall lines (BOOM = strength 0.45+, thick orange; hit = weaker,
+// yellow), big loudness falls as BREAK, the music's speed-ups, and every strong note onset (top ~10%) as a tick under the play
+const NOTES = JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge/song_notes/custom_644761.json"), "utf8"));
+const inLv = t => t - OFFSET >= 0 && t - OFFSET < END, lx = t => Math.round(xAtT(t - OFFSET));
+for (const [t, , st, kind] of NOTES.impacts) if (inLv(t)) { const big = st >= 0.45;
+  items.push({ k: "stroke", pen: "note", pts: [[lx(t), BOT - 120], [lx(t), TOP + 120]], col: big ? "#ff7a1a" : "#ffd84a", w: big ? 3 + Math.round(st * 6) : 2 });
+  items.push({ k: "text", x: lx(t) + 6, y: TOP + (big ? 132 : 112), text: `${big ? "BOOM" : "hit"} ${kind} ${st.toFixed(2)} · ${t.toFixed(1)}s` }); }
+for (const [t, , st] of NOTES.breaks) if (inLv(t) && st >= 0.5) {
+  items.push({ k: "stroke", pen: "note", pts: [[lx(t), BOT - 120], [lx(t), TOP + 100]], col: "#7fb2ff", w: 3 });
+  items.push({ k: "text", x: lx(t) + 6, y: BOT - 135, text: `BREAK (music drops away) · ${t.toFixed(1)}s` }); }
+for (const [t, , sp, why] of NOTES.speedPlan || []) if (inLv(t)) items.push({ k: "text", x: lx(t) + 6, y: TOP + 152, text: `music ${sp}: ${why}` });
+for (const [t, st] of NOTES.notes) if (inLv(t) && st >= 0.7) { const x = lx(t);
+  items.push({ k: "stroke", pen: "note", pts: [[x, BOT - 30], [x, BOT - 30 - Math.round(st * 70)]], col: st >= 0.9 ? "#ff4fd8" : "#c77dff", w: st >= 0.9 ? 3 : 2 }); }
+items.push({ k: "text", x: 0, y: BOT - 160, text: "Orange = BOOM (big impact), yellow = smaller hit, blue = break, purple ticks under the play = strong beats (pink = strongest)." });
 items.push({ k: "text", x: 0, y: TOP + 90, text: "RGB dream v28: the real run in one line (the dreams are drawn on screen, here they are just stretches). Song Ichor from 15 s. Thin lines = beats, numbered = bars." });
 if (process.argv.includes("--beats-only")) {   // his 2026-12-14 ask: only beats and transitions, no level, a board to draw on
   const keep = items.filter(i => (i.k === "stroke" && i.pen === "note") || i.k === "text" || (i.k === "stamp" && /^(portal|grav):/.test(i.what)));
