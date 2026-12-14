@@ -76,7 +76,11 @@ not after it:
 - **Viewer first, always.** The user (2026-11-24): "i want to see in the viewer first always". Every new
   level or version goes to the workbench viewer first (`wip.js put`, WORKBENCH.md). Never install into GD,
   queue an install or upload until the user has seen it there and says "install" (or "upload") for it. When
-  you report a build, name what to look at in the viewer.
+  you report a build, name what to look at in the viewer. **Look before you post** (Evgeni 2026-12-14: "take like 1-2
+  screenshots before posting a level in the viewer especially in more complex parts its all bugged and could be found by
+  you"): every `wip.js put` draws a frame sheet with the viewer's own code (`tools/wbshots.js`: start, mode changes, zooms /
+  static cameras, the death spot, the end) beside the version as `<stamp>__<session>.png`; Read it, fix what looks broken,
+  and only then tell him the level is up.
 - **Every build shows its steps.** The user (2026-11-24): "i want even partial steps like song/layout/path/deco
   to be available in the process, not just the end result". Every build puts its stages (song, layout, path,
   deco, final) to local/wip/<session>/<base>.stages/ via tools/stages.js; compose and make.js do it themselves.
@@ -395,6 +399,9 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   `tools/workbench.js`; levels and songs live in `/mnt/project-files/workbench/`, `wip.js put` adds versions, his marks in db
   `marks`; `node tools/link.js <level> --t <s> --md` = the link. Old pages it replaces (phone viewer, Snow Games editor,
   layout lab, layout -> video, per-level layout pages) were deleted 2026-12-14; their docs below are history.
+  **`tools/wbshots.js <row.json.gz | level.gdlvl> [--at t1,t2] [--n 6] [--out sheet.png]`** -- the self-check frames: the
+  version drawn as the page draws it (lib/scene.js, game zoom x GD's zoom) at its complex spots, a labelled sheet, and
+  `!! DEATH` / `!! OFFVIEW` lines; `wip.js put` runs it on every version (`--no-shots` / `GDLM_WBSHOTS=0` = off).
 
 - **SKETCHBOARD.md -- the sketch board: draw a level freehand, turn it into a layout on demand** (Evgeni 2026-12-14: "some kind of
   whiteboard where i can sketch a level again ... no grid ... mark the path ... drawing/text ... everything collapsible"): one
