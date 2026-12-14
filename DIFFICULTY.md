@@ -1453,7 +1453,42 @@ Branch claude/solve7. Evgeni (2026-12-14): "if things are stuck, we obviously ne
   3608, player control 1932, area stop 3024 (1 each). Most physics? stops have a MOVING killer: our modelled movers are off
   somewhere, not missing (the next physics work: one moving-killer stop at a time against the decompile).
 
-RUN12_TABLE
+- **Re-solves, batch 1** (`demonladder --out local/demons/run12`, cap 15 min, 2026-12-14; 22 gauntlets with gravity
+  triggers or a drop, then the 8 rated drops): 4 new clears (Christmas #3, Blissful Anguish, BIRTHDAY, Monday October 26th),
+  Leisure 9.3 -> 78.5%. Batch 2 (22 gauntlets with touch triggers, `local/demons/run12b`) runs after it; its rows go below.
+
+| level | id | before | Run 12 | stop |
+|---|---|---|---|---|
+| Spooky #4 | 126600303 | 43% | 21.1% | search? (capped) |
+| Treasure #2 | 113352688 | 24.8% | 24.2% | search? (capped) |
+| Treasure #3 | 116662608 | 22.7% | 22.7% | search? |
+| Spider #3 | 133405788 | 10.4% | 10.4% | physics? |
+| Spider #4 | 144576348 | 40.3% | 40.2% | search? (capped) |
+| Gem #2 | 112290936 | 22.3% | 23.8% | search? (capped) |
+| Christmas #3 | 113410989 | 46.1% | **clear** |  |
+| Mystery #4 | 56026863 | 38.5% | 38.5% | physics? |
+| Cyborg #5 | 108627188 | 4.3% | 8.3% | search? (capped) |
+| Universe #4 | 83256789 | 22.5% | 37.4% | search? (capped) |
+| NCS I #2 | 110774313 | 30.9% | 29.5% | search? (capped) |
+| NCS I #4 | 110610038 | 0.7% | 1.9% | physics? |
+| NCS II #2 | 110774310 | 4.2% | 3.1% | physics? |
+| NCS II #3 | 110638716 | 9.2% | 9.2% | search? |
+| NCS II #4 | 110473393 | 43% | 43% | search? |
+| NCS II #5 | 110774330 | 16% | 15% | search? (capped) |
+| Gauntlet 53 #1 | 116270632 | 48.8% | 48.8% | search? (capped) |
+| Gauntlet 53 #2 | 115688378 | 6.4% | 8% | search? (capped) |
+| Gauntlet 53 #3 | 116203102 | 1% | 1.1% | physics? |
+| Gauntlet 53 #5 | 116285912 | 13.5% | 13.4% | search? (capped) |
+| Gauntlet 54 #4 | 116284799 | 0.5% | 37.1% | search? (capped) |
+| Gauntlet 54 #5 | 116285948 | 59% | 9.8% | search? (capped) |
+| sky highway | 150404577 | 8.1% | 8.1% | search? |
+| Leisure | 149517742 | 9.3% | 78.5% | search? (capped) |
+| Blissful Anguish | 150410719 | 22.6% | **clear** |  |
+| Happy Land | 151163186 | 19.8% | 19.8% | physics? |
+| BIRTHDAY | 152554545 | 7.1% | **clear** |  |
+| Imagine a place | 143563955 | 9.8% | 9.8% | physics? |
+| apokalipszis | 143490003 | 88.8% | 88.8% | search? |
+| Monday October 26th | 151297066 | 18.5% | **clear** |  |
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
