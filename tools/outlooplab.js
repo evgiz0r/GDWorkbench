@@ -1,4 +1,4 @@
-// node tools/outlooplab.js [--check] [--laps 3] [--r 8] [--shape 4,1,1] [--vs 0] [--turn 0.5] [--zoom 0.4] [--plan json] [--out f.gdlvl]
+// node tools/outlooplab.js [--check] [--laps 3] [--r 10] [--shape 2,2,2] [--vs 0,0,0,0] [--turn 1.4] [--zoom 0.4] [--plan json] [--out f.gdlvl]
 //   -> levels/lab/gdlm_outloop_lab.gdlvl (+ .planned.json + .probe.json)
 // GDLM outside loop lab: the loop lab's ring ridden on its OUTSIDE (Evgeni 2026-12-14 on the loop lab: "we can play only inside
 // the structure, how about outside in a circle as well?"; and "how good is our circle if we place the gameplay not exaclty on
@@ -22,14 +22,14 @@ const fs = require("fs"), path = require("path");
 const { GD, writeGdlvl } = require("./io.js");
 const K = require("./scenekit.js");
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
-const LAPS = +arg("--laps", 3), R = +arg("--r", 8), ZOOM = +arg("--zoom", 0.4), CHECK = a.includes("--check");
-const VS = String(arg("--vs", "0,0,0,0")).split(",").map(Number), TURN = +arg("--turn", 1.1);
+const LAPS = +arg("--laps", 3), R = +arg("--r", 10), ZOOM = +arg("--zoom", 0.4), CHECK = a.includes("--check");
+const VS = String(arg("--vs", "0,0,0,0")).split(",").map(Number), TURN = +arg("--turn", 1.4);
 const B = 30, TPS = 240, CX = 22, CY = 13;
 const G = { HID: 10, IN: 11, OUT: 12, DOUT: 13, LAP: 20, AIM: 30, TXT: 40, MACH: 50, SPAWN: 60 };
 const o = (id, x, y, p = {}, ex = {}) => ({ id, x, y, rot: ex.rot || 0, flipX: !!ex.flipX, flipY: !!ex.flipY, props: Object.assign({}, p) });
 const grp = (q, ...g) => { q.props[57] = [q.props[57], ...g].filter(Boolean).join("."); return q; };
 
-const SHAPE = arg("--shape") ? arg("--shape").split(",").map(Number) : { 8: [4, 1, 1], 10: [3, 2, 1] }[R];
+const SHAPE = arg("--shape") ? arg("--shape").split(",").map(Number) : { 8: [4, 1, 1], 10: [2, 2, 2] }[R];
 if (!SHAPE) throw new Error("--r 8 or 10 (or --shape flat,m,n)");
 const [FL, M, N] = SHAPE;
 // the top-right quarter of the outline, clockwise from the top's middle (relative to the centre)
@@ -57,8 +57,11 @@ function spikeAt(f, u) {
 // a yellow orb on face f, u along the travel, h blocks over the flat's height (over a notch: u past the slope's end)
 function orbAt(f, u, h) { const [wx, wy] = rotF(f, u, R + h); return o(36, (CX + wx) * B, (CY + wy) * B, {}, { rot: f * 90 }); }
 const item = (f, u) => typeof u === "number" ? spikeAt(f, u) : orbAt(f, +u.slice(1).split("@")[0], +(u.split("@")[1] || 1.5));
-const PLAN = JSON.parse(arg("--plan", '[[0],[-0.5,0.5],[-2,4.4]]'));   // lap 3 adds a spike on the 2:1 slope before the corner (off the 4 axes)
-const TOG_U = FL + M;   // lap L+1's set comes in on the left side, past its last spike, before the lap's last turn
+// each lap adds a spike, all on the 2:1 slope BEFORE each corner (off the 4 axes): a single, a double, a triple. After a turn the
+// cube lands on the next 2:1 slope and the flat: no spike there until ~1.5 past the flat's middle (the landing zone, LOOP.md)
+const PLAN = JSON.parse(arg("--plan", '[[3],[2.6,3.2],[2.6,3.2,3.8]]'));
+const END_R = 30;   // the bridge runs this far right of the island
+const TOG_U = FL + 2 * M - 0.3;   // lap L+1's set comes in on the left side, past its last spike, before the lap's last turn
 
 function build() {
   const objs = [];
@@ -84,7 +87,7 @@ function build() {
   for (let c = 0; c < CX - FL; c++) objs.push(grp(o(1, c * B + 15, (TOPY - 1) * B + 15), G.HID, G.IN));
   objs.push(grp(o(3802, 15, (TOPY + 0.5) * B), G.SPAWN, G.MACH));
   // the way out: a bridge off the top to the right, switched on in the last lap
-  for (let c = CX + FL; c < CX + R + 12; c++) objs.push(grp(o(1, c * B + 15, (TOPY - 1) * B + 15), G.HID, G.OUT));
+  for (let c = CX + FL; c < CX + R + END_R; c++) objs.push(grp(o(1, c * B + 15, (TOPY - 1) * B + 15), G.HID, G.OUT));
   // the turns over the notches, in the air: lap L's four in its own channels, the last switches to the next lap's
   const DG = FL + 2 * M + N / 2 + TURN;   // along the travel from the face's middle: past the slope's low end
   const tp = f => { const [x, y] = rotF(f, DG, R - M - N / 2); return [CX + x, CY + y]; };
@@ -129,10 +132,12 @@ function build() {
   for (let k = 0; k < 18; k++) { const t = k * 0.7, r = 6 + k * 3.2; objs.push(K.obj(1764, cx + r * Math.cos(t), cy + r * Math.sin(t), { ch: 804, z: 0, s: +((3 + k * 0.2) / 8).toFixed(3) })); }
   const band = (x0, x1, grps) => { const w = (x1 - x0) * B, mx = (x0 + x1) / 2 * B, top = TOPY * B;
     objs.push(K.obj(211, mx, top - 17, { ch: 801, z: 1, sx: +(w / 30).toFixed(3), sy: 1.15, groups: grps }), K.obj(211, mx, top - 1.5, { ch: 802, z: 3, sx: +(w / 30).toFixed(3), sy: 0.12, groups: grps })); };
-  band(0, CX - FL, [G.DIN]); band(CX + FL, CX + R + 12, [G.DOUT]);
+  band(0, CX - FL, [G.DIN]); band(CX + FL, CX + R + END_R, [G.DOUT]);
   objs.push(K.alpha(6, G.DOUT, 0, 0));
   for (let n = 1; n <= LAPS; n++) objs.push(K.text(cx, cy - 10, `LAP ${n}/${LAPS}`, 0.7, { groups: [G.TXT + n], z: 2 }));
-  objs.push(K.trig(3600, (CX + R + 11) * B, {}, 45));
+  // the end on the bridge, far past the island: in GD a 3600 ended this level ~400 units BEFORE its x (GD run 1, 12-14: frozen at x 835
+  // with the trigger at 1230, on the island in lap 1; the inside loop too: complete at 1045, 3600 at 1380). LOOP.md "GD run 1 (outside)"
+  objs.push(K.trig(3600, (CX + R + END_R - 2) * B, {}, 45));
   return { objs };
 }
 G.DIN = 14;
@@ -168,9 +173,10 @@ console.log(`outside loop r ${R} (shape ${SHAPE}), vs ${VS}, ${LAPS} laps: ${r.d
 if (P.stuck) console.log("  stuck:", JSON.stringify(P.stuck));
 const vh = 320 / ZOOM, vw = vh * 16 / 9, cx = CX * B, cy = CY * B;
 let off = 0, worst = 0, wob = 0;
+let lastTurn = 0; path0.forEach((s, i) => { if (s.act === "turn") lastTurn = i; });   // past it the cube runs out on the bridge, off screen by design
 path0.forEach((s, i) => {
   const [x, y] = GD.worldXY(s), dx = x - cx, dy = y - cy;
-  if (Math.abs(x - cx) > vw / 2 - 15 || Math.abs(y - cy) > vh / 2 - 15) off++;
+  if ((i < lastTurn || x < cx + (R + 2) * B) && (Math.abs(x - cx) > vw / 2 - 15 || Math.abs(y - cy) > vh / 2 - 15)) off++;
   if (!s.hd || P.taps.some(t => i >= t && i < t + 150)) return;
   const gap = Math.hypot(dx, dy) / B - rayR(Math.atan2(dy, dx)) - 0.5;
   if (gap > 0.25) { wob++; if (process.env.LOOPDBG) console.log(`    off line t ${(i / TPS).toFixed(3)} hd ${s.hd} angle ${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0)} gap ${gap.toFixed(2)} vy ${s.vy.toFixed(2)}`); }

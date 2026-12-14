@@ -118,6 +118,24 @@ Sim (2026-12-14): clears 3 laps in 21.2 s with 18 taps, windows 83-296 ms; whole
 off each uphill slope's top); no turn on a surface. Frame sheet: /mnt/project-files/loop/outloop_v1_frames.png. Not run in
 GD yet (LABS.md row).
 
+### GD run 1 (outside, 2026-12-15, laptop, attempt 285): GD ended the level early; then rounder (v2)
+
+- GD and the sim agree to the tick (the spawn group put the cube on the runway; 2 taps on time) until tick 644 (2.68 s):
+  GD freezes the cube on the top-right corner slope at x 834.8 and calls level complete at tick 885. Cause: the **end
+  trigger (3600) fires ~335-395 units BEFORE its x in GD** (here 3600 at x 1230 -> frozen at 835; the inside lab too:
+  complete at x 1045 with its 3600 at 1380, where the exit was already past the ring, so it looked right). The sim fires it
+  at its x. Rule for now: put the 3600 far past any play (outside lab v2: on the exit bridge, 28 blocks right of the island).
+  The exact rule (player x + half a view? the static camera?) is open; model it in lib/physics.js once a lab measures it.
+- Evgeni on the picture: "its not circle" (radius 8, shape 4,1,1: an 8-block flat a side reads as a rounded square). v2 is a
+  proper 16-gon: **radius 10, shape 2,2,2** (per quarter a 2-block half flat, two 2:1, a two-cell 45 notch, two 1:2: sides
+  4 / 4.5 / 2.8 / 4.5 blocks), turns 1.4 past the notch's middle (`--turn`; 0.6-1.2 need taps at the corners, 1.4 none).
+  Island 86% of the view's height at zoom 0.4. Each lap adds a spike on the 2:1 slope before every corner: a single, a
+  double, a triple (u 3 / 2.6+3.2 / 2.6+3.2+3.8); the landing zone after a turn holds no spike until ~1.5 past the flat's
+  middle (spikes at u -1..1 die or get 11-tick windows). Sim: clears 3 laps in 24.3 s, 12 taps, windows 48-74 ticks, off the
+  line worst 0.57 block (the hop over each notch), no turn on a surface; OK with `GDLM_TURNEDGE=0` too.
+- The inside lab can be just as round: `node tools/looplab.js --shape 2,2,2 --turnh 0.5` clears 3 laps (worst 0.60 off the
+  line, over its 0.5 bar); not switched yet.
+
 ## Off the four axes: where gameplay can go round a ring
 
 Evgeni: "how good is our circle if we place the gameplay not exaclty on those 0 90 180 ..". GD points gravity 4 ways, so a
@@ -165,6 +183,6 @@ a 2900 queue.
 - **Does GD keep the cube on the line at the turns** (TURN_EDGE and the 583 signs are read from the sim, not GD): the probe
   run says. Also: is 0.4 GD's real minimum zoom.
 - Not run in GD yet (LABS.md row): do the per-lap channels loop three times, does the static camera hold. Needs Evgeni's go.
-- Outside lab: run it in GD (the same probe command on `gdlm_outloop_lab`); orbs / saws in the air at the corners; a
+- Outside lab v2: run it in GD again (the same probe command on `gdlm_outloop_lab`); the 3600-early rule measured; orbs / saws in the air at the corners; a
   `loop` section type for typebuild (the lap gimmick above).
 - Next: the sketch's spiral as gameplay (a smaller ring inside), other modes round the ring (ball flips, ship).
