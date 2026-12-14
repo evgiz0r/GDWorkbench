@@ -1158,6 +1158,11 @@ rendered as a background only, gameplay stays as is), **cave** (glowing crystals
 rocks, waterfalls, clouds below), **factory** (pipes, gears, smokestacks, warm windows). Every rule above still holds: GD-doable
 only, culling sizes, no group pulses, deco weaker than hazards, opaque sky, ragged under rows. Check in the lab render, then a
 laptop GD run on his "go"; the SM copy can show 3 of them by its swaps.
+Also offered (not picked yet): direction B, "the level is the art" (glowing block outlines, big geometric back shapes, colour
+sweeps at drops, one hue per section, dark sky lit by the structures), or a hybrid: calm places turning neon at drops. More scene
+ideas: night lake with fireflies, jungle ruins, autumn orchard, harbour with a lighthouse, storm, space planet horizon, candy world,
+inside a machine, volcano at night, Japanese garden, aurora tundra. Craft ideas: blocks dressed per scene (moss, snow caps, lit
+windows, embers), walk-in transitions instead of crossfades, silhouette test by blurring frames.
 
 **DONE in the cloud 2026-12-14 (not yet run in GD):**
 - *Light (1):* `scene()` sets one light side per scene (`S.light` "left" / "right", else from the orb's `at`); every element is drawn
