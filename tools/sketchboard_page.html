@@ -43,6 +43,7 @@ details.sec>summary .h{color:var(--dim);font-weight:400;font-size:12px;margin-le
 #pal button{padding:3px 7px;font-size:12px}
 .sw{width:24px;height:24px;border-radius:50%;padding:0;border:2px solid var(--line)}
 .sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
+input.sw{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer}input.sw::-webkit-color-swatch-wrapper{padding:0}input.sw::-webkit-color-swatch{border:none;border-radius:50%;opacity:.0}
 #ctxrow{display:none;gap:6px;align-items:center;padding:5px 8px;background:#1a2132;border-top:1px solid var(--line)}
 #ctxrow.open{display:flex}
 #ctxrow input{flex:1;min-width:0;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -141,7 +142,9 @@ const PAL = [
   ["speed", ["0.5", "1", "2", "3", "4"].map(c => ["speed:" + c, c + "x"])],
   ["play", [["press", "👆 click here"]]],
 ];
-const DRAW_COLS = ["#ffffff", "#ffd84d", "#ff6b6b", "#6ad1ff", "#7dff9b", "#c79bff"];
+// Evgeni 12-14: "give me some more colors in the pallete": 18 swatches (lights, mids, darks, greys) + 🎨 any colour
+const DRAW_COLS = ["#ffffff", "#b8bcc8", "#6e7380", "#2a2d36", "#ffd84d", "#ffa63d", "#ff6b6b", "#c0302f", "#ff8fd0", "#c79bff", "#7b4dff",
+  "#6ad1ff", "#2f6fff", "#1d3a7a", "#7dff9b", "#2fae5a", "#9a6a3c", "#5a3a22"];
 const labelOf = w => { for (const [, l] of PAL) for (const [k, t] of l) if (k === w) return t; return w; };
 
 // ---------- state ----------
@@ -281,9 +284,12 @@ function buildPal() {
       b.onclick = () => { st.place = w; store.set("place", w); setTool("place"); buildPal(); }; grp.appendChild(b); } el.appendChild(grp); }
   const grp = document.createElement("span"); grp.className = "grp"; const gl = document.createElement("span"); gl.className = "gl"; gl.textContent = "✏ colour"; grp.appendChild(gl);
   for (const c of DRAW_COLS) { const b = document.createElement("button"); b.className = "sw" + (st.col === c ? " on" : ""); b.style.background = c; b.title = "drawing and text colour";
-    b.onclick = () => { st.col = c; store.set("col", c); if (st.sel && (st.sel.k === "text" || st.sel.pen === "note")) { snap(); st.sel.col = c; changed(); } if (st.tool !== "text") setTool("draw"); buildPal(); }; grp.appendChild(b); }
+    b.onclick = () => pickCol(c); grp.appendChild(b); }
+  const cp = document.createElement("input"); cp.type = "color"; cp.className = "sw" + (DRAW_COLS.includes(st.col) ? "" : " on"); cp.title = "any colour";
+  cp.value = /^#[0-9a-f]{6}$/i.test(st.col) ? st.col : "#ffffff"; cp.onchange = () => pickCol(cp.value); grp.appendChild(cp);
   el.appendChild(grp);
 }
+function pickCol(c) { st.col = c; store.set("col", c); if (st.sel && (st.sel.k === "text" || st.sel.pen === "note")) { snap(); st.sel.col = c; changed(); } if (st.tool !== "text") setTool("draw"); buildPal(); }
 $("bPal").onclick = () => { $("pal").classList.toggle("open"); store.set("palOpen", $("pal").classList.contains("open")); setTool(st.tool); };
 for (const b of document.querySelectorAll("[data-tool]")) b.onclick = () => { setTool(b.dataset.tool); buildPal(); };
 $("bUndo").onclick = undo; $("bRedo").onclick = redo; $("bHome").onclick = () => { home(); keepView(); };
