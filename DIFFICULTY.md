@@ -1425,6 +1425,18 @@ Branch claude/solve7. Evgeni (2026-12-14): "if things are stuck, we obviously ne
   198 = 2 (player 2's button) left out. From GJEffectManager::playerButton (its non-hold toggle branch reads garbled: a flip
   assumed). 464 triggers in 136 downloaded levels. UNCHECKED in GD. Next on the gauntlets' list: count 1611 (10 stops),
   sequence 3608 (9), advanced random 2068 (7), area rotate 3007 (6). Top 1: 26 of its 29 stops have a static killer (search).
+- **GLUNGUS ADVENTURES (138615726, 82 202 objects; Evgeni 2026-12-14: "it surely has milion features we didnt try").**
+  Not modelled in it: area rotate 3007 x66, advanced random 2068 x25 (now modelled: `GDLM_ARANDOM`, a weighted pick of key
+  152 seeded like random 1912, RandTriggerGameObject::getRandomGroupID; UNCHECKED), count 1611 x2, area fade / tint 3009 /
+  3010 x3 (no hitbox). Its 18 touch triggers and gravity triggers are in since this run. The solve (`demonladder --list ids
+  --only 138615726 --out local/demons/glungus`, 49 s) stops at 3.4% (block 61), every state dead: the first ball stretch,
+  entered by jumping up through a ball portal turned flat (47 at 1683,50, -90), lands on a 219 piece at 1830,90 (group 8) and
+  hits a wall of plain 207 blocks (no group, nothing moves them) at x 1845, y 30-120. `tools/envelope.js c138615726 --from 1600
+  --to 1900`: no input gets past, highest y 119. Only an area fade is unmodelled before it; no switch turned off changes it.
+  Ruled out from the decompile: cube -> ball keeps vy (switchToRollMode / toggleRollMode change no velocity); the area move on
+  group 8 (3006 at x 1545) has no 218 / 241 move, only 219 = 3 and 232 = 383, which the census (2002 area moves, 183 levels)
+  puts beside 218 / 231 as their +- variation keys: a jitter of a few units. Open: why GD gets through (a lane under the wall,
+  y 0-30, is blocked by 220 at 1822,22.5 in the sim). One real run of its first 7 s with the probe log would settle it.
 - **What is left unmodelled before the rated ladder's stops** is small: area rotate 3007 (5 stops, all search?), sequence
   3608, player control 1932, area stop 3024 (1 each). Most physics? stops have a MOVING killer: our modelled movers are off
   somewhere, not missing (the next physics work: one moving-killer stop at a time against the decompile).
