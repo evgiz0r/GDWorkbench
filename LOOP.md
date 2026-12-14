@@ -261,3 +261,13 @@ leaning away from a saw), 88 holds; sim 22.2 s, 3 laps, nothing off screen. v1 f
 Gotchas: the wave portal must sit past the runway's end (a wave started on a block with no D tile dies on its face); a lap's
 next saws come in only after the lap's last saw (they were toggled in before the 180 degree pinch and the hand flew into them).
 Not in GD yet: does GD keep a free-mode wave unbanded through the turns (the sim ends the band at a turn).
+
+### The ship lap (experiment 2, 2026-12-15)
+
+`node tools/waveringlab.js --mode ship` -> GDLM shipring lab: the same ring flown by a ship, and its path comes out almost
+round (the ship carries its speed through the quarters, so the 4-way gravity hardly shows). Sim: clears 3 laps, 22.5 s, 103 holds.
+What it needed: each 2900 gives an outward kick (169 / 583 = 0.6 x the travel speed; a face's start points the travel inward,
+and the ship hit the inner ring before it could climb); the hand looks 0.15 s ahead; lap 3's between-axis saws sit by the walls,
+each on the same side as the axis saw it pairs with (a ship cannot cross a 3-block lane in 30 degrees). Frames:
+/mnt/project-files/loop/shipring_v1_frames.png. `--mode ufo` does not clear yet: a flap climbs ~1.5 blocks, too much for a
+3-block lane with sideways gravity near the diagonals (a wider ring or a mini UFO next).
