@@ -6,6 +6,67 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-14 night: v3.1 is thrown away, v4 is built straight from his sketch (hand-off to a fresh thread)
+
+**His verdict on v3.1 (2026-12-14 21:07 UTC):** "you are doing the things according to my sketch? the thing in the current
+viewer is not my scenario or layout"; and "i also want the prison/details to be more detailed . more 3d ( structures/hazards )
+more details". He is right: v3.1 = v2's level (door maze UFO, flappy windows, clouds, shelf maze) with his notes patched on;
+the opening corridor was our own reading. **Throw away** prisonlab.js's section layout (`maze()`, windows, clouds, the
+v2 door maze). **Keep**: `tools/prisonkit.js` (CH, palette, stoneDress, prisonWall, liveFence, hatch, inmate, guardFig),
+the 1912-roll-per-section machinery + fixed copy `_f<code>` for the viewer, the guard waves, `--check`, tests/prisonlab.js.
+
+**The sketch:** sketch board artifact `link:sketchboard` (slug 09f7212f-95c0-47e9-9216-28a42299e8ba), db `sketches`, doc
+`smxnny5r80hc` "prison escape", **v190** (last edit 2026-12-14 19:54 UTC). Read it with db_get. He draws everything with the
+freehand NOTE pen: white = structure outlines, red = hazards / locked doors / gates, dashed green / yellow / blue = the
+path (green = our start, yellow = the maze, blue = ship + gates), stamps = orbs / portals / gravity. Sketch units, y down.
+What it shows, left to right (x in sketch units):
+1. **x 95-180 our cell** (box 132-178, y 87-123); red line across its top = the cell door / bars; green dashes 136-190 = we
+   jump out and up.
+2. **x 110-445 the hall of cells**: a row of cells above (box 208-294, y 20-57, floor line y 52 from x 111) and below
+   (box 318-413, y 93-130, line y 96 from 185); red lines along their floors (y 55, y 95) = bars, thematic hazards;
+   blue orbs at (204, 78) and (300, 77) between the rows; green path 136-397 rises y 89 -> 67 (a corridor in the middle).
+3. **x 450-1010 the door maze**: 5 columns of stacked cell boxes (x ~500, 580, 680, 790, 910; 4-6 boxes each, y -58..268),
+   red vertical lines between the boxes of each column (x ~520, 603, 700, 810, 934) = locked doors; the yellow path
+   (457-1008) weaves down and up through the open doors of one roll. Rule (his, v3): doors on the path open smoothly, no
+   instant animations; the rest stay locked.
+4. **x 1003-1118 exit corridor** (lines y 72-77 and 148-153), **ship portal (1086, 115)**.
+5. **x 1115-2930 the ship**: one long curving corridor (roof 1117 -> 1567 climbing to y -115 then flat to 1832, down again
+   1840 -> 2196; floor 1115 -> 1781 dropping to y 424, then 1896 -> 2210 rising, 2198 -> 2600 falling to y 485, 2600 -> 2914
+   rising to y 388); curving islands inside it (x 1334-1872, y 185-320 and 1361-1897, y 13-89) split it into lanes; red
+   column at x ~1815-1829 = a gate across the lanes; **grav:up (2207, 212)**; red lines along the slopes 2440-2747 = spike /
+   saw lining, circles at (2535, 288) and (2648, 352) = saws; **grav:down (2908, 342)**; blue path 1142 -> 2980 stays in the
+   middle lane, dips with the floor at 3220-3340.
+6. **x 2925-3465 the cube room, cube portal (2947, 357)**: floor y ~297 with gaps (2984-3079, 3248-3347), roof box
+   2968-3350 at y 181; red bit under the roof 3278-3314; green dashes 2993-3075 = the roommate's jump over the first gap.
+   His texts here: "here the other prisoner falls", "the prisoner shouts a 4 digit number", "each of the numbers correlate
+   to one of the gates in front, we need to see the number bit earlier to react".
+7. **x 3450-5165 the four code gates and the escape**: blue orb (3562, 305), grav:down (3837, 329), yellow orb (3992, 339),
+   yellow pad (4333, 339); platforms at several heights; **4 red gate columns at x ~3710, 4075, 4444, 4807**, each split
+   by a gap into an upper and a lower opening; the blue path goes up / down through them; "escape" at (5163, 423), a wall
+   down at 5148. Board v190 (and his 19:56 note): "the hazards should move away when its too late for us to do anything
+   else, it should be according to the numbers alone" -- the digit tells which opening is open; a wrong guess has no way
+   to react. The digits must be shown early enough to react.
+
+**His standing notes that still apply** (all in this file above): 2D-realistic with slight 3D; prison deco only, nothing from
+GD's default deco; all characters are game modes (cubes in cells, guards); guards chase slowly, growing in numbers, never
+awkwardly through stuff; hazards thematic (bars, live fences), nothing sticking out of the floor; no instant animations on
+the random parts; NO GROUND (never GD's ground); random jumping must fail; zoomed out enough to see.
+**New (21:08): more detail and more 3D on structures AND hazards** -> grow prisonkit: bevelled concrete with a lit top
+face and a side face (depth), bars as 3D rods with highlights and shadows, cell interiors (bunk, toilet, light), wall
+lamps, pipes, cameras; hazards as 3D bar sets / live fences with sparks, never flat spikes.
+
+**Build plan for the fresh thread (v4):**
+1. Read v190 (or the newest version: check `at`) and map sketch units to grid: measure his cube-path dash spacing
+   against a jump; keep his heights relative.
+2. Rebuild `tools/prisonlab.js` sections in HIS order: cell -> hall of cells -> door maze (random) -> ship corridor
+   (random lane?) -> cube room with the falling roommate + code -> 4 code gates (random code) -> escape. Use
+   lib/sketchread.js / sketchfit.js where they help, and put every reusable piece in tools/prisonkit.js or a GEN key
+   (SKETCHBOARD.md "Pieces from built sketches"; tell the sketch board thread via the coordinator).
+3. One section at a time into the viewer, opening first. Before each put: `wip.js put ... --plan <planned>` (never
+   --no-solve), read the wbshots sheet (`<stamp>__<session>.png`), and for a video look at an ffmpeg tile sheet to
+   LEVEL COMPLETE. Only the fixed copy goes in the workbench.
+4. Open from v3.1: the run touched GD's ground at the joins (no-ground rule) -- the new build must not.
+
 ## v3 (his whiteboard sketches + notes, 2026-12-14 evening), same lab, `tools/prisonlab.js`
 
 His order: the prison feel first ("i want to see the prison vibe with decent deco, the other prisoners, the movement of our
