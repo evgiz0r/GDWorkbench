@@ -30,10 +30,10 @@ const OUT = path.join(__dirname, "..", arg("out", "levels/lab/gdlm_119_prison_v4
 const FIXED = arg("fixed", null) != null ? +arg("fixed") : null;
 const SK = require("../knowledge/sketches/prison_escape_v190_opening.json");
 const quiet = f => { const l = console.log, w = console.warn; console.log = () => {}; console.warn = () => {}; try { return f(); } finally { console.log = l; console.warn = w; } };
-const TPS = 240, U = 311.58, LEAD = 1.0, ZOOM = 0.7, B = 30;
+const TPS = 240, U = 311.58, LEAD = 1.0, ZOOM = 0.7, B = 30, YO = 630;   // YO: everything lifted 21 rows (his ship corridor dips 18 rows under the opening)
 const DX = 660, GAP = 8, NV = +arg("nv", 10), ROLL_X = 300;
 const GR = { guide: 2090, sign: 2091, cube: 2080, cubeC: 2081, ufo: 2082, ship: 2083, shipC: 2084, cover: 2095, gate: 2096,
-  room: 2100, pick: 2130, link: 2160, door: 2200, ovl: 2300, inmate: 2400 };
+  room: 2100, pick: 2130, link: 2160, door: 2200, ovl: 2300, inmate: 2400, lane: 2500, lovl: 2510, lroom: 2520, lpick: 2530, llink: 2540, saw: 2550 };
 const cl = s => { const c = { ...s }; for (const k in c) if (c[k] && typeof c[k] === "object") c[k] = Array.isArray(c[k]) ? c[k].slice() : { ...c[k] }; return c; };
 const tickOfX = (p, x) => { const i = p.findIndex(s => s.x >= x); if (i >= 0) return i; const e = p.length - 1; return Math.round(e + (x - p[e].x) / U * TPS); };
 const tap = (t, d = 3) => [{ tick: t, type: "press" }, { tick: t + d, type: "release" }];
@@ -42,15 +42,15 @@ const snap = v => Math.round(v / B) * B;
 const blk = (x, y, ch = CH.plat) => chan(o(1, x, y), ch);
 
 // ---- his sketch, read
-const F = INK.frame({ x0: 135, y0: 297, k: 3 }), R = INK.shapes(SK, F, {});
+const F = INK.frame({ x0: 135, y0: 297 + YO / 3, k: 3 }), R = INK.shapes(SK, F, {});
 const COLS = INK.columns(R.boxes.filter(b => b.x0 > 1000), R.reds).filter(c => c.doors.length);
 const orbs = R.stamps.filter(s => s.what === "orb:blue").sort((a, b) => a.x - b.x), shipSt = R.stamps.find(s => s.what === "portal:ship");
-const FL = 600, CE = 720;                                       // his corridor: floor line y 600, roof line y 720-734
-const CELL = { x0: 60, x1: snap(F.gx(178)) + DX - 60, y0: 510, y1: 570 };   // our cell: 2 rows under the corridor floor, long (his "a bit longer")
+const FL = 600 + YO, CE = 720 + YO;                                       // his corridor: floor line y 600, roof line y 720-734
+const CELL = { x0: 60, x1: snap(F.gx(178)) + DX - 60, y0: 510 + YO, y1: 570 + YO };   // our cell: 2 rows under the corridor floor, long (his "a bit longer")
 const PAD_X = CELL.x1 - 45, GATE = [PAD_X - 45, PAD_X + 45];
 const ROOF_BARS = [snap(F.gx(204)) + DX, snap(F.gx(283)) + DX];    // the upper cells' barred floors (his red line on the roof)
 const FLOOR_BARS = [snap(F.gx(318)) + DX, snap(F.gx(413)) + DX];   // the lower cell's barred roof (his red line on the floor)
-const ORB = orbs.map(s => ({ x: Math.round(s.x / 15) * 15 + DX, y: 660 }));
+const ORB = orbs.map(s => ({ x: Math.round(s.x / 15) * 15 + DX, y: 660 + YO }));
 const CORR_END = snap(F.gx(470)) + DX;                           // his corridor's end (roof to sketch x ~470)
 const UFO_X = CORR_END - 45;
 
@@ -65,12 +65,39 @@ const MZ = { x0: CORR_END + 60 };
     return { x0, x1: x0 + w, boxes, doors };
   });
   MZ.x1 = x - GAP * B + 90;
-  MZ.floor = 60; MZ.roof = 30 * (Math.max(...MZ.cols.map(c => c.boxes[0].r1)) + 3);
+  MZ.floor = 60 + YO; MZ.roof = 30 * (Math.max(...MZ.cols.map(c => c.boxes[0].r1)) + 3);
 }
 // his exit corridor (sketch x 1003-1118: roof y 675, floor y 439) and his ship portal, moved with the maze's right end
-const EXIT = { x0: MZ.x1 + 60, floor: snap(439), roof: snap(675) - 15 };
-EXIT.ship = EXIT.x0 + 150; EXIT.x1 = EXIT.ship + 24 * B; EXIT.shipY = (EXIT.floor + EXIT.roof) / 2;
-const END = EXIT.x1 + 60;
+const EXIT = { x0: MZ.x1 + 60, floor: snap(439 + YO), roof: snap(675 + YO) - 15 };
+EXIT.ship = EXIT.x0 + 150; EXIT.shipY = (EXIT.floor + EXIT.roof) / 2;
+
+// ---- his ship corridor (sketch x 1114-2935, knowledge/sketches/prison_escape_v190_rest.json), at his scale from his ship portal:
+// his white strokes are the walls (lib/sketchink.js regions(): the air is what his blue path reaches, 2 blocks of concrete
+// round it), the islands split it into three lanes and his red column across them (x 1822) is a gate: each attempt one lane's
+// gate opens (a second roll), the prisoner flies that lane. Gravity up (x 2207) and down (2907) as stacks across the corridor;
+// his red line with two circles (2440-2747) = a barbed live wire with two workshop saws on it. The cube room comes next round.
+const SK2 = require("../knowledge/sketches/prison_escape_v190_rest.json");
+const SH = { X: sx => EXIT.ship + (sx - 1085.9) * 3, Y: sy => F.gy(sy) };
+{ const its = SK2.items.filter(i => i.pts && i.pts[0][0] > 1100 && i.pts[0][0] < 2945);
+  const tiny = i => { const xs = i.pts.map(p => p[0]), ys = i.pts.map(p => p[1]); return INK.isLoop(i.pts) && Math.max(...xs) - Math.min(...xs) < 30 && Math.max(...ys) - Math.min(...ys) < 30; };
+  const G2 = pts => pts.map(([a, b]) => [SH.X(a), SH.Y(b)]);
+  SH.circles = its.filter(i => i.col === "#ffffff" && tiny(i)).map(i => { const xs = i.pts.map(p => p[0]), ys = i.pts.map(p => p[1]);
+    return { x: SH.X((Math.min(...xs) + Math.max(...xs)) / 2), y: SH.Y((Math.min(...ys) + Math.max(...ys)) / 2), r: 1.5 * (Math.max(...xs) - Math.min(...xs)) }; });
+  SH.walls = its.filter(i => i.k === "stroke" && i.col === "#ffffff" && !tiny(i)).map(i => G2(i.pts));
+  SH.reds = its.filter(i => i.k === "stroke" && i.col === "#ff6b6b").map(i => G2(i.pts));
+  SH.trail = G2(SK2.items.find(i => i.k === "trail").pts.filter(p => p[0] < 2935));
+  SH.c0 = Math.floor(SH.X(1114) / B); SH.c1 = Math.floor(SH.X(2945) / B);
+  const eF = Math.round(EXIT.floor / B), eR = Math.round((EXIT.roof - 15) / B) - 1, oF = Math.ceil(SH.Y(388) / B) + 1, oR = Math.floor(SH.Y(296) / B) - 1;
+  SH.endRows = [oF, oR];
+  SH.reg = INK.regions(SH.walls, SH.trail, { box: { x0: SH.c0 * B, x1: SH.c1 * B + 1, y0: 60, y1: 2400 }, thick: 2, open: [[SH.c0, eF, eR], [SH.c1, oF, oR]] });
+  const col = sx => Math.floor(SH.X(sx) / B);
+  SH.gateC = col(1822); SH.lanes = SH.reg.runs(SH.gateC);                     // bottom lane first
+  const ty = INK.pathY(SH.trail, SH.gateC * B + 15); SH.his = SH.lanes.findIndex(([a, b]) => ty >= a * B && ty <= (b + 1) * B);
+  const run = (c, y) => SH.reg.runs(c).find(([a, b]) => y >= a * B - 15 && y <= (b + 1) * B + 15);
+  SH.gravUp = { c: col(2207), run: run(col(2207), INK.pathY(SH.trail, SH.X(2207))) };
+  SH.gravDown = { c: col(2907), run: run(col(2907), INK.pathY(SH.trail, SH.X(2907))) };
+}
+const END = SH.c1 * B + 20 * B;
 
 // ---- variants: one door per column; neighbours at most MAXDY apart (a UFO changes height between two columns)
 const MAXDY = 330;
@@ -294,6 +321,7 @@ function worldFor(M, v) { const objs = M.ALL.filter(q => q.id !== 1912 && !(q.id
 
 // ---- checks
 const M = make(FIXED);
+if (process.env.PRISON_DBG) { const W = worldFor(M, 0), r = GD.run(W, M.vs[0].ev); console.log("dbg len", r.path.length, JSON.stringify(r.path[r.path.length - 1]).slice(0, 300), Object.keys(r)); }
 let ok = true; const say = (good, line) => { console.log((good ? "  ok  " : "  !!  ") + line); if (!good) ok = false; };
 console.log(`his maze: ${MZ.cols.map(c => c.doors.length).join("/")} doors, ${M.P.V.all} door paths a UFO can fly, ${M.vs.length} planned (his own first: ${M.vs[0].seq.join("-")})`);
 console.log(`opening presses: jump ${M.P.OP.wins.map(w => `${w.win[0]}-${w.win[1]} (orb ${w.b[0]}-${w.b[1]})`).join(", ")} ticks`);
@@ -308,7 +336,7 @@ console.log(`opening presses: jump ${M.P.OP.wins.map(w => `${w.win[0]}-${w.win[1
 M.vs.forEach((v, j) => {
   const W = worldFor(M, j), r = GD.run(W, v.ev), e = r.path[r.path.length - 1];
   const others = M.vs.map((q, k) => { if (k === j) return null; const p = GD.run(W, q.ev).path, ee = p[p.length - 1]; return (!ee.dead || ee.x > END - 30) ? k : null; }).filter(k => k != null);
-  say(r.done || (!e.dead && e.x >= END - 60), `door path ${j} (${v.seq.join("-")}): clears with its own presses` + (r.done || !e.dead ? "" : ` -- dies at x ${Math.round(e.x)} y ${Math.round(e.y)} (${e.why})`));
+  say(r.done || (!e.dead && e.x >= END - 60), `door path ${j} (${v.seq.join("-")}): clears with its own presses` + (r.done || (!e.dead && e.x >= END - 60) ? "" : !e.dead ? ` -- stops at x ${Math.round(e.x)} of ${END}` : ` -- dies at x ${Math.round(e.x)} y ${Math.round(e.y)} (${e.why})`));
   if (FIXED == null) say(!others.length, `door path ${j}: the other paths' presses die here` + (others.length ? ` (${others.join(",")} clear)` : ""));
 });
 console.log(`${M.L.objects.length} objects; end x ${END}`);
