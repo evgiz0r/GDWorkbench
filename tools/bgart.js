@@ -65,7 +65,20 @@ function xform(pieces, ox, oy, t = {}) {
     return q; });
 }
 // an element drawn in the scene's light, with a lean and a variant: el(kind, x, y, s, R, o)
-function el(k, x, y, s, R, o = {}) { return xform(texture(k, E[k](x, y, s, R, o), R), x, y, { mirror: LIGHT > 0, lean: o.lean }); }
+// A FOOT SKIRT (Evgeni 2026-12-14: "some objects are in the air. their bottom is in a lake or just air"): a standing piece in a row
+// with no ground of its own drifts over farther rows at another parallax rate, so its foot ends up over sky or water. The skirt is
+// its own darker base from the foot straight down 200 units (behind the play floor and the under row), as wide as its foot, so
+// whatever slides behind it, it stands on something. tools/bgjudge.js "FLOAT" checks every standing row.
+function skirt(ps, y, o = {}) { let a = Infinity, b = -Infinity;
+  for (const p of ps) { const pts = p.k === "poly" ? p.pts : [[p.x - p.w / 2, p.y - p.h / 2], [p.x + p.w / 2, p.y - p.h / 2]];
+    for (const [px, py] of pts) if (py < y + 18) { a = Math.min(a, px); b = Math.max(b, px); } }
+  if (!(b > a)) return [];
+  const w = b - a, h = o.skirtHsv || {}; return [rect((a + b) / 2, y - 100, w * 0.92, 200, o.skirtT ?? -0.16, h), rect((a + b) / 2, y - 3, w * 0.98, 6, (o.skirtT ?? -0.16) + 0.08, h)]; }
+const standing = (ps, y, o) => o.skirt === false ? ps : [...skirt(ps, y, o), ...ps];
+// FEET: while a recorder is set (tools/bgjudge.js floats), every element placed records its foot, so a check can see what it stands on
+let FEET = null;
+function feet(arr) { FEET = arr; }
+function el(k, x, y, s, R, o = {}) { if (FEET) FEET.push({ k, x, y, s }); return xform(texture(k, E[k](x, y, s, R, o), R), x, y, { mirror: LIGHT > 0, lean: o.lean }); }
 // DETAIL MATCHES (Evgeni 2026-12-14: "cant have just 1 big circle for something, when other details are small"; "the big crude
 // objects without details are meh"): a piece that is a big share of its element (BIG_SHARE of the element's drawn area) gets a
 // texture of small marks inside it, DETAIL marks per 10k units^2, in the element's own kind of mark (TEXTURE): lit marks on the
@@ -550,7 +563,8 @@ const ROWS = {
     // the ground strip reaches up to the farthest tree's foot (base + spread), so trees set back never float over the sky
     // (Evgeni 2026-12-13: "some trees were flying on the air")
     const spread = o.spread ?? Math.min(30, s0 * 0.2), gt = base + spread;
-    if (o.ground !== false) out.push(rect((x0 + x1) / 2, Math.round((gt + base - 200) / 2), x1 - x0, Math.round(gt - base + 200), -0.05), rect((x0 + x1) / 2, gt - 3, x1 - x0, 6, 0.04));
+    if (o.ground !== false) { const gh = o.groundHsv || {}, g0 = o.groundT ?? -0.05;   // o.groundHsv / groundT: a ground in another tone than the row (cave crystals on dark rock)
+      out.push(rect((x0 + x1) / 2, Math.round((gt + base - 200) / 2), x1 - x0, Math.round(gt - base + 200), g0, gh), rect((x0 + x1) / 2, gt - 3, x1 - x0, 6, g0 + 0.09, gh)); }
     // DEPTH INSIDE ONE ROW (Evgeni 2026-12-13: "the green trees seem to be sitting too much on the same line as a 2d effect"):
     // each tree stands at its own depth `dy` in 0..o.spread -- farther ones sit higher on the ground and a little smaller,
     // drawn first so the nearer ones overlap them; the ground in front gets soft scattered items (o.fill), never a bare plane
@@ -561,7 +575,7 @@ const ROWS = {
       const dy = Math.pow(R(), 1.4) * spread, k = 1 - 0.3 * dy / Math.max(1, spread);
       const s = s0 * (0.75 + R() * 0.5) * k, kind = kinds[Math.floor(R() * kinds.length)], yb = base - 4 + dy;
       const v = vp(), lean = (R() - 0.5) * (LEAN[kind] ?? 0);
-      items.push([dy, () => el(kind, x, yb, s, R, Object.assign({}, o, { v, lean }))]);
+      items.push([dy, () => o.skirt ? standing(el(kind, x, yb, s, R, Object.assign({}, o, { v, lean })), yb, o) : el(kind, x, yb, s, R, Object.assign({}, o, { v, lean }))]);
       if (o.bushes && R() < 0.35) items.push([dy - 1, () => el("bush", x + s * 0.3, yb, s * 0.5, R)]);
       if (o.rocks && R() < 0.25) items.push([dy - 1, () => el("rock", x - s * 0.25, yb - 2, s * 0.16, R, { v: Math.floor(R() * 3) })]);
     }
@@ -592,7 +606,7 @@ const ROWS = {
   // small structures here and there along a ground: cottages, signs, fences, spaced far apart (o.kinds, o.gap)
   props(x0, x1, base, o, R) { const out = [], kinds = o.kinds || ["cottage", "sign", "fence"];
     for (let x = x0 + R() * (o.gap ?? 700); x < x1; x += (o.gap ?? 700) * (0.6 + R() * 0.9)) { const k = kinds[Math.floor(R() * kinds.length)];
-      out.push(...el(k, x, base, (o.size ?? 110) * (k === "cottage" ? 1.3 : 1) * (0.85 + R() * 0.3), R, o)); }
+      out.push(...standing(el(k, x, base, (o.size ?? 110) * (k === "cottage" ? 1.3 : 1) * (0.85 + R() * 0.3), R, o), base, o)); }
     return out; },
   // a street of lamps along a skyline's foot
   lamps(x0, x1, base, o, R) { const out = []; for (let x = x0; x < x1; x += (o.gap ?? 150) * (0.85 + R() * 0.3)) out.push(...el("lamp", x, base, o.size ?? 70, R)); return out; },
@@ -719,7 +733,7 @@ const ROWS = {
   // COMPOSITION (fix 3): one big set piece every ~screen (o.gap, in this layer's content units), the rest of the row stays calm
   focal(x0, x1, base, o, R) { const out = [], kinds = [].concat(o.kind || "round"), vp = vpick(R, 4);
     for (let x = x0 + (o.first ?? 0.4) * (o.gap ?? 1000); x < x1; x += (o.gap ?? 1000) * (0.85 + R() * 0.4)) {
-      const k = kinds[Math.floor(R() * kinds.length)]; out.push(...el(k, x, base, (o.size ?? 300) * (0.9 + R() * 0.2), R, Object.assign({}, o, { v: o.v ?? vp() }))); }
+      const k = kinds[Math.floor(R() * kinds.length)]; out.push(...standing(el(k, x, base, (o.size ?? 300) * (0.9 + R() * 0.2), R, Object.assign({}, o, { v: o.v ?? vp() })), base, o)); }
     return out; },
   // FRAMING SILHOUETTES (fix 3): dark pieces hung from the view's top edge (o.kind: bough, needles, branch, fronds, ledge, drip,
   // chain) now and then, out of the play lane, a dark colour, never hazard black (layerColour keeps NEAR_LUMA)
@@ -863,9 +877,9 @@ const SCENES = {
       { row: "ceiling", d: 0.85, base: 320, tint: [50, 36, 84], o: { size: 50, gap: 70 }, mod: 0.9 },
       { row: "mountains", d: 0.85, base: 40, tint: [52, 40, 90], o: { h: 140, kinds: [2, 1], snow: false }, mod: 0.9 },
       { row: "trees", d: 0.6, base: 30, tint: [66, 50, 110], o: { kind: "stalagmite", size: 120, gap: 0.8, open: 0.4, fill: false }, mod: 0.72 },
-      { row: "focal", d: 0.5, base: 30, tint: [70, 190, 225], o: { kind: "crystal", size: 150, gap: 1100 }, mod: 0.62 },
+      { row: "focal", d: 0.5, base: 30, tint: [70, 190, 225], o: { kind: "crystal", size: 150, gap: 1100, skirtHsv: { hue: 45, sat: -0.45 }, skirtT: -0.5 }, mod: 0.62 },
       { row: "ceiling", d: 0.45, base: 355, tint: [32, 24, 56], o: { size: 110, gap: 130 }, mod: 0.55 },
-      { row: "trees", d: 0.35, base: 12, tint: [95, 175, 225], o: { kind: "crystal", size: 90, gap: 1.1, open: 0.45, ground: false }, mod: 0.42 },
+      { row: "trees", d: 0.35, base: 12, tint: [95, 175, 225], o: { kind: "crystal", size: 90, gap: 1.1, open: 0.45, ground: true, fill: false, groundHsv: { hue: 45, sat: -0.45 }, groundT: -0.55 }, mod: 0.42 },
       { row: "specks", z: "B2", d: 0.3, base: 30, tint: [120, 220, 255], o: { gap: 120, band: 260, size: 4 }, mod: 0.36 },
       { row: "under", z: "B2", d: 0.2, base: -45, tint: [36, 40, 86], o: { style: "pool" }, mod: 0.1 },
       { row: "frame", z: "B1", d: 0.05, base: 380, tint: [22, 16, 36], o: { kind: "drip", size: 160, gap: 1100 }, mod: 0.05 },
@@ -1036,7 +1050,7 @@ function scene(name, x0, x1, o = {}) {
   return { objects, channels, sky: S.pal.top, horizon: S.pal.hor, groups, count, note: S.note };
 }
 
-module.exports = { texture, BIG_SHARE, DETAIL, areaOf, inside, E, ROWS, SCENES, scene, toObjects, layerColour, rng, el, xform, light: () => LIGHT };
+module.exports = { feet, texture, BIG_SHARE, DETAIL, areaOf, inside, E, ROWS, SCENES, scene, toObjects, layerColour, rng, el, xform, light: () => LIGHT };
 
 if (require.main === module) {
   const a = process.argv.slice(2);
