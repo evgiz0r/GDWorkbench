@@ -68,6 +68,20 @@ Four small sections, camera at zoom 0.75 (centring offset), the prisoner 1 s ahe
 - Files: `levels/lab/gdlm_119_prison_lab.gdlvl` (random) and `_f0-0-0-0.gdlvl` (fixed picks, for a probe run: GD rolls its
   own), each with its `.planned.json`. `--fixed a,b,c,d` writes other fixed copies.
 
+## v3.1 (2026-12-14, his notes on v3)
+
+- "the initial spikes to look like the cells doors", "out of the ground it looks bad": the roof spikes are cell hatches flush
+  with the floor (prisonkit `hatch`: grate + red rail, a hidden small spike as the hitbox).
+- "a corridor in the middle": a ceiling over the roofs; the upper cells hang on it.
+- "all hazards thematic": plain spikes became live fences (prisonkit `liveFence`), on the shelves and the floor.
+- "the end spike maze ... jump either up or down": shelves in lanes [14, 10, 6] rows, no press = down, jump = stay,
+  jump + yellow orb = up; 16 paths each with an up and a down. Sim checks pass (each clears with its own inputs only,
+  random input 0/640).
+- Viewer: the camera stayed at the floor all run on levels with a zoom but no camera lock (lib/vfx.js computed the camera
+  height only for 142 locks / static cameras); fixed. The random copy cannot replay in the viewer (it runs every room's
+  triggers), so only the fixed copy `_f0-0-0-0` goes there; the random one stays for GD.
+- Open: the run touches GD's ground at the joins (x ~2180, 5600, 7480) and after the maze: against "no ground".
+
 ## Open (v2)
 
 - Not played in GD yet (needs his go): the four rolls on a respawn, the fades, his figure and its spins, the band at zoom 0.75
