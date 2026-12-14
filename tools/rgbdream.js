@@ -50,8 +50,9 @@ const WORLD = [
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, spk: k => 831 + k, cb: k => 841 + k, cs: k => 844 + k, chl: k => 847 + k,
   dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, cloud: (i, t) => 760 + 3 * i + t };
-const DRIFT = [], MOTES = [], NEAR = [];   // NEAR: v24, each world's nearest scenery row, which scrolls with its play   // v23: the scenery rows that drift (world, group, amplitude, half period)
-const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
+const DRIFT = [], MOTES = [], NEAR = [], PAR = [];   // PAR: v25, rows of trees / buildings behind the near row, scrolling slower (parallax)
+   // NEAR: v24, each world's nearest scenery row, which scrolls with its play   // v23: the scenery rows that drift (world, group, amplitude, half period)
+const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
 { const seen = new Map(), all = [["real", G.real], ["frame", G.frame]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
   for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
   for (const [n, g] of all) { if (seen.has(g) && seen.get(g) !== n) throw new Error(`group ${g} is both ${seen.get(g)} and ${n}`); seen.set(g, n); if (g >= 200) throw new Error(`group ${g} runs into the clip groups`); } }
@@ -259,7 +260,7 @@ function build() {
       [L_("clouds", 0.6, 250, { size: 120, gap: 2 }), L_("mountains", 0.9, 40, { h: 250, snow: false }), L_("mountains", 0.75, 30, { h: 150, snow: false }),
        L_("city", 0.6, 25, { size: 170, winShare: 0.1, open: 0.12 }), L_("trees", 0.42, 15, { kind: "pine", size: 140, gap: 0.45, rocks: true, open: 0.15 }),
        L_("trees", 0.2, 5, { kind: "pine", size: 190, gap: 0.6, rocks: true, open: 0.2 })],
-      [L_("clouds", 0.6, 250, { size: 110, gap: 2 }), L_("mountains", 0.88, 40, { h: 210 }), L_("hills", 0.72, 50, { h: 100, trees: "round", treeSize: 46 }),
+      [L_("clouds", 0.6, 250, { size: 110, gap: 2 }), L_("mountains", 0.88, 40, { h: 210 }), L_("hills", 0.72, 50, { h: 100 }),
        L_("trees", 0.5, 30, { kind: "round", size: 110, gap: 0.35, open: 0.12 }),
        L_("trees", 0.25, 15, { kind: "round", size: 150, bushes: true, rocks: true, grass: 42, open: 0.15 })],
       [L_("clouds", 0.65, 260, { size: 100, gap: 2.5 }), L_("mountains", 0.93, 50, { h: 170, snow: false }), L_("city", 0.82, 40, { size: 210, winShare: 0.14, open: 0.02 }),
@@ -315,7 +316,12 @@ function build() {
         // v24 (his: "the deco is still weak compared to the moving background in the real one"): the nearest row is not a
         // still picture any more: it is laid along the world's own play and scrolls with it (emitted with the play below)
         if (i === PLANS[k].length - 1) { NEAR[k] = { row, opt, lift, ch, gnd, lit, glow }; return; }
-        if (i === [3, 1, 2][k]) sun();                  // red: in front of the burnt city; green: behind all; blue: in front of the far skyline
+        if (i === [3, 1, 2][k]) sun();
+        // v25 (his, on v24c: "the green trees in the first dream. some moving some static"): every row of trees or buildings
+        // scrolls with the play, the farther the slower (f = how far it moves per unit the play moves); only the sky,
+        // the clouds, the mountains and the hills stay put far behind
+        if (row === "trees" || row === "city") { const dN = SCN[k][PLANS[k].length - 1].d, d = SCN[k][i].d;
+          PAR.push({ k, i, row, opt, lift, ch, gnd, lit, glow, f: Math.max(0.25, Math.min(0.85, (1 - d) / (1 - dN))) }); return; }                  // red: in front of the burnt city; green: behind all; blue: in front of the far skyline
         // only the clouds drift (trees, hills, buildings sliding to and fro would read as the ground swaying)
         const dr = row === "clouds" ? { name: row, g: G.drift(k, i), amp: 40, half: 7 } : null;
         if (dr) DRIFT.push(Object.assign({ k }, dr));
@@ -402,6 +408,22 @@ function build() {
         const y = v + CAMB;
         if (q.rot) p[6] = r2(q.rot); if (q.flipX) p[4] = "1";
         shown.push({ k, X: q.x - off(k, q.x), y, parts: [[q.id, 0, 0, 1, p]], hw: 15, used: -1 }); } } }
+  // v25: the slower rows (PAR). A row at factor f is locked to the player's x at 1 - f s^k (the play at 1 - s^k), so at player
+  // x it shows window u = X + BACK - X_LOCK (1 - f) - f (x - frozen so far); laid once per world over every x it can show
+  { const BA = require("./bgart.js"), RP = rng(SEED + 61), byK = {};
+    for (const [k, xa, xb] of spans) (byK[k] = byK[k] || []).push([k ? xa : Math.max(xa, X_LOCK), xb]);
+    for (const P of PAR) { const f = P.f, at = x => -BACK + X_LOCK * (1 - f) + f * (x - eOf(P.k, x)), rg = [];
+      for (const [xa, xb] of byK[P.k] || []) rg.push([Math.min(at(xa), P.k ? Infinity : xa - BACK) - 200, at(xb) + W + 200]);
+      rg.sort((a, b) => a[0] - b[0]); const mg = []; for (const r of rg) { const m = mg[mg.length - 1]; if (m && r[0] <= m[1]) m[1] = Math.max(m[1], r[1]); else mg.push(r.slice()); }
+      for (const [qa, qb] of mg) { const pcs = BA.ROWS[P.row](qa, qb, P.gnd + P.lift, Object.assign({}, P.opt, { ground: false }), RP);
+        for (const q of BA.toObjects(pcs, { ch: P.ch, lit: P.lit, glow: P.glow, z: P.k ? -3 : -5, zo0: 0, tk: P.row === "trees" ? 2.2 : 1 })) {
+          const p = Object.assign({}, q.props, { 25: String(P.k ? 20 * P.k + 2 : -70 + P.i) }); delete p[57];
+          const t = (q.rot || 0) * Math.PI / 180, hw = 15 * +p[128], hh = 15 * +p[129], ey = Math.abs(hw * Math.sin(t)) + Math.abs(hh * Math.cos(t));
+          let v = q.y;
+          if (q.id === 211 && !(q.rot % 180)) { const b0 = Math.max(v - ey, 1), b1 = Math.min(v + ey, H - 1); if (b1 - b0 < 1) continue; v = (b0 + b1) / 2; p[129] = r2((b1 - b0) / 30); }
+          else if (v - ey < 1 || v + ey > H - 1) continue;
+          if (q.rot) p[6] = r2(q.rot); if (q.flipX) p[4] = "1";
+          shown.push({ k: P.k, X: q.x, y: v + CAMB, parts: [[q.id, 0, 0, 1, p]], hw: 15, used: -1, par: { g: G.par(P.k, P.i), f } }); } } } }
   // emit. One clip group per (world, column): it shows while that column is whole inside its window
   const clipOf = new Map(), clips = []; let nClip = 0;
   const ext = p => { const has = z => p[z] != null && p[z] !== "", sc = has(32) ? +p[32] : 1, sx = has(128) ? +p[128] : sc, sy = has(129) ? +p[129] : sc;
@@ -409,9 +431,10 @@ function build() {
   const winRect = k => { const [x0, yA] = mapK(k, 0, 0), [x1, yB] = mapK(k, W, H); return [wx(x0), wy(yA), wx(x1), wy(yB)]; };
   const outside = [];
   for (const q of shown) {
-    const s = Math.pow(S, q.k), col = Math.round(q.X / 30), key = q.k + ":" + col + ":" + q.used;
-    let cg = clipOf.get(key); if (!cg) { cg = { g: G.clip(nClip++), k: q.k, X: col * 30 + 15, hw: 0 }; clipOf.set(key, cg); clips.push(cg); }
-    const groups = String(G.copy(q.k)) + lg(q.k) + (q.k ? "." + G.win(q.k) : "") + (q.used >= 0 ? "." + G.used(q.used) : "") + "." + cg.g;
+    const s = Math.pow(S, q.k), col = Math.round(q.X / 30), key = q.k + ":" + col + ":" + q.used + (q.par ? ":p" + q.par.g : "");
+    // v25: the red world fills the screen, so its slower rows need no clip (a clip there kept them off the screen's edges)
+    let cg = q.par && !q.k ? { g: null, hw: 0 } : clipOf.get(key); if (!cg) { cg = { g: G.clip(nClip++), k: q.k, X: col * 30 + 15, hw: 0, f: q.par ? q.par.f : 1 }; clipOf.set(key, cg); clips.push(cg); }
+    const groups = String(q.par ? q.par.g : G.copy(q.k)) + lg(q.k) + (q.k ? "." + G.win(q.k) : "") + (q.used >= 0 ? "." + G.used(q.used) : "") + (cg.g ? "." + cg.g : "");
     const R_ = winRect(q.k);
     for (const [id, dx, dy, sc, p] of q.parts) { const [pu, pv] = mapK(q.k, q.X + dx - camL0, q.y + dy - CAMB);
       const p2 = Object.assign({ 32: r2(s * sc), 121: "1", 57: groups, 24: "-3" }, p, { 32: r2(s * sc * (p[32] ? +p[32] : 1)) });
@@ -455,6 +478,9 @@ function build() {
   for (let k = 0; k <= D; k++) { lock(X_LOCK, G.av(k), 58, 1, 660 + 60 * k); lock(X_LOCK, G.av(k), 59, Math.pow(S, k), 690 + 60 * k); }
   for (let k = 1; k <= D; k++) lock(X_LOCK, G.copy(k), 58, 1 - Math.pow(S, k), 1200 + 30 * k);
   for (let k = 0; k <= D; k++) for (const [p, q] of frozen(k)) lock(p, G.copy(k), 58, Math.pow(S, k), Y(), (q - p) / V1);   // a frozen world rides the camera
+  // v25: the slower rows: x at 1 - f s^k, y with the camera; frozen with their world
+  for (const P of PAR) { const g = G.par(P.k, P.i), sk = Math.pow(S, P.k); lock(X_LOCK, g, 58, 1 - P.f * sk, 1200 + 30 * (ty++ % 30)); lock(X_LOCK, g, 142, 1, 1500 + 30 * (ty++ % 30));
+    for (const [p, q] of frozen(P.k)) lock(p, g, 58, P.f * sk, Y(), (q - p) / V1); }
   // v23: the scenery drifts (DRIFT, filled with the backdrops): a move to the other side every half period, the first one from
   // the middle, none that would run into a frozen stretch; a world that unfreezes goes on from where it stopped
   { const xEnd = pth[pth.length - 1].x, inFrozen = (k, a, b) => frozen(k).some(([p, q]) => b > p && a < q);
@@ -489,7 +515,7 @@ function build() {
   trig.push(o(1612, X_LOCK + 2, 600)); alpha(X_LOCK + 2, G.av(0), 1, 0);   // (v24's options hide P1, key 162: dropped; v24b had this alpha inside the comment, so no player showed in red)
   // clipping
   for (const c of clips) {
-    const FADE = 0.3 * V1, vis = x => { const u = c.X + BACK - x + eOf(c.k, x); return u >= c.hw + FADE && u <= W - c.hw; };
+    const FADE = 0.3 * V1, vis = x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw + FADE && u <= W - c.hw; };
     let on = false; trig.push(o(1007, X0, -300, { 51: String(c.g), 35: "0", 10: "0" }));
     for (let x = X_LOCK + 2; x < LEN; x += 2) { const v = vis(x); if (v !== on) { trig.push(o(1007, x, -330 - (on ? 30 : 0), { 51: String(c.g), 35: v ? "1" : "0", 10: v ? "0.25" : "0.3" })); on = v; } }
   }
