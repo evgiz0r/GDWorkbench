@@ -1420,6 +1420,11 @@ Branch claude/solve7. Evgeni (2026-12-14): "if things are stuck, we obviously ne
   player 1 / 2 only, 201 = the player who fired it; player 1 only in the sim. Census: 1266 triggers in 131 downloaded levels,
   148 on all of them (0.25-14.3). UNCHECKED in GD. probeagree 200/705 (no attempt changed), routecheck the same 10 BROKEN plus
   gdlm_119_prison_lab (new since the baseline, no 2066 in it: its planned route dies 11.7% on a spike, for its owner).
+- **The touch trigger 1595 in the sim** (`GDLM_TOUCHTRIG`, on): the gauntlets' top gap (25 stops). Once fired, every press
+  of the button toggles group 51 (82: absent = flip, 1 = on, 2 = off); in hold mode (81) the release does the opposite;
+  198 = 2 (player 2's button) left out. From GJEffectManager::playerButton (its non-hold toggle branch reads garbled: a flip
+  assumed). 464 triggers in 136 downloaded levels. UNCHECKED in GD. Next on the gauntlets' list: count 1611 (10 stops),
+  sequence 3608 (9), advanced random 2068 (7), area rotate 3007 (6). Top 1: 26 of its 29 stops have a static killer (search).
 - **What is left unmodelled before the rated ladder's stops** is small: area rotate 3007 (5 stops, all search?), sequence
   3608, player control 1932, area stop 3024 (1 each). Most physics? stops have a MOVING killer: our modelled movers are off
   somewhere, not missing (the next physics work: one moving-killer stop at a time against the decompile).

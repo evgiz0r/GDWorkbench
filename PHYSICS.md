@@ -1149,6 +1149,9 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   "falling" thresholds (2g) stay unscaled; jump strengths unchanged (the decompile scales only gravity). UNCHECKED in GD.
   Also from the decompile: the spawn group start (header kA36) is the group's main object, else any of its objects, with x
   set to 0 (GJBaseGameLayer::resetPlayer) -- `GDLM_SPAWNANY`'s rule, now read, not guessed.
+  And the touch trigger 1595 (`GDLM_TOUCHTRIG`, on; GJEffectManager::playerButton): once fired, each press toggles group 51
+  (82: absent = flip, 1 = on, 2 = off), in hold mode (81) the release does the opposite; 198 = 2 = player 2's button only
+  (left out), 89 dual mode = player 1's side. The decompile's non-hold toggle branch reads garbled: a flip is assumed. UNCHECKED.
 
 ## A dead hold: a press a ball used up is no hold (2026-12-03, measured; the demon ladder)
 
