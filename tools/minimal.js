@@ -381,7 +381,7 @@ function style(level, o) {
     // left to right through every structure's main inline, band by band (8 channels, 4 blocks each), and settles back -- the
     // structures move as fast as the background. tools/structmotion.js checks a dressed level has it.
     { const P1 = o.period || 60 / 145, secOfT = t => { const x = xOfT(t); return secs.find(s => x >= s.x0 && x < s.x1) || secs[secs.length - 1]; };
-      for (const [n, t] of (o.beats || []).entries()) { if (n % ((o.thin || 0) >= 1 ? 4 : 2)) continue; const sec = secOfT(t), hot = hsv(sec.hue + 15, 0.35, 1), rest = palette(sec.hue, sec.lift)[CH.LINE];
+      for (const [n, t] of (o.beats || []).entries()) { if (n % ((o.thin || 0) >= 3 ? 8 : (o.thin || 0) >= 1 ? 4 : 2)) continue; const sec = secOfT(t), hot = hsv(sec.hue + 15, 0.35, 1), rest = palette(sec.hue, sec.lift)[CH.LINE];
         if (xOfT(t) < sec.x0 + 30 || xOfT(t + P1) > sec.x1) continue;   // never across a section change (its own colour fade runs then)
         // (Evgeni 2026-12-12 on v12: "sometimes the outline switches" -- 8 bands of 4 blocks with a hue 50 deg off cut hard along a
         // line: now 16 bands of 2 blocks, a lighter tint of the section's own hue, slow fades that overlap, so it reads as a glide)
@@ -745,14 +745,15 @@ if (require.main === module) {
   for (let t = first; t < p.length / TPS; t += period) if (t >= 0) beats.push(t);
   // THE OBJECT BUDGET (2026-12-14, RainbowRoad v18 dressed: 42,100 objects, over GD's ~40k mark -- tools/levelbudget.js): the dress
   // thins itself in steps until the level fits --budget (default 38,400: room for the ring's rainbow cycle after): 1 = the colour
-  // wave every 4 beats (it is ~half of the colour triggers), 2 = + one glow ring per spike, not two
+  // wave every 4 beats (it is ~half of the colour triggers), 2 = + one glow ring per spike, not two, 3 = + the colour wave every
+  // 8 beats (v20: step 2 left 39,023, and the ring's rainbow cycle after it took the level to 40,103)
   const BUDGET = +(opt("--budget") || 38400), base = level.objects.length; let r = null;
   const level0 = JSON.stringify(level);   // (style() changes the level it dresses: each try on a fresh copy)
-  for (let thin = 0; thin <= 2; thin++) { if (thin) level = JSON.parse(level0); r = style(level, { GD, thin, path: p, cam, hue: +(opt("--hue") || 265), shapes: opt("--shapes") || "orbs", seed: +(opt("--seed") || 7),
+  for (let thin = 0; thin <= 3; thin++) { if (thin) level = JSON.parse(level0); r = style(level, { GD, thin, path: p, cam, hue: +(opt("--hue") || 265), shapes: opt("--shapes") || "orbs", seed: +(opt("--seed") || 7),
     sections: sectionsOf(spec), beats, period, tOfX, xOfT, playful: a.includes("--playful"), crystal: !a.includes("--no-crystal"), reveal: !a.includes("--no-reveal"), env: envFor(spec),
     hueOf: opt("--looks") ? (s => { const m = Object.fromEntries(opt("--looks").split(",").map(kv => kv.split("="))); return m[s.kind] != null ? +m[s.kind] : null; }) : null,
     hazards: !a.includes("--no-hazards"), outline: !a.includes("--no-outline") });
-    if (level.objects.length + r.objects.length <= BUDGET || thin === 2) { if (thin) r.notes.push(`object budget ${BUDGET}: thinned to step ${thin} (${level.objects.length + r.objects.length} objects)`); break; } }
+    if (level.objects.length + r.objects.length <= BUDGET || thin === 3) { if (thin) r.notes.push(`object budget ${BUDGET}: thinned to step ${thin} (${level.objects.length + r.objects.length} objects)`); break; } }
   level.objects.push(...r.objects); level.header = r.header;
   const name = opt("--name") || (GD.getField(R.rec, "k2") || "GDLM level") + " minimal";
   GD.setField(R.rec, "k2", "s", name);

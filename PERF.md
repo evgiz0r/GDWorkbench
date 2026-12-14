@@ -123,7 +123,9 @@ Evgeni: "4.5 min for sections, is it the generation itself?" Yes. typebuild now 
    JSON copy typebuild makes already did). `GDLM_GENCACHE=off` = generate always.
    (2026-12-14, RainbowRoad v20: after a killed typebuild run, two `--section 4` runs stopped at once with "s1: no shipmoves
    for ship" on a PINNED section; the same run with `GDLM_GENCACHE=off` went through (61 min cold instead of ~10). Cause not
-   found -- a bad cache entry is the guess, unproven; `--fresh` alone did not help.)
+   found -- a bad cache entry is the guess, unproven; `--fresh` alone did not help.) Found the same day: 60 cache files held
+   `{"z": null}` (a generation that gave nothing, kept as JSON-equal), and anyCode handed the newest one to the pinned section;
+   gencache now never keeps or returns a null piece.
 2. **make.js keeps the timing windows** (tools/solutions.js humanPlan): a rebuild measured every window again (~95 of make's
    ~115 s). Now the window cache is saved per level (local/solutions/wc/, keyed by the level and the physics / plan / window
    commits): the same level again -> its whole cache; another level -> the previous build's windows carried by lib/incsolve's

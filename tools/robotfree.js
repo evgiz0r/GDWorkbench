@@ -12,7 +12,7 @@ function check(file) {
   const { GD, readGdlvl } = require("./io.js"); Object.assign(GD, require("../lib/difficulty.js"));
   const L = readGdlvl(file), R = require("./shiproom.js").routeOf(L, file);
   if (!R) return { issues: [], n: 0 };
-  const w = GD.makeWorld(L.level.objects, L.level.header), ev = R.events.filter(e => typeof e === "object");
+  const w = GD.makeWorld(L.level.objects, L.level.header); require("./solutions.js").warmWindows(w, L.levelStr); const ev = R.events.filter(e => typeof e === "object");
   const acts = (GD.difficulty(w, { events: ev }, { raw: true, route: false }).actions || []).filter(a => a.mode === "robot");
   // a take-off free on its early side (jump from anywhere back on the platform) is free where Evgeni plays it. A release
   // after a FULL hold is no timing at all (Evgeni 2026-11-30: "if a robot does a full hold, it doesnt count as a timing of
