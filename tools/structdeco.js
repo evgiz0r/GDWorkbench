@@ -54,7 +54,7 @@ function normalise(opts, spec = {}) {
   const top = look(opts);
   const base = Object.assign({ design: "layered", pal: themeName === "ice" ? "ice" : "fire", effects: [] }, top);
   const secs = (opts.sections && opts.sections.length ? opts.sections : [{ from: 0 }]).map(s => Object.assign({}, base, look(s), { from: s.from || 0 })).sort((a, b) => a.from - b.from);
-  return { secs, holders: opts.holders === undefined ? (top.holders || "chain") : opts.holders, interior: opts.interior !== false, lights: opts.lights, ch0: opts.ch0, hazCh0: opts.hazCh0, bgCh0: opts.bgCh0, maxLooks: opts.maxLooks, backdrops: opts.backdrops !== false, sky: opts.sky || {}, floor: opts.floor, skies: opts.skies !== false && !spec.theme, separation: opts.separation };
+  return { secs, holders: opts.holders === undefined ? (top.holders || "chain") : opts.holders, interior: opts.interior !== false, lights: opts.lights, ch0: opts.ch0, hazCh0: opts.hazCh0, bgCh0: opts.bgCh0, maxLooks: opts.maxLooks, backdrops: opts.backdrops !== false, sky: opts.sky || {}, floor: opts.floor === undefined ? 4 : opts.floor === false ? 0 : opts.floor,   /* NO GROUND by default (Evgeni 2026-12-14, g165): GD's ground hidden, our own floor rows */ skies: opts.skies !== false && !spec.theme, separation: opts.separation };
 }
 
 // DETAIL LEVELS AND AN OBJECT BUDGET (Evgeni 2026-12-09: GDLM 111, the 3-minute tower, came out at 87.9k objects; GD marks a

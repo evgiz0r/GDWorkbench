@@ -79,6 +79,7 @@
 //   band floor      a ball / spider / flying band whose floor (roof) is not the level's: hazards under it, rolling on air (tools/bandfloor.js)
 //   band camera     a flying / ball band the camera offset lifts (LIFT) or a zoom opens over a route with no roof block (TALL) (tools/bandcam.js)
 //   lock fall       deco locked to the player's height still locked (and shown) through a mode change, so it falls with the player (tools/lockfall.js)
+//   ground play     the player on GD's own ground 0.25 s+ (no block of ours under it), or a dressed level showing GD's ground (tools/groundplay.js)
 //   top hug         a flying stretch of 2 s+ riding the top quarter of its band, or the level's flying mostly up there (tools/tophug.js)
 //   start fade      the first 0.9 s teleports or changes the camera with no black cover fading out (tools/startfade.js)
 //   respawn look    a lives level's respawn looks like a normal run there; no lane trigger past the respawn teleport (tools/respawnlook.js)
@@ -337,6 +338,10 @@ function rulesOf(file, opts = {}) {
   try { add("lock fall", require("./lockfall.js").lockFalls(L.level.objects, GD.run(w, sol.events).path, w.warps).map(q => q.why)); } catch (e) { add("lock fall", ["error: " + e.message]); }
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
+  // no ground (Evgeni 2026-12-14: "no playing on the ground ( i dont want those ground blocks anywhere please if possible ) alwys
+  // our structures"; a rule for every level, g165): play on GD's ground, and GD's ground showing in a dressed level
+  { const GP = require("./groundplay.js"), gr = GP.check(L.level, sol.events);
+    add("ground play", gr.ground.map(q => `${q.mode} on GD's ground ${q.t0}-${q.t1} s`).concat(gr.bare ? ["GD's ground shows (structdeco floor off): our own structures only"] : [])); }
   // reverse play (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains spend 17% of their time upside
   // down, 15-36% from Dry Out on, knowledge/levels/variety.md "Mode share"): the share of the route upside down in a mode that
   // does not flip by a click (cube, ship, ufo, wave, robot), under 8% in a level of 30 s+ of play (tools/reverseplay.js)
