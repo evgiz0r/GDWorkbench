@@ -136,6 +136,19 @@ GD yet (LABS.md row).
 - The inside lab can be just as round: `node tools/looplab.js --shape 2,2,2 --turnh 0.5` clears 3 laps (worst 0.60 off the
   line, over its 0.5 bar); not switched yet.
 
+### Outside lab in GD (probe runs, 2026-12-14)
+
+- **v1** (r 8, 4,1,1): GD ended the level at tick 644 (2.68 s) in lap 1, the cube frozen on the top-right corner at x 834.8,
+  GD's level complete at tick 885; the sim clears 3 laps. GD's 3600 fired ~400 units before its x (1230). Also: the island
+  read as a rounded square (Evgeni: "its not circle").
+- **v2** (r 10, 2,2,2, 3600 on the exit bridge; round now): **died at tick 1283 (5.35 s), lap 1**, under the island
+  (bottom-left), x 564.6, y 14.8 over GD's ground, object -1 = GD's own ground: upside down under the island, the cube jumps
+  off its bottom face (tap at 1243) down onto GD's ground and dies with vy -2.76 (frame). The sim lives there (y 16.8):
+  its upside-down-on-the-ground death cut (vy -4, a guess) is too lenient -- GD killed a -2.76 touch. Fix: raise the island so
+  its bottom is 3+ blocks over the ground (or hide the ground lower); the sim cut wants lowering to match. Game vs sim along
+  the way: within 1.3-10.6 units; turn 1 vy equal (-0.216), turn 2 game 0.648 vs sim 0.216 (+2 gravity ticks; the inside lab
+  added 0.216 once a lap). Frame: local/shots/looplab/out2_t1200.png. Summaries knowledge/labs/gdlm_outloop_lab_*.json.
+
 ## Off the four axes: where gameplay can go round a ring
 
 Evgeni: "how good is our circle if we place the gameplay not exaclty on those 0 90 180 ..". GD points gravity 4 ways, so a
