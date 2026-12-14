@@ -256,12 +256,14 @@ function build() {
     BARW = SKW; for (let j = 0; j < ny; j++) objs.push(...bar(x0, ya + j * hh - (j ? 1 : 0), x1, ya + (j + 1) * hh, CH.plate(0), String(G.frame), -100, "-5")); BARW = 60;
     objs.push(...bar(x0, ya, x1, GY, CH.gnd(0), String(G.frame), -90, "-5")); }
   // windows 1..D: plate, ground band, clouds in three tones
-  const RP = rng(SEED + 3), PF = puffs(0, 0, W, H, RP);
-  for (let k = 1; k <= D; k++) {
-    const s = Math.pow(S, k), [x0, yA] = mapK(k, 0, 0), [x1, yB] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = G.frame + lg(k) + "." + G.win(k);
-    objs.push(...bar(wx(x0), wy(yA), wx(x1), wy(yB), CH.plate(k), gs, 20 * k + 1));
-    objs.push(...bar(wx(x0), wy(yA), wx(x1), wy(gy1), CH.gnd(k), gs, 20 * k + 4));
-    for (const [u, v, sc] of PF) { const [p, q] = mapK(k, u, v), r = 25 * sc * s;
+  const RP = rng(SEED + 3), PF = puffs(0, 0, W, H, RP), PF0 = puffs(14, 12, W - 14, H - 12, rng(SEED + 4));   // PF0: red's, a little in from the screen's edge
+  // v28 (his: "make the external, the first red also with the clouds on the perimeter"): world 0 gets the same puff border
+  // round the screen's edge (screen-fixed in the frame group, its own cloud channels, so it washes when red freezes)
+  for (let k = 0; k <= D; k++) {
+    const s = Math.pow(S, k), [x0, yA] = mapK(k, 0, 0), [x1, yB] = mapK(k, W, H), [, gy1] = mapK(k, 0, GY - CAMB), gs = k ? G.frame + lg(k) + "." + G.win(k) : String(G.frame);
+    if (k) objs.push(...bar(wx(x0), wy(yA), wx(x1), wy(yB), CH.plate(k), gs, 20 * k + 1));
+    if (k) objs.push(...bar(wx(x0), wy(yA), wx(x1), wy(gy1), CH.gnd(k), gs, 20 * k + 4));
+    for (const [u, v, sc] of (k ? PF : PF0)) { const [p, q] = mapK(k, u, v), r = 25 * sc * s;
       objs.push(o(497, wx(p) + 0.08 * r, wy(q) - 0.22 * r, { 32: r2(sc * s * 1.06), 21: String(CH.cs(k)), 57: gs, 24: "-2", 25: String(20 * k + 16) }));   // shade under
       objs.push(o(497, wx(p), wy(q), { 32: r2(sc * s), 21: String(CH.cb(k)), 57: gs, 24: "-2", 25: String(20 * k + 17) }));                                 // body
       objs.push(o(497, wx(p) - 0.18 * r, wy(q) + 0.24 * r, { 32: r2(sc * s * 0.52), 21: String(CH.chl(k)), 57: gs + "." + G.hi(k), 24: "-2", 25: String(20 * k + 18) })); }   // light on top

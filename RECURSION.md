@@ -638,3 +638,8 @@ clicks after a flip); RC laptop probe runs work from file with light watch.
   spider flips). Not done yet: the ground particles behind a real cube / ball (needs a particle emitter locked to each avatar,
   tools/skitrail.js knows the settings string), and a side-by-side with a real zoomed icon.
 - Checks: holdstart 0 issues, deathvis ok, routecheck clear; 49.4k objects. Not played in GD yet.
+
+### v28 (Evgeni 2026-12-14: "make the external, the first red also with the clouds on the perimeter")
+The red outside world gets the same three-tone puff border as the dreams, round the screen's edge a little in (14 / 12 units),
+screen-fixed in the frame group on red's own cloud channels, so it washes with red when red freezes. Checked in the workbench
+viewer (tools/wbshot.js) at 2.5 / 12.8 / 36 / 47 s. Not in GD yet.
