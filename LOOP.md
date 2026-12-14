@@ -33,6 +33,31 @@ play as if i screen shot any point it will look ok". v2 is a rebuild, not a patc
 - **Sim** (2026-12-14): clears in 17.82 s, 3 laps, 16 taps, windows 117-183 ms (min 28 ticks).
 - Self-check frames: tools/wbshots.js at 2.0 / 4.4 / 9.0 / 12.6 / 16.0 / 17.6 s, no findings.
 
+## GD run 1 (2026-12-14, probe mod, the planned taps): died on lap 1 at the second turn
+
+`node tools/probe.js play file:levels/lab/gdlm_loop_lab.gdlvl --events levels/lab/gdlm_loop_lab.probe.json --launch` (the
+.probe.json = the 16 planned taps as press + release a tick later, and shots at 1 / 3 / 5 / 7.5 / 10 / 12.5 / 15 / 17.5 s).
+Compared with `node tools/turnvs.js levels/lab/gdlm_loop_lab.gdlvl <attempt>` (world coordinates; probe.js diff compares the
+sim's frame x, wrong once a 2900 turns it). Summary: knowledge/labs/gdlm_loop_lab_20261214-2150.json.
+
+- **Result: death at tick 1063 (4.43 s), lap 1**, on lap 1's spike at world (720, 645) (the game logs y + 90), after 3 of the
+  16 taps. The sim of the same inputs clears (17.82 s).
+- **The path matches to the tick up to the turns**: runway, ramp, the ring's lower-right quarter -- gap 0-1.3 units (the
+  1.3 is the log's repeated tick), one 5.4-unit blip for 8 ticks at the ramp crest (1.02 s).
+- **Turn 1** (tick 696, 2.90 s, lower-right -> up the right wall): the game runs up to 9 units AHEAD of the sim along the wall
+  (ticks 700-753; the sim restarts vy at 0 on the turn and is caught by the wall at tick 754, the game keeps going), then both
+  are on the wall at x 945 and match again to 0.0 by tick 760. No hop on screen.
+- **Turn 2** (tick 957, 3.99 s, upper-right -> along the top): **the game throws the cube inward**: vy -7.405 at the turn (the
+  45-degree slope launch, 7.405), where the sim gives +5.409 (583 edit sign +1). The cube leaves the line, falls across the
+  ring (gap 59 units by tick 995), lands back on the right-hand wall going the wrong way and dies on the lap-1 spike.
+  So **v1's cause (1) is real in GD**: a turn with slopeEdge set fires slopeLaunch with the new gravity. The sim's
+  `TURN_EDGE` (clear slopeEdge on a turn) is wrong for GD; it hid the throw instead of the level avoiding it.
+- **Camera**: the static camera at zoom 0.4 holds and shows the whole ring with margin (shots at 1 s and 3 s, local only:
+  local/shots/looplab/run1_t240.png, run1_t720.png). Lap 1's sets toggle in as planned (the left wall's set appears by 3 s).
+- **Fix to try (v3)**: no turn where the cube is on a slope cell's launching edge -- put each 2900 where the cube rides a FLAT
+  (the faces), or make the 45 run end a cell before the turn; and model GD's launch at a turn in the sim (`GDLM_TURNEDGE=0`
+  as the default) so the sim dies where GD does. Turn 1 shows the game also keeps more speed through a turn than the sim.
+
 ## Seen in the viewer
 
 The workbench viewer follows the player (it does not draw the static camera / zoom); the timeline's map shows the whole
