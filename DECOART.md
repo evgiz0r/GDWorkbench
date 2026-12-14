@@ -1121,3 +1121,20 @@ bare or outlined as steps. Needed: 1339 in outline.js loops / inlines and the sl
   edge / inner line); the structure designs (structdesign.js layers following the shape, rims, inlines, 3D) should run along a
   curve too, so a level's smooth walls and block walls share one look. Needs a curve input in structdesign / outline (the
   curves are in z.curves: floor / roof heights every 5 units). Owner: the deco pipeline thread.
+
+### The world under the floor (2026-12-13)
+Evgeni on the SM test: "i dont like that half of the screen is that ugly stuff ... make the floor a single line of blocks and let the
+deco be visible below as well. in modern levels there is no such half ass screen with the nothings". The floor is now ONE lit line
+(tools/bgdress.js, tools/bgartlab.js); every scene has an `under` row (tools/bgart.js ROWS.under, styles pond / soil / street /
+lava / ice) from the floor line down in 50-unit rows (GD culls by the centre vertically too), each a step darker, parallax 0.1.
+Nothing in it rises over the floor line (no pointed shapes beside the hazards). The field over the floor gets its dressing
+(streaks, bushes, tufts, rocks) every ~34 units between the floor and the trees (`fillDepth` defaults to base - 10). A dark B5 fill
+stays far behind for the 0.6 s scene crossfades. Cottages: the chimney sits in the roof with a cap, and a darker wall side + roof
+depth band give a slight 3D. ~200 objects a scene per 60 blocks. Open: big circles still use the 1764 swap (blurry edge) until
+GD's "No Audio Scale" key is known.
+
+Round 2 (his notes the same night): no lit line on the floor ("mega annoying"); the play runs on ONE row of the level's own
+gameplay block (tools/bgdress.js picks its most used block skin with its channels), top on GD's hidden ground, no ramp (a ramp
+up to a raised floor launches the cube ~1 block in GD). The under row's top is never one straight line ("way too straight ...
+very unnatural"): `under()` starts each style with a ragged edge under the block row (o.cut 30) -- bank lumps over the water,
+soil clods, rubble, a lava crust with glow at each dip, snow drifts (no white line on snow). Renders deco/bgart/ragged_edges.jpg.
