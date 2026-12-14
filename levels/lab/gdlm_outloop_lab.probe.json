@@ -1,0 +1,167 @@
+{
+ "level": "GDLM outloop lab",
+ "from": "tools/outlooplab.js planned taps",
+ "events": [
+  {
+   "tick": 457,
+   "type": "press"
+  },
+  {
+   "tick": 458,
+   "type": "release"
+  },
+  {
+   "tick": 805,
+   "type": "press"
+  },
+  {
+   "tick": 806,
+   "type": "release"
+  },
+  {
+   "tick": 1129,
+   "type": "press"
+  },
+  {
+   "tick": 1130,
+   "type": "release"
+  },
+  {
+   "tick": 1465,
+   "type": "press"
+  },
+  {
+   "tick": 1466,
+   "type": "release"
+  },
+  {
+   "tick": 1807,
+   "type": "press"
+  },
+  {
+   "tick": 1808,
+   "type": "release"
+  },
+  {
+   "tick": 2143,
+   "type": "press"
+  },
+  {
+   "tick": 2144,
+   "type": "release"
+  },
+  {
+   "tick": 2468,
+   "type": "press"
+  },
+  {
+   "tick": 2469,
+   "type": "release"
+  },
+  {
+   "tick": 2804,
+   "type": "press"
+  },
+  {
+   "tick": 2805,
+   "type": "release"
+  },
+  {
+   "tick": 2939,
+   "type": "press"
+  },
+  {
+   "tick": 2940,
+   "type": "release"
+  },
+  {
+   "tick": 3083,
+   "type": "press"
+  },
+  {
+   "tick": 3084,
+   "type": "release"
+  },
+  {
+   "tick": 3160,
+   "type": "press"
+  },
+  {
+   "tick": 3161,
+   "type": "release"
+  },
+  {
+   "tick": 3298,
+   "type": "press"
+  },
+  {
+   "tick": 3299,
+   "type": "release"
+  },
+  {
+   "tick": 3467,
+   "type": "press"
+  },
+  {
+   "tick": 3468,
+   "type": "release"
+  },
+  {
+   "tick": 3632,
+   "type": "press"
+  },
+  {
+   "tick": 3633,
+   "type": "release"
+  },
+  {
+   "tick": 3805,
+   "type": "press"
+  },
+  {
+   "tick": 3806,
+   "type": "release"
+  },
+  {
+   "tick": 3967,
+   "type": "press"
+  },
+  {
+   "tick": 3968,
+   "type": "release"
+  },
+  {
+   "tick": 4138,
+   "type": "press"
+  },
+  {
+   "tick": 4139,
+   "type": "release"
+  },
+  {
+   "tick": 4299,
+   "type": "press"
+  },
+  {
+   "tick": 4300,
+   "type": "release"
+  }
+ ],
+ "watch": {
+  "groups": [],
+  "every": 4,
+  "shots": [
+   240,
+   720,
+   1200,
+   1680,
+   2160,
+   2640,
+   3120,
+   3600,
+   4080,
+   4560,
+   5040
+  ]
+ }
+}
