@@ -1,4 +1,5 @@
-// node tools/outlooplab.js [--check] [--laps 3] [--r 10] [--shape 2,2,2] [--vs 0,0,0,0] [--turn 1.4] [--zoom 0.4] [--plan json] [--out f.gdlvl]
+// node tools/outlooplab.js [--check] [--laps 3] [--r 10] [--shape 2,2,2] [--vs 0,0,0,0] [--turn 1.4] [--zoom 0.4] [--plan json] [--faces 0,1,2,3] [--out f.gdlvl]
+//   plan items per lap: a number u = a spike at u along the face; "s<u>@h" = a saw sticking out h; "n@h" = a saw in the 45 notch; "o<u>@h" = an orb
 //   -> levels/lab/gdlm_outloop_lab.gdlvl (+ .planned.json + .probe.json)
 // GDLM outside loop lab: the loop lab's ring ridden on its OUTSIDE (Evgeni 2026-12-14 on the loop lab: "we can play only inside
 // the structure, how about outside in a circle as well?"; and "how good is our circle if we place the gameplay not exaclty on
@@ -56,10 +57,32 @@ function spikeAt(f, u) {
 }
 // a yellow orb on face f, u along the travel, h blocks over the flat's height (over a notch: u past the slope's end)
 function orbAt(f, u, h) { const [wx, wy] = rotF(f, u, R + h); return o(36, (CX + wx) * B, (CY + wy) * B, {}, { rot: f * 90 }); }
-const item = (f, u) => typeof u === "number" ? spikeAt(f, u) : orbAt(f, +u.slice(1).split("@")[0], +(u.split("@")[1] || 1.5));
+// a saw sunk into the rim, sticking out h blocks along the surface's normal: on face f at u ("s<u>@h"), or in the 45 notch at the
+// corner after face f ("n@h", the diagonal the cube flies over during the turn). Round, so it reads right at any angle
+const SAW = { id: 1707, r: 12 };   // the small saw: a sliver of the medium one showed at the notch
+function sawAt(f, u, h) {
+  let y = R, tilt = 0; const au = Math.abs(u);
+  if (au > FL) { if (au > FL + 2 * M) throw new Error("saw over a notch at u " + u); y = R - (au - FL) / 2; tilt = Math.sign(u) * Math.atan2(1, 2); }
+  const d = h - SAW.r / B, [wx, wy] = rotF(f, u + Math.sin(tilt) * d, y + Math.cos(tilt) * d);
+  return o(SAW.id, (CX + wx) * B, (CY + wy) * B);
+}
+function notchSaw(f, h) {
+  const d = (h - SAW.r / B) / Math.SQRT2, [wx, wy] = rotF(f, FL + 2 * M + N / 2 + d, R - M - N / 2 + d);
+  return o(SAW.id, (CX + wx) * B, (CY + wy) * B);
+}
+const item = (f, u) => typeof u === "number" ? spikeAt(f, u)
+  : u[0] === "s" ? sawAt(f, +u.slice(1).split("@")[0], +(u.split("@")[1] || 0.5))
+  : u[0] === "n" ? notchSaw(f, +(u.split("@")[1] || 0.5))
+  : orbAt(f, +u.slice(1).split("@")[0], +(u.split("@")[1] || 1.5));
 // each lap adds a spike, all on the 2:1 slope BEFORE each corner (off the 4 axes): a single, a double, a triple. After a turn the
 // cube lands on the next 2:1 slope and the flat: no spike there until ~1.5 past the flat's middle (the landing zone, LOOP.md)
-const PLAN = JSON.parse(arg("--plan", '[[3],[2.6,3.2],[2.6,3.2,3.8]]'));
+// v4 (Evgeni 12-15: "put some hazards/blocks in many angles along the play"): hazards round the whole ring, ~30 degrees apart by
+// lap 3: a small saw in every 45 notch (passed in the air during the turn, no tap; sticks out 0.35 of the 0.6 that kills in the
+// sim), a spike on the 2:1 slope before each corner (+-17 deg off the axis), a saw on the 2:1 slope after the landing (the other
+// side of the axis), lap 3 a double before the corner. The angle sweep (--faces f --plan '[[u]]', LOOP.md "Hazards at every
+// angle"): u -4 .. -1.5 and 1 .. 4.5 hold a spike on every face; -6 .. -4.5 (the landing) and, on the right side, -1 .. 0.5 do not
+const PLAN = JSON.parse(arg("--plan", '[[3,"n@0.35"],["s-3@0.5",3,"n@0.35"],["s-3@0.5",2.6,3.2,"n@0.35"]]'));
+const FACES = String(arg("--faces", "0,1,2,3")).split(",").map(Number);   // which faces get the plan's items (the angle sweep)
 const END_R = 30;   // the bridge runs this far right of the island
 const TOG_U = FL + 2 * M - 0.3;   // lap L+1's set comes in on the left side, past its last spike, before the lap's last turn
 
@@ -103,7 +126,7 @@ function build() {
     ch = nx;
   }
   const chTrig = (id, L, f, props, u = 0) => { const [x, y] = rotF(f, u, R + 0.5); const q = K.trig(id, (CX + x) * B, props, (CY + y) * B); q.props[170] = String(chans[L][f]); return q; };
-  PLAN.slice(0, LAPS).forEach((list, k) => { for (let f = 0; f < 4; f++) for (const u of list) objs.push(grp(item(f, u), G.LAP + k)); });
+  PLAN.slice(0, LAPS).forEach((list, k) => { for (const f of FACES) for (const u of list) objs.push(grp(item(f, u), G.LAP + k)); });
   const cx = CX * B, cy = CY * B;
   objs.push(K.obj(211, cx, cy, { groups: [G.AIM, G.MACH], props: { 135: "1" } }));
   objs.push(K.alpha(3, G.HID, 0, 0), K.alpha(4, G.MACH, 0, 0), K.trig(1049, 5, { 51: String(G.OUT), 56: "0" }, -45));
