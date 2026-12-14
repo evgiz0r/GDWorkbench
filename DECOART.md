@@ -1136,6 +1136,24 @@ bare or outlined as steps. Needed: 1339 in outline.js loops / inlines and the sl
   curve too, so a level's smooth walls and block walls share one look. Needs a curve input in structdesign / outline (the
   curves are in z.curves: floor / roof heights every 5 units). Owner: the deco pipeline thread.
 
+## Area effects: deco that reacts to the player (2026-12-13)
+
+Evgeni 2026-12-13: "we dont use any area move rotate something, or just triggers for effects? ... those are pretty common to
+make things more lively". Until then every deco animation was timed (move / alpha / pulse on the beat); creators also animate
+by DISTANCE with GD 2.2's area triggers. `tools/areafx.js` (make.js runs it in the deco stage after the path arrows; spec
+OPT-IN per level: `"areafx": true` or `{styles, max}`; off by default) picks background deco 2+ blocks from any play object,
+cuts it into small pieces (at most 45 units and 6 objects: an area move offsets each object by its OWN distance, so pieces come
+in one after another, never as one big block) and gives each structure section one style: rise (1.5 blocks low, rises into
+place as the player comes), drop (from above), lean (1 block back toward the player) -- 3006 inbound on player 1 (538 -1), x
+distance (262 1). swell (3008 to 1.3x) only when a level names it: Evgeni 2026-12-13, "when i say pulsing i mean that object
+scale up and down" -- many / big objects scaling together read as crude, so the default never scales, and stays subtle. One group and one trigger per section; keys as Dash's own area triggers (10 0.5, 538 -1, 262, 276, 222, 282,
+248 / 249) and the 2.2081 decompile (EnterEffectObject::getSaveString). Lag: GD runs an area effect on every object of its
+group each frame to the level's end, so the level total is capped at 300 objects; `tools/levelbudget.js` counts it as
+`area` work (Hellgate v11: 386 objects, 23k objects x s vs alpha's 357k). Test `node tests/areafx.js`.
+GD-doable: 3006 / 3008 are simulated (lib/physics.js areaOff) and the viewer draws them. Open: area rotate 3007 / fade 3009 /
+tint 3010 (Dash tints with 3010: 260 channel, 265 amount) are not drawn yet, so not used; a GD lab to check 3006 / 3008 on
+our deco (LABS.md); a key census on the rated levels (`node tools/areafx.js census <files>`, needs the PC's local/community).
+
 ### The world under the floor (2026-12-13)
 Evgeni on the SM test: "i dont like that half of the screen is that ugly stuff ... make the floor a single line of blocks and let the
 deco be visible below as well. in modern levels there is no such half ass screen with the nothings". The floor is now ONE lit line

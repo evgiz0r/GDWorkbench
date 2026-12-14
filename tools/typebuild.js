@@ -304,7 +304,13 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier 
   if (exitRow != null && a && /^(ball|spider)$/.test(a.mode || "")) { const lc = (a.T || []).filter(q => q.c === a.w - 1 && q.t === "#").map(q => q.r);
     if (lc.includes(exitRow + 1)) { const rows = []; for (let rr = exitRow + 1; lc.includes(rr); rr++) rows.push(rr);
       const has = new Set(out.map(q => q.c + "," + q.r));
-      for (let c = 0; c < portalAt; c++) for (const rr of rows) if (!has.has(c + "," + rr)) out.push({ t: "#", c, r: rr }); } }
+      // ... and climbs with the floor where the join's floor comes up under it (g163, Hellgate v12 at block 587: a 2x spider left
+      // hanging at row 4 into a ufo on floor 5; the carried roof stayed at row 5 while the floor ramped up to it, 1 row of room, a
+      // dead join, and joinBlock's hazards kept the spider off the floor): each column's carried rows start ROOM rows over that
+      // column's floor top at least -- for the upside-down player a roof that steps up is a floor that steps down
+      const FLT = new Set(["#", "/", "\\"]), ROOM = 3, ftop = c => { let r = 0; while (has.has(c + "," + r) && out.some(q => q.c === c && q.r === r && FLT.has(q.t))) r++; return r; };
+      for (let c = 0; c < portalAt; c++) { const up = Math.max(0, ftop(c) + ROOM - rows[0]);
+        for (const rr of rows) if (!has.has(c + "," + (rr + up))) out.push({ t: "#", c, r: rr + up }); } } }
   return { n, core: j.n, why: j.why, lead: L, tail: TAIL, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt, tier), jumpIn: out.some(q => q.jumpIn), blocked: joinBlock(a, out, n, portalAt, exitRow, !!j.low, j.portal && j.portal.r) };
 }
 // A PRESS IN EVERY LONG JOIN (Evgeni 2026-11-29 on the short Hellgate: "strong transitions between sections", "energetic a bit
@@ -1427,6 +1433,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // gate signs (Evgeni 2026-12-05: "lets add "Ball, Wave, Ship" in the section gates"): brief "gateSigns": true = a designed
     // sign (tools/levelsigns.js, hung over the lane) naming the mode at every section's way in where the mode changes
     ...(brief.gateSigns ? { gateSigns: gateSignsOf(parts, P, brief.gateSigns) } : {}),
+    ...(brief.areafx ? { areafx: brief.areafx } : {}),   // area effects (tools/areafx.js), opt-in per level: brief "areafx": true | {styles, max}
     modern: false, scene: "tools/scenes/typefx.js", fx, moments, outro: brief.outro ?? false,   // the quiet sign over the last 5 s is the ending since 0ce685b; an outro only when the brief asks
     signature: brief.signature ?? true, session: brief.session || "typebuild",
     sectionsInfo: parts.map(p => ({ seed: p.seed, kk: p.kk, tier: p.tier, ...(p.gen ? { gen: p.gen } : {}), i: p.i, sub: p.sub, type: p.type, mode: p.mode, speed: p.speed, kind: p.kind, ...(p.drop ? { drop: p.drop.rank } : {}), look: p.look, from: Math.round(p.c0), to: Math.round(p.c1), beat: p.b0 })),
