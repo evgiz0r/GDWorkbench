@@ -1,21 +1,21 @@
-GDLM 110 hellgate 90: 95.4 s, 139 presses, 7 modes
-Layout     5/10  balance 3.6 · modes 10 · transitions 0 · rests 10 · flow 7.6 · variety 10 · pacing 6 · clarity 4 · height 10 · ending 10
-Difficulty Insane (~46 attempts, tightest 108 ms)
-Fairness   no unfair spots
-Taste      80/100
-Deco       not judged yet; geometry: WEDGED 6, INTO 2, LONG 402, HALF 1
-Colour     3 of 15 sections break a colour rule; hues 22 > 7 > 44 > 21 > 7 > 21 > 7 > 49 > 22 > 7 > 49 > 7 > 49 > 22 > 353; 4 of 14 section changes jump to an unrelated hue
+GDLM 110 hellgate 90: 95.4 s, 133 presses, 7 modes
+Layout     5.8/10  balance 2.6 · modes 10 · transitions 0 · rests 10 · flow 8.8 · variety 10 · pacing 8 · clarity 7 · height 10 · ending 10
+Difficulty Demon (~9980785 attempts, tightest 75 ms)
+Fairness   5 unfair spots: wave at block 325, wave at block 327, switch at block 338
+Taste      75/100
+Deco       not judged yet; geometry: LONG 218
+Colour     15 of 15 sections break a colour rule; hues 337 > 300 > 337 > 325 > 349 > 325 > 28 > 354 > 0 > 156 > 4 > 6 > 339 > 0 > 339; 4 different base hues over 15 sections (rated levels: one hue per section, a few families per level); 1 of 14 section changes jump to an unrelated hue
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 64):
-  1. 25.15 s, block 261.2: uneven piece: a piece 104 ms tight, the level's typical piece 254 ms (unbalanced: one far harder than the rest)
-  2. 33.46 s, block 347.5: busy section: wave 1: 1.8 clicks/s (weighs 2.3), the level's typical section 1.4/s: ease it (more room, fewer turns) or lift the others
-  3. 38.9 s, block 404: uneven piece: a piece 125 ms tight, the level's typical piece 254 ms (unbalanced: one far harder than the rest)
-  4. 0.6 s, block 6.231596883138021: hidden creature: group 7900 (20 objects, 0.6-4.1 s): mostly in view only 0% of its time, 66% covered by objects in front
-  5. 7.9 s, block 82.04986979166667: hidden creature: group 7901 (20 objects, 7.9-11.4 s): mostly in view only 0% of its time, 59% covered by objects in front
-Deco geometry: WEDGED 6, INTO 2, LONG 402, HALF 1
+Top notes (5 of 73):
+  1. 65.65 s, block 715.4: no grace: the ufo -> ship change at 65.65 s kills a player who holds within 0.5 s: open room after it, or a closed corridor (tools/waveentry.js --all)
+  2. 28.09 s, block 291.8: uneven piece: a piece 71 ms tight, the level's typical piece 246 ms (unbalanced: one far harder than the rest)
+  3. 33.46 s, block 347.5: busy section: wave 1: 2.1 clicks/s (weighs 2.7), the level's typical section 1.4/s: ease it (more room, fewer turns) or lift the others
+  4. 66.47 s, block 723.9: uneven piece: a piece 133 ms tight, the level's typical piece 246 ms (unbalanced: one far harder than the rest)
+  5. 68.77 s, block 747.8: uneven piece: a piece 75 ms tight, the level's typical piece 246 ms (unbalanced: one far harder than the rest)
+Deco geometry: LONG 218
 3D joint sheets: none
-Secret ways: GDLM 110 hellgate 90: takes all 20 portals, 0 of 11 orbs/pads untouched; GDLM 110 hellgate 90: the route stays inside the structures
+Secret ways: GDLM 110 hellgate 90: takes all 22 portals, 0 of 0 orbs/pads untouched; GDLM 110 hellgate 90: the route stays inside the structures
 View: GDLM 110 hellgate 90: the gameplay stays in GD's view
 Deco sheets (2 frames a section): local/visual_judge/gdlm_110_hellgate_90_deco/sheet_1.jpg, local/visual_judge/gdlm_110_hellgate_90_deco/sheet_2.jpg, local/visual_judge/gdlm_110_hellgate_90_deco/sheet_3.jpg, local/visual_judge/gdlm_110_hellgate_90_deco/sheet_4.jpg  -- judge: node tools/visualjudge.js review levels/gdlm_110_hellgate_90.gdlvl --sections

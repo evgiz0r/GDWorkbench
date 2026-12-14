@@ -39,8 +39,61 @@ Claude reads one with db_list / db_get on the artifact, saves the doc as JSON, t
 the fitter like drawn marks (moved, dropped, added at deaths). Flying modes take marks as hold / release toggles (the
 fitter's rule), so a path through a ship part reads roughly; mark presses there with 👆 for now.
 
+## Every lesson goes into the tools (his rule)
+
+Evgeni 2026-12-14: "whatever we learn in the sketch->layout of whatever to deco, i want it also not to be always local
+patches but something that for next time sketch->level will be easier". So when a sketch is built into a level (the prison
+escape is the first), every fix found on the way -- reading a stroke, a section kind, a join, a deco choice -- lands in a
+shared piece, not in that level's script:
+- reading the sketch: `lib/sketch.js` (new pens / stamps / item kinds) and `lib/sketchfit.js` (how strokes, paths and marks
+  become blocks and presses);
+- section kinds a sketch names (a maze, flappy windows, clouds ...): a generator in `tools/sectiongen.js` / its own tool with
+  a key, which the fitter or a brief can ask for -- never a hand-placed copy inside one level's builder;
+- deco: the deco pass options (structdeco / minimal / bgart / designthemes) chosen by data, so a sketch's colour or note can
+  pick them;
+- each such piece gets a line here under "Pieces from built sketches" and is reachable from the board's 🧩 when it runs in a
+  page (or from `tools/sketch.js --fit`).
+A level thread that patches something only for its own level says so in its commit and logs the general version as open here.
+
+## Reading the design: clean, like the generators (his rule)
+
+Evgeni 2026-12-14: "i will try to use this sketch mode a bit more ... i will require reasoning in a way of generation. i just
+dont want it to be mega slopy with the placements and deco. now that you can translate sketches, you should be able to
+understand some of the symetry or thematic patterns that maybe not that easy to do in generations".
+
+So sketch mode is a main design path for every level, not only the prison. A sketch is his intent drawn by hand: wobbly
+lines, a motif drawn three times a bit differently, two halves of a room that are meant to match. The translation must
+read what he MEANT and build it as cleanly as a generator would: on the grid, level where it is nearly level, the same
+piece exactly the same each time, mirrors exact, spacing even. Then deco follows the same reading: a repeated piece gets
+the same dressing each time, a mirrored pair a mirrored dressing.
+
+**Built (phase 1): `lib/sketchread.js`**, run by `lib/sketchfit.js` `fit()` before anything else (`{read: false}` = off)
+and listed in the board's 🧩 change list with ≡:
+- grid: blocks / spikes / saws to their cell, orbs / pads / portals to the half row, turns to 45 degrees;
+- level: a nearly flat ground / platform / spike line made level at its block height;
+- repeats: pieces (things drawn within 2 blocks of each other) of the same make-up and shape within 0.8 block are one
+  motif: every copy becomes the best-drawn one, moved by whole blocks; 3+ copies nearly evenly spaced -> exactly even
+  (a rhythm, e.g. "every 8 blocks"); nearly one height -> one height;
+- mirrors: two pieces that mirror left-right (or a floor / roof pair top-bottom) made exact mirrors about a block line;
+  a piece symmetric inside itself (stamps pairing round one axis) made exact;
+- anything 📌 pinned is never moved. Test `node tests/sketchread.js`.
+
+**Next, in order:**
+1. Deco by motif: the found list goes to the deco pass, so every copy of a motif gets one design and a mirror pair a
+   mirrored one (structdeco / minimal take a "same as" map instead of choosing per spot).
+2. Sections from the sketch: a stretch he labels (text "maze", "windows", a section bracket) asks the matching sectiongen
+   key at that spot, keeping his drawn parts as fixed pieces (the pieces from built sketches below).
+3. Rhythm to the song: an even step read from the sketch snaps to the beat grid once the sketch has a song.
+4. Themes: a word he writes ("prison", "ice") picks the theme kit for that stretch.
+Each step lands in the shared tools, so the next sketch is cleaner without its own script.
+
+## Pieces from built sketches
+
+(none yet; the prison escape thread adds its pieces here)
+
 ## Code and tests
 
+- `lib/sketchread.js` (the design reading above, test `node tests/sketchread.js`), `lib/sketchfit.js` (the layout fitter).
 - `tools/sketchboard_page.html` (the page), `tools/sketchboard.js build [--out dir]` (inlines lib/ -> index.html, ~0.55 MB;
   publish with publish_files to `link:sketchboard`, only when the page's code changes; check his sketches' `at` first and hold
   while he is drawing).

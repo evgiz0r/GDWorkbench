@@ -17,10 +17,11 @@ function budget(level) { const g = new Map(), tc = {}, anim = new Set(), cols = 
   // (GD walks every object of the group each frame it runs, on screen or not; 2026-12-12, PERF.md "Objects and lag"). A lock to
   // the camera or the player (901 keys 58 / 59 / 141 / 142) runs for its whole duration, capped at the level's length.
   let maxX = 0; for (const o of level.objects) if (o.x > maxX) maxX = o.x;
-  const len = maxX / 311.58, work = { move: 0, lock: 0, alpha: 0, rotate: 0, scale: 0 }, byG = new Map();
+  const len = maxX / 311.58, work = { move: 0, lock: 0, alpha: 0, rotate: 0, scale: 0, area: 0 }, byG = new Map();
   for (const o of level.objects) { const pr = o.props || {}, gid = pr["51"]; if (!gid) continue;
-    const kind = o.id === 901 ? (["58", "59", "141", "142"].some(k => pr[k] === "1") ? "lock" : "move") : o.id === 1007 ? "alpha" : o.id === 1346 ? "rotate" : o.id === 2067 ? "scale" : null;
-    if (!kind) continue; const n = g.get(String(gid)) || 0, d = Math.min(len, Math.max(1 / 60, +(pr["10"] || 0))), w = n * d;
+    const kind = o.id === 901 ? (["58", "59", "141", "142"].some(k => pr[k] === "1") ? "lock" : "move") : o.id === 1007 ? "alpha" : o.id === 1346 ? "rotate" : o.id === 2067 ? "scale" : o.id >= 3006 && o.id <= 3010 ? "area" : null;
+    // an area trigger (tools/areafx.js) stays on to the end of the level once fired: its group's objects x the seconds left
+    if (!kind) continue; const n = g.get(String(gid)) || 0, d = kind === "area" ? Math.max(1 / 60, len - o.x / 311.58) : Math.min(len, Math.max(1 / 60, +(pr["10"] || 0))), w = n * d;
     work[kind] += w; const e = byG.get(gid) || { group: gid, objects: n, os: 0, kinds: new Set() }; e.os += w; e.kinds.add(kind); byG.set(gid, e); }
   const heavy = [...byG.values()].sort((a, b) => b.os - a.os).slice(0, 5).map(e => ({ group: e.group, objects: e.objects, os: Math.round(e.os), kinds: [...e.kinds] }));
   return { work, heavy, objects: level.objects.length, triggers: tc, groups: g.size, animated: moved.length, biggest: moved.slice(0, 5), over1000: moved.filter(a => a[1] > 1000).length,

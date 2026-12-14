@@ -24,6 +24,7 @@
  },
  "indicator": "spark",
  "indicators": false,
+ "areafx": true,
  "session": "hellgate-90",
  "sections": [
   {

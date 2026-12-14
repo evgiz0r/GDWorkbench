@@ -76,7 +76,11 @@ not after it:
 - **Viewer first, always.** The user (2026-11-24): "i want to see in the viewer first always". Every new
   level or version goes to the workbench viewer first (`wip.js put`, WORKBENCH.md). Never install into GD,
   queue an install or upload until the user has seen it there and says "install" (or "upload") for it. When
-  you report a build, name what to look at in the viewer.
+  you report a build, name what to look at in the viewer. **Look before you post** (Evgeni 2026-12-14: "take like 1-2
+  screenshots before posting a level in the viewer especially in more complex parts its all bugged and could be found by
+  you"): every `wip.js put` draws a frame sheet with the viewer's own code (`tools/wbshots.js`: start, mode changes, zooms /
+  static cameras, the death spot, the end) beside the version as `<stamp>__<session>.png`; Read it, fix what looks broken,
+  and only then tell him the level is up.
 - **Every build shows its steps.** The user (2026-11-24): "i want even partial steps like song/layout/path/deco
   to be available in the process, not just the end result". Every build puts its stages (song, layout, path,
   deco, final) to local/wip/<session>/<base>.stages/ via tools/stages.js; compose and make.js do it themselves.
@@ -395,11 +399,14 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   `tools/workbench.js`; levels and songs live in `/mnt/project-files/workbench/`, `wip.js put` adds versions, his marks in db
   `marks`; `node tools/link.js <level> --t <s> --md` = the link. Old pages it replaces (phone viewer, Snow Games editor,
   layout lab, layout -> video, per-level layout pages) were deleted 2026-12-14; their docs below are history.
+  **`tools/wbshots.js <row.json.gz | level.gdlvl> [--at t1,t2] [--n 6] [--out sheet.png]`** -- the self-check frames: the
+  version drawn as the page draws it (lib/scene.js, game zoom x GD's zoom) at its complex spots, a labelled sheet, and
+  `!! DEATH` / `!! OFFVIEW` lines; `wip.js put` runs it on every version (`--no-shots` / `GDLM_WBSHOTS=0` = off).
 
 - **SKETCHBOARD.md -- the sketch board: draw a level freehand, turn it into a layout on demand** (Evgeni 2026-12-14: "some kind of
   whiteboard where i can sketch a level again ... no grid ... mark the path ... drawing/text ... everything collapsible"): one
   private page `link:sketchboard`, `tools/sketchboard.js build` + `tools/sketchboard_page.html`; sketches in its db `sketches`
-  (lib/sketch.js format, 〰 path read as jumps by lib/sketchfit.js `pathPresses`); `node tools/sketch.js <doc.json> --fit --wip <s>`.
+  (lib/sketch.js format, 〰 path read as jumps by lib/sketchfit.js `pathPresses`); `node tools/sketch.js <doc.json> --fit --wip <s>`. **Rule (Evgeni 2026-12-14): what a sketch -> level build teaches (reading, sections, joins, deco) goes into shared pieces, never only that level's script** (SKETCHBOARD.md "Every lesson goes into the tools"). **`lib/sketchread.js`** reads a sketch's design before the fit (grid, level lines, repeated motifs made exact and evenly spaced, mirrors; his 2026-12-14 rule "reasoning in a way of generation ... not mega slopy"; SKETCHBOARD.md "Reading the design").
 
 - **LAYOUTPLAYER.md -- THE layout player, the one UI for showing / playing / marking / editing a layout** (Evgeni 2026-12-03):
   `lib/layoutplayer.js` (`mount(el, {hooks})`, node `core`: runThrough plays past unsolved spots, grid edits),
@@ -418,6 +425,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **`tools/playfulbuild.js <spec> [--looks red=0,...]`** -- a typebuild level re-dressed in the playful minimal look (bare make -> minimal.js --playful, a hue per section look -> its route saved; ~3 min for 90 s); MINIMAL.md "Playful" (Evgeni 2026-12-11, GDLM 113 v2).
 - **`tools/patharrows.js <level>` -- ship / UFO path arrows** (Evgeni 2026-12-12: "ship/ufo can show a general 'path' ... the wave is usually obvious"): faint chevrons along the route's ship / UFO stretches, make.js runs it after the structure pass; the check = rules.js "path arrows". With it the structure pass's dark rim + drop shadow (structdeco `separation`) and sectiongen `wallFill` (platforms grown into walls): DECOART.md "Walls, rims and flight arrows".
 - **`tools/rainbowfx.js` -- the rainbow made clear** (Evgeni 2026-12-12): a camera-locked 7-arc rainbow top right lit by the colour section, a flash + burst at each change, a big arch behind the play at each change; minimal.js --playful uses it when sections are named by colour; MINIMAL.md "v4".
+- **`tools/areafx.js <level> [--spec s]` -- area effects: background deco that rises / drops / leans as the player comes, small pieces one after another** (GD 2.2 area move 3006 / scale 3008 on player 1; Evgeni 2026-12-13: "those are pretty common to make things more lively"): opt-in per level (spec / brief `"areafx": true`; never scales unless asked: his "no pulsing"), make.js runs it in the deco stage, capped at 300 objects for lag (levelbudget.js `area`); `census` = key use in real levels; DECOART.md "Area effects"; test `node tests/areafx.js`.
 - **`tools/overplayer.js <level>` -- deco drawn over the player** (front-layer deco the player's box runs through outside the structures; Evgeni 2026-12-12: "it hides the player"); rules.js "deco over player".
 - **`tools/bgpatterns.js` -- background patterns, the "background story"** (Evgeni 2026-12-11: "i cover the whole screen with my deco and its like a background story happening"; "i want us to be able and invent such stuff later too"): a registry of whole-screen patterns moving with the song -- `eq` (beatbox bars on the song's loudness), `field` (a grid with a wave / shimmer / ripple), `orbit` (satellites round a centre) --; minimal.js --playful puts one or two per section; a new pattern = one function + a DOC line; MINIMAL.md "v3".
 - **`tools/skiersheet.js <out.png> [--angles ...]`** -- the Snow Games skier at several ski angles, blue and yellow, as GD builds him.
@@ -795,6 +803,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **`tools/coinseed.js <n | all> [--write]` -- where and how a coin is taken** (Evgeni 2026-12-12: hidden coins, "some coins are really cheeky"): states seeded AT each coin in every mode / band / gravity the level allows, run forward; the living ones name the coin's mode and its WAY IN (the portal that sets its band), plus cheeky hints (portals inside deco, fake walls, passable, alpha 0) -> knowledge/mains/coins.json; `difficulty_solve --coins` turns each way in into a gate (lib/physics.js "missed coin gate") and allows skips for coin routes only (DIFFICULTY.md "Coins: hidden ways in, and coin routes may skip"). Stereo Madness 3/3 with it.
 - **`tools/visualmatch.js <official:N | level | c<id>> --play` -- the sim against GD, frame by frame** (Evgeni 2026-12-12: "see if our sim matches visually perfectly"): the saved route played by the probe mod with shots at 8 ticks, the sim rendered at the same ticks, side by side + the path gap per tick -> local/shots/visualmatch/<key>/ (local: GD's art); VISUALS.md "The sim against the game, frame by frame". **`tools/mainstats.js`** -- the 22 mains' stats and quirk counts per level -> knowledge/mains/quirks.jsonl.
 - **`tools/ringlab.js [--check] [--side N] [--spikes]`** -> GDLM ring lab: the cube rides one full loop round a ring of blocks by four rotate-gameplay turns (RainbowRoad's ending; LABS.md). A switching 2900's rot / flipX sets the axis its new channel is walked along (rot 90 = y down, flipX = x left, rot -90 = y up).
+- **LOOP.md -- gameplay round a loop, the whole loop on one screen** (Evgeni 2026-12-14, his sketch): `tools/looplab.js [--check] [--laps 3]` -> GDLM loop lab (a round ring of hidden slopes ridden counterclockwise on its inside, turns on the diagonals, 2900 channels per lap, a static camera at zoom 0.45, laps adding spikes toggled in; lib/vfx.js `chanTimes` times the viewer's triggers in turned gameplay); test `node tests/looplab.js`.
 - **`tools/smoothlab.js [--check | --vs ship|swing <logs>]`** -> GDLM 117 smooth ship / 118 smooth swing labs: the hidden saws and 2:1 walls of the smooth corridors in GD, death tick and spot per run against the sim (LABS.md).
 - **`tools/slopelab.js [--check | --vs log]`** -> GDLM 114 slope lab: a cube landing on / by a slope with the button held, and a release one tick before landing (PHYSICS.md "Two landing facts from the visual-match runs", LABS.md).
 - **`tools/routecheck.js [level ...]`** -- every committed level's saved and planned routes on today's physics, one line each to local/routecheck/<physics>.jsonl; run it twice (old env switches vs new) around a physics change and re-solve what newly breaks (`tools/routefix.js` for a planned route) before merging.
