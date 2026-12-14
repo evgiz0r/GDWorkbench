@@ -66,13 +66,13 @@ function sawAt(f, u, h) {
   const d = h - SAW.r / B, [wx, wy] = rotF(f, u + Math.sin(tilt) * d, y + Math.cos(tilt) * d);
   return o(SAW.id, (CX + wx) * B, (CY + wy) * B);
 }
-function notchSaw(f, h) {
-  const d = (h - SAW.r / B) / Math.SQRT2, [wx, wy] = rotF(f, FL + 2 * M + N / 2 + d, R - M - N / 2 + d);
+function notchSaw(f, h, t = 0) {   // t: along the notch's diagonal from its middle, + toward the next face
+  const d = (h - SAW.r / B) / Math.SQRT2, [wx, wy] = rotF(f, FL + 2 * M + N / 2 + d + t / Math.SQRT2, R - M - N / 2 + d - t / Math.SQRT2);
   return o(SAW.id, (CX + wx) * B, (CY + wy) * B);
 }
 const item = (f, u) => typeof u === "number" ? spikeAt(f, u)
   : u[0] === "s" ? sawAt(f, +u.slice(1).split("@")[0], +(u.split("@")[1] || 0.5))
-  : u[0] === "n" ? notchSaw(f, +(u.split("@")[1] || 0.5))
+  : u[0] === "n" ? notchSaw(f, +(u.split("@")[1] || 0.5), +(u.slice(1).split("@")[0] || 0))
   : orbAt(f, +u.slice(1).split("@")[0], +(u.split("@")[1] || 1.5));
 // each lap adds a spike, all on the 2:1 slope BEFORE each corner (off the 4 axes): a single, a double, a triple. After a turn the
 // cube lands on the next 2:1 slope and the flat: no spike there until ~1.5 past the flat's middle (the landing zone, LOOP.md)
@@ -81,7 +81,10 @@ const item = (f, u) => typeof u === "number" ? spikeAt(f, u)
 // sim), a spike on the 2:1 slope before each corner (+-17 deg off the axis), a saw on the 2:1 slope after the landing (the other
 // side of the axis), lap 3 a double before the corner. The angle sweep (--faces f --plan '[[u]]', LOOP.md "Hazards at every
 // angle"): u -4 .. -1.5 and 1 .. 4.5 hold a spike on every face; -6 .. -4.5 (the landing) and, on the right side, -1 .. 0.5 do not
-const PLAN = JSON.parse(arg("--plan", '[[3,"n@0.35"],["s-3@0.5",3,"n@0.35"],["s-3@0.5",2.6,3.2,"n@0.35"]]'));
+// v5 (GD run 4 died on a notch saw; Evgeni 12-15: "the jumps over saws look wierd there is no jump animation"): no notch saws.
+// A 2900 SETS vy (583 x the travel speed, GD logs knowledge/labs/turn_vy_gd.md), so no jump can carry across a corner and the
+// notch is only glided over: every hazard now sits on a face, where it takes a real tap jump.
+const PLAN = JSON.parse(arg("--plan", '[[3],["s-3@0.5",3],["s-3@0.5",2.6,3.2]]'));
 const FACES = String(arg("--faces", "0,1,2,3")).split(",").map(Number);   // which faces get the plan's items (the angle sweep)
 const END_R = 30;   // the bridge runs this far right of the island
 const TOG_U = FL + 2 * M - 0.3;   // lap L+1's set comes in on the left side, past its last spike, before the lap's last turn
