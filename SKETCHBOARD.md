@@ -99,6 +99,21 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
 - **Random rooms by 1912 per section** (doors that slide open, clouds that open on touch, the maze): each room in its own
   group, a fixed copy (`--fixed a,b,c,d`) keeps one room per section for the viewer (it runs every room's triggers).
 
+- **From prison v4 (tools/prisonv4.js, 2026-12-14)**, all reusable:
+  - `lib/sketchink.js` `frame(o)` / `shapes(sk, F)` (his freehand boxes, red marks and dashed trail in GD units) / `columns(boxes, reds)`
+    (boxes stacked in columns with the red door gaps between them) / `pathY(trail, x)`; `read()` marks every door in a column:
+    `it.door = "open"` where his trail runs through, `"locked"` elsewhere (with `doorCol`, `doorIdx`). lib/sketch.js slides only
+    open doors; a random maze opens its own. Test `node tests/sketchink.js` ("columns ok").
+  - **Door-column maze, random per attempt**: one door per column picked by a 1912 roll at the run's start, his drawn path as
+    variant 0, each variant a room group; the UFO flown through by a beam search (prisonv4 `flyPlan`); the fixed copy
+    (`--fixed N`) keeps one room for the viewer. Checks: each path clears with its own presses, every other path's presses die.
+  - **Blue-orb corridor** (cell -> flip to the roof -> back): jump + orb tap pairs planned by a sim sweep, window middles.
+  - prisonkit v4 pieces: `T` (trigger helpers), `barsRow` (3D bars + live wire over a hidden spike row), `cellRoom` (a cell's
+    inside behind bars), `doorSlab` (a 3D sliding door), `pipes`, `camera`, `prisonerFig` + `poseMoves` (the guide shown as a
+    real cube / UFO / ship, upside down with gravity), `faceDetail(objs)` (big concrete masses: panel seams, inset barred
+    windows with a lit sill, bolts).
+  - Rule learnt: background pieces never use the play blocks' colours (stone pillars behind the maze read as walls).
+
 ## Code and tests
 
 - `lib/sketchread.js` (the design reading above, test `node tests/sketchread.js`), `lib/sketchfit.js` (the layout fitter).
@@ -123,3 +138,23 @@ one kit with `dress(level)` + a THEMES line. Test `node tests/sketchtheme.js`.
 "the point is not just slop placement to match exact, but to complete the whole scene coherently if needed. considering the
 paths, difficulty ect. not sloping, keeping symmetry and thematic stuff". 🧩 fills what he left undrawn: structure round the
 path at the tier's difficulty, in the sketch's own repeats / mirrors and theme.
+
+## Reading the freehand pen (lib/sketchink.js, 2026-12-14)
+
+Evgeni draws with the note pen only: white boxes and lines, red lines, dashed coloured trails. Before anything else,
+`fit()` reads such a sketch (one with no play pens or presses) as he means it:
+- white / grey loops = blocks (a box), open white strokes = platform lines; red strokes = hazards;
+- 3+ short strokes of one other colour in a chain = a dashed trail = the path (the 〰 pen);
+- scale: a drawn box = one block high (median small-box height); the trail's start moves to x 90, off GD's ground;
+- the way in: a 45-degree ramp from GD's ground up to the floor under the trail's start (everything moved right for it);
+- a trail that climbs / drops 2+ blocks with no floor of its own under most of it (and no orb / pad on it) is flown:
+  in his own ship / UFO / wave portal's mode when he drew one at its start, else a UFO stretch (portal at its start,
+  back to cube at its end unless he drew a portal there); `followFly` flies it in the real physics along his line
+  (UFO: a tap when it sinks under the line; ship / wave: held under it, let go over it; a few styles tried, the one that
+  gets furthest kept) and the taps become marks the timing rounds polish;
+- a red upright line the trail runs through = a cell door that slides up 8 blocks ahead of the player (lib/sketch.js
+  convert: group 950+, a 901 move); red lines the trail passes by stay hazards.
+Also: a ground line drawn at 45 degrees or less is a slope now, steeper a wall (sketchfit tidy `gentle`).
+Test `node tests/sketchink.js` (his prison opening, tests/fixtures/sketch_ink_prison_open.json: clears, flies the maze,
+reaches his ship portal). Open: the blue-orb corridor's floor spikes are still taken out (he means the orbs flip you to
+the roof over them); the rest of his sketch (ship corridor, the fall, the 4 code gates); filling what he left undrawn.

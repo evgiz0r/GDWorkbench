@@ -1,0 +1,360 @@
+{
+ "lab": "gdlm_dream_lab",
+ "level": "GDLM dream lab",
+ "run": "20261212-2105",
+ "attempts": [
+  {
+   "file": "1797109506486_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:05:06.486Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 1334,
+   "presses": 4,
+   "result": "death",
+   "death": {
+    "tick": 1334,
+    "x": 1729.3,
+    "y": 38.5,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109515478_GDLM_dream_lab_1.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:05:15.478Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 2521,
+   "presses": 10,
+   "result": "death",
+   "death": {
+    "tick": 2521,
+    "x": 3271.7,
+    "y": 37,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109531411_GDLM_dream_lab_2.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:05:31.411Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 178,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 178,
+    "x": 3178.2,
+    "y": 46.1,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109533195_GDLM_dream_lab_3.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:05:33.195Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 178,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 178,
+    "x": 3183.4,
+    "y": 39,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109534978_GDLM_dream_lab_4.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:05:34.978Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 178,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 178,
+    "x": 3183.4,
+    "y": 39,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109536782_GDLM_dream_lab_5.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:05:36.782Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 193,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 193,
+    "x": 3204.1,
+    "y": 37,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109538645_GDLM_dream_lab_6.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:05:38.645Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 241,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 241,
+    "x": 3266.5,
+    "y": 37,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109540712_GDLM_dream_lab_7.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:05:40.712Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 448,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 448,
+    "x": 3531.3,
+    "y": 15,
+    "obj": -1
+   }
+  },
+  {
+   "file": "1797109543628_GDLM_dream_lab_8.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:05:43.628Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 318,
+   "presses": 2,
+   "result": "death",
+   "death": {
+    "tick": 318,
+    "x": 3696.2,
+    "y": 37.6,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109546011_GDLM_dream_lab_9.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:05:46.011Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 49,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 49,
+    "x": 3697.5,
+    "y": 36.7,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109547268_GDLM_dream_lab_10.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:05:47.268Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 49,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 49,
+    "x": 3697.5,
+    "y": 36.7,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109601086_GDLM_dream_lab_11.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:06:41.086Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 49,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 49,
+    "x": 3697.5,
+    "y": 36.7,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109602349_GDLM_dream_lab_12.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:06:42.349Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 1617,
+   "presses": 9,
+   "result": "death",
+   "death": {
+    "tick": 1617,
+    "x": 5733.3,
+    "y": 37,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109610145_GDLM_dream_lab_13.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:06:50.145Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 263,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 263,
+    "x": 5756.7,
+    "y": 37,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109612309_GDLM_dream_lab_14.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:06:52.309Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 2118,
+   "presses": 8,
+   "result": "death",
+   "death": {
+    "tick": 2118,
+    "x": 8161.2,
+    "y": 42.6,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109622193_GDLM_dream_lab_15.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:07:02.193Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 1532,
+   "presses": 8,
+   "result": "death",
+   "death": {
+    "tick": 1532,
+    "x": 9891.3,
+    "y": 38.5,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109629643_GDLM_dream_lab_16.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:07:09.643Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 1682,
+   "presses": 8,
+   "result": "death",
+   "death": {
+    "tick": 1682,
+    "x": 11662.8,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109637715_GDLM_dream_lab_17.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:07:17.715Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 239,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 239,
+    "x": 11722.5,
+    "y": 38.5,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109639775_GDLM_dream_lab_18.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:07:19.775Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 200,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 200,
+    "x": 11673.2,
+    "y": 37,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109641658_GDLM_dream_lab_19.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:07:21.658Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 205,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 205,
+    "x": 11678.4,
+    "y": 38.5,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797109643558_GDLM_dream_lab_20.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-12T21:07:23.558Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 205,
+   "presses": 2,
+   "result": "death",
+   "death": {
+    "tick": 205,
+    "x": 11677.1,
+    "y": 40.5,
+    "obj": 8
+   }
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_dream_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM dream lab: 1797109506486_GDLM_dream_lab_0.jsonl, 1334 ticks, death",
+   " 1 undefined: no ticks (the run ended before it?)",
+   " 2 undefined: no ticks (the run ended before it?)",
+   " 3 undefined: no ticks (the run ended before it?)",
+   " 4 undefined: no ticks (the run ended before it?)",
+   " 5 undefined: no ticks (the run ended before it?)",
+   " 6 undefined: no ticks (the run ended before it?)",
+   " 7 undefined: no ticks (the run ended before it?)",
+   " 8 undefined: no ticks (the run ended before it?)",
+   "8 of 8 stations differ"
+  ]
+ }
+}
