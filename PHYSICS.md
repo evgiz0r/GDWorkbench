@@ -1152,6 +1152,9 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   And the touch trigger 1595 (`GDLM_TOUCHTRIG`, on; GJEffectManager::playerButton): once fired, each press toggles group 51
   (82: absent = flip, 1 = on, 2 = off), in hold mode (81) the release does the opposite; 198 = 2 = player 2's button only
   (left out), 89 dual mode = player 1's side. The decompile's non-hold toggle branch reads garbled: a flip is assumed. UNCHECKED.
+  OPEN (GLUNGUS ADVENTURES probe attempt 2655, 2026-12-14): cube -> ball by a flat ball portal (47 at -90) while rising at
+  slow speed: the game's vy goes 9.348 -> 9.489 -> 9.630 -> 9.771 (+0.141 a tick for 3 ticks), then falls 0.129 a tick; the
+  sim falls from the first ball tick (8.574 vs 9.384 at step 1645). Cause not found in updateJump yet; small (~1 unit of height).
 
 ## A dead hold: a press a ball used up is no hold (2026-12-03, measured; the demon ladder)
 

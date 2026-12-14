@@ -1436,7 +1436,12 @@ Branch claude/solve7. Evgeni (2026-12-14): "if things are stuck, we obviously ne
   Ruled out from the decompile: cube -> ball keeps vy (switchToRollMode / toggleRollMode change no velocity); the area move on
   group 8 (3006 at x 1545) has no 218 / 241 move, only 219 = 3 and 232 = 383, which the census (2002 area moves, 183 levels)
   puts beside 218 / 231 as their +- variation keys: a jitter of a few units. Open: why GD gets through (a lane under the wall,
-  y 0-30, is blocked by 220 at 1822,22.5 in the sim). One real run of its first 7 s with the probe log would settle it.
+  y 0-30, is blocked by 220 at 1822,22.5 in the sim). **GD run (Evgeni's go, 2026-12-14 21:40Z, probe attempt 2655, file:
+  play, no install):** the sim's route dies in GD too, on the same step (1745, x 1825.1 vs 1826.2), x identical all the way.
+  So the wall is real and the sim is right there; the way past is a different path earlier (`envelope.js` from x 1100 finds
+  none in the sim either: the next look is before x 1100, or a branch the search merged away). One small mismatch: GD's vy
+  after the ball portal rises +0.141 a tick for 3 ticks before gravity (PHYSICS.md); with the game's values the ball still
+  dies at the wall.
 - **What is left unmodelled before the rated ladder's stops** is small: area rotate 3007 (5 stops, all search?), sequence
   3608, player control 1932, area stop 3024 (1 each). Most physics? stops have a MOVING killer: our modelled movers are off
   somewhere, not missing (the next physics work: one moving-killer stop at a time against the decompile).
