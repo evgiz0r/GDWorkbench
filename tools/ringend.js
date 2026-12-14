@@ -44,6 +44,10 @@ const B = 30, toEntry = (o, extra = {}) => { const c = Math.floor(o.x / B), r = 
 // the floor on to the pad, and the pad (yellow, a forced jump)
 for (let c = E + 1; c <= X0 - 3; c++) add.push(["block", c, f, tag()]);
 add.push([35, X0 - 3, f + 1, tag({ dy: -13 })]);
+// the player comes in as a CUBE of normal size and gravity, whatever the last section was (RainbowRoad v17's last section is a
+// spider: the pad teleported it and it fell under the ring, 2026-12-14): a cube, a normal-gravity and a normal-size portal on
+// the flat floor, 3 rows tall over it, well before the pad (a portal of the mode the player is in changes nothing)
+[[12, E + 2], [10, E + 3], [99, E + 4]].forEach(([id, c]) => add.push([id, c, f + 2, tag()]));
 // the ring's blocks: placed RISE rows up, in group G, brought down by a move trigger ~2.2 s (at 1x) before the pad
 for (const o of RG.objs) if (o.id !== 2900) add.push(toEntry(o, { dy: (o.y - (Math.floor(o.y / B) * B + 15)) + RISE * B, props: Object.assign({}, o.props, { 57: String(G) }) }));
 for (const t of RG.turns) add.push(toEntry(t));

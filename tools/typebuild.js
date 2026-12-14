@@ -1318,7 +1318,11 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // On the joined map, from 5 columns before each wave portal to as far as a wave let go from the top of its run falls
   // (45 degrees: the run's height + 3 columns), every floor top and roof bottom of every open run gets a D tile (1755).
   // Check: tools/waveentry.js (report.js; the route let go at each wave entry, or each portal from its whole height)
-  const armed = process.env.GDLM_WAVEARM === "0" ? 0 : waveArm(gw, Hw, W, portals.filter(p => p.mode === "wave").map(p => p.c));
+  // (and after each SIZE portal inside a wave: a wave changed to mini or back is a transition too -- tools/transitions.js FAILed
+  // RainbowRoad v17's two at 47.8 / 49.8 s, "no input dies, held dies", 2026-12-14)
+  const modeAt = c => { let m = null, mc = -1; for (const p of portals) if (p.mode && p.c <= c && p.c > mc) { mc = p.c; m = p.mode; } return m; }, sizeCols = [];
+  for (let c = 0; c < W; c++) for (let r = 0; r < Hw; r++) { const ch = gw[Hw - 1 - r][c]; if ((ch === "I" || ch === "S") && modeAt(c) === "wave") { sizeCols.push(c); break; } }
+  const armed = process.env.GDLM_WAVEARM === "0" ? 0 : waveArm(gw, Hw, W, portals.filter(p => p.mode === "wave").map(p => p.c).concat(sizeCols));
   if (armed) console.log(`   wave entries: ${armed} D tiles so a player who lets go lives`);
   // NO SLITS (Evgeni 2026-12-02 on GDLM 101: "wierd gap in structure, cant fall through. better fill such"): a cell (or two) left
   // empty between solids of one row, with a solid or a hazard right behind it (under a floor, over a ceiling), is filled -- the
@@ -1578,9 +1582,13 @@ function joinCheck(brief, r, bo, rounds = 4) {
       // change where holding or letting go still dies gets the section after it built again with another seed, as a join that
       // has no way through; brief.graceReroll: false = off
       let noGrace = null;
-      if (brief.grace !== false && brief.graceReroll !== false && round < rounds) {
-        const WE = require("./waveentry.js"), path = GD.run(w, sd.events).path, TPS = GD.PHYS.TPS;
-        const left = WE.entries(GD, w, sd.events, path, { all: true, secs: 0.5 }).filter(q => q.noinput.dies || q.held.dies);
+      // (tools/transitions.js routeChecks, the one definition: mode, size and dual changes, a gravity / speed portal on the
+      // ground; waveentry.entries saw only mode changes, so a wave's mini / big portal never counted -- RainbowRoad v17: 4 FAILs
+      // in transitions.js on a build whose join check said "clears"; and on the last round it still says so, not a silent clear)
+      if (brief.grace !== false && brief.graceReroll !== false) {
+        const TR = require("./transitions.js"), path = GD.run(w, sd.events).path, TPS = GD.PHYS.TPS;
+        const left = TR.routeChecks(GD, w, sd.events, path, { secs: 0.5 }).filter(q => q.fail).map(q => Object.assign({}, q, { to: q.change || "" }));
+        if (left.length && round >= rounds) { console.log(`   !! join check: no grace at ${left.map(q => q.t + " s " + (q.change || q.from)).join(", ")} -- out of rounds, left for tools/transitions.js`); left.length = 0; }
         if (left.length) { const q = left[0], hold = !q.noinput.dies, t = Math.round(q.t * TPS), pre = sd.events.filter(e => e.tick < t), down = pre.length && pre[pre.length - 1].type === "press";
           if (down && !hold) pre.push({ tick: t, type: "release" }); if (!down && hold) pre.push({ tick: t, type: "press" });
           const P = GD.run(w, pre).path, st = P.find(z => z.dead) || path[Math.min(path.length - 1, t)];   // where the let-go / held player dies: that section gets the new seed
