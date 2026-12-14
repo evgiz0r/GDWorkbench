@@ -6,6 +6,19 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-14 late: v4 built from his sketch v190 (tools/prisonv4.js, PR this round)
+
+Built straight from his strokes (knowledge/sketches/prison_escape_v190_opening.json, read by lib/sketchink.js; shift 660 units,
+zoom 0.7), up to the first maze:
+- his cell with bars and a gate that slides away at the red pad; the corridor between cells below and above (barred floor and
+  roof, live wire); two blue-orb flips (jump + orb tap), planned by a sim sweep (windows 506-588 / 726-832 ticks, +-33 ms each);
+- his door maze: 5 columns, doors 2/3/4/3/2, UFO; one door per column random per attempt (1912 at x 300), his own path 0-1-2-1-0
+  is variant 0 and the viewer copy (`--fixed 0`, `_f0`); 10 variants in the GD copy, all checked;
+- a ship exit corridor, "TO BE CONTINUED" plate. Concrete boxes with inset barred windows, pipes, cameras, the brick wall.
+- `node tools/prisonv4.js [--check] [--fixed N] [--nv 10]` (~22 s), test `node tests/prisonv4.js`.
+Not done this round: guards; then his next sections (ship corridor with saws + gravity, the roommate's 4-digit code, the 4 code
+gates, the escape).
+
 ## STATE 2026-12-14 night: v3.1 is thrown away, v4 is built straight from his sketch (hand-off to a fresh thread)
 
 **His verdict on v3.1 (2026-12-14 21:07 UTC):** "you are doing the things according to my sketch? the thing in the current

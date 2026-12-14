@@ -99,6 +99,21 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
 - **Random rooms by 1912 per section** (doors that slide open, clouds that open on touch, the maze): each room in its own
   group, a fixed copy (`--fixed a,b,c,d`) keeps one room per section for the viewer (it runs every room's triggers).
 
+- **From prison v4 (tools/prisonv4.js, 2026-12-14)**, all reusable:
+  - `lib/sketchink.js` `frame(o)` / `shapes(sk, F)` (his freehand boxes, red marks and dashed trail in GD units) / `columns(boxes, reds)`
+    (boxes stacked in columns with the red door gaps between them) / `pathY(trail, x)`; `read()` marks every door in a column:
+    `it.door = "open"` where his trail runs through, `"locked"` elsewhere (with `doorCol`, `doorIdx`). lib/sketch.js slides only
+    open doors; a random maze opens its own. Test `node tests/sketchink.js` ("columns ok").
+  - **Door-column maze, random per attempt**: one door per column picked by a 1912 roll at the run's start, his drawn path as
+    variant 0, each variant a room group; the UFO flown through by a beam search (prisonv4 `flyPlan`); the fixed copy
+    (`--fixed N`) keeps one room for the viewer. Checks: each path clears with its own presses, every other path's presses die.
+  - **Blue-orb corridor** (cell -> flip to the roof -> back): jump + orb tap pairs planned by a sim sweep, window middles.
+  - prisonkit v4 pieces: `T` (trigger helpers), `barsRow` (3D bars + live wire over a hidden spike row), `cellRoom` (a cell's
+    inside behind bars), `doorSlab` (a 3D sliding door), `pipes`, `camera`, `prisonerFig` + `poseMoves` (the guide shown as a
+    real cube / UFO / ship, upside down with gravity), `faceDetail(objs)` (big concrete masses: panel seams, inset barred
+    windows with a lit sill, bolts).
+  - Rule learnt: background pieces never use the play blocks' colours (stone pillars behind the maze read as walls).
+
 ## Code and tests
 
 - `lib/sketchread.js` (the design reading above, test `node tests/sketchread.js`), `lib/sketchfit.js` (the layout fitter).
