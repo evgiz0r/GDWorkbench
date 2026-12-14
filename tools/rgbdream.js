@@ -695,4 +695,4 @@ if (require.main === module) {
   b.GP.secs.forEach(sc => console.log(`  ${sc.id} ${sc.type} (${WORLD[sc.world].name}, ${sc.mode}): cols ${sc.x0}-${sc.x1}`));
   const r = save(b); console.log(r.ok ? `route saved: ${r.presses} presses` : `route NOT saved: ${r.why}`);
 }
-module.exports = { build, mapK, WORLD };
+module.exports = { build, mapK, WORLD, gameplay, PLAN };

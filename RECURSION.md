@@ -643,3 +643,9 @@ clicks after a flip); RC laptop probe runs work from file with light watch.
 The red outside world gets the same three-tone puff border as the dreams, round the screen's edge a little in (14 / 12 units),
 screen-fixed in the frame group on red's own cloud channels, so it washes with red when red freezes. Checked in the workbench
 viewer (tools/wbshot.js) at 2.5 / 12.8 / 36 / 47 s. Not in GD yet.
+
+### Sketch board copy (2026-12-14)
+`node tools/rgbsketch.js --beats-only` writes the RGB dream's bars (song time), dream sections, dive in / jump out lines
+and portals as a sketch (lib/sketch.js format); written to the sketch board's db `sketches/rgbdream_v28`, named
+"RGB dream beats + transitions". His rule: only beats and transitions, no level, so he can draw on it. Without the flag
+it also draws the level (blocks, spikes, path, presses).
