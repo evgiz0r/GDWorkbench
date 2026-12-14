@@ -1138,3 +1138,23 @@ gameplay block (tools/bgdress.js picks its most used block skin with its channel
 up to a raised floor launches the cube ~1 block in GD). The under row's top is never one straight line ("way too straight ...
 very unnatural"): `under()` starts each style with a ragged edge under the block row (o.cut 30) -- bank lumps over the water,
 soil clods, rubble, a lava crust with glow at each dip, snow drifts (no white line on snow). Renders deco/bgart/ragged_edges.jpg.
+Laptop build on 1bf0810: cleared first try, 165 fps, 24.9k objects. Not installed (his "install"). Still flat: city / hell under
+edges in tone, the meadow horizon line.
+
+### NEXT (Evgeni 2026-12-14): all six new scenes + fixes 1, 2, 3, 6
+His pick from the list offered: "All scenes. Fixes 1 2 3 6". Order: fixes 1 + 2 on the five scenes first, then the new scenes on
+that base, then 3, then 6. Fix 4 (small staggered motion) and 5 (scene palette from the level's blocks) were NOT picked.
+1. **Light first.** One light direction per scene (sun / moon / glow source); every shape gets a lit edge on that side and a shade
+   on the other (additive HSV on its channel, as now); far layers fade into the sky colour (aerial perspective, stronger than now).
+2. **Better shapes.** Fewer plain circles / rectangles: each tree, building, rock, mountain gets 3-5 hand-made variants (art/src
+   SVG -> tools/svg2gd.js, or built from 693 triangles + 1764 disks) varying size and lean; no two neighbours alike.
+3. **Composition.** One focal set piece per screen (big tree, tower, waterfall, crystal, mesa ...) every ~1 screen, calm stretches
+   between; now and then a dark foreground silhouette (front layer, out of the play lane, weaker than hazards) framing the view.
+6. **A quality bar.** Our scenes rendered beside rated 2.2 levels (local only: other people's levels) and scored: flat / empty /
+   unlit views flagged (a `tools/bgjudge.js`, with emptyview / brightness / decotaste as parts), run on the lab every round.
+New scenes (each a `scene(name, x0, x1, o)` in tools/bgart.js + a lab station + a test line): **beach** (sunset sea with shimmer,
+palms, pier, low sun), **canyon** (layered mesas, cacti, heat haze, pale sky), **underwater** (kelp, coral, light shafts, bubbles;
+rendered as a background only, gameplay stays as is), **cave** (glowing crystals, stalactites, dark depth), **skyislands** (floating
+rocks, waterfalls, clouds below), **factory** (pipes, gears, smokestacks, warm windows). Every rule above still holds: GD-doable
+only, culling sizes, no group pulses, deco weaker than hazards, opaque sky, ragged under rows. Check in the lab render, then a
+laptop GD run on his "go"; the SM copy can show 3 of them by its swaps.
