@@ -18,7 +18,7 @@ const MODELLED = new Set([901, 1049, 1268, 1346, 1616, 1347, 2067, 1912, 1817, 1
   // "disable controls" (165, measured 2026-12-12) -- GJBaseGameLayer::processOptionsTrigger otherwise only hides / shows things,
   // sets sounds, respawn time, dual gravity link and boost slide (none in the stuck levels' census); persistent item 3641 and
   // on death 1812 act only across attempts, and the solver plays one attempt
-  2066, 2899, 3641, 1812]);
+  2066, 2899, 3641, 1812, 1595]);   // 1595 touch: Run 12, GDLM_TOUCHTRIG
 // triggers that can change what the player meets (hitboxes, the player, the flow); camera / colour / sound ones left out
 const GAMEPLAY = { 2068: "advanced random", 1814: "follow player y", 1595: "touch", 1611: "count", 1812: "on death", 1932: "player control",
   2899: "options", 3006: "area move", 3007: "area rotate", 3008: "area scale", 3009: "area fade", 3010: "area tint",

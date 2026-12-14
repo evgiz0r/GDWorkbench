@@ -114,7 +114,7 @@ function pass(existing) {
 // --rank: the physics gaps ranked -- every unmodelled gameplay trigger kind by how many stuck stops it comes before (levels
 // where it appears before the stop, the PHYSICS / SEARCH split, how many copies), plus the killers (moving or not). A stop
 // whose row has no stored trigger list is read again with wallwhy.
-const MODELLED_NOW = new Set([3619, 3620, 1814, 3008, 3016, 3032, 3033, 2066, 2899, 3641, 1812]);   // modelled (or not single-attempt gameplay) since rows were stored (Run 10-12; tools/wallwhy.js MODELLED)
+const MODELLED_NOW = new Set([3619, 3620, 1814, 3008, 3016, 3032, 3033, 2066, 2899, 3641, 1812, 1595]);   // modelled (or not single-attempt gameplay) since rows were stored (Run 10-12; tools/wallwhy.js MODELLED)
 function rank() {
   const last = new Map();
   for (const r of load().values()) { if (r.err) continue; const o = last.get(r.id); if (!o || (r.at || "") > (o.at || "")) last.set(r.id, r); }

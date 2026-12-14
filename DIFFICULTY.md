@@ -1406,7 +1406,10 @@ Branch claude/solve7. Evgeni (2026-12-14): "if things are stuck, we obviously ne
   what it used, which is all `skipCheck` reads). Time #5 rejected, Blissful Anguish and Portal #3 kept: the gauntlets are 65
   cleared in effect, not 66. A demon that clears with no press is a sim bug further on, not a solve.
 - **The 85 capped search? levels vs the run before**: 40 further, 19 at the same wall both times (capped twice, within 3
-  points: where the search really sticks, the search work list), 15 shorter, 10 no % to compare.
+  points: where the search really sticks, the search work list), 15 shorter, 10 no % to compare. The 19: Monster #1 25.3%, Doom #2 25.7%,
+  Forest #5 3.5%, Spooky #3 14.1%, Spooky #2 35.6%, Power #3 22.6%, Treasure #4 7%, Treasure #2 24.8%, Gem #1 65%, Inferno #5
+  12.4%, Christmas #5 18.8%, Castle #5 49.7%, Universe #4 22.5%, Universe #5 11.2%, Discord #2 31.6%, Split #1 60.3%, Split #4
+  6.1%, Dreams 34.7%, Golden Haze 48.1%.
 - **The physics gaps list was stale.** `tools/ladderstuck.js --rank` listed triggers modelled since Run 10 / 11 (area scale,
   advanced follow, keyframes, follow player y, item compare / edit) at the top; and options 2899 (18 stops) is no gap:
   GJBaseGameLayer::processOptionsTrigger's one player-1 physics setting is "disable controls" (165, measured 2026-12-12), the
