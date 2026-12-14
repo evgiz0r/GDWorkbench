@@ -1359,6 +1359,16 @@ nothing there); the running full ladder reaches the gauntlet ones on its own cod
   clear that still stands and spends its time on the walls. `GDLM_REPLAYOLD=0` = off; never with `--sweep` (a measurement of
   the search), `--fresh` or `--coins`. Open: why the search drops the no-press branch at all (the cheapest one).
 
+- **The 12-13 full ladder's lost clears and big drops (read while it ran, 2026-12-14)**: the old routes were gone (each run
+  overwrites local/difficulty/c<id>.json), so `tools/dropswitch.js` replays the NEW route with each switch added since 12-12
+  off, one at a time. Portal #3: its old clear (the one file left) still clears today = a search miss. **Gem #4 (115528545)
+  is the spawn rule**: its route clears the whole level with `GDLM_SPAWNANY=0`, dies 20.5% with it -- its spawn group is one
+  hidden pixel deco 2089 at y 585, the old clear started on the ground (does GD spawn on a deco? LABS.md, waiting on
+  Evgeni's go). Grave #2 goes a little further with `GDLM_PADSIDE=0` (6.8 -> 8.4%). Mystery #4, Death #3, Power #5,
+  Mystery #5, World #3, Galaxy #4 / #5, Doom #4, Power #2, Gem #2 / #3, Christmas #2: no single switch lets the route
+  further -- search misses, or a mix of rules (a rule that blocked only the OLD way does not show this way).
+  Since then difficulty_solve keeps every clear as `c<id>.clear.json` (145 saved at once) and replays it before searching.
+
 **Open, for the next thread:** keyframe rotation / scale keys (522 / 523 / 546), close loop 376 and spawn on a key are not
 modelled; the time mod 520 is read as a duration factor (a guess); mode 2's steer sign is a guess (decompile lost it). A lab
 for a mode 1 / 2 advanced follow and a rotating keyframe path would settle them (only on Evgeni's go).
