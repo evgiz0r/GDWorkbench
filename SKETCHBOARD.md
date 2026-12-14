@@ -29,6 +29,11 @@ The page's db collection `sketches`, one doc per sketch (lib/sketch.js format: `
 saved 0.7 s after each change, plus a copy in the device's localStorage (a change not stored yet wins on the next load). A
 republish of the page never touches them. The page never writes on load (only after he changes something).
 
+A thread may write a sketch for him (e.g. `rgbdream_v28`, the RGB dream's beats): the page checks the list every 30 s, and
+a newer save of the OPEN sketch loads by itself when he has not drawn since opening it; otherwise `⤓ newer version` appears
+and loads it on a tap, his own strokes kept one undo back (Evgeni 2026-12-14: "maybe it doesnt update as i touched it" --
+before this the open sketch never took another save until reopened).
+
 Claude reads one with db_list / db_get on the artifact, saves the doc as JSON, then
 `node tools/sketch.js <file.json> --fit --wip <session>` (the same fit as 🧩, a .gdlvl, and a workbench version via wip.js).
 

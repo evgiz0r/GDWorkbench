@@ -68,7 +68,8 @@ details.help{color:var(--dim);font-size:12px;padding:0 10px 8px}
   <button id="bList" title="your sketches">☰</button>
   <input id="name" placeholder="sketch name" autocomplete="off">
   <span id="saveSt"></span>
-  <span id="rf"><span id="rfl"></span><button id="rfb" title="refresh the sketch list (never touches the board)">⟳</button></span>
+  <button id="newer" style="display:none" title="another copy of this sketch was saved (another device or a Claude thread): load it (your strokes since then go into undo)">⤓ newer version</button>
+  <span id="rf"><span id="rfl"></span><button id="rfb" title="refresh the sketch list (a newer save of the open sketch shows ⤓ newer version)">⟳</button></span>
 </div>
 <div id="side">
   <button id="bNew" style="width:100%;margin-bottom:6px">＋ new sketch</button>
@@ -170,11 +171,21 @@ async function loadList(user) {
   try { const D = await db(); if (!D) return;
     const q = await D.collection("sketches").get();
     for (const s of q.docs) { const d = s.data(); if (d.deleted) { st.list.delete(s.id); continue; }
-      if (!(st.sk && st.sk.id === s.id)) st.list.set(s.id, { id: s.id, name: d.name, at: d.at, n: (d.items || []).length }); }
+      if (!(st.sk && st.sk.id === s.id)) st.list.set(s.id, { id: s.id, name: d.name, at: d.at, n: (d.items || []).length });
+      else if ((d.at || "") > (st.sk.at || "")) newerCame(s.id, d); }
     renderList(); $("rfl").textContent = "checked " + hhmm(Date.now());
   } catch (e) { $("rfl").textContent = "list: " + (e && (e.code || e.message) || e); }
   finally { setTimeout(() => $("rf").classList.remove("go"), 300); }
 }
+// a newer copy of the OPEN sketch was saved elsewhere (another device, a Claude thread): take it at once when nothing was
+// drawn since the page opened it, else offer it -- never ignore it silently, never drop his strokes (they stay in undo)
+let newerDoc = null;
+function newerCame(id, d) { if (!st.sk || st.sk.id !== id) return; const doc = Object.assign(JSON.parse(JSON.stringify(d)), { id });
+  if (!st.undo.length) { const v = st.view; setSketch(doc); st.view = v; return; }
+  newerDoc = doc; $("newer").style.display = ""; $("newer").textContent = "⤓ newer version " + (doc.at ? hhmm(doc.at) : ""); }
+$("newer").onclick = () => { if (!newerDoc || !st.sk || st.sk.id !== newerDoc.id) { $("newer").style.display = "none"; return; }
+  const mine = JSON.parse(JSON.stringify(st.sk)), v = st.view, u = st.undo.concat([JSON.stringify(mine.items)]); setSketch(newerDoc); st.view = v; st.undo = u;
+  newerDoc = null; $("newer").style.display = "none"; store.set("sk:" + st.sk.id, st.sk); dirty = true; };
 async function openSketch(id) {
   let sk = null; const D = await db();
   if (D) try { const s = await D.doc("sketches/" + id).get(); if (s.exists) sk = Object.assign(JSON.parse(JSON.stringify(s.data())), { id }); } catch (e) {}
@@ -391,6 +402,7 @@ $("name").addEventListener("keydown", e => e.stopPropagation());
 $("bList").onclick = () => { $("side").classList.toggle("open"); if ($("side").classList.contains("open")) loadList(); };
 $("bNew").onclick = () => { $("side").classList.remove("open"); const sk = blank(); setSketch(sk); };
 $("rfb").onclick = () => loadList(true);
+setInterval(() => { if (!document.hidden) loadList(); }, 30000);   // another thread's save to the open sketch shows up by itself
 
 // ---------- 🧩 layout: lib/sketchfit.js on a copy, played with lib/scene.js ----------
 const lc = $("lc"), lctx = lc.getContext("2d"); const ly = { L: null, k: 0, playing: false, follow: true, view: { cx: 0, cy: 150, scale: 1 }, last: 0 };
