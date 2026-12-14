@@ -18,6 +18,17 @@
     "y": 14.8,
     "obj": -1
    }
+  },
+  {
+   "file": "1797289163580_GDLM_outloop_lab_0.jsonl",
+   "level": "GDLM outloop lab",
+   "wall": "2026-12-14T22:59:23.580Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 5567,
+   "presses": 24,
+   "result": "complete",
+   "death": null
   }
  ],
  "compare": {

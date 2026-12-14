@@ -151,6 +151,15 @@ GD yet (LABS.md row).
   its bottom is 3+ blocks over the ground (or hide the ground lower); the sim cut wants lowering to match. Game vs sim along
   the way: within 1.3-10.6 units; turn 1 vy equal (-0.216), turn 2 game 0.648 vs sim 0.216 (+2 gravity ticks; the inside lab
   added 0.216 once a lap). Frame: local/shots/looplab/out2_t1200.png. Summaries knowledge/labs/gdlm_outloop_lab_*.json.
+- **v3** (island 5 blocks higher): **CLEARED, 3 laps** (attempt 1; GD's level complete at tick 5567). GD froze the cube for the
+  end at tick 5325 (22.19 s), x 1433.1 on the exit bridge -- 367 units before the 3600 (x 1800); the sim reaches 1742 at that
+  tick. So GD's 3600 fires early every time: v1 395 units, this run 367, the inside lab 335 (x 1045 vs 1380) -- not measured
+  why yet; place it ~400+ units past where the level should end, or test it in a lab. Game vs sim along the way: within 1.8-5.4
+  units at 4 / 8 / 12 / 20 s, the worst 27.7 at 16 s (lap 3, after turn 10), rejoining. vy at the turns, game / sim:
+  -0.216/-0.216, 0.648/0.216, 1.08/0.216, 8.429/-0.216, -8.645/-0.216, 0.216/0.216, 0.648/0.216, -1.08/-0.216, 0/-0.216,
+  1.944/0.216, 0.648/0.216, -0.648/-0.216: the game is a few gravity ticks off at most turns (by 0.216 steps, never in a
+  pattern), and at turns 4 and 5 the cube is mid-jump in GD (|vy| 8.4-8.6, a tap one turn earlier or later in its arc), still
+  landing. Laps 2-3 spikes (doubles, triples) in place; frames local/shots/looplab/out3_t*.png, sheet out3_sheet.png.
 
 ## Off the four axes: where gameplay can go round a ring
 
