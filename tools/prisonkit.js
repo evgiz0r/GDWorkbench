@@ -280,7 +280,99 @@ function poseMoves(rt, path, t0, t1, wrap, GR, LEAD, TPS = 240) {
   if (ang) { const q = wrap(T.rotate(rt.xAt(i1 / TPS - LEAD), GR.ship, -ang, 0.05, GR.shipC)); if (q) out.push(q); }
   return out;
 }
-const KIT = { CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves };
+// ---- v4 ship corridor pieces (PRISON.md "v4"; his red line with circles on it, sketch x 2440-2747):
+// liveWire(pts, o)   a barbed live wire along a polyline [[x, y]...]: its hitbox hidden small saws every 14 units (r ~9), drawn as
+//                    a 3D cable (shadow, iron, lit edge), red barbs and soft sparks; o.layer, o.group
+// shopSaw(x, y, r, g) a spinning workshop saw: a hidden saw hitbox of radius r, drawn as a steel disc with teeth, a ring and a hub,
+//                    all in group g (spin it: T.rotate(x, g, 360 * n, secs, g))
+function liveWire(pts, o2 = {}) {
+  const out = [], L = o2.layer == null ? 3 : o2.layer, g = o2.group, add = q => { if (g) inG(q, g); out.push(q); return q; };
+  let acc = 7;
+  for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay); if (len < 1) continue;
+    const deg = -Math.atan2(by - ay, bx - ax) * 180 / Math.PI, mx = (ax + bx) / 2, my = (ay + by) / 2;
+    add(o(211, mx + 2, my - 3, { 21: CH.side, 24: L, 25: 1, 128: (len + 2) / 30, 129: 0.22 }, { rot: deg }));
+    add(o(211, mx, my, { 21: CH.iron, 24: L, 25: 2, 128: (len + 2) / 30, 129: 0.18 }, { rot: deg }));
+    add(o(211, mx - 1, my + 2, { 21: CH.top, 24: L, 25: 3, 128: (len + 2) / 30, 129: 0.04 }, { rot: deg }));
+    for (let t = acc; t < len; t += 14) { const x = ax + (bx - ax) * t / len, y = ay + (by - ay) * t / len;
+      add(o(1705, x, y, { 21: CH.hid, 24: L, 25: 0, 32: 0.28 }));
+      add(o(211, x, y, { 21: CH.live, 24: L, 25: 4, 128: 0.32, 129: 0.08 }, { rot: deg + 60 }));
+      add(o(211, x, y, { 21: CH.live, 24: L, 25: 4, 128: 0.32, 129: 0.08 }, { rot: deg - 60 })); }
+    acc = (acc - len % 14 + 14) % 14 || 14;
+    add(o(1764, mx, my, { 21: CH.spark, 24: L, 25: 0, 32: Math.min(2.4, len / 30) })); }
+  return out;
+}
+// sawRail(pts, o)  his red line with saws on it read as a saw TRACK (the trail crosses it between the saws): a steel rail in a
+//                  dark slot with bolts, no hitbox; o.layer, o.group
+// railRide(g, pts, at, x0, x1, o) the saw group g (drawn at distance `at` along pts) runs back and forth on its rail, +-o.amp
+//                  (75) units every o.secs/2 (1.4 s a round trip), eased, from player x x0 to x1 (x-triggered moves at o.U 311.58)
+function sawRail(pts, o2 = {}) {
+  const out = [], L = o2.layer == null ? 2 : o2.layer, g = o2.group, add = q => { if (g) inG(q, g); out.push(q); return q; };
+  for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay); if (len < 1) continue;
+    const deg = -Math.atan2(by - ay, bx - ax) * 180 / Math.PI, mx = (ax + bx) / 2, my = (ay + by) / 2;
+    add(o(211, mx + 2, my - 3, { 21: CH.side, 24: L, 25: 1, 128: (len + 4) / 30, 129: 0.34 }, { rot: deg }));
+    add(o(211, mx, my, { 21: CH.iron, 24: L, 25: 2, 128: (len + 2) / 30, 129: 0.22 }, { rot: deg }));
+    add(o(211, mx, my, { 21: CH.side, 24: L, 25: 3, 128: (len + 2) / 30, 129: 0.06 }, { rot: deg }));
+    add(o(211, mx - 1, my + 3, { 21: CH.top, 24: L, 25: 4, 128: (len + 2) / 30, 129: 0.03 }, { rot: deg }));
+    for (let t = 10; t < len; t += 30) add(o(1764, ax + (bx - ax) * t / len, ay + (by - ay) * t / len, { 21: CH.top, 24: L, 25: 5, 32: 0.12 })); }
+  return out;
+}
+function railRide(g, pts, at, x0, x1, o2 = {}) {
+  const A = o2.amp || 75, secs = o2.secs || 1.4, U = o2.U || 311.58, out = [];
+  const segs = []; let tot = 0; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push([tot, l, pts[i - 1], pts[i]]); tot += l; }
+  const P = s => { s = Math.max(0, Math.min(tot, s)); for (const [s0, l, a, b] of segs) if (s <= s0 + l || s0 + l >= tot) { const f = l ? (s - s0) / l : 0; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; } return pts[pts.length - 1]; };
+  let cur = at, x = x0, sgn = 1, first = true;
+  while (x < x1) { const tgt = at + sgn * A, d = first ? secs / 4 : secs / 2, [ax, ay] = P(cur), [bx, by] = P(tgt);
+    out.push(T.move(x, g, bx - ax, by - ay, d, 1)); cur = tgt; x += d * U; sgn = -sgn; first = false; }
+  return out;
+}
+function shopSaw(x, y, r, g, o2 = {}) {
+  const L = o2.layer == null ? 4 : o2.layer, out = [], add = (id, dx, dy, p, rot) => { const q = o(id, x + dx, y + dy, Object.assign({ 24: L }, p), { rot: rot || 0 }); if (g) inG(q, g); out.push(q); };
+  add(1705, 0, 0, { 21: CH.hid, 25: 0, 32: +(r / 32.3).toFixed(3) });
+  add(1764, 3, -3, { 21: CH.side, 25: 1, 32: +(r / 15.6).toFixed(3) });               // its shadow (1764 is ~31 units at scale 1)
+  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; add(211, Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92, { 21: CH.top, 25: 2, 128: 0.3, 129: 0.3 }, 45 + k * 30); }
+  add(1764, 0, 0, { 21: CH.bar, 25: 3, 32: +(r / 16.5).toFixed(3) });
+  add(1764, 0, 0, { 21: CH.iron, 25: 4, 32: +(r / 26).toFixed(3) });
+  add(211, 0, 0, { 21: CH.top, 25: 5, 128: r / 18, 129: 0.08 }, 30);
+  add(1764, 0, 0, { 21: CH.live, 25: 6, 32: 0.25 });
+  add(1764, 0, 0, { 21: CH.spark, 25: 0, 32: +(r / 9).toFixed(2) });
+  return out;
+}
+// chase(waves, o) -- guards chasing us, more of them each part (his 2026-12-14: "i want the guards chasing us, and growing in
+// numbers as we go, but also not too akward through stuff. it should be somewhat 2d realistic"; first in prisonlab.js v3).
+// Each wave: {n, P (the player x when they come in), gx(i) (guard i's start x), ground: [[x0, x1, y0, y1]...] (what they run on,
+// a slope where y changes), bars: [[a, b]...] (hops), layer, delay (s between guards), xStop (x or i => x), stopSign, dropFrom,
+// shout: false = no STOP! sign as the wave comes in (two waves close together)
+// (y they drop in from)}. They run RUN (0.97) of our speed, so they fall behind slowly, and fade out where they leave the view.
+// o: {groups: first group id (default 3260), signs: first sign group (default 3290), U (units a second), view (half view, units
+// behind the player where a guard is out of sight)}. Returns objects + their triggers.
+function chase(waves, o2 = {}) {
+  const RUN = o2.run || 0.97, U = o2.U || 311.58, VIEW = o2.view || 310, out = [], trg = [];
+  let g = o2.groups || 3260, gsN = o2.signs || 3290;
+  waves.forEach((w, wi) => {
+    for (let i = 0; i < w.n; i++) {
+      const G0 = g++, GS = gsN + wi, lead = i === 0, sx = w.gx(i), ground = w.ground;
+      const yAt = x => { for (const [a, b, ya, yb] of ground) if (x >= a && x <= b) return ya + (yb - ya) * (x - a) / Math.max(1, b - a); return ground[ground.length - 1][3]; };
+      const y0 = (w.dropFrom != null ? w.dropFrom : yAt(sx)) + 15;
+      out.push(...guardFig(sx, y0, G0, GS, w.layer, lead));
+      trg.push(T.alpha(2, G0, 0, 0)); if (lead) trg.push(T.alpha(2, GS, 0, 0));
+      const P0 = w.P + (w.delay || 0) * U * i;
+      trg.push(T.alpha(P0, G0, 1, 0.25)); if (lead && w.shout !== false) trg.push(T.alpha(P0, GS, 1, 0.2), T.alpha(P0 + 2 * U, GS, 0, 0.5));
+      if (w.dropFrom != null) for (const gg of lead ? [G0, GS] : [G0]) trg.push(T.move(P0, gg, 0, yAt(sx) - w.dropFrom, 0.35, 1));
+      const xStop = typeof w.xStop === "function" ? w.xStop(i) : (w.xStop != null ? w.xStop : Infinity);
+      const Pleave = (VIEW + sx - RUN * P0) / (1 - RUN);
+      const xEnd = Math.min(xStop, sx + RUN * (Pleave - P0)), P1 = P0 + (xEnd - sx) / RUN;
+      for (const [a, b, ya, yb] of ground) { const lo = Math.max(a, sx), hi = Math.min(b, xEnd); if (hi <= lo) continue;
+        const Pa = P0 + (lo - sx) / RUN, dur = (hi - lo) / (RUN * U), dy = (yb - ya) * (hi - lo) / Math.max(1, b - a);
+        trg.push(T.move(Pa, G0, hi - lo, dy, dur, 0)); if (lead) trg.push(T.move(Pa, GS, hi - lo, dy, dur, 0)); }
+      for (const [a, b] of w.bars || []) if (a - 25 > sx && a < xEnd) { const Ph = P0 + (a - 25 - sx) / RUN, air = (b - a + 50) / (RUN * U) / 2;
+        for (const gg of lead ? [G0, GS] : [G0]) trg.push(T.move(Ph, gg, 0, 45, air, 2), T.move(Ph + air * U, gg, 0, -45, air, 1)); }
+      trg.push(T.alpha(w.stopSign ? P1 + 3 * U : P1, G0, 0, 0.5));
+      if (w.stopSign && lead) trg.push(T.alpha(P1 - 0.3 * U, GS, 1, 0.2), T.alpha(P1 + 1.5 * U, GS, 0, 0.5));
+    }
+  });
+  return out.concat(trg);
+}
+const KIT = { CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase };
 if (typeof module !== "undefined" && module.exports === OUT) module.exports = KIT; else OUT.PRISONKIT = KIT;
 if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
   console.log("prison kit:", Object.keys(module.exports).join(", "));

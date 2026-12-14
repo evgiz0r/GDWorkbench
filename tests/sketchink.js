@@ -53,3 +53,14 @@ console.log("all ok");
   assert.ok(locked > 0 && locked + open === 14, "every maze door marked (locked " + locked + ", open " + open + ")");
   console.log("columns ok");
 }
+// regions / airPath / trailPath: two drawn walls make a corridor; the path keeps off the walls and avoids blocked cells
+{
+  const lines = [[[0, 0], [600, 0]], [[0, 120], [600, 120]]];
+  const reg = I.regions(lines, [[300, 60]], { cell: 30, box: { x0: 0, x1: 600, y0: -60, y1: 180 }, thick: 1, bridge: 60, open: [] });
+  assert.ok(reg.air.size > 0 && reg.solid.size > 0, "regions: air between the walls, solid rings round them");
+  const runs = reg.runs(10);
+  assert.strictEqual(runs.length, 1, "one open run in a column of the corridor");
+  const p = I.airPath(reg, [reg.c0 + 1, runs[0][0] + 1], [reg.c1 - 1, runs[0][0] + 1], {});
+  assert.ok(p && p.length > 5 && p.every(([x, y]) => y > 0 && y < 120), "airPath stays inside the corridor");
+  console.log("regions ok");
+}

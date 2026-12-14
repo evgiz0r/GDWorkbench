@@ -6,6 +6,19 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-14 night 2: v4 round 2 (the right way up, ship corridor, guards)
+
+- v4's first round was MIRRORED: the sketch board's y points up and sketchink read it y-down. Fixed in `frame()`; the opening
+  rebuilt the right way up: drop from our cell (on the corridor roof) through the gate, floor bars, blue orb to the roof over
+  them, second orb back under the roof bars. Same press windows.
+- Ship corridor from his strokes (knowledge/sketches/prison_escape_v190_rest.json, x 1086-2990 of the sketch, 3x): walls by
+  `regions()`, 3 lanes at his red gate column, one open per attempt (his trail = his lane), gravity portal stacks where he drew
+  grav up / down, his red line with two circles = saws riding a rail. Variants = maze doors x lane; 10 planned and checked
+  (`--check --nv 10`, ~3.5 min). Plan worlds use the level header (with `{}` a gravity flip differed by 0.5 y).
+- Guards (prisonkit `chase`): 1 drops through our gate and runs the corridor, 2 come out of the maze, 3 drop into the ship exit.
+- Next from his board: the cube room (the roommate falls, shouts a 4-digit code seen early), blue orb / grav / yellow orb / pad,
+  the 4 code gates (upper or lower opening per digit), escape.
+
 ## STATE 2026-12-14 late: v4 built from his sketch v190 (tools/prisonv4.js, PR this round)
 
 Built straight from his strokes (knowledge/sketches/prison_escape_v190_opening.json, read by lib/sketchink.js; shift 660 units,
