@@ -301,6 +301,30 @@ function liveWire(pts, o2 = {}) {
     add(o(1764, mx, my, { 21: CH.spark, 24: L, 25: 0, 32: Math.min(2.4, len / 30) })); }
   return out;
 }
+// sawRail(pts, o)  his red line with saws on it read as a saw TRACK (the trail crosses it between the saws): a steel rail in a
+//                  dark slot with bolts, no hitbox; o.layer, o.group
+// railRide(g, pts, at, x0, x1, o) the saw group g (drawn at distance `at` along pts) runs back and forth on its rail, +-o.amp
+//                  (75) units every o.secs/2 (1.4 s a round trip), eased, from player x x0 to x1 (x-triggered moves at o.U 311.58)
+function sawRail(pts, o2 = {}) {
+  const out = [], L = o2.layer == null ? 2 : o2.layer, g = o2.group, add = q => { if (g) inG(q, g); out.push(q); return q; };
+  for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay); if (len < 1) continue;
+    const deg = -Math.atan2(by - ay, bx - ax) * 180 / Math.PI, mx = (ax + bx) / 2, my = (ay + by) / 2;
+    add(o(211, mx + 2, my - 3, { 21: CH.side, 24: L, 25: 1, 128: (len + 4) / 30, 129: 0.34 }, { rot: deg }));
+    add(o(211, mx, my, { 21: CH.iron, 24: L, 25: 2, 128: (len + 2) / 30, 129: 0.22 }, { rot: deg }));
+    add(o(211, mx, my, { 21: CH.side, 24: L, 25: 3, 128: (len + 2) / 30, 129: 0.06 }, { rot: deg }));
+    add(o(211, mx - 1, my + 3, { 21: CH.top, 24: L, 25: 4, 128: (len + 2) / 30, 129: 0.03 }, { rot: deg }));
+    for (let t = 10; t < len; t += 30) add(o(1764, ax + (bx - ax) * t / len, ay + (by - ay) * t / len, { 21: CH.top, 24: L, 25: 5, 32: 0.12 })); }
+  return out;
+}
+function railRide(g, pts, at, x0, x1, o2 = {}) {
+  const A = o2.amp || 75, secs = o2.secs || 1.4, U = o2.U || 311.58, out = [];
+  const segs = []; let tot = 0; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push([tot, l, pts[i - 1], pts[i]]); tot += l; }
+  const P = s => { s = Math.max(0, Math.min(tot, s)); for (const [s0, l, a, b] of segs) if (s <= s0 + l || s0 + l >= tot) { const f = l ? (s - s0) / l : 0; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; } return pts[pts.length - 1]; };
+  let cur = at, x = x0, sgn = 1, first = true;
+  while (x < x1) { const tgt = at + sgn * A, d = first ? secs / 4 : secs / 2, [ax, ay] = P(cur), [bx, by] = P(tgt);
+    out.push(T.move(x, g, bx - ax, by - ay, d, 1)); cur = tgt; x += d * U; sgn = -sgn; first = false; }
+  return out;
+}
 function shopSaw(x, y, r, g, o2 = {}) {
   const L = o2.layer == null ? 4 : o2.layer, out = [], add = (id, dx, dy, p, rot) => { const q = o(id, x + dx, y + dy, Object.assign({ 24: L }, p), { rot: rot || 0 }); if (g) inG(q, g); out.push(q); };
   add(1705, 0, 0, { 21: CH.hid, 25: 0, 32: +(r / 32.3).toFixed(3) });
@@ -316,7 +340,8 @@ function shopSaw(x, y, r, g, o2 = {}) {
 // chase(waves, o) -- guards chasing us, more of them each part (his 2026-12-14: "i want the guards chasing us, and growing in
 // numbers as we go, but also not too akward through stuff. it should be somewhat 2d realistic"; first in prisonlab.js v3).
 // Each wave: {n, P (the player x when they come in), gx(i) (guard i's start x), ground: [[x0, x1, y0, y1]...] (what they run on,
-// a slope where y changes), bars: [[a, b]...] (hops), layer, delay (s between guards), xStop (x or i => x), stopSign, dropFrom
+// a slope where y changes), bars: [[a, b]...] (hops), layer, delay (s between guards), xStop (x or i => x), stopSign, dropFrom,
+// shout: false = no STOP! sign as the wave comes in (two waves close together)
 // (y they drop in from)}. They run RUN (0.97) of our speed, so they fall behind slowly, and fade out where they leave the view.
 // o: {groups: first group id (default 3260), signs: first sign group (default 3290), U (units a second), view (half view, units
 // behind the player where a guard is out of sight)}. Returns objects + their triggers.
@@ -331,8 +356,8 @@ function chase(waves, o2 = {}) {
       out.push(...guardFig(sx, y0, G0, GS, w.layer, lead));
       trg.push(T.alpha(2, G0, 0, 0)); if (lead) trg.push(T.alpha(2, GS, 0, 0));
       const P0 = w.P + (w.delay || 0) * U * i;
-      trg.push(T.alpha(P0, G0, 1, 0.25)); if (lead) trg.push(T.alpha(P0, GS, 1, 0.2), T.alpha(P0 + 2 * U, GS, 0, 0.5));
-      if (w.dropFrom != null) trg.push(T.move(P0, G0, 0, yAt(sx) - w.dropFrom, 0.35, 1));
+      trg.push(T.alpha(P0, G0, 1, 0.25)); if (lead && w.shout !== false) trg.push(T.alpha(P0, GS, 1, 0.2), T.alpha(P0 + 2 * U, GS, 0, 0.5));
+      if (w.dropFrom != null) for (const gg of lead ? [G0, GS] : [G0]) trg.push(T.move(P0, gg, 0, yAt(sx) - w.dropFrom, 0.35, 1));
       const xStop = typeof w.xStop === "function" ? w.xStop(i) : (w.xStop != null ? w.xStop : Infinity);
       const Pleave = (VIEW + sx - RUN * P0) / (1 - RUN);
       const xEnd = Math.min(xStop, sx + RUN * (Pleave - P0)), P1 = P0 + (xEnd - sx) / RUN;
@@ -347,7 +372,7 @@ function chase(waves, o2 = {}) {
   });
   return out.concat(trg);
 }
-const KIT = { CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, chase };
+const KIT = { CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase };
 if (typeof module !== "undefined" && module.exports === OUT) module.exports = KIT; else OUT.PRISONKIT = KIT;
 if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
   console.log("prison kit:", Object.keys(module.exports).join(", "));

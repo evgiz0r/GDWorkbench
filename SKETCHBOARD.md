@@ -118,6 +118,19 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
     real cube / UFO / ship, upside down with gravity), `faceDetail(objs)` (big concrete masses: panel seams, inset barred
     windows with a lit sill, bolts).
   - Rule learnt: background pieces never use the play blocks' colours (stone pillars behind the maze read as walls).
+- **From prison v4 round 2 (2026-12-14)**:
+  - **The board's y points UP** (the page draws `sy = H/2 - (y - cy) * scale`). `lib/sketchink.js` `frame()` reads y-up since
+    then (`{down: true}` = the old mirrored read); v4's first round was built upside down because of it.
+  - `lib/sketchink.js` `regions(lines, seeds, o)`: freehand wall strokes -> a cell grid (stroke ends bridged within `o.bridge`),
+    air flood-filled from the seeds, `o.thick` rings of solid, `runs(c)` = the open runs of a column (the lanes);
+    `airPath(reg, from, to, o)`: the path through the air keeping off the walls (clearance cost, `o.block` cells avoided);
+    `trailPath(reg, trail, o)`: his dashed trail made flyable (points in free air joined by airPath). Test "regions ok".
+  - **Lanes behind a random gate**: the open runs at a red gate column are lanes; a 1912 roll opens one (hidden blocks in the
+    others, 3D door slabs slide up on the open one); each lane's own flight planned by the beam search.
+  - prisonkit: `shopSaw(x, y, r, g)` (a drawn saw with hidden hitbox), `sawRail(pts)` + `railRide(g, pts, at, x0, x1)` (his red
+    line with circles on it = saws riding a rail back and forth), `chase(waves)` (guards in waves that drop in, run behind the
+    player on the ground, hop bars, stop with a STOP! sign; start close behind so they are SEEN: the first try started them
+    260 units back and they never showed on screen), `liveWire`.
 
 ## Code and tests
 
