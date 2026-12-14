@@ -15,7 +15,7 @@ function build(o = {}) {
   const names = o.scenes || Object.keys(BA.SCENES), objs = [], stations = [], defs = {};
   names.forEach((name, i) => {
     const x0 = X0 + i * STEP, x1 = x0 + STEP - 300, ch0 = 520 + i * 20, g0 = 6100 + i * 20;
-    const sc = BA.scene(name, x0, x1, { ch0, g0, seed: 11 + i, fade: [x0, x1], mods: o.still ? false : undefined, xLock: x0 - 900 });
+    const sc = BA.scene(name, x0, x1, { ch0, g0, seed: 11 + i, order: i, fade: [x0, x1 + 300], mods: o.still ? false : undefined, xLock: x0 - 900 });
     objs.push(...sc.objects); Object.assign(defs, sc.channels);
     // sky + ground for this station
     const near = BA.layerColour(BA.SCENES[name].pal, BA.SCENES[name].layers[BA.SCENES[name].layers.length - 1]).map(v => Math.round(v * 0.55));
