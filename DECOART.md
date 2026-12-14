@@ -614,7 +614,10 @@ gameplay" (`link:livescene`). Tool: `tools/livescene.js` (test `node tests/lives
   farthest first; bgdress / bgartlab pass `order` and switch at the same x; tests/bgart.js checks the order. The beach sea has depth
   (light horizon to dark shore, wave lines, glints, foam), not one band. Sky islands: deeper sky, no horizon glow behind the cloud sea,
   blue-white near clouds, waterfalls as strands ending in spray; floating kinds (island, boat, cloud ...) never get a base (`FLY`).
-  Render deco/bgart/fix_switch_sea_sky.jpg. Not run in GD yet.
+  Render deco/bgart/fix_switch_sea_sky.jpg. Laptop GD run 3 (c7fbacc9, #711-713): cleared, 80 s in 87 s; shelves solid, feet
+  fixed. Its notes fixed after: a trees row with no ground of its own gets no depth spread (canyon prickly pears hung 26 units up),
+  pear pads overlap, frame pieces (boughs, chains, ledges) hang from a stem rising out of the view top (GD shows more sky than our
+  render), near clouds tinted blue, a softer sea horizon line, no falls on the far small islands.
   our groups).
 - **Placed where it can be seen:** `openBand()` = a band in GD's cube camera view (player 205 over the view's bottom, view 320
   tall, lib/camera.js) for the event's whole length, mostly clear of blocks and hazards, and (sky events) 35+ units off the
