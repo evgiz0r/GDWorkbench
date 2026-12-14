@@ -4,25 +4,34 @@ Evgeni (2026-12-14, his sketch "sketch Dec 14" on the sketch board): "can we wor
 pattern like in the sketch. so that the whole thing is visible on the screen at it plays natively somehow if possible".
 Then, on the first (square) version: "loop like a total flat circle i am going on, not square, not 4 directions".
 
-## What we built: GDLM loop lab (`tools/looplab.js`)
+## v2 (2026-12-14): a round ring, the cube on its line, play all round it
 
-`node tools/looplab.js [--check] [--laps 3] [--zoom 0.45]` -> `levels/lab/gdlm_loop_lab.gdlvl` + `.planned.json`.
-Test `node tests/looplab.js`.
+His verdict on v1: "the loop looks like a hack. first i want it to be zoomed out even more in the game. second i want actual
+movement that would place gameplay across the whole thing. and the cube to look also normal and not shaky . actual radial
+play as if i screen shot any point it will look ok". v2 is a rebuild, not a patch:
 
-- **A round ring, ridden on its INSIDE.** The ring's hitbox is a 16-gon of slopes (1339 2:1 and 1338 45 degrees, radius
-  10 blocks, centre (22, 13)), hidden (alpha 0); what is drawn is a smooth round ring of 64 rotated bars (ch 801) with a lit
-  inner edge (ch 802), a dark disk behind (1764, ch 803, never 497: it pulses) and a spiral. The cube runs round it
-  counterclockwise: floor (right) -> right wall (up) -> roof (left) -> left wall (down) -> floor.
-- **GD turns gameplay in quarter turns only** (2900), so the four turns sit on the diagonals (centre +- 7.07 blocks), where
-  the ring is at 45 degrees and the cube already runs on a slope: the turn swaps which slope it stands on, so it reads as
-  one smooth roll, not a corner. Each lap has its own four channels (40 + 4L + 1..4; GD walks only the active channel).
-- **One static screen**: a static camera (1914) on the ring's centre at zoom 0.45 (view ~1264 x 711 units), fired again
-  at x 270 (GD parks the camera before ~0.8 s on a first attempt). Check: 0 route ticks off screen on the ring.
-- **In / out**: a ramp up from the start runway onto the ring's floor (our blocks, the ring floor row always on), the last
-  lap's left wall switches the exit on (BR on, its deco DBR fades out) and the cube rolls off along the floor to the end.
-- **Laps get harder, all planned**: per lap a spike on each face (PLAN in looplab.js), the next lap's spikes fading in on the
-  roof and switched on past the left wall's own spike; LAP n/3 in the middle.
-- **Sim result** (2026-12-14): clears in 21.96 s, 3 laps, 11 taps, windows 108-229 ms, radius while turned 7.2-9.7 blocks.
+`node tools/looplab.js [--check] [--laps 3] [--r 8|9|10] [--zoom 0.4] [--shape flat,m,n] [--plan JSON]` ->
+`levels/lab/gdlm_loop_lab.gdlvl` + `.planned.json`. Test `node tests/looplab.js`.
+
+- **Why v1 shook** (two sim causes, found tick by tick): (1) after a 2900 turn the cube kept `slopeEdge`, so the next tick
+  fired slopeLaunch with the new gravity and threw it inward; lib/physics.js now clears it on a turn (`TURN_EDGE`,
+  `GDLM_TURNEDGE=0` = off; GD unchecked). (2) the turn's new vy came out with the wrong sign on two of the four turns:
+  each 2900 now sets 169 = 1 + 583 = +-1 (edit velocity; lower-right / upper-right +1, upper-left / lower-left -1).
+  (3) a turn in the middle of a 45-degree cell stands the cube on the cell edge and drops it ~0.6 block: turns sit on a
+  cell CORNER of the 45 run. Result: off the drawn line by at most 0.29 block, 0.24 s over 0.25 (v1: 1.84 block).
+- **The ring**: a 16-gon of hidden slopes, quarter shape [flat, 2:1 cells, 45 cells]: r 8 = (3,1,2) (default: radius
+  8.0-8.6, 69% of the view height), r 9 = (1,2,2), r 10 = (2,2,2) (roundest, 84% of the height, but wall jump windows only
+  13-15 ticks). GD has only 2 slope angles, so the ring is a slightly rounded 16-gon, flattest at the 4 faces. The drawn ring
+  (128 bars, ch 801 band + ch 802 lit line) follows the hitbox outline, so the cube rolls ON the line at every point.
+- **Zoom 0.4** (believed GD's lowest; not verified), static camera 1914 on the ring centre; 0 route ticks off screen.
+- **Play all round**: PLAN = per lap an item on every face (lap 1 one spike, lap 2 a double, lap 3 a jump + a yellow orb
+  over a triple), upright on flats, tilted on 2:1 slopes, never on a 45 or within ~2.5 blocks after a turn (a turn resets
+  the speed, so a jump across it is cut short). Each lap's set toggles in (fade 0.2 s) on the left wall of the lap before;
+  the last lap switches its set off there too, plus the ring's lower-right quarter, for a clear way out.
+- **No GD ground**: ground / middleground / line channels painted the background colour; the runway and ramp are hidden
+  hitboxes drawn as one band that runs under the ring.
+- **Sim** (2026-12-14): clears in 17.82 s, 3 laps, 16 taps, windows 117-183 ms (min 28 ticks).
+- Self-check frames: tools/wbshots.js at 2.0 / 4.4 / 9.0 / 12.6 / 16.0 / 17.6 s, no findings.
 
 ## Seen in the viewer
 
@@ -34,7 +43,7 @@ a 2900 queue.
 
 ## Open
 
-- **The hop at each turn**: the sim launches the cube off the slope top at each diagonal turn (slopeLaunch), so it hops
-  inward ~0.5-2.5 blocks (3.6 s of 22 under 8.5 blocks radius). Whether GD does the same is unknown: the probe run says.
+- **Does GD keep the cube on the line at the turns** (TURN_EDGE and the 583 signs are read from the sim, not GD): the probe
+  run says. Also: is 0.4 GD's real minimum zoom.
 - Not run in GD yet (LABS.md row): do the per-lap channels loop three times, does the static camera hold. Needs Evgeni's go.
 - Next: the sketch's spiral as gameplay (a smaller ring inside), other modes round the ring (ball flips, ship).
