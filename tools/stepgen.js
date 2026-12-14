@@ -90,6 +90,8 @@ const GRAV = d => d < 0.3 ? 0 : d < 0.6 ? 0.25 : d < 0.9 ? 0.7 : 1;
 
 // THE SECTION DESIGNER'S KNOBS (Evgeni 2026-12-08: "we dont need to hit every beat of the plan exactly, that and the features of
 // the layout should be somewhat controllable by the section designer"). o.design = {
+//   grav: g             -- gravity on at ANY tier: the flip / portal actions weigh at least 0.6 of their top-tier weight (MENU's
+//                            low-tier weight is 0, so grav alone did nothing at easy / normal; Hellgate s0 cube-ud, 2026-12-14)
 //   menu: {action: x}   -- multiplies MENU's weight (0 = never), e.g. {jorb: 2, flip: 0}
 //   beat: 0..1          -- share of clicks snapped to the song's beat grid (the rest land where the pace puts them; default 0.6)
 //   repeat: 0..1        -- chance an action repeats the last one as a motif (default REPEAT)
@@ -637,7 +639,7 @@ function stepcube(o) {
     const orbLeft = o.orbs != null ? +o.orbs * W / 10 - ORBN : 0, ow = a => orbLeft > 0 && ORB_ACTS.has(a) ? Math.max(1, 25 * orbLeft / room) : 1;
     // upside down, the way back (a flip) is weighted up the longer it lasts, so the reversed stretch is a stretch, not the rest
     const back = ud ? 1 + Math.max(0, x - udFrom - 12) / 8 : 1;
-    const pool = names.filter(a => !order.includes(a)).map(a => ({ a, w: Math.max(cnt[a] != null && cw(a) > 0 ? 0.4 : 0.001, (MN[a][0] + (MN[a][1] - MN[a][0]) * Math.min(1, d)) * wOf(a)) * cw(a) * ow(a) * (a === last && !mot && a !== "swipe" ? NO_REPEAT : 1) * (GRAV_ACTS.has(a) ? (cnt[a] != null && cw(a) > 0 ? 1 : ud ? Math.max(0.3, grav()) * back : grav()) : 1) }))
+    const pool = names.filter(a => !order.includes(a)).map(a => ({ a, w: Math.max(cnt[a] != null && cw(a) > 0 ? 0.4 : 0.001, (DS.grav != null && GRAV_ACTS.has(a) ? Math.max(MN[a][0] + (MN[a][1] - MN[a][0]) * Math.min(1, d), MN[a][1] * 0.6) : MN[a][0] + (MN[a][1] - MN[a][0]) * Math.min(1, d)) * wOf(a)) * cw(a) * ow(a) * (a === last && !mot && a !== "swipe" ? NO_REPEAT : 1) * (GRAV_ACTS.has(a) ? (cnt[a] != null && cw(a) > 0 ? 1 : ud ? Math.max(0.3, grav()) * back : grav()) : 1) }))
       .filter(q => !(q.w <= 0.001 && !(ud && GRAV_ACTS.has(q.a) && M !== "ball" && M !== "spider")));   // (a ball / spider upside down is its normal play: a swipe turns it back)
     while (pool.length) { let t = R() * pool.reduce((s, q) => s + q.w, 0), i = 0; for (; i < pool.length - 1; i++) { t -= pool[i].w; if (t <= 0) break; } order.push(pool.splice(i, 1)[0].a); }
     let done = false, capped = null;
