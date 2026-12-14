@@ -667,3 +667,14 @@ generated gameplay (v15-v28).
   group at zoom 0.6 (if GD starts the camera at rest, the picture sits ~110 lower).
 - Open: under the backdrop's tree line the red sky is plain (may still read as a floor); the first second shows the frame
   off its place (as before: locks at x 330); not played in GD.
+
+### v30 (Evgeni 2026-12-14, his v29 notes: "off sync on like the 2nd dream like 1 row", "only 1 gap blocks structures", "completely blocked by spikes from top and bottom", "the same exact path ... as the route"; later "why the cube in RGB looks a bit off in the feel and movement from the real cube")
+- Drift: each leap aimed the avatar at the START floor height, so the green avatar sat ~14 units (half a row) off its copy
+  after leap 1. leap() now aims at the copy's own spot and keeps the avatar's offset (MY). Check: the live world's avatar
+  vs its copy is 0 units after every leap (frozen worlds hold still).
+- Sketch: thin (one-block structures) + seal (hidden spikes over and under the play, route found inside them), fit on:
+  6 spots of his drawing moved where no input gets past (boxes 58-71 +2 rows, 632-639 -1, 160-164 +1, 534-547 -1,
+  592-595 -1, blue orb at block 578.7 a block down). SKETCHBOARD.md "A whole level drawn 1:1".
+- Cube feel: the drawn cube turned 180 over any air and not at all on falls. Now GD's way: one speed (180 / 0.425 s ~ 424
+  deg/s, the sim's flat jump), every air stretch jumped or fallen, reversed upside down, landing on the nearest quarter turn.
+- 41k objects, 89 presses, 75 s. Workbench v21 (20261214T234608). Not in GD yet.

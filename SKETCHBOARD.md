@@ -200,4 +200,14 @@ one cyan path, stamps for portals / orbs / gravity. Read and fitted by shared pi
   row higher than a jump reaches). His RGB sketch: 5 such moves, 90 presses, ~4 min.
 - `tools/sketchlayout.js <sketch.json> --out sheet.png`: the reading drawn over his ink in strips (blocks white, spikes red,
   path cyan), to check by eye.
-- Test `node tests/sketchlevel.js`. Used by tools/rgbdream.js v29 (RECURSION.md "v29").
+- `o.thin` (his v29 note "i asked only 1 gap blocks structures"): a box read 2+ rows thick becomes ONE row over its width,
+  the row on his path's side (path under the box = its lowest row, else its top row); spikes on it re-set. 9 boxes in the
+  RGB sketch.
+- `o.seal` (his v29 note "completely blocked by spikes from top and bottom ... cant use the ground or floor ... we can even
+  make it hidden"): hidden spikes (group 61, alpha 0) under and over the play in every column, from an envelope of his boxes
+  + HIS PATH (+-4 columns, 2 rows clear), cut to the mode's band, filled as stepped walls (single rows let the ball slip
+  under a raised row). The route is then found again INSIDE the seals; where it can't get on, the box / orb moves above
+  are tried first, else the seal opens a row there. It replaces the pit. RGB sketch: 1671 seals, no band-edge rides left.
+- His path is THE route: `follow` stays closest to it; a box moves only where no input gets past (reported). The solver
+  as a soft secret-way finder on top is not built yet.
+- Test `node tests/sketchlevel.js`. Used by tools/rgbdream.js v29-v30 (RECURSION.md "v29", "v30").

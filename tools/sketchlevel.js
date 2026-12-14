@@ -16,6 +16,26 @@ function build(sk, o = {}) {
   const { GD } = o.GD ? { GD: o.GD } : require("./io.js");
   const SK = require("../lib/sketch.js"), I = require("../lib/sketchink.js"), PR = require("../lib/pathroute.js");
   const L = I.readLayout(sk, o.read || {}), log = o.log || (() => {});
+  // o.thin (Evgeni 2026-12-14 on v29: "i asked only 1 gap blocks structures"): every structure he drew is ONE block thick; a
+  // box his pen drew a little taller (or two strokes overlapping) reads as 2-3 rows, and the fit then moved whole boxes a row to
+  // get past it. Each structure becomes the one row most of its cells are on, over its whole width; its spikes sit on it again.
+  const yPath = L.path.length ? PR.lineOf(L.path) : null;
+  if (o.thin) { const K = (c, r) => c + "," + r, has = new Set(L.cells.map(([c, r]) => K(c, r))), seen = new Set(), out = [], moved = [];
+    for (const [c0, r0] of L.cells) { if (seen.has(K(c0, r0))) continue; const cs = [], q = [[c0, r0]]; seen.add(K(c0, r0));
+      while (q.length) { const [c, r] = q.pop(); cs.push([c, r]); for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = K(c + u, r + v); if (has.has(k) && !seen.has(k)) { seen.add(k); q.push([c + u, r + v]); } } }
+      const rows = {}; for (const [, r] of cs) rows[r] = (rows[r] || 0) + 1; const rs = Object.keys(rows).map(Number);
+      if (rs.length === 1) { out.push(...cs); continue; }
+      // a staircase (each column one cell, the rows stepping) is his drawing, not a thick box: kept
+      const cols = {}; for (const [c] of cs) cols[c] = (cols[c] || 0) + 1; if (Object.values(cols).every(n => n === 1)) { out.push(...cs); continue; }
+      // the row on the side his path runs on: his path over it -> its top row (you land on his drawn top edge), under it (upside
+      // down, a spider / ball on its underside) -> its bottom row
+      const ca = Math.min(...cs.map(q => q[0])), cb = Math.max(...cs.map(q => q[0])), rlo = Math.min(...rs), rhi = Math.max(...rs);
+      const py = yPath ? yPath((ca + cb + 1) / 2 * B) : null, r = py != null && py < rlo * B ? rlo : rhi;
+      for (let c = ca; c <= cb; c++) out.push([c, r]); moved.push({ c0: ca, c1: cb, rows: rs.length, r });
+      for (const sp of L.spikes) { const c = Math.floor(sp.x / B); if (c < ca || c > cb) continue; const sr = sp.rot ? Math.round((sp.y + 15) / B) : Math.round((sp.y - 15) / B) - 1;
+        if (rs.includes(sr)) sp.y = sp.rot ? r * B - 15 : (r + 1) * B + 15; } }
+    L.cells = out; for (const m of moved) log(`structure at blocks ${m.c0}-${m.c1}: read ${m.rows} rows thick, made one block (row ${m.r}, his path's side)`);
+    L.thinned = moved; }
   // NO GROUND (his rule): the whole drawing floats at least o.minRow (2) rows over GD's ground, and a strip of spikes
   // (group o.pitGroup, 61) lies on the ground under it, so a missed jump dies in the pit instead of running on the ground
   const minRow = o.minRow == null ? 2 : o.minRow, lift = Math.max(0, minRow - Math.min(...L.cells.map(c => c[1]))) * B;
@@ -40,7 +60,8 @@ function build(sk, o = {}) {
     nc++; }
   const spikeComp = L.spikes.map(s => { const c = Math.floor(s.x / B), r = s.rot ? Math.round((s.y + 15) / B) : Math.round((s.y - 15) / B) - 1; const j = at.get(key(c, r)); return j == null ? -1 : comp[j]; });
   const shift = new Array(nc).fill(0);
-  const smove = {};   // orbs / pads moved by the fit: index -> [dx, dy]
+  const smove = {};
+  let seals = [];   // o.seal: the hidden spike rows over and under the play (below)   // orbs / pads moved by the fit: index -> [dx, dy]
   const stampObjs = SK.convert({ ...L.sketch, items: L.stamps }).play;
   const first = L.path.length ? L.path[0] : [15, 0];
   const startTop = (() => { const c = Math.floor(Math.max(first[0], 15) / B); const rs = L.cells.filter(([cc]) => cc === c).map(([, r]) => r + 1).filter(r => r * B <= first[1] + 10); return rs.length ? Math.max(...rs) * B : 0; })();
@@ -54,9 +75,10 @@ function build(sk, o = {}) {
     const lastC = Math.max(...L.cells.map(c => c[0])), RW = o.runway == null ? 12 : o.runway;
     if (RW > 0) { const idx = L.cells.map((c, i) => i).filter(i => L.cells[i][0] === lastC), top = Math.max(...idx.map(i => L.cells[i][1] + shift[comp[i]]));
       for (let c = lastC + 1; c <= lastC + RW; c++) out.push({ id: 1, x: c * B + 15, y: top * B + 15, props: {}, runway: true }); }
-    if (o.pit !== false) { const xEnd = lastC * B + 30; for (let x = -45; x < xEnd; x += B) out.push({ id: 8, x, y: 15, props: { 57: String(o.pitGroup || 61) } }); }
+    for (const q of seals) out.push(q);
+    if (o.pit !== false && !seals.length) { const xEnd = lastC * B + 30; for (let x = -45; x < xEnd; x += B) out.push({ id: 8, x, y: 15, props: { 57: String(o.pitGroup || 61) } }); }
     out.push({ id: 3802, x: 15, y: startTop + 15 + (L.cells.length ? 0 : 0), props: { 57: String(SPAWN) } });
-    return out.map(q => ({ id: q.id, x: q.x, y: q.y, rot: q.rot || 0, flipX: !!q.flipX, flipY: !!q.flipY, props: q.props || {}, ...(q.runway ? { runway: true } : {}) }));
+    return out.map(q => ({ id: q.id, x: q.x, y: q.y, rot: q.rot || 0, flipX: !!q.flipX, flipY: !!q.flipY, props: q.props || {}, ...(q.runway ? { runway: true } : {}), ...(q.seal ? { seal: q.seal } : {}) }));
   };
   const header = SK.convert({ ...L.sketch, items: [] }).header.replace(/kA36,\d+/, "kA36," + SPAWN);
   const world = () => GD.makeWorld(objects().concat(o.extra || []), header);   // o.extra: the level's own camera (a zoom sets the ball / spider band)
@@ -64,8 +86,9 @@ function build(sk, o = {}) {
   const go = (until) => PR.follow(GD, world(), pathOf, { beam: o.beam || 200, until, pressCost: o.pressCost });
   const changes = [], compX = []; for (let i = 0; i < L.cells.length; i++) { const k = comp[i], x = L.cells[i][0] * B; if (!compX[k]) compX[k] = [x, x + B]; else { compX[k][0] = Math.min(compX[k][0], x); compX[k][1] = Math.max(compX[k][1], x + B); } }
   let r = go(Infinity), rounds = 0; const tried = new Set();
-  while (!r.ok && rounds++ < (o.maxRounds || 40)) {
-    const dx = r.dieX; log(`round ${rounds}: no input gets past x ${Math.round(dx)} (block ${(dx / B).toFixed(1)})`);
+  // where no input gets past dx: the box near it moved a row or two, else an orb a block (the smallest move that goes furthest)
+  const tryFix = (dx) => {
+    log(`round ${++rounds}: no input gets past x ${Math.round(dx)} (block ${(dx / B).toFixed(1)})`);
     // the boxes round where it stops: the ones starting near it first
     const cand = compX.map((s, k) => ({ k, s })).filter(q => q.s[0] <= dx + 120 && q.s[1] >= dx - 240).sort((a, b) => Math.abs(a.s[0] - dx) - Math.abs(b.s[0] - dx)).slice(0, 4);
     let best = null;
@@ -84,14 +107,55 @@ function build(sk, o = {}) {
         const far = t.ok ? dx + 900 : t.dieX;
         if (far > dx + 20 && (!best || far > best.far + 30)) best = { s: q.i, mx, my, far };
       } }
-    if (!best) { log("  nothing a row or two of any box (or a block of an orb) near it fixes: left for a look"); break; }
+    if (!best) { log("  nothing a row or two of any box (or a block of an orb) near it fixes: left for a look"); return false; }
     if (best.s != null) { const was = smove[best.s] || [0, 0]; smove[best.s] = [was[0] + best.mx, was[1] + best.my]; const st = stampObjs[best.s];
       changes.push({ x: st.x, stamp: L.stamps[best.s] && L.stamps[best.s].what, dx: best.mx, dy: best.my, text: `the ${L.stamps[best.s] ? L.stamps[best.s].what : "orb"} at block ${((st.x - LEAD) / B).toFixed(1)} moved ${[best.mx ? `${-best.mx / B} block left` : "", best.my ? `${Math.abs(best.my / B)} block ${best.my > 0 ? "up" : "down"}` : ""].filter(Boolean).join(", ")} (the jump before it did not reach it)` });
-      log("  " + changes[changes.length - 1].text); r = go(Infinity); continue; }
+      log("  " + changes[changes.length - 1].text); return true; }
     shift[best.k] += best.d;
     changes.push({ x: compX[best.k][0], x1: compX[best.k][1], rows: best.d, text: `the box at blocks ${((compX[best.k][0] - LEAD) / B).toFixed(0)}-${((compX[best.k][1] - LEAD) / B).toFixed(0)} moved ${Math.abs(best.d)} row${Math.abs(best.d) > 1 ? "s" : ""} ${best.d > 0 ? "up" : "down"} (no jump reached it as drawn)` });
     log("  " + changes[changes.length - 1].text);
+    return true;
+  };
+  while (!r.ok && o.fit !== false && rounds < (o.maxRounds || 40)) { if (!tryFix(r.dieX)) break; r = go(Infinity); }
+  // o.seal (Evgeni 2026-12-14 on v29: "it should be completely blocked by spikes from top and bottom (if i fall up or down i
+  // die) ... cant use the ground or floor, thats the point of this gameplay ... we can even make it hidden"): a row of spikes
+  // under the play and one over it in every column, two rows clear of his structures and of the route round there (4 columns
+  // each side), never past GD's band floor / roof of the mode played there (a ball or spider band, the cube's view: whoever
+  // touches the band's edge dies on a spike instead of rolling along it). Group o.pitGroup (61), so a level can hide them.
+  // Checked: the route still clears with them; a seal it touches moves a row away there, and that is reported.
+  if (o.seal && r.ok) {
+    const run = GD.run(world(), r.events).path, lastC = Math.max(...L.cells.map(c => c[0])) + (o.runway == null ? 12 : o.runway), c0 = -2, NC = lastC - c0 + 1;
+    const sLo = new Array(NC).fill(Infinity), sHi = new Array(NC).fill(-Infinity), bLo = new Array(NC).fill(-Infinity), bHi = new Array(NC).fill(Infinity);
+    const put = (c, lo, hi) => { const i = c - c0; if (i < 0 || i >= NC) return; sLo[i] = Math.min(sLo[i], lo); sHi[i] = Math.max(sHi[i], hi); };
+    L.cells.forEach(([c, rr], i) => put(c, rr + shift[comp[i]], rr + shift[comp[i]]));
+    { const lastTop = Math.max(...L.cells.filter(([c]) => c === lastC - (o.runway == null ? 12 : o.runway)).map(([, rr]) => rr)); for (let c = lastC - (o.runway == null ? 12 : o.runway) + 1; c <= lastC; c++) put(c, lastTop, lastTop); }
+    // his drawn path (not the route: a route that strayed onto a band roof must not open the seal there)
+    for (const [px, py] of L.path) put(Math.floor(px / B), Math.floor(py / B), Math.floor(py / B));
+    for (const st of run) { const c = Math.floor(st.x / B), i = c - c0; if (i < 0 || i >= NC) continue;
+      if (isFinite(st.floorY) && st.floorY > 0) bLo[i] = Math.max(bLo[i], st.floorY / B); if (isFinite(st.ceilY)) bHi[i] = Math.min(bHi[i], st.ceilY / B - 1); }
+    const W4 = 4, CL = o.sealClear == null ? 2 : o.sealClear, lo = [], hi = [];
+    for (let i = 0; i < NC; i++) { let a = Infinity, b = -Infinity; for (let j = Math.max(0, i - W4); j <= Math.min(NC - 1, i + W4); j++) { a = Math.min(a, sLo[j]); b = Math.max(b, sHi[j]); }
+      if (!isFinite(a)) { a = lo.length ? lo[i - 1] + CL : 0; b = hi.length ? hi[i - 1] - CL : 10; }
+      lo.push(Math.max(0, bLo[i], a - CL)); hi.push(Math.min(bHi[i], b + CL)); }
+    // a seal is a wall, not a dotted line: where it steps between columns, the step is filled, so nothing slips under a raised
+    // seal from the column beside it
+    const mk = () => { seals = []; const G61 = String(o.pitGroup || 61);
+      for (let i = 0; i < NC; i++) { const x = (c0 + i) * B + 15, nb = [i - 1, i + 1].filter(j => j >= 0 && j < NC);
+        const a = Math.min(lo[i], ...nb.map(j => lo[j] + 1)); for (let rr = Math.max(0, a); rr <= lo[i]; rr++) seals.push({ id: 8, x, y: rr * B + 15, props: { 57: G61 }, seal: "under" });
+        if (isFinite(hi[i])) { const b = Math.max(hi[i], ...nb.filter(j => isFinite(hi[j])).map(j => hi[j] - 1)); for (let rr = hi[i]; rr <= b; rr++) seals.push({ id: 8, x, y: rr * B + 15, rot: 180, props: { 57: G61 }, seal: "over" }); } } };
+    mk(); L.sealMoved = [];
+    // the route again, now inside the seals: it has to play his structures, not GD's band edges. Where no input gets past, the
+    // seal there opens a row (never past the band's own edge: that is reported as a spot his drawing does not play)
     r = go(Infinity);
+    for (let k = 0; k < 40 && !r.ok; k++) { const t = GD.run(world(), r.events), e = t.path[t.path.length - 1], c = Math.floor(r.dieX / B), i = c - c0;
+      if (o.fit !== false && rounds < (o.maxRounds || 40) && tryFix(r.dieX)) { r = go(Infinity); continue; }
+      if (i < 0 || i >= NC) break; const under = e.y < (lo[i] + hi[i]) / 2 * B; let moved = false;
+      for (let j = Math.max(0, i - 2); j <= Math.min(NC - 1, i + 2); j++) { if (under && lo[j] > Math.max(0, bLo[j])) { lo[j]--; moved = true; } else if (!under && hi[j] < bHi[j]) { hi[j]++; moved = true; } }
+      if (!moved) { L.sealStuck = { x: r.dieX }; log(`  no input plays past x ${Math.round(r.dieX)} inside the band there: left for a look`); break; }
+      L.sealMoved.push({ x: r.dieX, under }); mk(); r = go(Infinity); }
+    log(`sealed: ${seals.length} hidden spikes over and under the play${L.sealMoved.length ? `, ${L.sealMoved.length} moved a row off the route` : ""}`);
+    // the route's own use of a band edge (a roll along GD's floor / roof): his rule says none
+    L.bandRides = run.filter(st => (isFinite(st.floorY) && st.floorY > 0 && st.y - 15 <= st.floorY + 0.5) || (isFinite(st.ceilY) && st.y + 15 >= st.ceilY - 0.5)).length;
   }
   const objs = objects(), lv = GD.serializeLevel ? GD.serializeLevel({ header, objects: objs }) : null;
   return { L, lift, objects: objs, header, levelStr: lv, route: r, changes, shift, comp: nc };

@@ -190,12 +190,13 @@ function gameplaySketch() {
   const sk = JSON.parse(fs.readFileSync(SKETCH, "utf8")), hash = crypto.createHash("sha1").update(JSON.stringify(sk) + src + "|Z" + Z).digest("hex").slice(0, 12);
   const cf = path.join(ROOT, "local/rgbdream", `sketchfit_${hash}.json`); fs.mkdirSync(path.dirname(cf), { recursive: true });
   let F = fs.existsSync(cf) && !a.includes("--fresh") ? JSON.parse(fs.readFileSync(cf, "utf8")) : null;
-  if (!F) { const t = Date.now(); const r = require("./sketchlevel.js").build(sk, { GD, beam: +arg("beam", 120), lead: LEAD_U, extra: [o(1913, X0, 900, { 371: r2(Z), 10: "0" })], log: s => console.log("  sketch: " + s) });
-    F = { objects: r.objects, header: r.header, events: r.route.events, ok: r.route.ok, dieX: r.route.dieX, changes: r.changes, secs: (Date.now() - t) / 1000 };
+  if (!F) { const t = Date.now(); const r = require("./sketchlevel.js").build(sk, { GD, beam: +arg("beam", 120), lead: LEAD_U, thin: true, fit: true, seal: true, extra: [o(1913, X0, 900, { 371: r2(Z), 10: "0" })], log: s => console.log("  sketch: " + s) });
+    F = { objects: r.objects, header: r.header, events: r.route.events, ok: r.route.ok, dieX: r.route.dieX, changes: r.changes, thinned: r.L.thinned || [], sealMoved: r.L.sealMoved || [], bandRides: r.L.bandRides || 0, secs: (Date.now() - t) / 1000 };
     fs.writeFileSync(cf, JSON.stringify(F)); console.log(`  sketch fitted in ${F.secs.toFixed(0)} s: ${F.changes.length} changes`); }
   if (!F.ok) throw new Error(`his sketch does not clear yet: the route stops at x ${Math.round(F.dieX)} (block ${(F.dieX / 30).toFixed(1)})`);
   for (const c of F.changes) console.log("  sketch: " + c.text);
-  const objects = F.objects.map(q => Object.assign({}, q, { props: Object.assign({}, q.props), pit: q.id === 8 && q.y === 15 && String((q.props || {})[57]) === "61", spawn: q.id === 3802 }));
+  console.log(`  sketch: ${(F.thinned || []).length} structures made one block thick, ${(F.sealMoved || []).length} seal spots moved, band edge ridden ${F.bandRides || 0} ticks`);
+  const objects = F.objects.map(q => Object.assign({}, q, { props: Object.assign({}, q.props), pit: q.id === 8 && String((q.props || {})[57]) === "61", spawn: q.id === 3802 }));
   // the world switches: the mode portals his route takes, in order
   const wr = GD.run(GD.makeWorld(objects.concat([o(1913, X0, 900, { 371: r2(Z), 10: "0" })]), F.header), F.events), modeAt = [];
   for (let i = 1; i < wr.path.length; i++) if (wr.path[i].mode !== wr.path[i - 1].mode) modeAt.push({ x: wr.path[i].x, mode: wr.path[i].mode });
@@ -650,14 +651,24 @@ function build() {
   // a leap: your press off the spikes carries you from world k0 to world k1; both avatars draw the same path (linear moves at
   // the route's own ticks; the up-and-down is the real jump through the y locks, both draw the bigger world's arc)
   const STEPS = 10;
+  // v30 (his v29 note: "it gets off sync on like the 2nd dream like 1 row"): each avatar's own moves (MY[k], on top of its
+  // y lock, which already adds s^k of every height change since the load) are kept exactly: 0 while its world is live, so it
+  // stands where the real player is in its drawing. A leap draws ONE path on screen for both avatars -- from where the world
+  // you leave shows you, to where the world you land in shows you, plus the real jump's rise and fall (the bigger world's) --
+  // and each avatar's moves are that path minus what its lock adds. v15-v29 aimed every landing at the start floor's height
+  // (SPOT): right for the generated levels (all on one floor), half a row off where his drawn floors differ.
+  const MY = new Array(D + 1).fill(0), Y0 = pth[0].y;
   const leap = (L, target) => {
-    const k0 = L.from, k1 = L.to, s0 = Math.pow(S, k0), s1 = Math.pow(S, k1), n = L.tl - L.tp, P0 = avPos[k0].slice();
-    const want = (i, k) => { const u = i / STEPS, t = L.tp + Math.round(n * u), h = L.h(t);
-      return [P0[0] + (target[0] - P0[0]) * u, P0[1] + (target[1] - P0[1]) * u + (Math.max(s0, s1) - Math.pow(S, k)) * h]; };
-    { const w0 = want(0, k1); move(L.xp - 1, G.av(k1), w0[0] - avPos[k1][0], w0[1] - avPos[k1][1], 0); }
-    for (let i = 0; i < STEPS; i++) { const t0 = L.tp + Math.round(n * i / STEPS), t1 = L.tp + Math.round(n * (i + 1) / STEPS), xi = xAt(t0), secs = (t1 - t0) / TPS;
+    const k0 = L.from, k1 = L.to, s0 = Math.pow(S, k0), s1 = Math.pow(S, k1), sm = Math.max(s0, s1), n = L.tl - L.tp, P0 = avPos[k0].slice();
+    const yT = t => pth[Math.min(t, pth.length - 1)].y, yA = yT(L.tp), yB = yT(L.tl);
+    const v0 = P0[1] + s0 * (yA - Y0), v1 = target[1] + s1 * (yB - Y0);          // on screen: where you are seen at the press / landing
+    const tick = i => L.tp + Math.round(n * i / STEPS);
+    const want = (i, k) => { const u = i / STEPS, t = tick(i), vis = v0 + (v1 - v0) * u + sm * (L.h(t) - u * L.h(L.tl));
+      return [P0[0] + (target[0] - P0[0]) * u, vis - Math.pow(S, k) * (yT(t) - Y0)]; };   // y = the avatar's own move total MY
+    { const w0 = want(0, k1); move(L.xp - 1, G.av(k1), w0[0] - avPos[k1][0], w0[1] - (avPos[k1][1] + MY[k1]), 0); }
+    for (let i = 0; i < STEPS; i++) { const t0 = tick(i), t1 = tick(i + 1), xi = xAt(t0), secs = (t1 - t0) / TPS;
       for (const k of [k0, k1]) { const p = want(i, k), q = want(i + 1, k); move(xi, G.av(k), q[0] - p[0], q[1] - p[1], secs); } }
-    for (const k of [k0, k1]) { avPos[k] = target.slice(); trig.push(o(1346, L.xp, Y(), { 51: String(G.av(k)), 71: String(G.av(k)), 68: "180", 10: r2(n / TPS), 30: "0" })); }
+    for (const k of [k0, k1]) { const e = want(STEPS, k); avPos[k] = [target[0], target[1]]; MY[k] = e[1] - target[1]; trig.push(o(1346, L.xp, Y(), { 51: String(G.av(k)), 71: String(G.av(k)), 68: "180", 10: r2(n / TPS), 30: "0" })); }
     const xm = xAt(L.tp + Math.round(0.3 * n)); alpha(xm, G.av(k0), 0, 0.4 * n / TPS); alpha(xm, G.av(k1), 1, 0.4 * n / TPS);
     return L.xl;
   };
@@ -682,10 +693,16 @@ function build() {
         g = gg; }
     }
     if (m === 1) rollTo(xs, LEN, g);
-    const leapT = new Set(LP.map(L => L.tp));
-    for (const t of presses) { if (leapT.has(t) || pth[t].mode !== "cube" || pth[t].x < X_LOCK) continue;
-      let tl = t + 2; while (pth[tl] && !pth[tl].grounded) tl++; const air = (tl - t) / TPS; if (air < 0.1 || air > 1.5) continue;
-      trig.push(o(1346, pth[t].x, Y(), { 51: String(G.av(live(t))), 71: String(G.av(live(t))), 68: "180", 10: r2(air), 30: "0" })); }
+    // GD's cube turns at one speed in the air (a flat jump, 0.425 s at 1x, is half a turn: ~424 deg/s), whether it jumped or
+    // fell, the other way upside down, and lands flat on the nearest quarter turn (Evgeni 2026-12-14: "the cube ... looks a
+    // bit off in the feel and movement from the real cube": it used to turn 180 over any air, and not at all on a fall)
+    const CUBE_DPS = 180 / 0.425, leapAt = t => LP.some(L => t >= L.tp - 2 && t <= L.tl + 2);
+    for (let t = 1; t < pth.length; t++) { const p = pth[t];
+      if (p.grounded || !pth[t - 1].grounded || p.mode !== "cube" || p.x < X_LOCK || leapAt(t)) continue;
+      let tl = t; while (pth[tl] && !pth[tl].grounded && pth[tl].mode === "cube") tl++;
+      const air = (tl - t) / TPS, turn = Math.round(CUBE_DPS * air / 90) * 90; if (!turn || leapAt(tl)) { t = tl; continue; }
+      trig.push(o(1346, p.x, Y(), { 51: String(G.av(live(t))), 71: String(G.av(live(t))), 68: String((p.grav < 0 ? -1 : 1) * turn), 10: r2(air), 30: "0" }));
+      t = tl; }
   }
   // EFFECTS, only in the world you are in (a frozen world keeps its last light): the light runs over the structures band by
   // band on every beat (a diagonal wave, one band lit a beat, a bar round), the sky breathes on the bar, the cloud tops shimmer

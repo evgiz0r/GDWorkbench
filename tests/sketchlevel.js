@@ -24,4 +24,13 @@ const run = GD.run(GD.makeWorld(r.objects, r.header), r.route.events);
 assert.ok(run.path[0].y > 60, "starts on the first box, not on GD's ground: y " + run.path[0].y);
 assert.ok(!run.path.some(s => s.y < 45), "never down on GD's ground");
 assert.ok(r.objects.some(q => q.runway), "a runway after his last box");
+// 4. thin + seal (Evgeni 2026-12-14: "only 1 gap blocks structures", "completely blocked by spikes from top and bottom"):
+// a 2-row box becomes one row; hidden spikes (group 61) close the play above and below, the route still clears
+const thick = { v: 1, name: "t2", speed: 1, items: [box(0, 300, 30, 90), box(390, 900, 30, 120),
+  { k: "stroke", col: "#6ad1ff", path: true, w: 3, pts: [[0, 105], [300, 105], [345, 170], [390, 135], [900, 135]] }] };
+const r2 = require("../tools/sketchlevel.js").build(thick, { GD, beam: 60, thin: true, seal: true, log: () => {} });
+assert.ok(r2.route.ok, "the thinned, sealed level clears");
+const seals = r2.objects.filter(q => q.seal);
+assert.ok(seals.length > 10 && seals.every(q => String((q.props || {})[57]) === "61"), "hidden seal spikes in group 61: " + seals.length);
+assert.ok(seals.some(q => q.rot === 180) && seals.some(q => !q.rot), "seals over and under the play");
 console.log("sketchlevel ok");
