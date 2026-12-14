@@ -25,7 +25,7 @@
 const SV = require("./svg2gd.js");
 
 const r3 = v => String(Math.round(v * 1000) / 1000);
-const L = { B5: -5, B4: -3, B3: -1, B2: 1 };
+const L = { B5: -5, B4: -3, B3: -1, B2: 1, B1: 3 };
 function rng(seed) { let s = (seed >>> 0) % 2147483646 + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 
@@ -40,6 +40,26 @@ const rt = (x0, y0, w, h, corner, t = 0, o = {}) => Object.assign({ k: "rt", x: 
 // right half by tr (tone offsets), and a thin bar under the middle seam
 const peak = (x, y0, w, h, tl = 0.06, tr = -0.06, o = {}) => [rect(x, y0 + h * 0.42, Math.min(4, w * 0.06), h * 0.8, (tl + tr) / 2, o),
   rt(x - w / 2, y0, w / 2, h, "br", tl, o), rt(x, y0, w / 2, h, "bl", tr, o)];
+
+// ---------------------------------------------------------------- light and shape transforms (Evgeni 2026-12-14, fixes 1 + 2)
+// LIGHT FIRST: every element is drawn lit from the LEFT (lit edge left, shade and cast shadow right). A scene whose light (sun,
+// moon, glow) stands on the right mirrors each element about its own foot, so ONE light direction holds across the whole scene.
+// BETTER SHAPES: an element may lean (degrees clockwise, about its foot) and every row picks variants so no two neighbours match.
+let LIGHT = -1;                                  // -1 light from the left, +1 from the right (set by scene())
+function xform(pieces, ox, oy, t = {}) {
+  const m = !!t.mirror, lean = t.lean || 0; if (!m && !lean) return pieces;
+  const a = -lean * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  const P = (x, y) => { let dx = x - ox; if (m) dx = -dx; const dy = y - oy; return [ox + dx * c - dy * s, oy + dx * s + dy * c]; };
+  const FLIP = { bl: "br", br: "bl", tl: "tr", tr: "tl" };
+  return pieces.map(p => { const q = Object.assign({}, p);
+    if (p.k === "poly") q.pts = p.pts.map(([x, y]) => P(x, y));
+    else { [q.x, q.y] = P(p.x, p.y); q.rot = (m ? -(p.rot || 0) : (p.rot || 0)) + lean; if (p.k === "rt" && m) q.corner = FLIP[p.corner]; }
+    return q; });
+}
+// an element drawn in the scene's light, with a lean and a variant: el(kind, x, y, s, R, o)
+function el(k, x, y, s, R, o = {}) { return xform(E[k](x, y, s, R, o), x, y, { mirror: LIGHT > 0, lean: o.lean }); }
+// variants: a picker per row that never gives the same variant twice running
+function vpick(R, n) { let last = -1; return () => { let v = Math.floor(R() * n); if (n > 1 && v === last) v = (v + 1 + Math.floor(R() * (n - 1))) % n; return (last = v); }; }
 
 // ---------------------------------------------------------------- elements: (x, base y, size, R, o) -> pieces
 // a trunk that stands on the ground (Evgeni 2026-12-13: "add some kind of roots to the trees, they look too simple on the bottom
@@ -63,14 +83,16 @@ const E = {
   // a round leafy tree: trunk, canopy of 6-9 disks; shade disks below-right first, light ones up-left last
   round(x, y, s, R, o = {}) {
     const out = [...trunk(x, y, s * 0.11, s * 0.45, -0.12, R), rect(x - s * 0.1, y + s * 0.32, s * 0.03, s * 0.2, -0.12, { rot: -35 })];
-    const cy = y + s * 0.66, n = 6 + Math.floor(R() * 4), blobs = [];
-    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + R() * 0.5, d = s * (0.14 + R() * 0.08);
-      blobs.push([x + Math.cos(a) * d * 1.2, cy + Math.sin(a) * d * 0.9, s * (0.17 + R() * 0.08)]); }
+    // variants (o.v): 0 ball, 1 oak (wide, flat crown, higher), 2 tall oval, 3 two crowns
+    const v = o.v ?? 0, kx = [1, 1.55, 0.72, 1.25][v % 4], ky = [1, 0.62, 1.35, 0.85][v % 4];
+    const cy = y + s * [0.66, 0.74, 0.7, 0.64][v % 4], n = 6 + Math.floor(R() * 4), blobs = [];
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + R() * 0.5, d = s * (0.14 + R() * 0.08), side = v % 4 === 3 ? (i % 2 ? 1 : -1) * s * 0.16 : 0;
+      blobs.push([x + Math.cos(a) * d * 1.2 * kx + side, cy + Math.sin(a) * d * 0.9 * ky + (side > 0 ? -s * 0.06 : 0), s * (0.17 + R() * 0.08) * (v % 4 === 1 ? 1.1 : 1)]); }
     // the sun's rim (upper left): a lighter disk of its own colour behind the canopy, peeking out at the lit edge (a glow on the
     // light channel read as snow caps)
     if (s >= 90) out.push(disk(x - s * 0.06, cy + s * 0.05, s * 0.32, 0.22));
     for (const [bx, by, br] of blobs) out.push(disk(bx + br * 0.15, by - br * 0.2, br, -0.12));
-    out.push(disk(x, cy, s * 0.24, 0));
+    out.push(disk(x, cy, s * 0.24, 0, { ry: s * 0.24 * ky }));
     for (const [bx, by, br] of blobs) out.push(disk(bx, by, br * 0.92, 0));
     for (const [bx, by, br] of blobs.filter(b => b[0] <= x + s * 0.05 && b[1] >= cy - s * 0.02)) out.push(disk(bx - br * 0.18, by + br * 0.2, br * 0.55, 0.08));
     // leaf texture: a few small dark clumps low right and light ones up left, so the canopy is not one flat blob
@@ -85,9 +107,12 @@ const E = {
   },
   // a pine: trunk, 3-4 tiers of triangles getting narrower up; the left half of each tier lit
   pine(x, y, s, R, o = {}) {
-    const out = [...trunk(x, y, s * 0.08, s * 0.17, -0.15, R, { min: 15 })], tiers = 3 + (R() < 0.5 ? 1 : 0);
+    // variants (o.v): 0 spruce, 1 slim (more, narrower tiers), 2 wide fir, 3 ragged (uneven tiers, a bare tip)
+    const v = (o.v ?? 0) % 4, wf = [1, 0.72, 1.3, 0.95][v], out = [...trunk(x, y, s * 0.08, s * 0.17, -0.15, R, { min: 15 })];
+    const tiers = [3 + (R() < 0.5 ? 1 : 0), 5, 3, 4][v];
+    if (v === 3) out.push(rect(x, y + s * 0.95, Math.max(3, s * 0.02), s * 0.18, -0.1));
     for (let i = 0; i < tiers; i++) {
-      const f = i / tiers, w = s * (0.52 - f * 0.3) * (0.9 + R() * 0.2), b = y + s * (0.12 + f * 0.62), top = b + s * (0.42 - f * 0.08);
+      const f = i / tiers, w = s * (0.52 - f * 0.3) * (v === 3 ? 0.75 + R() * 0.5 : 0.9 + R() * 0.2) * wf, b = y + s * (0.12 + f * 0.62), top = b + s * (0.42 - f * 0.08) * (v === 1 ? 0.8 : 1);
       out.push(...peak(x, b, w, top - b, 0.07, -0.06));
       // a notch of shade under each tier's tips: the tiers read as boughs, not a stack of flat triangles
       if (s > 100) out.push(rt(x + w * 0.16, b - 2, w * 0.32, (top - b) * 0.16, "bl", -0.1));
@@ -121,11 +146,13 @@ const E = {
     return out;
   },
   // a cumulus cloud: a flat-bottomed row of puffs, bigger in the middle; grey underside, lit top-left
-  cloud(x, y, s, R) {
-    const out = [], n = 4 + Math.floor(R() * 4), puffs = [];
-    for (let i = 0; i < n; i++) { const u = n === 1 ? 0 : i / (n - 1) - 0.5, r = s * (0.32 - Math.abs(u) * 0.3) * (0.8 + R() * 0.4);
-      puffs.push([x + u * s * 1.3, y + r * 0.55, r]); }
-    out.push(disk(x, y, s * 0.68, -0.12, { ry: s * 0.13 }));                                        // the flat grey base
+  // variants (o.v): 0 cumulus, 1 long stratus (wide, flat, many small puffs), 2 a tall tower, 3 a small puff
+  cloud(x, y, s, R, o = {}) {
+    const v = (o.v ?? 0) % 4, out = [], n = [4 + Math.floor(R() * 4), 8 + Math.floor(R() * 3), 5, 3][v], puffs = [], wx = [1.3, 2.4, 0.9, 0.7][v], hy = [1, 0.55, 1.5, 0.8][v];
+    for (let i = 0; i < n; i++) { const u = n === 1 ? 0 : i / (n - 1) - 0.5, r = s * (0.32 - Math.abs(u) * 0.3) * (0.8 + R() * 0.4) * hy;
+      puffs.push([x + u * s * wx, y + r * 0.55 + (v === 2 ? (0.5 - Math.abs(u)) * s * 0.3 : 0), r]); }
+    if (v === 1) { out.push(disk(x, y + s * 0.02, s * 1.2, -0.1, { ry: s * 0.07 })); }
+    else out.push(disk(x, y, s * 0.68 * wx / 1.3, -0.12, { ry: s * 0.13 }));                          // the flat grey base
     for (const [px, py, r] of puffs) out.push(disk(px + r * 0.12, py - r * 0.12, r, -0.08));
     for (const [px, py, r] of puffs) out.push(disk(px, py + r * 0.05, r * 0.9, 0));
     for (const [px, py, r] of puffs.slice(0, Math.ceil(n / 2))) out.push(disk(px - r * 0.2, py + r * 0.28, r * 0.5, 0.08));
@@ -162,7 +189,10 @@ const E = {
       out.push(rt(bx - (i % 2 ? 0 : w), y - 2, w, h, i % 2 ? "bl" : "br", i % 2 ? -0.05 : 0.05)); }
     return out; },
   // a rock: a flat disk, a darker foot right, a lit cap up-left
-  rock(x, y, s, R) { const r = s * (0.5 + R() * 0.3);
+  rock(x, y, s, R, o = {}) { const r = s * (0.5 + R() * 0.3);
+    if ((o.v ?? 0) % 3 === 1) return [poly([[x - r, y], [x + r * 0.9, y], [x + r * 0.5, y + r * 0.7], [x - r * 0.3, y + r * 0.85]], 0),   // a boulder with a flat lit face
+      poly([[x + r * 0.15, y + r * 0.8], [x + r * 0.5, y + r * 0.7], [x + r * 0.9, y], [x + r * 0.3, y]], -0.1), rt(x - r * 0.3, y + r * 0.5, r * 0.45, r * 0.35, "br", 0.08)];
+    if ((o.v ?? 0) % 3 === 2) return [disk(x + r * 0.35, y + r * 0.2, r * 0.5, -0.1, { ry: r * 0.35 }), disk(x - r * 0.2, y + r * 0.3, r * 0.65, 0, { ry: r * 0.45 }), disk(x - r * 0.4, y + r * 0.5, r * 0.25, 0.08, { ry: r * 0.12 })];
     return [disk(x + r * 0.1, y + r * 0.25, r, -0.1, { ry: r * 0.55 }), disk(x, y + r * 0.3, r * 0.9, 0, { ry: r * 0.5 }), disk(x - r * 0.25, y + r * 0.45, r * 0.4, 0.08, { ry: r * 0.2 })]; },
   // a bird far off: two thin turned bars in a V
   bird(x, y, s, R) { const a = 18 + R() * 16;
@@ -200,14 +230,179 @@ const E = {
     return out; },
   // a speck: a snowflake / ember / firefly, a lit dot with a faint glow
   speck(x, y, s, R) { return [disk(x, y, s, -0.45, { ch: "glow" }), disk(x, y, s * 0.4, 0, { ch: "lit" })]; },
+  // ---- NEW SCENE PIECES (Evgeni 2026-12-14: "all scenes": beach, canyon, underwater, cave, skyislands, factory)
+  // a palm: a curved ringed trunk leaning off its foot, 6-8 fronds as drooping leaf pairs, coconuts
+  palm(x, y, s, R) {
+    const out = [disk(x + s * 0.16, y + 1, s * 0.22, -0.14, { ry: 4 })], n = 7, curve = (12 + R() * 16) * Math.PI / 180;
+    let px = x, py = y, a = Math.PI / 2;
+    for (let i = 0; i < n; i++) { const L = s * 0.13, w = s * (0.075 - i * 0.004), ex = px + Math.cos(a) * L, ey = py + Math.sin(a) * L;
+      out.push(rect((px + ex) / 2, (py + ey) / 2, L + 1, w, i % 2 ? -0.04 : 0, { rot: -a * 180 / Math.PI + 90 }));
+      out.push(rect((px + ex) / 2 - w * 0.3, (py + ey) / 2, L * 0.9, w * 0.22, 0.06, { rot: -a * 180 / Math.PI + 90 }));
+      px = ex; py = ey; a -= curve / n; }
+    const leaf = (ang, L, t) => { const r = ang * Math.PI / 180, d1 = [Math.cos(r), Math.sin(r)], r2 = (ang + (ang > 90 ? 28 : -28)) * Math.PI / 180;
+      const m1 = [px + d1[0] * L * 0.3, py + d1[1] * L * 0.3], e1 = [px + d1[0] * L * 0.55, py + d1[1] * L * 0.55], m2 = [e1[0] + Math.cos(r2) * L * 0.25, e1[1] + Math.sin(r2) * L * 0.25];
+      return [disk(m1[0], m1[1], L * 0.3, t, { ry: L * 0.075, rot: -ang }), disk(m2[0], m2[1], L * 0.27, t - 0.03, { ry: L * 0.06, rot: -(ang + (ang > 90 ? 28 : -28)) })]; };
+    for (const [ang, t] of [[205, -0.1], [-25, -0.1], [160, 0.02], [20, -0.06], [130, 0.06], [55, -0.02], [92, 0.04]]) out.push(...leaf(ang + (R() - 0.5) * 14, s * (0.55 + R() * 0.2), t));
+    for (let k = 0; k < 3; k++) out.push(disk(px + (k - 1) * s * 0.035, py - s * 0.03, s * 0.03, -0.2, { hue: -40 }));
+    return out; },
+  // a sailing boat far out: hull, mast, a lit sail
+  boat(x, y, s, R) { return [poly([[x - s * 0.5, y + s * 0.12], [x + s * 0.5, y + s * 0.12], [x + s * 0.36, y], [x - s * 0.36, y]], -0.08),
+    rect(x, y + s * 0.5, Math.max(2, s * 0.03), s * 0.76, -0.05), rt(x - s * 0.36, y + s * 0.18, s * 0.34, s * 0.62, "br", 0.2, { ch: "lit" }), rt(x + s * 0.02, y + s * 0.18, s * 0.24, s * 0.48, "bl", 0.05, { ch: "lit" })]; },
+  // a wooden pier into the water: a deck on posts, a rail, a lamp at its end
+  pier(x, y, s, R) { const w = s * 2.2, h = { hue: -95 }, out = [rect(x + w / 2, y + s * 0.22, w, s * 0.06, 0.04, h), rect(x + w / 2, y + s * 0.185, w, s * 0.02, -0.12, h)];
+    for (let px = x + 8; px < x + w; px += s * 0.32) out.push(rect(px, y + s * 0.08, Math.max(4, s * 0.04), s * 0.26, -0.1, h), rect(px, y + s * 0.33, Math.max(3, s * 0.025), s * 0.2, -0.04, h));
+    out.push(rect(x + w / 2, y + s * 0.4, w, Math.max(2, s * 0.02), 0, h), ...E.lamp(x + w - 10, y + s * 0.25, s * 0.6, R));
+    return out; },
+  // a lighthouse: a tapered striped tower, a gallery, the lit lamp room with its glow and two long soft beams
+  lighthouse(x, y, s, R) { const b = s * 0.17, t = s * 0.1, H = s * 1.1, out = [];
+    for (let k = 0; k < 5; k++) { const y0 = y + H * k / 5, y1 = y + H * (k + 1) / 5, w0 = b + (t - b) * k / 5, w1 = b + (t - b) * (k + 1) / 5;
+      out.push(poly([[x - w0, y0], [x + w0, y0], [x + w1, y1], [x - w1, y1]], k % 2 ? 0.02 : 0, k % 2 ? {} : { hue: -150 }));
+      out.push(poly([[x + w0 * 0.3, y0], [x + w0, y0], [x + w1, y1], [x + w1 * 0.3, y1]], -0.12, k % 2 ? {} : { hue: -150 })); }
+    out.push(rect(x, y + H + 4, t * 2.6, 8, -0.1), rect(x, y + H + s * 0.1, t * 1.5, s * 0.14, 0, { ch: "lit" }), ...peak(x, y + H + s * 0.17, t * 2.2, s * 0.13, 0.02, -0.1, { hue: -150 }),
+      disk(x, y + H + s * 0.1, s * 0.28, -0.45, { ch: "glow" }));
+    for (const d of [-1, 1]) for (let k = 0; k < 3; k++) out.push(rect(x + d * (s * 0.2 + k * 130 + 65), y + H + s * 0.1 + k * 6, 130, s * 0.07 + k * 12, 0, { ch: "ray", rot: d * -3 }));
+    return out; },
+  // a cactus: v0 saguaro with arms, 1 barrel, 2 prickly pear, 3 a young saguaro
+  cactus(x, y, s, R, o = {}) { const v = (o.v ?? 0) % 4, out = [], w = s * 0.13;
+    const stem = (cx, y0, h, ww) => [rect(cx, y0 + h / 2, ww, h, 0), disk(cx, y0 + h, ww / 2, 0), rect(cx - ww * 0.28, y0 + h * 0.52, ww * 0.2, h * 0.9, 0.08), rect(cx + ww * 0.25, y0 + h * 0.5, ww * 0.18, h * 0.92, -0.1)];
+    if (v === 1) { const r = s * 0.2; out.push(disk(x, y + r * 0.8, r, 0, { ry: r * 0.85 }), disk(x - r * 0.3, y + r, r * 0.4, 0.08, { ry: r * 0.5 }));
+      for (let k = -2; k <= 2; k++) out.push(rect(x + k * r * 0.35, y + r * 0.8, 2, r * 1.3 * (1 - Math.abs(k) * 0.18), -0.1));
+      out.push(disk(x, y + r * 1.62, r * 0.2, 0.1, { hue: 160 })); return out; }
+    if (v === 2) { for (const [dx, dy, r] of [[0, 0.22, 0.2], [-0.16, 0.48, 0.15], [0.14, 0.52, 0.14], [0.02, 0.72, 0.12]]) out.push(disk(x + dx * s, y + dy * s, r * s, dx < 0 ? 0.05 : -0.04, { ry: r * s * 0.75, rot: dx * 120 }), disk(x + dx * s + r * s * 0.6, y + dy * s + r * s * 0.6, 3, 0.1, { hue: 150 }));
+      return out; }
+    const H = s * (v === 3 ? 0.5 : 0.85); out.push(...stem(x, y, H, w));
+    if (v === 0) for (const d of [-1, 1]) if (R() < 0.85) { const ay = y + H * (0.35 + R() * 0.25), ah = H * (0.25 + R() * 0.2), ax = x + d * w * 1.25;
+      out.push(rect(x + d * w * 0.7, ay, w * 1.1, w * 0.7, 0), ...stem(ax, ay - w * 0.3, ah, w * 0.8)); }
+    return out; },
+  // tall kelp: a swaying stalk of short segments, leaves alternating sides, a holdfast
+  kelp(x, y, s, R) { const out = [disk(x, y + 3, s * 0.06, -0.1, { ry: s * 0.03 })]; let px = x, py = y, a = 90 + (R() - 0.5) * 10;
+    for (let i = 0; i < 9; i++) { const L = s * 0.11, r = a * Math.PI / 180, ex = px + Math.cos(r) * L, ey = py + Math.sin(r) * L;
+      out.push(rect((px + ex) / 2, (py + ey) / 2, L + 1, Math.max(3, s * 0.022), -0.04, { rot: -a + 90 }));
+      const side = i % 2 ? 1 : -1, la = a + side * 50, lr = la * Math.PI / 180;
+      out.push(disk(ex + Math.cos(lr) * s * 0.06, ey + Math.sin(lr) * s * 0.06, s * 0.075, side < 0 ? 0.06 : -0.05, { ry: s * 0.025, rot: -la }));
+      px = ex; py = ey; a += (i % 2 ? 1 : -1) * (8 + R() * 8); }
+    return out; },
+  // coral: v0 branching (thick forks with round tips), 1 sea fan, 2 brain, 3 tubes
+  coral(x, y, s, R, o = {}) { const v = (o.v ?? 0) % 4, out = [];
+    if (v === 1) { out.push(rect(x, y + s * 0.08, s * 0.05, s * 0.16, -0.1), disk(x, y + s * 0.42, s * 0.34, 0, { ry: s * 0.3 }), disk(x - s * 0.06, y + s * 0.48, s * 0.2, 0.06, { ry: s * 0.18 }));
+      for (let k = -2; k <= 2; k++) out.push(rect(x + k * s * 0.1, y + s * 0.4, 2.5, s * 0.46 * (1 - Math.abs(k) * 0.15), -0.12, { rot: k * 12 }));
+      return out; }
+    if (v === 2) { const r = s * 0.26; out.push(disk(x, y + r * 0.6, r, 0, { ry: r * 0.65 }), disk(x - r * 0.3, y + r * 0.85, r * 0.45, 0.07, { ry: r * 0.3 }));
+      for (let k = 0; k < 4; k++) out.push(rect(x + (k - 1.5) * r * 0.4, y + r * 0.62, r * 0.32, 2.5, -0.12, { rot: k % 2 ? 30 : -30 }));
+      return out; }
+    if (v === 3) { for (let k = 0; k < 4; k++) { const tx = x + (k - 1.5) * s * 0.11, h = s * (0.25 + R() * 0.35);
+      out.push(rect(tx, y + h / 2, s * 0.08, h, k < 2 ? 0.03 : -0.06), disk(tx, y + h, s * 0.045, -0.18, { ry: s * 0.018 })); } return out; }
+    const br = (bx, by, len, ang, w, d) => { const r = ang * Math.PI / 180, ex = bx + Math.cos(r) * len, ey = by + Math.sin(r) * len;
+      out.push(rect((bx + ex) / 2, (by + ey) / 2, len, w, ang > 90 ? 0.04 : -0.05, { rot: -ang })); if (d === 0) { out.push(disk(ex, ey, w * 0.7, 0.06)); return; }
+      for (const da of [-28 - R() * 14, 24 + R() * 14]) br(ex, ey, len * 0.72, ang + da, w * 0.78, d - 1); };
+    br(x, y, s * 0.28, 90 + (R() - 0.5) * 12, Math.max(5, s * 0.07), 2); return out; },
+  // a fish: a slim body, a tail, a lit eye (schools: ROWS.birds with o.kind "fish")
+  fish(x, y, s, R) { return [disk(x, y, s * 0.42, 0, { ry: s * 0.17 }), disk(x - s * 0.06, y + s * 0.06, s * 0.24, 0.08, { ry: s * 0.06 }),
+    rt(x + s * 0.36, y, s * 0.22, s * 0.16, "tl", -0.05), rt(x + s * 0.36, y - s * 0.16, s * 0.22, s * 0.16, "bl", -0.08), disk(x - s * 0.26, y + s * 0.03, Math.max(2, s * 0.04), 0, { ch: "lit" })]; },
+  // a sunken ship: a tilted broken hull, a snapped mast, ribs showing (underwater's focal piece)
+  wreck(x, y, s, R) { const h = { hue: -95 }, out = [poly([[x - s * 0.7, y + s * 0.05], [x + s * 0.55, y], [x + s * 0.75, y + s * 0.32], [x - s * 0.5, y + s * 0.42]], 0, h),
+    poly([[x + s * 0.05, y + s * 0.02], [x + s * 0.55, y], [x + s * 0.75, y + s * 0.32], [x + s * 0.15, y + s * 0.37]], -0.12, h)];
+    for (let k = 0; k < 4; k++) out.push(rect(x - s * 0.55 + k * s * 0.13, y + s * 0.5, Math.max(3, s * 0.025), s * 0.18, -0.06, Object.assign({ rot: 12 }, h)));
+    out.push(rect(x - s * 0.1, y + s * 0.7, Math.max(4, s * 0.04), s * 0.65, -0.02, Object.assign({ rot: 18 }, h)), rect(x + s * 0.02, y + s * 0.82, s * 0.3, Math.max(3, s * 0.025), -0.04, Object.assign({ rot: 18 }, h)));
+    for (let k = 0; k < 3; k++) out.push(disk(x - s * 0.4 + k * s * 0.28, y + s * 0.22, s * 0.045, -0.2));
+    return out; },
+  // a crystal cluster: 3-5 leaning prisms, a lit facet and a glint each, a soft glow behind on the glow channel
+  crystal(x, y, s, R) { const out = [disk(x, y + s * 0.3, s * 0.32, -0.8, { ch: "glow", ry: s * 0.26 })], n = 3 + Math.floor(R() * 3);
+    for (let i = 0; i < n; i++) { const w = s * (0.1 + R() * 0.08) * (i === 0 ? 1.4 : 1), h = s * (0.35 + R() * 0.45) * (i === 0 ? 1.3 : 1), lean = (i - (n - 1) / 2) * 14 + (R() - 0.5) * 10, cx = x + (i - (n - 1) / 2) * s * 0.1;
+      const p = [rect(cx, y + h / 2, w, h, 0), rect(cx + w * 0.25, y + h / 2, w / 2, h, -0.14), rt(cx - w / 2, y + h, w / 2, w * 0.9, "br", 0.18), rt(cx, y + h, w / 2, w * 0.9, "bl", -0.1),
+        rect(cx - w * 0.25, y + h * 0.55, Math.max(2, w * 0.1), h * 0.6, 0, { ch: "lit" })];
+      out.push(...xform(p, cx, y, { lean })); }
+    return out; },
+  // a stalagmite rising (stalactites hang from ROWS.ceiling)
+  stalagmite(x, y, s, R) { const w = s * (0.22 + R() * 0.12); return [...peak(x, y, w, s * (0.6 + R() * 0.4), 0.06, -0.1), disk(x, y + 4, w * 0.7, -0.05, { ry: 6 })]; },
+  // a floating island: a grass slab on a rock cone with a jagged foot, hanging roots, a tree, sometimes a waterfall off its edge
+  island(x, y, s, R, o = {}) { const w = s * (0.9 + R() * 0.5), d = s * (0.55 + R() * 0.35), out = [], g = { hue: o.grassHue ?? 0 };
+    const foot = [[x + w * 0.5, y], [x + w * 0.28, y - d * 0.45], [x + w * 0.12, y - d * 0.62], [x - w * 0.02, y - d], [x - w * 0.16, y - d * 0.6], [x - w * 0.34, y - d * 0.4], [x - w * 0.5, y]];
+    out.push(poly(foot, 0), poly([[x + w * 0.5, y], [x + w * 0.28, y - d * 0.45], [x + w * 0.12, y - d * 0.62], [x - w * 0.02, y - d], [x + w * 0.05, y - d * 0.2], [x + w * 0.18, y]], -0.13));
+    for (let k = 1; k < 3; k++) out.push(rect(x - w * 0.05, y - d * k * 0.22, w * (0.8 - k * 0.22), Math.max(3, d * 0.03), -0.06));
+    for (let k = 0; k < 4; k++) { const rx = x + (R() - 0.5) * w * 0.6, L = d * (0.2 + R() * 0.3); out.push(rect(rx, y - d * 0.35 - L / 2, 2.5, L, -0.1)); }
+    out.push(rect(x, y + s * 0.03, w * 1.04, s * 0.07, 0.06, g), rect(x - w * 0.06, y + s * 0.07, w * 0.85, 3, 0.14, g));
+    for (let k = 0; k < 5; k++) out.push(disk(x + (k / 4 - 0.5) * w, y - s * 0.01, s * 0.045, 0.02, Object.assign({ ry: s * 0.03 }, g)));
+    if (o.trees !== false && w > 110) out.push(...el(R() < 0.6 ? "round" : "pine", x + (R() - 0.5) * w * 0.4, y + s * 0.05, s * (0.35 + R() * 0.2), R, { v: Math.floor(R() * 4) }));
+    if (o.falls !== false && R() < (o.falls ?? 0.5)) { const fx = x + (R() < 0.5 ? -1 : 1) * w * 0.45, L = s * 1.4;
+      for (let k = 0; k * 50 < L; k++) out.push(rect(fx, y - k * 50 - 25, Math.max(5, s * 0.06) * (1 + k * 0.08), 50, -0.12 - k * 0.04, { ch: "lit" }));
+      out.push(disk(fx, y - L, s * 0.14, -0.35, { ch: "glow", ry: s * 0.06 })); }
+    return out; },
+  // a gear on a post: an outer ring of teeth, spokes, a hub (factory focal; motion was not picked, so it stands still)
+  gear(x, y, s, R) { const r = s * 0.42, cy = y + s * 0.7, out = [rect(x, y + s * 0.3, s * 0.08, s * 0.6, -0.08)];
+    for (let k = 0; k < 12; k++) { const a = k * 30 + 15, rr = a * Math.PI / 180; out.push(rect(x + Math.cos(rr) * r, cy + Math.sin(rr) * r, s * 0.13, s * 0.1, k < 6 ? 0.04 : -0.06, { rot: -a })); }
+    out.push(disk(x, cy, r, 0), disk(x - r * 0.12, cy + r * 0.12, r * 0.8, 0.05), disk(x, cy, r * 0.68, -0.1));
+    for (let k = 0; k < 3; k++) out.push(rect(x, cy, r * 1.3, s * 0.06, -0.02, { rot: k * 60 }));
+    out.push(disk(x, cy, r * 0.2, 0.06), disk(x, cy, r * 0.08, 0, { ch: "lit" }));
+    return out; },
+  // a factory hall: a sawtooth roof, warm windows, a smokestack with bands and still smoke puffs drifting off the light
+  factory(x, y, s, R) { const w = s * (0.8 + R() * 0.5), h = s * (0.35 + R() * 0.3), out = [rect(x, y + h / 2, w, h, 0), rect(x + w * 0.4, y + h / 2, w * 0.2, h, -0.1), rect(x - w * 0.48, y + h / 2, 3, h, 0.06)];
+    for (let k = 0, n = Math.max(2, Math.round(w / (s * 0.22))); k < n; k++) out.push(rt(x - w / 2 + k * w / n, y + h, w / n, s * 0.14, "br", k % 2 ? -0.02 : 0.04), rect(x - w / 2 + (k + 0.95) * w / n, y + h + s * 0.06, 3, s * 0.12, 0, { ch: "lit" }));
+    for (let i = 0; i < 6; i++) if (R() < 0.7) out.push(rect(x - w * 0.42 + i * w * 0.16, y + h * 0.55, w * 0.1, h * 0.28, R() < 0.25 ? -0.25 : 0, { ch: "lit" }));
+    if (R() < 0.75) { const sx = x + (R() - 0.5) * w * 0.6, sh = s * (0.7 + R() * 0.6);
+      out.push(poly([[sx - s * 0.06, y + h], [sx + s * 0.06, y + h], [sx + s * 0.045, y + h + sh], [sx - s * 0.045, y + h + sh]], 0), rect(sx + s * 0.02, y + h + sh / 2, s * 0.03, sh, -0.1));
+      for (let k = 1; k < 3; k++) out.push(rect(sx, y + h + sh * k / 3, s * 0.11, 4, -0.15, { hue: -150 }));
+      out.push(rect(sx, y + h + sh, s * 0.11, 6, 0.04));
+      for (let k = 0; k < 5; k++) out.push(disk(sx + k * s * 0.09, y + h + sh + s * 0.08 + k * s * 0.05, s * (0.06 + k * 0.025), 0.18 - k * 0.02)); }
+    return out; },
+  // a gas tank: a cylinder with a domed top, a lit strip, a ladder
+  tank(x, y, s, R) { const w = s * 0.5, h = s * 0.45; return [rect(x, y + h / 2, w, h, 0), disk(x, y + h, w / 2, 0.02, { ry: w * 0.16 }), rect(x - w * 0.32, y + h / 2, w * 0.12, h, 0.08),
+    rect(x + w * 0.32, y + h / 2, w * 0.18, h, -0.1), rect(x + w * 0.12, y + h * 0.5, 2, h, -0.15), rect(x + w * 0.2, y + h * 0.5, 2, h, -0.15), rect(x, y + h * 0.3, w, 3, -0.06)]; },
+  // a windmill on a hill (meadow focal): a tapered tower, a cap, four sails standing still
+  windmill(x, y, s, R) { const h = { hue: -95 }, out = [poly([[x - s * 0.16, y], [x + s * 0.16, y], [x + s * 0.09, y + s * 0.75], [x - s * 0.09, y + s * 0.75]], 0.04),
+    poly([[x + s * 0.04, y], [x + s * 0.16, y], [x + s * 0.09, y + s * 0.75], [x + s * 0.03, y + s * 0.75]], -0.1), ...peak(x, y + s * 0.74, s * 0.26, s * 0.14, 0.04, -0.08, { hue: -130 }),
+    rect(x - s * 0.04, y + s * 0.12, s * 0.07, s * 0.13, -0.18, h), rect(x, y + s * 0.45, s * 0.06, s * 0.08, 0, { ch: "lit" })];
+    const a0 = R() * 90; for (let k = 0; k < 4; k++) { const a = a0 + k * 90, r = a * Math.PI / 180, L = s * 0.5;
+      out.push(rect(x + Math.cos(r) * L / 2, y + s * 0.78 + Math.sin(r) * L / 2, L, Math.max(3, s * 0.02), -0.05, Object.assign({ rot: -a }, h)),
+        rect(x + Math.cos(r) * L * 0.6 + Math.cos(r + 1.57) * s * 0.05, y + s * 0.78 + Math.sin(r) * L * 0.6 + Math.sin(r + 1.57) * s * 0.05, L * 0.7, s * 0.1, 0.08, { rot: -a })); }
+    out.push(disk(x, y + s * 0.78, s * 0.03, -0.1)); return out; },
+  // a volcano (hell focal): a cone with a crater, lava streaks down its light side, a glow over the crater
+  volcano(x, y, s, R) { const w = s * 1.3, h = s * 0.7, out = [poly([[x - w / 2, y], [x + w / 2, y], [x + w * 0.1, y + h], [x - w * 0.1, y + h]], 0),
+    poly([[x + w * 0.02, y + h], [x + w * 0.1, y + h], [x + w / 2, y], [x + w * 0.15, y]], -0.12), disk(x, y + h + 4, w * 0.12, -0.3, { ch: "glow", ry: 10 }), disk(x, y + h + s * 0.1, s * 0.35, -0.5, { ch: "glow", ry: s * 0.25 })];
+    for (let k = 0; k < 3; k++) { const sx = x - w * 0.06 + k * w * 0.05, L = h * (0.4 + R() * 0.4), ang = 100 + k * 12; out.push(rect(sx - Math.cos(ang * Math.PI / 180) * L / 2, y + h - L / 2, L, 4, -0.2, { ch: "glow", rot: ang - 180 })); }
+    return out; },
+  // an arch of rock (canyon focal): two banded pillars and a slab over the sky between them
+  arch(x, y, s, R) { const w = s * 1.2, ph = s * 0.65, pw = s * 0.22, out = [];
+    for (const d of [-1, 1]) { const cx = x + d * (w / 2 - pw / 2); out.push(rect(cx, y + ph / 2, pw, ph, 0), rect(cx + pw * 0.3, y + ph / 2, pw * 0.4, ph, -0.12));
+      for (let k = 1; k < 4; k++) out.push(rect(cx, y + ph * k / 4, pw, 3, k % 2 ? -0.06 : 0.05)); }
+    out.push(poly([[x - w / 2, y + ph], [x + w / 2, y + ph], [x + w * 0.42, y + ph + s * 0.22], [x - w * 0.45, y + ph + s * 0.24]], 0),
+      poly([[x - w / 2 + pw, y + ph], [x + w / 2 - pw, y + ph], [x + w * 0.2, y + ph + s * 0.08], [x - w * 0.2, y + ph + s * 0.08]], -0.12), rect(x - w * 0.02, y + ph + s * 0.23, w * 0.86, 4, 0.1));
+    return out; },
+  // FRONT SILHOUETTES that frame the view from its top edge (fix 3), hung from y: a leafy bough, pine needles, a dead branch,
+  // palm fronds, a rock ledge, a big stalactite, a chain with a hook
+  bough(x, y, s, R) { const out = [rect(x, y - s * 0.05, s * 1.4, s * 0.06, 0, { rot: -8 })];
+    for (let k = 0; k < 7; k++) { const bx = x - s * 0.6 + k * s * 0.2, r = s * (0.13 + R() * 0.08); out.push(disk(bx, y - s * 0.12 - R() * s * 0.12, r, k % 2 ? -0.05 : 0.03)); }
+    return out; },
+  needles(x, y, s, R, o = {}) { const out = [rect(x, y - s * 0.04, s * 1.3, s * 0.04, 0, { rot: -6 })];
+    for (let k = 0; k < 6; k++) { const bx = x - s * 0.55 + k * s * 0.22; out.push(...peak(bx, y - s * (0.32 + R() * 0.1), s * 0.26, s * 0.3, 0.03, -0.05).map(p => p.k === "rt" ? Object.assign(p, { corner: { br: "tr", bl: "tl" }[p.corner], y: p.y }) : p));
+      if (o.snow) out.push(rect(bx, y - s * 0.07, s * 0.2, s * 0.03, 0, { ch: "lit" })); }
+    return out; },
+  branch(x, y, s, R) { const out = []; const br = (bx, by, len, ang, w, d) => { const r = ang * Math.PI / 180, ex = bx + Math.cos(r) * len, ey = by + Math.sin(r) * len;
+      out.push(rect((bx + ex) / 2, (by + ey) / 2, len, Math.max(4, w), 0, { rot: -ang })); if (d > 0) for (const da of [-30 - R() * 20, 25 + R() * 20]) br(ex, ey, len * 0.65, ang + da, w * 0.65, d - 1); };
+    br(x - s * 0.7, y - s * 0.05, s * 0.6, -15, s * 0.06, 2); return out; },
+  fronds(x, y, s, R) { const out = []; for (const ang of [-150, -120, -60, -30, -95]) { const r = ang * Math.PI / 180, L = s * (0.6 + R() * 0.3);
+      out.push(disk(x + Math.cos(r) * L * 0.35, y + Math.sin(r) * L * 0.35, L * 0.38, ang < -90 ? 0.03 : -0.05, { ry: L * 0.07, rot: -ang })); }
+    return out; },
+  ledge(x, y, s, R) { return [poly([[x - s * 0.9, y], [x + s * 0.9, y], [x + s * 0.5, y - s * 0.22], [x - s * 0.1, y - s * 0.3], [x - s * 0.6, y - s * 0.18]], 0),
+    rect(x - s * 0.1, y - s * 0.12, s * 1.2, 3, -0.08), ...[0, 1, 2].map(k => rt(x - s * 0.4 + k * s * 0.3, y - s * 0.38 - R() * s * 0.06, s * 0.07, s * 0.12, "tr", -0.04))]; },
+  drip(x, y, s, R) { const w = s * (0.35 + R() * 0.2), h = s * (0.8 + R() * 0.5);
+    return [rect(x, y - s * 0.04, s * 1.1, s * 0.1, 0), rt(x - w / 2, y - h, w / 2, h, "tr", 0.04), rt(x, y - h, w / 2, h, "tl", -0.08), disk(x, y - h - 4, 3, 0, { ch: "lit" })]; },
+  chain(x, y, s, R) { const out = [rect(x, y - s * 0.05, s * 1.6, s * 0.08, 0), rect(x, y - s * 0.09, s * 1.6, 3, -0.1)], L = s * (0.4 + R() * 0.4);
+    for (let k = 0; k * s * 0.06 < L; k++) out.push(disk(x + s * 0.3, y - s * 0.1 - k * s * 0.06, s * 0.03, k % 2 ? -0.04 : 0.04, { ry: s * 0.022 }));
+    out.push(rect(x + s * 0.3, y - s * 0.12 - L, s * 0.03, s * 0.1, 0), rect(x + s * 0.34, y - s * 0.2 - L, s * 0.08, s * 0.03, 0)); return out; },
   // a sun or moon: the disk plus a soft glow of 3 see-through disks on the blending glow channel
   orb(x, y, s, R, o = {}) {
     const out = [disk(x, y, s * 1.6, -0.55, { ch: "glow" }), disk(x, y, s * 1.15, -0.35, { ch: "glow" }), disk(x, y, s * 0.8, -0.1, { ch: "glow" }), disk(x, y, s * 0.5, 0, { ch: "lit" })];
     // LIGHT SHAFTS (Evgeni 2026-12-13 picked the light pass): a few long soft beams down-right from the sun, on a faint blending
     // channel, in segments of <= 140 (GD culls by centre); they ride with the sun (its layer barely scrolls)
-    if (o.rays) for (let k = 0, n = o.rays; k < n; k++) { const ang = (-52 - k * 9 - R() * 5) * Math.PI / 180, wb = s * (0.35 + R() * 0.45), L = 620 + R() * 260;
+    // a wide soft glow along the horizon under the light (fix 1: the light source lights the sky around it, not only itself)
+    // in five faint steps (one blending disk has a hard edge: in the hell sky it read as an orange hill)
+    if (o.horizon != null) for (let k = 0; k < 5; k++) out.push(disk(x, o.horizon, s * (6 - k * 1.05), -0.86 + k * 0.035, { ch: "glow", ry: s * (1.5 - k * 0.22) }));
+    if (o.rays) for (let k = 0, n = o.rays; k < n; k++) { const a0 = -52 - k * 9 - R() * 5, ang = (LIGHT > 0 ? -180 - a0 : a0) * Math.PI / 180, wb = s * (0.35 + R() * 0.45), L = 620 + R() * 260;
       for (let d = s * 0.9; d < L; d += 140) { const len = Math.min(140, L - d), c = d + len / 2;
         out.push(rect(x + Math.cos(ang) * c, y + Math.sin(ang) * c, len, wb * (1 + d / L), 0, { ch: "ray", rot: -ang * 180 / Math.PI })); } }
+    // the light's road on the water (beach): dashes on the lit channel from the horizon down, wider and fewer as they come near
+    if (o.reflect) for (let k = 0, yy = y - o.reflect; yy > y - o.reflect - (o.reflectH ?? 60); k++, yy -= 5 + k * 1.2) out.push(rect(x + (R() - 0.5) * s * 0.3, yy, s * (0.5 + k * 0.09) * (0.6 + R() * 0.6), 2 + k * 0.25, -0.05 - k * 0.012, { ch: "lit" }));
     if (o.moon) out.push(disk(x + s * 0.12, y + s * 0.1, s * 0.12, -0.12, { ch: "lit" }), disk(x - s * 0.15, y - s * 0.12, s * 0.08, -0.12, { ch: "lit" }));
     return out;
   },
@@ -218,39 +413,56 @@ const E = {
 // falls under o.open (share 0..1) the row places nothing, so a layer has clusters and gaps instead of an even fill
 function openAt(R) { const f = [0.0021 + R() * 0.001, 0.0047 + R() * 0.002], ph = [R() * 7, R() * 7];
   return (x, share) => share > 0 && (Math.sin(x * f[0] + ph[0]) * 0.6 + Math.sin(x * f[1] + ph[1]) * 0.4 + 1) / 2 < share; }
+const LEAN = { round: 7, poplar: 5, pine: 5, dead: 14, palm: 22, kelp: 10, cactus: 4, coral: 8 };   // max lean (deg) per kind
 const ROWS = {
   // rolling hills: big disks sunk below the base, each with a lit crescent (a lighter disk up-left, the body over it)
   hills(x0, x1, base, o, R) {
-    const out = [], hgt = o.h ?? 90; let hOpen = null;
+    const out = [], hgt = o.h ?? 90, vp = vpick(R, 4); let hOpen = null;
     out.push(rect((x0 + x1) / 2, base - 200, x1 - x0, 400 + hgt * 0.4, 0));
     for (let x = x0 - 100; x < x1 + 100; x += hgt * (1.6 + R() * 1.4)) {
       const r = hgt * (1.4 + R() * 1.1), cy = base + hgt * (0.4 + R() * 0.6) - r;
-      out.push(disk(x - r * 0.06, cy + r * 0.05, r, 0.06), disk(x + r * 0.03, cy - r * 0.02, r, 0));
+      out.push(disk(x + LIGHT * r * 0.06, cy + r * 0.05, r, 0.06), disk(x - LIGHT * r * 0.03, cy - r * 0.02, r, 0));
       if (o.trees && !(hOpen = hOpen || openAt(R))(x, o.open ?? 0.3)) for (let k = 0, n = Math.floor(R() * 3); k < n; k++) {
         const tx = x + (R() - 0.5) * r * 0.9, ty = cy + Math.sqrt(Math.max(0, r * r - (tx - x) ** 2)) - 6;
-        out.push(...E[o.trees](tx, ty, o.treeSize ?? hgt * 0.55, R, o));
+        out.push(...el(o.trees, tx, ty, (o.treeSize ?? hgt * 0.55) * (0.8 + R() * 0.4), R, Object.assign({}, o, { v: vp(), lean: (R() - 0.5) * 6 })));
       }
     }
     return out;
   },
   // jagged mountains: a ridge of peaks, the right face shaded, snow on the tall ones
+  // variants (o.v or mixed): 0 a sharp peak, 1 twin peaks, 2 a worn round top, 3 a mesa (flat top, o.mesa: always); the face away
+  // from the light shaded, a lit rim down the ridge on the light side, snow on the tall ones
   mountains(x0, x1, base, o, R) {
-    const out = [], hgt = o.h ?? 220;
+    const out = [], hgt = o.h ?? 220, vp = vpick(R, o.kinds ? o.kinds.length : 3);
     out.push(rect((x0 + x1) / 2, base - 150, x1 - x0, 300, 0));
     for (let x = x0 - 150; x < x1 + 150; x += hgt * (0.9 + R() * 0.8)) {
-      const h = hgt * (0.55 + R() * 0.5), w = h * (1.3 + R() * 0.6), px = x + (R() - 0.5) * w * 0.2, top = base + h;
+      const v = o.kinds ? o.kinds[vp()] : vp(), h = hgt * (0.55 + R() * 0.5) * (v === 3 ? 0.7 : 1), w = h * (1.3 + R() * 0.6) * (v === 3 ? 1.5 : 1), px = x + (R() - 0.5) * w * 0.2, top = base + h, m = [];
       const sh = [px + w * (0.05 + R() * 0.1), base + h * (0.35 + R() * 0.2)];
-      out.push(poly([[x - w / 2, base], [x + w / 2, base], [px, top]], 0));
-      out.push(poly([[px, top], [x + w / 2, base], [sh[0], base], sh], -0.1));                 // shaded right face
+      if (v === 3) { const tw = w * (0.3 + R() * 0.15);
+        m.push(poly([[x - w / 2, base], [x + w / 2, base], [px + tw / 2, top], [px - tw / 2, top]], 0));
+        m.push(poly([[px + tw / 2, top], [x + w / 2, base], [px + tw / 2 + w * 0.08, base]], -0.12));
+        for (let k = 1; k < 4; k++) { const yy = base + h * k / 4, f = 1 - k / 4; m.push(rect(px - w * 0.04, yy, (w * f + tw * (1 - f)) * 0.86, Math.max(3, h * 0.03), k % 2 ? -0.05 : 0.04)); }
+        m.push(rect(px, top - 2, tw, 4, 0.1));
+      } else {
+        const apex = v === 1 ? [[px - w * 0.14, top], [px - w * 0.02, top - h * 0.2], [px + w * 0.12, top - h * 0.1]]
+          : v === 2 ? [[px - w * 0.13, top - h * 0.1], [px - w * 0.05, top - h * 0.01], [px + w * 0.04, top], [px + w * 0.12, top - h * 0.08]] : [[px, top]];
+        m.push(poly([[x - w / 2, base], [x + w / 2, base], ...apex.slice().reverse()], 0));
+        const ap = apex[apex.length - 1];
+        m.push(poly([ap, [x + w / 2, base], [sh[0], base], sh], -0.1));                    // shaded face
+        // the lit rim down the light-side ridge (fix 1): a thin bar from the apex 45% of the way down
+        const a0 = apex[0], dx = (x - w / 2) - a0[0], dyy = base - a0[1], len = Math.hypot(dx, dyy) * 0.45, ang = Math.atan2(dyy, dx);
+        m.push(rect(a0[0] + Math.cos(ang) * len / 2 + 2, a0[1] + Math.sin(ang) * len / 2, len, Math.max(3, h * 0.025), 0.1, { rot: -ang * 180 / Math.PI }));
+        if (o.snow !== false && h > hgt * 0.75 && v !== 2) { const c = 0.25; m.push(poly([[a0[0] - w * c * 0.5, top - h * c], [a0[0] + w * c * 0.45, top - h * c * 1.1], [a0[0], top]], 0, { ch: "lit" })); }
+      }
       if (R() < 0.45) { const fh = h * (0.3 + R() * 0.2), fx = x + (R() < 0.5 ? -1 : 1) * w * 0.3;   // a foothill in front: depth inside the ridge
-        out.push(poly([[fx - fh * 1.1, base], [fx + fh * 1.1, base], [fx, base + fh]], 0.04), poly([[fx, base + fh], [fx + fh * 1.1, base], [fx + fh * 0.2, base]], -0.06)); }
-      if (o.snow !== false && h > hgt * 0.75) { const c = 0.25; out.push(poly([[px - w * c * 0.5, top - h * c], [px + w * c * 0.45, top - h * c * 1.1], [px, top]], 0, { ch: "lit" })); }
+        m.push(poly([[fx - fh * 1.1, base], [fx + fh * 1.1, base], [fx, base + fh]], 0.04), poly([[fx, base + fh], [fx + fh * 1.1, base], [fx + fh * 0.2, base]], -0.06)); }
+      out.push(...xform(m, x, base, { mirror: LIGHT > 0 }));
     }
     return out;
   },
   // a row of trees of one kind (or a mix), varied sizes, on a ground strip
   trees(x0, x1, base, o, R) {
-    const out = [], s0 = o.size ?? 90, kinds = [].concat(o.kind || "round"), open = openAt(R);
+    const out = [], s0 = o.size ?? 90, kinds = [].concat(o.kind || "round"), open = openAt(R), vp = vpick(R, 4);
     // the ground strip reaches up to the farthest tree's foot (base + spread), so trees set back never float over the sky
     // (Evgeni 2026-12-13: "some trees were flying on the air")
     const spread = o.spread ?? Math.min(30, s0 * 0.2), gt = base + spread;
@@ -264,17 +476,18 @@ const ROWS = {
       if (open(x, o.open ?? 0.25)) { if (o.bushes && R() < 0.3) items.push([R() * spread, () => E.bush(x, base - 4, s0 * 0.4, R)]); continue; }
       const dy = Math.pow(R(), 1.4) * spread, k = 1 - 0.3 * dy / Math.max(1, spread);
       const s = s0 * (0.75 + R() * 0.5) * k, kind = kinds[Math.floor(R() * kinds.length)], yb = base - 4 + dy;
-      items.push([dy, () => E[kind](x, yb, s, R, o)]);
-      if (o.bushes && R() < 0.35) items.push([dy - 1, () => E.bush(x + s * 0.3, yb, s * 0.5, R)]);
-      if (o.rocks && R() < 0.25) items.push([dy - 1, () => E.rock(x - s * 0.25, yb - 2, s * 0.16, R)]);
+      const v = vp(), lean = (R() - 0.5) * (LEAN[kind] ?? 0);
+      items.push([dy, () => el(kind, x, yb, s, R, Object.assign({}, o, { v, lean }))]);
+      if (o.bushes && R() < 0.35) items.push([dy - 1, () => el("bush", x + s * 0.3, yb, s * 0.5, R)]);
+      if (o.rocks && R() < 0.25) items.push([dy - 1, () => el("rock", x - s * 0.25, yb - 2, s * 0.16, R, { v: Math.floor(R() * 3) })]);
     }
     items.sort((p, q) => q[0] - p[0]); for (const [, f] of items) out.push(...f());
     if (o.fill !== false && o.ground !== false) { const fg = o.fillGap ?? 34, depth = o.fillDepth ?? (base > 30 ? Math.min(170, base - 10) : 170);   // the floor line is y 0: the field's dressing stays over it (under it is the scene's "under" row)
       for (let x = x0; x < x1; x += fg * (0.5 + R() * 1.0)) { const y = base - 14 - R() * depth, f = 0.6 + 0.4 * (1 - (base - y) / depth), r = R();
         if (r < 0.35) out.push(rect(Math.round(x), Math.round(y), Math.round(40 + R() * 90), Math.round(4 + R() * 6), R() < 0.5 ? 0.03 : -0.08));   // a lighter / darker ground streak
-        else if (r < 0.6 && o.bushes !== false) out.push(...E.bush(x, y, s0 * 0.22 * f, R));
-        else if (r < 0.8) out.push(...E.tuft(x, y, (12 + R() * 8) * f, R));
-        else out.push(...E.rock(x, y, s0 * 0.1 * f, R)); } }
+        else if (r < 0.6 && o.bushes !== false) out.push(...el(o.fillBush || "bush", x, y, s0 * 0.22 * f, R));
+        else if (r < 0.8) out.push(...el("tuft", x, y, (12 + R() * 8) * f, R));
+        else out.push(...el("rock", x, y, s0 * 0.1 * f, R, { v: Math.floor(R() * 3) })); } }
     if (o.grass) for (let x = x0; x < x1; x += o.grass * (0.6 + R() * 0.9)) out.push(...E.tuft(x, base, 16 + R() * 10, R));
     return out;
   },
@@ -287,7 +500,7 @@ const ROWS = {
       const s = s0 * (0.7 + R() * 0.6);
       if (open(x, o.open ?? 0.15)) { x += s * 0.5; continue; }
       const before = out.length;
-      out.push(...E.building(x, base, s, R, o));
+      out.push(...el("building", x, base, s, R, o));
       const b = out[before]; x += b.w * (1.02 + R() * 0.3) + s * (R() < 0.35 ? 0.12 + R() * 0.25 : 0.05);   // gaps between some
     }
     return out;
@@ -295,14 +508,14 @@ const ROWS = {
   // small structures here and there along a ground: cottages, signs, fences, spaced far apart (o.kinds, o.gap)
   props(x0, x1, base, o, R) { const out = [], kinds = o.kinds || ["cottage", "sign", "fence"];
     for (let x = x0 + R() * (o.gap ?? 700); x < x1; x += (o.gap ?? 700) * (0.6 + R() * 0.9)) { const k = kinds[Math.floor(R() * kinds.length)];
-      out.push(...E[k](x, base, (o.size ?? 110) * (k === "cottage" ? 1.3 : 1) * (0.85 + R() * 0.3), R, o)); }
+      out.push(...el(k, x, base, (o.size ?? 110) * (k === "cottage" ? 1.3 : 1) * (0.85 + R() * 0.3), R, o)); }
     return out; },
   // a street of lamps along a skyline's foot
-  lamps(x0, x1, base, o, R) { const out = []; for (let x = x0; x < x1; x += (o.gap ?? 150) * (0.85 + R() * 0.3)) out.push(...E.lamp(x, base, o.size ?? 70, R)); return out; },
+  lamps(x0, x1, base, o, R) { const out = []; for (let x = x0; x < x1; x += (o.gap ?? 150) * (0.85 + R() * 0.3)) out.push(...el("lamp", x, base, o.size ?? 70, R)); return out; },
   // birds in small flocks in a height band
   birds(x0, x1, base, o, R) { const out = [];
     for (let x = x0; x < x1; x += (o.gap ?? 900) * (0.6 + R() * 0.8)) { const n = 2 + Math.floor(R() * 4);
-      for (let i = 0; i < n; i++) out.push(...E.bird(x + i * 22 + R() * 14, base + (R() - 0.5) * 40 - Math.abs(i - n / 2) * 6, (o.size ?? 22) * (0.7 + R() * 0.5), R)); }
+      for (let i = 0; i < n; i++) out.push(...el(o.kind || "bird", x + i * (o.kind === "fish" ? 34 : 22) + R() * 14, base + (R() - 0.5) * 40 - Math.abs(i - n / 2) * 6, (o.size ?? 22) * (0.7 + R() * 0.5), R)); }
     return out; },
   // specks scattered over a height band (snow, embers, fireflies)
   // THE WORLD UNDER THE FLOOR (Evgeni 2026-12-13 on the SM test: "i dont like that half of the screen is that ugly stuff ...
@@ -337,7 +550,7 @@ const ROWS = {
     } else if (st === "soil") {
       out.push(...ragged(4, 20, 0.06, { hue: o.lipHue ?? 0 }).pieces);                                               // clods of the top soil
       for (let k = 1; k < rows; k += 2) for (let x = x0; x < x1; x += 120 + R() * 180) out.push(rect(x, base - k * rowH + (R() - 0.5) * 20, 40 + R() * 90, 3, -0.08));   // strata
-      for (let x = x0; x < x1; x += 70 + R() * 120) { let px = x, py = top - 6, a = -90 + (R() - 0.5) * 50;          // roots: 2-3 bent segments down
+      if (o.roots !== false) for (let x = x0; x < x1; x += 70 + R() * 120) { let px = x, py = top - 6, a = -90 + (R() - 0.5) * 50;          // roots: 2-3 bent segments down
         for (let i = 0, L = 34 + R() * 30, w = 5; i < 3 && R() < 0.85; i++, L *= 0.7, w *= 0.7) { const rad = a * Math.PI / 180, ex = px + Math.cos(rad) * L, ey = py + Math.sin(rad) * L;
           out.push(rect((px + ex) / 2, (py + ey) / 2, L, Math.max(2, w), -0.1, { rot: -a })); px = ex; py = ey; a += (R() - 0.5) * 60; } }
       for (let x = x0; x < x1; x += 70 + R() * 100) { const y = top - dpt(), r = 4 + R() * 10; out.push(disk(x, y, r, -0.02, { ry: r * 0.7 }), disk(x - r * 0.3, y + r * 0.25, r * 0.35, 0.09, { ry: r * 0.2 })); }   // stones
@@ -355,6 +568,29 @@ const ROWS = {
       for (const [x, y] of crust.feet) out.push(disk(x + 8, y - 4, 10 + R() * 12, -0.15, { ch: "glow", ry: 4 + R() * 3 }));   // the glow along each dip
       for (let x = x0; x < x1; x += 30 + R() * 50) { const y = top - dpt(); out.push(rect(x, y, 30 + R() * 70, 3, -0.3 - (base - y) / 800, { ch: "glow" })); }   // slow lava streaks
       for (let x = x0; x < x1; x += 60 + R() * 90) { const r = 8 + R() * 18, y = top - dpt(); out.push(disk(x, y, r, -0.12, { ry: r * 0.5 })); }   // dark crust floating
+    } else if (st === "surf") {
+      const foam = ragged(5, 20, 0.16); out.push(...foam.pieces);                                                   // foam where the sand meets the sea
+      for (const [x, y] of foam.feet) if (R() < 0.5) out.push(rect(x + 5, y - 4, 16 + R() * 30, 2, 0.22));
+      for (let x = x0; x < x1; x += 26 + R() * 40) { const y = top - dpt(); if (y < top - 30) out.push(rect(x, y, 30 + R() * 80, 2.5, (R() < 0.5 ? 0.1 : -0.08) - (base - y) / 1500)); }
+      for (let x = x0; x < x1; x += 40 + R() * 70) out.push(rect(x, top - dpt(), 14 + R() * 30, 2, 0, { ch: "lit" }));
+    } else if (st === "sand") {
+      out.push(...ragged(5, 18, 0.06).pieces);                                                                     // the seabed's soft sand lumps
+      for (let x = x0; x < x1; x += 40 + R() * 70) { const y = top - dpt(); out.push(rect(x, y, 26 + R() * 50, 2.5, 0.07, { rot: (R() - 0.5) * 6 })); }   // ripples
+      for (let x = x0; x < x1; x += 110 + R() * 200) { const y = top - 20 - R() * 120, r = 4 + R() * 5; out.push(disk(x, y, r, 0.1, { ry: r * 0.7, hue: R() < 0.5 ? -150 : 30 }), rect(x, y, r * 1.4, 1.5, -0.1, { rot: 60 })); }   // shells
+    } else if (st === "pool") {
+      out.push(...ragged(6, 22, -0.06).pieces);                                                                    // the rock lip over a dark still pool
+      for (let x = x0; x < x1; x += 30 + R() * 60) { const y = top - dpt(); if (y < top - 34) out.push(rect(x, y, 20 + R() * 60, 2, 0.08 - (base - y) / 1500)); }
+      for (let x = x0; x < x1; x += 120 + R() * 220) { const w = 16 + R() * 26, h = 30 + R() * 40; out.push(rt(x - w / 2, top - 40 - h, w / 2, h, "tr", 0.1), rt(x, top - 40 - h, w / 2, h, "tl", -0.02), disk(x, top - 50, w, -0.65, { ch: "glow", ry: 8 })); }   // crystals reflected upside down
+      for (let x = x0; x < x1; x += 80 + R() * 160) out.push(disk(x, top - dpt(), 2.2, 0, { ch: "lit" }));
+    } else if (st === "cloudsea") {
+      for (let x = x0 - 20; x < x1 + 20;) { const r = 18 + R() * 34; out.push(disk(x, top - r * 0.5 - R() * 14, r, 0.12, { ry: r * 0.62 }), disk(x - r * 0.25, top - r * 0.3 - R() * 10, r * 0.6, 0.2, { ry: r * 0.35 })); x += r * (0.9 + R() * 0.7); }
+      for (let x = x0; x < x1; x += 60 + R() * 110) { const y = top - 70 - R() * 200, r = 20 + R() * 40; out.push(disk(x, y, r, 0.06 - (base - y) / 2500, { ry: r * 0.4 })); }
+    } else if (st === "grate") {
+      out.push(...ragged(6, 12, -0.08).pieces);
+      for (const hy of [60, 130]) { const y = top - hy, t = 16; out.push(rect((x0 + x1) / 2, y, x1 - x0, t, 0.02), rect((x0 + x1) / 2, y + t * 0.3, x1 - x0, 3, 0.1));
+        for (let x = x0; x < x1; x += 110 + R() * 90) out.push(rect(x, y, 8, t * 1.5, 0.06)); }
+      for (let x = x0; x < x1; x += 180 + R() * 260) { const y = top - 30 - R() * 140; out.push(rect(x, y, 34, 14, -0.3, { ch: "lit" }));
+        for (let k = 0; k < 4; k++) out.push(rect(x - 12 + k * 8, y, 2, 14, -0.2)); }
     } else if (st === "ice") {
       out.push(...ragged(5, 22, 0.08).pieces);                                                                     // snow drifts over the ice (no white line: his note on the snow edge)
       for (let x = x0; x < x1; x += 60 + R() * 110) { let px = x, py = top - 30 - R() * 60, a = -60 - R() * 60;         // cracks
@@ -363,14 +599,58 @@ const ROWS = {
       for (let x = x0; x < x1; x += 34 + R() * 60) out.push(rect(x, top - dpt(), 20 + R() * 60, 3, 0.08));               // the sky's glints in the ice
     }
     return out; },
+  // the sea to the horizon: one water band under base, a lit horizon line, wave strokes growing and thinning out toward the viewer
+  sea(x0, x1, base, o, R) { const out = [], H = o.h ?? 160;
+    for (let y = base; y > base - H; y -= 50) out.push(rect((x0 + x1) / 2, Math.max(base - H, y - 50) / 2 + y / 2, x1 - x0, Math.min(50, y - (base - H)), -(base - y) / H * 0.08));
+    out.push(rect((x0 + x1) / 2, base - 1.5, x1 - x0, 3, 0.12));
+    for (let x = x0; x < x1; x += 30 + R() * 50) { const f = Math.pow(R(), 1.5), y = base - 6 - f * (H - 20); out.push(rect(x, y, 10 + f * 60, 1.5 + f * 2.5, R() < 0.5 ? 0.08 : -0.07)); }
+    return out; },
+  // light shafts from above (underwater): long soft beams on the faint ray channel, segments <= 140 (culled by centre)
+  shafts(x0, x1, base, o, R) { const out = [];
+    for (let x = x0; x < x1; x += (o.gap ?? 260) * (0.6 + R() * 0.9)) { const ang = (-100 + (R() - 0.5) * 16) * Math.PI / 180, wb = 20 + R() * 40, L = 380 + R() * 140;
+      for (let d = 0; d < L; d += 140) { const len = Math.min(140, L - d), c = d + len / 2; out.push(rect(x + Math.cos(ang) * c, base + Math.sin(ang) * c, len, wb * (1 + d / L * 0.8), 0, { ch: "ray", rot: -ang * 180 / Math.PI })); } }
+    return out; },
+  // a cave ceiling: rock from base up, in rows of 50 (culled by centre vertically too), a ragged underside, stalactites
+  ceiling(x0, x1, base, o, R) { const out = [];
+    for (let y = base; y < base + (o.h ?? 400); y += 50) out.push(rect((x0 + x1) / 2, y + 25, x1 - x0, 50, 0.02 - (y - base) / 4000));
+    for (let x = x0 - 10; x < x1 + 10;) { const r = 14 + R() * 30; out.push(disk(x, base - r * 0.2 * R(), r, -0.04, { ry: r * 0.55 })); x += r * (1 + R()); }
+    for (let x = x0; x < x1; x += (o.gap ?? 90) * (0.5 + R() * 1.1)) { const s = (o.size ?? 60) * (0.5 + Math.pow(R(), 2) * 1.3), w = s * (0.25 + R() * 0.15), h = s * (0.7 + R() * 0.6), b = base - 6;
+      out.push(rt(x - w / 2, b - h, w / 2, h, "tr", LIGHT < 0 ? 0.05 : -0.09), rt(x, b - h, w / 2, h, "tl", LIGHT < 0 ? -0.09 : 0.05));
+      if (R() < 0.3) out.push(disk(x, b - h - 5, 2.5, 0, { ch: "lit" })); }
+    return out; },
+  // floating islands scattered over a height band
+  islands(x0, x1, base, o, R) { const out = [];
+    for (let x = x0 + R() * 200; x < x1; x += (o.gap ?? 600) * (0.6 + R() * 0.8)) out.push(...el("island", x, base + (R() - 0.5) * (o.band ?? 120), (o.size ?? 150) * (0.6 + R() * 0.6), R, o));
+    return out; },
+  // pipe runs on stands with flanges, elbows and valve wheels (factory)
+  pipes(x0, x1, base, o, R) { const out = [], s = o.size ?? 60;
+    for (const [k, hy] of [[0, 0.5], [1, 1.1]]) { const y = base + s * hy, t = s * 0.14, open = openAt(R);
+      for (let x = x0; x < x1; x += 150) if (!open(x, 0.2 + k * 0.25)) { out.push(rect(x + 75, y, 150, t, 0), rect(x + 75, y + t * 0.3, 150, t * 0.25, 0.08), rect(x + 75, y - t * 0.35, 150, t * 0.2, -0.1)); }
+      for (let x = x0; x < x1; x += 140 + R() * 160) { if (open(x, 0.2 + k * 0.25)) continue;
+        out.push(rect(x, y, t * 0.6, t * 1.5, 0.04), rect(x + 2, base + (y - base) / 2, 4, y - base, -0.12));
+        if (R() < 0.25) out.push(disk(x + 40, y + t * 1.3, t * 0.8, -0.02), disk(x + 40, y + t * 1.3, t * 0.5, -0.12), rect(x + 40, y + t * 0.7, 3, t, 0));
+        if (R() < 0.2) { const h = s * (0.6 + R()); out.push(rect(x + 70, y + h / 2, t, h, 0), disk(x + 70, y, t * 0.75, 0.02), rect(x + 70 - t * 0.3, y + h / 2, t * 0.25, h, 0.08)); } } }
+    for (let x = x0 + R() * 300; x < x1; x += 500 + R() * 600) out.push(...el("tank", x, base, s * 2.2, R));
+    return out; },
+  // COMPOSITION (fix 3): one big set piece every ~screen (o.gap, in this layer's content units), the rest of the row stays calm
+  focal(x0, x1, base, o, R) { const out = [], kinds = [].concat(o.kind || "round"), vp = vpick(R, 4);
+    for (let x = x0 + (o.first ?? 0.4) * (o.gap ?? 1000); x < x1; x += (o.gap ?? 1000) * (0.85 + R() * 0.4)) {
+      const k = kinds[Math.floor(R() * kinds.length)]; out.push(...el(k, x, base, (o.size ?? 300) * (0.9 + R() * 0.2), R, Object.assign({}, o, { v: o.v ?? vp() }))); }
+    return out; },
+  // FRAMING SILHOUETTES (fix 3): dark pieces hung from the view's top edge (o.kind: bough, needles, branch, fronds, ledge, drip,
+  // chain) now and then, out of the play lane, a dark colour, never hazard black (layerColour keeps NEAR_LUMA)
+  frame(x0, x1, base, o, R) { const out = [], kinds = [].concat(o.kind || "bough");
+    for (let x = x0 + R() * 400; x < x1; x += (o.gap ?? 1300) * (0.6 + R() * 0.9)) if (R() < (o.share ?? 0.75)) out.push(...el(kinds[Math.floor(R() * kinds.length)], x, base, (o.size ?? 200) * (0.8 + R() * 0.4), R, o));
+    return out; },
   specks(x0, x1, base, o, R) { const out = [];
     for (let x = x0; x < x1; x += (o.gap ?? 60) * (0.4 + R() * 1.2)) out.push(...E.speck(x, base + R() * (o.band ?? 300), (o.size ?? 6) * (0.6 + R() * 0.8), R));
     return out; },
   // clouds scattered in a height band
   clouds(x0, x1, base, o, R) {
     const out = [], s0 = o.size ?? 110;
+    const vp = vpick(R, o.kinds ? o.kinds.length : 4);
     for (let x = x0; x < x1; x += s0 * (o.gap ?? 2.2) * (0.6 + R() * 0.9))
-      out.push(...E.cloud(x, base + (R() - 0.5) * (o.band ?? 80), s0 * (0.6 + R() * 0.7), R));
+      out.push(...el("cloud", x, base + (R() - 0.5) * (o.band ?? 80), s0 * (0.6 + R() * 0.7), R, { v: o.kinds ? o.kinds[vp()] : vp() }));
     return out;
   },
   // one sun / moon, at a fixed spot on the screen (o.lockScreen: the layer runs at mod ~1)
@@ -384,33 +664,37 @@ const SCENES = {
   meadow: { note: "day: clouds, far blue mountains, green hills with trees, a near row of round trees",
     pal: { top: [70, 140, 230], hor: [190, 225, 250], glow: [255, 250, 220], lit: [255, 255, 250] },
     layers: [
-      { row: "orb", d: 1, base: 300, tint: [255, 250, 210], o: { at: 200, size: 46, rays: 4 }, mod: 0.98 },
+      { row: "orb", d: 1, base: 300, tint: [255, 250, 210], o: { at: 200, size: 46, rays: 4, horizon: 120 }, mod: 0.98 },
       { row: "clouds", d: 0.9, base: 330, tint: [250, 252, 255], fog: 0.15, o: { size: 120 }, mod: 0.92 },
       { row: "mountains", d: 0.85, base: 40, tint: [80, 110, 170], o: { h: 200 }, mod: 0.92 },
       { row: "hills", d: 0.6, base: 50, tint: [70, 150, 80], o: { h: 80, trees: "round", treeSize: 44 }, mod: 0.72 },
       { row: "birds", d: 0.8, base: 280, tint: [40, 60, 90], o: { gap: 500 }, mod: 0.85 },
+      { row: "focal", d: 0.5, base: 40, tint: [60, 125, 70], o: { kind: "windmill", size: 260, gap: 1150 }, mod: 0.6 },
       { row: "props", d: 0.4, base: 22, tint: [40, 110, 50], o: { gap: 650 }, mod: 0.45 },
       { row: "trees", d: 0.35, base: 20, tint: [30, 95, 45], o: { kind: ["round", "round", "poplar"], size: 125, bushes: true, rocks: true, grass: 42, open: 0.3, fruit: 0.5 }, mod: 0.4 },
       { row: "under", z: "B2", d: 0.2, base: -45, tint: [60, 120, 140], o: { style: "pond" }, mod: 0.1 },
+      { row: "frame", z: "B1", d: 0.05, base: 375, tint: [20, 60, 30], o: { kind: "bough", size: 220 }, mod: 0.05 },
     ] },
   forest: { note: "dusk: a low sun, layered pine ridges fading into orange fog",
-    pal: { top: [40, 30, 80], hor: [250, 150, 90], glow: [255, 180, 110], lit: [255, 220, 160] },
+    pal: { top: [40, 30, 80], hor: [255, 165, 95], glow: [255, 200, 130], lit: [255, 230, 170] },
     layers: [
-      { row: "orb", d: 1, base: 120, tint: [255, 200, 140], o: { at: 230, size: 70, rays: 5 }, mod: 0.98 },
+      { row: "orb", d: 1, base: 120, tint: [255, 200, 140], o: { at: 590, size: 70, rays: 5, horizon: 110 }, mod: 0.98 },
       { row: "clouds", d: 0.95, base: 340, tint: [230, 130, 140], o: { size: 140, gap: 3 }, mod: 0.94 },
       { row: "hills", d: 0.85, base: 60, tint: [110, 60, 110], o: { h: 120, trees: "pine", treeSize: 50 }, mod: 0.92 },
       { row: "trees", d: 0.65, base: 40, tint: [60, 40, 80], o: { kind: "pine", size: 120, gap: 0.3, open: 0.3, fill: false }, mod: 0.76 },
-      { row: "trees", d: 0.4, base: 20, tint: [30, 25, 50], o: { kind: "pine", size: 170, gap: 0.32, open: 0.25, fill: false }, mod: 0.55 },
+      { row: "trees", d: 0.3, base: 20, tint: [30, 25, 50], o: { kind: "pine", size: 170, gap: 0.32, open: 0.25, fill: false }, mod: 0.55 },
       { row: "birds", d: 0.7, base: 250, tint: [40, 25, 50], o: { gap: 700 }, mod: 0.82 },
       { row: "props", d: 0.3, base: 15, tint: [50, 35, 55], o: { kinds: ["cottage", "sign", "fence"], gap: 1100 }, mod: 0.4 },
       { row: "trees", d: 0.15, base: 0, tint: [12, 10, 22], o: { kind: "pine", size: 250, gap: 0.5, grass: 60, rocks: true, open: 0.4 }, mod: 0.32 },
       { row: "under", z: "B2", d: 0.15, base: -45, tint: [40, 28, 34], o: { style: "soil", glowworms: true }, mod: 0.1 },
+      { row: "frame", z: "B1", d: 0.05, base: 375, tint: [16, 12, 28], o: { kind: "needles", size: 220 }, mod: 0.05 },
     ] },
   city: { note: "night: a moon, three skyline depths with lit windows, haze between",
-    pal: { top: [22, 30, 70], hor: [60, 70, 130], glow: [170, 190, 255], lit: [255, 220, 140] },
+    pal: { top: [16, 22, 58], hor: [80, 92, 165], glow: [170, 190, 255], lit: [255, 225, 150] },
     layers: [
       { row: "orb", d: 1, base: 300, tint: [230, 235, 255], o: { at: 230, size: 50, moon: true }, mod: 0.98 },
       { row: "city", d: 0.9, base: 40, tint: [70, 80, 140], o: { size: 200, winShare: 0.12, open: 0.05 }, mod: 0.93 },
+      { row: "focal", d: 0.7, base: 35, tint: [50, 58, 110], o: { kind: "building", roof: "spire", size: 330, gap: 1100 }, mod: 0.8 },
       { row: "city", d: 0.6, base: 30, tint: [36, 42, 90], o: { size: 170, winShare: 0.25 }, mod: 0.72 },
       { row: "city", d: 0.3, base: 10, tint: [14, 16, 40], o: { size: 165, winShare: 0.35, open: 0.25 }, mod: 0.42 },
       { row: "lamps", z: "B2", d: 0.2, base: 0, tint: [20, 22, 45], o: { gap: 170, size: 80 }, mod: 0.38 },
@@ -419,18 +703,21 @@ const SCENES = {
   hell: { note: "hell: a blood sun, burnt city, black dead trees in red haze",
     pal: { top: [62, 10, 14], hor: [200, 50, 20], glow: [255, 110, 40], lit: [255, 140, 50] },
     layers: [
-      { row: "orb", d: 1, base: 200, tint: [255, 120, 60], o: { at: 220, size: 80, rays: 4 }, mod: 0.98 },
+      { row: "orb", d: 1, base: 200, tint: [255, 120, 60], o: { at: 220, size: 80, rays: 4, horizon: 110 }, mod: 0.98 },
       { row: "mountains", d: 0.9, base: 40, tint: [120, 30, 30], o: { h: 240, snow: false }, mod: 0.93 },
+      { row: "focal", d: 0.75, base: 40, tint: [90, 20, 20], o: { kind: "volcano", size: 300, gap: 1200 }, mod: 0.85 },
       { row: "city", d: 0.65, base: 30, tint: [70, 16, 16], o: { size: 170, winShare: 0.08, open: 0.3 }, mod: 0.7 },
       // a mid row of smaller dead trees (Evgeni 2026-12-13 on the SM test: "the part with the red is also slightly empty")
       { row: "trees", d: 0.52, base: 24, tint: [62, 14, 14], o: { kind: "dead", size: 115, gap: 0.65, open: 0.35, fill: false }, mod: 0.6 },
       { row: "trees", d: 0.35, base: 10, tint: [30, 6, 8], o: { kind: "dead", size: 165, gap: 0.7, rocks: true, open: 0.3 }, mod: 0.42 },
       { row: "specks", z: "B2", d: 0.25, base: 20, tint: [120, 30, 10], o: { gap: 50, band: 320, size: 7 }, mod: 0.35 },
       { row: "under", z: "B2", d: 0.2, base: -45, tint: [70, 14, 8], o: { style: "lava" }, mod: 0.1 },
+      { row: "frame", z: "B1", d: 0.05, base: 375, tint: [26, 6, 8], o: { kind: "branch", size: 240 }, mod: 0.05 },
     ] },
   snow: { note: "winter: pale sky, snowy mountains, snow-capped pines",
     pal: { top: [110, 140, 190], hor: [225, 235, 250], glow: [255, 255, 255], lit: [250, 252, 255] },
     layers: [
+      { row: "orb", d: 1, base: 230, tint: [255, 228, 190], o: { at: 610, size: 40, horizon: 120, rays: 3 }, mod: 0.98 },
       { row: "clouds", d: 0.95, base: 340, tint: [245, 248, 255], o: { size: 130 }, mod: 0.94 },
       { row: "mountains", d: 0.85, base: 40, tint: [120, 140, 180], o: { h: 230 }, mod: 0.92 },
       { row: "hills", d: 0.6, base: 40, tint: [200, 215, 235], o: { h: 70, trees: "pine", treeSize: 50, snow: true }, mod: 0.7 },
@@ -441,6 +728,91 @@ const SCENES = {
       { row: "specks", z: "B2", d: 0.2, base: 10, tint: [200, 210, 230], o: { gap: 55, band: 380, size: 5 }, mod: 0.32 },
       { row: "under", z: "B2", d: 0.2, base: -45, tint: [130, 170, 200], o: { style: "ice" }, mod: 0.1 },
     ] },
+  // ---- the six new scenes (Evgeni 2026-12-14: "All scenes")
+  beach: { note: "sunset sea: a low sun and its road on the water, a headland, boats, palms on the sand, a lighthouse",
+    pal: { top: [70, 48, 120], hor: [255, 168, 118], glow: [255, 190, 120], lit: [255, 232, 185] },
+    layers: [
+      { row: "orb", d: 1, base: 150, tint: [255, 214, 150], o: { at: 600, size: 62, horizon: 105, reflect: 78, reflectH: 55 }, mod: 0.98 },
+      { row: "clouds", d: 0.9, base: 300, tint: [255, 160, 180], o: { size: 140, kinds: [1, 1, 3, 0], gap: 2.6 }, mod: 0.94 },
+      { row: "mountains", d: 0.92, base: 72, tint: [120, 70, 130], o: { h: 60, kinds: [2, 0], snow: false }, mod: 0.95 },
+      { row: "sea", d: 0.7, base: 72, tint: [70, 70, 150], o: { h: 60 }, mod: 0.95 },
+      { row: "props", d: 0.75, base: 30, tint: [70, 50, 90], o: { kinds: ["boat"], gap: 900, size: 45 }, mod: 0.9 },
+      { row: "focal", d: 0.6, base: 26, tint: [235, 215, 190], o: { kind: "lighthouse", size: 220, gap: 1300, first: 300 }, mod: 0.82 },
+      { row: "birds", d: 0.7, base: 260, tint: [70, 40, 70], o: { gap: 700 }, mod: 0.85 },
+      { row: "props", d: 0.45, base: 22, tint: [120, 80, 60], o: { kinds: ["pier"], gap: 1500, size: 70 }, mod: 0.5 },
+      { row: "trees", d: 0.36, base: 18, tint: [215, 160, 105], o: { kind: "rock", size: 40, gap: 4, open: 0.2, fill: false }, mod: 0.42 },
+      { row: "trees", d: 0.35, base: 18, tint: [40, 70, 50], o: { kind: "palm", size: 190, gap: 1.0, open: 0.5, fill: false, ground: false, spread: 20 }, mod: 0.42 },
+      { row: "under", z: "B2", d: 0.2, base: -45, tint: [210, 160, 110], o: { style: "surf" }, mod: 0.1 },
+      { row: "frame", z: "B1", d: 0.05, base: 375, tint: [30, 30, 40], o: { kind: "fronds", size: 260, gap: 1500 }, mod: 0.05 },
+    ] },
+  canyon: { note: "desert noon: banded mesas in two depths, a rock arch, cacti, vultures, a pale hazy sky",
+    pal: { top: [80, 140, 210], hor: [250, 218, 175], glow: [255, 240, 205], lit: [255, 246, 222] },
+    layers: [
+      { row: "orb", d: 1, base: 330, tint: [255, 250, 230], o: { at: 150, size: 36, horizon: 70 }, mod: 0.98 },
+      { row: "clouds", d: 0.95, base: 340, tint: [255, 250, 245], o: { size: 120, kinds: [1, 3], gap: 3 }, mod: 0.95 },
+      { row: "mountains", d: 0.9, base: 40, tint: [210, 130, 100], o: { h: 150, kinds: [3, 3, 0], snow: false }, mod: 0.93 },
+      { row: "mountains", d: 0.65, base: 32, tint: [195, 95, 60], o: { h: 220, kinds: [3], snow: false }, mod: 0.74 },
+      { row: "focal", d: 0.55, base: 30, tint: [175, 85, 52], o: { kind: "arch", size: 260, gap: 1200 }, mod: 0.66 },
+      { row: "birds", d: 0.72, base: 280, tint: [80, 50, 40], o: { gap: 900, size: 30 }, mod: 0.85 },
+      { row: "trees", d: 0.36, base: 15, tint: [200, 150, 100], o: { kind: "rock", size: 50, gap: 2.5, open: 0.3, fillBush: "rock" }, mod: 0.42 },
+      { row: "trees", d: 0.35, base: 15, tint: [90, 130, 70], o: { kind: "cactus", size: 130, gap: 1.0, open: 0.4, fill: false, ground: false }, mod: 0.42 },
+      { row: "under", z: "B2", d: 0.2, base: -45, tint: [160, 80, 50], o: { style: "soil", roots: false }, mod: 0.1 },
+      { row: "frame", z: "B1", d: 0.05, base: 375, tint: [70, 34, 24], o: { kind: "ledge", size: 230, gap: 1700 }, mod: 0.05 },
+    ] },
+  underwater: { note: "under the sea: light shafts from the surface, reef rocks, kelp forest, a wreck, coral, fish, bubbles",
+    rays: 0.1, light: "left",
+    pal: { top: [8, 40, 92], hor: [40, 140, 172], glow: [140, 230, 255], lit: [210, 250, 255] },
+    layers: [
+      { row: "shafts", d: 1, base: 430, tint: [140, 230, 255], o: { gap: 240 }, mod: 0.95 },
+      { row: "mountains", d: 0.9, base: 40, tint: [30, 90, 125], o: { h: 150, kinds: [2, 1], snow: false }, mod: 0.92 },
+      { row: "trees", d: 0.65, base: 30, tint: [40, 115, 95], o: { kind: "kelp", size: 230, gap: 0.35, open: 0.35, fill: false }, mod: 0.74 },
+      { row: "birds", d: 0.62, base: 220, tint: [60, 120, 160], o: { kind: "fish", gap: 600, size: 30 }, mod: 0.72 },
+      { row: "focal", d: 0.5, base: 26, tint: [30, 52, 66], o: { kind: "wreck", size: 280, gap: 1300 }, mod: 0.62 },
+      { row: "trees", d: 0.35, base: 12, tint: [200, 90, 120], o: { kind: "coral", size: 120, gap: 0.6, open: 0.3, rocks: true }, mod: 0.42 },
+      { row: "specks", z: "B2", d: 0.3, base: 20, tint: [180, 240, 255], o: { gap: 70, band: 360, size: 4 }, mod: 0.36 },
+      { row: "under", z: "B2", d: 0.2, base: -45, tint: [190, 165, 120], o: { style: "sand" }, mod: 0.1 },
+    ] },
+  cave: { note: "crystal cave: a dark vault, hanging stalactites, stalagmites, glowing crystal clusters, a still pool",
+    light: "left",
+    pal: { top: [14, 10, 32], hor: [48, 32, 84], glow: [110, 220, 255], lit: [200, 246, 255] },
+    layers: [
+      { row: "ceiling", d: 0.85, base: 320, tint: [50, 36, 84], o: { size: 50, gap: 70 }, mod: 0.9 },
+      { row: "mountains", d: 0.85, base: 40, tint: [52, 40, 90], o: { h: 140, kinds: [2, 1], snow: false }, mod: 0.9 },
+      { row: "trees", d: 0.6, base: 30, tint: [66, 50, 110], o: { kind: "stalagmite", size: 120, gap: 0.8, open: 0.4, fill: false }, mod: 0.72 },
+      { row: "focal", d: 0.5, base: 30, tint: [70, 190, 225], o: { kind: "crystal", size: 230, gap: 1100 }, mod: 0.62 },
+      { row: "ceiling", d: 0.45, base: 355, tint: [32, 24, 56], o: { size: 110, gap: 130 }, mod: 0.55 },
+      { row: "trees", d: 0.35, base: 12, tint: [95, 175, 225], o: { kind: "crystal", size: 90, gap: 1.1, open: 0.45, ground: false }, mod: 0.42 },
+      { row: "specks", z: "B2", d: 0.3, base: 30, tint: [120, 220, 255], o: { gap: 120, band: 260, size: 4 }, mod: 0.36 },
+      { row: "under", z: "B2", d: 0.2, base: -45, tint: [36, 40, 86], o: { style: "pool" }, mod: 0.1 },
+      { row: "frame", z: "B1", d: 0.05, base: 380, tint: [22, 16, 36], o: { kind: "drip", size: 160, gap: 1100 }, mod: 0.05 },
+    ] },
+  skyislands: { note: "sky islands: floating rocks with trees and waterfalls, clouds below and between, a bright sun",
+    pal: { top: [60, 120, 225], hor: [215, 235, 255], glow: [255, 250, 222], lit: [255, 255, 250] },
+    layers: [
+      { row: "orb", d: 1, base: 320, tint: [255, 250, 225], o: { at: 170, size: 50, rays: 4, horizon: 90 }, mod: 0.98 },
+      { row: "clouds", d: 0.95, base: 330, tint: [250, 252, 255], o: { size: 130, kinds: [0, 1, 3] }, mod: 0.94 },
+      { row: "islands", d: 0.88, base: 170, tint: [150, 160, 210], o: { size: 80, band: 160, gap: 420, trees: false, falls: 0.3 }, mod: 0.92 },
+      { row: "clouds", d: 0.8, base: 30, tint: [245, 248, 255], o: { size: 170, kinds: [1, 0], gap: 1.1, band: 40 }, mod: 0.86 },
+      { row: "focal", d: 0.55, base: 150, tint: [130, 105, 95], o: { kind: "island", size: 300, gap: 1250, falls: 1 }, mod: 0.68 },
+      { row: "islands", d: 0.5, base: 120, tint: [125, 100, 90], o: { size: 150, band: 140, gap: 650, falls: 0.4 }, mod: 0.6 },
+      { row: "birds", d: 0.7, base: 300, tint: [70, 90, 130], o: { gap: 700 }, mod: 0.82 },
+      { row: "clouds", d: 0.35, base: 10, tint: [255, 255, 255], o: { size: 150, kinds: [0, 1], gap: 0.9, band: 30 }, mod: 0.42 },
+      { row: "under", z: "B2", d: 0.2, base: -45, tint: [205, 220, 248], o: { style: "cloudsea", fade: 0.02 }, mod: 0.1 },
+    ] },
+  factory: { note: "factory dusk: a smoggy sun, halls with sawtooth roofs and smokestacks, pipe runs, tanks, a big gear",
+    pal: { top: [46, 36, 62], hor: [215, 122, 82], glow: [255, 170, 90], lit: [255, 192, 105] },
+    layers: [
+      { row: "orb", d: 1, base: 210, tint: [255, 180, 110], o: { at: 620, size: 58, horizon: 90 }, mod: 0.98 },
+      { row: "clouds", d: 0.92, base: 320, tint: [150, 110, 120], o: { size: 150, kinds: [1, 1, 0], gap: 2.4 }, mod: 0.94 },
+      { row: "focal", d: 0.9, base: 40, tint: [115, 72, 82], o: { kind: "factory", size: 230, gap: 260, first: 0 }, mod: 0.93 },
+      { row: "pipes", d: 0.62, base: 30, tint: [100, 64, 64], o: { size: 60 }, mod: 0.72 },
+      { row: "focal", d: 0.52, base: 30, tint: [95, 66, 58], o: { kind: "gear", size: 230, gap: 1200 }, mod: 0.62 },
+      { row: "focal", d: 0.35, base: 10, tint: [52, 36, 42], o: { kind: "factory", size: 190, gap: 330, first: 0 }, mod: 0.42 },
+      { row: "lamps", z: "B2", d: 0.25, base: 0, tint: [40, 30, 36], o: { gap: 260, size: 80 }, mod: 0.38 },
+      { row: "under", z: "B2", d: 0.2, base: -45, tint: [56, 40, 46], o: { style: "grate" }, mod: 0.1 },
+      { row: "frame", z: "B1", d: 0.05, base: 378, tint: [30, 22, 28], o: { kind: "chain", size: 200, gap: 1400 }, mod: 0.05 },
+    ] },
+
 };
 
 // aerial perspective: the layer's colour pulled toward the horizon by its depth (far = pale and low contrast)
@@ -453,7 +825,7 @@ const SCENES = {
 const LIFT = 45;
 const NEAR_LUMA = 55, lumaOf = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
 function layerColour(pal, Lr) {
-  const c = mix(Lr.tint, pal.hor, Lr.fog ?? Math.min(0.9, Math.max(0.08, Math.pow(Lr.d, 1.6) * 0.95)));   // stronger haze far, a touch near
+  const c = mix(Lr.tint, pal.hor, Lr.fog ?? Math.min(0.92, Math.max(0.1, Math.pow(Lr.d, 1.3) * 1.0)));   // stronger haze far, a touch near
   for (let k = 0; k < 200; k += 2) { const t = c.map(q => Math.min(255, q + k)); if (lumaOf(t.map(q => Math.max(0, q - 38))) >= NEAR_LUMA) return t; }
   return c;
 }
@@ -470,7 +842,7 @@ function toObjects(pieces, o) {
   };
   for (const p of pieces) {
     const ch = p.ch === "lit" ? o.lit : p.ch === "glow" ? o.glow : p.ch === "ray" ? o.ray : null;
-    if (p.k === "disk") put(497, p.x, p.y, p.w / 50, p.h / 50, 0, false, p, ch);
+    if (p.k === "disk") put(497, p.x, p.y, p.w / 50, p.h / 50, p.rot || 0, false, p, ch);
     else if (p.k === "rect") {   // wide flat rects in pieces of <= MAXW: GD culls an object by its centre, so a strip wider
       // than the view vanished whole once its centre left the screen (Evgeni on the lab in GD: "something is flashing")
       if (Math.abs(p.rot || 0) >= 1 || p.w <= MAXW) put(211, p.x, p.y, p.w / 30, p.h / 30, p.rot || 0, false, p, ch);
@@ -478,7 +850,7 @@ function toObjects(pieces, o) {
     }
     else if (p.k === "rt") {   // 693 unturned: right angle bottom-right; flipX -> bottom-left; turned 180 -> top-left
       const c = p.corner, fx = c === "bl" || c === "tr", rot = c === "tl" || c === "tr" ? 180 : 0;
-      put(693, p.x, p.y, p.w / 30, p.h / 30, rot, fx, p, ch);
+      put(693, p.x, p.y, p.w / 30, p.h / 30, rot + (p.rot || 0), fx, p, ch);
     }
     else if (p.k === "poly") {
       const pts = p.pts.map(([x, y]) => [x, -y]);
@@ -519,6 +891,9 @@ function tiles(a, b, max = MAXW) { a = Math.floor(a); b = Math.ceil(b); const ou
 function scene(name, x0, x1, o = {}) {
   const S = typeof name === "string" ? SCENES[name] : name; if (!S) throw new Error("bgart: no scene " + name);
   const R = rng(o.seed ?? 7), ch0 = o.ch0 ?? 520, g0 = o.g0 ?? 6100, W = o.screen ?? 820, dy = o.y ?? LIFT;
+  // ONE light per scene: S.light ("left" / "right"), else the side of the screen its sun / moon stands on
+  const orbL = S.layers.find(l => l.row === "orb"), lightAt = orbL && orbL.o && orbL.o.at != null ? orbL.o.at : 200;
+  LIGHT = S.light ? (S.light === "right" ? 1 : -1) : (lightAt > W / 2 ? 1 : -1);
   const CH = { lit: ch0, glow: ch0 + 1, fog: ch0 + 2, ray: ch0 + 16 }, channels = {
     [CH.ray]: { rgb: S.pal.glow, blend: true, opacity: S.rays ?? 0.06 },
     [CH.lit]: { rgb: S.pal.lit }, [CH.glow]: { rgb: S.pal.glow, blend: true, opacity: 0.6 }, [CH.fog]: { rgb: S.pal.hor, opacity: 0.55 } };
@@ -577,7 +952,7 @@ function scene(name, x0, x1, o = {}) {
   return { objects, channels, sky: S.pal.top, horizon: S.pal.hor, groups, count, note: S.note };
 }
 
-module.exports = { E, ROWS, SCENES, scene, toObjects, layerColour, rng };
+module.exports = { E, ROWS, SCENES, scene, toObjects, layerColour, rng, el, xform, light: () => LIGHT };
 
 if (require.main === module) {
   const a = process.argv.slice(2);

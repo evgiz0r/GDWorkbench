@@ -1,0 +1,60 @@
+// node tools/bgjudge.js [--shots <dir>] [--scenes a,b] [--json] [--write]  -- the background art kit's QUALITY BAR
+//   Evgeni 2026-12-14 (fix 6 of the high-level plan): judge each tools/bgart.js scene against what rated 2.2 levels do,
+//   not by eye alone. Two halves:
+//   STATIC (from the objects, any machine): objects per block of the scene alone, HSV share (shades of one channel), depth
+//     layers, z spread (front frame / far layers), set pieces (focal), share of objects on blending channels. Targets from
+//     knowledge/levels/modern_look.md (rated 2.2: 20-50 objects per block for the WHOLE level, HSV on ~40%, front layers
+//     used boldly but see-through; Fall Out: 13 per block, HSV 52%).
+//   PICTURE (from tools/bgartlab.js --shots frames, two per scene in scene order): value spread (p90 - p10 luma), the play
+//     band's luma (the black hazards need light behind them), empty view (share of 40 px tiles with no detail in the upper
+//     half), hue variety. Thresholds set on the kit's own frames 2026-12-14; the rated-level picture reference
+//     (knowledge/bgjudge_ref.json) is measured on the PC / laptop where rated levels and GD's art live (open).
+//   Flags: SPARSE / BUSY (objects per block), FLAT (spread), DARKBAND (play band too dark for black hazards), EMPTY (empty
+//   upper view), NOHSV, FEWLAYERS, NOFOCAL. A soft check, never a gate. Test: node tests/bgjudge.js.
+"use strict";
+const fs = require("fs"), path = require("path"), cp = require("child_process");
+const BA = require("./bgart.js");
+const T = { opbLo: 12, opbHi: 75, hsv: 0.3, layers: 5, spread: 60, band: 60, empty: 0.7 };
+function stat(name) {
+  const S = BA.SCENES[name], blocks = 60, r = BA.scene(name, 3000, 3000 + blocks * 30, { seed: 5, xLock: 2100 });
+  const objs = r.objects.filter(o => ![901, 1007, 899].includes(o.id)), n = objs.length;
+  const hsv = objs.filter(o => (o.props || {})[41] || (o.props || {})[43]).length / n;
+  const blendCh = new Set(Object.entries(r.channels || {}).filter(([, c]) => c.blend).map(([k]) => +k));
+  const blend = objs.filter(o => blendCh.has(+(o.props || {})[21])).length / n;
+  const zs = new Set(objs.map(o => (o.props || {})[24]).filter(Boolean));
+  const rows = S.layers.map(L => L.row);
+  return { name, objects: n, perBlock: +(r.count / blocks).toFixed(1), hsv: +hsv.toFixed(2), blend: +blend.toFixed(2),
+    layers: S.layers.length, zLayers: zs.size, focal: rows.includes("focal") || rows.includes("orb"), frame: rows.includes("frame") };
+}
+function pictures(dir, names) {
+  const files = fs.readdirSync(dir).filter(f => f.endsWith(".png")).sort().map(f => path.join(dir, f));
+  const py = `import sys,json,colorsys\nfrom PIL import Image\nres=[]\nfor f in sys.argv[1:]:\n  im=Image.open(f).convert('RGB').resize((480,270))\n  L=im.convert('L');px=list(L.getdata());s=sorted(px);n=len(s)\n  band=[L.getpixel((x,y)) for y in range(150,205) for x in range(0,480,3)]\n  tiles=0;flat=0\n  for ty in range(0,120,10):\n    for tx in range(0,480,10):\n      v=[L.getpixel((tx+i,ty+j)) for i in range(0,10,2) for j in range(0,10,2)];m=sum(v)/len(v);sd=(sum((q-m)**2 for q in v)/len(v))**.5\n      tiles+=1;flat+=sd<2.5\n  hs=[colorsys.rgb_to_hsv(*[c/255 for c in im.getpixel((x,y))]) for y in range(0,270,9) for x in range(0,480,9)]\n  hues=set(int(h*12) for h,sat,v in hs if sat>.2 and v>.15)\n  res.append([f,s[int(n*.9)]-s[int(n*.1)],sum(band)/len(band),flat/tiles,len(hues)])\nprint(json.dumps(res))`;
+  const q = cp.spawnSync(process.platform === "win32" ? "python" : "python3", ["-c", py, ...files], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 24 });
+  if (q.status !== 0) throw new Error("python failed: " + q.stderr.slice(-300));
+  const rows = JSON.parse(q.stdout), out = {};
+  names.forEach((nm, i) => { const fr = rows.slice(2 * i, 2 * i + 2); if (!fr.length) return;
+    const avg = k => +(fr.reduce((a, r) => a + r[k], 0) / fr.length).toFixed(2);
+    out[nm] = { spread: avg(1), band: avg(2), empty: avg(3), hues: avg(4) }; });
+  return out;
+}
+function judge(names, o = {}) {
+  const pic = o.shots ? pictures(o.shots, names) : {};
+  return names.map(nm => { const s = { ...stat(nm), ...(pic[nm] || {}) }, f = [];
+    if (s.perBlock < T.opbLo) f.push("SPARSE"); if (s.perBlock > T.opbHi) f.push("BUSY");
+    if (s.hsv < T.hsv) f.push("NOHSV"); if (s.layers < T.layers) f.push("FEWLAYERS"); if (!s.focal) f.push("NOFOCAL");
+    if (s.spread != null && s.spread < T.spread) f.push("FLAT"); if (s.band != null && s.band < T.band) f.push("DARKBAND");
+    if (s.empty != null && s.empty > T.empty) f.push("EMPTY");
+    return { ...s, flags: f }; });
+}
+module.exports = { judge, stat, T };
+if (require.main === module) {
+  const a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
+  const all = Object.keys(BA.SCENES), names = arg("--scenes") ? arg("--scenes").split(",") : all;
+  if (arg("--shots") && names.length !== all.length) throw new Error("--shots needs every scene (frames are in lab order)");
+  const res = judge(names, { shots: arg("--shots") });
+  if (a.includes("--json")) console.log(JSON.stringify(res, null, 1));
+  else { console.log("scene        obj/blk  hsv  blend layers z  spread band  empty hues  flags");
+    for (const r of res) console.log(`${r.name.padEnd(12)} ${String(r.perBlock).padStart(6)} ${r.hsv.toFixed(2)} ${r.blend.toFixed(2)}  ${String(r.layers).padStart(3)}  ${r.zLayers}  ${r.spread ?? "-"} ${r.band != null ? r.band.toFixed(0) : "-"} ${r.empty ?? "-"} ${r.hues ?? "-"}  ${r.flags.join(" ") || "ok"}`);
+    console.log(`targets: ${T.opbLo}-${T.opbHi} obj/block (scene alone; rated levels 20-50 whole), HSV >= ${T.hsv} (rated ~0.4), layers >= ${T.layers}, spread >= ${T.spread}, play band luma >= ${T.band}, empty upper view <= ${T.empty}`); }
+  if (a.includes("--write")) fs.writeFileSync(path.join(__dirname, "..", "knowledge", "bgjudge.json"), JSON.stringify({ at: new Date().toISOString().slice(0, 10), targets: T, scenes: res }, null, 1) + "\n");
+}

@@ -1158,3 +1158,26 @@ rendered as a background only, gameplay stays as is), **cave** (glowing crystals
 rocks, waterfalls, clouds below), **factory** (pipes, gears, smokestacks, warm windows). Every rule above still holds: GD-doable
 only, culling sizes, no group pulses, deco weaker than hazards, opaque sky, ragged under rows. Check in the lab render, then a
 laptop GD run on his "go"; the SM copy can show 3 of them by its swaps.
+
+**DONE in the cloud 2026-12-14 (not yet run in GD):**
+- *Light (1):* `scene()` sets one light side per scene (`S.light` "left" / "right", else from the orb's `at`); every element is drawn
+  lit from the left and mirrored to the light by `el()` / `xform()` (also leans it); mountains get a shaded face and a lit rim on the
+  light side; the sun / moon gets a soft stepped horizon glow (5 faint disks: one disk read as an orange hill in hell); far layers
+  fog harder (`fog = d^1.3`). Forest's sun and snow's new sun sit right, so their light comes from the right.
+- *Shapes (2):* 3-4 variants each for round trees (ball / oak / tall oval / twin crowns), pines (spruce / slim / fir / ragged),
+  clouds (cumulus / stratus / tower / puff), rocks (disks / boulder / lumps), mountains (sharp / twin / worn / banded mesa),
+  cacti and coral; `vpick` never repeats a neighbour; a lean per kind (`LEAN`: palms 22 deg, dead trees 14, round 7 ...).
+- *Six scenes:* beach, canyon, underwater, cave, skyislands, factory, with new pieces (palm, boat, pier, lighthouse, cactus,
+  kelp, coral, fish, wreck, crystal, stalagmite, island with a waterfall, gear, factory hall, tank, windmill, volcano, arch) and
+  rows (sea, shafts, ceiling, islands, pipes); under rows surf / sand / pool / cloudsea / grate. 1700-2300 objects per 60 blocks.
+  A scene with a palm / cactus row puts its ground on a sand-tinted rock row in front (`ground: false` on the plants), else the
+  ground took the plants' green.
+- *Composition (3):* a `focal` row (one set piece every `gap`: windmill, spire, volcano, lighthouse, arch, wreck, big crystal,
+  big island, gear) and a `frame` row on B1 (dark silhouettes hanging from the view's top edge: bough, needles, branch, fronds,
+  ledge, drip, chain). Snow's needles were dropped: dark triangles at the top read as hanging spikes.
+- *Quality bar (6):* `tools/bgjudge.js [--shots <lab frames>]` -> knowledge/bgjudge.json. Static half against modern_look.md
+  (rated 2.2: HSV on ~40%, 20-50 objects a block for a whole level); picture half on the lab frames (value spread, the play
+  band's luma behind black hazards, empty upper view, hue variety). All 11 pass but FLAT on forest (48) and city (55): dusk and
+  night, the near layers held at luma 55 so hazards stay apart. Open: the picture reference measured on rated levels' frames
+  (PC / laptop, GD art) to replace the kit's own thresholds; a GD run of the lab (~15.6k objects).
+- Render: /mnt/project-files/deco/bgart/sheet_v6.jpg. Test cap raised 3600 -> 4200 objects (meadow / forest ~3.4-3.7k).
