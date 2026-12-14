@@ -1,4 +1,5 @@
 // node tools/demonladder.js [--tier medium|hard|all] [--only <id,id>] [--cap <min>] [--max-states N (300000)] [--priority low|normal|high] [--out <dir>]
+// node tools/demonladder.js --list ids --only <id,id>  -- any downloaded level by id
 // (any list) --since <ISO>: carry on a stopped run, skipping what it already did
 // node tools/demonladder.js --list own  -- Evgeni's own pre-GDWorkbench uploads (examples/own/)
 // node tools/demonladder.js --list top1 [--from <id>] [--wall 3]  -- the historical Top 1 demons, oldest first (demon park
@@ -69,7 +70,11 @@ function gauntletList() {
     if (seen.has(id)) continue; seen.add(id); out.push({ id, name: `${g.name} #${g.levels.indexOf(id) + 1}`, tier: `G${g.id} ${g.name}`, gauntlet: g.id }); }
   return out;
 }
-let list = LIST === "top1" ? top1List() : LIST === "rated" ? ratedList() : LIST === "gauntlets" ? gauntletList() : LIST === "own" ? ownList() : LADDER.filter(l => tier === "all" || l.tier === tier);
+// --list ids --only <id,...>: any downloaded level (local/community/<id>.gdlvl) by id, named from its record (GLUNGUS ADVENTURES, 2026-12-14)
+const idsList = () => (only || "").split(",").filter(Boolean).map(Number).map(id => { let name = String(id);
+  try { name = require("./io.js").readGdlvl(path.join(__dirname, "..", "local", "community", id + ".gdlvl")).name || name; } catch (e) {}
+  return { id, name, tier: "-" }; });
+let list = LIST === "ids" ? idsList() : LIST === "top1" ? top1List() : LIST === "rated" ? ratedList() : LIST === "gauntlets" ? gauntletList() : LIST === "own" ? ownList() : LADDER.filter(l => tier === "all" || l.tier === tier);
 if (only) { const s = new Set(only.split(",").map(Number)); list = list.filter(l => s.has(l.id)); }
 if (FROM) { const i = list.findIndex(l => String(l.id) === FROM); if (i > 0) list = list.slice(i); }
 fs.mkdirSync(OUT, { recursive: true });

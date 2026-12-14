@@ -10,7 +10,15 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, ".."), G = require("../lib/physics.js"), GD = require("../lib/gd.js"), O = require("../lib/objects.js");
 const { readGdlvl, unpack } = require("./io.js");
 // gameplay triggers lib/physics.js runs (readTriggers + the time warp)
-const MODELLED = new Set([901, 1049, 1268, 1346, 1616, 1347, 2067, 1912, 1817, 1811, 3604, 1815, 1935, 1594, 3022, 3600, 3006]);   // + options 2899 with key 165 (player controls off / on, measured 2026-12-12)
+// Run 10 / 11 (2026-12-13): item compare / edit 3620 / 3619, follow player y 1814, area scale 3008, advanced follow 3016,
+// keyframes 3032 / 3033 joined (each behind its switch in lib/physics.js)
+const MODELLED = new Set([901, 1049, 1268, 1346, 1616, 1347, 2067, 1912, 1817, 1811, 3604, 1815, 1935, 1594, 3022, 3600, 3006,
+  3619, 3620, 1814, 3008, 3016, 3032, 3033,
+  // Run 12 (2026-12-14): the gravity trigger 2066 (GDLM_GRAVTRIG); options 2899: its one player-1 physics setting is
+  // "disable controls" (165, measured 2026-12-12) -- GJBaseGameLayer::processOptionsTrigger otherwise only hides / shows things,
+  // sets sounds, respawn time, dual gravity link and boost slide (none in the stuck levels' census); persistent item 3641 and
+  // on death 1812 act only across attempts, and the solver plays one attempt
+  2066, 2899, 3641, 1812, 1595]);   // 1595 touch: Run 12, GDLM_TOUCHTRIG
 // triggers that can change what the player meets (hitboxes, the player, the flow); camera / colour / sound ones left out
 const GAMEPLAY = { 2068: "advanced random", 1814: "follow player y", 1595: "touch", 1611: "count", 1812: "on death", 1932: "player control",
   2899: "options", 3006: "area move", 3007: "area rotate", 3008: "area scale", 3009: "area fade", 3010: "area tint",
