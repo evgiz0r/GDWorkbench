@@ -41,6 +41,14 @@ const rt = (x0, y0, w, h, corner, t = 0, o = {}) => Object.assign({ k: "rt", x: 
 const peak = (x, y0, w, h, tl = 0.06, tr = -0.06, o = {}) => [rect(x, y0 + h * 0.42, Math.min(4, w * 0.06), h * 0.8, (tl + tr) / 2, o),
   rt(x - w / 2, y0, w / 2, h, "br", tl, o), rt(x, y0, w / 2, h, "bl", tr, o)];
 
+// DETAIL (Evgeni 2026-12-14: "we need the detail to match, cant have just 1 big circle for something, when other details are
+// small"; "missing some 3d on the flat buildings"): a box's far side and top, drawn BEHIND its face (push first), light from the
+// left: the side goes right and up by depth d (darker), the top is a lit sliver. xform mirrors it with the light.
+const box3d = (x, y, w, h, d, o = {}) => [poly([[x + w / 2, y], [x + w / 2 + d, y + d * 0.55], [x + w / 2 + d, y + h + d * 0.55], [x + w / 2, y + h]], -0.16, o),
+  poly([[x - w / 2, y + h], [x + w / 2, y + h], [x + w / 2 + d, y + h + d * 0.55], [x - w / 2 + d, y + h + d * 0.55]], 0.1, o)];
+// an ellipse that is never a plain circle: stretched and turned a little by R (blobs, puffs, pads)
+const oval = (x, y, r, t, R, o = {}) => disk(x, y, r * (0.92 + R() * 0.22), t, Object.assign({ ry: r * (0.72 + R() * 0.24), rot: (R() - 0.5) * 50 }, o));
+
 // ---------------------------------------------------------------- light and shape transforms (Evgeni 2026-12-14, fixes 1 + 2)
 // LIGHT FIRST: every element is drawn lit from the LEFT (lit edge left, shade and cast shadow right). A scene whose light (sun,
 // moon, glow) stands on the right mirrors each element about its own foot, so ONE light direction holds across the whole scene.
@@ -57,7 +65,45 @@ function xform(pieces, ox, oy, t = {}) {
     return q; });
 }
 // an element drawn in the scene's light, with a lean and a variant: el(kind, x, y, s, R, o)
-function el(k, x, y, s, R, o = {}) { return xform(E[k](x, y, s, R, o), x, y, { mirror: LIGHT > 0, lean: o.lean }); }
+function el(k, x, y, s, R, o = {}) { return xform(texture(k, E[k](x, y, s, R, o), R), x, y, { mirror: LIGHT > 0, lean: o.lean }); }
+// DETAIL MATCHES (Evgeni 2026-12-14: "cant have just 1 big circle for something, when other details are small"; "the big crude
+// objects without details are meh"): a piece that is a big share of its element (BIG_SHARE of the element's drawn area) gets a
+// texture of small marks inside it, DETAIL marks per 10k units^2, in the element's own kind of mark (TEXTURE): lit marks on the
+// light (left) half, dark ones on the shade half. tools/bgjudge.js "BLOB" checks every element against the same numbers.
+const BIG_SHARE = 0.3, DETAIL = 5;
+const TEXTURE = { rock: "crack", volcano: "crack", ledge: "crack", stalagmite: "band", drip: "band", arch: "band", island: "crack", wreck: "plank",
+  boat: "plank", pier: "plank", sign: "plank", cottage: "plank", tank: "rivet", factory: "rivet", cooltower: "band", building: "rivet", windmill: "plank",
+  coral: "speck", cactus: "speck", bush: "leaf", round: "leaf", poplar: "leaf", cloud: "puff", lighthouse: "band", chain: "rivet" };
+const areaOf = p => p.k === "poly" ? Math.abs(p.pts.reduce((a, q, i) => { const r = p.pts[(i + 1) % p.pts.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2
+  : p.k === "disk" ? Math.PI * p.w * p.h / 4 : p.k === "rt" ? p.w * p.h / 2 : p.w * p.h;
+function inside(p, X, Y) {
+  if (p.k === "poly") { let c = false; for (let i = 0, j = p.pts.length - 1; i < p.pts.length; j = i++) { const [xi, yi] = p.pts[i], [xj, yj] = p.pts[j];
+    if ((yi > Y) !== (yj > Y) && X < (xj - xi) * (Y - yi) / (yj - yi) + xi) c = !c; } return c; }
+  const a = -(p.rot || 0) * Math.PI / 180, dx = X - p.x, dy = Y - p.y, u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a);
+  if (p.k === "disk") return (u / (p.w / 2)) ** 2 + (v / (p.h / 2)) ** 2 < 0.8;
+  if (p.k === "rt") { const fx = (u + p.w / 2) / p.w, fy = (v + p.h / 2) / p.h, c = p.corner; return Math.abs(u) < p.w * 0.45 && Math.abs(v) < p.h * 0.45 &&
+    (c === "br" ? fy < fx : c === "bl" ? fy < 1 - fx : c === "tr" ? fy > 1 - fx : fy > fx) && Math.abs(fy - (c === "br" || c === "tl" ? fx : 1 - fx)) > 0.12; }
+  return Math.abs(u) < p.w * 0.44 && Math.abs(v) < p.h * 0.44;
+}
+function texture(k, ps, R) {
+  const kind = TEXTURE[k]; if (!kind) return ps;
+  const body = ps.filter(p => !p.ch), tot = body.reduce((a, p) => a + areaOf(p), 0); if (!tot) return ps;
+  const out = ps.slice();
+  for (const p of body) { const A = areaOf(p); if (p.k === "rt" || A < BIG_SHARE * tot || A < 1500) continue;
+    const xs = p.k === "poly" ? p.pts.map(q => q[0]) : [p.x - p.w / 2, p.x + p.w / 2], ys = p.k === "poly" ? p.pts.map(q => q[1]) : [p.y - p.h / 2, p.y + p.h / 2];
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (x0 + x1) / 2, sz = Math.sqrt(A);
+    const n = Math.ceil(A / 10000 * DETAIL), o = { hue: p.hue, sat: p.sat };
+    for (let i = 0, tries = 0; i < n && tries < n * 12; tries++) { const X = x0 + R() * (x1 - x0), Y = y0 + R() * (y1 - y0); if (!inside(p, X, Y)) continue; i++;
+      const lit = X < cx, t = (p.t || 0) + (lit ? 0.07 : -0.07), m = sz * (0.035 + R() * 0.035);
+      if (kind === "crack") out.push(rect(X, Y, m * 1.8, Math.max(2, m * 0.18), (p.t || 0) - 0.1, Object.assign({ rot: (R() - 0.5) * 70 }, o)), rect(X + m * 0.7, Y - m * 0.3, m * 0.9, Math.max(2, m * 0.15), (p.t || 0) - 0.1, Object.assign({ rot: 40 + R() * 40 }, o)));
+      else if (kind === "band") out.push(rect(X, Y, m * 3, Math.max(2, m * 0.2), t, Object.assign({ rot: (R() - 0.5) * 8 }, o)));
+      else if (kind === "plank") out.push(rect(X, Y, m * 2.6, Math.max(1.5, m * 0.12), (p.t || 0) - 0.08, Object.assign({ rot: p.rot || 0 }, o)));
+      else if (kind === "rivet") out.push(disk(X, Y, Math.max(2, m * 0.25), t, o));
+      else if (kind === "leaf") out.push(disk(X, Y, m * 0.9, t, Object.assign({ ry: m * 0.45, rot: (R() - 0.5) * 90 }, o)));
+      else if (kind === "puff") out.push(disk(X, Y, m * 1.3, (p.t || 0) + (lit ? 0.05 : -0.04), Object.assign({ ry: m * 0.7 }, o)));
+      else out.push(disk(X, Y, m * 0.45, t, Object.assign({ ry: m * 0.3, rot: (R() - 0.5) * 60 }, o))); } }
+  return out;
+}
 // variants: a picker per row that never gives the same variant twice running
 function vpick(R, n) { let last = -1; return () => { let v = Math.floor(R() * n); if (n > 1 && v === last) v = (v + 1 + Math.floor(R() * (n - 1))) % n; return (last = v); }; }
 
@@ -91,13 +137,13 @@ const E = {
     // the sun's rim (upper left): a lighter disk of its own colour behind the canopy, peeking out at the lit edge (a glow on the
     // light channel read as snow caps)
     if (s >= 90) out.push(disk(x - s * 0.06, cy + s * 0.05, s * 0.32, 0.22));
-    for (const [bx, by, br] of blobs) out.push(disk(bx + br * 0.15, by - br * 0.2, br, -0.12));
-    out.push(disk(x, cy, s * 0.24, 0, { ry: s * 0.24 * ky }));
-    for (const [bx, by, br] of blobs) out.push(disk(bx, by, br * 0.92, 0));
+    for (const [bx, by, br] of blobs) out.push(oval(bx + br * 0.15, by - br * 0.2, br, -0.12, R));
+    out.push(oval(x, cy, s * 0.22, 0, R, { ry: s * 0.2 * ky }));
+    for (const [bx, by, br] of blobs) out.push(oval(bx, by, br * 0.92, 0, R));
     for (const [bx, by, br] of blobs.filter(b => b[0] <= x + s * 0.05 && b[1] >= cy - s * 0.02)) out.push(disk(bx - br * 0.18, by + br * 0.2, br * 0.55, 0.08));
     // leaf texture: a few small dark clumps low right and light ones up left, so the canopy is not one flat blob
-    for (let k = 0, m = 3 + Math.floor(R() * 3); k < m; k++) { const a = R() * Math.PI * 2, d = s * 0.18 * Math.sqrt(R()), lx = x + Math.cos(a) * d * 1.2, ly = cy + Math.sin(a) * d;
-      out.push(disk(lx, ly, s * (0.035 + R() * 0.03), lx > x || ly < cy ? -0.09 : 0.1)); }
+    for (let k = 0, m = 6 + Math.floor(R() * 5); k < m; k++) { const a = R() * Math.PI * 2, d = s * 0.2 * Math.sqrt(R()), lx = x + Math.cos(a) * d * 1.2, ly = cy + Math.sin(a) * d;
+      out.push(oval(lx, ly, s * (0.03 + R() * 0.03), lx > x || ly < cy ? -0.09 : 0.1, R)); }
     // fruit (Evgeni 2026-12-13: "i want some more details. fruit, birds, some signs"): a few small red / orange dots with a lit
     // spot, on some trees only, by hue shift on the layer's own channel
     if (o.fruit && R() < o.fruit) for (let k = 0, m = 3 + Math.floor(R() * 4); k < m; k++) { const a = R() * Math.PI * 2, d = s * 0.22 * Math.sqrt(R()),
@@ -124,8 +170,10 @@ const E = {
   },
   // a tall poplar / cypress: an upright ellipse
   poplar(x, y, s, R) {
-    return [...trunk(x, y, s * 0.06, s * 0.14, -0.15, R, { roots: false }), disk(x + s * 0.02, y + s * 0.5, s * 0.14, -0.08, { ry: s * 0.4 }),
-      disk(x, y + s * 0.52, s * 0.12, 0, { ry: s * 0.38 }), disk(x - s * 0.04, y + s * 0.6, s * 0.05, 0.08, { ry: s * 0.22 })];
+    const out = [...trunk(x, y, s * 0.06, s * 0.14, -0.15, R, { roots: false }), disk(x + s * 0.02, y + s * 0.5, s * 0.13, -0.1, { ry: s * 0.38 })];
+    for (let k = 0; k < 7; k++) { const f = k / 6, yy = y + s * (0.2 + f * 0.62), r = s * (0.11 - Math.abs(f - 0.4) * 0.07);
+      out.push(oval(x + (k % 2 ? 1 : -1) * s * 0.03, yy, r, k % 2 ? -0.04 : 0.03, R, { ry: r * 0.8 }), oval(x - s * 0.03, yy + r * 0.3, r * 0.4, 0.1, R)); }
+    return out;
   },
   // a dead tree (hell, winter): trunk and forked branches of thin turned bars
   dead(x, y, s, R) {
@@ -160,7 +208,7 @@ const E = {
   },
   // a building: body with a shaded right side, a roof by kind, a few lit windows (scene channel "lit")
   building(x, y, s, R, o = {}) {
-    const w = s * (0.35 + R() * 0.35), h = s * (0.6 + R() * 1.1), top = y + h, out = [rect(x, y + h / 2, w, h, 0), rect(x + w * 0.38, y + h / 2, w * 0.24, h, -0.08)];
+    const w = s * (0.35 + R() * 0.35), h = s * (0.6 + R() * 1.1), top = y + h, out = [...box3d(x, y, w, h, w * 0.22), rect(x, y + h / 2, w, h, 0), rect(x + w * 0.38, y + h / 2, w * 0.24, h, -0.08)];
     // each building stands apart from the ground and its neighbours (Evgeni 2026-12-13: "the connection with the ground is the
     // same color so it looks like 1 thing instead of buildings"): a lit edge up its left side, a dark plinth at its foot,
     // a ledge or two across the face, a door
@@ -179,7 +227,9 @@ const E = {
     if (o.windows !== false) {
       const cols = Math.max(1, Math.floor(w / (s * 0.12))), rows = Math.max(1, Math.floor(h / (s * 0.16))), share = o.winShare ?? 0.3;
       for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) if (R() < share)
-        out.push(rect(x - w / 2 + (i + 0.5) * w / cols, y + (j + 0.6) * h / rows, Math.min(w / cols * 0.5, s * 0.05), Math.min(h / rows * 0.45, s * 0.07), R() < 0.3 ? -0.2 : 0, { ch: "lit" }));
+      { const wx = x - w / 2 + (i + 0.5) * w / cols, wy = y + (j + 0.6) * h / rows, ww = Math.min(w / cols * 0.5, s * 0.05), wh = Math.min(h / rows * 0.45, s * 0.07);
+        out.push(rect(wx, wy, ww, wh, R() < 0.3 ? -0.2 : 0, { ch: "lit" }), rect(wx, wy - wh * 0.62, ww * 1.3, Math.max(2, wh * 0.14), 0.08));
+        if (ww > 7) out.push(rect(wx, wy, Math.max(1.5, ww * 0.1), wh, -0.1)); }
     }
     return out;
   },
@@ -236,12 +286,18 @@ const E = {
     const out = [disk(x + s * 0.16, y + 1, s * 0.22, -0.14, { ry: 4 })], n = 7, curve = (12 + R() * 16) * Math.PI / 180;
     let px = x, py = y, a = Math.PI / 2;
     for (let i = 0; i < n; i++) { const L = s * 0.13, w = s * (0.075 - i * 0.004), ex = px + Math.cos(a) * L, ey = py + Math.sin(a) * L;
-      out.push(rect((px + ex) / 2, (py + ey) / 2, L + 1, w, i % 2 ? -0.04 : 0, { rot: -a * 180 / Math.PI + 90 }));
-      out.push(rect((px + ex) / 2 - w * 0.3, (py + ey) / 2, L * 0.9, w * 0.22, 0.06, { rot: -a * 180 / Math.PI + 90 }));
+      out.push(rect((px + ex) / 2, (py + ey) / 2, w, L + 3, i % 2 ? -0.02 : 0, { rot: -a * 180 / Math.PI + 90 }));
+      out.push(rect((px + ex) / 2 - w * 0.25, (py + ey) / 2, w * 0.22, L * 0.9, 0.06, { rot: -a * 180 / Math.PI + 90 }));
       px = ex; py = ey; a -= curve / n; }
-    const leaf = (ang, L, t) => { const r = ang * Math.PI / 180, d1 = [Math.cos(r), Math.sin(r)], r2 = (ang + (ang > 90 ? 28 : -28)) * Math.PI / 180;
-      const m1 = [px + d1[0] * L * 0.3, py + d1[1] * L * 0.3], e1 = [px + d1[0] * L * 0.55, py + d1[1] * L * 0.55], m2 = [e1[0] + Math.cos(r2) * L * 0.25, e1[1] + Math.sin(r2) * L * 0.25];
-      return [disk(m1[0], m1[1], L * 0.3, t, { ry: L * 0.075, rot: -ang }), disk(m2[0], m2[1], L * 0.27, t - 0.03, { ry: L * 0.06, rot: -(ang + (ang > 90 ? 28 : -28)) })]; };
+    // a frond: a bending rib, leaflets along both sides getting shorter to the tip (not two big ovals)
+    const leaf = (ang, L, t) => { const o2 = [], bend = (ang > 90 ? 1 : -1) * 0.5, n2 = 9; let qx = px, qy = py, a2 = ang * Math.PI / 180;
+      for (let i = 0; i < n2; i++) { const seg = L / n2, ex = qx + Math.cos(a2) * seg, ey = qy + Math.sin(a2) * seg, deg = a2 * 180 / Math.PI;
+        o2.push(rect((qx + ex) / 2, (qy + ey) / 2, seg + 1, Math.max(2, s * 0.014), t - 0.06, { rot: -deg }));
+        const ll = L * 0.3 * (1 - i / n2 * 0.65);
+        for (const sd of [-1, 1]) { const la = a2 + sd * 0.9 - bend * 0.35, lx = (qx + ex) / 2 + Math.cos(la) * ll * 0.45, ly = (qy + ey) / 2 + Math.sin(la) * ll * 0.45;
+          o2.push(disk(lx, ly - ll * 0.08, ll * 0.52, t + (sd < 0 ? 0.04 : -0.03), { ry: Math.max(2, ll * 0.13), rot: -la * 180 / Math.PI })); }
+        qx = ex; qy = ey; a2 += bend * 0.12 * (ang > 90 ? 1 : -1) * -1 - 0.06 * Math.sign(Math.cos(a2)) * -1; }
+      return o2; };
     for (const [ang, t] of [[205, -0.1], [-25, -0.1], [160, 0.02], [20, -0.06], [130, 0.06], [55, -0.02], [92, 0.04]]) out.push(...leaf(ang + (R() - 0.5) * 14, s * (0.55 + R() * 0.2), t));
     for (let k = 0; k < 3; k++) out.push(disk(px + (k - 1) * s * 0.035, py - s * 0.03, s * 0.03, -0.2, { hue: -40 }));
     return out; },
@@ -264,15 +320,27 @@ const E = {
     return out; },
   // a cactus: v0 saguaro with arms, 1 barrel, 2 prickly pear, 3 a young saguaro
   cactus(x, y, s, R, o = {}) { const v = (o.v ?? 0) % 4, out = [], w = s * 0.13;
-    const stem = (cx, y0, h, ww) => [rect(cx, y0 + h / 2, ww, h, 0), disk(cx, y0 + h, ww / 2, 0), rect(cx - ww * 0.28, y0 + h * 0.52, ww * 0.2, h * 0.9, 0.08), rect(cx + ww * 0.25, y0 + h * 0.5, ww * 0.18, h * 0.92, -0.1)];
-    if (v === 1) { const r = s * 0.2; out.push(disk(x, y + r * 0.8, r, 0, { ry: r * 0.85 }), disk(x - r * 0.3, y + r, r * 0.4, 0.08, { ry: r * 0.5 }));
-      for (let k = -2; k <= 2; k++) out.push(rect(x + k * r * 0.35, y + r * 0.8, 2, r * 1.3 * (1 - Math.abs(k) * 0.18), -0.1));
-      out.push(disk(x, y + r * 1.62, r * 0.2, 0.1, { hue: 160 })); return out; }
-    if (v === 2) { for (const [dx, dy, r] of [[0, 0.22, 0.2], [-0.16, 0.48, 0.15], [0.14, 0.52, 0.14], [0.02, 0.72, 0.12]]) out.push(disk(x + dx * s, y + dy * s, r * s, dx < 0 ? 0.05 : -0.04, { ry: r * s * 0.75, rot: dx * 120 }), disk(x + dx * s + r * s * 0.6, y + dy * s + r * s * 0.6, 3, 0.1, { hue: 150 }));
+    // spines: tiny light ticks in pairs down each rib; flowers: a few small petals and a centre, by hue shift
+    const spines = (cx, y0, h, ww) => { for (let yy = y0 + h * 0.08; yy < y0 + h * 0.95; yy += Math.max(7, h * 0.09)) for (const dx of [-0.32, 0, 0.32]) if (R() < 0.7) out.push(rect(cx + dx * ww, yy + (R() - 0.5) * 3, Math.max(2, ww * 0.1), 2, 0.22)); };
+    const flower = (fx, fy, r) => { for (let k = 0; k < 5; k++) { const a = k * 72 * Math.PI / 180; out.push(disk(fx + Math.cos(a) * r * 0.55, fy + Math.sin(a) * r * 0.55, r * 0.5, 0.12, { ry: r * 0.3, rot: -k * 72, hue: 160 })); }
+      out.push(disk(fx, fy, r * 0.35, 0.3, { hue: -150 })); };
+    const stem = (cx, y0, h, ww) => { out.push(rect(cx, y0 + h / 2, ww, h, 0), disk(cx, y0 + h, ww / 2, 0, { ry: ww * 0.42 }));
+      for (const [dx, t] of [[-0.36, 0.1], [-0.12, 0.03], [0.12, -0.05], [0.36, -0.12]]) out.push(rect(cx + dx * ww, y0 + h * 0.5, ww * 0.16, h * 0.96, t));   // ribs, lit to shade
+      out.push(disk(cx - ww * 0.15, y0 + h - ww * 0.05, ww * 0.18, 0.12, { ry: ww * 0.12 })); spines(cx, y0, h, ww); };
+    if (v === 1) { const r = s * 0.2; out.push(disk(x, y + r * 0.8, r, -0.04, { ry: r * 0.85 }));                           // barrel: stretched ribs side by side
+      for (let k = -3; k <= 3; k++) out.push(disk(x + k * r * 0.27, y + r * 0.8, r * 0.17 * (1 - Math.abs(k) * 0.08), 0.1 - (k + 3) * 0.035, { ry: r * 0.8 * (1 - Math.abs(k) * 0.1) }));
+      for (let k = -3; k <= 3; k++) for (let j = 0; j < 4; j++) if (R() < 0.6) out.push(rect(x + k * r * 0.27, y + r * (0.3 + j * 0.3), 2, 2, 0.25));
+      flower(x - r * 0.15, y + r * 1.6, r * 0.22); if (R() < 0.6) flower(x + r * 0.3, y + r * 1.5, r * 0.16); return out; }
+    if (v === 2) { for (const [dx, dy, r] of [[0, 0.22, 0.2], [-0.16, 0.48, 0.15], [0.14, 0.52, 0.14], [0.02, 0.72, 0.12], [-0.26, 0.68, 0.09]]) {   // prickly pear pads: stretched, a rim, dotted
+        const px = x + dx * s, py = y + dy * s, rr = r * s, rot = dx * 120 + (R() - 0.5) * 20;
+        out.push(disk(px + rr * 0.08, py - rr * 0.06, rr, -0.1, { ry: rr * 0.72, rot }), disk(px, py, rr * 0.9, dx < 0 ? 0.05 : -0.03, { ry: rr * 0.64, rot }), disk(px - rr * 0.25, py + rr * 0.2, rr * 0.35, 0.12, { ry: rr * 0.18, rot }));
+        for (let k = 0; k < 6; k++) { const a = R() * Math.PI * 2, d = Math.sqrt(R()) * 0.6; out.push(rect(px + Math.cos(a) * rr * d, py + Math.sin(a) * rr * d * 0.6, 2.5, 2.5, 0.24)); }
+        if (R() < 0.35) flower(px + rr * 0.5, py + rr * 0.55, rr * 0.22); }
       return out; }
-    const H = s * (v === 3 ? 0.5 : 0.85); out.push(...stem(x, y, H, w));
+    const H = s * (v === 3 ? 0.5 : 0.85); stem(x, y, H, w);
     if (v === 0) for (const d of [-1, 1]) if (R() < 0.85) { const ay = y + H * (0.35 + R() * 0.25), ah = H * (0.25 + R() * 0.2), ax = x + d * w * 1.25;
-      out.push(rect(x + d * w * 0.7, ay, w * 1.1, w * 0.7, 0), ...stem(ax, ay - w * 0.3, ah, w * 0.8)); }
+      out.push(rect(x + d * w * 0.7, ay, w * 1.1, w * 0.7, 0), disk(x + d * w * 1.25, ay, w * 0.4, 0, { ry: w * 0.35 })); stem(ax, ay - w * 0.3, ah, w * 0.8); }
+    if (R() < 0.5) flower(x, y + H + w * 0.35, w * 0.3);
     return out; },
   // tall kelp: a swaying stalk of short segments, leaves alternating sides, a holdfast
   kelp(x, y, s, R) { const out = [disk(x, y + 3, s * 0.06, -0.1, { ry: s * 0.03 })]; let px = x, py = y, a = 90 + (R() - 0.5) * 10;
@@ -316,6 +384,10 @@ const E = {
     // the rock the prisms grow from: drawn last so it hides their feet; rock grey-violet, not the crystal hue
     out.push(disk(x, y + rb * 0.35, s * 0.34, 0, { ry: rb, hue: 60, sat: -0.75 }), disk(x - s * 0.16, y + rb * 0.25, s * 0.18, -0.08, { ry: rb * 0.8, hue: 60, sat: -0.75 }),
       disk(x + s * 0.18, y + rb * 0.2, s * 0.16, -0.14, { ry: rb * 0.7, hue: 60, sat: -0.75 }), rect(x - s * 0.08, y + rb * 1.05, s * 0.3, 3, 0.1, { hue: 60, sat: -0.75 }));
+    // small shards round the mound and a few pebbles, so the cluster is not alone on the floor (Evgeni 12-14: "still a bit empty")
+    for (const sd of [-1, 1]) for (let k = 0; k < 2; k++) { const sx = x + sd * s * (0.38 + k * 0.16 + R() * 0.06), sh = s * (0.1 + R() * 0.1), sw = s * 0.045;
+      out.push(...xform([rect(sx, y + sh / 2, sw, sh, 0), rect(sx + sw * 0.25, y + sh / 2, sw / 2, sh, -0.14), rt(sx - sw / 2, y + sh, sw / 2, sw * 0.8, "br", 0.18), rt(sx, y + sh, sw / 2, sw * 0.8, "bl", -0.1)], sx, y, { lean: sd * (10 + R() * 20) })); }
+    for (let k = 0; k < 5; k++) { const r = s * (0.02 + R() * 0.025); out.push(oval(x + (R() - 0.5) * s * 1.1, y + r * 0.4, r, -0.05, R, { hue: 60, sat: -0.75 })); }
     return out; },
   // a stalagmite rising (stalactites hang from ROWS.ceiling)
   stalagmite(x, y, s, R) { const w = s * (0.22 + R() * 0.12); return [...peak(x, y, w, s * (0.6 + R() * 0.4), 0.06, -0.1), disk(x, y + 4, w * 0.7, -0.05, { ry: 6 })]; },
@@ -343,9 +415,14 @@ const E = {
     out.push(rect(x - b * 0.4, y + s * 0.05, s * 0.05, s * 0.1, 0, { ch: "lit" }));
     return out; },
   // a factory hall: a sawtooth roof, warm windows, a smokestack with bands and still smoke puffs drifting off the light
-  factory(x, y, s, R) { const w = s * (0.8 + R() * 0.5), h = s * (0.35 + R() * 0.3), out = [rect(x, y + h / 2, w, h, 0), rect(x + w * 0.4, y + h / 2, w * 0.2, h, -0.1), rect(x - w * 0.48, y + h / 2, 3, h, 0.06)];
+  factory(x, y, s, R) { const w = s * (0.8 + R() * 0.5), h = s * (0.35 + R() * 0.3), out = [...box3d(x, y, w, h, s * 0.12), rect(x, y + h / 2, w, h, 0), rect(x + w * 0.4, y + h / 2, w * 0.2, h, -0.1), rect(x - w * 0.48, y + h / 2, 3, h, 0.06)];
     for (let k = 0, n = Math.max(2, Math.round(w / (s * 0.22))); k < n; k++) out.push(rt(x - w / 2 + k * w / n, y + h, w / n, s * 0.14, "br", k % 2 ? -0.02 : 0.04), rect(x - w / 2 + (k + 0.95) * w / n, y + h + s * 0.06, 3, s * 0.12, 0, { ch: "lit" }));
-    for (let i = 0; i < 6; i++) if (R() < 0.7) out.push(rect(x - w * 0.42 + i * w * 0.16, y + h * 0.55, w * 0.1, h * 0.28, R() < 0.25 ? -0.25 : 0, { ch: "lit" }));
+    for (let k = 1; k < 8; k++) out.push(rect(x - w / 2 + k * w / 8, y + h / 2, 1.5, h * 0.96, -0.05));                       // wall panels
+    out.push(rect(x, y + h * 0.18, w, 2.5, 0.05), rect(x, y + h * 0.88, w, 2.5, -0.06));
+    for (let i = 0; i < 6; i++) if (R() < 0.7) { const wx = x - w * 0.42 + i * w * 0.16, ww = w * 0.1, wh = h * 0.28;
+      out.push(rect(wx, y + h * 0.55, ww, wh, R() < 0.25 ? -0.25 : 0, { ch: "lit" }));
+      for (let m = 1; m < 3; m++) out.push(rect(wx - ww / 2 + m * ww / 3, y + h * 0.55, 1.5, wh, -0.12)); out.push(rect(wx, y + h * 0.55, ww, 1.5, -0.12)); }
+    if (R() < 0.6) { const dx = x + (R() - 0.5) * w * 0.5; out.push(rect(dx, y + h * 0.17, w * 0.12, h * 0.34, -0.12)); for (let m = 1; m < 5; m++) out.push(rect(dx, y + m * h * 0.068, w * 0.12, 1.5, 0.04)); }   // a roll-up door
     if (R() < 0.75) { const sx = x + (R() - 0.5) * w * 0.6, sh = s * (0.7 + R() * 0.6);
       out.push(poly([[sx - s * 0.06, y + h], [sx + s * 0.06, y + h], [sx + s * 0.045, y + h + sh], [sx - s * 0.045, y + h + sh]], 0), rect(sx + s * 0.02, y + h + sh / 2, s * 0.03, sh, -0.1));
       for (let k = 1; k < 3; k++) out.push(rect(sx, y + h + sh * k / 3, s * 0.11, 4, -0.15, { hue: -150 }));
@@ -508,7 +585,7 @@ const ROWS = {
       if (open(x, o.open ?? 0.15)) { x += s * 0.5; continue; }
       const before = out.length;
       out.push(...el("building", x, base, s, R, o));
-      const b = out[before]; x += b.w * (1.02 + R() * 0.3) + s * (R() < 0.35 ? 0.12 + R() * 0.25 : 0.05);   // gaps between some
+      const b = out.slice(before).find(p => p.k === "rect"); x += b.w * (1.02 + R() * 0.3) + s * (R() < 0.35 ? 0.12 + R() * 0.25 : 0.05);   // gaps between some
     }
     return out;
   },
@@ -959,7 +1036,7 @@ function scene(name, x0, x1, o = {}) {
   return { objects, channels, sky: S.pal.top, horizon: S.pal.hor, groups, count, note: S.note };
 }
 
-module.exports = { E, ROWS, SCENES, scene, toObjects, layerColour, rng, el, xform, light: () => LIGHT };
+module.exports = { texture, BIG_SHARE, DETAIL, areaOf, inside, E, ROWS, SCENES, scene, toObjects, layerColour, rng, el, xform, light: () => LIGHT };
 
 if (require.main === module) {
   const a = process.argv.slice(2);

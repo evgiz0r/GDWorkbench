@@ -1107,6 +1107,12 @@ buildings"; "maybe empty a bit more in some than others, we could increase the 3
 - **Detail inside shapes, not more shapes**: leaf clumps in canopies, a shaded bough under pine tiers, foothills in ridges, roof tanks,
   doors. Budget stays per scene (forest ~2350 over 60 blocks, biggest group < 1000).
 
+### Detail round (2026-12-14, Evgeni: "crude details ... reusing plain circles too much ... cant have just 1 big circle ... missing some 3d on the flat buildings")
+- Rule in code: bgart `el()` runs `texture()`: any body piece over BIG_SHARE (0.3) of its element's area gets DETAIL (5) marks per 10k units inside it (crack / band / plank / rivet / speck / leaf / puff by kind, lit left, dark right). `bgjudge.js --blobs` flags any kind that misses it (BLOB); tests fail on one.
+- Shapes: `oval()` (stretched, turned disks) for tree clumps; poplar tufts; palm = a solid curved trunk + fronds of leaflets on a bending rib; cactus ribs, spines, flowers; barrel / prickly pear pads.
+- 3D: `box3d()` (side + top faces) on city buildings and factory halls; halls get panel lines, mullions, a roll-up door. Crystals get side shards and pebbles.
+- Render: /mnt/project-files/deco/bgart/sheet_v7_detail.jpg. Not run in GD yet.
+
 ## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
 
 GEN.smoothswing (tools/smoothfly.js, knowledge/section_types.md "Smooth swing") builds its walls from 45-degree AND 2:1 slopes
