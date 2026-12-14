@@ -1,4 +1,4 @@
-// node tools/wip.js put <level.gdlvl> --session <name> [--note "what changed"] [--no-solve] [--plan <plan.json>] [--wait]
+// node tools/wip.js put <level.gdlvl> --session <name> [--note "what changed"] [--no-solve] [--no-shots] [--plan <plan.json>] [--wait]
 //   Never waits on a solve (2026-11-26: a put of an autobeat level with no saved route solved it inline for 26 min, and the
 //   build stayed off the viewer): the level is written AT ONCE with the best route at hand --
 //     --plan <plan.json>: the level's own planned presses ({ok, events, dieX?, why?}: a layout's plan, e.g. the whiteboard's
@@ -214,8 +214,22 @@ function phoneRow(session, base, L, version, note, solution, made) {
     if (solution && !solution.windows && c && c.windows && JSON.stringify(c.events) === JSON.stringify(solution.events)) solution = Object.assign({}, solution, { windows: c.windows, win: c.win }); } catch (e) {}
   const row = { name: L.name, session, file: "local/wip/" + session + "/" + base, level: L.levelStr, song: songOf(L.rec, L.level.header),
     version, note, updated: made || new Date().toISOString(), made: made || undefined, solution };   // the version's time, not the row's
-  try { const f = require("./workbench.js").putRow(row, base, session); if (f) console.log(`workbench: ${f} (the viewer lists it within a minute: link:workbench)`); }
+  let f = null;
+  try { f = require("./workbench.js").putRow(row, base, session); if (f) console.log(`workbench: ${f} (the viewer lists it within a minute: link:workbench)`); }
   catch (e) { console.log("workbench: not written: " + e.message); }
+  if (f) shotsOf(f);
+}
+// Evgeni 2026-12-14: "take like 1-2 screenshots before posting a level in the viewer especially in more complex parts".
+// Every version gets a frame sheet drawn by the viewer's own code (tools/wbshots.js: start, mode changes, zooms / cameras,
+// the death spot, the end) beside its row as <stamp>__<session>.png. LOOK at it before telling him the level is up.
+function shotsOf(rowFile) {
+  if (process.argv.includes("--no-shots") || process.env.GDLM_WBSHOTS === "0") return;
+  const out = rowFile.replace(/\.json\.gz$/, ".png");
+  const r = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "wbshots.js"), rowFile, "--out", out],
+    { encoding: "utf8", timeout: 90000, windowsHide: true });
+  const txt = ((r.stdout || "") + (r.stderr || "")).trim();
+  if (txt) console.log(txt.split("\n").filter(l => /^wbshots/.test(l)).join("\n") || txt.slice(-400));
+  else if (r.error) console.log("wbshots: not run: " + r.error.message);
 }
 const liveRow = () => {}, liveDir = () => "";   // the retired phone viewer's folder (kept as names for old callers)
 module.exports = { list, WIP, phoneRow, liveRow, liveDir, archive, superseded, levelKey };

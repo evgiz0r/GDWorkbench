@@ -23,6 +23,13 @@ the artifact `files` capability. A level reaches it without any republish:
 
 A PC session has no `/mnt/project-files`, so its put writes no workbench version (DIR is empty there): a cloud thread puts it.
 
+## Look before you post
+
+Every `wip.js put` also draws `<stamp>__<session>.png` beside the version: `tools/wbshots.js` renders it with the page's own
+code (lib/scene.js at game zoom x GD's zoom) at the start, each mode change, zoom / static-camera triggers, the death spot
+and the end, and prints `!! DEATH` / `!! OFFVIEW`. The page ignores the png. The thread Reads the sheet and fixes what looks
+broken before telling Evgeni (his rule 2026-12-14). `--no-shots` / `GDLM_WBSHOTS=0` = off; `--at t1,t2` for chosen moments.
+
 ## Songs
 
 `/mnt/project-files/workbench/songs/<id>.mp3`, copied from the PC (GD's `AppData/Local/GeometryDash/<id>.mp3`, or the PC
