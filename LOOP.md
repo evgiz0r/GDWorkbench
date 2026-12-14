@@ -151,7 +151,8 @@ GD yet (LABS.md row).
   its bottom is 3+ blocks over the ground (or hide the ground lower); the sim cut wants lowering to match. Game vs sim along
   the way: within 1.3-10.6 units; turn 1 vy equal (-0.216), turn 2 game 0.648 vs sim 0.216 (+2 gravity ticks; the inside lab
   added 0.216 once a lap). Frame: local/shots/looplab/out2_t1200.png. Summaries knowledge/labs/gdlm_outloop_lab_*.json.
-- **v3** (island 5 blocks higher): **CLEARED, 3 laps** (attempt 1; GD's level complete at tick 5567). GD froze the cube for the
+
+- **v3** (island 5 blocks higher): **CLEARED, 3 laps** (attempt 1; GD's level complete at tick 5567). GD froze the cube for the
   end at tick 5325 (22.19 s), x 1433.1 on the exit bridge -- 367 units before the 3600 (x 1800); the sim reaches 1742 at that
   tick. So GD's 3600 fires early every time: v1 395 units, this run 367, the inside lab 335 (x 1045 vs 1380) -- not measured
   why yet; place it ~400+ units past where the level should end, or test it in a lab. Game vs sim along the way: within 1.8-5.4
@@ -211,3 +212,19 @@ a 2900 queue.
 - Outside lab v2: run it in GD again (the same probe command on `gdlm_outloop_lab`); the 3600-early rule measured; orbs / saws in the air at the corners; a
   `loop` section type for typebuild (the lap gimmick above).
 - Next: the sketch's spiral as gameplay (a smaller ring inside), other modes round the ring (ball flips, ship).
+
+
+## Hazards at every angle (outside v4, 2026-12-15)
+
+Evgeni 12-15: "can we make the radial play bit cleaner. put some hazards/blocks in many angles along the play so we know it looks
+fine". The angle sweep (`node tools/outlooplab.js --check --laps 1 --faces f --plan '[[u]]'`, one spike on one face, u along the
+face from its middle, the 2:1 slopes at |u| 2..6, the 45 notch past 6):
+- u -4 .. -1.5 and 1 .. 4.5: a spike holds on every face (one tap each).
+- u -6 .. -4.5: the cube lands there after the turn: dies on 3 of 4 faces.
+- u -1 .. 0.5: dies on the right side only (the cube lands later there); the other faces take it.
+- u 5+: the tap to clear it lands the cube's turn on a surface.
+- the notch (45 deg): a saw sticking out up to 0.55 block is passed in the air during the turn, no tap (0.6 kills).
+v4 default plan: a small saw (1707) in every notch (0.35 out), a spike before each corner, lap 2 + a saw on the slope after the
+landing, lap 3 a double spike before the corner: hazards every ~30 deg round the ring by lap 3; 20 taps, the tightest window
+39 ticks (162 ms, the saw right after a landing). Items: number = spike, `s<u>@h` saw, `n@h` notch saw, `o<u>@h` orb.
+Risk in GD: the notch saw and the post-landing saw sit where GD's turn vy differs from the sim (GD run 3: 1-8 gravity ticks).
