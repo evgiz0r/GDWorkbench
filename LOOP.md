@@ -235,3 +235,11 @@ v4 default plan: a small saw (1707) in every notch (0.35 out), a spike before ea
 landing, lap 3 a double spike before the corner: hazards every ~30 deg round the ring by lap 3; 20 taps, the tightest window
 39 ticks (162 ms, the saw right after a landing). Items: number = spike, `s<u>@h` saw, `n@h` notch saw, `o<u>@h` orb.
 Risk in GD: the notch saw and the post-landing saw sit where GD's turn vy differs from the sim (GD run 3: 1-8 gravity ticks).
+
+### v5 (2026-12-15): no corner saws
+GD run 4 died on the bottom-left notch saw (GD passes 4-5 units closer; its turns fire 1-3 ticks earlier than the sim's), and
+Evgeni: "the jumps over saws look wierd there is no jump animation" (the notch saws were glided over, no tap). GD's logs
+(knowledge/labs/turn_vy_gd.md) show a 2900 SETS vy (583 x travel speed), whatever it was: no jump carries across a corner, and
+`tools/outlooplab.js` with a spike at the slope's end plus a notch saw has no single tap that clears both (swept every tick,
+turn 0-1.4, 583 +-0.8). Corner hops from 583 alone stay under 0.6 block. So v5 keeps hazards on the faces only (u -4 .. -1.5 and
+1 .. 4.5), each a real tap jump. Open ideas: a camera that turns with the cube (the island spins under it), corners as ramps.
