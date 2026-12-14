@@ -26,6 +26,8 @@
 const fs = require("fs"), path = require("path");
 const { GD, writeGdlvl } = require("./io.js"), { build } = require("./make.js");
 const G = require("./grounded.js"), ZC = require("./zoomcentre.js");
+const PK = require("./prisonkit.js"), { CH, stoneDress, prisonWall, liveFence, hatch, inmate } = PK;
+const guardFig = (x, y, G0 = GO.guard, GS = GO.gsign, layer, sign) => PK.guardFig(x, y, G0, GS, layer, sign);
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
 const OUT = path.join(__dirname, "..", arg("out", "levels/lab/gdlm_119_prison_lab.gdlvl"));
 const NAME = "GDLM 119 prison lab", SEED = +arg("seed", 3), HOPS = 5, NFLY = +arg("nfly", 12);
@@ -52,7 +54,6 @@ const SLACK = 10;                       // ticks a maze press may move either wa
 const FADE = 0.45, FLASH = 0.08;        // s: the danger fades, the mark flashes, then the danger loses its hitbox
 const ROLL_X = 300;                     // GDLM 104 v1: a roll at x 21 did nothing on attempt 1
 const START = 13;                       // the ramp up to a maze's start ledge (top at row START)
-const CH = { guide: 60, stripe: 61, bar: 62, wall: 63, skin: 64, rim: 65, plat: 66, cloud: 67, glass: 69, inmate: 68, guard: 70, badge: 71, live: 72, door: 73, stone: 74, side: 75, top: 76, brick: 77, mortar: 78, lamp: 79, glow: 80, iron: 81 };
 // group ids (all < 10000): per section room (one per variant), pick (chain targets), link (chain links), and its pieces
 const GR = { guide: 2090, sign: 2091, cube: 2080, cubeC: 2081, ufo: 2082, ship: 2083, shipC: 2084, s: [
   { room: 2400, pick: 2440, link: 2470, cell: 2500, ovl: 2550 },
@@ -64,27 +65,35 @@ const cl = s => { const c = { ...s }; for (const k in c) if (c[k] && typeof c[k]
 const tickOfX = (p, x) => { const i = p.findIndex(s => s.x >= x); if (i >= 0) return i; const e = p.length - 1; return Math.round(e + (x - p[e].x) / U * TPS); };
 const tapsAt = ticks => ticks.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 3, type: "release" }]);
 
-// ---- a maze (sections 1 and 4): a ramp to a ledge at row START, then the lattice (his sketch 1)
-// LANES rows, a platform per lane every STEP columns. At a platform's end the path JUMPS (a press 24 units before the edge:
-// the next platform of the same lane) or FALLS (no press: it walks off onto the next platform one lane down). The fall and
-// the jump come down on the same columns, so the choice is made at the same spot, by what lights up ahead.
-const LANES = [13, 8, 3], W = 3, GAP = 3, STEP = W + GAP, LEDGE_W = 7;
-function maze(c0, flat = 0) {           // c0 = the ramp's first column; flat = the floor it starts on (rows), 0 = the ground
-  const x0c = c0 + START + LEDGE_W, ramp = [];
-  for (let k = 0; k < START; k++) { if (k < flat) { ramp.push(o(1, 30 * (c0 + k) + 15, 30 * (flat - 1) + 15)); continue; }
+// ---- the last maze (his sketch 1; Evgeni 2026-12-14: "there needs to be an option to jump either up or down, like i drew"):
+// a ramp to a ledge on the middle lane, then shelves in LANES rows (4 apart: room to jump under the shelf above), one per lane every STEP columns. At a shelf's end
+// the path goes UP (a jump 24 units before the edge, then a press on the yellow orb in the gap: the next shelf one lane up),
+// STAYS (the jump alone: the same lane) or goes DOWN (no press: it walks off onto the next shelf one lane down). Every gap
+// below the top lane has its orb, so all three are there at every shelf; which shelves are safe is the roll.
+const LANES = [14, 10, 6], W = 3, GAP = 3, STEP = W + GAP, LEDGE_W = 7, ORB_DX = 45, ORB_DY = 75, MAZE_NV = 16;
+function maze(c0, flat = 0, seed = 7) {  // c0 = the ramp's first column; flat = the floor it starts on (rows), 0 = the ground
+  const start = LANES[1], x0c = c0 + start + LEDGE_W, ramp = [];
+  for (let k = 0; k < start; k++) { if (k < flat) { ramp.push(o(1, 30 * (c0 + k) + 15, 30 * (flat - 1) + 15)); continue; }
     for (let r = 0; r < k; r++) ramp.push(o(1, 30 * (c0 + k) + 15, 30 * r + 15)); ramp.push(o(1338, 30 * (c0 + k) + 15, 30 * k + 15)); }
-  for (let c = c0 + START; c < x0c; c++) for (let r = 0; r < START; r++) ramp.push(o(1, 30 * c + 15, 30 * r + 15));
+  for (let c = c0 + start; c < x0c; c++) for (let r = 0; r < start; r++) ramp.push(o(1, 30 * c + 15, 30 * r + 15));
   const P = []; for (let i = 0; i < HOPS; i++) for (let l = 0; l < LANES.length; l++) P.push({ c0: x0c + GAP + i * STEP, w: W, row: LANES[l], lane: l, i });
-  const V = [];
-  const rec = acts => { if (acts.length === HOPS) { V.push(acts); return; } const d = acts.filter(a => a).length;
-    rec(acts.concat(false)); if (d < LANES.length - 1) rec(acts.concat(true)); };
-  rec([]);
-  const vs = V.map(acts => { let lane = 0; const ps = [], xs = [];
-    for (let h = 0; h < HOPS; h++) { const edge = h === 0 ? 30 * x0c : 30 * (ps[h - 1].c0 + W);
-      if (!acts[h]) xs.push(edge - 24); else lane++;
-      ps.push(P.find(q => q.lane === lane && q.i === h)); }
-    return { acts, xs, ps, ev: tapsAt(xs.map(x => Math.round(x / U * TPS))) }; });   // x -> tick is fixed at 1x, on every route
-  return { kind: "maze", c0, x0c, ramp, P, vs, x1: 30 * (x0c + GAP + HOPS * STEP) };
+  const edgeOf = h => h === 0 ? 30 * x0c : 30 * (x0c + GAP + (h - 1) * STEP + W);
+  const orbs = []; for (let h = 0; h < HOPS; h++) for (let l = 1; l < LANES.length; l++) orbs.push({ x: edgeOf(h) + ORB_DX, y: 30 * LANES[l] + ORB_DY, h, l });
+    // paths: a lane change of -1 (up), 0 or +1 (down) a hop; each path goes up at least once and down at least once
+  const R = rng(seed), seen = new Set(), V = [];
+  for (let n = 0; V.length < MAZE_NV && n < 20000; n++) {
+    let lane = 1; const mv = [];
+    for (let h = 0; h < HOPS; h++) { const opts = [-1, 0, 1].filter(d => lane + d >= 0 && lane + d < LANES.length); const d = opts[Math.floor(R() * opts.length)]; mv.push(d); lane += d; }
+    const key = mv.join(","); if (seen.has(key) || !mv.includes(-1) || !mv.includes(1)) continue; seen.add(key); V.push(mv);
+  }
+  const tk = x => Math.round(x / U * TPS);   // x -> tick is fixed at 1x, on every route
+  const vs = V.map(acts => { let lane = 1; const ps = [], ev = [];
+    for (let h = 0; h < HOPS; h++) { const e = edgeOf(h), d = acts[h];
+      if (d <= 0) ev.push(...tapsAt([tk(e - 24)]));
+      if (d < 0) ev.push(...tapsAt([tk(e + ORB_DX - 6)]));
+      lane += d; ps.push(P.find(q => q.lane === lane && q.i === h)); }
+    return { acts, ps, ev }; });
+  return { kind: "maze", c0, x0c, start, ramp, P, orbs, vs, x1: 30 * (x0c + GAP + HOPS * STEP) };
 }
 const platBlocks = p => Array.from({ length: p.w }, (_, i) => o(1, 30 * (p.c0 + i) + 15, 30 * p.row - 15));
 const platSpikes = p => Array.from({ length: p.w }, (_, i) => o(8, 30 * (p.c0 + i) + 15, 30 * p.row + 15));
@@ -213,20 +222,8 @@ function portals(S) {
 // cell block's floor (row FLOOR); a gate in its roof slides open as he gets to the red pad; past its wall the floor holds the
 // barred roofs of the cells below (live bars: a jump over each), cells hang from the roof above; the guard stands on our
 // cell's roof and runs after us a little slower than we go. Fixed: one route, no roll.
-const FLOOR = 5, OWN = 34, ROOFS = 3, ROOF_W = 3, ROOF_GAP = 5, HOLE = 3;
+const FLOOR = 5, CEIL = 9, OWN = 34, ROOFS = 3, ROOF_W = 3, ROOF_GAP = 5, HOLE = 3;
 const GO = { gate: 3200, guard: 3201, gsign: 3202, inmate: 3210 };
-function inmate(x, y, g, gaze) {       // a prisoner cube in his cell: grey-purple jumpsuit, stripes, eyes looking at us
-  const p = (id, dx, dy, sc, ch, z, extra) => inG(o(id, x + dx, y + dy, Object.assign({ 21: ch, 24: -1, 25: z, 32: sc }, extra || {})), g);
-  return [p(211, 0, 0, 1, CH.inmate, 4), p(211, 0, 0, 1, CH.stripe, 3, { 128: 1.08, 129: 1.08 }), p(211, 0, 7, 1, CH.stripe, 5, { 128: 1, 129: 0.1 }),
-    p(211, 0, -7, 1, CH.stripe, 5, { 128: 1, 129: 0.1 }), p(211, -6 + gaze, 3, 0.16, 1010, 6), p(211, 6 + gaze, 3, 0.16, 1010, 6)];
-}
-function guardFig(x, y, G0 = GO.guard, GS = GO.gsign, layer = 9, sign = true) {   // a cube in a navy uniform, cap, badge, "STOP!" over him
-  const p = (id, dx, dy, sc, ch, z, extra, g) => inG(o(id, x + dx, y + dy, Object.assign({ 21: ch, 24: layer, 25: z, 32: sc }, extra || {})), g || G0);
-  return [p(211, 0, 0, 1, CH.guard, 20), p(211, 0, 0, 1, CH.stripe, 19, { 128: 1.08, 129: 1.08 }),
-    p(211, 0, 17, 1, CH.stripe, 21, { 128: 1.15, 129: 0.25 }), p(211, -4, 13, 1, CH.stripe, 21, { 128: 1.4, 129: 0.1 }),   // the cap and its peak
-    p(211, -6, 4, 0.16, 1010, 22), p(211, 4, 4, 0.16, 1010, 22), p(211, -1, -3, 1, 1010, 22, { 128: 0.35, 129: 0.06 }), p(211, 7, -6, 0.16, CH.badge, 22),
-    sign ? p(914, 0, 52, 0.5, CH.badge, 30, { 31: txt("STOP!") }, GS) : null].filter(q => q);
-}
 // ---- the guards chase us, more of them each part (Evgeni 2026-12-14: "i want the guards chasing us, and growing in numbers
 // as we go, but also not too akward through stuff. it should be somewhat 2d realistic"): each wave runs on the floor a bit
 // slower than we go (RUN), hops the live bars on the floor, goes behind the walls (a layer back, the walls in front), and
@@ -273,9 +270,13 @@ function opening() {
     if (cc >= hole && cc < hole + HOLE) continue;
     const isRoof = roofs.some(r => cc >= r && cc < r + ROOF_W);
     if (!isRoof) { blk(cc, FLOOR - 1); continue; }
-    solids.push(chan(o(1, 30 * cc + 15, 30 * (FLOOR - 1) + 15, { 24: 9, 25: 1 }), CH.bar));
-    solids.push(chan(o(39, 30 * cc + 15, 30 * FLOOR + 4), CH.live));                     // the live bars on top
+    // the cell's barred hatch, flush with the floor (Evgeni 2026-12-14: "the spikes on the cells are out of the ground it looks
+    // bad", "the initial spikes to look like the cells doors"): an iron grate, its bars and a live red rail at the floor line;
+    // the hitbox a hidden small spike on it
+    for (const q of hatch(30 * cc + 15, 30 * FLOOR)) (q.id === 1 || q.id === 39 ? solids : deco).push(q);
   }
+  // a corridor in the middle (Evgeni 2026-12-14): a ceiling over the roofs, the hanging cells sit on it
+  for (let cc = wallC + 1; cc <= cEnd; cc++) blk(cc, CEIL);
   // the presses: one jump over each roof, from 24 units before it (as the mazes)
   const xs = roofs.map(r => 30 * r - 24), ev = tapsAt(xs.map(x => Math.round(x / U * TPS)));
   // looks: our cell (a dark inside, bars on the wall behind, a bunk), the gate, the cells below and above with their prisoners
@@ -296,7 +297,7 @@ function opening() {
   });
   const ups = [P + 2, roofs[0] + 5, roofs[1] + 5, roofs[2] + 6];
   ups.forEach((uc, i) => {
-    const x0 = 30 * uc, x1 = x0 + 30 * (i ? 4 : 5), yb = 30 * 9, yt = 30 * 13;
+    const x0 = 30 * uc, x1 = x0 + 30 * (i ? 4 : 5), yb = 30 * (CEIL + 1), yt = 30 * (CEIL + 5);
     deco.push(o(211, (x0 + x1) / 2, (yb + yt) / 2, { 21: CH.glass, 24: -3, 25: -8, 128: (x1 - x0) / 30, 129: (yt - yb) / 30 }));
     for (const xw of [x0, x1]) deco.push(o(211, xw, (yb + yt) / 2, { 21: CH.wall, 24: -1, 25: 1, 128: 0.4, 129: (yt - yb) / 30 }));
     deco.push(o(211, (x0 + x1) / 2, yt, { 21: CH.wall, 24: -1, 25: 1, 128: (x1 - x0) / 30 + 0.4, 129: 0.4 }));
@@ -353,55 +354,6 @@ function hall(c0) {
 }
 
 
-// ---- prison deco (Evgeni 2026-12-14: "i want prison kinda of deco, nothing from the original deco. soft 3d somehow. full
-// prison style. 3d deco on structures. nothing random or generated, all planned here"; "somewhat 2d realistic, with slight 3d
-// deco"). Every structure is concrete: each block a stone face, a darker side pushed back up-right behind it (the soft 3D)
-// and a lit top edge where nothing stands on it. Behind the play a brick wall with mortar, concrete pillars, barred windows
-// high up with pale light coming in, and caged lamps on cords. All placed by rule from the level's own blocks, no rolls.
-const DEPTH = 7;                         // units the extrusion shows up-right
-function stoneDress(objs) {
-  const cell = new Set(), key = (c, r) => c + ":" + r, out = [];
-  const isStone = q => q.id === 1 && !q.props[57] && q.props[21] !== String(CH.bar) && q.y < 2000;
-  for (const q of objs) if (isStone(q)) cell.add(key(Math.floor(q.x / 30), Math.floor(q.y / 30)));
-  for (const q of objs) if (isStone(q)) {
-    const c = Math.floor(q.x / 30), r = Math.floor(q.y / 30);
-    q.props[21] = String(CH.stone); q.props[24] = "5"; q.props[25] = "0";
-    const up = cell.has(key(c, r + 1)), right = cell.has(key(c + 1, r)), ur = cell.has(key(c + 1, r + 1));
-    out.push(o(211, q.x, q.y, { 21: CH.stone, 24: 5, 25: 1, 128: 0.94, 129: 0.94 }));                       // the concrete face (GD's block keeps a dark joint round it)
-    if (!cell.has(key(c, r - 1))) out.push(o(211, q.x, q.y - 13, { 21: CH.side, 24: 5, 25: 2, 128: 1, 129: 0.13 }));   // shade under it
-    if (!up || !right || !ur) out.push(o(211, q.x + DEPTH, q.y + DEPTH, { 21: CH.side, 24: 3, 25: -2 }));   // the side, behind
-    if (!up) out.push(o(211, q.x, q.y + 13, { 21: CH.top, 24: 5, 25: 3, 128: 1, 129: 0.13 }));            // the lit top edge
-    if (!up && (c * 7 + r * 3) % 5 === 0) out.push(o(211, q.x - 6, q.y + 2, { 21: CH.mortar, 24: 5, 25: 3, 128: 0.35, 129: 0.06 }));   // a crack, by rule
-  }
-  return out;
-}
-function prisonWall(x0, x1, top) {       // the cell block's back wall, its pillars, windows and lamps
-  const out = [], BH = 30, BW = 60;
-  for (let x = x0; x < x1; x += 600) out.push(o(211, x + 300, top / 2, { 21: CH.brick, 24: -5, 25: -20, 128: 20, 129: top / 30 }));   // in pieces: one huge square is culled by its centre
-  for (let y = BH; y < top; y += BH) for (let x = x0; x < x1; x += 600)
-    out.push(o(211, x + 300, y, { 21: CH.mortar, 24: -5, 25: -19, 128: 20, 129: 0.1 }));
-  for (let y = 0, row = 0; y < top; y += BH, row++) for (let x = x0 + (row % 2 ? BW / 2 : 0); x < x1; x += BW)
-    out.push(o(211, x, y + BH / 2, { 21: CH.mortar, 24: -5, 25: -19, 128: 0.1, 129: 1 }));
-  for (let x = x0 + 300; x < x1; x += 720) {          // concrete pillars, lit on the left, with their own soft depth
-    out.push(o(211, x, top / 2, { 21: CH.side, 24: -3, 25: -12, 128: 1.6, 129: top / 30 }), o(211, x - 6, top / 2, { 21: CH.stone, 24: -3, 25: -11, 128: 1.4, 129: top / 30 }),
-      o(211, x - 24, top / 2, { 21: CH.top, 24: -3, 25: -10, 128: 0.12, 129: top / 30 }));
-  }
-  for (let x = x0 + 660; x < x1; x += 720) {          // a barred window high up, pale light falling in
-    const y = top - 75;
-    out.push(o(211, x + 4, y + 4, { 21: CH.side, 24: -3, 25: -12, 128: 2.4, 129: 1.8 }), o(211, x, y, { 21: CH.iron, 24: -3, 25: -11, 128: 2.4, 129: 1.8 }),
-      o(211, x, y, { 21: CH.lamp, 24: -3, 25: -10, 128: 2, 129: 1.4 }));
-    for (const dx of [-20, -7, 7, 20]) out.push(o(211, x + dx, y, { 21: CH.iron, 24: -3, 25: -9, 128: 0.12, 129: 1.4 }));
-    out.push(o(211, x, y, { 21: CH.iron, 24: -3, 25: -9, 128: 2, 129: 0.1 }));
-    out.push(o(1764, x + 30, y - 120, { 21: CH.glow, 24: -3, 25: -14, 32: 7 }));   // the light it lets in, soft
-  }
-  for (let x = x0 + 480; x < x1; x += 720) {          // a caged lamp on a cord, its glow
-    const y = top - 120;
-    out.push(o(211, x, y + 60, { 21: CH.iron, 24: -1, 25: 1, 128: 0.06, 129: 4 }), o(211, x, y, { 21: CH.iron, 24: -1, 25: 2, 128: 0.8, 129: 0.3 }),
-      o(1764, x, y - 8, { 21: CH.lamp, 24: -1, 25: 3, 32: 0.7 }), o(1764, x, y - 30, { 21: CH.glow, 24: -1, 25: 0, 32: 5 }));
-  }
-  return out;
-}
-
 // ---- the plan: the four sections laid out, each flying one's variants planned on the base route (variant 0 elsewhere)
 function plan() {
   const S = [], OP = opening(), HA = hall(OP.hallC); let c = HA.exitC;
@@ -410,7 +362,7 @@ function plan() {
   const s3 = flight("clouds", c, 9, NFLY, SEED * 31 + 2); S.push(s3); c = s3.cEnd + 10;
   const s4 = maze(c); s4.last = true; S.push(s4);
   const END = Math.ceil(s4.x1 / 30) + 26, FAR = o(1, 30 * (END + 20), 1500);
-  const solidsOf = picks => [FAR].concat(OP.solids, ...S.map((s, k) => s.kind === "maze" ? s.ramp.concat(...s.P.map(platBlocks))
+  const solidsOf = picks => [FAR].concat(OP.solids, ...S.map((s, k) => s.kind === "maze" ? s.ramp.concat(...s.P.map(platBlocks), s.orbs.map(q => o(36, q.x, q.y)))
     : flightSolids(s, s.cols.map((_, j) => s.vs[picks[k]].seq[j])))).concat(portals(S), [zoom(1, ZOOM), camOff(1, ZC.comp(ZOOM))]);   // the zoom sets the band (H / zoom)
   for (const [k, s] of S.entries()) if (s.kind !== "maze") {
     const picks = S.map(() => 0), before = OP.ev.concat(...S.slice(0, k).map(q => q.vs[0].ev));
@@ -426,14 +378,9 @@ function make(fixed) {
   const B = quiet(() => build({ name: NAME, desc: "Follow him. Only where he goes is safe.", objects: [["block", 600, 20]] }, "prisonlab", {}));
   const L = B.level; L.objects = [];
   const PL = plan(), { S, END, OP } = PL, objs = [];
-  objs.push(colour(3, CH.guide, [255, 130, 30]), colour(3, CH.stripe, [30, 20, 15]), colour(3, CH.bar, [80, 85, 98]), colour(3, CH.wall, [36, 38, 48]),
-    colour(3, CH.skin, [235, 185, 145]), colour(3, CH.rim, [170, 255, 190]), colour(3, CH.plat, [70, 74, 88]), colour(3, CH.cloud, [205, 212, 230]),
-    colour(3, CH.glass, [20, 24, 34]), colour(3, CH.inmate, [150, 120, 185]), colour(3, CH.guard, [40, 70, 150]), colour(3, CH.badge, [255, 210, 60]), colour(3, CH.live, [255, 70, 60]), colour(3, 1000, [14, 14, 18]), colour(3, 1001, [26, 26, 30]),
-    colour(3, CH.door, [58, 66, 78]), colour(3, CH.stone, [96, 98, 104]), colour(3, CH.side, [44, 45, 52]), colour(3, CH.top, [168, 170, 176]),
-    colour(3, CH.brick, [62, 44, 40]), colour(3, CH.mortar, [30, 24, 24]), colour(3, CH.lamp, [255, 214, 140]), colour(3, CH.iron, [24, 26, 30]),
-    trig(899, 3, { 23: CH.glow, 7: 255, 8: 210, 9: 140, 10: 0, 35: 0.16, 17: 1 }), zoom(1, ZOOM), camOff(1, ZC.comp(ZOOM)));
+  objs.push(...PK.palette(3), zoom(1, ZOOM), camOff(1, ZC.comp(ZOOM)));
   objs.push(...portals(S), ...OP.solids, ...OP.deco, ...OP.trig);
-  { const hc = OP.hallC, mz = S[S.length - 1], foot = 30 * mz.c0, top = 30 * START;
+  { const hc = OP.hallC, mz = S[S.length - 1], foot = 30 * mz.c0, top = 30 * mz.start;
     const ground = [[30 * OP.hole - 120, foot, 0, 0], [foot, foot + top, 0, top], [foot + top, 30 * mz.x0c, top, top]];
     const wave = (n, P, extra) => Object.assign({ n, P, ground, layer: 3, delay: 0, gx: i => P - 230 - 45 * i }, extra);
     objs.push(...chase([
@@ -460,13 +407,13 @@ function make(fixed) {
       for (let v = 0; v < NV; v++) objs.push(inG(toggle(s.rollX + 6, g.room + v, true, { 62: 1 }), g.pick + v));
     }
     if (s.kind === "maze") {
-      objs.push(...s.ramp.map(q => chan(q, CH.plat)));
+      objs.push(...s.ramp.map(q => chan(q, CH.plat)), ...s.orbs.map(q => o(36, q.x, q.y, { 24: 9, 25: 10 })));
       const exits = s.runs.map(p => { const e = p.find(q => q.grounded && q.y < 16 && q.x > x0 + 30); return e ? e.x : Infinity; });
       s.F1 = Math.floor((Math.min(...exits) - 45) / 30); s.secEnd = Math.max(...exits) + 60;
-      for (let cc = s.x0c; cc <= s.F1; cc++) objs.push(o(8, 30 * cc + 15, 15));
+      for (let cc = s.x0c; cc <= s.F1; cc++) objs.push(...liveFence(30 * cc + 15, 0, null, 3));
       s.P.forEach((p, i) => {
         for (const b of platBlocks(p)) objs.push(chan(b, CH.plat));
-        for (const q of platSpikes(p)) { q.props[24] = "3"; objs.push(inG(q, g.spk + i)); }   // under the platform: they sink into it
+        for (const q of platSpikes(p)) objs.push(...liveFence(q.x, q.y - 15, g.spk + i, 3));   // under the platform's face: they sink into it
         objs.push(inG(o(211, 30 * p.c0 + 15 * p.w, 30 * p.row - 2, { 21: CH.rim, 24: 9, 25: 5, 128: p.w, 129: 0.14 }), g.rim + i), alpha(2, g.rim + i, 0, 0));
       });
       s.vs.forEach((v, j) => {
@@ -551,6 +498,7 @@ function worldFor(M, picks) { const objs = M.ALL.filter(q => q.id !== 1912 && !(
   M.S.forEach((s, k) => objs.push(toggle(s.rollX, GR.s[k].room + picks[k], true))); return GD.makeWorld(objs, M.L.header); }
 
 const M = make(FIXED);
+if (process.env.PRISON_DBG) M.S.forEach((s, k) => s.runs && s.runs.slice(0, 4).forEach((p, j) => { const e = p[p.length - 1]; console.log("  run", k, j, s.x0c ? "x0c " + 30 * s.x0c : "", s.vs[j].acts && s.vs[j].acts.join(","), e.dead ? "dead" : "ok", Math.round(e.x), Math.round(e.y), e.why || ""); }));
 let ok = true; const say = (good, line) => { console.log((good ? "  ok  " : "  !!  ") + line); if (!good) ok = false; };
 const NAMES = ["doors", "clouds", "last maze"];
 M.S.forEach((s, k) => {
@@ -563,7 +511,7 @@ M.S.forEach((s, k) => {
     if (!r.done) bad.push(`${j + 1} dies at x ${Math.round(e.x)} y ${Math.round(e.y)} (${e.why})`);
     const st = r.path[tickOfX(r.path, s.secEnd)] || e; outs.add([Math.round(st.y), st.mode, st.grounded, Math.round(st.vy * 10)].join(":"));
     const others = s.vs.map((q, jj) => jj !== j && passes(Wv, evOf(q.ev)) ? jj + 1 : null).filter(x => x);
-    if (others.length) bad.push(`${j + 1}: other paths' inputs clear it (${others.join(",")})`);
+    if (others.length && !FIXED) bad.push(`${j + 1}: other paths' inputs clear it (${others.join(",")})`);   // a fixed copy holds one path's rooms only
     if (passes(Wv, evOf([])) || passes(Wv, evOf([{ tick: lo, type: "press" }, { tick: hi, type: "release" }]))) bad.push(`${j + 1}: no press or holding clears`);
     const R = rng(1000 * k + j);
     for (let n = 0; n < 40; n++) { const ev = []; let t = lo + Math.floor(R() * 40);
