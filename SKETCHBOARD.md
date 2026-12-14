@@ -123,3 +123,21 @@ one kit with `dress(level)` + a THEMES line. Test `node tests/sketchtheme.js`.
 "the point is not just slop placement to match exact, but to complete the whole scene coherently if needed. considering the
 paths, difficulty ect. not sloping, keeping symmetry and thematic stuff". 🧩 fills what he left undrawn: structure round the
 path at the tier's difficulty, in the sketch's own repeats / mirrors and theme.
+
+## Reading the freehand pen (lib/sketchink.js, 2026-12-14)
+
+Evgeni draws with the note pen only: white boxes and lines, red lines, dashed coloured trails. Before anything else,
+`fit()` reads such a sketch (one with no play pens or presses) as he means it:
+- white / grey loops = blocks (a box), open white strokes = platform lines; red strokes = hazards;
+- 3+ short strokes of one other colour in a chain = a dashed trail = the path (the 〰 pen);
+- scale: a drawn box = one block high (median small-box height); the trail's start moves to x 90, off GD's ground;
+- the way in: a 45-degree ramp from GD's ground up to the floor under the trail's start (everything moved right for it);
+- a trail that climbs / drops 2+ blocks with no floor of its own under most of it = a UFO stretch (portal at its start,
+  back to cube at its end unless he drew a portal there); `followFly` flies it in the real physics along his line
+  (a few tap styles, the one that gets furthest kept) and the taps become marks the timing rounds polish;
+- a red upright line the trail runs through = a cell door that slides up 8 blocks ahead of the player (lib/sketch.js
+  convert: group 950+, a 901 move); red lines the trail passes by stay hazards.
+Also: a ground line drawn at 45 degrees or less is a slope now, steeper a wall (sketchfit tidy `gentle`).
+Test `node tests/sketchink.js` (his prison opening, tests/fixtures/sketch_ink_prison_open.json: clears, flies the maze,
+reaches his ship portal). Open: the blue-orb corridor's floor spikes are still taken out (he means the orbs flip you to
+the roof over them); the rest of his sketch (ship corridor, the fall, the 4 code gates); filling what he left undrawn.
