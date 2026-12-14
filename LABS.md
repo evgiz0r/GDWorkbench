@@ -78,6 +78,7 @@ node tools/labvs.js <lab.probe.json>
 | turned slopes | to build | mismatch 4c: a mini ship against a 22-degree slope turned 90 degrees (Bloodbath), an upside-down dual wave sliding into a floor slope | to build | - |
 | teleport variants | to build after the ids are known | 2902 / 2064 and the teleport trigger 3022 (never guess an id: ask Evgeni what they are in the editor first) | to build | - |
 | rotated gameplay tap timing | to build | mismatch 8: spider taps 2-3 ticks early after Dash's turn (tools/tas_trace.js) | to build | - |
+| practice checkpoint inside a 2900 turn | to build: GDLM 113's ring ending (cols 1004-1016, ~1 s, four 2900 turns) in practice mode, a checkpoint placed before, inside each turn and after | does a respawn inside a rotated-gameplay stretch put the player back in the turned frame, or in the frame it entered with? The level has no checkpoint objects (2063), so the only checkpoints there are the player's practice ones; the sim can't start from one (PHYSICS.md) | to build | - |
 
 ## Trigger coverage: the game against the sim for every effect (2026-11-29; thread "Match sim to game for triggers and effects")
 

@@ -32,7 +32,7 @@ const what = (a, b) => { const o = []; if (a.mode !== b.mode) o.push(a.mode + " 
 // must live; a gravity or speed portal alone only in a jumping mode (the cube walking on the ground into it: "if on the ground
 // normally") -- the player who lets go must live (holding a cube is jumping, its own choice). A gravity or speed portal inside
 // a flying section (the wave's turns) is that section's gameplay, not a transition.
-const scope = q => { q.fail = q.noinput.dies || (q.big && q.held.dies); return true; };
+const scope = q => { q.fail = q.noinput.dies || (q.big && q.held.dies) || !!(q.tap && q.tap.dies); return true; };
 function routeChecks(GD, w, events, path, o = {}) {
   const N = Math.round((o.secs ?? 0.5) * TPS), out = [];
   for (let t = 1; t < path.length; t++) {
@@ -47,11 +47,21 @@ function routeChecks(GD, w, events, path, o = {}) {
       const p = GD.run(w, ev).path, k1 = keyOf(b), NH = hold && big && FLIPS.has(b.mode) ? Math.round(NN * 1.5) : NN;
       for (let k = t; k < Math.min(p.length, t + NH); k++) { if (p[k].dead) return { dies: true, at: +((k - t) / TPS).toFixed(2), why: p[k].why }; if (k > t && keyOf(p[k]) !== k1 && !(NH > NN && p[k].mode === b.mode && keyOf(Object.assign({}, p[k], { grav: b.grav })) === k1)) break; }   // (its own flip is not the next change)
       return { dies: false }; };
+    // A STRAY TAP RIGHT AFTER A FLIP PORTAL (2026-12-14, RainbowRoad v20: a tap 0.15 s after robot -> spider teleported the spider
+    // into the corner of the gate's roof 0.15 s in -- a 1-2 tick window, so every tick is tried; held and let go both lived):
+    // into a ball / spider, one short tap at any tick of the first 0.3 s after the portal (the route's later presses dropped)
+    // must live 0.5 s past the tap -- a death later than that is the dropped route's, not the tap's
+    const tapIt = () => { if (!big || !/^(ball|spider)$/.test(b.mode)) return { dies: false };
+      for (let t0 = t + 1; t0 <= t + Math.round(0.3 * TPS); t0++) { const ev = pre.slice(); if (down) ev.push({ tick: t, type: "release" });
+        ev.push({ tick: t0, type: "press" }, { tick: t0 + 12, type: "release" });
+        const p = GD.run(w, ev).path;
+        for (let k = t; k < Math.min(p.length, t0 + N); k++) { if (p[k].dead) return { dies: true, at: +((k - t) / TPS).toFixed(2), off: +((t0 - t) / TPS).toFixed(3), tick: t0, why: p[k].why }; if (k > t && p[k].mode !== b.mode) break; } }
+      return { dies: false }; };
     if (!big && !GROUNDED.has(b.mode)) continue;   // a gravity / speed portal inside a flying section is its gameplay
     // a gravity change the player's own press made (a ball / spider flip, a blue orb) is gameplay, not a transition: GDLM 110 v7's
     // "no input dies" at 20.62 / 22.06 s were two ball flips with the next flip 0.23 s later (2026-12-06; a portal flip still counts)
     if (!big && a.sp === b.sp && events.some(e => e.type === "press" && e.tick >= t - 3 && e.tick < t) && !(w.items || []).some(q => q.kind === "gravity" && b.x >= q.x0 - 30 && a.x <= q.x1 + 30 && b.y >= q.y0 - 30 && b.y <= q.y1 + 30)) continue;
-    out.push({ t: +(t / TPS).toFixed(2), x: +((GD.progressX ? GD.progressX(b) : b.x) / 30).toFixed(1), change: what(a, b), from: a.mode, big, noinput: tryIt(false), held: big ? tryIt(true) : { dies: false } });
+    out.push({ t: +(t / TPS).toFixed(2), x: +((GD.progressX ? GD.progressX(b) : b.x) / 30).toFixed(1), change: what(a, b), from: a.mode, big, noinput: tryIt(false), held: big ? tryIt(true) : { dies: false }, tap: tapIt() });
   }
   return out.filter(scope);
 }
@@ -158,7 +168,7 @@ if (require.main === module) {
     const bad = c.checks.filter(q => q.fail); fails += bad.length;
     if (a.includes("--json")) { console.log(JSON.stringify({ file: f, route: c.route, n: c.checks.length, fail: bad })); continue; }
     console.log(`${c.name} (${f})${c.route ? "" : " [no route: each portal from its way in]"}: ${c.checks.length} transition(s), ${bad.length} kill within ${secs} s`);
-    for (const q of bad) console.log(`   FAIL ${q.t != null ? q.t + " s, " : ""}block ${q.x} ${q.change}${q.from ? " (from " + q.from + (q.ground ? ", on the ground" : "") + ")" : ""}: ${q.noinput.dies ? "no input dies" : ""}${q.noinput.dies && q.held.dies ? ", " : ""}${q.held.dies ? "held dies" : ""}${q.why ? " (" + q.why + ")" : ""}`);
+    for (const q of bad) console.log(`   FAIL ${q.t != null ? q.t + " s, " : ""}block ${q.x} ${q.change}${q.from ? " (from " + q.from + (q.ground ? ", on the ground" : "") + ")" : ""}: ${q.noinput.dies ? "no input dies" : ""}${q.noinput.dies && q.held.dies ? ", " : ""}${q.held.dies ? "held dies" : ""}${q.tap && q.tap.dies ? (q.noinput.dies || q.held.dies ? ", " : "") + "a tap " + q.tap.off + " s in dies" : ""}${q.why ? " (" + q.why + ")" : ""}`);
   }
   process.exitCode = fails ? 1 : 0;
 }

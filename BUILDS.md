@@ -306,3 +306,13 @@ the generator's own held-press probes passed while the level's ball (entering he
 died on the roof -- probe in the generator, check in the level, they disagreed; fixed by clearing the far side by rule, not by
 probe. Then the ball's mid-flip exit got a wave portal at its old floor (g164), fixed in typebuild joinPad. Lesson: when a
 generator's probe passes and the level's transitions.js fails at the same spot, make the generator's rule wider than the probe.
+
+### v20.1 (2026-12-14, the coordinator's open items)
+
+The spider tap death (a 1-2 tick window, so a check tapping at 3 moments missed it: it now taps every tick), the object budget
+(a 3rd thinning step: 40,103 -> 38,688 with the ring), and rules.js at 8-15 min (section balance 223 s and robot free 99 s priced
+every press again: they now start from the level's saved window cache). Two traps cost an hour: (1) 60 gencache files held a
+`null` piece that anyCode handed to pinned sections ("s1: no shipmoves for ship"); (2) **specs/<level>.leads.json drifts on every
+`--section` run** (s6 99 -> 134 in two runs), so a later `--section` regenerates the PINNED sections at new widths -- 3 new
+transition FAILs. Restoring the last good spec + leads from git before a `--section` run kept the other 9 sections as they were.
+Fixed at the source in typebuild: `wallFoot` (the gate wall's foot reaches past a spider / ball portal and on to the next roof) and an anchored gate's band from its two lowest rows (tools/bandfloor.js AIR: the new spider rode its band floor over a pit). Final: 38,794 objects, transitions 0 kills, ring loop clears. Open: the leads drift itself (typebuild should keep a pinned section's lead); cube -> ufo at 27.2 s, a tap 0.13 s in dies (tools/portalpress.js; in v20 too, not in transitions.js's ball / spider scope).
