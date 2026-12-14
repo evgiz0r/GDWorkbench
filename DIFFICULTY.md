@@ -1446,7 +1446,9 @@ Branch claude/solve7. Evgeni (2026-12-14): "if things are stuck, we obviously ne
   floor into the flat portal and the ball is shot up over the wall). 54 in the level, none modelled; the +0.141 bump above
   was it. Now `GDLM_FORCEBLOCK` (PHYSICS.md); the re-solve (`--out local/demons/glungus2`, 262 s, capped by states) gets to
   6.8% (block 120, was 3.4%), search?: under a moving roof of spikes (group 550, three 901 moves), area fade the only
-  unmodelled trigger before it.
+  unmodelled trigger before it. With `--max-states 900000` (`--out local/demons/glungus3`, 598 s) it gets to **16%** (block
+  282, a ship stretch at y ~4460 after the 3022 teleport, a thorn 458), search? again; still only the area fade unmodelled
+  before it.
 - **What is left unmodelled before the rated ladder's stops** is small: area rotate 3007 (5 stops, all search?), sequence
   3608, player control 1932, area stop 3024 (1 each). Most physics? stops have a MOVING killer: our modelled movers are off
   somewhere, not missing (the next physics work: one moving-killer stop at a time against the decompile).
