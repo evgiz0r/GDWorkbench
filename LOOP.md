@@ -161,6 +161,13 @@ GD yet (LABS.md row).
   1.944/0.216, 0.648/0.216, -0.648/-0.216: the game is a few gravity ticks off at most turns (by 0.216 steps, never in a
   pattern), and at turns 4 and 5 the cube is mid-jump in GD (|vy| 8.4-8.6, a tap one turn earlier or later in its arc), still
   landing. Laps 2-3 spikes (doubles, triples) in place; frames local/shots/looplab/out3_t*.png, sheet out3_sheet.png.
+- **v4** (hazards at every angle: notch saws at the 4 diagonals, slope spikes and saws): **died at tick 1367 (5.70 s), lap 1**, on
+  the bottom-left notch saw (1707 at 451, 331 world), cube at 455.5, 303.0, just before turn 3. The sim lives (closest pass
+  33.4). Closest pass to each notch saw, game / sim: top-right 29.5 / 33.4, bottom-right 29.4 / 33.4, bottom-left 28.4 / 33.4
+  (died): GD passes ~4-5 units closer at every notch (its few-gravity-tick drift at the turns), and the sim's margin over the
+  kill distance (~29 by this run: 29.4 lived, 28.4 died) is only ~4 units. The slope saws passed at 12.0 in both (on their
+  line, timed by the plan). Turns: 1 -0.216 / -0.216, 2 0.648 / 0.216. Fix: notch saws 8-10+ units further out (or smaller),
+  so GD's drift fits. Frames out4_t240 / 720 / 1200.png, sheet out4_sheet.png.
 
 ## Off the four axes: where gameplay can go round a ring
 
