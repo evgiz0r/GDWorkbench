@@ -1,5 +1,8 @@
 # The layout player: ONE way to show, play, mark and edit a layout
 
+> **RETIRED 2026-12-14.** The pages this doc describes were deleted at Evgeni's ask ("unworkable"). Every level is now seen, played and marked in the workbench viewer: WORKBENCH.md. Kept as history.
+
+
 Evgeni (2026-12-03): "we have layouts everywhere and we invent some new ui all the time. i want something like the viewer but
 not that heavy and akward for layout playing ( build when reuiqred, playback , path , marks ) each thread invents on its own".
 

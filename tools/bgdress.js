@@ -29,12 +29,20 @@ function dress(levelStr, o = {}) {
     const sc = BA.scene(name, Math.max(0, x0 - W / 2), x1 + W / 2, { ch0, g0, seed: 11 + i, screen: W, fade: i ? [x0, i < names.length - 1 ? x1 + W * 0.3 : 1e7] : [0, i < names.length - 1 ? x1 + W * 0.3 : 1e7] });
     add.push(...sc.objects); Object.assign(defs, sc.channels);
   });
-  // our floor under the play: GD's ground is hidden (2899 161 / 195 at x -2), 3 rows of squares + a lit top line, 30 units a piece
-  // (pieces 150 wide: GD culls by centre, and 30-wide pieces cost ~4x the objects over a long level)
+  // our floor under the play: GD's ground is hidden (2899 161 / 195 at x -2) and the play runs on ONE row of the level's own
+  // gameplay block (its most used block skin with that block's colour channels), top on GD's hidden ground, one per 30 units (GD
+  // culls by centre). Evgeni 2026-12-13: no lit line ("that super solid line on the top of the ground is mega annoying"), "the
+  // ground should be the same texture/whatever as the rest of the blocks". No ramp up to a raised floor: GD launches the cube ~1
+  // block off a ramp's top at 0.5 s. Under the row each scene's own "under" row shows (tools/bgart.js: a pond, soil, the street's
+  // lower floors, lava, ice, with a ragged top). Only a dark fill on B5 stays far behind, for the 0.6 s scene crossfades.
+  const skins = {}; for (const q of play) if (q.id >= 1 && q.id <= 8) { const k = [q.id, (q.props || {})[21] || "", (q.props || {})[22] || ""].join("|"); skins[k] = (skins[k] || 0) + 1; }
+  const [fid, fbody, fedge] = (Object.entries(skins).sort((a, b) => b[1] - a[1])[0] || ["1||"])[0].split("|");
+  const solidEnd = Math.max(...play.filter(q => q.id >= 1 && q.id <= 8 || q.id === 8 || q.id === 39).map(q => q.x), 0) + 200;
   for (let x0 = -300; x0 < end + W; x0 += 150) { const x = x0 + 75;
-    add.push(K.obj(211, x, -15, { ch: 995, z: "T1", zo: 2, sx: 5 }), K.obj(211, x, -60, { ch: 996, z: "T1", zo: 2, sx: 5, sy: 2 }));
-    add.push(K.obj(211, x, -1.5, { ch: 991, z: "T1", zo: 3, sx: 5, sy: 3 / 30 })); }
-  Object.assign(defs, { 995: { rgb: [62, 64, 74] }, 996: { rgb: [44, 46, 54] }, 991: { rgb: [235, 235, 240] } });
+    for (const y of [-25, -75, -125, -175]) add.push(K.obj(211, x, y, { ch: 996, z: "B5", zo: -6000, sx: 5, sy: 50 / 30 }));
+    for (let bx = x0; bx < x0 + 150 && bx < solidEnd; bx += 30) { const props = { 64: "1", 67: "1" }; if (fbody) props[21] = fbody; if (fedge) props[22] = fedge;
+      add.push({ id: +fid, x: bx + 15, y: -15, rot: 0, flipX: false, flipY: false, props }); } }
+  Object.assign(defs, { 996: { rgb: [30, 32, 40] } });
   add.push(K.trig(2899, -2, { 161: "1", 195: "1" }));
   if (zoom !== 1) add.push(K.zoom(5, zoom, 0));
   const header = K.channels(GD.serializeLevel({ header: lv.header, objects: [] }).split(";")[0], defs);

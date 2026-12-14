@@ -22,8 +22,11 @@ function build(o = {}) {
     objs.push(...K.palette(x0 - 820, { 1000: sc.sky, 1001: near, 1009: near.map(v => Math.round(v * 0.7)) }, 0.8));
     // the foreground: a shelf of black blocks with a lit edge and two black spikes with a white rim (hazard look C)
     const c0 = Math.round(x0 / 30) + 14;
-    for (const [c, r] of [[0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [4, 4], [5, 4], [5, 5]]) objs.push(K.obj(1, (c0 + c) * 30 + 15, r * 30 + 15, { ch: 990, ch2: 991, props: { 96: "1" } }));
-    for (const c of [1, 2]) objs.push(K.obj(8, (c0 + c) * 30 + 15, 4 * 30 + 15, { ch: 992, ch2: 993 }));
+    for (const [c, r] of [[0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [4, 4], [5, 4], [5, 5]]) objs.push(K.obj(1, (c0 + c) * 30 + 15, r * 30 + 15, { ch: 990, ch2: 991, z: "T1", props: { 96: "1" } }),   // play on T1: with no key 24 GD drew it under the B3 scenery (PC run 12-14)
+      K.obj(211, (c0 + c) * 30 + 15, r * 30 + 15, { ch: 992, z: "T1", zo: -2 }));   // a solid square behind: GD's block 1 fill fades to see-through at its foot (laptop run 12-14)
+    // the shelf hangs: two chains up out of the view, so it never floats on nothing (Evgeni 12-14: "some objects are in the air")
+    for (const c of [0, 5]) for (let r = c === 5 ? 6 : 4; r < 14; r++) objs.push(K.obj(211, (c0 + c) * 30 + 15, r * 30 + 15, { ch: 992, z: "T1", zo: -3, sx: 4 / 30 }), K.obj(211, (c0 + c) * 30 + 15, r * 30 + 22, { ch: 990, z: "T1", zo: -2, sx: 8 / 30, sy: 4 / 30 }));
+    for (const c of [1, 2]) objs.push(K.obj(8, (c0 + c) * 30 + 15, 4 * 30 + 15, { ch: 992, ch2: 993, z: "T2" }));
     objs.push(K.text((c0 + 3) * 30, 11 * 30, `${i + 1} ${name}`, 0.5, { ch: 994, z: "T1" }));
     stations.push({ name, x: x0, count: sc.count, note: sc.note });
   });
@@ -33,8 +36,9 @@ function build(o = {}) {
   // a floor of our own under the play (Evgeni: "some kind of structure on the ground to see it fits"): 3 rows of plain squares
   // in a dark stone colour with a lit top line, one 30-unit piece each (GD culls by centre), and a platform with a step per station
   for (let c = 0; c * 30 < end + 600; c++) { const x = c * 30 + 15;
-    for (let r = 0; r < 3; r++) objs.push(K.obj(211, x, -15 - r * 30, { ch: r ? 996 : 995, z: "T1", zo: 2 }));
-    objs.push(K.obj(211, x, -1.5, { ch: 991, z: "T1", zo: 3, sy: 3 / 30 })); }
+    // the floor is ONE row of the play's own block (Evgeni 2026-12-13: "the ground should be the same texture ... as the rest of
+    // the blocks"), top on GD's hidden ground: each scene's "under" row shows below it
+    objs.push(K.obj(1, x, -15, { ch: 990, ch2: 991, z: "T1", props: { 64: "1", 67: "1" } }), K.obj(211, x, -15, { ch: 992, z: "T1", zo: -2 })); }
   names.forEach((name, i) => { const c0 = Math.round((X0 + i * STEP) / 30) + 32;
     // deco squares (the lab is an auto run with no press): a block shape with a lit top edge, as a structure would sit
     for (const [c, r] of [[0, 0], [1, 0], [2, 0], [3, 0], [2, 1], [3, 1], [3, 2], [9, 0], [10, 0], [11, 0], [10, 1]]) {

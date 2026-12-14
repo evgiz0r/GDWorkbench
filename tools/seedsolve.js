@@ -85,7 +85,13 @@ function solveSeeded(w, seeds, opts = {}) {
       while (c > 0 && !I.calm(w, p[c])) c--;
       if (c >= back) continue; back = c;   // only a calm point further back than the last try
       let goalX = xd + 180, shortX = null;
-      if (FLY[p[td].mode] || FLY[p[Math.max(0, td - 60)].mode]) {   // a flying stretch: searched to its end in one go
+      // A DEATH JUST PAST A FLYING DOOR, COME IN FROM THE GROUND (g158, 2026-12-13, RainbowRoad v15 s5): the search's goal is the
+      // door itself, reached on the ground -- the state the flying piece was checked from (its seeded presses then fly on).
+      // A goal past the door took any way there: a ball flipped up in the mouth and met the wave portal mid-air, 1-2 rows off
+      const door = w.items.filter(b => b.kind === "mode" && FLY[b.d.mode] && b.x0 <= xd && b.x0 > xd - 90).sort((x, y) => y.x0 - x.x0)[0];
+      const doorIn = door ? p[Math.max(0, p.findIndex(q => q.x >= door.x0 - 45))] : null;
+      if (door && doorIn && !FLY[doorIn.mode] && p[c].x < door.x0 - 60) goalX = door.x0 - 12;
+      else if (FLY[p[td].mode] || FLY[p[Math.max(0, td - 60)].mode]) {   // a flying stretch: searched to its end in one go
         const out = w.items.filter(b => b.kind === "mode" && b.x0 > xd && !FLY[b.d.mode]).sort((x, y) => x.x0 - y.x0)[0];
         goalX = Math.max(goalX, out ? out.x1 + 60 : w.endX);
         // ...but first only past the death, back onto the planned presses (g122, GDLM 110: one join repair before the ship made
@@ -103,7 +109,11 @@ function solveSeeded(w, seeds, opts = {}) {
       // the short search starts just before the death, in the air (a flying state needs no calm point): the calm point can lie
       // at the ship's portal, and a search from there replaced every planned press before the death too
       if (shortX != null && shortX < goalX) for (const back of [0.3, 0.6, 1]) {
-        const cs = Math.max(c, td - Math.round(back * GD.PHYS.TPS)); if (!FLY[p[cs].mode]) continue;
+        let cs = Math.max(c, td - Math.round(back * GD.PHYS.TPS));
+        // (a death just past a flying door -- the mode portal less than this far back: from the first flying tick, the arrival
+        // as it really is; g158, RainbowRoad v15 s5: a ball flipped into a wave door 2 rows higher than its piece was checked
+        // from, every planned wave press was off, and the short search never ran -- it starts only in the air)
+        if (!FLY[p[cs].mode]) { let k = cs; while (k < td && !FLY[p[k].mode]) k++; if (k >= td || k === cs) continue; cs = k; }
         const sv = GD.solveSweep(w, { start: p[cs], held: heldAt(events, cs), coarse: true, cap: opts.cap || 6000, goal: goalAt(shortX), deadline: spotT0 + REPAIR_MS(opts) });
         if (sv && sv.ok && !sv.timeout) {
           const T = sv.goalTick != null ? sv.goalTick : (sv.events.length ? sv.events[sv.events.length - 1].tick + 1 : cs);
@@ -134,6 +144,11 @@ function solveSeeded(w, seeds, opts = {}) {
       const prefix = events.filter(e => e.tick < c).concat(sv.events.filter(e => e.tick >= c && e.tick < T));
       const pp = GD.run(w, prefix).path, st = pp[Math.min(T, pp.length - 1)];
       if (st.dead) continue;
+      // NO REPAIR PAST A PORTAL (g158, 2026-12-13, RainbowRoad v15: a ship repair at block 101 flew over s1's size portal, the
+      // player stayed mini for the rest of the level, and four sections on the wave piece -- checked normal size -- died at its
+      // door; the skip check ran only once the whole level cleared): a repair whose way misses a portal is no repair
+      if (GD.skipCheck) { const sk = GD.skipCheck(w, pp.slice(0, Math.min(T, pp.length - 1) + 1), prefix);
+        if (sk && sk.dieAt && sk.dieAt.x <= st.x && sk.dieAt.x >= p[c].x) { log.push(`block ${(xd / 30).toFixed(1)}: a way from block ${(p[c].x / 30).toFixed(1)} skips a portal at block ${(sk.dieAt.x / 30).toFixed(1)}: not taken`); say(`block ${(xd / 30).toFixed(1)}: the repair skips a portal at block ${(sk.dieAt.x / 30).toFixed(1)}, not taken`); continue; } }
       events = prefix.concat(after(seeds, T, heldAt(prefix, T + 1)));
       log.push(`block ${(xd / 30).toFixed(1)}: searched from block ${(p[c].x / 30).toFixed(1)} (${secs} s back) to ${(goalX / 30).toFixed(0)}`);
       fixed = true; break;

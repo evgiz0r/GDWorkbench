@@ -1,5 +1,8 @@
 # The phone page
 
+> **RETIRED 2026-12-14.** The pages this doc describes were deleted at Evgeni's ask ("unworkable"). Every level is now seen, played and marked in the workbench viewer: WORKBENCH.md. Kept as history.
+
+
 The user watches levels on the phone, away from the PC: the replay viewer as a private claude.ai
 Artifact (only the user can open it). It shows the pushed levels, every session's work in progress
 live, and takes the user's marks, which reach the sessions like the desktop viewer's marks.

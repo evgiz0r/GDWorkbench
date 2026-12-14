@@ -20,7 +20,7 @@
 //   lab_* variants are left alone);
 //   the newest copy stays -- a wip entry or the pushed levels/ file (its last commit) -- and nothing touched in the
 //   last 3 hours is moved by --superseded (a session may be working on it; name it to move it anyway).
-// node tools/wip.js phone                     -- rows for the phone page for every current level (PHONE.md)
+// node tools/wip.js phone                     -- every current level into the workbench viewer's folder again (WORKBENCH.md)
 //
 // Work in progress: the level a session is working on, shown live in the viewer's level list
 // under "in progress" (refresh the page to get the newest). Files go to the shared folder
@@ -205,42 +205,17 @@ function list() {
   }
   return out.sort((a, b) => b.updated.localeCompare(a.updated));
 }
-// The phone page (tools/web.js, PHONE.md) can't reach this PC, so it reads work in progress from its
-// own database. Each put leaves the row, the same shape as serve.js's /wip/list, in
-// local/phone/wip/<doc>.json; the session then sends it with ONE ArtifactData call (printed here),
-// and the open phone page shows it at once: no republish.
+// The workbench viewer (WORKBENCH.md) reads the project's files: each put (and the background solve after it) leaves the
+// version as one gzipped row in /mnt/project-files/workbench/levels/<base>/ (tools/workbench.js putRow). The page lists that
+// folder by itself: no ArtifactData call, no republish, no size limit.
 function phoneRow(session, base, L, version, note, solution, made) {
-  const PH = path.join(WIP, "..", "phone");
   const { songOf } = require("./index_levels.js");
-  const doc = (session + "__" + base.replace(/\.gdlvl$/, "")).replace(/[^A-Za-z0-9_\-.]/g, "_");
-  // timing windows measured since (tools/solutions.js cache) for the same inputs go along: the phone shows them at once
   try { const c = require("./solutions.js").get(L.levelStr, true);
     if (solution && !solution.windows && c && c.windows && JSON.stringify(c.events) === JSON.stringify(solution.events)) solution = Object.assign({}, solution, { windows: c.windows, win: c.win }); } catch (e) {}
   const row = { name: L.name, session, file: "local/wip/" + session + "/" + base, level: L.levelStr, song: songOf(L.rec, L.level.header),
     version, note, updated: made || new Date().toISOString(), made: made || undefined, solution };   // the version's time, not the row's
-  const json = JSON.stringify(row);
-  liveRow(doc, json);
-  if (json.length > 250000) { console.log(`phone: level too big for one database row (${(json.length / 1024).toFixed(0)} KB > 250 KB); the live folder carries it`); return; }
-  fs.mkdirSync(path.join(PH, "wip"), { recursive: true });
-  const f = path.join(PH, "wip", doc + ".json");
-  fs.writeFileSync(f, json);
-  let url = ""; try { url = fs.readFileSync(path.join(PH, "url.txt"), "utf8").trim(); } catch (e) {}
-  // the real path (local/ is a link in worktrees; ArtifactData refuses paths under .claude/)
-  console.log(url ? `phone: send it with ArtifactData {action: "set", url: "${url}", collection: "wip", doc_id: "${doc}", file_path: "${fs.realpathSync(f).split(path.sep).join("/")}"}` +
-    ` (add if_version from a read when the row exists; see PHONE.md)` : "phone: no local/phone/url.txt (the phone page is not published yet; see PHONE.md)");
+  try { const f = require("./workbench.js").putRow(row, base, session); if (f) console.log(`workbench: ${f} (the viewer lists it within a minute: link:workbench)`); }
+  catch (e) { console.log("workbench: not written: " + e.message); }
 }
-// The live folder (PHONE.md "Live levels"): the same row, gzipped, in the project's shared files
-// (/mnt/project-files/viewer_live/ in a cloud thread; GDLM_LIVE_DIR elsewhere). The phone viewer lists that folder through
-// its `files` capability every minute and shows what is new: no ArtifactData call, no 250 KB limit, no republish.
-function liveDir() {
-  if (process.env.GDLM_LIVE_DIR) return process.env.GDLM_LIVE_DIR;
-  if (process.env.GDLM_WIP_DIR) return "";   // a test's own wip folder: never the real shared one
-  return fs.existsSync("/mnt/project-files") ? "/mnt/project-files/viewer_live" : "";
-}
-function liveRow(doc, json) {
-  const dir = liveDir(); if (!dir) return;
-  try { fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, doc + ".json.gz");
-    fs.writeFileSync(f + ".tmp", require("zlib").gzipSync(json)); fs.renameSync(f + ".tmp", f);
-    console.log(`live: ${f} (the phone viewer shows it within a minute)`); } catch (e) { console.log("live: not written: " + e.message); }
-}
+const liveRow = () => {}, liveDir = () => "";   // the retired phone viewer's folder (kept as names for old callers)
 module.exports = { list, WIP, phoneRow, liveRow, liveDir, archive, superseded, levelKey };

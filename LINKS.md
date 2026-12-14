@@ -1,5 +1,8 @@
 # Level links: a link that opens the level we are talking about
 
+> **RETIRED 2026-12-14.** The pages this doc describes were deleted at Evgeni's ask ("unworkable"). Every level is now seen, played and marked in the workbench viewer: WORKBENCH.md. Kept as history.
+
+
 The user (2026-11-24): "Can you just paste link and it will open on the level we are talking about." A link opens the
 viewer on one level, at a version and a moment, and optionally on one of the user's runs. It works on the PC, on the
 phone over the home wifi, and on the phone page from anywhere.
