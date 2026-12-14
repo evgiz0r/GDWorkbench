@@ -1154,7 +1154,12 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   (left out), 89 dual mode = player 1's side. The decompile's non-hold toggle branch reads garbled: a flip is assumed. UNCHECKED.
   OPEN (GLUNGUS ADVENTURES probe attempt 2655, 2026-12-14): cube -> ball by a flat ball portal (47 at -90) while rising at
   slow speed: the game's vy goes 9.348 -> 9.489 -> 9.630 -> 9.771 (+0.141 a tick for 3 ticks), then falls 0.129 a tick; the
-  sim falls from the first ball tick (8.574 vs 9.384 at step 1645). Cause not found in updateJump yet; small (~1 unit of height).
+  sim falls from the first ball tick (8.574 vs 9.384 at step 1645). Found: a force block (2069) on the portal.
+- **Force block 2069** (`GDLM_FORCEBLOCK`, 2026-12-14): PlayerObject::collidedWithObject adds calculateForceToTarget() (key
+  149 along (90 - rotation) degrees, flipY reverses; once a tick per force ID 530) to a vector GD spends the NEXT tick. Where
+  it is spent is not in the decompile: the sim adds the y part to vy scaled like gravity (0.225 x 0.6 in ball / spider /
+  swing, 0.9 robot, 1 else), FITTED on GLUNGUS probe 2655 (force 2, ball: +0.270, three ticks, to 0.001). x part and the
+  range options (526-529) left out. UNCHECKED beyond that one run.
 
 ## A dead hold: a press a ball used up is no hold (2026-12-03, measured; the demon ladder)
 

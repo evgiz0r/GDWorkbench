@@ -1442,6 +1442,11 @@ Branch claude/solve7. Evgeni (2026-12-14): "if things are stuck, we obviously ne
   none in the sim either: the next look is before x 1100, or a branch the search merged away). One small mismatch: GD's vy
   after the ball portal rises +0.141 a tick for 3 ticks before gravity (PHYSICS.md); with the game's values the ball still
   dies at the wall.
+  **The way past: a force block (2069) on the portal** (Evgeni's showcase link, yFQW_yfZ7oI, ~6.8 s: the cube rolls along the
+  floor into the flat portal and the ball is shot up over the wall). 54 in the level, none modelled; the +0.141 bump above
+  was it. Now `GDLM_FORCEBLOCK` (PHYSICS.md); the re-solve (`--out local/demons/glungus2`, 262 s, capped by states) gets to
+  6.8% (block 120, was 3.4%), search?: under a moving roof of spikes (group 550, three 901 moves), area fade the only
+  unmodelled trigger before it.
 - **What is left unmodelled before the rated ladder's stops** is small: area rotate 3007 (5 stops, all search?), sequence
   3608, player control 1932, area stop 3024 (1 each). Most physics? stops have a MOVING killer: our modelled movers are off
   somewhere, not missing (the next physics work: one moving-killer stop at a time against the decompile).
