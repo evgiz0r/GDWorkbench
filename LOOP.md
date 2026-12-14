@@ -92,6 +92,66 @@ levels/lab/gdlm_loop_lab.gdlvl <attempt>`; summary knowledge/labs/gdlm_loop_lab_
   the exit opens the lower-right quarter in lap 3; zoom 0.4 static camera shows the whole ring all run. Frames (local, GD's
   art): local/shots/looplab/run2_t*.png every 2 s, sheet run2_sheet.png.
 
+## Outside the ring (2026-12-14): an island ridden on its outside, `tools/outlooplab.js`
+
+Evgeni after GD run 2: "we can play only inside the structure, how about outside in a circle as well?" -> GDLM outloop lab
+(`node tools/outlooplab.js [--check]` -> `levels/lab/gdlm_outloop_lab.gdlvl` + `.planned.json` + `.probe.json`; test
+`node tests/outlooplab.js`). The same machinery as the inside lab turned inside out:
+
+- a solid island (radius 8, shape 4,1,1: a 4-block half flat, one 2:1, one 45, one 1:2 per quarter), hitboxes hidden, drawn as
+  a disc with a lit rim on the outline's own radius; the cube runs CLOCKWISE over it, gravity always toward the centre;
+- each 45 cell is cut away (a notch). The cube runs off the 2:1 slope's low end, flies over the notch, and the turn (2900)
+  fires there in the air, as in v3 inside. It then lands on the next quarter's slope. Turns: top right travel down / gravity
+  left (rot 90), bottom right travel left / gravity up (flipX), bottom left travel up / gravity right (rot -90), top left
+  travel right / gravity down;
+- the turn's place: 1.1 blocks past the notch's middle along the travel (`--turn`). Earlier (0.4-0.9) the cube turns before
+  it has passed the next face's row and hits it; 1.0-1.2 clears 3 laps with NO taps for every 583 setting (`--vs`, default 0)
+  and with `GDLM_TURNEDGE=0` too;
+- the way in: a runway at the island's top height from x 0, the player spawned up there by the level's spawn group (header
+  kA36 + a 3802 marker: no ramp from GD's ground), taken away once the cube is on top; the way out: a bridge off the top to
+  the right, switched on during the last lap;
+- slope pieces per quarter: GD flips a piece in its own frame BEFORE the quarter turn (steep pieces: TR rot 90, TL rot 90 +
+  flipY, BR rot 90 + flipX, BL rot 90 + both); the first try had TL / BR swapped and the cube died on the 1:2 slope.
+
+Sim (2026-12-14): clears 3 laps in 21.2 s with 18 taps, windows 83-296 ms; whole island on one static screen at zoom 0.4
+(71% of the view's height); off the line away from taps worst 0.59 block (the hop across each notch and the small launch
+off each uphill slope's top); no turn on a surface. Frame sheet: /mnt/project-files/loop/outloop_v1_frames.png. Not run in
+GD yet (LABS.md row).
+
+## Off the four axes: where gameplay can go round a ring
+
+Evgeni: "how good is our circle if we place the gameplay not exaclty on those 0 90 180 ..". GD points gravity 4 ways, so a
+round ring is flats (the 4 axes), 2:1 slopes (~27 degrees off) and the 45 corners, which are the turn gaps. Measured in both
+labs' sims (spikes turned to the slope, `spikeAt`):
+
+- **The 2:1 slope BEFORE a corner works** (inside: u +4 on R 10, windows ~210 ms; outside: u +4.4 on R 8, 70 ticks): a
+  spike there is jumped like on a flat. Lap 3 of the outside lab has one.
+- **The slope AFTER a corner is the landing zone**: a spike there sits where the cube lands from the turn (inside u -4 /
+  -4.5: windows of 6 ticks or a death; outside u -4.2 to -5: dies on the landing or a jump carries the cube into the next
+  notch). Keep it empty, or put a breather there.
+- **Right at the corner (45)**: the turn itself; nothing solid. Orbs or saws in the air there are untested.
+- **Jumps that carry over a corner break the turn** (the cube turns high and falls into the notch): hazards on the outside's
+  downhill end at u 5 fail. Leave ~1 block before each notch free.
+- So per face: the flat + the slope before the corner hold the play, about 3/4 of the ring. Smaller angles than 27 degrees
+  are only drawn (deco over the hidden hitboxes, as the rim already is).
+
+## The lap gimmick, as a section type
+
+Evgeni 2026-12-14: "I like that lap idea in a circle as a gimmic, lets also have that idea somewhere. in each lap the
+gameplay is added (more spikes, orbs, blocks, maybe completely changes)". The pattern, ready to use in a level:
+
+- **What it is**: a ring (inside or outside) on one static screen, ridden N times (2-4), each lap its own set of items
+  that fades in during the lap before (on the last face, past its last item) and fades out as the next comes; the way
+  out opens on the last lap. One lap at 1x is ~7 s on R 8-10, so 3 laps = ~21 s, a song section.
+- **How a lap changes**: add (lap 1 one spike a face, lap 2 a double, lap 3 a spike pair or a slope spike), or change
+  (orbs instead of spikes, blocks / pillars on a face, the other side of the ring, a mode portal on a flat: ship / ball
+  laps are open), a colour / palette step per lap, "LAP n/N" in the middle.
+- **Rules from the labs**: every turn in the air over the 45 gap; no item in the landing zone after a corner or in the
+  last block before a gap; each lap's 2900s in their own channels; items toggled in where the cube will not see them pop.
+- **Where it goes in a level**: a section of its own between two normal ones (the ring's entry / exit on a runway at the
+  section's door height), e.g. a drop or a loop in the song; the camera goes static at the entry and back at the exit.
+  Not wired into typebuild yet (open: a `loop` section type in sectiongen with laps from the tier).
+
 ## Seen in the viewer
 
 The workbench viewer follows the player (it does not draw the static camera / zoom); the timeline's map shows the whole
@@ -105,4 +165,6 @@ a 2900 queue.
 - **Does GD keep the cube on the line at the turns** (TURN_EDGE and the 583 signs are read from the sim, not GD): the probe
   run says. Also: is 0.4 GD's real minimum zoom.
 - Not run in GD yet (LABS.md row): do the per-lap channels loop three times, does the static camera hold. Needs Evgeni's go.
+- Outside lab: run it in GD (the same probe command on `gdlm_outloop_lab`); orbs / saws in the air at the corners; a
+  `loop` section type for typebuild (the lap gimmick above).
 - Next: the sketch's spiral as gameplay (a smaller ring inside), other modes round the ring (ball flips, ship).
