@@ -306,12 +306,16 @@ const E = {
     out.push(rect(x - s * 0.1, y + s * 0.7, Math.max(4, s * 0.04), s * 0.65, -0.02, Object.assign({ rot: 18 }, h)), rect(x + s * 0.02, y + s * 0.82, s * 0.3, Math.max(3, s * 0.025), -0.04, Object.assign({ rot: 18 }, h)));
     for (let k = 0; k < 3; k++) out.push(disk(x - s * 0.4 + k * s * 0.28, y + s * 0.22, s * 0.045, -0.2));
     return out; },
-  // a crystal cluster: 3-5 leaning prisms, a lit facet and a glint each, a soft glow behind on the glow channel
-  crystal(x, y, s, R) { const out = [disk(x, y + s * 0.3, s * 0.32, -0.8, { ch: "glow", ry: s * 0.26 })], n = 3 + Math.floor(R() * 3);
-    for (let i = 0; i < n; i++) { const w = s * (0.1 + R() * 0.08) * (i === 0 ? 1.4 : 1), h = s * (0.35 + R() * 0.45) * (i === 0 ? 1.3 : 1), lean = (i - (n - 1) / 2) * 14 + (R() - 0.5) * 10, cx = x + (i - (n - 1) / 2) * s * 0.1;
-      const p = [rect(cx, y + h / 2, w, h, 0), rect(cx + w * 0.25, y + h / 2, w / 2, h, -0.14), rt(cx - w / 2, y + h, w / 2, w * 0.9, "br", 0.18), rt(cx, y + h, w / 2, w * 0.9, "bl", -0.1),
-        rect(cx - w * 0.25, y + h * 0.55, Math.max(2, w * 0.1), h * 0.6, 0, { ch: "lit" })];
-      out.push(...xform(p, cx, y, { lean })); }
+  // a crystal cluster seated on a rock mound (Evgeni 12-14: the old big cluster stood on nothing and read wrong): a low lumpy
+  // rock base, 3-4 short leaning prisms growing out of it, a lit facet each, a small glow behind on the glow channel
+  crystal(x, y, s, R) { const out = [disk(x, y + s * 0.32, s * 0.24, -0.85, { ch: "glow", ry: s * 0.2 })], n = 3 + Math.floor(R() * 2), rb = s * 0.14;
+    for (let i = 0; i < n; i++) { const w = s * (0.09 + R() * 0.05) * (i === 0 ? 1.3 : 1), h = s * (0.25 + R() * 0.25) * (i === 0 ? 1.3 : 1), lean = (i - (n - 1) / 2) * 16 + (R() - 0.5) * 8, cx = x + (i - (n - 1) / 2) * s * 0.09;
+      const p = [rect(cx, y + rb * 0.6 + h / 2, w, h, 0), rect(cx + w * 0.25, y + rb * 0.6 + h / 2, w / 2, h, -0.14), rt(cx - w / 2, y + rb * 0.6 + h, w / 2, w * 0.9, "br", 0.18), rt(cx, y + rb * 0.6 + h, w / 2, w * 0.9, "bl", -0.1),
+        rect(cx - w * 0.25, y + rb * 0.6 + h * 0.55, Math.max(2, w * 0.1), h * 0.6, 0, { ch: "lit" })];
+      out.push(...xform(p, cx, y + rb * 0.6, { lean })); }
+    // the rock the prisms grow from: drawn last so it hides their feet; rock grey-violet, not the crystal hue
+    out.push(disk(x, y + rb * 0.35, s * 0.34, 0, { ry: rb, hue: 60, sat: -0.75 }), disk(x - s * 0.16, y + rb * 0.25, s * 0.18, -0.08, { ry: rb * 0.8, hue: 60, sat: -0.75 }),
+      disk(x + s * 0.18, y + rb * 0.2, s * 0.16, -0.14, { ry: rb * 0.7, hue: 60, sat: -0.75 }), rect(x - s * 0.08, y + rb * 1.05, s * 0.3, 3, 0.1, { hue: 60, sat: -0.75 }));
     return out; },
   // a stalagmite rising (stalactites hang from ROWS.ceiling)
   stalagmite(x, y, s, R) { const w = s * (0.22 + R() * 0.12); return [...peak(x, y, w, s * (0.6 + R() * 0.4), 0.06, -0.1), disk(x, y + 4, w * 0.7, -0.05, { ry: 6 })]; },
@@ -328,12 +332,15 @@ const E = {
       for (let k = 0; k * 50 < L; k++) out.push(rect(fx, y - k * 50 - 25, Math.max(5, s * 0.06) * (1 + k * 0.08), 50, -0.12 - k * 0.04, { ch: "lit" }));
       out.push(disk(fx, y - L, s * 0.14, -0.35, { ch: "glow", ry: s * 0.06 })); }
     return out; },
-  // a gear on a post: an outer ring of teeth, spokes, a hub (factory focal; motion was not picked, so it stands still)
-  gear(x, y, s, R) { const r = s * 0.42, cy = y + s * 0.7, out = [rect(x, y + s * 0.3, s * 0.08, s * 0.6, -0.08)];
-    for (let k = 0; k < 12; k++) { const a = k * 30 + 15, rr = a * Math.PI / 180; out.push(rect(x + Math.cos(rr) * r, cy + Math.sin(rr) * r, s * 0.13, s * 0.1, k < 6 ? 0.04 : -0.06, { rot: -a })); }
-    out.push(disk(x, cy, r, 0), disk(x - r * 0.12, cy + r * 0.12, r * 0.8, 0.05), disk(x, cy, r * 0.68, -0.1));
-    for (let k = 0; k < 3; k++) out.push(rect(x, cy, r * 1.3, s * 0.06, -0.02, { rot: k * 60 }));
-    out.push(disk(x, cy, r * 0.2, 0.06), disk(x, cy, r * 0.08, 0, { ch: "lit" }));
+  // a cooling tower (factory focal; the gear on a post read as nothing, Evgeni 12-14): a waisted concrete shell, its shade side,
+  // a rim at the top, a few band lines, steam puffs drifting off the light side, a lit door at the foot
+  cooltower(x, y, s, R) { const h = s * 0.95, b = s * 0.36, m = s * 0.24, t = s * 0.27, out = [];
+    const side = (k) => [[x - b, y], [x - m * 1.02, y + h * 0.55], [x - t, y + h], [x + t, y + h], [x + m * 1.02, y + h * 0.55], [x + b, y]];
+    out.push(poly(side(), 0), poly([[x + b * 0.25, y], [x + m * 0.25, y + h * 0.55], [x + t * 0.3, y + h], [x + t, y + h], [x + m * 1.02, y + h * 0.55], [x + b, y]], -0.12));
+    out.push(rect(x, y + h, t * 2.06, Math.max(4, s * 0.025), 0.08));
+    for (let k = 1; k < 4; k++) { const yy = y + h * k * 0.22, ww = (k * 0.22 < 0.55 ? b - (b - m) * (k * 0.22 / 0.55) : m) * 2 * 0.98; out.push(rect(x, yy, ww, 2.5, -0.06)); }
+    for (let k = 0; k < 6; k++) out.push(disk(x - t * 0.3 + k * s * 0.08, y + h + s * 0.06 + k * s * 0.045, s * (0.08 + k * 0.022), 0.22 - k * 0.025));
+    out.push(rect(x - b * 0.4, y + s * 0.05, s * 0.05, s * 0.1, 0, { ch: "lit" }));
     return out; },
   // a factory hall: a sawtooth roof, warm windows, a smokestack with bands and still smoke puffs drifting off the light
   factory(x, y, s, R) { const w = s * (0.8 + R() * 0.5), h = s * (0.35 + R() * 0.3), out = [rect(x, y + h / 2, w, h, 0), rect(x + w * 0.4, y + h / 2, w * 0.2, h, -0.1), rect(x - w * 0.48, y + h / 2, 3, h, 0.06)];
@@ -772,14 +779,14 @@ const SCENES = {
       { row: "specks", z: "B2", d: 0.3, base: 20, tint: [180, 240, 255], o: { gap: 70, band: 360, size: 4 }, mod: 0.36 },
       { row: "under", z: "B2", d: 0.2, base: -45, tint: [190, 165, 120], o: { style: "sand" }, mod: 0.1 },
     ] },
-  cave: { note: "crystal cave: a dark vault, hanging stalactites, stalagmites, glowing crystal clusters, a still pool",
+  cave: { note: "crystal cave: a dark vault, hanging stalactites, stalagmites, glowing crystal clusters on rock mounds, a still pool",
     light: "left",
     pal: { top: [14, 10, 32], hor: [48, 32, 84], glow: [110, 220, 255], lit: [200, 246, 255] },
     layers: [
       { row: "ceiling", d: 0.85, base: 320, tint: [50, 36, 84], o: { size: 50, gap: 70 }, mod: 0.9 },
       { row: "mountains", d: 0.85, base: 40, tint: [52, 40, 90], o: { h: 140, kinds: [2, 1], snow: false }, mod: 0.9 },
       { row: "trees", d: 0.6, base: 30, tint: [66, 50, 110], o: { kind: "stalagmite", size: 120, gap: 0.8, open: 0.4, fill: false }, mod: 0.72 },
-      { row: "focal", d: 0.5, base: 30, tint: [70, 190, 225], o: { kind: "crystal", size: 230, gap: 1100 }, mod: 0.62 },
+      { row: "focal", d: 0.5, base: 30, tint: [70, 190, 225], o: { kind: "crystal", size: 150, gap: 1100 }, mod: 0.62 },
       { row: "ceiling", d: 0.45, base: 355, tint: [32, 24, 56], o: { size: 110, gap: 130 }, mod: 0.55 },
       { row: "trees", d: 0.35, base: 12, tint: [95, 175, 225], o: { kind: "crystal", size: 90, gap: 1.1, open: 0.45, ground: false }, mod: 0.42 },
       { row: "specks", z: "B2", d: 0.3, base: 30, tint: [120, 220, 255], o: { gap: 120, band: 260, size: 4 }, mod: 0.36 },
@@ -799,14 +806,14 @@ const SCENES = {
       { row: "clouds", d: 0.35, base: 10, tint: [255, 255, 255], o: { size: 150, kinds: [0, 1], gap: 0.9, band: 30 }, mod: 0.42 },
       { row: "under", z: "B2", d: 0.2, base: -45, tint: [205, 220, 248], o: { style: "cloudsea", fade: 0.02 }, mod: 0.1 },
     ] },
-  factory: { note: "factory dusk: a smoggy sun, halls with sawtooth roofs and smokestacks, pipe runs, tanks, a big gear",
+  factory: { note: "factory dusk: a smoggy sun, halls with sawtooth roofs and smokestacks, pipe runs, tanks, a cooling tower",
     pal: { top: [46, 36, 62], hor: [215, 122, 82], glow: [255, 170, 90], lit: [255, 192, 105] },
     layers: [
       { row: "orb", d: 1, base: 210, tint: [255, 180, 110], o: { at: 620, size: 58, horizon: 90 }, mod: 0.98 },
       { row: "clouds", d: 0.92, base: 320, tint: [150, 110, 120], o: { size: 150, kinds: [1, 1, 0], gap: 2.4 }, mod: 0.94 },
       { row: "focal", d: 0.9, base: 40, tint: [115, 72, 82], o: { kind: "factory", size: 230, gap: 260, first: 0 }, mod: 0.93 },
       { row: "pipes", d: 0.62, base: 30, tint: [100, 64, 64], o: { size: 60 }, mod: 0.72 },
-      { row: "focal", d: 0.52, base: 30, tint: [95, 66, 58], o: { kind: "gear", size: 230, gap: 1200 }, mod: 0.62 },
+      { row: "focal", d: 0.52, base: 30, tint: [95, 66, 58], o: { kind: "cooltower", size: 260, gap: 1200 }, mod: 0.62 },
       { row: "focal", d: 0.35, base: 10, tint: [52, 36, 42], o: { kind: "factory", size: 190, gap: 330, first: 0 }, mod: 0.42 },
       { row: "lamps", z: "B2", d: 0.25, base: 0, tint: [40, 30, 36], o: { gap: 260, size: 80 }, mod: 0.38 },
       { row: "under", z: "B2", d: 0.2, base: -45, tint: [56, 40, 46], o: { style: "grate" }, mod: 0.1 },
@@ -833,7 +840,7 @@ function layerColour(pal, Lr) {
 // pieces -> GD objects on one channel (tones as additive HSV value), polygons as right-triangle pairs with a bar under
 // each seam (tools/triseams.js), disks 497, squares 211
 function toObjects(pieces, o) {
-  const tk = o.tk ?? 1, hsv = p => (p.t || p.hue) ? { 41: "1", 43: `${p.hue || 0}a1a${r3((p.t || 0) * (p.ch ? 1 : tk))}a0a1` } : {}, out = [];
+  const tk = o.tk ?? 1, hsv = p => (p.t || p.hue || p.sat) ? { 41: "1", 43: `${p.hue || 0}a${r3(1 + (p.sat || 0))}a${r3((p.t || 0) * (p.ch ? 1 : tk))}a0a1` } : {}, out = [];
   let zo = o.zo0 ?? 0;
   const put = (id, x, y, sx, sy, rot, fx, p, chOverride) => {
     const props = Object.assign({ 21: String(chOverride || o.ch), 24: String(o.z), 25: String(zo), 128: r3(sx), 129: r3(sy) }, hsv(p));
