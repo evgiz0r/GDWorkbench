@@ -160,6 +160,21 @@ Evgeni draws with the note pen only: white boxes and lines, red lines, dashed co
 - a red upright line the trail runs through = a cell door that slides up 8 blocks ahead of the player (lib/sketch.js
   convert: group 950+, a 901 move); red lines the trail passes by stay hazards.
 Also: a ground line drawn at 45 degrees or less is a slope now, steeper a wall (sketchfit tidy `gentle`).
-Test `node tests/sketchink.js` (his prison opening, tests/fixtures/sketch_ink_prison_open.json: clears, flies the maze,
-reaches his ship portal). Open: the blue-orb corridor's floor spikes are still taken out (he means the orbs flip you to
-the roof over them); the rest of his sketch (ship corridor, the fall, the 4 code gates); filling what he left undrawn.
+Round 2 (2026-12-14 night, his "complete the whole scene coherently ... considering the paths, difficulty"):
+- room to play: he draws corridors tighter than a player fits; along each trail the gap between the strokes under and
+  over it is measured, and the whole sketch scaled so 80% of it has 2 blocks (3 where red lines it), at most 3x
+  ("your corridors scaled up ...");
+- roofs: an open white line the trail runs under (within 3 blocks) hangs its blocks ABOVE the line (lib/sketch.js
+  platform `roof: true`), so the drawn gap stays the gap;
+- the ramp ends on 5 flat blocks (a 45-degree top launches the cube 7.4 vy into whatever is over it);
+- an orb his trail runs through (within a block) is a press there, and the climb it makes is not read as a jump
+  (sketchfit pathPresses): the blue-orb corridor flips to the roof over the floor spikes as drawn;
+- a flown stretch with 3+ structures is closed by a floor and a roof (ink "seal") round them, so his doors are the
+  only way through (no flying over the maze);
+- followFly replays the route the timing found up to the trail from the FARTHEST run's own events (timing `far.ev`;
+  numbers = taps as G.run reads them), taps at least 18 ticks apart (no spam);
+- a drawn portal the CLEARING route goes past is moved onto it too (pullPortal), not only when the route dies.
+Test `node tests/sketchink.js` (his prison opening, tests/fixtures/sketch_ink_prison_open.json: clears with no drawn
+hazard taken out, the UFO flies his whole trail through the doors, reaches his ship portal). Open: the rest of his sketch
+(ship corridor, the fall, the 4 code gates); filling what he left undrawn round the path (deco + structure in his theme);
+the y frame: lib/sketch.js is y UP (the board draws `H/2 - (y - cy)*scale`), tools/prisonv4.js reads y down.
