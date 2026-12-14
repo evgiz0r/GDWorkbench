@@ -1,5 +1,8 @@
 # The layout lab -- generated sections, joined, in a workbook page
 
+> **RETIRED 2026-12-14.** The pages this doc describes were deleted at Evgeni's ask ("unworkable"). Every level is now seen, played and marked in the workbench viewer: WORKBENCH.md. Kept as history.
+
+
 Evgeni (2026-12-01): "i want to have a workbook specific about the layout generation. each of generations that i can play with
 (like in the current workbook). 2 sections combined, i would be able to select two sides and generate a 2 section. then we will
 see some stats - how long, how long without skips, how to add blockers, how to make them balanced, which layouts are not working
