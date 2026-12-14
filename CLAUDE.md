@@ -69,14 +69,12 @@ not after it:
   and save, and private details (`local/`). If something can't be pushed (a blocked permission, a
   failing check), say so in your report instead of leaving it local.
 - **Every level you name comes with its link.** The user (2026-11-24): "Can you just paste link and it will open on the
-  level we are talking about." A report, message or note that names a level gives `node tools/link.js <level> [--t <s>]
-  [--run <id>] --md` (the phone page's link: opens that level, version and moment on the phone from anywhere); the PC and
-  home-wifi links when the user is at the PC. LINKS.md: the two forms, what works where. **Showing a layout or a level for him to look at: the link opens the view he can mark in, a bit zoomed out** (Evgeni,
-  2026-11-25: "i want to mark points, whenever you show me. open in that view i can mark, and its bit zoomed out"):
-  `node tools/link.js <level> --zoom 0.5 --beats --md` (the viewer's `&z=` and `&beats=1`); a picture (levelmap) only beside it. But when he is already working in the viewer, do not send links (2026-11-25: "stop giving me the link im working
-  here"): name the level and the entry to pick in its list.
+  level we are talking about." A report, message or note that names a level gives `node tools/link.js <level> [--t <s>] --md`:
+  the workbench viewer (WORKBENCH.md) opened on that level at that second, where he can zoom, move and mark. A picture only
+  beside it. When he is already working in the viewer, do not send links (2026-11-25: "stop giving me the link im working
+  here"): name the level in its list.
 - **Viewer first, always.** The user (2026-11-24): "i want to see in the viewer first always". Every new
-  level or version goes to the viewer (in-progress list, and the phone page) first. Never install into GD,
+  level or version goes to the workbench viewer first (`wip.js put`, WORKBENCH.md). Never install into GD,
   queue an install or upload until the user has seen it there and says "install" (or "upload") for it. When
   you report a build, name what to look at in the viewer.
 - **Every build shows its steps.** The user (2026-11-24): "i want even partial steps like song/layout/path/deco
@@ -195,9 +193,8 @@ things take" below). The tools below still work one by one.
 3. Look at it: `node tools/serve.js` (on the main checkout it fast-forwards itself to origin/main every minute when clean -- push, and the user's reload shows it; the page footer names the commit) and open http://localhost:8765/viewer/ (or open
    `viewer/index.html` straight from disk in a normal browser). It replays the solver's clicks
    with a click sound, the timing window of each click, and hitboxes on request.
-   For the phone: the same viewer as the user's private Artifact (PHONE.md): pushed levels,
-   every session's work in progress live, marks from the phone. Republish it when the viewer or
-   the pushed levels change (`node tools/web.js --out <scratchpad>/web`, link in local/phone/url.txt).
+   For Evgeni (phone or PC, anywhere): the workbench viewer, ONE private page that reads every level any thread put from
+   the project files, live (WORKBENCH.md, `link:workbench`). The old phone viewer and per-level pages are retired (2026-12-14).
 4. `node tools/install.js levels/<name>.gdlvl` puts it at the top of My Levels (backs the save up first). **It installs the latest copy on origin/main, not the file on disk** (the coordinator, 2026-11-29: "install X" from Evgeni always means the latest X; his PC checkout had been behind), and prints which commit went in -- say that version in the reply; `--local` = the file as it is on disk. With the game
    closed it writes the save; **with GD running it goes through the probe mod's install inbox** (mod v0.6.1+, on a menu
    only, keeps the online ID, GD saves it; GEODE.md "Install into a running GD", `node tools/hotinstall.js status|results`);
@@ -361,8 +358,10 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **The level you are working on: `node tools/wip.js put <level.gdlvl> --session <your name>
   --note "what changed"` after every change.** It goes to `local/wip/<session>/`, and the viewer
   (`node tools/serve.js`, http://localhost:8765/viewer/) lists it under "in progress" with its
-  version; the user presses âŸ³ refresh to see the newest, before anything is pushed. **Then run
-  the ArtifactData call it prints**, so the phone page shows it too (PHONE.md). **In a cloud thread `put` also drops the row into `/mnt/project-files/viewer_live/`, which the phone viewer reads live (PHONE.md "Live levels"): no ArtifactData call needed.** **`put` never waits on a solve** (2026-11-26:
+  version; the user presses âŸ³ refresh to see the newest, before anything is pushed. **In a cloud thread `put` also writes a
+  version into `/mnt/project-files/workbench/levels/<base>/`, which the workbench viewer lists within a minute (WORKBENCH.md):
+  no republish, nothing else to run. A PC session has no project files: hand the level to a cloud thread (or the
+  coordinator) to put.** **`put` never waits on a solve** (2026-11-26:
   a put solved an autobeat level inline for 26 min): it writes at once with the route at hand -- `--plan`, the saved route,
   the build's planned presses (`<level>.planned.json`, `{auto: true}` for an auto level: tools/planned.js `writeAuto`), or
   none (a ghost) -- and runs the solve after as its own background heavy job (`wip.js solve`, log in
@@ -389,6 +388,18 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   user sends opens that level at that moment.
 
 ## Files
+
+- **WORKBENCH.md -- THE viewer, one private page for every level** (Evgeni 2026-12-14: the old drawn / layout viewers were
+  "unworkable"; "should be easy to zoom move see mark. should be easily updated from anywhere i look and any thread working"):
+  `tools/workbench_page.html` + `lib/scene.js` (prepare / draw / follow / overview, node and browser), built and published by
+  `tools/workbench.js`; levels and songs live in `/mnt/project-files/workbench/`, `wip.js put` adds versions, his marks in db
+  `marks`; `node tools/link.js <level> --t <s> --md` = the link. Old pages it replaces (phone viewer, Snow Games editor,
+  layout lab, layout -> video, per-level layout pages) were deleted 2026-12-14; their docs below are history.
+
+- **SKETCHBOARD.md -- the sketch board: draw a level freehand, turn it into a layout on demand** (Evgeni 2026-12-14: "some kind of
+  whiteboard where i can sketch a level again ... no grid ... mark the path ... drawing/text ... everything collapsible"): one
+  private page `link:sketchboard`, `tools/sketchboard.js build` + `tools/sketchboard_page.html`; sketches in its db `sketches`
+  (lib/sketch.js format, 〰 path read as jumps by lib/sketchfit.js `pathPresses`); `node tools/sketch.js <doc.json> --fit --wip <s>`.
 
 - **LAYOUTPLAYER.md -- THE layout player, the one UI for showing / playing / marking / editing a layout** (Evgeni 2026-12-03):
   `lib/layoutplayer.js` (`mount(el, {hooks})`, node `core`: runThrough plays past unsolved spots, grid edits),
@@ -491,8 +502,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **Offline snapshot** (PHONE.md "Offline snapshot"): `node tools/snapshot.js [--no-songs]` -> one HTML file with the PC
   viewer, every level, the user's runs, GD's art and the songs, which opens from disk with no network (local only, sent to
   the user by file card); `node tests/snapshot_offline.js` checks it from disk with no network at phone size.
-- **The phone page** (PHONE.md: what is on it, what a session does after `wip.js put`, phone
-  marks, how it was tested, what is open): `tools/web.js` builds it from the viewer. Its "deco" page: `tools/deco_page.js` (the deco options' frames, GD art: this private page only).
+- **The phone page -- RETIRED 2026-12-14, replaced by WORKBENCH.md** (PHONE.md is history): `tools/web.js` built it from the viewer. Its "deco" page: `tools/deco_page.js` (the deco options' frames, GD art: this private page only).
 - **The missing-physics lab** (PHYSICS.md "The mismatch queue"): `tools/lab77.js` -> GDLM 77, 19 stations, one open physics question each, built for the probe mod (`--route` = its probe route with no presses in the hands-off stations, `levels/gdlm_77_missing_physics_lab.probe.json`; `--check` = the sim's numbers per station). Play it when we get to those rows.
 - `tools/probe_frames.js` -- a probe log frame by frame against the sim (`steps`), and every cube jump fresh / held vs the game (`jumps`); PHYSICS.md "Landing jump and slopes from the probe logs".
 - `tools/` -- node CLIs: `make`, `check`, `roundtrip`, `index_levels`, `serve`, `beats` (beat grid
@@ -582,6 +592,8 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **The Claude workboard** (workboard/README.md: a private claude.ai artifact, link in local/workboard/url.txt -- features, structure stats, the GD video catalog, collapsed topics, a saved comment on every row; separate from the local GD Work Board): `workboard/board.html`, `tools/workboard_data.js` (-> local/workboard/data.json, then republish). Read the user's comments with ArtifactData `list` on collection `comments`.
 - **`tools/maincards.js` -- the main-level cards rebuilt in one go on the PC** (tight --fix with the 8 tightest jumps re-searched and ship / wave jitter merged, routes export, mainmoments, mainhard, mainshots framed on the sim's path with a framing check, showcase_mains), before / after per level -> knowledge/mains/cards_history.jsonl; **`tools/cardcheck.js`** checks the committed cards (WIDE, BUSYFLY, NOPIC, FRAME; test `node tests/cardcheck.js`); DIFFICULTY.md "The cards' numbers" (Evgeni 2026-12-02).
 - **`tools/mainhard.js <levels.local.js>`** -- each main's v2 difficulty and its two hardest 5 s sections on today's human route -> knowledge/mains/hard.json (showcase cards, release page); **`tools/solvestruggle.js`** -- the solver's CPU per level second vs his ranking, stars and v2 (0.67 vs v2's 0.94: shown, not scored; DIFFICULTY.md "Solver struggle vs difficulty"); **`tools/restamp.js [--write]`** -- measurement rows stamped with an empty commit (pinned jobs before 2026-11-29) get the commit of that time as a new row.
+- **`tools/ladderstarts.js [check | commands | run --go]`** -- the ladder starts lab (LABS.md): stations (Gem #4's spawn on a deco first) played hands-off 4 s in GD by the probe mod; `check` = the sim's prediction with the deciding switch on and off; `run --go` only on Evgeni's go.
+- **`tools/dropswitch.js <community id> [...]`** -- why a ladder level got worse: its newest saved route with each physics switch added since 12-12 turned off, one at a time (a switch off that goes further = that rule blocks it; Gem #4: `GDLM_SPAWNANY`); difficulty_solve keeps every clear as `local/difficulty/c<id>.clear.json` and replays it before searching (DIFFICULTY.md "Run 11").
 - **`tools/greedyroute.js <n> --from-tick T [--seed tick:hold]`** -- push a main level's saved route on one best press at a time from tick T (a seeded press takes a branch the sweep lost, e.g. Dominator's blue orb); `--write` then `difficulty_solve --resume --from X` (DIFFICULTY.md "Main levels kept current").
 - **`tools/mains_solvetime.sh [max_secs]`** -- a full solve (`--sweep`) of every main in two lanes, each recorded in knowledge/measurements.jsonl; the showcase cards show the newest as "solved in" (Evgeni 2026-11-29: "we will update it as it improves"). Progress in local/solvetime.log. `difficulty_solve.js` reads the level from local/official_NN.json when GD is not installed (cloud).
 - **`tools/mains.js` -- RobTop's 22 main levels kept solved** (`status`: which route fails and the cheapest fix; `run`: replans then resumes at heavy priority `urgent`; serve.js starts it after a pull that changes physics or route code; DIFFICULTY.md "Main levels kept current").
@@ -831,7 +843,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **knowledge/deco_toolbox.md -- every deco option by who chooses it** (orchestrator / section designer / deco pass extras / set pieces), the hellish theme as the example, and what is not wired yet.
 - **DECOBOOK.md -- the deco workbook** (Evgeni 2026-12-02: "see the different intended deco in each part, how they connect ... play a small snippet with the theme. and comment. all collapsible. efficient"): page `link:decobook`, `node tools/decobook.js build | page` (panel `tools/decobook_page.html`): every look on ONE short solved snippet (`specs/decobook/snippet.json`), ~1.3 s a look with make.js `--look`; ThroughHell's parts and joins, the design themes, new backgrounds, the deco chunk looks; notes in db `decobook`. **`tools/islandmotion.js`** -- floating blocks that show a slice of the light pattern instead of moving as one (rules.js "island motion").
 - **`tools/decochunk.js build | render | page` -- deco chunk variants**: one 30 s gameplay chunk dressed several ways on the same route (make.js --look), viewer videos side by side on a page with ratings and notes (`link:decochunk`); extras in `tools/scenes/decochunk.js` (capsule light, breathe, spike halos, glow lab styles, livescene creatures); `--spec` takes any built level; DECOART.md "Deco chunk variants".
-- **`tools/bgart.js list` -- the background art kit** (Evgeni 2026-12-13: "how do people do real art in the background, like good looking trees, clouds, cities, layers"): trees, clouds, buildings, hills, mountains, sun / moon as small GD mosaics, rows of them as depth layers (one channel each, shade / base / light as additive HSV, aerial perspective), parallax by player-x locks, scenes meadow / forest / city / hell / snow via `scene(name, x0, x1, o)`; lab **`tools/bgartlab.js [--shots]`** -> levels/lab/gdlm_bgart_lab.gdlvl; DECOART.md "Background art kit"; test `node tests/bgart.js`.
+- **`tools/bgart.js list` -- the background art kit** (Evgeni 2026-12-13: "how do people do real art in the background, like good looking trees, clouds, cities, layers"): trees, clouds, buildings, hills, mountains, sun / moon as small GD mosaics, rows of them as depth layers (one channel each, shade / base / light as additive HSV, aerial perspective), parallax by player-x locks, scenes meadow / forest / city / hell / snow via `scene(name, x0, x1, o)`; lab **`tools/bgartlab.js [--shots]`** -> levels/lab/gdlm_bgart_lab.gdlvl; DECOART.md "Background art kit"; test `node tests/bgart.js`; 11 scenes since 2026-12-14 (+ beach, canyon, underwater, cave, skyislands, factory), one light side, shape variants, focal + frame rows. **`tools/bgjudge.js [--shots <dir>]`** -- the kit's quality bar (objects per block, HSV, layers, focal; value spread, play-band luma, empty view) -> knowledge/bgjudge.json; `--blobs` BLOB (a big plain piece), `--floats` FLOAT (a foot on air / water); test `node tests/bgjudge.js`.
 - **`tools/backdroplab.js [--round 2] [--shots]` -- backgrounds that carry the vibe** (Evgeni 2026-11-28: "our backgrounds are pretty weak"): five backgrounds behind the same structures, round 2 the depth one in five colour schemes; DECOART.md "Backgrounds that carry the vibe".
 - **`tools/hellsky.js` -- the hell ladder as a level's background** (Evgeni 2026-11-29: "darkish and lava-ish ... dark and fiery"): round 3's depth background per section, its rung from the section kind, colour fades between; the hellgate theme's `ladder: "hell"` + charred blocks; DECOART.md "The hell ladder in the level"; test `node tests/hellsky.js`.
 - **`tools/asymlab.js [--shots]` -- asymmetric deco round obstacles** (Evgeni 2026-11-28): six stations (symmetric, heavy behind, narrows in, own crowns, leans up / down) side by side -> levels/lab/gdlm_asym_lab.gdlvl; DECOART.md "Asymmetry around obstacles".
@@ -886,6 +898,9 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **`tools/livescene.js` -- living scenery in the gameplay** (Evgeni 2026-11-28: "dragons flying shooting something behind us, war of zombies appearing here and there walking"): zombie hordes, dragon fly-bys and strafes as background events placed where open space is in view, dark silhouettes, with checks (fake hazard, in the way, budget, crowding, hidden); lab `node tools/livescene.js lab`; DECOART.md "Living scenery"; test `node tests/livescene.js`.
 - **`tools/snowgd.js <level> --events <plan.json>`** -- the Snow Games editor's 3D look built in GD (snow lane + stripes, banks with fences, flag poles for spikes, crash boards, a skier locked to the player turning with the route, a 6 degree camera tilt); `tools/snowcut.js` cuts his editor work into a level (DEPTH3D.md "The Snow Games editor").
 - **`tools/levelbudget.js <level.gdlvl> ...`** -- a level's lag budget: objects, triggers by kind, the busiest 20 blocks, objects per animated group (Evgeni 2026-12-04: "make sure level doesnt get laggy"; GD pays per object a move / rotate moves, so keep every animated group under ~1000: tools/snowgd.js chunks its wind / crowd / flora along x, animated only near the player). Report it with each build. Its "trigger work" line = objects x seconds per move / lock / alpha / rotate / scale and the heaviest groups (PERF.md "Objects and lag"). **`tools/objopt.js <level> [--fix]`** -- fewer objects, the same picture and play (duplicates, deco under opaque squares, squares merged within 150 units, twin groups joined); make.js runs it on every write (spec `"objopt": false` = off); test `node tests/objopt.js`.
+- **`tools/stilldisks.js <level> ... [--fix]`** -- circles GD pulses with the music by itself (497 / 236 / 50 / 148 / 405; the 12-13 pulse lab) counted per level; `--fix` rewrites through io.js writeGdlvl, which swaps 497 for the still 1764 at 6.25x (the others have no still twin yet). Run on the 5 release levels, Hellgate 90 and Snow Games 2026-12-13 (PR 680).
+- **`tools/playsame.js <before> <after>`** -- two versions of a level play the same: the route, no press, held, random taps tick for tick, and every touchable object unchanged; **`tools/lookdiff.js <before> <after> --route ...`** -- the same 16 fixed views rendered with the same presses, pixel share per frame; **`tools/resign.js <level> [--fix]`** -- an old "with Claude" end sign in a built level swapped for today's (PERF.md "The released levels optimized"; test `node tests/resign.js`).
+- **`tools/chunkmove.js <level> --route r.json [--cam gd.jsonl]` -- move a huge scene only where it is seen** (Evgeni 2026-12-13 on HouseAdventure, "yes, rework House scenes"): groups of 3000+ objects moved / locked by triggers cut into 120-unit chunks, each jumped into place just before GD's view reaches it and moved only while seen (HouseAdventure 4.2M -> 1.75M object-seconds of trigger work); a static camera cannot do it (it cannot change where the player stands on a sliding table); check with `tools/playsame.js` and `tools/lookdiff.js --camera` (each frame through the level's own camera); PERF.md "HouseAdventure's scenes"; test `node tests/chunkmove.js`.
 - **`tools/thin.js <level.gdlvl> [--route r] [--dry]`** -- a heavy level under GD's 40k object cap with its look kept (GDLM 111 at 87.9k, 2026-12-09): deco with no group never in GD's view along the route culled, plain blocks with a block on all 4 sides hollowed (route re-run); towerlab runs it last. With it the structure deco pass's object budget (tools/structdeco.js `budget` / detail levels 0-8) and towerdeco's effects levels: DECOART.md "An object budget"; test `node tests/thin.js`.
 - **`tools/skitrail.js` -- the Snow Games ski trail as GD particles** (2065 locked to the player, key 145 field map from 8 rated emitters; snowgd `--trail <variant | lab>`; LABS.md "Snow trail lab").
 - **`tools/hikerfx.js <level> [--scale 1.5] [--rate 360]`** -- a hiker riding with the player, turning smoothly to face where the route goes (top-view levels: Snow Games' ball part, `specs/snow_ball.json`; Evgeni 2026-12-04); deco only, lock to player + rotate triggers about its centre.
@@ -1162,7 +1177,8 @@ The viewer draws moving objects where they start.
 - **WORKBOOKS.md: every bug and quirk of pages in the claude.ai app** (Evgeni, 2026-11-27: "whatever knowledge of bugs we
   gain working with workbooks we want to know always on all sessions everywhere"). Read it before building or changing any
   workbook page; a new bug goes in as a row there in the same commit as its fix (e.g. db data comes back frozen: copy it).
-- **Every layout on a page goes through THE layout player** (Evgeni 2026-12-03: "we have layouts everywhere and we invent some
+- **Every level or layout he looks at goes through THE workbench viewer** (WORKBENCH.md, 2026-12-14): never a new page per
+  level, never a new canvas or marks UI; add what is missing to the workbench. (Before it, 2026-12-03, the rule was THE layout player: "we have layouts everywhere and we invent some
   new ui all the time ... each thread invents on its own"): `lib/layoutplayer.js` (`LayoutPlayer.mount` with hooks) or the
   ready page `node tools/layoutpage.js <level.gdlvl | layouts.json>`. It builds on request, never autoplays, plays through
   unsolved spots, and is a plain editor: the path, one tool row (move, 📍 mark, paint block / spike / orb / pad / 🧊 slide block (block + D block: the wave slides it) by dragging, 🧽 erase, right drag moves the view), ↶ undo, 🎮 try it. Never a new canvas,

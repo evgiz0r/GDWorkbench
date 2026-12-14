@@ -33,6 +33,9 @@ A family keeps to its row. A new deco family picks a row here first; if two shee
 
 ## Measured (2026-11-30)
 
+- 2026-12-14 (bgart lab, PC GD run): play blocks with NO key 24 drew UNDER the background art kit's B3 scenery (palms, coral,
+  lit windows over the shelf). Anything in front of tools/bgart.js scenery sets its layer: play T1, hazards T2.
+
 - 107 levels: 95 clean on rule 2, 12 with a few overlaps (the most: 50, the full Hellgate's fires and smoke (sheet b) over
   B4 glows; 18, the lava tops (b) over spike glows on T1). The ThroughHell look F and the section looks G-I are clean.
 - His "the 3d has no glow" was not a layer flip: the block light was laid along the FRONT edges only, so the side faces 7-14

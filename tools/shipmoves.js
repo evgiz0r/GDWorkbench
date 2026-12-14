@@ -104,7 +104,7 @@ function make(o, X) {
   // replayer, layoutcheck in node); the walls are then built round it, so nothing they add can move it. No replayer: the
   // planner's own flight.
   let fl = null;
-  if (X.replay) { const P = X.grid(W, H); if (b0 > 0) P.box(0, 1, 0, b0 - 1); for (const p of ports) putPort(P, p);
+  if (X.replay) { const P = X.grid(W, H); if (b0 > 0) { P.box(0, 1, 0, b0 - 1); P.put(0, b0 - 1, "/"); } for (const p of ports) putPort(P, p);
     P.put(W - 1, H - 1, "S");   // a harmless object at the far end: the run ends past the last object
     const c = X.replay(P.rows(), presses); if (c && !c.ok) return null; if (c) fl = c.path.map(([x, r]) => [x, (r + 0.5) * 30]);
     // the gravity portals CENTRED ON THE TRUE FLIGHT (Evgeni 2026-12-12 on v9: "these portals in the ship are just off"): the
@@ -113,7 +113,7 @@ function make(o, X) {
     if (fl) { const flyRow = cc => { let best = null; for (const [x, y] of fl) if (best == null || Math.abs(x - (cc + 0.5)) < Math.abs(best[0] - (cc + 0.5))) best = [x, y]; return best ? clamp(Math.floor(best[1] / 30), 0, H - 1) : null; };
       const moved = ports.filter(p => (p.ch === "G" || p.ch === "N") && flyRow(p.c) != null && flyRow(p.c) !== p.r);
       if (moved.length) { const old = moved.map(p => p.r); moved.forEach(p => { p.r = flyRow(p.c); });
-        const P2 = X.grid(W, H); if (b0 > 0) P2.box(0, 1, 0, b0 - 1); for (const p of ports) putPort(P2, p); P2.put(W - 1, H - 1, "S");
+        const P2 = X.grid(W, H); if (b0 > 0) { P2.box(0, 1, 0, b0 - 1); P2.put(0, b0 - 1, "/"); } for (const p of ports) putPort(P2, p); P2.put(W - 1, H - 1, "S");
         const c2 = X.replay(P2.rows(), presses);
         if (c2 && c2.ok) fl = c2.path.map(([x, r]) => [x, (r + 0.5) * 30]); else moved.forEach((p, k) => { p.r = old[k]; }); } } }
   if (!fl) fl = ys.map((y, t) => [t / TPC, y]);
@@ -143,7 +143,9 @@ function make(o, X) {
     while (r0 - 1 >= 0 && !below(cc, r0 - 1, 4)) r0--; while (r1 + 1 < H && !above(cc, r1 + 1, 4)) r1++;
     for (let r = 0; r < r0; r++) G.put(cc, r, "#"); for (let r = r1 + 1; r < H; r++) G.put(cc, r, "#"); return [r0, r1]; };
   // entry: the floor under the first columns (the join comes in on it)
-  if (b0 > 0) G.box(0, 1, 0, b0 - 1);
+  // (its first column's top a slope, not a step: a ship let go at the portal in front, on a lower floor, rides up instead of
+  // flying into the step's face -- RainbowRoad v18 wave -> ship at 53.4 s, tools/transitions.js "no input dies", 2026-12-14)
+  if (b0 > 0) { G.box(0, 1, 0, b0 - 1); G.put(0, b0 - 1, "/"); }
   // GRACE AFTER A PORTAL (Evgeni 2026-12-12, his real death at 13% of GDLM 113: "the saw right at the green portal's exit"; tools/
   // transitions.js FAILed 3 of these: "held dies" 0.5 s after a mini / normal-size portal): no wall, pillar, spike or saw in the
   // 5 columns after a portal wall -- the walls take up again past them, so a player who holds or lets go lives 0.5 s

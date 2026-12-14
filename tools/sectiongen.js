@@ -1024,8 +1024,19 @@ function hugWave(map, ys, TPC, d, R, o = {}) {
     if (!Number.isFinite(mn)) { mn = ys[ys.length - 1]; mx = mn; }
     const wp = 0.3 * Math.max(0, 1 - Math.max(0, d - 1) / 0.4), wob = R() < wp ? 15 : 0;   // no wobble at extreme (g082)
     const ex = x < KIN ? 36 : 0;   // (the entry room, below)
-    lo.push(Math.floor((mn - 5 - clr - wob - ex) / 30)); hi.push(Math.ceil((mx + 5 + clr + ex + (R() < wp ? 15 : 0)) / 30)); }
+    // THE EXIT ROOM (2026-12-14, RainbowRoad v18 wave -> ship at 53.4 s, transitions.js "held dies": the ship came out of the
+    // portal under the wave's hugged roof, a row over its head): the last ~4 columns' roof 2 rows higher, so whatever mode comes
+    // next has room to hold for 0.5 s
+    const exU = x > W - 5 && o.exitRoom !== false ? 60 : 0;
+    lo.push(Math.floor((mn - 5 - clr - wob - ex) / 30)); hi.push(Math.ceil((mx + 5 + clr + ex + exU + (R() < wp ? 15 : 0)) / 30)); }
   lo[0] = flo(0); lo[W] = Math.min(lo[W], flo(W - 1)); hi[0] = Math.max(hi[0], roo(0)); hi[W] = Math.max(hi[W], roo(W - 1));   // the player starts resting on column 0's floor
+  // A ROOM AFTER EACH SIZE PORTAL (2026-12-14, RainbowRoad v17 47.8 / 49.8 s, tools/transitions.js FAIL "no input dies, held
+  // dies": a mini / big portal is a transition, and a player who lets go or holds there dove into the hugged zigzag's pits):
+  // from the portal ~0.6 s on, the floor is the lowest and the roof the highest the flight's envelope reaches in that stretch --
+  // one open room with flat edges (typebuild's waveArm puts D tiles on them), and no spikes in it
+  const sizeAt = [...keep].filter(([, ch]) => ch === "I" || ch === "S").map(([k]) => +k.split(",")[0]), inRoom = x => sizeAt.some(pc => x >= pc - 1 && x <= pc + KIN);
+  for (const pc of [...new Set(sizeAt)]) { const a = Math.max(1, pc - 1), b = Math.min(W - 1, pc + KIN); if (b <= a) continue;
+    const mn = Math.min(...lo.slice(a, b + 1)), mx = Math.max(...hi.slice(a, b + 1)); for (let x = a; x <= b; x++) { lo[x] = mn; hi[x] = mx; } }
   // 45-degree envelopes: the floor never steeper than one row a column and never above its limit; the roof the same, from above
   const L = lo.map((_, x) => Math.max(0, Math.min(...lo.map((v, k) => v + Math.abs(k - x))))), U = hi.map((_, x) => Math.min(H, Math.max(...hi.map((v, k) => v - Math.abs(k - x)))));
   const g = map.map(l => [...l]), set = (c, r, ch) => { if (r >= 0 && r < H) g[H - 1 - r][c] = ch; };
@@ -1037,7 +1048,7 @@ function hugWave(map, ys, TPC, d, R, o = {}) {
   for (const [k, ch] of keep) { const [c, r] = k.split(",").map(Number); set(c, r, ch); }
   // spikes on the flats the flight passes clear of (a floor spike's tip 24 over the floor, the wave 5 + a margin)
   const pk = 0.45 + 0.45 * Math.min(1, d), ss = d <= 0.35 ? 0.4 : d <= 0.7 ? 0.5 : 0.6, small = [], at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c];
-  for (let c = C0 + 1; c < C1 - 1; c++) { if (R() > pk || c < KIN) continue;
+  for (let c = C0 + 1; c < C1 - 1; c++) { if (R() > pk || c < KIN || inRoom(c) || inRoom(c + 1)) continue;
     let mn = Infinity, mx = -Infinity; for (let t = Math.floor((c - 0.5) * TPC); t <= Math.ceil((c + 1.5) * TPC) && t < ys.length; t++) if (t >= 0) { mn = Math.min(mn, ys[t]); mx = Math.max(mx, ys[t]); }
     const f = L[c] === L[c + 1] ? L[c] : null, u = U[c] === U[c + 1] ? U[c] : null;
     // a full spike where the flight passes 18+ over its tip, else a small one (the tier's size, z.offsets) where it passes
@@ -4339,6 +4350,23 @@ function make(key, opts = {}) {
   // a way round the portal -- s1's ship flew over its normal-size portal (one cell, the wall over it open 5 rows higher) and
   // stayed mini to the end of the level. After every pass, each such air run in a flying piece is walled ('#'), kept when the
   // plan still clears; else the piece is marked (r.gateOpen) and layoutcheck's skip test throws it out
+  // ENTRY GRACE (2026-12-14, RainbowRoad v18 wave -> ship at 53.4 s, tools/transitions.js "held dies": a saw 4 columns into
+  // the ship piece): a flying piece has no hazard in its first ~0.4 s -- with the join's portal in front, that is the 0.5 s a
+  // player who holds or lets go at the mode change gets; kept when the plan still clears
+  if (r && r.map && !r.dual && opts.entryGrace !== false && ["ship", "ufo", "swing"].includes(r.mode)) {
+    const GE = Math.round(0.4 * COLS_PER_SEC * (+opts.speed || 1)), HZ = "^vijmnoqs", Hm = r.map.length; let n = 0;
+    const m2 = r.map.map(l => l.split("")); for (let rr = 0; rr < Hm; rr++) for (let c = 0; c < Math.min(GE, m2[0].length); c++) if (HZ.includes(m2[rr][c])) { m2[rr][c] = "."; n++; }
+    // (and no wall in the 3 rows over the way in there: a held ship rises ~2.5 rows in 0.5 s -- the v18 ship hit a pillar's foot
+    // 2 columns in, a row over its head)
+    { const p0 = (r.path || []).find(q => q[0] >= 0), er = p0 ? Math.floor(p0[1]) : null;
+      if (er != null) for (let c = 1; c < Math.min(GE, m2[0].length); c++) for (let rr = er + 1; rr <= er + 3 && rr < Hm; rr++) { const k = Hm - 1 - rr; if ("#7r".includes(m2[k][c])) { m2[k][c] = "."; n++; } } }
+    // (and a floor that steps up a row there is a slope, not a face: a ship let go at the portal settles on the floor in front
+    // -- the ground, under a join -- and slid into the step's face, v18 53.4 s "no input dies")
+    { const fl = c => { let k = 0; while (k < Hm && "#/\\".includes(m2[Hm - 1 - k][c])) k++; return k; };
+      for (let c = 0; c < Math.min(GE + 4, m2[0].length); c++) { const f0 = c ? fl(c - 1) : 0, f1 = fl(c); if (f1 === f0 + 1 && m2[Hm - f1][c] === "#") { m2[Hm - f1][c] = "/"; n++; } } }
+    if (n) { const mm = m2.map(l => l.join("")); let ok = true; if (LC2 && r.presses) { const log = console.log; console.log = () => {}; let c = null;
+        try { c = LC2.planCheck(Object.assign({ key }, r, { map: mm })); } catch (e) { c = null; } finally { console.log = log; } ok = !!(c && c.ok); }
+      if (ok) { r.map = mm; r.entryGrace = n; } } }
   if (r && r.map && !r.dual && ["ship", "wave", "ufo", "swing"].includes(r.mode)) { const sealed = sealGates(r.map);
     if (sealed.n) { let ok = true; if (LC2 && r.presses) { const log = console.log; console.log = () => {}; let c = null;
         try { c = LC2.planCheck(Object.assign({ key }, r, { map: sealed.map })); } catch (e) { c = null; } finally { console.log = log; } ok = !!(c && c.ok); }

@@ -1,21 +1,23 @@
-RainbowRoad: 0.9 s, 0 presses, 1 modes, NOT beaten on its route (route from older physics)
-Layout     3.4/10  balance 10 · modes 0 · transitions 10 · rests 0 · flow 10 · variety 10 · pacing 10 · clarity 1 · height 7 · ending 10
-Difficulty Easy (~1 attempts, tightest 0 ms)
-Fairness   (error) its route dies at 0.9 s on today's physics: re-solve (node tools/solutions.js levels/gdlm_113_rainbow_road.gdlvl)
-Taste      68/100
-Deco       not judged yet; geometry: HALF 2, GLOW 1
-Colour     0 of 1 sections break a colour rule; hues 0
+RainbowRoad: 90.3 s, 143 presses, 7 modes
+Layout     2.3/10  balance 3 · modes 6.4 · transitions 0 · rests 7.6 · flow 6.1 · variety 10 · pacing 4 · clarity 0 · height 10 · ending 10
+Difficulty Demon (~5393 attempts, tightest 63 ms)
+Fairness   11 unfair spots: wave at block 581, switch at block 602, mark at block 716
+Taste      78/100
+Deco       not judged yet; geometry: MERGE3D 204, LONG 105, HALF 31
+Colour     1 of 7 sections break a colour rule; hues 313 > 28 > 51 > 125 > 205 > 248 > 285; 5 different base hues over 7 sections (rated levels: one hue per section, a few families per level); 4 of 6 section changes jump to an unrelated hue
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 12):
-  1. 0 s, block 0: too much cube: 100% of the play is cube (want 50% or less: the harder mains 24-50%)
-  2. 0 s, block 0: no reverse: 0% of the play upside down (the mains ~17%; want 15%+)
-  3. 0 s, block 969.7: floating spike: small spike 6 off its neighbour at x 29091
-  4. 0 s, block 818.75: floating spike: small spike 7.5 off its neighbour at x 24563
-  5. 0 s, block 874.75: floating spike: small spike 7.5 off its neighbour at x 26243
-Deco geometry: HALF 2, GLOW 1
+Top notes (5 of 57):
+  1. 47.17 s, block 521.2: lazy slide: wave: release the whole way from here skips 4 presses (to 48.77 s)
+  2. 49.33 s, block 549.1: lazy slide: wave: release the whole way from here skips 4 presses (to 50.74 s)
+  3. 52 s, block 583.6: lazy slide: wave: release the whole way from here skips 3 presses (to 53.42 s)
+  4. 57.83 s, block 647.7: lazy slide: ship: release the whole way from here skips 3 presses (to 59.77 s)
+  5. 5.38 s, block 55.9: uneven piece: a piece 79 ms tight, the level's typical piece 200 ms (unbalanced: one far harder than the rest)
+Deco geometry: GLOW 1
 3D joint sheets: none
-Secret ways: RainbowRoad: takes all 0 portals, 0 of 0 orbs/pads untouched, route ends at block 9; RainbowRoad: the route stays inside the structures
+Secret ways: RainbowRoad: takes all 21 portals, 0 of 14 orbs/pads untouched; RainbowRoad: 2 stretch(es) flown around the structures
+   below everything, ufo, blocks 297-302
+   below everything, ufo, blocks 328-337
 View: RainbowRoad: the gameplay stays in GD's view
 Deco sheets (2 frames a section): none (failed)

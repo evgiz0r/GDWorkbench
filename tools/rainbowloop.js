@@ -46,4 +46,11 @@ for (let k = 0; k < n; k++) {
 }
 L.level.objects.push(...add);
 writeGdlvl(out, L.rec, L.level);
+// the gameplay is unchanged: the route saved for the level before goes on to this one (tools/routesave.js checks it still clears),
+// so the checks and the viewer replay it, not a ghost (2026-12-14: RainbowRoad's ringend --check found "no presses" after this)
+try { const S0 = require("./solutions.js").get(L.levelStr, true);
+  if (S0 && S0.events) { const rf = path.join(__dirname, "..", "local", "tmp", "rainbowloop_route.json"); fs.mkdirSync(path.dirname(rf), { recursive: true });
+    fs.writeFileSync(rf, JSON.stringify({ events: S0.events }));
+    process.stdout.write(require("child_process").spawnSync(process.execPath, [path.join(__dirname, "routesave.js"), out, rf], { encoding: "utf8", windowsHide: true }).stdout || ""); }
+  else console.log("rainbow loop: no saved route on the level before (run tools/routesave.js on the result)"); } catch (e) { console.log("rainbow loop: route not carried over: " + e.message); }
 console.log(`rainbow loop: ring from x ${rx0.toFixed(0)}, fired at x ${fireX.toFixed(0)} (${pads.length ? "the pad" : "no pad found"}); ${n} steps of ${STEP} s over ${HUES.length} hues on ${chans.length} channels; +${add.length} objects (${removed} old removed) -> ${path.relative(process.cwd(), out)}`);
