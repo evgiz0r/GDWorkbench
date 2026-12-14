@@ -35,15 +35,15 @@
   },
   {
    "mode": "ball",
-   "tier": "hard",
-   "speed": "1x",
-   "why": "16-28 s to his boom at 28; hard = the timed ball"
+   "tier": "normal",
+   "speed": "2x",
+   "why": "16-28 s to his boom at 28; hard = the timed ball -- 2x at normal since 2026-12-14 (Evgeni: \"we can use bit more x2\")"
   },
   {
    "mode": "wave",
    "tier": "normal",
-   "speed": "2x",
-   "why": "28-41 s: his build 28-41 -- 2x since 2026-12-14 (Evgeni: \"we can use bit more x2\")"
+   "speed": "1x",
+   "why": "28-41 s: his build 28-41 -- tried 2x on 2026-12-14: every seed solved Insane / Demon (8-29 ms), so 1x; the extra 2x went to the ball before it"
   },
   {
    "mode": "spider",
