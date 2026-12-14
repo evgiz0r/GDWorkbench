@@ -607,3 +607,10 @@ yellow orb in the ball ... should have been a blue orb ... the timing is too har
   from tick 0 to 240 then the route also CLEARED, and shots at 4 moments match the normal run (player, avatars, windows,
   scenery in place): the start-hold desync is gone in GD. Light watch (groups 5, 30 every 480 ticks) = ~17 MB logs; old
   2 GB logs moved to gdlm.probe\attempts_old_2026-12-14. probe diff needs a saved solution (tools/solutions.js) first.
+- v26 deliberate death (route cut after 9.0 s): GD died at tick 2286, x 2966.6 on a spike, green window open; the probe
+  mod stops shooting at death, so the burst is NOT seen in GD yet (probe mod gap: shots through the respawn delay).
+  Seen only when he dies by hand.
+
+STATE FOR THE NEXT THREAD (2026-12-14): v26 = branch claude/project-thread-ovj4tr (PR 678, open, merge only on his word).
+Laptop has v25 installed; v26 waits his "install v26". Open: death burst unseen in GD; 49.6k objects; g161 (stepgen tight
+clicks after a flip); RC laptop probe runs work from file with light watch.
