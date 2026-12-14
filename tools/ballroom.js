@@ -642,12 +642,25 @@ function build(ctx, o) {
         const ink = C([20, 30, 60]), cubeC = C([120, 236, 60]), spk = C([235, 40, 40]), spkD = C([130, 10, 18]), ind = C([255, 230, 90]);   // round 23 (Evgeni 2026-12-04: "lets make the spikes red so its clearer, with indicators where to jump")
         out.push(O(211, (hole.x0 + hole.x1) / 2, (hole.y0 + gy) / 2, { ch: ink, z: "T2", zo: hole.zo + 8, sx: (hole.x1 - hole.x0) / 30, sy: (gy - hole.y0) / 30, groups: [gT, gFl] }));
         out.push(O(211, cxm, gy + 15 * sc, { ch: ink, z: "T2", zo: hole.zo + 6, s: 34 * sc / 30, groups: [gT, gMC] }), O(211, cxm, gy + 15 * sc, { ch: cubeC, z: "T2", zo: hole.zo + 7, s: 26 * sc / 30, groups: [gT, gMC] }));
-        add([T.alpha(X(MI.from), gFl, 1, 0.4), T.alpha(X(MI.from), gMC, 1, 0.4), T.lockPlayer(X(MI.from), gMC, MI.to - MI.from, { x: false, y: true, modY: sc })]);
+        add([T.alpha(X(MI.from), gFl, 1, 0.4), T.alpha(X(MI.from), gMC, 1, 0.4)]);
+        // the drawn cube hops with the route's own jumps, as moves (Evgeni 2026-12-13, GD probe: "the end cube is off"): a lock to the
+        // player's y (until then) left it floating, inside a spike or out of sight in GD and in the viewer. Each 1/20 s the route's
+        // height change, scaled, as one move; it starts and ends on the little level's ground.
+        if (o.yAt) { const st = 0.05, y0 = o.yAt(MI.from); let yp = y0;
+          for (let t = MI.from; t < MI.to - 1e-6; t += st) { const t1 = Math.min(MI.to, t + st), y1 = t1 >= MI.to - 1e-6 ? y0 : o.yAt(t1);
+            if (Math.abs(y1 - yp) > 0.05) add([T.move(X(t), gMC, 0, (y1 - yp) * sc, t1 - t, 0)]); yp = y1; } }
+        else notes.push({ level: "WARN", what: "the little level's cube: no saved route (o.yAt), so it does not hop" });
         // each drawn spike crosses the drawn cube when the player's x reaches its REAL spike's x (Evgeni 2026-11-30: "in the computer,
         // its not exacltly the gameplay we see and its bit off"): the times in MI.spikes snap to the grid, up to 0.1 s off the real one
         const hz = (o.objects || []).filter(q => GD_HAZ(q.id) && q.y < 30), xR = t => { const xt = X(t), q = hz.reduce((b, q) => !b || Math.abs(q.x - xt) < Math.abs(b.x - xt) ? q : b, null);
           return q && Math.abs(q.x - xt) < 60 ? q.x : xt; };
-        for (const t0 of MI.spikes) { const g = ctx.hideAtStart(ctx.group()), span = (hole.x1 - 6 - cxm) / v, back = (cxm - hole.x0 - 6) / v, xs = xR(t0), xS = t => xs + (t - t0) * 311.58, t = t0;
+        // and with the cube hopping on the route's own jumps (2026-12-13), each drawn spike passes under the cube at the top of the
+        // route's jump nearest its time, so the little cube is seen clearing it (the real spike's x put it under the cube late)
+        const apex = []; if (o.yAt) { const y0 = o.yAt(MI.from); let a = null;
+          for (let t = MI.from; t <= MI.to; t += 1 / 120) { const y = o.yAt(t); if (y > y0 + 1) { if (!a || y > a.y) a = Object.assign(a || {}, { t, y }); } else if (a) { apex.push(a.t); a = null; } } if (a) apex.push(a.t); }
+        const cross = t0 => { const n = apex.reduce((b, a) => b == null || Math.abs(a - t0) < Math.abs(b - t0) ? a : b, null); return n != null && Math.abs(n - t0) < 0.4 ? n : null; };
+        for (const t0r of MI.spikes) { const ap = cross(t0r), t0 = ap != null ? ap : t0r;
+          const g = ctx.hideAtStart(ctx.group()), span = (hole.x1 - 6 - cxm) / v, back = (cxm - hole.x0 - 6) / v, xs = ap != null ? X(ap) : xR(t0), xS = t => xs + (t - t0) * 311.58, t = t0;
           out.push(O(211, hole.x1 - 6, gy, { ch: spkD, z: "T2", zo: hole.zo + 6, s: 34 * sc / 30, rot: 45, groups: [gT, g] }), O(211, hole.x1 - 6, gy, { ch: spk, z: "T2", zo: hole.zo + 7, s: 26 * sc / 30, rot: 45, groups: [gT, g] }));   // a square on its corner, its lower half under the ground: a red spike with a dark rim, not a hazard
           // the jump mark: a yellow chevron pointing down where the cube takes off (0.2 s before the spike, the planned tap), riding with it
           // round 24 (Evgeni 2026-12-04: "this yellow thing is supposed to be indicator? something more visible, closer to the

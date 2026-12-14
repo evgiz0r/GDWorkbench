@@ -1365,7 +1365,16 @@ nothing there); the running full ladder reaches the gauntlet ones on its own cod
   Portal #2, Fantasy #1, Mystery #1, Cursed #3), 4 lost (Time #5 and Portal #3: search misses, their old clears still clear
   today -- the replay before a search keeps them now, so 66; Gem #4: the spawn rule, below; Mystery #4: not explained). 39
   levels up 10+ points, 13 down 10+. Speed: median 5.5 min a level, 1645 solve-minutes, 17.5 h wall (2 at a time): 12.8
-  levels an hour. The rated list (57) started 08:33Z (pid 22032); its numbers go here when it ends.
+  levels an hour.
+- **The rated list (57, 2026-12-14 08:33-10:28Z)**: **21 cleared, 20 physics?, 16 search?** (7 capped, 29 ended); before 12 /
+  14 / 31. 10 new clears (Celebration Station, WORLDWIDE, ALL THE MARBLES, Cougar Ambush, Astro III, Vibrant Level, all
+  night, Vertical Collab 2, Spectral Mansion, EXECUTION), 1 lost (Blissful Anguish, 22.6%: the item compare on attempts --
+  not looked at yet). Up 10+: lost in a dream 21.6 -> 49.6, keep it moving 0 -> 21.7, BIZARRO 31.9 -> 42.3. Down 10+:
+  Leisure 87 -> 9.3, sky highway 59.3 -> 8.1, Monday October 26th 76.4 -> 18.5, Astro 67.8 -> 26.7, Artificial level 42.5 ->
+  14.4, Remember 17.1 -> 1.8, Swaggy 52.6 -> 42.1 (`node tools/dropswitch.js <id>` on each is the next step). Median 1.4 min a
+  level, 1.9 h wall, ~30 levels an hour.
+- **All the ladders now (newest row per level, 342 levels): 108 cleared (32%)** -- gauntlets 64 / 225 (66 with Time #5 and
+  Portal #3 kept by the replay), rated 21 / 57, Top 1 15 / 44, demon ladder 8 / 16; stuck: 140 search?, 81 physics?.
 - **The 12-13 full ladder's lost clears and big drops (read while it ran, 2026-12-14)**: the old routes were gone (each run
   overwrites local/difficulty/c<id>.json), so `tools/dropswitch.js` replays the NEW route with each switch added since 12-12
   off, one at a time. Portal #3: its old clear (the one file left) still clears today = a search miss. **Gem #4 (115528545)

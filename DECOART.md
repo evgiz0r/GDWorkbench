@@ -1107,6 +1107,13 @@ buildings"; "maybe empty a bit more in some than others, we could increase the 3
 - **Detail inside shapes, not more shapes**: leaf clumps in canopies, a shaded bough under pine tiers, foothills in ridges, roof tanks,
   doors. Budget stays per scene (forest ~2350 over 60 blocks, biggest group < 1000).
 
+### Detail round (2026-12-14, Evgeni: "crude details ... reusing plain circles too much ... cant have just 1 big circle ... missing some 3d on the flat buildings")
+- Rule in code: bgart `el()` runs `texture()`: any body piece over BIG_SHARE (0.3) of its element's area gets DETAIL (5) marks per 10k units inside it (crack / band / plank / rivet / speck / leaf / puff by kind, lit left, dark right). `bgjudge.js --blobs` flags any kind that misses it (BLOB); tests fail on one.
+- Shapes: `oval()` (stretched, turned disks) for tree clumps; poplar tufts; palm = a solid curved trunk + fronds of leaflets on a bending rib; cactus ribs, spines, flowers; barrel / prickly pear pads.
+- 3D: `box3d()` (side + top faces) on city buildings and factory halls; halls get panel lines, mullions, a roll-up door. Crystals get side shards and pebbles.
+- Render: /mnt/project-files/deco/bgart/sheet_v7_detail.jpg. Laptop GD run 12-14: cleared, no slowdown.
+- FLOATING (Evgeni 12-14 after the laptop run: "some objects are in the air. their bottom is in a lake or just air"): rows move at different parallax rates, so a piece standing on ANOTHER row's ground drifts off it. Rule: a foot sits on a piece moving at its own rate, or behind a nearer row's full ground strip. focal / props rows draw a foot skirt (`skirt()`, own darker base 200 down; o.skirtHsv / skirtT), the cave crystal row has its own dark rock ground (o.groundHsv / groundT). Check `bgjudge.js --floats` (FLOAT; elements record their feet via bgart `feet()`). Lab: the black shelf hangs on chains, play blocks have a solid backing (GD's block 1 fades see-through at its foot).
+
 ## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
 
 GEN.smoothswing (tools/smoothfly.js, knowledge/section_types.md "Smooth swing") builds its walls from 45-degree AND 2:1 slopes
@@ -1138,3 +1145,51 @@ gameplay block (tools/bgdress.js picks its most used block skin with its channel
 up to a raised floor launches the cube ~1 block in GD). The under row's top is never one straight line ("way too straight ...
 very unnatural"): `under()` starts each style with a ragged edge under the block row (o.cut 30) -- bank lumps over the water,
 soil clods, rubble, a lava crust with glow at each dip, snow drifts (no white line on snow). Renders deco/bgart/ragged_edges.jpg.
+Laptop build on 1bf0810: cleared first try, 165 fps, 24.9k objects. Not installed (his "install"). Still flat: city / hell under
+edges in tone, the meadow horizon line.
+
+### NEXT (Evgeni 2026-12-14): all six new scenes + fixes 1, 2, 3, 6
+His pick from the list offered: "All scenes. Fixes 1 2 3 6". Order: fixes 1 + 2 on the five scenes first, then the new scenes on
+that base, then 3, then 6. Fix 4 (small staggered motion) and 5 (scene palette from the level's blocks) were NOT picked.
+1. **Light first.** One light direction per scene (sun / moon / glow source); every shape gets a lit edge on that side and a shade
+   on the other (additive HSV on its channel, as now); far layers fade into the sky colour (aerial perspective, stronger than now).
+2. **Better shapes.** Fewer plain circles / rectangles: each tree, building, rock, mountain gets 3-5 hand-made variants (art/src
+   SVG -> tools/svg2gd.js, or built from 693 triangles + 1764 disks) varying size and lean; no two neighbours alike.
+3. **Composition.** One focal set piece per screen (big tree, tower, waterfall, crystal, mesa ...) every ~1 screen, calm stretches
+   between; now and then a dark foreground silhouette (front layer, out of the play lane, weaker than hazards) framing the view.
+6. **A quality bar.** Our scenes rendered beside rated 2.2 levels (local only: other people's levels) and scored: flat / empty /
+   unlit views flagged (a `tools/bgjudge.js`, with emptyview / brightness / decotaste as parts), run on the lab every round.
+New scenes (each a `scene(name, x0, x1, o)` in tools/bgart.js + a lab station + a test line): **beach** (sunset sea with shimmer,
+palms, pier, low sun), **canyon** (layered mesas, cacti, heat haze, pale sky), **underwater** (kelp, coral, light shafts, bubbles;
+rendered as a background only, gameplay stays as is), **cave** (glowing crystals, stalactites, dark depth), **skyislands** (floating
+rocks, waterfalls, clouds below), **factory** (pipes, gears, smokestacks, warm windows). Every rule above still holds: GD-doable
+only, culling sizes, no group pulses, deco weaker than hazards, opaque sky, ragged under rows. Check in the lab render, then a
+laptop GD run on his "go"; the SM copy can show 3 of them by its swaps.
+Also offered (not picked yet): direction B, "the level is the art" (glowing block outlines, big geometric back shapes, colour
+sweeps at drops, one hue per section, dark sky lit by the structures), or a hybrid: calm places turning neon at drops. More scene
+ideas: night lake with fireflies, jungle ruins, autumn orchard, harbour with a lighthouse, storm, space planet horizon, candy world,
+inside a machine, volcano at night, Japanese garden, aurora tundra. Craft ideas: blocks dressed per scene (moss, snow caps, lit
+windows, embers), walk-in transitions instead of crossfades, silhouette test by blurring frames.
+
+**DONE in the cloud 2026-12-14 (not yet run in GD):**
+- *Light (1):* `scene()` sets one light side per scene (`S.light` "left" / "right", else from the orb's `at`); every element is drawn
+  lit from the left and mirrored to the light by `el()` / `xform()` (also leans it); mountains get a shaded face and a lit rim on the
+  light side; the sun / moon gets a soft stepped horizon glow (5 faint disks: one disk read as an orange hill in hell); far layers
+  fog harder (`fog = d^1.3`). Forest's sun and snow's new sun sit right, so their light comes from the right.
+- *Shapes (2):* 3-4 variants each for round trees (ball / oak / tall oval / twin crowns), pines (spruce / slim / fir / ragged),
+  clouds (cumulus / stratus / tower / puff), rocks (disks / boulder / lumps), mountains (sharp / twin / worn / banded mesa),
+  cacti and coral; `vpick` never repeats a neighbour; a lean per kind (`LEAN`: palms 22 deg, dead trees 14, round 7 ...).
+- *Six scenes:* beach, canyon, underwater, cave, skyislands, factory, with new pieces (palm, boat, pier, lighthouse, cactus,
+  kelp, coral, fish, wreck, crystal, stalagmite, island with a waterfall, gear, factory hall, tank, windmill, volcano, arch) and
+  rows (sea, shafts, ceiling, islands, pipes); under rows surf / sand / pool / cloudsea / grate. 1700-2300 objects per 60 blocks.
+  A scene with a palm / cactus row puts its ground on a sand-tinted rock row in front (`ground: false` on the plants), else the
+  ground took the plants' green.
+- *Composition (3):* a `focal` row (one set piece every `gap`: windmill, spire, volcano, lighthouse, arch, wreck, big crystal,
+  big island, gear) and a `frame` row on B1 (dark silhouettes hanging from the view's top edge: bough, needles, branch, fronds,
+  ledge, drip, chain). Snow's needles were dropped: dark triangles at the top read as hanging spikes.
+- *Quality bar (6):* `tools/bgjudge.js [--shots <lab frames>]` -> knowledge/bgjudge.json. Static half against modern_look.md
+  (rated 2.2: HSV on ~40%, 20-50 objects a block for a whole level); picture half on the lab frames (value spread, the play
+  band's luma behind black hazards, empty upper view, hue variety). All 11 pass but FLAT on forest (48) and city (55): dusk and
+  night, the near layers held at luma 55 so hazards stay apart. Open: the picture reference measured on rated levels' frames
+  (PC / laptop, GD art) to replace the kit's own thresholds; a GD run of the lab (~15.6k objects).
+- Render: /mnt/project-files/deco/bgart/sheet_v6.jpg. Test cap raised 3600 -> 4200 objects (meadow / forest ~3.4-3.7k).
