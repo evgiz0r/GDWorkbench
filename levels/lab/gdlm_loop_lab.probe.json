@@ -11,123 +11,91 @@
    "type": "release"
   },
   {
-   "tick": 773,
+   "tick": 848,
    "type": "press"
   },
   {
-   "tick": 774,
+   "tick": 849,
    "type": "release"
   },
   {
-   "tick": 1034,
+   "tick": 1183,
    "type": "press"
   },
   {
-   "tick": 1035,
+   "tick": 1184,
    "type": "release"
   },
   {
-   "tick": 1284,
+   "tick": 1512,
    "type": "press"
   },
   {
-   "tick": 1285,
+   "tick": 1513,
    "type": "release"
   },
   {
-   "tick": 1539,
+   "tick": 1841,
    "type": "press"
   },
   {
-   "tick": 1540,
+   "tick": 1842,
    "type": "release"
   },
   {
-   "tick": 1811,
+   "tick": 2181,
    "type": "press"
   },
   {
-   "tick": 1812,
+   "tick": 2182,
    "type": "release"
   },
   {
-   "tick": 2072,
+   "tick": 2516,
    "type": "press"
   },
   {
-   "tick": 2073,
+   "tick": 2517,
    "type": "release"
   },
   {
-   "tick": 2322,
+   "tick": 2845,
    "type": "press"
   },
   {
-   "tick": 2323,
+   "tick": 2846,
    "type": "release"
   },
   {
-   "tick": 2598,
+   "tick": 3188,
    "type": "press"
   },
   {
-   "tick": 2599,
+   "tick": 3189,
    "type": "release"
   },
   {
-   "tick": 2628,
+   "tick": 3526,
    "type": "press"
   },
   {
-   "tick": 2629,
+   "tick": 3527,
    "type": "release"
   },
   {
-   "tick": 2861,
+   "tick": 3861,
    "type": "press"
   },
   {
-   "tick": 2862,
+   "tick": 3862,
    "type": "release"
   },
   {
-   "tick": 2890,
+   "tick": 4193,
    "type": "press"
   },
   {
-   "tick": 2891,
-   "type": "release"
-  },
-  {
-   "tick": 3122,
-   "type": "press"
-  },
-  {
-   "tick": 3123,
-   "type": "release"
-  },
-  {
-   "tick": 3151,
-   "type": "press"
-  },
-  {
-   "tick": 3152,
-   "type": "release"
-  },
-  {
-   "tick": 3381,
-   "type": "press"
-  },
-  {
-   "tick": 3382,
-   "type": "release"
-  },
-  {
-   "tick": 3411,
-   "type": "press"
-  },
-  {
-   "tick": 3412,
+   "tick": 4194,
    "type": "release"
   }
  ],
@@ -138,11 +106,14 @@
    240,
    720,
    1200,
-   1800,
-   2400,
-   3000,
+   1680,
+   2160,
+   2640,
+   3120,
    3600,
-   4200
+   4080,
+   4560,
+   5040
   ]
  }
 }
