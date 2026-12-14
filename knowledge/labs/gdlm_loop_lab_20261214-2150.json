@@ -18,6 +18,17 @@
     "y": 645,
     "obj": 8
    }
+  },
+  {
+   "file": "1797285604162_GDLM_loop_lab_0.jsonl",
+   "level": "GDLM loop lab",
+   "wall": "2026-12-14T22:00:04.162Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 5060,
+   "presses": 24,
+   "result": "complete",
+   "death": null
   }
  ],
  "compare": {
