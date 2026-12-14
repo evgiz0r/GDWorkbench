@@ -1359,6 +1359,13 @@ nothing there); the running full ladder reaches the gauntlet ones on its own cod
   clear that still stands and spends its time on the walls. `GDLM_REPLAYOLD=0` = off; never with `--sweep` (a measurement of
   the search), `--fresh` or `--coins`. Open: why the search drops the no-press branch at all (the cheapest one).
 
+- **The full ladder re-run, gauntlets (main 7bafc486, started 2026-12-13 15:02Z, 225 levels done 2026-12-14 08:33Z)**:
+  **64 cleared, 45 physics?, 116 search?** (78 capped at 15 min, 83 ended by themselves); before it (Run 10's newest rows)
+  55 / 37 / 133. 13 new clears (Ice #2, Poison #5, Bonus #1, Chaos #2, Demon #1, Death #2, Spooky #5, Haunted #1, Acid #2,
+  Portal #2, Fantasy #1, Mystery #1, Cursed #3), 4 lost (Time #5 and Portal #3: search misses, their old clears still clear
+  today -- the replay before a search keeps them now, so 66; Gem #4: the spawn rule, below; Mystery #4: not explained). 39
+  levels up 10+ points, 13 down 10+. Speed: median 5.5 min a level, 1645 solve-minutes, 17.5 h wall (2 at a time): 12.8
+  levels an hour. The rated list (57) started 08:33Z (pid 22032); its numbers go here when it ends.
 - **The 12-13 full ladder's lost clears and big drops (read while it ran, 2026-12-14)**: the old routes were gone (each run
   overwrites local/difficulty/c<id>.json), so `tools/dropswitch.js` replays the NEW route with each switch added since 12-12
   off, one at a time. Portal #3: its old clear (the one file left) still clears today = a search miss. **Gem #4 (115528545)
