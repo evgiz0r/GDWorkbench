@@ -396,6 +396,11 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   `marks`; `node tools/link.js <level> --t <s> --md` = the link. Old pages it replaces (phone viewer, Snow Games editor,
   layout lab, layout -> video, per-level layout pages) were deleted 2026-12-14; their docs below are history.
 
+- **SKETCHBOARD.md -- the sketch board: draw a level freehand, turn it into a layout on demand** (Evgeni 2026-12-14: "some kind of
+  whiteboard where i can sketch a level again ... no grid ... mark the path ... drawing/text ... everything collapsible"): one
+  private page `link:sketchboard`, `tools/sketchboard.js build` + `tools/sketchboard_page.html`; sketches in its db `sketches`
+  (lib/sketch.js format, 〰 path read as jumps by lib/sketchfit.js `pathPresses`); `node tools/sketch.js <doc.json> --fit --wip <s>`.
+
 - **LAYOUTPLAYER.md -- THE layout player, the one UI for showing / playing / marking / editing a layout** (Evgeni 2026-12-03):
   `lib/layoutplayer.js` (`mount(el, {hooks})`, node `core`: runThrough plays past unsolved spots, grid edits),
   `tools/layoutpage.js` (a page of layouts from .gdlvl / JSON, publish.json with db + comments), `tools/layoutpage_page.html`;

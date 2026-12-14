@@ -5,8 +5,8 @@
 //   one sketch -> a .gdlvl as drawn (default local/sketches/<id>.gdlvl): what each stroke became, the user's
 //   "I jump here" marks replayed (where they die), the solver's answer, the notes the user wrote for us. --wip puts it in
 //   the viewer's in-progress list with its layout stage (the jump marks as the plan, so it replays at once).
-// Sketches drawn on the PHONE live in the phone board's database: read them with one ArtifactData `list` of the
-// collection "sketches" on the board's artifact (link in local/phone/draw_url.txt), save the row as JSON, run this on it.
+// Sketches drawn on the sketch board page (SKETCHBOARD.md, `link:sketchboard`) live in its db collection "sketches": read
+// one with db_get / db_list on that artifact, save the row as JSON, run this on it (--fit --wip <session> = what the page's 🧩 does).
 // This is the reading step only: the drawing is intent, not geometry. Rebuilding it into a level that plays well
 // (sizes, timing, fairness, the song) follows SKETCH.md and BUILDING.md; DRAW.md says what the board's strokes mean.
 const fs = require("fs"), path = require("path");
@@ -19,7 +19,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? proces
 function load(a) {
   const f = fs.existsSync(a) ? a : path.join(DIR, a.replace(/\.json$/, "") + ".json");
   const j = JSON.parse(fs.readFileSync(f, "utf8"));
-  return j.data && j.data.items ? j.data : j;   // an ArtifactData row saved as is
+  return j.data && j.data.items ? j.data : j.value && j.value.items ? Object.assign({ id: j.id }, j.value) : j;   // an ArtifactData / db_get row saved as is
 }
 function list() {
   if (!fs.existsSync(DIR)) return console.log("no sketches yet (local/sketches/ is empty)");
