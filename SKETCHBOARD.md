@@ -118,6 +118,12 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
     real cube / UFO / ship, upside down with gravity), `faceDetail(objs)` (big concrete masses: panel seams, inset barred
     windows with a lit sill, bolts).
   - Rule learnt: background pieces never use the play blocks' colours (stone pillars behind the maze read as walls).
+- **From prison v4 round 3 (2026-12-14)**: code gates (`tools/prisonv4.js` codeSolids / codeLook / planCode): a gate = a wall
+  column with a low and an upper door, each a hidden hitbox group + a doorSlab with its digit; a 1912 per gate picks the open one;
+  the open door's slide + hitbox toggle sit in a choice group the roll toggles on, so the same machinery gives the fixed copy (his
+  choice toggled on) and the random one. The rule that makes the presses shareable: every way through a gate ends grounded on the
+  same floor (same state at the next gate), so a plan per gate and door composes into all 2^n codes. A HUD that rides with the
+  player: lockX on its group, alpha in, move to follow a drop.
 - **From prison v4 round 2 (2026-12-14)**:
   - **The board's y points UP** (the page draws `sy = H/2 - (y - cy) * scale`). `lib/sketchink.js` `frame()` reads y-up since
     then (`{down: true}` = the old mirrored read); v4's first round was built upside down because of it.

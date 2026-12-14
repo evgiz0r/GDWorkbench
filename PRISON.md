@@ -6,6 +6,25 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-14 night 3: v4 round 3 (his cube room, the code, the 4 gates, out)
+
+`tools/prisonv4.js` now runs his whole sketch v190 to the end (CODE block, sketch x 2900-5160 at 2.4 GD units a sketch unit):
+- the ship leaves his corridor through a cube portal onto the roof of a cell; the roommate (still 1 s ahead) reaches the trapdoor
+  (his green line), the hatch drops open, he falls in, lands and shouts the code in a bubble; a CODE plate then rides with us
+  (lockX, top of the view) to the last gate. We run over the cell roof (one jump over a 4-block gap above the cell's live floor),
+  drop to the hall floor.
+- his 4 gates: each a wall column with a LOW door (2 rows) and an UPPER door (5 rows), a digit on each (low/up: 3/8, 1/7, 4/6, 2/9).
+  Each attempt rolls each gate (1912, 50%); the open one slides away (into the floor / the wall above) only when we are 150 units
+  (~0.45 s) from it, so the code is the only way to know. His mechanics per gate: 1 blue orb on the floor under a low ceiling
+  (up = tap it, run the ceiling, gravity portal back after the gate), 2 yellow orb (up = jump + orb), 3 yellow pad (up = ride it,
+  low = jump over it), 4 a ramp to a platform, a gap, a shelf through the gate (up = jump the gap, low = fall in). Every way ends
+  on the hall floor in the same state, so the presses are shared (one plan, `planCode`): roof gap 154 ms, gates 208 / 442+213 /
+  142 / 150 ms windows. Checks: all 16 codes clear; at each gate the other door's presses die there (64 tries).
+- out through a hole in the outer wall into the yard at night (moon, stars, fence, FREE).
+- his drawn trail = low, up, up, low = code 3 7 6 2 (the fixed copy, `--fixed 0`).
+Open: his gate gaps are wider than a cube jump (the roof gap is 4 blocks, his ~8); the code plate is near the view's top in
+the low hall (check in GD); a 4th guard wave in the hall was not built; GD run needed (the 1912 per gate, the hatch, the plate).
+
 ## STATE 2026-12-14 night 2: v4 round 2 (the right way up, ship corridor, guards)
 
 - v4's first round was MIRRORED: the sketch board's y points up and sketchink read it y-down. Fixed in `frame()`; the opening
