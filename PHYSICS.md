@@ -745,6 +745,12 @@ test: `node tests/rotated.js`.
   moving objects' lock-to-player / move-to-target state across a turn, the camera turning with the gameplay (the viewer
   draws turned stretches in world coordinates, unturned).
 
+**A turn ends slope contact (TURN_EDGE, 2026-12-14, GDLM loop lab v2; GD unchecked):** rotateGameplay clears `slopeEdge`,
+so a cube turned while on a slope is not slope-launched the next tick with its new gravity (it was, and hopped inward at
+every turn of the loop lab). `GDLM_TURNEDGE=0` = the old way. Checked: the ring lab and RainbowRoad move the same with it
+on and off (routecheck). The new vy on a turn onto the other axis is modY x speed; a 2900 with 169 = 1 + 583 = +-1 sets
+its sign (LOOP.md). A turn placed mid-way along a 45-degree cell drops the cube ~0.6 block: put turns on cell corners.
+
 ## Start settings from the level header: IN the sim (2026-11-25)
 
 GD 2.2081 LevelSettingsObject reads kA2 start mode (0 cube, 1 ship, 2 ball, 3 UFO, 4 wave, 5 robot, 6 spider, 7 swing),
