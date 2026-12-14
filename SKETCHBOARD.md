@@ -89,7 +89,15 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
 
 ## Pieces from built sketches
 
-(none yet; the prison escape thread adds its pieces here)
+- **Prison theme kit** `tools/prisonkit.js` (GDLM 119): `palette`, `stoneDress(objs)` (blocks -> concrete with a soft 3D side,
+  lit top, cracks), `prisonWall(x0, x1, top)` (brick wall, pillars, barred windows, caged lamps), `liveFence(x, y, g)` (a hazard
+  drawn as iron bars with live red tips, hidden spike hitbox), `hatch(x, yTop)` (a cell hatch flush with a floor), `inmate`,
+  `guardFig`. A sketch with a prison theme dresses with these. Open: a `theme: "prison"` hook in lib/sketchfit.js.
+- **Up / stay / down shelf maze** (tools/prisonlab.js `maze()`, not a sectiongen key yet): shelves in lanes 4 rows apart, a
+  gap of 3, a yellow orb 45 / 75 units past each edge: no press = drop a lane, jump = same lane, jump + orb = up a lane.
+  Measured: 3 rows apart the stay jump hits the shelf above. Open: lift into sectiongen as `GEN.shelfmaze`.
+- **Random rooms by 1912 per section** (doors that slide open, clouds that open on touch, the maze): each room in its own
+  group, a fixed copy (`--fixed a,b,c,d`) keeps one room per section for the viewer (it runs every room's triggers).
 
 ## Code and tests
 
