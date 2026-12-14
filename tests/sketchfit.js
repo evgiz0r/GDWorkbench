@@ -51,4 +51,21 @@ const line = (pen, pts) => ({ k: "stroke", pen, pts });
   ok(r.clear && mix && (ids.has(9) || ids.has(89) || ids.has(98)) && ids.has(8), `spikes become a mix of hazards and the marks still clear it (${[...ids].join(",")}; ${mix && mix.text})`);
   if (mix) { F.apply(sk, mix.choices[0].ops); const r2 = F.fit(sk); ok(!r2.level.play.some(o => [9, 89, 98].includes(o.id)), "▲ spikes only: back to spikes"); }
 }
+{ // his drawn path is the route: floating play sealed top and bottom by hidden kill spikes; a spike the path runs into stays
+  const G = Object.assign({}, require("../lib/gd.js"), require("../lib/physics.js"));
+  const sk = { v: 1, speed: 1, items: [line("ground", [[0, 0], [150, 0], [270, 120], [420, 120]]), line("platform", [[420, 120], [720, 120]]),
+    line("platform", [[840, 120], [1140, 120]]), line("platform", [[1260, 120], [1560, 120]]),
+    line("path", [[0, 15], [150, 15], [270, 135], [700, 135], [760, 200], [840, 135], [1120, 135], [1190, 200], [1260, 135], [1560, 135]])] };
+  sk.items[0].ink = "ramp";
+  const r = F.fit(sk), seals = r.sketch.items.filter(i => i.k === "seal");
+  ok(r.clear && seals.length === 2 && seals.some(s => s.roof), `floating platforms with a drawn path: clears, sealed floor + roof (${seals.map(s => s.y + ":" + s.cells.length).join(" ")})`);
+  const hid = r.level.play.filter(o => o.seal);
+  ok(hid.length && hid.every(o => o.props[21] === "799") && r.level.play.some(o => o.id === 899 && o.props[23] === "799" && o.props[35] === "0"), "the seal spikes are hidden (channel 799 at opacity 0)");
+  const nr = G.run(G.makeWorld(r.level.play, r.level.header), []);
+  ok(nr.dead && nr.end.y < 60, `with no press the player falls off and dies on the floor seal (y ${nr.end.y.toFixed(0)})`);
+  const sk2 = { v: 1, speed: 1, items: [line("ground", [[0, 0], [900, 0]]), line("spikes", [[420, 0], [540, 0]]), line("path", [[0, 15], [900, 15]])] };
+  const r2 = F.fit(sk2);
+  ok(!r2.clear && !r2.changes.some(c => /taken out/.test(c.text)) && r2.changes.some(c => /your drawing stays/.test(c.text)), "a path into 4 spikes: stops and says so, no spike taken out");
+  ok(F.fit(sk2, { strict: false }).changes.some(c => /taken out/.test(c.text)), "strict: false = the old fitter (takes the spike out)");
+}
 console.log(fail ? fail + " failed" : "all ok"); process.exit(fail ? 1 : 0);
