@@ -603,3 +603,7 @@ yellow orb in the ball ... should have been a blue orb ... the timing is too har
   window is >= 120 ms (`--minwin`). Tightest piece windows now 123-156 ms; tools/windows.js on the whole level: 104 ms min
   (was 71). The generators still make such clicks right after a flip: logged for the stepgen owner.
 - 49.6k objects (v25 44.7k; main's bgart detail round). Not run in GD yet: check the burst and the start hold there.
+- v26 laptop run (2026-12-14 ~21:00 local, from the file): saved route CLEARED first try (17171 ticks, x 21979.8); a run held
+  from tick 0 to 240 then the route also CLEARED, and shots at 4 moments match the normal run (player, avatars, windows,
+  scenery in place): the start-hold desync is gone in GD. Light watch (groups 5, 30 every 480 ticks) = ~17 MB logs; old
+  2 GB logs moved to gdlm.probe\attempts_old_2026-12-14. probe diff needs a saved solution (tools/solutions.js) first.
