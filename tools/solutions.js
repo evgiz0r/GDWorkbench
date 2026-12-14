@@ -256,7 +256,11 @@ function solve(level, levelStr, opts) {
   return fromRun(level, levelStr, GD.solveAny(w), opts);
 }
 
-module.exports = { get, put, fromRun, humanPlan, routeOf, solve, keyOf, physicsCommit, planCommit, fresh, withWindows, windowsFresh, measureWindows };
+// a world of a SAVED level, warmed with the timing windows its last put() measured (local/solutions/wc/): checks that price
+// every press again (secbalance, robotfree) start from them instead of measuring all again (2026-12-14: rules.js on RainbowRoad
+// v20 took 8-15 min, section balance alone 223 s, against ~30 s on other levels). Exact: a window depends only on its key.
+function warmWindows(w, levelStr) { try { const wc = require("./inc_store.js").loadWindowCache(wcKey(levelStr)) || require("./inc_store.js").loadWindowCache(keyOf(levelStr)); return wc && GD.importWindowCache ? GD.importWindowCache(w, wc) : 0; } catch (e) { return 0; } }
+module.exports = { get, put, fromRun, humanPlan, routeOf, solve, keyOf, physicsCommit, planCommit, fresh, withWindows, windowsFresh, measureWindows, warmWindows };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

@@ -608,6 +608,16 @@ gameplay" (`link:livescene`). Tool: `tools/livescene.js` (test `node tests/lives
   together with the gameplay objects", no "akeward movements"): the first try locked dragons to the player (they copied
   his jumps) and floated zombies in open air rising and sinking. Now walkers stand on block tops and flyers fly fixed world
   lines; checked by FLOATING (a walker's feet not within 4 units of a solid's top) and LOCKED (a lock-to-player trigger on
+- **Scene switch, sea, sky islands (2026-12-14, after the SM build notes):** a switch between two scenes never mixes their scenery (it was
+  every layer of both at half alpha for ~1.5 s: a wreck in a burning city). bgart `scene()` fade = [xIn, xOut] switch points: the old
+  scenery fades out nearest first, the new sky + under rows fade in on top (`order` lifts their zo), then the new scenery grows in
+  farthest first; bgdress / bgartlab pass `order` and switch at the same x; tests/bgart.js checks the order. The beach sea has depth
+  (light horizon to dark shore, wave lines, glints, foam), not one band. Sky islands: deeper sky, no horizon glow behind the cloud sea,
+  blue-white near clouds, waterfalls as strands ending in spray; floating kinds (island, boat, cloud ...) never get a base (`FLY`).
+  Render deco/bgart/fix_switch_sea_sky.jpg. Laptop GD run 3 (c7fbacc9, #711-713): cleared, 80 s in 87 s; shelves solid, feet
+  fixed. Its notes fixed after: a trees row with no ground of its own gets no depth spread (canyon prickly pears hung 26 units up),
+  pear pads overlap, frame pieces (boughs, chains, ledges) hang from a stem rising out of the view top (GD shows more sky than our
+  render), near clouds tinted blue, a softer sea horizon line, no falls on the far small islands.
   our groups).
 - **Placed where it can be seen:** `openBand()` = a band in GD's cube camera view (player 205 over the view's bottom, view 320
   tall, lib/camera.js) for the event's whole length, mostly clear of blocks and hazards, and (sky events) 35+ units off the
@@ -1114,6 +1124,39 @@ buildings"; "maybe empty a bit more in some than others, we could increase the 3
 - Render: /mnt/project-files/deco/bgart/sheet_v7_detail.jpg. Laptop GD run 12-14: cleared, no slowdown.
 - FLOATING (Evgeni 12-14 after the laptop run: "some objects are in the air. their bottom is in a lake or just air"): rows move at different parallax rates, so a piece standing on ANOTHER row's ground drifts off it. Rule: a foot sits on a piece moving at its own rate, or behind a nearer row's full ground strip. focal / props rows draw a foot skirt (`skirt()`, own darker base 200 down; o.skirtHsv / skirtT), the cave crystal row has its own dark rock ground (o.groundHsv / groundT). Check `bgjudge.js --floats` (FLOAT; elements record their feet via bgart `feet()`). Lab: the black shelf hangs on chains, play blocks have a solid backing (GD's block 1 fades see-through at its foot).
 
+### GD run 4 (laptop, 2026-12-14, main 7552a399): cleared, 81.6 s for 80.6 s, no GD ground / background shown
+- Fixed from run 3: canyon cactus pads stand on the ground; beach horizon clean.
+- HANGING FRAME PIECES are gone from the open-sky scenes (meadow bough, forest needles, hell branch, beach fronds, canyon ledge,
+  factory chain). A piece hung at a fixed world height sits mid-sky whenever GD's camera is higher (it follows the player), so even
+  with stems it read as hanging from nothing (forest needles as stalactites). Rule: framing silhouettes only under a real overhead
+  (the cave's drips under its ceiling); open-sky scenes frame with near ground rows. A full-width mass above each piece was tried
+  and drew big boxes in the sky.
+- Scene switch: run 4 showed ~400 units of bare sky gradient over the old floor at each switch. Now the new sky is in over half a
+  phase and the new scenery starts the moment the old is out (tests/bgart.js still checks they never overlap).
+- Sky islands: islands warmer brown, less haze (fog 0.2, tk 0.85); waterfalls only on the big focal islands (thin falls on the
+  mid row read as grey poles).
+- Not checked by 4 stills a scene: flashing while scrolling (needs a dense-shots run).
+
+### Art principles from his reference picture (2026-12-14)
+
+Evgeni sent a stylised low-poly landscape ("how is this so pretty"; "not exactly this, but the concepts, and if we can recreate
+things just by the concepts it would be nice"). Its concepts became kit-wide rules in tools/bgart.js, so every scene follows them,
+and checks in tools/bgjudge.js:
+
+| concept | rule in the kit | check |
+|---|---|---|
+| each row further back is lighter, bluer, lower in contrast | `ladder()`: ground rows near to far at least LADDER (60) luma per unit of depth lighter (an even add, so paler too); haze = the horizon pulled HAZE_SKY (0.3) toward the sky's top; shading kept falls to a quarter far (tk) | HAZE |
+| one warm light side, cool shadows | `toObjects` turns a lit tone's hue toward the light (`pal.glow`, up to WARM 12 deg) and a shade toward the sky top (up to COOL 14 deg, +8% saturation), less far away; pieces with their own hue keep it | NOTEMP |
+| a busy foreground, a quiet soft background | texture marks scale with depth (`detailAt`: full near, none past d 0.75); on rows at d >= 0.75 an element drops body pieces under (0.1 x size)^2 (`simple`), lights stay | BUSYFAR (far row > 0.65 x the busiest near row's density) |
+| one detailed focal set piece in front of simple clumped shapes | the focal row (d < 0.75) gets 1.6x the texture and keeps 80%+ contrast; new element `facet`: a low-poly tree, crown of 4 clumps cut into facets toned by their facing, a square under each clump (triseams) | -- |
+| a tight harmonious palette | -- (scenes already 1-3 families) | LOUD (> 3 hue families in the ground rows) |
+
+The finding behind the ladder: the dark scenes (city, hell, factory) had every row at the NEAR_LUMA floor, luma ~94 front to back,
+so no depth from value at all. Under a dark haze (cave, horizon luma < 70) the ladder is off: far recedes into the dark there.
+The old kit fails the new checks on 10 of 11 scenes; now 0. Meadow's near row mixes facet / round / poplar (facet costs ~25% more
+objects than round; meadow stays under the 4200 budget). Before / after render: /mnt/project-files/deco/bgart/concepts_before_after_*.jpg.
+Not yet in GD.
+
 ## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
 
 GEN.smoothswing (tools/smoothfly.js, knowledge/section_types.md "Smooth swing") builds its walls from 45-degree AND 2:1 slopes
@@ -1128,6 +1171,24 @@ bare or outlined as steps. Needed: 1339 in outline.js loops / inlines and the sl
   edge / inner line); the structure designs (structdesign.js layers following the shape, rims, inlines, 3D) should run along a
   curve too, so a level's smooth walls and block walls share one look. Needs a curve input in structdesign / outline (the
   curves are in z.curves: floor / roof heights every 5 units). Owner: the deco pipeline thread.
+
+## Area effects: deco that reacts to the player (2026-12-13)
+
+Evgeni 2026-12-13: "we dont use any area move rotate something, or just triggers for effects? ... those are pretty common to
+make things more lively". Until then every deco animation was timed (move / alpha / pulse on the beat); creators also animate
+by DISTANCE with GD 2.2's area triggers. `tools/areafx.js` (make.js runs it in the deco stage after the path arrows; spec
+OPT-IN per level: `"areafx": true` or `{styles, max}`; off by default) picks background deco 2+ blocks from any play object,
+cuts it into small pieces (at most 45 units and 6 objects: an area move offsets each object by its OWN distance, so pieces come
+in one after another, never as one big block) and gives each structure section one style: rise (1.5 blocks low, rises into
+place as the player comes), drop (from above), lean (1 block back toward the player) -- 3006 inbound on player 1 (538 -1), x
+distance (262 1). swell (3008 to 1.3x) only when a level names it: Evgeni 2026-12-13, "when i say pulsing i mean that object
+scale up and down" -- many / big objects scaling together read as crude, so the default never scales, and stays subtle. One group and one trigger per section; keys as Dash's own area triggers (10 0.5, 538 -1, 262, 276, 222, 282,
+248 / 249) and the 2.2081 decompile (EnterEffectObject::getSaveString). Lag: GD runs an area effect on every object of its
+group each frame to the level's end, so the level total is capped at 300 objects; `tools/levelbudget.js` counts it as
+`area` work (Hellgate v11: 386 objects, 23k objects x s vs alpha's 357k). Test `node tests/areafx.js`.
+GD-doable: 3006 / 3008 are simulated (lib/physics.js areaOff) and the viewer draws them. Open: area rotate 3007 / fade 3009 /
+tint 3010 (Dash tints with 3010: 260 channel, 265 amount) are not drawn yet, so not used; a GD lab to check 3006 / 3008 on
+our deco (LABS.md); a key census on the rated levels (`node tools/areafx.js census <files>`, needs the PC's local/community).
 
 ### The world under the floor (2026-12-13)
 Evgeni on the SM test: "i dont like that half of the screen is that ugly stuff ... make the floor a single line of blocks and let the

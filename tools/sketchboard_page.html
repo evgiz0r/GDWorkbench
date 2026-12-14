@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="claude:search" content="Geometry Dash sketch board: a freehand whiteboard to sketch a level (objects, path, drawing, text) and turn it into a playable layout">
+<title>GD Sketch board</title>
+<style>
+/* HOVER ON EVERY BUTTON (Evgeni 2026-11-27: "all UI buttons should have some hover effect, in all workbooks forever").
+   Paste once into every page we make (catalogues, boards, viewers, artifacts); tests/hover_rule.js checks the pages. */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+:root{--bg:#0b0d14;--panel:#151925;--line:#2a3142;--ink:#e8ecf2;--dim:#8a93a3;--acc:#6aa7ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.35 system-ui,sans-serif}
+body{min-height:100vh}
+button{background:#1f2533;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:5px 9px;font:inherit;white-space:nowrap}
+button.on{background:#27406b;border-color:var(--acc)}
+input{font:inherit}
+#top{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+#top input{flex:1;min-width:60px;max-width:340px;padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
+#saveSt{color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+#rf{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12px;white-space:nowrap}
+#rf button{width:28px;height:28px;border-radius:50%;padding:0}
+#rf.go button{animation:spin .6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#side{display:none;position:fixed;z-index:7;top:41px;left:0;bottom:0;width:min(300px,85vw);background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:8px}
+#side.open{display:block}
+.sk{display:flex;align-items:center;gap:6px;padding:7px 6px;border-bottom:1px solid #1d2230;cursor:pointer;border-radius:6px}
+.sk:hover{background:#1b2131}.sk.cur{background:#22304d}.sk .n{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sk .s{color:var(--dim);font-size:11px}
+details.sec{border-bottom:1px solid var(--line)}
+details.sec>summary{list-style:none;padding:7px 10px;background:#121622;font-weight:600;user-select:none}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{content:"▸ ";color:var(--dim)}details.sec[open]>summary::before{content:"▾ "}
+details.sec>summary .h{color:var(--dim);font-weight:400;font-size:12px;margin-left:6px}
+.row{display:flex;gap:5px;align-items:center;padding:5px 8px;flex-wrap:nowrap;overflow-x:auto;background:var(--panel);scrollbar-width:thin}
+.row .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
+.row .grow{flex:1}
+#pal{display:none;flex-wrap:wrap;gap:4px;padding:6px 8px;background:#121725;border-top:1px solid var(--line)}
+#pal.open{display:flex}
+#pal .grp{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-right:8px}
+#pal .gl{color:var(--dim);font-size:11px;margin-right:2px}
+#pal button{padding:3px 7px;font-size:12px}
+.sw{width:24px;height:24px;border-radius:50%;padding:0;border:2px solid var(--line)}
+.sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
+input.sw{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer}input.sw::-webkit-color-swatch-wrapper{padding:0}input.sw::-webkit-color-swatch{border:none;border-radius:50%;opacity:.0}
+#ctxrow{display:none;gap:6px;align-items:center;padding:5px 8px;background:#1a2132;border-top:1px solid var(--line)}
+#ctxrow.open{display:flex}
+#ctxrow input{flex:1;min-width:0;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#ctxrow .lab{color:var(--dim);white-space:nowrap}
+#board{position:relative;height:min(64vh,640px);min-height:300px}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair;background:#0e1220}
+#cv.move{cursor:grab}
+#hint{position:absolute;left:10px;bottom:8px;color:var(--dim);font-size:12px;pointer-events:none}
+#lay .row{flex-wrap:wrap}
+#layMsg{padding:6px 10px;color:var(--dim)}
+#layMsg.ok{color:#7dffb5}#layMsg.bad{color:#ff9d9d}
+#chg{margin:0 10px 6px;color:var(--dim);font-size:12px}#chg ul{margin:4px 0;padding-left:18px}
+#lwrap{position:relative;height:min(46vh,460px);min-height:220px;display:none}
+#lwrap.open{display:block}
+#lc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab;background:#000}
+details.help{color:var(--dim);font-size:12px;padding:0 10px 8px}
+@media (max-width:700px){#rfl{display:none}#board{height:58vh}#pal{flex-wrap:nowrap;overflow-x:auto}#pal .grp{flex-wrap:nowrap}}
+</style>
+</head>
+<body>
+<div id="top">
+  <button id="bList" title="your sketches">☰</button>
+  <input id="name" placeholder="sketch name" autocomplete="off">
+  <span id="saveSt"></span>
+  <button id="newer" style="display:none" title="another copy of this sketch was saved (another device or a Claude thread): load it (your strokes since then go into undo)">⤓ newer version</button>
+  <span id="rf"><span id="rfl"></span><button id="rfb" title="refresh the sketch list (a newer save of the open sketch shows ⤓ newer version)">⟳</button></span>
+</div>
+<div id="side">
+  <button id="bNew" style="width:100%;margin-bottom:6px">＋ new sketch</button>
+  <div id="list"></div>
+  <details class="help"><summary>Where sketches are kept</summary>
+    Every sketch saves as you draw (this page's storage, plus a copy on this device). Republishing the page never touches them.
+    Claude reads them by name: say "look at my sketch &lt;name&gt;".
+  </details>
+</div>
+
+<details class="sec" id="secBoard" open>
+  <summary>✏ Board<span class="h">draw freely, no grid</span></summary>
+  <div class="row" id="tools">
+    <button data-tool="move" title="move things / pan (drag empty space)">✋</button>
+    <button data-tool="draw" title="freehand drawing (only on the sketch, not in the level)">✏ draw</button>
+    <button data-tool="path" title="the player's path: where it goes up, that's a jump">〰 path</button>
+    <button data-tool="text" title="tap to write a note">T text</button>
+    <button data-tool="erase" title="rub things out">🧽</button>
+    <button id="bPal" title="blocks, spikes, orbs, portals ...">▦ place ▸</button>
+    <span class="sep"></span>
+    <button id="bUndo" title="undo (Ctrl+Z)">↶</button>
+    <button id="bRedo" title="redo (Ctrl+Y)">↷</button>
+    <span class="grow"></span>
+    <button id="bHome" title="back to the start">⌂</button>
+  </div>
+  <div id="pal"></div>
+  <div id="ctxrow"><span class="lab" id="ctxLab"></span><input id="ctxTxt"><button id="ctxA"></button><button id="ctxB"></button><button id="ctxX">✕</button></div>
+  <div id="board"><canvas id="cv"></canvas><div id="hint"></div></div>
+  <details class="help"><summary>How it works</summary>
+    One finger / mouse: use the tool. Two fingers: pan and pinch zoom. Mouse: wheel zooms, right or middle drag pans, ✋ drags things.
+    The ground line is y = 0, block numbers sit under it. ▦ place has ground / block / spike lines and every object; "👆 click"
+    marks a press. Nothing needs to be complete: parts you leave out stay empty.
+  </details>
+</details>
+
+<details class="sec" id="lay">
+  <summary>🧩 Layout<span class="h">turn the sketch into a level, on demand</span></summary>
+  <div class="row">
+    <button id="bFit" title="read the sketch into a level and play it with its clicks">🧩 turn into layout</button>
+    <button id="bLPlay" title="play / pause">▶</button>
+    <button id="bLRe" title="from the start">⏮</button>
+    <button id="bLFollow" class="on" title="the camera follows the player">◎ follow</button>
+  </div>
+  <div id="layMsg">Draw something, then 🧩. The board is never changed by this.</div>
+  <details id="chg"><summary>what was read or changed</summary><ul id="chgList"></ul></details>
+  <div id="lwrap"><canvas id="lc"></canvas></div>
+</details>
+
+<!--LIBS-->
+<script>
+"use strict";
+const $ = id => document.getElementById(id), SK = GD.SKETCH, FIT = GD.SKETCHFIT, S = GD.SCENE, TPS = 240, B = 30;
+const DPR = () => Math.min(2, window.devicePixelRatio || 1);
+const store = { get(k, d) { try { const v = localStorage.getItem("sb:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("sb:" + k, JSON.stringify(v)); } catch (e) {} } };
+const newId = () => "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const hhmm = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+// ---------- the things you can place (lib/sketch.js STAMPS keys) ----------
+const COL = { yellow: "#ffd400", pink: "#ff5fc8", red: "#ff4040", blue: "#38b8ff", green: "#3dff7a", black: "#111", dash: "#b6ff3d", spider: "#b47bff",
+  cube: "#4dff6a", ship: "#ff6ad5", ball: "#ff5b4d", ufo: "#ffad33", wave: "#3fc4ff", robot: "#f2f2f2", swing: "#ffe94d", teleport: "#5ff",
+  up: "#ffd84d", down: "#4d9bff", mini: "#ff8de8", big: "#73ff9b" };
+const PAL = [
+  ["lines", [["pen:ground", "⛰ ground"], ["pen:platform", "▭ blocks"], ["pen:spikes", "▲▲ spikes"]]],
+  ["solid", [["block", "■ block"], ["slab", "▬ slab"]]],
+  ["hazard", [["spike", "▲ spike"], ["small spike", "▴ small"], ["saw", "✹ saw"], ["small saw", "✷ small saw"], ["big saw", "✺ big saw"]]],
+  ["orb", ["yellow", "pink", "red", "blue", "green", "black", "dash"].map(c => ["orb:" + c, "● " + c])],
+  ["pad", ["yellow", "pink", "red", "blue"].map(c => ["pad:" + c, "▬ " + c])],
+  ["mode", ["cube", "ship", "ball", "ufo", "wave", "robot", "spider", "swing"].map(c => ["portal:" + c, c])],
+  ["portal", [["grav:up", "⇧ gravity up"], ["grav:down", "⇩ gravity down"], ["size:mini", "mini"], ["size:big", "big"], ["portal:teleport", "teleport"]]],
+  ["speed", ["0.5", "1", "2", "3", "4"].map(c => ["speed:" + c, c + "x"])],
+  ["play", [["press", "👆 click here"]]],
+];
+// Evgeni 12-14: "give me some more colors in the pallete": 18 swatches (lights, mids, darks, greys) + 🎨 any colour
+const DRAW_COLS = ["#ffffff", "#b8bcc8", "#6e7380", "#2a2d36", "#ffd84d", "#ffa63d", "#ff6b6b", "#c0302f", "#ff8fd0", "#c79bff", "#7b4dff",
+  "#6ad1ff", "#2f6fff", "#1d3a7a", "#7dff9b", "#2fae5a", "#9a6a3c", "#5a3a22"];
+const labelOf = w => { for (const [, l] of PAL) for (const [k, t] of l) if (k === w) return t; return w; };
+
+// ---------- state ----------
+const st = { sk: null, tool: store.get("tool", "draw"), place: store.get("place", "spike"), col: store.get("col", "#ffffff"),
+  view: { cx: 300, cy: 120, scale: 1.2 }, sel: null, undo: [], redo: [], list: new Map(), cur: null, draft: null };
+let DB = null, W = 0, H = 0, dirty = true;
+const cv = $("cv"), ctx = cv.getContext("2d");
+
+function blank(name) { return { v: 1, id: newId(), name: name || "sketch " + new Date().toLocaleDateString([], { day: "numeric", month: "short" }), speed: 1, items: [], made: new Date().toISOString() }; }
+
+// ---------- storage: db collection "sketches", one doc per sketch (+ a copy on this device) ----------
+function db() { if (!DB) DB = Promise.race([window.claude && window.claude.use ? window.claude.use("db").catch(() => null) : Promise.resolve(null), new Promise(r => setTimeout(() => r(null), 20000))]); return DB; }
+let saveT = 0, saving = Promise.resolve();
+function changed() { const sk = st.sk; sk.at = new Date().toISOString(); store.set("sk:" + sk.id, sk); store.set("last", sk.id); dirty = true;
+  st.list.set(sk.id, { id: sk.id, name: sk.name, at: sk.at, n: sk.items.length }); renderList();
+  $("saveSt").textContent = "saving…"; clearTimeout(saveT); saveT = setTimeout(save, 700); }
+function save() { const sk = st.sk; saving = saving.then(async () => {
+  const D = await db(); if (!D) { $("saveSt").textContent = "kept on this device only (no page storage here)"; return; }
+  try { const o = JSON.parse(JSON.stringify(sk)); delete o.id; await D.doc("sketches/" + sk.id).set(o); if (st.sk === sk) $("saveSt").textContent = "saved " + hhmm(Date.now()); }
+  catch (e) { $("saveSt").textContent = "not saved: " + (e && (e.code || e.message) || e) + " (kept on this device)"; } }); }
+async function loadList(user) {
+  $("rf").classList.add("go");
+  try { const D = await db(); if (!D) return;
+    const q = await D.collection("sketches").get();
+    for (const s of q.docs) { const d = s.data(); if (d.deleted) { st.list.delete(s.id); continue; }
+      if (!(st.sk && st.sk.id === s.id)) st.list.set(s.id, { id: s.id, name: d.name, at: d.at, n: (d.items || []).length });
+      else if ((d.at || "") > (st.sk.at || "")) newerCame(s.id, d); }
+    renderList(); $("rfl").textContent = "checked " + hhmm(Date.now());
+  } catch (e) { $("rfl").textContent = "list: " + (e && (e.code || e.message) || e); }
+  finally { setTimeout(() => $("rf").classList.remove("go"), 300); }
+}
+// a newer copy of the OPEN sketch was saved elsewhere (another device, a Claude thread): take it at once when nothing was
+// drawn since the page opened it, else offer it -- never ignore it silently, never drop his strokes (they stay in undo)
+let newerDoc = null;
+function newerCame(id, d) { if (!st.sk || st.sk.id !== id) return; const doc = Object.assign(JSON.parse(JSON.stringify(d)), { id });
+  if (!st.undo.length) { const v = st.view; setSketch(doc); st.view = v; return; }
+  newerDoc = doc; $("newer").style.display = ""; $("newer").textContent = "⤓ newer version " + (doc.at ? hhmm(doc.at) : ""); }
+$("newer").onclick = () => { if (!newerDoc || !st.sk || st.sk.id !== newerDoc.id) { $("newer").style.display = "none"; return; }
+  const mine = JSON.parse(JSON.stringify(st.sk)), v = st.view, u = st.undo.concat([JSON.stringify(mine.items)]); setSketch(newerDoc); st.view = v; st.undo = u;
+  newerDoc = null; $("newer").style.display = "none"; store.set("sk:" + st.sk.id, st.sk); dirty = true; };
+async function openSketch(id) {
+  let sk = null; const D = await db();
+  if (D) try { const s = await D.doc("sketches/" + id).get(); if (s.exists) sk = Object.assign(JSON.parse(JSON.stringify(s.data())), { id }); } catch (e) {}
+  const local = store.get("sk:" + id, null);
+  if (local && (!sk || (local.at || "") > (sk.at || ""))) sk = local;          // a change not saved yet wins
+  if (!sk) return false;
+  sk.items = sk.items || []; setSketch(sk); return true;
+}
+function setSketch(sk) { st.sk = sk; st.undo = []; st.redo = []; st.sel = null; closeCtx(); $("name").value = sk.name || ""; store.set("last", sk.id);
+  const v = store.get("view:" + sk.id, null); if (v) st.view = v; else home(); $("saveSt").textContent = sk.at ? "saved " + hhmm(sk.at) : "";
+  renderList(); dirty = true; }
+function renderList() {
+  const el = $("list"); el.textContent = ""; const xs = [...st.list.values()].sort((a, b) => (b.at || "").localeCompare(a.at || ""));
+  if (!xs.length) { const d = document.createElement("div"); d.className = "s"; d.style.color = "var(--dim)"; d.textContent = "No sketches yet."; el.appendChild(d); }
+  for (const x of xs) { const r = document.createElement("div"); r.className = "sk" + (st.sk && st.sk.id === x.id ? " cur" : "");
+    const n = document.createElement("span"); n.className = "n"; n.textContent = x.name || "(no name)";
+    const s = document.createElement("span"); s.className = "s"; s.textContent = (x.at ? hhmm(x.at) : "") + " · " + (x.n || 0);
+    const del = document.createElement("button"); del.textContent = "🗑"; del.title = "delete (tap twice)";
+    del.onclick = e => { e.stopPropagation(); if (del.dataset.arm) delSketch(x.id); else { del.dataset.arm = 1; del.textContent = "sure?"; setTimeout(() => { del.textContent = "🗑"; delete del.dataset.arm; }, 2500); } };
+    r.append(n, s, del); r.onclick = () => { $("side").classList.remove("open"); if (!st.sk || st.sk.id !== x.id) openSketch(x.id); }; el.appendChild(r); }
+}
+async function delSketch(id) { st.list.delete(id); const D = await db();
+  if (D) try { const s = await D.doc("sketches/" + id).get(); const o = s.exists ? JSON.parse(JSON.stringify(s.data())) : {}; o.deleted = true; o.at = new Date().toISOString(); await D.doc("sketches/" + id).set(o); } catch (e) {}
+  if (st.sk && st.sk.id === id) { const nx = [...st.list.values()][0]; if (nx) openSketch(nx.id); else setSketch(blank()); } renderList(); }
+
+// ---------- undo ----------
+function snap() { st.undo.push(JSON.stringify(st.sk.items)); if (st.undo.length > 200) st.undo.shift(); st.redo = []; }
+function undo() { if (!st.undo.length) return; st.redo.push(JSON.stringify(st.sk.items)); st.sk.items = JSON.parse(st.undo.pop()); st.sel = null; closeCtx(); changed(); }
+function redo() { if (!st.redo.length) return; st.undo.push(JSON.stringify(st.sk.items)); st.sk.items = JSON.parse(st.redo.pop()); st.sel = null; closeCtx(); changed(); }
+
+// ---------- view ----------
+const sx = x => W / 2 + (x - st.view.cx) * st.view.scale * DPR(), sy = y => H / 2 - (y - st.view.cy) * st.view.scale * DPR();
+const wx = px => st.view.cx + (px * DPR() - W / 2) / (st.view.scale * DPR()), wy = py => st.view.cy - (py * DPR() - H / 2) / (st.view.scale * DPR());
+function home() { const r = cv.getBoundingClientRect(); st.view.scale = Math.max(0.3, Math.min(2, (r.height || 400) / 330)); st.view.cx = (r.width || 600) / 2 / st.view.scale - 60; st.view.cy = (r.height || 400) / 2 / st.view.scale - 60; dirty = true; }
+function zoomAt(px, py, f) { const x = wx(px), y = wy(py); st.view.scale = Math.max(0.05, Math.min(8, st.view.scale * f)); st.view.cx += x - wx(px); st.view.cy += y - wy(py); dirty = true; }
+let viewT = 0; const keepView = () => { clearTimeout(viewT); viewT = setTimeout(() => st.sk && store.set("view:" + st.sk.id, st.view), 400); };
+
+// ---------- drawing the board ----------
+function stampShape(c, what, X, Y, k, rot, alpha) {
+  c.save(); c.translate(X, Y); if (rot) c.rotate(-rot * Math.PI / 180); c.globalAlpha = alpha == null ? 1 : alpha;
+  const [kind, sub] = what.split(":"), col = COL[sub] || "#ddd", u = k;
+  c.lineWidth = Math.max(1, 1.5 * DPR());
+  if (what === "spike" || what === "small spike") { const s = what === "spike" ? 15 : 8, base = what === "spike" ? 15 : 15;
+    c.fillStyle = "#1a1a1a"; c.strokeStyle = "#fff"; c.beginPath(); c.moveTo(-s * u, base * u); c.lineTo(0, (base - 2 * s) * u); c.lineTo(s * u, base * u); c.closePath(); c.fill(); c.stroke(); }
+  else if (/saw/.test(what)) { const r = (what === "big saw" ? 36 : what === "small saw" ? 14 : 24) * u; c.fillStyle = "#222"; c.strokeStyle = "#ddd";
+    c.beginPath(); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, rr = i % 2 ? r : r * 0.82; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.arc(0, 0, r * 0.25, 0, 7); c.stroke(); }
+  else if (what === "block" || what === "slab") { const h = what === "slab" ? 15 : 30; c.fillStyle = "#2c3550"; c.strokeStyle = "#a9b8e0"; c.fillRect(-15 * u, -h / 2 * u, 30 * u, h * u); c.strokeRect(-15 * u, -h / 2 * u, 30 * u, h * u); }
+  else if (kind === "orb") { c.fillStyle = col; c.strokeStyle = sub === "black" ? "#fff" : "rgba(255,255,255,.85)"; c.beginPath(); c.arc(0, 0, 12 * u, 0, 7); c.fill(); c.beginPath(); c.arc(0, 0, 16 * u, 0, 7); c.stroke(); }
+  else if (kind === "pad") { c.fillStyle = col; c.beginPath(); c.ellipse(0, 11 * u, 14 * u, 4 * u, 0, Math.PI, 0); c.fill(); c.fillRect(-14 * u, 11 * u, 28 * u, 3 * u); }
+  else if (/^(portal|grav|size)$/.test(kind)) { const c2 = kind === "grav" ? COL[sub] : col; c.strokeStyle = c2; c.lineWidth = Math.max(2, 4 * u); c.beginPath(); c.ellipse(0, 0, 9 * u, 42 * u, 0, 0, 7); c.stroke();
+    if (u > 0.35) { c.fillStyle = c2; c.font = `bold ${Math.max(9, 11 * u)}px system-ui`; c.textAlign = "center"; c.fillText(kind === "grav" ? (sub === "up" ? "⇧" : "⇩") : sub, 0, -48 * u); } }
+  else if (kind === "speed") { c.strokeStyle = "#7df"; c.lineWidth = Math.max(2, 3 * u); for (let i = 0; i < 2; i++) { c.beginPath(); c.moveTo((-8 + i * 9) * u, -20 * u); c.lineTo((2 + i * 9) * u, 0); c.lineTo((-8 + i * 9) * u, 20 * u); c.stroke(); }
+    c.fillStyle = "#7df"; c.font = `bold ${Math.max(9, 11 * u)}px system-ui`; c.textAlign = "center"; c.fillText(sub + "x", 0, -26 * u); }
+  else { c.fillStyle = "#ddd"; c.fillRect(-10 * u, -10 * u, 20 * u, 20 * u); }
+  c.restore();
+}
+function strokePath(c, pts) { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(sx(p[0]), sy(p[1])) : c.moveTo(sx(p[0]), sy(p[1]))); }
+function drawItem(it, sel) {
+  const k = st.view.scale * DPR(), d = DPR();
+  if (sel) { ctx.save(); ctx.shadowColor = "#6aa7ff"; ctx.shadowBlur = 12 * d; }
+  if (it.k === "stroke") {
+    const pts = it.pts; if (!pts || !pts.length) { if (sel) ctx.restore(); return; }
+    ctx.lineJoin = ctx.lineCap = "round";
+    if (it.pen === "note") { ctx.strokeStyle = it.col || "#fff"; ctx.lineWidth = Math.max(1.5 * d, (it.w || 3) * k); strokePath(ctx, pts); ctx.stroke(); }
+    else if (it.pen === "path") { ctx.strokeStyle = "#ffe14d"; ctx.lineWidth = Math.max(2 * d, 3 * k); ctx.setLineDash([10 * d, 6 * d]); strokePath(ctx, pts); ctx.stroke(); ctx.setLineDash([]);
+      // arrows along it
+      let acc = 0; for (let i = 1; i < pts.length; i++) { const X0 = sx(pts[i - 1][0]), Y0 = sy(pts[i - 1][1]), X1 = sx(pts[i][0]), Y1 = sy(pts[i][1]), L = Math.hypot(X1 - X0, Y1 - Y0); acc += L;
+        if (acc > 90 * d && L > 1) { acc = 0; const a = Math.atan2(Y1 - Y0, X1 - X0); ctx.fillStyle = "#ffe14d"; ctx.beginPath(); ctx.moveTo(X1, Y1); ctx.lineTo(X1 - Math.cos(a - .5) * 10 * d, Y1 - Math.sin(a - .5) * 10 * d); ctx.lineTo(X1 - Math.cos(a + .5) * 10 * d, Y1 - Math.sin(a + .5) * 10 * d); ctx.fill(); } } }
+    else if (it.pen === "ground") { ctx.fillStyle = "rgba(90,110,170,.28)"; strokePath(ctx, pts); ctx.lineTo(sx(pts[pts.length - 1][0]), sy(0)); ctx.lineTo(sx(pts[0][0]), sy(0)); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#a9b8e0"; ctx.lineWidth = Math.max(2 * d, 3 * k); strokePath(ctx, pts); ctx.stroke(); }
+    else if (it.pen === "platform") { ctx.strokeStyle = "#a9b8e0"; ctx.lineWidth = Math.max(3 * d, 30 * k); ctx.globalAlpha = .45; strokePath(ctx, pts); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = Math.max(1, 2 * d); strokePath(ctx, pts); ctx.stroke(); }
+    else if (it.pen === "spikes") { ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = Math.max(1, 1.5 * d); strokePath(ctx, pts); ctx.stroke();
+      SK.walk ? walkEvery(pts, 30, (x, y, a) => stampShape(ctx, "spike", sx(x), sy(y + 15), k, a * 180 / Math.PI)) : 0; }
+    else { ctx.strokeStyle = "#aaa"; ctx.lineWidth = 2 * d; strokePath(ctx, pts); ctx.stroke(); }
+  } else if (it.k === "stamp") stampShape(ctx, it.what, sx(it.x), sy(it.y), k, it.rot || 0);
+  else if (it.k === "press") { const X = sx(it.x), Y = sy(it.y == null ? 60 : it.y); ctx.strokeStyle = "#7dffb5"; ctx.lineWidth = 2 * d; ctx.setLineDash([4 * d, 4 * d]); ctx.beginPath(); ctx.moveTo(X, sy(0)); ctx.lineTo(X, Y + 10 * d); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = `${18 * d}px system-ui`; ctx.textAlign = "center"; ctx.fillText("👆", X, Y); }
+  else if (it.k === "text") { const fs = Math.max(11 * d, (it.size || 16) * k); ctx.font = `${fs}px system-ui`; ctx.textAlign = "left"; ctx.fillStyle = it.col || "#fff";
+    const lines = String(it.text || "").split("\n"); lines.forEach((l, i) => ctx.fillText(l || (st.sel === it ? "|" : ""), sx(it.x), sy(it.y) + i * fs * 1.2)); }
+  if (sel) ctx.restore();
+}
+function walkEvery(pts, step, f) { let carry = step / 2; for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0);
+  let t = carry; while (t <= L) { f(x0 + (x1 - x0) * t / L, y0 + (y1 - y0) * t / L, a); t += step; } carry = t - L; } }
+function render() {
+  dirty = false; const d = DPR(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#0e1220"; ctx.fillRect(0, 0, W, H);
+  // the ground and a ruler under it (no grid)
+  const g = sy(0); ctx.fillStyle = "#151b2e"; ctx.fillRect(0, g, W, H - g); ctx.strokeStyle = "#4b5a86"; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(W, g); ctx.stroke();
+  const k = st.view.scale * d, every = k * 300 < 60 * d ? (k * 1500 < 60 * d ? 100 : 50) : 10;
+  ctx.fillStyle = "#5d6b93"; ctx.font = `${10 * d}px system-ui`; ctx.textAlign = "center";
+  for (let b = Math.floor(wx(0) / B / every) * every; b * B < wx(W / d); b += every) { const X = sx(b * B); ctx.fillRect(X - 0.5 * d, g, 1 * d, 6 * d); if (b >= 0) ctx.fillText(b, X, g + 17 * d); }
+  ctx.fillStyle = "rgba(125,255,181,.5)"; ctx.fillRect(sx(0) - d, g - 40 * k, 2 * d, 40 * k);   // the start
+  if (st.sk) { for (const it of st.sk.items) drawItem(it, it === st.sel); if (st.draft) drawItem(st.draft, false); }
+}
+
+// ---------- tools ----------
+function setTool(t) { st.tool = t; store.set("tool", t); for (const b of document.querySelectorAll("[data-tool]")) b.classList.toggle("on", b.dataset.tool === t);
+  $("bPal").classList.toggle("on", t === "place"); $("bPal").textContent = (t === "place" ? "▦ " + labelOf(st.place) : "▦ place") + ($("pal").classList.contains("open") ? " ▾" : " ▸");
+  cv.classList.toggle("move", t === "move"); hint(); if (t !== "move" && t !== "text") { st.sel = null; closeCtx(); } dirty = true; }
+function hint() { $("hint").textContent = { move: "drag a thing to move it, empty space to pan", draw: "draw freely", path: "draw where the player goes (left to right)", text: "tap to write",
+  erase: "drag over things to rub them out", place: "tap to place " + labelOf(st.place) }[st.tool] || ""; }
+function buildPal() {
+  const el = $("pal"); el.textContent = "";
+  for (const [g, list] of PAL) { const grp = document.createElement("span"); grp.className = "grp"; const gl = document.createElement("span"); gl.className = "gl"; gl.textContent = g; grp.appendChild(gl);
+    for (const [w, t] of list) { const b = document.createElement("button"); b.textContent = t; b.dataset.w = w; const sub = w.split(":")[1]; if (COL[sub]) b.style.borderColor = COL[sub];
+      b.classList.toggle("on", st.tool === "place" && st.place === w);
+      b.onclick = () => { st.place = w; store.set("place", w); setTool("place"); buildPal(); }; grp.appendChild(b); } el.appendChild(grp); }
+  const grp = document.createElement("span"); grp.className = "grp"; const gl = document.createElement("span"); gl.className = "gl"; gl.textContent = "✏ colour"; grp.appendChild(gl);
+  for (const c of DRAW_COLS) { const b = document.createElement("button"); b.className = "sw" + (st.col === c ? " on" : ""); b.style.background = c; b.title = "drawing and text colour";
+    b.onclick = () => pickCol(c); grp.appendChild(b); }
+  const cp = document.createElement("input"); cp.type = "color"; cp.className = "sw" + (DRAW_COLS.includes(st.col) ? "" : " on"); cp.title = "any colour";
+  cp.value = /^#[0-9a-f]{6}$/i.test(st.col) ? st.col : "#ffffff"; cp.onchange = () => pickCol(cp.value); grp.appendChild(cp);
+  el.appendChild(grp);
+}
+function pickCol(c) { st.col = c; store.set("col", c); if (st.sel && (st.sel.k === "text" || st.sel.pen === "note")) { snap(); st.sel.col = c; changed(); } if (st.tool !== "text") setTool("draw"); buildPal(); }
+$("bPal").onclick = () => { $("pal").classList.toggle("open"); store.set("palOpen", $("pal").classList.contains("open")); setTool(st.tool); };
+for (const b of document.querySelectorAll("[data-tool]")) b.onclick = () => { setTool(b.dataset.tool); buildPal(); };
+$("bUndo").onclick = undo; $("bRedo").onclick = redo; $("bHome").onclick = () => { home(); keepView(); };
+
+// the context row: a selected thing, or the text being written
+function openCtx(kind) {
+  const it = st.sel; if (!it) return closeCtx(); $("ctxrow").classList.add("open"); const T = $("ctxTxt"), A = $("ctxA"), Bb = $("ctxB");
+  if (it.k === "text") { $("ctxLab").textContent = "T"; T.style.display = ""; T.value = it.text || ""; A.textContent = "A+"; Bb.textContent = "🗑"; A.title = "bigger text (tap again: smaller)"; if (kind === "new") { T.focus(); setTimeout(() => T.focus(), 30); } }
+  else { $("ctxLab").textContent = it.k === "stamp" ? labelOf(it.what) : it.k === "press" ? "👆 click here" : ({ note: "drawing", path: "path", ground: "ground line", platform: "blocks line", spikes: "spike line" }[it.pen] || "line");
+    T.style.display = "none"; A.textContent = "⟳ 90°"; A.title = "turn it"; A.style.display = it.k === "stamp" ? "" : "none"; Bb.textContent = "🗑"; }
+}
+function closeCtx() { $("ctxrow").classList.remove("open"); $("ctxA").style.display = ""; if (st.sel && st.sel.k === "text" && !String(st.sel.text || "").trim()) { const i = st.sk.items.indexOf(st.sel); if (i >= 0) { st.sk.items.splice(i, 1); changed(); } } }
+let txtT = 0, txtSnap = false;
+$("ctxTxt").addEventListener("input", () => { const it = st.sel; if (!it || it.k !== "text") return; if (!txtSnap) { snap(); txtSnap = true; } it.text = $("ctxTxt").value; dirty = true; clearTimeout(txtT); txtT = setTimeout(changed, 400); });
+$("ctxTxt").addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") { clearTimeout(txtT); changed(); st.sel = null; closeCtx(); dirty = true; } });
+$("ctxA").onclick = () => { const it = st.sel; if (!it) return; snap(); if (it.k === "stamp") it.rot = ((it.rot || 0) + 90) % 360; else if (it.k === "text") it.size = (it.size || 16) >= 40 ? 12 : Math.round((it.size || 16) * 1.5); changed(); };
+$("ctxB").onclick = () => { const it = st.sel; if (!it) return; snap(); st.sk.items = st.sk.items.filter(x => x !== it); st.sel = null; closeCtx(); changed(); };
+$("ctxX").onclick = () => { if (st.sel && st.sel.k === "text") { clearTimeout(txtT); changed(); } closeCtx(); st.sel = null; dirty = true; };
+
+// hit test, in canvas px
+function distSeg(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy; let t = L ? ((px - ax) * dx + (py - ay) * dy) / L : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
+function hitItem(PX, PY, tol) {
+  const items = st.sk.items, d = DPR(), k = st.view.scale * d; tol = (tol || 14) * d;
+  for (let i = items.length - 1; i >= 0; i--) { const it = items[i];
+    if (it.k === "stroke") { const p = it.pts; for (let j = 0; j < p.length; j++) { const a = p[j], b = p[j + 1] || a; if (distSeg(PX, PY, sx(a[0]), sy(a[1]), sx(b[0]), sy(b[1])) < tol + (it.pen === "platform" ? 15 * k : 0)) return it; } }
+    else if (it.k === "stamp") { const r = (/portal|grav|size/.test(it.what) ? 40 : /big saw/.test(it.what) ? 36 : 20) * k; if (Math.abs(PX - sx(it.x)) < Math.max(tol, (/portal|grav|size/.test(it.what) ? 12 : 18) * k) && Math.abs(PY - sy(it.y)) < Math.max(tol, r)) return it; }
+    else if (it.k === "press") { if (Math.abs(PX - sx(it.x)) < tol && PY > sy(it.y == null ? 60 : it.y) - 20 * d && PY < sy(0) + 4 * d) return it; }
+    else if (it.k === "text") { const fs = Math.max(11 * d, (it.size || 16) * k); ctx.font = `${fs}px system-ui`; const lines = String(it.text || " ").split("\n"), w = Math.max(...lines.map(l => ctx.measureText(l).width), 20 * d);
+      if (PX > sx(it.x) - 6 * d && PX < sx(it.x) + w + 6 * d && PY > sy(it.y) - fs && PY < sy(it.y) + fs * 1.2 * lines.length - fs + 8 * d) return it; } }
+  return null;
+}
+function moveItem(it, dx, dy) { if (it.pts) it.pts = it.pts.map(p => [p[0] + dx, p[1] + dy]); else { it.x += dx; if (it.y != null) it.y += dy; if (it.x1 != null) it.x1 += dx; } }
+const r1 = v => Math.round(v * 10) / 10;
+
+// ---------- pointers: one finger = the tool, two = pan + pinch ----------
+const ptrs = new Map(); let gest = null, act = null;
+function local(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+cv.addEventListener("pointerdown", e => {
+  try { cv.setPointerCapture(e.pointerId); } catch (er) {} const p = local(e); ptrs.set(e.pointerId, p); if (!st.sk) return;
+  if (ptrs.size === 2) { if (act && act.cancel) act.cancel(); act = null; st.draft = null; const [a, b] = [...ptrs.values()];
+    gest = { d: Math.hypot(a.x - b.x, a.y - b.y), m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, view: Object.assign({}, st.view) }; dirty = true; return; }
+  if (ptrs.size > 2) return;
+  const d = DPR(), PX = p.x * d, PY = p.y * d, X = wx(p.x), Y = wy(p.y);
+  if (e.pointerType === "mouse" && e.button !== 0) { act = { pan: true, last: p }; return; }
+  const t = st.tool;
+  if (t === "move") { const it = hitItem(PX, PY); if (it) { st.sel = it; openCtx(); act = { drag: it, last: { x: X, y: Y }, snapped: false }; } else { st.sel = null; closeCtx(); act = { pan: true, last: p }; } dirty = true; }
+  else if (t === "draw" || t === "path" || (t === "place" && /^pen:/.test(st.place))) {
+    const pen = t === "draw" ? "note" : t === "path" ? "path" : st.place.slice(4);
+    st.draft = { k: "stroke", pen, pts: [[r1(X), r1(Y)]] }; if (pen === "note") { st.draft.col = st.col; st.draft.w = 3 / Math.max(.4, st.view.scale); }
+    act = { stroke: true, cancel: () => { st.draft = null; } };
+  }
+  else if (t === "erase") { act = { erase: true, did: false }; eraseAt(PX, PY, act); }
+  else if (t === "text") act = { text: true, PX, PY, X, Y };   // opened on release: a press on the canvas takes the focus away
+  else if (t === "place") { snap(); const it = st.place === "press" ? { k: "press", x: r1(X), y: Math.max(30, r1(Y)) } : { k: "stamp", what: st.place, x: r1(X), y: r1(Y) };
+    if (st.place === "portal:teleport") it.dy = SK.TELE_DY; st.sk.items.push(it); act = { placed: it, last: { x: X, y: Y } }; dirty = true; }
+});
+cv.addEventListener("pointermove", e => {
+  if (!ptrs.has(e.pointerId)) return; const p = local(e); ptrs.set(e.pointerId, p);
+  if (gest && ptrs.size >= 2) { const [a, b] = [...ptrs.values()], dd = Math.hypot(a.x - b.x, a.y - b.y), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    st.view = Object.assign({}, gest.view); const f = dd / Math.max(1, gest.d); const d = DPR();
+    // zoom about the first middle, then move with the middle
+    const x0 = wx(gest.m.x), y0 = wy(gest.m.y); st.view.scale = Math.max(0.05, Math.min(8, gest.view.scale * f)); st.view.cx += x0 - wx(m.x); st.view.cy += y0 - wy(m.y); dirty = true; keepView(); return; }
+  if (!act) return; const X = wx(p.x), Y = wy(p.y);
+  if (act.pan) { st.view.cx -= (p.x - act.last.x) / st.view.scale; st.view.cy += (p.y - act.last.y) / st.view.scale; act.last = p; dirty = true; keepView(); }
+  else if (act.drag) { if (!act.snapped) { snap(); act.snapped = true; } moveItem(act.drag, X - act.last.x, Y - act.last.y); act.last = { x: X, y: Y }; dirty = true; }
+  else if (act.placed) { moveItem(act.placed, X - act.last.x, Y - act.last.y); act.last = { x: X, y: Y }; act.placed.x = r1(act.placed.x); if (act.placed.y != null) act.placed.y = r1(act.placed.y); dirty = true; }
+  else if (act.stroke && st.draft) { const q = st.draft.pts[st.draft.pts.length - 1]; if (Math.hypot((X - q[0]) * st.view.scale, (Y - q[1]) * st.view.scale) >= 2) { st.draft.pts.push([r1(X), r1(Y)]); dirty = true; } }
+  else if (act.erase) eraseAt(p.x * DPR(), p.y * DPR(), act);
+});
+function endPtr(e) {
+  if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
+  if (gest) { if (ptrs.size < 2) gest = null; act = null; return; }
+  if (!act) return; const a = act; act = null;
+  if (a.stroke && st.draft) { const dr = st.draft; st.draft = null; if (dr.pts.length < 2) { dirty = true; return; }
+    dr.pts = SK.simplify(dr.pts, 1.2 / st.view.scale).map(q => [r1(q[0]), r1(q[1])]); snap(); st.sk.items.push(dr); changed(); }
+  else if (a.drag && a.snapped) changed();
+  else if (a.placed) changed();
+  else if (a.erase && a.did) changed();
+  else if (a.text) { const it = hitItem(a.PX, a.PY); if (it && it.k === "text") { st.sel = it; txtSnap = false; }
+    else { snap(); txtSnap = true; const nt = { k: "text", x: r1(a.X), y: r1(a.Y), text: "", col: st.col }; st.sk.items.push(nt); st.sel = nt; }
+    openCtx("new"); dirty = true; }
+}
+cv.addEventListener("pointerup", endPtr); cv.addEventListener("pointercancel", endPtr);
+cv.addEventListener("contextmenu", e => e.preventDefault());
+function eraseAt(PX, PY, a) { const it = hitItem(PX, PY, 12); if (!it) return; if (!a.did) { snap(); a.did = true; } st.sk.items = st.sk.items.filter(x => x !== it); if (st.sel === it) { st.sel = null; closeCtx(); } dirty = true; }
+cv.addEventListener("wheel", e => { e.preventDefault(); const p = local(e);
+  if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) { st.view.cx += e.deltaX / st.view.scale; dirty = true; }
+  else if (e.shiftKey) { st.view.cx += e.deltaY / st.view.scale; dirty = true; }
+  else zoomAt(p.x, p.y, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))); keepView(); }, { passive: false });
+document.addEventListener("keydown", e => {
+  if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
+  else if ((e.key === "Delete" || e.key === "Backspace") && st.sel) $("ctxB").onclick();
+  else if (e.key === "Escape") { st.sel = null; closeCtx(); dirty = true; }
+});
+$("name").addEventListener("input", () => { if (!st.sk) return; st.sk.name = $("name").value; changed(); });
+$("name").addEventListener("keydown", e => e.stopPropagation());
+$("bList").onclick = () => { $("side").classList.toggle("open"); if ($("side").classList.contains("open")) loadList(); };
+$("bNew").onclick = () => { $("side").classList.remove("open"); const sk = blank(); setSketch(sk); };
+$("rfb").onclick = () => loadList(true);
+setInterval(() => { if (!document.hidden) loadList(); }, 30000);   // another thread's save to the open sketch shows up by itself
+
+// ---------- 🧩 layout: lib/sketchfit.js on a copy, played with lib/scene.js ----------
+const lc = $("lc"), lctx = lc.getContext("2d"); const ly = { L: null, k: 0, playing: false, follow: true, view: { cx: 0, cy: 150, scale: 1 }, last: 0 };
+let LW = 0, LH = 0;
+$("bFit").onclick = () => {
+  if (!st.sk || !st.sk.items.length) { $("layMsg").textContent = "The board is empty."; return; }
+  $("layMsg").className = ""; $("layMsg").textContent = "reading the sketch…";
+  setTimeout(() => {
+    let r; const t0 = performance.now();
+    try { r = FIT.fit(st.sk, {}); } catch (e) { $("layMsg").className = "bad"; $("layMsg").textContent = "could not read it: " + (e && e.message || e); return; }
+    const ms = Math.round(performance.now() - t0);
+    try { ly.L = S.prepare(r.level.levelStr, r.events || []); } catch (e) { $("layMsg").className = "bad"; $("layMsg").textContent = "built, but could not play it: " + (e && e.message || e); return; }
+    $("lwrap").classList.add("open"); sizeL(); ly.k = 0; ly.view.scale = Math.min(LH / (30 * 10.67), LW / (30 * 19)) / DPR() * DPR(); setLFollow(true);
+    $("layMsg").className = r.clear ? "ok" : "bad";
+    $("layMsg").textContent = (r.clear ? "✓ clears with " : "✕ dies at block " + (r.dieX / B).toFixed(1) + (r.why ? " (" + r.why + ")" : "") + " with ") + (r.presses || 0) + " clicks · " + ((r.level.objects || []).length || "") + " objects · " + ms + " ms";
+    const ul = $("chgList"); ul.textContent = ""; for (const c of r.changes || []) { const li = document.createElement("li"); li.textContent = (c.mark ? c.mark + " " : "") + c.text; ul.appendChild(li); }
+    if (!(r.changes || []).length) { const li = document.createElement("li"); li.textContent = "nothing: it played as drawn"; ul.appendChild(li); }
+    st.sk.lastFit = { at: new Date().toISOString(), clear: !!r.clear, dieX: r.dieX == null ? null : Math.round(r.dieX), presses: r.presses || 0, changes: (r.changes || []).length };
+    store.set("sk:" + st.sk.id, st.sk); clearTimeout(saveT); saveT = setTimeout(save, 700);
+    ly.playing = true; $("bLPlay").textContent = "⏸"; ly.last = performance.now();
+  }, 20);
+};
+function setLFollow(on) { ly.follow = on; $("bLFollow").classList.toggle("on", on); }
+$("bLFollow").onclick = () => setLFollow(!ly.follow);
+$("bLPlay").onclick = () => { if (!ly.L) return; if (ly.k >= ly.L.path.length - 1) ly.k = 0; ly.playing = !ly.playing; $("bLPlay").textContent = ly.playing ? "⏸" : "▶"; ly.last = performance.now(); };
+$("bLRe").onclick = () => { ly.k = 0; setLFollow(true); };
+function sizeL() { const r = lc.getBoundingClientRect(), d = DPR(); LW = Math.max(1, Math.round(r.width * d)); LH = Math.max(1, Math.round(r.height * d)); if (lc.width !== LW || lc.height !== LH) { lc.width = LW; lc.height = LH; } }
+function drawL(now) {
+  if (!ly.L || !$("lwrap").classList.contains("open") || !$("lay").open) return; sizeL();
+  if (ly.playing) { ly.k += (now - ly.last) / 1000 * TPS; if (ly.k >= ly.L.path.length - 1) { ly.k = ly.L.path.length - 1; ly.playing = false; $("bLPlay").textContent = "▶"; } }
+  ly.last = now;
+  if (ly.follow) { const f = S.follow(ly.L, ly.k, LW, LH, ly.view.scale); ly.view.cx = f.cx; ly.view.cy = f.cy; }
+  try { S.draw(lctx, ly.L, { W: LW, H: LH, cx: ly.view.cx, cy: ly.view.cy, scale: ly.view.scale }, ly.k, { route: true }); } catch (e) { console.error(e); }
+}
+// pan / zoom on the layout too
+{ const lp = new Map(); let lg = null, ll = null;
+  const lo = e => { const r = lc.getBoundingClientRect(); return { x: (e.clientX - r.left) * DPR(), y: (e.clientY - r.top) * DPR() }; };
+  lc.addEventListener("pointerdown", e => { try { lc.setPointerCapture(e.pointerId); } catch (er) {} lp.set(e.pointerId, lo(e)); setLFollow(false);
+    if (lp.size === 2) { const [a, b] = [...lp.values()]; lg = { d: Math.hypot(a.x - b.x, a.y - b.y), s: ly.view.scale }; } else ll = lo(e); });
+  lc.addEventListener("pointermove", e => { if (!lp.has(e.pointerId)) return; const p = lo(e); lp.set(e.pointerId, p);
+    if (lg && lp.size >= 2) { const [a, b] = [...lp.values()]; ly.view.scale = Math.max(0.05, Math.min(6, lg.s * Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, lg.d))); return; }
+    if (ll) { ly.view.cx -= (p.x - ll.x) / ly.view.scale; ly.view.cy += (p.y - ll.y) / ly.view.scale; ll = p; } });
+  const up = e => { lp.delete(e.pointerId); if (lp.size < 2) lg = null; if (!lp.size) ll = null; };
+  lc.addEventListener("pointerup", up); lc.addEventListener("pointercancel", up);
+  lc.addEventListener("wheel", e => { e.preventDefault(); setLFollow(false); ly.view.scale = Math.max(0.05, Math.min(6, ly.view.scale * Math.exp(-e.deltaY * 0.0015))); }, { passive: false }); }
+
+// ---------- folds remembered, size, loop ----------
+for (const id of ["secBoard", "lay", "chg"]) { const el = $(id), v = store.get("open:" + id, null); if (v != null) el.open = v; el.addEventListener("toggle", () => { store.set("open:" + id, el.open); dirty = true; }); }
+if (store.get("palOpen", false)) $("pal").classList.add("open");
+function size() { const r = cv.getBoundingClientRect(), d = DPR(); const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d)); if (w !== W || h !== H) { W = cv.width = w; H = cv.height = h; dirty = true; } }
+function loop(now) { size(); if (dirty) render(); drawL(now); requestAnimationFrame(loop); }
+window.addEventListener("resize", () => { dirty = true; });
+
+// ---------- start: the last sketch (this device's copy at once, the stored one when the page storage answers) ----------
+(async function start() {
+  buildPal(); setTool(st.tool);
+  const last = store.get("last", null), local = last && store.get("sk:" + last, null);
+  setSketch(local || blank("prison escape"));
+  requestAnimationFrame(loop);
+  await loadList();
+  if (last) { const ok = await openSketchKeepEdits(last); if (!ok && !local) { const nx = [...st.list.values()].sort((a, b) => (b.at || "").localeCompare(a.at || ""))[0]; if (nx) openSketch(nx.id); } }
+  else { const nx = [...st.list.values()].sort((a, b) => (b.at || "").localeCompare(a.at || ""))[0]; if (nx && !(st.sk.items || []).length) openSketch(nx.id); }
+})();
+// the stored copy replaces the board only if it is newer and nothing was drawn since the page opened
+async function openSketchKeepEdits(id) { const before = st.sk; const D = await db(); if (!D) return !!before && before.id === id;
+  try { const s = await D.doc("sketches/" + id).get(); if (!s.exists) return !!before && before.id === id;
+    const d = Object.assign(JSON.parse(JSON.stringify(s.data())), { id }); if (d.deleted) return false;
+    if (st.sk === before && !st.undo.length && (!before || before.id !== id || (d.at || "") > (before.at || ""))) { const v = st.view; setSketch(d); if (before && before.id === id) st.view = v; }
+    return true; } catch (e) { return !!before && before.id === id; } }
+</script>
+</body>
+</html>

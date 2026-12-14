@@ -6,6 +6,143 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-14 night 3: v4 round 3 (his cube room, the code, the 4 gates, out)
+
+`tools/prisonv4.js` now runs his whole sketch v190 to the end (CODE block, sketch x 2900-5160 at 2.4 GD units a sketch unit):
+- the ship leaves his corridor through a cube portal onto the roof of a cell; the roommate (still 1 s ahead) reaches the trapdoor
+  (his green line), the hatch drops open, he falls in, lands and shouts the code in a bubble; a CODE plate then rides with us
+  (lockX, top of the view) to the last gate. We run over the cell roof (one jump over a 4-block gap above the cell's live floor),
+  drop to the hall floor.
+- his 4 gates: each a wall column with a LOW door (2 rows) and an UPPER door (5 rows), a digit on each (low/up: 3/8, 1/7, 4/6, 2/9).
+  Each attempt rolls each gate (1912, 50%); the open one slides away (into the floor / the wall above) only when we are 150 units
+  (~0.45 s) from it, so the code is the only way to know. His mechanics per gate: 1 blue orb on the floor under a low ceiling
+  (up = tap it, run the ceiling, gravity portal back after the gate), 2 yellow orb (up = jump + orb), 3 yellow pad (up = ride it,
+  low = jump over it), 4 a ramp to a platform, a gap, a shelf through the gate (up = jump the gap, low = fall in). Every way ends
+  on the hall floor in the same state, so the presses are shared (one plan, `planCode`): roof gap 154 ms, gates 208 / 442+213 /
+  142 / 150 ms windows. Checks: all 16 codes clear; at each gate the other door's presses die there (64 tries).
+- out through a hole in the outer wall into the yard at night (moon, stars, fence, FREE).
+- his drawn trail = low, up, up, low = code 3 7 6 2 (the fixed copy, `--fixed 0`).
+Open: his gate gaps are wider than a cube jump (the roof gap is 4 blocks, his ~8); the code plate is near the view's top in
+the low hall (check in GD); a 4th guard wave in the hall was not built; GD run needed (the 1912 per gate, the hatch, the plate).
+
+## STATE 2026-12-14 night 2: v4 round 2 (the right way up, ship corridor, guards)
+
+- v4's first round was MIRRORED: the sketch board's y points up and sketchink read it y-down. Fixed in `frame()`; the opening
+  rebuilt the right way up: drop from our cell (on the corridor roof) through the gate, floor bars, blue orb to the roof over
+  them, second orb back under the roof bars. Same press windows.
+- Ship corridor from his strokes (knowledge/sketches/prison_escape_v190_rest.json, x 1086-2990 of the sketch, 3x): walls by
+  `regions()`, 3 lanes at his red gate column, one open per attempt (his trail = his lane), gravity portal stacks where he drew
+  grav up / down, his red line with two circles = saws riding a rail. Variants = maze doors x lane; 10 planned and checked
+  (`--check --nv 10`, ~3.5 min). Plan worlds use the level header (with `{}` a gravity flip differed by 0.5 y).
+- Guards (prisonkit `chase`): 1 drops through our gate and runs the corridor, 2 come out of the maze, 3 drop into the ship exit.
+- Next from his board: the cube room (the roommate falls, shouts a 4-digit code seen early), blue orb / grav / yellow orb / pad,
+  the 4 code gates (upper or lower opening per digit), escape.
+
+## STATE 2026-12-14 late: v4 built from his sketch v190 (tools/prisonv4.js, PR this round)
+
+Built straight from his strokes (knowledge/sketches/prison_escape_v190_opening.json, read by lib/sketchink.js; shift 660 units,
+zoom 0.7), up to the first maze:
+- his cell with bars and a gate that slides away at the red pad; the corridor between cells below and above (barred floor and
+  roof, live wire); two blue-orb flips (jump + orb tap), planned by a sim sweep (windows 506-588 / 726-832 ticks, +-33 ms each);
+- his door maze: 5 columns, doors 2/3/4/3/2, UFO; one door per column random per attempt (1912 at x 300), his own path 0-1-2-1-0
+  is variant 0 and the viewer copy (`--fixed 0`, `_f0`); 10 variants in the GD copy, all checked;
+- a ship exit corridor, "TO BE CONTINUED" plate. Concrete boxes with inset barred windows, pipes, cameras, the brick wall.
+- `node tools/prisonv4.js [--check] [--fixed N] [--nv 10]` (~22 s), test `node tests/prisonv4.js`.
+Not done this round: guards; then his next sections (ship corridor with saws + gravity, the roommate's 4-digit code, the 4 code
+gates, the escape).
+
+## STATE 2026-12-14 night: v3.1 is thrown away, v4 is built straight from his sketch (hand-off to a fresh thread)
+
+**His verdict on v3.1 (2026-12-14 21:07 UTC):** "you are doing the things according to my sketch? the thing in the current
+viewer is not my scenario or layout"; and "i also want the prison/details to be more detailed . more 3d ( structures/hazards )
+more details". He is right: v3.1 = v2's level (door maze UFO, flappy windows, clouds, shelf maze) with his notes patched on;
+the opening corridor was our own reading. **Throw away** prisonlab.js's section layout (`maze()`, windows, clouds, the
+v2 door maze). **Keep**: `tools/prisonkit.js` (CH, palette, stoneDress, prisonWall, liveFence, hatch, inmate, guardFig),
+the 1912-roll-per-section machinery + fixed copy `_f<code>` for the viewer, the guard waves, `--check`, tests/prisonlab.js.
+
+**The sketch:** sketch board artifact `link:sketchboard` (slug 09f7212f-95c0-47e9-9216-28a42299e8ba), db `sketches`, doc
+`smxnny5r80hc` "prison escape", **v190** (last edit 2026-12-14 19:54 UTC). Read it with db_get. He draws everything with the
+freehand NOTE pen: white = structure outlines, red = hazards / locked doors / gates, dashed green / yellow / blue = the
+path (green = our start, yellow = the maze, blue = ship + gates), stamps = orbs / portals / gravity. Sketch units, y down.
+What it shows, left to right (x in sketch units):
+1. **x 95-180 our cell** (box 132-178, y 87-123); red line across its top = the cell door / bars; green dashes 136-190 = we
+   jump out and up.
+2. **x 110-445 the hall of cells**: a row of cells above (box 208-294, y 20-57, floor line y 52 from x 111) and below
+   (box 318-413, y 93-130, line y 96 from 185); red lines along their floors (y 55, y 95) = bars, thematic hazards;
+   blue orbs at (204, 78) and (300, 77) between the rows; green path 136-397 rises y 89 -> 67 (a corridor in the middle).
+3. **x 450-1010 the door maze**: 5 columns of stacked cell boxes (x ~500, 580, 680, 790, 910; 4-6 boxes each, y -58..268),
+   red vertical lines between the boxes of each column (x ~520, 603, 700, 810, 934) = locked doors; the yellow path
+   (457-1008) weaves down and up through the open doors of one roll. Rule (his, v3): doors on the path open smoothly, no
+   instant animations; the rest stay locked.
+4. **x 1003-1118 exit corridor** (lines y 72-77 and 148-153), **ship portal (1086, 115)**.
+5. **x 1115-2930 the ship**: one long curving corridor (roof 1117 -> 1567 climbing to y -115 then flat to 1832, down again
+   1840 -> 2196; floor 1115 -> 1781 dropping to y 424, then 1896 -> 2210 rising, 2198 -> 2600 falling to y 485, 2600 -> 2914
+   rising to y 388); curving islands inside it (x 1334-1872, y 185-320 and 1361-1897, y 13-89) split it into lanes; red
+   column at x ~1815-1829 = a gate across the lanes; **grav:up (2207, 212)**; red lines along the slopes 2440-2747 = spike /
+   saw lining, circles at (2535, 288) and (2648, 352) = saws; **grav:down (2908, 342)**; blue path 1142 -> 2980 stays in the
+   middle lane, dips with the floor at 3220-3340.
+6. **x 2925-3465 the cube room, cube portal (2947, 357)**: floor y ~297 with gaps (2984-3079, 3248-3347), roof box
+   2968-3350 at y 181; red bit under the roof 3278-3314; green dashes 2993-3075 = the roommate's jump over the first gap.
+   His texts here: "here the other prisoner falls", "the prisoner shouts a 4 digit number", "each of the numbers correlate
+   to one of the gates in front, we need to see the number bit earlier to react".
+7. **x 3450-5165 the four code gates and the escape**: blue orb (3562, 305), grav:down (3837, 329), yellow orb (3992, 339),
+   yellow pad (4333, 339); platforms at several heights; **4 red gate columns at x ~3710, 4075, 4444, 4807**, each split
+   by a gap into an upper and a lower opening; the blue path goes up / down through them; "escape" at (5163, 423), a wall
+   down at 5148. Board v190 (and his 19:56 note): "the hazards should move away when its too late for us to do anything
+   else, it should be according to the numbers alone" -- the digit tells which opening is open; a wrong guess has no way
+   to react. The digits must be shown early enough to react.
+
+**His standing notes that still apply** (all in this file above): 2D-realistic with slight 3D; prison deco only, nothing from
+GD's default deco; all characters are game modes (cubes in cells, guards); guards chase slowly, growing in numbers, never
+awkwardly through stuff; hazards thematic (bars, live fences), nothing sticking out of the floor; no instant animations on
+the random parts; NO GROUND (never GD's ground); random jumping must fail; zoomed out enough to see.
+**New (21:08): more detail and more 3D on structures AND hazards** -> grow prisonkit: bevelled concrete with a lit top
+face and a side face (depth), bars as 3D rods with highlights and shadows, cell interiors (bunk, toilet, light), wall
+lamps, pipes, cameras; hazards as 3D bar sets / live fences with sparks, never flat spikes.
+
+**Build plan for the fresh thread (v4):**
+1. Read v190 (or the newest version: check `at`) and map sketch units to grid: measure his cube-path dash spacing
+   against a jump; keep his heights relative.
+2. Rebuild `tools/prisonlab.js` sections in HIS order: cell -> hall of cells -> door maze (random) -> ship corridor
+   (random lane?) -> cube room with the falling roommate + code -> 4 code gates (random code) -> escape. Use
+   lib/sketchread.js / sketchfit.js where they help, and put every reusable piece in tools/prisonkit.js or a GEN key
+   (SKETCHBOARD.md "Pieces from built sketches"; tell the sketch board thread via the coordinator).
+3. One section at a time into the viewer, opening first. Before each put: `wip.js put ... --plan <planned>` (never
+   --no-solve), read the wbshots sheet (`<stamp>__<session>.png`), and for a video look at an ffmpeg tile sheet to
+   LEVEL COMPLETE. Only the fixed copy goes in the workbench.
+4. Open from v3.1: the run touched GD's ground at the joins (no-ground rule) -- the new build must not.
+
+## v3 (his whiteboard sketches + notes, 2026-12-14 evening), same lab, `tools/prisonlab.js`
+
+His order: the prison feel first ("i want to see the prison vibe with decent deco, the other prisoners, the movement of our
+roommate ... how the hazards move away"), exact details later.
+
+- **Opening (fixed, no roll):** our long cell on the ground. The roommate calls ("FOLLOW ME!"), the gate in the roof slides
+  open, he takes the red pad. Past our wall the floor holds 3 barred cell roofs with live bars (a jump each), with inmates in
+  the cells below and hanging cells above. Each inmate hops as we pass. The guard on our roof shouts STOP! and runs after us
+  at 0.97x. A hole drops us into the hall.
+- **Hall of cells (fixed):** a corridor under the cell block, 3 blue orbs flip us past live floor / roof bars.
+- **Door maze (UFO, random, 12 paths):** 5 walls of 3 cell doors. The door on his path slides up and dims; it loses its
+  hitbox after FADE. Nothing pops.
+- Clouds (ship) and the last maze are still v2: next round they are replaced by his board's ship corridor and the code gates.
+- **Guards** (`chase()`): waves of 1 (opening), 2 (they drop through the hole into the hall and hop its live bars), 3 (doors),
+  4 (clouds), 5 (up the last maze's ramp, they stop at the ledge with STOP!). They run at RUN = 0.97x on the floor, a layer
+  behind the walls, and fade once they fall out of view behind us.
+- **Maze spikes sink** into their platform (they sit on B1, under the T1 block) instead of fading.
+- **Prison deco** (`stoneDress`, `prisonWall`): every plain block gets a concrete face (T1), a darker side pushed up-right
+  behind it (soft 3D), a lit top edge, a shade under it and a crack by rule. Behind: a brick wall with mortar (in 600-unit
+  pieces: one huge square is culled by its centre in the viewer), concrete pillars, barred windows with light, caged lamps.
+  Nothing random. Channels 73-81. ~10.3k objects.
+- **Viewer copy:** the fixed copy (`--fixed 0,0,0,0`) keeps only the picked paths' triggers. The viewer ran every path's
+  triggers at once and drew all their doors open, so the player seemed to fly into closed walls (his "the corridor hits us").
+  The game only runs the rolled room's.
+
+### Next (his board, version 190)
+After the door maze: the ship portal, a wide curving corridor with saws, gravity up / down, a cube portal; "here the other
+prisoner falls"; "the prisoner shouts a 4 digit number"; "each of the numbers correlate to one of the gates in front, we need
+to see the number a bit earlier to react"; then blue orb, yellow orb, yellow pad through 4 gate columns to "escape". His
+rule: at the end the hazards move away only when it is too late to do anything else, so the numbers alone lead.
+
 ## v2 (his sketches, 2026-12-13 evening), GDLM 119 prison lab, `tools/prisonlab.js`
 
 v1 (a flat floor of spikes sinking under him) was rejected: "I dont like these jumps into mass spikes ... a bit more zoomed back
@@ -36,6 +173,20 @@ Four small sections, camera at zoom 0.75 (centring offset), the prisoner 1 s ahe
   section 1 lights 1.00 s ahead; the rolls pick every path over 96 seeds; every path leaves its section the same way.
 - Files: `levels/lab/gdlm_119_prison_lab.gdlvl` (random) and `_f0-0-0-0.gdlvl` (fixed picks, for a probe run: GD rolls its
   own), each with its `.planned.json`. `--fixed a,b,c,d` writes other fixed copies.
+
+## v3.1 (2026-12-14, his notes on v3)
+
+- "the initial spikes to look like the cells doors", "out of the ground it looks bad": the roof spikes are cell hatches flush
+  with the floor (prisonkit `hatch`: grate + red rail, a hidden small spike as the hitbox).
+- "a corridor in the middle": a ceiling over the roofs; the upper cells hang on it.
+- "all hazards thematic": plain spikes became live fences (prisonkit `liveFence`), on the shelves and the floor.
+- "the end spike maze ... jump either up or down": shelves in lanes [14, 10, 6] rows, no press = down, jump = stay,
+  jump + yellow orb = up; 16 paths each with an up and a down. Sim checks pass (each clears with its own inputs only,
+  random input 0/640).
+- Viewer: the camera stayed at the floor all run on levels with a zoom but no camera lock (lib/vfx.js computed the camera
+  height only for 142 locks / static cameras); fixed. The random copy cannot replay in the viewer (it runs every room's
+  triggers), so only the fixed copy `_f0-0-0-0` goes there; the random one stays for GD.
+- Open: the run touches GD's ground at the joins (x ~2180, 5600, 7480) and after the maze: against "no ground".
 
 ## Open (v2)
 

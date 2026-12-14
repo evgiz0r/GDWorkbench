@@ -769,6 +769,7 @@ function make(specFile, specObj, opts = {}) {
     // the mode's name at each section gate (spec.gateSigns, typebuild brief "gateSigns"; tools/gatesigns.js), placed from the route
     if (spec.gateSigns) for (const n of require("./gatesigns.js").apply(level, r.events, spec).notes) console.log("   " + n);
     for (const n of require("./patharrows.js").apply(level, r.events, spec)) console.log("   " + n);  // ship / UFO path arrows (tools/patharrows.js)
+    for (const n of require("./areafx.js").apply(level, r.events, spec)) console.log("   " + n);  // deco that reacts to the player (tools/areafx.js)
     writeGdlvl(out, rec, level); }
   // the human route, planned once: the jump indicators, the saved solution and the prejump check all use it (before
   // 2026-11-29 the natural plan ran twice and sightread solved the whole level again: ~70% of a make, PERF.md)
@@ -874,6 +875,7 @@ function lookOnly(out, rec, level, spec) {
   require("./structdeco.js").apply(level, sol.events, spec || {});
   if (spec && spec.gateSigns) for (const n of require("./gatesigns.js").apply(level, sol.events, spec).notes) console.log("   " + n);
   for (const n of require("./patharrows.js").apply(level, sol.events, spec || {})) console.log("   " + n);  // ship / UFO path arrows (tools/patharrows.js)
+  for (const n of require("./areafx.js").apply(level, sol.events, spec || {})) console.log("   " + n);  // deco that reacts to the player (tools/areafx.js)
   if (spec && spec.indicators) try {
     const wI = GD.makeWorld(level.objects, level.header);
     let plan = { ok: true, events: sol.events };

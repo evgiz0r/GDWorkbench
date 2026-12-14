@@ -1,23 +1,26 @@
-RainbowRoad: 90.3 s, 143 presses, 7 modes
-Layout     2.3/10  balance 3 · modes 6.4 · transitions 0 · rests 7.6 · flow 6.1 · variety 10 · pacing 4 · clarity 0 · height 10 · ending 10
-Difficulty Demon (~5393 attempts, tightest 63 ms)
-Fairness   11 unfair spots: wave at block 581, switch at block 602, mark at block 716
-Taste      78/100
-Deco       not judged yet; geometry: MERGE3D 204, LONG 105, HALF 31
+heavy: waiting: normal priority tools/wip.js solve rainbow/gdlm_113_rainbow_road C:\Users\evgbo\.gdlm\pins\f8a1c2d65842\local\wip\rainbow\gdlm_113_rainbow_road.gdlvl (main) goes first
+heavy: waiting for tools/difficulty_solve.js c116285948 --max-states 300000 (main, low priority, pid 28712, 14 min in, ~1 min left: last 3 difficulty_solve --max-states: 5 s-13 min); tools/probeagree.js (main, pid 35296, 2 min in, past its estimate: last run probeagree: 48 s); tools/wip.js solve rainbow/gdlm_113_rainbow_road C:\Users\evgbo\.gdlm\pins\f8a1c2d65842\local\wip\rainbow\gdlm_113_rainbow_road.gdlvl (main, pid 22024, 0 min in, ~1 min left: last 3 wip :solve, this level: 1 s)
+heavy: got the slot after waiting 12 s
+RainbowRoad: 88.9 s, 138 presses, 7 modes
+Layout     2.9/10  balance 3.6 · modes 7.2 · transitions 0 · rests 7.8 · flow 9.4 · variety 10 · pacing 4 · clarity 0 · height 10 · ending 10
+Difficulty Demon (~9381 attempts, tightest 71 ms)
+Fairness   4 unfair spots: markw at block 717, markw at block 718, mark at block 765
+Taste      79/100
+Deco       not judged yet; geometry: MERGE3D 232, LONG 90, HALF 37
 Colour     1 of 7 sections break a colour rule; hues 313 > 28 > 51 > 125 > 205 > 248 > 285; 5 different base hues over 7 sections (rated levels: one hue per section, a few families per level); 4 of 6 section changes jump to an unrelated hue
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 57):
-  1. 47.17 s, block 521.2: lazy slide: wave: release the whole way from here skips 4 presses (to 48.77 s)
-  2. 49.33 s, block 549.1: lazy slide: wave: release the whole way from here skips 4 presses (to 50.74 s)
-  3. 52 s, block 583.6: lazy slide: wave: release the whole way from here skips 3 presses (to 53.42 s)
-  4. 57.83 s, block 647.7: lazy slide: ship: release the whole way from here skips 3 presses (to 59.77 s)
-  5. 5.38 s, block 55.9: uneven piece: a piece 79 ms tight, the level's typical piece 200 ms (unbalanced: one far harder than the rest)
-Deco geometry: GLOW 1
+Top notes (5 of 66):
+  1. 41.25 s, block 444.8: lazy slide: ball: edge the whole way from here skips 3 presses (to 42.73 s)
+  2. 48.17 s, block 534.1: lazy slide: wave: release the whole way from here skips 3 presses (to 49.32 s)
+  3. 50.5 s, block 564.2: lazy slide: wave: release the whole way from here skips 3 presses (to 51.74 s)
+  4. 60.83 s, block 681.4: lazy slide: ship: hold the whole way from here skips 5 presses (to 63.15 s)
+  5. 85.08 s, block 955.4: lazy slide: spider: edge the whole way from here skips 3 presses (to 86.62 s)
+Deco geometry: MERGE3D 232, LONG 90, HALF 37
 3D joint sheets: none
-Secret ways: RainbowRoad: takes all 21 portals, 0 of 14 orbs/pads untouched; RainbowRoad: 2 stretch(es) flown around the structures
-   below everything, ufo, blocks 297-302
-   below everything, ufo, blocks 328-337
-View: RainbowRoad: the gameplay stays in GD's view
+Secret ways: RainbowRoad: takes all 20 portals, 1 of 13 orbs/pads untouched; RainbowRoad: 1 stretch(es) flown around the structures
+   below everything, wave, blocks 612-617
+View: heavy: fast lane (measured under 2 min): going ahead of the long jobs
+RainbowRoad: the gameplay stays in GD's view
 Deco sheets (2 frames a section): none (failed)

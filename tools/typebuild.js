@@ -264,7 +264,12 @@ function lastGrav(map) {
 function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier = null) {
   // a ball / spider that ends hanging under its roof: scenejoin leaves the floor far under it as a step, no ramp (g149)
   const hang = exitRow != null && a && /^(ball|spider)$/.test(a.mode || "") && (a.T || []).some(q => q.c === a.w - 1 && q.r === exitRow + 1 && q.t === "#");
-  const j = SJ.join(hang ? { ...a, lowRise: true, exit: { row: exitRow, hang: true } } : { ...a, lowRise: true }, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
+  // a ball / spider that leaves MID-FLIP, 2+ rows over the floor under its last column (g164, RainbowRoad v20: a 2x ball left at
+  // row 5 over its row-1 floor into a wave join built for a roll-in -- dead at the join for every seed): scenejoin is told its
+  // exit row (exit.air over exit.stood), so the portal stands where it flies, not on the floor it left
+  let fl = null; if (!hang && exitRow != null && a && /^(ball|spider)$/.test(a.mode || "")) { const under = (a.T || []).filter(q => q.c === a.w - 1 && q.t === "#" && q.r < exitRow).map(q => q.r); fl = under.length ? Math.max(...under) + 1 : 0; }
+  const midFlip = fl != null && exitRow >= fl + 2;
+  const j = SJ.join(hang ? { ...a, lowRise: true, exit: { row: exitRow, hang: true } } : midFlip ? { ...a, lowRise: true, exit: { air: exitRow, stood: fl } } : { ...a, lowRise: true }, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
   // a core that ends on a slope (its ramp up to the next floor) gets one more flat tail column, so the portal 2 columns into
   // the tail has 2 flat blocks before it (g125, Hellgate v7's ball portal right at the top of its ramp: "a step before it")
   const ramp = last.some(q => q.t !== "#" && /[\/\\]/.test(q.t)) ? 1 : 0;
@@ -299,8 +304,14 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier 
   if (exitRow != null && a && /^(ball|spider)$/.test(a.mode || "")) { const lc = (a.T || []).filter(q => q.c === a.w - 1 && q.t === "#").map(q => q.r);
     if (lc.includes(exitRow + 1)) { const rows = []; for (let rr = exitRow + 1; lc.includes(rr); rr++) rows.push(rr);
       const has = new Set(out.map(q => q.c + "," + q.r));
-      for (let c = 0; c < portalAt; c++) for (const rr of rows) if (!has.has(c + "," + rr)) out.push({ t: "#", c, r: rr }); } }
-  return { n, core: j.n, why: j.why, lead: L, tail: TAIL, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt, tier), jumpIn: out.some(q => q.jumpIn), blocked: joinBlock(a, out, n, portalAt, exitRow, !!j.low) };
+      // ... and climbs with the floor where the join's floor comes up under it (g163, Hellgate v12 at block 587: a 2x spider left
+      // hanging at row 4 into a ufo on floor 5; the carried roof stayed at row 5 while the floor ramped up to it, 1 row of room, a
+      // dead join, and joinBlock's hazards kept the spider off the floor): each column's carried rows start ROOM rows over that
+      // column's floor top at least -- for the upside-down player a roof that steps up is a floor that steps down
+      const FLT = new Set(["#", "/", "\\"]), ROOM = 3, ftop = c => { let r = 0; while (has.has(c + "," + r) && out.some(q => q.c === c && q.r === r && FLT.has(q.t))) r++; return r; };
+      for (let c = 0; c < portalAt; c++) { const up = Math.max(0, ftop(c) + ROOM - rows[0]);
+        for (const rr of rows) if (!has.has(c + "," + (rr + up))) out.push({ t: "#", c, r: rr + up }); } } }
+  return { n, core: j.n, why: j.why, lead: L, tail: TAIL, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt, tier), jumpIn: out.some(q => q.jumpIn), blocked: joinBlock(a, out, n, portalAt, exitRow, !!j.low, j.portal && j.portal.r) };
 }
 // A PRESS IN EVERY LONG JOIN (Evgeni 2026-11-29 on the short Hellgate: "strong transitions between sections", "energetic a bit
 // more"; its judge found 2.0-3.4 s with no click across every join, the join's ramps and tapers alone ~1-1.8 s): out of a jumping
@@ -350,7 +361,7 @@ function joinJump(a, out, n, portalAt, tier = null) {
 // (a ROLL-IN join -- lib/scenejoin.js rollIn, g158: the ball / spider meets a flying mode's portal rolling on its own floor, as
 // the next piece's check has it -- the hazards go on the ROOF side whichever side the section left on: a ball that left under
 // its roof flips down once in the join and rolls in; with the floor spiked it met RainbowRoad v15's wave portal mid-flip)
-function joinBlock(a, out, n, portalAt, exitRow, rollIn = false) {
+function joinBlock(a, out, n, portalAt, exitRow, rollIn = false, portalRow = null) {
   if (!a || !/^(ball|spider)$/.test(a.mode || "") || exitRow == null) return 0;
   const at = new Map(); for (const q of out) { if (!at.has(q.c)) at.set(q.c, new Map()); at.get(q.c).set(q.r, q.t); }
   const solid = (c, r) => { const m = at.get(c); return r < 0 || (m && /[#\/]/.test(m.get(r) || "")); };
@@ -369,6 +380,10 @@ function joinBlock(a, out, n, portalAt, exitRow, rollIn = false) {
     const onFloor = rollIn || (side ? side > 0 : exitRow - f <= (t >= exitRow + 40 ? 99 : t - exitRow));
     const row = onFloor ? (t < exitRow + 40 ? t : above.length ? Math.min(...above) : null) : f;
     if (row == null || Math.abs(row - exitRow) < 3 || solid(c, row)) { k = 0; continue; }
+    // never on the side the next mode's portal is (RainbowRoad v20, g164: a 2x ball left high, the wave portal stood 1 row over
+    // the floor, and the far-side spike went onto that floor 4 columns before it -- the ball had to cross there: every ball seed
+    // died at the join and the join check ran out of rounds)
+    if (portalRow != null && Math.abs(row - portalRow) <= 2) { k = 0; continue; }
     const m = at.get(c) || new Map(); if (m.has(row)) continue;
     // a spike needs what holds it (a hanging one a block over it, a floor one a block under it); over an open join the band
     // edge is carried with nothing there, so it is a saw (a flying hazard) -- tools/spikebase.js had bolted a holder block
@@ -391,6 +406,26 @@ function climbOf(mode, exitRow, entry) {
 // the empty run of a column (rows from the ground) the player passes through: bounded by something on both sides first
 // (hazOpen: hazards count as open, the band's own question -- GDLM 110 v3's ball, 2026-12-05: the ground spikes in row 0 made
 // the run start at row 1, so the ball's band floor went a block over them and the ball rode the spikes' tips the whole section)
+// A WALL FOOT THE SPIDER / BALL CAN'T SLIDE OFF INTO (2026-12-14, RainbowRoad v20.1: a tap 0.15 s after robot -> spider sent the
+// spider up while its box still overlapped the gate wall's column; it ended under the wall's foot, slid off its edge and hit the
+// wall's side -- dead, a 1-2 tick window; tools/transitions.js tapIt). The foot of the wall over a spider / ball portal reaches
+// one column past the portal, so a box still overlapping the wall comes up under a roof it covers. On the written objects (the
+// wall's foot is placed by later passes than the gate's). One block was enough in the sim; the route and every transition held.
+function wallFoot(spec) {
+  const O = spec.objects, B = new Set(O.filter(o => Array.isArray(o) && o[0] === "block").map(o => Math.round(o[1]) + "," + Math.round(o[2]))), any = new Set(O.filter(o => Array.isArray(o) && typeof o[1] === "number").map(o => Math.round(o[1]) + "," + Math.round(o[2])));
+  let n = 0;
+  for (const e of O.slice()) { if (!Array.isArray(e) || (e[0] !== "spider portal" && e[0] !== "ball portal")) continue; const c = Math.round(e[1]), pr = Math.round(e[2]);
+    let rw = null; for (let r = pr + 2; r <= pr + 8; r++) if (B.has(c + "," + r)) { rw = r; break; } if (rw == null) continue;
+    if (any.has((c + 1) + "," + rw)) continue; let clear = true; for (let r = pr; r < rw; r++) if (any.has((c + 1) + "," + r)) clear = false; if (!clear) continue;
+    O.push(["block", c + 1, rw]); B.add((c + 1) + "," + rw); any.add((c + 1) + "," + rw); n++;
+    // and on to the next block of that row within 8 columns: a held spider flips up under the foot and runs along it, and a face
+    // a few columns on (the next section's roof, its band roof now at that row) killed it (v20.1, the anchored band one row lower)
+    let k = 2; while (k <= 9 && !any.has((c + k) + "," + rw)) k++;
+    if (k <= 9 && B.has((c + k) + "," + rw)) { let ok = true; for (let j = 2; j < k; j++) for (let r = pr; r < rw; r++) if (any.has((c + j) + "," + r)) ok = false;
+      if (ok) for (let j = 2; j < k; j++) { O.push(["block", c + j, rw]); B.add((c + j) + "," + rw); any.add((c + j) + "," + rw); n++; } } }
+  if (n) console.log(`   wall foot: ${n} block(s) under spider / ball gate walls: the foot one column wider, on to the next roof (a tap or a hold comes up under one roof)`);
+  return n;
+}
 function runsOf(map, c, hazOpen) {
   const H = map.length, runs = []; let a = null;
   for (let r = 0; r <= H; r++) { const ch = r < H ? map[H - 1 - r][c] : "#", empty = ch === "." || "GND".includes(ch) || (hazOpen && "^vqsojnm".includes(ch));
@@ -401,7 +436,7 @@ function runsOf(map, c, hazOpen) {
 // the mode portal's dy (and scale) so the band GD sets from its y (lib/physics.js: floor = max(0, floor((y - B / 2) / 30) * 30))
 // has its floor on the next section's floor: the open run at the next section's first column holding the gate. Kept inside
 // the gate (its box still covers the gate's middle row), else left as it was. -> {dy, scale, moved, floor} | null
-function bandPortalY(map, p, gate, at, dy0, sc0, end) {
+function bandPortalY(map, p, gate, at, dy0, sc0, end, anchor) {
   const B = { ship: 300, ufo: 300, wave: 300, swing: 300, ball: 240, spider: 270 }[p.mode]; if (!B) return null;
   const nc = Math.floor(p.next != null ? p.next : p.c + 2); let mid = (gate.a + gate.b) / 2; const run = gapOf(map, Math.min(map[0].length - 1, nc), Math.round(mid), true);
   if (!run) return null;
@@ -419,7 +454,12 @@ function bandPortalY(map, p, gate, at, dy0, sc0, end) {
     // (and the columns between the portal and the next section: a low exit's flyer rises from the floor it came in on -- lib/
     // scenejoin.js fromLow, g158 -- and a band set on the next section's higher floor killed RainbowRoad v15's wave on the spot)
     for (let c = Math.floor(p.c) + 1; c < nc && c < map[0].length; c++) { const r = gapOf(map, c, Math.round(mid), true); if (r && r.b >= gate.a) lowA = Math.min(lowA, r.a); } }
-  const F = Math.max(0, Math.ceil(Math.max(30 * (gate.b + 1) - B, Math.min(30 * gate.a, 30 * lowA)) / 30) * 30);
+  // AN ANCHORED GATE (out of a cube / robot on its step) is that tall only for jump room: the player comes in at its foot, so only
+  // its two lowest rows need the band (2026-12-14, RainbowRoad v20.1: robot -> spider's 6-row gate held the band's floor a row
+  // over the section's spike pit, the spider rode the band floor over it -- tools/bandfloor.js AIR -- where the piece was made
+  // on the ground)
+  const gTop = anchor ? Math.min(gate.b, gate.a + 1) : gate.b;
+  const F = Math.max(0, Math.ceil(Math.max(30 * (gTop + 1) - B, Math.min(30 * gate.a, 30 * lowA)) / 30) * 30);
   const yNow = 30 * at + 15 + dy0, bandNow = Math.max(0, Math.floor((yNow - B / 2) / 30) * 30);
   // only when the band cuts into the run: its floor over the run's floor, or its roof under a closed run's roof (a band floor
   // hidden under real blocks, or a roof over them, is harmless and the portal stays where the gate put it)
@@ -1266,7 +1306,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // grid), so an anchored portal on a cube's step put the ball's floor a block over the ground spikes it rolls past. The
       // portal is moved (and stretched up to 1.3) inside its gate until the band's floor is the next section's floor
       // (tools/bandfloor.js HAZ / AIR, rules.js "band floor")
-      const bandY = !F && p.mode && !p.lane ? bandPortalY(map, p, gate, at, (fx && fx.dy) || 0, +(((fx && fx.props) || {})[129] || 1), (portals[portals.indexOf(p) + 1] || {}).c) : null;
+      const bandY = !F && p.mode && !p.lane ? bandPortalY(map, p, gate, at, (fx && fx.dy) || 0, +(((fx && fx.props) || {})[129] || 1), (portals[portals.indexOf(p) + 1] || {}).c, anchor) : null;
       const fxB = bandY ? Object.assign({}, fx || {}, { dy: bandY.dy, props: Object.assign({}, (fx && fx.props) || {}, bandY.scale > 1.01 ? { 129: String(bandY.scale) } : {}) }) : fx;
       if (bandY && bandY.moved) console.log(`   portal ${p.mode} at col ${Math.round(c)}: moved ${bandY.moved > 0 ? "up" : "down"} ${Math.abs(bandY.moved)} so its band's floor is the next section's (y ${bandY.floor})`);
       const dxS = p.grav ? -GATE_DX * 2 : -GATE_DX, add = (id, dx) => extra.push([id, c, at, Object.assign({}, (id === PORTAL[p.mode] ? fxB : fx) || {}, { dx: ((fx && fx.dx) || 0) + dx })]);
@@ -1418,6 +1458,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // gate signs (Evgeni 2026-12-05: "lets add "Ball, Wave, Ship" in the section gates"): brief "gateSigns": true = a designed
     // sign (tools/levelsigns.js, hung over the lane) naming the mode at every section's way in where the mode changes
     ...(brief.gateSigns ? { gateSigns: gateSignsOf(parts, P, brief.gateSigns) } : {}),
+    ...(brief.areafx ? { areafx: brief.areafx } : {}),   // area effects (tools/areafx.js), opt-in per level: brief "areafx": true | {styles, max}
     modern: false, scene: "tools/scenes/typefx.js", fx, moments, outro: brief.outro ?? false,   // the quiet sign over the last 5 s is the ending since 0ce685b; an outro only when the brief asks
     signature: brief.signature ?? true, session: brief.session || "typebuild",
     sectionsInfo: parts.map(p => ({ seed: p.seed, kk: p.kk, tier: p.tier, ...(p.gen ? { gen: p.gen } : {}), i: p.i, sub: p.sub, type: p.type, mode: p.mode, speed: p.speed, kind: p.kind, ...(p.drop ? { drop: p.drop.rank } : {}), look: p.look, from: Math.round(p.c0), to: Math.round(p.c1), beat: p.b0 })),
@@ -1589,10 +1630,11 @@ function joinCheck(brief, r, bo, rounds = 4) {
         const TR = require("./transitions.js"), path = GD.run(w, sd.events).path, TPS = GD.PHYS.TPS;
         const left = TR.routeChecks(GD, w, sd.events, path, { secs: 0.5 }).filter(q => q.fail).map(q => Object.assign({}, q, { to: q.change || "" }));
         if (left.length && round >= rounds) { console.log(`   !! join check: no grace at ${left.map(q => q.t + " s " + (q.change || q.from)).join(", ")} -- out of rounds, left for tools/transitions.js`); left.length = 0; }
-        if (left.length) { const q = left[0], hold = !q.noinput.dies, t = Math.round(q.t * TPS), pre = sd.events.filter(e => e.tick < t), down = pre.length && pre[pre.length - 1].type === "press";
-          if (down && !hold) pre.push({ tick: t, type: "release" }); if (!down && hold) pre.push({ tick: t, type: "press" });
+        if (left.length) { const q = left[0], tapOnly = !q.noinput.dies && !q.held.dies && q.tap && q.tap.dies, hold = !q.noinput.dies, t = Math.round(q.t * TPS), pre = sd.events.filter(e => e.tick < t), down = pre.length && pre[pre.length - 1].type === "press";
+          if (tapOnly) { if (down) pre.push({ tick: t, type: "release" }); pre.push({ tick: q.tap.tick, type: "press" }, { tick: q.tap.tick + 12, type: "release" }); }   // (a stray tap into a ball / spider: tools/transitions.js tapIt)
+          else { if (down && !hold) pre.push({ tick: t, type: "release" }); if (!down && hold) pre.push({ tick: t, type: "press" }); }
           const P = GD.run(w, pre).path, st = P.find(z => z.dead) || path[Math.min(path.length - 1, t)];   // where the let-go / held player dies: that section gets the new seed
-          noGrace = { x: GD.progressX ? GD.progressX(st) : st.x, what: `${q.from} -> ${q.to} at ${q.t} s ${q.noinput.dies ? "let go" : "held"}` }; } }
+          noGrace = { x: GD.progressX ? GD.progressX(st) : st.x, what: `${q.from} -> ${q.to} at ${q.t} s ${q.noinput.dies ? "let go" : tapOnly ? "a tap " + q.tap.off + " s in" : "held"}` }; } }
       if (!noGrace) {
       spec.seedPresses = toTimed(sd.events);
       console.log(`   join check: clears (${sd.repairs} local searches, ${((Date.now() - t0) / 1000).toFixed(0)} s); make.js replays this route`);
@@ -1795,7 +1837,7 @@ if (require.main === module) {
   if (a.includes("--map")) console.log(r.map.join("\n"));
   const out = path.join(ROOT, brief.out);
   if (ONLY && OLDSPEC && !a.includes("--dry")) carryFixes(OLDSPEC, r.spec, ONLY);
-  if (!a.includes("--dry")) joinBuilt(r.spec);
+  if (!a.includes("--dry")) { joinBuilt(r.spec); wallFoot(r.spec); }
   fs.writeFileSync(out, JSON.stringify(r.spec, null, 1) + "\n");
   fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), r.map.join("\n") + "\n");   // the joined layout as text (columns = blocks)
   console.log("-> " + brief.out + (a.includes("--run") ? "" : "  (then: node tools/make.js " + brief.out + ", or --run for the whole flow)"));
@@ -1889,7 +1931,7 @@ if (require.main === module) {
       let r2 = build(brief, { dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre), avoid: avoidAll, label: "reroll build" });
       if (!a.includes("--no-joincheck") && brief.joinCheck !== false) r2 = joinCheck(brief, r2, { pins: PINS, avoid: avoidAll, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre });
       steps.push({ label: "reroll layout", ms: Date.now() - tR - runs.filter(q => q.t0 >= tR).reduce((x, q) => x + (q.r.ms || 0), 0) });
-      joinBuilt(r2.spec); fs.writeFileSync(out, JSON.stringify(r2.spec, null, 1) + "\n"); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), r2.map.join("\n") + "\n");
+      joinBuilt(r2.spec); wallFoot(r2.spec); fs.writeFileSync(out, JSON.stringify(r2.spec, null, 1) + "\n"); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), r2.map.join("\n") + "\n");
       // a rerolled layout that make cannot clear (its join check ran out of rounds) is never kept, however few patches it has:
       // the fixers stop on a broken route and would count 0 (short Hellgate copy, 2026-12-01)
       const mr = run(["tools/make.js", brief.out], "make again (rerolled)"), clears = mr.status === 0 && !/NOT BEATABLE/.test(mr.stdout || "");

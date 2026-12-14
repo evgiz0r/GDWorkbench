@@ -207,6 +207,17 @@ published to `link:hellgate90` (newest first, older versions kept, his marks in 
   Would-be patches 5 (deadend 2, portalflat 1, lastclick 2). Copies + logs + deco sheets /mnt/project-files/handoff/gdlm110/v11/;
   on `link:hellgate90` as the top entry (gameplay only, deco stripped; route checked the same). Gotcha: give a cold build of this
   brief Bash's longest background timeout (7200000) and, if it is cut, rerun: the caches make it ~15 min.
+- v12 (2026-12-13, Evgeni: "lets try hellgate with all new ... vibrant, coherent level / no too much patches, just every bug is a
+  generator bug"): main 7387e03 (click-by-click cube / ball / robot / spider, smooth ship / swing, PR 676 joins). Cold
+  `typebuild --run --jobs 4`: run 1 stalled in the align pass (the budget only counted from pass 1: g161) and was cut; run 2 with
+  `--align-passes 0` (a new resume key: flags are hashed in, so the cache of run 1 did not carry) took 97 min and did NOT clear:
+  DEAD JOIN at block 587, spider (on the roof) -> ufo. Cause in the generator: joinPad carried the spider's roof at its exit rows to
+  the gate while the join floor ramped 5 rows up under it (1 row of room). Fixed in typebuild joinPad (the carried roof climbs with
+  the floor, 3+ rows; g163, tests/joinroom.js); the join check had spent its rounds rerolling sections, which cannot fix a join
+  (g162: the ufo -> ship join's grace, open). Also logged: smoothship asked Normal/Hard solves Insane/Demon (g159), wave at
+  normal too tight + slow checks (g160), stepball / stepspider at hard solve Easy / Normal (g164). Area effects
+  (tools/areafx.js) are opt-in per brief (`"areafx": true` here): small pieces rising / dropping / leaning as the player comes,
+  never scaling (Evgeni: no pulsing). Logs /mnt/project-files/handoff/gdlm110/v12/.
 Open PRs waiting on his "merge N": 590 (pure brief), 591 (static robot portals), 597 (v3-v5 levels, includes 590 + 591).
 Rebuild plan: after the generator thread lands fixes, merge main into the branch, then
 `GDLM_HEAVY_PRIORITY=high node tools/typebuild.js briefs/110_hellgate_90.types.json --run --jobs 4` (wait in-turn), then

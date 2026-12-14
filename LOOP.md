@@ -1,0 +1,319 @@
+# LOOP.md -- gameplay that goes round in a circle, the whole loop on one screen
+
+Evgeni (2026-12-14, his sketch "sketch Dec 14" on the sketch board): "can we work on making gameplay going in circural
+pattern like in the sketch. so that the whole thing is visible on the screen at it plays natively somehow if possible".
+Then, on the first (square) version: "loop like a total flat circle i am going on, not square, not 4 directions".
+
+## v2 (2026-12-14): a round ring, the cube on its line, play all round it
+
+His verdict on v1: "the loop looks like a hack. first i want it to be zoomed out even more in the game. second i want actual
+movement that would place gameplay across the whole thing. and the cube to look also normal and not shaky . actual radial
+play as if i screen shot any point it will look ok". v2 is a rebuild, not a patch:
+
+`node tools/looplab.js [--check] [--laps 3] [--r 8|9|10] [--zoom 0.4] [--shape flat,m,n] [--plan JSON]` ->
+`levels/lab/gdlm_loop_lab.gdlvl` + `.planned.json`. Test `node tests/looplab.js`.
+
+- **Why v1 shook** (two sim causes, found tick by tick): (1) after a 2900 turn the cube kept `slopeEdge`, so the next tick
+  fired slopeLaunch with the new gravity and threw it inward; lib/physics.js now clears it on a turn (`TURN_EDGE`,
+  `GDLM_TURNEDGE=0` = off; GD unchecked). (2) the turn's new vy came out with the wrong sign on two of the four turns:
+  each 2900 now sets 169 = 1 + 583 = +-1 (edit velocity; lower-right / upper-right +1, upper-left / lower-left -1).
+  (3) a turn in the middle of a 45-degree cell stands the cube on the cell edge and drops it ~0.6 block: turns sit on a
+  cell CORNER of the 45 run. Result: off the drawn line by at most 0.29 block, 0.24 s over 0.25 (v1: 1.84 block).
+- **The ring**: a 16-gon of hidden slopes, quarter shape [flat, 2:1 cells, 45 cells]: r 8 = (3,1,2) (default: radius
+  8.0-8.6, 69% of the view height), r 9 = (1,2,2), r 10 = (2,2,2) (roundest, 84% of the height, but wall jump windows only
+  13-15 ticks). GD has only 2 slope angles, so the ring is a slightly rounded 16-gon, flattest at the 4 faces. The drawn ring
+  (128 bars, ch 801 band + ch 802 lit line) follows the hitbox outline, so the cube rolls ON the line at every point.
+- **Zoom 0.4** (believed GD's lowest; not verified), static camera 1914 on the ring centre; 0 route ticks off screen.
+- **Play all round**: PLAN = per lap an item on every face (lap 1 one spike, lap 2 a double, lap 3 a jump + a yellow orb
+  over a triple), upright on flats, tilted on 2:1 slopes, never on a 45 or within ~2.5 blocks after a turn (a turn resets
+  the speed, so a jump across it is cut short). Each lap's set toggles in (fade 0.2 s) on the left wall of the lap before;
+  the last lap switches its set off there too, plus the ring's lower-right quarter, for a clear way out.
+- **No GD ground**: ground / middleground / line channels painted the background colour; the runway and ramp are hidden
+  hitboxes drawn as one band that runs under the ring.
+- **Sim** (2026-12-14): clears in 17.82 s, 3 laps, 16 taps, windows 117-183 ms (min 28 ticks).
+- Self-check frames: tools/wbshots.js at 2.0 / 4.4 / 9.0 / 12.6 / 16.0 / 17.6 s, no findings.
+
+## v3 (2026-12-14): every turn in the air, so GD's rule at a turn on a slope cannot matter
+
+After GD run 1 (below): GD throws the cube off a 45 at some turns and not others, so v3 puts no turn where the cube touches
+anything. `tools/looplab.js` defaults:
+- **radius 10, shape 3,2,1** (per quarter: 3 flat, two 2:1, ONE 45, two 1:2; `--r 8` = 4,1,1): rounder than v2's (more 2:1
+  pieces), the ring 84% of the view's height at zoom 0.4;
+- **the 45 cell at each corner is a gap** (`--corner gap`, the default; `--corner slope` = v2): the cube leaves the 2:1,
+  flies the one-cell gap, the 2900 turns it in the air, it lands on the 1:2. The drawn ring runs on over the gap, so it
+  looks the same. `--check` now fails on any turn whose tick before has the cube on a surface;
+- the lap toggles sit just BEFORE the left wall's turn (in that lap's channel; v2's were past it, in the next lap's channel,
+  and the viewer never showed laps 2-3's spikes);
+- looplab also writes `levels/lab/gdlm_loop_lab.probe.json` (each tap as press + release, a shot every 2 s).
+Sim: clears 3 laps in 21.7 s with 13 taps, the SAME path with `GDLM_TURNEDGE` on and off; 0 ticks off screen; off the line
+away from taps worst 0.29 block; jumps go 2.1 blocks in. Frames: lap 1 one spike a face, lap 2 doubles, lap 3 an orb jump
+over a double; the lower-right quarter opens on the way out. GD run 2 = the same probe command on the new files.
+
+## GD run 1 (2026-12-14, probe mod, the planned taps): died on lap 1 at the second turn
+
+`node tools/probe.js play file:levels/lab/gdlm_loop_lab.gdlvl --events levels/lab/gdlm_loop_lab.probe.json --launch` (the
+.probe.json = the 16 planned taps as press + release a tick later, and shots at 1 / 3 / 5 / 7.5 / 10 / 12.5 / 15 / 17.5 s).
+Compared with `node tools/turnvs.js levels/lab/gdlm_loop_lab.gdlvl <attempt>` (world coordinates; probe.js diff compares the
+sim's frame x, wrong once a 2900 turns it). Summary: knowledge/labs/gdlm_loop_lab_20261214-2150.json.
+
+- **Result: death at tick 1063 (4.43 s), lap 1**, on lap 1's spike at world (720, 645) (the game logs y + 90), after 3 of the
+  16 taps. The sim of the same inputs clears (17.82 s).
+- **The path matches to the tick up to the turns**: runway, ramp, the ring's lower-right quarter -- gap 0-1.3 units (the
+  1.3 is the log's repeated tick), one 5.4-unit blip for 8 ticks at the ramp crest (1.02 s).
+- **Turn 1** (tick 696, 2.90 s, lower-right -> up the right wall): the game runs up to 9 units AHEAD of the sim along the wall
+  (ticks 700-753; the sim restarts vy at 0 on the turn and is caught by the wall at tick 754, the game keeps going), then both
+  are on the wall at x 945 and match again to 0.0 by tick 760. No hop on screen.
+- **Turn 2** (tick 957, 3.99 s, upper-right -> along the top): **the game throws the cube inward**: vy -7.405 at the turn (the
+  45-degree slope launch, 7.405), where the sim gives +5.409 (583 edit sign +1). The cube leaves the line, falls across the
+  ring (gap 59 units by tick 995), lands back on the right-hand wall going the wrong way and dies on the lap-1 spike.
+  So **v1's cause (1) is real in GD**: a turn with slopeEdge set fires slopeLaunch with the new gravity. The sim's
+  `TURN_EDGE` (clear slopeEdge on a turn) is wrong for GD; it hid the throw instead of the level avoiding it.
+- **Camera**: the static camera at zoom 0.4 holds and shows the whole ring with margin (shots at 1 s and 3 s, local only:
+  local/shots/looplab/run1_t240.png, run1_t720.png). Lap 1's sets toggle in as planned (the left wall's set appears by 3 s).
+- **Fix to try (v3)**: no turn where the cube is on a slope cell's launching edge -- put each 2900 where the cube rides a FLAT
+  (the faces), or make the 45 run end a cell before the turn; and model GD's launch at a turn in the sim (`GDLM_TURNEDGE=0`
+  as the default) so the sim dies where GD does. Turn 1 shows the game also keeps more speed through a turn than the sim.
+
+## GD run 2 (2026-12-15, v3: every turn in the air, radius 10): CLEARED, 3 laps
+
+Same command as run 1 (the .probe.json from looplab: 12 taps, a shot every 2 s); `node tools/turnvs.js
+levels/lab/gdlm_loop_lab.gdlvl <attempt>`; summary knowledge/labs/gdlm_loop_lab_20261214-2150.json (runs 1 and 2 grouped: under 10 min apart).
+
+- **Cleared** on the first attempt, 5060 ticks (21.08 s); the sim clears the same taps in 21.70 s (the game's run stops at the
+  end trigger, x 1045).
+- **Every turn**: the turn's vy sign is right in GD at all 12 (583 edit +-1 works; the air turns avoid the slope launch).
+  Gap at each turn (max in the 10 ticks before to 40 after): 8.6 / 8.9 / 3.6 / 3.8 (lap 1), 9.3 / 9.7 / 4.8 / 5.0 (lap 2),
+  10.2 / 10.6 / 6.1 / 6.2 units (lap 3): the game lands a few units further along after each right-side turn, then rejoins.
+- **One drift the sim lacks**: the game's vy at a turn grows by 0.216 (one tick of gravity) once a lap, at the lower-left turn:
+  5.409 -> 5.625 -> 5.841 -> 6.057; the sim stays 5.409. The path gap grows with it (0-1.5 units in lap 1, 2-3 in lap 2,
+  ~4.5 in lap 3) -- harmless at 3 laps, worth modelling before a longer loop (likely the edit-velocity trigger lands a tick
+  later / earlier in GD than in the sim at that turn).
+- **Laps and camera**: lap 2's doubles and lap 3's jump + yellow orbs toggle in on the left wall of the lap before, as planned;
+  the exit opens the lower-right quarter in lap 3; zoom 0.4 static camera shows the whole ring all run. Frames (local, GD's
+  art): local/shots/looplab/run2_t*.png every 2 s, sheet run2_sheet.png.
+
+## Outside the ring (2026-12-14): an island ridden on its outside, `tools/outlooplab.js`
+
+Evgeni after GD run 2: "we can play only inside the structure, how about outside in a circle as well?" -> GDLM outloop lab
+(`node tools/outlooplab.js [--check]` -> `levels/lab/gdlm_outloop_lab.gdlvl` + `.planned.json` + `.probe.json`; test
+`node tests/outlooplab.js`). The same machinery as the inside lab turned inside out:
+
+- a solid island (radius 8, shape 4,1,1: a 4-block half flat, one 2:1, one 45, one 1:2 per quarter), hitboxes hidden, drawn as
+  a disc with a lit rim on the outline's own radius; the cube runs CLOCKWISE over it, gravity always toward the centre;
+- each 45 cell is cut away (a notch). The cube runs off the 2:1 slope's low end, flies over the notch, and the turn (2900)
+  fires there in the air, as in v3 inside. It then lands on the next quarter's slope. Turns: top right travel down / gravity
+  left (rot 90), bottom right travel left / gravity up (flipX), bottom left travel up / gravity right (rot -90), top left
+  travel right / gravity down;
+- the turn's place: 1.1 blocks past the notch's middle along the travel (`--turn`). Earlier (0.4-0.9) the cube turns before
+  it has passed the next face's row and hits it; 1.0-1.2 clears 3 laps with NO taps for every 583 setting (`--vs`, default 0)
+  and with `GDLM_TURNEDGE=0` too;
+- the way in: a runway at the island's top height from x 0, the player spawned up there by the level's spawn group (header
+  kA36 + a 3802 marker: no ramp from GD's ground), taken away once the cube is on top; the way out: a bridge off the top to
+  the right, switched on during the last lap;
+- slope pieces per quarter: GD flips a piece in its own frame BEFORE the quarter turn (steep pieces: TR rot 90, TL rot 90 +
+  flipY, BR rot 90 + flipX, BL rot 90 + both); the first try had TL / BR swapped and the cube died on the 1:2 slope.
+
+Sim (2026-12-14): clears 3 laps in 21.2 s with 18 taps, windows 83-296 ms; whole island on one static screen at zoom 0.4
+(71% of the view's height); off the line away from taps worst 0.59 block (the hop across each notch and the small launch
+off each uphill slope's top); no turn on a surface. Frame sheet: /mnt/project-files/loop/outloop_v1_frames.png. Not run in
+GD yet (LABS.md row).
+
+### GD run 1 (outside, 2026-12-15, laptop, attempt 285): GD ended the level early; then rounder (v2)
+
+- GD and the sim agree to the tick (the spawn group put the cube on the runway; 2 taps on time) until tick 644 (2.68 s):
+  GD freezes the cube on the top-right corner slope at x 834.8 and calls level complete at tick 885. Cause: the **end
+  trigger (3600) fires ~335-395 units BEFORE its x in GD** (here 3600 at x 1230 -> frozen at 835; the inside lab too:
+  complete at x 1045 with its 3600 at 1380, where the exit was already past the ring, so it looked right). The sim fires it
+  at its x. Rule for now: put the 3600 far past any play (outside lab v2: on the exit bridge, 28 blocks right of the island).
+  The exact rule (player x + half a view? the static camera?) is open; model it in lib/physics.js once a lab measures it.
+- Evgeni on the picture: "its not circle" (radius 8, shape 4,1,1: an 8-block flat a side reads as a rounded square). v2 is a
+  proper 16-gon: **radius 10, shape 2,2,2** (per quarter a 2-block half flat, two 2:1, a two-cell 45 notch, two 1:2: sides
+  4 / 4.5 / 2.8 / 4.5 blocks), turns 1.4 past the notch's middle (`--turn`; 0.6-1.2 need taps at the corners, 1.4 none).
+  Island 86% of the view's height at zoom 0.4. Each lap adds a spike on the 2:1 slope before every corner: a single, a
+  double, a triple (u 3 / 2.6+3.2 / 2.6+3.2+3.8); the landing zone after a turn holds no spike until ~1.5 past the flat's
+  middle (spikes at u -1..1 die or get 11-tick windows). Sim: clears 3 laps in 24.3 s, 12 taps, windows 48-74 ticks, off the
+  line worst 0.57 block (the hop over each notch), no turn on a surface; OK with `GDLM_TURNEDGE=0` too.
+- GD run 2 (v2, 2026-12-15): the cube died on GD's ground: the island's bottom was 3 blocks up and the hops off its
+  underside came down to y ~11. The sim does not kill there. Fix: the island's bottom 8 blocks up (CY 18, lowest route point
+  y 161), and --check now fails a route that comes under y 60.
+- The inside lab can be just as round: `node tools/looplab.js --shape 2,2,2 --turnh 0.5` clears 3 laps (worst 0.60 off the
+  line, over its 0.5 bar); not switched yet.
+
+### Outside lab in GD (probe runs, 2026-12-14)
+
+- **v1** (r 8, 4,1,1): GD ended the level at tick 644 (2.68 s) in lap 1, the cube frozen on the top-right corner at x 834.8,
+  GD's level complete at tick 885; the sim clears 3 laps. GD's 3600 fired ~400 units before its x (1230). Also: the island
+  read as a rounded square (Evgeni: "its not circle").
+- **v2** (r 10, 2,2,2, 3600 on the exit bridge; round now): **died at tick 1283 (5.35 s), lap 1**, under the island
+  (bottom-left), x 564.6, y 14.8 over GD's ground, object -1 = GD's own ground: upside down under the island, the cube jumps
+  off its bottom face (tap at 1243) down onto GD's ground and dies with vy -2.76 (frame). The sim lives there (y 16.8):
+  its upside-down-on-the-ground death cut (vy -4, a guess) is too lenient -- GD killed a -2.76 touch. Fix: raise the island so
+  its bottom is 3+ blocks over the ground (or hide the ground lower); the sim cut wants lowering to match. Game vs sim along
+  the way: within 1.3-10.6 units; turn 1 vy equal (-0.216), turn 2 game 0.648 vs sim 0.216 (+2 gravity ticks; the inside lab
+  added 0.216 once a lap). Frame: local/shots/looplab/out2_t1200.png. Summaries knowledge/labs/gdlm_outloop_lab_*.json.
+
+- **v3** (island 5 blocks higher): **CLEARED, 3 laps** (attempt 1; GD's level complete at tick 5567). GD froze the cube for the
+  end at tick 5325 (22.19 s), x 1433.1 on the exit bridge -- 367 units before the 3600 (x 1800); the sim reaches 1742 at that
+  tick. So GD's 3600 fires early every time: v1 395 units, this run 367, the inside lab 335 (x 1045 vs 1380) -- not measured
+  why yet; place it ~400+ units past where the level should end, or test it in a lab. Game vs sim along the way: within 1.8-5.4
+  units at 4 / 8 / 12 / 20 s, the worst 27.7 at 16 s (lap 3, after turn 10), rejoining. vy at the turns, game / sim:
+  -0.216/-0.216, 0.648/0.216, 1.08/0.216, 8.429/-0.216, -8.645/-0.216, 0.216/0.216, 0.648/0.216, -1.08/-0.216, 0/-0.216,
+  1.944/0.216, 0.648/0.216, -0.648/-0.216: the game is a few gravity ticks off at most turns (by 0.216 steps, never in a
+  pattern), and at turns 4 and 5 the cube is mid-jump in GD (|vy| 8.4-8.6, a tap one turn earlier or later in its arc), still
+  landing. Laps 2-3 spikes (doubles, triples) in place; frames local/shots/looplab/out3_t*.png, sheet out3_sheet.png.
+
+- **v4** (hazards at every angle: notch saws at the 4 diagonals, slope spikes and saws): **died at tick 1367 (5.70 s), lap 1**, on
+  the bottom-left notch saw (1707 at 451, 331 world), cube at 455.5, 303.0, just before turn 3. The sim lives (closest pass
+  33.4). Closest pass to each notch saw, game / sim: top-right 29.5 / 33.4, bottom-right 29.4 / 33.4, bottom-left 28.4 / 33.4
+  (died): GD passes ~4-5 units closer at every notch (its few-gravity-tick drift at the turns), and the sim's margin over the
+  kill distance (~29 by this run: 29.4 lived, 28.4 died) is only ~4 units. The slope saws passed at 12.0 in both (on their
+  line, timed by the plan). Turns: 1 -0.216 / -0.216, 2 0.648 / 0.216. Fix: notch saws 8-10+ units further out (or smaller),
+  so GD's drift fits. Frames out4_t240 / 720 / 1200.png, sheet out4_sheet.png.
+
+## Off the four axes: where gameplay can go round a ring
+
+Evgeni: "how good is our circle if we place the gameplay not exaclty on those 0 90 180 ..". GD points gravity 4 ways, so a
+round ring is flats (the 4 axes), 2:1 slopes (~27 degrees off) and the 45 corners, which are the turn gaps. Measured in both
+labs' sims (spikes turned to the slope, `spikeAt`):
+
+- **The 2:1 slope BEFORE a corner works** (inside: u +4 on R 10, windows ~210 ms; outside: u +4.4 on R 8, 70 ticks): a
+  spike there is jumped like on a flat. Lap 3 of the outside lab has one.
+- **The slope AFTER a corner is the landing zone**: a spike there sits where the cube lands from the turn (inside u -4 /
+  -4.5: windows of 6 ticks or a death; outside u -4.2 to -5: dies on the landing or a jump carries the cube into the next
+  notch). Keep it empty, or put a breather there.
+- **Right at the corner (45)**: the turn itself; nothing solid. Orbs or saws in the air there are untested.
+- **Jumps that carry over a corner break the turn** (the cube turns high and falls into the notch): hazards on the outside's
+  downhill end at u 5 fail. Leave ~1 block before each notch free.
+- So per face: the flat + the slope before the corner hold the play, about 3/4 of the ring. Smaller angles than 27 degrees
+  are only drawn (deco over the hidden hitboxes, as the rim already is).
+
+## The lap gimmick, as a section type
+
+Evgeni 2026-12-14: "I like that lap idea in a circle as a gimmic, lets also have that idea somewhere. in each lap the
+gameplay is added (more spikes, orbs, blocks, maybe completely changes)". The pattern, ready to use in a level:
+
+- **What it is**: a ring (inside or outside) on one static screen, ridden N times (2-4), each lap its own set of items
+  that fades in during the lap before (on the last face, past its last item) and fades out as the next comes; the way
+  out opens on the last lap. One lap at 1x is ~7 s on R 8-10, so 3 laps = ~21 s, a song section.
+- **How a lap changes**: add (lap 1 one spike a face, lap 2 a double, lap 3 a spike pair or a slope spike), or change
+  (orbs instead of spikes, blocks / pillars on a face, the other side of the ring, a mode portal on a flat: ship / ball
+  laps are open), a colour / palette step per lap, "LAP n/N" in the middle.
+- **Rules from the labs**: every turn in the air over the 45 gap; no item in the landing zone after a corner or in the
+  last block before a gap; each lap's 2900s in their own channels; items toggled in where the cube will not see them pop.
+- **Where it goes in a level**: a section of its own between two normal ones (the ring's entry / exit on a runway at the
+  section's door height), e.g. a drop or a loop in the song; the camera goes static at the entry and back at the exit.
+  Not wired into typebuild yet (open: a `loop` section type in sectiongen with laps from the tier).
+
+## Seen in the viewer
+
+The workbench viewer follows the player (it does not draw the static camera / zoom); the timeline's map shows the whole
+loop. Before 2026-12-14 the viewer fired every trigger when the player's x passed it, which is wrong once gameplay turns
+(lap 2's deco fired at lap 1's x): lib/vfx.js `chanTimes` now walks each trigger channel as GD does (the active channel
+reached along its own axis, from the run's raw path) and lib/scene.js times vfx and look triggers by it in any level with
+a 2900 queue.
+
+## Open
+
+- **Does GD keep the cube on the line at the turns** (TURN_EDGE and the 583 signs are read from the sim, not GD): the probe
+  run says. Also: is 0.4 GD's real minimum zoom.
+- Not run in GD yet (LABS.md row): do the per-lap channels loop three times, does the static camera hold. Needs Evgeni's go.
+- Outside lab v2: run it in GD again (the same probe command on `gdlm_outloop_lab`); the 3600-early rule measured; orbs / saws in the air at the corners; a
+  `loop` section type for typebuild (the lap gimmick above).
+- Next: the sketch's spiral as gameplay (a smaller ring inside), other modes round the ring (ball flips, ship).
+
+
+## Hazards at every angle (outside v4, 2026-12-15)
+
+Evgeni 12-15: "can we make the radial play bit cleaner. put some hazards/blocks in many angles along the play so we know it looks
+fine". The angle sweep (`node tools/outlooplab.js --check --laps 1 --faces f --plan '[[u]]'`, one spike on one face, u along the
+face from its middle, the 2:1 slopes at |u| 2..6, the 45 notch past 6):
+- u -4 .. -1.5 and 1 .. 4.5: a spike holds on every face (one tap each).
+- u -6 .. -4.5: the cube lands there after the turn: dies on 3 of 4 faces.
+- u -1 .. 0.5: dies on the right side only (the cube lands later there); the other faces take it.
+- u 5+: the tap to clear it lands the cube's turn on a surface.
+- the notch (45 deg): a saw sticking out up to 0.55 block is passed in the air during the turn, no tap (0.6 kills).
+v4 default plan: a small saw (1707) in every notch (0.35 out), a spike before each corner, lap 2 + a saw on the slope after the
+landing, lap 3 a double spike before the corner: hazards every ~30 deg round the ring by lap 3; 20 taps, the tightest window
+39 ticks (162 ms, the saw right after a landing). Items: number = spike, `s<u>@h` saw, `n@h` notch saw, `o<u>@h` orb.
+Risk in GD: the notch saw and the post-landing saw sit where GD's turn vy differs from the sim (GD run 3: 1-8 gravity ticks).
+
+### v5 (2026-12-15): no corner saws
+GD run 4 died on the bottom-left notch saw (GD passes 4-5 units closer; its turns fire 1-3 ticks earlier than the sim's), and
+Evgeni: "the jumps over saws look wierd there is no jump animation" (the notch saws were glided over, no tap). GD's logs
+(knowledge/labs/turn_vy_gd.md) show a 2900 SETS vy (583 x travel speed), whatever it was: no jump carries across a corner, and
+`tools/outlooplab.js` with a spike at the slope's end plus a notch saw has no single tap that clears both (swept every tick,
+turn 0-1.4, 583 +-0.8). Corner hops from 583 alone stay under 0.6 block. So v5 keeps hazards on the faces only (u -4 .. -1.5 and
+1 .. 4.5), each a real tap jump. Open ideas: a camera that turns with the cube (the island spins under it), corners as ramps.
+
+## Real movement, round two: the wave lap (2026-12-15)
+
+Evgeni 12-15: keep real movement ("i want to experiment with how to make more non linear gameplay"), use zoom / rotate / scale /
+move freely to sell the circle; the turning-world version (the ring turns under the cube, the camera turns with it so the ring
+stands still on screen) stays queued as experiment 5. Experiments in order: 1 wave lap, 2 ship / UFO lap in a ring corridor,
+3 corner ramps for the cube, 4 the lap gimmick changing mode each lap, 5 the turning world.
+
+`tools/waveringlab.js [--check]` -> GDLM wavering lab (test `node tests/waveringlab.js`): a free-mode wave (111, no band, as Dash)
+flies 3 laps clockwise in a round corridor of spikes, an outer ring pointing in and an inner ring pointing out (radius 7 / 12, about
+a block apart: hazards at every angle round the circle); the island is deco only. Turns (2900) on the diagonals, gravity to the
+centre, a lap's four in their own channels. Why the wave: its 45 degree legs read the same on every side after a quarter turn, and
+it never lands, so no slope rule and no corner snap. Lap 2 adds saw pinches on the four axes, lap 3 the other side plus four in
+the middle of the lane between the axes. The route is flown by a lane-keeping hand (hold under its lane, let go over it, the lane
+leaning away from a saw), 88 holds; sim 22.2 s, 3 laps, nothing off screen. v1 frames: /mnt/project-files/loop/wavering_v1_frames.png.
+Gotchas: the wave portal must sit past the runway's end (a wave started on a block with no D tile dies on its face); a lap's
+next saws come in only after the lap's last saw (they were toggled in before the 180 degree pinch and the hand flew into them).
+Not in GD yet: does GD keep a free-mode wave unbanded through the turns (the sim ends the band at a turn).
+
+### The ship lap (experiment 2, 2026-12-15)
+
+`node tools/waveringlab.js --mode ship` -> GDLM shipring lab: the same ring flown by a ship, and its path comes out almost
+round (the ship carries its speed through the quarters, so the 4-way gravity hardly shows). Sim: clears 3 laps, 22.5 s, 103 holds.
+What it needed: each 2900 gives an outward kick (169 / 583 = 0.6 x the travel speed; a face's start points the travel inward,
+and the ship hit the inner ring before it could climb); the hand looks 0.15 s ahead; lap 3's between-axis saws sit by the walls,
+each on the same side as the axis saw it pairs with (a ship cannot cross a 3-block lane in 30 degrees). Frames:
+/mnt/project-files/loop/shipring_v1_frames.png. `--mode ufo` does not clear yet: a flap climbs ~1.5 blocks, too much for a
+3-block lane with sideways gravity near the diagonals (a wider ring or a mini UFO next).
+
+### Corner hops for the cube (experiment 3, 2026-12-15)
+
+Evgeni on the cube laps: "the jumps over saws look weird there is no jump animation ... you are jumping like an actual jumpy
+object on earth would look from far". GD's 2900 SETS vy at a turn (knowledge/labs/turn_vy_gd.md), so a tap jump cannot carry
+over a corner; instead the TURN itself is the jump: `node tools/outlooplab.js --hop 2` gives every turn 583 = +-2 outward
+(vy 10.8, about a cube jump's 11.18), so the cube runs off the 2:1 slope's low end and arcs over the corner onto the next
+face, with no press. That arc clears a saw in each notch on its own (`n@0.5`), and the taps stay on the faces, never across a
+turn. Built: `--hop 2 --plan '[["n@0.5"],["n@0.5",0],["n@0.5","s-3@0.5",1.5]]' --name "GDLM hoploop lab" --out
+levels/lab/gdlm_hoploop_lab.gdlvl` -> sim clears 3 laps, 16 taps (lap 1 none: only the corner hops), lowest y 161. The off-line
+measure skips a hop's arc (turn to landing). Kick 2.5 also clears; 1 is a small lift. Not in GD yet: GD fires a turn 1-3 ticks
+early, which with a fixed kick only moves the arc a little (the vy is set, not added).
+
+## The planet lab: turn the world, not the cube (2026-12-15), `tools/planetlab.js`
+
+Why: on the ring labs he saw "the player dies in the circle and the jumps look bad and uneven across all angles", and wants the
+round play "very close to what i sketched" (his "cirlce movement" sketch: a planet, structures sticking out of it, the path
+round its outside). The death in the viewer was the hop lap put with no route (no presses: dies at the first saw). The uneven
+jumps are the ring itself: GD points gravity 4 ways only, so on a diagonal face a jump goes along an axis, not straight out,
+and every corner turn launches or kicks the cube. No ring of 2900 turns can fix that.
+
+His own idea (12-15: "the circle is rotating under the cube ... the camera is rotating from the middle") does:
+- the real play is a straight line at y F = 660 (above GD's camera floor: at zoom 0.4 the view's centre can't go under y 307),
+  invisible floor and hazards, plain cube jumps at 1x;
+- a drawn planet, radius RR = 1500 / 2 pi (one lap = 50 blocks = 4.81 s), carries a copy of every obstacle "rolled" onto it:
+  (x, y) on the line -> angle pi/2 - (x - X0) / RR, radius RR + (y - F), turned to point outward;
+- the planet (and its centre C, and the stars) is locked to the player's x (901 key 58), so C stays under the cube; the planet
+  turns about C counterclockwise at v / RR (one 1346 for the run), so what is under the cube is what the line has there;
+- a chain of static cameras (1914, one every 0.5 s, linear) keeps C in the middle of the view at zoom 0.4, and camera rotate
+  (2015) turns the view by the planet's angle: on screen the planet stands still and the cube runs round it clockwise, every
+  jump straight out from the planet, the same at every angle; the stars wheel by;
+- laps: 4, each its own obstacles (spikes; his stepped teeth; an arch with a spike on top and an orb over a spike row; all
+  of it), the copies faded in half a lap ahead (on the far side) and out half a lap after, in 8 bins a lap;
+- every trigger that must agree (lock, rotate, 2015, the camera chain) sits at X0 + 15: GD fires at the player's front edge.
+- Steps stay 1 high: rim 8 + a step + a jump (+ an orb) must stay inside the view's half height (13.3 blocks) at every angle.
+
+Sim: clears 4 laps, 24 taps, highest point 12.8 blocks from the centre. Viewer: lib/scene.js now draws 2015 (the view turned
+about its centre, culling by the view's circle, no straight route line under a turned view); a page rebuild + republish shows it.
+The viewer's lock / rotate (lib/vfx.js) fire at the player's centre, its 2015 (lib/look.js) at the front edge, so in the viewer
+the planet sits ~3.6 degrees behind the view; GD fires both alike.
+
+Open, for its GD run (his "go"): the sign of 2015 in GD (the viewer: + = the world clockwise on screen; if GD turns the other
+way the planet spins twice as fast instead of standing still: flip key 68); does a 1346 about a centre a lock carries stay
+exact over 24 s; does the 1914 chain pan smoothly at 0.5 s steps. His sketch runs counterclockwise: a mirror portal would turn
+it round. Next: per-lap mode changes (ship / ball laps are as easy here: the line is straight), deco on the planet.

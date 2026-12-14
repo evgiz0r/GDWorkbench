@@ -26,7 +26,7 @@ function dress(levelStr, o = {}) {
   names.forEach((name, i) => {
     const x0 = edges[i], x1 = edges[i + 1], ch0 = 520 + i * 20, g0 = 6100 + i * 20;
     // each scene drawn a little past its stretch so the crossfade (0.6 s) has both behind it
-    const sc = BA.scene(name, Math.max(0, x0 - W / 2), x1 + W / 2, { ch0, g0, seed: 11 + i, screen: W, fade: i ? [x0, i < names.length - 1 ? x1 + W * 0.3 : 1e7] : [0, i < names.length - 1 ? x1 + W * 0.3 : 1e7] });
+    const sc = BA.scene(name, Math.max(0, x0 - W / 2), x1 + W / 2, { ch0, g0, seed: 11 + i, screen: W, order: i, fade: [i ? x0 : 0, i < names.length - 1 ? x1 : 1e7] });
     add.push(...sc.objects); Object.assign(defs, sc.channels);
   });
   // our floor under the play: GD's ground is hidden (2899 161 / 195 at x -2) and the play runs on ONE row of the level's own
