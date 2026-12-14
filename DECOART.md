@@ -1124,6 +1124,19 @@ buildings"; "maybe empty a bit more in some than others, we could increase the 3
 - Render: /mnt/project-files/deco/bgart/sheet_v7_detail.jpg. Laptop GD run 12-14: cleared, no slowdown.
 - FLOATING (Evgeni 12-14 after the laptop run: "some objects are in the air. their bottom is in a lake or just air"): rows move at different parallax rates, so a piece standing on ANOTHER row's ground drifts off it. Rule: a foot sits on a piece moving at its own rate, or behind a nearer row's full ground strip. focal / props rows draw a foot skirt (`skirt()`, own darker base 200 down; o.skirtHsv / skirtT), the cave crystal row has its own dark rock ground (o.groundHsv / groundT). Check `bgjudge.js --floats` (FLOAT; elements record their feet via bgart `feet()`). Lab: the black shelf hangs on chains, play blocks have a solid backing (GD's block 1 fades see-through at its foot).
 
+### GD run 4 (laptop, 2026-12-14, main 7552a399): cleared, 81.6 s for 80.6 s, no GD ground / background shown
+- Fixed from run 3: canyon cactus pads stand on the ground; beach horizon clean.
+- HANGING FRAME PIECES are gone from the open-sky scenes (meadow bough, forest needles, hell branch, beach fronds, canyon ledge,
+  factory chain). A piece hung at a fixed world height sits mid-sky whenever GD's camera is higher (it follows the player), so even
+  with stems it read as hanging from nothing (forest needles as stalactites). Rule: framing silhouettes only under a real overhead
+  (the cave's drips under its ceiling); open-sky scenes frame with near ground rows. A full-width mass above each piece was tried
+  and drew big boxes in the sky.
+- Scene switch: run 4 showed ~400 units of bare sky gradient over the old floor at each switch. Now the new sky is in over half a
+  phase and the new scenery starts the moment the old is out (tests/bgart.js still checks they never overlap).
+- Sky islands: islands warmer brown, less haze (fog 0.2, tk 0.85); waterfalls only on the big focal islands (thin falls on the
+  mid row read as grey poles).
+- Not checked by 4 stills a scene: flashing while scrolling (needs a dense-shots run).
+
 ## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
 
 GEN.smoothswing (tools/smoothfly.js, knowledge/section_types.md "Smooth swing") builds its walls from 45-degree AND 2:1 slopes
