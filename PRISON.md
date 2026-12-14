@@ -6,6 +6,37 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## v3 (his whiteboard sketches + notes, 2026-12-14 evening), same lab, `tools/prisonlab.js`
+
+His order: the prison feel first ("i want to see the prison vibe with decent deco, the other prisoners, the movement of our
+roommate ... how the hazards move away"), exact details later.
+
+- **Opening (fixed, no roll):** our long cell on the ground. The roommate calls ("FOLLOW ME!"), the gate in the roof slides
+  open, he takes the red pad. Past our wall the floor holds 3 barred cell roofs with live bars (a jump each), with inmates in
+  the cells below and hanging cells above. Each inmate hops as we pass. The guard on our roof shouts STOP! and runs after us
+  at 0.97x. A hole drops us into the hall.
+- **Hall of cells (fixed):** a corridor under the cell block, 3 blue orbs flip us past live floor / roof bars.
+- **Door maze (UFO, random, 12 paths):** 5 walls of 3 cell doors. The door on his path slides up and dims; it loses its
+  hitbox after FADE. Nothing pops.
+- Clouds (ship) and the last maze are still v2: next round they are replaced by his board's ship corridor and the code gates.
+- **Guards** (`chase()`): waves of 1 (opening), 2 (they drop through the hole into the hall and hop its live bars), 3 (doors),
+  4 (clouds), 5 (up the last maze's ramp, they stop at the ledge with STOP!). They run at RUN = 0.97x on the floor, a layer
+  behind the walls, and fade once they fall out of view behind us.
+- **Maze spikes sink** into their platform (they sit on B1, under the T1 block) instead of fading.
+- **Prison deco** (`stoneDress`, `prisonWall`): every plain block gets a concrete face (T1), a darker side pushed up-right
+  behind it (soft 3D), a lit top edge, a shade under it and a crack by rule. Behind: a brick wall with mortar (in 600-unit
+  pieces: one huge square is culled by its centre in the viewer), concrete pillars, barred windows with light, caged lamps.
+  Nothing random. Channels 73-81. ~10.3k objects.
+- **Viewer copy:** the fixed copy (`--fixed 0,0,0,0`) keeps only the picked paths' triggers. The viewer ran every path's
+  triggers at once and drew all their doors open, so the player seemed to fly into closed walls (his "the corridor hits us").
+  The game only runs the rolled room's.
+
+### Next (his board, version 190)
+After the door maze: the ship portal, a wide curving corridor with saws, gravity up / down, a cube portal; "here the other
+prisoner falls"; "the prisoner shouts a 4 digit number"; "each of the numbers correlate to one of the gates in front, we need
+to see the number a bit earlier to react"; then blue orb, yellow orb, yellow pad through 4 gate columns to "escape". His
+rule: at the end the hazards move away only when it is too late to do anything else, so the numbers alone lead.
+
 ## v2 (his sketches, 2026-12-13 evening), GDLM 119 prison lab, `tools/prisonlab.js`
 
 v1 (a flat floor of spikes sinking under him) was rejected: "I dont like these jumps into mass spikes ... a bit more zoomed back
