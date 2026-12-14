@@ -1389,6 +1389,40 @@ nothing there); the running full ladder reaches the gauntlet ones on its own cod
 modelled; the time mod 520 is read as a duration factor (a guess); mode 2's steer sign is a guess (decompile lost it). A lab
 for a mode 1 / 2 advanced follow and a rotating keyframe path would settle them (only on Evgeni's go).
 
+### Run 12: the drops read, the replay checks skips, the gravity trigger (2026-12-14, solve7 thread)
+
+Branch claude/solve7. Evgeni (2026-12-14): "if things are stuck, we obviously need to somehow resolve them".
+
+- **The Run 11 drops are search misses, not physics.** `tools/dropswitch.js` (now also replays a kept old clear,
+  c<id>.clear.json) on the five that fell: Blissful Anguish's old clear still clears on today's sim (a search miss; the replay
+  before search keeps it from now on); Leisure 87 -> 10% and Monday October 26th 76 -> 18.5%: no switch turned off brings
+  the route back; sky highway 59 -> 8% and Gem #4 come from `GDLM_SPAWNANY`, which is GD's own rule
+  (GJBaseGameLayer::resetPlayer: the start is `tryGetObject(spawn group)` = the group's main object, else ANY of its objects,
+  x set to 0): sky highway's spawn group is one text object at y 1035, Gem #4's a hidden deco at y 585, so their old progress
+  stood on the old (wrong) ground start. Mystery #4: no old route left to test.
+- **Time #5's "clear" was a secret way.** Its no-press run passes UNDER the ship portal at x 285; the strict search refuses
+  routes that skip a portal, so it was right to drop that branch. The replay before search (Run 11) took it as a clear; it now
+  runs the same skip check (`clearsLean`: no path kept, only the states where the run first passes each portal plus the union of
+  what it used, which is all `skipCheck` reads). Time #5 rejected, Blissful Anguish and Portal #3 kept: the gauntlets are 65
+  cleared in effect, not 66. A demon that clears with no press is a sim bug further on, not a solve.
+- **The 85 capped search? levels vs the run before**: 40 further, 19 at the same wall both times (capped twice, within 3
+  points: where the search really sticks, the search work list), 15 shorter, 10 no % to compare.
+- **The physics gaps list was stale.** `tools/ladderstuck.js --rank` listed triggers modelled since Run 10 / 11 (area scale,
+  advanced follow, keyframes, follow player y, item compare / edit) at the top; and options 2899 (18 stops) is no gap:
+  GJBaseGameLayer::processOptionsTrigger's one player-1 physics setting is "disable controls" (165, measured 2026-12-12), the
+  rest hide / show things, sounds, respawn time, dual gravity link and boost slide (none in the stuck levels' census).
+  Persistent item 3641 and on death 1812 act only across attempts (the solver plays one). `tools/wallwhy.js` MODELLED has them.
+- **The gravity trigger 2066 in the sim** (`GDLM_GRAVTRIG`, on): GJBaseGameLayer::triggerGravityChange sets the player's
+  m_gravityMod to key 148; PlayerObject::updateJump multiplies the mode's gravity by it (every mode but the wave). 138 / 200 =
+  player 1 / 2 only, 201 = the player who fired it; player 1 only in the sim. Census: 1266 triggers in 131 downloaded levels,
+  148 on all of them (0.25-14.3). UNCHECKED in GD. probeagree 200/705 (no attempt changed), routecheck the same 10 BROKEN plus
+  gdlm_119_prison_lab (new since the baseline, no 2066 in it: its planned route dies 11.7% on a spike, for its owner).
+- **What is left unmodelled before the rated ladder's stops** is small: area rotate 3007 (5 stops, all search?), sequence
+  3608, player control 1932, area stop 3024 (1 each). Most physics? stops have a MOVING killer: our modelled movers are off
+  somewhere, not missing (the next physics work: one moving-killer stop at a time against the decompile).
+
+RUN12_TABLE
+
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
 Evgeni pointed to NaN GD's "CBF Window Counter" videos (e.g. GRIEF, youtu.be/ckMGJJhR3a8). The method (nandl.pages.dev):
