@@ -8,7 +8,7 @@
 //   The list is the switches added since 49f8a0dc (12-12); add new ones as they land.
 try{require("os").setPriority(19)}catch(e){}
 const path=require("path"), W=path.join(__dirname,"..")+"/", fs=require("fs"), cp=require("child_process");
-const SW={AFFULL:"0",AFOLLOW:"0",ASCALE:"0",BALLCOYOTE:"0",BALLHEAD:"0",BALL_FOOT:"0",BALL_LAUNCH:"0",COYOTE_AWAY:"old",FOLROT:"0",ICMP:"0",KFANIM:"0",PADSIDE:"0",PADSNAPX:"0",PFOLLOW:"0",PORTALEDGE:"0",PORTALSIZE:"0",RINGTABLE:"0",ROBOT_LJ:"0",SLOPEJUMP:"0",SLOPEPUSH:"0",SPAWNANY:"0",SPIDERORB:"0",TPORDER:"0",TPPAD:"old",UDLAUNCH:"0",UDSLOPE:"0",WAVEPAST:"0",WAVEPK:"0",WAVEPORTAL:"0",WAVESLOPE:"0",WAVESURF:"0"};
+const SW={GRAVTRIG:"0",AFFULL:"0",AFOLLOW:"0",ASCALE:"0",BALLCOYOTE:"0",BALLHEAD:"0",BALL_FOOT:"0",BALL_LAUNCH:"0",COYOTE_AWAY:"old",FOLROT:"0",ICMP:"0",KFANIM:"0",PADSIDE:"0",PADSNAPX:"0",PFOLLOW:"0",PORTALEDGE:"0",PORTALSIZE:"0",RINGTABLE:"0",ROBOT_LJ:"0",SLOPEJUMP:"0",SLOPEPUSH:"0",SPAWNANY:"0",SPIDERORB:"0",TPORDER:"0",TPPAD:"old",UDLAUNCH:"0",UDSLOPE:"0",WAVEPAST:"0",WAVEPK:"0",WAVEPORTAL:"0",WAVESLOPE:"0",WAVESURF:"0"};
 if (process.argv[2]==="--one") {
   const {GD,readGdlvl}=require(W+"tools/io.js"), id=process.argv[3], ev=JSON.parse(process.argv[4]);
   const lv=GD.parseLevel(readGdlvl(W+"local/community/"+id+".gdlvl").levelStr), w=GD.makeWorld(lv.objects,lv.header);
