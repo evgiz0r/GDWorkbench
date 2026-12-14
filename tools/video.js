@@ -29,6 +29,11 @@ function resolve(w) {
   // a level solved elsewhere (cloud build) carries its route only in viewer/levels.js: use it when the level string matches
   if (!lv.solution) try { const g = {}; new Function("window", fs.readFileSync(path.join(ROOT, "viewer", "levels.js"), "utf8"))(g);
     const e = (g.GD_LEVELS || []).find(x => x.level === lv.levelStr && x.solution && x.solution.ok); if (e) lv.solution = e.solution; } catch (e) {}
+  // the build's planned presses beside the level (<level>.planned.json), checked to clear it (GDLM 119 v3.1, 2026-12-14: the
+  // video had no route and the cube died at the first hatch: "it dies instanty in the vid again")
+  if (!lv.solution && /\.gdlvl$/.test(w)) try { const { readGdlvl, GD } = require("./io.js"), L = readGdlvl(w);
+    const r = require("./planned.js").plannedRoute(L.name, w, L.level, GD); if (r) lv.solution = r; } catch (e) {}
+  if (!lv.solution) console.log("video: !! no route for this level: the cube will die at the first hazard");
   if (!lv.solution) lv.solution = { ok: false, events: [], why: "not solved: the camera runs at the level's speed", pending: true };   // never solve in the page
   let song = null, m;
   if ((m = /^official:(\d+)$/.exec(w))) {

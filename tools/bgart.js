@@ -345,7 +345,7 @@ const E = {
       for (let k = -3; k <= 3; k++) out.push(disk(x + k * r * 0.27, y + r * 0.8, r * 0.17 * (1 - Math.abs(k) * 0.08), 0.1 - (k + 3) * 0.035, { ry: r * 0.8 * (1 - Math.abs(k) * 0.1) }));
       for (let k = -3; k <= 3; k++) for (let j = 0; j < 4; j++) if (R() < 0.6) out.push(rect(x + k * r * 0.27, y + r * (0.3 + j * 0.3), 2, 2, 0.25));
       flower(x - r * 0.15, y + r * 1.6, r * 0.22); if (R() < 0.6) flower(x + r * 0.3, y + r * 1.5, r * 0.16); return out; }
-    if (v === 2) { for (const [dx, dy, r] of [[0, 0.22, 0.2], [-0.16, 0.48, 0.15], [0.14, 0.52, 0.14], [0.02, 0.72, 0.12], [-0.26, 0.68, 0.09]]) {   // prickly pear pads: stretched, a rim, dotted
+    if (v === 2) { for (const [dx, dy, r] of [[0, 0.17, 0.2], [-0.13, 0.4, 0.15], [0.12, 0.42, 0.14], [0.01, 0.58, 0.12], [-0.21, 0.56, 0.09]]   /* pads overlap: each grows out of the one below (separate blobs read as floating: laptop run 3) */) {   // prickly pear pads: stretched, a rim, dotted
         const px = x + dx * s, py = y + dy * s, rr = r * s, rot = dx * 120 + (R() - 0.5) * 20;
         out.push(disk(px + rr * 0.08, py - rr * 0.06, rr, -0.1, { ry: rr * 0.72, rot }), disk(px, py, rr * 0.9, dx < 0 ? 0.05 : -0.03, { ry: rr * 0.64, rot }), disk(px - rr * 0.25, py + rr * 0.2, rr * 0.35, 0.12, { ry: rr * 0.18, rot }));
         for (let k = 0; k < 6; k++) { const a = R() * Math.PI * 2, d = Math.sqrt(R()) * 0.6; out.push(rect(px + Math.cos(a) * rr * d, py + Math.sin(a) * rr * d * 0.6, 2.5, 2.5, 0.24)); }
@@ -567,7 +567,9 @@ const ROWS = {
     const out = [], s0 = o.size ?? 90, kinds = [].concat(o.kind || "round"), open = openAt(R), vp = vpick(R, 4);
     // the ground strip reaches up to the farthest tree's foot (base + spread), so trees set back never float over the sky
     // (Evgeni 2026-12-13: "some trees were flying on the air")
-    const spread = o.spread ?? Math.min(30, s0 * 0.2), gt = base + spread;
+    // a row with no ground of its own stands on another row's ground line, so it gets no depth spread (laptop GD run 3: the canyon's
+    // prickly pears, set back 26 units, hung over the mesas)
+    const spread = o.spread ?? (o.ground === false ? 0 : Math.min(30, s0 * 0.2)), gt = base + spread;
     if (o.ground !== false) { const gh = o.groundHsv || {}, g0 = o.groundT ?? -0.05;   // o.groundHsv / groundT: a ground in another tone than the row (cave crystals on dark rock)
       out.push(rect((x0 + x1) / 2, Math.round((gt + base - 200) / 2), x1 - x0, Math.round(gt - base + 200), g0, gh), rect((x0 + x1) / 2, gt - 3, x1 - x0, 6, g0 + 0.09, gh)); }
     // DEPTH INSIDE ONE ROW (Evgeni 2026-12-13: "the green trees seem to be sitting too much on the same line as a 2d effect"):
@@ -707,7 +709,7 @@ const ROWS = {
     // DEPTH, NOT A BAND (2026-12-14, the beach's sea read as one flat strip): light at the horizon, darker toward the shore in rows
     // of 12, wave lines that grow and spread out as they come near, glints on the lit channel, a foam lip at the shore
     const rh = 12; for (let y = base; y > base - H; y -= rh) { const h = Math.min(rh, y - (base - H)); out.push(rect((x0 + x1) / 2, y - h / 2, x1 - x0, h, 0.06 - (base - y) / H * 0.26)); }
-    out.push(rect((x0 + x1) / 2, base - 1.5, x1 - x0, 3, 0.16));
+    out.push(rect((x0 + x1) / 2, base - 1, x1 - x0, 2, 0.06));
     for (let x = x0; x < x1; x += 14 + R() * 26) { const f = Math.pow(R(), 1.3), y = base - 5 - f * (H - 12), w = 8 + f * 70;
       out.push(rect(x, y, w, 1.2 + f * 2.6, R() < 0.55 ? 0.1 + f * 0.06 : -0.12, { rot: (R() - 0.5) * 2 }));
       if (R() < 0.18) out.push(rect(x + w * 0.3, y + 1.5, w * 0.35, 1.2, 0, { ch: "lit" })); }
@@ -745,10 +747,18 @@ const ROWS = {
     for (let x = x0 + (o.first ?? 0.4) * (o.gap ?? 1000); x < x1; x += (o.gap ?? 1000) * (0.85 + R() * 0.4)) {
       const k = kinds[Math.floor(R() * kinds.length)]; out.push(...standing(el(k, x, base, (o.size ?? 300) * (0.9 + R() * 0.2), R, Object.assign({}, o, { v: o.v ?? vp() })), base, o, k)); }
     return out; },
-  // FRAMING SILHOUETTES (fix 3): dark pieces hung from the view's top edge (o.kind: bough, needles, branch, fronds, ledge, drip,
+  // FRAMING SILHOUETTES (fix 3): ONLY under a real overhead (the cave's ceiling). GD run 4 (2026-12-14): a piece hung at a fixed
+  // world height is mid-sky whenever GD's camera sits higher (it follows the player), so boughs, fronds, ledges, branches and
+  // chains read as things hanging from nothing even with stems; the open-sky scenes frame with near ground rows instead.
+  // Dark pieces hung from the view's top edge (o.kind: bough, needles, branch, fronds, ledge, drip,
   // chain) now and then, out of the play lane, a dark colour, never hazard black (layerColour keeps NEAR_LUMA)
+  // a frame piece hangs FROM something above the view: a stem / post rises from its bar out of the top in rows of 50 (GD culls by
+  // centre); GD's view reaches higher than our render, so a bar alone read as a banner or lamp hanging from nothing (laptop run 3)
   frame(x0, x1, base, o, R) { const out = [], kinds = [].concat(o.kind || "bough");
-    for (let x = x0 + R() * 400; x < x1; x += (o.gap ?? 1300) * (0.6 + R() * 0.9)) if (R() < (o.share ?? 0.75)) out.push(...el(kinds[Math.floor(R() * kinds.length)], x, base, (o.size ?? 200) * (0.8 + R() * 0.4), R, o));
+    for (let x = x0 + R() * 400; x < x1; x += (o.gap ?? 1300) * (0.6 + R() * 0.9)) if (R() < (o.share ?? 0.75)) {
+      const k = kinds[Math.floor(R() * kinds.length)], s = (o.size ?? 200) * (0.8 + R() * 0.4), mx = x - s * 0.55 * (k === "fronds" ? 0 : 1), mw = Math.max(8, s * (k === "ledge" ? 0.5 : 0.09));
+      for (let y = base - s * 0.08; y < base + (o.mount ?? 520); y += 50) out.push(rect(mx, y + 25, mw * (1 + (y - base) / 900), 50, -0.04));
+      out.push(...el(k, x, base, s, R, o)); }
     return out; },
   specks(x0, x1, base, o, R) { const out = [];
     for (let x = x0; x < x1; x += (o.gap ?? 60) * (0.4 + R() * 1.2)) out.push(...E.speck(x, base + R() * (o.band ?? 300), (o.size ?? 6) * (0.6 + R() * 0.8), R));
@@ -781,7 +791,6 @@ const SCENES = {
       { row: "props", d: 0.4, base: 22, tint: [40, 110, 50], o: { gap: 650 }, mod: 0.45 },
       { row: "trees", d: 0.35, base: 20, tint: [30, 95, 45], o: { kind: ["round", "round", "poplar"], size: 125, bushes: true, rocks: true, grass: 42, open: 0.3, fruit: 0.5 }, mod: 0.4 },
       { row: "under", z: "B2", d: 0.2, base: -45, tint: [60, 120, 140], o: { style: "pond" }, mod: 0.1 },
-      { row: "frame", z: "B1", d: 0.05, base: 375, tint: [20, 60, 30], o: { kind: "bough", size: 220 }, mod: 0.05 },
     ] },
   forest: { note: "dusk: a low sun, layered pine ridges fading into orange fog",
     pal: { top: [40, 30, 80], hor: [255, 165, 95], glow: [255, 200, 130], lit: [255, 230, 170] },
@@ -795,7 +804,6 @@ const SCENES = {
       { row: "props", d: 0.3, base: 15, tint: [50, 35, 55], o: { kinds: ["cottage", "sign", "fence"], gap: 1100 }, mod: 0.4 },
       { row: "trees", d: 0.15, base: 0, tint: [12, 10, 22], o: { kind: "pine", size: 250, gap: 0.5, grass: 60, rocks: true, open: 0.4 }, mod: 0.32 },
       { row: "under", z: "B2", d: 0.15, base: -45, tint: [40, 28, 34], o: { style: "soil", glowworms: true }, mod: 0.1 },
-      { row: "frame", z: "B1", d: 0.05, base: 375, tint: [16, 12, 28], o: { kind: "needles", size: 220 }, mod: 0.05 },
     ] },
   city: { note: "night: a moon, three skyline depths with lit windows, haze between",
     pal: { top: [16, 22, 58], hor: [80, 92, 165], glow: [170, 190, 255], lit: [255, 225, 150] },
@@ -820,7 +828,6 @@ const SCENES = {
       { row: "trees", d: 0.35, base: 10, tint: [30, 6, 8], o: { kind: "dead", size: 165, gap: 0.7, rocks: true, open: 0.3 }, mod: 0.42 },
       { row: "specks", z: "B2", d: 0.25, base: 20, tint: [120, 30, 10], o: { gap: 50, band: 320, size: 7 }, mod: 0.35 },
       { row: "under", z: "B2", d: 0.2, base: -45, tint: [70, 14, 8], o: { style: "lava" }, mod: 0.1 },
-      { row: "frame", z: "B1", d: 0.05, base: 375, tint: [26, 6, 8], o: { kind: "branch", size: 240 }, mod: 0.05 },
     ] },
   snow: { note: "winter: pale sky, snowy mountains, snow-capped pines",
     pal: { top: [110, 140, 190], hor: [225, 235, 250], glow: [255, 255, 255], lit: [250, 252, 255] },
@@ -849,9 +856,8 @@ const SCENES = {
       { row: "birds", d: 0.7, base: 260, tint: [70, 40, 70], o: { gap: 700 }, mod: 0.85 },
       { row: "props", d: 0.45, base: 22, tint: [120, 80, 60], o: { kinds: ["pier"], gap: 1500, size: 70 }, mod: 0.5 },
       { row: "trees", d: 0.36, base: 18, tint: [215, 160, 105], o: { kind: "rock", size: 40, gap: 4, open: 0.2, fill: false }, mod: 0.42 },
-      { row: "trees", d: 0.35, base: 18, tint: [40, 70, 50], o: { kind: "palm", size: 190, gap: 1.0, open: 0.5, fill: false, ground: false, spread: 20 }, mod: 0.42 },
+      { row: "trees", d: 0.35, base: 18, tint: [40, 70, 50], o: { kind: "palm", size: 190, gap: 1.0, open: 0.5, fill: false, ground: false, spread: 6 }, mod: 0.42 },
       { row: "under", z: "B2", d: 0.2, base: -45, tint: [48, 112, 150], o: { style: "surf" }, mod: 0.1 },
-      { row: "frame", z: "B1", d: 0.05, base: 375, tint: [30, 30, 40], o: { kind: "fronds", size: 260, gap: 1500 }, mod: 0.05 },
     ] },
   canyon: { note: "desert noon: banded mesas in two depths, a rock arch, cacti, vultures, a pale hazy sky",
     pal: { top: [80, 140, 210], hor: [250, 218, 175], glow: [255, 240, 205], lit: [255, 246, 222] },
@@ -865,7 +871,6 @@ const SCENES = {
       { row: "trees", d: 0.36, base: 15, tint: [200, 150, 100], o: { kind: "rock", size: 50, gap: 2.5, open: 0.3, fillBush: "rock" }, mod: 0.42 },
       { row: "trees", d: 0.35, base: 15, tint: [90, 130, 70], o: { kind: "cactus", size: 130, gap: 1.0, open: 0.4, fill: false, ground: false }, mod: 0.42 },
       { row: "under", z: "B2", d: 0.2, base: -45, tint: [160, 80, 50], o: { style: "soil", roots: false }, mod: 0.1 },
-      { row: "frame", z: "B1", d: 0.05, base: 375, tint: [70, 34, 24], o: { kind: "ledge", size: 230, gap: 1700 }, mod: 0.05 },
     ] },
   underwater: { note: "under the sea: light shafts from the surface, reef rocks, kelp forest, a wreck, coral, fish, bubbles",
     rays: 0.1, light: "left",
@@ -899,12 +904,12 @@ const SCENES = {
     layers: [
       { row: "orb", d: 1, base: 320, tint: [255, 250, 225], o: { at: 170, size: 50, rays: 4 }, mod: 0.98 },
       { row: "clouds", d: 0.95, base: 330, tint: [250, 252, 255], o: { size: 130, kinds: [0, 1, 3] }, mod: 0.94 },
-      { row: "islands", d: 0.88, base: 170, tint: [150, 160, 210], o: { size: 80, band: 160, gap: 420, trees: false, falls: 0.3 }, mod: 0.92 },
+      { row: "islands", d: 0.88, base: 170, tint: [150, 160, 210], o: { size: 80, band: 160, gap: 420, trees: false, falls: 0 }, mod: 0.92 },
       { row: "clouds", d: 0.8, base: 30, tint: [245, 248, 255], o: { size: 170, kinds: [1, 0], gap: 1.1, band: 40 }, mod: 0.86 },
-      { row: "focal", d: 0.55, base: 150, tint: [130, 105, 95], o: { kind: "island", size: 300, gap: 1250, falls: 1 }, mod: 0.68 },
-      { row: "islands", d: 0.5, base: 120, tint: [125, 100, 90], o: { size: 150, band: 140, gap: 650, falls: 0.4 }, mod: 0.6 },
+      { row: "focal", d: 0.55, base: 150, tint: [120, 88, 70], fog: 0.2, tk: 0.85, o: { kind: "island", size: 300, gap: 1250, falls: 1 }, mod: 0.68 },
+      { row: "islands", d: 0.5, base: 120, tint: [112, 84, 68], fog: 0.22, tk: 0.85, o: { size: 150, band: 140, gap: 650, falls: 0 }, mod: 0.6 },
       { row: "birds", d: 0.7, base: 300, tint: [70, 90, 130], o: { gap: 700 }, mod: 0.82 },
-      { row: "clouds", d: 0.35, base: 10, tint: [236, 242, 255], o: { size: 150, kinds: [0, 1], gap: 0.9, band: 30 }, mod: 0.42 },
+      { row: "clouds", d: 0.35, base: 10, tint: [196, 214, 246], o: { size: 150, kinds: [0, 1], gap: 0.9, band: 30 }, mod: 0.42 },
       { row: "under", z: "B2", d: 0.2, base: -45, tint: [150, 170, 222], o: { style: "cloudsea", fade: 0.02 }, mod: 0.1 },
     ] },
   factory: { note: "factory dusk: a smoggy sun, halls with sawtooth roofs and smokestacks, pipe runs, tanks, a cooling tower",
@@ -918,7 +923,6 @@ const SCENES = {
       { row: "focal", d: 0.35, base: 10, tint: [52, 36, 42], o: { kind: "factory", size: 190, gap: 330, first: 0 }, mod: 0.42 },
       { row: "lamps", z: "B2", d: 0.25, base: 0, tint: [40, 30, 36], o: { gap: 260, size: 80 }, mod: 0.38 },
       { row: "under", z: "B2", d: 0.2, base: -45, tint: [56, 40, 46], o: { style: "grate" }, mod: 0.1 },
-      { row: "frame", z: "B1", d: 0.05, base: 378, tint: [30, 22, 28], o: { kind: "chain", size: 200, gap: 1400 }, mod: 0.05 },
     ] },
 
 };
@@ -1063,8 +1067,10 @@ function scene(name, x0, x1, o = {}) {
     const scen = groups.filter(g => !base.includes(g)), nS = Math.max(1, scen.length - 1);   // scen: far -> near (layer order)
     if (xin > W / 2) {
       for (const g of groups) objects.push(K.alpha(o.fade[2] ?? -2, g, 0, 0));
-      for (const g of base) objects.push(K.alpha(xin, g, 1, FADE_A));
-      scen.forEach((g, k) => objects.push(K.alpha(xin + A * 0.8 + (k / nS) * A * 0.5, g, 1, FADE_A))); }
+      // (GD run 4: ~400 units of bare gradient over the old floor at every switch) the new sky is in by +0.5 A, when the old
+      // scenery is out, and the new scenery starts right then, farthest first, all in by ~+1.2 A
+      for (const g of base) objects.push(K.alpha(xin, g, 1, FADE_A * 0.5));
+      scen.forEach((g, k) => objects.push(K.alpha(xin + A * 0.5 + (k / nS) * A * 0.25, g, 1, FADE_A * 0.6))); }
     scen.forEach((g, k) => objects.push(K.alpha(xout - A * 0.5 + ((nS - k) / nS) * A * 0.4, g, 0, FADE_A * 0.6)));
     for (const g of base) objects.push(K.alpha(xout + A * 1.05, g, 0, 0)); }
   const count = objects.filter(q => ![901, 1007].includes(q.id)).length;

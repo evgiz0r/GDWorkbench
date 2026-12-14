@@ -1,0 +1,35 @@
+{
+ "lab": "gdlm_dream_lab",
+ "level": "GDLM dream lab",
+ "run": "20261213-1550",
+ "attempts": [
+  {
+   "file": "1797177023464_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T15:50:23.464Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 17125,
+   "presses": 114,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_dream_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM dream lab: 1797177023464_GDLM_dream_lab_0.jsonl, 17125 ticks, complete",
+   " 1 undefined: no ticks (the run ended before it?)",
+   " 2 undefined: no ticks (the run ended before it?)",
+   " 3 undefined: no ticks (the run ended before it?)",
+   " 4 undefined: no ticks (the run ended before it?)",
+   " 5 undefined: no ticks (the run ended before it?)",
+   " 6 undefined: no ticks (the run ended before it?)",
+   " 7 undefined: no ticks (the run ended before it?)",
+   " 8 undefined: no ticks (the run ended before it?)",
+   "8 of 8 stations differ"
+  ]
+ }
+}
