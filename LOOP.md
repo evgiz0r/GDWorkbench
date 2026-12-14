@@ -33,6 +33,22 @@ play as if i screen shot any point it will look ok". v2 is a rebuild, not a patc
 - **Sim** (2026-12-14): clears in 17.82 s, 3 laps, 16 taps, windows 117-183 ms (min 28 ticks).
 - Self-check frames: tools/wbshots.js at 2.0 / 4.4 / 9.0 / 12.6 / 16.0 / 17.6 s, no findings.
 
+## v3 (2026-12-14): every turn in the air, so GD's rule at a turn on a slope cannot matter
+
+After GD run 1 (below): GD throws the cube off a 45 at some turns and not others, so v3 puts no turn where the cube touches
+anything. `tools/looplab.js` defaults:
+- **radius 10, shape 3,2,1** (per quarter: 3 flat, two 2:1, ONE 45, two 1:2; `--r 8` = 4,1,1): rounder than v2's (more 2:1
+  pieces), the ring 84% of the view's height at zoom 0.4;
+- **the 45 cell at each corner is a gap** (`--corner gap`, the default; `--corner slope` = v2): the cube leaves the 2:1,
+  flies the one-cell gap, the 2900 turns it in the air, it lands on the 1:2. The drawn ring runs on over the gap, so it
+  looks the same. `--check` now fails on any turn whose tick before has the cube on a surface;
+- the lap toggles sit just BEFORE the left wall's turn (in that lap's channel; v2's were past it, in the next lap's channel,
+  and the viewer never showed laps 2-3's spikes);
+- looplab also writes `levels/lab/gdlm_loop_lab.probe.json` (each tap as press + release, a shot every 2 s).
+Sim: clears 3 laps in 21.7 s with 13 taps, the SAME path with `GDLM_TURNEDGE` on and off; 0 ticks off screen; off the line
+away from taps worst 0.29 block; jumps go 2.1 blocks in. Frames: lap 1 one spike a face, lap 2 doubles, lap 3 an orb jump
+over a double; the lower-right quarter opens on the way out. GD run 2 = the same probe command on the new files.
+
 ## GD run 1 (2026-12-14, probe mod, the planned taps): died on lap 1 at the second turn
 
 `node tools/probe.js play file:levels/lab/gdlm_loop_lab.gdlvl --events levels/lab/gdlm_loop_lab.probe.json --launch` (the
