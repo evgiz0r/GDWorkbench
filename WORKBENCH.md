@@ -50,6 +50,17 @@ song is missing plays silent and says "song N not in the workbench yet". 2026-12
 - Testing headless: open the built index.html in Playwright with a fake `claude.use` that serves `files` from
   /mnt/project-files and an in-memory `db` (how it was checked 2026-12-14: tower, rainbow road, rgb dream, phone 390x780).
 
+## A dying cube means a version with no route (or a stale one)
+
+The page plays the row's `solution.events`; with none, or with a route made for an older build, the cube dies and the camera
+goes on as a ghost. Put a level WITH its clearing route: `wip.js put` takes `<level>.planned.json` or the saved route by
+itself; `node tools/workbench.js put <level.gdlvl> --session <s> --route <route.json>` for a level outside wip (name the
+file by its base: the folder is the file name). Check first with the page's own code: `lib/scene.js` `prepare(levelStr,
+events).death` is null when it clears. 2026-12-14: RGB dream v26 (its planned.json), prison v2 maze (f0-0-0-0) and
+RainbowRoad v19 (an old 12-12 route on a rebuilt level; v19's ring ending needed 3 presses past the spec's seedPresses,
+now levels/gdlm_113_rainbow_road.planned.json) were put again with clearing routes. The prison lab's random 1912 roll
+can't be one route: the viewer shows a fixed pick.
+
 ## Open
 
 - PC sessions can't put directly (no project files on the PC).
