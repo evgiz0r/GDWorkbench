@@ -374,7 +374,7 @@ function style(level, o) {
     // left to right through every structure's main inline, band by band (8 channels, 4 blocks each), and settles back -- the
     // structures move as fast as the background. tools/structmotion.js checks a dressed level has it.
     { const P1 = o.period || 60 / 145, secOfT = t => { const x = xOfT(t); return secs.find(s => x >= s.x0 && x < s.x1) || secs[secs.length - 1]; };
-      for (const [n, t] of (o.beats || []).entries()) { if (n % 2) continue; const sec = secOfT(t), hot = hsv(sec.hue + 15, 0.35, 1), rest = palette(sec.hue, sec.lift)[CH.LINE];
+      for (const [n, t] of (o.beats || []).entries()) { if (n % ((o.thin || 0) >= 1 ? 4 : 2)) continue; const sec = secOfT(t), hot = hsv(sec.hue + 15, 0.35, 1), rest = palette(sec.hue, sec.lift)[CH.LINE];
         if (xOfT(t) < sec.x0 + 30 || xOfT(t + P1) > sec.x1) continue;   // never across a section change (its own colour fade runs then)
         // (Evgeni 2026-12-12 on v12: "sometimes the outline switches" -- 8 bands of 4 blocks with a hue 50 deg off cut hard along a
         // line: now 16 bands of 2 blocks, a lighter tint of the section's own hue, slow fades that overlap, so it reads as a glide)
@@ -457,7 +457,7 @@ function style(level, o) {
         // channel, stacked so the light falls off outward; no round disc. A spike made small on a ledge end (tools/spikeedge.js)
         // keeps a full-size glow so it reads as strongly as the others (v9 at 19%).
         const gk = Math.max(1, 12 / half), C = [0, -0.36], G = (lx, ly, k) => P(C[0] + (lx - C[0]) * k * gk, C[1] + (ly - C[1]) * k * gk);
-        for (const k of [1.55, 1.28]) for (const r of tri([G(-0.92, -1, k), G(0.92, -1, k), G(0, 0.94, k)], CH.HGLOW, 9, "B1")) { r.props[57] = String(twk[nHaz % 2]); out.push(r); }
+        for (const k of (o.thin || 0) >= 2 ? [1.45] : [1.55, 1.28]) for (const r of tri([G(-0.92, -1, k), G(0.92, -1, k), G(0, 0.94, k)], CH.HGLOW, 9, "B1")) { r.props[57] = String(twk[nHaz % 2]); out.push(r); }
         // A TURNING HEART (Evgeni: "some rotating pattern inside"; "switch between yellow black"): a small diamond on the heart turning
         // about its own centre, on the flashing channel; it fits inside the triangle's inner circle at every angle
         const [hx, hy] = P(0, -0.42), sq = +(half * 0.5 / 30).toFixed(3);
@@ -700,7 +700,7 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const io = require("./io.js"), GD = io.GD, file = a[0];
   if (!file) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(1, 4).join("\n")); process.exit(1); }
-  const R = io.readGdlvl(file), level = R.level;
+  const R = io.readGdlvl(file); let level = R.level;
   const spec = opt("--spec") ? JSON.parse(fs.readFileSync(opt("--spec"), "utf8")) : null;
   const route = opt("--route") ? JSON.parse(fs.readFileSync(opt("--route"), "utf8")) : null;
   let events = route && route.events;
@@ -713,10 +713,16 @@ if (require.main === module) {
   const grid = spec && spec.grid, bpm = grid ? grid.bpm : 145, period = 60 / bpm;
   let first = grid ? (grid.t0 - (spec.offset || 0)) : 0; while (first < 0) first += period; while (first - period >= 0) first -= period; const beats = [];
   for (let t = first; t < p.length / TPS; t += period) if (t >= 0) beats.push(t);
-  const r = style(level, { GD, path: p, cam, hue: +(opt("--hue") || 265), shapes: opt("--shapes") || "orbs", seed: +(opt("--seed") || 7),
+  // THE OBJECT BUDGET (2026-12-14, RainbowRoad v18 dressed: 42,100 objects, over GD's ~40k mark -- tools/levelbudget.js): the dress
+  // thins itself in steps until the level fits --budget (default 38,400: room for the ring's rainbow cycle after): 1 = the colour
+  // wave every 4 beats (it is ~half of the colour triggers), 2 = + one glow ring per spike, not two
+  const BUDGET = +(opt("--budget") || 38400), base = level.objects.length; let r = null;
+  const level0 = JSON.stringify(level);   // (style() changes the level it dresses: each try on a fresh copy)
+  for (let thin = 0; thin <= 2; thin++) { if (thin) level = JSON.parse(level0); r = style(level, { GD, thin, path: p, cam, hue: +(opt("--hue") || 265), shapes: opt("--shapes") || "orbs", seed: +(opt("--seed") || 7),
     sections: sectionsOf(spec), beats, period, tOfX, xOfT, playful: a.includes("--playful"), crystal: !a.includes("--no-crystal"), reveal: !a.includes("--no-reveal"), env: envFor(spec),
     hueOf: opt("--looks") ? (s => { const m = Object.fromEntries(opt("--looks").split(",").map(kv => kv.split("="))); return m[s.kind] != null ? +m[s.kind] : null; }) : null,
     hazards: !a.includes("--no-hazards"), outline: !a.includes("--no-outline") });
+    if (level.objects.length + r.objects.length <= BUDGET || thin === 2) { if (thin) r.notes.push(`object budget ${BUDGET}: thinned to step ${thin} (${level.objects.length + r.objects.length} objects)`); break; } }
   level.objects.push(...r.objects); level.header = r.header;
   const name = opt("--name") || (GD.getField(R.rec, "k2") || "GDLM level") + " minimal";
   GD.setField(R.rec, "k2", "s", name);

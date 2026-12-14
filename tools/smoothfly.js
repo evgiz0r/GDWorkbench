@@ -49,6 +49,7 @@ function make(o, X) {
     if (last && !want && grav === 1 && spd === base) k = "none";   // nothing to put back: a plain pinch
     if (!last && i === gates.length - 2 && !want && k === "none") k = R() < 0.6 ? "grav" : "speed";   // at least one change in the piece
 
+    if (k === "speed" && o.speedGates != null && !o.speedGates) k = "grav";   // one speed (tower floors: the floor's time is its song part)
     if (k === "grav") grav = -grav;
     else if (k === "speed") { const opts = SP.filter((sp, j) => sp !== spd && Math.abs(j - bi) <= reach); spd = R.pick(opts); g.speed = spd; }
     if (last) { const fg = grav !== 1, fs = spd !== base;   // the way out as the way in

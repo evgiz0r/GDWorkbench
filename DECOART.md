@@ -1064,6 +1064,32 @@ default pixelated stuff in the background. the quality contrast is annoying. we 
   made a pale strip across the top. Fix: **the sky is opaque 211 rows** (10 units, overlapping 1 unit: opaque, so overlap is safe)
   on one channel, each row its own colour by exact additive HSV from the horizon colour (`SKY_ROW`); cover rows 50 tall
   (`COVER_ROW`); fog bands only on ground layers (hills / mountains / trees / city). Steps of ~5 RGB show faintly in the dusk sky.
+- Run 5 (all frames): no edge bands, buildings apart from the street, still frames smooth (2-4 RGB steps unseen). Found: in the
+  crossfades the 1-unit row overlaps doubled their alpha (stripes like blinds): rows now abut on whole units, as many as keep each
+  step <= 5 RGB (`SKY_STEP`; forest 42, city 8). Dead-tree branches thinner than ~4 units flickered while scrolling: bars >= 4 wide.
+  ~50 fps with a screenshot every frame (run 4: 60) at 11.2k objects; now 10.6k, true fps to be measured without capture.
+
+### Stereo Madness test and the "no dancing" rule (Evgeni 2026-12-13)
+`tools/bgdress.js` dresses any level with the kit (a main level's copy stays local). Stereo Madness, private on the laptop: only its
+gameplay kept, our scenes swapping at its mode portals (+1 swap mid cube), enter / fade effects off (keys 64 / 67 on every object).
+- **Background art never moves or pulses as a whole** -- not on the beat, not with the camera on each jump ("all trees are dancing
+  together ... anti pattern"). Vertical camera follow 0.9 (near) .. 0.99 (far), never ~0.3. Life comes from small staggered details:
+  drifting specks in groups on their own loops, city windows lighting one at a time, slow clouds.
+- **GD pulses some round pieces with the music by itself** (pulse lab, laptop, 2026-12-13, with Ichor): 497 (the 50-unit disk, in
+  every form: key 32, 128 / 129, No Touch or not; 0.8x-1.4x), 236, 50, 148, 405 scale up and down with no trigger; 1764, 1765, 222,
+  1293, 211 stay still. That was the first trees "still pulsing". `tools/io.js` writeGdlvl swaps every 497 for 1764 (8 units) at
+  scale x 6.25 on every write (`GDLM_STILLDISK=0` = off), so every kit and every level gets still disks. Never use the pulsing ids.
+- **More detail (his ask: "fruit, birds, some signs, some more detailed structures here and there"):** fruit on some round trees (`o.fruit`), more bird flocks, a `props` row of cottages / signposts / fences spaced far apart (hue-shifted wood and roofs on the layer's channel), a mid pine row in snow so its middle is not bare.
+- **Trees stand on the ground, not on rectangles** (his note: "add some kind of roots ... they look too simple on the bottom"):
+  `trunk()` gives near trees a soft flat ground shadow, a flared foot (two right triangles), a root running out and a lit strip
+  (far / small trees keep a plain trunk for the object budget). Hell got a mid row of smaller dead trees and more embers ("the
+  part with the red is also slightly empty").
+- **Light pass + fine detail (his pick 2026-12-13, "how to improve detail, realism"):** one light, upper left: suns and moons
+  moved left with soft shafts down-right (`rays`, a faint blending channel, segments <= 140); trees cast a longer shadow to the
+  right, round canopies get a lighter rim behind their upper-left edge, big trunks a bark line, every trunk foot a grass tuft, big
+  pines needle teeth under each tier. Budget: forest ~2.9k objects over 60 blocks (test cap 3000).
+- **Depth inside one row:** trees stand at their own depth (`o.spread`), farther ones higher and smaller, drawn behind; the ground
+  in front gets soft scattered items (`o.fill`: streaks, bushes, tufts, rocks) so climbing never shows a bare plane.
 
 ### General rules (Evgeni after run 4, 2026-12-13: "lets improve")
 
@@ -1095,3 +1121,20 @@ bare or outlined as steps. Needed: 1339 in outline.js loops / inlines and the sl
   edge / inner line); the structure designs (structdesign.js layers following the shape, rims, inlines, 3D) should run along a
   curve too, so a level's smooth walls and block walls share one look. Needs a curve input in structdesign / outline (the
   curves are in z.curves: floor / roof heights every 5 units). Owner: the deco pipeline thread.
+
+### The world under the floor (2026-12-13)
+Evgeni on the SM test: "i dont like that half of the screen is that ugly stuff ... make the floor a single line of blocks and let the
+deco be visible below as well. in modern levels there is no such half ass screen with the nothings". The floor is now ONE lit line
+(tools/bgdress.js, tools/bgartlab.js); every scene has an `under` row (tools/bgart.js ROWS.under, styles pond / soil / street /
+lava / ice) from the floor line down in 50-unit rows (GD culls by the centre vertically too), each a step darker, parallax 0.1.
+Nothing in it rises over the floor line (no pointed shapes beside the hazards). The field over the floor gets its dressing
+(streaks, bushes, tufts, rocks) every ~34 units between the floor and the trees (`fillDepth` defaults to base - 10). A dark B5 fill
+stays far behind for the 0.6 s scene crossfades. Cottages: the chimney sits in the roof with a cap, and a darker wall side + roof
+depth band give a slight 3D. ~200 objects a scene per 60 blocks. Open: big circles still use the 1764 swap (blurry edge) until
+GD's "No Audio Scale" key is known.
+
+Round 2 (his notes the same night): no lit line on the floor ("mega annoying"); the play runs on ONE row of the level's own
+gameplay block (tools/bgdress.js picks its most used block skin with its channels), top on GD's hidden ground, no ramp (a ramp
+up to a raised floor launches the cube ~1 block in GD). The under row's top is never one straight line ("way too straight ...
+very unnatural"): `under()` starts each style with a ragged edge under the block row (o.cut 30) -- bank lumps over the water,
+soil clods, rubble, a lava crust with glow at each dip, snow drifts (no white line on snow). Renders deco/bgart/ragged_edges.jpg.

@@ -36,8 +36,21 @@ function detailFix(level) {
 // thingies, like they dont exist"). Key from gdlib's GDLevel map (k61-k63 = coin 1-3 taken, k65 = verified coins).
 const coinCount = level => Math.min(3, level.objects.filter(o => o.id === 1329).length);
 function setCoins(rec, level) { const n = coinCount(level); if (n) GD.setField(rec, "k64", "i", String(n)); else if (GD.dropField && GD.getField(rec, "k64") != null) GD.dropField(rec, "k64"); }
+// GD scales the 497 disk (and 236 / 50 / 148 / 405) with the music by itself, 0.8x-1.4x, whatever its scale keys or No Touch
+// (pulse lab, laptop 2026-12-13; Evgeni: "when i say pulsing i mean that object scale up and down"). 1764 is a disk GD leaves
+// still: 8 units across against 497's 50, so the swap keeps the size with scale x 6.25. GDLM_STILLDISK=0 = off.
+const PULSE_DISK = 497, STILL_DISK = 1764, DISK_K = 50 / 8;
+function stillDisks(level) {
+  if (process.env.GDLM_STILLDISK === "0") return level;
+  const r = v => String(+(v * DISK_K).toFixed(3));
+  for (const o of level.objects) { if (o.id !== PULSE_DISK) continue; const p = o.props = o.props || {};
+    o.id = STILL_DISK; p[1] = String(STILL_DISK);
+    if (p[128] != null || p[129] != null) { p[128] = r(+(p[128] ?? 1)); p[129] = r(+(p[129] ?? 1)); if (p[32] != null) p[32] = r(+p[32]); }
+    else p[32] = r(+(p[32] ?? 1)); }
+  return level;
+}
 function writeGdlvl(file, rec, level) {
-  strip155(level); detailFix(level);
+  strip155(level); detailFix(level); stillDisks(level);
   // a name GD's server accepts: letters, digits, spaces (tools/gdname.js; "-GDWB" names failed to upload, 2026-12-01)
   const nm = GD.getField(rec, "k2"); if (nm != null) GD.setField(rec, "k2", "s", require("./gdname.js").clean(nm));
   GD.setField(rec, "k4", "s", pack(GD.serializeLevel(level)));
@@ -46,4 +59,4 @@ function writeGdlvl(file, rec, level) {
   fs.writeFileSync(file, pack(GD.serializeRecord(rec)));
 }
 
-module.exports = { GD, unpack, pack, readGdlvl, writeGdlvl, strip155, detailFix, coinCount, setCoins };
+module.exports = { stillDisks, GD, unpack, pack, readGdlvl, writeGdlvl, strip155, detailFix, coinCount, setCoins };
