@@ -2310,8 +2310,10 @@ function draw() {
   // camera for the first one); GD holds it there until another one pans on
   if (LS && LS.static && !MAPCAM && !FRAMECAM) {
     const cxF = camX + W / scale / 2, cyF = camY + (groundY - H / 2) / scale, S = LS.static;
-    const from = S.from || [cxF, cyF], c = from.map((v, i) => v + (S.to[i] - v) * S.k);
-    camX = c[0] - W / scale / 2; camY = c[1] - (groundY - H / 2) / scale;
+    // an exit static (to null, 110) eases back to the follow camera; a camera offset (1916) adds to a held view (static camera lab)
+    const off = LS.camOff || [0, 0], to = S.to || [cxF, cyF - (+off[1] || 0)], from = S.from || [cxF, cyF - (+off[1] || 0)], c = from.map((v, i) => v + (to[i] - v) * S.k);
+    if (S.xOnly) c[1] = cyF - (+off[1] || 0);   // 101 = 1: the height follows the player as usual
+    camX = c[0] + (+off[0] || 0) - W / scale / 2; camY = c[1] + (+off[1] || 0) - (groundY - H / 2) / scale;
   }
   const view = { W, H, scale, camX, sx, sy };
   const AR = GD.ART_LIB, sc = artOn() ? (L.scenery = L.scenery || AR.scenery(L.level.header)) : null;

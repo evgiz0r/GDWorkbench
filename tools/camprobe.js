@@ -2,7 +2,8 @@
 // (Evgeni 2026-12-04 on HouseAdventure's ball room: "the ball gameplay is now too down", "the pc also moves off screen when
 // zooming": our viewer framed both right, GD did not; knowledge/camera_gd.md.)
 //
-// usage: node tools/camprobe.js make <level.gdlvl> --from <s> --to <s> [--every 0.25] [--shots 2]
+// usage: node tools/camprobe.js make <level.gdlvl> --from <s> --to <s> [--every 0.25] [--shots 2] [--route r.json]
+//            (route: the saved solution, else --route, else the build's planned presses beside the level)
 //            -> <level>.camprobe.json beside the level: its saved route + a probe "watch" block (camera every --every s of
 //               route ticks, a screenshot every --shots s). Then, with GD CLOSED, on the PC:
 //               node tools/probe.js play file:<level.gdlvl> --events <level>.camprobe.json --launch
@@ -19,7 +20,12 @@ const probeFile = (lvl) => lvl.replace(/\.gdlvl$/, ".camprobe.json");
 function route(lvl) {
   const { levelOf } = require("./shoot.js");
   const L = levelOf(lvl);
-  const sol = L.solution || require("./solutions.js").get(L.levelStr, true);
+  const rf = arg("--route", null);
+  let sol = rf ? JSON.parse(fs.readFileSync(rf, "utf8")) : L.solution || require("./solutions.js").get(L.levelStr, true);
+  if (Array.isArray(sol)) sol = { events: sol };
+  // a level the deco passes changed after its solve (objopt, resign) keeps its build's planned presses beside it
+  const pl = lvl.replace(/\.gdlvl$/, ".planned.json");
+  if ((!sol || !sol.events) && fs.existsSync(pl)) { const ev = require("./planned.js").plannedEvents(L.name || "", lvl); if (ev) sol = { events: ev }; }
   if (!sol || !sol.events) throw new Error("no saved route: node tools/solutions.js " + lvl);
   const { GD } = require("./io.js");
   const lv = GD.parseLevel(L.levelStr), w = GD.makeWorld(lv.objects, lv.header);

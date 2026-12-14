@@ -107,23 +107,36 @@ function recordSolve(n, level, res) {
       cpu: res.cpu != null ? Math.round(res.cpu * 10) / 10 : null } });   // cpu: this process's CPU seconds in the solve (a shared PC: wall time grows with other jobs, CPU time much less)
 }
 
-// the level's last clearing route (and no presses at all), replayed on today's physics before any search: a re-run of the
-// ladder keeps a clear the search would not find again (Time #5, 35165900, 2026-12-13: it clears with NO press on today's
-// sim, yet the search took a pressing branch, stuck at 89.9% and capped). GDLM_REPLAYOLD=0 = off; never in a --sweep
-// (a measurement of the search) or with --fresh.
+// every clear is also kept as <tag>.clear.json (the result file is overwritten by the next run, cleared or not: the ladder's
+// 12-13 re-run lost the old routes of Gem #4, Mystery #4 and 12 big drops that way, so no one could replay them)
+const clearFile = n => path.join(OUT, tag(n) + ".clear.json");
+function keepClear(n, res) { if (res && res.ok && !COINS) try { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(clearFile(n), JSON.stringify(res)); } catch (e) { } }
+// a route replayed with no path kept (a whole long level with GD.run's path ran a replay out of memory at 4 GB)
+function clearsLean(w, events) {
+  const m = new Map(); for (const e of events) { if (typeof e === "number") { m.set(e, "press"); if (!m.has(e + 1)) m.set(e + 1, "release"); } else m.set(e.tick, e.type); }
+  const s = GD.startState(w); let held = false; const max = 240 * 60 * 15;
+  while (!s.dead && !s.done && s.tick < max) { const t = m.get(s.tick); let press = false; if (t === "press") { press = true; held = true; } if (t === "release") held = false; GD.step(w, s, { press, held }); }
+  return !!s.done && !s.dead;
+}
+// the level's last clearing route (its .clear.json, else its result file), then no presses at all, replayed on today's
+// physics before any search: a re-run of the ladder keeps a clear the search would not find again (Time #5, 35165900,
+// 2026-12-13: it clears with NO press on today's sim, yet the search took a pressing branch, stuck at 89.9% and capped).
+// GDLM_REPLAYOLD=0 = off; never in a --sweep (a measurement of the search), with --fresh or --coins.
 function oldRouteClears(n, opts) {
   if (opts.sweep || opts.fresh || COINS || process.env.GDLM_REPLAYOLD === "0") return null;
-  const f = path.join(OUT, tag(n) + ".json"), tries = [];
-  try { const j = JSON.parse(fs.readFileSync(f, "utf8")); if (j.ok && Array.isArray(j.events)) tries.push({ from: "its saved clear (physics " + j.physics + ")", events: j.events, clicks: j.clicks || [] }); } catch (e) { }
-  if (!tries.length || tries[0].events.length) tries.push({ from: "no presses", events: [], clicks: [] });
+  const tries = [];
+  for (const f of [clearFile(n), path.join(OUT, tag(n) + ".json")])
+    try { const j = JSON.parse(fs.readFileSync(f, "utf8")); if (j.ok && Array.isArray(j.events) && !tries.some(t => JSON.stringify(t.events) === JSON.stringify(j.events)))
+      tries.push({ from: "its saved clear (physics " + j.physics + ")", events: j.events, clicks: j.clicks || [] }); } catch (e) { }
+  if (!tries.some(t => !t.events.length)) tries.push({ from: "no presses", events: [], clicks: [] });
   const level = levelText(n), L = GD.parseLevel(level), physics = physicsCommit(), t0 = Date.now();
   for (const t of tries) {
-    const w = mkW(L), q = GD.run(w, t.events), e = q.path[q.path.length - 1];
-    if (!e.done || e.dead) continue;
+    const w = mkW(L);
+    if (!clearsLean(w, t.events)) continue;
     console.log(`  (${t.from}: still clears on physics ${physics}, kept without a search)`);
     const res = { n, ok: true, sweep: false, mode: "replay", cpu: null, secs: (Date.now() - t0) / 1000, physics, solvedAt: new Date().toISOString(),
       events: t.events, clicks: t.clicks, dieX: null, why: null, replayed: t.from, steps: 0, stepsPerCpuS: null, endX: w.endX };
-    fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, tag(n) + ".json"), JSON.stringify(res));
+    fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, tag(n) + ".json"), JSON.stringify(res)); keepClear(n, res);
     toViewer(n, level, res); recordSolve(n, level, res);
     return res;
   }
@@ -157,6 +170,7 @@ function solveOfficial(n, opts) {
   };
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, tag(n) + (opts.sweep ? "_sweep" : "") + ".json"), JSON.stringify(res));
+  if (!opts.sweep) keepClear(n, res);
   // a --sweep run is a measurement (tools/mains_solvetime.sh): its own file only, never the viewer's human route (2026-11-29:
   // toViewer rewrote local/official_NN.json, throwing away the held staircases and RIDE fixes)
   if (!opts.sweep) toViewer(n, level, res); recordSolve(n, level, res);
@@ -198,7 +212,7 @@ function continueFrom(n, events, trouble, backs, opts, old) {
     const res = { n, ok: r.ok, sweep: true, secs: (Date.now() - t0) / 1000, physics, solvedAt: new Date().toISOString(),
       events: evs, clicks: r.ok ? r.clicks || [] : [], dieX: r.ok ? null : r.dieX, why: r.ok ? null : r.why, endX: w.endX,
       resumedFrom: from, resumedOver: old ? old.physics || null : physics };
-    fs.writeFileSync(file, JSON.stringify(res)); toViewer(n, level, res); recordSolve(n, level, res);
+    fs.writeFileSync(file, JSON.stringify(res)); if (file === path.join(OUT, tag(n) + ".json")) keepClear(n, res); toViewer(n, level, res); recordSolve(n, level, res);
     if (fs.existsSync(partFile(n))) fs.unlinkSync(partFile(n));
     return res;
   };

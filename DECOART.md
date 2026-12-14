@@ -608,6 +608,13 @@ gameplay" (`link:livescene`). Tool: `tools/livescene.js` (test `node tests/lives
   together with the gameplay objects", no "akeward movements"): the first try locked dragons to the player (they copied
   his jumps) and floated zombies in open air rising and sinking. Now walkers stand on block tops and flyers fly fixed world
   lines; checked by FLOATING (a walker's feet not within 4 units of a solid's top) and LOCKED (a lock-to-player trigger on
+- **Scene switch, sea, sky islands (2026-12-14, after the SM build notes):** a switch between two scenes never mixes their scenery (it was
+  every layer of both at half alpha for ~1.5 s: a wreck in a burning city). bgart `scene()` fade = [xIn, xOut] switch points: the old
+  scenery fades out nearest first, the new sky + under rows fade in on top (`order` lifts their zo), then the new scenery grows in
+  farthest first; bgdress / bgartlab pass `order` and switch at the same x; tests/bgart.js checks the order. The beach sea has depth
+  (light horizon to dark shore, wave lines, glints, foam), not one band. Sky islands: deeper sky, no horizon glow behind the cloud sea,
+  blue-white near clouds, waterfalls as strands ending in spray; floating kinds (island, boat, cloud ...) never get a base (`FLY`).
+  Render deco/bgart/fix_switch_sea_sky.jpg. Not run in GD yet.
   our groups).
 - **Placed where it can be seen:** `openBand()` = a band in GD's cube camera view (player 205 over the view's bottom, view 320
   tall, lib/camera.js) for the event's whole length, mostly clear of blocks and hazards, and (sky events) 35+ units off the
@@ -1111,7 +1118,8 @@ buildings"; "maybe empty a bit more in some than others, we could increase the 3
 - Rule in code: bgart `el()` runs `texture()`: any body piece over BIG_SHARE (0.3) of its element's area gets DETAIL (5) marks per 10k units inside it (crack / band / plank / rivet / speck / leaf / puff by kind, lit left, dark right). `bgjudge.js --blobs` flags any kind that misses it (BLOB); tests fail on one.
 - Shapes: `oval()` (stretched, turned disks) for tree clumps; poplar tufts; palm = a solid curved trunk + fronds of leaflets on a bending rib; cactus ribs, spines, flowers; barrel / prickly pear pads.
 - 3D: `box3d()` (side + top faces) on city buildings and factory halls; halls get panel lines, mullions, a roll-up door. Crystals get side shards and pebbles.
-- Render: /mnt/project-files/deco/bgart/sheet_v7_detail.jpg. Not run in GD yet.
+- Render: /mnt/project-files/deco/bgart/sheet_v7_detail.jpg. Laptop GD run 12-14: cleared, no slowdown.
+- FLOATING (Evgeni 12-14 after the laptop run: "some objects are in the air. their bottom is in a lake or just air"): rows move at different parallax rates, so a piece standing on ANOTHER row's ground drifts off it. Rule: a foot sits on a piece moving at its own rate, or behind a nearer row's full ground strip. focal / props rows draw a foot skirt (`skirt()`, own darker base 200 down; o.skirtHsv / skirtT), the cave crystal row has its own dark rock ground (o.groundHsv / groundT). Check `bgjudge.js --floats` (FLOAT; elements record their feet via bgart `feet()`). Lab: the black shelf hangs on chains, play blocks have a solid backing (GD's block 1 fades see-through at its foot).
 
 ## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
 

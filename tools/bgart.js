@@ -65,7 +65,21 @@ function xform(pieces, ox, oy, t = {}) {
     return q; });
 }
 // an element drawn in the scene's light, with a lean and a variant: el(kind, x, y, s, R, o)
-function el(k, x, y, s, R, o = {}) { return xform(texture(k, E[k](x, y, s, R, o), R), x, y, { mirror: LIGHT > 0, lean: o.lean }); }
+// A FOOT SKIRT (Evgeni 2026-12-14: "some objects are in the air. their bottom is in a lake or just air"): a standing piece in a row
+// with no ground of its own drifts over farther rows at another parallax rate, so its foot ends up over sky or water. The skirt is
+// its own darker base from the foot straight down 200 units (behind the play floor and the under row), as wide as its foot, so
+// whatever slides behind it, it stands on something. tools/bgjudge.js "FLOAT" checks every standing row.
+function skirt(ps, y, o = {}) { let a = Infinity, b = -Infinity;
+  for (const p of ps) { const pts = p.k === "poly" ? p.pts : [[p.x - p.w / 2, p.y - p.h / 2], [p.x + p.w / 2, p.y - p.h / 2]];
+    for (const [px, py] of pts) if (py < y + 18) { a = Math.min(a, px); b = Math.max(b, px); } }
+  if (!(b > a)) return [];
+  const w = b - a, h = o.skirtHsv || {}; return [rect((a + b) / 2, y - 100, w * 0.92, 200, o.skirtT ?? -0.16, h), rect((a + b) / 2, y - 3, w * 0.98, 6, (o.skirtT ?? -0.16) + 0.08, h)]; }
+const FLY = new Set(["island", "boat", "cloud", "orb", "bird", "fish"]);   // kinds that float by nature: no base under them (a grey slab hung under the sky islands)
+const standing = (ps, y, o, k) => o.skirt === false || FLY.has(k || o.kind) ? ps : [...skirt(ps, y, o), ...ps];
+// FEET: while a recorder is set (tools/bgjudge.js floats), every element placed records its foot, so a check can see what it stands on
+let FEET = null;
+function feet(arr) { FEET = arr; }
+function el(k, x, y, s, R, o = {}) { if (FEET) FEET.push({ k, x, y, s }); return xform(texture(k, E[k](x, y, s, R, o), R), x, y, { mirror: LIGHT > 0, lean: o.lean }); }
 // DETAIL MATCHES (Evgeni 2026-12-14: "cant have just 1 big circle for something, when other details are small"; "the big crude
 // objects without details are meh"): a piece that is a big share of its element (BIG_SHARE of the element's drawn area) gets a
 // texture of small marks inside it, DETAIL marks per 10k units^2, in the element's own kind of mark (TEXTURE): lit marks on the
@@ -400,9 +414,13 @@ const E = {
     out.push(rect(x, y + s * 0.03, w * 1.04, s * 0.07, 0.06, g), rect(x - w * 0.06, y + s * 0.07, w * 0.85, 3, 0.14, g));
     for (let k = 0; k < 5; k++) out.push(disk(x + (k / 4 - 0.5) * w, y - s * 0.01, s * 0.045, 0.02, Object.assign({ ry: s * 0.03 }, g)));
     if (o.trees !== false && w > 110) out.push(...el(R() < 0.6 ? "round" : "pine", x + (R() - 0.5) * w * 0.4, y + s * 0.05, s * (0.35 + R() * 0.2), R, { v: Math.floor(R() * 4) }));
-    if (o.falls !== false && R() < (o.falls ?? 0.5)) { const fx = x + (R() < 0.5 ? -1 : 1) * w * 0.45, L = s * 1.4;
-      for (let k = 0; k * 50 < L; k++) out.push(rect(fx, y - k * 50 - 25, Math.max(5, s * 0.06) * (1 + k * 0.08), 50, -0.12 - k * 0.04, { ch: "lit" }));
-      out.push(disk(fx, y - L, s * 0.14, -0.35, { ch: "glow", ry: s * 0.06 })); }
+    // a waterfall is water, not a white post (2026-12-14: hard white bars standing on the clouds): two thin strands that widen and
+    // fade as they fall, a few broken streaks, and it ends in a spray cloud, never a flat end
+    if (o.falls !== false && R() < (o.falls ?? 0.5)) { const fx = x + (R() < 0.5 ? -1 : 1) * w * 0.45, L = s * 0.9, wd = Math.max(4, s * 0.045);
+      for (const [dx, f] of [[-wd * 0.4, 1], [wd * 0.6, 0.6]]) for (let k = 0; k * 40 < L * f; k++)
+        out.push(rect(fx + dx, y - k * 40 - 20, wd * f * (1 + k * 0.12), 40, -0.2 - k * 0.09, { ch: "lit" }));
+      for (let k = 0; k < 3; k++) out.push(rect(fx + (R() - 0.5) * wd * 2, y - L * (0.3 + R() * 0.5), 1.5, 14 + R() * 20, -0.3, { ch: "lit" }));
+      for (let k = 0; k < 3; k++) out.push(disk(fx + (k - 1) * s * 0.07, y - L - R() * 6, s * (0.07 + R() * 0.04), -0.25 - k * 0.05, { ch: "glow", ry: s * 0.045 })); }
     return out; },
   // a cooling tower (factory focal; the gear on a post read as nothing, Evgeni 12-14): a waisted concrete shell, its shade side,
   // a rim at the top, a few band lines, steam puffs drifting off the light side, a lit door at the foot
@@ -550,7 +568,8 @@ const ROWS = {
     // the ground strip reaches up to the farthest tree's foot (base + spread), so trees set back never float over the sky
     // (Evgeni 2026-12-13: "some trees were flying on the air")
     const spread = o.spread ?? Math.min(30, s0 * 0.2), gt = base + spread;
-    if (o.ground !== false) out.push(rect((x0 + x1) / 2, Math.round((gt + base - 200) / 2), x1 - x0, Math.round(gt - base + 200), -0.05), rect((x0 + x1) / 2, gt - 3, x1 - x0, 6, 0.04));
+    if (o.ground !== false) { const gh = o.groundHsv || {}, g0 = o.groundT ?? -0.05;   // o.groundHsv / groundT: a ground in another tone than the row (cave crystals on dark rock)
+      out.push(rect((x0 + x1) / 2, Math.round((gt + base - 200) / 2), x1 - x0, Math.round(gt - base + 200), g0, gh), rect((x0 + x1) / 2, gt - 3, x1 - x0, 6, g0 + 0.09, gh)); }
     // DEPTH INSIDE ONE ROW (Evgeni 2026-12-13: "the green trees seem to be sitting too much on the same line as a 2d effect"):
     // each tree stands at its own depth `dy` in 0..o.spread -- farther ones sit higher on the ground and a little smaller,
     // drawn first so the nearer ones overlap them; the ground in front gets soft scattered items (o.fill), never a bare plane
@@ -561,7 +580,7 @@ const ROWS = {
       const dy = Math.pow(R(), 1.4) * spread, k = 1 - 0.3 * dy / Math.max(1, spread);
       const s = s0 * (0.75 + R() * 0.5) * k, kind = kinds[Math.floor(R() * kinds.length)], yb = base - 4 + dy;
       const v = vp(), lean = (R() - 0.5) * (LEAN[kind] ?? 0);
-      items.push([dy, () => el(kind, x, yb, s, R, Object.assign({}, o, { v, lean }))]);
+      items.push([dy, () => o.skirt ? standing(el(kind, x, yb, s, R, Object.assign({}, o, { v, lean })), yb, o) : el(kind, x, yb, s, R, Object.assign({}, o, { v, lean }))]);
       if (o.bushes && R() < 0.35) items.push([dy - 1, () => el("bush", x + s * 0.3, yb, s * 0.5, R)]);
       if (o.rocks && R() < 0.25) items.push([dy - 1, () => el("rock", x - s * 0.25, yb - 2, s * 0.16, R, { v: Math.floor(R() * 3) })]);
     }
@@ -592,7 +611,7 @@ const ROWS = {
   // small structures here and there along a ground: cottages, signs, fences, spaced far apart (o.kinds, o.gap)
   props(x0, x1, base, o, R) { const out = [], kinds = o.kinds || ["cottage", "sign", "fence"];
     for (let x = x0 + R() * (o.gap ?? 700); x < x1; x += (o.gap ?? 700) * (0.6 + R() * 0.9)) { const k = kinds[Math.floor(R() * kinds.length)];
-      out.push(...el(k, x, base, (o.size ?? 110) * (k === "cottage" ? 1.3 : 1) * (0.85 + R() * 0.3), R, o)); }
+      out.push(...standing(el(k, x, base, (o.size ?? 110) * (k === "cottage" ? 1.3 : 1) * (0.85 + R() * 0.3), R, o), base, o, k)); }
     return out; },
   // a street of lamps along a skyline's foot
   lamps(x0, x1, base, o, R) { const out = []; for (let x = x0; x < x1; x += (o.gap ?? 150) * (0.85 + R() * 0.3)) out.push(...el("lamp", x, base, o.size ?? 70, R)); return out; },
@@ -685,9 +704,14 @@ const ROWS = {
     return out; },
   // the sea to the horizon: one water band under base, a lit horizon line, wave strokes growing and thinning out toward the viewer
   sea(x0, x1, base, o, R) { const out = [], H = o.h ?? 160;
-    for (let y = base; y > base - H; y -= 50) out.push(rect((x0 + x1) / 2, Math.max(base - H, y - 50) / 2 + y / 2, x1 - x0, Math.min(50, y - (base - H)), -(base - y) / H * 0.08));
-    out.push(rect((x0 + x1) / 2, base - 1.5, x1 - x0, 3, 0.12));
-    for (let x = x0; x < x1; x += 30 + R() * 50) { const f = Math.pow(R(), 1.5), y = base - 6 - f * (H - 20); out.push(rect(x, y, 10 + f * 60, 1.5 + f * 2.5, R() < 0.5 ? 0.08 : -0.07)); }
+    // DEPTH, NOT A BAND (2026-12-14, the beach's sea read as one flat strip): light at the horizon, darker toward the shore in rows
+    // of 12, wave lines that grow and spread out as they come near, glints on the lit channel, a foam lip at the shore
+    const rh = 12; for (let y = base; y > base - H; y -= rh) { const h = Math.min(rh, y - (base - H)); out.push(rect((x0 + x1) / 2, y - h / 2, x1 - x0, h, 0.06 - (base - y) / H * 0.26)); }
+    out.push(rect((x0 + x1) / 2, base - 1.5, x1 - x0, 3, 0.16));
+    for (let x = x0; x < x1; x += 14 + R() * 26) { const f = Math.pow(R(), 1.3), y = base - 5 - f * (H - 12), w = 8 + f * 70;
+      out.push(rect(x, y, w, 1.2 + f * 2.6, R() < 0.55 ? 0.1 + f * 0.06 : -0.12, { rot: (R() - 0.5) * 2 }));
+      if (R() < 0.18) out.push(rect(x + w * 0.3, y + 1.5, w * 0.35, 1.2, 0, { ch: "lit" })); }
+    for (let x = x0; x < x1; x += 40 + R() * 70) out.push(rect(x, base - H + 2, 20 + R() * 60, 3, 0.2));
     return out; },
   // light shafts from above (underwater): long soft beams on the faint ray channel, segments <= 140 (culled by centre)
   shafts(x0, x1, base, o, R) { const out = [];
@@ -719,7 +743,7 @@ const ROWS = {
   // COMPOSITION (fix 3): one big set piece every ~screen (o.gap, in this layer's content units), the rest of the row stays calm
   focal(x0, x1, base, o, R) { const out = [], kinds = [].concat(o.kind || "round"), vp = vpick(R, 4);
     for (let x = x0 + (o.first ?? 0.4) * (o.gap ?? 1000); x < x1; x += (o.gap ?? 1000) * (0.85 + R() * 0.4)) {
-      const k = kinds[Math.floor(R() * kinds.length)]; out.push(...el(k, x, base, (o.size ?? 300) * (0.9 + R() * 0.2), R, Object.assign({}, o, { v: o.v ?? vp() }))); }
+      const k = kinds[Math.floor(R() * kinds.length)]; out.push(...standing(el(k, x, base, (o.size ?? 300) * (0.9 + R() * 0.2), R, Object.assign({}, o, { v: o.v ?? vp() })), base, o, k)); }
     return out; },
   // FRAMING SILHOUETTES (fix 3): dark pieces hung from the view's top edge (o.kind: bough, needles, branch, fronds, ledge, drip,
   // chain) now and then, out of the play lane, a dark colour, never hazard black (layerColour keeps NEAR_LUMA)
@@ -819,7 +843,7 @@ const SCENES = {
       { row: "orb", d: 1, base: 150, tint: [255, 214, 150], o: { at: 600, size: 62, horizon: 105, reflect: 78, reflectH: 55 }, mod: 0.98 },
       { row: "clouds", d: 0.9, base: 300, tint: [255, 160, 180], o: { size: 140, kinds: [1, 1, 3, 0], gap: 2.6 }, mod: 0.94 },
       { row: "mountains", d: 0.92, base: 72, tint: [120, 70, 130], o: { h: 60, kinds: [2, 0], snow: false }, mod: 0.95 },
-      { row: "sea", d: 0.7, base: 72, tint: [70, 70, 150], o: { h: 60 }, mod: 0.95 },
+      { row: "sea", d: 0.7, base: 72, tint: [64, 84, 168], o: { h: 60 }, mod: 0.95 },
       { row: "props", d: 0.75, base: 30, tint: [70, 50, 90], o: { kinds: ["boat"], gap: 900, size: 45 }, mod: 0.9 },
       { row: "focal", d: 0.6, base: 26, tint: [235, 215, 190], o: { kind: "lighthouse", size: 220, gap: 1300, first: 300 }, mod: 0.82 },
       { row: "birds", d: 0.7, base: 260, tint: [70, 40, 70], o: { gap: 700 }, mod: 0.85 },
@@ -863,25 +887,25 @@ const SCENES = {
       { row: "ceiling", d: 0.85, base: 320, tint: [50, 36, 84], o: { size: 50, gap: 70 }, mod: 0.9 },
       { row: "mountains", d: 0.85, base: 40, tint: [52, 40, 90], o: { h: 140, kinds: [2, 1], snow: false }, mod: 0.9 },
       { row: "trees", d: 0.6, base: 30, tint: [66, 50, 110], o: { kind: "stalagmite", size: 120, gap: 0.8, open: 0.4, fill: false }, mod: 0.72 },
-      { row: "focal", d: 0.5, base: 30, tint: [70, 190, 225], o: { kind: "crystal", size: 150, gap: 1100 }, mod: 0.62 },
+      { row: "focal", d: 0.5, base: 30, tint: [70, 190, 225], o: { kind: "crystal", size: 150, gap: 1100, skirtHsv: { hue: 45, sat: -0.45 }, skirtT: -0.5 }, mod: 0.62 },
       { row: "ceiling", d: 0.45, base: 355, tint: [32, 24, 56], o: { size: 110, gap: 130 }, mod: 0.55 },
-      { row: "trees", d: 0.35, base: 12, tint: [95, 175, 225], o: { kind: "crystal", size: 90, gap: 1.1, open: 0.45, ground: false }, mod: 0.42 },
+      { row: "trees", d: 0.35, base: 12, tint: [95, 175, 225], o: { kind: "crystal", size: 90, gap: 1.1, open: 0.45, ground: true, fill: false, groundHsv: { hue: 45, sat: -0.45 }, groundT: -0.55 }, mod: 0.42 },
       { row: "specks", z: "B2", d: 0.3, base: 30, tint: [120, 220, 255], o: { gap: 120, band: 260, size: 4 }, mod: 0.36 },
       { row: "under", z: "B2", d: 0.2, base: -45, tint: [36, 40, 86], o: { style: "pool" }, mod: 0.1 },
       { row: "frame", z: "B1", d: 0.05, base: 380, tint: [22, 16, 36], o: { kind: "drip", size: 160, gap: 1100 }, mod: 0.05 },
     ] },
   skyislands: { note: "sky islands: floating rocks with trees and waterfalls, clouds below and between, a bright sun",
-    pal: { top: [36, 92, 205], hor: [140, 190, 245], glow: [255, 250, 222], lit: [255, 255, 250] },
+    pal: { top: [30, 80, 196], hor: [104, 158, 232], glow: [255, 246, 214], lit: [255, 255, 250] },
     layers: [
-      { row: "orb", d: 1, base: 320, tint: [255, 250, 225], o: { at: 170, size: 50, rays: 4, horizon: 90 }, mod: 0.98 },
+      { row: "orb", d: 1, base: 320, tint: [255, 250, 225], o: { at: 170, size: 50, rays: 4 }, mod: 0.98 },
       { row: "clouds", d: 0.95, base: 330, tint: [250, 252, 255], o: { size: 130, kinds: [0, 1, 3] }, mod: 0.94 },
       { row: "islands", d: 0.88, base: 170, tint: [150, 160, 210], o: { size: 80, band: 160, gap: 420, trees: false, falls: 0.3 }, mod: 0.92 },
       { row: "clouds", d: 0.8, base: 30, tint: [245, 248, 255], o: { size: 170, kinds: [1, 0], gap: 1.1, band: 40 }, mod: 0.86 },
       { row: "focal", d: 0.55, base: 150, tint: [130, 105, 95], o: { kind: "island", size: 300, gap: 1250, falls: 1 }, mod: 0.68 },
       { row: "islands", d: 0.5, base: 120, tint: [125, 100, 90], o: { size: 150, band: 140, gap: 650, falls: 0.4 }, mod: 0.6 },
       { row: "birds", d: 0.7, base: 300, tint: [70, 90, 130], o: { gap: 700 }, mod: 0.82 },
-      { row: "clouds", d: 0.35, base: 10, tint: [255, 255, 255], o: { size: 150, kinds: [0, 1], gap: 0.9, band: 30 }, mod: 0.42 },
-      { row: "under", z: "B2", d: 0.2, base: -45, tint: [170, 188, 232], o: { style: "cloudsea", fade: 0.02 }, mod: 0.1 },
+      { row: "clouds", d: 0.35, base: 10, tint: [236, 242, 255], o: { size: 150, kinds: [0, 1], gap: 0.9, band: 30 }, mod: 0.42 },
+      { row: "under", z: "B2", d: 0.2, base: -45, tint: [150, 170, 222], o: { style: "cloudsea", fade: 0.02 }, mod: 0.1 },
     ] },
   factory: { note: "factory dusk: a smoggy sun, halls with sawtooth roofs and smokestacks, pipe runs, tanks, a cooling tower",
     pal: { top: [46, 36, 62], hor: [215, 122, 82], glow: [255, 170, 90], lit: [255, 192, 105] },
@@ -972,6 +996,7 @@ function tiles(a, b, max = MAXW) { a = Math.floor(a); b = Math.ceil(b); const ou
 // screen (view width at the level's zoom, default 820 = zoom 0.7), fade: [xIn, xOut] the layers fade in / out there
 // (alpha 1007; hidden from x fade[2], default -2 (a load trigger), until then; never hidden when it fades in within half a screen of the start) so scenes can follow each other, y (shift every base: a section higher up), mods: false = no parallax.
 // Returns { objects, channels: {ch: {rgb, blend?, opacity?}}, sky: rgb, groups, count }.
+const FADE_A = 0.4;   // s: one phase of a scene switch (sky / scenery)
 function scene(name, x0, x1, o = {}) {
   const S = typeof name === "string" ? SCENES[name] : name; if (!S) throw new Error("bgart: no scene " + name);
   const R = rng(o.seed ?? 7), ch0 = o.ch0 ?? 520, g0 = o.g0 ?? 6100, W = o.screen ?? 820, dy = o.y ?? LIFT;
@@ -986,7 +1011,7 @@ function scene(name, x0, x1, o = {}) {
   // frame where the lock engaged (laptop run 3: the trees jumped at 0.9 s, x 275), in view right after the start
   const xLock0 = o.xLock ?? x0 - 2 * W, xLock = xLock0 < 250 ? -2 : xLock0, Z = ["B5", "B5", "B4", "B4", "B3", "B3", "B3"];
   // the sky, locked like the farthest layer
-  const gSky = g0; groups.push(gSky); channels[ch0 + 15] = { rgb: S.pal.hor };
+  const gSky = g0; groups.push(gSky); const base = [gSky], ord = o.order ?? 0; channels[ch0 + 15] = { rgb: S.pal.hor };
   { const a = x0 - 0.98 * (x0 - xLock) - 0.75 * W, b = x1 - 0.98 * (x1 - xLock) + 0.75 * W;   // it barely scrolls: 3/4 of a view each side is room enough
     // THE SKY IS OPAQUE BANDS, NOT A GRADIENT OBJECT (laptop run 4, 2026-12-13: the 1293 gradient tiles were missing along the
     // view's left, right and top edges, a frame of slightly different sky; GD culls 1293 differently from 211). Rows (SKY_STEP)
@@ -1001,7 +1026,7 @@ function scene(name, x0, x1, o = {}) {
     // rows ABUT on whole units, never overlap: during a scene crossfade (alpha) an overlap doubled and every row edge showed as a
     // line, like blinds (laptop run 5)
     const band = (y0, y1, hsv) => { for (const [u, v] of tiles(a, b)) objects.push(K.obj(211, (u + v) / 2, (y0 + y1) / 2,
-      { ch: ch0 + 15, z: "B5", zo: -4000, sx: (v - u) / 30, sy: (y1 - y0) / 30, groups: [gSky], hsv: hsv || undefined })); };
+      { ch: ch0 + 15, z: "B5", zo: -4000 + ord, sx: (v - u) / 30, sy: (y1 - y0) / 30, groups: [gSky], hsv: hsv || undefined })); };
     // the cover's rows are short too (COVER_ROW): GD (and our renderer) cull by the CENTRE vertically as well, so a 150-tall row
     // whose centre sat over the view's top was dropped and left a strip of other sky along the top (laptop run 4)
     if (o.cover !== false) for (let y = dy - 160; y < dy - 10; y += COVER_ROW) band(y, Math.min(dy - 10, y + COVER_ROW), null);
@@ -1013,14 +1038,14 @@ function scene(name, x0, x1, o = {}) {
     if (o.mods !== false) objects.push(T.lockPlayer(xLock, gSky, Math.max(1, (x1 - xLock) / 150 + 2), { modX: 0.98 })); }
   S.layers.forEach((Lr, i) => {
     const ch = ch0 + 3 + i, g = g0 + 1 + i, mod = o.mods === false ? 0 : Lr.mod, z = Lr.z || (Lr.row === "orb" ? "B4" : Z[Math.min(Z.length - 1, Math.round((1 - Lr.d) * 6))]);   // the orb's glow blends: GD draws blending under every plain object of its layer, so on B5 the sky cover hid its halo
-    channels[ch] = { rgb: layerColour(S.pal, Lr) }; groups.push(g);
+    channels[ch] = { rgb: layerColour(S.pal, Lr) }; groups.push(g); if (Lr.row === "under") base.push(g);
     // the stretch this layer's content needs: where it sits when the player is at x0 .. x1
     const a = x0 - mod * (x0 - xLock) - W, b = x1 - mod * (x1 - xLock) + W;
     const pieces = Lr.row === "orb" ? ROWS.orb(x0 - mod * (x0 - xLock), 0, Lr.base + dy, Lr.o || {}, R) : ROWS[Lr.row](a, b, Lr.base + dy, Lr.o || {}, R);
     // DEPTH (Evgeni 2026-12-13: "increase the 3d effect even more"; "softer at some places to make sure doesnt look like the
     // gameplay"): far layers keep a third of their shading (flat, hazy), the nearest keep most of it but never all
     const tk = Lr.tk ?? Math.max(0.35, 0.9 - Lr.d * 0.65);
-    objects.push(...toObjects(pieces, { ch, lit: CH.lit, glow: CH.glow, ray: CH.ray, z: L[z], zo0: i * 400 - 3000, groups: [g], tk }));
+    objects.push(...toObjects(pieces, { ch, lit: CH.lit, glow: CH.glow, ray: CH.ray, z: L[z], zo0: i * 400 - 3000 + (Lr.row === "under" ? ord * 400 : 0), groups: [g], tk }));
     if (Lr.d >= 0.5 && ["hills", "mountains", "trees", "city"].includes(Lr.row)) {      // the fog band in front of a ground layer's foot (never birds / specks: a fog band at their height was a pale strip across the top of the sky)
       const fh = 40 + Lr.d * 80;
       for (const [u, v] of tiles(a, b, GMAXW)) objects.push(K.obj(1293, (u + v) / 2, Lr.base + dy + fh / 2 - 10, { ch: CH.fog, z, zo: i * 400 - 3000 + 390, sx: (v - u) / 15, sy: fh / 30, groups: [g] }));
@@ -1029,14 +1054,24 @@ function scene(name, x0, x1, o = {}) {
   });
   // a scene already in view at the level's start is never hidden: hide-at-start fired a frame late and then faded it in again,
   // a flash right after the start (Evgeni, laptop run 2026-12-13: "small flash ... a bit after i enter the oak trees")
-  if (o.fade) for (const g of groups) { const xin = o.fade[0] - W * 0.6;
-    if (xin > W / 2) objects.push(K.alpha(o.fade[2] ?? -2, g, 0, 0), K.alpha(xin, g, 1, 0.6));
-    objects.push(K.alpha(o.fade[1], g, 0, 0.6)); }
+  // THE SWITCH BETWEEN TWO SCENES NEVER MIXES THEIR SCENERY (2026-12-14, the underwater -> hell crossfade: every layer of both at
+  // half alpha for ~1.5 s, a wreck inside a burning city). fade = [xIn, xOut], both SWITCH points: the sequence starts 0.6 view
+  // before each. Out: the scenery fades out nearest first over FADE_A s; the sky and the under rows stay until the next scene's are
+  // in. In: the sky and under rows fade in on top (o.order lifts this scene's in their zo), then the scenery grows in farthest first.
+  // So a frame shows old scenery on its sky, a sky crossfade, or new scenery: never both worlds.
+  if (o.fade) { const v = o.speed ?? 311.6, A = FADE_A * v, xin = o.fade[0] - W * 0.6, xout = o.fade[1] - W * 0.6;
+    const scen = groups.filter(g => !base.includes(g)), nS = Math.max(1, scen.length - 1);   // scen: far -> near (layer order)
+    if (xin > W / 2) {
+      for (const g of groups) objects.push(K.alpha(o.fade[2] ?? -2, g, 0, 0));
+      for (const g of base) objects.push(K.alpha(xin, g, 1, FADE_A));
+      scen.forEach((g, k) => objects.push(K.alpha(xin + A * 0.8 + (k / nS) * A * 0.5, g, 1, FADE_A))); }
+    scen.forEach((g, k) => objects.push(K.alpha(xout - A * 0.5 + ((nS - k) / nS) * A * 0.4, g, 0, FADE_A * 0.6)));
+    for (const g of base) objects.push(K.alpha(xout + A * 1.05, g, 0, 0)); }
   const count = objects.filter(q => ![901, 1007].includes(q.id)).length;
   return { objects, channels, sky: S.pal.top, horizon: S.pal.hor, groups, count, note: S.note };
 }
 
-module.exports = { texture, BIG_SHARE, DETAIL, areaOf, inside, E, ROWS, SCENES, scene, toObjects, layerColour, rng, el, xform, light: () => LIGHT };
+module.exports = { feet, texture, BIG_SHARE, DETAIL, areaOf, inside, E, ROWS, SCENES, scene, toObjects, layerColour, rng, el, xform, light: () => LIGHT };
 
 if (require.main === module) {
   const a = process.argv.slice(2);
