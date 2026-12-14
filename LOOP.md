@@ -74,6 +74,24 @@ sim's frame x, wrong once a 2900 turns it). Summary: knowledge/labs/gdlm_loop_la
   (the faces), or make the 45 run end a cell before the turn; and model GD's launch at a turn in the sim (`GDLM_TURNEDGE=0`
   as the default) so the sim dies where GD does. Turn 1 shows the game also keeps more speed through a turn than the sim.
 
+## GD run 2 (2026-12-15, v3: every turn in the air, radius 10): CLEARED, 3 laps
+
+Same command as run 1 (the .probe.json from looplab: 12 taps, a shot every 2 s); `node tools/turnvs.js
+levels/lab/gdlm_loop_lab.gdlvl <attempt>`; summary knowledge/labs/gdlm_loop_lab_20261214-2150.json (runs 1 and 2 grouped: under 10 min apart).
+
+- **Cleared** on the first attempt, 5060 ticks (21.08 s); the sim clears the same taps in 21.70 s (the game's run stops at the
+  end trigger, x 1045).
+- **Every turn**: the turn's vy sign is right in GD at all 12 (583 edit +-1 works; the air turns avoid the slope launch).
+  Gap at each turn (max in the 10 ticks before to 40 after): 8.6 / 8.9 / 3.6 / 3.8 (lap 1), 9.3 / 9.7 / 4.8 / 5.0 (lap 2),
+  10.2 / 10.6 / 6.1 / 6.2 units (lap 3): the game lands a few units further along after each right-side turn, then rejoins.
+- **One drift the sim lacks**: the game's vy at a turn grows by 0.216 (one tick of gravity) once a lap, at the lower-left turn:
+  5.409 -> 5.625 -> 5.841 -> 6.057; the sim stays 5.409. The path gap grows with it (0-1.5 units in lap 1, 2-3 in lap 2,
+  ~4.5 in lap 3) -- harmless at 3 laps, worth modelling before a longer loop (likely the edit-velocity trigger lands a tick
+  later / earlier in GD than in the sim at that turn).
+- **Laps and camera**: lap 2's doubles and lap 3's jump + yellow orbs toggle in on the left wall of the lap before, as planned;
+  the exit opens the lower-right quarter in lap 3; zoom 0.4 static camera shows the whole ring all run. Frames (local, GD's
+  art): local/shots/looplab/run2_t*.png every 2 s, sheet run2_sheet.png.
+
 ## Seen in the viewer
 
 The workbench viewer follows the player (it does not draw the static camera / zoom); the timeline's map shows the whole
