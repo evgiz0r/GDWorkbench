@@ -584,3 +584,22 @@ still trees too. Now every tree and city row is laid along its world's play and 
 sky, clouds, sun, mountains and hills stay put. The red world's slower rows have no clip groups (a clip kept them off the
 screen's edges, and behind the first window when red froze). 44.7k objects (was 35.9k), 1189 clip groups. Lesson: when
 one row of a kind moves, every row of that kind must move, at its own depth's speed.
+
+v25 laptop run (2026-12-14 18:45 local): cleared first try, game = sim, the green trees scroll. Installed on his "install v25".
+
+### v26 (2026-12-14): his v25 notes, each as a rule with its check
+
+His notes: "when i jump into the dream a bit early and i die, it looks weird"; "if i jump in the start it desyncs"; "a
+yellow orb in the ball ... should have been a blue orb ... the timing is too hard there".
+- Death with no burst: the real player is hidden (1612) the whole level, so GD's own death burst is hidden too; the
+  avatar just stopped. Now every avatar has a death burst group (G.die, discs + a ring of squares in its world's colours)
+  that an on-death trigger (1812) shows, off at the load. Caught by tools/deathvis.js NODEATH (it flagged v25).
+- Desync at the start: the lock to player y (901 key 59) follows height CHANGES from when it fires; at x 330 a player who
+  held from the start was mid-air, so the avatars stayed 30-66 units low all level. The y-locks now fire at the load
+  (X0 = -2). Caught by tools/holdstart.js (3 FAILs on v25, 0 now).
+- Too-tight clicks: the first ball's yellow orb was 75 ms (tick 44 after a flip) and a blue orb 71 ms; after the first fix
+  a green cube release was 79 ms. rgbdream now measures every step piece's tightest press / release window (each input
+  moved alone, `minWin`, cached in the piece file) and picks, among 6-12 seeds, the one with the most orbs whose tightest
+  window is >= 120 ms (`--minwin`). Tightest piece windows now 123-156 ms; tools/windows.js on the whole level: 104 ms min
+  (was 71). The generators still make such clicks right after a flip: logged for the stepgen owner.
+- 49.6k objects (v25 44.7k; main's bgart detail round). Not run in GD yet: check the burst and the start hold there.

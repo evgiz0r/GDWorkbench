@@ -52,8 +52,8 @@ const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 +
   dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, cloud: (i, t) => 760 + 3 * i + t };
 const DRIFT = [], MOTES = [], NEAR = [], PAR = [];   // PAR: v25, rows of trees / buildings behind the near row, scrolling slower (parallax)
    // NEAR: v24, each world's nearest scenery row, which scrolls with its play   // v23: the scenery rows that drift (world, group, amplitude, half period)
-const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
-{ const seen = new Map(), all = [["real", G.real], ["frame", G.frame]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
+const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
+{ const seen = new Map(), all = [["real", G.real], ["frame", G.frame], ["die", G.die]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
   for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
   for (const [n, g] of all) { if (seen.has(g) && seen.get(g) !== n) throw new Error(`group ${g} is both ${seen.get(g)} and ${n}`); seen.set(g, n); if (g >= 200) throw new Error(`group ${g} runs into the clip groups`); } }
 const EDGE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.85));   // v21: the structures' lit inline, steady (no beat pulse)
@@ -100,6 +100,26 @@ const PLAN = [["stepcube", 62, 0, { jorb: 2, dash: 1, portal: 1 }], ["leap", 12,
 // the accent at 74.0; red runs on to the loudest drop at 81.7. --songstart 0 = v17's short level (specs/rgbdream.sync.json)
 const SYNC = (arg("sync", OFFSET ? "24.8,49.4,61.8,74.0" : "12.5,24.8,37.1,46.4")).split(",").map(t => +t - OFFSET), SYNCF = path.join(ROOT, OFFSET ? `specs/rgbdream.sync${OFFSET}.json` : "specs/rgbdream.sync.json");
 if (fs.existsSync(SYNCF) && !a.includes("--nosync")) JSON.parse(fs.readFileSync(SYNCF, "utf8")).cols.forEach((c, i) => { PLAN[i][1] = c; });
+// v26: a piece's tightest click: each press moved alone (others kept) until the piece's own replay dies, both sides capped at 1
+// column (~96 ms at 1x); kept on the piece (_minWin) and in its cache file
+const MIN_WIN_MS = +arg("minwin", 120), WIN_V = 2;   // WIN_V: the cached _minWin's version (2: holds' ends too)
+function minWin(z, deps) {
+  if (z._minWin != null && z._minWinV === WIN_V) return z._minWin;
+  const PRp = deps.PR, CPS = 311.58 / 30, pr = z.presses || [], at = (q, e) => Array.isArray(q) ? q[e] : q;
+  const ok = q => { const r = PRp.replay({ map: z.map, mode: z.mode, presses: q }, deps, { every: 2 }); return !!(r && r.ok); };
+  let m = Infinity;
+  // a hold [press, release] is two clicks: each end moved alone (inside the hold and between its neighbours)
+  const ends = []; pr.forEach((p, i) => { if (Array.isArray(p)) ends.push([i, 0], [i, 1]); else ends.push([i, -1]); });
+  const val = (q, i, e) => e < 0 ? q[i] : q[i][e], set = (q, i, e, v) => { if (e < 0) q[i] = v; else { q[i] = q[i].slice(); q[i][e] = v; } };
+  const lo = (i, e) => e === 1 ? pr[i][0] : i ? at(pr[i - 1], 1) : -Infinity, hi = (i, e) => e === 0 ? pr[i][1] : i < pr.length - 1 ? at(pr[i + 1], 0) : Infinity;
+  if (!ok(pr)) m = 0; else for (const [i, e] of ends) {
+    const edge = sg => { let d = 0; for (let s = 0.02; s <= 1.0001; s += 0.02) { const q = pr.slice(), v = +(val(pr, i, e) + sg * s).toFixed(3);
+      if (v <= lo(i, e) || v >= hi(i, e)) break; set(q, i, e, v); if (ok(q)) d = s; else break; } return d; };
+    m = Math.min(m, Math.round((edge(-1) + edge(1)) / CPS * 1000)); }
+  z._minWin = m === Infinity ? 999 : m; z._minWinV = WIN_V;
+  if (z._file) fs.writeFileSync(z._file, JSON.stringify(z));
+  return z._minWin;
+}
 function gameplay() {
   const SG = require("./sectiongen.js"); require("./stepgen.js");
   const deps = { GD, SJ: require("../lib/scenejoin.js"), PR: require("../lib/planreplay.js") }, C = require("../lib/combo.js");
@@ -112,11 +132,18 @@ function gameplay() {
     const one = sd => { const f = path.join(cdir, `${type}_${TIER}_${cols}_${sd}${ck}.json`);
       let z = !a.includes("--fresh") && fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null;
       if (!z) { const t = Date.now(); z = SG.make(type, Object.assign({ tier: TIER, seed: sd, cols, speed: 1 }, counts ? { design: { counts } } : {})); fs.writeFileSync(f, JSON.stringify(z));
-        console.log(`  ${type} ${cols} cols seed ${sd}: made in ${((Date.now() - t) / 1000).toFixed(1)} s`); } return z; };
+        console.log(`  ${type} ${cols} cols seed ${sd}: made in ${((Date.now() - t) / 1000).toFixed(1)} s`); } Object.defineProperty(z, "_file", { value: f, enumerable: false }); return z; };
     // v20 (his "0 orbs on both spider and ball"): a ball / spider piece is the best of ORB_TRIES seeds by orbs placed (the generator's own pieces, picked, not patched)
     const orbsOf = z => ((z.map || []).join("").match(/[YBEOD]/g) || []).length;
-    let z = one(sd0); if (/ball|spider/.test(type)) for (let t = 1; t < ORB_TRIES; t++) { const z2 = one(sd0 + 1000 * t); if (orbsOf(z2) > orbsOf(z)) z = z2; }
-    console.log(`  ${type}: ${orbsOf(z)} orbs`);
+    // v26 (his v25 run: "dying to some yellow orb in the ball ... the timing is hard there"): v25's first ball was the seed with the
+    // most orbs, but two of its clicks (a flip, then a yellow orb 0.18 s later) had 77-81 ms windows, the rest ~190. Now a ball /
+    // seed (cube too since v26b: a green cube hold had a 79 ms release) counts only if its tightest click or release (moved alone, the piece's own physics) keeps MIN_WIN_MS; most orbs among those
+    let z = one(sd0);
+    if (/^step/.test(type)) { const cands = [z]; for (let t = 1; t < ORB_TRIES; t++) cands.push(one(sd0 + 1000 * t));
+      for (let t = ORB_TRIES; t < 2 * ORB_TRIES && !cands.some(c => minWin(c, deps) >= MIN_WIN_MS); t++) cands.push(one(sd0 + 1000 * t));
+      const ok = cands.filter(c => minWin(c, deps) >= MIN_WIN_MS);
+      z = ok.length ? ok.reduce((b, c) => orbsOf(c) > orbsOf(b) ? c : b) : cands.reduce((b, c) => minWin(c, deps) > minWin(b, deps) ? c : b); }
+    console.log(`  ${type}: ${orbsOf(z)} orbs${z._minWin != null ? `, tightest click ${z._minWin} ms` : ""}`);
     zs.push(z); world.push(k);
   }); return { zs, world }; };
   let zs, world, Cb, ev, fixes;
@@ -340,6 +367,14 @@ function build() {
     put(2, 211, 0, 3, { 128: r2(1.0 * s), 129: r2(0.6 * s), 21: String(CH.avO(k)), 25: zz(0) }); put(2, 211, 0, 3, { 128: r2(0.82 * s), 129: r2(0.44 * s), 21: String(CH.av(k)), 25: zz(1) });
     put(2, 211, 0, 3, { 32: r2(0.24 * s), 21: String(CH.avI(k)), 25: zz(2) });
     for (const sd of [-1, 1]) for (const f of [0.18, 0.42]) put(2, 211, sd * f * 30, -9, { 128: "0.1", 129: r2(0.38 * s), 6: String(sd * 25), 21: String(CH.avO(k)), 25: zz(0) });
+    // v26 (his v25 run: "when i jump into the dream a bit early and i die, it looks weird"): the real player is hidden, so a death
+    // showed nothing, the drawn avatar just stopped. Every avatar carries a burst (group die, off from the start); GD's on-death
+    // trigger turns it on, so you see where you died in whatever world you are in (tools/deathvis.js NODEATH)
+    const burst = (id, dx, dy, p) => objs.push(o(id, X + dx * s, Y + dy * s, Object.assign({ 57: g + "." + G.die, 24: "5" }, p)));
+    burst(497, 0, 0, { 32: r2(1.6 * s), 21: String(CH.av(k)), 25: String(40 * k + 6) });
+    burst(497, 0, 0, { 32: r2(1.25 * s), 21: String(CH.avO(k)), 25: String(40 * k + 7) });
+    for (let i = 0; i < 10; i++) { const an = i * Math.PI / 5 + 0.3, r = 22 + (i % 3) * 8;
+      burst(211, Math.cos(an) * r, Math.sin(an) * r, { 32: r2((0.24 + (i % 3) * 0.06) * s), 6: String((i * 37) % 90), 21: String(i % 2 ? CH.av(k) : CH.avI(k)), 25: String(40 * k + 13) }); }
   }
   // every world's play, drawn: an object of world k (real x) stands at window u = X + BACK - x(player) + (frozen so far), so
   // it is under the avatar when the real player is on it. Blocks: a flat fill + a lit line on each open edge, the line's
@@ -475,7 +510,11 @@ function build() {
   // the locks. Everything drawn rides the camera's y; the frame and the avatars ride the player's x; world k's play scrolls at s^k
   lock(X_LOCK, G.frame, 58, 1, 630);
   for (const g of [G.frame].concat([0, 1, 2].map(G.copy), [0, 1, 2].map(G.av))) lock(X_LOCK, g, 142, 1, 1500 + 30 * (ty++ % 30));
-  for (let k = 0; k <= D; k++) { lock(X_LOCK, G.av(k), 58, 1, 660 + 60 * k); lock(X_LOCK, G.av(k), 59, Math.pow(S, k), 690 + 60 * k); }
+  // v26 (his: "if i jump in the start it desyncs"; tools/holdstart.js): the y lock follows the player's height CHANGES from when it
+  // fires; at X_LOCK a button held from the start had the player 66 up, so every avatar stayed that much low all level. It fires
+  // at the load (x -2, the player on its spawn ground before any input) and only follows from there
+  for (let k = 0; k <= D; k++) { lock(X_LOCK, G.av(k), 58, 1, 660 + 60 * k); lock(X0, G.av(k), 59, Math.pow(S, k), 690 + 60 * k); }
+  trig.push(o(1049, X0, 2400, { 51: String(G.die), 56: "0" }), o(1812, X0, 2430, { 51: String(G.die), 56: "1" }));
   for (let k = 1; k <= D; k++) lock(X_LOCK, G.copy(k), 58, 1 - Math.pow(S, k), 1200 + 30 * k);
   for (let k = 0; k <= D; k++) for (const [p, q] of frozen(k)) lock(p, G.copy(k), 58, Math.pow(S, k), Y(), (q - p) / V1);   // a frozen world rides the camera
   // v25: the slower rows: x at 1 - f s^k, y with the camera; frozen with their world
