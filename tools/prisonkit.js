@@ -10,10 +10,12 @@
 //   inmate(x, y, g, gaze)           a prisoner cube in his cell (purple jumpsuit, stripes, eyes)
 //   guardFig(x, y, G0, GS, ..)      a guard cube (navy uniform, cap, badge) with a "STOP!" sign in group GS
 // usage: node tools/prisonkit.js   (lists the pieces and their object counts)
+// Runs in node and in the sketch board page (window.PRISONKIT; tools/sketchboard.js inlines it), so 🧩 can dress a prison sketch.
+(function (OUT) {
 "use strict";
 const o = (id, x, y, p, e) => Object.assign({ id, x: +x.toFixed(2), y: +y.toFixed(2), rot: 0, flipX: false, flipY: false, props: Object.fromEntries(Object.entries(p || {}).map(([k, v]) => [k, String(v)])) }, e || {});
 const inG = (ob, g) => { const k = ob.props[57]; ob.props[57] = k ? k + "." + g : String(g); return ob; };
-const txt = t => Buffer.from(t).toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
+const txt = t => (typeof Buffer !== "undefined" ? Buffer.from(t).toString("base64") : btoa(unescape(encodeURIComponent(t)))).replace(/\+/g, "-").replace(/\//g, "_");
 const CH = { guide: 60, stripe: 61, bar: 62, wall: 63, skin: 64, rim: 65, plat: 66, cloud: 67, inmate: 68, glass: 69, guard: 70, badge: 71, live: 72, door: 73, stone: 74, side: 75, top: 76, brick: 77, mortar: 78, lamp: 79, glow: 80, iron: 81, hid: 82 };
 const RGB = { guide: [255, 130, 30], stripe: [30, 20, 15], bar: [80, 85, 98], wall: [36, 38, 48], skin: [235, 185, 145], rim: [170, 255, 190], plat: [70, 74, 88], cloud: [205, 212, 230],
   glass: [20, 24, 34], inmate: [150, 120, 185], guard: [40, 70, 150], badge: [255, 210, 60], live: [255, 70, 60], door: [58, 66, 78], stone: [96, 98, 104], side: [44, 45, 52], top: [168, 170, 176],
@@ -99,9 +101,28 @@ function prisonWall(x0, x1, top) {       // the cell block's back wall, its pill
   return out;
 }
 
-module.exports = { CH, palette, stoneDress, prisonWall, liveFence, hatch, inmate, guardFig };
-if (require.main === module) {
+// dress(level) -- a whole sketch-built level in the prison look, gameplay untouched (the sketch board's theme hook, lib/sketchfit.js
+// THEMES): palette, every plain block as concrete (stoneDress), every upright spike as a live fence (the same spike hitbox, drawn
+// as bars), the brick wall behind the play. level = {objects, endX}; returns the new object list.
+function dress(level) {
+  const objs = level.objects.map(q => Object.assign({}, q, { props: Object.assign({}, q.props) })), out = [];
+  let x0 = 1e9, x1 = -1e9, top = 0;
+  for (const q of objs) {
+    if (q.y > 2000 || q.id === 899) { out.push(q); continue; }
+    x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); top = Math.max(top, q.y);
+    if (q.id === 8 && !q.rot && !q.flipY && !q.props[57] && !+q.props[32]) out.push(...liveFence(q.x, q.y - 15, 0, 9));   // its own hidden spike keeps the hitbox
+    else out.push(q);
+  }
+  if (x0 > x1) return objs;
+  x1 = Math.max(x1, level.endX || 0);
+  const extra = stoneDress(out);
+  return palette(3).concat(out, extra, prisonWall(Math.floor((x0 - 300) / 60) * 60, x1 + 300, Math.ceil((top + 180) / 30) * 30));
+}
+const KIT = { CH, palette, stoneDress, prisonWall, liveFence, hatch, inmate, guardFig, dress };
+if (typeof module !== "undefined" && module.exports === OUT) module.exports = KIT; else OUT.PRISONKIT = KIT;
+if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
   console.log("prison kit:", Object.keys(module.exports).join(", "));
   console.log("  liveFence", liveFence(0, 0, null, 3).length, "objects; hatch", hatch(0, 150).length, "; inmate", inmate(0, 15, 1, 0).length, "; guard", guardFig(0, 15, 1, 2).length,
     "; wall over 1440 units", prisonWall(0, 1440, 600).length);
 }
+})(typeof module !== "undefined" ? module.exports : (window.GD = window.GD || {}));

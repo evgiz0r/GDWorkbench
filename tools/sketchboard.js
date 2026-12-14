@@ -10,7 +10,7 @@
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..");
 const LIBS = ["gd.js", "objects_extra.js", "objects_gd22.js", "objects.js", "dual.js", "physics.js", "look.js", "camera.js", "vfx.js", "scene.js",
-  "pixelart.js", "props.js", "sketch.js", "sketchread.js", "sketchfit.js"];
+  "pixelart.js", "props.js", "sketch.js", "sketchread.js", "../tools/prisonkit.js", "sketchfit.js"];
 function build(out) {
   let html = fs.readFileSync(path.join(ROOT, "tools", "sketchboard_page.html"), "utf8");
   const esc = s => s.replace(/<\/script/gi, "<\\/script");

@@ -112,3 +112,14 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
 
 - No song or beat lines on the board yet; no "send to Claude" button (he says the sketch's name in a thread).
 - The fitter reads ground / blocks / spike lines and objects; freehand drawing and text stay notes for whoever builds.
+
+### Themes in 🧩 (lib/sketchfit.js THEMES)
+A built sketch's look becomes a theme kit that 🧩 applies after the fit, gameplay untouched (same solids and hazards, the same
+route clears): picked by `fit(sk, {theme})`, `sk.theme`, or the theme's word in the sketch's name or notes ("prison escape").
+`prison` = tools/prisonkit.js `dress()` (palette, concrete blocks, live fences for upright spikes, the brick wall). A new theme =
+one kit with `dress(level)` + a THEMES line. Test `node tests/sketchtheme.js`.
+
+### Next: complete the scene, not only tidy it (his rule, 2026-12-14)
+"the point is not just slop placement to match exact, but to complete the whole scene coherently if needed. considering the
+paths, difficulty ect. not sloping, keeping symmetry and thematic stuff". 🧩 fills what he left undrawn: structure round the
+path at the tier's difficulty, in the sketch's own repeats / mirrors and theme.
