@@ -52,10 +52,13 @@
    "why": "41-54 s: his VERY big release at 41, energetic speed change"
   },
   {
-   "mode": "ufo",
+   "mode": "cube",
    "tier": "normal",
-   "speed": "1x",
-   "why": "54-67 s: his change at 54"
+   "speed": "2x",
+   "design": {
+    "grav": 0.6
+   },
+   "why": "54-67 s: his change at 54. Was a ufo (Evgeni 2026-12-14: \"lets remove ufo from hellgate generation for now its pretty bad\"); a 2x click-by-click cube with gravity play instead (\"we can use bit more x2, and more reverse\")"
   },
   {
    "mode": "ship",
@@ -91,5 +94,9 @@
   "seed": 3,
   "every": 4
  },
- "sectionLookWhy": "Evgeni 2026-12-07: 'lets redo hellgate 1:30 minutes, full vibrant deco' -- the ThroughHell release's new-world looks (decochunk s), a new world per 4-bar phrase by the song's loudness"
+ "sectionLookWhy": "Evgeni 2026-12-07: 'lets redo hellgate 1:30 minutes, full vibrant deco' -- the ThroughHell release's new-world looks (decochunk s), a new world per 4-bar phrase by the song's loudness",
+ "noModes": [
+  "ufo"
+ ],
+ "noModesWhy": "Evgeni 2026-12-14: no ufo in Hellgate for now (g167)"
 }
