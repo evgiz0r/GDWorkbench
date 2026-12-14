@@ -69,14 +69,12 @@ not after it:
   and save, and private details (`local/`). If something can't be pushed (a blocked permission, a
   failing check), say so in your report instead of leaving it local.
 - **Every level you name comes with its link.** The user (2026-11-24): "Can you just paste link and it will open on the
-  level we are talking about." A report, message or note that names a level gives `node tools/link.js <level> [--t <s>]
-  [--run <id>] --md` (the phone page's link: opens that level, version and moment on the phone from anywhere); the PC and
-  home-wifi links when the user is at the PC. LINKS.md: the two forms, what works where. **Showing a layout or a level for him to look at: the link opens the view he can mark in, a bit zoomed out** (Evgeni,
-  2026-11-25: "i want to mark points, whenever you show me. open in that view i can mark, and its bit zoomed out"):
-  `node tools/link.js <level> --zoom 0.5 --beats --md` (the viewer's `&z=` and `&beats=1`); a picture (levelmap) only beside it. But when he is already working in the viewer, do not send links (2026-11-25: "stop giving me the link im working
-  here"): name the level and the entry to pick in its list.
+  level we are talking about." A report, message or note that names a level gives `node tools/link.js <level> [--t <s>] --md`:
+  the workbench viewer (WORKBENCH.md) opened on that level at that second, where he can zoom, move and mark. A picture only
+  beside it. When he is already working in the viewer, do not send links (2026-11-25: "stop giving me the link im working
+  here"): name the level in its list.
 - **Viewer first, always.** The user (2026-11-24): "i want to see in the viewer first always". Every new
-  level or version goes to the viewer (in-progress list, and the phone page) first. Never install into GD,
+  level or version goes to the workbench viewer first (`wip.js put`, WORKBENCH.md). Never install into GD,
   queue an install or upload until the user has seen it there and says "install" (or "upload") for it. When
   you report a build, name what to look at in the viewer.
 - **Every build shows its steps.** The user (2026-11-24): "i want even partial steps like song/layout/path/deco
@@ -195,9 +193,8 @@ things take" below). The tools below still work one by one.
 3. Look at it: `node tools/serve.js` (on the main checkout it fast-forwards itself to origin/main every minute when clean -- push, and the user's reload shows it; the page footer names the commit) and open http://localhost:8765/viewer/ (or open
    `viewer/index.html` straight from disk in a normal browser). It replays the solver's clicks
    with a click sound, the timing window of each click, and hitboxes on request.
-   For the phone: the same viewer as the user's private Artifact (PHONE.md): pushed levels,
-   every session's work in progress live, marks from the phone. Republish it when the viewer or
-   the pushed levels change (`node tools/web.js --out <scratchpad>/web`, link in local/phone/url.txt).
+   For Evgeni (phone or PC, anywhere): the workbench viewer, ONE private page that reads every level any thread put from
+   the project files, live (WORKBENCH.md, `link:workbench`). The old phone viewer and per-level pages are retired (2026-12-14).
 4. `node tools/install.js levels/<name>.gdlvl` puts it at the top of My Levels (backs the save up first). **It installs the latest copy on origin/main, not the file on disk** (the coordinator, 2026-11-29: "install X" from Evgeni always means the latest X; his PC checkout had been behind), and prints which commit went in -- say that version in the reply; `--local` = the file as it is on disk. With the game
    closed it writes the save; **with GD running it goes through the probe mod's install inbox** (mod v0.6.1+, on a menu
    only, keeps the online ID, GD saves it; GEODE.md "Install into a running GD", `node tools/hotinstall.js status|results`);
@@ -361,8 +358,10 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **The level you are working on: `node tools/wip.js put <level.gdlvl> --session <your name>
   --note "what changed"` after every change.** It goes to `local/wip/<session>/`, and the viewer
   (`node tools/serve.js`, http://localhost:8765/viewer/) lists it under "in progress" with its
-  version; the user presses âŸ³ refresh to see the newest, before anything is pushed. **Then run
-  the ArtifactData call it prints**, so the phone page shows it too (PHONE.md). **In a cloud thread `put` also drops the row into `/mnt/project-files/viewer_live/`, which the phone viewer reads live (PHONE.md "Live levels"): no ArtifactData call needed.** **`put` never waits on a solve** (2026-11-26:
+  version; the user presses âŸ³ refresh to see the newest, before anything is pushed. **In a cloud thread `put` also writes a
+  version into `/mnt/project-files/workbench/levels/<base>/`, which the workbench viewer lists within a minute (WORKBENCH.md):
+  no republish, nothing else to run. A PC session has no project files: hand the level to a cloud thread (or the
+  coordinator) to put.** **`put` never waits on a solve** (2026-11-26:
   a put solved an autobeat level inline for 26 min): it writes at once with the route at hand -- `--plan`, the saved route,
   the build's planned presses (`<level>.planned.json`, `{auto: true}` for an auto level: tools/planned.js `writeAuto`), or
   none (a ghost) -- and runs the solve after as its own background heavy job (`wip.js solve`, log in
@@ -389,6 +388,13 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   user sends opens that level at that moment.
 
 ## Files
+
+- **WORKBENCH.md -- THE viewer, one private page for every level** (Evgeni 2026-12-14: the old drawn / layout viewers were
+  "unworkable"; "should be easy to zoom move see mark. should be easily updated from anywhere i look and any thread working"):
+  `tools/workbench_page.html` + `lib/scene.js` (prepare / draw / follow / overview, node and browser), built and published by
+  `tools/workbench.js`; levels and songs live in `/mnt/project-files/workbench/`, `wip.js put` adds versions, his marks in db
+  `marks`; `node tools/link.js <level> --t <s> --md` = the link. Old pages it replaces (phone viewer, Snow Games editor,
+  layout lab, layout -> video, per-level layout pages) were deleted 2026-12-14; their docs below are history.
 
 - **LAYOUTPLAYER.md -- THE layout player, the one UI for showing / playing / marking / editing a layout** (Evgeni 2026-12-03):
   `lib/layoutplayer.js` (`mount(el, {hooks})`, node `core`: runThrough plays past unsolved spots, grid edits),
@@ -493,8 +499,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **Offline snapshot** (PHONE.md "Offline snapshot"): `node tools/snapshot.js [--no-songs]` -> one HTML file with the PC
   viewer, every level, the user's runs, GD's art and the songs, which opens from disk with no network (local only, sent to
   the user by file card); `node tests/snapshot_offline.js` checks it from disk with no network at phone size.
-- **The phone page** (PHONE.md: what is on it, what a session does after `wip.js put`, phone
-  marks, how it was tested, what is open): `tools/web.js` builds it from the viewer. Its "deco" page: `tools/deco_page.js` (the deco options' frames, GD art: this private page only).
+- **The phone page -- RETIRED 2026-12-14, replaced by WORKBENCH.md** (PHONE.md is history): `tools/web.js` built it from the viewer. Its "deco" page: `tools/deco_page.js` (the deco options' frames, GD art: this private page only).
 - **The missing-physics lab** (PHYSICS.md "The mismatch queue"): `tools/lab77.js` -> GDLM 77, 19 stations, one open physics question each, built for the probe mod (`--route` = its probe route with no presses in the hands-off stations, `levels/gdlm_77_missing_physics_lab.probe.json`; `--check` = the sim's numbers per station). Play it when we get to those rows.
 - `tools/probe_frames.js` -- a probe log frame by frame against the sim (`steps`), and every cube jump fresh / held vs the game (`jumps`); PHYSICS.md "Landing jump and slopes from the probe logs".
 - `tools/` -- node CLIs: `make`, `check`, `roundtrip`, `index_levels`, `serve`, `beats` (beat grid
@@ -1166,7 +1171,8 @@ The viewer draws moving objects where they start.
 - **WORKBOOKS.md: every bug and quirk of pages in the claude.ai app** (Evgeni, 2026-11-27: "whatever knowledge of bugs we
   gain working with workbooks we want to know always on all sessions everywhere"). Read it before building or changing any
   workbook page; a new bug goes in as a row there in the same commit as its fix (e.g. db data comes back frozen: copy it).
-- **Every layout on a page goes through THE layout player** (Evgeni 2026-12-03: "we have layouts everywhere and we invent some
+- **Every level or layout he looks at goes through THE workbench viewer** (WORKBENCH.md, 2026-12-14): never a new page per
+  level, never a new canvas or marks UI; add what is missing to the workbench. (Before it, 2026-12-03, the rule was THE layout player: "we have layouts everywhere and we invent some
   new ui all the time ... each thread invents on its own"): `lib/layoutplayer.js` (`LayoutPlayer.mount` with hooks) or the
   ready page `node tools/layoutpage.js <level.gdlvl | layouts.json>`. It builds on request, never autoplays, plays through
   unsolved spots, and is a plain editor: the path, one tool row (move, 📍 mark, paint block / spike / orb / pad / 🧊 slide block (block + D block: the wave slides it) by dragging, 🧽 erase, right drag moves the view), ↶ undo, 🎮 try it. Never a new canvas,

@@ -1,5 +1,8 @@
 # The level-in-progress page: one page per level being built
 
+> **RETIRED 2026-12-14.** The pages this doc describes were deleted at Evgeni's ask ("unworkable"). Every level is now seen, played and marked in the workbench viewer: WORKBENCH.md. Kept as history.
+
+
 Evgeni, 2026-11-28: "honestly in the process i dont play enough. or view. thats an issue as things are building in the
 background that i could theoryically view but they are not embedded enough in the process: 'your layout is ready to view',
 or 'here is a view per section' while they are progressing. I think would be cool to have a 'level in progress' page. where

@@ -1,0 +1,57 @@
+# The workbench viewer
+
+One private page (`link:workbench`, `node tools/privlinks.js workbench`) where Evgeni sees, plays and marks every level any
+thread makes. It replaced, on 2026-12-14, the phone viewer, the Snow Games editor, the layout lab, layout -> video and the
+per-level layout pages (his words: "unworkable", "the tower i just cant scroll"; the ask: "should be easy to zoom move see
+mark. should be easily updated from anywhere i look and any thread working").
+
+## Why it is fast to iterate
+
+The old phone viewer baked every level (~105 MB of levels*.js) into the page, so every change meant a 5-minute republish in
+batches, and each level had its own page. The workbench page bakes in NO level: it reads them from the project files through
+the artifact `files` capability. A level reaches it without any republish:
+
+- `node tools/wip.js put <level.gdlvl> --session <s> --note "..."` (every level thread does this already) writes one
+  version: `/mnt/project-files/workbench/levels/<base>/<YYYYMMDDTHHMMSS>__<session>.json.gz`, a gzipped JSON row
+  `{name, session, level, song: {id, offset}, note, version, made, solution: {events}}` (tools/workbench.js `putRow`).
+  Or directly: `node tools/workbench.js put <level> --session <s> [--route r.json]`.
+- The page rescans the list every 45 s and shows a green dot on a level with a version he hasn't opened. The level he has
+  open is never swapped under him: a newer version is flagged in the version menu.
+- Only a change to the page's own code needs a republish: `node tools/workbench.js build --out <dir>` (~0.5 MB:
+  tools/workbench_page.html with lib/scene.js, look, vfx, physics, camera, objects inlined), then publish_files to the same
+  artifact. Before republishing, check his marks' `at` (db `marks`) and hold it while he is active (PREFERENCES.md).
+
+A PC session has no `/mnt/project-files`, so its put writes no workbench version (DIR is empty there): a cloud thread puts it.
+
+## Songs
+
+`/mnt/project-files/workbench/songs/<id>.mp3`, copied from the PC (GD's `AppData/Local/GeometryDash/<id>.mp3`, or the PC
+checkout's `local/songs/`) with the device tools, then `node tools/workbench.js song <id> <file>`. Never in git. A level whose
+song is missing plays silent and says "song N not in the workbench yet". 2026-12-14: the 10 songs of the listed levels.
+
+## Using it
+
+- Left list: levels newest first, search box. `#<base>` / `#<base>--t40` links open a level at a second (`tools/link.js`).
+- Drag pans, pinch or Ctrl+wheel zooms, a plain wheel moves ALONG the route (on a tower the view climbs with the floors),
+  Shift+wheel moves up / down, double-click plays from there. Keys: space play, F follow, M mark, 0 whole level, 1 game zoom,
+  L layout only, +/- zoom, arrows.
+- The timeline (beat lines from viewer/song_grids.js, marks, the ghost past a death) and the overview strip below it (the
+  whole level, x and y scaled apart so a tower's floors stack) both seek / move the view on click or drag.
+- 📍 mark, tap the spot, type: it saves as he types (db collection `marks`, one doc per mark:
+  `{level: <base>, ver: <version file>, t, x, y, text, at}`); done / 🗑 on each. Threads read them with db_list on the artifact.
+- The view and moment are kept per level on his device; the page never reloads itself.
+- No route yet (or the route dies): the camera runs on as a ghost along the level, the death marked.
+
+## Code
+
+- `lib/scene.js` (node + browser): `prepare(levelStr, events)` (the run, the look timeline, vfx, an x index), `draw(ctx, L,
+  view, k, opt)` (GD layer order; layout-only past 260 blocks wide), `follow` (the game-like camera), `overview`, `tickNear`.
+- `tools/workbench_page.html` (the page), `tools/workbench.js` (build / put / migrate / song / ls).
+- Testing headless: open the built index.html in Playwright with a fake `claude.use` that serves `files` from
+  /mnt/project-files and an in-memory `db` (how it was checked 2026-12-14: tower, rainbow road, rgb dream, phone 390x780).
+
+## Open
+
+- PC sessions can't put directly (no project files on the PC).
+- No GD art (RobTop's sprites stay off pages others may see; this page draws the game look itself).
+- Marks are read by threads with db_list; no "send to Claude" button yet.

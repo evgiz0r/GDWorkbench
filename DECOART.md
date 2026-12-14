@@ -1107,6 +1107,12 @@ buildings"; "maybe empty a bit more in some than others, we could increase the 3
 - **Detail inside shapes, not more shapes**: leaf clumps in canopies, a shaded bough under pine tiers, foothills in ridges, roof tanks,
   doors. Budget stays per scene (forest ~2350 over 60 blocks, biggest group < 1000).
 
+### Detail round (2026-12-14, Evgeni: "crude details ... reusing plain circles too much ... cant have just 1 big circle ... missing some 3d on the flat buildings")
+- Rule in code: bgart `el()` runs `texture()`: any body piece over BIG_SHARE (0.3) of its element's area gets DETAIL (5) marks per 10k units inside it (crack / band / plank / rivet / speck / leaf / puff by kind, lit left, dark right). `bgjudge.js --blobs` flags any kind that misses it (BLOB); tests fail on one.
+- Shapes: `oval()` (stretched, turned disks) for tree clumps; poplar tufts; palm = a solid curved trunk + fronds of leaflets on a bending rib; cactus ribs, spines, flowers; barrel / prickly pear pads.
+- 3D: `box3d()` (side + top faces) on city buildings and factory halls; halls get panel lines, mullions, a roll-up door. Crystals get side shards and pebbles.
+- Render: /mnt/project-files/deco/bgart/sheet_v7_detail.jpg. Not run in GD yet.
+
 ## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
 
 GEN.smoothswing (tools/smoothfly.js, knowledge/section_types.md "Smooth swing") builds its walls from 45-degree AND 2:1 slopes
@@ -1158,6 +1164,11 @@ rendered as a background only, gameplay stays as is), **cave** (glowing crystals
 rocks, waterfalls, clouds below), **factory** (pipes, gears, smokestacks, warm windows). Every rule above still holds: GD-doable
 only, culling sizes, no group pulses, deco weaker than hazards, opaque sky, ragged under rows. Check in the lab render, then a
 laptop GD run on his "go"; the SM copy can show 3 of them by its swaps.
+Also offered (not picked yet): direction B, "the level is the art" (glowing block outlines, big geometric back shapes, colour
+sweeps at drops, one hue per section, dark sky lit by the structures), or a hybrid: calm places turning neon at drops. More scene
+ideas: night lake with fireflies, jungle ruins, autumn orchard, harbour with a lighthouse, storm, space planet horizon, candy world,
+inside a machine, volcano at night, Japanese garden, aurora tundra. Craft ideas: blocks dressed per scene (moss, snow caps, lit
+windows, embers), walk-in transitions instead of crossfades, silhouette test by blurring frames.
 
 **DONE in the cloud 2026-12-14 (not yet run in GD):**
 - *Light (1):* `scene()` sets one light side per scene (`S.light` "left" / "right", else from the orb's `at`); every element is drawn
