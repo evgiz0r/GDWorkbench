@@ -96,6 +96,11 @@ function hazardPal(P, s, ct) {
   const mode = ct && ct.hazards; if (!mode) return P;
   const hue = ct.hazardHue != null ? +ct.hazardHue : ((s && s.hue != null ? +s.hue : 0) + 180) % 360;
   if (mode === "hue") return { line: [255, 255, 255], inner: hsv(hue, 0.85, 1), deep: hsv(hue, 1, 0.55), shadow: hsv(hue, 1, 0.18), glow: hsv(hue, 0.9, 1), core: hsv(hue, 0.25, 1), detail: [255, 255, 255] };
+  // "ember" (Evgeni 2026-12-14 on Hellgate: "the spikes/saws are very ugly compared to the rest"): still black bodies with a
+  // white-hot rim (his pick C), but the inside burns -- a dark-red heart and an ember-gold glow and core in the theme's own heat,
+  // not the opposite hue (a cyan halo in a red world read as foreign)
+  if (mode === "ember") { const eh = ct.hazardHue != null ? +ct.hazardHue : 38;
+    return { line: [255, 244, 225], inner: [70, 10, 6], deep: [10, 2, 2], shadow: [0, 0, 0], glow: hsv(eh, 0.8, 1), core: hsv(eh, 0.45, 1), detail: [255, 236, 200] }; }
   return { line: [255, 250, 240], inner: [12, 6, 10], deep: [4, 2, 4], shadow: [0, 0, 0], glow: hsv(hue, 0.85, 1), core: [255, 255, 255], detail: [255, 255, 255] };
 }
 function pass(level, events, opts, spec) {
@@ -405,7 +410,7 @@ function passAt(level, events, opts, spec, lod) {
   // draws spikes, saws and plain blocks in Obj (1004), one colour for the whole level; with "objColour": "auto" and more than
   // one palette, a colour trigger on 1004 at each section change turns it to that palette's edge colour
   if (spec && spec.objColour === "auto" && pals.size > 1) { const SK = require("./scenekit.js"); let last = "";
-    o.secs.forEach((s, i) => { const P0 = typeof s.pal === "string" ? B.PAL[s.pal] : s.pal, P = P0 && hazardPal(P0, s, contrastOf(spec)), rgb = P && ((contrastOf(spec) || {}).hazards === "black" ? P.inner : P.line || P.glow); if (!rgb || rgb.join() === last) return; last = rgb.join();
+    o.secs.forEach((s, i) => { const P0 = typeof s.pal === "string" ? B.PAL[s.pal] : s.pal, P = P0 && hazardPal(P0, s, contrastOf(spec)), rgb = P && ((contrastOf(spec) || {}).hazards === "black" ? P.inner : (contrastOf(spec) || {}).hazards === "ember" ? P.deep : P.line || P.glow); if (!rgb || rgb.join() === last) return; last = rgb.join();
       out.push(SK.colour(Math.max(15, s.from * 30 - 45), 1004, rgb, i ? 0.4 : 0)); });
     notes.push("Obj colour: one per section palette (colour triggers on 1004)"); }
   if (nh) notes.push(`hazards: ${nh} dressed (${[...new Set(o.secs.map(s => [s.spikes, s.saws].filter(Boolean).join("/")))].join(", ")})`);

@@ -105,5 +105,11 @@
   ],
   "every": 2
  },
- "bgartWhy": "Evgeni 2026-12-14: \"no default background\" -- the background art kit's painted hell (blood sun, volcano, burnt city, dead trees, lava) behind the whole level, a new arrangement every 2 sections"
+ "bgartWhy": "Evgeni 2026-12-14: \"no default background\" -- the background art kit's painted hell (blood sun, volcano, burnt city, dead trees, lava) behind the whole level, a new arrangement every 2 sections",
+ "contrast": {
+  "hazards": "ember",
+  "board": "bands",
+  "pace": true
+ },
+ "contrastWhy": "Evgeni 2026-12-14: \"the spikes/saws are very ugly compared to the rest\" -- black hazards with a white-hot rim kept, an ember heart and gold glow instead of the cyan opposite-hue halo"
 }
