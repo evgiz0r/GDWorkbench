@@ -37,3 +37,13 @@ console.log("all ok");
   assert.ok(r.clear && r.changes.some(c => /ship holds and lets go flown/.test(c.text)), "a ship trail is flown as a ship");
   console.log("ship ok");
 }
+// his prison maze (sketch v190): 5 columns of boxes with red door gaps 2/3/4/3/2; read() marks the doors he did not pass "locked"
+{
+  const sk = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "../knowledge/sketches/prison_escape_v190_opening.json"), "utf8"));
+  const S = I.shapes(sk, I.frame({ x0: 135, y0: 297, k: 3 }), {}), cols = I.columns(S.boxes, S.reds).filter(c => c.doors.length);
+  assert.deepStrictEqual(cols.map(c => c.doors.length), [2, 3, 4, 3, 2], "maze columns 2/3/4/3/2");
+  const items = I.read(sk).sketch.items;
+  const locked = items.filter(it => it.door === "locked").length, open = items.filter(it => it.door === "open").length;
+  assert.ok(locked > 0 && locked + open === 14, "every maze door marked (locked " + locked + ", open " + open + ")");
+  console.log("columns ok");
+}
