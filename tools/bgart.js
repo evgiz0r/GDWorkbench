@@ -300,7 +300,7 @@ const E = {
   fish(x, y, s, R) { return [disk(x, y, s * 0.42, 0, { ry: s * 0.17 }), disk(x - s * 0.06, y + s * 0.06, s * 0.24, 0.08, { ry: s * 0.06 }),
     rt(x + s * 0.36, y, s * 0.22, s * 0.16, "tl", -0.05), rt(x + s * 0.36, y - s * 0.16, s * 0.22, s * 0.16, "bl", -0.08), disk(x - s * 0.26, y + s * 0.03, Math.max(2, s * 0.04), 0, { ch: "lit" })]; },
   // a sunken ship: a tilted broken hull, a snapped mast, ribs showing (underwater's focal piece)
-  wreck(x, y, s, R) { const h = { hue: -95 }, out = [poly([[x - s * 0.7, y + s * 0.05], [x + s * 0.55, y], [x + s * 0.75, y + s * 0.32], [x - s * 0.5, y + s * 0.42]], 0, h),
+  wreck(x, y, s, R) { const h = { hue: -165, sat: -0.35 }, out = [poly([[x - s * 0.7, y + s * 0.05], [x + s * 0.55, y], [x + s * 0.75, y + s * 0.32], [x - s * 0.5, y + s * 0.42]], 0, h),
     poly([[x + s * 0.05, y + s * 0.02], [x + s * 0.55, y], [x + s * 0.75, y + s * 0.32], [x + s * 0.15, y + s * 0.37]], -0.12, h)];
     for (let k = 0; k < 4; k++) out.push(rect(x - s * 0.55 + k * s * 0.13, y + s * 0.5, Math.max(3, s * 0.025), s * 0.18, -0.06, Object.assign({ rot: 12 }, h)));
     out.push(rect(x - s * 0.1, y + s * 0.7, Math.max(4, s * 0.04), s * 0.65, -0.02, Object.assign({ rot: 18 }, h)), rect(x + s * 0.02, y + s * 0.82, s * 0.3, Math.max(3, s * 0.025), -0.04, Object.assign({ rot: 18 }, h)));
