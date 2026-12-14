@@ -271,3 +271,15 @@ and the ship hit the inner ring before it could climb); the hand looks 0.15 s ah
 each on the same side as the axis saw it pairs with (a ship cannot cross a 3-block lane in 30 degrees). Frames:
 /mnt/project-files/loop/shipring_v1_frames.png. `--mode ufo` does not clear yet: a flap climbs ~1.5 blocks, too much for a
 3-block lane with sideways gravity near the diagonals (a wider ring or a mini UFO next).
+
+### Corner hops for the cube (experiment 3, 2026-12-15)
+
+Evgeni on the cube laps: "the jumps over saws look weird there is no jump animation ... you are jumping like an actual jumpy
+object on earth would look from far". GD's 2900 SETS vy at a turn (knowledge/labs/turn_vy_gd.md), so a tap jump cannot carry
+over a corner; instead the TURN itself is the jump: `node tools/outlooplab.js --hop 2` gives every turn 583 = +-2 outward
+(vy 10.8, about a cube jump's 11.18), so the cube runs off the 2:1 slope's low end and arcs over the corner onto the next
+face, with no press. That arc clears a saw in each notch on its own (`n@0.5`), and the taps stay on the faces, never across a
+turn. Built: `--hop 2 --plan '[["n@0.5"],["n@0.5",0],["n@0.5","s-3@0.5",1.5]]' --name "GDLM hoploop lab" --out
+levels/lab/gdlm_hoploop_lab.gdlvl` -> sim clears 3 laps, 16 taps (lap 1 none: only the corner hops), lowest y 161. The off-line
+measure skips a hop's arc (turn to landing). Kick 2.5 also clears; 1 is a small lift. Not in GD yet: GD fires a turn 1-3 ticks
+early, which with a fixed kick only moves the arc a little (the vy is set, not added).
