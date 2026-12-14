@@ -195,7 +195,7 @@ async function loadSong(row) {
 function resize() { const r = cv.getBoundingClientRect(), d = DPR(); W = cv.width = Math.max(1, r.width * d); H = cv.height = Math.max(1, r.height * d);
   for (const c of [tl, ov]) { const q = c.getBoundingClientRect(); c.width = q.width * d; c.height = q.height * d; } if (st.L) { st.L.ovMap = null; drawOverview(); } dirty = true; }
 addEventListener("resize", resize);
-function gameZoom() { st.view.scale = Math.min(H / (30 * 10.67), W / (30 * 19)); if (st.L) { const f = S.follow(st.L, st.k, W, H, st.view.scale); st.view.cx = f.cx; st.view.cy = f.cy; } dirty = true; }
+function gameZoom() { st.view.scale = Math.min(H / (30 * 10.67), W / (30 * 19)); if (st.L) { if (S.gameView) { const g = S.gameView(st.L, st.k, W, H); st.view.scale = g.scale; st.view.cx = g.cx; st.view.cy = g.cy; } else { const f = S.follow(st.L, st.k, W, H, st.view.scale); st.view.cx = f.cx; st.view.cy = f.cy; } } dirty = true; }
 function fitAll() { const b = st.L.box; st.view.scale = Math.min(W / (b.x1 - b.x0), H / (b.y1 - b.y0)) * 0.95; st.view.cx = (b.x0 + b.x1) / 2;
   st.view.cy = Math.max((b.y0 + b.y1) / 2, b.y0 + H * 0.4 / st.view.scale);   /* a long flat level sits low: little ground in view */ setFollow(false); dirty = true; }
 function setFollow(on) { st.follow = on; $("bFollow").classList.toggle("on", on); if (on && st.L) { const f = S.follow(st.L, st.k, W, H, st.view.scale); st.view.cx = f.cx; st.view.cy = f.cy; } dirty = true; }

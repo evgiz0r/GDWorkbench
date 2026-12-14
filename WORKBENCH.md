@@ -66,3 +66,10 @@ can't be one route: the viewer shows a fixed pick.
 - PC sessions can't put directly (no project files on the PC).
 - No GD art (RobTop's sprites stay off pages others may see; this page draws the game look itself).
 - Marks are read by threads with db_list; no "send to Claude" button yet.
+
+## Look before you put (Evgeni 2026-12-14)
+
+"maybe take like 1-2 screenshots before posting a level in the viewer especially in more complex parts its all bugged and
+could be found by you": before a `wip.js put`, render the level as this viewer draws it at its hardest moments
+(`node tools/wbshot.js <level> <planned.json> <out> t1,t2`) and fix what is wrong first. The first use found the viewer's
+game zoom ignored the level's own zoom (1913) and camera offset (1916): lib/scene.js `gameView` now gives GD's view.

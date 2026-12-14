@@ -73,6 +73,7 @@ not after it:
   the workbench viewer (WORKBENCH.md) opened on that level at that second, where he can zoom, move and mark. A picture only
   beside it. When he is already working in the viewer, do not send links (2026-11-25: "stop giving me the link im working
   here"): name the level in its list.
+- **Look before you put** (Evgeni 2026-12-14: "take like 1-2 screenshots before posting a level in the viewer especially in more complex parts"): render the level as the workbench viewer draws it at its hardest moments (`node tools/wbshot.js <level> <planned.json> <out> t1,t2`) and fix what is wrong before `wip.js put` (WORKBENCH.md "Look before you put").
 - **Viewer first, always.** The user (2026-11-24): "i want to see in the viewer first always". Every new
   level or version goes to the workbench viewer first (`wip.js put`, WORKBENCH.md). Never install into GD,
   queue an install or upload until the user has seen it there and says "install" (or "upload") for it. When
