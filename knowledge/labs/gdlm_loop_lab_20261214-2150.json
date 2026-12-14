@@ -1,0 +1,32 @@
+{
+ "lab": "gdlm_loop_lab",
+ "level": "GDLM loop lab",
+ "run": "20261214-2150",
+ "attempts": [
+  {
+   "file": "1797285023911_GDLM_loop_lab_0.jsonl",
+   "level": "GDLM loop lab",
+   "wall": "2026-12-14T21:50:23.911Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 1063,
+   "presses": 6,
+   "result": "death",
+   "death": {
+    "tick": 1063,
+    "x": 738.8,
+    "y": 645,
+    "obj": 8
+   }
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_loop_lab.probe.json",
+  "rc": 1,
+  "lines": [
+   "GDLM loop lab: 1797285023911_GDLM_loop_lab_0.jsonl, 1063 ticks, death",
+   "no stations in the probe file nor a spec with a lab list"
+  ]
+ }
+}

@@ -1,13 +1,13 @@
-// node tools/looplab.js [--check] [--laps 3] [--r 8] [--zoom 0.4] [--out f.gdlvl]   -> levels/lab/gdlm_loop_lab.gdlvl (+ .planned.json)
+// node tools/looplab.js [--check] [--laps 3] [--r 10] [--shape 3,2,1] [--corner gap|slope] [--zoom 0.4] [--plan json] [--out f.gdlvl]
+//   -> levels/lab/gdlm_loop_lab.gdlvl (+ .planned.json + .probe.json)
 // GDLM loop lab: gameplay that goes round a ROUND loop on ONE static screen (Evgeni 2026-12-14, his sketch "sketch Dec 14" on the
 // sketch board; "so that the whole thing is visible on the screen and it plays natively"; then "loop like a total flat circle i
 // am going on, not square, not 4 directions"; on v1: "looks like a hack ... zoomed out even more ... gameplay across the whole
 // thing ... the cube to look also normal and not shaky ... as if i screen shot any point it will look ok"). LOOP.md.
 // How it works, all GD-native, nothing patched:
-//   - the circle is a 16-sided ring of slopes (flat, 2:1, 45, 1:2 ... round the 4 quarters; R 8: flat 2, one 2:1, three 45s,
-//     radius 7.8-8.3 everywhere), ridden on its INSIDE like a loop-the-loop: floor right, right wall up, roof left, left wall down;
-//   - GD only points gravity 4 ways, so the gravity turns (rotate gameplay 2900) stand on the 4 diagonals, in the middle of the
-//     45-degree runs; each turn sets the cube's new speed toward its new floor (169 edit velocity, 583 = +-1: the run carries on
+//   - the circle is a ring of slopes (flat, 2:1, 45, 1:2 ... round the 4 quarters; R 10: flat 3, two 2:1, one 45 left as a gap), ridden on its INSIDE like a loop-the-loop: floor right, right wall up, roof left, left wall down;
+//   - GD only points gravity 4 ways, so the gravity turns (rotate gameplay 2900) stand on the 4 diagonals, over the 45 gaps (the cube
+//     in the air); each turn sets the cube's new speed toward its new floor (169 edit velocity, 583 = +-1: the run carries on
 //     into the next slope, no hop) and each lap's four turns live in channels of their own (GD walks only the active channel);
 //   - the hitbox slopes are hidden (alpha 0); what you see is a drawn ring that follows the hitbox exactly (bars on the
 //     polygon's own radius, smoothed), so the cube always stands on the line you see;
@@ -17,7 +17,8 @@
 //     lower-right quarter switches off and the cube runs out right;
 //   - one static camera (1914) on the circle's centre, zoom 0.4: the whole loop small in the middle of the screen; GD's ground
 //     painted as the sky (we never play on it).
-// Open (LOOP.md): GD unchecked (probe run); the sim's "a turn ends the slope contact" (GDLM_TURNEDGE) is a guess.
+// v3 (GD run 1 died where GD slope-launched the cube at a turn): each 45 corner cell is a gap, so every turn finds the cube in
+// the air and GD's rule at a turn on a slope cannot matter (--check fails on a turn with the cube on a surface). LOOP.md "v3".
 // Taps: planned by design, then checked: the middle of each spike's window in the sim, one at a time in order.
 // --check: the sim only (laps, taps, roundness, view), no file.
 "use strict";
@@ -26,7 +27,7 @@ const fs = require("fs"), path = require("path");
 const { GD, writeGdlvl } = require("./io.js");
 const K = require("./scenekit.js");
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
-const LAPS = +arg("--laps", 3), R = +arg("--r", 8), ZOOM = +arg("--zoom", 0.4), CHECK = a.includes("--check");
+const LAPS = +arg("--laps", 3), R = +arg("--r", 10), ZOOM = +arg("--zoom", 0.4), CHECK = a.includes("--check");
 const B = 30, TPS = 240, CX = 24, CY = 14;
 const G = { HID: 10, BL: 11, BR: 12, DBL: 13, DBR: 14, LAP: 20, AIM: 30, TXT: 40, MACH: 50 };
 const o = (id, x, y, p = {}, ex = {}) => ({ id, x, y, rot: ex.rot || 0, flipX: !!ex.flipX, flipY: !!ex.flipY, props: Object.assign({}, p) });
@@ -34,8 +35,8 @@ const grp = (q, ...g) => { q.props[57] = [q.props[57], ...g].filter(Boolean).joi
 const quad = (x, y) => (y < 0 ? (x < 0 ? "BL" : "BR") : (x < 0 ? "TL" : "TR"));
 
 // one quarter of the inner outline (bottom-right, relative to the centre): a flat of FL, M 2:1 slopes, N 45s, M 1:2 slopes
-const SHAPE = arg("--shape") ? arg("--shape").split(",").map(Number) : { 8: [3, 1, 2], 9: [1, 2, 2], 10: [2, 2, 2] }[R];
-if (!SHAPE) throw new Error("--r 8, 9 or 10 (or --shape flat,m,n)");
+const SHAPE = arg("--shape") ? arg("--shape").split(",").map(Number) : { 8: [4, 1, 1], 10: [3, 2, 1] }[R];
+if (!SHAPE) throw new Error("--r 8 or 10 (or --shape flat,m,n)");
 const [FL, M, N] = SHAPE;
 const QUARTER = [[0, -R], [FL, -R], [FL + 2 * M, -R + M], [FL + 2 * M + N, -R + M + N], [R, -FL], [R, 0]];
 const POLY = [...QUARTER, ...QUARTER.slice().reverse().map(([x, y]) => [x, -y]).slice(1),
@@ -51,7 +52,8 @@ function rayR(t) { const dx = Math.cos(t), dy = Math.sin(t); let best = Infinity
 // solid corner bottom-right; flips, then a quarter turn for the steep ones)
 const PIECES = [];
 for (let k = 0; k < M; k++) PIECES.push([1339, FL + 2 * k, -R + k, 2, 1, 0]);
-for (let k = 0; k < N; k++) PIECES.push([1338, FL + 2 * M + k, -R + M + k, 1, 1, 0]);
+const CORNER_GAP = arg("--corner", "gap") === "gap";
+for (let k = 0; k < N && !CORNER_GAP; k++) PIECES.push([1338, FL + 2 * M + k, -R + M + k, 1, 1, 0]);
 for (let k = 0; k < M; k++) PIECES.push([1339, R - 1 - k, -FL - 2 * (k + 1), 1, 2, 1]);
 const CORNER = { BR: [{}, { flipY: true }], BL: [{ flipX: true }, {}], TL: [{ flipX: true, flipY: true }, { flipX: true }], TR: [{ flipY: true }, { flipX: true, flipY: true }] };
 
@@ -71,8 +73,8 @@ const item = (f, u) => typeof u === "number" ? spikeAt(f, u) : orbAt(f, +u.slice
 // each lap's spikes, the same on every face: u along the travel from the face's middle (flat |u| <= FL, 2:1 slope up to FL + 2M)
 // lap 1 a spike, lap 2 a double, lap 3 a jump into a yellow orb over a triple, the same on every face; "oU@H" = an orb. Keep
 // spikes off the ~2.5 blocks after a turn (the turn sets the speed: a jump there is cut short) and off the stretch before it
-const PLAN = JSON.parse(arg("--plan", '[[0],[-0.5,0.5],["o-1@1.6",0,1,2]]'));
-const TOG_U = FL + 2 * M + 0.4;   // where lap L's spikes go and lap L+1's come: on the left wall's 45, past its last spike
+const PLAN = JSON.parse(arg("--plan", '[[0],[-0.5,0.5],["o-1@1.6",0,1]]'));
+const TOG_U = FL + 2 * M + Math.floor(N / 2) - 0.6;   // where lap L's spikes go and lap L+1's come: on the left wall just before its turn (in that lap's channel), past its last spike
 
 function build() {
   const objs = [];
@@ -210,12 +212,22 @@ path0.forEach((s, i) => {
   n++; if (gap > 0.25) { wob++; if (process.env.LOOPDBG) console.log(`    off line t ${(i / TPS).toFixed(3)} hd ${s.hd} angle ${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0)} gap ${gap.toFixed(2)} vy ${s.vy.toFixed(2)} ${s.act || ''}`); } worst = Math.max(worst, gap);
 });
 console.log(`  view ${vw.toFixed(0)} x ${vh.toFixed(0)} units at zoom ${ZOOM} (the ring ${(2 * (R + 1.2) * B / vh * 100).toFixed(0)}% of its height); route ticks off screen in the loop: ${off}; off the line (no tap near): ${(wob / TPS).toFixed(2)} s over 0.25 block, worst ${worst.toFixed(2)}`);
-const ok = !r.dead && laps === LAPS && off === 0 && worst < 0.5;
+// GD run 1 (LOOP.md): GD threw the cube off a 45 at a turn the sim rode through. So no turn may find the cube on a slope: the
+// tick before each turn it must be in the air (v3: the 45 cells at the corners are a gap the player hops); then GD's rule at a
+// turn on a slope (launch or not, GDLM_TURNEDGE) cannot matter
+const onTurn = []; path0.forEach((s, i) => { if (s.act === "turn" && i > 0) { const p = path0[i - 1]; if (p.onSlope || p.slopeEdge || p.grounded) onTurn.push((i / TPS).toFixed(2)); } });
+let allOff = 0; path0.forEach(s => { if (!s.hd) return; const [x, y] = GD.worldXY(s), dx = x - cx, dy = y - cy; allOff = Math.max(allOff, rayR(Math.atan2(dy, dx)) - 0.5 - Math.hypot(dx, dy) / B); });
+console.log(`  turns with the cube on a surface the tick before: ${onTurn.length ? onTurn.join(", ") + " s" : "none"}; farthest off the line incl. hops: ${allOff.toFixed(2)} block`);
+const ok = !r.dead && laps === LAPS && off === 0 && worst < 0.5 && !onTurn.length;
 console.log(ok ? `LOOP LAB OK (${laps} laps round)` : "!! LOOP LAB NOT OK");
 if (!CHECK) {
   const out = arg("--out", path.join(__dirname, "..", "levels", "lab", "gdlm_loop_lab.gdlvl")); fs.mkdirSync(path.dirname(out), { recursive: true });
   writeGdlvl(out, GD.newRecord("GDLM loop lab", "Loop lab: round and round a loop on one screen. Made by evgiz0r"), LV);
   fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: P.taps, planned: P.taps.map(t => ({ t: +(t / TPS).toFixed(4), what: "tap" })) }));
-  console.log("wrote", path.relative(process.cwd(), out), "+ .planned.json");
+  // the probe mod's run file (GEODE.md "Playback"): each tap a press and a release a tick later, shots every 2 s
+  const shots = []; for (let t = 1; t * TPS < path0.length; t += 2) shots.push(t * TPS);
+  fs.writeFileSync(out.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: "GDLM loop lab", from: "tools/looplab.js planned taps",
+    events: P.taps.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }]), watch: { groups: [], every: 4, shots } }, null, 1));
+  console.log("wrote", path.relative(process.cwd(), out), "+ .planned.json + .probe.json");
 }
 process.exitCode = ok ? 0 : 1;

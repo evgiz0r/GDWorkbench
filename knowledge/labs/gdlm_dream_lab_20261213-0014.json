@@ -1,0 +1,62 @@
+{
+ "lab": "gdlm_dream_lab",
+ "level": "GDLM dream lab",
+ "run": "20261213-0014",
+ "attempts": [
+  {
+   "file": "1797120862718_GDLM_dream_lab_21.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T00:14:22.718Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 7234,
+   "presses": 34,
+   "result": "death",
+   "death": {
+    "tick": 7234,
+    "x": 9389,
+    "y": 38.5,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1797120895342_GDLM_dream_lab_22.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T00:14:55.342Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 36,
+   "presses": 0,
+   "result": "quit",
+   "death": null
+  },
+  {
+   "file": "1797121206293_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T00:20:06.293Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 17034,
+   "presses": 126,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_dream_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM dream lab: 1797121206293_GDLM_dream_lab_0.jsonl, 17034 ticks, complete",
+   " 1 undefined: no ticks (the run ended before it?)",
+   " 2 undefined: no ticks (the run ended before it?)",
+   " 3 undefined: no ticks (the run ended before it?)",
+   " 4 undefined: no ticks (the run ended before it?)",
+   " 5 undefined: no ticks (the run ended before it?)",
+   " 6 undefined: no ticks (the run ended before it?)",
+   " 7 undefined: no ticks (the run ended before it?)",
+   " 8 undefined: no ticks (the run ended before it?)",
+   "8 of 8 stations differ"
+  ]
+ }
+}

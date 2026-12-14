@@ -22,6 +22,12 @@ assert.ok(f.changes.some(c => /UFO taps flown/.test(c.text)), "the UFO flies his
 // the plan takes the ship portal at his trail's end (it follows the trail, not the floor under it)
 const w = require("../lib/physics.js").makeWorld(f.level.play, f.level.header), path = require("../lib/physics.js").run(w, f.events).path;
 assert.ok(path.some(s => s.mode === "ship"), "the route reaches his ship portal");
+// 12-14 round 2: what his drawing means, not only where the strokes are
+assert.ok(it.some(i => i.pen === "platform" && i.roof), "a line the trail runs under is a roof (blocks hang above it)");
+assert.ok(r.found.some(x => /scaled up/.test(x.text)), "corridors drawn too tight are scaled so the player fits");
+assert.ok(it.some(i => i.ink === "seal"), "the door maze is closed with a floor and a roof");
+assert.ok(!f.changes.some(c => /spike at block .* taken out/.test(c.text)), "no drawn hazard taken out (corridor + maze play as drawn)");
+{ const ufo = f.changes.find(c => /UFO taps flown/.test(c.text)); assert.ok(ufo && !/gets to block/.test(ufo.text), "the UFO flies his whole trail"); }
 // a sketch drawn with real pens is left alone
 const plain = { items: [{ k: "stroke", pen: "ground", pts: [[0, 0], [300, 0]] }, { k: "stroke", pen: "note", col: "#ffffff", pts: [[10, 10], [40, 10], [40, 40], [10, 40], [10, 10]] }] };
 assert.strictEqual(I.read(plain).found.length, 0, "pens in use: the notes stay notes");
