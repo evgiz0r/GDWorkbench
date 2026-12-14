@@ -39,6 +39,26 @@ Claude reads one with db_list / db_get on the artifact, saves the doc as JSON, t
 the fitter like drawn marks (moved, dropped, added at deaths). Flying modes take marks as hold / release toggles (the
 fitter's rule), so a path through a ship part reads roughly; mark presses there with 👆 for now.
 
+## Every lesson goes into the tools (his rule)
+
+Evgeni 2026-12-14: "whatever we learn in the sketch->layout of whatever to deco, i want it also not to be always local
+patches but something that for next time sketch->level will be easier". So when a sketch is built into a level (the prison
+escape is the first), every fix found on the way -- reading a stroke, a section kind, a join, a deco choice -- lands in a
+shared piece, not in that level's script:
+- reading the sketch: `lib/sketch.js` (new pens / stamps / item kinds) and `lib/sketchfit.js` (how strokes, paths and marks
+  become blocks and presses);
+- section kinds a sketch names (a maze, flappy windows, clouds ...): a generator in `tools/sectiongen.js` / its own tool with
+  a key, which the fitter or a brief can ask for -- never a hand-placed copy inside one level's builder;
+- deco: the deco pass options (structdeco / minimal / bgart / designthemes) chosen by data, so a sketch's colour or note can
+  pick them;
+- each such piece gets a line here under "Pieces from built sketches" and is reachable from the board's 🧩 when it runs in a
+  page (or from `tools/sketch.js --fit`).
+A level thread that patches something only for its own level says so in its commit and logs the general version as open here.
+
+## Pieces from built sketches
+
+(none yet; the prison escape thread adds its pieces here)
+
 ## Code and tests
 
 - `tools/sketchboard_page.html` (the page), `tools/sketchboard.js build [--out dir]` (inlines lib/ -> index.html, ~0.55 MB;
