@@ -133,6 +133,9 @@ GD yet (LABS.md row).
   double, a triple (u 3 / 2.6+3.2 / 2.6+3.2+3.8); the landing zone after a turn holds no spike until ~1.5 past the flat's
   middle (spikes at u -1..1 die or get 11-tick windows). Sim: clears 3 laps in 24.3 s, 12 taps, windows 48-74 ticks, off the
   line worst 0.57 block (the hop over each notch), no turn on a surface; OK with `GDLM_TURNEDGE=0` too.
+- GD run 2 (v2, 2026-12-15): the cube died on GD's ground: the island's bottom was 3 blocks up and the hops off its
+  underside came down to y ~11. The sim does not kill there. Fix: the island's bottom 8 blocks up (CY 18, lowest route point
+  y 161), and --check now fails a route that comes under y 60.
 - The inside lab can be just as round: `node tools/looplab.js --shape 2,2,2 --turnh 0.5` clears 3 laps (worst 0.60 off the
   line, over its 0.5 bar); not switched yet.
 

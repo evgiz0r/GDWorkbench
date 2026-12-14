@@ -24,7 +24,7 @@ const K = require("./scenekit.js");
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
 const LAPS = +arg("--laps", 3), R = +arg("--r", 10), ZOOM = +arg("--zoom", 0.4), CHECK = a.includes("--check");
 const VS = String(arg("--vs", "0,0,0,0")).split(",").map(Number), TURN = +arg("--turn", 1.4);
-const B = 30, TPS = 240, CX = 22, CY = 13;
+const B = 30, TPS = 240, CX = 22, CY = 18;   // CY: the island's bottom 8 blocks up: hops off its underside must never reach GD's ground (GD run 2: died on it)
 const G = { HID: 10, IN: 11, OUT: 12, DOUT: 13, LAP: 20, AIM: 30, TXT: 40, MACH: 50, SPAWN: 60 };
 const o = (id, x, y, p = {}, ex = {}) => ({ id, x, y, rot: ex.rot || 0, flipX: !!ex.flipX, flipY: !!ex.flipY, props: Object.assign({}, p) });
 const grp = (q, ...g) => { q.props[57] = [q.props[57], ...g].filter(Boolean).join("."); return q; };
@@ -184,7 +184,10 @@ path0.forEach((s, i) => {
 });
 const onTurn = []; path0.forEach((s, i) => { if (s.act === "turn" && i > 0) { const p = path0[i - 1]; if (p.onSlope || p.slopeEdge || p.grounded) onTurn.push((i / TPS).toFixed(2)); } });
 console.log(`  view ${vw.toFixed(0)} x ${vh.toFixed(0)} at zoom ${ZOOM} (the island ${(2 * (R + 1.5) * B / vh * 100).toFixed(0)}% of its height); ticks off screen: ${off}; off the line (no tap near): ${(wob / TPS).toFixed(2)} s over 0.25 block, worst ${worst.toFixed(2)}; turns on a surface: ${onTurn.length ? onTurn.join(", ") : "none"}`);
-const ok = !r.dead && laps === LAPS && off === 0 && worst < 0.65 && !onTurn.length;
+// GD's ground kills a cube that meets it from the island's underside (GD run 2); the sim does not, so keep the route well above it
+const lowY = Math.min(...path0.map(s => GD.worldXY(s)[1]));
+console.log(`  lowest point of the route: y ${lowY.toFixed(0)} (GD's ground at 0; needs 60+)`);
+const ok = !r.dead && laps === LAPS && off === 0 && worst < 0.65 && !onTurn.length && lowY > 60;
 console.log(ok ? `OUTSIDE LOOP OK (${laps} laps)` : "!! OUTSIDE LOOP NOT OK");
 if (!CHECK) {
   const out = arg("--out", path.join(__dirname, "..", "levels", "lab", "gdlm_outloop_lab.gdlvl")); fs.mkdirSync(path.dirname(out), { recursive: true });
