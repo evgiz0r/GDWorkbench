@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="claude:search" content="Geometry Dash level viewer workbench: every level being built, live, with its song, zoom, scroll and marks">
+<title>GD Workbench viewer</title>
+<style>
+/* HOVER ON EVERY BUTTON (Evgeni 2026-11-27: "all UI buttons should have some hover effect, in all workbooks forever").
+   Paste once into every page we make (catalogues, boards, viewers, artifacts); tests/hover_rule.js checks the pages. */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+:root{--bg:#0b0d14;--panel:#151925;--line:#2a3142;--ink:#e8ecf2;--dim:#8a93a3;--acc:#6aa7ff;--new:#3dffb0}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.35 system-ui,sans-serif;overflow:hidden}
+#app{display:grid;grid-template-columns:auto 1fr;grid-template-rows:40px 1fr;height:100%}
+#top{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--panel);min-width:0}
+#top .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#top .note{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+#top select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 4px;max-width:210px}
+#rf{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12px;white-space:nowrap}
+#rf button{width:28px;height:28px;border-radius:50%;padding:0}
+#rf.go button{animation:spin .6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+button{background:#1f2533;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:5px 10px;font:inherit}
+button.on{background:#27406b;border-color:var(--acc)}
+#side{width:260px;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+#side.shut{display:none}
+#side input{margin:8px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#list{overflow:auto;flex:1}
+.lv{padding:7px 10px;border-bottom:1px solid #1d2230;cursor:pointer;display:grid;grid-template-columns:10px 1fr;gap:6px}
+.lv:hover{background:#1b2131}.lv.cur{background:#22304d}
+.lv .dot{width:8px;height:8px;border-radius:50%;margin-top:5px}.lv .dot.new{background:var(--new);box-shadow:0 0 6px var(--new)}
+.lv .t{font-weight:600}.lv .s{color:var(--dim);font-size:11.5px}
+#main{display:flex;flex-direction:column;min-width:0;min-height:0}
+#stage{position:relative;flex:1;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#cv.mark{cursor:crosshair}
+#msg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);color:var(--dim);font-size:15px;text-align:center;pointer-events:none;max-width:80%}
+#bar{display:flex;align-items:center;gap:6px;padding:5px 8px;border-top:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+#bar .time{color:var(--dim);font-variant-numeric:tabular-nums;min-width:96px}
+#bar .grow{flex:1}
+#more{display:none;gap:6px;flex-wrap:wrap;align-items:center}#more.open{display:flex}
+#markrow{display:none;gap:6px;align-items:center;padding:5px 8px;background:#1a2132;border-top:1px solid var(--line)}
+#markrow.open{display:flex}#markrow input{flex:1;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#markrow .st{color:var(--dim);font-size:11.5px;min-width:60px}
+#tl{height:30px;width:100%;display:block;cursor:pointer;border-top:1px solid var(--line);touch-action:none}
+#ov{height:92px;width:100%;display:block;cursor:pointer;border-top:1px solid var(--line);touch-action:none}
+details.help{color:var(--dim);font-size:12px;padding:0 10px 8px}details.help summary{padding:4px 0}
+@media (max-width:700px){#top{overflow:hidden}#rfl{display:none}#top select{max-width:150px}#bar .time{min-width:0;font-size:11.5px}#side{position:absolute;z-index:5;top:40px;bottom:0;left:0;width:82vw}#top .note{display:none}#ov{height:70px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <button id="bList" title="levels (L)">☰</button>
+    <span class="name" id="lvName">GD Workbench</span>
+    <select id="ver" title="versions of this level, newest first"></select>
+    <span class="note" id="lvNote"></span>
+    <span id="rf"><span id="rfl"></span><button id="rfb" title="look for new levels and versions now (never reloads the level you are on)">⟳</button></span>
+  </div>
+  <div id="side">
+    <input id="q" placeholder="find a level" autocomplete="off">
+    <div id="list"></div>
+    <details class="help"><summary>How it works</summary>
+      Drag or scroll to move along the level, Ctrl + scroll or pinch to zoom, double click to play from there.
+      Keys: space play, F full screen, M mark, 0 whole level, 1 game zoom, arrows move.
+      Every thread's new build lands here by itself (a green dot); the level you have open never reloads under you.
+    </details>
+  </div>
+  <div id="main">
+    <div id="stage"><canvas id="cv"></canvas><div id="msg">Pick a level on the left.</div></div>
+    <div id="markrow"><span>📍</span><input id="markTxt" placeholder="what's off here? (saves as you type)"><span class="st" id="markSt"></span><button id="markDel" title="delete this mark">🗑</button><button id="markDone">done</button></div>
+    <div id="bar">
+      <button id="bPlay" title="play / pause (space)">▶</button>
+      <button id="bFollow" title="camera follows the player">◎ follow</button>
+      <button id="bMark" title="click the level to put a mark (M)">📍 mark</button>
+      <button id="bMore" title="more">⋯</button>
+      <span id="more">
+        <button id="bFit" title="the whole level (0)">whole level</button>
+        <button id="bGame" title="the zoom GD plays at (1)">game zoom</button>
+        <button id="bRoute" class="on" title="the route line, yellow where the button is held">route</button>
+        <button id="bLayout" title="blocks and hazards only, no deco">layout only</button>
+        <button id="bSpeed" title="playback speed">1x</button>
+        <button id="bMute" title="sound">🔊</button>
+        <button id="bFull" title="full screen (F)">⛶</button>
+      </span>
+      <span class="grow"></span>
+      <span class="time" id="time"></span>
+    </div>
+    <canvas id="tl"></canvas>
+    <canvas id="ov"></canvas>
+  </div>
+</div>
+<!--LIBS-->
+<script>
+"use strict";
+const S = GD.SCENE, TPS = 240, $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d"), tl = $("tl"), tctx = tl.getContext("2d"), ov = $("ov");
+const DPR = () => Math.min(2, window.devicePixelRatio || 1);
+const store = { get(k, d) { try { const v = localStorage.getItem("wb:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("wb:" + k, JSON.stringify(v)); } catch (e) {} } };
+// ---- state
+const st = { levels: new Map(), cur: null, curPath: null, L: null, row: null, k: 0, playing: false, follow: true, view: { cx: 0, cy: 150, scale: 1 },
+  route: true, layout: false, speed: 1, mute: store.get("mute", false), markMode: false, marks: [], editMark: null, seen: store.get("seen", {}) };
+let FL = null, DB = null, dirty = true, W = 0, H = 0;
+const msg = t => { $("msg").textContent = t || ""; $("msg").style.display = t ? "" : "none"; };
+const pretty = base => base.replace(/^gdlm_/, "").replace(/_/g, " ");
+const ago = t => { const s = (Date.now() - t) / 1000; return s < 90 ? "just now" : s < 5400 ? Math.round(s / 60) + " min ago" : s < 129600 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " d ago"; };
+// ---- project files: workbench/levels/<base>/<stamp>__<session>.json.gz (tools/workbench.js put; WORKBENCH.md)
+function files() { if (!FL) FL = Promise.race([window.claude && window.claude.use ? window.claude.use("files").catch(() => null) : Promise.resolve(null), new Promise(r => setTimeout(() => r(null), 20000))]); return FL; }
+let ROOT = null;
+async function listAll(p) { const fl = await files(); const out = []; let cur; do { const r = await fl.list(Object.assign({ path: p, recursive: true }, cur ? { cursor: cur } : {})); out.push(...r.entries); cur = r.cursor; } while (cur); return out; }
+async function findRoot() {
+  if (ROOT) return ROOT;
+  for (const p of ["workbench", "/mnt/project-files/workbench"]) { try { await (await files()).list({ path: p }); ROOT = p; return p; } catch (e) { if (e && e.code === "not_granted") throw e; } }
+  throw new Error("no workbench folder in the project files yet");
+}
+async function readAll(path) {
+  const fl = await files(); const parts = []; let off = 0, size = Infinity;
+  while (off < size) { const r = await fl.read(path, { offset: off }); parts.push(r.bytes); size = r.size; off += r.bytes.length; if (!r.bytes.length) break; }
+  return new Blob(parts);
+}
+async function readJsonGz(path) { const b = await readAll(path); return JSON.parse(await new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).text()); }
+async function scan(user) {
+  $("rf").classList.add("go");
+  try {
+    const fl = await files(); if (!fl) { msg("This page can't read the project's files from here (open it in the GD Workbench project)."); return; }
+    const root = await findRoot(), es = await listAll(root + "/levels"), lv = new Map(), songs = new Map();
+    for (const e of es) { if (e.isDirectory) continue; const m = e.path.match(/levels\/([^/]+)\/(\d{8}T\d{6})__([^/]+)\.json\.gz$/); if (!m) continue;
+      const [, base, stamp, session] = m, t = Date.parse(stamp.replace(/(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)/, "$1-$2-$3T$4:$5:$6Z"));
+      if (!lv.has(base)) lv.set(base, { base, vers: [] }); lv.get(base).vers.push({ path: e.path, stamp, session, t, size: e.size }); }
+    for (const v of lv.values()) { v.vers.sort((a, b) => b.t - a.t); v.t = v.vers[0].t; }
+    try { for (const e of await listAll(root + "/songs")) { const m = e.path.match(/songs\/(\d+)\.(mp3|ogg)$/); if (m) songs.set(m[1], e.path); } } catch (e) {}
+    st.levels = lv; st.songs = songs; renderList(); renderVers();
+    $("rfl").textContent = "checked " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (!st.cur) { const want = hashBase() || store.get("last", ""); if (lv.has(want)) open(want); else msg(lv.size ? "Pick a level on the left." : "No levels yet: a thread's `node tools/wip.js put` adds one."); }
+  } catch (e) { msg(e && e.code === "not_granted" ? "Allow this page to read the project's files (it asks once), then press ⟳." : "Could not read the levels: " + (e && e.message || e)); }
+  finally { setTimeout(() => $("rf").classList.remove("go"), 300); }
+}
+function renderList() {
+  const q = $("q").value.trim().toLowerCase(), box = $("list"); box.textContent = "";
+  for (const v of [...st.levels.values()].sort((a, b) => b.t - a.t)) {
+    if (q && !pretty(v.base).includes(q) && !v.vers.some(x => x.session.includes(q))) continue;
+    const d = document.createElement("div"); d.className = "lv" + (v.base === st.cur ? " cur" : "");
+    const dot = document.createElement("span"); dot.className = "dot" + (st.seen[v.base] !== v.vers[0].stamp ? " new" : "");
+    const tx = document.createElement("div"), a = document.createElement("div"), b = document.createElement("div");
+    a.className = "t"; a.textContent = pretty(v.base); b.className = "s"; b.textContent = `${ago(v.t)} · ${v.vers[0].session} · ${v.vers.length} version${v.vers.length > 1 ? "s" : ""}`;
+    tx.append(a, b); d.append(dot, tx); d.onclick = () => { open(v.base); if (innerWidth < 700) $("side").classList.add("shut"); }; box.append(d);
+  }
+}
+function renderVers() {
+  const sel = $("ver"); sel.textContent = ""; const v = st.levels.get(st.cur); if (!v) return;
+  for (const x of v.vers) { const o = document.createElement("option"); o.value = x.path; o.textContent = (x.path === v.vers[0].path ? "newest · " : "") + new Date(x.t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " · " + x.session; sel.append(o); }
+  // a newer version of the open level: offered, never loaded under you
+  if (st.curPath && v.vers[0].path !== st.curPath) { const o = document.createElement("option"); o.value = st.curPath; o.textContent = "● you are on an older one"; sel.prepend(o); }
+  sel.value = st.curPath || "";
+}
+// ---- open a level
+let opening = 0;
+let wantT = null; // seconds asked by a #<base>--t<s> link
+async function open(base, path) {
+  const v = st.levels.get(base); if (!v) return;
+  path = path || v.vers[0].path; const my = ++opening;
+  st.cur = base; st.seen[base] = v.vers[0].stamp; store.set("seen", st.seen); store.set("last", base);
+  history.replaceState(null, "", "#" + encodeURIComponent(base));
+  renderList(); $("lvName").textContent = pretty(base); $("lvNote").textContent = "loading…"; msg("Loading " + pretty(base) + "…");
+  stop(); st.L = null; draw();
+  try {
+    const row = await readJsonGz(path); if (my !== opening) return;
+    msg("Getting the route ready…"); await new Promise(r => setTimeout(r, 30));
+    const L = S.prepare(row.level, row.solution && row.solution.events); if (my !== opening) return;
+    st.L = L; st.row = row; st.curPath = path; st.k = 0; renderVers();
+    $("lvName").textContent = row.name || pretty(base);
+    $("lvNote").textContent = (row.note || "") + (L.death ? (L.death.noRoute ? " · no route yet: the camera runs through" : " · the route dies at " + L.death.t.toFixed(1) + " s") : "");
+    L.ovMap = null; drawOverview();
+    const saved = store.get("view:" + base, null);
+    if (saved) { Object.assign(st.view, saved.view); st.k = saved.k || 0; st.follow = false; } else gameZoom();
+    if (wantT != null) { st.k = Math.max(0, Math.min(L.path.length - 1, Math.round(wantT * TPS))); wantT = null; gameZoom(); }
+    setFollow(st.follow); msg(""); loadSong(row); loadMarks(); dirty = true;
+  } catch (e) { if (my === opening) { msg("Could not open it: " + (e && e.message || e)); $("lvNote").textContent = ""; } }
+}
+// ---- song: workbench/songs/<id>.mp3 (staged from the PC; never in git)
+const audio = new Audio(); audio.preload = "auto"; let songUrl = null, songOff = 0;
+async function loadSong(row) {
+  audio.pause(); if (songUrl) { URL.revokeObjectURL(songUrl); songUrl = null; } audio.removeAttribute("src"); st.grid = null;
+  const s = row.song || {}; songOff = +s.offset || 0; if (!s.id) { st.songNote = "no song"; return; }
+  const g = window.SONG_GRIDS || {}; st.grid = g["/song/custom/" + s.id + ".ogg"] || g["/song/custom/" + s.id + ".mp3"] || null;
+  const p = st.songs && st.songs.get(String(s.id)); if (!p) { st.songNote = "song " + s.id + " not in the workbench yet"; return; }
+  st.songNote = "song loading";
+  try { const b = await readAll(p); if (st.row !== row) return; songUrl = URL.createObjectURL(new Blob([b], { type: p.endsWith(".ogg") ? "audio/ogg" : "audio/mpeg" })); audio.src = songUrl; st.songNote = ""; }
+  catch (e) { st.songNote = "song could not load"; }
+}
+// ---- view
+function resize() { const r = cv.getBoundingClientRect(), d = DPR(); W = cv.width = Math.max(1, r.width * d); H = cv.height = Math.max(1, r.height * d);
+  for (const c of [tl, ov]) { const q = c.getBoundingClientRect(); c.width = q.width * d; c.height = q.height * d; } if (st.L) { st.L.ovMap = null; drawOverview(); } dirty = true; }
+addEventListener("resize", resize);
+function gameZoom() { st.view.scale = Math.min(H / (30 * 10.67), W / (30 * 19)); if (st.L) { const f = S.follow(st.L, st.k, W, H, st.view.scale); st.view.cx = f.cx; st.view.cy = f.cy; } dirty = true; }
+function fitAll() { const b = st.L.box; st.view.scale = Math.min(W / (b.x1 - b.x0), H / (b.y1 - b.y0)) * 0.95; st.view.cx = (b.x0 + b.x1) / 2;
+  st.view.cy = Math.max((b.y0 + b.y1) / 2, b.y0 + H * 0.4 / st.view.scale);   /* a long flat level sits low: little ground in view */ setFollow(false); dirty = true; }
+function setFollow(on) { st.follow = on; $("bFollow").classList.toggle("on", on); if (on && st.L) { const f = S.follow(st.L, st.k, W, H, st.view.scale); st.view.cx = f.cx; st.view.cy = f.cy; } dirty = true; }
+function saveView() { if (st.cur) store.set("view:" + st.cur, { view: st.view, k: st.k }); }
+const toWorld = (px, py) => ({ x: st.view.cx + (px - W / 2) / st.view.scale, y: st.view.cy - (py - H / 2) / st.view.scale });
+function zoomAt(f, px, py) { const a = toWorld(px, py); st.view.scale = Math.max(0.004, Math.min(12, st.view.scale * f)); const b = toWorld(px, py); st.view.cx += a.x - b.x; st.view.cy += a.y - b.y; if (!st.playing) setFollow(false); dirty = true; }
+function panPx(dx, dy) { st.view.cx -= dx / st.view.scale; st.view.cy += dy / st.view.scale; setFollow(false); if (!st.playing) st.k = S.tickNear(st.L, st.view.cx, st.view.cy); dirty = true; }
+// pointer: one finger / mouse pans (or marks), two fingers pinch
+const ptrs = new Map(); let pinch = null, moved = 0;
+cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0;
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) }; } });
+cv.addEventListener("pointermove", e => { const p = ptrs.get(e.pointerId); if (!p || !st.L) return; const d = DPR();
+  if (ptrs.size === 2 && pinch) { p.x = e.clientX; p.y = e.clientY; const [a, b] = [...ptrs.values()], dd = Math.hypot(a.x - b.x, a.y - b.y), r = cv.getBoundingClientRect();
+    zoomAt(dd / pinch.d, ((a.x + b.x) / 2 - r.left) * d, ((a.y + b.y) / 2 - r.top) * d); pinch.d = dd; moved += 10; return; }
+  const dx = (e.clientX - p.x) * d, dy = (e.clientY - p.y) * d; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy); if (moved > 6) panPx(dx, dy); });
+const up = e => { const was = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
+  if (was && moved <= 6 && st.L && e.type === "pointerup") { const r = cv.getBoundingClientRect(), d = DPR(), w = toWorld((e.clientX - r.left) * d, (e.clientY - r.top) * d);
+    const hit = markAt((e.clientX - r.left) * d, (e.clientY - r.top) * d); if (hit) editMark(hit); else if (st.markMode) newMark(w); }
+  if (was) saveView(); };
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+cv.addEventListener("dblclick", e => { if (!st.L) return; const r = cv.getBoundingClientRect(), d = DPR(), w = toWorld((e.clientX - r.left) * d, (e.clientY - r.top) * d); st.k = S.tickNear(st.L, w.x, w.y); play(); });
+cv.addEventListener("wheel", e => { if (!st.L) return; e.preventDefault(); const r = cv.getBoundingClientRect(), d = DPR(), u = e.deltaMode === 1 ? 30 : 1;
+  if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * u * 0.0025), (e.clientX - r.left) * d, (e.clientY - r.top) * d);
+  else if (e.shiftKey) panPx(0, -e.deltaY * u * d); else alongRoute((e.deltaY + e.deltaX) * u * d); saveViewSoon(); }, { passive: false });
+// a plain scroll goes ALONG the level: x moves, and the height follows the route there (a tower's floors come by themselves)
+function alongRoute(dpx) {
+  const L = st.L; st.view.cx += dpx / st.view.scale; if (st.playing) stop(); setFollow(false);
+  const lead = W / st.view.scale * 0.14, x = st.view.cx - lead, p = L.path; let lo = 0, hi = p.length - 1;
+  if (p[hi].x >= x) { while (lo < hi) { const m = (lo + hi) >> 1; if (p[m].x >= x) hi = m; else lo = m + 1; } } else lo = hi;
+  st.k = lo; const f = S.follow(L, lo, W, H, st.view.scale); st.view.cy += (f.cy - st.view.cy) * 0.35; dirty = true;
+}
+let svT = 0; const saveViewSoon = () => { clearTimeout(svT); svT = setTimeout(saveView, 400); };
+// ---- playback (the song leads when it plays)
+let last = 0, tFloat = 0;
+function play() { if (!st.L) return; if (st.k >= st.L.path.length - 2) st.k = 0; st.playing = true; tFloat = st.k / TPS; setFollow(true); $("bPlay").textContent = "⏸";
+  if (audio.src && !st.mute && st.speed === 1) { audio.currentTime = Math.max(0, tFloat + songOff); audio.play().catch(() => {}); } last = performance.now(); }
+function stop() { st.playing = false; audio.pause(); $("bPlay").textContent = "▶"; saveView(); }
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
+  if (st.playing && st.L) {
+    if (audio.src && !audio.paused && st.speed === 1) tFloat = audio.currentTime - songOff; else tFloat += dt * st.speed;
+    st.k = Math.max(0, Math.min(st.L.path.length - 1, Math.floor(tFloat * TPS))); if (st.k >= st.L.path.length - 1) stop();
+    if (st.follow) { const f = S.follow(st.L, st.k, W, H, st.view.scale); st.view.cx = f.cx; st.view.cy = f.cy; }
+    dirty = true;
+  }
+  if (dirty) { dirty = false; try { draw(); } catch (e) { console.error(e); } }
+  requestAnimationFrame(frame);
+}
+// ---- drawing
+function draw() {
+  if (!W) resize();
+  if (!st.L) { ctx.fillStyle = "#0b0d14"; ctx.fillRect(0, 0, W, H); tctx.clearRect(0, 0, tl.width, tl.height); return; }
+  const L = st.L, V = Object.assign({ W, H }, st.view);
+  const f = st.playing ? Math.max(0, Math.min(1, tFloat * TPS - st.k)) : 0;
+  let r; try { r = S.draw(ctx, L, V, st.k, { route: st.route, layout: st.layout, f }); } catch (e) { console.error(e); ctx.fillStyle = "#300"; ctx.fillRect(0, 0, W, H); return; }
+  drawBeats(r); drawMarks(r);
+  const t = st.k / TPS; $("time").textContent = `${t.toFixed(1)} / ${L.dur.toFixed(1)} s` + (st.songNote ? " · " + st.songNote : "");
+  drawTimeline(); drawOverviewBox();
+}
+// the song's beats, on the level where the player is at that moment (bars brighter), when the view is close enough
+function beatTimes() { const g = st.grid; if (!g) return []; const out = []; for (let i = 0; i < (g.beats || 0); i++) out.push({ t: g.t0 + i * g.period - songOff, down: (i - (g.downbeat || 0)) % 4 === 0 }); return out; }
+function drawBeats(r) {
+  if (!st.grid || st.view.scale < 0.4) return; const L = st.L, d = DPR();
+  ctx.lineWidth = d;
+  for (const b of beatTimes()) { if (b.t < 0 || b.t > L.dur) continue; const s = L.path[Math.round(b.t * TPS)], X = r.sx(s.x); if (X < 0 || X > W) continue;
+    ctx.strokeStyle = b.down ? "rgba(140,230,255,.45)" : "rgba(140,230,255,.16)"; ctx.beginPath(); ctx.moveTo(X, r.sy(s.y) - 160 * st.view.scale); ctx.lineTo(X, r.sy(s.y) + 60 * st.view.scale); ctx.stroke(); }
+}
+function drawTimeline() {
+  const c = tctx, w = tl.width, h = tl.height, L = st.L, d = DPR(), X = t => t / L.dur * w;
+  c.fillStyle = "#10131c"; c.fillRect(0, 0, w, h);
+  if (st.grid) for (const b of beatTimes()) if (b.down && b.t >= 0 && b.t <= L.dur) { c.fillStyle = "rgba(140,230,255,.09)"; c.fillRect(X(b.t), 0, d, h); }
+  const ghost = L.path.findIndex(s => s.ghost); if (ghost > 0) { c.fillStyle = "rgba(255,255,255,.06)"; c.fillRect(X(ghost / TPS), 0, w, h); }
+  if (L.death) { c.fillStyle = "#ff3b6b"; c.fillRect(X(L.death.t) - d, 0, 2 * d, h); }
+  for (const m of st.marks) { c.fillStyle = "#ffcf40"; c.beginPath(); c.arc(X(m.t || 0), h * 0.3, 4 * d, 0, 7); c.fill(); }
+  c.fillStyle = "#fff"; c.fillRect(X(st.k / TPS) - d, 0, 2 * d, h);
+  c.fillStyle = "#8a93a3"; c.font = `${10 * d}px system-ui`; for (let s = 0; s < L.dur; s += L.dur > 120 ? 30 : 10) c.fillText(s + "s", X(s) + 2 * d, h - 4 * d);
+}
+function drawOverview() { if (!st.L || !ov.width) return; const c = document.createElement("canvas"); c.width = ov.width; c.height = ov.height; st.L.ovMap = { cv: c, m: S.overview(c, st.L) }; dirty = true; }
+function drawOverviewBox() {
+  const O = st.L.ovMap; if (!O) return; const c = ov.getContext("2d"), m = O.m; c.drawImage(O.cv, 0, 0);
+  const a = toWorld(0, 0), b = toWorld(W, H), d = DPR();
+  c.strokeStyle = "#fff"; c.lineWidth = 1.5 * d; const x0 = m.fx(a.x), x1 = m.fx(b.x), y0 = m.fy(a.y), y1 = m.fy(b.y);
+  c.strokeRect(x0, y0, Math.max(3 * d, x1 - x0), Math.max(3 * d, y1 - y0)); c.fillStyle = "rgba(255,255,255,.07)"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  const s = st.L.path[st.k]; c.fillStyle = "#3dffb0"; c.beginPath(); c.arc(m.fx(s.x), m.fy(s.y), 3 * d, 0, 7); c.fill();
+  for (const mk of st.marks) { c.fillStyle = "#ffcf40"; c.fillRect(m.fx(mk.x) - 2 * d, m.fy(mk.y) - 2 * d, 4 * d, 4 * d); }
+}
+// timeline: click / drag seeks (the camera follows); overview: click / drag moves the view there
+function dragOn(el, fn) { let on = false; el.addEventListener("pointerdown", e => { on = true; el.setPointerCapture(e.pointerId); fn(e); });
+  el.addEventListener("pointermove", e => { if (on) fn(e); }); el.addEventListener("pointerup", () => { on = false; saveView(); }); }
+dragOn(tl, e => { if (!st.L) return; const r = tl.getBoundingClientRect(); st.k = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (st.L.path.length - 1)); tFloat = st.k / TPS;
+  if (st.playing && audio.src && !audio.paused) audio.currentTime = Math.max(0, tFloat + songOff); setFollow(true); dirty = true; });
+dragOn(ov, e => { if (!st.L || !st.L.ovMap) return; const r = ov.getBoundingClientRect(), d = DPR(), m = st.L.ovMap.m; st.view.cx = m.ix((e.clientX - r.left) * d); st.view.cy = m.iy((e.clientY - r.top) * d);
+  if (st.playing) stop(); setFollow(false); st.k = S.tickNear(st.L, st.view.cx, st.view.cy); dirty = true; });
+// ---- marks: db collection "marks", one doc per mark, saved as you type (Claude reads them: WORKBENCH.md)
+async function db() { if (!DB) DB = Promise.race([window.claude && window.claude.use ? window.claude.use("db").catch(() => null) : Promise.resolve(null), new Promise(r => setTimeout(() => r(null), 20000))]); return DB; }
+let unsub = null;
+async function loadMarks() {
+  st.marks = []; if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
+  const D = await db(); if (!D) return; const base = st.cur;
+  try { unsub = D.collection("marks").where("level", "==", base).onSnapshot(q => { if (st.cur !== base) return;
+    const mine = st.editMark; st.marks = q.docs.map(s => Object.assign({ id: s.id }, s.data())).filter(m => !m.deleted);
+    if (mine && !st.marks.some(m => m.id === mine.id)) st.marks.push(mine); dirty = true; }, e => console.warn(e)); } catch (e) { console.warn(e); }
+}
+function markAt(px, py) { if (!st.L) return null; const V = st.view; for (const m of st.marks) { const X = W / 2 + (m.x - V.cx) * V.scale, Y = H / 2 - (m.y - V.cy) * V.scale; if (Math.hypot(px - X, py - (Y - 12 * DPR())) < 16 * DPR()) return m; } return null; }
+function drawMarks(r) { const d = DPR(); ctx.font = `${12 * d}px system-ui`;
+  for (const m of st.marks) { const X = r.sx(m.x), Y = r.sy(m.y); if (X < -40 || X > W + 40 || Y < -40 || Y > H + 40) continue;
+    ctx.fillStyle = m === st.editMark ? "#fff" : "#ffcf40"; ctx.beginPath(); ctx.arc(X, Y - 12 * d, 7 * d, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(X - 5 * d, Y - 9 * d); ctx.lineTo(X + 5 * d, Y - 9 * d); ctx.lineTo(X, Y); ctx.fill();
+    if (m.text && st.view.scale > 0.3) { const t = m.text.length > 40 ? m.text.slice(0, 39) + "…" : m.text, w = ctx.measureText(t).width; ctx.fillStyle = "rgba(0,0,0,.7)"; ctx.fillRect(X + 10 * d, Y - 22 * d, w + 8 * d, 17 * d); ctx.fillStyle = "#ffe9a8"; ctx.fillText(t, X + 14 * d, Y - 9 * d); } } }
+function newMark(w) { const m = { id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), level: st.cur, ver: (st.curPath || "").split("/").pop(), x: Math.round(w.x), y: Math.round(w.y), t: +(S.tickNear(st.L, w.x, w.y) / TPS).toFixed(2), text: "", at: new Date().toISOString(), state: "open" };
+  st.marks.push(m); editMark(m); setMarkMode(false); }
+function editMark(m) { st.editMark = m; $("markrow").classList.add("open"); $("markTxt").value = m.text || ""; $("markSt").textContent = m.text ? "saved" : ""; $("markTxt").focus(); dirty = true; }
+let mkT = 0;
+$("markTxt").addEventListener("input", () => { const m = st.editMark; if (!m) return; m.text = $("markTxt").value; $("markSt").textContent = "…"; dirty = true; clearTimeout(mkT); mkT = setTimeout(() => saveMark(m), 600); });
+$("markTxt").addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(mkT); saveMark(st.editMark).then(closeMark); } e.stopPropagation(); });
+async function saveMark(m) { if (!m || !m.text) return; const D = await db(); if (!D) { $("markSt").textContent = "not saved: no storage here"; return; }
+  try { const o = Object.assign({}, m); delete o.id; o.at = new Date().toISOString(); await D.doc("marks/" + m.id).set(o); if (st.editMark === m) $("markSt").textContent = "saved"; }
+  catch (e) { $("markSt").textContent = "not saved: " + (e && (e.code || e.message) || e); } }
+function closeMark() { const m = st.editMark; st.editMark = null; $("markrow").classList.remove("open"); if (m && !m.text) st.marks = st.marks.filter(x => x !== m); dirty = true; }
+$("markDone").onclick = () => { clearTimeout(mkT); saveMark(st.editMark).then(closeMark); };
+$("markDel").onclick = async () => { const m = st.editMark; if (!m) return; st.marks = st.marks.filter(x => x !== m); closeMark(); const D = await db(); if (D && m.text) try { await D.doc("marks/" + m.id).delete(); } catch (e) {} };
+function setMarkMode(on) { st.markMode = on; $("bMark").classList.toggle("on", on); cv.classList.toggle("mark", on); }
+// ---- buttons and keys
+$("bList").onclick = () => $("side").classList.toggle("shut");
+$("q").oninput = renderList;
+$("ver").onchange = () => { if (st.cur) open(st.cur, $("ver").value); };
+$("rfb").onclick = () => scan(true);
+$("bPlay").onclick = () => st.playing ? stop() : play();
+$("bFollow").onclick = () => setFollow(!st.follow);
+$("bMark").onclick = () => setMarkMode(!st.markMode);
+$("bMore").onclick = () => { $("more").classList.toggle("open"); store.set("more", $("more").classList.contains("open")); };
+if (store.get("more", false)) $("more").classList.add("open");
+$("bFit").onclick = () => st.L && fitAll();
+$("bGame").onclick = () => { gameZoom(); setFollow(true); };
+$("bRoute").onclick = () => { st.route = !st.route; $("bRoute").classList.toggle("on", st.route); dirty = true; };
+$("bLayout").onclick = () => { st.layout = !st.layout; $("bLayout").classList.toggle("on", st.layout); dirty = true; };
+$("bSpeed").onclick = () => { st.speed = st.speed === 1 ? 0.5 : st.speed === 0.5 ? 0.25 : 1; $("bSpeed").textContent = st.speed + "x"; if (st.playing) { stop(); play(); } };
+const muteBtn = () => $("bMute").textContent = st.mute ? "🔇" : "🔊"; muteBtn();
+$("bMute").onclick = () => { st.mute = !st.mute; store.set("mute", st.mute); muteBtn(); if (st.mute) audio.pause(); else if (st.playing) { stop(); play(); } };
+$("bFull").onclick = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); };
+document.addEventListener("fullscreenchange", () => setTimeout(resize, 50));
+addEventListener("keydown", e => { if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key;
+  if (k === " ") { e.preventDefault(); st.playing ? stop() : play(); } else if (k === "f" || k === "F") $("bFull").onclick(); else if (k === "m" || k === "M") setMarkMode(!st.markMode);
+  else if (k === "0" && st.L) fitAll(); else if (k === "1") { gameZoom(); setFollow(true); } else if (k === "l" || k === "L") $("bList").onclick();
+  else if (k === "+" || k === "=") zoomAt(1.25, W / 2, H / 2); else if (k === "-") zoomAt(0.8, W / 2, H / 2);
+  else if (k === "ArrowRight" && st.L) alongRoute(W * 0.25); else if (k === "ArrowLeft" && st.L) alongRoute(-W * 0.25); else if (k === "ArrowUp" && st.L) panPx(0, H * 0.2); else if (k === "ArrowDown" && st.L) panPx(0, -H * 0.2); else if (k === "Escape") { setMarkMode(false); closeMark(); } });
+// a link #<base> or #<base>--t40 (tools/link.js) opens that level, at that second
+function hashBase() { const m = /^(.*?)(?:--t([\d.]+))?$/.exec(decodeURIComponent(location.hash.slice(1))); if (m[2]) wantT = +m[2]; return m[1]; }
+addEventListener("hashchange", () => { const b = hashBase(); if (b && st.levels.has(b)) { if (b !== st.cur) open(b); else if (wantT != null && st.L) { st.k = Math.min(st.L.path.length - 1, Math.round(wantT * TPS)); wantT = null; gameZoom(); dirty = true; } } });
+if (innerWidth < 700) $("side").classList.add("shut");
+// new builds land by themselves: the list (and the version box) every 45 s; the open level is never swapped under you
+setInterval(() => { if (!document.hidden) scan(false); }, 45000);
+resize(); requestAnimationFrame(t => { last = t; frame(t); }); scan(false);
+</script>
+</body>
+</html>
