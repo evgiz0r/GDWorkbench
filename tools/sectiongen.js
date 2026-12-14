@@ -4367,6 +4367,48 @@ function make(key, opts = {}) {
     if (n) { const mm = m2.map(l => l.join("")); let ok = true; if (LC2 && r.presses) { const log = console.log; console.log = () => {}; let c = null;
         try { c = LC2.planCheck(Object.assign({ key }, r, { map: mm })); } catch (e) { c = null; } finally { console.log = log; } ok = !!(c && c.ok); }
       if (ok) { r.map = mm; r.entryGrace = n; } } }
+  // FLIP GRACE (2026-12-14, RainbowRoad v19, Evgeni: "i died with the ball ... looks something like a bug"): four roof spikes
+  // 4-7 columns into the ball piece -- a tap (or a press held on from the ufo) in the ball's first 0.38 s flipped it into them
+  // ~0.45 s later; transitions.js's 0.5 s window just missed it (died at 0.52 s). A flipping / jumping mode's way in is probed
+  // in the real physics: a tap at the piece's first column (ball, spider: one flip), a hold over its first 0.75 s (robot: the
+  // biggest jump). Where that dies within 0.75 s, the hazards (and, for a block death, the block) round the death spot go,
+  // up to 5 rounds, each kept only while the plan still clears. r.flipGrace = cells cleared; r.flipGraceLeft = still dies
+  // (typebuild's join check -- tools/transitions.js, 0.75 s for these modes -- then throws the seed out)
+  if (r && r.map && !r.dual && opts.flipGrace !== false && LC2 && r.presses && r.presses.length && r.planOk !== false && ["ball", "spider", "robot"].includes(r.mode)) {
+    const GF = 0.75 * COLS_PER_SEC * (+opts.speed || 1), HZ = "^vijmnoqs", Hm = r.map.length, quiet = f => { const log = console.log; console.log = () => {}; try { return f(); } catch (e) { return null; } finally { console.log = log; } };
+    // the probes: a hold over the first 0.4 s (a ball / spider in the air keeps the press to its landing) and taps on its first
+    // 4 columns; a robot held 0.75 s. A death counts when it comes before GF and before the no-press run's own (a piece whose
+    // floor needs its first press dies there anyway: that is its gameplay, not a trap at the way in)
+    // (a ball / spider in the air ignores a tap: the taps go on the first columns after it lands, as the no-press run shows)
+    const probe = map => { const b = quiet(() => LC2.planCheck(Object.assign({ key }, r, { map, presses: [] }))), lim = GF * 2.2;   // (the piece's own run-up flips later than a ball arriving held from the mode before: v20's in-level death came at 0.61 s, the probe's at 1.23 s)
+      // (v20: a piece whose no-press run dies early -- its first press is its gameplay -- was let off the hold probe entirely, so
+      // RainbowRoad's ball kept its roof spikes; now only a death AT the no-press death's spot is the piece's own)
+      const own = q => b && !b.ok && b.dieCol != null && Math.abs(q.dieCol - b.dieCol) < 1.5 && Math.abs((q.dieRow ?? -9) - (b.dieRow ?? -9)) < 1.5;
+      const bp = (b && b.path) || []; let land = 0; for (let i = 0; i + 1 < bp.length; i++) if (bp[i][0] >= 0 && Math.abs(bp[i + 1][1] - bp[i][1]) < 0.01) { land = Math.max(0, Math.ceil(bp[i][0])); break; }
+      const P = r.mode === "robot" ? [[[0, GF]]] : [[[0, GF * 2.2]], [land], [land + 1], [land + 2], [land + 3]];
+      for (const presses of P) { const q = quiet(() => LC2.planCheck(Object.assign({ key }, r, { map, presses }))); if (q && !q.ok && q.dieCol != null && q.dieCol < lim && !own(q)) return Object.assign({}, q, { lim }); }
+      return { ok: true }; };
+    let map = r.map, n = 0, c = probe(map);
+    for (let round = 0; round < 5 && c && !c.ok; round++) {
+      const m2 = map.map(l => l.split("")), dc = Math.floor(c.dieCol), dr = Math.floor(c.dieRow), block = c.why === "block"; let k = 0;
+      for (let cc = dc - (block ? 1 : 4); cc <= dc + 2; cc++) for (let rr = dr - 1; rr <= dr + 1; rr++) { if (cc < 0 || cc >= m2[0].length || rr < 0 || rr >= Hm) continue;
+        const ch = m2[Hm - 1 - rr][cc]; if (HZ.includes(ch) || (block && "#7r".includes(ch) && rr > 0)) { m2[Hm - 1 - rr][cc] = "."; k++; } }
+      if (!k) break;
+      const mm = m2.map(l => l.join("")), pc = quiet(() => LC2.planCheck(Object.assign({ key }, r, { map: mm })));
+      if (!pc || !pc.ok) break;
+      map = mm; n += k; c = probe(map); }
+    // THE FAR SIDE, BY RULE (v20 again: in the level the ball comes in from the mode before -- held from the ufo it flips on
+    // its first tick, 2 columns before the piece's own run-up would -- so the probes above passed while the level's held
+    // player still died on the roof spikes 4-7 columns in): no hazard on the side away from the way in over the first
+    // GF * 1.3 columns, each kept only if the plan needs it (the plan stops clearing without it)
+    if (r.mode !== "robot") { const m2 = map.map(l => l.split("")), up = !r.ud, mid = Hm / 2, todo = [];
+      for (let cc = 0; cc <= Math.min(m2[0].length - 1, Math.ceil(GF * 1.3)); cc++) for (let rr = 0; rr < Hm; rr++) {
+        if (up ? rr < mid : rr >= mid) continue; if (HZ.includes(m2[Hm - 1 - rr][cc])) todo.push([cc, rr]); }
+      const tryMap = cells => { const t = map.map(l => l.split("")); for (const [cc, rr] of cells) t[Hm - 1 - rr][cc] = "."; const mm = t.map(l => l.join("")); const pc = quiet(() => LC2.planCheck(Object.assign({ key }, r, { map: mm }))); return pc && pc.ok ? mm : null; };
+      let mm = todo.length ? tryMap(todo) : null;
+      if (mm) { map = mm; n += todo.length; } else for (const cell of todo) { const m1 = tryMap([cell]); if (m1) { map = m1; n++; } } }
+    if (n) { r.map = map; r.flipGrace = n; }
+    if (c && !c.ok) r.flipGraceLeft = +c.dieCol.toFixed(1); }
   if (r && r.map && !r.dual && ["ship", "wave", "ufo", "swing"].includes(r.mode)) { const sealed = sealGates(r.map);
     if (sealed.n) { let ok = true; if (LC2 && r.presses) { const log = console.log; console.log = () => {}; let c = null;
         try { c = LC2.planCheck(Object.assign({ key }, r, { map: sealed.map })); } catch (e) { c = null; } finally { console.log = log; } ok = !!(c && c.ok); }

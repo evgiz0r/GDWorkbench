@@ -139,3 +139,20 @@ just for this level but for all general deco").
   current colour lit and breathing on the beats, a white flash + a burst of the new colour at each change; a big rainbow arch behind
   the play for a bar at each change (channels 871-878).
 - Channels 850-880, groups 4001-4999 (v4 used to ~4290). Objects: 26k on 90 s (v3 22k).
+
+### v20 (2026-12-14, Evgeni on RainbowRoad v19: "structures are still very timid ... the pattern ... barely moving", "less glow lines")
+- **The pattern turns**: the shimmer's alpha 0.75 <-> 1 (~3500 triggers, read as still) is gone; each bar (2 beats in a drop) the
+  motifs of each 2-block band turn a quarter about their own centres (rotate 1346, no centre group), band after band -- a wave
+  rolling through the texture. A quarter turn ends on the same shape, so nothing leaves its cell. Embers twinkle 1 <-> 0.4.
+- **Brighter bodies** (block 0.24, inner 0.18 value; v19 0.15 / 0.11), breathing to 0.6-0.66 with the colour wave; the spike's
+  dark heart 0.08 so it still reads on them.
+- **Fewer, finer glow lines**: the 4th inline (IN3) dropped; the bloom 0.14 thick (was 0.23), 2.2 units out, opacity 0.42 (0.7).
+- **Spikes**: the glow is two 1293 gradients on the slanted edges (6 units), not bigger triangle copies; crystal spikes 0.86 wide.
+- **Hazard art never moves**: the reveal / build-in skips any chunk holding a hazard's drawing (tools/hazart.js).
+- **Background**: fields move each beat (moves shortened to fit), their colour steps through 3 tints of the hue each beat, the
+  green crosses spin a quarter each beat (tools/bgpatterns.js `every`, `hues`, `spin`).
+- Checks: tools/structmotion.js DULL (under 1.0x per 3 s) + STATIC; v19 fails both, the v20 dress passes (DULL 2, STATIC 2 of 33).
+- **Gameplay, regenerated not patched**: the ball (s4) and the robot (s8) built again by typebuild `--section` after two
+  generator changes -- flip grace probes a held press 2.2x further and clears the side away from the way in over the first
+  GF*1.3 columns, and a ball leaving mid-flip gets its next portal at its own height (typebuild joinPad, g164). transitions.js:
+  ufo -> ball and cube -> robot held both died in v19 / first v20 builds; 0 fails now.

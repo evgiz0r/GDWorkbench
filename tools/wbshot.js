@@ -12,7 +12,7 @@ fs.writeFileSync(path.join(require("os").tmpdir(), "wbshot_" + process.pid + ".h
   await p.evaluate(([s, ev]) => { window.L = GD.SCENE.prepare(s, ev); }, [r.levelStr, plan.events]);
   for (const t of ts.split(",").map(Number)) {
     await p.evaluate(t => { const S = GD.SCENE, c = document.getElementById("c"), ctx = c.getContext("2d"), W = 1280, H = 720;
-      const k = Math.round(t * 240), f = S.gameView(L, k, W, H), scale = f.scale;
+      const k = Math.round(t * 240), f = S.follow(L, k, W, H, Math.min(H / (30 * 10.67), W / (30 * 19))), scale = Math.min(H / (30 * 10.67), W / (30 * 19)) * (f.z || 1);
       S.draw(ctx, L, { W, H, scale, cx: f.cx, cy: f.cy }, k, {}); }, t);
     await p.screenshot({ path: `${out}_${t}.png` }); }
   await b.close(); })();

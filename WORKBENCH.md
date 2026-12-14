@@ -45,7 +45,7 @@ song is missing plays silent and says "song N not in the workbench yet". 2026-12
 ## Code
 
 - `lib/scene.js` (node + browser): `prepare(levelStr, events)` (the run, the look timeline, vfx, an x index), `draw(ctx, L,
-  view, k, opt)` (GD layer order; layout-only past 260 blocks wide), `follow` (the game-like camera), `overview`, `tickNear`.
+  view, k, opt)` (GD layer order; layout-only past 260 blocks wide), `follow` (the game-like camera; a level with its own zoom / camera offset / static camera gets GD's view centre and zoom from lib/vfx.js centresOf + zoomAt, and the page multiplies that zoom into its scale while following), `overview`, `tickNear`.
 - `tools/workbench_page.html` (the page), `tools/workbench.js` (build / put / migrate / song / ls).
 - Testing headless: open the built index.html in Playwright with a fake `claude.use` that serves `files` from
   /mnt/project-files and an in-memory `db` (how it was checked 2026-12-14: tower, rainbow road, rgb dream, phone 390x780).
@@ -71,5 +71,4 @@ can't be one route: the viewer shows a fixed pick.
 
 "maybe take like 1-2 screenshots before posting a level in the viewer especially in more complex parts its all bugged and
 could be found by you": before a `wip.js put`, render the level as this viewer draws it at its hardest moments
-(`node tools/wbshot.js <level> <planned.json> <out> t1,t2`) and fix what is wrong first. The first use found the viewer's
-game zoom ignored the level's own zoom (1913) and camera offset (1916): lib/scene.js `gameView` now gives GD's view.
+(`node tools/wbshot.js <level> <planned.json> <out> t1,t2`) and fix what is wrong first. The first use found the game zoom ignoring the level's own zoom / camera offset (fixed in PR 718: follow() returns GD's view and zoom).

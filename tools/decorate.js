@@ -163,6 +163,11 @@ function jumpIndicators(w, r, id, GD, opts = {}) {
     while (atI < at.length && at[atI] <= a.x + 90) { atI++; if (at[atI - 1] > a.x - 60) why.push("new"); } // the jump for a chunk starts ~1-3 blocks before it
     if (opts.only && !why.length) continue;   // opts.only: just the jumps that cannot be read in time
     if (marks.length && a.x - marks[marks.length - 1] < 60) continue;
+    // NO MARK FOR A JUMP THAT CHANGES NOTHING (2026-12-14, RainbowRoad v19, Evgeni: "two indicators in the start idk why just
+    // bug"): the planned route jumped twice up the start ramp, and the run without those jumps is the same run a second later.
+    // A mark says "jump here or die"; a press whose run, left out, lives and is back on the route within 1.2 s gets none.
+    // opts.needed === false = mark every jump (the old way). Check: tools/indicators.js "unneeded" (rules.js "indicator needed")
+    if (opts.needed !== false && !pressNeeded(GD, w, r.events, path, t)) continue;
     marks.push(a.x);
     // A MARK POINTS AT A BLOCK (Evgeni 2026-11-30, Hellgate: "the indicators are confusing. they should always be in the same
     // distance from the block they are pointing to. they should always point to a block, not outside. if its set of blocks,
@@ -192,6 +197,18 @@ function jumpIndicators(w, r, id, GD, opts = {}) {
       rot: ((opts.rot ?? INDICATOR.rot) + (up ? 0 : 180)) % 360, flipX: false, flipY: false, props: markProps(id, opts), why: why.join(",") });
   }
   return out;
+}
+// is the press behind the jump at path tick t needed: the route without it (the last press at or before t and its release)
+// dies within 2 s, or is not back on the route's state (mode, gravity, y within 3 units) 1.2 s after t
+function pressNeeded(GD, w, events, base, t, o = {}) {
+  const ev = events || []; let i = -1; for (let k = 0; k < ev.length; k++) { const e = ev[k], tk = typeof e === "number" ? e : e.tick; if (tk > t) break; if (typeof e === "number" || e.type === "press") i = k; }
+  if (i < 0) return true;
+  const drop = new Set([i]); if (typeof ev[i] !== "number" && ev[i + 1] && ev[i + 1].type === "release") drop.add(i + 1);
+  const p = GD.run(w, ev.filter((e, k) => !drop.has(k))).path, TPS = 240, t1 = t + Math.round((o.back ?? 1.2) * TPS), t2 = t + 2 * TPS;
+  for (let k = t; k < Math.min(p.length, t2); k++) if (p[k].dead) return true;
+  const q = p[Math.min(t1, p.length - 1)], b = base[Math.min(t1, base.length - 1)];
+  if (!q || !b) return true;
+  return q.mode !== b.mode || (q.grav || 1) !== (b.grav || 1) || Math.abs(q.y - b.y) > 3;
 }
 // the block a jump at x goes off: a solid / slope whose face (top, or bottom upside down) is the surface the player stands
 // on, under x, else the last one of that run (the feet still on its edge). The ground (y 0) counts as a block row. -> {cx, face}
@@ -319,13 +336,29 @@ function adjacentIssues(objects) {
 // The missing-mark check (rules.js "missing marks"): every ground jump of a cube / robot and every ball flip in the route
 // (path = GD.run(...).path) has a jump mark (a cluster of group INDICATOR.group) within 4 blocks before its take-off to 1 after.
 // Evgeni 2026-11-30: "missing indicator before 2 spikes". -> [{x}]
-function missingMarks(objects, path) {
+// o = {GD, w, events}: a jump whose press changes nothing (pressNeeded) needs no mark
+function missingMarks(objects, path, o = {}) {
   const g = String(INDICATOR.group), xs = objects.filter(o => o.props && o.props[57] === g && !GDtrig(o.id)).map(o => o.x), out = [];
   for (let t = 1; t < (path || []).length; t++) { const a = path[t - 1], s = path[t];
     const ball = a.mode === "ball" && a.grounded && (s.grav || 1) !== (a.grav || 1);
     const jump = a.grounded && !s.grounded && (a.mode === "cube" || a.mode === "robot") && s.act === "jump" && s.vy * (s.grav || 1) > 0;
     if (!ball && !jump) continue;
-    if (!xs.some(x => x > a.x - 120 && x < a.x + 30) && !out.some(q => Math.abs(q.x - a.x) < 60)) out.push({ x: Math.round(a.x) }); }
+    if (!xs.some(x => x > a.x - 120 && x < a.x + 30) && !out.some(q => Math.abs(q.x - a.x) < 60) && !(o.w && o.events && !pressNeeded(o.GD, o.w, o.events, path, t))) out.push({ x: Math.round(a.x) }); }
+  return out;
+}
+// UNNEEDED MARKS (2026-12-14, RainbowRoad v19: "two indicators in the start idk why just bug"): a mark (group INDICATOR.group)
+// over a jump of the route whose press changes nothing -- left out, the run lives and is back on the route within 1.2 s
+// (pressNeeded). A mark promises "jump here"; a jump that is only the plan's habit gets none. -> [{x, t}]
+function unneededMarks(objects, GD, w, events) {
+  const g = String(INDICATOR.group), xs = objects.filter(o => o.props && o.props[57] === g && !GDtrig(o.id)).map(o => o.x), out = [];
+  if (!xs.length || !events) return out;
+  const path = GD.run(w, events).path;
+  for (let t = 1; t < path.length; t++) { const a = path[t - 1], s = path[t];
+    const ball = a.mode === "ball" && a.grounded && (s.grav || 1) !== (a.grav || 1);
+    const jump = a.grounded && !s.grounded && (a.mode === "cube" || a.mode === "robot") && s.act === "jump" && s.vy * (s.grav || 1) > 0;
+    if (!ball && !jump) continue;
+    if (!xs.some(x => x > a.x - 120 && x < a.x + 30) || out.some(q => Math.abs(q.x - a.x) < 60)) continue;
+    if (!pressNeeded(GD, w, events, path, t)) out.push({ x: Math.round(a.x), t: +(t / 240).toFixed(2) }); }
   return out;
 }
 const GDtrig = id => [899, 901, 1007, 1006, 1268, 1049, 1616, 1913, 1914, 1916].includes(id);
@@ -445,4 +478,4 @@ function modernPass(objects, sections, opts = {}) {
   return out;
 }
 
-module.exports = { visibleFace, markFaces, placeMarksOnVisible, markGaps, takeoffBlock, targetIssues, adjacentIssues, missingMarks, ATTEMPT_ZONE, textHalfWidth, indicatorIssues, INDICATOR, jumpIndicators, markProps, indicatorFade, modernPass, LAYER, KITS, CH, SKIN, skinBlocks, groundDeco, colourTrigger, fadeTrigger, zoomTrigger, setHeaderColours, setHeaderArt };
+module.exports = { pressNeeded, unneededMarks, visibleFace, markFaces, placeMarksOnVisible, markGaps, takeoffBlock, targetIssues, adjacentIssues, missingMarks, ATTEMPT_ZONE, textHalfWidth, indicatorIssues, INDICATOR, jumpIndicators, markProps, indicatorFade, modernPass, LAYER, KITS, CH, SKIN, skinBlocks, groundDeco, colourTrigger, fadeTrigger, zoomTrigger, setHeaderColours, setHeaderArt };

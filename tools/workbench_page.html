@@ -175,7 +175,7 @@ async function open(base, path) {
     $("lvNote").textContent = (row.note || "") + (L.death ? (L.death.noRoute ? " · no route yet: the camera runs through" : " · the route dies at " + L.death.t.toFixed(1) + " s") : "");
     L.ovMap = null; drawOverview();
     const saved = store.get("view:" + base, null);
-    if (saved) { Object.assign(st.view, saved.view); st.k = saved.k || 0; st.follow = false; } else gameZoom();
+    if (saved) { Object.assign(st.view, saved.view); st.zg = 1; st.k = saved.k || 0; st.follow = false; } else gameZoom();
     if (wantT != null) { st.k = Math.max(0, Math.min(L.path.length - 1, Math.round(wantT * TPS))); wantT = null; gameZoom(); }
     setFollow(st.follow); msg(""); loadSong(row); loadMarks(); dirty = true;
   } catch (e) { if (my === opening) { msg("Could not open it: " + (e && e.message || e)); $("lvNote").textContent = ""; } }
@@ -195,10 +195,12 @@ async function loadSong(row) {
 function resize() { const r = cv.getBoundingClientRect(), d = DPR(); W = cv.width = Math.max(1, r.width * d); H = cv.height = Math.max(1, r.height * d);
   for (const c of [tl, ov]) { const q = c.getBoundingClientRect(); c.width = q.width * d; c.height = q.height * d; } if (st.L) { st.L.ovMap = null; drawOverview(); } dirty = true; }
 addEventListener("resize", resize);
-function gameZoom() { st.view.scale = Math.min(H / (30 * 10.67), W / (30 * 19)); if (st.L) { if (S.gameView) { const g = S.gameView(st.L, st.k, W, H); st.view.scale = g.scale; st.view.cx = g.cx; st.view.cy = g.cy; } else { const f = S.follow(st.L, st.k, W, H, st.view.scale); st.view.cx = f.cx; st.view.cy = f.cy; } } dirty = true; }
+// GD's own zoom (1913) rides on top of his zoom while following: st.zg = the GD zoom last put into st.view.scale
+function applyFollow(f) { const z = f.z || 1; st.view.scale *= z / (st.zg || 1); st.zg = z; st.view.cx = f.cx; st.view.cy = f.cy; }
+function gameZoom() { st.view.scale = Math.min(H / (30 * 10.67), W / (30 * 19)); st.zg = 1; if (st.L) applyFollow(S.follow(st.L, st.k, W, H, st.view.scale)); dirty = true; }
 function fitAll() { const b = st.L.box; st.view.scale = Math.min(W / (b.x1 - b.x0), H / (b.y1 - b.y0)) * 0.95; st.view.cx = (b.x0 + b.x1) / 2;
   st.view.cy = Math.max((b.y0 + b.y1) / 2, b.y0 + H * 0.4 / st.view.scale);   /* a long flat level sits low: little ground in view */ setFollow(false); dirty = true; }
-function setFollow(on) { st.follow = on; $("bFollow").classList.toggle("on", on); if (on && st.L) { const f = S.follow(st.L, st.k, W, H, st.view.scale); st.view.cx = f.cx; st.view.cy = f.cy; } dirty = true; }
+function setFollow(on) { st.follow = on; $("bFollow").classList.toggle("on", on); if (on && st.L) applyFollow(S.follow(st.L, st.k, W, H, st.view.scale)); dirty = true; }
 function saveView() { if (st.cur) store.set("view:" + st.cur, { view: st.view, k: st.k }); }
 const toWorld = (px, py) => ({ x: st.view.cx + (px - W / 2) / st.view.scale, y: st.view.cy - (py - H / 2) / st.view.scale });
 function zoomAt(f, px, py) { const a = toWorld(px, py); st.view.scale = Math.max(0.004, Math.min(12, st.view.scale * f)); const b = toWorld(px, py); st.view.cx += a.x - b.x; st.view.cy += a.y - b.y; if (!st.playing) setFollow(false); dirty = true; }
@@ -238,7 +240,7 @@ function frame(now) {
   if (st.playing && st.L) {
     if (audio.src && !audio.paused && st.speed === 1) tFloat = audio.currentTime - songOff; else tFloat += dt * st.speed;
     st.k = Math.max(0, Math.min(st.L.path.length - 1, Math.floor(tFloat * TPS))); if (st.k >= st.L.path.length - 1) stop();
-    if (st.follow) { const f = S.follow(st.L, st.k, W, H, st.view.scale); st.view.cx = f.cx; st.view.cy = f.cy; }
+    if (st.follow) applyFollow(S.follow(st.L, st.k, W, H, st.view.scale));
     dirty = true;
   }
   if (dirty) { dirty = false; try { draw(); } catch (e) { console.error(e); } }
