@@ -406,7 +406,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **SKETCHBOARD.md -- the sketch board: draw a level freehand, turn it into a layout on demand** (Evgeni 2026-12-14: "some kind of
   whiteboard where i can sketch a level again ... no grid ... mark the path ... drawing/text ... everything collapsible"): one
   private page `link:sketchboard`, `tools/sketchboard.js build` + `tools/sketchboard_page.html`; sketches in its db `sketches`
-  (lib/sketch.js format, 〰 path read as jumps by lib/sketchfit.js `pathPresses`); `node tools/sketch.js <doc.json> --fit --wip <s>`. **Rule (Evgeni 2026-12-14): what a sketch -> level build teaches (reading, sections, joins, deco) goes into shared pieces, never only that level's script** (SKETCHBOARD.md "Every lesson goes into the tools").
+  (lib/sketch.js format, 〰 path read as jumps by lib/sketchfit.js `pathPresses`); `node tools/sketch.js <doc.json> --fit --wip <s>`. **Rule (Evgeni 2026-12-14): what a sketch -> level build teaches (reading, sections, joins, deco) goes into shared pieces, never only that level's script** (SKETCHBOARD.md "Every lesson goes into the tools"). **`lib/sketchread.js`** reads a sketch's design before the fit (grid, level lines, repeated motifs made exact and evenly spaced, mirrors; his 2026-12-14 rule "reasoning in a way of generation ... not mega slopy"; SKETCHBOARD.md "Reading the design").
 
 - **LAYOUTPLAYER.md -- THE layout player, the one UI for showing / playing / marking / editing a layout** (Evgeni 2026-12-03):
   `lib/layoutplayer.js` (`mount(el, {hooks})`, node `core`: runThrough plays past unsolved spots, grid edits),
