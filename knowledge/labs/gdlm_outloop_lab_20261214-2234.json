@@ -1,0 +1,27 @@
+{
+ "lab": "gdlm_outloop_lab",
+ "level": "GDLM outloop lab",
+ "run": "20261214-2234",
+ "attempts": [
+  {
+   "file": "1797287643186_GDLM_outloop_lab_0.jsonl",
+   "level": "GDLM outloop lab",
+   "wall": "2026-12-14T22:34:03.186Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 885,
+   "presses": 4,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_outloop_lab.probe.json",
+  "rc": 1,
+  "lines": [
+   "GDLM outloop lab: 1797287643186_GDLM_outloop_lab_0.jsonl, 885 ticks, complete",
+   "no stations in the probe file nor a spec with a lab list"
+  ]
+ }
+}

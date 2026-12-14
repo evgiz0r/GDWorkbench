@@ -1,0 +1,156 @@
+{
+ "lab": "gdlm_dream_lab",
+ "level": "GDLM dream lab",
+ "run": "20261213-0030",
+ "attempts": [
+  {
+   "file": "1797121821388_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T00:30:21.388Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 17035,
+   "presses": 126,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1797122031390_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T00:33:51.390Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 17130,
+   "presses": 126,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1797122210834_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T00:36:50.834Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 17131,
+   "presses": 126,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1797122399468_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T00:39:59.468Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 17129,
+   "presses": 126,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1797122574883_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T00:42:54.883Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 17126,
+   "presses": 126,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1797122706422_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T00:45:06.422Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 17131,
+   "presses": 138,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1797122932091_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T00:48:52.091Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 17125,
+   "presses": 114,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1797123294880_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T00:54:54.880Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 17128,
+   "presses": 114,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1797123707605_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T01:01:47.605Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 17130,
+   "presses": 114,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1797123852069_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T01:04:12.069Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 17128,
+   "presses": 114,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1797124272735_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T01:11:12.735Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 17130,
+   "presses": 114,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1797124372494_GDLM_dream_lab_0.jsonl",
+   "level": "GDLM dream lab",
+   "wall": "2026-12-13T01:12:52.494Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 17130,
+   "presses": 114,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_dream_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM dream lab: 1797121821388_GDLM_dream_lab_0.jsonl, 17035 ticks, complete",
+   " 1 undefined: no ticks (the run ended before it?)",
+   " 2 undefined: no ticks (the run ended before it?)",
+   " 3 undefined: no ticks (the run ended before it?)",
+   " 4 undefined: no ticks (the run ended before it?)",
+   " 5 undefined: no ticks (the run ended before it?)",
+   " 6 undefined: no ticks (the run ended before it?)",
+   " 7 undefined: no ticks (the run ended before it?)",
+   " 8 undefined: no ticks (the run ended before it?)",
+   "8 of 8 stations differ"
+  ]
+ }
+}
