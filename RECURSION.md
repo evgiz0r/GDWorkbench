@@ -611,6 +611,30 @@ yellow orb in the ball ... should have been a blue orb ... the timing is too har
   mod stops shooting at death, so the burst is NOT seen in GD yet (probe mod gap: shots through the respawn delay).
   Seen only when he dies by hand.
 
-STATE FOR THE NEXT THREAD (2026-12-14): v26 = branch claude/project-thread-ovj4tr (PR 678, open, merge only on his word).
+STATE FOR THE NEXT THREAD (2026-12-14): v27 (below) on top of v26 = branch claude/project-thread-ovj4tr (PR 678, open, merge only on his word).
 Laptop has v25 installed; v26 waits his "install v26". Open: death burst unseen in GD; 49.6k objects; g161 (stepgen tight
 clicks after a flip); RC laptop probe runs work from file with light watch.
+
+### v27 (2026-12-14, his 4 viewer marks on v26 + his asks)
+
+- "it starts ugly, we have that non red block on the start": the red world's frame ground (ch 811) was near-black and showed
+  left of the scenery's floor until the camera locks engage at X_LOCK (they can't fire earlier: GD parks the camera on a first
+  attempt). Red `gnd` = the floor's own colour [91, 25, 28].
+- "levels not on the ground, all these ground blocks are just hard to watch": a block with blocks over it is body, not
+  surface: the top row gets tile + motif, the second row the tile, deeper rows only the dark fill. Structures read as lit
+  platforms over a dark mass.
+- "the slope is ugly": slopes are drawn with the flat right triangle 693 (1338's own art is a black wedge with a thin outline
+  whatever its colour), a tile-coloured inset to the right-angle corner, and the lit line on the face.
+- "the green dream drops down here (21.6 s) ... glitch?": the WORKBENCH VIEWER's camera, not the level. lib/scene.js `follow`
+  used its own camera, so deco locked to GD's camera y (901 key 142) drifted when the ball became a cube. It now follows
+  lib/vfx.js camYLock / camY when a level has camera locks or a static camera. GD runs always held the picture still.
+- His "make the patterns on the structures actually move": every motif sits in one of 4 groups per world by its diagonal
+  band ((col + row) % 4); each sways (red up / down 3.5, green and blue back / forth) in eased half swings of 0.6 s, each band
+  a quarter swing after the one before: a wave over every structure, never all together (no group pulse); a frozen world's
+  motifs hold. Groups `pat(k, b)` = 2300 + 10k + b. Trigger work for it: ~170k object-seconds (small groups).
+- "some more effects on the deco": motes per world 9 -> 15.
+- "the gamemode look and feel like a zoomed real one": ball gets the real ball's cross (two bars), spider an eye. Movement
+  already follows the real rules (cube spins 180 per jump over its air time, ball rolls 1190 deg/s and flips with gravity,
+  spider flips). Not done yet: the ground particles behind a real cube / ball (needs a particle emitter locked to each avatar,
+  tools/skitrail.js knows the settings string), and a side-by-side with a real zoomed icon.
+- Checks: holdstart 0 issues, deathvis ok, routecheck clear; 49.4k objects. Not played in GD yet.

@@ -44,7 +44,7 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 16
 
 // THE WORLDS: sky, ground band, block fill, hazards, edge light (low, high), scenery, clouds (shadow, body, light)
 const WORLD = [
-  { name: "red",   sky: [70, 6, 18],  gnd: [28, 2, 8],  fill: [24, 2, 8],  spk: [255, 215, 205], lo: [150, 20, 35], hi: [255, 95, 85],   dec: [105, 18, 32], cs: [120, 40, 55], cb: [255, 150, 150], ch: [255, 230, 225] },
+  { name: "red",   sky: [70, 6, 18],  gnd: [91, 25, 28],  fill: [24, 2, 8],  spk: [255, 215, 205], lo: [150, 20, 35], hi: [255, 95, 85],   dec: [105, 18, 32], cs: [120, 40, 55], cb: [255, 150, 150], ch: [255, 230, 225] },
   { name: "green", sky: [6, 54, 30],  gnd: [2, 22, 10], fill: [2, 20, 10], spk: [215, 255, 220], lo: [20, 120, 50], hi: [90, 255, 130],  dec: [16, 88, 46],  cs: [40, 110, 70], cb: [150, 255, 175], ch: [230, 255, 235] },
   { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [210, 225, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
@@ -52,7 +52,7 @@ const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 +
   dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, cloud: (i, t) => 760 + 3 * i + t };
 const DRIFT = [], MOTES = [], NEAR = [], PAR = [];   // PAR: v25, rows of trees / buildings behind the near row, scrolling slower (parallax)
    // NEAR: v24, each world's nearest scenery row, which scrolls with its play   // v23: the scenery rows that drift (world, group, amplitude, half period)
-const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
+const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, pat: (k, b) => 2300 + 10 * k + b, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
 { const seen = new Map(), all = [["real", G.real], ["frame", G.frame], ["die", G.die]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
   for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
   for (const [n, g] of all) { if (seen.has(g) && seen.get(g) !== n) throw new Error(`group ${g} is both ${seen.get(g)} and ${n}`); seen.set(g, n); if (g >= 200) throw new Error(`group ${g} runs into the clip groups`); } }
@@ -326,7 +326,7 @@ function build() {
       // v23: motes that live in each world -- embers rising in red, fireflies wandering in green, sparks drifting down in blue;
       // each its own group: fades in, moves, fades out, comes back unseen, staggered (no two together); they hold while their
       // world is frozen. Kept 70 units (x s) inside the window, so their path never leaves it.
-      { const n = 9, RM = rng(SEED + 40 + k), [mx0, my0] = k ? mapK(k, 0, 0) : [0, 0], [mx1, my1] = k ? mapK(k, W, H) : [W, H];
+      { const n = 15, RM = rng(SEED + 40 + k), [mx0, my0] = k ? mapK(k, 0, 0) : [0, 0], [mx1, my1] = k ? mapK(k, W, H) : [W, H];
         const path = [[0, 1], [1, 0.4], [0, -1]][k];
         for (let i = 0; i < n; i++) { const g = G.mote(k, i), m = 70 * s, u = mx0 + m + RM() * (mx1 - mx0 - 2 * m), v = my0 + m + (0.25 + 0.6 * RM()) * (my1 - my0 - 2 * m);
           const dx = (path[0] + (k === 1 ? RM() * 2 - 1 : 0)) * 45 * s, dy = (path[1] + (k === 1 ? RM() - 0.5 : 0)) * 45 * s, sz = (2.5 + 2 * RM()) * s;
@@ -364,6 +364,10 @@ function build() {
     for (const [sc, ch, z] of [[1, CH.avO(k), 0], [0.82, CH.av(k), 1], [0.5, CH.avO(k), 2], [0.36, CH.avI(k), 3]]) put(0, 211, 0, 0, { 32: r2(s * sc), 21: String(ch), 25: zz(z) });
     put(1, 497, 0, 0, { 32: r2(0.62 * s), 21: String(CH.avO(k)), 25: zz(0) }); put(1, 497, 0, 0, { 32: r2(0.5 * s), 21: String(CH.av(k)), 25: zz(1) });
     put(1, 211, 0, 0, { 128: r2(0.85 * s), 129: r2(0.16 * s), 21: String(CH.avO(k)), 25: zz(2) }); put(1, 497, 0, 0, { 32: r2(0.22 * s), 21: String(CH.avI(k)), 25: zz(3) });
+    // v27 (his: "make the gamemode look ... as similar as possible to a zoomed real one"): the ball gets the real ball's cross
+    // (two bars, so its roll reads), the spider an eye on its head
+    put(1, 211, 0, 0, { 128: r2(0.16 * s), 129: r2(0.85 * s), 21: String(CH.avO(k)), 25: zz(2) });
+    put(2, 497, 7, 6, { 32: r2(0.16 * s), 21: String(CH.avO(k)), 25: zz(3) }); put(2, 497, 7.5, 6.5, { 32: r2(0.08 * s), 21: String(CH.avI(k)), 25: zz(4) });
     put(2, 211, 0, 3, { 128: r2(1.0 * s), 129: r2(0.6 * s), 21: String(CH.avO(k)), 25: zz(0) }); put(2, 211, 0, 3, { 128: r2(0.82 * s), 129: r2(0.44 * s), 21: String(CH.av(k)), 25: zz(1) });
     put(2, 211, 0, 3, { 32: r2(0.24 * s), 21: String(CH.avI(k)), 25: zz(2) });
     for (const sd of [-1, 1]) for (const f of [0.18, 0.42]) put(2, 211, sd * f * 30, -9, { 128: "0.1", 129: r2(0.38 * s), 6: String(sd * 25), 21: String(CH.avO(k)), 25: zz(0) });
@@ -387,13 +391,21 @@ function build() {
     const k = GP.worldAt(q.x), X = q.x - off(k, q.x), c = Math.round((q.x - 15) / 30), r = Math.round((q.y - 15) / 30), parts = [];
     const extra = Object.assign({}, q.rot ? { 6: r2(q.rot) } : {}, q.flipX ? { 4: "1" } : {}, q.flipY ? { 5: "1" } : {});
     if (q.id === 1) { parts.push([211, 0, 0, 1, { 21: String(CH.fill(k)), 25: String(k ? 20 * k + 6 : -10) }]);
-      parts.push([211, 0, 0, 0.74, { 21: String(CH.tile(k)), 25: String(k ? 20 * k + 7 : -9) }]);   // a tile inside each block, a dark seam round it
+      // v27 (his v26 marks: "can we have the levels not on the ground, all these ground blocks are just hard to watch"): a block
+      // under others is body, not surface -- only the top two rows of a column get the tile, only the top row its motif, so a
+      // structure reads as a lit platform over a dark mass instead of a wall of patterned bricks standing on the ground
+      let depth = 0; while (depth < 3 && blocks.has(c + "," + (r + depth + 1))) depth++;
+      if (depth < 2) parts.push([211, 0, 0, 0.74, { 21: String(CH.tile(k)), 25: String(k ? 20 * k + 7 : -9) }]);   // a tile inside each block, a dark seam round it
       // v17 (his note: "structures a bit more interesting, so the freeze looks cooler"): each world's own motif in every tile,
-      // red a diamond, green a round seed, blue two lit slats; on a checker the motif turns, so a structure reads as a pattern
-      const mz = String(k ? 20 * k + 8 : -8), mc = String(CH.motif(k)), alt = ((c + r) % 2 + 2) % 2;
-      if (k === 0) parts.push([211, 0, 0, 1, { 128: alt ? "0.34" : "0.22", 129: alt ? "0.34" : "0.22", 6: "45", 21: mc, 25: mz }]);
-      else if (k === 1) { parts.push([497, 0, 0, alt ? 0.26 : 0.16, { 21: mc, 25: mz }]); if (alt) parts.push([497, 0, 0, 0.1, { 21: String(CH.tile(k)), 25: String(20 * k + 9) }]); }
-      else for (const dy of alt ? [-5, 5] : [0]) parts.push([211, 0, dy, 1, { 128: "0.5", 129: "0.09", 21: mc, 25: mz }]);
+      // red a diamond, green a round seed, blue two lit slats; on a checker the motif turns, so a structure reads as a pattern.
+      // v27 (his: "make the patterns on the structures actually move ... something that affects all of them"): every motif is
+      // in one of 4 groups by its diagonal band; each group sways to and fro a step after the one before, so a wave runs along
+      // every structure (never all at once: no group pulse); it stops while its world is frozen (pattern moves below)
+      const mz = String(k ? 20 * k + 8 : -8), mc = String(CH.motif(k)), alt = ((c + r) % 2 + 2) % 2, pg = { _pg: G.pat(k, ((c + r) % 4 + 4) % 4) };
+      if (depth > 0) {}
+      else if (k === 0) parts.push([211, 0, 0, 1, Object.assign({ 128: alt ? "0.34" : "0.22", 129: alt ? "0.34" : "0.22", 6: "45", 21: mc, 25: mz }, pg)]);
+      else if (k === 1) { parts.push([497, 0, 0, alt ? 0.26 : 0.16, Object.assign({ 21: mc, 25: mz }, pg)]); if (alt) parts.push([497, 0, 0, 0.1, Object.assign({ 21: String(CH.tile(k)), 25: String(20 * k + 9) }, pg)]); }
+      else for (const dy of alt ? [-5, 5] : [0]) parts.push([211, 0, dy, 1, Object.assign({ 128: "0.5", 129: "0.09", 21: mc, 25: mz }, pg)]);
       const band = ((c + r) % 4 + 4) % 4, e = String(CH.edge(k, band)), T = +(0.12 * Math.pow(S, -k / 2)).toFixed(3), ED = +(15 - 15 * T).toFixed(2);   // v21: inlines thicker deeper in (read at s^k)
       if (!blocks.has(c + "," + (r + 1))) parts.push([211, 0, ED, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
       if (r > 0 && !blocks.has(c + "," + (r - 1))) parts.push([211, 0, -ED, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
@@ -402,8 +414,15 @@ function build() {
     else if (q.id === 8) parts.push(...dreamSpike(k, q));
     else if (HAZ(q.id)) parts.push([q.id, 0, 0, 1, Object.assign({ 21: String(CH.spk(k)), 25: String(k ? 20 * k + 8 : -8) }, extra, q.props[32] ? { 32: q.props[32] } : {})]);
     else if (q.id === 1338 || q.id === 1339) {             // a slope: the fill, and a lit line along its open face (v15 had none)
-      parts.push([q.id, 0, 0, 1, Object.assign({ 21: String(CH.fill(k)), 25: String(k ? 20 * k + 6 : -10) }, extra)]);
-      const w = q.id === 1339 ? 60 : 30, fx = q.flipX ? -1 : 1, fy = q.flipY ? -1 : 1, a = Math.atan2(15 * fx * fy, w / 2) * 180 / Math.PI, rot = +(q.rot || 0);
+      const w = q.id === 1339 ? 60 : 30, tw = { 128: r2(w / 30), 129: "1" };
+      // v27: drawn with GD's flat right triangle (693, the same shape as an unflipped 1338), not the slope's own art: that art
+      // is a black wedge with a thin outline whatever its colour (his: "the slope is ugly")
+      parts.push([693, 0, 0, 1, Object.assign({ 21: String(CH.fill(k)), 25: String(k ? 20 * k + 6 : -10) }, tw, extra)]);
+      const fx = q.flipX ? -1 : 1, fy = q.flipY ? -1 : 1, a = Math.atan2(15 * fx * fy, w / 2) * 180 / Math.PI, rot = +(q.rot || 0);
+      // v27 (his: "the slope is ugly": a black wedge next to tiled blocks): a tile-coloured slope inside it, drawn to the
+      // right-angle corner with the blocks' seam, so a slope is made of the same stuff as the blocks it leans on
+      if (!q.rot) { const si = 0.7, m = 3.2, sx = (1 - si) * w / 2 - m * (w / 30), sy = (1 - si) * 15 - m;
+        parts.push([693, fx * sx, -fy * sy, 1, Object.assign({ 21: String(CH.tile(k)), 25: String(k ? 20 * k + 7 : -9) }, { 128: r2(si * w / 30), 129: r2(si) }, extra)]); }
       const band = ((c + r) % 4 + 4) % 4, L = Math.hypot(w, 30);
       parts.push([211, 0, 0, 1, { 128: r2(L / 30), 129: "0.12", 6: r2(rot - a), 21: String(CH.edge(k, band)), 25: String(k ? 20 * k + 8 : -8) }]); }
     else parts.push([q.id, 0, 0, 1, Object.assign({ 25: String(k ? 20 * k + 8 : -8), 507: "1" }, extra, q.props[32] ? { 32: q.props[32] } : {})]);
@@ -474,6 +493,7 @@ function build() {
     for (const [id, dx, dy, sc, p] of q.parts) { const [pu, pv] = mapK(q.k, q.X + dx - camL0, q.y + dy - CAMB);
       const p2 = Object.assign({ 32: r2(s * sc), 121: "1", 57: groups, 24: "-3" }, p, { 32: r2(s * sc * (p[32] ? +p[32] : 1)) });
       if (p[128] || p[129]) { p2[128] = r2((+p[128] || 1) * s * sc); p2[129] = r2((+p[129] || 1) * s * sc); delete p2[32]; }
+      if (p2._pg) { p2[57] = groups + "." + p2._pg; delete p2._pg; }
       const e = o(id, wx(pu), wy(pv), p2), [ex, ey] = ext(p2); cg.hw = Math.max(cg.hw, (Math.abs(e.x - wx(mapK(q.k, cg.X - camL0, 0)[0])) + ex) / s);
       if (q.k && (e.y - ey < R_[1] - 0.5 || e.y + ey > R_[3] + 0.5)) outside.push(`world ${q.k} id ${id} at x ${q.X | 0}: y ${(e.y - ey) | 0}..${(e.y + ey) | 0} outside ${R_[1] | 0}..${R_[3] | 0}`);
       objs.push(e); }
@@ -527,6 +547,17 @@ function build() {
       while (x + step < xEnd) {
         if (inFrozen(d.k, x, x + step)) { const f = frozen(d.k).find(([p, q]) => x + step > p && x < q); x = f[1] + 2; continue; }
         const to = dir * amp; move(x, d.g, to - pos, 0, d.half, 1); pos = to; dir = -dir; x += step; } } }
+  // v27 (his: "make the patterns on the structures actually move , up down back forth, something, that effects all of them"):
+  // each world's motifs sway in 4 band groups (diagonal bands of the structures) -- red diamonds up / down, green seeds back /
+  // forth, blue slats to and fro -- an eased half swing every PAT_HALF s, each band a quarter swing after the one before, so a
+  // wave runs over every structure and no two bands move together (no group pulse). A frozen world's motifs hold still.
+  { const xEnd = pth[pth.length - 1].x, inFrozen = (k, a, b) => frozen(k).some(([p, q]) => b > p && a < q), PAT_HALF = 0.6;
+    const DIR = [[0, 3.5], [3.5, 0], [3, 0]];
+    for (let k = 0; k <= D; k++) for (let b = 0; b < 4; b++) { const g = G.pat(k, b), sk = Math.pow(S, k), step = PAT_HALF * V1;
+      let pos = 0, dir = 1, x = X_LOCK + 10 + b * step / 2;
+      while (x + step < xEnd) {
+        if (inFrozen(k, x, x + step)) { const f = frozen(k).find(([p, q]) => x + step > p && x < q); x = f[1] + 2; continue; }
+        const to = dir; move(x, g, (to - pos) * DIR[k][0] * sk, (to - pos) * DIR[k][1] * sk, PAT_HALF, 1); pos = to; dir = -dir; x += step; } } }
   // v23: the motes' lives: fade in 0.8 s, travel (dx, dy) over per, fade out the last 0.8 s, jump back unseen; never across a freeze
   { const xEnd = pth[pth.length - 1].x, inFrozen = (k, a, b) => frozen(k).some(([p, q]) => b > p && a < q);
     for (const m of MOTES) { alpha(X0, m.g, 0, 0); const step = (m.per + 0.6) * V1; let x = X_LOCK + 30 + m.at * step;
