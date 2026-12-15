@@ -707,6 +707,10 @@ a build call accepts, the moment it is picked (local/typebuild_resume/<brief + a
 command again pins those sections in each call (one seed each, cache hits, any generator code) and searches only from the
 section in progress. Tested on the short Hellgate: killed after s2, the rerun printed `resume: 3 section(s)` and made s0-s2 from
 one seed each. A clean finish deletes the journal; `--fresh` starts over.
+**Only on the same generator code (2026-12-15).** A resumed pin is made "with any generator code" (gencache anyCode), so a
+journal from before a generator fix brought the old pieces back: five Hellgate v13 restarts in a row rebuilt the 12:38 run's
+smooth ship with its closed roof, and its grace check failed the same spot each time while the fix sat on main. The journal's
+head now carries gencache's code key; a stopped run on other code (or with no stamp) is not resumed, the build starts fresh.
 
 
 ## A capped flying front keeps every height (2026-12-03)

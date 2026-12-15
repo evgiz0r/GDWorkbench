@@ -372,3 +372,56 @@ it round. Next: per-lap mode changes (ship / ball laps are as easy here: the lin
   its top, clockwise on screen (its lap that much longer). The view keeps its angle over the dash, so the next planet lies
   that way and the cube lands on it at the same screen angle and runs on tilted. Angles add up: 90 + 180 + 270 = the last planet
   upside down. `--angles 0,0,0` = v5. Sim clears, 39.3 s.
+- Planet hop v7 (12-15, his "force the dash all the way, so you cant skip or release anywhere otherwise you will die"): the
+  gap's hidden spikes sit right under the line (top 9 under the cube's feet, was 60): no press at the orb or a release anywhere
+  dies at once; only a release within ~20 units of the next planet's floor lives (`node tools/dashforce.js <level>` checks
+  every dash). Drawn dash orbs are GD's 1704, No Touch (v6.1, his "looks like a green circle until you press it").
+
+**Planet hop, forced dash, GD run (2026-12-15 17:02Z, main 32369aa8).** Hands off: clears, GD = sim on x / y / vy every
+tick through dash 1 (8.150 -> 10.958 s) and the landing; the y 795 hops at 11.7 / 12.2 s are the raised rim, planned. The
+"glitch" is the camera: its turn stops dead (75 deg/s -> 0 in one tick, n1961) as the dash starts and restarts at full rate in
+one tick at n2608, 0.096 s BEFORE the dash ends (planet 2's rotate fires at its centre x while still dashing). On screen the
+planet stops sliding and the cube starts running down its side in the same tick, and the dash meets planet 2 tangentially
+(no fall onto it). knowledge/labs/gdlm_planet_hop_forced_20261215.json.
+
+**Planet orbit lab (12-15, after that run).** `node tools/planetlab.js --hop --orbit` -> GDLM planet orbit lab: the view keeps
+turning at the same rate across each dash gap (one 2015 from a planet's O to the next planet's O), so on screen the cube never
+stops going round the screen centre; the planet left behind drifts away turning and the next one comes in under the cube and
+settles. Nothing changes speed in one tick. Gameplay, presses and the forced dash are the same as the hop lab. Viewer only, not
+in GD yet; the plain hop lab is kept to compare.
+
+## Rainbow planets (12-15, `tools/planetlab.js --rainbow [--orbit]`)
+
+His ask (12-15): hold every dash all the way, dash orbs that look like dash orbs, planets in rainbow order, a reverse stretch
+off clouds a bit outside a planet, and killing clouds round each dash that blend the two planets' colours.
+- 7 planets red .. violet, a lap each (rows: laps 1, 2, reverse 1, 3, 4, reverse 2, 4), dashes off at 0 / 90 / 0 / 180 / 0 / 270 deg.
+  Each planet's steps, spikes, rim and disc in its hue (channels 800 + 20 i + 1..10).
+- Reverse laps (plan items g / c / h / n): a yellow gravity portal up to a cloud ceiling CH = 4 blocks over the floor (hidden
+  solid blocks drawn as puffs), spikes hanging from it, a blue portal back down. Fits the view (12.76 of 13.33 blocks).
+- Dash tunnels: puffs under and over the dash line, colour stepped A -> B over 5 channels (935+), hidden hanging spikes over
+  the corridor; faded in as the cube nears the orb and out after it lands (left in, they would swing round with the view).
+- Hold all the way: the gap's hidden spikes sit with their hitbox top 3 under the dash line, so a release falls onto one at once;
+  `tools/dashforce.js` (reads exact-tick planned.json pairs now): a release only lives within ~20 units of the next floor
+  (the 30-wide cube lands on its corner), every earlier release and every skip dies.
+- The workbench viewer draws dash orbs (1704 / 1751) as dash orbs: a toothed ring with a double chevron and dash lines
+  (lib/scene.js), not the plain ring every orb had.
+- Sim: clears 61.8 s, 40 taps, 6 dashes. Not in GD yet.
+
+**Rainbow planets in GD (12-15 17:32Z, laptop, main 894e5394).** Both labs clear on the first attempt, GD = sim on x / y every
+tick; the reverse laps flip at 19.40 / 21.32 s and 44.34 / 46.46 s as in the sim; dash 1 let go at half its hold dies 11 ticks
+later on the hidden gap spike, same tick as the sim. Tunnels show and fade, but swing round with the view while fading. The
+non-orbit lab still stops / restarts the camera turn in one tick round each dash; the orbit lab keeps it steady.
+knowledge/labs/gdlm_rainbow_planets_20261215.json.
+
+### Rainbow planets v2 (12-15 evening, his notes)
+- Inside each planet: 7 rings red (outside) .. violet (centre), soft (74% sky) but the planet's own ring, which is lit, outlined
+  by dotted rings and has a dot pattern, turning against the planet at 30 deg/s (group 420 + planet).
+- Our own sky: opaque 150-unit tiles (B5, channel 990) over every view the turning camera can show, so GD's spinning default
+  background never shows (his "remove the background deco ... put everything on our own").
+- Soft radial clouds (B4, channels 992 + planet) round each planet, behind the play, turned at 0.8 of the planet's turn: on
+  screen they drift the cube's way at a fifth of its speed (his "spinning, but pretty slowly ... not as fast as the player").
+- Richer clouds: mixed lump sizes, a darker belly, lit caps (channel 991), sparkles; tunnels use 3 colour steps (TUNK 3).
+- The start is a dash too: a dash orb right after the spawn and a white-to-red cloud tunnel onto the red planet (no runway),
+  so the level has 7 dashes (his "gliding on the clouds ... a fitting entrance").
+- The labs carry the song (k45 1072970). Song sketch for his layout: sketch board doc "rainbowroad_song" (bars, sections,
+  planets, 7 dash holds of ~2.8 s each ending on a section change: 13, 39, 55, 69, 82, 103, 122 s).
