@@ -359,3 +359,16 @@ it round. Next: per-lap mode changes (ship / ball laps are as easy here: the lin
   view from the tick the player's centre reaches its x; a 1346 rotate takes its first step 2 ticks later, whatever the string
   order and also spawn-fired; 901 moves and locks step once a frame (4 ticks). So the planet's 2-tick lag is GD's rule for 1346,
   to be modelled in lib/vfx.js / lib/physics.js (a 1346 starts 2 ticks after it fires), not nudged per level.
+- Planet hop v5 (12-15): the order lab's rule (GD makes a rotate's first step 2 ticks after it fires; a camera rotate, zoom
+  and static camera move on the firing tick) is now in the sim and the viewer (lib/physics.js `ROT_LAG`, lib/vfx.js `ROTLAG`,
+  `GDLM_ROTLAG=<ticks>`), and planetlab places each planet's rotate `GD.ROT_LAG` ticks before O from it, so the planet turns
+  with the view from O in GD too (v4: 0.6 deg behind at every arrival, his "1-2 degree correction"). Routecheck over the 77
+  committed levels with rotates: the same 9 broken with the lag on and off (none newly broken).
+- GD run of v5 (12-15, laptop, PR 761: the rotate 2 ticks before O by the order lab's rule; knowledge/labs/gdlm_planet_hop_v5_20261215.json):
+  cleared, sim matches; on all 4 planets the marker's rotation and the camera angle start on the same tick (520, 2320, 4124,
+  5924) and camera turn + planet turn stays 0.00 deg on every logged row. The arrival tilt is gone in GD.
+- Planet hop v6 (12-15, his "dash to another planet from an angle ... to the bottom, or to the top or to anywhere, and
+  continue on that planet from the same orientation"): `--angles a,b,c` (default 90,180,270): planet i lets go a_i degrees past
+  its top, clockwise on screen (its lap that much longer). The view keeps its angle over the dash, so the next planet lies
+  that way and the cube lands on it at the same screen angle and runs on tilted. Angles add up: 90 + 180 + 270 = the last planet
+  upside down. `--angles 0,0,0` = v5. Sim clears, 39.3 s.

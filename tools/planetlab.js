@@ -1,4 +1,4 @@
-// node tools/planetlab.js [--check] [--hop] [--laps 4] [--r 238.73] [--zoom 0.4] [--out f.gdlvl] [--name "GDLM planet lab"]
+// node tools/planetlab.js [--check] [--hop [--angles 90,180,270]] [--laps 4] [--r 238.73] [--zoom 0.4] [--out f.gdlvl] [--name "GDLM planet lab"]
 //   -> levels/lab/gdlm_planet_lab.gdlvl (+ .planned.json + .probe.json)
 // GDLM planet lab: round play by turning the WORLD, not the player (Evgeni 2026-12-15: "in theory if the circle is rotating under
 // the cube ... and we somehow transform the vision that the camera is rotating from the middle"; after the ring labs: "the
@@ -67,11 +67,16 @@ const PLANETS = [];
 if (!HOP) PLANETS.push({ O: X0, laps: LAP_PLAN.slice(0, LAPS), cam: X0, end: X0 + LAPS * LAP + TAIL * B, ch: 800 });
 else {
   // 12-15 his "lets do 3 of those dashes. and a bit less gameplay on each planet": 4 planets, about a lap each
-  const endA = X0 + LAP;   // the view turns with the planet from its start (the runway start), so A is one lap like the others
+  // 12-15 his "dash to another planet from an angle ... like to the bottom, or to the top or to anywhere, and continue on that
+  // planet from the same orientation": planet i lets go ANG[i] degrees past its top (clockwise on screen: 90 = its right side,
+  // dashing down), its lap that much longer; the view keeps its angle across the dash, so the next planet lies that way on screen
+  // and the cube lands on it at the same screen angle and runs on round it tilted. --angles 0,0,0 = every dash off the top
+  const ANG = String(arg("--angles", "90,180,270")).split(",").map(Number);
+  const endA = X0 + LAP * (1 + (ANG[0] || 0) / 360);   // the view turns with the planet from its start (the runway start)
   PLANETS.push({ O: X0, laps: [LAP_PLAN[0]], cam: X0, end: endA, ch: 800, dash: true });
   let O = endA + GAPU;
-  [[LAP_PLAN[1], 820, true], [LAP_PLAN[2], 840, true], [LAP_PLAN[3], 860, false]].forEach(([row, ch, dash]) => {
-    const P = { O, laps: [row], cam: O, end: O + LAP + (dash ? 0 : TAIL * B), ch, dash };
+  [[LAP_PLAN[1], 820, true], [LAP_PLAN[2], 840, true], [LAP_PLAN[3], 860, false]].forEach(([row, ch, dash], i) => {
+    const P = { O, laps: [row], cam: O, end: O + LAP * (1 + (dash ? (ANG[i + 1] || 0) / 360 : 0)) + (dash ? 0 : TAIL * B), ch, dash };
     PLANETS.push(P); O = P.end + GAPU;
   });
 }
@@ -137,7 +142,10 @@ function build() {
       // view puts the straight line's point within ~4 units of the rim: the drawn copy rides the planet till then
       const GO = G.DASH + 2 * pi;
       real.push(grp(o(1704, x, y), GO + 1));
-      deco.push(K.obj(1764, p.px, p.py, { ch: 810, z: 3, s: 4.6, groups: [GM, GR, GO] }), K.obj(1764, p.px, p.py, { ch: 811, z: 4, s: 2.6, groups: [GM, GR, GO] }));
+      // the drawn copy is GD's own dash orb too (12-15 his "the dash looks like a green circle until you press it, it should look
+      // like a dash orb from the start"), turned with the planet and No Touch (121): only the real one at x is ever taken
+      deco.push(K.obj(1704, p.px, p.py, { rot: deg(p.rot), groups: [GM, GR, GO] }));
+      deco[deco.length - 1].props[121] = "1";
       // the drawn copy in half a lap ahead (on B, C ... the orb sits where the cube lands: not shown on arrival)
       if (x - 0.55 * LAP > P.O) mach.push(K.alpha(7, GO, 0, 0), K.alpha(x - 0.55 * LAP, GO, 1, 0.4));
       mach.push(K.alpha(7, GO + 1, 0, 0), K.alpha(x - 75, GO + 1, 1, 0.12), K.alpha(x - 75, GO, 0, 0.12));
@@ -164,9 +172,10 @@ function build() {
     mach.push(K.obj(211, P.O, CY + RR / 2, { groups: [GM, GR, G.WATCH + pi, G.MACH] }));
     // the turns: the planet's lock and rotation from O to its end (the last one past the level's end)
     const last = P === LAST, T = last ? (XEND + 400 - P.O) / V : (P.end - P.O) / V;
-    // GD fires these when the player's CENTRE reaches them (12-15 hop v3 probe: a rotate at O + 15 started 12 ticks after a camera
-    // rotate at O, the planet 4 deg behind the view all turn long): lock, rotate and camera rotate all sit at O
-    mach.push(K.lockX(P.O, GM, T, 1), K.rotate(P.O, GR, -(T * V / RR) * 180 / Math.PI, T, { centre: GA }));
+    // GD fires these when the player's CENTRE reaches them (12-15 hop v3 probe). A camera rotate moves on that tick, a rotate makes
+    // its first step GD.ROT_LAG (2) ticks later (12-15 order lab, LABS.md; modelled in lib/physics.js and lib/vfx.js): so the
+    // planet's rotate sits that far before O, and it turns with the view from O (v4 at O: 0.6 deg behind on every arrival)
+    mach.push(K.lockX(P.O, GM, T, 1), K.rotate(P.O - GD.ROT_LAG * V / TPS, GR, -(T * V / RR) * 180 / Math.PI, T, { centre: GA }));
     // the bins: faded in half a lap ahead and out half a lap after (the last lap too: past it its items would roll round again)
     P.laps.forEach((_, lap) => { for (let b = 0; b < 8; b++) {
       const g = G.BIN + 8 * (gl + lap) + b, xa = P.O + lap * LAP + b * LAP / 8, xb = xa + LAP / 8;
@@ -208,12 +217,11 @@ function build() {
   // with the 2015 at O + 15 too, each planet turned 15 units (3.6 deg) alone (12-15 his "the planets do like 5 degree rotation
   // after i land"). History: it once started only once GD's camera could reach C:
   // GD never shows x < 15, so the view's centre stays at 15 + 654 (half the view at zoom 0.4) till the player gets there (GD probe,
-  // 12-15 start-camera log); before that the planet rolls under the cube. A planet left behind ends on whole view laps (upright)
+  // 12-15 start-camera log); before that the planet rolls under the cube. The view's angle carries over each dash (--angles)
   let camTo = 0;
   for (const P of PLANETS) {
     const to = P === LAST ? XEND + 400 : P.end, Tc = (to - P.cam) / V;
     camTo += (Tc * V / RR) * 180 / Math.PI;
-    if (P !== LAST) camTo = Math.round(camTo / 360) * 360;
     mach.push(K.trig(2015, P.cam, { 68: camTo.toFixed(3), 10: Tc.toFixed(4), 30: "0" }));
   }
   // hidden: the line's objects, the machinery
