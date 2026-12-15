@@ -367,3 +367,8 @@ it round. Next: per-lap mode changes (ship / ball laps are as easy here: the lin
 - GD run of v5 (12-15, laptop, PR 761: the rotate 2 ticks before O by the order lab's rule; knowledge/labs/gdlm_planet_hop_v5_20261215.json):
   cleared, sim matches; on all 4 planets the marker's rotation and the camera angle start on the same tick (520, 2320, 4124,
   5924) and camera turn + planet turn stays 0.00 deg on every logged row. The arrival tilt is gone in GD.
+- Planet hop v6 (12-15, his "dash to another planet from an angle ... to the bottom, or to the top or to anywhere, and
+  continue on that planet from the same orientation"): `--angles a,b,c` (default 90,180,270): planet i lets go a_i degrees past
+  its top, clockwise on screen (its lap that much longer). The view keeps its angle over the dash, so the next planet lies
+  that way and the cube lands on it at the same screen angle and runs on tilted. Angles add up: 90 + 180 + 270 = the last planet
+  upside down. `--angles 0,0,0` = v5. Sim clears, 39.3 s.
