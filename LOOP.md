@@ -455,3 +455,4 @@ knowledge/labs/gdlm_rainbow_planets_20261215.json.
   the dash line, a rainbow accretion disc of bead rings spinning 720 deg, light streaks turning the other way, an indigo glow,
   a zoom out to 0.3 and back, and one extra full turn of the view across the gap (its own 2015, eased). Not with --even.
   Open: his "the physics there are a bit awkward" on the reverse (upside-down) laps, not pinned down yet.
+- v4.4 (his "not exactly clear where the ground is" on the cloud ceilings): a solid band + lit edge line drawn along each ceiling's running surface.

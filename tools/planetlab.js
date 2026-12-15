@@ -249,6 +249,10 @@ function build() {
           // sitting outside the planet (rolled, so they are wider round the outside)
           const w = +n[1], cy = F + CH * B;
           for (let c = 0; c < w; c++) real.push(grp(o(1, lapX(lap, u + c) + 15, cy + 15), G.HID));
+          // 12-15 his "it's not exactly clear where the ground is ... where you can jump": the ceiling's running surface drawn
+          // plainly, a solid band in the cloud's dark tone with a lit edge line right where the cube runs (rolled like the steps)
+          for (let c = 0; c < w; c++) { const cx = lapX(lap, u + c) + 15, dgc = binOf(L, cx);
+            dsq(cx, cy + 10, 31, 20, ch(10), 2, dgc); dsq(cx, cy + 1.5, 31, 3, ch(2), 3, dgc); }
           const R2 = K.rng(31 * u + lap);
           for (let c = 0; c <= w * 2; c++) { const cx = lapX(lap, u) + c * 15, edge = c === 0 || c === w * 2, dg = binOf(L, cx);   // each puff in its own bin (one bin for the whole ceiling faded it out over the cube)
             const p = roll(cx, cy + 16 + R2() * 8, P), s1 = (edge ? 1.6 : 2.2 + R2() * 1.2) * p.k;
