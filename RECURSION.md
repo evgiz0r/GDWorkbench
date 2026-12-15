@@ -745,3 +745,22 @@ generated gameplay (v15-v28).
 - Viewer (lib/scene.js + tools/workbench_page.html, republished 19:02 UTC): the camera and the trigger-driven deco are drawn
   between ticks too, so they glide with the drawn player (his "not smooth compared to the real game").
 - Open: his "still some open structures" at 10.76 s (asked him to point at one).
+
+## RGB dream v37 (2026-12-15 night, his notes after v36)
+
+- **Both dives on their hits again** (his "now the part is off when we enter the blue dream ... fix by moving parts of the level
+  forward"): the first dive stays on Ichor's drop (song 24.83), and the green world plays 0.77 s shorter, so the second lands
+  at 49.49 (hit 49.44). One block column comes out of each of 8 plain walks on a box (rgbdream `--cuts`, checked: grounded,
+  no press near, only the box there). The cut is made in the FITTED layout with the inputs moved 30 units earlier. Cutting the
+  sketch itself moved the fit's choices and his spider stopped clearing. The fraction of a tick per cut tipped one tight spot
+  at block 692, which seedsolve repairs from his own presses (2 repairs).
+- **Spider portal drawn again**: the v36 "no dive portals" rule is now opt-in (`--hideportals`).
+- **Spider hole**: the 2-block hole after his yellow orb is 2 blocks wider and the orb stays. The v34 rule keeps a spider
+  yellow orb that sits right before a hole of 2+ blocks.
+- **His spider spikes are back**: tools/sketchlevel.js prune no longer takes out a structure that carries his spikes. The low
+  box at blocks 420-439 with his 3 spike groups had been pruned as "never touched".
+- **Jump out**: the window you leave slides out of the view to the left as you land (0.9 s, eased in) while it melts. It had
+  sat over the outer world's next platforms for ~2 s (his "I just can't see the gameplay for a few seconds").
+- **Ending**: the route hopped along his last plain box (following his path's wiggle), then ran off the runway into the pit.
+  Now the play ends when you land on his last box: no presses after it, a 0.5 s walk, and the level ends with the box still
+  under you (the box runs 8 blocks past the end). 72.2 s, was 75.

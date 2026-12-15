@@ -51,6 +51,7 @@ const X_LOCK = 330, X0 = -2;
 const o = (id, x, y, props = {}) => ({ id, x, y, rot: +(props[6] || 0), flipX: props[4] === "1", flipY: props[5] === "1", props: Object.assign({ 1: String(id), 2: String(+x.toFixed(2)), 3: String(+y.toFixed(2)) }, props) });
 const r2 = v => String(+(+v).toFixed(4));
 const smooth = u => u * u * (3 - 2 * u);
+const smoothIn = u => u * u;   // v37: eased in (starts slow, leaves fast)
 function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
 
 // THE WORLDS: sky, ground band, block fill, hazards, edge light (low, high), scenery, clouds (shadow, body, light)
@@ -215,11 +216,23 @@ function gameplaySketch() {
   // and that portal is moved onto the box the cube lands on, 2 blocks past the landing (then the sketch is fitted again with
   // it there, up to 3 rounds). OUT: his cube portal stays, and the leap is the first jump the cube makes after it.
   const sk = JSON.parse(fs.readFileSync(SKETCH, "utf8")), stampOf = (mode, x) => sk.items.filter(it => it.k === "stamp" && it.what === "portal:" + mode).sort((p, q) => Math.abs(p.x + LEAD_U - x) - Math.abs(q.x + LEAD_U - x))[0];
+  const boxes = () => sk.items.filter(it => it.k === "stroke" && it.col === "#ffffff" && it.pts.length > 4).map(it => { const xs = it.pts.map(q => q[0]); return [Math.min(...xs), Math.max(...xs)]; });
+  // v37 (Evgeni 2026-12-15: "In the spider where there is a 2-block hole on the floor, it should be a bigger hole and with a
+  // yellow orb"): the hole after his spider yellow orb (sketch x 11723-11806) is made 2 blocks wider, his box after it starts later
+  if (SKETCH.endsWith("rgbdream_v29.sketch.json") && !a.includes("--asdrawn")) {
+    for (const it of sk.items) if (it.k === "stroke" && it.col === "#ffffff") { const xs = it.pts.map(q => q[0]);
+      if (Math.min(...xs) > 11800 && Math.min(...xs) < 11812) it.pts = it.pts.map(([x, y]) => [x < 11866 ? (Math.max(...xs) < 11812 ? x + 60 : Math.max(x, 11866)) : x, y]); }
+    console.log("  spider: the hole at sketch x 11723 made 2 blocks wider (to 11866)"); }
   // v34 (his 40.4 s mark: "this yellow orb makes no sense in the spider"): no yellow orbs in a spider stretch (from his
-  // spider portal to the cube portal after it); the route flips there instead
-  { const st = sk.items.filter(it => it.k === "stamp"), sp = st.filter(s => s.what === "portal:spider");
+  // spider portal to the cube portal after it); the route flips there instead. v37: except a yellow orb right before a hole
+  // (a box ending within 80 of it, the next one 2+ blocks later): there it is the jump over the hole (his v36 note)
+  { const st = sk.items.filter(it => it.k === "stamp"), sp = st.filter(s => s.what === "portal:spider"), B = boxes();
+    const atHole = s => B.some(([, e]) => e >= s.x - 10 && e <= s.x + 80 && !B.some(([b]) => b > e && b < e + 60) && B.some(([b]) => b >= e + 60 && b < e + 400));
     for (const p of sp) { const end = Math.min(...st.filter(s => /^portal:/.test(s.what) && s.what !== "portal:spider" && s.x > p.x).map(s => s.x).concat([1e9]));
-      for (const s of st) if (s.what === "orb:yellow" && s.x > p.x && s.x < end && !s.off) { s.off = true; console.log(`  spider: yellow orb at sketch ${Math.round(s.x)},${Math.round(s.y)} taken out`); } } }
+      for (const s of st) if (s.what === "orb:yellow" && s.x > p.x && s.x < end && !s.off) { if (atHole(s)) { console.log(`  spider: yellow orb at sketch ${Math.round(s.x)},${Math.round(s.y)} kept (the jump over a hole)`); continue; }
+        s.off = true; console.log(`  spider: yellow orb at sketch ${Math.round(s.x)},${Math.round(s.y)} taken out`); } } }
+  // v37 (Evgeni 2026-12-15: "now the part is off when we enter the blue dream ... We can just fix by moving parts of the level
+  // forward"): see CUTS below (after the fit)
   let F = fitOf(sk), objects = objsOf(F), M = modesOf(objects, F);
   const anchors = [M.iBall, M.iSp].map(i => M.modeAt[i].x);   // the dives as he drew them (level x of the portal crossing)
   for (let round = 0; round < 3 && !a.includes("--modeleap"); round++) {
@@ -233,6 +246,54 @@ function gameplaySketch() {
     if (!moved) break;
     F = fitOf(sk); objects = objsOf(F); M = modesOf(objects, F);
   }
+  // v37 (Evgeni 2026-12-15: "now the part is off when we enter the blue dream ... We can just fix by moving parts of the level
+  // forward"): his sketch puts the two dives 0.8 s further apart than Ichor's drop (24.83) and its big hit (49.44), so with the
+  // first dive on the drop the second landed at 50.26. The green world is played 0.77 s shorter instead: one block column is
+  // taken out of each of 8 plain walks on a box in it (grounded, no press near, nothing but the box there), everything after
+  // moved back 30 and its inputs 30 units earlier. Cut in the fitted layout, not in the sketch (cutting the sketch moved the
+  // fit's choices elsewhere and his spider no longer cleared)
+  const CUTS = a.includes("--asdrawn") || !SKETCH.endsWith("rgbdream_v29.sketch.json") ? [] : (arg("cuts", "138,155,170,204,218,250,310,364")).split(",").filter(Boolean).map(Number);
+  if (CUTS.length) { const UPT = 311.58 / TPS, hidden = q => q.id === 8 && (q.pit || String((q.props || {})[21]) === "799" || String((q.props || {})[57]) === "61");
+    const pressT = F.events.filter(e => e.type === "press").map(e => e.tick);
+    for (const c of CUTS) { const x0 = c * 30, x1 = x0 + 30, ts = M.pth.map((p, t) => p.x >= x0 - 30 && p.x < x1 + 30 ? t : -1).filter(t => t >= 0);
+      const bad = objects.filter(q => q.x >= x0 && q.x < x1 && q.id !== 1 && !hidden(q));
+      if (!ts.length || ts.some(t => !M.pth[t].grounded) || pressT.some(t => t >= ts[0] - 12 && t <= ts[ts.length - 1] + 12) || bad.length)
+        throw new Error(`cut at col ${c} is not a plain walk (${bad.map(q => q.id).join(",") || "air or a press"})`); }
+    const cutBefore = x => CUTS.filter(c => c * 30 + 30 <= x).length * 30;
+    const tCross = CUTS.map(c => M.pth.findIndex(p => p.x >= c * 30 + 15));
+    objects = objects.filter(q => !CUTS.some(c => q.x >= c * 30 && q.x < c * 30 + 30)).map(q => { const d = cutBefore(q.x); return d ? Object.assign({}, q, { x: q.x - d }) : q; });
+    F = Object.assign({}, F, { events: F.events.map(e => { const n = tCross.filter(t => t >= 0 && t < e.tick).length; return n ? Object.assign({}, e, { tick: e.tick - Math.round(n * 30 / UPT) }) : e; }) });
+    M = modesOf(objects, F); for (let n = 0; n < anchors.length; n++) anchors[n] -= cutBefore(anchors[n]);
+    { const xm = Math.max(...objects.filter(q => q.id === 1).map(q => q.x)), xe = M.pth[M.pth.length - 1].x;
+      // a cut moves the run's 240 Hz steps by a fraction of a tick against what comes after (23.11 ticks a block), which can
+      // tip a tight spot: there the route is repaired from its own presses (tools/seedsolve.js, only where it dies)
+      if (xe < xm - 200) { const SS = require("./seedsolve.js"), ev = F.events.slice().sort((p, q) => p.tick - q.tick), w = GD.makeWorld(objects.concat([ZT]), F.header), seeds = [];
+        for (let i = 0; i < ev.length; i++) if (ev[i].type === "press") { const rl = ev.slice(i + 1).find(e => e.type !== "press"); seeds.push({ t: ev[i].tick / TPS, hold: ((rl ? rl.tick : ev[i].tick + 2) - ev[i].tick) / TPS }); }
+        const sv = SS.solveSeeded(w, seeds, { through: r => r.path && r.path[r.path.length - 1].x >= xm - 200, maxRepairs: 20, repairMs: 120000 });
+        console.log(`  sync: the route died at x ${Math.round(xe)} after the cuts; ${sv.ok ? "repaired (" + sv.repairs + " repair(s))" : "NOT repaired"}`);
+        if (!sv.ok) throw new Error(`after the sync cuts the route stops at x ${Math.round(xe)} (block ${(xe / 30).toFixed(1)})`);
+        F = Object.assign({}, F, { events: sv.events }); M = modesOf(objects, F); } }
+    console.log(`  sync: ${CUTS.length} block columns taken out of the green world's walks (cols ${CUTS.join(", ")}): it plays ${(CUTS.length * 30 / 311.58).toFixed(2)} s shorter`); }
+  // v37 (Evgeni 2026-12-15: "the ending is always so long for us ... we need to finish much earlier, but continue the deco
+  // until the very end"): his last box is plain (no spike, no orb), yet the route hopped along it following his path's wiggle,
+  // then ran off the runway into the pit as the level ended. Now the play ends where you land on his last box: no press after,
+  // you walk END_WALK s on it and the level ends there with the box still under you; the deco runs to the end
+  let xEndOverride = 0;
+  if (!a.includes("--longend")) { const END_WALK = +arg("endwalk", 0.5), cells = objects.filter(q => q.id === 1);
+    const xMax = Math.max(...cells.map(q => q.x)), rowY = cells.find(q => q.x === xMax).y, onRow = new Set(cells.filter(q => q.y === rowY).map(q => Math.round((q.x - 15) / 30)));
+    let c0 = Math.round((xMax - 15) / 30); while (onRow.has(c0 - 1)) c0--;
+    const tl = M.pth.findIndex(p => p.grounded && p.x >= c0 * 30 && Math.abs(p.y - (rowY + 30)) < 2);
+    if (tl > 0) { const xEndPlay = M.pth[tl].x + END_WALK * 311.58, n0 = F.events.length;
+      const all = F.events.slice().sort((p, q) => p.tick - q.tick), keep = all.filter(e => e.tick <= tl), last = keep[keep.length - 1];
+      if (last && last.type === "press") { const rel = all.find(e => e.tick > last.tick && e.type !== "press"); if (rel) keep.push(rel); }   // its release
+      F = Object.assign({}, F, { events: keep });
+      // his last box runs on 8 blocks past where the level is measured to end, so the player is still on it when GD ends the
+      // level (GD ends it 90 past the last object): no fall at the very end
+      const cut = Math.ceil(xEndPlay / 30) * 30; objects = objects.filter(q => q.x < cut || q.id === 1913);
+      for (let x = cut + 15; x < cut + 240; x += 30) objects.push({ id: 1, x, y: rowY, props: {} });
+      xEndOverride = cut / 30 + 4;
+      console.log(`  ending: you land on his last box at ${(tl / TPS).toFixed(2)} s (x ${Math.round(M.pth[tl].x)}); ${n0 - F.events.length} inputs after it dropped, the level ends ${END_WALK} s of walking later (x ${cut})`);
+      M = modesOf(objects, F); } }
   for (const c of F.changes) console.log("  sketch: " + c.text);
   console.log(`  sketch: ${(F.thinned || []).length} structures made one block thick, ${(F.sealMoved || []).length} seal spots moved, band edge ridden ${F.bandRides || 0} ticks`);
   const { modeAt, iSp, iBall, iOut1, iOut2, pth, presses } = M;
@@ -246,7 +307,7 @@ function gameplaySketch() {
     if (pth[tp].mode !== "cube" || pth[tl].mode !== "cube") console.log(`  !! leap ${from} -> ${to} is not a cube leap: takes off as ${pth[tp].mode}, lands as ${pth[tl].mode}`);
     return { i, from, to, xs: pth[tp].x + 16, x0: pth[tp].x + 16, portal: -1e9 }; });
   const worldAt = x => { let k = 0; for (const L of leaps) if (x >= L.xs + 60) k = L.to; return k; };
-  const xEnd = Math.ceil(Math.max(...objects.filter(q => q.id === 1).map(q => q.x)) / 30) + 4;
+  const xEnd = xEndOverride || Math.ceil(Math.max(...objects.filter(q => q.id === 1).map(q => q.x)) / 30) + 4;
   const secs = []; { let x = 0, k = 0, n = 0; for (const m of modeAt) { secs.push({ id: "s" + n++, type: "sketch", world: worldAt(x + 1), mode: secs.length ? secs[secs.length - 1].modeNext : "cube", x0: Math.round(x / 30), x1: Math.round(m.x / 30), modeNext: m.mode }); x = m.x; k++; }
     secs.push({ id: "s" + n, type: "sketch", world: worldAt(x + 1), mode: modeAt.length ? modeAt[modeAt.length - 1].mode : "cube", x0: Math.round(x / 30), x1: xEnd }); void k; }
   secs.forEach((sc, i) => { if (i === 0) sc.mode = "cube"; });
@@ -503,7 +564,8 @@ function build() {
     if (GP.sketch && [12, 47, 1331, 13, 111, 660, 745].includes(q.id) && GP.leaps.some(L => Math.abs(q.x - L.portal) < 2)) continue;
     // v36 (the red ring in the green dream at 13 s): since v34 a cube leap's mode portal stands on the box it lands on, so the
     // dive's own mode change sat drawn just past the landing -- the same machinery, not drawn either
-    if (GP.sketch && [10, 11, 12, 47, 1331, 13, 111, 660, 745].includes(q.id) && LP.some(L => q.x > L.xp - 450 && q.x < L.xl + 480)) {
+    // v37 (his: "I don't see the spider portal at all"): taken back -- the mode portal you play into after a dive is drawn again
+    if (a.includes("--hideportals") && GP.sketch && [10, 11, 12, 47, 1331, 13, 111, 660, 745].includes(q.id) && LP.some(L => q.x > L.xp - 450 && q.x < L.xl + 480)) {
       if (process.env.PDBG) console.log("  hidden portal", q.id, Math.round(q.x)); continue; }
     // v32 (his marks: "those blocks on end", "dont know what happens in this gameplay its wierd"): what a world holds past
     // the press that leaves it is never played in it -- the leap carries you out -- yet it stayed drawn: frozen under the
@@ -768,7 +830,11 @@ function build() {
     if (dl > 0) { for (let i = 0; i < NS; i++) move(x0 + i * SLIDE_S / NS * V1, G.layer(d), -dl * (smooth((i + 1) / NS) - smooth(i / NS)), 0, SLIDE_S / NS); avPos[d][0] -= dl; L.slide = dl; }
     if (d - 1) colTo(L.xp, CH.cb(d - 1), WORLD[d - 1].cb, 0.4);
     const xl = leap(L, SPOT[d - 1]);
-    layers(L.xp + 0.1 * V1, d - 1, d, 0.4); layers(xl + 0.25 * V1, d - 1, d - 1, 1.6); });   // v24b (his: the dream "vanishes kinda suddenly"): it melts away over 1.6 s, then the frame fades
+    layers(L.xp + 0.1 * V1, d - 1, d, 0.4); layers(xl + 0.25 * V1, d - 1, d - 1, 1.6);
+    // v37 (his: "When we exit from the green to the red ... the platform is completely gone ... I just can't see the gameplay for
+    // a few seconds"): the window you jumped out of sat on the left of the view, over the outer world's next platforms, while it
+    // melted. Now it also slides out of the view to the left as you land (eased in, 0.9 s), so it never covers what you play
+    { const NS = 9, SL = 0.9, dx = 1400; for (let i = 0; i < NS; i++) move(xl + i * SL / NS * V1, G.layer(d), -dx * (smoothIn((i + 1) / NS) - smoothIn(i / NS)), 0, SL / NS); } });   // v24b (his: the dream "vanishes kinda suddenly"): it melts away over 1.6 s, then the frame fades
   // the avatar's shape follows the mode; a ball rolls, a spider turns over with its gravity, a cube spins on its own jumps
   { let m = 0, g = 1, xs = 0, sOri = 1; const live = t => { let d = 0; for (const L of LP) if (L.tl <= t) d = L.to; return d; };
     const rollTo = (x0, x1, sign) => { for (let x = x0; x < x1; x += V1) { const secs = Math.min(V1, x1 - x) / V1; for (let k = 0; k <= D; k++) trig.push(o(1346, x, Y(), { 51: String(G.avm(k, 1)), 71: String(G.avc(k)), 68: r2(sign * 1190 * secs), 10: r2(secs), 30: "0" })); } };

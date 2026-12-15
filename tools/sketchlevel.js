@@ -198,7 +198,10 @@ function build(sk, o = {}) {
     L.spikes.forEach((sp, i) => { const k = spikeComp[i]; if (k < 0 || near[k]) return; const sy = sp.y + shift[k] * B;
       for (const st of run) if (Math.abs(st.x - sp.x) < 75 && Math.abs(st.y - sy) < 75) { near[k] = true; break; } });
     const lastC = Math.max(...L.cells.map(c => c[0])), cand = [];
-    for (let k = 0; k < nc; k++) if (!near[k] && compX[k] && compX[k][0] > LEAD && compX[k][1] < lastC * B) cand.push(k);
+    // (Evgeni 2026-12-15 on RGB dream v36: "I had some spikes blocking some of the jumps, but that's [not] happening"): a
+    // structure carrying his spikes is a blocker even where the route never comes near it -- never taken out
+    const armed = new Set(spikeComp.filter(k => k >= 0));
+    for (let k = 0; k < nc; k++) if (!near[k] && !armed.has(k) && compX[k] && compX[k][0] > LEAD && compX[k][1] < lastC * B) cand.push(k);
     for (const k of cand) gone.add(k);
     const r2 = go(Infinity);
     if (r2.ok) { r = r2; L.pruned = cand.map(k => compX[k].map(x => Math.round(x / B)));
