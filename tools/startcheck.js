@@ -7,6 +7,9 @@
 //   RAMP     -- the player climbs 40+ units with no press (a start ramp / slope launch)
 //   TELEPORT -- the player moves 60+ units in one tick (a start lane teleport), or a teleport object / trigger by x < 300
 //   COVER    -- a black start cover (tools/startfade.js) is in the level
+//   SPAWNGROUP -- the spawn group (kA36) holds anything but ONE 38xx marker, or a trigger moves / rotates / hides it: GD
+//               spawns the player on an object of that group (RGB dream v38, 2026-12-15: group 60 was also the drawn
+//               avatar's, and in GD the cube spun at the start and died at once on attempt 2). Give it a group of its own.
 // rules.js "start height"; test tests/startcheck.js.
 "use strict";
 const { GD, readGdlvl } = require("./io.js");
@@ -24,6 +27,12 @@ function check(level) {
   if (tp.length) issues.push(`TELEPORT: ${tp.length} teleport object(s) by the start (x < 300)`);
   if (level.objects.some(o => o.props && /startfade|start cover/i.test(String(o.props[31] || "")))) issues.push("COVER: a black start cover");
   const spawn = (/(?:^|,)kA36,(\d+)/.exec(level.header || "") || [])[1];
+  if (spawn && spawn !== "0") {
+    const inG = level.objects.filter(o => String((o.props || {})[57] || "").split(".").includes(spawn));
+    const marks = inG.filter(o => o.id >= 3800 && o.id < 3900), other = inG.length - marks.length;
+    if (marks.length !== 1 || other) issues.push(`SPAWNGROUP: spawn group ${spawn} holds ${marks.length} marker(s) and ${other} other object(s) -- one 38xx marker, alone in its group`);
+    const hit = level.objects.filter(o => o.props && [51, 71].some(k => String(o.props[k]) === spawn));
+    if (hit.length) issues.push(`SPAWNGROUP: ${hit.length} trigger(s) act on spawn group ${spawn} (ids ${[...new Set(hit.map(o => o.id))].join(", ")})`); }
   return { issues, spawn: spawn && spawn !== "0" ? +spawn : null, y0 };
 }
 

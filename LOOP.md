@@ -494,3 +494,10 @@ kA13 0.854 s), ~30 s a build. Pieces:
   drawn and real (the ship rode the indigo ceiling before). **`tools/offroute.js <level>`** checks it: from every 0.5 s, hold / let go /
   fast / slow taps, OFF when alive 0.75 s+ 2.5 blocks off the route: 0 (the one left is after the final dash, where GD's 3600 has ended it).
 - Open: GD run (his go), the viewer draws the player at changing angles in shots (camera rotate), richer per-mode looks if he asks.
+- **Round 2 (12-15 ~20:30, his notes):** spikes he draws side by side are ONE hazard: `lib/planetsketch.js rows()` turns a drawn row
+  (feet < 45 apart, same base) into that many spikes touching, centred on the drawn row (no landing between them), so his first-cube
+  orb carries the route over it (`node tests/planetsketch.js`). Entrance clouds + final rainbow were hidden: lap fade groups (BIN 300 +)
+  ran into TUN 400 +; BIN is 600 and a guard throws on any clash. IN VIEW pass: an orb is lowered 15 at a time (kept while the follow
+  clears) where the route goes over the view's ~4.6 blocks. Orbs drawn as GD orbs (id 36 copy, No Touch + glow); the viewer draws jump
+  and dash orbs like GD's. Colour: a wave through each planet's insides once a bar, sky drifts to the next planet's hue, finale sky
+  through dark rainbow tints. Less round: angular shards at varied radius inside, wavy aura rings, a ring of uneven rock teeth on the rim.
