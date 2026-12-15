@@ -129,7 +129,7 @@ function build() {
       puff(x, F - 22 + R2() * 6, 34 + R2() * 14, c, 1); puff(x + 6, F - 48 + R2() * 8, 50 + R2() * 16, c + 1, -1);
       puff(x, F + 52 + R2() * 6, 34 + R2() * 14, c, 1); puff(x + 6, F + 78 + R2() * 8, 50 + R2() * 16, c + 1, -1);
     }
-    mach.push(K.alpha(8, g, 0, 0), K.alpha(A.end - 0.3 * LAP, g, 1, 0.5), K.alpha(N.O + 0.3 * LAP, g, 0, 0.5));
+    mach.push(K.alpha(8, g, 0, 0), K.alpha(A.end - 0.15 * LAP, g, 1, 0.4), K.alpha(N.O + 30, g, 0, 0.25));   // short: off its gap the world tunnel swings round with the view's turn (12-15 GD run)
   }
   let gl = 0;   // lap number over all planets (its bins' groups)
   PLANETS.forEach((P, pi) => {
