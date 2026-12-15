@@ -316,9 +316,9 @@ function build() {
     if (STARS) for (let k = 0; k < 70; k++) { const t = R() * 2 * Math.PI, r = RR + 140 + R() * 520;
       deco.push(K.obj(1764, P.O + r * Math.cos(t), CY + r * Math.sin(t), { ch: 809, z: -3, s: +(0.4 + R() * 0.8).toFixed(2), groups: [GM] })); }
     // its centre C (in its MOVE group: the rotate's centre)
-    mach.push(K.obj(211, P.O, CY, { groups: [GM, GA, G.MACH] }));
+    mach.push(K.obj(211, P.O, CY, { ch: 990, groups: [GM, GA, G.MACH] }));   // machinery: a defined channel (channels.js: no white if ever seen)
     // a hidden marker turned with the planet, watched by the probe (its rot = the planet's turn, against the camera's angle)
-    mach.push(K.obj(211, P.O, CY + RR / 2, { groups: [GM, GR, G.WATCH + pi, G.MACH] }));
+    mach.push(K.obj(211, P.O, CY + RR / 2, { ch: 990, groups: [GM, GR, G.WATCH + pi, G.MACH] }));
     // the turns: the planet's lock and rotation from O to its end (the last one past the level's end)
     const last = P === LAST, T = last ? (XEND + 400 - P.O) / V : (P.end - P.O) / V;
     // GD fires these when the player's CENTRE reaches them (12-15 hop v3 probe). A camera rotate moves on that tick, a rotate makes
@@ -341,8 +341,8 @@ function build() {
   const STEP = 0.25, DX = V * STEP;
   let n = 0;
   const aim = (ax, tx, to, secs, ease) => { n++; const g = 2000 + n;
-    mach.push(K.obj(211, to, CY, { groups: [g, G.MACH] }), K.trig(1914, tx, { 71: String(g), 10: secs.toFixed(4), 30: String(ease || 0) })); };
-  mach.push(K.obj(211, X0, CY, { groups: [G.AIM + 1000, G.MACH] }));   // the first aim: C at the start
+    mach.push(K.obj(211, to, CY, { ch: 990, groups: [g, G.MACH] }), K.trig(1914, tx, { 71: String(g), 10: secs.toFixed(4), 30: String(ease || 0) })); };
+  mach.push(K.obj(211, X0, CY, { ch: 990, groups: [G.AIM + 1000, G.MACH] }));   // the first aim: C at the start
   mach.push(K.trig(1914, 10, { 71: String(G.AIM + 1000), 10: "0" }));
   PLANETS.forEach((P, pi) => {
     const stop = P === LAST ? XEND + 600 : P.end;
