@@ -1,4 +1,4 @@
-// node tools/planetlab.js [--check] [--hop [--angles 90,180,270]] [--laps 4] [--r 238.73] [--zoom 0.4] [--out f.gdlvl] [--name "GDLM planet lab"]
+// node tools/planetlab.js [--check] [--hop [--angles 90,180,270] [--orbit]] [--laps 4] [--r 238.73] [--zoom 0.4] [--out f.gdlvl] [--name "GDLM planet lab"]
 //   -> levels/lab/gdlm_planet_lab.gdlvl (+ .planned.json + .probe.json)
 // GDLM planet lab: round play by turning the WORLD, not the player (Evgeni 2026-12-15: "in theory if the circle is rotating under
 // the cube ... and we somehow transform the vision that the camera is rotating from the middle"; after the ring labs: "the
@@ -55,7 +55,7 @@ const LAP_PLAN = [
   // 4: everything together, a bit denser
   ["s 6", "s 7", "b 12 3 1", "p 13", "b 17 3 1", "s 25", "o 31 1", "s 30", "s 31", "s 32", "s 33", "b 38 3 1", "s 44", "s 45"],
 ];
-const HOP = a.includes("--hop");   // two planets: a dash from the first to the second (12-15 his "dash into another planet and continue from there ... smoothly transitioning")
+const HOP = a.includes("--hop"), ORBIT = a.includes("--orbit");   // two planets: a dash from the first to the second (12-15 his "dash into another planet and continue from there ... smoothly transitioning")
 const LAPS = Math.min(+arg("--laps", LAP_PLAN.length), LAP_PLAN.length);
 const TAIL = 10;                  // blocks of line after the last lap (a clean planet: the last lap fades out too, 12-15 his "last lap hits the spikes")
 // the planets: O = where its top meets the line (its centre's x as its lock starts), laps = its LAP_PLAN rows (lap 0 starts at O),
@@ -220,9 +220,12 @@ function build() {
   // after i land"). History: it once started only once GD's camera could reach C:
   // GD never shows x < 15, so the view's centre stays at 15 + 654 (half the view at zoom 0.4) till the player gets there (GD probe,
   // 12-15 start-camera log); before that the planet rolls under the cube. The view's angle carries over each dash (--angles)
+  // --orbit: the view keeps turning across each dash gap too (to the next planet's O), so the cube keeps going round the screen
+  // centre at the same speed and the planets swap under it (12-15 GD run: the turn stopping dead as the dash starts and
+  // restarting at full rate as the cube reaches the next planet reads as the glitch)
   let camTo = 0;
-  for (const P of PLANETS) {
-    const to = P === LAST ? XEND + 400 : P.end, Tc = (to - P.cam) / V;
+  for (const [pi, P] of PLANETS.entries()) {
+    const to = P === LAST ? XEND + 400 : ORBIT ? PLANETS[pi + 1].O : P.end, Tc = (to - P.cam) / V;
     camTo += (Tc * V / RR) * 180 / Math.PI;
     mach.push(K.trig(2015, P.cam, { 68: camTo.toFixed(3), 10: Tc.toFixed(4), 30: "0" }));
   }
