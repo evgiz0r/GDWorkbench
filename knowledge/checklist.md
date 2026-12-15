@@ -1121,3 +1121,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   white ... the transition clouds ... also white ... we want the clouds to be of the color of the specific planet"): a pastel
   mixed 60%+ with white reads as white on a dark sky. Check: tools/planetlab.js fails on a cloud channel under 0.3 saturation
   (PALE CLOUDS). Not caught by a tool yet for other levels: big pale deco that reads white.
+- [ ] **Nothing alive off the route** (Evgeni 2026-12-15, Rainbow Road: "If I click on the spider and there is no roof ... I just die. I cannot skip, I cannot play on it"): every surface or sky the drawn path does not use kills -- `node tools/offroute.js <level>` (hold / let go / taps from every 0.5 s; OFF = alive 0.75 s+ 2.5 blocks off the route) and `tools/skippress.js` 0 SKIP. Flying modes under a ceiling get spike teeth (planetlab --layout).
