@@ -434,7 +434,7 @@ function planOpening(W) {
   if (tLand < 0) throw new Error("no drop into the corridor (" + (p0[p0.length - 1].why || "?") + " at x " + Math.round(p0[p0.length - 1].x) + ")");
   const w1 = stage(FLOOR_BARS[1] + 30, tLand + 1, tickOfX(p0, FLOOR_BARS[0]));
   const p1 = GD.run(W, ev).path, tRoof = p1.findIndex((s, i) => i > tLand && s.grounded && s.y > CE - 30);   // flipped onto the roof
-  const w2 = stage(ROOF_BARS[1] + 60, tRoof + 1, tickOfX(p1, ROOF_BARS[0]));
+  const w2 = stage(Math.min(ROOF_BARS[1] + 60, FLOOR_GUARD.x - 60), tRoof + 1, tickOfX(p1, ROOF_BARS[0]));   // alive up to his floor guard (the jump over him comes next)
   // his floor guard: one jump, the middle of the window that gets past him alive
   const p2 = GD.run(W, ev).path, tG = tickOfX(p2, FLOOR_GUARD.x), good = [];
   for (let a = Math.max(0, tG - 90); a < tG; a++) { const p = GD.run(W, ev.concat(tap(a))).path; if (p.some(s => s.x > FLOOR_GUARD.x + 90 && !s.dead)) good.push(a); }
