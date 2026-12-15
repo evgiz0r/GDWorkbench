@@ -1,4 +1,4 @@
-// node tools/planetlab.js [--check] [--laps 4] [--r 238.73] [--zoom 0.4] [--out f.gdlvl] [--name "GDLM planet lab"]
+// node tools/planetlab.js [--check] [--hop] [--laps 4] [--r 238.73] [--zoom 0.4] [--out f.gdlvl] [--name "GDLM planet lab"]
 //   -> levels/lab/gdlm_planet_lab.gdlvl (+ .planned.json + .probe.json)
 // GDLM planet lab: round play by turning the WORLD, not the player (Evgeni 2026-12-15: "in theory if the circle is rotating under
 // the cube ... and we somehow transform the vision that the camera is rotating from the middle"; after the ring labs: "the
@@ -52,134 +52,189 @@ const LAP_PLAN = [
   // 4: everything together, a bit denser
   ["s 6", "s 7", "b 12 3 1", "p 13", "b 17 3 1", "s 25", "o 31 1", "s 30", "s 31", "s 32", "s 33", "b 38 3 1", "s 44", "s 45"],
 ];
+const HOP = a.includes("--hop");   // two planets: a dash from the first to the second (12-15 his "dash into another planet and continue from there ... smoothly transitioning")
 const LAPS = Math.min(+arg("--laps", LAP_PLAN.length), LAP_PLAN.length);
 const TAIL = 10;                  // blocks of line after the last lap (a clean planet: the last lap fades out too, 12-15 his "last lap hits the spikes")
-const XEND = X0 + LAPS * LAP + TAIL * B;
-const T_ALL = (XEND + 400 - X0) / V;   // every lock / rotate runs past the end (GD fires 3600 ~400 units early)
+// the planets: O = where its top meets the line (its centre's x as its lock starts), laps = its LAP_PLAN rows (lap 0 starts at O),
+// end = where it lets go (lock and turn end; its centre then rests at end), cam = where the view's turn starts (GD's camera reaches it)
+// --hop: planet A turns from O 90; its view turn starts 20 blocks in (past GD's camera clamp at 669) and ends 2 whole view laps later,
+// so the view is upright as the cube leaves A on its top; a green dash orb there, an 18-block gap, planet B (another colour)
+const GAPU = 600;                 // centre to centre: 2 radii + an 18-block gap
+const PLANETS = [];
+if (!HOP) PLANETS.push({ O: X0, laps: LAP_PLAN.slice(0, LAPS), cam: XCAM, end: X0 + LAPS * LAP + TAIL * B, ch: 800 });
+else {
+  const camA = X0 + 20 * B, endA = camA + 2 * LAP;   // endA = lap 3, block 20 of planet A
+  PLANETS.push({ O: X0, laps: [LAP_PLAN[0], LAP_PLAN[1], ["s 5", "s 6", "s 11"]], cam: camA, end: endA, ch: 800, dash: true });
+  const OB = endA + GAPU;
+  PLANETS.push({ O: OB, laps: [LAP_PLAN[2], LAP_PLAN[3]], cam: OB, end: OB + 2 * LAP + TAIL * B, ch: 820 });
+}
+const LAST = PLANETS[PLANETS.length - 1], XEND = LAST.end;
+const T_ALL = (XEND + 400 - X0) / V;   // every lock / rotate of the last planet runs past the end (GD fires 3600 ~400 units early)
 
-// the rolling map: a point (x, y) of the line -> the planet at the start (angle, radius) and the outward turn (GD rot, clockwise deg)
-function roll(x, y) {
-  const th = Math.PI / 2 - (x - X0) / RR, r = RR + (y - F);
-  return { px: X0 + r * Math.cos(th), py: CY + r * Math.sin(th), rot: 90 - th * 180 / Math.PI, k: r / RR };
+// the rolling map: a point (x, y) of the line -> planet P at the start (angle, radius) and the outward turn (GD rot, clockwise deg)
+function roll(x, y, P = PLANETS[0]) {
+  const th = Math.PI / 2 - (x - P.O) / RR, r = RR + (y - F);
+  return { px: P.O + r * Math.cos(th), py: CY + r * Math.sin(th), rot: 90 - th * 180 / Math.PI, k: r / RR };
 }
 const deg = d => +(((d % 360) + 360) % 360).toFixed(2);
 
 function build() {
-  const real = [], deco = [];
-  const binOf = (lap, x) => G.BIN + 8 * lap + Math.max(0, Math.min(7, Math.floor((x - X0 - lap * LAP) / (LAP / 8))));
-  const lapX = (lap, u) => X0 + lap * LAP + u * B;
-  // the line: an invisible floor of blocks from the start to past the end
-  for (let x = 0; x < XEND + 600; x += B) real.push(grp(o(1, x + 15, F - 15), G.HID));
-  // drawn copies, rolled onto the planet; dg = the lap's bin group
-  const dsq = (x, y, w, h, ch, z, dg) => { const p = roll(x, y); deco.push(K.obj(211, p.px, p.py, { ch, z, sx: +(w / 30 * p.k).toFixed(3), sy: +(h / 30).toFixed(3), rot: deg(p.rot), groups: [G.MOVE, G.ROT, dg] })); };
-  const dspike = (x, y, dg) => { for (const side of [-1, 1]) { const p = roll(x + side * 7.5, y + 15);
-    deco.push(K.obj(693, p.px, p.py, { ch: 806, z: 3, sx: 0.5, sy: 1, rot: deg(p.rot), flipX: side > 0, groups: [G.MOVE, G.ROT, dg] })); } };
-  const top = {};   // per lap: column -> height of the step there (for "p")
-  LAP_PLAN.slice(0, LAPS).forEach((items, lap) => {
-    const h = top[lap] = {};
-    for (const it of items) { const [k, ...n] = it.split(" "); const u = +n[0];
-      if (k === "b") { const [w, hh] = [+n[1], +n[2]]; for (let c = 0; c < w; c++) h[u + c] = hh; }
-    }
-    for (const it of items) {
-      const [k, ...n] = it.split(" "), u = +n[0], x = lapX(lap, u) + 15, dg = binOf(lap, x);
-      if (k === "s" || k === "p") {
-        const y0 = F + (k === "p" ? (h[u] || 0) * B : 0);
-        real.push(grp(o(8, x, y0 + 15), G.HID));
-        dspike(x, y0, dg);
-      } else if (k === "b") {
-        const w = +n[1], hh = +n[2];
-        for (let c = 0; c < w; c++) for (let r = 0; r < hh; r++) real.push(grp(o(1, lapX(lap, u + c) + 15, F + r * B + 15), G.HID));
-        // the step drawn as a body + a lit top edge, rolled column by column (wider outside, as a wedge of the planet)
-        for (let c = 0; c < w; c++) { const cx = lapX(lap, u + c) + 15;
-          dsq(cx, F + hh * B / 2, 31, hh * B, 805, 1, dg);
-          dsq(cx, F + hh * B - 2, 31, 4, 802, 2, dg); }
-      } else if (k === "o") {
-        const y = F + (+n[1]) * B + 15;
-        real.push(grp(o(36, x, y), G.HID));
-        const p = roll(x, y);
-        deco.push(K.obj(1764, p.px, p.py, { ch: 807, z: 3, s: 4.2, groups: [G.MOVE, G.ROT, dg] }), K.obj(1764, p.px, p.py, { ch: 808, z: 4, s: 2.4, groups: [G.MOVE, G.ROT, dg] }));
-      } else throw new Error("bad plan item " + it);
-    }
-  });
-  // the planet: a dark disc, a band under the rim and a lit rim line, craters so its turn shows against the stars
-  const NB = 96;
-  for (let k = 0; k < NB; k++) {
-    const t0 = (k + 0.5) / NB * 2 * Math.PI, len = 2 * Math.PI * RR / NB / 30, rot = deg(90 - t0 * 180 / Math.PI);
-    const at = r => [X0 + r * Math.cos(t0), CY + r * Math.sin(t0)];
-    deco.push(K.obj(211, ...at(RR - 18), { ch: 801, z: 1, sx: +(len * 1.08).toFixed(3), sy: 1.2, rot, groups: [G.MOVE, G.ROT] }));
-    deco.push(K.obj(211, ...at(RR - 1.5), { ch: 802, z: 2, sx: +(len * 1.1).toFixed(3), sy: 0.1, rot, groups: [G.MOVE, G.ROT] }));
+  const real = [], deco = [], mach = [];
+  const inGap = x => PLANETS.some((P, i) => P.dash && x > P.end + 15 && x < PLANETS[i + 1].O - 15);
+  // the line: an invisible floor of blocks from the start to past the end, open over each dash gap (hidden spikes under it)
+  for (let x = 0; x < XEND + 600; x += B) {
+    if (!inGap(x + 15)) real.push(grp(o(1, x + 15, F - 15), G.HID));
+    else real.push(grp(o(8, x + 15, F - 75), G.HID));
   }
-  deco.push(K.obj(1764, X0, CY, { ch: 803, z: -1, s: +(2 * (RR - 30) / 8).toFixed(3), groups: [G.MOVE, G.ROT] }));
-  const R = K.rng(7);
-  for (let k = 0; k < 9; k++) { const t = k * 2 * Math.PI / 9 + R() * 0.4, r = RR * (0.25 + 0.5 * R()), s = 2 + R() * 3;
-    deco.push(K.obj(1764, X0 + r * Math.cos(t), CY + r * Math.sin(t), { ch: 804, z: 0, s: +(s * 30 / 8).toFixed(3), groups: [G.MOVE, G.ROT] })); }
-  // the stars: carried along with the planet (locked to the player's x), not turned with it, so they wheel by on screen
-  for (let k = 0; k < 70; k++) { const t = R() * 2 * Math.PI, r = RR + 140 + R() * 520;
-    if (STARS) deco.push(K.obj(1764, X0 + r * Math.cos(t), CY + r * Math.sin(t), { ch: 809, z: -3, s: +(0.4 + R() * 0.8).toFixed(2), groups: [G.MOVE] })); }
-  // machinery: the centre C (in MOVE, the rotate's centre), the spawn marker, the camera aims
-  const mach = [];
-  mach.push(K.obj(211, X0, CY, { groups: [G.MOVE, G.AIM, G.MACH] }));
+  let gl = 0;   // lap number over all planets (its bins' groups)
+  PLANETS.forEach((P, pi) => {
+    const GM = G.MOVE + 2 * pi, GR = G.ROT + 2 * pi, GA = G.AIM + pi, ch = n => P.ch + n;
+    const binOf = (lap, x) => G.BIN + 8 * lap + Math.max(0, Math.min(7, Math.floor((x - P.O - (lap - P.gl0) * LAP) / (LAP / 8))));
+    P.gl0 = gl;
+    const lapX = (lap, u) => P.O + lap * LAP + u * B;
+    // drawn copies, rolled onto the planet; dg = the lap's bin group
+    const dsq = (x, y, w, h, c, z, dg) => { const p = roll(x, y, P); deco.push(K.obj(211, p.px, p.py, { ch: c, z, sx: +(w / 30 * p.k).toFixed(3), sy: +(h / 30).toFixed(3), rot: deg(p.rot), groups: [GM, GR, dg] })); };
+    const dspike = (x, y, dg) => { for (const side of [-1, 1]) { const p = roll(x + side * 7.5, y + 15, P);
+      deco.push(K.obj(693, p.px, p.py, { ch: ch(6), z: 3, sx: 0.5, sy: 1, rot: deg(p.rot), flipX: side > 0, groups: [GM, GR, dg] })); } };
+    P.laps.forEach((items, lap) => {
+      const h = {}, L = gl + lap;
+      for (const it of items) { const [k, ...n] = it.split(" "); const u = +n[0];
+        if (k === "b") { const [w, hh] = [+n[1], +n[2]]; for (let c = 0; c < w; c++) h[u + c] = hh; }
+      }
+      for (const it of items) {
+        const [k, ...n] = it.split(" "), u = +n[0], x = lapX(lap, u) + 15, dg = binOf(L, x);
+        if (k === "s" || k === "p") {
+          const y0 = F + (k === "p" ? (h[u] || 0) * B : 0);
+          real.push(grp(o(8, x, y0 + 15), G.HID));
+          dspike(x, y0, dg);
+        } else if (k === "b") {
+          const w = +n[1], hh = +n[2];
+          for (let c = 0; c < w; c++) for (let r = 0; r < hh; r++) real.push(grp(o(1, lapX(lap, u + c) + 15, F + r * B + 15), G.HID));
+          // the step drawn as a body + a lit top edge, rolled column by column (wider outside, as a wedge of the planet)
+          for (let c = 0; c < w; c++) { const cx = lapX(lap, u + c) + 15;
+            dsq(cx, F + hh * B / 2, 31, hh * B, ch(5), 1, dg);
+            dsq(cx, F + hh * B - 2, 31, 4, ch(2), 2, dg); }
+        } else if (k === "o") {
+          const y = F + (+n[1]) * B + 15;
+          real.push(grp(o(36, x, y), G.HID));
+          const p = roll(x, y, P);
+          deco.push(K.obj(1764, p.px, p.py, { ch: ch(7), z: 3, s: 4.2, groups: [GM, GR, dg] }), K.obj(1764, p.px, p.py, { ch: ch(8), z: 4, s: 2.4, groups: [GM, GR, dg] }));
+        } else throw new Error("bad plan item " + it);
+      }
+    });
+    // the dash off the top: a green dash orb where the planet lets go (drawn on the planet, so it comes round to the top with it),
+    // a hidden S block on the next planet's top (ends the dash there, a held button too)
+    if (P.dash) {
+      const x = P.end, y = F + 15, p = roll(x, y, P), dg = binOf(gl + Math.min(P.laps.length - 1, Math.floor((x - P.O) / LAP)), x);
+      real.push(grp(o(1704, x, y), G.HID));
+      deco.push(K.obj(1764, p.px, p.py, { ch: 810, z: 3, s: 4.6, groups: [GM, GR, dg] }), K.obj(1764, p.px, p.py, { ch: 811, z: 4, s: 2.6, groups: [GM, GR, dg] }));
+      real.push(grp(o(1829, PLANETS[pi + 1].O + 15, F + 15), G.HID));
+    }
+    // the planet: a dark disc, a band under the rim and a lit rim line, craters so its turn shows
+    const NB = 96;
+    for (let k = 0; k < NB; k++) {
+      const t0 = (k + 0.5) / NB * 2 * Math.PI, len = 2 * Math.PI * RR / NB / 30, rot = deg(90 - t0 * 180 / Math.PI);
+      const at = r => [P.O + r * Math.cos(t0), CY + r * Math.sin(t0)];
+      deco.push(K.obj(211, ...at(RR - 18), { ch: ch(1), z: 1, sx: +(len * 1.08).toFixed(3), sy: 1.2, rot, groups: [GM, GR] }));
+      deco.push(K.obj(211, ...at(RR - 1.5), { ch: ch(2), z: 2, sx: +(len * 1.1).toFixed(3), sy: 0.1, rot, groups: [GM, GR] }));
+    }
+    deco.push(K.obj(1764, P.O, CY, { ch: ch(3), z: -1, s: +(2 * (RR - 30) / 8).toFixed(3), groups: [GM, GR] }));
+    const R = K.rng(7 + pi);
+    for (let k = 0; k < 9; k++) { const t = k * 2 * Math.PI / 9 + R() * 0.4, r = RR * (0.25 + 0.5 * R()), s = 2 + R() * 3;
+      deco.push(K.obj(1764, P.O + r * Math.cos(t), CY + r * Math.sin(t), { ch: ch(4), z: 0, s: +(s * 30 / 8).toFixed(3), groups: [GM, GR] })); }
+    // the stars: carried along with the planet (locked to the player's x), not turned with it, so they wheel by on screen
+    if (STARS) for (let k = 0; k < 70; k++) { const t = R() * 2 * Math.PI, r = RR + 140 + R() * 520;
+      deco.push(K.obj(1764, P.O + r * Math.cos(t), CY + r * Math.sin(t), { ch: 809, z: -3, s: +(0.4 + R() * 0.8).toFixed(2), groups: [GM] })); }
+    // its centre C (in its MOVE group: the rotate's centre)
+    mach.push(K.obj(211, P.O, CY, { groups: [GM, GA, G.MACH] }));
+    // the turns: the planet's lock and rotation from O to its end (the last one past the level's end)
+    const last = P === LAST, T = last ? (XEND + 400 - P.O) / V : (P.end - P.O) / V;
+    // GD fires a trigger when the player's FRONT edge reaches it (lib/look.js, measured): at O + 15 they fire with the centre at O
+    mach.push(K.lockX(P.O + 15, GM, T, 1), K.rotate(P.O + 15, GR, -(T * V / RR) * 180 / Math.PI, T, { centre: GA }));
+    // the bins: faded in half a lap ahead and out half a lap after (the last lap too: past it its items would roll round again)
+    P.laps.forEach((_, lap) => { for (let b = 0; b < 8; b++) {
+      const g = G.BIN + 8 * (gl + lap) + b, xa = P.O + lap * LAP + b * LAP / 8, xb = xa + LAP / 8;
+      const fin = xb - 0.55 * LAP, fout = xa + 0.45 * LAP;
+      if (fin > P.O) mach.push(K.alpha(7, g, 0, 0), K.alpha(fin, g, 1, 0.4));
+      if (last || fout < P.end) mach.push(K.alpha(fout, g, 0, 0.4));   // a planet left behind keeps its far side as it was
+    } });
+    gl += P.laps.length;
+  });
+  if (G.BIN + 8 * gl > 999) throw new Error("too many bins");
   mach.push(grp(o(3802, 15, F + 15), G.SPAWN, G.MACH));
-  // a chain of static cameras: one every STEP s at the player's x then, panning linearly to where C will be STEP s later
+  // a chain of static cameras on each planet: one every STEP s at the player's x then, panning linearly to where C will be STEP s
+  // later; between planets one eased pan from the planet left behind (resting at its end) to the next one's centre, the length of the dash
   const STEP = 0.25, DX = V * STEP;
   let n = 0;
+  const aim = (ax, tx, to, secs, ease) => { n++; const g = 2000 + n;
+    mach.push(K.obj(211, to, CY, { groups: [g, G.MACH] }), K.trig(1914, tx, { 71: String(g), 10: secs.toFixed(4), 30: String(ease || 0) })); };
   mach.push(K.obj(211, X0, CY, { groups: [G.AIM + 1000, G.MACH] }));   // the first aim: C at the start
   mach.push(K.trig(1914, 10, { 71: String(G.AIM + 1000), 10: "0" }));
-  // GD's first attempt parks the camera ~0.65 s and drops camera triggers fired in it (GD run 1: the planet off centre till ~2.5 s):
-  // the static camera and the zoom again, instant, once the park is over, then a black cover fading out to show the turn begin
+  PLANETS.forEach((P, pi) => {
+    const stop = P === LAST ? XEND + 600 : P.end;
+    let x = P.O;
+    for (; x + DX <= stop; x += DX) aim(x, x + 15, x + DX, STEP);
+    if (P !== LAST) { if (stop > x + 1) aim(x, x + 15, stop, (stop - x) / V);
+      const N = PLANETS[pi + 1]; aim(stop, stop + 15, N.O, (N.O - stop) / V, 1); }
+  });
+  if (2000 + n > 9999) throw new Error("too many camera aims");
   const PARK = 15 + 0.8 * V;
-  mach.push(K.zoom(PARK, ZOOM, 0));   // the static camera needs no re-fire: the chain fires every 0.25 s, the ones after the park take
-  // no black cover: his standing rule, a level starts plainly at play height (no ramp, teleport or blackout); COVER = true brings it back
+  mach.push(K.zoom(PARK, ZOOM, 0));   // the zoom again once GD's first-attempt park is over (the chain fires every 0.25 s by itself)
+  // no black cover: his standing rule, a level starts plainly at play height (no ramp, teleport or blackout); --cover brings it back
   if (COVER) { mach.push({ id: 211, x: X0, y: CY, rot: 0, flipX: false, flipY: false, props: { "21": "1010", "24": "9", "25": "40", "57": String(G.COVER), "128": "220", "129": "140", "96": "1" } });
     mach.push({ id: 1007, x: 15 + 0.55 * V, y: -510, rot: 0, flipX: false, flipY: false, props: { "51": String(G.COVER), "35": "0", "10": "0.35" } }); }
-  for (let x = X0; x < XEND + 600; x += DX) { n++; const g = 2000 + n;
-    mach.push(K.obj(211, x + DX, CY, { groups: [g, G.MACH] }), K.trig(1914, x + 15, { 71: String(g), 10: STEP.toFixed(4), 30: "0" })); }
-  if (2000 + n > 9999) throw new Error("too many camera aims");
-  // the turns: the planet's lock and rotation, the view's rotation, all fired at X0 for the whole run
-  const turnDeg = -(T_ALL * V / RR) * 180 / Math.PI;   // counterclockwise (GD: + = clockwise)
-  // GD fires a trigger when the player's FRONT edge reaches it (lib/look.js, measured): at X0 + 15 they fire with the centre at X0
-  mach.push(K.lockX(X0 + 15, G.MOVE, T_ALL, 1), K.rotate(X0 + 15, G.ROT, turnDeg, T_ALL, { centre: G.AIM }));
-  // the view's turn starts only once GD's camera can reach C: it never shows x < 15, so the view's centre stays at 15 + 654 (half
-  // the view at zoom 0.4) till the player gets there (GD probe, 12-15 start-camera log). Before that the planet rolls under the
-  // cube (no view turn: turning the view about the screen's middle with the planet off it made the planet circle the screen)
-  const T_CAM = (XEND + 400 - XCAM) / V, camDeg = (T_CAM * V / RR) * 180 / Math.PI;
-  mach.push(K.trig(2015, XCAM + 15, { 68: camDeg.toFixed(3), 10: T_CAM.toFixed(4), 30: "0" }));
-  // hidden: the line's objects, the machinery; the far bins faded in half a lap ahead and out half a lap after
-  mach.push(K.alpha(3, G.HID, 0, 0), K.alpha(4, G.MACH, 0, 0), K.zoom(5, ZOOM, 0), K.trig(2899, 6, { 161: "1", 195: "1" }));
-  for (let lap = 0; lap < LAPS; lap++) for (let b = 0; b < 8; b++) {
-    const g = G.BIN + 8 * lap + b, xa = X0 + lap * LAP + b * LAP / 8, xb = xa + LAP / 8;
-    const fin = xb - 0.55 * LAP, fout = xa + 0.45 * LAP;
-    if (fin > X0) mach.push(K.alpha(7, g, 0, 0), K.alpha(fin, g, 1, 0.4));
-    mach.push(K.alpha(fout, g, 0, 0.4));   // the last lap too: past it the line runs on, and its items would roll round again under the cube
+  // the view's turn (2015, an absolute angle): on each planet from its cam x to its end. It starts only once GD's camera can reach C:
+  // GD never shows x < 15, so the view's centre stays at 15 + 654 (half the view at zoom 0.4) till the player gets there (GD probe,
+  // 12-15 start-camera log); before that the planet rolls under the cube. A planet left behind ends on whole view laps (upright)
+  let camTo = 0;
+  for (const P of PLANETS) {
+    const to = P === LAST ? XEND + 400 : P.end, Tc = (to - P.cam) / V;
+    camTo += (Tc * V / RR) * 180 / Math.PI;
+    if (P !== LAST) camTo = Math.round(camTo / 360) * 360;
+    mach.push(K.trig(2015, P.cam + 15, { 68: camTo.toFixed(3), 10: Tc.toFixed(4), 30: "0" }));
   }
+  // hidden: the line's objects, the machinery
+  mach.push(K.alpha(3, G.HID, 0, 0), K.alpha(4, G.MACH, 0, 0), K.zoom(5, ZOOM, 0), K.trig(2899, 6, { 161: "1", 195: "1" }));
   mach.push(K.trig(3600, XEND + 500, {}, 45));   // GD fires 3600 ~400 units early (LOOP.md "GD run 1 (outside)")
   return { objs: real.concat(deco, mach) };
 }
 
 function plan(w) {
-  const taps = [];
-  const runT = ev => GD.run(w, ev.slice().sort((p, q) => p - q));
+  const taps = [], holds = [];   // holds: a dash orb pressed and held across each gap, released over the next planet
+  const runT = ev => GD.run(w, ev.slice().sort((p, q) => p - q).concat(holds));
+  const tickAt = (r, x) => r.path.findIndex(s => GD.worldXY(s)[0] >= x);
   for (let guard = 0; guard < 60; guard++) {
     const r = runT(taps);
-    if (!r.dead) return { taps, r };
-    const D = r.path.length - 1, lo = Math.max((taps[taps.length - 1] || 0) + 12, D - 140);
+    if (!r.dead) return { taps, holds, r };
+    const D = r.path.length - 1, dx = GD.worldXY(r.path[D])[0];
+    const gap = PLANETS.find((P, i) => P.dash && !P.dashed && dx > P.end - 60 && dx < PLANETS[i + 1].O + 60);
+    if (gap) { const N = PLANETS[PLANETS.indexOf(gap) + 1], t0 = tickAt(r, gap.end - 4);
+      const t1 = t0 + Math.ceil((N.O + 30 - (gap.end - 4)) / (V / TPS));
+      holds.push({ tick: t0, type: "press" }, { tick: t1, type: "release" }); gap.dashed = true;
+      console.log(`  dash: press t ${(t0 / TPS).toFixed(3)} s, held to ${(t1 / TPS).toFixed(3)} s`); continue; }
+    const last = Math.max(taps[taps.length - 1] || 0, ...holds.map(h => h.tick));
+    const lo = Math.max(last + 12, D - 140);
     const pass = [];
     for (let t = lo; t < D; t++) { const q = runT(taps.concat(t)); pass.push({ t, far: q.dead ? q.path.length - 1 : Infinity }); }
     const need = D + 40;
     let best = [], cur = [];
     for (const p of pass) { if (p.far > need) { cur.push(p.t); if (cur.length > best.length) best = cur.slice(); } else cur = []; }
-    if (!best.length) return { taps, r, stuck: { D, t: +(D / TPS).toFixed(2), why: r.why, at: GD.worldXY(r.end).map(v => Math.round(v)) } };
+    if (!best.length) return { taps, holds, r, stuck: { D, t: +(D / TPS).toFixed(2), why: r.why, at: GD.worldXY(r.end).map(v => Math.round(v)) } };
     const t = best[Math.floor(best.length / 2)]; taps.push(t);
     console.log(`  tap ${taps.length}: t ${(t / TPS).toFixed(3)} s, window ${best.length} ticks (${(best.length / TPS * 1000).toFixed(0)} ms), clears the ${r.why} at (${GD.worldXY(r.path[D]).map(v => v.toFixed(0)).join(", ")})`);
   }
-  return { taps, r: runT(taps), stuck: { why: "too many taps" } };
+  return { taps, holds, r: runT(taps), stuck: { why: "too many taps" } };
 }
 
 const { objs } = build();
 const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAWN), {
   1000: { rgb: [8, 10, 26] }, 1001: { rgb: [8, 10, 26] }, 1009: { rgb: [8, 10, 26] }, 1002: { rgb: [8, 10, 26] }, 1013: { rgb: [8, 10, 26] }, 1014: { rgb: [8, 10, 26] },
   801: { rgb: [52, 120, 160] }, 802: { rgb: [210, 250, 255], blend: true }, 803: { rgb: [26, 48, 80] }, 804: { rgb: [36, 70, 108] },
-  805: { rgb: [70, 150, 190] }, 806: { rgb: [255, 255, 255] }, 807: { rgb: [255, 220, 60], blend: true }, 808: { rgb: [255, 250, 200] }, 809: { rgb: [200, 220, 255] } });
+  805: { rgb: [70, 150, 190] }, 806: { rgb: [255, 255, 255] }, 807: { rgb: [255, 220, 60], blend: true }, 808: { rgb: [255, 250, 200] }, 809: { rgb: [200, 220, 255] },
+  810: { rgb: [60, 255, 110], blend: true }, 811: { rgb: [210, 255, 220] },   // the dash orb
+  // planet B: a warm one
+  821: { rgb: [170, 80, 60] }, 822: { rgb: [255, 225, 190], blend: true }, 823: { rgb: [80, 34, 30] }, 824: { rgb: [110, 50, 42] },
+  825: { rgb: [200, 110, 80] }, 826: { rgb: [255, 255, 255] }, 827: { rgb: [255, 220, 60], blend: true }, 828: { rgb: [255, 250, 200] } });
 const LV = { header, objects: objs };
 const w = GD.makeWorld(objs, LV.header);
 const P = plan(w), r = P.r, path0 = r.path;
@@ -188,20 +243,20 @@ const [ex] = GD.worldXY(r.end);
 const hs = path0.map(s => GD.worldXY(s)[1] - F);
 const maxH = Math.max(...hs) / B, minH = Math.min(...hs);
 const viewR = 320 / ZOOM / 2 / B;   // the view's half height in blocks: the round play must fit inside it at every angle
-const lapsDone = Math.floor((Math.min(ex, X0 + LAPS * LAP) - X0) / LAP + 1e-6);
-console.log(`planet r ${(RR / B).toFixed(2)} blocks, lap ${LAP} units = ${(LAP / V).toFixed(2)} s, ${LAPS} laps: ${r.dead ? "DIES (" + r.why + ")" : r.done ? "clears" : "runs out"} after ${(path0.length / TPS).toFixed(2)} s at x ${ex.toFixed(0)}; ${lapsDone} laps round; ${P.taps.length} taps`);
+const NL = PLANETS.reduce((n, P) => n + P.laps.length, 0);
+console.log(`${PLANETS.length} planet(s), r ${(RR / B).toFixed(2)} blocks, lap ${LAP} units = ${(LAP / V).toFixed(2)} s, ${NL} laps: ${r.dead ? "DIES (" + r.why + ")" : r.done ? "clears" : "runs out"} after ${(path0.length / TPS).toFixed(2)} s at x ${ex.toFixed(0)}; ${P.taps.length} taps${P.holds.length ? ", " + P.holds.length / 2 + " dash" : ""}`);
 if (P.stuck) console.log("  stuck:", JSON.stringify(P.stuck));
 console.log(`  highest point ${maxH.toFixed(2)} blocks over the rim -> ${(RR / B + maxH + 0.5).toFixed(2)} from the centre; the view's half height ${viewR.toFixed(2)} blocks at zoom ${ZOOM}; lowest ${minH.toFixed(1)} units`);
-const ok = !r.dead && lapsDone >= LAPS && RR / B + maxH + 0.5 < viewR - 0.3 && minH > -1;
-console.log(ok ? `PLANET OK (${LAPS} laps)` : "!! PLANET NOT OK");
+const ok = !r.dead && ex >= XEND - 30 && RR / B + maxH + 0.5 < viewR - 0.3 && minH > -1;
+console.log(ok ? `PLANET OK (${NL} laps round)` : "!! PLANET NOT OK");
 if (!CHECK) {
-  const out = arg("--out", path.join(__dirname, "..", "levels", "lab", "gdlm_planet_lab.gdlvl")); fs.mkdirSync(path.dirname(out), { recursive: true });
-  const name = arg("--name", "GDLM planet lab");
+  const out = arg("--out", path.join(__dirname, "..", "levels", "lab", HOP ? "gdlm_planet_hop_lab.gdlvl" : "gdlm_planet_lab.gdlvl")); fs.mkdirSync(path.dirname(out), { recursive: true });
+  const name = arg("--name", HOP ? "GDLM planet hop lab" : "GDLM planet lab");
   writeGdlvl(out, GD.newRecord(name, "Planet lab: run round a little planet. Made by evgiz0r"), LV);
-  fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: P.taps, planned: P.taps.map(t => ({ t: +(t / TPS).toFixed(4), what: "tap" })) }));
+  fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: P.taps.concat(P.holds), planned: P.taps.map(t => ({ t: +(t / TPS).toFixed(4), what: "tap" })) }));
   const shots = []; for (let t = 1; t * TPS < path0.length; t += 1) shots.push(t * TPS);
   fs.writeFileSync(out.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: name, from: "tools/planetlab.js planned taps",
-    events: P.taps.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }]), watch: { groups: [G.AIM], every: 4, shots } }, null, 1));
+    events: P.taps.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }]).concat(P.holds).sort((p, q) => p.tick - q.tick), watch: { groups: [G.AIM], every: 4, shots } }, null, 1));
   console.log("wrote", path.relative(process.cwd(), out), "+ .planned.json + .probe.json");
 }
 process.exitCode = ok ? 0 : 1;
