@@ -679,7 +679,7 @@ function speech(x, y, lines, g, o2 = {}) {
   const G = q => { inG(q, g); if (o2.ride) inG(q, o2.ride); return q; }, L = o2.layer || 9, out = [];
   out.push(G(o(211, x + 4, y - 4, { 21: CH.side, 24: L, 25: 27, 128: w / 30, 129: h / 30 })), G(o(211, x, y, { 21: CH.cloud, 24: L, 25: 28, 128: w / 30, 129: h / 30 })));
   const [tx, ty] = o2.tail || [-w / 2 + 18, -h / 2 - 8];
-  out.push(G(Object.assign(o(693, x + tx, y + ty, { 21: CH.cloud, 24: L, 25: 28, 32: 0.5 }), {})));
+  out.push(G(Object.assign(o(693, x + tx, y + ty, { 21: CH.cloud, 24: L, 25: 28, 32: 0.5 }), { flipX: tx > 0 })));   // a tail on the right leans the other way
   out.push(...stencil(x, y, lines.join("\n"), { h: th, wrap: o2.wrap || 18, ch: CH.stripe, layer: L, z: 29, groups: [g, ...(o2.ride ? [o2.ride] : [])] }));
   return out;
 }
