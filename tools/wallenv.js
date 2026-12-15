@@ -1,4 +1,5 @@
-// node tools/wallenv.js <c<id> | n> ... [--back 300] [--ahead 300] [--every 6] [--out local/wallenv/results.jsonl]
+// node tools/wallenv.js <c<id> | n> ... [--back 300] [--ahead 300] [--every 6] [--out local/wallenv/results.jsonl] [--push [--max-states N]]
+//   --push: on PASS, save the passing route (envelope --write) and resume the solve past the wall (difficulty_solve --resume --from)
 //   The "same wall" sweep (DIFFICULTY.md Run 12): for each level, where its newest saved solve dies (tools/wallwhy.js), then
 //   tools/envelope.js from --back units before it to --ahead past it. PASS = some input sequence from the saved route's
 //   state gets through: the search lost it (a bigger budget / greedyroute.js should do). WALL = nothing gets through from
@@ -26,6 +27,13 @@ for (const id of ids) {
     const t = (e.stdout || "") + (e.stderr || "");
     row.res = /REACHED/.test(t) ? "PASS" : /heap out of memory/.test(t) ? "OOM" : /no sequence reaches/.test(t) ? "WALL" : /never gets to/.test(t) ? "NOROUTE" : "ERR";
     const k = /killers: ([^\n]*)/.exec(t); if (k) row.killers = k[1].slice(0, 160);
+    if (row.res === "PASS" && args.includes("--push")) {   // write the passing route, resume the solve past it, see where it stops now
+      node([path.join(__dirname, "envelope.js"), id, "--from", String(Math.max(0, x - back)), "--to", String(x + ahead), "--every", every, "--write"]);
+      const d = node([path.join(__dirname, "difficulty_solve.js"), id, "--resume", "--from", String(Math.round(x + ahead)), "--max-states", opt("--max-states", "300000")]);
+      row.solve = ((d.stdout || "") + (d.stderr || "")).trim().split("\n").filter(l => /clear|dies|stuck|CLEAR/i.test(l)).slice(-1)[0] || "";
+      const w2 = /dies at x ([\d.]+)[^\n]*?\(block ([\d.]+), ([\d.]+)%\)/.exec(node([path.join(__dirname, "wallwhy.js"), id]).stdout || "");
+      row.after = w2 ? { x: +w2[1], block: +w2[2], pct: +w2[3] } : "clears or no stop";
+    }
   }
   tally[row.res] = (tally[row.res] || 0) + 1;
   fs.appendFileSync(out, JSON.stringify(row) + "\n");

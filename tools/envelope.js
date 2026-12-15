@@ -1,4 +1,5 @@
-// node tools/envelope.js <n | c<id>> --from <world x> --to <world x> [--every K] [--lift <world x>]
+// node tools/envelope.js <n | c<id>> --from <world x> --to <world x> [--every K] [--lift <world x>] [--write]
+//   --write: when a sequence gets through, save the route to it as local/difficulty/<n>.json (old file to local/tmp) for a --resume
 //   A coarse "can anything get through" search on an official level's saved route (local/difficulty/NN.json): from the
 //   route's state at world x --from, every press / hold sequence (button free every K ticks, default 4; states merged by
 //   y to 2 units, vy to 1/3, held), until one reaches world x --to (prints its path) or all die. Prints the ENVELOPE: the
@@ -40,7 +41,20 @@ for (let tick = 0; tick < 6000 && front.length; tick++) {
     if (wx >= X1 || s.done) {
       console.log(`REACHED world ${Math.round(wx)},${Math.round(wy)} after ${tick} ticks; path (x:y:held every 12 ticks):`);
       const p = []; for (let k = m; k; k = k.par) p.push([Math.round(GD.worldXY(k.s)[0]), Math.round(GD.worldXY(k.s)[1]), k.held ? 1 : 0].join(":"));
-      console.log(p.reverse().filter((_, i) => i % 12 === 0).join(" ")); process.exit(0);
+      console.log(p.reverse().filter((_, i) => i % 12 === 0).join(" "));
+      if (args.includes("--write")) {   // the saved route to tick t, then the found presses: a route that gets past the wall
+        const hs = []; for (let k = m; k && k.par; k = k.par) hs.push(k.held); hs.reverse();
+        const evs = r.events.filter(e => e.tick < t); let h0 = held;
+        hs.forEach((h, i) => { if (h !== h0) evs.push({ tick: t + i, type: h ? "press" : "release" }); h0 = h; });
+        if (h0) evs.push({ tick: t + hs.length, type: "release" });
+        const back = path.join(__dirname, "..", "local", "tmp", path.basename(FF).replace(/\.json$/, ".before-envelope.json"));
+        fs.mkdirSync(path.dirname(back), { recursive: true }); fs.copyFileSync(FF, back);
+        const outF = DF + ".json", old = fs.existsSync(outF) ? JSON.parse(fs.readFileSync(outF, "utf8")) : {};
+        fs.writeFileSync(outF, JSON.stringify(Object.assign(old, { n: r.n || old.n, physics: r.physics || old.physics, events: evs, ok: false, envelope: { from: X0, to: X1, at: new Date().toISOString() } })));
+        if (fs.existsSync(PF) && FF === PF) fs.renameSync(PF, back.replace(".before-envelope", ".part.before-envelope"));
+        console.log(`wrote ${evs.length} events to ${outF} (was ${back}); carry on: difficulty_solve.js ${n} --resume --from ${Math.round(X1)}`);
+      }
+      process.exit(0);
     }
     const key = Math.round(wy / 2) + "," + Math.round(s.vy * 3) + "," + (h ? 1 : 0) + "," + s.mode + "," + s.grav;
     if (!nx.has(key)) nx.set(key, m);
