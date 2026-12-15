@@ -118,6 +118,11 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
     real cube / UFO / ship, upside down with gravity), `faceDetail(objs)` (big concrete masses: panel seams, inset barred
     windows with a lit sill, bolts).
   - Rule learnt: background pieces never use the play blocks' colours (stone pillars behind the maze read as walls).
+- **From prison v4 round 7 (2026-12-15)**: kit `prisonerFig` up / down copies + `flipMoves` (a figure that turns upside down with
+  the gravity of the route it rides); kit `T.scale` + `pivot` (doors that squeeze to a slit about a hinge instead of fading);
+  kit `scratch` / `scratchSize` (a hand-scratched stroke font from thin bars, sized before placing so words never cross a
+  block); kit `speech` / `speechShow` (speech bubbles riding with a speaker, easing in and out); a portal mouth sealed by block
+  walls (never a stack of portals: the band follows whichever is hit); tools/bgart.js scenes behind a held camera (`mods: false`).
 - **From prison v4 round 6 (2026-12-15, his notes: "we should die if we fly anything other path than his", "i dont want anything
   dissapearing or appearing")**:
   - Gate doors from drawn gates (tools/prisonv4.js `SH.doors`, `doorsOf`, `SH.laneDoors`): the spans of each cut not covered by

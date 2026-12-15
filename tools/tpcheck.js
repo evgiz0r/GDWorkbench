@@ -8,7 +8,7 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 const { readGdlvl } = require("./io.js");
-const TP = new Set([2902, 3022]);
+const TP = new Set([2902, 3022, 3027]);   // 3027 teleport orb too
 
 function check(objects) {
   const byGroup = new Map();
@@ -25,7 +25,9 @@ function check(objects) {
   }
   return out;
 }
-module.exports = { check };
+// issues(objects): the same as lines (rules.js "teleport target", prisonv4's own check)
+const issues = objects => check(objects).map(q => `${q.objects ? "SHARED" : "EMPTY"}: teleport ${q.id} at x ${Math.round(q.x)} aims at group ${q.group} (${q.objects} objects)`);
+module.exports = { check, issues };
 
 if (require.main === module) {
   let files = process.argv.slice(2);
