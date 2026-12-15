@@ -55,6 +55,7 @@
 //   depth flip      a moved background piece (B5-B2) passing over static deco of its own layer: its order can flip in GD (tools/depthflip.js)
 //   bare blocks     a run of 3+ play blocks with no design over them in a designed level, or one PLAIN block a fixer added, or a GRID row dressed block by block (tools/bareblocks.js)
 //   hazard layer    a spike standing on a structure drawn over its body instead of behind it (tools/hazlayer.js)
+//   z layer         objects on a key 24 value GD has no layer for (2, 4 ...): drawn out of the intended order (tools/zlayer.js)
 //   block pattern   play blocks whose dressing is too faint to read as dressed (tools/blockpattern.js)
 //   off palette     grey ash / pale bone in a loud section of a section-look plan (tools/sectionlook.js offPalette)
 //   dark slot       GD's own black block on top of a dressed cell, by GD's draw order (tools/blockpattern.js slots)
@@ -222,6 +223,8 @@ function rulesOf(file, opts = {}) {
   try { add("off grid", require("./offgrid.js").offgrid(L.level).slice(0, 12).map(e => `block ${e.id} at ${e.x},${e.y}: off the grid by ${e.dx},${e.dy} -- its design is drawn on the grid; move the spike / saw instead (sectiongen tuneWindows)`)); } catch (e) { add("off grid", ["error: " + e.message]); }
   try { add("bare blocks", (B => B.runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`).concat(B.plain.map(([x, y]) => `block ${x}, row ${y}: PLAIN, a block added with no colour or deco (a fixer's "plaster")`)).concat((B.grid || []).map(g => `blocks ${g.from}-${g.to}, row ${g.row}: GRID, ${g.count} blocks dressed one block at a time (a seam every block reads as GD's plain blocks)`)))(require("./bareblocks.js").bare(L.level, { file }))); } catch (e) { add("bare blocks", ["error: " + e.message]); }
   // "keep the spikes on the lower layers so we see ony the outside" (Evgeni 2026-11-30, Thumper jumper): a spike on a structure sits behind its body (tools/hazlayer.js)
+  // 12-15 Rainbow Road v5 in GD, "they're all white": spike rims on z 2 (no GD layer) drew over the bodies on B1 (tools/zlayer.js)
+  try { add("z layer", require("./zlayer.js").check(L.level).map(q => `${q.n} object(s) on z ${q.z}, not a GD layer: GD draws them out of the viewer's order`)); } catch (e) { add("z layer", ["error: " + e.message]); }
   try { add("hazard layer", require("./hazlayer.js").check(L.level).map(q => `block ${q.block}: a spike on a structure drawn over its body`)); } catch (e) { add("hazard layer", ["error: " + e.message]); }
   // "corridor in jumper still is like hole in the ground" (Evgeni 2026-11-30): a near-black ridge right over the floor's lit line (tools/floorpit.js)
   // block dressing that reads as none (Evgeni 2026-12-01, ThumperJumper v3: "many blocks with no deco"): tools/blockpattern.js

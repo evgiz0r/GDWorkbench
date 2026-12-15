@@ -119,7 +119,7 @@ else {
 // --rainbow ends with a dash too (12-15 his "the ending dash into just some kind of something very pretty with rainbows, and it
 // just dashes all the way to the finish"): off the last planet through rainbow ribbons to the end (FIN, not a planet)
 if (LAYOUT && PLANETS[0].O !== X0) throw new Error("--layout: the red planet starts at " + PLANETS[0].O + ", not " + X0 + " (SHIFT)");
-const FIN = LAYOUT ? { O: LAYOUT.fin.end - 300, fin: true } : RAINBOW ? { O: PLANETS[PLANETS.length - 1].end + 900, fin: true } : null;
+const FIN = LAYOUT ? { O: LAYOUT.fin.end - 750, fin: true } : RAINBOW ? { O: PLANETS[PLANETS.length - 1].end + 900, fin: true } : null;
 const NEXT = i => PLANETS[i + 1] || FIN;
 const LAST = PLANETS[PLANETS.length - 1], XEND = FIN ? FIN.O : LAST.end;
 // --rainbow starts with a dash too (12-15 his "instead of that first block, also that we are gliding on the clouds ... a fitting
@@ -127,7 +127,7 @@ const LAST = PLANETS[PLANETS.length - 1], XEND = FIN ? FIN.O : LAST.end;
 const ENTRY = RAINBOW, EX = 90, ENT = { end: EX, entry: true };
 // the rainbow (red .. violet), one hue a planet: its steps and spikes in it, the rim and clouds a light tint, the disc a dark shade
 const HUES = [[255, 64, 64], [255, 150, 40], [255, 225, 60], [70, 215, 90], [60, 140, 255], [100, 80, 235], [190, 90, 240]];
-const CHBH = 760, CHO2 = 761, HOLE = -1, CHO = 989, TUNC = 940, TUNK = 3, CHL = 991, CHBG = 990, CHC = 992, CHS = 720, CHA = 700, CHG = 710, CHF = 730;   // CHF the finale's ribbons   // CHS sky tint (982 + planet), CHA the aura rings, CHG the planet glows   // + the clouds' highlight, the sky cover, the soft background clouds (992 + planet)   // the tunnels' colour channels: TUNC + 2 (TUNK gap + k) (+1 the back puffs)
+const CGL = 300, CHBH = 760, CHO2 = 761, HOLE = -1, CHO = 989, TUNC = 940, TUNK = 3, CHL = 991, CHBG = 990, CHC = 992, CHS = 720, CHA = 700, CHG = 710, CHF = 730;   // CHF the finale's ribbons   // CHS sky tint (982 + planet), CHA the aura rings, CHG the planet glows   // + the clouds' highlight, the sky cover, the soft background clouds (992 + planet)   // the tunnels' colour channels: TUNC + 2 (TUNK gap + k) (+1 the back puffs)
 const T_ALL = (XEND + 400 - X0) / V;   // every lock / rotate of the last planet runs past the end (GD fires 3600 ~400 units early)
 
 // the rolling map: a point (x, y) of the line -> planet P at the start (angle, radius) and the outward turn (GD rot, clockwise deg)
@@ -171,6 +171,7 @@ function build() {
   // in the world (the dash is straight there), faded in as the cube nears the orb and out once it is on the next planet
   // (left in, they would swing round the screen with the view's turn)
   function tunnel(A, N, gi, glide) {
+    if (LAYOUT && !glide) mach.push(ripple(A.end - 30));   // see SH below: a soft ripple as the dash starts
     const x0 = A.end + 15, x1 = N.O - 15, g = G.TUN + gi, R2 = K.rng(91 + gi);
     if (!glide) for (let x = x0 + 15; x < x1; x += B) real.push(grp(o(8, x, F + 75, {}, { flipY: true }), G.HID));
     // 12-15 his "the transition clouds are still very ugly compared to everything else": two banks of shaded cumulus (planetlab
@@ -191,7 +192,17 @@ function build() {
   }
   // the final dash: rainbow ribbons over and under the line (7 bands each, red outside, as a rainbow), a soft glow behind,
   // sparkles, hidden spikes over the corridor as in every dash; rects of at most 150 units (GD culls by an object's centre)
+  // 12-15 round 4 his "maybe we can use some of the new warping techniques slightly somewhere": GD 2.2 shader triggers at the
+  // lightest settings of the warp lab (tools/warplab.js on PR 792, knowledge/shaders.md there; his verdict "a tiny bit of those
+  // here there ... especially in dreamy and planety and colorful stuff", no pinch): a soft ripple from the cube as each dash
+  // starts, a light bulge + colour split through the final dash. The sim never sees them (screen only); the viewer can't draw them.
+  const SH = (id, x, p) => K.trig(id, x, Object.assign({ 10: "0.5", 30: "0" }, p)), r3s = v => String(Math.round(v * 1000) / 1000);
+  const ripple = x => SH(2905, x, { 175: "1", 180: "5", 176: "2", 179: "20", 181: "0", 182: "1", 512: "0", 138: "1", 188: "1", 10: "0" });
+  const bulge = (x, b, secs) => SH(2916, x, { 10: r3s(secs), 176: r3s(b), 180: "0", 138: "1", 188: "1" });
+  const chroma = (x, d, secs) => SH(2910, x, { 10: r3s(secs), 180: r3s(d), 189: r3s(d * 0.5), 188: "1", 190: "1" });
+  if (RAINBOW && LAYOUT) mach.push(SH(2904, 6, { 196: "0", 197: "0" }));
   function finale(A, N) {
+    if (LAYOUT) mach.push(ripple(A.end - 30), bulge(A.end + 30, 0.25, 1.2), chroma(A.end + 30, 0.7, 1.2), bulge(N.O - 0.6 * V, 0, 1.5), chroma(N.O - 0.6 * V, 0, 1.5));
     const x0 = A.end + 15, x1 = N.O + 1300, g = G.TUN + 7, R2 = K.rng(97);   // the ribbons run on past the end (the view still shows it)
     for (let x = x0 + 15; x < N.O - 15; x += B) real.push(grp(o(8, x, F + 75, {}, { flipY: true }), G.HID));
     for (let x = x0; x < x1; x += 150) { const w = Math.min(150, x1 - x), cx = x + w / 2;
@@ -253,10 +264,11 @@ function build() {
     // drawn copies, rolled onto the planet; dg = the lap's bin group
     const dsq = (x, y, w, h, c, z, dg) => { const p = roll(x, y, P); deco.push(K.obj(211, p.px, p.py, { ch: c, z, sx: +(w / 30 * p.k).toFixed(3), sy: +(h / 30).toFixed(3), rot: deg(p.rot), groups: [GM, GR, dg] })); };
     // 12-15 evening his "the spikes to have some kind of strong outlines so we can see them, otherwise they are pretty hidden": each
-    // spike over a light copy of itself 1.35x about its middle (a 3-4 unit rim all round), on CHO
+    // spike over a light copy of itself 1.35x about its middle (a 3-4 unit rim all round); 12-15 round 4 his "I don't want any
+    // white spikes. All the spikes in the color of their planets": the rim is the planet's light tint (ch 19), never white
     const OUT = 1.35, dspike = (x, y, dg, up = 1) => { for (const side of [-1, 1]) {
       const p = roll(x + side * 7.5, y + up * 15, P), q = roll(x + side * 7.5 * OUT, y + up * (10 + 5 * OUT), P);
-      deco.push(K.obj(693, q.px, q.py, { ch: CHO, z: 2, zo: 9, sx: +(0.5 * OUT).toFixed(3), sy: OUT, rot: deg(q.rot), flipX: side > 0, flipY: up < 0, groups: [GM, GR, dg] }));
+      deco.push(K.obj(693, q.px, q.py, { ch: ch(19), z: 2, zo: 9, sx: +(0.5 * OUT).toFixed(3), sy: OUT, rot: deg(q.rot), flipX: side > 0, flipY: up < 0, groups: [GM, GR, dg] }));
       deco.push(K.obj(693, p.px, p.py, { ch: up < 0 ? CHBH : ch(6), z: 3, sx: 0.5, sy: 1, rot: deg(p.rot), flipX: side > 0, flipY: up < 0, groups: [GM, GR, dg] })); } };   // 12-15 his "those yellow spikes on clouds ... just black": hanging ones black on a light rim
     P.laps.forEach((items, lap) => {
       const h = {}, L = gl + lap;
@@ -370,8 +382,17 @@ function build() {
           deco.push(K.obj(1764, p.px, p.py, { ch: ch(9), z: 2, s: +(s1 * 30 / 8 / 2.2).toFixed(3), groups: [GM, GR, dgc] }));
           if (c % 2 === 0) { const q = roll(cx, cy + 34 + R2() * 10, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(10), z: 1, s: +(2.6 * p.k * 30 / 8 / 2.2 * (R2() < 0.3 ? 1.3 : 1)).toFixed(3), groups: [GM, GR, dgc] })); }
           if (c % 3 === 1) { const q = roll(cx + R2() * 6, cy + 44 + R2() * 8, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(9), z: 2, zo: 5, hsv: "0a0.8a1.2a0a0", s: +((1.2 + R2() * 0.8) * p.k).toFixed(3), groups: [GM, GR, dgc] })); }
-          if (R2() < 0.15) { const q = roll(cx, cy + 22 + R2() * 16, P); deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 3, s: 0.45, groups: [GM, GR, dgc] })); } }
+          if (R2() < 0.15) { const q = roll(cx, cy + 22 + R2() * 16, P); deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 3, s: 0.45, groups: [GM, GR, dgc] })); }
+          // 12-15 round 4 his "some kind of effects inside the clouds": glints in two sets that light up in turn on the beat
+          if (c % 2 === 1 && !edge) { const q = roll(cx + (R2() - 0.5) * 10, cy + 18 + R2() * 22, P);
+            deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 3, zo: 2, s: +(0.28 + R2() * 0.3).toFixed(2), groups: [GM, GR, dgc, CGL + 2 * pi + (c % 4 === 1 ? 0 : 1)] })); } }
         i = j + 1;
+      }
+      if (cs.length) {   // the glints' beat (two sets, half a beat apart) and a soft light swell through the cloud body every bar
+        const BT = 60 / 118.33 * V, base = HUES[pi % HUES.length].map(v => Math.round((v + (255 - v) * 0.1) * 0.72)), lit = base.map(v => Math.round(v + (255 - v) * 0.3));
+        mach.push(K.alpha(7, CGL + 2 * pi, 0.15, 0), K.alpha(7, CGL + 2 * pi + 1, 0.15, 0));
+        for (let b = 0, x = Math.max(P.O, cs[0].x - 2 * BT); x < P.end; b++, x += BT / 2) mach.push(K.alpha(x, CGL + 2 * pi + (b % 2), 1, 0.08), K.alpha(x + 0.12 * V, CGL + 2 * pi + (b % 2), 0.15, 0.35));
+        for (let x = Math.max(P.O, cs[0].x - 2 * BT); x < P.end; x += 4 * BT) mach.push(K.colour(x, ch(9), lit, 0.25), K.colour(x + 0.3 * V, ch(9), base, 1.2));
       }
       // the seal (his "if I click on the spider and there is no roof on my planet, I just die"): wherever no ceiling is over the
       // line, a hidden row of hanging spikes SEAL_R rows up under a solid row (a spider's flip lands on it and dies), so a flip, a
@@ -604,6 +625,12 @@ function build() {
   // hidden: the line's objects, the machinery
   mach.push(K.alpha(3, G.HID, 0, 0), K.alpha(4, G.MACH, 0, 0), K.zoom(5, ZOOM, 0), K.trig(2899, 6, { 161: "1", 195: "1" }));
   mach.push(K.trig(3600, XEND + (FIN ? 420 : 500), {}, 45));   // FIN: fires about as the final dash lands   // GD fires 3600 ~400 units early (LOOP.md "GD run 1 (outside)")
+  // this file stacks deco on numbers -1 < 1 < 2 < 3 < 4, but GD has no layers 2 or 4 (12-15 v5 in GD: the white spike rims on 2
+  // drew over the planet-coloured bodies on B1, "they're all white"): 2 goes into B1 under what was on 3, 4 into B1 over it,
+  // the order kept by key 25 (tools/zlayer.js, rules.js "z layer")
+  for (const q of real) if (q.id === 8) q.props[21] = String(CHBH);   // the line's hidden spikes: black, never GD's white, if they ever show
+  for (const q of deco) { const z = q.props[24], zo = +(q.props[25] || 0);
+    if (z === "2") { q.props[24] = "3"; q.props[25] = String(zo - 60); } else if (z === "4") { q.props[24] = "3"; q.props[25] = String(zo + 60); } }
   return { objs: real.concat(deco, mach) };
 }
 

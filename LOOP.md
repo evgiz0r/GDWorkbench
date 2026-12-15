@@ -510,3 +510,12 @@ kA13 0.854 s), ~30 s a build. Pieces:
   17 wavy rainbow bands above and below the ribbons, the halves swaying against each other on every beat, a colour wave
   through them each half beat, two layers of warp streaks rushing past, the view zooming out to 0.3 and back to 0.45 as it
   lands (no spins). 0 SKIP, offroute 1 OFF after the last dash (as before), 26.8k objects.
+- **Round 4 (12-15 ~21:45, his notes after playing v5 in GD, wip v6):** "all the spikes in the color of their planets", "end the
+  level a bit earlier", "effects inside the clouds", "the new warping techniques slightly". Root cause of the white spikes: this
+  file put deco on z 2 / 4, which are not GD layers (only -5 -3 -1 1 3 5 7 9 11); GD drew the white rims (z 2) over the planet
+  bodies on B1. Now 2 -> B1 under, 4 -> B1 over (key 25 keeps the order), rims in the planet's light tint (ch 19), the line's
+  hidden spikes black; `tools/zlayer.js` / rules.js "z layer" catch it (14 older lab levels still have z 2). FIN = fin.end - 750
+  (clears at 88.1 s, was 89.5). Cloud banks: glints in two sets lit in turn every half beat (groups 300 + 2 planet + set) and a
+  light swell on the cloud body (ch 9) every bar. Shaders (warp lab's lightest, GD only): setup 2904, a shock-wave ripple at
+  every dash start, bulge 0.25 + chromatic 0.7 through the final dash, off as it lands. Checks: 0 skips, 1 OFF after the last
+  dash, zlayer clean.
