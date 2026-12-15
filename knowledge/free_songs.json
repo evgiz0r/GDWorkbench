@@ -349,7 +349,9 @@
    "credit": "\"Wishful\" by AeronMusic, CC BY-NC-SA",
    "hostable": true,
    "note": null,
-   "our_levels": [],
+   "our_levels": [
+    "Rainbow Road renewal (planet hop, picked 2026-12-15)"
+   ],
    "in_repo": false
   },
   {
@@ -445,7 +447,9 @@
    "credit": "\"Walking In Style\" by G4lvatron, CC BY",
    "hostable": true,
    "note": null,
-   "our_levels": ["GDLM 73 sunny streets"],
+   "our_levels": [
+    "GDLM 73 sunny streets"
+   ],
    "in_repo": false
   },
   {

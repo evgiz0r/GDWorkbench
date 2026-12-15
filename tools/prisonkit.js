@@ -606,7 +606,7 @@ function graffiti(x, y, kind, o2 = {}) {
   const L = o2.layer == null ? -2 : o2.layer, ch = o2.ch || CH.paintW, out = [], P = (dx, dy, sx, sy, c, rot, id = 211) => out.push(o(id, x + dx, y + dy, { 21: c, 24: L, 25: -4, 128: sx, 129: sy }, { rot: rot || 0 }));
   if (kind === "tally") { const n = o2.n || 7; for (let i = 0; i < n; i++) { const grp = Math.floor(i / 5), j = i % 5;
       if (j < 4) P(grp * 34 + j * 6, 0, 0.06, 0.75, ch, (i * 7) % 9 - 4); else P(grp * 34 + 9, 0, 1.1, 0.06, ch, -25); } }
-  else if (kind === "word") out.push(...scratch(x, y, o2.t || "RUN", Object.assign({}, o2, { ch, layer: L })));
+  else if (kind === "word") out.push(...GL.text(x, y, o2.t || "RUN", { h: o2.h || 14, wrap: o2.wrap || 12, style: "stencil", ch, layer: L, z: -4, rot: o2.rot || 0 }));   // 12-15: his "this font is also really meh": themed stencil, not the scratch font
   else if (kind === "arrow") { P(0, 0, 1.4, 0.12, ch, o2.rot || 0); P(18, 6, 0.6, 0.12, ch, (o2.rot || 0) + 40); P(18, -6, 0.6, 0.12, ch, (o2.rot || 0) - 40); }
   else if (kind === "smiley") { P(0, 0, 0.9, 0.9, ch, 0, 1764); P(0, 0, 0.75, 0.75, CH.brick, 0, 1764); P(-5, 4, 0.12, 0.12, ch, 0, 1764); P(5, 4, 0.12, 0.12, ch, 0, 1764); P(0, -6, 0.5, 0.06, ch, 0); }
   else if (kind === "x") { P(0, 0, 1.1, 0.1, ch, 45); P(0, 0, 1.1, 0.1, ch, -45); }
@@ -656,7 +656,7 @@ function speech(x, y, lines, g, o2 = {}) {
   const hh = (lines.length - 1) * GL.STYLES[style].line * h + h + h * 1.6;
   out.push(G(o(211, x + 4, y - 4, { 21: CH.side, 24: L, 25: 27, 128: w / 30, 129: hh / 30 })), G(o(211, x, y, { 21: CH.cloud, 24: L, 25: 28, 128: w / 30, 129: hh / 30 })));
   const [tx, ty] = o2.tail || [-w / 2 + 18, -hh / 2 - 8];
-  out.push(G(Object.assign(o(693, x + tx, y + ty, { 21: CH.cloud, 24: L, 25: 28, 32: 0.5 }), {})));
+  out.push(G(Object.assign(o(693, x + tx, y + ty, { 21: CH.cloud, 24: L, 25: 28, 32: 0.5 }), { flipX: tx > 0 })));   // a tail on the right leans the other way
   const pitch = GL.STYLES[style].line * h;
   lines.forEach((l, i) => out.push(...GL.text(x, y + (lines.length - 1) * pitch / 2 - i * pitch, l, { h, style, ch: CH.stripe, layer: L, z: 29 }).map(G)));
   return out;

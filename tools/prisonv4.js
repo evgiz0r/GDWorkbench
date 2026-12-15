@@ -665,7 +665,7 @@ function pathProps(path, sol, objs, deco, skip = []) {
     const s = path[i]; if (s.x < last + 260 || s.x > CODE.ESC - 60 || skip.some(([a, b]) => s.x > a - 60 && s.x < b + 60)) continue;
     // round 7 (Evgeni 2026-12-15: "some spots where the markers on the wall go through a block ... it's too big, and this font is
     // also really meh"): a word is checked free of blocks over its WHOLE size (+ a cell round it), smaller, scratched by hand
-    const kind0 = k % 6, wsz = kind0 === 3 ? PK.scratchSize(word(wd), { h: 11, wrap: 12 }) : null;
+    const kind0 = k % 6, wsz = kind0 === 3 ? PK.GL.size(word(wd), { h: 14, wrap: 12, style: "stencil" }) : null;
     const clear = (x, y) => { if (!wsz) return free(x, y, 1); for (let xx = x - wsz.w / 2 - 30; xx <= x + wsz.w / 2 + 30; xx += 15) for (let yy = y - wsz.h / 2 - 30; yy <= y + wsz.h / 2 + 30; yy += 15)
       if (occ.has(Math.round(xx / 30) + "," + Math.round(yy / 30))) return false; return true; };
     const tries = [[0, 60], [0, -60], [0, 90], [0, -90], [0, 120], [0, -120]];
@@ -675,7 +675,7 @@ function pathProps(path, sol, objs, deco, skip = []) {
     if (kind === 0) deco.push(...PK.window(x, y, 54, 54));
     else if (kind === 1) deco.push(...PK.switchBox(x, y));
     else if (kind === 2 && cams < 12) { const g = GR.cam + 2 * cams++; deco.push(...PK.panCam(x, y + 10, -1, g, x - 0.8 * U)); }
-    else if (kind === 3) deco.push(...PK.graffiti(x, y, "word", { t: word(wd++), ch: paint, rot: (k * 7) % 7 - 3, h: 11, wrap: 12, seed: k }));
+    else if (kind === 3) deco.push(...PK.graffiti(x, y, "word", { t: word(wd++), ch: paint, h: 14, wrap: 12 }));
     else if (kind === 4) { let fy = null; for (let yy = s.y - 15; yy > s.y - 200; yy -= 30) if (occ.has(Math.round(x / 30) + "," + Math.round(yy / 30))) { fy = Math.round(yy / 30) * 30 + 15; break; }
       if (fy != null && smokes < 10 && free(x, fy + 45, 0)) { deco.push(...PK.smoke(x, fy + 4, GR.smoke + 3 * smokes++, Math.max(5, x - 2.5 * U), x + 1.5 * U, { U })); }
       else deco.push(...PK.graffiti(x, y, "tally", { n: 5 + k % 9, ch: paint })); }
@@ -847,7 +847,7 @@ function make(fixed) {
   // round 7 (Evgeni 2026-12-15: "When my roommate enters the flying section, he says, "I know these tunnels like the back of my
   // hand." When we enter the UFO, the roommate says, "I know what gates are open. Come quickly.""): bubbles riding with him
   [[UFO_X, ["I KNOW WHAT GATES", "ARE OPEN. COME QUICKLY!"]], [EXIT.ship, ["I KNOW THESE TUNNELS", "LIKE THE BACK OF MY HAND!"]]].forEach(([xm, lines], k) => {
-    const g = GR.talk + 2 + k; objs.push(...PK.speech(gx + 60, y0 + 85, lines, g, { sc: 0.42, ride: GR.guide, tail: [-110, -40] }), ...PK.speechShow(g, xm - LEAD * U + 15, xm - LEAD * U + 2.6 * U)); });
+    const g = GR.talk + 2 + k; objs.push(...PK.speech(gx - 120, y0 + 85, lines, g, { sc: 0.42, ride: GR.guide, tail: [110, -40] })   /* left of him, so it never runs off the view's right edge */, ...PK.speechShow(g, xm - LEAD * U + 15, xm - LEAD * U + 2.6 * U)); });
   codeLook(objs, deco, fixed);
   // at the trapdoor he drops into the cell (his green line), lands, shouts the code
   objs.push(move(xFall, GR.guide, 0, -(CODE.Y0 - CODE.YL), 0.42, 1));
