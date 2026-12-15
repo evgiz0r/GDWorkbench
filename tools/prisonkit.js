@@ -541,7 +541,7 @@ function gateSlab(x, y0, y1, g, o2 = {}) {
     P(0, cy, (W - 6) / 30, (h - 14) / 30, CH.bar, 3);
     if (o2.digit != null) {          // a code door: its digit big on a dark plate, a keypad under it
       P(0, cy + 4, (W - 8) / 30, 0.95, CH.stripe, 4); P(0, cy + 19, (W - 8) / 30, 0.06, CH.screen, 5);
-      out.push(inG(o(914, x, cy + 4, { 31: txt(String(o2.digit)), 32: o2.ds || 0.75, 21: CH.badge, 24: L, 25: 9 }), g));
+      out.push(inG(o(914, x, cy + 4, { 31: txt(String(o2.digit)), 32: o2.ds || 0.75, 21: CH.badge, 24: L + 2, 25: 9 }), g));
       for (let k = 0; k < 3; k++) P(-6 + 6 * k, y0 + 9, 0.12, 0.12, k === 1 ? CH.live : CH.screen, 5);
       for (const yy of [y0 + 3, y1 - 3]) P(0, yy, (W + 8) / 30, 0.12, CH.top, 6);
       pivot(out, x, y0, y1, g, o2); return out;
@@ -561,7 +561,7 @@ function codeSign(x, y, digit, o2 = {}) {
   P(o(211, x + 4, y - 4, { 21: CH.side, 24: L, 25: 1, 128: w, 129: w }));
   P(o(211, x, y, { 21: CH.iron, 24: L, 25: 2, 128: w, 129: w })); P(o(211, x, y, { 21: CH.stripe, 24: L, 25: 3, 128: w - 0.15, 129: w - 0.15 }));
   P(o(1764, x, y, { 21: CH.glow, 24: L, 25: 0, 32: 2.5 * s }));
-  P(o(914, x, y - 1, { 31: txt(String(digit)), 32: s, 21: o2.ch || CH.badge, 24: L, 25: 5 }));
+  P(o(914, x, y - 1, { 31: txt(String(digit)), 32: s, 21: o2.ch || CH.badge, 24: L + 2, 25: 5 }));   // a layer over its plate (GD sorts z only inside one sprite sheet: a 914 on the plate's layer went under it, his 12-15 "I don't see the numbers on the gates")
   P(o(211, x, y + w * 15 + 3, { 21: CH.top, 24: L, 25: 4, 128: w, 129: 0.08 }));
   return out;
 }

@@ -40,7 +40,7 @@ const GR = { guide: 2090, sign: 2091, cube: 2080, cubeC: 2081, ufo: 2082, ship: 
   room: 2100, pick: 2130, link: 2160, door: 2200, ovl: 2300, inmate: 2400, lane: 2500, lovl: 2510, lroom: 2520, lpick: 2530, llink: 2540, saw: 2550, sdoor: 2570,
   cdoor: 2600, cslab: 2650, cch: 2700, cpick: 2750, trap: 2790, trapHit: 2791, shout: 2792, hud: 2793, talk: 2794,
   escDoor: 3200, cellDoor: 3201, sirR: 3202, sirB: 3203, alarm: 3204, crDoor: 3205, car: 3206, camAim: 3207, pol: 3208, polW: 3212, carW: 3218,
-  smoke: 3220, cam: 3250, follow: 3300, sleep: 3800, ovlC: 4200, cslabC: 4300 };      // follow: 10 groups per follower (guide, cube, cubeC, ufo, ship, shipC)
+  smoke: 3220, cam: 3250, follow: 3300, sleep: 3800, tube: 4100, ovlC: 4200, cslabC: 4300 };      // follow: 10 groups per follower (guide, cube, cubeC, ufo, ship, shipC)
 const cl = s => { const c = { ...s }; for (const k in c) if (c[k] && typeof c[k] === "object") c[k] = Array.isArray(c[k]) ? c[k].slice() : { ...c[k] }; return c; };
 const tickOfX = (p, x) => { const i = p.findIndex(s => s.x >= x); if (i >= 0) return i; const e = p.length - 1; return Math.round(e + (x - p[e].x) / U * TPS); };
 const tap = (t, d = 3) => [{ tick: t, type: "press" }, { tick: t + d, type: "release" }];
@@ -778,6 +778,29 @@ function make(fixed) {
   // the ship's gate doors: the variant's way slides open into its gate as he comes (LEAD s ahead)
   vs.forEach((v, vi) => SH.doors.forEach((d, n) => { if (!SH.laneDoors[v.lane].includes(n)) return;
     objs.push(inG(move(v.rt.xAt(Math.max(0.1, tOfX(v.path, Math.min(d.a[0], d.b[0]) - 60) - LEAD)), GR.sdoor + n, d.dx, d.dy, 0.5, 2), room(vi))); }));
+  // round 9 (Evgeni 2026-12-15, his first GD play: "i can just fly anywhere i dont follow at all. ALL paths need to be blocked,
+  // besides the randomzied one"): the cave round his ways is open air, so a ship could roam off them (tools/escape.js: 18 escapes,
+  // all in the ship). Each lane gets a TUBE of live wire along its flight (the union of every variant's flight on that lane, +-R),
+  // drawn only in open air; group tube + lane, off at x 1, on by each room that flies that lane (the same toggles as his doors)
+  { const R = 78, x0 = SH.c0 * B + 90, x1 = SH.c1 * B - 30, lanes = [...new Set(vs.map(v => v.lane))];
+    lanes.forEach(l => objs.push(toggle(1, GR.tube + l, false)));
+    lanes.forEach(l => { const ys = new Map();
+      vs.filter(v => v.lane === l).forEach(v => v.path.forEach(q => { if (q.dead || q.mode !== "ship" || q.x < x0 - 120 || q.x > x1 + 120) return;
+        const c = Math.round(q.x / 30), e = ys.get(c) || [1e9, -1e9]; e[0] = Math.min(e[0], q.y); e[1] = Math.max(e[1], q.y); ys.set(c, e); }));
+      const lo = [], hi = [];
+      for (let x = x0; x <= x1; x += 28) { let a = 1e9, b = -1e9; const c = Math.round(x / 30);
+        for (let d = -4; d <= 4; d++) { const e = ys.get(c + d); if (e) { a = Math.min(a, e[0]); b = Math.max(b, e[1]); } }
+        if (a > b) continue; lo.push([x, a - R]); hi.push([x, b + R]); }
+      const air = (x, y) => SH.reg.air.has(Math.floor(x / 30) + "," + Math.floor(y / 30)) && !SH.block.has(Math.floor(x / 30) + "," + Math.floor(y / 30));
+      for (const line of [lo, hi]) for (let i = 0; i < line.length; i++) { const [x, y] = line[i]; if (!air(x, y)) continue;
+        const g = GR.tube + l, nx = line[i + 1];
+        objs.push(inG(o(1705, x, y, { 21: CH.hid, 24: 3, 25: 0, 32: 0.56 }), g));
+        objs.push(inG(o(211, x, y, { 21: CH.live, 24: 3, 25: 4, 128: 0.5, 129: 0.1 }, { rot: 60 }), g), inG(o(211, x, y, { 21: CH.live, 24: 3, 25: 4, 128: 0.5, 129: 0.1 }, { rot: -60 }), g));
+        if (nx && air(nx[0], nx[1])) { const len = Math.hypot(nx[0] - x, nx[1] - y), deg = -Math.atan2(nx[1] - y, nx[0] - x) * 180 / Math.PI;
+          objs.push(inG(o(211, (x + nx[0]) / 2, (y + nx[1]) / 2, { 21: CH.iron, 24: 3, 25: 2, 128: (len + 2) / 30, 129: 0.16 }, { rot: deg }), g)); } }
+      vs.forEach((v, vi) => { if (v.lane === l) objs.push(inG(toggle(ROLL_X + 40, GR.tube + l, true), room(vi))); });
+    });
+  }
   // the saws spin
   SH.circles.forEach((c, i) => objs.push(T.rotate(EXIT.x0, GR.saw + i, 360 * 40, 40, GR.saw + i)));
   SH.saws.forEach((c, i) => objs.push(T.rotate(EXIT.x0, GR.saw + 5 + i, -360 * 40, 40, GR.saw + 5 + i)));
