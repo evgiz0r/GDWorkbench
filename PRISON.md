@@ -6,6 +6,36 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-15: v4 round 6 (his 12 notes, 16:46 UTC)
+
+His notes: flying another way than the roommate's must kill; sleepers never vanish or pop in (they stay, or get up and join
+the pack); a bit more 3D everywhere; more sleepers in the open flying space, not all on the ground; a trail for the roommate;
+"FREE ME" once; long prison sentences on the walls; which song (none set: GD's default plays, he picks one); the corridor
+between the cells in its own colours; more brick variety, fewer and less simple bricks; "not bad overall".
+
+Built (tools/prisonv4.js, kit pieces in SKETCHBOARD.md "From prison v4 round 6"):
+- Ship gate doors: every gap of every red gate (between gates, gate to floor, gate to roof, cut where it runs through rock) is a
+  live door (`SH.doors`, groups GR.sdoor + n). A way's doors = the doors its first planned flight goes through (planned with all
+  doors open, `doorsOf(path)`, `SH.laneDoors`); in the built level every other door is shut and the way's own slide into their
+  gate as the roommate gets there. Check: a ship steered through each of the 11 other doors (planned where it is open, from his
+  flight 1.5 s before that gate) dies in his world.
+- Sleepers: `PK.wake` no longer fades him: z's go and "!" pops 0.3 s before, then on the same x the lying guard is switched off
+  and his chaser switched on at the very spot (`follow` `o.rise`), who gets up and eases onto our route in 0.35 s, rides with
+  the pack, and drops out 1.05 s behind (off screen). 20 ship sleepers now (15 on small ledges): the new ones where the cave is
+  open, 5+ blocks from every way's line and 3+ from rock.
+- The roommate leaves an orange particle trail (2065 in his group, particles left in the world; GD only, the viewer draws his
+  glow), and a faint glow round him.
+- More 3D: stone depth 7 -> 10, depth faces on gates / doors (and a lit edge), figures (cube / UFO / ship looks), sleepers.
+- Writing: FREE ME once, then long sentences ("LIFE + 99 YEARS", "SENTENCE 847 YEARS", "3 LIFE TERMS", "PAROLE NEVER",
+  "200 YEARS FOR A SANDWICH", ...) and others.
+- The cell corridor painted: dark green dado, pale green wall, yellow line, skirting and panel joints (channels corrA / corrB /
+  corrLine).
+- Bricks 90 x 40 (were 60 x 30), each shaded darker / lighter / plain by a hash (see-through shade channels, so they follow
+  every section's brick colour), about 2% missing (a dark hole with a lit lip), 2% cracked.
+- Fixed copy: 54078 objects (was 58232), --fixed 0 build ~4 min with the door check.
+
+Open: song (his pick); a sleeper getting up passes through his own ledge for a moment; ship ways down to 2 drawn (one flyable).
+
 ## STATE 2026-12-15: v4 round 5 (his 7 notes + his ship re-sketch)
 
 His notes (00:32): longer start in the cell; no code kept written; big code near the roommate for a few seconds then closed;
