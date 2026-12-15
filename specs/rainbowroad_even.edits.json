@@ -1,0 +1,11 @@
+{
+  "about": "His viewer marks on GDLM Rainbow Road, applied on top of his drawn layout (line x, after the 266 shift). The sketch itself stays as he drew it.",
+  "drop": [
+    { "k": "spike", "x": 2895, "why": "2026-12-15 mark at 7 s: remove the first one of the 4" }
+  ],
+  "add": [
+    { "k": "ceil", "x": 18225, "r": 4, "why": "2026-12-15 mark at 57.7 s: extend this cloud forward like 3 blocks, this jump is really hard" },
+    { "k": "ceil", "x": 18255, "r": 4 },
+    { "k": "ceil", "x": 18285, "r": 4 }
+  ]
+}

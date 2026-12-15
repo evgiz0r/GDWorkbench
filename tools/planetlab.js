@@ -71,6 +71,14 @@ const REV_PLAN = [
 // his route dies: his "there shouldn't be skips")
 const LAYOUT_F = arg("--layout", ""), SHIFT = 266;
 const LAYOUT = LAYOUT_F ? require("../lib/planetsketch.js").PLANETSKETCH.read(JSON.parse(fs.readFileSync(LAYOUT_F, "utf8")), { shift: SHIFT }) : null;
+// his viewer marks on the built level, kept beside his sketch (never in it): <sketch>.edits.json {drop: [{k, x}], add: [{k, x, h | r}]}
+// in line x (12-15 "remove the first one the 4", "extend this cloud forward like 3 blocks")
+if (LAYOUT) { const EF = LAYOUT_F.replace(/\.sketch\.json$/, ".edits.json");
+  if (EF !== LAYOUT_F && fs.existsSync(EF)) { const E = JSON.parse(fs.readFileSync(EF, "utf8"));
+    for (const d of E.drop || []) { const i = LAYOUT.items.findIndex(q => q.k === d.k && Math.abs(q.x - d.x) < 3); if (i < 0) throw new Error("edits: no " + d.k + " at x " + d.x); LAYOUT.items.splice(i, 1); }
+    for (const q of E.add || []) { const it = { k: q.k, x: q.x }; if (q.h != null) it.h = q.h; if (q.r != null) it.r = q.r; if (!LAYOUT.items.some(p => p.k === it.k && p.x === it.x)) LAYOUT.items.push(it); }
+    LAYOUT.items.sort((p, q) => p.x - q.x);
+    console.log(`  edits: ${(E.drop || []).length} dropped, ${(E.add || []).length} added (${EF})`); } }
 const RAINBOW = a.includes("--rainbow") || !!LAYOUT, HOP = a.includes("--hop") || RAINBOW, ORBIT = a.includes("--orbit") || !!LAYOUT;   // two planets: a dash from the first to the second (12-15 his "dash into another planet and continue from there ... smoothly transitioning")
 const LAPS = Math.min(+arg("--laps", LAP_PLAN.length), LAP_PLAN.length);
 const TAIL = 10;                  // blocks of line after the last lap (a clean planet: the last lap fades out too, 12-15 his "last lap hits the spikes")
@@ -184,7 +192,7 @@ function build() {
   // the final dash: rainbow ribbons over and under the line (7 bands each, red outside, as a rainbow), a soft glow behind,
   // sparkles, hidden spikes over the corridor as in every dash; rects of at most 150 units (GD culls by an object's centre)
   function finale(A, N) {
-    const x0 = A.end + 15, x1 = N.O + 300, g = G.TUN + 7, R2 = K.rng(97);
+    const x0 = A.end + 15, x1 = N.O + 1300, g = G.TUN + 7, R2 = K.rng(97);   // the ribbons run on past the end (the view still shows it)
     for (let x = x0 + 15; x < N.O - 15; x += B) real.push(grp(o(8, x, F + 75, {}, { flipY: true }), G.HID));
     for (let x = x0; x < x1; x += 150) { const w = Math.min(150, x1 - x), cx = x + w / 2;
       for (let k = 0; k < 7; k++) {
@@ -199,6 +207,23 @@ function build() {
     // that the ribbons stay the brightest thing
     const span = Math.max(300, N.O + 300 - A.end);
     for (let k = 0; k < 8; k++) { const hk = HUES[k % 7]; mach.push(K.colour(A.end + k * span / 8, CHBG, hk.map((v, i) => Math.round(v + ([8, 10, 26][i] - v) * 0.72)), span / 8 / V)); }
+    // 12-15 his "make the ending dash something pretty happening, make the screen [warp], more deco more stuff, screen full with
+    // stuff" (no spins: he dropped the black hole's): the whole view filled with wavy rainbow bands above and below the ribbons,
+    // the two halves swaying against each other on every beat, a colour wave running through them, warp streaks rushing past
+    // in two layers, and the view breathing out wide at the start of the dash and back in as it lands
+    const mxF = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)), GB1 = G.TUN + 12, GB2 = G.TUN + 13, GW1 = G.TUN + 14, GW2 = G.TUN + 15, BEAT = 60 / 118.33, R3 = K.rng(131);
+    const bx0 = A.end - 900, bx1 = N.O + 1300;
+    for (let x = bx0; x < bx1; x += 90) for (let i = 0; i < 17; i++) for (const sd of [1, -1]) {
+      const y = sd > 0 ? F + 140 + i * 36 : F - 100 - i * 36, wv = 26 * Math.sin((x + 45) / 170 + i * 0.7 + (sd < 0 ? 1.6 : 0));
+      deco.push(K.obj(211, x + 45, y + wv, { ch: CHF + 8 + (i + (sd < 0 ? 3 : 0)) % 7, z: -1, zo: 0, sx: 3.1, sy: 1.25, rot: +(-8.7 * Math.cos((x + 45) / 170 + i * 0.7 + (sd < 0 ? 1.6 : 0))).toFixed(1), groups: [g, (i % 2) ? GB2 : GB1] })); }
+    for (let n = 0; n < 220; n++) { const far = n % 3 !== 0, x = bx0 + R3() * (bx1 - bx0 + 1800), y = F + (R3() - 0.5) * 1150;
+      if (Math.abs(y - F - 15) < 110) continue;
+      deco.push(K.obj(211, x, y, { ch: CHL, z: -1, zo: far ? 1 : 3, sx: +((far ? 1.5 : 3.5) + R3() * 2).toFixed(2), sy: far ? 0.04 : 0.07, groups: [g, far ? GW1 : GW2] })); }
+    const Tf = (bx1 - A.end) / V;
+    mach.push(K.move(A.end - 0.15 * LAP, GW1, -900, 0, Tf, 0), K.move(A.end - 0.15 * LAP, GW2, -1800, 0, Tf, 0));
+    mach.push(...K.bob(A.end - 0.15 * LAP, N.O + 300, GB1, 18, BEAT * V, BEAT * 0.95), ...K.bob(A.end - 0.15 * LAP + BEAT * V / 2, N.O + 300, GB2, -18, BEAT * V, BEAT * 0.95));
+    for (let b = 0, x = A.end; x < N.O + 300; b++, x += BEAT * V / 2) { const k = b % 7; mach.push(K.colour(x, CHF + 8 + k, mxF(HUES[k], [255, 255, 255], 0.25), 0.12), K.colour(x + 0.3 * V, CHF + 8 + k, mxF(HUES[k], [8, 10, 26], 0.45), 0.6)); }
+    mach.push(K.zoom(A.end + 30, 0.3, 1.4), K.zoom(N.O - 1.2 * V, 0.45, 1.8));
   }
   // 12-15 his "some warping, some kind of non-linear thing happening somewhere like in the middle, like some black hole effect":
   // the middle dash (HOLE) flies through a black hole instead of a cloud tunnel: a black core right on the dash line, a rainbow
@@ -231,8 +256,8 @@ function build() {
     // spike over a light copy of itself 1.35x about its middle (a 3-4 unit rim all round), on CHO
     const OUT = 1.35, dspike = (x, y, dg, up = 1) => { for (const side of [-1, 1]) {
       const p = roll(x + side * 7.5, y + up * 15, P), q = roll(x + side * 7.5 * OUT, y + up * (10 + 5 * OUT), P);
-      deco.push(K.obj(693, q.px, q.py, { ch: up < 0 ? CHO2 : CHO, z: 2, zo: 9, sx: +(0.5 * OUT).toFixed(3), sy: OUT, rot: deg(q.rot), flipX: side > 0, flipY: up < 0, groups: [GM, GR, dg] }));
-      deco.push(K.obj(693, p.px, p.py, { ch: ch(6), z: 3, sx: 0.5, sy: 1, rot: deg(p.rot), flipX: side > 0, flipY: up < 0, groups: [GM, GR, dg] })); } };
+      deco.push(K.obj(693, q.px, q.py, { ch: CHO, z: 2, zo: 9, sx: +(0.5 * OUT).toFixed(3), sy: OUT, rot: deg(q.rot), flipX: side > 0, flipY: up < 0, groups: [GM, GR, dg] }));
+      deco.push(K.obj(693, p.px, p.py, { ch: up < 0 ? CHBH : ch(6), z: 3, sx: 0.5, sy: 1, rot: deg(p.rot), flipX: side > 0, flipY: up < 0, groups: [GM, GR, dg] })); } };   // 12-15 his "those yellow spikes on clouds ... just black": hanging ones black on a light rim
     P.laps.forEach((items, lap) => {
       const h = {}, L = gl + lap;
       for (const it of items) { const [k, ...n] = it.split(" "); const u = +n[0];
@@ -428,6 +453,13 @@ function build() {
         () => { for (let k = 0; k < 7; k++) { const r = R0 * (0.2 + 0.11 * k), n = 5 + k; for (let j = 0; j < n * 8; j++) { const t = j * 2 * Math.PI / (n * 8), rr = r + 9 * Math.sin(n * t); dot(rr, t, (k + j) % 7 === me ? me : k, 10); } } },   // wavy rings
       ];
       INSIDES[pi % INSIDES.length]();
+      // 12-15 his "in all the planets, the deco has some big space from the edge, it feels bit empty" (but "already pretty good"):
+      // an outer band of the same shards out to the rim, two staggered rows, each shard in the colour of its 1/7 of the round,
+      // so every pattern runs on to the edge without a bare ring
+      { const d0 = deco.length, sect = t => ((Math.floor(((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI) * 7)) % 7);
+        for (const [f, d, off] of [[0.93, 13, 0], [1.03, 11, 0.5]]) { const r = R0 * f, n = Math.round(2 * Math.PI * r / (d * 1.55));
+          for (let j = 0; j < n; j++) { const t = (j + off) * 2 * Math.PI / n; dot(r, t, sect(t + pi), d); } }
+        for (let i = d0; i < deco.length; i++) { deco[i].props[24] = "1"; deco[i].props[25] = String(+deco[i].props[25] + 1); } }   // over the dark rock teeth (z 1, zo -1)
       // 12-15 his "some kind of color change on the screen. Some gradient changes on the decor inside the planet": a light wave
       // runs through the pattern's 7 colours once a bar (each colour brightens in turn, a beat apart, and settles back), and the
       // sky round the planet shades over toward the next planet's colour while this one is played, so the screen's colour moves
@@ -722,6 +754,7 @@ if (RAINBOW) {
     RB[CHG + i] = { rgb: shade(h, 0.1), blend: true }; });
   HUES.forEach((h, k) => { RB[CHA + k] = { rgb: mix(h, SKY, 0.74) };   /* softer aura (was 0.62) */ RB[CHF + k] = { rgb: mix(h, W, 0.1), blend: true }; });
   RB[CHF + 7] = { rgb: [40, 30, 70], blend: true };
+  HUES.forEach((h, k) => { RB[CHF + 8 + k] = { rgb: mix(h, SKY, 0.45) }; });   // the finale's full-screen bands (738-744)
   const tun = PLANETS.map((P, i) => P.dash ? [i, HUES[i % 7], HUES[(i + 1) % 7]] : null).filter(Boolean);
   if (ENTRY) tun.push([PLANETS.length - 1, HUES[0], HUES[0]]);   // the entrance: red clouds (12-15 his "the entering cloud is white")
   tun.forEach(([i, a, z]) => {

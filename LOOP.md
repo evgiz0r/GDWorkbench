@@ -501,3 +501,12 @@ kA13 0.854 s), ~30 s a build. Pieces:
   clears) where the route goes over the view's ~4.6 blocks. Orbs drawn as GD orbs (id 36 copy, No Touch + glow); the viewer draws jump
   and dash orbs like GD's. Colour: a wave through each planet's insides once a bar, sky drifts to the next planet's hue, finale sky
   through dark rainbow tints. Less round: angular shards at varied radius inside, wavy aura rings, a ring of uneven rock teeth on the rim.
+- **Round 3 (12-15 ~21:20, his viewer marks + notes, wip v5):** his marks on the built level live beside his sketch in
+  `specs/rainbowroad_even.edits.json` (`drop` / `add` items in line x; planetlab applies it, the sketch stays as he drew it):
+  the first spike of the red planet's row of 4 out ("remove the first one the 4"), the blue cloud 3 blocks longer (his "this
+  jump is really hard": the robot's dive into the low gravity portal, now ~200 ms windows). Spikes hanging from clouds are
+  black on a light rim ("yellow spikes on clouds ... just black"). Every planet's pattern runs on to the rim: an outer band of
+  shards in two staggered rows over the dark rock teeth ("big space from the edge"). The final rainbow dash fills the view:
+  17 wavy rainbow bands above and below the ribbons, the halves swaying against each other on every beat, a colour wave
+  through them each half beat, two layers of warp streaks rushing past, the view zooming out to 0.3 and back to 0.45 as it
+  lands (no spins). 0 SKIP, offroute 1 OFF after the last dash (as before), 26.8k objects.
