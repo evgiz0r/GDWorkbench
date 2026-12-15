@@ -774,3 +774,15 @@ generated gameplay (v15-v28).
 - By design from now on: lib/pathroute.js `follow` gets `walls` (a structure wholly between the route and his line), and such a
   frame costs `wrongSide` (3000); tools/sketchlevel.js passes the level's cells. lib/pathroute.js `wrongSide()` checks the
   finished run, and rgbdream STOPS the build when the route leaves his way (`--offway` = only warn).
+
+## NEXT: the warp shader lab (his pick 2026-12-15 22:20: "Shader lab, then pick")
+His ask (2026-12-15 22:03): "something more warping in the level ... I want the dreams just not to be completely the same
+static gameplay ... change the view that it's still playable, but ... looks a bit more warped ... not just straight lines ...
+It's still geometry dash in that feel and gameplay." Plan: a short GD lab (tools/warplab.js -> GDLM warp lab) with one
+station per GD 2.2 shader trigger inside a drawn dream window: bulge, pinch, lens circle, a shock wave at a dive, radial blur
+(and maybe chromatic). Ids are in the 2904-2925 range (tools/objopt.js lists them; tools/decostudy.js names them Sh_*); read
+their keys from rated 2.2 levels or a trusted source before writing them, never guessed. The viewer cannot draw shaders: the
+lab is judged in GD (laptop RC, his go for the install/run), with probe screenshots. Then he picks; the pick goes into
+rgbdream per dream (deeper dream = stronger warp), gameplay untouched.
+State at hand-off: v38 on branch claude/project-thread-ovj4tr (PR 678 open, merge only on his word), workbench version
+20261215T201415__rgbdream. All his RGB marks answered.
