@@ -1,0 +1,567 @@
+{
+ "level": "GDLM warp lab",
+ "from": "tools/warplab.js",
+ "events": [
+  {
+   "tick": 648,
+   "type": "press"
+  },
+  {
+   "tick": 651,
+   "type": "release"
+  },
+  {
+   "tick": 902,
+   "type": "press"
+  },
+  {
+   "tick": 905,
+   "type": "release"
+  },
+  {
+   "tick": 1572,
+   "type": "press"
+  },
+  {
+   "tick": 1575,
+   "type": "release"
+  },
+  {
+   "tick": 1803,
+   "type": "press"
+  },
+  {
+   "tick": 1806,
+   "type": "release"
+  },
+  {
+   "tick": 2196,
+   "type": "press"
+  },
+  {
+   "tick": 2199,
+   "type": "release"
+  },
+  {
+   "tick": 2427,
+   "type": "press"
+  },
+  {
+   "tick": 2430,
+   "type": "release"
+  },
+  {
+   "tick": 2820,
+   "type": "press"
+  },
+  {
+   "tick": 2823,
+   "type": "release"
+  },
+  {
+   "tick": 3051,
+   "type": "press"
+  },
+  {
+   "tick": 3054,
+   "type": "release"
+  },
+  {
+   "tick": 3721,
+   "type": "press"
+  },
+  {
+   "tick": 3724,
+   "type": "release"
+  },
+  {
+   "tick": 3952,
+   "type": "press"
+  },
+  {
+   "tick": 3955,
+   "type": "release"
+  },
+  {
+   "tick": 4345,
+   "type": "press"
+  },
+  {
+   "tick": 4348,
+   "type": "release"
+  },
+  {
+   "tick": 4576,
+   "type": "press"
+  },
+  {
+   "tick": 4579,
+   "type": "release"
+  },
+  {
+   "tick": 4969,
+   "type": "press"
+  },
+  {
+   "tick": 4972,
+   "type": "release"
+  },
+  {
+   "tick": 5200,
+   "type": "press"
+  },
+  {
+   "tick": 5203,
+   "type": "release"
+  },
+  {
+   "tick": 5893,
+   "type": "press"
+  },
+  {
+   "tick": 5896,
+   "type": "release"
+  },
+  {
+   "tick": 6124,
+   "type": "press"
+  },
+  {
+   "tick": 6127,
+   "type": "release"
+  },
+  {
+   "tick": 6517,
+   "type": "press"
+  },
+  {
+   "tick": 6520,
+   "type": "release"
+  },
+  {
+   "tick": 6748,
+   "type": "press"
+  },
+  {
+   "tick": 6751,
+   "type": "release"
+  },
+  {
+   "tick": 7141,
+   "type": "press"
+  },
+  {
+   "tick": 7144,
+   "type": "release"
+  },
+  {
+   "tick": 7372,
+   "type": "press"
+  },
+  {
+   "tick": 7375,
+   "type": "release"
+  },
+  {
+   "tick": 8042,
+   "type": "press"
+  },
+  {
+   "tick": 8045,
+   "type": "release"
+  },
+  {
+   "tick": 8273,
+   "type": "press"
+  },
+  {
+   "tick": 8276,
+   "type": "release"
+  },
+  {
+   "tick": 8666,
+   "type": "press"
+  },
+  {
+   "tick": 8669,
+   "type": "release"
+  },
+  {
+   "tick": 8898,
+   "type": "press"
+  },
+  {
+   "tick": 8901,
+   "type": "release"
+  },
+  {
+   "tick": 9291,
+   "type": "press"
+  },
+  {
+   "tick": 9294,
+   "type": "release"
+  },
+  {
+   "tick": 9522,
+   "type": "press"
+  },
+  {
+   "tick": 9525,
+   "type": "release"
+  },
+  {
+   "tick": 10192,
+   "type": "press"
+  },
+  {
+   "tick": 10195,
+   "type": "release"
+  },
+  {
+   "tick": 10446,
+   "type": "press"
+  },
+  {
+   "tick": 10449,
+   "type": "release"
+  },
+  {
+   "tick": 10816,
+   "type": "press"
+  },
+  {
+   "tick": 10819,
+   "type": "release"
+  },
+  {
+   "tick": 11070,
+   "type": "press"
+  },
+  {
+   "tick": 11073,
+   "type": "release"
+  },
+  {
+   "tick": 11440,
+   "type": "press"
+  },
+  {
+   "tick": 11443,
+   "type": "release"
+  },
+  {
+   "tick": 11694,
+   "type": "press"
+  },
+  {
+   "tick": 11697,
+   "type": "release"
+  },
+  {
+   "tick": 12365,
+   "type": "press"
+  },
+  {
+   "tick": 12368,
+   "type": "release"
+  },
+  {
+   "tick": 12596,
+   "type": "press"
+  },
+  {
+   "tick": 12599,
+   "type": "release"
+  },
+  {
+   "tick": 12989,
+   "type": "press"
+  },
+  {
+   "tick": 12992,
+   "type": "release"
+  },
+  {
+   "tick": 13220,
+   "type": "press"
+  },
+  {
+   "tick": 13223,
+   "type": "release"
+  },
+  {
+   "tick": 13612,
+   "type": "press"
+  },
+  {
+   "tick": 13615,
+   "type": "release"
+  },
+  {
+   "tick": 13843,
+   "type": "press"
+  },
+  {
+   "tick": 13846,
+   "type": "release"
+  },
+  {
+   "tick": 14513,
+   "type": "press"
+  },
+  {
+   "tick": 14516,
+   "type": "release"
+  },
+  {
+   "tick": 14767,
+   "type": "press"
+  },
+  {
+   "tick": 14770,
+   "type": "release"
+  },
+  {
+   "tick": 15137,
+   "type": "press"
+  },
+  {
+   "tick": 15140,
+   "type": "release"
+  },
+  {
+   "tick": 15391,
+   "type": "press"
+  },
+  {
+   "tick": 15394,
+   "type": "release"
+  },
+  {
+   "tick": 15760,
+   "type": "press"
+  },
+  {
+   "tick": 15763,
+   "type": "release"
+  },
+  {
+   "tick": 16014,
+   "type": "press"
+  },
+  {
+   "tick": 16017,
+   "type": "release"
+  }
+ ],
+ "stations": [
+  {
+   "station": "PLAIN",
+   "step": 1,
+   "set": "none",
+   "t0": 2,
+   "x": 623,
+   "shotTick": 816
+  },
+  {
+   "station": "BULGE",
+   "step": 1,
+   "set": "bulge 0.3 radius 0",
+   "t0": 5.8,
+   "x": 1807,
+   "shotTick": 1728
+  },
+  {
+   "station": "BULGE",
+   "step": 2,
+   "set": "bulge 0.6 radius 450",
+   "t0": 8.4,
+   "x": 2617,
+   "shotTick": 2352
+  },
+  {
+   "station": "BULGE",
+   "step": 3,
+   "set": "bulge 0.9 radius 250",
+   "t0": 11,
+   "x": 3427,
+   "shotTick": 2976
+  },
+  {
+   "station": "PINCH",
+   "step": 1,
+   "set": "pinch 1 mod 1 radius 400",
+   "t0": 14.8,
+   "x": 4611,
+   "shotTick": 3888
+  },
+  {
+   "station": "PINCH",
+   "step": 2,
+   "set": "pinch 2.5 mod 1 radius 400",
+   "t0": 17.4,
+   "x": 5421,
+   "shotTick": 4512
+  },
+  {
+   "station": "PINCH",
+   "step": 3,
+   "set": "pinch -2 mod 1 radius 300",
+   "t0": 20,
+   "x": 6232,
+   "shotTick": 5136
+  },
+  {
+   "station": "LENS CIRCLE",
+   "step": 1,
+   "set": "size 300 fade 150 strength 0.5",
+   "t0": 23.8,
+   "x": 7416,
+   "shotTick": 6048
+  },
+  {
+   "station": "LENS CIRCLE",
+   "step": 2,
+   "set": "size 200 fade 120 strength 0.8",
+   "t0": 26.4,
+   "x": 8226,
+   "shotTick": 6672
+  },
+  {
+   "station": "LENS CIRCLE",
+   "step": 3,
+   "set": "size 150 fade 80 strength 1",
+   "t0": 29,
+   "x": 9036,
+   "shotTick": 7296
+  },
+  {
+   "station": "RADIAL BLUR",
+   "step": 1,
+   "set": "size 2 intensity 0.5 fade 1",
+   "t0": 32.8,
+   "x": 10220,
+   "shotTick": 8208
+  },
+  {
+   "station": "RADIAL BLUR",
+   "step": 2,
+   "set": "size 8 intensity 0.8 fade 1",
+   "t0": 35.4,
+   "x": 11030,
+   "shotTick": 8832
+  },
+  {
+   "station": "RADIAL BLUR",
+   "step": 3,
+   "set": "size 30 intensity 1 fade 1",
+   "t0": 38,
+   "x": 11840,
+   "shotTick": 9456
+  },
+  {
+   "station": "SHOCK WAVE",
+   "step": 1,
+   "set": "speed 1 strength 2 thick 5 width 20",
+   "t0": 41.8,
+   "x": 13024,
+   "shotTick": 10368
+  },
+  {
+   "station": "SHOCK WAVE",
+   "step": 2,
+   "set": "speed 2 strength 5 thick 10 width 40",
+   "t0": 44.4,
+   "x": 13834,
+   "shotTick": 10992
+  },
+  {
+   "station": "SHOCK WAVE",
+   "step": 3,
+   "set": "speed 0.5 strength 10 thick 3 width 10",
+   "t0": 47,
+   "x": 14644,
+   "shotTick": 11616
+  },
+  {
+   "station": "CHROMATIC",
+   "step": 1,
+   "set": "offset 1",
+   "t0": 50.8,
+   "x": 15828,
+   "shotTick": 12528
+  },
+  {
+   "station": "CHROMATIC",
+   "step": 2,
+   "set": "offset 3",
+   "t0": 53.4,
+   "x": 16638,
+   "shotTick": 13152
+  },
+  {
+   "station": "CHROMATIC",
+   "step": 3,
+   "set": "offset 6",
+   "t0": 56,
+   "x": 17448,
+   "shotTick": 13776
+  },
+  {
+   "station": "DEEP DREAM",
+   "step": 1,
+   "set": "light",
+   "t0": 59.8,
+   "x": 18632,
+   "shotTick": 14688
+  },
+  {
+   "station": "DEEP DREAM",
+   "step": 2,
+   "set": "medium",
+   "t0": 62.4,
+   "x": 19443,
+   "shotTick": 15312
+  },
+  {
+   "station": "DEEP DREAM",
+   "step": 3,
+   "set": "deep",
+   "t0": 65,
+   "x": 20253,
+   "shotTick": 15936
+  }
+ ],
+ "simEnd": "clears",
+ "secs": 79.4,
+ "watch": {
+  "groups": [],
+  "every": 100000,
+  "shots": [
+   816,
+   1728,
+   2352,
+   2976,
+   3888,
+   4512,
+   5136,
+   6048,
+   6672,
+   7296,
+   8208,
+   8832,
+   9456,
+   10368,
+   10992,
+   11616,
+   12528,
+   13152,
+   13776,
+   14688,
+   15312,
+   15936
+  ],
+  "half": false
+ }
+}

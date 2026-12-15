@@ -114,6 +114,18 @@ that way too, as lib/art.js and the hitboxes already did), its clip width from i
 its window's height stops the build. A frozen dream's look and the frame style are one switch each: `--frozen dim | grey | dark`,
 `--border cloud | line` (his pick: C = line + dark, the default; sheet /mnt/project-files/recursion/dream_looks.png).
 
+## RGB dream v17
+
+His v16 notes (laptop run with Ichor, cleared): "not bad", deco still weak, transition OK but the indicator could be "a cloud of the color", structures more interesting "so that the freeze looks cooler".
+- Jump indicator: the chevrons are gone; a small puffy cloud (7 discs, shade / body / light) in the colours of the world the jump takes you to (green, blue, green, red), channels 760 + 3i + tone.
+- Block motifs per world in every tile (channel 877 + k): red diamonds, green round seeds (ringed on a checker), blue lit slats (two on a checker).
+- Freeze: the frozen world's lines and motifs flash white at the press, then settle to frost (its washed colour a third of the way to white), so the frozen structures read as a still picture.
+- v17b SYNC (his: jumps in "with some song transition", jumps out "softer syncs"; "we could extend/regenerate a section"): Ichor measured on the laptop (tools/impacts.js; OneDrive local/xfer/ichor/ichor_impacts.txt): drops 12.5 / 18.7 / 24.8, break 46.4, big hit 49.4, break 95.6, drop 98.7, entries 140.2 / 160.2, ~207 s. Landings now on 12.5 (drop, in), 24.8 (strongest drop, in), 37.1 (entry, out), 46.4 (break, out), each within 0.04 s: `node tools/rgbdream.js --fit` regenerates the section before a leap (coarse) and sets the leap's run-up (8-18 cols, fine); result in specs/rgbdream.sync.json, read on every build (`--nosync` = the old lengths). 53.3 s.
+- v17b NO PLAIN SPIKES (his: "i dont want normal spikes"): every spike drawn from 693 triangles as its world's hazard (red crystal shards, green hooked thorns, blue icicle crowns), pale body + dark core; the hidden real spike keeps the hitbox. 19.2k objects.
+- v17b laptop run with Ichor (18:04 UTC): cleared; landings 12.54 / 24.86 / 37.09 / 46.43 s in GD. His note: "the ball went 1 row high and from there it was glitched" -> cause: only the spider's avatar took the collision-spawned moves on spider flips; the other avatars ride the same y lock, so the green ball came back 0.68 x 30 over its floor. v17c: every avatar takes the move (s^j of the flip).
+- v17c deco (his: "grab the deco designs the other thread is building"): each world's backdrop is a whole bgart scene (red hell, green meadow, blue city) in its hue by depth; still pictures (parallax inside a clipped window is open).
+- Option for a longer level: song from ~40 s (break 46.4, hit 49.4, drop 52.5; later break 95.6 + drop 98.7).
+
 ## Lab v10 (12-13): dreams close by group alpha too
 
 v9's probe run (laptop, cleared, 84 s): the windows stay hidden till they open (group alpha works) and no big icon shows
@@ -126,7 +138,48 @@ v10 probe run (laptop, 12-13, cleared first try, 84 s): each dream left fades ou
 patch, the end is the clean home screen; v9's wins hold. The lab's mechanics now work in GD. Open: deco per dream, song,
 monster, fxvs station matching (stations lack `sim`).
 
-## NEXT: the RGB dream (his redesign, 2026-12-13 18:44 local) -- start here
+## RGB dream v16 (2026-12-13) -- his notes on v15, fixed
+
+v15 cleared twice on the laptop (no Ichor there). His notes: transitions hide the gameplay, clouds too early and too big,
+the spider avatar stands still, the ball looks off its floor / roof, deco ugly, slopes bare, "something more impressive".
+- **Spider**: GD's lock to player Y (901 key 59) does NOT follow spider teleports (v15 log: the blue avatar stayed at
+  y 357.6 through 7 flips; ball x0.68 and cube 1:1 follow fine; 59 + 142 locks on one group add up). v16 puts a collision
+  block (1816) on the real path at every spider flip; its collision trigger (1815, P1) spawns a move of the avatar by
+  s^k x the flip. lib/vfx.js lockY now skips spider teleports, so the viewer shows what GD does.
+- **Windows** open 1.1 s before the leap (was 2.5) in the world's own colours and fade in over 0.5 s; smaller cloud puffs.
+- **Frozen worlds** keep their hue (darken + 25% grey per depth) instead of turning grey; copies of portals / orbs drop
+  particles (507) and real hidden objects drop effects (116).
+- **Deco**: an inner tile on every block, a lit edge bar along every slope, a backdrop per world from tools/bgart.js
+  (red: moon, mountains, city; green: moon, mountains, hills with trees; blue: moon, two city depths), clipped to the window.
+- Window z = 20k + layer (plate 1, backdrop 2, ground 4, scenery 5, fill 6, tile 7, edges / hazards 8, clouds 16-18).
+- Open: the ball's floor / roof gap (bandfloor not checked yet), a bigger "wow" for the transitions (zoom / burst).
+  Frames: /mnt/project-files/recursion/rgb_v16.jpg.
+
+## RGB dream v15 (`tools/rgbdream.js`, 2026-12-13) -- start here
+
+His redesign below, built as its own tool (dreamlab.js stays as the v5-v14e lab). `node tools/rgbdream.js [--fresh]` ->
+levels/lab/gdlm_rgb_dream.gdlvl (GD name "GDLM RGB dream", 45.7 s, 8.8k objects, 2.7k triggers) + .planned.json + .probe.json +
+saved route; ~30 s warm (generated pieces cached in local/rgbdream/, `--fresh` makes them again). Frames
+/mnt/project-files/recursion/rgb_v15.png.
+- **Gameplay** = one real run: walk -> stepcube (red) -> leap -> stepball (green) -> leap -> stepspider (blue) -> leap -> stepball
+  (green) -> leap -> stepcube (red), joined by lib/combo.js buildN. A leap = a flat cube piece with two spikes and its press, the
+  only place a world changes. A join that dies gets one searched press (Combo.fixJoin); a join no press fixes takes the piece's
+  next seed (the generator's own pick, never a patched block). Today both ball pieces needed a reseed (ball -> leap joins).
+- **Worlds** red / green / blue (WORLD palettes), D = 2, windows open 2.5 s before each jump in (colour fade 2 s), mode avatars per
+  world (cube, ball with a rolling bar, spider with legs flipping with gravity) swapped at the path's mode changes.
+- **Camera-proof**: every drawn group also locks to the camera's y (901 key 142, mod 1), so GD's camera following a cube
+  staircase or a ball / spider band never moves the picture. In the viewer the spider stretch still sits ~half a block low
+  (viewer camera vs lib/vfx camY): check in GD.
+- **Slide left before a jump out**: the inner dream's layer eases left over 3 s (130 / 191 units) so you land on the outer world's
+  own spot: no home pan, no ending far right.
+- **Deco**: lit block edges in 4 bands chasing on the beat (Ichor 156 bpm), sky breathing per bar, 3-tone cloud puffs (shade,
+  body, light) with a shimmer + bob, scenery per world (red shards, green trees on hills, blue towers + stars).
+- Bug found on the way: a group id collision (avatar mode groups 24-32 overlapped the frame group 30), so hiding the blue cube
+  avatar hid every window. Group ids are now apart; keep G's ranges disjoint when adding any.
+- Open: GD probe run ("run v15"), the song (Ichor is not on the laptop), richer deco (structdeco / Hellgate patterns per world),
+  story layer later (his 12-13: no dialog / clocks for now).
+
+## The RGB dream ask (his redesign, 2026-12-13 18:44 local)
 
 v14e is the last lab of the daydream-clock story (all v13k..v14e cleared in GD first try, laptop + PC). His new direction:
 - **Three worlds, not four:** red (outside) -> green (dream 1) -> blue (dream 2). "The fourth is a bit too much ... too small and
@@ -379,3 +432,370 @@ next zone's look, so layer k carries zone (z + k)'s palette and block skin; only
   breaks the copies during a dive. Options: no dive while on the roof, or a static camera (1914) for the roof part.
 - **The story is a dream within a dream** (labs v3-v6 above); the GD-updates zone plan is shelved. Next: his notes on v6, the song, his layout.
 - The avatar's spin (rotate trigger on jumps from the route), a frame look per theme, a song.
+
+### RGB dream v18a: a soft sun per world (2026-12-13)
+Evgeni: the kit's sun was "very crude with big black ... not that crude as its a main element". The kit's orb (glow discs
+darkened by HSV on an opaque channel = the black rings) is left out of the backdrops; tools/rgbdream.js draws its own: four
+halo rings stepping from the sky to a core in the world's light hue (backdrop channels bd 4-7, so it freezes / washes with its
+world), a rim, the body and a lit cap. Red's sun stands in front of the burnt city (it was hidden by a tower), green's behind
+all, blue's moon in front of the far skyline. Frames /mnt/project-files/recursion/rgb_v18_sun.jpg.
+
+### RGB dream v18: the longer version, the song from 40 s (2026-12-13)
+His pick "1" (the longer version starting the song at ~40 s): `--songstart 40` (default now; GD kA13 40, beat lights on the song's
+own beats). Landings in song time: in at the drop 52.5 and the loudest drop 81.7, out at the entry 101.7 and the groove 112.5;
+red runs on to the accent at 127.5. `--fit` landed 12.53 / 41.71 / 61.73 / 72.52 level s (52.53 / 81.71 / 101.73 / 112.52 song s),
+4 rounds, 2 min; cols in specs/rgbdream.sync40.json. 88.6 s, 33.1k objects, 101 presses. `--songstart 0` = v17's short level
+(specs/rgbdream.sync.json). Frames /mnt/project-files/recursion/rgb_v18.jpg. Next: parallax inside the windows (his "2").
+
+### RGB dream v19: jumps in on the biggest hits, shorter sections, mechanics (2026-12-13)
+His v18 notes: "the sections a bit too long", "i want some orb/dash/portals/speeds whatever we have", "the biggest up beats should
+be when i jump into the dream". Song from 15 s (kA13 15). Jumps IN land on Ichor's drop at 24.8 (0.83) and its biggest hit, the
+accent at 49.4 (1.00); jumps OUT on soft moments, the entry at 61.8 and the accent at 74.0; red runs to the loudest drop at 81.7.
+Sections ~10-13 s; the first green dream goes ball -> cube through a mode portal inside the dream. Each piece asks stepgen for
+its mechanics by `design.counts` (PLAN's 4th field): yellow / blue / green orbs, dash orbs, gravity portals, an orb chain. Cube
+pieces place them all; ball / spider pieces mostly don't (g159: the swipes fill the room). `--fit` 6 rounds, 2 min: landings
+24.84 / 49.39 / 61.81 / 74.04 song s. 69.3 s, 27.2k objects, 81 presses. Speed portals NOT yet: the builder converts x to time
+with one speed (V1: beat lights, freeze timing), so speeds need that made speed-aware first. The probe shots now sit round each
+landing. Frames /mnt/project-files/recursion/rgb_v19.jpg.
+
+## RGB dream v20: orbs in the ball and spider, fuller deco, softer suns
+
+His v19 notes: 0 orbs in the spider and ball pieces, the deco "a bit soft and empty", the moons too strong.
+- Orbs: stepgen's window check asked a ball / spider orb to survive a press moved +-0.68 columns as a bare tap, and moved the
+  swipe before a two-click orb on its own (the orb press then missed). Now, for ball / spider only: an early press is held
+  into the orb (GD buffers a held click), the orb click follows its swipe, and walk-off blue / green orbs get the orb window
+  (`design.orbBuffer: false` = off; the generator's owner should judge it -- logged). rgbdream takes each ball / spider piece
+  as the best of 6 seeds by orbs placed (`--orbtries`). v20: ball 3 + 3 orbs, spider 1.
+- The plan is now checked under the level's own zoom (GD sets the ball band from the camera): a ball piece that rolled on its
+  band roof at zoom 1 flew into a block at zoom 0.6. A piece that dies inside takes its next seed.
+- Deco: each world's own layer list on the kit's rows (red: smoke clouds, two mountain depths, burnt city, two dead-tree rows;
+  green: clouds, mountains, tree hills, two tree rows; blue: clouds, mountains, three city depths), fewer gaps, more contrast
+  far to near (0.08 + 0.55 (1 - d)^0.8). Backdrop channels are 16 per world now (700 + 16k + i).
+- Suns / moons ~25% smaller, core in the world's light hue (no white), three halo rings barely off the sky.
+Frames /mnt/project-files/recursion/rgb_v20.jpg.
+
+## RGB dream v21 (2026-12-13)
+
+His v20 notes: "i dont like those pulses on all the objects its very crude anti patternish"; "the inner dreams look a bit
+less and less like gd, a bit hard to see and inlines of strcutures and the gamemode".
+- Beat pulses gone: no edge / sky-plate / channel flashes on the beat (the project rule "no group pulsing"). Only the slow
+  window bob stays.
+- Structure inlines are steady and lit (EDGE = 85% from the world's lo to hi colour) and thicker deeper in
+  (T = 0.12 S^(-k/2)), so they keep their on-screen width inside the small dreams.
+- The avatar inside a dream is drawn bigger (S^(0.7k) instead of S^k), so the mode reads.
+- Backdrops get quieter deeper in (f (1 - 0.3k)), so play stands out from the scenery.
+- Build: 27,531 objects, 88 presses, route saved. Frames /mnt/project-files/recursion/rgb_v21.jpg.
+- Open: the spider's blue orb is placed but the route passes it without a press; GD's own portal / orb colours
+  (red-orange ball portal in green / blue) kept for now.
+
+### RGB dream v22 (2026-12-13)
+
+- v21 laptop run: cleared first try, landings exact, the spider's blue orb at 36.4 s IS taken (v20's note was wrong).
+- His note: "when i say pulsing i mean that object scale up and down, its still there". Cause: the window bob (move on group
+  hi every 1.6 s) moved only each cloud puff's highlight circle, the puff bodies stayed, so every puff seemed to swell and
+  shrink. No scale trigger was involved. v22 drops the bob: nothing in the level moves on a period now.
+- General rule (his: "lets do that general rule"): DESIGN_RULES.md section 6 "No growth pulses over the level", checklist line,
+  `tools/growpulse.js` (GROW = scale trains on big / many groups, BOB = a part of each piece moved back and forth) in
+  rules.js "grow pulse". It flags v21's groups 41 / 42 and passes v22. GD's circles 497 / 236 / 1764 do not pulse by
+  themselves (checked in GD by the bgart thread).
+- Pulse lab answer: GD scales every 497 disk with the music by itself (all forms), so every cloud / tree / moon disk grew and
+  shrank. tools/io.js now writes 1764 (still, 8 units) at x 6.25 in place of 497 on every level write; v22 has 0 x 497.
+
+## Real play (2026-12-13, his pick after v22)
+
+Evgeni on v22b: "wouldnt it be easier to just zoom/use the actual game play, controlling the player ... i do feel we are losing
+the actual gameplay feel ... as you dont draw and feel exactly like the real icons"; card "Real play in each dream" picked.
+Also on v22b: "i thought the point of the deco is that its moving in the dreams" -- the dream deco only rode the camera
+(laptop v22b log: groups 91 / 92 move only by the camera lock), so moving deco comes back in the real-play build.
+
+Only one world is live at a time, so the world you are in is real GD gameplay with the real icon; only pictures are drawn:
+the dream ahead (a window, the next world's view at scale S) and the world you left (a frozen copy at 1/S round the window).
+`tools/realdream.js` -> GDLM real dream lab (one dive): red at zoom 1, jump up into the window through a 2902 teleport into
+the real green world (far away in x), zoom snaps to S = 0.68 so green lands where its drawing was; red's frozen copy (no
+touch, T2) rides the player's x; at green's end the camera stops, you run to the window's right edge and jump out through a
+second 2902 into red part 2 (a real copy of red's screen as you left it), zoom 1, the frozen green window left behind.
+Cameras: static 1914 chains on hidden aims (player x + offset, fixed y per world). Cost: the icon shrinks x S at the window.
+Gotcha found in the viewer: a lock to the player's x still running at a teleport carries its group along the jump (the
+preview showed up in green): end the lock before the teleport and switch the group off.
+Open (needs GD): static camera + zoom keeps the view centre on the aim? one clean frame at each teleport? Next: blue at
+S^2 = 0.46 (GD's zoom floor is 0.4), moving deco per world (parallax rows, drifting clouds) that stops when a world freezes.
+
+### Real lab run 1 in GD (2026-12-13 20:20 UTC, laptop)
+Cleared, game = sim, but NOTHING of ours was drawn: GD read every colour trigger with no key 35 as opacity 0 (blocks,
+spikes, ground and pictures all invisible; only GD's background tinted). Fixed in realdream.js (35 always, load colours
+in kS38) and caught from now on: tools/channels.js FAILs "OPACITY 0" (also flags old towers 89 / 102 / 111 and the
+camera / UI labs), and lib/look.js draws such a channel at opacity 0 like GD. His note "all movements are bad": the
+camera was a chain of static-camera aims every 0.25 s; v2 uses one linear move per stretch. The teleports still cut
+the camera in one step (by design: the drawn window should make that cut invisible, untested while nothing drew).
+The icon's trail draws a streak across the screen at each teleport (open).
+
+### Real play dropped (2026-12-13 20:33)
+v2 in GD (gameplay visible): the teleport is a hard cut and the window does not match what you land in (floor ~13% of
+the screen off); his verdict "looks way worse with the teleport ... 1 million miles worse looking and feeling". A no-teleport
+dive (green built at 0.6 inside the window, mini portal + zoom 1 -> 1.67) was proposed: "nah mini solution is bad".
+Back to the DRAWN dreams (v22b). Next, v23: the dreams' deco moves (parallax rows, drifting clouds) and stops when a
+world freezes; the drawn icon made closer to his real one. tools/realdream.js stays as the record of the teleport try.
+
+### v23 (2026-12-13 21:20): the dreams move
+His note on v22: "the point of the deco is that its moving in the dreams, its just static now". In each world the cloud
+row drifts to and fro (40 units x s^k, 7 s each way, clipped 40 inside its window); nine motes per world (embers rising
+in red, fireflies wandering in green, sparks falling in blue), each its own group, fading in, travelling, fading out,
+staggered; nothing moves while its world is frozen (moves and fades only in live stretches). Only clouds drift: trees /
+hills / buildings sliding would read as the ground swaying. Trees and hills get 2.2x the kit's light / shade (his
+"textureless blobs"). growpulse.js clean, channels clean.
+
+### v23b (2026-12-13 21:40): after the v23 laptop run
+v23 cleared in GD first try (game = sim on all 352 inputs). Seen in GD's frames: motes read as dark specks (the kit's speck
+draws its halo darker than the sky), clouds never seen (drawn at 0.95 depth = almost the sky colour, and high enough that
+most were cut by the window), red still had the flat dead-tree silhouettes. And a real bug found reading the groups: the
+drift (300+) and mote (400+) groups overlapped the clip groups (200 + n, n up to ~780), so a drift move also moved clip
+groups. v23b: drift 2000+, motes 2100+, G.clip throws past 1800; motes on their own channels (CH.mote: a bright core and a
+soft halo in the world's light, 6-10 units); clouds at depth 0.6, base 250; red's tree rows are shaded pines. The puffs in
+the next world's colour on the take-off (green on red, green in blue, red in green) are the jump indicators, by design.
+v23c (21:50, after the v23b laptop run, cleared): motes were orb-sized (could pass for gameplay) -> 2.5-4.5 units x s, a
+dimmer halo; the "dark leaning single-colour poles" were sceneOf's old flat props (red shards, green stick trees, blue
+towers) -> off (RGB_PROPS=1 brings them back). The puffs at 47 / 59 s are the jump-out markers (by design).
+
+### v24 (2026-12-13 22:20): the near scenery scrolls with the play
+His v23c note: "the deco is still weak compared to the moving background in the real one"; dashes seen at the screen's left
+edge in the inner dreams. Each world's NEAREST backdrop row (red pines, green round trees, blue near skyline) is now laid
+along that world's own stretches of play (real x, like the play copies) and scrolls with it, cut by the same per-column clip
+groups at the window's edges and freezing with its world; the far rows, sun and clouds stay put behind it (depth). Bars cut
+to the window's height, others crossing it left out. 35.2k objects (was 29k), 740 clip groups. The dashes = the hidden real
+player's dash flames (1612 hides the icon only): + options 2899 key 162 (hide P1) at the first leap, unconfirmed in GD.
+v24b (22:25, his v24 run: no player in the first section, dashes still off place, the dream "vanishes kinda suddenly" on
+the way out): options key 162 hid the player from the very start (GD), so it is gone again; no dash orbs inside the dreams
+any more (GD draws the hidden real player's dash flames where the REAL player is, off the drawn avatar in every inner world;
+the red outside keeps its dashes, its avatar is the real spot); a dream you leave melts into the outer world's colour over
+1.6 s (was 0.6) and then its frame fades over 0.5 s (was an instant alpha 0).
+
+### v24c (2026-12-14): the red player is back
+
+The PC recorded v24b (it cleared; video in project files `recursion/rgb_v24b.mp4`). The player was missing in red from about 2% to 11%. The cause: v24b's revert left `alpha(X_LOCK + 2, G.av(0), 1, 0)` inside a comment. So 1612 hid the real icon, and drawn avatar 0 stayed at alpha 0 until the first leap. v24c puts the alpha back.
+
+Lesson: when you revert a line, check that the code next to it was not swallowed by a trailing `//` comment.
+
+### v25 (2026-12-14): every tree row moves (parallax)
+
+His note on v24c: "the green trees in the first dream. some moving some static". Cause: only each world's nearest row
+scrolled with the play (v24); the rows of trees / buildings behind it were still pictures, and the green hills carried
+still trees too. Now every tree and city row is laid along its world's play and locked to the player's x at 1 - f s^k
+(f = 0.25-0.85 by depth: the farther, the slower), frozen with its world like the play; the hills lost their trees. Only
+sky, clouds, sun, mountains and hills stay put. The red world's slower rows have no clip groups (a clip kept them off the
+screen's edges, and behind the first window when red froze). 44.7k objects (was 35.9k), 1189 clip groups. Lesson: when
+one row of a kind moves, every row of that kind must move, at its own depth's speed.
+
+v25 laptop run (2026-12-14 18:45 local): cleared first try, game = sim, the green trees scroll. Installed on his "install v25".
+
+### v26 (2026-12-14): his v25 notes, each as a rule with its check
+
+His notes: "when i jump into the dream a bit early and i die, it looks weird"; "if i jump in the start it desyncs"; "a
+yellow orb in the ball ... should have been a blue orb ... the timing is too hard there".
+- Death with no burst: the real player is hidden (1612) the whole level, so GD's own death burst is hidden too; the
+  avatar just stopped. Now every avatar has a death burst group (G.die, discs + a ring of squares in its world's colours)
+  that an on-death trigger (1812) shows, off at the load. Caught by tools/deathvis.js NODEATH (it flagged v25).
+- Desync at the start: the lock to player y (901 key 59) follows height CHANGES from when it fires; at x 330 a player who
+  held from the start was mid-air, so the avatars stayed 30-66 units low all level. The y-locks now fire at the load
+  (X0 = -2). Caught by tools/holdstart.js (3 FAILs on v25, 0 now).
+- Too-tight clicks: the first ball's yellow orb was 75 ms (tick 44 after a flip) and a blue orb 71 ms; after the first fix
+  a green cube release was 79 ms. rgbdream now measures every step piece's tightest press / release window (each input
+  moved alone, `minWin`, cached in the piece file) and picks, among 6-12 seeds, the one with the most orbs whose tightest
+  window is >= 120 ms (`--minwin`). Tightest piece windows now 123-156 ms; tools/windows.js on the whole level: 104 ms min
+  (was 71). The generators still make such clicks right after a flip: logged for the stepgen owner.
+- 49.6k objects (v25 44.7k; main's bgart detail round). Not run in GD yet: check the burst and the start hold there.
+- v26 laptop run (2026-12-14 ~21:00 local, from the file): saved route CLEARED first try (17171 ticks, x 21979.8); a run held
+  from tick 0 to 240 then the route also CLEARED, and shots at 4 moments match the normal run (player, avatars, windows,
+  scenery in place): the start-hold desync is gone in GD. Light watch (groups 5, 30 every 480 ticks) = ~17 MB logs; old
+  2 GB logs moved to gdlm.probe\attempts_old_2026-12-14. probe diff needs a saved solution (tools/solutions.js) first.
+- v26 deliberate death (route cut after 9.0 s): GD died at tick 2286, x 2966.6 on a spike, green window open; the probe
+  mod stops shooting at death, so the burst is NOT seen in GD yet (probe mod gap: shots through the respawn delay).
+  Seen only when he dies by hand.
+
+STATE FOR THE NEXT THREAD (2026-12-14): v27 (below) on top of v26 = branch claude/project-thread-ovj4tr (PR 678, open, merge only on his word).
+Laptop has v25 installed; v26 waits his "install v26". Open: death burst unseen in GD; 49.6k objects; g161 (stepgen tight
+clicks after a flip); RC laptop probe runs work from file with light watch.
+
+### v27 (2026-12-14, his 4 viewer marks on v26 + his asks)
+
+- "it starts ugly, we have that non red block on the start": the red world's frame ground (ch 811) was near-black and showed
+  left of the scenery's floor until the camera locks engage at X_LOCK (they can't fire earlier: GD parks the camera on a first
+  attempt). Red `gnd` = the floor's own colour [91, 25, 28].
+- "levels not on the ground, all these ground blocks are just hard to watch": a block with blocks over it is body, not
+  surface: the top row gets tile + motif, the second row the tile, deeper rows only the dark fill. Structures read as lit
+  platforms over a dark mass.
+- "the slope is ugly": slopes are drawn with the flat right triangle 693 (1338's own art is a black wedge with a thin outline
+  whatever its colour), a tile-coloured inset to the right-angle corner, and the lit line on the face.
+- "the green dream drops down here (21.6 s) ... glitch?": the WORKBENCH VIEWER's camera, not the level. lib/scene.js `follow`
+  used its own camera, so deco locked to GD's camera y (901 key 142) drifted when the ball became a cube. It now follows
+  lib/vfx.js camYLock / camY when a level has camera locks or a static camera. GD runs always held the picture still.
+- His "make the patterns on the structures actually move": every motif sits in one of 4 groups per world by its diagonal
+  band ((col + row) % 4); each sways (red up / down 3.5, green and blue back / forth) in eased half swings of 0.6 s, each band
+  a quarter swing after the one before: a wave over every structure, never all together (no group pulse); a frozen world's
+  motifs hold. Groups `pat(k, b)` = 2300 + 10k + b. Trigger work for it: ~170k object-seconds (small groups).
+- "some more effects on the deco": motes per world 9 -> 15.
+- "the gamemode look and feel like a zoomed real one": ball gets the real ball's cross (two bars), spider an eye. Movement
+  already follows the real rules (cube spins 180 per jump over its air time, ball rolls 1190 deg/s and flips with gravity,
+  spider flips). Not done yet: the ground particles behind a real cube / ball (needs a particle emitter locked to each avatar,
+  tools/skitrail.js knows the settings string), and a side-by-side with a real zoomed icon.
+- Checks: holdstart 0 issues, deathvis ok, routecheck clear; 49.4k objects. Not played in GD yet.
+
+### v28 (Evgeni 2026-12-14: "make the external, the first red also with the clouds on the perimeter")
+The red outside world gets the same three-tone puff border as the dreams, round the screen's edge a little in (14 / 12 units),
+screen-fixed in the frame group on red's own cloud channels, so it washes with red when red freezes. Checked in the workbench
+viewer (tools/wbshot.js) at 2.5 / 12.8 / 36 / 47 s. Not in GD yet.
+
+### Sketch board copy (2026-12-14)
+`node tools/rgbsketch.js --beats-only` writes the RGB dream's bars (song time), dream sections, dive in / jump out lines
+and portals as a sketch (lib/sketch.js format); written to the sketch board's db `sketches/rgbdream_v28`, named
+"RGB dream beats + transitions". His rule: only beats and transitions, no level, so he can draw on it. Without the flag
+it also draws the level (blocks, spikes, path, presses).
+
+### v29 (Evgeni 2026-12-14: "ok i sketchet the whole RGB layout. with the path. to keep the slop minimal, i used no saws. all are floating structures, 1 block gaps. only spikes")
+
+The gameplay is HIS drawing now (sketch board doc `sketches/rgbdream_v28`, copied to `specs/rgbdream_v29.sketch.json`),
+read 1:1 by the shared sketch tools (SKETCHBOARD.md "A whole level drawn 1:1"): `tools/rgbdream.js` `gameplaySketch()`
+calls `tools/sketchlevel.js build` (cached in local/rgbdream/sketchfit_<hash>.json, ~4 min cold). `--gen` = the old
+generated gameplay (v15-v28).
+- Fit: lifted 2 rows, hidden spike pit over GD's ground, spawn group on his first box, a 12-block run-in (the frame locks
+  at x 330; the song starts 1.16 s earlier, kA13 13.84, so his board x 0 is still song 15 s), a 12-block runway after his
+  last box. The route follows his path under the level's zoom 0.6 (it sets the ball band). Moved where no jump reached:
+  box 58-71 up 1, box 74-109 up 1, box 632-639 down 1. 90 presses, 75 s.
+- Worlds switch at his mode portals: red -> green at the first ball portal, green -> blue at the first spider portal, blue ->
+  green at the first cube portal after it, green -> red at the last cube portal (a press before the portal = the jump).
+- No ground: no ground bands drawn (red or in the windows), ground colours = sky, backdrop rows without ground strips, no
+  ground props (sceneOf). The camera's start (CAMB) follows lib/camera.js for a high start: UNCHECKED in GD with a spawn
+  group at zoom 0.6 (if GD starts the camera at rest, the picture sits ~110 lower).
+- Open: under the backdrop's tree line the red sky is plain (may still read as a floor); the first second shows the frame
+  off its place (as before: locks at x 330); not played in GD.
+
+### v30 (Evgeni 2026-12-14, his v29 notes: "off sync on like the 2nd dream like 1 row", "only 1 gap blocks structures", "completely blocked by spikes from top and bottom", "the same exact path ... as the route"; later "why the cube in RGB looks a bit off in the feel and movement from the real cube")
+- Drift: each leap aimed the avatar at the START floor height, so the green avatar sat ~14 units (half a row) off its copy
+  after leap 1. leap() now aims at the copy's own spot and keeps the avatar's offset (MY). Check: the live world's avatar
+  vs its copy is 0 units after every leap (frozen worlds hold still).
+- Sketch: thin (one-block structures) + seal (hidden spikes over and under the play, route found inside them), fit on:
+  6 spots of his drawing moved where no input gets past (boxes 58-71 +2 rows, 632-639 -1, 160-164 +1, 534-547 -1,
+  592-595 -1, blue orb at block 578.7 a block down). SKETCHBOARD.md "A whole level drawn 1:1".
+- Cube feel: the drawn cube turned 180 over any air and not at all on falls. Now GD's way: one speed (180 / 0.425 s ~ 424
+  deg/s, the sim's flat jump), every air stretch jumped or fallen, reversed upside down, landing on the nearest quarter turn.
+- 41k objects, 89 presses, 75 s. Workbench v21 (20261214T234608). Not in GD yet.
+
+### v31 (Evgeni 2026-12-15, his v30 notes + viewer mark at 58.37 s)
+- "late in the blue dream transition by like a second", "the first dream ... like 1.5 bars late": his portals sit ~1.1 s
+  after the song's two big hits on his beats board. A sketched level now sets the song start (kA13) from its dives: each
+  jump IN lands on its hit (song 24.83 / 49.44 s); now 24.86 / 49.41 (song start 12.56 s).
+- "a triple spike jump (with just 2 spikes and 1 missing in the middle)": lib/sketchink.js packs a row's spikes drawn one
+  block apart together round their middle (4 spots).
+- "the red portal is stuck in the dream": the mode portal a dive goes through is no longer drawn (the dive is the change).
+- "an indicator under the cloud that we have to jump": the cloud stands over the press spot, two up-chevrons under it.
+- "clouds prettier and covering the whole surrounding": puffs() = one unbroken bank (puffs ~1.15 radius apart, pushed out
+  a quarter radius, size swelling along the edge) + a smaller inner row for a scalloped rim + corner puffs.
+- "some structures ... are redundant": tools/sketchlevel.js `prune`: structures the final sealed route never touches taken
+  out (6: blocks 58, 128-129, 420-437, 522, 543, 706). "no ends" not found yet (asked for marks).
+- 43k objects, 88 presses. Workbench 20261215T001042. Not in GD.
+- v32 (his marks on v31: "those blocks on end" at 12.3 s, "dont know what happens in this gameplay its wierd" at 58.37 s):
+  what a world holds between the press that leaves it and its leap was still drawn, though never played there. On the
+  way in, it sat frozen under the world's own resumed part (a stair of blocks running into it). On the jump out at 58 s,
+  it showed the orb and gravity portal you never see used. Now taken out. Open: at 58.4 s the landing back in red is on
+  the step right under the green window's bottom edge.
+- v33 (his "the spider is broken again... i asked to check it like 8th time / and the gameplay issues not fixed"). Two root
+  causes, both now checked by a tool:
+  - The drawn spider kept the 180 deg the leap turned the whole avatar, and each gravity flip turned the spider shape about
+    its first object (the eye): legs up on floors, down under ceilings. Now every avatar has a hidden centre dot (G.avc,
+    group 70+k); the leap / air spins turn only the cube shape about it, and the spider turns 180 about it at each flip.
+  - The sketch route let a spider TELEPORT past the hidden seal spikes onto GD's ground and flip back 50 ms later (40.37,
+    42.25 s): a flicker, and ground play. tools/sketchlevel.js seals now also spike the landing surfaces (GD floor / band
+    floor under every column, the band roof over it). lib/pathroute.js plans no two presses under 80 ms (`minGap`, 19
+    ticks): the ball's flip + orb 33 ms apart at 17.02 s ("dont think i need to click here").
+  - tools/avatarsync.js <level> (sidecar <level>.avsync.json from rgbdream): each world's avatar on its play's floor, spider
+    legs on its gravity side, cube flat when grounded, no double taps under 80 ms. Exit 1 on any BAD. Run after every build.
+  - The start: until the frame locks (x 330, GD's camera parked before ~0.8 s) nothing can be drawn in place, so you ran on
+    nothing at the horizon ("non red block on the start", "levels not on the ground"). Now a black cover locked to your x
+    fades out 0.75-1.06 s: the first thing seen standing is the red world's platform.
+  - GENERATOR_ISSUES g165.
+- v34 (his 12-15 notes: "all the transitions out and in the dreams in the cube mode", "the spider is broken in the viewer",
+  "spikes ... some kind of color according to the section"; marks 17.38 "the double click looks impossible", 40.4 "this
+  yellow orb makes no sense in the spider"):
+  - Every leap (red->green, green->blue, blue->green, green->red) is a cube jump now: the ball / spider portal stamp moves
+    onto the box you land on (landing x + 60), the sketch is refitted, up to 3 rounds (`--modeleap` = the old way). Each
+    leap: 0.43 s of air, cube to cube.
+  - The spider's odd hop at 38.6-39.2 s was his yellow orb flipping it off the ceiling (vy -6.3): yellow orbs between a
+    spider portal and the next non-spider portal are taken out (a yellow orb makes no sense to a spider).
+  - Presses at least 40 ticks apart (`--mingap`, 167 ms; pathroute minGap): the ball's 17.0 s double click is gone.
+  - Spikes tinted per world (red / green / blue), not near-white.
+  - Main's lib/vfx.js now starts a 1346 rotate 2 ticks late (GD's lag); rgbdream fires its spins ROT_LAG = 2 ticks early so
+    the cube lands flat (avatarsync all ok).
+  - tools/wbshots.js `--zoom Z --shift dx,dy`: close-ups round the player (how the spider was checked).
+  - Open: 58.4 s landing under the green window edge (moved since), 21.65 s camera needs the workbench republish.
+- v35 (his mark "off" at 45.06 s): the blue spider pressed at 44.77 s before the platform above began, floated up 0.29 s and
+  caught the platform's corner. A spider press is a teleport, so: lib/pathroute.js prices a spider press that does not land at
+  once (o.spiderFall, 1e5), and tools/sketchlevel.js `spiderReach` lengthens the box across back to the flip column where no
+  route avoids it (here the box at blocks 456+, 5 blocks). tools/avatarsync.js checks "spider flips land at once".
+
+## RGB dream v36 (2026-12-15 evening, his marks at 8.5 / 10.8 s)
+
+- **The jump into green lands on Ichor's drop** (his card pick "On the drop (song 24.8 s)"): the song start comes from the
+  FIRST dive alone (kA13 13.6008; it was the mean of both dives, which left the first ~0.4 s early). The second dive now lands
+  at song 50.26 s, on the beat two after the 49.44 hit (the sketch's distance between the dives is 0.8 s longer than the song's).
+- **Glowing structures** (his "very weak deco structures, need some life. glow. blur. blend"): a soft 1293 strip rising off
+  every open top edge and a fainter one under every open bottom edge, on a blending glow channel per world (CH.glow 883-885,
+  opacity 0.6, the colour triggers carry key 17 so it keeps blending); it washes with its world when frozen. No beat pulses.
+- **No dive portals in the dreams**: since v34 a cube leap's mode portal stands on the box it lands on, so it was drawn just past
+  the landing (the red ball-portal ring at 11.6-13 s). Mode and gravity portals from 450 units before a leap's press to 480
+  after its landing are machinery now and not drawn.
+- Viewer (lib/scene.js + tools/workbench_page.html, republished 19:02 UTC): the camera and the trigger-driven deco are drawn
+  between ticks too, so they glide with the drawn player (his "not smooth compared to the real game").
+- Open: his "still some open structures" at 10.76 s (asked him to point at one).
+
+## RGB dream v37 (2026-12-15 night, his notes after v36)
+
+- **Both dives on their hits again** (his "now the part is off when we enter the blue dream ... fix by moving parts of the level
+  forward"): the first dive stays on Ichor's drop (song 24.83), and the green world plays 0.77 s shorter, so the second lands
+  at 49.49 (hit 49.44). One block column comes out of each of 8 plain walks on a box (rgbdream `--cuts`, checked: grounded,
+  no press near, only the box there). The cut is made in the FITTED layout with the inputs moved 30 units earlier. Cutting the
+  sketch itself moved the fit's choices and his spider stopped clearing. The fraction of a tick per cut tipped one tight spot
+  at block 692, which seedsolve repairs from his own presses (2 repairs).
+- **Spider portal drawn again**: the v36 "no dive portals" rule is now opt-in (`--hideportals`).
+- **Spider hole**: the 2-block hole after his yellow orb is 2 blocks wider and the orb stays. The v34 rule keeps a spider
+  yellow orb that sits right before a hole of 2+ blocks.
+- **His spider spikes are back**: tools/sketchlevel.js prune no longer takes out a structure that carries his spikes. The low
+  box at blocks 420-439 with his 3 spike groups had been pruned as "never touched".
+- **Jump out**: the window you leave slides out of the view to the left as you land (0.9 s, eased in) while it melts. It had
+  sat over the outer world's next platforms for ~2 s (his "I just can't see the gameplay for a few seconds").
+- **Ending**: the route hopped along his last plain box (following his path's wiggle), then ran off the runway into the pit.
+  Now the play ends when you land on his last box: no presses after it, a 0.5 s walk, and the level ends with the box still
+  under you (the box runs 8 blocks past the end). 72.2 s, was 75.
+
+## RGB dream v38 (2026-12-15 22:00, his 40.5 s mark "it skips the gameplay ... THE INTENDED WAY OF THE LAYOUT MUST BE THE ONE")
+- Cause: the route rode ON TOP of his spider tunnel (sketch blocks 408-426) while his path ran inside it, 4 rows off. The
+  height cost alone let it through, and the v34 removal of his yellow orb at sketch 12167 had closed the only way in.
+- The orb could not take the spider in anyway (it jumps down, then gravity pulls it back up before the mouth). Planned
+  instead: the tunnel floor runs back under his drop (to sketch 12150), the spider flips down onto it, walks in, flips over
+  his floor spikes, under his hanging spikes and out, as drawn. The orb is taken out (tools/rgbdream.js `tunnelAfter`).
+- By design from now on: lib/pathroute.js `follow` gets `walls` (a structure wholly between the route and his line), and such a
+  frame costs `wrongSide` (3000); tools/sketchlevel.js passes the level's cells. lib/pathroute.js `wrongSide()` checks the
+  finished run, and rgbdream STOPS the build when the route leaves his way (`--offway` = only warn).
+
+## NEXT: the warp shader lab (his pick 2026-12-15 22:20: "Shader lab, then pick")
+His ask (2026-12-15 22:03): "something more warping in the level ... I want the dreams just not to be completely the same
+static gameplay ... change the view that it's still playable, but ... looks a bit more warped ... not just straight lines ...
+It's still geometry dash in that feel and gameplay." Plan: a short GD lab (tools/warplab.js -> GDLM warp lab) with one
+station per GD 2.2 shader trigger inside a drawn dream window: bulge, pinch, lens circle, a shock wave at a dive, radial blur
+(and maybe chromatic). Ids are in the 2904-2925 range (tools/objopt.js lists them; tools/decostudy.js names them Sh_*); read
+their keys from rated 2.2 levels or a trusted source before writing them, never guessed. The viewer cannot draw shaders: the
+lab is judged in GD (laptop RC, his go for the install/run), with probe screenshots. Then he picks; the pick goes into
+rgbdream per dream (deeper dream = stronger warp), gameplay untouched.
+State at hand-off: v38 on branch claude/project-thread-ovj4tr (PR 678 open, merge only on his word), workbench version
+20261215T201415__rgbdream. All his RGB marks answered.
+
+## v39 (2026-12-15): the start fixed, a light warp in the dreams
+
+- His GD run of v38 on the laptop: "the cube is spinning in the start", "it spins if i dont clck anything? and died
+  instantly on attempt 2". Cause: the spawn group (kA36) was 60, which is also `G.avm(0,0)`, the outer avatar's cube
+  shape that 1346 rotate / 1007 alpha triggers act on, so GD spawned the player on a spinning avatar piece. Now the
+  spawn group is 9990 (rgbdream SPAWN_G and sketchlevel `spawnGroup`), the marker 3801 alone in it. Check:
+  tools/startcheck.js SPAWNGROUP (one 38xx marker alone in the group, no trigger acting on it); the sweep of every level
+  found only RGB.
+- Warp (his warp-lab verdict, knowledge/shaders.md "GD run"): green dream bulge 0.3 (r 400) + chromatic 1, blue dream
+  bulge 0.5 + chromatic 1.5, a soft shock wave (strength 2) on each landing, faded back to none on the way home (2.5 s).
+  `--warp 0` = off. Only GD draws shaders: judge it in the game.
+- Planned route clears (73.8 s, 79 presses); no press dies at 3.8 s on the first spikes; startcheck / avatarsync ok.

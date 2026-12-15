@@ -1,4 +1,5 @@
-// node tools/wbshots.js <row.json.gz | level.gdlvl> [--route r.json] [--at t1,t2,..] [--n 6] [--out sheet.png]
+// node tools/wbshots.js <row.json.gz | level.gdlvl> [--route r.json] [--at t1,t2,..] [--n 6] [--out sheet.png] [--zoom 3 --shift dx,dy]
+// (--zoom / --shift: a close-up, the view scaled about its centre moved dx, dy world units: small drawn avatars, joints)
 // What the workbench viewer (WORKBENCH.md) shows at a level's busiest spots, BEFORE he opens it. Evgeni 2026-12-14: "maybe
 // take like 1-2 screenshots before posting a level in the viewer especially in more complex parts its all bugged and could
 // be found by you". It runs the page's own libs (lib/scene.js prepare / follow / draw) in headless Chromium, at the page's
@@ -59,15 +60,16 @@ async function shots(row, o = {}) {
   const list = o.at ? o.at.map(t => ({ t, why: "asked" })) : spots(L0, n);
   const frames = [], found = [];
   for (const s of list) {
-    const r = await pg.evaluate(({ t, W, H }) => {
+    const r = await pg.evaluate(({ t, W, H, zm, sh }) => {
       const S = GD.SCENE, c = document.getElementById("c"), ctx = c.getContext("2d"), base = Math.min(H / (30 * 10.67), W / (30 * 19));
-      const k = Math.max(0, Math.min(L.path.length - 1, Math.round(t * 240))), f = S.follow(L, k, W, H, base), scale = base * (f.z || 1);
+      const k = Math.max(0, Math.min(L.path.length - 1, Math.round(t * 240))), f = S.follow(L, k, W, H, base), scale = base * (f.z || 1) * zm;
+      f.cx += sh[0]; f.cy += sh[1];
       S.draw(ctx, L, { W, H, scale, cx: f.cx, cy: f.cy }, k, { route: true });
       const p = L.path[k], X = W / 2 + (p.x - f.cx) * scale, Y = H / 2 - (p.y - f.cy) * scale;
       return { png: c.toDataURL("image/png"), X, Y };
-    }, { t: s.t, W, H });
+    }, { t: s.t, W, H, zm: o.zoom || 1, sh: o.shift || [0, 0] });
     const off = r.X < 0 || r.X > W || r.Y < 0 || r.Y > H;
-    if (off) found.push(`OFFVIEW at ${s.t.toFixed(2)} s (${s.why}): the player is outside the frame`);
+    if (off && !o.zoom) found.push(`OFFVIEW at ${s.t.toFixed(2)} s (${s.why}): the player is outside the frame`);
     frames.push({ ...s, png: r.png, off });
   }
   if (meta.death && !meta.death.noRoute) found.unshift(`DEATH at ${meta.death.t.toFixed(2)} s (x ${Math.round(meta.death.x)}): the route does not clear`);
@@ -91,7 +93,7 @@ if (require.main === module) {
   if (!a[0] || a[0] === "-h") { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(0, 10).join("\n")); process.exit(0); }
   const row = loadRow(a[0], opt("--route"));
   const out = opt("--out") || a[0].replace(/(\.json\.gz|\.json|\.gdlvl)$/, "") + ".png";
-  shots(row, { out, n: +opt("--n") || 6, at: opt("--at") ? opt("--at").split(",").map(Number) : null }).then(r => {
+  shots(row, { out, n: +opt("--n") || 6, zoom: +opt("--zoom") || 0, shift: opt("--shift") ? opt("--shift").split(",").map(Number) : null, at: opt("--at") ? opt("--at").split(",").map(Number) : null }).then(r => {
     if (r.skipped) { console.log("wbshots: skipped (" + r.skipped + ")"); return; }
     console.log(`wbshots: ${r.out} (${r.frames.map(f => f.t + " s " + f.why).join(", ")})`);
     for (const f of r.found) console.log("wbshots: !! " + f);
