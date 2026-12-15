@@ -118,6 +118,18 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
     real cube / UFO / ship, upside down with gravity), `faceDetail(objs)` (big concrete masses: panel seams, inset barred
     windows with a lit sill, bolts).
   - Rule learnt: background pieces never use the play blocks' colours (stone pillars behind the maze read as walls).
+- **From prison v4 round 6 (2026-12-15, his notes: "we should die if we fly anything other path than his", "i dont want anything
+  dissapearing or appearing")**:
+  - Gate doors from drawn gates (tools/prisonv4.js `SH.doors`, `doorsOf`, `SH.laneDoors`): the spans of each cut not covered by
+    a drawn gate (to floor, to roof, between gates, cut at rock) become live doors; a route's doors = the ones its planned flight
+    goes through in a world with every door open; every other door is shut. Use it for any drawn "gate line" in flying parts.
+  - `follow(..., {rise: {x, y, secs}})`: a chaser that starts exactly at a spot (a sleeper, a doorway) and eases onto the route;
+    with `wake(x, g)` (no fade any more: the lying figure is switched off as his chaser is switched on, same x) nothing ever
+    vanishes or pops in.
+  - Sleepers in open air on 2-block ledges by rule: air cells 5+ blocks from every way's line (point-to-segment, not vertices),
+    3+ from rock, 14 blocks apart.
+  - `prisonWall` bricks: big bricks, per-brick hash shades on see-through channels (shadeDk / shadeLt follow any section's
+    brick colour), missing bricks, cracks. The roommate trail: a 2065 emitter in the figure's group (skitrail `settings`, pos 1).
 - **From prison v4 round 5 (2026-12-15, his ship re-sketch: islands, red gates, blue circles = "sleeping guards that join the
   gang and i need to avoid")**:
   - `lib/sketchink.js` `clipX(pts, x0, x1)` (a stroke cut to an x range, ends interpolated: splice a re-sketch into an older
@@ -126,7 +138,7 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
     block})` (up to k air routes, each one forced into another gap at every cut: the drawn gaps as the random roll's ways).
   - `tools/prisonkit.js` `liveGate(pts)` (his red gate stroke as a thick barred live gate: plate, rails, crossbars, live core,
     hidden small saws along it), `sleeper(x, y, g, {nx, ny})` (a guard asleep on any surface, "z Z" over him, a hidden hitbox:
-    kills), `wake(x, g)` (at player x: the z's go, a "!" pops, he fades; the level then gives him a `follow` chaser that
+    kills), `wake(x, g)` (at player x: the z's go, a "!" pops, he is swapped on the spot for (round 6, was: fades) a `follow` chaser that
     starts right behind us and falls back off the screen in 1.6 s: he joins the gang, few triggers).
   - Where to put sleepers by rule (tools/prisonv4.js): a blue circle snaps to the nearest wall within 3 blocks (24 off it), one
     in the open gets a 2-block ledge; every UFO door gets one on its sill (the aim keeps a row over him); cube parts get them only
