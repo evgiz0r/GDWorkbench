@@ -34,6 +34,12 @@ const OUT = path.resolve(ROOT, arg("out", "levels/lab/gdlm_rgb_dream.gdlvl")), N
 const LEAD_U = a.includes("--gen") ? 0 : 360;
 const SONG = +arg("song", 644761), BPM = 156.016; let OFFSET = +arg("songstart", +(15 - LEAD_U / 311.58).toFixed(4)), BEAT0 = 0.2129 - OFFSET;   // v18: the level starts OFFSET s into the song (GD kA13); BEAT0 in level time          // Ichor (Xtrullor, CC BY-SA): viewer/song_grids.js
 const ORB_TRIES = +arg("orbtries", 6), SEED = +arg("seed", 1), TIER = arg("tier", "normal");
+// v34 (his 17.38 s mark: "i dont like the double click looks impossible"): his path is routed with no two presses under
+// MIN_GAP ticks apart (lib/pathroute.js minGap; 19 = 80 ms was the v33 floor, a flip then an orb 83 ms later still came out)
+const MIN_GAP = +arg("mingap", 40);
+// GD starts a rotate (1346) 2 ticks after it fires (12-15 order lab, lib/vfx.js ROTLAG): every turn of an avatar's shape fires
+// 2 ticks early, so a cube's spin ends flat on the landing tick and a spider turns over on its flip
+const ROT_LAG = 2;
 const S = +arg("s", 0.68), Z = +arg("zoom", 0.6), D = 2;
 const OPEN_S = +arg("open", 1.1), FADE_S = +arg("fade", 0.5), SLIDE_S = +arg("slide", 3.0);
 const V1 = 311.58, TPS = 240, PER = 60 / BPM;
@@ -49,9 +55,9 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 16
 
 // THE WORLDS: sky, ground band, block fill, hazards, edge light (low, high), scenery, clouds (shadow, body, light)
 const WORLD = [
-  { name: "red",   sky: [70, 6, 18],  gnd: [91, 25, 28],  fill: [24, 2, 8],  spk: [255, 215, 205], lo: [150, 20, 35], hi: [255, 95, 85],   dec: [105, 18, 32], cs: [120, 40, 55], cb: [255, 150, 150], ch: [255, 230, 225] },
-  { name: "green", sky: [6, 54, 30],  gnd: [2, 22, 10], fill: [2, 20, 10], spk: [215, 255, 220], lo: [20, 120, 50], hi: [90, 255, 130],  dec: [16, 88, 46],  cs: [40, 110, 70], cb: [150, 255, 175], ch: [230, 255, 235] },
-  { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [210, 225, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
+  { name: "red",   sky: [70, 6, 18],  gnd: [91, 25, 28],  fill: [24, 2, 8],  spk: [255, 105, 85], lo: [150, 20, 35], hi: [255, 95, 85],   dec: [105, 18, 32], cs: [120, 40, 55], cb: [255, 150, 150], ch: [255, 230, 225] },
+  { name: "green", sky: [6, 54, 30],  gnd: [2, 22, 10], fill: [2, 20, 10], spk: [95, 245, 125], lo: [20, 120, 50], hi: [90, 255, 130],  dec: [16, 88, 46],  cs: [40, 110, 70], cb: [150, 255, 175], ch: [230, 255, 235] },
+  { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [95, 160, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, spk: k => 831 + k, cb: k => 841 + k, cs: k => 844 + k, chl: k => 847 + k,
   dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, cloud: (i, t) => 760 + 3 * i + t };
@@ -187,25 +193,58 @@ function gameplay() {
 const SKETCH = path.resolve(ROOT, arg("sketch", "specs/rgbdream_v29.sketch.json")), SPAWN_G = 60;
 function gameplaySketch() {
   const crypto = require("crypto"), src = ["tools/sketchlevel.js", "lib/sketchink.js", "lib/pathroute.js", "lib/physics.js", "lib/sketch.js"].map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("|");
-  const sk = JSON.parse(fs.readFileSync(SKETCH, "utf8")), hash = crypto.createHash("sha1").update(JSON.stringify(sk) + src + "|Z" + Z).digest("hex").slice(0, 12);
-  const cf = path.join(ROOT, "local/rgbdream", `sketchfit_${hash}.json`); fs.mkdirSync(path.dirname(cf), { recursive: true });
-  let F = fs.existsSync(cf) && !a.includes("--fresh") ? JSON.parse(fs.readFileSync(cf, "utf8")) : null;
-  if (!F) { const t = Date.now(); const r = require("./sketchlevel.js").build(sk, { GD, beam: +arg("beam", 120), lead: LEAD_U, thin: true, fit: true, prune: true, seal: true, extra: [o(1913, X0, 900, { 371: r2(Z), 10: "0" })], log: s => console.log("  sketch: " + s) });
-    F = { objects: r.objects, header: r.header, events: r.route.events, ok: r.route.ok, dieX: r.route.dieX, changes: r.changes, thinned: r.L.thinned || [], pruned: r.L.pruned || [], sealMoved: r.L.sealMoved || [], bandRides: r.L.bandRides || 0, secs: (Date.now() - t) / 1000 };
-    fs.writeFileSync(cf, JSON.stringify(F)); console.log(`  sketch fitted in ${F.secs.toFixed(0)} s: ${F.changes.length} changes`); }
-  if (!F.ok) throw new Error(`his sketch does not clear yet: the route stops at x ${Math.round(F.dieX)} (block ${(F.dieX / 30).toFixed(1)})`);
+  const fitOf = sk => { const hash = crypto.createHash("sha1").update(JSON.stringify(sk) + src + "|Z" + Z + "|G" + MIN_GAP).digest("hex").slice(0, 12);
+    const cf = path.join(ROOT, "local/rgbdream", `sketchfit_${hash}.json`); fs.mkdirSync(path.dirname(cf), { recursive: true });
+    let F = fs.existsSync(cf) && !a.includes("--fresh") ? JSON.parse(fs.readFileSync(cf, "utf8")) : null;
+    if (!F) { const t = Date.now(); const r = require("./sketchlevel.js").build(sk, { GD, beam: +arg("beam", 120), lead: LEAD_U, minGap: MIN_GAP, thin: true, fit: true, prune: true, seal: true, extra: [o(1913, X0, 900, { 371: r2(Z), 10: "0" })], log: s => console.log("  sketch: " + s) });
+      F = { objects: r.objects, header: r.header, events: r.route.events, ok: r.route.ok, dieX: r.route.dieX, changes: r.changes, thinned: r.L.thinned || [], pruned: r.L.pruned || [], sealMoved: r.L.sealMoved || [], bandRides: r.L.bandRides || 0, secs: (Date.now() - t) / 1000 };
+      fs.writeFileSync(cf, JSON.stringify(F)); console.log(`  sketch fitted in ${F.secs.toFixed(0)} s: ${F.changes.length} changes`); }
+    if (!F.ok) throw new Error(`his sketch does not clear yet: the route stops at x ${Math.round(F.dieX)} (block ${(F.dieX / 30).toFixed(1)})`);
+    return F; };
+  const ZT = o(1913, X0, 900, { 371: r2(Z), 10: "0" });
+  const objsOf = F => F.objects.map(q => Object.assign({}, q, { props: Object.assign({}, q.props), pit: q.id === 8 && String((q.props || {})[57]) === "61", spawn: q.id === 3802 }));
+  const modesOf = (objects, F) => { const wr = GD.run(GD.makeWorld(objects.concat([ZT]), F.header), F.events), modeAt = [];
+    for (let i = 1; i < wr.path.length; i++) if (wr.path[i].mode !== wr.path[i - 1].mode) modeAt.push({ x: wr.path[i].x, mode: wr.path[i].mode, t: i });
+    const iSp = modeAt.findIndex(m => m.mode === "spider"), iBall = modeAt.findIndex(m => m.mode === "ball");
+    const iOut1 = modeAt.findIndex((m, i) => i > iSp && m.mode === "cube"), iOut2 = modeAt.map(m => m.mode).lastIndexOf("cube");
+    if ([iSp, iBall, iOut1, iOut2].some(i => i < 0) || !(iBall < iSp && iSp < iOut1 && iOut1 < iOut2)) throw new Error("his portals do not give ball -> spider -> cube -> cube in order: " + modeAt.map(m => m.mode + "@" + Math.round(m.x)).join(" "));
+    return { pth: wr.path, modeAt, iSp, iBall, iOut1, iOut2, presses: F.events.filter(e => e.type === "press").map(e => e.tick) }; };
+  const landOf = (pth, tp) => { let tl = tp + 2; if (!pth[tp].grounded) while (pth[tl] && pth[tl].grounded && tl < tp + 24) tl++; while (pth[tl] && !pth[tl].grounded) tl++; return tl; };
+  // v34 (Evgeni 2026-12-15: "I want all the transitions out and in the dreams to be in the cube mode"): every leap is a CUBE
+  // jump, taking off and landing. IN: the leap stays where he drew the dive (the last press before his ball / spider portal),
+  // and that portal is moved onto the box the cube lands on, 2 blocks past the landing (then the sketch is fitted again with
+  // it there, up to 3 rounds). OUT: his cube portal stays, and the leap is the first jump the cube makes after it.
+  const sk = JSON.parse(fs.readFileSync(SKETCH, "utf8")), stampOf = (mode, x) => sk.items.filter(it => it.k === "stamp" && it.what === "portal:" + mode).sort((p, q) => Math.abs(p.x + LEAD_U - x) - Math.abs(q.x + LEAD_U - x))[0];
+  // v34 (his 40.4 s mark: "this yellow orb makes no sense in the spider"): no yellow orbs in a spider stretch (from his
+  // spider portal to the cube portal after it); the route flips there instead
+  { const st = sk.items.filter(it => it.k === "stamp"), sp = st.filter(s => s.what === "portal:spider");
+    for (const p of sp) { const end = Math.min(...st.filter(s => /^portal:/.test(s.what) && s.what !== "portal:spider" && s.x > p.x).map(s => s.x).concat([1e9]));
+      for (const s of st) if (s.what === "orb:yellow" && s.x > p.x && s.x < end && !s.off) { s.off = true; console.log(`  spider: yellow orb at sketch ${Math.round(s.x)},${Math.round(s.y)} taken out`); } } }
+  let F = fitOf(sk), objects = objsOf(F), M = modesOf(objects, F);
+  const anchors = [M.iBall, M.iSp].map(i => M.modeAt[i].x);   // the dives as he drew them (level x of the portal crossing)
+  for (let round = 0; round < 3 && !a.includes("--modeleap"); round++) {
+    let moved = 0;
+    [[M.iBall, "ball", 0], [M.iSp, "spider", 1]].forEach(([i, mode, n]) => { const tp = M.presses.filter(t => M.pth[t].x < anchors[n] - 30).pop(), tl = landOf(M.pth, tp);
+      if (M.pth[tl].mode === "cube" && M.pth[tp].mode === "cube") return;
+      const st = stampOf(mode, M.modeAt[i].x); if (!st) return;
+      const nx = Math.round((M.pth[tl].x - LEAD_U + 60) / 30) * 30 + 15, ny = Math.round(M.pth[tl].y);
+      console.log(`  cube leap: ${mode} portal ${Math.round(st.x)},${Math.round(st.y)} -> ${nx},${ny} (the leap lands as ${M.pth[tl].mode} at x ${Math.round(M.pth[tl].x)})`);
+      st.x = nx; st.y = ny; moved++; });
+    if (!moved) break;
+    F = fitOf(sk); objects = objsOf(F); M = modesOf(objects, F);
+  }
   for (const c of F.changes) console.log("  sketch: " + c.text);
   console.log(`  sketch: ${(F.thinned || []).length} structures made one block thick, ${(F.sealMoved || []).length} seal spots moved, band edge ridden ${F.bandRides || 0} ticks`);
-  const objects = F.objects.map(q => Object.assign({}, q, { props: Object.assign({}, q.props), pit: q.id === 8 && String((q.props || {})[57]) === "61", spawn: q.id === 3802 }));
-  // the world switches: the mode portals his route takes, in order
-  const wr = GD.run(GD.makeWorld(objects.concat([o(1913, X0, 900, { 371: r2(Z), 10: "0" })]), F.header), F.events), modeAt = [];
-  for (let i = 1; i < wr.path.length; i++) if (wr.path[i].mode !== wr.path[i - 1].mode) modeAt.push({ x: wr.path[i].x, mode: wr.path[i].mode });
+  const { modeAt, iSp, iBall, iOut1, iOut2, pth, presses } = M;
   const portalNear = x => objects.filter(q => [12, 47, 1331, 13, 111, 660, 745].includes(q.id) && Math.abs(q.x - x) < 45).sort((p, q) => Math.abs(p.x - x) - Math.abs(q.x - x))[0];
-  const iSp = modeAt.findIndex(m => m.mode === "spider"), iBall = modeAt.findIndex(m => m.mode === "ball");
-  const iOut1 = modeAt.findIndex((m, i) => i > iSp && m.mode === "cube"), iOut2 = modeAt.map(m => m.mode).lastIndexOf("cube");
-  if ([iSp, iBall, iOut1, iOut2].some(i => i < 0) || !(iBall < iSp && iSp < iOut1 && iOut1 < iOut2)) throw new Error("his portals do not give ball -> spider -> cube -> cube in order: " + modeAt.map(m => m.mode + "@" + Math.round(m.x)).join(" "));
-  const leaps = [[iBall, 0, 1], [iSp, 1, 2], [iOut1, 2, 1], [iOut2, 1, 0]].map(([i, from, to]) => { const p = portalNear(modeAt[i].x), px = p ? p.x : modeAt[i].x;
-    return { i, from, to, xs: px - 15, x0: px - 15, portal: px }; });
+  const leaps = [[iBall, 0, 1], [iSp, 1, 2], [iOut1, 2, 1], [iOut2, 1, 0]].map(([i, from, to], n) => {
+    if (a.includes("--modeleap")) { const p = portalNear(modeAt[i].x), px = p ? p.x : modeAt[i].x; return { i, from, to, xs: px - 15, x0: px - 15, portal: px }; }
+    // xs: the world switch x, just past the leap's take-off press (build() takes the last press before xs - 15)
+    const tp = n < 2 ? presses.filter(t => pth[t].x < anchors[n] - 30).pop() : presses.find(t => pth[t].x > modeAt[i].x && pth[t].mode === "cube");
+    if (tp == null) throw new Error(`no cube press for leap ${from} -> ${to}`);
+    const tl = landOf(pth, tp);
+    if (pth[tp].mode !== "cube" || pth[tl].mode !== "cube") console.log(`  !! leap ${from} -> ${to} is not a cube leap: takes off as ${pth[tp].mode}, lands as ${pth[tl].mode}`);
+    return { i, from, to, xs: pth[tp].x + 16, x0: pth[tp].x + 16, portal: -1e9 }; });
   const worldAt = x => { let k = 0; for (const L of leaps) if (x >= L.xs + 60) k = L.to; return k; };
   const xEnd = Math.ceil(Math.max(...objects.filter(q => q.id === 1).map(q => q.x)) / 30) + 4;
   const secs = []; { let x = 0, k = 0, n = 0; for (const m of modeAt) { secs.push({ id: "s" + n++, type: "sketch", world: worldAt(x + 1), mode: secs.length ? secs[secs.length - 1].modeNext : "cube", x0: Math.round(x / 30), x1: Math.round(m.x / 30), modeNext: m.mode }); x = m.x; k++; }
@@ -289,6 +328,7 @@ function build() {
   // the leaps: YOUR press before the two spikes, where you land
   const LP = GP.leaps.map(L => { const tp = presses.filter(t => pth[t].x < L.xs - 15).pop(); let tl = tp + 2; if (!pth[tp].grounded) while (pth[tl] && pth[tl].grounded && tl < tp + 24) tl++; while (pth[tl] && !pth[tl].grounded) tl++;   // v33: a press buffered just before a landing leaves from that landing
     return Object.assign({}, L, { tp, tl, xp: pth[tp].x, xl: pth[tl].x, h: t => pth[Math.min(t, pth.length - 1)].y - (pth[tp].y) }); });
+  if (process.env.LEAPDBG) LP.forEach(L => console.log("  leap", L.from, "->", L.to, "press", (L.tp / TPS).toFixed(2), pth[L.tp].mode, "x", Math.round(L.xp), "portal x", Math.round(L.portal), "land", (L.tl / TPS).toFixed(2), pth[L.tl].mode, "x", Math.round(L.xl), "y", Math.round(pth[L.tp].y), "->", Math.round(pth[L.tl].y)));
   const lin = LP.slice(0, D), lout = LP.slice(D);
   // v31 (Evgeni 2026-12-14: "in the first dream we also are like 1.5 bars late", "late in the blue dream transition by like a
   // second"): a sketched level's dives sit where HE drew the portals, ~1.1 s after the song's two big hits on his beats board,
@@ -701,7 +741,7 @@ function build() {
     { const w0 = want(0, k1); move(L.xp - 1, G.av(k1), w0[0] - avPos[k1][0], w0[1] - (avPos[k1][1] + MY[k1]), 0); }
     for (let i = 0; i < STEPS; i++) { const t0 = tick(i), t1 = tick(i + 1), xi = xAt(t0), secs = (t1 - t0) / TPS;
       for (const k of [k0, k1]) { const p = want(i, k), q = want(i + 1, k); move(xi, G.av(k), q[0] - p[0], q[1] - p[1], secs); } }
-    for (const k of [k0, k1]) { const e = want(STEPS, k); avPos[k] = [target[0], target[1]]; MY[k] = e[1] - target[1]; trig.push(o(1346, L.xp, Y(), { 51: String(G.avm(k, 0)), 71: String(G.avc(k)), 68: "180", 10: r2(n / TPS), 30: "0" })); }
+    for (const k of [k0, k1]) { const e = want(STEPS, k); avPos[k] = [target[0], target[1]]; MY[k] = e[1] - target[1]; trig.push(o(1346, pth[Math.max(0, L.tp - ROT_LAG)].x, Y(), { 51: String(G.avm(k, 0)), 71: String(G.avc(k)), 68: "180", 10: r2(n / TPS), 30: "0" })); }
     const xm = xAt(L.tp + Math.round(0.3 * n)); alpha(xm, G.av(k0), 0, 0.4 * n / TPS); alpha(xm, G.av(k1), 1, 0.4 * n / TPS);
     return L.xl;
   };
@@ -723,7 +763,7 @@ function build() {
         m = mm; xs = p.x; }
       if (gg !== g) { if (m === 1) { rollTo(xs, p.x, g); xs = p.x; } g = gg; }
       // the spider's legs on the side its gravity pulls to: turned over on entering upside down and on every flip after
-      if (m === 2 && sOri !== g) { for (let k = 0; k <= D; k++) trig.push(o(1346, p.x, Y(), { 51: String(G.avm(k, 2)), 71: String(G.avc(k)), 68: "180", 10: "0.05", 30: "0" })); sOri = g; }
+      if (m === 2 && sOri !== g) { for (let k = 0; k <= D; k++) trig.push(o(1346, pth[Math.max(0, t - ROT_LAG)].x, Y(), { 51: String(G.avm(k, 2)), 71: String(G.avc(k)), 68: "180", 10: "0.05", 30: "0" })); sOri = g; }
     }
     if (m === 1) rollTo(xs, LEN, g);
     // GD's cube turns at one speed in the air (a flat jump, 0.425 s at 1x, is half a turn: ~424 deg/s), whether it jumped or
@@ -734,7 +774,7 @@ function build() {
       if (p.grounded || !pth[t - 1].grounded || p.mode !== "cube" || p.x < X_LOCK || leapAt(t)) continue;
       let tl = t; while (pth[tl] && !pth[tl].grounded && pth[tl].mode === "cube") tl++;
       const air = (tl - t) / TPS, turn = Math.round(CUBE_DPS * air / 90) * 90; if (!turn || leapAt(tl)) { t = tl; continue; }
-      trig.push(o(1346, p.x, Y(), { 51: String(G.avm(live(t), 0)), 71: String(G.avc(live(t))), 68: String((p.grav < 0 ? -1 : 1) * turn), 10: r2(air), 30: "0" }));
+      trig.push(o(1346, pth[Math.max(0, t - ROT_LAG)].x, Y(), { 51: String(G.avm(live(t), 0)), 71: String(G.avc(live(t))), 68: String((p.grav < 0 ? -1 : 1) * turn), 10: r2(air), 30: "0" }));
       t = tl; }
   }
   // EFFECTS, only in the world you are in (a frozen world keeps its last light): the light runs over the structures band by

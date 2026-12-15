@@ -712,3 +712,17 @@ generated gameplay (v15-v28).
     nothing at the horizon ("non red block on the start", "levels not on the ground"). Now a black cover locked to your x
     fades out 0.75-1.06 s: the first thing seen standing is the red world's platform.
   - GENERATOR_ISSUES g165.
+- v34 (his 12-15 notes: "all the transitions out and in the dreams in the cube mode", "the spider is broken in the viewer",
+  "spikes ... some kind of color according to the section"; marks 17.38 "the double click looks impossible", 40.4 "this
+  yellow orb makes no sense in the spider"):
+  - Every leap (red->green, green->blue, blue->green, green->red) is a cube jump now: the ball / spider portal stamp moves
+    onto the box you land on (landing x + 60), the sketch is refitted, up to 3 rounds (`--modeleap` = the old way). Each
+    leap: 0.43 s of air, cube to cube.
+  - The spider's odd hop at 38.6-39.2 s was his yellow orb flipping it off the ceiling (vy -6.3): yellow orbs between a
+    spider portal and the next non-spider portal are taken out (a yellow orb makes no sense to a spider).
+  - Presses at least 40 ticks apart (`--mingap`, 167 ms; pathroute minGap): the ball's 17.0 s double click is gone.
+  - Spikes tinted per world (red / green / blue), not near-white.
+  - Main's lib/vfx.js now starts a 1346 rotate 2 ticks late (GD's lag); rgbdream fires its spins ROT_LAG = 2 ticks early so
+    the cube lands flat (avatarsync all ok).
+  - tools/wbshots.js `--zoom Z --shift dx,dy`: close-ups round the player (how the spider was checked).
+  - Open: 58.4 s landing under the green window edge (moved since), 21.65 s camera needs the workbench republish.
