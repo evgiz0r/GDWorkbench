@@ -35,11 +35,11 @@ const quiet = f => { const l = console.log, w = console.warn; console.log = () =
 const TPS = 240, U = 311.58, LEAD = 1.0, ZOOM = 0.7, B = 30;
 let HDR = {};
 const DX = 1440, GAP = 8, NV = +arg("nv", 10), ROLL_X = 300;
-const GR = { guide: 2090, sign: 2091, cube: 2080, cubeC: 2081, ufo: 2082, ship: 2083, shipC: 2084, cover: 2095, gate: 2096,
+const GR = { guide: 2090, sign: 2091, cube: 2080, cubeC: 2081, ufo: 2082, ship: 2083, shipC: 2084, sayU: 2085, sayS: 2086, sayI: 2087, sayI2: 2088, cover: 2095, gate: 2096, norm: 2097, rev: 2098,
   room: 2100, pick: 2130, link: 2160, door: 2200, ovl: 2300, inmate: 2400, lane: 2500, lovl: 2510, lroom: 2520, lpick: 2530, llink: 2540, saw: 2550, sdoor: 2570,
   cdoor: 2600, cslab: 2650, cch: 2700, cpick: 2750, trap: 2790, trapHit: 2791, shout: 2792, hud: 2793,
   escDoor: 3200, cellDoor: 3201, sirR: 3202, sirB: 3203, alarm: 3204, crDoor: 3205, car: 3206, camAim: 3207, pol: 3208, polW: 3212, carW: 3218,
-  smoke: 3220, cam: 3250, follow: 3300, sleep: 3800 };      // follow: 10 groups per follower (guide, cube, cubeC, ufo, ship, shipC)
+  smoke: 3220, cam: 3250, dAnchor: 3100, follow: 3300, sleep: 3800 };      // follow: 10 groups per follower (guide, cube, cubeC, ufo, ship, shipC)
 const cl = s => { const c = { ...s }; for (const k in c) if (c[k] && typeof c[k] === "object") c[k] = Array.isArray(c[k]) ? c[k].slice() : { ...c[k] }; return c; };
 const tickOfX = (p, x) => { const i = p.findIndex(s => s.x >= x); if (i >= 0) return i; const e = p.length - 1; return Math.round(e + (x - p[e].x) / U * TPS); };
 const tap = (t, d = 3) => [{ tick: t, type: "press" }, { tick: t + d, type: "release" }];
@@ -326,7 +326,10 @@ function solids(seq, lane, combo) {
   // the exit: the hall's right wall round his corridor, the corridor, his ship portal (free: his corridor is 2000 units tall)
   for (let y = MZ.floor + 15; y < MZ.roof; y += 30) if (y < EXIT.floor || y > EXIT.roof) out.push(blk(EXIT.x0 + 15, y));
   for (let x = EXIT.x0 + 15; x < SH.c0 * B; x += 30) out.push(blk(x, EXIT.floor - 15), blk(x, EXIT.roof + 15));
-  out.push(o(13, EXIT.ship, EXIT.shipY, { 111: 1 }));
+  // round 7 (Evgeni 2026-12-15: "when we transition from UFO to the ship that we can't skip the portal ... just by going on the
+  // bottom or somewhere"): the corridor is 195 tall and one portal covered 90 of it. ONE portal stretched floor to roof (key 129:
+  // a stack of three re-set the ship's band at whichever was touched last and every planned flight died after it)
+  out.push(o(13, EXIT.ship, EXIT.shipY, { 111: 1, 129: +((EXIT.roof - EXIT.floor + 6) / 90).toFixed(3) }));
   out.push(...shipSolids(lane));
   out.push(...codeSolids(combo));
   out.push(...LINE.hit);
@@ -591,13 +594,17 @@ function endScene(objs, deco, w) {
   // the street at night: asphalt with lines, a curb, lamps, a far skyline with lit windows, a fence
   deco.push(o(211, (x0 + xs) / 2, F - 45, { 21: CH.asph, 24: -1, 25: -2, 128: (xs - x0) / 30, 129: 2 }));
   for (let x = x0 + 60; x < xs; x += 120) deco.push(o(211, x, F - 4, { 21: CH.hazY, 24: -1, 25: 4, 128: 1.6, 129: 0.08 }));
+  // street lamps: a pole, an arm and a small lit head (round 7: the big soft glow disks read as grey blobs on the night sky)
   for (let x = x0 + 260; x < xs; x += 420) deco.push(o(211, x, F + 75, { 21: CH.iron, 24: -1, 25: 1, 128: 0.12, 129: 5 }), o(211, x + 18, F + 150, { 21: CH.iron, 24: -1, 25: 1, 128: 1.2, 129: 0.12 }),
-    o(1764, x + 34, F + 144, { 21: CH.lamp, 24: -1, 25: 2, 32: 0.35 }), o(1764, x + 34, F + 120, { 21: CH.glow, 24: -1, 25: 0, 32: 5 }));
-  for (let x = x0 + 100, i = 0; x < xs + 600; x += 70 + (i * 37) % 60, i++) {
-    const h = 140 + (i * 53) % 160, bw = 60 + (i * 29) % 40;
-    deco.push(o(211, x, F + 40 + h / 2, { 21: CH.bg2 || CH.side, 24: -3, 25: -9, 128: bw / 30, 129: h / 30 }));
-    for (let yy = F + 60; yy < F + 30 + h; yy += 24) for (let xx = x - bw / 2 + 10; xx < x + bw / 2 - 6; xx += 16) if ((xx * 7 + yy * 3 + i) % 5 < 2) deco.push(o(211, xx, yy, { 21: CH.lamp, 24: -3, 25: -8, 128: 0.18, 129: 0.22 }));
-  }
+    o(211, x + 34, F + 143, { 21: CH.lamp, 24: -1, 25: 2, 128: 0.5, 129: 0.14 }));
+  // round 7 (Evgeni 2026-12-15: "this black blob in the right is really annoying. And I want the building a bit prettier ... more
+  // city-like. We have some deco options"): the night city of the background kit (tools/bgart.js "city": moon, three skyline
+  // depths with lit windows, haze, its own sky over the whole view) behind the street, still (the view is held there), and a dark
+  // ground under the street so nothing below it is bare
+  { const BA = require("./bgart.js"), sc = BA.scene("city", x0 - 600, xs + 600, { ch0: 520, g0: 6100, seed: 19, mods: false, y: F + 20, skip: ["under"] });
+    deco.push(...sc.objects.map(q => { if (q.props && q.props[57]) return q; return q; }));
+    for (const [ch, d] of Object.entries(sc.channels)) objs.push(trig(899, 4, Object.assign({ 23: ch, 7: d.rgb[0], 8: d.rgb[1], 9: d.rgb[2], 10: 0, 35: d.opacity == null ? 1 : d.opacity }, d.blend ? { 17: 1 } : {}))); }
+  for (let x = x0 - 600; x < xs + 600; x += 150) deco.push(o(211, x + 75, F - 75 - 300, { 21: CH.asph, 24: 1, 25: -3, 128: 5, 129: 20 }), o(211, x + 75, F - 78, { 21: CH.iron, 24: 1, 25: -1, 128: 5, 129: 0.1 }));
   for (let x = x0 + 30; x < xs; x += 30) deco.push(o(211, x, F + 25, { 21: CH.iron, 24: -1, 25: 0, 128: 0.06, 129: 1.7 }));
   deco.push(o(211, (x0 + xs) / 2, F + 50, { 21: CH.iron, 24: -1, 25: 0, 128: (xs - x0) / 30, 129: 0.08 }));
   // our car (the roommate is in it): it waits, then drives off with its wheels turning
@@ -618,26 +625,37 @@ function endScene(objs, deco, w) {
 // props along our route (his: "much more items in the paths", "patterns / writings / graffiti on the walls"): every ~260 units a
 // wall item in the free air round us (no solid within 2 blocks of it), cycling through windows, switch boxes, panning cameras,
 // smoke vents on the floor and graffiti; all on the back layers, never touching the play
-function pathProps(path, sol, objs, deco, skip = []) {
+function pathProps(path, sol, objs, deco, skip = [], mass = []) {
   const occ = new Set(); for (const q of sol) occ.add(Math.round(q.x / 30) + "," + Math.round(q.y / 30));
+  // round 7 (Evgeni 2026-12-15: "some spots where the markers on the wall go through a block"): the concrete filling the ship's
+  // pockets counts as wall too, and every piece is placed by its whole box (a long sentence ran 7 blocks over a 1-block check)
+  for (const q of mass) { const w = (+q.props[128] || 1) * 30, h = (+q.props[129] || 1) * 30;
+    for (let x = q.x - w / 2 + 15; x < q.x + w / 2; x += 30) for (let y = q.y - h / 2 + 15; y < q.y + h / 2; y += 30) occ.add(Math.round(x / 30) + "," + Math.round(y / 30)); }
   const free = (x, y, r) => { for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (occ.has((Math.round(x / 30) + i) + "," + (Math.round(y / 30) + j))) return false; return true; };
+  const freeBox = (x, y, w, h) => { for (let cx = Math.floor((x - w / 2 - 15) / 30); cx <= Math.ceil((x + w / 2 + 15) / 30); cx++)
+    for (let cy = Math.floor((y - h / 2 - 15) / 30); cy <= Math.ceil((y + h / 2 + 15) / 30); cy++) if (occ.has(cx + "," + cy)) return false; return true; };
   // round 6 (Evgeni 2026-12-15: "a bit less \"free me\", maybe just once"; "a long \"prson sentences\", and put others"): FREE ME once,
   // long sentences and other scratched lines
   const WORDS = ["LIFE + 99 YEARS", "NO WAY OUT", "SENTENCE 847 YEARS", "DAY 412", "3 LIFE TERMS", "PAROLE NEVER", "FREE ME", "I WAS HERE",
     "200 YEARS FOR A SANDWICH", "BLOCK C", "INNOCENT", "THEY WATCH", "DAY 9001", "TIME SERVED 0", "RUN", "LIFE NO PAROLE"];
-  const W2 = WORDS.filter(w => w !== "FREE ME"), word = n => n < WORDS.length ? WORDS[n] : W2[n % W2.length];
-  const PAINT = [CH.paintR, CH.paintW, CH.paintY, CH.paintB];
+  const W2 = WORDS.filter(w => w !== "FREE ME"), word0 = n => n < WORDS.length ? WORDS[n] : W2[n % W2.length];
+  // round 7 ("this red ... it's too big, and this font is also really meh"): scratched stroke letters (PK.scratch), small, a long
+  // sentence on two lines, scratch-white or faded yellow (no red words)
+  const word = n => { const w = word0(n); if (w.length <= 12) return w; const sp = w.split(" "); let a = "", i = 0; while (i < sp.length && (a + " " + sp[i]).trim().length <= Math.ceil(w.length / 2)) a = (a + " " + sp[i++]).trim(); return a + "\n" + sp.slice(i).join(" "); };
+  const SIZE = { word: t => PK.scratchSize(t, 13), tally: n => [34 * Math.ceil(n / 5) + 6, 26], icon: () => [40, 40] };
+  const PAINT = [CH.paintW, CH.paintR, CH.paintY, CH.paintW];
   let k = 0, cams = 0, smokes = 0, last = 150, wd = 0;
   for (let i = 0; i < path.length; i += 6) {
     const s = path[i]; if (s.x < last + 260 || s.x > CODE.ESC - 60 || skip.some(([a, b]) => s.x > a - 60 && s.x < b + 60)) continue;
     const tries = [[0, 60], [0, -60], [0, 90], [0, -90]];
-    let spot = null; for (const [dx, dy] of tries) if (free(s.x + dx, s.y + dy, 1)) { spot = [s.x + dx, s.y + dy]; break; }
+    const kind0 = k % 6, sz = kind0 === 3 ? SIZE.word(word(wd)) : kind0 === 0 ? [60, 60] : kind0 === 4 ? SIZE.tally(14) : [40, 40];
+    let spot = null; for (const [dx, dy] of tries) if (free(s.x + dx, s.y + dy, 1) && freeBox(s.x + dx, s.y + dy, sz[0], sz[1])) { spot = [s.x + dx, s.y + dy]; break; }
     if (!spot) continue; last = s.x;
     const [x, y] = spot, kind = k++ % 6, paint = PAINT[k % 4];
     if (kind === 0) deco.push(...PK.window(x, y, 54, 54));
     else if (kind === 1) deco.push(...PK.switchBox(x, y));
     else if (kind === 2 && cams < 12) { const g = GR.cam + 2 * cams++; deco.push(...PK.panCam(x, y + 10, -1, g, x - 0.8 * U)); }
-    else if (kind === 3) deco.push(...PK.graffiti(x, y, "word", { t: word(wd), ch: paint, rot: (k * 7) % 11 - 5, s: word(wd++).length > 10 ? 0.36 : 0.45 }));
+    else if (kind === 3) deco.push(...PK.graffiti(x, y, "word", { t: word(wd++), ch: k % 3 ? CH.paintW : CH.paintY, rot: (k * 7) % 7 - 3, h: 13, seed: k }));
     else if (kind === 4) { let fy = null; for (let yy = s.y - 15; yy > s.y - 200; yy -= 30) if (occ.has(Math.round(x / 30) + "," + Math.round(yy / 30))) { fy = Math.round(yy / 30) * 30 + 15; break; }
       if (fy != null && smokes < 10 && free(x, fy + 45, 0)) { deco.push(...PK.smoke(x, fy + 4, GR.smoke + 3 * smokes++, Math.max(5, x - 2.5 * U), x + 1.5 * U, { U })); }
       else deco.push(...PK.graffiti(x, y, "tally", { n: 5 + k % 9, ch: paint })); }
@@ -678,12 +696,16 @@ function codeLook(objs, deco, fixed) {
   // round 5 (Evgeni 2026-12-15: "i dont like that the code is kept written its too easy / Make the font much bigger when he tells
   // you, and keep it on for few seconds near the roomate . but then close it"): no code plate; his shout bubble, big, rides with
   // him (group guide, placed where he stands at the start: SHOUT_AT) for 3 s, then closes
-  const [gx0, gy0] = SHOUT_AT, sx = gx0 + 150, sy = gy0 + 85;
+  // round 7 (Evgeni 2026-12-15: "When he falls, I want a text near the numbers that say run forward, I'm coming, the code is, and
+  // then the code"): two lines of words over the digits, the bubble taller and wider, on 4 s (more to read)
+  const [gx0, gy0] = SHOUT_AT, sx = gx0 + 150, sy = gy0 + 95;
   const S2 = q => deco.push(inG(inG(q, GR.shout), GR.guide));
-  S2(o(211, sx + 5, sy - 5, { 21: CH.side, 24: 9, 25: 27, 128: 7.4, 129: 2.6 })); S2(o(211, sx, sy, { 21: CH.cloud, 24: 9, 25: 28, 128: 7.2, 129: 2.4 }));
-  S2(o(693, sx - 75, sy - 46, { 21: CH.cloud, 24: 9, 25: 28, 32: 0.8 }, { rot: 180 }));
-  C.gx.forEach((_, g) => [0, 1].forEach(k => S2(inG(o(914, sx - 72 + 48 * g, sy, { 31: txt(String(C.DIG[g][k])), 32: 1.5, 21: CH.stripe, 24: 9, 25: 29 }), ch(g, k)))));
-  objs.push(alpha(2, GR.shout, 0, 0), alpha(xShout, GR.shout, 1, 0.2), alpha(xShout + 3 * U, GR.shout, 0, 0.4), toggle(xShout + 3.5 * U, GR.shout, false));
+  S2(o(211, sx + 5, sy - 5, { 21: CH.side, 24: 9, 25: 27, 128: 9.8, 129: 3.9 })); S2(o(211, sx, sy, { 21: CH.cloud, 24: 9, 25: 28, 128: 9.6, 129: 3.7 }));
+  S2(o(693, sx - 85, sy - 66, { 21: CH.cloud, 24: 9, 25: 28, 32: 0.8 }, { rot: 180 }));
+  S2(o(914, sx, sy + 38, { 31: txt("RUN FORWARD, I'M COMING!"), 32: 0.42, 21: CH.stripe, 24: 9, 25: 29 }));
+  S2(o(914, sx, sy + 14, { 31: txt("THE CODE IS:"), 32: 0.42, 21: CH.stripe, 24: 9, 25: 29 }));
+  C.gx.forEach((_, g) => [0, 1].forEach(k => S2(inG(o(914, sx - 72 + 48 * g, sy - 22, { 31: txt(String(C.DIG[g][k])), 32: 1.4, 21: CH.stripe, 24: 9, 25: 29 }), ch(g, k)))));
+  objs.push(alpha(2, GR.shout, 0, 0), alpha(xShout, GR.shout, 1, 0.2), alpha(xShout + 4 * U, GR.shout, 0, 0.4), toggle(xShout + 4.5 * U, GR.shout, false));
   // out: the ending is built in make() (endScene), with the paths
 
 }
@@ -714,10 +736,17 @@ function make(fixed) {
     objs.push(...PK.doorSlab(d.x, 30 * d.r0, 30 * (d.r1 + 1), GR.ovl + 10 * j + k, { w: 22 }));
     objs.push(alpha(2, GR.door + 10 * j + k, 0, 0));
   }));
+  // round 7 (Evgeni 2026-12-15: "I want some of the closing gates not to vanish, but maybe just scale into something smaller that I
+  // could pass"): in columns 2 and 4 the open door does not slide away and fade: it shrinks up into a small plate at its top
+  // (scale 2067 about an anchor on its top edge), still drawn, and the way under it is free
+  const SHRINK = j => j % 2 === 1;
+  MZ.cols.forEach((c, j) => { if (SHRINK(j)) c.doors.forEach((d, k) => objs.push(inG(o(1764, d.x, 30 * (d.r1 + 1), { 21: CH.hid, 24: 9, 25: 0, 32: 0.2 }), GR.dAnchor + 10 * j + k))); });
   vs.forEach((v, vi) => MZ.cols.forEach((c, j) => { const k = v.seq[j], d = c.doors[k], h = 30 * (d.r1 - d.r0 + 1);
     const xs = v.rt.xAt(Math.max(0.1, tOfX(v.path, c.x0 - 60) - LEAD));   // the player's x when he is 60 units before the column
     const R2 = q => inG(q, room(vi));
-    objs.push(R2(move(xs, GR.ovl + 10 * j + k, 0, h - 6, 0.5, 2)), R2(alpha(xs + 0.15 * U, GR.ovl + 10 * j + k, 0.15, 0.45)),
+    if (SHRINK(j)) objs.push(R2(T.trig(2067, xs, { 51: GR.ovl + 10 * j + k, 150: 0.55, 151: +(12 / h).toFixed(3), 71: GR.dAnchor + 10 * j + k, 10: 0.45, 30: 2, 85: 2 })),
+      R2(toggle(xs + 0.5 * U, GR.door + 10 * j + k, false)));
+    else objs.push(R2(move(xs, GR.ovl + 10 * j + k, 0, h - 6, 0.5, 2)), R2(alpha(xs + 0.15 * U, GR.ovl + 10 * j + k, 0.15, 0.45)),
       R2(toggle(xs + 0.55 * U, GR.door + 10 * j + k, false)));
   }));
   // the ship's gate doors: the variant's way slides open into its gate as he comes (LEAD s ahead)
@@ -748,9 +777,16 @@ function make(fixed) {
     P(FL + 22, 44, CH.corrB, -14); P(FL + 83, 78, CH.corrA, -14); P(FL + 45, 4, CH.corrLine, -13); P(FL + 3, 6, CH.line, -13); P(CE - 2, 4, CH.shadeDk, -13);
     for (let xj = x + 75; xj < x + w; xj += 150) deco.push(o(211, xj, FL + 83, { 21: CH.shadeDk, 24: -5, 25: -13, 128: 0.08, 129: 78 / 30 })); }
   // the inmates: two above, two below, one more in our cell's neighbour; they look at us and hop as we pass
-  const inm = [[ROOF_BARS[0] + 50, CE + 45], [mid + 60, CE + 45], [FLOOR_BARS[0] + 70, FL - 105], [FLOOR_BARS[1] - 70, FL - 105]];
-  inm.forEach(([x, y], i) => { const g = GR.inmate + i; deco.push(...PK.inmate(x, y, g, 2));
+  // round 7 (Evgeni 2026-12-15: "Let's add some other roommates in the prison that stay there. Maybe ... one of them says, \"Don't
+  // go,\" and the other one says, \"Be careful of the guards.\""): three in each cell row now; the first above and the first below
+  // talk to us as we come (a bubble 1.6 s, then gone); the others only hop
+  const inm = [[ROOF_BARS[0] + 50, CE + 45], [ROOF_BARS[0] + 110, CE + 45], [mid + 60, CE + 45], [FLOOR_BARS[0] + 70, FL - 105], [(FLOOR_BARS[0] + FLOOR_BARS[1]) / 2, FL - 105], [FLOOR_BARS[1] - 70, FL - 105]];
+  inm.forEach(([x, y], i) => { const g = GR.inmate + i; deco.push(...PK.inmate(x, y, g, 2 - (i % 3)));
     objs.push(move(x - 180, g, 0, 22, 0.18, 2), move(x - 180 + 0.18 * U, g, 0, -22, 0.18, 1)); });
+  [[0, "DON'T GO!", 1], [3, "BE CAREFUL OF THE GUARDS!", -1]].forEach(([i, line, side], n) => { const [x, y] = inm[i], g = GR.sayI + n;
+    const [bw, bh] = PK.bubbleSize(line, 0.42), bx = x + bw / 2 - 20, by = side > 0 ? y + 15 + bh / 2 + 18 : y - 15 - bh / 2 - 18;
+    deco.push(...PK.bubble(bx, by, line, g, { s: 0.42, tail: side > 0 ? [-bw / 2 + 20, -bh / 2 - 8] : [-bw / 2 + 20, bh / 2 + 8] }));
+    objs.push(alpha(2, g, 0, 0), alpha(x - 1.3 * U, g, 1, 0.15), alpha(x + 0.6 * U, g, 0, 0.3)); });
   deco.push(...PK.pipes(MZ.x0, EXIT.x0 - 30, MZ.roof - 22), ...PK.camera(FLOOR_BARS[0] - 40, CE - 30, 1), ...PK.camera(CORR_END - 60, CE - 30, -1));
   // the maze: lamps between the columns, warning stripes at the doors' sills, a camera on each column
   MZ.cols.forEach((c, j) => { deco.push(...PK.camera(c.x1 + 20, MZ.roof - 40, 1));
@@ -765,8 +801,17 @@ function make(fixed) {
   vs.forEach((v, vi) => objs.push(...G.moves(mv(fixed == null || fixed === vi ? room(vi) : null), v.rt.xAt, GR.guide, t1, t2, yA(v.rt), { tol: 1.5, dt: 1 / 60 }).map(q => fixed == null ? q : inG(q, room(vi)))));
   objs.push(...PK.poseMoves(base.rt, base.path, 0.3, t1, q => q, GR, LEAD));
   vs.forEach((v, vi) => objs.push(...PK.poseMoves(v.rt, v.path, t1, t2, q => inG(q, room(vi)), GR, LEAD)));
+  // round 7 (Evgeni 2026-12-15: "I want a roommate to become also reverse when he enters the reverse mode"): upside down where his
+  // route's gravity is (the opening's blue orbs, the ship's gravity portals), the right way up again where it flips back
+  const tk = t => Math.round((t + LEAD) * TPS);
+  objs.push(...PK.revAlphas(base.path, tk(0.3), tk(t1), i => base.rt.xAt(i / TPS - LEAD), q => q, GR));
+  vs.forEach((v, vi) => objs.push(...PK.revAlphas(v.path, tk(t1), tk(t2), i => v.rt.xAt(i / TPS - LEAD), q => inG(q, room(vi)), GR)));
   const xin = UFO_X - LEAD * U, xship = EXIT.ship - LEAD * U, xcube = CODE.CP - LEAD * U;
   objs.push(alpha(xin, GR.cube, 0, 0), alpha(xin, GR.ufo, 1, 0), alpha(xship, GR.ufo, 0, 0), alpha(xship, GR.ship, 1, 0), alpha(xcube, GR.ship, 0, 0), alpha(xcube, GR.cube, 1, 0));
+  // round 7 (Evgeni 2026-12-15: "When we enter the UFO, the roommate says, \"I know what gates are open. Come quickly.\""; "When my
+  // roommate enters the flying section, he says, \"I know these tunnels like the back of my hand.\""): a bubble over him (it rides
+  // in his group) for 2.4 s as he takes each portal
+  const SAY = [[GR.sayU, xin, ["I KNOW WHICH GATES ARE OPEN.", "COME QUICKLY!"]], [GR.sayS, xship, ["I KNOW THESE TUNNELS", "LIKE THE BACK OF MY HAND!"]]];
   // round 5 (Evgeni 2026-12-15: "lets make the start a bit longer. so we have time to understand we are in a cell and have to follow
   // him"): a longer cell (DX); he starts right beside us, says FOLLOW ME and runs out to his 1 s lead
   // his x lock starts as we cross x 0.3 U + 20 (after the spawn teleport): from then he is exactly LEAD s ahead (the old
@@ -778,6 +823,9 @@ function make(fixed) {
     em.props["145"] = require("./skitrail.js").settings({ max: 300, life: 0.5, lifeV: 0.1, rate: 240, angle: 180, angleV: 0, speed: 0, speedV: 0, spreadX: 5, spreadY: 5,
       size: 9, sizeV: 2, endSize: 2, rgb: [1, 0.62, 0.25], endRgb: [1, 0.85, 0.5], a: 0.55, endA: 0, pos: 1, tex: 25 });
     objs.push(em, inG(o(1764, gx, y0, { 21: CH.trail, 24: 7, 25: 0, 32: 1.3 }), GR.guide), inG(o(1764, gx - 16, y0, { 21: CH.trail, 24: 7, 25: 0, 32: 0.8 }), GR.guide)); }
+  for (const [g, xs, lines] of SAY) { const [bw, bh] = PK.bubbleSize(lines, 0.42);
+    objs.push(...PK.bubble(gx + bw / 2 - 30, y0 + 30 + bh / 2, lines, g, { s: 0.42, tail: [-bw / 2 + 30, -bh / 2 - 8] }).map(q => inG(q, GR.guide)));
+    objs.push(alpha(2, g, 0, 0), alpha(xs, g, 1, 0.15), alpha(xs + 2.4 * U, g, 0, 0.3)); }
   objs.push(...fig.objs, ...fig.hide, lockX(0.3 * U + 20, GR.guide, (xFall - 0.3 * U - 20) / U), move(xGo, GR.guide, RUN, 0, 1.2, 2));
   objs.push(inG(inG(o(914, gx + 10, y0 + 40, { 31: txt("FOLLOW ME!"), 32: 0.42, 24: 9, 25: 30 }), GR.sign), GR.guide), alpha(2, GR.sign, 0, 0), alpha(0.3 * U + 30, GR.sign, 1, 0.3), alpha(xGo + 1.9 * U, GR.sign, 0, 0.5));
   codeLook(objs, deco, fixed);
@@ -797,7 +845,7 @@ function make(fixed) {
   const tH = tX(C.xCar - 30), tEnd = tX(END), tD = tX(C.DROP + 90), tLeave = tH + 0.45;
   let fi = 0;
   const chaser = (knots, t0, o2 = {}) => {
-    const b0 = GR.follow + 10 * fi++, GG = { guide: b0, cube: b0 + 1, cubeC: b0 + 2, ufo: b0 + 3, ship: b0 + 4, shipC: b0 + 5 };
+    const b0 = GR.follow + 10 * fi++, GG = { guide: b0, cube: b0 + 1, cubeC: b0 + 2, ufo: b0 + 3, ship: b0 + 4, shipC: b0 + 5, norm: b0 + 6, rev: b0 + 7 };
     const f = PK.follow(GG, Dk(knots), t0, o2.t1 || tEnd, Object.assign({ segs: SEGS, xAt, G, tol: 2.5 }, o2));
     const fig = PK.prisonerFig(f.pos.x, f.pos.y, GG, { guard: true });
     objs.push(...f.objs, ...fig.objs, ...fig.hide);
@@ -836,7 +884,7 @@ function make(fixed) {
   const hopA = C.gap2[0] - 60, hopB = C.gap2[1] + 60, xr = t => xAt(t - DR);
   const ownY = t => { const x = xr(t); if (x >= xFloor) return null; if (x > hopA && x < hopB) { const u = (x - (hopA + hopB) / 2) / ((hopB - hopA) / 2); return C.YL + 15 + 55 * (1 - u * u); } return C.YL + 15; };
   const tIn = tX(C.xCar - 60 + DR * U);
-  const rm = PK.follow({ guide: GR.guide, cube: GR.cube, cubeC: GR.cubeC, ufo: GR.ufo, ship: GR.ship, shipC: GR.shipC }, DR, tR, tIn, { segs: SEGS, xAt, G, tol: 1.5, y: ownY, show: false });
+  const rm = PK.follow({ guide: GR.guide, cube: GR.cube, cubeC: GR.cubeC, ufo: GR.ufo, ship: GR.ship, shipC: GR.shipC, norm: GR.norm, rev: GR.rev }, DR, tR, tIn, { segs: SEGS, xAt, G, tol: 1.5, y: ownY, show: false });
   objs.push(...rm.objs, toggle(xAt(tIn), GR.guide, false));
   deco.push(...PK.gateSlab(C.RX1 - 15, C.YL, C.YL + 90, GR.cellDoor, { style: "cell", w: 26 }));
   objs.push(move(xAt(tX(C.RX1 - 75 + DR * U)), GR.cellDoor, 0, 84, 0.25, 2));
@@ -856,10 +904,10 @@ function make(fixed) {
     { x: C.ESC - 60, brick: [40, 40, 58], mortar: [18, 18, 28], pil: [60, 60, 84], pilLit: [90, 90, 120], lamp: [255, 232, 170], bg: [8, 10, 26], glow: [255, 220, 150] },
   ], { fade: 0.8 }));
   // ---- the flying parts: killing walls, concrete in the pockets; the ship lanes' gates are blast doors
-  deco.push(...LINE.look, ...massFill());
+  const MASS = massFill(); deco.push(...LINE.look, ...MASS);
   // ---- things along the path (his: "much more items in the paths (cameras, windows, switches, some smoke)", "patterns /
   // writings / graffiti on the walls"): every ~260 units of our route a prop on the back wall where there is room round us
-  pathProps(base.path, solids(base.seq, base.lane, CODE.HIS), objs, deco, [[CR.x0, CR.x1]]);
+  pathProps(base.path, solids(base.seq, base.lane, CODE.HIS), objs, deco, [[CR.x0, CR.x1]], MASS);
   // the dressing: concrete for every plain block (3D side, lit top), the start's black cover
   const all = objs.concat(deco);
   all.push(...PK.faceDetail(all), ...PK.stoneDress(all));

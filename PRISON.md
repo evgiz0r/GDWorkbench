@@ -6,6 +6,33 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-15: v4 round 7 (his notes on the installed copy, laptop)
+
+His notes (18:11-18:16): the roommate upside down when he is in reverse; when he falls, words by the numbers ("run forward, I'm
+coming, the code is" + the code); does the random roll work (another path); wall writing through blocks, red too big, font meh;
+some opening gates should shrink into something small to pass, not vanish; no skipping the UFO -> ship portal along the bottom; are
+the cops hazards (make it clear); the ending's black blob and ugly buildings (use our deco options, more city-like); other inmates
+who stay, one says "Don't go", one "Be careful of the guards"; the roommate says "I know these tunnels like the back of my hand"
+entering the ship and "I know what gates are open. Come quickly" entering the UFO.
+
+Built (tools/prisonv4.js, kit pieces in SKETCHBOARD.md "From prison v4 round 7"):
+- Upside down: every figure is drawn twice (GR.norm right way up, GR.rev mirrored in y); `PK.revAlphas` switches them where the
+  route's gravity flips (opening blue orbs, ship gravity portals, gate 1's up way); chasers too (follow does it).
+- The shout bubble: "RUN FORWARD, I'M COMING!" / "THE CODE IS:" over the digits, 4 s.
+- Wall writing: scratched stroke letters (`PK.scratch`, not GD's font), small, long sentences on 2 lines, white / faded yellow;
+  placed by their whole box, the ship's pocket concrete counted as wall.
+- Maze columns 2 and 4: the open door shrinks up into a thin plate at its top (scale 2067 about an anchor), no fade.
+- UFO -> ship: one ship portal stretched floor to roof (key 129).
+- Hazards: sleeping guards (hidden saw hitbox) get a red danger glow and a red rim. The chasing guards and the police at the end are
+  deco: they never reach us, no hitbox.
+- Ending: the night city of tools/bgart.js behind the street (its own sky, still), a dark ground under the street, small lamp heads
+  (the big glow disks were the grey blobs).
+- Inmates: 3 per cell row; the first above says "DON'T GO!", the first below "BE CAREFUL OF THE GUARDS!". The roommate's bubbles at
+  the UFO and the ship portals.
+- Random roll: the installed copy is the FIXED one (`_f0`: his drawn path and code); the random level is
+  `levels/lab/gdlm_119_prison_v4.gdlvl` (10 planned door paths x 16 codes, each roll checked in the sim). The build needs
+  `node --max-old-space-size=9000` (the 4 GB default ran out in the door checks on the laptop).
+
 ## STATE 2026-12-15: v4 round 6 (his 12 notes, 16:46 UTC)
 
 His notes: flying another way than the roommate's must kill; sleepers never vanish or pop in (they stay, or get up and join

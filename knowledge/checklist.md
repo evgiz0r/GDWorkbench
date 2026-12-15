@@ -1113,3 +1113,10 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **Every generated piece gives its transitions 0.5 s of grace on the first try** (g177, 2026-12-15: Hellgate v13's join check
   rerolled ball / spider / wave sections for hours, no seed passed): let go, held or a tap at the way in and at each size portal
   lives 0.5 s (0.75 s held into a ball / spider / robot). Check: `node tools/gengrace.js [type ...]`, tests/gengrace.js.
+- [ ] **A mode portal covers the whole corridor it stands in** (2026-12-15, prison v4: "we cannot skip just by going on the
+  bottom"; the UFO -> ship portal was 90 tall in a 195-tall corridor): stretch ONE portal (key 129) floor to roof, never a stack of
+  the same portal (a stack re-set the ship's band at whichever was touched last and every planned flight died). Check:
+  tools/portalpass.js on the built level.
+- [ ] **Wall writing and props are placed by their whole size, clear of every block** (2026-12-15, prison v4: "the markers on the
+  wall go through a block"): a long sentence was checked at its centre only. tools/prisonv4.js pathProps checks the whole box
+  (and the ship's pocket concrete). Not caught by a tool yet for scratched (stroke) writing: textcover.js checks only GD text (914).

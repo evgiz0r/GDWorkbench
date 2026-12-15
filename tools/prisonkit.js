@@ -294,9 +294,19 @@ function camera(x, y, dir = -1, layer = -1) {
 // a follower drawn as a real player (Evgeni 2026-12-13: "I want the other character to also be a cube or whatever mode, and
 // feel as if its a real gamemode"): an orange jumpsuit cube, a UFO (dome + saucer), a ship (hull that tilts). GR = its groups
 // {guide, cube, cubeC, ufo, ship, shipC}; returns {objs, hide} (hide = the UFO and ship hidden at the start).
+// GR.norm / GR.rev (round 7, Evgeni 2026-12-15: "I want a roommate to become also reverse when he enters the reverse mode"): the
+// figure is drawn twice, the right way up in GR.norm and upside down (mirrored in y) in GR.rev (hidden at the start); revAlphas()
+// switches them where his route's gravity flips. Without GR.rev: one copy, as before.
 function prisonerFig(x, y, GR, o2 = {}) {
+  if (GR.rev != null && !o2._one) {
+    const a = prisonerFig(x, y, GR, Object.assign({}, o2, { _one: 1 })), b = prisonerFig(x, y, GR, Object.assign({}, o2, { _one: -1 }));
+    return { objs: a.objs.concat(b.objs), hide: a.hide.concat([T.alpha(2, GR.rev, 0, 0)]) };
+  }
+  const sg = o2._one === -1 ? -1 : 1, extraG = o2._one === 1 ? [GR.norm] : o2._one === -1 ? [GR.rev] : [];
   const guard = !!o2.guard, body = o2.body || (guard ? CH.guard : CH.guide), L = o2.layer == null ? 9 : o2.layer;
-  const p = (gs, id, dx, dy, sc, ch, z, extra, rot) => { const q = o(id, x + dx, y + dy, Object.assign({ 21: ch, 24: L, 25: z || 20, 32: sc }, extra || {}), { rot: rot || 0 }); gs.forEach(g => inG(q, g)); return q; };
+  const p = (gs, id, dx, dy, sc, ch, z, extra, rot) => { if (sg < 0) gs = gs.filter(g => g !== GR.cubeC && g !== GR.shipC);
+    const q = o(id, x + dx, y + sg * dy, Object.assign({ 21: ch, 24: L, 25: z || 20, 32: sc }, extra || {}), { rot: sg * (rot || 0), flipY: sg < 0 && id === 693 });
+    gs.concat(extraG).forEach(g => inG(q, g)); return q; };
   const C = [GR.guide, GR.cube], cube = guard ? [                         // a guard: navy uniform, cap with its peak, badge
     p([...C, GR.cubeC], 211, 0, 0, 1, body, 20), p(C, 211, 0, 0, 1, CH.stripe, 19, { 128: 1.08, 129: 1.08 }), p(C, 211, 6, 6, 1, CH.side, 17, { 128: 1.05, 129: 1.05 }),
     p(C, 211, 0, 17, 1, CH.stripe, 21, { 128: 1.15, 129: 0.25 }), p(C, 211, -4, 13, 1, CH.stripe, 21, { 128: 1.4, 129: 0.1 }),
@@ -333,6 +343,17 @@ function poseMoves(rt, path, t0, t1, wrap, GR, LEAD, TPS = 240) {
     if (want !== ang) { const q = wrap(T.rotate(rt.xAt(i / TPS - LEAD), GR.ship, want - ang, 0.05, GR.shipC)); if (q) out.push(q); ang = want; }
   }
   if (ang) { const q = wrap(T.rotate(rt.xAt(i1 / TPS - LEAD), GR.ship, -ang, 0.05, GR.shipC)); if (q) out.push(q); }
+  return out;
+}
+// revAlphas(path, i0, i1, xOf, wrap, GR): where the route's gravity (path[i].grav) flips between ticks i0..i1, the figure's
+// upside-down copy shows (GR.rev) and the right-way-up one goes (GR.norm), and back; xOf(i) = the player's x when the figure is
+// at tick i; the state at i0 is set too (a roll's own segment starts from its own gravity)
+function revAlphas(path, i0, i1, xOf, wrap, GR) {
+  const out = [], set = (i, up) => { for (const q of [T.alpha(xOf(i), GR.norm, up ? 0 : 1, 0), T.alpha(xOf(i), GR.rev, up ? 1 : 0, 0)]) { const w = wrap(q); if (w) out.push(w); } };
+  if (GR.rev == null) return out;
+  i0 = Math.max(0, i0); i1 = Math.min(path.length - 1, i1); if (i1 <= i0) return out;
+  let up = path[i0].grav < 0; set(i0, up);
+  for (let i = i0 + 1; i <= i1; i++) { const u = path[i].grav < 0; if (u !== up) { set(i, u); up = u; } }
   return out;
 }
 // ---- v4 ship corridor pieces (PRISON.md "v4"; his red line with circles on it, sketch x 2440-2747):
@@ -472,6 +493,11 @@ function follow(GG, D, t0, t1, o2 = {}) {
   let m = mode0;
   for (let t = t0; t <= t1; t += 1 / 120) { if (o2.y && o2.y(t) != null) continue; const m2 = stOf(segAt(tau(t)), tau(t)).mode;
     if (m2 !== m && look[m2]) { push(T.alpha(xAt(t), look[m], 0, 0)); push(T.alpha(xAt(t), look[m2], 1, 0)); m = m2; } }
+  if (GG.rev != null) for (const w of wins) {     // upside down where the route's gravity is (own y stretches: the right way up)
+    const i0 = Math.max(0, Math.round(tau(w.a) * TPS)), i1 = Math.min(w.sg.path.length - 1, Math.round(tau(w.b) * TPS));
+    const pth = o2.y ? w.sg.path.map((s, i) => o2.y(inv(i / TPS)) != null ? Object.assign({}, s, { grav: 1 }) : s) : w.sg.path;
+    out.push(...revAlphas(pth, i0, i1, i => xAt(inv(i / TPS)) + 1, w.sg.wrap, GG));
+  }
   if (!o2.noPose) for (const w of wins) {
     const path = w.sg.path, i0 = Math.max(0, Math.round(tau(w.a) * TPS)), i1 = Math.min(path.length - 1, Math.round(tau(w.b) * TPS)), wrap = w.sg.wrap;
     const own = i => o2.y && o2.y(inv(i / TPS)) != null;
@@ -571,11 +597,42 @@ function smoke(x, y, g0, x0, x1, o2 = {}) {
     for (let xx = x0 + k * per / 3 * U; xx < x1; xx += per * U) out.push(T.alpha(xx, g, 0.45, 0.2), T.move(xx, g, 8 * (k - 1), 70, per, 3), T.alpha(xx + 0.25 * U, g, 0, per - 0.3), T.move(xx + per * U - 2, g, -8 * (k - 1), -70, 0, 0)); }
   return out;
 }
+// scratch(x, y, text, o) -- words scratched into the wall (round 7, Evgeni 2026-12-15: "this font is also really meh"): every
+// letter a few straight strokes (thin bars, slightly uneven like a nail scratch), not GD's text font; centred on x, y. o.h letter
+// height (14), o.th stroke width (2.4), o.ch, o.layer, o.rot (tilt deg), o.seed; "\n" = a new line. scratchSize(text, h) = [w, h].
+const GLY = (() => { const O = [[0,0,0,6],[0,6,4,6],[4,6,4,0],[4,0,0,0]], P = [[0,0,0,6],[0,6,4,6],[4,6,4,3],[4,3,0,3]], S = [[4,6,0,6],[0,6,0,3],[0,3,4,3],[4,3,4,0],[4,0,0,0]];
+  return { A: [[0,0,2,6],[2,6,4,0],[1,2.5,3,2.5]], B: [[0,0,0,6],[0,6,3,6],[3,6,4,5],[4,5,3,3],[0,3,3,3],[3,3,4,1.5],[4,1.5,3,0],[3,0,0,0]],
+    C: [[4,6,0,6],[0,6,0,0],[0,0,4,0]], D: [[0,0,0,6],[0,6,3,6],[3,6,4,4.5],[4,4.5,4,1.5],[4,1.5,3,0],[3,0,0,0]], E: [[0,0,0,6],[0,6,4,6],[0,3,3,3],[0,0,4,0]],
+    F: [[0,0,0,6],[0,6,4,6],[0,3,3,3]], G: [[4,6,0,6],[0,6,0,0],[0,0,4,0],[4,0,4,3],[4,3,2,3]], H: [[0,0,0,6],[4,0,4,6],[0,3,4,3]], I: [[2,0,2,6],[1,6,3,6],[1,0,3,0]],
+    J: [[4,6,4,0],[4,0,0,0],[0,0,0,2]], K: [[0,0,0,6],[0,3,4,6],[0,3,4,0]], L: [[0,6,0,0],[0,0,4,0]], M: [[0,0,0,6],[0,6,2,3],[2,3,4,6],[4,6,4,0]],
+    N: [[0,0,0,6],[0,6,4,0],[4,0,4,6]], O, P, Q: O.concat([[2,2,4.5,-0.5]]), R: P.concat([[1.5,3,4,0]]), S, T: [[0,6,4,6],[2,6,2,0]], U: [[0,6,0,0],[0,0,4,0],[4,0,4,6]],
+    V: [[0,6,2,0],[2,0,4,6]], W: [[0,6,1,0],[1,0,2,3],[2,3,3,0],[3,0,4,6]], X: [[0,0,4,6],[0,6,4,0]], Y: [[0,6,2,3],[4,6,2,3],[2,3,2,0]], Z: [[0,6,4,6],[4,6,0,0],[0,0,4,0]],
+    0: O.concat([[0,0,4,6]]), 1: [[2,0,2,6],[2,6,1,5],[1,0,3,0]], 2: [[0,6,4,6],[4,6,4,3],[4,3,0,3],[0,3,0,0],[0,0,4,0]], 3: [[0,6,4,6],[4,6,4,0],[4,0,0,0],[1,3,4,3]],
+    4: [[0,6,0,3],[0,3,4,3],[4,6,4,0]], 5: S, 6: [[4,6,0,6],[0,6,0,0],[0,0,4,0],[4,0,4,3],[4,3,0,3]], 7: [[0,6,4,6],[4,6,1,0]], 8: O.concat([[0,3,4,3]]),
+    9: [[4,0,4,6],[4,6,0,6],[0,6,0,3],[0,3,4,3],[0,0,4,0]], "+": [[0,3,4,3],[2,1,2,5]], "!": [[2,6,2,1.6],[2,0.6,2,0]], "'": [[2,6,2,4.5]], ",": [[2,0.6,1.4,-1]], ".": [[2,0.6,2,0]], "-": [[0.8,3,3.2,3]] };
+})();
+const scratchSize = (t, h = 14) => { const ls = String(t).split("\n"), u = h / 6; return [Math.max(...ls.map(l => l.length)) * 5.6 * u - 1.6 * u, ls.length * h + (ls.length - 1) * h * 0.55]; };
+function scratch(x, y, text, o2 = {}) {
+  const h = o2.h || 14, u = h / 6, th = o2.th || 2.4, L = o2.layer == null ? -2 : o2.layer, ch = o2.ch || CH.paintW, out = [];
+  let sd = (o2.seed || 7) >>> 0; const rnd = () => (sd = Math.imul(sd ^ (sd >>> 15), 0x2C1B3C6D) + 0x9E3779B9 >>> 0, (sd >>> 8) / 16777216 - 0.5);
+  const tilt = (o2.rot || 0) * Math.PI / 180, ct = Math.cos(tilt), st = Math.sin(tilt), [W, H] = scratchSize(text, h);
+  const P = (px, py) => [x + px * ct + py * st, y - px * st + py * ct];       // GD rot is clockwise
+  String(text).toUpperCase().split("\n").forEach((line, li) => {
+    const lw = line.length * 5.6 * u - 1.6 * u, by = H / 2 - h - li * h * 1.55;
+    [...line].forEach((c, ci) => { const g = GLY[c]; if (!g) return; const lx = -lw / 2 + ci * 5.6 * u;
+      for (const [a, b, c2, d] of g) {
+        const [x1, y1] = P(lx + (a + rnd() * 0.3) * u, by + (b + rnd() * 0.3) * u), [x2, y2] = P(lx + (c2 + rnd() * 0.3) * u, by + (d + rnd() * 0.3) * u);
+        const len = Math.hypot(x2 - x1, y2 - y1) + th * 0.6, ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+        out.push(o(211, (x1 + x2) / 2, (y1 + y2) / 2, { 21: ch, 24: L, 25: -4, 128: +(len / 30).toFixed(3), 129: +(th / 30).toFixed(3) }, { rot: +(-ang).toFixed(1) }));
+      } });
+  });
+  return out;
+}
 function graffiti(x, y, kind, o2 = {}) {
   const L = o2.layer == null ? -2 : o2.layer, ch = o2.ch || CH.paintW, out = [], P = (dx, dy, sx, sy, c, rot, id = 211) => out.push(o(id, x + dx, y + dy, { 21: c, 24: L, 25: -4, 128: sx, 129: sy }, { rot: rot || 0 }));
   if (kind === "tally") { const n = o2.n || 7; for (let i = 0; i < n; i++) { const grp = Math.floor(i / 5), j = i % 5;
       if (j < 4) P(grp * 34 + j * 6, 0, 0.06, 0.75, ch, (i * 7) % 9 - 4); else P(grp * 34 + 9, 0, 1.1, 0.06, ch, -25); } }
-  else if (kind === "word") out.push(o(914, x, y, { 31: txt(o2.t || "RUN"), 32: o2.s || 0.5, 21: ch, 24: L, 25: -4 }, { rot: o2.rot || 0 }));
+  else if (kind === "word") out.push(...scratch(x, y, o2.t || "RUN", { h: o2.h, ch, layer: L, rot: o2.rot, seed: o2.seed }));
   else if (kind === "arrow") { P(0, 0, 1.4, 0.12, ch, o2.rot || 0); P(18, 6, 0.6, 0.12, ch, (o2.rot || 0) + 40); P(18, -6, 0.6, 0.12, ch, (o2.rot || 0) - 40); }
   else if (kind === "smiley") { P(0, 0, 0.9, 0.9, ch, 0, 1764); P(0, 0, 0.75, 0.75, CH.brick, 0, 1764); P(-5, 4, 0.12, 0.12, ch, 0, 1764); P(5, 4, 0.12, 0.12, ch, 0, 1764); P(0, -6, 0.5, 0.06, ch, 0); }
   else if (kind === "x") { P(0, 0, 1.1, 0.1, ch, 45); P(0, 0, 1.1, 0.1, ch, -45); }
@@ -694,6 +751,9 @@ function sleeper(x, y, g, o2 = {}) {
   const P = (dx, dy) => [x + dx * Math.cos(a) + dy * Math.sin(a), y - dx * Math.sin(a) + dy * Math.cos(a)];
   const out = [], put = (id, dx, dy, p, r, grp) => { const [px, py] = P(dx, dy); out.push(inG(o(id, px, py, Object.assign({ 24: L }, p), { rot: rot + (r || 0) }), grp || g)); };
   put(1705, 0, -4, { 21: CH.hid, 25: 0, 32: 0.56 });
+  // round 7 (Evgeni 2026-12-15: "make them slightly more clear that they are not just a background, but a hazard"): a red danger
+  // glow under him and a red rim round his body, like the live wires and fences
+  put(1764, 0, -3, { 21: CH.sirRs, 25: 8, 32: 2.4 }); put(211, 0, -4, { 21: CH.live, 25: 16, 128: 1.62, 129: 0.8 });
   put(211, 3, -8, { 21: CH.side, 25: 18, 128: 1.45, 129: 0.6 });                     // shadow
   put(211, 6, 2, { 21: CH.side, 25: 17, 128: 1.4, 129: 0.6 });                       // his depth (3D)
   put(211, 0, -4, { 21: CH.guard, 25: 20, 128: 1.35, 129: 0.55 });                   // body, lying
@@ -709,6 +769,19 @@ function sleeper(x, y, g, o2 = {}) {
   out.push(inG(o(914, ex, ey, { 31: txt("!"), 32: 0.6, 21: CH.live, 24: L, 25: 31 }), g + 2));
   return out;
 }
+// bubble(x, y, lines, g, o) -- a speech bubble (GD text, a pale cloud plate with a dark edge and a tail down to tx, ty), in group g;
+// lines: one string or an array; o.s text scale (0.34), o.tail [dx, dy] from x, y to the speaker (default below the bubble), o.layer
+function bubble(x, y, lines, g, o2 = {}) {
+  const ls = [].concat(lines), s = o2.s || 0.34, L = o2.layer == null ? 9 : o2.layer, lh = 30 * s * 1.9;
+  const w = Math.max(...ls.map(l => l.length)) * 25 * s + 26, h = ls.length * lh + 16, out = [], P = q => out.push(inG(q, g));
+  P(o(211, x + 4, y - 4, { 21: CH.side, 24: L, 25: 27, 128: +(w / 30 + 0.2).toFixed(3), 129: +(h / 30 + 0.2).toFixed(3) }));
+  P(o(211, x, y, { 21: CH.cloud, 24: L, 25: 28, 128: +(w / 30).toFixed(3), 129: +(h / 30).toFixed(3) }));
+  const [tx, ty] = o2.tail || [-w / 2 + 20, -h / 2 - 10];
+  P(o(693, x + tx, y + ty, { 21: CH.cloud, 24: L, 25: 28, 32: 0.6 }, { rot: 180 }));
+  ls.forEach((l, i) => P(o(914, x, y + (ls.length - 1) * lh / 2 - i * lh, { 31: txt(l), 32: s, 21: CH.stripe, 24: L, 25: 29 })));
+  return out;
+}
+const bubbleSize = (lines, s = 0.34) => { const ls = [].concat(lines); return [Math.max(...ls.map(l => l.length)) * 25 * s + 26, ls.length * 30 * s * 1.9 + 16]; };
 function wake(x, g, o2 = {}) {
   // round 6 (Evgeni 2026-12-15: "i dont want anything dissapearing or appearing. they either stay where they are, or start following
   // me with the pack"): nothing fades. The z's float off and a "!" pops 0.3 s before; at x the lying guard is swapped, on the very
@@ -717,7 +790,7 @@ function wake(x, g, o2 = {}) {
   return [T.alpha(2, g + 2, 0, 0), T.move(x - 1.2 * U, g + 1, 0, 14, 1.2, 0), T.alpha(xp, g + 1, 0, 0.15), T.alpha(xp, g + 2, 1, 0.08),
     T.move(xp, g + 2, 0, 12, 0.25, 2), T.toggle(x, g, false), T.toggle(x, g + 2, false)];
 }
-const KIT = { liveGate, sleeper, wake, CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
+const KIT = { bubble, bubbleSize, scratch, scratchSize, revAlphas, liveGate, sleeper, wake, CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
 if (typeof module !== "undefined" && module.exports === OUT) module.exports = KIT; else OUT.PRISONKIT = KIT;
 if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
   console.log("prison kit:", Object.keys(module.exports).join(", "));

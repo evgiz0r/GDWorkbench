@@ -118,6 +118,10 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
     real cube / UFO / ship, upside down with gravity), `faceDetail(objs)` (big concrete masses: panel seams, inset barred
     windows with a lit sill, bolts).
   - Rule learnt: background pieces never use the play blocks' colours (stone pillars behind the maze read as walls).
+- **From prison v4 round 7 (2026-12-15)**: `prisonerFig` with GR.norm / GR.rev draws a figure twice (upside down in rev) and
+  `revAlphas(path, i0, i1, xOf, wrap, GR)` shows the one that matches the route's gravity (follow() does it for chasers);
+  `scratch(x, y, text, o)` / `scratchSize`: words scratched in strokes (A-Z, 0-9, + ! ' , . -), "\n" for 2 lines;
+  `bubble(x, y, lines, g, o)` / `bubbleSize`: a speech bubble in a group; `sleeper` has a red danger glow + rim.
 - **From prison v4 round 6 (2026-12-15, his notes: "we should die if we fly anything other path than his", "i dont want anything
   dissapearing or appearing")**:
   - Gate doors from drawn gates (tools/prisonv4.js `SH.doors`, `doorsOf`, `SH.laneDoors`): the spans of each cut not covered by
