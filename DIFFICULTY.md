@@ -1389,6 +1389,107 @@ nothing there); the running full ladder reaches the gauntlet ones on its own cod
 modelled; the time mod 520 is read as a duration factor (a guess); mode 2's steer sign is a guess (decompile lost it). A lab
 for a mode 1 / 2 advanced follow and a rotating keyframe path would settle them (only on Evgeni's go).
 
+### Run 12: the drops read, the replay checks skips, the gravity trigger (2026-12-14, solve7 thread)
+
+Branch claude/solve7. Evgeni (2026-12-14): "if things are stuck, we obviously need to somehow resolve them".
+
+- **The Run 11 drops are search misses, not physics.** `tools/dropswitch.js` (now also replays a kept old clear,
+  c<id>.clear.json) on the five that fell: Blissful Anguish's old clear still clears on today's sim (a search miss; the replay
+  before search keeps it from now on); Leisure 87 -> 10% and Monday October 26th 76 -> 18.5%: no switch turned off brings
+  the route back; sky highway 59 -> 8% and Gem #4 come from `GDLM_SPAWNANY`, which is GD's own rule
+  (GJBaseGameLayer::resetPlayer: the start is `tryGetObject(spawn group)` = the group's main object, else ANY of its objects,
+  x set to 0): sky highway's spawn group is one text object at y 1035, Gem #4's a hidden deco at y 585, so their old progress
+  stood on the old (wrong) ground start. Mystery #4: no old route left to test.
+- **Time #5's "clear" was a secret way.** Its no-press run passes UNDER the ship portal at x 285; the strict search refuses
+  routes that skip a portal, so it was right to drop that branch. The replay before search (Run 11) took it as a clear; it now
+  runs the same skip check (`clearsLean`: no path kept, only the states where the run first passes each portal plus the union of
+  what it used, which is all `skipCheck` reads). Time #5 rejected, Blissful Anguish and Portal #3 kept: the gauntlets are 65
+  cleared in effect, not 66. A demon that clears with no press is a sim bug further on, not a solve.
+- **The 85 capped search? levels vs the run before**: 40 further, 19 at the same wall both times (capped twice, within 3
+  points: where the search really sticks, the search work list), 15 shorter, 10 no % to compare. The 19: Monster #1 25.3%, Doom #2 25.7%,
+  Forest #5 3.5%, Spooky #3 14.1%, Spooky #2 35.6%, Power #3 22.6%, Treasure #4 7%, Treasure #2 24.8%, Gem #1 65%, Inferno #5
+  12.4%, Christmas #5 18.8%, Castle #5 49.7%, Universe #4 22.5%, Universe #5 11.2%, Discord #2 31.6%, Split #1 60.3%, Split #4
+  6.1%, Dreams 34.7%, Golden Haze 48.1%.
+- **The physics gaps list was stale.** `tools/ladderstuck.js --rank` listed triggers modelled since Run 10 / 11 (area scale,
+  advanced follow, keyframes, follow player y, item compare / edit) at the top; and options 2899 (18 stops) is no gap:
+  GJBaseGameLayer::processOptionsTrigger's one player-1 physics setting is "disable controls" (165, measured 2026-12-12), the
+  rest hide / show things, sounds, respawn time, dual gravity link and boost slide (none in the stuck levels' census).
+  Persistent item 3641 and on death 1812 act only across attempts (the solver plays one). `tools/wallwhy.js` MODELLED has them.
+- **The gravity trigger 2066 in the sim** (`GDLM_GRAVTRIG`, on): GJBaseGameLayer::triggerGravityChange sets the player's
+  m_gravityMod to key 148; PlayerObject::updateJump multiplies the mode's gravity by it (every mode but the wave). 138 / 200 =
+  player 1 / 2 only, 201 = the player who fired it; player 1 only in the sim. Census: 1266 triggers in 131 downloaded levels,
+  148 on all of them (0.25-14.3). UNCHECKED in GD. probeagree 200/705 (no attempt changed), routecheck the same 10 BROKEN plus
+  gdlm_119_prison_lab (new since the baseline, no 2066 in it: its planned route dies 11.7% on a spike, for its owner).
+- **The touch trigger 1595 in the sim** (`GDLM_TOUCHTRIG`, on): the gauntlets' top gap (25 stops). Once fired, every press
+  of the button toggles group 51 (82: absent = flip, 1 = on, 2 = off); in hold mode (81) the release does the opposite;
+  198 = 2 (player 2's button) left out. From GJEffectManager::playerButton (its non-hold toggle branch reads garbled: a flip
+  assumed). 464 triggers in 136 downloaded levels. UNCHECKED in GD. Next on the gauntlets' list: count 1611 (10 stops),
+  sequence 3608 (9), advanced random 2068 (7), area rotate 3007 (6). Top 1: 26 of its 29 stops have a static killer (search).
+- **GLUNGUS ADVENTURES (138615726, 82 202 objects; Evgeni 2026-12-14: "it surely has milion features we didnt try").**
+  Not modelled in it: area rotate 3007 x66, advanced random 2068 x25 (now modelled: `GDLM_ARANDOM`, a weighted pick of key
+  152 seeded like random 1912, RandTriggerGameObject::getRandomGroupID; UNCHECKED), count 1611 x2, area fade / tint 3009 /
+  3010 x3 (no hitbox). Its 18 touch triggers and gravity triggers are in since this run. The solve (`demonladder --list ids
+  --only 138615726 --out local/demons/glungus`, 49 s) stops at 3.4% (block 61), every state dead: the first ball stretch,
+  entered by jumping up through a ball portal turned flat (47 at 1683,50, -90), lands on a 219 piece at 1830,90 (group 8) and
+  hits a wall of plain 207 blocks (no group, nothing moves them) at x 1845, y 30-120. `tools/envelope.js c138615726 --from 1600
+  --to 1900`: no input gets past, highest y 119. Only an area fade is unmodelled before it; no switch turned off changes it.
+  Ruled out from the decompile: cube -> ball keeps vy (switchToRollMode / toggleRollMode change no velocity); the area move on
+  group 8 (3006 at x 1545) has no 218 / 241 move, only 219 = 3 and 232 = 383, which the census (2002 area moves, 183 levels)
+  puts beside 218 / 231 as their +- variation keys: a jitter of a few units. Open: why GD gets through (a lane under the wall,
+  y 0-30, is blocked by 220 at 1822,22.5 in the sim). **GD run (Evgeni's go, 2026-12-14 21:40Z, probe attempt 2655, file:
+  play, no install):** the sim's route dies in GD too, on the same step (1745, x 1825.1 vs 1826.2), x identical all the way.
+  So the wall is real and the sim is right there; the way past is a different path earlier (`envelope.js` from x 1100 finds
+  none in the sim either: the next look is before x 1100, or a branch the search merged away). One small mismatch: GD's vy
+  after the ball portal rises +0.141 a tick for 3 ticks before gravity (PHYSICS.md); with the game's values the ball still
+  dies at the wall.
+  **The way past: a force block (2069) on the portal** (Evgeni's showcase link, yFQW_yfZ7oI, ~6.8 s: the cube rolls along the
+  floor into the flat portal and the ball is shot up over the wall). 54 in the level, none modelled; the +0.141 bump above
+  was it. Now `GDLM_FORCEBLOCK` (PHYSICS.md); the re-solve (`--out local/demons/glungus2`, 262 s, capped by states) gets to
+  6.8% (block 120, was 3.4%), search?: under a moving roof of spikes (group 550, three 901 moves), area fade the only
+  unmodelled trigger before it. With `--max-states 900000` (`--out local/demons/glungus3`, 598 s) it gets to **16%** (block
+  282, a ship stretch at y ~4460 after the 3022 teleport, a thorn 458), search? again; still only the area fade unmodelled
+  before it.
+- **What is left unmodelled before the rated ladder's stops** is small: area rotate 3007 (5 stops, all search?), sequence
+  3608, player control 1932, area stop 3024 (1 each). Most physics? stops have a MOVING killer: our modelled movers are off
+  somewhere, not missing (the next physics work: one moving-killer stop at a time against the decompile).
+
+- **Re-solves, batch 1** (`demonladder --out local/demons/run12`, cap 15 min, 2026-12-14; 22 gauntlets with gravity
+  triggers or a drop, then the 8 rated drops): 4 new clears (Christmas #3, Blissful Anguish, BIRTHDAY, Monday October 26th),
+  Leisure 9.3 -> 78.5%. Batch 2 (22 gauntlets with touch triggers, `local/demons/run12b`) runs after it; its rows go below.
+
+| level | id | before | Run 12 | stop |
+|---|---|---|---|---|
+| Spooky #4 | 126600303 | 43% | 21.1% | search? (capped) |
+| Treasure #2 | 113352688 | 24.8% | 24.2% | search? (capped) |
+| Treasure #3 | 116662608 | 22.7% | 22.7% | search? |
+| Spider #3 | 133405788 | 10.4% | 10.4% | physics? |
+| Spider #4 | 144576348 | 40.3% | 40.2% | search? (capped) |
+| Gem #2 | 112290936 | 22.3% | 23.8% | search? (capped) |
+| Christmas #3 | 113410989 | 46.1% | **clear** |  |
+| Mystery #4 | 56026863 | 38.5% | 38.5% | physics? |
+| Cyborg #5 | 108627188 | 4.3% | 8.3% | search? (capped) |
+| Universe #4 | 83256789 | 22.5% | 37.4% | search? (capped) |
+| NCS I #2 | 110774313 | 30.9% | 29.5% | search? (capped) |
+| NCS I #4 | 110610038 | 0.7% | 1.9% | physics? |
+| NCS II #2 | 110774310 | 4.2% | 3.1% | physics? |
+| NCS II #3 | 110638716 | 9.2% | 9.2% | search? |
+| NCS II #4 | 110473393 | 43% | 43% | search? |
+| NCS II #5 | 110774330 | 16% | 15% | search? (capped) |
+| Gauntlet 53 #1 | 116270632 | 48.8% | 48.8% | search? (capped) |
+| Gauntlet 53 #2 | 115688378 | 6.4% | 8% | search? (capped) |
+| Gauntlet 53 #3 | 116203102 | 1% | 1.1% | physics? |
+| Gauntlet 53 #5 | 116285912 | 13.5% | 13.4% | search? (capped) |
+| Gauntlet 54 #4 | 116284799 | 0.5% | 37.1% | search? (capped) |
+| Gauntlet 54 #5 | 116285948 | 59% | 9.8% | search? (capped) |
+| sky highway | 150404577 | 8.1% | 8.1% | search? |
+| Leisure | 149517742 | 9.3% | 78.5% | search? (capped) |
+| Blissful Anguish | 150410719 | 22.6% | **clear** |  |
+| Happy Land | 151163186 | 19.8% | 19.8% | physics? |
+| BIRTHDAY | 152554545 | 7.1% | **clear** |  |
+| Imagine a place | 143563955 | 9.8% | 9.8% | physics? |
+| apokalipszis | 143490003 | 88.8% | 88.8% | search? |
+| Monday October 26th | 151297066 | 18.5% | **clear** |  |
+
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
 Evgeni pointed to NaN GD's "CBF Window Counter" videos (e.g. GRIEF, youtu.be/ckMGJJhR3a8). The method (nandl.pages.dev):

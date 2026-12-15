@@ -1,0 +1,27 @@
+{
+ "lab": "gdlm_wavering_lab",
+ "level": "GDLM wavering lab",
+ "run": "20261214-2355",
+ "attempts": [
+  {
+   "file": "1797292554301_GDLM_wavering_lab_0.jsonl",
+   "level": "GDLM wavering lab",
+   "wall": "2026-12-14T23:55:54.301Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 5191,
+   "presses": 166,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_wavering_lab.probe.json",
+  "rc": 1,
+  "lines": [
+   "GDLM wavering lab: 1797292554301_GDLM_wavering_lab_0.jsonl, 5191 ticks, complete",
+   "no stations in the probe file nor a spec with a lab list"
+  ]
+ }
+}

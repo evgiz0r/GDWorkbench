@@ -1,0 +1,27 @@
+{
+ "lab": "gdlm_planet_lab",
+ "level": "GDLM planet lab",
+ "run": "20261214-2357",
+ "attempts": [
+  {
+   "file": "1797292668133_GDLM_planet_lab_0.jsonl",
+   "level": "GDLM planet lab",
+   "wall": "2026-12-14T23:57:48.133Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 5873,
+   "presses": 48,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_planet_lab.probe.json",
+  "rc": 1,
+  "lines": [
+   "GDLM planet lab: 1797292668133_GDLM_planet_lab_0.jsonl, 5873 ticks, complete",
+   "no stations in the probe file nor a spec with a lab list"
+  ]
+ }
+}

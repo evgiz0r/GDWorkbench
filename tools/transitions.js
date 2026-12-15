@@ -50,12 +50,14 @@ function routeChecks(GD, w, events, path, o = {}) {
     // A STRAY TAP RIGHT AFTER A FLIP PORTAL (2026-12-14, RainbowRoad v20: a tap 0.15 s after robot -> spider teleported the spider
     // into the corner of the gate's roof 0.15 s in -- a 1-2 tick window, so every tick is tried; held and let go both lived):
     // into a ball / spider, one short tap at any tick of the first 0.3 s after the portal (the route's later presses dropped)
-    // must live 0.5 s past the tap -- a death later than that is the dropped route's, not the tap's
-    const tapIt = () => { if (!big || !/^(ball|spider)$/.test(b.mode)) return { dies: false };
+    // must live 0.35 s past the tap -- a death later than that the player could still have answered (a reaction), and with the
+    // route's later presses dropped it is the dropped route's, not the tap's (v20.1, every mode change: 6 tap deaths at 0.5 s, 5 of
+    // them 0.41-0.5 s after the tap -- a cube / robot needing its next jump; the one at 0.29 s, cube -> ufo, is a hop into the roof)
+    const tapIt = () => { if (!big) return { dies: false };   // every mode change (v20.1 coordinator: cube -> ufo at 27.2 s died on a tap 0.13 s in)
       for (let t0 = t + 1; t0 <= t + Math.round(0.3 * TPS); t0++) { const ev = pre.slice(); if (down) ev.push({ tick: t, type: "release" });
         ev.push({ tick: t0, type: "press" }, { tick: t0 + 12, type: "release" });
         const p = GD.run(w, ev).path;
-        for (let k = t; k < Math.min(p.length, t0 + N); k++) { if (p[k].dead) return { dies: true, at: +((k - t) / TPS).toFixed(2), off: +((t0 - t) / TPS).toFixed(3), tick: t0, why: p[k].why }; if (k > t && p[k].mode !== b.mode) break; } }
+        for (let k = t; k < Math.min(p.length, t0 + Math.round(0.35 * TPS)); k++) { if (p[k].dead) return { dies: true, at: +((k - t) / TPS).toFixed(2), off: +((t0 - t) / TPS).toFixed(3), tick: t0, why: p[k].why }; if (k > t && p[k].mode !== b.mode) break; } }
       return { dies: false }; };
     if (!big && !GROUNDED.has(b.mode)) continue;   // a gravity / speed portal inside a flying section is its gameplay
     // a gravity change the player's own press made (a ball / spider flip, a blue orb) is gameplay, not a transition: GDLM 110 v7's
