@@ -2777,11 +2777,19 @@ const LOOSE_KNOB = 1.5, LOOSE_REL = 1.5;
 // the one press v2 priced at 4x the rest of the piece): a hazard is kept only when no press's player window drops under its own and
 // TIGHT_TIER x the tier's target (node; the page keeps the old way).
 const HG_EDGE = 0.6, HG_GAP = 1.2;
+// THE GRACE ZONE (g177, 2026-12-15): every transition gives 0.5 s of grace (tools/transitions.js: a player who lets go, holds or
+// taps right after a mode / size change lives 0.5 s). The passes that add hazards after the plan (unhold's slide blockers,
+// hazFill, hazGaps) put them exactly where a held or let-go run goes, so they skip the piece's first ~0.55 s (the way in from the
+// join) and the ~0.55 s after each size portal (I / S) inside it. true = column c is in such a zone.
+function graceZone(r, speed) {
+  const W = r.map[0].length, H = r.map.length, sp = +speed || +r.speed || 1, G = Math.ceil(0.55 * COLS_PER_SEC * sp) + 1, at = [0];
+  for (let c = 0; c < W; c++) for (let i = 0; i < H; i++) if (r.map[i][c] === "I" || r.map[i][c] === "S") { at.push(c); break; }
+  return c => at.some(pc => c >= pc - 1 && c <= pc + G); }
 function hazGaps(key, r, LC2, speed = 1, targetMs = null) {
   const HG = require("./hazgap.js"), q = z => { const log = console.log; console.log = () => {}; try { return LC2.planCheck(Object.assign({ key }, z), { every: 1 }); } finally { console.log = log; } };
   const cps = COLS_PER_SEC * speed, H = r.map.length, W = r.map[0].length; let c0 = q(r); if (!c0.ok || !c0.path) return;
   const at = (m, c, y) => c < 0 || c >= W || y < 0 || y >= H ? "#" : m[H - 1 - y][c], sol = ch => "#/\\7".includes(ch);
-  let added = 0; const pw0 = targetMs ? playerWins(key, r) : null, floor = targetMs ? TIGHT_TIER * targetMs : 0;
+  const GZ = graceZone(r, speed); let added = 0; const pw0 = targetMs ? playerWins(key, r) : null, floor = targetMs ? TIGHT_TIER * targetMs : 0;
   const cuts = z => { if (!pw0) return false; const pw = playerWins(key, z); return !pw || pw.length !== pw0.length ? false : pw.some((ms, j) => ms < Math.min(pw0[j], floor) - 8); };
   for (let round = 0; round < 8; round++) { const pth = c0.path.filter(p => p[0] >= 0 && p[0] <= W), g = HG.gaps(r.map, pth, { cps }); if (!g) break;
     // the stretches to fill, as column spans
@@ -2789,7 +2797,7 @@ function hazGaps(key, r, LC2, speed = 1, targetMs = null) {
     if (g.longest > HG_GAP) spans.push([g.at + 2, g.at + g.longest * cps - 2]); if (!spans.length) break;
     let placed = false;
     for (const [a, b] of spans) { const mid = (a + b) / 2, xs = pth.filter(p => p[0] >= a && p[0] <= b).sort((p1, p2) => Math.abs(p1[0] - mid) - Math.abs(p2[0] - mid));
-      for (const [x, y] of xs.filter((_, i) => i % 6 === 0).slice(0, 12)) { const c = Math.floor(x), cands = [];
+      for (const [x, y] of xs.filter((_, i) => i % 6 === 0).slice(0, 12)) { const c = Math.floor(x), cands = []; if (GZ(c)) continue;
         for (const dy of [-2, 2, -3, 3]) { const yy = Math.round(y + dy - 0.5); if (at(r.map, c, yy) !== ".") continue;
           if (pth.some(([px, py]) => Math.abs(px - (c + 0.5)) < 1.2 && Math.abs(py - (yy + 0.5)) < 1.4)) continue;   // clear of the path
           if (sol(at(r.map, c, yy - 1))) cands.push([yy, "^"]); else if (sol(at(r.map, c, yy + 1))) cands.push([yy, "v"]);
@@ -3297,7 +3305,7 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
   const far = c => typeof drop === "object" ? c.dieCol != null && c.dieCol > drop.from + SL : drop < 0 && c.dieCol != null && c.dieCol > r.map[0].length * 0.45, gets = c => c.ok || far(c);
   const [az, ao] = alt(r), held = q(az, Object.assign({ every: 1 }, ao)); if (!gets(held)) return "needed";
   const plan = q(r, { every: 1 }).path, near = nearIn(plan), H = r.map.length, W = r.map[0].length, at = (c, row) => row < 0 ? "#" : (r.map[H - 1 - row] || "")[c] || ".";
-  const hp = held.path, cand = [];
+  const hp = held.path, cand = [], GZu = graceZone(r);
   // flying modes: a hazard in the other run's way where it is over a row and a half off the plan's path (on a floor a spike,
   // under a roof a hanging one, in the open a saw)
   // NARROW CORRIDORS (GDLM 78 v11, 2026-11-28: the first ship, flying on the grounds at harder, a 3-row corridor, could be held
@@ -3313,7 +3321,7 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
   const wcl = r._wallM != null ? Math.max(1.1, r._wallM / 30 + 0.7) : 1.1, clrs = r._wallM != null && r._wallM > 8 ? [wcl] : [1.1, 0.8];
   if (r.mode !== "cube" && r.mode !== "robot") { for (const clr of clrs) { const n0 = cand.length;
     for (let i = 0; i < hp.length; i += 2) { const [c, y] = hp[i], cell = Math.round(c - 0.5), r0 = Math.round(y);
-      if (cell < 3 || cell > W - 3) continue;   // not in the last 2 columns (was 4: the last inputs could never be forced, so the free-click pass dropped them and the piece ended ~1 s early -- tools/edgetail.js, 2026-12-01); the hazard is 1.5+ rows off the path, gencheck "end" wants a block
+      if (cell < 3 || cell > W - 3 || GZu(cell)) continue;   // (and not in a transition's grace zone, g177) not in the last 2 columns (was 4: the last inputs could never be forced, so the free-click pass dropped them and the piece ended ~1 s early -- tools/edgetail.js, 2026-12-01); the hazard is 1.5+ rows off the path, gencheck "end" wants a block
       // riding a sloped floor or roof its centre rounds onto the slope's cell: the open cell next to it then
       for (const row of [r0, r0 - 1, r0 + 1]) { if (row < 0 || row >= H || at(cell, row) !== "." || Math.abs(row - y) > 1.05) continue;
         const nr = near(cell + 0.5, 0.7); if (!nr.length || nr.some(p => Math.abs(p[1] - row) < clr)) continue;
@@ -3789,7 +3797,8 @@ function closeSlides(key, r, LC2, tierName) {
     // each slide (most presses first) and each blocker for it (best first) until one keeps the plan and leaves no more skippable;
     // one that lowers it wins at once, an equal one is kept only when nothing lowers it (2026-12-12, g135)
     let got = null;
-    for (const q of sl.slice().sort((a, b) => b.skipped - a.skipped).slice(0, 2)) { for (const m2 of blockSlides(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship" || r.mode === "wave", 4)) {
+    const GZc = graceZone(Object.assign({}, r, { map: cur.map }));   // (no blocker in a transition's grace zone, g177)
+    for (const q0 of sl.slice().sort((a, b) => b.skipped - a.skipped).slice(0, 2)) { const q = Object.assign({}, q0, { cells: (q0.cells || []).filter(([c]) => !GZc(c)) }); for (const m2 of blockSlides(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship" || r.mode === "wave", 4)) {
       const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, r, { map: m2 }), { every: 2 }); } finally { console.log = log; }
       if (!c || !c.ok) continue;
       const sl2 = slidesOfPlan(Object.assign({}, r, { map: m2 })); if (!sl2) continue; const l2 = sl2.reduce((a, q) => a + q.skipped, 0);
@@ -4447,7 +4456,23 @@ const HEAD_COLS = 3.5;   // the first press at most this many columns (~0.34 s a
 // THE DOOR KEPT (2026-12-13, RainbowRoad with strict doors: every flappy came in at row 1 whatever entry it was asked -- the cut
 // took off the 3-column pillar it comes in on, and the plan, replayed from the new edge, fell to the floor): with an entry asked,
 // a cut is kept only when the plan still comes in at the same row (within half a row at column 1)
+// A HELD PRESS INTO A BALL / SPIDER / ROBOT LIVES (g177, 2026-12-15): the level's join check (tools/transitions.js) holds the
+// button on from the mode portal and wants 0.75 s alive. tools/stepgen.js builds its ball / spider pieces with an entry roof for
+// it; a pass that moves the piece's head (trimHead) must keep it. heldEntry(r) -> true when the held run lives (or the mode has no
+// such rule / the replay can't run here), held from 1.5 columns before the portal to just after it (the level's join meets the
+// gate at another moment than this replay)
+const HELD_MODES = new Set(["ball", "spider", "robot"]);
+function heldEntry(r, sp) {
+  if (!r || !r.map || !HELD_MODES.has(r.mode) || r.dual) return true;
+  let PR, GD, SJ; try { PR = require("../lib/planreplay.js"); GD = require("./io.js").GD; SJ = require("../lib/scenejoin.js"); } catch (e) { return true; }
+  const z = { map: r.map, mode: r.mode, presses: [], speedName: r.speedName, offsets: r.offsets }, P = { GD, SJ };
+  const pc = PR.replay(z, P, { every: 8 }).portalCol; if (pc == null) return true;
+  const ew = pc + 0.85 * COLS_PER_SEC * (+r.speed || sp || 1);
+  const K = []; for (let k = -1.5; k <= 0.31; k += 0.125) K.push(k);
+  return K.every(k => { const q = PR.replay(Object.assign({}, z, { presses: [[+(pc + k).toFixed(3), +ew.toFixed(3)]] }), P, { every: 4 }); return q.ok || (q.dieCol != null && (q.dieCol > ew || q.dieCol < 0.5)); });   // (a death in the join in front, before the piece, is the join's)
+}
 function trimHead(key, r, LC2, sp, door) {
+  const held0 = HELD_MODES.has(r.mode) && heldEntry(r, sp);
   const rowAt1 = P => { const q = (P || []).find(q => q[0] >= 1); return q ? q[1] : null; }, door0 = door ? rowAt1(r.path) : null;
   const st = p => Array.isArray(p) ? p[0] : p, W = r.map[0].length, first = Math.min(...r.presses.map(st)), want = Math.floor(first - HEAD_COLS * sp);
   if (!(want >= 1) || W - want < 24) return 0;
@@ -4458,6 +4483,7 @@ function trimHead(key, r, LC2, sp, door) {
     const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, z)); } catch (e) { c = null; } finally { console.log = log; }
     if (!c || !c.ok) continue;
     if (door0 != null) { const d1 = rowAt1(c.path); if (d1 == null || Math.abs(d1 - door0) > 0.5) continue; }
+    if (held0 && !heldEntry(z, sp)) continue;   // (the cut took the held press's room: g177)
     r.map = z.map; r.presses = z.presses; if (z.offsets) r.offsets = z.offsets;
     r.path = c.path && c.path.length ? c.path : (r.path || []).map(q => [+(q[0] - k).toFixed(2), ...q.slice(1)]);
     if (r.orbClicks) r.orbClicks = r.orbClicks.map(q => Array.isArray(q) ? [q[0] - k, ...q.slice(1)] : q && typeof q === "object" && q.c != null ? Object.assign({}, q, { c: q.c - k }) : q);
@@ -4482,10 +4508,10 @@ function hazFill(key, r, LC2, d0) {
   const check = z => { const log = console.log; console.log = () => {}; try { return LC2.planCheck(Object.assign({ key }, z)); } catch (e) { return null; } finally { console.log = log; } };
   let base = check(r); if (!base || !base.ok || !base.path || !base.path.length) return 0;
   let th = CR.threatOfMap(r.map, base.path, r.mode), added = 0; if (th >= min) return 0;
-  const HZ = "^vijmnoqs";
+  const HZ = "^vijmnoqs", GZf = graceZone(r);
   for (let round = 0; round < 14 && th < min; round++) {
     const P = base.path, cands = [];
-    for (let c = 3; c < W - 3; c++) { const pr = P.filter(q => Math.abs(q[0] - c) <= 1.5).map(q => q[1]); if (!pr.length) continue;
+    for (let c = 3; c < W - 3; c++) { const pr = P.filter(q => Math.abs(q[0] - c) <= 1.5).map(q => q[1]); if (!pr.length || GZf(c)) continue;
       const lo = Math.min(...pr), hi = Math.max(...pr), crowd = q => { for (let dc = -2; dc <= 2; dc++) for (let dq = -2; dq <= 2; dq++) if (HZ.includes(at(r.map, c + dc, q + dq))) return true; return false; };
       for (let q = 0; q < H; q++) { if (at(r.map, c, q) !== ".") continue;
         let ch = null, gap = 0, dist = 0;
@@ -4576,7 +4602,7 @@ function coverRides(key, r, LC2) {
     if (left.bare >= q.bare) continue;
     r.map = t.m; r.path = path; r.rideCover = { roof: roof ? roofs.length : 0, floor: floor ? floors.length : 0 }; if (left.bare) r.bareRides = left.bare; else delete r.bareRides; return; }
   r.bareRides = q.bare; }
-module.exports = { wallFill, closePrejumps, blockSlide, blockSlides, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { heldEntry, HELD_MODES, wallFill, closePrejumps, blockSlide, blockSlides, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 // click-by-click section types (tools/stepgen.js) register themselves in GEN; node only (the page bundle does not carry them yet)
 if (typeof require === "function" && typeof module !== "undefined" && module.exports && !(typeof window !== "undefined")) { try { require("./stepgen.js"); } catch (e) { if (process.env.STEPDBG) console.error(e); } }
 

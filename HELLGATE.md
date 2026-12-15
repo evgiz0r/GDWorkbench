@@ -249,6 +249,10 @@ works at any tier, a click-by-click cube that finds no flip retries its own type
   (26.8 s) and wave -> mini (30.6 s). A new seed never fixes it, so 4 join-check rounds each rebuild sections for nothing (~1 h a
   round). Fix next in the generators: stepball / stepspider keep the far surface clear for the first ~0.75 s (or the join gives
   the held flip a landing), and the wave's mini portal a held / let-go way through; then the reroll stops.
+  **FIXED 2026-12-15 (thread "Rebuild Hellgate v13 on fixed joins"):** stepball / stepspider build an entry roof over the way in and
+  keep a piece only when a held press there lives (stepgen heldOk; sectiongen heldEntry stops trimHead cutting it); the wave keeps
+  the passes that add hazards after the plan (slide blockers, hazFill, hazGaps) out of a transition's 0.55 s grace zone, so the
+  D-tiled room after each size portal holds. tools/gengrace.js: 0 of 76 seeds fail (was 3-8 of 8 per type); tests/gengrace.js.
 - Seed checks run one at a time (one node process at 70% CPU, no lc_batch children despite --jobs 4): ~3 min a wave seed, one
   took 30+ min. Look at why the parallel batch is skipped before the next cold build.
 - The beat passes ping-pong (g176): build with `--align-passes 0` until it is fixed.
