@@ -6,6 +6,47 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## NEXT: round 9 = his FIRST GD play of round 8 (12-15 ~20:13 UTC, laptop, the copy the RGB thread's laptop session installed)
+
+His words: "the text is invisble, the deco starts cutting behind me. the structures lose their deco and so on. and i dont see
+the randomization part, i can just fly anywhere i dont follow at all. ALL paths need to be blocked, besides the randomzied one.
+each randomization there is a different path across the sections. same in the end, its randomized"; "in the end, I don't see
+the numbers on the gates with the code"; a shot: the roommate's ship bubble runs off the view's right edge (moved to his left in
+round 8's last build).
+What to do first (a fresh thread), each with "why didn't a check catch it":
+1. Find which copy is in his GD (fixed _f0 = his drawn path every time, so it never looks random; the random copy has never been
+   played). He wants the RANDOM copy in GD, a new path per attempt in EVERY section incl. the end.
+2. "Fly anywhere": in GD the maze / ship doors that should block did not. The sim checks each wrong door dies (ship 12 / 12,
+   maze per door), so GD differs from the sim: look at a GD probe run (his go) or the door's hitbox objects (hidden 1705 on a
+   moving group: does GD move hitboxes of a group the way the sim does? toggled groups?).
+3. "Text invisible": glyph bars (211 on layer 9, z 29) or the 914 digits not drawn in GD. Check the channels (tools/channels.js),
+   layer / blend (blendlayer, sheetorder), and textcover COVERED: it already flags the gate digits "3" / "8" / "1" under a 211
+   or a block on the SAME layer (GD sorts z only inside one sheet) -- that is his "no numbers on the gates". Fix: digits a layer
+   above their plate.
+4. "Deco cuts behind me, structures lose deco": GD culls / an object-count or group-move issue (59k objects; trigger work),
+   or chunkmove-style toggles. levelbudget.js + a GD shot sheet (visualmatch) at his spot.
+
+## STATE 2026-12-15: v4 round 8 (his notes 18:53-18:54 UTC) -- HAND-OFF: the next round goes in a fresh thread
+
+His notes and what was built:
+- "The font of the code and the whole text there is the worst I've seen ... we need to do things according to the theme ...
+  the letters are cluttered": every word in the level is now drawn lettering, **tools/glyphs.js** (thick GD bars on a 4 x 6
+  stroke grid, chamfered round letters; styles clean / stencil / block / thin; `THEMES.prison` = stencil signs, clean speech).
+  Bubbles (kit `speech`), the code shout, FOLLOW ME, EXIT, GATE n, CONTROL ROOM, GRAVITY use it. The big code digits stay GD
+  text ("the numbers are okay"). Check: tools/textcover.js WORDS warns on sentences left in GD's small font.
+- "another guard on the ground that I want to jump on above in the cube from the start" (his mark x ~2143): a sleeping guard
+  at x 2145 (`JUMPG`), its hitbox live; the opening plans a third stage, one tap over it (its window in the --check line).
+- "in my initial cell another like 2 people ... They don't come with us": two cellmates in his cell, hop as we pass.
+- His mark "wierd gate, seems off, the room is very empty too" (x 15461, 49 s): the gravity column after gate 1 was a bare
+  stack of 3 portals; now a doorway (posts, lintel, striped sill, GRAVITY plate). The control room looked empty because its
+  window was an OPAQUE dark sheet: key 35 (opacity) does nothing on a 211, only a channel's opacity does (kit SHADE
+  `pane`, CH.pane 130). The room now shows two operators at desks, a wall map with the route and a hanging lamp.
+- Builds: `--fixed N` copies need all checks (~25 min each with the ship checks; two at once ran out of memory in the cloud);
+  `--check` exits BEFORE writing, so write with the same command minus --check.
+Open (for the fresh thread): no song set (his pick); cops as hazards only if he wants (the laptop has a red danger glow on the
+sleepers in local branch laptop-prison-r7-dup, not on main); the random copy never played in GD; his laptop's GD still has
+round 6 (with the 6% bug) until he types "install".
+
 ## STATE 2026-12-15: v4 round 7 (his notes 18:11-18:16 UTC, after round 6 went on his laptop)
 
 His notes and what was built (tools/prisonv4.js, tools/prisonkit.js):

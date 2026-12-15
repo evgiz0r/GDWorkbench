@@ -123,6 +123,9 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
   kit `scratch` / `scratchSize` (a hand-scratched stroke font from thin bars, sized before placing so words never cross a
   block); kit `speech` / `speechShow` (speech bubbles riding with a speaker, easing in and out); a portal mouth sealed by block
   walls (never a stack of portals: the band follows whichever is hit); tools/bgart.js scenes behind a held camera (`mods: false`).
+- **From prison v4 round 8 (2026-12-15)**: `tools/glyphs.js` -- themed lettering from GD shapes (4 x 6 stroke font, styles clean /
+  stencil / block / thin, `THEMES` per theme for signs and speech, same in GD and the viewer); kit `speech` uses it, so every
+  bubble a sketch level gets reads clean. 🧩 candidate: any text a sketch has -> glyphs in the sketch's theme.
 - **From prison v4 round 6 (2026-12-15, his notes: "we should die if we fly anything other path than his", "i dont want anything
   dissapearing or appearing")**:
   - Gate doors from drawn gates (tools/prisonv4.js `SH.doors`, `doorsOf`, `SH.laneDoors`): the spans of each cut not covered by
