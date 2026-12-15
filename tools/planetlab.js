@@ -96,7 +96,9 @@ function build() {
   // the line: an invisible floor of blocks from the start to past the end, open over each dash gap (hidden spikes under it)
   for (let x = 0; x < XEND + 600; x += B) {
     if (!inGap(x + 15)) real.push(grp(o(1, x + 15, F - 15), G.HID));
-    else real.push(grp(o(8, x + 15, F - 75), G.HID));
+    // right under the line (top 9 under the cube's feet): a release anywhere in the gap, or no press at the orb, dies at once
+    // (12-15 his "force the dash all the way, so you cant skip or release anywhere otherwise you will die"; at F - 75 a late release fell onto the next planet)
+    else real.push(grp(o(8, x + 15, F - 15), G.HID));
   }
   let gl = 0;   // lap number over all planets (its bins' groups)
   PLANETS.forEach((P, pi) => {
