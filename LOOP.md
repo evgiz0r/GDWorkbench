@@ -348,3 +348,10 @@ it round. Next: per-lap mode changes (ship / ball laps are as easy here: the lin
   O + 15 was 15 units late, the planet 4 deg behind the view all turn long. v4: lock, rotate, camera rotate and the camera chain all
   at the centre x; lib/vfx.js fires x triggers by the centre again (PR 750's front edge was a guess). The pan between planets is
   linear (an eased pan came to rest, then the follow jumped to the player's speed).
+- GD run of v4 (12-15, laptop, knowledge/labs/gdlm_planet_hop_v4_20261215.json): cleared, sim matches. Planet and camera now turn
+  together within one log row (4 ticks), but GD still moves the planet 2-3 ticks after it applies the camera rotate: planet minus
+  camera angle 0.62 deg on planet 1 (against its centre group 30), ~0.3-1.0 deg on planets 2-4 (centre taken at player x). His
+  note: "still a tint correction, like 1 2 degrees ... in each of the planets on arrival"; "in gdviewer looks ok". So the viewer
+  does not model this 2-3 tick order (the rotate / lock applied after 2015 in GD). Planets 2-4: camera x steady (+5.19-5.20 per 4
+  ticks). Planet 1: camera x parked at 29 until the turn starts, then +5.19 at once (GD's start camera). Next: the planet's rotate
+  ~3 ticks (0.2 block) ahead of the 2015, checked by `tools/planetvs.js` (planet - camera angle 0.0 from the first tick).
