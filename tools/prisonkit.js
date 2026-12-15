@@ -211,6 +211,7 @@ const T = {
   alpha: (x, g, to, s) => T.trig(1007, x, { 51: g, 35: r3(to), 10: r3(s) }),
   move: (x, g, dx, dy, s, ease = 0) => T.trig(901, x, { 51: g, 28: r3(dx), 29: r3(dy), 10: r3(s), 30: ease, 85: 2 }),
   lockX: (x, g, s) => T.trig(901, x, { 51: g, 28: 0, 29: 0, 10: r3(s), 58: 1, 143: 1, 85: 2 }),
+  scale: (x, g, sx, sy, secs, centre, ease = 2) => T.trig(2067, x, Object.assign({ 51: g, 150: r3(sx), 151: r3(sy), 10: r3(secs), 30: ease }, centre ? { 71: centre } : {})),
   rotate: (x, g, deg, secs, centre) => T.trig(1346, x, { 51: g, 68: r3(deg), 71: centre, 10: r3(secs), 30: 0 }),
   zoom: (x, z, s = 0) => T.trig(1913, x, { 371: r3(z), 10: r3(s), 30: 0, 85: 2 }),
   camOff: (x, dy) => T.trig(1916, x, { 28: 0, 29: r3(dy), 10: 0, 30: 0 }),
@@ -276,8 +277,12 @@ function doorSlab(x, y0, y1, g, o2 = {}) {
   P(0, cy - h * 0.12, 0.3, 0.3, CH.iron, 4); P(0, cy - h * 0.12, 0.2, 0.2, CH.badge, 5); P(0, cy - h * 0.12 + 1, 0.08, 0.08, CH.live, 6);   // lock + light
   for (const yy of [y0 + h * 0.2, y1 - h * 0.2]) P(-W / 2 - 1, yy, 0.12, 0.25, CH.iron, 5);         // hinges
   out.push(...(function () { const q = o(1764, x, cy - h * 0.12, { 21: CH.spark, 24: L, 25: 3, 32: 0.8 }); if (g) inG(q, g); return [q]; })());
+  pivot(out, x, y0, y1, g, o2);
   return out;
 }
+// o.pivot = {g, end: "top" | "bottom"}: a hidden centre object at that end of the door, so T.scale squeezes the door into that end
+// (round 7, Evgeni 2026-12-15: "some of the closing gates not to vanish, but maybe just scale into something smaller")
+function pivot(out, x, y0, y1, g, o2) { if (!o2.pivot) return; out.push(inG(o(1764, x, o2.pivot.end === "bottom" ? y0 : y1, { 21: CH.hid, 24: -5, 25: -20, 32: 0.05 }), o2.pivot.g)); }
 // wall details for the corridors: a pipe run with brackets (x0..x1 at y), a security camera (its red light), a warning stripe
 function pipes(x0, x1, y, layer = -1) {
   const out = [], P = (x, yy, sx, sy, ch, z) => out.push(o(211, x, yy, { 21: ch, 24: layer, 25: z, 128: sx, 129: sy }));
@@ -312,7 +317,30 @@ function prisonerFig(x, y, GR, o2 = {}) {
     p(U2, 211, 0, -5, 1, guard ? body : CH.bar, 21, { 128: 1.5, 129: 0.35 }), p(U2, 211, 0, -9, 1, guard ? CH.badge : CH.rim, 22, { 128: 1.2, 129: 0.08 }), ...beacon(U2, 0, 20)];
   const S2 = [GR.guide, GR.ship], ship = [p(S2, 211, 3, -1, 1, CH.side, 17, { 128: 1.3, 129: 0.4 }), ...mini(S2), p([...S2, GR.shipC], 211, -2, -5, 1, body, 21, { 128: 1.3, 129: 0.35 }),
     p(S2, 693, 21, -5, 0.35, body, 21), p(S2, 211, -2, -9, 1, CH.stripe, 22, { 128: 1.3, 129: 0.08 }), p(S2, 211, -20, -4, 0.3, guard ? CH.sirB : CH.rim, 20), ...beacon(S2, -6, 2)];
-  return { objs: cube.concat(ufo, ship), hide: [T.alpha(2, GR.ufo, 0, 0), T.alpha(2, GR.ship, 0, 0)] };
+  const all = cube.concat(ufo, ship), hide = [T.alpha(2, GR.ufo, 0, 0), T.alpha(2, GR.ship, 0, 0)];
+  // round 7 (Evgeni 2026-12-15: "I want a roommate to become also reverse when he enters the reverse mode"): with GR.up / GR.down
+  // every part is in GR.up and a mirror copy (about the figure's centre line) in GR.down, hidden; flipMoves / follow swap them where
+  // the route's gravity flips. The copies share the look groups (cube spins, ship tilts) but not the rotation centres.
+  if (GR.up && GR.down) {
+    const cen = new Set([GR.cubeC, GR.shipC].map(String)), mirror = [];
+    for (const q of all) {
+      const m = JSON.parse(JSON.stringify(q)); m.y = +(2 * y - q.y).toFixed(2); m.rot = -(q.rot || 0); if (q.id === 693) m.flipY = !q.flipY;
+      m.props[57] = q.props[57].split(".").filter(g => !cen.has(g)).concat([String(GR.down)]).join(".");
+      inG(q, GR.up); mirror.push(m);
+    }
+    all.push(...mirror); hide.push(T.alpha(2, GR.down, 0, 0));
+  }
+  return { objs: all, hide };
+}
+// flipMoves(path, i0, i1, xOf, wrap, GR) -- where path's gravity flips between ticks i0..i1, the figure's up look swaps for its
+//   mirrored down look (prisonerFig with GR.up / GR.down) at trigger x xOf(i); a flip back swaps back. Instant, like GD's own icon.
+function flipMoves(path, i0, i1, xOf, wrap, GR, g0) {
+  const out = []; if (!GR.up || !GR.down) return out;
+  let g = g0 != null ? g0 : (path[Math.max(0, i0)] || {}).grav > 0 ? 1 : -1;
+  const sw = (i, ud) => { for (const q of [T.alpha(xOf(i), GR.up, ud ? 0 : 1, 0), T.alpha(xOf(i), GR.down, ud ? 1 : 0, 0)]) { const w = wrap(q); if (w) out.push(w); } };
+  sw(Math.max(0, i0), g < 0);       // its state at the window's start (windows of rolled parts start in their own state)
+  for (let i = i0 + 1; i < i1; i++) { const g2 = path[i].grav > 0 ? 1 : -1; if (g2 !== g) { sw(i, g2 < 0); g = g2; } }
+  return out;
 }
 // his spins and tilts on a route (player time t0..t1, the figure LEAD s ahead): the cube spins through each air time (to the
 // next quarter turn, ~420 deg/s as GD's), upside down too; the ship's hull tilts with the climb. rt = grounded.js route(path).
@@ -333,6 +361,7 @@ function poseMoves(rt, path, t0, t1, wrap, GR, LEAD, TPS = 240) {
     if (want !== ang) { const q = wrap(T.rotate(rt.xAt(i / TPS - LEAD), GR.ship, want - ang, 0.05, GR.shipC)); if (q) out.push(q); ang = want; }
   }
   if (ang) { const q = wrap(T.rotate(rt.xAt(i1 / TPS - LEAD), GR.ship, -ang, 0.05, GR.shipC)); if (q) out.push(q); }
+  out.push(...flipMoves(path, i0, i1, i => rt.xAt(i / TPS - LEAD), wrap, GR));
   return out;
 }
 // ---- v4 ship corridor pieces (PRISON.md "v4"; his red line with circles on it, sketch x 2440-2747):
@@ -490,6 +519,7 @@ function follow(GG, D, t0, t1, o2 = {}) {
       if (want !== ang) { push(wrap(T.rotate(xAt(inv(i / TPS)), GG.ship, want - ang, 0.05, GG.shipC))); ang = want; }
     }
     if (ang) push(wrap(T.rotate(xAt(inv(i1 / TPS)), GG.ship, -ang, 0.05, GG.shipC)));
+    out.push(...flipMoves(path, i0, i1, i => xAt(inv(i / TPS)), wrap, GG));
   }
   return { objs: out, pos: { x: X0, y: Y0 }, mode0 };
 }
@@ -513,7 +543,7 @@ function gateSlab(x, y0, y1, g, o2 = {}) {
       out.push(inG(o(914, x, cy + 4, { 31: txt(String(o2.digit)), 32: o2.ds || 0.75, 21: CH.badge, 24: L, 25: 9 }), g));
       for (let k = 0; k < 3; k++) P(-6 + 6 * k, y0 + 9, 0.12, 0.12, k === 1 ? CH.live : CH.screen, 5);
       for (const yy of [y0 + 3, y1 - 3]) P(0, yy, (W + 8) / 30, 0.12, CH.top, 6);
-      return out;
+      pivot(out, x, y0, y1, g, o2); return out;
     }
     P(0, cy + h * 0.15, 0.8, 0.8, CH.iron, 4, 1764); P(0, cy + h * 0.15, 0.6, 0.6, CH.top, 5, 1764); P(0, cy + h * 0.15, 0.4, 0.4, CH.iron, 6, 1764);
     for (const r of [0, 60, 120]) P(0, cy + h * 0.15, 0.75, 0.06, CH.top, 7, 211, r);
@@ -575,12 +605,85 @@ function graffiti(x, y, kind, o2 = {}) {
   const L = o2.layer == null ? -2 : o2.layer, ch = o2.ch || CH.paintW, out = [], P = (dx, dy, sx, sy, c, rot, id = 211) => out.push(o(id, x + dx, y + dy, { 21: c, 24: L, 25: -4, 128: sx, 129: sy }, { rot: rot || 0 }));
   if (kind === "tally") { const n = o2.n || 7; for (let i = 0; i < n; i++) { const grp = Math.floor(i / 5), j = i % 5;
       if (j < 4) P(grp * 34 + j * 6, 0, 0.06, 0.75, ch, (i * 7) % 9 - 4); else P(grp * 34 + 9, 0, 1.1, 0.06, ch, -25); } }
-  else if (kind === "word") out.push(o(914, x, y, { 31: txt(o2.t || "RUN"), 32: o2.s || 0.5, 21: ch, 24: L, 25: -4 }, { rot: o2.rot || 0 }));
+  else if (kind === "word") out.push(...stencil(x, y, o2.t || "RUN", Object.assign({}, o2, { ch, layer: L, shadow: CH.side })));   // 12-15 evening: stencilled, not scratched
   else if (kind === "arrow") { P(0, 0, 1.4, 0.12, ch, o2.rot || 0); P(18, 6, 0.6, 0.12, ch, (o2.rot || 0) + 40); P(18, -6, 0.6, 0.12, ch, (o2.rot || 0) - 40); }
   else if (kind === "smiley") { P(0, 0, 0.9, 0.9, ch, 0, 1764); P(0, 0, 0.75, 0.75, CH.brick, 0, 1764); P(-5, 4, 0.12, 0.12, ch, 0, 1764); P(5, 4, 0.12, 0.12, ch, 0, 1764); P(0, -6, 0.5, 0.06, ch, 0); }
   else if (kind === "x") { P(0, 0, 1.1, 0.1, ch, 45); P(0, 0, 1.1, 0.1, ch, -45); }
   return out;
 }
+// round 7 (Evgeni 2026-12-15 on the wall words: "it's too big, and this font is also really meh"): words scratched / painted by
+// hand -- a stroke font on a 4 x 6 grid, every stroke a thin bar, each letter a little off its line and tilted (hash of its
+// place), wrapped to o.wrap characters a line. scratch(x, y, text, o) is centred on (x, y); scratchSize(text, o) -> {w, h}.
+const STROKES = { A: "0,0 2,6 4,0;1,3 3,3", B: "0,0 0,6 3,6 4,5 3,3 0,3;3,3 4,2 4,1 3,0 0,0", C: "4,6 0,6 0,0 4,0", D: "0,0 0,6 2,6 4,4 4,2 2,0 0,0",
+  E: "4,6 0,6 0,0 4,0;0,3 3,3", F: "4,6 0,6 0,0;0,3 3,3", G: "4,6 0,6 0,0 4,0 4,3 2,3", H: "0,0 0,6;4,0 4,6;0,3 4,3", I: "2,0 2,6;1,6 3,6;1,0 3,0",
+  J: "4,6 4,0 0,0 0,2", K: "0,0 0,6;4,6 0,3 4,0", L: "0,6 0,0 4,0", M: "0,0 0,6 2,3 4,6 4,0", N: "0,0 0,6 4,0 4,6", O: "0,0 0,6 4,6 4,0 0,0",
+  P: "0,0 0,6 4,6 4,3 0,3", Q: "0,0 0,6 4,6 4,0 0,0;2,2 4,-1", R: "0,0 0,6 4,6 4,3 0,3 4,0", S: "4,6 0,6 0,3 4,3 4,0 0,0", T: "0,6 4,6;2,6 2,0",
+  U: "0,6 0,0 4,0 4,6", V: "0,6 2,0 4,6", W: "0,6 1,0 2,4 3,0 4,6", X: "0,0 4,6;0,6 4,0", Y: "0,6 2,3 4,6;2,3 2,0", Z: "0,6 4,6 0,0 4,0",
+  0: "0,0 0,6 4,6 4,0 0,0;0,0 4,6", 1: "1,5 2,6 2,0;1,0 3,0", 2: "0,6 4,6 4,3 0,3 0,0 4,0", 3: "0,6 4,6 4,0 0,0;1,3 4,3", 4: "0,6 0,3 4,3;3,6 3,0",
+  5: "4,6 0,6 0,3 4,3 4,0 0,0", 6: "4,6 0,6 0,0 4,0 4,3 0,3", 7: "0,6 4,6 1,0", 8: "0,0 0,6 4,6 4,0 0,0;0,3 4,3", 9: "4,3 0,3 0,6 4,6 4,0 0,0",
+  "+": "2,1 2,5;0,3 4,3", "!": "2,6 2,2;2,0.7 2,0", ",": "2,0 1,-1.2", "'": "2,6 2,4.5", ".": "2,0 2,0.6", "-": "1,3 3,3", "?": "0,5 1,6 3,6 4,5 4,4 2,3 2,2;2,0.7 2,0" };
+const scratchLines = (text, wrap) => { const out = []; let line = ""; for (const w of String(text).toUpperCase().split(/\s+/)) {
+  if (line && (line + " " + w).length > wrap) { out.push(line); line = w; } else line = line ? line + " " + w : w; } if (line) out.push(line); return out; };
+function scratchSize(text, o2 = {}) { const h = o2.h || 13, lines = scratchLines(text, o2.wrap || 14);
+  return { w: Math.max(...lines.map(l => l.length)) * h, h: (lines.length * 1.6 - 0.6) * h, lines }; }
+function scratch(x, y, text, o2 = {}) {
+  const h = o2.h || 13, g = h / 6, th = o2.th || Math.max(1.6, h / 7), L = o2.layer == null ? -2 : o2.layer, ch = o2.ch || CH.paintW;
+  const { w, h: hh, lines } = scratchSize(text, o2), out = [], rot0 = (o2.rot || 0) * Math.PI / 180;
+  const hash = n => { let v = Math.imul((n + (o2.seed || 0) + Math.round(x) * 7 + Math.round(y) * 13) ^ 0x5bd1e995, 0x27d4eb2d); v ^= v >>> 15; return ((v >>> 0) % 1000) / 1000 - 0.5; };
+  const put = (ax, ay) => { const c = Math.cos(rot0), s = Math.sin(rot0); return [x + ax * c - ay * s, y + ax * s + ay * c]; };
+  let n = 0;
+  lines.forEach((line, li) => { const lx0 = -line.length * h / 2 + g, ly0 = hh / 2 - li * 1.6 * h - h;
+    [...line].forEach((cc, ci) => { const def = STROKES[cc]; n++; if (!def) return;
+      const ox = lx0 + ci * h + hash(n) * g * 0.6, oy = ly0 + hash(n + 50) * g * 0.8, tilt = hash(n + 90) * 0.18;
+      for (const poly of def.split(";")) { const pts = poly.split(" ").map(pq => pq.split(",").map(Number)).map(([a, b]) => [a + hash(n * 7 + a * 3 + b) * 0.35, b + hash(n * 11 + a + b * 5) * 0.35]);
+        for (let k = 1; k < pts.length; k++) { const [a1, b1] = pts[k - 1], [a2, b2] = pts[k];
+          const p1 = [ox + (a1 + (b1 - 3) * tilt) * g, oy + b1 * g], p2 = [ox + (a2 + (b2 - 3) * tilt) * g, oy + b2 * g];
+          const [x1, y1] = put(...p1), [x2, y2] = put(...p2), len = Math.hypot(x2 - x1, y2 - y1) + th * 0.8, ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+          out.push(o(211, (x1 + x2) / 2, (y1 + y2) / 2, { 21: ch, 24: L, 25: -4, 128: +(len / 30).toFixed(3), 129: +(th / 30).toFixed(3) }, { rot: +(-ang).toFixed(1) })); } } }); });
+  return out;
+}
+// stencil(x, y, text, o) -- the prison's one lettering (Evgeni 2026-12-15 evening: "the font of the code and the whole text there
+// is the worst ... I can't read basically ... letters are cluttered ... we need to do things according to the theme"): block
+// capitals as painted through a prison stencil -- the same 4 x 6 stroke shapes as scratch(), but upright, no jitter, BOLD strokes
+// (h / 5), the stencil's bridges cut into the long strokes, and wide spacing (a letter 0.67 h wide on a 1.05 h advance, lines
+// 1.75 h apart) so no two letters touch at any zoom. o.h cap height (16), o.wrap characters a line, o.ch / o.layer / o.z,
+// o.shadow: a channel for a soft drop shade under it (painted on a wall), o.groups: groups for every piece. Centred on (x, y).
+// stencilSize(text, o) -> { w, h, lines }. Digits stay GD text where the level shows a code (his "the numbers are okay").
+const stencilLines = (text, wrap) => String(text).split("\n").flatMap(t => scratchLines(t, wrap));
+function stencilSize(text, o2 = {}) { const h = o2.h || 16, lines = stencilLines(text, o2.wrap || 16), adv = 1.05 * h;
+  return { w: Math.max(...lines.map(l => l.length)) * adv - 0.38 * h, h: (lines.length - 1) * 1.75 * h + h, lines }; }
+function stencil(x, y, text, o2 = {}) {
+  const h = o2.h || 16, g = h / 6, th = o2.th || Math.max(2.2, h / 5), L = o2.layer == null ? -2 : o2.layer, ch = o2.ch || CH.paintW, z = o2.z == null ? -4 : o2.z;
+  const { w, h: hh, lines } = stencilSize(text, o2), adv = 1.05 * h, out = [];
+  const bar = (x1, y1, x2, y2, c, zz) => { const len = Math.hypot(x2 - x1, y2 - y1) + th * 0.9, ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+    const q = o(211, (x1 + x2) / 2, (y1 + y2) / 2, { 21: c, 24: L, 25: zz, 128: +(len / 30).toFixed(3), 129: +(th / 30).toFixed(3) }, { rot: +(-ang).toFixed(1) });
+    for (const gg of o2.groups || []) inG(q, gg); out.push(q); };
+  lines.forEach((line, li) => { const lx0 = x - (line.length * adv - 0.38 * h) / 2, ly0 = y + hh / 2 - li * 1.75 * h - h;
+    [...line].forEach((cc, ci) => { const def = STROKES[cc]; if (!def) return; const ox = lx0 + ci * adv;
+      for (const poly of def.split(";")) { const pts = poly.split(" ").map(pq => pq.split(",").map(Number));
+        for (let k = 1; k < pts.length; k++) { const [a1, b1] = pts[k - 1], [a2, b2] = pts[k];
+          const P1 = [ox + a1 * g, ly0 + b1 * g], P2 = [ox + a2 * g, ly0 + b2 * g], seg = Math.hypot(P2[0] - P1[0], P2[1] - P1[1]);
+          // the stencil bridge: a long stroke (5+ grid units) is painted as two bars with a small gap in its middle
+          const parts = seg > 4.8 * g ? [[0, 0.5 - 0.55 * th / seg], [0.5 + 0.55 * th / seg, 1]] : [[0, 1]];
+          for (const [t1, t2] of parts) { const A = [P1[0] + (P2[0] - P1[0]) * t1, P1[1] + (P2[1] - P1[1]) * t1], B = [P1[0] + (P2[0] - P1[0]) * t2, P1[1] + (P2[1] - P1[1]) * t2];
+            const sh = th * 0.45; if (o2.shadow) bar(A[0] + sh, A[1] - sh, B[0] + sh, B[1] - sh, o2.shadow, z - 1);
+            bar(A[0], A[1], B[0], B[1], ch, z); } } } }); });
+  return out;
+}
+// speech(x, y, lines, g, o2) -- a speech bubble (shadow, cloud, a tail toward the speaker, his words in lines), all in group g
+// (and o2.ride: the speaker's group, so it rides with him); o2.sc text scale, o2.tail: [dx, dy] of the tail from the centre.
+// Shown with speechShow(): eases in and out (never pops)
+function speech(x, y, lines, g, o2 = {}) {
+  // 12-15 evening: his words in the stencil lettering (GD's text font read cluttered at this size), the bubble sized round them
+  const th = o2.h || 15, sz = stencilSize(lines.join("\n"), { h: th, wrap: o2.wrap || 18 }), w = sz.w + 44, h = sz.h + 34;
+  const G = q => { inG(q, g); if (o2.ride) inG(q, o2.ride); return q; }, L = o2.layer || 9, out = [];
+  out.push(G(o(211, x + 4, y - 4, { 21: CH.side, 24: L, 25: 27, 128: w / 30, 129: h / 30 })), G(o(211, x, y, { 21: CH.cloud, 24: L, 25: 28, 128: w / 30, 129: h / 30 })));
+  const [tx, ty] = o2.tail || [-w / 2 + 18, -h / 2 - 8];
+  out.push(G(Object.assign(o(693, x + tx, y + ty, { 21: CH.cloud, 24: L, 25: 28, 32: 0.5 }), {})));
+  out.push(...stencil(x, y, lines.join("\n"), { h: th, wrap: o2.wrap || 18, ch: CH.stripe, layer: L, z: 29, groups: [g, ...(o2.ride ? [o2.ride] : [])] }));
+  return out;
+}
+const speechShow = (g, xIn, xOut, xHide = 2) => [T.alpha(xHide, g, 0, 0), T.alpha(xIn, g, 1, 0.25), T.alpha(xOut, g, 0, 0.4)];
 // sirens (his: "some \"siren\" looks somehow after we escape and in our route a bit"):
 //   beacon(x, y, gR, gB, o)  a rotating-light beacon: red and blue domes, each with a big soft glow in its group
 //   flash(gR, gB, x0, x1, o) the two groups blink in turn from player x x0 to x1 (o.per s a beat, 0.25)
@@ -629,7 +732,7 @@ function controlRoom(x0, x1, y0, y1, o2 = {}) {
   for (let x = x0 + 60; x < x1 - 30; x += 22) P(x, y0 + 30, 0.1, 0.1, [CH.live, CH.screen, CH.badge][(x / 22 | 0) % 3], -3, 1764);
   P(x1 - 20, y1 - 16, 0.4, 0.4, CH.live, -2, 1764, o2.gAlarm); P(x1 - 20, y1 - 16, 5, 5, CH.sirRs, -9, 1764, o2.gAlarm);
   out.push(...doorSlab(x0 + 18, y0, y0 + Math.min(90, h - 10), o2.gDoor, { layer: L, w: 26 }));
-  P(cx, y1 + 14, (w + 30) / 30, 0.25, CH.top, -5); out.push(o(914, cx, y1 + 30, { 31: txt("CONTROL ROOM"), 32: 0.35, 21: CH.badge, 24: L, 25: -4 }));
+  P(cx, y1 + 14, (w + 30) / 30, 0.25, CH.top, -5); out.push(...stencil(cx, y1 + 30, "CONTROL ROOM", { h: 11, ch: CH.badge, layer: L, z: -4 }));
   for (let x = x0 + 40; x < x1; x += 40) P(x, (y0 + y1) / 2 + 10, 0.06, (h - 20) / 30, CH.iron, 1);     // the window's mullions, over everything
   P(cx, (y0 + y1) / 2 + 10, w / 30, (h - 20) / 30, CH.glass, 0); out[out.length - 1].props[35] = "0.25";
   return out;
@@ -717,7 +820,7 @@ function wake(x, g, o2 = {}) {
   return [T.alpha(2, g + 2, 0, 0), T.move(x - 1.2 * U, g + 1, 0, 14, 1.2, 0), T.alpha(xp, g + 1, 0, 0.15), T.alpha(xp, g + 2, 1, 0.08),
     T.move(xp, g + 2, 0, 12, 0.25, 2), T.toggle(x, g, false), T.toggle(x, g + 2, false)];
 }
-const KIT = { liveGate, sleeper, wake, CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
+const KIT = { speech, speechShow, ctrig, flipMoves, scratch, scratchSize, stencil, stencilSize, liveGate, sleeper, wake, CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
 if (typeof module !== "undefined" && module.exports === OUT) module.exports = KIT; else OUT.PRISONKIT = KIT;
 if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
   console.log("prison kit:", Object.keys(module.exports).join(", "));

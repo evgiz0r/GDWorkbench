@@ -1116,3 +1116,11 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **Every generated piece gives its transitions 0.5 s of grace on the first try** (g177, 2026-12-15: Hellgate v13's join check
   rerolled ball / spider / wave sections for hours, no seed passed): let go, held or a tap at the way in and at each size portal
   lives 0.5 s (0.75 s held into a ball / spider / robot). Check: `node tools/gengrace.js [type ...]`, tests/gengrace.js.
+- [ ] **A teleport target group holds exactly one object** (Evgeni 2026-12-15 on prison v4 in GD: "starts at 6% and dies"): a 2902 /
+  3022 sends the player to its group's object; our sim takes the first in file order, GD another, so a shared group lands the
+  player somewhere else in the game (prison v4: start target 2096 = the cell gate's 52 bars). Check: `node tools/tpcheck.js`
+  (no args: every level), tests/tpcheck.js.
+- [ ] **Clouds and other big deco keep the colour of their place** (Evgeni 2026-12-15 on Rainbow planets: "the entering cloud is
+  white ... the transition clouds ... also white ... we want the clouds to be of the color of the specific planet"): a pastel
+  mixed 60%+ with white reads as white on a dark sky. Check: tools/planetlab.js fails on a cloud channel under 0.3 saturation
+  (PALE CLOUDS). Not caught by a tool yet for other levels: big pale deco that reads white.

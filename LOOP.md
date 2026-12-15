@@ -436,3 +436,7 @@ knowledge/labs/gdlm_rainbow_planets_20261215.json.
   starts; the last planet dashes too, through rainbow ribbons (channels 730-737) to the end (FIN, 900 units; 3600 at
   FIN + 420); the entrance is a HANDS-FREE glide on the line through the cloud tunnel (his "no inputs until we reach the
   planet"): no orb, no spikes. 6 planet dashes + the final one = 7 holds.
+- v4.1 (his 12-15 GD look: "we still have white clouds"): every cloud in its planet's colour (light = hue + 28% white; caps tinted; entrance clouds red).
+- SONG (12-15 his card pick, replacing "the sun will shine"): "Wishful" by AeronMusic, NG 664389, 118 BPM, 2:33. Plan (sketch
+  board doc rainbowroad_song v3): glide 0-2.1, red 2.1-27.7, orange -44.9, yellow -61.2, green -74.4, blue -108.8 (calm break
+  97.7 then the dash into the drop), indigo -125.6, violet -150, final rainbow dash 150-152.8. Labs carry k45 664389.

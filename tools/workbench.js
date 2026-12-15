@@ -1,4 +1,4 @@
-// node tools/workbench.js build [--out <dir>] | put <level.gdlvl> --session <s> [--note ..] [--route r.json] | migrate | song <id> <file.mp3> | ls
+// node tools/workbench.js build [--out <dir>] | put <level.gdlvl> --session <s> [--note ..] [--route r.json] | migrate | song <id> <file.mp3> | songs | ls
 // The workbench viewer (WORKBENCH.md; Evgeni 2026-12-14: "should be easy to zoom move see mark. should be easily updated from
 // anywhere i look and any thread working"): ONE private page with no level baked in. It lists the project's files and opens a
 // level only when he picks it, so a new build shows up with no republish:
@@ -11,7 +11,11 @@
 // put      -> a level straight into the folder (tools/wip.js put does this by itself; this is for a level outside wip)
 // migrate  -> the rows the retired phone viewer read (/mnt/project-files/viewer_live/*.json.gz) as workbench versions
 // song     -> a song file into workbench/songs/<id>.<ext>
+// songs    -> every level's song: here or MISSING (and workbench/songs/wanted.json, what a put asked for)
 // ls       -> what the page will list
+// Every put carries its song (Evgeni 2026-12-15: "I need the songs of the levels we are creating in the viewer"): putRow copies
+// the song in from local/songs or GD's own folder when this machine has it, else lists it in songs/wanted.json and says how
+// to get it (WORKBENCH.md "Songs": the cloud can't reach Newgrounds; a thread linked to his PC / laptop stages it).
 "use strict";
 const fs = require("fs"), path = require("path"), zlib = require("zlib");
 const ROOT = path.join(__dirname, "..");
@@ -26,7 +30,29 @@ function putRow(row, base, session) {
   const d = path.join(dir, "levels", clean(base)); fs.mkdirSync(d, { recursive: true });
   const f = path.join(d, `${stampOf(row.made || row.updated)}__${clean(session)}.json.gz`);
   fs.writeFileSync(f + ".tmp", zlib.gzipSync(typeof row === "string" ? row : JSON.stringify(row))); fs.renameSync(f + ".tmp", f);
+  try { const id = row && row.song && row.song.id; if (id) { const r = ensureSong(id, clean(base)); if (r.missing) console.log(r.missing); } } catch (e) {}
   return f;
+}
+// the song file in the workbench, or where it can come from on this machine
+const songIn = (d, id) => ["mp3", "ogg"].map(x => path.join(d, `${id}.${x}`)).find(f => fs.existsSync(f)) || null;
+function songSources() { const out = [path.join(ROOT, "local", "songs")]; try { out.push(require("./gdpaths.js").SAVE); } catch (e) {} return out.filter(Boolean); }
+function ensureSong(id, base) {
+  const dir = DIR(); if (!dir || !id) return {}; const sd = path.join(dir, "songs");
+  if (songIn(sd, id)) return { have: true };
+  for (const src of songSources()) { const f = songIn(src, id); if (f) { fs.mkdirSync(sd, { recursive: true }); fs.copyFileSync(f, path.join(sd, path.basename(f))); return { copied: f }; } }
+  const wf = path.join(sd, "wanted.json"); let w = {}; try { w = JSON.parse(fs.readFileSync(wf, "utf8")); } catch (e) {}
+  const e = w[id] || (w[id] = { levels: [], asked: new Date().toISOString() }); if (base && !e.levels.includes(base)) e.levels.push(base);
+  fs.mkdirSync(sd, { recursive: true }); fs.writeFileSync(wf, JSON.stringify(w, null, 1));
+  return { missing: `workbench: song ${id} is not in the viewer yet (listed in songs/wanted.json): get it on the PC / laptop (WORKBENCH.md "Songs")` };
+}
+// every level's newest version and its song
+function songTable() {
+  const dir = DIR(), out = []; if (!dir) return out; const sd = path.join(dir, "songs");
+  for (const b of fs.readdirSync(path.join(dir, "levels"))) {
+    const vs = fs.readdirSync(path.join(dir, "levels", b)).filter(f => f.endsWith(".json.gz")).sort(); if (!vs.length) continue;
+    let s = {}; try { s = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, "levels", b, vs[vs.length - 1])))).song || {}; } catch (e) {}
+    out.push({ level: b, id: s.id || null, offset: s.offset || 0, have: s.id ? !!songIn(sd, s.id) : null }); }
+  return out;
 }
 function build(out) {
   let html = fs.readFileSync(path.join(ROOT, "tools", "workbench_page.html"), "utf8");
@@ -56,8 +82,11 @@ if (require.main === module) {
     const dir = DIR(); if (!dir) throw new Error("no workbench folder");
     fs.mkdirSync(path.join(dir, "songs"), { recursive: true }); const to = path.join(dir, "songs", a[1] + path.extname(a[2]));
     fs.copyFileSync(a[2], to); console.log(to);
+  } else if (a[0] === "songs") {
+    for (const r of songTable()) console.log(r.level.padEnd(34), r.id ? `${r.id}`.padEnd(9) + (r.have ? "here" : "MISSING") : "no song set");
+    const wf = path.join(DIR(), "songs", "wanted.json"); if (fs.existsSync(wf)) console.log("wanted.json:", fs.readFileSync(wf, "utf8"));
   } else if (a[0] === "ls") {
     const dir = DIR(); for (const b of fs.readdirSync(path.join(dir, "levels"))) console.log(b, fs.readdirSync(path.join(dir, "levels", b)).join("  "));
   } else console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(0, 16).join("\n"));
 }
-module.exports = { putRow, build, stampOf, DIR };
+module.exports = { putRow, build, stampOf, DIR, ensureSong, songTable };

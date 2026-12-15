@@ -6,6 +6,40 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-15: v4 round 7 (his notes 18:11-18:16 UTC, after round 6 went on his laptop)
+
+His notes and what was built (tools/prisonv4.js, tools/prisonkit.js):
+- His GD run of round 6: "starts at 6% and dies": the start teleport's target group 2096 was also the cell gate's group
+  (GR.gate), GD took a gate bar as the target. The target has its own group (GR.spawn 2099; GR.tp 2097 from the evening fix clashed with GR.up); tools/tpcheck.js checks every
+  level (rules.js "teleport target", and prisonv4's own checks).
+- The roommate turns upside down in reverse parts (kit `prisonerFig` with GR.up / GR.down: a mirrored copy of every part,
+  `flipMoves` swaps them by alpha at each gravity change of the route he rides; the chasers too).
+- His fall: a taller bubble, "RUN FORWARD, I'M COMING!" / "THE CODE IS" over the big digits, 3 s, then closes.
+- Wall writing: checked free of blocks over its whole size + a cell, smaller, a scratched stroke font (kit `scratch`,
+  `scratchSize`: thin bars on a 4x6 grid, per-letter jitter) instead of GD's text font.
+- Gates no longer fade: maze doors and code doors SQUEEZE to a slit about their hinge end (scale trigger 2067, kit `T.scale`,
+  `pivot` = a hidden centre object at the slab's end); the hitbox goes as before.
+- UFO -> ship: one ship portal and a block wall from floor and roof leaving only its mouth (a stack of 3 portals set the ship
+  band by whichever was hit and broke the ship plan); `--check` "UFO -> ship": 9 ways (nothing, hold, 5 tap rates, hug floor,
+  hug roof) all die or turn ship.
+- Ending: the cops are scenery (no hitbox, they come after we're in the car). The hand-made skyline is replaced by the
+  background art kit's night "city" (tools/bgart.js, unlocked: bgart `mods: false` now spans the sky over the stretch itself),
+  the sky colour follows it, and a ground block runs under the street to below the view (the black area at the bottom right).
+- Two inmates speak as we pass ("DON'T GO!", "BE CAREFUL OF THE GUARDS!"), and the roommate at the UFO ("I KNOW WHAT GATES ARE
+  OPEN. COME QUICKLY!") and the ship ("I KNOW THESE TUNNELS LIKE THE BACK OF MY HAND!"): kit `speech` / `speechShow` (bubbles
+  that ease in and out, riding with the speaker).
+- Randomness: the sim checks every rolled path each random build (--nv 10); the viewer now also has a second fixed copy
+  (`_f1`, another door path) so he can see a different roll. The random copy itself has not been played in GD yet.
+Open: no song set (his pick); cops as hazards only if he wants; the random copy in GD.
+
+## FIX 2026-12-15 evening: "starts at 6% and dies" (his GD run)
+
+The start teleport (2902 at x 20) targeted group GR.cover + 1 = 2096, which is also GR.gate (the cell gate's 52 bars at x
+1413-1515). The sim lands on the first object of the group (the 2064 at x 105, in the cell); GD picked a gate bar, so the
+player appeared ~6% in, inside the bars, and died. Fixed: its own group (GR.tp 2097, since round 7 GR.spawn 2099) (tools/prisonv4.js), both built copies
+patched in place (only those two objects changed; sim replays as before: f0 clears to the end). New check tools/tpcheck.js
+(swept every level: only this one). Needs his GD run to confirm.
+
 ## STATE 2026-12-15: v4 round 6 (his 12 notes, 16:46 UTC)
 
 His notes: flying another way than the roommate's must kill; sleepers never vanish or pop in (they stay, or get up and join

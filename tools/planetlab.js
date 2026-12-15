@@ -225,7 +225,7 @@ function build() {
             deco.push(K.obj(1764, p.px, p.py, { ch: ch(9), z: 2, s: +(s1 * 30 / 8 / 2.2).toFixed(3), groups: [GM, GR, dg] }));
             if (c % 2 === 0) { const q = roll(cx, cy + 34 + R2() * 10, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(10), z: 1, s: +(2.6 * p.k * 30 / 8 / 2.2 * (R2() < 0.3 ? 1.3 : 1)).toFixed(3), groups: [GM, GR, dg] })); }
             // detail: a lit cap on the outer side, a darker belly hanging under the ceiling, the odd sparkle
-            if (c % 3 === 1) { const q = roll(cx + R2() * 6, cy + 44 + R2() * 8, P); deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 2, zo: 5, s: +((1.2 + R2() * 0.8) * p.k).toFixed(3), groups: [GM, GR, dg] })); }
+            if (c % 3 === 1) { const q = roll(cx + R2() * 6, cy + 44 + R2() * 8, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(18), z: 2, zo: 5, s: +((1.2 + R2() * 0.8) * p.k).toFixed(3), groups: [GM, GR, dg] })); }
             if (c % 2 === 1 && !edge) { const q = roll(cx, cy + 6 + R2() * 4, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(10), z: 2, zo: -2, s: +((1.4 + R2() * 0.6) * p.k).toFixed(3), groups: [GM, GR, dg] })); }
             if (R2() < 0.15) { const q = roll(cx, cy + 22 + R2() * 16, P); deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 3, s: 0.45, groups: [GM, GR, dg] })); } }
         } else if (k === "h") {
@@ -316,9 +316,9 @@ function build() {
     if (STARS) for (let k = 0; k < 70; k++) { const t = R() * 2 * Math.PI, r = RR + 140 + R() * 520;
       deco.push(K.obj(1764, P.O + r * Math.cos(t), CY + r * Math.sin(t), { ch: 809, z: -3, s: +(0.4 + R() * 0.8).toFixed(2), groups: [GM] })); }
     // its centre C (in its MOVE group: the rotate's centre)
-    mach.push(K.obj(211, P.O, CY, { groups: [GM, GA, G.MACH] }));
+    mach.push(K.obj(211, P.O, CY, { ch: 990, groups: [GM, GA, G.MACH] }));   // machinery: a defined channel (channels.js: no white if ever seen)
     // a hidden marker turned with the planet, watched by the probe (its rot = the planet's turn, against the camera's angle)
-    mach.push(K.obj(211, P.O, CY + RR / 2, { groups: [GM, GR, G.WATCH + pi, G.MACH] }));
+    mach.push(K.obj(211, P.O, CY + RR / 2, { ch: 990, groups: [GM, GR, G.WATCH + pi, G.MACH] }));
     // the turns: the planet's lock and rotation from O to its end (the last one past the level's end)
     const last = P === LAST, T = last ? (XEND + 400 - P.O) / V : (P.end - P.O) / V;
     // GD fires these when the player's CENTRE reaches them (12-15 hop v3 probe). A camera rotate moves on that tick, a rotate makes
@@ -341,8 +341,8 @@ function build() {
   const STEP = 0.25, DX = V * STEP;
   let n = 0;
   const aim = (ax, tx, to, secs, ease) => { n++; const g = 2000 + n;
-    mach.push(K.obj(211, to, CY, { groups: [g, G.MACH] }), K.trig(1914, tx, { 71: String(g), 10: secs.toFixed(4), 30: String(ease || 0) })); };
-  mach.push(K.obj(211, X0, CY, { groups: [G.AIM + 1000, G.MACH] }));   // the first aim: C at the start
+    mach.push(K.obj(211, to, CY, { ch: 990, groups: [g, G.MACH] }), K.trig(1914, tx, { 71: String(g), 10: secs.toFixed(4), 30: String(ease || 0) })); };
+  mach.push(K.obj(211, X0, CY, { ch: 990, groups: [G.AIM + 1000, G.MACH] }));   // the first aim: C at the start
   mach.push(K.trig(1914, 10, { 71: String(G.AIM + 1000), 10: "0" }));
   PLANETS.forEach((P, pi) => {
     const stop = P === LAST ? XEND + 600 : P.end;
@@ -428,22 +428,28 @@ if (RAINBOW) {
   PLANETS.forEach((P, i) => { const c = HUES[i % HUES.length], b = P.ch;
     Object.assign(RB, { [b + 1]: { rgb: shade(c, 0.45) }, [b + 2]: { rgb: mix(c, W, 0.7), blend: true }, [b + 3]: { rgb: shade(c, 0.16) },
       [b + 4]: { rgb: shade(c, 0.24) }, [b + 5]: { rgb: shade(c, 0.75) }, [b + 6]: { rgb: c }, [b + 7]: { rgb: [255, 220, 60], blend: true },
-      [b + 8]: { rgb: [255, 250, 200] }, [b + 9]: { rgb: mix(c, W, 0.62) }, [b + 10]: { rgb: shade(mix(c, W, 0.4), 0.8) } });
+      [b + 8]: { rgb: [255, 250, 200] }, [b + 9]: { rgb: mix(c, W, 0.28) }, [b + 10]: { rgb: shade(mix(c, W, 0.15), 0.7) } });
     HUES.forEach((h, k) => { RB[b + 11 + k] = { rgb: k === i % 7 ? mix(h, W, 0.12) : mix(h, SKY, 0.5) }; });
     RB[b + 18] = { rgb: mix(c, W, 0.7), blend: true }; RB[b + 19] = { rgb: mix(c, W, 0.3) }; });
   RB[CHL] = { rgb: [246, 248, 255] }; RB[CHBG] = { rgb: SKY };
   PLANETS.forEach((P, i) => { const h = HUES[i % 7];
-    RB[CHC + i] = { rgb: mix(mix(h, W, 0.66), SKY, 0.16) };   // the clouds' lit colour: pastel, held back from the play
+    RB[CHC + i] = { rgb: mix(mix(h, W, 0.3), SKY, 0.2) };   // the clouds' lit colour: the planet's own colour (12-15 his "not white")
     RB[CHS + i] = { rgb: mix(h, [44, 32, 100], 0.74) };         // the sky round it (HSV darkens it ring by ring)
     RB[CHG + i] = { rgb: shade(h, 0.1), blend: true }; });
   HUES.forEach((h, k) => { RB[CHA + k] = { rgb: mix(h, SKY, 0.62) }; RB[CHF + k] = { rgb: mix(h, W, 0.1), blend: true }; });
   RB[CHF + 7] = { rgb: [40, 30, 70], blend: true };
   const tun = PLANETS.map((P, i) => P.dash ? [i, HUES[i % 7], HUES[(i + 1) % 7]] : null).filter(Boolean);
-  if (ENTRY) tun.push([PLANETS.length - 1, mix(HUES[0], W, 0.85), HUES[0]]);   // the entrance: white clouds turning red
+  if (ENTRY) tun.push([PLANETS.length - 1, HUES[0], HUES[0]]);   // the entrance: red clouds (12-15 his "the entering cloud is white")
   tun.forEach(([i, a, z]) => {
     for (let k = 0; k < TUNK; k++) { const c = mix(a, z, (k + 0.5) / TUNK), ch0 = TUNC + TUNK * 2 * i + 2 * k;
-      RB[ch0] = { rgb: mix(c, W, 0.62) }; RB[ch0 + 1] = { rgb: shade(mix(c, W, 0.3), 0.75) }; } });
+      RB[ch0] = { rgb: mix(c, W, 0.28) }; RB[ch0 + 1] = { rgb: shade(mix(c, W, 0.3), 0.75) }; } });
   if (TUNC + TUNK * 2 * (PLANETS.length + 1) > 990) throw new Error("too many channels");
+  // 12-15 his "many clouds are white, we want them the colour of the planet": every cloud channel keeps its hue (HSV saturation
+  // >= 0.3; the old 62-85% white mixes were 0.13-0.29 and read white on the dark sky). knowledge/checklist.md
+  const sat = ([r, g, bb]) => { const mx = Math.max(r, g, bb), mn = Math.min(r, g, bb); return mx ? (mx - mn) / mx : 0; };
+  const cloudCh = [...PLANETS.map((P, i) => CHC + i), ...PLANETS.map(P => P.ch + 9), ...Object.keys(RB).map(Number).filter(c => c >= TUNC && c < TUNC + TUNK * 2 * (PLANETS.length + 1))];
+  const pale = cloudCh.filter(c => RB[c] && sat(RB[c].rgb) < 0.3);
+  if (pale.length) { console.log("!! PALE CLOUDS (read white):", pale.map(c => c + " " + RB[c].rgb.join(",")).join("; ")); process.exitCode = 1; }
 }
 const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAWN), {
   1000: { rgb: [8, 10, 26] }, 1001: { rgb: [8, 10, 26] }, 1009: { rgb: [8, 10, 26] }, 1002: { rgb: [8, 10, 26] }, 1013: { rgb: [8, 10, 26] }, 1014: { rgb: [8, 10, 26] },
@@ -476,8 +482,8 @@ if (!CHECK) {
   const out = arg("--out", path.join(__dirname, "..", "levels", "lab", RAINBOW ? `gdlm_rainbow_planets${ORBIT ? "_orbit" : ""}_lab.gdlvl` : HOP ? "gdlm_planet_hop_lab.gdlvl" : "gdlm_planet_lab.gdlvl")); fs.mkdirSync(path.dirname(out), { recursive: true });
   const name = arg("--name", RAINBOW ? `GDLM rainbow planets${ORBIT ? " orbit" : ""} lab` : HOP ? "GDLM planet hop lab" : "GDLM planet lab");
   const rec = GD.newRecord(name, "Planet lab: run round a little planet. Made by evgiz0r");
-  // --rainbow: Rainbow Road's song, "the sun will shine" by mididucc (NG 1072970, CC BY-NC-SA; knowledge/free_songs.md)
-  const song = arg("--song", RAINBOW ? "1072970" : ""); if (song) { GD.setField(rec, "k45", "i", String(song)); console.log("  song", song); }
+  // --rainbow: Rainbow Road's song, "Wishful" by AeronMusic (NG 664389, CC BY-NC-SA; his pick 12-15, replacing 1072970)
+  const song = arg("--song", RAINBOW ? "664389" : ""); if (song) { GD.setField(rec, "k45", "i", String(song)); console.log("  song", song); }
   writeGdlvl(out, rec, LV);
   fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: P.taps.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }]).concat(P.holds).sort((p, q) => p.tick - q.tick),   // exact ticks (a bare number is GD.run's 1-tick tap; planned.js read the mix as taps only and lost the dashes)
  planned: P.taps.map(t => ({ t: +(t / TPS).toFixed(4), what: "tap" })) }));
