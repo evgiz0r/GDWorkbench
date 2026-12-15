@@ -164,9 +164,10 @@ function build() {
     mach.push(K.obj(211, P.O, CY + RR / 2, { groups: [GM, GR, G.WATCH + pi, G.MACH] }));
     // the turns: the planet's lock and rotation from O to its end (the last one past the level's end)
     const last = P === LAST, T = last ? (XEND + 400 - P.O) / V : (P.end - P.O) / V;
-    // GD fires these when the player's CENTRE reaches them (12-15 hop v3 probe: a rotate at O + 15 started 12 ticks after a camera
-    // rotate at O, the planet 4 deg behind the view all turn long): lock, rotate and camera rotate all sit at O
-    mach.push(K.lockX(P.O, GM, T, 1), K.rotate(P.O, GR, -(T * V / RR) * 180 / Math.PI, T, { centre: GA }));
+    // GD fires these when the player's CENTRE reaches them (12-15 hop v3 probe). A camera rotate moves on that tick, a rotate makes
+    // its first step GD.ROT_LAG (2) ticks later (12-15 order lab, LABS.md; modelled in lib/physics.js and lib/vfx.js): so the
+    // planet's rotate sits that far before O, and it turns with the view from O (v4 at O: 0.6 deg behind on every arrival)
+    mach.push(K.lockX(P.O, GM, T, 1), K.rotate(P.O - GD.ROT_LAG * V / TPS, GR, -(T * V / RR) * 180 / Math.PI, T, { centre: GA }));
     // the bins: faded in half a lap ahead and out half a lap after (the last lap too: past it its items would roll round again)
     P.laps.forEach((_, lap) => { for (let b = 0; b < 8; b++) {
       const g = G.BIN + 8 * (gl + lap) + b, xa = P.O + lap * LAP + b * LAP / 8, xb = xa + LAP / 8;
