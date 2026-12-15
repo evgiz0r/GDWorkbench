@@ -58,13 +58,20 @@ const LAP_PLAN = [
   // 4: everything together, a bit denser
   ["s 6", "s 7", "b 12 3 1", "p 13", "b 17 3 1", "s 25", "o 31 1", "s 30", "s 31", "s 32", "s 33", "b 38 3 1", "s 44", "s 45"],
 ];
+const SEAL_R = +arg("--seal", 5); const SEAL_MAX = 6;   // never over 6 rows: the view ends there   // --layout: the hidden kill row's underside, rows over the line (over his highest jumps and orbs)
 const CH = 4;   // the cloud ceiling's underside, blocks over the floor (the round play must still fit the view: rim 8 + 4 < 13.3)
 const REV_PLAN = [
   // up onto the clouds: run upside down under them, jump the hanging spikes, back down
   ["s 6", "g 11", "c 10 22", "h 18", "h 24", "h 25", "n 31", "s 40", "s 41"],
   ["s 5", "s 6", "g 11", "c 10 24", "h 17", "h 18", "h 26", "h 27", "n 33", "b 40 3 1", "p 41"],
 ];
-const RAINBOW = a.includes("--rainbow"), HOP = a.includes("--hop") || RAINBOW, ORBIT = a.includes("--orbit");   // two planets: a dash from the first to the second (12-15 his "dash into another planet and continue from there ... smoothly transitioning")
+// --layout <sketch.json> (12-15 evening, Rainbow Road from his drawing: specs/rainbowroad_even.sketch.json): the planets, dashes and
+// every obstacle, portal, orb and the path read from his sketch by lib/planetsketch.js (LOOP.md "Rainbow Road from his layout"),
+// the presses found along HIS drawn path (lib/followplan.js), every surface he did not draw sealed (a flip, a fall or a flight off
+// his route dies: his "there shouldn't be skips")
+const LAYOUT_F = arg("--layout", ""), SHIFT = 266;
+const LAYOUT = LAYOUT_F ? require("../lib/planetsketch.js").PLANETSKETCH.read(JSON.parse(fs.readFileSync(LAYOUT_F, "utf8")), { shift: SHIFT }) : null;
+const RAINBOW = a.includes("--rainbow") || !!LAYOUT, HOP = a.includes("--hop") || RAINBOW, ORBIT = a.includes("--orbit") || !!LAYOUT;   // two planets: a dash from the first to the second (12-15 his "dash into another planet and continue from there ... smoothly transitioning")
 const LAPS = Math.min(+arg("--laps", LAP_PLAN.length), LAP_PLAN.length);
 const TAIL = 10;                  // blocks of line after the last lap (a clean planet: the last lap fades out too, 12-15 his "last lap hits the spikes")
 // the planets: O = where its top meets the line (its centre's x as its lock starts), laps = its LAP_PLAN rows (lap 0 starts at O),
@@ -80,7 +87,9 @@ const EVEN = a.includes("--even") ? +arg("--even", 85) : 0, V0 = 311.58;
 const EVEN_SPAN = EVEN ? Math.round((EVEN - (X0 - 15) / V0 - 6 * GAPU / V0 - (900 + 420) / V0) / 7 * V0 / B) * B : 0;
 if (EVEN && EVEN_SPAN < 600) throw new Error("--even " + EVEN + " s leaves the planets too little time");                 // centre to centre: 2 radii + a 26-block gap (12-15 his "lets dash a bit further")
 const PLANETS = [];
-if (!HOP) PLANETS.push({ O: X0, laps: LAP_PLAN.slice(0, LAPS), cam: X0, end: X0 + LAPS * LAP + TAIL * B, ch: 800 });
+if (LAYOUT) LAYOUT.planets.forEach((p, i) => PLANETS.push({ O: p.O, end: p.end, laps: Array.from({ length: Math.ceil((p.end - p.O) / LAP) }, () => []), cam: p.O, ch: 800 + 20 * i, dash: true, hue: i,
+  label: p.label, items: LAYOUT.items.filter(it => it.x >= p.O - 30 && it.x < p.end + 30) }));
+else if (!HOP) PLANETS.push({ O: X0, laps: LAP_PLAN.slice(0, LAPS), cam: X0, end: X0 + LAPS * LAP + TAIL * B, ch: 800 });
 else {
   // 12-15 his "lets do 3 of those dashes. and a bit less gameplay on each planet": 4 planets, about a lap each
   // 12-15 his "dash to another planet from an angle ... like to the bottom, or to the top or to anywhere, and continue on that
@@ -101,7 +110,8 @@ else {
 }
 // --rainbow ends with a dash too (12-15 his "the ending dash into just some kind of something very pretty with rainbows, and it
 // just dashes all the way to the finish"): off the last planet through rainbow ribbons to the end (FIN, not a planet)
-const FIN = RAINBOW ? { O: PLANETS[PLANETS.length - 1].end + 900, fin: true } : null;
+if (LAYOUT && PLANETS[0].O !== X0) throw new Error("--layout: the red planet starts at " + PLANETS[0].O + ", not " + X0 + " (SHIFT)");
+const FIN = LAYOUT ? { O: LAYOUT.fin.end - 300, fin: true } : RAINBOW ? { O: PLANETS[PLANETS.length - 1].end + 900, fin: true } : null;
 const NEXT = i => PLANETS[i + 1] || FIN;
 const LAST = PLANETS[PLANETS.length - 1], XEND = FIN ? FIN.O : LAST.end;
 // --rainbow starts with a dash too (12-15 his "instead of that first block, also that we are gliding on the clouds ... a fitting
@@ -134,6 +144,9 @@ function cumulus(w, R) {
 }
 const TONE = ["20a1.2a0.5a0a0", "0a0.85a0.78a0a0", null];   // the shadow a touch cooler   // HSV on the cloud's one (light) channel
 
+// --layout: the mode his sketch has at x (the last portal before it; the level starts as a cube)
+const FLY = new Set(["ship", "ufo", "wave", "swing"]);
+const modeAt = x => { let m = "cube", bx = -Infinity; if (LAYOUT) for (const q of LAYOUT.items) if (q.k === "portal" && q.x <= x && q.x > bx) { m = q.mode; bx = q.x; } return m; };
 function build() {
   const real = [], deco = [], mach = [];
   const inGap = x => PLANETS.some((P, i) => P.dash && x > P.end + 15 && x < NEXT(i).O - 15);
@@ -269,6 +282,75 @@ function build() {
         } else throw new Error("bad plan item " + it);
       }
     });
+    // --layout: his drawn items (lib/planetsketch.js), each a hidden real object on the line and a copy rolled onto the planet
+    if (P.items) {
+      const dgAt = x => binOf(P.gl0 + Math.max(0, Math.min(P.laps.length - 1, Math.floor((x - P.O) / LAP))), x);
+      const ceilAt = x => P.items.find(q => q.k === "ceil" && Math.abs(q.x - x) < 16);
+      const its = P.items.slice().sort((p, q) => p.x - q.x);
+      // a portal is a gate: copies stacked up to the ceiling over it (or the seal), so no jump goes over it; one drawn
+      // the seal's underside: SEAL_R rows over the line, 2 over his drawn path where it goes higher, never past SEAL_MAX, where the view ends (the round play must fit
+      // the screen at every angle: rim 8 + 4.6 blocks < 13.3), so whatever would leave the view dies instead
+      const sealAt = x => { let h = 0; for (let d = -90; d <= 90; d += 15) { const v = LAYOUT.pathAt(x + d); if (v != null) h = Math.max(h, v); }
+        return F + Math.min(SEAL_MAX * B, Math.max(SEAL_R * B, Math.ceil((h + 60) / B) * B)); };
+      const gate = (id, x, yc, extra) => {
+        const c = ceilAt(x), top = c ? F + c.r * B : sealAt(x) + 30;
+        for (let y = yc; y - 45 < top - 30 || y === yc; y += 90) real.push(grp(o(id, x, Math.min(y, top - 45), extra || {}), G.HID));
+        const p = roll(x, yc, P); deco.push(K.obj(id, p.px, p.py, { rot: deg(p.rot), groups: [GM, GR, dgAt(x)] })); deco[deco.length - 1].props[121] = "1";
+        if (extra) Object.assign(deco[deco.length - 1].props, extra);
+      };
+      for (const it of its) {
+        const x = it.x, dg = dgAt(x);
+        if (it.k === "block") {
+          for (let r = 0; r < it.h; r++) real.push(grp(o(1, x, F + r * B + 15), G.HID));
+          dsq(x, F + it.h * B / 2, 31, it.h * B, ch(5), 1, dg); dsq(x, F + it.h * B - 2, 31, 4, ch(2), 2, dg);
+        } else if (it.k === "spike") {
+          real.push(grp(o(8, x, F + it.h * B + 15), G.HID)); dspike(x, F + it.h * B, dg);
+        } else if (it.k === "hang") {
+          real.push(grp(o(8, x, F + it.r * B - 15, {}, { flipY: true }), G.HID)); dspike(x, F + it.r * B, dg, -1);
+        } else if (it.k === "orb") {
+          const aj = ADJ[LAYOUT.items.indexOf(it)] || { dx: 0, dy: 0 }, x = it.x + aj.dx;
+          const y = F + Math.max(15, Math.round((it.y - 15) / B) * B + 15) + aj.dy;
+          real.push(grp(o(36, x, y), G.HID));
+          const p = roll(x, y, P);
+          deco.push(K.obj(1764, p.px, p.py, { ch: ch(7), z: 3, s: 4.2, groups: [GM, GR, dg] }), K.obj(1764, p.px, p.py, { ch: ch(8), z: 4, s: 2.4, groups: [GM, GR, dg] }));
+        } else if (it.k === "grav") {
+          const c = ceilAt(x + 60) || ceilAt(x - 60) || ceilAt(x);
+          const yc = it.y > 60 && c ? F + c.r * B - 45 : F + 45;
+          if (yc > F + 45) { real.push(grp(o(it.id, x, yc), G.HID)); for (let y = yc - 90; y >= F + 45 - 1; y -= 90) real.push(grp(o(it.id, x, y), G.HID));
+            const p = roll(x, yc, P); deco.push(K.obj(it.id, p.px, p.py, { rot: deg(p.rot), groups: [GM, GR, dg] })); deco[deco.length - 1].props[121] = "1"; }
+          else gate(it.id, x, yc);
+        } else if (it.k === "portal") gate(it.id, x, F + 45, { 111: "1" });   // free mode: no band, his floors and ceilings are the band
+      }
+      // the ceilings: runs of columns at one height; each a solid hidden block row, drawn as a cloud bank whose underside is
+      // the running surface (a plain band with a lit edge, puffs over it, the planet's tint)
+      const cs = its.filter(q => q.k === "ceil");
+      for (let i = 0; i < cs.length;) {
+        let j = i; while (j + 1 < cs.length && cs[j + 1].r === cs[i].r && cs[j + 1].x - cs[j].x <= 31) j++;
+        const run = cs.slice(i, j + 1), cy = F + cs[i].r * B, R2 = K.rng(cs[i].x);
+        for (const c of run) { real.push(grp(o(1, c.x, cy + 15), G.HID)); const dgc = dgAt(c.x);
+          // flying under it (ship / ufo / wave / swing), his cloud is a wall, not a floor to ride: a hidden spike row under it
+          // (12-15 the ship rode the indigo ceiling 1.3 s past his descent), unless his own path runs along it there
+          const hp = LAYOUT.pathAt(c.x);
+          if (FLY.has(modeAt(c.x)) && !(hp != null && hp > cs[i].r * B - 50)) { real.push(grp(o(8, c.x, cy - 15, {}, { flipY: true }), G.HID)); dspike(c.x, cy, dgc, -1); }   // and shown: a row of outlined teeth
+          dsq(c.x, cy + 10, 31, 20, ch(10), 2, dgc); dsq(c.x, cy + 1.5, 31, 3, ch(2), 3, dgc); }
+        const x0 = run[0].x - 15, n = run.length * 2;
+        for (let c = 0; c <= n; c++) { const cx = x0 + c * 15, edge = c === 0 || c === n, dgc = dgAt(cx);
+          const p = roll(cx, cy + 16 + R2() * 8, P), s1 = (edge ? 1.6 : 2.2 + R2() * 1.2) * p.k;
+          deco.push(K.obj(1764, p.px, p.py, { ch: ch(9), z: 2, s: +(s1 * 30 / 8 / 2.2).toFixed(3), groups: [GM, GR, dgc] }));
+          if (c % 2 === 0) { const q = roll(cx, cy + 34 + R2() * 10, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(10), z: 1, s: +(2.6 * p.k * 30 / 8 / 2.2 * (R2() < 0.3 ? 1.3 : 1)).toFixed(3), groups: [GM, GR, dgc] })); }
+          if (c % 3 === 1) { const q = roll(cx + R2() * 6, cy + 44 + R2() * 8, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(9), z: 2, zo: 5, hsv: "0a0.8a1.2a0a0", s: +((1.2 + R2() * 0.8) * p.k).toFixed(3), groups: [GM, GR, dgc] })); }
+          if (R2() < 0.15) { const q = roll(cx, cy + 22 + R2() * 16, P); deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 3, s: 0.45, groups: [GM, GR, dgc] })); } }
+        i = j + 1;
+      }
+      // the seal (his "if I click on the spider and there is no roof on my planet, I just die"): wherever no ceiling is over the
+      // line, a hidden row of hanging spikes SEAL_R rows up under a solid row (a spider's flip lands on it and dies), so a flip, a
+      // fall upward or a flight off his route dies; the dash gaps have theirs already
+      for (let x = Math.ceil((P.O - 15) / B) * B + 15; x < P.end + 30; x += B) {
+        if (ceilAt(x) || inGap(x)) continue;
+        const top = sealAt(x);
+        real.push(grp(o(8, x, top - 15, {}, { flipY: true }), G.HID), grp(o(1, x, top + 15), G.HID));
+      }
+    }
     // the dash off the top: a green dash orb where the planet lets go (drawn on the planet, so it comes round to the top with it),
     // a hidden S block on the next planet's top (ends the dash there, a held button too)
     if (P.dash) {
@@ -481,7 +563,94 @@ function plan(w) {
   return { taps, holds, r: runT(taps), stuck: { why: "too many taps" } };
 }
 
-const { objs } = build();
+// --layout: the presses along HIS drawn path (lib/followplan.js); the dashes held as in plan()
+function planLayout(w) {
+  const FP = require("../lib/followplan.js").FOLLOWPLAN;
+  const gaps = PLANETS.map((P, i) => ({ x0: P.end - 4, x1: NEXT(i).O + 30 }));
+  const exp = s => { if (s.x < X0 || gaps.some(g => s.x > g.x0 - 30 && s.x < g.x1 + 30)) return null; const h = LAYOUT.pathAt(s.x); return h == null ? null : F + h - 15 * s.grav; };
+  const t0 = Date.now();
+  const go = () => FP.follow(GD, w, { exp, fixed: gaps, verbose: a.includes("--verbose"),
+    rescue: (st, held, gx) => { const q = GD.solveFrom(w, st, { held, goal: z => GD.worldXY(z)[0] >= gx, maxStates: 1500000 }); return q.ok ? q.events : null; } });
+  const remake = () => { objs = build().objs; LV = { header, objects: objs }; w = GD.makeWorld(objs, header); };
+  // his drawing is by hand: an orb a block off the jump that should take it, a cloud ceiling that starts a little after the
+  // flipped cube comes back up. Where the follow gets stuck by one, it is fitted to the physics on his route (as tools/orbfit.js
+  // does for board sections): the orb moved onto the run's own arc where it passes nearest the drawn spot (up to 2.5 blocks),
+  // the ceiling run reached back over where the cube rose past it; then the follow again
+  let R = go();
+  const moved = {};
+  for (let round = 0; R.stuck && round < 40; round++) {
+    const sx = R.stuck.x, path = R.path.filter(q => !q.dead);
+    let fixed = null;
+    // a ceiling just ahead that the flipped cube rose before (its head past the ceiling's line, so it died on the seal short of it)
+    {
+      const c = LAYOUT.items.filter(q => q.k === "ceil" && q.x > sx - 15 && q.x < sx + 180).sort((p, q) => p.x - q.x)[0];
+      if (c && R.stuck.y + 15 > F + c.r * B && !LAYOUT.items.some(q => q.k === "ceil" && Math.abs(q.x - (c.x - B)) < 2)) {
+        const add = []; for (let x = c.x - B; x >= sx - 45; x -= B) add.push({ k: "ceil", x, r: c.r, added: "fitted: the cube comes back up here" });
+        for (const q of add) { LAYOUT.items.push(q); const Pq = PLANETS.find(P => q.x >= P.O - 30 && q.x < P.end + 30); if (Pq) Pq.items.push(q); }
+        fixed = `ceiling at x ${c.x} reaches back to ${add[add.length - 1].x}`;
+      }
+    }
+    if (!fixed) {
+      const near = LAYOUT.items.map((it, i) => ({ it, i })).filter(q => q.it.k === "orb" && (moved[q.i] || 0) < 3 && q.it.x > sx - 360 && q.it.x < sx + 90).reverse();
+      for (const { it, i } of near) {
+        const ox = it.x, oy = F + Math.max(15, Math.round((it.y - 15) / B) * B + 15);
+        let bq = null, bd = Infinity;
+        for (const q of path) { const dx = q.x - ox, dy = q.y - oy; if (Math.abs(dx) > 75 || Math.abs(dy) > 60) continue; const d = Math.hypot(dx, dy * 1.5); if (d < bd) { bd = d; bq = q; } }
+        const cur = ADJ[i] || { dx: 0, dy: 0 };
+        if (!bq || (Math.abs(bq.x - ox - cur.dx) < 4 && Math.abs(bq.y - oy - cur.dy) < 4)) continue;
+        ADJ[i] = { dx: Math.round(bq.x - ox), dy: Math.round(bq.y - oy) }; moved[i] = (moved[i] || 0) + 1;
+        fixed = `orb at x ${ox} moved by ${ADJ[i].dx}, ${ADJ[i].dy} onto the arc`; break;
+      }
+    }
+    if (!fixed) break;
+    remake(); R = go();
+    console.log(`  fit: ${fixed} -> ${R.stuck ? "stuck at x " + R.stuck.x : "clears"}`);
+  }
+  // NO SKIPS (Evgeni 12-15: "there shouldn't be skips"): every press of the route must be needed. A press the level clears
+  // without is either a tap that changes nothing (dropped from the route) or a jump his path makes over a floor nothing
+  // guards: a hazard goes on the surface the press-less player rides, under the route's highest point (a spike on the line
+  // floor, a hanging one under his ceiling when upside down), kept only when the route still clears and the press is now needed
+  const addItem = q => { LAYOUT.items.push(q); const Pq = PLANETS.find(P => q.x >= P.O - 30 && q.x < P.end + 30); if (Pq) Pq.items.push(q); };
+  const dropItem = q => { for (const L of [LAYOUT.items, ...PLANETS.map(P => P.items)]) { const i = L.indexOf(q); if (i >= 0) L.splice(i, 1); } };
+  const SKIPS = require("./skippress.js");
+  for (let round = 0; round < 20 && !R.stuck; round++) {
+    const ev = R.events.slice().sort((p, q) => p.tick - q.tick), sk = SKIPS.skips(LV, ev).list.filter(q => q.kind === "SKIP" || q.kind === "SKIP2");
+    if (!sk.length) break;
+    const q = sk[0], i = ev.findIndex(e => e.type === "press" && e.tick === q.tick), rel = ev.findIndex((e, j) => j > i && e.type === "release");
+    const less = ev.filter((_, j) => j !== i && j !== rel), A = GD.run(w, ev).path, Bp = GD.run(w, less).path;
+    let apex = null, dmax = 0;
+    for (let t = q.tick; t < Math.min(A.length, Bp.length, q.tick + 240); t++) {
+      const s = A[t], n = Bp[t], dy = Math.abs(s.y - n.y); dmax = Math.max(dmax, dy);
+      const c = LAYOUT.items.find(it => it.k === "ceil" && Math.abs(it.x - n.x) < 16);
+      const onSurf = n.grav > 0 ? Math.abs(n.y - (F + 15)) < 2 : c && Math.abs(n.y - (F + c.r * B - 15)) < 2;
+      if (onSurf && dy >= 50 && (!apex || dy > apex.dy)) apex = { x: Math.round((n.x - 15) / B) * B + 15, dy, up: n.grav > 0, c };
+    }
+    let fixed = null;
+    if (dmax < 10) { R.events = less; fixed = `tap at x ${q.x} changed nothing: dropped`; }
+    else if (apex) {
+      for (const dx of [0, -B, B]) {
+        const it = apex.up ? { k: "spike", x: apex.x + dx, h: 0, added: "no skip" } : { k: "hang", x: apex.x + dx, r: apex.c.r, added: "no skip" };
+        addItem(it); remake();
+        const r2 = GD.run(w, ev), r3 = GD.run(w, less);
+        if (!r2.dead && r2.path[r2.path.length - 1].done && (r3.dead || !r3.path[r3.path.length - 1].done)) { fixed = `${it.k} at x ${it.x} makes the press at x ${q.x} needed`; break; }
+        dropItem(it);
+      }
+      if (!fixed) remake();
+    }
+    console.log(`  no skip: ${fixed || "press at x " + q.x + " (" + q.mode + ") still skippable: nothing found"}`);
+    if (!fixed) break;
+    R = Object.assign(R, { events: R.events });
+  }
+  for (const l of R.log) console.log(l);
+  console.log(`  follow run: ${R.dead ? "dies at x " + Math.round(R.x) + " (" + R.why + ")" : "clears"}`);
+  console.log(`  follow: ${R.inputs} inputs in ${((Date.now() - t0) / 1000).toFixed(0)} s; off his path by ${R.dev.mean} units on average, at most ${R.dev.max} (x ${R.dev.at})`);
+  const evs = R.events, taps = [], holds = [];
+  for (let i = 0; i < evs.length; i += 2) { const p = evs[i], q = evs[i + 1]; if (q && q.tick === p.tick + 1) taps.push(p.tick); else holds.push(p, q); }
+  const fin = GD.run(w, evs);
+  return { taps, holds: holds.filter(Boolean), r: fin, stuck: R.stuck, dev: R.dev };
+}
+const ADJ = {};   // --layout: orbs moved to where the physics meets them (item index -> {dx, dy}), see planLayout
+let { objs } = build();
 const SKY = [8, 10, 26], mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)), shade = (a, f) => a.map(v => Math.round(v * f)), W = [255, 255, 255];
 const RB = {};
 if (RAINBOW) {
@@ -511,7 +680,7 @@ if (RAINBOW) {
   const pale = cloudCh.filter(c => RB[c] && sat(RB[c].rgb) < 0.3);
   if (pale.length) { console.log("!! PALE CLOUDS (read white):", pale.map(c => c + " " + RB[c].rgb.join(",")).join("; ")); process.exitCode = 1; }
 }
-const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAWN), {
+const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAWN).replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + (LAYOUT ? +(SHIFT / V).toFixed(3) : 0)), {
   1000: { rgb: [8, 10, 26] }, 1001: { rgb: [8, 10, 26] }, 1009: { rgb: [8, 10, 26] }, 1002: { rgb: [8, 10, 26] }, 1013: { rgb: [8, 10, 26] }, 1014: { rgb: [8, 10, 26] },
   801: { rgb: [52, 120, 160] }, 802: { rgb: [210, 250, 255], blend: true }, 803: { rgb: [26, 48, 80] }, 804: { rgb: [36, 70, 108] },
   805: { rgb: [70, 150, 190] }, 806: { rgb: [255, 255, 255] }, 807: { rgb: [255, 220, 60], blend: true }, 808: { rgb: [255, 250, 200] }, 809: { rgb: [200, 220, 255] },
@@ -524,9 +693,9 @@ const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAW
   845: { rgb: [150, 110, 210] }, 846: { rgb: [255, 255, 255] }, 847: { rgb: [255, 220, 60], blend: true }, 848: { rgb: [255, 250, 200] },
   861: { rgb: [70, 150, 90] }, 862: { rgb: [215, 255, 220], blend: true }, 863: { rgb: [24, 60, 36] }, 864: { rgb: [36, 84, 52] },
   865: { rgb: [100, 180, 110] }, 866: { rgb: [255, 255, 255] }, 867: { rgb: [255, 220, 60], blend: true }, 868: { rgb: [255, 250, 200] }, ...RB });
-const LV = { header, objects: objs };
-const w = GD.makeWorld(objs, LV.header);
-const P = plan(w), r = P.r, path0 = r.path;
+let LV = { header, objects: objs };
+let w = GD.makeWorld(objs, LV.header);
+const P = LAYOUT ? planLayout(w) : plan(w), r = P.r, path0 = r.path;
 const [ex] = GD.worldXY(r.end);
 // the cube's planet-frame height: straight out from C (C rides at the player's x, so the angle is the planet's turn alone)
 const hs = path0.map(s => GD.worldXY(s)[1] - F);
@@ -536,11 +705,14 @@ const NL = PLANETS.reduce((n, P) => n + P.laps.length, 0);
 console.log(`${PLANETS.length} planet(s), r ${(RR / B).toFixed(2)} blocks, lap ${LAP} units = ${(LAP / V).toFixed(2)} s, ${NL} laps: ${r.dead ? "DIES (" + r.why + ")" : r.done ? "clears" : "runs out"} after ${(path0.length / TPS).toFixed(2)} s at x ${ex.toFixed(0)}; ${P.taps.length} taps${P.holds.length ? ", " + P.holds.length / 2 + " dash" : ""}`);
 if (P.stuck) console.log("  stuck:", JSON.stringify(P.stuck));
 console.log(`  highest point ${maxH.toFixed(2)} blocks over the rim -> ${(RR / B + maxH + 0.5).toFixed(2)} from the centre; the view's half height ${viewR.toFixed(2)} blocks at zoom ${ZOOM}; lowest ${minH.toFixed(1)} units`);
+{ const lim = viewR - 0.8 - RR / B, hi = []; let cur = null;
+  for (const q of path0) { const h = (q.y - F) / B; if (h > lim) { if (!cur) hi.push(cur = { x0: q.x, x1: q.x, h }); cur.x1 = q.x; cur.h = Math.max(cur.h, h); } else cur = null; }
+  if (hi.length) console.log("  out of view (over " + lim.toFixed(2) + " blocks):", hi.map(z => `x ${z.x0.toFixed(0)}-${z.x1.toFixed(0)} ${z.h.toFixed(2)}`).join("; ")); }
 const ok = !r.dead && ex >= XEND - 30 && RR / B + maxH + 0.5 < viewR - 0.3 && minH > -1;
 console.log(ok ? `PLANET OK (${NL} laps round)` : "!! PLANET NOT OK");
 if (!CHECK) {
-  const out = arg("--out", path.join(__dirname, "..", "levels", "lab", RAINBOW ? `gdlm_rainbow_planets${ORBIT ? "_orbit" : ""}_lab.gdlvl` : HOP ? "gdlm_planet_hop_lab.gdlvl" : "gdlm_planet_lab.gdlvl")); fs.mkdirSync(path.dirname(out), { recursive: true });
-  const name = arg("--name", RAINBOW ? `GDLM rainbow planets${ORBIT ? " orbit" : ""} lab` : HOP ? "GDLM planet hop lab" : "GDLM planet lab");
+  const out = arg("--out", path.join(__dirname, "..", "levels", ...(LAYOUT ? ["gdlm_rainbow_road.gdlvl"] : ["lab", RAINBOW ? `gdlm_rainbow_planets${ORBIT ? "_orbit" : ""}_lab.gdlvl` : HOP ? "gdlm_planet_hop_lab.gdlvl" : "gdlm_planet_lab.gdlvl"]))); fs.mkdirSync(path.dirname(out), { recursive: true });
+  const name = arg("--name", LAYOUT ? "GDLM Rainbow Road" : RAINBOW ? `GDLM rainbow planets${ORBIT ? " orbit" : ""} lab` : HOP ? "GDLM planet hop lab" : "GDLM planet lab");
   const rec = GD.newRecord(name, "Planet lab: run round a little planet. Made by evgiz0r");
   // --rainbow: Rainbow Road's song, "Wishful" by AeronMusic (NG 664389, CC BY-NC-SA; his pick 12-15, replacing 1072970)
   const song = arg("--song", RAINBOW ? "664389" : ""); if (song) { GD.setField(rec, "k45", "i", String(song)); console.log("  song", song); }
