@@ -6,6 +6,14 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## FIX 2026-12-15 evening: "starts at 6% and dies" (his GD run)
+
+The start teleport (2902 at x 20) targeted group GR.cover + 1 = 2096, which is also GR.gate (the cell gate's 52 bars at x
+1413-1515). The sim lands on the first object of the group (the 2064 at x 105, in the cell); GD picked a gate bar, so the
+player appeared ~6% in, inside the bars, and died. Fixed: its own group GR.tp = 2097 (tools/prisonv4.js), both built copies
+patched in place (only those two objects changed; sim replays as before: f0 clears to the end). New check tools/tpcheck.js
+(swept every level: only this one). Needs his GD run to confirm.
+
 ## STATE 2026-12-15: v4 round 6 (his 12 notes, 16:46 UTC)
 
 His notes: flying another way than the roommate's must kill; sleepers never vanish or pop in (they stay, or get up and join
