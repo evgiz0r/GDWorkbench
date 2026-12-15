@@ -6,6 +6,25 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-15: v4 round 4 (his notes on v4)
+
+Built (tools/prisonv4.js + kit pieces, SKETCHBOARD.md "From prison v4 round 4"):
+- The roommate falls, shouts, then runs after us (out of his cell's door, under our roof, over the live bars) and rides our way
+  through the code gates 0.32 s behind; at the street he gets into the car.
+- Guards follow our own route (each roll's path) and close in slowly: 1 from the cell, 1 from the maze, 1 from the ship; they come
+  in from off screen (gap down from 1.3 s), stay near, drop back in the hall. A control room between gate 1 and 2 (doorway where
+  every way is on the floor) lets out 3 more as the alarm and sirens start.
+- Gates: maze doors (cell bars), ship lanes (blast doors), code gates (vault doors with the digit big + a big lit number sign);
+  all code doors one size (90 high: low YL..YL+90, upper YL+120..YL+210; middle wall one block).
+- Ship part: every wall face next to air kills (hidden small saws + a red strip); the empty pockets round thin walls are concrete
+  now (his screenshot's "holes": thin walls with empty brick round them, plus a dark pillar shaft).
+- Props every ~260 units on our route (windows, switch boxes, panning cameras, smoke vents, graffiti words / tallies / marks),
+  deco colours per part (cold maze, green ship, warm hall, red alarm, night outside).
+- Ending: the building's front with an EXIT door that opens before us, the street and skyline run on past the end; the car with
+  the roommate drives off, the view held by a static camera, the guards burst out, 2 police cars come in; 3600 at END.
+Checks: opening ok, path 0 clears, all 16 codes clear, wrong door dies (64), 10 random rolls; wbshots sheets looked at.
+Open: a GD run (his go); guards bunch together at the gate-4 step; the roommate overlaps us at the gates (0.32 s).
+
 ## STATE 2026-12-14 night 3: v4 round 3 (his cube room, the code, the 4 gates, out)
 
 `tools/prisonv4.js` now runs his whole sketch v190 to the end (CODE block, sketch x 2900-5160 at 2.4 GD units a sketch unit):
