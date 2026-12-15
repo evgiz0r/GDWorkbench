@@ -2,7 +2,10 @@
 const { GD, readGdlvl } = require("./io.js");
 const f = require("path").resolve(process.argv[2]), L = readGdlvl(f), w = GD.makeWorld(L.level.objects, L.level.header);
 const pl = require(f.replace(/\.gdlvl$/, ".planned.json")).events;
-const taps = pl.filter(e => typeof e === "number"), holds = pl.filter(e => typeof e !== "number");
+// planned.json: bare numbers (1-tick taps) or exact {tick, type} pairs; a pair held over 3 ticks is a dash
+const taps = pl.filter(e => typeof e === "number"), holds = [];
+const ev = pl.filter(e => typeof e !== "number");
+for (let i = 0; i + 1 < ev.length; i += 2) (ev[i + 1].tick - ev[i].tick > 3 ? holds : taps).push(ev[i], ev[i + 1]);
 const run = (h) => GD.run(w, taps.concat(h).sort((a, b) => (a.tick ?? a) - (b.tick ?? b)));
 const base = run(holds); console.log("base", base.dead ? "DIES " + base.why : "clears", JSON.stringify(holds.slice(0, 2)));
 for (let d = 0; d < holds.length; d += 2) {
@@ -19,7 +22,7 @@ for (let d = 0; d < holds.length; d += 2) {
   const p = holds[d], r = holds[d + 1]; let land = null;
   // the next floor block: first non-gap floor block after the gap (solid id 1 at y F-15) past the dash start
   const sx = xs[p.tick];
-  const floor = L.level.objects.filter(o => o.id === 1 && o.x > sx + 200).sort((a, b) => a.x - b.x)[0].x - 15;
+  const floor = L.level.objects.filter(o => o.id === 1 && o.y < 700 && o.x > sx + 200).sort((a, b) => a.x - b.x)[0].x - 15;
   for (const dx of [-240, -90, -45, -20, -5, 5]) {
     const t = xs.findIndex(x => x >= floor + dx); const h = holds.slice(); h[d + 1] = Object.assign({}, r, { tick: t });
     const x = run(h); console.log(`dash ${d / 2 + 1} release ${dx} from the next floor (x ${floor}):`, x.dead ? "dies" : "LIVES");

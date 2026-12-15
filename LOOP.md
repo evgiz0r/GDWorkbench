@@ -389,3 +389,50 @@ turning at the same rate across each dash gap (one 2015 from a planet's O to the
 stops going round the screen centre; the planet left behind drifts away turning and the next one comes in under the cube and
 settles. Nothing changes speed in one tick. Gameplay, presses and the forced dash are the same as the hop lab. Viewer only, not
 in GD yet; the plain hop lab is kept to compare.
+
+## Rainbow planets (12-15, `tools/planetlab.js --rainbow [--orbit]`)
+
+His ask (12-15): hold every dash all the way, dash orbs that look like dash orbs, planets in rainbow order, a reverse stretch
+off clouds a bit outside a planet, and killing clouds round each dash that blend the two planets' colours.
+- 7 planets red .. violet, a lap each (rows: laps 1, 2, reverse 1, 3, 4, reverse 2, 4), dashes off at 0 / 90 / 0 / 180 / 0 / 270 deg.
+  Each planet's steps, spikes, rim and disc in its hue (channels 800 + 20 i + 1..10).
+- Reverse laps (plan items g / c / h / n): a yellow gravity portal up to a cloud ceiling CH = 4 blocks over the floor (hidden
+  solid blocks drawn as puffs), spikes hanging from it, a blue portal back down. Fits the view (12.76 of 13.33 blocks).
+- Dash tunnels: puffs under and over the dash line, colour stepped A -> B over 5 channels (935+), hidden hanging spikes over
+  the corridor; faded in as the cube nears the orb and out after it lands (left in, they would swing round with the view).
+- Hold all the way: the gap's hidden spikes sit with their hitbox top 3 under the dash line, so a release falls onto one at once;
+  `tools/dashforce.js` (reads exact-tick planned.json pairs now): a release only lives within ~20 units of the next floor
+  (the 30-wide cube lands on its corner), every earlier release and every skip dies.
+- The workbench viewer draws dash orbs (1704 / 1751) as dash orbs: a toothed ring with a double chevron and dash lines
+  (lib/scene.js), not the plain ring every orb had.
+- Sim: clears 61.8 s, 40 taps, 6 dashes. Not in GD yet.
+
+**Rainbow planets in GD (12-15 17:32Z, laptop, main 894e5394).** Both labs clear on the first attempt, GD = sim on x / y every
+tick; the reverse laps flip at 19.40 / 21.32 s and 44.34 / 46.46 s as in the sim; dash 1 let go at half its hold dies 11 ticks
+later on the hidden gap spike, same tick as the sim. Tunnels show and fade, but swing round with the view while fading. The
+non-orbit lab still stops / restarts the camera turn in one tick round each dash; the orbit lab keeps it steady.
+knowledge/labs/gdlm_rainbow_planets_20261215.json.
+
+### Rainbow planets v2 (12-15 evening, his notes)
+- Inside each planet: 7 rings red (outside) .. violet (centre), soft (74% sky) but the planet's own ring, which is lit, outlined
+  by dotted rings and has a dot pattern, turning against the planet at 30 deg/s (group 420 + planet).
+- Our own sky: opaque 150-unit tiles (B5, channel 990) over every view the turning camera can show, so GD's spinning default
+  background never shows (his "remove the background deco ... put everything on our own").
+- Soft radial clouds (B4, channels 992 + planet) round each planet, behind the play, turned at 0.8 of the planet's turn: on
+  screen they drift the cube's way at a fifth of its speed (his "spinning, but pretty slowly ... not as fast as the player").
+- Richer clouds: mixed lump sizes, a darker belly, lit caps (channel 991), sparkles; tunnels use 3 colour steps (TUNK 3).
+- The start is a dash too: a dash orb right after the spawn and a white-to-red cloud tunnel onto the red planet (no runway),
+  so the level has 7 dashes (his "gliding on the clouds ... a fitting entrance").
+- The labs carry the song (k45 1072970). Song sketch for his layout: sketch board doc "rainbowroad_song" (bars, sections,
+  planets, 7 dash holds of ~2.8 s each ending on a section change: 13, 39, 55, 69, 82, 103, 122 s).
+- v3 (his reference pictures: soft cumulus, rainbow arcs, starry pastel skies; "deco on the level of these pictures, detail,
+  lighting"): round each planet, all radial so the view's turn never shows: a 9-step tinted sky gradient (982 + planet, HSV
+  steps), a rainbow aura ring just outside the play (opaque discs 700-706), the planet's own blending glow (710 + planet),
+  shaded cumulus banks (planetlab `cumulus()`: flat dark base, billowing body, lit caps; one channel 992 + planet with HSV
+  tones), 110 stars with sparkle crosses. All in the planet's slow cloud group (fades with it). ~11k objects.
+- v4 (his 12-15 18:04 notes): planet insides = a rainbow swirl (7 spiral arms of discs, own colour vivid + edged, others
+  softer, turning 55 deg/s on screen); own colour strongest in the aura (HSV); tunnels rebuilt as shaded cumulus banks
+  (lit tops just under the dash line, flat base as the ceiling); each planet fades out (its whole group) 0.45 s as its dash
+  starts; the last planet dashes too, through rainbow ribbons (channels 730-737) to the end (FIN, 900 units; 3600 at
+  FIN + 420); the entrance is a HANDS-FREE glide on the line through the cloud tunnel (his "no inputs until we reach the
+  planet"): no orb, no spikes. 6 planet dashes + the final one = 7 holds.

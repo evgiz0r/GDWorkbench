@@ -23,7 +23,7 @@ const o = (id, x, y, p, e) => Object.assign({ id, x: +x.toFixed(2), y: +y.toFixe
 const inG = (ob, g) => { const k = ob.props[57]; ob.props[57] = k ? k + "." + g : String(g); return ob; };
 const txt = t => (typeof Buffer !== "undefined" ? Buffer.from(t).toString("base64") : btoa(unescape(encodeURIComponent(t)))).replace(/\+/g, "-").replace(/\//g, "_");
 const CH = { guide: 60, stripe: 61, bar: 62, wall: 63, skin: 64, rim: 65, plat: 66, cloud: 67, inmate: 68, glass: 69, guard: 70, badge: 71, live: 72, door: 73, stone: 74, side: 75, top: 76, brick: 77, mortar: 78, lamp: 79, glow: 80, iron: 81, hid: 82, spark: 83, pil: 84, pilLit: 85,
-  paintR: 86, paintW: 87, paintY: 88, paintB: 89, sirR: 90, sirB: 91, car: 92, carDk: 93, screen: 94, hazY: 95, sky: 96, asph: 97, sirRs: 98, sirBs: 99, stone2: 120, stone3: 121, crack: 122, line: 123 };
+  paintR: 86, paintW: 87, paintY: 88, paintB: 89, sirR: 90, sirB: 91, car: 92, carDk: 93, screen: 94, hazY: 95, sky: 96, asph: 97, sirRs: 98, sirBs: 99, stone2: 120, stone3: 121, crack: 122, line: 123, shadeDk: 124, shadeLt: 125, corrA: 126, corrB: 127, corrLine: 128, trail: 129 };
 const RGB = { guide: [255, 130, 30], stripe: [30, 20, 15], bar: [80, 85, 98], wall: [36, 38, 48], skin: [235, 185, 145], rim: [170, 255, 190], plat: [70, 74, 88], cloud: [205, 212, 230],
   glass: [20, 24, 34], inmate: [150, 120, 185], guard: [40, 70, 150], badge: [255, 210, 60], live: [255, 70, 60], door: [58, 66, 78], stone: [96, 98, 104], side: [44, 45, 52], top: [168, 170, 176],
   brick: [62, 44, 40], mortar: [30, 24, 24], lamp: [255, 214, 140], iron: [24, 26, 30],
@@ -32,8 +32,12 @@ const RGB = { guide: [255, 130, 30], stripe: [30, 20, 15], bar: [80, 85, 98], wa
   screen: [90, 220, 170], hazY: [240, 190, 30], sky: [16, 22, 44], asph: [42, 42, 48],
   stone2: [84, 86, 93], stone3: [110, 110, 114], crack: [36, 36, 42], line: [20, 21, 27] };
 const ctrig = (x, ch, rgb, op, blend) => o(899, x, 900, Object.assign({ 36: 1, 23: ch, 7: rgb[0], 8: rgb[1], 9: rgb[2], 10: 0, 35: op }, blend ? { 17: 1 } : {}));
+// round 6: brick shades as see-through black / white (they follow any section's brick colour), the cell corridor's own paint
+// (his: "the corridor in the middle in the cells to have different colors"), the roommate's soft trail (blending)
+const SHADE = { shadeDk: [[0, 0, 0], 0.28], shadeLt: [[255, 240, 225], 0.1], trail: [[255, 150, 60], 0.35, true] };
+Object.assign(RGB, { corrA: [58, 92, 82], corrB: [34, 58, 52], corrLine: [214, 176, 64] });
 function palette(x = 3) {
-  return Object.entries(RGB).map(([k, c]) => ctrig(x, CH[k], c, 1)).concat(ctrig(x, CH.hid, [0, 0, 0], 0), ctrig(x, CH.glow, [255, 210, 140], 0.16, true), ctrig(x, CH.spark, [255, 60, 40], 0.35, true), ctrig(x, CH.sirRs, [255, 40, 40], 0.3, true), ctrig(x, CH.sirBs, [40, 100, 255], 0.3, true),
+  return Object.entries(RGB).map(([k, c]) => ctrig(x, CH[k], c, 1)).concat(Object.entries(SHADE).map(([k, [c, op, bl]]) => ctrig(x, CH[k], c, op, bl)),ctrig(x, CH.hid, [0, 0, 0], 0), ctrig(x, CH.glow, [255, 210, 140], 0.16, true), ctrig(x, CH.spark, [255, 60, 40], 0.35, true), ctrig(x, CH.sirRs, [255, 40, 40], 0.3, true), ctrig(x, CH.sirBs, [40, 100, 255], 0.3, true),
     ctrig(x, 1000, [14, 14, 18], 1), ctrig(x, 1001, [26, 26, 30], 1));
 }
 function hatch(x, yTop, layer = 9) {
@@ -68,7 +72,7 @@ function liveFence(x, y0, g, layer) {
 // deco"). Every structure is concrete: each block a stone face, a darker side pushed back up-right behind it (the soft 3D)
 // and a lit top edge where nothing stands on it. Behind the play a brick wall with mortar, concrete pillars, barred windows
 // high up with pale light coming in, and caged lamps on cords. All placed by rule from the level's own blocks, no rolls.
-const DEPTH = 7;                         // units the extrusion shows up-right
+const DEPTH = 10;                        // units the extrusion shows up-right
 function stoneDress(objs) {
   // round 5 (Evgeni 2026-12-15: "a bit more veriaty in the blocks deco, some cracks, some different sizes, more outliens to some
   // structures like those grey walls"): panels of different sizes (1x1, 2x1, 1x2, 2x2 by a hash of the cell, kept inside the
@@ -140,12 +144,25 @@ function faceDetail(objs) {
   return out;
 }
 function prisonWall(x0, x1, top) {       // the cell block's back wall, its pillars, windows and lamps
-  const out = [], BH = 30, BW = 60;
+  // round 6 (Evgeni 2026-12-15: "some more veriaty in the bricks, they are way too many and too simple"): bigger bricks (90 x 40,
+  // half the objects), each one's shade by a hash (darker / lighter / plain), now and then a brick missing (a dark hole with a lit
+  // lower lip and a shadow) or a crack across it
+  const out = [], BH = 40, BW = 90, hh = (i, j) => (((i * 73856093) ^ (j * 19349663) ^ 0x5bd1e995) >>> 0) % 1000;
   for (let x = x0; x < x1; x += 600) out.push(o(211, x + 300, top / 2, { 21: CH.brick, 24: -5, 25: -20, 128: 20, 129: top / 30 }));   // in pieces: one huge square is culled by its centre
   for (let y = BH; y < top; y += BH) for (let x = x0; x < x1; x += 600)
-    out.push(o(211, x + 300, y, { 21: CH.mortar, 24: -5, 25: -19, 128: 20, 129: 0.1 }));
-  for (let y = 0, row = 0; y < top; y += BH, row++) for (let x = x0 + (row % 2 ? BW / 2 : 0); x < x1; x += BW)
-    out.push(o(211, x, y + BH / 2, { 21: CH.mortar, 24: -5, 25: -19, 128: 0.1, 129: 1 }));
+    out.push(o(211, x + 300, y, { 21: CH.mortar, 24: -5, 25: -18, 128: 20, 129: 0.12 }));
+  for (let y = 0, row = 0; y < top; y += BH, row++) for (let x = x0 + (row % 2 ? BW / 2 : 0), i = 0; x < x1; x += BW, i++) {
+    out.push(o(211, x, y + BH / 2, { 21: CH.mortar, 24: -5, 25: -18, 128: 0.12, 129: BH / 30 }));
+    const h = hh(Math.round(x / BW), row), cx = x + BW / 2, cy = y + BH / 2;
+    if (cx > x1 || y + BH > top) continue;
+    if (h < 18) {             // a brick missing: dark hole, lit lower lip, shadow from the brick above
+      out.push(o(211, cx, cy, { 21: CH.line, 24: -5, 25: -17, 128: (BW - 6) / 30, 129: (BH - 6) / 30 }),
+        o(211, cx, y + 5, { 21: CH.top, 24: -5, 25: -16, 128: (BW - 8) / 30, 129: 0.1 }), o(211, cx, cy + 8, { 21: CH.shadeDk, 24: -5, 25: -16, 128: (BW - 8) / 30, 129: 0.4 }));
+    } else if (h < 300) out.push(o(211, cx, cy, { 21: CH.shadeDk, 24: -5, 25: -19, 128: (BW - 4) / 30, 129: (BH - 4) / 30 }));
+    else if (h < 430) out.push(o(211, cx, cy, { 21: CH.shadeLt, 24: -5, 25: -19, 128: (BW - 4) / 30, 129: (BH - 4) / 30 }));
+    if (h >= 18 && h < 40) { const r = (h % 2 ? 1 : -1) * (25 + h % 20);     // a crack running across it
+      out.push(o(211, cx - 10, cy + 2, { 21: CH.line, 24: -5, 25: -15, 128: 1.3, 129: 0.06 }, { rot: r }), o(211, cx + 14, cy - 6, { 21: CH.line, 24: -5, 25: -15, 128: 0.7, 129: 0.06 }, { rot: -r / 2 })); }
+  }
   for (let x = x0 + 300; x < x1; x += 720) {          // concrete pillars, lit on the left, with their own soft depth
     out.push(o(211, x, top / 2, { 21: CH.mortar, 24: -3, 25: -12, 128: 1.6, 129: top / 30 }), o(211, x - 6, top / 2, { 21: CH.pil, 24: -3, 25: -11, 128: 1.4, 129: top / 30 }),
       o(211, x - 24, top / 2, { 21: CH.pilLit, 24: -3, 25: -10, 128: 0.12, 129: top / 30 }));
@@ -281,19 +298,19 @@ function prisonerFig(x, y, GR, o2 = {}) {
   const guard = !!o2.guard, body = o2.body || (guard ? CH.guard : CH.guide), L = o2.layer == null ? 9 : o2.layer;
   const p = (gs, id, dx, dy, sc, ch, z, extra, rot) => { const q = o(id, x + dx, y + dy, Object.assign({ 21: ch, 24: L, 25: z || 20, 32: sc }, extra || {}), { rot: rot || 0 }); gs.forEach(g => inG(q, g)); return q; };
   const C = [GR.guide, GR.cube], cube = guard ? [                         // a guard: navy uniform, cap with its peak, badge
-    p([...C, GR.cubeC], 211, 0, 0, 1, body, 20), p(C, 211, 0, 0, 1, CH.stripe, 19, { 128: 1.08, 129: 1.08 }),
+    p([...C, GR.cubeC], 211, 0, 0, 1, body, 20), p(C, 211, 0, 0, 1, CH.stripe, 19, { 128: 1.08, 129: 1.08 }), p(C, 211, 6, 6, 1, CH.side, 17, { 128: 1.05, 129: 1.05 }),
     p(C, 211, 0, 17, 1, CH.stripe, 21, { 128: 1.15, 129: 0.25 }), p(C, 211, -4, 13, 1, CH.stripe, 21, { 128: 1.4, 129: 0.1 }),
     p(C, 211, -6, 4, 0.16, 1010, 22), p(C, 211, 4, 4, 0.16, 1010, 22), p(C, 211, -1, -3, 1, 1010, 22, { 128: 0.35, 129: 0.06 }), p(C, 211, 7, -6, 0.16, CH.badge, 22) ] : [
-    p([...C, GR.cubeC], 211, 0, 0, 1, body, 20), p(C, 211, 0, 0, 1, CH.stripe, 19, { 128: 1.08, 129: 1.08 }),
+    p([...C, GR.cubeC], 211, 0, 0, 1, body, 20), p(C, 211, 0, 0, 1, CH.stripe, 19, { 128: 1.08, 129: 1.08 }), p(C, 211, 6, 6, 1, CH.side, 17, { 128: 1.05, 129: 1.05 }),
     p(C, 211, 0, 7, 1, CH.stripe, 21, { 128: 1, 129: 0.1 }), p(C, 211, 0, -7, 1, CH.stripe, 21, { 128: 1, 129: 0.1 }),
     p(C, 211, -6, 3, 0.16, 1010, 22), p(C, 211, 6, 3, 0.16, 1010, 22), p(C, 211, 0, -2, 1, 1010, 22, { 128: 0.4, 129: 0.08 }) ];
   const mini = gs => guard ? [p(gs, 211, 0, 6, 0.5, body, 22), p(gs, 211, -3, 8, 0.08, 1010, 23), p(gs, 211, 3, 8, 0.08, 1010, 23), p(gs, 211, 0, 11, 0.5, CH.stripe, 23, { 128: 1.1, 129: 0.2 })]
     : [p(gs, 211, 0, 6, 0.5, body, 22), p(gs, 211, -3, 8, 0.08, 1010, 23), p(gs, 211, 3, 8, 0.08, 1010, 23), p(gs, 211, 0, 6, 0.5, CH.stripe, 23, { 128: 1, 129: 0.08 })];
   const beacon = (gs, dx, dy) => guard ? [p(gs, 211, dx - 3, dy, 1, CH.sirR, 24, { 128: 0.2, 129: 0.14 }), p(gs, 211, dx + 3, dy, 1, CH.sirB, 24, { 128: 0.2, 129: 0.14 }),
     p(gs, 1764, dx - 3, dy, 1.2, CH.sirRs, 17), p(gs, 1764, dx + 3, dy, 1.2, CH.sirBs, 17)] : [];
-  const U2 = [GR.guide, GR.ufo], ufo = [p(U2, 1764, 0, 6, 2.4, CH.glass, 18), ...mini(U2),
+  const U2 = [GR.guide, GR.ufo], ufo = [p(U2, 1764, 0, 6, 2.4, CH.glass, 18), p(U2, 211, 5, -1, 1, CH.side, 17, { 128: 1.5, 129: 0.4 }), ...mini(U2),
     p(U2, 211, 0, -5, 1, guard ? body : CH.bar, 21, { 128: 1.5, 129: 0.35 }), p(U2, 211, 0, -9, 1, guard ? CH.badge : CH.rim, 22, { 128: 1.2, 129: 0.08 }), ...beacon(U2, 0, 20)];
-  const S2 = [GR.guide, GR.ship], ship = [...mini(S2), p([...S2, GR.shipC], 211, -2, -5, 1, body, 21, { 128: 1.3, 129: 0.35 }),
+  const S2 = [GR.guide, GR.ship], ship = [p(S2, 211, 3, -1, 1, CH.side, 17, { 128: 1.3, 129: 0.4 }), ...mini(S2), p([...S2, GR.shipC], 211, -2, -5, 1, body, 21, { 128: 1.3, 129: 0.35 }),
     p(S2, 693, 21, -5, 0.35, body, 21), p(S2, 211, -2, -9, 1, CH.stripe, 22, { 128: 1.3, 129: 0.08 }), p(S2, 211, -20, -4, 0.3, guard ? CH.sirB : CH.rim, 20), ...beacon(S2, -6, 2)];
   return { objs: cube.concat(ufo, ship), hide: [T.alpha(2, GR.ufo, 0, 0), T.alpha(2, GR.ship, 0, 0)] };
 }
@@ -428,6 +445,12 @@ function follow(GG, D, t0, t1, o2 = {}) {
   const stOf = (sg, tt) => sg.path[Math.min(sg.path.length - 1, Math.max(0, Math.round(tt * TPS)))];
   const inv = tt => { let a = t0 - 5, b = t1 + 5; for (let k = 0; k < 50; k++) { const c = (a + b) / 2; if (tau(c) < tt) a = c; else b = c; } return (a + b) / 2; };
   const out = [], W = w => ({ move: (x, g, dx, dy, secs, e) => w(T.move(x, g, dx, dy, secs, e)) }), push = q => { if (q) out.push(q); };
+  if (o2.rise) {      // o.rise = {x, y, secs}: it starts exactly at (x, y) (a sleeper getting up) and eases onto the route in secs
+    const R = o2.rise, rs = R.secs || 0.35, oy = o2.y, ox = o2.x, k = t => { const u = Math.min(1, Math.max(0, (t - t0) / rs)); return u * u * (3 - 2 * u); };
+    const rt = t => stOf(segAt(tau(t)), tau(t));
+    o2 = Object.assign({}, o2, { y: t => { const own = oy && oy(t); if (own != null) return own; return t <= t0 + rs ? R.y + (rt(t).y - R.y) * k(t) : null; },
+      x: t => { const own = ox && ox(t); if (own != null) return own; return t <= t0 + rs ? R.x + (rt(t).x - R.x) * k(t) : null; } });
+  }
   const s0 = stOf(segAt(tau(t0)), tau(t0)), Y0 = o2.y && o2.y(t0) != null ? o2.y(t0) : s0.y, X0 = o2.x && o2.x(t0) != null ? o2.x(t0) : s0.x;
   // the windows: each segment's share of t0..t1 (player time)
   const wins = [];
@@ -649,9 +672,11 @@ function liveGate(pts, o2 = {}) {
   let acc = 7;
   for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay); if (len < 1) continue;
     const deg = -Math.atan2(by - ay, bx - ax) * 180 / Math.PI, mx = (ax + bx) / 2, my = (ay + by) / 2, ux = (bx - ax) / len, uy = (by - ay) / len, nx = -uy, ny = ux;
-    add(o(211, mx + 4, my - 4, { 21: CH.side, 24: L, 25: 1, 128: (len + 6) / 30, 129: (W + 6) / 30 }, { rot: deg }));          // its shadow (3D)
+    add(o(211, mx + 9, my + 9, { 21: CH.side, 24: L, 25: 1, 128: (len + 6) / 30, 129: (W + 6) / 30 }, { rot: deg }));          // its depth (3D, up-right as the stone's)
+    add(o(211, mx + 5, my + 5, { 21: CH.line, 24: L, 25: 1, 128: (len + 5) / 30, 129: (W + 4) / 30 }, { rot: deg }));
     add(o(211, mx, my, { 21: CH.iron, 24: L, 25: 2, 128: (len + 4) / 30, 129: W / 30 }, { rot: deg }));                         // the plate
     for (const s of [-1, 1]) add(o(211, mx + nx * s * (W / 2 - 2), my + ny * s * (W / 2 - 2), { 21: CH.bar, 24: L, 25: 3, 128: (len + 4) / 30, 129: 0.12 }, { rot: deg }));
+    add(o(211, mx + nx * (W / 2 - 1), my + ny * (W / 2 - 1), { 21: CH.top, 24: L, 25: 3, 128: (len + 4) / 30, 129: 0.07 }, { rot: deg }));   // a lit edge
     add(o(211, mx, my, { 21: CH.live, 24: L, 25: 4, 128: (len + 2) / 30, 129: 0.14 }, { rot: deg }));                         // the live core
     for (let t = 6; t < len; t += 18) add(o(211, ax + ux * t, ay + uy * t, { 21: CH.bar, 24: L, 25: 5, 128: W / 30, 129: 0.1 }, { rot: deg + 90 }));   // crossbars
     for (let t = acc; t < len; t += 14) add(o(1705, ax + ux * t, ay + uy * t, { 21: CH.hid, 24: L, 25: 0, 32: 0.4 }));
@@ -662,14 +687,15 @@ function liveGate(pts, o2 = {}) {
 }
 // sleeper(x, y, g, o)  a sleeping guard (navy uniform, cap over his eyes, closed eyes, a "z Z" over him in group g + 1) lying
 //                      on the surface whose normal is (o.nx, o.ny) (0, 1 = on a floor); a hidden saw hitbox (r ~18) kills;
-//                      everything in group g. wake(x, g, o) at player x: the z's go, a "!" pops (group g + 2), he fades out
-//                      (then T follow() him in as one more chaser on our route). o.layer
+//                      everything in group g. wake(x, g, o) at player x: the z's go, a "!" pops (group g + 2) just before x, at x he is
+//                      switched off where his follow() chaser (o.rise = his spot) is switched on: he gets up, never vanishes. o.layer
 function sleeper(x, y, g, o2 = {}) {
   const L = o2.layer == null ? 7 : o2.layer, nx = o2.nx == null ? 0 : o2.nx, ny = o2.ny == null ? 1 : o2.ny, a = Math.atan2(nx, ny), rot = a * 180 / Math.PI;
   const P = (dx, dy) => [x + dx * Math.cos(a) + dy * Math.sin(a), y - dx * Math.sin(a) + dy * Math.cos(a)];
   const out = [], put = (id, dx, dy, p, r, grp) => { const [px, py] = P(dx, dy); out.push(inG(o(id, px, py, Object.assign({ 24: L }, p), { rot: rot + (r || 0) }), grp || g)); };
   put(1705, 0, -4, { 21: CH.hid, 25: 0, 32: 0.56 });
   put(211, 3, -8, { 21: CH.side, 25: 18, 128: 1.45, 129: 0.6 });                     // shadow
+  put(211, 6, 2, { 21: CH.side, 25: 17, 128: 1.4, 129: 0.6 });                       // his depth (3D)
   put(211, 0, -4, { 21: CH.guard, 25: 20, 128: 1.35, 129: 0.55 });                   // body, lying
   put(211, 0, -4, { 21: CH.stripe, 25: 19, 128: 1.42, 129: 0.62 });
   put(211, 14, 0, { 21: CH.guard, 25: 21, 128: 0.6, 129: 0.6 });                     // head end
@@ -684,9 +710,12 @@ function sleeper(x, y, g, o2 = {}) {
   return out;
 }
 function wake(x, g, o2 = {}) {
-  const U = o2.U || 311.58;
-  return [T.alpha(2, g + 2, 0, 0), T.move(x - 1.2 * U, g + 1, 0, 14, 1.2, 0), T.alpha(x, g + 1, 0, 0.15), T.alpha(x, g + 2, 1, 0.1),
-    T.move(x, g + 2, 0, 12, 0.25, 2), T.alpha(x + 0.35 * U, g + 2, 0, 0.2), T.alpha(x + 0.1 * U, g, 0, 0.3), T.toggle(x + 0.45 * U, g, false)];
+  // round 6 (Evgeni 2026-12-15: "i dont want anything dissapearing or appearing. they either stay where they are, or start following
+  // me with the pack"): nothing fades. The z's float off and a "!" pops 0.3 s before; at x the lying guard is swapped, on the very
+  // spot, for his standing chaser (follow(..., {rise: {x, y}}) switched on at the same x), who gets up onto our route
+  const U = o2.U || 311.58, xp = x - 0.3 * U;
+  return [T.alpha(2, g + 2, 0, 0), T.move(x - 1.2 * U, g + 1, 0, 14, 1.2, 0), T.alpha(xp, g + 1, 0, 0.15), T.alpha(xp, g + 2, 1, 0.08),
+    T.move(xp, g + 2, 0, 12, 0.25, 2), T.toggle(x, g, false), T.toggle(x, g + 2, false)];
 }
 const KIT = { liveGate, sleeper, wake, CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
 if (typeof module !== "undefined" && module.exports === OUT) module.exports = KIT; else OUT.PRISONKIT = KIT;
