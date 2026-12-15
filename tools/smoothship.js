@@ -28,7 +28,9 @@ function make(o, X) {
   // how much up and down: the legs' span in rows, and the zoom that makes room for it
   const span = mix(3.5, 6.5) + R() * 1.5, gapR = (30 + 2 * m) / 30 + 0.6;
   const z = o.zoom ?? clamp(Math.floor(20 * BAND / Math.max(BAND, span + gapR + 2.2)) / 20, 0.75, 1);
-  const e = entry(0, 4), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + Math.ceil(BAND / z) + 1;
+  // the entry floor: an asked entry up to row 10 (Hellgate v13 g177: clamped to 2-4, the ship came in under its roof when the
+  // cube before it left at rows 6-10, and a held press died 0.17 s in); unasked, 0-4 as before
+  const e = entry(0, o.entry != null ? 10 : 4), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + Math.ceil(BAND / z) + 1;
   // ---- the gates (as tools/smoothfly.js): kinds by tier, the last one putting gravity / speed back
   const gates = []; { const n = W < 20 ? 0 : W < 40 ? 1 : Math.max(2, Math.round((W - 12) / R.int(22, 30))), sp = (W - 14) / Math.max(1, n);
     for (let i = 0; i < n; i++) gates.push({ c: Math.round(8 + sp * (i + 0.5) + (R() - 0.5) * sp * 0.3) }); }
