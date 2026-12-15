@@ -49,7 +49,7 @@ function make(o, X) {
   const zoomObjs = () => zoomX == null || z === 1 ? [] : [
     { id: 1913, x: zoomX, y: 15, rot: 0, props: { 371: String(z), 10: "0.4", 30: "2" } }, { id: 1916, x: zoomX, y: 45, rot: 0, props: { 29: "0", 10: "0.4", 30: "2" } },
     { id: 1913, x: (W - 1) * 30, y: 15, rot: 0, props: { 371: "1", 10: "0.4", 30: "2" } }, { id: 1916, x: (W - 1) * 30, y: 45, rot: 0, props: { 29: "0", 10: "0.4", 30: "2" } }];
-  const world = () => { const G0 = grid(W, H); G0.box(0, 1, 0, e - 1); G0.put(W - 1, H - 1, LET[base]);
+  const world = (dr = 0) => { const G0 = grid(W, H); G0.box(0, 1, 0, e - 1 + dr); G0.put(W - 1, H - 1, LET[base]);
     for (const [c, r, ch] of portals) { if (ch === "G" || ch === "N") { for (let q = r - 1; q <= r + 1; q++) if (q >= 0 && q < H) G0.put(c, q, ch); } else G0.put(c, r, ch); }
     const zz = { map: G0.rows(), mode: "ship", presses: [], free: zoomObjs() }, L = PR.level(zz, SJ); return { w: GD.makeWorld(L.objects, header), L }; };
   let Wd = world();
@@ -112,13 +112,16 @@ function make(o, X) {
   // (a jump into the portal too: the join puts a spike before a ground portal from Hard up, so the ship comes in mid-air,
   // rising; Hellgate v13 seed 60461 died held 3 blocks in that way)
   const graceP = []; if (o.entryGrace !== false) { const NG = Math.ceil(0.6 * GD.PHYS.TPS);
-    let kp = 0; { const s = GD.startState(Wd.w); s.used = []; while (!s.dead && s.mode !== "ship" && kp++ < 4000) GD.step(Wd.w, s, { press: false, held: false }); }
+    // (and from a run-up up to 2 rows higher than the piece's own entry floor: typebuild's matched seams take a seed that comes
+    // in 2 rows off the section before's exit, and the join then walks the cube in on the higher floor -- seed 10451 / 60461)
+    for (const dr of [0, 1, 2]) { const Wg = dr ? world(dr) : Wd;
+    let kp = 0; { const s = GD.startState(Wg.w); s.used = []; while (!s.dead && s.mode !== "ship" && kp++ < 4000) GD.step(Wg.w, s, { press: false, held: false }); }
     for (const J of [0, 6, 12, 18, 24, 30, 36, 42, 48]) for (const hold of [true, false]) {
-      const q = GD.startState(Wd.w); q.used = []; let k = 0, n = 0;
+      const q = GD.startState(Wg.w); q.used = []; let k = 0, n = 0;
       while (!q.dead && !q.done && k < 4000 && n < NG) { const pre = q.mode !== "ship", t = pre ? k - (kp - J) : n;
         const down = J ? (pre ? t >= 0 : hold) : (!pre && hold), press = down && (J ? (pre && t === 0) : n === 0);
-        GD.step(Wd.w, q, { press, held: down }); k++; if (q.mode === "ship") { n++;
-          const cx = q.x / 30 - Wd.L.x0; if (cx > -1 && cx < W) graceP.push([cx, hold ? Math.min(bHi - 15, q.y + 30) : Math.max(bLo + 15, q.y - 15)]); } } } }
+        GD.step(Wg.w, q, { press, held: down }); k++; if (q.mode === "ship") { n++;
+          const cx = q.x / 30 - Wg.L.x0; if (cx > -1 && cx < W) graceP.push([cx, hold ? Math.min(bHi - 15, q.y + 30) : Math.max(bLo + 15, q.y - 15)]); } } } } }
   const cw = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: graceP.length ? path.concat(graceP) : path, graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
     consistent: true, centreWin: mix(0.9, 0.6), yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
   if (!cw) return fail(7);
