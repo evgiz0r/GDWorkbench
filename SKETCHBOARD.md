@@ -118,6 +118,23 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
     real cube / UFO / ship, upside down with gravity), `faceDetail(objs)` (big concrete masses: panel seams, inset barred
     windows with a lit sill, bolts).
   - Rule learnt: background pieces never use the play blocks' colours (stone pillars behind the maze read as walls).
+- **From prison v4 round 4 (2026-12-15, his notes: chasers that follow our path, gates that look different, props, the ending)**,
+  all in `tools/prisonkit.js`:
+  - `follow(GG, D, t0, t1, o)`: any figure chases on OUR route a gap D(t) s behind (number or function; knots make guards close
+    in slowly then fall back). The route per part comes from `o.segs` ([{a, b, path, wrap}]): in a random part each roll's own
+    path wrapped in its roll group, so the chaser takes the way the player took. Modes switch, cubes spin, ships tilt with the
+    route; `o.y` / `o.x` give an own line (the roommate's run in his cell), `o.fade` fades it in at a doorway. Off the screen
+    when D > ~0.94 s at zoom 0.7, so a chaser "comes in" by D going down, never by popping in.
+  - `gateSlab(x, y0, y1, g, {style: cell | blast | vault, digit})` (one door look per part; a code vault door shows its digit
+    big), `codeSign`, `controlRoom`, `panCam`, `window`, `switchBox`, `smoke`, `graffiti`, `beacon` + `flash` (sirens), `car`
+    (police or not, wheels in their own groups to spin), `sectionColours` (the deco palette per part, faded), `liveFaces` (killing
+    flying walls: a hidden small saw + red strip on every wall face next to air).
+  - prisonv4 `pathProps(path, solids, ...)`: a wall prop every ~260 units of the route where no solid is within 1 block, cycling
+    window / switch / panning camera / graffiti word / smoke vent / tally; `skip` ranges keep them off set pieces. `massFill()`:
+    concrete in every non-air pocket of a flying region (no thin walls with empty brick round them: his "holes").
+  - The ending pattern (`endScene`): the structure never ends in view: the building's front with a door, the street floor and a
+    skyline run far past the end; at the end the player is hidden, a static camera holds the view, the getaway drives off, the
+    chasers burst out and police come in; 3600 ends the level.
 - **From prison v4 round 3 (2026-12-14)**: code gates (`tools/prisonv4.js` codeSolids / codeLook / planCode): a gate = a wall
   column with a low and an upper door, each a hidden hitbox group + a doorSlab with its digit; a 1912 per gate picks the open one;
   the open door's slide + hitbox toggle sit in a choice group the roll toggles on, so the same machinery gives the fixed copy (his

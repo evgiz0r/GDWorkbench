@@ -12,6 +12,9 @@
 //   v4 (more detail, more 3D): T (trigger helpers), barsRow (live barred floor / ceiling, 3D rods, wire, sparks), cellRoom (a cell's
 //   inside: bunk, toilet, bulb, perspective walls), doorSlab (a 3D locked steel door), pipes, camera, prisonerFig + poseMoves (the
 //   follower drawn as a real cube / UFO / ship, spinning and tilting on its route)
+//   round 4: follow (a figure riding the player's own route D s behind: guards, the roommate), prisonerFig {guard} (navy cube /
+//   UFO / ship with sirens), gateSlab (blast / vault gates), codeSign, panCam, window, switchBox, smoke, graffiti, beacon + flash
+//   (sirens), car (getaway / police), controlRoom, sectionColours, liveLining (killing walls in the flying parts)
 // usage: node tools/prisonkit.js   (lists the pieces and their object counts)
 // Runs in node and in the sketch board page (window.PRISONKIT; tools/sketchboard.js inlines it), so 🧩 can dress a prison sketch.
 (function (OUT) {
@@ -19,14 +22,17 @@
 const o = (id, x, y, p, e) => Object.assign({ id, x: +x.toFixed(2), y: +y.toFixed(2), rot: 0, flipX: false, flipY: false, props: Object.fromEntries(Object.entries(p || {}).map(([k, v]) => [k, String(v)])) }, e || {});
 const inG = (ob, g) => { const k = ob.props[57]; ob.props[57] = k ? k + "." + g : String(g); return ob; };
 const txt = t => (typeof Buffer !== "undefined" ? Buffer.from(t).toString("base64") : btoa(unescape(encodeURIComponent(t)))).replace(/\+/g, "-").replace(/\//g, "_");
-const CH = { guide: 60, stripe: 61, bar: 62, wall: 63, skin: 64, rim: 65, plat: 66, cloud: 67, inmate: 68, glass: 69, guard: 70, badge: 71, live: 72, door: 73, stone: 74, side: 75, top: 76, brick: 77, mortar: 78, lamp: 79, glow: 80, iron: 81, hid: 82, spark: 83, pil: 84, pilLit: 85 };
+const CH = { guide: 60, stripe: 61, bar: 62, wall: 63, skin: 64, rim: 65, plat: 66, cloud: 67, inmate: 68, glass: 69, guard: 70, badge: 71, live: 72, door: 73, stone: 74, side: 75, top: 76, brick: 77, mortar: 78, lamp: 79, glow: 80, iron: 81, hid: 82, spark: 83, pil: 84, pilLit: 85,
+  paintR: 86, paintW: 87, paintY: 88, paintB: 89, sirR: 90, sirB: 91, car: 92, carDk: 93, screen: 94, hazY: 95, sky: 96, asph: 97, sirRs: 98, sirBs: 99 };
 const RGB = { guide: [255, 130, 30], stripe: [30, 20, 15], bar: [80, 85, 98], wall: [36, 38, 48], skin: [235, 185, 145], rim: [170, 255, 190], plat: [70, 74, 88], cloud: [205, 212, 230],
   glass: [20, 24, 34], inmate: [150, 120, 185], guard: [40, 70, 150], badge: [255, 210, 60], live: [255, 70, 60], door: [58, 66, 78], stone: [96, 98, 104], side: [44, 45, 52], top: [168, 170, 176],
   brick: [62, 44, 40], mortar: [30, 24, 24], lamp: [255, 214, 140], iron: [24, 26, 30],
-  pil: [40, 31, 30], pilLit: [70, 54, 48] };   // background pillars in the brick family: never the play blocks' stone (they read as walls)
+  pil: [84, 62, 55], pilLit: [118, 90, 78],    // background pillars in the brick family, LIGHTER than the wall (a dark pillar read as a hole: his 12-14 shot)
+  paintR: [205, 62, 52], paintW: [215, 210, 196], paintY: [236, 196, 70], paintB: [80, 150, 230], sirR: [255, 40, 40], sirB: [40, 100, 255], car: [214, 120, 40], carDk: [120, 60, 25],
+  screen: [90, 220, 170], hazY: [240, 190, 30], sky: [16, 22, 44], asph: [42, 42, 48] };
 const ctrig = (x, ch, rgb, op, blend) => o(899, x, 900, Object.assign({ 36: 1, 23: ch, 7: rgb[0], 8: rgb[1], 9: rgb[2], 10: 0, 35: op }, blend ? { 17: 1 } : {}));
 function palette(x = 3) {
-  return Object.entries(RGB).map(([k, c]) => ctrig(x, CH[k], c, 1)).concat(ctrig(x, CH.hid, [0, 0, 0], 0), ctrig(x, CH.glow, [255, 210, 140], 0.16, true), ctrig(x, CH.spark, [255, 60, 40], 0.35, true),
+  return Object.entries(RGB).map(([k, c]) => ctrig(x, CH[k], c, 1)).concat(ctrig(x, CH.hid, [0, 0, 0], 0), ctrig(x, CH.glow, [255, 210, 140], 0.16, true), ctrig(x, CH.spark, [255, 60, 40], 0.35, true), ctrig(x, CH.sirRs, [255, 40, 40], 0.3, true), ctrig(x, CH.sirBs, [40, 100, 255], 0.3, true),
     ctrig(x, 1000, [14, 14, 18], 1), ctrig(x, 1001, [26, 26, 30], 1));
 }
 function hatch(x, yTop, layer = 9) {
@@ -246,17 +252,24 @@ function camera(x, y, dir = -1, layer = -1) {
 // a follower drawn as a real player (Evgeni 2026-12-13: "I want the other character to also be a cube or whatever mode, and
 // feel as if its a real gamemode"): an orange jumpsuit cube, a UFO (dome + saucer), a ship (hull that tilts). GR = its groups
 // {guide, cube, cubeC, ufo, ship, shipC}; returns {objs, hide} (hide = the UFO and ship hidden at the start).
-function prisonerFig(x, y, GR) {
-  const p = (gs, id, dx, dy, sc, ch, z, extra, rot) => { const q = o(id, x + dx, y + dy, Object.assign({ 21: ch, 24: 9, 25: z || 20, 32: sc }, extra || {}), { rot: rot || 0 }); gs.forEach(g => inG(q, g)); return q; };
-  const C = [GR.guide, GR.cube], cube = [
-    p([...C, GR.cubeC], 211, 0, 0, 1, CH.guide, 20), p(C, 211, 0, 0, 1, CH.stripe, 19, { 128: 1.08, 129: 1.08 }),
+function prisonerFig(x, y, GR, o2 = {}) {
+  const guard = !!o2.guard, body = o2.body || (guard ? CH.guard : CH.guide), L = o2.layer == null ? 9 : o2.layer;
+  const p = (gs, id, dx, dy, sc, ch, z, extra, rot) => { const q = o(id, x + dx, y + dy, Object.assign({ 21: ch, 24: L, 25: z || 20, 32: sc }, extra || {}), { rot: rot || 0 }); gs.forEach(g => inG(q, g)); return q; };
+  const C = [GR.guide, GR.cube], cube = guard ? [                         // a guard: navy uniform, cap with its peak, badge
+    p([...C, GR.cubeC], 211, 0, 0, 1, body, 20), p(C, 211, 0, 0, 1, CH.stripe, 19, { 128: 1.08, 129: 1.08 }),
+    p(C, 211, 0, 17, 1, CH.stripe, 21, { 128: 1.15, 129: 0.25 }), p(C, 211, -4, 13, 1, CH.stripe, 21, { 128: 1.4, 129: 0.1 }),
+    p(C, 211, -6, 4, 0.16, 1010, 22), p(C, 211, 4, 4, 0.16, 1010, 22), p(C, 211, -1, -3, 1, 1010, 22, { 128: 0.35, 129: 0.06 }), p(C, 211, 7, -6, 0.16, CH.badge, 22) ] : [
+    p([...C, GR.cubeC], 211, 0, 0, 1, body, 20), p(C, 211, 0, 0, 1, CH.stripe, 19, { 128: 1.08, 129: 1.08 }),
     p(C, 211, 0, 7, 1, CH.stripe, 21, { 128: 1, 129: 0.1 }), p(C, 211, 0, -7, 1, CH.stripe, 21, { 128: 1, 129: 0.1 }),
     p(C, 211, -6, 3, 0.16, 1010, 22), p(C, 211, 6, 3, 0.16, 1010, 22), p(C, 211, 0, -2, 1, 1010, 22, { 128: 0.4, 129: 0.08 }) ];
-  const mini = gs => [p(gs, 211, 0, 6, 0.5, CH.guide, 22), p(gs, 211, -3, 8, 0.08, 1010, 23), p(gs, 211, 3, 8, 0.08, 1010, 23), p(gs, 211, 0, 6, 0.5, CH.stripe, 23, { 128: 1, 129: 0.08 })];
+  const mini = gs => guard ? [p(gs, 211, 0, 6, 0.5, body, 22), p(gs, 211, -3, 8, 0.08, 1010, 23), p(gs, 211, 3, 8, 0.08, 1010, 23), p(gs, 211, 0, 11, 0.5, CH.stripe, 23, { 128: 1.1, 129: 0.2 })]
+    : [p(gs, 211, 0, 6, 0.5, body, 22), p(gs, 211, -3, 8, 0.08, 1010, 23), p(gs, 211, 3, 8, 0.08, 1010, 23), p(gs, 211, 0, 6, 0.5, CH.stripe, 23, { 128: 1, 129: 0.08 })];
+  const beacon = (gs, dx, dy) => guard ? [p(gs, 211, dx - 3, dy, 1, CH.sirR, 24, { 128: 0.2, 129: 0.14 }), p(gs, 211, dx + 3, dy, 1, CH.sirB, 24, { 128: 0.2, 129: 0.14 }),
+    p(gs, 1764, dx - 3, dy, 1.2, CH.sirRs, 17), p(gs, 1764, dx + 3, dy, 1.2, CH.sirBs, 17)] : [];
   const U2 = [GR.guide, GR.ufo], ufo = [p(U2, 1764, 0, 6, 2.4, CH.glass, 18), ...mini(U2),
-    p(U2, 211, 0, -5, 1, CH.bar, 21, { 128: 1.5, 129: 0.35 }), p(U2, 211, 0, -9, 1, CH.rim, 22, { 128: 1.2, 129: 0.08 })];
-  const S2 = [GR.guide, GR.ship], ship = [...mini(S2), p([...S2, GR.shipC], 211, -2, -5, 1, CH.guide, 21, { 128: 1.3, 129: 0.35 }),
-    p(S2, 693, 21, -5, 0.35, CH.guide, 21), p(S2, 211, -2, -9, 1, CH.stripe, 22, { 128: 1.3, 129: 0.08 }), p(S2, 211, -20, -4, 0.3, CH.rim, 20)];
+    p(U2, 211, 0, -5, 1, guard ? body : CH.bar, 21, { 128: 1.5, 129: 0.35 }), p(U2, 211, 0, -9, 1, guard ? CH.badge : CH.rim, 22, { 128: 1.2, 129: 0.08 }), ...beacon(U2, 0, 20)];
+  const S2 = [GR.guide, GR.ship], ship = [...mini(S2), p([...S2, GR.shipC], 211, -2, -5, 1, body, 21, { 128: 1.3, 129: 0.35 }),
+    p(S2, 693, 21, -5, 0.35, body, 21), p(S2, 211, -2, -9, 1, CH.stripe, 22, { 128: 1.3, 129: 0.08 }), p(S2, 211, -20, -4, 0.3, guard ? CH.sirB : CH.rim, 20), ...beacon(S2, -6, 2)];
   return { objs: cube.concat(ufo, ship), hide: [T.alpha(2, GR.ufo, 0, 0), T.alpha(2, GR.ship, 0, 0)] };
 }
 // his spins and tilts on a route (player time t0..t1, the figure LEAD s ahead): the cube spins through each air time (to the
@@ -372,7 +385,236 @@ function chase(waves, o2 = {}) {
   });
   return out.concat(trg);
 }
-const KIT = { CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase };
+// ---- round 4 (Evgeni 2026-12-14 on v4: "guards chasing us slowly, and not that they just pop in the screen. that they actually
+// follow us, more and more each time. and they also follow according to our path and gameplay"; "the other prisoner to start
+// chasing after us, after he falls and recovers"; the car ending, sirens, cameras / windows / switches / smoke, graffiti)
+// follow(GG, D, t0, t1, o) -- a figure (prisonerFig groups GG) riding the player's OWN route D(t) s behind (D a number or
+//   t => s, D' < 1), from player time t0 to t1: locked to the player's x (lockX) with x moves where D changes, y moves along
+//   the route's height, the cube's spins and the ship's tilt, its cube / ufo / ship look switched where the route changes mode.
+//   Hidden (toggled off) until t0, when it is D(t0) s behind: start it 1.0 s+ behind and it comes in from off the screen.
+//   o.segs = [{a, b, path, wrap}] the route by route time a..b s (a rolled part: one per variant, each trigger wrapped into its
+//   roll's group; parts must join in the same state), or o.path for one; o.xAt (player time -> trigger x), o.G (grounded.js),
+//   o.tol (y tolerance, 2), o.y(t) / o.x(t) (own height / x at player time instead of the route's; return null for the route's),
+//   o.show (false: no toggle), o.noPose. Returns {objs, pos (where to draw the figure), mode0}.
+function follow(GG, D, t0, t1, o2 = {}) {
+  const TPS = 240, Dt = typeof D === "function" ? D : () => D, tau = t => t - Dt(t), xAt = o2.xAt, G = o2.G;
+  const segs = o2.segs || [{ a: -1e9, b: 1e9, path: o2.path, wrap: q => q }];
+  const segAt = tt => segs.find(s => tt >= s.a && tt < s.b) || segs[segs.length - 1];
+  const stOf = (sg, tt) => sg.path[Math.min(sg.path.length - 1, Math.max(0, Math.round(tt * TPS)))];
+  const inv = tt => { let a = t0 - 5, b = t1 + 5; for (let k = 0; k < 50; k++) { const c = (a + b) / 2; if (tau(c) < tt) a = c; else b = c; } return (a + b) / 2; };
+  const out = [], W = w => ({ move: (x, g, dx, dy, secs, e) => w(T.move(x, g, dx, dy, secs, e)) }), push = q => { if (q) out.push(q); };
+  const s0 = stOf(segAt(tau(t0)), tau(t0)), Y0 = o2.y && o2.y(t0) != null ? o2.y(t0) : s0.y, X0 = o2.x && o2.x(t0) != null ? o2.x(t0) : s0.x;
+  // the windows: each segment's share of t0..t1 (player time)
+  const wins = [];
+  for (const sg of segs) { const a = Math.max(t0, sg.a < -1e8 ? t0 : inv(sg.a)), b = Math.min(t1, sg.b > 1e8 ? t1 : inv(sg.b)); if (b > a + 1e-4) wins.push({ sg, a, b }); }
+  wins.sort((p, q) => p.a - q.a);
+  for (const w of wins) {
+    const yv = t => { const own = o2.y && o2.y(t); return own != null ? own : stOf(w.sg, tau(t)).y; };
+    out.push(...G.moves(W(w.sg.wrap), xAt, GG.guide, w.a, w.b, yv, { tol: o2.tol == null ? 2 : o2.tol, dt: 1 / 60 }));
+  }
+  // x: locked to the player, plus the gap's changes (and an own x line)
+  push(T.lockX(xAt(t0), GG.guide, t1 - t0));
+  const xv = t => { const own = o2.x && o2.x(t); return (own != null ? own : stOf(segAt(tau(t)), tau(t)).x) - xAt(t); };
+  out.push(...G.moves(W(q => q), xAt, GG.guide, t0, t1, xv, { tol: 1.5, dt: 1 / 30, axis: "x" }));
+  // the look by mode (the same at one x in every roll), spins and tilts
+  const look = { cube: GG.cube, ufo: GG.ufo, ship: GG.ship }, mode0 = o2.y && o2.y(t0) != null ? "cube" : s0.mode;
+  if (o2.fade) push(T.alpha(2, GG.guide, 0, 0)), push(T.alpha(xAt(t0), GG.guide, 1, o2.fade));      // o.fade s: fades in where it stands (a doorway)
+  else if (o2.show !== false) push(T.toggle(2, GG.guide, false)), push(T.toggle(xAt(t0), GG.guide, true));
+  if (mode0 !== "cube") push(T.alpha(3, GG.cube, 0, 0)), push(T.alpha(3, look[mode0], 1, 0));
+  let m = mode0;
+  for (let t = t0; t <= t1; t += 1 / 120) { if (o2.y && o2.y(t) != null) continue; const m2 = stOf(segAt(tau(t)), tau(t)).mode;
+    if (m2 !== m && look[m2]) { push(T.alpha(xAt(t), look[m], 0, 0)); push(T.alpha(xAt(t), look[m2], 1, 0)); m = m2; } }
+  if (!o2.noPose) for (const w of wins) {
+    const path = w.sg.path, i0 = Math.max(0, Math.round(tau(w.a) * TPS)), i1 = Math.min(path.length - 1, Math.round(tau(w.b) * TPS)), wrap = w.sg.wrap;
+    const own = i => o2.y && o2.y(inv(i / TPS)) != null;
+    for (let i = i0; i < i1; i++) {
+      if (path[i].mode !== "cube" || path[i].grounded || (i > i0 && !path[i - 1].grounded && path[i - 1].mode === "cube") || own(i)) continue;
+      let e = i; while (e < i1 && !path[e].grounded && path[e].mode === "cube") e++;
+      const air = (e - i) / TPS; if (air < 0.05) continue;
+      const deg = 90 * Math.max(1, Math.round(air * 420 / 90)) * (path[i].grav < 0 ? -1 : 1), ta = inv(i / TPS);
+      push(wrap(T.rotate(xAt(ta), GG.cube, deg, inv(e / TPS) - ta, GG.cubeC)));
+    }
+    let ang = 0;
+    for (let i = i0; i < i1; i += 12) {
+      const a = path[i], b = path[Math.min(path.length - 1, i + 12)];
+      let want = a.mode === "ship" ? -Math.max(-40, Math.min(40, Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI)) : 0;
+      want = Math.round(want / 3) * 3;
+      if (want !== ang) { push(wrap(T.rotate(xAt(inv(i / TPS)), GG.ship, want - ang, 0.05, GG.shipC))); ang = want; }
+    }
+    if (ang) push(wrap(T.rotate(xAt(inv(i1 / TPS)), GG.ship, -ang, 0.05, GG.shipC)));
+  }
+  return { objs: out, pos: { x: X0, y: Y0 }, mode0 };
+}
+// doorSlab styles (his: "some different looking gates across the level"): style "cell" (the barred cell door above), "blast"
+// (a heavy steel blast door: yellow-black hazard bands, rivets, a red lamp), "vault" (a code vault door: thick bevelled frame,
+// a round handwheel, a keypad with green keys). Same hitbox rules: deco only, group g slides it.
+function gateSlab(x, y0, y1, g, o2 = {}) {
+  const style = o2.style || "cell"; if (style === "cell") return doorSlab(x, y0, y1, g, o2);
+  const L = o2.layer == null ? 5 : o2.layer, out = [], h = y1 - y0, cy = (y0 + y1) / 2, W = o2.w || 24;
+  const P = (dx, y, sx, sy, ch, z, id = 211, rot) => { const q = o(id, x + dx, y, { 21: ch, 24: L, 25: z, 128: sx, 129: sy }, { rot: rot || 0 }); if (g) inG(q, g); out.push(q); return q; };
+  P(4, cy - 4, (W + 8) / 30, h / 30, CH.side, 0); P(0, cy, (W + 8) / 30, h / 30, CH.iron, 1); P(0, cy, W / 30, (h - 6) / 30, CH.door, 2);
+  P(-W / 2 + 2, cy, 0.06, (h - 6) / 30, CH.top, 3); P(W / 2 - 2, cy, 0.06, (h - 6) / 30, CH.side, 3);
+  if (style === "blast") {
+    for (let y = y0 + 12; y < y1 - 6; y += 16) { P(0, y, W / 30, 0.2, CH.hazY, 4); for (let dx = -W / 2 + 4; dx < W / 2; dx += 8) P(dx, y, 0.1, 0.2, CH.stripe, 5, 211, 0); }
+    for (const yy of [y0 + 6, y1 - 6]) for (const dx of [-W / 2 + 4, W / 2 - 4]) P(dx, yy, 0.12, 0.12, CH.top, 6, 1764);
+    P(0, y1 - 10, 0.25, 0.25, CH.live, 6, 1764); P(0, y1 - 10, 2, 2, CH.spark, 1, 1764);
+  } else {     // vault
+    P(0, cy, (W - 6) / 30, (h - 14) / 30, CH.bar, 3);
+    if (o2.digit != null) {          // a code door: its digit big on a dark plate, a keypad under it
+      P(0, cy + 4, (W - 8) / 30, 0.95, CH.stripe, 4); P(0, cy + 19, (W - 8) / 30, 0.06, CH.screen, 5);
+      out.push(inG(o(914, x, cy + 4, { 31: txt(String(o2.digit)), 32: o2.ds || 0.75, 21: CH.badge, 24: L, 25: 9 }), g));
+      for (let k = 0; k < 3; k++) P(-6 + 6 * k, y0 + 9, 0.12, 0.12, k === 1 ? CH.live : CH.screen, 5);
+      for (const yy of [y0 + 3, y1 - 3]) P(0, yy, (W + 8) / 30, 0.12, CH.top, 6);
+      return out;
+    }
+    P(0, cy + h * 0.15, 0.8, 0.8, CH.iron, 4, 1764); P(0, cy + h * 0.15, 0.6, 0.6, CH.top, 5, 1764); P(0, cy + h * 0.15, 0.4, 0.4, CH.iron, 6, 1764);
+    for (const r of [0, 60, 120]) P(0, cy + h * 0.15, 0.75, 0.06, CH.top, 7, 211, r);
+    P(0, cy - h * 0.22, 0.5, 0.5, CH.iron, 4); for (const [dx, dy] of [[-4, 4], [4, 4], [-4, -4], [4, -4]]) P(dx, cy - h * 0.22 + dy, 0.08, 0.08, CH.screen, 5);
+    for (const yy of [y0 + 4, y1 - 4]) P(0, yy, (W + 8) / 30, 0.12, CH.top, 6);
+  }
+  return out;
+}
+// codeSign(x, y, digit, o) -- a big lit number sign on the wall (his: "the numbers on the gates much bigger and the sign of the
+// numbers"): a deep frame, a lit plate, the digit large, a lamp over it. o: {group, layer, s (digit scale, 1.4), ch (digit colour)}
+function codeSign(x, y, digit, o2 = {}) {
+  const L = o2.layer == null ? -1 : o2.layer, s = o2.s || 1.4, w = 0.95 * s + 0.4, g = o2.group, out = [];
+  const P = q => { if (g) inG(q, g); out.push(q); };
+  P(o(211, x + 4, y - 4, { 21: CH.side, 24: L, 25: 1, 128: w, 129: w }));
+  P(o(211, x, y, { 21: CH.iron, 24: L, 25: 2, 128: w, 129: w })); P(o(211, x, y, { 21: CH.stripe, 24: L, 25: 3, 128: w - 0.15, 129: w - 0.15 }));
+  P(o(1764, x, y, { 21: CH.glow, 24: L, 25: 0, 32: 2.5 * s }));
+  P(o(914, x, y - 1, { 31: txt(String(digit)), 32: s, 21: o2.ch || CH.badge, 24: L, 25: 5 }));
+  P(o(211, x, y + w * 15 + 3, { 21: CH.top, 24: L, 25: 4, 128: w, 129: 0.08 }));
+  return out;
+}
+// wall props along a path (his: "much more items in the paths ( cameras, windows , switches , some smoke )"); layer -1 by default
+//   panCam(x, y, dir, g, xPan, o)  a camera on a bracket whose head (group g) turns to follow us as we pass x xPan
+//   window(x, y, w, h)              a barred window at play height: the night outside, a moon slice, bars, a lit sill, a light beam
+//   switchBox(x, y)                 an electric panel: box, a lever, red / green lights, a cable down, a danger stripe
+//   smoke(x, y, g0, x0, x1, o)      a vent breathing smoke: 3 soft puffs (groups g0..g0+2) rising and fading in a loop from x0 to x1
+//   graffiti(x, y, kind, o)         paint on a wall: "tally" (o.n marks), "word" (o.t, o.ch, o.rot), "arrow", "smiley", "x"
+function panCam(x, y, dir, g, xPan, o2 = {}) {
+  const L = o2.layer == null ? -1 : o2.layer, P = (dx, dy, sx, sy, ch, z, id = 211, rot, gg) => { const q = o(id, x + dx, y + dy, { 21: ch, 24: L, 25: z, 128: sx, 129: sy }, { rot: rot || 0 }); if (gg) inG(q, gg); return q; };
+  return [P(0, 12, 0.12, 0.8, CH.iron, 1), P(0, 0, 0.3, 0.3, CH.iron, 2, 1764), P(dir * 9, -2, 1.1, 0.5, CH.bar, 3, 211, 0, g), P(dir * 9, 3, 1, 0.07, CH.top, 4, 211, 0, g),
+    P(dir * 25, -3, 0.3, 0.35, CH.iron, 4, 211, 0, g), P(dir * 28, -3, 0.12, 0.12, CH.live, 5, 1764, 0, g), P(dir * 60, -20, 3, 3, CH.sirRs, 0, 1764, 0, g),
+    T.rotate(xPan, g, -dir * 35, 1.2, g + 1000)].concat([inG(o(1764, x, y, { 21: CH.hid, 24: L, 25: 0, 32: 0.1 }), g + 1000)]);
+}
+function window(x, y, w = 60, h = 60, o2 = {}) {
+  const L = o2.layer == null ? -2 : o2.layer, out = [], P = (dx, dy, sx, sy, ch, z, id = 211) => out.push(o(id, x + dx, y + dy, { 21: ch, 24: L, 25: z, 128: sx, 129: sy }));
+  P(5, -5, (w + 14) / 30, (h + 14) / 30, CH.side, -2); P(0, 0, (w + 12) / 30, (h + 12) / 30, CH.mortar, -1); P(0, 0, w / 30, h / 30, CH.sky, 0);
+  P(w * 0.22, h * 0.2, 0.4, 0.4, CH.cloud, 1, 1764); for (let i = 0; i < 4; i++) P(-w * 0.3 + i * w * 0.18, -h * 0.25 + (i * 37 % 20), 0.05, 0.05, CH.cloud, 1);
+  for (let dx = -w / 2 + w / 5; dx < w / 2; dx += w / 5) P(dx, 0, 0.1, h / 30, CH.iron, 2);
+  P(0, 0, w / 30, 0.08, CH.iron, 2); P(0, -h / 2 - 7, (w + 16) / 30, 0.2, CH.top, 3);
+  out.push(o(1764, x + 25, y - h, { 21: CH.glow, 24: L, 25: -3, 32: w / 12 }));
+  return out;
+}
+function switchBox(x, y, o2 = {}) {
+  const L = o2.layer == null ? -1 : o2.layer, out = [], P = (dx, dy, sx, sy, ch, z, id = 211, rot) => out.push(o(id, x + dx, y + dy, { 21: ch, 24: L, 25: z, 128: sx, 129: sy }, { rot: rot || 0 }));
+  P(3, -3, 1.3, 1.6, CH.side, 0); P(0, 0, 1.3, 1.6, CH.bar, 1); P(0, 0, 1.1, 1.4, CH.door, 2); P(-18, 0, 0.06, 1.4, CH.top, 3);
+  P(-6, 8, 0.12, 0.6, CH.iron, 3, 211, 20); P(-8, 16, 0.3, 0.3, CH.live, 4, 1764);
+  P(8, 12, 0.14, 0.14, CH.screen, 4, 1764); P(8, 5, 0.14, 0.14, CH.live, 4, 1764); P(8, -2, 0.14, 0.14, CH.badge, 4, 1764);
+  for (let dx = -14; dx < 18; dx += 8) P(dx, -16, 0.12, 0.16, CH.hazY, 3); P(0, -60, 0.08, 2.5, CH.iron, -1);
+  return out;
+}
+function smoke(x, y, g0, x0, x1, o2 = {}) {
+  const L = o2.layer == null ? -1 : o2.layer, U = o2.U || 311.58, out = [], per = o2.per || 1.8;
+  out.push(o(211, x, y - 4, { 21: CH.iron, 24: L, 25: 1, 128: 1.2, 129: 0.3 }));
+  for (let k = 0; k < 3; k++) { const g = g0 + k;
+    out.push(inG(o(1764, x + (k - 1) * 6, y + 6, { 21: CH.cloud, 24: L, 25: 2, 32: 1.1 + 0.3 * k }), g), T.alpha(2, g, 0, 0));
+    for (let xx = x0 + k * per / 3 * U; xx < x1; xx += per * U) out.push(T.alpha(xx, g, 0.45, 0.2), T.move(xx, g, 8 * (k - 1), 70, per, 3), T.alpha(xx + 0.25 * U, g, 0, per - 0.3), T.move(xx + per * U - 2, g, -8 * (k - 1), -70, 0, 0)); }
+  return out;
+}
+function graffiti(x, y, kind, o2 = {}) {
+  const L = o2.layer == null ? -2 : o2.layer, ch = o2.ch || CH.paintW, out = [], P = (dx, dy, sx, sy, c, rot, id = 211) => out.push(o(id, x + dx, y + dy, { 21: c, 24: L, 25: -4, 128: sx, 129: sy }, { rot: rot || 0 }));
+  if (kind === "tally") { const n = o2.n || 7; for (let i = 0; i < n; i++) { const grp = Math.floor(i / 5), j = i % 5;
+      if (j < 4) P(grp * 34 + j * 6, 0, 0.06, 0.75, ch, (i * 7) % 9 - 4); else P(grp * 34 + 9, 0, 1.1, 0.06, ch, -25); } }
+  else if (kind === "word") out.push(o(914, x, y, { 31: txt(o2.t || "RUN"), 32: o2.s || 0.5, 21: ch, 24: L, 25: -4 }, { rot: o2.rot || 0 }));
+  else if (kind === "arrow") { P(0, 0, 1.4, 0.12, ch, o2.rot || 0); P(18, 6, 0.6, 0.12, ch, (o2.rot || 0) + 40); P(18, -6, 0.6, 0.12, ch, (o2.rot || 0) - 40); }
+  else if (kind === "smiley") { P(0, 0, 0.9, 0.9, ch, 0, 1764); P(0, 0, 0.75, 0.75, CH.brick, 0, 1764); P(-5, 4, 0.12, 0.12, ch, 0, 1764); P(5, 4, 0.12, 0.12, ch, 0, 1764); P(0, -6, 0.5, 0.06, ch, 0); }
+  else if (kind === "x") { P(0, 0, 1.1, 0.1, ch, 45); P(0, 0, 1.1, 0.1, ch, -45); }
+  return out;
+}
+// sirens (his: "some \"siren\" looks somehow after we escape and in our route a bit"):
+//   beacon(x, y, gR, gB, o)  a rotating-light beacon: red and blue domes, each with a big soft glow in its group
+//   flash(gR, gB, x0, x1, o) the two groups blink in turn from player x x0 to x1 (o.per s a beat, 0.25)
+function beacon(x, y, gR, gB, o2 = {}) {
+  const L = o2.layer == null ? -1 : o2.layer, s = o2.s || 1, out = [o(211, x, y - 5 * s, { 21: CH.iron, 24: L, 25: 1, 128: 0.9 * s, 129: 0.25 * s })];
+  for (const [dx, c, cs, g] of [[-7, CH.sirR, CH.sirRs, gR], [7, CH.sirB, CH.sirBs, gB]]) {
+    out.push(o(1764, x + dx * s, y + 3 * s, { 21: c, 24: L, 25: 2, 32: 0.4 * s }), inG(o(1764, x + dx * s, y + 3 * s, { 21: cs, 24: L, 25: 0, 32: (o2.glow || 5) * s }), g)); }
+  return out;
+}
+function flash(gR, gB, x0, x1, o2 = {}) {
+  const U = o2.U || 311.58, per = o2.per || 0.25, out = [T.alpha(2, gR, 0, 0), T.alpha(2, gB, 0, 0)];
+  let k = 0; for (let x = x0; x < x1; x += per * U, k++) out.push(T.alpha(x, k % 2 ? gB : gR, 1, 0.04), T.alpha(x, k % 2 ? gR : gB, 0.1, 0.12));
+  out.push(T.alpha(x1, gR, 0, 0.3), T.alpha(x1, gB, 0, 0.3));
+  return out;
+}
+// car(x, y, g, o) -- a car on a floor at y (x = its middle; 4 blocks long), all in group g, its wheels in o.wheels (to spin):
+// body, cabin with windows, bumpers, head / tail lights with glows; o.police = navy and white with a light bar (o.gR / o.gB)
+function car(x, y, g, o2 = {}) {
+  const L = o2.layer == null ? 7 : o2.layer, pol = !!o2.police, body = pol ? CH.guard : CH.car, dark = pol ? CH.stripe : CH.carDk, out = [], dir = o2.dir || 1;
+  const P = (dx, dy, sx, sy, ch, z, id = 211, rot, gg) => { const q = inG(o(id, x + dir * dx, y + dy, { 21: ch, 24: L, 25: z, 128: sx, 129: sy }, { rot: (rot || 0) * dir }), g); if (gg) inG(q, gg); out.push(q); };
+  P(3, 21, 4.1, 0.9, dark, 1); P(0, 24, 4, 0.8, body, 2); P(0, 33, 4, 0.12, CH.top, 3);              // the body, its lit shoulder
+  P(-6, 44, 2.3, 0.75, body, 2); P(-6, 44, 2.0, 0.55, CH.glass, 3); P(-6, 44, 0.1, 0.55, body, 4);   // the cabin, its windows, the pillar
+  P(-42, 39, 0.5, 0.5, body, 2, 693, 0); P(30, 39, 0.5, 0.5, body, 2, 693, 0);
+  if (pol) { P(0, 24, 1.4, 0.55, CH.cloud, 3); P(0, 24, 0.5, 0.3, CH.badge, 4); }
+  else { P(0, 22, 4, 0.08, CH.stripe, 4); }
+  P(58, 24, 0.2, 0.3, CH.lamp, 4); P(-58, 24, 0.15, 0.25, CH.live, 4); P(70, 22, 3, 3, CH.glow, 0, 1764);
+  [-38, 38].forEach((dx, i) => { const gw = Array.isArray(o2.wheels) ? o2.wheels[i] : o2.wheels;      // o.wheels: a group per wheel (spin each about itself)
+    P(dx, 9, 0.8, 0.8, CH.stripe, 5, 1764, 0, gw); P(dx, 9, 0.45, 0.45, CH.bar, 6, 1764, 0, gw); P(dx, 9, 0.5, 0.06, CH.top, 7, 211, 0, gw); P(dx, 9, 0.06, 0.5, CH.top, 7, 211, 0, gw); });
+  if (pol) { P(-6, 58, 1.4, 0.18, CH.iron, 4); P(-14, 62, 0.4, 0.2, CH.sirR, 5); P(2, 62, 0.4, 0.2, CH.sirB, 5);
+    if (o2.gR) out.push(inG(inG(o(1764, x - dir * 14, y + 62, { 21: CH.sirRs, 24: L, 25: 0, 32: 4 }), g), o2.gR));
+    if (o2.gB) out.push(inG(inG(o(1764, x + dir * 2, y + 62, { 21: CH.sirBs, 24: L, 25: 0, 32: 4 }), g), o2.gB)); }
+  return out;
+}
+// controlRoom(x0, x1, y0, y1, o) -- the guards' control room seen through a big window in the back wall (his: "some kind of a
+// control room with more guards"): walls, the window frame, a bank of monitors (green / blue screens with our little icons), a
+// console desk with buttons, a red alarm lamp (group o.gAlarm, blink it), its door at the left (group o.gDoor slides up)
+function controlRoom(x0, x1, y0, y1, o2 = {}) {
+  const L = o2.layer == null ? -3 : o2.layer, out = [], cx = (x0 + x1) / 2, w = x1 - x0, h = y1 - y0;
+  const P = (x, y, sx, sy, ch, z, id = 211, g) => { const q = o(id, x, y, { 21: ch, 24: L, 25: z, 128: sx, 129: sy }); if (g) inG(q, g); out.push(q); };
+  P(cx + 6, (y0 + y1) / 2 - 6, (w + 24) / 30, (h + 24) / 30, CH.side, -9); P(cx, (y0 + y1) / 2, (w + 20) / 30, (h + 20) / 30, CH.iron, -8);
+  P(cx, (y0 + y1) / 2, w / 30, h / 30, CH.wall, -7); P(cx, y0 + 6, w / 30, 0.4, CH.side, -6);
+  for (let x = x0 + 50, i = 0; x < x1 - 30; x += 46, i++) { const y = y0 + h * 0.62;
+    P(x, y, 1.3, 1, CH.iron, -5); P(x, y, 1.1, 0.8, i % 3 === 1 ? CH.sirB : CH.screen, -4); P(x - 6, y + 2, 0.18, 0.18, CH.guide, -3); P(x + 5, y - 4, 0.5, 0.05, CH.wall, -3);
+    P(x, y, 2.4, 2, CH.glow, -6, 1764); }
+  P(cx + 10, y0 + 28, (w - 60) / 30, 0.5, CH.bar, -4); P(cx + 10, y0 + 36, (w - 60) / 30, 0.1, CH.top, -3);
+  for (let x = x0 + 60; x < x1 - 30; x += 22) P(x, y0 + 30, 0.1, 0.1, [CH.live, CH.screen, CH.badge][(x / 22 | 0) % 3], -3, 1764);
+  P(x1 - 20, y1 - 16, 0.4, 0.4, CH.live, -2, 1764, o2.gAlarm); P(x1 - 20, y1 - 16, 5, 5, CH.sirRs, -9, 1764, o2.gAlarm);
+  out.push(...doorSlab(x0 + 18, y0, y0 + Math.min(90, h - 10), o2.gDoor, { layer: L, w: 26 }));
+  P(cx, y1 + 14, (w + 30) / 30, 0.25, CH.top, -5); out.push(o(914, cx, y1 + 30, { 31: txt("CONTROL ROOM"), 32: 0.35, 21: CH.badge, 24: L, 25: -4 }));
+  for (let x = x0 + 40; x < x1; x += 40) P(x, (y0 + y1) / 2 + 10, 0.06, (h - 20) / 30, CH.iron, 1);     // the window's mullions, over everything
+  P(cx, (y0 + y1) / 2 + 10, w / 30, (h - 20) / 30, CH.glass, 0); out[out.length - 1].props[35] = "0.25";
+  return out;
+}
+// sectionColours(list, o) -- the deco's colours change by section (his: "colors of deco changing across sections"): list =
+// [{x, brick, mortar, pil, pilLit, lamp, bg, ground, glow: [r,g,b]}...], each a colour trigger (o.fade s) at its x
+function sectionColours(list, o2 = {}) {
+  const out = [], f = o2.fade == null ? 0.8 : o2.fade;
+  const c = (x, ch, rgb, op = 1, bl) => { const q = ctrig(x, ch, rgb, op, bl); q.props[10] = String(f); return q; };
+  for (const s of list) for (const k of ["brick", "mortar", "pil", "pilLit", "lamp", "wall", "sky"]) if (s[k]) out.push(c(s.x, CH[k], s[k]));
+  for (const s of list) { if (s.bg) out.push(c(s.x, 1000, s.bg)); if (s.glow) out.push(c(s.x, CH.glow, s.glow, 0.16, true)); }
+  return out;
+}
+// liveLining(cells, isAir, o) -- the flying corridors' walls kill (his: "walls in the flying to be able kill the player"): on
+// every face of a wall cell that meets the air, a hidden small saw (its hitbox) and a red live strip with sparks drawn on it.
+// cells = [[c, r]...] wall cells (30-unit grid), isAir(c, r). o.layer
+function liveLining(cells, isAir, o2 = {}) {
+  const faces = [];
+  for (const [c, r] of cells) for (const [dc, dr] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (isAir(c + dc, r + dr)) faces.push({ x: c * 30 + 15 + dc * 15, y: r * 30 + 15 + dr * 15, nx: dc, ny: dr });
+  return liveFaces(faces, o2);
+}
+// liveFaces(faces, o) -- the same on faces given as {x, y, nx, ny} (the face's middle and its normal into the air)
+function liveFaces(faces, o2 = {}) {
+  const L = o2.layer == null ? 6 : o2.layer, out = [];
+  faces.forEach((f, n) => {
+    const rot = f.nx ? 90 : 0;
+    out.push(o(1705, f.x + f.nx, f.y + f.ny, { 21: CH.hid, 24: L, 25: 0, 32: 0.22 }));
+    out.push(o(211, f.x + f.nx * 2, f.y + f.ny * 2, { 21: CH.live, 24: L, 25: 8, 128: 1, 129: 0.08 }, { rot }), o(211, f.x - f.nx, f.y - f.ny, { 21: CH.bar, 24: L, 25: 7, 128: 1, 129: 0.12 }, { rot }));
+    if (n % 3 === 0) out.push(o(1764, f.x + f.nx * 3, f.y + f.ny * 3, { 21: CH.spark, 24: L, 25: 6, 32: 1.1 }));
+  });
+  return out;
+}
+const KIT = { CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
 if (typeof module !== "undefined" && module.exports === OUT) module.exports = KIT; else OUT.PRISONKIT = KIT;
 if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
   console.log("prison kit:", Object.keys(module.exports).join(", "));
