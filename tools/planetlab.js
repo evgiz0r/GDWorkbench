@@ -1,4 +1,4 @@
-// node tools/planetlab.js [--check] [--hop [--angles 90,180,270] [--orbit]] [--laps 4] [--r 238.73] [--zoom 0.4] [--out f.gdlvl] [--name "GDLM planet lab"]
+// node tools/planetlab.js [--check] [--hop [--angles 90,180,270] [--orbit]] [--rainbow [--orbit]] [--laps 4] [--r 238.73] [--zoom 0.4] [--out f.gdlvl] [--name "GDLM planet lab"]
 //   -> levels/lab/gdlm_planet_lab.gdlvl (+ .planned.json + .probe.json)
 // GDLM planet lab: round play by turning the WORLD, not the player (Evgeni 2026-12-15: "in theory if the circle is rotating under
 // the cube ... and we somehow transform the vision that the camera is rotating from the middle"; after the ring labs: "the
@@ -36,7 +36,7 @@ const F = 22 * B;                 // the line's floor top (block tops); the plan
 // the view starts (its top at x 669): the cube runs in on a straight runway at play height onto its top, and then it turns.
 const X0 = 15 + 654;              // where the first planet's top meets the line, its lock / rotate / camera rotate start
 const CY = F - RR;
-const G = { DASH: 80, HID: 10, MOVE: 20, ROT: 21, AIM: 30, MACH: 50, SPAWN: 60, COVER: 70, RUN: 71, WATCH: 90, BIN: 100 };   // BIN + 8 * lap + bin
+const G = { TUN: 400, DASH: 260, HID: 10, MOVE: 200, ROT: 201, AIM: 230, MACH: 50, SPAWN: 60, COVER: 70, RUN: 71, WATCH: 280, BIN: 300 };   // MOVE / ROT 2 a planet, AIM / WATCH 1, DASH 2 (7 planets fit)   // BIN + 8 * lap + bin
 const o = (id, x, y, p = {}, ex = {}) => ({ id, x, y, rot: ex.rot || 0, flipX: !!ex.flipX, flipY: !!ex.flipY, props: Object.assign({}, p) });
 const grp = (q, ...g) => { q.props[57] = [q.props[57], ...g].filter(Boolean).join("."); return q; };
 
@@ -44,6 +44,9 @@ const grp = (q, ...g) => { q.props[57] = [q.props[57], ...g].filter(Boolean).joi
 //   steps stay 1 high: the round play must fit in the view at every angle (rim 8 + step 1 + a jump 2.2 < 13.3 blocks)
 //   s u = a spike on the floor at u; b u w h = a block step w wide, h high; o u h = a yellow orb h blocks over the floor;
 //   p u = a spike standing on whatever block is at u (on top of a step)
+//   reverse (12-15 his "a reverse play where you can jump ... off clouds a bit outside"): g u = a yellow gravity portal on the
+//   floor at u (up to the clouds), c u w = a cloud ceiling CH blocks over the floor from u, w wide (solid, run on upside down),
+//   h u = a spike hanging from the cloud ceiling at u, n u = a blue gravity portal under the ceiling at u (back down)
 const STARS = process.argv.includes("--stars"), COVER = process.argv.includes("--cover");   // off by default (12-15 his "keep bg empty for now")
 const LAP_PLAN = [
   // 1: single spikes all round, then a double
@@ -55,7 +58,13 @@ const LAP_PLAN = [
   // 4: everything together, a bit denser
   ["s 6", "s 7", "b 12 3 1", "p 13", "b 17 3 1", "s 25", "o 31 1", "s 30", "s 31", "s 32", "s 33", "b 38 3 1", "s 44", "s 45"],
 ];
-const HOP = a.includes("--hop"), ORBIT = a.includes("--orbit");   // two planets: a dash from the first to the second (12-15 his "dash into another planet and continue from there ... smoothly transitioning")
+const CH = 4;   // the cloud ceiling's underside, blocks over the floor (the round play must still fit the view: rim 8 + 4 < 13.3)
+const REV_PLAN = [
+  // up onto the clouds: run upside down under them, jump the hanging spikes, back down
+  ["s 6", "g 11", "c 10 22", "h 18", "h 24", "h 25", "n 31", "s 40", "s 41"],
+  ["s 5", "s 6", "g 11", "c 10 24", "h 17", "h 18", "h 26", "h 27", "n 33", "b 40 3 1", "p 41"],
+];
+const RAINBOW = a.includes("--rainbow"), HOP = a.includes("--hop") || RAINBOW, ORBIT = a.includes("--orbit");   // two planets: a dash from the first to the second (12-15 his "dash into another planet and continue from there ... smoothly transitioning")
 const LAPS = Math.min(+arg("--laps", LAP_PLAN.length), LAP_PLAN.length);
 const TAIL = 10;                  // blocks of line after the last lap (a clean planet: the last lap fades out too, 12-15 his "last lap hits the spikes")
 // the planets: O = where its top meets the line (its centre's x as its lock starts), laps = its LAP_PLAN rows (lap 0 starts at O),
@@ -71,16 +80,22 @@ else {
   // planet from the same orientation": planet i lets go ANG[i] degrees past its top (clockwise on screen: 90 = its right side,
   // dashing down), its lap that much longer; the view keeps its angle across the dash, so the next planet lies that way on screen
   // and the cube lands on it at the same screen angle and runs on round it tilted. --angles 0,0,0 = every dash off the top
-  const ANG = String(arg("--angles", "90,180,270")).split(",").map(Number);
-  const endA = X0 + LAP * (1 + (ANG[0] || 0) / 360);   // the view turns with the planet from its start (the runway start)
-  PLANETS.push({ O: X0, laps: [LAP_PLAN[0]], cam: X0, end: endA, ch: 800, dash: true });
-  let O = endA + GAPU;
-  [[LAP_PLAN[1], 820, true], [LAP_PLAN[2], 840, true], [LAP_PLAN[3], 860, false]].forEach(([row, ch, dash], i) => {
-    const P = { O, laps: [row], cam: O, end: O + LAP * (1 + (dash ? (ANG[i + 1] || 0) / 360 : 0)) + (dash ? 0 : TAIL * B), ch, dash };
+  // --rainbow (12-15 his "each of the planets to be a rainbow ... the color of the specific rainbow in order (structures, spikes)"):
+  // 7 planets red .. violet, a lap each, two of them with the reverse cloud stretch, a dash between each
+  const ROWS = RAINBOW ? [LAP_PLAN[0], LAP_PLAN[1], REV_PLAN[0], LAP_PLAN[2], LAP_PLAN[3], REV_PLAN[1], LAP_PLAN[3]] : LAP_PLAN;
+  const NP = RAINBOW ? 7 : 4;
+  const ANG = String(arg("--angles", RAINBOW ? "0,90,0,180,0,270" : "90,180,270")).split(",").map(Number);
+  let O = X0;
+  for (let i = 0; i < NP; i++) {
+    const dash = i < NP - 1, ang = dash ? (ANG[i] || 0) / 360 : 0;
+    const P = { O, laps: [ROWS[i]], cam: O, end: O + LAP * (1 + ang) + (dash ? 0 : TAIL * B), ch: 800 + 20 * i, dash, hue: i };
     PLANETS.push(P); O = P.end + GAPU;
-  });
+  }
 }
 const LAST = PLANETS[PLANETS.length - 1], XEND = LAST.end;
+// the rainbow (red .. violet), one hue a planet: its steps and spikes in it, the rim and clouds a light tint, the disc a dark shade
+const HUES = [[255, 64, 64], [255, 150, 40], [255, 225, 60], [70, 215, 90], [60, 140, 255], [100, 80, 235], [190, 90, 240]];
+const TUNC = 935, TUNK = 5;   // the tunnels' colour channels: TUNC + 2 (TUNK gap + k) (+1 the back puffs)
 const T_ALL = (XEND + 400 - X0) / V;   // every lock / rotate of the last planet runs past the end (GD fires 3600 ~400 units early)
 
 // the rolling map: a point (x, y) of the line -> planet P at the start (angle, radius) and the outward turn (GD rot, clockwise deg)
@@ -98,7 +113,23 @@ function build() {
     if (!inGap(x + 15)) real.push(grp(o(1, x + 15, F - 15), G.HID));
     // right under the line (top 9 under the cube's feet): a release anywhere in the gap, or no press at the orb, dies at once
     // (12-15 his "force the dash all the way, so you cant skip or release anywhere otherwise you will die"; at F - 75 a late release fell onto the next planet)
-    else real.push(grp(o(8, x + 15, F - 15), G.HID));
+    else real.push(grp(o(8, x + 15, F - 9), G.HID));   // its hitbox top 3 under the dash line: a release falls onto it at once (12-15 his "hold all the way")
+  }
+  // --rainbow: the dash runs through a tunnel of clouds (12-15 his "during the dash ... surrounded by clouds that kill us if we
+  // let go ... with the color of whatever we transition into and from"): puffs under the line (over its hidden spikes) and over
+  // the corridor (over a row of hidden hanging spikes), their colour stepping from planet A's to planet B's over TUNK channels;
+  // in the world (the dash is straight there), faded in as the cube nears the orb and out once it is on the next planet
+  // (left in, they would swing round the screen with the view's turn)
+  function tunnel(A, N, gi) {
+    const x0 = A.end + 15, x1 = N.O - 15, g = G.TUN + gi, R2 = K.rng(91 + gi);
+    for (let x = x0 + 15; x < x1; x += B) real.push(grp(o(8, x, F + 75, {}, { flipY: true }), G.HID));
+    const puff = (x, y, d, c, z) => deco.push(K.obj(1764, x, y, { ch: c, z, s: +(d / 8).toFixed(3), groups: [g] }));
+    for (let x = x0 - 10; x <= x1 + 10; x += 13) {
+      const k = Math.min(TUNK - 1, Math.floor((x - x0) / (x1 - x0) * TUNK)), c = TUNC + TUNK * 2 * gi + 2 * Math.max(0, k);
+      puff(x, F - 22 + R2() * 6, 34 + R2() * 14, c, 1); puff(x + 6, F - 48 + R2() * 8, 50 + R2() * 16, c + 1, -1);
+      puff(x, F + 52 + R2() * 6, 34 + R2() * 14, c, 1); puff(x + 6, F + 78 + R2() * 8, 50 + R2() * 16, c + 1, -1);
+    }
+    mach.push(K.alpha(8, g, 0, 0), K.alpha(A.end - 0.3 * LAP, g, 1, 0.5), K.alpha(N.O + 0.3 * LAP, g, 0, 0.5));
   }
   let gl = 0;   // lap number over all planets (its bins' groups)
   PLANETS.forEach((P, pi) => {
@@ -133,6 +164,26 @@ function build() {
           real.push(grp(o(36, x, y), G.HID));
           const p = roll(x, y, P);
           deco.push(K.obj(1764, p.px, p.py, { ch: ch(7), z: 3, s: 4.2, groups: [GM, GR, dg] }), K.obj(1764, p.px, p.py, { ch: ch(8), z: 4, s: 2.4, groups: [GM, GR, dg] }));
+        } else if (k === "g" || k === "n") {
+          // gravity portals: hidden real one on the line; a drawn copy rolled onto the planet, No Touch (only the real one acts)
+          const y = k === "g" ? F + 45 : F + CH * B - 45, id = k === "g" ? 11 : 10;
+          real.push(grp(o(id, x, y), G.HID));
+          const p = roll(x, y, P); deco.push(K.obj(id, p.px, p.py, { rot: deg(p.rot), groups: [GM, GR, dg] })); deco[deco.length - 1].props[121] = "1";
+        } else if (k === "c") {
+          // the cloud ceiling: solid hidden blocks whose underside is CH blocks up; drawn as puffs in the planet's light tint,
+          // sitting outside the planet (rolled, so they are wider round the outside)
+          const w = +n[1], cy = F + CH * B;
+          for (let c = 0; c < w; c++) real.push(grp(o(1, lapX(lap, u + c) + 15, cy + 15), G.HID));
+          const R2 = K.rng(31 * u + lap);
+          for (let c = 0; c <= w * 2; c++) { const cx = lapX(lap, u) + c * 15, edge = c === 0 || c === w * 2;
+            const p = roll(cx, cy + 16 + R2() * 8, P), s1 = (edge ? 1.6 : 2.2 + R2() * 1.2) * p.k;
+            deco.push(K.obj(1764, p.px, p.py, { ch: ch(9), z: 2, s: +(s1 * 30 / 8 / 2.2).toFixed(3), groups: [GM, GR, dg] }));
+            if (c % 2 === 0) { const q = roll(cx, cy + 34 + R2() * 10, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(10), z: 1, s: +(2.6 * p.k * 30 / 8 / 2.2).toFixed(3), groups: [GM, GR, dg] })); } }
+        } else if (k === "h") {
+          const yc = F + CH * B;
+          real.push(grp(o(8, x, yc - 15, {}, { flipY: true }), G.HID));
+          for (const side of [-1, 1]) { const p = roll(x + side * 7.5, yc - 15, P);
+            deco.push(K.obj(693, p.px, p.py, { ch: ch(6), z: 3, sx: 0.5, sy: 1, rot: deg(p.rot), flipX: side > 0, flipY: true, groups: [GM, GR, dg] })); }
         } else throw new Error("bad plan item " + it);
       }
     });
@@ -152,6 +203,7 @@ function build() {
       if (x - 0.55 * LAP > P.O) mach.push(K.alpha(7, GO, 0, 0), K.alpha(x - 0.55 * LAP, GO, 1, 0.4));
       mach.push(K.alpha(7, GO + 1, 0, 0), K.alpha(x - 75, GO + 1, 1, 0.12), K.alpha(x - 75, GO, 0, 0.12));
       real.push(grp(o(1829, PLANETS[pi + 1].O + 15, F + 15), G.HID));
+      if (RAINBOW) tunnel(P, PLANETS[pi + 1], pi);
     }
     // the planet: a dark disc, a band under the rim and a lit rim line, craters so its turn shows
     const NB = 96;
@@ -263,6 +315,18 @@ function plan(w) {
 }
 
 const { objs } = build();
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)), shade = (a, f) => a.map(v => Math.round(v * f)), W = [255, 255, 255];
+const RB = {};
+if (RAINBOW) {
+  PLANETS.forEach((P, i) => { const c = HUES[i % HUES.length], b = P.ch;
+    Object.assign(RB, { [b + 1]: { rgb: shade(c, 0.45) }, [b + 2]: { rgb: mix(c, W, 0.7), blend: true }, [b + 3]: { rgb: shade(c, 0.16) },
+      [b + 4]: { rgb: shade(c, 0.24) }, [b + 5]: { rgb: shade(c, 0.75) }, [b + 6]: { rgb: c }, [b + 7]: { rgb: [255, 220, 60], blend: true },
+      [b + 8]: { rgb: [255, 250, 200] }, [b + 9]: { rgb: mix(c, W, 0.62) }, [b + 10]: { rgb: shade(mix(c, W, 0.4), 0.8) } }); });
+  PLANETS.forEach((P, i) => { if (!P.dash) return; const a = HUES[i % 7], z = HUES[(i + 1) % 7];
+    for (let k = 0; k < TUNK; k++) { const c = mix(a, z, (k + 0.5) / TUNK), ch0 = TUNC + TUNK * 2 * i + 2 * k;
+      RB[ch0] = { rgb: mix(c, W, 0.55) }; RB[ch0 + 1] = { rgb: shade(mix(c, W, 0.3), 0.75) }; } });
+  if (TUNC + TUNK * 2 * (PLANETS.length - 1) > 999) throw new Error("too many channels");
+}
 const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAWN), {
   1000: { rgb: [8, 10, 26] }, 1001: { rgb: [8, 10, 26] }, 1009: { rgb: [8, 10, 26] }, 1002: { rgb: [8, 10, 26] }, 1013: { rgb: [8, 10, 26] }, 1014: { rgb: [8, 10, 26] },
   801: { rgb: [52, 120, 160] }, 802: { rgb: [210, 250, 255], blend: true }, 803: { rgb: [26, 48, 80] }, 804: { rgb: [36, 70, 108] },
@@ -275,7 +339,7 @@ const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAW
   841: { rgb: [120, 80, 180] }, 842: { rgb: [235, 215, 255], blend: true }, 843: { rgb: [44, 30, 80] }, 844: { rgb: [64, 46, 108] },
   845: { rgb: [150, 110, 210] }, 846: { rgb: [255, 255, 255] }, 847: { rgb: [255, 220, 60], blend: true }, 848: { rgb: [255, 250, 200] },
   861: { rgb: [70, 150, 90] }, 862: { rgb: [215, 255, 220], blend: true }, 863: { rgb: [24, 60, 36] }, 864: { rgb: [36, 84, 52] },
-  865: { rgb: [100, 180, 110] }, 866: { rgb: [255, 255, 255] }, 867: { rgb: [255, 220, 60], blend: true }, 868: { rgb: [255, 250, 200] } });
+  865: { rgb: [100, 180, 110] }, 866: { rgb: [255, 255, 255] }, 867: { rgb: [255, 220, 60], blend: true }, 868: { rgb: [255, 250, 200] }, ...RB });
 const LV = { header, objects: objs };
 const w = GD.makeWorld(objs, LV.header);
 const P = plan(w), r = P.r, path0 = r.path;
@@ -291,8 +355,8 @@ console.log(`  highest point ${maxH.toFixed(2)} blocks over the rim -> ${(RR / B
 const ok = !r.dead && ex >= XEND - 30 && RR / B + maxH + 0.5 < viewR - 0.3 && minH > -1;
 console.log(ok ? `PLANET OK (${NL} laps round)` : "!! PLANET NOT OK");
 if (!CHECK) {
-  const out = arg("--out", path.join(__dirname, "..", "levels", "lab", HOP ? "gdlm_planet_hop_lab.gdlvl" : "gdlm_planet_lab.gdlvl")); fs.mkdirSync(path.dirname(out), { recursive: true });
-  const name = arg("--name", HOP ? "GDLM planet hop lab" : "GDLM planet lab");
+  const out = arg("--out", path.join(__dirname, "..", "levels", "lab", RAINBOW ? `gdlm_rainbow_planets${ORBIT ? "_orbit" : ""}_lab.gdlvl` : HOP ? "gdlm_planet_hop_lab.gdlvl" : "gdlm_planet_lab.gdlvl")); fs.mkdirSync(path.dirname(out), { recursive: true });
+  const name = arg("--name", RAINBOW ? `GDLM rainbow planets${ORBIT ? " orbit" : ""} lab` : HOP ? "GDLM planet hop lab" : "GDLM planet lab");
   writeGdlvl(out, GD.newRecord(name, "Planet lab: run round a little planet. Made by evgiz0r"), LV);
   fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: P.taps.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }]).concat(P.holds).sort((p, q) => p.tick - q.tick),   // exact ticks (a bare number is GD.run's 1-tick tap; planned.js read the mix as taps only and lost the dashes)
  planned: P.taps.map(t => ({ t: +(t / TPS).toFixed(4), what: "tap" })) }));
