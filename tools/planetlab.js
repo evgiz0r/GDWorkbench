@@ -142,7 +142,10 @@ function build() {
       // view puts the straight line's point within ~4 units of the rim: the drawn copy rides the planet till then
       const GO = G.DASH + 2 * pi;
       real.push(grp(o(1704, x, y), GO + 1));
-      deco.push(K.obj(1764, p.px, p.py, { ch: 810, z: 3, s: 4.6, groups: [GM, GR, GO] }), K.obj(1764, p.px, p.py, { ch: 811, z: 4, s: 2.6, groups: [GM, GR, GO] }));
+      // the drawn copy is GD's own dash orb too (12-15 his "the dash looks like a green circle until you press it, it should look
+      // like a dash orb from the start"), turned with the planet and No Touch (121): only the real one at x is ever taken
+      deco.push(K.obj(1704, p.px, p.py, { rot: deg(p.rot), groups: [GM, GR, GO] }));
+      deco[deco.length - 1].props[121] = "1";
       // the drawn copy in half a lap ahead (on B, C ... the orb sits where the cube lands: not shown on arrival)
       if (x - 0.55 * LAP > P.O) mach.push(K.alpha(7, GO, 0, 0), K.alpha(x - 0.55 * LAP, GO, 1, 0.4));
       mach.push(K.alpha(7, GO + 1, 0, 0), K.alpha(x - 75, GO + 1, 1, 0.12), K.alpha(x - 75, GO, 0, 0.12));
