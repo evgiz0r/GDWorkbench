@@ -430,3 +430,9 @@ knowledge/labs/gdlm_rainbow_planets_20261215.json.
   steps), a rainbow aura ring just outside the play (opaque discs 700-706), the planet's own blending glow (710 + planet),
   shaded cumulus banks (planetlab `cumulus()`: flat dark base, billowing body, lit caps; one channel 992 + planet with HSV
   tones), 110 stars with sparkle crosses. All in the planet's slow cloud group (fades with it). ~11k objects.
+- v4 (his 12-15 18:04 notes): planet insides = a rainbow swirl (7 spiral arms of discs, own colour vivid + edged, others
+  softer, turning 55 deg/s on screen); own colour strongest in the aura (HSV); tunnels rebuilt as shaded cumulus banks
+  (lit tops just under the dash line, flat base as the ceiling); each planet fades out (its whole group) 0.45 s as its dash
+  starts; the last planet dashes too, through rainbow ribbons (channels 730-737) to the end (FIN, 900 units; 3600 at
+  FIN + 420); the entrance is a HANDS-FREE glide on the line through the cloud tunnel (his "no inputs until we reach the
+  planet"): no orb, no spikes. 6 planet dashes + the final one = 7 holds.
