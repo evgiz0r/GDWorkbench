@@ -519,3 +519,10 @@ kA13 0.854 s), ~30 s a build. Pieces:
   light swell on the cloud body (ch 9) every bar. Shaders (warp lab's lightest, GD only): setup 2904, a shock-wave ripple at
   every dash start, bulge 0.25 + chromatic 0.7 through the final dash, off as it lands. Checks: 0 skips, 1 OFF after the last
   dash, zlayer clean.
+- **Round 5 (12-15 ~21:50, his notes after playing v6 in GD, wip v7):** the dash-start shock wave (strength 2, the warp lab's
+  "lightest") was "way, way, way too strong": now strength 0.4, thickness 2, width 8. He saw no other effect: the warp lab had
+  already found bulge 0.3 at radius 0 "barely shows", so the final dash now uses bulge 0.45 at radius 400 + chromatic 1.3
+  (the lab's playable caps 0.5 / 1.5); cloud glints 1.1-1.8 (were 0.28-0.58, about 2 px at zoom 0.4) and the bar swell to
+  50% toward white. First reverse cube (16.6 s): the cloud one block longer before the jump into the two orbs (edits.json):
+  before, most of that jump's window was after the cloud's end, a press in the air that only GD's upside-down ledge bug
+  allows; now the whole ~100 ms window is on the cloud. 0 SKIP, 1 OFF after the last dash, zlayer clean.

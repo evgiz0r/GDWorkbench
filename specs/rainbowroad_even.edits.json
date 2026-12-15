@@ -6,6 +6,7 @@
   "add": [
     { "k": "ceil", "x": 18225, "r": 4, "why": "2026-12-15 mark at 57.7 s: extend this cloud forward like 3 blocks, this jump is really hard" },
     { "k": "ceil", "x": 18255, "r": 4 },
-    { "k": "ceil", "x": 18285, "r": 4 }
+    { "k": "ceil", "x": 18285, "r": 4 },
+    { "k": "ceil", "x": 5565, "r": 4, "why": "2026-12-15 after playing v6: first reverse cube, one more block before the jump into the two orbs (too hard vs the rest)" }
   ]
 }

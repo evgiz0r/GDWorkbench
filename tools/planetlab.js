@@ -197,12 +197,13 @@ function build() {
   // here there ... especially in dreamy and planety and colorful stuff", no pinch): a soft ripple from the cube as each dash
   // starts, a light bulge + colour split through the final dash. The sim never sees them (screen only); the viewer can't draw them.
   const SH = (id, x, p) => K.trig(id, x, Object.assign({ 10: "0.5", 30: "0" }, p)), r3s = v => String(Math.round(v * 1000) / 1000);
-  const ripple = x => SH(2905, x, { 175: "1", 180: "5", 176: "2", 179: "20", 181: "0", 182: "1", 512: "0", 138: "1", 188: "1", 10: "0" });
-  const bulge = (x, b, secs) => SH(2916, x, { 10: r3s(secs), 176: r3s(b), 180: "0", 138: "1", 188: "1" });
+  // 12-15 after v6 in GD: the strength-2 ripple at the dash start "way, way, way too strong" -> a fifth of it, thinner
+  const ripple = x => SH(2905, x, { 175: "1", 180: "2", 176: "0.4", 179: "8", 181: "0", 182: "1", 512: "0", 138: "1", 188: "1", 10: "0" });
+  const bulge = (x, b, secs, r = 400) => SH(2916, x, { 10: r3s(secs), 176: r3s(b), 180: String(r), 138: "1", 188: "1" });
   const chroma = (x, d, secs) => SH(2910, x, { 10: r3s(secs), 180: r3s(d), 189: r3s(d * 0.5), 188: "1", 190: "1" });
   if (RAINBOW && LAYOUT) mach.push(SH(2904, 6, { 196: "0", 197: "0" }));
   function finale(A, N) {
-    if (LAYOUT) mach.push(ripple(A.end - 30), bulge(A.end + 30, 0.25, 1.2), chroma(A.end + 30, 0.7, 1.2), bulge(N.O - 0.6 * V, 0, 1.5), chroma(N.O - 0.6 * V, 0, 1.5));
+    if (LAYOUT) mach.push(ripple(A.end - 30), bulge(A.end + 30, 0.45, 1.2), chroma(A.end + 30, 1.3, 1.2), bulge(N.O - 0.6 * V, 0, 1.5), chroma(N.O - 0.6 * V, 0, 1.5));
     const x0 = A.end + 15, x1 = N.O + 1300, g = G.TUN + 7, R2 = K.rng(97);   // the ribbons run on past the end (the view still shows it)
     for (let x = x0 + 15; x < N.O - 15; x += B) real.push(grp(o(8, x, F + 75, {}, { flipY: true }), G.HID));
     for (let x = x0; x < x1; x += 150) { const w = Math.min(150, x1 - x), cx = x + w / 2;
@@ -385,11 +386,11 @@ function build() {
           if (R2() < 0.15) { const q = roll(cx, cy + 22 + R2() * 16, P); deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 3, s: 0.45, groups: [GM, GR, dgc] })); }
           // 12-15 round 4 his "some kind of effects inside the clouds": glints in two sets that light up in turn on the beat
           if (c % 2 === 1 && !edge) { const q = roll(cx + (R2() - 0.5) * 10, cy + 18 + R2() * 22, P);
-            deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 3, zo: 2, s: +(0.28 + R2() * 0.3).toFixed(2), groups: [GM, GR, dgc, CGL + 2 * pi + (c % 4 === 1 ? 0 : 1)] })); } }
+            deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 3, zo: 2, s: +(1.1 + R2() * 0.7).toFixed(2), groups: [GM, GR, dgc, CGL + 2 * pi + (c % 4 === 1 ? 0 : 1)] })); } }
         i = j + 1;
       }
       if (cs.length) {   // the glints' beat (two sets, half a beat apart) and a soft light swell through the cloud body every bar
-        const BT = 60 / 118.33 * V, base = HUES[pi % HUES.length].map(v => Math.round((v + (255 - v) * 0.1) * 0.72)), lit = base.map(v => Math.round(v + (255 - v) * 0.3));
+        const BT = 60 / 118.33 * V, base = HUES[pi % HUES.length].map(v => Math.round((v + (255 - v) * 0.1) * 0.72)), lit = base.map(v => Math.round(v + (255 - v) * 0.5));
         mach.push(K.alpha(7, CGL + 2 * pi, 0.15, 0), K.alpha(7, CGL + 2 * pi + 1, 0.15, 0));
         for (let b = 0, x = Math.max(P.O, cs[0].x - 2 * BT); x < P.end; b++, x += BT / 2) mach.push(K.alpha(x, CGL + 2 * pi + (b % 2), 1, 0.08), K.alpha(x + 0.12 * V, CGL + 2 * pi + (b % 2), 0.15, 0.35));
         for (let x = Math.max(P.O, cs[0].x - 2 * BT); x < P.end; x += 4 * BT) mach.push(K.colour(x, ch(9), lit, 0.25), K.colour(x + 0.3 * V, ch(9), base, 1.2));
