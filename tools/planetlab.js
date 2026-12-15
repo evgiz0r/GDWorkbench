@@ -98,7 +98,7 @@ const LAST = PLANETS[PLANETS.length - 1], XEND = LAST.end;
 const ENTRY = RAINBOW, EX = 90, ENT = { end: EX, entry: true };
 // the rainbow (red .. violet), one hue a planet: its steps and spikes in it, the rim and clouds a light tint, the disc a dark shade
 const HUES = [[255, 64, 64], [255, 150, 40], [255, 225, 60], [70, 215, 90], [60, 140, 255], [100, 80, 235], [190, 90, 240]];
-const TUNC = 940, TUNK = 3, CHL = 991, CHBG = 990, CHC = 992;   // + the clouds' highlight, the sky cover, the soft background clouds (992 + planet)   // the tunnels' colour channels: TUNC + 2 (TUNK gap + k) (+1 the back puffs)
+const TUNC = 940, TUNK = 3, CHL = 991, CHBG = 990, CHC = 992, CHS = 982, CHA = 700, CHG = 710;   // CHS sky tint (982 + planet), CHA the aura rings, CHG the planet glows   // + the clouds' highlight, the sky cover, the soft background clouds (992 + planet)   // the tunnels' colour channels: TUNC + 2 (TUNK gap + k) (+1 the back puffs)
 const T_ALL = (XEND + 400 - X0) / V;   // every lock / rotate of the last planet runs past the end (GD fires 3600 ~400 units early)
 
 // the rolling map: a point (x, y) of the line -> planet P at the start (angle, radius) and the outward turn (GD rot, clockwise deg)
@@ -107,6 +107,21 @@ function roll(x, y, P = PLANETS[0]) {
   return { px: P.O + r * Math.cos(th), py: CY + r * Math.sin(th), rot: 90 - th * 180 / Math.PI, k: r / RR };
 }
 const deg = d => +(((d % 360) + 360) % 360).toFixed(2);
+
+// a cumulus as puffs in its own frame (a along, b up; 0,0 = the middle of its flat base), shaded the way his reference clouds
+// are (12-15 his pictures: "deco on the level of these pictures, detail, lighting"): a flat darker base, a billowing body with
+// big mounds on top, a lit cap on each mound (up and a bit against the light), tone 0 shadow / 1 body / 2 light
+function cumulus(w, R) {
+  const out = [], hump = a => Math.sin(Math.PI * (a / w + 0.5));
+  for (let a = -w / 2; a <= w / 2; a += 16 + R() * 6) out.push({ a, b: R() * 4, d: 26 + R() * 10, tone: 0 });
+  for (let a = -w / 2 + 10; a <= w / 2 - 10; a += 18 + R() * 8) out.push({ a, b: 10 + hump(a) * 10 + R() * 6, d: 30 + hump(a) * 20 + R() * 12, tone: 1 });
+  const nm = Math.max(1, Math.round(w / 70));
+  for (let k = 0; k < nm; k++) { const a = (k + 0.5 - nm / 2) * w / nm * 0.8 + (R() - 0.5) * 16, d = 38 + R() * 26 + hump(a) * 10, b = 18 + hump(a) * 14 + R() * 6;
+    out.push({ a, b, d, tone: 1 }); out.push({ a: a - d * 0.12, b: b + d * 0.2, d: d * 0.58, tone: 2 }); }
+  for (const q of out.filter(q => q.tone === 1 && q.b > 16 && R() < 0.5)) out.push({ a: q.a - q.d * 0.1, b: q.b + q.d * 0.22, d: q.d * 0.45, tone: 2 });
+  return out.sort((p, q) => p.tone - q.tone);
+}
+const TONE = ["20a1.2a0.5a0a0", "0a0.85a0.78a0a0", null];   // the shadow a touch cooler   // HSV on the cloud's one (light) channel
 
 function build() {
   const real = [], deco = [], mach = [];
@@ -243,9 +258,22 @@ function build() {
       // turned by their own rotate at 0.8 of the planet's turn: the view cancels the planet's, so on screen they drift round the
       // cube's way at a fifth of its speed. Faded in as the dash to this planet starts, out once the next one is reached
       const GC = G.CLD + pi, RC = K.rng(53 + pi), cch = CHC + pi;
-      for (let k = 0; k < 16; k++) { const t = (k + RC() * 0.6) * 2 * Math.PI / 16, r = RR + 150 + RC() * 420, n = 3 + (RC() * 3 | 0);
-        for (let q = 0; q < n; q++) { const tt = t + (q - n / 2) * (24 + RC() * 12) / r, rr = r + (RC() - 0.5) * 30, d = 50 + RC() * 60;
-          deco.push(K.obj(1764, P.O + rr * Math.cos(tt), CY + rr * Math.sin(tt), { ch: cch, z: "B4", zo: q, s: +(d / 8).toFixed(3), groups: [GM, GC] })); } }
+      // the sky round this planet, all radial so the view's turn never shows on it: a deep tinted glow in rings (lighter near
+      // the planet), a soft rainbow aura just outside the play (opaque rings, red outside .. violet in, his rainbow pictures),
+      // clouds over it, stars and sparkles; opaque, faded in and out with the clouds
+      for (let k = 0; k < 9; k++) { const r = 820 - k * 45; deco.push(K.obj(1764, P.O, CY, { ch: CHS + pi, z: "B5", zo: k - 4, s: +(2 * r / 8).toFixed(3), hsv: `0a1a${(0.42 + 0.035 * k).toFixed(3)}a0a0`, groups: [GM, GC] })); }   // 9 small steps: a gradient, no hard ring
+      for (let k = 0; k < 7; k++) deco.push(K.obj(1764, P.O, CY, { ch: CHA + k, z: "B5", zo: 5 + k, s: +(2 * (RR + 176 - 10 * k) / 8).toFixed(3), groups: [GM, GC] }));
+      deco.push(K.obj(1764, P.O, CY, { ch: CHS + pi, z: "B5", zo: 12, s: +(2 * (RR + 104) / 8).toFixed(3), hsv: "0a1a0.78a0a0", groups: [GM, GC] }));
+      // the planet's own glow just round its rim (blending, its hue)
+      for (const [r, k] of [[RR + 44, 0], [RR + 30, 1], [RR + 18, 2], [RR + 8, 3]]) deco.push(K.obj(1764, P.O, CY, { ch: CHG + pi, z: "B4", zo: k, s: +(2 * r / 8).toFixed(3), groups: [GM, GC] }));
+      // cumulus banks round the planet, up = outward, lit on their outer side
+      for (let k = 0; k < 10; k++) { const t0 = (k + RC() * 0.5) * 2 * Math.PI / 10, r0 = RR + (k % 2 ? 215 : 330) + RC() * 130, w = 170 + RC() * 150;
+        for (const q of cumulus(w, RC)) { const th = t0 + 1.3 * q.a / r0, rr = r0 + 1.3 * q.b; q.d *= 1.3;
+          deco.push(K.obj(1764, P.O + rr * Math.cos(th), CY + rr * Math.sin(th), { ch: cch, z: "B4", zo: 4 + q.tone, s: +(q.d / 8).toFixed(3), hsv: TONE[q.tone], groups: [GM, GC] })); } }
+      // stars (tiny, some with a 4-point sparkle)
+      for (let k = 0; k < 110; k++) { const th = RC() * 2 * Math.PI, rr = RR + 120 + RC() * 640, x = P.O + rr * Math.cos(th), y = CY + rr * Math.sin(th);
+        deco.push(K.obj(1764, x, y, { ch: CHL, z: "B4", zo: 8, s: +(0.25 + RC() * 0.45).toFixed(2), groups: [GM, GC] }));
+        if (k % 9 === 0) for (const rot of [0, 90]) deco.push(K.obj(211, x, y, { ch: CHL, z: "B4", zo: 9, sx: 0.55, sy: 0.05, rot, groups: [GM, GC] })); }
       const Pend = P === LAST ? XEND + 400 : P.end, Tp = (Pend - P.O) / V, Tw = (XEND + 400 - P.O) / V;
       mach.push(K.rotate(P.O - GD.ROT_LAG * V / TPS, GC, -0.8 * (Tw * V / RR) * 180 / Math.PI, Tw, { centre: GA }));
       const prev = PLANETS[pi - 1], nxt = PLANETS[pi + 1];
@@ -375,7 +403,11 @@ if (RAINBOW) {
     HUES.forEach((h, k) => { RB[b + 11 + k] = { rgb: k === i % 7 ? shade(h, 0.85) : mix(h, SKY, 0.74) }; });
     RB[b + 18] = { rgb: mix(c, W, 0.55) }; RB[b + 19] = { rgb: mix(c, W, 0.3) }; });
   RB[CHL] = { rgb: [246, 248, 255] }; RB[CHBG] = { rgb: SKY };
-  PLANETS.forEach((P, i) => { RB[CHC + i] = { rgb: mix(HUES[i % 7], SKY, 0.78) }; });   // soft: mostly the sky
+  PLANETS.forEach((P, i) => { const h = HUES[i % 7];
+    RB[CHC + i] = { rgb: mix(mix(h, W, 0.66), SKY, 0.16) };   // the clouds' lit colour: pastel, held back from the play
+    RB[CHS + i] = { rgb: mix(h, [44, 32, 100], 0.74) };         // the sky round it (HSV darkens it ring by ring)
+    RB[CHG + i] = { rgb: shade(h, 0.1), blend: true }; });
+  HUES.forEach((h, k) => { RB[CHA + k] = { rgb: mix(h, SKY, 0.62) }; });
   const tun = PLANETS.map((P, i) => P.dash ? [i, HUES[i % 7], HUES[(i + 1) % 7]] : null).filter(Boolean);
   if (ENTRY) tun.push([PLANETS.length - 1, mix(HUES[0], W, 0.85), HUES[0]]);   // the entrance: white clouds turning red
   tun.forEach(([i, a, z]) => {
