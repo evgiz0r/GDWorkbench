@@ -252,7 +252,7 @@ function curvedWalls(P) {
     for (let r = bandLo; r < lastF; r++) G.put(W - 1, r, "#"); for (let r = lastC; r < H; r++) G.put(W - 1, r, "#");
     const at = (cc, r) => r < 0 || r >= H ? "#" : G.rows()[H - 1 - r][cc];
     for (const [c, r, ch] of portals) { if (ch === "G" || ch === "N") { for (let q = r - 1; q <= r + 1; q++) if (q >= 0 && q < H && at(c, q) === ".") G.put(c, q, ch); } else if (at(c, r) === ".") G.put(c, r, ch); }
-    const gaps = cl.map((v, k) => v - fl[k]).filter((v, k) => ngOf(xs(k)) > 3 && xs(k) > 2 && xs(k) < W - 2);
+    const gaps = cl.map((v, k) => v - fl[k]).filter((v, k) => ngOf(xs(k)) > 3 && xs(k) > Math.max(2, P.graceTo || 0) && xs(k) < W - 2);   // (not the way in's grace room, g177)
     return { map: G.rows(), free, colours: { 890: [38, 50, 118], 891: [140, 220, 255], 892: [70, 110, 190] }, curves: { floor: fl, roof: cl, step: 1 / K },
       gap: gaps.length ? { min: Math.round(Math.min(...gaps)), max: Math.round(Math.max(...gaps)) } : null }; }
 

@@ -105,7 +105,21 @@ function make(o, X) {
   const path = fin.P.map(p => [p.x / 30 - Wd.L.x0, p.y]).filter(p => p[0] > -1 && p[0] < W + 1);
   // ---- the walls
   const lo0 = yMin - 15, hi0 = yMax + 15;
-  const cw = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
+  // THE WAY IN HAS GRACE (g177, Hellgate v13 at 65.75 s: a press held through the cube -> ship portal flew into the roof's
+  // hidden saws 0.2 s in, on every seed; tools/transitions.js wants a player who holds, lets go or taps right after a mode
+  // change to live 0.5 s): the walls also go round where a held and a let-go ship fly in the first ~0.6 s after the portal
+  // (+ a row up for a jump into the portal), so neither touches them; design.entryGrace: false = off
+  // (a jump into the portal too: the join puts a spike before a ground portal from Hard up, so the ship comes in mid-air,
+  // rising; Hellgate v13 seed 60461 died held 3 blocks in that way)
+  const graceP = []; if (o.entryGrace !== false) { const NG = Math.ceil(0.6 * GD.PHYS.TPS);
+    let kp = 0; { const s = GD.startState(Wd.w); s.used = []; while (!s.dead && s.mode !== "ship" && kp++ < 4000) GD.step(Wd.w, s, { press: false, held: false }); }
+    for (const J of [0, 6, 12, 18, 24, 30, 36, 42, 48]) for (const hold of [true, false]) {
+      const q = GD.startState(Wd.w); q.used = []; let k = 0, n = 0;
+      while (!q.dead && !q.done && k < 4000 && n < NG) { const pre = q.mode !== "ship", t = pre ? k - (kp - J) : n;
+        const down = J ? (pre ? t >= 0 : hold) : (!pre && hold), press = down && (J ? (pre && t === 0) : n === 0);
+        GD.step(Wd.w, q, { press, held: down }); k++; if (q.mode === "ship") { n++;
+          const cx = q.x / 30 - Wd.L.x0; if (cx > -1 && cx < W) graceP.push([cx, hold ? Math.min(bHi - 15, q.y + 30) : Math.max(bLo + 15, q.y - 15)]); } } } }
+  const cw = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: graceP.length ? path.concat(graceP) : path, graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
     consistent: true, centreWin: mix(0.9, 0.6), yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
   if (!cw) return fail(7);
   cw.free.push(...zoomObjs());
