@@ -692,3 +692,8 @@ generated gameplay (v15-v28).
 - "some structures ... are redundant": tools/sketchlevel.js `prune`: structures the final sealed route never touches taken
   out (6: blocks 58, 128-129, 420-437, 522, 543, 706). "no ends" not found yet (asked for marks).
 - 43k objects, 88 presses. Workbench 20261215T001042. Not in GD.
+- v32 (his marks on v31: "those blocks on end" at 12.3 s, "dont know what happens in this gameplay its wierd" at 58.37 s):
+  what a world holds between the press that leaves it and its leap was still drawn, though never played there. On the
+  way in, it sat frozen under the world's own resumed part (a stair of blocks running into it). On the jump out at 58 s,
+  it showed the orb and gravity portal you never see used. Now taken out. Open: at 58.4 s the landing back in red is on
+  the step right under the green window's bottom edge.

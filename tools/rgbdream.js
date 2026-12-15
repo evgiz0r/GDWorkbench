@@ -454,6 +454,10 @@ function build() {
     // v31 (his: "the red portal is stuck in the dream"): the mode portal a dive goes through is machinery too -- the dive IS
     // the change, and its drawing stayed frozen in the world you left, poking into the window over it
     if (GP.sketch && [12, 47, 1331, 13, 111, 660, 745].includes(q.id) && GP.leaps.some(L => Math.abs(q.x - L.portal) < 2)) continue;
+    // v32 (his marks: "those blocks on end", "dont know what happens in this gameplay its wierd"): what a world holds past
+    // the press that leaves it is never played in it -- the leap carries you out -- yet it stayed drawn: frozen under the
+    // world's own resumed part (a stair of blocks running into it) or, on a jump out, orbs and portals you never see used
+    if (GP.sketch && LP.some(L => L.from === GP.worldAt(q.x) && q.x > L.xp + 45 && q.x < L.xs + 60) && leapSpike(q) < 0) continue;
     const k = GP.worldAt(q.x), X = q.x - off(k, q.x), c = Math.round((q.x - 15) / 30), r = Math.round((q.y - 15) / 30), parts = [];
     const extra = Object.assign({}, q.rot ? { 6: r2(q.rot) } : {}, q.flipX ? { 4: "1" } : {}, q.flipY ? { 5: "1" } : {});
     if (q.id === 1) { parts.push([211, 0, 0, 1, { 21: String(CH.fill(k)), 25: String(k ? 20 * k + 6 : -10) }]);
