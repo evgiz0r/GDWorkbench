@@ -330,3 +330,16 @@ it round. Next: per-lap mode changes (ship / ball laps are as easy here: the lin
 - v6 (12-15, his card's first option pending): the view's turn (2015) starts at x 669; before it the planet rolls under the cube (cube on top, planet spinning) and slides in from the left in GD (the viewer does not clamp the camera's x yet).
 - Planet hop (12-15 his "can we dash into another planet and continue from there ... smoothly transitioning"): `tools/planetlab.js --hop` -> GDLM planet hop lab. Planet A (laps 1-2 + a short third) lets go on whole view laps, so the view is upright as the cube reaches A's top; a green dash orb there (drawn on A, it comes round to the top with it), an 18-block gap (hidden spikes under it), held across; one eased static camera pans from A (now resting) to B's centre for the length of the dash; a hidden S block on B's top ends the dash; then B (warm colours, laps 3-4) locks, turns, and the view turns again (2015 is an absolute angle, so its target goes on from A's). Sim: clears, 26 taps + 1 dash, 26 s. Not in GD yet.
 - Planet hop v2 (12-15 his "we need the dash animation and icon", "dash a bit further", "3 of those dashes, a bit less gameplay on each planet"): 4 planets (blue, red, violet, green), about a lap each, 3 dashes over 26-block gaps (2.8 s each); GD's own dash orb shown in the last 2.5 blocks before it (the drawn copy rides the planet till then); the viewer draws a dash flame (lib/look.js drawPlayer, s.dashing). Sim: clears in 32 s, 26 taps + 3 dashes.
+
+### Planet hop v3 (12-15): the runway start and the camera-rotate edge
+- His notes on the hop lab: "in the beginning i am static and the planet rotates, the planet starts rotating only after a second or so",
+  and "the planets do like 5 degree rotation after i land".
+- Start: GD's camera never shows x < 15, so at zoom 0.4 the view's centre can't be left of 669. The first planet now sits there
+  (its top at x 669): the cube runs in on a straight plank at play height (faded just before the turn starts), and the planet, its
+  lock and the view's turn all start together on its top. A zoom-in start was tried and dropped: centred on the planet's centre, the
+  cube is out of a close view.
+- The 5 deg: the 12-15 probe log shows a camera rotate (2015) at x 105 starting with the player's CENTRE at 105, while the planet's
+  rotate at O + 15 fires by the front edge (centre O). So each planet turned 15 units (3.6 deg) alone first. The 2015 now sits at O;
+  lib/look.js fires 2015 by the centre. Unchecked: whether 1914 / 1913 camera triggers fire by the centre too.
+- Hop planet A is one lap now (the view turns from its start). Each planet has a hidden watched marker (group 90 + i) so the next probe
+  run logs the planet's turn beside the camera's angle.
