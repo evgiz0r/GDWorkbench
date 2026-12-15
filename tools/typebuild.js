@@ -1569,6 +1569,8 @@ function joinCheck(brief, r, bo, rounds = 4) {
     const t0 = Date.now(), spec = r.spec, info = spec.sectionsInfo || [];
     if (!spec.seedPresses || !spec.seedPresses.length) { console.log("   join check: no section routes to start from, left to make.js"); return r; }
     let level; const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+    // GDLM_TYPEBUILD_JCDUMP=<dir> (TYPEBUILD_: gencache leaves it out of the code key): each round's joined level as <dir>/round<N>.level.txt (GD.serializeLevel) (to look at what the join check failed on)
+    if (process.env.GDLM_TYPEBUILD_JCDUMP) try { fs.mkdirSync(process.env.GDLM_TYPEBUILD_JCDUMP, { recursive: true }); fs.writeFileSync(path.join(process.env.GDLM_TYPEBUILD_JCDUMP, "round" + (round + 1) + ".level.txt"), GD.serializeLevel(level)); } catch (e) { console.log("   join check: dump failed " + e.message); }
     let w = GD.makeWorld(level.objects, level.header);
     const seeds = known.concat(spec.seedPresses.filter(q => q.x == null || q.x >= fromX));
     console.log(`   join check${round ? " (round " + (round + 1) + ")" : ""}: solving the joined layout from ${seeds.length} known presses${known.length ? " (" + known.length + " kept from the last round)" : ""}`);
@@ -1775,6 +1777,13 @@ if (require.main === module) {
     if (!a.includes("--fresh")) try { for (const l of fs.readFileSync(file, "utf8").split("\n")) { if (!l) continue; const j = JSON.parse(l);
       if (j.head) head = j; else (calls[j.call] = calls[j.call] || {})[j.si] = j.pin; } } catch (e) { /* none */ }
     const n = Object.values(calls).reduce((x, c) => x + Object.keys(c).length, 0);
+    // (a journal from OTHER generator code is not resumed, 2026-12-15: its pins are taken "with any generator code" -- gencache
+    // anyCode -- so five Hellgate v13 restarts in a row rebuilt the 12:38 run's pieces, and the smooth ship fix in between never
+    // reached the level: the build's ship had the old closed roof, the check failed the same spot every time)
+    const code = require("./gencache.js").codeKey();
+    if (head && n && head.code && head.code !== code) { console.log(`resume: the run that stopped (${path.relative(ROOT, file)}) ran on other generator code: starting fresh`); head = null; }
+    else if (head && n && !head.code) { console.log(`resume: the run that stopped (${path.relative(ROOT, file)}) has no generator code stamp: starting fresh`); head = null; }
+    if (!head) for (const k of Object.keys(calls)) delete calls[k];
     if (head && n) console.log(`resume: ${n} section(s) of ${Object.keys(calls).length} build call(s) from the run that stopped (${path.relative(ROOT, file)}, started ${head.at})`);
     else { head = null; try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, ""); } catch (e) {} }
     return { file, calls, head, n: 0, put: o => { try { fs.appendFileSync(file, JSON.stringify(o) + "\n"); } catch (e) {} } }; })();
@@ -1789,7 +1798,7 @@ if (require.main === module) {
   let saved = null, savedLate = {};
   if (!a.includes("--fresh-leads") && !a.includes("--no-align") && !a.includes("--dry")) try { const L = JSON.parse(fs.readFileSync(leadsFile, "utf8")); if (L && L.pre && Object.keys(L.pre).length && L.joinV === JOIN_V) { saved = L.pre; savedLate = L.late || {}; } } catch (e) {}
   if (RES && RES.head) { saved = RES.head.pre || null; savedLate = RES.head.late || {}; }
-  else if (RES) RES.put({ head: true, at: new Date().toISOString(), pre: saved, late: savedLate });
+  else if (RES) RES.put({ head: true, at: new Date().toISOString(), code: require("./gencache.js").codeKey(), pre: saved, late: savedLate });
   if (saved) console.log(`align: starting from the last build's leads (${path.relative(ROOT, leadsFile)}: ${Object.entries(saved).map(([k, v]) => "s" + k + " " + v).join(", ")})`);
   // THE TIMING KNOB ONCE (Evgeni 2026-11-30, "1,2"): the align passes build with it off, then one build on the kept leads
   // tunes the chosen seeds (every check of that build is cached from the passes but the knob's)

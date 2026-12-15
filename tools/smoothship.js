@@ -28,7 +28,9 @@ function make(o, X) {
   // how much up and down: the legs' span in rows, and the zoom that makes room for it
   const span = mix(3.5, 6.5) + R() * 1.5, gapR = (30 + 2 * m) / 30 + 0.6;
   const z = o.zoom ?? clamp(Math.floor(20 * BAND / Math.max(BAND, span + gapR + 2.2)) / 20, 0.75, 1);
-  const e = entry(0, 4), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + Math.ceil(BAND / z) + 1;
+  // the entry floor: an asked entry up to row 10 (Hellgate v13 g177: clamped to 2-4, the ship came in under its roof when the
+  // cube before it left at rows 6-10, and a held press died 0.17 s in); unasked, 0-4 as before
+  const e = entry(0, o.entry != null ? 10 : 4), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + Math.ceil(BAND / z) + 1;
   // ---- the gates (as tools/smoothfly.js): kinds by tier, the last one putting gravity / speed back
   const gates = []; { const n = W < 20 ? 0 : W < 40 ? 1 : Math.max(2, Math.round((W - 12) / R.int(22, 30))), sp = (W - 14) / Math.max(1, n);
     for (let i = 0; i < n; i++) gates.push({ c: Math.round(8 + sp * (i + 0.5) + (R() - 0.5) * sp * 0.3) }); }
@@ -49,7 +51,7 @@ function make(o, X) {
   const zoomObjs = () => zoomX == null || z === 1 ? [] : [
     { id: 1913, x: zoomX, y: 15, rot: 0, props: { 371: String(z), 10: "0.4", 30: "2" } }, { id: 1916, x: zoomX, y: 45, rot: 0, props: { 29: "0", 10: "0.4", 30: "2" } },
     { id: 1913, x: (W - 1) * 30, y: 15, rot: 0, props: { 371: "1", 10: "0.4", 30: "2" } }, { id: 1916, x: (W - 1) * 30, y: 45, rot: 0, props: { 29: "0", 10: "0.4", 30: "2" } }];
-  const world = () => { const G0 = grid(W, H); G0.box(0, 1, 0, e - 1); G0.put(W - 1, H - 1, LET[base]);
+  const world = (dr = 0) => { const G0 = grid(W, H); G0.box(0, 1, 0, e - 1 + dr); G0.put(W - 1, H - 1, LET[base]);
     for (const [c, r, ch] of portals) { if (ch === "G" || ch === "N") { for (let q = r - 1; q <= r + 1; q++) if (q >= 0 && q < H) G0.put(c, q, ch); } else G0.put(c, r, ch); }
     const zz = { map: G0.rows(), mode: "ship", presses: [], free: zoomObjs() }, L = PR.level(zz, SJ); return { w: GD.makeWorld(L.objects, header), L }; };
   let Wd = world();
@@ -105,7 +107,30 @@ function make(o, X) {
   const path = fin.P.map(p => [p.x / 30 - Wd.L.x0, p.y]).filter(p => p[0] > -1 && p[0] < W + 1);
   // ---- the walls
   const lo0 = yMin - 15, hi0 = yMax + 15;
-  const cw = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
+  // THE WAY IN HAS GRACE (g177, Hellgate v13 at 65.75 s: a press held through the cube -> ship portal flew into the roof's
+  // hidden saws 0.2 s in, on every seed; tools/transitions.js wants a player who holds, lets go or taps right after a mode
+  // change to live 0.5 s): the walls also go round where a held and a let-go ship fly in the first ~0.6 s after the portal
+  // (+ a row up for a jump into the portal), so neither touches them; design.entryGrace: false = off
+  // (a jump into the portal too: the join puts a spike before a ground portal from Hard up, so the ship comes in mid-air,
+  // rising; Hellgate v13 seed 60461 died held 3 blocks in that way)
+  const graceP = []; if (o.entryGrace !== false) { const NG = Math.ceil(0.6 * GD.PHYS.TPS);
+    // (and from a run-up up to 2 rows higher than the piece's own entry floor: typebuild's matched seams take a seed that comes
+    // in 2 rows off the section before's exit, and the join then walks the cube in on the higher floor -- seed 10451 / 60461)
+    for (const dr of [0, 1, 2]) { const Wg = dr ? world(dr) : Wd;
+    let kp = 0; { const s = GD.startState(Wg.w); s.used = []; while (!s.dead && s.mode !== "ship" && kp++ < 4000) GD.step(Wg.w, s, { press: false, held: false }); }
+    for (const J of [0, 6, 12, 18, 24, 30, 36, 42, 48]) for (const hold of [true, false]) {
+      const q = GD.startState(Wg.w); q.used = []; let k = 0, n = 0;
+      while (!q.dead && !q.done && k < 4000 && n < NG) { const pre = q.mode !== "ship", t = pre ? k - (kp - J) : n;
+        const down = J ? (pre ? t >= 0 : hold) : (!pre && hold), press = down && (J ? (pre && t === 0) : n === 0);
+        GD.step(Wg.w, q, { press, held: down }); k++; if (q.mode === "ship") { n++;
+          const cx = q.x / 30 - Wg.L.x0; if (cx > -1 && cx < W) graceP.push([cx, hold ? Math.min(H * 30 - 15, q.y + 30) : Math.max(bLo + 15, q.y - 15)]); } } }
+    // (and a stray tap: tools/transitions.js taps 12 ticks at any tick of the first 0.3 s and wants 0.35 s past it -- seed 10451
+    // died on a tap 0.275 s in, the ship falling late into the floor's rise)
+    for (let T0 = 2; T0 <= Math.round(0.3 * GD.PHYS.TPS); T0 += 6) { const q = GD.startState(Wg.w); q.used = []; let k = 0, n = 0;
+      while (!q.dead && !q.done && k < 4000 && n < T0 + Math.round(0.4 * GD.PHYS.TPS)) { const pre = q.mode !== "ship", down = !pre && n >= T0 && n < T0 + 12;
+        GD.step(Wg.w, q, { press: down && n === T0, held: down }); k++; if (!pre) { n++;
+          const cx = q.x / 30 - Wg.L.x0; if (cx > -1 && cx < W) graceP.push([cx, clamp(q.y, bLo + 15, bHi - 15)]); } } } } }
+  const cw = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: graceP.length ? path.concat(graceP) : path, graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
     consistent: true, centreWin: mix(0.9, 0.6), yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
   if (!cw) return fail(7);
   cw.free.push(...zoomObjs());
