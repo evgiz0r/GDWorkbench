@@ -109,7 +109,7 @@ const LAST = PLANETS[PLANETS.length - 1], XEND = FIN ? FIN.O : LAST.end;
 const ENTRY = RAINBOW, EX = 90, ENT = { end: EX, entry: true };
 // the rainbow (red .. violet), one hue a planet: its steps and spikes in it, the rim and clouds a light tint, the disc a dark shade
 const HUES = [[255, 64, 64], [255, 150, 40], [255, 225, 60], [70, 215, 90], [60, 140, 255], [100, 80, 235], [190, 90, 240]];
-const CHBH = 760, CHO2 = 761, HOLE = 3, CHO = 989, TUNC = 940, TUNK = 3, CHL = 991, CHBG = 990, CHC = 992, CHS = 720, CHA = 700, CHG = 710, CHF = 730;   // CHF the finale's ribbons   // CHS sky tint (982 + planet), CHA the aura rings, CHG the planet glows   // + the clouds' highlight, the sky cover, the soft background clouds (992 + planet)   // the tunnels' colour channels: TUNC + 2 (TUNK gap + k) (+1 the back puffs)
+const CHBH = 760, CHO2 = 761, HOLE = -1, CHO = 989, TUNC = 940, TUNK = 3, CHL = 991, CHBG = 990, CHC = 992, CHS = 720, CHA = 700, CHG = 710, CHF = 730;   // CHF the finale's ribbons   // CHS sky tint (982 + planet), CHA the aura rings, CHG the planet glows   // + the clouds' highlight, the sky cover, the soft background clouds (992 + planet)   // the tunnels' colour channels: TUNC + 2 (TUNK gap + k) (+1 the back puffs)
 const T_ALL = (XEND + 400 - X0) / V;   // every lock / rotate of the last planet runs past the end (GD fires 3600 ~400 units early)
 
 // the rolling map: a point (x, y) of the line -> planet P at the start (angle, radius) and the outward turn (GD rot, clockwise deg)
@@ -323,7 +323,12 @@ function build() {
         () => { for (let k = 0; k < 7; k++) { const r = R0 * (0.2 + 0.11 * k), n = 5 + k; for (let j = 0; j < n * 8; j++) { const t = j * 2 * Math.PI / (n * 8), rr = r + 9 * Math.sin(n * t); dot(rr, t, (k + j) % 7 === me ? me : k, 10); } } },   // wavy rings
       ];
       INSIDES[pi % INSIDES.length]();
-      mach.push(K.rotate(8, GS, (pi % 2 ? -1 : 1) * 55 * T_ALL, T_ALL, { centre: GA }));   // turns 55 deg/s on screen, every other planet the other way
+      // 12-15 his "moving in a non-ultra very linear way ... either just spinning or just moving very non-interestingly": the
+      // pattern turns in eased bursts, one a bar (Wishful's 2.03 s), each its own size and direction, with a rest between,
+      // only while the planet is in view (from the dash that brings it in to the dash that leaves it)
+      { const RB2 = K.rng(300 + pi), BAR = 4 * 60 / 118.33, w0 = pi ? PLANETS[pi - 1].end - 0.15 * LAP : 8, w1 = (P === LAST ? XEND : P.end + GAPU);
+        const MOVES = [110, -45, 160, -90, 70, 200, -30, 130];
+        for (let x = w0, j = 0; x < w1; x += BAR * V, j++) mach.push(K.rotate(x, GS, MOVES[(j + Math.floor(RB2() * 8)) % 8] * (pi % 2 ? -1 : 1), BAR * (0.55 + 0.3 * RB2()), { centre: GA, ease: j % 3 === 2 ? 13 : 1 })); }
       // 12-15 his "radial clouds that are the deco, not the gameplay ... much more soft ... spinning, but pretty slowly on the
       // planet, not as fast as the player": soft cloud banks round the planet behind the play (B4), carried with it (GM) and
       // turned by their own rotate at 0.8 of the planet's turn: the view cancels the planet's, so on screen they drift round the
@@ -340,11 +345,19 @@ function build() {
       // cumulus banks round the planet, up = outward, lit on their outer side
       for (let k = 0; k < 10; k++) { const t0 = (k + RC() * 0.5) * 2 * Math.PI / 10, r0 = RR + (k % 2 ? 215 : 330) + RC() * 130, w = 170 + RC() * 150;
         for (const q of cumulus(w, RC)) { const th = t0 + 1.3 * q.a / r0, rr = r0 + 1.3 * q.b; q.d *= 1.3;
-          deco.push(K.obj(1764, P.O + rr * Math.cos(th), CY + rr * Math.sin(th), { ch: cch, z: "B4", zo: 4 + q.tone, s: +(q.d / 8).toFixed(3), hsv: TONE[q.tone], groups: [GM, GC] })); } }
+          deco.push(K.obj(1764, P.O + rr * Math.cos(th), CY + rr * Math.sin(th), { ch: cch, z: "B4", zo: 4 + q.tone, s: +(q.d / 8).toFixed(3), hsv: TONE[q.tone], groups: [GM, GC, 3000 + 12 * pi + k] })); }
+        // each bank drifts on its own (12-15 his "the clouds ... exactly the same for 5 seconds"): a slow eased wander, its own
+        // period and direction, while the planet is in view
+        { const GK = 3000 + 12 * pi + k, per = 2.6 + RC() * 2.2, a0 = RC() * 2 * Math.PI, amp = 14 + RC() * 16, w0 = pi ? PLANETS[pi - 1].end - 0.15 * LAP : 8, w1 = (P === LAST ? XEND : P.end + GAPU);
+          let sgn = 1, x = w0 + RC() * per * V * 0.5; for (; x < w1; x += per * V, sgn = -sgn) mach.push(K.move(x, GK, +(sgn * amp * Math.cos(a0)).toFixed(2), +(sgn * amp * Math.sin(a0)).toFixed(2), per, 13));
+          if (sgn < 0) mach.push(K.move(x, GK, -amp * Math.cos(a0), -amp * Math.sin(a0), per, 13)); } }
       // stars (tiny, some with a 4-point sparkle)
       for (let k = 0; k < 110; k++) { const th = RC() * 2 * Math.PI, rr = RR + 120 + RC() * 640, x = P.O + rr * Math.cos(th), y = CY + rr * Math.sin(th);
-        deco.push(K.obj(1764, x, y, { ch: CHL, z: "B4", zo: 8, s: +(0.25 + RC() * 0.45).toFixed(2), groups: [GM, GC] }));
-        if (k % 9 === 0) for (const rot of [0, 90]) deco.push(K.obj(211, x, y, { ch: CHL, z: "B4", zo: 9, sx: 0.55, sy: 0.05, rot, groups: [GM, GC] })); }
+        const tw = 3000 + 12 * pi + 10 + (k % 2);   // two twinkle groups, out of step
+        deco.push(K.obj(1764, x, y, { ch: CHL, z: "B4", zo: 8, s: +(0.25 + RC() * 0.45).toFixed(2), groups: [GM, GC, tw] }));
+        if (k % 4 === 0) for (const [rot, l] of [[0, 0.7], [90, 0.7], [45, 0.35], [135, 0.35]]) deco.push(K.obj(211, x, y, { ch: CHL, z: "B4", zo: 9, sx: l, sy: 0.05, rot, groups: [GM, GC, tw] })); }
+      { const w0 = pi ? PLANETS[pi - 1].end - 0.15 * LAP : 8, w1 = (P === LAST ? XEND : P.end + GAPU);
+        for (const m of [0, 1]) { let on = true; for (let x = w0 + m * 0.45 * V; x < w1; x += 0.9 * V, on = !on) mach.push(K.alpha(x, 3000 + 12 * pi + 10 + m, on ? 0.25 : 1, 0.45)); } }
       const Pend = P === LAST ? XEND + 400 : P.end, Tp = (Pend - P.O) / V, Tw = (XEND + 400 - P.O) / V;
       mach.push(K.rotate(P.O - GD.ROT_LAG * V / TPS, GC, -0.8 * (Tw * V / RR) * 180 / Math.PI, Tw, { centre: GA }));
       const prev = PLANETS[pi - 1], nxt = PLANETS[pi + 1];

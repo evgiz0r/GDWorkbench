@@ -456,3 +456,9 @@ knowledge/labs/gdlm_rainbow_planets_20261215.json.
   a zoom out to 0.3 and back, and one extra full turn of the view across the gap (its own 2015, eased). Not with --even.
   Open: his "the physics there are a bit awkward" on the reverse (upside-down) laps, not pinned down yet.
 - v4.4 (his "not exactly clear where the ground is" on the cloud ceilings): a solid band + lit edge line drawn along each ceiling's running surface.
+- v4.5 (his 12-15 21:31: "this black hole was terrible ... I don't want more spins ... moving in a non-ultra very linear way ...
+  clouds exactly the same for 5 seconds ... details crude"): black hole OFF (HOLE = -1, function kept); planet patterns turn
+  in eased bursts (one a bar of Wishful, sizes 30-200 deg, both ways, rests between) instead of a steady spin; every background
+  cloud bank drifts on its own (eased move, own period 2.6-4.8 s, own direction, groups 3000 + 12 planet + bank); stars twinkle
+  in two out-of-step groups (3000 + 12 planet + 10/11), every 4th star an 8-point sparkle. All only while that planet is in view.
+  Still open from his note: "details crude, just circles" (the patterns are bead circles).
