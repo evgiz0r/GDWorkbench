@@ -10,7 +10,7 @@ windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149,
 
 His notes and what was built (tools/prisonv4.js, tools/prisonkit.js):
 - His GD run of round 6: "starts at 6% and dies": the start teleport's target group 2096 was also the cell gate's group
-  (GR.gate), GD took a gate bar as the target. The target has its own group (GR.spawn 2099); tools/tptarget.js checks every
+  (GR.gate), GD took a gate bar as the target. The target has its own group (GR.spawn 2099; GR.tp 2097 from the evening fix clashed with GR.up); tools/tpcheck.js checks every
   level (rules.js "teleport target", and prisonv4's own checks).
 - The roommate turns upside down in reverse parts (kit `prisonerFig` with GR.up / GR.down: a mirrored copy of every part,
   `flipMoves` swaps them by alpha at each gravity change of the route he rides; the chasers too).
@@ -31,6 +31,14 @@ His notes and what was built (tools/prisonv4.js, tools/prisonkit.js):
 - Randomness: the sim checks every rolled path each random build (--nv 10); the viewer now also has a second fixed copy
   (`_f1`, another door path) so he can see a different roll. The random copy itself has not been played in GD yet.
 Open: no song set (his pick); cops as hazards only if he wants; the random copy in GD.
+
+## FIX 2026-12-15 evening: "starts at 6% and dies" (his GD run)
+
+The start teleport (2902 at x 20) targeted group GR.cover + 1 = 2096, which is also GR.gate (the cell gate's 52 bars at x
+1413-1515). The sim lands on the first object of the group (the 2064 at x 105, in the cell); GD picked a gate bar, so the
+player appeared ~6% in, inside the bars, and died. Fixed: its own group (GR.tp 2097, since round 7 GR.spawn 2099) (tools/prisonv4.js), both built copies
+patched in place (only those two objects changed; sim replays as before: f0 clears to the end). New check tools/tpcheck.js
+(swept every level: only this one). Needs his GD run to confirm.
 
 ## STATE 2026-12-15: v4 round 6 (his 12 notes, 16:46 UTC)
 

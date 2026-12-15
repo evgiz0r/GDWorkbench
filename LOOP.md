@@ -425,3 +425,14 @@ knowledge/labs/gdlm_rainbow_planets_20261215.json.
   so the level has 7 dashes (his "gliding on the clouds ... a fitting entrance").
 - The labs carry the song (k45 1072970). Song sketch for his layout: sketch board doc "rainbowroad_song" (bars, sections,
   planets, 7 dash holds of ~2.8 s each ending on a section change: 13, 39, 55, 69, 82, 103, 122 s).
+- v3 (his reference pictures: soft cumulus, rainbow arcs, starry pastel skies; "deco on the level of these pictures, detail,
+  lighting"): round each planet, all radial so the view's turn never shows: a 9-step tinted sky gradient (982 + planet, HSV
+  steps), a rainbow aura ring just outside the play (opaque discs 700-706), the planet's own blending glow (710 + planet),
+  shaded cumulus banks (planetlab `cumulus()`: flat dark base, billowing body, lit caps; one channel 992 + planet with HSV
+  tones), 110 stars with sparkle crosses. All in the planet's slow cloud group (fades with it). ~11k objects.
+- v4 (his 12-15 18:04 notes): planet insides = a rainbow swirl (7 spiral arms of discs, own colour vivid + edged, others
+  softer, turning 55 deg/s on screen); own colour strongest in the aura (HSV); tunnels rebuilt as shaded cumulus banks
+  (lit tops just under the dash line, flat base as the ceiling); each planet fades out (its whole group) 0.45 s as its dash
+  starts; the last planet dashes too, through rainbow ribbons (channels 730-737) to the end (FIN, 900 units; 3600 at
+  FIN + 420); the entrance is a HANDS-FREE glide on the line through the cloud tunnel (his "no inputs until we reach the
+  planet"): no orb, no spikes. 6 planet dashes + the final one = 7 holds.

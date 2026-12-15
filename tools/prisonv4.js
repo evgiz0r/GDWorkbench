@@ -299,7 +299,7 @@ function solids(seq, lane, combo) {
   const out = [];
   // the start: a forward teleport into our cell
   // the start teleport's target has a group of its own (round 6 in GD: it shared 2096 with the cell gate and GD sent him into
-  // the gate at ~6%: "starts at 6% and dies"; tools/tptarget.js)
+  // the gate at ~6%: "starts at 6% and dies"; tools/tpcheck.js)
   out.push(o(2902, 20, 45, { 51: GR.spawn, 11: 1, 36: 1, 350: 1, 135: 1 }), inG(o(2064, CELL.x0 + 45, CELL.y0 + 15, { 135: 1 }), GR.spawn));
   // our cell on the corridor's roof: its barred floor (his red line; no live wire on our side), walls, roof; the last 4 bars
   // are the gate (group gate, solid): they slide away before we get there and we drop into the corridor
@@ -978,7 +978,7 @@ M.vs.slice(0, FIXED == null ? 3 : 1).forEach((v, j) => {
   say(!bad.length, `code: all 16 codes clear with their presses` + (bad.length ? ` (fail: ${bad.join(", ")})` : ""));
   say(!wrong.length, `code: the other door's presses die at that gate (64 tries)` + (wrong.length ? ` (${wrong.slice(0, 6).join("; ")})` : ""));
 }
-{ const tp = require("./tptarget.js").check(M.L).issues; say(!tp.length, "every teleport aims at a group of one object" + (tp.length ? " (" + tp.join("; ") + ")" : "")); }
+{ const tp = require("./tpcheck.js").issues(M.L.objects); say(!tp.length, "every teleport aims at a group of one object" + (tp.length ? " (" + tp.join("; ") + ")" : "")); }
 console.log(`${M.L.objects.length} objects; end x ${END}`);
 console.log(ok ? "prison v4 as planned" : "!! prison v4 NOT as planned");
 if (process.argv.includes("--check")) process.exit(ok ? 0 : 1);
