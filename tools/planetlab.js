@@ -102,7 +102,7 @@ const LAST = PLANETS[PLANETS.length - 1], XEND = FIN ? FIN.O : LAST.end;
 const ENTRY = RAINBOW, EX = 90, ENT = { end: EX, entry: true };
 // the rainbow (red .. violet), one hue a planet: its steps and spikes in it, the rim and clouds a light tint, the disc a dark shade
 const HUES = [[255, 64, 64], [255, 150, 40], [255, 225, 60], [70, 215, 90], [60, 140, 255], [100, 80, 235], [190, 90, 240]];
-const TUNC = 940, TUNK = 3, CHL = 991, CHBG = 990, CHC = 992, CHS = 720, CHA = 700, CHG = 710, CHF = 730;   // CHF the finale's ribbons   // CHS sky tint (982 + planet), CHA the aura rings, CHG the planet glows   // + the clouds' highlight, the sky cover, the soft background clouds (992 + planet)   // the tunnels' colour channels: TUNC + 2 (TUNK gap + k) (+1 the back puffs)
+const CHO = 989, TUNC = 940, TUNK = 3, CHL = 991, CHBG = 990, CHC = 992, CHS = 720, CHA = 700, CHG = 710, CHF = 730;   // CHF the finale's ribbons   // CHS sky tint (982 + planet), CHA the aura rings, CHG the planet glows   // + the clouds' highlight, the sky cover, the soft background clouds (992 + planet)   // the tunnels' colour channels: TUNC + 2 (TUNK gap + k) (+1 the back puffs)
 const T_ALL = (XEND + 400 - X0) / V;   // every lock / rotate of the last planet runs past the end (GD fires 3600 ~400 units early)
 
 // the rolling map: a point (x, y) of the line -> planet P at the start (angle, radius) and the outward turn (GD rot, clockwise deg)
@@ -184,8 +184,12 @@ function build() {
     const lapX = (lap, u) => P.O + lap * LAP + u * B;
     // drawn copies, rolled onto the planet; dg = the lap's bin group
     const dsq = (x, y, w, h, c, z, dg) => { const p = roll(x, y, P); deco.push(K.obj(211, p.px, p.py, { ch: c, z, sx: +(w / 30 * p.k).toFixed(3), sy: +(h / 30).toFixed(3), rot: deg(p.rot), groups: [GM, GR, dg] })); };
-    const dspike = (x, y, dg) => { for (const side of [-1, 1]) { const p = roll(x + side * 7.5, y + 15, P);
-      deco.push(K.obj(693, p.px, p.py, { ch: ch(6), z: 3, sx: 0.5, sy: 1, rot: deg(p.rot), flipX: side > 0, groups: [GM, GR, dg] })); } };
+    // 12-15 evening his "the spikes to have some kind of strong outlines so we can see them, otherwise they are pretty hidden": each
+    // spike over a light copy of itself 1.35x about its middle (a 3-4 unit rim all round), on CHO
+    const OUT = 1.35, dspike = (x, y, dg, up = 1) => { for (const side of [-1, 1]) {
+      const p = roll(x + side * 7.5, y + up * 15, P), q = roll(x + side * 7.5 * OUT, y + up * (10 + 5 * OUT), P);
+      deco.push(K.obj(693, q.px, q.py, { ch: CHO, z: 2, zo: 9, sx: +(0.5 * OUT).toFixed(3), sy: OUT, rot: deg(q.rot), flipX: side > 0, flipY: up < 0, groups: [GM, GR, dg] }));
+      deco.push(K.obj(693, p.px, p.py, { ch: ch(6), z: 3, sx: 0.5, sy: 1, rot: deg(p.rot), flipX: side > 0, flipY: up < 0, groups: [GM, GR, dg] })); } };
     P.laps.forEach((items, lap) => {
       const h = {}, L = gl + lap;
       for (const it of items) { const [k, ...n] = it.split(" "); const u = +n[0];
@@ -225,14 +229,13 @@ function build() {
             deco.push(K.obj(1764, p.px, p.py, { ch: ch(9), z: 2, s: +(s1 * 30 / 8 / 2.2).toFixed(3), groups: [GM, GR, dg] }));
             if (c % 2 === 0) { const q = roll(cx, cy + 34 + R2() * 10, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(10), z: 1, s: +(2.6 * p.k * 30 / 8 / 2.2 * (R2() < 0.3 ? 1.3 : 1)).toFixed(3), groups: [GM, GR, dg] })); }
             // detail: a lit cap on the outer side, a darker belly hanging under the ceiling, the odd sparkle
-            if (c % 3 === 1) { const q = roll(cx + R2() * 6, cy + 44 + R2() * 8, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(18), z: 2, zo: 5, s: +((1.2 + R2() * 0.8) * p.k).toFixed(3), groups: [GM, GR, dg] })); }
+            if (c % 3 === 1) { const q = roll(cx + R2() * 6, cy + 44 + R2() * 8, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(9), z: 2, zo: 5, hsv: "0a0.8a1.2a0a0", s: +((1.2 + R2() * 0.8) * p.k).toFixed(3), groups: [GM, GR, dg] })); }   // lit caps in the planet's tint (12-15 evening: "clouds of the planet's colour")
             if (c % 2 === 1 && !edge) { const q = roll(cx, cy + 6 + R2() * 4, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(10), z: 2, zo: -2, s: +((1.4 + R2() * 0.6) * p.k).toFixed(3), groups: [GM, GR, dg] })); }
             if (R2() < 0.15) { const q = roll(cx, cy + 22 + R2() * 16, P); deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 3, s: 0.45, groups: [GM, GR, dg] })); } }
         } else if (k === "h") {
           const yc = F + CH * B;
           real.push(grp(o(8, x, yc - 15, {}, { flipY: true }), G.HID));
-          for (const side of [-1, 1]) { const p = roll(x + side * 7.5, yc - 15, P);
-            deco.push(K.obj(693, p.px, p.py, { ch: ch(6), z: 3, sx: 0.5, sy: 1, rot: deg(p.rot), flipX: side > 0, flipY: true, groups: [GM, GR, dg] })); }
+          dspike(x, yc, dg, -1);   // hanging from the cloud ceiling, outlined too
         } else throw new Error("bad plan item " + it);
       }
     });
@@ -273,16 +276,24 @@ function build() {
       // 12-15 his "the internal of the planet is just so static ... anything but the circular ... patterns moving around it ... its
       // internals moving with all the colors": a rainbow swirl, 7 spiral arms (one per colour) turning round the centre (SPIN),
       // the planet's own arm vivid, wider and edged in light, the others softer, sparkles riding the arms
-      const R0 = RR - 30, GS = G.SPIN + pi, me = P.hue % 7, NJ = 24;
+      // 12-15 evening his "the patterns inside the planets to be different at every planet": a pattern of its own per planet
+      // (INSIDES, by planet index), every one in the 7 rainbow colours, the planet's own colour vivid and edged, turning with GS
+      const R0 = RR - 30, GS = G.SPIN + pi, me = P.hue % 7;
       deco.push(K.obj(1764, P.O, CY, { ch: ch(3), z: -1, zo: 0, s: +(2 * R0 / 8).toFixed(3), groups: [GM, GR] }));
-      for (let k = 0; k < 7; k++) for (let j = 0; j < NJ; j++) {
-        const f = (j + 1) / NJ, r = R0 * (0.06 + 0.86 * f), t = k * 2 * Math.PI / 7 + 2.4 * f, own = k === me;
-        const d = (10 + r * 0.3) * (own ? 1.35 : 1);
+      const dot = (r, t, k, d) => { const own = k === me; d *= own ? 1.3 : 1;
         deco.push(K.obj(1764, P.O + r * Math.cos(t), CY + r * Math.sin(t), { ch: ch(11 + k), z: -1, zo: own ? 3 : 1, s: +(d / 8).toFixed(3), groups: [GM, GR, GS] }));
-        if (own && j % 2 === 0) deco.push(K.obj(1764, P.O + (r + d * 0.3) * Math.cos(t + 0.06), CY + (r + d * 0.3) * Math.sin(t + 0.06), { ch: ch(18), z: -1, zo: 4, s: +(d * 0.35 / 8).toFixed(3), groups: [GM, GR, GS] }));
-        if ((j + k) % 5 === 0) deco.push(K.obj(1764, P.O + r * Math.cos(t), CY + r * Math.sin(t), { ch: ch(19), z: 0, zo: 5, s: 0.4, groups: [GM, GR, GS] }));
-      }
-      mach.push(K.rotate(8, GS, 55 * T_ALL, T_ALL, { centre: GA }));   // the swirl turns 55 deg/s on screen
+        if (own) deco.push(K.obj(1764, P.O + r * Math.cos(t), CY + r * Math.sin(t), { ch: ch(19), z: -1, zo: 4, s: +(d * 0.3 / 8).toFixed(3), groups: [GM, GR, GS] })); };
+      const INSIDES = [
+        () => { for (let k = 0; k < 7; k++) for (let j = 0; j < 24; j++) { const f = (j + 1) / 24, r = R0 * (0.06 + 0.86 * f); dot(r, k * 2 * Math.PI / 7 + 2.4 * f, k, 10 + r * 0.3); } },       // swirl
+        () => { for (let k = 0; k < 7; k++) { const r = R0 * (0.13 + 0.12 * k), n = Math.max(6, Math.round(2 * Math.PI * r / 26)); for (let j = 0; j < n; j++) dot(r, j * 2 * Math.PI / n + (k % 2) * Math.PI / n, 6 - k, 17); } },   // rings of beads, red outside
+        () => { for (let k = 0; k < 7; k++) for (let j = 0; j < 16; j++) { const f = (j + 0.5) / 16, t = k * 2 * Math.PI / 7, r = R0 * 0.9 * f, w = Math.sin(Math.PI * f) * 0.32; for (const sd of [-1, 1]) dot(r, t + sd * w, k, 9 + 8 * Math.sin(Math.PI * f)); } },   // flower petals
+        () => { for (let k = 0; k < 7; k++) for (let j = 0; j < 14; j++) { const r = R0 * (0.1 + 0.82 * j / 13); dot(r, k * 2 * Math.PI / 7, k, 8 + 10 * j / 13); dot(r * 0.6, k * 2 * Math.PI / 7 + Math.PI / 7, (k + 3) % 7, 7); } },   // star rays
+        () => { const st = 25; for (let a = -R0; a <= R0; a += st) for (let b = -R0; b <= R0; b += st * 0.866) { const x = a + ((Math.round(b / (st * 0.866)) & 1) ? st / 2 : 0), r = Math.hypot(x, b); if (r > R0 - 12) continue; dot(r, Math.atan2(b, x), Math.floor((Math.atan2(b, x) + Math.PI) / (2 * Math.PI) * 7) % 7, 15); } },   // honeycomb in 7 sectors
+        () => { for (let k = 0; k < 7; k++) for (let j = 0; j < 34; j++) { const f = (j + 1) / 34, r = R0 * (0.05 + 0.88 * f); dot(r, (k % 2 ? 1 : -1) * 4.4 * f + Math.floor(k / 2) * 2 * Math.PI / 4, k, 7 + r * 0.16); } },   // galaxy: tight arms both ways
+        () => { for (let k = 0; k < 7; k++) { const r = R0 * (0.2 + 0.11 * k), n = 5 + k; for (let j = 0; j < n * 8; j++) { const t = j * 2 * Math.PI / (n * 8), rr = r + 9 * Math.sin(n * t); dot(rr, t, (k + j) % 7 === me ? me : k, 10); } } },   // wavy rings
+      ];
+      INSIDES[pi % INSIDES.length]();
+      mach.push(K.rotate(8, GS, (pi % 2 ? -1 : 1) * 55 * T_ALL, T_ALL, { centre: GA }));   // turns 55 deg/s on screen, every other planet the other way
       // 12-15 his "radial clouds that are the deco, not the gameplay ... much more soft ... spinning, but pretty slowly on the
       // planet, not as fast as the player": soft cloud banks round the planet behind the play (B4), carried with it (GM) and
       // turned by their own rotate at 0.8 of the planet's turn: the view cancels the planet's, so on screen they drift round the
@@ -292,7 +303,7 @@ function build() {
       // the planet), a soft rainbow aura just outside the play (opaque rings, red outside .. violet in, his rainbow pictures),
       // clouds over it, stars and sparkles; opaque, faded in and out with the clouds
       for (let k = 0; k < 9; k++) { const r = 820 - k * 45; deco.push(K.obj(1764, P.O, CY, { ch: CHS + pi, z: "B5", zo: k - 4, s: +(2 * r / 8).toFixed(3), hsv: `0a1a${(0.42 + 0.035 * k).toFixed(3)}a0a0`, groups: [GM, GC] })); }   // 9 small steps: a gradient, no hard ring
-      for (let k = 0; k < 7; k++) deco.push(K.obj(1764, P.O, CY, { ch: CHA + k, z: "B5", zo: 5 + k, s: +(2 * (RR + 176 - 10 * k) / 8).toFixed(3), hsv: k === me ? "0a1.4a1.9a0a0" : null, groups: [GM, GC] }));   // its own colour strongest
+      for (let k = 0; k < 7; k++) deco.push(K.obj(1764, P.O, CY, { ch: CHA + k, z: "B5", zo: 5 + k, s: +(2 * (RR + 176 - 10 * k) / 8).toFixed(3), hsv: k === me ? "0a1.1a1.3a0a0" : null, groups: [GM, GC] }));   // its own colour a little stronger (12-15 evening his "the rainbow behind a bit softer": was 1.4 / 1.9)
       deco.push(K.obj(1764, P.O, CY, { ch: CHS + pi, z: "B5", zo: 12, s: +(2 * (RR + 104) / 8).toFixed(3), hsv: "0a1a0.78a0a0", groups: [GM, GC] }));
       // the planet's own glow just round its rim (blending, its hue)
       for (const [r, k] of [[RR + 44, 0], [RR + 30, 1], [RR + 18, 2], [RR + 8, 3]]) deco.push(K.obj(1764, P.O, CY, { ch: CHG + pi, z: "B4", zo: k, s: +(2 * r / 8).toFixed(3), groups: [GM, GC] }));
@@ -431,12 +442,12 @@ if (RAINBOW) {
       [b + 8]: { rgb: [255, 250, 200] }, [b + 9]: { rgb: mix(c, W, 0.28) }, [b + 10]: { rgb: shade(mix(c, W, 0.15), 0.7) } });
     HUES.forEach((h, k) => { RB[b + 11 + k] = { rgb: k === i % 7 ? mix(h, W, 0.12) : mix(h, SKY, 0.5) }; });
     RB[b + 18] = { rgb: mix(c, W, 0.7), blend: true }; RB[b + 19] = { rgb: mix(c, W, 0.3) }; });
-  RB[CHL] = { rgb: [246, 248, 255] }; RB[CHBG] = { rgb: SKY };
+  RB[CHL] = { rgb: [246, 248, 255] }; RB[CHO] = { rgb: [255, 255, 245] }; RB[CHBG] = { rgb: SKY };
   PLANETS.forEach((P, i) => { const h = HUES[i % 7];
     RB[CHC + i] = { rgb: mix(mix(h, W, 0.3), SKY, 0.2) };   // the clouds' lit colour: the planet's own colour (12-15 his "not white")
     RB[CHS + i] = { rgb: mix(h, [44, 32, 100], 0.74) };         // the sky round it (HSV darkens it ring by ring)
     RB[CHG + i] = { rgb: shade(h, 0.1), blend: true }; });
-  HUES.forEach((h, k) => { RB[CHA + k] = { rgb: mix(h, SKY, 0.62) }; RB[CHF + k] = { rgb: mix(h, W, 0.1), blend: true }; });
+  HUES.forEach((h, k) => { RB[CHA + k] = { rgb: mix(h, SKY, 0.74) };   /* softer aura (was 0.62) */ RB[CHF + k] = { rgb: mix(h, W, 0.1), blend: true }; });
   RB[CHF + 7] = { rgb: [40, 30, 70], blend: true };
   const tun = PLANETS.map((P, i) => P.dash ? [i, HUES[i % 7], HUES[(i + 1) % 7]] : null).filter(Boolean);
   if (ENTRY) tun.push([PLANETS.length - 1, HUES[0], HUES[0]]);   // the entrance: red clouds (12-15 his "the entering cloud is white")
