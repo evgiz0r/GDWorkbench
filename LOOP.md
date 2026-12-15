@@ -436,8 +436,4 @@ knowledge/labs/gdlm_rainbow_planets_20261215.json.
   starts; the last planet dashes too, through rainbow ribbons (channels 730-737) to the end (FIN, 900 units; 3600 at
   FIN + 420); the entrance is a HANDS-FREE glide on the line through the cloud tunnel (his "no inputs until we reach the
   planet"): no orb, no spikes. 6 planet dashes + the final one = 7 holds.
-- v4.1 (his 12-15 evening note: "the entering cloud is white, and the transition clouds between the planets are also white"):
-  every cloud in its planet's hue: tunnel light channels 30% white (were 62%), the entrance pink -> red (was white -> red),
-  the planets' background clouds 34% white (were 66%), the reverse-lap ceilings 35% (were 62%) and their lit caps in that
-  tint (were white CHL); body tone saturation x1.1 (was x0.85). Stars and sparkles stay white. planetlab now fails on a
-  cloud channel under 0.3 saturation. Gameplay unchanged (same 40 taps, 7 dashes, clears 63.5 s).
+- v4.1 (his 12-15 GD look: "we still have white clouds"): every cloud in its planet's colour (light = hue + 28% white; caps tinted; entrance clouds red).
