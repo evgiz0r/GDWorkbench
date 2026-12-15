@@ -444,6 +444,12 @@ if (RAINBOW) {
     for (let k = 0; k < TUNK; k++) { const c = mix(a, z, (k + 0.5) / TUNK), ch0 = TUNC + TUNK * 2 * i + 2 * k;
       RB[ch0] = { rgb: mix(c, W, 0.28) }; RB[ch0 + 1] = { rgb: shade(mix(c, W, 0.3), 0.75) }; } });
   if (TUNC + TUNK * 2 * (PLANETS.length + 1) > 990) throw new Error("too many channels");
+  // 12-15 his "many clouds are white, we want them the colour of the planet": every cloud channel keeps its hue (HSV saturation
+  // >= 0.3; the old 62-85% white mixes were 0.13-0.29 and read white on the dark sky). knowledge/checklist.md
+  const sat = ([r, g, bb]) => { const mx = Math.max(r, g, bb), mn = Math.min(r, g, bb); return mx ? (mx - mn) / mx : 0; };
+  const cloudCh = [...PLANETS.map((P, i) => CHC + i), ...PLANETS.map(P => P.ch + 9), ...Object.keys(RB).map(Number).filter(c => c >= TUNC && c < TUNC + TUNK * 2 * (PLANETS.length + 1))];
+  const pale = cloudCh.filter(c => RB[c] && sat(RB[c].rgb) < 0.3);
+  if (pale.length) { console.log("!! PALE CLOUDS (read white):", pale.map(c => c + " " + RB[c].rgb.join(",")).join("; ")); process.exitCode = 1; }
 }
 const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAWN), {
   1000: { rgb: [8, 10, 26] }, 1001: { rgb: [8, 10, 26] }, 1009: { rgb: [8, 10, 26] }, 1002: { rgb: [8, 10, 26] }, 1013: { rgb: [8, 10, 26] }, 1014: { rgb: [8, 10, 26] },
