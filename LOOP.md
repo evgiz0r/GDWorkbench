@@ -364,3 +364,8 @@ it round. Next: per-lap mode changes (ship / ball laps are as easy here: the lin
   `GDLM_ROTLAG=<ticks>`), and planetlab places each planet's rotate `GD.ROT_LAG` ticks before O from it, so the planet turns
   with the view from O in GD too (v4: 0.6 deg behind at every arrival, his "1-2 degree correction"). Routecheck over the 77
   committed levels with rotates: the same 9 broken with the lag on and off (none newly broken).
+- Planet hop v6 (12-15, his "dash to another planet from an angle ... to the bottom, or to the top or to anywhere, and
+  continue on that planet from the same orientation"): `--angles a,b,c` (default 90,180,270): planet i lets go a_i degrees past
+  its top, clockwise on screen (its lap that much longer). The view keeps its angle over the dash, so the next planet lies
+  that way and the cube lands on it at the same screen angle and runs on tilted. Angles add up: 90 + 180 + 270 = the last planet
+  upside down. `--angles 0,0,0` = v5. Sim clears, 39.3 s.
