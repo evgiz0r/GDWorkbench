@@ -40,7 +40,7 @@ const grp = (q, ...g) => { q.props[57] = [q.props[57], ...g].filter(Boolean).joi
 //   steps stay 1 high: the round play must fit in the view at every angle (rim 8 + step 1 + a jump 2.2 < 13.3 blocks)
 //   s u = a spike on the floor at u; b u w h = a block step w wide, h high; o u h = a yellow orb h blocks over the floor;
 //   p u = a spike standing on whatever block is at u (on top of a step)
-const STARS = process.argv.includes("--stars");   // off by default (12-15 his "keep bg empty for now")
+const STARS = process.argv.includes("--stars"), COVER = process.argv.includes("--cover");   // off by default (12-15 his "keep bg empty for now")
 const LAP_PLAN = [
   // 1: single spikes all round, then a double
   ["s 12", "s 21", "s 30", "s 39", "s 40"],
@@ -128,8 +128,9 @@ function build() {
   // the static camera and the zoom again, instant, once the park is over, then a black cover fading out to show the turn begin
   const PARK = 15 + 0.8 * V;
   mach.push(K.zoom(PARK, ZOOM, 0));   // the static camera needs no re-fire: the chain fires every 0.25 s, the ones after the park take
-  mach.push({ id: 211, x: X0, y: CY, rot: 0, flipX: false, flipY: false, props: { "21": "1010", "24": "9", "25": "40", "57": String(G.COVER), "128": "220", "129": "140", "96": "1" } });
-  mach.push({ id: 1007, x: 15 + 0.55 * V, y: -510, rot: 0, flipX: false, flipY: false, props: { "51": String(G.COVER), "35": "0", "10": "0.35" } });
+  // no black cover: his standing rule, a level starts plainly at play height (no ramp, teleport or blackout); COVER = true brings it back
+  if (COVER) { mach.push({ id: 211, x: X0, y: CY, rot: 0, flipX: false, flipY: false, props: { "21": "1010", "24": "9", "25": "40", "57": String(G.COVER), "128": "220", "129": "140", "96": "1" } });
+    mach.push({ id: 1007, x: 15 + 0.55 * V, y: -510, rot: 0, flipX: false, flipY: false, props: { "51": String(G.COVER), "35": "0", "10": "0.35" } }); }
   for (let x = X0; x < XEND + 600; x += DX) { n++; const g = 2000 + n;
     mach.push(K.obj(211, x + DX, CY, { groups: [g, G.MACH] }), K.trig(1914, x + 15, { 71: String(g), 10: STEP.toFixed(4), 30: "0" })); }
   if (2000 + n > 9999) throw new Error("too many camera aims");
