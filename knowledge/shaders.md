@@ -42,3 +42,18 @@ draw them: judge them only in GD (probe screenshots). Lab: `tools/warplab.js` ->
 
 ## Unknown (the lab answers)
 Value sizes that read as "warped but playable"; whether 2904's z layers keep the player unwarped. GD run: not yet.
+
+## GD run (warp lab, laptop, 2026-12-15, two runs, both cleared, game = sim)
+
+His verdict: "they were all pretty decent ... the pinch really wrapped because things were appearing in the middle it was
+weierd. some effects obviously were way too wrappy and gameplay was completely distorted. but a tiny bit of those here there
+should add some more fluid effects, especially in dreamy and planety and colorful stuff." From the 66 edge shots:
+- bulge (2916): 0.3-0.6 easy to read (0.3 at radius 0 barely shows); 0.9 / radius 250 a strong fisheye, still playable.
+- chromatic (2910): playable at every step; offset 1 a nice subtle fringe. Safe.
+- deep mix (bulge + chromatic + wave): playable at every step, step 3 a heavy RGB split.
+- shock wave (2905): a strong burst at each step's start, gone by mid-step: use only as a short hit on a beat.
+- pinch (2917): steps 2-3 shrink the level into a thin strip mid-screen. Do not use.
+- radial blur (2914): step 1 already smears the floor, 2-3 lose the spikes. Do not use in play.
+- lens circle (2913): nothing visible in any shot: the keys as written do not work (open).
+Caps for gameplay: bulge <= 0.5 (radius ~400), chromatic <= 1.5, shock wave strength 2 on a landing, no pinch / radial / lens.
+First use: RGB dream v39 (tools/rgbdream.js `--warp`, RECURSION.md "v39").

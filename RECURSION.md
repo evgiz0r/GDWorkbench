@@ -786,3 +786,16 @@ lab is judged in GD (laptop RC, his go for the install/run), with probe screensh
 rgbdream per dream (deeper dream = stronger warp), gameplay untouched.
 State at hand-off: v38 on branch claude/project-thread-ovj4tr (PR 678 open, merge only on his word), workbench version
 20261215T201415__rgbdream. All his RGB marks answered.
+
+## v39 (2026-12-15): the start fixed, a light warp in the dreams
+
+- His GD run of v38 on the laptop: "the cube is spinning in the start", "it spins if i dont clck anything? and died
+  instantly on attempt 2". Cause: the spawn group (kA36) was 60, which is also `G.avm(0,0)`, the outer avatar's cube
+  shape that 1346 rotate / 1007 alpha triggers act on, so GD spawned the player on a spinning avatar piece. Now the
+  spawn group is 9990 (rgbdream SPAWN_G and sketchlevel `spawnGroup`), the marker 3801 alone in it. Check:
+  tools/startcheck.js SPAWNGROUP (one 38xx marker alone in the group, no trigger acting on it); the sweep of every level
+  found only RGB.
+- Warp (his warp-lab verdict, knowledge/shaders.md "GD run"): green dream bulge 0.3 (r 400) + chromatic 1, blue dream
+  bulge 0.5 + chromatic 1.5, a soft shock wave (strength 2) on each landing, faded back to none on the way home (2.5 s).
+  `--warp 0` = off. Only GD draws shaders: judge it in the game.
+- Planned route clears (73.8 s, 79 presses); no press dies at 3.8 s on the first spikes; startcheck / avatarsync ok.

@@ -191,7 +191,7 @@ function gameplay() {
 // "just straight jump into portal and gameplay"): IN at the first ball portal (red -> green) and the first spider portal
 // (green -> blue), OUT at the first cube portal after the spider (blue -> green) and the last cube portal (green -> red).
 // --gen = the old generated gameplay (v15-v28)
-const SKETCH = path.resolve(ROOT, arg("sketch", "specs/rgbdream_v29.sketch.json")), SPAWN_G = 60;
+const SKETCH = path.resolve(ROOT, arg("sketch", "specs/rgbdream_v29.sketch.json")), SPAWN_G = 9990;   // v39: its own group (60 is avatar 0's: GD spawned the cube on it, spinning)
 function gameplaySketch() {
   const crypto = require("crypto"), src = ["tools/sketchlevel.js", "lib/sketchink.js", "lib/pathroute.js", "lib/physics.js", "lib/sketch.js"].map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("|");
   const fitOf = sk => { const hash = crypto.createHash("sha1").update(JSON.stringify(sk) + src + "|Z" + Z + "|G" + MIN_GAP + "|SF5").digest("hex").slice(0, 12);
@@ -203,7 +203,7 @@ function gameplaySketch() {
     if (!F.ok) throw new Error(`his sketch does not clear yet: the route stops at x ${Math.round(F.dieX)} (block ${(F.dieX / 30).toFixed(1)})`);
     return F; };
   const ZT = o(1913, X0, 900, { 371: r2(Z), 10: "0" });
-  const objsOf = F => F.objects.map(q => Object.assign({}, q, { props: Object.assign({}, q.props), pit: q.id === 8 && String((q.props || {})[57]) === "61", spawn: q.id === 3802 }));
+  const objsOf = F => F.objects.map(q => Object.assign({}, q, { props: Object.assign({}, q.props), pit: q.id === 8 && String((q.props || {})[57]) === "61", spawn: q.id === 3801 || q.id === 3802 }));
   const modesOf = (objects, F) => { const wr = GD.run(GD.makeWorld(objects.concat([ZT]), F.header), F.events), modeAt = [];
     for (let i = 1; i < wr.path.length; i++) if (wr.path[i].mode !== wr.path[i - 1].mode) modeAt.push({ x: wr.path[i].x, mode: wr.path[i].mode, t: i });
     const iSp = modeAt.findIndex(m => m.mode === "spider"), iBall = modeAt.findIndex(m => m.mode === "ball");
@@ -434,7 +434,7 @@ function build() {
   const camL0 = X_LOCK - BACK, wx = u => camL0 + u, wy = v => CAMB + v, lg = k => (k ? "." + G.layer(k) : "");
   const objs = [], trig = [], HDR = {};
   // the real run: collision only, hidden
-  for (const q of C.objects) objs.push(o(q.id, q.x, q.y, Object.assign({}, q.props, { 21: String(CH.real), 57: (q.spawn ? q.props[57] + "." : "") + G.real, 507: "1", 116: "1" }, q.rot ? { 6: r2(q.rot) } : {}, q.flipX ? { 4: "1" } : {}, q.flipY ? { 5: "1" } : {})));
+  for (const q of C.objects) if (q.spawn) objs.push(o(3801, q.x, q.y, { 57: String(SPAWN_G), 135: "1" })); else objs.push(o(q.id, q.x, q.y, Object.assign({}, q.props, { 21: String(CH.real), 57: G.real, 507: "1", 116: "1" }, q.rot ? { 6: r2(q.rot) } : {}, q.flipX ? { 4: "1" } : {}, q.flipY ? { 5: "1" } : {})));
   // GD culls by an object's centre: every bar in pieces at most BARW wide
   let BARW = 60;
   const bar1 = (x0, y0_, x1, y1_, ch, groups, z, layer) => o(211, (x0 + x1) / 2, (y0_ + y1_) / 2, Object.assign({ 128: r2((x1 - x0) / 30), 129: r2((y1_ - y0_) / 30), 21: String(ch), 24: layer, 25: String(z) }, groups ? { 57: groups } : {}));
@@ -895,6 +895,21 @@ function build() {
     // v22 (his: "when i say pulsing i mean that object scale up and down, its still there"): the window bob moved only the
     // puff highlights (group hi) against their still bodies every 1.6 s, so every cloud puff seemed to swell and shrink.
     // Gone: nothing in the level moves on a period now (tools/growpulse.js PARTBOB catches it).
+  }
+  // v39 dream warp (Evgeni 2026-12-15 on the warp lab, PR 792: "a tiny bit of those here there should add some more fluid
+  // effects, especially in dreamy ... stuff"; pinch "weird", strong settings distort gameplay): GD 2.2 shaders, only the
+  // GD-checked gentle ones (knowledge/shaders.md): a small bulge + a chromatic fringe that grow one step per dream deeper,
+  // a soft shock wave on each landing, all faded back to nothing on the way home. --warp 0 = off. Only GD draws them.
+  if (arg("warp", "1") !== "0") {
+    const ST = [{ b: 0, r: 0, c: 0 }, { b: 0.3, r: 400, c: 1 }, { b: 0.5, r: 400, c: 1.5 }], WAVE = { speed: 1, thick: 5, str: 2, width: 20, fout: 1 };
+    const sh = (id, x, p) => trig.push(o(id, x, Y(), Object.assign({ 36: "1", 30: "0" }, p)));
+    const set = (x, d, secs) => { const s = ST[Math.min(d, ST.length - 1)];
+      sh(2916, x, { 10: r2(secs), 176: r2(s.b), 180: r2(s.r), 138: "1", 188: "1" });
+      sh(2910, x, { 10: r2(secs), 180: r2(s.c), 189: r2(s.c * 0.5), 188: "1", 190: "1" }); };
+    const wave = x => sh(2905, x, { 175: r2(WAVE.speed), 180: r2(WAVE.thick), 176: r2(WAVE.str), 179: r2(WAVE.width), 182: r2(WAVE.fout), 138: "1", 188: "1", 10: "0" });
+    sh(2904, -2, { 196: "0", 197: "0" });
+    lin.forEach((L, k) => { set(L.xl, k + 1, 1.5); wave(L.xl); });
+    lout.forEach((L, j) => { const d = D - 1 - j; set(L.xl, d, d ? 1.5 : 2.5); if (d) wave(L.xl); });
   }
   objs.push(o(1, LEN + 600, -300));
   objs.push(...trig);

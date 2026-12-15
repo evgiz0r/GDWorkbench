@@ -51,7 +51,8 @@ function build(sk, o = {}) {
     L.path = [[0, yRun], [LEAD - B, yRun]].concat(L.path.map(([x, y]) => [x + LEAD, y]));
     if (isFinite(r0)) for (let c = 0; c < LEAD / B; c++) L.cells.push([c, r0]);
     log(`a run-in of ${LEAD / B} blocks on his first box`); }
-  const SPAWN = o.spawnGroup || 60;
+  const SPAWN = o.spawnGroup || 9990;   // a group of its own: GD spawns the player on an object of kA36's group (RGB v38: group 60 was
+  // also the outer avatar's, so GD spawned the cube on a spinning avatar piece; tools/startcheck.js SPAWNGROUP)
   // components of the blocks (4-connected), and each spike on the block it stands on / hangs from
   const key = (c, r) => c + "," + r, at = new Map(L.cells.map(([c, r], i) => [key(c, r), i])), comp = new Array(L.cells.length).fill(-1);
   let nc = 0;
@@ -77,7 +78,7 @@ function build(sk, o = {}) {
       for (let c = lastC + 1; c <= lastC + RW; c++) out.push({ id: 1, x: c * B + 15, y: top * B + 15, props: {}, runway: true }); }
     for (const q of seals) out.push(q);
     if (o.pit !== false && !seals.length) { const xEnd = lastC * B + 30; for (let x = -45; x < xEnd; x += B) out.push({ id: 8, x, y: 15, props: { 57: String(o.pitGroup || 61) } }); }
-    out.push({ id: 3802, x: 15, y: startTop + 15 + (L.cells.length ? 0 : 0), props: { 57: String(SPAWN) } });
+    out.push({ id: 3801, x: 15, y: startTop + 15, props: { 57: String(SPAWN), 135: "1" } });   // as make.js spec.spawn (GD-checked: warp lab)
     return out.map(q => ({ id: q.id, x: q.x, y: q.y, rot: q.rot || 0, flipX: !!q.flipX, flipY: !!q.flipY, props: q.props || {}, ...(q.runway ? { runway: true } : {}), ...(q.seal ? { seal: q.seal } : {}) }));
   };
   const header = SK.convert({ ...L.sketch, items: [] }).header.replace(/kA36,\d+/, "kA36," + SPAWN);
