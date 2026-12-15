@@ -56,6 +56,10 @@ function small(level, min = 0.45) {
   for (const t of level.objects) if (t.id === 914) { const s = scaleOf(t) * zoomAt(t.x); if (s < min) out.push({ x: Math.round(t.x), y: Math.round(t.y), text: textOf(t), screen: +s.toFixed(2) }); }
   return out;
 }
+// WORDS (Evgeni 2026-12-15 on the prison code bubble: "the worst font ever ... letters are cluttered ... according to the
+// theme"): a sentence (3+ letters) in GD's text object smaller than 0.6 on screen reads as clutter, and its font is the same in
+// every theme. Words in a level are tools/glyphs.js lettering (themed, drawn the same in GD and the viewer). Warning.
+function words(level, min = 0.6) { return small(level, min).filter(q => (String(q.text).match(/[A-Za-z]/g) || []).length >= 3); }
 // ---- COVERED ----
 const RANK = { B5: -5, B4: -3, B3: -1, B2: 1, B1: 3, T1: 5, T2: 7, T3: 9, T4: 11 };
 let DEF = null;
@@ -100,7 +104,7 @@ function covered(level, o = {}) {
   }
   return out;
 }
-module.exports = { check, letters, small, covered };
+module.exports = { check, letters, small, covered, words };
 
 if (require.main === module) {
   const a = process.argv.slice(2);
@@ -112,6 +116,7 @@ if (require.main === module) {
     if (h.length) { bad++; console.log(`${path.basename(f)}: ${h.length} word(s) under a same-layer block: ` + h.slice(0, 6).map(q => `"${q.text}" at ${q.x},${q.y} (on ${q.under}, layer ${q.layer})`).join("; ")); }
     if (lt.length) { bad++; console.log(`${path.basename(f)}: LETTERS ${lt.length} pair(s) printed over each other: ` + lt.slice(0, 6).map(q => `"${q.text}" ${q.gap} < ${q.need} at ${q.x},${q.y}`).join("; ")); }
     if (cv.length) { bad++; console.log(`${path.basename(f)}: COVERED ${cv.length} text(s) with an object drawn over them: ` + cv.slice(0, 6).map(q => `"${q.text}" at ${q.x},${q.y} (layer ${q.layer}) under ${q.by} at ${q.at} (layer ${q.over})`).join("; ")); }
+    const wd = words(R.level); if (wd.length) console.log(`${path.basename(f)}: WORDS ${wd.length} sentence(s) in GD's small font (warning; use tools/glyphs.js): ` + wd.slice(0, 4).map(q => `"${q.text}" ${q.screen}`).join("; "));
     if (sm.length) console.log(`${path.basename(f)}: SMALL ${sm.length} text(s) under 0.45 on screen (warning): ` + sm.slice(0, 6).map(q => `"${q.text}" ${q.screen} at ${q.x}`).join("; "));
   }
   console.log(bad ? `${bad} level(s) with hidden or crowded words` : "no hidden or crowded words");
