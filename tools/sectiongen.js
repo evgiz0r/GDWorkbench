@@ -3652,8 +3652,8 @@ function forceInput(key, r, LC2, presses2, p0, o2 = {}) {
   let m = r.map; const at = (c, q) => q < 0 || q >= H || c < 0 || c >= W ? "#" : m[H - 1 - q][c], placed = [];
   for (const wrong of [r.presses, ...(o2.alts || [])]) {
     const co = quietPC(wrong, m); if (!co || !co.path || !co.path.length) return null; if (!co.ok) continue;   // already dies
-    const cands = [];
-    for (let c = Math.ceil(p0) + 1; c <= W - 1; c++) { const rw = rowAt(cw.path, c + 0.5), ro = rowAt(co.path, c + 0.5); if (rw == null || ro == null || Math.abs(rw - ro) < (o2.minDev || 1.4)) continue;
+    const cands = [], GZ = graceZone(Object.assign({}, r, { map: m }));   // (never in a transition's grace zone, g177: Hellgate v13's smooth ship)
+    for (let c = Math.ceil(p0) + 1; c <= W - 1; c++) { if (GZ(c)) continue; const rw = rowAt(cw.path, c + 0.5), ro = rowAt(co.path, c + 0.5); if (rw == null || ro == null || Math.abs(rw - ro) < (o2.minDev || 1.4)) continue;
       const q = Math.round(ro); if (q < 0 || q >= H || at(c, q) !== ".") continue;
       const ch = at(c, q - 1) === "#" ? "^" : at(c, q + 1) === "#" ? "v" : (o2.air ?? FLYING_MODES.has(r.mode)) ? "q" : null; if (!ch) continue;
       if (cw.path.some(([x, y]) => Math.abs(x - (c + 0.5)) <= 1.2 && Math.abs(y - q) < 1.15)) continue;
@@ -4471,6 +4471,9 @@ function heldEntry(r, sp) {
   const K = []; for (let k = -1.5; k <= 0.31; k += 0.125) K.push(k);
   return K.every(k => { const q = PR.replay(Object.assign({}, z, { presses: [[+(pc + k).toFixed(3), +ew.toFixed(3)]] }), P, { every: 4 }); return q.ok || (q.dieCol != null && (q.dieCol > ew || q.dieCol < 0.5)); });   // (a death in the join in front, before the piece, is the join's)
 }
+// hazards in a piece's way-in grace zone (graceZone's first span), counted
+function graceHaz(r, sp) { const H = r.map.length, G = Math.ceil(0.55 * COLS_PER_SEC * (+sp || 1)) + 1; let n = 0;
+  for (let i = 0; i < H; i++) for (let c = 0; c <= Math.min(G, r.map[i].length - 1); c++) if ("^vijmnoqs".includes(r.map[i][c])) n++; return n; }
 function trimHead(key, r, LC2, sp, door) {
   const held0 = HELD_MODES.has(r.mode) && heldEntry(r, sp);
   const rowAt1 = P => { const q = (P || []).find(q => q[0] >= 1); return q ? q[1] : null; }, door0 = door ? rowAt1(r.path) : null;
@@ -4484,6 +4487,7 @@ function trimHead(key, r, LC2, sp, door) {
     if (!c || !c.ok) continue;
     if (door0 != null) { const d1 = rowAt1(c.path); if (d1 == null || Math.abs(d1 - door0) > 0.5) continue; }
     if (held0 && !heldEntry(z, sp)) continue;   // (the cut took the held press's room: g177)
+    if (graceHaz(z, sp) > graceHaz(r, sp)) continue;   // (the cut brought a hazard into the way-in's grace zone: g177, Hellgate v13's smooth ship)
     r.map = z.map; r.presses = z.presses; if (z.offsets) r.offsets = z.offsets;
     r.path = c.path && c.path.length ? c.path : (r.path || []).map(q => [+(q[0] - k).toFixed(2), ...q.slice(1)]);
     if (r.orbClicks) r.orbClicks = r.orbClicks.map(q => Array.isArray(q) ? [q[0] - k, ...q.slice(1)] : q && typeof q === "object" && q.c != null ? Object.assign({}, q, { c: q.c - k }) : q);
