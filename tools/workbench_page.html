@@ -244,7 +244,9 @@ function frame(now) {
     tFloat += dt * st.speed;
     if (audio.src && !audio.paused && st.speed === 1) { const d = audio.currentTime - songOff - tFloat; if (Math.abs(d) > 0.12) tFloat += d; else tFloat += d * Math.min(1, dt * 3); }
     st.k = Math.max(0, Math.min(st.L.path.length - 1, Math.floor(tFloat * TPS))); if (st.k >= st.L.path.length - 1) stop();
-    if (st.follow) applyFollow(S.follow(st.L, st.k, W, H, st.view.scale));
+    if (st.follow) { // the camera between two ticks too, so it glides with the drawn player
+      const fr = Math.max(0, Math.min(1, tFloat * TPS - st.k)), a = S.follow(st.L, st.k, W, H, st.view.scale), b = S.follow(st.L, Math.min(st.k + 1, st.L.path.length - 1), W, H, st.view.scale);
+      applyFollow(Math.abs(b.cx - a.cx) > 400 || Math.abs(b.cy - a.cy) > 400 ? a : { cx: a.cx + (b.cx - a.cx) * fr, cy: a.cy + (b.cy - a.cy) * fr, z: (a.z || 1) + ((b.z || 1) - (a.z || 1)) * fr }); }
     dirty = true;
   }
   if (dirty) { dirty = false; try { draw(); } catch (e) { console.error(e); } }
