@@ -19,7 +19,7 @@ this page is the readable copy. Checked 2026-11-25, song by song, from each page
 | NG id | song | artist | license | our levels | note |
 |---|---|---|---|---|---|
 | [1007509](https://www.newgrounds.com/audio/listen/1007509) | The World Before Us (ft. Deniz Kirci) | JessieYun | BY-NC-SA |  |  |
-| [1072970](https://www.newgrounds.com/audio/listen/1072970) | the sun will shine | mididucc | BY-NC-SA |  |  |
+| [1072970](https://www.newgrounds.com/audio/listen/1072970) | the sun will shine | mididucc | BY-NC-SA | Rainbow Road renewal (planet hop, picked 2026-12-15) | sections: intro 0-13, drop 13-39, break 39-48, build 48-55, lift 55-69, break 69-75, build 75-82, drop 82-103, 103-122, outro 122-138 |
 | [1086693](https://www.newgrounds.com/audio/listen/1086693) | Eclipse | Uxvellda | BY | GDLM 50 eclipse | in git. |
 | [110798](https://www.newgrounds.com/audio/listen/110798) | Race around the world | Waterflame | BY-NC-SA |  |  |
 | [1175526](https://www.newgrounds.com/audio/listen/1175526) | Two Moons ft. Geyser | jamatar | BY-NC-ND | GDLM 71 two moons | in git. |
