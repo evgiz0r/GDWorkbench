@@ -450,3 +450,8 @@ knowledge/labs/gdlm_rainbow_planets_20261215.json.
   --name "GDLM rainbow planets even"`: no obstacles; entrance 2.1 s (the camera's left clamp sets it), 7 planets of 8.85 s each
   (each lets go wherever its time ends: any angle), 6 dashes 2.8 s, the final dash 3 s to the end; clears at 85.2 s with 0 taps,
   7 dash holds (11.1, 22.7, 34.4, 46.0, 57.7, 69.3, 81.0 s). `--even <s>` sets the total; dashes need no song spot.
+- v4.3 (his 12-15 19:19 notes): spikes hanging from cloud ceilings get DARK rims (CHO2 761), ceiling clouds darker (yellow
+  "too strong"); the middle dash (HOLE = 3, green -> blue) flies through a BLACK HOLE (planetlab `blackhole()`): a black core on
+  the dash line, a rainbow accretion disc of bead rings spinning 720 deg, light streaks turning the other way, an indigo glow,
+  a zoom out to 0.3 and back, and one extra full turn of the view across the gap (its own 2015, eased). Not with --even.
+  Open: his "the physics there are a bit awkward" on the reverse (upside-down) laps, not pinned down yet.
