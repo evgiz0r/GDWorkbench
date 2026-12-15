@@ -372,3 +372,7 @@ it round. Next: per-lap mode changes (ship / ball laps are as easy here: the lin
   its top, clockwise on screen (its lap that much longer). The view keeps its angle over the dash, so the next planet lies
   that way and the cube lands on it at the same screen angle and runs on tilted. Angles add up: 90 + 180 + 270 = the last planet
   upside down. `--angles 0,0,0` = v5. Sim clears, 39.3 s.
+- Planet hop v7 (12-15, his "force the dash all the way, so you cant skip or release anywhere otherwise you will die"): the
+  gap's hidden spikes sit right under the line (top 9 under the cube's feet, was 60): no press at the orb or a release anywhere
+  dies at once; only a release within ~20 units of the next planet's floor lives (`node tools/dashforce.js <level>` checks
+  every dash). Drawn dash orbs are GD's 1704, No Touch (v6.1, his "looks like a green circle until you press it").
