@@ -835,7 +835,7 @@ function make(fixed) {
   // round 7 (Evgeni 2026-12-15: "When my roommate enters the flying section, he says, "I know these tunnels like the back of my
   // hand." When we enter the UFO, the roommate says, "I know what gates are open. Come quickly.""): bubbles riding with him
   [[UFO_X, ["I KNOW WHAT GATES", "ARE OPEN. COME QUICKLY!"]], [EXIT.ship, ["I KNOW THESE TUNNELS", "LIKE THE BACK OF MY HAND!"]]].forEach(([xm, lines], k) => {
-    const g = GR.talk + 2 + k; objs.push(...PK.speech(gx + 60, y0 + 85, lines, g, { h: 14, wrap: 26, ride: GR.guide, tail: [-110, -48] }), ...PK.speechShow(g, xm - LEAD * U + 15, xm - LEAD * U + 2.6 * U)); });
+    const g = GR.talk + 2 + k; objs.push(...PK.speech(gx - 120, y0 + 85, lines, g, { h: 14, wrap: 26, ride: GR.guide, tail: [110, -48] })   /* left of him: the wider stencil bubble ran off the view on his right */, ...PK.speechShow(g, xm - LEAD * U + 15, xm - LEAD * U + 2.6 * U)); });
   codeLook(objs, deco, fixed);
   // at the trapdoor he drops into the cell (his green line), lands, shouts the code
   objs.push(move(xFall, GR.guide, 0, -(CODE.Y0 - CODE.YL), 0.42, 1));
