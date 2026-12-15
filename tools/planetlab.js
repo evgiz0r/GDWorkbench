@@ -33,7 +33,7 @@ const F = 22 * B;                 // the line's floor top (block tops); the plan
 const X0 = 90;                    // the spawn and where the lock / rotate / camera rotate fire: the spawn is at 15: a quarter second of line, under the cover (12-15 his "initial transition from the base gameplay")
 const CY = F - RR;
 const XCAM = 15 + 654;              // GD's view centre while its camera sits at the level's left edge (zoom 0.4)
-const G = { HID: 10, MOVE: 20, ROT: 21, AIM: 30, MACH: 50, SPAWN: 60, COVER: 70, BIN: 100 };   // BIN + 8 * lap + bin
+const G = { DASH: 80, HID: 10, MOVE: 20, ROT: 21, AIM: 30, MACH: 50, SPAWN: 60, COVER: 70, BIN: 100 };   // BIN + 8 * lap + bin
 const o = (id, x, y, p = {}, ex = {}) => ({ id, x, y, rot: ex.rot || 0, flipX: !!ex.flipX, flipY: !!ex.flipY, props: Object.assign({}, p) });
 const grp = (q, ...g) => { q.props[57] = [q.props[57], ...g].filter(Boolean).join("."); return q; };
 
@@ -59,14 +59,18 @@ const TAIL = 10;                  // blocks of line after the last lap (a clean 
 // end = where it lets go (lock and turn end; its centre then rests at end), cam = where the view's turn starts (GD's camera reaches it)
 // --hop: planet A turns from O 90; its view turn starts 20 blocks in (past GD's camera clamp at 669) and ends 2 whole view laps later,
 // so the view is upright as the cube leaves A on its top; a green dash orb there, an 18-block gap, planet B (another colour)
-const GAPU = 600;                 // centre to centre: 2 radii + an 18-block gap
+const GAPU = 840;                 // centre to centre: 2 radii + a 26-block gap (12-15 his "lets dash a bit further")
 const PLANETS = [];
 if (!HOP) PLANETS.push({ O: X0, laps: LAP_PLAN.slice(0, LAPS), cam: XCAM, end: X0 + LAPS * LAP + TAIL * B, ch: 800 });
 else {
-  const camA = X0 + 20 * B, endA = camA + 2 * LAP;   // endA = lap 3, block 20 of planet A
-  PLANETS.push({ O: X0, laps: [LAP_PLAN[0], LAP_PLAN[1], ["s 5", "s 6", "s 11"]], cam: camA, end: endA, ch: 800, dash: true });
-  const OB = endA + GAPU;
-  PLANETS.push({ O: OB, laps: [LAP_PLAN[2], LAP_PLAN[3]], cam: OB, end: OB + 2 * LAP + TAIL * B, ch: 820 });
+  // 12-15 his "lets do 3 of those dashes. and a bit less gameplay on each planet": 4 planets, about a lap each
+  const camA = X0 + 20 * B, endA = camA + LAP;   // endA = lap 2, block 20 of planet A
+  PLANETS.push({ O: X0, laps: [LAP_PLAN[0], ["s 6", "s 12"]], cam: camA, end: endA, ch: 800, dash: true });
+  let O = endA + GAPU;
+  [[LAP_PLAN[1], 820, true], [LAP_PLAN[2], 840, true], [LAP_PLAN[3], 860, false]].forEach(([row, ch, dash]) => {
+    const P = { O, laps: [row], cam: O, end: O + LAP + (dash ? 0 : TAIL * B), ch, dash };
+    PLANETS.push(P); O = P.end + GAPU;
+  });
 }
 const LAST = PLANETS[PLANETS.length - 1], XEND = LAST.end;
 const T_ALL = (XEND + 400 - X0) / V;   // every lock / rotate of the last planet runs past the end (GD fires 3600 ~400 units early)
@@ -125,9 +129,15 @@ function build() {
     // the dash off the top: a green dash orb where the planet lets go (drawn on the planet, so it comes round to the top with it),
     // a hidden S block on the next planet's top (ends the dash there, a held button too)
     if (P.dash) {
-      const x = P.end, y = F + 15, p = roll(x, y, P), dg = binOf(gl + Math.min(P.laps.length - 1, Math.floor((x - P.O) / LAP)), x);
-      real.push(grp(o(1704, x, y), G.HID));
-      deco.push(K.obj(1764, p.px, p.py, { ch: 810, z: 3, s: 4.6, groups: [GM, GR, dg] }), K.obj(1764, p.px, p.py, { ch: 811, z: 4, s: 2.6, groups: [GM, GR, dg] }));
+      const x = P.end, y = F + 15, p = roll(x, y, P);
+      // GD's own dash orb (its icon and, held, GD's dash flame), shown only in the last 2.5 blocks before it, where the turned
+      // view puts the straight line's point within ~4 units of the rim: the drawn copy rides the planet till then
+      const GO = G.DASH + 2 * pi;
+      real.push(grp(o(1704, x, y), GO + 1));
+      deco.push(K.obj(1764, p.px, p.py, { ch: 810, z: 3, s: 4.6, groups: [GM, GR, GO] }), K.obj(1764, p.px, p.py, { ch: 811, z: 4, s: 2.6, groups: [GM, GR, GO] }));
+      // the drawn copy in half a lap ahead (on B, C ... the orb sits where the cube lands: not shown on arrival)
+      if (x - 0.55 * LAP > P.O) mach.push(K.alpha(7, GO, 0, 0), K.alpha(x - 0.55 * LAP, GO, 1, 0.4));
+      mach.push(K.alpha(7, GO + 1, 0, 0), K.alpha(x - 75, GO + 1, 1, 0.12), K.alpha(x - 75, GO, 0, 0.12));
       real.push(grp(o(1829, PLANETS[pi + 1].O + 15, F + 15), G.HID));
     }
     // the planet: a dark disc, a band under the rim and a lit rim line, craters so its turn shows
@@ -234,7 +244,12 @@ const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAW
   810: { rgb: [60, 255, 110], blend: true }, 811: { rgb: [210, 255, 220] },   // the dash orb
   // planet B: a warm one
   821: { rgb: [170, 80, 60] }, 822: { rgb: [255, 225, 190], blend: true }, 823: { rgb: [80, 34, 30] }, 824: { rgb: [110, 50, 42] },
-  825: { rgb: [200, 110, 80] }, 826: { rgb: [255, 255, 255] }, 827: { rgb: [255, 220, 60], blend: true }, 828: { rgb: [255, 250, 200] } });
+  825: { rgb: [200, 110, 80] }, 826: { rgb: [255, 255, 255] }, 827: { rgb: [255, 220, 60], blend: true }, 828: { rgb: [255, 250, 200] },
+  // planet C: violet; planet D: green
+  841: { rgb: [120, 80, 180] }, 842: { rgb: [235, 215, 255], blend: true }, 843: { rgb: [44, 30, 80] }, 844: { rgb: [64, 46, 108] },
+  845: { rgb: [150, 110, 210] }, 846: { rgb: [255, 255, 255] }, 847: { rgb: [255, 220, 60], blend: true }, 848: { rgb: [255, 250, 200] },
+  861: { rgb: [70, 150, 90] }, 862: { rgb: [215, 255, 220], blend: true }, 863: { rgb: [24, 60, 36] }, 864: { rgb: [36, 84, 52] },
+  865: { rgb: [100, 180, 110] }, 866: { rgb: [255, 255, 255] }, 867: { rgb: [255, 220, 60], blend: true }, 868: { rgb: [255, 250, 200] } });
 const LV = { header, objects: objs };
 const w = GD.makeWorld(objs, LV.header);
 const P = plan(w), r = P.r, path0 = r.path;
