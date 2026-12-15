@@ -111,16 +111,32 @@ function recordSolve(n, level, res) {
 // 12-13 re-run lost the old routes of Gem #4, Mystery #4 and 12 big drops that way, so no one could replay them)
 const clearFile = n => path.join(OUT, tag(n) + ".clear.json");
 function keepClear(n, res) { if (res && res.ok && !COINS) try { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(clearFile(n), JSON.stringify(res)); } catch (e) { } }
-// a route replayed with no path kept (a whole long level with GD.run's path ran a replay out of memory at 4 GB)
+// a route replayed with no path kept (a whole long level with GD.run's path ran a replay out of memory at 4 GB), and checked
+// for a skipped portal as the search is (lib/physics.js skipCheck): the states where the run first passes each portal and
+// the union of what it used are all skipCheck reads. Time #5 (2026-12-14): its no-press "clear" runs UNDER the ship portal
+// at x 285 -- a secret way the strict search rightly refuses; the first replay (PR 686) took it as a clear.
 function clearsLean(w, events) {
   const m = new Map(); for (const e of events) { if (typeof e === "number") { m.set(e, "press"); if (!m.has(e + 1)) m.set(e + 1, "release"); } else m.set(e.tick, e.type); }
-  const s = GD.startState(w); let held = false; const max = 240 * 60 * 15;
-  while (!s.dead && !s.done && s.tick < max) { const t = m.get(s.tick); let press = false; if (t === "press") { press = true; held = true; } if (t === "release") held = false; GD.step(w, s, { press, held }); }
-  return !!s.done && !s.dead;
+  if (w.trig && w.trig.queue && w.trig.queue.rots && w.trig.queue.rots.length) {   // turned gameplay: skipCheckTurned wants the whole path
+    const r = GD.run(w, events); return r.done && !r.dead && (ASK.allowSkips || !GD.skipCheck(w, r.path, events));
+  }
+  const xs = [...new Set(w.items.filter(b => ["mode", "gravity", "speed", "size", "teleport", "dual"].includes(b.kind)).map(b => (b.x0 + b.x1) / 2))].sort((a, b) => a - b);
+  const cp = q => ({ ...q, used: (q.used || []).slice(), p2: q.p2 ? { ...q.p2, used: (q.p2.used || []).slice() } : q.p2 });
+  const s = GD.startState(w), lite = [cp(s)], used = new Set(); let held = false, k = 0; const max = 240 * 60 * 15;
+  while (!s.dead && !s.done && s.tick < max) {
+    const t = m.get(s.tick); let press = false; if (t === "press") { press = true; held = true; } if (t === "release") held = false;
+    GD.step(w, s, { press, held });
+    for (const i of s.used || []) used.add(i); if (s.p2) for (const i of s.p2.used || []) used.add(i);
+    while (k < xs.length && s.x >= xs[k]) { lite.push(cp(s)); k++; }
+  }
+  if (!s.done || s.dead) return false;
+  const end = cp(s); end.used = [...used]; if (end.p2) end.p2.used = [];
+  lite.push(end);
+  return ASK.allowSkips || !GD.skipCheck(w, lite, events);
 }
 // the level's last clearing route (its .clear.json, else its result file), then no presses at all, replayed on today's
 // physics before any search: a re-run of the ladder keeps a clear the search would not find again (Time #5, 35165900,
-// 2026-12-13: it clears with NO press on today's sim, yet the search took a pressing branch, stuck at 89.9% and capped).
+// 2026-12-13). Only a route the search itself would take counts: one that skips a portal does not (clearsLean).
 // GDLM_REPLAYOLD=0 = off; never in a --sweep (a measurement of the search), with --fresh or --coins.
 function oldRouteClears(n, opts) {
   if (opts.sweep || opts.fresh || COINS || process.env.GDLM_REPLAYOLD === "0") return null;
