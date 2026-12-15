@@ -208,6 +208,8 @@ one cyan path, stamps for portals / orbs / gravity. Read and fitted by shared pi
   + HIS PATH (+-4 columns, 2 rows clear), cut to the mode's band, filled as stepped walls (single rows let the ball slip
   under a raised row). The route is then found again INSIDE the seals; where it can't get on, the box / orb moves above
   are tried first, else the seal opens a row there. It replaces the pit. RGB sketch: 1671 seals, no band-edge rides left.
+- `o.prune` (v30 note "some are redundant"): structures the final sealed route never touches are taken out (all kept if it
+  then fails). Spikes drawn one block apart are packed side by side (lib/sketchink.js).
 - His path is THE route: `follow` stays closest to it; a box moves only where no input gets past (reported). The solver
   as a soft secret-way finder on top is not built yet.
 - Test `node tests/sketchlevel.js`. Used by tools/rgbdream.js v29-v30 (RECURSION.md "v29", "v30").

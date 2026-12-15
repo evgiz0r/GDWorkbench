@@ -32,7 +32,7 @@ const OUT = path.resolve(ROOT, arg("out", "levels/lab/gdlm_rgb_dream.gdlvl")), N
 // v29: his sketch starts 12 blocks in (a run-in on his first box while the frame locks at x 330), so the song starts that much
 // earlier and his board x 0 still lands on song 15 s
 const LEAD_U = a.includes("--gen") ? 0 : 360;
-const SONG = +arg("song", 644761), BPM = 156.016, OFFSET = +arg("songstart", +(15 - LEAD_U / 311.58).toFixed(4)), BEAT0 = 0.2129 - OFFSET;   // v18: the level starts OFFSET s into the song (GD kA13); BEAT0 in level time          // Ichor (Xtrullor, CC BY-SA): viewer/song_grids.js
+const SONG = +arg("song", 644761), BPM = 156.016; let OFFSET = +arg("songstart", +(15 - LEAD_U / 311.58).toFixed(4)), BEAT0 = 0.2129 - OFFSET;   // v18: the level starts OFFSET s into the song (GD kA13); BEAT0 in level time          // Ichor (Xtrullor, CC BY-SA): viewer/song_grids.js
 const ORB_TRIES = +arg("orbtries", 6), SEED = +arg("seed", 1), TIER = arg("tier", "normal");
 const S = +arg("s", 0.68), Z = +arg("zoom", 0.6), D = 2;
 const OPEN_S = +arg("open", 1.1), FADE_S = +arg("fade", 0.5), SLIDE_S = +arg("slide", 3.0);
@@ -190,8 +190,8 @@ function gameplaySketch() {
   const sk = JSON.parse(fs.readFileSync(SKETCH, "utf8")), hash = crypto.createHash("sha1").update(JSON.stringify(sk) + src + "|Z" + Z).digest("hex").slice(0, 12);
   const cf = path.join(ROOT, "local/rgbdream", `sketchfit_${hash}.json`); fs.mkdirSync(path.dirname(cf), { recursive: true });
   let F = fs.existsSync(cf) && !a.includes("--fresh") ? JSON.parse(fs.readFileSync(cf, "utf8")) : null;
-  if (!F) { const t = Date.now(); const r = require("./sketchlevel.js").build(sk, { GD, beam: +arg("beam", 120), lead: LEAD_U, thin: true, fit: true, seal: true, extra: [o(1913, X0, 900, { 371: r2(Z), 10: "0" })], log: s => console.log("  sketch: " + s) });
-    F = { objects: r.objects, header: r.header, events: r.route.events, ok: r.route.ok, dieX: r.route.dieX, changes: r.changes, thinned: r.L.thinned || [], sealMoved: r.L.sealMoved || [], bandRides: r.L.bandRides || 0, secs: (Date.now() - t) / 1000 };
+  if (!F) { const t = Date.now(); const r = require("./sketchlevel.js").build(sk, { GD, beam: +arg("beam", 120), lead: LEAD_U, thin: true, fit: true, prune: true, seal: true, extra: [o(1913, X0, 900, { 371: r2(Z), 10: "0" })], log: s => console.log("  sketch: " + s) });
+    F = { objects: r.objects, header: r.header, events: r.route.events, ok: r.route.ok, dieX: r.route.dieX, changes: r.changes, thinned: r.L.thinned || [], pruned: r.L.pruned || [], sealMoved: r.L.sealMoved || [], bandRides: r.L.bandRides || 0, secs: (Date.now() - t) / 1000 };
     fs.writeFileSync(cf, JSON.stringify(F)); console.log(`  sketch fitted in ${F.secs.toFixed(0)} s: ${F.changes.length} changes`); }
   if (!F.ok) throw new Error(`his sketch does not clear yet: the route stops at x ${Math.round(F.dieX)} (block ${(F.dieX / 30).toFixed(1)})`);
   for (const c of F.changes) console.log("  sketch: " + c.text);
@@ -257,15 +257,18 @@ function dreamSpike(k, q) {
 }
 // cloud puffs round a rectangle (the dream lab v14e border: waves along the edge, big round corners), each puff in three tones
 function puffs(u0, v0, u1, v1, R) {
-  const out = [], per = 2 * (u1 - u0 + v1 - v0), n = Math.round(per / 34);
-  for (let i = 0; i < n; i++) {
-    let d = (i + 0.3 * R()) / n * per, u, v;
-    if (d < u1 - u0) { u = u0 + d; v = v0; } else if ((d -= u1 - u0) < v1 - v0) { u = u1; v = v0 + d; }
-    else if ((d -= v1 - v0) < u1 - u0) { u = u1 - d; v = v1; } else { d -= u1 - u0; u = u0; v = v1 - d; }
-    const sw = 1 + 0.45 * Math.sin(2 * Math.PI * (i / n) * 7 + 1.3) + 0.25 * Math.sin(2 * Math.PI * (i / n) * 3 + 0.4);
-    out.push([u, v, (0.5 + 0.3 * R()) * sw]);
-  }
-  for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) out.push([u, v, 1.3 + 0.25 * R()]);
+  // v31 (his: "i want the clouds prettier and covering the whole surrounding"): one unbroken bank of cloud all the way round --
+  // puffs a little over a radius apart (no gaps, no tiny dots between big ones), their size swelling slowly along the edge,
+  // pushed a bit outwards so the bank covers the edge; a second, smaller row inside the first gives the soft scalloped rim;
+  // big round puffs on the corners
+  const out = [], W = u1 - u0, H = v1 - v0, per = 2 * (W + H), at = d => { d = ((d % per) + per) % per;
+    if (d < W) return [u0 + d, v0, 0, -1]; if ((d -= W) < H) return [u1, v0 + d, 1, 0]; if ((d -= H) < W) return [u1 - d, v1, 0, 1]; d -= W; return [u0, v1 - d, -1, 0]; };
+  const size = d => 0.78 + 0.22 * Math.sin(2 * Math.PI * d / per * 9 + 1.3) + 0.12 * Math.sin(2 * Math.PI * d / per * 4 + 0.4);
+  for (let d = 0; d < per;) { const sc = size(d) * (0.92 + 0.16 * R()), [u, v, nx, ny] = at(d), r = 25 * sc;
+    out.push([u + nx * 0.25 * r, v + ny * 0.25 * r, sc]); d += 1.15 * r; }
+  for (let d = 12; d < per;) { const sc = 0.55 * size(d + 40) * (0.9 + 0.2 * R()), [u, v, nx, ny] = at(d), r = 25 * sc;
+    out.push([u - nx * 0.9 * r, v - ny * 0.9 * r, sc]); d += 1.5 * r; }
+  for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) out.push([u, v, 1.35 + 0.2 * R()]);
   return out;
 }
 
@@ -287,6 +290,13 @@ function build() {
   const LP = GP.leaps.map(L => { const tp = presses.filter(t => pth[t].x < L.xs - 15).pop(); let tl = tp + 2; while (pth[tl] && !pth[tl].grounded) tl++;
     return Object.assign({}, L, { tp, tl, xp: pth[tp].x, xl: pth[tl].x, h: t => pth[Math.min(t, pth.length - 1)].y - (pth[tp].y) }); });
   const lin = LP.slice(0, D), lout = LP.slice(D);
+  // v31 (Evgeni 2026-12-14: "in the first dream we also are like 1.5 bars late", "late in the blue dream transition by like a
+  // second"): a sketched level's dives sit where HE drew the portals, ~1.1 s after the song's two big hits on his beats board,
+  // so the song start (kA13) is set from the dives themselves: each jump IN lands on its hit (song 24.83 s and 49.44 s,
+  // Ichor's drop and its biggest hit), the mean of the two
+  if (SKETCHED && !a.includes("--songstart")) { const HITS = [24.83, 49.44], d = lin.map((L, i) => HITS[i] - L.tl / TPS);
+    OFFSET = +(d.reduce((u, v) => u + v, 0) / d.length).toFixed(4); BEAT0 = 0.2129 - OFFSET;
+    console.log(`  song start ${OFFSET} s: dives IN land at song ${lin.map(L => (OFFSET + L.tl / TPS).toFixed(2)).join(", ")} (hits ${HITS.join(", ")})`); }
   // frozen spans of each world (real x): from the press that leaves it to the landing back in it (+ the dream you jump out of:
   // from your press, while you are in the air)
   const frozen = k => (k < D ? [[lin[k].xp, lout[D - 1 - k].xl]] : []).concat(k > 0 ? [[lout[D - k].xp, lout[D - k].xl + 1.5 * V1]] : []);
@@ -441,6 +451,9 @@ function build() {
   const leapSpike = q => { const L = GP.leaps.findIndex(L => q.id === 8 && Math.abs(q.x - L.xs - 15) < 2 || q.id === 8 && Math.abs(q.x - L.xs - 45) < 2); return L; };
   for (const q of C.objects) {
     if (q.pit || q.spawn) continue;   // v29: the hidden spike pit over GD's ground and the spawn marker are machinery
+    // v31 (his: "the red portal is stuck in the dream"): the mode portal a dive goes through is machinery too -- the dive IS
+    // the change, and its drawing stayed frozen in the world you left, poking into the window over it
+    if (GP.sketch && [12, 47, 1331, 13, 111, 660, 745].includes(q.id) && GP.leaps.some(L => Math.abs(q.x - L.portal) < 2)) continue;
     const k = GP.worldAt(q.x), X = q.x - off(k, q.x), c = Math.round((q.x - 15) / 30), r = Math.round((q.y - 15) / 30), parts = [];
     const extra = Object.assign({}, q.rot ? { 6: r2(q.rot) } : {}, q.flipX ? { 4: "1" } : {}, q.flipY ? { 5: "1" } : {});
     if (q.id === 1) { parts.push([211, 0, 0, 1, { 21: String(CH.fill(k)), 25: String(k ? 20 * k + 6 : -10) }]);
@@ -492,7 +505,11 @@ function build() {
     for (const [u, v, r] of P) parts.push([497, u + 2, v - 3, r * 1.08, { 21: String(CH.cloud(i, 2)), 25: String(z) }]);
     for (const [u, v, r] of P) parts.push([497, u, v, r, { 21: String(CH.cloud(i, 0)), 25: String(z + 1) }]);
     for (const [u, v, r] of P.slice(0, 5)) parts.push([497, u - 0.2 * 25 * r, v + 0.24 * 25 * r, r * 0.5, { 21: String(CH.cloud(i, 1)), 25: String(z + 2) }]);
-    const x = L.xs - 45; shown.push({ k: L.from, X: x - off(L.from, x), y: (SKETCHED ? pth[L.tp].y - 15 : GY) + (up ? 60 : 72), parts, hw: 40, used: i < D ? i : -1 }); });
+    // v31 (his: "I want an indicator under the cloud that we have to jump"): in a sketched level the cloud stands over the
+    // spot you press on (his portals are where you land, not where you jump), with two chevrons under it pointing up
+    if (SKETCHED) for (const cy of [-44, -32]) for (const sg of [-1, 1])
+      parts.push([211, sg * 5.5, cy, 1, { 128: "0.5", 129: "0.13", 6: r2(sg * 45), 21: String(CH.cloud(i, 0)), 25: String(z + 3) }]);
+    const x = SKETCHED ? pth[L.tp].x + 15 : L.xs - 45; shown.push({ k: L.from, X: x - off(L.from, x), y: (SKETCHED ? pth[L.tp].y - 15 : GY) + (up ? 60 : 72), parts, hw: 40, used: i < D ? i : -1 }); });
   // scenery over each world's own stretches (real x), placed like its play
   const RS = rng(SEED + 11), spans = [];
   { let k = 0, x = 0; for (const L of GP.leaps) { spans.push([k, x, L.xs + 60]); x = L.xs + 60; k = L.to; } spans.push([k, x, LEN]); }

@@ -678,3 +678,17 @@ generated gameplay (v15-v28).
 - Cube feel: the drawn cube turned 180 over any air and not at all on falls. Now GD's way: one speed (180 / 0.425 s ~ 424
   deg/s, the sim's flat jump), every air stretch jumped or fallen, reversed upside down, landing on the nearest quarter turn.
 - 41k objects, 89 presses, 75 s. Workbench v21 (20261214T234608). Not in GD yet.
+
+### v31 (Evgeni 2026-12-15, his v30 notes + viewer mark at 58.37 s)
+- "late in the blue dream transition by like a second", "the first dream ... like 1.5 bars late": his portals sit ~1.1 s
+  after the song's two big hits on his beats board. A sketched level now sets the song start (kA13) from its dives: each
+  jump IN lands on its hit (song 24.83 / 49.44 s); now 24.86 / 49.41 (song start 12.56 s).
+- "a triple spike jump (with just 2 spikes and 1 missing in the middle)": lib/sketchink.js packs a row's spikes drawn one
+  block apart together round their middle (4 spots).
+- "the red portal is stuck in the dream": the mode portal a dive goes through is no longer drawn (the dive is the change).
+- "an indicator under the cloud that we have to jump": the cloud stands over the press spot, two up-chevrons under it.
+- "clouds prettier and covering the whole surrounding": puffs() = one unbroken bank (puffs ~1.15 radius apart, pushed out
+  a quarter radius, size swelling along the edge) + a smaller inner row for a scalloped rim + corner puffs.
+- "some structures ... are redundant": tools/sketchlevel.js `prune`: structures the final sealed route never touches taken
+  out (6: blocks 58, 128-129, 420-437, 522, 543, 706). "no ends" not found yet (asked for marks).
+- 43k objects, 88 presses. Workbench 20261215T001042. Not in GD.

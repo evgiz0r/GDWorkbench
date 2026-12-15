@@ -59,7 +59,7 @@ function build(sk, o = {}) {
     while (q.length) { const k = q.pop(), [c, r] = L.cells[k]; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = at.get(key(c + u, r + v)); if (j != null && comp[j] < 0) { comp[j] = nc; q.push(j); } } }
     nc++; }
   const spikeComp = L.spikes.map(s => { const c = Math.floor(s.x / B), r = s.rot ? Math.round((s.y + 15) / B) : Math.round((s.y - 15) / B) - 1; const j = at.get(key(c, r)); return j == null ? -1 : comp[j]; });
-  const shift = new Array(nc).fill(0);
+  const shift = new Array(nc).fill(0), gone = new Set();   // o.prune: structures the route never touches
   const smove = {};
   let seals = [];   // o.seal: the hidden spike rows over and under the play (below)   // orbs / pads moved by the fit: index -> [dx, dy]
   const stampObjs = SK.convert({ ...L.sketch, items: L.stamps }).play;
@@ -67,8 +67,8 @@ function build(sk, o = {}) {
   const startTop = (() => { const c = Math.floor(Math.max(first[0], 15) / B); const rs = L.cells.filter(([cc]) => cc === c).map(([, r]) => r + 1).filter(r => r * B <= first[1] + 10); return rs.length ? Math.max(...rs) * B : 0; })();
   const objects = () => {
     const out = [];
-    L.cells.forEach(([c, r], i) => out.push({ id: 1, x: c * B + 15, y: (r + shift[comp[i]]) * B + 15, props: {} }));
-    L.spikes.forEach((s, i) => out.push({ id: 8, x: s.x, y: s.y + (spikeComp[i] >= 0 ? shift[spikeComp[i]] * B : 0), rot: s.rot, props: {} }));
+    L.cells.forEach(([c, r], i) => { if (!gone.has(comp[i])) out.push({ id: 1, x: c * B + 15, y: (r + shift[comp[i]]) * B + 15, props: {} }); });
+    L.spikes.forEach((s, i) => gone.has(spikeComp[i]) ? 0 : out.push({ id: 8, x: s.x, y: s.y + (spikeComp[i] >= 0 ? shift[spikeComp[i]] * B : 0), rot: s.rot, props: {} }));
     stampObjs.forEach((st, i) => out.push(Object.assign({}, st, { x: st.x + (smove[i] ? smove[i][0] : 0), y: st.y + (smove[i] ? smove[i][1] : 0) })));
     // the runway: his last box runs on RW blocks, so the run reaches the level's end on a floor, not into the pit (his drawings
     // stop at his last box; GD ends the level 90 units past the last object)
@@ -156,6 +156,23 @@ function build(sk, o = {}) {
     log(`sealed: ${seals.length} hidden spikes over and under the play${L.sealMoved.length ? `, ${L.sealMoved.length} moved a row off the route` : ""}`);
     // the route's own use of a band edge (a roll along GD's floor / roof): his rule says none
     L.bandRides = run.filter(st => (isFinite(st.floorY) && st.floorY > 0 && st.y - 15 <= st.floorY + 0.5) || (isFinite(st.ceilY) && st.y + 15 >= st.ceilY - 0.5)).length;
+  }
+  // o.prune (Evgeni 2026-12-14 on v30: "some of sttructures ... are redundant anyway"): a structure the route never touches
+  // (stands on, hangs from, brushes) on the FINAL route (inside the seals) and whose spikes never come near it is taken out; all
+  // kept if the route then no longer clears
+  if (o.prune && r.ok) {
+    const run = GD.run(world(), r.events).path, near = new Array(nc).fill(false);
+    L.cells.forEach(([c, rr], i) => { if (near[comp[i]]) return; const cx = c * B + 15, cy = (rr + shift[comp[i]]) * B + 15;
+      for (const st of run) if (Math.abs(st.x - cx) < 32 && Math.abs(st.y - cy) < 32) { near[comp[i]] = true; break; } });
+    L.spikes.forEach((sp, i) => { const k = spikeComp[i]; if (k < 0 || near[k]) return; const sy = sp.y + shift[k] * B;
+      for (const st of run) if (Math.abs(st.x - sp.x) < 75 && Math.abs(st.y - sy) < 75) { near[k] = true; break; } });
+    const lastC = Math.max(...L.cells.map(c => c[0])), cand = [];
+    for (let k = 0; k < nc; k++) if (!near[k] && compX[k] && compX[k][0] > LEAD && compX[k][1] < lastC * B) cand.push(k);
+    for (const k of cand) gone.add(k);
+    const r2 = go(Infinity);
+    if (r2.ok) { r = r2; L.pruned = cand.map(k => compX[k].map(x => Math.round(x / B)));
+      for (const [a0, a1] of L.pruned) log(`structure at blocks ${a0}-${a1 - 1}: the route never touches it, taken out`); }
+    else { gone.clear(); log("prune: the route needs them, all kept"); }
   }
   const objs = objects(), lv = GD.serializeLevel ? GD.serializeLevel({ header, objects: objs }) : null;
   return { L, lift, objects: objs, header, levelStr: lv, route: r, changes, shift, comp: nc };
