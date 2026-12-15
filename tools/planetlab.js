@@ -294,7 +294,8 @@ if (!CHECK) {
   const out = arg("--out", path.join(__dirname, "..", "levels", "lab", HOP ? "gdlm_planet_hop_lab.gdlvl" : "gdlm_planet_lab.gdlvl")); fs.mkdirSync(path.dirname(out), { recursive: true });
   const name = arg("--name", HOP ? "GDLM planet hop lab" : "GDLM planet lab");
   writeGdlvl(out, GD.newRecord(name, "Planet lab: run round a little planet. Made by evgiz0r"), LV);
-  fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: P.taps.concat(P.holds), planned: P.taps.map(t => ({ t: +(t / TPS).toFixed(4), what: "tap" })) }));
+  fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: P.taps.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }]).concat(P.holds).sort((p, q) => p.tick - q.tick),   // exact ticks (a bare number is GD.run's 1-tick tap; planned.js read the mix as taps only and lost the dashes)
+ planned: P.taps.map(t => ({ t: +(t / TPS).toFixed(4), what: "tap" })) }));
   const shots = []; for (let t = 1; t * TPS < path0.length; t += 1) shots.push(t * TPS);
   fs.writeFileSync(out.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: name, from: "tools/planetlab.js planned taps",
     events: P.taps.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }]).concat(P.holds).sort((p, q) => p.tick - q.tick), watch: { groups: [G.AIM, ...PLANETS.map((_, i) => G.WATCH + i)], every: 4, shots } }, null, 1));
