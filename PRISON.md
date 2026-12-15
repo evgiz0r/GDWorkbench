@@ -6,6 +6,26 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## NEXT: round 9 = his FIRST GD play of round 8 (12-15 ~20:13 UTC, laptop, the copy the RGB thread's laptop session installed)
+
+His words: "the text is invisble, the deco starts cutting behind me. the structures lose their deco and so on. and i dont see
+the randomization part, i can just fly anywhere i dont follow at all. ALL paths need to be blocked, besides the randomzied one.
+each randomization there is a different path across the sections. same in the end, its randomized"; "in the end, I don't see
+the numbers on the gates with the code"; a shot: the roommate's ship bubble runs off the view's right edge (moved to his left in
+round 8's last build).
+What to do first (a fresh thread), each with "why didn't a check catch it":
+1. Find which copy is in his GD (fixed _f0 = his drawn path every time, so it never looks random; the random copy has never been
+   played). He wants the RANDOM copy in GD, a new path per attempt in EVERY section incl. the end.
+2. "Fly anywhere": in GD the maze / ship doors that should block did not. The sim checks each wrong door dies (ship 12 / 12,
+   maze per door), so GD differs from the sim: look at a GD probe run (his go) or the door's hitbox objects (hidden 1705 on a
+   moving group: does GD move hitboxes of a group the way the sim does? toggled groups?).
+3. "Text invisible": glyph bars (211 on layer 9, z 29) or the 914 digits not drawn in GD. Check the channels (tools/channels.js),
+   layer / blend (blendlayer, sheetorder), and textcover COVERED: it already flags the gate digits "3" / "8" / "1" under a 211
+   or a block on the SAME layer (GD sorts z only inside one sheet) -- that is his "no numbers on the gates". Fix: digits a layer
+   above their plate.
+4. "Deco cuts behind me, structures lose deco": GD culls / an object-count or group-move issue (59k objects; trigger work),
+   or chunkmove-style toggles. levelbudget.js + a GD shot sheet (visualmatch) at his spot.
+
 ## STATE 2026-12-15: v4 round 8 (his notes 18:53-18:54 UTC) -- HAND-OFF: the next round goes in a fresh thread
 
 His notes and what was built:

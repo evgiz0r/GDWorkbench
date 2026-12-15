@@ -1125,3 +1125,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   white ... the transition clouds ... also white ... we want the clouds to be of the color of the specific planet"): a pastel
   mixed 60%+ with white reads as white on a dark sky. Check: tools/planetlab.js fails on a cloud channel under 0.3 saturation
   (PALE CLOUDS). Not caught by a tool yet for other levels: big pale deco that reads white.
+- Not caught by a tool yet: a level whose wrong doors die in the sim but let him "fly anywhere" in GD (prison v4 round 8, 12-15); a door hitbox needs a GD lab / probe run before he plays it. Caught but not gated: textcover COVERED (the code digits under a same-layer plate were invisible in GD) -- a builder with 914 text must run it and fail on COVERED.
