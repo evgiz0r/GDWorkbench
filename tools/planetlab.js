@@ -32,6 +32,7 @@ const B = 30, TPS = 240, LAP = 1500, RR = +arg("--r", LAP / (2 * Math.PI)), V = 
 const F = 22 * B;                 // the line's floor top (block tops); the planet's centre RR below it, over GD's camera floor (the view's centre >= 307 at zoom 0.4)
 const X0 = 90;                    // the spawn and where the lock / rotate / camera rotate fire: the spawn is at 15: a quarter second of line, under the cover (12-15 his "initial transition from the base gameplay")
 const CY = F - RR;
+const XCAM = 15 + 654;              // GD's view centre while its camera sits at the level's left edge (zoom 0.4)
 const G = { HID: 10, MOVE: 20, ROT: 21, AIM: 30, MACH: 50, SPAWN: 60, COVER: 70, BIN: 100 };   // BIN + 8 * lap + bin
 const o = (id, x, y, p = {}, ex = {}) => ({ id, x, y, rot: ex.rot || 0, flipX: !!ex.flipX, flipY: !!ex.flipY, props: Object.assign({}, p) });
 const grp = (q, ...g) => { q.props[57] = [q.props[57], ...g].filter(Boolean).join("."); return q; };
@@ -138,7 +139,11 @@ function build() {
   const turnDeg = -(T_ALL * V / RR) * 180 / Math.PI;   // counterclockwise (GD: + = clockwise)
   // GD fires a trigger when the player's FRONT edge reaches it (lib/look.js, measured): at X0 + 15 they fire with the centre at X0
   mach.push(K.lockX(X0 + 15, G.MOVE, T_ALL, 1), K.rotate(X0 + 15, G.ROT, turnDeg, T_ALL, { centre: G.AIM }));
-  mach.push(K.trig(2015, X0 + 15, { 68: (-turnDeg).toFixed(3), 10: T_ALL.toFixed(4), 30: "0" }));
+  // the view's turn starts only once GD's camera can reach C: it never shows x < 15, so the view's centre stays at 15 + 654 (half
+  // the view at zoom 0.4) till the player gets there (GD probe, 12-15 start-camera log). Before that the planet rolls under the
+  // cube (no view turn: turning the view about the screen's middle with the planet off it made the planet circle the screen)
+  const T_CAM = (XEND + 400 - XCAM) / V, camDeg = (T_CAM * V / RR) * 180 / Math.PI;
+  mach.push(K.trig(2015, XCAM + 15, { 68: camDeg.toFixed(3), 10: T_CAM.toFixed(4), 30: "0" }));
   // hidden: the line's objects, the machinery; the far bins faded in half a lap ahead and out half a lap after
   mach.push(K.alpha(3, G.HID, 0, 0), K.alpha(4, G.MACH, 0, 0), K.zoom(5, ZOOM, 0), K.trig(2899, 6, { 161: "1", 195: "1" }));
   for (let lap = 0; lap < LAPS; lap++) for (let b = 0; b < 8; b++) {
