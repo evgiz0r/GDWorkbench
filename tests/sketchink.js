@@ -53,3 +53,29 @@ console.log("all ok");
   assert.ok(locked > 0 && locked + open === 14, "every maze door marked (locked " + locked + ", open " + open + ")");
   console.log("columns ok");
 }
+// regions / airPath / trailPath: two drawn walls make a corridor; the path keeps off the walls and avoids blocked cells
+{
+  const lines = [[[0, 0], [600, 0]], [[0, 120], [600, 120]]];
+  const reg = I.regions(lines, [[300, 60]], { cell: 30, box: { x0: 0, x1: 600, y0: -60, y1: 180 }, thick: 1, bridge: 60, open: [] });
+  assert.ok(reg.air.size > 0 && reg.solid.size > 0, "regions: air between the walls, solid rings round them");
+  const runs = reg.runs(10);
+  assert.strictEqual(runs.length, 1, "one open run in a column of the corridor");
+  const p = I.airPath(reg, [reg.c0 + 1, runs[0][0] + 1], [reg.c1 - 1, runs[0][0] + 1], {});
+  assert.ok(p && p.length > 5 && p.every(([x, y]) => y > 0 && y < 120), "airPath stays inside the corridor");
+  console.log("regions ok");
+}
+// round 5 (prison ship re-sketch): clipX cuts a stroke, trimGates pulls gate ends off blockers, ways finds apart routes
+{
+  const c = I.clipX([[0, 0], [100, 100], [200, 0]], 50, 150);
+  assert.ok(c && Math.abs(c[0][0] - 50) < 1e-6 && Math.abs(c[0][1] - 50) < 1e-6 && Math.abs(c[c.length - 1][0] - 150) < 1e-6, "clipX cuts at both ends");
+  assert.strictEqual(I.clipX([[0, 0], [10, 0]], 50, 150), null, "clipX: nothing left");
+  const g = I.trimGates([[[100, 0], [100, 300]]], [{ x: 100, y: -20, r: 0 }, { x: 100, y: 330, r: 0 }], 80, {});
+  assert.ok(g[0][0][1] >= 59 && g[0][g[0].length - 1][1] <= 251, "trimGates leaves room at both ends: " + JSON.stringify(g[0]));
+  const lines = [[[0, 0], [900, 0]], [[0, 300], [900, 300]], [[450, 120], [450, 180]]];
+  const reg = I.regions(lines, [[100, 150]], { cell: 30, box: { x0: 0, x1: 900, y0: -60, y1: 360 }, thick: 1, bridge: 60, open: [] });
+  const r = reg.runs(2)[0], from = [reg.c0 + 1, Math.round((r[0] + r[1]) / 2)], to = [reg.c1 - 1, from[1]];
+  const ws = I.ways(reg, from, to, { cuts: [[440, 460]], k: 3, apart: 2 });
+  assert.ok(ws.length >= 2, "ways: over and under the island (" + ws.length + ")");
+  console.log("ways ok");
+}
+

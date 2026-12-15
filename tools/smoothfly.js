@@ -205,7 +205,7 @@ function curvedWalls(P) {
       for (let pass = 0; pass < 3; pass++) { const q = c.slice(); for (let i = 0; i < N; i++) { let sum = 0, n = 0; for (let k = i - cw; k <= i + cw; k++) if (k >= 0 && k < N) { sum += c[k]; n++; } q[i] = sum / n; } c = q; }
       // the gap: what the path needs at 90% of the corridor (where it needs more -- a steep turn at a slow speed -- the hard
       // limit bulges the wall out there alone, so one spot doesn't widen the whole corridor)
-      const need = []; for (let i = 0; i < N; i++) if (ngOf(xs(i)) > 2.5) need.push(Math.max(top[i] - c[i], c[i] - bot[i])); need.sort((a, b) => a - b);
+      const need = []; for (let i = 0; i < N; i++) if (ngOf(xs(i)) > 2.5 && xs(i) > (P.graceTo || 0)) need.push(Math.max(top[i] - c[i], c[i] - bot[i])); need.sort((a, b) => a - b);
       const half = need.length ? need[Math.floor(need.length * (P.gapQ ?? 0.9))] : 0;
       for (let i = 0; i < N; i++) { const ng = ngOf(xs(i)), h = ng < 2.5 ? Math.max(top[i] - c[i], c[i] - bot[i]) + (half - Math.max(top[i] - c[i], c[i] - bot[i])) * Math.max(0, (ng - 0.7) / 1.8) : half;
         tF[i] = Math.min(limF[i], c[i] - h - mmOf(xs(i))); tC[i] = Math.max(limC[i], c[i] + h + mmOf(xs(i))); } }
@@ -218,7 +218,9 @@ function curvedWalls(P) {
       return f; };
     // the entry: the floor comes off the join's floor (top e*30 at columns 0-1) and the roof off the band's roof
     for (let i = 0; i <= 2 * K; i++) { limF[i] = Math.min(limF[i], i <= 2 * K ? eY + (limF[i] - eY) * Math.max(0, (i - K) / K) : limF[i]); }
-    let fl = smooth(limF, tF, 1).map(v => clamp(v, yLo, yHi - 48)), cl = smooth(limC, tC, -1).map(v => clamp(v, yLo + 48, yHi));
+    // (P.graceTo / graceTop, g177: over the way in's grace stretch the roof may stand above the band's top, so a held ship that
+    // rises to it slides on GD's band roof instead of hitting the wall's hidden saws -- tools/smoothship.js)
+    let fl = smooth(limF, tF, 1).map(v => clamp(v, yLo, yHi - 48)), cl = smooth(limC, tC, -1).map((v, i) => clamp(v, yLo + 48, P.graceTop && xs(i) <= (P.graceTo || 0) ? Math.max(yHi, P.graceTop) : yHi));
     for (let i = 0; i <= K * 2; i++) fl[i] = Math.min(fl[i], i <= K ? eY : fl[i]);
     for (let i = 0; i < N; i++) { if (fl[i] > limF[i] + 0.01 && fl[i] > yLo + 0.01) return fail(11); if (cl[i] < limC[i] - 0.01 && cl[i] < yHi - 0.01) return fail(12); if (cl[i] - fl[i] < 30 + 2 * gm - 1) return fail(13); }
     // the objects, x / y in units from the piece's corner
@@ -234,7 +236,12 @@ function curvedWalls(P) {
         const c0 = up ? bandLo * 30 : Math.max(ya, yb2) + 10, c1 = up ? Math.min(ya, yb2) - 10 : H * 30;
         if (c1 - c0 > 1) sq(mx, (c0 + c1) / 2, xb - xa + 1, c1 - c0, 0, CH.fill, -1);
         sq(mx - nx * 2.5, my - ny * 2.5, len + 1.5, 5, deg, CH.edge, 3);
-        sq(mx - nx * 16, my - ny * 16, len + 1.5, 2.5, deg, CH.line, 1); }
+        sq(mx - nx * 16, my - ny * 16, len + 1.5, 2.5, deg, CH.line, 1);
+        // PANELS like the block structures' (Evgeni 2026-12-14 on Hellgate's smooth ship: "there is no deco, its just ugly"): a
+        // second inline deeper in, and a rib across both every 60 units of curve, so the wall reads as built, in the structures'
+        // palette (tools/structdeco.js recolours 890-892 by the section's look)
+        sq(mx - nx * 44, my - ny * 44, len + 1.5, 2.5, deg, CH.line, 1);
+        if (i % 12 === 0) sq(mx - nx * 30, my - ny * 30, 2.5, 28, deg, CH.line, 1); }
       // the hitbox: hidden saws, their top on the curve (along the normal), every 18 units of arc
       let acc = 18; for (let i = 0; i + 1 < N; i++) { const xa = xs(i) * 30, ya = f[i], xb = xs(i + 1) * 30, yb2 = f[i + 1], len = Math.hypot(xb - xa, yb2 - ya);
         acc += len; if (acc < 18) continue; acc = 0;
@@ -247,7 +254,7 @@ function curvedWalls(P) {
     for (let r = bandLo; r < lastF; r++) G.put(W - 1, r, "#"); for (let r = lastC; r < H; r++) G.put(W - 1, r, "#");
     const at = (cc, r) => r < 0 || r >= H ? "#" : G.rows()[H - 1 - r][cc];
     for (const [c, r, ch] of portals) { if (ch === "G" || ch === "N") { for (let q = r - 1; q <= r + 1; q++) if (q >= 0 && q < H && at(c, q) === ".") G.put(c, q, ch); } else if (at(c, r) === ".") G.put(c, r, ch); }
-    const gaps = cl.map((v, k) => v - fl[k]).filter((v, k) => ngOf(xs(k)) > 3 && xs(k) > 2 && xs(k) < W - 2);
+    const gaps = cl.map((v, k) => v - fl[k]).filter((v, k) => ngOf(xs(k)) > 3 && xs(k) > Math.max(2, P.graceTo || 0) && xs(k) < W - 2);   // (not the way in's grace room, g177)
     return { map: G.rows(), free, colours: { 890: [38, 50, 118], 891: [140, 220, 255], 892: [70, 110, 190] }, curves: { floor: fl, roof: cl, step: 1 / K },
       gap: gaps.length ? { min: Math.round(Math.min(...gaps)), max: Math.round(Math.max(...gaps)) } : null }; }
 

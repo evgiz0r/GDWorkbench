@@ -1,0 +1,38 @@
+{
+ "lab": "gdlm_planet_lab",
+ "level": "GDLM planet lab",
+ "run": "20261215-0002",
+ "attempts": [
+  {
+   "file": "1797292933881_GDLM_planet_lab_0.jsonl",
+   "level": "GDLM planet lab",
+   "wall": "2026-12-15T00:02:13.881Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 5393,
+   "presses": 48,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1797293158307_GDLM_planet_lab_0.jsonl",
+   "level": "GDLM planet lab",
+   "wall": "2026-12-15T00:05:58.307Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 5333,
+   "presses": 48,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_planet_lab.probe.json",
+  "rc": 1,
+  "lines": [
+   "GDLM planet lab: 1797292933881_GDLM_planet_lab_0.jsonl, 5393 ticks, complete",
+   "no stations in the probe file nor a spec with a lab list"
+  ]
+ }
+}

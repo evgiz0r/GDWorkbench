@@ -453,6 +453,16 @@ function build(spec, specFile = "spec", opts = {}) {
     const jm = /^j(-?\d+(?:\.\d+)?)/.exec(String(entry[colAt(entry)]));
     if (jm) { if (!jGroups.has(jm[1])) jGroups.set(jm[1], []); for (let i = start; i < objects.length; i++) jGroups.get(jm[1]).push(i); }
   }
+  // THE START HEIGHT (Evgeni 2026-12-14: "can we just start somewhere else ( on height for example ) instead of teleporting or
+  // blacking the screen"; "surely there is better solution ( than the slope for example )"): spec.spawn = the row of the
+  // floor the level starts on. GD's level setting "spawn group" (header kA36) starts the player at the height of that group's
+  // 38xx marker (checked in GD on 4 rated levels, LABS.md "rated ladder starts"; lib/physics.js spawnY), so the player is
+  // born standing on the first floor: no start ramp, no teleport lane, no black cover. tools/startcheck.js checks it.
+  if (spec.spawn != null && spec.spawn > 0) {
+    const SG_SPAWN = 9990;
+    header = /(^|,)kA36,/.test(header) ? header.replace(/(^|,)kA36,\d+/, "$1kA36," + SG_SPAWN) : header + ",kA36," + SG_SPAWN;
+    objects.push({ id: 3801, x: 15, y: spec.spawn * 30 + 15, rot: 0, flipX: false, flipY: false, props: { 155: "1", 57: String(SG_SPAWN), 135: "1" } });
+  }
   if (opts.placementsOnly) return { ctx, objects, header };
 
   if (ctx.grid && jGroups.size) {

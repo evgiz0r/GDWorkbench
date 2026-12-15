@@ -1,4 +1,4 @@
-// node tools/looplab.js [--check] [--laps 3] [--r 10] [--shape 3,2,1] [--corner gap|slope] [--zoom 0.4] [--plan json] [--out f.gdlvl]
+// node tools/looplab.js [--check] [--laps 3] [--r 10] [--shape 3,2,1] [--corner gap|slope] [--turnh h] [--zoom 0.4] [--plan json] [--out f.gdlvl]
 //   -> levels/lab/gdlm_loop_lab.gdlvl (+ .planned.json + .probe.json)
 // GDLM loop lab: gameplay that goes round a ROUND loop on ONE static screen (Evgeni 2026-12-14, his sketch "sketch Dec 14" on the
 // sketch board; "so that the whole thing is visible on the screen and it plays natively"; then "loop like a total flat circle i
@@ -116,7 +116,7 @@ function build() {
   // 169 / 583: the turn sets the speed across the new travel; +-1 x the run speed toward the new floor keeps the cube on the slope
   // (at a cell corner of the 45 run: a turn in the middle of a slope cell leaves the cube standing on the cell's edge in the new
   // frame for a few ticks, then falling half a block; R 8's three 45s put it at the 2nd cell's corner)
-  const h = Math.floor(N / 2), TP = [FL + 2 * M + h, -R + M + h], tp = f => { const [x, y] = rotF(f, TP[0], TP[1]); return [CX + x, CY + y]; };
+  const h = +arg("--turnh", Math.floor(N / 2)), TP = [FL + 2 * M + h, -R + M + h], tp = f => { const [x, y] = rotF(f, TP[0], TP[1]); return [CX + x, CY + y]; };
   const turn = (x, y, travel, grav, ch, next, ex, vs) => o(2900, x * B, y * B, { 166: String(grav), 167: String(travel), 170: String(ch), 171: "1", 173: String(next), 36: "1", 169: "1", 583: String(vs) }, ex);
   const chans = []; let ch = 0;
   for (let L = 0; L < LAPS; L++) {

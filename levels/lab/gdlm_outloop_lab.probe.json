@@ -3,147 +3,163 @@
  "from": "tools/outlooplab.js planned taps",
  "events": [
   {
-   "tick": 457,
+   "tick": 532,
    "type": "press"
   },
   {
-   "tick": 458,
+   "tick": 533,
    "type": "release"
   },
   {
-   "tick": 805,
+   "tick": 884,
    "type": "press"
   },
   {
-   "tick": 806,
+   "tick": 885,
    "type": "release"
   },
   {
-   "tick": 1129,
+   "tick": 1238,
    "type": "press"
   },
   {
-   "tick": 1130,
+   "tick": 1239,
    "type": "release"
   },
   {
-   "tick": 1465,
+   "tick": 1590,
    "type": "press"
   },
   {
-   "tick": 1466,
+   "tick": 1591,
    "type": "release"
   },
   {
-   "tick": 1807,
+   "tick": 1801,
    "type": "press"
   },
   {
-   "tick": 1808,
+   "tick": 1802,
    "type": "release"
   },
   {
-   "tick": 2143,
+   "tick": 1940,
    "type": "press"
   },
   {
-   "tick": 2144,
+   "tick": 1941,
    "type": "release"
   },
   {
-   "tick": 2468,
+   "tick": 2153,
    "type": "press"
   },
   {
-   "tick": 2469,
+   "tick": 2154,
    "type": "release"
   },
   {
-   "tick": 2804,
+   "tick": 2292,
    "type": "press"
   },
   {
-   "tick": 2805,
+   "tick": 2293,
    "type": "release"
   },
   {
-   "tick": 2939,
+   "tick": 2506,
    "type": "press"
   },
   {
-   "tick": 2940,
+   "tick": 2507,
    "type": "release"
   },
   {
-   "tick": 3083,
+   "tick": 2646,
    "type": "press"
   },
   {
-   "tick": 3084,
+   "tick": 2647,
    "type": "release"
   },
   {
-   "tick": 3160,
+   "tick": 2858,
    "type": "press"
   },
   {
-   "tick": 3161,
+   "tick": 2859,
    "type": "release"
   },
   {
-   "tick": 3298,
+   "tick": 2998,
    "type": "press"
   },
   {
-   "tick": 3299,
+   "tick": 2999,
    "type": "release"
   },
   {
-   "tick": 3467,
+   "tick": 3209,
    "type": "press"
   },
   {
-   "tick": 3468,
+   "tick": 3210,
    "type": "release"
   },
   {
-   "tick": 3632,
+   "tick": 3344,
    "type": "press"
   },
   {
-   "tick": 3633,
+   "tick": 3345,
    "type": "release"
   },
   {
-   "tick": 3805,
+   "tick": 3561,
    "type": "press"
   },
   {
-   "tick": 3806,
+   "tick": 3562,
    "type": "release"
   },
   {
-   "tick": 3967,
+   "tick": 3696,
    "type": "press"
   },
   {
-   "tick": 3968,
+   "tick": 3697,
    "type": "release"
   },
   {
-   "tick": 4138,
+   "tick": 3914,
    "type": "press"
   },
   {
-   "tick": 4139,
+   "tick": 3915,
    "type": "release"
   },
   {
-   "tick": 4299,
+   "tick": 4048,
    "type": "press"
   },
   {
-   "tick": 4300,
+   "tick": 4049,
+   "type": "release"
+  },
+  {
+   "tick": 4266,
+   "type": "press"
+  },
+  {
+   "tick": 4267,
+   "type": "release"
+  },
+  {
+   "tick": 4400,
+   "type": "press"
+  },
+  {
+   "tick": 4401,
    "type": "release"
   }
  ],
@@ -161,7 +177,8 @@
    3600,
    4080,
    4560,
-   5040
+   5040,
+   5520
   ]
  }
 }

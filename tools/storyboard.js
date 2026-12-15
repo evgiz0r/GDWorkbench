@@ -67,13 +67,13 @@ function analyse(lv, o = {}) {
   const bgAt = x => { let c = bgEv[0].c; for (const e of bgEv) if (e.x <= x) c = e.c; return c; };
   // sections at portals (a section under 1 s joins the next)
   const st = { mode: "cube", sp: sp0, grav: 1, mini: false, dual: false, mirror: false };
-  const cuts = [{ x: 0, st: Object.assign({}, st) }];
+  const cuts = [{ x: 0, st: { ...st } }];
   for (const p of portals) {
     if (p.k === "mode") st.mode = p.d.mode; else if (p.k === "speed") st.sp = p.d.speed; else if (p.k === "gravity") st.grav = p.d.grav === 0 ? -st.grav : p.d.grav;
     else if (p.k === "size") st.mini = p.d.mini; else if (p.k === "dual") st.dual = p.d.dual; else st.mirror = p.id === 45;
     const last = cuts[cuts.length - 1];
     if (JSON.stringify(last.st) === JSON.stringify(st)) continue;
-    if (tOf(p.x) - tOf(last.x) < 1 && cuts.length > 1) last.st = Object.assign({}, st); else cuts.push({ x: p.x, st: Object.assign({}, st) });
+    if (tOf(p.x) - tOf(last.x) < 1 && cuts.length > 1) last.st = { ...st }; else cuts.push({ x: p.x, st: { ...st } });
   }
   const count = (arr, x0, x1) => { let n = 0; for (const x of arr) if (x >= x0 && x < x1) n++; return n; };
   const sections = cuts.map((c, i) => {

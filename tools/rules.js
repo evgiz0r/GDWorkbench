@@ -80,6 +80,7 @@
 //   band floor      a ball / spider / flying band whose floor (roof) is not the level's: hazards under it, rolling on air (tools/bandfloor.js)
 //   band camera     a flying / ball band the camera offset lifts (LIFT) or a zoom opens over a route with no roof block (TALL) (tools/bandcam.js)
 //   lock fall       deco locked to the player's height still locked (and shown) through a mode change, so it falls with the player (tools/lockfall.js)
+//   ground play     the player on GD's own ground 0.25 s+ (no block of ours under it), or a dressed level showing GD's ground (tools/groundplay.js)
 //   top hug         a flying stretch of 2 s+ riding the top quarter of its band, or the level's flying mostly up there (tools/tophug.js)
 //   start fade      the first 0.9 s teleports or changes the camera with no black cover fading out (tools/startfade.js)
 //   respawn look    a lives level's respawn looks like a normal run there; no lane trigger past the respawn teleport (tools/respawnlook.js)
@@ -118,7 +119,9 @@ function specOfLevel(file) { const dir = path.join(ROOT, "specs"), base = path.b
 
 function rulesOf(file, opts = {}) {
   const L = readGdlvl(file), out = { name: L.name, file: path.relative(ROOT, file).replace(/\\/g, "/"), rules: {} };
-  const add = (rule, items) => { out.rules[rule] = items; };
+  // (each rule's time: the time since the last add, so a slow rule shows -- 2026-12-14, a full run on RainbowRoad v20 took 15 min)
+  let last = Date.now(); out.ms = {};
+  const add = (rule, items) => { const now = Date.now(); out.ms[rule] = (out.ms[rule] || 0) + now - last; last = now; out.rules[rule] = items; };
   for (const g of S.staticRules(L.level)) add(g.name, g.status === "PASS" ? [] : (g.note ? g.note.split("; ") : [g.value]));
   const Z = deco.ATTEMPT_ZONE, att = [];
   for (const o of L.level.objects.filter(o => o.id === 914)) {
@@ -306,7 +309,7 @@ function rulesOf(file, opts = {}) {
   try { let path = null; const ev = require("./sceneview.js").routeOf(out.file, L).events; if (ev && ev.length) path = GD.run(GD.makeWorld(L.level.objects, L.level.header), ev).path;
     add("spike bed", require("./spikebed.js").check(L.level, { path }).holes.map(h => `${h.side} bed blocks ${h.run} (row ${h.row}): ${h.cells} bare cell(s) between its hazards to land on and hop along`)); } catch (e) { add("spike bed", ["error: " + e.message]); }
   if (!sol || !sol.events) { out.note = "no saved solution: route rules not run (node tools/solutions.js " + out.file + ")"; return out; }
-  const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events };
+  const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events }; require("./solutions.js").warmWindows(w, L.levelStr);   // (the windows its put() measured: reverse balance re-priced every press, 92 s)
   const presses = sol.events.filter(e => e.type === "press").map(e => ({ tick: e.tick }));
   // every orb and pad is used, and needed (Evgeni 2026-11-30 on GDLM 90: "we have an orb still in the level i dont need to take.
   // i want some orb used"): ORB = one the saved route never takes (tools/skips.js); SKIP = a press on an orb the route still
@@ -338,6 +341,13 @@ function rulesOf(file, opts = {}) {
   try { add("lock fall", require("./lockfall.js").lockFalls(L.level.objects, GD.run(w, sol.events).path, w.warps).map(q => q.why)); } catch (e) { add("lock fall", ["error: " + e.message]); }
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
+  // no ground (Evgeni 2026-12-14: "no playing on the ground ( i dont want those ground blocks anywhere please if possible ) alwys
+  // our structures"; a rule for every level, g165): play on GD's ground, and GD's ground showing in a dressed level
+  { const GP = require("./groundplay.js"), gr = GP.check(L.level, sol.events);
+    add("ground play", gr.ground.map(q => `${q.mode} on GD's ground ${q.t0}-${q.t1} s`).concat(gr.bare ? ["GD's ground shows (structdeco floor off): our own structures only"] : [])); }
+  // start height (Evgeni 2026-12-14: "can we just start somewhere else ( on height for example ) instread of teleporting or
+  // blacking the screen"): no start ramp / teleport / black cover -- the spawn group puts the player on the first floor
+  try { add("start height", require("./startcheck.js").check(L.level).issues); } catch (e) { add("start height", ["error: " + e.message]); }
   // reverse play (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains spend 17% of their time upside
   // down, 15-36% from Dry Out on, knowledge/levels/variety.md "Mode share"): the share of the route upside down in a mode that
   // does not flip by a click (cube, ship, ufo, wave, robot), under 8% in a level of 30 s+ of play (tools/reverseplay.js)
@@ -452,6 +462,7 @@ if (require.main === module) {
   const totals = {};
   for (const r of res) {
     console.log(`\n== ${r.name}${r.note ? "  (" + r.note + ")" : ""}`);
+    if (r.ms) { const slow = Object.entries(r.ms).sort((x, y) => y[1] - x[1]).slice(0, 5).filter(q => q[1] > 2000); if (slow.length) console.log("   (slowest rules: " + slow.map(([k, v]) => `${k} ${(v / 1000).toFixed(0)} s`).join(", ") + ")"); }
     for (const [k, v] of Object.entries(r.rules)) { totals[k] = (totals[k] || 0) + v.length; if (v.length) console.log(`   ${k.padEnd(16)} ${v.length}: ${v.slice(0, 6).join("; ")}${v.length > 6 ? " ..." : ""}`); }
   }
   console.log("\n== spots per rule, all levels: " + Object.entries(totals).map(([k, v]) => `${k} ${v}`).join(", "));

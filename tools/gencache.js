@@ -48,8 +48,10 @@ function make(SG, type, opts, how) {
   if (process.env.GDLM_GENCACHE_LOG) try { fs.appendFileSync(process.env.GDLM_GENCACHE_LOG, JSON.stringify({ type, opts }) + "\n"); } catch (e) {}
   if (!on()) return SG.make(type, opts);
   const f = fileOf(type, opts);
-  try { if (fs.existsSync(f)) { const v = JSON.parse(fs.readFileSync(f, "utf8")); stats.hit++; return v.z; } } catch (e) {}
-  if ((how && how.anyCode) || process.env.GDLM_GENCACHE_ANY === "1") try { const g = anyOld(type, opts); if (g) { const v = JSON.parse(fs.readFileSync(g, "utf8")); stats.hit++; stats.old = (stats.old || 0) + 1; return v.z; } } catch (e) {}
+  // (a kept null is no piece: never returned, never kept -- 2026-12-14, RainbowRoad v20: an older code's null for a pinned ship
+  // section, found by anyCode, made every --section run stop with "s1: no shipmoves for ship"; GDLM_GENCACHE=off went through)
+  try { if (fs.existsSync(f)) { const v = JSON.parse(fs.readFileSync(f, "utf8")); if (v.z) { stats.hit++; return v.z; } } } catch (e) {}
+  if ((how && how.anyCode) || process.env.GDLM_GENCACHE_ANY === "1") try { const g = anyOld(type, opts); if (g) { const v = JSON.parse(fs.readFileSync(g, "utf8")); if (v.z) { stats.hit++; stats.old = (stats.old || 0) + 1; return v.z; } } } catch (e) {}
   // a recording pass (record(), typebuild's parallel seed pool): a miss is written down instead of generated
   if (REC) { REC.push({ type, opts: JSON.parse(JSON.stringify(opts)) }); return null; }
   const z = SG.make(type, opts); stats.miss++;
@@ -57,7 +59,7 @@ function make(SG, type, opts, how) {
   // generation would have returned. A function in it (z.opts._check: the generator's own hook into the sim, read by nobody
   // after make) is left out, the same as every JSON copy typebuild already makes (lc_batch, the knob); a fresh piece is
   // returned as that copy too, so a hit and a miss give the caller the same thing
-  try { const j = JSON.stringify({ z }), back = JSON.parse(j).z; if (same(z, back)) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, j); return back; } } catch (e) {}
+  if (z) try { const j = JSON.stringify({ z }), back = JSON.parse(j).z; if (same(z, back)) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, j); return back; } } catch (e) {}
   return z;
 }
 // deep equality as a program reading the value sees it (a missing key = undefined; a function-valued key ignored)

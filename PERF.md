@@ -123,7 +123,9 @@ Evgeni: "4.5 min for sections, is it the generation itself?" Yes. typebuild now 
    JSON copy typebuild makes already did). `GDLM_GENCACHE=off` = generate always.
    (2026-12-14, RainbowRoad v20: after a killed typebuild run, two `--section 4` runs stopped at once with "s1: no shipmoves
    for ship" on a PINNED section; the same run with `GDLM_GENCACHE=off` went through (61 min cold instead of ~10). Cause not
-   found -- a bad cache entry is the guess, unproven; `--fresh` alone did not help.)
+   found -- a bad cache entry is the guess, unproven; `--fresh` alone did not help.) Found the same day: 60 cache files held
+   `{"z": null}` (a generation that gave nothing, kept as JSON-equal), and anyCode handed the newest one to the pinned section;
+   gencache now never keeps or returns a null piece.
 2. **make.js keeps the timing windows** (tools/solutions.js humanPlan): a rebuild measured every window again (~95 of make's
    ~115 s). Now the window cache is saved per level (local/solutions/wc/, keyed by the level and the physics / plan / window
    commits): the same level again -> its whole cache; another level -> the previous build's windows carried by lib/incsolve's
@@ -705,6 +707,10 @@ a build call accepts, the moment it is picked (local/typebuild_resume/<brief + a
 command again pins those sections in each call (one seed each, cache hits, any generator code) and searches only from the
 section in progress. Tested on the short Hellgate: killed after s2, the rerun printed `resume: 3 section(s)` and made s0-s2 from
 one seed each. A clean finish deletes the journal; `--fresh` starts over.
+**Only on the same generator code (2026-12-15).** A resumed pin is made "with any generator code" (gencache anyCode), so a
+journal from before a generator fix brought the old pieces back: five Hellgate v13 restarts in a row rebuilt the 12:38 run's
+smooth ship with its closed roof, and its grace check failed the same spot each time while the fix sat on main. The journal's
+head now carries gencache's code key; a stopped run on other code (or with no stamp) is not resumed, the build starts fresh.
 
 
 ## A capped flying front keeps every height (2026-12-03)
@@ -946,3 +952,37 @@ Q 15 -> 16.0 s (peak 1517), Q 30 51 s, `--loose` 29.8 s. Whole levels, off -> 15
 Deadlocked at every-4 (the fine pass alone): 819 -> 257 s, the same 213 presses. tools/routecheck.js unchanged (it replays
 saved routes). **The default since 2026-12-13 (Q = 15; `GDLM_FLYMERGE=0` = off).** The older note above (flyMerge ~1.2x, off)
 was the coarse-bucket version before the wall-room test.
+
+## One state shape: the physics tick 2.3x faster (2026-12-15, thread "Speed up solver and generators")
+Evgeni: "lets run some more solver and generator performance improvements on the hard parts we have". The profile of a
+click-by-click piece (steprobot hard, 2365 runs, ~2.6M ticks) had ~70% in lib/physics.js step / stepOne, and of that most in
+V8's generic property loads (`--prof`: LoadIC_Megamorphic 25%, KeyedLoadIC, CloneObjectIC): every state and world item came in
+many hidden classes, so every `s.x` in the tick was a dictionary-style lookup. Four changes, no rule changed:
+- **process.env in the tick.** `ENV = process.env` was read per tick (`ENV.GDLM_*` switches): every read goes through
+  node's getenv interceptor. Now a snapshot of the GDLM_ variables, taken again at makeWorld / solve / solveSweep /
+  solveAny and at most every 50 ms in run(), so a tool that sets a switch between runs still sees it.
+- **No closures per tick.** stepOne made ~7 small functions every tick (feet, jumpSnap, applySnap, the wave head-on test,
+  the seam `some`, the used filter); hoisted to module level (feetOf, secOf, applySnap, waveHeadOn, faceGoesOn, usedNear).
+- **One state shape.** startState0 lists the 34 fields the tick may add later (as undefined), so a state keeps one hidden
+  class from its first tick. All 109 assigned fields made it 2.5x SLOWER (the spread copy costs per field): only the common
+  ones. World items (makeWorld) are one literal with their optional fields too, then the hitbox's extra keys.
+- **Dual player 2 keeps player 1's shape** (lib/dual.js `own`: a spread of the state with the shared fields set undefined,
+  not a fresh object built key by key).
+Results, cloud, idle, same output (piece hashes / routes identical):
+
+| case | before | after |
+|---|---|---|
+| steprobot hard seed 1 (one piece) | 24.2 s | 10.5 s |
+| steprobot hard seed 2 | 22.6 s | 9.6 s |
+| stepcube hard seed 1 | 14.1 s | 7.1 s |
+| solvebench, 24 cases (same presses each) | 74.8 s | 49.7 s |
+| solvebench flying corridors (fly_a / fly_b / fly_e) | 22.3 s | 9.9 s |
+| solvebench lv_79 dual lab | 23.2 s | 14.1 s |
+
+Full levels (lv_44/73/76/78) gained only 0-12%: their time is in the sweep's own work (fkey strings, clones, GC), the next
+target. **Tick-exact check: `node tools/tickhash.js --out base.json` on main, then `--vs base.json` on the change** (every
+level in levels/, levels/lab, examples/: planned presses + 3 seeded random tap lists, every state hashed with sorted keys,
+undefined dropped; 219 levels, 1.86M ticks, all identical). Run it after any physics speed change.
+Also fixed tests/fast_states.js's 5 slow `Object.assign({}, s)` copies (planreplay, layoutplayer, paintfit, storyboard).
+Next: the sweep's fkey (a joined string per state per tick, with a used-list filter) and per-tick copies of player 2 (GC
+24% in the dual lab).
