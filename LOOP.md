@@ -406,3 +406,9 @@ off clouds a bit outside a planet, and killing clouds round each dash that blend
 - The workbench viewer draws dash orbs (1704 / 1751) as dash orbs: a toothed ring with a double chevron and dash lines
   (lib/scene.js), not the plain ring every orb had.
 - Sim: clears 61.8 s, 40 taps, 6 dashes. Not in GD yet.
+
+**Rainbow planets in GD (12-15 17:32Z, laptop, main 894e5394).** Both labs clear on the first attempt, GD = sim on x / y every
+tick; the reverse laps flip at 19.40 / 21.32 s and 44.34 / 46.46 s as in the sim; dash 1 let go at half its hold dies 11 ticks
+later on the hidden gap spike, same tick as the sim. Tunnels show and fade, but swing round with the view while fading. The
+non-orbit lab still stops / restarts the camera turn in one tick round each dash; the orbit lab keeps it steady.
+knowledge/labs/gdlm_rainbow_planets_20261215.json.
