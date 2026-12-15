@@ -440,3 +440,25 @@ knowledge/labs/gdlm_rainbow_planets_20261215.json.
 - SONG (12-15 his card pick, replacing "the sun will shine"): "Wishful" by AeronMusic, NG 664389, 118 BPM, 2:33. Plan (sketch
   board doc rainbowroad_song v3): glide 0-2.1, red 2.1-27.7, orange -44.9, yellow -61.2, green -74.4, blue -108.8 (calm break
   97.7 then the dash into the drop), indigo -125.6, violet -150, final rainbow dash 150-152.8. Labs carry k45 664389.
+- v4.2 (his 12-15 evening notes: "patterns inside the planets different at every planet", "spikes ... strong outlines ... otherwise
+  pretty hidden", "the rainbow behind a bit softer", clouds in the planet's colour): each planet its own inside (INSIDES: swirl,
+  bead rings, flower petals, star rays, honeycomb sectors, galaxy, wavy rings; every other one turning the other way), every
+  spike (and hanging spike) over a light copy 1.35x its size (channel 989), the aura rings 74% sky (were 62%) and the planet's
+  own ring x1.1 / x1.3 (was x1.4 / x1.9), the reverse ceilings' lit caps in the planet's tint. Gameplay unchanged.
+- Even skeleton (his 12-15 evening "cut evenly towards all the planets ... just with the dashes without any gameplay ... then I'll
+  add the layout"): `node tools/planetlab.js --rainbow --orbit --even 85 --out levels/lab/gdlm_rainbow_planets_even_lab.gdlvl
+  --name "GDLM rainbow planets even"`: no obstacles; entrance 2.1 s (the camera's left clamp sets it), 7 planets of 8.85 s each
+  (each lets go wherever its time ends: any angle), 6 dashes 2.8 s, the final dash 3 s to the end; clears at 85.2 s with 0 taps,
+  7 dash holds (11.1, 22.7, 34.4, 46.0, 57.7, 69.3, 81.0 s). `--even <s>` sets the total; dashes need no song spot.
+- v4.3 (his 12-15 19:19 notes): spikes hanging from cloud ceilings get DARK rims (CHO2 761), ceiling clouds darker (yellow
+  "too strong"); the middle dash (HOLE = 3, green -> blue) flies through a BLACK HOLE (planetlab `blackhole()`): a black core on
+  the dash line, a rainbow accretion disc of bead rings spinning 720 deg, light streaks turning the other way, an indigo glow,
+  a zoom out to 0.3 and back, and one extra full turn of the view across the gap (its own 2015, eased). Not with --even.
+  Open: his "the physics there are a bit awkward" on the reverse (upside-down) laps, not pinned down yet.
+- v4.4 (his "not exactly clear where the ground is" on the cloud ceilings): a solid band + lit edge line drawn along each ceiling's running surface.
+- v4.5 (his 12-15 21:31: "this black hole was terrible ... I don't want more spins ... moving in a non-ultra very linear way ...
+  clouds exactly the same for 5 seconds ... details crude"): black hole OFF (HOLE = -1, function kept); planet patterns turn
+  in eased bursts (one a bar of Wishful, sizes 30-200 deg, both ways, rests between) instead of a steady spin; every background
+  cloud bank drifts on its own (eased move, own period 2.6-4.8 s, own direction, groups 3000 + 12 planet + bank); stars twinkle
+  in two out-of-step groups (3000 + 12 planet + 10/11), every 4th star an 8-point sparkle. All only while that planet is in view.
+  Still open from his note: "details crude, just circles" (the patterns are bead circles).
