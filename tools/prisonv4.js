@@ -82,6 +82,9 @@ const MSLEEP = [].concat(...MZ.cols.map(c => c.doors.map(d => d.sleep)));
 // cube parts' sleeping guards (his "even on cube"): put where every planned way jumps over the floor (or roof) there, found in
 // plan() from the first variant's runs (cubeSleepers), so the presses stay as planned
 let CSLEEP = [], SHOUT_AT = [0, 0];
+// round 8 (Evgeni 2026-12-15, his viewer mark at x 2143 on the corridor floor: "i wanted a guard here to jump over"; he asked the
+// same at 18:11): a sleeping guard on the floor after the flip back down, jumped over on a planned tap (planOpening stage 3)
+const JUMPG = { x: 2145, ny: 1 };
 // his exit corridor (sketch x 1003-1118: roof y 675, floor y 439) and his ship portal, moved with the maze's right end
 const EXIT = { x0: MZ.x1 + 60, floor: snap(F.gy(75)), roof: snap(F.gy(150)) - 15 };
 EXIT.ship = EXIT.x0 + 150; EXIT.shipY = (EXIT.floor + EXIT.roof) / 2;
@@ -334,6 +337,7 @@ function solids(seq, lane, combo) {
   });
   MSLEEP.forEach((m, n) => out.push(...PK.sleeper(m.x, m.y, GR.sleep + 60 + 3 * n, {})));
   CSLEEP.forEach((m, n) => out.push(...PK.sleeper(m.x, m.y, GR.sleep + 150 + 3 * n, { ny: m.ny })));
+  out.push(...PK.sleeper(JUMPG.x, FL + 12, GR.sleep + 200, {}));
   // the exit: the hall's right wall round his corridor, the corridor, his ship portal (free: his corridor is 2000 units tall)
   for (let y = MZ.floor + 15; y < MZ.roof; y += 30) if (y < EXIT.floor || y > EXIT.roof) out.push(blk(EXIT.x0 + 15, y));
   for (let x = EXIT.x0 + 15; x < SH.c0 * B; x += 30) out.push(blk(x, EXIT.floor - 15), blk(x, EXIT.roof + 15));
@@ -430,8 +434,14 @@ function planOpening(W) {
   if (tLand < 0) throw new Error("no drop into the corridor (" + (p0[p0.length - 1].why || "?") + " at x " + Math.round(p0[p0.length - 1].x) + ")");
   const w1 = stage(FLOOR_BARS[1] + 30, tLand + 1, tickOfX(p0, FLOOR_BARS[0]));
   const p1 = GD.run(W, ev).path, tRoof = p1.findIndex((s, i) => i > tLand && s.grounded && s.y > CE - 30);   // flipped onto the roof
-  const w2 = stage(ROOF_BARS[1] + 60, tRoof + 1, tickOfX(p1, ROOF_BARS[0]));
-  return { ev, wins: [w1, w2] };
+  const w2 = stage(Math.min(ROOF_BARS[1] + 60, JUMPG.x - 40), tRoof + 1, tickOfX(p1, ROOF_BARS[0]));   // round 8: up to his guard
+  // stage 3: back on the floor, one jump over the guard he marked (JUMPG), in the middle of the taps that clear him
+  const p2 = GD.run(W, ev).path, tFl = p2.findIndex((s, i) => i > tRoof && s.grounded && s.y < FL + 30), tG = tickOfX(p2, JUMPG.x);
+  if (tFl < 0) throw new Error("no landing back on the corridor floor before the guard");
+  const ok3 = []; for (let a = tFl + 1; a < tG; a++) { const p = GD.run(W, ev.concat(tap(a))).path; if (p.some(s => s.x > JUMPG.x + 90 && !s.dead)) ok3.push(a); }
+  if (!ok3.length) throw new Error("no jump clears the guard at x " + JUMPG.x);
+  ev.push(...tap(ok3[Math.floor(ok3.length / 2)]));
+  return { ev, wins: [w1, w2, { win: [ok3[0], ok3[ok3.length - 1]] }] };
 }
 // the UFO through the doors: a beam over 4-tick chunks, tapped (a UFO press is a tap), aimed at each open door's middle
 // the maze's aim (each open door's middle) and its door penalty
@@ -488,13 +498,13 @@ function cubeSleepers(seq, lane, v) {
     { a: GATE[1] + 150, b: CORR_END - 120, surf: CE, ny: -1, n: 1, skip: [ROOF_BARS] },
     { a: C.DROP + 200, b: C.ESC - 200, surf: C.YL, ny: 1, n: 4, skip: C.gx.map(g => [g - 220, g + 120]).concat([C.plat, C.gap4, C.shelf]) },
   ];
-  const got = [];
+  const got = [{ x: JUMPG.x, y: FL + 12, ny: 1, mine: true }];
   for (const z of zones) { let last = -1e9, n = 0;
     for (let x = z.a; x < z.b && n < z.n; x += 15) {
       if (z.skip.some(([a, b]) => x > a - 60 && x < b + 60) || x - last < 420 || got.some(g => Math.abs(g.x - x) < 300)) continue;
       if (!clear(x, z.surf, z.ny)) continue;
       got.push({ x, y: z.surf + 12 * z.ny, ny: z.ny }); last = x; n++; } }
-  return got;
+  return got.filter(g => !g.mine);
 }
 function plan() {
   const V = variants(), W0 = GD.makeWorld(solids(V.list[0], SH.his), HDR);
@@ -594,7 +604,7 @@ function endScene(objs, deco, w) {
   const C = CODE, YL = C.YL, F = YL, x0 = C.ESC + 30, xs = C.street, xAt = w.xAt, n0 = deco.length;
   // the building's front: the wall face, the door frame + a sign, beacons; the door (2 leaves) slides open as we come
   deco.push(o(211, C.ESC + 6, (YL + C.TOP) / 2 + 60, { 21: CH.wall, 24: 5, 25: -2, 128: 1.4, 129: (C.TOP - YL + 120) / 30 }));
-  deco.push(o(211, C.ESC + 24, YL + 140, { 21: CH.iron, 24: 5, 25: 2, 128: 0.4, 129: 0.3 }), o(914, C.ESC + 24, YL + 170, { 31: txt("EXIT"), 32: 0.4, 21: CH.live, 24: 5, 25: 4 }));
+  deco.push(o(211, C.ESC + 24, YL + 140, { 21: CH.iron, 24: 5, 25: 2, 128: 0.4, 129: 0.3 }), ...PK.GL.text(C.ESC + 24, YL + 170, "EXIT", { h: 18, style: "stencil", ch: CH.live, layer: 5, z: 4 }));
   deco.push(o(1764, C.ESC + 24, YL + 170, { 21: CH.sirRs, 24: 5, 25: 0, 32: 2.5 }));
   for (const [dy, s] of [[0, 1], [1, -1]]) {
     const g = GR.escDoor + 0, y0 = YL + dy * 60, y1 = y0 + 60;
@@ -691,8 +701,17 @@ function codeLook(objs, deco, fixed) {
       objs.push(R(PK.T.scale(xs, gs, 1, 0.14, 0.28, GR.cslabC + 10 * g + k)), R(toggle(gx - 70, GR.cdoor + 10 * g + k, false)));   // round 7: squeezes, no fade
     }
     deco.push(o(1764, gx, C.YL + 265, { 21: CH.lamp, 24: 5, 25: 4, 32: 0.35 }), o(1764, gx, C.YL + 255, { 21: CH.glow, 24: 5, 25: 0, 32: 4 }));   // a lamp over each gate
-    deco.push(o(914, gx, C.YL + 300, { 31: txt("GATE " + (g + 1)), 32: 0.32, 21: CH.top, 24: 5, 25: 6 }));
+    deco.push(...PK.GL.text(gx, C.YL + 300, "GATE " + (g + 1), { h: 14, style: "stencil", ch: CH.top, layer: 5, z: 6 }));
   });
+  // round 8 (Evgeni 2026-12-15, his mark after gate 1: "wierd gate, seems off"): the gravity-back column after gate 1 stood
+  // bare in the hall (three portals in the air). It is a doorway now: steel posts each side, a lintel up to the low ceiling,
+  // a sill with hazard stripes and a "GRAVITY" plate, so it reads as the hall's gravity lock, not stray portals
+  { const gx = C.grav1, y0 = C.YL, y1 = C.YL + 225, P = (x, y, sx, sy, ch, z) => deco.push(o(211, x, y, { 21: ch, 24: 5, 25: z, 128: sx, 129: sy }));
+    for (const dx of [-34, 34]) { P(gx + dx, (y0 + y1) / 2, 0.42, (y1 - y0) / 30, CH.iron, 2); P(gx + dx + 3, (y0 + y1) / 2, 0.3, (y1 - y0) / 30, CH.door, 3);
+      for (let y = y0 + 20; y < y1; y += 40) P(gx + dx, y, 0.32, 0.06, CH.top, 4); }
+    P(gx, y1 - 6, 2.7, 0.45, CH.iron, 2); P(gx, y1 - 6, 2.5, 0.28, CH.door, 3);
+    for (let x = gx - 30; x <= gx + 30; x += 15) P(x, y0 + 3, 0.25, 0.12, (x / 15 | 0) % 2 ? CH.badge : CH.stripe, 4);
+    deco.push(...PK.GL.text(gx, y1 - 6, "GRAVITY", { h: 8, style: "stencil", ch: CH.badge, layer: 5, z: 5 })); }
   // the trapdoor in the cell's roof: a hatch that drops open as he comes and shuts behind him
   deco.push(o(211, C.TX, C.Y0 - 15, { 21: CH.wall, 24: -1, 25: 0, 128: (C.trap[1] - C.trap[0]) / 30, 129: 1 }));
   { const w = (C.trap[1] - C.trap[0]) / 30, T2 = q => deco.push(inG(q, GR.trap));          // a steel hatch: plate, frame, lit edge, rivets, a yellow-black rim
@@ -710,11 +729,13 @@ function codeLook(objs, deco, fixed) {
   const S2 = q => deco.push(inG(inG(q, GR.shout), GR.guide));
   // round 7 (Evgeni 2026-12-15: "When he falls, I want a text near the numbers that say run forward, I'm coming, the code is, and
   // then the code"): two lines over the digits in a taller bubble
-  S2(o(211, sx + 5, sy + 5, { 21: CH.side, 24: 9, 25: 27, 128: 9.6, 129: 4.6 })); S2(o(211, sx, sy + 10, { 21: CH.cloud, 24: 9, 25: 28, 128: 9.4, 129: 4.4 }));
-  S2(o(693, sx - 95, sy - 66, { 21: CH.cloud, 24: 9, 25: 28, 32: 0.8 }, { rot: 180 }));
-  S2(o(914, sx, sy + 60, { 31: txt("RUN FORWARD, I'M COMING!"), 32: 0.5, 21: CH.stripe, 24: 9, 25: 29 }));
-  S2(o(914, sx, sy + 28, { 31: txt("THE CODE IS"), 32: 0.44, 21: CH.stripe, 24: 9, 25: 29 }));
-  C.gx.forEach((_, g) => [0, 1].forEach(k => S2(inG(o(914, sx - 72 + 48 * g, sy - 20, { 31: txt(String(C.DIG[g][k])), 32: 1.3, 21: CH.stripe, 24: 9, 25: 29 }), ch(g, k)))));
+  S2(o(211, sx + 5, sy + 9, { 21: CH.side, 24: 9, 25: 27, 128: 9.6, 129: 5.2 })); S2(o(211, sx, sy + 14, { 21: CH.cloud, 24: 9, 25: 28, 128: 9.4, 129: 5.0 }));
+  S2(o(693, sx - 95, sy - 68, { 21: CH.cloud, 24: 9, 25: 28, 32: 0.8 }, { rot: 180 }));
+  // round 8 (Evgeni 2026-12-15: "the worst font ever ... letters are cluttered ... according to the theme"): the words in the
+  // theme's speech lettering (tools/glyphs.js), two short lines, the digits stay GD's text (his: "the numbers are okay")
+  const SP = { style: PK.GL.styleFor("prison", "speech"), ch: CH.stripe, layer: 9, z: 29 };
+  for (const [t, dy, h] of [["RUN FORWARD,", 70, 18], ["I'M COMING!", 44, 18], ["THE CODE IS:", 18, 13]]) PK.GL.text(sx, sy + dy, t, Object.assign({ h }, SP)).forEach(S2);
+  C.gx.forEach((_, g) => [0, 1].forEach(k => S2(inG(o(914, sx - 72 + 48 * g, sy - 26, { 31: txt(String(C.DIG[g][k])), 32: 1.3, 21: CH.stripe, 24: 9, 25: 29 }), ch(g, k)))));
   objs.push(alpha(2, GR.shout, 0, 0), alpha(xShout, GR.shout, 1, 0.2), alpha(xShout + 3 * U, GR.shout, 0, 0.4), toggle(xShout + 3.5 * U, GR.shout, false));
   // out: the ending is built in make() (endScene), with the paths
 
@@ -783,6 +804,11 @@ function make(fixed) {
     for (let xj = x + 75; xj < x + w; xj += 150) deco.push(o(211, xj, FL + 83, { 21: CH.shadeDk, 24: -5, 25: -13, 128: 0.08, 129: 78 / 30 })); }
   // the inmates: two above, two below, one more in our cell's neighbour; they look at us and hop as we pass
   const inm = [[ROOF_BARS[0] + 50, CE + 45], [mid + 60, CE + 45], [FLOOR_BARS[0] + 70, FL - 105], [FLOOR_BARS[1] - 70, FL - 105]];
+  // round 8 (Evgeni 2026-12-15: "in my initial cell another like 2 people, just where we go. They don't come with us"): two
+  // cellmates stand in our cell on our way to the gate (behind the play), look at us and hop as we pass, and stay behind
+  const cw = GATE[0] - CELL.x0;
+  [[CELL.x0 + 0.38 * cw, CELL.y0 + 15], [CELL.x0 + 0.7 * cw, CELL.y0 + 15]].forEach(([x, y], i) => { const g = GR.inmate + 8 + i; deco.push(...PK.inmate(x, y, g, 2));
+    objs.push(move(x - 120, g, 0, 18, 0.16, 2), move(x - 120 + 0.16 * U, g, 0, -18, 0.16, 1)); });
   inm.forEach(([x, y], i) => { const g = GR.inmate + i; deco.push(...PK.inmate(x, y, g, 2));
     objs.push(move(x - 180, g, 0, 22, 0.18, 2), move(x - 180 + 0.18 * U, g, 0, -22, 0.18, 1)); });
   // round 7 (Evgeni 2026-12-15: "Let's add some other roommates in the prison that stay there. Maybe ... one of them says, "Don't
@@ -817,7 +843,7 @@ function make(fixed) {
       size: 9, sizeV: 2, endSize: 2, rgb: [1, 0.62, 0.25], endRgb: [1, 0.85, 0.5], a: 0.55, endA: 0, pos: 1, tex: 25 });
     objs.push(em, inG(o(1764, gx, y0, { 21: CH.trail, 24: 7, 25: 0, 32: 1.3 }), GR.guide), inG(o(1764, gx - 16, y0, { 21: CH.trail, 24: 7, 25: 0, 32: 0.8 }), GR.guide)); }
   objs.push(...fig.objs, ...fig.hide, lockX(0.3 * U + 20, GR.guide, (xFall - 0.3 * U - 20) / U), move(xGo, GR.guide, RUN, 0, 1.2, 2));
-  objs.push(inG(inG(o(914, gx + 10, y0 + 40, { 31: txt("FOLLOW ME!"), 32: 0.42, 24: 9, 25: 30 }), GR.sign), GR.guide), alpha(2, GR.sign, 0, 0), alpha(0.3 * U + 30, GR.sign, 1, 0.3), alpha(xGo + 1.9 * U, GR.sign, 0, 0.5));
+  objs.push(...PK.GL.text(gx + 10, y0 + 40, "FOLLOW ME!", { h: 18, style: "clean", layer: 9, z: 30, shadow: CH.stripe, g: [GR.sign, GR.guide] }), alpha(2, GR.sign, 0, 0), alpha(0.3 * U + 30, GR.sign, 1, 0.3), alpha(xGo + 1.9 * U, GR.sign, 0, 0.5));
   // round 7 (Evgeni 2026-12-15: "When my roommate enters the flying section, he says, "I know these tunnels like the back of my
   // hand." When we enter the UFO, the roommate says, "I know what gates are open. Come quickly.""): bubbles riding with him
   [[UFO_X, ["I KNOW WHAT GATES", "ARE OPEN. COME QUICKLY!"]], [EXIT.ship, ["I KNOW THESE TUNNELS", "LIKE THE BACK OF MY HAND!"]]].forEach(([xm, lines], k) => {
@@ -865,7 +891,7 @@ function make(fixed) {
   // bit more guards here and there as we pass, if we hit them we die"): every sleeper wakes as we pass him (the z's go, a "!"),
   // gets up on our route right behind us and falls back off the screen with the gang (a chaser for 1.6 s, then gone)
   const sleepers = [...SH.guards.map((m, i) => ({ x: m.x, y: m.y, g: GR.sleep + 3 * i })), ...MSLEEP.map((m, n) => ({ x: m.x, y: m.y, g: GR.sleep + 60 + 3 * n })),
-    ...CSLEEP.map((m, n) => ({ x: m.x, y: m.y, g: GR.sleep + 150 + 3 * n }))];
+    ...CSLEEP.map((m, n) => ({ x: m.x, y: m.y, g: GR.sleep + 150 + 3 * n })), { x: JUMPG.x, y: FL + 12, g: GR.sleep + 200 }];
   for (const sl of sleepers) {      // round 6: he gets up where he lay (rise), never fades; off the screen behind us he drops out
     const xw = sl.x + 40, t0 = tX(xw), D0 = Math.max(0.08, (xAt(t0) - sl.x) / U);
     objs.push(...PK.wake(xw, sl.g, { U }));
@@ -921,7 +947,7 @@ const M = make(FIXED);
 let ok = true; const say = (good, line) => { console.log((good ? "  ok  " : "  !!  ") + line); if (!good) ok = false; };
 console.log(`his maze: ${MZ.cols.map(c => c.doors.length).join("/")} doors, ${M.P.V.all} door paths a UFO can fly, ${M.vs.length} planned (his own first: ${M.vs[0].seq.join("-")})`);
 console.log(`sleeping guards: ship ${SH.guards.length} (${SH.guards.filter(g => g.ledge).length} on a ledge), maze ${MSLEEP.length}, cube parts ${CSLEEP.length}${CSLEEP.length ? " at x " + CSLEEP.map(c => c.x).join(", ") : ""}`);
-console.log(`opening presses: jump ${M.P.OP.wins.map(w => `${w.win[0]}-${w.win[1]} (orb ${w.b[0]}-${w.b[1]})`).join(", ")} ticks`);
+console.log(`opening presses: jump ${M.P.OP.wins.map(w => `${w.win[0]}-${w.win[1]}${w.b ? ` (orb ${w.b[0]}-${w.b[1]})` : " (guard)"}`).join(", ")} ticks`);
 {
   const W0 = worldFor(M, 0), xMaze = MZ.x0;
   const reach = ev => { const p = GD.run(W0, ev).path; return p[p.length - 1].x; };
