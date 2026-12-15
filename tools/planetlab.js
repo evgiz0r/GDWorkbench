@@ -71,7 +71,14 @@ const TAIL = 10;                  // blocks of line after the last lap (a clean 
 // end = where it lets go (lock and turn end; its centre then rests at end), cam = where the view's turn starts (GD's camera reaches it)
 // --hop: planet A turns from O 90; its view turn starts 20 blocks in (past GD's camera clamp at 669) and ends 2 whole view laps later,
 // so the view is upright as the cube leaves A on its top; a green dash orb there, an 18-block gap, planet B (another colour)
-const GAPU = 840;                 // centre to centre: 2 radii + a 26-block gap (12-15 his "lets dash a bit further")
+const GAPU = 840;
+// --even <total s> (12-15 evening his "place the whole length ... the ending like 4-5 seconds, the beginning like 3 seconds, and
+// everything else cut evenly towards all the planets ... just with the dashes without any gameplay ... then I'll add the layout"):
+// the rainbow skeleton with NO obstacles, every planet the same time on it (it lets go wherever that time ends: any angle), the
+// entrance glide, the 6 dashes and the final dash as they are; the planet time = (total - entrance - dashes - ending) / 7
+const EVEN = a.includes("--even") ? +arg("--even", 85) : 0, V0 = 311.58;
+const EVEN_SPAN = EVEN ? Math.round((EVEN - (X0 - 15) / V0 - 6 * GAPU / V0 - (900 + 420) / V0) / 7 * V0 / B) * B : 0;
+if (EVEN && EVEN_SPAN < 600) throw new Error("--even " + EVEN + " s leaves the planets too little time");                 // centre to centre: 2 radii + a 26-block gap (12-15 his "lets dash a bit further")
 const PLANETS = [];
 if (!HOP) PLANETS.push({ O: X0, laps: LAP_PLAN.slice(0, LAPS), cam: X0, end: X0 + LAPS * LAP + TAIL * B, ch: 800 });
 else {
@@ -82,13 +89,13 @@ else {
   // and the cube lands on it at the same screen angle and runs on round it tilted. --angles 0,0,0 = every dash off the top
   // --rainbow (12-15 his "each of the planets to be a rainbow ... the color of the specific rainbow in order (structures, spikes)"):
   // 7 planets red .. violet, a lap each, two of them with the reverse cloud stretch, a dash between each
-  const ROWS = RAINBOW ? [LAP_PLAN[0], LAP_PLAN[1], REV_PLAN[0], LAP_PLAN[2], LAP_PLAN[3], REV_PLAN[1], LAP_PLAN[3]] : LAP_PLAN;
+  const ROWS = EVEN ? Array.from({ length: 7 }, () => []) : RAINBOW ? [LAP_PLAN[0], LAP_PLAN[1], REV_PLAN[0], LAP_PLAN[2], LAP_PLAN[3], REV_PLAN[1], LAP_PLAN[3]] : LAP_PLAN;
   const NP = RAINBOW ? 7 : 4;
   const ANG = String(arg("--angles", RAINBOW ? "0,90,0,180,0,270" : "90,180,270")).split(",").map(Number);
   let O = X0;
   for (let i = 0; i < NP; i++) {
     const dash = i < NP - 1 || RAINBOW, ang = dash ? (ANG[i] || 0) / 360 : 0;
-    const P = { O, laps: [ROWS[i]], cam: O, end: O + LAP * (1 + ang) + (dash ? 0 : TAIL * B), ch: 800 + 20 * i, dash, hue: i };
+    const P = { O, laps: [ROWS[i]], cam: O, end: O + (EVEN ? EVEN_SPAN : LAP * (1 + ang) + (dash ? 0 : TAIL * B)), ch: 800 + 20 * i, dash, hue: i };
     PLANETS.push(P); O = P.end + GAPU;
   }
 }

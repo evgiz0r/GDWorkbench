@@ -445,3 +445,8 @@ knowledge/labs/gdlm_rainbow_planets_20261215.json.
   bead rings, flower petals, star rays, honeycomb sectors, galaxy, wavy rings; every other one turning the other way), every
   spike (and hanging spike) over a light copy 1.35x its size (channel 989), the aura rings 74% sky (were 62%) and the planet's
   own ring x1.1 / x1.3 (was x1.4 / x1.9), the reverse ceilings' lit caps in the planet's tint. Gameplay unchanged.
+- Even skeleton (his 12-15 evening "cut evenly towards all the planets ... just with the dashes without any gameplay ... then I'll
+  add the layout"): `node tools/planetlab.js --rainbow --orbit --even 85 --out levels/lab/gdlm_rainbow_planets_even_lab.gdlvl
+  --name "GDLM rainbow planets even"`: no obstacles; entrance 2.1 s (the camera's left clamp sets it), 7 planets of 8.85 s each
+  (each lets go wherever its time ends: any angle), 6 dashes 2.8 s, the final dash 3 s to the end; clears at 85.2 s with 0 taps,
+  7 dash holds (11.1, 22.7, 34.4, 46.0, 57.7, 69.3, 81.0 s). `--even <s>` sets the total; dashes need no song spot.
