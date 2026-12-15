@@ -355,3 +355,7 @@ it round. Next: per-lap mode changes (ship / ball laps are as easy here: the lin
   does not model this 2-3 tick order (the rotate / lock applied after 2015 in GD). Planets 2-4: camera x steady (+5.19-5.20 per 4
   ticks). Planet 1: camera x parked at 29 until the turn starts, then +5.19 at once (GD's start camera). Next: the planet's rotate
   ~3 ticks (0.2 block) ahead of the 2015, checked by `tools/planetvs.js` (planet - camera angle 0.0 from the first tick).
+- The trigger order, measured (12-15, GDLM order lab, LABS.md, knowledge/labs/gdlm_order_lab_20261215.json): a 2015 turns the
+  view from the tick the player's centre reaches its x; a 1346 rotate takes its first step 2 ticks later, whatever the string
+  order and also spawn-fired; 901 moves and locks step once a frame (4 ticks). So the planet's 2-tick lag is GD's rule for 1346,
+  to be modelled in lib/vfx.js / lib/physics.js (a 1346 starts 2 ticks after it fires), not nudged per level.
