@@ -436,3 +436,4 @@ knowledge/labs/gdlm_rainbow_planets_20261215.json.
   starts; the last planet dashes too, through rainbow ribbons (channels 730-737) to the end (FIN, 900 units; 3600 at
   FIN + 420); the entrance is a HANDS-FREE glide on the line through the cloud tunnel (his "no inputs until we reach the
   planet"): no orb, no spikes. 6 planet dashes + the final one = 7 holds.
+- v4.1 (his 12-15 GD look: "we still have white clouds"): every cloud in its planet's colour (light = hue + 28% white; caps tinted; entrance clouds red).
