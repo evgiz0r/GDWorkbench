@@ -1117,3 +1117,7 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   3022 sends the player to its group's object; our sim takes the first in file order, GD another, so a shared group lands the
   player somewhere else in the game (prison v4: start target 2096 = the cell gate's 52 bars). Check: `node tools/tpcheck.js`
   (no args: every level), tests/tpcheck.js.
+- [ ] **Clouds and other big deco keep the colour of their place** (Evgeni 2026-12-15 on Rainbow planets: "the entering cloud is
+  white ... the transition clouds ... also white ... we want the clouds to be of the color of the specific planet"): a pastel
+  mixed 60%+ with white reads as white on a dark sky. Check: tools/planetlab.js fails on a cloud channel under 0.3 saturation
+  (PALE CLOUDS). Not caught by a tool yet for other levels: big pale deco that reads white.

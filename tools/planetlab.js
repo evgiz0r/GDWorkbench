@@ -125,7 +125,7 @@ function cumulus(w, R) {
   for (const q of out.filter(q => q.tone === 1 && q.b > 16 && R() < 0.5)) out.push({ a: q.a - q.d * 0.1, b: q.b + q.d * 0.22, d: q.d * 0.45, tone: 2 });
   return out.sort((p, q) => p.tone - q.tone);
 }
-const TONE = ["20a1.2a0.5a0a0", "0a0.85a0.78a0a0", null];   // the shadow a touch cooler   // HSV on the cloud's one (light) channel
+const TONE = ["20a1.25a0.55a0a0", "0a1.1a0.82a0a0", null];   // 12-15 evening his "the clouds are white ... we want them the colour of the planet": the body keeps its hue (sat x1.1, was x0.85)   // the shadow a touch cooler   // HSV on the cloud's one (light) channel
 
 function build() {
   const real = [], deco = [], mach = [];
@@ -225,7 +225,7 @@ function build() {
             deco.push(K.obj(1764, p.px, p.py, { ch: ch(9), z: 2, s: +(s1 * 30 / 8 / 2.2).toFixed(3), groups: [GM, GR, dg] }));
             if (c % 2 === 0) { const q = roll(cx, cy + 34 + R2() * 10, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(10), z: 1, s: +(2.6 * p.k * 30 / 8 / 2.2 * (R2() < 0.3 ? 1.3 : 1)).toFixed(3), groups: [GM, GR, dg] })); }
             // detail: a lit cap on the outer side, a darker belly hanging under the ceiling, the odd sparkle
-            if (c % 3 === 1) { const q = roll(cx + R2() * 6, cy + 44 + R2() * 8, P); deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 2, zo: 5, s: +((1.2 + R2() * 0.8) * p.k).toFixed(3), groups: [GM, GR, dg] })); }
+            if (c % 3 === 1) { const q = roll(cx + R2() * 6, cy + 44 + R2() * 8, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(9), z: 2, zo: 5, hsv: "0a0.75a1.25a0a0", s: +((1.2 + R2() * 0.8) * p.k).toFixed(3), groups: [GM, GR, dg] })); }   // lit caps in the planet's light tint, not white (12-15 his note)
             if (c % 2 === 1 && !edge) { const q = roll(cx, cy + 6 + R2() * 4, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(10), z: 2, zo: -2, s: +((1.4 + R2() * 0.6) * p.k).toFixed(3), groups: [GM, GR, dg] })); }
             if (R2() < 0.15) { const q = roll(cx, cy + 22 + R2() * 16, P); deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 3, s: 0.45, groups: [GM, GR, dg] })); } }
         } else if (k === "h") {
@@ -428,22 +428,28 @@ if (RAINBOW) {
   PLANETS.forEach((P, i) => { const c = HUES[i % HUES.length], b = P.ch;
     Object.assign(RB, { [b + 1]: { rgb: shade(c, 0.45) }, [b + 2]: { rgb: mix(c, W, 0.7), blend: true }, [b + 3]: { rgb: shade(c, 0.16) },
       [b + 4]: { rgb: shade(c, 0.24) }, [b + 5]: { rgb: shade(c, 0.75) }, [b + 6]: { rgb: c }, [b + 7]: { rgb: [255, 220, 60], blend: true },
-      [b + 8]: { rgb: [255, 250, 200] }, [b + 9]: { rgb: mix(c, W, 0.62) }, [b + 10]: { rgb: shade(mix(c, W, 0.4), 0.8) } });
+      [b + 8]: { rgb: [255, 250, 200] }, [b + 9]: { rgb: mix(c, W, 0.35) }, [b + 10]: { rgb: shade(mix(c, W, 0.18), 0.8) } });
     HUES.forEach((h, k) => { RB[b + 11 + k] = { rgb: k === i % 7 ? mix(h, W, 0.12) : mix(h, SKY, 0.5) }; });
     RB[b + 18] = { rgb: mix(c, W, 0.7), blend: true }; RB[b + 19] = { rgb: mix(c, W, 0.3) }; });
   RB[CHL] = { rgb: [246, 248, 255] }; RB[CHBG] = { rgb: SKY };
   PLANETS.forEach((P, i) => { const h = HUES[i % 7];
-    RB[CHC + i] = { rgb: mix(mix(h, W, 0.66), SKY, 0.16) };   // the clouds' lit colour: pastel, held back from the play
+    RB[CHC + i] = { rgb: mix(mix(h, W, 0.34), SKY, 0.12) };   // the clouds' lit colour: the planet's hue, lit (was 66% white: read as white clouds, his 12-15 note)
     RB[CHS + i] = { rgb: mix(h, [44, 32, 100], 0.74) };         // the sky round it (HSV darkens it ring by ring)
     RB[CHG + i] = { rgb: shade(h, 0.1), blend: true }; });
   HUES.forEach((h, k) => { RB[CHA + k] = { rgb: mix(h, SKY, 0.62) }; RB[CHF + k] = { rgb: mix(h, W, 0.1), blend: true }; });
   RB[CHF + 7] = { rgb: [40, 30, 70], blend: true };
   const tun = PLANETS.map((P, i) => P.dash ? [i, HUES[i % 7], HUES[(i + 1) % 7]] : null).filter(Boolean);
-  if (ENTRY) tun.push([PLANETS.length - 1, mix(HUES[0], W, 0.85), HUES[0]]);   // the entrance: white clouds turning red
+  if (ENTRY) tun.push([PLANETS.length - 1, mix(HUES[0], [255, 120, 170], 0.5), HUES[0]]);   // the entrance: pink clouds turning red (was white -> red: "the entering cloud is white")
   tun.forEach(([i, a, z]) => {
     for (let k = 0; k < TUNK; k++) { const c = mix(a, z, (k + 0.5) / TUNK), ch0 = TUNC + TUNK * 2 * i + 2 * k;
-      RB[ch0] = { rgb: mix(c, W, 0.62) }; RB[ch0 + 1] = { rgb: shade(mix(c, W, 0.3), 0.75) }; } });
+      RB[ch0] = { rgb: mix(c, W, 0.3) }; RB[ch0 + 1] = { rgb: shade(mix(c, W, 0.15), 0.75) }; } });   // 30% white (was 62%: the tunnels read white)
   if (TUNC + TUNK * 2 * (PLANETS.length + 1) > 990) throw new Error("too many channels");
+  // 12-15 his "many clouds are white, we want them the colour of the planet": every cloud channel keeps its hue (HSV saturation
+  // >= 0.3; the old 62-85% white mixes were 0.13-0.36 and read white on the dark sky)
+  const sat = ([r, g, bb]) => { const mx = Math.max(r, g, bb), mn = Math.min(r, g, bb); return mx ? (mx - mn) / mx : 0; };
+  const cloudCh = [...PLANETS.map((P, i) => CHC + i), ...PLANETS.map(P => P.ch + 9), ...Object.keys(RB).map(Number).filter(c => c >= TUNC && c < TUNC + TUNK * 2 * (PLANETS.length + 1))];
+  const pale = cloudCh.filter(c => RB[c] && sat(RB[c].rgb) < 0.3);
+  if (pale.length) { console.log("!! PALE CLOUDS (read white):", pale.map(c => c + " " + RB[c].rgb.join(",")).join("; ")); process.exitCode = 1; }
 }
 const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAWN), {
   1000: { rgb: [8, 10, 26] }, 1001: { rgb: [8, 10, 26] }, 1009: { rgb: [8, 10, 26] }, 1002: { rgb: [8, 10, 26] }, 1013: { rgb: [8, 10, 26] }, 1014: { rgb: [8, 10, 26] },
