@@ -4060,7 +4060,10 @@ function make(key, opts = {}) {
   // tools/orbmatrix.js works(mode, thing): the wave ignores jump orbs and jump pads (knowledge/orb_modes.json)
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow pad") && opts.extras && opts.extras.pads > 0) withPads(key, r, LC2, +opts.extras.pads, o.seed ?? 1);
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow orb") && opts.extras && opts.extras.orbs > 0) withOrbs(key, r, LC2, +opts.extras.orbs, o.seed ?? 1);
-  if (LC2 && r.presses && r.planOk && !r.dual && !r.steps && opts.orbs > 0 && !opts.draft) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"]);
+  // click-by-click ball / spider pieces place few orbs of their own (their jump-orb actions rarely keep the tier's window:
+  // g169, Evgeni 2026-12-14 "i want some more orb play in sections"): orbClicks tops them up on their existing clicks
+  const stepOrbs = r.steps && (r.mode === "ball" || r.mode === "spider") && (r.orbClicks || []).length < Math.round(+opts.orbs * (r.map[0] || "").length / 10);
+  if (LC2 && r.presses && r.planOk && !r.dual && (!r.steps || stepOrbs) && opts.orbs > 0 && !opts.draft) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"]);
   // the post-pass (portals put into a finished piece) only on request now (opts.gravPost): Evgeni 2026-12-04, "everything should
   // be planned ... only blockers make sense in post". Types not in GRAV_PLANNED carry no gravity pairs until they plan them.
   if (LC2 && r.presses && r.planOk && !r.dual && opts.gravity !== false && opts.gravPost && !GRAV_PLANNED.has(key)) gravPairs(key, r, LC2, gravRate, o.seed ?? 1);   // gravity by tier (g075); opts.gravity: changes per 10 s, false = off

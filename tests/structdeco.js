@@ -16,7 +16,7 @@ assert(r.objects.some(o => o.id === 1293 && o.props[43]), "the big structure get
 // two looks: the 8 x 4 structure starts in section 1 and stays in one look though it runs past block 5
 r = SD.pass(level, null, { sections: [{ from: 0, pal: "fire" }, { from: 5, pal: "ice" }, { from: 30, pal: "ice", design: "inner base" }], holders: false }, {});
 const ch = o => +o.props[21];
-const onBig = r.objects.filter(o => o.x < 8 * 30 && o.y < 4 * 30 && o.props[21] && !["836", "837"].includes(o.props[21]));  // the rim / shadow (separation) is the level's, not a look's
+const onBig = r.objects.filter(o => o.x < 8 * 30 && o.y > 0 && o.y < 4 * 30 && o.props[21] && !["836", "837"].includes(o.props[21]));  // the rim / shadow (separation) is the level's, not a look's
 assert(onBig.length && onBig.every(o => ch(o) >= 912 && ch(o) < 922), "the big structure in the first look (fire, 912) only");
 assert(r.objects.some(o => o.x > 18 * 30 && o.x < 22 * 30 && ch(o) >= 922 && ch(o) < 932), "the bar in the ice look (922)");
 assert(/holders off/.test(r.notes[0]));

@@ -67,7 +67,10 @@ const TYPES = {
 // verdict on the click-by-click UFO), and an upside-down cube (cube-ud) keeps its old types. A type named in the brief wins.
 // brief.clickByClick: false = the old plan-then-fit types (TYPES above) for every mode.
 const STEP_TYPES = { cube: "stepcube", ball: "stepball", robot: "steprobot", spider: "stepspider" };
-const stepTypeOf = (brief, mode, ud) => brief.clickByClick === false || ud ? null : STEP_TYPES[mode] || null;
+// cube-ud (Evgeni 2026-12-14 on Hellgate 1:30: "the cube bit too hard again with those jumps into 1 gap timings" -- its old board
+// type my-mwz1637w stands 1-wide pillars in the pits): the click-by-click cube with its gravity play turned up (design.grav 0.5:
+// blue / green orbs and portals placed on the route), so upside down comes from the route, not from a pillar maze
+const stepTypeOf = (brief, mode, ud) => brief.clickByClick === false || ud ? null : mode === "cube-ud" ? "stepcube" : STEP_TYPES[mode] || null;
 const SMOOTH_TYPES = new Set(["smoothship", "smoothswing"]);
 // THE SEED POOL FOR CLICK-BY-CLICK TYPES (2026-12-13, the 5-floor tower timing run: floor 2's pools took 779 s of its 1151 s):
 // a stepgen piece costs 10-18 s (its clicks placed by the real physics; no cheap draft), and it is built to its tier and its
@@ -536,6 +539,7 @@ function plan(brief, o = {}) {
   let last = null; const usedT = new Set();
   for (const s of secs) {
     if (!s.type && stepTypeOf(brief, s.mode, s.ud)) s.type = stepTypeOf(brief, s.mode, s.ud);
+    if (s.type === "stepcube" && s.mode === "cube-ud") s.design = Object.assign({ grav: 0.5 }, s.design || {});
     if (!s.type) { const T = TYPES[s.mode] || TYPES.cube, list = (T[s.kind] || T.any || Object.values(T)[0]).slice();
       // the opening is real gameplay, not the entrance walk (Evgeni 2026-11-30: "that entrance is too long too bad, straight
       // decent gameplay from the start"): the start up on blocks comes from tools/startramp.js; brief.entrance: true = the old way
@@ -703,7 +707,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       if (got.length) v = { lo: Math.min(...got), hi: Math.max(...got) }; } catch (e) {}
     ENTRY_RANGE.set(k, v); return v; };
   const ENTRY_OFF = new Map();   // per type: the planned way-in row minus the entry asked (see MATCHED SEAMS), learned as seeds come
-  let nBad = 0; const secTimes = [], chosen = [], parts = [], tiles = [], portals = [], report = [], offsets = {}, extra = [], arrivals = [], freeChannels = {};
+  let nBad = 0, spawnRow = 0; const secTimes = [], chosen = [], parts = [], tiles = [], portals = [], report = [], offsets = {}, extra = [], arrivals = [], freeChannels = {};
   // the portal on the beat (Evgeni on GDLM 78 v9: "on 40.49 there is a big beat, but we still didnt enter the portal ... it needs to
   // match the speed (even entering the speed very slightly before the song)"): the next section's join and portal wall used to
   // start AT the song's section change, so its portal came LEAD + join + 1 columns late (13 columns, 1.2 s, at 40.5 s). Now each
@@ -841,9 +845,16 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // column wider or narrower, 2026-12-01)
       genRaw0 = (W, seed, kk = k, ent = null) => { const z = genRaw00(W, seed, kk, ent);
         if (z && typeof z === "object") Object.defineProperty(z, "genArgs", { value: { W: Math.round(W), ent, kk }, enumerable: false, configurable: true, writable: true }); return z; },
-      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ ...(DRAFT ? { draft: true } : {}), cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gTier, ...(calD != null ? { ease: false, calib: false } : {}), ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(rowsOf(s) ? { rows: rowsOf(s) } : kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), ...(s.reverse != null ? { reverse: s.reverse } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, orbs: s.orbs ?? brief.orbs ?? ORB_RATE[gt] ?? 0.3, orbKinds: s.orbKinds || brief.orbKinds || ORB_KINDS_T(gt), releaseWin: true, knobTier: gt, ...((s.speedGates ?? brief.speedGates) === false ? { speedGates: false } : {}) }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin }); if (!z) return z;
+      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ ...(DRAFT ? { draft: true } : {}), cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gTier, ...(calD != null ? { ease: false, calib: false } : {}), ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(rowsOf(s) ? { rows: rowsOf(s) } : kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), ...(s.reverse != null ? { reverse: s.reverse } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, orbs: s.orbs ?? brief.orbs ?? ORB_RATE[gt] ?? 0.3, orbKinds: s.orbKinds || brief.orbKinds || ORB_KINDS_T(gt), releaseWin: true, knobTier: gt, ...((s.design || brief.design) ? { design: Object.assign({}, brief.design || {}, s.design || {}) } : {}), ...((s.speedGates ?? brief.speedGates) === false ? { speedGates: false } : {}) }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin }); if (!z) return z;
         if (z && typeof z === "object" && z.tier == null) Object.defineProperty(z, "tier", { value: gt, enumerable: false, configurable: true, writable: true });   // blockSlide's wall margin by tier
-        if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
+        if (s.mode === "cube-ud" && !z.map.some(l => (/^step/.test(s.type) ? /[GBE]/ : /G/).test(l))) {   // a click-by-click cube flips by blue / green orbs too   // upside down needs a G portal inside: another flipping type
+          // a click-by-click cube with no flip at this width: the same type again, gravity acts weighted up, a few seeds -- never
+          // the old stair path (Evgeni 2026-12-14: its 1-wide pillars = "jumps into 1 gap timings"; the beat pass made Hellgate v13's
+          // s0 again at another width and fell back to it)
+          if (/^step/.test(s.type) && brief.clickByClick !== false) {
+            for (let j = 1; j <= 4; j++) { const z2 = GC.make(SG, s.type, Object.assign({}, gopts, { seed: seed + 1000 * j, design: Object.assign({}, gopts.design || {}, { grav: 1 }) }), { anyCode: !!pin });
+              if (z2 && z2.map && z2.map.some(l => /[GBE]/.test(l))) return z2; }
+            return kk > 1 ? z : null; }
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;
             const z2 = GC.make(SG, k2, Object.assign({ cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, hitsOpt), { anyCode: !!pin });
             if (z2.map.some(l => /G/.test(l))) { s.type = k2; return z2; } }
@@ -1129,8 +1140,14 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // "really bad bug, we skip the gameplay"; GENERATOR_ISSUES g038; tools/startskip.js catches it)
       const rt0 = best.c && best.c.route, ep0 = rt0 && rt0.find(q => q[0] >= 0), under = ep0 ? ep0[1] + 0.5 : Infinity;
       const fl = Math.max(0, ...cur.T.filter(q => q.c <= 1 && "#/\\".includes(q.t) && q.r < under).map(q => q.r + 1));
-      if (fl > 0) { for (let k = 0; k < fl; k++) { for (let r = 0; r < k; r++) tiles.push({ t: "#", c: col + 1 + k, r }); tiles.push({ t: "/", c: col + 1 + k, r: k }); }
-        jn = fl + 1; console.log(`   s0: a ${fl}-row start ramp up to the first section's floor (columns 1-${fl})`); } }
+      // NO RAMP (Evgeni 2026-12-14: "can we just start somewhere else ( on height for example ) instead of teleporting or
+      // blacking the screen"; the ramp's slope launch read as "weird jumps"): the player is BORN on the floor -- make.js
+      // spec.spawn (GD's spawn group kA36 + a 38xx marker) -- on a pedestal of the level's own blocks from column 0 to the
+      // section; brief.startRamp: true = the old ramp. tools/startcheck.js
+      if (fl > 0 && brief.startRamp === true) { for (let k = 0; k < fl; k++) { for (let r = 0; r < k; r++) tiles.push({ t: "#", c: col + 1 + k, r }); tiles.push({ t: "/", c: col + 1 + k, r: k }); }
+        jn = fl + 1; console.log(`   s0: a ${fl}-row start ramp up to the first section's floor (columns 1-${fl})`); }
+      else if (fl > 0) { for (let k = 0; k <= 1; k++) for (let r = 0; r < fl; r++) tiles.push({ t: "#", c: col + k, r });
+        jn = 2; spawnRow = fl; console.log(`   s0: born on the first section's floor (row ${fl}, spawn group), no ramp`); } }
     const c0 = col + jn;
     // an apron after a mode portal: no hazard in the new section's first APRON columns (a section is generated and
     // checked entering at its own start, but the portal can leave the player at another row: GDLM 76 v3's swing put a saw
@@ -1458,11 +1475,13 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     grid: { bpm: 60 / P, t0: SP.t0 },
     colours: LP ? { bg: LP.sections[0].sky.bg, ground: LP.sections[0].sky.ground } : { bg: firstTheme.skies[0].bg, ground: firstTheme.skies[0].ground },
     palette: LP || undefined,
-    structures: { sections: lsecs }, indicators: brief.indicators === false ? false : { style: brief.indicator || "spark", colour: "auto" },   // brief "indicators": false = none (Evgeni 2026-12-01, ThroughHell v5.18: "lets remove the indicators for hte next build")
+    ...(spawnRow ? { spawn: spawnRow } : {}),
+    structures: Object.assign({ sections: lsecs }, brief.bgart ? { bgart: brief.bgart } : {}), indicators: brief.indicators === false ? false : { style: brief.indicator || "spark", colour: "auto" },   // brief "indicators": false = none (Evgeni 2026-12-01, ThroughHell v5.18: "lets remove the indicators for hte next build")
     // gate signs (Evgeni 2026-12-05: "lets add "Ball, Wave, Ship" in the section gates"): brief "gateSigns": true = a designed
     // sign (tools/levelsigns.js, hung over the lane) naming the mode at every section's way in where the mode changes
     ...(brief.gateSigns ? { gateSigns: gateSignsOf(parts, P, brief.gateSigns) } : {}),
-    ...(brief.areafx ? { areafx: brief.areafx } : {}),   // area effects (tools/areafx.js), opt-in per level: brief "areafx": true | {styles, max}
+    ...(brief.areafx ? { areafx: brief.areafx } : {}),
+    ...(brief.contrast != null ? { contrast: brief.contrast } : {}),   // the hazard / board look (tools/structdeco.js contrastOf): {hazards: black | hue | ember, board}   // area effects (tools/areafx.js), opt-in per level: brief "areafx": true | {styles, max}
     modern: false, scene: "tools/scenes/typefx.js", fx, moments, outro: brief.outro ?? false,   // the quiet sign over the last 5 s is the ending since 0ce685b; an outro only when the brief asks
     signature: brief.signature ?? true, session: brief.session || "typebuild",
     sectionsInfo: parts.map(p => ({ seed: p.seed, kk: p.kk, tier: p.tier, ...(p.gen ? { gen: p.gen } : {}), i: p.i, sub: p.sub, type: p.type, mode: p.mode, speed: p.speed, kind: p.kind, ...(p.drop ? { drop: p.drop.rank } : {}), look: p.look, from: Math.round(p.c0), to: Math.round(p.c1), beat: p.b0 })),

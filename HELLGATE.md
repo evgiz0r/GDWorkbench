@@ -223,3 +223,35 @@ Rebuild plan: after the generator thread lands fixes, merge main into the branch
 `GDLM_HEAVY_PRIORITY=high node tools/typebuild.js briefs/110_hellgate_90.types.json --run --jobs 4` (wait in-turn), then
 `tools/joinparts.js`, `tools/judge.js`, and `node tools/layoutpage.js <layouts.json> --key hellgate90` -> republish (check his page
 activity first). Leave the thread open until he says the layout is good.
+
+### v13: hell deco round (2026-12-14, thread "Improve Hellgate generation and hell deco")
+
+Evgeni on v12: "not bad in general"; asked for hellish deco, no default background and no ground anywhere, ufo out, smooth ship
+deco, more orbs, the cube's "jumps into 1 gap timings" gone, smoother wave walls, mini slopes in mini wave, nicer spikes / saws,
+more 2x and reverse, then cleaning crude deco. Logged as g165-g175. What v13 changes (all in generators / passes, nothing local):
+- Brief: no ufo (`noModes`), s4 = 2x click-by-click cube with gravity (design.grav 0.6), wave 2x, `sectionLook` medium (no
+  teal / pink new worlds), `bgart` {scenes: ["hell"], every: 2}, `contrast` {hazards: "ember"}.
+- cube-ud = stepcube with gravity play (typebuild stepTypeOf): the old type my-mwz1637w stood 1-wide pillars in pits.
+- No ground for every level: structdeco floor 4 by default; `tools/groundplay.js` + rules.js "ground play".
+- Background art in the deco pass: structures.bgart (tools/bgart.js scenes, dimmed 0.72, lean: one tree row, no specks / under);
+  the section skies, backdrops and hell sky step aside. All rows on: 59k objects and 1.8M object-seconds of locks on v12.
+- Smooth ship walls: panels + ribs (tools/smoothfly.js), recoloured 890-892 by the section look (structdeco).
+- Ball / spider orbs placed on the click (stepgen; g169).
+Open: wave wall smoothness (g171), mini slopes in mini wave (g172), crude deco cleanup (g175), the object budget (the
+structures drop to detail level 10 beside the background art).
+
+**v13 state at hand-off (2026-12-15):** NOT BUILT yet -- levels/gdlm_110_hellgate_90.gdlvl on the branch is still the 12-14 test
+build. Since then: the player is born on the first floor (spawn group, no start ramp; tools/startcheck.js), stepgen `design.grav`
+works at any tier, a click-by-click cube that finds no flip retries its own type (never the stair path), the 16-28 s ball back to
+1x. Four cold builds (logs were /tmp/hg/build15-20) never finished cleanly:
+- **g177, the blocker:** the join check's grace rule (tools/transitions.js routeChecks: a press held into a ball / spider must live
+  0.75 s since the RainbowRoad thread's 12-14 change) fails at cube -> ball (13.6 s, every ball seed, 1x and 2x), ball -> wave
+  (26.8 s) and wave -> mini (30.6 s). A new seed never fixes it, so 4 join-check rounds each rebuild sections for nothing (~1 h a
+  round). Fix next in the generators: stepball / stepspider keep the far surface clear for the first ~0.75 s (or the join gives
+  the held flip a landing), and the wave's mini portal a held / let-go way through; then the reroll stops.
+- Seed checks run one at a time (one node process at 70% CPU, no lc_batch children despite --jobs 4): ~3 min a wave seed, one
+  took 30+ min. Look at why the parallel batch is skipped before the next cold build.
+- The beat passes ping-pong (g176): build with `--align-passes 0` until it is fixed.
+- Wave / smooth ship seeds read Insane at tier normal (17-38 ms tightest); v12 was the same and he called it "not bad".
+Build: `GDLM_HEAVY_PRIORITY=high node tools/typebuild.js briefs/110_hellgate_90.types.json --run --jobs 4 --align-passes 0`
+(4+ h cold in the cloud now); then wbshots, startcheck, groundplay, wip put --session hellgate-90.
