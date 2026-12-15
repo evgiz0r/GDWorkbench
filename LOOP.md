@@ -383,3 +383,9 @@ tick through dash 1 (8.150 -> 10.958 s) and the landing; the y 795 hops at 11.7 
 one tick at n2608, 0.096 s BEFORE the dash ends (planet 2's rotate fires at its centre x while still dashing). On screen the
 planet stops sliding and the cube starts running down its side in the same tick, and the dash meets planet 2 tangentially
 (no fall onto it). knowledge/labs/gdlm_planet_hop_forced_20261215.json.
+
+**Planet orbit lab (12-15, after that run).** `node tools/planetlab.js --hop --orbit` -> GDLM planet orbit lab: the view keeps
+turning at the same rate across each dash gap (one 2015 from a planet's O to the next planet's O), so on screen the cube never
+stops going round the screen centre; the planet left behind drifts away turning and the next one comes in under the cube and
+settles. Nothing changes speed in one tick. Gameplay, presses and the forced dash are the same as the hop lab. Viewer only, not
+in GD yet; the plain hop lab is kept to compare.
