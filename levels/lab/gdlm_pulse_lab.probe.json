@@ -1,0 +1,137 @@
+{
+ "level": "GDLM pulse lab",
+ "from": "tools/pulselab.js",
+ "attempts": 1,
+ "runs": [
+  {
+   "label": "no press",
+   "events": []
+  }
+ ],
+ "stations": [
+  {
+   "n": 1,
+   "name": "497 key 32",
+   "groups": [
+    101
+   ]
+  },
+  {
+   "n": 2,
+   "name": "497 128/129",
+   "groups": [
+    102
+   ]
+  },
+  {
+   "n": 3,
+   "name": "497 32 + 121",
+   "groups": [
+    103
+   ]
+  },
+  {
+   "n": 4,
+   "name": "497 128/129 + 121",
+   "groups": [
+    104
+   ]
+  },
+  {
+   "n": 5,
+   "name": "497 plain",
+   "groups": [
+    105
+   ]
+  },
+  {
+   "n": 6,
+   "name": "1764",
+   "groups": [
+    106
+   ]
+  },
+  {
+   "n": 7,
+   "name": "1765",
+   "groups": [
+    107
+   ]
+  },
+  {
+   "n": 8,
+   "name": "236 d_circle_01",
+   "groups": [
+    108
+   ]
+  },
+  {
+   "n": 9,
+   "name": "50 d_ball_01",
+   "groups": [
+    109
+   ]
+  },
+  {
+   "n": 10,
+   "name": "148 d_ball_07",
+   "groups": [
+    110
+   ]
+  },
+  {
+   "n": 11,
+   "name": "405 d_ball_09",
+   "groups": [
+    111
+   ]
+  },
+  {
+   "n": 12,
+   "name": "222 roundCloud",
+   "groups": [
+    112
+   ]
+  },
+  {
+   "n": 13,
+   "name": "1293 gradient",
+   "groups": [
+    113
+   ]
+  },
+  {
+   "n": 14,
+   "name": "211 square 32",
+   "groups": [
+    114
+   ]
+  }
+ ],
+ "watch": {
+  "groups": [
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114
+  ],
+  "every": 24,
+  "shots": [
+   480,
+   1440,
+   2400
+  ],
+  "half": true
+ },
+ "note": "which round shapes / scale keys GD pulses with the music by itself (scale per watched object over the run)"
+}

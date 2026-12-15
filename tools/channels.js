@@ -46,8 +46,11 @@ function check(L) {
   const by155 = {};
   for (const o of L.objects) { const p = o.props || {}; if (p[155] == null || (O.objInfo(o.id) || {}).kind === "trigger") continue; (by155[p[155]] = by155[p[155]] || new Set()).add((p[21] || "-") + "/" + (p[22] || "-")); }
   const shared155 = Object.entries(by155).filter(([, v]) => v.size > 1).map(([k, v]) => `155=${k}: ${v.size} colours`);
+  // a colour trigger with no opacity (key 35) sets its channel to opacity 0 in GD: everything on it vanishes (real dream lab
+  // run 1, 2026-12-13: blocks, spikes and the drawn pictures all invisible, only GD's background left). BG / ground ignore it.
+  const noOpacity = L.objects.filter(o => o.id === 899 && o.props && o.props[23] != null && +o.props[23] < 1000 && (o.props[35] == null || o.props[35] === "")).map(o => +o.props[23]);
   const nBad = Object.values(bad).reduce((a, b) => a + b, 0);
-  return { deco, undefinedCount: nBad, undefined: bad, nokey, shared155, ok: nBad === 0 && !shared155.length };
+  return { deco, undefinedCount: nBad, undefined: bad, nokey, shared155, noOpacity: [...new Set(noOpacity)], ok: nBad === 0 && !shared155.length && !noOpacity.length };
 }
 module.exports = { check, defined };
 if (require.main === module) {
@@ -58,7 +61,7 @@ if (require.main === module) {
   for (const f of list) {
     let L; try { L = require("./contrast.js").load(f); } catch (e) { console.log(`${f}: ${e.message}`); continue; }
     const r = check(L); out.push(Object.assign({ level: path.basename(f) }, r));
-    console.log(`${r.ok ? "ok  " : "FAIL"} ${path.basename(f).padEnd(44)} deco ${String(r.deco).padStart(5)}  white in game: ${r.undefinedCount}${r.undefinedCount ? "  (" + Object.entries(r.undefined).map(([k, v]) => `${k} x${v}`).join(", ") + ")" : ""}${r.shared155.length ? "  ONE COLOUR (key 155 shared): " + r.shared155.slice(0, 3).join("; ") : ""}`);
+    console.log(`${r.ok ? "ok  " : "FAIL"} ${path.basename(f).padEnd(44)} deco ${String(r.deco).padStart(5)}  white in game: ${r.undefinedCount}${r.undefinedCount ? "  (" + Object.entries(r.undefined).map(([k, v]) => `${k} x${v}`).join(", ") + ")" : ""}${r.noOpacity.length ? "  OPACITY 0 (899 with no key 35) on ch " + r.noOpacity.slice(0, 8).join(",") : ""}${r.shared155.length ? "  ONE COLOUR (key 155 shared): " + r.shared155.slice(0, 3).join("; ") : ""}`);
     if (args.includes("--fix") && r.shared155.length && /\.gdlvl$/.test(f)) { const io = require("./io.js"), R = io.readGdlvl(f); io.writeGdlvl(f, R.rec, R.level); console.log("     fixed: key 155 removed"); }
   }
   if (args.includes("--json")) console.log(JSON.stringify(out));
