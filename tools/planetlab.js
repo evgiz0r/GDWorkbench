@@ -30,9 +30,10 @@ const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); retur
 const CHECK = a.includes("--check"), ZOOM = +arg("--zoom", 0.4);
 const B = 30, TPS = 240, LAP = 1500, RR = +arg("--r", LAP / (2 * Math.PI)), V = GD.SPEEDS[1].x * 60;   // units / s at 1x
 const F = 22 * B;                 // the line's floor top (block tops); the planet's centre RR below it, over GD's camera floor (the view's centre >= 307 at zoom 0.4)
-const X0 = 90;                    // where the lock / rotate / camera rotate fire: C is built at x X0 (the player's x then)
+const LEAD = 1.3;                 // s of run-up before the turn starts, under a black cover: GD parks the camera the first ~0.65 s of a first attempt
+const X0 = 15 + Math.round(LEAD * 311.6);   // where the lock / rotate / camera rotate fire: C is built at x X0 (the player's x then)
 const CY = F - RR;
-const G = { HID: 10, MOVE: 20, ROT: 21, AIM: 30, MACH: 50, SPAWN: 60, BIN: 100 };   // BIN + 8 * lap + bin
+const G = { HID: 10, MOVE: 20, ROT: 21, AIM: 30, MACH: 50, SPAWN: 60, COVER: 70, BIN: 100 };   // BIN + 8 * lap + bin
 const o = (id, x, y, p = {}, ex = {}) => ({ id, x, y, rot: ex.rot || 0, flipX: !!ex.flipX, flipY: !!ex.flipY, props: Object.assign({}, p) });
 const grp = (q, ...g) => { q.props[57] = [q.props[57], ...g].filter(Boolean).join("."); return q; };
 
@@ -119,10 +120,16 @@ function build() {
   mach.push(K.obj(211, X0, CY, { groups: [G.MOVE, G.AIM, G.MACH] }));
   mach.push(grp(o(3802, 15, F + 15), G.SPAWN, G.MACH));
   // a chain of static cameras: one every STEP s at the player's x then, panning linearly to where C will be STEP s later
-  const STEP = 0.5, DX = V * STEP;
+  const STEP = 0.25, DX = V * STEP;
   let n = 0;
   mach.push(K.obj(211, X0, CY, { groups: [G.AIM + 1000, G.MACH] }));   // the first aim: C at the start
   mach.push(K.trig(1914, 10, { 71: String(G.AIM + 1000), 10: "0" }));
+  // GD's first attempt parks the camera ~0.65 s and drops camera triggers fired in it (GD run 1: the planet off centre till ~2.5 s):
+  // the static camera and the zoom again, instant, once the park is over, then a black cover fading out to show the turn begin
+  const PARK = 15 + 0.8 * V;
+  mach.push(K.trig(1914, PARK, { 71: String(G.AIM + 1000), 10: "0" }), K.zoom(PARK + 1, ZOOM, 0));
+  mach.push({ id: 211, x: X0, y: CY, rot: 0, flipX: false, flipY: false, props: { "21": "1010", "24": "9", "25": "40", "57": String(G.COVER), "128": "220", "129": "140", "96": "1" } });
+  mach.push({ id: 1007, x: X0 - 0.35 * V, y: -510, rot: 0, flipX: false, flipY: false, props: { "51": String(G.COVER), "35": "0", "10": "0.35" } });
   for (let x = X0; x < XEND + 600; x += DX) { n++; const g = 2000 + n;
     mach.push(K.obj(211, x + DX, CY, { groups: [g, G.MACH] }), K.trig(1914, x + 15, { 71: String(g), 10: STEP.toFixed(4), 30: "0" })); }
   if (2000 + n > 9999) throw new Error("too many camera aims");
