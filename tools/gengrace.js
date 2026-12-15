@@ -18,7 +18,7 @@ function check(r) {
   if (r.mode === "wave") { const TB = require("./typebuild.js"), H = r.map.length, W = r.map[0].length, g = r.map.map(l => [...l]), cols = [0];
     for (let c = 0; c < W; c++) for (let i = 0; i < H; i++) if ("IS".includes(g[i][c])) { cols.push(c); break; }
     TB.waveArm(g, H, W, cols); r = Object.assign({}, r, { map: g.map(l => l.join("")) }); }
-  const z = { map: r.map, mode: r.mode, presses: r.presses, speedName: r.speedName, offsets: r.offsets };
+  const z = { map: r.map, mode: r.mode, presses: r.presses, speedName: r.speedName, offsets: r.offsets, free: r.free };   // (free: smoothship / smoothswing walls are hidden saws there)
   const rr = PR.replay(z, { GD, SJ }, { raw: true }); if (!rr || !rr.ok || !rr.world) return null;
   const ev = [].concat(...rr.events.map(e => typeof e === "number" ? [{ tick: e, type: "press" }, { tick: e + 1, type: "release" }] : [e])).sort((a, b) => a.tick - b.tick);
   const p = GD.run(rr.world, ev).path;

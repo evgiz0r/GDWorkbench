@@ -123,8 +123,14 @@ function make(o, X) {
       while (!q.dead && !q.done && k < 4000 && n < NG) { const pre = q.mode !== "ship", t = pre ? k - (kp - J) : n;
         const down = J ? (pre ? t >= 0 : hold) : (!pre && hold), press = down && (J ? (pre && t === 0) : n === 0);
         GD.step(Wg.w, q, { press, held: down }); k++; if (q.mode === "ship") { n++;
-          const cx = q.x / 30 - Wg.L.x0; if (cx > -1 && cx < W) graceP.push([cx, hold ? Math.min(bHi - 15, q.y + 30) : Math.max(bLo + 15, q.y - 15)]); } } } } }
-  const cw = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: graceP.length ? path.concat(graceP) : path, graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
+          const cx = q.x / 30 - Wg.L.x0; if (cx > -1 && cx < W) graceP.push([cx, hold ? Math.min(H * 30 - 15, q.y + 30) : Math.max(bLo + 15, q.y - 15)]); } } }
+    // (and a stray tap: tools/transitions.js taps 12 ticks at any tick of the first 0.3 s and wants 0.35 s past it -- seed 10451
+    // died on a tap 0.275 s in, the ship falling late into the floor's rise)
+    for (let T0 = 2; T0 <= Math.round(0.3 * GD.PHYS.TPS); T0 += 6) { const q = GD.startState(Wg.w); q.used = []; let k = 0, n = 0;
+      while (!q.dead && !q.done && k < 4000 && n < T0 + Math.round(0.4 * GD.PHYS.TPS)) { const pre = q.mode !== "ship", down = !pre && n >= T0 && n < T0 + 12;
+        GD.step(Wg.w, q, { press: down && n === T0, held: down }); k++; if (!pre) { n++;
+          const cx = q.x / 30 - Wg.L.x0; if (cx > -1 && cx < W) graceP.push([cx, clamp(q.y, bLo + 15, bHi - 15)]); } } } } }
+  const cw = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: graceP.length ? path.concat(graceP) : path, graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
     consistent: true, centreWin: mix(0.9, 0.6), yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
   if (!cw) return fail(7);
   cw.free.push(...zoomObjs());
