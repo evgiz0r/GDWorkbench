@@ -36,7 +36,7 @@ const F = 22 * B;                 // the line's floor top (block tops); the plan
 // the view starts (its top at x 669): the cube runs in on a straight runway at play height onto its top, and then it turns.
 const X0 = 15 + 654;              // where the first planet's top meets the line, its lock / rotate / camera rotate start
 const CY = F - RR;
-const G = { TUN: 400, DASH: 260, HID: 10, MOVE: 200, ROT: 201, AIM: 230, MACH: 50, SPAWN: 60, COVER: 70, RUN: 71, WATCH: 280, BIN: 300 };   // MOVE / ROT 2 a planet, AIM / WATCH 1, DASH 2 (7 planets fit)   // BIN + 8 * lap + bin
+const G = { CLD: 440, ENT: 432, SPIN: 420, TUN: 400, DASH: 260, HID: 10, MOVE: 200, ROT: 201, AIM: 230, MACH: 50, SPAWN: 60, COVER: 70, RUN: 71, WATCH: 280, BIN: 300 };   // MOVE / ROT 2 a planet, AIM / WATCH 1, DASH 2 (7 planets fit)   // BIN + 8 * lap + bin
 const o = (id, x, y, p = {}, ex = {}) => ({ id, x, y, rot: ex.rot || 0, flipX: !!ex.flipX, flipY: !!ex.flipY, props: Object.assign({}, p) });
 const grp = (q, ...g) => { q.props[57] = [q.props[57], ...g].filter(Boolean).join("."); return q; };
 
@@ -93,9 +93,12 @@ else {
   }
 }
 const LAST = PLANETS[PLANETS.length - 1], XEND = LAST.end;
+// --rainbow starts with a dash too (12-15 his "instead of that first block, also that we are gliding on the clouds ... a fitting
+// entrance compared to the other dashes"): a dash orb right after the spawn, a cloud tunnel onto the red planet's top
+const ENTRY = RAINBOW, EX = 90, ENT = { end: EX, entry: true };
 // the rainbow (red .. violet), one hue a planet: its steps and spikes in it, the rim and clouds a light tint, the disc a dark shade
 const HUES = [[255, 64, 64], [255, 150, 40], [255, 225, 60], [70, 215, 90], [60, 140, 255], [100, 80, 235], [190, 90, 240]];
-const TUNC = 935, TUNK = 5;   // the tunnels' colour channels: TUNC + 2 (TUNK gap + k) (+1 the back puffs)
+const TUNC = 940, TUNK = 3, CHL = 991, CHBG = 990, CHC = 992;   // + the clouds' highlight, the sky cover, the soft background clouds (992 + planet)   // the tunnels' colour channels: TUNC + 2 (TUNK gap + k) (+1 the back puffs)
 const T_ALL = (XEND + 400 - X0) / V;   // every lock / rotate of the last planet runs past the end (GD fires 3600 ~400 units early)
 
 // the rolling map: a point (x, y) of the line -> planet P at the start (angle, radius) and the outward turn (GD rot, clockwise deg)
@@ -107,7 +110,7 @@ const deg = d => +(((d % 360) + 360) % 360).toFixed(2);
 
 function build() {
   const real = [], deco = [], mach = [];
-  const inGap = x => PLANETS.some((P, i) => P.dash && x > P.end + 15 && x < PLANETS[i + 1].O - 15);
+  const inGap = x => (ENTRY && x > EX + 15 && x < X0 - 15) || PLANETS.some((P, i) => P.dash && x > P.end + 15 && x < PLANETS[i + 1].O - 15);
   // the line: an invisible floor of blocks from the start to past the end, open over each dash gap (hidden spikes under it)
   for (let x = 0; x < XEND + 600; x += B) {
     if (!inGap(x + 15)) real.push(grp(o(1, x + 15, F - 15), G.HID));
@@ -126,10 +129,16 @@ function build() {
     const puff = (x, y, d, c, z) => deco.push(K.obj(1764, x, y, { ch: c, z, s: +(d / 8).toFixed(3), groups: [g] }));
     for (let x = x0 - 10; x <= x1 + 10; x += 13) {
       const k = Math.min(TUNK - 1, Math.floor((x - x0) / (x1 - x0) * TUNK)), c = TUNC + TUNK * 2 * gi + 2 * Math.max(0, k);
-      puff(x, F - 22 + R2() * 6, 34 + R2() * 14, c, 1); puff(x + 6, F - 48 + R2() * 8, 50 + R2() * 16, c + 1, -1);
-      puff(x, F + 52 + R2() * 6, 34 + R2() * 14, c, 1); puff(x + 6, F + 78 + R2() * 8, 50 + R2() * 16, c + 1, -1);
+      // 12-15 his "a bit more details on the clouds": lumps of mixed size, a darker belly under each row, a lit cap on top, sparkles
+      const big = R2() < 0.3 ? 1.35 : 1, j = (x - x0) / 13 | 0;
+      puff(x, F - 22 + R2() * 6, (34 + R2() * 14) * big, c, 1); puff(x + 6, F - 48 + R2() * 8, (50 + R2() * 16) * big, c + 1, -1);
+      puff(x, F + 52 + R2() * 6, (34 + R2() * 14) * big, c, 1); puff(x + 6, F + 78 + R2() * 8, (50 + R2() * 16) * big, c + 1, -1);
+      if (j % 2 === 0) { puff(x + 4, F - 66 + R2() * 6, 30 + R2() * 12, c + 1, -2); puff(x - 3, F + 98 + R2() * 6, 34 + R2() * 14, c + 1, -2); }
+      if (j % 3 === 0) { puff(x + R2() * 6, F - 10 + R2() * 3, 12 + R2() * 6, CHL, 2); puff(x + R2() * 6, F + 66 + R2() * 6, 16 + R2() * 8, CHL, 2); }
+      if (R2() < 0.12) puff(x, F + 26 + R2() * 20, 3 + R2() * 2, CHL, 3);
     }
-    mach.push(K.alpha(8, g, 0, 0), K.alpha(A.end - 0.15 * LAP, g, 1, 0.4), K.alpha(N.O + 30, g, 0, 0.25));   // short: off its gap the world tunnel swings round with the view's turn (12-15 GD run)
+    if (A.entry) mach.push(K.alpha(N.O + 30, g, 0, 0.25));   // the entrance: there from the start
+    else mach.push(K.alpha(8, g, 0, 0), K.alpha(A.end - 0.15 * LAP, g, 1, 0.4), K.alpha(N.O + 30, g, 0, 0.25));   // short: off its gap the world tunnel swings round with the view's turn (12-15 GD run)
   }
   let gl = 0;   // lap number over all planets (its bins' groups)
   PLANETS.forEach((P, pi) => {
@@ -178,7 +187,11 @@ function build() {
           for (let c = 0; c <= w * 2; c++) { const cx = lapX(lap, u) + c * 15, edge = c === 0 || c === w * 2, dg = binOf(L, cx);   // each puff in its own bin (one bin for the whole ceiling faded it out over the cube)
             const p = roll(cx, cy + 16 + R2() * 8, P), s1 = (edge ? 1.6 : 2.2 + R2() * 1.2) * p.k;
             deco.push(K.obj(1764, p.px, p.py, { ch: ch(9), z: 2, s: +(s1 * 30 / 8 / 2.2).toFixed(3), groups: [GM, GR, dg] }));
-            if (c % 2 === 0) { const q = roll(cx, cy + 34 + R2() * 10, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(10), z: 1, s: +(2.6 * p.k * 30 / 8 / 2.2).toFixed(3), groups: [GM, GR, dg] })); } }
+            if (c % 2 === 0) { const q = roll(cx, cy + 34 + R2() * 10, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(10), z: 1, s: +(2.6 * p.k * 30 / 8 / 2.2 * (R2() < 0.3 ? 1.3 : 1)).toFixed(3), groups: [GM, GR, dg] })); }
+            // detail: a lit cap on the outer side, a darker belly hanging under the ceiling, the odd sparkle
+            if (c % 3 === 1) { const q = roll(cx + R2() * 6, cy + 44 + R2() * 8, P); deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 2, zo: 5, s: +((1.2 + R2() * 0.8) * p.k).toFixed(3), groups: [GM, GR, dg] })); }
+            if (c % 2 === 1 && !edge) { const q = roll(cx, cy + 6 + R2() * 4, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(10), z: 2, zo: -2, s: +((1.4 + R2() * 0.6) * p.k).toFixed(3), groups: [GM, GR, dg] })); }
+            if (R2() < 0.15) { const q = roll(cx, cy + 22 + R2() * 16, P); deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 3, s: 0.45, groups: [GM, GR, dg] })); } }
         } else if (k === "h") {
           const yc = F + CH * B;
           real.push(grp(o(8, x, yc - 15, {}, { flipY: true }), G.HID));
@@ -213,9 +226,33 @@ function build() {
       deco.push(K.obj(211, ...at(RR - 18), { ch: ch(1), z: 1, sx: +(len * 1.08).toFixed(3), sy: 1.2, rot, groups: [GM, GR] }));
       deco.push(K.obj(211, ...at(RR - 1.5), { ch: ch(2), z: 2, sx: +(len * 1.1).toFixed(3), sy: 0.1, rot, groups: [GM, GR] }));
     }
-    deco.push(K.obj(1764, P.O, CY, { ch: ch(3), z: -1, s: +(2 * (RR - 30) / 8).toFixed(3), groups: [GM, GR] }));
     const R = K.rng(7 + pi);
-    for (let k = 0; k < 9; k++) { const t = k * 2 * Math.PI / 9 + R() * 0.4, r = RR * (0.25 + 0.5 * R()), s = 2 + R() * 3;
+    if (RAINBOW) {
+      // 12-15 his "each internal of a planet to be a rainbow ... the color is outlined with patterns and movements, while the rest of
+      // the colors are softer": the disc as 7 rings red (outside) .. violet (centre), soft but for this planet's own ring, which is
+      // lit and outlined by dotted rings, with a dot pattern inside, all turning against the planet (SPIN, its own rotate about C)
+      const R0 = RR - 30, rk = k => R0 * (1 - k / 7.4), GS = G.SPIN + pi, me = P.hue % 7;
+      for (let k = 0; k < 7; k++) deco.push(K.obj(1764, P.O, CY, { ch: ch(11 + k), z: -1, zo: k, s: +(2 * rk(k) / 8).toFixed(3), groups: [GM, GR] }));
+      const ra = rk(me), rb = me < 6 ? rk(me + 1) : 0, dot = (r, t, d, c) => deco.push(K.obj(1764, P.O + r * Math.cos(t), CY + r * Math.sin(t), { ch: c, z: 0, zo: 10, s: +(d / 8).toFixed(3), groups: [GM, GR, GS] }));
+      for (const r of [ra - 4, rb && rb + 4]) if (r > 8) { const n = Math.round(2 * Math.PI * r / 14); for (let j = 0; j < n; j++) dot(r, j * 2 * Math.PI / n, 6, ch(18)); }
+      const rm = (ra + rb) / 2, nm = Math.max(3, Math.round(2 * Math.PI * rm / 34));
+      for (let j = 0; j < nm; j++) { const t = (j + 0.5) * 2 * Math.PI / nm; dot(rm, t, j % 2 ? 7 : Math.min(14, (ra - rb) * 0.6), ch(19)); }
+      mach.push(K.rotate(8, GS, 30 * T_ALL, T_ALL, { centre: GA }));   // 30 deg/s against the planet's own turn
+      // 12-15 his "radial clouds that are the deco, not the gameplay ... much more soft ... spinning, but pretty slowly on the
+      // planet, not as fast as the player": soft cloud banks round the planet behind the play (B4), carried with it (GM) and
+      // turned by their own rotate at 0.8 of the planet's turn: the view cancels the planet's, so on screen they drift round the
+      // cube's way at a fifth of its speed. Faded in as the dash to this planet starts, out once the next one is reached
+      const GC = G.CLD + pi, RC = K.rng(53 + pi), cch = CHC + pi;
+      for (let k = 0; k < 16; k++) { const t = (k + RC() * 0.6) * 2 * Math.PI / 16, r = RR + 150 + RC() * 420, n = 3 + (RC() * 3 | 0);
+        for (let q = 0; q < n; q++) { const tt = t + (q - n / 2) * (24 + RC() * 12) / r, rr = r + (RC() - 0.5) * 30, d = 50 + RC() * 60;
+          deco.push(K.obj(1764, P.O + rr * Math.cos(tt), CY + rr * Math.sin(tt), { ch: cch, z: "B4", zo: q, s: +(d / 8).toFixed(3), groups: [GM, GC] })); } }
+      const Pend = P === LAST ? XEND + 400 : P.end, Tp = (Pend - P.O) / V, Tw = (XEND + 400 - P.O) / V;
+      mach.push(K.rotate(P.O - GD.ROT_LAG * V / TPS, GC, -0.8 * (Tw * V / RR) * 180 / Math.PI, Tw, { centre: GA }));
+      const prev = PLANETS[pi - 1], nxt = PLANETS[pi + 1];
+      if (prev) mach.push(K.alpha(7, GC, 0, 0), K.alpha(prev.end, GC, 1, 0.6));
+      if (nxt) mach.push(K.alpha(nxt.O + 30, GC, 0, 0.5));
+    } else deco.push(K.obj(1764, P.O, CY, { ch: ch(3), z: -1, s: +(2 * (RR - 30) / 8).toFixed(3), groups: [GM, GR] }));
+    if (!RAINBOW) for (let k = 0; k < 9; k++) { const t = k * 2 * Math.PI / 9 + R() * 0.4, r = RR * (0.25 + 0.5 * R()), s = 2 + R() * 3;
       deco.push(K.obj(1764, P.O + r * Math.cos(t), CY + r * Math.sin(t), { ch: ch(4), z: 0, s: +(s * 30 / 8).toFixed(3), groups: [GM, GR] })); }
     // the stars: carried along with the planet (locked to the player's x), not turned with it, so they wheel by on screen
     if (STARS) for (let k = 0; k < 70; k++) { const t = R() * 2 * Math.PI, r = RR + 140 + R() * 520;
@@ -259,10 +296,20 @@ function build() {
   if (2000 + n > 9999) throw new Error("too many camera aims");
   const PARK = 15 + 0.8 * V;
   mach.push(K.zoom(PARK, ZOOM, 0));   // the zoom again once GD's first-attempt park is over (the chain fires every 0.25 s by itself)
+  if (ENTRY) {
+    real.push(grp(o(1704, EX, F + 15), G.ENT));   // in the world, straight (the view does not turn before X0); gone as it starts
+    mach.push(K.alpha(X0 - 30, G.ENT, 0, 0.2));
+    real.push(grp(o(1829, X0 + 15, F + 15), G.HID));
+    tunnel(ENT, PLANETS[0], PLANETS.length - 1);
+  }
+  // 12-15 his "remove also the background deco ... it's spinning ... put everything on our own": an opaque sky of 150-unit tiles
+  // (GD culls by an object's centre, so no big ones; abutting, never overlapping) over every view the turning camera can show
+  if (RAINBOW) for (let x = -150; x < XEND + 1350; x += 150) for (let y = CY - 900; y < CY + 900; y += 150)
+    deco.push(K.obj(211, x + 75, y + 75, { ch: CHBG, z: "B5", zo: -20, sx: 5, sy: 5 }));
   // the runway in: a plank at play height from the spawn to the first planet's top, gone as the planet starts turning
-  for (let x = 15; x < X0 - 30; x += 60) deco.push(K.obj(211, x + 30, F - 1.5, { ch: 802, z: 2, sx: 2, sy: 0.1, groups: [G.RUN] }),
+  if (!ENTRY) for (let x = 15; x < X0 - 30; x += 60) deco.push(K.obj(211, x + 30, F - 1.5, { ch: 802, z: 2, sx: 2, sy: 0.1, groups: [G.RUN] }),
     K.obj(211, x + 30, F - 18, { ch: 801, z: 1, sx: 2, sy: 1.2, groups: [G.RUN] }));
-  mach.push(K.alpha(X0 - 90, G.RUN, 0, 0.25));   // gone before the view turns (it would swing with it)
+  if (!ENTRY) mach.push(K.alpha(X0 - 90, G.RUN, 0, 0.25));   // gone before the view turns (it would swing with it)
   // no black cover: his standing rule, a level starts plainly at play height (no ramp, teleport or blackout); --cover brings it back
   if (COVER) { mach.push({ id: 211, x: X0, y: CY, rot: 0, flipX: false, flipY: false, props: { "21": "1010", "24": "9", "25": "40", "57": String(G.COVER), "128": "220", "129": "140", "96": "1" } });
     mach.push({ id: 1007, x: 15 + 0.55 * V, y: -510, rot: 0, flipX: false, flipY: false, props: { "51": String(G.COVER), "35": "0", "10": "0.35" } }); }
@@ -295,6 +342,9 @@ function plan(w) {
     const r = runT(taps);
     if (!r.dead) return { taps, holds, r };
     const D = r.path.length - 1, dx = GD.worldXY(r.path[D])[0];
+    if (ENTRY && !ENT.dashed && dx < X0 + 60) { const t0 = Math.max(1, tickAt(r, EX - 4)), t1 = t0 + Math.ceil((X0 + 30 - (EX - 4)) / (V / TPS));
+      holds.push({ tick: t0, type: "press" }, { tick: t1, type: "release" }); ENT.dashed = true;
+      console.log(`  entry dash: press t ${(t0 / TPS).toFixed(3)} s, held to ${(t1 / TPS).toFixed(3)} s`); continue; }
     const gap = PLANETS.find((P, i) => P.dash && !P.dashed && dx > P.end - 60 && dx < PLANETS[i + 1].O + 60);
     if (gap) { const N = PLANETS[PLANETS.indexOf(gap) + 1], t0 = tickAt(r, gap.end - 4);
       const t1 = t0 + Math.ceil((N.O + 30 - (gap.end - 4)) / (V / TPS));
@@ -315,17 +365,23 @@ function plan(w) {
 }
 
 const { objs } = build();
-const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)), shade = (a, f) => a.map(v => Math.round(v * f)), W = [255, 255, 255];
+const SKY = [8, 10, 26], mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)), shade = (a, f) => a.map(v => Math.round(v * f)), W = [255, 255, 255];
 const RB = {};
 if (RAINBOW) {
   PLANETS.forEach((P, i) => { const c = HUES[i % HUES.length], b = P.ch;
     Object.assign(RB, { [b + 1]: { rgb: shade(c, 0.45) }, [b + 2]: { rgb: mix(c, W, 0.7), blend: true }, [b + 3]: { rgb: shade(c, 0.16) },
       [b + 4]: { rgb: shade(c, 0.24) }, [b + 5]: { rgb: shade(c, 0.75) }, [b + 6]: { rgb: c }, [b + 7]: { rgb: [255, 220, 60], blend: true },
-      [b + 8]: { rgb: [255, 250, 200] }, [b + 9]: { rgb: mix(c, W, 0.62) }, [b + 10]: { rgb: shade(mix(c, W, 0.4), 0.8) } }); });
-  PLANETS.forEach((P, i) => { if (!P.dash) return; const a = HUES[i % 7], z = HUES[(i + 1) % 7];
+      [b + 8]: { rgb: [255, 250, 200] }, [b + 9]: { rgb: mix(c, W, 0.62) }, [b + 10]: { rgb: shade(mix(c, W, 0.4), 0.8) } });
+    HUES.forEach((h, k) => { RB[b + 11 + k] = { rgb: k === i % 7 ? shade(h, 0.85) : mix(h, SKY, 0.74) }; });
+    RB[b + 18] = { rgb: mix(c, W, 0.55) }; RB[b + 19] = { rgb: mix(c, W, 0.3) }; });
+  RB[CHL] = { rgb: [246, 248, 255] }; RB[CHBG] = { rgb: SKY };
+  PLANETS.forEach((P, i) => { RB[CHC + i] = { rgb: mix(HUES[i % 7], SKY, 0.78) }; });   // soft: mostly the sky
+  const tun = PLANETS.map((P, i) => P.dash ? [i, HUES[i % 7], HUES[(i + 1) % 7]] : null).filter(Boolean);
+  if (ENTRY) tun.push([PLANETS.length - 1, mix(HUES[0], W, 0.85), HUES[0]]);   // the entrance: white clouds turning red
+  tun.forEach(([i, a, z]) => {
     for (let k = 0; k < TUNK; k++) { const c = mix(a, z, (k + 0.5) / TUNK), ch0 = TUNC + TUNK * 2 * i + 2 * k;
       RB[ch0] = { rgb: mix(c, W, 0.55) }; RB[ch0 + 1] = { rgb: shade(mix(c, W, 0.3), 0.75) }; } });
-  if (TUNC + TUNK * 2 * (PLANETS.length - 1) > 999) throw new Error("too many channels");
+  if (TUNC + TUNK * 2 * PLANETS.length > 990) throw new Error("too many channels");
 }
 const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAWN), {
   1000: { rgb: [8, 10, 26] }, 1001: { rgb: [8, 10, 26] }, 1009: { rgb: [8, 10, 26] }, 1002: { rgb: [8, 10, 26] }, 1013: { rgb: [8, 10, 26] }, 1014: { rgb: [8, 10, 26] },
@@ -357,7 +413,10 @@ console.log(ok ? `PLANET OK (${NL} laps round)` : "!! PLANET NOT OK");
 if (!CHECK) {
   const out = arg("--out", path.join(__dirname, "..", "levels", "lab", RAINBOW ? `gdlm_rainbow_planets${ORBIT ? "_orbit" : ""}_lab.gdlvl` : HOP ? "gdlm_planet_hop_lab.gdlvl" : "gdlm_planet_lab.gdlvl")); fs.mkdirSync(path.dirname(out), { recursive: true });
   const name = arg("--name", RAINBOW ? `GDLM rainbow planets${ORBIT ? " orbit" : ""} lab` : HOP ? "GDLM planet hop lab" : "GDLM planet lab");
-  writeGdlvl(out, GD.newRecord(name, "Planet lab: run round a little planet. Made by evgiz0r"), LV);
+  const rec = GD.newRecord(name, "Planet lab: run round a little planet. Made by evgiz0r");
+  // --rainbow: Rainbow Road's song, "the sun will shine" by mididucc (NG 1072970, CC BY-NC-SA; knowledge/free_songs.md)
+  const song = arg("--song", RAINBOW ? "1072970" : ""); if (song) { GD.setField(rec, "k45", "i", String(song)); console.log("  song", song); }
+  writeGdlvl(out, rec, LV);
   fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: P.taps.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }]).concat(P.holds).sort((p, q) => p.tick - q.tick),   // exact ticks (a bare number is GD.run's 1-tick tap; planned.js read the mix as taps only and lost the dashes)
  planned: P.taps.map(t => ({ t: +(t / TPS).toFixed(4), what: "tap" })) }));
   const shots = []; for (let t = 1; t * TPS < path0.length; t += 1) shots.push(t * TPS);

@@ -3,6 +3,14 @@
  "from": "tools/planetlab.js planned taps",
  "events": [
   {
+   "tick": 67,
+   "type": "press"
+  },
+  {
+   "tick": 540,
+   "type": "release"
+  },
+  {
    "tick": 753,
    "type": "press"
   },

@@ -412,3 +412,16 @@ tick; the reverse laps flip at 19.40 / 21.32 s and 44.34 / 46.46 s as in the sim
 later on the hidden gap spike, same tick as the sim. Tunnels show and fade, but swing round with the view while fading. The
 non-orbit lab still stops / restarts the camera turn in one tick round each dash; the orbit lab keeps it steady.
 knowledge/labs/gdlm_rainbow_planets_20261215.json.
+
+### Rainbow planets v2 (12-15 evening, his notes)
+- Inside each planet: 7 rings red (outside) .. violet (centre), soft (74% sky) but the planet's own ring, which is lit, outlined
+  by dotted rings and has a dot pattern, turning against the planet at 30 deg/s (group 420 + planet).
+- Our own sky: opaque 150-unit tiles (B5, channel 990) over every view the turning camera can show, so GD's spinning default
+  background never shows (his "remove the background deco ... put everything on our own").
+- Soft radial clouds (B4, channels 992 + planet) round each planet, behind the play, turned at 0.8 of the planet's turn: on
+  screen they drift the cube's way at a fifth of its speed (his "spinning, but pretty slowly ... not as fast as the player").
+- Richer clouds: mixed lump sizes, a darker belly, lit caps (channel 991), sparkles; tunnels use 3 colour steps (TUNK 3).
+- The start is a dash too: a dash orb right after the spawn and a white-to-red cloud tunnel onto the red planet (no runway),
+  so the level has 7 dashes (his "gliding on the clouds ... a fitting entrance").
+- The labs carry the song (k45 1072970). Song sketch for his layout: sketch board doc "rainbowroad_song" (bars, sections,
+  planets, 7 dash holds of ~2.8 s each ending on a section change: 13, 39, 55, 69, 82, 103, 122 s).
