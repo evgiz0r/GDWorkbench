@@ -118,6 +118,38 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
     real cube / UFO / ship, upside down with gravity), `faceDetail(objs)` (big concrete masses: panel seams, inset barred
     windows with a lit sill, bolts).
   - Rule learnt: background pieces never use the play blocks' colours (stone pillars behind the maze read as walls).
+- **From prison v4 round 5 (2026-12-15, his ship re-sketch: islands, red gates, blue circles = "sleeping guards that join the
+  gang and i need to avoid")**:
+  - `lib/sketchink.js` `clipX(pts, x0, x1)` (a stroke cut to an x range, ends interpolated: splice a re-sketch into an older
+    sketch), `trimGates(gates, blockers, need)` (pull each drawn gate's ends back until each end has `need` units of room to the
+    nearest wall / saw / guard / other gate: his gaps become flyable ways, never sealed), `ways(reg, from, to, {cuts, k, apart,
+    block})` (up to k air routes, each one forced into another gap at every cut: the drawn gaps as the random roll's ways).
+  - `tools/prisonkit.js` `liveGate(pts)` (his red gate stroke as a thick barred live gate: plate, rails, crossbars, live core,
+    hidden small saws along it), `sleeper(x, y, g, {nx, ny})` (a guard asleep on any surface, "z Z" over him, a hidden hitbox:
+    kills), `wake(x, g)` (at player x: the z's go, a "!" pops, he fades; the level then gives him a `follow` chaser that
+    starts right behind us and falls back off the screen in 1.6 s: he joins the gang, few triggers).
+  - Where to put sleepers by rule (tools/prisonv4.js): a blue circle snaps to the nearest wall within 3 blocks (24 off it), one
+    in the open gets a 2-block ledge; every UFO door gets one on its sill (the aim keeps a row over him); cube parts get them only
+    where every planned way already jumps over that floor with 4+ units to spare (`cubeSleepers`), so the presses stay.
+  - `stoneDress` round 5: panels 1x1 / 2x1 / 1x2 / 2x2 by a hash, three concrete shades, zigzag cracks on ~1 in 6, a dark outline
+    round each mass (his "more variety, cracks, different sizes, more outlines").
+- **From prison v4 round 4 (2026-12-15, his notes: chasers that follow our path, gates that look different, props, the ending)**,
+  all in `tools/prisonkit.js`:
+  - `follow(GG, D, t0, t1, o)`: any figure chases on OUR route a gap D(t) s behind (number or function; knots make guards close
+    in slowly then fall back). The route per part comes from `o.segs` ([{a, b, path, wrap}]): in a random part each roll's own
+    path wrapped in its roll group, so the chaser takes the way the player took. Modes switch, cubes spin, ships tilt with the
+    route; `o.y` / `o.x` give an own line (the roommate's run in his cell), `o.fade` fades it in at a doorway. Off the screen
+    when D > ~0.94 s at zoom 0.7, so a chaser "comes in" by D going down, never by popping in.
+  - `gateSlab(x, y0, y1, g, {style: cell | blast | vault, digit})` (one door look per part; a code vault door shows its digit
+    big), `codeSign`, `controlRoom`, `panCam`, `window`, `switchBox`, `smoke`, `graffiti`, `beacon` + `flash` (sirens), `car`
+    (police or not, wheels in their own groups to spin), `sectionColours` (the deco palette per part, faded), `liveFaces` (killing
+    flying walls: a hidden small saw + red strip on every wall face next to air).
+  - prisonv4 `pathProps(path, solids, ...)`: a wall prop every ~260 units of the route where no solid is within 1 block, cycling
+    window / switch / panning camera / graffiti word / smoke vent / tally; `skip` ranges keep them off set pieces. `massFill()`:
+    concrete in every non-air pocket of a flying region (no thin walls with empty brick round them: his "holes").
+  - The ending pattern (`endScene`): the structure never ends in view: the building's front with a door, the street floor and a
+    skyline run far past the end; at the end the player is hidden, a static camera holds the view, the getaway drives off, the
+    chasers burst out and police come in; 3600 ends the level.
 - **From prison v4 round 3 (2026-12-14)**: code gates (`tools/prisonv4.js` codeSolids / codeLook / planCode): a gate = a wall
   column with a low and an upper door, each a hidden hitbox group + a doorSlab with its digit; a 1912 per gate picks the open one;
   the open door's slide + hitbox toggle sit in a choice group the roll toggles on, so the same machinery gives the fixed copy (his

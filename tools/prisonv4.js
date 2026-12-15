@@ -16,7 +16,8 @@
 //      a red line between two boxes = a locked cell door (2 / 3 / 4 / 3 / 2 doors as drawn). Each attempt rolls which door
 //      of each column opens (a 1912 chain); the prisoner flies ahead and his doors slide up as he comes (no pops). Columns
 //      are his, the gaps between them widened to GAP blocks so a UFO can change doors (his are 2-4 blocks).
-//   4. his exit corridor, his ship portal and ship corridor (3 lanes behind a random gate, gravity, saws on a rail), guards.
+//   4. his exit corridor, his ship portal and his re-sketched ship cave (2026-12-15: islands, live gates, sleeping guards who
+//      wake and join the chase; then gravity and saws on a rail), guards. Sleepers also at every maze door and in cube parts.
 //   5. his cube room and code gates (CODE below): the roommate falls into a cell and shouts a code; 4 gates, each door random.
 // --fixed N = the copy for the viewer with variant N only (0 = his own drawn path); without it the random level.
 // --check = the sim checks only (exit 1 if one fails).
@@ -33,10 +34,12 @@ const SK = require("../knowledge/sketches/prison_escape_v190_opening.json");
 const quiet = f => { const l = console.log, w = console.warn; console.log = () => {}; console.warn = () => {}; try { return f(); } finally { console.log = l; console.warn = w; } };
 const TPS = 240, U = 311.58, LEAD = 1.0, ZOOM = 0.7, B = 30;
 let HDR = {};
-const DX = 660, GAP = 8, NV = +arg("nv", 10), ROLL_X = 300;
+const DX = 1440, GAP = 8, NV = +arg("nv", 10), ROLL_X = 300;
 const GR = { guide: 2090, sign: 2091, cube: 2080, cubeC: 2081, ufo: 2082, ship: 2083, shipC: 2084, cover: 2095, gate: 2096,
   room: 2100, pick: 2130, link: 2160, door: 2200, ovl: 2300, inmate: 2400, lane: 2500, lovl: 2510, lroom: 2520, lpick: 2530, llink: 2540, saw: 2550,
-  cdoor: 2600, cslab: 2650, cch: 2700, cpick: 2750, trap: 2790, trapHit: 2791, shout: 2792, hud: 2793 };
+  cdoor: 2600, cslab: 2650, cch: 2700, cpick: 2750, trap: 2790, trapHit: 2791, shout: 2792, hud: 2793,
+  escDoor: 3200, cellDoor: 3201, sirR: 3202, sirB: 3203, alarm: 3204, crDoor: 3205, car: 3206, camAim: 3207, pol: 3208, polW: 3212, carW: 3218,
+  smoke: 3220, cam: 3250, follow: 3300, sleep: 3800 };      // follow: 10 groups per follower (guide, cube, cubeC, ufo, ship, shipC)
 const cl = s => { const c = { ...s }; for (const k in c) if (c[k] && typeof c[k] === "object") c[k] = Array.isArray(c[k]) ? c[k].slice() : { ...c[k] }; return c; };
 const tickOfX = (p, x) => { const i = p.findIndex(s => s.x >= x); if (i >= 0) return i; const e = p.length - 1; return Math.round(e + (x - p[e].x) / U * TPS); };
 const tap = (t, d = 3) => [{ tick: t, type: "press" }, { tick: t + d, type: "release" }];
@@ -56,7 +59,7 @@ const FLOOR_BARS = [snap(F.gx(205)) + DX, snap(F.gx(284)) + DX];   // the lower 
 const ROOF_BARS = [snap(F.gx(318)) + DX, snap(F.gx(414)) + DX];    // the upper cell's barred floor (his red line on the roof)
 const ORB = orbs.map(s => ({ x: Math.round(s.x / 15) * 15 + DX, y: FL + 60 }));
 const CORR_END = snap(F.gx(470)) + DX;                           // his corridor's end (roof to sketch x ~470)
-const UFO_X = CORR_END - 45, GATE_X = 300;                       // the gate slides at x 300 (the roommate, 1 s ahead, is at it)
+const UFO_X = CORR_END - 45, GATE_X = GATE[0] - 330;             // the gate slides when the roommate, 1 s ahead, is at it
 
 // ---- the maze: his columns at his widths and door heights, the gaps between them GAP blocks
 const MZ = { x0: CORR_END + 60 };
@@ -66,55 +69,92 @@ const MZ = { x0: CORR_END + 60 };
     const boxes = c.boxes.map(b => ({ r0: Math.round(b.y0 / B), r1: Math.round(b.y1 / B) - 1 }));
     const doors = c.doors.map(d => ({ r0: Math.round(d.y0 / B), r1: Math.round(d.y1 / B) - 1, x: x0 + snap(d.x - c.x0) }))
       .map(d => Object.assign(d, { x: Math.max(x0 + 15, Math.min(x0 + w - 15, d.x - (d.x % 30) + 15)), mid: 15 * (d.r0 + d.r1 + 1) }));
+    // round 5 (Evgeni 2026-12-15: "in the ufo section, add some guards in some places in the way, in all the possible gates"):
+    // a sleeping guard on the sill of every door, on its exit side; the UFO's aim keeps a row over him
+    doors.forEach(d => { d.sleep = { x: Math.min(x0 + w - 24, d.x + 40), y: 30 * d.r0 + 12 }; d.mid += 15; });
     return { x0, x1: x0 + w, boxes, doors };
   });
   MZ.x1 = x - GAP * B + 90;
   MZ.floor = 30 * Math.min(...MZ.cols.map(c => c.boxes[c.boxes.length - 1].r0)) - 30; MZ.roof = 30 * (Math.max(...MZ.cols.map(c => c.boxes[0].r1)) + 3);
 }
+const MSLEEP = [].concat(...MZ.cols.map(c => c.doors.map(d => d.sleep)));
+// cube parts' sleeping guards (his "even on cube"): put where every planned way jumps over the floor (or roof) there, found in
+// plan() from the first variant's runs (cubeSleepers), so the presses stay as planned
+let CSLEEP = [], SHOUT_AT = [0, 0];
 // his exit corridor (sketch x 1003-1118: roof y 675, floor y 439) and his ship portal, moved with the maze's right end
 const EXIT = { x0: MZ.x1 + 60, floor: snap(F.gy(75)), roof: snap(F.gy(150)) - 15 };
 EXIT.ship = EXIT.x0 + 150; EXIT.shipY = (EXIT.floor + EXIT.roof) / 2;
 
-// ---- his ship corridor (sketch x 1114-2935, knowledge/sketches/prison_escape_v190_rest.json), at his scale from his ship portal:
-// his white strokes are the walls (lib/sketchink.js regions(): the air is what his blue path reaches, 2 blocks of concrete
-// round it), the islands split it into three lanes and his red column across them (x 1822) is a gate: each attempt one lane's
-// gate opens (a second roll), the prisoner flies that lane. Gravity up (x 2207) and down (2907) as stacks across the corridor;
-// his red line with two circles (2440-2747) = a barbed live wire with two workshop saws on it. The cube room comes next round.
-const SK2 = require("../knowledge/sketches/prison_escape_v190_rest.json");
-const SH = { X: sx => EXIT.ship + (sx - 1085.9) * 3, Y: sy => F.gy(sy) };
-{ const its = SK2.items.filter(i => i.pts && i.pts[0][0] > 1100 && i.pts[0][0] < 2945);
-  const tiny = i => { const xs = i.pts.map(p => p[0]), ys = i.pts.map(p => p[1]); return INK.isLoop(i.pts) && Math.max(...xs) - Math.min(...xs) < 30 && Math.max(...ys) - Math.min(...ys) < 30; };
+// ---- his ship part: his RE-SKETCH (2026-12-15, sketch board doc "prison ship section resketch", knowledge/sketches/
+// prison_ship_resketch.json) from his ship portal to his gravity portal, then the v190 part after it (sketch x 2207-2945,
+// knowledge/sketches/prison_escape_v190_rest.json: the saw rail, gravity down). His words: "i reskerkcetd the ship section ...
+// until the gravity portal. all the blue stuff are sleeping guards that join the gang and i need to avoid. trying to make sure
+// they influence every path and its not too easy or hard". Read at his scale (k 3) in the re-sketch's coordinates:
+//   white strokes = the cave's walls and its islands (lib/sketchink.js regions(): the air is what the seeds reach, 2 blocks of
+//   concrete round it); his small white loops = workshop saws; his red uprights = live gate columns (trimGates: each end pulled
+//   back until a ship has ~4 blocks past it), every gap between them, the islands and the cave walls is a way; his blue circles
+//   = sleeping guards (kit sleeper: they kill, and wake and join the chase as we pass). The ways through (sketchink ways(): up
+//   to 4 different ones past the three gate columns) are the prisoner's routes, one per variant; all of them stay open.
+const SK2 = require("../knowledge/sketches/prison_escape_v190_rest.json"), SK3 = require("../knowledge/sketches/prison_ship_resketch.json");
+const SH = { X: sx => EXIT.ship + (sx - 165) * 3, Y: sy => F.gy(sy - 39) };     // re-sketch coords; his entry (sketch x 193) 84 units after the portal
+{ const CUT = 2063, T0 = 2207, TX = sx => sx - T0 + 2093, TY = sy => sy + 39;  // the v190 tail moved onto the re-sketch's end, its heights as in GD before
+  const xs = i => i.pts.map(p => p[0]), ys = i => i.pts.map(p => p[1]), w = i => Math.max(...xs(i)) - Math.min(...xs(i)), h = i => Math.max(...ys(i)) - Math.min(...ys(i));
+  const ctr = i => [(Math.min(...xs(i)) + Math.max(...xs(i))) / 2, (Math.min(...ys(i)) + Math.max(...ys(i))) / 2];
   const G2 = pts => pts.map(([a, b]) => [SH.X(a), SH.Y(b)]);
-  SH.circles = its.filter(i => i.col === "#ffffff" && tiny(i)).map(i => { const xs = i.pts.map(p => p[0]), ys = i.pts.map(p => p[1]);
-    return { x: SH.X((Math.min(...xs) + Math.max(...xs)) / 2), y: SH.Y((Math.min(...ys) + Math.max(...ys)) / 2), r: 1.5 * (Math.max(...xs) - Math.min(...xs)) }; });
-  SH.walls = its.filter(i => i.k === "stroke" && i.col === "#ffffff" && !tiny(i)).map(i => G2(i.pts));
-  SH.reds = its.filter(i => i.k === "stroke" && i.col === "#ff6b6b").map(i => G2(i.pts));
-  SH.trail = G2(SK2.items.find(i => i.k === "trail").pts.filter(p => p[0] < 2935));
-  SH.c0 = Math.floor(SH.X(1114) / B); SH.c1 = Math.floor(SH.X(2945) / B);
-  const eF = Math.round(EXIT.floor / B), eR = Math.round((EXIT.roof - 15) / B) - 1, oF = Math.ceil(SH.Y(296) / B) + 1, oR = Math.floor(SH.Y(388) / B) - 1;
+  const nw = SK3.items.filter(i => i.k === "stroke"), tail = SK2.items.filter(i => i.k === "stroke" && i.pts.some(p => p[0] >= T0) && i.pts[0][0] < 2945);
+  const tinyNew = i => i.col === "#ffffff" && INK.isLoop(i.pts) && w(i) < 50 && h(i) < 50, tinyOld = i => INK.isLoop(i.pts) && w(i) < 30 && h(i) < 30;
+  // the re-sketch's walls (cut at his gravity portal) + the tail's walls, and a joint stroke where each pair of ends meets
+  const wNew = nw.filter(i => i.col === "#ffffff" && !tinyNew(i)).map(i => INK.clipX(i.pts, -1e9, CUT)).filter(Boolean);
+  const wOld = tail.filter(i => i.col === "#ffffff" && !tinyOld(i)).map(i => INK.clipX(i.pts, T0, 1e9)).filter(Boolean).map(p => p.map(([a, b]) => [TX(a), TY(b)]));
+  const ends = wNew.filter(p => Math.abs(p[p.length - 1][0] - CUT) < 1).map(p => p[p.length - 1]), starts = wOld.filter(p => Math.abs(p[0][0] - TX(T0)) < 1).map(p => p[0]);
+  const joints = ends.map(e => [e, starts.slice().sort((a, b) => Math.abs(a[1] - e[1]) - Math.abs(b[1] - e[1]))[0]]).filter(j => j[1]);
+  SH.walls = wNew.concat(wOld, joints).map(G2);
+  // his saws: the re-sketch's (still, spinning) and the tail's two on the rail
+  SH.saws = nw.filter(tinyNew).map(i => { const [cx, cy] = ctr(i); return { x: SH.X(cx), y: SH.Y(cy), r: Math.min(36, 1.2 * Math.min(w(i), h(i))) }; });
+  SH.circles = tail.filter(i => i.col === "#ffffff" && tinyOld(i)).map(i => { const [cx, cy] = ctr(i); return { x: SH.X(TX(cx)), y: SH.Y(TY(cy)), r: 1.5 * w(i) }; });
+  SH.reds = tail.filter(i => i.col === "#ff6b6b").map(i => G2(i.pts.map(([a, b]) => [TX(a), TY(b)])));
+  // his sleeping guards: each blue circle's middle, moved onto the nearest wall within 3 blocks (they lie on the floor or
+  // against a wall; one drawn in the open gets a short ledge to lie on)
+  const wallPts = []; SH.walls.forEach(p => { for (let i = 1; i < p.length; i++) { const [ax, ay] = p[i - 1], [bx, by] = p[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 10)); for (let k = 0; k <= n; k++) wallPts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]); } });
+  SH.guards = nw.filter(i => i.col === "#2f6fff").map(i => { const [cx, cy] = ctr(i), x = SH.X(cx), y = SH.Y(cy);
+    let best = null, bd = 90; for (const [px, py] of wallPts) { const d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = [px, py]; } }
+    if (!best) { const xc = Math.round(x / B) * B, yb = Math.round((y - 42) / B) * B + 15; return { x: xc, y: yb + 27, nx: 0, ny: 1, ledge: [xc - 15, xc + 15].map(xb => [xb, yb]) }; }   // one in the open: a short ledge under him
+    const nx = (x - best[0]) / (bd || 1), ny = (y - best[1]) / (bd || 1); return { x: best[0] + nx * 24, y: best[1] + ny * 24, nx, ny }; }).sort((a, b) => a.x - b.x);
+  // his red gate columns, trimmed so every gap is a way a ship can take
+  const blockers = wallPts.map(([x, y]) => ({ x, y, r: 0 })).concat(SH.saws.map(s => ({ x: s.x, y: s.y, r: s.r })), SH.guards.map(g => ({ x: g.x, y: g.y, r: 22 })));
+  SH.gates = INK.trimGates(nw.filter(i => i.col === "#c0302f").map(i => G2(i.pts)), blockers, 120);
+  { const xs2 = SH.gates.map(g => [Math.min(...g.map(p => p[0])), Math.max(...g.map(p => p[0]))]).sort((a, b) => a[0] - b[0]), cl = [];
+    for (const [a, b] of xs2) { const c = cl[cl.length - 1]; if (c && a < c[1] + 120) c[1] = Math.max(c[1], b); else cl.push([a, b]); }
+    SH.cuts = cl; }
+  SH.c0 = Math.floor(SH.X(193) / B); SH.c1 = Math.floor(SH.X(TX(2945)) / B);
+  const eF = Math.round(EXIT.floor / B), eR = Math.round((EXIT.roof - 15) / B) - 1, oF = Math.ceil(SH.Y(TY(296)) / B) + 1, oR = Math.floor(SH.Y(TY(388)) / B) - 1;
   SH.endRows = [oF, oR];
-  SH.reg = INK.regions(SH.walls, SH.trail, { box: { x0: SH.c0 * B, x1: SH.c1 * B + 1, y0: 60, y1: 2400 }, thick: 2, open: [[SH.c0, eF, eR], [SH.c1, oF, oR]] });
+  const trail = SK2.items.find(i => i.k === "trail").pts.filter(p => p[0] >= T0 && p[0] < 2935).map(([a, b]) => [SH.X(TX(a)), SH.Y(TY(b))]);
+  SH.trail = trail;
+  const seeds = [[SH.X(232), SH.Y(168)]].concat(trail);
+  SH.reg = INK.regions(SH.walls, seeds, { box: { x0: SH.c0 * B, x1: SH.c1 * B + 1, y0: 60, y1: 2400 }, thick: 2, open: [[SH.c0, eF, eR], [SH.c1, oF, oR]] });
   const col = sx => Math.floor(SH.X(sx) / B);
-  SH.gateC = col(1822); SH.lanes = SH.reg.runs(SH.gateC);                     // bottom lane first
-  const ty = INK.pathY(SH.trail, SH.gateC * B + 15); SH.his = SH.lanes.findIndex(([a, b]) => ty >= a * B && ty <= (b + 1) * B);
-  const run = (c, y) => SH.reg.runs(c).find(([a, b]) => y >= a * B - 15 && y <= (b + 1) * B + 15);
-  SH.gravUp = { c: col(2207), run: run(col(2207), INK.pathY(SH.trail, SH.X(2207))) };
-  SH.gravDown = { c: col(2907), run: run(col(2907), INK.pathY(SH.trail, SH.X(2907))) };
+  const run = (c, y) => SH.reg.runs(c).find(([a, b]) => y >= a * B - 15 && y <= (b + 1) * B + 15) || SH.reg.runs(c)[0];
+  SH.gravUp = { c: col(CUT), run: run(col(CUT), SH.Y(256)) };
+  SH.gravDown = { c: col(TX(2907)), run: run(col(TX(2907)), INK.pathY(trail, SH.X(TX(2907)))) };
   SH.endFloor = oF * B; SH.endRoof = (oR + 1) * B;
-  // each lane's aim line: his drawn trail for his lane, the middle way through the air (sketchink airPath) for the others
-  const inC = [SH.c0, Math.round((eF + eR) / 2)], outC = [SH.c1, Math.round((oF + oR) / 2)];
-  // his live wire and saws (2 cells of margin) are no way through: his trail is drawn across the wire's first stretch
-  // his red line with two circles on it (sketch x 2440-2747): a saw TRACK, the saws running on it (his trail crosses the line
-  // between them); the three strokes joined into one rail, each saw at its drawn spot along it
-  SH.rail = [].concat(...SH.reds.filter(p => p[0][0] > SH.X(1900)).sort((a, b) => a[0][0] - b[0][0]));
+  // his saw rail (the tail's red line with its two saws), each saw at its drawn spot along it
+  SH.rail = [].concat(...SH.reds.slice().sort((a, b) => a[0][0] - b[0][0]));
   { let acc = 0; const d = [0]; for (let i = 1; i < SH.rail.length; i++) d.push(acc += Math.hypot(SH.rail[i][0] - SH.rail[i - 1][0], SH.rail[i][1] - SH.rail[i - 1][1]));
     for (const c of SH.circles) { let bi = 0, bd = 1e9; SH.rail.forEach((p, i) => { const e = Math.hypot(p[0] - c.x, p[1] - c.y); if (e < bd) { bd = e; bi = i; } }); c.at = d[bi]; } }
+  // cells no way may use: round his saws, the gate wires, the sleeping guards
   const block = new Set(), mark = (x, y, m) => { for (let dc = -m; dc <= m; dc++) for (let dr = -m; dr <= m; dr++) block.add((Math.floor(x / B) + dc) + "," + (Math.floor(y / B) + dr)); };
   for (const c of SH.circles) mark(c.x, c.y, 2 + Math.ceil((c.r + 50) / B));
+  for (const s of SH.saws) mark(s.x, s.y, 1 + Math.ceil(s.r / B));
+  for (const g of SH.guards) mark(g.x, g.y, 2);
+  for (const g of SH.gates) for (let i = 1; i < g.length; i++) { const [ax, ay] = g[i - 1], [bx, by] = g[i], n = Math.ceil(Math.hypot(bx - ax, by - ay) / 15); for (let k = 0; k <= n; k++) mark(ax + (bx - ax) * k / n, ay + (by - ay) * k / n, 2); }
   SH.block = block;
-  SH.aims = SH.lanes.map(([a, b], l) => { if (l === SH.his) return INK.trailPath(SH.reg, SH.trail, { block, from: inC, to: outC });
-    const g = [SH.gateC, Math.round((a + b) / 2)], p1 = INK.airPath(SH.reg, inC, g, { block }), p2 = INK.airPath(SH.reg, g, outC, { block });
-    return p1 && p2 ? p1.concat(p2.slice(1)) : null; });
+  const inC = [SH.c0, Math.round((eF + eR) / 2)], outC = [SH.c1, Math.round((oF + oR) / 2)];
+  // the tail's way: his drawn trail; the cave's ways: up to 4, each past the gate columns somewhere else
+  const gU = [SH.gravUp.c - 3, Math.round((SH.gravUp.run[0] + SH.gravUp.run[1]) / 2)];
+  const tailWay = INK.trailPath(SH.reg, trail, { block, from: gU, to: outC });
+  SH.aims = INK.ways(SH.reg, inC, gU, { block, cuts: SH.cuts, k: 4, apart: 2 }).map(p => tailWay ? p.concat(tailWay.slice(1)) : null).filter(Boolean);
+  SH.his = 0;
 }
 // ---- his cube room and the code gates (sketch x 2900-5160, read y-up): the ship comes out of his corridor through a cube portal
 // onto the roof of a cell; the roommate (still 1 s ahead) drops through its trapdoor, lands inside and shouts a 4-digit code;
@@ -135,16 +175,52 @@ const CODE = (() => {
   C.orb1 = snap(C.gx[0] - 270) + 15; C.ceil1 = [C.orb1 - 75, C.gx[0] + 195]; C.grav1 = C.gx[0] + 150;
   C.orb2 = C.gx[1] - 70; C.pad3 = C.gx[2] - 68;
   C.shelf = [C.gx[3] - 135, C.gx[3] + 75]; C.gap4 = [C.shelf[0] - 120, C.shelf[0]]; C.plat = [C.gap4[0] - 240, C.gap4[0]];
-  C.ESC = snap(CX(5110)); C.END = C.ESC + 420;
-  C.door = (g, k) => k ? [YL + 90, YL + 240] : [YL, YL + 60];  // low door 2 rows, a row of wall, the upper door 5 rows
+  C.ESC = snap(CX(5110));
+  // the ending (his: "me and him enter a car and drive away, while all the cops run out of the building"; "dont end the
+  // structure"): our car waits in the street ESC + 450; at it we are gone (hidden), the view holds still (a static camera) while
+  // the car drives off and the guards burst out of the door; the level's end trigger 3.6 s after; the street runs on far past it
+  C.xCar = snap(C.ESC + 450) + 15; C.END = snap(C.xCar - 30 + 3.6 * U); C.street = C.END + 1800;
+  C.door = (g, k) => k ? [YL + 120, YL + 210] : [YL, YL + 90];  // every door the same: low 3 rows, a row of wall, upper 3 rows (his: "all the gates in the end to be same size")
   return C;
 })();
 const END = CODE.END;
-if (process.argv.includes("--shipmap")) {   // debug: his ship corridor as read (# solid, . air, L lane gate column)
-  const g = SH.reg; let rows = [];
-  for (let r = g.r1; r >= g.r0; r--) { let l = String(r).padStart(4) + " "; for (let c = g.c0; c <= g.c1; c++) l += c === SH.gateC ? (g.air.has(c + "," + r) ? "L" : "|") : SH.block && SH.block.has(c + "," + r) && g.air.has(c + "," + r) ? "x" : g.air.has(c + "," + r) ? "." : g.solid.has(c + "," + r) ? "#" : " "; rows.push(l); }
+// ---- the flying parts' walls kill (his: "walls in the flying to be able kill the player"): every face of the ship corridor's
+// concrete next to its air, the exit corridor from the ship portal on and the end corridor up to the cube portal get a live
+// lining (kit liveFaces: hidden small saws + a red live strip with sparks). And the pockets between those walls are filled with
+// concrete (his "holes up and bottom": thin walls with empty brick behind them read as holes)
+const LINE = (() => {
+  const air = SH.reg.air, cells = [...SH.reg.solid.keys()].map(k => k.split(",").map(Number));
+  const lane = new Set();
+  const isAir = (c, r) => air.has(c + "," + r) && !(SH.block && SH.block.has(c + "," + r) && false);
+  const faces = [];
+  for (const [c, r] of cells) for (const [dc, dr] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (isAir(c + dc, r + dr) && !lane.has((c + dc) + "," + (r + dr)))
+    faces.push({ x: c * B + 15 + dc * 15, y: r * B + 15 + dr * 15, nx: dc, ny: dr });
+  for (let x = Math.ceil((EXIT.ship + 75) / B) * B + 15; x < SH.c0 * B; x += 30) faces.push({ x, y: EXIT.floor, nx: 0, ny: 1 }, { x, y: EXIT.roof, nx: 0, ny: -1 });
+  for (let x = (SH.c1 + 1) * B + 15; x < CODE.CP - 90; x += 30) faces.push({ x, y: CODE.Y0, nx: 0, ny: 1 }, { x, y: CODE.TOP, nx: 0, ny: -1 });
+  const all = PK.liveFaces(faces, {});
+  return { hit: all.filter(q => q.id === 1705), look: all.filter(q => q.id !== 1705), n: faces.length };
+})();
+function massFill() {
+  const out = [], rect = (x0, x1, y0, y1) => { if (x1 - x0 < 1 || y1 - y0 < 1) return;
+    for (let x = x0; x < x1; x += 600) { const w = Math.min(600, x1 - x); out.push(o(211, x + w / 2, (y0 + y1) / 2, { 21: CH.plat, 24: -1, 25: -30, 128: w / 30, 129: (y1 - y0) / 30 })); } };
+  const g = SH.reg, R0 = g.r0 != null ? g.r0 : 2, R1 = g.r1 != null ? g.r1 : 80;
+  for (let c = SH.c0; c <= SH.c1; c++) { let r = R0;
+    while (r <= R1) { if (g.air.has(c + "," + r) || g.solid.has(c + "," + r)) { r++; continue; } let e = r; while (e + 1 <= R1 && !g.air.has(c + "," + (e + 1)) && !g.solid.has(c + "," + (e + 1))) e++;
+      rect(c * B, c * B + B, r * B, (e + 1) * B); r = e + 1; } }
+  rect(EXIT.x0 + 30, SH.c0 * B, MZ.floor, EXIT.floor - 30); rect(EXIT.x0 + 30, SH.c0 * B, EXIT.roof + 30, (R1 + 1) * B);
+  rect((SH.c1 + 1) * B, CODE.RX0 - 30, CODE.Y0 - 420, CODE.Y0 - 30); rect((SH.c1 + 1) * B, CODE.ESC + 30, CODE.TOP + 30, CODE.TOP + 450);
+  rect(CODE.RX0 - 30, CODE.ESC + 30, CODE.YL - 420, CODE.YL - 30);
+  return out;
+}
+if (process.argv.includes("--maze")) { console.log(JSON.stringify(MZ.cols.map(c => ({ x0: c.x0, x1: c.x1, doors: c.doors })))); process.exit(0); }
+if (process.argv.includes("--dims")) { console.log(JSON.stringify({ CODE, c0: SH.c0 * B, c1: SH.c1 * B, EXIT, MZ: [MZ.x0, MZ.x1, MZ.floor, MZ.roof], CORR_END, FL, CE, CELL, lanes: SH.lanes, reg: [SH.reg.r0, SH.reg.r1], endRows: SH.endRows })); process.exit(0); }
+if (process.argv.includes("--shipmap")) {   // debug: his ship part as read (# solid, . air, x blocked air: gates / saws / guards, 0-3 the ways)
+  const g = SH.reg, way = new Map(); SH.aims.forEach((p, k) => p.forEach(([x, y]) => way.set(Math.floor(x / B) + "," + Math.floor(y / B), k)));
+  let rows = [];
+  for (let r = g.r1; r >= g.r0; r--) { let l = String(r).padStart(4) + " "; for (let c = g.c0; c <= g.c1; c++) { const k = c + "," + r;
+    l += way.has(k) ? String(way.get(k)) : SH.block.has(k) && g.air.has(k) ? "x" : g.air.has(k) ? "." : g.solid.has(k) ? "#" : " "; } rows.push(l); }
   fs.writeFileSync("/tmp/shipmap.txt", rows.join("\n"));
-  console.log(SH.reds.map(r => r.map(p => p.map(Math.round)).filter((_, i, a) => i % Math.ceil(a.length / 6) === 0 || i === a.length - 1))); console.log("trail", [6000,6348,7000,7500,7800,8200,8485,8700,8828,9000,9200,9400].map(x => [x, Math.round(INK.pathY(SH.trail, x))])); console.log({ X1822: SH.X(1822), c0: SH.c0, c1: SH.c1, lanes: SH.lanes, his: SH.his, up: SH.gravUp, down: SH.gravDown, end: SH.endRows, exit: [EXIT.floor, EXIT.roof], circles: SH.circles, nred: SH.reds.length, air: g.air.size });
+  console.log({ c0: SH.c0, c1: SH.c1, cuts: SH.cuts.map(c => c.map(Math.round)), ways: SH.aims.length, guards: SH.guards.length, saws: SH.saws, up: SH.gravUp, down: SH.gravDown, end: SH.endRows });
   process.exit(0);
 }
 
@@ -201,12 +277,15 @@ function solids(seq, lane, combo) {
     c.doors.forEach((d, k) => { if (seq && seq[j] === k) return;
       for (let r = d.r0; r <= d.r1; r++) out.push(Object.assign(inG(o(1, d.x, 30 * r + 15, { 21: CH.hid }), GR.door + 10 * j + k), { door: [j, k] })); });
   });
+  MSLEEP.forEach((m, n) => out.push(...PK.sleeper(m.x, m.y, GR.sleep + 60 + 3 * n, {})));
+  CSLEEP.forEach((m, n) => out.push(...PK.sleeper(m.x, m.y, GR.sleep + 150 + 3 * n, { ny: m.ny })));
   // the exit: the hall's right wall round his corridor, the corridor, his ship portal (free: his corridor is 2000 units tall)
   for (let y = MZ.floor + 15; y < MZ.roof; y += 30) if (y < EXIT.floor || y > EXIT.roof) out.push(blk(EXIT.x0 + 15, y));
   for (let x = EXIT.x0 + 15; x < SH.c0 * B; x += 30) out.push(blk(x, EXIT.floor - 15), blk(x, EXIT.roof + 15));
   out.push(o(13, EXIT.ship, EXIT.shipY, { 111: 1 }));
   out.push(...shipSolids(lane));
   out.push(...codeSolids(combo));
+  out.push(...LINE.hit);
   return out;
 }
 
@@ -219,31 +298,30 @@ function codeSolids(combo) {
   // the cell: its roof (we run on it; the trapdoor is solid for us, drawn as a hatch that opens only for him), walls, floor
   for (let x = C.RX0 + 15; x < C.DROP; x += 30) { if (x > C.gap2[0] && x < C.gap2[1]) continue;
     out.push(x > C.trap[0] && x < C.trap[1] ? inG(o(1, x, Y0 - 15, { 21: CH.hid }), GR.trapHit) : blk(x, Y0 - 15)); }
-  for (let y = YL + 15; y < Y0 - 30; y += 30) out.push(blk(C.RX0 + 15, y), blk(C.RX1 - 15, y));
+  for (let y = YL + 15; y < Y0 - 30; y += 30) { out.push(blk(C.RX0 + 15, y)); if (y > YL + 90) out.push(blk(C.RX1 - 15, y)); }   // the right wall's foot: his door out (deco)
   for (let y = YL - 15; y < Y0 - 30; y += 30) out.push(blk(C.RX0 - 15, y));
   row(C.RX0, C.gap2[0] - 30, YL - 15); row(C.gap2[1] + 30, C.ESC + 30, YL - 15);
   for (const q of PK.barsRow(C.gap2[0] - 30, C.gap2[1] + 30, YL, 1, {})) if (q.id === 1 || q.id === 39) out.push(q);
   // gate 1: his blue orb, a low ceiling over it to the gate (up = flip, run it upside down), gravity back down after the gate
   out.push(o(84, C.orb1, YL + 15));
-  for (let x = C.ceil1[0] + 15; x < C.ceil1[1]; x += 30) for (let y = YL + 255; y < TOP; y += 30) out.push(blk(x, y));
-  for (const y of [YL + 45, YL + 125, YL + 205]) out.push(o(10, C.grav1, y));
+  for (let x = C.ceil1[0] + 15; x < C.ceil1[1]; x += 30) for (let y = YL + 225; y < TOP; y += 30) out.push(blk(x, y));
+  for (const y of [YL + 35, YL + 105, YL + 175]) out.push(o(10, C.grav1, y));
   // gate 2: his yellow orb; gate 3: his yellow pad
   out.push(o(36, C.orb2, YL + 75), o(35, C.pad3, YL + 2));
   // gate 4: a ramp up 3 rows to a platform, a gap, a one-row shelf through the gate's middle
   for (let i = 0; i < 3; i++) { const x = C.plat[0] - 75 + 30 * i; out.push(o(1338, x, YL + 15 + 30 * i, { 21: CH.plat })); for (let r = 0; r < i; r++) out.push(blk(x, YL + 15 + 30 * r)); }
   for (let x = C.plat[0] + 15; x < C.plat[1]; x += 30) for (let r = 0; r < 3; r++) out.push(blk(x, YL + 15 + 30 * r));
-  row(C.shelf[0], C.shelf[1], YL + 75);
+  row(C.shelf[0], C.shelf[1], YL + 105);
   // the gates: each a column of wall with a low and an upper door (hidden hitboxes, one group each: the open one goes)
   C.gx.forEach((x, g) => {
-    for (let y = YL + 75; y < YL + 90; y += 30) if (!(g === 3)) out.push(blk(x, y));
-    for (let y = YL + 255; y < TOP; y += 30) if (!(g === 0 && x > C.ceil1[0] && x < C.ceil1[1])) out.push(blk(x, y));
+    if (g !== 3) out.push(blk(x, YL + 105));
+    for (let y = YL + 225; y < TOP; y += 30) if (!(g === 0 && x > C.ceil1[0] && x < C.ceil1[1])) out.push(blk(x, y));
     [0, 1].forEach(k => { if (combo && combo[g] === k) return; const [a, b] = C.door(g, k);
       for (let y = a + 15; y < b; y += 30) out.push(inG(o(1, x, y, { 21: CH.hid }), GR.cdoor + 10 * g + k)); });
   });
   // the way out: the hall's outer wall with a hole at the floor; outside, the yard to the end
   for (let y = YL + 135; y < TOP; y += 30) out.push(blk(C.ESC + 15, y));
-  row(C.ESC + 30, C.END + 630, YL - 15);
-  out.push(o(1, C.END + 600, YL + 600, { 21: CH.hid }));
+  row(C.ESC + 30, C.street, YL - 15);
   return out;
 }
 
@@ -252,7 +330,9 @@ function codeSolids(combo) {
 function shipSolids(lane) {
   const out = [];
   for (const k of SH.reg.solid.keys()) { const [c, r] = k.split(",").map(Number); out.push(blk(c * B + 15, r * B + 15)); }
-  SH.lanes.forEach(([a, b], l) => { if (l === lane) return; for (let r = a; r <= b; r++) out.push(inG(o(1, SH.gateC * B + 15, r * B + 15, { 21: CH.hid }), GR.lane + l)); });
+  for (const g of SH.gates) out.push(...PK.liveGate(g, {}));          // his red gate columns: live, they kill
+  SH.saws.forEach((c, i) => out.push(...PK.shopSaw(c.x, c.y, c.r, GR.saw + 5 + i, {})));
+  SH.guards.forEach((g, i) => { out.push(...PK.sleeper(g.x, g.y, GR.sleep + 3 * i, { nx: g.nx, ny: g.ny })); for (const [xb, yb] of g.ledge || []) out.push(blk(xb, yb)); });
   const stack = (g, id) => { const y0 = g.run[0] * B, y1 = (g.run[1] + 1) * B, n = Math.max(1, Math.min(4, Math.ceil((y1 - y0) / 90)));
     for (let i = 0; i < n; i++) out.push(o(id, g.c * B + 15, y0 + (y1 - y0) * (i + 0.5) / n)); };
   stack(SH.gravUp, 11); stack(SH.gravDown, 10);
@@ -290,7 +370,7 @@ function mazeAim(s0, seq, aimEnd) {
   const pts = [[s0.x, s0.y]];
   MZ.cols.forEach((c, j) => { const d = c.doors[seq[j]]; pts.push([c.x0 - 20, d.mid], [c.x1 + 10, d.mid]); });
   pts.push([EXIT.x0 - 10, aimEnd], [EXIT.x0 + 400, aimEnd]);
-  const near = (x, y) => { for (const c of MZ.cols) if (x > c.x0 - 30 && x < c.x1 + 20) { const d = c.doors[seq[MZ.cols.indexOf(c)]]; const m = Math.abs(y - d.mid) - (15 * (d.r1 - d.r0 + 1) - 22); return m > 0 ? m * m : 0; } return 0; };
+  const near = (x, y) => { for (const c of MZ.cols) if (x > c.x0 - 30 && x < c.x1 + 20) { const d = c.doors[seq[MZ.cols.indexOf(c)]]; const m = Math.abs(y - d.mid) - (15 * (d.r1 - d.r0 + 1) - 37); return m > 0 ? m * m : 0; } return 0; };
   return { aim: x => INK.pathY(pts, x), near };
 }
 // a ship lane's aim: the lane's line through his corridor, his ship portal's height before it, the end corridor's middle after
@@ -328,27 +408,48 @@ function flyPlan(W, s0, A, xEnd, mode = "ufo") {
   if (held) ev.push({ tick: s0.tick + best.hs.length * CH4, type: "release" });
   return ev;
 }
+// where a sleeper can lie in the cube parts: a floor (or the corridor's roof, upside down) that every way flies over with the
+// cube's feet 4+ units over his hitbox (his top 26 over the floor) for his whole width; spread out, a few per part
+function cubeSleepers(seq, lane, v) {
+  const C = CODE, paths = [[0, 0, 0, 0], [1, 1, 1, 1]].map(k => GD.run(GD.makeWorld(solids(seq, lane, k), HDR), evFor(v, k)).path);
+  const at = (p, x) => p[Math.min(p.length - 1, tickOfX(p, x))];
+  const clear = (x, surf, sgn) => paths.every(p => { for (let dx = -36; dx <= 36; dx += 6) { const s = at(p, x + dx); if (!s || s.dead || sgn * (s.y - surf) < 47) return false; } return true; });
+  const zones = [
+    { a: GATE[1] + 150, b: CORR_END - 120, surf: FL, ny: 1, n: 2, skip: [FLOOR_BARS] },
+    { a: GATE[1] + 150, b: CORR_END - 120, surf: CE, ny: -1, n: 1, skip: [ROOF_BARS] },
+    { a: C.DROP + 200, b: C.ESC - 200, surf: C.YL, ny: 1, n: 4, skip: C.gx.map(g => [g - 220, g + 120]).concat([C.plat, C.gap4, C.shelf]) },
+  ];
+  const got = [];
+  for (const z of zones) { let last = -1e9, n = 0;
+    for (let x = z.a; x < z.b && n < z.n; x += 15) {
+      if (z.skip.some(([a, b]) => x > a - 60 && x < b + 60) || x - last < 420 || got.some(g => Math.abs(g.x - x) < 300)) continue;
+      if (!clear(x, z.surf, z.ny)) continue;
+      got.push({ x, y: z.surf + 12 * z.ny, ny: z.ny }); last = x; n++; } }
+  return got;
+}
 function plan() {
   const V = variants(), W0 = GD.makeWorld(solids(V.list[0], SH.his), HDR);
   const OP = planOpening(W0);
   const p0 = GD.run(W0, OP.ev).path, t0 = tickOfX(p0, UFO_X + 40), s0 = p0[t0];
   if (!s0 || s0.mode !== "ufo") throw new Error("the opening does not reach the UFO (" + (p0[p0.length - 1].why || "?") + " at x " + Math.round(p0[p0.length - 1].x) + ")");
   const vs = [];
-  const lanes = [SH.his, (SH.his + 1) % 3, (SH.his + 2) % 3].filter(l => SH.aims[l]);
+  const lanes = SH.aims.map((_, l) => l);
   for (const seq of V.list) {
     if (vs.length >= NV) break;
-    const lane = lanes[vs.length % lanes.length];
-    const W = GD.makeWorld(solids(seq, lane), HDR);
+    let lane = lanes[vs.length % lanes.length];
+    const W = GD.makeWorld(solids(seq, lane), HDR), W2 = l => l === lane ? W : GD.makeWorld(solids(seq, l), HDR);
     const ufo = flyPlan(W, s0, mazeAim(s0, seq, EXIT.shipY), EXIT.ship - 30);
     if (!ufo) { if (process.env.PRISON_DBG) console.log("  no UFO plan for", seq.join("")); continue; }
     if (process.env.PRISON_DBG) { const pU = GD.run(W, OP.ev.concat(ufo)).path, sS = pU[tickOfX(pU, EXIT.ship + 20)]; console.log("  ufo ok", seq.join(""), "ship state", sS && sS.mode, sS && Math.round(sS.y)); }
     const pU = GD.run(W, OP.ev.concat(ufo)).path, sS = pU[tickOfX(pU, EXIT.ship + 20)];
     if (!sS || sS.mode !== "ship") continue;
-    const ship = flyPlan(W, sS, laneAim(lane), CODE.CP - 30, "ship");
-    if (!ship) { if (process.env.PRISON_DBG) console.log("  no ship plan for", seq.join(""), "lane", lane); continue; }
+    let ship = null; for (let k = 0; k < lanes.length && !ship; k++) { lane = lanes[(vs.length + k) % lanes.length]; ship = flyPlan(W2(lane), sS, laneAim(lane), CODE.CP - 30, "ship");
+      if (!ship && process.env.PRISON_DBG) console.log("  no ship plan for", seq.join(""), "way", lane); }   // his ways in turn; a way the ship can't fly is skipped
+    if (!ship) continue;
     const v = { seq, lane, fly: OP.ev.concat(ufo, ship) };
     if (!CP_) CP_ = planCode(seq, lane, v.fly);
     v.ev = evFor(v, CODE.HIS);
+    if (!vs.length && !CSLEEP.length) CSLEEP = cubeSleepers(seq, lane, v);
     const e = GD.run(GD.makeWorld(solids(seq, lane, CODE.HIS), HDR), v.ev).path.pop();
     if (e.dead || e.x < END - 60) { if (process.env.PRISON_DBG) console.log("  code presses fail for", seq.join(""), lane, Math.round(e.x), e.why); continue; }
     vs.push(v);
@@ -411,6 +512,75 @@ function planCode(seq, lane, fly) {
   return { gap: gp.ev, gapWin: gp.win, gate, wins };
 }
 
+// ---- round 4 ending (Evgeni 2026-12-14: "in the end me and him enter a car and drive away, while all the cops run out of the
+// building", "in the end there is a door in the deco", "dont end the structure"): the hall's end is the building's front with a
+// double door that opens before we come; the street runs on (floor, lamps, a skyline) well past the end; at our car we are gone
+// (hidden), the view holds (static camera) on the car driving off, the guards burst out of the door, police cars come in.
+function endScene(objs, deco, w) {
+  const C = CODE, YL = C.YL, F = YL, x0 = C.ESC + 30, xs = C.street, xAt = w.xAt;
+  // the building's front: the wall face, the door frame + a sign, beacons; the door (2 leaves) slides open as we come
+  deco.push(o(211, C.ESC + 6, (YL + C.TOP) / 2 + 60, { 21: CH.wall, 24: 5, 25: -2, 128: 1.4, 129: (C.TOP - YL + 120) / 30 }));
+  deco.push(o(211, C.ESC + 24, YL + 140, { 21: CH.iron, 24: 5, 25: 2, 128: 0.4, 129: 0.3 }), o(914, C.ESC + 24, YL + 170, { 31: txt("EXIT"), 32: 0.4, 21: CH.live, 24: 5, 25: 4 }));
+  deco.push(o(1764, C.ESC + 24, YL + 170, { 21: CH.sirRs, 24: 5, 25: 0, 32: 2.5 }));
+  for (const [dy, s] of [[0, 1], [1, -1]]) {
+    const g = GR.escDoor + 0, y0 = YL + dy * 60, y1 = y0 + 60;
+    deco.push(...PK.gateSlab(C.ESC + 15, y0, y1, g + dy * 0, { style: "blast", w: 26 }).map(q => (q.props[57] = String(GR.escDoor + 10 + dy), q)));
+    objs.push(move(C.ESC - 0.6 * U, GR.escDoor + 10 + dy, 0, s * -55, 0.35, 2));
+  }
+  deco.push(...PK.beacon(C.ESC - 40, YL + 160, GR.sirR, GR.sirB, { layer: 5, s: 1.3 }), ...PK.beacon(C.ESC + 90, YL + 160, GR.sirR, GR.sirB, { layer: 5, s: 1.3 }));
+  // the street at night: asphalt with lines, a curb, lamps, a far skyline with lit windows, a fence
+  deco.push(o(211, (x0 + xs) / 2, F - 45, { 21: CH.asph, 24: -1, 25: -2, 128: (xs - x0) / 30, 129: 2 }));
+  for (let x = x0 + 60; x < xs; x += 120) deco.push(o(211, x, F - 4, { 21: CH.hazY, 24: -1, 25: 4, 128: 1.6, 129: 0.08 }));
+  for (let x = x0 + 260; x < xs; x += 420) deco.push(o(211, x, F + 75, { 21: CH.iron, 24: -1, 25: 1, 128: 0.12, 129: 5 }), o(211, x + 18, F + 150, { 21: CH.iron, 24: -1, 25: 1, 128: 1.2, 129: 0.12 }),
+    o(1764, x + 34, F + 144, { 21: CH.lamp, 24: -1, 25: 2, 32: 0.35 }), o(1764, x + 34, F + 120, { 21: CH.glow, 24: -1, 25: 0, 32: 5 }));
+  for (let x = x0 + 100, i = 0; x < xs + 600; x += 70 + (i * 37) % 60, i++) {
+    const h = 140 + (i * 53) % 160, bw = 60 + (i * 29) % 40;
+    deco.push(o(211, x, F + 40 + h / 2, { 21: CH.bg2 || CH.side, 24: -3, 25: -9, 128: bw / 30, 129: h / 30 }));
+    for (let yy = F + 60; yy < F + 30 + h; yy += 24) for (let xx = x - bw / 2 + 10; xx < x + bw / 2 - 6; xx += 16) if ((xx * 7 + yy * 3 + i) % 5 < 2) deco.push(o(211, xx, yy, { 21: CH.lamp, 24: -3, 25: -8, 128: 0.18, 129: 0.22 }));
+  }
+  for (let x = x0 + 30; x < xs; x += 30) deco.push(o(211, x, F + 25, { 21: CH.iron, 24: -1, 25: 0, 128: 0.06, 129: 1.7 }));
+  deco.push(o(211, (x0 + xs) / 2, F + 50, { 21: CH.iron, 24: -1, 25: 0, 128: (xs - x0) / 30, 129: 0.08 }));
+  // our car (the roommate is in it): it waits, then drives off with its wheels turning
+  deco.push(...PK.car(C.xCar + 40, F, GR.car, { wheels: [GR.carW, GR.carW + 1] }));
+  const xh = xAt(w.tH), xl = xAt(w.tLeave), tl = w.tEnd - w.tLeave + 1.5;
+  objs.push(trig(1612, xh, {}), move(xl, GR.car, 2200, 0, tl, 3));
+  for (const g of [GR.carW, GR.carW + 1]) objs.push(T.rotate(xl, g, 360 * 6, tl, g));
+  // the view holds on the door and the car
+  const aim = inG(o(211, C.ESC + 380, YL + 140, { 135: 1 }), GR.camAim); aim.props[57] = String(GR.camAim); objs.push(aim);
+  objs.push(trig(1914, xh, { 71: GR.camAim, 10: 0.8, 30: 2, 85: 2 }));
+  // police: two cars come in from the right, sirens on
+  for (let i = 0; i < 2; i++) { const gx = C.ESC + 1500 + 300 * i;      // they come in from the right (out of the held view), facing left
+    deco.push(...PK.car(gx, F, GR.pol + i, { police: true, dir: -1, gR: GR.sirR, gB: GR.sirB, wheels: [GR.polW + 2 * i, GR.polW + 2 * i + 1] }));
+    const xp = xAt(w.tH + 1.0 + 0.4 * i); objs.push(move(xp, GR.pol + i, -(760 + 160 * i), 0, 1.6, 2));
+    for (const g of [GR.polW + 2 * i, GR.polW + 2 * i + 1]) objs.push(T.rotate(xp, g, 360 * 3, 1.6, g)); }
+  objs.push(trig(3600, w.xEnd || xAt(w.tEnd), {}));
+}
+// props along our route (his: "much more items in the paths", "patterns / writings / graffiti on the walls"): every ~260 units a
+// wall item in the free air round us (no solid within 2 blocks of it), cycling through windows, switch boxes, panning cameras,
+// smoke vents on the floor and graffiti; all on the back layers, never touching the play
+function pathProps(path, sol, objs, deco, skip = []) {
+  const occ = new Set(); for (const q of sol) occ.add(Math.round(q.x / 30) + "," + Math.round(q.y / 30));
+  const free = (x, y, r) => { for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (occ.has((Math.round(x / 30) + i) + "," + (Math.round(y / 30) + j))) return false; return true; };
+  const WORDS = ["NO WAY OUT", "RUN", "DAY 412", "BLOCK C", "FREE ME", "I WAS HERE", "ESCAPE", "THEY WATCH"];
+  const PAINT = [CH.paintR, CH.paintW, CH.paintY, CH.paintB];
+  let k = 0, cams = 0, smokes = 0, last = 150;
+  for (let i = 0; i < path.length; i += 6) {
+    const s = path[i]; if (s.x < last + 260 || s.x > CODE.ESC - 60 || skip.some(([a, b]) => s.x > a - 60 && s.x < b + 60)) continue;
+    const tries = [[0, 60], [0, -60], [0, 90], [0, -90]];
+    let spot = null; for (const [dx, dy] of tries) if (free(s.x + dx, s.y + dy, 1)) { spot = [s.x + dx, s.y + dy]; break; }
+    if (!spot) continue; last = s.x;
+    const [x, y] = spot, kind = k++ % 6, paint = PAINT[k % 4];
+    if (kind === 0) deco.push(...PK.window(x, y, 54, 54));
+    else if (kind === 1) deco.push(...PK.switchBox(x, y));
+    else if (kind === 2 && cams < 12) { const g = GR.cam + 2 * cams++; deco.push(...PK.panCam(x, y + 10, -1, g, x - 0.8 * U)); }
+    else if (kind === 3) deco.push(...PK.graffiti(x, y, "word", { t: WORDS[k % WORDS.length], ch: paint, rot: (k * 7) % 11 - 5, s: 0.45 }));
+    else if (kind === 4) { let fy = null; for (let yy = s.y - 15; yy > s.y - 200; yy -= 30) if (occ.has(Math.round(x / 30) + "," + Math.round(yy / 30))) { fy = Math.round(yy / 30) * 30 + 15; break; }
+      if (fy != null && smokes < 10 && free(x, fy + 45, 0)) { deco.push(...PK.smoke(x, fy + 4, GR.smoke + 3 * smokes++, Math.max(5, x - 2.5 * U), x + 1.5 * U, { U })); }
+      else deco.push(...PK.graffiti(x, y, "tally", { n: 5 + k % 9, ch: paint })); }
+    else deco.push(...PK.graffiti(x, y, ["smiley", "arrow", "x"][k % 3], { ch: paint }));
+  }
+}
+
 // ---- the code part's look and machinery: the 4 gate rolls (or his choice in the fixed copy), the doors with their digits, the
 // late slide of the open one, the trapdoor that opens under him, his shout, the code plate that rides with us, the way out
 function codeLook(objs, deco, fixed) {
@@ -422,8 +592,8 @@ function codeLook(objs, deco, fixed) {
       for (const k of [0, 1]) objs.push(inG(toggle(ROLL_X + 26 + g, ch(g, k), true, { 62: 1 }), GR.cpick + 10 * g + k)); }
     for (const k of [0, 1]) {
       const [a, b] = C.door(g, k), gs = GR.cslab + 10 * g + k, h = b - a;
-      deco.push(...PK.doorSlab(gx, a, b, gs, { w: 24 }));
-      deco.push(inG(o(914, gx, (a + b) / 2 + (k ? 10 : 0), { 31: txt(String(C.DIG[g][k])), 32: k ? 0.6 : 0.42, 21: CH.badge, 24: 5, 25: 9 }), gs));
+      deco.push(...PK.gateSlab(gx, a, b, gs, { w: 26, style: "vault", digit: C.DIG[g][k], ds: 0.85 }));      // a vault door with its digit big
+      deco.push(...PK.codeSign(gx - 58, (a + b) / 2, C.DIG[g][k], { s: 1.25, layer: -1 }));                // and a big lit number sign beside it
       objs.push(alpha(2, GR.cdoor + 10 * g + k, 0, 0));
       const R = q => inG(q, ch(g, k)), xs = gx - 150;                       // the open one goes when we are ~0.45 s from it
       objs.push(R(move(xs, gs, 0, k ? h - 6 : -(h - 6), 0.28, 2)), R(alpha(xs + 0.12 * U, gs, 0.2, 0.25)), R(toggle(gx - 70, GR.cdoor + 10 * g + k, false)));
@@ -441,24 +611,17 @@ function codeLook(objs, deco, fixed) {
   objs.push(move(xFall - 60, GR.trap, 0, -26, 0.12, 2), alpha(xFall - 60, GR.trap, 0.25, 0.12), move(xFall + 0.7 * U, GR.trap, 0, 26, 0.15, 1), alpha(xFall + 0.7 * U, GR.trap, 1, 0.15));
   deco.push(...PK.cellRoom(C.RX0 + 30, C.RX1 - 30, C.YL, C.Y0 - 30, { layer: -3 }));
   // his shout in the cell and the code plate that rides with us from then to the last gate
-  const sx = C.TX + 75, sy = C.YL + 85;
-  deco.push(inG(o(211, sx, sy, { 21: CH.cloud, 24: 9, 25: 28, 128: 2.6, 129: 0.9 }), GR.shout), inG(o(693, sx - 30, sy - 18, { 21: CH.cloud, 24: 9, 25: 28, 32: 0.4 }, { rot: 180 }), GR.shout));
-  const hx = xShout + 260, hy = C.YL + 330;
-  deco.push(inG(o(211, hx + 3, hy - 3, { 21: CH.side, 24: 9, 25: 26, 128: 4.2, 129: 1.1 }), GR.hud), inG(o(211, hx, hy, { 21: CH.iron, 24: 9, 25: 27, 128: 4.2, 129: 1.1 }), GR.hud),
-    inG(o(914, hx - 40, hy, { 31: txt("CODE"), 32: 0.3, 21: CH.top, 24: 9, 25: 29 }), GR.hud));
-  C.gx.forEach((_, g) => [0, 1].forEach(k => {
-    deco.push(inG(inG(o(914, sx - 27 + 18 * g, sy, { 31: txt(String(C.DIG[g][k])), 32: 0.42, 21: CH.stripe, 24: 9, 25: 29 }), GR.shout), ch(g, k)));
-    deco.push(inG(inG(o(914, hx + 2 + 19 * g, hy, { 31: txt(String(C.DIG[g][k])), 32: 0.45, 21: CH.badge, 24: 9, 25: 29 }), GR.hud), ch(g, k)));
-  }));
-  objs.push(alpha(2, GR.shout, 0, 0), alpha(2, GR.hud, 0, 0), alpha(xShout, GR.shout, 1, 0.2), alpha(xShout + 0.3 * U, GR.hud, 1, 0.3),
-    lockX(xShout + 0.3 * U, GR.hud, (C.gx[3] + 60 - xShout - 0.3 * U) / U), alpha(C.gx[3] + 60, GR.hud, 0, 0.4), move(C.DROP - 30, GR.hud, 0, -75, 0.4, 2));
-  // out: the hole in the outer wall, the yard at night (a moon, stars, the fence), FREE
-  for (let x = C.ESC + 30; x < C.END + 660; x += 300) deco.push(o(211, x + 150, C.YL + 300, { 21: CH.glass, 24: -5, 25: -15, 128: 10, 129: 22 }));
-  for (let i = 0; i < 24; i++) deco.push(o(211, C.ESC + 60 + (i * 137) % (C.END + 560 - C.ESC), C.YL + 200 + (i * 71) % 300, { 21: CH.cloud, 24: -5, 25: -14, 128: 0.08, 129: 0.08 }));
-  deco.push(o(1764, C.ESC + 330, C.YL + 300, { 21: CH.lamp, 24: -3, 25: 0, 32: 2.2 }), o(1764, C.ESC + 330, C.YL + 300, { 21: CH.glow, 24: -3, 25: -1, 32: 9 }));
-  for (let x = C.ESC + 90; x < C.END + 600; x += 60) deco.push(o(211, x, C.YL + 60, { 21: CH.iron, 24: -1, 25: 1, 128: 0.08, 129: 4 }));
-  deco.push(o(211, (C.ESC + C.END + 600) / 2, C.YL + 118, { 21: CH.live, 24: -1, 25: 2, 128: (C.END + 510 - C.ESC) / 30, 129: 0.06 }));
-  deco.push(o(914, C.ESC + 200, C.YL + 180, { 31: txt("FREE"), 32: 0.8, 21: CH.lamp, 24: 7, 25: 6 }));
+  // round 5 (Evgeni 2026-12-15: "i dont like that the code is kept written its too easy / Make the font much bigger when he tells
+  // you, and keep it on for few seconds near the roomate . but then close it"): no code plate; his shout bubble, big, rides with
+  // him (group guide, placed where he stands at the start: SHOUT_AT) for 3 s, then closes
+  const [gx0, gy0] = SHOUT_AT, sx = gx0 + 150, sy = gy0 + 85;
+  const S2 = q => deco.push(inG(inG(q, GR.shout), GR.guide));
+  S2(o(211, sx + 5, sy - 5, { 21: CH.side, 24: 9, 25: 27, 128: 7.4, 129: 2.6 })); S2(o(211, sx, sy, { 21: CH.cloud, 24: 9, 25: 28, 128: 7.2, 129: 2.4 }));
+  S2(o(693, sx - 75, sy - 46, { 21: CH.cloud, 24: 9, 25: 28, 32: 0.8 }, { rot: 180 }));
+  C.gx.forEach((_, g) => [0, 1].forEach(k => S2(inG(o(914, sx - 72 + 48 * g, sy, { 31: txt(String(C.DIG[g][k])), 32: 1.5, 21: CH.stripe, 24: 9, 25: 29 }), ch(g, k)))));
+  objs.push(alpha(2, GR.shout, 0, 0), alpha(xShout, GR.shout, 1, 0.2), alpha(xShout + 3 * U, GR.shout, 0, 0.4), toggle(xShout + 3.5 * U, GR.shout, false));
+  // out: the ending is built in make() (endScene), with the paths
+
 }
 
 // ---- the level
@@ -493,17 +656,9 @@ function make(fixed) {
     objs.push(R2(move(xs, GR.ovl + 10 * j + k, 0, h - 6, 0.5, 2)), R2(alpha(xs + 0.15 * U, GR.ovl + 10 * j + k, 0.15, 0.45)),
       R2(toggle(xs + 0.55 * U, GR.door + 10 * j + k, false)));
   }));
-  // his lane gate (the red column across the three lanes): a barred slab per lane; the rolled lane's slides up as he comes
-  SH.lanes.forEach(([a, b], l) => {
-    objs.push(...PK.doorSlab(SH.gateC * B + 15, a * B, (b + 1) * B, GR.lovl + l, { w: 24 }));
-    objs.push(alpha(2, GR.lane + l, 0, 0));
-  });
-  vs.forEach((v, vi) => { const [a, b] = SH.lanes[v.lane], h = (b - a + 1) * B, gx = SH.gateC * B;
-    const xs = v.rt.xAt(Math.max(0.1, tOfX(v.path, gx - 90) - LEAD)), R2 = q => inG(q, room(vi));
-    objs.push(R2(move(xs, GR.lovl + v.lane, 0, h - 6, 0.6, 2)), R2(alpha(xs + 0.2 * U, GR.lovl + v.lane, 0.15, 0.5)), R2(toggle(xs + 0.6 * U, GR.lane + v.lane, false)));
-  });
   // the saws spin
   SH.circles.forEach((c, i) => objs.push(T.rotate(EXIT.x0, GR.saw + i, 360 * 40, 40, GR.saw + i)));
+  SH.saws.forEach((c, i) => objs.push(T.rotate(EXIT.x0, GR.saw + 5 + i, -360 * 40, 40, GR.saw + 5 + i)));
   // ---- the look: his cells, bars, the cell block behind, the maze dressed as concrete with 3D doors
   const deco = [];
   deco.push(...PK.prisonWall(-300, EXIT.x0 + 300, MZ.roof + 120), ...PK.prisonWall(EXIT.x0 + 300, CODE.ESC, SH.reg.r1 * B + 120));
@@ -528,7 +683,6 @@ function make(fixed) {
   MZ.cols.forEach((c, j) => { deco.push(...PK.camera(c.x1 + 20, MZ.roof - 40, 1));
     if (j) { const x = c.x0 - GAP * 15; deco.push(o(211, x, MZ.roof - 40, { 21: CH.iron, 24: -1, 25: 1, 128: 0.06, 129: 2.6 }), o(1764, x, MZ.roof - 80, { 21: CH.lamp, 24: -1, 25: 2, 32: 0.6 }), o(1764, x, MZ.roof - 90, { 21: CH.glow, 24: -1, 25: 0, 32: 6 })); } });
   deco.push(...PK.barsRow(CORR_END + 30, EXIT.x0, MZ.floor, 1, { solid: false }).filter(q => q.id !== 39));
-  codeLook(objs, deco, fixed);
   // ---- the prisoner (his roommate), a real cube / UFO / ship on the route LEAD s ahead; between the rolled parts the base
   // route's moves, in the maze each variant's own in its room
   const t1 = tOfX(base.path, UFO_X - 60) - LEAD, t2 = tOfX(base.path, CODE.TX) - LEAD, xFall = CODE.TX - LEAD * U;
@@ -540,19 +694,93 @@ function make(fixed) {
   vs.forEach((v, vi) => objs.push(...PK.poseMoves(v.rt, v.path, t1, t2, q => inG(q, room(vi)), GR, LEAD)));
   const xin = UFO_X - LEAD * U, xship = EXIT.ship - LEAD * U, xcube = CODE.CP - LEAD * U;
   objs.push(alpha(xin, GR.cube, 0, 0), alpha(xin, GR.ufo, 1, 0), alpha(xship, GR.ufo, 0, 0), alpha(xship, GR.ship, 1, 0), alpha(xcube, GR.ship, 0, 0), alpha(xcube, GR.cube, 1, 0));
-  const gx = base.rt.at(0.3 + LEAD).x, fig = PK.prisonerFig(gx, y0, GR);
-  objs.push(...fig.objs, ...fig.hide, lockX(0.3 * U + 20, GR.guide, (xFall - 0.3 * U - 20) / U));
-  objs.push(inG(o(914, gx, y0 + 30, { 31: txt("FOLLOW ME!"), 32: 0.35, 24: 9, 25: 30 }), GR.sign), lockX(0.3 * U + 20, GR.sign, 1.2), alpha(0.3 * U + 20 + 1.2 * U, GR.sign, 0, 0.4));
+  // round 5 (Evgeni 2026-12-15: "lets make the start a bit longer. so we have time to understand we are in a cell and have to follow
+  // him"): a longer cell (DX); he starts right beside us, says FOLLOW ME and runs out to his 1 s lead
+  // his x lock starts as we cross x 0.3 U + 20 (after the spawn teleport): from then he is exactly LEAD s ahead (the old
+  // placement added the teleport's jump: 84 units too far ahead all the way, so at the end he ran almost on us)
+  const RUN = LEAD * U - 45, gx = 0.3 * U + 20 + LEAD * U - RUN; SHOUT_AT = [gx, y0]; const fig = PK.prisonerFig(gx, y0, GR), xGo = 0.3 * U + 20 + 0.5 * U;
+  objs.push(...fig.objs, ...fig.hide, lockX(0.3 * U + 20, GR.guide, (xFall - 0.3 * U - 20) / U), move(xGo, GR.guide, RUN, 0, 1.2, 2));
+  objs.push(inG(inG(o(914, gx + 10, y0 + 40, { 31: txt("FOLLOW ME!"), 32: 0.42, 24: 9, 25: 30 }), GR.sign), GR.guide), alpha(2, GR.sign, 0, 0), alpha(0.3 * U + 30, GR.sign, 1, 0.3), alpha(xGo + 1.9 * U, GR.sign, 0, 0.5));
+  codeLook(objs, deco, fixed);
   // at the trapdoor he drops into the cell (his green line), lands, shouts the code
   objs.push(move(xFall, GR.guide, 0, -(CODE.Y0 - CODE.YL), 0.42, 1));
-  // ---- the guards, more each part (his: "growing in numbers as we go ... somewhat 2d realistic"): one drops through our cell's
-  // gate after us and runs the corridor, two come out of the maze after us, three drop into the exit corridor;
-  // each stops with a STOP! sign where his part ends
-  objs.push(...PK.chase([
-    { n: 1, P: GATE[1] + 40, gx: () => (GATE[0] + GATE[1]) / 2, dropFrom: CE + 45, ground: [[GATE[0] - 60, CORR_END - 30, FL, FL]], bars: [FLOOR_BARS], layer: 9, xStop: CORR_END - 80, stopSign: true },
-    { n: 2, P: EXIT.x0 + 60, gx: i => EXIT.x0 - 40 - 60 * i, ground: [[MZ.x1 - 200, SH.c0 * B, EXIT.floor, EXIT.floor]], layer: 9, delay: 0.3, xStop: i => SH.c0 * B - 50 - 40 * i, stopSign: true },
-    { n: 3, P: EXIT.ship + 20, gx: i => EXIT.ship - 30 - 45 * i, dropFrom: EXIT.roof - 45, ground: [[EXIT.x0 - 200, SH.c0 * B, EXIT.floor, EXIT.floor]], layer: 9, delay: 0.15, xStop: i => SH.c0 * B - 150 - 40 * i, stopSign: false, shout: false },
-  ], { U, view: 330 }));
+  // ---- round 4 (Evgeni 2026-12-14 on v4). Every figure that chases rides OUR route (kit follow), a set gap behind:
+  // the routes by part: the rolled maze + ship one per variant (in its room), each code gate's low / upper way (in its roll's group)
+  const C = CODE, ch = (g, k) => GR.cch + 10 * g + k, tX = x => tOfX(base.path, x), xAt = base.rt.xAt;
+  const pk = [0, 1].map(k => GD.run(GD.makeWorld(solids(base.seq, base.lane, [k, k, k, k]), HDR), evFor(base, [k, k, k, k])).path);
+  const st = [C.gx[0] - 400, C.gx[1] - 400, C.gx[2] - 400, C.plat[0] - 150, C.ESC + 120].map(tX);
+  const tA = tX(UFO_X - 60), tB = tX(C.RX0), id = q => q;
+  const SEGS = [{ a: -1e9, b: tA, path: base.path, wrap: id }, ...vs.map((v, vi) => ({ a: tA, b: tB, path: v.path, wrap: q => inG(q, room(vi)) })),
+    { a: tB, b: st[0], path: base.path, wrap: id }];
+  for (let g = 0; g < 4; g++) for (const k of [0, 1]) SEGS.push({ a: st[g], b: st[g + 1], path: pk[k], wrap: q => inG(q, ch(g, k)) });
+  SEGS.push({ a: st[4], b: 1e9, path: base.path, wrap: id });
+  const Dk = knots => t => { if (t <= knots[0][0]) return knots[0][1]; for (let i = 1; i < knots.length; i++) if (t <= knots[i][0]) { const [a, da] = knots[i - 1], [b, db] = knots[i]; return da + (db - da) * (t - a) / (b - a); } return knots[knots.length - 1][1]; };
+  const tH = tX(C.xCar - 30), tEnd = tX(END), tD = tX(C.DROP + 90), tLeave = tH + 0.45;
+  let fi = 0;
+  const chaser = (knots, t0, o2 = {}) => {
+    const b0 = GR.follow + 10 * fi++, GG = { guide: b0, cube: b0 + 1, cubeC: b0 + 2, ufo: b0 + 3, ship: b0 + 4, shipC: b0 + 5 };
+    const f = PK.follow(GG, Dk(knots), t0, o2.t1 || tEnd, Object.assign({ segs: SEGS, xAt, G, tol: 2.5 }, o2));
+    const fig = PK.prisonerFig(f.pos.x, f.pos.y, GG, { guard: true });
+    objs.push(...f.objs, ...fig.objs, ...fig.hide);
+    return GG;
+  };
+  // the guards: more each part, each coming in from off the screen behind and closing in slowly; near the way out they fall
+  // back (we outrun them), then burst out of the door after the car has gone and run on after it, slower and slower
+  const out = i => [[tH - 2.4, null], [tH + 0.35 + 0.25 * i, 1.65 + 0.25 * i], [tEnd, 1.65 + 0.25 * i + (tEnd - tH - 0.35 - 0.25 * i) * 0.45]];
+  const guard = (t0, dNear, dHall, i) => { const o = out(i); o[0][1] = dHall; chaser([[t0, 1.3], [t0 + 5, dNear], [tD, dNear], [tD + 3, dHall], ...o], t0); };
+  const tO = tX(GATE[1] + 150), tM = tX(UFO_X + 150), tS = tX(EXIT.ship + 150);
+  guard(tO, 0.6, 0.85, 3); guard(tM, 0.7, 0.92, 4); guard(tS, 0.8, 1.0, 5);
+  // the control room between gate 1 and gate 2: its door where every way is back on the floor; 3 more guards come out of it
+  let doorX = null;
+  for (let x = C.gx[0] + 240; x < C.gx[1] - 330; x += 30) { const a = pk[0][tickOfX(pk[0], x)], b = pk[1][tickOfX(pk[1], x)];
+    if (a && b && a.grounded && b.grounded && Math.abs(a.y - b.y) < 1 && Math.abs(a.y - (C.YL + 15)) < 1) { doorX = x; break; } }
+  if (doorX == null) throw new Error("no spot for the control room's door");
+  const CR = { x0: doorX - 18, x1: Math.min(doorX - 18 + 420, C.gx[1] - 130), y0: C.YL, y1: C.YL + 190 };
+  deco.push(...PK.controlRoom(CR.x0, CR.x1, CR.y0, CR.y1, { gAlarm: GR.alarm, gDoor: GR.crDoor }));
+  const xAlarm = doorX + 0.15 * U;
+  objs.push(move(xAlarm, GR.crDoor, 0, 84, 0.3, 2));
+  for (let i = 0; i < 3; i++) { const De = 0.62 + 0.1 * i, t0 = tX(doorX + De * U) + 0.15; const o = out(i); o[0][1] = De; chaser([[t0, De + 0.15], [t0 + 0.6, De], ...o], t0, { fade: 0.25 }); }
+  // ---- round 5 (Evgeni 2026-12-15: "all the blue stuff are sleeping guards that join the gang and i need to avoid"; "in general a
+  // bit more guards here and there as we pass, if we hit them we die"): every sleeper wakes as we pass him (the z's go, a "!"),
+  // gets up on our route right behind us and falls back off the screen with the gang (a chaser for 1.6 s, then gone)
+  const sleepers = [...SH.guards.map((m, i) => ({ x: m.x, g: GR.sleep + 3 * i })), ...MSLEEP.map((m, n) => ({ x: m.x, g: GR.sleep + 60 + 3 * n })),
+    ...CSLEEP.map((m, n) => ({ x: m.x, g: GR.sleep + 150 + 3 * n }))];
+  for (const sl of sleepers) {
+    const xw = sl.x + 40, t0 = tX(xw);
+    objs.push(...PK.wake(xw, sl.g, { U }));
+    const GG = chaser([[t0, Math.max(0.08, (xAt(t0) - sl.x) / U)], [t0 + 1.5, 1.05]], t0, { fade: 0.25, t1: t0 + 1.6 });
+    objs.push(toggle(xAt(t0 + 1.6), GG.guide, false));
+  }
+  // ---- the roommate: he lands in the cell, shouts, gets up and runs after us through his own door (the cell's right wall),
+  // under the roof we run on, hops the live bars, then rides our route a bit behind us through the code gates and into the car
+  const DR = 0.5, tR = tX(C.TX + DR * U), xFloor = (base.path.find(s2 => s2.x > C.DROP && s2.grounded && Math.abs(s2.y - (C.YL + 15)) < 1) || {}).x || C.DROP + 120;
+  const hopA = C.gap2[0] - 60, hopB = C.gap2[1] + 60, xr = t => xAt(t - DR);
+  const ownY = t => { const x = xr(t); if (x >= xFloor) return null; if (x > hopA && x < hopB) { const u = (x - (hopA + hopB) / 2) / ((hopB - hopA) / 2); return C.YL + 15 + 55 * (1 - u * u); } return C.YL + 15; };
+  const tIn = tX(C.xCar - 60 + DR * U);
+  const rm = PK.follow({ guide: GR.guide, cube: GR.cube, cubeC: GR.cubeC, ufo: GR.ufo, ship: GR.ship, shipC: GR.shipC }, DR, tR, tIn, { segs: SEGS, xAt, G, tol: 1.5, y: ownY, show: false });
+  objs.push(...rm.objs, toggle(xAt(tIn), GR.guide, false));
+  deco.push(...PK.gateSlab(C.RX1 - 15, C.YL, C.YL + 90, GR.cellDoor, { style: "cell", w: 26 }));
+  objs.push(move(xAt(tX(C.RX1 - 75 + DR * U)), GR.cellDoor, 0, 84, 0.25, 2));
+  // ---- the ending: the hall's outer wall is the building's front with its door; the street at night; our car; the police
+  endScene(objs, deco, { tH, tLeave, tEnd, xAt });
+  // ---- sirens from the alarm on (red / blue beacons along the hall and outside, blinking in turn), the control room's lamp
+  for (let x = doorX + 300; x < C.ESC - 100; x += 520) deco.push(...PK.beacon(x, C.YL + 198, GR.sirR, GR.sirB, { layer: 5 }));
+  objs.push(...PK.flash(GR.sirR, GR.sirB, xAlarm, C.street, { U }));
+  for (let x = xAlarm, k = 0; x < C.ESC + 2000; x += 0.5 * U, k++) objs.push(alpha(x, GR.alarm, k % 2 ? 0.2 : 1, 0.1));
+  // ---- colours by part (his: "colors of deco changing across sections"): cold blue in the maze, green in the ship corridor,
+  // warm in the code hall, red when the alarm goes, night outside
+  objs.push(...PK.sectionColours([
+    { x: CORR_END - 60, brick: [48, 48, 64], mortar: [22, 22, 32], pil: [70, 72, 94], pilLit: [100, 104, 130], lamp: [200, 226, 255], bg: [10, 12, 22], glow: [170, 200, 255] },
+    { x: EXIT.ship, brick: [42, 56, 50], mortar: [18, 28, 24], pil: [62, 84, 72], pilLit: [90, 120, 102], lamp: [190, 255, 205], bg: [10, 18, 14], glow: [150, 255, 180] },
+    { x: C.CP, brick: [70, 50, 36], mortar: [32, 22, 16], pil: [98, 72, 52], pilLit: [134, 100, 72], lamp: [255, 204, 128], bg: [20, 14, 10], glow: [255, 196, 120] },
+    { x: xAlarm, brick: [82, 34, 34], mortar: [32, 12, 12], pil: [112, 50, 46], pilLit: [150, 72, 64], lamp: [255, 110, 90], bg: [26, 8, 8], glow: [255, 90, 80] },
+    { x: C.ESC - 60, brick: [40, 40, 58], mortar: [18, 18, 28], pil: [60, 60, 84], pilLit: [90, 90, 120], lamp: [255, 232, 170], bg: [8, 10, 26], glow: [255, 220, 150] },
+  ], { fade: 0.8 }));
+  // ---- the flying parts: killing walls, concrete in the pockets; the ship lanes' gates are blast doors
+  deco.push(...LINE.look, ...massFill());
+  // ---- things along the path (his: "much more items in the paths (cameras, windows, switches, some smoke)", "patterns /
+  // writings / graffiti on the walls"): every ~260 units of our route a prop on the back wall where there is room round us
+  pathProps(base.path, solids(base.seq, base.lane, CODE.HIS), objs, deco, [[CR.x0, CR.x1]]);
   // the dressing: concrete for every plain block (3D side, lit top), the start's black cover
   const all = objs.concat(deco);
   all.push(...PK.faceDetail(all), ...PK.stoneDress(all));
@@ -571,6 +799,7 @@ function worldFor(M, v, combo = CODE.HIS) { const objs = M.ALL.filter(q => q.id 
 const M = make(FIXED);
 let ok = true; const say = (good, line) => { console.log((good ? "  ok  " : "  !!  ") + line); if (!good) ok = false; };
 console.log(`his maze: ${MZ.cols.map(c => c.doors.length).join("/")} doors, ${M.P.V.all} door paths a UFO can fly, ${M.vs.length} planned (his own first: ${M.vs[0].seq.join("-")})`);
+console.log(`sleeping guards: ship ${SH.guards.length} (${SH.guards.filter(g => g.ledge).length} on a ledge), maze ${MSLEEP.length}, cube parts ${CSLEEP.length}${CSLEEP.length ? " at x " + CSLEEP.map(c => c.x).join(", ") : ""}`);
 console.log(`opening presses: jump ${M.P.OP.wins.map(w => `${w.win[0]}-${w.win[1]} (orb ${w.b[0]}-${w.b[1]})`).join(", ")} ticks`);
 {
   const W0 = worldFor(M, 0), xMaze = MZ.x0;

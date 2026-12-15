@@ -324,3 +324,51 @@ it round. Next: per-lap mode changes (ship / ball laps are as easy here: the lin
 - His "the last lap hits the spikes": past lap 4 the line ran on 30 blocks with lap 4's items never faded, so they rolled round under the cube again. Fixed: every lap fades out half a lap after, TAIL 10 blocks.
 - The viewer drew every x trigger 15 units late (lib/vfx.js fired at x; GD fires at the front edge, x - 15, as lib/look.js): fixed, so the drawn planet no longer lags ~3.6 deg behind the view.
 - v3 (12-15): a 1.3 s run-up under a black cover (GD parks the camera ~0.65 s on a first attempt and drops camera triggers fired then: the static camera and zoom fire again, instant, at 0.8 s; the cover fades out as the turn starts at X0); the 1914 chain steps every 0.25 s (was 0.5) against the two ~9 px jerks. Not in GD yet.
+- v4 (12-15, his notes "deco spinning exactly at my speed ... keep bg empty", "the circle spins a bit until it ends up in the middle", "that initial transition from the base gameplay"): stars off (`--stars` brings them back), no run-up (spawn 15, the turn at 90 as v1), a black cover over the first 0.55-0.85 s while GD's camera is parked, the zoom re-fired at 0.8 s; the 0.25 s camera chain picks the view up after the park. Viewer: centred from the first frame.
+- v5 (12-15): the black cover is off by default (his standing rule: start plainly at play height, no blackout; `--cover` brings it back); GD run will show how the parked first ~0.8 s looks.
+- GD start camera (12-15 probe log, knowledge/labs/gdlm_planet_lab_startcam_20261215.json, tools/probecam.js): the player starts at x 0 (a spawn group sets y only); GD's camera never shows x < 15, so at zoom 0.4 the view's centre sits at 669 (half view 654) till the player gets there (~2.1 s), then follows (cam x = player x - 654); y and zoom set by tick 9, offsets 0. The view turned about the screen's middle with the planet 650 units left of it made the planet circle the screen: his "spins / drops from up".
+- v6 (12-15, his card's first option pending): the view's turn (2015) starts at x 669; before it the planet rolls under the cube (cube on top, planet spinning) and slides in from the left in GD (the viewer does not clamp the camera's x yet).
+- Planet hop (12-15 his "can we dash into another planet and continue from there ... smoothly transitioning"): `tools/planetlab.js --hop` -> GDLM planet hop lab. Planet A (laps 1-2 + a short third) lets go on whole view laps, so the view is upright as the cube reaches A's top; a green dash orb there (drawn on A, it comes round to the top with it), an 18-block gap (hidden spikes under it), held across; one eased static camera pans from A (now resting) to B's centre for the length of the dash; a hidden S block on B's top ends the dash; then B (warm colours, laps 3-4) locks, turns, and the view turns again (2015 is an absolute angle, so its target goes on from A's). Sim: clears, 26 taps + 1 dash, 26 s. Not in GD yet.
+- Planet hop v2 (12-15 his "we need the dash animation and icon", "dash a bit further", "3 of those dashes, a bit less gameplay on each planet"): 4 planets (blue, red, violet, green), about a lap each, 3 dashes over 26-block gaps (2.8 s each); GD's own dash orb shown in the last 2.5 blocks before it (the drawn copy rides the planet till then); the viewer draws a dash flame (lib/look.js drawPlayer, s.dashing). Sim: clears in 32 s, 26 taps + 3 dashes.
+
+### Planet hop v3 (12-15): the runway start and the camera-rotate edge
+- His notes on the hop lab: "in the beginning i am static and the planet rotates, the planet starts rotating only after a second or so",
+  and "the planets do like 5 degree rotation after i land".
+- Start: GD's camera never shows x < 15, so at zoom 0.4 the view's centre can't be left of 669. The first planet now sits there
+  (its top at x 669): the cube runs in on a straight plank at play height (faded just before the turn starts), and the planet, its
+  lock and the view's turn all start together on its top. A zoom-in start was tried and dropped: centred on the planet's centre, the
+  cube is out of a close view.
+- The 5 deg: the 12-15 probe log shows a camera rotate (2015) at x 105 starting with the player's CENTRE at 105, while the planet's
+  rotate at O + 15 fires by the front edge (centre O). So each planet turned 15 units (3.6 deg) alone first. The 2015 now sits at O;
+  lib/look.js fires 2015 by the centre. Unchecked: whether 1914 / 1913 camera triggers fire by the centre too.
+- Hop planet A is one lap now (the view turns from its start). Each planet has a hidden watched marker (group 90 + i) so the next probe
+  run logs the planet's turn beside the camera's angle.
+- GD run of v3 (12-15, laptop, knowledge/labs/gdlm_planet_hop_v3_20261215.json, tools/planetvs.js): cleared, sim matches. The planet
+  started turning 12 ticks after the camera: GD fires the lock / rotate (and 1914 / 2015) when the player's CENTRE reaches them, so
+  O + 15 was 15 units late, the planet 4 deg behind the view all turn long. v4: lock, rotate, camera rotate and the camera chain all
+  at the centre x; lib/vfx.js fires x triggers by the centre again (PR 750's front edge was a guess). The pan between planets is
+  linear (an eased pan came to rest, then the follow jumped to the player's speed).
+- GD run of v4 (12-15, laptop, knowledge/labs/gdlm_planet_hop_v4_20261215.json): cleared, sim matches. Planet and camera now turn
+  together within one log row (4 ticks), but GD still moves the planet 2-3 ticks after it applies the camera rotate: planet minus
+  camera angle 0.62 deg on planet 1 (against its centre group 30), ~0.3-1.0 deg on planets 2-4 (centre taken at player x). His
+  note: "still a tint correction, like 1 2 degrees ... in each of the planets on arrival"; "in gdviewer looks ok". So the viewer
+  does not model this 2-3 tick order (the rotate / lock applied after 2015 in GD). Planets 2-4: camera x steady (+5.19-5.20 per 4
+  ticks). Planet 1: camera x parked at 29 until the turn starts, then +5.19 at once (GD's start camera). Next: the planet's rotate
+  ~3 ticks (0.2 block) ahead of the 2015, checked by `tools/planetvs.js` (planet - camera angle 0.0 from the first tick).
+- The trigger order, measured (12-15, GDLM order lab, LABS.md, knowledge/labs/gdlm_order_lab_20261215.json): a 2015 turns the
+  view from the tick the player's centre reaches its x; a 1346 rotate takes its first step 2 ticks later, whatever the string
+  order and also spawn-fired; 901 moves and locks step once a frame (4 ticks). So the planet's 2-tick lag is GD's rule for 1346,
+  to be modelled in lib/vfx.js / lib/physics.js (a 1346 starts 2 ticks after it fires), not nudged per level.
+- Planet hop v5 (12-15): the order lab's rule (GD makes a rotate's first step 2 ticks after it fires; a camera rotate, zoom
+  and static camera move on the firing tick) is now in the sim and the viewer (lib/physics.js `ROT_LAG`, lib/vfx.js `ROTLAG`,
+  `GDLM_ROTLAG=<ticks>`), and planetlab places each planet's rotate `GD.ROT_LAG` ticks before O from it, so the planet turns
+  with the view from O in GD too (v4: 0.6 deg behind at every arrival, his "1-2 degree correction"). Routecheck over the 77
+  committed levels with rotates: the same 9 broken with the lag on and off (none newly broken).
+- GD run of v5 (12-15, laptop, PR 761: the rotate 2 ticks before O by the order lab's rule; knowledge/labs/gdlm_planet_hop_v5_20261215.json):
+  cleared, sim matches; on all 4 planets the marker's rotation and the camera angle start on the same tick (520, 2320, 4124,
+  5924) and camera turn + planet turn stays 0.00 deg on every logged row. The arrival tilt is gone in GD.
+- Planet hop v6 (12-15, his "dash to another planet from an angle ... to the bottom, or to the top or to anywhere, and
+  continue on that planet from the same orientation"): `--angles a,b,c` (default 90,180,270): planet i lets go a_i degrees past
+  its top, clockwise on screen (its lap that much longer). The view keeps its angle over the dash, so the next planet lies
+  that way and the cube lands on it at the same screen angle and runs on tilted. Angles add up: 90 + 180 + 270 = the last planet
+  upside down. `--angles 0,0,0` = v5. Sim clears, 39.3 s.
