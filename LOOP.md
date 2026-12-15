@@ -526,3 +526,13 @@ kA13 0.854 s), ~30 s a build. Pieces:
   50% toward white. First reverse cube (16.6 s): the cloud one block longer before the jump into the two orbs (edits.json):
   before, most of that jump's window was after the cloud's end, a press in the air that only GD's upside-down ledge bug
   allows; now the whole ~100 ms window is on the cloud. 0 SKIP, 1 OFF after the last dash, zlayer clean.
+- **Round 6 (12-15 ~22:15, his notes after playing v7, wip v8):** v7's orb chain at 16.6 s was "impossible" (the fitter had
+  moved his yellow orb a step right). Cause: orbs drawn at ceiling height are only touched by the box corner, and the seal over
+  the gap killed just above them. Fix by design in planetlab: the seal rises 60 over every orb, and an ORB CHAINS pass lays
+  each upside-down orb in a gap without a ceiling where the reference arc (from half a block before the cloud end, or the middle
+  of the time spent in the previous orb's box) comes back to the orb's height, kept only while the follow still clears. Player
+  windows 175 / 75 / 125 ms (v7 25 / 58 / 33). His "infinite dots ... symmetric circles look like texture bugs": the dot rings
+  inside the planets are gone, replaced by a crust (ch 10 slivers to a waving coast) and 7 land masses of overlapping discs at
+  uneven angles, the planet's own colour biggest with a lit coast. "Every white line rainbow": block tops and cloud undersides
+  use CHRL 750-756 (non-blend, rainbow by x), planet rims CHF bands. Slight breathing warp: bulge 0.16/0.05 every 4 bars per
+  planet. Open from his list: textures / patterns on the structures, more shine, small radial snow in the planets, cloud detail.
