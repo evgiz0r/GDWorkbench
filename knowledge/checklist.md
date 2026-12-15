@@ -93,6 +93,10 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - [ ] **Text reads in GD: big enough for the zoom, letters not overlapping** (GDLM 93 v3: "the fotnt bit too small / and the
   boring letters mangled up"): nothing under 0.45 on screen (scale x zoom), single letters spaced by GD's font (25 units a
   capital). Checked: `tools/textcover.js` SMALL / LETTERS.
+- [ ] **Words are themed lettering, not GD's small font** (prison v4 2026-12-15, the code bubble: "the worst font ever ... letters
+  are cluttered ... according to the theme"): sentences in speech bubbles, shouts and signs are `tools/glyphs.js` bars in the
+  theme's style (`THEMES`: prison = stencil signs, clean speech); GD's text object only for big digits / symbols. Checked:
+  `tools/textcover.js` WORDS (warning: 3+ letters under 0.6 on screen in GD's font).
 - [ ] **Signs and words over the gameplay** (GDLM 93 v4: "the blocks sometimes hide them"): sign plates T3, words T4, nothing
   drawn over a text anywhere it rides -- including the panel it rides in (GDLM 93 v7: the pong net, a B1 dash in the word's
   own group, cut the R of BORING). Checked: `tools/textcover.js` COVERED (panel mates checked at the build spot).
@@ -1121,3 +1125,5 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   white ... the transition clouds ... also white ... we want the clouds to be of the color of the specific planet"): a pastel
   mixed 60%+ with white reads as white on a dark sky. Check: tools/planetlab.js fails on a cloud channel under 0.3 saturation
   (PALE CLOUDS). Not caught by a tool yet for other levels: big pale deco that reads white.
+- Not caught by a tool yet: a level whose wrong doors die in the sim but let him "fly anywhere" in GD (prison v4 round 8, 12-15); a door hitbox needs a GD lab / probe run before he plays it. Caught but not gated: textcover COVERED (the code digits under a same-layer plate were invisible in GD) -- a builder with 914 text must run it and fail on COVERED.
+- [ ] **Nothing alive off the route** (Evgeni 2026-12-15, Rainbow Road: "If I click on the spider and there is no roof ... I just die. I cannot skip, I cannot play on it"): every surface or sky the drawn path does not use kills -- `node tools/offroute.js <level>` (hold / let go / taps from every 0.5 s; OFF = alive 0.75 s+ 2.5 blocks off the route) and `tools/skippress.js` 0 SKIP. Flying modes under a ceiling get spike teeth (planetlab --layout).
