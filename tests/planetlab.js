@@ -1,5 +1,8 @@
-// node tests/planetlab.js -- the planet lab clears its 4 laps in the sim and its round play fits the view (tools/planetlab.js --check)
+// node tests/planetlab.js -- the planet lab clears its 4 laps in the sim and its round play fits the view (tools/planetlab.js --check),
+// and the hop lab (--hop: a dash from planet A to planet B) clears its 5 laps with one dash
 const { execFileSync } = require("child_process");
-const out = execFileSync(process.execPath, [require("path").join(__dirname, "../tools/planetlab.js"), "--check"], { encoding: "utf8", env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }), windowsHide: true });
-if (!/PLANET OK/.test(out) || !/4 laps round/.test(out)) { console.log(out); console.log("FAIL"); process.exit(1); }
+const run = (...x) => execFileSync(process.execPath, [require("path").join(__dirname, "../tools/planetlab.js"), "--check", ...x], { encoding: "utf8", env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }), windowsHide: true });
+const one = run(), hop = run("--hop");
+if (!/PLANET OK \(4 laps round\)/.test(one)) { console.log(one); console.log("FAIL"); process.exit(1); }
+if (!/PLANET OK \(5 laps round\)/.test(hop) || !/1 dash/.test(hop)) { console.log(hop); console.log("FAIL hop"); process.exit(1); }
 console.log("planetlab: ok");
