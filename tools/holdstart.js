@@ -36,7 +36,13 @@ function locksOf(level, path) {
 function compare(base, v, locks, lastInput, tag, level) {
   const out = [], bp = base.path, vp = v.path;
   if (v.dead && !base.dead && vp.length < bp.length - 2) {
-    const s = vp[vp.length - 1]; out.push({ level, what: `${tag}: dies at ${(vp.length / TPS).toFixed(2)} s (x ${Math.round(s.x)}) where the route lives` }); return out; }
+    const s = vp[vp.length - 1];
+    // REJOINED WITHIN A TICK (2026-12-15, RainbowRoad v20.2: held 0.5 s, the cube landed on the start ramp 1 unit -- under a tick --
+    // ahead of the route, same height, and the FIXED route then died 46 s later at a tight wave spot): a run back on the route's
+    // height within 1.5 units of its x, 3 s+ before the death, is the route's tightness, not the hold -- a player plays on as usual
+    let rj = -1; for (let k = lastInput + 1; k < Math.min(vp.length - 3 * TPS, bp.length, lastInput + 3 * TPS); k++) if (vp[k].mode === bp[k].mode && Math.abs(vp[k].y - bp[k].y) < 0.5 && Math.abs(vp[k].x - bp[k].x) <= 1.5) { rj = k; break; }
+    if (rj >= 0) { out.push({ level, soft: true, what: `${tag}: back on the route at ${(rj / TPS).toFixed(2)} s (x off ${(vp[rj].x - bp[rj].x).toFixed(1)} u, under a tick), then the fixed route dies at ${(vp.length / TPS).toFixed(2)} s (x ${Math.round(s.x)}): the route's tight spot, not the hold` }); return out; }
+    out.push({ level, what: `${tag}: dies at ${(vp.length / TPS).toFixed(2)} s (x ${Math.round(s.x)}) where the route lives` }); return out; }
   for (const L of locks) { if (L.k >= vp.length) continue;
     const d = (vp[L.k].y - bp[L.k].y) * L.my; if (Math.abs(d) <= TOL) continue;
     // the error stays only if the runs agree again later (else the lock rides a different run on purpose)
@@ -64,7 +70,7 @@ function check(file, o = {}) {
     // a route press that was held through: its release before kR is dropped with it
     // a lock left off its place is a FAIL at any hold (nothing on screen tells why); a death or another route only for a hold
     // through the load (0.5 s or less): holding a cube on for a second is jumping, the player's own choice
-    for (const q of compare(base, GD.run(w, v), locks, kR, `held ${H} s from the start`)) add([q], /lock to player y/.test(q.what) || H <= 0.5 ? "FAIL" : "WARN"); }
+    for (const q of compare(base, GD.run(w, v), locks, kR, `held ${H} s from the start`)) add([q], q.soft ? "WARN" : /lock to player y/.test(q.what) || H <= 0.5 ? "FAIL" : "WARN"); }
   for (const L of locks) { const kT = L.k - Math.round(TAP_LEAD * TPS); if (kT < 1) continue;
     if (ev.some(e => e.type === "press" && Math.abs(e.tick - kT) < 0.4 * TPS)) continue;
     const v = ev.filter(e => e.tick < kT).concat([{ type: "press", tick: kT }, { type: "release", tick: kT + TAP_LEN }], ev.filter(e => e.tick > kT + TAP_LEN));

@@ -1211,11 +1211,15 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // over the floor (cube 4 rows over the step, robot 6): a player who holds lives through the change; the gate below is as tall
   const JUMP_ROWS = { cube: 4, robot: 6 }, open = ch => ch === "." || ch === "D", CLR = "#/\\7r^vojimnqs";
   // (and arriving INTO a jumping mode from anywhere: the cube / robot after the portal jumps at once when held)
-  for (const p of portals) { const J = Math.max(JUMP_ROWS[p.from] || 0, JUMP_ROWS[p.mode] || 0); if (!J || p.lane) continue;   // a lane is its own room (cube / robot lanes are 4 rows)
+  // INTO A UFO, ITS FIRST HOP TOO (2026-12-14, RainbowRoad v20.1: a tap 0.13 s after cube -> ufo hopped the ufo, still rising
+  // from the cube's jump, into the side of a roof pillar 4 columns past the portal; tools/transitions.js tapIt, every mode change):
+  // the ufo's hop gets the cube's rows and 3 columns more of apron
+  const INTO_ROWS = { ufo: 4 }, INTO_COLS = { ufo: 3 };
+  for (const p of portals) { const J = Math.max(JUMP_ROWS[p.from] || 0, JUMP_ROWS[p.mode] || 0, INTO_ROWS[p.mode] || 0); if (!J || p.lane) continue;   // a lane is its own room (cube / robot lanes are 4 rows)
     const c = Math.floor(p.c); let f = p.row != null ? Math.max(0, Math.min(H - 1, p.row)) : 0;   // no route (a --dry build): from the bottom
     if (p.row == null) while (f < H - 1 && !open(g[H - 1 - f][c])) f++;
     while (f > 0 && open(g[H - 1 - (f - 1)][c] || ".")) f--;   // the floor's top row at the wall
-    const c1 = Math.min(W - 1, Math.floor(p.next != null ? p.next : c + 4) + APRON - 1);
+    const c1 = Math.min(W - 1, Math.floor(p.next != null ? p.next : c + 4) + APRON - 1 + (INTO_COLS[p.mode] || 0));
     for (let cc = Math.max(0, c - 3); cc <= c1; cc++) { let seen = false;   // only what hangs over open air (a roof), never the floor
       for (let r = f; r <= Math.min(H - 1, f + J); r++) { const ch = g[H - 1 - r][cc]; if (open(ch)) { seen = true; continue; } if (seen && CLR.includes(ch)) g[H - 1 - r][cc] = "."; } } }
   const map = g.map(l => l.join(""));
@@ -1784,6 +1788,11 @@ if (require.main === module) {
   const pre = Object.assign({}, saved || {});
   // the leads the first build ended on (its local align moved some): the knob build and any pass start from them
   for (const q of (r.aligned || [])) pre[q.si] = q.pre;
+  // A --section RUN KEEPS THE PINNED SECTIONS' LEADS (2026-12-14, RainbowRoad v20.1: the leads drifted on every --section run --
+  // s6's 99 -> 134 in two runs -- so the next --section rebuilt the PINNED sections at new widths and brought back 3 transition
+  // FAILs): a join with no rebuilt section on either side keeps the lead the last build kept
+  const keepPinned = () => { if (!ONLY || !saved) return []; const k0 = []; for (const k of Object.keys(saved)) if (!ONLY.has(+k) && !ONLY.has(+k - 1) && pre[k] !== saved[k]) { pre[k] = saved[k]; k0.push("s" + k); } return k0; };
+  { const k0 = keepPinned(); if (k0.length) console.log(`   (--section: ${k0.join(", ")} keep the last build's lead)`); }
   let bestPre = Object.assign({}, pre); const tried = new Set([JSON.stringify(Object.entries(pre).sort())]);
   // A TIME BUDGET FOR THE PASSES (g138-b85, 2026-12-13: Hellgate v11's cold build ran 1.9 h and was cut by the 2 h cap in its last
   // pass, each pass ~25-30 min of fresh generation for a portal 1-2 columns off the beat): a pass starts only while the passes so
@@ -1800,6 +1809,7 @@ if (require.main === module) {
     for (const q of r.aligned) { if (saved && saved[q.si] != null && savedLate[q.si] != null && Math.abs(savedLate[q.si] - q.late) < 0.01 && Math.abs(saved[q.si] - q.pre) < 0.01 && (q.pad || 0) < 2) { frozen.push("s" + q.si); continue; }
       pre[q.si] = Math.max(0, q.pre + lateOf(q) + 0.5); }
     if (frozen.length) console.log(`   (${frozen.join(", ")}: as in the last build, lead kept)`);
+    keepPinned();
     // leads tried already give the same build again (the passes go back to the best one): nothing new to try
     const pk = JSON.stringify(Object.entries(pre).sort()); if (tried.has(pk)) { console.log("   (those leads were tried already: the best pass stands)"); break; } tried.add(pk);
     const tP = Date.now(); r = build(brief, { dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre), window: false });
