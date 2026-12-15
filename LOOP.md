@@ -440,3 +440,8 @@ knowledge/labs/gdlm_rainbow_planets_20261215.json.
 - SONG (12-15 his card pick, replacing "the sun will shine"): "Wishful" by AeronMusic, NG 664389, 118 BPM, 2:33. Plan (sketch
   board doc rainbowroad_song v3): glide 0-2.1, red 2.1-27.7, orange -44.9, yellow -61.2, green -74.4, blue -108.8 (calm break
   97.7 then the dash into the drop), indigo -125.6, violet -150, final rainbow dash 150-152.8. Labs carry k45 664389.
+- v4.2 (his 12-15 evening notes: "patterns inside the planets different at every planet", "spikes ... strong outlines ... otherwise
+  pretty hidden", "the rainbow behind a bit softer", clouds in the planet's colour): each planet its own inside (INSIDES: swirl,
+  bead rings, flower petals, star rays, honeycomb sectors, galaxy, wavy rings; every other one turning the other way), every
+  spike (and hanging spike) over a light copy 1.35x its size (channel 989), the aura rings 74% sky (were 62%) and the planet's
+  own ring x1.1 / x1.3 (was x1.4 / x1.9), the reverse ceilings' lit caps in the planet's tint. Gameplay unchanged.

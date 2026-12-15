@@ -935,14 +935,14 @@ const M = make(FIXED);
 let ok = true; const say = (good, line) => { console.log((good ? "  ok  " : "  !!  ") + line); if (!good) ok = false; };
 console.log(`his maze: ${MZ.cols.map(c => c.doors.length).join("/")} doors, ${M.P.V.all} door paths a UFO can fly, ${M.vs.length} planned (his own first: ${M.vs[0].seq.join("-")})`);
 console.log(`sleeping guards: ship ${SH.guards.length} (${SH.guards.filter(g => g.ledge).length} on a ledge), maze ${MSLEEP.length}, cube parts ${CSLEEP.length}${CSLEEP.length ? " at x " + CSLEEP.map(c => c.x).join(", ") : ""}`);
-console.log(`opening presses: jump ${M.P.OP.wins.map(w => `${w.win[0]}-${w.win[1]} (orb ${w.b[0]}-${w.b[1]})`).join(", ")} ticks`);
+console.log(`opening presses: jump ${M.P.OP.wins.map(w => `${w.win[0]}-${w.win[1]}` + (w.b ? ` (orb ${w.b[0]}-${w.b[1]})` : " (the floor guard)")).join(", ")} ticks`);
 {
   const W0 = worldFor(M, 0), xMaze = MZ.x0;
   const reach = ev => { const p = GD.run(W0, ev).path; return p[p.length - 1].x; };
   say(reach([]) < xMaze && reach([{ tick: 50, type: "press" }, { tick: 4000, type: "release" }]) < xMaze, "opening: no press and holding both die before the maze");
   const op = M.P.OP.ev; let bad = 0;
   for (let i = 0; i < op.length; i += 2) for (const d of [-8, 8]) { const e2 = op.map((q, m) => m === i || m === i + 1 ? { tick: q.tick + d, type: q.type } : q); if (reach(e2.concat(M.vs[0].ev.slice(op.length))) < END - 100) bad++; }
-  say(bad === 0, `opening: each of its 4 presses may move 33 ms either way (${bad} moves die)`);
+  say(bad === 0, `opening: each of its ${op.length / 2} presses may move 33 ms either way (${bad} moves die)`);
 }
 M.vs.forEach((v, j) => {
   const W = worldFor(M, j), r = GD.run(W, v.ev), e = r.path[r.path.length - 1];
