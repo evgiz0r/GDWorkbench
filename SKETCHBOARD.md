@@ -225,6 +225,18 @@ one kit with `dress(level)` + a THEMES line. Test `node tests/sketchtheme.js`.
 paths, difficulty ect. not sloping, keeping symmetry and thematic stuff". 🧩 fills what he left undrawn: structure round the
 path at the tier's difficulty, in the sketch's own repeats / mirrors and theme.
 
+### Hand-off, 2026-12-15 (the first sketch board thread closes)
+Done in that thread: the board (PR 715), shared lessons (720), the design read (721), the prison theme (725), the freehand pen
+(728/729), flown trails + portal pull (734), the board update bug (732), path = route + sealed floating play (745). Board page
+`link:sketchboard`, last republished 2026-12-14 23:27 UTC. Still open, in this order:
+1. Complete the undrawn scene (the section above).
+2. Wire the prison kit pieces into 🧩 (lists "From prison v4 round 3 .. 6" above): red gate columns with numbers -> code gates;
+   gate columns -> doors, only the way's doors open; blue circles -> sleepers (sleeper + wake, follow rise); sectionColours per
+   sketch section, pathProps, endScene on every fitted level.
+3. His "cirlce movement" sketch (db `sketches`, id smxnpw4u76iq) not read yet.
+4. The path-as-route + seal rules are untested on his RGB dream sketch (rgbdream_v28, only in the db).
+Before any board republish: his sketches' `at` must be over ~10 min old.
+
 ## Reading the freehand pen (lib/sketchink.js, 2026-12-14)
 
 Evgeni draws with the note pen only: white boxes and lines, red lines, dashed coloured trails. Before anything else,
