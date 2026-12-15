@@ -462,3 +462,18 @@ knowledge/labs/gdlm_rainbow_planets_20261215.json.
   cloud bank drifts on its own (eased move, own period 2.6-4.8 s, own direction, groups 3000 + 12 planet + bank); stars twinkle
   in two out-of-step groups (3000 + 12 planet + 10/11), every 4th star an 8-point sparkle. All only while that planet is in view.
   Still open from his note: "details crude, just circles" (the patterns are bead circles).
+
+### NEXT: build Rainbow Road from his layout (12-15 19:48, handed to a fresh thread)
+His layout is drawn on the sketch board doc `rainbowroad_even` (v225 copied to specs/rainbowroad_even.sketch.json; the planet /
+dash / beat strip sits under y 380 in the same doc). It has 628 freehand strokes, 6 yellow orbs, gravity portals and spider /
+robot / ship / ufo / ball portals: many modes and reverse play on the planets, with the whole path marked.
+His rules for it:
+- NO SKIPS. Anywhere off his path must kill: a spider flip with no roof, a ball flip, a fall the wrong way in reverse, flying out.
+  Every way off is sealed by hidden hazards, like sketchlevel's seal rows: on a planet, "up" is outward, so seal the band over
+  the play and the line under it.
+- Visuals must look good in every mode he used.
+- Base: tools/planetlab.js --rainbow --orbit (v4.5: Wishful, 90 s even split, hands-free glide, 6 dashes + final rainbow dash,
+  per-planet insides, drifting clouds, cloud-tunnel dashes, no black hole). The modes ride the straight invisible line that
+  the planet turns under, so each mode's band must sit on that line (F = 660) and its roof at F + band.
+- Read his strokes with lib/sketchink.js (boxes = blocks, red = hazards, dashed trail = path). x maps to time (sketch speed
+  1 = 311.6 u/s, the same as the planet line), so his x is the line's x.
