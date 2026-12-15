@@ -482,8 +482,8 @@ if (!CHECK) {
   const out = arg("--out", path.join(__dirname, "..", "levels", "lab", RAINBOW ? `gdlm_rainbow_planets${ORBIT ? "_orbit" : ""}_lab.gdlvl` : HOP ? "gdlm_planet_hop_lab.gdlvl" : "gdlm_planet_lab.gdlvl")); fs.mkdirSync(path.dirname(out), { recursive: true });
   const name = arg("--name", RAINBOW ? `GDLM rainbow planets${ORBIT ? " orbit" : ""} lab` : HOP ? "GDLM planet hop lab" : "GDLM planet lab");
   const rec = GD.newRecord(name, "Planet lab: run round a little planet. Made by evgiz0r");
-  // --rainbow: Rainbow Road's song, "the sun will shine" by mididucc (NG 1072970, CC BY-NC-SA; knowledge/free_songs.md)
-  const song = arg("--song", RAINBOW ? "1072970" : ""); if (song) { GD.setField(rec, "k45", "i", String(song)); console.log("  song", song); }
+  // --rainbow: Rainbow Road's song, "Wishful" by AeronMusic (NG 664389, CC BY-NC-SA; his pick 12-15, replacing 1072970)
+  const song = arg("--song", RAINBOW ? "664389" : ""); if (song) { GD.setField(rec, "k45", "i", String(song)); console.log("  song", song); }
   writeGdlvl(out, rec, LV);
   fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: P.taps.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }]).concat(P.holds).sort((p, q) => p.tick - q.tick),   // exact ticks (a bare number is GD.run's 1-tick tap; planned.js read the mix as taps only and lost the dashes)
  planned: P.taps.map(t => ({ t: +(t / TPS).toFixed(4), what: "tap" })) }));
