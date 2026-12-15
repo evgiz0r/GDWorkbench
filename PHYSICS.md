@@ -386,7 +386,7 @@ colour 29/30/899/105/221/744/915/900, pulse 1006, alpha 1007 (still collides), e
 |---|---|---|---|---|
 | move | 901 | 51 target, 28/29 x/y (30 = a block), 10 duration, 30 easing, 85 rate | yes, all easings | lv22: cube lands on blocks a move raises, jumps on the plan's tick |
 | move to target | 901 + 100 | 71 target group (138: player 1), 395 centre group, 101 axis (1 x, 2 y) | yes (target read when it fires; 397 dynamic: no) | tests; GDLM 63 station 5 |
-| move lock to player | 901 + 58/59 | 143/144 mods (not read) | yes | Spire's solve (community) |
+| move lock to player / camera | 901 + 58/59, 141 (camera X) | 143/144 mods, 10 = -1 locked for good; 142 (camera Y) not modelled | yes (`GDLM_CAMLOCK`: 141 as the player's x, mods, -1) | Spire's solve; GLUNGUS's GD run 2026-12-15 (mod -0.05, dies on GD's tick) |
 | toggle | 1049 | 51, 56 on | yes | plans (lv19, 22) |
 | spawn | 1268 | 51, 63 delay | yes | plans |
 | rotate | 1346 | 51, 71 centre group, 68 deg + 69 turns, 70 lock | yes (hitboxes turn too) | fires in lv22; no plan depends on it yet |

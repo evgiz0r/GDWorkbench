@@ -1490,6 +1490,43 @@ Branch claude/solve7. Evgeni (2026-12-14): "if things are stuck, we obviously ne
 | apokalipszis | 143490003 | 88.8% | 88.8% | search? |
 | Monday October 26th | 151297066 | 18.5% | **clear** |  |
 
+Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18 rows, 4 had nothing new to solve): 1 clear.
+
+| level | id | Run 12 | stop |
+|---|---|---|---|
+| Magic #4 | 39853981 | **clear** |  |
+| Monster #1 | 43908596 | 34% | search? (capped) |
+| Spooky #2 | 64856159 | 37.7% | search? (capped) |
+| Water #3 | 81764520 | 28.4% | search? (spike) |
+| Acid #4 | 105524765 | 26.2% | physics? (block) |
+| Power #1 | 91791295 | 60.8% | search? (capped) |
+| Halloween #4 | 97472588 | 11.2% | physics? (skipped a portal) |
+| Inferno #5 | 49941534 | 31.6% | search? (capped) |
+| Strange #2 | 41092171 | 16.2% | search? (spike) |
+| Christmas #1 | 41429267 | 47.9% | search? (capped) |
+| Christmas #2 | 66057230 | 54.1% | search? (capped) |
+| Christmas #4 | 58968008 | 29% | search? (capped) |
+| Cyborg #1 | 82261821 | 5.7% | search? (capped) |
+| Castle #3 | 64302902 | 9.4% | search? (capped) |
+| Universe #2 | 83025300 | 74.2% | search? (skipped a portal) |
+| Discord #1 | 89521875 | 65.9% | search? (capped) |
+| Split #1 | 90459731 | 80.1% | search? (capped) |
+| Split #5 | 90475473 | 23.2% | search? (capped) |
+
+- **GLUNGUS from its video** (Evgeni 2026-12-15: "once you have a video or showcase, you can know how to play the level ...
+  rather than keeping a solver for 1 million years stuck at some wall"). The method: download the showcase (yt-dlp, into
+  local/video/community/, never committed), read the flying stretch's holds off it (`tools/vidholds.py`: the icon's screen y
+  per frame, the sign of its acceleration = the button), replay them in the sim, and play both the solver's route and the
+  video's presses in GD with the probe (`probe.js play file:<lvl> --events <runs file>`, one run per attempt), then compare
+  tick by tick. The video read the ship after the 3022 teleport (video 26.7-31.5 s; the video's time is the level's, the
+  ball portal at 6.8 s in both): with its 6 holds the sim's ship flew ~300 units above the video's band from the first hold.
+  The GD run (Evgeni's go, 2026-12-15 23:12Z, 2 attempts) found the first wrong thing much earlier: both died at tick 3528
+  (14.7 s, robot) on a spike the sim had 22 units to the right -- **lock to camera X with a mod** (901 + 141, 143 = -0.05,
+  duration -1: a parallax layer of spikes, group 1058), which the sim did not read. Now modelled (`GDLM_CAMLOCK`,
+  PHYSICS.md): the sim dies on GD's tick on the same object. probeagree --all: 201 -> 203 of 708 (the 2 = these runs),
+  0 lost. 168 of 788 downloaded levels use a camera-X lock (5081 triggers, 5405 locks with a mod, 2142 locked for good).
+  Next: the re-solve (`local/demons/glungus5`), then the ship stretch against the video again.
+
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
 Evgeni pointed to NaN GD's "CBF Window Counter" videos (e.g. GRIEF, youtu.be/ckMGJJhR3a8). The method (nandl.pages.dev):
