@@ -34,6 +34,9 @@ if (A.avm) { const VL = require(R + "/lib/vfx.js"), LK = require(R + "/lib/look.
       if (p.mode === "cube" && cube) { cu++; const r = ((VF.pose(V, st, cube[0], cube[1]).rot || 0) % 90 + 90) % 90; if (Math.min(r, 90 - r) > 3) cuBad = cuBad || { t: i / TPS, r }; } }
     if (sp) { console.log(`${spBad ? "BAD " : "ok  "} world ${k} spider legs on its gravity side (${sp} grounded ticks)${spBad ? `: wrong at ${spBad.t.toFixed(2)} s (gravity ${spBad.grav})` : ""}`); if (spBad) bad++; }
     if (cu) { console.log(`${cuBad ? "BAD " : "ok  "} world ${k} cube flat on the ground (${cu} grounded ticks)${cuBad ? `: ${cuBad.r.toFixed(0)} deg off at ${cuBad.t.toFixed(2)} s` : ""}`); if (cuBad) bad++; } } }
+// v35: a spider flip is a teleport; one that floats more than 8 ticks before it lands (the box across began further on) is BAD
+{ let fl = []; for (let i = 1; i < P.length; i++) if (P[i].mode === "spider" && (P[i].grav || 1) !== (P[i - 1].grav || 1)) { let j = i; while (j < P.length && !P[j].grounded) j++; if (j - i > 8) fl.push(`${(i / TPS).toFixed(2)} s (${j - i} ticks)`); }
+  console.log(`${fl.length ? "BAD " : "ok  "} spider flips land at once${fl.length ? ": floats at " + fl.join(", ") : ""}`); if (fl.length) bad++; }
 // v33: two presses closer than 80 ms (the spider used GD's ground as a step and flipped back 50 ms later; the ball flipped
 // and hit an orb 33 ms apart): no player plays that, and it shows as a twitch
 { const pf = f.replace(/\.gdlvl$/, ".planned.json"); if (fs.existsSync(pf)) { const pr = JSON.parse(fs.readFileSync(pf, "utf8")).events.filter(e => e.type === "press"), dd = [];

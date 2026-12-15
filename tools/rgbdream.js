@@ -193,7 +193,7 @@ function gameplay() {
 const SKETCH = path.resolve(ROOT, arg("sketch", "specs/rgbdream_v29.sketch.json")), SPAWN_G = 60;
 function gameplaySketch() {
   const crypto = require("crypto"), src = ["tools/sketchlevel.js", "lib/sketchink.js", "lib/pathroute.js", "lib/physics.js", "lib/sketch.js"].map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("|");
-  const fitOf = sk => { const hash = crypto.createHash("sha1").update(JSON.stringify(sk) + src + "|Z" + Z + "|G" + MIN_GAP).digest("hex").slice(0, 12);
+  const fitOf = sk => { const hash = crypto.createHash("sha1").update(JSON.stringify(sk) + src + "|Z" + Z + "|G" + MIN_GAP + "|SF5").digest("hex").slice(0, 12);
     const cf = path.join(ROOT, "local/rgbdream", `sketchfit_${hash}.json`); fs.mkdirSync(path.dirname(cf), { recursive: true });
     let F = fs.existsSync(cf) && !a.includes("--fresh") ? JSON.parse(fs.readFileSync(cf, "utf8")) : null;
     if (!F) { const t = Date.now(); const r = require("./sketchlevel.js").build(sk, { GD, beam: +arg("beam", 120), lead: LEAD_U, minGap: MIN_GAP, thin: true, fit: true, prune: true, seal: true, extra: [o(1913, X0, 900, { 371: r2(Z), 10: "0" })], log: s => console.log("  sketch: " + s) });

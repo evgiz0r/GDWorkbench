@@ -162,6 +162,32 @@ function build(sk, o = {}) {
     // the route's own use of a band edge (a roll along GD's floor / roof): his rule says none
     L.bandRides = run.filter(st => (isFinite(st.floorY) && st.floorY > 0 && st.y - 15 <= st.floorY + 0.5) || (isFinite(st.ceilY) && st.y + 15 >= st.ceilY - 0.5)).length;
   }
+  // spider reach, on the route inside the seals (Evgeni 2026-12-15, RGB dream mark "off" at 45.06 s): a spider press is a teleport to the surface across. Where
+  // the box across starts further on than the flip, the spider floats up (down) and catches the box's corner 0.3 s later. Such
+  // a box is lengthened back, in its touched row, to the column the spider flips in (kept only if the route still clears).
+  if (r.ok && o.spiderReach !== false) {
+    for (let pass = 0; pass < 6; pass++) {
+      const P = GD.run(world(), r.events).path; let fixed = false;
+      for (let i = 1; i < P.length && !fixed; i++) { const a = P[i - 1], b = P[i];
+        if (b.mode !== "spider" || (a.grav || 1) === (b.grav || 1)) continue;
+        let j = i; while (j < P.length && !P[j].grounded) j++; if (j - i <= 8 || j >= P.length) continue;
+        const q = P[j], up = (q.grav || 1) < 0, lc = Math.floor(q.x / B), fc = Math.floor(b.x / B);
+        // the cell it landed on / under: the cell of any box at lc nearest the player's side
+        let hit = -1, hd = 1e9; L.cells.forEach(([c, rr], k) => { if (gone.has(comp[k]) || Math.abs(c - lc) > 1) return; const cy = (rr + shift[comp[k]]) * B + 15, d = up ? cy - q.y : q.y - cy; if (d > 0 && d < 45 && d < hd) { hd = d; hit = k; } });
+        if (process.env.SPDBG) log(`  spdbg flip ${(i / 240).toFixed(2)} air ${j - i} land ${q.x.toFixed(0)},${q.y.toFixed(0)} hit ${hit}${hit >= 0 ? " cell " + L.cells[hit] + " shift " + shift[comp[hit]] : ""}`);
+        if (hit < 0) continue; const k = comp[hit], row = L.cells[hit][1];
+        const c0k = Math.min(...L.cells.filter((c, m) => comp[m] === k && c[1] === row).map(c => c[0]));
+        if (fc >= c0k) continue; const add = []; for (let c = fc - 1; c < c0k; c++) if (!at.has(key(c, row))) add.push(c);
+        const n0 = L.cells.length; for (const c of add) { L.cells.push([c, row]); comp.push(k); at.set(key(c, row), L.cells.length - 1); }
+        const t = go(Infinity);
+        if (t.ok) { r = t; fixed = true; compX[k][0] = Math.min(compX[k][0], (fc - 1) * B);
+          changes.push({ x: (fc - 1) * B, x1: c0k * B, rows: 0, text: `the box at blocks ${((c0k * B - LEAD) / B).toFixed(0)}+ lengthened ${add.length} block${add.length > 1 ? "s" : ""} back (the spider flipped before it began and floated ${((j - i) / 240).toFixed(2)} s to its corner)` });
+          log("  " + changes[changes.length - 1].text); }
+        else { for (const c of add) at.delete(key(c, row)); L.cells.length = n0; comp.length = n0; log(`  spider float at ${(i / 240).toFixed(2)} s (${j - i} ticks): lengthening the box back broke the route, left`); }
+      }
+      if (!fixed) break;
+    }
+  }
   // o.prune (Evgeni 2026-12-14 on v30: "some of sttructures ... are redundant anyway"): a structure the route never touches
   // (stands on, hangs from, brushes) on the FINAL route (inside the seals) and whose spikes never come near it is taken out; all
   // kept if the route then no longer clears

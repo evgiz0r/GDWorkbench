@@ -726,3 +726,7 @@ generated gameplay (v15-v28).
     the cube lands flat (avatarsync all ok).
   - tools/wbshots.js `--zoom Z --shift dx,dy`: close-ups round the player (how the spider was checked).
   - Open: 58.4 s landing under the green window edge (moved since), 21.65 s camera needs the workbench republish.
+- v35 (his mark "off" at 45.06 s): the blue spider pressed at 44.77 s before the platform above began, floated up 0.29 s and
+  caught the platform's corner. A spider press is a teleport, so: lib/pathroute.js prices a spider press that does not land at
+  once (o.spiderFall, 1e5), and tools/sketchlevel.js `spiderReach` lengthens the box across back to the flip column where no
+  route avoids it (here the box at blocks 456+, 5 blocks). tools/avatarsync.js checks "spider flips land at once".
