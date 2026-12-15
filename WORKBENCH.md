@@ -32,9 +32,21 @@ broken before telling Evgeni (his rule 2026-12-14). `--no-shots` / `GDLM_WBSHOTS
 
 ## Songs
 
-`/mnt/project-files/workbench/songs/<id>.mp3`, copied from the PC (GD's `AppData/Local/GeometryDash/<id>.mp3`, or the PC
-checkout's `local/songs/`) with the device tools, then `node tools/workbench.js song <id> <file>`. Never in git. A level whose
-song is missing plays silent and says "song N not in the workbench yet". 2026-12-14: the 10 songs of the listed levels.
+`/mnt/project-files/workbench/songs/<id>.mp3`, never in git (Newgrounds songs belong to their artists; this private page only).
+Evgeni 2026-12-15: "I need the songs of the levels we are creating in the viewer when I'm viewing them." So **every put carries
+its song**: `putRow` (wip.js put, workbench.js put) copies `<id>.mp3|ogg` in from `local/songs/` or GD's own folder
+(tools/gdpaths.js SAVE) when this machine has it; else it adds the id to `songs/wanted.json` (with the levels that need it) and
+prints `song N is not in the viewer yet`. `node tools/workbench.js songs` = every level's song, here / MISSING / no song set.
+
+Getting a missing one (the cloud can't reach Newgrounds or boomlings): from a cloud thread linked to his PC or laptop --
+1. look in GD's folder (`AppData/Local/GeometryDash/<id>.mp3`, songs he played) and the checkout's `local/songs/` with
+   `device_list_dir`; or on the PC `node tools/songs.js <id>` (fills local/songs);
+2. else the built-in browser: open `newgrounds.com/audio/listen/<id>`, read the `audio.ngfiles.com/...mp3` url from the page,
+   fetch it in the page and save it as `<id>.mp3` (lands in Downloads; 2026-12-15 for 1072970);
+3. `device_stage_files`, then `node tools/workbench.js song <id> <staged file>` and drop it from wanted.json.
+The page lists songs on its 45 s rescan and loads a level's song when the level is opened: reopen the level to hear a new one.
+A level with no custom song (`official: 0`, GD's default) shows "no song": give it a song in its spec / brief.
+2026-12-15: every level with a custom song has it (11 songs, incl. 1072970 the sun will shine and 592012).
 
 ## Using it
 
