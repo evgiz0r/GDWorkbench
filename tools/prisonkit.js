@@ -23,13 +23,14 @@ const o = (id, x, y, p, e) => Object.assign({ id, x: +x.toFixed(2), y: +y.toFixe
 const inG = (ob, g) => { const k = ob.props[57]; ob.props[57] = k ? k + "." + g : String(g); return ob; };
 const txt = t => (typeof Buffer !== "undefined" ? Buffer.from(t).toString("base64") : btoa(unescape(encodeURIComponent(t)))).replace(/\+/g, "-").replace(/\//g, "_");
 const CH = { guide: 60, stripe: 61, bar: 62, wall: 63, skin: 64, rim: 65, plat: 66, cloud: 67, inmate: 68, glass: 69, guard: 70, badge: 71, live: 72, door: 73, stone: 74, side: 75, top: 76, brick: 77, mortar: 78, lamp: 79, glow: 80, iron: 81, hid: 82, spark: 83, pil: 84, pilLit: 85,
-  paintR: 86, paintW: 87, paintY: 88, paintB: 89, sirR: 90, sirB: 91, car: 92, carDk: 93, screen: 94, hazY: 95, sky: 96, asph: 97, sirRs: 98, sirBs: 99 };
+  paintR: 86, paintW: 87, paintY: 88, paintB: 89, sirR: 90, sirB: 91, car: 92, carDk: 93, screen: 94, hazY: 95, sky: 96, asph: 97, sirRs: 98, sirBs: 99, stone2: 120, stone3: 121, crack: 122, line: 123 };
 const RGB = { guide: [255, 130, 30], stripe: [30, 20, 15], bar: [80, 85, 98], wall: [36, 38, 48], skin: [235, 185, 145], rim: [170, 255, 190], plat: [70, 74, 88], cloud: [205, 212, 230],
   glass: [20, 24, 34], inmate: [150, 120, 185], guard: [40, 70, 150], badge: [255, 210, 60], live: [255, 70, 60], door: [58, 66, 78], stone: [96, 98, 104], side: [44, 45, 52], top: [168, 170, 176],
   brick: [62, 44, 40], mortar: [30, 24, 24], lamp: [255, 214, 140], iron: [24, 26, 30],
   pil: [84, 62, 55], pilLit: [118, 90, 78],    // background pillars in the brick family, LIGHTER than the wall (a dark pillar read as a hole: his 12-14 shot)
   paintR: [205, 62, 52], paintW: [215, 210, 196], paintY: [236, 196, 70], paintB: [80, 150, 230], sirR: [255, 40, 40], sirB: [40, 100, 255], car: [214, 120, 40], carDk: [120, 60, 25],
-  screen: [90, 220, 170], hazY: [240, 190, 30], sky: [16, 22, 44], asph: [42, 42, 48] };
+  screen: [90, 220, 170], hazY: [240, 190, 30], sky: [16, 22, 44], asph: [42, 42, 48],
+  stone2: [84, 86, 93], stone3: [110, 110, 114], crack: [36, 36, 42], line: [20, 21, 27] };
 const ctrig = (x, ch, rgb, op, blend) => o(899, x, 900, Object.assign({ 36: 1, 23: ch, 7: rgb[0], 8: rgb[1], 9: rgb[2], 10: 0, 35: op }, blend ? { 17: 1 } : {}));
 function palette(x = 3) {
   return Object.entries(RGB).map(([k, c]) => ctrig(x, CH[k], c, 1)).concat(ctrig(x, CH.hid, [0, 0, 0], 0), ctrig(x, CH.glow, [255, 210, 140], 0.16, true), ctrig(x, CH.spark, [255, 60, 40], 0.35, true), ctrig(x, CH.sirRs, [255, 40, 40], 0.3, true), ctrig(x, CH.sirBs, [40, 100, 255], 0.3, true),
@@ -69,18 +70,42 @@ function liveFence(x, y0, g, layer) {
 // high up with pale light coming in, and caged lamps on cords. All placed by rule from the level's own blocks, no rolls.
 const DEPTH = 7;                         // units the extrusion shows up-right
 function stoneDress(objs) {
-  const cell = new Set(), key = (c, r) => c + ":" + r, out = [];
+  // round 5 (Evgeni 2026-12-15: "a bit more veriaty in the blocks deco, some cracks, some different sizes, more outliens to some
+  // structures like those grey walls"): panels of different sizes (1x1, 2x1, 1x2, 2x2 by a hash of the cell, kept inside the
+  // mass), three concrete shades, zigzag cracks on ~1 in 6 panels, and a dark outline + an inner line round every mass's edge
+  const cell = new Set(), key = (c, r) => c + ":" + r, out = [], done = new Set();
   const isStone = q => q.id === 1 && !q.props[57] && q.props[21] !== String(CH.bar) && q.y < 2000;
+  const H = (c, r, k = 0) => { let h = (Math.imul(c, 73856093) ^ Math.imul(r, 19349663) ^ Math.imul(k + 7, 83492791)) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995) >>> 0; return (h ^ (h >>> 15)) >>> 0; };
   for (const q of objs) if (isStone(q)) cell.add(key(Math.floor(q.x / 30), Math.floor(q.y / 30)));
+  const has = (c, r) => cell.has(key(c, r));
   for (const q of objs) if (isStone(q)) {
     const c = Math.floor(q.x / 30), r = Math.floor(q.y / 30);
     q.props[21] = String(CH.stone); q.props[24] = "5"; q.props[25] = "0";
-    const up = cell.has(key(c, r + 1)), right = cell.has(key(c + 1, r)), ur = cell.has(key(c + 1, r + 1));
-    out.push(o(211, q.x, q.y, { 21: CH.stone, 24: 5, 25: 1, 128: 0.94, 129: 0.94 }));                       // the concrete face (GD's block keeps a dark joint round it)
-    if (!cell.has(key(c, r - 1))) out.push(o(211, q.x, q.y - 13, { 21: CH.side, 24: 5, 25: 2, 128: 1, 129: 0.13 }));   // shade under it
+    const up = has(c, r + 1), right = has(c + 1, r), ur = has(c + 1, r + 1), dn = has(c, r - 1), left = has(c - 1, r);
+    if (!done.has(key(c, r))) {                                                     // a panel starting here: its size by the hash
+      const h = H(c, r), wantW = h % 3 === 0 ? 2 : 1, wantH = (h >>> 3) % 4 === 0 ? 2 : 1;
+      let w = 1, hh = 1;
+      if (wantW === 2 && has(c + 1, r) && !done.has(key(c + 1, r))) w = 2;
+      if (wantH === 2 && [...Array(w).keys()].every(i => has(c + i, r + 1) && !done.has(key(c + i, r + 1)))) hh = 2;
+      for (let i = 0; i < w; i++) for (let j = 0; j < hh; j++) done.add(key(c + i, r + j));
+      const px = c * 30 + 15 * w, py = r * 30 + 15 * hh, shade = [CH.stone, CH.stone, CH.stone2, CH.stone3][(h >>> 6) % 4];
+      out.push(o(211, px, py, { 21: shade, 24: 5, 25: 1, 128: w - 0.06, 129: hh - 0.06 }));                  // the concrete panel
+      if ((h >>> 9) % 6 === 0) {                                                    // a zigzag crack across it
+        const n = 3, sx = px - 12 * w, sy = py + 9 * hh, ex = px + 10 * w, ey = py - 10 * hh;
+        let ax = sx, ay = sy;
+        for (let k = 1; k <= n; k++) { const bx = sx + (ex - sx) * k / n, by = sy + (ey - sy) * k / n + (k % 2 ? 5 : -5) * (k < n ? 1 : 0);
+          const L = Math.hypot(bx - ax, by - ay); out.push(o(211, (ax + bx) / 2, (ay + by) / 2, { 21: CH.crack, 24: 5, 25: 3, 128: L / 30, 129: 0.05 }, { rot: -Math.atan2(by - ay, bx - ax) * 180 / Math.PI })); ax = bx; ay = by; }
+      }
+    }
+    if (!dn) out.push(o(211, q.x, q.y - 13, { 21: CH.side, 24: 5, 25: 2, 128: 1, 129: 0.13 }));   // shade under it
     if (!up || !right || !ur) out.push(o(211, q.x + DEPTH, q.y + DEPTH, { 21: CH.side, 24: 3, 25: -2 }));   // the side, behind
     if (!up) out.push(o(211, q.x, q.y + 13, { 21: CH.top, 24: 5, 25: 3, 128: 1, 129: 0.13 }));            // the lit top edge
-    if (!up && (c * 7 + r * 3) % 5 === 0) out.push(o(211, q.x - 6, q.y + 2, { 21: CH.mortar, 24: 5, 25: 3, 128: 0.35, 129: 0.06 }));   // a crack, by rule
+    // the mass's dark outline on its edge
+    const E = (dx, dy, sw, sh) => out.push(o(211, q.x + dx, q.y + dy, { 21: CH.line, 24: 5, 25: 4, 128: sw, 129: sh }));
+    if (!left) E(-14, 0, 0.07, 1);
+    if (!right) E(14, 0, 0.07, 1);
+    if (!dn) E(0, -14, 1, 0.07);
+    if (!up) E(0, 15, 1, 0.05);
   }
   return out;
 }
@@ -614,7 +639,56 @@ function liveFaces(faces, o2 = {}) {
   });
   return out;
 }
-const KIT = { CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
+
+// ---- round 5 (Evgeni 2026-12-15, his ship re-sketch: red uprights between islands, blue circles = "sleeping guards that join
+// the gang and i need to avoid"; "in general a bit more guards here and there as we pass, if we hit them we die")
+// liveGate(pts, o)  his red gate column along a polyline: a heavy barred gate band (dark plate, two iron rails, crossbars, a red
+//                   live core with sparks) whose hitbox is hidden small saws every 14 units (r ~13); o.layer, o.group, o.w (22)
+function liveGate(pts, o2 = {}) {
+  const out = [], L = o2.layer == null ? 4 : o2.layer, g = o2.group, W = o2.w || 22, add = q => { if (g) inG(q, g); out.push(q); return q; };
+  let acc = 7;
+  for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay); if (len < 1) continue;
+    const deg = -Math.atan2(by - ay, bx - ax) * 180 / Math.PI, mx = (ax + bx) / 2, my = (ay + by) / 2, ux = (bx - ax) / len, uy = (by - ay) / len, nx = -uy, ny = ux;
+    add(o(211, mx + 4, my - 4, { 21: CH.side, 24: L, 25: 1, 128: (len + 6) / 30, 129: (W + 6) / 30 }, { rot: deg }));          // its shadow (3D)
+    add(o(211, mx, my, { 21: CH.iron, 24: L, 25: 2, 128: (len + 4) / 30, 129: W / 30 }, { rot: deg }));                         // the plate
+    for (const s of [-1, 1]) add(o(211, mx + nx * s * (W / 2 - 2), my + ny * s * (W / 2 - 2), { 21: CH.bar, 24: L, 25: 3, 128: (len + 4) / 30, 129: 0.12 }, { rot: deg }));
+    add(o(211, mx, my, { 21: CH.live, 24: L, 25: 4, 128: (len + 2) / 30, 129: 0.14 }, { rot: deg }));                         // the live core
+    for (let t = 6; t < len; t += 18) add(o(211, ax + ux * t, ay + uy * t, { 21: CH.bar, 24: L, 25: 5, 128: W / 30, 129: 0.1 }, { rot: deg + 90 }));   // crossbars
+    for (let t = acc; t < len; t += 14) add(o(1705, ax + ux * t, ay + uy * t, { 21: CH.hid, 24: L, 25: 0, 32: 0.4 }));
+    acc = (acc - len % 14 + 14) % 14 || 14;
+    add(o(1764, mx, my, { 21: CH.spark, 24: L, 25: 0, 32: Math.min(3, len / 24) })); }
+  for (const [x, y] of [pts[0], pts[pts.length - 1]]) add(o(1764, x, y, { 21: CH.badge, 24: L, 25: 6, 32: 0.3 }));         // its end caps
+  return out;
+}
+// sleeper(x, y, g, o)  a sleeping guard (navy uniform, cap over his eyes, closed eyes, a "z Z" over him in group g + 1) lying
+//                      on the surface whose normal is (o.nx, o.ny) (0, 1 = on a floor); a hidden saw hitbox (r ~18) kills;
+//                      everything in group g. wake(x, g, o) at player x: the z's go, a "!" pops (group g + 2), he fades out
+//                      (then T follow() him in as one more chaser on our route). o.layer
+function sleeper(x, y, g, o2 = {}) {
+  const L = o2.layer == null ? 7 : o2.layer, nx = o2.nx == null ? 0 : o2.nx, ny = o2.ny == null ? 1 : o2.ny, a = Math.atan2(nx, ny), rot = a * 180 / Math.PI;
+  const P = (dx, dy) => [x + dx * Math.cos(a) + dy * Math.sin(a), y - dx * Math.sin(a) + dy * Math.cos(a)];
+  const out = [], put = (id, dx, dy, p, r, grp) => { const [px, py] = P(dx, dy); out.push(inG(o(id, px, py, Object.assign({ 24: L }, p), { rot: rot + (r || 0) }), grp || g)); };
+  put(1705, 0, -4, { 21: CH.hid, 25: 0, 32: 0.56 });
+  put(211, 3, -8, { 21: CH.side, 25: 18, 128: 1.45, 129: 0.6 });                     // shadow
+  put(211, 0, -4, { 21: CH.guard, 25: 20, 128: 1.35, 129: 0.55 });                   // body, lying
+  put(211, 0, -4, { 21: CH.stripe, 25: 19, 128: 1.42, 129: 0.62 });
+  put(211, 14, 0, { 21: CH.guard, 25: 21, 128: 0.6, 129: 0.6 });                     // head end
+  put(211, 21, 2, { 21: CH.stripe, 25: 22, 128: 0.25, 129: 0.7 });                   // the cap pulled over his face
+  put(211, 8, 2, { 21: 1010, 25: 22, 128: 0.22, 129: 0.04 }); put(211, 8, -5, { 21: 1010, 25: 22, 128: 0.22, 129: 0.04 });   // closed eyes
+  put(211, -6, 4, { 21: CH.badge, 25: 22, 128: 0.12, 129: 0.12 });                   // badge
+  put(211, -18, -6, { 21: CH.stripe, 25: 21, 128: 0.3, 129: 0.35 });                 // boots
+  const [zx, zy] = P(8, 30);
+  out.push(inG(inG(o(914, zx, zy, { 31: txt("z Z"), 32: 0.32, 21: CH.cloud, 24: L, 25: 30 }), g), g + 1));
+  const [ex, ey] = P(6, 34);
+  out.push(inG(o(914, ex, ey, { 31: txt("!"), 32: 0.6, 21: CH.live, 24: L, 25: 31 }), g + 2));
+  return out;
+}
+function wake(x, g, o2 = {}) {
+  const U = o2.U || 311.58;
+  return [T.alpha(2, g + 2, 0, 0), T.move(x - 1.2 * U, g + 1, 0, 14, 1.2, 0), T.alpha(x, g + 1, 0, 0.15), T.alpha(x, g + 2, 1, 0.1),
+    T.move(x, g + 2, 0, 12, 0.25, 2), T.alpha(x + 0.35 * U, g + 2, 0, 0.2), T.alpha(x + 0.1 * U, g, 0, 0.3), T.toggle(x + 0.45 * U, g, false)];
+}
+const KIT = { liveGate, sleeper, wake, CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
 if (typeof module !== "undefined" && module.exports === OUT) module.exports = KIT; else OUT.PRISONKIT = KIT;
 if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
   console.log("prison kit:", Object.keys(module.exports).join(", "));
