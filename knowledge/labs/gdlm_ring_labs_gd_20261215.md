@@ -29,3 +29,13 @@ Measured from the 24 probe shots (1 a second), planet centre = centroid of its b
 CLEARED, 5393 ticks (end freeze at x 6688.3, 21.48 s); game vs sim 0-1.3 units all run. Shots 17-22 s: the hazards and blocks fade
 out through the last lap, the planet stays still and centred, the cube clears to the end; at 22 s the level-complete effects shift the
 view as before. Sheet local/shots/looplab/planet2_end.png.
+
+## Planet lab v4 (#751 covered start + smoother camera chain, #752 empty background, start on the planet), run 2026-12-15 00:06
+
+CLEARED, 5333 ticks (end freeze x 6610.4, 21.23 s); game vs sim 0-1.3 units. Background empty (no stars). Planet centred and still
+from 3 s to 21 s at (510-511, 320-322) px; the ~9 px "jerks" at 4 s and 8 s are a measuring artefact (more blue blocks on the rim in
+those frames pull the centroid: 29957 / 30076 rim pixels against ~28460), not the camera. **The start is unchanged in GD**: at 1 s the
+planet is top left (325, 187) and fully visible, at 2 s (532, 290) with the camera still turning ("ATTEMPT 1" drawn rotated) -- no
+cover seen in either shot. Likely the known first-attempt rule (EFFECTS.md: a camera lock fired before ~0.8 s never engages on the
+first attempt), so a camera-locked cover stays parked; a cover pinned to the world at the start, or a later start, would show.
+Frames local/shots/looplab/planet4_t*.png, sheet planet4_sheet.png.
