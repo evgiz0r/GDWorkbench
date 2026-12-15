@@ -317,3 +317,9 @@ Open, for its GD run (his "go"): the sign of 2015 in GD (the viewer: + = the wor
 way the planet spins twice as fast instead of standing still: flip key 68); does a 1346 about a centre a lock carries stay
 exact over 24 s; does the 1914 chain pan smoothly at 0.5 s steps. His sketch runs counterclockwise: a mirror portal would turn
 it round. Next: per-lap mode changes (ship / ball laps are as easy here: the line is straight), deco on the planet.
+
+### Planet lab in GD, and his verdict (2026-12-15)
+- GD run 1 (laptop, his "go"): CLEARED 23.5 s, within 1.3 units of the sim; the planet STANDS STILL (2015 + degrees cancels a 1346 - degrees turn, same sign as the viewer), centre within 1 px in 18 of 21 shots; two ~9 px jerks (4 s, 8 s: likely the 1914 chain); the first ~2.5 s the camera is still turning in. Numbers: knowledge/labs/gdlm_ring_labs_gd_20261215.md.
+- His verdict: wave / ship rings "a bit glitchy", the off-axis tricks at set angles not great; "the last cube looks more decent": **focus on the cube planet** and build something consistent from it.
+- His "the last lap hits the spikes": past lap 4 the line ran on 30 blocks with lap 4's items never faded, so they rolled round under the cube again. Fixed: every lap fades out half a lap after, TAIL 10 blocks.
+- The viewer drew every x trigger 15 units late (lib/vfx.js fired at x; GD fires at the front edge, x - 15, as lib/look.js): fixed, so the drawn planet no longer lags ~3.6 deg behind the view.
