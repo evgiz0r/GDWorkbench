@@ -259,3 +259,17 @@ works at any tier, a click-by-click cube that finds no flip retries its own type
 - Wave / smooth ship seeds read Insane at tier normal (17-38 ms tightest); v12 was the same and he called it "not bad".
 Build: `GDLM_HEAVY_PRIORITY=high node tools/typebuild.js briefs/110_hellgate_90.types.json --run --jobs 4 --align-passes 0`
 (4+ h cold in the cloud now); then wbshots, startcheck, groundplay, wip put --session hellgate-90.
+
+**v13 BUILT (2026-12-15, thread "Rebuild Hellgate v13 on fixed joins", PR 770):** cold build 2.5 h (4 join-check rebuilds);
+levels/gdlm_110_hellgate_90.gdlvl in the viewer as hellgate-90 v2. 95.9 s, 148 presses, 6 modes, clears; tools/transitions.js 13
+transitions, 0 kill within 0.5 s; startcheck ok; groundplay 0 s on GD's ground; Layout 4.3, Insane estimate (~813 attempts,
+tightest 92 ms), no unfair spot, taste 68. Why five earlier restarts failed the same spot: each RESUMED the 12:38 run's journal,
+whose pins are made with any generator code, so the smooth ship fix never reached the level (typebuild now resumes only on the same
+gencache code key; PERF.md). Open:
+- the join check's last round left one grace fail at 86.9 s (robot -> ball) to transitions.js; the finished level passes it;
+- g179: the wave's size-portal column has no D tile (a held mini wave dies on its roof); g178: smoothswing way-in grace;
+- the cube piece before the ship (s4) can end over a ground-spike pit: the join reads its exit floor as row 0 ("low exit 0 -> 8")
+  and the cube dies at block 748; three rounds rerolled s5 / s4 for it (not logged as a g-issue yet: scenejoin floorEdge counts a
+  spikes-only column as ground);
+- wave lazy slides 30.7-38 s (4) and a ball edge slide at 87.6 s; the smooth ship's wall glow is loud in the wbshots (68 s).
+Debug: `GDLM_TYPEBUILD_JCDUMP=<dir>` writes each join-check round's joined level.
