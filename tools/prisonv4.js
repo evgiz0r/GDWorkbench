@@ -735,7 +735,7 @@ function codeLook(objs, deco, fixed) {
   // theme's speech lettering (tools/glyphs.js), two short lines, the digits stay GD's text (his: "the numbers are okay")
   const SP = { style: PK.GL.styleFor("prison", "speech"), ch: CH.stripe, layer: 9, z: 29 };
   for (const [t, dy, h] of [["RUN FORWARD,", 70, 18], ["I'M COMING!", 44, 18], ["THE CODE IS:", 18, 13]]) PK.GL.text(sx, sy + dy, t, Object.assign({ h }, SP)).forEach(S2);
-  C.gx.forEach((_, g) => [0, 1].forEach(k => S2(inG(o(914, sx - 72 + 48 * g, sy - 26, { 31: txt(String(C.DIG[g][k])), 32: 1.3, 21: CH.stripe, 24: 9, 25: 29 }), ch(g, k)))));
+  C.gx.forEach((_, g) => [0, 1].forEach(k => S2(inG(o(914, sx - 72 + 48 * g, sy - 26, { 31: txt(String(C.DIG[g][k])), 32: 1.3, 21: CH.stripe, 24: 11, 25: 29 }), ch(g, k)))));
   objs.push(alpha(2, GR.shout, 0, 0), alpha(xShout, GR.shout, 1, 0.2), alpha(xShout + 3 * U, GR.shout, 0, 0.4), toggle(xShout + 3.5 * U, GR.shout, false));
   // out: the ending is built in make() (endScene), with the paths
 
@@ -791,7 +791,7 @@ function make(fixed) {
       for (let x = x0; x <= x1; x += 28) { let a = 1e9, b = -1e9; const c = Math.round(x / 30);
         for (let d = -4; d <= 4; d++) { const e = ys.get(c + d); if (e) { a = Math.min(a, e[0]); b = Math.max(b, e[1]); } }
         if (a > b) continue; lo.push([x, a - R]); hi.push([x, b + R]); }
-      const air = (x, y) => SH.reg.air.has(Math.floor(x / 30) + "," + Math.floor(y / 30)) && !SH.block.has(Math.floor(x / 30) + "," + Math.floor(y / 30));
+      const air = (x, y) => SH.reg.air.has(Math.floor(x / 30) + "," + Math.floor(y / 30));   // gates and saws too: the wire runs on over them
       for (const line of [lo, hi]) for (let i = 0; i < line.length; i++) { const [x, y] = line[i]; if (!air(x, y)) continue;
         const g = GR.tube + l, nx = line[i + 1];
         objs.push(inG(o(1705, x, y, { 21: CH.hid, 24: 3, 25: 0, 32: 0.56 }), g));

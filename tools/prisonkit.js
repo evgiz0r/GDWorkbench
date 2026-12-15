@@ -561,7 +561,7 @@ function codeSign(x, y, digit, o2 = {}) {
   P(o(211, x + 4, y - 4, { 21: CH.side, 24: L, 25: 1, 128: w, 129: w }));
   P(o(211, x, y, { 21: CH.iron, 24: L, 25: 2, 128: w, 129: w })); P(o(211, x, y, { 21: CH.stripe, 24: L, 25: 3, 128: w - 0.15, 129: w - 0.15 }));
   P(o(1764, x, y, { 21: CH.glow, 24: L, 25: 0, 32: 2.5 * s }));
-  P(o(914, x, y - 1, { 31: txt(String(digit)), 32: s, 21: o2.ch || CH.badge, 24: L + 2, 25: 5 }));   // a layer over its plate (GD sorts z only inside one sprite sheet: a 914 on the plate's layer went under it, his 12-15 "I don't see the numbers on the gates")
+  P(o(914, x, y - 1, { 31: txt(String(digit)), 32: s, 21: o2.ch || CH.badge, 24: Math.max(L + 2, 7), 25: 5 }));   // and over orbs / glows beside the sign (round 9: an orb hid the "1")   // a layer over its plate (GD sorts z only inside one sprite sheet: a 914 on the plate's layer went under it, his 12-15 "I don't see the numbers on the gates")
   P(o(211, x, y + w * 15 + 3, { 21: CH.top, 24: L, 25: 4, 128: w, 129: 0.08 }));
   return out;
 }
