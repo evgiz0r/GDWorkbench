@@ -161,7 +161,8 @@ GD yet (LABS.md row).
   1.944/0.216, 0.648/0.216, -0.648/-0.216: the game is a few gravity ticks off at most turns (by 0.216 steps, never in a
   pattern), and at turns 4 and 5 the cube is mid-jump in GD (|vy| 8.4-8.6, a tap one turn earlier or later in its arc), still
   landing. Laps 2-3 spikes (doubles, triples) in place; frames local/shots/looplab/out3_t*.png, sheet out3_sheet.png.
-- **v4** (hazards at every angle: notch saws at the 4 diagonals, slope spikes and saws): **died at tick 1367 (5.70 s), lap 1**, on
+
+- **v4** (hazards at every angle: notch saws at the 4 diagonals, slope spikes and saws): **died at tick 1367 (5.70 s), lap 1**, on
   the bottom-left notch saw (1707 at 451, 331 world), cube at 455.5, 303.0, just before turn 3. The sim lives (closest pass
   33.4). Closest pass to each notch saw, game / sim: top-right 29.5 / 33.4, bottom-right 29.4 / 33.4, bottom-left 28.4 / 33.4
   (died): GD passes ~4-5 units closer at every notch (its few-gravity-tick drift at the turns), and the sim's margin over the
@@ -235,3 +236,90 @@ v4 default plan: a small saw (1707) in every notch (0.35 out), a spike before ea
 landing, lap 3 a double spike before the corner: hazards every ~30 deg round the ring by lap 3; 20 taps, the tightest window
 39 ticks (162 ms, the saw right after a landing). Items: number = spike, `s<u>@h` saw, `n@h` notch saw, `o<u>@h` orb.
 Risk in GD: the notch saw and the post-landing saw sit where GD's turn vy differs from the sim (GD run 3: 1-8 gravity ticks).
+
+### v5 (2026-12-15): no corner saws
+GD run 4 died on the bottom-left notch saw (GD passes 4-5 units closer; its turns fire 1-3 ticks earlier than the sim's), and
+Evgeni: "the jumps over saws look wierd there is no jump animation" (the notch saws were glided over, no tap). GD's logs
+(knowledge/labs/turn_vy_gd.md) show a 2900 SETS vy (583 x travel speed), whatever it was: no jump carries across a corner, and
+`tools/outlooplab.js` with a spike at the slope's end plus a notch saw has no single tap that clears both (swept every tick,
+turn 0-1.4, 583 +-0.8). Corner hops from 583 alone stay under 0.6 block. So v5 keeps hazards on the faces only (u -4 .. -1.5 and
+1 .. 4.5), each a real tap jump. Open ideas: a camera that turns with the cube (the island spins under it), corners as ramps.
+
+## Real movement, round two: the wave lap (2026-12-15)
+
+Evgeni 12-15: keep real movement ("i want to experiment with how to make more non linear gameplay"), use zoom / rotate / scale /
+move freely to sell the circle; the turning-world version (the ring turns under the cube, the camera turns with it so the ring
+stands still on screen) stays queued as experiment 5. Experiments in order: 1 wave lap, 2 ship / UFO lap in a ring corridor,
+3 corner ramps for the cube, 4 the lap gimmick changing mode each lap, 5 the turning world.
+
+`tools/waveringlab.js [--check]` -> GDLM wavering lab (test `node tests/waveringlab.js`): a free-mode wave (111, no band, as Dash)
+flies 3 laps clockwise in a round corridor of spikes, an outer ring pointing in and an inner ring pointing out (radius 7 / 12, about
+a block apart: hazards at every angle round the circle); the island is deco only. Turns (2900) on the diagonals, gravity to the
+centre, a lap's four in their own channels. Why the wave: its 45 degree legs read the same on every side after a quarter turn, and
+it never lands, so no slope rule and no corner snap. Lap 2 adds saw pinches on the four axes, lap 3 the other side plus four in
+the middle of the lane between the axes. The route is flown by a lane-keeping hand (hold under its lane, let go over it, the lane
+leaning away from a saw), 88 holds; sim 22.2 s, 3 laps, nothing off screen. v1 frames: /mnt/project-files/loop/wavering_v1_frames.png.
+Gotchas: the wave portal must sit past the runway's end (a wave started on a block with no D tile dies on its face); a lap's
+next saws come in only after the lap's last saw (they were toggled in before the 180 degree pinch and the hand flew into them).
+Not in GD yet: does GD keep a free-mode wave unbanded through the turns (the sim ends the band at a turn).
+
+### The ship lap (experiment 2, 2026-12-15)
+
+`node tools/waveringlab.js --mode ship` -> GDLM shipring lab: the same ring flown by a ship, and its path comes out almost
+round (the ship carries its speed through the quarters, so the 4-way gravity hardly shows). Sim: clears 3 laps, 22.5 s, 103 holds.
+What it needed: each 2900 gives an outward kick (169 / 583 = 0.6 x the travel speed; a face's start points the travel inward,
+and the ship hit the inner ring before it could climb); the hand looks 0.15 s ahead; lap 3's between-axis saws sit by the walls,
+each on the same side as the axis saw it pairs with (a ship cannot cross a 3-block lane in 30 degrees). Frames:
+/mnt/project-files/loop/shipring_v1_frames.png. `--mode ufo` does not clear yet: a flap climbs ~1.5 blocks, too much for a
+3-block lane with sideways gravity near the diagonals (a wider ring or a mini UFO next).
+
+### Corner hops for the cube (experiment 3, 2026-12-15)
+
+Evgeni on the cube laps: "the jumps over saws look weird there is no jump animation ... you are jumping like an actual jumpy
+object on earth would look from far". GD's 2900 SETS vy at a turn (knowledge/labs/turn_vy_gd.md), so a tap jump cannot carry
+over a corner; instead the TURN itself is the jump: `node tools/outlooplab.js --hop 2` gives every turn 583 = +-2 outward
+(vy 10.8, about a cube jump's 11.18), so the cube runs off the 2:1 slope's low end and arcs over the corner onto the next
+face, with no press. That arc clears a saw in each notch on its own (`n@0.5`), and the taps stay on the faces, never across a
+turn. Built: `--hop 2 --plan '[["n@0.5"],["n@0.5",0],["n@0.5","s-3@0.5",1.5]]' --name "GDLM hoploop lab" --out
+levels/lab/gdlm_hoploop_lab.gdlvl` -> sim clears 3 laps, 16 taps (lap 1 none: only the corner hops), lowest y 161. The off-line
+measure skips a hop's arc (turn to landing). Kick 2.5 also clears; 1 is a small lift. Not in GD yet: GD fires a turn 1-3 ticks
+early, which with a fixed kick only moves the arc a little (the vy is set, not added).
+
+## The planet lab: turn the world, not the cube (2026-12-15), `tools/planetlab.js`
+
+Why: on the ring labs he saw "the player dies in the circle and the jumps look bad and uneven across all angles", and wants the
+round play "very close to what i sketched" (his "cirlce movement" sketch: a planet, structures sticking out of it, the path
+round its outside). The death in the viewer was the hop lap put with no route (no presses: dies at the first saw). The uneven
+jumps are the ring itself: GD points gravity 4 ways only, so on a diagonal face a jump goes along an axis, not straight out,
+and every corner turn launches or kicks the cube. No ring of 2900 turns can fix that.
+
+His own idea (12-15: "the circle is rotating under the cube ... the camera is rotating from the middle") does:
+- the real play is a straight line at y F = 660 (above GD's camera floor: at zoom 0.4 the view's centre can't go under y 307),
+  invisible floor and hazards, plain cube jumps at 1x;
+- a drawn planet, radius RR = 1500 / 2 pi (one lap = 50 blocks = 4.81 s), carries a copy of every obstacle "rolled" onto it:
+  (x, y) on the line -> angle pi/2 - (x - X0) / RR, radius RR + (y - F), turned to point outward;
+- the planet (and its centre C, and the stars) is locked to the player's x (901 key 58), so C stays under the cube; the planet
+  turns about C counterclockwise at v / RR (one 1346 for the run), so what is under the cube is what the line has there;
+- a chain of static cameras (1914, one every 0.5 s, linear) keeps C in the middle of the view at zoom 0.4, and camera rotate
+  (2015) turns the view by the planet's angle: on screen the planet stands still and the cube runs round it clockwise, every
+  jump straight out from the planet, the same at every angle; the stars wheel by;
+- laps: 4, each its own obstacles (spikes; his stepped teeth; an arch with a spike on top and an orb over a spike row; all
+  of it), the copies faded in half a lap ahead (on the far side) and out half a lap after, in 8 bins a lap;
+- every trigger that must agree (lock, rotate, 2015, the camera chain) sits at X0 + 15: GD fires at the player's front edge.
+- Steps stay 1 high: rim 8 + a step + a jump (+ an orb) must stay inside the view's half height (13.3 blocks) at every angle.
+
+Sim: clears 4 laps, 24 taps, highest point 12.8 blocks from the centre. Viewer: lib/scene.js now draws 2015 (the view turned
+about its centre, culling by the view's circle, no straight route line under a turned view); a page rebuild + republish shows it.
+The viewer's lock / rotate (lib/vfx.js) fire at the player's centre, its 2015 (lib/look.js) at the front edge, so in the viewer
+the planet sits ~3.6 degrees behind the view; GD fires both alike.
+
+Open, for its GD run (his "go"): the sign of 2015 in GD (the viewer: + = the world clockwise on screen; if GD turns the other
+way the planet spins twice as fast instead of standing still: flip key 68); does a 1346 about a centre a lock carries stay
+exact over 24 s; does the 1914 chain pan smoothly at 0.5 s steps. His sketch runs counterclockwise: a mirror portal would turn
+it round. Next: per-lap mode changes (ship / ball laps are as easy here: the line is straight), deco on the planet.
+
+### Planet lab in GD, and his verdict (2026-12-15)
+- GD run 1 (laptop, his "go"): CLEARED 23.5 s, within 1.3 units of the sim; the planet STANDS STILL (2015 + degrees cancels a 1346 - degrees turn, same sign as the viewer), centre within 1 px in 18 of 21 shots; two ~9 px jerks (4 s, 8 s: likely the 1914 chain); the first ~2.5 s the camera is still turning in. Numbers: knowledge/labs/gdlm_ring_labs_gd_20261215.md.
+- His verdict: wave / ship rings "a bit glitchy", the off-axis tricks at set angles not great; "the last cube looks more decent": **focus on the cube planet** and build something consistent from it.
+- His "the last lap hits the spikes": past lap 4 the line ran on 30 blocks with lap 4's items never faded, so they rolled round under the cube again. Fixed: every lap fades out half a lap after, TAIL 10 blocks.
+- The viewer drew every x trigger 15 units late (lib/vfx.js fired at x; GD fires at the front edge, x - 15, as lib/look.js): fixed, so the drawn planet no longer lags ~3.6 deg behind the view.

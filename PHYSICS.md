@@ -1151,6 +1151,25 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
     straight lines; X / Y mods 521 / 545 (absent = 0). Not modelled: rotation / scale keys (522 / 523 / 546), close loop
     376, ref only 375, spawn group 51 on a key. Follow keyframe lab station 3 "keyframe animation over 3 points": worst miss
     240 -> 0 units. Run 10's "keyframes target no gameplay object" was wrong: 16 ladder levels move hitbox objects with them.
+- **Run 12 (2026-12-14, solve7 thread): the gravity trigger 2066** (`GDLM_GRAVTRIG`, on): from the 2.2081 decompile,
+  GJBaseGameLayer::triggerGravityChange sets the player's m_gravityMod = key 148 (default 1) and PlayerObject::updateJump
+  multiplies the mode's gravity by it (`(ball / flying / spider ? 0.9582 : m_gravity) * m_gravityMod`): cube, robot, ship,
+  UFO, ball, spider, swing; the wave has none. Keys 138 / 200 = player 1 / 2 only, 201 = the player who fired it; the sim
+  applies it to player 1 only (dual: open). Census 1266 triggers in 131 downloaded levels, 148 = 0.25-14.3. GUESSES: the
+  "falling" thresholds (2g) stay unscaled; jump strengths unchanged (the decompile scales only gravity). UNCHECKED in GD.
+  Also from the decompile: the spawn group start (header kA36) is the group's main object, else any of its objects, with x
+  set to 0 (GJBaseGameLayer::resetPlayer) -- `GDLM_SPAWNANY`'s rule, now read, not guessed.
+  And the touch trigger 1595 (`GDLM_TOUCHTRIG`, on; GJEffectManager::playerButton): once fired, each press toggles group 51
+  (82: absent = flip, 1 = on, 2 = off), in hold mode (81) the release does the opposite; 198 = 2 = player 2's button only
+  (left out), 89 dual mode = player 1's side. The decompile's non-hold toggle branch reads garbled: a flip is assumed. UNCHECKED.
+  OPEN (GLUNGUS ADVENTURES probe attempt 2655, 2026-12-14): cube -> ball by a flat ball portal (47 at -90) while rising at
+  slow speed: the game's vy goes 9.348 -> 9.489 -> 9.630 -> 9.771 (+0.141 a tick for 3 ticks), then falls 0.129 a tick; the
+  sim falls from the first ball tick (8.574 vs 9.384 at step 1645). Found: a force block (2069) on the portal.
+- **Force block 2069** (`GDLM_FORCEBLOCK`, 2026-12-14): PlayerObject::collidedWithObject adds calculateForceToTarget() (key
+  149 along (90 - rotation) degrees, flipY reverses; once a tick per force ID 530) to a vector GD spends the NEXT tick. Where
+  it is spent is not in the decompile: the sim adds the y part to vy scaled like gravity (0.225 x 0.6 in ball / spider /
+  swing, 0.9 robot, 1 else), FITTED on GLUNGUS probe 2655 (force 2, ball: +0.270, three ticks, to 0.001). x part and the
+  range options (526-529) left out. UNCHECKED beyond that one run.
 
 ## A dead hold: a press a ball used up is no hold (2026-12-03, measured; the demon ladder)
 

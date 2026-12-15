@@ -1,0 +1,27 @@
+{
+ "lab": "gdlm_shipring_lab",
+ "level": "GDLM shipring lab",
+ "run": "20261214-2356",
+ "attempts": [
+  {
+   "file": "1797292598009_GDLM_shipring_lab_0.jsonl",
+   "level": "GDLM shipring lab",
+   "wall": "2026-12-14T23:56:38.009Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 5260,
+   "presses": 202,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_shipring_lab.probe.json",
+  "rc": 1,
+  "lines": [
+   "GDLM shipring lab: 1797292598009_GDLM_shipring_lab_0.jsonl, 5260 ticks, complete",
+   "no stations in the probe file nor a spec with a lab list"
+  ]
+ }
+}

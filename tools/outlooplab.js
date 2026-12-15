@@ -24,7 +24,8 @@ const { GD, writeGdlvl } = require("./io.js");
 const K = require("./scenekit.js");
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
 const LAPS = +arg("--laps", 3), R = +arg("--r", 10), ZOOM = +arg("--zoom", 0.4), CHECK = a.includes("--check");
-const VS = String(arg("--vs", "0,0,0,0")).split(",").map(Number), TURN = +arg("--turn", 1.4);
+const HOP = +arg("--hop", 0);   // corner hops: each turn kicks the cube off its new floor (583 = HOP, outward), so it arcs over the corner (LOOP.md "Corner hops")
+const VS = HOP ? [HOP, -HOP, -HOP, HOP] : String(arg("--vs", "0,0,0,0")).split(",").map(Number), TURN = +arg("--turn", 1.4);
 const B = 30, TPS = 240, CX = 22, CY = 18;   // CY: the island's bottom 8 blocks up: hops off its underside must never reach GD's ground (GD run 2: died on it)
 const G = { HID: 10, IN: 11, OUT: 12, DOUT: 13, LAP: 20, AIM: 30, TXT: 40, MACH: 50, SPAWN: 60 };
 const o = (id, x, y, p = {}, ex = {}) => ({ id, x, y, rot: ex.rot || 0, flipX: !!ex.flipX, flipY: !!ex.flipY, props: Object.assign({}, p) });
@@ -66,13 +67,13 @@ function sawAt(f, u, h) {
   const d = h - SAW.r / B, [wx, wy] = rotF(f, u + Math.sin(tilt) * d, y + Math.cos(tilt) * d);
   return o(SAW.id, (CX + wx) * B, (CY + wy) * B);
 }
-function notchSaw(f, h) {
-  const d = (h - SAW.r / B) / Math.SQRT2, [wx, wy] = rotF(f, FL + 2 * M + N / 2 + d, R - M - N / 2 + d);
+function notchSaw(f, h, t = 0) {   // t: along the notch's diagonal from its middle, + toward the next face
+  const d = (h - SAW.r / B) / Math.SQRT2, [wx, wy] = rotF(f, FL + 2 * M + N / 2 + d + t / Math.SQRT2, R - M - N / 2 + d - t / Math.SQRT2);
   return o(SAW.id, (CX + wx) * B, (CY + wy) * B);
 }
 const item = (f, u) => typeof u === "number" ? spikeAt(f, u)
   : u[0] === "s" ? sawAt(f, +u.slice(1).split("@")[0], +(u.split("@")[1] || 0.5))
-  : u[0] === "n" ? notchSaw(f, +(u.split("@")[1] || 0.5))
+  : u[0] === "n" ? notchSaw(f, +(u.split("@")[1] || 0.5), +(u.slice(1).split("@")[0] || 0))
   : orbAt(f, +u.slice(1).split("@")[0], +(u.split("@")[1] || 1.5));
 // each lap adds a spike, all on the 2:1 slope BEFORE each corner (off the 4 axes): a single, a double, a triple. After a turn the
 // cube lands on the next 2:1 slope and the flat: no spike there until ~1.5 past the flat's middle (the landing zone, LOOP.md)
@@ -81,7 +82,10 @@ const item = (f, u) => typeof u === "number" ? spikeAt(f, u)
 // sim), a spike on the 2:1 slope before each corner (+-17 deg off the axis), a saw on the 2:1 slope after the landing (the other
 // side of the axis), lap 3 a double before the corner. The angle sweep (--faces f --plan '[[u]]', LOOP.md "Hazards at every
 // angle"): u -4 .. -1.5 and 1 .. 4.5 hold a spike on every face; -6 .. -4.5 (the landing) and, on the right side, -1 .. 0.5 do not
-const PLAN = JSON.parse(arg("--plan", '[[3,"n@0.35"],["s-3@0.5",3,"n@0.35"],["s-3@0.5",2.6,3.2,"n@0.35"]]'));
+// v5 (GD run 4 died on a notch saw; Evgeni 12-15: "the jumps over saws look wierd there is no jump animation"): no notch saws.
+// A 2900 SETS vy (583 x the travel speed, GD logs knowledge/labs/turn_vy_gd.md), so no jump can carry across a corner and the
+// notch is only glided over: every hazard now sits on a face, where it takes a real tap jump.
+const PLAN = JSON.parse(arg("--plan", '[[3],["s-3@0.5",3],["s-3@0.5",2.6,3.2]]'));
 const FACES = String(arg("--faces", "0,1,2,3")).split(",").map(Number);   // which faces get the plan's items (the angle sweep)
 const END_R = 30;   // the bridge runs this far right of the island
 const TOG_U = FL + 2 * M - 0.3;   // lap L+1's set comes in on the left side, past its last spike, before the lap's last turn
@@ -196,11 +200,12 @@ console.log(`outside loop r ${R} (shape ${SHAPE}), vs ${VS}, ${LAPS} laps: ${r.d
 if (P.stuck) console.log("  stuck:", JSON.stringify(P.stuck));
 const vh = 320 / ZOOM, vw = vh * 16 / 9, cx = CX * B, cy = CY * B;
 let off = 0, worst = 0, wob = 0;
-let lastTurn = 0; path0.forEach((s, i) => { if (s.act === "turn") lastTurn = i; });   // past it the cube runs out on the bridge, off screen by design
+let lastTurn = 0, arc = false; path0.forEach((s, i) => { if (s.act === "turn") lastTurn = i; });   // past it the cube runs out on the bridge, off screen by design
 path0.forEach((s, i) => {
   const [x, y] = GD.worldXY(s), dx = x - cx, dy = y - cy;
   if ((i < lastTurn || x < cx + (R + 2) * B) && (Math.abs(x - cx) > vw / 2 - 15 || Math.abs(y - cy) > vh / 2 - 15)) off++;
-  if (!s.hd || P.taps.some(t => i >= t && i < t + 150)) return;
+  if (HOP && s.act === "turn") arc = true; else if (s.grounded || s.onSlope) arc = false;
+  if (!s.hd || arc || P.taps.some(t => i >= t && i < t + 150)) return;   // a corner hop's arc is meant to leave the line
   const gap = Math.hypot(dx, dy) / B - rayR(Math.atan2(dy, dx)) - 0.5;
   if (gap > 0.25) { wob++; if (process.env.LOOPDBG) console.log(`    off line t ${(i / TPS).toFixed(3)} hd ${s.hd} angle ${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0)} gap ${gap.toFixed(2)} vy ${s.vy.toFixed(2)}`); }
   worst = Math.max(worst, gap);
@@ -214,10 +219,10 @@ const ok = !r.dead && laps === LAPS && off === 0 && worst < 0.65 && !onTurn.leng
 console.log(ok ? `OUTSIDE LOOP OK (${laps} laps)` : "!! OUTSIDE LOOP NOT OK");
 if (!CHECK) {
   const out = arg("--out", path.join(__dirname, "..", "levels", "lab", "gdlm_outloop_lab.gdlvl")); fs.mkdirSync(path.dirname(out), { recursive: true });
-  writeGdlvl(out, GD.newRecord("GDLM outloop lab", "Loop lab: round and round the outside of an island. Made by evgiz0r"), LV);
+  writeGdlvl(out, GD.newRecord(arg("--name", "GDLM outloop lab"), "Loop lab: round and round the outside of an island. Made by evgiz0r"), LV);
   fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: P.taps, planned: P.taps.map(t => ({ t: +(t / TPS).toFixed(4), what: "tap" })) }));
   const shots = []; for (let t = 1; t * TPS < path0.length; t += 2) shots.push(t * TPS);
-  fs.writeFileSync(out.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: "GDLM outloop lab", from: "tools/outlooplab.js planned taps",
+  fs.writeFileSync(out.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: arg("--name", "GDLM outloop lab"), from: "tools/outlooplab.js planned taps",
     events: P.taps.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }]), watch: { groups: [], every: 4, shots } }, null, 1));
   console.log("wrote", path.relative(process.cwd(), out), "+ .planned.json + .probe.json");
 }
