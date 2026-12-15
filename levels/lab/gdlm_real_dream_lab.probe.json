@@ -1,0 +1,138 @@
+{
+ "level": "GDLM real dream lab",
+ "from": "tools/realdream.js",
+ "attempts": 1,
+ "runs": [
+  {
+   "label": "route",
+   "events": [
+    {
+     "tick": 411,
+     "type": "press"
+    },
+    {
+     "tick": 412,
+     "type": "release"
+    },
+    {
+     "tick": 757,
+     "type": "press"
+    },
+    {
+     "tick": 758,
+     "type": "release"
+    },
+    {
+     "tick": 1104,
+     "type": "press"
+    },
+    {
+     "tick": 1105,
+     "type": "release"
+    },
+    {
+     "tick": 1406,
+     "type": "press"
+    },
+    {
+     "tick": 1407,
+     "type": "release"
+    },
+    {
+     "tick": 1789,
+     "type": "press"
+    },
+    {
+     "tick": 1790,
+     "type": "release"
+    },
+    {
+     "tick": 2154,
+     "type": "press"
+    },
+    {
+     "tick": 2155,
+     "type": "release"
+    },
+    {
+     "tick": 2471,
+     "type": "press"
+    },
+    {
+     "tick": 2472,
+     "type": "release"
+    },
+    {
+     "tick": 2605,
+     "type": "press"
+    },
+    {
+     "tick": 2606,
+     "type": "release"
+    },
+    {
+     "tick": 2975,
+     "type": "press"
+    },
+    {
+     "tick": 2976,
+     "type": "release"
+    },
+    {
+     "tick": 3241,
+     "type": "press"
+    },
+    {
+     "tick": 3242,
+     "type": "release"
+    },
+    {
+     "tick": 3748,
+     "type": "press"
+    },
+    {
+     "tick": 3749,
+     "type": "release"
+    },
+    {
+     "tick": 4300,
+     "type": "press"
+    },
+    {
+     "tick": 4301,
+     "type": "release"
+    },
+    {
+     "tick": 4658,
+     "type": "press"
+    },
+    {
+     "tick": 4659,
+     "type": "release"
+    }
+   ]
+  }
+ ],
+ "watch": {
+  "groups": [
+   60,
+   61,
+   62
+  ],
+  "every": 24,
+  "shots": [
+   1824,
+   1848,
+   1849,
+   1872,
+   2088,
+   3789,
+   3813,
+   3814,
+   3861,
+   4053
+  ],
+  "half": true
+ },
+ "note": "real-play dream lab: static camera + zoom across two 2902 teleports; is the picture continuous at the jump in / out (shots round them)"
+}
