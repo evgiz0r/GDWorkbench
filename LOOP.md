@@ -343,3 +343,8 @@ it round. Next: per-lap mode changes (ship / ball laps are as easy here: the lin
   lib/look.js fires 2015 by the centre. Unchecked: whether 1914 / 1913 camera triggers fire by the centre too.
 - Hop planet A is one lap now (the view turns from its start). Each planet has a hidden watched marker (group 90 + i) so the next probe
   run logs the planet's turn beside the camera's angle.
+- GD run of v3 (12-15, laptop, knowledge/labs/gdlm_planet_hop_v3_20261215.json, tools/planetvs.js): cleared, sim matches. The planet
+  started turning 12 ticks after the camera: GD fires the lock / rotate (and 1914 / 2015) when the player's CENTRE reaches them, so
+  O + 15 was 15 units late, the planet 4 deg behind the view all turn long. v4: lock, rotate, camera rotate and the camera chain all
+  at the centre x; lib/vfx.js fires x triggers by the centre again (PR 750's front edge was a guess). The pan between planets is
+  linear (an eased pan came to rest, then the follow jumped to the player's speed).

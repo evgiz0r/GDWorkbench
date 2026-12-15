@@ -164,8 +164,9 @@ function build() {
     mach.push(K.obj(211, P.O, CY + RR / 2, { groups: [GM, GR, G.WATCH + pi, G.MACH] }));
     // the turns: the planet's lock and rotation from O to its end (the last one past the level's end)
     const last = P === LAST, T = last ? (XEND + 400 - P.O) / V : (P.end - P.O) / V;
-    // GD fires a trigger when the player's FRONT edge reaches it (lib/look.js, measured): at O + 15 they fire with the centre at O
-    mach.push(K.lockX(P.O + 15, GM, T, 1), K.rotate(P.O + 15, GR, -(T * V / RR) * 180 / Math.PI, T, { centre: GA }));
+    // GD fires these when the player's CENTRE reaches them (12-15 hop v3 probe: a rotate at O + 15 started 12 ticks after a camera
+    // rotate at O, the planet 4 deg behind the view all turn long): lock, rotate and camera rotate all sit at O
+    mach.push(K.lockX(P.O, GM, T, 1), K.rotate(P.O, GR, -(T * V / RR) * 180 / Math.PI, T, { centre: GA }));
     // the bins: faded in half a lap ahead and out half a lap after (the last lap too: past it its items would roll round again)
     P.laps.forEach((_, lap) => { for (let b = 0; b < 8; b++) {
       const g = G.BIN + 8 * (gl + lap) + b, xa = P.O + lap * LAP + b * LAP / 8, xb = xa + LAP / 8;
@@ -188,9 +189,9 @@ function build() {
   PLANETS.forEach((P, pi) => {
     const stop = P === LAST ? XEND + 600 : P.end;
     let x = P.O;
-    for (; x + DX <= stop; x += DX) aim(x, x + 15, x + DX, STEP);
-    if (P !== LAST) { if (stop > x + 1) aim(x, x + 15, stop, (stop - x) / V);
-      const N = PLANETS[pi + 1]; aim(stop, stop + 15, N.O, (N.O - stop) / V, 1); }
+    for (; x + DX <= stop; x += DX) aim(x, x, x + DX, STEP);
+    if (P !== LAST) { if (stop > x + 1) aim(x, x, stop, (stop - x) / V);
+      const N = PLANETS[pi + 1]; aim(stop, stop, N.O, (N.O - stop) / V, 0); }   // linear: the view keeps the player's speed (an eased pan stopped, then jumped to it: 12-15 probe)
   });
   if (2000 + n > 9999) throw new Error("too many camera aims");
   const PARK = 15 + 0.8 * V;
@@ -203,7 +204,7 @@ function build() {
   if (COVER) { mach.push({ id: 211, x: X0, y: CY, rot: 0, flipX: false, flipY: false, props: { "21": "1010", "24": "9", "25": "40", "57": String(G.COVER), "128": "220", "129": "140", "96": "1" } });
     mach.push({ id: 1007, x: 15 + 0.55 * V, y: -510, rot: 0, flipX: false, flipY: false, props: { "51": String(G.COVER), "35": "0", "10": "0.35" } }); }
   // the view's turn (2015, an absolute angle): on each planet from its cam x (= O) to its end. A camera rotate fires when the
-  // player's CENTRE gets there (12-15 probe log: a 2015 at 105 started at 105), the planet's rotate at O + 15 by its front edge:
+  // player's CENTRE gets there (12-15 probe log: a 2015 at 105 started at 105), the planet's rotate was at O + 15 (thought front-edge):
   // with the 2015 at O + 15 too, each planet turned 15 units (3.6 deg) alone (12-15 his "the planets do like 5 degree rotation
   // after i land"). History: it once started only once GD's camera could reach C:
   // GD never shows x < 15, so the view's centre stays at 15 + 654 (half the view at zoom 0.4) till the player gets there (GD probe,
