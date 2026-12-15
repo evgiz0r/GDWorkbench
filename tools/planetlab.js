@@ -51,7 +51,7 @@ const LAP_PLAN = [
   ["s 6", "s 7", "b 12 3 1", "p 13", "b 17 3 1", "s 25", "o 31 1", "s 30", "s 31", "s 32", "s 33", "b 38 3 1", "s 44", "s 45"],
 ];
 const LAPS = Math.min(+arg("--laps", LAP_PLAN.length), LAP_PLAN.length);
-const TAIL = 30;                  // blocks of line after the last lap (the planet keeps turning; the end trigger far past)
+const TAIL = 10;                  // blocks of line after the last lap (a clean planet: the last lap fades out too, 12-15 his "last lap hits the spikes")
 const XEND = X0 + LAPS * LAP + TAIL * B;
 const T_ALL = (XEND + 400 - X0) / V;   // every lock / rotate runs past the end (GD fires 3600 ~400 units early)
 
@@ -137,7 +137,7 @@ function build() {
     const g = G.BIN + 8 * lap + b, xa = X0 + lap * LAP + b * LAP / 8, xb = xa + LAP / 8;
     const fin = xb - 0.55 * LAP, fout = xa + 0.45 * LAP;
     if (fin > X0) mach.push(K.alpha(7, g, 0, 0), K.alpha(fin, g, 1, 0.4));
-    if (lap < LAPS - 1) mach.push(K.alpha(fout, g, 0, 0.4));
+    mach.push(K.alpha(fout, g, 0, 0.4));   // the last lap too: past it the line runs on, and its items would roll round again under the cube
   }
   mach.push(K.trig(3600, XEND + 500, {}, 45));   // GD fires 3600 ~400 units early (LOOP.md "GD run 1 (outside)")
   return { objs: real.concat(deco, mach) };
