@@ -30,8 +30,7 @@ const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); retur
 const CHECK = a.includes("--check"), ZOOM = +arg("--zoom", 0.4);
 const B = 30, TPS = 240, LAP = 1500, RR = +arg("--r", LAP / (2 * Math.PI)), V = GD.SPEEDS[1].x * 60;   // units / s at 1x
 const F = 22 * B;                 // the line's floor top (block tops); the planet's centre RR below it, over GD's camera floor (the view's centre >= 307 at zoom 0.4)
-const LEAD = 1.3;                 // s of run-up before the turn starts, under a black cover: GD parks the camera the first ~0.65 s of a first attempt
-const X0 = 15 + Math.round(LEAD * 311.6);   // where the lock / rotate / camera rotate fire: C is built at x X0 (the player's x then)
+const X0 = 90;                    // the spawn and where the lock / rotate / camera rotate fire: the spawn is at 15: a quarter second of line, under the cover (12-15 his "initial transition from the base gameplay")
 const CY = F - RR;
 const G = { HID: 10, MOVE: 20, ROT: 21, AIM: 30, MACH: 50, SPAWN: 60, COVER: 70, BIN: 100 };   // BIN + 8 * lap + bin
 const o = (id, x, y, p = {}, ex = {}) => ({ id, x, y, rot: ex.rot || 0, flipX: !!ex.flipX, flipY: !!ex.flipY, props: Object.assign({}, p) });
@@ -41,9 +40,10 @@ const grp = (q, ...g) => { q.props[57] = [q.props[57], ...g].filter(Boolean).joi
 //   steps stay 1 high: the round play must fit in the view at every angle (rim 8 + step 1 + a jump 2.2 < 13.3 blocks)
 //   s u = a spike on the floor at u; b u w h = a block step w wide, h high; o u h = a yellow orb h blocks over the floor;
 //   p u = a spike standing on whatever block is at u (on top of a step)
+const STARS = process.argv.includes("--stars");   // off by default (12-15 his "keep bg empty for now")
 const LAP_PLAN = [
   // 1: single spikes all round, then a double
-  ["s 9", "s 19", "s 29", "s 38", "s 39"],
+  ["s 12", "s 21", "s 30", "s 39", "s 40"],
   // 2: the teeth of his sketch (hop tooth to tooth), a spike, a step with a spike on it
   ["b 7 3 1", "s 10", "s 11", "b 12 3 1", "s 15", "s 16", "b 17 3 1", "s 25", "b 30 4 1", "p 31", "s 41", "s 42"],
   // 3: the arch: a long step with a spike on top, a double, the orb over a spike row
@@ -114,7 +114,7 @@ function build() {
     deco.push(K.obj(1764, X0 + r * Math.cos(t), CY + r * Math.sin(t), { ch: 804, z: 0, s: +(s * 30 / 8).toFixed(3), groups: [G.MOVE, G.ROT] })); }
   // the stars: carried along with the planet (locked to the player's x), not turned with it, so they wheel by on screen
   for (let k = 0; k < 70; k++) { const t = R() * 2 * Math.PI, r = RR + 140 + R() * 520;
-    deco.push(K.obj(1764, X0 + r * Math.cos(t), CY + r * Math.sin(t), { ch: 809, z: -3, s: +(0.4 + R() * 0.8).toFixed(2), groups: [G.MOVE] })); }
+    if (STARS) deco.push(K.obj(1764, X0 + r * Math.cos(t), CY + r * Math.sin(t), { ch: 809, z: -3, s: +(0.4 + R() * 0.8).toFixed(2), groups: [G.MOVE] })); }
   // machinery: the centre C (in MOVE, the rotate's centre), the spawn marker, the camera aims
   const mach = [];
   mach.push(K.obj(211, X0, CY, { groups: [G.MOVE, G.AIM, G.MACH] }));
@@ -127,9 +127,9 @@ function build() {
   // GD's first attempt parks the camera ~0.65 s and drops camera triggers fired in it (GD run 1: the planet off centre till ~2.5 s):
   // the static camera and the zoom again, instant, once the park is over, then a black cover fading out to show the turn begin
   const PARK = 15 + 0.8 * V;
-  mach.push(K.trig(1914, PARK, { 71: String(G.AIM + 1000), 10: "0" }), K.zoom(PARK + 1, ZOOM, 0));
+  mach.push(K.zoom(PARK, ZOOM, 0));   // the static camera needs no re-fire: the chain fires every 0.25 s, the ones after the park take
   mach.push({ id: 211, x: X0, y: CY, rot: 0, flipX: false, flipY: false, props: { "21": "1010", "24": "9", "25": "40", "57": String(G.COVER), "128": "220", "129": "140", "96": "1" } });
-  mach.push({ id: 1007, x: X0 - 0.35 * V, y: -510, rot: 0, flipX: false, flipY: false, props: { "51": String(G.COVER), "35": "0", "10": "0.35" } });
+  mach.push({ id: 1007, x: 15 + 0.55 * V, y: -510, rot: 0, flipX: false, flipY: false, props: { "51": String(G.COVER), "35": "0", "10": "0.35" } });
   for (let x = X0; x < XEND + 600; x += DX) { n++; const g = 2000 + n;
     mach.push(K.obj(211, x + DX, CY, { groups: [g, G.MACH] }), K.trig(1914, x + 15, { 71: String(g), 10: STEP.toFixed(4), 30: "0" })); }
   if (2000 + n > 9999) throw new Error("too many camera aims");

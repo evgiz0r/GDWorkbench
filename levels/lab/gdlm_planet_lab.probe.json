@@ -3,11 +3,19 @@
  "from": "tools/planetlab.js planned taps",
  "events": [
   {
-   "tick": 492,
+   "tick": 307,
    "type": "press"
   },
   {
-   "tick": 493,
+   "tick": 308,
+   "type": "release"
+  },
+  {
+   "tick": 515,
+   "type": "press"
+  },
+  {
+   "tick": 516,
    "type": "release"
   },
   {
@@ -19,179 +27,171 @@
    "type": "release"
   },
   {
-   "tick": 954,
+   "tick": 938,
    "type": "press"
   },
   {
-   "tick": 955,
+   "tick": 939,
    "type": "release"
   },
   {
-   "tick": 1169,
+   "tick": 1328,
    "type": "press"
   },
   {
-   "tick": 1170,
+   "tick": 1329,
    "type": "release"
   },
   {
-   "tick": 1583,
+   "tick": 1442,
    "type": "press"
   },
   {
-   "tick": 1584,
+   "tick": 1443,
    "type": "release"
   },
   {
-   "tick": 1696,
+   "tick": 1564,
    "type": "press"
   },
   {
-   "tick": 1697,
+   "tick": 1565,
    "type": "release"
   },
   {
-   "tick": 1818,
+   "tick": 1763,
    "type": "press"
   },
   {
-   "tick": 1819,
+   "tick": 1764,
    "type": "release"
   },
   {
-   "tick": 2016,
+   "tick": 1894,
    "type": "press"
   },
   {
-   "tick": 2017,
+   "tick": 1895,
    "type": "release"
   },
   {
-   "tick": 2147,
+   "tick": 2139,
    "type": "press"
   },
   {
-   "tick": 2148,
+   "tick": 2140,
    "type": "release"
   },
   {
-   "tick": 2393,
+   "tick": 2507,
    "type": "press"
   },
   {
-   "tick": 2394,
+   "tick": 2508,
    "type": "release"
   },
   {
-   "tick": 2760,
+   "tick": 2621,
    "type": "press"
   },
   {
-   "tick": 2761,
+   "tick": 2622,
    "type": "release"
   },
   {
-   "tick": 2874,
+   "tick": 2902,
    "type": "press"
   },
   {
-   "tick": 2875,
+   "tick": 2903,
    "type": "release"
   },
   {
-   "tick": 3155,
+   "tick": 3110,
    "type": "press"
   },
   {
-   "tick": 3156,
+   "tick": 3111,
    "type": "release"
   },
   {
-   "tick": 3363,
+   "tick": 3185,
    "type": "press"
   },
   {
-   "tick": 3364,
+   "tick": 3186,
    "type": "release"
   },
   {
-   "tick": 3438,
+   "tick": 3380,
    "type": "press"
   },
   {
-   "tick": 3439,
+   "tick": 3381,
    "type": "release"
   },
   {
-   "tick": 3633,
+   "tick": 3641,
    "type": "press"
   },
   {
-   "tick": 3634,
+   "tick": 3642,
    "type": "release"
   },
   {
-   "tick": 3895,
+   "tick": 3789,
    "type": "press"
   },
   {
-   "tick": 3896,
+   "tick": 3790,
    "type": "release"
   },
   {
-   "tick": 4042,
+   "tick": 3885,
    "type": "press"
   },
   {
-   "tick": 4043,
+   "tick": 3886,
    "type": "release"
   },
   {
-   "tick": 4139,
+   "tick": 4072,
    "type": "press"
   },
   {
-   "tick": 4140,
+   "tick": 4073,
    "type": "release"
   },
   {
-   "tick": 4326,
+   "tick": 4196,
    "type": "press"
   },
   {
-   "tick": 4327,
+   "tick": 4197,
    "type": "release"
   },
   {
-   "tick": 4449,
+   "tick": 4271,
    "type": "press"
   },
   {
-   "tick": 4450,
+   "tick": 4272,
    "type": "release"
   },
   {
-   "tick": 4524,
+   "tick": 4396,
    "type": "press"
   },
   {
-   "tick": 4525,
+   "tick": 4397,
    "type": "release"
   },
   {
-   "tick": 4649,
+   "tick": 4533,
    "type": "press"
   },
   {
-   "tick": 4650,
-   "type": "release"
-  },
-  {
-   "tick": 4787,
-   "type": "press"
-  },
-  {
-   "tick": 4788,
+   "tick": 4534,
    "type": "release"
   }
  ],
@@ -222,8 +222,7 @@
    4560,
    4800,
    5040,
-   5280,
-   5520
+   5280
   ]
  }
 }
