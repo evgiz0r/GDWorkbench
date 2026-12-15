@@ -764,3 +764,13 @@ generated gameplay (v15-v28).
 - **Ending**: the route hopped along his last plain box (following his path's wiggle), then ran off the runway into the pit.
   Now the play ends when you land on his last box: no presses after it, a 0.5 s walk, and the level ends with the box still
   under you (the box runs 8 blocks past the end). 72.2 s, was 75.
+
+## RGB dream v38 (2026-12-15 22:00, his 40.5 s mark "it skips the gameplay ... THE INTENDED WAY OF THE LAYOUT MUST BE THE ONE")
+- Cause: the route rode ON TOP of his spider tunnel (sketch blocks 408-426) while his path ran inside it, 4 rows off. The
+  height cost alone let it through, and the v34 removal of his yellow orb at sketch 12167 had closed the only way in.
+- The orb could not take the spider in anyway (it jumps down, then gravity pulls it back up before the mouth). Planned
+  instead: the tunnel floor runs back under his drop (to sketch 12150), the spider flips down onto it, walks in, flips over
+  his floor spikes, under his hanging spikes and out, as drawn. The orb is taken out (tools/rgbdream.js `tunnelAfter`).
+- By design from now on: lib/pathroute.js `follow` gets `walls` (a structure wholly between the route and his line), and such a
+  frame costs `wrongSide` (3000); tools/sketchlevel.js passes the level's cells. lib/pathroute.js `wrongSide()` checks the
+  finished run, and rgbdream STOPS the build when the route leaves his way (`--offway` = only warn).

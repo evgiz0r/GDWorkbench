@@ -83,7 +83,9 @@ function build(sk, o = {}) {
   const header = SK.convert({ ...L.sketch, items: [] }).header.replace(/kA36,\d+/, "kA36," + SPAWN);
   const world = () => GD.makeWorld(objects().concat(o.extra || []), header);   // o.extra: the level's own camera (a zoom sets the ball / spider band)
   const pathOf = L.path;
-  const go = (until) => PR.follow(GD, world(), pathOf, { beam: o.beam || 200, until, pressCost: o.pressCost, minGap: o.minGap });
+  // his layout's side (v38): the route may not ride the other side of a structure from his drawn path (pathroute wrongSide)
+  const wallsNow = () => PR.wallsOf(objects().filter(q => q.id === 1).map(q => Math.floor(q.x / B) + "," + Math.floor(q.y / B)));
+  const go = (until) => PR.follow(GD, world(), pathOf, { beam: o.beam || 200, until, pressCost: o.pressCost, minGap: o.minGap, walls: o.side === false ? null : wallsNow() });
   const changes = [], compX = []; for (let i = 0; i < L.cells.length; i++) { const k = comp[i], x = L.cells[i][0] * B; if (!compX[k]) compX[k] = [x, x + B]; else { compX[k][0] = Math.min(compX[k][0], x); compX[k][1] = Math.max(compX[k][1], x + B); } }
   let r = go(Infinity), rounds = 0; const tried = new Set();
   // where no input gets past dx: the box near it moved a row or two, else an orb a block (the smallest move that goes furthest)

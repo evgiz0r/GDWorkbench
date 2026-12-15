@@ -227,9 +227,26 @@ function gameplaySketch() {
   // spider portal to the cube portal after it); the route flips there instead. v37: except a yellow orb right before a hole
   // (a box ending within 80 of it, the next one 2+ blocks later): there it is the jump over the hole (his v36 note)
   { const st = sk.items.filter(it => it.k === "stamp"), sp = st.filter(s => s.what === "portal:spider"), B = boxes();
+    const L0 = require("../lib/sketchink.js").readLayout(sk, {}), yHis = require("../lib/pathroute.js").lineOf(L0.path);
+    const cellSet = new Set(L0.cells.map(([c, r]) => c + "," + r));
+    const tunnelAfter = s => { for (let x = s.x + 30; x <= s.x + 150; x += 15) { const c = Math.floor(x / 30), r = Math.floor(yHis(x) / 30);
+      let under = false, over = false; for (let k = 1; k <= 6; k++) { if (cellSet.has(c + "," + (r - k))) under = true; if (cellSet.has(c + "," + (r + k))) over = true; }
+      if (under && over && !cellSet.has(c + "," + r)) return c * 30; } return 0; };
     const atHole = s => B.some(([, e]) => e >= s.x - 10 && e <= s.x + 80 && !B.some(([b]) => b > e && b < e + 60) && B.some(([b]) => b >= e + 60 && b < e + 400));
     for (const p of sp) { const end = Math.min(...st.filter(s => /^portal:/.test(s.what) && s.what !== "portal:spider" && s.x > p.x).map(s => s.x).concat([1e9]));
-      for (const s of st) if (s.what === "orb:yellow" && s.x > p.x && s.x < end && !s.off) { if (atHole(s)) { console.log(`  spider: yellow orb at sketch ${Math.round(s.x)},${Math.round(s.y)} kept (the jump over a hole)`); continue; }
+      for (const s of st) if (s.what === "orb:yellow" && s.x > p.x && s.x < end && !s.off) {
+        // v38 (his 40.5 s mark: "it skips the gameplay"): the orb at 12167 is the ONLY way into the tunnel he drew after it (his
+        // path drops off the box through the orb into the gap between two boxes); with it gone the route rode on top of the
+        // tunnel. An orb his path runs through within 150 units of a tunnel mouth (his path between a box under and a box over) stays
+        if (tunnelAfter(s)) { const mouth = tunnelAfter(s), fl = sk.items.filter(it => it.k === "stroke" && it.col === "#ffffff" && it.pts.length > 4 && Math.abs(Math.min(...it.pts.map(q => q[0])) - mouth) <= 30)
+            .sort((p, q) => Math.min(...p.pts.map(z => z[1])) - Math.min(...q.pts.map(z => z[1])))[0];
+          // v38b (his "The spider still doesn't go into the gameplay"): the orb could not take the spider into the tunnel mouth
+          // (it jumps down, then gravity pulls it back up before the mouth). Planned instead: his path drops off the box onto the
+          // tunnel FLOOR, so the floor runs back under the drop (to the orb) and the spider flips down onto it and walks in; then it
+          // flips over his floor spikes, under his hanging ones and out, as drawn. The orb is taken out.
+          if (fl) { const x0 = Math.floor(s.x / 30) * 30, m0 = Math.min(...fl.pts.map(q => q[0])); fl.pts = fl.pts.map(([x, y]) => [x < m0 + 15 ? x0 : x, y]);
+            s.off = true; console.log(`  spider: tunnel floor at sketch ${Math.round(m0)} runs back to ${x0} under his drop; the yellow orb at ${Math.round(s.x)},${Math.round(s.y)} taken out (the spider flips down onto the floor)`); continue; } }
+        if (atHole(s)) { console.log(`  spider: yellow orb at sketch ${Math.round(s.x)},${Math.round(s.y)} kept (the jump over a hole)`); continue; }
         s.off = true; console.log(`  spider: yellow orb at sketch ${Math.round(s.x)},${Math.round(s.y)} taken out`); } } }
   // v37 (Evgeni 2026-12-15: "now the part is off when we enter the blue dream ... We can just fix by moving parts of the level
   // forward"): see CUTS below (after the fit)
@@ -294,6 +311,15 @@ function gameplaySketch() {
       xEndOverride = cut / 30 + 4;
       console.log(`  ending: you land on his last box at ${(tl / TPS).toFixed(2)} s (x ${Math.round(M.pth[tl].x)}); ${n0 - F.events.length} inputs after it dropped, the level ends ${END_WALK} s of walking later (x ${cut})`);
       M = modesOf(objects, F); } }
+  // v38: is the run on HIS way? Where it rides the other side of a structure from his drawn path, the build stops (his
+  // "Plan the intended path and then compare whether the solver is what we see or not")
+  if (SKETCH.endsWith("rgbdream_v29.sketch.json")) { const L1 = require("../lib/sketchink.js").readLayout(sk, {}), lift = Math.max(0, 2 - Math.min(...L1.cells.map(c => c[1]))) * 30;
+    const toL = x => { x += LEAD_U; return x - CUTS.filter(c => c * 30 + 30 <= x).length * 30; };
+    const yAt = require("../lib/pathroute.js").lineOf(L1.path.map(([x, y]) => [toL(x), y + lift]));
+    const bad = require("../lib/pathroute.js").wrongSide(objects, M.pth, yAt);
+    if (bad.length) { const txt = bad.map(b => `${(b.t0 / TPS).toFixed(2)}-${(b.t1 / TPS).toFixed(2)} s (x ${Math.round(b.x0)}-${Math.round(b.x1)})`).join(", ");
+      if (!a.includes("--offway")) throw new Error("the route leaves his way (a structure between it and his drawn path): " + txt);
+      console.log("  !! off his way: " + txt); } else console.log("  his way: the route is on his drawn path's side of every structure"); }
   for (const c of F.changes) console.log("  sketch: " + c.text);
   console.log(`  sketch: ${(F.thinned || []).length} structures made one block thick, ${(F.sealMoved || []).length} seal spots moved, band edge ridden ${F.bandRides || 0} ticks`);
   const { modeAt, iSp, iBall, iOut1, iOut2, pth, presses } = M;
