@@ -3,6 +3,7 @@
 //   dashes  = presses held over --hold ticks: start / end tick, time, player x / y / mode, and the camera
 //             (x, y, zoom, angle) every 0.1 s from 1 s before the press to 1 s after the release
 //   jerks   = the biggest per-tick change in camera x / y speed and angle speed (an eased pan has none)
+//   (probe o entries: [g, id, uid, startX, startY, m_positionX, m_positionY, drawnX, drawnY, rotation, scaleX, ...])
 //   markers = each watched group's rotation minus the camera angle: in the first 3 s and +-0.5 s round each
 //             landing (dash release), with the biggest step between two objs lines (a ~3.6 deg step = a snap)
 // Read only, from the probe mod's watch lines (v0.8.0+). Uses tools/probecam.js for the sampling.
@@ -47,10 +48,10 @@ function analyse(file, o = {}) {
   }
   jerk.angle = angJ;
   // markers: rot - camera angle
-  const rel = (row, g) => { const m = row.o.find((x) => x[0] === g); return m ? m[10] - row.cam[3] : null; };
+  const rel = (row, g) => { const m = row.o.find((x) => x[0] === g); return m ? m[9] - row.cam[3] : null; };
   const markers = {};
   for (const g of groups) {
-    const series = ob.map((r) => ({ t: +r.lt.toFixed(3), rot: (r.o.find((x) => x[0] === g) || [])[10], ang: r.cam[3], d: rel(r, g) })).filter((s) => s.d != null);
+    const series = ob.map((r) => ({ t: +r.lt.toFixed(3), rot: (r.o.find((x) => x[0] === g) || [])[9], ang: r.cam[3], d: rel(r, g) })).filter((s) => s.d != null);
     let step = { v: 0 };
     for (let i = 1; i < series.length; i++) {
       const dd = series[i].d - series[i - 1].d;
@@ -84,7 +85,7 @@ function analyse(file, o = {}) {
       const t = tickAt.get(r.n);
       return { t: +r.lt.toFixed(4), n: r.n, x: t ? +t.p[8].toFixed(2) : null, y: t ? +t.p[9].toFixed(2) : null,
         camX: r.cam[0], camY: r.cam[1], zoom: r.cam[2], angle: r.cam[3],
-        groups: r.o.map((m) => ({ g: m[0], id: m[1], x: m[7], y: m[8], rot: m[10] })) };
+        groups: r.o.map((m) => ({ g: m[0], id: m[1], x: m[7], y: m[8], rot: m[9] })) };
     });
     return { t: +t0.toFixed(4), n: ob[i].n, firstMoveAfter: firstMove, rows };
   });
