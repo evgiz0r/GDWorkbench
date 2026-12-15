@@ -347,6 +347,7 @@ function rulesOf(file, opts = {}) {
   // start height (Evgeni 2026-12-14: "can we just start somewhere else ( on height for example ) instread of teleporting or
   // blacking the screen"): no start ramp / teleport / black cover -- the spawn group puts the player on the first floor
   try { add("start height", require("./startcheck.js").check(L.level).issues); } catch (e) { add("start height", ["error: " + e.message]); }
+  try { add("teleport target", require("./tpcheck.js").issues(L.level.objects)); } catch (e) { add("teleport target", ["error: " + e.message]); }
   // reverse play (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains spend 17% of their time upside
   // down, 15-36% from Dry Out on, knowledge/levels/variety.md "Mode share"): the share of the route upside down in a mode that
   // does not flip by a click (cube, ship, ufo, wave, robot), under 8% in a level of 30 s+ of play (tools/reverseplay.js)

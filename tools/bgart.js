@@ -1074,7 +1074,8 @@ function scene(name, x0, x1, o = {}) {
   const xLock0 = o.xLock ?? x0 - 2 * W, xLock = xLock0 < 250 ? -2 : xLock0, Z = ["B5", "B5", "B4", "B4", "B3", "B3", "B3"];
   // the sky, locked like the farthest layer
   const gSky = g0; groups.push(gSky); const base = [gSky], ord = o.order ?? 0; channels[ch0 + 15] = { rgb: S.pal.hor };
-  { const a = x0 - 0.98 * (x0 - xLock) - 0.75 * W, b = x1 - 0.98 * (x1 - xLock) + 0.75 * W;   // it barely scrolls: 3/4 of a view each side is room enough
+  // o.mods === false: nothing is locked (a held, static camera), so the sky spans the stretch itself
+  { const sm = o.mods === false ? 0 : 0.98, a = x0 - sm * (x0 - xLock) - 0.75 * W, b = x1 - sm * (x1 - xLock) + 0.75 * W;   // it barely scrolls: 3/4 of a view each side is room enough
     // THE SKY IS OPAQUE BANDS, NOT A GRADIENT OBJECT (laptop run 4, 2026-12-13: the 1293 gradient tiles were missing along the
     // view's left, right and top edges, a frame of slightly different sky; GD culls 1293 differently from 211). Rows (SKY_STEP)
     // units on ONE channel (the horizon colour), each row shifted to its own colour by exact additive HSV (h, s, v), even steps
