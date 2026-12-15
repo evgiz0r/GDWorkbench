@@ -605,7 +605,7 @@ function graffiti(x, y, kind, o2 = {}) {
   const L = o2.layer == null ? -2 : o2.layer, ch = o2.ch || CH.paintW, out = [], P = (dx, dy, sx, sy, c, rot, id = 211) => out.push(o(id, x + dx, y + dy, { 21: c, 24: L, 25: -4, 128: sx, 129: sy }, { rot: rot || 0 }));
   if (kind === "tally") { const n = o2.n || 7; for (let i = 0; i < n; i++) { const grp = Math.floor(i / 5), j = i % 5;
       if (j < 4) P(grp * 34 + j * 6, 0, 0.06, 0.75, ch, (i * 7) % 9 - 4); else P(grp * 34 + 9, 0, 1.1, 0.06, ch, -25); } }
-  else if (kind === "word") out.push(...scratch(x, y, o2.t || "RUN", Object.assign({}, o2, { ch, layer: L })));
+  else if (kind === "word") out.push(...stencil(x, y, o2.t || "RUN", Object.assign({}, o2, { ch, layer: L, shadow: CH.side })));   // 12-15 evening: stencilled, not scratched
   else if (kind === "arrow") { P(0, 0, 1.4, 0.12, ch, o2.rot || 0); P(18, 6, 0.6, 0.12, ch, (o2.rot || 0) + 40); P(18, -6, 0.6, 0.12, ch, (o2.rot || 0) - 40); }
   else if (kind === "smiley") { P(0, 0, 0.9, 0.9, ch, 0, 1764); P(0, 0, 0.75, 0.75, CH.brick, 0, 1764); P(-5, 4, 0.12, 0.12, ch, 0, 1764); P(5, 4, 0.12, 0.12, ch, 0, 1764); P(0, -6, 0.5, 0.06, ch, 0); }
   else if (kind === "x") { P(0, 0, 1.1, 0.1, ch, 45); P(0, 0, 1.1, 0.1, ch, -45); }
@@ -642,16 +642,45 @@ function scratch(x, y, text, o2 = {}) {
           out.push(o(211, (x1 + x2) / 2, (y1 + y2) / 2, { 21: ch, 24: L, 25: -4, 128: +(len / 30).toFixed(3), 129: +(th / 30).toFixed(3) }, { rot: +(-ang).toFixed(1) })); } } }); });
   return out;
 }
+// stencil(x, y, text, o) -- the prison's one lettering (Evgeni 2026-12-15 evening: "the font of the code and the whole text there
+// is the worst ... I can't read basically ... letters are cluttered ... we need to do things according to the theme"): block
+// capitals as painted through a prison stencil -- the same 4 x 6 stroke shapes as scratch(), but upright, no jitter, BOLD strokes
+// (h / 5), the stencil's bridges cut into the long strokes, and wide spacing (a letter 0.67 h wide on a 1.05 h advance, lines
+// 1.75 h apart) so no two letters touch at any zoom. o.h cap height (16), o.wrap characters a line, o.ch / o.layer / o.z,
+// o.shadow: a channel for a soft drop shade under it (painted on a wall), o.groups: groups for every piece. Centred on (x, y).
+// stencilSize(text, o) -> { w, h, lines }. Digits stay GD text where the level shows a code (his "the numbers are okay").
+const stencilLines = (text, wrap) => String(text).split("\n").flatMap(t => scratchLines(t, wrap));
+function stencilSize(text, o2 = {}) { const h = o2.h || 16, lines = stencilLines(text, o2.wrap || 16), adv = 1.05 * h;
+  return { w: Math.max(...lines.map(l => l.length)) * adv - 0.38 * h, h: (lines.length - 1) * 1.75 * h + h, lines }; }
+function stencil(x, y, text, o2 = {}) {
+  const h = o2.h || 16, g = h / 6, th = o2.th || Math.max(2.2, h / 5), L = o2.layer == null ? -2 : o2.layer, ch = o2.ch || CH.paintW, z = o2.z == null ? -4 : o2.z;
+  const { w, h: hh, lines } = stencilSize(text, o2), adv = 1.05 * h, out = [];
+  const bar = (x1, y1, x2, y2, c, zz) => { const len = Math.hypot(x2 - x1, y2 - y1) + th * 0.9, ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+    const q = o(211, (x1 + x2) / 2, (y1 + y2) / 2, { 21: c, 24: L, 25: zz, 128: +(len / 30).toFixed(3), 129: +(th / 30).toFixed(3) }, { rot: +(-ang).toFixed(1) });
+    for (const gg of o2.groups || []) inG(q, gg); out.push(q); };
+  lines.forEach((line, li) => { const lx0 = x - (line.length * adv - 0.38 * h) / 2, ly0 = y + hh / 2 - li * 1.75 * h - h;
+    [...line].forEach((cc, ci) => { const def = STROKES[cc]; if (!def) return; const ox = lx0 + ci * adv;
+      for (const poly of def.split(";")) { const pts = poly.split(" ").map(pq => pq.split(",").map(Number));
+        for (let k = 1; k < pts.length; k++) { const [a1, b1] = pts[k - 1], [a2, b2] = pts[k];
+          const P1 = [ox + a1 * g, ly0 + b1 * g], P2 = [ox + a2 * g, ly0 + b2 * g], seg = Math.hypot(P2[0] - P1[0], P2[1] - P1[1]);
+          // the stencil bridge: a long stroke (5+ grid units) is painted as two bars with a small gap in its middle
+          const parts = seg > 4.8 * g ? [[0, 0.5 - 0.55 * th / seg], [0.5 + 0.55 * th / seg, 1]] : [[0, 1]];
+          for (const [t1, t2] of parts) { const A = [P1[0] + (P2[0] - P1[0]) * t1, P1[1] + (P2[1] - P1[1]) * t1], B = [P1[0] + (P2[0] - P1[0]) * t2, P1[1] + (P2[1] - P1[1]) * t2];
+            const sh = th * 0.45; if (o2.shadow) bar(A[0] + sh, A[1] - sh, B[0] + sh, B[1] - sh, o2.shadow, z - 1);
+            bar(A[0], A[1], B[0], B[1], ch, z); } } } }); });
+  return out;
+}
 // speech(x, y, lines, g, o2) -- a speech bubble (shadow, cloud, a tail toward the speaker, his words in lines), all in group g
 // (and o2.ride: the speaker's group, so it rides with him); o2.sc text scale, o2.tail: [dx, dy] of the tail from the centre.
 // Shown with speechShow(): eases in and out (never pops)
 function speech(x, y, lines, g, o2 = {}) {
-  const sc = o2.sc || 0.45, lh = 25 * sc * 2.2, len = Math.max(...lines.map(l => l.length)), w = len * 25 * sc * 0.9 + 40, h = lines.length * lh + 24;
+  // 12-15 evening: his words in the stencil lettering (GD's text font read cluttered at this size), the bubble sized round them
+  const th = o2.h || 15, sz = stencilSize(lines.join("\n"), { h: th, wrap: o2.wrap || 18 }), w = sz.w + 44, h = sz.h + 34;
   const G = q => { inG(q, g); if (o2.ride) inG(q, o2.ride); return q; }, L = o2.layer || 9, out = [];
   out.push(G(o(211, x + 4, y - 4, { 21: CH.side, 24: L, 25: 27, 128: w / 30, 129: h / 30 })), G(o(211, x, y, { 21: CH.cloud, 24: L, 25: 28, 128: w / 30, 129: h / 30 })));
   const [tx, ty] = o2.tail || [-w / 2 + 18, -h / 2 - 8];
   out.push(G(Object.assign(o(693, x + tx, y + ty, { 21: CH.cloud, 24: L, 25: 28, 32: 0.5 }), {})));
-  lines.forEach((l, i) => out.push(G(o(914, x, y + (lines.length - 1) * lh / 2 - i * lh, { 31: txt(l), 32: sc, 21: CH.stripe, 24: L, 25: 29 }))));
+  out.push(...stencil(x, y, lines.join("\n"), { h: th, wrap: o2.wrap || 18, ch: CH.stripe, layer: L, z: 29, groups: [g, ...(o2.ride ? [o2.ride] : [])] }));
   return out;
 }
 const speechShow = (g, xIn, xOut, xHide = 2) => [T.alpha(xHide, g, 0, 0), T.alpha(xIn, g, 1, 0.25), T.alpha(xOut, g, 0, 0.4)];
@@ -703,7 +732,7 @@ function controlRoom(x0, x1, y0, y1, o2 = {}) {
   for (let x = x0 + 60; x < x1 - 30; x += 22) P(x, y0 + 30, 0.1, 0.1, [CH.live, CH.screen, CH.badge][(x / 22 | 0) % 3], -3, 1764);
   P(x1 - 20, y1 - 16, 0.4, 0.4, CH.live, -2, 1764, o2.gAlarm); P(x1 - 20, y1 - 16, 5, 5, CH.sirRs, -9, 1764, o2.gAlarm);
   out.push(...doorSlab(x0 + 18, y0, y0 + Math.min(90, h - 10), o2.gDoor, { layer: L, w: 26 }));
-  P(cx, y1 + 14, (w + 30) / 30, 0.25, CH.top, -5); out.push(o(914, cx, y1 + 30, { 31: txt("CONTROL ROOM"), 32: 0.35, 21: CH.badge, 24: L, 25: -4 }));
+  P(cx, y1 + 14, (w + 30) / 30, 0.25, CH.top, -5); out.push(...stencil(cx, y1 + 30, "CONTROL ROOM", { h: 11, ch: CH.badge, layer: L, z: -4 }));
   for (let x = x0 + 40; x < x1; x += 40) P(x, (y0 + y1) / 2 + 10, 0.06, (h - 20) / 30, CH.iron, 1);     // the window's mullions, over everything
   P(cx, (y0 + y1) / 2 + 10, w / 30, (h - 20) / 30, CH.glass, 0); out[out.length - 1].props[35] = "0.25";
   return out;
@@ -791,7 +820,7 @@ function wake(x, g, o2 = {}) {
   return [T.alpha(2, g + 2, 0, 0), T.move(x - 1.2 * U, g + 1, 0, 14, 1.2, 0), T.alpha(xp, g + 1, 0, 0.15), T.alpha(xp, g + 2, 1, 0.08),
     T.move(xp, g + 2, 0, 12, 0.25, 2), T.toggle(x, g, false), T.toggle(x, g + 2, false)];
 }
-const KIT = { speech, speechShow, ctrig, flipMoves, scratch, scratchSize, liveGate, sleeper, wake, CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
+const KIT = { speech, speechShow, ctrig, flipMoves, scratch, scratchSize, stencil, stencilSize, liveGate, sleeper, wake, CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
 if (typeof module !== "undefined" && module.exports === OUT) module.exports = KIT; else OUT.PRISONKIT = KIT;
 if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
   console.log("prison kit:", Object.keys(module.exports).join(", "));
