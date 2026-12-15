@@ -372,3 +372,20 @@ it round. Next: per-lap mode changes (ship / ball laps are as easy here: the lin
   its top, clockwise on screen (its lap that much longer). The view keeps its angle over the dash, so the next planet lies
   that way and the cube lands on it at the same screen angle and runs on tilted. Angles add up: 90 + 180 + 270 = the last planet
   upside down. `--angles 0,0,0` = v5. Sim clears, 39.3 s.
+- Planet hop v7 (12-15, his "force the dash all the way, so you cant skip or release anywhere otherwise you will die"): the
+  gap's hidden spikes sit right under the line (top 9 under the cube's feet, was 60): no press at the orb or a release anywhere
+  dies at once; only a release within ~20 units of the next planet's floor lives (`node tools/dashforce.js <level>` checks
+  every dash). Drawn dash orbs are GD's 1704, No Touch (v6.1, his "looks like a green circle until you press it").
+
+**Planet hop, forced dash, GD run (2026-12-15 17:02Z, main 32369aa8).** Hands off: clears, GD = sim on x / y / vy every
+tick through dash 1 (8.150 -> 10.958 s) and the landing; the y 795 hops at 11.7 / 12.2 s are the raised rim, planned. The
+"glitch" is the camera: its turn stops dead (75 deg/s -> 0 in one tick, n1961) as the dash starts and restarts at full rate in
+one tick at n2608, 0.096 s BEFORE the dash ends (planet 2's rotate fires at its centre x while still dashing). On screen the
+planet stops sliding and the cube starts running down its side in the same tick, and the dash meets planet 2 tangentially
+(no fall onto it). knowledge/labs/gdlm_planet_hop_forced_20261215.json.
+
+**Planet orbit lab (12-15, after that run).** `node tools/planetlab.js --hop --orbit` -> GDLM planet orbit lab: the view keeps
+turning at the same rate across each dash gap (one 2015 from a planet's O to the next planet's O), so on screen the cube never
+stops going round the screen centre; the planet left behind drifts away turning and the next one comes in under the cube and
+settles. Nothing changes speed in one tick. Gameplay, presses and the forced dash are the same as the hop lab. Viewer only, not
+in GD yet; the plain hop lab is kept to compare.
