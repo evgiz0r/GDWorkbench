@@ -36,7 +36,7 @@ const TPS = 240, U = 311.58, LEAD = 1.0, ZOOM = 0.7, B = 30;
 let HDR = {};
 const DX = 1440, GAP = 8, NV = +arg("nv", 10), ROLL_X = 300;
 const GR = { guide: 2090, sign: 2091, cube: 2080, cubeC: 2081, ufo: 2082, ship: 2083, shipC: 2084, cover: 2095, gate: 2096,
-  room: 2100, pick: 2130, link: 2160, door: 2200, ovl: 2300, inmate: 2400, lane: 2500, lovl: 2510, lroom: 2520, lpick: 2530, llink: 2540, saw: 2550,
+  room: 2100, pick: 2130, link: 2160, door: 2200, ovl: 2300, inmate: 2400, lane: 2500, lovl: 2510, lroom: 2520, lpick: 2530, llink: 2540, saw: 2550, sdoor: 2570,
   cdoor: 2600, cslab: 2650, cch: 2700, cpick: 2750, trap: 2790, trapHit: 2791, shout: 2792, hud: 2793,
   escDoor: 3200, cellDoor: 3201, sirR: 3202, sirB: 3203, alarm: 3204, crDoor: 3205, car: 3206, camAim: 3207, pol: 3208, polW: 3212, carW: 3218,
   smoke: 3220, cam: 3250, follow: 3300, sleep: 3800 };      // follow: 10 groups per follower (guide, cube, cubeC, ufo, ship, shipC)
@@ -153,8 +153,49 @@ const SH = { X: sx => EXIT.ship + (sx - 165) * 3, Y: sy => F.gy(sy - 39) };     
   // the tail's way: his drawn trail; the cave's ways: up to 4, each past the gate columns somewhere else
   const gU = [SH.gravUp.c - 3, Math.round((SH.gravUp.run[0] + SH.gravUp.run[1]) / 2)];
   const tailWay = INK.trailPath(SH.reg, trail, { block, from: gU, to: outC });
-  SH.aims = INK.ways(SH.reg, inC, gU, { block, cuts: SH.cuts, k: 4, apart: 2 }).map(p => tailWay ? p.concat(tailWay.slice(1)) : null).filter(Boolean);
+  SH.own = INK.ways(SH.reg, inC, gU, { block, cuts: SH.cuts, k: 4, apart: 2 }).filter(() => tailWay);   // each way up to his gravity portal
+  SH.aims = SH.own.map(p => p.concat(tailWay.slice(1)));
   SH.his = 0;
+  // round 6 (Evgeni 2026-12-15: "there are gates in the flying? what happens if we dont follow it? we should die if we fly anything
+  // other path than his"): every gap his gate columns leave (between a gate's end and the cave wall, or two gates) is closed by a
+  // live door; the roommate's way opens, sliding into its gate as he gets there (like the maze doors), every other stays shut
+  SH.doors = []; SH.laneDoors = {};
+  const air = (x, y) => SH.reg.air.has(Math.floor(x / B) + "," + Math.floor(y / B));
+  const xing = (P, a, b) => { for (let i = 1; i < P.length; i++) { const [p, q] = [P[i - 1], P[i]], d1 = [q[0] - p[0], q[1] - p[1]], d2 = [b[0] - a[0], b[1] - a[1]], den = d1[0] * d2[1] - d1[1] * d2[0];
+    if (Math.abs(den) < 1e-9) continue; const t = ((a[0] - p[0]) * d2[1] - (a[1] - p[1]) * d2[0]) / den, u = ((a[0] - p[0]) * d1[1] - (a[1] - p[1]) * d1[0]) / den; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return true; } return false; };
+  SH.doorMiss = [];
+  for (const [ca, cb] of SH.cuts) {
+    const gs = SH.gates.filter(g => g.every(p => p[0] >= ca - 1 && p[0] <= cb + 1)).map(g => { const s2 = g.slice().sort((p, q) => p[1] - q[1]); return { lo: s2[0], hi: s2[s2.length - 1] }; }).sort((p, q) => p.lo[1] - q.lo[1]);
+    if (!gs.length) continue;
+    const down = ([x, y]) => { let yy = y; while (yy > 0 && air(x, yy - 10)) yy -= 10; return [x, yy - 10]; }, up = ([x, y]) => { let yy = y; while (yy < 3000 && air(x, yy + 10)) yy += 10; return [x, yy + 10]; };
+    const spans = [{ a: gs[0].lo, b: down(gs[0].lo) }];                                   // under the lowest gate: down to the cave's floor
+    for (let i = 1; i < gs.length; i++) spans.push({ a: gs[i - 1].hi, b: gs[i].lo });     // between two gates
+    spans.push({ a: gs[gs.length - 1].hi, b: up(gs[gs.length - 1].hi) });               // over the highest: up to its roof
+    for (const sp of spans) {                                                             // each span cut where it runs through rock
+      const L = Math.hypot(sp.b[0] - sp.a[0], sp.b[1] - sp.a[1]), n = Math.max(1, Math.ceil(L / 5)), P = k => [sp.a[0] + (sp.b[0] - sp.a[0]) * k / n, sp.a[1] + (sp.b[1] - sp.a[1]) * k / n];
+      let k0 = null;
+      for (let k = 0; k <= n + 1; k++) { const inAir = k <= n && (air(...P(k)) || k === 0 || k === n);
+        if (inAir && k0 == null) k0 = k; else if (!inAir && k0 != null) { const a = P(k0), b = P(k - 1); if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 20) {
+          const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len, toA = k0 === 0;   // it slides back into the gate it hangs from
+          SH.doors.push({ a, b, cut: ca, ways: SH.aims.map((_, l) => l).filter(l => xing(SH.own[l], a, b)), dx: (toA ? -ux : ux) * (len + 24), dy: (toA ? -uy : uy) * (len + 24) }); }
+          k0 = null; } }
+    }
+    SH.aims.forEach((A, l) => { if (!SH.doors.some(d => d.cut === ca && d.ways.includes(l))) SH.doorMiss.push(`way ${l} at x ${Math.round(ca)}`); });
+  }
+  // round 6 (Evgeni 2026-12-15: "more sleepng guards in the empty flying spaces", "no all on the ground"): sleepers on small
+  // floating ledges where the cave is open, 5+ blocks from every way and 3+ from rock, gates, saws and the other sleepers
+  { const solidNear = (c, r, m) => { for (let dc = -m; dc <= m; dc++) for (let dr = -m; dr <= m; dr++) if (!SH.reg.air.has((c + dc) + "," + (r + dr)) || block.has((c + dc) + "," + (r + dr))) return true; return false; };
+    const cand = [];
+    for (const k of SH.reg.air) { const [c, r] = k.split(",").map(Number); if (c < SH.c0 + 4 || c > SH.gravUp.c - 2 || solidNear(c, r, 3)) continue;
+      const x = c * B + 15, y = r * B + 15; let dw = 1e9;
+      for (const A of SH.aims) for (let i = 1; i < A.length; i++) { const [ax, ay] = A[i - 1], [bx, by] = A[i], L2 = (bx - ax) ** 2 + (by - ay) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L2));
+        dw = Math.min(dw, Math.hypot(ax + t * (bx - ax) - x, ay + t * (by - ay) - y)); }
+      if (dw < 150) continue; cand.push({ x, y, dw }); }
+    cand.sort((a, b) => b.dw - a.dw);
+    const taken = SH.guards.map(g => [g.x, g.y]);
+    for (const q of cand) { if (SH.guards.length >= 20) break; if (taken.some(([x, y]) => Math.hypot(x - q.x, y - q.y) < 420)) continue;
+      const yb = q.y - 30; taken.push([q.x, q.y]); SH.guards.push({ x: q.x, y: yb + 27, nx: 0, ny: 1, air: true, ledge: [q.x - 15, q.x + 15].map(xb => [xb, yb]) }); }
+    SH.guards.sort((a, b) => a.x - b.x); }
 }
 // ---- his cube room and the code gates (sketch x 2900-5160, read y-up): the ship comes out of his corridor through a cube portal
 // onto the roof of a cell; the roommate (still 1 s ahead) drops through its trapdoor, lands inside and shouts a 4-digit code;
@@ -214,13 +255,16 @@ function massFill() {
 }
 if (process.argv.includes("--maze")) { console.log(JSON.stringify(MZ.cols.map(c => ({ x0: c.x0, x1: c.x1, doors: c.doors })))); process.exit(0); }
 if (process.argv.includes("--dims")) { console.log(JSON.stringify({ CODE, c0: SH.c0 * B, c1: SH.c1 * B, EXIT, MZ: [MZ.x0, MZ.x1, MZ.floor, MZ.roof], CORR_END, FL, CE, CELL, lanes: SH.lanes, reg: [SH.reg.r0, SH.reg.r1], endRows: SH.endRows })); process.exit(0); }
+if (process.argv.includes("--near")) { const [x, y, l] = process.argv[process.argv.indexOf("--near") + 1].split(",").map(Number);
+  for (const q of solids(MZ.cols.map(() => 1), l)) if (Math.hypot(q.x - x, q.y - y) < 110 && (q.id === 1705 || q.id === 1 || q.id === 1764 && q.props[21] == CH.hid)) console.log(q.id, Math.round(q.x), Math.round(q.y), q.props[57] || "");
+  SH.aims.forEach((A, k) => console.log("way", k, A.filter(p => Math.abs(p[0] - x) < 400).map(p => p.map(Math.round).join(",")).join(" "))); process.exit(0); }
 if (process.argv.includes("--shipmap")) {   // debug: his ship part as read (# solid, . air, x blocked air: gates / saws / guards, 0-3 the ways)
   const g = SH.reg, way = new Map(); SH.aims.forEach((p, k) => p.forEach(([x, y]) => way.set(Math.floor(x / B) + "," + Math.floor(y / B), k)));
   let rows = [];
   for (let r = g.r1; r >= g.r0; r--) { let l = String(r).padStart(4) + " "; for (let c = g.c0; c <= g.c1; c++) { const k = c + "," + r;
     l += way.has(k) ? String(way.get(k)) : SH.block.has(k) && g.air.has(k) ? "x" : g.air.has(k) ? "." : g.solid.has(k) ? "#" : " "; } rows.push(l); }
   fs.writeFileSync("/tmp/shipmap.txt", rows.join("\n"));
-  console.log({ c0: SH.c0, c1: SH.c1, cuts: SH.cuts.map(c => c.map(Math.round)), ways: SH.aims.length, guards: SH.guards.length, saws: SH.saws, up: SH.gravUp, down: SH.gravDown, end: SH.endRows });
+  console.log({ c0: SH.c0, c1: SH.c1, cuts: SH.cuts.map(c => c.map(Math.round)), ways: SH.aims.length, guards: SH.guards.length, saws: SH.saws, up: SH.gravUp, down: SH.gravDown, end: SH.endRows, gates: SH.gates.map(g => g.map(p => p.map(Math.round).join(",")).join(" ")), doors: SH.doors.map(d => `${d.a.map(Math.round)}->${d.b.map(Math.round)} w${d.ways.join("")}`), miss: SH.doorMiss });
   process.exit(0);
 }
 
@@ -327,10 +371,21 @@ function codeSolids(combo) {
 
 // his ship corridor's solids: the concrete round the air, the lane gates (every lane's hitbox but the open one's), the gravity
 // stacks across the corridor, his live wire with its two saws
+// round 6: the gate doors a flight goes through (its path crossing a door's segment)
+function doorsOf(path) {
+  const got = new Set();
+  SH.doors.forEach((d, n) => { const xd = (d.a[0] + d.b[0]) / 2, lo = Math.min(d.a[1], d.b[1]), hi = Math.max(d.a[1], d.b[1]);
+    for (let i = 1; i < path.length; i++) { const p = path[i - 1], q = path[i]; if ((p.x - xd) * (q.x - xd) > 0 || p.x === q.x && p.x !== xd) continue;
+      const y = p.y + (q.y - p.y) * (xd - p.x) / ((q.x - p.x) || 1); if (y > lo - 5 && y < hi + 5) { got.add(n); break; } } });
+  return [...got];
+}
 function shipSolids(lane) {
   const out = [];
   for (const k of SH.reg.solid.keys()) { const [c, r] = k.split(",").map(Number); out.push(blk(c * B + 15, r * B + 15)); }
   for (const g of SH.gates) out.push(...PK.liveGate(g, {}));          // his red gate columns: live, they kill
+  SH.doors.forEach((d, n) => { if (lane >= 0 && (!SH.laneDoors[lane] || SH.laneDoors[lane].includes(n))) return;      // the gaps: shut but the way's own (lane -1 = all, each in its group; a way not planned yet: all open)
+    const L = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]), ux = (d.b[0] - d.a[0]) / L, uy = (d.b[1] - d.a[1]) / L;
+    out.push(...PK.liveGate([[d.a[0] - ux * 12, d.a[1] - uy * 12], [d.b[0] + ux * 12, d.b[1] + uy * 12]], { group: lane >= 0 ? null : GR.sdoor + n })); });
   SH.saws.forEach((c, i) => out.push(...PK.shopSaw(c.x, c.y, c.r, GR.saw + 5 + i, {})));
   SH.guards.forEach((g, i) => { out.push(...PK.sleeper(g.x, g.y, GR.sleep + 3 * i, { nx: g.nx, ny: g.ny })); for (const [xb, yb] of g.ledge || []) out.push(blk(xb, yb)); });
   const stack = (g, id) => { const y0 = g.run[0] * B, y1 = (g.run[1] + 1) * B, n = Math.max(1, Math.min(4, Math.ceil((y1 - y0) / 90)));
@@ -446,6 +501,11 @@ function plan() {
     let ship = null; for (let k = 0; k < lanes.length && !ship; k++) { lane = lanes[(vs.length + k) % lanes.length]; ship = flyPlan(W2(lane), sS, laneAim(lane), CODE.CP - 30, "ship");
       if (!ship && process.env.PRISON_DBG) console.log("  no ship plan for", seq.join(""), "way", lane); }   // his ways in turn; a way the ship can't fly is skipped
     if (!ship) continue;
+    // round 6: the gate doors this way's flight goes through stay open for it (the first plan of a way picks them, in a world
+    // with every door open); every other door of every gate is shut, so another way dies at a gate
+    { const pf = GD.run(W2(lane), OP.ev.concat(ufo, ship)).path, used = doorsOf(pf);
+      if (!SH.laneDoors[lane]) SH.laneDoors[lane] = used;
+      else if (used.some(n => !SH.laneDoors[lane].includes(n))) { if (process.env.PRISON_DBG) console.log("  way", lane, "flown through other doors", used, SH.laneDoors[lane]); continue; } }
     const v = { seq, lane, fly: OP.ev.concat(ufo, ship) };
     if (!CP_) CP_ = planCode(seq, lane, v.fly);
     v.ev = evFor(v, CODE.HIS);
@@ -561,9 +621,13 @@ function endScene(objs, deco, w) {
 function pathProps(path, sol, objs, deco, skip = []) {
   const occ = new Set(); for (const q of sol) occ.add(Math.round(q.x / 30) + "," + Math.round(q.y / 30));
   const free = (x, y, r) => { for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (occ.has((Math.round(x / 30) + i) + "," + (Math.round(y / 30) + j))) return false; return true; };
-  const WORDS = ["NO WAY OUT", "RUN", "DAY 412", "BLOCK C", "FREE ME", "I WAS HERE", "ESCAPE", "THEY WATCH"];
+  // round 6 (Evgeni 2026-12-15: "a bit less \"free me\", maybe just once"; "a long \"prson sentences\", and put others"): FREE ME once,
+  // long sentences and other scratched lines
+  const WORDS = ["LIFE + 99 YEARS", "NO WAY OUT", "SENTENCE 847 YEARS", "DAY 412", "3 LIFE TERMS", "PAROLE NEVER", "FREE ME", "I WAS HERE",
+    "200 YEARS FOR A SANDWICH", "BLOCK C", "INNOCENT", "THEY WATCH", "DAY 9001", "TIME SERVED 0", "RUN", "LIFE NO PAROLE"];
+  const W2 = WORDS.filter(w => w !== "FREE ME"), word = n => n < WORDS.length ? WORDS[n] : W2[n % W2.length];
   const PAINT = [CH.paintR, CH.paintW, CH.paintY, CH.paintB];
-  let k = 0, cams = 0, smokes = 0, last = 150;
+  let k = 0, cams = 0, smokes = 0, last = 150, wd = 0;
   for (let i = 0; i < path.length; i += 6) {
     const s = path[i]; if (s.x < last + 260 || s.x > CODE.ESC - 60 || skip.some(([a, b]) => s.x > a - 60 && s.x < b + 60)) continue;
     const tries = [[0, 60], [0, -60], [0, 90], [0, -90]];
@@ -573,7 +637,7 @@ function pathProps(path, sol, objs, deco, skip = []) {
     if (kind === 0) deco.push(...PK.window(x, y, 54, 54));
     else if (kind === 1) deco.push(...PK.switchBox(x, y));
     else if (kind === 2 && cams < 12) { const g = GR.cam + 2 * cams++; deco.push(...PK.panCam(x, y + 10, -1, g, x - 0.8 * U)); }
-    else if (kind === 3) deco.push(...PK.graffiti(x, y, "word", { t: WORDS[k % WORDS.length], ch: paint, rot: (k * 7) % 11 - 5, s: 0.45 }));
+    else if (kind === 3) deco.push(...PK.graffiti(x, y, "word", { t: word(wd), ch: paint, rot: (k * 7) % 11 - 5, s: word(wd++).length > 10 ? 0.36 : 0.45 }));
     else if (kind === 4) { let fy = null; for (let yy = s.y - 15; yy > s.y - 200; yy -= 30) if (occ.has(Math.round(x / 30) + "," + Math.round(yy / 30))) { fy = Math.round(yy / 30) * 30 + 15; break; }
       if (fy != null && smokes < 10 && free(x, fy + 45, 0)) { deco.push(...PK.smoke(x, fy + 4, GR.smoke + 3 * smokes++, Math.max(5, x - 2.5 * U), x + 1.5 * U, { U })); }
       else deco.push(...PK.graffiti(x, y, "tally", { n: 5 + k % 9, ch: paint })); }
@@ -656,6 +720,9 @@ function make(fixed) {
     objs.push(R2(move(xs, GR.ovl + 10 * j + k, 0, h - 6, 0.5, 2)), R2(alpha(xs + 0.15 * U, GR.ovl + 10 * j + k, 0.15, 0.45)),
       R2(toggle(xs + 0.55 * U, GR.door + 10 * j + k, false)));
   }));
+  // the ship's gate doors: the variant's way slides open into its gate as he comes (LEAD s ahead)
+  vs.forEach((v, vi) => SH.doors.forEach((d, n) => { if (!SH.laneDoors[v.lane].includes(n)) return;
+    objs.push(inG(move(v.rt.xAt(Math.max(0.1, tOfX(v.path, Math.min(d.a[0], d.b[0]) - 60) - LEAD)), GR.sdoor + n, d.dx, d.dy, 0.5, 2), room(vi))); }));
   // the saws spin
   SH.circles.forEach((c, i) => objs.push(T.rotate(EXIT.x0, GR.saw + i, 360 * 40, 40, GR.saw + i)));
   SH.saws.forEach((c, i) => objs.push(T.rotate(EXIT.x0, GR.saw + 5 + i, -360 * 40, 40, GR.saw + 5 + i)));
@@ -674,6 +741,12 @@ function make(fixed) {
   deco.push(...PK.cellRoom(FLOOR_BARS[0], FLOOR_BARS[1], FL - 120, FL - 30, {}));
   deco.push(o(211, (FLOOR_BARS[0] + FLOOR_BARS[1]) / 2, FL - 135, { 21: CH.stone, 24: -1, 25: 1, 128: (FLOOR_BARS[1] - FLOOR_BARS[0]) / 30 + 0.4, 129: 1 }));
   for (const xw of [FLOOR_BARS[0] - 6, FLOOR_BARS[1] + 6]) deco.push(o(211, xw, FL - 75, { 21: CH.stone, 24: -1, 25: 1, 128: 0.4, 129: 4 }));
+  // round 6 (Evgeni 2026-12-15: "i want the corridor in the middle in the cells to have different colors"): the corridor between
+  // the cells is painted like an institution hall over the bricks: a dark green dado, a pale green wall, a yellow guide line,
+  // a dark skirting and panel joints, all on the back wall (deco only)
+  for (let x = GATE[0] - 60; x < CORR_END; x += 300) { const w = Math.min(300, CORR_END - x), cx = x + w / 2, P = (y, h, ch, z) => deco.push(o(211, cx, y, { 21: ch, 24: -5, 25: z, 128: w / 30, 129: h / 30 }));
+    P(FL + 22, 44, CH.corrB, -14); P(FL + 83, 78, CH.corrA, -14); P(FL + 45, 4, CH.corrLine, -13); P(FL + 3, 6, CH.line, -13); P(CE - 2, 4, CH.shadeDk, -13);
+    for (let xj = x + 75; xj < x + w; xj += 150) deco.push(o(211, xj, FL + 83, { 21: CH.shadeDk, 24: -5, 25: -13, 128: 0.08, 129: 78 / 30 })); }
   // the inmates: two above, two below, one more in our cell's neighbour; they look at us and hop as we pass
   const inm = [[ROOF_BARS[0] + 50, CE + 45], [mid + 60, CE + 45], [FLOOR_BARS[0] + 70, FL - 105], [FLOOR_BARS[1] - 70, FL - 105]];
   inm.forEach(([x, y], i) => { const g = GR.inmate + i; deco.push(...PK.inmate(x, y, g, 2));
@@ -699,6 +772,12 @@ function make(fixed) {
   // his x lock starts as we cross x 0.3 U + 20 (after the spawn teleport): from then he is exactly LEAD s ahead (the old
   // placement added the teleport's jump: 84 units too far ahead all the way, so at the end he ran almost on us)
   const RUN = LEAD * U - 45, gx = 0.3 * U + 20 + LEAD * U - RUN; SHOUT_AT = [gx, y0]; const fig = PK.prisonerFig(gx, y0, GR), xGo = 0.3 * U + 20 + 0.5 * U;
+  // round 6 (Evgeni 2026-12-15: "can we make some kind of trail for the roomate as well?"): a soft orange trail he leaves where he
+  // goes (a GD particle emitter riding in his group, particles left in the world: skitrail's "pos 1"), and a faint glow round him
+  { const em = o(2065, gx - 12, y0, { 24: 7, 25: 1, 21: CH.trail }); inG(em, GR.guide);
+    em.props["145"] = require("./skitrail.js").settings({ max: 300, life: 0.5, lifeV: 0.1, rate: 240, angle: 180, angleV: 0, speed: 0, speedV: 0, spreadX: 5, spreadY: 5,
+      size: 9, sizeV: 2, endSize: 2, rgb: [1, 0.62, 0.25], endRgb: [1, 0.85, 0.5], a: 0.55, endA: 0, pos: 1, tex: 25 });
+    objs.push(em, inG(o(1764, gx, y0, { 21: CH.trail, 24: 7, 25: 0, 32: 1.3 }), GR.guide), inG(o(1764, gx - 16, y0, { 21: CH.trail, 24: 7, 25: 0, 32: 0.8 }), GR.guide)); }
   objs.push(...fig.objs, ...fig.hide, lockX(0.3 * U + 20, GR.guide, (xFall - 0.3 * U - 20) / U), move(xGo, GR.guide, RUN, 0, 1.2, 2));
   objs.push(inG(inG(o(914, gx + 10, y0 + 40, { 31: txt("FOLLOW ME!"), 32: 0.42, 24: 9, 25: 30 }), GR.sign), GR.guide), alpha(2, GR.sign, 0, 0), alpha(0.3 * U + 30, GR.sign, 1, 0.3), alpha(xGo + 1.9 * U, GR.sign, 0, 0.5));
   codeLook(objs, deco, fixed);
@@ -743,13 +822,13 @@ function make(fixed) {
   // ---- round 5 (Evgeni 2026-12-15: "all the blue stuff are sleeping guards that join the gang and i need to avoid"; "in general a
   // bit more guards here and there as we pass, if we hit them we die"): every sleeper wakes as we pass him (the z's go, a "!"),
   // gets up on our route right behind us and falls back off the screen with the gang (a chaser for 1.6 s, then gone)
-  const sleepers = [...SH.guards.map((m, i) => ({ x: m.x, g: GR.sleep + 3 * i })), ...MSLEEP.map((m, n) => ({ x: m.x, g: GR.sleep + 60 + 3 * n })),
-    ...CSLEEP.map((m, n) => ({ x: m.x, g: GR.sleep + 150 + 3 * n }))];
-  for (const sl of sleepers) {
-    const xw = sl.x + 40, t0 = tX(xw);
+  const sleepers = [...SH.guards.map((m, i) => ({ x: m.x, y: m.y, g: GR.sleep + 3 * i })), ...MSLEEP.map((m, n) => ({ x: m.x, y: m.y, g: GR.sleep + 60 + 3 * n })),
+    ...CSLEEP.map((m, n) => ({ x: m.x, y: m.y, g: GR.sleep + 150 + 3 * n }))];
+  for (const sl of sleepers) {      // round 6: he gets up where he lay (rise), never fades; off the screen behind us he drops out
+    const xw = sl.x + 40, t0 = tX(xw), D0 = Math.max(0.08, (xAt(t0) - sl.x) / U);
     objs.push(...PK.wake(xw, sl.g, { U }));
-    const GG = chaser([[t0, Math.max(0.08, (xAt(t0) - sl.x) / U)], [t0 + 1.5, 1.05]], t0, { fade: 0.25, t1: t0 + 1.6 });
-    objs.push(toggle(xAt(t0 + 1.6), GG.guide, false));
+    const GG = chaser([[t0, D0], [t0 + 0.35, D0 + 0.3], [t0 + 1.9, 1.05]], t0, { rise: { x: sl.x, y: sl.y, secs: 0.35 }, t1: t0 + 2.0 });
+    objs.push(toggle(xAt(t0 + 2.0), GG.guide, false));
   }
   // ---- the roommate: he lands in the cell, shouts, gets up and runs after us through his own door (the cell's right wall),
   // under the roof we run on, hops the live bars, then rides our route a bit behind us through the code gates and into the car
@@ -814,6 +893,24 @@ M.vs.forEach((v, j) => {
   const others = M.vs.map((q, k) => { if (k === j) return null; const p = GD.run(W, q.ev).path, ee = p[p.length - 1]; return (!ee.dead || ee.x > END - 30) ? k : null; }).filter(k => k != null);
   say(r.done || (!e.dead && e.x >= END - 60), `door path ${j} (${v.seq.join("-")}): clears with its own presses` + (r.done || (!e.dead && e.x >= END - 60) ? "" : !e.dead ? ` -- stops at x ${Math.round(e.x)} of ${END}` : ` -- dies at x ${Math.round(e.x)} y ${Math.round(e.y)} (${e.why})`));
   if (FIXED == null) say(!others.length, `door path ${j}: the other paths' presses die here` + (others.length ? ` (${others.join(",")} clear)` : ""));
+});
+// round 6 (Evgeni 2026-12-15: "there are gates in the flying? ... we should die if we fly anything other path than his"): in each
+// planned variant's built world, a ship flown along every OTHER way (planned where that way is open) dies at a closed gate door
+M.vs.slice(0, FIXED == null ? 3 : 1).forEach((v, j) => {
+  const W = worldFor(M, j), pS = GD.run(W, v.ev).path, sS = pS[tickOfX(pS, EXIT.ship + 20)], pre = v.ev.filter(q => q.tick < sS.tick);
+  if (pre.length && pre[pre.length - 1].type === "press") pre.push({ tick: sS.tick, type: "release" });
+  const own = SH.laneDoors[v.lane], keep = SH.laneDoors; SH.laneDoors = {};      // plan the other ways with every door open
+  const Wopen = GD.makeWorld(solids(v.seq, v.lane, CODE.HIS), HDR); SH.laneDoors = keep;
+  // a ship aimed through each OTHER door of each gate (in a world where it is open) dies in his world
+  const live = [], tried = [], base = laneAim(v.lane);
+  SH.doors.forEach((d, n) => { if (own.includes(n)) return; const xm = (d.a[0] + d.b[0]) / 2, ym = (d.a[1] + d.b[1]) / 2;
+    const aim = { aim: x => Math.abs(x - xm) < 150 ? ym : Math.abs(x - xm) < 400 ? ym + (base.aim(x) - ym) * (Math.abs(x - xm) - 150) / 250 : base.aim(x), near: () => 0 };
+    // from his own flight 1.5 s before the gate (a short plan), the ship steered off to that door
+    const iA = tickOfX(pS, xm - 1.5 * U), sA = pS[iA], preA = v.ev.filter(q => q.tick < sA.tick); if (!sA || sA.mode !== "ship") return;
+    if (preA.length && preA[preA.length - 1].type === "press") preA.push({ tick: sA.tick, type: "release" });
+    const f = flyPlan(Wopen, sA, aim, Math.min(CODE.CP - 30, xm + 200), "ship"); if (!f) return;
+    tried.push(n); const e = GD.run(W, preA.concat(f)).path.pop(); if (!e.dead || e.x > xm + 60) live.push(`door ${n} lives to x ${Math.round(e.x)}`); });
+  say(!live.length && tried.length > 0, `ship ${j} (his doors ${own.join(",")}): a ship flown through each of ${tried.length} other gate doors dies` + (live.length ? ` (${live.join("; ")})` : ""));
 });
 // the code: every code clears with its presses (his maze path); at each gate the other door's presses die there
 { const C = CODE, ms = t => Math.round(t / TPS * 1000), cw = M.P.CODEP;
