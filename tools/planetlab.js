@@ -175,7 +175,7 @@ function build() {
           const w = +n[1], cy = F + CH * B;
           for (let c = 0; c < w; c++) real.push(grp(o(1, lapX(lap, u + c) + 15, cy + 15), G.HID));
           const R2 = K.rng(31 * u + lap);
-          for (let c = 0; c <= w * 2; c++) { const cx = lapX(lap, u) + c * 15, edge = c === 0 || c === w * 2;
+          for (let c = 0; c <= w * 2; c++) { const cx = lapX(lap, u) + c * 15, edge = c === 0 || c === w * 2, dg = binOf(L, cx);   // each puff in its own bin (one bin for the whole ceiling faded it out over the cube)
             const p = roll(cx, cy + 16 + R2() * 8, P), s1 = (edge ? 1.6 : 2.2 + R2() * 1.2) * p.k;
             deco.push(K.obj(1764, p.px, p.py, { ch: ch(9), z: 2, s: +(s1 * 30 / 8 / 2.2).toFixed(3), groups: [GM, GR, dg] }));
             if (c % 2 === 0) { const q = roll(cx, cy + 34 + R2() * 10, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(10), z: 1, s: +(2.6 * p.k * 30 / 8 / 2.2).toFixed(3), groups: [GM, GR, dg] })); } }
