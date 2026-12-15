@@ -730,3 +730,18 @@ generated gameplay (v15-v28).
   caught the platform's corner. A spider press is a teleport, so: lib/pathroute.js prices a spider press that does not land at
   once (o.spiderFall, 1e5), and tools/sketchlevel.js `spiderReach` lengthens the box across back to the flip column where no
   route avoids it (here the box at blocks 456+, 5 blocks). tools/avatarsync.js checks "spider flips land at once".
+
+## RGB dream v36 (2026-12-15 evening, his marks at 8.5 / 10.8 s)
+
+- **The jump into green lands on Ichor's drop** (his card pick "On the drop (song 24.8 s)"): the song start comes from the
+  FIRST dive alone (kA13 13.6008; it was the mean of both dives, which left the first ~0.4 s early). The second dive now lands
+  at song 50.26 s, on the beat two after the 49.44 hit (the sketch's distance between the dives is 0.8 s longer than the song's).
+- **Glowing structures** (his "very weak deco structures, need some life. glow. blur. blend"): a soft 1293 strip rising off
+  every open top edge and a fainter one under every open bottom edge, on a blending glow channel per world (CH.glow 883-885,
+  opacity 0.6, the colour triggers carry key 17 so it keeps blending); it washes with its world when frozen. No beat pulses.
+- **No dive portals in the dreams**: since v34 a cube leap's mode portal stands on the box it lands on, so it was drawn just past
+  the landing (the red ball-portal ring at 11.6-13 s). Mode and gravity portals from 450 units before a leap's press to 480
+  after its landing are machinery now and not drawn.
+- Viewer (lib/scene.js + tools/workbench_page.html, republished 19:02 UTC): the camera and the trigger-driven deco are drawn
+  between ticks too, so they glide with the drawn player (his "not smooth compared to the real game").
+- Open: his "still some open structures" at 10.76 s (asked him to point at one).

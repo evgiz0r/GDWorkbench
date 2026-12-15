@@ -60,7 +60,7 @@ const WORLD = [
   { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [95, 160, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, spk: k => 831 + k, cb: k => 841 + k, cs: k => 844 + k, chl: k => 847 + k,
-  dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, cloud: (i, t) => 760 + 3 * i + t };
+  dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, glow: k => 883 + k, cloud: (i, t) => 760 + 3 * i + t };
 const DRIFT = [], MOTES = [], NEAR = [], PAR = [];   // PAR: v25, rows of trees / buildings behind the near row, scrolling slower (parallax)
    // NEAR: v24, each world's nearest scenery row, which scrolls with its play   // v23: the scenery rows that drift (world, group, amplitude, half period)
 const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, pat: (k, b) => 2300 + 10 * k + b, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, avc: k => 70 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
@@ -70,10 +70,10 @@ const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + 
 const EDGE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.85));   // v21: the structures' lit inline, steady (no beat pulse)
 const MODES = ["cube", "ball", "spider"];
 const BD = {};   // backdrop channels -> colour (filled by backdrop())
-const ch3 = k => [CH.plate(k), CH.gnd(k), CH.fill(k), CH.tile(k), CH.spk(k), CH.cb(k), CH.cs(k), CH.chl(k), CH.dec(k), CH.edge(k, 0), CH.edge(k, 1), CH.edge(k, 2), CH.edge(k, 3), CH.motif(k)]
+const ch3 = k => [CH.plate(k), CH.gnd(k), CH.fill(k), CH.tile(k), CH.spk(k), CH.cb(k), CH.cs(k), CH.chl(k), CH.dec(k), CH.edge(k, 0), CH.edge(k, 1), CH.edge(k, 2), CH.edge(k, 3), CH.motif(k), CH.glow(k)]
   .concat(Object.keys(BD).map(Number).filter(c => (c >= CH.bd(k, 0) && c < CH.bd(k, 16)) || c === CH.mote(k, 0) || c === CH.mote(k, 1)));
 const colOf = (k, ch) => { const w = WORLD[k]; return ({ [CH.plate(k)]: w.sky, [CH.gnd(k)]: w.gnd, [CH.fill(k)]: w.fill, [CH.spk(k)]: w.spk, [CH.cb(k)]: w.cb, [CH.cs(k)]: w.cs,
-  [CH.chl(k)]: w.ch, [CH.dec(k)]: w.dec, [CH.tile(k)]: w.fill.map((v, i) => Math.round(v + (w.lo[i] - v) * 0.22)), [CH.motif(k)]: w.fill.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.42)), [CH.edge(k, 0)]: EDGE(w), [CH.edge(k, 1)]: EDGE(w), [CH.edge(k, 2)]: EDGE(w), [CH.edge(k, 3)]: EDGE(w) })[ch] || BD[ch] || w.lo; };
+  [CH.chl(k)]: w.ch, [CH.dec(k)]: w.dec, [CH.tile(k)]: w.fill.map((v, i) => Math.round(v + (w.lo[i] - v) * 0.22)), [CH.motif(k)]: w.fill.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.42)), [CH.edge(k, 0)]: EDGE(w), [CH.edge(k, 1)]: EDGE(w), [CH.edge(k, 2)]: EDGE(w), [CH.edge(k, 3)]: EDGE(w), [CH.glow(k)]: w.hi })[ch] || BD[ch] || w.lo; };
 // a frozen world: a faded photo, paler and greyer each world deeper you are (the dream lab's "wash")
 // v16 (his note on v15: the grey wash was ugly): it keeps its own hue, dimmer and a little flatter each world deeper
 const wash = (c, n) => { if (!n) return c; const l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, f = Math.pow(0.6, n), m = 0.25 * n;
@@ -335,7 +335,9 @@ function build() {
   // so the song start (kA13) is set from the dives themselves: each jump IN lands on its hit (song 24.83 s and 49.44 s,
   // Ichor's drop and its biggest hit), the mean of the two
   if (SKETCHED && !a.includes("--songstart")) { const HITS = [24.83, 49.44], d = lin.map((L, i) => HITS[i] - L.tl / TPS);
-    OFFSET = +(d.reduce((u, v) => u + v, 0) / d.length).toFixed(4); BEAT0 = 0.2129 - OFFSET;
+    // v36 (his pick 12-15: "On the drop (song 24.8 s)"; the mean of the two left the first dive ~1 beat early): the song start
+    // is set by the FIRST dive on Ichor's drop; the second then lands where the sketch puts it
+    OFFSET = +d[0].toFixed(4); BEAT0 = 0.2129 - OFFSET;
     console.log(`  song start ${OFFSET} s: dives IN land at song ${lin.map(L => (OFFSET + L.tl / TPS).toFixed(2)).join(", ")} (hits ${HITS.join(", ")})`); }
   // frozen spans of each world (real x): from the press that leaves it to the landing back in it (+ the dream you jump out of:
   // from your press, while you are in the air)
@@ -499,6 +501,10 @@ function build() {
     // v31 (his: "the red portal is stuck in the dream"): the mode portal a dive goes through is machinery too -- the dive IS
     // the change, and its drawing stayed frozen in the world you left, poking into the window over it
     if (GP.sketch && [12, 47, 1331, 13, 111, 660, 745].includes(q.id) && GP.leaps.some(L => Math.abs(q.x - L.portal) < 2)) continue;
+    // v36 (the red ring in the green dream at 13 s): since v34 a cube leap's mode portal stands on the box it lands on, so the
+    // dive's own mode change sat drawn just past the landing -- the same machinery, not drawn either
+    if (GP.sketch && [10, 11, 12, 47, 1331, 13, 111, 660, 745].includes(q.id) && LP.some(L => q.x > L.xp - 450 && q.x < L.xl + 480)) {
+      if (process.env.PDBG) console.log("  hidden portal", q.id, Math.round(q.x)); continue; }
     // v32 (his marks: "those blocks on end", "dont know what happens in this gameplay its wierd"): what a world holds past
     // the press that leaves it is never played in it -- the leap carries you out -- yet it stayed drawn: frozen under the
     // world's own resumed part (a stair of blocks running into it) or, on a jump out, orbs and portals you never see used
@@ -523,6 +529,10 @@ function build() {
       else for (const dy of alt ? [-5, 5] : [0]) parts.push([211, 0, dy, 1, Object.assign({ 128: "0.5", 129: "0.09", 21: mc, 25: mz }, pg)]);
       const band = ((c + r) % 4 + 4) % 4, e = String(CH.edge(k, band)), T = +(0.12 * Math.pow(S, -k / 2)).toFixed(3), ED = +(15 - 15 * T).toFixed(2);   // v21: inlines thicker deeper in (read at s^k)
       if (!blocks.has(c + "," + (r + 1))) parts.push([211, 0, ED, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
+      // v36: a soft light rising off every open top edge and a fainter one under every open bottom edge (GD's soft strip 1293,
+      // solid at the edge, fading out), on the world's blending glow channel: platforms that glow in their dream's light
+      if (!blocks.has(c + "," + (r + 1))) parts.push([1293, 0, 15 + 13, 1, { 128: "2", 129: r2(26 / 30), 21: String(CH.glow(k)), 25: String(k ? 20 * k + 5 : -11) }]);
+      if (r > 0 && !blocks.has(c + "," + (r - 1))) parts.push([1293, 0, -15 - 7, 1, { 128: "2", 129: r2(14 / 30), 5: "1", 21: String(CH.glow(k)), 25: String(k ? 20 * k + 5 : -11) }]);
       if (r > 0 && !blocks.has(c + "," + (r - 1))) parts.push([211, 0, -ED, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
       if (!blocks.has((c - 1) + "," + r)) parts.push([211, -ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
       if (!blocks.has((c + 1) + "," + r)) parts.push([211, ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]); }
@@ -621,7 +631,12 @@ function build() {
 
   // ------------------------------------------------------------ triggers
   let ty = 0; const Y = () => 660 + 30 * (ty++ % 60);
-  const colTo = (x, ch, c, secs, op = 1) => (x === X0 && (HDR[ch] = { rgb: c, opacity: op }), trig.push(o(899, x, Y(), { 23: String(ch), 7: String(c[0]), 8: String(c[1]), 9: String(c[2]), 10: r2(secs), 35: String(op) })));
+  // v36 (his 12-15 mark at 8.5 s: "very weak deco structures, need some life. glow. blur. blend"): each world's glow channel
+  // (CH.glow) blends (additive) at GLOW_OP, so every colour trigger on it keeps both
+  const GLOWS = new Set([0, 1, 2].map(k => CH.glow(k))), GLOW_OP = 0.6;
+  const colTo = (x, ch, c, secs, op) => { const gl = GLOWS.has(ch); if (op == null) op = gl ? GLOW_OP : 1;
+    if (x === X0) HDR[ch] = Object.assign({ rgb: c, opacity: op }, gl ? { blend: true } : {});
+    trig.push(o(899, x, Y(), Object.assign({ 23: String(ch), 7: String(c[0]), 8: String(c[1]), 9: String(c[2]), 10: r2(secs), 35: String(op) }, gl ? { 17: "1" } : {}))); };
   const move = (x, g, dx, dy, secs, ease = 0) => trig.push(o(901, x, Y(), { 51: String(g), 28: r2(dx), 29: r2(dy), 10: r2(secs), 30: String(ease) }));
   const alpha = (x, g, to, secs) => trig.push(o(1007, x, Y(), { 51: String(g), 35: String(to), 10: r2(secs) }));
   const lock = (x, g, key, mod, y, secs = 999) => trig.push(o(901, x, y, { 51: String(g), [key]: "1", [{ 58: 143, 59: 144, 141: 143, 142: 144 }[key]]: r2(mod), 10: r2(secs) }));
