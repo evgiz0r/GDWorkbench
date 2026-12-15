@@ -16,7 +16,9 @@ const CID = /^c[0-9]+$/.test(n);   // c<id>: a downloaded community level (local
 const L = GD.parseLevel(CID ? require("./io.js").readGdlvl(path.join(__dirname, "..", "local", "community", n.slice(1) + ".gdlvl")).levelStr : unpack(fs.readFileSync(path.join(SRC, n + ".txt"), "utf8")));
 const w = GD.makeWorld(L.objects, L.header);
 const DF = path.join(__dirname, "..", "local", "difficulty", CID ? n : String(n).padStart(2, "0"));
-const r = JSON.parse(fs.readFileSync(fs.existsSync(DF + ".json") ? DF + ".json" : DF + ".part.json", "utf8"));
+// the newer of the saved solve and a capped run's checkpoint (as tools/wallwhy.js): a capped run keeps only its .part.json
+const PF = DF + ".part.json", FF = fs.existsSync(PF) && (!fs.existsSync(DF + ".json") || fs.statSync(PF).mtimeMs > fs.statSync(DF + ".json").mtimeMs) ? PF : DF + ".json";
+const r = JSON.parse(fs.readFileSync(FF, "utf8"));
 const q = GD.run(w, r.events);
 let best = -1; q.path.forEach((s, i) => { if (GD.worldXY(s)[0] >= X0 && best < 0) best = i; });
 if (best < 0) { console.log("the saved route never gets to world x " + X0); process.exit(1); }
