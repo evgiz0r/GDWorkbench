@@ -60,6 +60,9 @@ const FLOOR_BARS = [snap(F.gx(205)) + DX, snap(F.gx(284)) + DX];   // the lower 
 const ROOF_BARS = [snap(F.gx(318)) + DX, snap(F.gx(414)) + DX];    // the upper cell's barred floor (his red line on the roof)
 const ORB = orbs.map(s => ({ x: Math.round(s.x / 15) * 15 + DX, y: FL + 60 }));
 const CORR_END = snap(F.gx(470)) + DX;                           // his corridor's end (roof to sketch x ~470)
+// 12-15 evening (his marks on f0 / f1 at x 2140: "sleeping guard here i have to jump over", "i wanted a guard here to jump over"):
+// a sleeping guard on the corridor floor under the upper cell's bars, after the second orb, planned as one jump (planOpening)
+const FLOOR_GUARD = { x: 2145, y: FL + 12, ny: 1 };
 const UFO_X = CORR_END - 45, GATE_X = GATE[0] - 330;             // the gate slides when the roommate, 1 s ahead, is at it
 
 // ---- the maze: his columns at his widths and door heights, the gaps between them GAP blocks
@@ -334,6 +337,7 @@ function solids(seq, lane, combo) {
   });
   MSLEEP.forEach((m, n) => out.push(...PK.sleeper(m.x, m.y, GR.sleep + 60 + 3 * n, {})));
   CSLEEP.forEach((m, n) => out.push(...PK.sleeper(m.x, m.y, GR.sleep + 150 + 3 * n, { ny: m.ny })));
+  out.push(...PK.sleeper(FLOOR_GUARD.x, FLOOR_GUARD.y, GR.sleep + 195, { ny: 1 }));   // his floor guard (12-15 evening)
   // the exit: the hall's right wall round his corridor, the corridor, his ship portal (free: his corridor is 2000 units tall)
   for (let y = MZ.floor + 15; y < MZ.roof; y += 30) if (y < EXIT.floor || y > EXIT.roof) out.push(blk(EXIT.x0 + 15, y));
   for (let x = EXIT.x0 + 15; x < SH.c0 * B; x += 30) out.push(blk(x, EXIT.floor - 15), blk(x, EXIT.roof + 15));
@@ -431,7 +435,12 @@ function planOpening(W) {
   const w1 = stage(FLOOR_BARS[1] + 30, tLand + 1, tickOfX(p0, FLOOR_BARS[0]));
   const p1 = GD.run(W, ev).path, tRoof = p1.findIndex((s, i) => i > tLand && s.grounded && s.y > CE - 30);   // flipped onto the roof
   const w2 = stage(ROOF_BARS[1] + 60, tRoof + 1, tickOfX(p1, ROOF_BARS[0]));
-  return { ev, wins: [w1, w2] };
+  // his floor guard: one jump, the middle of the window that gets past him alive
+  const p2 = GD.run(W, ev).path, tG = tickOfX(p2, FLOOR_GUARD.x), good = [];
+  for (let a = Math.max(0, tG - 90); a < tG; a++) { const p = GD.run(W, ev.concat(tap(a))).path; if (p.some(s => s.x > FLOOR_GUARD.x + 90 && !s.dead)) good.push(a); }
+  if (!good.length) throw new Error("no jump over the floor guard at x " + FLOOR_GUARD.x);
+  ev.push(...tap(good[Math.floor(good.length / 2)]));
+  return { ev, wins: [w1, w2, { win: [good[0], good[good.length - 1]] }] };
 }
 // the UFO through the doors: a beam over 4-tick chunks, tapped (a UFO press is a tap), aimed at each open door's middle
 // the maze's aim (each open door's middle) and its door penalty
@@ -484,7 +493,7 @@ function cubeSleepers(seq, lane, v) {
   const at = (p, x) => p[Math.min(p.length - 1, tickOfX(p, x))];
   const clear = (x, surf, sgn) => paths.every(p => { for (let dx = -36; dx <= 36; dx += 6) { const s = at(p, x + dx); if (!s || s.dead || sgn * (s.y - surf) < 47) return false; } return true; });
   const zones = [
-    { a: GATE[1] + 150, b: CORR_END - 120, surf: FL, ny: 1, n: 2, skip: [FLOOR_BARS] },
+    { a: GATE[1] + 150, b: CORR_END - 120, surf: FL, ny: 1, n: 2, skip: [FLOOR_BARS, [FLOOR_GUARD.x - 240, FLOOR_GUARD.x + 240]] },
     { a: GATE[1] + 150, b: CORR_END - 120, surf: CE, ny: -1, n: 1, skip: [ROOF_BARS] },
     { a: C.DROP + 200, b: C.ESC - 200, surf: C.YL, ny: 1, n: 4, skip: C.gx.map(g => [g - 220, g + 120]).concat([C.plat, C.gap4, C.shelf]) },
   ];
@@ -765,6 +774,10 @@ function make(fixed) {
   const deco = [];
   deco.push(...PK.prisonWall(-300, EXIT.x0 + 300, MZ.roof + 120), ...PK.prisonWall(EXIT.x0 + 300, CODE.ESC, SH.reg.r1 * B + 120));
   deco.push(...PK.cellRoom(CELL.x0, CELL.x1, CELL.y0, CELL.y1 + 30, { layer: -3 }));
+  // 12-15 evening (his "in my initial cell another like two people ... They don't come with us"): two cellmates who stay, standing
+  // in the cell watching us go; each hops once as we pass him (as the corridor's inmates do)
+  [[CELL.x0 + 300, 3], [CELL.x0 + 560, -3]].forEach(([x, gz], i) => { const g = GR.inmate + 8 + i; deco.push(...PK.inmate(x, CELL.y0 + 15, g, gz));
+    objs.push(move(x - 60, g, 0, 18, 0.18, 2), move(x - 60 + 0.18 * U, g, 0, -18, 0.18, 1)); });
   const noWire = q => q.id !== 39 && q.props[21] !== CH.live && q.props[21] !== CH.spark;         // our own cell's floor: bars, no live wire
   deco.push(...PK.barsRow(CELL.x0 - 30, GATE[0], CE + 30, 1, { solid: false }).filter(noWire));
   for (const q of PK.barsRow(GATE[0], GATE[1], CE + 30, 1, { solid: false, group: GR.gate })) if (noWire(q)) deco.push(q);   // the gate: slides away as the roommate gets to it
@@ -866,7 +879,7 @@ function make(fixed) {
   // bit more guards here and there as we pass, if we hit them we die"): every sleeper wakes as we pass him (the z's go, a "!"),
   // gets up on our route right behind us and falls back off the screen with the gang (a chaser for 1.6 s, then gone)
   const sleepers = [...SH.guards.map((m, i) => ({ x: m.x, y: m.y, g: GR.sleep + 3 * i })), ...MSLEEP.map((m, n) => ({ x: m.x, y: m.y, g: GR.sleep + 60 + 3 * n })),
-    ...CSLEEP.map((m, n) => ({ x: m.x, y: m.y, g: GR.sleep + 150 + 3 * n }))];
+    ...CSLEEP.map((m, n) => ({ x: m.x, y: m.y, g: GR.sleep + 150 + 3 * n })), { x: FLOOR_GUARD.x, y: FLOOR_GUARD.y, g: GR.sleep + 195 }];
   for (const sl of sleepers) {      // round 6: he gets up where he lay (rise), never fades; off the screen behind us he drops out
     const xw = sl.x + 40, t0 = tX(xw), D0 = Math.max(0.08, (xAt(t0) - sl.x) / U);
     objs.push(...PK.wake(xw, sl.g, { U }));
