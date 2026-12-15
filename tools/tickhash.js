@@ -1,9 +1,9 @@
 // node tools/tickhash.js [level.gdlvl ...] [--taps N] [--out f.json] [--vs f.json] [--times]
 //   Is the sim still tick-exact after a speed change? Every level (default: levels/, levels/lab/, examples/) is run with the
 //   plain GD.run (no run cache) on its planned presses (or none), plus N seeded random tap lists (default 3), and EVERY state of
-//   every run is hashed (JSON of the whole state, tick by tick). --out writes {level: [hash per route]}; --vs compares with an
+//   every run is hashed (the whole state with sorted keys, undefined fields dropped, tick by tick). --out writes {level: [hash per route]}; --vs compares with an
 //   earlier --out and prints each level whose path changed (exit 1). --times prints the tick rate (ticks per second of step()).
-//   Made for PERF.md "process.env in the tick" (2026-12-15): run --out before a physics speedup, --vs after.
+//   Made for PERF.md "One state shape" (2026-12-15): run --out before a physics speedup, --vs after.
 "use strict";
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 // key order is not part of a state: hash sorted keys, undefined fields dropped
