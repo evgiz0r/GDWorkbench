@@ -238,7 +238,11 @@ function stop() { st.playing = false; audio.pause(); $("bPlay").textContent = "â
 function frame(now) {
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
   if (st.playing && st.L) {
-    if (audio.src && !audio.paused && st.speed === 1) tFloat = audio.currentTime - songOff; else tFloat += dt * st.speed;
+    // a smooth clock (12-15 evening his "something gets out of sync here and there ... not smooth compared to the real game"):
+    // audio.currentTime moves in coarse steps (repeats a value for a frame or two, then jumps), so reading it straight made the
+    // picture stall and skip; the clock runs on frame time and is eased toward the song (snapped only on a big drift)
+    tFloat += dt * st.speed;
+    if (audio.src && !audio.paused && st.speed === 1) { const d = audio.currentTime - songOff - tFloat; if (Math.abs(d) > 0.12) tFloat += d; else tFloat += d * Math.min(1, dt * 3); }
     st.k = Math.max(0, Math.min(st.L.path.length - 1, Math.floor(tFloat * TPS))); if (st.k >= st.L.path.length - 1) stop();
     if (st.follow) applyFollow(S.follow(st.L, st.k, W, H, st.view.scale));
     dirty = true;
