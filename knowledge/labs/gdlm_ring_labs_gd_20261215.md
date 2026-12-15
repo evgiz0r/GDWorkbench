@@ -23,3 +23,9 @@ Measured from the 24 probe shots (1 a second), planet centre = centroid of its b
 - **The cube goes round clockwise at a steady ~75 degrees a second** (screen angle from the planet centre: -36, -112, 174, 97, 24,
   -51, ... at 2, 3, 4, 5, 6, 7 s -> ~4.8 s a lap), at 200-205 px from the centre on the rim, up to 260-293 px in jumps
   (straight out from the planet). At 24 s the end (level complete particles) shifts the view.
+
+## Planet lab v2 (#750: the last lap fades out, short tail), run 2026-12-15 00:03
+
+CLEARED, 5393 ticks (end freeze at x 6688.3, 21.48 s); game vs sim 0-1.3 units all run. Shots 17-22 s: the hazards and blocks fade
+out through the last lap, the planet stays still and centred, the cube clears to the end; at 22 s the level-complete effects shift the
+view as before. Sheet local/shots/looplab/planet2_end.png.
