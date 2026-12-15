@@ -59,27 +59,19 @@
    "type": "release"
   },
   {
-   "tick": 4317,
+   "tick": 4409,
    "type": "press"
   },
   {
-   "tick": 4318,
+   "tick": 4410,
    "type": "release"
   },
   {
-   "tick": 4419,
+   "tick": 4511,
    "type": "press"
   },
   {
-   "tick": 4420,
-   "type": "release"
-  },
-  {
-   "tick": 4528,
-   "type": "press"
-  },
-  {
-   "tick": 4529,
+   "tick": 4512,
    "type": "release"
   },
   {
@@ -391,7 +383,7 @@
    "type": "press"
   },
   {
-   "tick": 20841,
+   "tick": 20459,
    "type": "release"
   }
  ],
@@ -494,8 +486,7 @@
    20160,
    20400,
    20640,
-   20880,
-   21120
+   20880
   ]
  }
 }

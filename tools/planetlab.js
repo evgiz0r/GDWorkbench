@@ -77,6 +77,9 @@ if (LAYOUT) { const EF = LAYOUT_F.replace(/\.sketch\.json$/, ".edits.json");
   if (EF !== LAYOUT_F && fs.existsSync(EF)) { const E = JSON.parse(fs.readFileSync(EF, "utf8"));
     for (const d of E.drop || []) { const i = LAYOUT.items.findIndex(q => q.k === d.k && Math.abs(q.x - d.x) < 3); if (i < 0) throw new Error("edits: no " + d.k + " at x " + d.x); LAYOUT.items.splice(i, 1); }
     for (const q of E.add || []) { const it = { k: q.k, x: q.x }; if (q.h != null) it.h = q.h; if (q.r != null) it.r = q.r; if (!LAYOUT.items.some(p => p.k === it.k && p.x === it.x)) LAYOUT.items.push(it); }
+    // set: change one of his pieces in place, e.g. {k: "orb", x, id: 141, s: 1.5} (an orb's kind and its size)
+    for (const d of E.set || []) { const it = LAYOUT.items.find(q => q.k === d.k && Math.abs(q.x - d.x) < 3); if (!it) throw new Error("edits: no " + d.k + " at x " + d.x);
+      for (const [k, v] of Object.entries(d)) if (!["k", "x", "why"].includes(k)) it[k] = v; }
     LAYOUT.items.sort((p, q) => p.x - q.x);
     console.log(`  edits: ${(E.drop || []).length} dropped, ${(E.add || []).length} added (${EF})`); } }
 const RAINBOW = a.includes("--rainbow") || !!LAYOUT, HOP = a.includes("--hop") || RAINBOW, ORBIT = a.includes("--orbit") || !!LAYOUT;   // two planets: a dash from the first to the second (12-15 his "dash into another planet and continue from there ... smoothly transitioning")
@@ -119,7 +122,10 @@ else {
 // --rainbow ends with a dash too (12-15 his "the ending dash into just some kind of something very pretty with rainbows, and it
 // just dashes all the way to the finish"): off the last planet through rainbow ribbons to the end (FIN, not a planet)
 if (LAYOUT && PLANETS[0].O !== X0) throw new Error("--layout: the red planet starts at " + PLANETS[0].O + ", not " + X0 + " (SHIFT)");
-const FIN = LAYOUT ? { O: LAYOUT.fin.end - 750, fin: true } : RAINBOW ? { O: PLANETS[PLANETS.length - 1].end + 900, fin: true } : null;
+// 12-15 after v8 in GD, his "let's do so the player can let go after the dash, let's say after a second ... and have the end
+// screen": the final dash is held ~1 s (rel: hidden spikes under and over the line only up to there), then free on the line,
+// and the end comes ~1 s later (the dash is ~2 s, was ~2.6)
+const FIN = LAYOUT ? { O: Math.min(LAYOUT.fin.end - 750, PLANETS[PLANETS.length - 1].end + Math.round(2.0 * V)), rel: PLANETS[PLANETS.length - 1].end + Math.round(1.0 * V), fin: true } : RAINBOW ? { O: PLANETS[PLANETS.length - 1].end + 900, fin: true } : null;
 const NEXT = i => PLANETS[i + 1] || FIN;
 const LAST = PLANETS[PLANETS.length - 1], XEND = FIN ? FIN.O : LAST.end;
 // --rainbow starts with a dash too (12-15 his "instead of that first block, also that we are gliding on the clouds ... a fitting
@@ -158,7 +164,7 @@ const FLY = new Set(["ship", "ufo", "wave", "swing"]);
 const modeAt = x => { let m = "cube", bx = -Infinity; if (LAYOUT) for (const q of LAYOUT.items) if (q.k === "portal" && q.x <= x && q.x > bx) { m = q.mode; bx = q.x; } return m; };
 function build() {
   const real = [], deco = [], mach = [];
-  const inGap = x => PLANETS.some((P, i) => P.dash && x > P.end + 15 && x < NEXT(i).O - 15);
+  const inGap = x => PLANETS.some((P, i) => P.dash && x > P.end + 15 && x < (NEXT(i).rel || NEXT(i).O) - 15);
   // the line: an invisible floor of blocks from the start to past the end, open over each dash gap (hidden spikes under it)
   for (let x = 0; x < XEND + 600; x += B) {
     if (!inGap(x + 15)) real.push(grp(o(1, x + 15, F - 15), G.HID));
@@ -211,7 +217,7 @@ function build() {
   function finale(A, N) {
     if (LAYOUT) mach.push(ripple(A.end - 30), bulge(A.end + 30, 0.45, 1.2), chroma(A.end + 30, 1.3, 1.2), bulge(N.O - 0.6 * V, 0, 1.5), chroma(N.O - 0.6 * V, 0, 1.5));
     const x0 = A.end + 15, x1 = N.O + 1300, g = G.TUN + 7, R2 = K.rng(97);   // the ribbons run on past the end (the view still shows it)
-    for (let x = x0 + 15; x < N.O - 15; x += B) real.push(grp(o(8, x, F + 75, {}, { flipY: true }), G.HID));
+    for (let x = x0 + 15; x < (N.rel || N.O) - 15; x += B) real.push(grp(o(8, x, F + 75, {}, { flipY: true }), G.HID));
     for (let x = x0; x < x1; x += 150) { const w = Math.min(150, x1 - x), cx = x + w / 2;
       for (let k = 0; k < 7; k++) {
         deco.push(K.obj(211, cx, F + 58 + (6 - k) * 9, { ch: CHF + k, z: 1, zo: 2, sx: +(w / 30).toFixed(3), sy: 0.3, groups: [g] }));    // over: violet low .. red high
@@ -231,9 +237,14 @@ function build() {
     // in two layers, and the view breathing out wide at the start of the dash and back in as it lands
     const mxF = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)), GB1 = G.TUN + 12, GB2 = G.TUN + 13, GW1 = G.TUN + 14, GW2 = G.TUN + 15, BEAT = 60 / 118.33, R3 = K.rng(131);
     const bx0 = A.end - 900, bx1 = N.O + 1300;
-    for (let x = bx0; x < bx1; x += 90) for (let i = 0; i < 17; i++) for (const sd of [1, -1]) {
-      const y = sd > 0 ? F + 140 + i * 36 : F - 100 - i * 36, wv = 26 * Math.sin((x + 45) / 170 + i * 0.7 + (sd < 0 ? 1.6 : 0));
-      deco.push(K.obj(211, x + 45, y + wv, { ch: CHF + 8 + (i + (sd < 0 ? 3 : 0)) % 7, z: -1, zo: 0, sx: 3.1, sy: 1.25, rot: +(-8.7 * Math.cos((x + 45) / 170 + i * 0.7 + (sd < 0 ? 1.6 : 0))).toFixed(1), groups: [g, (i % 2) ? GB2 : GB1] })); }
+    // 12-15 after v8 his "instead of this rectangular rainbow pattern, it doesn't fit with what's happening in the rest of the
+    // level": the screen above and below is rainbow CLOUD banks (soft overlapping puffs, as the clouds on the planets), one colour a
+    // bank, rolling on the same wave and swaying on the beat; no rectangles
+    for (let i = 0; i < 12; i++) for (const sd of [1, -1]) { const R4 = K.rng(500 + i * 2 + (sd > 0 ? 0 : 1)), k = (i + (sd < 0 ? 3 : 0)) % 7;
+      for (let x = bx0; x < bx1; x += 34 + R4() * 18) {
+        const y = sd > 0 ? F + 150 + i * 54 : F - 110 - i * 54, wv = 30 * Math.sin(x / 210 + i * 0.7 + (sd < 0 ? 1.6 : 0)), r = 30 + R4() * 16;
+        deco.push(K.obj(1764, x, y + wv + (R4() - 0.5) * 14, { ch: CHF + 8 + k, z: -1, zo: i % 2, s: +(r / 4).toFixed(2), groups: [g, (i % 2) ? GB2 : GB1] }));
+        if (R4() < 0.35) deco.push(K.obj(1764, x + (R4() - 0.5) * 20, y + wv + sd * (16 + R4() * 10), { ch: CHF + 8 + k, z: -1, zo: 2, hsv: "0a0.7a1.25a0a0", s: +((12 + R4() * 8) / 4).toFixed(2), groups: [g, (i % 2) ? GB2 : GB1] })); } }
     for (let n = 0; n < 220; n++) { const far = n % 3 !== 0, x = bx0 + R3() * (bx1 - bx0 + 1800), y = F + (R3() - 0.5) * 1150;
       if (Math.abs(y - F - 15) < 110) continue;
       deco.push(K.obj(211, x, y, { ch: CHL, z: -1, zo: far ? 1 : 3, sx: +((far ? 1.5 : 3.5) + R3() * 2).toFixed(2), sy: far ? 0.04 : 0.07, groups: [g, far ? GW1 : GW2] })); }
@@ -241,7 +252,7 @@ function build() {
     mach.push(K.move(A.end - 0.15 * LAP, GW1, -900, 0, Tf, 0), K.move(A.end - 0.15 * LAP, GW2, -1800, 0, Tf, 0));
     mach.push(...K.bob(A.end - 0.15 * LAP, N.O + 300, GB1, 18, BEAT * V, BEAT * 0.95), ...K.bob(A.end - 0.15 * LAP + BEAT * V / 2, N.O + 300, GB2, -18, BEAT * V, BEAT * 0.95));
     for (let b = 0, x = A.end; x < N.O + 300; b++, x += BEAT * V / 2) { const k = b % 7; mach.push(K.colour(x, CHF + 8 + k, mxF(HUES[k], [255, 255, 255], 0.25), 0.12), K.colour(x + 0.3 * V, CHF + 8 + k, mxF(HUES[k], [8, 10, 26], 0.45), 0.6)); }
-    mach.push(K.zoom(A.end + 30, 0.3, 1.4), K.zoom(N.O - 1.2 * V, 0.45, 1.8));
+    mach.push(K.zoom(A.end + 30, 0.3, 0.9), K.zoom((N.rel || N.O - 1.2 * V), 0.45, 1.0));
   }
   // 12-15 his "some warping, some kind of non-linear thing happening somewhere like in the middle, like some black hole effect":
   // the middle dash (HOLE) flies through a black hole instead of a cloud tunnel: a black core right on the dash line, a rainbow
@@ -343,7 +354,7 @@ function build() {
       // the orb made each orb a ~4-tick catch between its box and the hidden spikes)
       const orbsY = (P.items || []).filter(q => q.k === "orb").map(q => ({ x: q.x, y: q.y }));
       const sealAt = x => { let h = 0; for (let d = -90; d <= 90; d += 15) { const v = LAYOUT.pathAt(x + d); if (v != null) h = Math.max(h, v); }
-        for (const q of orbsY) if (Math.abs(q.x - x) < 150) h = Math.max(h, q.y + 60);
+        for (const q of orbsY) if (Math.abs(q.x - x) < 150) h = Math.max(h, q.y + 90);
         return F + Math.min(SEAL_MAX * B, Math.max(SEAL_R * B, Math.ceil((h + 60) / B) * B)); };
       const gate = (id, x, yc, extra) => {
         const c = ceilAt(x), top = c ? F + c.r * B : sealAt(x) + 30;
@@ -363,11 +374,14 @@ function build() {
         } else if (it.k === "orb") {
           const aj = ADJ[LAYOUT.items.indexOf(it)] || { dx: 0, dy: 0 }, x = it.x + aj.dx;
           const y = F + Math.max(15, Math.round((it.y - 15) / B) * B + 15) + aj.dy;
-          real.push(grp(o(36, x, y), G.HID));
+          // 12-15 after v8 his "these two yellow orbs ... still far apart ... really annoying timing": an orb up at his clouds
+          // (taken upside down between two of them) is drawn and hit 1.5x, so the press has a wide window
+          const OS = it.s || 1, OID = it.id || 36;
+          real.push(grp(o(OID, x, y, OS > 1 ? { 32: String(OS) } : {}), G.HID));
           const p = roll(x, y, P);
           // 12-15 his "bulbs ... should look like not a circle with bulbs": GD's own yellow orb (No Touch: only the hidden one on
           // the line is ever taken), turned with the planet, over a soft glow of its colour
-          deco.push(K.obj(1764, p.px, p.py, { ch: ch(7), z: 2, zo: 8, s: 3.6, groups: [GM, GR, dg] }), K.obj(36, p.px, p.py, { z: 4, rot: deg(p.rot), groups: [GM, GR, dg], props: { 121: "1" } }));
+          deco.push(K.obj(1764, p.px, p.py, { ch: OID === 141 ? ch(18) : ch(7), z: 2, zo: 8, s: +(3.6 * OS).toFixed(2), groups: [GM, GR, dg] }), K.obj(OID, p.px, p.py, { z: 4, rot: deg(p.rot), s: OS, groups: [GM, GR, dg], props: { 121: "1" } }));
         } else if (it.k === "grav") {
           const c = ceilAt(x + 60) || ceilAt(x - 60) || ceilAt(x);
           const yc = it.y > 60 && c ? F + c.r * B - 45 : F + 45;
@@ -652,6 +666,11 @@ function build() {
   // this file stacks deco on numbers -1 < 1 < 2 < 3 < 4, but GD has no layers 2 or 4 (12-15 v5 in GD: the white spike rims on 2
   // drew over the planet-coloured bodies on B1, "they're all white"): 2 goes into B1 under what was on 3, 4 into B1 over it,
   // the order kept by key 25 (tools/zlayer.js, rules.js "z layer")
+  // 12-15 after v8 his "I need the end card made by the GD workbench ... there was no end signature in the level": the sign
+  // (signature.js overlay) fades in as the final dash starts, locked to the view, bottom right under the line (the line and the
+  // cube are in the top half at the end's zoom 0.45; scale 1.3 reads as the usual 0.6 on screen); channels 677-693, group 965
+  if (RAINBOW && LAYOUT) deco.push(...require("./signature.js").overlay({ endX: XEND, xOfT: t => t * V, tOfX: x => x / V, secs: (XEND - LAST.end) / V,
+    cam: CY, top: 120, dx: 300, scale: 1.3, ch0: 680, group0: 960 }));
   for (const q of real) if (q.id === 8) q.props[21] = String(CHBH);   // the line's hidden spikes: black, never GD's white, if they ever show
   for (const q of deco) { const z = q.props[24], zo = +(q.props[25] || 0);
     if (z === "2") { q.props[24] = "3"; q.props[25] = String(zo - 60); } else if (z === "4") { q.props[24] = "3"; q.props[25] = String(zo + 60); } }
@@ -671,7 +690,7 @@ function plan(w) {
       console.log(`  entry dash: press t ${(t0 / TPS).toFixed(3)} s, held to ${(t1 / TPS).toFixed(3)} s`); continue; }
     const gap = PLANETS.find((P, i) => P.dash && !P.dashed && dx > P.end - 60 && dx < NEXT(i).O + 60);
     if (gap) { const N = NEXT(PLANETS.indexOf(gap)), t0 = tickAt(r, gap.end - 4);
-      const t1 = t0 + Math.ceil((N.O + 30 - (gap.end - 4)) / (V / TPS));
+      const t1 = t0 + Math.ceil(((N.rel || N.O) + 30 - (gap.end - 4)) / (V / TPS));
       holds.push({ tick: t0, type: "press" }, { tick: t1, type: "release" }); gap.dashed = true;
       console.log(`  dash: press t ${(t0 / TPS).toFixed(3)} s, held to ${(t1 / TPS).toFixed(3)} s`); continue; }
     const last = Math.max(taps[taps.length - 1] || 0, ...holds.map(h => h.tick));
@@ -692,7 +711,7 @@ function plan(w) {
 function planLayout(w) {
   const ceilAt0 = x => LAYOUT.items.some(q => q.k === "ceil" && Math.abs(q.x - x) < 16);
   const FP = require("../lib/followplan.js").FOLLOWPLAN;
-  const gaps = PLANETS.map((P, i) => ({ x0: P.end - 4, x1: NEXT(i).O + 30 }));
+  const gaps = PLANETS.map((P, i) => ({ x0: P.end - 4, x1: (NEXT(i).rel || NEXT(i).O) + 30 }));
   const exp = s => { if (s.x < X0 || gaps.some(g => s.x > g.x0 - 30 && s.x < g.x1 + 30)) return null; const h = LAYOUT.pathAt(s.x); return h == null ? null : F + h - 15 * s.grav; };
   const t0 = Date.now();
   const go = () => FP.follow(GD, w, { exp, fixed: gaps, verbose: a.includes("--verbose"),
@@ -856,7 +875,7 @@ if (RAINBOW) {
   const pale = cloudCh.filter(c => RB[c] && sat(RB[c].rgb) < 0.3);
   if (pale.length) { console.log("!! PALE CLOUDS (read white):", pale.map(c => c + " " + RB[c].rgb.join(",")).join("; ")); process.exitCode = 1; }
 }
-const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAWN).replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + (LAYOUT ? +(SHIFT / V).toFixed(3) : 0)), {
+const header = (RAINBOW && LAYOUT ? h => require("./signature.js").header(h, { ch0: 680 }) : h => h)(K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAWN).replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + (LAYOUT ? +(SHIFT / V).toFixed(3) : 0)), {
   1000: { rgb: [8, 10, 26] }, 1001: { rgb: [8, 10, 26] }, 1009: { rgb: [8, 10, 26] }, 1002: { rgb: [8, 10, 26] }, 1013: { rgb: [8, 10, 26] }, 1014: { rgb: [8, 10, 26] },
   801: { rgb: [52, 120, 160] }, 802: { rgb: [210, 250, 255], blend: true }, 803: { rgb: [26, 48, 80] }, 804: { rgb: [36, 70, 108] },
   805: { rgb: [70, 150, 190] }, 806: { rgb: [255, 255, 255] }, 807: { rgb: [255, 220, 60], blend: true }, 808: { rgb: [255, 250, 200] }, 809: { rgb: [200, 220, 255] },
@@ -868,7 +887,7 @@ const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAW
   841: { rgb: [120, 80, 180] }, 842: { rgb: [235, 215, 255], blend: true }, 843: { rgb: [44, 30, 80] }, 844: { rgb: [64, 46, 108] },
   845: { rgb: [150, 110, 210] }, 846: { rgb: [255, 255, 255] }, 847: { rgb: [255, 220, 60], blend: true }, 848: { rgb: [255, 250, 200] },
   861: { rgb: [70, 150, 90] }, 862: { rgb: [215, 255, 220], blend: true }, 863: { rgb: [24, 60, 36] }, 864: { rgb: [36, 84, 52] },
-  865: { rgb: [100, 180, 110] }, 866: { rgb: [255, 255, 255] }, 867: { rgb: [255, 220, 60], blend: true }, 868: { rgb: [255, 250, 200] }, ...RB });
+  865: { rgb: [100, 180, 110] }, 866: { rgb: [255, 255, 255] }, 867: { rgb: [255, 220, 60], blend: true }, 868: { rgb: [255, 250, 200] }, ...RB }));
 let LV = { header, objects: objs };
 let w = GD.makeWorld(objs, LV.header);
 const P = LAYOUT ? planLayout(w) : plan(w), r = P.r, path0 = r.path;
