@@ -4,5 +4,5 @@ const { execFileSync } = require("child_process");
 const run = (...x) => execFileSync(process.execPath, [require("path").join(__dirname, "../tools/planetlab.js"), "--check", ...x], { encoding: "utf8", env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }), windowsHide: true });
 const one = run(), hop = run("--hop");
 if (!/PLANET OK \(4 laps round\)/.test(one)) { console.log(one); console.log("FAIL"); process.exit(1); }
-if (!/PLANET OK \(5 laps round\)/.test(hop) || !/3 dash/.test(hop)) { console.log(hop); console.log("FAIL hop"); process.exit(1); }
+if (!/PLANET OK \(4 laps round\)/.test(hop) || !/3 dash/.test(hop)) { console.log(hop); console.log("FAIL hop"); process.exit(1); }
 console.log("planetlab: ok");

@@ -30,10 +30,13 @@ const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); retur
 const CHECK = a.includes("--check"), ZOOM = +arg("--zoom", 0.4);
 const B = 30, TPS = 240, LAP = 1500, RR = +arg("--r", LAP / (2 * Math.PI)), V = GD.SPEEDS[1].x * 60;   // units / s at 1x
 const F = 22 * B;                 // the line's floor top (block tops); the planet's centre RR below it, over GD's camera floor (the view's centre >= 307 at zoom 0.4)
-const X0 = 90;                    // the spawn and where the lock / rotate / camera rotate fire: the spawn is at 15: a quarter second of line, under the cover (12-15 his "initial transition from the base gameplay")
+// GD never shows x < 15 (12-15 probe log), so the view's centre can't sit left of 15 + its half width (654 at zoom 0.4): with the
+// first planet at x 90 the view stood still for 2.1 s while the planet turned under it (12-15 his "in the beginning i am static and
+// the planet rotates"). A zoom-in start can't fix it (centred on C, the cube is out of a close view). So the first planet sits where
+// the view starts (its top at x 669): the cube runs in on a straight runway at play height onto its top, and then it turns.
+const X0 = 15 + 654;              // where the first planet's top meets the line, its lock / rotate / camera rotate start
 const CY = F - RR;
-const XCAM = 15 + 654;              // GD's view centre while its camera sits at the level's left edge (zoom 0.4)
-const G = { DASH: 80, HID: 10, MOVE: 20, ROT: 21, AIM: 30, MACH: 50, SPAWN: 60, COVER: 70, BIN: 100 };   // BIN + 8 * lap + bin
+const G = { DASH: 80, HID: 10, MOVE: 20, ROT: 21, AIM: 30, MACH: 50, SPAWN: 60, COVER: 70, RUN: 71, WATCH: 90, BIN: 100 };   // BIN + 8 * lap + bin
 const o = (id, x, y, p = {}, ex = {}) => ({ id, x, y, rot: ex.rot || 0, flipX: !!ex.flipX, flipY: !!ex.flipY, props: Object.assign({}, p) });
 const grp = (q, ...g) => { q.props[57] = [q.props[57], ...g].filter(Boolean).join("."); return q; };
 
@@ -61,11 +64,11 @@ const TAIL = 10;                  // blocks of line after the last lap (a clean 
 // so the view is upright as the cube leaves A on its top; a green dash orb there, an 18-block gap, planet B (another colour)
 const GAPU = 840;                 // centre to centre: 2 radii + a 26-block gap (12-15 his "lets dash a bit further")
 const PLANETS = [];
-if (!HOP) PLANETS.push({ O: X0, laps: LAP_PLAN.slice(0, LAPS), cam: XCAM, end: X0 + LAPS * LAP + TAIL * B, ch: 800 });
+if (!HOP) PLANETS.push({ O: X0, laps: LAP_PLAN.slice(0, LAPS), cam: X0, end: X0 + LAPS * LAP + TAIL * B, ch: 800 });
 else {
   // 12-15 his "lets do 3 of those dashes. and a bit less gameplay on each planet": 4 planets, about a lap each
-  const camA = X0 + 20 * B, endA = camA + LAP;   // endA = lap 2, block 20 of planet A
-  PLANETS.push({ O: X0, laps: [LAP_PLAN[0], ["s 6", "s 12"]], cam: camA, end: endA, ch: 800, dash: true });
+  const endA = X0 + LAP;   // the view turns with the planet from its start (the runway start), so A is one lap like the others
+  PLANETS.push({ O: X0, laps: [LAP_PLAN[0]], cam: X0, end: endA, ch: 800, dash: true });
   let O = endA + GAPU;
   [[LAP_PLAN[1], 820, true], [LAP_PLAN[2], 840, true], [LAP_PLAN[3], 860, false]].forEach(([row, ch, dash]) => {
     const P = { O, laps: [row], cam: O, end: O + LAP + (dash ? 0 : TAIL * B), ch, dash };
@@ -157,6 +160,8 @@ function build() {
       deco.push(K.obj(1764, P.O + r * Math.cos(t), CY + r * Math.sin(t), { ch: 809, z: -3, s: +(0.4 + R() * 0.8).toFixed(2), groups: [GM] })); }
     // its centre C (in its MOVE group: the rotate's centre)
     mach.push(K.obj(211, P.O, CY, { groups: [GM, GA, G.MACH] }));
+    // a hidden marker turned with the planet, watched by the probe (its rot = the planet's turn, against the camera's angle)
+    mach.push(K.obj(211, P.O, CY + RR / 2, { groups: [GM, GR, G.WATCH + pi, G.MACH] }));
     // the turns: the planet's lock and rotation from O to its end (the last one past the level's end)
     const last = P === LAST, T = last ? (XEND + 400 - P.O) / V : (P.end - P.O) / V;
     // GD fires a trigger when the player's FRONT edge reaches it (lib/look.js, measured): at O + 15 they fire with the centre at O
@@ -190,10 +195,17 @@ function build() {
   if (2000 + n > 9999) throw new Error("too many camera aims");
   const PARK = 15 + 0.8 * V;
   mach.push(K.zoom(PARK, ZOOM, 0));   // the zoom again once GD's first-attempt park is over (the chain fires every 0.25 s by itself)
+  // the runway in: a plank at play height from the spawn to the first planet's top, gone as the planet starts turning
+  for (let x = 15; x < X0 - 30; x += 60) deco.push(K.obj(211, x + 30, F - 1.5, { ch: 802, z: 2, sx: 2, sy: 0.1, groups: [G.RUN] }),
+    K.obj(211, x + 30, F - 18, { ch: 801, z: 1, sx: 2, sy: 1.2, groups: [G.RUN] }));
+  mach.push(K.alpha(X0 - 90, G.RUN, 0, 0.25));   // gone before the view turns (it would swing with it)
   // no black cover: his standing rule, a level starts plainly at play height (no ramp, teleport or blackout); --cover brings it back
   if (COVER) { mach.push({ id: 211, x: X0, y: CY, rot: 0, flipX: false, flipY: false, props: { "21": "1010", "24": "9", "25": "40", "57": String(G.COVER), "128": "220", "129": "140", "96": "1" } });
     mach.push({ id: 1007, x: 15 + 0.55 * V, y: -510, rot: 0, flipX: false, flipY: false, props: { "51": String(G.COVER), "35": "0", "10": "0.35" } }); }
-  // the view's turn (2015, an absolute angle): on each planet from its cam x to its end. It starts only once GD's camera can reach C:
+  // the view's turn (2015, an absolute angle): on each planet from its cam x (= O) to its end. A camera rotate fires when the
+  // player's CENTRE gets there (12-15 probe log: a 2015 at 105 started at 105), the planet's rotate at O + 15 by its front edge:
+  // with the 2015 at O + 15 too, each planet turned 15 units (3.6 deg) alone (12-15 his "the planets do like 5 degree rotation
+  // after i land"). History: it once started only once GD's camera could reach C:
   // GD never shows x < 15, so the view's centre stays at 15 + 654 (half the view at zoom 0.4) till the player gets there (GD probe,
   // 12-15 start-camera log); before that the planet rolls under the cube. A planet left behind ends on whole view laps (upright)
   let camTo = 0;
@@ -201,7 +213,7 @@ function build() {
     const to = P === LAST ? XEND + 400 : P.end, Tc = (to - P.cam) / V;
     camTo += (Tc * V / RR) * 180 / Math.PI;
     if (P !== LAST) camTo = Math.round(camTo / 360) * 360;
-    mach.push(K.trig(2015, P.cam + 15, { 68: camTo.toFixed(3), 10: Tc.toFixed(4), 30: "0" }));
+    mach.push(K.trig(2015, P.cam, { 68: camTo.toFixed(3), 10: Tc.toFixed(4), 30: "0" }));
   }
   // hidden: the line's objects, the machinery
   mach.push(K.alpha(3, G.HID, 0, 0), K.alpha(4, G.MACH, 0, 0), K.zoom(5, ZOOM, 0), K.trig(2899, 6, { 161: "1", 195: "1" }));
@@ -271,7 +283,7 @@ if (!CHECK) {
   fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: P.taps.concat(P.holds), planned: P.taps.map(t => ({ t: +(t / TPS).toFixed(4), what: "tap" })) }));
   const shots = []; for (let t = 1; t * TPS < path0.length; t += 1) shots.push(t * TPS);
   fs.writeFileSync(out.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: name, from: "tools/planetlab.js planned taps",
-    events: P.taps.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }]).concat(P.holds).sort((p, q) => p.tick - q.tick), watch: { groups: [G.AIM], every: 4, shots } }, null, 1));
+    events: P.taps.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }]).concat(P.holds).sort((p, q) => p.tick - q.tick), watch: { groups: [G.AIM, ...PLANETS.map((_, i) => G.WATCH + i)], every: 4, shots } }, null, 1));
   console.log("wrote", path.relative(process.cwd(), out), "+ .planned.json + .probe.json");
 }
 process.exitCode = ok ? 0 : 1;
