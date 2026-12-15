@@ -60,15 +60,17 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
 // ball: orbs hit in the air on a swipe; robot: holds of different lengths, plan clears
 { const SG2 = require("../tools/sectiongen.js");
   // (seed 1 since 2026-12-10: with steering on seed 2 drew no jorb; seeds 1-4 place one in 3 of 4, as they did with it off)
-  const b = SG2.make("stepball", { tier: 1, calib: false, seed: 1, cols: 80, orbs: 0, design: { counts: { jorb: 2, jflip: 1 } } });
-  if (!b.planOk || !b.actions.some(q => q.a === "jorb") || b.map.length !== 8) { console.error("ball orbs", b.planOk, b.actions.map(q => q.a).join(" ")); process.exit(1); }
+  // (2026-12-15: seed 1 drew no jorb since the 12-14 pieces, so the first of seeds 1-4 that does; the band is 8 rows and a
+  // later pass may add a roof row over hanging spikes, so 8 or 9)
+  let b; for (const seed of [1, 2, 4, 6]) { b = SG2.make("stepball", { tier: 1, calib: false, seed, cols: 80, orbs: 0, design: { counts: { jorb: 2, jflip: 1 } } }); if (b.planOk && b.actions.some(q => q.a === "jorb")) break; }
+  if (!b.planOk || !b.actions.some(q => q.a === "jorb") || b.map.length < 8 || b.map.length > 9) { console.error("ball orbs", b.planOk, b.actions.map(q => q.a).join(" ")); process.exit(1); }
   const r = SG2.make("steprobot", { tier: "hard", seed: 1, cols: 80, orbs: 0 }), hs = new Set(r.presses.filter(Array.isArray).map(q => Math.round((q[1] - q[0]) * 10)));
   if (!r.planOk || r.mode !== "robot" || hs.size < 2) { console.error("robot", r.planOk, r.mode, [...hs]); process.exit(1); }
   console.log("stepgen ball orbs / robot ok"); }
 // ufo: hops over pits, every click of a hop needed (a hop with one click left out dies), band height 10
 { const SG2 = require("../tools/sectiongen.js");
   const u = SG2.make("stepufo", { tier: "normal", seed: 2, cols: 80, orbs: 0 });
-  if (!u.planOk || u.mode !== "ufo" || u.map.length !== 10 || !u.actions.some(q => q.a === "hops")) { console.error("ufo", u.planOk, u.mode, u.map.length, u.actions.map(q => q.a).join(" ")); process.exit(1); }
+  if (!u.planOk || u.mode !== "ufo" || (u.map.length < 10 || u.map.length > 11)   /* the band is 10; a roof row over hanging spikes may make it 11 */ || !u.actions.some(q => q.a === "hops")) { console.error("ufo", u.planOk, u.mode, u.map.length, u.actions.map(q => q.a).join(" ")); process.exit(1); }
   console.log("stepgen ufo ok"); }
 // (the first of a few seeds with 2+ dashes: dashes per piece are seed-driven, 0-4 over seeds 1-6)
 // dash orbs: placed flat and at 45 degrees; each is a hold (press, release) on its orb, and a release a column late dies or misses

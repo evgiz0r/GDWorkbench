@@ -242,6 +242,21 @@ function stepcube(o) {
     for (const [c, y] of p) { if (c < x0) continue; if (Math.abs(loc(y, u) - (hl + 1)) < 0.06) { if (st == null) st = c; if (c - st >= 1.5) return st; } else st = null; }
     return null; }
   const alive = (res, upto) => res.ok || (res.dieCol != null && res.dieCol > upto);
+  // A HELD PRESS INTO A BALL / SPIDER LIVES (g177, 2026-12-15: Hellgate v13's cube -> ball and robot -> ball joins failed the join
+  // check's grace rule -- tools/transitions.js: a press held on through the portal must live 0.75 s -- on every seed, 4 builds,
+  // ~1 h of rerolls a round). Held, the ball / spider flips ONCE at the portal and rolls on along the far side (measured: it stays
+  // there while held). So by design the piece opens with an ENTRY ROOF: a plain ceiling along the top row from column 0 to EW
+  // (the portal + 0.85 s), no hanging spikes, and every early action is checked with that held run (no lower ceiling slab facing
+  // it, nothing in the way): heldOk. design.entryRoof: false = off
+  const ENTRY = (M === "ball" || M === "spider") && DS.entryRoof !== false && o.entryRoof !== false;
+  let EW = -1e9; if (ENTRY) { const pc = run(render({ pillars: [Object.assign({}, cur, { b: 12 })] }, 12), []).portalCol; EW = (pc != null ? pc : -3) + 0.85 * CPS;
+    if (EW > 0) pillars.push({ a: 0, b: Math.ceil(EW) + 1, h: 0, ud: true }); }
+  // (held from a little before the portal too: a cube / robot press held on into the gate meets it mid-jump, and the level's join is
+  // not this replay's -- one start let the ball rise under the first slab, another an inch earlier hit its face)
+  const HELD_K = []; for (let k = -1.5; k <= 0.31; k += 0.125) HELD_K.push(+k.toFixed(3));
+  // the geometry first (no knife edge on the moment the held run meets it): no ceiling lower than the entry roof starts before EW
+  const roofOk = ex => !ENTRY || !(ex.pillars || []).some(q => q.ud && q.h > 0 && q.a < EW + 1);
+  const heldOk = (map, p) => !ENTRY || p > EW + 3 || (pc => HELD_K.every(k => (q => alive(q, EW) || (q.dieCol != null && q.dieCol < 0.5))(run(map, [[+(pc + k).toFixed(3), +EW.toFixed(3)]]))))(run(map, []).portalCol ?? -3);
   // the cube's path after `from` in frame u (local rows)
   const after = (res, from, u) => res.path.filter(q => q[0] >= from).map(([c, y]) => [c, loc(y, u)]);
 
@@ -332,6 +347,7 @@ function stepcube(o) {
       const why = m => { if (process.env.STEPWHY) console.error(a, "@", p.toFixed(1), m, JSON.stringify(ex.pillars || []), JSON.stringify(ex.items || [])); return null; };
       const map = render(ex, Math.ceil(upto) + 1), res = run(map, pr); if (!alive(res, upto)) return why("dies at " + res.dieCol + "," + res.dieRow + " " + res.why);
       const L = landed(res, lx, hl, uN); if (L == null) return why("no landing on " + hl + " path " + JSON.stringify(after(res, lx - 2, uN).filter((_, i) => i % 6 === 0).slice(0, 12)));
+      if (!roofOk(ex) || !heldOk(map, ps(pr[pr.length - 1]))) return why("a press held into the " + M + " dies (g177)");
       const FW = i => pr.followers && pr.followers.has(i + 1) && i + 1 < pr.length;
       // a ball / spider orb click: the orb's touch window is short where the path crosses it steeply (no apex in a flip), so its click
       // keeps half the tier's window (real ball orbs are clicked on sight, g169: at the full window no ball / spider orb passed)
