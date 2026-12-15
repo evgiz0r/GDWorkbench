@@ -57,7 +57,7 @@ const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 +
   dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, cloud: (i, t) => 760 + 3 * i + t };
 const DRIFT = [], MOTES = [], NEAR = [], PAR = [];   // PAR: v25, rows of trees / buildings behind the near row, scrolling slower (parallax)
    // NEAR: v24, each world's nearest scenery row, which scrolls with its play   // v23: the scenery rows that drift (world, group, amplitude, half period)
-const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, pat: (k, b) => 2300 + 10 * k + b, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
+const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, pat: (k, b) => 2300 + 10 * k + b, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, avc: k => 70 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
 { const seen = new Map(), all = [["real", G.real], ["frame", G.frame], ["die", G.die]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
   for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
   for (const [n, g] of all) { if (seen.has(g) && seen.get(g) !== n) throw new Error(`group ${g} is both ${seen.get(g)} and ${n}`); seen.set(g, n); if (g >= 200) throw new Error(`group ${g} runs into the clip groups`); } }
@@ -287,7 +287,7 @@ function build() {
     const msg = `the run is not on its start floor (y ${GY + 15}) round the locks (x ${X_LOCK}): ${y0}, ${y1}`;
     if (!SKETCHED) throw new Error(msg); console.log("  !! " + msg); }
   // the leaps: YOUR press before the two spikes, where you land
-  const LP = GP.leaps.map(L => { const tp = presses.filter(t => pth[t].x < L.xs - 15).pop(); let tl = tp + 2; while (pth[tl] && !pth[tl].grounded) tl++;
+  const LP = GP.leaps.map(L => { const tp = presses.filter(t => pth[t].x < L.xs - 15).pop(); let tl = tp + 2; if (!pth[tp].grounded) while (pth[tl] && pth[tl].grounded && tl < tp + 24) tl++; while (pth[tl] && !pth[tl].grounded) tl++;   // v33: a press buffered just before a landing leaves from that landing
     return Object.assign({}, L, { tp, tl, xp: pth[tp].x, xl: pth[tl].x, h: t => pth[Math.min(t, pth.length - 1)].y - (pth[tp].y) }); });
   const lin = LP.slice(0, D), lout = LP.slice(D);
   // v31 (Evgeni 2026-12-14: "in the first dream we also are like 1.5 bars late", "late in the blue dream transition by like a
@@ -423,6 +423,11 @@ function build() {
   for (let k = 0; k <= D; k++) { const [u, v] = mapK(k, BACK, GY + 15 - CAMB), s = Math.pow(S, 0.7 * k), g = G.av(k) + lg(k), X = wx(u), Y = wy(v); SPOT[k] = [X, Y]; avPos[k] = [X, Y];   // v21 (his: the inner dreams "hard to see ... the gamemode"): the avatar a little bigger than its world (s^0.7k)
     const put = (m, id, dx, dy, p) => objs.push(o(id, X + dx * s, Y + dy * s, Object.assign({ 57: g + "." + G.avm(k, m), 24: "5" }, p)));
     const zz = n => String(40 * k + 8 + n);
+    // v32 (his: "the spider is broken again ... i asked to check it like 8th time"): every turn of an avatar's shape is about
+    // ONE point, the player's own centre: a hidden dot alone in group avc. A turn about a shape's own group (GD / the viewer:
+    // its first object) turned the spider about its eye, and the cube spins and leap turns on the whole avatar carried
+    // over into the spider, so its legs pointed at the air (tools/avatarsync.js SPIDER checks it)
+    objs.push(o(211, X, Y, { 57: g + "." + G.avc(k), 24: "5", 32: "0.02", 21: String(CH.avO(k)), 25: zz(0) }));
     for (const [sc, ch, z] of [[1, CH.avO(k), 0], [0.82, CH.av(k), 1], [0.5, CH.avO(k), 2], [0.36, CH.avI(k), 3]]) put(0, 211, 0, 0, { 32: r2(s * sc), 21: String(ch), 25: zz(z) });
     put(1, 497, 0, 0, { 32: r2(0.62 * s), 21: String(CH.avO(k)), 25: zz(0) }); put(1, 497, 0, 0, { 32: r2(0.5 * s), 21: String(CH.av(k)), 25: zz(1) });
     put(1, 211, 0, 0, { 128: r2(0.85 * s), 129: r2(0.16 * s), 21: String(CH.avO(k)), 25: zz(2) }); put(1, 497, 0, 0, { 32: r2(0.22 * s), 21: String(CH.avI(k)), 25: zz(3) });
@@ -657,6 +662,13 @@ function build() {
   }
   // you become the red avatar the moment the locks hold (on the ground, so it stands exactly where you are)
   trig.push(o(1612, X_LOCK + 2, 600)); alpha(X_LOCK + 2, G.av(0), 1, 0);   // (v24's options hide P1, key 162: dropped; v24b had this alpha inside the comment, so no player showed in red)
+  // v33 (his marks "non red block on the start", "levels not on the ground"): until the frame locks (x 330, ~1 s; GD's camera is
+  // parked before ~0.8 s on a first attempt, so nothing is drawn in place earlier) you ran on nothing at the horizon, which
+  // read as GD's ground. The level now opens from black: a cover locked to your x (player locks hold from the load) over all
+  // the scenery, faded out until the lock, so the first thing seen standing is the red world's own platform
+  { const GC = 76, CC = 855; colTo(X0, CC, BLACK, 0);
+    objs.push(o(211, pth[0].x, pth[0].y, { 57: String(GC), 21: String(CC), 24: "1", 25: "999", 32: "120", 121: "1" }));
+    lock(X0, GC, 58, 1, Y()); alpha(X_LOCK - 0.3 * V1, GC, 0, 0.3); }
   // clipping
   for (const c of clips) {
     const FADE = 0.3 * V1, vis = x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw + FADE && u <= W - c.hw; };
@@ -689,7 +701,7 @@ function build() {
     { const w0 = want(0, k1); move(L.xp - 1, G.av(k1), w0[0] - avPos[k1][0], w0[1] - (avPos[k1][1] + MY[k1]), 0); }
     for (let i = 0; i < STEPS; i++) { const t0 = tick(i), t1 = tick(i + 1), xi = xAt(t0), secs = (t1 - t0) / TPS;
       for (const k of [k0, k1]) { const p = want(i, k), q = want(i + 1, k); move(xi, G.av(k), q[0] - p[0], q[1] - p[1], secs); } }
-    for (const k of [k0, k1]) { const e = want(STEPS, k); avPos[k] = [target[0], target[1]]; MY[k] = e[1] - target[1]; trig.push(o(1346, L.xp, Y(), { 51: String(G.av(k)), 71: String(G.av(k)), 68: "180", 10: r2(n / TPS), 30: "0" })); }
+    for (const k of [k0, k1]) { const e = want(STEPS, k); avPos[k] = [target[0], target[1]]; MY[k] = e[1] - target[1]; trig.push(o(1346, L.xp, Y(), { 51: String(G.avm(k, 0)), 71: String(G.avc(k)), 68: "180", 10: r2(n / TPS), 30: "0" })); }
     const xm = xAt(L.tp + Math.round(0.3 * n)); alpha(xm, G.av(k0), 0, 0.4 * n / TPS); alpha(xm, G.av(k1), 1, 0.4 * n / TPS);
     return L.xl;
   };
@@ -703,15 +715,15 @@ function build() {
     const xl = leap(L, SPOT[d - 1]);
     layers(L.xp + 0.1 * V1, d - 1, d, 0.4); layers(xl + 0.25 * V1, d - 1, d - 1, 1.6); });   // v24b (his: the dream "vanishes kinda suddenly"): it melts away over 1.6 s, then the frame fades
   // the avatar's shape follows the mode; a ball rolls, a spider turns over with its gravity, a cube spins on its own jumps
-  { let m = 0, g = 1, xs = 0; const live = t => { let d = 0; for (const L of LP) if (L.tl <= t) d = L.to; return d; };
-    const rollTo = (x0, x1, sign) => { for (let x = x0; x < x1; x += V1) { const secs = Math.min(V1, x1 - x) / V1; for (let k = 0; k <= D; k++) trig.push(o(1346, x, Y(), { 51: String(G.avm(k, 1)), 71: String(G.avm(k, 1)), 68: r2(sign * 1190 * secs), 10: r2(secs), 30: "0" })); } };
+  { let m = 0, g = 1, xs = 0, sOri = 1; const live = t => { let d = 0; for (const L of LP) if (L.tl <= t) d = L.to; return d; };
+    const rollTo = (x0, x1, sign) => { for (let x = x0; x < x1; x += V1) { const secs = Math.min(V1, x1 - x) / V1; for (let k = 0; k <= D; k++) trig.push(o(1346, x, Y(), { 51: String(G.avm(k, 1)), 71: String(G.avc(k)), 68: r2(sign * 1190 * secs), 10: r2(secs), 30: "0" })); } };
     for (let t = 1; t < pth.length; t++) { const p = pth[t], mm = MODES.indexOf(p.mode), gg = p.grav < 0 ? -1 : 1;
       if (mm >= 0 && mm !== m) { if (m === 1) rollTo(xs, p.x, g);
         for (let k = 0; k <= D; k++) { alpha(p.x, G.avm(k, m), 0, 0); alpha(p.x, G.avm(k, mm), 1, 0); }
         m = mm; xs = p.x; }
-      if (gg !== g) { if (m === 1) { rollTo(xs, p.x, g); xs = p.x; }
-        if (m === 2) for (let k = 0; k <= D; k++) trig.push(o(1346, p.x, Y(), { 51: String(G.avm(k, 2)), 71: String(G.avm(k, 2)), 68: "180", 10: "0.05", 30: "0" }));
-        g = gg; }
+      if (gg !== g) { if (m === 1) { rollTo(xs, p.x, g); xs = p.x; } g = gg; }
+      // the spider's legs on the side its gravity pulls to: turned over on entering upside down and on every flip after
+      if (m === 2 && sOri !== g) { for (let k = 0; k <= D; k++) trig.push(o(1346, p.x, Y(), { 51: String(G.avm(k, 2)), 71: String(G.avc(k)), 68: "180", 10: "0.05", 30: "0" })); sOri = g; }
     }
     if (m === 1) rollTo(xs, LEN, g);
     // GD's cube turns at one speed in the air (a flat jump, 0.425 s at 1x, is half a turn: ~424 deg/s), whether it jumped or
@@ -722,7 +734,7 @@ function build() {
       if (p.grounded || !pth[t - 1].grounded || p.mode !== "cube" || p.x < X_LOCK || leapAt(t)) continue;
       let tl = t; while (pth[tl] && !pth[tl].grounded && pth[tl].mode === "cube") tl++;
       const air = (tl - t) / TPS, turn = Math.round(CUBE_DPS * air / 90) * 90; if (!turn || leapAt(tl)) { t = tl; continue; }
-      trig.push(o(1346, p.x, Y(), { 51: String(G.av(live(t))), 71: String(G.av(live(t))), 68: String((p.grav < 0 ? -1 : 1) * turn), 10: r2(air), 30: "0" }));
+      trig.push(o(1346, p.x, Y(), { 51: String(G.avm(live(t), 0)), 71: String(G.avc(live(t))), 68: String((p.grav < 0 ? -1 : 1) * turn), 10: r2(air), 30: "0" }));
       t = tl; }
   }
   // EFFECTS, only in the world you are in (a frozen world keeps its last light): the light runs over the structures band by
@@ -746,11 +758,16 @@ function build() {
   // v29: the player spawns on his first box (GD's spawn group: header kA36 + the 3802 marker in that group), no ramp, no ground
   if (SKETCHED) level.header = level.header.replace(/(^|,)kA36,[^,]*/, "") + ",kA36," + SPAWN_G;
   writeGdlvl(OUT, src.rec, level);
+  // v32: the avatar-sync sidecar for tools/avatarsync.js (Evgeni 2026-12-15: "the spider is broken again"): where each world's
+  // avatar is drawn against where its world's drawing has the player, on every live stretch, checked in the viewer's own code
+  { const live = [], ends = [[0, 0]].concat(LP.map(L => [L.from, L.tp, L.to, L.tl]));
+    let k = 0, t = 0; for (const L of LP) { live.push([k, t, L.tp]); k = L.to; t = L.tl; } live.push([k, t, pth.length - 1]); void ends;
+    fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".avsync.json"), JSON.stringify({ S, D, PY, CAMB, spotY: SPOT.map(p => p[1]), copy: [0, 1, 2].map(G.copy), av: [0, 1, 2].map(G.av), avm: [0, 1, 2].map(k => [0, 1, 2].map(m => G.avm(k, m))), avc: [0, 1, 2].map(G.avc), live })); }
   return { level, GP, LP, trig: trig.length, END, events: ev, clips: clips.length };
 }
 // where each leap lands (s), on the planned run
 function landings(GP) { const pth = GD.run(GD.makeWorld(GP.C.objects, GP.C.header), GP.events).path, pr = GP.events.filter(e => e.type === "press").map(e => e.tick);
-  return GP.leaps.map(L => { const tp = pr.filter(t => pth[t].x < L.xs - 15).pop(); let tl = tp + 2; while (pth[tl] && !pth[tl].grounded) tl++; return tl / TPS; }); }
+  return GP.leaps.map(L => { const tp = pr.filter(t => pth[t].x < L.xs - 15).pop(); let tl = tp + 2; if (!pth[tp].grounded) while (pth[tl] && pth[tl].grounded && tl < tp + 24) tl++; while (pth[tl] && !pth[tl].grounded) tl++; return tl / TPS; }); }   // v33: a press buffered just before a landing leaves from that landing
 // --fit: lengthen / shorten the section before each leap (coarse, regenerated) and its run-up (fine, 8-18 cols) till every
 // landing is within 0.06 s of its moment; one leap at a time, in order
 function fit() {

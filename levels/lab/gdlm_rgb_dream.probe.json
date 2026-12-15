@@ -23,19 +23,27 @@
      "type": "release"
     },
     {
-     "tick": 520,
+     "tick": 496,
      "type": "press"
     },
     {
-     "tick": 524,
+     "tick": 500,
      "type": "release"
     },
     {
-     "tick": 628,
+     "tick": 600,
      "type": "press"
     },
     {
-     "tick": 840,
+     "tick": 604,
+     "type": "release"
+    },
+    {
+     "tick": 700,
+     "type": "press"
+    },
+    {
+     "tick": 812,
      "type": "release"
     },
     {
@@ -43,15 +51,7 @@
      "type": "press"
     },
     {
-     "tick": 956,
-     "type": "release"
-    },
-    {
-     "tick": 1088,
-     "type": "press"
-    },
-    {
-     "tick": 1192,
+     "tick": 1164,
      "type": "release"
     },
     {
@@ -63,11 +63,11 @@
      "type": "release"
     },
     {
-     "tick": 2288,
+     "tick": 2292,
      "type": "press"
     },
     {
-     "tick": 2292,
+     "tick": 2296,
      "type": "release"
     },
     {
@@ -103,11 +103,11 @@
      "type": "release"
     },
     {
-     "tick": 3744,
+     "tick": 3748,
      "type": "press"
     },
     {
-     "tick": 3748,
+     "tick": 3752,
      "type": "release"
     },
     {
@@ -127,27 +127,27 @@
      "type": "release"
     },
     {
-     "tick": 4092,
+     "tick": 4104,
      "type": "press"
     },
     {
-     "tick": 4096,
+     "tick": 4108,
      "type": "release"
-    },
-    {
-     "tick": 4396,
-     "type": "press"
     },
     {
      "tick": 4400,
-     "type": "release"
-    },
-    {
-     "tick": 4496,
      "type": "press"
     },
     {
+     "tick": 4404,
+     "type": "release"
+    },
+    {
      "tick": 4500,
+     "type": "press"
+    },
+    {
+     "tick": 4504,
      "type": "release"
     },
     {
@@ -167,11 +167,11 @@
      "type": "release"
     },
     {
-     "tick": 5376,
+     "tick": 5380,
      "type": "press"
     },
     {
-     "tick": 5380,
+     "tick": 5384,
      "type": "release"
     },
     {
@@ -183,83 +183,91 @@
      "type": "release"
     },
     {
-     "tick": 5892,
-     "type": "press"
-    },
-    {
      "tick": 5896,
-     "type": "release"
-    },
-    {
-     "tick": 5996,
      "type": "press"
     },
     {
-     "tick": 6100,
+     "tick": 5900,
      "type": "release"
     },
     {
-     "tick": 6204,
+     "tick": 6000,
      "type": "press"
     },
     {
-     "tick": 6308,
+     "tick": 6004,
      "type": "release"
     },
     {
-     "tick": 6400,
+     "tick": 6104,
      "type": "press"
     },
     {
-     "tick": 6404,
+     "tick": 6108,
      "type": "release"
     },
     {
-     "tick": 6504,
+     "tick": 6208,
      "type": "press"
     },
     {
-     "tick": 6508,
+     "tick": 6312,
      "type": "release"
     },
     {
-     "tick": 6620,
+     "tick": 6472,
      "type": "press"
     },
     {
-     "tick": 6724,
+     "tick": 6476,
      "type": "release"
     },
     {
-     "tick": 6840,
+     "tick": 6576,
      "type": "press"
     },
     {
-     "tick": 6944,
+     "tick": 6680,
      "type": "release"
     },
     {
-     "tick": 6996,
+     "tick": 6824,
      "type": "press"
+    },
+    {
+     "tick": 6828,
+     "type": "release"
+    },
+    {
+     "tick": 6936,
+     "type": "press"
+    },
+    {
+     "tick": 6940,
+     "type": "release"
     },
     {
      "tick": 7000,
-     "type": "release"
+     "type": "press"
     },
     {
-     "tick": 7260,
-     "type": "press"
+     "tick": 7004,
+     "type": "release"
     },
     {
      "tick": 7264,
-     "type": "release"
-    },
-    {
-     "tick": 7308,
      "type": "press"
     },
     {
+     "tick": 7268,
+     "type": "release"
+    },
+    {
      "tick": 7312,
+     "type": "press"
+    },
+    {
+     "tick": 7316,
      "type": "release"
     },
     {
@@ -275,55 +283,39 @@
      "type": "press"
     },
     {
-     "tick": 7572,
+     "tick": 7988,
      "type": "release"
     },
     {
-     "tick": 7672,
+     "tick": 8104,
      "type": "press"
     },
     {
-     "tick": 7776,
+     "tick": 8208,
      "type": "release"
     },
     {
-     "tick": 7880,
+     "tick": 8344,
      "type": "press"
     },
     {
-     "tick": 7984,
+     "tick": 8348,
      "type": "release"
     },
     {
-     "tick": 8108,
+     "tick": 8448,
      "type": "press"
     },
     {
-     "tick": 8212,
+     "tick": 8540,
      "type": "release"
     },
     {
-     "tick": 8396,
+     "tick": 8724,
      "type": "press"
     },
     {
-     "tick": 8500,
-     "type": "release"
-    },
-    {
-     "tick": 8628,
-     "type": "press"
-    },
-    {
-     "tick": 8632,
-     "type": "release"
-    },
-    {
-     "tick": 8732,
-     "type": "press"
-    },
-    {
-     "tick": 8736,
+     "tick": 8728,
      "type": "release"
     },
     {
@@ -331,7 +323,7 @@
      "type": "press"
     },
     {
-     "tick": 8916,
+     "tick": 8920,
      "type": "release"
     },
     {
@@ -343,35 +335,19 @@
      "type": "release"
     },
     {
-     "tick": 9688,
+     "tick": 9696,
      "type": "press"
-    },
-    {
-     "tick": 9692,
-     "type": "release"
     },
     {
      "tick": 9700,
-     "type": "press"
-    },
-    {
-     "tick": 9704,
      "type": "release"
     },
     {
-     "tick": 10140,
+     "tick": 10132,
      "type": "press"
     },
     {
-     "tick": 10144,
-     "type": "release"
-    },
-    {
-     "tick": 10148,
-     "type": "press"
-    },
-    {
-     "tick": 10152,
+     "tick": 10136,
      "type": "release"
     },
     {
@@ -511,19 +487,19 @@
      "type": "release"
     },
     {
-     "tick": 13388,
+     "tick": 13392,
      "type": "press"
     },
     {
-     "tick": 13392,
+     "tick": 13396,
      "type": "release"
     },
     {
-     "tick": 13540,
+     "tick": 13544,
      "type": "press"
     },
     {
-     "tick": 13544,
+     "tick": 13548,
      "type": "release"
     },
     {
@@ -575,11 +551,11 @@
      "type": "release"
     },
     {
-     "tick": 14940,
+     "tick": 14908,
      "type": "press"
     },
     {
-     "tick": 14944,
+     "tick": 15012,
      "type": "release"
     },
     {
@@ -591,19 +567,19 @@
      "type": "release"
     },
     {
-     "tick": 15256,
+     "tick": 15260,
      "type": "press"
     },
     {
-     "tick": 15260,
+     "tick": 15264,
      "type": "release"
     },
     {
-     "tick": 15476,
+     "tick": 15472,
      "type": "press"
     },
     {
-     "tick": 15480,
+     "tick": 15476,
      "type": "release"
     },
     {
@@ -679,35 +655,27 @@
      "type": "release"
     },
     {
-     "tick": 16860,
+     "tick": 16852,
      "type": "press"
     },
     {
-     "tick": 16864,
+     "tick": 16856,
      "type": "release"
+    },
+    {
+     "tick": 16916,
+     "type": "press"
     },
     {
      "tick": 16920,
-     "type": "press"
-    },
-    {
-     "tick": 16924,
      "type": "release"
     },
     {
-     "tick": 17008,
+     "tick": 17012,
      "type": "press"
     },
     {
-     "tick": 17564,
-     "type": "release"
-    },
-    {
-     "tick": 17932,
-     "type": "press"
-    },
-    {
-     "tick": 17936,
+     "tick": 17896,
      "type": "release"
     }
    ]
@@ -719,7 +687,7 @@
    "name": "red: cube",
    "span": [
     0,
-    2952
+    2953
    ],
    "groups": [
     5,
@@ -740,8 +708,8 @@
    "n": 2,
    "name": "green (after leap 1)",
    "span": [
-    2952,
-    8843
+    2953,
+    8835
    ],
    "groups": [
     5,
@@ -762,7 +730,7 @@
    "n": 3,
    "name": "blue (after leap 2)",
    "span": [
-    8843,
+    8835,
     10994
    ],
    "groups": [
@@ -785,7 +753,7 @@
    "name": "green (after leap 3)",
    "span": [
     10994,
-    14171
+    14173
    ],
    "groups": [
     5,
@@ -806,8 +774,8 @@
    "n": 5,
    "name": "red (after leap 4)",
    "span": [
-    14171,
-    18230
+    14173,
+    18229
    ],
    "groups": [
     5,
@@ -852,7 +820,7 @@
    14293,
    14509,
    14917,
-   17510
+   17509
   ],
   "half": true
  }

@@ -142,7 +142,12 @@ function build(sk, o = {}) {
     const mk = () => { seals = []; const G61 = String(o.pitGroup || 61);
       for (let i = 0; i < NC; i++) { const x = (c0 + i) * B + 15, nb = [i - 1, i + 1].filter(j => j >= 0 && j < NC);
         const a = Math.min(lo[i], ...nb.map(j => lo[j] + 1)); for (let rr = Math.max(0, a); rr <= lo[i]; rr++) seals.push({ id: 8, x, y: rr * B + 15, props: { 57: G61 }, seal: "under" });
-        if (isFinite(hi[i])) { const b = Math.max(hi[i], ...nb.filter(j => isFinite(hi[j])).map(j => hi[j] - 1)); for (let rr = hi[i]; rr <= b; rr++) seals.push({ id: 8, x, y: rr * B + 15, rot: 180, props: { 57: G61 }, seal: "over" }); } } };
+        if (isFinite(hi[i])) { const b = Math.max(hi[i], ...nb.filter(j => isFinite(hi[j])).map(j => hi[j] - 1)); for (let rr = hi[i]; rr <= b; rr++) seals.push({ id: 8, x, y: rr * B + 15, rot: 180, props: { 57: G61 }, seal: "over" }); }
+        // v33 (his "the spider is broken again"): a spider TELEPORTS to the next surface and passes the seal's spikes on the
+        // way, so it landed on GD's ground (or the band's roof) and flipped back off it 50 ms later: a glitch, and ground play.
+        // The surface itself is spiked too: GD's floor / the band floor under every column, the band roof over it
+        const fl = Math.max(0, Math.round(isFinite(bLo[i]) ? bLo[i] : 0)); if (fl < a) seals.push({ id: 8, x, y: fl * B + 15, props: { 57: G61 }, seal: "under" });
+        if (isFinite(bHi[i]) && isFinite(hi[i]) && Math.round(bHi[i]) > hi[i]) seals.push({ id: 8, x, y: Math.round(bHi[i]) * B + 15, rot: 180, props: { 57: G61 }, seal: "over" }); } };
     mk(); L.sealMoved = [];
     // the route again, now inside the seals: it has to play his structures, not GD's band edges. Where no input gets past, the
     // seal there opens a row (never past the band's own edge: that is reported as a spot his drawing does not play)

@@ -697,3 +697,18 @@ generated gameplay (v15-v28).
   way in, it sat frozen under the world's own resumed part (a stair of blocks running into it). On the jump out at 58 s,
   it showed the orb and gravity portal you never see used. Now taken out. Open: at 58.4 s the landing back in red is on
   the step right under the green window's bottom edge.
+- v33 (his "the spider is broken again... i asked to check it like 8th time / and the gameplay issues not fixed"). Two root
+  causes, both now checked by a tool:
+  - The drawn spider kept the 180 deg the leap turned the whole avatar, and each gravity flip turned the spider shape about
+    its first object (the eye): legs up on floors, down under ceilings. Now every avatar has a hidden centre dot (G.avc,
+    group 70+k); the leap / air spins turn only the cube shape about it, and the spider turns 180 about it at each flip.
+  - The sketch route let a spider TELEPORT past the hidden seal spikes onto GD's ground and flip back 50 ms later (40.37,
+    42.25 s): a flicker, and ground play. tools/sketchlevel.js seals now also spike the landing surfaces (GD floor / band
+    floor under every column, the band roof over it). lib/pathroute.js plans no two presses under 80 ms (`minGap`, 19
+    ticks): the ball's flip + orb 33 ms apart at 17.02 s ("dont think i need to click here").
+  - tools/avatarsync.js <level> (sidecar <level>.avsync.json from rgbdream): each world's avatar on its play's floor, spider
+    legs on its gravity side, cube flat when grounded, no double taps under 80 ms. Exit 1 on any BAD. Run after every build.
+  - The start: until the frame locks (x 330, GD's camera parked before ~0.8 s) nothing can be drawn in place, so you ran on
+    nothing at the horizon ("non red block on the start", "levels not on the ground"). Now a black cover locked to your x
+    fades out 0.75-1.06 s: the first thing seen standing is the red world's platform.
+  - GENERATOR_ISSUES g165.
