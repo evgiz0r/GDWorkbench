@@ -1,0 +1,32 @@
+{
+ "lab": "gdlm_hoploop_lab",
+ "level": "GDLM hoploop lab",
+ "run": "20261214-2357",
+ "attempts": [
+  {
+   "file": "1797292642967_GDLM_hoploop_lab_0.jsonl",
+   "level": "GDLM hoploop lab",
+   "wall": "2026-12-14T23:57:22.967Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 677,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 677,
+    "x": 877.6,
+    "y": 778.6,
+    "obj": 1707
+   }
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_hoploop_lab.probe.json",
+  "rc": 1,
+  "lines": [
+   "GDLM hoploop lab: 1797292642967_GDLM_hoploop_lab_0.jsonl, 677 ticks, death",
+   "no stations in the probe file nor a spec with a lab list"
+  ]
+ }
+}

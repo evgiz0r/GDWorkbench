@@ -614,7 +614,10 @@ gameplay" (`link:livescene`). Tool: `tools/livescene.js` (test `node tests/lives
   farthest first; bgdress / bgartlab pass `order` and switch at the same x; tests/bgart.js checks the order. The beach sea has depth
   (light horizon to dark shore, wave lines, glints, foam), not one band. Sky islands: deeper sky, no horizon glow behind the cloud sea,
   blue-white near clouds, waterfalls as strands ending in spray; floating kinds (island, boat, cloud ...) never get a base (`FLY`).
-  Render deco/bgart/fix_switch_sea_sky.jpg. Not run in GD yet.
+  Render deco/bgart/fix_switch_sea_sky.jpg. Laptop GD run 3 (c7fbacc9, #711-713): cleared, 80 s in 87 s; shelves solid, feet
+  fixed. Its notes fixed after: a trees row with no ground of its own gets no depth spread (canyon prickly pears hung 26 units up),
+  pear pads overlap, frame pieces (boughs, chains, ledges) hang from a stem rising out of the view top (GD shows more sky than our
+  render), near clouds tinted blue, a softer sea horizon line, no falls on the far small islands.
   our groups).
 - **Placed where it can be seen:** `openBand()` = a band in GD's cube camera view (player 205 over the view's bottom, view 320
   tall, lib/camera.js) for the event's whole length, mostly clear of blocks and hazards, and (sky events) 35+ units off the
@@ -1120,6 +1123,39 @@ buildings"; "maybe empty a bit more in some than others, we could increase the 3
 - 3D: `box3d()` (side + top faces) on city buildings and factory halls; halls get panel lines, mullions, a roll-up door. Crystals get side shards and pebbles.
 - Render: /mnt/project-files/deco/bgart/sheet_v7_detail.jpg. Laptop GD run 12-14: cleared, no slowdown.
 - FLOATING (Evgeni 12-14 after the laptop run: "some objects are in the air. their bottom is in a lake or just air"): rows move at different parallax rates, so a piece standing on ANOTHER row's ground drifts off it. Rule: a foot sits on a piece moving at its own rate, or behind a nearer row's full ground strip. focal / props rows draw a foot skirt (`skirt()`, own darker base 200 down; o.skirtHsv / skirtT), the cave crystal row has its own dark rock ground (o.groundHsv / groundT). Check `bgjudge.js --floats` (FLOAT; elements record their feet via bgart `feet()`). Lab: the black shelf hangs on chains, play blocks have a solid backing (GD's block 1 fades see-through at its foot).
+
+### GD run 4 (laptop, 2026-12-14, main 7552a399): cleared, 81.6 s for 80.6 s, no GD ground / background shown
+- Fixed from run 3: canyon cactus pads stand on the ground; beach horizon clean.
+- HANGING FRAME PIECES are gone from the open-sky scenes (meadow bough, forest needles, hell branch, beach fronds, canyon ledge,
+  factory chain). A piece hung at a fixed world height sits mid-sky whenever GD's camera is higher (it follows the player), so even
+  with stems it read as hanging from nothing (forest needles as stalactites). Rule: framing silhouettes only under a real overhead
+  (the cave's drips under its ceiling); open-sky scenes frame with near ground rows. A full-width mass above each piece was tried
+  and drew big boxes in the sky.
+- Scene switch: run 4 showed ~400 units of bare sky gradient over the old floor at each switch. Now the new sky is in over half a
+  phase and the new scenery starts the moment the old is out (tests/bgart.js still checks they never overlap).
+- Sky islands: islands warmer brown, less haze (fog 0.2, tk 0.85); waterfalls only on the big focal islands (thin falls on the
+  mid row read as grey poles).
+- Not checked by 4 stills a scene: flashing while scrolling (needs a dense-shots run).
+
+### Art principles from his reference picture (2026-12-14)
+
+Evgeni sent a stylised low-poly landscape ("how is this so pretty"; "not exactly this, but the concepts, and if we can recreate
+things just by the concepts it would be nice"). Its concepts became kit-wide rules in tools/bgart.js, so every scene follows them,
+and checks in tools/bgjudge.js:
+
+| concept | rule in the kit | check |
+|---|---|---|
+| each row further back is lighter, bluer, lower in contrast | `ladder()`: ground rows near to far at least LADDER (60) luma per unit of depth lighter (an even add, so paler too); haze = the horizon pulled HAZE_SKY (0.3) toward the sky's top; shading kept falls to a quarter far (tk) | HAZE |
+| one warm light side, cool shadows | `toObjects` turns a lit tone's hue toward the light (`pal.glow`, up to WARM 12 deg) and a shade toward the sky top (up to COOL 14 deg, +8% saturation), less far away; pieces with their own hue keep it | NOTEMP |
+| a busy foreground, a quiet soft background | texture marks scale with depth (`detailAt`: full near, none past d 0.75); on rows at d >= 0.75 an element drops body pieces under (0.1 x size)^2 (`simple`), lights stay | BUSYFAR (far row > 0.65 x the busiest near row's density) |
+| one detailed focal set piece in front of simple clumped shapes | the focal row (d < 0.75) gets 1.6x the texture and keeps 80%+ contrast; new element `facet`: a low-poly tree, crown of 4 clumps cut into facets toned by their facing, a square under each clump (triseams) | -- |
+| a tight harmonious palette | -- (scenes already 1-3 families) | LOUD (> 3 hue families in the ground rows) |
+
+The finding behind the ladder: the dark scenes (city, hell, factory) had every row at the NEAR_LUMA floor, luma ~94 front to back,
+so no depth from value at all. Under a dark haze (cave, horizon luma < 70) the ladder is off: far recedes into the dark there.
+The old kit fails the new checks on 10 of 11 scenes; now 0. Meadow's near row mixes facet / round / poplar (facet costs ~25% more
+objects than round; meadow stays under the 4200 budget). Before / after render: /mnt/project-files/deco/bgart/concepts_before_after_*.jpg.
+Not yet in GD.
 
 ## Open: 2:1 slopes (1339) in the deco pipeline (2026-12-12, smooth swing thread)
 

@@ -30,7 +30,7 @@ function judge(secs) {
 function check(file) {
   const { GD, readGdlvl } = require("./io.js"), L = readGdlvl(file), R = require("./shiproom.js").routeOf(L, file);
   if (!R) return { issues: [], sections: [] };
-  const w = GD.makeWorld(L.level.objects, L.level.header), secs = sections(GD, w, R.events.filter(e => typeof e === "object").sort((p, q) => p.tick - q.tick));
+  const w = GD.makeWorld(L.level.objects, L.level.header); require("./solutions.js").warmWindows(w, L.levelStr); const secs = sections(GD, w, R.events.filter(e => typeof e === "object").sort((p, q) => p.tick - q.tick));
   const { med, body } = judge(secs);
   return { median: med, sections: secs, issues: body.filter(s => s.verdict !== "ok").map(s => `${s.mode} ${s.t0}-${s.t1} s: ${s.verdict === "EASY" ? "far easier" : "far harder"} than the level (${s.rate} vs median ${med.toFixed(3)} a second)`) };
 }

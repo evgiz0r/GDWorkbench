@@ -1,0 +1,229 @@
+{
+ "level": "GDLM planet lab",
+ "from": "tools/planetlab.js planned taps",
+ "events": [
+  {
+   "tick": 492,
+   "type": "press"
+  },
+  {
+   "tick": 493,
+   "type": "release"
+  },
+  {
+   "tick": 723,
+   "type": "press"
+  },
+  {
+   "tick": 724,
+   "type": "release"
+  },
+  {
+   "tick": 954,
+   "type": "press"
+  },
+  {
+   "tick": 955,
+   "type": "release"
+  },
+  {
+   "tick": 1169,
+   "type": "press"
+  },
+  {
+   "tick": 1170,
+   "type": "release"
+  },
+  {
+   "tick": 1583,
+   "type": "press"
+  },
+  {
+   "tick": 1584,
+   "type": "release"
+  },
+  {
+   "tick": 1696,
+   "type": "press"
+  },
+  {
+   "tick": 1697,
+   "type": "release"
+  },
+  {
+   "tick": 1818,
+   "type": "press"
+  },
+  {
+   "tick": 1819,
+   "type": "release"
+  },
+  {
+   "tick": 2016,
+   "type": "press"
+  },
+  {
+   "tick": 2017,
+   "type": "release"
+  },
+  {
+   "tick": 2147,
+   "type": "press"
+  },
+  {
+   "tick": 2148,
+   "type": "release"
+  },
+  {
+   "tick": 2393,
+   "type": "press"
+  },
+  {
+   "tick": 2394,
+   "type": "release"
+  },
+  {
+   "tick": 2760,
+   "type": "press"
+  },
+  {
+   "tick": 2761,
+   "type": "release"
+  },
+  {
+   "tick": 2874,
+   "type": "press"
+  },
+  {
+   "tick": 2875,
+   "type": "release"
+  },
+  {
+   "tick": 3155,
+   "type": "press"
+  },
+  {
+   "tick": 3156,
+   "type": "release"
+  },
+  {
+   "tick": 3363,
+   "type": "press"
+  },
+  {
+   "tick": 3364,
+   "type": "release"
+  },
+  {
+   "tick": 3438,
+   "type": "press"
+  },
+  {
+   "tick": 3439,
+   "type": "release"
+  },
+  {
+   "tick": 3633,
+   "type": "press"
+  },
+  {
+   "tick": 3634,
+   "type": "release"
+  },
+  {
+   "tick": 3895,
+   "type": "press"
+  },
+  {
+   "tick": 3896,
+   "type": "release"
+  },
+  {
+   "tick": 4042,
+   "type": "press"
+  },
+  {
+   "tick": 4043,
+   "type": "release"
+  },
+  {
+   "tick": 4139,
+   "type": "press"
+  },
+  {
+   "tick": 4140,
+   "type": "release"
+  },
+  {
+   "tick": 4326,
+   "type": "press"
+  },
+  {
+   "tick": 4327,
+   "type": "release"
+  },
+  {
+   "tick": 4449,
+   "type": "press"
+  },
+  {
+   "tick": 4450,
+   "type": "release"
+  },
+  {
+   "tick": 4524,
+   "type": "press"
+  },
+  {
+   "tick": 4525,
+   "type": "release"
+  },
+  {
+   "tick": 4649,
+   "type": "press"
+  },
+  {
+   "tick": 4650,
+   "type": "release"
+  },
+  {
+   "tick": 4787,
+   "type": "press"
+  },
+  {
+   "tick": 4788,
+   "type": "release"
+  }
+ ],
+ "watch": {
+  "groups": [
+   30
+  ],
+  "every": 4,
+  "shots": [
+   240,
+   480,
+   720,
+   960,
+   1200,
+   1440,
+   1680,
+   1920,
+   2160,
+   2400,
+   2640,
+   2880,
+   3120,
+   3360,
+   3600,
+   3840,
+   4080,
+   4320,
+   4560,
+   4800,
+   5040,
+   5280,
+   5520
+  ]
+ }
+}
