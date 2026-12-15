@@ -48,7 +48,10 @@ function spots(L, n) {
 async function shots(row, o = {}) {
   let chromium; try { ({ chromium } = require("playwright")); } catch (e) { return { skipped: "no playwright" }; }
   const W = 960, H = 540, n = o.n || 6;
-  const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: W, height: H } });
+  // a computer with Playwright but not its own Chromium (the laptop, 2026-12-15): GDLM_CHROME = an installed Chrome / Edge
+  const exe = process.env.GDLM_CHROME || ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find(p => { try { return fs.existsSync(p); } catch (e) { return false; } });
+  let b; try { b = await chromium.launch(); } catch (e) { if (!exe) throw e; b = await chromium.launch({ executablePath: exe }); }
+  const pg = await b.newPage({ viewport: { width: W, height: H } });
   await pg.setContent(`<canvas id=c width=${W} height=${H}></canvas>`);
   for (const f of LIBS) await pg.addScriptTag({ content: fs.readFileSync(path.join(ROOT, "lib", f), "utf8") });
   const meta = await pg.evaluate(({ row, n, at }) => {
