@@ -6,6 +6,18 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## 2026-12-15 evening: lettering, floor guard, cellmates (his voice notes + marks at x 2140)
+
+- One prison lettering, kit `stencil` / `stencilSize`: bold upright capitals on the 4x6 stroke shapes, stencil bridges in long
+  strokes, wide spacing (his "the font of the code and the whole text ... I can't read basically ... letters are cluttered ...
+  according to the theme"). Every word uses it (speech bubbles sized round it, the fall bubble, FOLLOW ME, wall sentences
+  h 14 with a drop shade, GATE n, EXIT, CONTROL ROOM); the code digits stay GD text ("the numbers are okay").
+- His floor guard: a sleeper at x 2145 on the corridor floor under the upper bars (FLOOR_GUARD), planned as one jump after the
+  second orb; wakes and joins the gang like the others. Two cellmates stay in our cell (x 360 / 620), each hops as we pass.
+- The roommate's bubbles sit left of him (the wider bubble ran off the view on his right).
+- Built in an 8 GB cloud box with `NODE_OPTIONS=--max-old-space-size=5500 GDLM_RUNCACHE=0 ... --nv 3` (~26 min a fixed copy;
+  the default run was OOM-killed at ~6 GB). f0 and f1 rebuilt, every check ok; the random copy (--nv 10) not rebuilt here.
+
 ## STATE 2026-12-15: v4 round 7 (his notes 18:11-18:16 UTC, after round 6 went on his laptop)
 
 His notes and what was built (tools/prisonv4.js, tools/prisonkit.js):
