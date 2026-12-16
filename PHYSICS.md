@@ -1170,6 +1170,9 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   it is spent is not in the decompile: the sim adds the y part to vy scaled like gravity (0.225 x 0.6 in ball / spider /
   swing, 0.9 robot, 1 else), FITTED on GLUNGUS probe 2655 (force 2, ball: +0.270, three ticks, to 0.001). x part and the
   range options (526-529) left out. UNCHECKED beyond that one run.
+  **Force ID 0 is no ID** (GLUNGUS probe 2026-12-16, robot hover at x 6345: two touched 0.1 force blocks with no key 530 gave
+  -0.04 a tick, one -0.02): every block without an ID adds its own force; only blocks sharing a set ID count once a tick.
+  `GDLM_FORCEID0=old` = the old rule (all ID-0 blocks once a tick).
 
 ## A dead hold: a press a ball used up is no hold (2026-12-03, measured; the demon ladder)
 
