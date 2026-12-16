@@ -6,6 +6,31 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-16: round 10 (thread "Fix prison escape flying and hazards", his notes after playing round 9 on the laptop)
+
+His words: "I don't like the flying section. We need to fly way too much up, and I can't see anything. ... go back to some other
+tunnels that you don't need to fly that much higher. And let's not block exactly the path ... block something more soft, like
+some gates that we pass during the flights as well. Those just blocking the entire path looks really ugly. But we need to follow
+the other roommate. Let's make also the cops that are sleeping a bit more outlined so we can see them as a hazard. And let's
+remove the text of the roommate ... Just keep the last text of the code and the first one ... replace follow me with let's
+escape prison."
+- The ship part is a LOW TUNNEL now: `lib/sketchink.js` `gateTunnel()` (reusable: any flying stretch that must be followed):
+  11 rows of air, its floor steps a row at most between gates and stays within 3 rows of the entry, a gate every 16 columns
+  with 3 windows (one per way, the ways swap windows gate by gate so each weaves), the rolled way's window slides open
+  (lowest into the floor, the others up) as the roommate gets there, the others stay live. His two gravity portals stay where
+  he drew them; the end corridor is at the entry's height, so the cube room and code gates moved down with it. His tall cave
+  (re-sketch, 60 rows, ways climbing 30+ rows) is kept behind `--cave`; the round 9 live-wire tubes along each way only run with
+  it. Sleeping guards / still saws lie on the tunnel floor or roof where no way flies within ~3.5 rows.
+- Sleeping cops: kit `sleeper` draws a red danger rim (the live wire's red) with a thin light edge under the body (`outline:
+  false` = off).
+- Words: only "LET'S ESCAPE / PRISON!" (was FOLLOW ME) and the code shout; the inmates' and the roommate's UFO / ship bubbles
+  are gone.
+- A `--fixed N` copy keeps only its own way's door triggers, so its check prints "!!" for the other ways (they die at the
+  first shut window): expected; the random build checks every way.
+- Bug found by the code check: with 16 gates x 3 windows the ship doors' groups (GR.sdoor 2570 + n) ran into the code doors'
+  (2600+), so a ship door's slide moved code gate 1's upper door and a flip through the shut door lived. GR.sdoor is 4400 now
+  with a 100-door guard. `PV4_ONLY=code` runs only the code checks (~9 min) when hunting such a thing.
+
 ## STATE 2026-12-15 night: round 9 (thread "Make prison escape work in GD")
 What his first GD play (laptop, 20:11 UTC) was: the RANDOM copy from 4aeb8d54 (before round 8), byte-identical to the
 installed one; it died at code gate 2 (so the code gates block in GD). Found and fixed, each as a general rule:
