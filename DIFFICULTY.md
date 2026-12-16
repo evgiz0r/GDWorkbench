@@ -1540,6 +1540,9 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   Fixed from run 3's log (it was a ceiling slope: PHYSICS.md "A released ship under a ceiling slope"); the sim then matches
   run 3 tick for tick to its death. Re-solve from GD's route to tick 6560 (`local/demons/glungus10`, 5 min): **15.5%**
   (block 274, spike, classed search?). Next: GD run 4 there (`runs4.events.json`: the new route + the video's holds).
+  GD run 4 (2026-12-16 20:36Z): both died ~27.8 s; the launch off that slope SETS vy (-7.891) whatever it was; with it both
+  attempts die on GD's tick in the sim. Re-solve from run 4's route (`glungus11` 25 min capped at block 316, `glungus12`
+  4 min): **18.7%** (block 330, spike, search?). Next: GD run 5 on the new route (`runs5.events.json`).
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
