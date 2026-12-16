@@ -1550,6 +1550,15 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   radius 12 holds there. Next: a GD run with the probe watching that saw's group, to see where GD has it.
   Run 6 (watching): GD turns the ring about group 83's parent (key 274); fixed, the sim dies on GD's tick 7003.
   Re-solve from run 5's route to tick 6900 (`glungus13`, 25 min cap): **19.2%**, capped while still searching.
+  **Hand-off (2026-12-16, thread closed by the one-day rule).** State: 19.2%, checkpoint in
+  `local/difficulty/c138615726.part.json` (the PC's shared local/), route `c138615726.json`. GD runs 1-6 found 7 sim fixes
+  (camera-X lock, force ID 0, teleport ignore X, force rotation X, ceiling-slope fall + ship force + over-cap pull, slope
+  launch sets vy, group parent centre), all in PR 797, probeagree +9 overall, 0 lost. Method that worked: play the solver's
+  route in GD from file (`probe.js play file:local/community/138615726.gdlvl --events <runs.json>`, his go each time), diff
+  the probe log against the sim per tick (first tick they part), read the decompile there; add a probe `watch` block for
+  moving objects. Seed the checkpoint with the GD-confirmed route before re-solving (the from-scratch solve runs out of
+  memory at 7%). Next: `demonladder.js --list ids --only 138615726 --max-states 700000 --cap 25` (resumes), then a GD run
+  at the next wall. Then the other open item: wall-stuck levels of batch 2 (Treasure #4 first).
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
