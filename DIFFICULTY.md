@@ -1537,6 +1537,9 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   (352 ignore X), and the force block's direction is its rotation X (131); probeagree +1, 0 lost. Re-solve from the route GD
   confirmed to tick 6370 (`local/demons/glungus9`): 14.8%, stops at once on a saw past the steep slope the ship slides down
   at x 7470-7500, the open slope mismatch in PHYSICS.md (GD falls slower there). Next: fix that from run 3's log.
+  Fixed from run 3's log (it was a ceiling slope: PHYSICS.md "A released ship under a ceiling slope"); the sim then matches
+  run 3 tick for tick to its death. Re-solve from GD's route to tick 6560 (`local/demons/glungus10`, 5 min): **15.5%**
+  (block 274, spike, classed search?). Next: GD run 4 there (`runs4.events.json`: the new route + the video's holds).
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
