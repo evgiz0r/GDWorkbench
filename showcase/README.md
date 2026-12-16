@@ -80,3 +80,10 @@ under the header: his intro in his own words ("Yep, that's me." kept), then two 
 (the HouseAdventure layout page, tools/videolayout.js) and `img/editor_snow.webp` (the Snow Games editor, tools/snoweditor.js,
 his newest layout from its db `lpwork`). Public-safe: the house page's video is GD art on the PC, so the clip's top view is
 our own shapes render. Rebuild: `node tools/editorclips.js [--snow <lpwork doc.json>]` (~3 min in the cloud).
+
+**2026-12-16 (Evgeni: "update the welcome page with the new rainbow ... and all the other solves"):** Rainbow Road (154040748,
+built from his sketch, `levels/gdlm_rainbow_road.gdlvl`) first in `REL`; picture and clip are our shapes render
+(`shoot.js --shapes`, still at 8 s, clip 30-35 s at 15 fps, 480x270). New section "It plays community levels too": the
+ladder totals (DIFFICULTY.md Run 11 totals + Run 12 batches 1-2: gauntlets 65 in effect + Christmas #3 + Magic #4 = 67 / 225,
+rated 21 + BIRTHDAY / Monday October 26th / Blissful Anguish = 24 / 57, Top 1 15 / 44, demons 8 / 16 = 114 / 342), GLUNGUS
+from its video (PR 797) and probeagree 205 / 708. Refresh those numbers after each ladder run.
