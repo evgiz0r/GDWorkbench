@@ -51,6 +51,9 @@ function stillDisks(level) {
 }
 function writeGdlvl(file, rec, level) {
   strip155(level); detailFix(level); stillDisks(level);
+  // squares wider / taller than 150 units cut into pieces: GD culls by the centre, so a wide strip vanished on screen
+  // (prison v4 in GD, 2026-12-15: "the deco starts cutting behind me"). tools/widesplit.js; GDLM_WIDESPLIT=0 = off
+  if (process.env.GDLM_WIDESPLIT !== "0") require("./widesplit.js").split(level);
   // a name GD's server accepts: letters, digits, spaces (tools/gdname.js; "-GDWB" names failed to upload, 2026-12-01)
   const nm = GD.getField(rec, "k2"); if (nm != null) GD.setField(rec, "k2", "s", require("./gdname.js").clean(nm));
   GD.setField(rec, "k4", "s", pack(GD.serializeLevel(level)));
