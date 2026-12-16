@@ -134,6 +134,10 @@ const ENTRY = RAINBOW, EX = 90, ENT = { end: EX, entry: true };
 // the rainbow (red .. violet), one hue a planet: its steps and spikes in it, the rim and clouds a light tint, the disc a dark shade
 const HUES = [[255, 64, 64], [255, 150, 40], [255, 225, 60], [70, 215, 90], [60, 140, 255], [100, 80, 235], [190, 90, 240]];
 const CHRL = 750, rbw = x => RAINBOW ? CHRL + ((Math.floor(x / 60) % 7) + 7) % 7 : null;   // 12-15 his "all our white lines everywhere to be rainbowish": lit edges in rainbow bands 2 blocks each (CHRL 750-756, the pure hues a touch lit; the planet rims blend in CHF 0-6 so they shine)
+// a cloud ceiling's running surface, one column. 12-15 it was a dark band with a rainbow edge line (his "not clear where the ground
+// is"); 12-16 his "remove those rainbow lines from the clouds ... any lines ... the gameplay is okay now": in --layout (Rainbow Road)
+// the underside is plain cloud body (ch 9), no band, no line. `--cloud-lines` brings the old look back.
+const CLOUD_LINES = a.includes("--cloud-lines") || !LAYOUT_F;
 const CGL = 300, CHBH = 760, CHO2 = 761, HOLE = -1, CHO = 989, TUNC = 940, TUNK = 3, CHL = 991, CHBG = 990, CHC = 992, CHS = 720, CHA = 700, CHG = 710, CHF = 730;   // CHF the finale's ribbons   // CHS sky tint (982 + planet), CHA the aura rings, CHG the planet glows   // + the clouds' highlight, the sky cover, the soft background clouds (992 + planet)   // the tunnels' colour channels: TUNC + 2 (TUNK gap + k) (+1 the back puffs)
 const T_ALL = (XEND + 400 - X0) / V;   // every lock / rotate of the last planet runs past the end (GD fires 3600 ~400 units early)
 
@@ -281,6 +285,7 @@ function build() {
     const lapX = (lap, u) => P.O + lap * LAP + u * B;
     // drawn copies, rolled onto the planet; dg = the lap's bin group
     const dsq = (x, y, w, h, c, z, dg) => { const p = roll(x, y, P); deco.push(K.obj(211, p.px, p.py, { ch: c, z, sx: +(w / 30 * p.k).toFixed(3), sy: +(h / 30).toFixed(3), rot: deg(p.rot), groups: [GM, GR, dg] })); };
+    const cloudBase = (x, cy, dg) => { if (CLOUD_LINES) { dsq(x, cy + 10, 31, 20, ch(10), 2, dg); dsq(x, cy + 1.5, 31, 3, (rbw(x) || ch(2)), 3, dg); } else dsq(x, cy + 10, 31, 20, ch(9), 2, dg); }
     // 12-15 evening his "the spikes to have some kind of strong outlines so we can see them, otherwise they are pretty hidden": each
     // spike over a light copy of itself 1.35x about its middle (a 3-4 unit rim all round); 12-15 round 4 his "I don't want any
     // white spikes. All the spikes in the color of their planets": the rim is the planet's light tint (ch 19), never white
@@ -324,7 +329,7 @@ function build() {
           // 12-15 his "it's not exactly clear where the ground is ... where you can jump": the ceiling's running surface drawn
           // plainly, a solid band in the cloud's dark tone with a lit edge line right where the cube runs (rolled like the steps)
           for (let c = 0; c < w; c++) { const cx = lapX(lap, u + c) + 15, dgc = binOf(L, cx);
-            dsq(cx, cy + 10, 31, 20, ch(10), 2, dgc); dsq(cx, cy + 1.5, 31, 3, (rbw(cx) || ch(2)), 3, dgc); }
+            cloudBase(cx, cy, dgc); }
           const R2 = K.rng(31 * u + lap);
           for (let c = 0; c <= w * 2; c++) { const cx = lapX(lap, u) + c * 15, edge = c === 0 || c === w * 2, dg = binOf(L, cx);   // each puff in its own bin (one bin for the whole ceiling faded it out over the cube)
             const p = roll(cx, cy + 16 + R2() * 8, P), s1 = (edge ? 1.6 : 2.2 + R2() * 1.2) * p.k;
@@ -401,7 +406,7 @@ function build() {
           // (12-15 the ship rode the indigo ceiling 1.3 s past his descent), unless his own path runs along it there
           const hp = LAYOUT.pathAt(c.x);
           if (FLY.has(modeAt(c.x)) && !(hp != null && hp > cs[i].r * B - 50)) { real.push(grp(o(8, c.x, cy - 15, {}, { flipY: true }), G.HID)); dspike(c.x, cy, dgc, -1); }   // and shown: a row of outlined teeth
-          dsq(c.x, cy + 10, 31, 20, ch(10), 2, dgc); dsq(c.x, cy + 1.5, 31, 3, (rbw(c.x) || ch(2)), 3, dgc); }
+          cloudBase(c.x, cy, dgc); }
         const x0 = run[0].x - 15, n = run.length * 2;
         for (let c = 0; c <= n; c++) { const cx = x0 + c * 15, edge = c === 0 || c === n, dgc = dgAt(cx);
           const p = roll(cx, cy + 16 + R2() * 8, P), s1 = (edge ? 1.6 : 2.2 + R2() * 1.2) * p.k;

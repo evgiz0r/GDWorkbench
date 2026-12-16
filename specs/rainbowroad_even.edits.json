@@ -5,6 +5,16 @@
    "k": "spike",
    "x": 2895,
    "why": "2026-12-15 mark at 7 s: remove the first one of the 4"
+  },
+  {
+   "k": "spike",
+   "x": 2475,
+   "why": "2026-12-16 his balance notes: first cube, spike then gap then block: spike and block next to each other (timing too hard)"
+  },
+  {
+   "k": "spike",
+   "x": 2925,
+   "why": "2026-12-16 his balance notes: the orb jump: one spike out of the triple"
   }
  ],
  "add": [
@@ -65,6 +75,12 @@
    "k": "ceil",
    "x": 5685,
    "r": 4
+  },
+  {
+   "k": "spike",
+   "x": 2535,
+   "h": 0,
+   "why": "2026-12-16 his balance notes: the spike moved up against the block (was x 2475)"
   }
  ],
  "set": [
@@ -80,6 +96,12 @@
    "x": 5912,
    "id": 141,
    "s": 1.5
+  },
+  {
+   "k": "orb",
+   "x": 2963,
+   "y": 78,
+   "why": "2026-12-16 his balance notes: the orb a bit lower to the ground (drawn y 108)"
   }
  ]
 }
