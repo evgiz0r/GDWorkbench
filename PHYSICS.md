@@ -1180,10 +1180,10 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   GJBaseGameLayer::teleportPlayer). GLUNGUS's 3022 at x 7365 has 352: GD kept x, the sim had put the player 30 back on the
   target (same probe run). `GDLM_TPIGNORE=0` = off; 351 (save offset) not modelled.
   **A released ship under a ceiling slope that drops faster than it falls** (same run, ticks 6376-6440; it was not a floor
-  slope): GD sets it on the line but keeps its own vy (-2.00 on the first tick, then gravity + force), launches it off the low
-  end by -1.971 (2:1 slope at 3x, the one measured) past the fall cap, and pulls it back toward -6.4 as if held (+0.086 a tick).
+  slope): GD sets it on the line but keeps its own vy (released: -2.00 on the first tick; held: no jump; then gravity +
+  force), SETS vy -7.891 off the low end whatever it was (runs 3 and 4: from -5.64 and -1.44; 2:1 slope at 3x) past the fall cap, and pulls it back toward -6.4 as if held (+0.086 a tick).
   The force block on a ship is 0.469 of the cube's (-0.211 a tick for force 2). The sim had set vy to the line's speed (-17.3).
-  With these the sim matches run 3 tick for tick to its death (6659) and run 1 dies 8 ticks off (6545 vs 6537, a moving saw).
+  With these the sim dies on GD's tick in 3 of the 4 attempts of runs 3-4 (6659, 6675, 6606); run 3's second 8 ticks off (6545 vs 6537).
   `GDLM_CEILFALL=old`, `GDLM_SHIPOVER=old`, `GDLM_FORCESHIP=old` = off. One run: other slopes and speeds UNMEASURED.
 
 ## A dead hold: a press a ball used up is no hold (2026-12-03, measured; the demon ladder)
