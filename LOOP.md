@@ -501,3 +501,40 @@ kA13 0.854 s), ~30 s a build. Pieces:
   clears) where the route goes over the view's ~4.6 blocks. Orbs drawn as GD orbs (id 36 copy, No Touch + glow); the viewer draws jump
   and dash orbs like GD's. Colour: a wave through each planet's insides once a bar, sky drifts to the next planet's hue, finale sky
   through dark rainbow tints. Less round: angular shards at varied radius inside, wavy aura rings, a ring of uneven rock teeth on the rim.
+- **Round 3 (12-15 ~21:20, his viewer marks + notes, wip v5):** his marks on the built level live beside his sketch in
+  `specs/rainbowroad_even.edits.json` (`drop` / `add` items in line x; planetlab applies it, the sketch stays as he drew it):
+  the first spike of the red planet's row of 4 out ("remove the first one the 4"), the blue cloud 3 blocks longer (his "this
+  jump is really hard": the robot's dive into the low gravity portal, now ~200 ms windows). Spikes hanging from clouds are
+  black on a light rim ("yellow spikes on clouds ... just black"). Every planet's pattern runs on to the rim: an outer band of
+  shards in two staggered rows over the dark rock teeth ("big space from the edge"). The final rainbow dash fills the view:
+  17 wavy rainbow bands above and below the ribbons, the halves swaying against each other on every beat, a colour wave
+  through them each half beat, two layers of warp streaks rushing past, the view zooming out to 0.3 and back to 0.45 as it
+  lands (no spins). 0 SKIP, offroute 1 OFF after the last dash (as before), 26.8k objects.
+- **Round 4 (12-15 ~21:45, his notes after playing v5 in GD, wip v6):** "all the spikes in the color of their planets", "end the
+  level a bit earlier", "effects inside the clouds", "the new warping techniques slightly". Root cause of the white spikes: this
+  file put deco on z 2 / 4, which are not GD layers (only -5 -3 -1 1 3 5 7 9 11); GD drew the white rims (z 2) over the planet
+  bodies on B1. Now 2 -> B1 under, 4 -> B1 over (key 25 keeps the order), rims in the planet's light tint (ch 19), the line's
+  hidden spikes black; `tools/zlayer.js` / rules.js "z layer" catch it (14 older lab levels still have z 2). FIN = fin.end - 750
+  (clears at 88.1 s, was 89.5). Cloud banks: glints in two sets lit in turn every half beat (groups 300 + 2 planet + set) and a
+  light swell on the cloud body (ch 9) every bar. Shaders (warp lab's lightest, GD only): setup 2904, a shock-wave ripple at
+  every dash start, bulge 0.25 + chromatic 0.7 through the final dash, off as it lands. Checks: 0 skips, 1 OFF after the last
+  dash, zlayer clean.
+- **Round 5 (12-15 ~21:50, his notes after playing v6 in GD, wip v7):** the dash-start shock wave (strength 2, the warp lab's
+  "lightest") was "way, way, way too strong": now strength 0.4, thickness 2, width 8. He saw no other effect: the warp lab had
+  already found bulge 0.3 at radius 0 "barely shows", so the final dash now uses bulge 0.45 at radius 400 + chromatic 1.3
+  (the lab's playable caps 0.5 / 1.5); cloud glints 1.1-1.8 (were 0.28-0.58, about 2 px at zoom 0.4) and the bar swell to
+  50% toward white. First reverse cube (16.6 s): the cloud one block longer before the jump into the two orbs (edits.json):
+  before, most of that jump's window was after the cloud's end, a press in the air that only GD's upside-down ledge bug
+  allows; now the whole ~100 ms window is on the cloud. 0 SKIP, 1 OFF after the last dash, zlayer clean.
+- **Round 6 (12-15 ~22:15, his notes after playing v7, wip v8):** v7's orb chain at 16.6 s was "impossible" (the fitter had
+  moved his yellow orb a step right). Cause: orbs drawn at ceiling height are only touched by the box corner, and the seal over
+  the gap killed just above them. Fix by design in planetlab: the seal rises 60 over every orb, and an ORB CHAINS pass lays
+  each upside-down orb in a gap without a ceiling where the reference arc (from half a block before the cloud end, or the middle
+  of the time spent in the previous orb's box) comes back to the orb's height, kept only while the follow still clears. Player
+  windows 175 / 75 / 125 ms (v7 25 / 58 / 33). His "infinite dots ... symmetric circles look like texture bugs": the dot rings
+  inside the planets are gone, replaced by a crust (ch 10 slivers to a waving coast) and 7 land masses of overlapping discs at
+  uneven angles, the planet's own colour biggest with a lit coast. "Every white line rainbow": block tops and cloud undersides
+  use CHRL 750-756 (non-blend, rainbow by x), planet rims CHF bands. Slight breathing warp: bulge 0.16/0.05 every 4 bars per
+  planet. Open from his list: textures / patterns on the structures, more shine, small radial snow in the planets, cloud detail.
+- Round 7 (12-15, v9, his "orbs still far apart ... much easier", "rectangular rainbow doesn't fit", "let go after a second", "no end signature"): the two orbs are pink (id 141) at scale 1.5, 89 units apart (yellow's dip reached the planet: ~100 ms windows); clouds 5595-6045 added (edits.json `add`, new `set` op); chain windows 229 / 238 / 254 ms. Final dash: 17-row 211 bands replaced by rainbow cloud banks (1764 discs, lit caps); hold is free 1.0 V after the last planet (FIN.rel), finish 2.0 V after; signature.js overlay (ch 680+, groups 960+) visible bottom right through the end.
+- Round 8 (12-16, after he uploaded v9 as ID 154040748, his balance notes, v10): first cube, the spike before the gap now stands against the block (x 2475 -> 2535): the jump onto the block went from ~100 ms (strict) to ~300 ms. The orb over the red spikes: one block lower (drawn 108 -> 75) and the first spike of the three out (2925); in v9 that orb was out of reach (the route jumped the three spikes plain, 46 ms). Now a plain jump also clears the two spikes, so the orb is optional there (no secret way off his path: offroute as v9). Clouds: no dark band, no rainbow edge line in --layout (his "remove any lines ... the gameplay is okay now"; `--cloud-lines` = the old look). All in specs/rainbowroad_even.edits.json + tools/planetlab.js `cloudBase`.

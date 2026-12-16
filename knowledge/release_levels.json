@@ -1,6 +1,10 @@
 {
   "_about": "The 5 release levels (Evgeni 2026-11-29). Source of the release progress page: node tools/release_data.js --shots, then republish release/page.html (RELEASE.md). Each level's thread updates its own entry when its state moves. stage: plan | building | viewer | gd | checked. A shot is {file, t} (rendered by tools/thumb.js) or {img, crop:[x,y,w,h]} (a picture a level's thread already made, e.g. in /mnt/project-files; skipped where missing).",
-  "gd_list": {"name": "GDWB evgiz0r", "id": 2794901, "note": "Evgeni's in-game GD list of the 5 release levels (2026-12-02); search the ID in GD's Lists"},
+  "gd_list": {
+    "name": "GDWB evgiz0r",
+    "id": 2794901,
+    "note": "Evgeni's in-game GD list of the 5 release levels (2026-12-02); search the ID in GD's Lists"
+  },
   "page": "link:release",
   "phone": "link:phone",
   "project": "link:project",
@@ -348,6 +352,32 @@
       "links": [],
       "upload": "FamilyGuard GDWB",
       "online_id": 153374554
+    },
+    {
+      "id": "rainbow_road",
+      "n": 6,
+      "name": "Rainbow Road",
+      "kind": "planet hop (round play on turning planets)",
+      "goal": "Seven planets red to violet, dashes through clouds blending the colours, a rainbow dash to the end; built from his own drawn layout.",
+      "song": "Wishful (AeronMusic, NG 664389)",
+      "level": "levels/gdlm_rainbow_road.gdlvl",
+      "base": "gdlm_rainbow_road",
+      "version": "v9 (2026-12-15, commit b9d09472): easy pink orb pair, cloud-bank finale, let go 1 s into the last dash, end sign",
+      "stage": "checked",
+      "upload": "RainbowRoad",
+      "online_id": 154040748,
+      "thread": {
+        "title": "Build Rainbow Road from his layout",
+        "id": "cmsg_01UhHXBhA2632pZNgQvi9gon7Q6nngxq75sVWBXJf66hK6"
+      },
+      "done": [
+        "Built from his layout on the sketch board (planetlab --layout), clears in sim with no skips",
+        "Rounds 2-7 of his notes; v9 installed into his RainbowRoad level on the laptop",
+        "Uploaded by Evgeni 2026-12-15: ID 154040748 (\"pretty good\", practice runs done)"
+      ],
+      "open": [
+        "Structure textures / patterns, more shine, small radial snow in planets, cloud detail"
+      ]
     }
   ]
 }
