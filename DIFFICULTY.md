@@ -1533,6 +1533,10 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   route GD confirmed to tick 5380 (`local/demons/glungus8`, 6 min): 14.9% again, now stopping at block 263.6 in the ship
   just after the 3022 teleport, the stretch the video says the sim flies wrong. Next: GD run 3 there (route + the video's
   holds, `local/demons/glungus_video/runs3.events.json`).
+  GD run 3 (2026-12-16 10:00Z): both died ~27.5 s in that ship. Two more sim bugs, fixed: the 3022 there keeps the player's x
+  (352 ignore X), and the force block's direction is its rotation X (131); probeagree +1, 0 lost. Re-solve from the route GD
+  confirmed to tick 6370 (`local/demons/glungus9`): 14.8%, stops at once on a saw past the steep slope the ship slides down
+  at x 7470-7500, the open slope mismatch in PHYSICS.md (GD falls slower there). Next: fix that from run 3's log.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
