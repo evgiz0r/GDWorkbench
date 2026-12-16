@@ -1549,6 +1549,7 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   here is bigger or GD collides with a "real position" off the logged one. The room-mover lab passed a 1707 at 29.2, so the
   radius 12 holds there. Next: a GD run with the probe watching that saw's group, to see where GD has it.
   Run 6 (watching): GD turns the ring about group 83's parent (key 274); fixed, the sim dies on GD's tick 7003.
+  Re-solve from run 5's route to tick 6900 (`glungus13`, 25 min cap): **19.2%**, capped while still searching.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
