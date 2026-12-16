@@ -1543,6 +1543,11 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   GD run 4 (2026-12-16 20:36Z): both died ~27.8 s; the launch off that slope SETS vy (-7.891) whatever it was; with it both
   attempts die on GD's tick in the sim. Re-solve from run 4's route (`glungus11` 25 min capped at block 316, `glungus12`
   4 min): **18.7%** (block 330, spike, search?). Next: GD run 5 on the new route (`runs5.events.json`).
+  GD run 5 (2026-12-16 21:22Z): the sim follows the game tick for tick (no parting after 6376) but GD dies at tick 7003
+  (29.2 s) on a moving saw 1707 (group 89.83, turned by rotate triggers about group 83) that the sim passes at 32.1 from its
+  centre (fix radius on: kills under 15 + 12 = 27). GD's death log puts the saw 33.6 from the player, so either its radius
+  here is bigger or GD collides with a "real position" off the logged one. The room-mover lab passed a 1707 at 29.2, so the
+  radius 12 holds there. Next: a GD run with the probe watching that saw's group, to see where GD has it.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
