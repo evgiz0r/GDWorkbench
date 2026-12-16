@@ -21,6 +21,8 @@ viewer at that level, the level's thread), and a note box for him.
   | FamilyGuard GDWB | 153374554 |
   | BoringAuto GDWB | 153319802 |
 
+  **Rainbow Road** (renewed planet hop, song Wishful): uploaded by Evgeni 2026-12-15 as `RainbowRoad`, online ID **154040748** (v9, commit b9d09472; LOOP.md). Not in the GD list yet.
+
   **The GD list** "GDWB evgiz0r" holds all five: list ID **2794901** (Evgeni made it in GD, 2026-12-02; `gd_list` in the
   json, shown in the release page's header and on the welcome page's "Just go play" band with a copy button).
 

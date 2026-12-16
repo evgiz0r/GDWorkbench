@@ -1,0 +1,85 @@
+{
+ "about": "His viewer marks on GDLM Rainbow Road, applied on top of his drawn layout (line x, after the 266 shift). The sketch itself stays as he drew it.",
+ "drop": [
+  {
+   "k": "spike",
+   "x": 2895,
+   "why": "2026-12-15 mark at 7 s: remove the first one of the 4"
+  }
+ ],
+ "add": [
+  {
+   "k": "ceil",
+   "x": 18225,
+   "r": 4,
+   "why": "2026-12-15 mark at 57.7 s: extend this cloud forward like 3 blocks, this jump is really hard"
+  },
+  {
+   "k": "ceil",
+   "x": 18255,
+   "r": 4
+  },
+  {
+   "k": "ceil",
+   "x": 18285,
+   "r": 4
+  },
+  {
+   "k": "ceil",
+   "x": 5565,
+   "r": 4,
+   "why": "2026-12-15 after playing v6: first reverse cube, one more block before the jump into the two orbs (too hard vs the rest)"
+  },
+  {
+   "k": "ceil",
+   "x": 5595,
+   "r": 4,
+   "why": "2026-12-15 after playing v8: the two yellow orbs still far apart, the gap huge: the clouds on both sides grow toward each other"
+  },
+  {
+   "k": "ceil",
+   "x": 5625,
+   "r": 4
+  },
+  {
+   "k": "ceil",
+   "x": 5985,
+   "r": 4
+  },
+  {
+   "k": "ceil",
+   "x": 6015,
+   "r": 4
+  },
+  {
+   "k": "ceil",
+   "x": 6045,
+   "r": 4
+  },
+  {
+   "k": "ceil",
+   "x": 5655,
+   "r": 4
+  },
+  {
+   "k": "ceil",
+   "x": 5685,
+   "r": 4
+  }
+ ],
+ "set": [
+  {
+   "k": "orb",
+   "x": 5705,
+   "id": 141,
+   "s": 1.5,
+   "why": "2026-12-15 after v8: 'much easier' -- a yellow orb's dip from the clouds leaves ~100 ms in this room; a pink orb's small hop never reaches the planet, so any press while touching it works"
+  },
+  {
+   "k": "orb",
+   "x": 5912,
+   "id": 141,
+   "s": 1.5
+  }
+ ]
+}
