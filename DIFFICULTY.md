@@ -1525,7 +1525,14 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   duration -1: a parallax layer of spikes, group 1058), which the sim did not read. Now modelled (`GDLM_CAMLOCK`,
   PHYSICS.md): the sim dies on GD's tick on the same object. probeagree --all: 201 -> 203 of 708 (the 2 = these runs),
   0 lost. 168 of 788 downloaded levels use a camera-X lock (5081 triggers, 5405 locks with a mod, 2142 locked for good).
-  Next: the re-solve (`local/demons/glungus5`), then the ship stretch against the video again.
+  Re-solve (`local/demons/glungus6`, 1M states, 13 min): **14.9%** (block 264), past the parallax spikes for real (the old
+  17% went through them). GD run 2 (2026-12-16 07:40Z, that route): both attempts died at tick 5564 on the robot stairs
+  (x 6406) where the sim lived -- two force blocks touched at once, neither with a force ID (530), add up in GD (-0.04 a
+  tick), the sim had counted all ID-0 blocks once (PHYSICS.md "Force ID 0 is no ID"); fixed, the sim dies on GD's tick,
+  probeagree +2, 0 lost. Re-solve after it: from the start it ran out of memory at 7.3% (block 128); seeded with the
+  route GD confirmed to tick 5380 (`local/demons/glungus8`, 6 min): 14.9% again, now stopping at block 263.6 in the ship
+  just after the 3022 teleport, the stretch the video says the sim flies wrong. Next: GD run 3 there (route + the video's
+  holds, `local/demons/glungus_video/runs3.events.json`).
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
