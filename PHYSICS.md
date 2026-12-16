@@ -1185,6 +1185,9 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   The force block on a ship is 0.469 of the cube's (-0.211 a tick for force 2). The sim had set vy to the line's speed (-17.3).
   With these the sim dies on GD's tick in 3 of the 4 attempts of runs 3-4 (6659, 6675, 6606); run 3's second 8 ticks off (6545 vs 6537).
   `GDLM_CEILFALL=old`, `GDLM_SHIPOVER=old`, `GDLM_FORCESHIP=old` = off. One run: other slopes and speeds UNMEASURED.
+  **A group's centre is its parent (key 274)**: a rotate / scale / move-to-target aimed at a group uses the object marked as
+  that group's parent, not its first object (GLUNGUS run 6, 2026-12-16, the probe watching the saw ring's groups: the sim's
+  saw was ~5 off GD's and missed it). probeagree --all: +4 (3 GLUNGUS, 1 Rage Quit), 0 lost. `GDLM_GPARENT=old` = off.
 
 ## A dead hold: a press a ball used up is no hold (2026-12-03, measured; the demon ladder)
 
