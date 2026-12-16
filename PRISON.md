@@ -6,6 +6,19 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-15 night: round 9 (thread "Make prison escape work in GD")
+What his first GD play (laptop, 20:11 UTC) was: the RANDOM copy from 4aeb8d54 (before round 8), byte-identical to the
+installed one; it died at code gate 2 (so the code gates block in GD). Found and fixed, each as a general rule:
+- "deco cuts behind me": 2700 plain squares (211) wider than 150 units; GD culls by the centre. tools/widesplit.js, run by
+  io.js writeGdlvl on every write; rules.js "wide pieces". Caught before only for the bgart kit.
+- "no numbers on the gates" / "text invisible": the 914 digits sat on their plate's layer (GD sorts z only inside a sheet) and
+  the old copy's words were GD's small font (round 8 replaced them with glyphs). Digits now a layer over plate, bubble and orbs;
+  textcover.js COVERED is the check.
+- "I can fly anywhere": tools/escape.js found 18 escapes, all in the ship cave (open air off his ways); the door checks only fly
+  the OTHER doors. Now a live-wire TUBE per lane along the lane's flights (+-78), group tube 4100+lane, on by each room
+  flying that lane; drawn only in the cave's air. First build: 18 -> 1 (a gap over a gate, closed). Build --fixed 0: 39 min.
+Next: rebuild f0, f1, random; escape.js 0; viewer shots; ask him before installing the random copy on the laptop.
+
 ## NEXT: round 9 = his FIRST GD play of round 8 (12-15 ~20:13 UTC, laptop, the copy the RGB thread's laptop session installed)
 
 His words: "the text is invisble, the deco starts cutting behind me. the structures lose their deco and so on. and i dont see
