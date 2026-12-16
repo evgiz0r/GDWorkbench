@@ -1173,6 +1173,15 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   **Force ID 0 is no ID** (GLUNGUS probe 2026-12-16, robot hover at x 6345: two touched 0.1 force blocks with no key 530 gave
   -0.04 a tick, one -0.02): every block without an ID adds its own force; only blocks sharing a set ID count once a tick.
   `GDLM_FORCEID0=old` = the old rule (all ID-0 blocks once a tick).
+  **The force's angle is the rotation X (key 131)** when the object has one, not key 6 (ForceBlockGameObject::
+  calculateForceToTarget reads getRotationX; GLUNGUS's force block at x 7491 has 131 = 180, no 6: GD pushed the ship down,
+  the sim up, GD probe 2026-12-16). `GDLM_FORCEROTX=old` = key 6. Key 6 sets both 131 and 132 in GD, so a plain rotation is unchanged.
+  **Teleport ignore X / Y (352 / 353)**: the player keeps that coordinate (TeleportPortalObject's save string,
+  GJBaseGameLayer::teleportPlayer). GLUNGUS's 3022 at x 7365 has 352: GD kept x, the sim had put the player 30 back on the
+  target (same probe run). `GDLM_TPIGNORE=0` = off; 351 (save offset) not modelled.
+  OPEN, same run: the released ship slid down a steep slope from x 7470 to 7500 (y -3.9 a tick): GD's vy is -2 on the first
+  tick on it and then -0.28 a tick (gravity alone, y following the slope), -7.89 off its low end; the sim sets vy to the
+  slope's own speed (-17.33) and leaves it at -6.4. Both runs part there (30-98 units by 27.5 s).
 
 ## A dead hold: a press a ball used up is no hold (2026-12-03, measured; the demon ladder)
 
