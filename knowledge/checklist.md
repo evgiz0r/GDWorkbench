@@ -317,6 +317,8 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 
 ## Not bland (rated Easy/Normal 2.0-2.1 medians)
 
+- [ ] **At most ~3 of one concept in a row in a section** (Evgeni 2026-12-17, prison escape's 9 gates in a row: "max three of the same concept"; soft): after ~3 the section changes idea or splits. Not caught by a tool yet: repeated concept runs.
+
 - [ ] **A single hazard can carry a design** (Evgeni 2026-11-26: "a spike inside a smaller spike ... glow, layers"): 81-87% of
   2.0-2.2 rated hazards carry deco, 59-70% two or more parts; dress them with tools/spikedesign.js (inside parts in front,
   at most 0.8x, on their own channel; glows behind at most 1.4x: `node tools/spikedesign.js check <level>`).

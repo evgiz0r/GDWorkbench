@@ -6,6 +6,24 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-17: round 11 -- his notes after playing round 10 on the laptop (21:22-21:25 UTC, voice), NOT BUILT YET
+Done in this round so far: the gang (guards + roommate) rode our route 0.03-0.1 s apart and piled into one tilted blob (seen in
+the viewer frames): each chaser now has its own slot 0.16 s apart (prisonv4 `guard(...)`, control-room `De`); no props / words in
+the maze's door columns (a word sat half behind a door rail). f0 rebuilt with them (PV4_ONLY=none: no checks, deco only).
+His notes, to build next (a fresh thread):
+1. The opening floor must not be red: red = hazard later, and we stand on it at the start. Use a plain floor there.
+2. Opening scene: show the whole corridor and other cells with prisoners below us at the start, not just our own cell.
+3. UFO maze: dropping a level down kills too often (fall into the next corridor's floor, no save even with a jump a bit early).
+   More clearance under each drop, a tap before landing must save it; or pack the columns so the falls are shorter.
+4. Ship part: corridors a bit too tight (harder than the rest of the level), and 9 gates of one concept in a row is far too
+   repetitive. His rule (DESIGN_RULES section 5): at most ~3 of one concept in a section. Make it TWO sections that do
+   different things: one this ship gate tunnel, a bit wider, ~3 gates; the other something else that is also random per
+   attempt (not gates).
+5. The chasing pack: spread out behind us like a pack (not one dot), growing as we go. The slot fix above is a start; spread wider
+   (vertically too) and add members part by part.
+6. Code gates at the end: pack them closer, too much nothing between them.
+7. Song: not Stereo Madness. Offer him a few Creative Commons Newgrounds songs (knowledge/free_songs.md, not used by another level).
+
 ## STATE 2026-12-16: round 10 (thread "Fix prison escape flying and hazards", his notes after playing round 9 on the laptop)
 
 His words: "I don't like the flying section. We need to fly way too much up, and I can't see anything. ... go back to some other
