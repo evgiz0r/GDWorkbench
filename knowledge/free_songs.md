@@ -24,7 +24,7 @@ this page is the readable copy. Checked 2026-11-25, song by song, from each page
 | [110798](https://www.newgrounds.com/audio/listen/110798) | Race around the world | Waterflame | BY-NC-SA |  |  |
 | [1175526](https://www.newgrounds.com/audio/listen/1175526) | Two Moons ft. Geyser | jamatar | BY-NC-ND | GDLM 71 two moons | in git. |
 | [1214150](https://www.newgrounds.com/audio/listen/1214150) | unstable | mididucc | BY-NC-SA |  |  |
-| [152047](https://www.newgrounds.com/audio/listen/152047) | Chaoz Impact | ParagonX9 | BY-SA |  |  |
+| [152047](https://www.newgrounds.com/audio/listen/152047) | Chaoz Impact | ParagonX9 | BY-SA | GDLM 119 prison escape (his pick 2026-12-17) |  |
 | [233860](https://www.newgrounds.com/audio/listen/233860) | Ricochet Love | Waterflame | BY-NC-SA |  |  |
 | [447046](https://www.newgrounds.com/audio/listen/447046) | The Shredder | Waterflame | BY-NC-SA |  |  |
 | [467339](https://www.newgrounds.com/audio/listen/467339) | At the Speed of Light | Dimrain47 | BY-NC |  | the page adds: no use without asking UNLESS the work is a web-based game (our viewer is one) |
