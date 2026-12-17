@@ -144,6 +144,9 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
     sketch), `trimGates(gates, blockers, need)` (pull each drawn gate's ends back until each end has `need` units of room to the
     nearest wall / saw / guard / other gate: his gaps become flyable ways, never sealed), `ways(reg, from, to, {cuts, k, apart,
     block})` (up to k air routes, each one forced into another gap at every cut: the drawn gaps as the random roll's ways).
+  - round 11 (prison v4): `shutter(x, y0, y1, g, cg)` (a live roller shutter, every piece unrotated so a scale trigger about its
+    top rolls it up / down), `follow(..., {dy})` (a chaser's height offset while it flies: a spread pack, not one dot),
+    lib/sketchink.js `gateTunnel({at: [cols]})` (gate columns placed by hand, for a few gates and a section change).
   - `tools/prisonkit.js` `liveGate(pts)` (his red gate stroke as a thick barred live gate: plate, rails, crossbars, live core,
     hidden small saws along it), `sleeper(x, y, g, {nx, ny})` (a guard asleep on any surface, "z Z" over him, a hidden hitbox:
     kills), `wake(x, g)` (at player x: the z's go, a "!" pops, he is swapped on the spot for (round 6, was: fades) a `follow` chaser that
