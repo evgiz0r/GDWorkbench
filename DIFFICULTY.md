@@ -1589,6 +1589,14 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   **25.9%** again (block 458.1, tick 9611, the area-moved spike of the morning), past the 1705 at 62.67 (GD kills under
   ~62.3). Next: GD run 9 on that route, watching groups 105 (the saw) and 412 / 413 (the wall):
   `node tools/probe.js play file:local/community/138615726.gdlvl --events local/demons/glungus_video/runs9.events.json --launch`.
+  GD run 9 (his go, 21:15Z): **past the 1705 in GD** (the 32.7 radius holds), then died at tick 9074 (37.8 s, UFO) on a
+  3610 damage square, before the sim's wall. The sim parts from GD at tick 8664: both land at feet y 4402.7, then GD
+  stays grounded and sinks ~0.2 a tick (riding a block down) while the sim's UFO lifts off and falls. The block that sinks
+  at that rate is a 467 of group 382 (four plain 901 moves, the last -150 over 1.5 s, ease 2; no rotate, so not the
+  move-lag rule), but in the sim its top is ~6 above the player's feet: GD has it elsewhere, or carries the player down
+  with it. probeagree marks the run as a mismatch (sim dies 9172). Next: GD run 10 watching groups 382 / 84 to tick 9100
+  (`runs10.events.json`): `node tools/probe.js play file:local/community/138615726.gdlvl --events
+  local/demons/glungus_video/runs10.events.json --launch`.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
