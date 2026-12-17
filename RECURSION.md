@@ -833,5 +833,7 @@ His 12-17 ask: iterate without him, judge many frames first, local clean fixes a
 - Checks: avatarsync and startcheck pass, the route clears (77 presses, 74.3 s, dives land 24.83 / 49.49 on the hits).
 - Seen and left: the viewer's route trail does not sit on the drawn worlds (they ride the camera's y, the trail is the real
   run's): a viewer matter. tests/sketchlevel.js fails on main too ("spawn group in the header"), not from this change.
-- Open for round 2: the blue dream is dark and sparse (small spider, few lights), the red return (60-72 s) has his orb rows
+- v41b: the blue dream's city rows a step out of the sky (backdrop factor 0.62, was 0.4) and its windows lit near white;
+  the city now reads. Still flat: the band under the city's base in the blue window.
+- Open for round 2: the blue dream is still sparse (small spider, few lights), the red return (60-72 s) has his orb rows
   in open air with no scenery near the play.

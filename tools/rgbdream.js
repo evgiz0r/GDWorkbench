@@ -489,7 +489,7 @@ function build() {
     const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
     for (let k = 0; k <= D; k++) {
       const w = WORLD[k], s = Math.pow(S, k), gnd = GY - CAMB, [rx0, ry0, rx1, ry1] = k ? (() => { const [a0, b0] = mapK(k, 0, 0), [a1, b1] = mapK(k, W, H); return [wx(a0), wy(b0), wx(a1), wy(b1)]; })() : [wx(-60), SKETCHED ? wy(0) : GY, wx(W + 60), wy(H)];
-      const lit = CH.bd(k, 14), glow = CH.bd(k, 15); BD[lit] = mix(w.sky, w.hi, 0.45); BD[glow] = mix(w.sky, w.ch, 0.5);
+      const lit = CH.bd(k, 14), glow = CH.bd(k, 15); BD[lit] = k === 2 ? mix(w.sky, w.ch, 0.72) : mix(w.sky, w.hi, 0.45); BD[glow] = mix(w.sky, w.ch, 0.5);   // v41b: the blue city's windows lit (the blue dream read dark and empty)
       // v23 (his: "the point of the deco is that its moving in the dreams well, its just static now"): each row of a world's
       // scenery drifts gently to and fro, the near rows more than the far ones (parallax), the clouds most; it stops while
       // its world is frozen. A row is clipped AMP inside its window, so its drift never crosses the window's edge.
@@ -530,7 +530,7 @@ function build() {
             objs.push({ id: q.id, x: X, y: Y, rot: 0, flipX: false, flipY: false, props: p }); }
           MOTES.push({ k, g, dx, dy, per: 3.5 + 2 * RM(), at: RM() }); } }
       PLANS[k].forEach(([row, f, opt, lift], i) => {
-        const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, f * (1 - 0.3 * k));   // v21: quieter backdrop deeper in, so the play reads
+        const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, f * [1, 0.7, 0.62][k]);   // v41b: the blue rows a step out of the sky (was 0.4: a murky blue)   // v21: quieter backdrop deeper in, so the play reads
         // v24 (his: "the deco is still weak compared to the moving background in the real one"): the nearest row is not a
         // still picture any more: it is laid along the world's own play and scrolls with it (emitted with the play below)
         if (i === PLANS[k].length - 1) { NEAR[k] = { row, opt, lift, ch, gnd, lit, glow }; return; }
