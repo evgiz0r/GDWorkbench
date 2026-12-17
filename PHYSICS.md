@@ -1977,6 +1977,14 @@ by a saw is ~4-6 units more forgiving in our levels than the rect test said; the
 block 75, before any saw that differs) are unchanged. Open: gdsolver adds a per-mode margin and a measured player half for
 some modes (`sawRectHalfB`); we use the player's own half and no margin.
 
+**Open (GLUNGUS run 7, 2026-12-17): GD's moving 1705 reaches ~0.5-1 unit further than the sim.** The same presses, the
+player within 0.015 of GD to the end, but GD kills a ship at tick 7728 with a 1705 (scale 1.447, r 46.74, group 105, turned
+about itself by 1346 triggers) whose centre is 62.3-62.8 away; the sim's 15 + 46.74 = 61.74 kills at 7730 (probeagree calls
+that agreement: within 2 ticks). GD's logged saw position is the sim's of ~2 ticks earlier. A flat pad (`GDLM_SAWPAD`, even
+0.3) or a radius factor (`GDLM_SAWRK` 1.0217) kills an unscaled 918 at tick 4485 that GD passed, so it is not the radius
+alone: likely the turned group's timing / path (or the scale). Next: probe run with `watch` on group 105
+(`local/demons/glungus_video/runs8.events.json`). Both knobs default off.
+
 ## Items: pickup and instant count (2026-11-29, LIVES.md; UNCHECKED in GD)
 
 `lib/physics.js` keeps item values in `s.it` (item id -> value). Pickup 1817 (x / touch / spawn fired like any trigger):

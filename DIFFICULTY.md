@@ -1568,6 +1568,13 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   route, watching groups 412 / 413 / 341 (`local/demons/glungus_video/runs7.events.json`, 2 attempts, 194 events to
   tick 9424): `node tools/probe.js play file:local/community/138615726.gdlvl --events local/demons/glungus_video/runs7.events.json`
   (his go first), then diff the probe log against the sim at the area move.
+  GD run 7 (his go, 2026-12-17 15:50Z, 2 attempts): both died at tick 7728 (32.2 s, ship) on a turning 1705 (group 105),
+  long before the wall. The presses GD played are the route's exactly, and the player matches the sim to 0.015 units, but
+  GD's saw reaches ~0.5-1 unit further: the sim kills 2 ticks later (7730), so probeagree counts it as agreement, and the
+  route's release at 7728 lets the sim's ship through. Not the radius alone (PHYSICS.md "Fix Radius Collision", open item).
+  Run 7's logs were 928 MB an attempt (the watch block); probe.js now reads logs in chunks. Next: GD run 8 watching group
+  105 (`runs8.events.json`, 1 attempt to tick 7800): `node tools/probe.js play file:local/community/138615726.gdlvl
+  --events local/demons/glungus_video/runs8.events.json --launch`.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 

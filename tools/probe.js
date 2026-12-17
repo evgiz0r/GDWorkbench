@@ -39,10 +39,26 @@ function defaultDir() {
   return path.join(base, "GeometryDash", "geode", "mods", "gdlm.probe", "attempts");
 }
 
+// the lines of a log, read in 64 MB chunks: a log with a watch block grows past node's 512 MB string limit (GLUNGUS run 7,
+// 2026-12-17: 928 MB an attempt, "Cannot create a string longer than 0x1fffffe8 characters")
+function* lines(file) {
+  const fd = fs.openSync(file, "r"), buf = Buffer.alloc(64 << 20), dec = new (require("string_decoder").StringDecoder)("utf8");
+  let rest = "", n;
+  try {
+    while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) {
+      const parts = (rest + dec.write(buf.subarray(0, n))).split("\n");
+      rest = parts.pop();
+      yield* parts;
+    }
+    if (rest) yield rest;
+  } finally { fs.closeSync(fd); }
+}
+
 function read(file) {
   const out = { file, start: null, ticks: [], btn: [], death: null, end: null, cps: [], cpdel: [] };
-  for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+  for (const line of lines(file)) {
     if (!line.trim()) continue;
+    if (line.startsWith('{"t":"objs"')) continue;                 // watch blocks (v0.8.0+): read by fxvs.js, not here
     let o;
     try { o = JSON.parse(line); } catch { continue; } // a file cut short by a crash keeps its good lines
     if (o.t === "start") out.start = o;
