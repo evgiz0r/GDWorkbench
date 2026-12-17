@@ -1014,7 +1014,7 @@ function worldFor(M, v, combo = CODE.HIS) { const objs = M.ALL.filter(q => q.id 
 
 // ---- checks
 const M = make(FIXED);
-const ONLY = process.env.PV4_ONLY || "";   // debug: PV4_ONLY=code runs only the code room's checks
+const ONLY = process.env.PV4_ONLY || "";   // debug: PV4_ONLY=code / ship runs only the code room's / the ship gates' checks
 let ok = true; const say = (good, line) => { console.log((good ? "  ok  " : "  !!  ") + line); if (!good) ok = false; };
 console.log(`his maze: ${MZ.cols.map(c => c.doors.length).join("/")} doors, ${M.P.V.all} door paths a UFO can fly, ${M.vs.length} planned (his own first: ${M.vs[0].seq.join("-")})`);
 console.log(`sleeping guards: ship ${SH.guards.length} (${SH.guards.filter(g => g.ledge).length} on a ledge), maze ${MSLEEP.length}, cube parts ${CSLEEP.length}${CSLEEP.length ? " at x " + CSLEEP.map(c => c.x).join(", ") : ""}`);
@@ -1035,7 +1035,8 @@ if (!ONLY) M.vs.forEach((v, j) => {
 });
 // round 6 (Evgeni 2026-12-15: "there are gates in the flying? ... we should die if we fly anything other path than his"): in each
 // planned variant's built world, a ship flown along every OTHER way (planned where that way is open) dies at a closed gate door
-M.vs.slice(0, ONLY ? 0 : FIXED == null ? 3 : 1).forEach((v, j) => {
+// (a fixed copy: its own variant only; its room is always on there, so another variant's world would open two ways' doors)
+(ONLY && ONLY !== "ship" ? [] : FIXED == null ? M.vs.slice(0, 3).map((v, j) => [v, j]) : [[M.vs[FIXED], FIXED]]).forEach(([v, j]) => {
   const W = worldFor(M, j), pS = GD.run(W, v.ev).path, sS = pS[tickOfX(pS, EXIT.ship + 20)], pre = v.ev.filter(q => q.tick < sS.tick);
   if (pre.length && pre[pre.length - 1].type === "press") pre.push({ tick: sS.tick, type: "release" });
   const own = SH.laneDoors[v.lane], keep = SH.laneDoors; SH.laneDoors = {};      // plan the other ways with every door open
@@ -1063,7 +1064,7 @@ if (!ONLY) { const v = M.vs[0], W = worldFor(M, 0), p0 = GD.run(W, v.ev).path, s
   say(!skip.length, `UFO -> ship: none of ${tries.length} ways into the exit corridor gets past the portals as a UFO` + (skip.length ? ` (${skip.join(", ")})` : ""));
 }
 // the code: every code clears with its presses (his maze path); at each gate the other door's presses die there
-{ const C = CODE, ms = t => Math.round(t / TPS * 1000), cw = M.P.CODEP;
+if (!ONLY || ONLY === "code") { const C = CODE, ms = t => Math.round(t / TPS * 1000), cw = M.P.CODEP;
   console.log(`code presses: roof gap ${cw.gapWin.map(w => ms(w[1] - w[0]) + " ms").join()}; gates ` + cw.wins.map((w, g) => `${g + 1}: ` + w.map((x, k) => (k ? "up " : "low ") + (x.length ? x.map(y => ms(y[1] - y[0]) + "ms").join("+") : "no press")).join(" / ")).join(", "));
   let bad = [], wrong = [];
   for (let n = 0; n < 16; n++) {
