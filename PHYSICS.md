@@ -1997,6 +1997,12 @@ rotate's 2-tick lag: matches the 918 exactly, breaks run 6's group 83 at tick 70
 the frame-held place: alone it kills at 4485). Open: the rule that tells group 35 from group 83, and the 918's radius
 (GD passed 38.35 from it: under 23.35 with a 15 half-size, the table has 24).
 
+**Carried down by a moving block (GLUNGUS run 10, 2026-12-18, measured).** A UFO grounded on a 467 of a group that four
+901 moves sink (the last -150 over 1.5 s) stays grounded and sinks with it in GD (vy 0, -0.2 a tick); the sim let it
+fall off. Now on (`GDLM_CARRY`, `s.gI` / `s.gMy`: the moving solid the player last landed on, from the cube and the
+flying-mode landings; each tick it moves down -- up with gravity flipped -- the player moves with it): run 9 / 10 match GD
+to 0.001 through it, probeagree --all 721 attempts, 0 lost, +2. A block moving sideways still does not carry (open).
+
 ## Items: pickup and instant count (2026-11-29, LIVES.md; UNCHECKED in GD)
 
 `lib/physics.js` keeps item values in `s.it` (item id -> value). Pickup 1817 (x / touch / spawn fired like any trigger):

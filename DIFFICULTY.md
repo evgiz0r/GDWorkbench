@@ -1597,6 +1597,14 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   with it. probeagree marks the run as a mismatch (sim dies 9172). Next: GD run 10 watching groups 382 / 84 to tick 9100
   (`runs10.events.json`): `node tools/probe.js play file:local/community/138615726.gdlvl --events
   local/demons/glungus_video/runs10.events.json --launch`.
+  GD run 10 (his go, 22:16Z, watching 382 / 84): the same death; the 467 is where the sim has it (within ~0.2), and GD
+  **carries the grounded UFO down with the sinking block** (vy 0, the block's 0.2 a tick) where the sim let it fall. Now
+  modelled (`GDLM_CARRY`, on: a player grounded on a moving solid that moves away below it moves with it; the sim then
+  matches GD to 0.001 there and runs 9 / 10 die 1 tick from GD; probeagree --all 721 attempts, 0 lost, +2). Re-solve
+  (`--resume --from 11600`, out of memory after 9 min with a checkpoint at 25.4%; `--resume --max-states 500000`, 38 s):
+  **25.9%** (block 458.1, tick 9611), the area-moved spike in mini UFO again, now on GD-checked physics up to there.
+  Next: GD run 11 on that route watching groups 412 / 413 (`runs11.events.json`): `node tools/probe.js play
+  file:local/community/138615726.gdlvl --events local/demons/glungus_video/runs11.events.json --launch`.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
