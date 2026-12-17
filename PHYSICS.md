@@ -1991,6 +1991,11 @@ frame's first tick) and is held for the other 3 -- the one GD's death log report
 n-2), while the 1705's turn matches tick for tick. (3) **Radii**: with the held positions GD kills the ship 62.26 from the
 1.447 x 1705 (sim 15 + 46.74 = 61.74: base radius ~32.7, not 32.3) and passes 38.6 from the 918 (sim 15 + 24 = 39: its 24
 too big). Watch data: `local/tmp/glungus7/w8.json` (1705 per tick, 918 at 4470-4492); scripts beside it.
+Fitted the same day: **1705 r = 32.7** is now the default (`SAW_R` in lib/physics.js; GDLM_SAWR=off = OpenGD's 32.3;
+probeagree --all 0 lost of 719). Left as switches, off: `GDLM_MOVEROTLAG=1` (a move on a group a rotate turns gets the
+rotate's 2-tick lag: matches the 918 exactly, breaks run 6's group 83 at tick 7003) and `GDLM_DYNFRAME=1` (collide at
+the frame-held place: alone it kills at 4485). Open: the rule that tells group 35 from group 83, and the 918's radius
+(GD passed 38.35 from it: under 23.35 with a 15 half-size, the table has 24).
 
 ## Items: pickup and instant count (2026-11-29, LIVES.md; UNCHECKED in GD)
 

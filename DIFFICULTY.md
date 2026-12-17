@@ -1579,6 +1579,16 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   the frame's first tick, the 918 mover runs 2 ticks late in the sim, and the 1705 / 918 radii look off by ~0.4-0.5
   (PHYSICS.md "Fix Radius Collision", run 8). Not in the sim yet: each piece alone breaks another attempt; the three
   together need a broader probeagree pass before the re-solve.
+  Fitted (2026-12-17): the 918's lag is a move on a group a rotate also turns starting with the rotate's 2-tick lag (an exact
+  match on the 918), but the same rule breaks run 6's group 83, so it stays a switch (`GDLM_MOVEROTLAG`, off); the
+  frame-held collision place (`GDLM_DYNFRAME`) alone breaks tick 4485, off. **1705's radius is 32.7** (on by default;
+  probeagree --all: 719 attempts, 0 lost, 1 more exact), and probeagree now flags a death 2 steps off as "near"
+  (`--strict` counts it out). Re-solve: the ladder's resume got stuck behind the saw at its 300 / 900 / 2700 backs and fell
+  back to a solve from scratch (out of memory at 6.8%, writing a bad checkpoint: both moved to
+  `local/difficulty/aside_20261217/`); `difficulty_solve.js c138615726 --resume --from 9800` (16 min) got past it:
+  **25.9%** again (block 458.1, tick 9611, the area-moved spike of the morning), past the 1705 at 62.67 (GD kills under
+  ~62.3). Next: GD run 9 on that route, watching groups 105 (the saw) and 412 / 413 (the wall):
+  `node tools/probe.js play file:local/community/138615726.gdlvl --events local/demons/glungus_video/runs9.events.json --launch`.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
