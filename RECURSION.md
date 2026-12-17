@@ -799,3 +799,18 @@ State at hand-off: v38 on branch claude/project-thread-ovj4tr (PR 678 open, merg
   bulge 0.5 + chromatic 1.5, a soft shock wave (strength 2) on each landing, faded back to none on the way home (2.5 s).
   `--warp 0` = off. Only GD draws shaders: judge it in the game.
 - Planned route clears (73.8 s, 79 presses); no press dies at 3.8 s on the first spikes; startcheck / avatarsync ok.
+
+## v40 (2026-12-15): the cube spins only when you jump; the warp a whisper
+
+His laptop run of v39: "still the bugged version where it spins on the start" and "the wrapiing is way too strong".
+- The real cause was not the spawn group (v39 fixed that one too). Every spin of the drawn cube was a rotate (1346) fired by
+  x where the ROUTE leaves the ground. With no click the real player stays on the floor, but the avatar still spun at the
+  first planned jump (x 353, 0.1 s after the locks). Now a jump's spin is fired by the jump: a hidden 15 x 30 collision
+  block (1816, ids 1001+) sits up in the arc, out of reach of a player on the ground, and spawns that spin (groups 4000+,
+  once an attempt). A fall (no press) keeps its x spin. 53 jump spins are gated this way. The builder also checks that
+  no block lies where the route was in the 1 s before its jump: a held re-jump starts where the last jump lands, and a
+  wide block there spun the cube twice at once (avatarsync caught it: 35 deg off on the ground at 2.5 s).
+- Checks: with no press the cube stays flat until it dies on the first spikes (3.83 s); the route clears (73.8 s);
+  startcheck and avatarsync pass. NOT CAUGHT BY A TOOL YET: a check that plays the level with no presses and random taps
+  and wants the avatar flat whenever the player is on the ground (avatarsync only plays the route).
+- Warp about a quarter of v39: bulge 0.08 / 0.12 (r 350), chroma 0.3 / 0.45, shock wave 0.3.

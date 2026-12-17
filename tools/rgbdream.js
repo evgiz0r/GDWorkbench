@@ -876,12 +876,31 @@ function build() {
     // GD's cube turns at one speed in the air (a flat jump, 0.425 s at 1x, is half a turn: ~424 deg/s), whether it jumped or
     // fell, the other way upside down, and lands flat on the nearest quarter turn (Evgeni 2026-12-14: "the cube ... looks a
     // bit off in the feel and movement from the real cube": it used to turn 180 over any air, and not at all on a fall)
+    const PRESS = ev.filter(e => e.type === "press").map(e => e.tick), SPIN_UP = 40;
+    // the button is down at tick t (a hold carried through a landing jumps again: that jump is the button's too)
+    const EVS = ev.filter(e => e.type === "press" || e.type === "release").sort((p, q) => p.tick - q.tick);
+    const DOWN = t => { let d = false; for (const e of EVS) { if (e.tick > t) break; d = e.type === "press"; } return d; }; let nSpin = 0;
     const CUBE_DPS = 180 / 0.425, leapAt = t => LP.some(L => t >= L.tp - 2 && t <= L.tl + 2);
     for (let t = 1; t < pth.length; t++) { const p = pth[t];
       if (p.grounded || !pth[t - 1].grounded || p.mode !== "cube" || p.x < X_LOCK || leapAt(t)) continue;
       let tl = t; while (pth[tl] && !pth[tl].grounded && pth[tl].mode === "cube") tl++;
       const air = (tl - t) / TPS, turn = Math.round(CUBE_DPS * air / 90) * 90; if (!turn || leapAt(tl)) { t = tl; continue; }
-      trig.push(o(1346, pth[Math.max(0, t - ROT_LAG)].x, Y(), { 51: String(G.avm(live(t), 0)), 71: String(G.avc(live(t))), 68: String((p.grav < 0 ? -1 : 1) * turn), 10: r2(air), 30: "0" }));
+      const spin = { 51: String(G.avm(live(t), 0)), 71: String(G.avc(live(t))), 68: String((p.grav < 0 ? -1 : 1) * turn), 10: r2(air), 30: "0" };
+      // v40 (his 12-15 laptop run of v39: "still spins on the start" with no click): a spin fired by x turned the avatar where
+      // the ROUTE jumps, pressed or not. A jump's spin is now fired by the jump itself: a hidden collision block (1816) up in
+      // the jump's arc, out of reach of a player who stays on the ground, spawns the spin when the player passes through it
+      // (once an attempt). A fall (no press) keeps its x spin: a fall happens wherever the route walks off
+      const pressed = DOWN(t - 1) || PRESS.some(q => q >= t - 4 && q <= t), sg_ = p.grav < 0 ? -1 : 1, yg = pth[t - 1].y;
+      // the block (15 x 30) sits up in the arc, and never where the route is before this jump (a held re-jump starts right
+      // where the last jump comes down: a wide block there spun the cube twice at once)
+      const hit = (q, bx, by) => Math.abs(pth[q].x - bx) < 7.5 + 15 && Math.abs(pth[q].y - by) < 15 + 15;
+      let ta = t; while (ta < tl && sg_ * (pth[ta].y - yg) < SPIN_UP) ta++;
+      while (ta < tl - 6) { const bx = pth[ta].x, by = pth[ta].y + sg_ * 15; let clash = false; for (let q = Math.max(0, t - 240); q < t; q++) if (hit(q, bx, by)) { clash = true; break; } if (!clash) break; ta += 2; }
+      if (pressed && ta < tl - 6) { const id = 1001 + nSpin, gq = 4000 + nSpin++; if (gq > 4999) throw new Error("too many jump spins for groups 4000-4999");
+        objs.push(o(1816, pth[ta].x, pth[ta].y + sg_ * 15, { 128: "0.5", 129: "1", 80: String(id), 57: String(G.real) }));
+        trig.push(o(1815, X0, 2440 + 30 * (nSpin % 40), { 138: "1", 95: String(id), 51: String(gq), 56: "1" }));
+        trig.push(o(1346, X0 + 60, 2440 + 30 * (nSpin % 40), Object.assign(spin, { 10: r2(Math.max(0.05, (tl - ta - ROT_LAG) / TPS)), 62: "1", 57: String(gq) })));
+      } else trig.push(o(1346, pth[Math.max(0, t - ROT_LAG)].x, Y(), spin));
       t = tl; }
   }
   // EFFECTS, only in the world you are in (a frozen world keeps its last light): the light runs over the structures band by
@@ -901,7 +920,9 @@ function build() {
   // GD-checked gentle ones (knowledge/shaders.md): a small bulge + a chromatic fringe that grow one step per dream deeper,
   // a soft shock wave on each landing, all faded back to nothing on the way home. --warp 0 = off. Only GD draws them.
   if (arg("warp", "1") !== "0") {
-    const ST = [{ b: 0, r: 0, c: 0 }, { b: 0.3, r: 400, c: 1 }, { b: 0.5, r: 400, c: 1.5 }], WAVE = { speed: 1, thick: 5, str: 2, width: 20, fout: 1 };
+    // v40 (his v39 run: "the wrapiing is way too strong"): a whisper, about a quarter of v39 (bulge 0.3 / 0.5, chroma 1 / 1.5,
+    // shock wave 2); Rainbow Road's round 5 found the same: str 2 is too strong in a real level, 0.4 was still felt
+    const ST = [{ b: 0, r: 0, c: 0 }, { b: 0.08, r: 350, c: 0.3 }, { b: 0.12, r: 350, c: 0.45 }], WAVE = { speed: 1, thick: 3, str: 0.3, width: 15, fout: 1 };
     const sh = (id, x, p) => trig.push(o(id, x, Y(), Object.assign({ 36: "1", 30: "0" }, p)));
     const set = (x, d, secs) => { const s = ST[Math.min(d, ST.length - 1)];
       sh(2916, x, { 10: r2(secs), 176: r2(s.b), 180: r2(s.r), 138: "1", 188: "1" });
