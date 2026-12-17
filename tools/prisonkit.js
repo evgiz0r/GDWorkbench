@@ -791,6 +791,9 @@ function sleeper(x, y, g, o2 = {}) {
   const P = (dx, dy) => [x + dx * Math.cos(a) + dy * Math.sin(a), y - dx * Math.sin(a) + dy * Math.cos(a)];
   const out = [], put = (id, dx, dy, p, r, grp) => { const [px, py] = P(dx, dy); out.push(inG(o(id, px, py, Object.assign({ 24: L }, p), { rot: rot + (r || 0) }), grp || g)); };
   put(1705, 0, -4, { 21: CH.hid, 25: 0, 32: 0.56 });
+  // round 10 (Evgeni 2026-12-16: "let's make also the cops that are sleeping a bit more outlined so we can see them as a hazard"):
+  // a red danger rim (the live wire's red: red kills, everywhere in the level) with a thin light edge round it, under the body
+  if (o2.outline !== false) { put(211, 1, -4, { 21: CH.cloud, 25: 14, 128: 1.86, 129: 1.0 }); put(211, 1, -4, { 21: CH.live, 25: 15, 128: 1.74, 129: 0.88 }); }
   put(211, 3, -8, { 21: CH.side, 25: 18, 128: 1.45, 129: 0.6 });                     // shadow
   put(211, 6, 2, { 21: CH.side, 25: 17, 128: 1.4, 129: 0.6 });                       // his depth (3D)
   put(211, 0, -4, { 21: CH.guard, 25: 20, 128: 1.35, 129: 0.55 });                   // body, lying
