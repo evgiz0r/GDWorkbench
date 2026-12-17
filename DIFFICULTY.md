@@ -1575,6 +1575,10 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   Run 7's logs were 928 MB an attempt (the watch block); probe.js now reads logs in chunks. Next: GD run 8 watching group
   105 (`runs8.events.json`, 1 attempt to tick 7800): `node tools/probe.js play file:local/community/138615726.gdlvl
   --events local/demons/glungus_video/runs8.events.json --launch`.
+  GD run 8 (his go, 16:20Z, watching groups 105 / 35): the same death; GD collides with moving objects at their place on
+  the frame's first tick, the 918 mover runs 2 ticks late in the sim, and the 1705 / 918 radii look off by ~0.4-0.5
+  (PHYSICS.md "Fix Radius Collision", run 8). Not in the sim yet: each piece alone breaks another attempt; the three
+  together need a broader probeagree pass before the re-solve.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 

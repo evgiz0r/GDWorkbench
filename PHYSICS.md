@@ -1984,6 +1984,13 @@ that agreement: within 2 ticks). GD's logged saw position is the sim's of ~2 tic
 0.3) or a radius factor (`GDLM_SAWRK` 1.0217) kills an unscaled 918 at tick 4485 that GD passed, so it is not the radius
 alone: likely the turned group's timing / path (or the scale). Next: probe run with `watch` on group 105
 (`local/demons/glungus_video/runs8.events.json`). Both knobs default off.
+Run 8 (watch on groups 105 and 35, 2026-12-17 16:20Z) measured three things. (1) **The collision position is held per
+frame**: the watch logs each object's drawn position and a second one that moves only on game ticks 1, 5, 9, ... (the
+frame's first tick) and is held for the other 3 -- the one GD's death log reports. `GDLM_DYNFRAME=1` collides with that
+(off: alone it kills at 4487). (2) **The 918's mover runs 2 ticks behind the sim** (GD drawn at tick n = the sim's pose at
+n-2), while the 1705's turn matches tick for tick. (3) **Radii**: with the held positions GD kills the ship 62.26 from the
+1.447 x 1705 (sim 15 + 46.74 = 61.74: base radius ~32.7, not 32.3) and passes 38.6 from the 918 (sim 15 + 24 = 39: its 24
+too big). Watch data: `local/tmp/glungus7/w8.json` (1705 per tick, 918 at 4470-4492); scripts beside it.
 
 ## Items: pickup and instant count (2026-11-29, LIVES.md; UNCHECKED in GD)
 
