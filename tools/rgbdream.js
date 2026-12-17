@@ -64,9 +64,9 @@ const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 +
   dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, glow: k => 883 + k, cloud: (i, t) => 760 + 3 * i + t };
 const DRIFT = [], MOTES = [], NEAR = [], PAR = [];   // PAR: v25, rows of trees / buildings behind the near row, scrolling slower (parallax)
    // NEAR: v24, each world's nearest scenery row, which scrolls with its play   // v23: the scenery rows that drift (world, group, amplitude, half period)
-const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, pat: (k, b) => 2300 + 10 * k + b, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, avc: k => 70 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
+const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, pat: (k, b) => 2300 + 10 * k + b, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, avc: k => 70 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, icon: k => 120 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
 { const seen = new Map(), all = [["real", G.real], ["frame", G.frame], ["die", G.die]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
-  for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
+  for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)], ["icon", G.icon(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
   for (const [n, g] of all) { if (seen.has(g) && seen.get(g) !== n) throw new Error(`group ${g} is both ${seen.get(g)} and ${n}`); seen.set(g, n); if (g >= 200) throw new Error(`group ${g} runs into the clip groups`); } }
 const EDGE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.85));   // v21: the structures' lit inline, steady (no beat pulse)
 const MODES = ["cube", "ball", "spider"];
@@ -478,7 +478,7 @@ function build() {
       [L_("clouds", 0.6, 250, { size: 120, gap: 2 }), L_("mountains", 0.9, 40, { h: 250, snow: false }), L_("mountains", 0.75, 30, { h: 150, snow: false }),
        L_("city", 0.6, 25, { size: 170, winShare: 0.1, open: 0.12 }), L_("trees", 0.42, 15, { kind: "pine", size: 140, gap: 0.45, rocks: true, open: 0.15 }),
        L_("trees", 0.2, 5, { kind: "pine", size: 190, gap: 0.6, rocks: true, open: 0.2 })],
-      [L_("clouds", 0.6, 250, { size: 110, gap: 2 }), L_("mountains", 0.88, 40, { h: 210 }), L_("hills", 0.72, 50, { h: 100 }),
+      [L_("clouds", 0.6, 250, { size: 110, gap: 2 }), L_("mountains", 0.88, 40, { h: 210 }), ...(SKETCHED ? [] : [L_("hills", 0.72, 50, { h: 100 })]),   // v41: with no ground strip a hill is a bare dark disc
        L_("trees", 0.5, 30, { kind: "round", size: 110, gap: 0.35, open: 0.12 }),
        L_("trees", 0.25, 15, { kind: "round", size: 150, bushes: true, rocks: true, grass: 42, open: 0.15 })],
       [L_("clouds", 0.65, 260, { size: 100, gap: 2.5 }), L_("mountains", 0.93, 50, { h: 170, snow: false }), L_("city", 0.82, 40, { size: 210, winShare: 0.14, open: 0.02 }),
@@ -700,7 +700,7 @@ function build() {
   const ext = p => { const has = z => p[z] != null && p[z] !== "", sc = has(32) ? +p[32] : 1, sx = has(128) ? +p[128] : sc, sy = has(129) ? +p[129] : sc;
     const t = (+p[6] || 0) * Math.PI / 180, w = 15 * sx, h = 15 * sy; return [Math.abs(w * Math.cos(t)) + Math.abs(h * Math.sin(t)), Math.abs(w * Math.sin(t)) + Math.abs(h * Math.cos(t))]; };
   const winRect = k => { const [x0, yA] = mapK(k, 0, 0), [x1, yB] = mapK(k, W, H); return [wx(x0), wy(yA), wx(x1), wy(yB)]; };
-  const outside = [];
+  const outside = [], ICON_IDS = new Set([10, 11, 12, 13, 35, 36, 47, 67, 84, 99, 101, 111, 140, 141, 660, 745, 1022, 1330, 1331, 1332, 1333, 1594, 1704, 1751, 1933]);
   for (const q of shown) {
     const s = Math.pow(S, q.k), col = Math.round(q.X / 30), key = q.k + ":" + col + ":" + q.used + (q.par ? ":p" + q.par.g : "");
     // v25: the red world fills the screen, so its slower rows need no clip (a clip there kept them off the screen's edges)
@@ -711,6 +711,10 @@ function build() {
       const p2 = Object.assign({ 32: r2(s * sc), 121: "1", 57: groups, 24: "-3" }, p, { 32: r2(s * sc * (p[32] ? +p[32] : 1)) });
       if (p[128] || p[129]) { p2[128] = r2((+p[128] || 1) * s * sc); p2[129] = r2((+p[129] || 1) * s * sc); delete p2[32]; }
       if (p2._pg) { p2[57] = groups + "." + p2._pg; delete p2._pg; }
+      // v41 (polish round): an orb / pad / portal copy is on another sprite sheet than the window plates, so in GD (and the
+      // viewer) it draws OVER the next dream's window. A frozen world's play icons fade out while you are in a deeper dream
+      // (nothing in a frozen picture is played; which ones sit under the window depends on where it froze).
+      if (q.k < D && ICON_IDS.has(id)) p2[57] += "." + G.icon(q.k);
       const e = o(id, wx(pu), wy(pv), p2), [ex, ey] = ext(p2); cg.hw = Math.max(cg.hw, (Math.abs(e.x - wx(mapK(q.k, cg.X - camL0, 0)[0])) + ex) / s);
       if (q.k && (e.y - ey < R_[1] - 0.5 || e.y + ey > R_[3] + 0.5)) outside.push(`world ${q.k} id ${id} at x ${q.X | 0}: y ${(e.y - ey) | 0}..${(e.y + ey) | 0} outside ${R_[1] | 0}..${R_[3] | 0}`);
       objs.push(e); }
@@ -737,6 +741,7 @@ function build() {
       if (j <= open) { const n = j < d ? d - j : 0; for (const ch of ch3(j)) colTo(x, ch, frost(j, ch, wash(colOf(j, ch), n), n), secs);
         if (j === 0) { colTo(x, 1000, wash(WORLD[0].sky, n), secs); colTo(x, 1001, wash(SKETCHED ? WORLD[0].sky : WORLD[0].gnd, n), secs); colTo(x, 1009, wash(SKETCHED ? WORLD[0].sky : WORLD[0].gnd, n), secs); } }
       else { const bk = wash(WORLD[open].sky, open < d ? d - open : 0); for (const ch of ch3(j)) colTo(x, ch, bk, secs); }
+      if (j < D) alpha(x + (secs ? 0.1 * V1 : 0), G.icon(j), d > j ? 0 : 1, secs ? 0.3 : 0);   // v41: outer world's icons off the inner window
       if (j >= 1 && j > open) alpha(x + (secs ? secs * V1 + 2 : 0), G.win(j), 0, secs ? 0.5 : 0);   // v24b: the frame fades, no snap
     }
   };

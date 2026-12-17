@@ -814,3 +814,24 @@ His laptop run of v39: "still the bugged version where it spins on the start" an
   startcheck and avatarsync pass. NOT CAUGHT BY A TOOL YET: a check that plays the level with no presses and random taps
   and wants the avatar flat whenever the player is on the ground (avatarsync only plays the route).
 - Warp about a quarter of v39: bulge 0.08 / 0.12 (r 350), chroma 0.3 / 0.45, shock wave 0.3.
+
+## v41 (2026-12-17): polish round 1, self-judged from viewer frames
+
+His 12-17 ask: iterate without him, judge many frames first, local clean fixes allowed. v40 rendered at ~40 moments
+(tools/wbshots.js, scratch probes of what sits where at a time); found and fixed:
+- A frozen world's orb / pad / portal copies (ids 36, 84, 35, 10-12, 47, 1331 ...) drew OVER the next dream's window: they
+  are on another sprite sheet than the window plates, so key 25 cannot put them under (knowledge/layers.md rule 2), in GD
+  as in the viewer. They now carry group icon(k) (120 + k) and fade out (0.3 s) while you are in a deeper dream, back on
+  the way out. Nothing in a frozen picture is played, so they are not missed.
+- A big dark-green disc in the green dream: the bgart "hills" row (channel bd(1, 2)) is drawn as big circles meant to sit
+  in a ground strip; with no ground (v29, his "no ground") each hill showed as a bare disc. Hills left out when the level is
+  built from his sketch.
+- A button held from the start died at 0.09 s on the hidden seal: the over seal sat 2 rows over his drawn path, which a
+  plain cube jump on a flat stretch reaches. tools/sketchlevel.js now keeps 3 rows clear over the play (`sealOver`, default
+  max(sealClear, 3)); the under seal stays at 2. Held 0.2 s now lives; held 0.5 s jumps into his own drawn spikes at x 162
+  (his hazard, kept). The fresh sketch fit moved 12 of his boxes a row to clear, as v40's did (11-13), none of his orbs.
+- Checks: avatarsync and startcheck pass, the route clears (77 presses, 74.3 s, dives land 24.83 / 49.49 on the hits).
+- Seen and left: the viewer's route trail does not sit on the drawn worlds (they ride the camera's y, the trail is the real
+  run's): a viewer matter. tests/sketchlevel.js fails on main too ("spawn group in the header"), not from this change.
+- Open for round 2: the blue dream is dark and sparse (small spider, few lights), the red return (60-72 s) has his orb rows
+  in open air with no scenery near the play.
