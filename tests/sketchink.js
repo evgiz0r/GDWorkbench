@@ -79,3 +79,17 @@ console.log("all ok");
   console.log("ways ok");
 }
 
+// round 10 (prison: "tunnels that you don't need to fly that much higher", soft gates): gateTunnel keeps a low band, a window per
+// way at each gate, and each way passes only its own window
+{
+  const T = I.gateTunnel({ c0: 100, c1: 300, cell: 30, entry: [23, 28], exit: [23, 29], band: 11, lanes: 3, every: 16, wander: 3, keep: [150], seed: 7 });
+  assert.ok(T.gates.length >= 8, "gateTunnel: gates (" + T.gates.length + ")");
+  for (let c = T.c0; c <= T.c1; c++) { const rs = T.runs(c); assert.ok(rs.length >= 1, "gateTunnel: air in column " + c);
+    assert.ok(rs[0][0] >= 23 - 3 - 1 && rs[rs.length - 1][1] <= 23 + 3 + 1 + 11, "gateTunnel: stays low at column " + c + " " + JSON.stringify(rs)); }
+  assert.ok(T.gates.every(g => Math.abs(g.c - 150) > 5), "gateTunnel: no gate on a kept column");
+  assert.strictEqual(T.ways.length, 3, "gateTunnel: a way per lane");
+  T.gates.forEach(g => { assert.strictEqual(g.win.length, 3, "gateTunnel: 3 windows");
+    T.ways.forEach((w, l) => { const p = w.find(q => Math.abs(q[0] - g.x) < 80), [lo, hi] = g.win[g.slot[l]];
+      assert.ok(p && p[1] > lo && p[1] < hi, `gateTunnel: way ${l} through its window at x ${g.x}`); }); });
+  console.log("gateTunnel ok");
+}

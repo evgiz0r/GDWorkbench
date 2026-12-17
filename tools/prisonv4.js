@@ -30,14 +30,14 @@ const INK = require("../lib/sketchink.js");
 const BA = require("./bgart.js");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
 const OUT = path.join(__dirname, "..", arg("out", "levels/lab/gdlm_119_prison_v4.gdlvl"));
-const FIXED = arg("fixed", null) != null ? +arg("fixed") : null;
+const FIXED = arg("fixed", null) != null ? +arg("fixed") : null, CAVE = process.argv.includes("--cave");
 const SK = require("../knowledge/sketches/prison_escape_v190_opening.json");
 const quiet = f => { const l = console.log, w = console.warn; console.log = () => {}; console.warn = () => {}; try { return f(); } finally { console.log = l; console.warn = w; } };
 const TPS = 240, U = 311.58, LEAD = 1.0, ZOOM = 0.7, B = 30;
 let HDR = {};
 const DX = 1440, GAP = 8, NV = +arg("nv", 10), ROLL_X = 300;
 const GR = { guide: 2090, sign: 2091, cube: 2080, cubeC: 2081, ufo: 2082, ship: 2083, shipC: 2084, cover: 2095, gate: 2096, up: 2097, down: 2098, spawn: 2099,
-  room: 2100, pick: 2130, link: 2160, door: 2200, ovl: 2300, inmate: 2400, lane: 2500, lovl: 2510, lroom: 2520, lpick: 2530, llink: 2540, saw: 2550, sdoor: 2570,
+  room: 2100, pick: 2130, link: 2160, door: 2200, ovl: 2300, inmate: 2400, lane: 2500, lovl: 2510, lroom: 2520, lpick: 2530, llink: 2540, saw: 2550, sdoor: 4400,
   cdoor: 2600, cslab: 2650, cch: 2700, cpick: 2750, trap: 2790, trapHit: 2791, shout: 2792, hud: 2793, talk: 2794,
   escDoor: 3200, cellDoor: 3201, sirR: 3202, sirB: 3203, alarm: 3204, crDoor: 3205, car: 3206, camAim: 3207, pol: 3208, polW: 3212, carW: 3218,
   smoke: 3220, cam: 3250, follow: 3300, sleep: 3800, tube: 4100, ovlC: 4200, cslabC: 4300 };      // follow: 10 groups per follower (guide, cube, cubeC, ufo, ship, shipC)
@@ -109,7 +109,7 @@ EXIT.portalYs = [EXIT.shipY];
 //   to 4 different ones past the three gate columns) are the prisoner's routes, one per variant; all of them stay open.
 const SK2 = require("../knowledge/sketches/prison_escape_v190_rest.json"), SK3 = require("../knowledge/sketches/prison_ship_resketch.json");
 const SH = { X: sx => EXIT.ship + (sx - 165) * 3, Y: sy => F.gy(sy - 39) };     // re-sketch coords; his entry (sketch x 193) 84 units after the portal
-{ const CUT = 2063, T0 = 2207, TX = sx => sx - T0 + 2093, TY = sy => sy + 39;  // the v190 tail moved onto the re-sketch's end, its heights as in GD before
+if (CAVE) { const CUT = 2063, T0 = 2207, TX = sx => sx - T0 + 2093, TY = sy => sy + 39;  // the v190 tail moved onto the re-sketch's end, its heights as in GD before
   const xs = i => i.pts.map(p => p[0]), ys = i => i.pts.map(p => p[1]), w = i => Math.max(...xs(i)) - Math.min(...xs(i)), h = i => Math.max(...ys(i)) - Math.min(...ys(i));
   const ctr = i => [(Math.min(...xs(i)) + Math.max(...xs(i))) / 2, (Math.min(...ys(i)) + Math.max(...ys(i))) / 2];
   const G2 = pts => pts.map(([a, b]) => [SH.X(a), SH.Y(b)]);
@@ -209,6 +209,46 @@ const SH = { X: sx => EXIT.ship + (sx - 165) * 3, Y: sy => F.gy(sy - 39) };     
       const yb = q.y - 30; taken.push([q.x, q.y]); SH.guards.push({ x: q.x, y: yb + 27, nx: 0, ny: 1, air: true, ledge: [q.x - 15, q.x + 15].map(xb => [xb, yb]) }); }
     SH.guards.sort((a, b) => a.x - b.x); }
 }
+else {
+  // round 10 (Evgeni 2026-12-16, his GD play of round 9: "I don't like the flying section. We need to fly way too much up, and I
+  // can't see anything. ... go back to some other tunnels that you don't need to fly that much higher. And let's not block exactly
+  // the path ... block something more soft, like some gates that we pass during the flights as well. Those just blocking the
+  // entire path looks really ugly. But we need to follow the other roommate"): his cave (60 rows tall, ways climbing 30+ rows)
+  // and the round 9 live-wire tubes along each way are gone. A low tunnel (lib/sketchink.js gateTunnel: 11 rows of air, the floor
+  // steps a row at most, never more than 3 from the entry) with a GATE every 16 columns: 3 windows each, one per way, the lanes
+  // swapping windows gate by gate; the rolled way's window slides open as the roommate gets there, the others stay live. His
+  // gravity portals stay where he drew them (up, then down near the end); sleeping guards lie on the tunnel's floor and roof
+  // where no way flies near; still saws sit in the floor / roof the same way. --cave = his old cave (round 9).
+  const TX = sx => sx - 2207 + 2093, col = sx => Math.floor(SH.X(sx) / B);
+  SH.c0 = Math.floor(SH.X(193) / B); SH.c1 = Math.floor(SH.X(TX(2945)) / B);
+  const eF = Math.round(EXIT.floor / B), eR = Math.round((EXIT.roof - 15) / B) - 1, oF = eF, oR = eF + 6;
+  const cUp = col(2063), cDown = col(TX(2907));
+  const TN = INK.gateTunnel({ c0: SH.c0, c1: SH.c1, cell: B, entry: [eF, eR], exit: [oF, oR], band: 11, lanes: 3, every: 16, wander: 3, keep: [cUp, cDown], seed: 119 });
+  SH.reg = TN; SH.tunnel = TN; SH.endRows = [oF, oR]; SH.endFloor = oF * B; SH.endRoof = (oR + 1) * B;
+  const run = c => TN.runs(c)[0];
+  SH.gravUp = { c: cUp, run: run(cUp) }; SH.gravDown = { c: cDown, run: run(cDown) };
+  SH.aims = TN.ways; SH.own = TN.ways; SH.his = 0; SH.walls = []; SH.trail = []; SH.reds = []; SH.rail = []; SH.circles = []; SH.block = new Set();
+  // the gates: the fixed parts (posts, bars between the windows) live; every window a door, the way through it its lane
+  SH.gates = []; SH.doors = []; SH.laneDoors = {}; SH.doorMiss = []; SH.cuts = TN.gates.map(g => [g.x - 15, g.x + 15]);
+  for (const g of TN.gates) {
+    const edges = [g.y0 - 15].concat(...g.win.map(w => w), [g.y1 + 15]);
+    for (let i = 0; i < edges.length; i += 2) if (edges[i + 1] - edges[i] > 4) SH.gates.push([[g.x, edges[i]], [g.x, edges[i + 1]]]);
+    g.win.forEach(([a, b], k) => { const toward = k === 0 ? -1 : 1, h = b - a;            // the lowest slides down into the floor, the others up
+      SH.doors.push({ a: [g.x, a], b: [g.x, b], cut: g.x - 15, ways: g.slot.map((s, l) => s === k ? l : -1).filter(l => l >= 0), dx: 0, dy: toward * (h + 24) }); });
+  }
+  // how near any way flies to the floor (roof) at x
+  const wayYs = x => SH.aims.map(A => INK.pathY(A, x));
+  const clear = (x, wall, sgn, need) => { for (let dx = -60; dx <= 60; dx += 15) if (wayYs(x + dx).some(y => sgn * (y - wall) < need)) return false; return true; };
+  const nearGate = x => TN.gates.some(g => Math.abs(g.x - x) < 110) || [cUp, cDown].some(c => Math.abs(c * B + 15 - x) < 150);
+  SH.guards = []; SH.saws = [];
+  let lastG = -1e9, lastS = -1e9;
+  for (let x = (SH.c0 + 8) * B + 15; x < (SH.c1 - 6) * B; x += 30) { if (nearGate(x)) continue;
+    const c = Math.floor(x / B), f = TN.floorOf(c) * B, r = f + TN.band * B;
+    if (TN.floorOf(c - 2) !== TN.floorOf(c + 2)) continue;
+    if (x - lastG > 420) for (const [wall, sgn] of [[f, 1], [r, -1]]) if (clear(x, wall, sgn, 105)) { SH.guards.push({ x, y: wall + sgn * 12, nx: 0, ny: sgn }); lastG = x; break; }
+    if (x - lastS > 600 && x - lastG > 120) for (const [wall, sgn] of [[f, 1], [r, -1]]) if (clear(x, wall, sgn, 110)) { SH.saws.push({ x, y: wall, r: 33 }); lastS = x; break; }
+  }
+}
 // ---- his cube room and the code gates (sketch x 2900-5160, read y-up): the ship comes out of his corridor through a cube portal
 // onto the roof of a cell; the roommate (still 1 s ahead) drops through its trapdoor, lands inside and shouts a 4-digit code;
 // we run on over its roof (one gap over the cell's live floor), drop to the hall floor and meet his 4 gates, each a column with
@@ -216,6 +256,9 @@ const SH = { X: sx => EXIT.ship + (sx - 165) * 3, Y: sy => F.gy(sy - 39) };     
 // are ~0.45 s from it, too late to guess, so the code (low / upper door digits per gate) is what tells the way. His mechanics:
 // gate 1 a blue orb (up = flip and run the ceiling), gate 2 a yellow orb (up = jump + orb), gate 3 a yellow pad (up = ride it,
 // low = jump over it), gate 4 a raised platform with a gap and a shelf (up = jump the gap, low = fall into it). Then out.
+// round 10: the ship's gate doors once ran past 30 and into the code doors' groups (2600+), so a code door slid away with a ship
+// door; every door now has its own 100-group block
+if (SH.doors.length > 100) throw new Error(`prison v4: ${SH.doors.length} ship gate doors, more than the 100 groups of GR.sdoor`);
 const CODE = (() => {
   const CP = (SH.c1 + 9) * B, Y0 = SH.endFloor, YL = Y0 - 180, TOP = SH.endRoof;
   const CX = sx => CP + 150 + (sx - 2969) * 2.4;
@@ -782,7 +825,7 @@ function make(fixed) {
   // besides the randomzied one"): the cave round his ways is open air, so a ship could roam off them (tools/escape.js: 18 escapes,
   // all in the ship). Each lane gets a TUBE of live wire along its flight (the union of every variant's flight on that lane, +-R),
   // drawn only in open air; group tube + lane, off at x 1, on by each room that flies that lane (the same toggles as his doors)
-  { const R = 78, x0 = SH.c0 * B + 90, x1 = SH.c1 * B - 30, lanes = [...new Set(vs.map(v => v.lane))];
+  if (CAVE) { const R = 78, x0 = SH.c0 * B + 90, x1 = SH.c1 * B - 30, lanes = [...new Set(vs.map(v => v.lane))];
     lanes.forEach(l => objs.push(toggle(1, GR.tube + l, false)));
     lanes.forEach(l => { const ys = new Map();
       vs.filter(v => v.lane === l).forEach(v => v.path.forEach(q => { if (q.dead || q.mode !== "ship" || q.x < x0 - 120 || q.x > x1 + 120) return;
@@ -836,7 +879,9 @@ function make(fixed) {
     objs.push(move(x - 180, g, 0, 22, 0.18, 2), move(x - 180 + 0.18 * U, g, 0, -22, 0.18, 1)); });
   // round 7 (Evgeni 2026-12-15: "Let's add some other roommates in the prison that stay there. Maybe ... one of them says, "Don't
   // go," and the other one says, "Be careful of the guards.""): two of them speak as we pass (bubbles ease in and out)
-  [[0, ["DON'T GO!"]], [3, ["BE CAREFUL", "OF THE GUARDS!"]]].forEach(([i, lines], k) => { const [x, y] = inm[i], g = GR.talk + k;
+  // round 10 (Evgeni 2026-12-16: "let's remove the text of the roommate. It just doesn't work. Just keep the last text of the code
+  // and the first one"): no inmate lines either, the only words spoken are the first shout and the code
+  [].forEach(([i, lines], k) => { const [x, y] = inm[i], g = GR.talk + k;
     deco.push(...PK.speech(x + 120, y + 40, lines, g, { sc: 0.42 })); objs.push(...PK.speechShow(g, x - 520, x + 160)); });
   deco.push(...PK.pipes(MZ.x0, EXIT.x0 - 30, MZ.roof - 22), ...PK.camera(FLOOR_BARS[0] - 40, CE - 30, 1), ...PK.camera(CORR_END - 60, CE - 30, -1));
   // the maze: lamps between the columns, warning stripes at the doors' sills, a camera on each column
@@ -866,10 +911,12 @@ function make(fixed) {
       size: 9, sizeV: 2, endSize: 2, rgb: [1, 0.62, 0.25], endRgb: [1, 0.85, 0.5], a: 0.55, endA: 0, pos: 1, tex: 25 });
     objs.push(em, inG(o(1764, gx, y0, { 21: CH.trail, 24: 7, 25: 0, 32: 1.3 }), GR.guide), inG(o(1764, gx - 16, y0, { 21: CH.trail, 24: 7, 25: 0, 32: 0.8 }), GR.guide)); }
   objs.push(...fig.objs, ...fig.hide, lockX(0.3 * U + 20, GR.guide, (xFall - 0.3 * U - 20) / U), move(xGo, GR.guide, RUN, 0, 1.2, 2));
-  objs.push(...PK.GL.text(gx + 10, y0 + 40, "FOLLOW ME!", { h: 18, style: "clean", layer: 9, z: 30, shadow: CH.stripe, g: [GR.sign, GR.guide] }), alpha(2, GR.sign, 0, 0), alpha(0.3 * U + 30, GR.sign, 1, 0.3), alpha(xGo + 1.9 * U, GR.sign, 0, 0.5));
+  // round 10 (Evgeni 2026-12-16: "let's replace follow me with let's escape prison"): two lines, so it stays inside the view
+  objs.push(...PK.GL.text(gx + 10, y0 + 66, "LET'S ESCAPE", { h: 18, style: "clean", layer: 9, z: 30, shadow: CH.stripe, g: [GR.sign, GR.guide] }), ...PK.GL.text(gx + 10, y0 + 40, "PRISON!", { h: 18, style: "clean", layer: 9, z: 30, shadow: CH.stripe, g: [GR.sign, GR.guide] }), alpha(2, GR.sign, 0, 0), alpha(0.3 * U + 30, GR.sign, 1, 0.3), alpha(xGo + 1.9 * U, GR.sign, 0, 0.5));
   // round 7 (Evgeni 2026-12-15: "When my roommate enters the flying section, he says, "I know these tunnels like the back of my
   // hand." When we enter the UFO, the roommate says, "I know what gates are open. Come quickly.""): bubbles riding with him
-  [[UFO_X, ["I KNOW WHAT GATES", "ARE OPEN. COME QUICKLY!"]], [EXIT.ship, ["I KNOW THESE TUNNELS", "LIKE THE BACK OF MY HAND!"]]].forEach(([xm, lines], k) => {
+  // round 10: these two went (his "remove the text of the roommate ... keep the last text of the code and the first one")
+  [].forEach(([xm, lines], k) => {
     const g = GR.talk + 2 + k; objs.push(...PK.speech(gx - 120, y0 + 85, lines, g, { sc: 0.42, ride: GR.guide, tail: [110, -40] })   /* left of him, so it never runs off the view's right edge */, ...PK.speechShow(g, xm - LEAD * U + 15, xm - LEAD * U + 2.6 * U)); });
   codeLook(objs, deco, fixed);
   // at the trapdoor he drops into the cell (his green line), lands, shouts the code
@@ -967,11 +1014,12 @@ function worldFor(M, v, combo = CODE.HIS) { const objs = M.ALL.filter(q => q.id 
 
 // ---- checks
 const M = make(FIXED);
+const ONLY = process.env.PV4_ONLY || "";   // debug: PV4_ONLY=code / ship runs only the code room's / the ship gates' checks
 let ok = true; const say = (good, line) => { console.log((good ? "  ok  " : "  !!  ") + line); if (!good) ok = false; };
 console.log(`his maze: ${MZ.cols.map(c => c.doors.length).join("/")} doors, ${M.P.V.all} door paths a UFO can fly, ${M.vs.length} planned (his own first: ${M.vs[0].seq.join("-")})`);
 console.log(`sleeping guards: ship ${SH.guards.length} (${SH.guards.filter(g => g.ledge).length} on a ledge), maze ${MSLEEP.length}, cube parts ${CSLEEP.length}${CSLEEP.length ? " at x " + CSLEEP.map(c => c.x).join(", ") : ""}`);
 console.log(`opening presses: jump ${M.P.OP.wins.map(w => `${w.win[0]}-${w.win[1]}${w.b ? ` (orb ${w.b[0]}-${w.b[1]})` : " (guard)"}`).join(", ")} ticks`);
-{
+if (!ONLY) {
   const W0 = worldFor(M, 0), xMaze = MZ.x0;
   const reach = ev => { const p = GD.run(W0, ev).path; return p[p.length - 1].x; };
   say(reach([]) < xMaze && reach([{ tick: 50, type: "press" }, { tick: 4000, type: "release" }]) < xMaze, "opening: no press and holding both die before the maze");
@@ -979,7 +1027,7 @@ console.log(`opening presses: jump ${M.P.OP.wins.map(w => `${w.win[0]}-${w.win[1
   for (let i = 0; i < op.length; i += 2) for (const d of [-8, 8]) { const e2 = op.map((q, m) => m === i || m === i + 1 ? { tick: q.tick + d, type: q.type } : q); if (reach(e2.concat(M.vs[0].ev.slice(op.length))) < END - 100) bad++; }
   say(bad === 0, `opening: each of its 4 presses may move 33 ms either way (${bad} moves die)`);
 }
-M.vs.forEach((v, j) => {
+if (!ONLY) M.vs.forEach((v, j) => {
   const W = worldFor(M, j), r = GD.run(W, v.ev), e = r.path[r.path.length - 1];
   const others = M.vs.map((q, k) => { if (k === j) return null; const p = GD.run(W, q.ev).path, ee = p[p.length - 1]; return (!ee.dead || ee.x > END - 30) ? k : null; }).filter(k => k != null);
   say(r.done || (!e.dead && e.x >= END - 60), `door path ${j} (${v.seq.join("-")}): clears with its own presses` + (r.done || (!e.dead && e.x >= END - 60) ? "" : !e.dead ? ` -- stops at x ${Math.round(e.x)} of ${END}` : ` -- dies at x ${Math.round(e.x)} y ${Math.round(e.y)} (${e.why})`));
@@ -987,7 +1035,8 @@ M.vs.forEach((v, j) => {
 });
 // round 6 (Evgeni 2026-12-15: "there are gates in the flying? ... we should die if we fly anything other path than his"): in each
 // planned variant's built world, a ship flown along every OTHER way (planned where that way is open) dies at a closed gate door
-M.vs.slice(0, FIXED == null ? 3 : 1).forEach((v, j) => {
+// (a fixed copy: its own variant only; its room is always on there, so another variant's world would open two ways' doors)
+(ONLY && ONLY !== "ship" ? [] : FIXED == null ? M.vs.slice(0, 3).map((v, j) => [v, j]) : [[M.vs[FIXED], FIXED]]).forEach(([v, j]) => {
   const W = worldFor(M, j), pS = GD.run(W, v.ev).path, sS = pS[tickOfX(pS, EXIT.ship + 20)], pre = v.ev.filter(q => q.tick < sS.tick);
   if (pre.length && pre[pre.length - 1].type === "press") pre.push({ tick: sS.tick, type: "release" });
   const own = SH.laneDoors[v.lane], keep = SH.laneDoors; SH.laneDoors = {};      // plan the other ways with every door open
@@ -1006,7 +1055,7 @@ M.vs.slice(0, FIXED == null ? 3 : 1).forEach((v, j) => {
 // round 7 (Evgeni 2026-12-15: "we need to see that we cannot skip just by going on the bottom or somewhere"): from his way into
 // the exit corridor, a UFO that does nothing, holds, taps at many rates or hugs the floor / roof never gets past the ship portals
 // still a UFO
-{ const v = M.vs[0], W = worldFor(M, 0), p0 = GD.run(W, v.ev).path, s0 = p0[tickOfX(p0, EXIT.x0 - 30)], pre = v.ev.filter(q => q.tick < s0.tick);
+if (!ONLY) { const v = M.vs[0], W = worldFor(M, 0), p0 = GD.run(W, v.ev).path, s0 = p0[tickOfX(p0, EXIT.x0 - 30)], pre = v.ev.filter(q => q.tick < s0.tick);
   if (pre.length && pre[pre.length - 1].type === "press") pre.push({ tick: s0.tick, type: "release" });
   const tries = [["nothing", []], ["hold", [{ tick: s0.tick + 1, type: "press" }, { tick: s0.tick + 2400, type: "release" }]]];
   for (const every of [10, 16, 24, 36, 60]) { const ev = []; for (let t = s0.tick + 1; t < s0.tick + 900; t += every) ev.push({ tick: t, type: "press" }, { tick: t + 3, type: "release" }); tries.push([`tap every ${every} ticks`, ev]); }
@@ -1015,14 +1064,14 @@ M.vs.slice(0, FIXED == null ? 3 : 1).forEach((v, j) => {
   say(!skip.length, `UFO -> ship: none of ${tries.length} ways into the exit corridor gets past the portals as a UFO` + (skip.length ? ` (${skip.join(", ")})` : ""));
 }
 // the code: every code clears with its presses (his maze path); at each gate the other door's presses die there
-{ const C = CODE, ms = t => Math.round(t / TPS * 1000), cw = M.P.CODEP;
+if (!ONLY || ONLY === "code") { const C = CODE, ms = t => Math.round(t / TPS * 1000), cw = M.P.CODEP;
   console.log(`code presses: roof gap ${cw.gapWin.map(w => ms(w[1] - w[0]) + " ms").join()}; gates ` + cw.wins.map((w, g) => `${g + 1}: ` + w.map((x, k) => (k ? "up " : "low ") + (x.length ? x.map(y => ms(y[1] - y[0]) + "ms").join("+") : "no press")).join(" / ")).join(", "));
   let bad = [], wrong = [];
   for (let n = 0; n < 16; n++) {
     const combo = [0, 1, 2, 3].map(g => (n >> g) & 1), W = worldFor(M, 0, combo), r = GD.run(W, evFor(M.vs[0], combo)), e = r.path[r.path.length - 1];
     if (!(r.done || (!e.dead && e.x >= END - 60))) bad.push(combo.join("") + "@" + Math.round(e.x));
     for (let g = 0; g < 4; g++) { const c2 = combo.slice(); c2[g] = 1 - c2[g]; const p = GD.run(W, evFor(M.vs[0], c2)).path, ee = p[p.length - 1];
-      if (!ee.dead || ee.x > C.gx[g] + 30 || ee.x < C.gx[g] - 200) wrong.push(`${combo.join("")} g${g + 1} ${ee.dead ? "dies at x " + Math.round(ee.x) : "lives"}`); }
+      if (!ee.dead || ee.x > C.gx[g] + 30 || ee.x < C.gx[g] - 200) wrong.push(`${combo.join("")} g${g + 1} ${ee.dead ? "dies at x " + Math.round(ee.x) : "lives"} (x ${Math.round(ee.x)} y ${Math.round(ee.y)})`); }
   }
   say(!bad.length, `code: all 16 codes clear with their presses` + (bad.length ? ` (fail: ${bad.join(", ")})` : ""));
   say(!wrong.length, `code: the other door's presses die at that gate (64 tries)` + (wrong.length ? ` (${wrong.slice(0, 6).join("; ")})` : ""));
