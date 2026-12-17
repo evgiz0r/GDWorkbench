@@ -1559,6 +1559,15 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   moving objects. Seed the checkpoint with the GD-confirmed route before re-solving (the from-scratch solve runs out of
   memory at 7%). Next: `demonladder.js --list ids --only 138615726 --max-states 700000 --cap 25` (resumes), then a GD run
   at the next wall. Then the other open item: wall-stuck levels of batch 2 (Treasure #4 first).
+  Resume 2026-12-17 (main merged in, `local/demons/glungus14`, 16 min, not capped): **25.9%** (progress block 458.1, tick
+  9611 = 40.0 s), spike, classed search?. The wall: mini UFO, spike 216 at world (19725, 3763) rot 180 in groups 412 / 413,
+  moved by an area move 3006 on 413 at world x 19635 (modelled, GDLM_AREA), beside a rotate-gameplay 2900 (same x); its
+  neighbours move too. Nothing unmodelled affects play there (3010 area tint, 3009 fade, 1611 count, 2068 advanced random
+  before it). `wallwhy.js` gave block 657 "37.1%" for it: it took the world x, which in a level with 38 teleports and a
+  2900 is not progress; now it prints progress block / % (G.progressX) and the world x apart. Next: GD run 7 on the new
+  route, watching groups 412 / 413 / 341 (`local/demons/glungus_video/runs7.events.json`, 2 attempts, 194 events to
+  tick 9424): `node tools/probe.js play file:local/community/138615726.gdlvl --events local/demons/glungus_video/runs7.events.json`
+  (his go first), then diff the probe log against the sim at the area move.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
