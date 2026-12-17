@@ -311,6 +311,30 @@ function gameplaySketch() {
       xEndOverride = cut / 30 + 4;
       console.log(`  ending: you land on his last box at ${(tl / TPS).toFixed(2)} s (x ${Math.round(M.pth[tl].x)}); ${n0 - F.events.length} inputs after it dropped, the level ends ${END_WALK} s of walking later (x ${cut})`);
       M = modesOf(objects, F); } }
+  // v42 (Evgeni 2026-12-17, playing v41b on the laptop: "If I jump a bit early on the cloud, I die ... If I jump there anywhere,
+  // I just don't need to die. It doesn't need to be a timing", "the portal which is in the air. And if I jump into it, I just
+  // die", "some of the jumps are infinitely impossible than the others"): a fairness pass on the fitted layout, before anything
+  // is drawn (the drawn worlds copy it, so picture and play stay one). 1) every transition gives its 0.5 s of grace
+  // (tools/transitions.js grace: the hazard a held / tapped / let-go player dies on is taken out while the route still clears);
+  // 2) every press gets a fair player window (tools/slackfix.js: the hazard just outside a window under FAIR_MS taken out while
+  // the press stays needed). Never a block, orb, pad or portal, never the hidden seal rows. Cached by layout + route
+  if (!a.includes("--nofair")) { const FAIR_MS = +arg("fair", 100), crypto = require("crypto"), keyQ = q => q.id + "@" + Math.round(q.x) + "," + Math.round(q.y);
+    const fsrc = ["tools/transitions.js", "tools/slackfix.js", "lib/windows.js", "lib/difficulty.js", "lib/physics.js"].map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("|");
+    const fh = crypto.createHash("sha1").update(JSON.stringify(objects.map(keyQ)) + JSON.stringify(F.events) + fsrc + "|" + FAIR_MS).digest("hex").slice(0, 12), ff = path.join(ROOT, "local/rgbdream", `fair_${fh}.json`);
+    let FR = fs.existsSync(ff) ? JSON.parse(fs.readFileSync(ff, "utf8")) : null;
+    if (!FR) { const t0 = Date.now(), lv = { objects: objects.concat([ZT]), header: F.header }, guard = q => !!(q.seal || q.pit || q.spawn);
+      const g = require("./transitions.js").grace(GD, lv, F.events, { keep: guard, all: true, rounds: 12 });
+      const sl = require("./slackfix.js").fix({ GD, objects: lv.objects, header: lv.header, events: F.events, min: FAIR_MS, log: s => console.log("  fair: " + s) });
+      const removed = g.removed.map(r => `${r.id}@${r.x},${r.y}`).concat([...sl.remove].map(i => keyQ(lv.objects[i])));
+      const moved = [...sl.moved].map(([i, d]) => [keyQ(lv.objects[i]), d]);
+      FR = { removed, moved, grace: g.removed.map(r => `${r.t.toFixed(2)} s: hazard ${r.id} at (${r.x}, ${r.y})`), graceLeft: (g.left || []).map(q => q.t ? q.t.toFixed(2) + " s" : String(q)), slack: sl.notes, secs: (Date.now() - t0) / 1000 };
+      fs.writeFileSync(ff, JSON.stringify(FR)); }
+    const gone = new Set(FR.removed), mv = new Map(FR.moved || []); objects = objects.filter(q => !gone.has(keyQ(q)) || q.seal || q.pit);
+    if (mv.size) objects = objects.map(q => mv.has(keyQ(q)) ? { ...q, y: q.y + mv.get(keyQ(q)) } : q);
+    for (const n of FR.grace) console.log("  fair: grace " + n);
+    if (FR.graceLeft.length) console.log("  !! fair: transitions still without grace at " + FR.graceLeft.join(", "));
+    for (const n of FR.slack) console.log("  fair: " + n);
+    console.log(`  fair: ${FR.removed.length} hazards taken out, ${(FR.moved || []).length} seal spikes moved away (${FR.secs.toFixed(0)} s)`); M = modesOf(objects, F); }
   // v38: is the run on HIS way? Where it rides the other side of a structure from his drawn path, the build stops (his
   // "Plan the intended path and then compare whether the solver is what we see or not")
   if (SKETCH.endsWith("rgbdream_v29.sketch.json")) { const L1 = require("../lib/sketchink.js").readLayout(sk, {}), lift = Math.max(0, 2 - Math.min(...L1.cells.map(c => c[1]))) * 30;
