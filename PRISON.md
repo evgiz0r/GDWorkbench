@@ -9,7 +9,7 @@ windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149,
 ## STATE 2026-12-17: round 11 -- his notes after playing round 10 on the laptop (21:22-21:25 UTC, voice), NOT BUILT YET
 Done in this round so far: the gang (guards + roommate) rode our route 0.03-0.1 s apart and piled into one tilted blob (seen in
 the viewer frames): each chaser now has its own slot 0.16 s apart (prisonv4 `guard(...)`, control-room `De`); no props / words in
-the maze's door columns (a word sat half behind a door rail). f0 rebuilt with them (PV4_ONLY=none: no checks, deco only).
+the maze's door columns (a word sat half behind a door rail). f0 rebuilt with the gang slots (PV4_ONLY=none: no checks, deco only); the door-column change lands in the next build.
 His notes, to build next (a fresh thread):
 1. The opening floor must not be red: red = hazard later, and we stand on it at the start. Use a plain floor there.
 2. Opening scene: show the whole corridor and other cells with prisoners below us at the start, not just our own cell.
