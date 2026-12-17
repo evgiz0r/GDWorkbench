@@ -946,7 +946,10 @@ function make(fixed) {
   const out = i => [[tH - 2.4, null], [tH + 0.35 + 0.25 * i, 1.65 + 0.25 * i], [tEnd, 1.65 + 0.25 * i + (tEnd - tH - 0.35 - 0.25 * i) * 0.45]];
   const guard = (t0, dNear, dHall, i) => { const o = out(i); o[0][1] = dHall; chaser([[t0, 1.3], [t0 + 5, dNear], [tD, dNear], [tD + 3, dHall], ...o], t0); };
   const tO = tX(GATE[1] + 150), tM = tX(UFO_X + 150), tS = tX(EXIT.ship + 150);
-  guard(tO, 0.6, 0.85, 3); guard(tM, 0.7, 0.92, 4); guard(tS, 0.8, 1.0, 5);
+  // round 11 (self-review of the viewer frames): every figure of the gang keeps its own slot, 0.16 s (~1.7 blocks) apart, so
+  // they never pile into one tilted blob (they were 0.03-0.1 s apart: the roommate 0.5, the room guards 0.62 / 0.72 / 0.82,
+  // the hall guards 0.85 / 0.92 / 1.0); near = the slot in the ship / maze, hall = the slot from the cell drop on
+  guard(tO, 0.62, 1.18, 3); guard(tM, 0.8, 1.34, 4); guard(tS, 0.98, 1.5, 5);
   // the control room between gate 1 and gate 2: its door where every way is back on the floor; 3 more guards come out of it
   let doorX = null;
   for (let x = C.gx[0] + 240; x < C.gx[1] - 330; x += 30) { const a = pk[0][tickOfX(pk[0], x)], b = pk[1][tickOfX(pk[1], x)];
@@ -956,7 +959,7 @@ function make(fixed) {
   deco.push(...PK.controlRoom(CR.x0, CR.x1, CR.y0, CR.y1, { gAlarm: GR.alarm, gDoor: GR.crDoor }));
   const xAlarm = doorX + 0.15 * U;
   objs.push(move(xAlarm, GR.crDoor, 0, 84, 0.3, 2));
-  for (let i = 0; i < 3; i++) { const De = 0.62 + 0.1 * i, t0 = tX(doorX + De * U) + 0.15; const o = out(i); o[0][1] = De; chaser([[t0, De + 0.15], [t0 + 0.6, De], ...o], t0, { fade: 0.25 }); }
+  for (let i = 0; i < 3; i++) { const De = 0.7 + 0.16 * i, t0 = tX(doorX + De * U) + 0.15; const o = out(i); o[0][1] = De; chaser([[t0, De + 0.15], [t0 + 0.6, De], ...o], t0, { fade: 0.25 }); }
   // ---- round 5 (Evgeni 2026-12-15: "all the blue stuff are sleeping guards that join the gang and i need to avoid"; "in general a
   // bit more guards here and there as we pass, if we hit them we die"): every sleeper wakes as we pass him (the z's go, a "!"),
   // gets up on our route right behind us and falls back off the screen with the gang (a chaser for 1.6 s, then gone)
@@ -997,7 +1000,7 @@ function make(fixed) {
   deco.push(...LINE.look, ...massFill());
   // ---- things along the path (his: "much more items in the paths (cameras, windows, switches, some smoke)", "patterns /
   // writings / graffiti on the walls"): every ~260 units of our route a prop on the back wall where there is room round us
-  pathProps(base.path, solids(base.seq, base.lane, CODE.HIS), objs, deco, [[CR.x0, CR.x1]]);
+  pathProps(base.path, solids(base.seq, base.lane, CODE.HIS), objs, deco, [[CR.x0, CR.x1], ...MZ.cols.map(c => [c.x0, c.x1])]);   // round 11: no props in the maze's door columns (a word half behind a door rail)
   // the dressing: concrete for every plain block (3D side, lit top), the start's black cover
   const all = objs.concat(deco);
   all.push(...PK.faceDetail(all), ...PK.stoneDress(all));
