@@ -114,7 +114,7 @@ Each step lands in the shared tools, so the next sketch is cleaner without its o
     (`--fixed N`) keeps one room for the viewer. Checks: each path clears with its own presses, every other path's presses die.
   - **Blue-orb corridor** (cell -> flip to the roof -> back): jump + orb tap pairs planned by a sim sweep, window middles.
   - prisonkit v4 pieces: `T` (trigger helpers), `barsRow` (3D bars + live wire over a hidden spike row), `cellRoom` (a cell's
-    inside behind bars), `doorSlab` (a 3D sliding door), `pipes`, `camera`, `prisonerFig` + `poseMoves` (the guide shown as a
+    inside behind bars; `v` 0-5 = each cell different: tint, item, layout, light), `doorSlab` (a 3D sliding door), `pipes`, `camera`, `prisonerFig` + `poseMoves` (the guide shown as a
     real cube / UFO / ship, upside down with gravity), `faceDetail(objs)` (big concrete masses: panel seams, inset barred
     windows with a lit sill, bolts).
   - Rule learnt: background pieces never use the play blocks' colours (stone pillars behind the maze read as walls).
