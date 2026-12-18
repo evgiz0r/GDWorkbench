@@ -676,10 +676,15 @@ function build() {
     // v46 (his: "the motion looks not like geometry dash"): GD throws small squares off the player's back as it goes. A particle
     // emitter (2065) rides with the avatar; position type 0 keeps its squares on the screen, and as the camera follows the player
     // in x, squares thrown back stream away behind it like GD's own (settings fields: tools/skitrail.js). Off with --trail 0
-    if (+arg("trail", 1)) { const f = new Array(72).fill(0), c = [0.49, 1, 0];
-      Object.assign(f, { 0: 30, 1: -1, 2: 0.32, 3: 0.08, 4: 55, 5: 180, 6: 18, 7: 150 * s, 8: 40 * s, 9: 1, 10: 4 * s, 17: 4.5 * s, 18: 1 * s, 21: c[0], 23: c[1], 25: c[2], 27: 0.9,
-        29: 1 * s, 33: c[0], 35: c[1], 37: c[2], 39: 0, 41: 0, 43: 0.2, 52: 0, 57: 0 });
-      objs.push(o(2065, X - 13 * s, Y - 9 * s, { 57: g, 24: "5", 25: zz(-2), 145: f.map(x => String(+(+x).toFixed(4))).join("a") })); }
+    // v46l (his 12-18 call: "there is no trail"; PC shots showed 5-10 dim lime specks, lost on the green world): two emitters --
+    // squares white at birth fading to lime (they read on every world's sky), bigger, denser, longer-lived; and a soft glow streak
+    // (texture 25) right behind the avatar, like the ribbon GD draws behind its own icon
+    if (+arg("trail", 1)) { const em = v => { const f = new Array(72).fill(0);
+        Object.assign(f, { 0: v.max, 1: -1, 2: v.life, 3: v.life / 4, 4: v.rate, 5: 180, 6: v.ang, 7: v.sp * s, 8: v.sp * s / 3, 9: 1, 10: v.sy * s,
+          17: v.size * s, 18: v.size * s / 4, 21: 1, 23: 1, 25: 1, 27: v.a, 29: v.end * s, 33: 0.49, 35: 1, 37: 0, 39: 0, 41: 0, 43: 0.2, 52: 0, 57: v.tex });
+        objs.push(o(2065, X - 13 * s, Y - 9 * s, { 57: g, 24: "5", 25: zz(-2), 145: f.map(x => String(+(+x).toFixed(4))).join("a") })); };
+      em({ max: 70, life: 0.5, rate: 120, ang: 22, sp: 160, sy: 5, size: 7, end: 2, a: 1, tex: 0 });
+      em({ max: 90, life: 0.22, rate: 360, ang: 4, sp: 260, sy: 3, size: 13, end: 4, a: 0.55, tex: 25 }); }
     // v26 (his v25 run: "when i jump into the dream a bit early and i die, it looks weird"): the real player is hidden, so a death
     // showed nothing, the drawn avatar just stopped. Every avatar carries a burst (group die, off from the start); GD's on-death
     // trigger turns it on, so you see where you died in whatever world you are in (tools/deathvis.js NODEATH)

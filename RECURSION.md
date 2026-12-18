@@ -892,3 +892,21 @@ His v41 laptop run ("why am I playing this? just play"): uneven jumps, an imposs
 and dies at 49.08 s (x 15286) on the sim's tick; hold 48-49 s clears. The four -/+40 ms deaths (49.67, 52.43, 57.77,
 61.23 s) die on the sim's tick. Only mismatch, as on v46: 18.46 s press +40 ms lives in GD, the sim dies on the spike at
 x 5766 (sim stricter there; open). Results: OneDrive local/xfer/rgb_v46k_run/ (result.txt, probe_diff_per_run.txt, shots).
+
+## v46l + his 12-18 evening call notes (the v47 plan; NEXT THREAD STARTS HERE)
+v46l (on the branch, same gameplay as v46k): the trail was there in GD but weak (PC shots: 5-10 dim lime specks, lost on
+the green world; the workbench viewer draws no 2065 particles at all, so he saw none). Now two emitters per avatar: squares
+white -> lime, 120/s, size 7, 0.5 s; and a soft glow streak (texture 25, 360/s). Not seen in GD yet.
+His notes (voice, 2026-12-18 ~21:50 UTC), to do in order:
+1. Ball / spider must never live on the roof or the ground: "we should just die". The seal (sketchlevel `seal`) still lets
+   the route ride band edges in places (build log "band edge ridden N ticks"); the solver takes weird paths. Make every band
+   edge a seal in ball / spider stretches and check the route never rides one (fail the build if it does).
+2. Unfinished structures: "in the spider and the ball, half of the structures don't have the proper edge ... the same
+   inline like the rest". Every structure (ball / spider worlds too) gets the closed edge + inline (tools/outline.js loops).
+3. Structures and spikes must stand out from the same-colour background: 3D depth (like structdeco depth), more vibrant,
+   a bigger movement effect ON the structures themselves (not only the motif wave).
+4. Clouds less symmetric / balanced (vary sizes, spacing, heights).
+5. Soft view effects inside the dreams (gentle shader / camera touches, knowledge/shaders.md; nothing drastic).
+6. "Jumping into the spider, into the green dream ... looks very awkward ... let's remove that" -- asked him which jump
+   (thread message 2026-12-18 ~21:53 UTC); not answered yet.
+Then: self-check frames, a PC GD run (his standing go for PC runs is saved on the PC since 12-18), short report.
