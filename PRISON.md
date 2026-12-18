@@ -6,6 +6,31 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-18: round 12 (thread "Build prison escape round 11", his notes after playing round 11 on the laptop)
+
+His notes (16:21-16:25 UTC, voice): a song (Chaoz Impact, NG 152047, now in the laptop's GD folder); "some of the policemen in
+the end are flying on air"; "in the beginning, we are way too much up on the screen ... I can't find myself in the first
+second"; "the chat with the code is blocking too much. The jump there"; "the prison rooms are a bit too much alike"; "it seems
+to take always the same path ... No, it seems to change a bit"; the roommate's fall + chat "hard to understand", "the code is
+still a bit too far apart ... the gameplay seems like stuck".
+
+Built (`tools/prisonv4.js`, `tools/prisonkit.js`):
+- **Start**: GD's spawn group (header kA36 = `GR.spawnG` 2089, a 3801 marker at the cell's height) instead of a teleport from
+  the ground; the cell and its wall run 3 blocks further left, so the view at the first frame is the corridor with us in it.
+  The start camera offsets and the black start cover are gone. startcheck still says "TELEPORT 101 units" (the x hop into the
+  cell at tick 1: kept, it is only sideways).
+- **Cells differ**: prisonkit `cellRoom(..., {v: 0..5})`: a see-through wall tint per cell (channels 131-136, colour with
+  opacity: key 35 does nothing on a 211), its own item (poster, tally marks, shelf, small window, rug + chair, sink), bunk and
+  toilet swapped on some, the bulb off / dim on some.
+- **Code bubble** 0.7 x and lower in the hall, off the roof jump. **Code gates** 660 / 600 / 780 apart (were 750 / 600 / 870;
+  gate 4 needs its 645 of platform run-up, closer fails "no low door presses").
+- **Floating cops** (bug): prisonkit `follow()` built each figure ON the route and then moved it by its flight spread's deltas
+  (`dy`), so every member that joined mid-flight ended `dy` under or over the street (35-65 units) for the rest of the level.
+  The figure is now built where its first move starts, and the spread eases to 0 at every inner window edge. Check:
+  **`tools/followdrift.js <level>`** (where each chaser ends once all its y moves ran; old f0: 4 drift, new: 0).
+- Open: the paths really do change per attempt (maze, ship ways, code); a rolled run can look like the last one. The
+  roommate's fall + shout is only smaller / lower, not re-staged.
+
 ## STATE 2026-12-17 late: round 11 BUILT (thread "Build prison escape round 11")
 What changed, note by note (his notes below):
 1. Red floor: a bug. The filter that keeps the live wire off our cell's floor compared GD props (strings, `'72'`) with numbers, so

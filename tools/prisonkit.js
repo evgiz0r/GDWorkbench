@@ -24,7 +24,7 @@ const inG = (ob, g) => { const k = ob.props[57]; ob.props[57] = k ? k + "." + g 
 const GL = typeof require !== "undefined" ? require("./glyphs.js") : window.GLYPHS;   // themed lettering (tools/glyphs.js)
 const txt = t => (typeof Buffer !== "undefined" ? Buffer.from(t).toString("base64") : btoa(unescape(encodeURIComponent(t)))).replace(/\+/g, "-").replace(/\//g, "_");
 const CH = { guide: 60, stripe: 61, bar: 62, wall: 63, skin: 64, rim: 65, plat: 66, cloud: 67, inmate: 68, glass: 69, guard: 70, badge: 71, live: 72, door: 73, stone: 74, side: 75, top: 76, brick: 77, mortar: 78, lamp: 79, glow: 80, iron: 81, hid: 82, spark: 83, pil: 84, pilLit: 85,
-  paintR: 86, paintW: 87, paintY: 88, paintB: 89, sirR: 90, sirB: 91, car: 92, carDk: 93, screen: 94, hazY: 95, sky: 96, asph: 97, sirRs: 98, sirBs: 99, stone2: 120, stone3: 121, crack: 122, line: 123, shadeDk: 124, shadeLt: 125, corrA: 126, corrB: 127, corrLine: 128, trail: 129, pane: 130 };
+  paintR: 86, paintW: 87, paintY: 88, paintB: 89, sirR: 90, sirB: 91, car: 92, carDk: 93, screen: 94, hazY: 95, sky: 96, asph: 97, sirRs: 98, sirBs: 99, stone2: 120, stone3: 121, crack: 122, line: 123, shadeDk: 124, shadeLt: 125, corrA: 126, corrB: 127, corrLine: 128, trail: 129, pane: 130, tint0: 131, tint1: 132, tint2: 133, tint3: 134, tint4: 135, tint5: 136 };
 const RGB = { guide: [255, 130, 30], stripe: [30, 20, 15], bar: [80, 85, 98], wall: [36, 38, 48], skin: [235, 185, 145], rim: [170, 255, 190], plat: [70, 74, 88], cloud: [205, 212, 230],
   glass: [20, 24, 34], inmate: [150, 120, 185], guard: [40, 70, 150], badge: [255, 210, 60], live: [255, 70, 60], door: [58, 66, 78], stone: [96, 98, 104], side: [44, 45, 52], top: [168, 170, 176],
   brick: [62, 44, 40], mortar: [30, 24, 24], lamp: [255, 214, 140], iron: [24, 26, 30],
@@ -35,7 +35,9 @@ const RGB = { guide: [255, 130, 30], stripe: [30, 20, 15], bar: [80, 85, 98], wa
 const ctrig = (x, ch, rgb, op, blend) => o(899, x, 900, Object.assign({ 36: 1, 23: ch, 7: rgb[0], 8: rgb[1], 9: rgb[2], 10: 0, 35: op }, blend ? { 17: 1 } : {}));
 // round 6: brick shades as see-through black / white (they follow any section's brick colour), the cell corridor's own paint
 // (his: "the corridor in the middle in the cells to have different colors"), the roommate's soft trail (blending)
-const SHADE = { pane: [[150, 185, 230], 0.16], shadeDk: [[0, 0, 0], 0.28], shadeLt: [[255, 240, 225], 0.1], trail: [[255, 150, 60], 0.35, true] };
+const SHADE = { pane: [[150, 185, 230], 0.16], shadeDk: [[0, 0, 0], 0.28], shadeLt: [[255, 240, 225], 0.1], trail: [[255, 150, 60], 0.35, true],
+  // round 12: each cell's own wall tint (see-through: GD ignores key 35 on a 211, the channel carries the opacity)
+  tint0: [[80, 150, 230], 0.18], tint1: [[205, 62, 52], 0.16], tint2: [[236, 196, 70], 0.14], tint3: [[215, 210, 196], 0.1], tint4: [[90, 220, 170], 0.14], tint5: [[150, 110, 90], 0.2] };
 Object.assign(RGB, { corrA: [58, 92, 82], corrB: [34, 58, 52], corrLine: [214, 176, 64] });
 function palette(x = 3) {
   return Object.entries(RGB).map(([k, c]) => ctrig(x, CH[k], c, 1)).concat(Object.entries(SHADE).map(([k, [c, op, bl]]) => ctrig(x, CH[k], c, op, bl)),ctrig(x, CH.hid, [0, 0, 0], 0), ctrig(x, CH.glow, [255, 210, 140], 0.16, true), ctrig(x, CH.spark, [255, 60, 40], 0.35, true), ctrig(x, CH.sirRs, [255, 40, 40], 0.3, true), ctrig(x, CH.sirBs, [40, 100, 255], 0.3, true),
@@ -251,15 +253,30 @@ function cellRoom(x0, x1, y0, y1, o2 = {}) {
   P(cx, y0 + 4, w / 30, 0.27, CH.side, -7);                                                            // the floor's edge
   const fl = o2.flip ? y1 - 10 : y0 + 8;
   if (w > 80) {                                                                                         // a bunk: legs, frame, mattress, pillow
-    const bx = x0 + 34, s = o2.flip ? -1 : 1;
+    const bx = o2.v != null && o2.v % 3 === 1 ? x1 - 34 : x0 + 34, s = o2.flip ? -1 : 1;
     P(bx - 18, fl + s * 6, 0.1, 0.4, CH.iron, -6); P(bx + 18, fl + s * 6, 0.1, 0.4, CH.iron, -6);
     P(bx, fl + s * 13, 1.5, 0.16, CH.iron, -5); P(bx, fl + s * 17, 1.4, 0.18, CH.cloud, -4); P(bx - 15, fl + s * 21, 0.35, 0.16, CH.top, -3);
   }
-  if (w > 140) { const tx = x1 - 26, s = o2.flip ? -1 : 1;                                             // a toilet
+  if (w > 140) { const tx = o2.v != null && o2.v % 3 === 1 ? x0 + 26 : x1 - 26, s = o2.flip ? -1 : 1;                                             // a toilet
     P(tx, fl + s * 7, 0.42, 0.3, CH.top, -5); P(tx + 6, fl + s * 15, 0.18, 0.4, CH.top, -5); P(tx, fl + s * 11, 0.3, 0.06, CH.side, -4); }
+  // round 12 (Evgeni 2026-12-18 in GD: "the prison rooms are a bit too much alike. I want some kind of changes between the
+  // prison rooms"): o.v = the room's own look -- a wall tint, its own items (poster, tally marks, a shelf of books, a sink, a
+  // drawn window, a rug, a chair), the bunk on the other side, the bulb dark or flickering; v cycles 0..5
+  const v = o2.v == null ? null : ((o2.v % 6) + 6) % 6, s2 = o2.flip ? -1 : 1;
+  if (v != null) {
+    P(cx, (y0 + y1) / 2, (w - 30) / 30, (h - 24) / 30, CH["tint" + v], -8);                               // the wall's own tint (see-through channel)
+    const ix = v % 2 ? x0 + w * 0.62 : x0 + w * 0.42, iy = fl + s2 * h * 0.45;
+    if (v === 0) { P(ix, iy, 0.9, 1.1, CH.paintW, -6); P(ix, iy, 0.75, 0.95, CH.paintB, -5); P(ix, iy + 4, 0.3, 0.3, CH.paintY, -4); }   // a poster
+    if (v === 1) for (let k = 0; k < 6; k++) P(ix - 15 + 6 * k, iy, 0.05, 0.6, CH.paintW, -6, 211, { 6: k === 5 ? 60 : 0 });       // tally marks
+    if (v === 2) { P(ix, iy - 8, 1.3, 0.08, CH.iron, -6); for (let k = 0; k < 5; k++) P(ix - 15 + 7 * k, iy, 0.16, 0.45, [CH.paintR, CH.paintB, CH.paintY, CH.paintW, CH.car][k], -5); }   // a shelf of books
+    if (v === 3) { P(ix, iy, 1.0, 0.9, CH.iron, -6); P(ix, iy, 0.85, 0.75, CH.sky, -5); P(ix, iy, 0.05, 0.75, CH.bar, -4); P(ix, iy, 0.85, 0.05, CH.bar, -4); }   // a small high window
+    if (v === 4) { P(ix, fl + s2 * 3, 1.6, 0.08, CH.paintR, -4); P(ix + 22, fl + s2 * 12, 0.08, 0.5, CH.iron, -5); P(ix + 22, fl + s2 * 20, 0.4, 0.08, CH.iron, -5); }   // a rug and a chair
+    if (v === 5) { P(ix, fl + s2 * 26, 0.5, 0.08, CH.top, -5); P(ix, fl + s2 * 14, 0.12, 0.7, CH.top, -5); P(ix - 2, fl + s2 * 30, 0.06, 0.15, CH.iron, -4); }   // a sink
+  }
   const by = o2.flip ? y0 + 22 : y1 - 22;                                                              // the bulb and its light
   P(cx, (by + (o2.flip ? y0 : y1)) / 2, 0.04, Math.abs(by - (o2.flip ? y0 : y1)) / 30, CH.iron, -5);
-  out.push(o(1764, cx, by, { 21: CH.lamp, 24: L, 25: -4, 32: 0.35 }), o(1764, cx, by, { 21: CH.glow, 24: L, 25: -6, 32: Math.min(4, w / 50) }));
+  out.push(o(1764, cx, by, { 21: CH.lamp, 24: L, 25: -4, 32: 0.35 }));
+  if (o2.v == null || o2.v % 6 !== 4) out.push(o(1764, cx, by, { 21: CH.glow, 24: L, 25: -6, 32: Math.min(4, w / 50) * (o2.v != null && o2.v % 6 === 2 ? 0.6 : 1) }));   // one room's bulb is out, one dim
   return out;
 }
 // a locked steel cell door filling a doorway (x = its middle, y0..y1), drawn 3D: a dark frame, the slab with a lit left / top
@@ -481,17 +498,26 @@ function follow(GG, D, t0, t1, o2 = {}) {
     o2 = Object.assign({}, o2, { y: t => { const own = oy && oy(t); if (own != null) return own; return t <= t0 + rs ? R.y + (rt(t).y - R.y) * k(t) : null; },
       x: t => { const own = ox && ox(t); if (own != null) return own; return t <= t0 + rs ? R.x + (rt(t).x - R.x) * k(t) : null; } });
   }
+  let Y0f = null;
   const s0 = stOf(segAt(tau(t0)), tau(t0)), Y0 = o2.y && o2.y(t0) != null ? o2.y(t0) : s0.y, X0 = o2.x && o2.x(t0) != null ? o2.x(t0) : s0.x;
   // the windows: each segment's share of t0..t1 (player time)
   const wins = [];
   for (const sg of segs) { const a = Math.max(t0, sg.a < -1e8 ? t0 : inv(sg.a)), b = Math.min(t1, sg.b > 1e8 ? t1 : inv(sg.b)); if (b > a + 1e-4) wins.push({ sg, a, b }); }
   wins.sort((p, q) => p.a - q.a);
+  // round 12: the figure is built where its first move starts, the spread (o.dy) included: it was built on the route and then
+  // moved by the spread's deltas only, so every member that joined mid-flight ended o.dy under (over) the street ("flying cops")
   for (const w of wins) {
     // o.dy = units over (under) the route while it flies (a pack spread up and down, round 11): faded in and out over 0.3 s
     // round mode changes, so a runner on the ground is never lifted off it; o.dyEnd = route time after which it is 0 (a hidden
     // ride at the end, e.g. the prison car, flies)
-    const fly = t => { let n = 0; for (let k = -4; k <= 4; k++) { const tt = tau(t) + k * 0.075; if (o2.dyEnd != null && tt > o2.dyEnd) continue; const s = stOf(w.sg, tt); if (s && s.mode && s.mode !== "cube" && s.mode !== "robot" && s.mode !== "ball") n++; } return n / 9; };
+    // round 12 (Evgeni 2026-12-18: "Some of the policemen in the end are flying on air"): the moves are relative, so whatever
+    // offset a window ends with stays for the rest of the level; the spread now eases to 0 at every inner window edge and at
+    // dyEnd, so each window starts and ends on the route (it had left the guards 35-65 units over / under the street)
+    const ea = w.sg.a > -1e8 ? w.sg.a : -1e9, eb = Math.min(w.sg.b < 1e8 ? w.sg.b : 1e9, o2.dyEnd != null ? o2.dyEnd : 1e9);
+    const edge = tt => Math.max(0, Math.min(1, (tt - ea) / 0.3, (eb - tt) / 0.3));
+    const fly = t => { let n = 0; for (let k = -4; k <= 4; k++) { const tt = tau(t) + k * 0.075; if (o2.dyEnd != null && tt > o2.dyEnd) continue; const s = stOf(w.sg, tt); if (s && s.mode && s.mode !== "cube" && s.mode !== "robot" && s.mode !== "ball") n++; } return n / 9 * edge(tau(t)); };
     const yv = t => { const own = o2.y && o2.y(t); return own != null ? own : stOf(w.sg, tau(t)).y + (o2.dy ? o2.dy * fly(t) : 0); };
+    if (w === wins[0] && !(o2.y && o2.y(t0) != null)) Y0f = yv(w.a);
     out.push(...G.moves(W(w.sg.wrap), xAt, GG.guide, w.a, w.b, yv, { tol: o2.tol == null ? 2 : o2.tol, dt: 1 / 60 }));
   }
   // x: locked to the player, plus the gap's changes (and an own x line)
@@ -526,7 +552,7 @@ function follow(GG, D, t0, t1, o2 = {}) {
     if (ang) push(wrap(T.rotate(xAt(inv(i1 / TPS)), GG.ship, -ang, 0.05, GG.shipC)));
     out.push(...flipMoves(path, i0, i1, i => xAt(inv(i / TPS)), wrap, GG));
   }
-  return { objs: out, pos: { x: X0, y: Y0 }, mode0 };
+  return { objs: out, pos: { x: X0, y: Y0f != null ? Y0f : Y0 }, mode0 };
 }
 // doorSlab styles (his: "some different looking gates across the level"): style "cell" (the barred cell door above), "blast"
 // (a heavy steel blast door: yellow-black hazard bands, rivets, a red lamp), "vault" (a code vault door: thick bevelled frame,
