@@ -44,8 +44,12 @@ Ticks are GD's 240 Hz steps of the attempt; "arrival" is the tick the player lan
   once per press); P1 tapped every 30 ticks = the marker climbs ~20 units a 48 ticks (log y 6514 -> 6640 in 1.3 s) and
   crosses the zone (log y ~6557-6597; the zone sits at a different height in different runs) around arrival + 250 ticks;
   a P2 press with the marker outside the zone = the miss (130: the rod drops, marker falls). Every run lost (+600).
-  So the game is: tap P1 to raise the marker, press P2 once while it is in the green zone. Batch 3 (P2 at 9795..9850 under
-  the same P1 taps) is ready: `local/demons/glungus_rooms/runs_r3_fish.events.json` on `local/tmp/glungus_r2_fish.gdlvl`.
+  So the game is: tap P1 to raise the marker, press P2 once while it is in the green zone.
+- **Won in GD (batch 3, `runs_r3_fish.events.json` run 1):** P1 tapped every 30 ticks from arrival + 8, P2 pressed at tick
+  9805 (arrival + 252) with the marker (log y 6553) inside the zone (6558): no spike, out at arrival + 672 to the duel.
+  P2 at 9795 (marker 6550, just under) and 9815..9850 (past it, the zone stays near 6558) lost: the window is ~10 ticks.
+  The same run then caught the duel's bullet with its P1 taps, landed in hockey's 2-player twin and lived through it, and
+  died 644 ticks into the rhythm room: three rooms passed in one GD attempt.
 
 ### Duel (163, arrival 15904,6390)
 - Video 45.0-47.75 s: a desert quick-draw.
@@ -73,13 +77,16 @@ Ticks are GD's 240 Hz steps of the attempt; "arrival" is the tick the player lan
   cat -600, then 0.3 s later 249 = the lose spike on the arrival spot.
 - GD runs (batch 1): hold, taps every 24, one press at +480: lost (spike at arrival + 674 ticks); no input: lost twice,
   won once (then on to fishing). The win depends on the cat's random pattern.
+- GD runs (batch 2, lower room forced): none, held, 120-tick hold, 30/30 holds, P2 held: lost; a 60-tick P1 hold won (on
+  to fishing's twin). With batch 1's no-input win, a win depends on the cat's random pattern meeting P2's height.
 
 ### Rhythm (280, arrival 18150,6472)
 - Video 48.0-52.25 s: "1", two columns of notes, the cat says "HAXXOR!!".
 - Controls locked; P1's button (touch 198 = 1) -> 285, P2's button (198 = 2) -> 286: the two columns. Notes are collision
   blocks 17..60 falling onto hit zones 32 / 33: entering a zone spawns 309 / 327 (a touch trigger that scores the press),
-  leaving it stops them (1056). No spike at the arrival spot: no way to lose found; timeline 282 ends with the teleport to
-  the run (19500,5985 -> 338 at 19635,3795, "Chapter 2").
+  leaving it stops them (1056); timeline 282 ends with the teleport to the run (19500,5985 -> 338 at 19635,3795,
+  "Chapter 2"). It CAN be lost: batch 3's run died 644 ticks in, on a moving spike (id 8, met at 18170,6484) -- P1 taps
+  every 30 ticks are not the notes. Not studied yet: which notes, and what the spike is tied to.
 
 ## What it would take in our sim
 - #8 two buttons: the solver's input becomes (button, player); the planner searches P2 presses only inside rooms.

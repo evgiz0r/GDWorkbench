@@ -1678,8 +1678,10 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   hockey's goalie is a dual P2 mini wave left alone in a corridor (hold = down); fishing is P1 taps raising a marker, then one P2 press in the green zone; the duel is catching the cat's bullet with your body (jump into it when it hops)
   ; hockey's and the duel's result depends on GD's random picks. In the sim (`GDLM_ROOMS=1`, off by default):
   ordered-spawn delays, delayed instant triggers, toggles at once. Not modelled: two buttons, reverse triggers 1917, spawn on
-  activate (touch / collision / count), collision blocks moved by triggers, a free dual P2, twin targets. **Next:** read
-  batch 2 (P2 presses, watched marker / bullet / puck groups), then decide: model the four machines in the sim (two
+  activate (touch / collision / count), collision blocks moved by triggers, a free dual P2, twin targets. In GD (batch 3): one
+  attempt won fishing (P1 taps + P2 at tick 9805, a ~10-tick window), the duel and hockey's 2-player twin, and died 644 ticks
+  into the rhythm room (it can be lost); hockey won once with a 60-tick hold. **Next:** study the rhythm room's notes, then
+  decide: model the four machines in the sim (two
   buttons, 1917, spawn on activate, 1816 movers + 1815 between blocks: days of work) or treat each room as a scripted
   outcome (the solver passes a room by the winning reply GD showed, the sim teleports on) and solve on from 338.
 
