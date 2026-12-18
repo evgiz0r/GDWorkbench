@@ -6,6 +6,34 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-18 late: round 13 (thread "Build prison escape round 13", his voice notes after round 12)
+
+His notes: the blue orbs at the start are hard to see; "add a trail to the ... roommate. So in a way we will see at some level
+where it also goes"; the start zoom "a bit too high ... make the rooms slightly more visible"; besides "LET'S ESCAPE PRISON" also
+"FOLLOW ME"; "the pad where the six is not really visible"; ship gates "slightly prettier instead of just red columns". He took
+back "leave the code text longer" (kept as is).
+
+Built (`tools/prisonv4.js`, `tools/prisonkit.js`):
+- **Play marks**: prisonkit `playMark(x, y, "blue" | "yellow" | "pad")`: two soft 1764 glows behind each orb we must take
+  (channels 137 / 138); for a pad a flat glow on T1 resting on the floor and two small up chevrons over it. The opening's blue
+  orbs, gate 1's blue orb, gate 2's yellow orb and gate 3's pad have them.
+- **The pad was under the floor block in GD** (playtop.js: COVERED id 35 under id 1): pads sit at YL + 2 with a 4-unit box, so
+  half the sprite is inside the floor and the block draws over it. prisonv4 now runs `playtop.fix` before writing (7 lifts: the
+  pad, gravity / mode portals and an orb under deco). Key 24 values: B1 3, T1 5 (a mark on 1 is B2, behind the blocks).
+  The workbench viewer draws pads 11 units under their centre (lib/scene.js `ellipse(0, -11, ...)`), so there it still looks
+  sunk into the floor: a viewer quirk, not the level.
+- **FOLLOW ME!** (GR.sign2 2087): "LET'S ESCAPE PRISON!" fades out 0.35 U after the go, "FOLLOW ME!" fades in then and out at
+  2.2 U.
+- **Start zoom** 0.6 (ZOOM0) eased to 0.7 over 1.2 s just before the cell gate. GD keeps the view's bottom when zooming, so the
+  rooms under the corridor gain the most.
+- **Roommate trail**: a dot every 0.1 s on his own path (orange, channel 139, opaque 1764 at 0.85 / 1.1, layer 4), each dot in
+  a ring of 40 groups from GR.trail 4700: it fades in as he passes and out 3 s later, so a short dotted line shows where he went
+  (base route, and each rolled part only in its own room groups). The round 6 GD particle trail is kept under it.
+- **Ship gates** (prisonkit `liveGate`): hazard chevrons in yellow / stripe along the plate, rivets, and an emitter housing at
+  each end (shadow, iron box, rim, red lamp, spark glow). Hitboxes unchanged.
+
+Still open (his older notes): paths can feel alike between attempts; the roommate's fall + code scene is hard to read.
+
 ## STATE 2026-12-18: round 12 (thread "Build prison escape round 11", his notes after playing round 11 on the laptop)
 
 His notes (16:21-16:25 UTC, voice): a song (Chaoz Impact, NG 152047, now in the laptop's GD folder); "some of the policemen in
