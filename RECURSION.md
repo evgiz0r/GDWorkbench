@@ -930,3 +930,12 @@ Then: self-check frames, a PC GD run (his standing go for PC runs is saved on th
 - Trail (his 1): v46l's two emitters kept; still to see in GD (the workbench draws no 2065).
 - Checks: 49.5k objects, 74.3 s, 78 presses, avatarsync ok, offroute 0 OFF at 2.5 rows; the old warnings at 16.78 s
   (a ball press 18 ticks off the edge) and the start-floor lock note remain. Workbench 20261218T223226.
+
+### v47 GD run (2026-12-18, PC, 17 fairness runs)
+- 14 of 17 match the sim. The route clears; the -/+40 ms deaths at 49.67 / 52.43 / 57.77 / 61.23 s die on the same tick in GD.
+- Run 4 (18.46 s press +40 ms): GD lives, sim dies on the spike at x 5766 (as v46 / v46k; the sim is stricter there).
+- The holds through the flat ball entry meet one spike (tick 11797, 49.15 s, x ~15313) with opposite results in GD and sim:
+  it is decided by under a tick. NEXT: move it so a held entry is clearly safe or clearly dead.
+- Run 0 shots: the trail shows in all three worlds; 3D side faces visible; cut edges closed. Camera lean needs a video.
+  From 22 s the capture filled only the top-left 70% of the frame (likely the capture under the zoomed-out camera, unchecked).
+- Files: OneDrive local/xfer/rgb_v47_run/ (result.txt, probe_diff_per_run.txt, shots/).
