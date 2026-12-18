@@ -25,6 +25,11 @@
 //   landing is where you started (BACK), with no pan at the end.
 "use strict";
 const fs = require("fs"), path = require("path");
+// v43: no ball press in the air after a walk-off (the sim's "upside-down coyote"). GD took one 3 and 15 ticks late in Clutterfunk
+// but NOT 10 ticks late here (the PC probe run of v42, 2026-12-18: the flipped ball rolled off the ceiling ledge at 51.57 s, the
+// tap at 51.61 s did nothing, it rolled into the spike at x 16215). Until the rule is known, the route never leans on it.
+if (!a0("--coyote")) process.env.GDLM_BALLCOYOTE = "0";
+function a0(k) { return process.argv.includes(k); }
 const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, "..");
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
@@ -194,7 +199,7 @@ function gameplay() {
 const SKETCH = path.resolve(ROOT, arg("sketch", "specs/rgbdream_v29.sketch.json")), SPAWN_G = 9990;   // v39: its own group (60 is avatar 0's: GD spawned the cube on it, spinning)
 function gameplaySketch() {
   const crypto = require("crypto"), src = ["tools/sketchlevel.js", "lib/sketchink.js", "lib/pathroute.js", "lib/physics.js", "lib/sketch.js"].map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("|");
-  const fitOf = sk => { const hash = crypto.createHash("sha1").update(JSON.stringify(sk) + src + "|Z" + Z + "|G" + MIN_GAP + "|SF5").digest("hex").slice(0, 12);
+  const fitOf = sk => { const hash = crypto.createHash("sha1").update(JSON.stringify(sk) + src + "|Z" + Z + "|G" + MIN_GAP + "|SF5" + (process.env.GDLM_BALLCOYOTE === "0" ? "|BC0" : "")).digest("hex").slice(0, 12);
     const cf = path.join(ROOT, "local/rgbdream", `sketchfit_${hash}.json`); fs.mkdirSync(path.dirname(cf), { recursive: true });
     let F = fs.existsSync(cf) && !a.includes("--fresh") ? JSON.parse(fs.readFileSync(cf, "utf8")) : null;
     if (!F) { const t = Date.now(); const r = require("./sketchlevel.js").build(sk, { GD, beam: +arg("beam", 120), lead: LEAD_U, minGap: MIN_GAP, thin: true, fit: true, prune: true, seal: true, extra: [o(1913, X0, 900, { 371: r2(Z), 10: "0" })], log: s => console.log("  sketch: " + s) });
@@ -320,21 +325,51 @@ function gameplaySketch() {
   // the press stays needed). Never a block, orb, pad or portal, never the hidden seal rows. Cached by layout + route
   if (!a.includes("--nofair")) { const FAIR_MS = +arg("fair", 100), crypto = require("crypto"), keyQ = q => q.id + "@" + Math.round(q.x) + "," + Math.round(q.y);
     const fsrc = ["tools/transitions.js", "tools/slackfix.js", "lib/windows.js", "lib/difficulty.js", "lib/physics.js"].map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("|");
-    const fh = crypto.createHash("sha1").update(JSON.stringify(objects.map(keyQ)) + JSON.stringify(F.events) + fsrc + "|" + FAIR_MS).digest("hex").slice(0, 12), ff = path.join(ROOT, "local/rgbdream", `fair_${fh}.json`);
+    const fh = crypto.createHash("sha1").update(JSON.stringify(objects.map(keyQ)) + JSON.stringify(F.events) + fsrc + "|hs1|" + FAIR_MS + "|" + (process.env.GDLM_BALLCOYOTE || "")).digest("hex").slice(0, 12), ff = path.join(ROOT, "local/rgbdream", `fair_${fh}.json`);
     let FR = fs.existsSync(ff) ? JSON.parse(fs.readFileSync(ff, "utf8")) : null;
     if (!FR) { const t0 = Date.now(), lv = { objects: objects.concat([ZT]), header: F.header }, guard = q => !!(q.seal || q.pit || q.spawn);
       const g = require("./transitions.js").grace(GD, lv, F.events, { keep: guard, all: true, rounds: 12 });
       const sl = require("./slackfix.js").fix({ GD, objects: lv.objects, header: lv.header, events: F.events, min: FAIR_MS, log: s => console.log("  fair: " + s) });
+      // 3) a button held from the first frame (tools/holdstart.js, his v25 "start hold desyncs"): where it dies on a seal
+      // spike, that seal run moves a block away (kept while the route clears)
+      const hsMoved = []; { const keepIdx = lv.objects.map((q, i) => i).filter(i => { const f = GD.objInfo(lv.objects[i].id); return !(f && f.kind === "decoration") || lv.objects[i].spawn || (lv.objects[i].id >= 3800 && lv.objects[i].id < 3900); });
+        const dyOf = new Map(); const at = i => dyOf.has(i) ? { ...lv.objects[i], y: lv.objects[i].y + dyOf.get(i) } : lv.objects[i];
+        for (let r = 0; r < 4; r++) { const w = GD.makeWorld(keepIdx.map(at), lv.header);
+          const q = GD.run(w, [{ type: "press", tick: 0 }, { type: "release", tick: 360 }]); if (!q.dead || !q.killer) break;
+          const k = keepIdx.find(i => { const o = at(i); return o.id === q.killer.id && Math.abs(o.x - q.killer.x) < 1 && Math.abs(o.y - q.killer.y) < 1; });
+          if (k === undefined || !lv.objects[k].seal) break; const ko = at(k), dy = lv.objects[k].seal === "under" ? -30 : 30;
+          const run = keepIdx.filter(i => lv.objects[i].seal === lv.objects[k].seal && Math.abs(at(i).y - ko.y) < 1 && Math.abs(at(i).x - ko.x) <= 90);
+          run.forEach(i => dyOf.set(i, (dyOf.get(i) || 0) + dy));
+          if (GD.run(GD.makeWorld(keepIdx.map(at), lv.header), F.events).dead) { run.forEach(i => dyOf.set(i, dyOf.get(i) - dy)); break; }
+          console.log(`  fair: held from the start died on the seal at (${Math.round(ko.x)}, ${Math.round(ko.y)}): ${run.length} seal spikes moved a block away`); }
+        dyOf.forEach((d, i) => { if (d) hsMoved.push([keyQ(lv.objects[i]), d]); }); }
       const removed = g.removed.map(r => `${r.id}@${r.x},${r.y}`).concat([...sl.remove].map(i => keyQ(lv.objects[i])));
-      const moved = [...sl.moved].map(([i, d]) => [keyQ(lv.objects[i]), d]);
-      FR = { removed, moved, grace: g.removed.map(r => `${r.t.toFixed(2)} s: hazard ${r.id} at (${r.x}, ${r.y})`), graceLeft: (g.left || []).map(q => q.t ? q.t.toFixed(2) + " s" : String(q)), slack: sl.notes, secs: (Date.now() - t0) / 1000 };
+      const moved = [...sl.moved].map(([i, d]) => [keyQ(lv.objects[i]), d]).concat(hsMoved);
+      const scaled = [...sl.scaled].map(([i, k]) => [keyQ(lv.objects[i]), k]);
+      const shifted = [...sl.shifted].map(([i, d]) => [keyQ(lv.objects[i]), d]);
+      FR = { removed, moved, scaled, shifted, grace: g.removed.map(r => `${r.t.toFixed(2)} s: hazard ${r.id} at (${r.x}, ${r.y})`), graceLeft: (g.left || []).map(q => q.t ? q.t.toFixed(2) + " s" : String(q)), slack: sl.notes, secs: (Date.now() - t0) / 1000 };
       fs.writeFileSync(ff, JSON.stringify(FR)); }
     const gone = new Set(FR.removed), mv = new Map(FR.moved || []); objects = objects.filter(q => !gone.has(keyQ(q)) || q.seal || q.pit);
     if (mv.size) objects = objects.map(q => mv.has(keyQ(q)) ? { ...q, y: q.y + mv.get(keyQ(q)) } : q);
+    const shf = new Map(FR.shifted || []), scl = new Map(FR.scaled || []);
+    if (scl.size) objects = objects.map(q => scl.has(keyQ(q)) ? { ...q, props: { ...q.props, 32: String(scl.get(keyQ(q))) } } : q);
+    if (shf.size) objects = objects.map(q => shf.has(keyQ(q)) ? { ...q, x: q.x + shf.get(keyQ(q)) } : q);
+    // 4) a transition grace could not give by taking a hazard out (a gravity portal over a box with a step right after it):
+    // the portal itself moves 1-3 blocks earlier, kept when the route clears and that transition then has its grace
+    if (FR.graceLeft.length) { const T = require("./transitions.js"), PORT = new Set([10, 11, 12, 13, 47, 111, 660, 745, 1331, 1933]);
+      const checks = objs => { const w = GD.makeWorld(objs.concat([ZT]), F.header), r = GD.run(w, F.events); return r.dead ? null : T.routeChecks(GD, w, F.events, r.path); };
+      const bad = c => (c.noinput && c.noinput.dies) || (c.held && c.held.dies) || (c.tap && c.tap.dies);
+      for (const tl of FR.graceLeft.map(parseFloat)) { const c0 = (checks(objects) || []).find(c => Math.abs(c.t - tl) < 0.05); if (!c0) continue;
+        const pi = objects.findIndex(q => PORT.has(q.id) && Math.abs(q.x - c0.x * 30) < 60); if (pi < 0) continue; let done = false;
+        for (const dx of [-30, -60, -90]) { const objs = objects.map((q, i) => i === pi ? { ...q, x: q.x + dx } : q), cs = checks(objs);
+          if (!cs) continue; const c1 = cs.find(c => Math.abs(c.t - tl) < 0.3 && c.change === c0.change); const nBad = cs.filter(bad).length, oBad = (checks(objects) || []).filter(bad).length;
+          if (c1 && !bad(c1) && nBad < oBad) { console.log(`  fair: ${tl.toFixed(2)} s ${c0.change}: its portal at (${Math.round(objects[pi].x)}, ${Math.round(objects[pi].y)}) ${-dx} units earlier -- grace back`);
+            objects = objs; FR.graceLeft = FR.graceLeft.filter(g => Math.abs(parseFloat(g) - tl) > 0.01); done = true; break; } }
+        if (!done) console.log(`  fair: ${tl.toFixed(2)} s ${c0.change}: no portal nudge gives it grace`); } }
     for (const n of FR.grace) console.log("  fair: grace " + n);
     if (FR.graceLeft.length) console.log("  !! fair: transitions still without grace at " + FR.graceLeft.join(", "));
     for (const n of FR.slack) console.log("  fair: " + n);
-    console.log(`  fair: ${FR.removed.length} hazards taken out, ${(FR.moved || []).length} seal spikes moved away (${FR.secs.toFixed(0)} s)`); M = modesOf(objects, F); }
+    console.log(`  fair: ${FR.removed.length} hazards taken out, ${(FR.moved || []).length} objects moved (${FR.secs.toFixed(0)} s)`); M = modesOf(objects, F); }
   // v38: is the run on HIS way? Where it rides the other side of a structure from his drawn path, the build stops (his
   // "Plan the intended path and then compare whether the solver is what we see or not")
   if (SKETCH.endsWith("rgbdream_v29.sketch.json")) { const L1 = require("../lib/sketchink.js").readLayout(sk, {}), lift = Math.max(0, 2 - Math.min(...L1.cells.map(c => c[1]))) * 30;

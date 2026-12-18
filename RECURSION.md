@@ -837,3 +837,18 @@ His 12-17 ask: iterate without him, judge many frames first, local clean fixes a
   the city now reads. Still flat: the band under the city's base in the blue window.
 - Open for round 2: the blue dream is still sparse (small spider, few lights), the red return (60-72 s) has his orb rows
   in open air with no scenery near the play.
+
+## v42 / v43: fair in real GD before he plays (2026-12-18)
+
+His v41 laptop run ("why am I playing this? just play"): uneven jumps, an impossible green orb, a broken spider.
+- **GD run 1 (v42, PC probe, his go):** the spider (35.5-45.5 s) and the leaps at 10.80 / 35.46 / 45.51 s match the sim
+  tick for tick. The spider "broken" was human timing (a 25 ms double flip) plus the tiny drawn avatar, not the physics.
+  It died at 51.99 s: the sim let a flipped ball tap ~10 ticks after leaving a ceiling ledge, GD did not
+  (PHYSICS.md "Second GD replay", OPEN). rgbdream now builds with GDLM_BALLCOYOTE=0 (`--coyote` = old).
+- **v43 fair pass** (tools/rgbdream.js, cached by layout + route + code): transitions.js grace, then tools/slackfix.js gives every
+  press >= 100 ms (hazard out, seal run moved, a 1-6 cell step raised to meet the box ahead, a gravity portal nudged / made
+  taller; his orbs never move), a button held from the first frame moves the seal run it dies on, and a transition still
+  without grace gets its portal 1-3 blocks earlier. Results: 51.56 s 0 -> 200 ms, 39.63 s spider 25 -> 200, 10.80 s 42 -> 229,
+  57.61 s orb 58 -> 129 (the gravity portal after it, not the orb), 29.64 s gravity portal 30 units earlier.
+- Open: 48.19 s cube -> ball, held through the portal flips into the over seal (a tap 0.275 s in too); GD run 2 (full clear
+  + early / late presses at the hard spots); the look (visible spikes, trail, ball / spider that read as GD's, deco).
