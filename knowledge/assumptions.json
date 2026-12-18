@@ -1,0 +1,632 @@
+{
+ "_doc": "The assumption ledger (VALIDATION.md). One row per thing our sim / viewer / generators / deco take as true about GD. status: confirmed (GD agrees, evidence named) | differs (GD disagrees, open fix) | partial (some cases checked) | open (never checked in GD) | known-gap (GD differs, accepted, worked around) | taste (no GD truth: judged by eye / intent / his verdicts). test.kind: lab | probeagree | visualmatch | camprobe | intent | taste | check. ids / keys: object ids / keys the claim is about (tools/assume.js counts them in our levels to rank). node tools/assume.js list | next | check.",
+ "rows": [
+  {
+   "id": "sim-attempts",
+   "area": "physics",
+   "claim": "The sim ends every probe attempt where GD did (same death / clear step within 2) when replayed with the attempt's own presses",
+   "model": "lib/physics.js",
+   "status": "partial",
+   "src": "PHYSICS.md \"A dead hold\"",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tools/probeagree.js --all"
+   },
+   "note": "the broad net: run after every physics change; each disagreeing attempt becomes its own row",
+   "priority": 3
+  },
+  {
+   "id": "orb-swing",
+   "area": "physics",
+   "claim": "Swing takes yellow / pink / red orbs at the sim's launch (~100 peak for all three)",
+   "model": "lib/physics.js orbs",
+   "status": "differs",
+   "src": "PHYSICS.md \"Orbs and pads per mode\"",
+   "ids": [
+    36,
+    141,
+    1333
+   ],
+   "evidence": [
+    "knowledge/labs/gdlm_80_orb_lab_20261129-0755.json"
+   ],
+   "test": {
+    "kind": "lab",
+    "lab": "tools/orblab.js",
+    "cmd": "node tools/labvs.js levels/lab/gdlm_80_orb_lab.probe.json"
+   },
+   "note": "GD peaks 73 / 45 / 126; the orb's own launch, not one value. 8 of 17 rows DIFF on 2026-11-29",
+   "priority": 2
+  },
+  {
+   "id": "toggle-orb",
+   "area": "physics",
+   "claim": "Toggle orb 1594 toggles / spawns its group 51 on a press",
+   "model": "lib/physics.js",
+   "status": "open",
+   "src": "CLAUDE.md \"Not simulated yet\"",
+   "ids": [
+    1594
+   ],
+   "test": {
+    "kind": "lab",
+    "cmd": "needs a lab station"
+   }
+  },
+  {
+   "id": "items",
+   "area": "trigger",
+   "claim": "Pickup 1817 and instant count 1811 add / compare items as the sim does; persistent items survive respawns",
+   "model": "lib/physics.js items",
+   "status": "partial",
+   "src": "LIVES.md",
+   "ids": [
+    1817,
+    1811
+   ],
+   "evidence": [
+    "knowledge/labs/gdlm_87_lives_lab_20261129-2147.json",
+    "knowledge/labs/gdlm_104_layout_lab_20261205-0101.json"
+   ],
+   "test": {
+    "kind": "lab",
+    "cmd": "node tools/labvs.js levels/lab/gdlm_87_lives_lab.probe.json"
+   },
+   "note": "persistent picks through respawns confirmed (GDLM 104 v3); counts themselves only through the lives runs"
+  },
+  {
+   "id": "tp-trigger",
+   "area": "trigger",
+   "claim": "Teleport trigger 3022 moves the player to its target group's object (keys 354 / 345 / 346 as 2902)",
+   "model": "lib/physics.js tpTargets",
+   "status": "open",
+   "src": "CLAUDE.md \"Not simulated yet\"",
+   "ids": [
+    3022
+   ],
+   "test": {
+    "kind": "lab",
+    "cmd": "needs a lab station"
+   }
+  },
+  {
+   "id": "tp-portal",
+   "area": "trigger",
+   "claim": "2902 -> 2064 puts the cube at the exit's centre, speed kept, on the ground",
+   "model": "lib/physics.js",
+   "status": "confirmed",
+   "src": "LABS.md GDLM 85",
+   "ids": [
+    2902,
+    2064
+   ],
+   "evidence": [
+    "knowledge/labs/gdlm_85_same_side_tower_lab_20261129-1418.json"
+   ],
+   "test": {
+    "kind": "lab",
+    "cmd": "node tools/towervs.js levels/lab/gdlm_85_same_side_tower_lab.probe.json"
+   }
+  },
+  {
+   "id": "tp-forward-fires",
+   "area": "trigger",
+   "claim": "A forward teleport does not fire the x triggers it jumps over",
+   "model": "lib/physics.js",
+   "status": "differs",
+   "src": "CLAUDE.md Calibration (GDLM 87 run 2)",
+   "ids": [
+    2902
+   ],
+   "evidence": [
+    "knowledge/labs/gdlm_87_lives_lab_20261129-2147.json"
+   ],
+   "test": {
+    "kind": "lab",
+    "cmd": "node tools/labvs.js levels/lab/gdlm_87_lives_lab.probe.json"
+   },
+   "note": "GD fires them; the sim does not model it yet"
+  },
+  {
+   "id": "tp-target-one",
+   "area": "trigger",
+   "claim": "A teleport's target group has one object (sim takes the first, GD its own pick)",
+   "model": "lib/physics.js tpTargets",
+   "status": "known-gap",
+   "src": "tools/tpcheck.js",
+   "ids": [
+    2902,
+    3022,
+    3027
+   ],
+   "test": {
+    "kind": "check",
+    "cmd": "node tools/tpcheck.js"
+   }
+  },
+  {
+   "id": "end-trigger",
+   "area": "trigger",
+   "claim": "End trigger 3600 completes the level at its x",
+   "model": "lib/physics.js",
+   "status": "differs",
+   "src": "LOOP.md \"GD run 1 (outside)\"",
+   "ids": [
+    3600
+   ],
+   "test": {
+    "kind": "lab",
+    "cmd": "node tools/turnvs.js levels/lab/gdlm_outloop_lab.gdlvl <log>"
+   },
+   "note": "GD fires it ~335-400 units before its x; rule for now: put it far past any play",
+   "priority": 2
+  },
+  {
+   "id": "tp-orb",
+   "area": "physics",
+   "claim": "Teleport orb 3027: a press while touching moves the player to its group-51 object",
+   "model": "lib/physics.js",
+   "status": "open",
+   "src": "CLAUDE.md \"Not simulated yet\"",
+   "ids": [
+    3027
+   ],
+   "test": {
+    "kind": "lab",
+    "cmd": "needs a lab station"
+   }
+  },
+  {
+   "id": "area-move",
+   "area": "deco",
+   "claim": "Area move 3006 / scale 3008 move our deco as lib/physics.js areaOff draws it (inbound, distance to P1, easing)",
+   "model": "lib/physics.js areaOff, tools/areafx.js",
+   "status": "open",
+   "src": "LABS.md \"Area effects\"",
+   "ids": [
+    3006,
+    3008
+   ],
+   "test": {
+    "kind": "visualmatch",
+    "cmd": "node tools/visualmatch.js <level with areafx> --play"
+   },
+   "priority": 2
+  },
+  {
+   "id": "keys-121-134",
+   "area": "physics",
+   "claim": "Keys 121 (No Touch) and 134 (Passable) make an object not collide",
+   "model": "lib/physics.js",
+   "status": "open",
+   "src": "CLAUDE.md \"Assumed\"",
+   "keys": [
+    "121",
+    "134"
+   ],
+   "test": {
+    "kind": "lab",
+    "cmd": "needs a lab station"
+   }
+  },
+  {
+   "id": "dash-orb",
+   "area": "physics",
+   "claim": "Dash orbs go along the orb's angle while held; keys 586 / 588 do nothing we need",
+   "model": "lib/physics.js",
+   "status": "partial",
+   "src": "CLAUDE.md \"Assumed\"",
+   "ids": [
+    1704,
+    1751
+   ],
+   "evidence": [
+    "LABS.md GDLM dash lab"
+   ],
+   "test": {
+    "kind": "lab",
+    "lab": "tools/dashlab.js"
+   },
+   "note": "portals do not end a dash (dash lab 2026-12-12); 586 / 588 unknown"
+  },
+  {
+   "id": "ud-cube-ground",
+   "area": "physics",
+   "claim": "An upside-down cube hitting the ground dies below vy -4",
+   "model": "lib/physics.js",
+   "status": "open",
+   "src": "PHYSICS.md \"Upside-down cube and the ground\"",
+   "test": {
+    "kind": "lab",
+    "cmd": "needs a station sweeping the impact speed"
+   },
+   "note": "one exact death at -13.6; the cut is a guess"
+  },
+  {
+   "id": "turn-slope",
+   "area": "physics",
+   "claim": "A 2900 turn on a slope ends slope contact (TURN_EDGE)",
+   "model": "lib/physics.js rotateGameplay",
+   "status": "differs",
+   "src": "LOOP.md \"GD run 1\"",
+   "ids": [
+    2900
+   ],
+   "evidence": [
+    "knowledge/labs/turn_vy_gd.md"
+   ],
+   "test": {
+    "kind": "lab",
+    "cmd": "node tools/turnvs.js <level> <log>"
+   },
+   "note": "GD slope-launches the turned cube (vy -7.405); levels avoid it by turning in the air"
+  },
+  {
+   "id": "follow-adv",
+   "area": "trigger",
+   "claim": "Advanced follow 3016 and keyframes 3032 / 3033 move hitboxes as the sim does",
+   "model": "lib/physics.js GDLM_AFOLLOW",
+   "status": "partial",
+   "src": "PHYSICS.md (3016)",
+   "ids": [
+    3016,
+    3032,
+    3033
+   ],
+   "evidence": [
+    "knowledge/labs/gdlm_follow_keyframe_lab_20261212-0800.json"
+   ],
+   "test": {
+    "kind": "lab",
+    "lab": "tools/advlab.js"
+   },
+   "note": "the common snap form is modelled; keyframes and full key sets are not"
+  },
+  {
+   "id": "slope-pushout",
+   "area": "physics",
+   "claim": "A cube spawned inside / falling along a steep slope is killed (sim) -- GD pushes it out",
+   "model": "lib/physics.js slopes",
+   "status": "differs",
+   "src": "LABS.md ladder starts lab",
+   "ids": [
+    1744
+   ],
+   "test": {
+    "kind": "lab",
+    "lab": "tools/ladderstarts.js"
+   }
+  },
+  {
+   "id": "spawn-deco",
+   "area": "physics",
+   "claim": "GD spawns the player on any object of the spawn group, deco too (GDLM_SPAWNANY)",
+   "model": "lib/physics.js",
+   "status": "open",
+   "src": "LABS.md ladder starts lab (Gem #4)",
+   "test": {
+    "kind": "lab",
+    "lab": "tools/ladderstarts.js",
+    "cmd": "node tools/ladderstarts.js run --go"
+   },
+   "note": "approved by Evgeni 2026-12-14, not played yet",
+   "priority": 2
+  },
+  {
+   "id": "landing-held-slope",
+   "area": "physics",
+   "claim": "A held / just-released landing on a slope jumps at 11.18 (LB_GRACE)",
+   "model": "lib/physics.js",
+   "status": "open",
+   "src": "LABS.md GDLM 114 slope lab",
+   "ids": [
+    1338,
+    1339
+   ],
+   "test": {
+    "kind": "lab",
+    "lab": "tools/slopelab.js",
+    "cmd": "node tools/slopelab.js --vs"
+   },
+   "priority": 2,
+   "note": "Clubstep, The Journey and TowerOfSkill died there in GD; lab ready"
+  },
+  {
+   "id": "hidden-saw",
+   "area": "physics",
+   "claim": "Hidden saws 1705 (key 135) under smooth walls kill where the sim says",
+   "model": "lib/physics.js",
+   "status": "confirmed",
+   "src": "LABS.md GDLM 117 / 118",
+   "ids": [
+    1705
+   ],
+   "test": {
+    "kind": "lab",
+    "lab": "tools/smoothlab.js"
+   },
+   "note": "GD 1-3 ticks earlier, within a few units",
+   "evidence": "GDLM 117 / 118 probe runs (LABS.md): death tick and spot within 1-3 ticks"
+  },
+  {
+   "id": "band-zoom",
+   "area": "camera",
+   "claim": "A ship / ball band set after a zoom is 10 / z rows tall",
+   "model": "lib/physics.js offsetBand",
+   "status": "partial",
+   "src": "knowledge/camera_gd.md",
+   "ids": [
+    1913
+   ],
+   "evidence": [
+    "knowledge/labs/gdlm_band_lab_20261204-1637.json"
+   ],
+   "test": {
+    "kind": "lab",
+    "lab": "tools/bandlab.js"
+   },
+   "note": "offset moves the band and zoom-out makes it taller (band lab); the exact 10 / z not measured"
+  },
+  {
+   "id": "zoom-bottom",
+   "area": "camera",
+   "claim": "A zoom keeps the view's bottom, and the camera's y never goes under 0",
+   "model": "tools/zoomcentre.js, tools/sceneview.js",
+   "status": "confirmed",
+   "src": "knowledge/camera_gd.md",
+   "ids": [
+    1913,
+    1916
+   ],
+   "evidence": [
+    "knowledge/labs/gdlm_98_camera_lab_20261130-1730.json"
+   ],
+   "test": {
+    "kind": "lab",
+    "lab": "tools/camlab.js"
+   }
+  },
+  {
+   "id": "camlock-zoom",
+   "area": "render",
+   "claim": "The viewer draws camera-locked deco in a zoom as GD does",
+   "model": "lib/scene.js",
+   "status": "known-gap",
+   "src": "DEPTH3D.md \"Round 8.3\"",
+   "test": {
+    "kind": "check",
+    "cmd": "node tools/camzoom.js <level>"
+   },
+   "note": "GD keeps its world offset from the view's centre; the viewer differs"
+  },
+  {
+   "id": "trigger-order",
+   "area": "trigger",
+   "claim": "Triggers on one tick: 2015 / 1913 / 1914 tick 0, 1346 from tick 2, 901 once a frame (every 4 ticks)",
+   "model": "lib/physics.js, lib/vfx.js",
+   "status": "partial",
+   "src": "LABS.md GDLM order lab",
+   "ids": [
+    2015,
+    1346,
+    901
+   ],
+   "evidence": [
+    "knowledge/labs/gdlm_order_lab_20261215.json"
+   ],
+   "test": {
+    "kind": "lab",
+    "cmd": "node tools/orderlab.js --vs <log>"
+   },
+   "note": "GD measured; whether sim + viewer step them the same way is not checked"
+  },
+  {
+   "id": "viewer-look",
+   "area": "render",
+   "claim": "The workbench viewer's frame looks like GD's at the same tick: player spot, hazards, outlines, block skins, colours",
+   "model": "lib/scene.js, lib/look.js, lib/art.js",
+   "status": "open",
+   "src": "VISUALS.md",
+   "test": {
+    "kind": "visualmatch",
+    "cmd": "node tools/visualmatch.js <level> --play, then node tools/framediff.py <dir>"
+   },
+   "note": "visualmatch gives the pairs and the player gap; framediff scores the look per pair (edges, hazard read, colour)",
+   "priority": 3
+  },
+  {
+   "id": "blend-under",
+   "area": "render",
+   "claim": "GD draws a layer's blending objects under its plain ones whatever z",
+   "model": "lib/art.js",
+   "status": "confirmed",
+   "src": "knowledge/layers.md",
+   "evidence": [
+    "knowledge/labs/gdlm_84_render_lab_20261130-0836.json"
+   ],
+   "test": {
+    "kind": "check",
+    "cmd": "node tools/blendlayer.js <level>"
+   }
+  },
+  {
+   "id": "sheet-order",
+   "area": "render",
+   "claim": "Deco of two sprite sheets on one layer keeps its z order",
+   "model": "lib/art.js",
+   "status": "open",
+   "src": "knowledge/layers.md",
+   "test": {
+    "kind": "check",
+    "cmd": "node tools/sheetorder.js <level>"
+   },
+   "note": "the check avoids the case; GD's rule unmeasured"
+  },
+  {
+   "id": "shaders",
+   "area": "render",
+   "claim": "Shader triggers look as intended (the viewer cannot draw them)",
+   "model": "none",
+   "status": "known-gap",
+   "src": "knowledge/shaders.md",
+   "evidence": [
+    "knowledge/shaders.md"
+   ],
+   "test": {
+    "kind": "lab",
+    "lab": "tools/warplab.js"
+   },
+   "note": "judged in GD only; his verdict: subtle touches"
+  },
+  {
+   "id": "music-circles",
+   "area": "render",
+   "claim": "Circles 497 / 236 / 50 / 148 / 405 pulse with the music; 1764 / 1765 stay still",
+   "model": "tools/io.js writeGdlvl",
+   "status": "confirmed",
+   "src": "PERF.md / tools/stilldisks.js",
+   "ids": [
+    497,
+    236,
+    50,
+    148,
+    405
+   ],
+   "test": {
+    "kind": "check",
+    "cmd": "node tools/stilldisks.js <level>"
+   },
+   "evidence": "12-13 pulse lab in GD (PERF.md, tools/stilldisks.js header)"
+  },
+  {
+   "id": "wide-cull",
+   "area": "render",
+   "claim": "GD culls a square by its centre, so pieces wider than 150 blink out",
+   "model": "tools/widesplit.js",
+   "status": "confirmed",
+   "src": "tools/widesplit.js",
+   "test": {
+    "kind": "check",
+    "cmd": "node tools/widesplit.js <level>"
+   },
+   "evidence": "prison v4 walls blinked out in GD 2026-12-15, fixed by splitting (tools/widesplit.js header)"
+  },
+  {
+   "id": "bgart-look",
+   "area": "deco",
+   "claim": "Background art kit layers (1293 tiles, additive HSV, player-x locks) look in GD as in our renders",
+   "model": "tools/bgart.js",
+   "status": "confirmed",
+   "src": "DECOART.md \"First GD run\"",
+   "test": {
+    "kind": "lab",
+    "lab": "tools/bgartlab.js"
+   },
+   "evidence": "his first GD run of the bgart lab (DECOART.md \"First GD run\")"
+  },
+  {
+   "id": "ring-turns",
+   "area": "physics",
+   "claim": "A ring ridden by four 2900 turns follows the faces as the sim does",
+   "model": "lib/physics.js",
+   "status": "open",
+   "src": "LABS.md GDLM ring lab",
+   "ids": [
+    2900
+   ],
+   "test": {
+    "kind": "lab",
+    "lab": "tools/ringlab.js"
+   }
+  },
+  {
+   "id": "planet-rotate",
+   "area": "camera",
+   "claim": "A planet locked to the player turned by 1346 with camera rotate 2015 stays still on screen",
+   "model": "lib/vfx.js",
+   "status": "open",
+   "src": "LABS.md GDLM planet lab",
+   "ids": [
+    2015
+   ],
+   "test": {
+    "kind": "lab",
+    "lab": "tools/planetlab.js"
+   }
+  },
+  {
+   "id": "lag-budget",
+   "area": "perf",
+   "claim": "A level under our trigger-work budget runs at 60 fps in GD",
+   "model": "tools/levelbudget.js",
+   "status": "partial",
+   "src": "PERF.md \"Objects and lag\"",
+   "test": {
+    "kind": "lab",
+    "cmd": "node tools/lagstress.js gd"
+   },
+   "note": "frame times logged by probe v0.12.0; no budget-vs-fps fit yet"
+  },
+  {
+   "id": "taste-hazard-read",
+   "area": "taste",
+   "claim": "Hazards read apart from the background and the blocks at a glance",
+   "status": "taste",
+   "src": "DECOART.md \"Hazards apart from the background\"",
+   "test": {
+    "kind": "taste",
+    "cmd": "node tools/hazcontrast.js <level>; node tools/framediff.py (hazard read) on GD pairs"
+   },
+   "note": "partly measurable against GD: a spike's edge contrast in GD's frame vs ours"
+  },
+  {
+   "id": "taste-balance",
+   "area": "taste",
+   "claim": "Deco is neither too symmetric nor too random; no circular patterns, no scattered dots",
+   "status": "taste",
+   "src": "memory / DESIGN_RULES.md",
+   "test": {
+    "kind": "taste",
+    "cmd": "rubric VALIDATION.md \"Taste rubric\" on the wbshots sheet"
+   }
+  },
+  {
+   "id": "taste-fair",
+   "area": "taste",
+   "claim": "Every section is fair on first sight (no prejump, readable entries, first cube easier)",
+   "status": "taste",
+   "src": "DESIGN_RULES.md",
+   "test": {
+    "kind": "taste",
+    "cmd": "node tools/sightread.js; judge.js; then a probe play of the route in GD"
+   },
+   "note": "the GD half: the route clears in GD (probe), not just in the sim"
+  },
+  {
+   "id": "taste-ending",
+   "area": "taste",
+   "claim": "Gameplay finishes well before the song, deco carries to the end, ending polished",
+   "status": "taste",
+   "src": "DESIGN_RULES.md",
+   "test": {
+    "kind": "taste",
+    "cmd": "node tools/endscene.js <level>"
+   }
+  },
+  {
+   "id": "camera-cube-deadzone",
+   "area": "camera",
+   "claim": "GD's cube / robot camera holds still while the player's centre is 120-230 units above the view's bottom (mirrored in a 320-unit view upside down) and eases to the zone edge at 0.02 a tick",
+   "model": "lib/camera.js track (DZ_*)",
+   "status": "confirmed",
+   "src": "knowledge/camera_gd.md, VALIDATION.md \"First catch\"",
+   "evidence": "tools/camvs.js --log-only on 5 probe logs 2026-12-18: Stereo Madness 0.78 -> 0.14 block, Clutterfunk 1.61 -> 0.44, Deadlocked 2.06 -> 0.56, ThroughHell 1.11 -> 0.35, FamilyGuard 0.14 -> 0.12",
+   "test": {
+    "kind": "camprobe",
+    "cmd": "node tools/camvs.js <probe logs> --log-only"
+   },
+   "note": "open: Deadlocked cube 30-37 s still 0.6 block low (signed -0.6), upside-down mirror fitted loosely (Clutterfunk ud error ~0.5 block)",
+   "priority": 2
+  }
+ ]
+}
