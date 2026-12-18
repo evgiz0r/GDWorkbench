@@ -26,7 +26,9 @@ console.log("viewer routes: ok (" + w.GD_LEVELS.filter(l => l.solution && l.solu
   assert.ok(/GD\.CAM\.track\(L\.path/.test(html) && /T\[k\][^\n]*LS\.camOff\[1\]/.test(html), "viewer/index.html: the camera follows CAM.track plus the camera offset (1916)");
   const at = (x, y, extra) => Object.assign({ x, y, mode: "cube", floorY: -Infinity, ceilY: Infinity }, extra || {});
   const p = []; for (let k = 0; k < 480; k++) p.push(at(k * 2.6, 15)); for (let k = 0; k < 480; k++) p.push(at(1300 + k * 2.6, 615));   // a door 600 up at tick 480
-  const T = CAM.track(p, { GD: { worldXY: q => [q.x, q.y] } }), w = CAM.want(p[480]);
+  // the cube's dead zone (lib/camera.js DZ_*): after a door up, the target is the zone's top edge, not the fixed follow height
+  const dzOn = process.env.GDLM_CAMDZ !== "0", tgt = q => dzOn ? q.y - CAM.DZ_HI + CAM.BELOW : CAM.want(q);
+  const T = CAM.track(p, { GD: { worldXY: q => [q.x, q.y] } }), w = tgt(p[480]);
   assert.ok(T[480] - T[479] >= CAM.TP_FOLLOW * (w - T[479]) - 1, "the camera follows a door teleport at once");
-  assert.ok(Math.abs(T[959] - CAM.want(p[959])) < 30, "and has settled 2 s later"); }
+  assert.ok(Math.abs(T[959] - tgt(p[959])) < 30, "and has settled 2 s later"); }
 console.log("viewer camera: track ok");
