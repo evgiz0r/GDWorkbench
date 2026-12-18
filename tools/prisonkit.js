@@ -24,7 +24,7 @@ const inG = (ob, g) => { const k = ob.props[57]; ob.props[57] = k ? k + "." + g 
 const GL = typeof require !== "undefined" ? require("./glyphs.js") : window.GLYPHS;   // themed lettering (tools/glyphs.js)
 const txt = t => (typeof Buffer !== "undefined" ? Buffer.from(t).toString("base64") : btoa(unescape(encodeURIComponent(t)))).replace(/\+/g, "-").replace(/\//g, "_");
 const CH = { guide: 60, stripe: 61, bar: 62, wall: 63, skin: 64, rim: 65, plat: 66, cloud: 67, inmate: 68, glass: 69, guard: 70, badge: 71, live: 72, door: 73, stone: 74, side: 75, top: 76, brick: 77, mortar: 78, lamp: 79, glow: 80, iron: 81, hid: 82, spark: 83, pil: 84, pilLit: 85,
-  paintR: 86, paintW: 87, paintY: 88, paintB: 89, sirR: 90, sirB: 91, car: 92, carDk: 93, screen: 94, hazY: 95, sky: 96, asph: 97, sirRs: 98, sirBs: 99, stone2: 120, stone3: 121, crack: 122, line: 123, shadeDk: 124, shadeLt: 125, corrA: 126, corrB: 127, corrLine: 128, trail: 129, pane: 130, tint0: 131, tint1: 132, tint2: 133, tint3: 134, tint4: 135, tint5: 136 };
+  paintR: 86, paintW: 87, paintY: 88, paintB: 89, sirR: 90, sirB: 91, car: 92, carDk: 93, screen: 94, hazY: 95, sky: 96, asph: 97, sirRs: 98, sirBs: 99, stone2: 120, stone3: 121, crack: 122, line: 123, shadeDk: 124, shadeLt: 125, corrA: 126, corrB: 127, corrLine: 128, trail: 129, pane: 130, tint0: 131, tint1: 132, tint2: 133, tint3: 134, tint4: 135, tint5: 136, markB: 137, markY: 138, trailDot: 139 };
 const RGB = { guide: [255, 130, 30], stripe: [30, 20, 15], bar: [80, 85, 98], wall: [36, 38, 48], skin: [235, 185, 145], rim: [170, 255, 190], plat: [70, 74, 88], cloud: [205, 212, 230],
   glass: [20, 24, 34], inmate: [150, 120, 185], guard: [40, 70, 150], badge: [255, 210, 60], live: [255, 70, 60], door: [58, 66, 78], stone: [96, 98, 104], side: [44, 45, 52], top: [168, 170, 176],
   brick: [62, 44, 40], mortar: [30, 24, 24], lamp: [255, 214, 140], iron: [24, 26, 30],
@@ -37,7 +37,10 @@ const ctrig = (x, ch, rgb, op, blend) => o(899, x, 900, Object.assign({ 36: 1, 2
 // (his: "the corridor in the middle in the cells to have different colors"), the roommate's soft trail (blending)
 const SHADE = { pane: [[150, 185, 230], 0.16], shadeDk: [[0, 0, 0], 0.28], shadeLt: [[255, 240, 225], 0.1], trail: [[255, 150, 60], 0.35, true],
   // round 12: each cell's own wall tint (see-through: GD ignores key 35 on a 211, the channel carries the opacity)
-  tint0: [[80, 150, 230], 0.18], tint1: [[205, 62, 52], 0.16], tint2: [[236, 196, 70], 0.14], tint3: [[215, 210, 196], 0.1], tint4: [[90, 220, 170], 0.14], tint5: [[150, 110, 90], 0.2] };
+  tint0: [[80, 150, 230], 0.18], tint1: [[205, 62, 52], 0.16], tint2: [[236, 196, 70], 0.14], tint3: [[215, 210, 196], 0.1], tint4: [[90, 220, 170], 0.14], tint5: [[150, 110, 90], 0.2],
+  // round 13: glows that mark the orbs / pads we must take (his: "those blue orbs are not that visible", "the pad ... not really
+  // visible") and the roommate's drawn trail (his: "add a trail to the roommate ... we will see where it also goes")
+  markB: [[70, 170, 255], 0.5, true], markY: [[255, 215, 60], 0.5, true], trailDot: [[255, 150, 40], 1] };
 Object.assign(RGB, { corrA: [58, 92, 82], corrB: [34, 58, 52], corrLine: [214, 176, 64] });
 function palette(x = 3) {
   return Object.entries(RGB).map(([k, c]) => ctrig(x, CH[k], c, 1)).concat(Object.entries(SHADE).map(([k, [c, op, bl]]) => ctrig(x, CH[k], c, op, bl)),ctrig(x, CH.hid, [0, 0, 0], 0), ctrig(x, CH.glow, [255, 210, 140], 0.16, true), ctrig(x, CH.spark, [255, 60, 40], 0.35, true), ctrig(x, CH.sirRs, [255, 40, 40], 0.3, true), ctrig(x, CH.sirBs, [40, 100, 255], 0.3, true),
@@ -820,7 +823,19 @@ function liveGate(pts, o2 = {}) {
     for (let t = acc; t < len; t += 14) add(o(1705, ax + ux * t, ay + uy * t, { 21: CH.hid, 24: L, 25: 0, 32: 0.4 }));
     acc = (acc - len % 14 + 14) % 14 || 14;
     add(o(1764, mx, my, { 21: CH.spark, 24: L, 25: 0, 32: Math.min(3, len / 24) })); }
-  for (const [x, y] of [pts[0], pts[pts.length - 1]]) add(o(1764, x, y, { 21: CH.badge, 24: L, 25: 6, 32: 0.3 }));         // its end caps
+  // round 13 (his: "make the gates in the ship section slightly prettier instead of just red columns"): hazard chevrons along the
+  // plate, rivets, and at each end an emitter housing (dark box, lit rim, a red lamp with its glow) the live bar runs between
+  for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay); if (len < 1) continue;
+    const deg = -Math.atan2(by - ay, bx - ax) * 180 / Math.PI, ux = (bx - ax) / len, uy = (by - ay) / len, nx = -uy, ny = ux;
+    for (let t = 15, k = 0; t < len - 10; t += 15, k++) for (const sd of [-1, 1])
+      add(o(211, ax + ux * t + nx * sd * (W / 2 - 5), ay + uy * t + ny * sd * (W / 2 - 5), { 21: k % 2 ? CH.stripe : CH.hazY, 24: L, 25: 6, 128: 0.36, 129: 0.13 }, { rot: deg + 45 * sd }));
+    for (let t = 9; t < len; t += 27) add(o(1764, ax + ux * t, ay + uy * t, { 21: CH.top, 24: L, 25: 7, 32: 0.09 })); }
+  for (const [k, [x, y]] of [pts[0], pts[pts.length - 1]].entries()) { const [px, py] = k ? pts[pts.length - 2] : pts[1], d = Math.hypot(x - px, y - py) || 1,
+      deg = -Math.atan2(y - py, x - px) * 180 / Math.PI, hx = x + (x - px) / d * 4, hy = y + (y - py) / d * 4;
+    add(o(211, hx + 4, hy + 4, { 21: CH.side, 24: L, 25: 7, 128: 0.75, 129: (W + 16) / 30 }, { rot: deg }));
+    add(o(211, hx, hy, { 21: CH.iron, 24: L, 25: 8, 128: 0.7, 129: (W + 12) / 30 }, { rot: deg }));
+    add(o(211, hx, hy, { 21: CH.top, 24: L, 25: 8, 128: 0.78, 129: (W + 18) / 30 }, { rot: deg })).props[25] = "7";
+    add(o(1764, hx, hy, { 21: CH.live, 24: L, 25: 9, 32: 0.22 })); add(o(1764, hx, hy, { 21: CH.spark, 24: L, 25: 6, 32: 1.4 })); }
   return out;
 }
 // sleeper(x, y, g, o)  a sleeping guard (navy uniform, cap over his eyes, closed eyes, a "z Z" over him in group g + 1) lying
@@ -874,7 +889,18 @@ function shutter(x, y0, y1, g, cg) {
   if (cg) out.push(inG(o(1764, x, y1, { 21: CH.hid, 24: -5, 25: -20, 32: 0.05 }), cg));
   return out;
 }
-const KIT = { GL, shutter, speech, speechShow, ctrig, flipMoves, scratch, scratchSize, liveGate, sleeper, wake, CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
+// playMark(x, y, kind)  a soft glow behind an orb / pad we must take, so it reads in a dark busy room (round 13, his "those blue
+// orbs are not that visible"): kind "blue" | "yellow" orb, "pad" (a flat glow on the pad and two small chevrons up over it)
+function playMark(x, y, kind, o2 = {}) {
+  const ch = kind === "blue" ? CH.markB : CH.markY, L = o2.layer == null ? -1 : o2.layer;
+  if (kind !== "pad") return [o(1764, x, y, { 21: ch, 24: L, 25: 40, 32: 1.9 }), o(1764, x, y, { 21: ch, 24: L, 25: 41, 32: 1.15 })];
+  // in FRONT of the floor and any sign behind the pad (on B1 the floor's dressing hid it: round 13 frames), under the player
+  const F = o2.layer == null ? 5 : o2.layer;   // T1 (key 24: B1 3, T1 5)
+  const out = [o(1764, x, y + 9, { 21: ch, 24: F, 25: -12, 32: 1, 128: 2.2, 129: 0.55 }), o(1764, x, y + 7, { 21: ch, 24: F, 25: -11, 32: 1, 128: 1.3, 129: 0.32 })];
+  for (const dy of [26, 40]) for (const sd of [-1, 1]) out.push(o(211, x + sd * 5, y + dy, { 21: CH.hazY, 24: F, 25: 42, 128: 0.42, 129: 0.12 }, { rot: 45 * sd }));
+  return out;
+}
+const KIT = { GL, shutter, playMark, speech, speechShow, ctrig, flipMoves, scratch, scratchSize, liveGate, sleeper, wake, CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
 if (typeof module !== "undefined" && module.exports === OUT) module.exports = KIT; else OUT.PRISONKIT = KIT;
 if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
   console.log("prison kit:", Object.keys(module.exports).join(", "));
