@@ -857,3 +857,6 @@ His v41 laptop run ("why am I playing this? just play"): uneven jumps, an imposs
   edge did not jump in GD (the sim's upside-down coyote did). Every early / late press before it passed in GD. Ball gap at
   18.45 s (<= 17.5 units, back by 18.92 s) as in run 1. v44: rgbdream moves any cube / ball press made in the air just off a
   surface back onto the surface (63.92 s: 8 ticks); PHYSICS.md open note on the cube coyote too.
+- **GD run 3 (v44, 9 attempts): the full route CLEARS in GD (76.07 s)**, and the tightest presses moved up to 40 ms early / late
+  (spider 45.03, ball 49.41 / 52.00 / 57.61, cube 60.63) clear too; the one the sim said dies died on its tick. Only gaps:
+  the ball at 18.45 s (<= 17.5 units, back by 18.92) and one-tick spider teleport frames. Next: the look.
