@@ -1605,6 +1605,18 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   **25.9%** (block 458.1, tick 9611), the area-moved spike in mini UFO again, now on GD-checked physics up to there.
   Next: GD run 11 on that route watching groups 412 / 413 (`runs11.events.json`): `node tools/probe.js play
   file:local/community/138615726.gdlvl --events local/demons/glungus_video/runs11.events.json --launch`.
+  **Hand-off (2026-12-18, thread closed by the one-day rule).** State: **25.9%** (block 458.1, tick 9611), route in
+  `local/difficulty/c138615726.json` on the PC's shared local/ (no part.json; older checkpoints in
+  `local/difficulty/aside_20261217/`), physics 7c780c80+. The wall: mini UFO, spike 216 of groups 412 / 413 moved by an
+  area move 3006 at world x 19635 (beside a 2900); GD has not played it yet. Today's GD runs 7-10 gave: 1705 r 32.7 (on),
+  carried down by a sinking block (on), probe.js reads watch logs of any size, probeagree flags deaths 2 steps off
+  ("near", `--strict`), wallwhy.js reports progress (teleport / 2900 levels). Switches left off, each breaking another
+  attempt alone: `GDLM_MOVEROTLAG` (a move on a group a rotate turns starts 2 ticks late: exact on the 918 of group 35,
+  wrong on run 6's group 83), `GDLM_DYNFRAME` (collide at the frame-start place), `GDLM_SAWPAD` / `GDLM_SAWRK`; and the
+  918's radius (GD: under 23.35, table 24). Next: GD run 11 (`runs11.events.json`, his typed go, GD closed, no other
+  thread using GD), diff with probe_frames.js steps, fix where they part, then `difficulty_solve.js c138615726 --resume
+  --from <x a few blocks back>` (the ladder's resume falls back to a scratch solve that runs out of memory at ~7%; with
+  an out-of-memory crash, resume from its checkpoint with `--max-states 500000`). PR 797 holds all of it.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
