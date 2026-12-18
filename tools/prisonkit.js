@@ -518,7 +518,18 @@ function follow(GG, D, t0, t1, o2 = {}) {
     const fly = t => { let n = 0; for (let k = -4; k <= 4; k++) { const tt = tau(t) + k * 0.075; if (o2.dyEnd != null && tt > o2.dyEnd) continue; const s = stOf(w.sg, tt); if (s && s.mode && s.mode !== "cube" && s.mode !== "robot" && s.mode !== "ball") n++; } return n / 9 * edge(tau(t)); };
     const yv = t => { const own = o2.y && o2.y(t); return own != null ? own : stOf(w.sg, tau(t)).y + (o2.dy ? o2.dy * fly(t) : 0); };
     if (w === wins[0] && !(o2.y && o2.y(t0) != null)) Y0f = yv(w.a);
+    // a figure that comes in inside a rolled part is built on the first variant's height: every other variant first jumps (in
+    // its own roll's group, while it is still hidden) to its own route's height there
+    else if (Y0f != null && Math.abs(w.a - wins[0].a) < 1e-3) { const c = yv(w.a) - Y0f; if (Math.abs(c) >= 0.5) push(w.sg.wrap(T.move(xAt(w.a), GG.guide, 0, c, 0, 0))); }
     out.push(...G.moves(W(w.sg.wrap), xAt, GG.guide, w.a, w.b, yv, { tol: o2.tol == null ? 2 : o2.tol, dt: 1 / 60 }));
+    // round 12 (followdrift on the random copy): rolled parts need not end where the next part's route starts (a maze path still
+    // falling at the join), and every offset a window ends with stays to the level's end (cops 124 units under the street in 6
+    // of 10 maze rolls); so each window ends with a short move, in its own roll's group, onto the next window's route
+    // (the rolled variants share one time span: the next parts are those starting where this one ends; into several variants
+    // the snap is kept only when they all agree, as it cannot be wrapped in one roll)
+    const nx = wins.filter(n => n !== w && Math.abs(n.a - w.b) < 1e-3);
+    if (nx.length && !(o2.y && o2.y(w.b) != null)) { const cs = nx.map(n => stOf(n.sg, tau(n.a)).y - stOf(w.sg, tau(w.b)).y), corr = cs[0];
+      if (Math.abs(corr) >= 0.5 && cs.every(c => Math.abs(c - corr) < 0.5)) push(w.sg.wrap(T.move(xAt(w.b), GG.guide, 0, corr, 0.1, 0))); }
   }
   // x: locked to the player, plus the gap's changes (and an own x line)
   push(T.lockX(xAt(t0), GG.guide, t1 - t0));

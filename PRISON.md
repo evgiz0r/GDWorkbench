@@ -27,7 +27,7 @@ Built (`tools/prisonv4.js`, `tools/prisonkit.js`):
 - **Floating cops** (bug): prisonkit `follow()` built each figure ON the route and then moved it by its flight spread's deltas
   (`dy`), so every member that joined mid-flight ended `dy` under or over the street (35-65 units) for the rest of the level.
   The figure is now built where its first move starts, and the spread eases to 0 at every inner window edge. Check:
-  **`tools/followdrift.js <level>`** (where each chaser ends once all its y moves ran; old f0: 4 drift, new: 0).
+  **`tools/followdrift.js <level>`** (where each chaser ends once all its y moves ran; old f0: 4 drift, new: 0). On the random copy `--rolls 2100-2109/10 --rolls 2700-2739/10` sums every roll combination: it found 3 cops sinking up to 200 units in some maze rolls (in round 11's copy too), because a guard that joins inside a rolled part (the ship) was built on the first roll's height only; follow now starts each roll at its own height and snaps each part onto the next. After: 0 drift in all 40 combinations.
 - Open: the paths really do change per attempt (maze, ship ways, code); a rolled run can look like the last one. The
   roommate's fall + shout is only smaller / lower, not re-staged.
 
