@@ -65,8 +65,9 @@ function* families(name, t0) {
     for (const every of [30, 60, 90]) for (const n of [10, 20, 40]) { const o = []; for (let t = t0 + 10; t < t0 + 680; t += every) o.push({ tick: t, type: "press", p2: true }, { tick: t + n, type: "release", p2: true }); yield { what: `P2 hold ${n} every ${every}`, ev: o }; }
   }
   if (name === "rhythm") {
-    // the notes: press a column's button the tick a listener for it appears (glungus_rooms.md "Rhythm"), with a lag
-    for (const lag of [0, 4, 8, 12, 16, 24]) yield { what: `on the notes, lag ${lag}`, listen: lag, each: true };
+    // the notes: press a column's button after a listener for it appears (glungus_rooms.md "Rhythm"). Mid-window first: a note
+    // stays in its zone ~22 ticks, and GD reached the room 2 ticks after the sim, so lag 0 missed every note there (2026-12-18)
+    for (const lag of [8, 10, 6, 12, 4, 16, 0]) yield { what: `on the notes, lag ${lag}`, listen: lag, each: true };
     for (const every of [30, 20, 45]) yield { what: `both buttons every ${every}`, ev: taps(t0 + 8, t0 + 2400, every).concat(taps(t0 + 23, t0 + 2400, every, true)) };
   }
 }

@@ -1697,11 +1697,18 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   progress units in 11 min and then ran out of its 4 GB: Chapter 2 opens with a rotated-gameplay trigger (2900, 166 = 2),
   a static camera, an area move and options triggers on one spot, and each sweep state carries the rooms' trigger state
   (listeners, off groups, sequences) on an 82k-object level. The route still dies at x 20008 (spike), ~54 s.
-  **Next:** (1) Chapter 2's opening machinery read like the rooms (roommap.js 19600 20100 3300 4000), then a lighter state
-  for the sweep (drop finished rooms' listeners / sequence counters when the player leaves a room); (2) probeagree --all again with 3607 in; (3) twin
-  targets (#2: the sim lands on the first member, GD on either); (4) probeagree reading the logs' P2 presses; (5) a GD run
-  of the sim's room play (forced copies, P2 presses) to check the rhythm room; (6) difficulty: price each room by the
-  reaction it asks (the catch window ~10 ticks, the duel's jump after the draw), not by the memorised ticks.
+  **Later the same night (2026-12-18 22:00-22:30Z):** the 722-attempt check with 3607 in: the same 217 agree (0 lost).
+  The memory was the solver, not Chapter 2 (PERF.md "Sweep memory on a trigger-heavy level"): fixed without changing any
+  route. Chapter 2 opens with a touch rotate-gameplay (2900) that sets the player going right again after the rooms' reverse
+  walls (glungus_rooms.md #17, in the sim under `GDLM_ROOMS=1`). **GD checked the rhythm room:** a copy sent straight there
+  with its note rolls fixed: no input, GD and the sim both die on tick 10197; the sim's presses 8-10 ticks into each note
+  win it in GD too and both die on Chapter 2's first spike on tick 10981. The solve then went on past that spike: progress
+  18 330 at 16 min (out of 4 GB), then 19 120 by 22:30Z with a 7 GB heap (checkpoints in local/difficulty/, every 30 s).
+  **Next:** (1) let the solve run on (`GDLM_ROOMS=1 NODE_OPTIONS=--max-old-space-size=7000 node tools/difficulty_solve.js
+  c138615726 --resume`; its watchdog stops it at 30 min, a rerun carries on from the checkpoint while lib/physics.js is
+  unchanged); (2) the snaps' memory (a full front every 480 ticks) so 4 GB is enough; (3) twin targets (#2); (4) probeagree
+  reading the logs' P2 presses; (5) difficulty: price each room by the reaction it asks (the catch window ~10 ticks, a note
+  ~22 ticks, the duel's jump after the draw), not by the memorised ticks.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
