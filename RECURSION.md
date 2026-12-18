@@ -886,3 +886,9 @@ His v41 laptop run ("why am I playing this? just play"): uneven jumps, an imposs
   launch. A watched log of this level is ~2.3 GB, more than `probe.js result` can read (Node's 512 MB string limit): use a
   light watch or no watch. `tools/fairruns.js <level> --at t,.. --ms 40 --hold a-b,.. --watch probe.json --out runs.json`
   builds the run list with the sim's verdict per run.
+
+### v46k GD run 5 (2026-12-18, PC, 17 launches)
+12 clear / 5 die; 16 of 17 as the sim said. Route clears. Hold 48-48.6 s now lives past the 48.2 s ball entry (lip works)
+and dies at 49.08 s (x 15286) on the sim's tick; hold 48-49 s clears. The four -/+40 ms deaths (49.67, 52.43, 57.77,
+61.23 s) die on the sim's tick. Only mismatch, as on v46: 18.46 s press +40 ms lives in GD, the sim dies on the spike at
+x 5766 (sim stricter there; open). Results: OneDrive local/xfer/rgb_v46k_run/ (result.txt, probe_diff_per_run.txt, shots).
