@@ -45,6 +45,7 @@ const MIN_GAP = +arg("mingap", 40);
 // GD starts a rotate (1346) 2 ticks after it fires (12-15 order lab, lib/vfx.js ROTLAG): every turn of an avatar's shape fires
 // 2 ticks early, so a cube's spin ends flat on the landing tick and a spider turns over on its flip
 const ROT_LAG = 2;
+const BGF = +arg("bgf", 0.6);
 const S = +arg("s", 0.68), Z = +arg("zoom", 0.6), D = 2;
 const OPEN_S = +arg("open", 1.1), FADE_S = +arg("fade", 0.5), SLIDE_S = +arg("slide", 3.0);
 const V1 = 311.58, TPS = 240, PER = 60 / BPM;
@@ -69,9 +70,9 @@ const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 +
   dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, glow: k => 883 + k, cloud: (i, t) => 760 + 3 * i + t };
 const DRIFT = [], MOTES = [], NEAR = [], PAR = [];   // PAR: v25, rows of trees / buildings behind the near row, scrolling slower (parallax)
    // NEAR: v24, each world's nearest scenery row, which scrolls with its play   // v23: the scenery rows that drift (world, group, amplitude, half period)
-const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, pat: (k, b) => 2300 + 10 * k + b, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, avc: k => 70 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, icon: k => 120 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
-{ const seen = new Map(), all = [["real", G.real], ["frame", G.frame], ["die", G.die]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
-  for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)], ["icon", G.icon(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
+const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, pat: (k, b) => 2300 + 10 * k + b, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, avc: k => 70 + k, spf: k => 125 + k, cover: 76, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, icon: k => 120 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
+{ const seen = new Map(), all = [["real", G.real], ["frame", G.frame], ["die", G.die], ["cover", G.cover]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
+  for (let k = 0; k < 3; k++) { all.push(["spf", G.spf(k)], ["avc", G.avc(k)], ["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)], ["icon", G.icon(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
   for (const [n, g] of all) { if (seen.has(g) && seen.get(g) !== n) throw new Error(`group ${g} is both ${seen.get(g)} and ${n}`); seen.set(g, n); if (g >= 200) throw new Error(`group ${g} runs into the clip groups`); } }
 const EDGE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.85));   // v21: the structures' lit inline, steady (no beat pulse)
 const MODES = ["cube", "ball", "spider"];
@@ -436,26 +437,23 @@ function sceneOf(k, x0, x1, R) {
 // v17 (his note: "i dont want normal spikes"): every spike is drawn as its world's own hazard, from GD's right triangles (693):
 // red crystal shards, green hooked thorns, blue icicle crowns; a pale body with a dark core. The real (hidden) spike keeps the
 // hitbox; the drawing stays inside its 30-unit cell, tip where GD's tip is
+// v46: bolder -- one big shard filling the cell (first) and fewer, larger side shards
 const SPIKE_SHAPES = [
-  [[[-8, -14], [8, -14], [0, 14]], [[-14, -14], [-6, -14], [-11, 1]], [[6, -14], [14, -14], [11, -2]]],
-  [[[-11, -14], [9, -14], [3, 14]], [[-12, -14], [-4, -14], [-14, 0]], [[3, -14], [12, -14], [12, -4]]],
-  [[[-6, -14], [6, -14], [0, 14]], [[-14, -14], [-5, -14], [-10, 4]], [[5, -14], [14, -14], [10, 4]]]];
+  [[[-11, -14], [11, -14], [1, 14]], [[-14.5, -14], [-4, -14], [-12.5, 0]]],
+  [[[-12, -14], [10, -14], [4, 14]], [[3, -14], [14.5, -14], [13, -1]]],
+  [[[-9, -14], [9, -14], [0, 14]], [[-14.5, -14], [-5, -14], [-11.5, 2]], [[5, -14], [14.5, -14], [11.5, 2]]]];
 function dreamSpike(k, q) {
   const SVG = require("./svg2gd.js"), sc = q.props[32] ? +q.props[32] : 1, fx = q.flipX ? -1 : 1, fy = q.flipY ? -1 : 1;
   const t = (+(q.rot || 0)) * Math.PI / 180, tf = ([x, y]) => { x *= fx * sc; y *= fy * sc; return [x * Math.cos(t) + y * Math.sin(t), -x * Math.sin(t) + y * Math.cos(t)]; };
   const z = k ? 20 * k + 8 : -8, out = [];
   const tri = (T, ch, zz) => { for (const r of SVG.triToRight(T.map(tf).map(([x, y]) => [x, -y]), null, 1, 0.4))
     out.push([693, r.x, -r.y, 1, Object.assign({ 128: r2(r.w / 30), 129: r2(r.h / 30), 6: r2(((r.rot % 360) + 360) % 360), 21: String(ch), 25: String(zz) }, r.fx ? { 4: "1" } : {})]); };
-  // v45 (his v41 note "the spikes are almost invisible"): a dark rim under each shard (1.3x about its centre), a near-white
-  // body and the world's saturated colour as the core, so a hazard reads apart from the platforms drawn in the same hue
-  for (const T of SPIKE_SHAPES[k]) { const mx = (T[0][0] + T[1][0] + T[2][0]) / 3, my = (T[0][1] + T[1][1] + T[2][1]) / 3;
-    tri(T.map(([x, y]) => [mx + (x - mx) * 1.3, my + (y - my) * 1.3]), CH.fill(k), z - 1);
-  }
-  for (const T of SPIKE_SHAPES[k]) {
-    tri(T, CH.spk(k), z);
-    const cx = (T[0][0] + T[1][0] + T[2][0]) / 3, cy = (T[0][1] + T[1][1] + T[2][1]) / 3;   // the dark core, a smaller copy toward the base
-    tri(T.map(([x, y]) => [cx + (x - cx) * 0.5, cy - 3 + (y - cy) * 0.5]), CH.glow(k), z + 1);
-  }
+  // v46 (his: "I can't see the spikes", "looks very drawn"): GD's spike look in each world's shape -- a near-black body with a
+  // bright rim all round (GD draws its spike black with a white outline), a small core in the world's colour in the main shard
+  const cen = T => [(T[0][0] + T[1][0] + T[2][0]) / 3, (T[0][1] + T[1][1] + T[2][1]) / 3], sc_ = (T, f, dy = 0) => { const [cx, cy] = cen(T); return T.map(([x, y]) => [cx + (x - cx) * f, cy + dy + (y - cy) * f]); };
+  for (const T of SPIKE_SHAPES[k]) tri(sc_(T, 1.26, -0.7), CH.spk(k), z - 1);
+  for (const T of SPIKE_SHAPES[k]) tri(T, CH.fill(k), z);
+  tri(sc_(SPIKE_SHAPES[k][0], 0.42, -1.5), CH.glow(k), z + 1);
   return out;
 }
 // cloud puffs round a rectangle (the dream lab v14e border: waves along the edge, big round corners), each puff in three tones
@@ -607,7 +605,7 @@ function build() {
             objs.push({ id: q.id, x: X, y: Y, rot: 0, flipX: false, flipY: false, props: p }); }
           MOTES.push({ k, g, dx, dy, per: 3.5 + 2 * RM(), at: RM() }); } }
       PLANS[k].forEach(([row, f, opt, lift], i) => {
-        const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, f * [1, 0.7, 0.62][k]);   // v41b: the blue rows a step out of the sky (was 0.4: a murky blue)   // v21: quieter backdrop deeper in, so the play reads
+        const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, BGF * f * [1, 0.7, 0.62][k]);   // v46 (his 12-17: "I can't see the spikes", "still pretty bland"): the scenery a step back into the sky so the play reads first   // v41b: the blue rows a step out of the sky (was 0.4: a murky blue)   // v21: quieter backdrop deeper in, so the play reads
         // v24 (his: "the deco is still weak compared to the moving background in the real one"): the nearest row is not a
         // still picture any more: it is laid along the world's own play and scrolls with it (emitted with the play below)
         if (i === PLANS[k].length - 1) { NEAR[k] = { row, opt, lift, ch, gnd, lit, glow }; return; }
@@ -627,23 +625,51 @@ function build() {
   // the avatars: cube (icon 1), ball (a disc with a bar across, so it reads rolling), spider (a flat body on four legs)
   const SPOT = [], avPos = [];
   for (let k = 0; k <= D; k++) { const [u, v] = mapK(k, BACK, GY + 15 - CAMB), s = Math.pow(S, 0.7 * k), g = G.av(k) + lg(k), X = wx(u), Y = wy(v); SPOT[k] = [X, Y]; avPos[k] = [X, Y];   // v21 (his: the inner dreams "hard to see ... the gamemode"): the avatar a little bigger than its world (s^0.7k)
-    const put = (m, id, dx, dy, p) => objs.push(o(id, X + dx * s, Y + dy * s, Object.assign({ 57: g + "." + G.avm(k, m), 24: "5" }, p)));
+    const put = (m, id, dx, dy, p) => objs.push(o(id, X + dx * s, Y + dy * s, Object.assign({ 57: g + "." + (m === 3 ? G.spf(k) : G.avm(k, m)), 24: "5" }, p)));
     const zz = n => String(40 * k + 8 + n);
     // v32 (his: "the spider is broken again ... i asked to check it like 8th time"): every turn of an avatar's shape is about
     // ONE point, the player's own centre: a hidden dot alone in group avc. A turn about a shape's own group (GD / the viewer:
     // its first object) turned the spider about its eye, and the cube spins and leap turns on the whole avatar carried
     // over into the spider, so its legs pointed at the air (tools/avatarsync.js SPIDER checks it)
     objs.push(o(211, X, Y, { 57: g + "." + G.avc(k), 24: "5", 32: "0.02", 21: String(CH.avO(k)), 25: zz(0) }));
-    for (const [sc, ch, z] of [[1, CH.avO(k), 0], [0.82, CH.av(k), 1], [0.5, CH.avO(k), 2], [0.36, CH.avI(k), 3]]) put(0, 211, 0, 0, { 32: r2(s * sc), 21: String(ch), 25: zz(z) });
-    put(1, 497, 0, 0, { 32: r2(0.62 * s), 21: String(CH.avO(k)), 25: zz(0) }); put(1, 497, 0, 0, { 32: r2(0.5 * s), 21: String(CH.av(k)), 25: zz(1) });
-    put(1, 211, 0, 0, { 128: r2(0.85 * s), 129: r2(0.16 * s), 21: String(CH.avO(k)), 25: zz(2) }); put(1, 497, 0, 0, { 32: r2(0.22 * s), 21: String(CH.avI(k)), 25: zz(3) });
-    // v27 (his: "make the gamemode look ... as similar as possible to a zoomed real one"): the ball gets the real ball's cross
-    // (two bars, so its roll reads), the spider an eye on its head
-    put(1, 211, 0, 0, { 128: r2(0.16 * s), 129: r2(0.85 * s), 21: String(CH.avO(k)), 25: zz(2) });
-    put(2, 497, 7, 6, { 32: r2(0.16 * s), 21: String(CH.avO(k)), 25: zz(3) }); put(2, 497, 7.5, 6.5, { 32: r2(0.08 * s), 21: String(CH.avI(k)), 25: zz(4) });
-    put(2, 211, 0, 3, { 128: r2(1.0 * s), 129: r2(0.6 * s), 21: String(CH.avO(k)), 25: zz(0) }); put(2, 211, 0, 3, { 128: r2(0.82 * s), 129: r2(0.44 * s), 21: String(CH.av(k)), 25: zz(1) });
-    put(2, 211, 0, 3, { 32: r2(0.24 * s), 21: String(CH.avI(k)), 25: zz(2) });
-    for (const sd of [-1, 1]) for (const f of [0.18, 0.42]) put(2, 211, sd * f * 30, -9, { 128: "0.1", 129: r2(0.38 * s), 6: String(sd * 25), 21: String(CH.avO(k)), 25: zz(0) });
+    // v46 (his 12-17: "the ball doesn't look like the ball", "the spider ... the worst"): the avatars are now his own icons
+    // as GD draws them (the PC read them from his save + GD's icon art, 12-18: cube 1, ball 1, spider 1, colours lime / cyan,
+    // no glow) rebuilt from flat shapes: the cube's black-ringed hole and cyan core, the ball a pinwheel saw of 8 hooked teeth
+    // round a cyan 8-point star, the spider a head wide at the top with a round cyan eye on four hooked legs. Every part has
+    // a black outline under it, as GD's icons do. Units: the 30-unit icon box, y up, about the player's centre.
+    const OK = String(CH.avO(k)), LM = String(CH.av(k)), CY = String(CH.avI(k));
+    const disc = (m, x, y, r, ch, z) => put(m, 497, x, y, { 32: r2(2 * r / 50 * s), 21: ch, 25: zz(z) });
+    const sq = (m, x, y, w, h, rot, ch, z) => put(m, 211, x, y, Object.assign({ 128: r2(w / 30 * s), 129: r2(h / 30 * s), 21: ch, 25: zz(z) }, rot ? { 6: r2(rot) } : {}));
+    // a right triangle by its right-angle corner P and its two legs u, v (GD's 693: right angle bottom-right, flipped bottom-left)
+    const tri = (m, P, u, v, ch, z) => { const lu = Math.hypot(u[0], u[1]), lv = Math.hypot(v[0], v[1]), fu = Math.atan2(u[1], u[0]) * 180 / Math.PI, fl = u[0] * v[1] - u[1] * v[0] > 0;
+      put(m, 693, P[0] + (u[0] + v[0]) / 2, P[1] + (u[1] + v[1]) / 2, Object.assign({ 128: r2(lu / 30 * s), 129: r2(lv / 30 * s), 6: r2(-(fl ? fu : fu + 180)), 21: ch, 25: zz(z) }, fl ? { 4: "1" } : {})); };
+    const bar = (m, A, B, wd, ch, z) => { const dx = B[0] - A[0], dy = B[1] - A[1]; sq(m, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, wd, Math.hypot(dx, dy) + wd * 0.3, Math.atan2(dx, dy) * 180 / Math.PI, ch, z); };
+    // cube
+    [[30, OK], [27.2, LM], [16.1, OK], [13.3, String(CH.plate(k))], [8.4, OK], [5.5, CY]].forEach(([w, ch], i) => sq(0, 0, 0, w, w, 0, ch, i));
+    // ball: outline disc, 8 hooked teeth (black under green), body, star core
+    disc(1, 0, 0, 11.6, OK, 0);
+    for (let i = 0; i < 8; i++) { const t = (i * 45 + 10) * Math.PI / 180, er = [Math.cos(t), Math.sin(t)], et = [Math.sin(t), -Math.cos(t)];
+      const P = r => [er[0] * r, er[1] * r], add = (A, B, f) => [A[0] + B[0] * f, A[1] + B[1] * f];
+      tri(1, add(P(8.4), et, -1.2), [er[0] * 7.6, er[1] * 7.6], [et[0] * 8, et[1] * 8], OK, 1);
+      tri(1, P(9.4), [er[0] * 5.2, er[1] * 5.2], [et[0] * 5.4, et[1] * 5.4], LM, 2); }
+    disc(1, 0, 0, 10.2, LM, 3);
+    sq(1, 0, 0, 11.2, 11.2, 0, OK, 4); sq(1, 0, 0, 11.2, 11.2, 45, OK, 4); sq(1, 0, 0, 8.6, 8.6, 0, CY, 5); sq(1, 0, 0, 8.6, 8.6, 45, CY, 5);
+    // spider: legs, head (a block and its slanted left side), eye with a glint. GD flips an upside-down spider top to bottom and
+    // it still faces right (eye on the right), so it is drawn twice: m 2 standing, m 3 hanging (G.spf), one shown by gravity
+    const LEGS = [[[-4, -0.5], [-9.6, -3], [-11.4, -9]], [[-0.6, -1], [-3, -3.4], [-3.8, -9]], [[3.2, -1], [3.4, -4], [3, -9]], [[9, -0.5], [11.6, -3], [12.2, -9]]];
+    for (const fy of [1, -1]) { const m = fy > 0 ? 2 : 3, F = ([x, y]) => [x, fy * y], T = (P, u, v, ch, z) => tri(m, F(P), F(u), F(v), ch, z);
+      for (const [wd, ch, z] of [[4.2, OK, 0], [2.4, LM, 1]]) for (const [A, K, B] of LEGS) { bar(m, F(A), F(K), wd, ch, z); bar(m, F(K), F(B), wd, ch, z);
+        disc(m, ...F(K), z ? 1.2 : 2.1, z ? LM : OK, z); }
+      sq(m, 3.65, fy * 4.5, 15.6, 11.4, 0, OK, 2); T([-3, 10.2], [-7.4, 0], [0, -11.6], OK, 2);
+      sq(m, 3.65, fy * 4.5, 13.8, 9.6, 0, LM, 3); T([-2.2, 9.4], [-5.6, 0], [0, -9.6], LM, 3);
+      disc(m, 5.4, fy * 5, 2.9, OK, 4); disc(m, 5.4, fy * 5, 2.1, CY, 5); disc(m, 4.7, fy * 5 + 0.8, 0.7, String(CH.chl(k)), 6); }
+    // v46 (his: "the motion looks not like geometry dash"): GD throws small squares off the player's back as it goes. A particle
+    // emitter (2065) rides with the avatar; position type 0 keeps its squares on the screen, and as the camera follows the player
+    // in x, squares thrown back stream away behind it like GD's own (settings fields: tools/skitrail.js). Off with --trail 0
+    if (+arg("trail", 1)) { const f = new Array(72).fill(0), c = [0.49, 1, 0];
+      Object.assign(f, { 0: 30, 1: -1, 2: 0.32, 3: 0.08, 4: 55, 5: 180, 6: 18, 7: 150 * s, 8: 40 * s, 9: 1, 10: 4 * s, 17: 4.5 * s, 18: 1 * s, 21: c[0], 23: c[1], 25: c[2], 27: 0.9,
+        29: 1 * s, 33: c[0], 35: c[1], 37: c[2], 39: 0, 41: 0, 43: 0.2, 52: 0, 57: 0 });
+      objs.push(o(2065, X - 13 * s, Y - 9 * s, { 57: g, 24: "5", 25: zz(-2), 145: f.map(x => String(+(+x).toFixed(4))).join("a") })); }
     // v26 (his v25 run: "when i jump into the dream a bit early and i die, it looks weird"): the real player is hidden, so a death
     // showed nothing, the drawn avatar just stopped. Every avatar carries a burst (group die, off from the start); GD's on-death
     // trigger turns it on, so you see where you died in whatever world you are in (tools/deathvis.js NODEATH)
@@ -696,8 +722,12 @@ function build() {
       if (!blocks.has(c + "," + (r + 1))) parts.push([211, 0, ED, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
       // v36: a soft light rising off every open top edge and a fainter one under every open bottom edge (GD's soft strip 1293,
       // solid at the edge, fading out), on the world's blending glow channel: platforms that glow in their dream's light
-      if (!blocks.has(c + "," + (r + 1))) parts.push([1293, 0, 15 + 13, 1, { 128: "2", 129: r2(26 / 30), 21: String(CH.glow(k)), 25: String(k ? 20 * k + 5 : -11) }]);
-      if (r > 0 && !blocks.has(c + "," + (r - 1))) parts.push([1293, 0, -15 - 7, 1, { 128: "2", 129: r2(14 / 30), 5: "1", 21: String(CH.glow(k)), 25: String(k ? 20 * k + 5 : -11) }]);
+      // v46 (his: "the outlines are bad ... looks very drawn"): the light only a thin rim over the top (2 blocks wide strips of 26
+      // units overlapped into a blur above and under every platform), so a platform's edge reads crisp, as GD's blocks do
+      // one strip per run of open tops, from its first block (a strip per block reads as a row of teeth: the strip's ends are soft)
+      const openTop = cc => blocks.has(cc + "," + r) && !blocks.has(cc + "," + (r + 1));
+      if (openTop(c) && !openTop(c - 1)) { let n = 1; while (openTop(c + n)) n++;
+        parts.push([1293, (n - 1) * 15, 15 + 5, 1, { 128: r2(n + 0.3), 129: r2(10 / 30), 21: String(CH.glow(k)), 25: String(k ? 20 * k + 5 : -11) }]); }
       if (r > 0 && !blocks.has(c + "," + (r - 1))) parts.push([211, 0, -ED, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
       if (!blocks.has((c - 1) + "," + r)) parts.push([211, -ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
       if (!blocks.has((c + 1) + "," + r)) parts.push([211, ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]); }
@@ -828,7 +858,7 @@ function build() {
   function frost(j, ch, c, n) { if (!n || !frostCh(j).has(ch)) return c; return c.map(v => Math.round(v + (255 - v) * 0.33)); }
   layers(X0, 0, 0, 0);
   colTo(X0, CH.real, BLACK, 0, 0); alpha(X0, G.real, 0, 0);
-  for (let k = 0; k <= D; k++) { colTo(X0, CH.av(k), LIME, 0); colTo(X0, CH.avO(k), BLACK, 0); colTo(X0, CH.avI(k), CYAN, 0); alpha(X0, G.av(k), 0, 0); alpha(X0, G.avm(k, 1), 0, 0); alpha(X0, G.avm(k, 2), 0, 0); }
+  for (let k = 0; k <= D; k++) { colTo(X0, CH.av(k), LIME, 0); colTo(X0, CH.avO(k), BLACK, 0); colTo(X0, CH.avI(k), CYAN, 0); alpha(X0, G.av(k), 0, 0); alpha(X0, G.avm(k, 1), 0, 0); alpha(X0, G.avm(k, 2), 0, 0); alpha(X0, G.spf(k), 0, 0); }
   LP.forEach((L, i) => { const w = WORLD[L.to]; colTo(X0, CH.cloud(i, 0), w.cb, 0); colTo(X0, CH.cloud(i, 1), w.ch, 0); colTo(X0, CH.cloud(i, 2), w.cs, 0); });
   for (let k = 1; k <= D; k++) alpha(X0, G.win(k), 0, 0);
   // the locks. Everything drawn rides the camera's y; the frame and the avatars ride the player's x; world k's play scrolls at s^k
@@ -891,7 +921,7 @@ function build() {
   // parked before ~0.8 s on a first attempt, so nothing is drawn in place earlier) you ran on nothing at the horizon, which
   // read as GD's ground. The level now opens from black: a cover locked to your x (player locks hold from the load) over all
   // the scenery, faded out until the lock, so the first thing seen standing is the red world's own platform
-  { const GC = 76, CC = 855; colTo(X0, CC, BLACK, 0);
+  { const GC = G.cover, CC = 855; colTo(X0, CC, BLACK, 0);
     objs.push(o(211, pth[0].x, pth[0].y, { 57: String(GC), 21: String(CC), 24: "1", 25: "999", 32: "120", 121: "1" }));
     lock(X0, GC, 58, 1, Y()); alpha(X_LOCK - 0.3 * V1, GC, 0, 0.3); }
   // clipping
@@ -948,11 +978,12 @@ function build() {
     const rollTo = (x0, x1, sign) => { for (let x = x0; x < x1; x += V1) { const secs = Math.min(V1, x1 - x) / V1; for (let k = 0; k <= D; k++) trig.push(o(1346, x, Y(), { 51: String(G.avm(k, 1)), 71: String(G.avc(k)), 68: r2(sign * 1190 * secs), 10: r2(secs), 30: "0" })); } };
     for (let t = 1; t < pth.length; t++) { const p = pth[t], mm = MODES.indexOf(p.mode), gg = p.grav < 0 ? -1 : 1;
       if (mm >= 0 && mm !== m) { if (m === 1) rollTo(xs, p.x, g);
-        for (let k = 0; k <= D; k++) { alpha(p.x, G.avm(k, m), 0, 0); alpha(p.x, G.avm(k, mm), 1, 0); }
-        m = mm; xs = p.x; }
+        // v46: the spider is shown standing (avm 2) or hanging (spf) by its gravity, never turned over (GD flips it, eye still right)
+        for (let k = 0; k <= D; k++) { alpha(p.x, G.avm(k, m), 0, 0); if (m === 2) alpha(p.x, G.spf(k), 0, 0); alpha(p.x, mm === 2 && gg < 0 ? G.spf(k) : G.avm(k, mm), 1, 0); }
+        m = mm; xs = p.x; if (m === 2) sOri = gg; }
       if (gg !== g) { if (m === 1) { rollTo(xs, p.x, g); xs = p.x; } g = gg; }
       // the spider's legs on the side its gravity pulls to: turned over on entering upside down and on every flip after
-      if (m === 2 && sOri !== g) { for (let k = 0; k <= D; k++) trig.push(o(1346, pth[Math.max(0, t - ROT_LAG)].x, Y(), { 51: String(G.avm(k, 2)), 71: String(G.avc(k)), 68: "180", 10: "0.05", 30: "0" })); sOri = g; }
+      if (m === 2 && sOri !== g) { const xf = p.x; for (let k = 0; k <= D; k++) { alpha(xf, g < 0 ? G.avm(k, 2) : G.spf(k), 0, 0); alpha(xf, g < 0 ? G.spf(k) : G.avm(k, 2), 1, 0); } sOri = g; }
     }
     if (m === 1) rollTo(xs, LEN, g);
     // GD's cube turns at one speed in the air (a flat jump, 0.425 s at 1x, is half a turn: ~424 deg/s), whether it jumped or
@@ -1027,7 +1058,7 @@ function build() {
   // avatar is drawn against where its world's drawing has the player, on every live stretch, checked in the viewer's own code
   { const live = [], ends = [[0, 0]].concat(LP.map(L => [L.from, L.tp, L.to, L.tl]));
     let k = 0, t = 0; for (const L of LP) { live.push([k, t, L.tp]); k = L.to; t = L.tl; } live.push([k, t, pth.length - 1]); void ends;
-    fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".avsync.json"), JSON.stringify({ S, D, PY, CAMB, spotY: SPOT.map(p => p[1]), copy: [0, 1, 2].map(G.copy), av: [0, 1, 2].map(G.av), avm: [0, 1, 2].map(k => [0, 1, 2].map(m => G.avm(k, m))), avc: [0, 1, 2].map(G.avc), live })); }
+    fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".avsync.json"), JSON.stringify({ S, D, PY, CAMB, spotY: SPOT.map(p => p[1]), copy: [0, 1, 2].map(G.copy), av: [0, 1, 2].map(G.av), avm: [0, 1, 2].map(k => [0, 1, 2].map(m => G.avm(k, m))), avc: [0, 1, 2].map(G.avc), spf: [0, 1, 2].map(G.spf), live })); }
   return { level, GP, LP, trig: trig.length, END, events: ev, clips: clips.length };
 }
 // where each leap lands (s), on the planned run
