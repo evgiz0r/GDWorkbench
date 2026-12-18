@@ -26,7 +26,7 @@ Bugs found by the self-check: the fixed copy's door check ran every OTHER varian
 kept the fixed build's own `toggle(ROLL_X, room)`), so with shutters (which close doors) variant 1 died in a window variant 0
 had closed. worldFor now drops it. The pack's height spread lifted guards off the yard floor by the car (the car ride flies):
 follow() `dyEnd` (route time after which there is no spread), set to the code room's start.
-Build: `--fixed 0 --nv 2` ~7 min now (the ship is 150 columns; was ~41 min).
+Build: `--fixed 0 --nv 2` ~7 min now (the ship is 150 columns; was ~41 min); the random copy `--nv 10` 79 min (78.7k objects, 12-18).
 
 ### His round 11 notes (21:22-21:25 UTC, voice, after playing round 10 on the laptop)
 Done in this round so far: the gang (guards + roommate) rode our route 0.03-0.1 s apart and piled into one tilted blob (seen in
