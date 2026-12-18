@@ -1617,6 +1617,22 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   thread using GD), diff with probe_frames.js steps, fix where they part, then `difficulty_solve.js c138615726 --resume
   --from <x a few blocks back>` (the ladder's resume falls back to a scratch solve that runs out of memory at ~7%; with
   an out-of-memory crash, resume from its checkpoint with `--max-states 500000`). PR 797 holds all of it.
+  **GD run 11 (2026-12-18, his standing go): the 25.9% wall is not a wall in GD -- the level has a random minigame hub
+  there.** GD and the sim agree to tick 9549 (39.8 s). At x 13665 an advanced random trigger (2068, 257 / 258 / 259 at 10
+  each) picks one of three teleports into minigame rooms far above the run (target groups 185 / 163 / 205; 280 is a 4th
+  room). Run 11 drew 259 -> room 205 (16995, 6404), as the sim's seed did. GD then went 205 -> 220 (a wave spot, 4 ticks)
+  -> back to 205, and held the player still at x 16995 (cube, grounded, no press left in the route) for 670 ticks until a
+  spike (8) at its spot killed it at tick 10227 -- the minigame's "lose" with no input. The sim instead runs the room's
+  whole spawn chain (touch spawn 1268 at 16995 6389, group 213, `441` = spawn ordered) in that one tick: teleports 220,
+  163, 185, 280, then the room-280 exit to group 338 at (19635, 3795) -- the "25.9% wall" is that wrong place. Tried (off,
+  `GDLM_SPAWNORD=1`): spawn-ordered firing by x and toggles acting at once inside a chain: the sim then ping-pongs between
+  rooms every tick; still not GD. Debug knobs kept: `GDLM_TPTRACE=1` (each teleport), `GDLM_FIRETRACE=a,b` (every trigger
+  fired in ticks a..b). **What it means:** past 39.8 s GLUNGUS is a set of minigames picked at random per attempt, each a
+  scripted room (spawn loops with delays, collision triggers 1815, item counters, a held player). No fixed press list beats
+  it every attempt, and the sim models none of the room machinery (repeated spawns with delays, the hold). Going on needs
+  either a study of each room in GD (watch runs that log groups 213 / 1235 and take inputs in the room) and a model of its
+  machinery, or stopping GLUNGUS at 39.8 s (25.9% of the level's length, sim and GD agreeing). probeagree marks run 11 as
+  a mismatch (sim 9610 vs GD 10227), as it should.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
