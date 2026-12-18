@@ -317,6 +317,8 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 
 ## Not bland (rated Easy/Normal 2.0-2.1 medians)
 
+- [ ] **At most ~3 of one concept in a row in a section** (Evgeni 2026-12-17, prison escape's 9 gates in a row: "max three of the same concept"; soft): after ~3 the section changes idea or splits. Not caught by a tool yet: repeated concept runs.
+
 - [ ] **A single hazard can carry a design** (Evgeni 2026-11-26: "a spike inside a smaller spike ... glow, layers"): 81-87% of
   2.0-2.2 rated hazards carry deco, 59-70% two or more parts; dress them with tools/spikedesign.js (inside parts in front,
   at most 0.8x, on their own channel; glows behind at most 1.4x: `node tools/spikedesign.js check <level>`).
@@ -1137,3 +1139,7 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - The spawn group (header kA36) holds only its one 38xx marker, and no trigger acts on it (RGB dream v38, 2026-12-15: it shared group 60 with a spinning avatar, so GD spawned the cube spinning). Check: tools/startcheck.js SPAWNGROUP.
 - [ ] **Spikes drawn touching = one hazard** (Evgeni 2026-12-15, Rainbow Road: "when i place spikes together its a single hazard not something to jump in the middle"): a drawn row becomes touching spikes, never spaced ones with landing room; keep his drawn orbs as the way over. `lib/planetsketch.js rows()`, `node tests/planetsketch.js`. Group ranges of one builder must not overlap (planetlab throws on a clash).
 - A drawn avatar's turns must come from the player's real moves (a collision block in the jump's arc, an event), never from x along the planned route: with no click it spun anyway (RGB dream v40). Not caught by a tool yet: avatarsync plays only the route.
+- The floor the level STARTS on reads safe: no live / hazard colour under the player at the start (Evgeni 2026-12-17, prison v4: "the floor not red in the beginning. It's a hazard in later"). Cause there: a filter compared GD object props (strings) with numbers, so the live wire slipped through: compare props with `+q.props[k]`. Not caught by a tool yet: a start-floor colour check.
+- A drop to a lower level in flight (UFO / ship) has room to save it: about one tap before landing still saves you, and the floor you fall onto never kills by itself (Evgeni 2026-12-17, prison v4 maze: "I cannot drop too soon and I'm just dead"). prison v4: steps between door rows at most 255 units (MAXDY), a plain maze floor. Not caught by a tool yet in general.
+- A chasing pack is spread out like a pack (heights and small time gaps, all on screen) and grows as the level goes, never one dot (Evgeni 2026-12-17, prison v4). prisonkit follow() `dy` (height offset while flying). Not caught by a tool yet.
+- Max ~3 of one concept in a row in a section (soft, DESIGN_RULES section 5): prison v4's 9 ship gates became 3 sliding gates + 3 shutter stations (2026-12-17). Not caught by a tool yet.

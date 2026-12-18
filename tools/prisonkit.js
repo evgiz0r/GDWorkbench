@@ -487,7 +487,11 @@ function follow(GG, D, t0, t1, o2 = {}) {
   for (const sg of segs) { const a = Math.max(t0, sg.a < -1e8 ? t0 : inv(sg.a)), b = Math.min(t1, sg.b > 1e8 ? t1 : inv(sg.b)); if (b > a + 1e-4) wins.push({ sg, a, b }); }
   wins.sort((p, q) => p.a - q.a);
   for (const w of wins) {
-    const yv = t => { const own = o2.y && o2.y(t); return own != null ? own : stOf(w.sg, tau(t)).y; };
+    // o.dy = units over (under) the route while it flies (a pack spread up and down, round 11): faded in and out over 0.3 s
+    // round mode changes, so a runner on the ground is never lifted off it; o.dyEnd = route time after which it is 0 (a hidden
+    // ride at the end, e.g. the prison car, flies)
+    const fly = t => { let n = 0; for (let k = -4; k <= 4; k++) { const tt = tau(t) + k * 0.075; if (o2.dyEnd != null && tt > o2.dyEnd) continue; const s = stOf(w.sg, tt); if (s && s.mode && s.mode !== "cube" && s.mode !== "robot" && s.mode !== "ball") n++; } return n / 9; };
+    const yv = t => { const own = o2.y && o2.y(t); return own != null ? own : stOf(w.sg, tau(t)).y + (o2.dy ? o2.dy * fly(t) : 0); };
     out.push(...G.moves(W(w.sg.wrap), xAt, GG.guide, w.a, w.b, yv, { tol: o2.tol == null ? 2 : o2.tol, dt: 1 / 60 }));
   }
   // x: locked to the player, plus the gap's changes (and an own x line)
@@ -817,7 +821,23 @@ function wake(x, g, o2 = {}) {
   return [T.alpha(2, g + 2, 0, 0), T.move(x - 1.2 * U, g + 1, 0, 14, 1.2, 0), T.alpha(xp, g + 1, 0, 0.15), T.alpha(xp, g + 2, 1, 0.08),
     T.move(xp, g + 2, 0, 12, 0.25, 2), T.toggle(x, g, false), T.toggle(x, g + 2, false)];
 }
-const KIT = { GL, speech, speechShow, ctrig, flipMoves, scratch, scratchSize, liveGate, sleeper, wake, CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
+// shutter(x, y0, y1, g, cg)  a live roller shutter hanging in a gate window from its top y1 to y0 (prison v4 round 11, the ship's
+// section B): iron slats, rails, a live core and hazard stripes at its foot, hidden 1705 saws for the hitbox; ALL pieces unrotated,
+// so a scale trigger (y about the pivot cg at the top) rolls it up and down cleanly (rotated pieces scale on their own axes)
+function shutter(x, y0, y1, g, cg) {
+  const out = [], L = 4, W = 26, len = y1 - y0, my = (y0 + y1) / 2, add = q => { if (g) inG(q, g); out.push(q); return q; };
+  add(o(211, x + 8, my - 8, { 21: CH.side, 24: L, 25: 1, 128: (W + 6) / 30, 129: (len + 4) / 30 }));
+  add(o(211, x + 4, my - 4, { 21: CH.line, 24: L, 25: 1, 128: (W + 4) / 30, 129: (len + 3) / 30 }));
+  add(o(211, x, my, { 21: CH.iron, 24: L, 25: 2, 128: W / 30, 129: len / 30 }));
+  for (let y = y1 - 8; y > y0 + 10; y -= 12) add(o(211, x, y, { 21: CH.bar, 24: L, 25: 3, 128: (W - 2) / 30, 129: 0.1 }));     // the slats
+  for (const s of [-1, 1]) add(o(211, x + s * (W / 2 - 1), my, { 21: CH.top, 24: L, 25: 3, 128: 0.08, 129: len / 30 }));      // lit rails
+  add(o(211, x, my, { 21: CH.live, 24: L, 25: 4, 128: 0.12, 129: (len - 10) / 30 }));                                            // the live core
+  for (let k = 0; k < 4; k++) add(o(211, x - W / 2 + 3 + k * (W - 6) / 3, y0 + 5, { 21: k % 2 ? CH.bar : CH.live, 24: L, 25: 5, 128: (W - 6) / 90, 129: 0.3 }));   // foot stripes
+  for (let y = y0 + 6; y < y1; y += 14) add(o(1705, x, y, { 21: CH.hid, 24: L, 25: 0, 32: 0.4 }));
+  if (cg) out.push(inG(o(1764, x, y1, { 21: CH.hid, 24: -5, 25: -20, 32: 0.05 }), cg));
+  return out;
+}
+const KIT = { GL, shutter, speech, speechShow, ctrig, flipMoves, scratch, scratchSize, liveGate, sleeper, wake, CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
 if (typeof module !== "undefined" && module.exports === OUT) module.exports = KIT; else OUT.PRISONKIT = KIT;
 if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
   console.log("prison kit:", Object.keys(module.exports).join(", "));

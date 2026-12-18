@@ -6,6 +6,46 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-17 late: round 11 BUILT (thread "Build prison escape round 11")
+What changed, note by note (his notes below):
+1. Red floor: a bug. The filter that keeps the live wire off our cell's floor compared GD props (strings, `'72'`) with numbers, so
+   the wire and sparks stayed. Now `+q.props[21]` (prisonv4 `noWire`). Lesson in knowledge/checklist.md.
+2. Opening: the corridor runs under our whole cell (from x 0), a row of cells under the corridor floor with a hopping prisoner
+   each, and the view starts 110 units lower (camera offset 1916 at x 1; 150 put us at the view's top edge) and eases back over 1.2 s before the gate.
+3. UFO maze: the floor is a plain floor (no hidden spikes), sleepers lie on the entry side of their door, and the steps between
+   door rows are at most 255 units (MAXDY, was 330).
+4. Ship: 150 columns (was 264), band 13 rows (was 11). Section A (normal gravity): 3 sliding-door gates (gateTunnel `at`).
+   Section B (after his gravity-up portal, upside down): 3 SHUTTER stations, every window open as you come; as the roommate
+   passes, the two windows that are not his roll live shutters down (prisonkit `shutter`, a scale about the bar above, all pieces
+   unrotated). His way is the open one. Groups: shutter = GR.sdoor + n, pivot GR.shutC 4600 + n.
+5. Pack: follow() `dy` = a height offset while flying; members 2 -> 4 -> 7 (opening / maze / ship x2), spread by height and 0.6-0.8 s
+   time gaps, plus the 3 control-room guards.
+6. Code gates 750 / 600 / 870 apart (were 870 / 900 / 870; gate 4 keeps its 495-long platform before it), 570 from the drop to gate 1, the way out 450 after gate 4.
+7. Song: Chaoz Impact (ParagonX9, NG 152047, CC BY-SA), his pick on the card.
+Bugs found by the self-check: the fixed copy's door check ran every OTHER variant with the fixed room still on (worldFor
+kept the fixed build's own `toggle(ROLL_X, room)`), so with shutters (which close doors) variant 1 died in a window variant 0
+had closed. worldFor now drops it. The pack's height spread lifted guards off the yard floor by the car (the car ride flies):
+follow() `dyEnd` (route time after which there is no spread), set to the code room's start.
+Build: `--fixed 0 --nv 2` ~7 min now (the ship is 150 columns; was ~41 min).
+
+### His round 11 notes (21:22-21:25 UTC, voice, after playing round 10 on the laptop)
+Done in this round so far: the gang (guards + roommate) rode our route 0.03-0.1 s apart and piled into one tilted blob (seen in
+the viewer frames): each chaser now has its own slot 0.16 s apart (prisonv4 `guard(...)`, control-room `De`); no props / words in
+the maze's door columns (a word sat half behind a door rail). f0 rebuilt with the gang slots (PV4_ONLY=none: no checks, deco only); the door-column change lands in the next build.
+His notes, to build next (a fresh thread):
+1. The opening floor must not be red: red = hazard later, and we stand on it at the start. Use a plain floor there.
+2. Opening scene: show the whole corridor and other cells with prisoners below us at the start, not just our own cell.
+3. UFO maze: dropping a level down kills too often (fall into the next corridor's floor, no save even with a jump a bit early).
+   More clearance under each drop, a tap before landing must save it; or pack the columns so the falls are shorter.
+4. Ship part: corridors a bit too tight (harder than the rest of the level), and 9 gates of one concept in a row is far too
+   repetitive. His rule (DESIGN_RULES section 5): at most ~3 of one concept in a section. Make it TWO sections that do
+   different things: one this ship gate tunnel, a bit wider, ~3 gates; the other something else that is also random per
+   attempt (not gates).
+5. The chasing pack: spread out behind us like a pack (not one dot), growing as we go. The slot fix above is a start; spread wider
+   (vertically too) and add members part by part.
+6. Code gates at the end: pack them closer, too much nothing between them.
+7. Song: not Stereo Madness. Offer him a few Creative Commons Newgrounds songs (knowledge/free_songs.md, not used by another level).
+
 ## STATE 2026-12-16: round 10 (thread "Fix prison escape flying and hazards", his notes after playing round 9 on the laptop)
 
 His words: "I don't like the flying section. We need to fly way too much up, and I can't see anything. ... go back to some other

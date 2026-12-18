@@ -404,6 +404,8 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   version drawn as the page draws it (lib/scene.js, game zoom x GD's zoom) at its complex spots, a labelled sheet, and
   `!! DEATH` / `!! OFFVIEW` lines; `wip.js put` runs it on every version (`--no-shots` / `GDLM_WBSHOTS=0` = off).
 
+- **VALIDATION.md -- close the loop against the real game** (Evgeni 2026-12-18: "in many cases, you have the real GD to validate ... on some assumptions that you are making"): the assumption ledger `knowledge/assumptions.json` (`node tools/assume.js list | next | check`, test `node tests/assume.js`), evidence from the probe logs we already have before any new GD play, compare tools as numbers (**`tools/camvs.js <logs> [--level L | --log-only]`** the viewer's camera vs GD's per tick; **`tools/framediff.py <visualmatch dir>`** GD's frames vs the viewer's: camera shift, edges, contrast, colour, shapes; probeagree, the lab vs tools), fix the model not the level, taste rows checked by intentcheck / judge. First catch: GD's cube camera dead zone, now in lib/camera.js track (cube error 0.78 -> 0.14 block on Stereo Madness).
+
 - **SKETCHBOARD.md -- the sketch board: draw a level freehand, turn it into a layout on demand** (Evgeni 2026-12-14: "some kind of
   whiteboard where i can sketch a level again ... no grid ... mark the path ... drawing/text ... everything collapsible"): one
   private page `link:sketchboard`, `tools/sketchboard.js build` + `tools/sketchboard_page.html`; sketches in its db `sketches`

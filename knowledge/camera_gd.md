@@ -22,7 +22,12 @@ the gameplay we generated top to bottom (or what's needed)".
   zoom's own lift (ThroughHell's UFO at 32 s) -- now it centres the zoom.
 - **The cube camera in GD is a dead zone**, not lib/camera.js's follow (205 above the view's bottom): it moves up when the
   player's screen y passes ~250, down under ~70, settles grounded players at 120, mirrored upside down. lib/camera.js is off by
-  up to ~4 blocks in ThroughHell's upside-down cube; **open** (fit it on the logs before trusting cube framing numbers).
+  up to ~4 blocks in ThroughHell's upside-down cube. **Fitted 2026-12-18** (VALIDATION.md "First catch", `tools/camvs.js
+  --log-only` on 5 probe logs): the player's centre is held 120-230 units above the view's bottom (game units; mirrored in a
+  320-unit view upside down), the target moves only when the player leaves that zone and the camera eases to it at 0.02 a tick;
+  lib/camera.js track does it (DZ_*). Cube error vs GD: Stereo Madness 0.78 -> 0.14 block, Clutterfunk 1.61 -> 0.44,
+  Deadlocked 2.06 -> 0.56, ThroughHell 1.11 -> 0.35. Open: Deadlocked's cube at 30-37 s still ~0.6 block low; the upside-down
+  mirror is loose (~0.5 block).
 
 ## Ground modes keep GD's own framing (TowerOfSkill v13, 2026-12-01)
 
@@ -31,8 +36,9 @@ view's height right after the door, then 66-73% for good. That is the dead zone 
 climbing rides the dead zone's top edge (~250 of the camera's 320), at zoom 0.7 with the bottom fixed that is 55% of the view,
 and the -68.6 centring offset lifted it to 70%. **Rule: the zoom's centring is for banded modes only; cube / robot stretches
 get it taken off again** (`tools/zoomcentre.js` `groundModes(level, events, GD)`, a 0.4 s eased offset at each mode change on
-the route; towerlab runs it after `fix`). Not caught by a tool yet: lib/camera.js has no dead zone, so tools/gdframe.js and
-doorcam.js can't see a climbing cube ride the top edge (fit the dead zone on the probe logs first).
+the route; towerlab runs it after `fix`). Since 2026-12-18 lib/camera.js track has the dead zone, so tools/gdframe.js
+(sceneview) and the workbench see a climbing cube ride the top edge as GD shows it. Open: tools/doorcam.js still eases its own
+copy of the old follow (want / ease), and its towerlab offsets are tuned on it; move it onto track with a tower rerun.
 
 ## GDLM 98 camera lab (2026-11-30, played in GD from file, cleared, 5032 ticks)
 
