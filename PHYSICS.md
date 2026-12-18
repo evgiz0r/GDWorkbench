@@ -2209,4 +2209,8 @@ each trick with its evidence):
 - Reverse (1917): fires when the player's box comes to touch it; x runs the other way (s.dir).
 - A P1 teleported out of the dual band leaves it (no floor / roof of its own) and P2 keeps the band and its own controls;
   a wave touching a D block is safe from that tick's blocks.
-probeagree --all (722 attempts): the same 217 agree with it off and on.
+- A touch-activated rotate gameplay (2900, 11 = 1) turns the frame on touch and sets the travel forward (GLUNGUS's Chapter
+  2 landing; the "forward" part is a guess that GD's rhythm-copy run agrees with to the tick).
+probeagree --all (722 attempts): the same 217 agree with it off and on, also with the sequence trigger in (2026-12-18).
+The rhythm room against GD: no input loses on the same tick (10197), the sim's presses 8-10 ticks into each note win it and
+die on Chapter 2's first spike on the same tick (10981) in both (knowledge/levels/glungus_rooms.md "Still open").

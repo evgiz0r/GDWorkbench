@@ -30,6 +30,7 @@ Ticks are GD's 240 Hz steps of the attempt; "arrival" is the tick the player lan
 | 14 | a trigger checks its groups when it fires | a spawned trigger with a delay (an ordered timeline) is skipped if one of its groups is OFF when its time comes, not when it was scheduled (`spawnObject` tests m_isGroupDisabled at fire time): fishing's lose toggle (156) sits in group 140, which the catch switches off | yes (fishing lose on tick 10153 in GD, 10152 in the sim) | `GDLM_ROOMS=1` |
 | 15 | spawning a disabled group does nothing | `spawnGroup` returns at once when the target group itself is off | decompile | `GDLM_ROOMS=1` |
 | 16 | sequence trigger | 3607: key 435 = group.count pairs; each activation spawns the next group (a count n takes n activations). Rhythm: each hit takes the next note off the board | decompile names only | `GDLM_ROOMS=1` (guess: no reset / loop keys read) |
+| 17 | touch rotate-gameplay on the Chapter 2 landing | a 2900 (11 = 1 touch, 166 = 2, 167 = 4) on the teleport target after the rhythm room; the rooms' reverse walls leave the player going either way, this sets it going right again | GD run 2026-12-18: the rhythm copy (sim off by a reverse) and GD both reach Chapter 2's first spike on tick 10981 | `GDLM_ROOMS=1`: a touch 2900 turns the frame and sets the travel forward (guess on the "sets forward" part: no decompiled body) |
 
 ## The rooms
 
@@ -126,5 +127,11 @@ ticks; difficulty should price the room's reaction, not a memorised press.
 
 ## Still open
 - #2 twin targets: the sim always lands on a target group's first member; the upper twins (2-player variants) are not played.
-- The rhythm room in the sim: roomsolve presses each column's button when its hit listener appears (one press a note).
+- The rhythm room in GD (2026-12-18, 2 + 2 runs): a copy with the hub sent straight to the rhythm room
+  (`fixroll.js ... 13665,3795=257 13665,3765:51=280` + the 12 note-pattern rolls fixed to the ones the sim's winning run
+  used). No presses: GD and the sim both lose on tick 10197. The sim's winning presses on the very tick each note enters:
+  GD loses the same way -- it reached the room 2 ticks after the sim, so each press came a tick before its note. The same
+  presses 8 and 10 ticks later (a note stays in its zone ~22 ticks): GD wins the room and dies on Chapter 2's first spike on
+  tick 10981, the same tick and spot as the sim. So the sim's rhythm room holds in GD; a press is safe mid-window, not on
+  its first tick (roomsolve's lag 0 family is the edge).
 - probeagree replays only player 1's presses of a probe log; the logs' P2 presses (btn p1 false) are not read yet.
