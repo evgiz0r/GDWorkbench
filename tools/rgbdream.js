@@ -61,9 +61,9 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 16
 
 // THE WORLDS: sky, ground band, block fill, hazards, edge light (low, high), scenery, clouds (shadow, body, light)
 const WORLD = [
-  { name: "red",   sky: [70, 6, 18],  gnd: [91, 25, 28],  fill: [24, 2, 8],  spk: [255, 105, 85], lo: [150, 20, 35], hi: [255, 95, 85],   dec: [105, 18, 32], cs: [120, 40, 55], cb: [255, 150, 150], ch: [255, 230, 225] },
-  { name: "green", sky: [6, 54, 30],  gnd: [2, 22, 10], fill: [2, 20, 10], spk: [95, 245, 125], lo: [20, 120, 50], hi: [90, 255, 130],  dec: [16, 88, 46],  cs: [40, 110, 70], cb: [150, 255, 175], ch: [230, 255, 235] },
-  { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [95, 160, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
+  { name: "red",   sky: [70, 6, 18],  gnd: [91, 25, 28],  fill: [24, 2, 8],  spk: [255, 222, 210], lo: [150, 20, 35], hi: [255, 95, 85],   dec: [105, 18, 32], cs: [120, 40, 55], cb: [255, 150, 150], ch: [255, 230, 225] },
+  { name: "green", sky: [6, 54, 30],  gnd: [2, 22, 10], fill: [2, 20, 10], spk: [215, 255, 222], lo: [20, 120, 50], hi: [90, 255, 130],  dec: [16, 88, 46],  cs: [40, 110, 70], cb: [150, 255, 175], ch: [230, 255, 235] },
+  { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [212, 228, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, spk: k => 831 + k, cb: k => 841 + k, cs: k => 844 + k, chl: k => 847 + k,
   dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, glow: k => 883 + k, cloud: (i, t) => 760 + 3 * i + t };
@@ -446,10 +446,15 @@ function dreamSpike(k, q) {
   const z = k ? 20 * k + 8 : -8, out = [];
   const tri = (T, ch, zz) => { for (const r of SVG.triToRight(T.map(tf).map(([x, y]) => [x, -y]), null, 1, 0.4))
     out.push([693, r.x, -r.y, 1, Object.assign({ 128: r2(r.w / 30), 129: r2(r.h / 30), 6: r2(((r.rot % 360) + 360) % 360), 21: String(ch), 25: String(zz) }, r.fx ? { 4: "1" } : {})]); };
+  // v45 (his v41 note "the spikes are almost invisible"): a dark rim under each shard (1.3x about its centre), a near-white
+  // body and the world's saturated colour as the core, so a hazard reads apart from the platforms drawn in the same hue
+  for (const T of SPIKE_SHAPES[k]) { const mx = (T[0][0] + T[1][0] + T[2][0]) / 3, my = (T[0][1] + T[1][1] + T[2][1]) / 3;
+    tri(T.map(([x, y]) => [mx + (x - mx) * 1.3, my + (y - my) * 1.3]), CH.fill(k), z - 1);
+  }
   for (const T of SPIKE_SHAPES[k]) {
     tri(T, CH.spk(k), z);
     const cx = (T[0][0] + T[1][0] + T[2][0]) / 3, cy = (T[0][1] + T[1][1] + T[2][1]) / 3;   // the dark core, a smaller copy toward the base
-    tri(T.map(([x, y]) => [cx + (x - cx) * 0.5, cy - 3 + (y - cy) * 0.5]), CH.fill(k), z + 1);
+    tri(T.map(([x, y]) => [cx + (x - cx) * 0.5, cy - 3 + (y - cy) * 0.5]), CH.glow(k), z + 1);
   }
   return out;
 }

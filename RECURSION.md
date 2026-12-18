@@ -860,3 +860,10 @@ His v41 laptop run ("why am I playing this? just play"): uneven jumps, an imposs
 - **GD run 3 (v44, 9 attempts): the full route CLEARS in GD (76.07 s)**, and the tightest presses moved up to 40 ms early / late
   (spider 45.03, ball 49.41 / 52.00 / 57.61, cube 60.63) clear too; the one the sim said dies died on its tick. Only gaps:
   the ball at 18.45 s (<= 17.5 units, back by 18.92) and one-tick spider teleport frames. Next: the look.
+- **v45 (deco only, gameplay = v44):** spikes drawn white-hot with a dark rim and the world's colour as the core (his
+  "spikes almost invisible"). STATE for the next thread: v44/v45 gameplay is proven fair in GD (runs 1-3, PC probe; files
+  in the PC's local\xfer\rgb_v4*_run\). Open: 48.19 s holding through the ball portal flips into the over seal (kept as a
+  soft exception: a fresh flip has no roof there); the look -- a trail, a ball and spider that read as GD's, stronger deco
+  and outlines, prettier dream clouds; push protection on the level files (they stay out of git until he answers).
+  Rerun GD after any gameplay change: tools/rgbdream.js, then /tmp-style runs file (route + tightest presses +-40 ms,
+  the probe `runs` format) through the PC's Remote Control session (his standing go 12-18, one run at a time with GLUNGUS).
