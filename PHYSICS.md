@@ -2194,3 +2194,18 @@ the sixth's 6832: a new route), Fingerdash 17253 (sixth: 19735). Rules:
 - Sending spider-teleport presses a tick later (sixth replay) killed Fingerdash at 17253: the route's last teleport there
   needs GD's early one. Playback sends every press as planned again (`GDLM_SPIDERPLAY=1` = the shift). Open: the sim should
   teleport the spider on the tick GD does (a look-ahead at the next tick's press), so routes are planned with GD's timing.
+
+## GLUNGUS's minigame rooms: two buttons, listeners, reverse (2026-12-18, `GDLM_ROOMS=1`, off by default)
+From the 2.2081 decompile and GD runs on forced-room copies of GLUNGUS ADVENTURES (knowledge/levels/glungus_rooms.md has
+each trick with its evidence):
+- Player 2's button: an event `{tick, type, p2: true}` in GD.run (lib/runcache.js steps aside for such runs). Touch
+  triggers (1595) see the raw buttons whatever the controls lock: 198 = 1 player 1 only, 2 player 2 only.
+- A fired touch trigger LISTENS until a stop trigger (1616) on one of its groups ends it, whatever its groups do after
+  (GJEffectManager's TouchToggleAction list); a press acts on every listener, oldest first; hold mode acts on release too.
+- Touch, collision (56) and count (1611) triggers that activate a group also spawn it (toggleGroupTriggered); 56 absent =
+  switch it off. Spawning a group that is off does nothing (spawnGroup). A delayed trigger checks its groups when its time
+  comes. Toggles act at once.
+- Reverse (1917): fires when the player's box comes to touch it; x runs the other way (s.dir).
+- A P1 teleported out of the dual band leaves it (no floor / roof of its own) and P2 keeps the band and its own controls;
+  a wave touching a D block is safe from that tick's blocks.
+probeagree --all (722 attempts): the same 217 agree with it off and on.

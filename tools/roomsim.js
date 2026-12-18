@@ -24,8 +24,8 @@ if (probe) { const fd = fs.openSync(probe, "r"), buf = Buffer.alloc(1 << 24); le
 const f = (v, d = 1) => v === undefined || v === null ? "-" : (+v).toFixed(d);
 for (let t = from; t < r.path.length && t <= to; t += every) {
   const s = r.path[t]; if (!s) continue;
-  let line = `${t}\tsim x ${f(s.x)} y ${f(s.y)} vy ${f(s.vy, 2)} ${s.mode}${s.mini ? " mini" : ""}${s.grounded ? " gr" : ""}${s.dual ? " dual" : ""}${s.rev ? " rev" : ""}`;
-  if (s.dual && s.p2) line += ` | p2 ${f(s.p2.x)} ${f(s.p2.y)} ${s.p2.mode || ""}`;
+  let line = `${t}\tsim x ${f(s.x)} y ${f(s.y)} vy ${f(s.vy, 2)} ${s.mode}${s.mini ? " mini" : ""}${s.grounded ? " gr" : ""}${s.dualBand ? " dual" : ""}${(s.dir || 1) < 0 ? " rev" : ""}${s.split ? " split" : ""}`;
+  if (s.p2) line += ` | p2 ${f(s.p2.x)} ${f(s.p2.y)} ${s.p2.mode || ""}`;
   const g = P.get(t);
   if (g) { const p = g.p; line += `\tgame x ${f(p[8])} y ${f(p[9] - 90)} vy ${f(p[2], 2)} ${p[3]}`;
     if (g.p2) line += ` | p2 ${f(g.p2[8])} ${f(g.p2[9] - 90)} ${g.p2[3]}`; }

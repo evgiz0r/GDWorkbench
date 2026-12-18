@@ -18,14 +18,17 @@ Ticks are GD's 240 Hz steps of the attempt; "arrival" is the tick the player lan
 | 2 | twin rooms | a teleport target group with TWO members (185: 14835,6465 + 14836.5,8085; 205: 16995,6404 + 16215,7875; 163: 15900,6391 + 14783,10353): GD lands on either, at random in our runs (identical presses, different room: 4 of 12 runs of 185 / 205 copies went to the twin) | yes | no (first member) |
 | 3 | rooms played once, random order, rhythm last | each room's exit set (fishing x 15525, duel 16605, hockey 17835) has a 1912 50% between the two other rooms plus single teleports in groups the "done" chains toggle; entering a room spawns its done chain (fishing 155, duel 194, hockey 211): the other rooms' teleports into it are switched off, pickup item 2 +1; a count trigger (1611 at 13395,4995, item 2 == 3) switches group 333, which opens the teleport to 280 | partly (exits seen: hockey -> fishing, duel twin -> hockey) | spawn / toggle / pickup / count yes; order needs #4 |
 | 4 | ordered spawn as a timeline | spawn 1268 with 441 = 1: GD fires the group's triggers in x order, the first at once and each other (x - x_first) / 311.58 s later (decompile `spawnObjectsInOrder`; a fixed 1x speed, not the player's). Every room's game, its exit set and its "you lost" spike run on one such timeline | yes: fishing's lose spike at +600 ticks, duel's at +406 | `GDLM_ROOMS=1` (lib/physics.js) |
-| 5 | holding the player still | 4 reverse triggers 1917 (touch, multi) round the arrival spot + a 0.5x speed portal: each tick the player touches one and turns, so x alternates by ~1 unit (P1 x 16995.00 / 16996.05 in hockey) | yes | no (1917 not simulated) |
+| 5 | holding the player still | 4 reverse triggers 1917 (touch, multi) round the arrival spot + a 0.5x speed portal: each tick the player touches one and turns, so x alternates by ~1 unit (P1 x 16995.00 / 16996.05 in hockey) | yes | `GDLM_ROOMS=1`: a reverse fires when the player's box comes to touch it (rising edge), x runs the other way; the player stays put as in GD (fishing 14835.9 vs GD 14837.0) |
 | 6 | room camera and input lock | arrival touch triggers: static camera 1914 on the room, options 2899 (165 / 199 = disable P1 / P2 controls: fishing, hockey, rhythm lock them, the duel unlocks them) | yes | camera n/a; controls no |
 | 7 | the "you lost" spike | a hidden spike (id 8; 1707 in the twins) right on the arrival spot, kept off by a toggle earlier in the run (fishing: group 156, off at x 13035) and switched on by the room's timeline when you lose -- the player is standing on it, so losing = dying | yes, all deaths in the rooms are this spike | toggle yes |
-| 8 | P1 and P2 buttons in a 1-player level | touch triggers 1595 with key 198 = 1 react only to player 1's button, 198 = 2 only to player 2's (decompile `GJEffectManager::playerButton`). The level is 1-player (kA10 = 0), but GD still sends the second input (right half of a phone screen / the second key) as "player 2" to touch triggers: fishing, hockey and rhythm use two buttons | yes: a P2 press (mod v0.9 `p2` event) reaches 198 = 2 triggers (fishing's miss fired) | no: the sim has one button |
-| 9 | touch / collision / count triggers that spawn | `toggleGroupTriggered`: when a touch, collision (1815), count or custom-orb trigger ACTIVATES a group it also spawns it; deactivating only disables. A plain toggle trigger 1049 only toggles | decompile | spawn-on-activate no |
-| 10 | collision triggers between moving blocks | 1815 between two collision blocks (1816, "dynamic" 94 = 1) moved by move / rotate / keyframe triggers: the room's logic is geometry (a marker entering a zone, a bullet reaching a block behind you, a puck reaching the goal line). On enter (or exit with 93 = 1) the target group is activated (56 = 1, and spawned) or disabled | yes, indirectly (outcomes) | collision blocks moved by triggers: no |
-| 11 | dual P2 as a separate controller | hockey: the arrival teleports P1 into a corridor with a dual + wave + mini portal, P2 is made there, and P1 is teleported back (3022 key 13 = 1) -- P2 stays in the corridor as a mini wave you steer, P1 stands still in the room | yes (P2 y 7053..7257, hold = down) | no: our dual puts P2 beside P1 |
+| 8 | P1 and P2 buttons in a 1-player level | touch triggers 1595 with key 198 = 1 react only to player 1's button, 198 = 2 only to player 2's (decompile `GJEffectManager::playerButton`). The level is 1-player (kA10 = 0), but GD still sends the second input (right half of a phone screen / the second key) as "player 2" to touch triggers: fishing, hockey and rhythm use two buttons | yes: a P2 press (mod v0.9 `p2` event) reaches 198 = 2 triggers (fishing's miss fired) | `GDLM_ROOMS=1`: an event `{tick, type, p2: true}` is player 2's button (GD.run; the run cache steps aside for such runs); touch triggers see the raw buttons, controls lock or not |
+| 9 | touch / collision / count triggers that spawn | `toggleGroupTriggered`: when a touch, collision (1815), count or custom-orb trigger ACTIVATES a group it also spawns it; deactivating only disables. A plain toggle trigger 1049 only toggles | decompile | `GDLM_ROOMS=1` (touch, collision 56, count 1611) |
+| 10 | collision triggers between moving blocks | 1815 between two collision blocks (1816, "dynamic" 94 = 1) moved by move / rotate / keyframe triggers: the room's logic is geometry (a marker entering a zone, a bullet reaching a block behind you, a puck reaching the goal line). On enter (or exit with 93 = 1) the target group is activated (56 = 1, and spawned) or disabled | yes, indirectly (outcomes); the fishing marker block moves within 1 unit of GD's for 300 ticks | yes: 1816 blocks follow their move / rotate triggers (poseOf); collision 56 = activate (on + spawn) / off under `GDLM_ROOMS=1` |
+| 11 | dual P2 as a separate controller | hockey: the arrival teleports P1 into a corridor with a dual + wave + mini portal, P2 is made there, and P1 is teleported back (3022 key 13 = 1) -- P2 stays in the corridor as a mini wave you steer, P1 stands still in the room | yes (P2 y 7053..7257, hold = down) | `GDLM_ROOMS=1`: P1 teleported out of the dual band leaves it (floor 0, no roof) and P2 keeps it; P2's controls are its own; a D block arms the wave before that tick's block test. Hockey's arrival matches GD tick for tick (P1 16995.9 / 6409 vs 16995.0 / 6409, P2 at 7257 vs 7257) |
 | 12 | advanced random patterns | 2068 picks the cat's move / shot pattern (hockey 237 / 238 / 239 / 251 / 253 / 9999; duel draw delay 0.1-0.5 s) and a 1912 55% makes the duel's bullet hop | yes (no-input hockey: lost 3, won 1) | 2068 / 1912 yes, but the outcome is chance |
+| 13 | touch triggers keep listening | a touch trigger that fires becomes a TouchToggleAction in GJEffectManager and acts on every later press, whatever happens to its groups; only a stop trigger (1616) on one of its groups ends it (controlActionsForControlID). On a press the actions act oldest first. Fishing depends on it: the zone's "catch" listener (117) is registered on each zone entry, the "miss" listener (130) on the first zone exit and never stopped, so a catch press fires the miss chain (bar slides away, 140 on) AND then the catch (140 off) -- the catch wins because it came later, and the miss chain's one-shot triggers are then used up, so the timeline's own "spawn 130" at the end does nothing | yes: the GD win shows the miss animation running after the catch and no death | `GDLM_ROOMS=1` (s.tlis, oldest first; stop removes) |
+| 14 | a trigger checks its groups when it fires | a spawned trigger with a delay (an ordered timeline) is skipped if one of its groups is OFF when its time comes, not when it was scheduled (`spawnObject` tests m_isGroupDisabled at fire time): fishing's lose toggle (156) sits in group 140, which the catch switches off | yes (fishing lose on tick 10153 in GD, 10152 in the sim) | `GDLM_ROOMS=1` |
+| 15 | spawning a disabled group does nothing | `spawnGroup` returns at once when the target group itself is off | decompile | `GDLM_ROOMS=1` |
 
 ## The rooms
 
@@ -88,11 +91,28 @@ Ticks are GD's 240 Hz steps of the attempt; "arrival" is the tick the player lan
   "Chapter 2"). It CAN be lost: batch 3's run died 644 ticks in, on a moving spike (id 8, met at 18170,6484) -- P1 taps
   every 30 ticks are not the notes. Not studied yet: which notes, and what the spike is tied to.
 
-## What it would take in our sim
-- #8 two buttons: the solver's input becomes (button, player); the planner searches P2 presses only inside rooms.
-- #5 reverse triggers (cheap), #9 spawn on activate (cheap), #11 a free P2 (dual with its own position), #2 twin targets.
-- #10 is the big one: collision blocks moved by move / rotate / keyframe triggers, and collision triggers between them.
-  The sim moves hitboxes of moved objects already (PHYSICS.md "Moving objects") but has no 1816 blocks or 1815 events
-  between two of them.
-- #12 means no single route clears the level every time: a room's result depends on GD's random choices. A solver route
-  is "a winning reply to each random outcome"; difficulty should price the room's reaction, not a memorised press.
+## In our sim (`GDLM_ROOMS=1`, 2026-12-18)
+Evgeni chose to model the rooms (2026-12-18: "Model the rooms in the sim"). Everything above marked `GDLM_ROOMS=1` is in
+lib/physics.js / lib/dual.js behind that one switch (off by default). Checks:
+- probeagree --all on 722 real attempts from the start: 217 agree with the switch off and the same 217 with it on (0 lost,
+  0 gained; local/probeagree/rooms_base.jsonl / rooms_on.jsonl). The two runs took 21 and 24 min (more logs than the 8 min
+  measured on 12-17).
+- Fishing (GD's runs on the forced copy): the marker block follows GD's within 1 unit for 300 ticks; no input loses on
+  tick 10152 (GD 10153); GD's winning presses with the P2 press moved to where the sim's fish is (the fish depth is a
+  random roll) win, and the room is left at 10221 (GD 10225).
+- Hockey: the arrival matches GD tick for tick (P1 held by the reverse triggers, P2 a mini wave in its corridor).
+- Duel: 5 of 6 GD runs end the same way (won / lost); the 6th differs by the random hop of the bullet.
+- `tools/roomsolve.js` plays the rooms on the whole level: from the saved route, the sim's rolls send the player hub ->
+  hockey (won with no input) -> fishing; fishing is won by tapping the marker up every 30 ticks and pressing P2 the tick the
+  catch listener (117) appears; the rest is running.
+
+## Random rolls and routes
+The hub, the twins, the fish depth, the duel's draw and the cat's patterns are rolls (2068 / 1912). The sim rolls them
+from the level's seed (`randPick`), GD from its own. So a sim route is the answer to ONE set of rolls: roomsolve.js
+`--seed N` gives another set. What carries over to GD is the play per room (tap the marker, press on the catch), not the
+ticks; difficulty should price the room's reaction, not a memorised press.
+
+## Still open
+- #2 twin targets: the sim always lands on a target group's first member; the upper twins (2-player variants) are not played.
+- The rhythm room in the sim: not played yet (roomsolve presses each column's button when its listener appears).
+- probeagree replays only player 1's presses of a probe log; the logs' P2 presses (btn p1 false) are not read yet.
