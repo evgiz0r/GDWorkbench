@@ -910,3 +910,23 @@ His notes (voice, 2026-12-18 ~21:50 UTC), to do in order:
 6. "Jumping into the spider, into the green dream ... looks very awkward ... let's remove that" -- asked him which jump
    (thread message 2026-12-18 ~21:53 UTC); not answered yet.
 Then: self-check frames, a PC GD run (his standing go for PC runs is saved on the PC since 12-18), short report.
+
+## v47 (2026-12-18 evening, his call notes 1-7)
+- **Smooth ball entry (his 7):** the 48.2 s cube -> ball portal no longer needs a jump up. A ball / spider portal that is
+  not a dive and not on a box goes onto the next box, and that box is brought down level with the one before it when
+  they differ by 2-50 units (here 12 units down, sketch x 14941-15084). One flat floor at y 90, portal at y 120.
+- **Never on the roof or ground (his 2):** tools/sketchlevel.js puts a hidden "face seal" spike (group 61) on every top /
+  bottom face of his boxes the route does not use (714 here), then drops the ones near a death until the route clears.
+  `L.bandRides` is counted on the final route. **`tools/bandride.js <level> [--route r]`** lists route stretches on the
+  ground / band floor / band roof and exits 1 on any: v47 rides 0 ticks.
+- **Closed edges (his 3):** where a window cuts a structure, a cap inline (own group per cut, shown only while the
+  neighbour column is hidden) closes it with the same edge as the rest (859 caps). Clip fades 0.08 s (`--clipfade`), so no
+  half-faded ghost columns at the window edges.
+- **Stand out (his 4):** a 3D side face on every block / slope (`--depth3d 7`, channel 905+k), brighter edges (25% toward
+  white), a light sheen sweeping the edges every 8 beats in live dreams (`--sheen 0` = off).
+- **Clouds (his 5):** puffs with random billows, uneven sides (top heavier), random spacing and corner sizes.
+- **Soft view (his 6):** a slow camera lean inside the green (1.2 deg) and blue (2 deg) dreams, alternating every 16 beats,
+  back to 0 before each leap (`--sway 0` = off).
+- Trail (his 1): v46l's two emitters kept; still to see in GD (the workbench draws no 2065).
+- Checks: 49.5k objects, 74.3 s, 78 presses, avatarsync ok, offroute 0 OFF at 2.5 rows; the old warnings at 16.78 s
+  (a ball press 18 ticks off the edge) and the start-floor lock note remain. Workbench 20261218T223226.

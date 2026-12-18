@@ -392,19 +392,27 @@
     },
     {
      "type": "press",
-     "tick": 11495
+     "tick": 11463
     },
     {
      "type": "release",
-     "tick": 11499
+     "tick": 11467
     },
     {
      "type": "press",
-     "tick": 11687
+     "tick": 11567
     },
     {
      "type": "release",
-     "tick": 11691
+     "tick": 11571
+    },
+    {
+     "type": "press",
+     "tick": 11675
+    },
+    {
+     "type": "release",
+     "tick": 11679
     },
     {
      "type": "press",

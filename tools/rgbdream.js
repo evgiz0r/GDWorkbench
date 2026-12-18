@@ -67,20 +67,25 @@ const WORLD = [
   { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [212, 228, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, spk: k => 831 + k, cb: k => 841 + k, cs: k => 844 + k, chl: k => 847 + k,
-  dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, glow: k => 883 + k, cloud: (i, t) => 760 + 3 * i + t };
+  dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, side: k => 905 + k, motif: k => 877 + k, glow: k => 883 + k, cloud: (i, t) => 760 + 3 * i + t };
 const DRIFT = [], MOTES = [], NEAR = [], PAR = [];   // PAR: v25, rows of trees / buildings behind the near row, scrolling slower (parallax)
    // NEAR: v24, each world's nearest scenery row, which scrolls with its play   // v23: the scenery rows that drift (world, group, amplitude, half period)
-const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, pat: (k, b) => 2300 + 10 * k + b, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, avc: k => 70 + k, spf: k => 125 + k, cover: 76, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, icon: k => 120 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
+const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, pat: (k, b) => 2300 + 10 * k + b, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, avc: k => 70 + k, spf: k => 125 + k, cover: 76, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, icon: k => 120 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; }, cap: n => { if (n >= 4000) throw new Error("cap groups past 8999"); return 5000 + n; } };
 { const seen = new Map(), all = [["real", G.real], ["frame", G.frame], ["die", G.die], ["cover", G.cover]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
   for (let k = 0; k < 3; k++) { all.push(["spf", G.spf(k)], ["avc", G.avc(k)], ["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)], ["icon", G.icon(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
   for (const [n, g] of all) { if (seen.has(g) && seen.get(g) !== n) throw new Error(`group ${g} is both ${seen.get(g)} and ${n}`); seen.set(g, n); if (g >= 200) throw new Error(`group ${g} runs into the clip groups`); } }
 const EDGE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.85));   // v21: the structures' lit inline, steady (no beat pulse)
+// v47 (his 12-18 call: "the structures ... are not visually out to me enough. Maybe let's add some 3D"; "a bit more vibrant and a
+// bit standing out compared to the same color background"): the inline a touch past the world's light toward white, and a
+// vivid 3D side face (between the low and the high light) behind every structure, up and right of it
+const CLIPF = arg("clipfade", "0.08");   // v47: a cut column switches fast (the v46 0.25-0.3 s fades left half-seen columns at the window edge: "unfinished" structures)
+const EDGE47 = w => w.hi.map(v => Math.round(v + (255 - v) * 0.25)), SIDE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.4)), D3 = +arg("depth3d", 7);
 const MODES = ["cube", "ball", "spider"];
 const BD = {};   // backdrop channels -> colour (filled by backdrop())
-const ch3 = k => [CH.plate(k), CH.gnd(k), CH.fill(k), CH.tile(k), CH.spk(k), CH.cb(k), CH.cs(k), CH.chl(k), CH.dec(k), CH.edge(k, 0), CH.edge(k, 1), CH.edge(k, 2), CH.edge(k, 3), CH.motif(k), CH.glow(k)]
+const ch3 = k => [CH.plate(k), CH.gnd(k), CH.fill(k), CH.tile(k), CH.spk(k), CH.cb(k), CH.cs(k), CH.chl(k), CH.dec(k), CH.edge(k, 0), CH.edge(k, 1), CH.edge(k, 2), CH.edge(k, 3), CH.side(k), CH.motif(k), CH.glow(k)]
   .concat(Object.keys(BD).map(Number).filter(c => (c >= CH.bd(k, 0) && c < CH.bd(k, 16)) || c === CH.mote(k, 0) || c === CH.mote(k, 1)));
 const colOf = (k, ch) => { const w = WORLD[k]; return ({ [CH.plate(k)]: w.sky, [CH.gnd(k)]: w.gnd, [CH.fill(k)]: w.fill, [CH.spk(k)]: w.spk, [CH.cb(k)]: w.cb, [CH.cs(k)]: w.cs,
-  [CH.chl(k)]: w.ch, [CH.dec(k)]: w.dec, [CH.tile(k)]: w.fill.map((v, i) => Math.round(v + (w.lo[i] - v) * 0.22)), [CH.motif(k)]: w.fill.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.42)), [CH.edge(k, 0)]: EDGE(w), [CH.edge(k, 1)]: EDGE(w), [CH.edge(k, 2)]: EDGE(w), [CH.edge(k, 3)]: EDGE(w), [CH.glow(k)]: w.hi })[ch] || BD[ch] || w.lo; };
+  [CH.chl(k)]: w.ch, [CH.dec(k)]: w.dec, [CH.tile(k)]: w.fill.map((v, i) => Math.round(v + (w.lo[i] - v) * 0.4)), [CH.side(k)]: SIDE(w), [CH.motif(k)]: w.fill.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.42)), [CH.edge(k, 0)]: EDGE47(w), [CH.edge(k, 1)]: EDGE47(w), [CH.edge(k, 2)]: EDGE47(w), [CH.edge(k, 3)]: EDGE47(w), [CH.glow(k)]: w.hi })[ch] || BD[ch] || w.lo; };
 // a frozen world: a faded photo, paler and greyer each world deeper you are (the dream lab's "wash")
 // v16 (his note on v15: the grey wash was ugly): it keeps its own hue, dimmer and a little flatter each world deeper
 const wash = (c, n) => { if (!n) return c; const l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, f = Math.pow(0.6, n), m = 0.25 * n;
@@ -254,6 +259,27 @@ function gameplaySketch() {
             s.off = true; console.log(`  spider: tunnel floor at sketch ${Math.round(m0)} runs back to ${x0} under his drop; the yellow orb at ${Math.round(s.x)},${Math.round(s.y)} taken out (the spider flips down onto the floor)`); continue; } }
         if (atHole(s)) { console.log(`  spider: yellow orb at sketch ${Math.round(s.x)},${Math.round(s.y)} kept (the jump over a hole)`); continue; }
         s.off = true; console.log(`  spider: yellow orb at sketch ${Math.round(s.x)},${Math.round(s.y)} taken out`); } } }
+  // v47 (Evgeni 2026-12-18 call, the 48.2 s ball entry: "You need to jump in order to land on the upper block there, and it's
+  // really awkward. It's not how you want usually your entrances into a section"): a ground-mode portal he drew in the gap
+  // before a box (the cube had to jump up through it onto the box) stands ON that box instead, 2 blocks past its start, so the
+  // cube lands, walks a flat run and rolls into the new mode (DESIGN_RULES: 2 flat blocks before a ground portal). The dives
+  // (the first ball and the first spider portal) are moved by the cube leap below; cube portals are the leap-outs' and stay.
+  if (!a.includes("--asdrawn")) { const B = boxes(), st = sk.items.filter(it => it.k === "stamp" && /^portal:(ball|spider)$/.test(it.what)).sort((p, q) => p.x - q.x);
+    const dives = new Set(["ball", "spider"].map(m => st.find(s => s.what === "portal:" + m)));
+    const tops = sk.items.filter(it => it.k === "stroke" && it.col === "#ffffff" && it.pts.length > 4).map(it => { const xs = it.pts.map(q => q[0]), ys = it.pts.map(q => q[1]); return { it, x0: Math.min(...xs), x1: Math.max(...xs), y1: Math.max(...ys) }; });
+    for (const s of st) { if (dives.has(s) || B.some(([b, e]) => s.x >= b - 5 && s.x <= e + 5)) continue;
+      const nb = tops.filter(t => t.x0 > s.x && t.x0 < s.x + 90 && t.x1 - t.x0 >= 90).sort((p, q) => p.x0 - q.x0)[0]; if (!nb) continue;
+      // and no step up onto it either (the v47 test build: the portal stood on the box, but the box was a row over the one
+      // before it, so the cube still jumped up): a box that starts right where a lower one ends comes down level with it
+      // (his boxes are drawn as outlines or as two lines; the lower one here is two lines whose top is 7 units under this box's,
+      // which the reading snaps a whole row apart: the box comes down to 5 under the line's top, which reads as one row)
+      const lines = sk.items.filter(it => it.k === "stroke" && it.col === "#ffffff").map(it => { const xs = it.pts.map(q => q[0]), ys = it.pts.map(q => q[1]); return { it, x0: Math.min(...xs), x1: Math.max(...xs), y1: Math.max(...ys) }; });
+      const pv = lines.filter(t => t.it !== nb.it && t.x1 <= nb.x0 + 15 && t.x1 > nb.x0 - 60 && t.x1 - t.x0 >= 90 && t.y1 < nb.y1).sort((p, q) => q.y1 - p.y1)[0];
+      if (pv && nb.y1 - pv.y1 > 2 && nb.y1 - pv.y1 < 50) { const dy = pv.y1 - nb.y1 - 5; nb.it.pts = nb.it.pts.map(([x, y]) => [x, y + dy]); nb.y1 += dy;
+        console.log(`  flat entry: the box at sketch ${Math.round(nb.x0)}-${Math.round(nb.x1)} down ${Math.round(-dy)} to the box before it (no step up into the portal)`); }
+      const nx = Math.round(Math.min(nb.x0 + 75, (nb.x0 + nb.x1) / 2)), ny = Math.round(nb.y1 + 15);
+      console.log(`  flat entry: ${s.what} at sketch ${Math.round(s.x)},${Math.round(s.y)} -> ${nx},${ny} (on the box at ${Math.round(nb.x0)}-${Math.round(nb.x1)}, a flat walk in)`);
+      s.x = nx; s.y = ny; } }
   // v37 (Evgeni 2026-12-15: "now the part is off when we enter the blue dream ... We can just fix by moving parts of the level
   // forward"): see CUTS below (after the fit)
   let F = fitOf(sk), objects = objsOf(F), M = modesOf(objects, F);
@@ -351,7 +377,7 @@ function gameplaySketch() {
         for (let r = 0; r < 4; r++) { const w = GD.makeWorld(keepIdx.map(at), lv.header);
           const q = GD.run(w, [{ type: "press", tick: 0 }, { type: "release", tick: 360 }]); if (!q.dead || !q.killer) break;
           const k = keepIdx.find(i => { const o = at(i); return o.id === q.killer.id && Math.abs(o.x - q.killer.x) < 1 && Math.abs(o.y - q.killer.y) < 1; });
-          if (k === undefined || !lv.objects[k].seal) break; const ko = at(k), dy = lv.objects[k].seal === "under" ? -30 : 30;
+          if (k === undefined || !lv.objects[k].seal) break; const ko = at(k), dy = lv.objects[k].seal === "under" || (lv.objects[k].seal === "face" && lv.objects[k].rot === 180) ? -30 : 30;
           const run = keepIdx.filter(i => lv.objects[i].seal === lv.objects[k].seal && Math.abs(at(i).y - ko.y) < 1 && Math.abs(at(i).x - ko.x) <= 90);
           run.forEach(i => dyOf.set(i, (dyOf.get(i) || 0) + dy));
           if (GD.run(GD.makeWorld(keepIdx.map(at), lv.header), F.events).dead) { run.forEach(i => dyOf.set(i, dyOf.get(i) - dy)); break; }
@@ -474,12 +500,18 @@ function puffs(u0, v0, u1, v1, R) {
   // big round puffs on the corners
   const out = [], W = u1 - u0, H = v1 - v0, per = 2 * (W + H), at = d => { d = ((d % per) + per) % per;
     if (d < W) return [u0 + d, v0, 0, -1]; if ((d -= W) < H) return [u1, v0 + d, 1, 0]; if ((d -= H) < W) return [u1 - d, v1, 0, 1]; d -= W; return [u0, v1 - d, -1, 0]; };
-  const size = d => 0.78 + 0.22 * Math.sin(2 * Math.PI * d / per * 9 + 1.3) + 0.12 * Math.sin(2 * Math.PI * d / per * 4 + 0.4);
-  for (let d = 0; d < per;) { const sc = size(d) * (0.92 + 0.16 * R()), [u, v, nx, ny] = at(d), r = 25 * sc;
-    out.push([u + nx * 0.25 * r, v + ny * 0.25 * r, sc]); d += 1.15 * r; }
-  for (let d = 12; d < per;) { const sc = 0.55 * size(d + 40) * (0.9 + 0.2 * R()), [u, v, nx, ny] = at(d), r = 25 * sc;
-    out.push([u - nx * 0.9 * r, v - ny * 0.9 * r, sc]); d += 1.5 * r; }
-  for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) out.push([u, v, 1.35 + 0.2 * R()]);
+  // v47 (his 12-18 call: "I want the clouds to be a bit less ... symmetric ... too balanced"): the bank swells in a few
+  // uneven billows (random places, widths and heights, never a regular wave), a heavier top than bottom, puffs pushed out
+  // by different amounts, and the corners of different sizes (one big billow, one small)
+  const bil = Array.from({ length: 5 }, () => ({ c: R() * per, w: per * (0.04 + 0.08 * R()), h: 0.25 + 0.45 * R() }));
+  const side = d => { d = ((d % per) + per) % per; return d < W ? 1.12 : d < W + H ? 0.95 : d < 2 * W + H ? 0.82 : 1; };   // top heavy, bottom light
+  const size = d => side(d) * (0.72 + 0.1 * Math.sin(2 * Math.PI * d / per * 7 + 1.3) + bil.reduce((u, b) => { const e = Math.min(Math.abs(d - b.c), per - Math.abs(d - b.c)); return u + b.h * Math.exp(-(e * e) / (b.w * b.w)); }, 0));
+  for (let d = 0; d < per;) { const sc = size(d) * (0.85 + 0.3 * R()), [u, v, nx, ny] = at(d), r = 25 * sc, push = 0.1 + 0.4 * R();
+    out.push([u + nx * push * r, v + ny * push * r, sc]); d += (0.95 + 0.4 * R()) * r; }
+  for (let d = 12; d < per;) { const sc = 0.5 * size(d + 40) * (0.8 + 0.4 * R()), [u, v, nx, ny] = at(d), r = 25 * sc;
+    out.push([u - nx * (0.7 + 0.4 * R()) * r, v - ny * (0.7 + 0.4 * R()) * r, sc]); d += (1.2 + 0.7 * R()) * r; }
+  const cs = [1.6, 1.0, 1.3, 0.85].map(c => c + 0.2 * R()), sh = Math.floor(R() * 4);
+  [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].forEach(([u, v], i) => out.push([u, v, cs[(i + sh) % 4]]));
   return out;
 }
 
@@ -718,6 +750,9 @@ function build() {
     const k = GP.worldAt(q.x), X = q.x - off(k, q.x), c = Math.round((q.x - 15) / 30), r = Math.round((q.y - 15) / 30), parts = [];
     const extra = Object.assign({}, q.rot ? { 6: r2(q.rot) } : {}, q.flipX ? { 4: "1" } : {}, q.flipY ? { 5: "1" } : {});
     if (q.id === 1) { parts.push([211, 0, 0, 1, { 21: String(CH.fill(k)), 25: String(k ? 20 * k + 6 : -10) }]);
+      // v47: the 3D side -- a copy of the block D3 up and right, behind every fill: only where no neighbour covers it does it show,
+      // so each structure gets a solid vivid side face on its top and right, closed round its corners
+      if (D3) parts.push([211, D3, D3, 1, { 21: String(CH.side(k)), 25: String(k ? 20 * k + 4 : -13) }]);
       // v27 (his v26 marks: "can we have the levels not on the ground, all these ground blocks are just hard to watch"): a block
       // under others is body, not surface -- only the top two rows of a column get the tile, only the top row its motif, so a
       // structure reads as a lit platform over a dark mass instead of a wall of patterned bricks standing on the ground
@@ -742,16 +777,22 @@ function build() {
       // one strip per run of open tops, from its first block (a strip per block reads as a row of teeth: the strip's ends are soft)
       const openTop = cc => blocks.has(cc + "," + r) && !blocks.has(cc + "," + (r + 1));
       if (openTop(c) && !openTop(c - 1)) { let n = 1; while (openTop(c + n)) n++;
-        parts.push([1293, (n - 1) * 15, 15 + 5, 1, { 128: r2(n + 0.3), 129: r2(10 / 30), 21: String(CH.glow(k)), 25: String(k ? 20 * k + 5 : -11) }]); }
+        parts.push([1293, (n - 1) * 15, 15 + 5, 1, Object.assign({ 128: r2(n + 0.3), 129: r2(10 / 30), 21: String(CH.glow(k)), 25: String(k ? 20 * k + 5 : -11) }, k && n > 1 ? { _span: String(n) } : {})]); }
       if (r > 0 && !blocks.has(c + "," + (r - 1))) parts.push([211, 0, -ED, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
       if (!blocks.has((c - 1) + "," + r)) parts.push([211, -ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
-      if (!blocks.has((c + 1) + "," + r)) parts.push([211, ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]); }
+      if (!blocks.has((c + 1) + "," + r)) parts.push([211, ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
+      // v47 (his 12-18 call: "in the spider and the ball, half of the structures don't have the proper edge, the same inline like
+      // the rest of the structure"): a dream's window shows its structures column by column, so where the window's edge cuts a
+      // structure the cut column stood open, no inline on it. Each block with a neighbour beside it gets that side's inline too,
+      // shown only while its own column is in the window and the neighbour's is not (a cap that closes the cut)
+      if (k) for (const sd of [-1, 1]) if (blocks.has((c + sd) + "," + r)) parts.push([211, sd * ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(20 * k + 8), _cap: String(sd) }]); }
     else if (q.id === 8) parts.push(...dreamSpike(k, q));
     else if (HAZ(q.id)) parts.push([q.id, 0, 0, 1, Object.assign({ 21: String(CH.spk(k)), 25: String(k ? 20 * k + 8 : -8) }, extra, q.props[32] ? { 32: q.props[32] } : {})]);
     else if (q.id === 1338 || q.id === 1339) {             // a slope: the fill, and a lit line along its open face (v15 had none)
       const w = q.id === 1339 ? 60 : 30, tw = { 128: r2(w / 30), 129: "1" };
       // v27: drawn with GD's flat right triangle (693, the same shape as an unflipped 1338), not the slope's own art: that art
       // is a black wedge with a thin outline whatever its colour (his: "the slope is ugly")
+      if (D3) parts.push([693, D3, D3, 1, Object.assign({ 21: String(CH.side(k)), 25: String(k ? 20 * k + 4 : -13) }, tw, extra)]);   // v47: its 3D side too
       parts.push([693, 0, 0, 1, Object.assign({ 21: String(CH.fill(k)), 25: String(k ? 20 * k + 6 : -10) }, tw, extra)]);
       const fx = q.flipX ? -1 : 1, fy = q.flipY ? -1 : 1, a = Math.atan2(15 * fx * fy, w / 2) * 180 / Math.PI, rot = +(q.rot || 0);
       // v27 (his: "the slope is ugly": a black wedge next to tiled blocks): a tile-coloured slope inside it, drawn to the
@@ -818,7 +859,7 @@ function build() {
           if (q.rot) p[6] = r2(q.rot); if (q.flipX) p[4] = "1";
           shown.push({ k: P.k, X: q.x, y: v + CAMB, parts: [[q.id, 0, 0, 1, p]], hw: 15, used: -1, par: { g: G.par(P.k, P.i), f } }); } } } }
   // emit. One clip group per (world, column): it shows while that column is whole inside its window
-  const clipOf = new Map(), clips = []; let nClip = 0;
+  const clipOf = new Map(), clips = [], capOf = new Map(); let nClip = 0;
   const ext = p => { const has = z => p[z] != null && p[z] !== "", sc = has(32) ? +p[32] : 1, sx = has(128) ? +p[128] : sc, sy = has(129) ? +p[129] : sc;
     const t = (+p[6] || 0) * Math.PI / 180, w = 15 * sx, h = 15 * sy; return [Math.abs(w * Math.cos(t)) + Math.abs(h * Math.sin(t)), Math.abs(w * Math.sin(t)) + Math.abs(h * Math.cos(t))]; };
   const winRect = k => { const [x0, yA] = mapK(k, 0, 0), [x1, yB] = mapK(k, W, H); return [wx(x0), wy(yA), wx(x1), wy(yB)]; };
@@ -831,6 +872,12 @@ function build() {
     const R_ = winRect(q.k);
     for (const [id, dx, dy, sc, p] of q.parts) { const [pu, pv] = mapK(q.k, q.X + dx - camL0, q.y + dy - CAMB);
       const p2 = Object.assign({ 32: r2(s * sc), 121: "1", 57: groups, 24: "-3" }, p, { 32: r2(s * sc * (p[32] ? +p[32] : 1)) });
+      // v47: a cap (shown while its column is in and the one beside it out) and a strip over several columns (the top glow:
+      // shown only while all its columns are in, else it lay over the hidden ones at the window's edge)
+      const kOf = cc => q.k + ":" + cc + ":" + q.used + (q.par ? ":p" + q.par.g : "");
+      if (p2._cap || p2._span) { const ck = p2._cap ? key + ":c" + p2._cap : key + ":s" + p2._span; let cp = capOf.get(ck);
+        if (!cp) { cp = p2._cap ? { g: G.cap(capOf.size), need: [key], not: [kOf(col + +p2._cap)] } : { g: G.cap(capOf.size), need: Array.from({ length: +p2._span }, (_, j) => kOf(col + j)), not: [] }; capOf.set(ck, cp); }
+        p2[57] = groups.split(".").filter(g => g !== String(cg.g)).concat([cp.g]).join("."); delete p2._cap; delete p2._span; }
       if (p[128] || p[129]) { p2[128] = r2((+p[128] || 1) * s * sc); p2[129] = r2((+p[129] || 1) * s * sc); delete p2[32]; }
       if (p2._pg) { p2[57] = groups + "." + p2._pg; delete p2._pg; }
       // v41 (polish round): an orb / pad / portal copy is on another sprite sheet than the window plates, so in GD (and the
@@ -939,12 +986,22 @@ function build() {
   { const GC = G.cover, CC = 855; colTo(X0, CC, BLACK, 0);
     objs.push(o(211, pth[0].x, pth[0].y, { 57: String(GC), 21: String(CC), 24: "1", 25: "999", 32: "120", 121: "1" }));
     lock(X0, GC, 58, 1, Y()); alpha(X_LOCK - 0.3 * V1, GC, 0, 0.3); }
-  // clipping
+  // clipping. v47: one half-width per world (the widest column's), so the cut moves through a structure in order (a column
+  // with a spike on it had a wider half-width, hid earlier than its neighbours, and left a lone block standing past the cut)
+  { const hwK = {}; for (const c of clips) if (c.f === 1) hwK[c.k] = Math.max(hwK[c.k] || 0, Math.min(c.hw, 40)); for (const c of clips) if (c.f === 1 && c.hw < hwK[c.k]) c.hw = hwK[c.k]; }
   for (const c of clips) {
-    const FADE = 0.3 * V1, vis = x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw + FADE && u <= W - c.hw; };
+    const FADE = (+CLIPF + 0.02) * V1, vis = x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw + FADE && u <= W - c.hw; };
     let on = false; trig.push(o(1007, X0, -300, { 51: String(c.g), 35: "0", 10: "0" }));
-    for (let x = X_LOCK + 2; x < LEN; x += 2) { const v = vis(x); if (v !== on) { trig.push(o(1007, x, -330 - (on ? 30 : 0), { 51: String(c.g), 35: v ? "1" : "0", 10: v ? "0.25" : "0.3" })); on = v; } }
+    for (let x = X_LOCK + 2; x < LEN; x += 2) { const v = vis(x); if (v !== on) { trig.push(o(1007, x, -330 - (on ? 30 : 0), { 51: String(c.g), 35: v ? "1" : "0", 10: v ? CLIPF : CLIPF })); on = v; } }
   }
+  // v47 caps: shown while the own column is in and the neighbour column is out (both by the clip's rule above)
+  { const visOf = c => { const FADE = (+CLIPF + 0.02) * V1; return x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw + FADE && u <= W - c.hw; }; };
+    let nCap = 0;
+    for (const cp of capOf.values()) { const need = cp.need.map(k => clipOf.get(k)), not = cp.not.map(k => clipOf.get(k)).filter(Boolean);
+      if (need.some(c => !c)) continue; const A = need.map(visOf), N = not.map(visOf); let on = false;
+      trig.push(o(1007, X0, -360, { 51: String(cp.g), 35: "0", 10: "0" }));
+      for (let x = X_LOCK + 2; x < LEN; x += 2) { const v = A.every(f => f(x)) && !N.some(f => f(x)); if (v !== on) { trig.push(o(1007, x, -390 - (on ? 30 : 0), { 51: String(cp.g), 35: v ? "1" : "0", 10: v ? CLIPF : CLIPF })); on = v; nCap++; } } }
+    console.log(`  caps: ${capOf.size} cut-edge inlines, ${nCap} switches`); }
   // the windows open late: OPEN_S before the jump, coloured in over FADE_S from the colour of the world behind (eased: u^3)
   // v16 (his note: the clouds came too early and hid the gameplay): it opens only once the world you are in has nothing left
   // to play but the leap (its spikes stay drawn over the window), already in its own colours, faded in by alpha
@@ -1039,6 +1096,27 @@ function build() {
     // v21 (his: "i dont like those pulses on all the objects its very crude anti patternish"): no beat pulses on the
     // structures, the sky or the cloud tops any more; the lit inlines stay steady (colOf), the windows hold still
     void bt; void live;
+    // v47 (his 12-18 call: "the bigger effect of movement on the structures themselves"): a light SWEEPS over the structures --
+    // not a pulse of the whole level: the four diagonal bands of inline light up one after the other (0.12 s apart), a soft
+    // white sheen that glides along every structure once every 2 bars, only in the world you are playing (stops 1 s before
+    // you leave it; the freeze sets its frost after). Colour only, so every scaled copy shows the same. --sheen 0 = off
+    if (arg("sheen", "1") !== "0") { const tOfX = x => { let lo = 0, hi = pth.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (pth[m].x < x) lo = m + 1; else hi = m; } return lo / TPS; };
+      const xOfT = t => xAt(Math.round(t * TPS)); let n = 0;
+      for (const [k, xa, xb] of live) { const ta = tOfX(xa) + 0.6, tb = tOfX(xb) - 1.0, w = WORLD[k], E = EDGE47(w), Hh = E.map(v => Math.round(v + (255 - v) * 0.7));
+        for (let b = bt(ta); BEAT0 + b * PER < tb; b += 8) { const t0 = BEAT0 + b * PER;
+          for (let p = 0; p < 4; p++) { const t1 = t0 + 0.12 * p; if (t1 + 0.9 > tb) break;
+            colTo(xOfT(t1), CH.edge(k, p), Hh, 0.18); colTo(xOfT(t1 + 0.22), CH.edge(k, p), E, 0.65); n++; } } }
+      console.log(`  sheen: ${n} light sweeps over the structures' bands`); }
+    // v47 soft view (his 12-18 call: "maybe we can use some soft effects inside these dreams to play with the view, but nothing
+    // too drastic because the gameplay is not the greatest anyway"): inside a dream the whole view leans a little, side to
+    // side, one slow lean every 4 bars (green 1.2 deg, blue 2 deg), eased; level again 1.2 s before every leap and at home.
+    // Only GD and the workbench viewer's camera draw it; --sway 0 = off
+    if (arg("sway", "1") !== "0") { const tOfX = x => { let lo = 0, hi = pth.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (pth[m].x < x) lo = m + 1; else hi = m; } return lo / TPS; };
+      const xOfT = t => xAt(Math.round(t * TPS)), rot = (t, deg, secs) => trig.push(o(2015, xOfT(t), Y(), { 68: r2(deg), 10: r2(secs), 30: "1", 85: "2", 36: "1" })); let n = 0;
+      for (const [k, xa, xb] of live) { if (!k) continue; const ta = tOfX(xa) + 1.0, tb = tOfX(xb) - 1.2, A = k === 1 ? 1.2 : 2, L4 = 16 * PER; let sgn = 1, t = ta;
+        while (t + L4 <= tb) { rot(t, sgn * A, L4); t += L4; sgn = -sgn; n++; }
+        if (n) rot(t, 0, 1.0); }
+      console.log(`  sway: ${n} slow leans inside the dreams`); }
     // v22 (his: "when i say pulsing i mean that object scale up and down, its still there"): the window bob moved only the
     // puff highlights (group hi) against their still bodies every 1.6 s, so every cloud puff seemed to swell and shrink.
     // Gone: nothing in the level moves on a period now (tools/growpulse.js PARTBOB catches it).

@@ -1151,3 +1151,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - A level starts with the player in the view's middle at play height: GD's spawn group (header kA36 + a 38xx marker), never a teleport up from the ground (Evgeni 2026-12-18, prison: "I can't find myself in the first second"). Check: tools/startcheck.js.
 - Repeated rooms (prison cells, houses) each differ in something you notice: a tint, an item, a layout flip, a light (Evgeni 2026-12-18: "the prison rooms are a bit too much alike"). prisonkit `cellRoom` `v`. Not caught by a tool yet.
 - Speech / info bubbles never cover the next jump or hazard (Evgeni 2026-12-18: "the chat with the code is blocking too much"). Not caught by a tool yet.
+- Ball / spider never ride the ground or a band edge in a sketch level: hidden face seals on unused box faces (tools/sketchlevel.js), checked by tools/bandride.js (Evgeni 2026-12-18).
