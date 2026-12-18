@@ -1691,7 +1691,7 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   the sim's roll; rhythm: each column's button when its hit listener appears) and comes out at Chapter 2 (x 20008, ~54 s:
   past the 39.8 s stop). Random rolls: the sim's come from the level's seed, so a route answers one set of rolls
   (`--seed N` another); what carries to GD is the play per room, not the ticks. The saved route before the rooms is in
-  local/difficulty/aside_20261218/. **Then:** `GDLM_ROOMS=1 difficulty_solve.js c138615726 --resume --from 19950` (its
+  local/difficulty/aside_20261218/. **Then:** `GDLM_ROOMS=1 difficulty_solve.js c138615726 --resume --from 17100` (--from is in progress units, GD.progressX, not x: the rooms run back and teleport, so the rhythm exit at x 19635 is progress ~17020; its
   replay now carries P2's presses).
   **Next:** (1) the solve on from Chapter 2 (result below when it lands); (2) probeagree --all again with 3607 in; (3) twin
   targets (#2: the sim lands on the first member, GD on either); (4) probeagree reading the logs' P2 presses; (5) a GD run
