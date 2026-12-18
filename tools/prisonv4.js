@@ -36,7 +36,7 @@ const quiet = f => { const l = console.log, w = console.warn; console.log = () =
 const SHUT = 0.1, TPS = 240, U = 311.58, LEAD = 1.0, ZOOM = 0.7, B = 30;
 let HDR = {};
 const DX = 1440, GAP = 8, NV = +arg("nv", 10), ROLL_X = 300;
-const GR = { guide: 2090, sign: 2091, cube: 2080, cubeC: 2081, ufo: 2082, ship: 2083, shipC: 2084, cover: 2095, gate: 2096, up: 2097, down: 2098, spawn: 2099,
+const GR = { guide: 2090, sign: 2091, cube: 2080, cubeC: 2081, ufo: 2082, ship: 2083, shipC: 2084, cover: 2095, gate: 2096, up: 2097, down: 2098, spawn: 2099, spawnG: 2089,
   room: 2100, pick: 2130, link: 2160, door: 2200, ovl: 2300, inmate: 2400, lane: 2500, lovl: 2510, lroom: 2520, lpick: 2530, llink: 2540, saw: 2550, sdoor: 4400,
   cdoor: 2600, cslab: 2650, cch: 2700, cpick: 2750, trap: 2790, trapHit: 2791, shout: 2792, hud: 2793, talk: 2794,
   escDoor: 3200, cellDoor: 3201, sirR: 3202, sirB: 3203, alarm: 3204, crDoor: 3205, car: 3206, camAim: 3207, pol: 3208, polW: 3212, carW: 3218,
@@ -280,7 +280,8 @@ const CODE = (() => {
   // round 11 (Evgeni 2026-12-17: "let's squish the ending so the codes are a bit more packed together. There is just ... too much
   // nothing happening in between there"): the gates 750 / 600 / 870 apart (were 870 / 900 / 870; gate 1 -> 2 keeps room for the control
   // room, gate 3 -> 4 for gate 4's raised platform, 495 long), 570 from the drop to gate 1 (was 585), the way out 450 after gate 4 (was 700)
-  C.gx = [0, 750, 1350, 2220].map(d => snap(C.DROP + 570 + d) + 15);
+  // round 12 (his GD run 12-18: "the code is still a bit too far apart ... the gameplay seems like stuck"): 660 / 600 / 780 apart; gate 4 needs its 645 of platform run-up (570 from the drop: less and he is still landing)
+  C.gx = [0, 660, 1260, 2040].map(d => snap(C.DROP + 570 + d) + 15);
   C.DIG = [[3, 8], [1, 7], [4, 6], [2, 9]];                    // [low door, upper door] digit per gate
   C.HIS = [0, 1, 1, 0];                                        // his drawn trail: low, up, up, low -> "3 7 6 2"
   C.orb1 = snap(C.gx[0] - 270) + 15; C.ceil1 = [C.orb1 - 75, C.gx[0] + 195]; C.grav1 = C.gx[0] + 150;
@@ -362,14 +363,21 @@ function solids(seq, lane, combo) {
   // the start: a forward teleport into our cell
   // the start teleport's target has a group of its own (round 6 in GD: it shared 2096 with the cell gate and GD sent him into
   // the gate at ~6%: "starts at 6% and dies"; tools/tpcheck.js)
-  out.push(o(2902, 20, 45, { 51: GR.spawn, 11: 1, 36: 1, 350: 1, 135: 1 }), inG(o(2064, CELL.x0 + 45, CELL.y0 + 15, { 135: 1 }), GR.spawn));
+  // round 12 (Evgeni 2026-12-18 in GD: "in the beginning, we are way too much up on the screen ... I can't find myself in the
+  // first second"): the start teleport went from GD's ground up 7 rows into the cell, and GD's camera (parked on a first attempt,
+  // CLAUDE.md "Calibration") climbed after him. Now he is BORN at the cell's height (spawn group kA36 + a 3801 marker, as
+  // make.js spec.spawn) left of the cell, and the same teleport at that height only moves him forward (x 20 -> the cell): the
+  // x timeline of every later plan is unchanged, the camera never climbs
+  const sp = o(3801, 15, CELL.y0 + 15, { 135: 1 }); sp.props[57] = String(GR.spawnG); out.push(sp);
+  out.push(o(2902, 20, CELL.y0 + 15, { 51: GR.spawn, 11: 1, 36: 1, 350: 1, 135: 1 }), inG(o(2064, CELL.x0 + 45, CELL.y0 + 15, { 135: 1 }), GR.spawn));
+  out.push(blk(-45, CE + 15), blk(15, CE + 15));                                                       // his floor there
   // our cell on the corridor's roof: its barred floor (his red line; no live wire on our side), walls, roof; the last 4 bars
   // are the gate (group gate, solid): they slide away before we get there and we drop into the corridor
   for (const q of PK.barsRow(CELL.x0 - 30, GATE[0], CE + 30, 1, {})) if (q.id === 1) out.push(q);
   for (const q of PK.barsRow(GATE[0], GATE[1], CE + 30, 1, { group: GR.gate })) if (q.id === 1) out.push(q);
   for (let x = GATE[1] + 15; x <= CELL.x1 + 15; x += 30) out.push(blk(x, CE + 15));
-  for (let y = CELL.y0 + 15; y < CELL.y1 + 30; y += 30) out.push(blk(CELL.x0 - 45, y), blk(CELL.x1 + 15, y));
-  for (let x = CELL.x0 - 45; x <= CELL.x1 + 15; x += 30) out.push(blk(x, CELL.y1 + 15));
+  for (let y = CELL.y0 + 15; y < CELL.y1 + 30; y += 30) out.push(blk(CELL.x0 - 135, y), blk(CELL.x1 + 15, y));   // the left wall behind the spawn
+  for (let x = CELL.x0 - 135; x <= CELL.x1 + 15; x += 30) out.push(blk(x, CELL.y1 + 15));
   out.push(move(GATE_X, GR.gate, -(GATE[1] - GATE[0]) - 30, 0, 0.35, 2));
   out.push(o(84, ORB[0].x, ORB[0].y), o(84, ORB[1].x, ORB[1].y));
   // the corridor: floor (plain, the lower cell's barred roof, plain) and roof (plain, the upper cell's barred floor, plain)
@@ -790,8 +798,12 @@ function codeLook(objs, deco, fixed) {
   // round 5 (Evgeni 2026-12-15: "i dont like that the code is kept written its too easy / Make the font much bigger when he tells
   // you, and keep it on for few seconds near the roomate . but then close it"): no code plate; his shout bubble, big, rides with
   // him (group guide, placed where he stands at the start: SHOUT_AT) for 3 s, then closes
-  const [gx0, gy0] = SHOUT_AT, sx = gx0 + 150, sy = gy0 + 85;
-  const S2 = q => deco.push(inG(inG(q, GR.shout), GR.guide));
+  // round 12 (Evgeni 2026-12-18 in GD: "The chat with the code is blocking too much. The jump there ... I need to jump"): the
+  // bubble is 0.7 its size and sits DOWN in the hall he fell into (its top under our floor), never over our corridor
+  const [gx0, gy0] = SHOUT_AT, sx = gx0 + 125, sy = gy0 + 50, KB = 0.7;
+  const S2 = q => { q.x = sx + (q.x - sx) * KB; q.y = sy + (q.y - sy) * KB;
+    if (q.props["128"] != null || q.props["129"] != null) { for (const k of ["128", "129"]) q.props[k] = String((q.props[k] != null ? +q.props[k] : 1) * KB); if (q.props["32"] != null) q.props["32"] = String(+q.props["32"]); }
+    else q.props["32"] = String((q.props["32"] != null ? +q.props["32"] : 1) * KB); deco.push(inG(inG(q, GR.shout), GR.guide)); };
   // round 7 (Evgeni 2026-12-15: "When he falls, I want a text near the numbers that say run forward, I'm coming, the code is, and
   // then the code"): two lines over the digits in a taller bubble
   S2(o(211, sx + 5, sy + 9, { 21: CH.side, 24: 9, 25: 27, 128: 9.6, 129: 5.2 })); S2(o(211, sx, sy + 14, { 21: CH.cloud, 24: 9, 25: 28, 128: 9.4, 129: 5.0 }));
@@ -809,7 +821,7 @@ function codeLook(objs, deco, fixed) {
 // ---- the level
 function make(fixed) {
   const Bd = quiet(() => build({ name: "GDLM 119 prison escape", desc: "Follow him. Only where he goes is safe.", song: { custom: 152047 }, objects: [["block", 600, 20]] }, "prisonv4", {}));
-  const L = Bd.level; L.objects = []; HDR = L.header;   // plan in the level's own header (its 2.2 physics settings)
+  const L = Bd.level; L.objects = []; L.header = L.header.replace(/(^|,)kA36,[^,]*/, "") + ",kA36," + GR.spawnG; HDR = L.header;   // plan in the level's own header (its 2.2 physics settings)
   const P = plan(), { vs } = P, objs = [];
   objs.push(...PK.palette(3), zoom(1, ZOOM));
   // the solids with every door closed (the doors are toggled per roll), each door's hitbox in its own group
@@ -877,16 +889,16 @@ function make(fixed) {
   // ---- the look: his cells, bars, the cell block behind, the maze dressed as concrete with 3D doors
   const deco = [];
   deco.push(...PK.prisonWall(-300, EXIT.x0 + 300, MZ.roof + 120), ...PK.prisonWall(EXIT.x0 + 300, CODE.ESC, SH.reg.r1 * B + 120));
-  deco.push(...PK.cellRoom(CELL.x0, CELL.x1, CELL.y0, CELL.y1 + 30, { layer: -3 }));
+  deco.push(...PK.cellRoom(CELL.x0 - 120, CELL.x1, CELL.y0, CELL.y1 + 30, { layer: -3 }));
   const noWire = q => q.id !== 39 && +q.props[21] !== CH.live && +q.props[21] !== CH.spark;         // our own cell's floor: bars, no live wire
-  deco.push(...PK.barsRow(CELL.x0 - 30, GATE[0], CE + 30, 1, { solid: false }).filter(noWire));
+  deco.push(...PK.barsRow(CELL.x0 - 120, GATE[0], CE + 30, 1, { solid: false }).filter(noWire));
   for (const q of PK.barsRow(GATE[0], GATE[1], CE + 30, 1, { solid: false, group: GR.gate })) if (noWire(q)) deco.push(q);   // the gate: slides away as the roommate gets to it
   deco.push(...PK.barsRow(FLOOR_BARS[0], FLOOR_BARS[1], FL, 1, { solid: false }).filter(q => q.id !== 39));
   deco.push(...PK.barsRow(ROOF_BARS[0], ROOF_BARS[1], CE, -1, { solid: false }).filter(q => q.id !== 39));
   const mid = (ROOF_BARS[0] + ROOF_BARS[1]) / 2;   // his upper cells (box over the roof): two cells side by side
-  deco.push(...PK.cellRoom(ROOF_BARS[0], mid - 6, CE + 30, CE + 120, {}), ...PK.cellRoom(mid + 6, ROOF_BARS[1], CE + 30, CE + 120, {}));
+  deco.push(...PK.cellRoom(ROOF_BARS[0], mid - 6, CE + 30, CE + 120, { v: 3 }), ...PK.cellRoom(mid + 6, ROOF_BARS[1], CE + 30, CE + 120, { v: 5 }));
   deco.push(o(211, mid, CE + 75, { 21: CH.stone, 24: -1, 25: 1, 128: 0.4, 129: 3 }), o(211, (ROOF_BARS[0] + ROOF_BARS[1]) / 2, CE + 135, { 21: CH.stone, 24: -1, 25: 1, 128: (ROOF_BARS[1] - ROOF_BARS[0]) / 30 + 0.4, 129: 1 }));
-  deco.push(...PK.cellRoom(FLOOR_BARS[0], FLOOR_BARS[1], FL - 120, FL - 30, {}));
+  deco.push(...PK.cellRoom(FLOOR_BARS[0], FLOOR_BARS[1], FL - 120, FL - 30, { v: 4 }));
   deco.push(o(211, (FLOOR_BARS[0] + FLOOR_BARS[1]) / 2, FL - 135, { 21: CH.stone, 24: -1, 25: 1, 128: (FLOOR_BARS[1] - FLOOR_BARS[0]) / 30 + 0.4, 129: 1 }));
   for (const xw of [FLOOR_BARS[0] - 6, FLOOR_BARS[1] + 6]) deco.push(o(211, xw, FL - 75, { 21: CH.stone, 24: -1, 25: 1, 128: 0.4, 129: 4 }));
   // round 6 (Evgeni 2026-12-15: "i want the corridor in the middle in the cells to have different colors"): the corridor between
@@ -899,12 +911,12 @@ function make(fixed) {
   // first view is a cell block (our cell, the corridor, the cells below); the view starts 150 lower and eases back as we drop
   { const L0 = CELL.x0 - 30, L1 = FLOOR_BARS[0] - 120, n = Math.max(1, Math.round((L1 - L0) / 210)), w = (L1 - L0) / n;
     for (let i = 0; i < n; i++) { const a = L0 + i * w + 6, b = L0 + (i + 1) * w - 6;
-      deco.push(...PK.cellRoom(a, b, FL - 120, FL - 30, {}), o(211, b + 6, FL - 75, { 21: CH.stone, 24: -1, 25: 1, 128: 0.4, 129: 4 }));
+      deco.push(...PK.cellRoom(a, b, FL - 120, FL - 30, { v: i }), o(211, b + 6, FL - 75, { 21: CH.stone, 24: -1, 25: 1, 128: 0.4, 129: 4 }));
       deco.push(...PK.barsRow(a, b, FL - 30, -1, { solid: false, layer: -1 }).filter(noWire));
       const g = GR.inmate + 20 + i, x = a + (b - a) * (0.35 + 0.3 * (i % 2)); deco.push(...PK.inmate(x, FL - 105, g, 2));
       objs.push(move(x - 160, g, 0, 18, 0.16, 2), move(x - 160 + 0.16 * U, g, 0, -18, 0.16, 1)); }
     deco.push(o(211, (L0 + L1) / 2, FL - 135, { 21: CH.stone, 24: -1, 25: 1, 128: (L1 - L0) / 30 + 0.4, 129: 1 }));
-    objs.push(trig(1916, 1, { 28: "0", 29: "-110", 10: "0", 30: "0" }), trig(1916, GATE[0] - 240, { 28: "0", 29: "0", 10: "1.2", 30: "2", 85: "2" })); }
+    /* round 12: no start offset (GD skips it on a first attempt, and he wants to find himself at once) */ }
   // the inmates: two above, two below, one more in our cell's neighbour; they look at us and hop as we pass
   const inm = [[ROOF_BARS[0] + 50, CE + 45], [mid + 60, CE + 45], [FLOOR_BARS[0] + 70, FL - 105], [FLOOR_BARS[1] - 70, FL - 105]];
   // round 8 (Evgeni 2026-12-15: "in my initial cell another like 2 people, just where we go. They don't come with us"): two
@@ -1047,7 +1059,9 @@ function make(fixed) {
   // the dressing: concrete for every plain block (3D side, lit top), the start's black cover
   const all = objs.concat(deco);
   all.push(...PK.faceDetail(all), ...PK.stoneDress(all));
-  all.push(...SF.cover(all, base.path, { group: GR.cover, until: 0.9, fade: 0.5 }));
+  // round 12: no black start cover any more (he is born at the cell's height; the teleport only moves him 85 units forward, under
+  // startfade's 200-unit jump), so the first second shows him in his cell at once
+  void SF;
   // a fixed copy keeps only its variant's room
   const drop = new Set(); if (fixed != null) { vs.forEach((_, v) => { if (v !== fixed) drop.add(String(room(v))); });
     CODE.HIS.forEach((k, g) => drop.add(String(GR.cch + 10 * g + 1 - k))); }
