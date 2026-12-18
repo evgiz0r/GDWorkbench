@@ -867,3 +867,22 @@ His v41 laptop run ("why am I playing this? just play"): uneven jumps, an imposs
   and outlines, prettier dream clouds; push protection on the level files (they stay out of git until he answers).
   Rerun GD after any gameplay change: tools/rgbdream.js, then /tmp-style runs file (route + tightest presses +-40 ms,
   the probe `runs` format) through the PC's Remote Control session (his standing go 12-18, one run at a time with GLUNGUS).
+
+## v46 (2026-12-18): avatars like GD's, a trail, bold spikes, and the 48.2 s hold fixed
+- **Look:** cube from his icon (concentric squares), ball = an 8-tooth sawblade with a cyan star, spider with hooked
+  two-segment legs (black bar + lime bar, knee discs) and a slanted head. The spider's flip is two drawings toggled by
+  alpha (standing in avm(k,2), hanging in G.spf(k) = 125+k), not a 180 rotate, so it swaps on the gravity tick
+  (avatarsync checks alpha by gravity). A lime square trail (2065 emitter per avatar, `--trail 0` = off). Spikes: bolder
+  shard shapes per world with a near-white rim, near-black body and a world-coloured core. Platform tops: one 1293 strip per
+  run of open tops (per-block strips read as teeth). Scenery a step back (BGF 0.6). Group registry now holds cover / spf /
+  avc (a literal 76 had collided with the spider group: black screen at 39-41 s).
+- **GD run 4 (v46h, 16 runs, PC):** route clears; every +-40 ms death the sim predicts happened on its tick; 18.46 s +40
+  lives in GD but dies in the sim (the sim is stricter at the roof spike, x 5766). A jump held 48.0-48.6 s through the ball
+  portal died at 48.69 s as the sim said: the held flip rises into the over seal before his roof starts (x 15225).
+- **v46k fix:** the fairness pass, after the portal nudges fail, puts a short lip of blocks over the entry (here 3 blocks
+  at y 315, x 15135-15195, one row under his roof), kept only when the route clears and the transition gets its 0.5 s of
+  grace. His boxes are not moved. Sim: hold 48-49 s clears; 48-48.6 dies 0.9 s later under his roof (past the grace).
+- **Probe notes:** the probe `runs` batch stops at the first attempt that clears, so the RC plays each run in its own GD
+  launch. A watched log of this level is ~2.3 GB, more than `probe.js result` can read (Node's 512 MB string limit): use a
+  light watch or no watch. `tools/fairruns.js <level> --at t,.. --ms 40 --hold a-b,.. --watch probe.json --out runs.json`
+  builds the run list with the sim's verdict per run.
