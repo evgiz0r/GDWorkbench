@@ -1633,6 +1633,41 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   either a study of each room in GD (watch runs that log groups 213 / 1235 and take inputs in the room) and a model of its
   machinery, or stopping GLUNGUS at 39.8 s (25.9% of the level's length, sim and GD agreeing). probeagree marks run 11 as
   a mismatch (sim 9610 vs GD 10227), as it should.
+  **Study plan for the minigame rooms (Evgeni 2026-12-18 chose "Study the minigame rooms"; for the next thread).**
+  The hub (entered at tick 9550, x 13665): advanced random 2068 at (13665, 3795), key 152 "257.10.258.10.259.10" ->
+  3022s at x 13665 (y 3765 / 3735 / 3705) -> rooms by target group: **185** at (14835, 6465), **163** at (15900, 6391),
+  **205** at (16995, 6404); a 4th, **280** at (18150, 6472), is reached from inside the rooms (3022s at x 15525 / 16605 /
+  17835 / 16785 / 15423, y 5700-10200, spawn-triggered, grouped per room: 261-264 / 137, 265-269 / 165, 270-274 / 213,
+  335-337, 1097 / 1180 / 1283 / 1500). Leaving: room 280's touch spawn 1268 at (18159, 6467) -> group 282 -> 3022 at
+  (19500, 5985) -> group 338 at (19635, 3795), the run again (2900 rotated gameplay beside it). Done rooms are switched off
+  by 1049 toggles (no 56 = off) on 272 / 273 / 274 / 336 (at x 16035 / 15045, y 5775-5805; 17775 / 16725), so each
+  attempt plays the rooms in a random order, each once. Rough census per room band (y 6000-8000): 185: 57 collision
+  triggers 1815 + 63 collision blocks 1816, 53 toggles, 15 stops, 1 item compare 3620; 163: 17 spawns, 10 teleports, 10
+  1815, 6 pickups 1817, 2 2068 + 3 1912; 205: 11 teleports, 12 1816, 5 item compares 3620, 34 toggles; 280: 38 collision
+  blocks, 1 random. Each room has a static camera 1914 and an options 2899 on arrival.
+  What the sim lacks (from run 11's trace, `GDLM_FIRETRACE=9548,9551`): (1) spawn chains with delays as GD runs them --
+  the sim runs a teleport / random / pickup the moment it is spawned even when its spawn has a delay, and a toggle only
+  after the whole tick, so triggers a toggle switches off earlier in the same chain still fire; (2) "spawn ordered" (441,
+  on the room's touch spawn): GD's order inside a spawned group (x order is a guess, `GDLM_SPAWNORD`); (3) the held player:
+  GD kept the cube at x 16995 for 670 ticks -- find what holds it (a teleport loop on a repeated spawn? the 3022 keys 345 /
+  350, unknown; options 2899 / player control); (4) collision triggers 1815 / 1816 driving the minigame (the sim has them
+  as listeners, STORYFIGHT.md, unchecked here); (5) item compares 3620 on the room's counters.
+  GD runs needed (each on Evgeni's go or a standing go, GD closed, no other thread on GD; probe mod watch logs are ~1 GB,
+  probe.js reads them): **force a room** with a fixed-roll copy -- a local copy of the level (local/community/, never
+  committed) with the 2068's 152 cut to one group ("257.10", "258.10" or "259.10"); a small `tools/fixroll.js <lvl>
+  <trigger x,y> <group>` that writes it is the first tool to make (also for any random level); same for the 1912s
+  inside a room when the next room must be fixed. Per room: (a) a hands-off run (the GLUNGUS route to tick 9528, then
+  nothing) watching the room's groups (205: 213, 1235, 220, 157; 163: 270-274, 137; 185: 261-264; 280: 282, 336) with
+  `every: 1` -- what moves, what holds the player, what kills; (b) runs that press in the room (a tap every 0.25 s, a
+  hold, taps on what (a) shows) to learn what the minigame wants; (c) after the model, a replay of a press list that clears
+  the room, checked with probe_frames.js steps (frame ticks only: `grep "\*"`).
+  Order of work: 1 `tools/fixroll.js` + fixed copies for 257 / 258 / 259; 2 room 205 first (run 11 already shows its start:
+  205 -> 220 for 4 ticks -> 205, held, spike at 10227), run (a), model the hold and its chain, probeagree --all 0 lost;
+  3 rooms 163, 185, 280 the same way; 4 the hand-over between rooms (toggles 272-274 / 336 and the 1912s picking the
+  next) and the exit to 338; 5 the solver: a route per room order is a branch (the sim's `rseed` picks it,
+  tools/randbranch.js runs a route under several seeds), so the solve goes room by room with `--resume --from`, and
+  "beaten" means a route that clears every room order (or a report per order); 6 one full GD run on a fixed-roll copy,
+  then on the real level. Keep the per-room findings in PHYSICS.md (a "GLUNGUS minigame rooms" section) and this hand-off.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
