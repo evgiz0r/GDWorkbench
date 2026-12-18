@@ -21,7 +21,7 @@ Ticks are GD's 240 Hz steps of the attempt; "arrival" is the tick the player lan
 | 5 | holding the player still | 4 reverse triggers 1917 (touch, multi) round the arrival spot + a 0.5x speed portal: each tick the player touches one and turns, so x alternates by ~1 unit (P1 x 16995.00 / 16996.05 in hockey) | yes | no (1917 not simulated) |
 | 6 | room camera and input lock | arrival touch triggers: static camera 1914 on the room, options 2899 (165 / 199 = disable P1 / P2 controls: fishing, hockey, rhythm lock them, the duel unlocks them) | yes | camera n/a; controls no |
 | 7 | the "you lost" spike | a hidden spike (id 8; 1707 in the twins) right on the arrival spot, kept off by a toggle earlier in the run (fishing: group 156, off at x 13035) and switched on by the room's timeline when you lose -- the player is standing on it, so losing = dying | yes, all deaths in the rooms are this spike | toggle yes |
-| 8 | P1 and P2 buttons in a 1-player level | touch triggers 1595 with key 198 = 1 react only to player 1's button, 198 = 2 only to player 2's (decompile `GJEffectManager::playerButton`). The level is 1-player (kA10 = 0), but GD still sends the second input (right half of a phone screen / the second key) as "player 2" to touch triggers: fishing, hockey and rhythm use two buttons | batch 2 (running) | no: the sim has one button |
+| 8 | P1 and P2 buttons in a 1-player level | touch triggers 1595 with key 198 = 1 react only to player 1's button, 198 = 2 only to player 2's (decompile `GJEffectManager::playerButton`). The level is 1-player (kA10 = 0), but GD still sends the second input (right half of a phone screen / the second key) as "player 2" to touch triggers: fishing, hockey and rhythm use two buttons | yes: a P2 press (mod v0.9 `p2` event) reaches 198 = 2 triggers (fishing's miss fired) | no: the sim has one button |
 | 9 | touch / collision / count triggers that spawn | `toggleGroupTriggered`: when a touch, collision (1815), count or custom-orb trigger ACTIVATES a group it also spawns it; deactivating only disables. A plain toggle trigger 1049 only toggles | decompile | spawn-on-activate no |
 | 10 | collision triggers between moving blocks | 1815 between two collision blocks (1816, "dynamic" 94 = 1) moved by move / rotate / keyframe triggers: the room's logic is geometry (a marker entering a zone, a bullet reaching a block behind you, a puck reaching the goal line). On enter (or exit with 93 = 1) the target group is activated (56 = 1, and spawned) or disabled | yes, indirectly (outcomes) | collision blocks moved by triggers: no |
 | 11 | dual P2 as a separate controller | hockey: the arrival teleports P1 into a corridor with a dual + wave + mini portal, P2 is made there, and P1 is teleported back (3022 key 13 = 1) -- P2 stays in the corridor as a mini wave you steer, P1 stands still in the room | yes (P2 y 7053..7257, hold = down) | no: our dual puts P2 beside P1 |
@@ -40,16 +40,25 @@ Ticks are GD's 240 Hz steps of the attempt; "arrival" is the tick the player lan
   140 switches the lose spike 156 on; exits at x 15525. Group 117 (P2 pressed with the marker in the zone) switches 140
   off and lights the health-bar piece 129: then the spike toggle, being in a disabled group, does not fire.
 - GD runs (batch 1): no input, P1 taps every 120 ticks, one P1 press at +480: lost, spike at arrival + 600 ticks.
-- Open (batch 2 running): does P2's button reach 117 in a 1-player level; does 130 at +1.54 s re-enable 140 before the
-  spike toggle (then the catch must come after it).
+- GD runs (batch 2, the marker and zone watched, `objs` lines): P1 held = the marker does not move (hold mode spawns 115
+  once per press); P1 tapped every 30 ticks = the marker climbs ~20 units a 48 ticks (log y 6514 -> 6640 in 1.3 s) and
+  crosses the zone (log y ~6557-6597; the zone sits at a different height in different runs) around arrival + 250 ticks;
+  a P2 press with the marker outside the zone = the miss (130: the rod drops, marker falls). Every run lost (+600).
+  So the game is: tap P1 to raise the marker, press P2 once while it is in the green zone. Batch 3 (P2 at 9795..9850 under
+  the same P1 taps) is ready: `local/demons/glungus_rooms/runs_r3_fish.events.json` on `local/tmp/glungus_r2_fish.gdlvl`.
 
 ### Duel (163, arrival 15904,6390)
 - Video 45.0-47.75 s: a desert quick-draw.
 - Controls stay ON (options 165 = -1). Timeline 165 from x 15795: at +0.67 s a 2068 picks a draw delay of 0.1-0.5 s, then
   group 172: the bullet (collision block 4, group 166) flies -360 units at the player over 1.7 s; a 1912 55% makes it hop
-  up 90 and back. Collision P1 vs block 4 -> 168 (hit: stop, the bullet keeps going = lose); block 5 (fixed, behind the
-  player at 15831) vs block 4 -> 191 (the bullet got past you = win: 189 / 1261 on).
-- So the duel is "jump the bullet", and whether to jump depends on the 55% hop.
+  up 90 and back. Collision P1 vs block 4 -> 168 (you caught it: the bullet goes back +300 = win); block 5 (fixed, behind the
+  player at 15831) vs block 4 -> 191 (the bullet got past you = lose).
+- GD runs (batch 2, the bullet watched) turned the reading round: you WIN by touching the bullet (168: it is knocked back
+  +300 at the cat), and lose when it passes behind you to block 5 (191 -> the spike). A straight shot (log y 6478) hits a
+  standing cube; the hopping one (log y 6547-6560 over x 16060..15910) flies over it, so you must jump into it: a jump 0.2 s
+  after the shot starts met it (won), held / fast-tapped runs met it by luck (2 of 2), a tap 0.25 s late or early lost.
+  The shot starts 0.1-0.5 s apart from run to run (the 2068 delay), so it is a reaction game: watch the bullet, jump if
+  it hops.
 - GD runs (batch 1): no input -> dead at arrival + 406 ticks (1.69 s); a press at +480 came too late.
 - Twin (14783,10353, group 1500, a 2-player variant): held or fast-tapped runs passed it and went on to hockey; a single press
   at +240 died.

@@ -1675,8 +1675,8 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   x / 311.58 s, decompile) and losing switches on a hidden spike under the player (fishing +600 ticks, duel +406, hockey
   ~+674); each room's teleport target group has a twin (a 2-player variant) and GD lands in either at random; fishing,
   hockey and rhythm read P1's and P2's buttons separately through touch triggers (198 = 1 / 2) in this 1-player level;
-  hockey's goalie is a dual P2 mini wave left alone in a corridor (hold = down); the duel is jumping the cat's bullet
-  (55% it hops); hockey's and the duel's result depends on GD's random picks. In the sim (`GDLM_ROOMS=1`, off by default):
+  hockey's goalie is a dual P2 mini wave left alone in a corridor (hold = down); fishing is P1 taps raising a marker, then one P2 press in the green zone; the duel is catching the cat's bullet with your body (jump into it when it hops)
+  ; hockey's and the duel's result depends on GD's random picks. In the sim (`GDLM_ROOMS=1`, off by default):
   ordered-spawn delays, delayed instant triggers, toggles at once. Not modelled: two buttons, reverse triggers 1917, spawn on
   activate (touch / collision / count), collision blocks moved by triggers, a free dual P2, twin targets. **Next:** read
   batch 2 (P2 presses, watched marker / bullet / puck groups), then decide: model the four machines in the sim (two
