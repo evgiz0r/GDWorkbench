@@ -323,6 +323,19 @@ function gameplaySketch() {
   // (tools/transitions.js grace: the hazard a held / tapped / let-go player dies on is taken out while the route still clears);
   // 2) every press gets a fair player window (tools/slackfix.js: the hazard just outside a window under FAIR_MS taken out while
   // the press stays needed). Never a block, orb, pad or portal, never the hidden seal rows. Cached by layout + route
+  // v44 (GD run 2, 2026-12-18): GD took no jump from an upside-down cube 6 ticks after it left a ceiling edge (64.0 s), where
+  // the sim's coyote rule jumped. Until a lab measures that rule, no planned press leans on it: a cube / ball press made in
+  // the air within 24 ticks of leaving a surface moves earlier, onto the surface, while the route still clears
+  if (!a.includes("--coyote")) { const w = GD.makeWorld(objects.concat([ZT]), F.header); let ev = F.events.slice().sort((p, q) => p.tick - q.tick), moved = 0;
+    for (let k = 0; k < ev.length; k++) { if (ev[k].type !== "press") continue; const pth = GD.run(w, ev).path, t = ev[k].tick, st = pth[t];
+      if (!st || st.grounded || !(st.mode === "cube" || st.mode === "ball")) continue; let last = -1; for (let u = t - 1; u >= Math.max(0, t - 24); u--) if (pth[u] && pth[u].grounded) { last = u; break; }
+      if (last < 0 || ev.some(e => e.type === "press" && e.tick > last && e.tick < t)) continue;
+      let ok = false; for (let d = t - last; d <= t - last + 6 && !ok; d++) { if (!pth[t - d] || !pth[t - d].grounded) continue;
+        const e2 = ev.map((e, j) => j === k || (j === k + 1 && e.type === "release") ? { ...e, tick: e.tick - d } : e);
+        if (k > 0 && e2[k].tick <= ev[k - 1].tick) continue; if (!GD.run(w, e2).dead) { ev = e2; ok = true; moved++;
+          console.log(`  fair: press at ${(t / TPS).toFixed(2)} s (${st.mode}, ${t - last} ticks off the edge) moved ${d} ticks earlier onto the surface`); } }
+      if (!ok) console.log(`  !! fair: press at ${(t / TPS).toFixed(2)} s is ${t - last} ticks off the edge (${st.mode}) and could not move`); }
+    if (moved) F = Object.assign({}, F, { events: ev }); }
   if (!a.includes("--nofair")) { const FAIR_MS = +arg("fair", 100), crypto = require("crypto"), keyQ = q => q.id + "@" + Math.round(q.x) + "," + Math.round(q.y);
     const fsrc = ["tools/transitions.js", "tools/slackfix.js", "lib/windows.js", "lib/difficulty.js", "lib/physics.js"].map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("|");
     const fh = crypto.createHash("sha1").update(JSON.stringify(objects.map(keyQ)) + JSON.stringify(F.events) + fsrc + "|hs1|" + FAIR_MS + "|" + (process.env.GDLM_BALLCOYOTE || "")).digest("hex").slice(0, 12), ff = path.join(ROOT, "local/rgbdream", `fair_${fh}.json`);

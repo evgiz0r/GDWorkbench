@@ -852,3 +852,8 @@ His v41 laptop run ("why am I playing this? just play"): uneven jumps, an imposs
   57.61 s orb 58 -> 129 (the gravity portal after it, not the orb), 29.64 s gravity portal 30 units earlier.
 - Open: 48.19 s cube -> ball, held through the portal flips into the over seal (a tap 0.275 s in too); GD run 2 (full clear
   + early / late presses at the hard spots); the look (visible spikes, trail, ball / spider that read as GD's, deco).
+- **GD run 2 (v43, 18 attempts: route + the 12 tightest presses moved up to 40 ms):** the 3 attempts the sim said die
+  died on the sim's tick; the other 15 all died at 64.00 s on a hanging spike: an upside-down cube 6 ticks off a ceiling
+  edge did not jump in GD (the sim's upside-down coyote did). Every early / late press before it passed in GD. Ball gap at
+  18.45 s (<= 17.5 units, back by 18.92 s) as in run 1. v44: rgbdream moves any cube / ball press made in the air just off a
+  surface back onto the surface (63.92 s: 8 ticks); PHYSICS.md open note on the cube coyote too.
