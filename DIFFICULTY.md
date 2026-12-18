@@ -1693,7 +1693,12 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   (`--seed N` another); what carries to GD is the play per room, not the ticks. The saved route before the rooms is in
   local/difficulty/aside_20261218/. **Then:** `GDLM_ROOMS=1 difficulty_solve.js c138615726 --resume --from 17100` (--from is in progress units, GD.progressX, not x: the rooms run back and teleport, so the rhythm exit at x 19635 is progress ~17020; its
   replay now carries P2's presses).
-  **Next:** (1) the solve on from Chapter 2 (result below when it lands); (2) probeagree --all again with 3607 in; (3) twin
+  **The solve on from Chapter 2 (2026-12-18 21:00Z):** it starts (block 570, past the rhythm exit) but the sweep moved 10
+  progress units in 11 min and then ran out of its 4 GB: Chapter 2 opens with a rotated-gameplay trigger (2900, 166 = 2),
+  a static camera, an area move and options triggers on one spot, and each sweep state carries the rooms' trigger state
+  (listeners, off groups, sequences) on an 82k-object level. The route still dies at x 20008 (spike), ~54 s.
+  **Next:** (1) Chapter 2's opening machinery read like the rooms (roommap.js 19600 20100 3300 4000), then a lighter state
+  for the sweep (drop finished rooms' listeners / sequence counters when the player leaves a room); (2) probeagree --all again with 3607 in; (3) twin
   targets (#2: the sim lands on the first member, GD on either); (4) probeagree reading the logs' P2 presses; (5) a GD run
   of the sim's room play (forced copies, P2 presses) to check the rhythm room; (6) difficulty: price each room by the
   reaction it asks (the catch window ~10 ticks, the duel's jump after the draw), not by the memorised ticks.
