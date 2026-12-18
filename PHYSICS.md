@@ -2079,6 +2079,12 @@ fixes above and played in GD again: Back On Track COMPLETE; the 3 deaths, each m
   it in GD. The upside-down coyote (GD's bugged "is falling" test keeps the on-ground flag until the fall passes 2g) holds for
   the ball, not only the cube, with one tick of slack at the 2g edge; a ball LAUNCHED away from its surface loses it (Blast
   Processing's run: an orb took that press). FIXED (`GDLM_BALLCOYOTE=0` = ground only); all 4 Clutterfunk logs end as in GD.
+  Same day, GD run 2 (v43, 15 of 15 attempts): an upside-down CUBE that walked off a ceiling edge did not jump on a press 6 ticks later (64.00 s, x 19935); the sim's upside-down coyote jumped. The coyote rule (lib/physics.js "Upside-down coyote") was fitted on other runs: OPEN which case GD keeps it in; rgbdream plans no press off an edge.
+  OPEN (2026-12-18, the RGB dream v42 probe run on the PC): a flipped ball rolled off a ceiling ledge at y 315 (51.57 s, x ~16150)
+  and a tap ~10 ticks later did NOTHING in GD (the sim flipped it); it rolled on up to the seal spike at (16215, 405). So the
+  ball coyote is not always there: unknown what differs from Clutterfunk (speed? the ledge's height? how long it rolled?).
+  Until it is measured (a lab of flipped ball walk-offs, a tap at 1 .. 16 ticks), a planned route must not lean on it:
+  tools/rgbdream.js builds with `GDLM_BALLCOYOTE=0`.
 - Deadlocked (3591): a wave diving head-on into a rising 45-degree FLOOR slope dies once its whole box (half 5) touches the face
   (centre 8 above it: dead; 11.9: alive). FIXED for floor slopes (`GDLM_WAVESLOPE=old`); under a ceiling V the 1.5 kill box
   stays (Blast Processing's plan grazes a V's tip in GD, GDLM 89's wave climbs into one). All 4 Deadlocked logs end as in GD.

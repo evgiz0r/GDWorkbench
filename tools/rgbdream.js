@@ -25,6 +25,11 @@
 //   landing is where you started (BACK), with no pan at the end.
 "use strict";
 const fs = require("fs"), path = require("path");
+// v43: no ball press in the air after a walk-off (the sim's "upside-down coyote"). GD took one 3 and 15 ticks late in Clutterfunk
+// but NOT 10 ticks late here (the PC probe run of v42, 2026-12-18: the flipped ball rolled off the ceiling ledge at 51.57 s, the
+// tap at 51.61 s did nothing, it rolled into the spike at x 16215). Until the rule is known, the route never leans on it.
+if (!a0("--coyote")) process.env.GDLM_BALLCOYOTE = "0";
+function a0(k) { return process.argv.includes(k); }
 const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, "..");
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
@@ -56,17 +61,17 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 16
 
 // THE WORLDS: sky, ground band, block fill, hazards, edge light (low, high), scenery, clouds (shadow, body, light)
 const WORLD = [
-  { name: "red",   sky: [70, 6, 18],  gnd: [91, 25, 28],  fill: [24, 2, 8],  spk: [255, 105, 85], lo: [150, 20, 35], hi: [255, 95, 85],   dec: [105, 18, 32], cs: [120, 40, 55], cb: [255, 150, 150], ch: [255, 230, 225] },
-  { name: "green", sky: [6, 54, 30],  gnd: [2, 22, 10], fill: [2, 20, 10], spk: [95, 245, 125], lo: [20, 120, 50], hi: [90, 255, 130],  dec: [16, 88, 46],  cs: [40, 110, 70], cb: [150, 255, 175], ch: [230, 255, 235] },
-  { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [95, 160, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
+  { name: "red",   sky: [70, 6, 18],  gnd: [91, 25, 28],  fill: [24, 2, 8],  spk: [255, 222, 210], lo: [150, 20, 35], hi: [255, 95, 85],   dec: [105, 18, 32], cs: [120, 40, 55], cb: [255, 150, 150], ch: [255, 230, 225] },
+  { name: "green", sky: [6, 54, 30],  gnd: [2, 22, 10], fill: [2, 20, 10], spk: [215, 255, 222], lo: [20, 120, 50], hi: [90, 255, 130],  dec: [16, 88, 46],  cs: [40, 110, 70], cb: [150, 255, 175], ch: [230, 255, 235] },
+  { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [212, 228, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, spk: k => 831 + k, cb: k => 841 + k, cs: k => 844 + k, chl: k => 847 + k,
   dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, glow: k => 883 + k, cloud: (i, t) => 760 + 3 * i + t };
 const DRIFT = [], MOTES = [], NEAR = [], PAR = [];   // PAR: v25, rows of trees / buildings behind the near row, scrolling slower (parallax)
    // NEAR: v24, each world's nearest scenery row, which scrolls with its play   // v23: the scenery rows that drift (world, group, amplitude, half period)
-const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, pat: (k, b) => 2300 + 10 * k + b, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, avc: k => 70 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
+const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, pat: (k, b) => 2300 + 10 * k + b, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, avc: k => 70 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, icon: k => 120 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
 { const seen = new Map(), all = [["real", G.real], ["frame", G.frame], ["die", G.die]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
-  for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
+  for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)], ["icon", G.icon(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
   for (const [n, g] of all) { if (seen.has(g) && seen.get(g) !== n) throw new Error(`group ${g} is both ${seen.get(g)} and ${n}`); seen.set(g, n); if (g >= 200) throw new Error(`group ${g} runs into the clip groups`); } }
 const EDGE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.85));   // v21: the structures' lit inline, steady (no beat pulse)
 const MODES = ["cube", "ball", "spider"];
@@ -194,7 +199,7 @@ function gameplay() {
 const SKETCH = path.resolve(ROOT, arg("sketch", "specs/rgbdream_v29.sketch.json")), SPAWN_G = 9990;   // v39: its own group (60 is avatar 0's: GD spawned the cube on it, spinning)
 function gameplaySketch() {
   const crypto = require("crypto"), src = ["tools/sketchlevel.js", "lib/sketchink.js", "lib/pathroute.js", "lib/physics.js", "lib/sketch.js"].map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("|");
-  const fitOf = sk => { const hash = crypto.createHash("sha1").update(JSON.stringify(sk) + src + "|Z" + Z + "|G" + MIN_GAP + "|SF5").digest("hex").slice(0, 12);
+  const fitOf = sk => { const hash = crypto.createHash("sha1").update(JSON.stringify(sk) + src + "|Z" + Z + "|G" + MIN_GAP + "|SF5" + (process.env.GDLM_BALLCOYOTE === "0" ? "|BC0" : "")).digest("hex").slice(0, 12);
     const cf = path.join(ROOT, "local/rgbdream", `sketchfit_${hash}.json`); fs.mkdirSync(path.dirname(cf), { recursive: true });
     let F = fs.existsSync(cf) && !a.includes("--fresh") ? JSON.parse(fs.readFileSync(cf, "utf8")) : null;
     if (!F) { const t = Date.now(); const r = require("./sketchlevel.js").build(sk, { GD, beam: +arg("beam", 120), lead: LEAD_U, minGap: MIN_GAP, thin: true, fit: true, prune: true, seal: true, extra: [o(1913, X0, 900, { 371: r2(Z), 10: "0" })], log: s => console.log("  sketch: " + s) });
@@ -311,6 +316,73 @@ function gameplaySketch() {
       xEndOverride = cut / 30 + 4;
       console.log(`  ending: you land on his last box at ${(tl / TPS).toFixed(2)} s (x ${Math.round(M.pth[tl].x)}); ${n0 - F.events.length} inputs after it dropped, the level ends ${END_WALK} s of walking later (x ${cut})`);
       M = modesOf(objects, F); } }
+  // v42 (Evgeni 2026-12-17, playing v41b on the laptop: "If I jump a bit early on the cloud, I die ... If I jump there anywhere,
+  // I just don't need to die. It doesn't need to be a timing", "the portal which is in the air. And if I jump into it, I just
+  // die", "some of the jumps are infinitely impossible than the others"): a fairness pass on the fitted layout, before anything
+  // is drawn (the drawn worlds copy it, so picture and play stay one). 1) every transition gives its 0.5 s of grace
+  // (tools/transitions.js grace: the hazard a held / tapped / let-go player dies on is taken out while the route still clears);
+  // 2) every press gets a fair player window (tools/slackfix.js: the hazard just outside a window under FAIR_MS taken out while
+  // the press stays needed). Never a block, orb, pad or portal, never the hidden seal rows. Cached by layout + route
+  // v44 (GD run 2, 2026-12-18): GD took no jump from an upside-down cube 6 ticks after it left a ceiling edge (64.0 s), where
+  // the sim's coyote rule jumped. Until a lab measures that rule, no planned press leans on it: a cube / ball press made in
+  // the air within 24 ticks of leaving a surface moves earlier, onto the surface, while the route still clears
+  if (!a.includes("--coyote")) { const w = GD.makeWorld(objects.concat([ZT]), F.header); let ev = F.events.slice().sort((p, q) => p.tick - q.tick), moved = 0;
+    for (let k = 0; k < ev.length; k++) { if (ev[k].type !== "press") continue; const pth = GD.run(w, ev).path, t = ev[k].tick, st = pth[t];
+      if (!st || st.grounded || !(st.mode === "cube" || st.mode === "ball")) continue; let last = -1; for (let u = t - 1; u >= Math.max(0, t - 24); u--) if (pth[u] && pth[u].grounded) { last = u; break; }
+      if (last < 0 || ev.some(e => e.type === "press" && e.tick > last && e.tick < t)) continue;
+      let ok = false; for (let d = t - last; d <= t - last + 6 && !ok; d++) { if (!pth[t - d] || !pth[t - d].grounded) continue;
+        const e2 = ev.map((e, j) => j === k || (j === k + 1 && e.type === "release") ? { ...e, tick: e.tick - d } : e);
+        if (k > 0 && e2[k].tick <= ev[k - 1].tick) continue; if (!GD.run(w, e2).dead) { ev = e2; ok = true; moved++;
+          console.log(`  fair: press at ${(t / TPS).toFixed(2)} s (${st.mode}, ${t - last} ticks off the edge) moved ${d} ticks earlier onto the surface`); } }
+      if (!ok) console.log(`  !! fair: press at ${(t / TPS).toFixed(2)} s is ${t - last} ticks off the edge (${st.mode}) and could not move`); }
+    if (moved) F = Object.assign({}, F, { events: ev }); }
+  if (!a.includes("--nofair")) { const FAIR_MS = +arg("fair", 100), crypto = require("crypto"), keyQ = q => q.id + "@" + Math.round(q.x) + "," + Math.round(q.y);
+    const fsrc = ["tools/transitions.js", "tools/slackfix.js", "lib/windows.js", "lib/difficulty.js", "lib/physics.js"].map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("|");
+    const fh = crypto.createHash("sha1").update(JSON.stringify(objects.map(keyQ)) + JSON.stringify(F.events) + fsrc + "|hs1|" + FAIR_MS + "|" + (process.env.GDLM_BALLCOYOTE || "")).digest("hex").slice(0, 12), ff = path.join(ROOT, "local/rgbdream", `fair_${fh}.json`);
+    let FR = fs.existsSync(ff) ? JSON.parse(fs.readFileSync(ff, "utf8")) : null;
+    if (!FR) { const t0 = Date.now(), lv = { objects: objects.concat([ZT]), header: F.header }, guard = q => !!(q.seal || q.pit || q.spawn);
+      const g = require("./transitions.js").grace(GD, lv, F.events, { keep: guard, all: true, rounds: 12 });
+      const sl = require("./slackfix.js").fix({ GD, objects: lv.objects, header: lv.header, events: F.events, min: FAIR_MS, log: s => console.log("  fair: " + s) });
+      // 3) a button held from the first frame (tools/holdstart.js, his v25 "start hold desyncs"): where it dies on a seal
+      // spike, that seal run moves a block away (kept while the route clears)
+      const hsMoved = []; { const keepIdx = lv.objects.map((q, i) => i).filter(i => { const f = GD.objInfo(lv.objects[i].id); return !(f && f.kind === "decoration") || lv.objects[i].spawn || (lv.objects[i].id >= 3800 && lv.objects[i].id < 3900); });
+        const dyOf = new Map(); const at = i => dyOf.has(i) ? { ...lv.objects[i], y: lv.objects[i].y + dyOf.get(i) } : lv.objects[i];
+        for (let r = 0; r < 4; r++) { const w = GD.makeWorld(keepIdx.map(at), lv.header);
+          const q = GD.run(w, [{ type: "press", tick: 0 }, { type: "release", tick: 360 }]); if (!q.dead || !q.killer) break;
+          const k = keepIdx.find(i => { const o = at(i); return o.id === q.killer.id && Math.abs(o.x - q.killer.x) < 1 && Math.abs(o.y - q.killer.y) < 1; });
+          if (k === undefined || !lv.objects[k].seal) break; const ko = at(k), dy = lv.objects[k].seal === "under" ? -30 : 30;
+          const run = keepIdx.filter(i => lv.objects[i].seal === lv.objects[k].seal && Math.abs(at(i).y - ko.y) < 1 && Math.abs(at(i).x - ko.x) <= 90);
+          run.forEach(i => dyOf.set(i, (dyOf.get(i) || 0) + dy));
+          if (GD.run(GD.makeWorld(keepIdx.map(at), lv.header), F.events).dead) { run.forEach(i => dyOf.set(i, dyOf.get(i) - dy)); break; }
+          console.log(`  fair: held from the start died on the seal at (${Math.round(ko.x)}, ${Math.round(ko.y)}): ${run.length} seal spikes moved a block away`); }
+        dyOf.forEach((d, i) => { if (d) hsMoved.push([keyQ(lv.objects[i]), d]); }); }
+      const removed = g.removed.map(r => `${r.id}@${r.x},${r.y}`).concat([...sl.remove].map(i => keyQ(lv.objects[i])));
+      const moved = [...sl.moved].map(([i, d]) => [keyQ(lv.objects[i]), d]).concat(hsMoved);
+      const scaled = [...sl.scaled].map(([i, k]) => [keyQ(lv.objects[i]), k]);
+      const shifted = [...sl.shifted].map(([i, d]) => [keyQ(lv.objects[i]), d]);
+      FR = { removed, moved, scaled, shifted, grace: g.removed.map(r => `${r.t.toFixed(2)} s: hazard ${r.id} at (${r.x}, ${r.y})`), graceLeft: (g.left || []).map(q => q.t ? q.t.toFixed(2) + " s" : String(q)), slack: sl.notes, secs: (Date.now() - t0) / 1000 };
+      fs.writeFileSync(ff, JSON.stringify(FR)); }
+    const gone = new Set(FR.removed), mv = new Map(FR.moved || []); objects = objects.filter(q => !gone.has(keyQ(q)) || q.seal || q.pit);
+    if (mv.size) objects = objects.map(q => mv.has(keyQ(q)) ? { ...q, y: q.y + mv.get(keyQ(q)) } : q);
+    const shf = new Map(FR.shifted || []), scl = new Map(FR.scaled || []);
+    if (scl.size) objects = objects.map(q => scl.has(keyQ(q)) ? { ...q, props: { ...q.props, 32: String(scl.get(keyQ(q))) } } : q);
+    if (shf.size) objects = objects.map(q => shf.has(keyQ(q)) ? { ...q, x: q.x + shf.get(keyQ(q)) } : q);
+    // 4) a transition grace could not give by taking a hazard out (a gravity portal over a box with a step right after it):
+    // the portal itself moves 1-3 blocks earlier, kept when the route clears and that transition then has its grace
+    if (FR.graceLeft.length) { const T = require("./transitions.js"), PORT = new Set([10, 11, 12, 13, 47, 111, 660, 745, 1331, 1933]);
+      const checks = objs => { const w = GD.makeWorld(objs.concat([ZT]), F.header), r = GD.run(w, F.events); return r.dead ? null : T.routeChecks(GD, w, F.events, r.path); };
+      const bad = c => (c.noinput && c.noinput.dies) || (c.held && c.held.dies) || (c.tap && c.tap.dies);
+      for (const tl of FR.graceLeft.map(parseFloat)) { const c0 = (checks(objects) || []).find(c => Math.abs(c.t - tl) < 0.05); if (!c0) continue;
+        const pi = objects.findIndex(q => PORT.has(q.id) && Math.abs(q.x - c0.x * 30) < 60); if (pi < 0) continue; let done = false;
+        for (const dx of [-30, -60, -90]) { const objs = objects.map((q, i) => i === pi ? { ...q, x: q.x + dx } : q), cs = checks(objs);
+          if (!cs) continue; const c1 = cs.find(c => Math.abs(c.t - tl) < 0.3 && c.change === c0.change); const nBad = cs.filter(bad).length, oBad = (checks(objects) || []).filter(bad).length;
+          if (c1 && !bad(c1) && nBad < oBad) { console.log(`  fair: ${tl.toFixed(2)} s ${c0.change}: its portal at (${Math.round(objects[pi].x)}, ${Math.round(objects[pi].y)}) ${-dx} units earlier -- grace back`);
+            objects = objs; FR.graceLeft = FR.graceLeft.filter(g => Math.abs(parseFloat(g) - tl) > 0.01); done = true; break; } }
+        if (!done) console.log(`  fair: ${tl.toFixed(2)} s ${c0.change}: no portal nudge gives it grace`); } }
+    for (const n of FR.grace) console.log("  fair: grace " + n);
+    if (FR.graceLeft.length) console.log("  !! fair: transitions still without grace at " + FR.graceLeft.join(", "));
+    for (const n of FR.slack) console.log("  fair: " + n);
+    console.log(`  fair: ${FR.removed.length} hazards taken out, ${(FR.moved || []).length} objects moved (${FR.secs.toFixed(0)} s)`); M = modesOf(objects, F); }
   // v38: is the run on HIS way? Where it rides the other side of a structure from his drawn path, the build stops (his
   // "Plan the intended path and then compare whether the solver is what we see or not")
   if (SKETCH.endsWith("rgbdream_v29.sketch.json")) { const L1 = require("../lib/sketchink.js").readLayout(sk, {}), lift = Math.max(0, 2 - Math.min(...L1.cells.map(c => c[1]))) * 30;
@@ -374,10 +446,15 @@ function dreamSpike(k, q) {
   const z = k ? 20 * k + 8 : -8, out = [];
   const tri = (T, ch, zz) => { for (const r of SVG.triToRight(T.map(tf).map(([x, y]) => [x, -y]), null, 1, 0.4))
     out.push([693, r.x, -r.y, 1, Object.assign({ 128: r2(r.w / 30), 129: r2(r.h / 30), 6: r2(((r.rot % 360) + 360) % 360), 21: String(ch), 25: String(zz) }, r.fx ? { 4: "1" } : {})]); };
+  // v45 (his v41 note "the spikes are almost invisible"): a dark rim under each shard (1.3x about its centre), a near-white
+  // body and the world's saturated colour as the core, so a hazard reads apart from the platforms drawn in the same hue
+  for (const T of SPIKE_SHAPES[k]) { const mx = (T[0][0] + T[1][0] + T[2][0]) / 3, my = (T[0][1] + T[1][1] + T[2][1]) / 3;
+    tri(T.map(([x, y]) => [mx + (x - mx) * 1.3, my + (y - my) * 1.3]), CH.fill(k), z - 1);
+  }
   for (const T of SPIKE_SHAPES[k]) {
     tri(T, CH.spk(k), z);
     const cx = (T[0][0] + T[1][0] + T[2][0]) / 3, cy = (T[0][1] + T[1][1] + T[2][1]) / 3;   // the dark core, a smaller copy toward the base
-    tri(T.map(([x, y]) => [cx + (x - cx) * 0.5, cy - 3 + (y - cy) * 0.5]), CH.fill(k), z + 1);
+    tri(T.map(([x, y]) => [cx + (x - cx) * 0.5, cy - 3 + (y - cy) * 0.5]), CH.glow(k), z + 1);
   }
   return out;
 }
@@ -478,7 +555,7 @@ function build() {
       [L_("clouds", 0.6, 250, { size: 120, gap: 2 }), L_("mountains", 0.9, 40, { h: 250, snow: false }), L_("mountains", 0.75, 30, { h: 150, snow: false }),
        L_("city", 0.6, 25, { size: 170, winShare: 0.1, open: 0.12 }), L_("trees", 0.42, 15, { kind: "pine", size: 140, gap: 0.45, rocks: true, open: 0.15 }),
        L_("trees", 0.2, 5, { kind: "pine", size: 190, gap: 0.6, rocks: true, open: 0.2 })],
-      [L_("clouds", 0.6, 250, { size: 110, gap: 2 }), L_("mountains", 0.88, 40, { h: 210 }), L_("hills", 0.72, 50, { h: 100 }),
+      [L_("clouds", 0.6, 250, { size: 110, gap: 2 }), L_("mountains", 0.88, 40, { h: 210 }), ...(SKETCHED ? [] : [L_("hills", 0.72, 50, { h: 100 })]),   // v41: with no ground strip a hill is a bare dark disc
        L_("trees", 0.5, 30, { kind: "round", size: 110, gap: 0.35, open: 0.12 }),
        L_("trees", 0.25, 15, { kind: "round", size: 150, bushes: true, rocks: true, grass: 42, open: 0.15 })],
       [L_("clouds", 0.65, 260, { size: 100, gap: 2.5 }), L_("mountains", 0.93, 50, { h: 170, snow: false }), L_("city", 0.82, 40, { size: 210, winShare: 0.14, open: 0.02 }),
@@ -489,7 +566,7 @@ function build() {
     const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
     for (let k = 0; k <= D; k++) {
       const w = WORLD[k], s = Math.pow(S, k), gnd = GY - CAMB, [rx0, ry0, rx1, ry1] = k ? (() => { const [a0, b0] = mapK(k, 0, 0), [a1, b1] = mapK(k, W, H); return [wx(a0), wy(b0), wx(a1), wy(b1)]; })() : [wx(-60), SKETCHED ? wy(0) : GY, wx(W + 60), wy(H)];
-      const lit = CH.bd(k, 14), glow = CH.bd(k, 15); BD[lit] = mix(w.sky, w.hi, 0.45); BD[glow] = mix(w.sky, w.ch, 0.5);
+      const lit = CH.bd(k, 14), glow = CH.bd(k, 15); BD[lit] = k === 2 ? mix(w.sky, w.ch, 0.72) : mix(w.sky, w.hi, 0.45); BD[glow] = mix(w.sky, w.ch, 0.5);   // v41b: the blue city's windows lit (the blue dream read dark and empty)
       // v23 (his: "the point of the deco is that its moving in the dreams well, its just static now"): each row of a world's
       // scenery drifts gently to and fro, the near rows more than the far ones (parallax), the clouds most; it stops while
       // its world is frozen. A row is clipped AMP inside its window, so its drift never crosses the window's edge.
@@ -530,7 +607,7 @@ function build() {
             objs.push({ id: q.id, x: X, y: Y, rot: 0, flipX: false, flipY: false, props: p }); }
           MOTES.push({ k, g, dx, dy, per: 3.5 + 2 * RM(), at: RM() }); } }
       PLANS[k].forEach(([row, f, opt, lift], i) => {
-        const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, f * (1 - 0.3 * k));   // v21: quieter backdrop deeper in, so the play reads
+        const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, f * [1, 0.7, 0.62][k]);   // v41b: the blue rows a step out of the sky (was 0.4: a murky blue)   // v21: quieter backdrop deeper in, so the play reads
         // v24 (his: "the deco is still weak compared to the moving background in the real one"): the nearest row is not a
         // still picture any more: it is laid along the world's own play and scrolls with it (emitted with the play below)
         if (i === PLANS[k].length - 1) { NEAR[k] = { row, opt, lift, ch, gnd, lit, glow }; return; }
@@ -700,7 +777,7 @@ function build() {
   const ext = p => { const has = z => p[z] != null && p[z] !== "", sc = has(32) ? +p[32] : 1, sx = has(128) ? +p[128] : sc, sy = has(129) ? +p[129] : sc;
     const t = (+p[6] || 0) * Math.PI / 180, w = 15 * sx, h = 15 * sy; return [Math.abs(w * Math.cos(t)) + Math.abs(h * Math.sin(t)), Math.abs(w * Math.sin(t)) + Math.abs(h * Math.cos(t))]; };
   const winRect = k => { const [x0, yA] = mapK(k, 0, 0), [x1, yB] = mapK(k, W, H); return [wx(x0), wy(yA), wx(x1), wy(yB)]; };
-  const outside = [];
+  const outside = [], ICON_IDS = new Set([10, 11, 12, 13, 35, 36, 47, 67, 84, 99, 101, 111, 140, 141, 660, 745, 1022, 1330, 1331, 1332, 1333, 1594, 1704, 1751, 1933]);
   for (const q of shown) {
     const s = Math.pow(S, q.k), col = Math.round(q.X / 30), key = q.k + ":" + col + ":" + q.used + (q.par ? ":p" + q.par.g : "");
     // v25: the red world fills the screen, so its slower rows need no clip (a clip there kept them off the screen's edges)
@@ -711,6 +788,10 @@ function build() {
       const p2 = Object.assign({ 32: r2(s * sc), 121: "1", 57: groups, 24: "-3" }, p, { 32: r2(s * sc * (p[32] ? +p[32] : 1)) });
       if (p[128] || p[129]) { p2[128] = r2((+p[128] || 1) * s * sc); p2[129] = r2((+p[129] || 1) * s * sc); delete p2[32]; }
       if (p2._pg) { p2[57] = groups + "." + p2._pg; delete p2._pg; }
+      // v41 (polish round): an orb / pad / portal copy is on another sprite sheet than the window plates, so in GD (and the
+      // viewer) it draws OVER the next dream's window. A frozen world's play icons fade out while you are in a deeper dream
+      // (nothing in a frozen picture is played; which ones sit under the window depends on where it froze).
+      if (q.k < D && ICON_IDS.has(id)) p2[57] += "." + G.icon(q.k);
       const e = o(id, wx(pu), wy(pv), p2), [ex, ey] = ext(p2); cg.hw = Math.max(cg.hw, (Math.abs(e.x - wx(mapK(q.k, cg.X - camL0, 0)[0])) + ex) / s);
       if (q.k && (e.y - ey < R_[1] - 0.5 || e.y + ey > R_[3] + 0.5)) outside.push(`world ${q.k} id ${id} at x ${q.X | 0}: y ${(e.y - ey) | 0}..${(e.y + ey) | 0} outside ${R_[1] | 0}..${R_[3] | 0}`);
       objs.push(e); }
@@ -737,6 +818,7 @@ function build() {
       if (j <= open) { const n = j < d ? d - j : 0; for (const ch of ch3(j)) colTo(x, ch, frost(j, ch, wash(colOf(j, ch), n), n), secs);
         if (j === 0) { colTo(x, 1000, wash(WORLD[0].sky, n), secs); colTo(x, 1001, wash(SKETCHED ? WORLD[0].sky : WORLD[0].gnd, n), secs); colTo(x, 1009, wash(SKETCHED ? WORLD[0].sky : WORLD[0].gnd, n), secs); } }
       else { const bk = wash(WORLD[open].sky, open < d ? d - open : 0); for (const ch of ch3(j)) colTo(x, ch, bk, secs); }
+      if (j < D) alpha(x + (secs ? 0.1 * V1 : 0), G.icon(j), d > j ? 0 : 1, secs ? 0.3 : 0);   // v41: outer world's icons off the inner window
       if (j >= 1 && j > open) alpha(x + (secs ? secs * V1 + 2 : 0), G.win(j), 0, secs ? 0.5 : 0);   // v24b: the frame fades, no snap
     }
   };

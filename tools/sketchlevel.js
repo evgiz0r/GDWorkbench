@@ -136,10 +136,12 @@ function build(sk, o = {}) {
     for (const [px, py] of L.path) put(Math.floor(px / B), Math.floor(py / B), Math.floor(py / B));
     for (const st of run) { const c = Math.floor(st.x / B), i = c - c0; if (i < 0 || i >= NC) continue;
       if (isFinite(st.floorY) && st.floorY > 0) bLo[i] = Math.max(bLo[i], st.floorY / B); if (isFinite(st.ceilY)) bHi[i] = Math.min(bHi[i], st.ceilY / B - 1); }
-    const W4 = 4, CL = o.sealClear == null ? 2 : o.sealClear, lo = [], hi = [];
+    // CO: rows kept clear OVER the play. 2 let a plain cube jump on a flat stretch touch the over seal (RGB dream v40: a button
+    // held from the start died on an invisible spike at 0.09 s); 3 clears a full cube jump from the floor
+    const W4 = 4, CL = o.sealClear == null ? 2 : o.sealClear, CO = o.sealOver == null ? Math.max(CL, 3) : o.sealOver, lo = [], hi = [];
     for (let i = 0; i < NC; i++) { let a = Infinity, b = -Infinity; for (let j = Math.max(0, i - W4); j <= Math.min(NC - 1, i + W4); j++) { a = Math.min(a, sLo[j]); b = Math.max(b, sHi[j]); }
-      if (!isFinite(a)) { a = lo.length ? lo[i - 1] + CL : 0; b = hi.length ? hi[i - 1] - CL : 10; }
-      lo.push(Math.max(0, bLo[i], a - CL)); hi.push(Math.min(bHi[i], b + CL)); }
+      if (!isFinite(a)) { a = lo.length ? lo[i - 1] + CL : 0; b = hi.length ? hi[i - 1] - CO : 10; }
+      lo.push(Math.max(0, bLo[i], a - CL)); hi.push(Math.min(bHi[i], b + CO)); }
     // a seal is a wall, not a dotted line: where it steps between columns, the step is filled, so nothing slips under a raised
     // seal from the column beside it
     const mk = () => { seals = []; const G61 = String(o.pitGroup || 61);
