@@ -1668,6 +1668,20 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   tools/randbranch.js runs a route under several seeds), so the solve goes room by room with `--resume --from`, and
   "beaten" means a route that clears every room order (or a report per order); 6 one full GD run on a fixed-roll copy,
   then on the real level. Keep the per-room findings in PHYSICS.md (a "GLUNGUS minigame rooms" section) and this hand-off.
+  **Rooms studied (2026-12-18, knowledge/levels/glungus_rooms.md: each trick with how it works, GD's evidence, the sim's
+  status).** Tools: `tools/roommap.js` (a box's triggers, `--chain G`, `--who G`), `tools/fixroll.js` (a copy with a random
+  fixed or a twin target taken out), `tools/roomsim.js` (a run in the sim beside a probe log). 18 + 18 GD runs on forced
+  copies (`local/demons/glungus_rooms/`). What GD showed: every room ends on its own ordered-spawn timeline (441: trigger
+  x / 311.58 s, decompile) and losing switches on a hidden spike under the player (fishing +600 ticks, duel +406, hockey
+  ~+674); each room's teleport target group has a twin (a 2-player variant) and GD lands in either at random; fishing,
+  hockey and rhythm read P1's and P2's buttons separately through touch triggers (198 = 1 / 2) in this 1-player level;
+  hockey's goalie is a dual P2 mini wave left alone in a corridor (hold = down); the duel is jumping the cat's bullet
+  (55% it hops); hockey's and the duel's result depends on GD's random picks. In the sim (`GDLM_ROOMS=1`, off by default):
+  ordered-spawn delays, delayed instant triggers, toggles at once. Not modelled: two buttons, reverse triggers 1917, spawn on
+  activate (touch / collision / count), collision blocks moved by triggers, a free dual P2, twin targets. **Next:** read
+  batch 2 (P2 presses, watched marker / bullet / puck groups), then decide: model the four machines in the sim (two
+  buttons, 1917, spawn on activate, 1816 movers + 1815 between blocks: days of work) or treat each room as a scripted
+  outcome (the solver passes a room by the winning reply GD showed, the sim teleports on) and solve on from 338.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 

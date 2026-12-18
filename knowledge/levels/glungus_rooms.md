@@ -1,0 +1,82 @@
+# GLUNGUS ADVENTURES (138615726): the minigame rooms, trick by trick (2026-12-18)
+
+Why: our solver stops at 39.8 s (x 13 665, the hub) because the level leaves its run there for four minigame rooms
+(knowledge/levels/glungus_minigames.md has the census; DIFFICULTY.md "GLUNGUS" the solve history). Evgeni wants the level's
+machinery understood, not only a route. Sources: the level's triggers (`node tools/roommap.js 138615726 <box> [--chain G]
+[--who G]`), the showcase video (local/video/community/glungus_yFQW_yfZ7oI.mp4: level time = video time), GD 2.2081's
+decompile (local/src/GD-2.2081-Decompiled) and our probe runs in GD on copies with one room forced
+(`node tools/fixroll.js`, `local/tmp/`, never committed; runs in `local/demons/glungus_rooms/`). Numbers only, no level data.
+
+Room names by what the video shows: **fishing** (185), **duel** (163), **hockey** (205), **rhythm** (280).
+Ticks are GD's 240 Hz steps of the attempt; "arrival" is the tick the player lands in the room (9553 from the hub).
+
+## Status per trick
+
+| # | trick | how it works | checked in GD | in our sim |
+|---|---|---|---|---|
+| 1 | hub random | 2068 at 13665,3795 picks group 257 / 258 / 259 (10 each) -> one of three 3022 teleports to rooms 185 / 163 / 205 | yes (forced copies go where forced) | 2068 yes |
+| 2 | twin rooms | a teleport target group with TWO members (185: 14835,6465 + 14836.5,8085; 205: 16995,6404 + 16215,7875; 163: 15900,6391 + 14783,10353): GD lands on either, at random in our runs (identical presses, different room: 4 of 12 runs of 185 / 205 copies went to the twin) | yes | no (first member) |
+| 3 | rooms played once, random order, rhythm last | each room's exit set (fishing x 15525, duel 16605, hockey 17835) has a 1912 50% between the two other rooms plus single teleports in groups the "done" chains toggle; entering a room spawns its done chain (fishing 155, duel 194, hockey 211): the other rooms' teleports into it are switched off, pickup item 2 +1; a count trigger (1611 at 13395,4995, item 2 == 3) switches group 333, which opens the teleport to 280 | partly (exits seen: hockey -> fishing, duel twin -> hockey) | spawn / toggle / pickup / count yes; order needs #4 |
+| 4 | ordered spawn as a timeline | spawn 1268 with 441 = 1: GD fires the group's triggers in x order, the first at once and each other (x - x_first) / 311.58 s later (decompile `spawnObjectsInOrder`; a fixed 1x speed, not the player's). Every room's game, its exit set and its "you lost" spike run on one such timeline | yes: fishing's lose spike at +600 ticks, duel's at +406 | `GDLM_ROOMS=1` (lib/physics.js) |
+| 5 | holding the player still | 4 reverse triggers 1917 (touch, multi) round the arrival spot + a 0.5x speed portal: each tick the player touches one and turns, so x alternates by ~1 unit (P1 x 16995.00 / 16996.05 in hockey) | yes | no (1917 not simulated) |
+| 6 | room camera and input lock | arrival touch triggers: static camera 1914 on the room, options 2899 (165 / 199 = disable P1 / P2 controls: fishing, hockey, rhythm lock them, the duel unlocks them) | yes | camera n/a; controls no |
+| 7 | the "you lost" spike | a hidden spike (id 8; 1707 in the twins) right on the arrival spot, kept off by a toggle earlier in the run (fishing: group 156, off at x 13035) and switched on by the room's timeline when you lose -- the player is standing on it, so losing = dying | yes, all deaths in the rooms are this spike | toggle yes |
+| 8 | P1 and P2 buttons in a 1-player level | touch triggers 1595 with key 198 = 1 react only to player 1's button, 198 = 2 only to player 2's (decompile `GJEffectManager::playerButton`). The level is 1-player (kA10 = 0), but GD still sends the second input (right half of a phone screen / the second key) as "player 2" to touch triggers: fishing, hockey and rhythm use two buttons | batch 2 (running) | no: the sim has one button |
+| 9 | touch / collision / count triggers that spawn | `toggleGroupTriggered`: when a touch, collision (1815), count or custom-orb trigger ACTIVATES a group it also spawns it; deactivating only disables. A plain toggle trigger 1049 only toggles | decompile | spawn-on-activate no |
+| 10 | collision triggers between moving blocks | 1815 between two collision blocks (1816, "dynamic" 94 = 1) moved by move / rotate / keyframe triggers: the room's logic is geometry (a marker entering a zone, a bullet reaching a block behind you, a puck reaching the goal line). On enter (or exit with 93 = 1) the target group is activated (56 = 1, and spawned) or disabled | yes, indirectly (outcomes) | collision blocks moved by triggers: no |
+| 11 | dual P2 as a separate controller | hockey: the arrival teleports P1 into a corridor with a dual + wave + mini portal, P2 is made there, and P1 is teleported back (3022 key 13 = 1) -- P2 stays in the corridor as a mini wave you steer, P1 stands still in the room | yes (P2 y 7053..7257, hold = down) | no: our dual puts P2 beside P1 |
+| 12 | advanced random patterns | 2068 picks the cat's move / shot pattern (hockey 237 / 238 / 239 / 251 / 253 / 9999; duel draw delay 0.1-0.5 s) and a 1912 55% makes the duel's bullet hop | yes (no-input hockey: lost 3, won 1) | 2068 / 1912 yes, but the outcome is chance |
+
+## The rooms
+
+### Fishing (185, arrival 14835,6465)
+- Video 40.0-42.2 s: "GO!", a bar with a marker that must sit in a green zone, the cat's health bar.
+- Pieces: collision block 1 (marker, group 116, y 6422), block 2 (green zone, y 6600, ~10 tall), block 3 (the zone's frame,
+  y 6587). P1's button (touch, hold mode, in group 119) spawns 115: the marker moves up, then drifts down (moves of 116 by
+  +15, -3, -9). Block 1 entering block 2 enables group 127 (P2's button -> 117) and disables 131; leaving it does the
+  reverse (131: P2's button -> 130). Block 1 in block 3 swaps 119 / 120 (P1's reel on / off).
+- How it ends: the room's ordered timeline 137 (spawned by a touch trigger the done chain switches on): marker wobble,
+  then at +1.54 s spawn 130 (the reel-in animation; it switches group 140 back on), at +2.02 s (x 15435) a toggle in group
+  140 switches the lose spike 156 on; exits at x 15525. Group 117 (P2 pressed with the marker in the zone) switches 140
+  off and lights the health-bar piece 129: then the spike toggle, being in a disabled group, does not fire.
+- GD runs (batch 1): no input, P1 taps every 120 ticks, one P1 press at +480: lost, spike at arrival + 600 ticks.
+- Open (batch 2 running): does P2's button reach 117 in a 1-player level; does 130 at +1.54 s re-enable 140 before the
+  spike toggle (then the catch must come after it).
+
+### Duel (163, arrival 15904,6390)
+- Video 45.0-47.75 s: a desert quick-draw.
+- Controls stay ON (options 165 = -1). Timeline 165 from x 15795: at +0.67 s a 2068 picks a draw delay of 0.1-0.5 s, then
+  group 172: the bullet (collision block 4, group 166) flies -360 units at the player over 1.7 s; a 1912 55% makes it hop
+  up 90 and back. Collision P1 vs block 4 -> 168 (hit: stop, the bullet keeps going = lose); block 5 (fixed, behind the
+  player at 15831) vs block 4 -> 191 (the bullet got past you = win: 189 / 1261 on).
+- So the duel is "jump the bullet", and whether to jump depends on the 55% hop.
+- GD runs (batch 1): no input -> dead at arrival + 406 ticks (1.69 s); a press at +480 came too late.
+- Twin (14783,10353, group 1500, a 2-player variant): held or fast-tapped runs passed it and went on to hockey; a single press
+  at +240 died.
+
+### Hockey (205, arrival 16995,6404)
+- Video 42.75-45.0 s: a goal on the left, the cube in it, the cat shooting a puck.
+- Arrival: options lock both players, static camera, ordered spawn 213: teleport into a corridor at 16995,7245 with dual 286 +
+  wave 660 + mini 101 (P2 is made there), teleport P1 back to the room (3022 key 13); P2 is a mini wave between block rows
+  7035 and 7275 that you steer (hold = down, from y 7257 to 7053). Collision P2 vs blocks 6..11 (y 6974..7124, one per
+  height band) spawn 226-231: they turn the stick (block 12, group 234). A 2068 picks the cat's pattern (moves of group
+  157, 1357 objects). Block 12 vs 13 (the cat) -> 235 (hit, cat flashes); block 12 vs 15 (goal line, y 6375) -> 247:
+  cat -600, then 0.3 s later 249 = the lose spike on the arrival spot.
+- GD runs (batch 1): hold, taps every 24, one press at +480: lost (spike at arrival + 674 ticks); no input: lost twice,
+  won once (then on to fishing). The win depends on the cat's random pattern.
+
+### Rhythm (280, arrival 18150,6472)
+- Video 48.0-52.25 s: "1", two columns of notes, the cat says "HAXXOR!!".
+- Controls locked; P1's button (touch 198 = 1) -> 285, P2's button (198 = 2) -> 286: the two columns. Notes are collision
+  blocks 17..60 falling onto hit zones 32 / 33: entering a zone spawns 309 / 327 (a touch trigger that scores the press),
+  leaving it stops them (1056). No spike at the arrival spot: no way to lose found; timeline 282 ends with the teleport to
+  the run (19500,5985 -> 338 at 19635,3795, "Chapter 2").
+
+## What it would take in our sim
+- #8 two buttons: the solver's input becomes (button, player); the planner searches P2 presses only inside rooms.
+- #5 reverse triggers (cheap), #9 spawn on activate (cheap), #11 a free P2 (dual with its own position), #2 twin targets.
+- #10 is the big one: collision blocks moved by move / rotate / keyframe triggers, and collision triggers between them.
+  The sim moves hitboxes of moved objects already (PHYSICS.md "Moving objects") but has no 1816 blocks or 1815 events
+  between two of them.
+- #12 means no single route clears the level every time: a room's result depends on GD's random choices. A solver route
+  is "a winning reply to each random outcome"; difficulty should price the room's reaction, not a memorised press.
