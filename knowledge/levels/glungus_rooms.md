@@ -29,6 +29,7 @@ Ticks are GD's 240 Hz steps of the attempt; "arrival" is the tick the player lan
 | 13 | touch triggers keep listening | a touch trigger that fires becomes a TouchToggleAction in GJEffectManager and acts on every later press, whatever happens to its groups; only a stop trigger (1616) on one of its groups ends it (controlActionsForControlID). On a press the actions act oldest first. Fishing depends on it: the zone's "catch" listener (117) is registered on each zone entry, the "miss" listener (130) on the first zone exit and never stopped, so a catch press fires the miss chain (bar slides away, 140 on) AND then the catch (140 off) -- the catch wins because it came later, and the miss chain's one-shot triggers are then used up, so the timeline's own "spawn 130" at the end does nothing | yes: the GD win shows the miss animation running after the catch and no death | `GDLM_ROOMS=1` (s.tlis, oldest first; stop removes) |
 | 14 | a trigger checks its groups when it fires | a spawned trigger with a delay (an ordered timeline) is skipped if one of its groups is OFF when its time comes, not when it was scheduled (`spawnObject` tests m_isGroupDisabled at fire time): fishing's lose toggle (156) sits in group 140, which the catch switches off | yes (fishing lose on tick 10153 in GD, 10152 in the sim) | `GDLM_ROOMS=1` |
 | 15 | spawning a disabled group does nothing | `spawnGroup` returns at once when the target group itself is off | decompile | `GDLM_ROOMS=1` |
+| 16 | sequence trigger | 3607: key 435 = group.count pairs; each activation spawns the next group (a count n takes n activations). Rhythm: each hit takes the next note off the board | decompile names only | `GDLM_ROOMS=1` (guess: no reset / loop keys read) |
 
 ## The rooms
 
@@ -89,7 +90,15 @@ Ticks are GD's 240 Hz steps of the attempt; "arrival" is the tick the player lan
   blocks 17..60 falling onto hit zones 32 / 33: entering a zone spawns 309 / 327 (a touch trigger that scores the press),
   leaving it stops them (1056); timeline 282 ends with the teleport to the run (19500,5985 -> 338 at 19635,3795,
   "Chapter 2"). It CAN be lost: batch 3's run died 644 ticks in, on a moving spike (id 8, met at 18170,6484) -- P1 taps
-  every 30 ticks are not the notes. Not studied yet: which notes, and what the spike is tied to.
+  every 30 ticks are not the notes.
+- How a note is scored (static study, 2026-12-18): the notes are collision blocks 16..(odd: player 1's column, even: player
+  2's) moved down the board. Block 31 (P1) / 32 (P2) entering the zone block 30 / 29 activates 306 / 309, which registers a
+  touch listener (198 = 1 -> 307, 198 = 2 -> 308); a note leaving (exit, 93 = 1) stops it (1057 / 1056 stop 306 / 309).
+  A hit (307 / 308) stops its own listener (one press per note), flashes, and steps a SEQUENCE trigger (3607, key 435 =
+  group.count list) whose next group switches the next note off (312 -> toggle 290, ...). A note that reaches block 33
+  under the zone activates 327: the spiked board (group 287, spike id 8 at 18251,6919) swings onto the player.
+- Mash guard: a press of either button (touch 329, no 198) adds item 1 and takes it back after 1 s; item 1 == 11
+  (count 1611) also activates 327. So: one press per note, in its zone, no mashing.
 
 ## In our sim (`GDLM_ROOMS=1`, 2026-12-18)
 Evgeni chose to model the rooms (2026-12-18: "Model the rooms in the sim"). Everything above marked `GDLM_ROOMS=1` is in
@@ -104,7 +113,10 @@ lib/physics.js / lib/dual.js behind that one switch (off by default). Checks:
 - Duel: 5 of 6 GD runs end the same way (won / lost); the 6th differs by the random hop of the bullet.
 - `tools/roomsolve.js` plays the rooms on the whole level: from the saved route, the sim's rolls send the player hub ->
   hockey (won with no input) -> fishing; fishing is won by tapping the marker up every 30 ticks and pressing P2 the tick the
-  catch listener (117) appears; the rest is running.
+  catch listener (117) appears; the duel by holding; the rhythm room by pressing each column's button the tick its hit
+  listener appears (1 family tried). With the sim's rolls the order is hub -> hockey -> fishing -> duel -> rhythm, and the
+  player comes out at Chapter 2 (x 20008, tick 12969, ~54 s) -- past the 39.8 s the solver was stuck at. Route:
+  local/demons/glungus_rooms/roomsolve_s0b.json (seed 0); 14 min of roomsolve in all.
 
 ## Random rolls and routes
 The hub, the twins, the fish depth, the duel's draw and the cat's patterns are rolls (2068 / 1912). The sim rolls them
@@ -114,5 +126,5 @@ ticks; difficulty should price the room's reaction, not a memorised press.
 
 ## Still open
 - #2 twin targets: the sim always lands on a target group's first member; the upper twins (2-player variants) are not played.
-- The rhythm room in the sim: not played yet (roomsolve presses each column's button when its listener appears).
+- The rhythm room in the sim: roomsolve presses each column's button when its hit listener appears (one press a note).
 - probeagree replays only player 1's presses of a probe log; the logs' P2 presses (btn p1 false) are not read yet.

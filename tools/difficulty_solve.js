@@ -195,13 +195,18 @@ function solveOfficial(n, opts) {
 
 // the saved run replayed in the current physics: its states by tick, and where it ends
 function replay(w, events) {
-  const ev = new Map(events.map(e => [e.tick, e.type])), s = GD.startState(w), st = [structuredClone(s)];
+  // player 2's presses (p2: true, GLUNGUS's rooms under GDLM_ROOMS=1: knowledge/levels/glungus_rooms.md) go on their own button
+  const ev = new Map(events.filter(e => !e.p2).map(e => [e.tick, e.type])), ev2 = new Map(events.filter(e => e.p2).map(e => [e.tick, e.type]));
+  const s = GD.startState(w), st = [structuredClone(s)];
   const max = GD.maxTicksOf(w);
-  let held = false; const helds = [false];
+  let held = false, held2 = false; const helds = [false];
   while (!s.dead && !s.done && s.tick < max) {
     const e = ev.get(s.tick); let press = false;
     if (e === "press") { press = true; held = true; } if (e === "release") held = false;
-    GD.step(w, s, { press, held }); st.push(structuredClone(s)); helds.push(held);
+    const e2 = ev2.get(s.tick);
+    if (e2 || held2) { const p2press = e2 === "press"; if (p2press) held2 = true; if (e2 === "release") held2 = false; GD.step(w, s, { press, held, p2press, p2held: held2 }); }
+    else GD.step(w, s, { press, held });
+    st.push(structuredClone(s)); helds.push(held);
   }
   return { st, helds, end: s };
 }

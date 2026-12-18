@@ -2205,6 +2205,7 @@ each trick with its evidence):
 - Touch, collision (56) and count (1611) triggers that activate a group also spawn it (toggleGroupTriggered); 56 absent =
   switch it off. Spawning a group that is off does nothing (spawnGroup). A delayed trigger checks its groups when its time
   comes. Toggles act at once.
+- Sequence (3607): key 435 = group.count pairs; each activation spawns the next group (GLUNGUS's rhythm: each hit takes the next note off).
 - Reverse (1917): fires when the player's box comes to touch it; x runs the other way (s.dir).
 - A P1 teleported out of the dual band leaves it (no floor / roof of its own) and P2 keeps the band and its own controls;
   a wave touching a D block is safe from that tick's blocks.
