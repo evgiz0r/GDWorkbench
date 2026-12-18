@@ -979,7 +979,7 @@ function make(fixed) {
   objs.push(...PK.GL.text(gx + 10, y0 + 66, "LET'S ESCAPE", { h: 18, style: "clean", layer: 9, z: 30, shadow: CH.stripe, g: [GR.sign, GR.guide] }), ...PK.GL.text(gx + 10, y0 + 40, "PRISON!", { h: 18, style: "clean", layer: 9, z: 30, shadow: CH.stripe, g: [GR.sign, GR.guide] }), alpha(2, GR.sign, 0, 0), alpha(0.3 * U + 30, GR.sign, 1, 0.3), alpha(xGo + 0.35 * U, GR.sign, 0, 0.25));
   // round 13 (his: "besides let's escape prison, let's also add in the text there, follow me"): as he starts to run it turns
   // into FOLLOW ME!, riding with him
-  objs.push(...PK.GL.text(gx + 10, y0 + 54, "FOLLOW ME!", { h: 20, style: "clean", layer: 9, z: 30, shadow: CH.stripe, g: [GR.sign2, GR.guide] }), alpha(2, GR.sign2, 0, 0), alpha(xGo + 0.35 * U, GR.sign2, 1, 0.25), alpha(xGo + 2.2 * U, GR.sign2, 0, 0.5));
+  objs.push(...PK.GL.text(gx + 10, y0 + 54, "FOLLOW ME!", { h: 20, style: "clean", layer: 9, z: 30, shadow: CH.stripe, g: [GR.sign2, GR.guide] }), alpha(2, GR.sign2, 0, 0), alpha(xGo + 0.62 * U, GR.sign2, 1, 0.25), alpha(xGo + 2.4 * U, GR.sign2, 0, 0.5));
   // round 7 (Evgeni 2026-12-15: "When my roommate enters the flying section, he says, "I know these tunnels like the back of my
   // hand." When we enter the UFO, the roommate says, "I know what gates are open. Come quickly.""): bubbles riding with him
   // round 10: these two went (his "remove the text of the roommate ... keep the last text of the code and the first one")
