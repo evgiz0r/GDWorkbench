@@ -375,11 +375,21 @@ function gameplaySketch() {
       const bad = c => (c.noinput && c.noinput.dies) || (c.held && c.held.dies) || (c.tap && c.tap.dies);
       for (const tl of FR.graceLeft.map(parseFloat)) { const c0 = (checks(objects) || []).find(c => Math.abs(c.t - tl) < 0.05); if (!c0) continue;
         const pi = objects.findIndex(q => PORT.has(q.id) && Math.abs(q.x - c0.x * 30) < 60); if (pi < 0) continue; let done = false;
-        for (const dx of [-30, -60, -90]) { const objs = objects.map((q, i) => i === pi ? { ...q, x: q.x + dx } : q), cs = checks(objs);
+        for (const dx of [-30, -60, -90, 30, 60, 90, 120, 150, 180, 210]) { const objs = objects.map((q, i) => i === pi ? { ...q, x: q.x + dx } : q), cs = checks(objs);
           if (!cs) continue; const c1 = cs.find(c => Math.abs(c.t - tl) < 0.3 && c.change === c0.change); const nBad = cs.filter(bad).length, oBad = (checks(objects) || []).filter(bad).length;
-          if (c1 && !bad(c1) && nBad < oBad) { console.log(`  fair: ${tl.toFixed(2)} s ${c0.change}: its portal at (${Math.round(objects[pi].x)}, ${Math.round(objects[pi].y)}) ${-dx} units earlier -- grace back`);
+          if (c1 && !bad(c1) && nBad < oBad) { console.log(`  fair: ${tl.toFixed(2)} s ${c0.change}: its portal at (${Math.round(objects[pi].x)}, ${Math.round(objects[pi].y)}) ${Math.abs(dx)} units ${dx < 0 ? "earlier" : "later"} -- grace back`);
             objects = objs; FR.graceLeft = FR.graceLeft.filter(g => Math.abs(parseFloat(g) - tl) > 0.01); done = true; break; } }
-        if (!done) console.log(`  fair: ${tl.toFixed(2)} s ${c0.change}: no portal nudge gives it grace`); } }
+        if (!done) console.log(`  fair: ${tl.toFixed(2)} s ${c0.change}: no portal nudge gives it grace`);
+        // 5) v46 (GD fairness run: a jump held through the 48.2 s ball portal flipped the ball up into the over seal): a
+        // short lip of blocks over the entry, one row under the roof he drew next, so a held flip rides it and lives its
+        // grace; kept only when the route clears and the transition then has its grace. His boxes are never moved.
+        if (!done) { const px = objects[pi].x, py = c0.y != null ? c0.y * 30 : objects[pi].y;
+          outer: for (const y of [py + 180, py + 150, py + 120, py + 210]) for (const [a0, a1] of [[90, 150], [90, 180], [60, 150]]) {
+            const lip = []; for (let x = Math.round((px + a0) / 30) * 30 - 15; x <= px + a1; x += 30) lip.push({ id: 1, x, y: Math.round((y - 15) / 30) * 30 + 15, props: {}, lip: true });
+            if (lip.some(b => objects.some(q => Math.abs(q.x - b.x) < 20 && Math.abs(q.y - b.y) < 20))) continue;
+            const objs = objects.concat(lip), cs = checks(objs); if (!cs) continue; const c1 = cs.find(c => Math.abs(c.t - tl) < 0.3 && c.change === c0.change);
+            if (c1 && !bad(c1)) { console.log(`  fair: ${tl.toFixed(2)} s ${c0.change}: a ${lip.length}-block lip at y ${lip[0].y} over x ${lip[0].x}-${lip[lip.length - 1].x} -- grace back`);
+              objects = objs; FR.graceLeft = FR.graceLeft.filter(g => Math.abs(parseFloat(g) - tl) > 0.01); done = true; break outer; } } } } }
     for (const n of FR.grace) console.log("  fair: grace " + n);
     if (FR.graceLeft.length) console.log("  !! fair: transitions still without grace at " + FR.graceLeft.join(", "));
     for (const n of FR.slack) console.log("  fair: " + n);
