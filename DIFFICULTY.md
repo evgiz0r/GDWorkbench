@@ -1677,13 +1677,26 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   hockey and rhythm read P1's and P2's buttons separately through touch triggers (198 = 1 / 2) in this 1-player level;
   hockey's goalie is a dual P2 mini wave left alone in a corridor (hold = down); fishing is P1 taps raising a marker, then one P2 press in the green zone; the duel is catching the cat's bullet with your body (jump into it when it hops)
   ; hockey's and the duel's result depends on GD's random picks. In the sim (`GDLM_ROOMS=1`, off by default):
-  ordered-spawn delays, delayed instant triggers, toggles at once. Not modelled: two buttons, reverse triggers 1917, spawn on
-  activate (touch / collision / count), collision blocks moved by triggers, a free dual P2, twin targets. In GD (batch 3): one
+  ordered-spawn delays, delayed instant triggers, toggles at once. In GD (batch 3): one
   attempt won fishing (P1 taps + P2 at tick 9805, a ~10-tick window), the duel and hockey's 2-player twin, and died 644 ticks
-  into the rhythm room (it can be lost); hockey won once with a 60-tick hold. **Next:** study the rhythm room's notes, then
-  decide: model the four machines in the sim (two
-  buttons, 1917, spawn on activate, 1816 movers + 1815 between blocks: days of work) or treat each room as a scripted
-  outcome (the solver passes a room by the winning reply GD showed, the sim teleports on) and solve on from 338.
+  into the rhythm room (it can be lost); hockey won once with a 60-tick hold. Evgeni chose (2026-12-18): "Model the rooms in the sim".
+  **The rooms in the sim (2026-12-18 evening, `GDLM_ROOMS=1`).** Modelled from the decompile and checked on the GD runs:
+  player 2's button (`{tick, type, p2: true}`), touch triggers that keep listening until a stop trigger (oldest first),
+  spawn on activate (touch / collision 56 / count 1611), spawning an off group does nothing, a delayed trigger checks its
+  groups when it fires, reverse 1917, a P1 teleported out of the dual band leaving P2 its band and controls, the sequence
+  trigger 3607. probeagree --all on 722 real attempts: the same 217 agree with the switch off and on (before 3607 went in).
+  Against GD: fishing loses on the game's tick and leaves on the game's tick after a catch, hockey's arrival matches tick
+  for tick, 5 of 6 duel runs end the same way. **`tools/roomsolve.js`** plays each room as a person would from the route's
+  arrival (fishing: tap the marker every 30 ticks, P2 the tick the catch listener appears; duel: hold; hockey: nothing on
+  the sim's roll; rhythm: each column's button when its hit listener appears) and comes out at Chapter 2 (x 20008, ~54 s:
+  past the 39.8 s stop). Random rolls: the sim's come from the level's seed, so a route answers one set of rolls
+  (`--seed N` another); what carries to GD is the play per room, not the ticks. The saved route before the rooms is in
+  local/difficulty/aside_20261218/. **Then:** `GDLM_ROOMS=1 difficulty_solve.js c138615726 --resume --from 19950` (its
+  replay now carries P2's presses).
+  **Next:** (1) the solve on from Chapter 2 (result below when it lands); (2) probeagree --all again with 3607 in; (3) twin
+  targets (#2: the sim lands on the first member, GD on either); (4) probeagree reading the logs' P2 presses; (5) a GD run
+  of the sim's room play (forced copies, P2 presses) to check the rhythm room; (6) difficulty: price each room by the
+  reaction it asks (the catch window ~10 ticks, the duel's jump after the draw), not by the memorised ticks.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
