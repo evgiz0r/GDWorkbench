@@ -149,8 +149,30 @@ function compose(B, objects, header, picks, items) {
     if (land < 0) return { ev, dead: true, why: `never reached floor ${k + 1} room ${picks[k]} (${r.why || "?"} at x ${Math.round(GD.worldXY(r.path[r.path.length - 1])[0])})` };
     const tIn = R.tIn;
     const tOut = k < B.F - 1 ? t.path.findIndex(s => GD.worldXY(s)[0] >= t.doors[k] - 1) : Infinity;
-    const sh = land - tIn;
-    ev = ev.concat(t.ev.filter(e => e.tick >= tIn && e.tick < tOut).map(e => Object.assign({}, e, { tick: e.tick + sh })));
+    const sh = land - tIn, base = ev;
+    // the room's presses, counted from its landing: the tower's own, or a repair of them made once (R.fix) and reused by
+    // every layout -- x is a 32-bit float, so a room moved to another x steps its sub-unit positions differently and a
+    // long floor drifts (the 5-floor tower's floor 2 at x 31k: 0.5 unit in 2 s, a block hit 30 s in); the hall run into a
+    // room is the same in every layout, so one repair holds for all of them
+    const fixed = R.fix && R.fixSh === (B.sh || 0) ? R.fix : null;
+    const own = fixed || t.ev.filter(e => e.tick >= tIn && e.tick < tOut).map(e => Object.assign({}, e, { tick: e.tick - tIn }));
+    ev = base.concat(own.map(e => Object.assign({}, e, { tick: e.tick + land })));
+    if (!fixed && B.repair !== false) {
+      R.fixSh = B.sh || 0;
+      const goal = k < B.F - 1 ? B.hallAt[k + 1].x - 30 + (B.sh || 0) : null;
+      const through = rr => goal == null ? !!rr.done && !rr.dead : rr.path.some(s => GD.worldXY(s)[0] >= goal);
+      if (!through(GD.run(world(), ev))) {
+        const SS = require("./seedsolve.js"), seeds = [];
+        for (let i = 0; i < ev.length; i++) if (ev[i].type === "press") { const rl = ev.slice(i + 1).find(e => e.type === "release");
+          seeds.push({ t: ev[i].tick / 240, hold: ((rl ? rl.tick : ev[i].tick + 2) - ev[i].tick) / 240 }); }
+        const sv = SS.solveSeeded(world(), seeds, { through, maxRepairs: 30, repairMs: 120000 });
+        if (!sv.ok) return { ev, dead: true, why: `floor ${k + 1} room ${picks[k]} dies at its new x and could not be repaired` };
+        const firstOwn = ev.length > base.length ? ev[base.length].tick : land;
+        ev = sv.events.slice().sort((a, b) => a.tick - b.tick);
+        console.log(`  floor ${k + 1} room ${picks[k]}: its presses repaired at its new x (${sv.repairs} repair(s))`);
+        R.fix = ev.filter(e => e.tick >= Math.min(firstOwn, land)).map(e => Object.assign({}, e, { tick: e.tick - land }));
+      } else R.fix = own;
+    }
   }
   const r = GD.run(world(), ev);
   return { ev, dead: !r.done || r.dead, why: r.why, at: Math.round(GD.worldXY(r.path[r.path.length - 1])[0]), secs: (r.path.length - 1) / 240 };
