@@ -18,7 +18,7 @@
 //      are his, the gaps between them widened to GAP blocks so a UFO can change doors (his are 2-4 blocks).
 //   4. his exit corridor, his ship portal and his re-sketched ship cave (2026-12-15: islands, live gates, sleeping guards who
 //      wake and join the chase; then gravity and saws on a rail), guards. Sleepers also at every maze door and in cube parts.
-//   5. his cube room and code gates (CODE below): the roommate falls into a cell and shouts a code; 4 gates, each door random.
+//   5. his cube room and code gates (CODE below): the roommate falls into a cell and shouts a code; a 4-floor tower (round 15): each floor splits forward / down to a door with a digit, rolled per attempt, a door up each floor.
 // --fixed N = the copy for the viewer with variant N only (0 = his own drawn path); without it the random level.
 // --check = the sim checks only (exit 1 if one fails).
 "use strict";
