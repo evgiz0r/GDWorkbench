@@ -6,6 +6,28 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-19: round 14 (thread "Build prison escape round 13", his voice notes 19:05 and 19:09)
+
+DONE (this round): the woken sleepers ("guards on the edges of the screen ... just transfer magically into the pack, they don't move
+slowly"). Measured with the new `tools/chaseview.js` (chasers in GD's view at the level's zoom: POP / GONE / JUMP) and a timeline
+of each chaser's distance to the view's left edge: they fell back at up to 0.5 s a second and stopped ON the edge (1.05 s = ~295
+units behind, the edge at zoom 0.7 is 293), half shown, then switched off. Now they drop back at the hall guards' pace (0.25 s a
+second) to 1.5 s (~470 units) and switch off well off screen. f0 rebuilt, in the viewer; followdrift 0. The random copy is NOT
+rebuilt for this (the code tower below replaces its end anyway).
+
+NEXT (his decision 19:09, the code section redesigned; build it in a fresh thread, this one is over a day old):
+- KEEP the roommate's code shout, but the text must read better and fit the theme: a higher-resolution themed font (tools/glyphs.js
+  is still "pretty rough to read ... not theme like"; "everything need to be themed").
+- REPLACE the last stretch (the 4 code gates in the low hall) with a TOWER of 4 floors, each one higher than the last.
+- On each floor the gameplay SPLITS in two (any mode: cube, robot, ...): forward or down (his words "whether to jump forward or jump
+  downward"). The camera a bit zoomed out so you see from afar where the floor's digit is and which way leads there; the choice
+  is made EARLY, and both ways are real gameplay with some hazards and spikes. The wrong way dies (as the code doors do now).
+- Between floors a teleport up (a door), like the tower levels (towergen `--side rooms`, tools/doorfx.js, doorcam.js, arrival.js).
+- The guards follow the same way: they do not teleport or run through the screen, they go through the same door and come up after
+  us (prisonkit follow on the floor's route, toggled at the door with a door animation; check with tools/chaseview.js: 0 GONE, no
+  POP away from a door).
+- The digits are still rolled per attempt (the 1912 roll per floor that the code gates use now); f0 = code 3762.
+
 ## STATE 2026-12-18 late: round 13 (thread "Build prison escape round 13", his voice notes after round 12)
 
 His notes: the blue orbs at the start are hard to see; "add a trail to the ... roommate. So in a way we will see at some level
