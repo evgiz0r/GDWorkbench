@@ -890,14 +890,16 @@ function shutter(x, y0, y1, g, cg) {
   return out;
 }
 // playMark(x, y, kind)  a soft glow behind an orb / pad we must take, so it reads in a dark busy room (round 13, his "those blue
-// orbs are not that visible"): kind "blue" | "yellow" orb, "pad" (a flat glow on the pad and two small chevrons up over it)
+// orbs are not that visible"): kind "blue" | "yellow" orb, "pad" (a wide flat glow resting on the floor)
 function playMark(x, y, kind, o2 = {}) {
   const ch = kind === "blue" ? CH.markB : CH.markY, L = o2.layer == null ? -1 : o2.layer;
   if (kind !== "pad") return [o(1764, x, y, { 21: ch, 24: L, 25: 40, 32: 1.9 }), o(1764, x, y, { 21: ch, 24: L, 25: 41, 32: 1.15 })];
   // in FRONT of the floor and any sign behind the pad (on B1 the floor's dressing hid it: round 13 frames), under the player
   const F = o2.layer == null ? 5 : o2.layer;   // T1 (key 24: B1 3, T1 5)
-  const out = [o(1764, x, y + 9, { 21: ch, 24: F, 25: -12, 32: 1, 128: 2.2, 129: 0.55 }), o(1764, x, y + 7, { 21: ch, 24: F, 25: -11, 32: 1, 128: 1.3, 129: 0.32 })];
-  for (const dy of [26, 40]) for (const sd of [-1, 1]) out.push(o(211, x + sd * 5, y + dy, { 21: CH.hazY, 24: F, 25: 42, 128: 0.42, 129: 0.12 }, { rot: 45 * sd }));
+  // a wide bright glow resting on the floor, like the orbs' (GD run 12-19: the up chevrons sat over the gate's number tile
+  // right above the pad and muddled with it, so none)
+  const out = [o(1764, x, y + 10, { 21: ch, 24: F, 25: -12, 32: 1, 128: 3.0, 129: 0.9 }), o(1764, x, y + 8, { 21: ch, 24: F, 25: -11, 32: 1, 128: 1.9, 129: 0.55 }),
+    o(1764, x, y + 6, { 21: ch, 24: F, 25: -10, 32: 1, 128: 1.1, 129: 0.3 })];
   return out;
 }
 const KIT = { GL, shutter, playMark, speech, speechShow, ctrig, flipMoves, scratch, scratchSize, liveGate, sleeper, wake, CH, palette, stoneDress, faceDetail, prisonWall, liveFence, hatch, inmate, guardFig, dress, T, barsRow, cellRoom, doorSlab, pipes, camera, prisonerFig, poseMoves, liveWire, shopSaw, sawRail, railRide, chase, follow, gateSlab, codeSign, panCam, window, switchBox, smoke, graffiti, beacon, flash, car, controlRoom, sectionColours, liveLining, liveFaces };
