@@ -34,6 +34,8 @@ Built (`tools/prisonv4.js`, `tools/prisonkit.js`):
 
 GD run 12-19 07:40 (PC, probe, f0): CLEARS first try (12391 ticks, x 15869); rooms below visible at the start, both texts readable, the trail clearly visible in the corridor and the ship, ship gates read well, the yellow orb glow big and bright.
 
+His note 12-19 09:19: the trail "a bit too much ... just few dots behind him. More like our own trail": dots now 0.6 / 0.75, opacity 0.8, fade out 0.35 s after they appear over 0.5 s (a few dots behind him). The workbench viewer does not fade these per-group dots, so there the whole line still shows; GD fades them.
+
 Still open (his older notes): paths can feel alike between attempts; the roommate's fall + code scene is hard to read.
 
 ## STATE 2026-12-18: round 12 (thread "Build prison escape round 11", his notes after playing round 11 on the laptop)

@@ -965,12 +965,12 @@ function make(fixed) {
     objs.push(em, inG(o(1764, gx, y0, { 21: CH.trail, 24: 7, 25: 0, 32: 1.3 }), GR.guide), inG(o(1764, gx - 16, y0, { 21: CH.trail, 24: 7, 25: 0, 32: 0.8 }), GR.guide)); }
   // round 13 (his: "let's also add a trail to the roommate ... we will see at some level where it also goes"; the particles
   // above did not read in GD): a dotted orange line drawn where he has been, each dot fading in as he passes and out
-  // 3 s later; a ring of 40 groups (GR.trail..+39), one per dot carries the fades (a group is reused once its last dots are long gone)
-  { const DT = 0.1, CK = 0.1, NR = 40, LIFE = 3, tS = tOfX(base.path, xGo) + 1.3, seen = new Set();
+  // 0.35-0.85 s later (Evgeni 12-19: "a bit too much ... just few dots behind him. More like our own trail"); a ring of 40 groups (GR.trail..+39), one per dot carries the fades (a group is reused once its last dots are long gone)
+  { const DT = 0.1, CK = 0.1, NR = 40, LIFE = 0.35, tS = tOfX(base.path, xGo) + 1.3, seen = new Set();
     const dots = (rt, ta, tb, grp) => { for (let t = Math.ceil(ta / DT) * DT; t < tb; t += DT) { const k = Math.floor(t / CK + 1e-6), g = GR.trail + k % NR, x = rt.xAt(t) + LEAD * U, y = rt.at(t + LEAD).y;
-        const d = inG(o(1764, x, y, { 21: CH.trailDot, 24: 4, 25: -5, 32: Math.round(t / DT) % 2 ? 0.85 : 1.1 }), g); objs.push(grp != null ? inG(d, grp) : d);
+        const d = inG(o(1764, x, y, { 21: CH.trailDot, 24: 4, 25: -5, 32: Math.round(t / DT) % 2 ? 0.6 : 0.75 }), g); objs.push(grp != null ? inG(d, grp) : d);
         const key = `${grp}:${k}`; if (seen.has(key)) continue; seen.add(key);
-        const tr = [alpha(rt.xAt(k * CK), g, 1, 0.12), alpha(rt.xAt(k * CK + LIFE), g, 0, 0.8)]; objs.push(...(grp != null ? tr.map(q => inG(q, grp)) : tr)); } };
+        const tr = [alpha(rt.xAt(k * CK), g, 0.8, 0.12), alpha(rt.xAt(k * CK + LIFE), g, 0, 0.5)]; objs.push(...(grp != null ? tr.map(q => inG(q, grp)) : tr)); } };
     for (let k = 0; k < NR; k++) objs.push(alpha(2, GR.trail + k, 0, 0));
     dots(base.rt, tS, t1, null);
     vs.forEach((v, vi) => { if (fixed == null || fixed === vi) dots(v.rt, t1, t2, room(vi)); }); }
