@@ -231,3 +231,27 @@ local/lagstress/results.jsonl and measures what one run meets (`measure`). Rooms
   cost ~K x 22 min, about 4 at a time in parallel on 4 cores if memory allows (not measured).
 - Fixed on the way: `Math.max(...objects.map())` overflowed the stack at 160k objects in tools/lives.js and towervariants.js
   (now a reduce). 21 more such spreads in tools/ over whole-level object lists: fix each when a big level reaches it.
+
+## GDLM 120 random tower: the 5-floor tower, many seeds (2026-12-19, in progress)
+
+Evgeni 2026-12-19 (voice): "redo the full tower again ... with the replacement of the levels and the seeds ... no skips, no
+unusual paths ... that the replacement makes sense, that it's not laggy". The rooms are 5-floor Mainspring towers built one seed
+each: `node tools/towerlab.js --side faces --floors5 --bars 24 --song 763723:158.02:0.0794:8,32,56,80,104 --no-lives --seed N
+--out levels/random_tower5/rN.gdlvl` (cloud: ~1.5 h a seed, ONE at a time: two at once ran the container out of memory and
+the kernel killed one; its kept floors came back with `--keep 1,2,3,4`). Joined by
+`node tools/towervariants.js --rooms levels/random_tower5/r6.gdlvl,levels/random_tower5/r5.gdlvl --lives 1
+--credit "Mainspring by Waterflame (CC BY-NC-SA)" --name "GDLM 120 random tower" --out levels/random_tower5/gdlm_120_random_tower.gdlvl`.
+
+- **v1 (2 rooms a floor, seeds 6 + 5):** 32 towers, 143k objects, 194.5 s; all 32 clear in the sim; the session check rolls,
+  keeps the roll through respawns and re-rolls after game over; respawnlook clean (4 checkpoints, one per hall); levelbudget:
+  no animated group over 1000, trigger work low. In the workbench viewer (session `tower`).
+- **32-bit x drift (found here, fixed in towervariants):** a room moved to another x steps its sub-unit positions differently
+  (GD's x is a float), and over a 36 s floor that drifts: floor 2 at x 31k was 0.5 unit off the tower's own run after 2 s and
+  hit a block 30 s in. The 2-floor GDLM 105 never showed it (short floors). The joiner now re-checks each room where it lands
+  and repairs its presses once (seedsolve from the room's own presses, 1-7 repairs a room), reused by every layout. A player is
+  not affected (nothing is tight to half a unit); only our planned routes were.
+- **The seal pass now closes ball / spider band-edge rides** (tools/towerseal.js step 2b + tools/bandroof.js): seed 6's spider let
+  go on its band's bare roof rode 13.6 s past 26 presses; the roof is made solid and spiked one block of room from the route.
+- Left in the rooms: short ship let-go slides of 3-5 presses (~1 s each, GENERATOR_ISSUES g135: seed 6 x6, seed 5 x4) and one
+  ball edge ride of 3 presses (seed 5, 17 s); no-click gaps of 1.5-3 s at a few joins.
+- Next: seed 7 -> 3 rooms a floor (243 towers, x ~210k, under 2^18), the same checks, v2 in the viewer.
