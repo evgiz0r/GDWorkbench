@@ -264,6 +264,23 @@ function lastGrav(map) {
   for (let c = W - 1; c >= 0; c--) { let g = null; for (let i = 0; i < H; i++) { const ch = map[i][c]; if (ch === "G" || ch === "B" || ch === "E" || ch === "K") return "G"; if (ch === "N") g = "N"; } if (g) return g; }
   return null;
 }
+// WHERE THE SECTION BEFORE REALLY LEAVES (one rule for joinPad and the piece's own check, runOn): scenejoin reads a floor as
+// the solid run from the ground up, so a cube / robot leaving on a FLOATING floor over a spike pit (every level since "no
+// ground", Evgeni 2026-12-14) read "floor 0": Hellgate 1:34 v14's 2x cube left on a row-8 platform, the join built a "low exit"
+// from the pit's ground into the smooth ship, the cube fell 8 rows into its wall and no ship seed got through (the join check
+// ran out of rounds, 2 h). Now the floor under the route's last row in the last column is the exit floor (exit.floor).
+// Ball / spider: hanging under its roof (g149) or leaving mid-flip (g164), as before.
+function joinPrev(a, exitRow) {
+  const base = { ...a, lowRise: true }; if (exitRow == null || !a) return base;
+  const last = (a.T || []).filter(q => q.c === a.w - 1);
+  if (/^(ball|spider)$/.test(a.mode || "")) {
+    if (last.some(q => q.r === exitRow + 1 && q.t === "#")) return { ...base, exit: { row: exitRow, hang: true } };
+    const under = last.filter(q => q.t === "#" && q.r < exitRow).map(q => q.r), fl = under.length ? Math.max(...under) + 1 : 0;
+    return exitRow >= fl + 2 ? { ...base, exit: { air: exitRow, stood: fl } } : base; }
+  if (/^(cube|robot)$/.test(a.mode || "")) {
+    const under = last.filter(q => /[#\/\\]/.test(q.t) && q.r < exitRow).map(q => q.r);
+    if (under.length) { const f = Math.max(...under) + 1; if (f > SJ.floorEdge(a.T, a.w - 1, "R")) return { ...base, exit: { floor: f } }; } }
+  return base; }
 function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier = null) {
   // a ball / spider that ends hanging under its roof: scenejoin leaves the floor far under it as a step, no ramp (g149)
   const hang = exitRow != null && a && /^(ball|spider)$/.test(a.mode || "") && (a.T || []).some(q => q.c === a.w - 1 && q.r === exitRow + 1 && q.t === "#");
@@ -272,7 +289,7 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier 
   // exit row (exit.air over exit.stood), so the portal stands where it flies, not on the floor it left
   let fl = null; if (!hang && exitRow != null && a && /^(ball|spider)$/.test(a.mode || "")) { const under = (a.T || []).filter(q => q.c === a.w - 1 && q.t === "#" && q.r < exitRow).map(q => q.r); fl = under.length ? Math.max(...under) + 1 : 0; }
   const midFlip = fl != null && exitRow >= fl + 2;
-  const j = SJ.join(hang ? { ...a, lowRise: true, exit: { row: exitRow, hang: true } } : midFlip ? { ...a, lowRise: true, exit: { air: exitRow, stood: fl } } : { ...a, lowRise: true }, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
+  const j = SJ.join(joinPrev(a, exitRow), b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
   // a core that ends on a slope (its ramp up to the next floor) gets one more flat tail column, so the portal 2 columns into
   // the tail has 2 flat blocks before it (g125, Hellgate v7's ball portal right at the top of its ramp: "a step before it")
   const ramp = last.some(q => q.t !== "#" && /[\/\\]/.test(q.t)) ? 1 : 0;
@@ -872,8 +889,8 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
         // checked from a cube died 1 column past their join in the level, where a ball rolled in)
         let m = null, rr = null;
         if (prev && prev.cur && prev.mode !== s.mode && /^(ship|wave|ufo|swing)$/.test(s.mode) && /^(cube|robot|ball|spider)$/.test(prev.mode || "")) try {
-          const T = tilesOf(z.map), xr = /^(ball|spider)$/.test(prev.mode) ? prev.exitRow : null, hang = xr != null && prev.cur.T.some(q => q.c === prev.cur.w - 1 && q.r === xr + 1 && q.t === "#");   // (as joinPad: the same join)
-          const jj = SJ.join(hang ? { ...prev.cur, lowRise: true, exit: { row: xr, hang: true } } : { ...prev.cur, lowRise: true }, { T, w: z.map[0].length, h: z.map.length, mode: s.mode }); f = jj.exitFloor; m = prev.mode; rr = SJ.ceilEdge(prev.cur.T, prev.cur.w - 1, prev.cur.h, "R"); } catch (e) {}
+          const T = tilesOf(z.map), xr = /^(ball|spider|cube|robot)$/.test(prev.mode) ? prev.exitRow : null;   // (as joinPad: the same join, joinPrev)
+          const jj = SJ.join(joinPrev(prev.cur, xr), { T, w: z.map[0].length, h: z.map.length, mode: s.mode }); f = jj.exitFloor; m = prev.mode; rr = SJ.ceilEdge(prev.cur.T, prev.cur.w - 1, prev.cur.h, "R"); } catch (e) {}
         if (f) z.runFloor = f; else delete z.runFloor; if (m && m !== "cube") z.runMode = m; else delete z.runMode; if (rr != null) z.runRoof = rr; else delete z.runRoof; return z; };
       const genBoth = (sd, kk = k) => { const gk = sd + "|" + gt + (DRAFT ? "|d" : ""); if (gz.has(gk)) return runOn(gz.get(gk)); const z = runOn(genBoth0(sd, kk)); gz.set(gk, z); return z; },
         // the piece's width is the room left after the join, and the join's length depends on the piece's first columns:
@@ -1080,7 +1097,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // wall lands on the beat in this build; only a late portal (a join longer than the room left) needs an align pass, which
     // moves the lead and so re-makes the section before at another width. brief.flex: false = off (the passes do it all)
     const portalHere = prev && (mode !== prev.mode || s.speed !== prevSpeed || CLICKFLIP.has(prev.raw) || prev.endsFlipped);
-    const xr = prev && /^(ball|spider)$/.test(prev.mode) ? prev.exitRow : null;
+    const xr = prev && /^(ball|spider|cube|robot)$/.test(prev.mode) ? prev.exitRow : null;   // (cube / robot: a floating exit floor, joinPrev)
     const laneIn = CORR && z.corridors ? z.corridors.start : null, laneOut = prev && prev.lane, step = prev && laneIn && laneOut ? laneStep(laneOut, laneIn, prev.mode, mode) : null, laneJoin = !!step;
     if (CORR && prev && !laneJoin) console.log(`   join before s${s.i}: lanes at rows ${laneOut ? laneOut.row : "-"} -> ${laneIn ? laneIn.row : "-"}: no lane join, the old join`);
     if (laneJoin) {   // the lane before carried on by the columns the portal would be early (never late: the piece is cut to its width)
@@ -1702,7 +1719,7 @@ function toTimed(events) {
     out.push(rel ? { t: +(e.tick / TPS).toFixed(6), hold: +((rel.tick - e.tick) / TPS).toFixed(6) } : { t: +(e.tick / TPS).toFixed(6), hold: 0.02, open: true }); }
   return out;
 }
-module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, bandPortalY, blockSlide, closeBelow, joinCheck, toTimed, joinPad, JOIN: { LEAD, TAIL0, FLEX, PRE, SETTLE_S } };
+module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, bandPortalY, blockSlide, closeBelow, joinCheck, toTimed, joinPad, joinPrev, JOIN: { LEAD, TAIL0, FLEX, PRE, SETTLE_S } };
 
 // THE CHECKS AFTER MAKE (judge, secret ways, view, deco and joint sheets, deco geometry -> <level>.report.txt). A --section run
 // starts them in the background (Evgeni 2026-12-01: "i want the joining at least to be almost instant"): the swapped level is
