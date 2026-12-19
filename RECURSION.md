@@ -939,3 +939,17 @@ Then: self-check frames, a PC GD run (his standing go for PC runs is saved on th
 - Run 0 shots: the trail shows in all three worlds; 3D side faces visible; cut edges closed. Camera lean needs a video.
   From 22 s the capture filled only the top-left 70% of the frame (likely the capture under the zoomed-out camera, unchecked).
 - Files: OneDrive local/xfer/rgb_v47_run/ (result.txt, probe_diff_per_run.txt, shots/).
+
+## v48 (2026-12-19): the window cut, the spider portal, uneven clouds
+
+His notes 12-19: "some of the blocks disappear ... some of them don't end", "the spider portal disappears after I enter it",
+"the clouds are still spread way too uniformly ... in all dreams".
+- It was the level, not the viewer: GD's probe frames (they come vertically flipped) show the same picture as the viewer.
+- Cause: each clip column had its own half-width (v47 capped them at 40 while blocks measure 45-52), so the columns of one
+  structure came in and out of the window out of order, each closed by its caps as a hollow box. Now one half-width per
+  world (the median column), caps and glow strips left out of it; only a column over twice that (a lone wide piece) keeps
+  its own. Columns also stay `TUCK` = 12 units further under the cloud bank, so the spider portal copy behind the player
+  is kept a moment longer.
+- Clouds: 3-4 billows per edge (top heavy), puff sizes that jump, clumps pushed inward; no even rows.
+- Checks: avatarsync ok, bandride 0, offroute 0 OFF of 604; gameplay unchanged. `HWDUMP=1` prints the clip widths.
+- Open: GD run of v48 on the PC; the knife-edge spike after the 49.15 s ball entry.

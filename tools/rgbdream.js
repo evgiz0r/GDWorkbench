@@ -503,13 +503,20 @@ function puffs(u0, v0, u1, v1, R) {
   // v47 (his 12-18 call: "I want the clouds to be a bit less ... symmetric ... too balanced"): the bank swells in a few
   // uneven billows (random places, widths and heights, never a regular wave), a heavier top than bottom, puffs pushed out
   // by different amounts, and the corners of different sizes (one big billow, one small)
-  const bil = Array.from({ length: 5 }, () => ({ c: R() * per, w: per * (0.04 + 0.08 * R()), h: 0.25 + 0.45 * R() }));
-  const side = d => { d = ((d % per) + per) % per; return d < W ? 1.12 : d < W + H ? 0.95 : d < 2 * W + H ? 0.82 : 1; };   // top heavy, bottom light
-  const size = d => side(d) * (0.72 + 0.1 * Math.sin(2 * Math.PI * d / per * 7 + 1.3) + bil.reduce((u, b) => { const e = Math.min(Math.abs(d - b.c), per - Math.abs(d - b.c)); return u + b.h * Math.exp(-(e * e) / (b.w * b.w)); }, 0));
-  for (let d = 0; d < per;) { const sc = size(d) * (0.85 + 0.3 * R()), [u, v, nx, ny] = at(d), r = 25 * sc, push = 0.1 + 0.4 * R();
-    out.push([u + nx * push * r, v + ny * push * r, sc]); d += (0.95 + 0.4 * R()) * r; }
-  for (let d = 12; d < per;) { const sc = 0.5 * size(d + 40) * (0.8 + 0.4 * R()), [u, v, nx, ny] = at(d), r = 25 * sc;
-    out.push([u - nx * (0.7 + 0.4 * R()) * r, v - ny * (0.7 + 0.4 * R()) * r, sc]); d += (1.2 + 0.7 * R()) * r; }
+  // v48 (his 12-19: "the clouds are still spread way too uniformly around the structure, in all dreams"): a few big billows
+  // that bulge INTO the window (clumps of large puffs pushed inward, a second and third layer there), long thin stretches
+  // between them where the bank is a slim rim, and puff sizes that jump (a big one beside small ones), never an even ring
+  const nb = 3 + Math.floor(R() * 2), bil = Array.from({ length: nb }, () => ({ c: R() * per, w: per * (0.03 + 0.07 * R()), h: 0.5 + 0.8 * R() }));
+  const side = d => { d = ((d % per) + per) % per; return d < W ? 1.1 : d < W + H ? 0.9 : d < 2 * W + H ? 0.78 : 0.95; };   // top heavy, bottom light
+  const bl = d => bil.reduce((u, b) => { const e = Math.min(Math.abs(d - b.c), per - Math.abs(d - b.c)); return u + b.h * Math.exp(-(e * e) / (b.w * b.w)); }, 0);
+  const size = d => side(d) * (0.5 + bl(d));
+  for (let d = 0; d < per;) { const jump = R() < 0.18 ? 1.45 : 0.75 + 0.4 * R(), sc = size(d) * jump, [u, v, nx, ny] = at(d), r = 25 * sc, push = 0.05 + 0.5 * R();
+    out.push([u + nx * push * r, v + ny * push * r, sc]); d += (0.8 + 0.45 * R()) * r; }
+  for (let d = 12; d < per;) { const b = bl(d + 40), sc = (0.35 + 0.45 * b) * side(d) * (0.7 + 0.6 * R()), [u, v, nx, ny] = at(d), r = 25 * sc;
+    out.push([u - nx * (0.6 + 0.5 * R()) * r, v - ny * (0.6 + 0.5 * R()) * r, sc]); d += (b > 0.4 ? 0.9 : 2.2 + 1.5 * R()) * r; }
+  // the billows' clumps: 2-4 more puffs each, deeper in the window
+  for (const b of bil) { const n = 2 + Math.floor(R() * 3); for (let j = 0; j < n; j++) { const d = b.c + (R() - 0.5) * 1.4 * b.w, [u, v, nx, ny] = at(d), sc = (0.55 + 0.5 * R()) * b.h * side(d), r = 25 * sc;
+    out.push([u - nx * (1.1 + 0.9 * R()) * r, v - ny * (1.1 + 0.9 * R()) * r, sc]); } }
   const cs = [1.6, 1.0, 1.3, 0.85].map(c => c + 0.2 * R()), sh = Math.floor(R() * 4);
   [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].forEach(([u, v], i) => out.push([u, v, cs[(i + sh) % 4]]));
   return out;
@@ -875,6 +882,7 @@ function build() {
       // v47: a cap (shown while its column is in and the one beside it out) and a strip over several columns (the top glow:
       // shown only while all its columns are in, else it lay over the hidden ones at the window's edge)
       const kOf = cc => q.k + ":" + cc + ":" + q.used + (q.par ? ":p" + q.par.g : "");
+      const own = !(p2._cap || p2._span);   // v48: a cap / strip has its own group, so it does not widen its column
       if (p2._cap || p2._span) { const ck = p2._cap ? key + ":c" + p2._cap : key + ":s" + p2._span; let cp = capOf.get(ck);
         if (!cp) { cp = p2._cap ? { g: G.cap(capOf.size), need: [key], not: [kOf(col + +p2._cap)] } : { g: G.cap(capOf.size), need: Array.from({ length: +p2._span }, (_, j) => kOf(col + j)), not: [] }; capOf.set(ck, cp); }
         p2[57] = groups.split(".").filter(g => g !== String(cg.g)).concat([cp.g]).join("."); delete p2._cap; delete p2._span; }
@@ -884,7 +892,7 @@ function build() {
       // viewer) it draws OVER the next dream's window. A frozen world's play icons fade out while you are in a deeper dream
       // (nothing in a frozen picture is played; which ones sit under the window depends on where it froze).
       if (q.k < D && ICON_IDS.has(id)) p2[57] += "." + G.icon(q.k);
-      const e = o(id, wx(pu), wy(pv), p2), [ex, ey] = ext(p2); cg.hw = Math.max(cg.hw, (Math.abs(e.x - wx(mapK(q.k, cg.X - camL0, 0)[0])) + ex) / s);
+      const e = o(id, wx(pu), wy(pv), p2), [ex, ey] = ext(p2); if (own) { const hwNew = (Math.abs(e.x - wx(mapK(q.k, cg.X - camL0, 0)[0])) + ex) / s; if (hwNew > cg.hw) cg.wid = id + "/" + (p2[128] || p2[32] || 1); } if (own) cg.hw = Math.max(cg.hw, (Math.abs(e.x - wx(mapK(q.k, cg.X - camL0, 0)[0])) + ex) / s);
       if (q.k && (e.y - ey < R_[1] - 0.5 || e.y + ey > R_[3] + 0.5)) outside.push(`world ${q.k} id ${id} at x ${q.X | 0}: y ${(e.y - ey) | 0}..${(e.y + ey) | 0} outside ${R_[1] | 0}..${R_[3] | 0}`);
       objs.push(e); }
   }
@@ -988,14 +996,25 @@ function build() {
     lock(X0, GC, 58, 1, Y()); alpha(X_LOCK - 0.3 * V1, GC, 0, 0.3); }
   // clipping. v47: one half-width per world (the widest column's), so the cut moves through a structure in order (a column
   // with a spike on it had a wider half-width, hid earlier than its neighbours, and left a lone block standing past the cut)
-  { const hwK = {}; for (const c of clips) if (c.f === 1) hwK[c.k] = Math.max(hwK[c.k] || 0, Math.min(c.hw, 40)); for (const c of clips) if (c.f === 1 && c.hw < hwK[c.k]) c.hw = hwK[c.k]; }
+  // v48 (his 12-19: "some of the blocks disappear ... some don't end"): v47 capped the shared half-width at 40 while most columns
+  // measured 45-52, so those kept their own and a structure still came in out of order (a column missing between two shown,
+  // each closed by its caps, blinking as the cut passed). Now every column of a world uses ONE half-width, the world's widest
+  { const hwK = {}, byK = {}; for (const c of clips) if (c.f === 1) (byK[c.k] = byK[c.k] || []).push(c.hw);
+    // the world's median (a block column); a column wider than twice that (a lone wide piece, not a block) keeps its own
+    for (const k in byK) { const v = byK[k].sort((p, q) => p - q); hwK[k] = v[v.length >> 1]; }
+    for (const c of clips) if (c.f === 1 && c.hw <= 2 * hwK[c.k]) c.hw = hwK[c.k];
+    if (process.env.HWDUMP) for (const k in byK) { const v = byK[k]; console.log(`  world ${k}: ${v.length} columns, half-width p50 ${v[v.length >> 1].toFixed(1)} used ${hwK[k].toFixed(1)} max ${v[v.length - 1].toFixed(1)}, own ${v.filter(x => x > 2 * hwK[k]).length}: ${clips.filter(c => c.f === 1 && c.k == k && c.hw > 2 * hwK[k]).slice(0, 8).map(c => c.X + ":" + c.wid).join(" ")}`); }
+  }
+  // v48 (his 12-19: "the spider portal disappears after I enter it"): a column may tuck TUCK units under the cloud bank before
+  // it is cut, so what you just passed stays a moment longer (the bank's puffs reach ~15 units in)
+  const TUCK = 12;
   for (const c of clips) {
-    const FADE = (+CLIPF + 0.02) * V1, vis = x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw + FADE && u <= W - c.hw; };
+    const FADE = (+CLIPF + 0.02) * V1, vis = x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw - TUCK + FADE && u <= W - c.hw + TUCK; };
     let on = false; trig.push(o(1007, X0, -300, { 51: String(c.g), 35: "0", 10: "0" }));
     for (let x = X_LOCK + 2; x < LEN; x += 2) { const v = vis(x); if (v !== on) { trig.push(o(1007, x, -330 - (on ? 30 : 0), { 51: String(c.g), 35: v ? "1" : "0", 10: v ? CLIPF : CLIPF })); on = v; } }
   }
   // v47 caps: shown while the own column is in and the neighbour column is out (both by the clip's rule above)
-  { const visOf = c => { const FADE = (+CLIPF + 0.02) * V1; return x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw + FADE && u <= W - c.hw; }; };
+  { const visOf = c => { const FADE = (+CLIPF + 0.02) * V1; return x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw - TUCK + FADE && u <= W - c.hw + TUCK; }; };
     let nCap = 0;
     for (const cp of capOf.values()) { const need = cp.need.map(k => clipOf.get(k)), not = cp.not.map(k => clipOf.get(k)).filter(Boolean);
       if (need.some(c => !c)) continue; const A = need.map(visOf), N = not.map(visOf); let on = false;

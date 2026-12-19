@@ -33,14 +33,14 @@ const OUT = path.join(__dirname, "..", arg("out", "levels/lab/gdlm_119_prison_v4
 const FIXED = arg("fixed", null) != null ? +arg("fixed") : null, CAVE = process.argv.includes("--cave");
 const SK = require("../knowledge/sketches/prison_escape_v190_opening.json");
 const quiet = f => { const l = console.log, w = console.warn; console.log = () => {}; console.warn = () => {}; try { return f(); } finally { console.log = l; console.warn = w; } };
-const SHUT = 0.1, TPS = 240, U = 311.58, LEAD = 1.0, ZOOM = 0.7, B = 30;
+const SHUT = 0.1, TPS = 240, U = 311.58, LEAD = 1.0, ZOOM = 0.7, ZOOM0 = 0.6, B = 30;
 let HDR = {};
 const DX = 1440, GAP = 8, NV = +arg("nv", 10), ROLL_X = 300;
-const GR = { guide: 2090, sign: 2091, cube: 2080, cubeC: 2081, ufo: 2082, ship: 2083, shipC: 2084, cover: 2095, gate: 2096, up: 2097, down: 2098, spawn: 2099, spawnG: 2089,
+const GR = { guide: 2090, sign: 2091, sign2: 2087, cube: 2080, cubeC: 2081, ufo: 2082, ship: 2083, shipC: 2084, cover: 2095, gate: 2096, up: 2097, down: 2098, spawn: 2099, spawnG: 2089,
   room: 2100, pick: 2130, link: 2160, door: 2200, ovl: 2300, inmate: 2400, lane: 2500, lovl: 2510, lroom: 2520, lpick: 2530, llink: 2540, saw: 2550, sdoor: 4400,
   cdoor: 2600, cslab: 2650, cch: 2700, cpick: 2750, trap: 2790, trapHit: 2791, shout: 2792, hud: 2793, talk: 2794,
   escDoor: 3200, cellDoor: 3201, sirR: 3202, sirB: 3203, alarm: 3204, crDoor: 3205, car: 3206, camAim: 3207, pol: 3208, polW: 3212, carW: 3218,
-  smoke: 3220, cam: 3250, follow: 3300, sleep: 3800, tube: 4100, ovlC: 4200, cslabC: 4300, shutC: 4600 };      // follow: 10 groups per follower (guide, cube, cubeC, ufo, ship, shipC)
+  smoke: 3220, cam: 3250, follow: 3300, sleep: 3800, tube: 4100, ovlC: 4200, cslabC: 4300, shutC: 4600, trail: 4700 };      // follow: 10 groups per follower (guide, cube, cubeC, ufo, ship, shipC)
 const cl = s => { const c = { ...s }; for (const k in c) if (c[k] && typeof c[k] === "object") c[k] = Array.isArray(c[k]) ? c[k].slice() : { ...c[k] }; return c; };
 const tickOfX = (p, x) => { const i = p.findIndex(s => s.x >= x); if (i >= 0) return i; const e = p.length - 1; return Math.round(e + (x - p[e].x) / U * TPS); };
 const tap = (t, d = 3) => [{ tick: t, type: "press" }, { tick: t + d, type: "release" }];
@@ -380,6 +380,7 @@ function solids(seq, lane, combo) {
   for (let x = CELL.x0 - 135; x <= CELL.x1 + 15; x += 30) out.push(blk(x, CELL.y1 + 15));
   out.push(move(GATE_X, GR.gate, -(GATE[1] - GATE[0]) - 30, 0, 0.35, 2));
   out.push(o(84, ORB[0].x, ORB[0].y), o(84, ORB[1].x, ORB[1].y));
+  for (const b of ORB) out.push(...PK.playMark(b.x, b.y, "blue"));   // round 13: a glow so they read
   // the corridor: floor (plain, the lower cell's barred roof, plain) and roof (plain, the upper cell's barred floor, plain)
   // round 11 (Evgeni 2026-12-17: "show also the full corridor and maybe some other rooms with prisoners below us, so the scene
   // already starts with some corridor and things around us"): the corridor runs on under our whole cell (from x 0)
@@ -436,11 +437,12 @@ function codeSolids(combo) {
   row(C.RX0, C.gap2[0] - 30, YL - 15); row(C.gap2[1] + 30, C.ESC + 30, YL - 15);
   for (const q of PK.barsRow(C.gap2[0] - 30, C.gap2[1] + 30, YL, 1, {})) if (q.id === 1 || q.id === 39) out.push(q);
   // gate 1: his blue orb, a low ceiling over it to the gate (up = flip, run it upside down), gravity back down after the gate
-  out.push(o(84, C.orb1, YL + 15));
+  out.push(o(84, C.orb1, YL + 15)); out.push(...PK.playMark(C.orb1, YL + 15, "blue"));
   for (let x = C.ceil1[0] + 15; x < C.ceil1[1]; x += 30) for (let y = YL + 225; y < TOP; y += 30) out.push(blk(x, y));
   for (const y of [YL + 35, YL + 105, YL + 175]) out.push(o(10, C.grav1, y));
   // gate 2: his yellow orb; gate 3: his yellow pad
   out.push(o(36, C.orb2, YL + 75), o(35, C.pad3, YL + 2));
+  out.push(...PK.playMark(C.orb2, YL + 75, "yellow"), ...PK.playMark(C.pad3, YL + 2, "pad"));   // round 13: his "the pad where the six is not really visible"
   // gate 4: a ramp up 3 rows to a platform, a gap, a one-row shelf through the gate's middle
   for (let i = 0; i < 3; i++) { const x = C.plat[0] - 75 + 30 * i; out.push(o(1338, x, YL + 15 + 30 * i, { 21: CH.plat })); for (let r = 0; r < i; r++) out.push(blk(x, YL + 15 + 30 * r)); }
   for (let x = C.plat[0] + 15; x < C.plat[1]; x += 30) for (let r = 0; r < 3; r++) out.push(blk(x, YL + 15 + 30 * r));
@@ -823,7 +825,9 @@ function make(fixed) {
   const Bd = quiet(() => build({ name: "GDLM 119 prison escape", desc: "Follow him. Only where he goes is safe.", song: { custom: 152047 }, objects: [["block", 600, 20]] }, "prisonv4", {}));
   const L = Bd.level; L.objects = []; L.header = L.header.replace(/(^|,)kA36,[^,]*/, "") + ",kA36," + GR.spawnG; HDR = L.header;   // plan in the level's own header (its 2.2 physics settings)
   const P = plan(), { vs } = P, objs = [];
-  objs.push(...PK.palette(3), zoom(1, ZOOM));
+  // round 13 (his: "the camera zoom is a bit too high ... make the rooms slightly more visible"): the cell block starts zoomed out
+  // further (ZOOM0) and eases in to ZOOM as we drop out of the cell
+  objs.push(...PK.palette(3), zoom(1, ZOOM0), zoom(GATE[0] - 60, ZOOM, 1.2));
   // the solids with every door closed (the doors are toggled per roll), each door's hitbox in its own group
   objs.push(...solids(null, -1).map(q => { delete q.door; return q; }));
   // ---- the roll: each attempt opens one variant's doors (a room group per variant; the fixed copy: one, the others dropped)
@@ -959,9 +963,23 @@ function make(fixed) {
     em.props["145"] = require("./skitrail.js").settings({ max: 300, life: 0.5, lifeV: 0.1, rate: 240, angle: 180, angleV: 0, speed: 0, speedV: 0, spreadX: 5, spreadY: 5,
       size: 9, sizeV: 2, endSize: 2, rgb: [1, 0.62, 0.25], endRgb: [1, 0.85, 0.5], a: 0.55, endA: 0, pos: 1, tex: 25 });
     objs.push(em, inG(o(1764, gx, y0, { 21: CH.trail, 24: 7, 25: 0, 32: 1.3 }), GR.guide), inG(o(1764, gx - 16, y0, { 21: CH.trail, 24: 7, 25: 0, 32: 0.8 }), GR.guide)); }
+  // round 13 (his: "let's also add a trail to the roommate ... we will see at some level where it also goes"; the particles
+  // above did not read in GD): a dotted orange line drawn where he has been, each dot fading in as he passes and out
+  // 0.35-0.85 s later (Evgeni 12-19: "a bit too much ... just few dots behind him. More like our own trail"); a ring of 40 groups (GR.trail..+39), one per dot carries the fades (a group is reused once its last dots are long gone)
+  { const DT = 0.1, CK = 0.1, NR = 40, LIFE = 0.35, tS = tOfX(base.path, xGo) + 1.3, seen = new Set();
+    const dots = (rt, ta, tb, grp) => { for (let t = Math.ceil(ta / DT) * DT; t < tb; t += DT) { const k = Math.floor(t / CK + 1e-6), g = GR.trail + k % NR, x = rt.xAt(t) + LEAD * U, y = rt.at(t + LEAD).y;
+        const d = inG(o(1764, x, y, { 21: CH.trailDot, 24: 4, 25: -5, 32: Math.round(t / DT) % 2 ? 0.6 : 0.75 }), g); objs.push(grp != null ? inG(d, grp) : d);
+        const key = `${grp}:${k}`; if (seen.has(key)) continue; seen.add(key);
+        const tr = [alpha(rt.xAt(k * CK), g, 0.8, 0.12), alpha(rt.xAt(k * CK + LIFE), g, 0, 0.5)]; objs.push(...(grp != null ? tr.map(q => inG(q, grp)) : tr)); } };
+    for (let k = 0; k < NR; k++) objs.push(alpha(2, GR.trail + k, 0, 0));
+    dots(base.rt, tS, t1, null);
+    vs.forEach((v, vi) => { if (fixed == null || fixed === vi) dots(v.rt, t1, t2, room(vi)); }); }
   objs.push(...fig.objs, ...fig.hide, lockX(0.3 * U + 20, GR.guide, (xFall - 0.3 * U - 20) / U), move(xGo, GR.guide, RUN, 0, 1.2, 2));
   // round 10 (Evgeni 2026-12-16: "let's replace follow me with let's escape prison"): two lines, so it stays inside the view
-  objs.push(...PK.GL.text(gx + 10, y0 + 66, "LET'S ESCAPE", { h: 18, style: "clean", layer: 9, z: 30, shadow: CH.stripe, g: [GR.sign, GR.guide] }), ...PK.GL.text(gx + 10, y0 + 40, "PRISON!", { h: 18, style: "clean", layer: 9, z: 30, shadow: CH.stripe, g: [GR.sign, GR.guide] }), alpha(2, GR.sign, 0, 0), alpha(0.3 * U + 30, GR.sign, 1, 0.3), alpha(xGo + 1.9 * U, GR.sign, 0, 0.5));
+  objs.push(...PK.GL.text(gx + 10, y0 + 66, "LET'S ESCAPE", { h: 18, style: "clean", layer: 9, z: 30, shadow: CH.stripe, g: [GR.sign, GR.guide] }), ...PK.GL.text(gx + 10, y0 + 40, "PRISON!", { h: 18, style: "clean", layer: 9, z: 30, shadow: CH.stripe, g: [GR.sign, GR.guide] }), alpha(2, GR.sign, 0, 0), alpha(0.3 * U + 30, GR.sign, 1, 0.3), alpha(xGo + 0.35 * U, GR.sign, 0, 0.25));
+  // round 13 (his: "besides let's escape prison, let's also add in the text there, follow me"): as he starts to run it turns
+  // into FOLLOW ME!, riding with him
+  objs.push(...PK.GL.text(gx + 10, y0 + 54, "FOLLOW ME!", { h: 20, style: "clean", layer: 9, z: 30, shadow: CH.stripe, g: [GR.sign2, GR.guide] }), alpha(2, GR.sign2, 0, 0), alpha(xGo + 0.62 * U, GR.sign2, 1, 0.25), alpha(xGo + 2.4 * U, GR.sign2, 0, 0.5));
   // round 7 (Evgeni 2026-12-15: "When my roommate enters the flying section, he says, "I know these tunnels like the back of my
   // hand." When we enter the UFO, the roommate says, "I know what gates are open. Come quickly.""): bubbles riding with him
   // round 10: these two went (his "remove the text of the roommate ... keep the last text of the code and the first one")
@@ -1144,6 +1162,7 @@ console.log(ok ? "prison v4 as planned" : "!! prison v4 NOT as planned");
 if (process.argv.includes("--check")) process.exit(ok ? 0 : 1);
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 const out = FIXED != null ? OUT.replace(/\.gdlvl$/, `_f${FIXED}.gdlvl`) : OUT;
+{ const pt = require("./playtop.js").fix(M.L); if (pt) console.log(`${pt} orb / pad / portal lift(s) above the blocks over them (tools/playtop.js)`); }   // round 13: the 6-gate pad sat under the floor block
 writeGdlvl(out, M.Bd.rec, M.L);
 fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: M.vs[FIXED || 0].ev }));
 console.log("wrote", path.relative(process.cwd(), out), "+ .planned.json");
