@@ -1041,8 +1041,13 @@ function make(fixed) {
   for (const sl of sleepers) {      // round 6: he gets up where he lay (rise), never fades; off the screen behind us he drops out
     const xw = sl.x + 40, t0 = tX(xw), D0 = Math.max(0.08, (xAt(t0) - sl.x) / U);
     objs.push(...PK.wake(xw, sl.g, { U }));
-    const GG = chaser([[t0, D0], [t0 + 0.35, D0 + 0.3], [t0 + 1.9, 1.05]], t0, { rise: { x: sl.x, y: sl.y, secs: 0.35 }, t1: t0 + 2.0 });
-    objs.push(toggle(xAt(t0 + 2.0), GG.guide, false));
+    // round 14 (Evgeni 2026-12-19: "the guards on the edges of the screen ... just transfer magically into the pack, they don't
+    // move slowly"; tools/chaseview.js): they fell back at up to 0.5 s a second and stopped ON the view's left edge (1.05 s =
+    // ~295 units, the edge at zoom 0.7 is 293), half shown, then went; now they drop back at the hall guards' pace (0.25 s a
+    // second) to 1.5 s (~470 units, well past the edge) and only there switch off
+    const DF = 1.5, tF = t0 + 0.35 + (DF - D0 - 0.1) / 0.25;
+    const GG = chaser([[t0, D0], [t0 + 0.35, D0 + 0.1], [tF, DF]], t0, { rise: { x: sl.x, y: sl.y, secs: 0.35 }, t1: tF + 0.1 });
+    objs.push(toggle(xAt(tF + 0.1), GG.guide, false));
   }
   // ---- the roommate: he lands in the cell, shouts, gets up and runs after us through his own door (the cell's right wall),
   // under the roof we run on, hops the live bars, then rides our route a bit behind us through the code gates and into the car
