@@ -39,10 +39,26 @@ function defaultDir() {
   return path.join(base, "GeometryDash", "geode", "mods", "gdlm.probe", "attempts");
 }
 
+// the lines of a log, read in 64 MB chunks: a log with a watch block grows past node's 512 MB string limit (GLUNGUS run 7,
+// 2026-12-17: 928 MB an attempt, "Cannot create a string longer than 0x1fffffe8 characters")
+function* lines(file) {
+  const fd = fs.openSync(file, "r"), buf = Buffer.alloc(64 << 20), dec = new (require("string_decoder").StringDecoder)("utf8");
+  let rest = "", n;
+  try {
+    while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) {
+      const parts = (rest + dec.write(buf.subarray(0, n))).split("\n");
+      rest = parts.pop();
+      yield* parts;
+    }
+    if (rest) yield rest;
+  } finally { fs.closeSync(fd); }
+}
+
 function read(file) {
   const out = { file, start: null, ticks: [], btn: [], death: null, end: null, cps: [], cpdel: [] };
-  for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+  for (const line of lines(file)) {
     if (!line.trim()) continue;
+    if (line.startsWith('{"t":"objs"')) continue;                 // watch blocks (v0.8.0+): read by fxvs.js, not here
     let o;
     try { o = JSON.parse(line); } catch { continue; } // a file cut short by a crash keeps its good lines
     if (o.t === "start") out.start = o;
@@ -146,9 +162,10 @@ function play(args, dir) {
       try { const r = recordEntry(what.slice(5)); if (r.name !== R.name) throw new Error(`the record's name '${r.name}' is not '${R.name}'`); e.record = r.record; }
       catch (err) { console.log(`skip ${what}: ${err.message}`); continue; }
     }
-    // --events <file> with "runs": [{events}, ...] (mod v0.9.0, tools/deathroute.js): attempt i plays run i's own presses
+    // --events <file> with "runs": [{events}, ...] (mod v0.9.0, tools/deathroute.js): attempt i plays run i's own presses;
+    // an event with "p2": true is a player-2 press (in a 1-player level GD sends it to the touch triggers set to P2: GLUNGUS)
     if (eventsFile) { try { const RU = JSON.parse(fs.readFileSync(eventsFile, "utf8")).runs; if (Array.isArray(RU) && RU.length) {
-      e.runs = RU.map((r) => (r.events || r).filter((x) => x.type === "press" || x.type === "release").map((x) => [x.tick, x.type === "press" ? 1 : 0, 0]));
+      e.runs = RU.map((r) => (r.events || r).filter((x) => x.type === "press" || x.type === "release").map((x) => [x.tick, x.type === "press" ? 1 : 0, x.p2 ? 1 : 0]));
       e.attempts = Math.max(e.attempts, e.runs.length); e.ticks = RU.reduce((a, r) => a + (r.ticks || 14400), 0) / e.attempts;
       console.log(`  ${e.runs.length} runs, one per attempt`); } } catch {} }
     // --events <lab.probe.json> with a "watch" block (mod v0.8.0, tools/fxvs.js): object states / screenshots at chosen ticks

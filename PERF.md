@@ -986,3 +986,17 @@ undefined dropped; 219 levels, 1.86M ticks, all identical). Run it after any phy
 Also fixed tests/fast_states.js's 5 slow `Object.assign({}, s)` copies (planreplay, layoutplayer, paintfit, storyboard).
 Next: the sweep's fkey (a joined string per state per tick, with a used-list filter) and per-tick copies of player 2 (GC
 24% in the dual lab).
+
+## Sweep memory on a trigger-heavy level (2026-12-18, GLUNGUS after its rooms)
+A `--from` resume of GLUNGUS ran out of its 4 GB within 3-11 minutes. Measured on the start state:
+- The prefix replay kept a copy of every tick's state (13 000 ticks): `difficulty_solve.js replay(w, events, keepFrom)` now
+  keeps them only from 600 units before the resume point.
+- s.fired had 12 963 keys, 1 329 of them for gameplay triggers. The sweep fires only those (GAMEONLY), so a start state is
+  cut to them (sweepOnce0).
+- fireTriggers copied s.fired before every fire attempt, even one that writes nothing. It now copies only on a write.
+- Every searched node kept its state through the parent chain: 485 front states had used 1.7 GB, with ~20 kB a state. An
+  expanded node now drops its state (routes are read back from the nodes' held flags); nodes in a snap and the furthest
+  dead one keep theirs.
+Same routes and times before and after on 5 of our levels (solveSweep, md5 of the events). With these in, the resume got
+1 000 units further (to progress 18 330) before running out again at 16 min. Next lever: the snaps (a full front every 480
+ticks), or a bigger heap for this one level.

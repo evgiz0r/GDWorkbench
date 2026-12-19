@@ -386,7 +386,7 @@ colour 29/30/899/105/221/744/915/900, pulse 1006, alpha 1007 (still collides), e
 |---|---|---|---|---|
 | move | 901 | 51 target, 28/29 x/y (30 = a block), 10 duration, 30 easing, 85 rate | yes, all easings | lv22: cube lands on blocks a move raises, jumps on the plan's tick |
 | move to target | 901 + 100 | 71 target group (138: player 1), 395 centre group, 101 axis (1 x, 2 y) | yes (target read when it fires; 397 dynamic: no) | tests; GDLM 63 station 5 |
-| move lock to player | 901 + 58/59 | 143/144 mods (not read) | yes | Spire's solve (community) |
+| move lock to player / camera | 901 + 58/59, 141 (camera X) | 143/144 mods, 10 = -1 locked for good; 142 (camera Y) not modelled | yes (`GDLM_CAMLOCK`: 141 as the player's x, mods, -1) | Spire's solve; GLUNGUS's GD run 2026-12-15 (mod -0.05, dies on GD's tick) |
 | toggle | 1049 | 51, 56 on | yes | plans (lv19, 22) |
 | spawn | 1268 | 51, 63 delay | yes | plans |
 | rotate | 1346 | 51, 71 centre group, 68 deg + 69 turns, 70 lock | yes (hitboxes turn too) | fires in lv22; no plan depends on it yet |
@@ -1170,6 +1170,24 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   it is spent is not in the decompile: the sim adds the y part to vy scaled like gravity (0.225 x 0.6 in ball / spider /
   swing, 0.9 robot, 1 else), FITTED on GLUNGUS probe 2655 (force 2, ball: +0.270, three ticks, to 0.001). x part and the
   range options (526-529) left out. UNCHECKED beyond that one run.
+  **Force ID 0 is no ID** (GLUNGUS probe 2026-12-16, robot hover at x 6345: two touched 0.1 force blocks with no key 530 gave
+  -0.04 a tick, one -0.02): every block without an ID adds its own force; only blocks sharing a set ID count once a tick.
+  `GDLM_FORCEID0=old` = the old rule (all ID-0 blocks once a tick).
+  **The force's angle is the rotation X (key 131)** when the object has one, not key 6 (ForceBlockGameObject::
+  calculateForceToTarget reads getRotationX; GLUNGUS's force block at x 7491 has 131 = 180, no 6: GD pushed the ship down,
+  the sim up, GD probe 2026-12-16). `GDLM_FORCEROTX=old` = key 6. Key 6 sets both 131 and 132 in GD, so a plain rotation is unchanged.
+  **Teleport ignore X / Y (352 / 353)**: the player keeps that coordinate (TeleportPortalObject's save string,
+  GJBaseGameLayer::teleportPlayer). GLUNGUS's 3022 at x 7365 has 352: GD kept x, the sim had put the player 30 back on the
+  target (same probe run). `GDLM_TPIGNORE=0` = off; 351 (save offset) not modelled.
+  **A released ship under a ceiling slope that drops faster than it falls** (same run, ticks 6376-6440; it was not a floor
+  slope): GD sets it on the line but keeps its own vy (released: -2.00 on the first tick; held: no jump; then gravity +
+  force), SETS vy -7.891 off the low end whatever it was (runs 3 and 4: from -5.64 and -1.44; 2:1 slope at 3x) past the fall cap, and pulls it back toward -6.4 as if held (+0.086 a tick).
+  The force block on a ship is 0.469 of the cube's (-0.211 a tick for force 2). The sim had set vy to the line's speed (-17.3).
+  With these the sim dies on GD's tick in 3 of the 4 attempts of runs 3-4 (6659, 6675, 6606); run 3's second 8 ticks off (6545 vs 6537).
+  `GDLM_CEILFALL=old`, `GDLM_SHIPOVER=old`, `GDLM_FORCESHIP=old` = off. One run: other slopes and speeds UNMEASURED.
+  **A group's centre is its parent (key 274)**: a rotate / scale / move-to-target aimed at a group uses the object marked as
+  that group's parent, not its first object (GLUNGUS run 6, 2026-12-16, the probe watching the saw ring's groups: the sim's
+  saw was ~5 off GD's and missed it). probeagree --all: +4 (3 GLUNGUS, 1 Rage Quit), 0 lost. `GDLM_GPARENT=old` = off.
 
 ## A dead hold: a press a ball used up is no hold (2026-12-03, measured; the demon ladder)
 
@@ -1959,6 +1977,32 @@ by a saw is ~4-6 units more forgiving in our levels than the rect test said; the
 block 75, before any saw that differs) are unchanged. Open: gdsolver adds a per-mode margin and a measured player half for
 some modes (`sawRectHalfB`); we use the player's own half and no margin.
 
+**Open (GLUNGUS run 7, 2026-12-17): GD's moving 1705 reaches ~0.5-1 unit further than the sim.** The same presses, the
+player within 0.015 of GD to the end, but GD kills a ship at tick 7728 with a 1705 (scale 1.447, r 46.74, group 105, turned
+about itself by 1346 triggers) whose centre is 62.3-62.8 away; the sim's 15 + 46.74 = 61.74 kills at 7730 (probeagree calls
+that agreement: within 2 ticks). GD's logged saw position is the sim's of ~2 ticks earlier. A flat pad (`GDLM_SAWPAD`, even
+0.3) or a radius factor (`GDLM_SAWRK` 1.0217) kills an unscaled 918 at tick 4485 that GD passed, so it is not the radius
+alone: likely the turned group's timing / path (or the scale). Next: probe run with `watch` on group 105
+(`local/demons/glungus_video/runs8.events.json`). Both knobs default off.
+Run 8 (watch on groups 105 and 35, 2026-12-17 16:20Z) measured three things. (1) **The collision position is held per
+frame**: the watch logs each object's drawn position and a second one that moves only on game ticks 1, 5, 9, ... (the
+frame's first tick) and is held for the other 3 -- the one GD's death log reports. `GDLM_DYNFRAME=1` collides with that
+(off: alone it kills at 4487). (2) **The 918's mover runs 2 ticks behind the sim** (GD drawn at tick n = the sim's pose at
+n-2), while the 1705's turn matches tick for tick. (3) **Radii**: with the held positions GD kills the ship 62.26 from the
+1.447 x 1705 (sim 15 + 46.74 = 61.74: base radius ~32.7, not 32.3) and passes 38.6 from the 918 (sim 15 + 24 = 39: its 24
+too big). Watch data: `local/tmp/glungus7/w8.json` (1705 per tick, 918 at 4470-4492); scripts beside it.
+Fitted the same day: **1705 r = 32.7** is now the default (`SAW_R` in lib/physics.js; GDLM_SAWR=off = OpenGD's 32.3;
+probeagree --all 0 lost of 719). Left as switches, off: `GDLM_MOVEROTLAG=1` (a move on a group a rotate turns gets the
+rotate's 2-tick lag: matches the 918 exactly, breaks run 6's group 83 at tick 7003) and `GDLM_DYNFRAME=1` (collide at
+the frame-held place: alone it kills at 4485). Open: the rule that tells group 35 from group 83, and the 918's radius
+(GD passed 38.35 from it: under 23.35 with a 15 half-size, the table has 24).
+
+**Carried down by a moving block (GLUNGUS run 10, 2026-12-18, measured).** A UFO grounded on a 467 of a group that four
+901 moves sink (the last -150 over 1.5 s) stays grounded and sinks with it in GD (vy 0, -0.2 a tick); the sim let it
+fall off. Now on (`GDLM_CARRY`, `s.gI` / `s.gMy`: the moving solid the player last landed on, from the cube and the
+flying-mode landings; each tick it moves down -- up with gravity flipped -- the player moves with it): run 9 / 10 match GD
+to 0.001 through it, probeagree --all 721 attempts, 0 lost, +2. A block moving sideways still does not carry (open).
+
 ## Items: pickup and instant count (2026-11-29, LIVES.md; UNCHECKED in GD)
 
 `lib/physics.js` keeps item values in `s.it` (item id -> value). Pickup 1817 (x / touch / spawn fired like any trigger):
@@ -2150,3 +2194,23 @@ the sixth's 6832: a new route), Fingerdash 17253 (sixth: 19735). Rules:
 - Sending spider-teleport presses a tick later (sixth replay) killed Fingerdash at 17253: the route's last teleport there
   needs GD's early one. Playback sends every press as planned again (`GDLM_SPIDERPLAY=1` = the shift). Open: the sim should
   teleport the spider on the tick GD does (a look-ahead at the next tick's press), so routes are planned with GD's timing.
+
+## GLUNGUS's minigame rooms: two buttons, listeners, reverse (2026-12-18, `GDLM_ROOMS=1`, off by default)
+From the 2.2081 decompile and GD runs on forced-room copies of GLUNGUS ADVENTURES (knowledge/levels/glungus_rooms.md has
+each trick with its evidence):
+- Player 2's button: an event `{tick, type, p2: true}` in GD.run (lib/runcache.js steps aside for such runs). Touch
+  triggers (1595) see the raw buttons whatever the controls lock: 198 = 1 player 1 only, 2 player 2 only.
+- A fired touch trigger LISTENS until a stop trigger (1616) on one of its groups ends it, whatever its groups do after
+  (GJEffectManager's TouchToggleAction list); a press acts on every listener, oldest first; hold mode acts on release too.
+- Touch, collision (56) and count (1611) triggers that activate a group also spawn it (toggleGroupTriggered); 56 absent =
+  switch it off. Spawning a group that is off does nothing (spawnGroup). A delayed trigger checks its groups when its time
+  comes. Toggles act at once.
+- Sequence (3607): key 435 = group.count pairs; each activation spawns the next group (GLUNGUS's rhythm: each hit takes the next note off).
+- Reverse (1917): fires when the player's box comes to touch it; x runs the other way (s.dir).
+- A P1 teleported out of the dual band leaves it (no floor / roof of its own) and P2 keeps the band and its own controls;
+  a wave touching a D block is safe from that tick's blocks.
+- A touch-activated rotate gameplay (2900, 11 = 1) turns the frame on touch and sets the travel forward (GLUNGUS's Chapter
+  2 landing; the "forward" part is a guess that GD's rhythm-copy run agrees with to the tick).
+probeagree --all (722 attempts): the same 217 agree with it off and on, also with the sequence trigger in (2026-12-18).
+The rhythm room against GD: no input loses on the same tick (10197), the sim's presses 8-10 ticks into each note win it and
+die on Chapter 2's first spike on the same tick (10981) in both (knowledge/levels/glungus_rooms.md "Still open").
