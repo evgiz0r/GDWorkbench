@@ -542,6 +542,19 @@ function follow(GG, D, t0, t1, o2 = {}) {
   const look = { cube: GG.cube, ufo: GG.ufo, ship: GG.ship }, mode0 = o2.y && o2.y(t0) != null ? "cube" : s0.mode;
   if (o2.fade) push(T.alpha(2, GG.guide, 0, 0)), push(T.alpha(xAt(t0), GG.guide, 1, o2.fade));      // o.fade s: fades in where it stands (a doorway)
   else if (o2.show !== false) push(T.toggle(2, GG.guide, false)), push(T.toggle(xAt(t0), GG.guide, true));
+  // round 15 (Evgeni 2026-12-19: "every time we teleport to the next tower, the guards run after us in the same way, they don't
+  // just teleport ... they also in a way go through the door. And go up"): a teleport on the route (a jump of 60+ units in one
+  // tick) is a door. When the player goes through it the view cuts up to the next floor, and the follower, still on the floor
+  // below, is hidden there (out of the new view); it comes out of the arrival door on our floor when it reaches that door
+  // itself (its own time behind us), fading in over 0.15 s as it steps out; the big jump between happens while hidden
+  const doors = [];
+  for (const w of wins) { const pa = w.sg.path, i0 = Math.max(1, Math.round(tau(w.a) * TPS)), i1 = Math.min(pa.length - 1, Math.round(tau(w.b) * TPS));
+    for (let i = i0; i <= i1; i++) if (Math.abs(pa[i].x - pa[i - 1].x) > 60 || Math.abs(pa[i].y - pa[i - 1].y) > 60) doors.push(i / TPS); }
+  for (const td of [...new Set(doors.map(d => Math.round(d * 240)))].map(d => d / 240)) {
+    const tOut = inv(td); if (tOut <= t0 + 0.05 || tOut >= t1) continue;
+    const tIn = Math.max(t0, td - 2 / 240);                 // the player's own pass through the door (the view's cut)
+    push(T.alpha(xAt(tIn), GG.guide, 0, 0)); push(T.alpha(xAt(tOut + 1 / 120), GG.guide, 1, 0.15));
+  }
   if (mode0 !== "cube") push(T.alpha(3, GG.cube, 0, 0)), push(T.alpha(3, look[mode0], 1, 0));
   let m = mode0;
   for (let t = t0; t <= t1; t += 1 / 120) { if (o2.y && o2.y(t) != null) continue; const m2 = stOf(segAt(tau(t)), tau(t)).mode;
