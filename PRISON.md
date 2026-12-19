@@ -15,7 +15,7 @@ back "leave the code text longer" (kept as is).
 
 Built (`tools/prisonv4.js`, `tools/prisonkit.js`):
 - **Play marks**: prisonkit `playMark(x, y, "blue" | "yellow" | "pad")`: two soft 1764 glows behind each orb we must take
-  (channels 137 / 138); for a pad a flat glow on T1 resting on the floor and two small up chevrons over it. The opening's blue
+  (channels 137 / 138); for a pad a wide flat glow on T1 resting on the floor (up chevrons tried first sat over the gate's number tile in GD and muddled with it). The opening's blue
   orbs, gate 1's blue orb, gate 2's yellow orb and gate 3's pad have them.
 - **The pad was under the floor block in GD** (playtop.js: COVERED id 35 under id 1): pads sit at YL + 2 with a 4-unit box, so
   half the sprite is inside the floor and the block draws over it. prisonv4 now runs `playtop.fix` before writing (7 lifts: the
@@ -31,6 +31,8 @@ Built (`tools/prisonv4.js`, `tools/prisonkit.js`):
   (base route, and each rolled part only in its own room groups). The round 6 GD particle trail is kept under it.
 - **Ship gates** (prisonkit `liveGate`): hazard chevrons in yellow / stripe along the plate, rivets, and an emitter housing at
   each end (shadow, iron box, rim, red lamp, spark glow). Hitboxes unchanged.
+
+GD run 12-19 07:40 (PC, probe, f0): CLEARS first try (12391 ticks, x 15869); rooms below visible at the start, both texts readable, the trail clearly visible in the corridor and the ship, ship gates read well, the yellow orb glow big and bright.
 
 Still open (his older notes): paths can feel alike between attempts; the roommate's fall + code scene is hard to read.
 
