@@ -6,6 +6,34 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-19 night: round 15, the code tower (thread "Build the prison code tower")
+
+BUILT, as the round 14 plan below asked:
+- The 4 code gates are gone; after the roommate's shout the hall leads into a TOWER of 4 floors (cube, robot, cube, robot), each
+  300 units higher. Every floor splits at a 4-block hole: jump it and stay on the upper lane (forward), or drop through it to the
+  lower lane (down). Each lane ends at a vault door with its digit; the door that is not in the code stays shut and kills. The
+  digit is lit big in each lane right past the split, the view is zoomed out to 0.5 from the drop into the tower (TZOOM), so the
+  digit and the way read early. A door's opening glows as it opens.
+- Both lanes of a floor end in a 2902 door that teleports up to the next floor's arrival (a vault door there flashes as we come
+  out); the last floor's doors lead out to the street (EXIT), the car ending as before. Floor labels FLOOR 1-4 in stencil.
+- Guards and the roommate follow through the same door: prisonkit `follow` finds the doors in each chaser's path (a jump over 60
+  units between ticks), hides the chaser 2 ticks before our teleport and fades it in (0.15 s) when it reaches the door itself, so
+  it comes out of the arrival door behind us. The roommate's dotted trail skips the door jumps.
+- Font: tools/glyphs.js letters have round joints (a still 1764 disc at every vertex, the bars cut to the exact length) and an
+  optional `outline` rim; the shout's 4 digits are glyphs now (style block, red with a dark rim, one roll group per digit), not
+  GD's 914 text.
+- Planner `planCode`: per lane a tap list searched over its window (cube: taps, robot: holds 3-40 ticks), both lanes must land on
+  the next floor at the same tick and height. Windows 138-254 ms. `C.*` in the CODE block holds the geometry (FH, U, F, hole, gx,
+  fence, DIG, HIS, TP, ESC, street0).
+- Checks: all 16 codes clear with their presses, all 64 wrong-door runs die at that door, tpcheck ok, escape.js no escape,
+  followdrift 0, chaseview: nothing in the tower (the rest unchanged from round 14). GD.run's step cap grows by a level length per
+  2902; worldFor now caps it at one (a wrong-door run that lived took minutes): the code check went from 25+ min to ~12.
+- tools/chaseview.js: a POP within reach of a 2064 landing is a door (not flagged), events within 2.5 frames before a camera cut
+  and JUMPs during a camera pan (a held camera swinging away) are skipped.
+
+Open: the random copy is not rebuilt yet (needs ~80 min); GD play-test of f0 asked by Remote Control on the laptop; the tower's
+outside is the plain concrete mass (no bricks or windows outside the floors).
+
 ## STATE 2026-12-19: round 14 (thread "Build prison escape round 13", his voice notes 19:05 and 19:09)
 
 DONE (this round): the woken sleepers ("guards on the edges of the screen ... just transfer magically into the pack, they don't move
