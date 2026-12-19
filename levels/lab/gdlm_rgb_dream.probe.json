@@ -368,43 +368,11 @@
     },
     {
      "type": "press",
-     "tick": 11027
-    },
-    {
-     "type": "release",
-     "tick": 11031
-    },
-    {
-     "type": "press",
      "tick": 11151
     },
     {
      "type": "release",
      "tick": 11255
-    },
-    {
-     "type": "press",
-     "tick": 11359
-    },
-    {
-     "type": "release",
-     "tick": 11363
-    },
-    {
-     "type": "press",
-     "tick": 11463
-    },
-    {
-     "type": "release",
-     "tick": 11467
-    },
-    {
-     "type": "press",
-     "tick": 11567
-    },
-    {
-     "type": "release",
-     "tick": 11571
     },
     {
      "type": "press",

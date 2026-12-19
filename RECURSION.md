@@ -953,3 +953,17 @@ His notes 12-19: "some of the blocks disappear ... some of them don't end", "the
 - Clouds: 3-4 billows per edge (top heavy), puff sizes that jump, clumps pushed inward; no even rows.
 - Checks: avatarsync ok, bandride 0, offroute 0 OFF of 604; gameplay unchanged. `HWDUMP=1` prints the clip widths.
 - Open: GD run of v48 on the PC; the knife-edge spike after the 49.15 s ball entry.
+
+## v49 (2026-12-19 evening): calm after the jumps out, no lone blocks, a ball that rolls
+His 12-19 notes: "when you exit one of the dreams, you just don't see the gameplay. You need to jump immediately ... in the
+exits it looks bad"; "the ball was not spinning"; "structures in the spider ... like some unconnected structure".
+- Exits: the route hopped along his flat box right after landing out of blue (a press 0.01 s after the 45.94 s landing, then
+  hops at 47.3 / 47.8 / 48.2): his line is drawn a little above the box, so hopping cost less than walking. A calm pass drops
+  each press in the first `--calm 2.5,1` s after a jump-out landing while the whole route still clears (rgbdream.js "calm").
+  Now the first press after landing is 46.46 s (the spikes need it). The window you leave slides out from a quarter into the
+  leap (was: at the landing), so the box you land on is in view. A groundSlack in lib/pathroute.js was tried first: it
+  changed the whole sketch fit and broke the route; do not.
+- Ball: his icon has 8 teeth, so the 1190 deg/s spin strobed (looked still). `--balldps 540`.
+- Lone blocks: where a window's edge cut a box to its last block, that block stood alone, closed by its caps. A box's end
+  block now shows only while its neighbour in the box does (a `_need` cap group), so boxes leave and come in two blocks wide.
+- Checks: clears, on his drawn path's side everywhere, avatarsync ok, bandride 0, offroute 0 of 604.

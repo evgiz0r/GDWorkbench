@@ -420,6 +420,20 @@ function gameplaySketch() {
     if (FR.graceLeft.length) console.log("  !! fair: transitions still without grace at " + FR.graceLeft.join(", "));
     for (const n of FR.slack) console.log("  fair: " + n);
     console.log(`  fair: ${FR.removed.length} hazards taken out, ${(FR.moved || []).length} objects moved (${FR.secs.toFixed(0)} s)`); M = modesOf(objects, F); }
+  // v49 (Evgeni 2026-12-19: "After the exits of the dreams ... we need like a moment to at least see what we are doing ... in
+  // the exits it looks bad"): after each jump OUT lands, the route hopped along his flat box (his line drawn a little above it
+  // made hops cheaper than walking). Presses in the CALM s after that landing are dropped, one at a time, kept dropped while the
+  // whole route still clears; a press the layout needs (a spike) stays
+  if (!a.includes("--nocalm")) { const CALMS = String(arg("calm", "2.5,1")).split(",").map(Number), w = GD.makeWorld(objects.concat([ZT]), F.header), xEnd = Math.max(...objects.filter(q => q.id === 1).map(q => q.x)) - 200;
+    const clears = ev => { const r = GD.run(w, ev); return !r.dead && r.path[r.path.length - 1].x >= xEnd; };
+    let ev = F.events.slice().sort((p, q) => p.tick - q.tick), dropped = 0;
+    for (const [n, i] of [M.iOut1, M.iOut2].entries()) { const CALM = CALMS[n] != null ? CALMS[n] : CALMS[0], pth = GD.run(w, ev).path, tp = ev.find(e => e.type === "press" && pth[e.tick] && pth[e.tick].x > M.modeAt[i].x && pth[e.tick].mode === "cube");
+      if (!tp) continue; const tl = landOf(pth, tp.tick);
+      for (const e of ev.filter(e => e.type === "press" && e.tick > tl - 2 && e.tick <= tl + CALM * TPS)) {
+        const k = ev.indexOf(e), rel = ev.slice(k + 1).find(q => q.type !== "press"), e2 = ev.filter(q => q !== e && q !== rel);
+        if (clears(e2)) { ev = e2; dropped++; console.log(`  calm: press at ${(e.tick / TPS).toFixed(2)} s dropped (${((e.tick - tl) / TPS).toFixed(2)} s after the jump-out landing at ${(tl / TPS).toFixed(2)} s)`); }
+        else console.log(`  calm: press at ${(e.tick / TPS).toFixed(2)} s kept (the route needs it)`); } }
+    if (dropped) { F = Object.assign({}, F, { events: ev }); M = modesOf(objects, F); } }
   // v38: is the run on HIS way? Where it rides the other side of a structure from his drawn path, the build stops (his
   // "Plan the intended path and then compare whether the solver is what we see or not")
   if (SKETCH.endsWith("rgbdream_v29.sketch.json")) { const L1 = require("../lib/sketchink.js").readLayout(sk, {}), lift = Math.max(0, 2 - Math.min(...L1.cells.map(c => c[1]))) * 30;
@@ -792,7 +806,12 @@ function build() {
       // the rest of the structure"): a dream's window shows its structures column by column, so where the window's edge cuts a
       // structure the cut column stood open, no inline on it. Each block with a neighbour beside it gets that side's inline too,
       // shown only while its own column is in the window and the neighbour's is not (a cap that closes the cut)
-      if (k) for (const sd of [-1, 1]) if (blocks.has((c + sd) + "," + r)) parts.push([211, sd * ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(20 * k + 8), _cap: String(sd) }]); }
+      if (k) for (const sd of [-1, 1]) if (blocks.has((c + sd) + "," + r)) parts.push([211, sd * ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(20 * k + 8), _cap: String(sd) }]);
+      // v49 (his 12-19: "some unconnected structure that you just walk on"): where the window's edge cut a box down to its last
+      // block, that one block stood alone, closed by its caps, a tiny box of its own. A box's end block now shows only while
+      // the block beside it in the box does too, so a box leaves (and comes in) at least two blocks wide
+      if (k) { const L_ = blocks.has((c - 1) + "," + r), R_ = blocks.has((c + 1) + "," + r);
+        if (L_ !== R_) for (const pp of parts) pp[4] = Object.assign({}, pp[4], { _need: L_ ? "-1" : "1" }); } }
     else if (q.id === 8) parts.push(...dreamSpike(k, q));
     else if (HAZ(q.id)) parts.push([q.id, 0, 0, 1, Object.assign({ 21: String(CH.spk(k)), 25: String(k ? 20 * k + 8 : -8) }, extra, q.props[32] ? { 32: q.props[32] } : {})]);
     else if (q.id === 1338 || q.id === 1339) {             // a slope: the fill, and a lit line along its open face (v15 had none)
@@ -882,10 +901,11 @@ function build() {
       // v47: a cap (shown while its column is in and the one beside it out) and a strip over several columns (the top glow:
       // shown only while all its columns are in, else it lay over the hidden ones at the window's edge)
       const kOf = cc => q.k + ":" + cc + ":" + q.used + (q.par ? ":p" + q.par.g : "");
-      const own = !(p2._cap || p2._span);   // v48: a cap / strip has its own group, so it does not widen its column
-      if (p2._cap || p2._span) { const ck = p2._cap ? key + ":c" + p2._cap : key + ":s" + p2._span; let cp = capOf.get(ck);
-        if (!cp) { cp = p2._cap ? { g: G.cap(capOf.size), need: [key], not: [kOf(col + +p2._cap)] } : { g: G.cap(capOf.size), need: Array.from({ length: +p2._span }, (_, j) => kOf(col + j)), not: [] }; capOf.set(ck, cp); }
-        p2[57] = groups.split(".").filter(g => g !== String(cg.g)).concat([cp.g]).join("."); delete p2._cap; delete p2._span; }
+      const own = !(p2._cap || p2._span || p2._need);   // v48: a cap / strip has its own group, so it does not widen its column
+      if (p2._cap || p2._span || p2._need) { const nd = p2._need ? [kOf(col + +p2._need)] : [];
+        const ck = (p2._cap ? key + ":c" + p2._cap : p2._span ? key + ":s" + p2._span : key) + (p2._need ? ":n" + p2._need : ""); let cp = capOf.get(ck);
+        if (!cp) { cp = p2._cap ? { g: G.cap(capOf.size), need: [key].concat(nd), not: [kOf(col + +p2._cap)] } : p2._span ? { g: G.cap(capOf.size), span: true, need: Array.from({ length: +p2._span }, (_, j) => kOf(col + j)), not: [] } : { g: G.cap(capOf.size), need: [key].concat(nd), not: [] }; capOf.set(ck, cp); }
+        p2[57] = groups.split(".").filter(g => g !== String(cg.g)).concat([cp.g]).join("."); delete p2._cap; delete p2._span; delete p2._need; }
       if (p[128] || p[129]) { p2[128] = r2((+p[128] || 1) * s * sc); p2[129] = r2((+p[129] || 1) * s * sc); delete p2[32]; }
       if (p2._pg) { p2[57] = groups + "." + p2._pg; delete p2._pg; }
       // v41 (polish round): an orb / pad / portal copy is on another sprite sheet than the window plates, so in GD (and the
@@ -1017,7 +1037,7 @@ function build() {
   { const visOf = c => { const FADE = (+CLIPF + 0.02) * V1; return x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw - TUCK + FADE && u <= W - c.hw + TUCK; }; };
     let nCap = 0;
     for (const cp of capOf.values()) { const need = cp.need.map(k => clipOf.get(k)), not = cp.not.map(k => clipOf.get(k)).filter(Boolean);
-      if (need.some(c => !c)) continue; const A = need.map(visOf), N = not.map(visOf); let on = false;
+      if (!need[0] || (cp.span && need.some(c => !c))) continue; const A = need.filter(Boolean).map(visOf), N = not.map(visOf); let on = false;
       trig.push(o(1007, X0, -360, { 51: String(cp.g), 35: "0", 10: "0" }));
       for (let x = X_LOCK + 2; x < LEN; x += 2) { const v = A.every(f => f(x)) && !N.some(f => f(x)); if (v !== on) { trig.push(o(1007, x, -390 - (on ? 30 : 0), { 51: String(cp.g), 35: v ? "1" : "0", 10: v ? CLIPF : CLIPF })); on = v; nCap++; } } }
     console.log(`  caps: ${capOf.size} cut-edge inlines, ${nCap} switches`); }
@@ -1063,10 +1083,17 @@ function build() {
     // v37 (his: "When we exit from the green to the red ... the platform is completely gone ... I just can't see the gameplay for
     // a few seconds"): the window you jumped out of sat on the left of the view, over the outer world's next platforms, while it
     // melted. Now it also slides out of the view to the left as you land (eased in, 0.9 s), so it never covers what you play
-    { const NS = 9, SL = 0.9, dx = 1400; for (let i = 0; i < NS; i++) move(xl + i * SL / NS * V1, G.layer(d), -dx * (smoothIn((i + 1) / NS) - smoothIn(i / NS)), 0, SL / NS); } });   // v24b (his: the dream "vanishes kinda suddenly"): it melts away over 1.6 s, then the frame fades
+    // v49 (his 12-19: "when you exit one of the dreams, you just don't see the gameplay ... In the entering, it's fine, but in the
+    // exits, it looks bad"): the window you leave sat over the outer world until 0.9 s after you landed. Now it starts to leave
+    // as the inner avatar fades (a quarter into the leap) and is gone 0.3 s after the landing, so you land in a clear view
+    { const NS = 9, SL = 0.6, dx = 1400, xs = xAt(L.tp + Math.round(0.25 * (L.tl - L.tp))); for (let i = 0; i < NS; i++) move(xs + i * SL / NS * V1, G.layer(d), -dx * (smoothIn((i + 1) / NS) - smoothIn(i / NS)), 0, SL / NS); } });   // v24b (his: the dream "vanishes kinda suddenly"): it melts away over 1.6 s, then the frame fades
   // the avatar's shape follows the mode; a ball rolls, a spider turns over with its gravity, a cube spins on its own jumps
   { let m = 0, g = 1, xs = 0, sOri = 1; const live = t => { let d = 0; for (const L of LP) if (L.tl <= t) d = L.to; return d; };
-    const rollTo = (x0, x1, sign) => { for (let x = x0; x < x1; x += V1) { const secs = Math.min(V1, x1 - x) / V1; for (let k = 0; k <= D; k++) trig.push(o(1346, x, Y(), { 51: String(G.avm(k, 1)), 71: String(G.avc(k)), 68: r2(sign * 1190 * secs), 10: r2(secs), 30: "0" })); } };
+    // v49 (his 12-19: "the ball was not spinning or wasn't looking great"): his ball icon is 8 hooked teeth round an 8-point
+    // star, the same every 45 deg; at 1190 deg/s it turned ~20 deg a 60 fps frame, a step the eye reads as a twitch or as
+    // standing still. 540 deg/s (9 deg a frame) reads as a steady roll
+    const BALL_DPS = +arg("balldps", 540);
+    const rollTo = (x0, x1, sign) => { for (let x = x0; x < x1; x += V1) { const secs = Math.min(V1, x1 - x) / V1; for (let k = 0; k <= D; k++) trig.push(o(1346, x, Y(), { 51: String(G.avm(k, 1)), 71: String(G.avc(k)), 68: r2(sign * BALL_DPS * secs), 10: r2(secs), 30: "0" })); } };
     for (let t = 1; t < pth.length; t++) { const p = pth[t], mm = MODES.indexOf(p.mode), gg = p.grav < 0 ? -1 : 1;
       if (mm >= 0 && mm !== m) { if (m === 1) rollTo(xs, p.x, g);
         // v46: the spider is shown standing (avm 2) or hanging (spf) by its gravity, never turned over (GD flips it, eye still right)
