@@ -24,7 +24,8 @@
  },
  "indicator": "spark",
  "indicators": false,
- "areafx": true,
+ "areafx": { "structures": true },
+ "areafxWhy": "Evgeni 2026-12-18: very vibrant, structures that move a lot -- blocks and their deco arrive by area move (tools/areafx.js structPlan) and sit exactly in place near the player",
  "session": "hellgate-90",
  "sections": [
   {

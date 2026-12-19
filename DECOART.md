@@ -1190,6 +1190,18 @@ GD-doable: 3006 / 3008 are simulated (lib/physics.js areaOff) and the viewer dra
 tint 3010 (Dash tints with 3010: 260 channel, 265 amount) are not drawn yet, so not used; a GD lab to check 3006 / 3008 on
 our deco (LABS.md); a key census on the rated levels (`node tools/areafx.js census <files>`, needs the PC's local/community).
 
+### Moving structures: the play arrives as you come (2026-12-18)
+Evgeni 2026-12-18 on the Hellgate 1:34 rebuild: "very vibrant ... the structures very moving". `tools/areafx.js` `structPlan`
+(spec / brief `"areafx": {"structures": true | {len, dz, lift, styles, max}}`): the gameplay itself -- blocks, slopes, hazards,
+orbs, pads and the deco within 3 blocks of them -- gets one group and one 3006 per section (inbound, player 1, x distance):
+far ahead it sits 3 blocks low (rise) or high (drop, alternating by section), glides in over the last 18 blocks, and from 9
+blocks ahead (282 dz 0.5 of len 540) and everything behind it is exactly where it was built. Each object moves by its own
+distance, so a structure comes in column by column. The route never meets a moved object (lib/physics.js areaOff; the route is
+replayed after the deco stage). Left out: portals, groups any trigger moves, text, the first 2 s, the last 5 s. Test on the v13
+build: 20,947 objects in 8 groups, route still clears, wbshots clean. Lag: the area cap above (300) was for deco; this pass is
+capped at 8000 objects split evenly over the sections until a GD run measures frame times on it (probe frame log,
+`tools/lagstress.js gd`). Test `node tests/areafx.js`.
+
 ### The world under the floor (2026-12-13)
 Evgeni on the SM test: "i dont like that half of the screen is that ugly stuff ... make the floor a single line of blocks and let the
 deco be visible below as well. in modern levels there is no such half ass screen with the nothings". The floor is now ONE lit line
