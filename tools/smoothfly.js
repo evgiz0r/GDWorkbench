@@ -206,7 +206,7 @@ function curvedWalls(P) {
       // the gap: what the path needs at 90% of the corridor (where it needs more -- a steep turn at a slow speed -- the hard
       // limit bulges the wall out there alone, so one spot doesn't widen the whole corridor)
       const need = []; for (let i = 0; i < N; i++) if (ngOf(xs(i)) > 2.5 && xs(i) > (P.graceTo || 0)) need.push(Math.max(top[i] - c[i], c[i] - bot[i])); need.sort((a, b) => a - b);
-      const half = need.length ? need[Math.floor(need.length * (P.gapQ ?? 0.9))] : 0;
+      const half = Math.max(P.minHalf || 0, need.length ? need[Math.floor(need.length * (P.gapQ ?? 0.9))] : 0);   // (P.minHalf: the tier's open rows, g181)
       for (let i = 0; i < N; i++) { const ng = ngOf(xs(i)), h = ng < 2.5 ? Math.max(top[i] - c[i], c[i] - bot[i]) + (half - Math.max(top[i] - c[i], c[i] - bot[i])) * Math.max(0, (ng - 0.7) / 1.8) : half;
         tF[i] = Math.min(limF[i], c[i] - h - mmOf(xs(i))); tC[i] = Math.max(limC[i], c[i] + h + mmOf(xs(i))); } }
     const PULL = P.consistent ? 0.3 : 0.03;

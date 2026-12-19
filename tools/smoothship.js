@@ -20,6 +20,12 @@
 "use strict";
 const fail = n => { if (process.env.SMOOTHDBG) console.error("smoothship: fail", n); return null; };
 const BAND = 10;
+// THE CORRIDOR IS AS WIDE AS THE TIER (g181, Hellgate 1:34 v14 2026-12-19: every smooth ship asked Normal solved Insane, its
+// corridor ~3.5 rows where tools/corridorroom.js ROOM wants 5 at normal): the walls stand at least the tier's open rows apart,
+// read off ROOM.ship at the tier's d (sectiongen TIERS), so the piece is built to its tier, not rerolled into it
+const roomRows = d => { const T = require("./sectiongen.js").TIERS, R = require("./corridorroom.js").ROOM.ship, k = Object.keys(T).sort((a, b) => T[a] - T[b]);
+  if (d <= T[k[0]]) return R[k[0]]; for (let i = 1; i < k.length; i++) if (d <= T[k[i]]) { const u = (d - T[k[i - 1]]) / (T[k[i]] - T[k[i - 1]]); return R[k[i - 1]] + (R[k[i]] - R[k[i - 1]]) * u; }
+  return R[k[k.length - 1]]; };
 
 function make(o, X) {
   const { ctx, clamp, GD, SJ, PR, grid } = X; if (!GD || !SJ || !PR) return fail(1);
@@ -131,7 +137,7 @@ function make(o, X) {
         GD.step(Wg.w, q, { press: down && n === T0, held: down }); k++; if (!pre) { n++;
           const cx = q.x / 30 - Wg.L.x0; if (cx > -1 && cx < W) graceP.push([cx, clamp(q.y, bLo + 15, bHi - 15)]); } } } } }
   const cw = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: graceP.length ? path.concat(graceP) : path, graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
-    consistent: true, centreWin: mix(0.9, 0.6), yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
+    consistent: true, centreWin: mix(0.9, 0.6), minHalf: Math.max(0, roomRows(d) * 30 / 2 - m), yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
   if (!cw) return fail(7);
   cw.free.push(...zoomObjs());
   // presses: [start, end] columns of each hold (base-speed time)
