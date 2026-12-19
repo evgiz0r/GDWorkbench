@@ -254,4 +254,10 @@ the kernel killed one; its kept floors came back with `--keep 1,2,3,4`). Joined 
   go on its band's bare roof rode 13.6 s past 26 presses; the roof is made solid and spiked one block of room from the route.
 - Left in the rooms: short ship let-go slides of 3-5 presses (~1 s each, GENERATOR_ISSUES g135: seed 6 x6, seed 5 x4) and one
   ball edge ride of 3 presses (seed 5, 17 s); no-click gaps of 1.5-3 s at a few joins.
-- Next: seed 7 -> 3 rooms a floor (243 towers, x ~210k, under 2^18), the same checks, v2 in the viewer.
+- **v2 (3 rooms a floor, seeds 6 + 5 + 7, 2026-12-19 23:38 UTC):** 243 towers, 215.6k objects, under 2^18 in x; all 243
+  clear in the sim (each room repaired once at its x: 1-7 repairs), session rolls / keeps / re-rolls right, respawnlook clean,
+  levelbudget: no animated group over 1000 (biggest 337), trigger work low. Seed 7 (72k objects) has 2 short ship slides only.
+  The joined check of 243 layouts takes ~30 min in the cloud. In the viewer (session `tower`, v2).
+- Open (next round): flat bright yellow columns by some mode portals (seen at 60 s, floor 2 of seed 7) -- not bare blocks
+  (dressblock --bare on the room changed nothing there, and added 11k objects for the seal's roof rows: not kept); find what
+  draws them. The ship slides (g135). Not played in GD yet (needs his go: probe runs on the PC).
