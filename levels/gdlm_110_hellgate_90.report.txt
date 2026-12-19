@@ -1,21 +1,22 @@
-GDLM 110 hellgate 90: 95.9 s, 148 presses, 6 modes
-Layout     4.3/10  balance 2.4 · modes 10 · transitions 3.5 · rests 6.4 · flow 7.3 · variety 10 · pacing 8 · clarity 0 · height 10 · ending 10
-Difficulty Insane (~813 attempts, tightest 92 ms)
-Fairness   no unfair spots
-Taste      68/100
-Deco       not judged yet; geometry: MERGE3D 26, WEDGED 1, LONG 223, HALF 38
+GDLM 110 hellgate 90: 95.9 s, 146 presses, 6 modes
+Layout     3.8/10  balance 3.6 · modes 10 · transitions 0 · rests 8 · flow 8.8 · variety 10 · pacing 6 · clarity 0 · height 10 · ending 10
+Difficulty Harder (~14 attempts, tightest 92 ms)
+Fairness   1 unfair spot: floor at block 993
+Taste      71/100
+Deco       not judged yet; geometry: WEDGED 2, LONG 28, HALF 114
 Colour     1 of 1 sections break a colour rule; hues 343
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 63):
-  1. 30.67 s, block 318.5: lazy slide: wave: hold the whole way from here skips 4 presses (to 32.09 s)
-  2. 32.5 s, block 337.5: lazy slide: wave: release the whole way from here skips 4 presses (to 34.01 s)
-  3. 34.67 s, block 360: lazy slide: wave: hold the whole way from here skips 4 presses (to 36.02 s)
-  4. 36.67 s, block 380.8: lazy slide: wave: hold the whole way from here skips 3 presses (to 38.15 s)
-  5. 87.59 s, block 976.3: lazy slide: ball: edge the whole way from here skips 3 presses (to 88.88 s)
-Deco geometry: MERGE3D 26, WEDGED 1, LONG 223, HALF 38
+Top notes (5 of 95):
+  1. 29.49 s, block 324: off-screen gameplay: wave: a solid above the view for 1.44 s
+  2. 33.17 s, block 362.2: lazy slide: wave: release the whole way from here skips 4 presses (to 35.77 s)
+  3. 74 s, block 833: lazy slide: ship: release the whole way from here skips 3 presses (to 75.95 s)
+  4. 87.86 s, block 1007.2: lazy slide: ball: edge the whole way from here skips 3 presses (to 89.15 s)
+  5. 18.45 s, block 209.3: uneven piece: a piece 100 ms tight, the level's typical piece 288 ms (unbalanced: one far harder than the rest)
+Deco geometry: WEDGED 2, LONG 28, HALF 114
 3D joint sheets: none
-Secret ways: GDLM 110 hellgate 90: takes all 21 portals, 0 of 19 orbs/pads untouched; GDLM 110 hellgate 90: the route stays inside the structures
-View: GDLM 110 hellgate 90: the gameplay stays in GD's view
-Deco sheets (2 frames a section): local/visual_judge/gdlm_110_hellgate_90_deco/sheet_1.jpg, local/visual_judge/gdlm_110_hellgate_90_deco/sheet_2.jpg, local/visual_judge/gdlm_110_hellgate_90_deco/sheet_3.jpg, local/visual_judge/gdlm_110_hellgate_90_deco/sheet_4.jpg  -- judge: node tools/visualjudge.js review levels/gdlm_110_hellgate_90.gdlvl --sections
+Secret ways: GDLM 110 hellgate 90: takes all 27 portals, 0 of 26 orbs/pads untouched; GDLM 110 hellgate 90: the route stays inside the structures
+View: GDLM 110 hellgate 90: 1 stretch(es) of gameplay out of GD's view
+   29.49-30.93 s, block 324, wave: a solid above the view
+Deco sheets (2 frames a section): local/visual_judge/gdlm_110_hellgate_90_deco/sheet_1.jpg, local/visual_judge/gdlm_110_hellgate_90_deco/sheet_2.jpg, local/visual_judge/gdlm_110_hellgate_90_deco/sheet_3.jpg, local/visual_judge/gdlm_110_hellgate_90_deco/sheet_4.jpg, local/visual_judge/gdlm_110_hellgate_90_deco/sheet_5.jpg, local/visual_judge/gdlm_110_hellgate_90_deco/sheet_6.jpg, local/visual_judge/gdlm_110_hellgate_90_deco/sheet_7.jpg  -- judge: node tools/visualjudge.js review levels/gdlm_110_hellgate_90.gdlvl --sections
