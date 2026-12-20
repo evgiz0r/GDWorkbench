@@ -282,3 +282,10 @@ the kernel killed one; its kept floors came back with `--keep 1,2,3,4`). Joined 
 - Lag: load 1.33 s, 10,332 frames, median 60 fps, 1% low 58, worst 37 ms at load. Not laggy.
 - **v4 (2026-12-20):** rooms 5 and 6 re-planned on the new rule (7 / 5 repairs), re-joined: 215,569 objects, **243 of 243
   layouts clear**, respawnlook clean, the fixed-pick copy clears (194.6 s). Next: GD run 3.
+
+### GD run 3 (2026-12-20, PC probe, v4 fixed-pick copy at 1767d10): CLEARED first try
+- 46,820 ticks to x 213033, 365 planned presses over 195 s, the whole 5-floor tower in real GD.
+- Lag: load 1.03 s for 215,883 objects, 11,766 frames, median 60 fps, 1% low 58; 2 frames over 20 ms (33.4 ms at load,
+  23 ms at x 201750). Not laggy.
+- Open: GD rolls its own rooms on a random-pick copy, so other picks are checked in the sim only (all 243 clear); polish
+  (flat yellow columns by portals seed 7 floor 2, ship slides g135, no-click gaps).
