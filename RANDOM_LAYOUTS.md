@@ -289,3 +289,21 @@ the kernel killed one; its kept floors came back with `--keep 1,2,3,4`). Joined 
   23 ms at x 201750). Not laggy.
 - Open: GD rolls its own rooms on a random-pick copy, so other picks are checked in the sim only (all 243 clear); polish
   (flat yellow columns by portals seed 7 floor 2, ship slides g135, no-click gaps).
+
+### Handoff (2026-12-20): where GDLM 120 stands, and the polish list for the next thread
+- State: v4 on branch `claude/project-thread-d06thv` (draft PR 814, commit 1767d10+). Files in levels/random_tower5/
+  (rooms r5/r6/r7 = towerlab seeds 5/6/7, the joined `gdlm_120_random_tower.*`, fixed-pick copy `gdlm_120_random_towerf.*`).
+  Workbench viewer version v5 (session `tower`). Fixed-pick copy cleared in GD (run 3); 243/243 picks clear in the sim.
+- Rejoin: `node tools/towervariants.js --rooms levels/random_tower5/r6.gdlvl,levels/random_tower5/r5.gdlvl,levels/random_tower5/r7.gdlvl
+  --lives 1 --credit "Mainspring by Waterflame (CC BY-NC-SA)" --name "GDLM 120 random tower" --out levels/random_tower5/gdlm_120_random_tower.gdlvl`
+  (~35 min), then `node tools/lagstress.js fixed <it>`, `node tools/respawnlook.js <it>`, `wip.js put ... --plan <it>.planned.json`.
+  A room whose route breaks on a physics change: `node tools/routefix.js levels/random_tower5/rN.gdlvl` first.
+- GD runs: Remote Control on the home PC (folder GDLevelMaker, scratch worktree ../gdwb-rt120, safe to remove with
+  `git worktree remove`): `node tools/probe.js play file:levels/random_tower5/gdlm_120_random_towerf.gdlvl --launch --events
+  levels/random_tower5/gdlm_120_random_towerf.planned.json`, then `lagstress.js gd`, and on a death `probe_frames.js <log> <level> steps a b`.
+  Evgeni gave a standing go for PC runs (one at a time, announce each).
+- Polish list (do these next, then GD run again):
+  1. Flat yellow columns by the portals in floor 2 of room seed 7 (r7): bare-looking deco strips, dress or remove.
+  2. Ship slides (g135): lazy hold / let-go slides left in the ship stretches; tools/slides.js, towerseal `--slides-only`.
+  3. Long no-click gaps at joins and floor starts: tools/clickdensity.js / joinparts.js on the joined tower.
+  4. Then: Evgeni looks in the viewer; PR 814 out of draft once he is happy.
