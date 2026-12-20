@@ -373,8 +373,13 @@ function joinJump(a, out, n, portalAt, tier = null, b = null) {
   // 0.6 s in and the join check patched 4 s of ship with 0-tick taps. A cube jump spans ~4 columns at 1x, ~5 at 2x, ~6.5 at
   // 3x: the spike stands 9 columns before the portal, so the player lands and walks in (the wave keeps no vy: unchanged)
   const lastC = b && /^(ship|ufo|swing)$/.test(b.mode || "") ? portalAt - 9 : portalAt - 4;
+  // (and it LANDS ON THE FLAT (g184, v15 --section 10: the spike 9 columns before the portal stood right before the join's ramp,
+  // the cube came down on the slope, was launched off its top and met the portal in the air anyway): into a ship / ufo / swing
+  // the 8 columns after the spike are its own floor, no slope cell -- the landing and a step of walk before any ramp)
+  const slopeC = k => [...((at.get(Math.max(0, k)) || new Map()).values())].some(t => /[\/\\r7]/.test(t));
+  const landOk = (c, f) => !(b && /^(ship|ufo|swing)$/.test(b.mode || "")) || Array.from({ length: 8 }, (_, i) => c + 1 + i).every(k => k >= portalAt || (floor(k) === f && !slopeC(k)));
   for (let c = tailHaz ? 2 : 1; c <= lastC; c++) { const f = floor(c); if (!f) continue;
-    if ([c - 2, c - 1, c + 1].every(k => floor(k) === f && clear(k, f)) && clear(c, f)) ok.push(c); }
+    if ([c - 2, c - 1, c + 1].every(k => floor(k) === f && clear(k, f)) && clear(c, f) && landOk(c, f)) ok.push(c); }
   if (!ok.length) return null;
   // the LAST spot that fits: the jump carries the player into the change (Evgeni 2026-11-30: a transition is safe, and play
   // resumes "ideally with the player jumping into the next part"); an early one left 2 s of riding after it (short Hellgate v2)
@@ -894,18 +899,24 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const runOn = z => { if (!z || !z.map) return z; let f = null;
         // (and in the mode it leaves in: a ball -> wave join is not a cube walking a ramp; RainbowRoad v15 s5: four wave seeds
         // checked from a cube died 1 column past their join in the level, where a ball rolled in)
-        let m = null, rr = null;
+        let m = null, rr = null, post = 0, shift = 0;
         if (prev && prev.cur && prev.mode !== s.mode && /^(ship|wave|ufo|swing)$/.test(s.mode) && /^(cube|robot|ball|spider)$/.test(prev.mode || "")) try {
           const T = tilesOf(z.map), xr = /^(ball|spider|cube|robot)$/.test(prev.mode) ? prev.exitRow : null;   // (as joinPad: the same join, joinPrev)
-          const jj = SJ.join(joinPrev(prev.cur, xr), { T, w: z.map[0].length, h: z.map.length, mode: s.mode }); f = jj.exitFloor; m = prev.mode; rr = SJ.ceilEdge(prev.cur.T, prev.cur.w - 1, prev.cur.h, "R"); } catch (e) {}
+          const nx = { T, w: z.map[0].length, h: z.map.length, mode: s.mode }, jj = SJ.join(joinPrev(prev.cur, xr), nx); f = jj.exitFloor; m = prev.mode; rr = SJ.ceilEdge(prev.cur.T, prev.cur.w - 1, prev.cur.h, "R");
+          // (and with the level's tail: joinPad puts flat columns after scenejoin's core and moves the portal into them -- g184 round
+          // 3, Hellgate v15 s10: the level's ramp stood 6 columns before the ship portal, the check's 4, so the level's cube walked in
+          // at rest and the check's flew in off the ramp's top, 0.6 row and vy -2.8 apart, and the plan died 20 blocks in)
+          const jp = joinPad(prev.cur, nx, settleOf(nx), null, 0, xr, s.tier), pc0 = jj.portal ? jj.portal.c : jj.n - 1;
+          post = Math.max(0, jp.n - jp.lead - jj.n); shift = jp.portalAt - jp.lead - pc0; } catch (e) {}
+        if (post) z.runPost = post; else delete z.runPost; if (shift) z.runShift = shift; else delete z.runShift;
         if (f) z.runFloor = f; else delete z.runFloor; if (m && m !== "cube") z.runMode = m; else delete z.runMode; if (rr != null) z.runRoof = rr; else delete z.runRoof; return z; };
       const genBoth = (sd, kk = k) => { const gk = sd + "|" + gt + (DRAFT ? "|d" : ""); if (gz.has(gk)) return runOn(gz.get(gk)); const z = runUp(runOn(genBoth0(sd, kk)), sd, kk); gz.set(gk, z); return z; },
         // A FLIGHT PLANNED FROM THE REAL RUN-UP (g184, Hellgate v15 2026-12-20): a piece that flies its own plan (smoothship) is
         // made again with the run-up runOn found (the floor / mode / roof the section before leaves on), so its presses are the
         // flight the level really has; planned from the ground run-up, v15's ship came in off a jump from 5 rows up, its plan died
         // in the level and the join check patched 4 s of it with 0-tick taps
-        runUp = (z, sd, kk) => { if (!z || !z.map || !RUN_PLAN.has(s.type) || !(z.runFloor || z.runMode || z.runRoof != null)) return z;
-          RUNX = { runFloor: z.runFloor, runMode: z.runMode, runRoof: z.runRoof }; let z2 = null; try { z2 = runOn(genBoth0(sd, kk)); } catch (e) { z2 = null; } finally { RUNX = null; }
+        runUp = (z, sd, kk) => { if (!z || !z.map || !RUN_PLAN.has(s.type) || !(z.runFloor || z.runMode || z.runRoof != null || z.runPost || z.runShift)) return z;
+          RUNX = { runFloor: z.runFloor, runMode: z.runMode, runRoof: z.runRoof, runPost: z.runPost, runShift: z.runShift }; let z2 = null; try { z2 = runOn(genBoth0(sd, kk)); } catch (e) { z2 = null; } finally { RUNX = null; }
           return z2 && z2.map ? z2 : z; },
         // the piece's width is the room left after the join, and the join's length depends on the piece's first columns:
         // generated once at the width the last seed's join left (JN_GUESS; the first seed: 4), again only when its own join
