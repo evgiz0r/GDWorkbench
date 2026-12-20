@@ -1080,7 +1080,8 @@ gdsolver's `data/`, never committed). `node tests/tas_progress.js` is a ratchet 
 level gets -- raise its numbers when a fix gets further, never lower them. Facts found this way:
 slab (40) hitbox is centred; ids 5/73/80 are scenery; every slope skin is a slope; GD 2.2's own
 decoration list (`lib/objects_gd22.js`) beats OpenGD's 2.1 table; an upside-down cube that walks
-off a ledge can still jump until it falls faster than 2g (GD bug). Polargeist gets to 909/925.
+off a ledge can still jump until it falls faster than 2g (GD bug; only with "Fix Gravity Bug" off -- in our levels, kA32,1, it
+cannot: GDLM 120 GD run 2026-12-20, lib/physics.js COYOTE_FIX). Polargeist gets to 909/925.
 More facts from the plans (2026-11-22): a plan's tick t is our step t-1 (orbs at the edge of their
 reach decide it); an orb touched at the end of either of the last two ticks takes a press (GD's
 touched-orb list carries over a tick); hitboxes and saw radii grow with the object's scale (keys

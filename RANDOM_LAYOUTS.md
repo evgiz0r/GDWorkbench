@@ -261,3 +261,12 @@ the kernel killed one; its kept floors came back with `--keep 1,2,3,4`). Joined 
 - Open (next round): flat bright yellow columns by some mode portals (seen at 60 s, floor 2 of seed 7) -- not bare blocks
   (dressblock --bare on the room changed nothing there, and added 11k objects for the seal's roof rows: not kept); find what
   draws them. The ship slides (g135). Not played in GD yet (needs his go: probe runs on the PC).
+
+### GD run 1 (2026-12-20, PC probe, fixed-pick copy `gdlm_120_random_towerf`, rooms 1-1-1-1-1)
+- Died at 48.2 s (tick 11565, x 48548, ~25%), upside-down cube. Game and sim agreed frame by frame to tick 11513, where the
+  flipped cube walked off a ledge; the planned press 2 ticks later jumped in the sim (the upside-down "coyote") and did nothing
+  in GD. The coyote is GD's "is falling" bug, and our levels turn "Fix Gravity Bug" on (kA32,1): with it the flipped cube is
+  falling at once. Fixed in lib/physics.js (`GDLM_COYOTE_FIX=0` = old); the sim now dies at x 48550, the game's spot.
+- Lag: load 1.0 s for 215,883 objects; 2952 frames, median 60 fps, 1% low 58, one 33.8 ms frame at the start, then <= 19 ms.
+- probe.js fixes from the run: `play file:` falls back to the level's `.planned.json`; batch scans read only each attempt's
+  first line (an old 512 MB attempt file threw ERR_STRING_TOO_LONG).
