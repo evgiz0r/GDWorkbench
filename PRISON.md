@@ -6,6 +6,23 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-20 late: round 16 BUILT (thread "Add gameplay to the prison code tower")
+
+The tower's lanes got real play (tools/prisonv4.js CODE.LN, `laneItems` / `laneSolids` / `laneDeco`, planCode `laneBeats`):
+- Each lane after the split is 960-1050 units (round 15: ~500); a floor takes ~5.4 s (was ~3.3 s). Doors of both lanes still
+  sit at one x per floor (the next floor's state has to be one tick for every combo: evFor concatenates absolute ticks).
+- Lane items, a different sequence in each of the 8 lanes (no mirrors): `f` live fence, `p` platform (w, h rows), `o` a
+  3-col pillar behind its yellow orb (jump + orb press, too tall to jump alone), `r` reverse (blue orb flips you onto the
+  lane's roof over a live bars floor, a roof fence to hop "down" over, gravity portals flip you back). Max 2 of a concept a lane.
+- planCode beats are generic now: a single tap / robot hold, or a PAIR (jump, then the orb's own press), judged on the floor
+  or the roof (gs -1); each in the middle of its longest good run; windows printed as "tower floor N: ...". Tightest: the
+  two cube orb presses onto h3 pillars, 63 ms; the rest 96-340 ms.
+- Orb need: every lane with an orb is planned again with its orbs gone (NO_ORB) and must fail (planCode throws otherwise).
+- Digits late: the lane-start signs (groups 4940+2g+k) hang at 7% alpha, flicker, and light ~1.2 s before the split.
+- Lessons: a robot can't reach a 4-row pillar's orb in time (use h3); a fence right after a reverse needs ~120 units for the
+  fall after the gravity portals (laneBeats clamps windows after `r`); a platform's end needs ~170 units before a fence.
+- Open: GD probe run of f0 (laptop RC), random copy rebuild, his verdict.
+
 ## STATE 2026-12-20: round 16 asked (his note 2026-12-20 20:17 UTC, after round 15 cleared in GD)
 
 Round 15 (the 4-floor code tower, f0 in the viewer, random copy in project files `prison/not_in_viewer`) clears in real GD
