@@ -967,3 +967,14 @@ exits it looks bad"; "the ball was not spinning"; "structures in the spider ... 
 - Lone blocks: where a window's edge cut a box to its last block, that block stood alone, closed by its caps. A box's end
   block now shows only while its neighbour in the box does (a `_need` cap group), so boxes leave and come in two blocks wide.
 - Checks: clears, on his drawn path's side everywhere, avatarsync ok, bandride 0, offroute 0 of 604.
+
+## STATE 2026-12-20 (thread "Make RGB dream structures stand out" handed off)
+- v49 (branch claude/project-thread-v70wwk, 2a017300): calm after jump-outs (`--calm 2.5,1`), ball spin 540 deg/s
+  (`--balldps`), `_need` caps so lone end blocks at a window edge hide with their neighbour. PC GD run 12-19: cleared first
+  try, game = sim. Workbench row 20261219T193204.
+- 12-20, the "no upside-down coyote with Fix Gravity Bug on" rule (PR 814): rebuilt with it, the planned presses come out
+  byte for byte the same as v49 and routecheck says saved + planned clear. The 70.4% death routecheck reported on main was
+  main's OLD v40 copy of this level (main never got the v49 .gdlvl: GitHub push protection flagged the file once).
+- Open: faint one-block edge stubs in the blue window at 42-43 s (PC frames OneDrive local/xfer/rgb_v49/), the press
+  0.5 s after the first jump-out (the spikes need it), the knife-edge spike after the 49.15 s ball entry, the diagonal
+  spider step at blocks 441-449 (his sketch).
