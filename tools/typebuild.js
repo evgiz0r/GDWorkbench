@@ -249,8 +249,14 @@ function fillSlits(g, H, W) {
 }
 // size: a SIZE portal inside a wave arms only its 0.5 s grace (6 columns at 1x): Hellgate 1:34 v15's mini -> normal at 29-32 s
 // got a D roof 16 columns long and a held wave slid it past 3 planned presses (tools/slides.js, 2026-12-20, g186)
+// FLAT SURFACES ONLY (g187, Hellgate 1:34 v17 in GD, probe 2026-12-20): an upside-down wave armed by a D tile rose into a
+// ceiling slope at its way in; the sim rode it down at once, GD held it flat ~8 ticks 5 units higher, and the wave died 13 units
+// off the sim's path 0.75 s later. What GD does with a D tile on a slope is not measured (tools/waveslidewho.js: a D tile does
+// not save a head-on hit), so slopes are never armed: the plan and the join check keep clear of them, as unarmed walls kill
+// alike in GD and the sim. GDLM_WAVEARM_SLOPES=1 = arm slopes too (the old way)
 function waveArm(g, H, W, cols, size = new Set()) {
-  const at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c], FL = "#/\\", CE = "#7r"; let n = 0;
+  const slopes = process.env.GDLM_WAVEARM_SLOPES === "1";
+  const at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c], FL = slopes ? "#/\\" : "#", CE = slopes ? "#7r" : "#"; let n = 0;
   for (const pc of cols) { const c0 = Math.max(0, Math.floor(pc) - 5); let reach = 0;
     for (let c = c0; c < W; c++) { let r = 0;
       while (r < H) { while (r < H && at(c, r) !== "." && at(c, r) !== "D") r++; const a = r; while (r < H && (at(c, r) === "." || at(c, r) === "D")) r++; const b = r - 1;
