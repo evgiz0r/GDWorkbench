@@ -286,3 +286,21 @@ Debug: `GDLM_TYPEBUILD_JCDUMP=<dir>` writes each join-check round's joined level
   wave off view at 29.5 s; unfair floor at block 993 (robot -> ball); sections land easier than asked; probe.js batch
   summary reads multi-GB logs whole (crash after the result).
 
+
+### v15 (2026-12-20, thread "Fix Hellgate v14 open items"): the ship flies its own plan
+- Rebuilt cold from main + PR 815 (79 min, no UFO), then `--section 10` twice. Workbench version
+  `hellgate15/gdlm_110_hellgate_90` v1 (20261220T201632).
+- Judge: clears, 134 presses, **Harder** (v14 cold: Insane), no unfair spot, no prejump, tightest 54 ms, Layout 3.4, taste 70.
+- Fixed in the generators: g182 (smoothship walls leave every input +-2 ticks, `tools/genedge.js` measures it: 27 -> 10 inputs
+  under 2 ticks); g184 (a smoothship piece is re-made from the real run-up, typebuild `runUp`; the piece check builds the
+  level's join tail too, `z.runPost` / `z.runShift` in lib/planreplay.js level: the level's ramp stood 6 columns before the
+  portal and the check's 4, so the cube flew in off the ramp in the check and walked in at rest in the level; a join spike
+  into a ship / ufo / swing needs 8 flat columns to land on, never a ramp). The ship is no longer repaired at grain 40.
+- Open, next thread:
+  1. the wave s4 / s5: off view 29.5-30.9 s (g185, GEN.wave plans 13 rows against GD's 10-row band), lazy slide at 32 s,
+     and its plan dies at block 359.6 and is repaired at grain 40 to 438, so 35.2-35.7 s has 4 inputs with 1-tick strict
+     windows edgecentre cannot widen. Fix GEN.wave first: GD would likely die there.
+  2. the ship's hidden wall saws dip under GD's view 3 times for ~0.3 s (67.9, 68.9, 71.8 s); 2 inputs with 1-tick windows
+     at 68.2 / 70.3 s.
+  3. robot -> ball floor (block ~993), sections solving Easy alone while the level is Harder (balance 1.2).
+  4. then the GD probe run on the PC (Evgeni's standing go) and feel rounds.
