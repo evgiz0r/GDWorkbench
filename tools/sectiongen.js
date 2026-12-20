@@ -977,7 +977,7 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
   const e = fitCorridor(ys, bands, W, H, gap, TPC, { m: 8, half: 5, rest: GR, bandSafe: false, g0: b0 }); if (!e) return null;
   if (e[0] !== b0 || e[1] !== b0) return null;   // (a slope at column 0 kills the wave as it comes in: "block edge")
   const presses = []; for (let i = 0; i < ev.length; i++) if (ev[i][1] === "press") presses.push([ev[i][0], ev[i + 1] ? ev[i + 1][0] : W]);
-  return { e, ys, TPC, presses, movers, portals }; }
+  return { e, ys, TPC, presses, movers, portals, bands }; }
 let pend = null;
 CONCEPT.wave = "a 45-degree zigzag tunnel fitted around a planned flight: legs of every size, a quick middle, a ground slide, two turns made by gravity portals";
 // o.gap: the tunnel's rows (default by tier, 6 -> 4); o.grav === false: no gravity pair (Evgeni on GDLM 78 v10: "the wave is a bit
@@ -996,10 +996,30 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx
   if (!P) return waveShape(o);
   const E = x => P.e[clamp(x, 0, P.e.length - 1)]; tunnel(G, W, E, gap, H - 1);
   for (const [c, r] of P.movers) G.put(c, r, "A");
+  // THE PIECE SETS ITS OWN BAND (g185, Hellgate 1:34 v16 at 33.7 s): the plan flies the band its entry gives (band0 = entry
+  // floor - 4), but a wave after a wave keeps the band of the wave before (no portal at a same-mode join), so the second piece
+  // was flown one row under its roof on the old band's invisible ceiling -- held, it slid past 3 presses -- and its plan died
+  // where the bands disagreed (a 1 s repair at block 387). A hidden wave portal (A) in its second column, at the band's middle
+  // (lib/physics.js: floor = portal y - 150), re-sets the band to the plan's.
+  if (H > 10 && P.bands[0] > 0) G.put(1, P.bands[0] + 5, "A");
   for (const [c, r, t] of P.portals) G.put(c, clamp(r, E(c), E(c) + gap - 1), t);
   const path = []; for (let t = 0; t < P.ys.length; t += 8) path.push([+(t / P.TPC).toFixed(2), +(P.ys[t] / 30 - 0.5).toFixed(2)]);
   let map = G.rows(); const offsets = {}; if (o.hug !== false && (typeof process === "undefined" || !process.env || process.env.GDLM_WAVEHUG !== "0")) map = hugWave(map, P.ys, P.TPC, ctx(o, 13).d, rng(((o.seed ?? 1) * 7919 + 11) >>> 0), Object.assign({}, o, { _offsets: offsets }));
+  map = waveBandRoof(map, P);
   return Object.assign({ map, mode: "wave", presses: P.presses, path }, Object.keys(offsets).length ? { offsets } : {}); };
+// THE WAVE'S ROOF AT ITS BAND'S TOP (g185, Hellgate 1:34 v15 at 29.5-32 s): a 13-row wave piece flies inside one 10-row band
+// (the plan never leaves it), but the tunnel's roof stood up to 3 rows over the band's invisible ceiling: GD frames the band
+// (view top = band top + 10), so the roof drew above the screen, and the wave held flat on the invisible ceiling for 1.2 s
+// (the solver's route; tools/slides.js: a held wave skipped 3 presses). Every open cell at or over the band's top (the
+// highest band the plan uses in that column) is filled, so the roof is a real block you see and that kills a held wave.
+function waveBandRoof(map, P) {
+  if (!P.bands || !P.bands.length) return map;
+  const H = map.length, W = map[0].length, top = new Array(W).fill(-1);
+  for (let t = 0; t < P.bands.length; t++) { const c = Math.min(W - 1, Math.floor(t / P.TPC)); top[c] = Math.max(top[c], P.bands[t] + 10); }
+  const g = map.map(r => r.split(""));
+  for (let c = 0; c < W; c++) { const tr = top[c] < 0 ? (c ? top[c - 1] : -1) : top[c]; if (tr < 0) continue; top[c] = tr;
+    for (let r = tr; r < H; r++) if (g[H - 1 - r][c] === ".") g[H - 1 - r][c] = "#"; }
+  return g.map(r => r.join("")); }
 // THE CORRIDOR HUGS THE FLIGHT (Evgeni 2026-11-29: "all wave sections suffer from major gameplay issues ... all very basic, no
 // wave shapes almost just open space"; the 7-row tunnel around a zigzag left half its cells empty -- tools/wavestudy.js: open
 // 22-51%, spike-lined 1-5%; official wave pieces are 2.8-4 rows, 100-200 hazards per 100 columns, knowledge/lego.json). From

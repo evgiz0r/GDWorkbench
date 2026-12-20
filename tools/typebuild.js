@@ -247,7 +247,9 @@ function fillSlits(g, H, W) {
       break; } }
   return n;
 }
-function waveArm(g, H, W, cols) {
+// size: a SIZE portal inside a wave arms only its 0.5 s grace (6 columns at 1x): Hellgate 1:34 v15's mini -> normal at 29-32 s
+// got a D roof 16 columns long and a held wave slid it past 3 planned presses (tools/slides.js, 2026-12-20, g186)
+function waveArm(g, H, W, cols, size = new Set()) {
   const at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c], FL = "#/\\", CE = "#7r"; let n = 0;
   for (const pc of cols) { const c0 = Math.max(0, Math.floor(pc) - 5); let reach = 0;
     for (let c = c0; c < W; c++) { let r = 0;
@@ -255,7 +257,7 @@ function waveArm(g, H, W, cols) {
         if (a > b || a >= H) break; if (c <= pc) reach = Math.max(reach, b - a + 4);
         if (FL.includes(at(c, a - 1)) && at(c, a) === ".") { g[H - 1 - a][c] = "D"; n++; }
         if (b + 1 < H && CE.includes(at(c, b + 1)) && b > a && at(c, b) === ".") { g[H - 1 - b][c] = "D"; n++; } }
-      if (c > pc && c - pc >= Math.min(14, reach)) break; } }
+      if (c > pc && c - pc >= Math.min(size.has(pc) ? 6 : 14, reach)) break; } }
   return n;
 }
 // the last gravity portal of a section map in column order ("G" upside down, "N" normal, null none); a blue / green orb or a blue pad (B, E, K)
@@ -1430,7 +1432,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // RainbowRoad v17's two at 47.8 / 49.8 s, "no input dies, held dies", 2026-12-14)
   const modeAt = c => { let m = null, mc = -1; for (const p of portals) if (p.mode && p.c <= c && p.c > mc) { mc = p.c; m = p.mode; } return m; }, sizeCols = [];
   for (let c = 0; c < W; c++) for (let r = 0; r < Hw; r++) { const ch = gw[Hw - 1 - r][c]; if ((ch === "I" || ch === "S") && modeAt(c) === "wave") { sizeCols.push(c); break; } }
-  const armed = process.env.GDLM_WAVEARM === "0" ? 0 : waveArm(gw, Hw, W, portals.filter(p => p.mode === "wave").map(p => p.c).concat(sizeCols));
+  const armed = process.env.GDLM_WAVEARM === "0" ? 0 : waveArm(gw, Hw, W, portals.filter(p => p.mode === "wave").map(p => p.c).concat(sizeCols), new Set(sizeCols));
   if (armed) console.log(`   wave entries: ${armed} D tiles so a player who lets go lives`);
   // NO SLITS (Evgeni 2026-12-02 on GDLM 101: "wierd gap in structure, cant fall through. better fill such"): a cell (or two) left
   // empty between solids of one row, with a solid or a hazard right behind it (under a floor, over a ceiling), is filled -- the

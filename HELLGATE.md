@@ -304,3 +304,17 @@ Debug: `GDLM_TYPEBUILD_JCDUMP=<dir>` writes each join-check round's joined level
      at 68.2 / 70.3 s.
   3. robot -> ball floor (block ~993), sections solving Easy alone while the level is Harder (balance 1.2).
   4. then the GD probe run on the PC (Evgeni's standing go) and feel rounds.
+
+### v16 (2026-12-20, same thread): the waves fixed in GEN.wave
+- `--section 4,5` then `--section 5` (17.6 min each, measured). Workbench version `hellgate16/gdlm_110_hellgate_90` v1
+  (20261220T210732), route centred by edgecentre (levels/gdlm_110_hellgate_90.route.json).
+- Judge: clears, 140 presses, **Harder**, no unfair spot, tightest 54 ms, Layout 3.7 (balance 1.7), taste 70.
+- Fixed in the generators: g185 (GEN.wave `waveBandRoof`: every open cell over the plan's band top is filled, so the roof
+  stands in GD's view and a held wave dies there instead of riding the invisible band ceiling; a hidden A portal in column 1
+  sets the piece's own band, since a wave after a wave kept the band of the first and the second was flown a row under its
+  roof); g186 (typebuild waveArm: a size portal inside a wave arms 6 columns, its 0.5 s grace, not up to 14). The wave's
+  off-view stretch and both lazy slides are gone; no 1-tick input left in the wave.
+- Open: (1) the ship s10: 11 inputs with 0-2 tick strict windows at 66.9-72.4 s and its hidden wall saws under GD's view
+  at 69.6 / 72.5 / 75.2 s (smoothship); (2) a grain-40 repair still starts at block 383.9 (s5) and others at 67.9, 158.9,
+  292.9, 303.9, 681.9, 1040.3: the pieces' plans vs the joined level; (3) robot -> ball floor, tier balance; (4) the GD
+  probe run on the PC.
