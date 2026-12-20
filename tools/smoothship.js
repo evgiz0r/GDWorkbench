@@ -51,7 +51,9 @@ function make(o, X) {
     if (last) { const fg = grav !== 1, fs = spd !== base;
       if (fs) { g.speed = base; k = fg ? "both" : "speed"; } else k = fg ? "grav" : "none"; }
     g.k = k; });
-  // ---- the world: the entry floor, the gate portals so far, the zoom pair
+  // ---- the world: the entry floor, the gate portals so far, the zoom pair; o.runFloor / runMode / runRoof = the run-up the
+  // level really has in front (typebuild runOn, g184: Hellgate v15's ship was planned from the ground run-up, came in off a
+  // jump-in from a floor 5 rows up, and the level's solver patched 4 s of it with 0-tick taps)
   const header = GD.DEFAULT_HEADER.replace(/(^|,)kA4,\d+/, "$1kA4," + ({ "0.5x": 1, "1x": 0, "2x": 2, "3x": 3, "4x": 4 }[base] || 0));
   const portals = []; let zoomX = null;
   const zoomObjs = () => zoomX == null || z === 1 ? [] : [
@@ -59,7 +61,7 @@ function make(o, X) {
     { id: 1913, x: (W - 1) * 30, y: 15, rot: 0, props: { 371: "1", 10: "0.4", 30: "2" } }, { id: 1916, x: (W - 1) * 30, y: 45, rot: 0, props: { 29: "0", 10: "0.4", 30: "2" } }];
   const world = (dr = 0) => { const G0 = grid(W, H); G0.box(0, 1, 0, e - 1 + dr); G0.put(W - 1, H - 1, LET[base]);
     for (const [c, r, ch] of portals) { if (ch === "G" || ch === "N") { for (let q = r - 1; q <= r + 1; q++) if (q >= 0 && q < H) G0.put(c, q, ch); } else G0.put(c, r, ch); }
-    const zz = { map: G0.rows(), mode: "ship", presses: [], free: zoomObjs() }, L = PR.level(zz, SJ); return { w: GD.makeWorld(L.objects, header), L }; };
+    const zz = { map: G0.rows(), mode: "ship", presses: [], free: zoomObjs() }; for (const kx of ["runFloor", "runMode", "runRoof"]) if (o[kx] != null) zz[kx] = o[kx]; const L = PR.level(zz, SJ); return { w: GD.makeWorld(L.objects, header), L }; };
   let Wd = world();
   // where the ship portal is (the zoom goes 1.5 columns before it)
   { const s = GD.startState(Wd.w); s.used = []; let k = 0; while (!s.dead && s.mode !== "ship" && k++ < 4000) GD.step(Wd.w, s, { press: false, held: false });

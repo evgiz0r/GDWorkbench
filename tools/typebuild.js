@@ -133,6 +133,8 @@ const NEED_PEN = 80;
 // join check no longer takes pieces out round a death point (that section is regenerated instead). brief.doors: false = the
 // old matched seams.
 const DOOR_RAISE = 6, DOOR_MISS = 1, GROUND_DOOR = /^(cube|cube-ud|robot|ball|spider)$/;
+const RUN_PLAN = new Set(["smoothship"]);   // pieces whose flight is planned from the run-up in front (runUp, g184)
+let RUNX = null;   // that run-up while such a piece is made again
 const N_ = require("./needs.js");
 // the mode name at each section gate (brief "gateSigns": true | {first: true, speed: false}): one sign where the mode (or its
 // gravity) changes, t = the section's start in level seconds; tools/scenes/typefx.js hangs them with tools/levelsigns.js
@@ -331,13 +333,13 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier 
       const FLT = new Set(["#", "/", "\\"]), ROOM = 3, ftop = c => { let r = 0; while (has.has(c + "," + r) && out.some(q => q.c === c && q.r === r && FLT.has(q.t))) r++; return r; };
       for (let c = 0; c < portalAt; c++) { const up = Math.max(0, ftop(c) + ROOM - rows[0]);
         for (const rr of rows) if (!has.has(c + "," + (rr + up))) out.push({ t: "#", c, r: rr + up }); } } }
-  return { n, core: j.n, why: j.why, lead: L, tail: TAIL, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt, tier), jumpIn: out.some(q => q.jumpIn), blocked: joinBlock(a, out, n, portalAt, exitRow, !!j.low, j.portal && j.portal.r) };
+  return { n, core: j.n, why: j.why, lead: L, tail: TAIL, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt, tier, b), jumpIn: out.some(q => q.jumpIn), blocked: joinBlock(a, out, n, portalAt, exitRow, !!j.low, j.portal && j.portal.r) };
 }
 // A PRESS IN EVERY LONG JOIN (Evgeni 2026-11-29 on the short Hellgate: "strong transitions between sections", "energetic a bit
 // more"; its judge found 2.0-3.4 s with no click across every join, the join's ramps and tapers alone ~1-1.8 s): out of a jumping
 // mode (cube, robot) a join of 10+ columns gets one spike on a flat stretch of its floor with open air above, so the player jumps
 // in the middle of the change instead of riding it out. Returns the spike's column (null: none fits, the join stays as drawn).
-function joinJump(a, out, n, portalAt, tier = null) {
+function joinJump(a, out, n, portalAt, tier = null, b = null) {
   if (!a || !/^(cube|robot)$/.test(a.mode || "") || n < 5) return null;
   const at = new Map(); for (const q of out) { if (!at.has(q.c)) at.set(q.c, new Map()); at.get(q.c).set(q.r, q.t); }
   // left of the join is the section before, whose last column the LEAD columns copy: same floor
@@ -366,7 +368,12 @@ function joinJump(a, out, n, portalAt, tier = null) {
   const ok = [];
   // right after the section (c 1) only when its last 3 columns hold no hazard: no spike 2 blocks after its own
   const tailHaz = (a.T || []).some(q => q.c >= a.w - 3 && /[\^vojnim]/.test(q.t));
-  for (let c = tailHaz ? 2 : 1; c <= portalAt - 4; c++) { const f = floor(c); if (!f) continue;
+  // INTO A SHIP / UFO / SWING THE JUMP LANDS FIRST (g184, Hellgate v15 2026-12-20): a jump that carried the cube into a ship
+  // portal gave the ship the jump's vy, which the piece's planned flight (planned from a walk-in) never had: the plan died
+  // 0.6 s in and the join check patched 4 s of ship with 0-tick taps. A cube jump spans ~4 columns at 1x, ~5 at 2x, ~6.5 at
+  // 3x: the spike stands 9 columns before the portal, so the player lands and walks in (the wave keeps no vy: unchanged)
+  const lastC = b && /^(ship|ufo|swing)$/.test(b.mode || "") ? portalAt - 9 : portalAt - 4;
+  for (let c = tailHaz ? 2 : 1; c <= lastC; c++) { const f = floor(c); if (!f) continue;
     if ([c - 2, c - 1, c + 1].every(k => floor(k) === f && clear(k, f)) && clear(c, f)) ok.push(c); }
   if (!ok.length) return null;
   // the LAST spot that fits: the jump carries the player into the change (Evgeni 2026-11-30: a transition is safe, and play
@@ -864,7 +871,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // column wider or narrower, 2026-12-01)
       genRaw0 = (W, seed, kk = k, ent = null) => { const z = genRaw00(W, seed, kk, ent);
         if (z && typeof z === "object") Object.defineProperty(z, "genArgs", { value: { W: Math.round(W), ent, kk }, enumerable: false, configurable: true, writable: true }); return z; },
-      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ ...(DRAFT ? { draft: true } : {}), cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gTier, ...(calD != null ? { ease: false, calib: false } : {}), ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(rowsOf(s) ? { rows: rowsOf(s) } : kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), ...(s.reverse != null ? { reverse: s.reverse } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, orbs: s.orbs ?? brief.orbs ?? ORB_RATE[gt] ?? 0.3, orbKinds: s.orbKinds || brief.orbKinds || ORB_KINDS_T(gt), releaseWin: true, knobTier: gt, ...((s.design || brief.design) ? { design: Object.assign({}, brief.design || {}, s.design || {}) } : {}), ...((s.speedGates ?? brief.speedGates) === false ? { speedGates: false } : {}) }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin }); if (!z) return z;
+      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ ...(RUNX || {}), ...(DRAFT ? { draft: true } : {}), cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gTier, ...(calD != null ? { ease: false, calib: false } : {}), ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(rowsOf(s) ? { rows: rowsOf(s) } : kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), ...(s.reverse != null ? { reverse: s.reverse } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, orbs: s.orbs ?? brief.orbs ?? ORB_RATE[gt] ?? 0.3, orbKinds: s.orbKinds || brief.orbKinds || ORB_KINDS_T(gt), releaseWin: true, knobTier: gt, ...((s.design || brief.design) ? { design: Object.assign({}, brief.design || {}, s.design || {}) } : {}), ...((s.speedGates ?? brief.speedGates) === false ? { speedGates: false } : {}) }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin }); if (!z) return z;
         if (z && typeof z === "object" && z.tier == null) Object.defineProperty(z, "tier", { value: gt, enumerable: false, configurable: true, writable: true });   // blockSlide's wall margin by tier
         if (s.mode === "cube-ud" && !z.map.some(l => (/^step/.test(s.type) ? /[GBE]/ : /G/).test(l))) {   // a click-by-click cube flips by blue / green orbs too   // upside down needs a G portal inside: another flipping type
           // a click-by-click cube with no flip at this width: the same type again, gravity acts weighted up, a few seeds -- never
@@ -892,14 +899,21 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
           const T = tilesOf(z.map), xr = /^(ball|spider|cube|robot)$/.test(prev.mode) ? prev.exitRow : null;   // (as joinPad: the same join, joinPrev)
           const jj = SJ.join(joinPrev(prev.cur, xr), { T, w: z.map[0].length, h: z.map.length, mode: s.mode }); f = jj.exitFloor; m = prev.mode; rr = SJ.ceilEdge(prev.cur.T, prev.cur.w - 1, prev.cur.h, "R"); } catch (e) {}
         if (f) z.runFloor = f; else delete z.runFloor; if (m && m !== "cube") z.runMode = m; else delete z.runMode; if (rr != null) z.runRoof = rr; else delete z.runRoof; return z; };
-      const genBoth = (sd, kk = k) => { const gk = sd + "|" + gt + (DRAFT ? "|d" : ""); if (gz.has(gk)) return runOn(gz.get(gk)); const z = runOn(genBoth0(sd, kk)); gz.set(gk, z); return z; },
+      const genBoth = (sd, kk = k) => { const gk = sd + "|" + gt + (DRAFT ? "|d" : ""); if (gz.has(gk)) return runOn(gz.get(gk)); const z = runUp(runOn(genBoth0(sd, kk)), sd, kk); gz.set(gk, z); return z; },
+        // A FLIGHT PLANNED FROM THE REAL RUN-UP (g184, Hellgate v15 2026-12-20): a piece that flies its own plan (smoothship) is
+        // made again with the run-up runOn found (the floor / mode / roof the section before leaves on), so its presses are the
+        // flight the level really has; planned from the ground run-up, v15's ship came in off a jump from 5 rows up, its plan died
+        // in the level and the join check patched 4 s of it with 0-tick taps
+        runUp = (z, sd, kk) => { if (!z || !z.map || !RUN_PLAN.has(s.type) || !(z.runFloor || z.runMode || z.runRoof != null)) return z;
+          RUNX = { runFloor: z.runFloor, runMode: z.runMode, runRoof: z.runRoof }; let z2 = null; try { z2 = runOn(genBoth0(sd, kk)); } catch (e) { z2 = null; } finally { RUNX = null; }
+          return z2 && z2.map ? z2 : z; },
         // the piece's width is the room left after the join, and the join's length depends on the piece's first columns:
         // generated once at the width the last seed's join left (JN_GUESS; the first seed: 4), again only when its own join
         // comes out another length (2026-11-30: every seed was generated twice, half of all generation)
         genBoth0 = (sd, kk = k) => { if (pin && pin.gen) { let z = genRaw0(pin.gen.W, sd, pin.gen.kk ?? kk, pin.gen.ent); if (z && pin.gen.raise) { const ga = z.genArgs; z = require("../lib/combo.js").raise(z, pin.gen.raise); Object.defineProperty(z, "genArgs", { value: Object.assign({}, ga, { raise: pin.gen.raise }), enumerable: false, configurable: true, writable: true }); }
           if (z) { z.speedName = s.speed; if ((!RAW_PLAN || RAW_PLAN.has(s.mode)) && !o.dry && brief.rawCandidates !== false) z.noNatural = true; } return z; }
           const g = prev && !CORR ? (jnGuess ?? 4) : 0; let z = gen(endCol - col - g, sd, kk); if (!z) return null;
-        const cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length };
+        const cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length, mode: s.mode };
         const st = CORR && prev && prev.lane && z.corridors ? laneStep(prev.lane, z.corridors.start, prev.mode, s.mode === "cube-ud" ? "cube" : s.mode) : null;
         const jn = prev && !CORR ? joinPad(prev.cur, cur, settleOf(cur)).n : st ? st.n : 0; if (prev && !CORR) jnGuess = jn;
         if (jn !== g) z = gen(endCol - col - jn, sd, kk);
@@ -946,7 +960,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const edges = c.ok ? edgeGaps(c.inputs, z.map[0].length, BPS[s.speed]) : { head: 0, tail: 0 };
       // across the join just before it: the previous section's empty end + the join's columns + this one's empty start, past
       // JOIN_GAP_S (a hair under the judge's 1.6 s), scored down twice as hard
-      const zc = prev && c.ok ? { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length } : null;
+      const zc = prev && c.ok ? { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length, mode: s.mode } : null;
       const jp = zc ? joinPad(prev.cur, zc, settleOf(zc), null, 0, /^(ball|spider)$/.test(prev.mode) ? prev.exitRow : null, s.tier) : null, B = BPS[s.speed];
       // with a press in the join (joinJump) the no-click stretch is the longer of its two sides
       const across = !jp ? 0 : jp.pressAt == null ? (prev.tail || 0) + jp.n / B + edges.head : Math.max((prev.tail || 0) + jp.pressAt / B, (jp.n - jp.pressAt) / B + edges.head);
