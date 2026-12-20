@@ -273,3 +273,10 @@ the kernel killed one; its kept floors came back with `--keep 1,2,3,4`). Joined 
 - **v3 (2026-12-20):** the 3 rooms re-joined on the fixed rule (room 6's own route: 10 repairs; at their new x the joiner
   repaired floor 2/3 rooms 1-15 presses), 215,569 objects, **243 of 243 layouts clear in the sim**, respawnlook clean,
   the fixed-pick copy clears (194.6 s). In the viewer as v4 (session `tower`). Next: GD run 2 of the fixed-pick copy.
+
+### GD run 2 (2026-12-20, PC probe, the v3 fixed-pick copy at 14cd3f4)
+- Died at 171.2 s (tick 41088, x 205916, ~88%), ship into a saw at y 2923; the sim cleared the same presses.
+- Cause: at tick 35479 a cube ran off a slope's top onto a level block and the sim's jump snap moved it 1 unit more than GD
+  (PHYSICS.md "No jump snap after riding a slope"). Small passing gaps before it (robot boost a tick longer, spider teleports
+  a tick later, ball up to 19 units) all closed again. Fixed in the sim; with it the sim dies at the game's spot.
+- Lag: load 1.33 s, 10,332 frames, median 60 fps, 1% low 58, worst 37 ms at load. Not laggy.
