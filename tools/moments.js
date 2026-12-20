@@ -125,6 +125,17 @@ function plan({ music, from = 0, P, parts, opts = {} }) {
       if (p.mode) prev = p.mode;
     }
   }
+  // NO CAMERA MOVES OVER A FLYING / BALL BAND (Hellgate 1:34 v18 in GD, 2026-12-20): a cameraBreath (zoom 0.82 + offset) inside
+  // the hard wave at 32.8 s took GD's band roof away -- the wave GD flew straight past the sim's roof at y 300 into the blocks
+  // over it and died at 34.2 s, where the sim rides the roof (a zoom AFTER the portal; RainbowRoad v10 saw the opposite, so
+  // GD's rule is not known yet: LABS.md). Until a lab settles it, a moment whose zoom / offset (0.5 s + 1.8 s settle) reaches
+  // into a ship / ufo / wave / swing / ball / spider part trades cameraBreath for another effect. opts.bandCamera = keep it.
+  if (!opts.bandCamera) { const BANDM = new Set(["ship", "ufo", "wave", "swing", "ball", "spider", "fly", "flappy"]);
+    for (const m of out) { if (!m.effects.includes("cameraBreath")) continue;
+      const hit = parts.some(q => q.mode && BANDM.has(q.mode) && (q.b0 - 1) * P < m.t + 2.4 && (q.b1 - 1) * P > m.t - 0.1);
+      if (!hit) continue;
+      const alt = ["riseReveal", "slabsFall", "gateShut"].find(e => !m.effects.includes(e));
+      m.effects = m.effects.map(e => e === "cameraBreath" ? alt : e).filter(Boolean); m.why += "; no camera move over a band (cameraBreath -> " + alt + ")"; } }
   for (const m of out) { delete m.s; }
   return out;
 }

@@ -116,3 +116,15 @@ bottom is at -90 (GD's clamp).
 - The follow camera keeps the player ~205 units from the view's left edge at zoom 1.
 In the sim: lib/vfx.js (statics with exit / x only, centresOf for camera locks under a held view), viewer/index.html,
 tools/sceneview.js; lib/physics.js staticBand ends a static band at an exit / x-only 1914 (the band after an exit is ASSUMED).
+
+## A zoom + offset AFTER a wave portal moved GD's roof (Hellgate 1:34 v18 probe run, 2026-12-20)
+
+The hard wave (portal x 8925, band 0-300 in the sim) rode the band roof at x 9820 (31.2 s) in GD exactly as the sim did. Then
+a cameraBreath moment fired at x 11031.7: zoom 0.816 over 0.35 s with a camera offset -24.6 (1916, eased), both back over
+1.8 s from x 11187. At x 11166 (34.0 s) the sim rides the roof at y 290 again; GD flew straight past y 300 into the blocks over
+it and died at x 11187 (sim y 310.8). So in GD the roof was above 310 there (300 / 0.816 = 368 would fit a band re-taken with
+the zoom). RainbowRoad v10 saw a zoom easing in long after a SHIP portal leave GD's roof alone (lib/physics.js offsetBand), so
+the rule is not known: maybe GD re-takes the band when a 1916 offset fires, maybe wave differs from ship. Not modelled; the
+generator avoids it (tools/moments.js: no cameraBreath over a band part, g188). Settle with a band lab station: wave, zoom 0.8
++ offset fired 3 s after the portal, then hold up into a block row at y 300-330.
+
