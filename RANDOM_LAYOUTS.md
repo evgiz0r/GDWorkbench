@@ -280,3 +280,5 @@ the kernel killed one; its kept floors came back with `--keep 1,2,3,4`). Joined 
   (PHYSICS.md "No jump snap after riding a slope"). Small passing gaps before it (robot boost a tick longer, spider teleports
   a tick later, ball up to 19 units) all closed again. Fixed in the sim; with it the sim dies at the game's spot.
 - Lag: load 1.33 s, 10,332 frames, median 60 fps, 1% low 58, worst 37 ms at load. Not laggy.
+- **v4 (2026-12-20):** rooms 5 and 6 re-planned on the new rule (7 / 5 repairs), re-joined: 215,569 objects, **243 of 243
+  layouts clear**, respawnlook clean, the fixed-pick copy clears (194.6 s). Next: GD run 3.
