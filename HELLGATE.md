@@ -273,3 +273,16 @@ gencache code key; PERF.md). Open:
   spikes-only column as ground);
 - wave lazy slides 30.7-38 s (4) and a ball edge slide at 87.6 s; the smooth ship's wall glow is loud in the wbshots (68 s).
 Debug: `GDLM_TYPEBUILD_JCDUMP=<dir>` writes each join-check round's joined level.
+
+### v14 (2026-12-19/20): rebuilt from main, vibrant, GD-tested
+- Brief `briefs/110_hellgate_90.types.json`: split 12, orbs 0.55, bold sectionLook, speed portals, no UFO, areafx
+  moving structures (13 groups, ~8k objects). Cold typebuild 72.5 min (cloud). Generator fixes on the way: g180 joins
+  from a floating floor (typebuild `joinPrev`), g181 smoothship corridor at least the tier's open rows.
+- Judge: clears, 146 presses, tightest 92 ms, Layout 3.8, Harder, taste 71; ~37k objects (42.4k in GD).
+- GD probe run on the PC: saved route died at 32.5 s (wave press 2 ticks off its strict edge); routes centred in their
+  strict windows cleared first try, 96 s, no lag (p99 frame 17.7 ms). x matches to 0.05; y parts in the ball 14.7-20 s.
+  Since then `tools/edgecentre.js` centres every route before it ships; the saved route.json is the centred one.
+- Open: smoothship s10 66.5-72.2 s has 0-1 tick strict windows (g182); prejump; lazy slides at blocks 362 / 833 / 1007;
+  wave off view at 29.5 s; unfair floor at block 993 (robot -> ball); sections land easier than asked; probe.js batch
+  summary reads multi-GB logs whole (crash after the result).
+

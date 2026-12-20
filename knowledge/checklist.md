@@ -230,6 +230,10 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   all, one orb kind, and a hazard-free surface ~1 block after the last orb. Never a chain where a
   normal click falls to death or that carries the cube toward the screen's edge.
   `node tools/obstacles.js orbchains --file <level>`. (levels/obstacles.md section 5; GDLM 46 v2)
+- [ ] **Routes that ship sit inside their windows**: every input of a route handed to GD (probe run, viewer) is
+  >= 3 ticks off both edges of its STRICT window (others fixed) where the window allows; GD is often a tick off the sim.
+  `node tools/edgecentre.js <level> --route r.json --write r.json` (Hellgate 1:34 v14, 2026-12-20: died at 32.5 s on a
+  2-tick edge press, cleared once centred). Windows under 2 x 3 ticks are a generator issue (g182: smoothship).
 - [ ] **A landing you can stay on**: after an orb, pad or obstacle, the cube lands on one surface across
   every early/late press; never a gap in front of a wall that needs an instant jump (a dead end).
   `node tools/polish.js <level> --dry --passes none` (two 4 ms jumps there). (critiques.md GDLM 44 v12)
