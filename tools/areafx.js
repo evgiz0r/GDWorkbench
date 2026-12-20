@@ -110,14 +110,19 @@ function structPlan(GD, level, spec = {}, o = {}) {
   if (!body.length) return { objs: [], groups: [], notes: ["moving structures: no play objects"] };
   const cell = new Set(), R = 3; for (const q of body) { const cx = Math.floor(q.x / 30), cy = Math.floor(q.y / 30); for (let dx = -R; dx <= R; dx++) for (let dy = -R; dy <= R; dy++) cell.add((cx + dx) + "," + (cy + dy)); }
   const xs = body.map(q => q.x), x0 = Math.min(...xs), x1 = Math.max(...xs), sp = 311.6, lo = x0 + 2 * sp, hi = x1 - 5 * sp;
-  const take = objs.filter(q => q.x > lo && q.x < hi && !groupsOf(q).some(g => moved.has(g)) && (BODY(q) || (kind(q.id) === "decoration" && q.id !== 914 && cell.has(Math.floor(q.x / 30) + "," + Math.floor(q.y / 30)))));
+  // PLAY OBJECTS STAY PUT unless o.play (g189, 2026-12-20): Hellgate 1:34 v18 and v19 both died in GD inside an area-moved
+  // structure group (7527 at 34.2 s, 7524 at 29.3 s) -- the wave flew where the sim has a settled roof, so GD does not put
+  // area-moved solids where the sim does (LABS.md "area move on play objects"). Until a lab matches them, only the
+  // structures' deco arrives by area move; the blocks, hazards, orbs and pads are where the route meets them.
+  const playOk = o.play === true;
+  const take = objs.filter(q => q.x > lo && q.x < hi && !groupsOf(q).some(g => moved.has(g)) && ((playOk && BODY(q)) || (kind(q.id) === "decoration" && q.id !== 914 && cell.has(Math.floor(q.x / 30) + "," + Math.floor(q.y / 30)))));
   const secCols = (((spec.sectionsInfo && spec.sectionsInfo.length && spec.sectionsInfo) || (spec.structures && spec.structures.sections) || [{ from: 0 }]).map(s => (s.from != null ? s.from : s.c0 != null ? s.c0 : 0) * 30)).sort((a, b) => a - b);
   const styles = o.styles || ["rise", "drop"], len = o.len || S_LEN, dz = o.dz != null ? o.dz : S_DZ, lift = o.lift || S_LIFT, max = o.max || S_MAX, next = freeGroup(objs, o.group0 || 7400);
   const bySec = new Map(); for (const q of take) { let k = 0; while (k + 1 < secCols.length && secCols[k + 1] <= q.x) k++; if (!bySec.has(k)) bySec.set(k, []); bySec.get(k).push(q); }
   let n = 0; const out = [], groups = [];
   const cap = Math.max(50, Math.floor(max / Math.max(1, bySec.size)));   // an even share per section: every section moves
   for (const [k, all] of [...bySec].sort((a, b) => a[0] - b[0])) {
-    const list = all.length <= cap ? all : all.filter(BODY).concat(all.filter(q => !BODY(q))).slice(0, cap); n += list.length;
+    const list = all.length <= cap ? all : all.filter(BODY).concat(all.filter(q => !BODY(q))).slice(0, cap); n += list.length; if (!list.length) continue;
     const style = styles[k % styles.length], g = next(), tx = Math.max(x0, Math.min(...list.map(q => q.x)) - 25 * 30);
     for (const q of list) q.props = Object.assign({}, q.props, { 57: groupsOf(q).concat([g]).join(".") });
     out.push(K.trig(3006, tx, { 51: String(g), 538: "-1", 10: "0", 248: "2", 249: "2", 262: "1", 222: String(len), 276: "1", 241: "1", 239: String(style === "rise" ? -lift : lift), 282: String(dz) }));

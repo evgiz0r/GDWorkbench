@@ -124,7 +124,9 @@ a cameraBreath moment fired at x 11031.7: zoom 0.816 over 0.35 s with a camera o
 1.8 s from x 11187. At x 11166 (34.0 s) the sim rides the roof at y 290 again; GD flew straight past y 300 into the blocks over
 it and died at x 11187 (sim y 310.8). So in GD the roof was above 310 there (300 / 0.816 = 368 would fit a band re-taken with
 the zoom). RainbowRoad v10 saw a zoom easing in long after a SHIP portal leave GD's roof alone (lib/physics.js offsetBand), so
-the rule is not known: maybe GD re-takes the band when a 1916 offset fires, maybe wave differs from ship. Not modelled; the
+the rule is not known: maybe GD re-takes the band when a 1916 offset fires, maybe wave differs from ship. **Correction (v19 run, same night): the blocks over that spot were area-moved (tools/areafx.js structPlan, group 7527), and
+v19 died the same way in another area-moved group with no zoom near, so the area move is the likelier cause (g189); the zoom
+is not proven either way.** Not modelled; the
 generator avoids it (tools/moments.js: no cameraBreath over a band part, g188). Settle with a band lab station: wave, zoom 0.8
 + offset fired 3 s after the portal, then hold up into a block row at y 300-330.
 
