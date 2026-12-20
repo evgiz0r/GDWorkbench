@@ -136,8 +136,21 @@ function make(o, X) {
       while (!q.dead && !q.done && k < 4000 && n < T0 + Math.round(0.4 * GD.PHYS.TPS)) { const pre = q.mode !== "ship", down = !pre && n >= T0 && n < T0 + 12;
         GD.step(Wg.w, q, { press: down && n === T0, held: down }); k++; if (!pre) { n++;
           const cx = q.x / 30 - Wg.L.x0; if (cx > -1 && cx < W) graceP.push([cx, clamp(q.y, bLo + 15, bHi - 15)]); } } } } }
-  const cw = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: graceP.length ? path.concat(graceP) : path, graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
+  // EVERY INPUT HAS SLACK (g182, Hellgate 1:34 v14 s10 at 66.5-72.2 s: 9 inputs with 0-1 tick strict windows, and GD runs a
+  // tick or two off the sim inside a window): the walls also go round the flights with each switch of the hold moved
+  // +-design.slack ticks (default 2) with every other input where it is, so a press or a release a few ticks off still clears
+  // (tools/genedge.js measures it: strict window >= 2 x 3 ticks); design.slack: 0 = off
+  const SLK = +(o.slack ?? process.env.GDLM_SMOOTHSLACK ?? 2), slackOf = SLK => { const slackP = []; if (SLK > 0) { const sw = []; for (let t = 0; t < held.length; t++) if (!!held[t] !== !!held[t - 1]) sw.push(t);
+    const keep = held.slice();
+    for (const t of sw) for (const dt of [-SLK, SLK]) { const t2 = t + dt; if (t2 < 0) continue; held.length = 0; keep.forEach((v, i) => held[i] = v);
+      const v = !!keep[t]; if (dt < 0) for (let i = t2; i < t; i++) held[i] = v; else for (let i = t; i < t2; i++) held[i] = !v;
+      const r = run(endT); for (const p of r.P) { const cx = p.x / 30 - Wd.L.x0; if (cx > -1 && cx < W + 1) slackP.push([cx, clamp(p.y, bLo + 15, bHi - 15)]); } }
+    held.length = 0; keep.forEach((v, i) => held[i] = v); if (process.env.SMOOTHDBG) console.error("smoothship: slack paths", SLK, sw.length, slackP.length); } return slackP; };
+  // a corridor of ONE height wins over slack (tests/smoothship.js: within 1.5 rows): less slack where the full one spreads it
+  let cw = null; for (const k of [...new Set([SLK, Math.min(SLK, 1), 0])]) { const slackP = slackOf(k);
+  cw = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
     consistent: true, centreWin: mix(0.9, 0.6), minHalf: Math.max(0, roomRows(d) * 30 / 2 - m), yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
+  if (cw && cw.gap && cw.gap.max - cw.gap.min <= 45) break; }
   if (!cw) return fail(7);
   cw.free.push(...zoomObjs());
   // presses: [start, end] columns of each hold (base-speed time)
