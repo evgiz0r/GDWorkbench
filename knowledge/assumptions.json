@@ -627,6 +627,23 @@
    },
    "note": "open: Deadlocked cube 30-37 s still 0.6 block low (signed -0.6), upside-down mirror fitted loosely (Clutterfunk ud error ~0.5 block)",
    "priority": 2
+  },
+  {
+   "id": "coyote-fixgrav",
+   "area": "physics",
+   "claim": "With Fix Gravity Bug on (kA32,1, all our levels) an upside-down cube that walks off a ledge cannot jump mid-air (no flipped coyote)",
+   "model": "lib/physics.js COYOTE_FIX",
+   "status": "confirmed",
+   "src": "RANDOM_LAYOUTS.md \"GD run 1\"",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tools/probe_frames.js <log> levels/random_tower5/gdlm_120_random_towerf.gdlvl steps"
+   },
+   "evidence": [
+    "PC probe log 1797784285441_GDLM_120_random_towerf_0.jsonl, tick 11515 (2026-12-20)"
+   ],
+   "note": "one case: a cube walked off a ledge, press 2 ticks later; also confirms kA32 is the Fix Gravity Bug key in effect. Ball coyote with the fix on is unchecked",
+   "priority": 2
   }
  ]
 }
