@@ -270,3 +270,6 @@ the kernel killed one; its kept floors came back with `--keep 1,2,3,4`). Joined 
 - Lag: load 1.0 s for 215,883 objects; 2952 frames, median 60 fps, 1% low 58, one 33.8 ms frame at the start, then <= 19 ms.
 - probe.js fixes from the run: `play file:` falls back to the level's `.planned.json`; batch scans read only each attempt's
   first line (an old 512 MB attempt file threw ERR_STRING_TOO_LONG).
+- **v3 (2026-12-20):** the 3 rooms re-joined on the fixed rule (room 6's own route: 10 repairs; at their new x the joiner
+  repaired floor 2/3 rooms 1-15 presses), 215,569 objects, **243 of 243 layouts clear in the sim**, respawnlook clean,
+  the fixed-pick copy clears (194.6 s). In the viewer as v4 (session `tower`). Next: GD run 2 of the fixed-pick copy.
