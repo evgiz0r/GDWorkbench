@@ -6,6 +6,33 @@ either they just vanish somehow or remain without hitboxes ... we have to follow
 jump, it doesn't work." Sections small: "four jumps here, then some other section with maybe five jumps, then maybe five
 windows you fly ... not way too many stuff". His own "RandomStep" (ID 129580149, a joke level) was the spark, not a model.
 
+## STATE 2026-12-20: round 16 asked (his note 2026-12-20 20:17 UTC, after round 15 cleared in GD)
+
+Round 15 (the 4-floor code tower, f0 in the viewer, random copy in project files `prison/not_in_viewer`) clears in real GD
+on the laptop first try (probe attempt 459, `--events f0.planned.json`; game vs sim within x 0.05 / y 0.5; all 4 doors land
+as planned). Not installed on his laptop yet.
+
+His words: "I want to have some gameplay in the last sections ... not only just choosing a path, but also some kind of
+obstacles and make it longer. Maybe some orbs, maybe you need to use some orbs, some reverse, the paths not symmetrical, and
+the numbers not exactly visible immediately. Just a bit more complexity to that part to make the paths slightly longer and
+more interesting."
+
+Plan for round 16 (tools/prisonv4.js CODE block, planCode, codeSolids, codeLook):
+- Longer floors: each floor's lane after the split ~1.5-2x as long (CODE.F / door x), the doors move out; the tower's
+  zoom stays 0.5 so both lanes still read early.
+- Real play on every lane, presses planned (planCode taps), max ~3 of one concept a floor (DESIGN_RULES 5): yellow / blue
+  orbs that must be used (orbneed), a gravity flip (blue orb or portal) so part of a lane runs upside down, spikes / prison
+  hazards (live fences, bars) between, a pad.
+- Lanes NOT mirror images: forward and down lanes get different obstacle sequences and lengths (each its own plan; both
+  must still reach a door at a time that works for the floor above: planCode no longer needs both lanes to meet at the
+  same tick, only each lane its own door).
+- Digits revealed late: the vault door digits start dark / covered and light up (alpha / colour fade, a lamp) when the
+  player is ~1-1.5 s before the split decision, so you read them in time but not from far away; the code shout stays.
+- Keep: guards through the door (chaseview), all 16 codes clear and 64 wrong doors die, escape.js 0, followdrift with BOTH
+  `--rolls 2100-2109/10 --rolls 2700-2739/10` (one family alone flags false drift), tpcheck, wbshots sheet read, f0 to the
+  viewer, then a GD probe run (`probe.js play file:... --events <f0>.planned.json`; solutions.js runs out of memory on the
+  laptop) before telling him.
+
 ## STATE 2026-12-19 night: round 15, the code tower (thread "Build the prison code tower")
 
 BUILT, as the round 14 plan below asked:
