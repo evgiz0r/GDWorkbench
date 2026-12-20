@@ -290,6 +290,21 @@ the kernel killed one; its kept floors came back with `--keep 1,2,3,4`). Joined 
 - Open: GD rolls its own rooms on a random-pick copy, so other picks are checked in the sim only (all 243 clear); polish
   (flat yellow columns by portals seed 7 floor 2, ship slides g135, no-click gaps).
 
+### v6 polish (2026-12-20, thread "Polish the random tower")
+- Yellow columns by the portals (room 7 floor 2): a block a fixer added late (portal flat / drops) was dressed by
+  tools/dressblock.js with its neighbour's whole design strip, 4 rows tall, so it hung over air. dressblock now clips every copy to
+  its cell (`clip`); new check tools/decoair.js (rules.js "deco over air", test tests/decoair.js) found 75 / 141 / 212 such
+  one-block strips in rooms 5 / 6 / 7; `--fix --narrow` cut or dropped them all. Wide designs over air (~200-450 a room, mostly
+  outlined slabs the seal pass extended) are left: cutting them breaks the outline (tried, looked worse).
+- Slides: `towerlab --slides-only` re-run on each room: band floors made solid (r7 311, r6 46, r5 72 blockers + dressing).
+  Left: ship holds / releases inside the smooth corridors (r7 26.3 s, 99.7 s; r6 28.1 s: the tube's hidden saws keep the ship
+  in it, so the "skip" is only the tube being easy), ball ceiling ride r5 17.05 s and spider edge ride r6 66.2 s (no blocker spot
+  keeps the route).
+- Not done: in-floor no-click joins (r6 134.5 / 155.9 / 163.8 s 1.5-2.4 s, r5 162.0 s 2.15 s, r7 156.0 s 1.6 s) need a floor
+  reroll (~1.5 h a room cold).
+- Rejoined: 217,171 objects, 243 of 243 layouts clear in the sim, fixed copy clears (194.6 s), respawn look worst 0.09;
+  workbench version put (session `tower`). GD run of the fixed copy: next.
+
 ### Handoff (2026-12-20): where GDLM 120 stands, and the polish list for the next thread
 - State: v4 on branch `claude/project-thread-d06thv` (draft PR 814, commit 1767d10+). Files in levels/random_tower5/
   (rooms r5/r6/r7 = towerlab seeds 5/6/7, the joined `gdlm_120_random_tower.*`, fixed-pick copy `gdlm_120_random_towerf.*`).
