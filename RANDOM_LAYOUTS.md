@@ -303,7 +303,10 @@ the kernel killed one; its kept floors came back with `--keep 1,2,3,4`). Joined 
 - Not done: in-floor no-click joins (r6 134.5 / 155.9 / 163.8 s 1.5-2.4 s, r5 162.0 s 2.15 s, r7 156.0 s 1.6 s) need a floor
   reroll (~1.5 h a room cold).
 - Rejoined: 217,171 objects, 243 of 243 layouts clear in the sim, fixed copy clears (194.6 s), respawn look worst 0.09;
-  workbench version put (session `tower`). GD run of the fixed copy: next.
+  workbench version put (session `tower`).
+- GD run (home PC, commit 70c063b0, played from file): the fixed copy CLEARED first try, 365 presses over 195 s; load 1.2 s at
+  217k objects, 60 fps median, 1% low 58, only 2 frames over 33 ms (both at the start), worst later ~21 ms. Next: in-floor
+  gaps (floor rerolls), then other picks in GD.
 
 ### Handoff (2026-12-20): where GDLM 120 stands, and the polish list for the next thread
 - State: v4 on branch `claude/project-thread-d06thv` (draft PR 814, commit 1767d10+). Files in levels/random_tower5/
