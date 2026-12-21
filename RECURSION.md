@@ -996,6 +996,9 @@ exits it looks bad"; "the ball was not spinning"; "structures in the spider ... 
   green window's left clouds (a run's strip counted blocks v32 leaves undrawn, so nothing switched it off), and an old one, two studs
   overlapping where the green dream's two parts meet. **v51b** fixes both (strips end at undrawn columns; the overlapping block keeps
   its body, not its tile) and the build prints `!! a cap / strip with a column missing never switches` if it comes back.
+- **v51b GD run (PC, ec375866):** clears, 73.95 s; the strip and the doubled studs are gone, the blue edges clean.
+  Open, small: a passed portal draws over the cloud border for a moment (58.7 s; the same in v50: portals are on another sprite
+  sheet), a tiny step in the platform's top outline at 47.5 s, the red start floor comes in only at ~1.07 s (X_LOCK).
 - The ragged cut through the picture at 46.5 s in GD frames falls 0.56 s after the 45.94 s landing: most likely the landing's own
   shock wave (v39 warp, `--warp 0` = off); not checked with it off. Open for his taste.
 
