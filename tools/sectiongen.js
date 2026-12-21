@@ -992,6 +992,9 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx
   const secs = W / COLS_PER_SEC / (+o.speed || 1), wantMini = o.mini != null ? !!o.mini : (o.tier0 ?? d) >= 0.3 && secs >= 6 && W >= 40;
   // (two mini stretches past 10 s with no gravity pair, so no idea runs much over 4 s: the judge's long corridor)
   const mspan = !wantMini ? null : (o.grav === false || !gravPair(W, 30)) ? (secs >= 10 ? [0.28, 0.43, 0.6, 0.75] : [0.4, 0.62]).map(f => W * f) : [W * 0.76, W * 0.88];
+  // the last mini stretch closes a grace room and a turn before the way out (g199, Hellgate 1:34 v25 at 32.9 s: the "big" portal
+  // stood 4 columns before the end, so its 0.75 s of open room ran into the exit's low roof and a held wave died in it)
+  if (mspan) { const over = Math.max(0, mspan[mspan.length - 1] - (W - waveRoom(o.speed) - 5)); if (over) for (let i = mspan.length - 2; i < mspan.length; i++) mspan[i] -= over; }
   let P = null; for (let k = 0; k < 12 && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false, k < 9 ? mspan : null); }
   if (!P) return waveShape(o);
   const E = x => P.e[clamp(x, 0, P.e.length - 1)]; tunnel(G, W, E, gap, H - 1);
@@ -1066,7 +1069,8 @@ function hugWave(map, ys, TPC, d, R, o = {}) {
   const ROOM = KIN && Math.max(KIN, waveRoom(o.speed)), ROOM_IN = ROOM && (o._roomIn || ROOM);
   const sizeAt = [...keep].filter(([, ch]) => ch === "I" || ch === "S").map(([k]) => +k.split(",")[0]), inRoom = x => sizeAt.some(pc => x >= pc - 1 && x <= pc + ROOM);
   for (let x = 1; x <= Math.min(ROOM_IN, W); x++) { lo[x] = Math.min(lo[x], lo[x - 1]); hi[x] = Math.max(hi[x], hi[x - 1]); }
-  for (const pc of [...new Set(sizeAt)]) { const a = Math.max(1, pc - 1), b = Math.min(W - 1, pc + ROOM); if (b <= a) continue;
+  // (left to right, g199: where two rooms overlap the later one starts from the earlier one's floor and roof, never under them)
+  for (const pc of [...new Set(sizeAt)].sort((a, b) => a - b)) { const a = Math.max(1, pc - 1), b = Math.min(W - 1, pc + ROOM); if (b <= a) continue;
     const mn = Math.min(...lo.slice(a, b + 1)), mx = Math.max(...hi.slice(a, b + 1)); for (let x = a; x <= b; x++) { lo[x] = mn; hi[x] = mx; } }
   // 45-degree envelopes: the floor never steeper than one row a column and never above its limit; the roof the same, from above
   const L = lo.map((_, x) => Math.max(0, Math.min(...lo.map((v, k) => v + Math.abs(k - x))))), U = hi.map((_, x) => Math.min(H, Math.max(...hi.map((v, k) => v - Math.abs(k - x)))));

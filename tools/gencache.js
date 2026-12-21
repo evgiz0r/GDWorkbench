@@ -55,6 +55,9 @@ function make(SG, type, opts, how) {
   // (a kept null is no piece: never returned, never kept -- 2026-12-14, RainbowRoad v20: an older code's null for a pinned ship
   // section, found by anyCode, made every --section run stop with "s1: no shipmoves for ship"; GDLM_GENCACHE=off went through)
   try { if (fs.existsSync(f)) { const v = JSON.parse(fs.readFileSync(f, "utf8")); if (v.z) { stats.hit++; return v.z; } } } catch (e) {}
+  // "no piece" is an answer too: a seed the generator gives up on costs the most (every way of it was tried), and the parallel
+  // pool asks for it up to four times (2026-12-21, smoothship: 8 of 10 minutes of its pool). Kept beside, for this code only.
+  if (fs.existsSync(f + ".none")) { stats.hit++; return null; }
   if ((how && how.anyCode) || anyOk(type)) try { const g = anyOld(type, opts); if (g) { const v = JSON.parse(fs.readFileSync(g, "utf8")); if (v.z) { stats.hit++; stats.old = (stats.old || 0) + 1; return v.z; } } } catch (e) {}
   // a recording pass (record(), typebuild's parallel seed pool): a miss is written down instead of generated
   if (REC) { REC.push({ type, opts: JSON.parse(JSON.stringify(opts)) }); return null; }
@@ -64,6 +67,7 @@ function make(SG, type, opts, how) {
   // after make) is left out, the same as every JSON copy typebuild already makes (lc_batch, the knob); a fresh piece is
   // returned as that copy too, so a hit and a miss give the caller the same thing
   if (z) try { const j = JSON.stringify({ z }), back = JSON.parse(j).z; if (same(z, back)) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, j); return back; } } catch (e) {}
+  if (z === null || z === undefined) try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + ".none", ""); } catch (e) {}
   return z;
 }
 // deep equality as a program reading the value sees it (a missing key = undefined; a function-valued key ignored)
@@ -83,7 +87,7 @@ let REC = null;
 function record(fn) {
   const prev = REC, mine = []; REC = mine;
   try { fn(); } finally { REC = prev; }
-  const seen = new Set(); return mine.filter(q => { const k = fileOf(q.type, q.opts); if (seen.has(k) || fs.existsSync(k)) return false; seen.add(k); return true; });
+  const seen = new Set(); return mine.filter(q => { const k = fileOf(q.type, q.opts); if (seen.has(k) || fs.existsSync(k) || fs.existsSync(k + ".none")) return false; seen.add(k); return true; });
 }
 function prefetch(list, jobs) {
   if (!on() || !list.length) return 0;

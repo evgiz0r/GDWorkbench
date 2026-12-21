@@ -49909,3 +49909,47 @@
 {"at":"2026-12-21T22:29:49.481Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":9,"type":"stepcube","mode":"cube","tier":"normal","seed":10495,"ok":true,"terms":["empty ends=0.87"]}
 {"at":"2026-12-21T22:29:49.482Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":9,"type":"stepcube","mode":"cube","tier":"normal","seed":10497,"ok":true,"terms":["empty ends=1.07"]}
 {"at":"2026-12-21T22:29:49.483Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":9,"type":"stepcube","mode":"cube","tier":"normal","seed":10498,"ok":true,"terms":["empty ends=0.87"]}
+{"at":"2026-12-21T22:39:14.460Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":10,"type":"smoothship","mode":"ship","tier":"easy","seed":10501,"ok":true,"terms":["empty ends=1.88","empty corridor=1011","flat flight=0.11","tight=21"]}
+{"at":"2026-12-21T22:39:14.461Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":10,"type":"smoothship","mode":"ship","tier":"easy","seed":10502,"ok":true,"terms":["empty ends=3.16","low cps=0.19","tight=21"]}
+{"at":"2026-12-21T22:39:14.463Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":10,"type":"smoothship","mode":"ship","tier":"easy","seed":10503,"ok":true,"terms":["empty ends=3.45","low cps=0.3","tight=50"]}
+{"at":"2026-12-21T22:40:32.723Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":10,"type":"smoothship","mode":"ship","tier":"easy","seed":10505,"ok":true,"terms":["empty ends=3.02"]}
+{"at":"2026-12-21T22:40:32.724Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":10,"type":"smoothship","mode":"ship","tier":"easy","seed":10508,"ok":true,"terms":["empty ends=2.31","low cps=0.09","tight=38"]}
+{"at":"2026-12-21T22:40:32.726Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":10,"type":"smoothship","mode":"ship","tier":"easy","seed":60512,"ok":true,"terms":["empty ends=2.3","seam out=10","low cps=0.19","tight=58"]}
+{"at":"2026-12-21T22:42:20.708Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":10,"type":"smoothship","mode":"ship","tier":"easy","seed":60513,"ok":true,"terms":["empty ends=2.81","low cps=0.19","tight=58"]}
+{"at":"2026-12-21T22:42:20.710Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":10,"type":"smoothship","mode":"ship","tier":"easy","seed":10506,"ok":true,"terms":["empty ends=3.45","seam out=10","low cps=0.19","tight=38"]}
+{"at":"2026-12-21T22:42:20.712Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":10,"type":"smoothship","mode":"ship","tier":"easy","seed":60510,"ok":true,"terms":["empty ends=3.45","seam out=20","low cps=0.3","tight=54"]}
+{"at":"2026-12-21T22:42:53.287Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10510,"ok":true,"terms":["empty ends=0.99"]}
+{"at":"2026-12-21T22:42:53.288Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10513,"ok":true,"terms":["empty ends=0.36"]}
+{"at":"2026-12-21T22:42:53.289Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10514,"ok":true,"terms":["empty ends=5.01","needs deadend"]}
+{"at":"2026-12-21T22:42:53.293Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10516,"ok":true,"terms":["empty ends=3.4","low cps=0.04","needs deadend"]}
+{"at":"2026-12-21T22:42:53.295Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10517,"ok":true,"terms":["empty ends=2.57","needs deadend"]}
+{"at":"2026-12-21T22:42:53.296Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10518,"ok":true,"terms":["empty ends=0.86","needs deadend"]}
+{"at":"2026-12-21T22:42:53.300Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10511,"ok":true,"terms":["empty ends=2.85","seam out=10","needs deadend"]}
+{"at":"2026-12-21T22:42:53.302Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10512,"ok":true,"terms":["empty ends=0.36","seam out=10","needs deadend"]}
+{"at":"2026-12-21T22:42:53.303Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10515,"ok":true,"terms":["empty ends=5.37","seam out=10","needs deadend"]}
+{"at":"2026-12-21T22:43:37.956Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":10,"type":"smoothship","mode":"ship","tier":"easy","seed":10508,"ok":true,"terms":["empty ends=2.3","tight=46"]}
+{"at":"2026-12-21T22:43:39.538Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10510,"ok":true,"terms":["empty ends=3.33","low cps=0.04","needs deadend"]}
+{"at":"2026-12-21T22:43:39.539Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10511,"ok":true,"terms":["empty ends=2.7","needs deadend"]}
+{"at":"2026-12-21T22:43:39.540Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10513,"ok":true,"terms":["empty ends=0.41"]}
+{"at":"2026-12-21T22:43:39.543Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10514,"ok":true,"terms":["empty ends=4.86","low cps=0.04","needs deadend=2"]}
+{"at":"2026-12-21T22:43:39.544Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10515,"ok":true,"terms":["empty ends=2.41","needs deadend"]}
+{"at":"2026-12-21T22:43:39.545Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10516,"ok":true,"terms":["empty ends=3.15","low cps=0.13","needs deadend"]}
+{"at":"2026-12-21T22:43:39.547Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10517,"ok":true,"terms":["empty ends=2.19","needs deadend"]}
+{"at":"2026-12-21T22:43:39.548Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10518,"ok":true,"terms":["empty ends=0.73","low cps=0.04","needs deadend"]}
+{"at":"2026-12-21T22:43:39.549Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":11,"type":"steprobot","mode":"robot","tier":"normal","seed":10512,"ok":true,"terms":["empty ends=0.21","seam out=10","needs deadend"]}
+{"at":"2026-12-21T22:44:17.770Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":12,"type":"stepball","mode":"ball","tier":"hard","seed":10520,"ok":true,"terms":["empty ends=1.5"]}
+{"at":"2026-12-21T22:44:17.771Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":12,"type":"stepball","mode":"ball","tier":"hard","seed":10521,"ok":true,"terms":["empty ends=1.26","too easy=20","low cps=0.14","needs orbskip"]}
+{"at":"2026-12-21T22:44:17.771Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":12,"type":"stepball","mode":"ball","tier":"hard","seed":10522,"ok":true,"terms":["empty ends=1.26","facing spikes","needs orbskip"]}
+{"at":"2026-12-21T22:44:17.773Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":12,"type":"stepball","mode":"ball","tier":"hard","seed":10523,"ok":true,"terms":["empty ends=1.26"]}
+{"at":"2026-12-21T22:44:17.774Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":12,"type":"stepball","mode":"ball","tier":"hard","seed":10524,"ok":true,"terms":["empty ends=1.26","too easy=20","low cps=0.14"]}
+{"at":"2026-12-21T22:44:17.775Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":12,"type":"stepball","mode":"ball","tier":"hard","seed":10525,"ok":true,"terms":["empty ends=1.19","needs orbskip"]}
+{"at":"2026-12-21T22:44:17.776Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":12,"type":"stepball","mode":"ball","tier":"hard","seed":10526,"ok":true,"terms":["empty ends=1.19","too easy=20"]}
+{"at":"2026-12-21T22:44:17.777Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":12,"type":"stepball","mode":"ball","tier":"hard","seed":10527,"ok":true,"terms":["empty ends=1.89","too easy=20","needs deadend"]}
+{"at":"2026-12-21T22:44:17.777Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":12,"type":"stepball","mode":"ball","tier":"hard","seed":10528,"ok":true,"terms":["empty ends=1.26","too easy=20","low cps=0.29"]}
+{"at":"2026-12-21T22:44:27.353Z","kind":"reroll","level":"GDLM 110 hellgate 90","sec":4,"type":"wave","mode":"wave","seed":10443,"terms":["no grace"]}
+{"at":"2026-12-21T22:44:28.387Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":0,"type":"stepcube","mode":"cube-ud","tier":"easy","seed":10400,"ok":true,"terms":[]}
+{"at":"2026-12-21T22:44:28.388Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":0,"type":"stepcube","mode":"cube-ud","tier":"easy","seed":10401,"ok":true,"terms":[]}
+{"at":"2026-12-21T22:44:28.388Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":0,"type":"stepcube","mode":"cube-ud","tier":"easy","seed":10402,"ok":true,"terms":[]}
+{"at":"2026-12-21T22:44:28.389Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":0,"type":"stepcube","mode":"cube-ud","tier":"easy","seed":10403,"ok":true,"terms":[]}
+{"at":"2026-12-21T22:44:28.390Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":0,"type":"stepcube","mode":"cube-ud","tier":"easy","seed":10404,"ok":true,"terms":[]}
+{"at":"2026-12-21T22:44:28.390Z","kind":"seed","level":"GDLM 110 hellgate 90","sec":0,"type":"stepcube","mode":"cube-ud","tier":"easy","seed":10405,"ok":true,"terms":[]}
