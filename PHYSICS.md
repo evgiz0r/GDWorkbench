@@ -2206,6 +2206,11 @@ From one 195 s GD run whose every difference from the sim was traced (knowledge/
   `levels/gdlm_102_tower_regen` (a paused rebuild) dies at 75% and routefix could not repair it. Main levels not replayed (their
   files are only on the PC): `node tools/mains.js status` there.
 
+## A ball tap held through its landing (2026-12-21)
+A ball that taps because the button was already down when it landed starts at 3.354 with no gravity on that tick, the cube's
+landing-jump rule. GDLM 120 picks 2-2-2-2-2, both GD runs: taps at ticks 31404 and 31602 were the only two held ones in the three
+towers played, and the only ones off (up to 1.4 units); the 77 fresh taps have gravity on their tick. `GDLM_BALLHELD=old`.
+
 ## A spider teleport past a column (2026-12-21)
 GD judges the landing of a spider's teleport from where the teleport puts the player. The sim judged it from the floor the spider
 left, so every block between the two heights that the player's box still overlapped counted as a landing, down to the lowest.

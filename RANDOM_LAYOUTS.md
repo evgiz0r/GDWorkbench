@@ -398,4 +398,10 @@ tools/routecheck.js before / after: the same 14 already-broken routes, nothing n
   No frame differs from the sim in the spider stretch that killed v8 / v9.
 - The four splits of 1+ units in that run are explained and modelled (PHYSICS.md "The launch off a slope"): the sim now follows
   every logged frame. All 243 saved routes still clear on it (`node tools/layoutroutes.js`), so the tower did not change.
-- Next for the tower: a GD run of a second fixed pick (rooms 2 and 3), then g180 and the other open items in the handoff above.
+- **Rooms 2 and 3 in GD (2026-12-21, knowledge/labs/gdlm120_f22222_run*.txt, gdlm120_f33333_run.txt):** 3-3-3-3-3 CLEARED first try
+  (195.1 s). 2-2-2-2-2 died at 139.0 s on a spider teleport the sim got wrong (PHYSICS.md "A spider teleport past a column"); room
+  r5's route repaired, tower rejoined (243 of 243 clear, level unchanged), then CLEARED (194.9 s). All three at 60 fps, 1% low 58,
+  load 1.0-1.1 s. So every room of every floor has been cleared once in GD; mixed picks (1-3-2-1-2 ...) are sim only.
+- Two more sim rules came out of the logs: the robot's hover from a fresh press (67) or a held landing (68), and the ball's held tap.
+  What still differs by a frame in the logs is the spider's teleport row, written one row early at the same x.
+- Next for the tower: g180 and the other open items in the handoff above.
