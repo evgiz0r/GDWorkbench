@@ -339,7 +339,7 @@ Debug: `GDLM_TYPEBUILD_JCDUMP=<dir>` writes each join-check round's joined level
   - tests/joinparts.js "hanging spider" fails on main too.
 
 ### 1:34 v24 (2026-12-21): the waves rebuilt, the joins keep the pieces' plans
-- v24 (commit e48aa7ba; s3 stepball seed 10431, s4 wave seed 10443, s5 wave seed 60462).
+- v24 CLEARED in GD on the first probe attempt (22880 ticks; the sim of the same inputs clears too, x parts by at most 0.05). v24 (commit e48aa7ba; s3 stepball seed 10431, s4 wave seed 10443, s5 wave seed 60462).
   - Rebuild: `typebuild ... --run --jobs 4 --align-passes 0 --section 3,4,5`, 43 min.
   - 94.5 s, 132 presses, 6 modes.
   - Layout 3.8 (was 3.6). Harder. Tightest 54 ms.
