@@ -381,3 +381,15 @@ tools/routecheck.js before / after: the same 14 already-broken routes, nothing n
 - Open items: g180 ball / spider joins of 1.5-1.6 s, over the 1.4 s cap; some in-floor no-click gaps still over 1.4 s; the
   smooth-corridor ship "slides" (harmless). Other picks have been played in the sim only. tools/labsummary.js crashes on very
   big probe logs.
+
+### v10 (2026-12-21, thread "Get the random tower clearing GD"): the spider on a ceiling slope
+- The half speed is `UD_LAUNCH`, the launch an upside-down cube already had: GD rides a slope at the player's foot point
+  (centre + h tan(angle/2)), level while on it, one tick at the end, then leaves at -2.962. The sim had the spider on the bare
+  centre with the slope's full speed. Now the spider uses the cube's rule (`GDLM_SPSLOPE=0` = old; PHYSICS.md "A spider on a
+  ceiling slope"; `node tests/spider_slope.js`).
+- With it the v9 plan replays GD's log with 0 differing frames in the logged ranges and dies on the same saw one tick from GD's.
+  `tools/routecheck.js` old vs new: no level changes. Room r6 needed one repair (routefix), r5 and r7 none.
+- Rejoining is faster: tools/towervariants.js checks the layouts in worker threads (`--jobs N`, default 3), each layout's world
+  built once instead of about 7 times: this rejoin took under 9 min in the cloud. 243 of 243 clear, 216,184 objects.
+- Open: on the v8 plan the sim is 0.07-0.4 units off GD from tick 39381, where a spider on a ceiling meets the gravity portal
+  (GD shows vy +0.065 at tick 39378, the sim ~0). One sample, not modelled.

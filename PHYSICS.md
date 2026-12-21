@@ -2173,3 +2173,13 @@ the sixth's 6832: a new route), Fingerdash 17253 (sixth: 19735). Rules:
 - Sending spider-teleport presses a tick later (sixth replay) killed Fingerdash at 17253: the route's last teleport there
   needs GD's early one. Playback sends every press as planned again (`GDLM_SPIDERPLAY=1` = the shift). Open: the sim should
   teleport the spider on the tick GD does (a look-ahead at the next tick's press), so routes are planned with GD's timing.
+
+## A spider on a ceiling slope (GDLM 120 v9 in GD, 2026-12-21)
+
+A spider that teleports up onto an upside-down 45-degree slope with its centre still on the slope sits level (vy 0, grounded)
+while its foot point, centre + h tan(angle/2) with h 13.5, is on the slope, is held one tick at the low end, then leaves at
+vy -2.962: `UD_LAUNCH`, the same number an upside-down cube leaves with. The sim had tested the bare centre and launched it at the
+slope's own speed (-5.770), 3 ticks early, and so passed a saw GD dies on. Landing past the low end is the CEILSEAM rule (level
+on the block). Switch `GDLM_SPSLOPE=0` = old; test `node tests/spider_slope.js`; log knowledge/labs/gdlm120_v9_death.txt. Only 45
+degrees at 1x, normal size, was seen in GD; other slopes use the cube's formula unchecked. Mini spiders keep the old rule.
+Open: a spider on a ceiling meeting a gravity portal shows vy +0.065 for a tick in GD (v8 log, tick 39378), the sim ~0.

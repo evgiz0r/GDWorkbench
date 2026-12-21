@@ -1072,6 +1072,9 @@ Confirmed:
 - An upside-down rider whose centre is past a ceiling slope's low end (only the slope's corner touching, a flat block carrying on)
   stays level, vy 0: GDLM 120 v8 probe run, a spider teleported onto that seam stayed on the ceiling; the sim had given it the
   slope's speed (-5.77) and dropped it. lib/physics.js `CEILSEAM`, `GDLM_CEILSEAM=0` = old; knowledge/labs/gdlm120_v8_death.txt.
+- A spider teleported onto an upside-down 45-degree slope rides it on its foot point (centre + h tan(angle/2)), level, and leaves
+  at vy -2.962 like the upside-down cube, not at the slope's full speed (GDLM 120 v9 probe run). lib/physics.js `SPSLOPE`,
+  `GDLM_SPSLOPE=0` = old; `node tests/spider_slope.js`; knowledge/labs/gdlm120_v9_death.txt.
 - Flipping gravity halves vertical speed (blue orb and ceiling blue pad in the recording move at
   half the decompile's velocity). The decompile's ringJump alone does not show this.
 

@@ -1,5 +1,5 @@
 // node tools/towervariants.js --rooms local/tmp/variants/v1.gdlvl,v2.gdlvl,v3.gdlvl [--out levels/gdlm_105_random_tower.gdlvl]
-//                             [--name "GDLM 105 Random Tower"] [--no-lives] [--check] [--lives 3] [--faces hard,insane] [--credit "Song by X (CC BY-NC-SA)"]
+//                             [--name "GDLM 105 Random Tower"] [--no-lives] [--check] [--lives 3] [--jobs 3] [--faces hard,insane] [--credit "Song by X (CC BY-NC-SA)"]
 // THE RANDOM TOWER (RANDOM_LAYOUTS.md; Evgeni 2026-12-04: "different layouts every time he starts over (not in the middle of
 // the run)"): K towers built the same way (tools/towerlab.js --side faces --no-lives, one song, one floor count, different
 // seeds / layouts) cut into their floors, and joined into ONE level where floor k is a SLOT holding the K floors k as ROOMS.
@@ -141,7 +141,8 @@ function blockCh(R) { const n = {}; for (const q of R.objs) if (q.id === 1 && q.
 // tick the run lands in the room; world.itemStart sets the picks (lives' items left as a first attempt)
 function compose(B, objects, header, picks, items) {
   let ev = [];
-  const world = () => { const w = GD.makeWorld(objects, header); if (items) w.itemStart = Object.assign({}, items); return w; };
+  // one world for all of this layout's runs (making it is most of the time at 200k+ objects; the run cache then shares the prefix)
+  let W = null; const world = () => { if (!W) { W = GD.makeWorld(objects, header); if (items) W.itemStart = Object.assign({}, items); } return W; };
   for (let k = 0; k < B.F; k++) {
     const R = B.rooms[k][picks[k] - 1], t = R.t;
     const r = GD.run(world(), ev);
@@ -178,7 +179,22 @@ function compose(B, objects, header, picks, items) {
   return { ev, dead: !r.done || r.dead, why: r.why, at: Math.round(GD.worldXY(r.path[r.path.length - 1])[0]), secs: (r.path.length - 1) / 240 };
 }
 
-function main() {
+// many layouts at once in worker threads (each one its own copy of the level), once every room has its presses at its new x
+// (R.fix): -> Map code -> compose()'s result. --jobs N, default 3 (~1.5 GB a worker on the 216k-object tower)
+function composeAll(B, objects, header, codes, itemsOf, jobs, onEach) {
+  const { Worker } = require("worker_threads");
+  const lite = { F: B.F, sh: B.sh, hallAt: B.hallAt.map(h => h && { x: h.x }),
+    rooms: B.rooms.map(row => row.map(R => ({ t: { ev: [], path: [], doors: R.t.doors }, tIn: R.tIn, entry: R.entry, fix: R.fix, fixSh: R.fixSh }))) };
+  const queue = codes.slice(), out = new Map();
+  return Promise.all(Array.from({ length: Math.min(jobs, codes.length) }, () => new Promise((ok, fail) => {
+    const w = new Worker(__filename, { workerData: { towervariants: true, B: lite, objects, header }, resourceLimits: { maxOldGenerationSizeMb: 3500 } });
+    const next = () => { const c = queue.shift(); if (c) w.postMessage({ c, items: itemsOf(c) }); else w.terminate().then(ok); };
+    w.on("message", m => { if (m.r) { out.set(m.c.join("-"), m.r); onEach(m.c, m.r); } next(); });
+    w.on("error", fail);
+  }))).then(() => out);
+}
+
+async function main() {
   const files = (arg("rooms") || "").split(",").filter(Boolean).map(f => path.resolve(f));
   if (files.length < 2) { console.log("usage: node tools/towervariants.js --rooms a.gdlvl,b.gdlvl[,...] [--out f] [--check]"); process.exit(2); }
   const OUT = path.resolve(arg("out", "levels/gdlm_105_random_tower.gdlvl")), NAME = arg("name", "GDLM 105 Random Tower");
@@ -239,10 +255,15 @@ function main() {
   // every layout in the sim, composed per room
   const codes = []; const rec2 = (n, a) => { if (n === B.F) { codes.push(a); return; } for (let v = 1; v <= B.K; v++) rec2(n + 1, a.concat([v])); }; rec2(0, []);
   const routes = {}; let bad = 0;
-  for (const c of codes) { const it = {}; c.forEach((v, s) => { it[items[s]] = v; }); it[NUM_ITEM] = LP.number(B.slots, c);
-    const r = compose(B, L.objects.map(q => q), L.header, c, it);
-    routes[c.join("-")] = r.ev; if (r.dead) bad++;
-    console.log(`  tower ${LP.number(B.slots, c)} (${c.join("-")}): ${r.dead ? "DIES " + (r.why || "") + " at x " + r.at : "clears, " + r.secs.toFixed(1) + " s"}`); }
+  const itemsOf = c => { const it = {}; c.forEach((v, s) => { it[items[s]] = v; }); it[NUM_ITEM] = LP.number(B.slots, c); return it; }, got = {};
+  const tell = (c, r) => { got[c.join("-")] = r; if (r.dead) bad++;
+    console.log(`  tower ${LP.number(B.slots, c)} (${c.join("-")}): ${r.dead ? "DIES " + (r.why || "") + " at x " + r.at : "clears, " + r.secs.toFixed(1) + " s"}`); };
+  // first here, until every room has its presses at its new x (1-1-.., 2-2-.., ...), then the rest in parallel
+  const same = codes.filter(c => c.every(v => v === c[0])), rest = codes.filter(c => !same.includes(c)), jobs = +arg("jobs", 3);
+  for (const c of same) tell(c, compose(B, L.objects, L.header, c, itemsOf(c)));
+  if (jobs > 1 && B.rooms.every(row => row.every(R => R.fix))) await composeAll(B, L.objects, L.header, rest, itemsOf, jobs, tell);
+  else for (const c of rest) tell(c, compose(B, L.objects, L.header, c, itemsOf(c)));
+  for (const c of codes) routes[c.join("-")] = got[c.join("-")].ev;
   // sim rooms moved by lives' lane: compose() reads R.entry / R.dx from the pre-lives build
   if (!argv.includes("--check")) {
     writeGdlvl(OUT, R.rec, L);
@@ -282,4 +303,9 @@ function session(B, L, items, routes) {
   return bad;
 }
 module.exports = { build, compose };
-if (require.main === module) main();
+const WT = require("worker_threads");
+if (!WT.isMainThread && WT.workerData && WT.workerData.towervariants) {
+  const D = WT.workerData;
+  WT.parentPort.on("message", ({ c, items }) => WT.parentPort.postMessage({ c, r: compose(D.B, D.objects, D.header, c, items) }));
+  WT.parentPort.postMessage({});
+} else if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

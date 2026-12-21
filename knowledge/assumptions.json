@@ -661,6 +661,23 @@
    ],
    "note": "one case, 1x cube, 45-degree slope then a block level with its top. A landing on a block after a slope that was NOT ridden to its top is unchecked",
    "priority": 2
+  },
+  {
+   "id": "spider-ceil-slope",
+   "area": "physics",
+   "claim": "An upside-down spider on a 45-degree ceiling slope rides it on its foot point, level, and leaves at vy -2.962 like the upside-down cube",
+   "model": "lib/physics.js GDLM_SPSLOPE",
+   "status": "confirmed",
+   "src": "PHYSICS.md \"A spider on a ceiling slope\"",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tools/probe_frames.js <log> levels/random_tower5/gdlm_120_random_towerf.gdlvl steps 39335 39350"
+   },
+   "evidence": [
+    "PC probe run of GDLM 120 v9 (2026-12-21), knowledge/labs/gdlm120_v9_death.txt, ticks 39341-39346: level 4 ticks, then vy -2.962; old sim -5.770 at 39343"
+   ],
+   "note": "one case, 1x normal size, 45 degrees; other angles use the cube formula unchecked, mini spiders keep the old rule",
+   "priority": 2
   }
  ]
 }
