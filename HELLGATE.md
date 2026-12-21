@@ -337,3 +337,23 @@ Debug: `GDLM_TYPEBUILD_JCDUMP=<dir>` writes each join-check round's joined level
   - The ball's slope launch share.
   - Layout balance and feel: the next loop.
   - tests/joinparts.js "hanging spider" fails on main too.
+
+### 1:34 v24 (2026-12-21): the waves rebuilt, the joins keep the pieces' plans
+- v24 (commit e48aa7ba; s3 stepball seed 10431, s4 wave seed 10443, s5 wave seed 60462).
+  - Rebuild: `typebuild ... --run --jobs 4 --align-passes 0 --section 3,4,5`, 43 min.
+  - 94.5 s, 132 presses, 6 modes.
+  - Layout 3.8 (was 3.6). Harder. Tightest 54 ms.
+  - The join check clears with 4 local searches.
+- Fixed in the tools:
+  - Camera: CAM.view in lib/camera.js gives GD's view over a zoomed band. The ship off-screen note was our model; tests/camview.js checks it.
+  - g192: smoothship leaves at least 1 tick of slack on every input.
+  - g193: wave pieces are floored at 150 ms windows. sectiongen make() `WAVE_FLOOR_MS`, `clearAdd`.
+  - g194: tools/seedsolve.js seeded repairs try longer goals before the 40-tick whole-flight sweep: SHORT_MAX x 3 blocks, then MID_MAX x 12 blocks (`GDLM_SEED_MID`, `GDLM_SEED_MID_MAX`). The sweep had re-flown both waves and left 133 / 142 ms presses. tests/seedsolve.js checks the plan's last presses are kept.
+  - g195: a repair before a flying door aims at the door on the ground. The old repair clicked the ball at the door, so the wave came in upside down.
+- Open:
+  - g196 (the next fix): the ball -> wave door at block 296.5 (26.84 s). Right after the portal the floor dips into a V of slopes (1338 at cols 298-300). A wave that lets go dies head-on 0.27 s in. It is the one transitions.js FAIL and the fairness "switch" FAIL. Every s4 reroll hit it, so it is the join, not the seed. Rule: no rising slope or step in the first 0.5 s after a flying door (in the typebuild join or the wave piece's start).
+  - One s4 wave press at 121 ms (x 10229, block 341).
+  - Section balance: the step sections read Easy, the ship Harder.
+  - Join dead time: an uneven piece at 18.45 s (100 ms against a typical 288).
+  - The ball's slope-launch share.
+  - tests/joinparts.js fails on main too.
