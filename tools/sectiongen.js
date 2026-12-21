@@ -1028,7 +1028,7 @@ function waveBandRoof(map, P) {
 // at extreme, 69% of the extreme wave's clicks were free at 0.4 rows, 31% at 0) and wobbling a little
 // per leg; then spikes on the flats the flight passes clear of (easy 35% of them, harder 85%). The plan is replayed by make().
 function hugWave(map, ys, TPC, d, R, o = {}) {
-  const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (d <= 0.35 ? 1.3 - d : d <= 0.7 ? 0.95 - (d - 0.35) * 0.7 : d <= 1 ? 0.7 - (d - 0.7) * 0.6 : Math.max(0, 0.52 - (d - 1) * 1.3)) + WIDEN_WAVE(o.tier0 ?? d) / 2) * 30, wx = WALL_M(o.tier0 ?? d) - 8;   // + a row a side up to harder, half insane (WIDEN)
+  const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (d <= 0.35 ? 1.3 - d : d <= 0.7 ? 0.95 - (d - 0.35) * 0.7 : d <= 1 ? 0.7 - (d - 0.7) * 0.6 : Math.max(0, 0.52 - (d - 1) * 1.3)) + WIDEN_WAVE(o.tier0 ?? d) / 2 + (+o.clearAdd || 0)) * 30, wx = WALL_M(o.tier0 ?? d) - 8;   // + a row a side up to harder, half insane (WIDEN)
   for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = map[H - 1 - r][c]; if ("GNADIS".includes(ch)) keep.set(c + "," + r, ch); }
   // rebuilt edge to edge (a kept strip at the ends left steps at the seam, "#\\.\\"); the ends only open up to the original
   // floor / roof there, so the way in and out stays as the join expects
@@ -3916,7 +3916,25 @@ function closeLandings(key, r, LC) {
 // adds clicks or hazards), and made again aimed off by the miss (same seed, 0.7 of the miss, up to 3 more times); the closest
 // one is kept and carries exitMiss (rows). GDLM 113 v15: the ufo left at row 1 asked for 4, the ship at 0 asked for 5.
 const DOOR_TYPES = new Set(["fly", "shipmoves", "smoothship", "flappy", "wave", "my-mwz1s7po"]);
+// NO WAVE INPUT UNDER THE FAIRNESS FLOOR (g193, Hellgate 1:34 v23 s5 at 33-35 s: tools/fairness.js flagged a wave tap at 146 ms
+// and a release at 117 ms as unfair; tools/winspread.js: 3 of 4 hard wave pieces had a press under 150 ms, median tightest
+// 142): in node, a wave piece's player windows (presses AND releases, lib/difficulty.js) are measured once it is made; one
+// under WAVE_FLOOR_MS (= fairness.js TH.WAVE_MS) makes the same piece again with the hugged corridor a fifth of a row looser
+// (hugWave clearAdd), up to 3 times, and the loosest-floored one is kept. opts.waveFloor: false = off
+const WAVE_FLOOR_MS = 150;
+function waveWins(key, z) { if (typeof window !== "undefined" || typeof require !== "function") return null;
+  try { const { GD } = require("./io.js"); Object.assign(GD, require("../lib/difficulty.js")); const L = require("./balltime.js").asLevel(key, z);
+    const d = GD.difficulty(L.w, { events: L.ev }, { raw: true, route: false });
+    return d.actions.filter(a => a.mode === "wave").map(a => Math.round(a.ms)); } catch (e) { return null; } }
 function make(key, opts = {}) {
+  let z = make0(key, opts);
+  if (!z || z.mode !== "wave" || z.dual || opts.waveFloor === false || opts._waveFloor || !z.planOk || typeof window !== "undefined") return z;
+  let ms = waveWins(key, z), min = ms && ms.length ? Math.min(...ms) : null; if (min == null || min >= WAVE_FLOOR_MS) return z;
+  for (let k = 1; k <= 3; k++) { const add = (+opts.clearAdd || 0) + 0.2 * k, q = make0(key, Object.assign({}, opts, { clearAdd: add, _waveFloor: true }));
+    if (!q || !q.planOk) continue; const m2 = waveWins(key, q), mn = m2 && m2.length ? Math.min(...m2) : null;
+    if (mn != null && mn > min) { z = q; min = mn; z.waveFloor = { clearAdd: add, minMs: mn }; } if (min >= WAVE_FLOOR_MS) break; }
+  return z; }
+function make0(key, opts = {}) {
   if (opts.exit != null && !opts._doorLoop && DOOR_TYPES.has(key)) { let best = null, ask = +opts.exit;
     for (let k = 0; k < 4; k++) { const z = make(key, Object.assign({}, opts, { exit: ask, _doorLoop: true })); if (!z) { if (!best) return z; break; }
       const W = z.map && z.map[0] ? z.map[0].length : 0, end = (z.path || []).filter(q => q[0] <= W).pop(), miss = end ? end[1] - opts.exit : null;
@@ -3925,7 +3943,7 @@ function make(key, opts = {}) {
       if (Math.abs(miss) <= 0.75) break; ask = ask - 0.7 * miss; }
     return best; }
   const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "runFloor", "runMode", "runRoof", "runPost", "runShift", "paceMul", "roomAdd", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "runFloor", "runMode", "runRoof", "runPost", "runShift", "paceMul", "roomAdd", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear", "clearAdd"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
   if (opts.design && typeof opts.design === "object") o.design = opts.design;   // the section designer's knobs (tools/stepgen.js)
   if (Array.isArray(opts.segments)) o.segments = opts.segments;   // a designer plan along one piece (tools/stepgen.js)

@@ -15,7 +15,7 @@ function inview(GD, w, path, o = {}) {
   for (let t = 0; t < path.length; t++) {
     const s = path[t]; if (s.dead) break;
     const want = CAM.want(s); cam = cam == null ? want : CAM.ease(cam, want, 1 / TPS, s);
-    const bot = cam - below, top = bot + vh, x = s.x, y = s.y;
+    const [bot, top] = CAM.view(s, cam), x = s.x, y = s.y;   // a zoomed band: GD's view grows about its centre (lib/camera.js view)
     let what = null;
     if (y < bot || y > top) what = "the player";
     else {

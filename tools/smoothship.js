@@ -148,11 +148,13 @@ function make(o, X) {
       const v = !!keep[t]; if (dt < 0) for (let i = t2; i < t; i++) held[i] = v; else for (let i = t; i < t2; i++) held[i] = !v;
       const r = run(endT); for (const p of r.P) { const cx = p.x / 30 - Wd.L.x0; if (cx > -1 && cx < W + 1) slackP.push([cx, clamp(p.y, bLo + 15, bHi - 15)]); } }
     held.length = 0; keep.forEach((v, i) => held[i] = v); if (process.env.SMOOTHDBG) console.error("smoothship: slack paths", SLK, sw.length, slackP.length); } return slackP; };
-  // a corridor of ONE height wins over slack (tests/smoothship.js: within 1.5 rows): less slack where the full one spreads it
-  let cw = null; for (const k of [...new Set([SLK, Math.min(SLK, 1), 0])]) { const slackP = slackOf(k);
-  cw = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
+  // a corridor of ONE height wins over FULL slack (tests/smoothship.js: within 1.5 rows): slack 1 where the full one spreads
+  // it, but never 0 (g192, Hellgate 1:34 v23 s10 seed 60514 at 67-68 s: the 0-slack fallback left 3 inputs with 1-tick strict
+  // windows, 8 of 18 under 2 ticks): a fair ship wins over an even one, so the slack-1 corridor stays even when it is uneven
+  let cw = null; for (const k of [...new Set([SLK, Math.min(SLK, 1)])].filter(k => k > 0 || SLK === 0)) { const slackP = slackOf(k);
+  const cwk = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
     consistent: true, centreWin: mix(0.9, 0.6), minHalf: Math.max(0, roomRows(d) * 30 / 2 - m), yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
-  if (cw && cw.gap && cw.gap.max - cw.gap.min <= 45) break; }
+  if (cwk) cw = cwk; if (cw && cw.gap && cw.gap.max - cw.gap.min <= 45) break; }
   if (!cw) return fail(7);
   cw.free.push(...zoomObjs());
   // presses: [start, end] columns of each hold (base-speed time)
