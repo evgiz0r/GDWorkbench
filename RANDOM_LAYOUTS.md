@@ -364,3 +364,14 @@ tools/routecheck.js before / after: the same 14 already-broken routes, nothing n
   slope) even with its centre past the slope's low end, where only the slope's corner still touched and a flat block carried
   on. GD keeps it level there. lib/physics.js now gives it vy 0 past the low end (`GDLM_CEILSEAM=0` = old). With it the sim dies
   on GD's death spot (x 203956, 164.9 s) on the v8 route, so the route was repaired (routefix r6) and the tower rejoined (v9).
+
+### Handoff (2026-12-21, end of thread "Polish the random tower"): v9 state and open items
+- State: v9 on branch `claude/project-thread-kok1yq` (PR 816), commit d63c9137. 243/243 picks clear in the sim, 216,184 objects,
+  fixed-pick copy clears in 194.7 s, respawnlook worst 0. Workbench viewer: `gdlm_120_random_towerf` (session `tower`).
+- GD history of the fixed-pick copy: v4 / v6 CLEARED; v7 died 63.5 s (fixed: zoom band about its middle, spider teleport only
+  while held); v8 died 165 s (fixed: CEILSEAM, above). v9 NOT yet run in GD: the next step. The command is in the 12-20
+  handoff ("GD runs"). Check that no other thread's GD batch is running on the PC first (the RGB dream thread ran 20 runs
+  on 12-21). Don't close a GD you didn't start.
+- Open items: g180 ball / spider joins of 1.5-1.6 s, over the 1.4 s cap; some in-floor no-click gaps still over 1.4 s; the
+  smooth-corridor ship "slides" (harmless). Other picks have been played in the sim only. tools/labsummary.js crashes on very
+  big probe logs.
