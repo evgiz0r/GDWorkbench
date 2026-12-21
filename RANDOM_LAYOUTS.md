@@ -320,6 +320,13 @@ the kernel killed one; its kept floors came back with `--keep 1,2,3,4`). Joined 
 - Rejoined: 216,184 objects, 243 of 243 clear in the sim, fixed copy clears (194.7 s), respawn look worst 0.03, no deco over air
   in any room. Workbench version 20261221T005245__tower. Slides left: r6 ship hold 107.2 s, spider edge 66.2 s (as before).
 
+- GD run of the v7 fixed copy (commit 5a4e21d9, PC, 2026-12-21 ~01:00 UTC): DIED at tick 15243 (~63.5 s, x 53316), room r6
+  floor 2 spider stretch. That floor was KEPT bit for bit from v6, whose fixed copy CLEARED in GD; the sim's spider teleports
+  there are the same in both (52404 -> roof 1002, 52505 -> 913, ...). GD and the sim split at tick ~14538 (the first flip):
+  GD lands lower (~944 sim y). The only layout difference near it: objopt dropped two blocks at x 52258 (one 1:52258:1005,
+  one duplicate 52288:1035). Load 1.07 s at 216k objects, 60 fps. Open: the two probe logs compared tick by tick (asked on
+  the PC, output to knowledge/labs/gdlm120_v6v7_split.txt), then fix and run again. The 1.5-1.6 s ball / spider joins: g180.
+
 ### Handoff (2026-12-20): where GDLM 120 stands, and the polish list for the next thread
 - State: v4 on branch `claude/project-thread-d06thv` (draft PR 814, commit 1767d10+). Files in levels/random_tower5/
   (rooms r5/r6/r7 = towerlab seeds 5/6/7, the joined `gdlm_120_random_tower.*`, fixed-pick copy `gdlm_120_random_towerf.*`).
