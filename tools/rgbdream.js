@@ -839,7 +839,7 @@ function build() {
     else parts.push([q.id, 0, 0, 1, Object.assign({ 25: String(k ? 20 * k + 8 : -8), 507: "1" }, extra, q.props[32] ? { 32: q.props[32] } : {})]);
     const li = leapSpike(q), used = li >= 0 && li < D ? li : -1;
     if (used >= 0) for (const pp of parts) pp[4] = Object.assign({}, pp[4], { 25: String(20 * (k + 1) + 12) });   // the leap's spikes stay over the window opening on them
-    shown.push({ k, X, y: q.y, parts, hw: 15, used });
+    shown.push({ k, X, y: q.y, parts, hw: 15, used, c, cX: X + 30 * c + 15 - q.x, block: q.id === 1 });
   }
   // v17 (his note: "maybe the indicator could be something more interesting, like a cloud of the color"): over every jump
   // between worlds a small puffy cloud in the colours of the world it takes you to (green before green, blue before blue,
@@ -900,16 +900,17 @@ function build() {
   const winRect = k => { const [x0, yA] = mapK(k, 0, 0), [x1, yB] = mapK(k, W, H); return [wx(x0), wy(yA), wx(x1), wy(yB)]; };
   const outside = [], ICON_IDS = new Set([10, 11, 12, 13, 35, 36, 47, 67, 84, 99, 101, 111, 140, 141, 660, 745, 1022, 1330, 1331, 1332, 1333, 1594, 1704, 1751, 1933]);
   for (const q of shown) {
-    const s = Math.pow(S, q.k), col = Math.round(q.X / 30), key = q.k + ":" + col + ":" + q.used + (q.par ? ":p" + q.par.g : "");
+    const s = Math.pow(S, q.k), play = q.c != null, col = play ? q.c : Math.round(q.X / 30), tag = q.par ? ":p" + q.par.g : play ? "" : ":n", key = q.k + ":" + col + ":" + q.used + tag;
     // v25: the red world fills the screen, so its slower rows need no clip (a clip there kept them off the screen's edges)
-    let cg = q.par && !q.k ? { g: null, hw: 0 } : clipOf.get(key); if (!cg) { cg = { g: G.clip(nClip++), k: q.k, X: col * 30 + 15, hw: 0, f: q.par ? q.par.f : 1 }; clipOf.set(key, cg); clips.push(cg); }
+    let cg = q.par && !q.k ? { g: null, hw: 0 } : clipOf.get(key); if (!cg) { cg = { g: G.clip(nClip++), k: q.k, X: play ? q.cX : q.X, hw: 0, f: q.par ? q.par.f : 1, play }; clipOf.set(key, cg); clips.push(cg); }
+    if (q.block) cg.block = true;
     const groups = String(q.par ? q.par.g : G.copy(q.k)) + lg(q.k) + (q.k ? "." + G.win(q.k) : "") + (q.used >= 0 ? "." + G.used(q.used) : "") + (cg.g ? "." + cg.g : "");
     const R_ = winRect(q.k);
     for (const [id, dx, dy, sc, p] of q.parts) { const [pu, pv] = mapK(q.k, q.X + dx - camL0, q.y + dy - CAMB);
       const p2 = Object.assign({ 32: r2(s * sc), 121: "1", 57: groups, 24: "-3" }, p, { 32: r2(s * sc * (p[32] ? +p[32] : 1)) });
       // v47: a cap (shown while its column is in and the one beside it out) and a strip over several columns (the top glow:
       // shown only while all its columns are in, else it lay over the hidden ones at the window's edge)
-      const kOf = cc => q.k + ":" + cc + ":" + q.used + (q.par ? ":p" + q.par.g : "");
+      const kOf = cc => q.k + ":" + cc + ":" + q.used + tag;
       const own = !(p2._cap || p2._span || p2._need);   // v48: a cap / strip has its own group, so it does not widen its column
       if (p2._cap || p2._span || p2._need) { const nd = p2._need ? [kOf(col + +p2._need)] : [];
         const ck = (p2._cap ? key + ":c" + p2._cap : p2._span ? key + ":s" + p2._span : key) + (p2._need ? ":n" + p2._need : ""); let cp = capOf.get(ck);
@@ -1028,11 +1029,15 @@ function build() {
   // v48 (his 12-19: "some of the blocks disappear ... some don't end"): v47 capped the shared half-width at 40 while most columns
   // measured 45-52, so those kept their own and a structure still came in out of order (a column missing between two shown,
   // each closed by its caps, blinking as the cut passed). Now every column of a world uses ONE half-width, the world's widest
-  { const hwK = {}, byK = {}; for (const c of clips) if (c.f === 1) (byK[c.k] = byK[c.k] || []).push(c.hw);
+  // v51 (the v50 GD run: a lone block, a gap, then its platform at the window's edge): a play column shared its clip with the near
+  // scenery standing in it (a wide hill or house made it switch 20-80 units off its neighbours: a hole in the box), and was
+  // measured from a grid 30 units right of the blocks (cut 50 units inside the window on the right). Now a play column is its
+  // own clip, centred on its blocks, scenery clips by itself, and every column with a block uses the one half-width
+  { const hwK = {}, byK = {}; for (const c of clips) if (c.play) (byK[c.k] = byK[c.k] || []).push(c.hw);
     // the world's median (a block column); a column wider than twice that (a lone wide piece, not a block) keeps its own
     for (const k in byK) { const v = byK[k].sort((p, q) => p - q); hwK[k] = v[v.length >> 1]; }
-    for (const c of clips) if (c.f === 1 && c.hw <= 2 * hwK[c.k]) c.hw = hwK[c.k];
-    if (process.env.HWDUMP) for (const k in byK) { const v = byK[k]; console.log(`  world ${k}: ${v.length} columns, half-width p50 ${v[v.length >> 1].toFixed(1)} used ${hwK[k].toFixed(1)} max ${v[v.length - 1].toFixed(1)}, own ${v.filter(x => x > 2 * hwK[k]).length}: ${clips.filter(c => c.f === 1 && c.k == k && c.hw > 2 * hwK[k]).slice(0, 8).map(c => c.X + ":" + c.wid).join(" ")}`); }
+    for (const c of clips) if (c.play && (c.block || c.hw <= 2 * hwK[c.k])) c.hw = hwK[c.k];
+    if (process.env.HWDUMP) for (const k in byK) { const v = byK[k]; console.log(`  world ${k}: ${v.length} columns, half-width p50 ${v[v.length >> 1].toFixed(1)} used ${hwK[k].toFixed(1)} max ${v[v.length - 1].toFixed(1)}, own ${v.filter(x => x > 2 * hwK[k]).length}: ${clips.filter(c => c.play && !c.block && c.k == k && c.hw > 2 * hwK[k]).slice(0, 8).map(c => c.X + ":" + c.wid).join(" ")}`); }
   }
   // v48 (his 12-19: "the spider portal disappears after I enter it"): a column may tuck TUCK units under the cloud bank before
   // it is cut, so what you just passed stays a moment longer (the bank's puffs reach ~15 units in)
