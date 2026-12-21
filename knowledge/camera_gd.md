@@ -141,3 +141,8 @@ taken at the zoom trigger's target, height H / z, grown about its centre (floor 
 ground. Fits TowerOfSkill v15's view (a zoom about the band's centre). routecheck over 208 levels: only Hellgate 1:34 changes
 (and the hellgate lives planned route now clears). Open: the exact floor (one run puts it under 82), and whether the roof
 grows up by the same amount (no route has touched it yet).
+### The zoom grows the band about its middle (2026-12-21)
+GDLM 120 v6 / v7 probe runs (knowledge/labs/gdlm120_v6v7_split.txt): a spider band set at 630 / 900 under zoom 0.7 had GD's roof
+at 957.9 (the spider teleported to 944.4 = roof - 13.5). That is the band's height H / z grown about its middle:
+floor = f - (H / z - H) / 2, roof = floor + H / z, the floor never under 0 (band lab station 6: zoom 0.55 on the ground,
+floor 0, roof over 489 = 300 / 0.55 from 0). lib/physics.js offsetBand; `GDLM_ZOOMBAND=top` = the old guess (all growth on the roof).

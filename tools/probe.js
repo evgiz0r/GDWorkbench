@@ -56,6 +56,15 @@ function read(file) {
   return out;
 }
 
+// only an attempt's start line (its first): batch scans read just that, since one old attempt file can pass node's
+// 512 MB string limit (ERR_STRING_TOO_LONG on the PC, 2026-12-20)
+function startOf(file) {
+  let fd; try {
+    fd = fs.openSync(file, "r"); const buf = Buffer.alloc(65536), n = fs.readSync(fd, buf, 0, buf.length, 0);
+    const line = buf.toString("utf8", 0, n).split("\n")[0]; const o = JSON.parse(line); return o.t === "start" ? o : null;
+  } catch { return null; } finally { if (fd !== undefined) fs.closeSync(fd); }
+}
+
 function files(dir) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter((f) => f.endsWith(".jsonl")).sort().map((f) => path.join(dir, f));
@@ -84,9 +93,14 @@ function routeOf(what, eventsFile) {
   const { levelOf } = require("./shoot.js");
   const L = levelOf(what);
   // --events <file>: a stitched run (tools/stitch.js, local/stitched/*.json) or any {events: [{tick, type}]} instead of the saved route
-  const sol = eventsFile ? Object.assign({ ok: true }, JSON.parse(fs.readFileSync(eventsFile, "utf8"))) : L.solution || require("./solutions.js").get(L.levelStr, true);
+  let sol = eventsFile ? Object.assign({ ok: true }, JSON.parse(fs.readFileSync(eventsFile, "utf8"))) : L.solution || require("./solutions.js").get(L.levelStr, true);
   // a lab file with only "runs" (tools/drawerlab.js): run 0 stands for the route; each attempt plays its own run below
   if (sol && !sol.events && Array.isArray(sol.runs) && sol.runs.length) sol.events = sol.runs[0].events || sol.runs[0];
+  // no saved route: a builder's planned presses beside the file (<level>.planned.json), as wip.js put uses them
+  if ((!sol || !sol.events) && !eventsFile && /\.gdlvl$/.test(what)) {
+    const pf = what.replace(/\.gdlvl$/, ".planned.json");
+    if (fs.existsSync(pf)) { const P = JSON.parse(fs.readFileSync(pf, "utf8")); if (P.events) sol = Object.assign({ ok: true }, P); }
+  }
   if (!sol || !sol.ok || !sol.events) throw new Error(`no saved route for ${L.name}: node tools/solutions.js <level> first`);
   const { GD } = require("./io.js");
   const lv = GD.parseLevel(L.levelStr);
@@ -221,7 +235,7 @@ function batch(dir) {
   for (const r of res) console.log(`  ${r.level}: ${r.last} after ${r.attempts} attempt(s)`);
   const since = meta.since || 0;
   for (const f of files(dir)) {
-    const st = read(f).start || {};
+    const st = startOf(f) || {};
     if (st.playback && st.wall_ms >= since) { console.log(""); result(f); }
   }
 }
@@ -313,8 +327,9 @@ function printSteps(c) {
 function table(dir, since, stats) {
   const rows = [], add = [];
   for (const f of files(dir)) {
+    const st0 = startOf(f) || {};
+    if (!st0.playback || st0.wall_ms < since) continue;
     const r = read(f), st = r.start || {};
-    if (!st.playback || st.wall_ms < since) continue;
     let R; try { R = routeOf(whatOf(st.level)); } catch (e) { rows.push(`| ${st.level} | ${r.end ? r.end.result : "cut"} | | no sim: ${e.message} |`); continue; }
     const c = stepCompare(r, R);
     const res = r.end && r.end.result === "complete" ? "cleared" : r.death ? `died x ${r.death.x.toFixed(0)} (${(r.ticks.length / 240).toFixed(1)} s)` : (r.end ? r.end.result : "cut");

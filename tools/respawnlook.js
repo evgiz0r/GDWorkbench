@@ -42,7 +42,8 @@ function compare(A, ta, B, tb, lane, chans) {
     const i = e.i, gs = A.V.groups[i] || [];
     if (gs.some(g => lane.has(g))) { const q = A.objs[i], p = q.props || {}; if (q.id === 211 && +(p[128] || 1) >= 20 && e.a > 0.9) cover = 1; continue; }
     n++;
-    const q = A.objs[i], ca = A.colourOf(q, sa), cb = B.colourOf(q, sb), aa = A.alphaOf(i, sa), ab = B.alphaOf(i, sb);
+    const q = A.objs[i]; if (!q) continue;   // an index only the other view has (a spawned copy)
+    const ca = A.colourOf(q, sa), cb = B.colourOf(q, sb), aa = A.alphaOf(i, sa), ab = B.alphaOf(i, sb);
     if (diff(ca, cb) > 60 || Math.abs(aa - ab) > 0.4) { bad++; const p = q.props || {}; const ch = +(p[21] || 0) || 1004;
       if (diff(ca, cb) > 60) chans.ch[ch] = (chans.ch[ch] || 0) + 1;
       if (Math.abs(aa - ab) > 0.4) for (const g of gs) if (sa.alpha[g] != null || sb.alpha[g] != null) chans.g[g] = (chans.g[g] || 0) + 1; }
@@ -82,7 +83,11 @@ function check(file, o = {}) {
     const R = SV.prepare(file, { items: c.items, events: [] });
     let a = R.path.findIndex((s, i) => i && s.x - R.path[i - 1].x > 200); if (a < 0) continue;
     // LANE RACE: lane triggers (x < 150) the respawn never reaches -- it teleports from x0 first (lib/lives.js LANE_SAFE)
-    if (!raced) { raced = true; const x0 = R.path[a - 1].x, late = P.objs.filter(q => q.x > x0 && q.x < 150 && (q.props || {})["62"] !== "1" && (GD.objInfo(q.id) || {}).kind === "trigger" && ![1612, 1613, 2902].includes(q.id));
+    if (!raced) { raced = true; const x0 = R.path[a - 1].x, late = P.objs.filter(q => q.x > x0 && q.x < 150 && (q.props || {})["62"] !== "1" && (GD.objInfo(q.id) || {}).kind === "trigger" && ![1612, 1613, 2902].includes(q.id)
+        // a trigger in the same group as its own respawn teleport (lib/lives.js: checkpoint k's seek rides tp(k)) races only
+        // that teleport, which sits further right than respawn 1's (GDLM 120: 4 checkpoints, seeks at 85 / 87 vs teleports 104 / 106)
+        && !(gs => { const own = P.objs.filter(t => t.id === 2902 && String((t.props || {})["57"] || "").split(".").some(g => gs.includes(g)));
+          return own.length && own.every(t => t.x - 16 > q.x); })(String((q.props || {})["57"] || "").split(".").filter(Boolean)));
       out.rows.push({ what: "lane", teleportFrom: Math.round(x0), late: late.length });
       if (late.length) out.issues.push(`LANE RACE: ${late.length} lane triggers at x ${Math.round(Math.min(...late.map(q => q.x)))}+ are past where a respawn teleports (x ${Math.round(x0)}): they never fire on a respawn (ids ${[...new Set(late.map(q => q.id))].join(",")}; lib/lives.js LANE_SAFE)`); }
     const chans = { ch: {}, g: {} }; let first = null, lastBad = null, worst = 0, seen = 0;
