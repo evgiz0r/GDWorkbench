@@ -1053,6 +1053,11 @@ Confirmed:
   release by a tick, turned portals touch by their turned box, a -53 degree teleport moves the full key 54, a ship slides a
   ceiling slope and is launched off its low end, ship -> UFO keeps a quarter of vy. PHYSICS.md "The user's ToE / ToE2 /
   Hexagon Force / Deadlocked runs".
+- A cube's launch off a floor slope's top grows with the ticks it rode the slope: full (7.405 x the x-speed ratio) after 24
+  ticks, a share ticks/24 before (2026-12-21, 390 probe logs swept with `probe_frames.js <log> <level> launches`: 2x rides of
+  19 / 20 ticks launch 7.290 / 7.673 = 9.208 x 19/24, x 20/24; Hellgate 1:34 v21 died on it). lib/physics.js SLOPE_RAMP,
+  `GDLM_SLOPERAMP=0` = the old full launch; routecheck: only Hellgate 1:34 changes. Ball / UFO and short 1x rides unmeasured;
+  the ball's launch share is inconsistent across logs (0.5-0.75 of the cube's), open.
 - A cube falling past a rising slope's foot (feet more than 10 under the foot's level) is not caught by the slope: it hits
   the block under it (Evgeni's auto hellgate probe logs, 2026-11-28; PHYSICS.md "A cube falling past a slope's foot").
 - A forward teleport (2902 -> 2064) FIRES the x-triggered triggers it jumps over (GDLM 87 run 2, 2026-11-29: a burst at

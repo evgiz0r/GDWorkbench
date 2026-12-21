@@ -1003,8 +1003,9 @@ jump's 11.180 shows one tick before our 10.964 although both start on the same s
 - **Slopes**: the cube's foot sits on the slope at x + 15 tan(angle / 2) (6.213 on a 45-degree slope, 3.541 on a 2:1;
   gdsolver's slopes.hpp, the same as GD's line under the centre + half / cos(angle)); it rides until that point passes the
   slope's top; that tick GD holds it at the top with speed 0, and the tick after it launches like a pad (one tick of
-  gravity from 0, then vy 7.405 on a 45-degree slope, 3.999 on a 2:1, at 1x; other slopes and speeds interpolated,
-  UNMEASURED). GDLM 52 steps 805-837 match to 0.05 units; `GDLM_SLOPE=old` = the old corner rule. Cube and wave only (the
+  gravity from 0, then vy 7.405 on a 45-degree slope, 3.999 on a 2:1, at 1x; other slopes interpolated; scaled with x speed:
+  2x = 9.208 MEASURED 2026-12-21; and only after 24 ticks on the slope: a shorter ride launches ticks/24 of it, "Slope launch
+  speed" in CLAUDE.md Calibration, `probe_frames.js ... launches`). GDLM 52 steps 805-837 match to 0.05 units; `GDLM_SLOPE=old` = the old corner rule. Cube and wave only (the
   launch: cube only): the wave gains in gdsolver's Fingerdash plan (295 -> 300, tried mode by mode) and in GDLM 44's wave
   log (parting 1425 -> 1545); for the ball it closed Hexagon Force's ball part (block 221), and ship / UFO / robot / spider
   change nothing in the plans, so they keep the corner rule until a probe log shows them on a slope.
