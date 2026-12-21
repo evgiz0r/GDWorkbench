@@ -1,0 +1,63 @@
+Main levels on the new physics (01668d1e: slope launch by ride time, spider / robot foot, robot hover 68, portals before the floor) vs the old rules, 2026-12-21
+Old = the same code with GDLM_SLOPETIME=0 GDLM_SPIDERFOOT=0 GDLM_ROBOT68=0 GDLM_SHRINKFALL=0 GDLM_FLIPSPIDER=0. Status only, nothing was re-solved.
+
+ONE CHANGE: 16 Hexagon Force, whose saved route already died on the old rules at 38.2%, now dies at 20.2%. GDLM_SLOPETIME=0 alone brings 38.2% back; each other rule off alone leaves 20.2%.
+
+== 1. node tools/mains.js status, OLD rules
+ 1 Stereo Madness           ok      raw clears         route clears         human
+ 2 Back On Track            ok      raw clears         route clears         human
+ 3 Polargeist               ok      raw clears         route clears         human
+ 4 Dry Out                  ok      raw dies 8.7%      route clears         human
+ 5 Base After Base          ok      raw clears         route clears         human
+ 6 Cant Let Go              ok      raw clears         route clears         human
+ 7 Jumper                   ok      raw clears         route clears         human
+ 8 Time Machine             ok      raw clears         route clears         human
+ 9 Cycles                   ok      raw clears         route clears         human
+10 xStep                    ok      raw clears         route clears         human
+11 Clutterfunk              ok      raw clears         route clears         human
+12 Theory of Everything     ok      raw dies 4.6%      route clears         human
+13 Electroman Adventures    ok      raw clears         route clears         human
+14 Clubstep                 ok      raw dies 1.2%      route clears         human
+15 Electrodynamix           ok      raw clears         route clears         human
+16 Hexagon Force            resume  raw dies 38.2%     route dies 38.2%     human
+17 Blast Processing         ok      raw dies 50.7%     route clears         human
+18 Theory of Everything 2   ok      raw dies 45.6%     route clears         human
+19 Geometrical Dominator    resume  raw dies 7.3%      route dies 11.3%     human
+20 Deadlocked               ok      raw clears         route clears         human
+21 Fingerdash               resume  raw dies 67%       route dies 97.5%     human
+22 Dash                     resume  raw dies b206.3    route dies b208.8    human  checkpoint at block 836.6
+
+== node tools/mains.js status, NEW rules
+ 1 Stereo Madness           ok      raw clears         route clears         human
+ 2 Back On Track            ok      raw clears         route clears         human
+ 3 Polargeist               ok      raw clears         route clears         human
+ 4 Dry Out                  ok      raw dies 8.7%      route clears         human
+ 5 Base After Base          ok      raw clears         route clears         human
+ 6 Cant Let Go              ok      raw clears         route clears         human
+ 7 Jumper                   ok      raw clears         route clears         human
+ 8 Time Machine             ok      raw clears         route clears         human
+ 9 Cycles                   ok      raw clears         route clears         human
+10 xStep                    ok      raw clears         route clears         human
+11 Clutterfunk              ok      raw clears         route clears         human
+12 Theory of Everything     ok      raw dies 4.6%      route clears         human
+13 Electroman Adventures    ok      raw clears         route clears         human
+14 Clubstep                 ok      raw dies 1.2%      route clears         human
+15 Electrodynamix           ok      raw clears         route clears         human
+16 Hexagon Force            resume  raw dies 20.2%     route dies 20.2%     human
+17 Blast Processing         ok      raw dies 50.7%     route clears         human
+18 Theory of Everything 2   ok      raw dies 45.6%     route clears         human
+19 Geometrical Dominator    resume  raw dies 7.3%      route dies 11.3%     human
+20 Deadlocked               ok      raw clears         route clears         human
+21 Fingerdash               resume  raw dies 67%       route dies 97.5%     human
+22 Dash                     resume  raw dies b206.3    route dies b208.8    human  checkpoint at block 836.6
+
+== 2. node tools/probeagree.js --all --level <name>: each probe log played from the level start, its own presses in the sim; agree = ends where the game did
+level | attempts | agree old | agree new | attempts whose sim end changed
+Fingerdash | 9 | 7 | 7 | 0
+Deadlocked | 10 | 9 | 9 | 0
+Clutterfunk | 7 | 7 | 7 | 0
+Blast Processing | 2 | 2 | 2 | 0
+
+disagrees (new) 1797089165446_Fingerdash_0.jsonl game dies 1255 sim dies 1400 saw
+disagrees (new) 1797111759476_Fingerdash_0.jsonl game dies 19735 sim dies 16620 block
+disagrees (new) 1797123091888_Deadlocked_0.jsonl game dies 11107 sim dies 11620 saw
