@@ -78,7 +78,7 @@ const EDGE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.85));   //
 // v47 (his 12-18 call: "the structures ... are not visually out to me enough. Maybe let's add some 3D"; "a bit more vibrant and a
 // bit standing out compared to the same color background"): the inline a touch past the world's light toward white, and a
 // vivid 3D side face (between the low and the high light) behind every structure, up and right of it
-const CLIPF = arg("clipfade", "0.08");   // v47: a cut column switches fast (the v46 0.25-0.3 s fades left half-seen columns at the window edge: "unfinished" structures)
+const CLIPF = arg("clipfade", "0");   // v47: a cut column switches fast (the v46 0.25-0.3 s fades left half-seen columns at the window edge: "unfinished" structures); v50: at once, under the cloud bank (the 0.08 s fade still showed faint half-drawn blocks at the blue window's edges, 42-43 s, with their spikes at full strength over them)
 const EDGE47 = w => w.hi.map(v => Math.round(v + (255 - v) * 0.25)), SIDE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.4)), D3 = +arg("depth3d", 7);
 const MODES = ["cube", "ball", "spider"];
 const BD = {};   // backdrop channels -> colour (filled by backdrop())
@@ -434,6 +434,15 @@ function gameplaySketch() {
         if (clears(e2)) { ev = e2; dropped++; console.log(`  calm: press at ${(e.tick / TPS).toFixed(2)} s dropped (${((e.tick - tl) / TPS).toFixed(2)} s after the jump-out landing at ${(tl / TPS).toFixed(2)} s)`); }
         else console.log(`  calm: press at ${(e.tick / TPS).toFixed(2)} s kept (the route needs it)`); } }
     if (dropped) { F = Object.assign({}, F, { events: ev }); M = modesOf(objects, F); } }
+  // v50 (the 49.15 s held ball entry, 2026-12-21): the fairness pass above runs before the calm pass, so a transition the calm
+  // pass changes was never checked again (v49: a flip held from the 48.48 s ball portal died on his hanging spike at +0.35 s).
+  // The grace check runs once more on the final route: the hazard a held / let-go player dies on inside the grace is taken out
+  // while the route still clears (never a seal, the pit or the spawn)
+  if (!a.includes("--nofair")) { const lv = { objects: objects.concat([ZT]), header: F.header };
+    const g = require("./transitions.js").grace(GD, lv, F.events, { keep: q => !!(q.seal || q.pit || q.spawn), all: true, rounds: 6 });
+    if (g.removed.length) { const gone = new Set(g.removed.map(r => `${r.id}@${r.x},${r.y}`)); objects = objects.filter(q => q.seal || q.pit || !gone.has(`${q.id}@${q.x},${q.y}`));
+      for (const r of g.removed) console.log(`  fair (final route): grace ${r.t.toFixed(2)} s: hazard ${r.id} at (${r.x}, ${r.y}) taken out`); M = modesOf(objects, F); }
+    if ((g.left || []).length) console.log("  !! fair (final route): transitions still without grace at " + g.left.map(q => q.t ? q.t.toFixed(2) + " s" : String(q)).join(", ")); }
   // v38: is the run on HIS way? Where it rides the other side of a structure from his drawn path, the build stops (his
   // "Plan the intended path and then compare whether the solver is what we see or not")
   if (SKETCH.endsWith("rgbdream_v29.sketch.json")) { const L1 = require("../lib/sketchink.js").readLayout(sk, {}), lift = Math.max(0, 2 - Math.min(...L1.cells.map(c => c[1]))) * 30;

@@ -978,3 +978,18 @@ exits it looks bad"; "the ball was not spinning"; "structures in the spider ... 
 - Open: faint one-block edge stubs in the blue window at 42-43 s (PC frames OneDrive local/xfer/rgb_v49/), the press
   0.5 s after the first jump-out (the spikes need it), the knife-edge spike after the 49.15 s ball entry, the diagonal
   spider step at blocks 441-449 (his sketch).
+
+## v50 (2026-12-21): the v49 open items
+- **Faint edge stubs (blue window, 42-43 s):** a clip column faded over 0.08 s while already in view, so blocks at the window
+  edges showed half-drawn with their spikes at full strength over them. Columns now switch at once (`--clipfade 0`, the
+  default), tucked under the cloud bank. Frames at 41.8-43.2 s show no stubs.
+- **Diagonal spider step (blocks 441-449):** his box at sketch x 13090-13337 is drawn a little tilted; read column by column it
+  split into two rows touching at a corner. lib/sketchink.js readLayout now gives every column of one drawn shape the shape's
+  median middle and height when its column middles spread under half a block (a drawn staircase stays per column). Other
+  spots it evened out: cols 46, 462-463, 604-616, 750-751 (his last box is now one flat box, so the play ends 0.5 s after you
+  land on it at 70.63 s; the level is 72.2 s, was 74.3).
+- **49.15 s held ball entry:** the fairness pass ran before the calm pass, so the 48.48 s cube -> ball transition was never
+  checked on the final route: a flip held from the portal died on his hanging spike at (15225, 315) 0.35 s in. The grace check
+  now runs once more on the final route (rgbdream.js "v50"); that spike comes out. transitions.js: 17 transitions, 0 kills.
+- Checks: route clears, his way on every structure, avatarsync ok, bandride 0, offroute 0 of 588, holdstart ok, 48.8k
+  objects, 74 presses. Workbench 20261221T173444. Next: PC GD probe run (route + the +-40 ms fairness runs + the 48.5 s hold).
