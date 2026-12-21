@@ -359,4 +359,8 @@ tools/routecheck.js before / after: the same 14 already-broken routes, nothing n
   ship. 216,495 objects, load 1.3 s, fps median 60, 1% low 58, one frame over 20 ms (the first).
 - The run leaves the sim for good at tick 39351 (x ~203662): the spider teleports up to a ceiling at the seam of a flipped 45 slope
   (1338) and a flat block. GD keeps it on the ceiling (vy 0); the sim drops it the next tick at vy -5.77 (likely its slope launch, not
-  confirmed). Open. Numbers: `knowledge/labs/gdlm120_v8_death.txt`.
+  confirmed). Found: Numbers: `knowledge/labs/gdlm120_v8_death.txt`.
+- Cause (cloud, same day): not the launch. An upside-down rider on a ceiling slope got the slope's speed (vy = -5.77, the line's
+  slope) even with its centre past the slope's low end, where only the slope's corner still touched and a flat block carried
+  on. GD keeps it level there. lib/physics.js now gives it vy 0 past the low end (`GDLM_CEILSEAM=0` = old). With it the sim dies
+  on GD's death spot (x 203956, 164.9 s) on the v8 route, so the route was repaired (routefix r6) and the tower rejoined (v9).

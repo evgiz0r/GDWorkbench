@@ -1068,6 +1068,9 @@ Confirmed:
   growth on the roof (1015.7). And a spider teleports on a landing only while the button is still down (v7: released a
   tick before landing, no teleport, died at 63.5 s; the sim had kept the orbs' one-tick grace). lib/physics.js offsetBand,
   `GDLM_ZOOMBAND=top` / `GDLM_SPIDERKEEP=1` = the old rules; knowledge/labs/gdlm120_v6v7_split.txt.
+- An upside-down rider whose centre is past a ceiling slope's low end (only the slope's corner touching, a flat block carrying on)
+  stays level, vy 0: GDLM 120 v8 probe run, a spider teleported onto that seam stayed on the ceiling; the sim had given it the
+  slope's speed (-5.77) and dropped it. lib/physics.js `CEILSEAM`, `GDLM_CEILSEAM=0` = old; knowledge/labs/gdlm120_v8_death.txt.
 - Flipping gravity halves vertical speed (blue orb and ceiling blue pad in the recording move at
   half the decompile's velocity). The decompile's ringJump alone does not show this.
 
