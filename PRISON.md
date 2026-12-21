@@ -21,7 +21,9 @@ The tower's lanes got real play (tools/prisonv4.js CODE.LN, `laneItems` / `laneS
 - Digits late: the lane-start signs (groups 4940+2g+k) hang at 7% alpha, flicker, and light ~1.2 s before the split.
 - Lessons: a robot can't reach a 4-row pillar's orb in time (use h3); a fence right after a reverse needs ~120 units for the
   fall after the gravity portals (laneBeats clamps windows after `r`); a platform's end needs ~170 units before a fence.
-- Open: GD probe run of f0 (laptop RC), random copy rebuild, his verdict.
+- GD 2026-12-21: f0 CLEARS in real GD on the laptop first try (probe attempt 460, `--events f0.planned.json`, 64 s, 166
+  presses); game vs sim x gap 0.00 all run, worst y 0.57 unit (robot, tower floor 2). Random copy rebuilt (109k objects,
+  followdrift 0 over 160 rolls) in project files `prison/not_in_viewer`. Open: his verdict, his "install".
 
 ## STATE 2026-12-20: round 16 asked (his note 2026-12-20 20:17 UTC, after round 15 cleared in GD)
 
