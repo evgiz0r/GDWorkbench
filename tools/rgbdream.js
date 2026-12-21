@@ -914,7 +914,7 @@ function build() {
       const own = !(p2._cap || p2._span || p2._need);   // v48: a cap / strip has its own group, so it does not widen its column
       if (p2._cap || p2._span || p2._need) { const nd = p2._need ? [kOf(col + +p2._need)] : [];
         const ck = (p2._cap ? key + ":c" + p2._cap : p2._span ? key + ":s" + p2._span : key) + (p2._need ? ":n" + p2._need : ""); let cp = capOf.get(ck);
-        if (!cp) { cp = p2._cap ? { g: G.cap(capOf.size), need: [key].concat(nd), not: [kOf(col + +p2._cap)] } : p2._span ? { g: G.cap(capOf.size), span: true, need: Array.from({ length: +p2._span }, (_, j) => kOf(col + j)), not: [] } : { g: G.cap(capOf.size), need: [key].concat(nd), not: [] }; capOf.set(ck, cp); }
+        if (!cp) { cp = p2._cap ? { g: G.cap(capOf.size), need: [key].concat(nd), not: [kOf(col + +p2._cap)], sd: +p2._cap } : p2._span ? { g: G.cap(capOf.size), span: true, need: Array.from({ length: +p2._span }, (_, j) => kOf(col + j)), not: [] } : { g: G.cap(capOf.size), need: [key].concat(nd), not: [] }; capOf.set(ck, cp); }
         p2[57] = groups.split(".").filter(g => g !== String(cg.g)).concat([cp.g]).join("."); delete p2._cap; delete p2._span; delete p2._need; }
       if (p[128] || p[129]) { p2[128] = r2((+p[128] || 1) * s * sc); p2[129] = r2((+p[129] || 1) * s * sc); delete p2[32]; }
       if (p2._pg) { p2[57] = groups + "." + p2._pg; delete p2._pg; }
@@ -1036,7 +1036,10 @@ function build() {
   { const hwK = {}, byK = {}; for (const c of clips) if (c.play) (byK[c.k] = byK[c.k] || []).push(c.hw);
     // the world's median (a block column); a column wider than twice that (a lone wide piece, not a block) keeps its own
     for (const k in byK) { const v = byK[k].sort((p, q) => p - q); hwK[k] = v[v.length >> 1]; }
+    for (const c of clips) c.own = c.hw;
     for (const c of clips) if (c.play && (c.block || c.hw <= 2 * hwK[c.k])) c.hw = hwK[c.k];
+    // the red world fills the screen: no window to be cut by, so a column shows as long as any part of it is in view
+    for (const c of clips) if (c.k === 0 && c.f === 1) c.hw = -Math.min(c.own, 1500);
     if (process.env.HWDUMP) for (const k in byK) { const v = byK[k]; console.log(`  world ${k}: ${v.length} columns, half-width p50 ${v[v.length >> 1].toFixed(1)} used ${hwK[k].toFixed(1)} max ${v[v.length - 1].toFixed(1)}, own ${v.filter(x => x > 2 * hwK[k]).length}: ${clips.filter(c => c.play && !c.block && c.k == k && c.hw > 2 * hwK[k]).slice(0, 8).map(c => c.X + ":" + c.wid).join(" ")}`); }
   }
   // v48 (his 12-19: "the spider portal disappears after I enter it"): a column may tuck TUCK units under the cloud bank before
@@ -1051,6 +1054,8 @@ function build() {
   { const visOf = c => { const FADE = (+CLIPF + 0.02) * V1; return x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw - TUCK + FADE && u <= W - c.hw + TUCK; }; };
     let nCap = 0;
     for (const cp of capOf.values()) { const need = cp.need.map(k => clipOf.get(k)), not = cp.not.map(k => clipOf.get(k)).filter(Boolean);
+      // v51: the column DRAWN beside it counts too: where a dream goes on after a deeper one, its two parts meet in the picture
+      if (cp.sd && need[0]) for (const c of clips) if (c.block && c.k === need[0].k && !not.includes(c) && Math.abs(c.X - need[0].X - 30 * cp.sd) <= 15) not.push(c);
       if (!need[0] || (cp.span && need.some(c => !c))) continue; const A = need.filter(Boolean).map(visOf), N = not.map(visOf); let on = false;
       trig.push(o(1007, X0, -360, { 51: String(cp.g), 35: "0", 10: "0" }));
       for (let x = X_LOCK + 2; x < LEN; x += 2) { const v = A.every(f => f(x)) && !N.some(f => f(x)); if (v !== on) { trig.push(o(1007, x, -390 - (on ? 30 : 0), { 51: String(cp.g), 35: v ? "1" : "0", 10: v ? CLIPF : CLIPF })); on = v; nCap++; } } }

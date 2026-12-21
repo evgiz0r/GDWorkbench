@@ -979,6 +979,20 @@ exits it looks bad"; "the ball was not spinning"; "structures in the spider ... 
   0.5 s after the first jump-out (the spikes need it), the knife-edge spike after the 49.15 s ball entry, the diagonal
   spider step at blocks 441-449 (his sketch).
 
+## v51 (2026-12-21): window columns cut in order
+
+- **v50 GD run (PC, 20 runs):** the route clears in GD at 73.97 s (GD's own clock); 19 of 20 fairness runs end as the sim said,
+  deaths on the same tick (holds through the 48.5 s ball entry too). The one miss: 18.46 s +40 ms, the sim dies on the spike at x 5766,
+  GD lives (same as v46 / v47: the sim is too strict there).
+- **What its frames showed at 42.5-43.1 s:** a lone block, a gap, then its platform at the window's edges; a spike left after its block.
+  Cause: a play column shared its clip group with the near scenery standing in it (a wide piece made that column switch 20-80 units
+  off its neighbours), and columns were measured from a grid 30 units right of the blocks (cut ~50 units inside the window on the right).
+- **Fix (rgbdream.js emit / clipping):** play columns are their own clips keyed by the block's real column, centred on it, one half-width
+  for every column with a block; scenery clips by itself; the red world (full screen) is never cut while in view; a cut-edge inline also
+  looks at the column DRAWN beside it (a dream's two parts meet in the picture where it goes on after a deeper one).
+- Same play as v50 (tools/playsame.js: SAME on 15 input sets), so the v50 fairness runs stand. 50,454 objects, 1785 of 1800 clip groups:
+  a longer sketch needs the clip range moved.
+
 ## v50 (2026-12-21): the v49 open items
 - **Faint edge stubs (blue window, 42-43 s):** a clip column faded over 0.08 s while already in view, so blocks at the window
   edges showed half-drawn with their spikes at full strength over them. Columns now switch at once (`--clipfade 0`, the
