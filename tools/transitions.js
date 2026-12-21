@@ -119,19 +119,24 @@ function staticChecks(GD, w, objects, header, o = {}) {
 function grace(GD, level, events = [], o = {}) {
   const removed = []; const kill = (hold, t, ev) => { const e = ev.slice(); const pre = e.filter(q => q.tick < t), down = pre.length && pre[pre.length - 1].type === "press";
     if (down && !hold) e.push({ tick: t, type: "release" }); if (!down && hold) e.push({ tick: t, type: "press" }); return e.filter(q => q.tick <= t).concat([]).sort((a, b) => a.tick - b.tick); };
+  // o.keep(ob): hazards never taken out (a sketch level's hidden seal rows); o.all: go on past a transition it cannot fix
+  // (RGB dream v42, 2026-12-17) instead of stopping at the first
+  const stuck = new Set();
   for (let round = 0; round < (o.rounds || 8); round++) {
     const w = GD.makeWorld(level.objects, level.header), path = GD.run(w, events).path;
-    const bad = routeChecks(GD, w, events, path, o).filter(q => q.fail);
+    const bad = routeChecks(GD, w, events, path, o).filter(q => q.fail), open = bad.filter(q => !stuck.has(q.t));
     if (!bad.length) return { removed, left: [] };
-    const q = bad[0], t = Math.round(q.t * TPS), hold = q.held.dies && !q.noinput.dies;
+    if (!open.length) return { removed, left: bad };
+    const q = open[0], t = Math.round(q.t * TPS), hold = q.held.dies && !q.noinput.dies;
+    const give = () => { if (!o.all) return true; stuck.add(q.t); return false; };
     const p = GD.run(w, kill(hold, t, events)).path, d = p.findIndex((s, k) => k >= t && s.dead);
-    if (d < 0) return { removed, left: bad };
-    const s = p[d], hs = level.objects.map((ob, i) => ({ ob, i, k: (GD.objInfo(ob.id) || {}).kind })).filter(h => h.k === "hazard")
+    if (d < 0) { if (give()) return { removed, left: bad }; continue; }
+    const s = p[d], hs = level.objects.map((ob, i) => ({ ob, i, k: (GD.objInfo(ob.id) || {}).kind })).filter(h => h.k === "hazard" && !(o.keep && o.keep(h.ob)))
       .map(h => ({ ...h, dist: Math.hypot(h.ob.x - s.x, h.ob.y - s.y) })).filter(h => h.dist < 45).sort((a, b) => a.dist - b.dist);
-    if (!hs.length) return { removed, left: bad };
+    if (!hs.length) { if (give()) return { removed, left: bad }; continue; }
     const h = hs[0], keep = level.objects.slice(); level.objects.splice(h.i, 1);
     const w2 = GD.makeWorld(level.objects, level.header), r2 = GD.run(w2, events), last = r2.path[r2.path.length - 1];
-    if (last.dead) { level.objects = keep; return { removed, left: bad }; }
+    if (last.dead) { level.objects = keep; if (give()) return { removed, left: bad }; continue; }
     removed.push({ x: Math.round(h.ob.x), y: Math.round(h.ob.y), id: h.ob.id, t: q.t });
   }
   return { removed, left: ["rounds"] };

@@ -814,3 +814,167 @@ His laptop run of v39: "still the bugged version where it spins on the start" an
   startcheck and avatarsync pass. NOT CAUGHT BY A TOOL YET: a check that plays the level with no presses and random taps
   and wants the avatar flat whenever the player is on the ground (avatarsync only plays the route).
 - Warp about a quarter of v39: bulge 0.08 / 0.12 (r 350), chroma 0.3 / 0.45, shock wave 0.3.
+
+## v41 (2026-12-17): polish round 1, self-judged from viewer frames
+
+His 12-17 ask: iterate without him, judge many frames first, local clean fixes allowed. v40 rendered at ~40 moments
+(tools/wbshots.js, scratch probes of what sits where at a time); found and fixed:
+- A frozen world's orb / pad / portal copies (ids 36, 84, 35, 10-12, 47, 1331 ...) drew OVER the next dream's window: they
+  are on another sprite sheet than the window plates, so key 25 cannot put them under (knowledge/layers.md rule 2), in GD
+  as in the viewer. They now carry group icon(k) (120 + k) and fade out (0.3 s) while you are in a deeper dream, back on
+  the way out. Nothing in a frozen picture is played, so they are not missed.
+- A big dark-green disc in the green dream: the bgart "hills" row (channel bd(1, 2)) is drawn as big circles meant to sit
+  in a ground strip; with no ground (v29, his "no ground") each hill showed as a bare disc. Hills left out when the level is
+  built from his sketch.
+- A button held from the start died at 0.09 s on the hidden seal: the over seal sat 2 rows over his drawn path, which a
+  plain cube jump on a flat stretch reaches. tools/sketchlevel.js now keeps 3 rows clear over the play (`sealOver`, default
+  max(sealClear, 3)); the under seal stays at 2. Held 0.2 s now lives; held 0.5 s jumps into his own drawn spikes at x 162
+  (his hazard, kept). The fresh sketch fit moved 12 of his boxes a row to clear, as v40's did (11-13), none of his orbs.
+- Checks: avatarsync and startcheck pass, the route clears (77 presses, 74.3 s, dives land 24.83 / 49.49 on the hits).
+- Seen and left: the viewer's route trail does not sit on the drawn worlds (they ride the camera's y, the trail is the real
+  run's): a viewer matter. tests/sketchlevel.js fails on main too ("spawn group in the header"), not from this change.
+- v41b: the blue dream's city rows a step out of the sky (backdrop factor 0.62, was 0.4) and its windows lit near white;
+  the city now reads. Still flat: the band under the city's base in the blue window.
+- Open for round 2: the blue dream is still sparse (small spider, few lights), the red return (60-72 s) has his orb rows
+  in open air with no scenery near the play.
+
+## v42 / v43: fair in real GD before he plays (2026-12-18)
+
+His v41 laptop run ("why am I playing this? just play"): uneven jumps, an impossible green orb, a broken spider.
+- **GD run 1 (v42, PC probe, his go):** the spider (35.5-45.5 s) and the leaps at 10.80 / 35.46 / 45.51 s match the sim
+  tick for tick. The spider "broken" was human timing (a 25 ms double flip) plus the tiny drawn avatar, not the physics.
+  It died at 51.99 s: the sim let a flipped ball tap ~10 ticks after leaving a ceiling ledge, GD did not
+  (PHYSICS.md "Second GD replay", OPEN). rgbdream now builds with GDLM_BALLCOYOTE=0 (`--coyote` = old).
+- **v43 fair pass** (tools/rgbdream.js, cached by layout + route + code): transitions.js grace, then tools/slackfix.js gives every
+  press >= 100 ms (hazard out, seal run moved, a 1-6 cell step raised to meet the box ahead, a gravity portal nudged / made
+  taller; his orbs never move), a button held from the first frame moves the seal run it dies on, and a transition still
+  without grace gets its portal 1-3 blocks earlier. Results: 51.56 s 0 -> 200 ms, 39.63 s spider 25 -> 200, 10.80 s 42 -> 229,
+  57.61 s orb 58 -> 129 (the gravity portal after it, not the orb), 29.64 s gravity portal 30 units earlier.
+- Open: 48.19 s cube -> ball, held through the portal flips into the over seal (a tap 0.275 s in too); GD run 2 (full clear
+  + early / late presses at the hard spots); the look (visible spikes, trail, ball / spider that read as GD's, deco).
+- **GD run 2 (v43, 18 attempts: route + the 12 tightest presses moved up to 40 ms):** the 3 attempts the sim said die
+  died on the sim's tick; the other 15 all died at 64.00 s on a hanging spike: an upside-down cube 6 ticks off a ceiling
+  edge did not jump in GD (the sim's upside-down coyote did). Every early / late press before it passed in GD. Ball gap at
+  18.45 s (<= 17.5 units, back by 18.92 s) as in run 1. v44: rgbdream moves any cube / ball press made in the air just off a
+  surface back onto the surface (63.92 s: 8 ticks); PHYSICS.md open note on the cube coyote too.
+- **GD run 3 (v44, 9 attempts): the full route CLEARS in GD (76.07 s)**, and the tightest presses moved up to 40 ms early / late
+  (spider 45.03, ball 49.41 / 52.00 / 57.61, cube 60.63) clear too; the one the sim said dies died on its tick. Only gaps:
+  the ball at 18.45 s (<= 17.5 units, back by 18.92) and one-tick spider teleport frames. Next: the look.
+- **v45 (deco only, gameplay = v44):** spikes drawn white-hot with a dark rim and the world's colour as the core (his
+  "spikes almost invisible"). STATE for the next thread: v44/v45 gameplay is proven fair in GD (runs 1-3, PC probe; files
+  in the PC's local\xfer\rgb_v4*_run\). Open: 48.19 s holding through the ball portal flips into the over seal (kept as a
+  soft exception: a fresh flip has no roof there); the look -- a trail, a ball and spider that read as GD's, stronger deco
+  and outlines, prettier dream clouds; push protection on the level files (they stay out of git until he answers).
+  Rerun GD after any gameplay change: tools/rgbdream.js, then /tmp-style runs file (route + tightest presses +-40 ms,
+  the probe `runs` format) through the PC's Remote Control session (his standing go 12-18, one run at a time with GLUNGUS).
+
+## v46 (2026-12-18): avatars like GD's, a trail, bold spikes, and the 48.2 s hold fixed
+- **Look:** cube from his icon (concentric squares), ball = an 8-tooth sawblade with a cyan star, spider with hooked
+  two-segment legs (black bar + lime bar, knee discs) and a slanted head. The spider's flip is two drawings toggled by
+  alpha (standing in avm(k,2), hanging in G.spf(k) = 125+k), not a 180 rotate, so it swaps on the gravity tick
+  (avatarsync checks alpha by gravity). A lime square trail (2065 emitter per avatar, `--trail 0` = off). Spikes: bolder
+  shard shapes per world with a near-white rim, near-black body and a world-coloured core. Platform tops: one 1293 strip per
+  run of open tops (per-block strips read as teeth). Scenery a step back (BGF 0.6). Group registry now holds cover / spf /
+  avc (a literal 76 had collided with the spider group: black screen at 39-41 s).
+- **GD run 4 (v46h, 16 runs, PC):** route clears; every +-40 ms death the sim predicts happened on its tick; 18.46 s +40
+  lives in GD but dies in the sim (the sim is stricter at the roof spike, x 5766). A jump held 48.0-48.6 s through the ball
+  portal died at 48.69 s as the sim said: the held flip rises into the over seal before his roof starts (x 15225).
+- **v46k fix:** the fairness pass, after the portal nudges fail, puts a short lip of blocks over the entry (here 3 blocks
+  at y 315, x 15135-15195, one row under his roof), kept only when the route clears and the transition gets its 0.5 s of
+  grace. His boxes are not moved. Sim: hold 48-49 s clears; 48-48.6 dies 0.9 s later under his roof (past the grace).
+- **Probe notes:** the probe `runs` batch stops at the first attempt that clears, so the RC plays each run in its own GD
+  launch. A watched log of this level is ~2.3 GB, more than `probe.js result` can read (Node's 512 MB string limit): use a
+  light watch or no watch. `tools/fairruns.js <level> --at t,.. --ms 40 --hold a-b,.. --watch probe.json --out runs.json`
+  builds the run list with the sim's verdict per run.
+
+### v46k GD run 5 (2026-12-18, PC, 17 launches)
+12 clear / 5 die; 16 of 17 as the sim said. Route clears. Hold 48-48.6 s now lives past the 48.2 s ball entry (lip works)
+and dies at 49.08 s (x 15286) on the sim's tick; hold 48-49 s clears. The four -/+40 ms deaths (49.67, 52.43, 57.77,
+61.23 s) die on the sim's tick. Only mismatch, as on v46: 18.46 s press +40 ms lives in GD, the sim dies on the spike at
+x 5766 (sim stricter there; open). Results: OneDrive local/xfer/rgb_v46k_run/ (result.txt, probe_diff_per_run.txt, shots).
+
+## v46l + his 12-18 evening call notes (the v47 plan; NEXT THREAD STARTS HERE)
+v46l (on the branch, same gameplay as v46k): the trail was there in GD but weak (PC shots: 5-10 dim lime specks, lost on
+the green world; the workbench viewer draws no 2065 particles at all, so he saw none). Now two emitters per avatar: squares
+white -> lime, 120/s, size 7, 0.5 s; and a soft glow streak (texture 25, 360/s). Not seen in GD yet.
+His notes (voice, 2026-12-18 ~21:50 UTC), to do in order:
+1. Ball / spider must never live on the roof or the ground: "we should just die". The seal (sketchlevel `seal`) still lets
+   the route ride band edges in places (build log "band edge ridden N ticks"); the solver takes weird paths. Make every band
+   edge a seal in ball / spider stretches and check the route never rides one (fail the build if it does).
+2. Unfinished structures: "in the spider and the ball, half of the structures don't have the proper edge ... the same
+   inline like the rest". Every structure (ball / spider worlds too) gets the closed edge + inline (tools/outline.js loops).
+3. Structures and spikes must stand out from the same-colour background: 3D depth (like structdeco depth), more vibrant,
+   a bigger movement effect ON the structures themselves (not only the motif wave).
+4. Clouds less symmetric / balanced (vary sizes, spacing, heights).
+5. Soft view effects inside the dreams (gentle shader / camera touches, knowledge/shaders.md; nothing drastic).
+6. "Jumping into the spider, into the green dream ... looks very awkward ... let's remove that" -- asked him which jump
+   (thread message 2026-12-18 ~21:53 UTC); not answered yet.
+Then: self-check frames, a PC GD run (his standing go for PC runs is saved on the PC since 12-18), short report.
+
+## v47 (2026-12-18 evening, his call notes 1-7)
+- **Smooth ball entry (his 7):** the 48.2 s cube -> ball portal no longer needs a jump up. A ball / spider portal that is
+  not a dive and not on a box goes onto the next box, and that box is brought down level with the one before it when
+  they differ by 2-50 units (here 12 units down, sketch x 14941-15084). One flat floor at y 90, portal at y 120.
+- **Never on the roof or ground (his 2):** tools/sketchlevel.js puts a hidden "face seal" spike (group 61) on every top /
+  bottom face of his boxes the route does not use (714 here), then drops the ones near a death until the route clears.
+  `L.bandRides` is counted on the final route. **`tools/bandride.js <level> [--route r]`** lists route stretches on the
+  ground / band floor / band roof and exits 1 on any: v47 rides 0 ticks.
+- **Closed edges (his 3):** where a window cuts a structure, a cap inline (own group per cut, shown only while the
+  neighbour column is hidden) closes it with the same edge as the rest (859 caps). Clip fades 0.08 s (`--clipfade`), so no
+  half-faded ghost columns at the window edges.
+- **Stand out (his 4):** a 3D side face on every block / slope (`--depth3d 7`, channel 905+k), brighter edges (25% toward
+  white), a light sheen sweeping the edges every 8 beats in live dreams (`--sheen 0` = off).
+- **Clouds (his 5):** puffs with random billows, uneven sides (top heavier), random spacing and corner sizes.
+- **Soft view (his 6):** a slow camera lean inside the green (1.2 deg) and blue (2 deg) dreams, alternating every 16 beats,
+  back to 0 before each leap (`--sway 0` = off).
+- Trail (his 1): v46l's two emitters kept; still to see in GD (the workbench draws no 2065).
+- Checks: 49.5k objects, 74.3 s, 78 presses, avatarsync ok, offroute 0 OFF at 2.5 rows; the old warnings at 16.78 s
+  (a ball press 18 ticks off the edge) and the start-floor lock note remain. Workbench 20261218T223226.
+
+### v47 GD run (2026-12-18, PC, 17 fairness runs)
+- 14 of 17 match the sim. The route clears; the -/+40 ms deaths at 49.67 / 52.43 / 57.77 / 61.23 s die on the same tick in GD.
+- Run 4 (18.46 s press +40 ms): GD lives, sim dies on the spike at x 5766 (as v46 / v46k; the sim is stricter there).
+- The holds through the flat ball entry meet one spike (tick 11797, 49.15 s, x ~15313) with opposite results in GD and sim:
+  it is decided by under a tick. NEXT: move it so a held entry is clearly safe or clearly dead.
+- Run 0 shots: the trail shows in all three worlds; 3D side faces visible; cut edges closed. Camera lean needs a video.
+  From 22 s the capture filled only the top-left 70% of the frame (likely the capture under the zoomed-out camera, unchecked).
+- Files: OneDrive local/xfer/rgb_v47_run/ (result.txt, probe_diff_per_run.txt, shots/).
+
+## v48 (2026-12-19): the window cut, the spider portal, uneven clouds
+
+His notes 12-19: "some of the blocks disappear ... some of them don't end", "the spider portal disappears after I enter it",
+"the clouds are still spread way too uniformly ... in all dreams".
+- It was the level, not the viewer: GD's probe frames (they come vertically flipped) show the same picture as the viewer.
+- Cause: each clip column had its own half-width (v47 capped them at 40 while blocks measure 45-52), so the columns of one
+  structure came in and out of the window out of order, each closed by its caps as a hollow box. Now one half-width per
+  world (the median column), caps and glow strips left out of it; only a column over twice that (a lone wide piece) keeps
+  its own. Columns also stay `TUCK` = 12 units further under the cloud bank, so the spider portal copy behind the player
+  is kept a moment longer.
+- Clouds: 3-4 billows per edge (top heavy), puff sizes that jump, clumps pushed inward; no even rows.
+- Checks: avatarsync ok, bandride 0, offroute 0 OFF of 604; gameplay unchanged. `HWDUMP=1` prints the clip widths.
+- Open: GD run of v48 on the PC; the knife-edge spike after the 49.15 s ball entry.
+
+## v49 (2026-12-19 evening): calm after the jumps out, no lone blocks, a ball that rolls
+His 12-19 notes: "when you exit one of the dreams, you just don't see the gameplay. You need to jump immediately ... in the
+exits it looks bad"; "the ball was not spinning"; "structures in the spider ... like some unconnected structure".
+- Exits: the route hopped along his flat box right after landing out of blue (a press 0.01 s after the 45.94 s landing, then
+  hops at 47.3 / 47.8 / 48.2): his line is drawn a little above the box, so hopping cost less than walking. A calm pass drops
+  each press in the first `--calm 2.5,1` s after a jump-out landing while the whole route still clears (rgbdream.js "calm").
+  Now the first press after landing is 46.46 s (the spikes need it). The window you leave slides out from a quarter into the
+  leap (was: at the landing), so the box you land on is in view. A groundSlack in lib/pathroute.js was tried first: it
+  changed the whole sketch fit and broke the route; do not.
+- Ball: his icon has 8 teeth, so the 1190 deg/s spin strobed (looked still). `--balldps 540`.
+- Lone blocks: where a window's edge cut a box to its last block, that block stood alone, closed by its caps. A box's end
+  block now shows only while its neighbour in the box does (a `_need` cap group), so boxes leave and come in two blocks wide.
+- Checks: clears, on his drawn path's side everywhere, avatarsync ok, bandride 0, offroute 0 of 604.
+
+## STATE 2026-12-20 (thread "Make RGB dream structures stand out" handed off)
+- v49 (branch claude/project-thread-v70wwk, 2a017300): calm after jump-outs (`--calm 2.5,1`), ball spin 540 deg/s
+  (`--balldps`), `_need` caps so lone end blocks at a window edge hide with their neighbour. PC GD run 12-19: cleared first
+  try, game = sim. Workbench row 20261219T193204.
+- 12-20, the "no upside-down coyote with Fix Gravity Bug on" rule (PR 814): rebuilt with it, the planned presses come out
+  byte for byte the same as v49 and routecheck says saved + planned clear. The 70.4% death routecheck reported on main was
+  main's OLD v40 copy of this level (main never got the v49 .gdlvl: GitHub push protection flagged the file once).
+- Open: faint one-block edge stubs in the blue window at 42-43 s (PC frames OneDrive local/xfer/rgb_v49/), the press
+  0.5 s after the first jump-out (the spikes need it), the knife-edge spike after the 49.15 s ball entry, the diagonal
+  spider step at blocks 441-449 (his sketch).

@@ -29,7 +29,10 @@ if (A.avm) { const VL = require(R + "/lib/vfx.js"), LK = require(R + "/lib/look.
       let turned = false; for (let j = Math.max(0, i - 29); j < i; j++) if ((P[j].grav || 1) !== (P[j + 1].grav || 1)) turned = true; // the 0.05 s turn after a flip
       if (turned) continue;
       const st = VF.stateAt(V, i / TPS, LOOK.stateAt(sc.look, i / TPS)), pc = VF.pose(V, st, cen[0], cen[1]);
-      if (p.mode === "spider" && legs.length) { sp++; const ly = legs.reduce((u, [o, j]) => u + VF.pose(V, st, o, j).y, 0) / legs.length;
+      if (p.mode === "spider" && A.spf) { sp++; const al = g => { const v = st.alpha && st.alpha[g]; return v == null ? 1 : v; }, up = al(A.avm[k][2]), dn = al(A.spf[k]);
+        // v46: two drawings (standing / hanging), one shown by gravity
+        const wrong = (p.grav || 1) < 0 ? !(dn > 0.5 && up < 0.5) : !(up > 0.5 && dn < 0.5); if (wrong) spBad = spBad || { t: i / TPS, grav: p.grav }; }
+      else if (p.mode === "spider" && legs.length) { sp++; const ly = legs.reduce((u, [o, j]) => u + VF.pose(V, st, o, j).y, 0) / legs.length;
         const wrong = Math.sign(ly - pc.y) !== -Math.sign(p.grav || 1); if (process.env.AVDBG) console.log((i / TPS).toFixed(2), p.grav, (ly - pc.y).toFixed(1), wrong ? "WRONG" : ""); if (wrong) spBad = spBad || { t: i / TPS, grav: p.grav }; }
       if (p.mode === "cube" && cube) { cu++; const r = ((VF.pose(V, st, cube[0], cube[1]).rot || 0) % 90 + 90) % 90; if (Math.min(r, 90 - r) > 3) cuBad = cuBad || { t: i / TPS, r }; } }
     if (sp) { console.log(`${spBad ? "BAD " : "ok  "} world ${k} spider legs on its gravity side (${sp} grounded ticks)${spBad ? `: wrong at ${spBad.t.toFixed(2)} s (gravity ${spBad.grav})` : ""}`); if (spBad) bad++; }
