@@ -69,6 +69,7 @@
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
 //   island motion   a floating strip of blocks left out of the board-wide light pattern, or the board light dim (under a quarter of the blocks in view lit) for 0.5 s+ (tools/islandmotion.js)
 //   grow pulse      a big deco group (30+ objects) scaled up and back 4+ times, or 3+ groups growing together (tools/growpulse.js; Evgeni 2026-12-13)
+//   shock wave      a GD shock wave shader (2905 / 2907) during play: it tears the picture along its front for ~0.8 s (GD frames, knowledge/shaders.md)
 //   hazard 3d       spikes / saws next to 3D structures drawn flat, with no depth of their own (tools/hazard3d.js)
 //   hazard decoy    bright pointed deco standing beside a spike / saw (a fake hazard), or a dressed spike with nothing bright (tools/hazdecoy.js)
 //   path arrows   a dressed level's ship / UFO stretch over 1.5 s with no chevron along its route (tools/patharrows.js)
@@ -348,6 +349,10 @@ function rulesOf(file, opts = {}) {
   // start height (Evgeni 2026-12-14: "can we just start somewhere else ( on height for example ) instread of teleporting or
   // blacking the screen"): no start ramp / teleport / black cover -- the spawn group puts the player on the first floor
   try { add("start height", require("./startcheck.js").check(L.level).issues); } catch (e) { add("start height", ["error: " + e.message]); }
+  // shock wave (2026-12-21, the RGB dream's torn picture at 46.5 s): GD frames show 2905 tears platforms apart along its front,
+  // at strength 0.3 and still at 0.1; only GD draws it, so no render of ours shows it (knowledge/shaders.md, tools/warpvariants.js)
+  { const run = GD.run(w, sol.events).path, end = GD.progressX(run[run.length - 1]);
+    add("shock wave", L.level.objects.filter(q => (q.id === 2905 || q.id === 2907) && +(q.props[176] || 0) > 0 && q.x < end).map(q => `shock wave shader at x ${Math.round(q.x)}, strength ${q.props[176]}: tears the picture along its front`)); }
   try { add("teleport target", require("./tpcheck.js").issues(L.level.objects)); } catch (e) { add("teleport target", ["error: " + e.message]); }
   // reverse play (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains spend 17% of their time upside
   // down, 15-36% from Dry Out on, knowledge/levels/variety.md "Mode share"): the share of the route upside down in a mode that
