@@ -369,9 +369,15 @@ tools/routecheck.js before / after: the same 14 already-broken routes, nothing n
 - State: v9 on branch `claude/project-thread-kok1yq` (PR 816), commit d63c9137. 243/243 picks clear in the sim, 216,184 objects,
   fixed-pick copy clears in 194.7 s, respawnlook worst 0. Workbench viewer: `gdlm_120_random_towerf` (session `tower`).
 - GD history of the fixed-pick copy: v4 / v6 CLEARED; v7 died 63.5 s (fixed: zoom band about its middle, spider teleport only
-  while held); v8 died 165 s (fixed: CEILSEAM, above). v9 NOT yet run in GD: the next step. The command is in the 12-20
-  handoff ("GD runs"). Check that no other thread's GD batch is running on the PC first (the RGB dream thread ran 20 runs
-  on 12-21). Don't close a GD you didn't start.
+  while held); v8 died 165 s (fixed: CEILSEAM, above). v9 run in GD 2026-12-21 23:3x (commit fb64f4d2, knowledge/labs/gdlm120_v9_run.txt +
+  gdlm120_v9_death.txt): DIED at 164.9 s, same saw as v8 (x 203955, tick 39577); 60 fps, 1% low 58, load 0.98 s, 216.5k
+  objects. The sim still clears this plan. Split 1 s before: the spider press at tick 39341 teleports up onto an upside-down
+  45-degree slope (1338 at x 203643.975, y 2745) beside a flat block, centre still ON the slope (CEILSEAM covers only past its
+  low end, x 203659). GD sits level ~4 ticks, then leaves at tick 39346 with vy -2.962; the sim leaves at 39343 with vy -5.770
+  (about half the speed, 3 ticks later in GD; why the half is not known yet). NEXT: model this landing (an upside-down rider
+  teleported onto a ceiling slope: a few level ticks, then about half slopeV) from that log, or move the press clear of the
+  slope; routefix r6; rejoin; GD run again. Check that no other thread's GD batch is running on the PC first (the RGB dream
+  thread runs there). Don't close a GD you didn't start.
 - Open items: g180 ball / spider joins of 1.5-1.6 s, over the 1.4 s cap; some in-floor no-click gaps still over 1.4 s; the
   smooth-corridor ship "slides" (harmless). Other picks have been played in the sim only. tools/labsummary.js crashes on very
   big probe logs.
