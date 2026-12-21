@@ -308,6 +308,18 @@ the kernel killed one; its kept floors came back with `--keep 1,2,3,4`). Joined 
   217k objects, 60 fps median, 1% low 58, only 2 frames over 33 ms (both at the start), worst later ~21 ms. Next: in-floor
   gaps (floor rerolls), then other picks in GD.
 
+### v7 gaps (2026-12-21, same thread): 12 floors rerolled with a 1.4 s gap cap
+- `towerlab ... --max-gap 1.55` (towergen's brief cap 0.9 x 1.55 = 1.4 s) with `--keep` for the good floors and `--reroll k:seed`:
+  room 6 floors 3-5 (seeds 631/641/651, 62 min), room 5 floors 1,2,4,5 (511/521/541/551, 89 min), room 7 floors 1-4 (711-741)
+  + its old floor 5 (the new one came out worse: swapped back in the floor record, then `--keep 1,2,3,4,5`, ~20 min).
+- Longest in-floor gaps now: r6 1.43 / 1.41 / 1.29 / 1.49 / 1.62, r5 1.42 / 1.49 / 1.33 / 1.61 / 1.83, r7 1.60 / 1.63 / 1.22 /
+  1.69 / 1.62 s (were up to 2.4). Not all under 1.4: floors 4-5 hit their 30 min budget (8 tries each) and kept the best try;
+  their ball / spider joins at 122.5 and 134.5 s come out ~1.5-1.6 s in every room (the piece's empty start + the join pad):
+  a generator issue, not a seed one. Door gaps (1.8-2.7 s) are the floors' respawn grace, left as designed.
+- Rooms in one cloud container: ONE at a time (a room peaks ~7.5 GB of 16).
+- Rejoined: 216,184 objects, 243 of 243 clear in the sim, fixed copy clears (194.7 s), respawn look worst 0.03, no deco over air
+  in any room. Workbench version 20261221T005245__tower. Slides left: r6 ship hold 107.2 s, spider edge 66.2 s (as before).
+
 ### Handoff (2026-12-20): where GDLM 120 stands, and the polish list for the next thread
 - State: v4 on branch `claude/project-thread-d06thv` (draft PR 814, commit 1767d10+). Files in levels/random_tower5/
   (rooms r5/r6/r7 = towerlab seeds 5/6/7, the joined `gdlm_120_random_tower.*`, fixed-pick copy `gdlm_120_random_towerf.*`).
