@@ -251,7 +251,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 218. [thrown] too hard -- 0: 0% of 48256 seeds; my-mwz1s7po 4%
 219. [thrown] empty corridor -- 0: 0% of 48256 seeds; shipmoves 5%, smoothship 3%, fly 0%
 ```
-(2026-12-20 23:37 UTC, `node tools/genissues.js write`)
+(2026-12-20 23:53 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)

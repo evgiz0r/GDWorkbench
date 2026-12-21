@@ -1027,6 +1027,9 @@ Confirmed:
   v16 probe run, 2026-12-20: GD's wave stayed 7 units above the sim's from a release under a ceiling slope, then died on
   tick 7479; with both rules the sim matches GD's y to the unit and dies on the same tick). PHYSICS.md "Wave under a ceiling slope";
   `GDLM_WAVECEIL=1.5 GDLM_WAVECEILSNAP=1` = the old rules. routecheck: only Hellgate 1:34 changes.
+  Upside down the same (v19 / v20 probe runs: an unarmed upside-down wave rising beside a 45-degree ceiling slope flew past it
+  14.5 under its line where the sim slid it up the slope; with the rule the sim dies on GD's tick 7032); `GDLM_WAVECEILFLIP=1` = the old
+  ride, routecheck: no saved route changes.
 - The wave dies flying head-on into a slope (down into a rising 45-degree floor): GDLM 44's zigzag,
   2026-11-23_03-11-47.mkv ~25 s. The sim had let it ride up the slope.
 - The teleport portal (747) fires on a 25 x 90 box centred 12 units right of the object: the user's hitbox-on Deadlocked

@@ -122,6 +122,11 @@ not seen in the user's game yet.
   then equals GD's to 0.001 (step 7477: 160.193 vs 250.193 - 90). Old rules: `GDLM_WAVECEIL=1.5`, `GDLM_WAVECEILSNAP=1`.
   routecheck over 208 committed levels: only gdlm_110_hellgate_90 changes (the route GD also killed). Mains not re-run yet
   (PC only).
+  **Upside down too** (v19 and v20, same night, tick 6949 / sim step 6948): an unarmed wave with gravity flipped, rising beside a
+  45-degree ceiling slope 14.5 under its line, flew on in GD; the sim caught it on the slope and slid it up at 5.77, ending 5.56
+  lower, and its route cleared a roof GD died on at 29.3 s. Now an unarmed wave rides no ceiling slope in either gravity, and the
+  sim dies on GD's step 7031 / tick 7032. `GDLM_WAVECEILFLIP=1` = the old ride upside down; routecheck over 208 levels: no saved
+  route changes.
 - **No slide on a block face (2026-11-28, measured; was: slides along solid faces).** Probe logs of the live scenery lab
   (GDLM 44 v13 gameplay; attempts `*_live_scenery_7/10/16`): an upside-down cube under a ceiling row takes a wave portal,
   the wave rises at 45 degrees into the row's underside with no press and GD does not snap it: it flies on into the face
