@@ -23,6 +23,8 @@ for (const [t, tier, cols, speed] of cases) {
   GC.prefetch(todo, 2); const h0 = GC.stats.hit, z = GC.make(SG, "ball", { ...o }), plain = SG.make("ball", { ...o });
   const ok = todo.length === 1 && GC.stats.hit === h0 + 1 && JSON.stringify(z) === JSON.stringify(JSON.parse(JSON.stringify(plain)));
   if (!ok) bad++; console.log(`${ok ? "ok  " : "BAD "} record -> prefetch in a child -> a hit equal to a plain generation`); }
+{ const ok = GC.anyOk("ball", "1") && GC.anyOk("ball", "-wave,smoothship") && !GC.anyOk("wave", "-wave,smoothship") && !GC.anyOk("ball", "") && !GC.anyOk("ball", "ball");
+  if (!ok) bad++; console.log(`${ok ? "ok  " : "BAD "} GDLM_GENCACHE_ANY: 1 = every type, -a,b = every type but those`); }
 if (!GC.stats.hit) { bad++; console.log("BAD  nothing was kept"); }
 console.log(`gencache: ${GC.stats.hit} hits, ${GC.stats.miss} generated, code ${GC.codeKey()}`);
 process.exit(bad ? 1 : 0);
