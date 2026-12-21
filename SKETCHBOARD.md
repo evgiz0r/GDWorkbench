@@ -263,6 +263,9 @@ Evgeni draws with the note pen only: white boxes and lines, red lines, dashed co
   gets furthest kept) and the taps become marks the timing rounds polish;
 - a red upright line the trail runs through = a cell door that slides up 8 blocks ahead of the player (lib/sketch.js
   convert: group 950+, a 901 move); red lines the trail passes by stay hazards.
+- a box drawn a little tilted is one flat box (2026-12-21, RGB dream v50): readLayout gives each column of one drawn shape the
+  shape's median middle and height when the column middles spread under half a block; a drawn staircase (bigger steps) stays
+  per column (a tilted box read column by column had split into two rows touching at a corner).
 Also: a ground line drawn at 45 degrees or less is a slope now, steeper a wall (sketchfit tidy `gentle`).
 Round 2 (2026-12-14 night, his "complete the whole scene coherently ... considering the paths, difficulty"):
 - room to play: he draws corridors tighter than a player fits; along each trail the gap between the strokes under and

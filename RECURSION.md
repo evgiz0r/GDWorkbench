@@ -978,3 +978,41 @@ exits it looks bad"; "the ball was not spinning"; "structures in the spider ... 
 - Open: faint one-block edge stubs in the blue window at 42-43 s (PC frames OneDrive local/xfer/rgb_v49/), the press
   0.5 s after the first jump-out (the spikes need it), the knife-edge spike after the 49.15 s ball entry, the diagonal
   spider step at blocks 441-449 (his sketch).
+
+## v51 (2026-12-21): window columns cut in order
+
+- **v50 GD run (PC, 20 runs):** the route clears in GD at 73.97 s (GD's own clock); 19 of 20 fairness runs end as the sim said,
+  deaths on the same tick (holds through the 48.5 s ball entry too). The one miss: 18.46 s +40 ms, the sim dies on the spike at x 5766,
+  GD lives (same as v46 / v47: the sim is too strict there).
+- **What its frames showed at 42.5-43.1 s:** a lone block, a gap, then its platform at the window's edges; a spike left after its block.
+  Cause: a play column shared its clip group with the near scenery standing in it (a wide piece made that column switch 20-80 units
+  off its neighbours), and columns were measured from a grid 30 units right of the blocks (cut ~50 units inside the window on the right).
+- **Fix (rgbdream.js emit / clipping):** play columns are their own clips keyed by the block's real column, centred on it, one half-width
+  for every column with a block; scenery clips by itself; the red world (full screen) is never cut while in view; a cut-edge inline also
+  looks at the column DRAWN beside it (a dream's two parts meet in the picture where it goes on after a deeper one).
+- Same play as v50 (tools/playsame.js: SAME on 15 input sets), so the v50 fairness runs stand. 50,454 objects, 1785 of 1800 clip groups:
+  a longer sketch needs the clip range moved.
+- **v51 GD run (PC):** clears, 73.95 s; the blue window's edges are right in all 8 frames. It showed one new flaw, a glow strip past the
+  green window's left clouds (a run's strip counted blocks v32 leaves undrawn, so nothing switched it off), and an old one, two studs
+  overlapping where the green dream's two parts meet. **v51b** fixes both (strips end at undrawn columns; the overlapping block keeps
+  its body, not its tile) and the build prints `!! a cap / strip with a column missing never switches` if it comes back.
+- **v51b GD run (PC, ec375866):** clears, 73.95 s; the strip and the doubled studs are gone, the blue edges clean.
+  Open, small: a passed portal draws over the cloud border for a moment (58.7 s; the same in v50: portals are on another sprite
+  sheet), a tiny step in the platform's top outline at 47.5 s, the red start floor comes in only at ~1.07 s (X_LOCK).
+- The ragged cut through the picture at 46.5 s in GD frames falls 0.56 s after the 45.94 s landing: most likely the landing's own
+  shock wave (v39 warp, `--warp 0` = off); not checked with it off. Open for his taste.
+
+## v50 (2026-12-21): the v49 open items
+- **Faint edge stubs (blue window, 42-43 s):** a clip column faded over 0.08 s while already in view, so blocks at the window
+  edges showed half-drawn with their spikes at full strength over them. Columns now switch at once (`--clipfade 0`, the
+  default), tucked under the cloud bank. Frames at 41.8-43.2 s show no stubs.
+- **Diagonal spider step (blocks 441-449):** his box at sketch x 13090-13337 is drawn a little tilted; read column by column it
+  split into two rows touching at a corner. lib/sketchink.js readLayout now gives every column of one drawn shape the shape's
+  median middle and height when its column middles spread under half a block (a drawn staircase stays per column). Other
+  spots it evened out: cols 46, 462-463, 604-616, 750-751 (his last box is now one flat box, so the play ends 0.5 s after you
+  land on it at 70.63 s; the level is 72.2 s, was 74.3).
+- **49.15 s held ball entry:** the fairness pass ran before the calm pass, so the 48.48 s cube -> ball transition was never
+  checked on the final route: a flip held from the portal died on his hanging spike at (15225, 315) 0.35 s in. The grace check
+  now runs once more on the final route (rgbdream.js "v50"); that spike comes out. transitions.js: 17 transitions, 0 kills.
+- Checks: route clears, his way on every structure, avatarsync ok, bandride 0, offroute 0 of 588, holdstart ok, 48.8k
+  objects, 74 presses. Workbench 20261221T173444. Next: PC GD probe run (route + the +-40 ms fairness runs + the 48.5 s hold).

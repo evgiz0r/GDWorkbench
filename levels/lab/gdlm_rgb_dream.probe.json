@@ -320,19 +320,19 @@
     },
     {
      "type": "press",
-     "tick": 9723
+     "tick": 9695
     },
     {
      "type": "release",
-     "tick": 9727
+     "tick": 9703
     },
     {
      "type": "press",
-     "tick": 9855
+     "tick": 9863
     },
     {
      "type": "release",
-     "tick": 9863
+     "tick": 9867
     },
     {
      "type": "press",
@@ -472,11 +472,11 @@
     },
     {
      "type": "press",
-     "tick": 14143
+     "tick": 14227
     },
     {
      "type": "release",
-     "tick": 14247
+     "tick": 14231
     },
     {
      "type": "press",
@@ -596,7 +596,7 @@
     },
     {
      "type": "release",
-     "tick": 17383
+     "tick": 16827
     }
    ]
   }
@@ -673,7 +673,7 @@
    "name": "green (after leap 3)",
    "span": [
     11026,
-    14246
+    14330
    ],
    "groups": [
     5,
@@ -694,8 +694,8 @@
    "n": 5,
    "name": "red (after leap 4)",
    "span": [
-    14246,
-    18067
+    14330,
+    17559
    ],
    "groups": [
     5,
@@ -740,7 +740,7 @@
    14293,
    14509,
    14917,
-   17347
+   16839
   ],
   "half": true
  }
