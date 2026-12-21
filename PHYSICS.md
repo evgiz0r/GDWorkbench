@@ -17,7 +17,7 @@ re-run `tests/tas_progress.js`, `tests/mechanics.js`, `tools/mains.js status` (a
 | ~~1~~ | ~~Ship rides ~0.5 unit low~~ FIXED 2026-11-26 by the jump snap and 32-bit x ("Jump snap, foot margin, 32-bit x"): Stereo Madness and Back On Track's plans now clear; most likely the "ship offset" was the x drift and missing stair snaps putting the ship a unit off (not proven per spot) | | | | |
 | ~~2~~ | ~~One-step-late jumps~~ NOT A MISMATCH: the probe logs vy before the step's gravity; fresh jumps agree exactly (39 of 39). The real one was a jump on a button held through a landing (fixed, see "Landing jump and slopes from the probe logs") | | | | |
 | 3 | ~~x jumps +1 unit at a ceiling/floor jump~~ SETTLED 2026-11-26: GD's jump snap, in the sim ("Jump snap, foot margin, 32-bit x") | Clubstep step 1285; the stitch drift | probe diff | -- | -- |
-| 3b | Robot onto a rising 45-degree slope (2026-11-30, GDLM 93 v2, Evgeni's run, probe log 1796003478317): the game kept the robot flat ~7 ticks (y held, ticks 23653-23660) and launched it at vy 7.673 later; the sim climbs at once at 7.174; the game also kept vy through robot -> cube. It arrived 16-20 units off and died at 97% | any auto / route with a robot on a slope | probe log | probe frames on the log's ticks 23640-23700 (`tools/probe_frames.js`) | data in hand (the log on the PC) |
+| 3b | Robot onto a rising 45-degree slope (2026-11-30, GDLM 93 v2, Evgeni's run, probe log 1796003478317): the game kept the robot flat ~7 ticks (y held, ticks 23653-23660) and launched it at vy 7.673 later; the sim climbs at once at 7.174; the game also kept vy through robot -> cube. It arrived 16-20 units off and died at 97% | any auto / route with a robot on a slope | probe log | probe frames on the log's ticks 23640-23700 (`tools/probe_frames.js`) | DONE 2026-12-21: the foot rule (flat ~7 ticks) and the launch by ride time (2x, 20 ticks: 9.207 x 20 / 24 = 7.673); "The launch off a slope" |
 | 4 | Cube lands 4-21 ticks late (2026-11-26: the Stereo Madness, Polargeist and Dry Out plans now CLEAR with the snap + 10 margin; re-check the rest) | Polargeist, Dry Out, Can't Let Go, Jumper, Time Machine, Clutterfunk plans | plans | probe log of a landing-heavy main level vs `tas_why` | data in hand, else game |
 | 4b | ~~**Slopes**~~ FIXED 2026-11-26 (GDLM 52's climb matches the game to 0.05 units through the top and the launch; Fingerdash's plan 295 -> 300; see "Landing jump and slopes from the probe logs"). Still unmeasured: the launch at other speeds, from a 2:1 slope in our logs, and from ship/ball | every slope | probe log | done | done |
 | 4c | Slopes in other modes and frames: a mini ship against a 22-degree slope turned 90 degrees (Bloodbath 10565740 dies at block 85.5) and an upside-down dual wave sliding on the floor into a slope, put under it below the ground (Problematic 7116121, block ~321); from the demons thread, DIFFICULTY.md "Community demons" | 2 community demons | community solves | probe log of a slope lab (ship, wave, upside down, turned) | needs the game |
@@ -2070,7 +2070,7 @@ All three runs matched the sim to under 0.5 units until these points (Stereo Mad
   (stations 1, 2: the seat tick and y were already right). Landing just before the foot (3) or past the top on the plateau (4)
   is plain 11.18. TowerOfSkill's cube stood on the slope's foot (y 47.28), so the same +0.741. The Journey's 0.5x case: +0.21
   (one sample). In lib/physics.js `SLOPE_JUMP_ADD` per speed and rise; other speeds, mini and down slopes not measured (no
-  change); `GDLM_SLOPEJUMP=0` = off. Open: why these numbers (+0.741 / +0.400 are close to 1.047 x sin of 45 / 22.5 deg).
+  change); `GDLM_SLOPEJUMP=0` = off. Why: a quarter of the slope launch at its 0.4 floor ("A ball tapped on a slope").
 
 **Dash and the options trigger (2026-12-12).** Dash's saved route (clear on 2026-12-01 physics) stops clearing from
 1dc0bb0a, the options 165 rule (bisected over the physics commits). A first fix skipped every 2899 that also sets 199. The
@@ -2197,3 +2197,46 @@ slope's own speed (-5.770), 3 ticks early, and so passed a saw GD dies on. Landi
 on the block). Switch `GDLM_SPSLOPE=0` = old; test `node tests/spider_slope.js`; log knowledge/labs/gdlm120_v9_death.txt. Only 45
 degrees at 1x, normal size, was seen in GD; other slopes use the cube's formula unchecked. Mini spiders keep the old rule.
 Open: a spider on a ceiling meeting a gravity portal shows vy +0.065 for a tick in GD (v8 log, tick 39378), the sim ~0.
+
+## The launch off a slope (GDLM 120 v10 in GD, 2026-12-21)
+From one 195 s GD run whose every difference from the sim was traced (knowledge/labs/gdlm120_v10_splits.txt, cut from probe log
+1797890292494). `node tests/slope_launch.js` replays its presses: 192 logged frames, all within 0.02 units (before: up to 31).
+- **Speed off the top = the slope's y speed x 0.9 x min(1.12 / angle, 1.54) x clamp(ticks ridden / 24, 0.4, 1)**; ship, UFO and
+  ball take 0.75 of it. The cube: 7.405 after a whole 45-degree slope at 1x, 4.937 when it landed on the slope 16 ticks before
+  the top. The ride counts over slopes in a row and through a mode portal (tick 29490: cube 7 + ball 9 ticks, ball leaves at
+  3.703). It explains every share measured one by one before: mini cube 0.417 (10 ticks), upside-down cube and spider 0.4 (the
+  floor), ball at 2x 0.625 (20 ticks x 0.75), mini UFO 0.75, ship off a ceiling slope 3.729, and GDLM 93's robot 7.673 at 2x
+  (20 ticks). `GDLM_SLOPETIME=0` = the old fixed shares. Unchecked: slopes other than 45 degrees and 2:1; the swing.
+- **The launch tick keeps its gravity step** (y 0.049 under a block level with the top): 8 of 8 launches (same switch).
+- **Spider and robot meet a floor slope at the cube's foot point**, not the corner: a spider falling past a slope's top lands on
+  the block after it (tick 37509; the sim caught it and threw it 28 units up). `GDLM_SPIDERFOOT=0` = the corner rule.
+- **The robot's full hover: 67 ticks from a fresh press on the ground** (the jump tick counted; picks 3-3-3-3-3 run, 14305-14371),
+  **68 when the button was held through the landing** (v10, 14261-14328). `GDLM_ROBOT68=0` = 67 for both.
+- **Portals before the floor, for the spider too**: a ball rolling into a spider portal (32381: the smaller spider no longer
+  reaches the floor) and a grounded spider in a gravity portal (35293; v8's open +0.065 at 39378) keep that tick's gravity step.
+  `GDLM_SHRINKFALL=0`, `GDLM_FLIPSPIDER=0`.
+- Not a difference: GD's log shows a pressed spider's teleport one row early (17161), at the same x.
+- `tools/routecheck.js` old vs new, 57 routes: two change, both by SPIDERFOOT. `levels/lab/gdlm_orb_clicks_lab` repaired;
+  `levels/gdlm_102_tower_regen` (a paused rebuild) dies at 75% and routefix could not repair it. Main levels not replayed (their
+  files are only on the PC): `node tools/mains.js status` there.
+
+## A ball tap held through its landing (2026-12-21)
+A ball that taps because the button was already down when it landed starts at 3.354 with no gravity on that tick, the cube's
+landing-jump rule. GDLM 120 picks 2-2-2-2-2, both GD runs: taps at ticks 31404 and 31602 were the only two held ones in the three
+towers played, and the only ones off (up to 1.4 units); the 77 fresh taps have gravity on their tick. `GDLM_BALLHELD=old`.
+
+## A ball tapped on a slope (2026-12-21)
+A ball tapped on a rising slope takes a quarter of the slope's launch on top of its jump, and does not get the launch itself after:
+0.3 x (11.420 + 0.25 x 3.729) = 3.7057, GD 3.7056 (Hexagon Force, log 1797080856014 tick 4369, a full 2:1 ride at 2x; one sample).
+The sim had flipped it and then launched it the wrong way (-3.729), so Hexagon Force's saved route died at 20.2%.
+`GDLM_BALLSLOPETAP=old`; `node tests/slope_launch.js`. The cube's measured +0.741 / +0.400 are the same quarter at the launch's 0.4
+floor; a cube jump after a LONG ride should then get up to +1.85, no GD log has one (open; a lab would be a cube jumping after 3 slopes).
+
+## A spider teleport past a column (2026-12-21)
+GD judges the landing of a spider's teleport from where the teleport puts the player. The sim judged it from the floor the spider
+left, so every block between the two heights that the player's box still overlapped counted as a landing, down to the lowest.
+Seen on the GDLM 120 run with picks 2-2-2-2-2: at tick 33369 the spider's centre had just left a column (box overlap 7.6); GD took
+it past the column to the band's roof and into a spike, the sim stopped it under the column's lowest block. With `landY0`
+(lib/physics.js; `GDLM_SPIDERFROM=old` = the old floor) the sim dies on the same spike on the same step. Which blocks the
+teleport itself finds (centre to 14.5 ahead) was right already. `node tests/spider_from.js`. A spider orb's teleport takes the
+same rule, unchecked in GD.

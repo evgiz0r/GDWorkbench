@@ -1,0 +1,391 @@
+GDLM 120 fixed picks 2-2-2-2-2, physics 01668d1e, probe mod run in GD, 2026-12-21 22:41 UTC
+log: 1797892884574_GDLM_120_random_towerf22222_0.jsonl
+result:  DIED at tick 33370 (139.0 s), x 149371.8125
+sim, the log's own presses: path compared to tick 33370 of 33370
+frames differing by over 0.02 units: 103 of 8342
+
+--- non-tick, non-frame, non-button rows
+{"t":"start","level":"GDLM 120 random towerf22222","id":0,"attempt":1,"practice":0,"dual":0,"platformer":0,"playback":1,"wall_ms":1797892884574,"x":0,"y":105,"lt":0,"step":0,"from":-1,"cps":0,"hold":0,"load_ms":0,"objects":-1}
+{"t":"load","ms":1129.3,"objects":216495}
+{"t":"death","n":33370,"obj":8,"ox":149381.969,"oy":2235,"x":149371.8125,"y":2234.3572}
+{"t":"end","n":33370,"result":"death"}
+
+--- node tools/lagstress.js gd <log>
+1797892884574_GDLM_120_random_towerf22222_0.jsonl: GDLM 120 random towerf22222 -- load 1129.3 ms, 216495 objects; 8403 frames, fps median 60, 1% low 58, over 20 ms: 1, over 33 ms: 1; worst 37.4 ms @ x 0, 19.8 ms @ x 192, 19.5 ms @ x 19112, 19.5 ms @ x 18286, 18.7 ms @ x 16576
+
+--- stretches over 0.02 (joined when under 40 ticks apart)
+ticks 15753-15753 (65.6 s) x 67072.992 spider/spider: 1 frames, max dx 0.000 dy 93.000
+ticks 16937-16937 (70.6 s) x 68608.492 spider/spider: 1 frames, max dx 0.000 dy 123.000
+ticks 17469-17469 (72.8 s) x 69298.43 spider/spider: 1 frames, max dx 0.000 dy 33.000
+ticks 31405-31801 (130.9 s) x 146824.75 ball/ball: 100 frames, max dx 0.000 dy 1.365
+
+== first difference at 15753: steps 15723-15783
+15723  game x 67031.492 y 823.500 vy 0.000 spider ground 1 | sim x 67034.086 y 823.500 vy 0.000 spider ground 1
+15724  game x 67031.492 y 823.500 vy 0.000 spider ground 1 | sim x 67035.383 y 823.500 vy 0.000 spider ground 1
+15725* game x 67036.680 y 823.500 vy 0.000 spider ground 1 | sim x 67036.680 y 823.500 vy 0.000 spider ground 1
+15726  game x 67036.680 y 823.500 vy 0.000 spider ground 1 | sim x 67037.977 y 823.500 vy 0.000 spider ground 1
+15727  game x 67036.680 y 823.500 vy 0.000 spider ground 1 | sim x 67039.273 y 823.500 vy 0.000 spider ground 1
+15728  game x 67036.680 y 823.500 vy 0.000 spider ground 1 | sim x 67040.570 y 823.500 vy 0.000 spider ground 1
+15729* game x 67041.867 y 823.500 vy 0.000 spider ground 1 | sim x 67041.867 y 823.500 vy 0.000 spider ground 1
+15730  game x 67041.867 y 823.500 vy 0.000 spider ground 1 | sim x 67043.164 y 823.500 vy 0.000 spider ground 1
+15731  game x 67041.867 y 823.500 vy 0.000 spider ground 1 | sim x 67044.461 y 823.500 vy 0.000 spider ground 1
+15732  game x 67041.867 y 823.500 vy 0.000 spider ground 1 | sim x 67045.758 y 823.500 vy 0.000 spider ground 1
+15733* game x 67047.055 y 823.500 vy 0.000 spider ground 1 | sim x 67047.055 y 823.500 vy 0.000 spider ground 1
+15734  game x 67047.055 y 823.500 vy 0.000 spider ground 1 | sim x 67048.352 y 823.500 vy 0.000 spider ground 1
+15735  game x 67047.055 y 823.500 vy 0.000 spider ground 1 | sim x 67049.648 y 823.500 vy 0.000 spider ground 1
+15736  game x 67047.055 y 823.500 vy 0.000 spider ground 1 | sim x 67050.945 y 823.500 vy 0.000 spider ground 1
+15737* game x 67052.242 y 823.500 vy 0.000 spider ground 1 | sim x 67052.242 y 823.500 vy 0.000 spider ground 1
+15738  game x 67052.242 y 823.500 vy 0.000 spider ground 1 | sim x 67053.539 y 823.500 vy 0.000 spider ground 1
+15739  game x 67052.242 y 823.500 vy 0.000 spider ground 1 | sim x 67054.836 y 823.500 vy 0.000 spider ground 1
+15740  game x 67052.242 y 823.500 vy 0.000 spider ground 1 | sim x 67056.133 y 823.500 vy 0.000 spider ground 1
+15741* game x 67057.430 y 823.500 vy 0.000 spider ground 1 | sim x 67057.430 y 823.500 vy 0.000 spider ground 1
+15742  game x 67057.430 y 823.500 vy 0.000 spider ground 1 | sim x 67058.727 y 823.500 vy 0.000 spider ground 1
+15743  game x 67057.430 y 823.500 vy 0.000 spider ground 1 | sim x 67060.023 y 823.500 vy 0.000 spider ground 1
+15744  game x 67057.430 y 823.500 vy 0.000 spider ground 1 | sim x 67061.320 y 823.500 vy 0.000 spider ground 1
+15745* game x 67062.617 y 823.500 vy 0.000 spider ground 1 | sim x 67062.617 y 823.500 vy 0.000 spider ground 1
+15746  game x 67062.617 y 823.500 vy 0.000 spider ground 1 | sim x 67063.914 y 823.500 vy 0.000 spider ground 1
+15747  game x 67062.617 y 823.500 vy 0.000 spider ground 1 | sim x 67065.211 y 823.500 vy 0.000 spider ground 1
+15748  game x 67062.617 y 823.500 vy 0.000 spider ground 1 | sim x 67066.508 y 823.500 vy 0.000 spider ground 1
+15749* game x 67067.805 y 823.500 vy 0.000 spider ground 1 | sim x 67067.805 y 823.500 vy 0.000 spider ground 1
+15750  game x 67067.805 y 823.500 vy 0.000 spider ground 1 | sim x 67069.102 y 823.500 vy 0.000 spider ground 1
+15751  game x 67067.805 y 823.500 vy 0.000 spider ground 1 | sim x 67070.398 y 823.500 vy 0.000 spider ground 1
+15752  game x 67067.805 y 823.500 vy 0.000 spider ground 1 | sim x 67071.695 y 823.500 vy 0.000 spider ground 1
+15753* game x 67072.992 y 916.500 vy 1.000 spider ground 0 | sim x 67072.992 y 823.500 vy 0.000 spider ground 1  <-- differs
+15754  game x 67072.992 y 916.500 vy 0.000 spider ground 1 | sim x 67074.289 y 916.500 vy 0.000 spider ground 1
+15755  game x 67072.992 y 916.500 vy 0.000 spider ground 1 | sim x 67075.586 y 916.500 vy 0.000 spider ground 1
+15756  game x 67072.992 y 916.500 vy 0.000 spider ground 1 | sim x 67076.883 y 916.500 vy 0.000 spider ground 1
+15757* game x 67078.180 y 916.500 vy 0.000 spider ground 1 | sim x 67078.180 y 916.500 vy 0.000 spider ground 1
+15758  game x 67078.180 y 916.500 vy 0.000 spider ground 1 | sim x 67079.477 y 916.500 vy 0.000 spider ground 1
+15759  game x 67078.180 y 916.500 vy 0.000 spider ground 1 | sim x 67080.773 y 916.500 vy 0.000 spider ground 1
+15760  game x 67078.180 y 916.500 vy 0.000 spider ground 1 | sim x 67082.070 y 916.500 vy 0.000 spider ground 1
+15761* game x 67083.367 y 916.500 vy 0.000 spider ground 1 | sim x 67083.367 y 916.500 vy 0.000 spider ground 1
+15762  game x 67083.367 y 916.500 vy 0.000 spider ground 1 | sim x 67084.664 y 916.500 vy 0.000 spider ground 1
+15763  game x 67083.367 y 916.500 vy 0.000 spider ground 1 | sim x 67085.961 y 916.500 vy 0.000 spider ground 1
+15764  game x 67083.367 y 916.500 vy 0.000 spider ground 1 | sim x 67087.258 y 916.500 vy 0.000 spider ground 1
+15765* game x 67088.555 y 916.500 vy 0.000 spider ground 1 | sim x 67088.555 y 916.500 vy 0.000 spider ground 1
+15766  game x 67088.555 y 916.500 vy 0.000 spider ground 1 | sim x 67089.852 y 916.500 vy 0.000 spider ground 1
+15767  game x 67088.555 y 916.500 vy 0.000 spider ground 1 | sim x 67091.148 y 916.500 vy 0.000 spider ground 1
+15768  game x 67088.555 y 916.500 vy 0.000 spider ground 1 | sim x 67092.445 y 916.500 vy 0.000 spider ground 1
+15769* game x 67093.742 y 916.500 vy 0.000 spider ground 1 | sim x 67093.742 y 916.500 vy 0.000 spider ground 1
+15770  game x 67093.742 y 916.500 vy 0.000 spider ground 1 | sim x 67095.039 y 916.500 vy 0.000 spider ground 1
+15771  game x 67093.742 y 916.500 vy 0.000 spider ground 1 | sim x 67096.336 y 916.500 vy 0.000 spider ground 1
+15772  game x 67093.742 y 916.500 vy 0.000 spider ground 1 | sim x 67097.633 y 916.500 vy 0.000 spider ground 1
+15773* game x 67098.930 y 916.500 vy 0.000 spider ground 1 | sim x 67098.930 y 916.500 vy 0.000 spider ground 1
+15774  game x 67098.930 y 916.500 vy 0.000 spider ground 1 | sim x 67100.227 y 916.500 vy 0.000 spider ground 1
+15775  game x 67098.930 y 916.500 vy 0.000 spider ground 1 | sim x 67101.523 y 916.500 vy 0.000 spider ground 1
+15776  game x 67098.930 y 916.500 vy 0.000 spider ground 1 | sim x 67102.820 y 916.500 vy 0.000 spider ground 1
+15777* game x 67104.117 y 916.500 vy 0.000 spider ground 1 | sim x 67104.117 y 916.500 vy 0.000 spider ground 1
+15778  game x 67104.117 y 916.500 vy 0.000 spider ground 1 | sim x 67105.414 y 916.500 vy 0.000 spider ground 1
+15779  game x 67104.117 y 916.500 vy 0.000 spider ground 1 | sim x 67106.711 y 916.500 vy 0.000 spider ground 1
+15780  game x 67104.117 y 916.500 vy 0.000 spider ground 1 | sim x 67108.008 y 916.500 vy 0.000 spider ground 1
+15781* game x 67109.305 y 916.500 vy 0.000 spider ground 1 | sim x 67109.305 y 916.500 vy 0.000 spider ground 1
+15782  game x 67109.305 y 916.500 vy 0.000 spider ground 1 | sim x 67110.602 y 916.500 vy 0.000 spider ground 1
+15783  game x 67109.305 y 916.500 vy 0.000 spider ground 1 | sim x 67111.898 y 916.500 vy 0.000 spider ground 1
+
+== first difference at 16937: steps 16907-16967
+16907  game x 68566.992 y 946.500 vy 0.000 spider ground 1 | sim x 68569.586 y 946.500 vy 0.000 spider ground 1
+16908  game x 68566.992 y 946.500 vy 0.000 spider ground 1 | sim x 68570.883 y 946.500 vy 0.000 spider ground 1
+16909* game x 68572.180 y 946.500 vy 0.000 spider ground 1 | sim x 68572.180 y 946.500 vy 0.000 spider ground 1
+16910  game x 68572.180 y 946.500 vy 0.000 spider ground 1 | sim x 68573.477 y 946.500 vy 0.000 spider ground 1
+16911  game x 68572.180 y 946.500 vy 0.000 spider ground 1 | sim x 68574.773 y 946.500 vy 0.000 spider ground 1
+16912  game x 68572.180 y 946.500 vy 0.000 spider ground 1 | sim x 68576.070 y 946.500 vy 0.000 spider ground 1
+16913* game x 68577.367 y 946.500 vy 0.000 spider ground 1 | sim x 68577.367 y 946.500 vy 0.000 spider ground 1
+16914  game x 68577.367 y 946.500 vy 0.000 spider ground 1 | sim x 68578.664 y 946.500 vy 0.000 spider ground 1
+16915  game x 68577.367 y 946.500 vy 0.000 spider ground 1 | sim x 68579.961 y 946.500 vy 0.000 spider ground 1
+16916  game x 68577.367 y 946.500 vy 0.000 spider ground 1 | sim x 68581.258 y 946.500 vy 0.000 spider ground 1
+16917* game x 68582.555 y 946.500 vy 0.000 spider ground 1 | sim x 68582.555 y 946.500 vy 0.000 spider ground 1
+16918  game x 68582.555 y 946.500 vy 0.000 spider ground 1 | sim x 68583.852 y 946.500 vy 0.000 spider ground 1
+16919  game x 68582.555 y 946.500 vy 0.000 spider ground 1 | sim x 68585.148 y 946.500 vy 0.000 spider ground 1
+16920  game x 68582.555 y 946.500 vy 0.000 spider ground 1 | sim x 68586.445 y 946.500 vy 0.000 spider ground 1
+16921* game x 68587.742 y 946.500 vy 0.000 spider ground 1 | sim x 68587.742 y 946.500 vy 0.000 spider ground 1
+16922  game x 68587.742 y 946.500 vy 0.000 spider ground 1 | sim x 68589.039 y 946.500 vy 0.000 spider ground 1
+16923  game x 68587.742 y 946.500 vy 0.000 spider ground 1 | sim x 68590.336 y 946.500 vy 0.000 spider ground 1
+16924  game x 68587.742 y 946.500 vy 0.000 spider ground 1 | sim x 68591.633 y 946.500 vy 0.000 spider ground 1
+16925* game x 68592.930 y 946.500 vy 0.000 spider ground 1 | sim x 68592.930 y 946.500 vy 0.000 spider ground 1
+16926  game x 68592.930 y 946.500 vy 0.000 spider ground 1 | sim x 68594.227 y 946.500 vy 0.000 spider ground 1
+16927  game x 68592.930 y 946.500 vy 0.000 spider ground 1 | sim x 68595.523 y 946.500 vy 0.000 spider ground 1
+16928  game x 68592.930 y 946.500 vy 0.000 spider ground 1 | sim x 68596.820 y 946.500 vy 0.000 spider ground 1
+16929* game x 68598.117 y 946.500 vy 0.000 spider ground 1 | sim x 68598.117 y 946.500 vy 0.000 spider ground 1
+16930  game x 68598.117 y 946.500 vy 0.000 spider ground 1 | sim x 68599.414 y 946.500 vy 0.000 spider ground 1
+16931  game x 68598.117 y 946.500 vy 0.000 spider ground 1 | sim x 68600.711 y 946.500 vy 0.000 spider ground 1
+16932  game x 68598.117 y 946.500 vy 0.000 spider ground 1 | sim x 68602.008 y 946.500 vy 0.000 spider ground 1
+16933* game x 68603.305 y 946.500 vy 0.000 spider ground 1 | sim x 68603.305 y 946.500 vy 0.000 spider ground 1
+16934  game x 68603.305 y 946.500 vy 0.000 spider ground 1 | sim x 68604.602 y 946.500 vy 0.000 spider ground 1
+16935  game x 68603.305 y 946.500 vy 0.000 spider ground 1 | sim x 68605.898 y 946.500 vy 0.000 spider ground 1
+16936  game x 68603.305 y 946.500 vy 0.000 spider ground 1 | sim x 68607.195 y 946.500 vy 0.000 spider ground 1
+16937* game x 68608.492 y 823.500 vy -1.000 spider ground 0 | sim x 68608.492 y 946.500 vy 0.000 spider ground 1  <-- differs
+16938  game x 68608.492 y 823.500 vy 0.000 spider ground 1 | sim x 68609.789 y 823.500 vy 0.000 spider ground 1
+16939  game x 68608.492 y 823.500 vy 0.000 spider ground 1 | sim x 68611.086 y 823.500 vy 0.000 spider ground 1
+16940  game x 68608.492 y 823.500 vy 0.000 spider ground 1 | sim x 68612.383 y 823.500 vy 0.000 spider ground 1
+16941* game x 68613.680 y 823.500 vy 0.000 spider ground 1 | sim x 68613.680 y 823.500 vy 0.000 spider ground 1
+16942  game x 68613.680 y 823.500 vy 0.000 spider ground 1 | sim x 68614.977 y 823.500 vy 0.000 spider ground 1
+16943  game x 68613.680 y 823.500 vy 0.000 spider ground 1 | sim x 68616.273 y 823.500 vy 0.000 spider ground 1
+16944  game x 68613.680 y 823.500 vy 0.000 spider ground 1 | sim x 68617.570 y 823.500 vy 0.000 spider ground 1
+16945* game x 68618.867 y 823.500 vy 0.000 spider ground 1 | sim x 68618.867 y 823.500 vy 0.000 spider ground 1
+16946  game x 68618.867 y 823.500 vy 0.000 spider ground 1 | sim x 68620.164 y 823.500 vy 0.000 spider ground 1
+16947  game x 68618.867 y 823.500 vy 0.000 spider ground 1 | sim x 68621.461 y 823.500 vy 0.000 spider ground 1
+16948  game x 68618.867 y 823.500 vy 0.000 spider ground 1 | sim x 68622.758 y 823.500 vy 0.000 spider ground 1
+16949* game x 68624.055 y 823.500 vy 0.000 spider ground 1 | sim x 68624.055 y 823.500 vy 0.000 spider ground 1
+16950  game x 68624.055 y 823.500 vy 0.000 spider ground 1 | sim x 68625.352 y 823.500 vy 0.000 spider ground 1
+16951  game x 68624.055 y 823.500 vy 0.000 spider ground 1 | sim x 68626.648 y 823.500 vy 0.000 spider ground 1
+16952  game x 68624.055 y 823.500 vy 0.000 spider ground 1 | sim x 68627.945 y 823.500 vy 0.000 spider ground 1
+16953* game x 68629.242 y 823.500 vy 0.000 spider ground 1 | sim x 68629.242 y 823.500 vy 0.000 spider ground 1
+16954  game x 68629.242 y 823.500 vy 0.000 spider ground 1 | sim x 68630.539 y 823.500 vy 0.000 spider ground 1
+16955  game x 68629.242 y 823.500 vy 0.000 spider ground 1 | sim x 68631.836 y 823.500 vy 0.000 spider ground 1
+16956  game x 68629.242 y 823.500 vy 0.000 spider ground 1 | sim x 68633.133 y 823.500 vy 0.000 spider ground 1
+16957* game x 68634.430 y 823.500 vy 0.000 spider ground 1 | sim x 68634.430 y 823.500 vy 0.000 spider ground 1
+16958  game x 68634.430 y 823.500 vy 0.000 spider ground 1 | sim x 68635.727 y 823.500 vy 0.000 spider ground 1
+16959  game x 68634.430 y 823.500 vy 0.000 spider ground 1 | sim x 68637.023 y 823.500 vy 0.000 spider ground 1
+16960  game x 68634.430 y 823.500 vy 0.000 spider ground 1 | sim x 68638.320 y 823.500 vy 0.000 spider ground 1
+16961* game x 68639.617 y 823.500 vy 0.000 spider ground 1 | sim x 68639.617 y 823.500 vy 0.000 spider ground 1
+16962  game x 68639.617 y 823.500 vy 0.000 spider ground 1 | sim x 68640.914 y 823.500 vy 0.000 spider ground 1
+16963  game x 68639.617 y 823.500 vy 0.000 spider ground 1 | sim x 68642.211 y 823.500 vy 0.000 spider ground 1
+16964  game x 68639.617 y 823.500 vy 0.000 spider ground 1 | sim x 68643.508 y 823.500 vy 0.000 spider ground 1
+16965* game x 68644.805 y 823.500 vy 0.000 spider ground 1 | sim x 68644.805 y 823.500 vy 0.000 spider ground 1
+16966  game x 68644.805 y 823.500 vy 0.000 spider ground 1 | sim x 68646.102 y 823.500 vy 0.000 spider ground 1
+16967  game x 68644.805 y 823.500 vy 0.000 spider ground 1 | sim x 68647.398 y 823.500 vy 0.000 spider ground 1
+
+== first difference at 17469: steps 17439-17499
+17439  game x 69256.930 y 793.500 vy 0.000 spider ground 1 | sim x 69259.523 y 793.500 vy 0.000 spider ground 1
+17440  game x 69256.930 y 793.500 vy 0.000 spider ground 1 | sim x 69260.820 y 793.500 vy 0.000 spider ground 1
+17441* game x 69262.117 y 793.500 vy 0.000 spider ground 1 | sim x 69262.117 y 793.500 vy 0.000 spider ground 1
+17442  game x 69262.117 y 793.500 vy 0.000 spider ground 1 | sim x 69263.414 y 793.500 vy 0.000 spider ground 1
+17443  game x 69262.117 y 793.500 vy 0.000 spider ground 1 | sim x 69264.711 y 793.500 vy 0.000 spider ground 1
+17444  game x 69262.117 y 793.500 vy 0.000 spider ground 1 | sim x 69266.008 y 793.500 vy 0.000 spider ground 1
+17445* game x 69267.305 y 793.500 vy 0.000 spider ground 1 | sim x 69267.305 y 793.500 vy 0.000 spider ground 1
+17446  game x 69267.305 y 793.500 vy 0.000 spider ground 1 | sim x 69268.602 y 793.500 vy 0.000 spider ground 1
+17447  game x 69267.305 y 793.500 vy 0.000 spider ground 1 | sim x 69269.898 y 793.500 vy 0.000 spider ground 1
+17448  game x 69267.305 y 793.500 vy 0.000 spider ground 1 | sim x 69271.195 y 793.500 vy 0.000 spider ground 1
+17449* game x 69272.492 y 793.500 vy 0.000 spider ground 1 | sim x 69272.492 y 793.500 vy 0.000 spider ground 1
+17450  game x 69272.492 y 793.500 vy 0.000 spider ground 1 | sim x 69273.789 y 793.500 vy 0.000 spider ground 1
+17451  game x 69272.492 y 793.500 vy 0.000 spider ground 1 | sim x 69275.086 y 793.500 vy 0.000 spider ground 1
+17452  game x 69272.492 y 793.500 vy 0.000 spider ground 1 | sim x 69276.383 y 793.500 vy 0.000 spider ground 1
+17453* game x 69277.680 y 793.500 vy 0.000 spider ground 1 | sim x 69277.680 y 793.500 vy 0.000 spider ground 1
+17454  game x 69277.680 y 793.500 vy 0.000 spider ground 1 | sim x 69278.977 y 793.500 vy 0.000 spider ground 1
+17455  game x 69277.680 y 793.500 vy 0.000 spider ground 1 | sim x 69280.273 y 793.500 vy 0.000 spider ground 1
+17456  game x 69277.680 y 793.500 vy 0.000 spider ground 1 | sim x 69281.570 y 793.500 vy 0.000 spider ground 1
+17457* game x 69282.867 y 793.500 vy 0.000 spider ground 1 | sim x 69282.867 y 793.500 vy 0.000 spider ground 1
+17458  game x 69282.867 y 793.500 vy 0.000 spider ground 1 | sim x 69284.164 y 793.500 vy 0.000 spider ground 1
+17459  game x 69282.867 y 793.500 vy 0.000 spider ground 1 | sim x 69285.461 y 793.500 vy 0.000 spider ground 1
+17460  game x 69282.867 y 793.500 vy 0.000 spider ground 1 | sim x 69286.758 y 793.500 vy 0.000 spider ground 1
+17461* game x 69288.055 y 793.500 vy 0.000 spider ground 1 | sim x 69288.055 y 793.500 vy 0.000 spider ground 1
+17462  game x 69288.055 y 793.500 vy 0.000 spider ground 1 | sim x 69289.352 y 793.500 vy 0.000 spider ground 1
+17463  game x 69288.055 y 793.500 vy 0.000 spider ground 1 | sim x 69290.648 y 793.500 vy 0.000 spider ground 1
+17464  game x 69288.055 y 793.500 vy 0.000 spider ground 1 | sim x 69291.945 y 793.500 vy 0.000 spider ground 1
+17465* game x 69293.242 y 793.500 vy 0.000 spider ground 1 | sim x 69293.242 y 793.500 vy 0.000 spider ground 1
+17466  game x 69293.242 y 793.500 vy 0.000 spider ground 1 | sim x 69294.539 y 793.500 vy 0.000 spider ground 1
+17467  game x 69293.242 y 793.500 vy 0.000 spider ground 1 | sim x 69295.836 y 793.500 vy 0.000 spider ground 1
+17468  game x 69293.242 y 793.500 vy 0.000 spider ground 1 | sim x 69297.133 y 793.500 vy 0.000 spider ground 1
+17469* game x 69298.430 y 826.500 vy 1.000 spider ground 0 | sim x 69298.430 y 793.500 vy 0.000 spider ground 1  <-- differs
+17470  game x 69298.430 y 826.500 vy 0.000 spider ground 1 | sim x 69299.727 y 826.500 vy 0.000 spider ground 1
+17471  game x 69298.430 y 826.500 vy 0.000 spider ground 1 | sim x 69301.023 y 826.500 vy 0.000 spider ground 1
+17472  game x 69298.430 y 826.500 vy 0.000 spider ground 1 | sim x 69302.320 y 826.500 vy 0.000 spider ground 1
+17473* game x 69303.617 y 826.500 vy 0.000 spider ground 1 | sim x 69303.617 y 826.500 vy 0.000 spider ground 1
+17474  game x 69303.617 y 826.500 vy 0.000 spider ground 1 | sim x 69304.914 y 826.500 vy 0.000 spider ground 1
+17475  game x 69303.617 y 826.500 vy 0.000 spider ground 1 | sim x 69306.211 y 826.500 vy 0.000 spider ground 1
+17476  game x 69303.617 y 826.500 vy 0.000 spider ground 1 | sim x 69307.508 y 826.500 vy 0.000 spider ground 1
+17477* game x 69308.805 y 826.500 vy 0.000 spider ground 1 | sim x 69308.805 y 826.500 vy 0.000 spider ground 1
+17478  game x 69308.805 y 826.500 vy 0.000 spider ground 1 | sim x 69310.102 y 826.500 vy 0.000 spider ground 1
+17479  game x 69308.805 y 826.500 vy 0.000 spider ground 1 | sim x 69311.398 y 826.500 vy 0.000 spider ground 1
+17480  game x 69308.805 y 826.500 vy 0.000 spider ground 1 | sim x 69312.695 y 826.500 vy 0.000 spider ground 1
+17481* game x 69313.992 y 826.500 vy 0.000 spider ground 1 | sim x 69313.992 y 826.500 vy 0.000 spider ground 1
+17482  game x 69313.992 y 826.500 vy 0.000 spider ground 1 | sim x 69315.289 y 826.500 vy 0.000 spider ground 1
+17483  game x 69313.992 y 826.500 vy 0.000 spider ground 1 | sim x 69316.586 y 826.500 vy 0.000 spider ground 1
+17484  game x 69313.992 y 826.500 vy 0.000 spider ground 1 | sim x 69317.883 y 826.500 vy 0.000 spider ground 1
+17485* game x 69319.180 y 826.500 vy 0.000 spider ground 1 | sim x 69319.180 y 826.500 vy 0.000 spider ground 1
+17486  game x 69319.180 y 826.500 vy 0.000 spider ground 1 | sim x 69320.477 y 826.500 vy 0.000 spider ground 1
+17487  game x 69319.180 y 826.500 vy 0.000 spider ground 1 | sim x 69321.773 y 826.500 vy 0.000 spider ground 1
+17488  game x 69319.180 y 826.500 vy 0.000 spider ground 1 | sim x 69323.070 y 826.500 vy 0.000 spider ground 1
+17489* game x 69324.367 y 826.500 vy 0.000 spider ground 1 | sim x 69324.367 y 826.500 vy 0.000 spider ground 1
+17490  game x 69324.367 y 826.500 vy 0.000 spider ground 1 | sim x 69325.664 y 826.500 vy 0.000 spider ground 1
+17491  game x 69324.367 y 826.500 vy 0.000 spider ground 1 | sim x 69326.961 y 826.500 vy 0.000 spider ground 1
+17492  game x 69324.367 y 826.500 vy 0.000 spider ground 1 | sim x 69328.258 y 826.500 vy 0.000 spider ground 1
+17493* game x 69329.555 y 826.500 vy 0.000 spider ground 1 | sim x 69329.555 y 826.500 vy 0.000 spider ground 1
+17494  game x 69329.555 y 826.500 vy 0.000 spider ground 1 | sim x 69330.852 y 826.500 vy 0.000 spider ground 1
+17495  game x 69329.555 y 826.500 vy 0.000 spider ground 1 | sim x 69332.148 y 826.500 vy 0.000 spider ground 1
+17496  game x 69329.555 y 826.500 vy 0.000 spider ground 1 | sim x 69333.445 y 826.500 vy 0.000 spider ground 1
+17497* game x 69334.742 y 826.500 vy 0.000 spider ground 1 | sim x 69334.742 y 826.500 vy 0.000 spider ground 1
+17498  game x 69334.742 y 826.500 vy 0.000 spider ground 1 | sim x 69336.039 y 826.500 vy 0.000 spider ground 1
+17499  game x 69334.742 y 826.500 vy 0.129 spider ground 0 | sim x 69337.336 y 826.529 vy 0.129 spider ground 0
+
+== first difference at 31405: steps 31375-31435
+31375  game x 146783.250 y 2079.403 vy 8.299 ball ground 0 | sim x 146785.844 y 2083.109 vy 8.299 ball ground 0
+31376  game x 146783.250 y 2079.403 vy 8.428 ball ground 0 | sim x 146787.141 y 2085.005 vy 8.428 ball ground 0
+31377* game x 146788.438 y 2086.930 vy 8.557 ball ground 0 | sim x 146788.438 y 2086.931 vy 8.557 ball ground 0
+31378  game x 146788.438 y 2086.930 vy 8.686 ball ground 0 | sim x 146789.734 y 2088.885 vy 8.686 ball ground 0
+31379  game x 146788.438 y 2086.930 vy 8.815 ball ground 0 | sim x 146791.031 y 2090.868 vy 8.815 ball ground 0
+31380  game x 146788.438 y 2086.930 vy 8.944 ball ground 0 | sim x 146792.328 y 2092.881 vy 8.944 ball ground 0
+31381* game x 146793.625 y 2094.922 vy 9.073 ball ground 0 | sim x 146793.625 y 2094.922 vy 9.073 ball ground 0
+31382  game x 146793.625 y 2094.922 vy 9.202 ball ground 0 | sim x 146794.922 y 2096.993 vy 9.202 ball ground 0
+31383  game x 146793.625 y 2094.922 vy 9.331 ball ground 0 | sim x 146796.219 y 2099.092 vy 9.331 ball ground 0
+31384  game x 146793.625 y 2094.922 vy 9.460 ball ground 0 | sim x 146797.516 y 2101.221 vy 9.460 ball ground 0
+31385* game x 146798.813 y 2103.378 vy 9.589 ball ground 0 | sim x 146798.813 y 2103.378 vy 9.589 ball ground 0
+31386  game x 146798.813 y 2103.378 vy 9.718 ball ground 0 | sim x 146800.109 y 2105.565 vy 9.718 ball ground 0
+31387  game x 146798.813 y 2103.378 vy 9.847 ball ground 0 | sim x 146801.406 y 2107.780 vy 9.847 ball ground 0
+31388  game x 146798.813 y 2103.378 vy 9.976 ball ground 0 | sim x 146802.703 y 2110.025 vy 9.976 ball ground 0
+31389* game x 146804.000 y 2112.298 vy 10.105 ball ground 0 | sim x 146804.000 y 2112.298 vy 10.105 ball ground 0
+31390  game x 146804.000 y 2112.298 vy 10.234 ball ground 0 | sim x 146805.297 y 2114.601 vy 10.234 ball ground 0
+31391  game x 146804.000 y 2112.298 vy 10.363 ball ground 0 | sim x 146806.594 y 2116.933 vy 10.363 ball ground 0
+31392  game x 146804.000 y 2112.298 vy 10.492 ball ground 0 | sim x 146807.891 y 2119.294 vy 10.492 ball ground 0
+31393* game x 146809.188 y 2121.683 vy 10.621 ball ground 0 | sim x 146809.188 y 2121.683 vy 10.621 ball ground 0
+31394  game x 146809.188 y 2121.683 vy 10.750 ball ground 0 | sim x 146810.484 y 2124.102 vy 10.750 ball ground 0
+31395  game x 146809.188 y 2121.683 vy 10.879 ball ground 0 | sim x 146811.781 y 2126.550 vy 10.879 ball ground 0
+31396  game x 146809.188 y 2121.683 vy 11.008 ball ground 0 | sim x 146813.078 y 2129.027 vy 11.008 ball ground 0
+31397* game x 146814.375 y 2131.532 vy 11.137 ball ground 0 | sim x 146814.375 y 2131.532 vy 11.137 ball ground 0
+31398  game x 146814.375 y 2131.532 vy 11.266 ball ground 0 | sim x 146815.672 y 2134.067 vy 11.266 ball ground 0
+31399  game x 146814.375 y 2131.532 vy 11.395 ball ground 0 | sim x 146816.969 y 2136.631 vy 11.395 ball ground 0
+31400  game x 146814.375 y 2131.532 vy 11.524 ball ground 0 | sim x 146818.266 y 2139.224 vy 11.524 ball ground 0
+31401* game x 146819.563 y 2141.846 vy 11.653 ball ground 0 | sim x 146819.563 y 2141.846 vy 11.653 ball ground 0
+31402  game x 146819.563 y 2141.846 vy 11.782 ball ground 0 | sim x 146820.859 y 2144.497 vy 11.782 ball ground 0
+31403  game x 146819.563 y 2141.846 vy 0.000 ball ground 1 | sim x 146822.156 y 2145.000 vy 0.000 ball ground 1
+31404  game x 146819.563 y 2141.846 vy -3.354 ball ground 0 | sim x 146823.453 y 2144.216 vy -3.483 ball ground 0
+31405* game x 146824.750 y 2143.462 vy -3.483 ball ground 0 | sim x 146824.750 y 2143.404 vy -3.612 ball ground 0  <-- differs
+31406  game x 146824.750 y 2143.462 vy -3.612 ball ground 0 | sim x 146826.047 y 2142.562 vy -3.741 ball ground 0
+31407  game x 146824.750 y 2143.462 vy -3.741 ball ground 0 | sim x 146827.344 y 2141.691 vy -3.870 ball ground 0
+31408  game x 146824.750 y 2143.462 vy -3.870 ball ground 0 | sim x 146828.641 y 2140.791 vy -3.999 ball ground 0
+31409* game x 146829.938 y 2140.037 vy -3.999 ball ground 0 | sim x 146829.938 y 2139.863 vy -4.128 ball ground 0  <-- differs
+31410  game x 146829.938 y 2140.037 vy -4.128 ball ground 0 | sim x 146831.234 y 2138.905 vy -4.257 ball ground 0
+31411  game x 146829.938 y 2140.037 vy -4.257 ball ground 0 | sim x 146832.531 y 2137.918 vy -4.386 ball ground 0
+31412  game x 146829.938 y 2140.037 vy -4.386 ball ground 0 | sim x 146833.828 y 2136.902 vy -4.515 ball ground 0
+31413* game x 146835.125 y 2136.148 vy -4.515 ball ground 0 | sim x 146835.125 y 2135.857 vy -4.644 ball ground 0  <-- differs
+31414  game x 146835.125 y 2136.148 vy -4.644 ball ground 0 | sim x 146836.422 y 2134.783 vy -4.773 ball ground 0
+31415  game x 146835.125 y 2136.148 vy -4.773 ball ground 0 | sim x 146837.719 y 2133.680 vy -4.902 ball ground 0
+31416  game x 146835.125 y 2136.148 vy -4.902 ball ground 0 | sim x 146839.016 y 2132.548 vy -5.031 ball ground 0
+31417* game x 146840.313 y 2131.794 vy -5.031 ball ground 0 | sim x 146840.313 y 2131.387 vy -5.160 ball ground 0  <-- differs
+31418  game x 146840.313 y 2131.794 vy -5.160 ball ground 0 | sim x 146841.609 y 2130.197 vy -5.289 ball ground 0
+31419  game x 146840.313 y 2131.794 vy -5.289 ball ground 0 | sim x 146842.906 y 2128.978 vy -5.418 ball ground 0
+31420  game x 146840.313 y 2131.794 vy -5.418 ball ground 0 | sim x 146844.203 y 2127.730 vy -5.547 ball ground 0
+31421* game x 146845.500 y 2126.976 vy -5.547 ball ground 0 | sim x 146845.500 y 2126.453 vy -5.676 ball ground 0  <-- differs
+31422  game x 146845.500 y 2126.976 vy -5.676 ball ground 0 | sim x 146846.797 y 2125.147 vy -5.805 ball ground 0
+31423  game x 146845.500 y 2126.976 vy -5.805 ball ground 0 | sim x 146848.094 y 2123.812 vy -5.934 ball ground 0
+31424  game x 146845.500 y 2126.976 vy -5.934 ball ground 0 | sim x 146849.391 y 2122.448 vy -6.063 ball ground 0
+31425* game x 146850.688 y 2121.693 vy -6.063 ball ground 0 | sim x 146850.688 y 2121.054 vy -6.192 ball ground 0  <-- differs
+31426  game x 146850.688 y 2121.693 vy -6.192 ball ground 0 | sim x 146851.984 y 2119.632 vy -6.321 ball ground 0
+31427  game x 146850.688 y 2121.693 vy -6.321 ball ground 0 | sim x 146853.281 y 2118.181 vy -6.450 ball ground 0
+31428  game x 146850.688 y 2121.693 vy -6.450 ball ground 0 | sim x 146854.578 y 2116.701 vy -6.579 ball ground 0
+31429* game x 146855.875 y 2115.946 vy -6.579 ball ground 0 | sim x 146855.875 y 2115.191 vy -6.708 ball ground 0  <-- differs
+31430  game x 146855.875 y 2115.946 vy -6.708 ball ground 0 | sim x 146857.172 y 2113.653 vy -6.837 ball ground 0
+31431  game x 146855.875 y 2115.946 vy -6.837 ball ground 0 | sim x 146858.469 y 2112.086 vy -6.966 ball ground 0
+31432  game x 146855.875 y 2115.946 vy -6.966 ball ground 0 | sim x 146859.766 y 2110.489 vy -7.095 ball ground 0
+31433* game x 146861.063 y 2109.735 vy -7.095 ball ground 0 | sim x 146861.063 y 2108.864 vy -7.224 ball ground 0  <-- differs
+31434  game x 146861.063 y 2109.735 vy -7.224 ball ground 0 | sim x 146862.359 y 2107.209 vy -7.353 ball ground 0
+31435  game x 146861.063 y 2109.735 vy -7.353 ball ground 0 | sim x 146863.656 y 2105.526 vy -7.482 ball ground 0
+
+== before the death: steps 33310-33370
+33310  game x 149294.000 y 2053.500 vy 0.000 spider ground 1 | sim x 149295.297 y 2053.500 vy 0.000 spider ground 1
+33311  game x 149294.000 y 2053.500 vy 0.000 spider ground 1 | sim x 149296.594 y 2053.500 vy 0.000 spider ground 1
+33312  game x 149294.000 y 2053.500 vy 0.000 spider ground 1 | sim x 149297.891 y 2053.500 vy 0.000 spider ground 1
+33313* game x 149299.188 y 2053.500 vy 0.000 spider ground 1 | sim x 149299.188 y 2053.500 vy 0.000 spider ground 1
+33314  game x 149299.188 y 2053.500 vy 0.000 spider ground 1 | sim x 149300.484 y 2053.500 vy 0.000 spider ground 1
+33315  game x 149299.188 y 2053.500 vy 0.000 spider ground 1 | sim x 149301.781 y 2053.500 vy 0.000 spider ground 1
+33316  game x 149299.188 y 2053.500 vy 0.000 spider ground 1 | sim x 149303.078 y 2053.500 vy 0.000 spider ground 1
+33317* game x 149304.375 y 2053.500 vy 0.000 spider ground 1 | sim x 149304.375 y 2053.500 vy 0.000 spider ground 1
+33318  game x 149304.375 y 2053.500 vy 0.000 spider ground 1 | sim x 149305.672 y 2053.500 vy 0.000 spider ground 1
+33319  game x 149304.375 y 2053.500 vy 0.000 spider ground 1 | sim x 149306.969 y 2053.500 vy 0.000 spider ground 1
+33320  game x 149304.375 y 2053.500 vy 0.000 spider ground 1 | sim x 149308.266 y 2053.500 vy 0.000 spider ground 1
+33321* game x 149309.563 y 2053.500 vy 0.000 spider ground 1 | sim x 149309.563 y 2053.500 vy 0.000 spider ground 1
+33322  game x 149309.563 y 2053.500 vy 0.000 spider ground 1 | sim x 149310.859 y 2053.500 vy 0.000 spider ground 1
+33323  game x 149309.563 y 2053.500 vy 0.000 spider ground 1 | sim x 149312.156 y 2053.500 vy 0.000 spider ground 1
+33324  game x 149309.563 y 2053.500 vy 0.000 spider ground 1 | sim x 149313.453 y 2053.500 vy 0.000 spider ground 1
+33325* game x 149314.750 y 2053.500 vy 0.000 spider ground 1 | sim x 149314.750 y 2053.500 vy 0.000 spider ground 1
+33326  game x 149314.750 y 2053.500 vy 0.000 spider ground 1 | sim x 149316.047 y 2053.500 vy 0.000 spider ground 1
+33327  game x 149314.750 y 2053.500 vy 0.000 spider ground 1 | sim x 149317.344 y 2053.500 vy 0.000 spider ground 1
+33328  game x 149314.750 y 2053.500 vy 0.000 spider ground 1 | sim x 149318.641 y 2053.500 vy 0.000 spider ground 1
+33329* game x 149319.938 y 2053.500 vy 0.000 spider ground 1 | sim x 149319.938 y 2053.500 vy 0.000 spider ground 1
+33330  game x 149319.938 y 2053.500 vy 0.000 spider ground 1 | sim x 149321.234 y 2053.500 vy 0.000 spider ground 1
+33331  game x 149319.938 y 2053.500 vy 0.000 spider ground 1 | sim x 149322.531 y 2053.500 vy 0.000 spider ground 1
+33332  game x 149319.938 y 2053.500 vy 0.000 spider ground 1 | sim x 149323.828 y 2053.500 vy 0.000 spider ground 1
+33333* game x 149325.125 y 2053.500 vy 0.000 spider ground 1 | sim x 149325.125 y 2053.500 vy 0.000 spider ground 1
+33334  game x 149325.125 y 2053.500 vy 0.000 spider ground 1 | sim x 149326.422 y 2053.500 vy 0.000 spider ground 1
+33335  game x 149325.125 y 2053.500 vy 0.000 spider ground 1 | sim x 149327.719 y 2053.500 vy 0.000 spider ground 1
+33336  game x 149325.125 y 2053.500 vy 0.000 spider ground 1 | sim x 149329.016 y 2053.500 vy 0.000 spider ground 1
+33337* game x 149330.313 y 2053.500 vy 0.000 spider ground 1 | sim x 149330.313 y 2053.500 vy 0.000 spider ground 1
+33338  game x 149330.313 y 2053.500 vy 0.000 spider ground 1 | sim x 149331.609 y 2053.500 vy 0.000 spider ground 1
+33339  game x 149330.313 y 2053.500 vy 0.000 spider ground 1 | sim x 149332.906 y 2053.500 vy 0.000 spider ground 1
+33340  game x 149330.313 y 2053.500 vy 0.000 spider ground 1 | sim x 149334.203 y 2053.500 vy 0.000 spider ground 1
+33341* game x 149335.500 y 2053.500 vy 0.000 spider ground 1 | sim x 149335.500 y 2053.500 vy 0.000 spider ground 1
+33342  game x 149335.500 y 2053.500 vy 0.000 spider ground 1 | sim x 149336.797 y 2053.500 vy 0.000 spider ground 1
+33343  game x 149335.500 y 2053.500 vy 0.000 spider ground 1 | sim x 149338.094 y 2053.500 vy 0.000 spider ground 1
+33344  game x 149335.500 y 2053.500 vy 0.000 spider ground 1 | sim x 149339.391 y 2053.500 vy 0.000 spider ground 1
+33345* game x 149340.688 y 2053.500 vy 0.000 spider ground 1 | sim x 149340.688 y 2053.500 vy 0.000 spider ground 1
+33346  game x 149340.688 y 2053.500 vy 0.000 spider ground 1 | sim x 149341.984 y 2053.500 vy 0.000 spider ground 1
+33347  game x 149340.688 y 2053.500 vy 0.000 spider ground 1 | sim x 149343.281 y 2053.500 vy 0.000 spider ground 1
+33348  game x 149340.688 y 2053.500 vy 0.000 spider ground 1 | sim x 149344.578 y 2053.500 vy 0.000 spider ground 1
+33349* game x 149345.875 y 2053.500 vy 0.000 spider ground 1 | sim x 149345.875 y 2053.500 vy 0.000 spider ground 1
+33350  game x 149345.875 y 2053.500 vy 0.000 spider ground 1 | sim x 149347.172 y 2053.500 vy 0.000 spider ground 1
+33351  game x 149345.875 y 2053.500 vy 0.000 spider ground 1 | sim x 149348.469 y 2053.500 vy 0.000 spider ground 1
+33352  game x 149345.875 y 2053.500 vy 0.000 spider ground 1 | sim x 149349.766 y 2053.500 vy 0.000 spider ground 1
+33353* game x 149351.063 y 2053.500 vy 0.000 spider ground 1 | sim x 149351.063 y 2053.500 vy 0.000 spider ground 1
+33354  game x 149351.063 y 2053.500 vy 0.000 spider ground 1 | sim x 149352.359 y 2053.500 vy 0.000 spider ground 1
+33355  game x 149351.063 y 2053.500 vy 0.000 spider ground 1 | sim x 149353.656 y 2053.500 vy 0.000 spider ground 1
+33356  game x 149351.063 y 2053.500 vy 0.000 spider ground 1 | sim x 149354.953 y 2053.500 vy 0.000 spider ground 1
+33357* game x 149356.250 y 2053.500 vy 0.000 spider ground 1 | sim x 149356.250 y 2053.500 vy 0.000 spider ground 1
+33358  game x 149356.250 y 2053.500 vy 0.000 spider ground 1 | sim x 149357.547 y 2053.500 vy 0.000 spider ground 1
+33359  game x 149356.250 y 2053.500 vy 0.000 spider ground 1 | sim x 149358.844 y 2053.500 vy 0.000 spider ground 1
+33360  game x 149356.250 y 2053.500 vy 0.000 spider ground 1 | sim x 149360.141 y 2053.500 vy 0.000 spider ground 1
+33361* game x 149361.438 y 2053.500 vy 0.000 spider ground 1 | sim x 149361.438 y 2053.500 vy 0.000 spider ground 1
+33362  game x 149361.438 y 2053.500 vy 0.000 spider ground 1 | sim x 149362.734 y 2053.500 vy 0.000 spider ground 1
+33363  game x 149361.438 y 2053.500 vy 0.000 spider ground 1 | sim x 149364.031 y 2053.500 vy 0.000 spider ground 1
+33364  game x 149361.438 y 2053.500 vy 0.000 spider ground 1 | sim x 149365.328 y 2053.500 vy 0.000 spider ground 1
+33365* game x 149366.625 y 2053.500 vy 0.000 spider ground 1 | sim x 149366.625 y 2053.500 vy 0.000 spider ground 1
+33366  game x 149366.625 y 2053.500 vy 0.000 spider ground 1 | sim x 149367.922 y 2053.500 vy 0.000 spider ground 1
+33367  game x 149366.625 y 2053.500 vy 0.000 spider ground 1 | sim x 149369.219 y 2053.500 vy 0.000 spider ground 1
+33368  game x 149366.625 y 2053.500 vy 0.000 spider ground 1 | sim x 149370.516 y 2053.500 vy 0.000 spider ground 1
+33369* game x 149371.813 y 2053.500 vy 0.000 spider ground 1 | sim x 149371.813 y 2053.500 vy 0.000 spider ground 1
+33370  game x 149371.813 y 2234.357 vy 1.000 spider ground 0 | sim x 149373.109 y 2053.500 vy 0.000 spider ground 1
+
+== raw game ticks before the death
+{"t":"tick","n":33359,"step":66376,"lt":138.991667,"p":[149356.25,2053.5,0,"spider",0,1,1,0.9,149358.8438,2053.5],"cam":[149059.562,1826.429]}
+{"t":"tick","n":33360,"step":66376,"lt":138.995833,"p":[149356.25,2053.5,0,"spider",0,1,1,0.9,149360.1406,2053.5],"cam":[149060.859,1826.429]}
+{"t":"tick","n":33361,"step":66376,"lt":139,"p":[149361.4375,2053.5,0,"spider",0,1,1,0.9,149361.4375,2053.5],"cam":[149062.156,1826.429]}
+{"t":"tick","n":33362,"step":66376,"lt":139.004167,"p":[149361.4375,2053.5,0,"spider",0,1,1,0.9,149362.7344,2053.5],"cam":[149063.453,1826.429]}
+{"t":"tick","n":33363,"step":66376,"lt":139.008333,"p":[149361.4375,2053.5,0,"spider",0,1,1,0.9,149364.0312,2053.5],"cam":[149064.75,1826.429]}
+{"t":"tick","n":33364,"step":66376,"lt":139.0125,"p":[149361.4375,2053.5,0,"spider",0,1,1,0.9,149365.3281,2053.5],"cam":[149066.047,1826.429]}
+{"t":"tick","n":33365,"step":66376,"lt":139.016667,"p":[149366.625,2053.5,0,"spider",0,1,1,0.9,149366.625,2053.5],"cam":[149067.344,1826.429]}
+{"t":"tick","n":33366,"step":66376,"lt":139.020833,"p":[149366.625,2053.5,0,"spider",0,1,1,0.9,149367.9219,2053.5],"cam":[149068.641,1826.429]}
+{"t":"tick","n":33367,"step":66376,"lt":139.025,"p":[149366.625,2053.5,0,"spider",0,1,1,0.9,149369.2188,2053.5],"cam":[149069.938,1826.429]}
+{"t":"tick","n":33368,"step":66376,"lt":139.029167,"p":[149366.625,2053.5,0,"spider",0,1,1,0.9,149370.5156,2053.5],"cam":[149071.234,1826.429]}
+{"t":"tick","n":33369,"step":66376,"lt":139.033333,"p":[149371.8125,2053.5,0,"spider",0,1,1,0.9,149371.8125,2053.5],"cam":[149072.531,1826.429]}
+{"t":"tick","n":33370,"step":66738,"lt":139.0375,"p":[149371.8125,2234.3572,1,"spider",1,0,1,0.9,149373.1094,2234.3572],"cam":[149073.828,1826.429]}
+
+== button rows in the last 300 ticks
+{"t":"btn","n":33186,"down":1,"button":1,"p1":1}
+{"t":"btn","n":33186,"down":1,"button":1,"p1":1}
+{"t":"btn","n":33188,"down":0,"button":1,"p1":1}
+{"t":"btn","n":33188,"down":0,"button":1,"p1":1}
+{"t":"btn","n":33369,"down":1,"button":1,"p1":1}
+{"t":"btn","n":33369,"down":1,"button":1,"p1":1}
+
+== cause: the spider jump pressed at tick 33369 (30-unit blocks and spikes near it, sim after the press)
+Game: teleports past the block column whose lowest block is centred at x 149351.975, y 2115 (right edge x 149366.975) and lands under the ceiling at y 2234.36, on spike 8 at (149381.969, 2235).
+Sim: stops under that lowest block at y 2086.5. The player box (half 15) still overlaps the column by 10.2 units at the press frame (x 149371.813), 7.6 at the sim landing step (x 149374.406).
+planned: done true dead false ticks 46683
+33368 149370.516 2053.500 0 spider g 1 gr true
+33369 149371.813 2053.500 0 spider g 1 gr true
+33370 149373.109 2053.500 0 spider g 1 gr true
+33371 149374.406 2086.500 0 spider g -1 gr true
+33372 149375.703 2086.500 0 spider g -1 gr true
+33373 149377.000 2086.500 0 spider g -1 gr true
+33374 149378.297 2086.500 0 spider g -1 gr true
+33375 149379.594 2086.500 0 spider g -1 gr true
+33376 149380.891 2086.529 0.129 spider g -1 gr false
+33377 149382.188 2086.587 0.258 spider g -1 gr false
+33378 149383.484 2086.674 0.387 spider g -1 gr false
+33379 149384.781 2086.790 0.516 spider g -1 gr false
+33380 149386.078 2086.935 0.645 spider g -1 gr false
+33381 149387.375 2087.110 0.774 spider g -1 gr false
+33382 149388.672 2087.313 0.903 spider g -1 gr false
+[ { tick: 33369, type: 'press' }, { tick: 33377, type: 'release' } ]
+1 solid x 149351.975 y+90 2265 rot 0 scale undefined {}
+1 solid x 149381.975 y+90 2265 rot 0 scale undefined {}
+1 solid x 149411.975 y+90 2265 rot 0 scale undefined {}
+1 solid x 149351.975 y+90 2235 rot 0 scale undefined {}
+8 hazard x 149381.975 y+90 2235 rot 180 scale undefined {}
+8 hazard x 149411.975 y+90 2235 rot 180 scale undefined {}
+1 solid x 149351.975 y+90 2205 rot 0 scale undefined {}
+1 solid x 149351.975 y+90 2175 rot 0 scale undefined {}
+1 solid x 149351.975 y+90 2145 rot 0 scale undefined {}
+1 solid x 149351.975 y+90 2115 rot 0 scale undefined {}
+1 solid x 149351.975 y+90 2025 rot 0 scale undefined {}
+1 solid x 149381.975 y+90 2025 rot 0 scale undefined {}
+1 solid x 149411.975 y+90 2025 rot 0 scale undefined {}

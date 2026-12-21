@@ -323,7 +323,7 @@ Debug: `GDLM_TYPEBUILD_JCDUMP=<dir>` writes each join-check round's joined level
 - v23 (commit 9a844e3c, levels/gdlm_110_hellgate_90.gdlvl + .route.json, centred by tools/edgecentre.js) CLEARED in GD on the
   first probe attempt (22884 ticks, 141 presses). The sim of the same inputs clears too; x parts by at most 0.05.
 - What it took. Each fix is in the model or the generators, not in the level:
-  - SLOPE_RAMP: the slope launch grows with the ticks ridden.
+  - launchOff (was SLOPE_RAMP): the slope launch grows with the ticks ridden.
   - WAVECEIL / WAVECEILFLIP: no ceiling-slope snap without a D tile.
   - The zoom band: a zoom before a flying portal grows the band about its centre (knowledge/camera_gd.md).
   - Wave D tiles on flat surfaces only (g187).
