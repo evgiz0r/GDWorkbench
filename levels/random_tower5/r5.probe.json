@@ -1,0 +1,3046 @@
+{
+ "level": "TowerOfSkill GDWB",
+ "from": "tools/towerlab.js",
+ "stations": [
+  {
+   "n": 1,
+   "label": "lands on floor 0",
+   "at": 0,
+   "sim": {
+    "X": 0,
+    "Y": 15,
+    "hd": 0
+   }
+  },
+  {
+   "n": 2,
+   "label": "lands on floor 1",
+   "at": 9014,
+   "sim": {
+    "X": 11866.3,
+    "Y": 645,
+    "hd": 0
+   }
+  },
+  {
+   "n": 3,
+   "label": "lands on floor 2",
+   "at": 17762,
+   "sim": {
+    "X": 23386.3,
+    "Y": 1275,
+    "hd": 0
+   }
+  },
+  {
+   "n": 4,
+   "label": "lands on floor 3",
+   "at": 26510,
+   "sim": {
+    "X": 34906.3,
+    "Y": 1905,
+    "hd": 0
+   }
+  },
+  {
+   "n": 5,
+   "label": "lands on floor 4",
+   "at": 35258,
+   "sim": {
+    "X": 46426.3,
+    "Y": 2535,
+    "hd": 0
+   }
+  }
+ ],
+ "events": [
+  {
+   "tick": 554,
+   "type": "press"
+  },
+  {
+   "tick": 556,
+   "type": "release"
+  },
+  {
+   "tick": 691,
+   "type": "press"
+  },
+  {
+   "tick": 693,
+   "type": "release"
+  },
+  {
+   "tick": 827,
+   "type": "press"
+  },
+  {
+   "tick": 829,
+   "type": "release"
+  },
+  {
+   "tick": 927,
+   "type": "press"
+  },
+  {
+   "tick": 929,
+   "type": "release"
+  },
+  {
+   "tick": 1101,
+   "type": "press"
+  },
+  {
+   "tick": 1103,
+   "type": "release"
+  },
+  {
+   "tick": 1193,
+   "type": "press"
+  },
+  {
+   "tick": 1195,
+   "type": "release"
+  },
+  {
+   "tick": 1375,
+   "type": "press"
+  },
+  {
+   "tick": 1377,
+   "type": "release"
+  },
+  {
+   "tick": 1557,
+   "type": "press"
+  },
+  {
+   "tick": 1559,
+   "type": "release"
+  },
+  {
+   "tick": 1649,
+   "type": "press"
+  },
+  {
+   "tick": 1651,
+   "type": "release"
+  },
+  {
+   "tick": 1740,
+   "type": "press"
+  },
+  {
+   "tick": 1742,
+   "type": "release"
+  },
+  {
+   "tick": 1877,
+   "type": "press"
+  },
+  {
+   "tick": 1879,
+   "type": "release"
+  },
+  {
+   "tick": 2059,
+   "type": "press"
+  },
+  {
+   "tick": 2061,
+   "type": "release"
+  },
+  {
+   "tick": 2269,
+   "type": "press"
+  },
+  {
+   "tick": 2271,
+   "type": "release"
+  },
+  {
+   "tick": 2610,
+   "type": "press"
+  },
+  {
+   "tick": 2612,
+   "type": "release"
+  },
+  {
+   "tick": 2669,
+   "type": "press"
+  },
+  {
+   "tick": 2671,
+   "type": "release"
+  },
+  {
+   "tick": 2769,
+   "type": "press"
+  },
+  {
+   "tick": 2771,
+   "type": "release"
+  },
+  {
+   "tick": 2808,
+   "type": "press"
+  },
+  {
+   "tick": 2810,
+   "type": "release"
+  },
+  {
+   "tick": 2997,
+   "type": "press"
+  },
+  {
+   "tick": 2999,
+   "type": "release"
+  },
+  {
+   "tick": 3179,
+   "type": "press"
+  },
+  {
+   "tick": 3181,
+   "type": "release"
+  },
+  {
+   "tick": 3380,
+   "type": "press"
+  },
+  {
+   "tick": 3382,
+   "type": "release"
+  },
+  {
+   "tick": 3578,
+   "type": "press"
+  },
+  {
+   "tick": 3580,
+   "type": "release"
+  },
+  {
+   "tick": 3756,
+   "type": "press"
+  },
+  {
+   "tick": 3758,
+   "type": "release"
+  },
+  {
+   "tick": 3906,
+   "type": "press"
+  },
+  {
+   "tick": 3908,
+   "type": "release"
+  },
+  {
+   "tick": 4091,
+   "type": "press"
+  },
+  {
+   "tick": 4093,
+   "type": "release"
+  },
+  {
+   "tick": 4252,
+   "type": "press"
+  },
+  {
+   "tick": 4256,
+   "type": "release"
+  },
+  {
+   "tick": 4472,
+   "type": "press"
+  },
+  {
+   "tick": 4476,
+   "type": "release"
+  },
+  {
+   "tick": 4560,
+   "type": "press"
+  },
+  {
+   "tick": 4564,
+   "type": "release"
+  },
+  {
+   "tick": 4669,
+   "type": "press"
+  },
+  {
+   "tick": 4709,
+   "type": "release"
+  },
+  {
+   "tick": 4800,
+   "type": "press"
+  },
+  {
+   "tick": 4840,
+   "type": "release"
+  },
+  {
+   "tick": 4920,
+   "type": "press"
+  },
+  {
+   "tick": 4960,
+   "type": "release"
+  },
+  {
+   "tick": 5000,
+   "type": "press"
+  },
+  {
+   "tick": 5040,
+   "type": "release"
+  },
+  {
+   "tick": 5120,
+   "type": "press"
+  },
+  {
+   "tick": 5160,
+   "type": "release"
+  },
+  {
+   "tick": 5200,
+   "type": "press"
+  },
+  {
+   "tick": 5240,
+   "type": "release"
+  },
+  {
+   "tick": 5316,
+   "type": "press"
+  },
+  {
+   "tick": 5348,
+   "type": "release"
+  },
+  {
+   "tick": 5440,
+   "type": "press"
+  },
+  {
+   "tick": 5492,
+   "type": "release"
+  },
+  {
+   "tick": 5524,
+   "type": "press"
+  },
+  {
+   "tick": 5612,
+   "type": "release"
+  },
+  {
+   "tick": 5620,
+   "type": "press"
+  },
+  {
+   "tick": 5636,
+   "type": "release"
+  },
+  {
+   "tick": 5736,
+   "type": "press"
+  },
+  {
+   "tick": 5744,
+   "type": "release"
+  },
+  {
+   "tick": 5756,
+   "type": "press"
+  },
+  {
+   "tick": 5764,
+   "type": "release"
+  },
+  {
+   "tick": 5776,
+   "type": "press"
+  },
+  {
+   "tick": 5840,
+   "type": "release"
+  },
+  {
+   "tick": 5856,
+   "type": "press"
+  },
+  {
+   "tick": 5864,
+   "type": "release"
+  },
+  {
+   "tick": 5872,
+   "type": "press"
+  },
+  {
+   "tick": 5876,
+   "type": "release"
+  },
+  {
+   "tick": 5880,
+   "type": "press"
+  },
+  {
+   "tick": 5884,
+   "type": "release"
+  },
+  {
+   "tick": 6000,
+   "type": "press"
+  },
+  {
+   "tick": 6080,
+   "type": "release"
+  },
+  {
+   "tick": 6120,
+   "type": "press"
+  },
+  {
+   "tick": 6160,
+   "type": "release"
+  },
+  {
+   "tick": 6240,
+   "type": "press"
+  },
+  {
+   "tick": 6280,
+   "type": "release"
+  },
+  {
+   "tick": 6360,
+   "type": "press"
+  },
+  {
+   "tick": 6440,
+   "type": "release"
+  },
+  {
+   "tick": 6480,
+   "type": "press"
+  },
+  {
+   "tick": 6600,
+   "type": "release"
+  },
+  {
+   "tick": 6720,
+   "type": "press"
+  },
+  {
+   "tick": 6760,
+   "type": "release"
+  },
+  {
+   "tick": 6840,
+   "type": "press"
+  },
+  {
+   "tick": 6880,
+   "type": "release"
+  },
+  {
+   "tick": 6920,
+   "type": "press"
+  },
+  {
+   "tick": 6960,
+   "type": "release"
+  },
+  {
+   "tick": 7000,
+   "type": "press"
+  },
+  {
+   "tick": 7080,
+   "type": "release"
+  },
+  {
+   "tick": 7140,
+   "type": "press"
+  },
+  {
+   "tick": 7168,
+   "type": "release"
+  },
+  {
+   "tick": 7228,
+   "type": "press"
+  },
+  {
+   "tick": 7280,
+   "type": "release"
+  },
+  {
+   "tick": 7344,
+   "type": "press"
+  },
+  {
+   "tick": 7372,
+   "type": "release"
+  },
+  {
+   "tick": 7436,
+   "type": "press"
+  },
+  {
+   "tick": 7464,
+   "type": "release"
+  },
+  {
+   "tick": 7472,
+   "type": "press"
+  },
+  {
+   "tick": 7536,
+   "type": "release"
+  },
+  {
+   "tick": 7540,
+   "type": "press"
+  },
+  {
+   "tick": 7596,
+   "type": "release"
+  },
+  {
+   "tick": 7668,
+   "type": "press"
+  },
+  {
+   "tick": 7744,
+   "type": "release"
+  },
+  {
+   "tick": 7832,
+   "type": "press"
+  },
+  {
+   "tick": 7844,
+   "type": "release"
+  },
+  {
+   "tick": 7884,
+   "type": "press"
+  },
+  {
+   "tick": 7928,
+   "type": "release"
+  },
+  {
+   "tick": 7940,
+   "type": "press"
+  },
+  {
+   "tick": 8020,
+   "type": "release"
+  },
+  {
+   "tick": 8140,
+   "type": "press"
+  },
+  {
+   "tick": 8148,
+   "type": "release"
+  },
+  {
+   "tick": 8192,
+   "type": "press"
+  },
+  {
+   "tick": 8200,
+   "type": "release"
+  },
+  {
+   "tick": 8212,
+   "type": "press"
+  },
+  {
+   "tick": 8232,
+   "type": "release"
+  },
+  {
+   "tick": 8236,
+   "type": "press"
+  },
+  {
+   "tick": 8260,
+   "type": "release"
+  },
+  {
+   "tick": 8268,
+   "type": "press"
+  },
+  {
+   "tick": 8320,
+   "type": "release"
+  },
+  {
+   "tick": 8360,
+   "type": "press"
+  },
+  {
+   "tick": 8440,
+   "type": "release"
+  },
+  {
+   "tick": 8640,
+   "type": "press"
+  },
+  {
+   "tick": 8680,
+   "type": "release"
+  },
+  {
+   "tick": 8720,
+   "type": "press"
+  },
+  {
+   "tick": 8800,
+   "type": "release"
+  },
+  {
+   "tick": 8880,
+   "type": "press"
+  },
+  {
+   "tick": 8920,
+   "type": "release"
+  },
+  {
+   "tick": 9335,
+   "type": "press"
+  },
+  {
+   "tick": 9337,
+   "type": "release"
+  },
+  {
+   "tick": 9474,
+   "type": "press"
+  },
+  {
+   "tick": 9476,
+   "type": "release"
+  },
+  {
+   "tick": 9620,
+   "type": "press"
+  },
+  {
+   "tick": 9622,
+   "type": "release"
+  },
+  {
+   "tick": 9854,
+   "type": "press"
+  },
+  {
+   "tick": 9856,
+   "type": "release"
+  },
+  {
+   "tick": 10019,
+   "type": "press"
+  },
+  {
+   "tick": 10021,
+   "type": "release"
+  },
+  {
+   "tick": 10115,
+   "type": "press"
+  },
+  {
+   "tick": 10117,
+   "type": "release"
+  },
+  {
+   "tick": 10258,
+   "type": "press"
+  },
+  {
+   "tick": 10260,
+   "type": "release"
+  },
+  {
+   "tick": 10531,
+   "type": "press"
+  },
+  {
+   "tick": 10533,
+   "type": "release"
+  },
+  {
+   "tick": 10652,
+   "type": "press"
+  },
+  {
+   "tick": 10654,
+   "type": "release"
+  },
+  {
+   "tick": 10778,
+   "type": "press"
+  },
+  {
+   "tick": 10780,
+   "type": "release"
+  },
+  {
+   "tick": 10941,
+   "type": "press"
+  },
+  {
+   "tick": 10943,
+   "type": "release"
+  },
+  {
+   "tick": 11214,
+   "type": "press"
+  },
+  {
+   "tick": 11216,
+   "type": "release"
+  },
+  {
+   "tick": 11308,
+   "type": "press"
+  },
+  {
+   "tick": 11310,
+   "type": "release"
+  },
+  {
+   "tick": 11488,
+   "type": "press"
+  },
+  {
+   "tick": 11490,
+   "type": "release"
+  },
+  {
+   "tick": 11600,
+   "type": "press"
+  },
+  {
+   "tick": 11602,
+   "type": "release"
+  },
+  {
+   "tick": 11957,
+   "type": "press"
+  },
+  {
+   "tick": 12015,
+   "type": "release"
+  },
+  {
+   "tick": 12113,
+   "type": "press"
+  },
+  {
+   "tick": 12154,
+   "type": "release"
+  },
+  {
+   "tick": 12272,
+   "type": "press"
+  },
+  {
+   "tick": 12330,
+   "type": "release"
+  },
+  {
+   "tick": 12480,
+   "type": "press"
+  },
+  {
+   "tick": 12538,
+   "type": "release"
+  },
+  {
+   "tick": 12711,
+   "type": "press"
+  },
+  {
+   "tick": 12713,
+   "type": "release"
+  },
+  {
+   "tick": 12873,
+   "type": "press"
+  },
+  {
+   "tick": 12898,
+   "type": "release"
+  },
+  {
+   "tick": 13014,
+   "type": "press"
+  },
+  {
+   "tick": 13056,
+   "type": "release"
+  },
+  {
+   "tick": 13175,
+   "type": "press"
+  },
+  {
+   "tick": 13216,
+   "type": "release"
+  },
+  {
+   "tick": 13325,
+   "type": "press"
+  },
+  {
+   "tick": 13335,
+   "type": "release"
+  },
+  {
+   "tick": 13474,
+   "type": "press"
+  },
+  {
+   "tick": 13500,
+   "type": "release"
+  },
+  {
+   "tick": 13615,
+   "type": "press"
+  },
+  {
+   "tick": 13656,
+   "type": "release"
+  },
+  {
+   "tick": 13820,
+   "type": "press"
+  },
+  {
+   "tick": 13822,
+   "type": "release"
+  },
+  {
+   "tick": 13948,
+   "type": "press"
+  },
+  {
+   "tick": 13992,
+   "type": "release"
+  },
+  {
+   "tick": 14080,
+   "type": "press"
+  },
+  {
+   "tick": 14120,
+   "type": "release"
+  },
+  {
+   "tick": 14280,
+   "type": "press"
+  },
+  {
+   "tick": 14320,
+   "type": "release"
+  },
+  {
+   "tick": 14569,
+   "type": "press"
+  },
+  {
+   "tick": 14571,
+   "type": "release"
+  },
+  {
+   "tick": 14659,
+   "type": "press"
+  },
+  {
+   "tick": 14661,
+   "type": "release"
+  },
+  {
+   "tick": 14705,
+   "type": "press"
+  },
+  {
+   "tick": 14707,
+   "type": "release"
+  },
+  {
+   "tick": 14796,
+   "type": "press"
+  },
+  {
+   "tick": 14798,
+   "type": "release"
+  },
+  {
+   "tick": 14865,
+   "type": "press"
+  },
+  {
+   "tick": 14867,
+   "type": "release"
+  },
+  {
+   "tick": 15000,
+   "type": "press"
+  },
+  {
+   "tick": 15002,
+   "type": "release"
+  },
+  {
+   "tick": 15115,
+   "type": "press"
+  },
+  {
+   "tick": 15117,
+   "type": "release"
+  },
+  {
+   "tick": 15191,
+   "type": "press"
+  },
+  {
+   "tick": 15193,
+   "type": "release"
+  },
+  {
+   "tick": 15297,
+   "type": "press"
+  },
+  {
+   "tick": 15299,
+   "type": "release"
+  },
+  {
+   "tick": 15388,
+   "type": "press"
+  },
+  {
+   "tick": 15390,
+   "type": "release"
+  },
+  {
+   "tick": 15480,
+   "type": "press"
+  },
+  {
+   "tick": 15482,
+   "type": "release"
+  },
+  {
+   "tick": 15571,
+   "type": "press"
+  },
+  {
+   "tick": 15573,
+   "type": "release"
+  },
+  {
+   "tick": 15662,
+   "type": "press"
+  },
+  {
+   "tick": 15664,
+   "type": "release"
+  },
+  {
+   "tick": 15753,
+   "type": "press"
+  },
+  {
+   "tick": 15755,
+   "type": "release"
+  },
+  {
+   "tick": 15844,
+   "type": "press"
+  },
+  {
+   "tick": 15846,
+   "type": "release"
+  },
+  {
+   "tick": 15981,
+   "type": "press"
+  },
+  {
+   "tick": 15983,
+   "type": "release"
+  },
+  {
+   "tick": 16072,
+   "type": "press"
+  },
+  {
+   "tick": 16074,
+   "type": "release"
+  },
+  {
+   "tick": 16084,
+   "type": "press"
+  },
+  {
+   "tick": 16086,
+   "type": "release"
+  },
+  {
+   "tick": 16248,
+   "type": "press"
+  },
+  {
+   "tick": 16250,
+   "type": "release"
+  },
+  {
+   "tick": 16300,
+   "type": "press"
+  },
+  {
+   "tick": 16302,
+   "type": "release"
+  },
+  {
+   "tick": 16391,
+   "type": "press"
+  },
+  {
+   "tick": 16393,
+   "type": "release"
+  },
+  {
+   "tick": 16482,
+   "type": "press"
+  },
+  {
+   "tick": 16484,
+   "type": "release"
+  },
+  {
+   "tick": 16573,
+   "type": "press"
+  },
+  {
+   "tick": 16575,
+   "type": "release"
+  },
+  {
+   "tick": 16664,
+   "type": "press"
+  },
+  {
+   "tick": 16666,
+   "type": "release"
+  },
+  {
+   "tick": 16755,
+   "type": "press"
+  },
+  {
+   "tick": 16757,
+   "type": "release"
+  },
+  {
+   "tick": 16846,
+   "type": "press"
+  },
+  {
+   "tick": 16848,
+   "type": "release"
+  },
+  {
+   "tick": 16915,
+   "type": "press"
+  },
+  {
+   "tick": 16917,
+   "type": "release"
+  },
+  {
+   "tick": 17029,
+   "type": "press"
+  },
+  {
+   "tick": 17031,
+   "type": "release"
+  },
+  {
+   "tick": 17120,
+   "type": "press"
+  },
+  {
+   "tick": 17122,
+   "type": "release"
+  },
+  {
+   "tick": 17211,
+   "type": "press"
+  },
+  {
+   "tick": 17213,
+   "type": "release"
+  },
+  {
+   "tick": 17378,
+   "type": "press"
+  },
+  {
+   "tick": 17380,
+   "type": "release"
+  },
+  {
+   "tick": 17462,
+   "type": "press"
+  },
+  {
+   "tick": 17464,
+   "type": "release"
+  },
+  {
+   "tick": 18049,
+   "type": "press"
+  },
+  {
+   "tick": 18051,
+   "type": "release"
+  },
+  {
+   "tick": 18231,
+   "type": "press"
+  },
+  {
+   "tick": 18233,
+   "type": "release"
+  },
+  {
+   "tick": 18322,
+   "type": "press"
+  },
+  {
+   "tick": 18324,
+   "type": "release"
+  },
+  {
+   "tick": 18514,
+   "type": "press"
+  },
+  {
+   "tick": 18516,
+   "type": "release"
+  },
+  {
+   "tick": 18687,
+   "type": "press"
+  },
+  {
+   "tick": 18689,
+   "type": "release"
+  },
+  {
+   "tick": 18824,
+   "type": "press"
+  },
+  {
+   "tick": 18826,
+   "type": "release"
+  },
+  {
+   "tick": 18960,
+   "type": "press"
+  },
+  {
+   "tick": 18962,
+   "type": "release"
+  },
+  {
+   "tick": 19097,
+   "type": "press"
+  },
+  {
+   "tick": 19099,
+   "type": "release"
+  },
+  {
+   "tick": 19234,
+   "type": "press"
+  },
+  {
+   "tick": 19236,
+   "type": "release"
+  },
+  {
+   "tick": 19416,
+   "type": "press"
+  },
+  {
+   "tick": 19418,
+   "type": "release"
+  },
+  {
+   "tick": 19598,
+   "type": "press"
+  },
+  {
+   "tick": 19600,
+   "type": "release"
+  },
+  {
+   "tick": 19763,
+   "type": "press"
+  },
+  {
+   "tick": 19765,
+   "type": "release"
+  },
+  {
+   "tick": 20082,
+   "type": "press"
+  },
+  {
+   "tick": 20084,
+   "type": "release"
+  },
+  {
+   "tick": 20116,
+   "type": "press"
+  },
+  {
+   "tick": 20189,
+   "type": "release"
+  },
+  {
+   "tick": 20268,
+   "type": "press"
+  },
+  {
+   "tick": 20270,
+   "type": "release"
+  },
+  {
+   "tick": 20407,
+   "type": "press"
+  },
+  {
+   "tick": 20409,
+   "type": "release"
+  },
+  {
+   "tick": 20580,
+   "type": "press"
+  },
+  {
+   "tick": 20582,
+   "type": "release"
+  },
+  {
+   "tick": 20684,
+   "type": "press"
+  },
+  {
+   "tick": 20686,
+   "type": "release"
+  },
+  {
+   "tick": 20823,
+   "type": "press"
+  },
+  {
+   "tick": 20825,
+   "type": "release"
+  },
+  {
+   "tick": 20961,
+   "type": "press"
+  },
+  {
+   "tick": 20963,
+   "type": "release"
+  },
+  {
+   "tick": 21085,
+   "type": "press"
+  },
+  {
+   "tick": 21087,
+   "type": "release"
+  },
+  {
+   "tick": 21118,
+   "type": "press"
+  },
+  {
+   "tick": 21155,
+   "type": "release"
+  },
+  {
+   "tick": 21234,
+   "type": "press"
+  },
+  {
+   "tick": 21236,
+   "type": "release"
+  },
+  {
+   "tick": 21404,
+   "type": "press"
+  },
+  {
+   "tick": 21406,
+   "type": "release"
+  },
+  {
+   "tick": 21486,
+   "type": "press"
+  },
+  {
+   "tick": 21488,
+   "type": "release"
+  },
+  {
+   "tick": 21640,
+   "type": "press"
+  },
+  {
+   "tick": 21680,
+   "type": "release"
+  },
+  {
+   "tick": 21800,
+   "type": "press"
+  },
+  {
+   "tick": 21840,
+   "type": "release"
+  },
+  {
+   "tick": 21956,
+   "type": "press"
+  },
+  {
+   "tick": 21960,
+   "type": "release"
+  },
+  {
+   "tick": 22060,
+   "type": "press"
+  },
+  {
+   "tick": 22080,
+   "type": "release"
+  },
+  {
+   "tick": 22096,
+   "type": "press"
+  },
+  {
+   "tick": 22196,
+   "type": "release"
+  },
+  {
+   "tick": 22336,
+   "type": "press"
+  },
+  {
+   "tick": 22344,
+   "type": "release"
+  },
+  {
+   "tick": 22368,
+   "type": "press"
+  },
+  {
+   "tick": 22404,
+   "type": "release"
+  },
+  {
+   "tick": 22416,
+   "type": "press"
+  },
+  {
+   "tick": 22456,
+   "type": "release"
+  },
+  {
+   "tick": 22504,
+   "type": "press"
+  },
+  {
+   "tick": 22552,
+   "type": "release"
+  },
+  {
+   "tick": 22584,
+   "type": "press"
+  },
+  {
+   "tick": 22608,
+   "type": "release"
+  },
+  {
+   "tick": 22680,
+   "type": "press"
+  },
+  {
+   "tick": 22684,
+   "type": "release"
+  },
+  {
+   "tick": 22692,
+   "type": "press"
+  },
+  {
+   "tick": 22696,
+   "type": "release"
+  },
+  {
+   "tick": 22708,
+   "type": "press"
+  },
+  {
+   "tick": 22716,
+   "type": "release"
+  },
+  {
+   "tick": 22724,
+   "type": "press"
+  },
+  {
+   "tick": 22800,
+   "type": "release"
+  },
+  {
+   "tick": 22840,
+   "type": "press"
+  },
+  {
+   "tick": 22880,
+   "type": "release"
+  },
+  {
+   "tick": 22920,
+   "type": "press"
+  },
+  {
+   "tick": 22956,
+   "type": "release"
+  },
+  {
+   "tick": 22992,
+   "type": "press"
+  },
+  {
+   "tick": 23004,
+   "type": "release"
+  },
+  {
+   "tick": 23016,
+   "type": "press"
+  },
+  {
+   "tick": 23052,
+   "type": "release"
+  },
+  {
+   "tick": 23128,
+   "type": "press"
+  },
+  {
+   "tick": 23136,
+   "type": "release"
+  },
+  {
+   "tick": 23204,
+   "type": "press"
+  },
+  {
+   "tick": 23220,
+   "type": "release"
+  },
+  {
+   "tick": 23232,
+   "type": "press"
+  },
+  {
+   "tick": 23360,
+   "type": "release"
+  },
+  {
+   "tick": 23400,
+   "type": "press"
+  },
+  {
+   "tick": 23412,
+   "type": "release"
+  },
+  {
+   "tick": 23424,
+   "type": "press"
+  },
+  {
+   "tick": 23492,
+   "type": "release"
+  },
+  {
+   "tick": 23500,
+   "type": "press"
+  },
+  {
+   "tick": 23504,
+   "type": "release"
+  },
+  {
+   "tick": 23508,
+   "type": "press"
+  },
+  {
+   "tick": 23520,
+   "type": "release"
+  },
+  {
+   "tick": 23604,
+   "type": "press"
+  },
+  {
+   "tick": 23628,
+   "type": "release"
+  },
+  {
+   "tick": 23636,
+   "type": "press"
+  },
+  {
+   "tick": 23688,
+   "type": "release"
+  },
+  {
+   "tick": 23692,
+   "type": "press"
+  },
+  {
+   "tick": 23732,
+   "type": "release"
+  },
+  {
+   "tick": 23796,
+   "type": "press"
+  },
+  {
+   "tick": 23800,
+   "type": "release"
+  },
+  {
+   "tick": 23912,
+   "type": "press"
+  },
+  {
+   "tick": 23928,
+   "type": "release"
+  },
+  {
+   "tick": 23940,
+   "type": "press"
+  },
+  {
+   "tick": 23948,
+   "type": "release"
+  },
+  {
+   "tick": 24056,
+   "type": "press"
+  },
+  {
+   "tick": 24064,
+   "type": "release"
+  },
+  {
+   "tick": 24076,
+   "type": "press"
+  },
+  {
+   "tick": 24136,
+   "type": "release"
+  },
+  {
+   "tick": 24188,
+   "type": "press"
+  },
+  {
+   "tick": 24196,
+   "type": "release"
+  },
+  {
+   "tick": 24216,
+   "type": "press"
+  },
+  {
+   "tick": 24232,
+   "type": "release"
+  },
+  {
+   "tick": 24240,
+   "type": "press"
+  },
+  {
+   "tick": 24308,
+   "type": "release"
+  },
+  {
+   "tick": 24312,
+   "type": "press"
+  },
+  {
+   "tick": 24368,
+   "type": "release"
+  },
+  {
+   "tick": 24412,
+   "type": "press"
+  },
+  {
+   "tick": 24428,
+   "type": "release"
+  },
+  {
+   "tick": 24524,
+   "type": "press"
+  },
+  {
+   "tick": 24532,
+   "type": "release"
+  },
+  {
+   "tick": 24544,
+   "type": "press"
+  },
+  {
+   "tick": 24576,
+   "type": "release"
+  },
+  {
+   "tick": 24600,
+   "type": "press"
+  },
+  {
+   "tick": 24640,
+   "type": "release"
+  },
+  {
+   "tick": 24800,
+   "type": "press"
+  },
+  {
+   "tick": 24880,
+   "type": "release"
+  },
+  {
+   "tick": 24920,
+   "type": "press"
+  },
+  {
+   "tick": 25000,
+   "type": "release"
+  },
+  {
+   "tick": 25024,
+   "type": "press"
+  },
+  {
+   "tick": 25044,
+   "type": "release"
+  },
+  {
+   "tick": 25048,
+   "type": "press"
+  },
+  {
+   "tick": 25100,
+   "type": "release"
+  },
+  {
+   "tick": 25256,
+   "type": "press"
+  },
+  {
+   "tick": 25268,
+   "type": "release"
+  },
+  {
+   "tick": 25280,
+   "type": "press"
+  },
+  {
+   "tick": 25296,
+   "type": "release"
+  },
+  {
+   "tick": 25320,
+   "type": "press"
+  },
+  {
+   "tick": 25348,
+   "type": "release"
+  },
+  {
+   "tick": 25352,
+   "type": "press"
+  },
+  {
+   "tick": 25432,
+   "type": "release"
+  },
+  {
+   "tick": 25472,
+   "type": "press"
+  },
+  {
+   "tick": 25484,
+   "type": "release"
+  },
+  {
+   "tick": 25488,
+   "type": "press"
+  },
+  {
+   "tick": 25532,
+   "type": "release"
+  },
+  {
+   "tick": 25560,
+   "type": "press"
+  },
+  {
+   "tick": 25640,
+   "type": "release"
+  },
+  {
+   "tick": 25796,
+   "type": "press"
+  },
+  {
+   "tick": 25804,
+   "type": "release"
+  },
+  {
+   "tick": 25816,
+   "type": "press"
+  },
+  {
+   "tick": 25832,
+   "type": "release"
+  },
+  {
+   "tick": 25856,
+   "type": "press"
+  },
+  {
+   "tick": 25864,
+   "type": "release"
+  },
+  {
+   "tick": 25880,
+   "type": "press"
+  },
+  {
+   "tick": 25896,
+   "type": "release"
+  },
+  {
+   "tick": 25904,
+   "type": "press"
+  },
+  {
+   "tick": 25928,
+   "type": "release"
+  },
+  {
+   "tick": 25936,
+   "type": "press"
+  },
+  {
+   "tick": 26016,
+   "type": "release"
+  },
+  {
+   "tick": 26024,
+   "type": "press"
+  },
+  {
+   "tick": 26040,
+   "type": "release"
+  },
+  {
+   "tick": 26156,
+   "type": "press"
+  },
+  {
+   "tick": 26188,
+   "type": "release"
+  },
+  {
+   "tick": 26200,
+   "type": "press"
+  },
+  {
+   "tick": 26268,
+   "type": "release"
+  },
+  {
+   "tick": 26280,
+   "type": "press"
+  },
+  {
+   "tick": 26288,
+   "type": "release"
+  },
+  {
+   "tick": 26400,
+   "type": "press"
+  },
+  {
+   "tick": 26480,
+   "type": "release"
+  },
+  {
+   "tick": 26831,
+   "type": "press"
+  },
+  {
+   "tick": 26833,
+   "type": "release"
+  },
+  {
+   "tick": 26958,
+   "type": "press"
+  },
+  {
+   "tick": 26960,
+   "type": "release"
+  },
+  {
+   "tick": 27119,
+   "type": "press"
+  },
+  {
+   "tick": 27121,
+   "type": "release"
+  },
+  {
+   "tick": 27258,
+   "type": "press"
+  },
+  {
+   "tick": 27260,
+   "type": "release"
+  },
+  {
+   "tick": 27396,
+   "type": "press"
+  },
+  {
+   "tick": 27398,
+   "type": "release"
+  },
+  {
+   "tick": 27533,
+   "type": "press"
+  },
+  {
+   "tick": 27535,
+   "type": "release"
+  },
+  {
+   "tick": 27709,
+   "type": "press"
+  },
+  {
+   "tick": 27711,
+   "type": "release"
+  },
+  {
+   "tick": 27845,
+   "type": "press"
+  },
+  {
+   "tick": 27847,
+   "type": "release"
+  },
+  {
+   "tick": 28119,
+   "type": "press"
+  },
+  {
+   "tick": 28121,
+   "type": "release"
+  },
+  {
+   "tick": 28250,
+   "type": "press"
+  },
+  {
+   "tick": 28252,
+   "type": "release"
+  },
+  {
+   "tick": 28438,
+   "type": "press"
+  },
+  {
+   "tick": 28440,
+   "type": "release"
+  },
+  {
+   "tick": 28529,
+   "type": "press"
+  },
+  {
+   "tick": 28531,
+   "type": "release"
+  },
+  {
+   "tick": 28807,
+   "type": "press"
+  },
+  {
+   "tick": 28809,
+   "type": "release"
+  },
+  {
+   "tick": 29075,
+   "type": "press"
+  },
+  {
+   "tick": 29077,
+   "type": "release"
+  },
+  {
+   "tick": 29189,
+   "type": "press"
+  },
+  {
+   "tick": 29191,
+   "type": "release"
+  },
+  {
+   "tick": 29575,
+   "type": "press"
+  },
+  {
+   "tick": 29577,
+   "type": "release"
+  },
+  {
+   "tick": 29629,
+   "type": "press"
+  },
+  {
+   "tick": 29631,
+   "type": "release"
+  },
+  {
+   "tick": 29821,
+   "type": "press"
+  },
+  {
+   "tick": 29823,
+   "type": "release"
+  },
+  {
+   "tick": 29860,
+   "type": "press"
+  },
+  {
+   "tick": 29862,
+   "type": "release"
+  },
+  {
+   "tick": 30048,
+   "type": "press"
+  },
+  {
+   "tick": 30050,
+   "type": "release"
+  },
+  {
+   "tick": 30091,
+   "type": "press"
+  },
+  {
+   "tick": 30093,
+   "type": "release"
+  },
+  {
+   "tick": 30247,
+   "type": "press"
+  },
+  {
+   "tick": 30249,
+   "type": "release"
+  },
+  {
+   "tick": 30367,
+   "type": "press"
+  },
+  {
+   "tick": 30369,
+   "type": "release"
+  },
+  {
+   "tick": 30504,
+   "type": "press"
+  },
+  {
+   "tick": 30506,
+   "type": "release"
+  },
+  {
+   "tick": 30595,
+   "type": "press"
+  },
+  {
+   "tick": 30597,
+   "type": "release"
+  },
+  {
+   "tick": 30686,
+   "type": "press"
+  },
+  {
+   "tick": 30688,
+   "type": "release"
+  },
+  {
+   "tick": 30816,
+   "type": "press"
+  },
+  {
+   "tick": 30820,
+   "type": "release"
+  },
+  {
+   "tick": 30860,
+   "type": "press"
+  },
+  {
+   "tick": 30864,
+   "type": "release"
+  },
+  {
+   "tick": 31000,
+   "type": "press"
+  },
+  {
+   "tick": 31004,
+   "type": "release"
+  },
+  {
+   "tick": 31044,
+   "type": "press"
+  },
+  {
+   "tick": 31048,
+   "type": "release"
+  },
+  {
+   "tick": 31112,
+   "type": "press"
+  },
+  {
+   "tick": 31116,
+   "type": "release"
+  },
+  {
+   "tick": 31160,
+   "type": "press"
+  },
+  {
+   "tick": 31164,
+   "type": "release"
+  },
+  {
+   "tick": 31304,
+   "type": "press"
+  },
+  {
+   "tick": 31320,
+   "type": "release"
+  },
+  {
+   "tick": 31360,
+   "type": "press"
+  },
+  {
+   "tick": 31400,
+   "type": "release"
+  },
+  {
+   "tick": 31480,
+   "type": "press"
+  },
+  {
+   "tick": 31520,
+   "type": "release"
+  },
+  {
+   "tick": 31560,
+   "type": "press"
+  },
+  {
+   "tick": 31584,
+   "type": "release"
+  },
+  {
+   "tick": 31768,
+   "type": "press"
+  },
+  {
+   "tick": 31772,
+   "type": "release"
+  },
+  {
+   "tick": 31808,
+   "type": "press"
+  },
+  {
+   "tick": 31812,
+   "type": "release"
+  },
+  {
+   "tick": 31988,
+   "type": "press"
+  },
+  {
+   "tick": 31992,
+   "type": "release"
+  },
+  {
+   "tick": 32040,
+   "type": "press"
+  },
+  {
+   "tick": 32044,
+   "type": "release"
+  },
+  {
+   "tick": 32120,
+   "type": "press"
+  },
+  {
+   "tick": 32124,
+   "type": "release"
+  },
+  {
+   "tick": 32482,
+   "type": "press"
+  },
+  {
+   "tick": 32484,
+   "type": "release"
+  },
+  {
+   "tick": 32640,
+   "type": "press"
+  },
+  {
+   "tick": 32680,
+   "type": "release"
+  },
+  {
+   "tick": 32720,
+   "type": "press"
+  },
+  {
+   "tick": 32760,
+   "type": "release"
+  },
+  {
+   "tick": 32800,
+   "type": "press"
+  },
+  {
+   "tick": 32840,
+   "type": "release"
+  },
+  {
+   "tick": 32880,
+   "type": "press"
+  },
+  {
+   "tick": 32920,
+   "type": "release"
+  },
+  {
+   "tick": 33097,
+   "type": "press"
+  },
+  {
+   "tick": 33099,
+   "type": "release"
+  },
+  {
+   "tick": 33280,
+   "type": "press"
+  },
+  {
+   "tick": 33288,
+   "type": "release"
+  },
+  {
+   "tick": 33364,
+   "type": "press"
+  },
+  {
+   "tick": 33368,
+   "type": "release"
+  },
+  {
+   "tick": 33456,
+   "type": "press"
+  },
+  {
+   "tick": 33460,
+   "type": "release"
+  },
+  {
+   "tick": 33548,
+   "type": "press"
+  },
+  {
+   "tick": 33552,
+   "type": "release"
+  },
+  {
+   "tick": 33588,
+   "type": "press"
+  },
+  {
+   "tick": 33592,
+   "type": "release"
+  },
+  {
+   "tick": 33872,
+   "type": "press"
+  },
+  {
+   "tick": 33876,
+   "type": "release"
+  },
+  {
+   "tick": 33948,
+   "type": "press"
+  },
+  {
+   "tick": 33952,
+   "type": "release"
+  },
+  {
+   "tick": 34012,
+   "type": "press"
+  },
+  {
+   "tick": 34016,
+   "type": "release"
+  },
+  {
+   "tick": 34092,
+   "type": "press"
+  },
+  {
+   "tick": 34096,
+   "type": "release"
+  },
+  {
+   "tick": 34144,
+   "type": "press"
+  },
+  {
+   "tick": 34148,
+   "type": "release"
+  },
+  {
+   "tick": 34320,
+   "type": "press"
+  },
+  {
+   "tick": 34324,
+   "type": "release"
+  },
+  {
+   "tick": 34452,
+   "type": "press"
+  },
+  {
+   "tick": 34456,
+   "type": "release"
+  },
+  {
+   "tick": 34496,
+   "type": "press"
+  },
+  {
+   "tick": 34500,
+   "type": "release"
+  },
+  {
+   "tick": 34556,
+   "type": "press"
+  },
+  {
+   "tick": 34560,
+   "type": "release"
+  },
+  {
+   "tick": 34588,
+   "type": "press"
+  },
+  {
+   "tick": 34592,
+   "type": "release"
+  },
+  {
+   "tick": 34772,
+   "type": "press"
+  },
+  {
+   "tick": 34774,
+   "type": "release"
+  },
+  {
+   "tick": 34897,
+   "type": "press"
+  },
+  {
+   "tick": 34899,
+   "type": "release"
+  },
+  {
+   "tick": 35545,
+   "type": "press"
+  },
+  {
+   "tick": 35547,
+   "type": "release"
+  },
+  {
+   "tick": 35727,
+   "type": "press"
+  },
+  {
+   "tick": 35729,
+   "type": "release"
+  },
+  {
+   "tick": 35864,
+   "type": "press"
+  },
+  {
+   "tick": 35866,
+   "type": "release"
+  },
+  {
+   "tick": 36046,
+   "type": "press"
+  },
+  {
+   "tick": 36048,
+   "type": "release"
+  },
+  {
+   "tick": 36237,
+   "type": "press"
+  },
+  {
+   "tick": 36239,
+   "type": "release"
+  },
+  {
+   "tick": 36411,
+   "type": "press"
+  },
+  {
+   "tick": 36413,
+   "type": "release"
+  },
+  {
+   "tick": 36502,
+   "type": "press"
+  },
+  {
+   "tick": 36504,
+   "type": "release"
+  },
+  {
+   "tick": 36684,
+   "type": "press"
+  },
+  {
+   "tick": 36686,
+   "type": "release"
+  },
+  {
+   "tick": 36821,
+   "type": "press"
+  },
+  {
+   "tick": 36823,
+   "type": "release"
+  },
+  {
+   "tick": 37003,
+   "type": "press"
+  },
+  {
+   "tick": 37005,
+   "type": "release"
+  },
+  {
+   "tick": 37094,
+   "type": "press"
+  },
+  {
+   "tick": 37096,
+   "type": "release"
+  },
+  {
+   "tick": 37270,
+   "type": "press"
+  },
+  {
+   "tick": 37272,
+   "type": "release"
+  },
+  {
+   "tick": 37601,
+   "type": "press"
+  },
+  {
+   "tick": 37603,
+   "type": "release"
+  },
+  {
+   "tick": 37709,
+   "type": "press"
+  },
+  {
+   "tick": 37711,
+   "type": "release"
+  },
+  {
+   "tick": 37778,
+   "type": "press"
+  },
+  {
+   "tick": 37780,
+   "type": "release"
+  },
+  {
+   "tick": 37897,
+   "type": "press"
+  },
+  {
+   "tick": 37899,
+   "type": "release"
+  },
+  {
+   "tick": 37989,
+   "type": "press"
+  },
+  {
+   "tick": 37991,
+   "type": "release"
+  },
+  {
+   "tick": 38074,
+   "type": "press"
+  },
+  {
+   "tick": 38076,
+   "type": "release"
+  },
+  {
+   "tick": 38148,
+   "type": "press"
+  },
+  {
+   "tick": 38150,
+   "type": "release"
+  },
+  {
+   "tick": 38218,
+   "type": "press"
+  },
+  {
+   "tick": 38220,
+   "type": "release"
+  },
+  {
+   "tick": 38309,
+   "type": "press"
+  },
+  {
+   "tick": 38311,
+   "type": "release"
+  },
+  {
+   "tick": 38390,
+   "type": "press"
+  },
+  {
+   "tick": 38392,
+   "type": "release"
+  },
+  {
+   "tick": 38517,
+   "type": "press"
+  },
+  {
+   "tick": 38519,
+   "type": "release"
+  },
+  {
+   "tick": 38605,
+   "type": "press"
+  },
+  {
+   "tick": 38607,
+   "type": "release"
+  },
+  {
+   "tick": 38673,
+   "type": "press"
+  },
+  {
+   "tick": 38675,
+   "type": "release"
+  },
+  {
+   "tick": 38764,
+   "type": "press"
+  },
+  {
+   "tick": 38766,
+   "type": "release"
+  },
+  {
+   "tick": 38855,
+   "type": "press"
+  },
+  {
+   "tick": 38857,
+   "type": "release"
+  },
+  {
+   "tick": 38934,
+   "type": "press"
+  },
+  {
+   "tick": 38936,
+   "type": "release"
+  },
+  {
+   "tick": 39072,
+   "type": "press"
+  },
+  {
+   "tick": 39074,
+   "type": "release"
+  },
+  {
+   "tick": 39512,
+   "type": "press"
+  },
+  {
+   "tick": 39592,
+   "type": "release"
+  },
+  {
+   "tick": 39728,
+   "type": "press"
+  },
+  {
+   "tick": 39744,
+   "type": "release"
+  },
+  {
+   "tick": 39816,
+   "type": "press"
+  },
+  {
+   "tick": 39828,
+   "type": "release"
+  },
+  {
+   "tick": 39832,
+   "type": "press"
+  },
+  {
+   "tick": 39864,
+   "type": "release"
+  },
+  {
+   "tick": 39880,
+   "type": "press"
+  },
+  {
+   "tick": 39884,
+   "type": "release"
+  },
+  {
+   "tick": 39992,
+   "type": "press"
+  },
+  {
+   "tick": 40020,
+   "type": "release"
+  },
+  {
+   "tick": 40056,
+   "type": "press"
+  },
+  {
+   "tick": 40064,
+   "type": "release"
+  },
+  {
+   "tick": 40104,
+   "type": "press"
+  },
+  {
+   "tick": 40112,
+   "type": "release"
+  },
+  {
+   "tick": 40128,
+   "type": "press"
+  },
+  {
+   "tick": 40136,
+   "type": "release"
+  },
+  {
+   "tick": 40160,
+   "type": "press"
+  },
+  {
+   "tick": 40168,
+   "type": "release"
+  },
+  {
+   "tick": 40176,
+   "type": "press"
+  },
+  {
+   "tick": 40180,
+   "type": "release"
+  },
+  {
+   "tick": 40184,
+   "type": "press"
+  },
+  {
+   "tick": 40204,
+   "type": "release"
+  },
+  {
+   "tick": 40212,
+   "type": "press"
+  },
+  {
+   "tick": 40280,
+   "type": "release"
+  },
+  {
+   "tick": 40288,
+   "type": "press"
+  },
+  {
+   "tick": 40328,
+   "type": "release"
+  },
+  {
+   "tick": 40352,
+   "type": "press"
+  },
+  {
+   "tick": 40360,
+   "type": "release"
+  },
+  {
+   "tick": 40400,
+   "type": "press"
+  },
+  {
+   "tick": 40480,
+   "type": "release"
+  },
+  {
+   "tick": 40564,
+   "type": "press"
+  },
+  {
+   "tick": 40576,
+   "type": "release"
+  },
+  {
+   "tick": 40580,
+   "type": "press"
+  },
+  {
+   "tick": 40632,
+   "type": "release"
+  },
+  {
+   "tick": 40636,
+   "type": "press"
+  },
+  {
+   "tick": 40644,
+   "type": "release"
+  },
+  {
+   "tick": 40704,
+   "type": "press"
+  },
+  {
+   "tick": 40716,
+   "type": "release"
+  },
+  {
+   "tick": 40768,
+   "type": "press"
+  },
+  {
+   "tick": 40808,
+   "type": "release"
+  },
+  {
+   "tick": 40844,
+   "type": "press"
+  },
+  {
+   "tick": 40852,
+   "type": "release"
+  },
+  {
+   "tick": 40864,
+   "type": "press"
+  },
+  {
+   "tick": 40876,
+   "type": "release"
+  },
+  {
+   "tick": 40952,
+   "type": "press"
+  },
+  {
+   "tick": 40964,
+   "type": "release"
+  },
+  {
+   "tick": 41016,
+   "type": "press"
+  },
+  {
+   "tick": 41024,
+   "type": "release"
+  },
+  {
+   "tick": 41036,
+   "type": "press"
+  },
+  {
+   "tick": 41044,
+   "type": "release"
+  },
+  {
+   "tick": 41088,
+   "type": "press"
+  },
+  {
+   "tick": 41096,
+   "type": "release"
+  },
+  {
+   "tick": 41160,
+   "type": "press"
+  },
+  {
+   "tick": 41332,
+   "type": "release"
+  },
+  {
+   "tick": 41336,
+   "type": "press"
+  },
+  {
+   "tick": 41352,
+   "type": "release"
+  },
+  {
+   "tick": 41408,
+   "type": "press"
+  },
+  {
+   "tick": 41416,
+   "type": "release"
+  },
+  {
+   "tick": 41476,
+   "type": "press"
+  },
+  {
+   "tick": 41480,
+   "type": "release"
+  },
+  {
+   "tick": 41512,
+   "type": "press"
+  },
+  {
+   "tick": 41584,
+   "type": "release"
+  },
+  {
+   "tick": 41632,
+   "type": "press"
+  },
+  {
+   "tick": 41636,
+   "type": "release"
+  },
+  {
+   "tick": 41756,
+   "type": "press"
+  },
+  {
+   "tick": 41792,
+   "type": "release"
+  },
+  {
+   "tick": 41800,
+   "type": "press"
+  },
+  {
+   "tick": 41880,
+   "type": "release"
+  },
+  {
+   "tick": 41960,
+   "type": "press"
+  },
+  {
+   "tick": 42000,
+   "type": "release"
+  },
+  {
+   "tick": 42036,
+   "type": "press"
+  },
+  {
+   "tick": 42056,
+   "type": "release"
+  },
+  {
+   "tick": 42068,
+   "type": "press"
+  },
+  {
+   "tick": 42084,
+   "type": "release"
+  },
+  {
+   "tick": 42140,
+   "type": "press"
+  },
+  {
+   "tick": 42144,
+   "type": "release"
+  },
+  {
+   "tick": 42216,
+   "type": "press"
+  },
+  {
+   "tick": 42232,
+   "type": "release"
+  },
+  {
+   "tick": 42252,
+   "type": "press"
+  },
+  {
+   "tick": 42316,
+   "type": "release"
+  },
+  {
+   "tick": 42324,
+   "type": "press"
+  },
+  {
+   "tick": 42380,
+   "type": "release"
+  },
+  {
+   "tick": 42388,
+   "type": "press"
+  },
+  {
+   "tick": 42392,
+   "type": "release"
+  },
+  {
+   "tick": 42396,
+   "type": "press"
+  },
+  {
+   "tick": 42400,
+   "type": "release"
+  },
+  {
+   "tick": 42412,
+   "type": "press"
+  },
+  {
+   "tick": 42416,
+   "type": "release"
+  },
+  {
+   "tick": 42524,
+   "type": "press"
+  },
+  {
+   "tick": 42584,
+   "type": "release"
+  },
+  {
+   "tick": 42720,
+   "type": "press"
+  },
+  {
+   "tick": 42800,
+   "type": "release"
+  },
+  {
+   "tick": 42848,
+   "type": "press"
+  },
+  {
+   "tick": 42860,
+   "type": "release"
+  },
+  {
+   "tick": 42896,
+   "type": "press"
+  },
+  {
+   "tick": 42912,
+   "type": "release"
+  },
+  {
+   "tick": 42948,
+   "type": "press"
+  },
+  {
+   "tick": 42972,
+   "type": "release"
+  },
+  {
+   "tick": 43012,
+   "type": "press"
+  },
+  {
+   "tick": 43048,
+   "type": "release"
+  },
+  {
+   "tick": 43096,
+   "type": "press"
+  },
+  {
+   "tick": 43124,
+   "type": "release"
+  },
+  {
+   "tick": 43168,
+   "type": "press"
+  },
+  {
+   "tick": 43264,
+   "type": "release"
+  },
+  {
+   "tick": 43288,
+   "type": "press"
+  },
+  {
+   "tick": 43292,
+   "type": "release"
+  },
+  {
+   "tick": 43480,
+   "type": "press"
+  },
+  {
+   "tick": 43600,
+   "type": "release"
+  },
+  {
+   "tick": 43760,
+   "type": "press"
+  },
+  {
+   "tick": 43840,
+   "type": "release"
+  },
+  {
+   "tick": 43880,
+   "type": "press"
+  },
+  {
+   "tick": 43920,
+   "type": "release"
+  }
+ ],
+ "watch": {
+  "groups": [
+   9970,
+   9971,
+   9972,
+   9973,
+   9974,
+   9991,
+   9992
+  ],
+  "every": 4,
+  "shots": [
+   60,
+   9074,
+   17822,
+   26570,
+   35318
+  ],
+  "half": true
+ }
+}

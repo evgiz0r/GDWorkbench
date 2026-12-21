@@ -1,0 +1,6 @@
+GDLM 120 v9 (22f964f5, level d63c9137) fixed-pick copy, probe mod run in GD, 2026-12-21, log 1797888907532
+result:  DIED at tick 39577 (164.9 s of 194.7 s), x 203955.3, ship, on saw 1705 -- same saw as v8, with v9's own presses
+sim:     the same plan clears in 194.7 s; last split at tick 39345 (x 203654): spider teleport onto the flipped slope's low part (gdlm120_v9_death.txt)
+fps:     median 60, 1% low 58; 9954 frames, 2 over 20 ms, 1 over 33 ms (worst 35.9 ms at x 0, the first frame)
+load:    979 ms
+objects: 216495 (created by GD)

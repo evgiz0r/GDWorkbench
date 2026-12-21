@@ -627,6 +627,58 @@
    },
    "note": "open: Deadlocked cube 30-37 s still 0.6 block low (signed -0.6), upside-down mirror fitted loosely (Clutterfunk ud error ~0.5 block)",
    "priority": 2
+  },
+  {
+   "id": "coyote-fixgrav",
+   "area": "physics",
+   "claim": "With Fix Gravity Bug on (kA32,1, all our levels) an upside-down cube that walks off a ledge cannot jump mid-air (no flipped coyote)",
+   "model": "lib/physics.js COYOTE_FIX",
+   "status": "confirmed",
+   "src": "RANDOM_LAYOUTS.md \"GD run 1\"",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tools/probe_frames.js <log> levels/random_tower5/gdlm_120_random_towerf.gdlvl steps"
+   },
+   "evidence": [
+    "PC probe log 1797784285441_GDLM_120_random_towerf_0.jsonl, tick 11515 (2026-12-20)"
+   ],
+   "note": "one case: a cube walked off a ledge, press 2 ticks later; also confirms kA32 is the Fix Gravity Bug key in effect. Ball coyote with the fix on is unchecked",
+   "priority": 2
+  },
+  {
+   "id": "slope-nosnap",
+   "area": "physics",
+   "claim": "A cube that rode a slope keeps no jump-snap memory: running off a slope's top onto a level block does not snap its x to the block it landed on before the slope",
+   "model": "lib/physics.js GDLM_SLOPESNAP",
+   "status": "confirmed",
+   "src": "RANDOM_LAYOUTS.md \"GD run 2\"",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tools/probe_frames.js <log> levels/random_tower5/gdlm_120_random_towerf.gdlvl steps 35470 35490"
+   },
+   "evidence": [
+    "PC probe log 1797787938269_GDLM_120_random_towerf_0.jsonl, tick 35479 (2026-12-20): game x +1.297, old sim +2.297"
+   ],
+   "note": "one case, 1x cube, 45-degree slope then a block level with its top. A landing on a block after a slope that was NOT ridden to its top is unchecked",
+   "priority": 2
+  },
+  {
+   "id": "spider-ceil-slope",
+   "area": "physics",
+   "claim": "An upside-down spider on a 45-degree ceiling slope rides it on its foot point, level, and leaves at vy -2.962 like the upside-down cube",
+   "model": "lib/physics.js GDLM_SPSLOPE",
+   "status": "confirmed",
+   "src": "PHYSICS.md \"A spider on a ceiling slope\"",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tools/probe_frames.js <log> levels/random_tower5/gdlm_120_random_towerf.gdlvl steps 39335 39350"
+   },
+   "evidence": [
+    "PC probe run of GDLM 120 v9 (2026-12-21), knowledge/labs/gdlm120_v9_death.txt, ticks 39341-39346: level 4 ticks, then vy -2.962; old sim -5.770 at 39343",
+    "PC probe run of GDLM 120 v10 (2026-12-21), knowledge/labs/gdlm120_v10_run.txt: cleared, no differing frame in the spider stretch around 163-166 s"
+   ],
+   "note": "one case, 1x normal size, 45 degrees; other angles use the cube formula unchecked, mini spiders keep the old rule",
+   "priority": 2
   }
  ]
 }

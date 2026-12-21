@@ -1,5 +1,5 @@
 // node tools/towervariants.js --rooms local/tmp/variants/v1.gdlvl,v2.gdlvl,v3.gdlvl [--out levels/gdlm_105_random_tower.gdlvl]
-//                             [--name "GDLM 105 Random Tower"] [--no-lives] [--check]
+//                             [--name "GDLM 105 Random Tower"] [--no-lives] [--check] [--lives 3] [--jobs 3] [--faces hard,insane] [--credit "Song by X (CC BY-NC-SA)"]
 // THE RANDOM TOWER (RANDOM_LAYOUTS.md; Evgeni 2026-12-04: "different layouts every time he starts over (not in the middle of
 // the run)"): K towers built the same way (tools/towerlab.js --side faces --no-lives, one song, one floor count, different
 // seeds / layouts) cut into their floors, and joined into ONE level where floor k is a SLOT holding the K floors k as ROOMS.
@@ -141,7 +141,8 @@ function blockCh(R) { const n = {}; for (const q of R.objs) if (q.id === 1 && q.
 // tick the run lands in the room; world.itemStart sets the picks (lives' items left as a first attempt)
 function compose(B, objects, header, picks, items) {
   let ev = [];
-  const world = () => { const w = GD.makeWorld(objects, header); if (items) w.itemStart = Object.assign({}, items); return w; };
+  // one world for all of this layout's runs (making it is most of the time at 200k+ objects; the run cache then shares the prefix)
+  let W = null; const world = () => { if (!W) { W = GD.makeWorld(objects, header); if (items) W.itemStart = Object.assign({}, items); } return W; };
   for (let k = 0; k < B.F; k++) {
     const R = B.rooms[k][picks[k] - 1], t = R.t;
     const r = GD.run(world(), ev);
@@ -149,14 +150,51 @@ function compose(B, objects, header, picks, items) {
     if (land < 0) return { ev, dead: true, why: `never reached floor ${k + 1} room ${picks[k]} (${r.why || "?"} at x ${Math.round(GD.worldXY(r.path[r.path.length - 1])[0])})` };
     const tIn = R.tIn;
     const tOut = k < B.F - 1 ? t.path.findIndex(s => GD.worldXY(s)[0] >= t.doors[k] - 1) : Infinity;
-    const sh = land - tIn;
-    ev = ev.concat(t.ev.filter(e => e.tick >= tIn && e.tick < tOut).map(e => Object.assign({}, e, { tick: e.tick + sh })));
+    const sh = land - tIn, base = ev;
+    // the room's presses, counted from its landing: the tower's own, or a repair of them made once (R.fix) and reused by
+    // every layout -- x is a 32-bit float, so a room moved to another x steps its sub-unit positions differently and a
+    // long floor drifts (the 5-floor tower's floor 2 at x 31k: 0.5 unit in 2 s, a block hit 30 s in); the hall run into a
+    // room is the same in every layout, so one repair holds for all of them
+    const fixed = R.fix && R.fixSh === (B.sh || 0) ? R.fix : null;
+    const own = fixed || t.ev.filter(e => e.tick >= tIn && e.tick < tOut).map(e => Object.assign({}, e, { tick: e.tick - tIn }));
+    ev = base.concat(own.map(e => Object.assign({}, e, { tick: e.tick + land })));
+    if (!fixed && B.repair !== false) {
+      R.fixSh = B.sh || 0;
+      const goal = k < B.F - 1 ? B.hallAt[k + 1].x - 30 + (B.sh || 0) : null;
+      const through = rr => goal == null ? !!rr.done && !rr.dead : rr.path.some(s => GD.worldXY(s)[0] >= goal);
+      if (!through(GD.run(world(), ev))) {
+        const SS = require("./seedsolve.js"), seeds = [];
+        for (let i = 0; i < ev.length; i++) if (ev[i].type === "press") { const rl = ev.slice(i + 1).find(e => e.type === "release");
+          seeds.push({ t: ev[i].tick / 240, hold: ((rl ? rl.tick : ev[i].tick + 2) - ev[i].tick) / 240 }); }
+        const sv = SS.solveSeeded(world(), seeds, { through, maxRepairs: 30, repairMs: 120000 });
+        if (!sv.ok) return { ev, dead: true, why: `floor ${k + 1} room ${picks[k]} dies at its new x and could not be repaired` };
+        const firstOwn = ev.length > base.length ? ev[base.length].tick : land;
+        ev = sv.events.slice().sort((a, b) => a.tick - b.tick);
+        console.log(`  floor ${k + 1} room ${picks[k]}: its presses repaired at its new x (${sv.repairs} repair(s))`);
+        R.fix = ev.filter(e => e.tick >= Math.min(firstOwn, land)).map(e => Object.assign({}, e, { tick: e.tick - land }));
+      } else R.fix = own;
+    }
   }
   const r = GD.run(world(), ev);
   return { ev, dead: !r.done || r.dead, why: r.why, at: Math.round(GD.worldXY(r.path[r.path.length - 1])[0]), secs: (r.path.length - 1) / 240 };
 }
 
-function main() {
+// many layouts at once in worker threads (each one its own copy of the level), once every room has its presses at its new x
+// (R.fix): -> Map code -> compose()'s result. --jobs N, default 3 (~1.5 GB a worker on the 216k-object tower)
+function composeAll(B, objects, header, codes, itemsOf, jobs, onEach) {
+  const { Worker } = require("worker_threads");
+  const lite = { F: B.F, sh: B.sh, hallAt: B.hallAt.map(h => h && { x: h.x }),
+    rooms: B.rooms.map(row => row.map(R => ({ t: { ev: [], path: [], doors: R.t.doors }, tIn: R.tIn, entry: R.entry, fix: R.fix, fixSh: R.fixSh }))) };
+  const queue = codes.slice(), out = new Map();
+  return Promise.all(Array.from({ length: Math.min(jobs, codes.length) }, () => new Promise((ok, fail) => {
+    const w = new Worker(__filename, { workerData: { towervariants: true, B: lite, objects, header }, resourceLimits: { maxOldGenerationSizeMb: 3500 } });
+    const next = () => { const c = queue.shift(); if (c) w.postMessage({ c, items: itemsOf(c) }); else w.terminate().then(ok); };
+    w.on("message", m => { if (m.r) { out.set(m.c.join("-"), m.r); onEach(m.c, m.r); } next(); });
+    w.on("error", fail);
+  }))).then(() => out);
+}
+
+async function main() {
   const files = (arg("rooms") || "").split(",").filter(Boolean).map(f => path.resolve(f));
   if (files.length < 2) { console.log("usage: node tools/towervariants.js --rooms a.gdlvl,b.gdlvl[,...] [--out f] [--check]"); process.exit(2); }
   const OUT = path.resolve(arg("out", "levels/gdlm_105_random_tower.gdlvl")), NAME = arg("name", "GDLM 105 Random Tower");
@@ -169,14 +207,14 @@ function main() {
   console.log(`layout ${Array(B.F).fill(1).join("-")} before lives: ${one.dead ? "DIES: " + one.why + " at x " + one.at : "clears (" + one.secs.toFixed(1) + " s)"}`);
   if (one.dead) process.exit(1);
   const rec = B.rec; GD.setField(rec, "k2", "s", NAME);
-  GD.setField(rec, "k3", "s", Buffer.from("A tower that changes every run: " + B.K ** B.F + " towers, its number shown at the start. Time Shaper by DJ-Zyzyx (CC BY-NC-SA). Made by evgiz0r").toString("base64").replace(/\+/g, "-").replace(/\//g, "_"));
+  GD.setField(rec, "k3", "s", Buffer.from("A tower that changes every run: " + B.K ** B.F + " towers, its number shown at the start. " + arg("credit", "Time Shaper by DJ-Zyzyx (CC BY-NC-SA)") + ". Made by evgiz0r").toString("base64").replace(/\+/g, "-").replace(/\//g, "_"));
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   writeGdlvl(OUT, rec, { header: B.header, objects: B.objects });
   fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: one.ev, from: "tools/towervariants.js" }));
   // lives: 3, +1 at each hall (the floors' doors), the checkpoints in the halls; same options as tools/towerlab.js addLives
   const ZC = require("./zoomcentre.js"), halls = B.hallAt.filter(Boolean).map(h => Math.round(h.x));
   if (!argv.includes("--no-lives")) {
-    const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "2", "--hud-relock", "--hud-ui", "--groups", "9000", "--at", halls.join(","), "--gain-at", halls.join(","), "--hud-floors", halls.join(","), "--hud-y", String(Math.round(268 + ZC.comp(0.7))), "--hud-zoom", "0.7", "--hud-cam-off", String(ZC.comp(0.7)), "--hud-stack", "--hud-scale", "0.7", "--hud-off", String(Math.round(B.sumX)), "--hud-faces", "hard,insane", "--route", OUT.replace(/\.gdlvl$/, ".planned.json"), "--out", OUT],
+    const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", arg("lives", "3"), "--gain", "1", "--respawn-pause", "2", "--hud-relock", "--hud-ui", "--groups", "9000", "--at", halls.join(","), "--gain-at", halls.join(","), "--hud-floors", halls.join(","), "--hud-y", String(Math.round(268 + ZC.comp(0.7))), "--hud-zoom", "0.7", "--hud-cam-off", String(ZC.comp(0.7)), "--hud-stack", "--hud-scale", "0.7", "--hud-off", String(Math.round(B.sumX)), "--hud-faces", arg("faces", B.F === 5 ? "normal,hard,harder,insane,extreme" : "hard,insane"), "--route", OUT.replace(/\.gdlvl$/, ".planned.json"), "--out", OUT],
       { encoding: "utf8", windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }) });
     console.log((cp.stdout || "").trim().split("\n").map(l => "  lives: " + l).join("\n")); if (cp.status) { console.log(cp.stderr); process.exit(1); }
   }
@@ -217,10 +255,15 @@ function main() {
   // every layout in the sim, composed per room
   const codes = []; const rec2 = (n, a) => { if (n === B.F) { codes.push(a); return; } for (let v = 1; v <= B.K; v++) rec2(n + 1, a.concat([v])); }; rec2(0, []);
   const routes = {}; let bad = 0;
-  for (const c of codes) { const it = {}; c.forEach((v, s) => { it[items[s]] = v; }); it[NUM_ITEM] = LP.number(B.slots, c);
-    const r = compose(B, L.objects.map(q => q), L.header, c, it);
-    routes[c.join("-")] = r.ev; if (r.dead) bad++;
-    console.log(`  tower ${LP.number(B.slots, c)} (${c.join("-")}): ${r.dead ? "DIES " + (r.why || "") + " at x " + r.at : "clears, " + r.secs.toFixed(1) + " s"}`); }
+  const itemsOf = c => { const it = {}; c.forEach((v, s) => { it[items[s]] = v; }); it[NUM_ITEM] = LP.number(B.slots, c); return it; }, got = {};
+  const tell = (c, r) => { got[c.join("-")] = r; if (r.dead) bad++;
+    console.log(`  tower ${LP.number(B.slots, c)} (${c.join("-")}): ${r.dead ? "DIES " + (r.why || "") + " at x " + r.at : "clears, " + r.secs.toFixed(1) + " s"}`); };
+  // first here, until every room has its presses at its new x (1-1-.., 2-2-.., ...), then the rest in parallel
+  const same = codes.filter(c => c.every(v => v === c[0])), rest = codes.filter(c => !same.includes(c)), jobs = +arg("jobs", 3);
+  for (const c of same) tell(c, compose(B, L.objects, L.header, c, itemsOf(c)));
+  if (jobs > 1 && B.rooms.every(row => row.every(R => R.fix))) await composeAll(B, L.objects, L.header, rest, itemsOf, jobs, tell);
+  else for (const c of rest) tell(c, compose(B, L.objects, L.header, c, itemsOf(c)));
+  for (const c of codes) routes[c.join("-")] = got[c.join("-")].ev;
   // sim rooms moved by lives' lane: compose() reads R.entry / R.dx from the pre-lives build
   if (!argv.includes("--check")) {
     writeGdlvl(OUT, R.rec, L);
@@ -260,4 +303,9 @@ function session(B, L, items, routes) {
   return bad;
 }
 module.exports = { build, compose };
-if (require.main === module) main();
+const WT = require("worker_threads");
+if (!WT.isMainThread && WT.workerData && WT.workerData.towervariants) {
+  const D = WT.workerData;
+  WT.parentPort.on("message", ({ c, items }) => WT.parentPort.postMessage({ c, r: compose(D.B, D.objects, D.header, c, items) }));
+  WT.parentPort.postMessage({});
+} else if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
