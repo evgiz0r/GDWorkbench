@@ -1317,7 +1317,11 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // arriving on the ground in a jumping mode (cube, robot; a ball cannot climb it): a one-block step under the portals, so it is taken in the air on
     // a jump, not walked into (the judge's "walked portal": official portals 93% taken on the move; Hellgate thread's run)
     // (3 rows open over the step are enough for a cube: the short Hellgate's cube -> ball wall had a ceiling 4 rows up and was walked into)
-    const ground = !p.lane && (p.from === "cube" || p.from === "robot") && run0.b - run0.a >= 3, run = ground ? { a: run0.a + 1, b: run0.b } : run0;
+    // NOT INTO A SHIP / UFO / SWING (g190, Hellgate 1:34 v23 2026-12-21): the step (and the slope onto it, which launches) sent the
+    // cube into the ship portal rising at vy 8.8, while the piece's own plan and its check (lib/planreplay.js level) walk in at
+    // rest on the join's flat (g184: into these modes the jump lands first and the cube walks in). The level's route there
+    // was re-solved round the jump-in: 12 inputs with 0-tick windows, and a player holding into the portal died 0.24 s in
+    const ground = !p.lane && (p.from === "cube" || p.from === "robot") && !/^(ship|ufo|swing)$/.test(p.mode || "") && run0.b - run0.a >= 3, run = ground ? { a: run0.a + 1, b: run0.b } : run0;
     // with a slope up onto it (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): a cube
     // that does not press walks up the slope into the portal instead of into the step's side (tools/transitions.js)
     if (ground) { wallCells.push([c, run0.a]); slopeCells.push([c - 1, run0.a]); }
@@ -1382,7 +1386,10 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // grid), so an anchored portal on a cube's step put the ball's floor a block over the ground spikes it rolls past. The
       // portal is moved (and stretched up to 1.3) inside its gate until the band's floor is the next section's floor
       // (tools/bandfloor.js HAZ / AIR, rules.js "band floor")
-      const bandY = !F && p.mode && !p.lane ? bandPortalY(map, p, gate, at, (fx && fx.dy) || 0, +(((fx && fx.props) || {})[129] || 1), (portals[portals.indexOf(p) + 1] || {}).c, anchor) : null;
+      // (NOT for a piece that flies its own planned band (RUN_PLAN: smoothship, g191, Hellgate 1:34 v23 2026-12-21): its walls are
+      // free objects with hidden saws, so the map reads open down to the ground and the portal was moved 46 down to a band on
+      // y 0, 60 under the band the piece's plan and check flew in; the route there came out with 0-tick windows)
+      const bandY = !F && p.mode && !p.lane && !RUN_PLAN.has(p.to) ? bandPortalY(map, p, gate, at, (fx && fx.dy) || 0, +(((fx && fx.props) || {})[129] || 1), (portals[portals.indexOf(p) + 1] || {}).c, anchor) : null;
       const fxB = bandY ? Object.assign({}, fx || {}, { dy: bandY.dy, props: Object.assign({}, (fx && fx.props) || {}, bandY.scale > 1.01 ? { 129: String(bandY.scale) } : {}) }) : fx;
       if (bandY && bandY.moved) console.log(`   portal ${p.mode} at col ${Math.round(c)}: moved ${bandY.moved > 0 ? "up" : "down"} ${Math.abs(bandY.moved)} so its band's floor is the next section's (y ${bandY.floor})`);
       const dxS = p.grav ? -GATE_DX * 2 : -GATE_DX, add = (id, dx) => extra.push([id, c, at, Object.assign({}, (id === PORTAL[p.mode] ? fxB : fx) || {}, { dx: ((fx && fx.dx) || 0) + dx })]);

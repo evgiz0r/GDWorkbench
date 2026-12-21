@@ -13,7 +13,7 @@
 // with it and the flight replayed up to there). Gravity portals swap what a hold does; the target line doesn't care.
 // ZOOM: when the legs want more rows than the 10-row ship band holds, the piece zooms out (1913, 0.75-0.95) a column and a
 // half before its ship portal, with a camera offset of 0 at the same x (tools/zoomcentre.js leaves a hand-made pair alone),
-// so GD's band -- taken at the portal -- is 10 / z rows tall (lib/physics.js offsetBand; knowledge/camera_gd.md); back to 1
+// so GD's band -- set at the portal, at the zoom's target -- is 10 / z rows tall, grown about its centre (2026-12-21 probe run) (lib/physics.js offsetBand; knowledge/camera_gd.md); back to 1
 // at the piece's end.
 // THE WALLS: tools/smoothfly.js curvedWalls, consistent: a centre line (the path's middle smoothed over ~0.8 column, so the
 // corridor follows each leg) with the walls one fixed gap apart; drawn as flat deco, hidden saws as the hitbox.
