@@ -698,6 +698,23 @@
    ],
    "note": "45 degrees mostly; 2:1 only at full ride; the swing never measured",
    "priority": 2
+  },
+  {
+   "id": "spider-teleport-from",
+   "area": "physics",
+   "claim": "A spider teleport's landing is judged from where the teleport puts the player; blocks its box only brushes on the way do not catch it",
+   "model": "lib/physics.js GDLM_SPIDERFROM, landY0",
+   "status": "confirmed",
+   "src": "PHYSICS.md \"A spider teleport past a column\"",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tests/spider_from.js"
+   },
+   "evidence": [
+    "PC probe run of GDLM 120 picks 2-2-2-2-2 (2026-12-21), knowledge/labs/gdlm120_f22222_run.txt: tick 33369, up past a column its box overlapped by 7.6 into the spike; the sim dies there on the same step since"
+   ],
+   "note": "one case; a spider orb's teleport follows the same rule unchecked",
+   "priority": 2
   }
  ]
 }

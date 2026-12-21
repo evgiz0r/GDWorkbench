@@ -2204,3 +2204,12 @@ From one 195 s GD run whose every difference from the sim was traced (knowledge/
 - `tools/routecheck.js` old vs new, 57 routes: two change, both by SPIDERFOOT. `levels/lab/gdlm_orb_clicks_lab` repaired;
   `levels/gdlm_102_tower_regen` (a paused rebuild) dies at 75% and routefix could not repair it. Main levels not replayed (their
   files are only on the PC): `node tools/mains.js status` there.
+
+## A spider teleport past a column (2026-12-21)
+GD judges the landing of a spider's teleport from where the teleport puts the player. The sim judged it from the floor the spider
+left, so every block between the two heights that the player's box still overlapped counted as a landing, down to the lowest.
+Seen on the GDLM 120 run with picks 2-2-2-2-2: at tick 33369 the spider's centre had just left a column (box overlap 7.6); GD took
+it past the column to the band's roof and into a spike, the sim stopped it under the column's lowest block. With `landY0`
+(lib/physics.js; `GDLM_SPIDERFROM=old` = the old floor) the sim dies on the same spike on the same step. Which blocks the
+teleport itself finds (centre to 14.5 ahead) was right already. `node tests/spider_from.js`. A spider orb's teleport takes the
+same rule, unchecked in GD.
