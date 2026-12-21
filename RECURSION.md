@@ -988,6 +988,8 @@ exits it looks bad"; "the ball was not spinning"; "structures in the spider ... 
   `--wave 0.3` puts it back.
 - Same play as v51b (playsame.js: SAME on 15 input sets), so its GD fairness runs stand. The version run in GD ("off") has the same
   objects as v52; only the height of six shader triggers in the editor differs. rules.js "shock wave" flags it in any level now.
+- Replayed on main's physics after PR 823 (slope launches, spider past a column, robot hover, held ball tap): the saved and planned routes
+  still clear and avatarsync is ok, so nothing was rebuilt.
 
 ## v51 (2026-12-21): window columns cut in order
 
