@@ -2196,7 +2196,8 @@ From one 195 s GD run whose every difference from the sim was traced (knowledge/
 - **The launch tick keeps its gravity step** (y 0.049 under a block level with the top): 8 of 8 launches (same switch).
 - **Spider and robot meet a floor slope at the cube's foot point**, not the corner: a spider falling past a slope's top lands on
   the block after it (tick 37509; the sim caught it and threw it 28 units up). `GDLM_SPIDERFOOT=0` = the corner rule.
-- **The robot's full hover is the jump tick + 67 ticks** (68 at 5.590, tick 14261-14328). `GDLM_ROBOT68=0` = 67 in all.
+- **The robot's full hover: 67 ticks from a fresh press on the ground** (the jump tick counted; picks 3-3-3-3-3 run, 14305-14371),
+  **68 when the button was held through the landing** (v10, 14261-14328). `GDLM_ROBOT68=0` = 67 for both.
 - **Portals before the floor, for the spider too**: a ball rolling into a spider portal (32381: the smaller spider no longer
   reaches the floor) and a grounded spider in a gravity portal (35293; v8's open +0.065 at 39378) keep that tick's gravity step.
   `GDLM_SHRINKFALL=0`, `GDLM_FLIPSPIDER=0`.
