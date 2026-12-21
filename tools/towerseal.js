@@ -50,7 +50,7 @@ function seal(level, events, o = {}) {
     const near = c => [].concat(routeAt.get(c - 1) || [], routeAt.get(c) || [], routeAt.get(c + 1) || []);
     let any = false;
     for (const s of sl) {
-      if (s.input === "edge") { log.push(`${s.mode} edge ride at ${s.t0} s: not a fly slide, left to the generators`); continue; }
+      if (s.input === "edge") { log.push(`${s.mode} edge ride at ${s.t0} s: no column (step 2b spikes the edge it rides)`); continue; }
       const up = s.input === "hold";   // a hold rides over the route: hang from above; a let-go under it: stand from below
       const mid = (s.pts[0][0] + s.pts[s.pts.length - 1][0]) / 2, seen = new Set(), cands = [];
       for (const [x, y] of s.pts) { const c = Math.floor(x / 30); if (seen.has(c)) continue; seen.add(c);
@@ -91,7 +91,9 @@ function seal(level, events, o = {}) {
   //    band (base flush on the block), where the route stays the tier's room (then one block) clear of it
   if (o.edgeSpikes !== false) for (let round = 0; round < (o.rounds ?? 10); round++) {
     let B = WR.base(GD, objs, header, events); if (!B.ok) break;
-    const sl = SL.slides(GD, B.w, events, B.run.path, { paths: true }).filter(z => z.input !== "edge");
+    // ball / spider edge rides too (2026-12-19, the random tower's seed 6: a spider let go on its band's roof rode 13.6 s past
+    // 26 presses; the route flips down and back, so a spike hung where the route is down closes it)
+    const sl = SL.slides(GD, B.w, events, B.run.path, { paths: true });
     const solidCell = new Set(); for (const q of objs) { const k = kindOf(q); if (k === "solid" || k === "slope") solidCell.add(Math.floor(q.x / 30) + ":" + Math.floor(q.y / 30)); }
     const hazCell = new Set(); for (const q of objs) if (kindOf(q) === "hazard") hazCell.add(Math.floor(q.x / 30) + ":" + Math.floor(q.y / 30));
     let any = false;

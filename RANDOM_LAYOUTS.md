@@ -231,3 +231,171 @@ local/lagstress/results.jsonl and measures what one run meets (`measure`). Rooms
   cost ~K x 22 min, about 4 at a time in parallel on 4 cores if memory allows (not measured).
 - Fixed on the way: `Math.max(...objects.map())` overflowed the stack at 160k objects in tools/lives.js and towervariants.js
   (now a reduce). 21 more such spreads in tools/ over whole-level object lists: fix each when a big level reaches it.
+
+## GDLM 120 random tower: the 5-floor tower, many seeds (2026-12-19, in progress)
+
+Evgeni 2026-12-19 (voice): "redo the full tower again ... with the replacement of the levels and the seeds ... no skips, no
+unusual paths ... that the replacement makes sense, that it's not laggy". The rooms are 5-floor Mainspring towers built one seed
+each: `node tools/towerlab.js --side faces --floors5 --bars 24 --song 763723:158.02:0.0794:8,32,56,80,104 --no-lives --seed N
+--out levels/random_tower5/rN.gdlvl` (cloud: ~1.5 h a seed, ONE at a time: two at once ran the container out of memory and
+the kernel killed one; its kept floors came back with `--keep 1,2,3,4`). Joined by
+`node tools/towervariants.js --rooms levels/random_tower5/r6.gdlvl,levels/random_tower5/r5.gdlvl --lives 1
+--credit "Mainspring by Waterflame (CC BY-NC-SA)" --name "GDLM 120 random tower" --out levels/random_tower5/gdlm_120_random_tower.gdlvl`.
+
+- **v1 (2 rooms a floor, seeds 6 + 5):** 32 towers, 143k objects, 194.5 s; all 32 clear in the sim; the session check rolls,
+  keeps the roll through respawns and re-rolls after game over; respawnlook clean (4 checkpoints, one per hall); levelbudget:
+  no animated group over 1000, trigger work low. In the workbench viewer (session `tower`).
+- **32-bit x drift (found here, fixed in towervariants):** a room moved to another x steps its sub-unit positions differently
+  (GD's x is a float), and over a 36 s floor that drifts: floor 2 at x 31k was 0.5 unit off the tower's own run after 2 s and
+  hit a block 30 s in. The 2-floor GDLM 105 never showed it (short floors). The joiner now re-checks each room where it lands
+  and repairs its presses once (seedsolve from the room's own presses, 1-7 repairs a room), reused by every layout. A player is
+  not affected (nothing is tight to half a unit); only our planned routes were.
+- **The seal pass now closes ball / spider band-edge rides** (tools/towerseal.js step 2b + tools/bandroof.js): seed 6's spider let
+  go on its band's bare roof rode 13.6 s past 26 presses; the roof is made solid and spiked one block of room from the route.
+- Left in the rooms: short ship let-go slides of 3-5 presses (~1 s each, GENERATOR_ISSUES g135: seed 6 x6, seed 5 x4) and one
+  ball edge ride of 3 presses (seed 5, 17 s); no-click gaps of 1.5-3 s at a few joins.
+- **v2 (3 rooms a floor, seeds 6 + 5 + 7, 2026-12-19 23:38 UTC):** 243 towers, 215.6k objects, under 2^18 in x; all 243
+  clear in the sim (each room repaired once at its x: 1-7 repairs), session rolls / keeps / re-rolls right, respawnlook clean,
+  levelbudget: no animated group over 1000 (biggest 337), trigger work low. Seed 7 (72k objects) has 2 short ship slides only.
+  The joined check of 243 layouts takes ~30 min in the cloud. In the viewer (session `tower`, v2).
+- Open (next round): flat bright yellow columns by some mode portals (seen at 60 s, floor 2 of seed 7) -- not bare blocks
+  (dressblock --bare on the room changed nothing there, and added 11k objects for the seal's roof rows: not kept); find what
+  draws them. The ship slides (g135). Not played in GD yet (needs his go: probe runs on the PC).
+
+### GD run 1 (2026-12-20, PC probe, fixed-pick copy `gdlm_120_random_towerf`, rooms 1-1-1-1-1)
+- Died at 48.2 s (tick 11565, x 48548, ~25%), upside-down cube. Game and sim agreed frame by frame to tick 11513, where the
+  flipped cube walked off a ledge; the planned press 2 ticks later jumped in the sim (the upside-down "coyote") and did nothing
+  in GD. The coyote is GD's "is falling" bug, and our levels turn "Fix Gravity Bug" on (kA32,1): with it the flipped cube is
+  falling at once. Fixed in lib/physics.js (`GDLM_COYOTE_FIX=0` = old); the sim now dies at x 48550, the game's spot.
+- Lag: load 1.0 s for 215,883 objects; 2952 frames, median 60 fps, 1% low 58, one 33.8 ms frame at the start, then <= 19 ms.
+- probe.js fixes from the run: `play file:` falls back to the level's `.planned.json`; batch scans read only each attempt's
+  first line (an old 512 MB attempt file threw ERR_STRING_TOO_LONG).
+- **v3 (2026-12-20):** the 3 rooms re-joined on the fixed rule (room 6's own route: 10 repairs; at their new x the joiner
+  repaired floor 2/3 rooms 1-15 presses), 215,569 objects, **243 of 243 layouts clear in the sim**, respawnlook clean,
+  the fixed-pick copy clears (194.6 s). In the viewer as v4 (session `tower`). Next: GD run 2 of the fixed-pick copy.
+
+### GD run 2 (2026-12-20, PC probe, the v3 fixed-pick copy at 14cd3f4)
+- Died at 171.2 s (tick 41088, x 205916, ~88%), ship into a saw at y 2923; the sim cleared the same presses.
+- Cause: at tick 35479 a cube ran off a slope's top onto a level block and the sim's jump snap moved it 1 unit more than GD
+  (PHYSICS.md "No jump snap after riding a slope"). Small passing gaps before it (robot boost a tick longer, spider teleports
+  a tick later, ball up to 19 units) all closed again. Fixed in the sim; with it the sim dies at the game's spot.
+- Lag: load 1.33 s, 10,332 frames, median 60 fps, 1% low 58, worst 37 ms at load. Not laggy.
+- **v4 (2026-12-20):** rooms 5 and 6 re-planned on the new rule (7 / 5 repairs), re-joined: 215,569 objects, **243 of 243
+  layouts clear**, respawnlook clean, the fixed-pick copy clears (194.6 s). Next: GD run 3.
+
+### GD run 3 (2026-12-20, PC probe, v4 fixed-pick copy at 1767d10): CLEARED first try
+- 46,820 ticks to x 213033, 365 planned presses over 195 s, the whole 5-floor tower in real GD.
+- Lag: load 1.03 s for 215,883 objects, 11,766 frames, median 60 fps, 1% low 58; 2 frames over 20 ms (33.4 ms at load,
+  23 ms at x 201750). Not laggy.
+- Open: GD rolls its own rooms on a random-pick copy, so other picks are checked in the sim only (all 243 clear); polish
+  (flat yellow columns by portals seed 7 floor 2, ship slides g135, no-click gaps).
+
+### v6 polish (2026-12-20, thread "Polish the random tower")
+- Yellow columns by the portals (room 7 floor 2): a block a fixer added late (portal flat / drops) was dressed by
+  tools/dressblock.js with its neighbour's whole design strip, 4 rows tall, so it hung over air. dressblock now clips every copy to
+  its cell (`clip`); new check tools/decoair.js (rules.js "deco over air", test tests/decoair.js) found 75 / 141 / 212 such
+  one-block strips in rooms 5 / 6 / 7; `--fix --narrow` cut or dropped them all. Wide designs over air (~200-450 a room, mostly
+  outlined slabs the seal pass extended) are left: cutting them breaks the outline (tried, looked worse).
+- Slides: `towerlab --slides-only` re-run on each room: band floors made solid (r7 311, r6 46, r5 72 blockers + dressing).
+  Left: ship holds / releases inside the smooth corridors (r7 26.3 s, 99.7 s; r6 28.1 s: the tube's hidden saws keep the ship
+  in it, so the "skip" is only the tube being easy), ball ceiling ride r5 17.05 s and spider edge ride r6 66.2 s (no blocker spot
+  keeps the route).
+- Not done: in-floor no-click joins (r6 134.5 / 155.9 / 163.8 s 1.5-2.4 s, r5 162.0 s 2.15 s, r7 156.0 s 1.6 s) need a floor
+  reroll (~1.5 h a room cold).
+- Rejoined: 217,171 objects, 243 of 243 layouts clear in the sim, fixed copy clears (194.6 s), respawn look worst 0.09;
+  workbench version put (session `tower`).
+- GD run (home PC, commit 70c063b0, played from file): the fixed copy CLEARED first try, 365 presses over 195 s; load 1.2 s at
+  217k objects, 60 fps median, 1% low 58, only 2 frames over 33 ms (both at the start), worst later ~21 ms. Next: in-floor
+  gaps (floor rerolls), then other picks in GD.
+
+### v7 gaps (2026-12-21, same thread): 12 floors rerolled with a 1.4 s gap cap
+- `towerlab ... --max-gap 1.55` (towergen's brief cap 0.9 x 1.55 = 1.4 s) with `--keep` for the good floors and `--reroll k:seed`:
+  room 6 floors 3-5 (seeds 631/641/651, 62 min), room 5 floors 1,2,4,5 (511/521/541/551, 89 min), room 7 floors 1-4 (711-741)
+  + its old floor 5 (the new one came out worse: swapped back in the floor record, then `--keep 1,2,3,4,5`, ~20 min).
+- Longest in-floor gaps now: r6 1.43 / 1.41 / 1.29 / 1.49 / 1.62, r5 1.42 / 1.49 / 1.33 / 1.61 / 1.83, r7 1.60 / 1.63 / 1.22 /
+  1.69 / 1.62 s (were up to 2.4). Not all under 1.4: floors 4-5 hit their 30 min budget (8 tries each) and kept the best try;
+  their ball / spider joins at 122.5 and 134.5 s come out ~1.5-1.6 s in every room (the piece's empty start + the join pad):
+  a generator issue, not a seed one. Door gaps (1.8-2.7 s) are the floors' respawn grace, left as designed.
+- Rooms in one cloud container: ONE at a time (a room peaks ~7.5 GB of 16).
+- Rejoined: 216,184 objects, 243 of 243 clear in the sim, fixed copy clears (194.7 s), respawn look worst 0.03, no deco over air
+  in any room. Workbench version 20261221T005245__tower. Slides left: r6 ship hold 107.2 s, spider edge 66.2 s (as before).
+
+- GD run of the v7 fixed copy (commit 5a4e21d9, PC, 2026-12-21 ~01:00 UTC): DIED at tick 15243 (~63.5 s, x 53316), room r6
+  floor 2 spider stretch. That floor was KEPT bit for bit from v6, whose fixed copy CLEARED in GD; the sim's spider teleports
+  there are the same in both (52404 -> roof 1002, 52505 -> 913, ...). GD and the sim split at tick ~14538 (the first flip):
+  GD lands lower (~944 sim y). The only layout difference near it: objopt dropped two blocks at x 52258 (one 1:52258:1005,
+  one duplicate 52288:1035). Load 1.07 s at 216k objects, 60 fps. Open: the two probe logs compared tick by tick (asked on
+  the PC, output to knowledge/labs/gdlm120_v6v7_split.txt), then fix and run again. The 1.5-1.6 s ball / spider joins: g180.
+
+### v8 (2026-12-21, same thread): the sim fixed where GD killed v7
+The v6 (clear) and v7 (death) probe logs side by side (tools/probecmp.js, knowledge/labs/gdlm120_v6v7_split.txt) showed two
+sim rules wrong in room r6 floor 2's spider part: GD's spider band under zoom 0.7 is grown about its middle (roof 957.9, the sim
+had 1015.7), and a spider landing teleports only with the button down (v7's press was released a tick before landing). Both in
+lib/physics.js (CLAUDE.md Calibration); with them the sim dies on v7's route at x 53320, 63.52 s, where GD died (53316, 63.51 s).
+tools/routecheck.js before / after: the same 14 already-broken routes, nothing new. Rejoined: 243 of 243 clear, fixed copy
+194.7 s, respawnlook worst 0. Next: GD run of this fixed copy.
+
+### Handoff (2026-12-20): where GDLM 120 stands, and the polish list for the next thread
+- State: v4 on branch `claude/project-thread-d06thv` (draft PR 814, commit 1767d10+). Files in levels/random_tower5/
+  (rooms r5/r6/r7 = towerlab seeds 5/6/7, the joined `gdlm_120_random_tower.*`, fixed-pick copy `gdlm_120_random_towerf.*`).
+  Workbench viewer version v5 (session `tower`). Fixed-pick copy cleared in GD (run 3); 243/243 picks clear in the sim.
+- Rejoin: `node tools/towervariants.js --rooms levels/random_tower5/r6.gdlvl,levels/random_tower5/r5.gdlvl,levels/random_tower5/r7.gdlvl
+  --lives 1 --credit "Mainspring by Waterflame (CC BY-NC-SA)" --name "GDLM 120 random tower" --out levels/random_tower5/gdlm_120_random_tower.gdlvl`
+  (~35 min), then `node tools/lagstress.js fixed <it>`, `node tools/respawnlook.js <it>`, `wip.js put ... --plan <it>.planned.json`.
+  A room whose route breaks on a physics change: `node tools/routefix.js levels/random_tower5/rN.gdlvl` first.
+- GD runs: Remote Control on the home PC (folder GDLevelMaker, scratch worktree ../gdwb-rt120, safe to remove with
+  `git worktree remove`): `node tools/probe.js play file:levels/random_tower5/gdlm_120_random_towerf.gdlvl --launch --events
+  levels/random_tower5/gdlm_120_random_towerf.planned.json`, then `lagstress.js gd`, and on a death `probe_frames.js <log> <level> steps a b`.
+  Evgeni gave a standing go for PC runs (one at a time, announce each).
+- Polish list (do these next, then GD run again):
+  1. Flat yellow columns by the portals in floor 2 of room seed 7 (r7): bare-looking deco strips, dress or remove.
+  2. Ship slides (g135): lazy hold / let-go slides left in the ship stretches; tools/slides.js, towerseal `--slides-only`.
+  3. Long no-click gaps at joins and floor starts: tools/clickdensity.js / joinparts.js on the joined tower.
+  4. Then: Evgeni looks in the viewer; PR 814 out of draft once he is happy.
+
+### GDLM 120 v8 in GD (2026-12-21): died in the last part, a spider teleport onto a slope / block seam
+
+- Fixed-pick copy at bad09c68: past v7's death (tick 15243), then death at tick 39577 (165 s of 195 s), x 203955, on a saw as the
+  ship. 216,495 objects, load 1.3 s, fps median 60, 1% low 58, one frame over 20 ms (the first).
+- The run leaves the sim for good at tick 39351 (x ~203662): the spider teleports up to a ceiling at the seam of a flipped 45 slope
+  (1338) and a flat block. GD keeps it on the ceiling (vy 0); the sim drops it the next tick at vy -5.77 (likely its slope launch, not
+  confirmed). Found: Numbers: `knowledge/labs/gdlm120_v8_death.txt`.
+- Cause (cloud, same day): not the launch. An upside-down rider on a ceiling slope got the slope's speed (vy = -5.77, the line's
+  slope) even with its centre past the slope's low end, where only the slope's corner still touched and a flat block carried
+  on. GD keeps it level there. lib/physics.js now gives it vy 0 past the low end (`GDLM_CEILSEAM=0` = old). With it the sim dies
+  on GD's death spot (x 203956, 164.9 s) on the v8 route, so the route was repaired (routefix r6) and the tower rejoined (v9).
+
+### Handoff (2026-12-21, end of thread "Polish the random tower"): v9 state and open items
+- State: v9 on branch `claude/project-thread-kok1yq` (PR 816), commit d63c9137. 243/243 picks clear in the sim, 216,184 objects,
+  fixed-pick copy clears in 194.7 s, respawnlook worst 0. Workbench viewer: `gdlm_120_random_towerf` (session `tower`).
+- GD history of the fixed-pick copy: v4 / v6 CLEARED; v7 died 63.5 s (fixed: zoom band about its middle, spider teleport only
+  while held); v8 died 165 s (fixed: CEILSEAM, above). v9 run in GD 2026-12-21 23:3x (commit fb64f4d2, knowledge/labs/gdlm120_v9_run.txt +
+  gdlm120_v9_death.txt): DIED at 164.9 s, same saw as v8 (x 203955, tick 39577); 60 fps, 1% low 58, load 0.98 s, 216.5k
+  objects. The sim still clears this plan. Split 1 s before: the spider press at tick 39341 teleports up onto an upside-down
+  45-degree slope (1338 at x 203643.975, y 2745) beside a flat block, centre still ON the slope (CEILSEAM covers only past its
+  low end, x 203659). GD sits level ~4 ticks, then leaves at tick 39346 with vy -2.962; the sim leaves at 39343 with vy -5.770
+  (about half the speed, 3 ticks later in GD; why the half is not known yet). NEXT: model this landing (an upside-down rider
+  teleported onto a ceiling slope: a few level ticks, then about half slopeV) from that log, or move the press clear of the
+  slope; routefix r6; rejoin; GD run again. Check that no other thread's GD batch is running on the PC first (the RGB dream
+  thread runs there). Don't close a GD you didn't start.
+- Open items: g180 ball / spider joins of 1.5-1.6 s, over the 1.4 s cap; some in-floor no-click gaps still over 1.4 s; the
+  smooth-corridor ship "slides" (harmless). Other picks have been played in the sim only. tools/labsummary.js crashes on very
+  big probe logs.
+
+### v10 (2026-12-21, thread "Get the random tower clearing GD"): the spider on a ceiling slope
+- The half speed is `UD_LAUNCH`, the launch an upside-down cube already had: GD rides a slope at the player's foot point
+  (centre + h tan(angle/2)), level while on it, one tick at the end, then leaves at -2.962. The sim had the spider on the bare
+  centre with the slope's full speed. Now the spider uses the cube's rule (`GDLM_SPSLOPE=0` = old; PHYSICS.md "A spider on a
+  ceiling slope"; `node tests/spider_slope.js`).
+- With it the v9 plan replays GD's log with 0 differing frames in the logged ranges and dies on the same saw one tick from GD's.
+  `tools/routecheck.js` old vs new: no level changes. Room r6 needed one repair (routefix), r5 and r7 none.
+- Rejoining is faster: tools/towervariants.js checks the layouts in worker threads (`--jobs N`, default 3), each layout's world
+  built once instead of about 7 times: this rejoin took under 9 min in the cloud. 243 of 243 clear, 216,184 objects.
+- Open: on the v8 plan the sim is 0.07-0.4 units off GD from tick 39381, where a spider on a ceiling meets the gravity portal
+  (GD shows vy +0.065 at tick 39378, the sim ~0). One sample, not modelled.
+- **v10 in GD (2026-12-21, commit 7736c3a2, knowledge/labs/gdlm120_v10_run.txt): the fixed-pick copy CLEARED on its one attempt**,
+  195.1 s, 60 fps, 1% low 58, load 1.1 s, 216.5k objects. One path (room 1 on every floor); the other 242 are sim only.
+  No frame differs from the sim in the spider stretch that killed v8 / v9.
+- Next physics rows: four splits of 1+ units in that run, all closing again, causes unknown: robot tick 14329 (4 units), spider
+  17161 (31, one frame), cube 29453 (16), cube 37473 (28). They could kill another pick; the log is on the PC (1797890292494).
+- Next for the tower: a GD run of a second fixed pick (rooms 2 and 3), then g180 and the other open items in the handoff above.

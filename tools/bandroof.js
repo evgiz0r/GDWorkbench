@@ -54,7 +54,7 @@ function check(file, o = {}) {
 // reach looks closed
 function stretches(level, events) {
   const p = GD.run(GD.makeWorld(level.objects, level.header), events).path, out = []; let cur = null;
-  for (const s of p) { const fly = ["ship", "ufo", "wave", "swing"].includes(s.mode) && !s.freeMode && isFinite(s.ceilY);
+  for (const s of p) { const fly = ["ship", "ufo", "wave", "swing", "ball", "spider"].includes(s.mode) && !s.freeMode && isFinite(s.ceilY);   // ball / spider too (2026-12-19: a spider rode the random tower's bare band roof 13.6 s)
     const key = fly && `${s.mode}:${s.ceilY}:${s.floorY}`;
     if (key && cur && cur.key === key) cur.xe = s.x; else { cur = key ? { key, x0: s.x, xe: s.x, ceil: s.ceilY, floor: s.floorY } : null; if (cur) out.push(cur); } }
   const iss = []; for (const c of out) { if (c.xe - c.x0 < 60) continue; iss.push({ edge: "roof", lineY: c.ceil, x0: c.x0, xe: c.xe }); if (c.floor > 0) iss.push({ edge: "floor", lineY: c.floor, x0: c.x0, xe: c.xe }); }

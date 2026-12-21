@@ -1,0 +1,38 @@
+GDLM 120 v10 (branch at 7736c3a2, presses a1542392, level file unchanged since v7 5a4e21d9) fixed-pick copy, probe mod run in GD, 2026-12-21, log 1797890292494
+result:  CLEARED at tick 46820 (195.1 s), x 213033.4, 1 attempt
+sim:     the same inputs clear too; 557 of 11630 frames differ in y by over 0.01, x never by over 0.001; every split closes again (list below)
+fps:     median 60, 1% low 58; 11752 frames, 3 over 20 ms, 1 over 33 ms (worst 277.4 ms at x 0)
+load:    1098.5 ms
+objects: 216495 (created by GD)
+
+--- node tools/probe.js result
+GDLM 120 random towerf (playback): complete after 46820 ticks, x 213033.4
+no sim comparison: no level like 'GDLM 120 random towerf' in the save (list cut)
+
+--- node tools/lagstress.js gd <log>
+1797890292494_GDLM_120_random_towerf_0.jsonl: GDLM 120 random towerf -- load 1098.5 ms, 216495 objects; 11752 frames, fps median 60, 1% low 58, over 20 ms: 3, over 33 ms: 1; worst 277.4 ms @ x 0, 28.0 ms @ x ?, 20.5 ms @ x ?, 18.9 ms @ x 212753, 18.9 ms @ x 192
+
+--- stretches where the frame positions differ by over 0.01 (from probe_frames.js steps 1 46820; mode game/sim)
+frames compared 11630 last line 46717  game x 213033.438 y 105.000 vy 0.000 cube ground 1 | 
+ticks 517-581 (2.2 s) x 2321.191 cube/cube: 17 frames, max dx 0.000 dy 0.049
+ticks 2505-2541 (10.4 s) x 4902.291 cube/cube: 10 frames, max dx 0.001 dy 0.049
+ticks 9253-9317 (38.6 s) x 45550.008 cube/cube: 17 frames, max dx 0.000 dy 0.049
+ticks 14329-14425 (59.7 s) x 52132.945 robot/robot: 25 frames, max dx 0.000 dy 4.103
+ticks 17161-17161 (71.5 s) x 55805.695 spider/spider: 1 frames, max dx 0.000 dy 30.857
+ticks 18001-18065 (75.0 s) x 86621.375 cube/cube: 17 frames, max dx 0.000 dy 0.049
+ticks 19989-20053 (83.3 s) x 89199.563 cube/cube: 17 frames, max dx 0.000 dy 0.049
+ticks 26749-26813 (111.5 s) x 127696.508 cube/cube: 17 frames, max dx 0.000 dy 0.049
+ticks 29453-29577 (122.7 s) x 131203.266 cube/cube: 32 frames, max dx 0.000 dy 15.597
+ticks 32381-32389 (134.9 s) x 135000.516 spider/spider: 3 frames, max dx 0.000 dy 0.261
+ticks 35293-35345 (147.1 s) x 138777.016 spider/spider: 14 frames, max dx 0.000 dy 0.778
+ticks 35485-35549 (147.9 s) x 198648.500 cube/cube: 17 frames, max dx 0.000 dy 0.049
+ticks 37473-37613 (156.1 s) x 201226.688 cube/cube: 36 frames, max dx 0.000 dy 27.788
+ticks 42229-42269 (176.0 s) x 207394.625 ship/ship: 11 frames, max dx 0.000 dy 0.011
+ticks 42277-42337 (176.2 s) x 207456.875 ship/ship: 16 frames, max dx 0.000 dy 0.011
+ticks 42345-42349 (176.4 s) x 207545.063 ship/ship: 2 frames, max dx 0.000 dy 0.010
+ticks 42365-42365 (176.5 s) x 207571.000 ship/ship: 1 frames, max dx 0.000 dy 0.010
+ticks 42381-42381 (176.6 s) x 207591.750 ship/ship: 1 frames, max dx 0.000 dy 0.010
+ticks 42401-42401 (176.7 s) x 207617.688 ship/ship: 1 frames, max dx 0.000 dy 0.010
+ticks 42409-42441 (176.7 s) x 207628.063 ship/ship: 9 frames, max dx 0.000 dy 0.011
+ticks 42461-42645 (176.9 s) x 207695.500 ship/ship: 47 frames, max dx 0.000 dy 0.011
+ticks 43073-44053 (179.5 s) x 208489.188 ship/ship: 246 frames, max dx 0.000 dy 0.012
