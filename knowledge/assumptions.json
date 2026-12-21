@@ -679,6 +679,25 @@
    ],
    "note": "one case, 1x normal size, 45 degrees; other angles use the cube formula unchecked, mini spiders keep the old rule",
    "priority": 2
+  },
+  {
+   "id": "slope-launch-time",
+   "area": "physics",
+   "claim": "The launch off a slope's top is proportional to the ticks ridden (full at 24, 0.4 at least), 0.75 of it for ship / UFO / ball",
+   "model": "lib/physics.js GDLM_SLOPETIME, launchOff",
+   "status": "confirmed",
+   "src": "PHYSICS.md \"The launch off a slope\"",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tests/slope_launch.js"
+   },
+   "evidence": [
+    "PC probe run of GDLM 120 v10 (2026-12-21), knowledge/labs/gdlm120_v10_splits.txt: cube 16 ticks 4.937, cube 24+ 7.405, ball 16 ticks 3.703",
+    "probe log 1796003478317 (GDLM 93 v2, 2026-11-30): robot at 2x, 20 ticks, 7.673",
+    "the older shares: mini cube 3.086, mini UFO 5.554, ship 3.729, ball 5.755, upside-down cube 2.962"
+   ],
+   "note": "45 degrees mostly; 2:1 only at full ride; the swing never measured",
+   "priority": 2
   }
  ]
 }

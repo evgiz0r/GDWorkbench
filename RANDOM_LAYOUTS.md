@@ -396,6 +396,6 @@ tools/routecheck.js before / after: the same 14 already-broken routes, nothing n
 - **v10 in GD (2026-12-21, commit 7736c3a2, knowledge/labs/gdlm120_v10_run.txt): the fixed-pick copy CLEARED on its one attempt**,
   195.1 s, 60 fps, 1% low 58, load 1.1 s, 216.5k objects. One path (room 1 on every floor); the other 242 are sim only.
   No frame differs from the sim in the spider stretch that killed v8 / v9.
-- Next physics rows: four splits of 1+ units in that run, all closing again, causes unknown: robot tick 14329 (4 units), spider
-  17161 (31, one frame), cube 29453 (16), cube 37473 (28). They could kill another pick; the log is on the PC (1797890292494).
+- The four splits of 1+ units in that run are explained and modelled (PHYSICS.md "The launch off a slope"): the sim now follows
+  every logged frame. All 243 saved routes still clear on it (`node tools/layoutroutes.js`), so the tower did not change.
 - Next for the tower: a GD run of a second fixed pick (rooms 2 and 3), then g180 and the other open items in the handoff above.
