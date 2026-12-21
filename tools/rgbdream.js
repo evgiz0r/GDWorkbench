@@ -78,7 +78,7 @@ const EDGE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.85));   //
 // v47 (his 12-18 call: "the structures ... are not visually out to me enough. Maybe let's add some 3D"; "a bit more vibrant and a
 // bit standing out compared to the same color background"): the inline a touch past the world's light toward white, and a
 // vivid 3D side face (between the low and the high light) behind every structure, up and right of it
-const CLIPF = arg("clipfade", "0.08");   // v47: a cut column switches fast (the v46 0.25-0.3 s fades left half-seen columns at the window edge: "unfinished" structures)
+const CLIPF = arg("clipfade", "0");   // v47: a cut column switches fast (the v46 0.25-0.3 s fades left half-seen columns at the window edge: "unfinished" structures); v50: at once, under the cloud bank (the 0.08 s fade still showed faint half-drawn blocks at the blue window's edges, 42-43 s, with their spikes at full strength over them)
 const EDGE47 = w => w.hi.map(v => Math.round(v + (255 - v) * 0.25)), SIDE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.4)), D3 = +arg("depth3d", 7);
 const MODES = ["cube", "ball", "spider"];
 const BD = {};   // backdrop channels -> colour (filled by backdrop())
@@ -434,6 +434,15 @@ function gameplaySketch() {
         if (clears(e2)) { ev = e2; dropped++; console.log(`  calm: press at ${(e.tick / TPS).toFixed(2)} s dropped (${((e.tick - tl) / TPS).toFixed(2)} s after the jump-out landing at ${(tl / TPS).toFixed(2)} s)`); }
         else console.log(`  calm: press at ${(e.tick / TPS).toFixed(2)} s kept (the route needs it)`); } }
     if (dropped) { F = Object.assign({}, F, { events: ev }); M = modesOf(objects, F); } }
+  // v50 (the 49.15 s held ball entry, 2026-12-21): the fairness pass above runs before the calm pass, so a transition the calm
+  // pass changes was never checked again (v49: a flip held from the 48.48 s ball portal died on his hanging spike at +0.35 s).
+  // The grace check runs once more on the final route: the hazard a held / let-go player dies on inside the grace is taken out
+  // while the route still clears (never a seal, the pit or the spawn)
+  if (!a.includes("--nofair")) { const lv = { objects: objects.concat([ZT]), header: F.header };
+    const g = require("./transitions.js").grace(GD, lv, F.events, { keep: q => !!(q.seal || q.pit || q.spawn), all: true, rounds: 6 });
+    if (g.removed.length) { const gone = new Set(g.removed.map(r => `${r.id}@${r.x},${r.y}`)); objects = objects.filter(q => q.seal || q.pit || !gone.has(`${q.id}@${q.x},${q.y}`));
+      for (const r of g.removed) console.log(`  fair (final route): grace ${r.t.toFixed(2)} s: hazard ${r.id} at (${r.x}, ${r.y}) taken out`); M = modesOf(objects, F); }
+    if ((g.left || []).length) console.log("  !! fair (final route): transitions still without grace at " + g.left.map(q => q.t ? q.t.toFixed(2) + " s" : String(q)).join(", ")); }
   // v38: is the run on HIS way? Where it rides the other side of a structure from his drawn path, the build stops (his
   // "Plan the intended path and then compare whether the solver is what we see or not")
   if (SKETCH.endsWith("rgbdream_v29.sketch.json")) { const L1 = require("../lib/sketchink.js").readLayout(sk, {}), lift = Math.max(0, 2 - Math.min(...L1.cells.map(c => c[1]))) * 30;
@@ -754,6 +763,10 @@ function build() {
   const HAZ = id => { const d = GD.objInfo ? GD.objInfo(id) : null; return d ? d.kind === "hazard" : id === 8; };
   const shown = [];   // {k, X, y, parts: [[id, dx, dy, sc, props]], hw, used}
   const leapSpike = q => { const L = GP.leaps.findIndex(L => q.id === 8 && Math.abs(q.x - L.xs - 15) < 2 || q.id === 8 && Math.abs(q.x - L.xs - 45) < 2); return L; };
+  // v32's blocks past the press that leaves a world (not drawn, below): v51b: a run's glow strip ends before them too (it lay over
+  // columns that are not there, so nothing ever switched it off and it stuck out past the window's clouds: v51 GD run)
+  const past = q => GP.sketch && LP.some(L => L.from === GP.worldAt(q.x) && q.x > L.xp + 45 && q.x < L.xs + 60) && leapSpike(q) < 0;
+  const undrawn = new Set(C.objects.filter(q => q.id === 1 && past(q)).map(q => Math.round((q.x - 15) / 30) + "," + Math.round((q.y - 15) / 30)));
   for (const q of C.objects) {
     if (q.pit || q.spawn) continue;   // v29: the hidden spike pit over GD's ground and the spawn marker are machinery
     // v31 (his: "the red portal is stuck in the dream"): the mode portal a dive goes through is machinery too -- the dive IS
@@ -767,7 +780,7 @@ function build() {
     // v32 (his marks: "those blocks on end", "dont know what happens in this gameplay its wierd"): what a world holds past
     // the press that leaves it is never played in it -- the leap carries you out -- yet it stayed drawn: frozen under the
     // world's own resumed part (a stair of blocks running into it) or, on a jump out, orbs and portals you never see used
-    if (GP.sketch && LP.some(L => L.from === GP.worldAt(q.x) && q.x > L.xp + 45 && q.x < L.xs + 60) && leapSpike(q) < 0) continue;
+    if (past(q)) continue;
     const k = GP.worldAt(q.x), X = q.x - off(k, q.x), c = Math.round((q.x - 15) / 30), r = Math.round((q.y - 15) / 30), parts = [];
     const extra = Object.assign({}, q.rot ? { 6: r2(q.rot) } : {}, q.flipX ? { 4: "1" } : {}, q.flipY ? { 5: "1" } : {});
     if (q.id === 1) { parts.push([211, 0, 0, 1, { 21: String(CH.fill(k)), 25: String(k ? 20 * k + 6 : -10) }]);
@@ -796,7 +809,7 @@ function build() {
       // v46 (his: "the outlines are bad ... looks very drawn"): the light only a thin rim over the top (2 blocks wide strips of 26
       // units overlapped into a blur above and under every platform), so a platform's edge reads crisp, as GD's blocks do
       // one strip per run of open tops, from its first block (a strip per block reads as a row of teeth: the strip's ends are soft)
-      const openTop = cc => blocks.has(cc + "," + r) && !blocks.has(cc + "," + (r + 1));
+      const wOf = cc => GP.worldAt(cc * 30 + 15), openTop = cc => blocks.has(cc + "," + r) && !undrawn.has(cc + "," + r) && wOf(cc) === k && !blocks.has(cc + "," + (r + 1));
       if (openTop(c) && !openTop(c - 1)) { let n = 1; while (openTop(c + n)) n++;
         parts.push([1293, (n - 1) * 15, 15 + 5, 1, Object.assign({ 128: r2(n + 0.3), 129: r2(10 / 30), 21: String(CH.glow(k)), 25: String(k ? 20 * k + 5 : -11) }, k && n > 1 ? { _span: String(n) } : {})]); }
       if (r > 0 && !blocks.has(c + "," + (r - 1))) parts.push([211, 0, -ED, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
@@ -830,7 +843,7 @@ function build() {
     else parts.push([q.id, 0, 0, 1, Object.assign({ 25: String(k ? 20 * k + 8 : -8), 507: "1" }, extra, q.props[32] ? { 32: q.props[32] } : {})]);
     const li = leapSpike(q), used = li >= 0 && li < D ? li : -1;
     if (used >= 0) for (const pp of parts) pp[4] = Object.assign({}, pp[4], { 25: String(20 * (k + 1) + 12) });   // the leap's spikes stay over the window opening on them
-    shown.push({ k, X, y: q.y, parts, hw: 15, used });
+    shown.push({ k, X, y: q.y, parts, hw: 15, used, c, cX: X + 30 * c + 15 - q.x, block: q.id === 1 });
   }
   // v17 (his note: "maybe the indicator could be something more interesting, like a cloud of the color"): over every jump
   // between worlds a small puffy cloud in the colours of the world it takes you to (green before green, blue before blue,
@@ -884,6 +897,12 @@ function build() {
           else if (v - ey < 1 || v + ey > H - 1) continue;
           if (q.rot) p[6] = r2(q.rot); if (q.flipX) p[4] = "1";
           shown.push({ k: P.k, X: q.x, y: v + CAMB, parts: [[q.id, 0, 0, 1, p]], hw: 15, used: -1, par: { g: G.par(P.k, P.i), f } }); } } } }
+  // v51b (the v51 GD run: "two studs overlap" in the frozen green platform): where a dream goes on after a deeper one its two parts
+  // meet a part of a block over each other; the later block there keeps its body and edges, not its tile and motif
+  { let n = 0; const B = shown.filter(q => q.block);
+    for (const q of B) if (B.some(p => p.k === q.k && p.c < q.c - 1 && Math.abs(p.y - q.y) < 3 && Math.abs(p.X - q.X) < 24)) { const ch = new Set([String(CH.tile(q.k)), String(CH.motif(q.k))]);
+      const m = q.parts.length; q.parts = q.parts.filter(p => !ch.has(String(p[4][21]))); if (q.parts.length < m) n++; }
+    if (n) console.log(`  dream parts meeting: ${n} overlapping blocks drawn without their own tile`); }
   // emit. One clip group per (world, column): it shows while that column is whole inside its window
   const clipOf = new Map(), clips = [], capOf = new Map(); let nClip = 0;
   const ext = p => { const has = z => p[z] != null && p[z] !== "", sc = has(32) ? +p[32] : 1, sx = has(128) ? +p[128] : sc, sy = has(129) ? +p[129] : sc;
@@ -891,20 +910,21 @@ function build() {
   const winRect = k => { const [x0, yA] = mapK(k, 0, 0), [x1, yB] = mapK(k, W, H); return [wx(x0), wy(yA), wx(x1), wy(yB)]; };
   const outside = [], ICON_IDS = new Set([10, 11, 12, 13, 35, 36, 47, 67, 84, 99, 101, 111, 140, 141, 660, 745, 1022, 1330, 1331, 1332, 1333, 1594, 1704, 1751, 1933]);
   for (const q of shown) {
-    const s = Math.pow(S, q.k), col = Math.round(q.X / 30), key = q.k + ":" + col + ":" + q.used + (q.par ? ":p" + q.par.g : "");
+    const s = Math.pow(S, q.k), play = q.c != null, col = play ? q.c : Math.round(q.X / 30), tag = q.par ? ":p" + q.par.g : play ? "" : ":n", key = q.k + ":" + col + ":" + q.used + tag;
     // v25: the red world fills the screen, so its slower rows need no clip (a clip there kept them off the screen's edges)
-    let cg = q.par && !q.k ? { g: null, hw: 0 } : clipOf.get(key); if (!cg) { cg = { g: G.clip(nClip++), k: q.k, X: col * 30 + 15, hw: 0, f: q.par ? q.par.f : 1 }; clipOf.set(key, cg); clips.push(cg); }
+    let cg = q.par && !q.k ? { g: null, hw: 0 } : clipOf.get(key); if (!cg) { cg = { g: G.clip(nClip++), k: q.k, X: play ? q.cX : q.X, hw: 0, f: q.par ? q.par.f : 1, play }; clipOf.set(key, cg); clips.push(cg); }
+    if (q.block) cg.block = true;
     const groups = String(q.par ? q.par.g : G.copy(q.k)) + lg(q.k) + (q.k ? "." + G.win(q.k) : "") + (q.used >= 0 ? "." + G.used(q.used) : "") + (cg.g ? "." + cg.g : "");
     const R_ = winRect(q.k);
     for (const [id, dx, dy, sc, p] of q.parts) { const [pu, pv] = mapK(q.k, q.X + dx - camL0, q.y + dy - CAMB);
       const p2 = Object.assign({ 32: r2(s * sc), 121: "1", 57: groups, 24: "-3" }, p, { 32: r2(s * sc * (p[32] ? +p[32] : 1)) });
       // v47: a cap (shown while its column is in and the one beside it out) and a strip over several columns (the top glow:
       // shown only while all its columns are in, else it lay over the hidden ones at the window's edge)
-      const kOf = cc => q.k + ":" + cc + ":" + q.used + (q.par ? ":p" + q.par.g : "");
+      const kOf = cc => q.k + ":" + cc + ":" + q.used + tag;
       const own = !(p2._cap || p2._span || p2._need);   // v48: a cap / strip has its own group, so it does not widen its column
       if (p2._cap || p2._span || p2._need) { const nd = p2._need ? [kOf(col + +p2._need)] : [];
         const ck = (p2._cap ? key + ":c" + p2._cap : p2._span ? key + ":s" + p2._span : key) + (p2._need ? ":n" + p2._need : ""); let cp = capOf.get(ck);
-        if (!cp) { cp = p2._cap ? { g: G.cap(capOf.size), need: [key].concat(nd), not: [kOf(col + +p2._cap)] } : p2._span ? { g: G.cap(capOf.size), span: true, need: Array.from({ length: +p2._span }, (_, j) => kOf(col + j)), not: [] } : { g: G.cap(capOf.size), need: [key].concat(nd), not: [] }; capOf.set(ck, cp); }
+        if (!cp) { cp = p2._cap ? { g: G.cap(capOf.size), need: [key].concat(nd), not: [kOf(col + +p2._cap)], sd: +p2._cap } : p2._span ? { g: G.cap(capOf.size), span: true, need: Array.from({ length: +p2._span }, (_, j) => kOf(col + j)), not: [] } : { g: G.cap(capOf.size), need: [key].concat(nd), not: [] }; capOf.set(ck, cp); }
         p2[57] = groups.split(".").filter(g => g !== String(cg.g)).concat([cp.g]).join("."); delete p2._cap; delete p2._span; delete p2._need; }
       if (p[128] || p[129]) { p2[128] = r2((+p[128] || 1) * s * sc); p2[129] = r2((+p[129] || 1) * s * sc); delete p2[32]; }
       if (p2._pg) { p2[57] = groups + "." + p2._pg; delete p2._pg; }
@@ -1019,11 +1039,18 @@ function build() {
   // v48 (his 12-19: "some of the blocks disappear ... some don't end"): v47 capped the shared half-width at 40 while most columns
   // measured 45-52, so those kept their own and a structure still came in out of order (a column missing between two shown,
   // each closed by its caps, blinking as the cut passed). Now every column of a world uses ONE half-width, the world's widest
-  { const hwK = {}, byK = {}; for (const c of clips) if (c.f === 1) (byK[c.k] = byK[c.k] || []).push(c.hw);
+  // v51 (the v50 GD run: a lone block, a gap, then its platform at the window's edge): a play column shared its clip with the near
+  // scenery standing in it (a wide hill or house made it switch 20-80 units off its neighbours: a hole in the box), and was
+  // measured from a grid 30 units right of the blocks (cut 50 units inside the window on the right). Now a play column is its
+  // own clip, centred on its blocks, scenery clips by itself, and every column with a block uses the one half-width
+  { const hwK = {}, byK = {}; for (const c of clips) if (c.play) (byK[c.k] = byK[c.k] || []).push(c.hw);
     // the world's median (a block column); a column wider than twice that (a lone wide piece, not a block) keeps its own
     for (const k in byK) { const v = byK[k].sort((p, q) => p - q); hwK[k] = v[v.length >> 1]; }
-    for (const c of clips) if (c.f === 1 && c.hw <= 2 * hwK[c.k]) c.hw = hwK[c.k];
-    if (process.env.HWDUMP) for (const k in byK) { const v = byK[k]; console.log(`  world ${k}: ${v.length} columns, half-width p50 ${v[v.length >> 1].toFixed(1)} used ${hwK[k].toFixed(1)} max ${v[v.length - 1].toFixed(1)}, own ${v.filter(x => x > 2 * hwK[k]).length}: ${clips.filter(c => c.f === 1 && c.k == k && c.hw > 2 * hwK[k]).slice(0, 8).map(c => c.X + ":" + c.wid).join(" ")}`); }
+    for (const c of clips) c.own = c.hw;
+    for (const c of clips) if (c.play && (c.block || c.hw <= 2 * hwK[c.k])) c.hw = hwK[c.k];
+    // the red world fills the screen: no window to be cut by, so a column shows as long as any part of it is in view
+    for (const c of clips) if (c.k === 0 && c.f === 1) c.hw = -Math.min(c.own, 1500);
+    if (process.env.HWDUMP) for (const k in byK) { const v = byK[k]; console.log(`  world ${k}: ${v.length} columns, half-width p50 ${v[v.length >> 1].toFixed(1)} used ${hwK[k].toFixed(1)} max ${v[v.length - 1].toFixed(1)}, own ${v.filter(x => x > 2 * hwK[k]).length}: ${clips.filter(c => c.play && !c.block && c.k == k && c.hw > 2 * hwK[k]).slice(0, 8).map(c => c.X + ":" + c.wid).join(" ")}`); }
   }
   // v48 (his 12-19: "the spider portal disappears after I enter it"): a column may tuck TUCK units under the cloud bank before
   // it is cut, so what you just passed stays a moment longer (the bank's puffs reach ~15 units in)
@@ -1037,7 +1064,9 @@ function build() {
   { const visOf = c => { const FADE = (+CLIPF + 0.02) * V1; return x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw - TUCK + FADE && u <= W - c.hw + TUCK; }; };
     let nCap = 0;
     for (const cp of capOf.values()) { const need = cp.need.map(k => clipOf.get(k)), not = cp.not.map(k => clipOf.get(k)).filter(Boolean);
-      if (!need[0] || (cp.span && need.some(c => !c))) continue; const A = need.filter(Boolean).map(visOf), N = not.map(visOf); let on = false;
+      // v51: the column DRAWN beside it counts too: where a dream goes on after a deeper one, its two parts meet in the picture
+      if (cp.sd && need[0]) for (const c of clips) if (c.block && c.k === need[0].k && !not.includes(c) && Math.abs(c.X - need[0].X - 30 * cp.sd) <= 15) not.push(c);
+      if (!need[0] || (cp.span && need.some(c => !c))) { console.log(`  !! a cap / strip with a column missing never switches: ${cp.need[0]}`); continue; } const A = need.filter(Boolean).map(visOf), N = not.map(visOf); let on = false;
       trig.push(o(1007, X0, -360, { 51: String(cp.g), 35: "0", 10: "0" }));
       for (let x = X_LOCK + 2; x < LEN; x += 2) { const v = A.every(f => f(x)) && !N.some(f => f(x)); if (v !== on) { trig.push(o(1007, x, -390 - (on ? 30 : 0), { 51: String(cp.g), 35: v ? "1" : "0", 10: v ? CLIPF : CLIPF })); on = v; nCap++; } } }
     console.log(`  caps: ${capOf.size} cut-edge inlines, ${nCap} switches`); }

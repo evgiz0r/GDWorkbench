@@ -29,6 +29,9 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 
 ## Fair (the user's playtests: a death must be the player's fault)
 
+- [ ] **Grace is checked on the FINAL route** (RGB dream v50, 2026-12-21: a pass that drops or moves presses after the fairness pass left a held ball entry dying 0.35 s in): any builder pass that changes the route after the grace fix runs `transitions.js grace` again; `node tools/transitions.js <level> --route <planned>` must say 0 kills before a GD run.
+- A window (or any column-by-column cut) switches whole structures in order: play columns never share a clip group with scenery
+  (RGB dream v50 in GD: holes in boxes at the window's edge). Not caught by a tool yet: look at the edges in frames 0.1 s apart.
 - [ ] **Every mechanic is planned on the way, only blockers after** (Evgeni 2026-12-04): gravity, portals, speeds, dashes, pads, orbs come from the generator's press plan, never added to a finished piece and kept "if it still clears". not caught by a tool yet: a check that no post-pass adds mechanics (today sectiongen gravPairs does).
 - [ ] **Every jump off a platform's edge has a spike on the lip** (standing rule, 2026-11-29): gencheck `cliff`. The entrance's pits are a sunken spike row one row under the lip; the open cube puts a spike on the lip always, or a sunken one in the gap right past it when the jump leaves from the last column (2026-11-29 sweep: entrance 50% -> 0%, opencube 50% -> 0%; robot / stairpath are shape-first, not checked).
 - [ ] **Spider teleports at most 3/4 of the band** (Evgeni 2026-11-29: "spider shouldnt go way too long as thats big difficulty spike"): gencheck `longflip` (over 80% of the height); sectiongen caps it. Ball long rolls stay.
