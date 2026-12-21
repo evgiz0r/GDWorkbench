@@ -318,3 +318,22 @@ Debug: `GDLM_TYPEBUILD_JCDUMP=<dir>` writes each join-check round's joined level
   at 69.6 / 72.5 / 75.2 s (smoothship); (2) a grain-40 repair still starts at block 383.9 (s5) and others at 67.9, 158.9,
   292.9, 303.9, 681.9, 1040.3: the pieces' plans vs the joined level; (3) robot -> ball floor, tier balance; (4) the GD
   probe run on the PC.
+
+### 1:34 v17-v23 (2026-12-20/21): first clear in GD
+- v23 (commit 9a844e3c, levels/gdlm_110_hellgate_90.gdlvl + .route.json, centred by tools/edgecentre.js) CLEARED in GD on the
+  first probe attempt (22884 ticks, 141 presses). The sim of the same inputs clears too; x parts by at most 0.05.
+- What it took. Each fix is in the model or the generators, not in the level:
+  - SLOPE_RAMP: the slope launch grows with the ticks ridden.
+  - WAVECEIL / WAVECEILFLIP: no ceiling-slope snap without a D tile.
+  - The zoom band: a zoom before a flying portal grows the band about its centre (knowledge/camera_gd.md).
+  - Wave D tiles on flat surfaces only (g187).
+  - Into a ship / ufo / swing the cube walks in flat (g190).
+  - smoothship keeps its planned band (g191).
+- Open:
+  - The ship still has 3 inputs with 1-tick STRICT windows (67.2-68.2 s). GD holds them, but the ship's player windows are not checked.
+  - The wave at 27-30 s runs at +-1 tick.
+  - Pink frame brackets in the deco.
+  - Hidden saws.
+  - The ball's slope launch share.
+  - Layout balance and feel: the next loop.
+  - tests/joinparts.js "hanging spider" fails on main too.
