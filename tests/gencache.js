@@ -25,6 +25,10 @@ for (const [t, tier, cols, speed] of cases) {
   if (!ok) bad++; console.log(`${ok ? "ok  " : "BAD "} record -> prefetch in a child -> a hit equal to a plain generation`); }
 { const ok = GC.anyOk("ball", "1") && GC.anyOk("ball", "-wave,smoothship") && !GC.anyOk("wave", "-wave,smoothship") && !GC.anyOk("ball", "") && !GC.anyOk("ball", "ball");
   if (!ok) bad++; console.log(`${ok ? "ok  " : "BAD "} GDLM_GENCACHE_ANY: 1 = every type, -a,b = every type but those`); }
+// g200: a brief's gateKinds reached the ship as NaN (ignored, and NaN never survives the JSON check, so every ship was made 8x)
+{ const o = { cols: 60, seed: 3, tier: "easy", gateKinds: ["grav", "grav", "speed", "grav"] }, z = SG.make("smoothship", o);
+  const ok = z && JSON.stringify(z.opts.gateKinds) === JSON.stringify(o.gateKinds) && GC.same(z, JSON.parse(JSON.stringify(z)));
+  if (!ok) bad++; console.log(`${ok ? "ok  " : "BAD "} gateKinds reaches the ship and its piece can be kept`); }
 if (!GC.stats.hit) { bad++; console.log("BAD  nothing was kept"); }
 console.log(`gencache: ${GC.stats.hit} hits, ${GC.stats.miss} generated, code ${GC.codeKey()}`);
 process.exit(bad ? 1 : 0);
