@@ -674,7 +674,8 @@
     "cmd": "node tools/probe_frames.js <log> levels/random_tower5/gdlm_120_random_towerf.gdlvl steps 39335 39350"
    },
    "evidence": [
-    "PC probe run of GDLM 120 v9 (2026-12-21), knowledge/labs/gdlm120_v9_death.txt, ticks 39341-39346: level 4 ticks, then vy -2.962; old sim -5.770 at 39343"
+    "PC probe run of GDLM 120 v9 (2026-12-21), knowledge/labs/gdlm120_v9_death.txt, ticks 39341-39346: level 4 ticks, then vy -2.962; old sim -5.770 at 39343",
+    "PC probe run of GDLM 120 v10 (2026-12-21), knowledge/labs/gdlm120_v10_run.txt: cleared, no differing frame in the spider stretch around 163-166 s"
    ],
    "note": "one case, 1x normal size, 45 degrees; other angles use the cube formula unchecked, mini spiders keep the old rule",
    "priority": 2

@@ -393,3 +393,9 @@ tools/routecheck.js before / after: the same 14 already-broken routes, nothing n
   built once instead of about 7 times: this rejoin took under 9 min in the cloud. 243 of 243 clear, 216,184 objects.
 - Open: on the v8 plan the sim is 0.07-0.4 units off GD from tick 39381, where a spider on a ceiling meets the gravity portal
   (GD shows vy +0.065 at tick 39378, the sim ~0). One sample, not modelled.
+- **v10 in GD (2026-12-21, commit 7736c3a2, knowledge/labs/gdlm120_v10_run.txt): the fixed-pick copy CLEARED on its one attempt**,
+  195.1 s, 60 fps, 1% low 58, load 1.1 s, 216.5k objects. One path (room 1 on every floor); the other 242 are sim only.
+  No frame differs from the sim in the spider stretch that killed v8 / v9.
+- Next physics rows: four splits of 1+ units in that run, all closing again, causes unknown: robot tick 14329 (4 units), spider
+  17161 (31, one frame), cube 29453 (16), cube 37473 (28). They could kill another pick; the log is on the PC (1797890292494).
+- Next for the tower: a GD run of a second fixed pick (rooms 2 and 3), then g180 and the other open items in the handoff above.
