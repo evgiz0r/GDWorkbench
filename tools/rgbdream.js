@@ -25,6 +25,11 @@
 //   landing is where you started (BACK), with no pan at the end.
 "use strict";
 const fs = require("fs"), path = require("path");
+// v43: no ball press in the air after a walk-off (the sim's "upside-down coyote"). GD took one 3 and 15 ticks late in Clutterfunk
+// but NOT 10 ticks late here (the PC probe run of v42, 2026-12-18: the flipped ball rolled off the ceiling ledge at 51.57 s, the
+// tap at 51.61 s did nothing, it rolled into the spike at x 16215). Until the rule is known, the route never leans on it.
+if (!a0("--coyote")) process.env.GDLM_BALLCOYOTE = "0";
+function a0(k) { return process.argv.includes(k); }
 const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, "..");
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
@@ -40,6 +45,7 @@ const MIN_GAP = +arg("mingap", 40);
 // GD starts a rotate (1346) 2 ticks after it fires (12-15 order lab, lib/vfx.js ROTLAG): every turn of an avatar's shape fires
 // 2 ticks early, so a cube's spin ends flat on the landing tick and a spider turns over on its flip
 const ROT_LAG = 2;
+const BGF = +arg("bgf", 0.6);
 const S = +arg("s", 0.68), Z = +arg("zoom", 0.6), D = 2;
 const OPEN_S = +arg("open", 1.1), FADE_S = +arg("fade", 0.5), SLIDE_S = +arg("slide", 3.0);
 const V1 = 311.58, TPS = 240, PER = 60 / BPM;
@@ -56,25 +62,30 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 16
 
 // THE WORLDS: sky, ground band, block fill, hazards, edge light (low, high), scenery, clouds (shadow, body, light)
 const WORLD = [
-  { name: "red",   sky: [70, 6, 18],  gnd: [91, 25, 28],  fill: [24, 2, 8],  spk: [255, 105, 85], lo: [150, 20, 35], hi: [255, 95, 85],   dec: [105, 18, 32], cs: [120, 40, 55], cb: [255, 150, 150], ch: [255, 230, 225] },
-  { name: "green", sky: [6, 54, 30],  gnd: [2, 22, 10], fill: [2, 20, 10], spk: [95, 245, 125], lo: [20, 120, 50], hi: [90, 255, 130],  dec: [16, 88, 46],  cs: [40, 110, 70], cb: [150, 255, 175], ch: [230, 255, 235] },
-  { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [95, 160, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
+  { name: "red",   sky: [70, 6, 18],  gnd: [91, 25, 28],  fill: [24, 2, 8],  spk: [255, 222, 210], lo: [150, 20, 35], hi: [255, 95, 85],   dec: [105, 18, 32], cs: [120, 40, 55], cb: [255, 150, 150], ch: [255, 230, 225] },
+  { name: "green", sky: [6, 54, 30],  gnd: [2, 22, 10], fill: [2, 20, 10], spk: [215, 255, 222], lo: [20, 120, 50], hi: [90, 255, 130],  dec: [16, 88, 46],  cs: [40, 110, 70], cb: [150, 255, 175], ch: [230, 255, 235] },
+  { name: "blue",  sky: [8, 20, 78],  gnd: [2, 6, 30],  fill: [2, 6, 28],  spk: [212, 228, 255], lo: [30, 60, 170], hi: [110, 170, 255], dec: [20, 42, 120], cs: [50, 70, 140], cb: [160, 195, 255], ch: [230, 240, 255] }];
 const LIME = [125, 255, 0], CYAN = [0, 255, 255], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 const CH = { real: 800, fill: k => 801 + k, gnd: k => 811 + k, plate: k => 821 + k, spk: k => 831 + k, cb: k => 841 + k, cs: k => 844 + k, chl: k => 847 + k,
-  dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, motif: k => 877 + k, glow: k => 883 + k, cloud: (i, t) => 760 + 3 * i + t };
+  dec: k => 851 + k, tile: k => 874 + k, bd: (k, i) => 700 + 16 * k + i, mote: (k, j) => 748 + 2 * k + j, markIn: 856, markOut: 857, av: k => 861 + k, avO: k => 865 + k, avI: k => 869 + k, edge: (k, p) => 890 + 4 * k + p, side: k => 905 + k, motif: k => 877 + k, glow: k => 883 + k, cloud: (i, t) => 760 + 3 * i + t };
 const DRIFT = [], MOTES = [], NEAR = [], PAR = [];   // PAR: v25, rows of trees / buildings behind the near row, scrolling slower (parallax)
    // NEAR: v24, each world's nearest scenery row, which scrolls with its play   // v23: the scenery rows that drift (world, group, amplitude, half period)
-const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, pat: (k, b) => 2300 + 10 * k + b, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, avc: k => 70 + k, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; } };
-{ const seen = new Map(), all = [["real", G.real], ["frame", G.frame], ["die", G.die]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
-  for (let k = 0; k < 3; k++) { all.push(["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
+const G = { drift: (k, i) => 2000 + 10 * k + i, mote: (k, i) => 2100 + 20 * k + i, par: (k, i) => 2200 + 10 * k + i, pat: (k, b) => 2300 + 10 * k + b, real: 5, copy: k => 10 + k, av: k => 20 + k, avm: (k, m) => 60 + 3 * k + m, frame: 30, die: 35, hi: k => 40 + k, avc: k => 70 + k, spf: k => 125 + k, cover: 76, layer: k => 80 + k, win: k => 90 + k, used: k => 110 + k, icon: k => 120 + k, clip: n => { if (n >= 1800) throw new Error("clip groups run into the drift / mote groups (2000+)"); return 200 + n; }, cap: n => { if (n >= 4000) throw new Error("cap groups past 8999"); return 5000 + n; } };
+{ const seen = new Map(), all = [["real", G.real], ["frame", G.frame], ["die", G.die], ["cover", G.cover]];        // every group range apart (v15: avm 24-32 had swallowed frame 30)
+  for (let k = 0; k < 3; k++) { all.push(["spf", G.spf(k)], ["avc", G.avc(k)], ["copy", G.copy(k)], ["av", G.av(k)], ["hi", G.hi(k)], ["layer", G.layer(k)], ["win", G.win(k)], ["used", G.used(k)], ["icon", G.icon(k)]); for (let m = 0; m < 3; m++) all.push(["avm", G.avm(k, m)]); }
   for (const [n, g] of all) { if (seen.has(g) && seen.get(g) !== n) throw new Error(`group ${g} is both ${seen.get(g)} and ${n}`); seen.set(g, n); if (g >= 200) throw new Error(`group ${g} runs into the clip groups`); } }
 const EDGE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.85));   // v21: the structures' lit inline, steady (no beat pulse)
+// v47 (his 12-18 call: "the structures ... are not visually out to me enough. Maybe let's add some 3D"; "a bit more vibrant and a
+// bit standing out compared to the same color background"): the inline a touch past the world's light toward white, and a
+// vivid 3D side face (between the low and the high light) behind every structure, up and right of it
+const CLIPF = arg("clipfade", "0.08");   // v47: a cut column switches fast (the v46 0.25-0.3 s fades left half-seen columns at the window edge: "unfinished" structures)
+const EDGE47 = w => w.hi.map(v => Math.round(v + (255 - v) * 0.25)), SIDE = w => w.lo.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.4)), D3 = +arg("depth3d", 7);
 const MODES = ["cube", "ball", "spider"];
 const BD = {};   // backdrop channels -> colour (filled by backdrop())
-const ch3 = k => [CH.plate(k), CH.gnd(k), CH.fill(k), CH.tile(k), CH.spk(k), CH.cb(k), CH.cs(k), CH.chl(k), CH.dec(k), CH.edge(k, 0), CH.edge(k, 1), CH.edge(k, 2), CH.edge(k, 3), CH.motif(k), CH.glow(k)]
+const ch3 = k => [CH.plate(k), CH.gnd(k), CH.fill(k), CH.tile(k), CH.spk(k), CH.cb(k), CH.cs(k), CH.chl(k), CH.dec(k), CH.edge(k, 0), CH.edge(k, 1), CH.edge(k, 2), CH.edge(k, 3), CH.side(k), CH.motif(k), CH.glow(k)]
   .concat(Object.keys(BD).map(Number).filter(c => (c >= CH.bd(k, 0) && c < CH.bd(k, 16)) || c === CH.mote(k, 0) || c === CH.mote(k, 1)));
 const colOf = (k, ch) => { const w = WORLD[k]; return ({ [CH.plate(k)]: w.sky, [CH.gnd(k)]: w.gnd, [CH.fill(k)]: w.fill, [CH.spk(k)]: w.spk, [CH.cb(k)]: w.cb, [CH.cs(k)]: w.cs,
-  [CH.chl(k)]: w.ch, [CH.dec(k)]: w.dec, [CH.tile(k)]: w.fill.map((v, i) => Math.round(v + (w.lo[i] - v) * 0.22)), [CH.motif(k)]: w.fill.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.42)), [CH.edge(k, 0)]: EDGE(w), [CH.edge(k, 1)]: EDGE(w), [CH.edge(k, 2)]: EDGE(w), [CH.edge(k, 3)]: EDGE(w), [CH.glow(k)]: w.hi })[ch] || BD[ch] || w.lo; };
+  [CH.chl(k)]: w.ch, [CH.dec(k)]: w.dec, [CH.tile(k)]: w.fill.map((v, i) => Math.round(v + (w.lo[i] - v) * 0.4)), [CH.side(k)]: SIDE(w), [CH.motif(k)]: w.fill.map((v, i) => Math.round(v + (w.hi[i] - v) * 0.42)), [CH.edge(k, 0)]: EDGE47(w), [CH.edge(k, 1)]: EDGE47(w), [CH.edge(k, 2)]: EDGE47(w), [CH.edge(k, 3)]: EDGE47(w), [CH.glow(k)]: w.hi })[ch] || BD[ch] || w.lo; };
 // a frozen world: a faded photo, paler and greyer each world deeper you are (the dream lab's "wash")
 // v16 (his note on v15: the grey wash was ugly): it keeps its own hue, dimmer and a little flatter each world deeper
 const wash = (c, n) => { if (!n) return c; const l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, f = Math.pow(0.6, n), m = 0.25 * n;
@@ -194,7 +205,7 @@ function gameplay() {
 const SKETCH = path.resolve(ROOT, arg("sketch", "specs/rgbdream_v29.sketch.json")), SPAWN_G = 9990;   // v39: its own group (60 is avatar 0's: GD spawned the cube on it, spinning)
 function gameplaySketch() {
   const crypto = require("crypto"), src = ["tools/sketchlevel.js", "lib/sketchink.js", "lib/pathroute.js", "lib/physics.js", "lib/sketch.js"].map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("|");
-  const fitOf = sk => { const hash = crypto.createHash("sha1").update(JSON.stringify(sk) + src + "|Z" + Z + "|G" + MIN_GAP + "|SF5").digest("hex").slice(0, 12);
+  const fitOf = sk => { const hash = crypto.createHash("sha1").update(JSON.stringify(sk) + src + "|Z" + Z + "|G" + MIN_GAP + "|SF5" + (process.env.GDLM_BALLCOYOTE === "0" ? "|BC0" : "")).digest("hex").slice(0, 12);
     const cf = path.join(ROOT, "local/rgbdream", `sketchfit_${hash}.json`); fs.mkdirSync(path.dirname(cf), { recursive: true });
     let F = fs.existsSync(cf) && !a.includes("--fresh") ? JSON.parse(fs.readFileSync(cf, "utf8")) : null;
     if (!F) { const t = Date.now(); const r = require("./sketchlevel.js").build(sk, { GD, beam: +arg("beam", 120), lead: LEAD_U, minGap: MIN_GAP, thin: true, fit: true, prune: true, seal: true, extra: [o(1913, X0, 900, { 371: r2(Z), 10: "0" })], log: s => console.log("  sketch: " + s) });
@@ -248,6 +259,27 @@ function gameplaySketch() {
             s.off = true; console.log(`  spider: tunnel floor at sketch ${Math.round(m0)} runs back to ${x0} under his drop; the yellow orb at ${Math.round(s.x)},${Math.round(s.y)} taken out (the spider flips down onto the floor)`); continue; } }
         if (atHole(s)) { console.log(`  spider: yellow orb at sketch ${Math.round(s.x)},${Math.round(s.y)} kept (the jump over a hole)`); continue; }
         s.off = true; console.log(`  spider: yellow orb at sketch ${Math.round(s.x)},${Math.round(s.y)} taken out`); } } }
+  // v47 (Evgeni 2026-12-18 call, the 48.2 s ball entry: "You need to jump in order to land on the upper block there, and it's
+  // really awkward. It's not how you want usually your entrances into a section"): a ground-mode portal he drew in the gap
+  // before a box (the cube had to jump up through it onto the box) stands ON that box instead, 2 blocks past its start, so the
+  // cube lands, walks a flat run and rolls into the new mode (DESIGN_RULES: 2 flat blocks before a ground portal). The dives
+  // (the first ball and the first spider portal) are moved by the cube leap below; cube portals are the leap-outs' and stay.
+  if (!a.includes("--asdrawn")) { const B = boxes(), st = sk.items.filter(it => it.k === "stamp" && /^portal:(ball|spider)$/.test(it.what)).sort((p, q) => p.x - q.x);
+    const dives = new Set(["ball", "spider"].map(m => st.find(s => s.what === "portal:" + m)));
+    const tops = sk.items.filter(it => it.k === "stroke" && it.col === "#ffffff" && it.pts.length > 4).map(it => { const xs = it.pts.map(q => q[0]), ys = it.pts.map(q => q[1]); return { it, x0: Math.min(...xs), x1: Math.max(...xs), y1: Math.max(...ys) }; });
+    for (const s of st) { if (dives.has(s) || B.some(([b, e]) => s.x >= b - 5 && s.x <= e + 5)) continue;
+      const nb = tops.filter(t => t.x0 > s.x && t.x0 < s.x + 90 && t.x1 - t.x0 >= 90).sort((p, q) => p.x0 - q.x0)[0]; if (!nb) continue;
+      // and no step up onto it either (the v47 test build: the portal stood on the box, but the box was a row over the one
+      // before it, so the cube still jumped up): a box that starts right where a lower one ends comes down level with it
+      // (his boxes are drawn as outlines or as two lines; the lower one here is two lines whose top is 7 units under this box's,
+      // which the reading snaps a whole row apart: the box comes down to 5 under the line's top, which reads as one row)
+      const lines = sk.items.filter(it => it.k === "stroke" && it.col === "#ffffff").map(it => { const xs = it.pts.map(q => q[0]), ys = it.pts.map(q => q[1]); return { it, x0: Math.min(...xs), x1: Math.max(...xs), y1: Math.max(...ys) }; });
+      const pv = lines.filter(t => t.it !== nb.it && t.x1 <= nb.x0 + 15 && t.x1 > nb.x0 - 60 && t.x1 - t.x0 >= 90 && t.y1 < nb.y1).sort((p, q) => q.y1 - p.y1)[0];
+      if (pv && nb.y1 - pv.y1 > 2 && nb.y1 - pv.y1 < 50) { const dy = pv.y1 - nb.y1 - 5; nb.it.pts = nb.it.pts.map(([x, y]) => [x, y + dy]); nb.y1 += dy;
+        console.log(`  flat entry: the box at sketch ${Math.round(nb.x0)}-${Math.round(nb.x1)} down ${Math.round(-dy)} to the box before it (no step up into the portal)`); }
+      const nx = Math.round(Math.min(nb.x0 + 75, (nb.x0 + nb.x1) / 2)), ny = Math.round(nb.y1 + 15);
+      console.log(`  flat entry: ${s.what} at sketch ${Math.round(s.x)},${Math.round(s.y)} -> ${nx},${ny} (on the box at ${Math.round(nb.x0)}-${Math.round(nb.x1)}, a flat walk in)`);
+      s.x = nx; s.y = ny; } }
   // v37 (Evgeni 2026-12-15: "now the part is off when we enter the blue dream ... We can just fix by moving parts of the level
   // forward"): see CUTS below (after the fit)
   let F = fitOf(sk), objects = objsOf(F), M = modesOf(objects, F);
@@ -311,6 +343,97 @@ function gameplaySketch() {
       xEndOverride = cut / 30 + 4;
       console.log(`  ending: you land on his last box at ${(tl / TPS).toFixed(2)} s (x ${Math.round(M.pth[tl].x)}); ${n0 - F.events.length} inputs after it dropped, the level ends ${END_WALK} s of walking later (x ${cut})`);
       M = modesOf(objects, F); } }
+  // v42 (Evgeni 2026-12-17, playing v41b on the laptop: "If I jump a bit early on the cloud, I die ... If I jump there anywhere,
+  // I just don't need to die. It doesn't need to be a timing", "the portal which is in the air. And if I jump into it, I just
+  // die", "some of the jumps are infinitely impossible than the others"): a fairness pass on the fitted layout, before anything
+  // is drawn (the drawn worlds copy it, so picture and play stay one). 1) every transition gives its 0.5 s of grace
+  // (tools/transitions.js grace: the hazard a held / tapped / let-go player dies on is taken out while the route still clears);
+  // 2) every press gets a fair player window (tools/slackfix.js: the hazard just outside a window under FAIR_MS taken out while
+  // the press stays needed). Never a block, orb, pad or portal, never the hidden seal rows. Cached by layout + route
+  // v44 (GD run 2, 2026-12-18): GD took no jump from an upside-down cube 6 ticks after it left a ceiling edge (64.0 s), where
+  // the sim's coyote rule jumped. Until a lab measures that rule, no planned press leans on it: a cube / ball press made in
+  // the air within 24 ticks of leaving a surface moves earlier, onto the surface, while the route still clears
+  if (!a.includes("--coyote")) { const w = GD.makeWorld(objects.concat([ZT]), F.header); let ev = F.events.slice().sort((p, q) => p.tick - q.tick), moved = 0;
+    for (let k = 0; k < ev.length; k++) { if (ev[k].type !== "press") continue; const pth = GD.run(w, ev).path, t = ev[k].tick, st = pth[t];
+      if (!st || st.grounded || !(st.mode === "cube" || st.mode === "ball")) continue; let last = -1; for (let u = t - 1; u >= Math.max(0, t - 24); u--) if (pth[u] && pth[u].grounded) { last = u; break; }
+      if (last < 0 || ev.some(e => e.type === "press" && e.tick > last && e.tick < t)) continue;
+      let ok = false; for (let d = t - last; d <= t - last + 6 && !ok; d++) { if (!pth[t - d] || !pth[t - d].grounded) continue;
+        const e2 = ev.map((e, j) => j === k || (j === k + 1 && e.type === "release") ? { ...e, tick: e.tick - d } : e);
+        if (k > 0 && e2[k].tick <= ev[k - 1].tick) continue; if (!GD.run(w, e2).dead) { ev = e2; ok = true; moved++;
+          console.log(`  fair: press at ${(t / TPS).toFixed(2)} s (${st.mode}, ${t - last} ticks off the edge) moved ${d} ticks earlier onto the surface`); } }
+      if (!ok) console.log(`  !! fair: press at ${(t / TPS).toFixed(2)} s is ${t - last} ticks off the edge (${st.mode}) and could not move`); }
+    if (moved) F = Object.assign({}, F, { events: ev }); }
+  if (!a.includes("--nofair")) { const FAIR_MS = +arg("fair", 100), crypto = require("crypto"), keyQ = q => q.id + "@" + Math.round(q.x) + "," + Math.round(q.y);
+    const fsrc = ["tools/transitions.js", "tools/slackfix.js", "lib/windows.js", "lib/difficulty.js", "lib/physics.js"].map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("|");
+    const fh = crypto.createHash("sha1").update(JSON.stringify(objects.map(keyQ)) + JSON.stringify(F.events) + fsrc + "|hs1|" + FAIR_MS + "|" + (process.env.GDLM_BALLCOYOTE || "")).digest("hex").slice(0, 12), ff = path.join(ROOT, "local/rgbdream", `fair_${fh}.json`);
+    let FR = fs.existsSync(ff) ? JSON.parse(fs.readFileSync(ff, "utf8")) : null;
+    if (!FR) { const t0 = Date.now(), lv = { objects: objects.concat([ZT]), header: F.header }, guard = q => !!(q.seal || q.pit || q.spawn);
+      const g = require("./transitions.js").grace(GD, lv, F.events, { keep: guard, all: true, rounds: 12 });
+      const sl = require("./slackfix.js").fix({ GD, objects: lv.objects, header: lv.header, events: F.events, min: FAIR_MS, log: s => console.log("  fair: " + s) });
+      // 3) a button held from the first frame (tools/holdstart.js, his v25 "start hold desyncs"): where it dies on a seal
+      // spike, that seal run moves a block away (kept while the route clears)
+      const hsMoved = []; { const keepIdx = lv.objects.map((q, i) => i).filter(i => { const f = GD.objInfo(lv.objects[i].id); return !(f && f.kind === "decoration") || lv.objects[i].spawn || (lv.objects[i].id >= 3800 && lv.objects[i].id < 3900); });
+        const dyOf = new Map(); const at = i => dyOf.has(i) ? { ...lv.objects[i], y: lv.objects[i].y + dyOf.get(i) } : lv.objects[i];
+        for (let r = 0; r < 4; r++) { const w = GD.makeWorld(keepIdx.map(at), lv.header);
+          const q = GD.run(w, [{ type: "press", tick: 0 }, { type: "release", tick: 360 }]); if (!q.dead || !q.killer) break;
+          const k = keepIdx.find(i => { const o = at(i); return o.id === q.killer.id && Math.abs(o.x - q.killer.x) < 1 && Math.abs(o.y - q.killer.y) < 1; });
+          if (k === undefined || !lv.objects[k].seal) break; const ko = at(k), dy = lv.objects[k].seal === "under" || (lv.objects[k].seal === "face" && lv.objects[k].rot === 180) ? -30 : 30;
+          const run = keepIdx.filter(i => lv.objects[i].seal === lv.objects[k].seal && Math.abs(at(i).y - ko.y) < 1 && Math.abs(at(i).x - ko.x) <= 90);
+          run.forEach(i => dyOf.set(i, (dyOf.get(i) || 0) + dy));
+          if (GD.run(GD.makeWorld(keepIdx.map(at), lv.header), F.events).dead) { run.forEach(i => dyOf.set(i, dyOf.get(i) - dy)); break; }
+          console.log(`  fair: held from the start died on the seal at (${Math.round(ko.x)}, ${Math.round(ko.y)}): ${run.length} seal spikes moved a block away`); }
+        dyOf.forEach((d, i) => { if (d) hsMoved.push([keyQ(lv.objects[i]), d]); }); }
+      const removed = g.removed.map(r => `${r.id}@${r.x},${r.y}`).concat([...sl.remove].map(i => keyQ(lv.objects[i])));
+      const moved = [...sl.moved].map(([i, d]) => [keyQ(lv.objects[i]), d]).concat(hsMoved);
+      const scaled = [...sl.scaled].map(([i, k]) => [keyQ(lv.objects[i]), k]);
+      const shifted = [...sl.shifted].map(([i, d]) => [keyQ(lv.objects[i]), d]);
+      FR = { removed, moved, scaled, shifted, grace: g.removed.map(r => `${r.t.toFixed(2)} s: hazard ${r.id} at (${r.x}, ${r.y})`), graceLeft: (g.left || []).map(q => q.t ? q.t.toFixed(2) + " s" : String(q)), slack: sl.notes, secs: (Date.now() - t0) / 1000 };
+      fs.writeFileSync(ff, JSON.stringify(FR)); }
+    const gone = new Set(FR.removed), mv = new Map(FR.moved || []); objects = objects.filter(q => !gone.has(keyQ(q)) || q.seal || q.pit);
+    if (mv.size) objects = objects.map(q => mv.has(keyQ(q)) ? { ...q, y: q.y + mv.get(keyQ(q)) } : q);
+    const shf = new Map(FR.shifted || []), scl = new Map(FR.scaled || []);
+    if (scl.size) objects = objects.map(q => scl.has(keyQ(q)) ? { ...q, props: { ...q.props, 32: String(scl.get(keyQ(q))) } } : q);
+    if (shf.size) objects = objects.map(q => shf.has(keyQ(q)) ? { ...q, x: q.x + shf.get(keyQ(q)) } : q);
+    // 4) a transition grace could not give by taking a hazard out (a gravity portal over a box with a step right after it):
+    // the portal itself moves 1-3 blocks earlier, kept when the route clears and that transition then has its grace
+    if (FR.graceLeft.length) { const T = require("./transitions.js"), PORT = new Set([10, 11, 12, 13, 47, 111, 660, 745, 1331, 1933]);
+      const checks = objs => { const w = GD.makeWorld(objs.concat([ZT]), F.header), r = GD.run(w, F.events); return r.dead ? null : T.routeChecks(GD, w, F.events, r.path); };
+      const bad = c => (c.noinput && c.noinput.dies) || (c.held && c.held.dies) || (c.tap && c.tap.dies);
+      for (const tl of FR.graceLeft.map(parseFloat)) { const c0 = (checks(objects) || []).find(c => Math.abs(c.t - tl) < 0.05); if (!c0) continue;
+        const pi = objects.findIndex(q => PORT.has(q.id) && Math.abs(q.x - c0.x * 30) < 60); if (pi < 0) continue; let done = false;
+        for (const dx of [-30, -60, -90, 30, 60, 90, 120, 150, 180, 210]) { const objs = objects.map((q, i) => i === pi ? { ...q, x: q.x + dx } : q), cs = checks(objs);
+          if (!cs) continue; const c1 = cs.find(c => Math.abs(c.t - tl) < 0.3 && c.change === c0.change); const nBad = cs.filter(bad).length, oBad = (checks(objects) || []).filter(bad).length;
+          if (c1 && !bad(c1) && nBad < oBad) { console.log(`  fair: ${tl.toFixed(2)} s ${c0.change}: its portal at (${Math.round(objects[pi].x)}, ${Math.round(objects[pi].y)}) ${Math.abs(dx)} units ${dx < 0 ? "earlier" : "later"} -- grace back`);
+            objects = objs; FR.graceLeft = FR.graceLeft.filter(g => Math.abs(parseFloat(g) - tl) > 0.01); done = true; break; } }
+        if (!done) console.log(`  fair: ${tl.toFixed(2)} s ${c0.change}: no portal nudge gives it grace`);
+        // 5) v46 (GD fairness run: a jump held through the 48.2 s ball portal flipped the ball up into the over seal): a
+        // short lip of blocks over the entry, one row under the roof he drew next, so a held flip rides it and lives its
+        // grace; kept only when the route clears and the transition then has its grace. His boxes are never moved.
+        if (!done) { const px = objects[pi].x, py = c0.y != null ? c0.y * 30 : objects[pi].y;
+          outer: for (const y of [py + 180, py + 150, py + 120, py + 210]) for (const [a0, a1] of [[90, 150], [90, 180], [60, 150]]) {
+            const lip = []; for (let x = Math.round((px + a0) / 30) * 30 - 15; x <= px + a1; x += 30) lip.push({ id: 1, x, y: Math.round((y - 15) / 30) * 30 + 15, props: {}, lip: true });
+            if (lip.some(b => objects.some(q => Math.abs(q.x - b.x) < 20 && Math.abs(q.y - b.y) < 20))) continue;
+            const objs = objects.concat(lip), cs = checks(objs); if (!cs) continue; const c1 = cs.find(c => Math.abs(c.t - tl) < 0.3 && c.change === c0.change);
+            if (c1 && !bad(c1)) { console.log(`  fair: ${tl.toFixed(2)} s ${c0.change}: a ${lip.length}-block lip at y ${lip[0].y} over x ${lip[0].x}-${lip[lip.length - 1].x} -- grace back`);
+              objects = objs; FR.graceLeft = FR.graceLeft.filter(g => Math.abs(parseFloat(g) - tl) > 0.01); done = true; break outer; } } } } }
+    for (const n of FR.grace) console.log("  fair: grace " + n);
+    if (FR.graceLeft.length) console.log("  !! fair: transitions still without grace at " + FR.graceLeft.join(", "));
+    for (const n of FR.slack) console.log("  fair: " + n);
+    console.log(`  fair: ${FR.removed.length} hazards taken out, ${(FR.moved || []).length} objects moved (${FR.secs.toFixed(0)} s)`); M = modesOf(objects, F); }
+  // v49 (Evgeni 2026-12-19: "After the exits of the dreams ... we need like a moment to at least see what we are doing ... in
+  // the exits it looks bad"): after each jump OUT lands, the route hopped along his flat box (his line drawn a little above it
+  // made hops cheaper than walking). Presses in the CALM s after that landing are dropped, one at a time, kept dropped while the
+  // whole route still clears; a press the layout needs (a spike) stays
+  if (!a.includes("--nocalm")) { const CALMS = String(arg("calm", "2.5,1")).split(",").map(Number), w = GD.makeWorld(objects.concat([ZT]), F.header), xEnd = Math.max(...objects.filter(q => q.id === 1).map(q => q.x)) - 200;
+    const clears = ev => { const r = GD.run(w, ev); return !r.dead && r.path[r.path.length - 1].x >= xEnd; };
+    let ev = F.events.slice().sort((p, q) => p.tick - q.tick), dropped = 0;
+    for (const [n, i] of [M.iOut1, M.iOut2].entries()) { const CALM = CALMS[n] != null ? CALMS[n] : CALMS[0], pth = GD.run(w, ev).path, tp = ev.find(e => e.type === "press" && pth[e.tick] && pth[e.tick].x > M.modeAt[i].x && pth[e.tick].mode === "cube");
+      if (!tp) continue; const tl = landOf(pth, tp.tick);
+      for (const e of ev.filter(e => e.type === "press" && e.tick > tl - 2 && e.tick <= tl + CALM * TPS)) {
+        const k = ev.indexOf(e), rel = ev.slice(k + 1).find(q => q.type !== "press"), e2 = ev.filter(q => q !== e && q !== rel);
+        if (clears(e2)) { ev = e2; dropped++; console.log(`  calm: press at ${(e.tick / TPS).toFixed(2)} s dropped (${((e.tick - tl) / TPS).toFixed(2)} s after the jump-out landing at ${(tl / TPS).toFixed(2)} s)`); }
+        else console.log(`  calm: press at ${(e.tick / TPS).toFixed(2)} s kept (the route needs it)`); } }
+    if (dropped) { F = Object.assign({}, F, { events: ev }); M = modesOf(objects, F); } }
   // v38: is the run on HIS way? Where it rides the other side of a structure from his drawn path, the build stops (his
   // "Plan the intended path and then compare whether the solver is what we see or not")
   if (SKETCH.endsWith("rgbdream_v29.sketch.json")) { const L1 = require("../lib/sketchink.js").readLayout(sk, {}), lift = Math.max(0, 2 - Math.min(...L1.cells.map(c => c[1]))) * 30;
@@ -364,21 +487,23 @@ function sceneOf(k, x0, x1, R) {
 // v17 (his note: "i dont want normal spikes"): every spike is drawn as its world's own hazard, from GD's right triangles (693):
 // red crystal shards, green hooked thorns, blue icicle crowns; a pale body with a dark core. The real (hidden) spike keeps the
 // hitbox; the drawing stays inside its 30-unit cell, tip where GD's tip is
+// v46: bolder -- one big shard filling the cell (first) and fewer, larger side shards
 const SPIKE_SHAPES = [
-  [[[-8, -14], [8, -14], [0, 14]], [[-14, -14], [-6, -14], [-11, 1]], [[6, -14], [14, -14], [11, -2]]],
-  [[[-11, -14], [9, -14], [3, 14]], [[-12, -14], [-4, -14], [-14, 0]], [[3, -14], [12, -14], [12, -4]]],
-  [[[-6, -14], [6, -14], [0, 14]], [[-14, -14], [-5, -14], [-10, 4]], [[5, -14], [14, -14], [10, 4]]]];
+  [[[-11, -14], [11, -14], [1, 14]], [[-14.5, -14], [-4, -14], [-12.5, 0]]],
+  [[[-12, -14], [10, -14], [4, 14]], [[3, -14], [14.5, -14], [13, -1]]],
+  [[[-9, -14], [9, -14], [0, 14]], [[-14.5, -14], [-5, -14], [-11.5, 2]], [[5, -14], [14.5, -14], [11.5, 2]]]];
 function dreamSpike(k, q) {
   const SVG = require("./svg2gd.js"), sc = q.props[32] ? +q.props[32] : 1, fx = q.flipX ? -1 : 1, fy = q.flipY ? -1 : 1;
   const t = (+(q.rot || 0)) * Math.PI / 180, tf = ([x, y]) => { x *= fx * sc; y *= fy * sc; return [x * Math.cos(t) + y * Math.sin(t), -x * Math.sin(t) + y * Math.cos(t)]; };
   const z = k ? 20 * k + 8 : -8, out = [];
   const tri = (T, ch, zz) => { for (const r of SVG.triToRight(T.map(tf).map(([x, y]) => [x, -y]), null, 1, 0.4))
     out.push([693, r.x, -r.y, 1, Object.assign({ 128: r2(r.w / 30), 129: r2(r.h / 30), 6: r2(((r.rot % 360) + 360) % 360), 21: String(ch), 25: String(zz) }, r.fx ? { 4: "1" } : {})]); };
-  for (const T of SPIKE_SHAPES[k]) {
-    tri(T, CH.spk(k), z);
-    const cx = (T[0][0] + T[1][0] + T[2][0]) / 3, cy = (T[0][1] + T[1][1] + T[2][1]) / 3;   // the dark core, a smaller copy toward the base
-    tri(T.map(([x, y]) => [cx + (x - cx) * 0.5, cy - 3 + (y - cy) * 0.5]), CH.fill(k), z + 1);
-  }
+  // v46 (his: "I can't see the spikes", "looks very drawn"): GD's spike look in each world's shape -- a near-black body with a
+  // bright rim all round (GD draws its spike black with a white outline), a small core in the world's colour in the main shard
+  const cen = T => [(T[0][0] + T[1][0] + T[2][0]) / 3, (T[0][1] + T[1][1] + T[2][1]) / 3], sc_ = (T, f, dy = 0) => { const [cx, cy] = cen(T); return T.map(([x, y]) => [cx + (x - cx) * f, cy + dy + (y - cy) * f]); };
+  for (const T of SPIKE_SHAPES[k]) tri(sc_(T, 1.26, -0.7), CH.spk(k), z - 1);
+  for (const T of SPIKE_SHAPES[k]) tri(T, CH.fill(k), z);
+  tri(sc_(SPIKE_SHAPES[k][0], 0.42, -1.5), CH.glow(k), z + 1);
   return out;
 }
 // cloud puffs round a rectangle (the dream lab v14e border: waves along the edge, big round corners), each puff in three tones
@@ -389,12 +514,25 @@ function puffs(u0, v0, u1, v1, R) {
   // big round puffs on the corners
   const out = [], W = u1 - u0, H = v1 - v0, per = 2 * (W + H), at = d => { d = ((d % per) + per) % per;
     if (d < W) return [u0 + d, v0, 0, -1]; if ((d -= W) < H) return [u1, v0 + d, 1, 0]; if ((d -= H) < W) return [u1 - d, v1, 0, 1]; d -= W; return [u0, v1 - d, -1, 0]; };
-  const size = d => 0.78 + 0.22 * Math.sin(2 * Math.PI * d / per * 9 + 1.3) + 0.12 * Math.sin(2 * Math.PI * d / per * 4 + 0.4);
-  for (let d = 0; d < per;) { const sc = size(d) * (0.92 + 0.16 * R()), [u, v, nx, ny] = at(d), r = 25 * sc;
-    out.push([u + nx * 0.25 * r, v + ny * 0.25 * r, sc]); d += 1.15 * r; }
-  for (let d = 12; d < per;) { const sc = 0.55 * size(d + 40) * (0.9 + 0.2 * R()), [u, v, nx, ny] = at(d), r = 25 * sc;
-    out.push([u - nx * 0.9 * r, v - ny * 0.9 * r, sc]); d += 1.5 * r; }
-  for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) out.push([u, v, 1.35 + 0.2 * R()]);
+  // v47 (his 12-18 call: "I want the clouds to be a bit less ... symmetric ... too balanced"): the bank swells in a few
+  // uneven billows (random places, widths and heights, never a regular wave), a heavier top than bottom, puffs pushed out
+  // by different amounts, and the corners of different sizes (one big billow, one small)
+  // v48 (his 12-19: "the clouds are still spread way too uniformly around the structure, in all dreams"): a few big billows
+  // that bulge INTO the window (clumps of large puffs pushed inward, a second and third layer there), long thin stretches
+  // between them where the bank is a slim rim, and puff sizes that jump (a big one beside small ones), never an even ring
+  const nb = 3 + Math.floor(R() * 2), bil = Array.from({ length: nb }, () => ({ c: R() * per, w: per * (0.03 + 0.07 * R()), h: 0.5 + 0.8 * R() }));
+  const side = d => { d = ((d % per) + per) % per; return d < W ? 1.1 : d < W + H ? 0.9 : d < 2 * W + H ? 0.78 : 0.95; };   // top heavy, bottom light
+  const bl = d => bil.reduce((u, b) => { const e = Math.min(Math.abs(d - b.c), per - Math.abs(d - b.c)); return u + b.h * Math.exp(-(e * e) / (b.w * b.w)); }, 0);
+  const size = d => side(d) * (0.5 + bl(d));
+  for (let d = 0; d < per;) { const jump = R() < 0.18 ? 1.45 : 0.75 + 0.4 * R(), sc = size(d) * jump, [u, v, nx, ny] = at(d), r = 25 * sc, push = 0.05 + 0.5 * R();
+    out.push([u + nx * push * r, v + ny * push * r, sc]); d += (0.8 + 0.45 * R()) * r; }
+  for (let d = 12; d < per;) { const b = bl(d + 40), sc = (0.35 + 0.45 * b) * side(d) * (0.7 + 0.6 * R()), [u, v, nx, ny] = at(d), r = 25 * sc;
+    out.push([u - nx * (0.6 + 0.5 * R()) * r, v - ny * (0.6 + 0.5 * R()) * r, sc]); d += (b > 0.4 ? 0.9 : 2.2 + 1.5 * R()) * r; }
+  // the billows' clumps: 2-4 more puffs each, deeper in the window
+  for (const b of bil) { const n = 2 + Math.floor(R() * 3); for (let j = 0; j < n; j++) { const d = b.c + (R() - 0.5) * 1.4 * b.w, [u, v, nx, ny] = at(d), sc = (0.55 + 0.5 * R()) * b.h * side(d), r = 25 * sc;
+    out.push([u - nx * (1.1 + 0.9 * R()) * r, v - ny * (1.1 + 0.9 * R()) * r, sc]); } }
+  const cs = [1.6, 1.0, 1.3, 0.85].map(c => c + 0.2 * R()), sh = Math.floor(R() * 4);
+  [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].forEach(([u, v], i) => out.push([u, v, cs[(i + sh) % 4]]));
   return out;
 }
 
@@ -478,7 +616,7 @@ function build() {
       [L_("clouds", 0.6, 250, { size: 120, gap: 2 }), L_("mountains", 0.9, 40, { h: 250, snow: false }), L_("mountains", 0.75, 30, { h: 150, snow: false }),
        L_("city", 0.6, 25, { size: 170, winShare: 0.1, open: 0.12 }), L_("trees", 0.42, 15, { kind: "pine", size: 140, gap: 0.45, rocks: true, open: 0.15 }),
        L_("trees", 0.2, 5, { kind: "pine", size: 190, gap: 0.6, rocks: true, open: 0.2 })],
-      [L_("clouds", 0.6, 250, { size: 110, gap: 2 }), L_("mountains", 0.88, 40, { h: 210 }), L_("hills", 0.72, 50, { h: 100 }),
+      [L_("clouds", 0.6, 250, { size: 110, gap: 2 }), L_("mountains", 0.88, 40, { h: 210 }), ...(SKETCHED ? [] : [L_("hills", 0.72, 50, { h: 100 })]),   // v41: with no ground strip a hill is a bare dark disc
        L_("trees", 0.5, 30, { kind: "round", size: 110, gap: 0.35, open: 0.12 }),
        L_("trees", 0.25, 15, { kind: "round", size: 150, bushes: true, rocks: true, grass: 42, open: 0.15 })],
       [L_("clouds", 0.65, 260, { size: 100, gap: 2.5 }), L_("mountains", 0.93, 50, { h: 170, snow: false }), L_("city", 0.82, 40, { size: 210, winShare: 0.14, open: 0.02 }),
@@ -489,7 +627,7 @@ function build() {
     const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
     for (let k = 0; k <= D; k++) {
       const w = WORLD[k], s = Math.pow(S, k), gnd = GY - CAMB, [rx0, ry0, rx1, ry1] = k ? (() => { const [a0, b0] = mapK(k, 0, 0), [a1, b1] = mapK(k, W, H); return [wx(a0), wy(b0), wx(a1), wy(b1)]; })() : [wx(-60), SKETCHED ? wy(0) : GY, wx(W + 60), wy(H)];
-      const lit = CH.bd(k, 14), glow = CH.bd(k, 15); BD[lit] = mix(w.sky, w.hi, 0.45); BD[glow] = mix(w.sky, w.ch, 0.5);
+      const lit = CH.bd(k, 14), glow = CH.bd(k, 15); BD[lit] = k === 2 ? mix(w.sky, w.ch, 0.72) : mix(w.sky, w.hi, 0.45); BD[glow] = mix(w.sky, w.ch, 0.5);   // v41b: the blue city's windows lit (the blue dream read dark and empty)
       // v23 (his: "the point of the deco is that its moving in the dreams well, its just static now"): each row of a world's
       // scenery drifts gently to and fro, the near rows more than the far ones (parallax), the clouds most; it stops while
       // its world is frozen. A row is clipped AMP inside its window, so its drift never crosses the window's edge.
@@ -530,7 +668,7 @@ function build() {
             objs.push({ id: q.id, x: X, y: Y, rot: 0, flipX: false, flipY: false, props: p }); }
           MOTES.push({ k, g, dx, dy, per: 3.5 + 2 * RM(), at: RM() }); } }
       PLANS[k].forEach(([row, f, opt, lift], i) => {
-        const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, f * (1 - 0.3 * k));   // v21: quieter backdrop deeper in, so the play reads
+        const ch = CH.bd(k, i); BD[ch] = mix(w.sky, w.hi, BGF * f * [1, 0.7, 0.62][k]);   // v46 (his 12-17: "I can't see the spikes", "still pretty bland"): the scenery a step back into the sky so the play reads first   // v41b: the blue rows a step out of the sky (was 0.4: a murky blue)   // v21: quieter backdrop deeper in, so the play reads
         // v24 (his: "the deco is still weak compared to the moving background in the real one"): the nearest row is not a
         // still picture any more: it is laid along the world's own play and scrolls with it (emitted with the play below)
         if (i === PLANS[k].length - 1) { NEAR[k] = { row, opt, lift, ch, gnd, lit, glow }; return; }
@@ -550,23 +688,56 @@ function build() {
   // the avatars: cube (icon 1), ball (a disc with a bar across, so it reads rolling), spider (a flat body on four legs)
   const SPOT = [], avPos = [];
   for (let k = 0; k <= D; k++) { const [u, v] = mapK(k, BACK, GY + 15 - CAMB), s = Math.pow(S, 0.7 * k), g = G.av(k) + lg(k), X = wx(u), Y = wy(v); SPOT[k] = [X, Y]; avPos[k] = [X, Y];   // v21 (his: the inner dreams "hard to see ... the gamemode"): the avatar a little bigger than its world (s^0.7k)
-    const put = (m, id, dx, dy, p) => objs.push(o(id, X + dx * s, Y + dy * s, Object.assign({ 57: g + "." + G.avm(k, m), 24: "5" }, p)));
+    const put = (m, id, dx, dy, p) => objs.push(o(id, X + dx * s, Y + dy * s, Object.assign({ 57: g + "." + (m === 3 ? G.spf(k) : G.avm(k, m)), 24: "5" }, p)));
     const zz = n => String(40 * k + 8 + n);
     // v32 (his: "the spider is broken again ... i asked to check it like 8th time"): every turn of an avatar's shape is about
     // ONE point, the player's own centre: a hidden dot alone in group avc. A turn about a shape's own group (GD / the viewer:
     // its first object) turned the spider about its eye, and the cube spins and leap turns on the whole avatar carried
     // over into the spider, so its legs pointed at the air (tools/avatarsync.js SPIDER checks it)
     objs.push(o(211, X, Y, { 57: g + "." + G.avc(k), 24: "5", 32: "0.02", 21: String(CH.avO(k)), 25: zz(0) }));
-    for (const [sc, ch, z] of [[1, CH.avO(k), 0], [0.82, CH.av(k), 1], [0.5, CH.avO(k), 2], [0.36, CH.avI(k), 3]]) put(0, 211, 0, 0, { 32: r2(s * sc), 21: String(ch), 25: zz(z) });
-    put(1, 497, 0, 0, { 32: r2(0.62 * s), 21: String(CH.avO(k)), 25: zz(0) }); put(1, 497, 0, 0, { 32: r2(0.5 * s), 21: String(CH.av(k)), 25: zz(1) });
-    put(1, 211, 0, 0, { 128: r2(0.85 * s), 129: r2(0.16 * s), 21: String(CH.avO(k)), 25: zz(2) }); put(1, 497, 0, 0, { 32: r2(0.22 * s), 21: String(CH.avI(k)), 25: zz(3) });
-    // v27 (his: "make the gamemode look ... as similar as possible to a zoomed real one"): the ball gets the real ball's cross
-    // (two bars, so its roll reads), the spider an eye on its head
-    put(1, 211, 0, 0, { 128: r2(0.16 * s), 129: r2(0.85 * s), 21: String(CH.avO(k)), 25: zz(2) });
-    put(2, 497, 7, 6, { 32: r2(0.16 * s), 21: String(CH.avO(k)), 25: zz(3) }); put(2, 497, 7.5, 6.5, { 32: r2(0.08 * s), 21: String(CH.avI(k)), 25: zz(4) });
-    put(2, 211, 0, 3, { 128: r2(1.0 * s), 129: r2(0.6 * s), 21: String(CH.avO(k)), 25: zz(0) }); put(2, 211, 0, 3, { 128: r2(0.82 * s), 129: r2(0.44 * s), 21: String(CH.av(k)), 25: zz(1) });
-    put(2, 211, 0, 3, { 32: r2(0.24 * s), 21: String(CH.avI(k)), 25: zz(2) });
-    for (const sd of [-1, 1]) for (const f of [0.18, 0.42]) put(2, 211, sd * f * 30, -9, { 128: "0.1", 129: r2(0.38 * s), 6: String(sd * 25), 21: String(CH.avO(k)), 25: zz(0) });
+    // v46 (his 12-17: "the ball doesn't look like the ball", "the spider ... the worst"): the avatars are now his own icons
+    // as GD draws them (the PC read them from his save + GD's icon art, 12-18: cube 1, ball 1, spider 1, colours lime / cyan,
+    // no glow) rebuilt from flat shapes: the cube's black-ringed hole and cyan core, the ball a pinwheel saw of 8 hooked teeth
+    // round a cyan 8-point star, the spider a head wide at the top with a round cyan eye on four hooked legs. Every part has
+    // a black outline under it, as GD's icons do. Units: the 30-unit icon box, y up, about the player's centre.
+    const OK = String(CH.avO(k)), LM = String(CH.av(k)), CY = String(CH.avI(k));
+    const disc = (m, x, y, r, ch, z) => put(m, 497, x, y, { 32: r2(2 * r / 50 * s), 21: ch, 25: zz(z) });
+    const sq = (m, x, y, w, h, rot, ch, z) => put(m, 211, x, y, Object.assign({ 128: r2(w / 30 * s), 129: r2(h / 30 * s), 21: ch, 25: zz(z) }, rot ? { 6: r2(rot) } : {}));
+    // a right triangle by its right-angle corner P and its two legs u, v (GD's 693: right angle bottom-right, flipped bottom-left)
+    const tri = (m, P, u, v, ch, z) => { const lu = Math.hypot(u[0], u[1]), lv = Math.hypot(v[0], v[1]), fu = Math.atan2(u[1], u[0]) * 180 / Math.PI, fl = u[0] * v[1] - u[1] * v[0] > 0;
+      put(m, 693, P[0] + (u[0] + v[0]) / 2, P[1] + (u[1] + v[1]) / 2, Object.assign({ 128: r2(lu / 30 * s), 129: r2(lv / 30 * s), 6: r2(-(fl ? fu : fu + 180)), 21: ch, 25: zz(z) }, fl ? { 4: "1" } : {})); };
+    const bar = (m, A, B, wd, ch, z) => { const dx = B[0] - A[0], dy = B[1] - A[1]; sq(m, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, wd, Math.hypot(dx, dy) + wd * 0.3, Math.atan2(dx, dy) * 180 / Math.PI, ch, z); };
+    // cube
+    [[30, OK], [27.2, LM], [16.1, OK], [13.3, String(CH.plate(k))], [8.4, OK], [5.5, CY]].forEach(([w, ch], i) => sq(0, 0, 0, w, w, 0, ch, i));
+    // ball: outline disc, 8 hooked teeth (black under green), body, star core
+    disc(1, 0, 0, 11.6, OK, 0);
+    for (let i = 0; i < 8; i++) { const t = (i * 45 + 10) * Math.PI / 180, er = [Math.cos(t), Math.sin(t)], et = [Math.sin(t), -Math.cos(t)];
+      const P = r => [er[0] * r, er[1] * r], add = (A, B, f) => [A[0] + B[0] * f, A[1] + B[1] * f];
+      tri(1, add(P(8.4), et, -1.2), [er[0] * 7.6, er[1] * 7.6], [et[0] * 8, et[1] * 8], OK, 1);
+      tri(1, P(9.4), [er[0] * 5.2, er[1] * 5.2], [et[0] * 5.4, et[1] * 5.4], LM, 2); }
+    disc(1, 0, 0, 10.2, LM, 3);
+    sq(1, 0, 0, 11.2, 11.2, 0, OK, 4); sq(1, 0, 0, 11.2, 11.2, 45, OK, 4); sq(1, 0, 0, 8.6, 8.6, 0, CY, 5); sq(1, 0, 0, 8.6, 8.6, 45, CY, 5);
+    // spider: legs, head (a block and its slanted left side), eye with a glint. GD flips an upside-down spider top to bottom and
+    // it still faces right (eye on the right), so it is drawn twice: m 2 standing, m 3 hanging (G.spf), one shown by gravity
+    const LEGS = [[[-4, -0.5], [-9.6, -3], [-11.4, -9]], [[-0.6, -1], [-3, -3.4], [-3.8, -9]], [[3.2, -1], [3.4, -4], [3, -9]], [[9, -0.5], [11.6, -3], [12.2, -9]]];
+    for (const fy of [1, -1]) { const m = fy > 0 ? 2 : 3, F = ([x, y]) => [x, fy * y], T = (P, u, v, ch, z) => tri(m, F(P), F(u), F(v), ch, z);
+      for (const [wd, ch, z] of [[4.2, OK, 0], [2.4, LM, 1]]) for (const [A, K, B] of LEGS) { bar(m, F(A), F(K), wd, ch, z); bar(m, F(K), F(B), wd, ch, z);
+        disc(m, ...F(K), z ? 1.2 : 2.1, z ? LM : OK, z); }
+      sq(m, 3.65, fy * 4.5, 15.6, 11.4, 0, OK, 2); T([-3, 10.2], [-7.4, 0], [0, -11.6], OK, 2);
+      sq(m, 3.65, fy * 4.5, 13.8, 9.6, 0, LM, 3); T([-2.2, 9.4], [-5.6, 0], [0, -9.6], LM, 3);
+      disc(m, 5.4, fy * 5, 2.9, OK, 4); disc(m, 5.4, fy * 5, 2.1, CY, 5); disc(m, 4.7, fy * 5 + 0.8, 0.7, String(CH.chl(k)), 6); }
+    // v46 (his: "the motion looks not like geometry dash"): GD throws small squares off the player's back as it goes. A particle
+    // emitter (2065) rides with the avatar; position type 0 keeps its squares on the screen, and as the camera follows the player
+    // in x, squares thrown back stream away behind it like GD's own (settings fields: tools/skitrail.js). Off with --trail 0
+    // v46l (his 12-18 call: "there is no trail"; PC shots showed 5-10 dim lime specks, lost on the green world): two emitters --
+    // squares white at birth fading to lime (they read on every world's sky), bigger, denser, longer-lived; and a soft glow streak
+    // (texture 25) right behind the avatar, like the ribbon GD draws behind its own icon
+    if (+arg("trail", 1)) { const em = v => { const f = new Array(72).fill(0);
+        Object.assign(f, { 0: v.max, 1: -1, 2: v.life, 3: v.life / 4, 4: v.rate, 5: 180, 6: v.ang, 7: v.sp * s, 8: v.sp * s / 3, 9: 1, 10: v.sy * s,
+          17: v.size * s, 18: v.size * s / 4, 21: 1, 23: 1, 25: 1, 27: v.a, 29: v.end * s, 33: 0.49, 35: 1, 37: 0, 39: 0, 41: 0, 43: 0.2, 52: 0, 57: v.tex });
+        objs.push(o(2065, X - 13 * s, Y - 9 * s, { 57: g, 24: "5", 25: zz(-2), 145: f.map(x => String(+(+x).toFixed(4))).join("a") })); };
+      em({ max: 70, life: 0.5, rate: 120, ang: 22, sp: 160, sy: 5, size: 7, end: 2, a: 1, tex: 0 });
+      em({ max: 90, life: 0.22, rate: 360, ang: 4, sp: 260, sy: 3, size: 13, end: 4, a: 0.55, tex: 25 }); }
     // v26 (his v25 run: "when i jump into the dream a bit early and i die, it looks weird"): the real player is hidden, so a death
     // showed nothing, the drawn avatar just stopped. Every avatar carries a burst (group die, off from the start); GD's on-death
     // trigger turns it on, so you see where you died in whatever world you are in (tools/deathvis.js NODEATH)
@@ -600,6 +771,9 @@ function build() {
     const k = GP.worldAt(q.x), X = q.x - off(k, q.x), c = Math.round((q.x - 15) / 30), r = Math.round((q.y - 15) / 30), parts = [];
     const extra = Object.assign({}, q.rot ? { 6: r2(q.rot) } : {}, q.flipX ? { 4: "1" } : {}, q.flipY ? { 5: "1" } : {});
     if (q.id === 1) { parts.push([211, 0, 0, 1, { 21: String(CH.fill(k)), 25: String(k ? 20 * k + 6 : -10) }]);
+      // v47: the 3D side -- a copy of the block D3 up and right, behind every fill: only where no neighbour covers it does it show,
+      // so each structure gets a solid vivid side face on its top and right, closed round its corners
+      if (D3) parts.push([211, D3, D3, 1, { 21: String(CH.side(k)), 25: String(k ? 20 * k + 4 : -13) }]);
       // v27 (his v26 marks: "can we have the levels not on the ground, all these ground blocks are just hard to watch"): a block
       // under others is body, not surface -- only the top two rows of a column get the tile, only the top row its motif, so a
       // structure reads as a lit platform over a dark mass instead of a wall of patterned bricks standing on the ground
@@ -619,17 +793,32 @@ function build() {
       if (!blocks.has(c + "," + (r + 1))) parts.push([211, 0, ED, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
       // v36: a soft light rising off every open top edge and a fainter one under every open bottom edge (GD's soft strip 1293,
       // solid at the edge, fading out), on the world's blending glow channel: platforms that glow in their dream's light
-      if (!blocks.has(c + "," + (r + 1))) parts.push([1293, 0, 15 + 13, 1, { 128: "2", 129: r2(26 / 30), 21: String(CH.glow(k)), 25: String(k ? 20 * k + 5 : -11) }]);
-      if (r > 0 && !blocks.has(c + "," + (r - 1))) parts.push([1293, 0, -15 - 7, 1, { 128: "2", 129: r2(14 / 30), 5: "1", 21: String(CH.glow(k)), 25: String(k ? 20 * k + 5 : -11) }]);
+      // v46 (his: "the outlines are bad ... looks very drawn"): the light only a thin rim over the top (2 blocks wide strips of 26
+      // units overlapped into a blur above and under every platform), so a platform's edge reads crisp, as GD's blocks do
+      // one strip per run of open tops, from its first block (a strip per block reads as a row of teeth: the strip's ends are soft)
+      const openTop = cc => blocks.has(cc + "," + r) && !blocks.has(cc + "," + (r + 1));
+      if (openTop(c) && !openTop(c - 1)) { let n = 1; while (openTop(c + n)) n++;
+        parts.push([1293, (n - 1) * 15, 15 + 5, 1, Object.assign({ 128: r2(n + 0.3), 129: r2(10 / 30), 21: String(CH.glow(k)), 25: String(k ? 20 * k + 5 : -11) }, k && n > 1 ? { _span: String(n) } : {})]); }
       if (r > 0 && !blocks.has(c + "," + (r - 1))) parts.push([211, 0, -ED, 1, { 128: "1", 129: r2(T), 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
       if (!blocks.has((c - 1) + "," + r)) parts.push([211, -ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
-      if (!blocks.has((c + 1) + "," + r)) parts.push([211, ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]); }
+      if (!blocks.has((c + 1) + "," + r)) parts.push([211, ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(k ? 20 * k + 8 : -8) }]);
+      // v47 (his 12-18 call: "in the spider and the ball, half of the structures don't have the proper edge, the same inline like
+      // the rest of the structure"): a dream's window shows its structures column by column, so where the window's edge cuts a
+      // structure the cut column stood open, no inline on it. Each block with a neighbour beside it gets that side's inline too,
+      // shown only while its own column is in the window and the neighbour's is not (a cap that closes the cut)
+      if (k) for (const sd of [-1, 1]) if (blocks.has((c + sd) + "," + r)) parts.push([211, sd * ED, 0, 1, { 128: r2(T), 129: "1", 21: e, 25: String(20 * k + 8), _cap: String(sd) }]);
+      // v49 (his 12-19: "some unconnected structure that you just walk on"): where the window's edge cut a box down to its last
+      // block, that one block stood alone, closed by its caps, a tiny box of its own. A box's end block now shows only while
+      // the block beside it in the box does too, so a box leaves (and comes in) at least two blocks wide
+      if (k) { const L_ = blocks.has((c - 1) + "," + r), R_ = blocks.has((c + 1) + "," + r);
+        if (L_ !== R_) for (const pp of parts) pp[4] = Object.assign({}, pp[4], { _need: L_ ? "-1" : "1" }); } }
     else if (q.id === 8) parts.push(...dreamSpike(k, q));
     else if (HAZ(q.id)) parts.push([q.id, 0, 0, 1, Object.assign({ 21: String(CH.spk(k)), 25: String(k ? 20 * k + 8 : -8) }, extra, q.props[32] ? { 32: q.props[32] } : {})]);
     else if (q.id === 1338 || q.id === 1339) {             // a slope: the fill, and a lit line along its open face (v15 had none)
       const w = q.id === 1339 ? 60 : 30, tw = { 128: r2(w / 30), 129: "1" };
       // v27: drawn with GD's flat right triangle (693, the same shape as an unflipped 1338), not the slope's own art: that art
       // is a black wedge with a thin outline whatever its colour (his: "the slope is ugly")
+      if (D3) parts.push([693, D3, D3, 1, Object.assign({ 21: String(CH.side(k)), 25: String(k ? 20 * k + 4 : -13) }, tw, extra)]);   // v47: its 3D side too
       parts.push([693, 0, 0, 1, Object.assign({ 21: String(CH.fill(k)), 25: String(k ? 20 * k + 6 : -10) }, tw, extra)]);
       const fx = q.flipX ? -1 : 1, fy = q.flipY ? -1 : 1, a = Math.atan2(15 * fx * fy, w / 2) * 180 / Math.PI, rot = +(q.rot || 0);
       // v27 (his: "the slope is ugly": a black wedge next to tiled blocks): a tile-coloured slope inside it, drawn to the
@@ -696,11 +885,11 @@ function build() {
           if (q.rot) p[6] = r2(q.rot); if (q.flipX) p[4] = "1";
           shown.push({ k: P.k, X: q.x, y: v + CAMB, parts: [[q.id, 0, 0, 1, p]], hw: 15, used: -1, par: { g: G.par(P.k, P.i), f } }); } } } }
   // emit. One clip group per (world, column): it shows while that column is whole inside its window
-  const clipOf = new Map(), clips = []; let nClip = 0;
+  const clipOf = new Map(), clips = [], capOf = new Map(); let nClip = 0;
   const ext = p => { const has = z => p[z] != null && p[z] !== "", sc = has(32) ? +p[32] : 1, sx = has(128) ? +p[128] : sc, sy = has(129) ? +p[129] : sc;
     const t = (+p[6] || 0) * Math.PI / 180, w = 15 * sx, h = 15 * sy; return [Math.abs(w * Math.cos(t)) + Math.abs(h * Math.sin(t)), Math.abs(w * Math.sin(t)) + Math.abs(h * Math.cos(t))]; };
   const winRect = k => { const [x0, yA] = mapK(k, 0, 0), [x1, yB] = mapK(k, W, H); return [wx(x0), wy(yA), wx(x1), wy(yB)]; };
-  const outside = [];
+  const outside = [], ICON_IDS = new Set([10, 11, 12, 13, 35, 36, 47, 67, 84, 99, 101, 111, 140, 141, 660, 745, 1022, 1330, 1331, 1332, 1333, 1594, 1704, 1751, 1933]);
   for (const q of shown) {
     const s = Math.pow(S, q.k), col = Math.round(q.X / 30), key = q.k + ":" + col + ":" + q.used + (q.par ? ":p" + q.par.g : "");
     // v25: the red world fills the screen, so its slower rows need no clip (a clip there kept them off the screen's edges)
@@ -709,9 +898,21 @@ function build() {
     const R_ = winRect(q.k);
     for (const [id, dx, dy, sc, p] of q.parts) { const [pu, pv] = mapK(q.k, q.X + dx - camL0, q.y + dy - CAMB);
       const p2 = Object.assign({ 32: r2(s * sc), 121: "1", 57: groups, 24: "-3" }, p, { 32: r2(s * sc * (p[32] ? +p[32] : 1)) });
+      // v47: a cap (shown while its column is in and the one beside it out) and a strip over several columns (the top glow:
+      // shown only while all its columns are in, else it lay over the hidden ones at the window's edge)
+      const kOf = cc => q.k + ":" + cc + ":" + q.used + (q.par ? ":p" + q.par.g : "");
+      const own = !(p2._cap || p2._span || p2._need);   // v48: a cap / strip has its own group, so it does not widen its column
+      if (p2._cap || p2._span || p2._need) { const nd = p2._need ? [kOf(col + +p2._need)] : [];
+        const ck = (p2._cap ? key + ":c" + p2._cap : p2._span ? key + ":s" + p2._span : key) + (p2._need ? ":n" + p2._need : ""); let cp = capOf.get(ck);
+        if (!cp) { cp = p2._cap ? { g: G.cap(capOf.size), need: [key].concat(nd), not: [kOf(col + +p2._cap)] } : p2._span ? { g: G.cap(capOf.size), span: true, need: Array.from({ length: +p2._span }, (_, j) => kOf(col + j)), not: [] } : { g: G.cap(capOf.size), need: [key].concat(nd), not: [] }; capOf.set(ck, cp); }
+        p2[57] = groups.split(".").filter(g => g !== String(cg.g)).concat([cp.g]).join("."); delete p2._cap; delete p2._span; delete p2._need; }
       if (p[128] || p[129]) { p2[128] = r2((+p[128] || 1) * s * sc); p2[129] = r2((+p[129] || 1) * s * sc); delete p2[32]; }
       if (p2._pg) { p2[57] = groups + "." + p2._pg; delete p2._pg; }
-      const e = o(id, wx(pu), wy(pv), p2), [ex, ey] = ext(p2); cg.hw = Math.max(cg.hw, (Math.abs(e.x - wx(mapK(q.k, cg.X - camL0, 0)[0])) + ex) / s);
+      // v41 (polish round): an orb / pad / portal copy is on another sprite sheet than the window plates, so in GD (and the
+      // viewer) it draws OVER the next dream's window. A frozen world's play icons fade out while you are in a deeper dream
+      // (nothing in a frozen picture is played; which ones sit under the window depends on where it froze).
+      if (q.k < D && ICON_IDS.has(id)) p2[57] += "." + G.icon(q.k);
+      const e = o(id, wx(pu), wy(pv), p2), [ex, ey] = ext(p2); if (own) { const hwNew = (Math.abs(e.x - wx(mapK(q.k, cg.X - camL0, 0)[0])) + ex) / s; if (hwNew > cg.hw) cg.wid = id + "/" + (p2[128] || p2[32] || 1); } if (own) cg.hw = Math.max(cg.hw, (Math.abs(e.x - wx(mapK(q.k, cg.X - camL0, 0)[0])) + ex) / s);
       if (q.k && (e.y - ey < R_[1] - 0.5 || e.y + ey > R_[3] + 0.5)) outside.push(`world ${q.k} id ${id} at x ${q.X | 0}: y ${(e.y - ey) | 0}..${(e.y + ey) | 0} outside ${R_[1] | 0}..${R_[3] | 0}`);
       objs.push(e); }
   }
@@ -737,6 +938,7 @@ function build() {
       if (j <= open) { const n = j < d ? d - j : 0; for (const ch of ch3(j)) colTo(x, ch, frost(j, ch, wash(colOf(j, ch), n), n), secs);
         if (j === 0) { colTo(x, 1000, wash(WORLD[0].sky, n), secs); colTo(x, 1001, wash(SKETCHED ? WORLD[0].sky : WORLD[0].gnd, n), secs); colTo(x, 1009, wash(SKETCHED ? WORLD[0].sky : WORLD[0].gnd, n), secs); } }
       else { const bk = wash(WORLD[open].sky, open < d ? d - open : 0); for (const ch of ch3(j)) colTo(x, ch, bk, secs); }
+      if (j < D) alpha(x + (secs ? 0.1 * V1 : 0), G.icon(j), d > j ? 0 : 1, secs ? 0.3 : 0);   // v41: outer world's icons off the inner window
       if (j >= 1 && j > open) alpha(x + (secs ? secs * V1 + 2 : 0), G.win(j), 0, secs ? 0.5 : 0);   // v24b: the frame fades, no snap
     }
   };
@@ -746,7 +948,7 @@ function build() {
   function frost(j, ch, c, n) { if (!n || !frostCh(j).has(ch)) return c; return c.map(v => Math.round(v + (255 - v) * 0.33)); }
   layers(X0, 0, 0, 0);
   colTo(X0, CH.real, BLACK, 0, 0); alpha(X0, G.real, 0, 0);
-  for (let k = 0; k <= D; k++) { colTo(X0, CH.av(k), LIME, 0); colTo(X0, CH.avO(k), BLACK, 0); colTo(X0, CH.avI(k), CYAN, 0); alpha(X0, G.av(k), 0, 0); alpha(X0, G.avm(k, 1), 0, 0); alpha(X0, G.avm(k, 2), 0, 0); }
+  for (let k = 0; k <= D; k++) { colTo(X0, CH.av(k), LIME, 0); colTo(X0, CH.avO(k), BLACK, 0); colTo(X0, CH.avI(k), CYAN, 0); alpha(X0, G.av(k), 0, 0); alpha(X0, G.avm(k, 1), 0, 0); alpha(X0, G.avm(k, 2), 0, 0); alpha(X0, G.spf(k), 0, 0); }
   LP.forEach((L, i) => { const w = WORLD[L.to]; colTo(X0, CH.cloud(i, 0), w.cb, 0); colTo(X0, CH.cloud(i, 1), w.ch, 0); colTo(X0, CH.cloud(i, 2), w.cs, 0); });
   for (let k = 1; k <= D; k++) alpha(X0, G.win(k), 0, 0);
   // the locks. Everything drawn rides the camera's y; the frame and the avatars ride the player's x; world k's play scrolls at s^k
@@ -809,15 +1011,36 @@ function build() {
   // parked before ~0.8 s on a first attempt, so nothing is drawn in place earlier) you ran on nothing at the horizon, which
   // read as GD's ground. The level now opens from black: a cover locked to your x (player locks hold from the load) over all
   // the scenery, faded out until the lock, so the first thing seen standing is the red world's own platform
-  { const GC = 76, CC = 855; colTo(X0, CC, BLACK, 0);
+  { const GC = G.cover, CC = 855; colTo(X0, CC, BLACK, 0);
     objs.push(o(211, pth[0].x, pth[0].y, { 57: String(GC), 21: String(CC), 24: "1", 25: "999", 32: "120", 121: "1" }));
     lock(X0, GC, 58, 1, Y()); alpha(X_LOCK - 0.3 * V1, GC, 0, 0.3); }
-  // clipping
-  for (const c of clips) {
-    const FADE = 0.3 * V1, vis = x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw + FADE && u <= W - c.hw; };
-    let on = false; trig.push(o(1007, X0, -300, { 51: String(c.g), 35: "0", 10: "0" }));
-    for (let x = X_LOCK + 2; x < LEN; x += 2) { const v = vis(x); if (v !== on) { trig.push(o(1007, x, -330 - (on ? 30 : 0), { 51: String(c.g), 35: v ? "1" : "0", 10: v ? "0.25" : "0.3" })); on = v; } }
+  // clipping. v47: one half-width per world (the widest column's), so the cut moves through a structure in order (a column
+  // with a spike on it had a wider half-width, hid earlier than its neighbours, and left a lone block standing past the cut)
+  // v48 (his 12-19: "some of the blocks disappear ... some don't end"): v47 capped the shared half-width at 40 while most columns
+  // measured 45-52, so those kept their own and a structure still came in out of order (a column missing between two shown,
+  // each closed by its caps, blinking as the cut passed). Now every column of a world uses ONE half-width, the world's widest
+  { const hwK = {}, byK = {}; for (const c of clips) if (c.f === 1) (byK[c.k] = byK[c.k] || []).push(c.hw);
+    // the world's median (a block column); a column wider than twice that (a lone wide piece, not a block) keeps its own
+    for (const k in byK) { const v = byK[k].sort((p, q) => p - q); hwK[k] = v[v.length >> 1]; }
+    for (const c of clips) if (c.f === 1 && c.hw <= 2 * hwK[c.k]) c.hw = hwK[c.k];
+    if (process.env.HWDUMP) for (const k in byK) { const v = byK[k]; console.log(`  world ${k}: ${v.length} columns, half-width p50 ${v[v.length >> 1].toFixed(1)} used ${hwK[k].toFixed(1)} max ${v[v.length - 1].toFixed(1)}, own ${v.filter(x => x > 2 * hwK[k]).length}: ${clips.filter(c => c.f === 1 && c.k == k && c.hw > 2 * hwK[k]).slice(0, 8).map(c => c.X + ":" + c.wid).join(" ")}`); }
   }
+  // v48 (his 12-19: "the spider portal disappears after I enter it"): a column may tuck TUCK units under the cloud bank before
+  // it is cut, so what you just passed stays a moment longer (the bank's puffs reach ~15 units in)
+  const TUCK = 12;
+  for (const c of clips) {
+    const FADE = (+CLIPF + 0.02) * V1, vis = x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw - TUCK + FADE && u <= W - c.hw + TUCK; };
+    let on = false; trig.push(o(1007, X0, -300, { 51: String(c.g), 35: "0", 10: "0" }));
+    for (let x = X_LOCK + 2; x < LEN; x += 2) { const v = vis(x); if (v !== on) { trig.push(o(1007, x, -330 - (on ? 30 : 0), { 51: String(c.g), 35: v ? "1" : "0", 10: v ? CLIPF : CLIPF })); on = v; } }
+  }
+  // v47 caps: shown while the own column is in and the neighbour column is out (both by the clip's rule above)
+  { const visOf = c => { const FADE = (+CLIPF + 0.02) * V1; return x => { const u = c.X + BACK - X_LOCK * (1 - c.f) - c.f * (x - eOf(c.k, x)); return u >= c.hw - TUCK + FADE && u <= W - c.hw + TUCK; }; };
+    let nCap = 0;
+    for (const cp of capOf.values()) { const need = cp.need.map(k => clipOf.get(k)), not = cp.not.map(k => clipOf.get(k)).filter(Boolean);
+      if (!need[0] || (cp.span && need.some(c => !c))) continue; const A = need.filter(Boolean).map(visOf), N = not.map(visOf); let on = false;
+      trig.push(o(1007, X0, -360, { 51: String(cp.g), 35: "0", 10: "0" }));
+      for (let x = X_LOCK + 2; x < LEN; x += 2) { const v = A.every(f => f(x)) && !N.some(f => f(x)); if (v !== on) { trig.push(o(1007, x, -390 - (on ? 30 : 0), { 51: String(cp.g), 35: v ? "1" : "0", 10: v ? CLIPF : CLIPF })); on = v; nCap++; } } }
+    console.log(`  caps: ${capOf.size} cut-edge inlines, ${nCap} switches`); }
   // the windows open late: OPEN_S before the jump, coloured in over FADE_S from the colour of the world behind (eased: u^3)
   // v16 (his note: the clouds came too early and hid the gameplay): it opens only once the world you are in has nothing left
   // to play but the leap (its spikes stay drawn over the window), already in its own colours, faded in by alpha
@@ -860,17 +1083,25 @@ function build() {
     // v37 (his: "When we exit from the green to the red ... the platform is completely gone ... I just can't see the gameplay for
     // a few seconds"): the window you jumped out of sat on the left of the view, over the outer world's next platforms, while it
     // melted. Now it also slides out of the view to the left as you land (eased in, 0.9 s), so it never covers what you play
-    { const NS = 9, SL = 0.9, dx = 1400; for (let i = 0; i < NS; i++) move(xl + i * SL / NS * V1, G.layer(d), -dx * (smoothIn((i + 1) / NS) - smoothIn(i / NS)), 0, SL / NS); } });   // v24b (his: the dream "vanishes kinda suddenly"): it melts away over 1.6 s, then the frame fades
+    // v49 (his 12-19: "when you exit one of the dreams, you just don't see the gameplay ... In the entering, it's fine, but in the
+    // exits, it looks bad"): the window you leave sat over the outer world until 0.9 s after you landed. Now it starts to leave
+    // as the inner avatar fades (a quarter into the leap) and is gone 0.3 s after the landing, so you land in a clear view
+    { const NS = 9, SL = 0.6, dx = 1400, xs = xAt(L.tp + Math.round(0.25 * (L.tl - L.tp))); for (let i = 0; i < NS; i++) move(xs + i * SL / NS * V1, G.layer(d), -dx * (smoothIn((i + 1) / NS) - smoothIn(i / NS)), 0, SL / NS); } });   // v24b (his: the dream "vanishes kinda suddenly"): it melts away over 1.6 s, then the frame fades
   // the avatar's shape follows the mode; a ball rolls, a spider turns over with its gravity, a cube spins on its own jumps
   { let m = 0, g = 1, xs = 0, sOri = 1; const live = t => { let d = 0; for (const L of LP) if (L.tl <= t) d = L.to; return d; };
-    const rollTo = (x0, x1, sign) => { for (let x = x0; x < x1; x += V1) { const secs = Math.min(V1, x1 - x) / V1; for (let k = 0; k <= D; k++) trig.push(o(1346, x, Y(), { 51: String(G.avm(k, 1)), 71: String(G.avc(k)), 68: r2(sign * 1190 * secs), 10: r2(secs), 30: "0" })); } };
+    // v49 (his 12-19: "the ball was not spinning or wasn't looking great"): his ball icon is 8 hooked teeth round an 8-point
+    // star, the same every 45 deg; at 1190 deg/s it turned ~20 deg a 60 fps frame, a step the eye reads as a twitch or as
+    // standing still. 540 deg/s (9 deg a frame) reads as a steady roll
+    const BALL_DPS = +arg("balldps", 540);
+    const rollTo = (x0, x1, sign) => { for (let x = x0; x < x1; x += V1) { const secs = Math.min(V1, x1 - x) / V1; for (let k = 0; k <= D; k++) trig.push(o(1346, x, Y(), { 51: String(G.avm(k, 1)), 71: String(G.avc(k)), 68: r2(sign * BALL_DPS * secs), 10: r2(secs), 30: "0" })); } };
     for (let t = 1; t < pth.length; t++) { const p = pth[t], mm = MODES.indexOf(p.mode), gg = p.grav < 0 ? -1 : 1;
       if (mm >= 0 && mm !== m) { if (m === 1) rollTo(xs, p.x, g);
-        for (let k = 0; k <= D; k++) { alpha(p.x, G.avm(k, m), 0, 0); alpha(p.x, G.avm(k, mm), 1, 0); }
-        m = mm; xs = p.x; }
+        // v46: the spider is shown standing (avm 2) or hanging (spf) by its gravity, never turned over (GD flips it, eye still right)
+        for (let k = 0; k <= D; k++) { alpha(p.x, G.avm(k, m), 0, 0); if (m === 2) alpha(p.x, G.spf(k), 0, 0); alpha(p.x, mm === 2 && gg < 0 ? G.spf(k) : G.avm(k, mm), 1, 0); }
+        m = mm; xs = p.x; if (m === 2) sOri = gg; }
       if (gg !== g) { if (m === 1) { rollTo(xs, p.x, g); xs = p.x; } g = gg; }
       // the spider's legs on the side its gravity pulls to: turned over on entering upside down and on every flip after
-      if (m === 2 && sOri !== g) { for (let k = 0; k <= D; k++) trig.push(o(1346, pth[Math.max(0, t - ROT_LAG)].x, Y(), { 51: String(G.avm(k, 2)), 71: String(G.avc(k)), 68: "180", 10: "0.05", 30: "0" })); sOri = g; }
+      if (m === 2 && sOri !== g) { const xf = p.x; for (let k = 0; k <= D; k++) { alpha(xf, g < 0 ? G.avm(k, 2) : G.spf(k), 0, 0); alpha(xf, g < 0 ? G.spf(k) : G.avm(k, 2), 1, 0); } sOri = g; }
     }
     if (m === 1) rollTo(xs, LEN, g);
     // GD's cube turns at one speed in the air (a flat jump, 0.425 s at 1x, is half a turn: ~424 deg/s), whether it jumped or
@@ -911,6 +1142,27 @@ function build() {
     // v21 (his: "i dont like those pulses on all the objects its very crude anti patternish"): no beat pulses on the
     // structures, the sky or the cloud tops any more; the lit inlines stay steady (colOf), the windows hold still
     void bt; void live;
+    // v47 (his 12-18 call: "the bigger effect of movement on the structures themselves"): a light SWEEPS over the structures --
+    // not a pulse of the whole level: the four diagonal bands of inline light up one after the other (0.12 s apart), a soft
+    // white sheen that glides along every structure once every 2 bars, only in the world you are playing (stops 1 s before
+    // you leave it; the freeze sets its frost after). Colour only, so every scaled copy shows the same. --sheen 0 = off
+    if (arg("sheen", "1") !== "0") { const tOfX = x => { let lo = 0, hi = pth.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (pth[m].x < x) lo = m + 1; else hi = m; } return lo / TPS; };
+      const xOfT = t => xAt(Math.round(t * TPS)); let n = 0;
+      for (const [k, xa, xb] of live) { const ta = tOfX(xa) + 0.6, tb = tOfX(xb) - 1.0, w = WORLD[k], E = EDGE47(w), Hh = E.map(v => Math.round(v + (255 - v) * 0.7));
+        for (let b = bt(ta); BEAT0 + b * PER < tb; b += 8) { const t0 = BEAT0 + b * PER;
+          for (let p = 0; p < 4; p++) { const t1 = t0 + 0.12 * p; if (t1 + 0.9 > tb) break;
+            colTo(xOfT(t1), CH.edge(k, p), Hh, 0.18); colTo(xOfT(t1 + 0.22), CH.edge(k, p), E, 0.65); n++; } } }
+      console.log(`  sheen: ${n} light sweeps over the structures' bands`); }
+    // v47 soft view (his 12-18 call: "maybe we can use some soft effects inside these dreams to play with the view, but nothing
+    // too drastic because the gameplay is not the greatest anyway"): inside a dream the whole view leans a little, side to
+    // side, one slow lean every 4 bars (green 1.2 deg, blue 2 deg), eased; level again 1.2 s before every leap and at home.
+    // Only GD and the workbench viewer's camera draw it; --sway 0 = off
+    if (arg("sway", "1") !== "0") { const tOfX = x => { let lo = 0, hi = pth.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (pth[m].x < x) lo = m + 1; else hi = m; } return lo / TPS; };
+      const xOfT = t => xAt(Math.round(t * TPS)), rot = (t, deg, secs) => trig.push(o(2015, xOfT(t), Y(), { 68: r2(deg), 10: r2(secs), 30: "1", 85: "2", 36: "1" })); let n = 0;
+      for (const [k, xa, xb] of live) { if (!k) continue; const ta = tOfX(xa) + 1.0, tb = tOfX(xb) - 1.2, A = k === 1 ? 1.2 : 2, L4 = 16 * PER; let sgn = 1, t = ta;
+        while (t + L4 <= tb) { rot(t, sgn * A, L4); t += L4; sgn = -sgn; n++; }
+        if (n) rot(t, 0, 1.0); }
+      console.log(`  sway: ${n} slow leans inside the dreams`); }
     // v22 (his: "when i say pulsing i mean that object scale up and down, its still there"): the window bob moved only the
     // puff highlights (group hi) against their still bodies every 1.6 s, so every cloud puff seemed to swell and shrink.
     // Gone: nothing in the level moves on a period now (tools/growpulse.js PARTBOB catches it).
@@ -945,7 +1197,7 @@ function build() {
   // avatar is drawn against where its world's drawing has the player, on every live stretch, checked in the viewer's own code
   { const live = [], ends = [[0, 0]].concat(LP.map(L => [L.from, L.tp, L.to, L.tl]));
     let k = 0, t = 0; for (const L of LP) { live.push([k, t, L.tp]); k = L.to; t = L.tl; } live.push([k, t, pth.length - 1]); void ends;
-    fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".avsync.json"), JSON.stringify({ S, D, PY, CAMB, spotY: SPOT.map(p => p[1]), copy: [0, 1, 2].map(G.copy), av: [0, 1, 2].map(G.av), avm: [0, 1, 2].map(k => [0, 1, 2].map(m => G.avm(k, m))), avc: [0, 1, 2].map(G.avc), live })); }
+    fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".avsync.json"), JSON.stringify({ S, D, PY, CAMB, spotY: SPOT.map(p => p[1]), copy: [0, 1, 2].map(G.copy), av: [0, 1, 2].map(G.av), avm: [0, 1, 2].map(k => [0, 1, 2].map(m => G.avm(k, m))), avc: [0, 1, 2].map(G.avc), spf: [0, 1, 2].map(G.spf), live })); }
   return { level, GP, LP, trig: trig.length, END, events: ev, clips: clips.length };
 }
 // where each leap lands (s), on the planned run

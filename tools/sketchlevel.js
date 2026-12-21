@@ -136,10 +136,12 @@ function build(sk, o = {}) {
     for (const [px, py] of L.path) put(Math.floor(px / B), Math.floor(py / B), Math.floor(py / B));
     for (const st of run) { const c = Math.floor(st.x / B), i = c - c0; if (i < 0 || i >= NC) continue;
       if (isFinite(st.floorY) && st.floorY > 0) bLo[i] = Math.max(bLo[i], st.floorY / B); if (isFinite(st.ceilY)) bHi[i] = Math.min(bHi[i], st.ceilY / B - 1); }
-    const W4 = 4, CL = o.sealClear == null ? 2 : o.sealClear, lo = [], hi = [];
+    // CO: rows kept clear OVER the play. 2 let a plain cube jump on a flat stretch touch the over seal (RGB dream v40: a button
+    // held from the start died on an invisible spike at 0.09 s); 3 clears a full cube jump from the floor
+    const W4 = 4, CL = o.sealClear == null ? 2 : o.sealClear, CO = o.sealOver == null ? Math.max(CL, 3) : o.sealOver, lo = [], hi = [];
     for (let i = 0; i < NC; i++) { let a = Infinity, b = -Infinity; for (let j = Math.max(0, i - W4); j <= Math.min(NC - 1, i + W4); j++) { a = Math.min(a, sLo[j]); b = Math.max(b, sHi[j]); }
-      if (!isFinite(a)) { a = lo.length ? lo[i - 1] + CL : 0; b = hi.length ? hi[i - 1] - CL : 10; }
-      lo.push(Math.max(0, bLo[i], a - CL)); hi.push(Math.min(bHi[i], b + CL)); }
+      if (!isFinite(a)) { a = lo.length ? lo[i - 1] + CL : 0; b = hi.length ? hi[i - 1] - CO : 10; }
+      lo.push(Math.max(0, bLo[i], a - CL)); hi.push(Math.min(bHi[i], b + CO)); }
     // a seal is a wall, not a dotted line: where it steps between columns, the step is filled, so nothing slips under a raised
     // seal from the column beside it
     const mk = () => { seals = []; const G61 = String(o.pitGroup || 61);
@@ -162,8 +164,31 @@ function build(sk, o = {}) {
       if (!moved) { L.sealStuck = { x: r.dieX }; log(`  no input plays past x ${Math.round(r.dieX)} inside the band there: left for a look`); break; }
       L.sealMoved.push({ x: r.dieX, under }); mk(); r = go(Infinity); }
     log(`sealed: ${seals.length} hidden spikes over and under the play${L.sealMoved.length ? `, ${L.sealMoved.length} moved a row off the route` : ""}`);
-    // the route's own use of a band edge (a roll along GD's floor / roof): his rule says none
-    L.bandRides = run.filter(st => (isFinite(st.floorY) && st.floorY > 0 && st.y - 15 <= st.floorY + 0.5) || (isFinite(st.ceilY) && st.y + 15 >= st.ceilY - 0.5)).length;
+    // v47 face seals (Evgeni 2026-12-18 on the RGB dream: "all the blocks are like single paths, and we die if we fall"; "if we
+    // are either on the roof or ground, in the spider or the ball, we should just die"): every top / bottom face of his boxes the
+    // route never comes near gets a hidden spike on it, so the other side of a structure is no place to play either (a spider
+    // hanging under the box it was meant to walk on, a ball rolling under it). Faces next to his own spikes, orbs and portals
+    // are left. A face spike the new route cannot get past is taken out again (reported).
+    if (o.faceSeal !== false && r.ok) {
+      const used = new Set(), occ = new Set(), FACE = 2;
+      for (const st of GD.run(world(), r.events).path) { const c = Math.floor(st.x / B), ry = Math.floor(st.y / B);
+        for (let u = -FACE; u <= FACE; u++) for (let v = -1; v <= 1; v++) used.add(key(c + u, ry + v)); }
+      for (const q of objects()) if (!q.seal && q.id !== 1) occ.add(key(Math.floor(q.x / B), Math.floor(q.y / B)));
+      const solid = new Set(); L.cells.forEach(([c, rr], i) => { if (!gone.has(comp[i])) solid.add(key(c, rr + shift[comp[i]])); });
+      const faces = [];
+      L.cells.forEach(([c, rr0], i) => { if (gone.has(comp[i])) return; const rr = rr0 + shift[comp[i]];
+        for (const [d, rot] of [[1, 0], [-1, 180]]) { const k = key(c, rr + d); if (solid.has(k) || used.has(k) || occ.has(k) || rr + d < 1) continue;
+          faces.push({ id: 8, x: c * B + 15, y: (rr + d) * B + 15, rot, props: { 57: String(o.pitGroup || 61) }, seal: "face" }); } });
+      const base = seals.slice(); seals = base.concat(faces); let t = go(Infinity), dropped = 0;
+      for (let k = 0; k < 30 && !t.ok; k++) { const n = seals.length; seals = seals.filter(q => q.seal !== "face" || Math.abs(q.x - t.dieX) > 4 * B); dropped += n - seals.length;
+        if (seals.length === n) break; t = go(Infinity); }
+      if (t.ok) { r = t; L.faceSeals = seals.filter(q => q.seal === "face").length; log(`face seals: ${L.faceSeals} hidden spikes on the faces of his boxes the route never uses${dropped ? `, ${dropped} taken out again (the route could not pass)` : ""}`); }
+      else { seals = base; L.faceSeals = 0; log("face seals: the route could not pass them, left out"); }
+    }
+    // the route's own use of a band edge (a roll along GD's floor / roof): his rule says none (on the FINAL route: v46 counted
+    // the run before the seal, 87 ticks that the sealed route no longer rides; tools/bandride.js checks a built level)
+    const run2 = GD.run(world(), r.events).path;
+    L.bandRides = run2.slice(24).filter(st => (isFinite(st.floorY) && st.floorY > 0 && st.y - 15 <= st.floorY + 0.5) || (isFinite(st.ceilY) && st.y + 15 >= st.ceilY - 0.5)).length;
   }
   // spider reach, on the route inside the seals (Evgeni 2026-12-15, RGB dream mark "off" at 45.06 s): a spider press is a teleport to the surface across. Where
   // the box across starts further on than the flip, the spider floats up (down) and catches the box's corner 0.3 s later. Such
