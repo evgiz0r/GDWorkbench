@@ -1058,6 +1058,10 @@ Confirmed:
   19 / 20 ticks launch 7.290 / 7.673 = 9.208 x 19/24, x 20/24; Hellgate 1:34 v21 died on it). lib/physics.js SLOPE_RAMP,
   `GDLM_SLOPERAMP=0` = the old full launch; routecheck: only Hellgate 1:34 changes. Ball / UFO and short 1x rides unmeasured;
   the ball's launch share is inconsistent across logs (0.5-0.75 of the cube's), open.
+- A zoom out set just before a flying portal grows GD's band about its centre (height H / z at the zoom's target), so the
+  floor drops too: Hellgate 1:34 v22's smooth ship (zoom 0.9, band 90-390) glided through y 90 in GD and died on the saws under
+  it; with the rule the sim falls with GD tick for tick (2026-12-21). `GDLM_ZOOMBAND=bottom` = the old floor-kept band;
+  knowledge/camera_gd.md "A zoom before a ship portal".
 - A cube falling past a rising slope's foot (feet more than 10 under the foot's level) is not caught by the slope: it hits
   the block under it (Evgeni's auto hellgate probe logs, 2026-11-28; PHYSICS.md "A cube falling past a slope's foot").
 - A forward teleport (2902 -> 2064) FIRES the x-triggered triggers it jumps over (GDLM 87 run 2, 2026-11-29: a burst at

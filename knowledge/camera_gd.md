@@ -129,3 +129,15 @@ flipped wave held under this same band roof at x 9820 in GD before the zoom, so 
 generator avoids it (tools/moments.js: no cameraBreath over a band part, g188). Settle with a band lab station: wave, zoom 0.8
 + offset fired 3 s after the portal, then hold up into a block row at y 300-330.
 
+
+## A zoom before a ship portal grows the band about its centre (Hellgate 1:34 v22 probe run, 2026-12-21)
+
+The smooth ship (tools/smoothship.js) zooms to 0.9 over 0.4 s at x 22409 with a camera offset of 0, and its ship portal sits at
+x 22485 (y 268.5): the sim's band 90-390, the zoom 0.975 of the way in at the portal. At x 23040 the route glides down with no
+press; the sim's floor caught the ship at y 90, GD's ship fell on through it and died on the hidden saws under the corridor
+(tick 16244, x 23046.7). Floors tried in the sim: 86 (the eased zoom about the centre) dies 15 ticks late; anything at 82 or
+under matches GD tick for tick, death included. **Rule (lib/physics.js offsetBand, `GDLM_ZOOMBAND=bottom` = old):** the band is
+taken at the zoom trigger's target, height H / z, grown about its centre (floor 90 - (333 - 300) / 2 = 73), never under the
+ground. Fits TowerOfSkill v15's view (a zoom about the band's centre). routecheck over 208 levels: only Hellgate 1:34 changes
+(and the hellgate lives planned route now clears). Open: the exact floor (one run puts it under 82), and whether the roof
+grows up by the same amount (no route has touched it yet).
