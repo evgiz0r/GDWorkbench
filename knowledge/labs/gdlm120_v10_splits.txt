@@ -1,0 +1,1019 @@
+GDLM 120 random tower v10, probe log 1797890292494_GDLM_120_random_towerf_0.jsonl (cleared) vs the sim
+(1) node tools/probe_frames.js <log> levels/random_tower5/gdlm_120_random_towerf.gdlvl steps A B
+
+== steps 510-585
+510  game x 2310.805 y 217.018 vy 0.000 cube ground 1 | sim x 2312.103 y 218.316 vy 5.770 cube ground 1
+511  game x 2310.805 y 217.018 vy 0.000 cube ground 1 | sim x 2313.401 y 219.615 vy 5.770 cube ground 1
+512  game x 2310.805 y 217.018 vy 0.000 cube ground 1 | sim x 2314.700 y 220.913 vy 5.770 cube ground 1
+513* game x 2315.998 y 222.211 vy 0.000 cube ground 1 | sim x 2315.998 y 222.211 vy 5.770 cube ground 1
+514  game x 2315.998 y 222.211 vy 0.000 cube ground 1 | sim x 2317.296 y 223.510 vy 5.770 cube ground 1
+515  game x 2315.998 y 222.211 vy 0.000 cube ground 1 | sim x 2318.595 y 224.808 vy 5.770 cube ground 1
+516  game x 2315.998 y 222.211 vy 0.000 cube ground 1 | sim x 2319.893 y 225.000 vy 0.000 cube ground 1
+517* game x 2321.191 y 224.951 vy 7.405 cube ground 0 | sim x 2321.191 y 225.000 vy 7.405 cube ground 0  <-- differs
+518  game x 2321.191 y 224.951 vy 7.189 cube ground 0 | sim x 2322.490 y 226.618 vy 7.189 cube ground 0
+519  game x 2321.191 y 224.951 vy 6.973 cube ground 0 | sim x 2323.788 y 228.186 vy 6.973 cube ground 0
+520  game x 2321.191 y 224.951 vy 6.757 cube ground 0 | sim x 2325.086 y 229.707 vy 6.757 cube ground 0
+521* game x 2326.385 y 231.130 vy 6.541 cube ground 0 | sim x 2326.385 y 231.179 vy 6.541 cube ground 0  <-- differs
+522  game x 2326.385 y 231.130 vy 6.325 cube ground 0 | sim x 2327.683 y 232.602 vy 6.325 cube ground 0
+523  game x 2326.385 y 231.130 vy 6.109 cube ground 0 | sim x 2328.981 y 233.976 vy 6.109 cube ground 0
+524  game x 2326.385 y 231.130 vy 5.893 cube ground 0 | sim x 2330.280 y 235.302 vy 5.893 cube ground 0
+525* game x 2331.578 y 236.531 vy 5.677 cube ground 0 | sim x 2331.578 y 236.579 vy 5.677 cube ground 0  <-- differs
+526  game x 2331.578 y 236.531 vy 5.461 cube ground 0 | sim x 2332.876 y 237.808 vy 5.461 cube ground 0
+527  game x 2331.578 y 236.531 vy 5.245 cube ground 0 | sim x 2334.175 y 238.988 vy 5.245 cube ground 0
+528  game x 2331.578 y 236.531 vy 5.029 cube ground 0 | sim x 2335.473 y 240.120 vy 5.029 cube ground 0
+529* game x 2336.771 y 241.154 vy 4.813 cube ground 0 | sim x 2336.771 y 241.203 vy 4.813 cube ground 0  <-- differs
+530  game x 2336.771 y 241.154 vy 4.597 cube ground 0 | sim x 2338.070 y 242.237 vy 4.597 cube ground 0
+531  game x 2336.771 y 241.154 vy 4.381 cube ground 0 | sim x 2339.368 y 243.223 vy 4.381 cube ground 0
+532  game x 2336.771 y 241.154 vy 4.165 cube ground 0 | sim x 2340.667 y 244.160 vy 4.165 cube ground 0
+533* game x 2341.965 y 245.000 vy 3.949 cube ground 0 | sim x 2341.965 y 245.048 vy 3.949 cube ground 0  <-- differs
+534  game x 2341.965 y 245.000 vy 3.733 cube ground 0 | sim x 2343.263 y 245.888 vy 3.733 cube ground 0
+535  game x 2341.965 y 245.000 vy 3.517 cube ground 0 | sim x 2344.562 y 246.680 vy 3.517 cube ground 0
+536  game x 2341.965 y 245.000 vy 3.301 cube ground 0 | sim x 2345.860 y 247.422 vy 3.301 cube ground 0
+537* game x 2347.158 y 248.068 vy 3.085 cube ground 0 | sim x 2347.158 y 248.117 vy 3.085 cube ground 0  <-- differs
+538  game x 2347.158 y 248.068 vy 2.869 cube ground 0 | sim x 2348.457 y 248.762 vy 2.869 cube ground 0
+539  game x 2347.158 y 248.068 vy 2.653 cube ground 0 | sim x 2349.755 y 249.359 vy 2.653 cube ground 0
+540  game x 2347.158 y 248.068 vy 2.437 cube ground 0 | sim x 2351.053 y 249.907 vy 2.437 cube ground 0
+541* game x 2352.352 y 250.358 vy 2.221 cube ground 0 | sim x 2352.352 y 250.407 vy 2.221 cube ground 0  <-- differs
+542  game x 2352.352 y 250.358 vy 2.005 cube ground 0 | sim x 2353.650 y 250.858 vy 2.005 cube ground 0
+543  game x 2352.352 y 250.358 vy 1.789 cube ground 0 | sim x 2354.948 y 251.261 vy 1.789 cube ground 0
+544  game x 2352.352 y 250.358 vy 1.573 cube ground 0 | sim x 2356.247 y 251.615 vy 1.573 cube ground 0
+545* game x 2357.545 y 251.871 vy 1.357 cube ground 0 | sim x 2357.545 y 251.920 vy 1.357 cube ground 0  <-- differs
+546  game x 2357.545 y 251.871 vy 1.141 cube ground 0 | sim x 2358.843 y 252.177 vy 1.141 cube ground 0
+547  game x 2357.545 y 251.871 vy 0.925 cube ground 0 | sim x 2360.142 y 252.385 vy 0.925 cube ground 0
+548  game x 2357.545 y 251.871 vy 0.709 cube ground 0 | sim x 2361.440 y 252.544 vy 0.709 cube ground 0
+549* game x 2362.738 y 252.607 vy 0.493 cube ground 0 | sim x 2362.738 y 252.655 vy 0.493 cube ground 0  <-- differs
+550  game x 2362.738 y 252.607 vy 0.277 cube ground 0 | sim x 2364.037 y 252.718 vy 0.277 cube ground 0
+551  game x 2362.738 y 252.607 vy 0.061 cube ground 0 | sim x 2365.335 y 252.731 vy 0.061 cube ground 0
+552  game x 2362.738 y 252.607 vy -0.155 cube ground 0 | sim x 2366.633 y 252.696 vy -0.155 cube ground 0
+553* game x 2367.932 y 252.564 vy -0.371 cube ground 0 | sim x 2367.932 y 252.613 vy -0.371 cube ground 0  <-- differs
+554  game x 2367.932 y 252.564 vy -0.587 cube ground 0 | sim x 2369.230 y 252.481 vy -0.587 cube ground 0
+555  game x 2367.932 y 252.564 vy -0.803 cube ground 0 | sim x 2370.528 y 252.300 vy -0.803 cube ground 0
+556  game x 2367.932 y 252.564 vy -1.019 cube ground 0 | sim x 2371.827 y 252.071 vy -1.019 cube ground 0
+557* game x 2373.125 y 251.744 vy -1.235 cube ground 0 | sim x 2373.125 y 251.793 vy -1.235 cube ground 0  <-- differs
+558  game x 2373.125 y 251.744 vy -1.451 cube ground 0 | sim x 2374.423 y 251.467 vy -1.451 cube ground 0
+559  game x 2373.125 y 251.744 vy -1.667 cube ground 0 | sim x 2375.722 y 251.091 vy -1.667 cube ground 0
+560  game x 2373.125 y 251.744 vy -1.883 cube ground 0 | sim x 2377.020 y 250.668 vy -1.883 cube ground 0
+561* game x 2378.318 y 250.147 vy -2.099 cube ground 0 | sim x 2378.318 y 250.196 vy -2.099 cube ground 0  <-- differs
+562  game x 2378.318 y 250.147 vy -2.315 cube ground 0 | sim x 2379.617 y 249.675 vy -2.315 cube ground 0
+563  game x 2378.318 y 250.147 vy -2.531 cube ground 0 | sim x 2380.915 y 249.105 vy -2.531 cube ground 0
+564  game x 2378.318 y 250.147 vy -2.747 cube ground 0 | sim x 2382.213 y 248.487 vy -2.747 cube ground 0
+565* game x 2383.512 y 247.772 vy -2.963 cube ground 0 | sim x 2383.512 y 247.820 vy -2.963 cube ground 0  <-- differs
+566  game x 2383.512 y 247.772 vy -3.179 cube ground 0 | sim x 2384.810 y 247.105 vy -3.179 cube ground 0
+567  game x 2383.512 y 247.772 vy -3.395 cube ground 0 | sim x 2386.108 y 246.341 vy -3.395 cube ground 0
+568  game x 2383.512 y 247.772 vy -3.611 cube ground 0 | sim x 2387.407 y 245.529 vy -3.611 cube ground 0
+569* game x 2388.705 y 244.619 vy -3.827 cube ground 0 | sim x 2388.705 y 244.668 vy -3.827 cube ground 0  <-- differs
+570  game x 2388.705 y 244.619 vy -4.043 cube ground 0 | sim x 2390.003 y 243.758 vy -4.043 cube ground 0
+571  game x 2388.705 y 244.619 vy -4.259 cube ground 0 | sim x 2391.302 y 242.800 vy -4.259 cube ground 0
+572  game x 2388.705 y 244.619 vy -4.475 cube ground 0 | sim x 2392.600 y 241.793 vy -4.475 cube ground 0
+573* game x 2393.898 y 240.689 vy -4.691 cube ground 0 | sim x 2393.898 y 240.737 vy -4.691 cube ground 0  <-- differs
+574  game x 2393.898 y 240.689 vy -4.907 cube ground 0 | sim x 2395.197 y 239.633 vy -4.907 cube ground 0
+575  game x 2393.898 y 240.689 vy -5.123 cube ground 0 | sim x 2396.495 y 238.481 vy -5.123 cube ground 0
+576  game x 2393.898 y 240.689 vy -5.339 cube ground 0 | sim x 2397.793 y 237.279 vy -5.339 cube ground 0
+577* game x 2399.092 y 235.981 vy -5.555 cube ground 0 | sim x 2399.092 y 236.030 vy -5.555 cube ground 0  <-- differs
+578  game x 2399.092 y 235.981 vy -5.771 cube ground 0 | sim x 2400.390 y 234.731 vy -5.771 cube ground 0
+579  game x 2399.092 y 235.981 vy -5.987 cube ground 0 | sim x 2401.688 y 233.384 vy -5.987 cube ground 0
+580  game x 2399.092 y 235.981 vy -6.203 cube ground 0 | sim x 2402.987 y 231.988 vy -6.203 cube ground 0
+581* game x 2404.285 y 230.495 vy -6.419 cube ground 0 | sim x 2404.285 y 230.544 vy -6.419 cube ground 0  <-- differs
+582  game x 2404.285 y 230.495 vy -6.635 cube ground 0 | sim x 2405.583 y 229.051 vy -6.635 cube ground 0
+583  game x 2404.285 y 230.495 vy -6.851 cube ground 0 | sim x 2406.882 y 227.510 vy -6.851 cube ground 0
+584  game x 2404.285 y 230.495 vy -7.067 cube ground 0 | sim x 2408.180 y 225.920 vy -7.067 cube ground 0
+585* game x 2409.479 y 225.000 vy 0.000 cube ground 1 | sim x 2409.479 y 225.000 vy 0.000 cube ground 1
+
+== steps 14290-14430
+14290  game x 52081.070 y 891.475 vy 5.590 robot ground 0 | sim x 52082.367 y 892.733 vy 5.590 robot ground 0
+14291  game x 52081.070 y 891.475 vy 5.590 robot ground 0 | sim x 52083.664 y 893.990 vy 5.590 robot ground 0
+14292  game x 52081.070 y 891.475 vy 5.590 robot ground 0 | sim x 52084.961 y 895.248 vy 5.590 robot ground 0
+14293* game x 52086.258 y 896.506 vy 5.590 robot ground 0 | sim x 52086.258 y 896.506 vy 5.590 robot ground 0
+14294  game x 52086.258 y 896.506 vy 5.590 robot ground 0 | sim x 52087.555 y 897.764 vy 5.590 robot ground 0
+14295  game x 52086.258 y 896.506 vy 5.590 robot ground 0 | sim x 52088.852 y 899.021 vy 5.590 robot ground 0
+14296  game x 52086.258 y 896.506 vy 5.590 robot ground 0 | sim x 52090.148 y 900.279 vy 5.590 robot ground 0
+14297* game x 52091.445 y 901.537 vy 5.590 robot ground 0 | sim x 52091.445 y 901.537 vy 5.590 robot ground 0
+14298  game x 52091.445 y 901.537 vy 5.590 robot ground 0 | sim x 52092.742 y 902.795 vy 5.590 robot ground 0
+14299  game x 52091.445 y 901.537 vy 5.590 robot ground 0 | sim x 52094.039 y 904.052 vy 5.590 robot ground 0
+14300  game x 52091.445 y 901.537 vy 5.590 robot ground 0 | sim x 52095.336 y 905.310 vy 5.590 robot ground 0
+14301* game x 52096.633 y 906.568 vy 5.590 robot ground 0 | sim x 52096.633 y 906.568 vy 5.590 robot ground 0
+14302  game x 52096.633 y 906.568 vy 5.590 robot ground 0 | sim x 52097.930 y 907.826 vy 5.590 robot ground 0
+14303  game x 52096.633 y 906.568 vy 5.590 robot ground 0 | sim x 52099.227 y 909.083 vy 5.590 robot ground 0
+14304  game x 52096.633 y 906.568 vy 5.590 robot ground 0 | sim x 52100.523 y 910.341 vy 5.590 robot ground 0
+14305* game x 52101.820 y 911.599 vy 5.590 robot ground 0 | sim x 52101.820 y 911.599 vy 5.590 robot ground 0
+14306  game x 52101.820 y 911.599 vy 5.590 robot ground 0 | sim x 52103.117 y 912.857 vy 5.590 robot ground 0
+14307  game x 52101.820 y 911.599 vy 5.590 robot ground 0 | sim x 52104.414 y 914.114 vy 5.590 robot ground 0
+14308  game x 52101.820 y 911.599 vy 5.590 robot ground 0 | sim x 52105.711 y 915.372 vy 5.590 robot ground 0
+14309* game x 52107.008 y 916.630 vy 5.590 robot ground 0 | sim x 52107.008 y 916.630 vy 5.590 robot ground 0
+14310  game x 52107.008 y 916.630 vy 5.590 robot ground 0 | sim x 52108.305 y 917.888 vy 5.590 robot ground 0
+14311  game x 52107.008 y 916.630 vy 5.590 robot ground 0 | sim x 52109.602 y 919.145 vy 5.590 robot ground 0
+14312  game x 52107.008 y 916.630 vy 5.590 robot ground 0 | sim x 52110.898 y 920.403 vy 5.590 robot ground 0
+14313* game x 52112.195 y 921.661 vy 5.590 robot ground 0 | sim x 52112.195 y 921.661 vy 5.590 robot ground 0
+14314  game x 52112.195 y 921.661 vy 5.590 robot ground 0 | sim x 52113.492 y 922.919 vy 5.590 robot ground 0
+14315  game x 52112.195 y 921.661 vy 5.590 robot ground 0 | sim x 52114.789 y 924.176 vy 5.590 robot ground 0
+14316  game x 52112.195 y 921.661 vy 5.590 robot ground 0 | sim x 52116.086 y 925.434 vy 5.590 robot ground 0
+14317* game x 52117.383 y 926.692 vy 5.590 robot ground 0 | sim x 52117.383 y 926.692 vy 5.590 robot ground 0
+14318  game x 52117.383 y 926.692 vy 5.590 robot ground 0 | sim x 52118.680 y 927.950 vy 5.590 robot ground 0
+14319  game x 52117.383 y 926.692 vy 5.590 robot ground 0 | sim x 52119.977 y 929.207 vy 5.590 robot ground 0
+14320  game x 52117.383 y 926.692 vy 5.590 robot ground 0 | sim x 52121.273 y 930.465 vy 5.590 robot ground 0
+14321* game x 52122.570 y 931.723 vy 5.590 robot ground 0 | sim x 52122.570 y 931.723 vy 5.590 robot ground 0
+14322  game x 52122.570 y 931.723 vy 5.590 robot ground 0 | sim x 52123.867 y 932.981 vy 5.590 robot ground 0
+14323  game x 52122.570 y 931.723 vy 5.590 robot ground 0 | sim x 52125.164 y 934.238 vy 5.590 robot ground 0
+14324  game x 52122.570 y 931.723 vy 5.590 robot ground 0 | sim x 52126.461 y 935.496 vy 5.590 robot ground 0
+14325* game x 52127.758 y 936.754 vy 5.590 robot ground 0 | sim x 52127.758 y 936.754 vy 5.590 robot ground 0
+14326  game x 52127.758 y 936.754 vy 5.590 robot ground 0 | sim x 52129.055 y 938.012 vy 5.590 robot ground 0
+14327  game x 52127.758 y 936.754 vy 5.590 robot ground 0 | sim x 52130.352 y 939.269 vy 5.590 robot ground 0
+14328  game x 52127.758 y 936.754 vy 5.590 robot ground 0 | sim x 52131.648 y 940.484 vy 5.396 robot ground 0
+14329* game x 52132.945 y 941.741 vy 5.396 robot ground 0 | sim x 52132.945 y 941.654 vy 5.202 robot ground 0  <-- differs
+14330  game x 52132.945 y 941.741 vy 5.202 robot ground 0 | sim x 52134.242 y 942.781 vy 5.008 robot ground 0
+14331  game x 52132.945 y 941.741 vy 5.008 robot ground 0 | sim x 52135.539 y 943.864 vy 4.814 robot ground 0
+14332  game x 52132.945 y 941.741 vy 4.814 robot ground 0 | sim x 52136.836 y 944.903 vy 4.620 robot ground 0
+14333* game x 52138.133 y 946.161 vy 4.620 robot ground 0 | sim x 52138.133 y 945.899 vy 4.426 robot ground 0  <-- differs
+14334  game x 52138.133 y 946.161 vy 4.426 robot ground 0 | sim x 52139.430 y 946.852 vy 4.232 robot ground 0
+14335  game x 52138.133 y 946.161 vy 4.232 robot ground 0 | sim x 52140.727 y 947.760 vy 4.038 robot ground 0
+14336  game x 52138.133 y 946.161 vy 4.038 robot ground 0 | sim x 52142.023 y 948.625 vy 3.844 robot ground 0
+14337* game x 52143.320 y 949.883 vy 3.844 robot ground 0 | sim x 52143.320 y 949.446 vy 3.650 robot ground 0  <-- differs
+14338  game x 52143.320 y 949.883 vy 3.650 robot ground 0 | sim x 52144.617 y 950.224 vy 3.456 robot ground 0
+14339  game x 52143.320 y 949.883 vy 3.456 robot ground 0 | sim x 52145.914 y 950.958 vy 3.262 robot ground 0
+14340  game x 52143.320 y 949.883 vy 3.262 robot ground 0 | sim x 52147.211 y 951.648 vy 3.068 robot ground 0
+14341* game x 52148.508 y 952.906 vy 3.068 robot ground 0 | sim x 52148.508 y 952.295 vy 2.874 robot ground 0  <-- differs
+14342  game x 52148.508 y 952.906 vy 2.874 robot ground 0 | sim x 52149.805 y 952.898 vy 2.680 robot ground 0
+14343  game x 52148.508 y 952.906 vy 2.680 robot ground 0 | sim x 52151.102 y 953.457 vy 2.486 robot ground 0
+14344  game x 52148.508 y 952.906 vy 2.486 robot ground 0 | sim x 52152.398 y 953.973 vy 2.292 robot ground 0
+14345* game x 52153.695 y 955.230 vy 2.292 robot ground 0 | sim x 52153.695 y 954.445 vy 2.098 robot ground 0  <-- differs
+14346  game x 52153.695 y 955.230 vy 2.098 robot ground 0 | sim x 52154.992 y 954.873 vy 1.904 robot ground 0
+14347  game x 52153.695 y 955.230 vy 1.904 robot ground 0 | sim x 52156.289 y 955.258 vy 1.710 robot ground 0
+14348  game x 52153.695 y 955.230 vy 1.710 robot ground 0 | sim x 52157.586 y 955.599 vy 1.516 robot ground 0
+14349* game x 52158.883 y 956.857 vy 1.516 robot ground 0 | sim x 52158.883 y 955.897 vy 1.322 robot ground 0  <-- differs
+14350  game x 52158.883 y 956.857 vy 1.322 robot ground 0 | sim x 52160.180 y 956.150 vy 1.128 robot ground 0
+14351  game x 52158.883 y 956.857 vy 1.128 robot ground 0 | sim x 52161.477 y 956.360 vy 0.934 robot ground 0
+14352  game x 52158.883 y 956.857 vy 0.934 robot ground 0 | sim x 52162.773 y 956.527 vy 0.740 robot ground 0
+14353* game x 52164.070 y 957.785 vy 0.740 robot ground 0 | sim x 52164.070 y 956.650 vy 0.546 robot ground 0  <-- differs
+14354  game x 52164.070 y 957.785 vy 0.546 robot ground 0 | sim x 52165.367 y 956.729 vy 0.352 robot ground 0
+14355  game x 52164.070 y 957.785 vy 0.352 robot ground 0 | sim x 52166.664 y 956.765 vy 0.158 robot ground 0
+14356  game x 52164.070 y 957.785 vy 0.158 robot ground 0 | sim x 52167.961 y 956.756 vy -0.036 robot ground 0
+14357* game x 52169.258 y 958.014 vy -0.036 robot ground 0 | sim x 52169.258 y 956.705 vy -0.230 robot ground 0  <-- differs
+14358  game x 52169.258 y 958.014 vy -0.230 robot ground 0 | sim x 52170.555 y 956.609 vy -0.424 robot ground 0
+14359  game x 52169.258 y 958.014 vy -0.424 robot ground 0 | sim x 52171.852 y 956.470 vy -0.618 robot ground 0
+14360  game x 52169.258 y 958.014 vy -0.618 robot ground 0 | sim x 52173.148 y 956.288 vy -0.812 robot ground 0
+14361* game x 52174.445 y 957.545 vy -0.812 robot ground 0 | sim x 52174.445 y 956.061 vy -1.006 robot ground 0  <-- differs
+14362  game x 52174.445 y 957.545 vy -1.006 robot ground 0 | sim x 52175.742 y 955.791 vy -1.200 robot ground 0
+14363  game x 52174.445 y 957.545 vy -1.200 robot ground 0 | sim x 52177.039 y 955.478 vy -1.394 robot ground 0
+14364  game x 52174.445 y 957.545 vy -1.394 robot ground 0 | sim x 52178.336 y 955.120 vy -1.588 robot ground 0
+14365* game x 52179.633 y 956.378 vy -1.588 robot ground 0 | sim x 52179.633 y 954.719 vy -1.782 robot ground 0  <-- differs
+14366  game x 52179.633 y 956.378 vy -1.782 robot ground 0 | sim x 52180.930 y 954.275 vy -1.976 robot ground 0
+14367  game x 52179.633 y 956.378 vy -1.976 robot ground 0 | sim x 52182.227 y 953.786 vy -2.170 robot ground 0
+14368  game x 52179.633 y 956.378 vy -2.170 robot ground 0 | sim x 52183.523 y 953.255 vy -2.364 robot ground 0
+14369* game x 52184.820 y 954.512 vy -2.364 robot ground 0 | sim x 52184.820 y 952.679 vy -2.558 robot ground 0  <-- differs
+14370  game x 52184.820 y 954.512 vy -2.558 robot ground 0 | sim x 52186.117 y 952.060 vy -2.752 robot ground 0
+14371  game x 52184.820 y 954.512 vy -2.752 robot ground 0 | sim x 52187.414 y 951.397 vy -2.946 robot ground 0
+14372  game x 52184.820 y 954.512 vy -2.946 robot ground 0 | sim x 52188.711 y 950.690 vy -3.140 robot ground 0
+14373* game x 52190.008 y 951.948 vy -3.140 robot ground 0 | sim x 52190.008 y 949.940 vy -3.334 robot ground 0  <-- differs
+14374  game x 52190.008 y 951.948 vy -3.334 robot ground 0 | sim x 52191.305 y 949.147 vy -3.528 robot ground 0
+14375  game x 52190.008 y 951.948 vy -3.528 robot ground 0 | sim x 52192.602 y 948.309 vy -3.722 robot ground 0
+14376  game x 52190.008 y 951.948 vy -3.722 robot ground 0 | sim x 52193.898 y 947.428 vy -3.916 robot ground 0
+14377* game x 52195.195 y 948.686 vy -3.916 robot ground 0 | sim x 52195.195 y 946.503 vy -4.110 robot ground 0  <-- differs
+14378  game x 52195.195 y 948.686 vy -4.110 robot ground 0 | sim x 52196.492 y 945.535 vy -4.304 robot ground 0
+14379  game x 52195.195 y 948.686 vy -4.304 robot ground 0 | sim x 52197.789 y 944.523 vy -4.498 robot ground 0
+14380  game x 52195.195 y 948.686 vy -4.498 robot ground 0 | sim x 52199.086 y 943.467 vy -4.692 robot ground 0
+14381* game x 52200.383 y 944.725 vy -4.692 robot ground 0 | sim x 52200.383 y 942.368 vy -4.886 robot ground 0  <-- differs
+14382  game x 52200.383 y 944.725 vy -4.886 robot ground 0 | sim x 52201.680 y 941.225 vy -5.080 robot ground 0
+14383  game x 52200.383 y 944.725 vy -5.080 robot ground 0 | sim x 52202.977 y 940.038 vy -5.274 robot ground 0
+14384  game x 52200.383 y 944.725 vy -5.274 robot ground 0 | sim x 52204.273 y 938.808 vy -5.468 robot ground 0
+14385* game x 52205.570 y 940.065 vy -5.468 robot ground 0 | sim x 52205.570 y 937.534 vy -5.662 robot ground 0  <-- differs
+14386  game x 52205.570 y 940.065 vy -5.662 robot ground 0 | sim x 52206.867 y 936.216 vy -5.856 robot ground 0
+14387  game x 52205.570 y 940.065 vy -5.856 robot ground 0 | sim x 52208.164 y 934.855 vy -6.050 robot ground 0
+14388  game x 52205.570 y 940.065 vy -6.050 robot ground 0 | sim x 52209.461 y 933.450 vy -6.244 robot ground 0
+14389* game x 52210.758 y 934.708 vy -6.244 robot ground 0 | sim x 52210.758 y 932.002 vy -6.438 robot ground 0  <-- differs
+14390  game x 52210.758 y 934.708 vy -6.438 robot ground 0 | sim x 52212.055 y 930.509 vy -6.632 robot ground 0
+14391  game x 52210.758 y 934.708 vy -6.632 robot ground 0 | sim x 52213.352 y 928.973 vy -6.826 robot ground 0
+14392  game x 52210.758 y 934.708 vy -6.826 robot ground 0 | sim x 52214.648 y 927.394 vy -7.020 robot ground 0
+14393* game x 52215.945 y 928.652 vy -7.020 robot ground 0 | sim x 52215.945 y 925.771 vy -7.214 robot ground 0  <-- differs
+14394  game x 52215.945 y 928.652 vy -7.214 robot ground 0 | sim x 52217.242 y 924.104 vy -7.408 robot ground 0
+14395  game x 52215.945 y 928.652 vy -7.408 robot ground 0 | sim x 52218.539 y 922.394 vy -7.602 robot ground 0
+14396  game x 52215.945 y 928.652 vy -7.602 robot ground 0 | sim x 52219.836 y 920.639 vy -7.796 robot ground 0
+14397* game x 52221.133 y 921.897 vy -7.796 robot ground 0 | sim x 52221.133 y 918.842 vy -7.990 robot ground 0  <-- differs
+14398  game x 52221.133 y 921.897 vy -7.990 robot ground 0 | sim x 52222.430 y 917.000 vy -8.184 robot ground 0
+14399  game x 52221.133 y 921.897 vy -8.184 robot ground 0 | sim x 52223.727 y 915.115 vy -8.378 robot ground 0
+14400  game x 52221.133 y 921.897 vy -8.378 robot ground 0 | sim x 52225.023 y 913.187 vy -8.572 robot ground 0
+14401* game x 52226.320 y 914.444 vy -8.572 robot ground 0 | sim x 52226.320 y 911.214 vy -8.766 robot ground 0  <-- differs
+14402  game x 52226.320 y 914.444 vy -8.766 robot ground 0 | sim x 52227.617 y 909.198 vy -8.960 robot ground 0
+14403  game x 52226.320 y 914.444 vy -8.960 robot ground 0 | sim x 52228.914 y 907.139 vy -9.154 robot ground 0
+14404  game x 52226.320 y 914.444 vy -9.154 robot ground 0 | sim x 52230.211 y 905.035 vy -9.348 robot ground 0
+14405* game x 52231.508 y 906.293 vy -9.348 robot ground 0 | sim x 52231.508 y 902.888 vy -9.542 robot ground 0  <-- differs
+14406  game x 52231.508 y 906.293 vy -9.542 robot ground 0 | sim x 52232.805 y 900.698 vy -9.736 robot ground 0
+14407  game x 52231.508 y 906.293 vy -9.736 robot ground 0 | sim x 52234.102 y 898.463 vy -9.930 robot ground 0
+14408  game x 52231.508 y 906.293 vy -9.930 robot ground 0 | sim x 52235.398 y 896.186 vy -10.124 robot ground 0
+14409* game x 52236.695 y 897.443 vy -10.124 robot ground 0 | sim x 52236.695 y 893.864 vy -10.318 robot ground 0  <-- differs
+14410  game x 52236.695 y 897.443 vy -10.318 robot ground 0 | sim x 52237.992 y 891.499 vy -10.512 robot ground 0
+14411  game x 52236.695 y 897.443 vy -10.512 robot ground 0 | sim x 52239.289 y 889.090 vy -10.706 robot ground 0
+14412  game x 52236.695 y 897.443 vy -10.706 robot ground 0 | sim x 52240.586 y 886.637 vy -10.900 robot ground 0
+14413* game x 52241.883 y 887.895 vy -10.900 robot ground 0 | sim x 52241.883 y 884.141 vy -11.094 robot ground 0  <-- differs
+14414  game x 52241.883 y 887.895 vy -11.094 robot ground 0 | sim x 52243.180 y 881.602 vy -11.288 robot ground 0
+14415  game x 52241.883 y 887.895 vy -11.288 robot ground 0 | sim x 52244.477 y 879.018 vy -11.482 robot ground 0
+14416  game x 52241.883 y 887.895 vy -11.482 robot ground 0 | sim x 52245.773 y 876.391 vy -11.676 robot ground 0
+14417* game x 52247.070 y 877.649 vy -11.676 robot ground 0 | sim x 52247.070 y 873.720 vy -11.870 robot ground 0  <-- differs
+14418  game x 52247.070 y 877.649 vy -11.870 robot ground 0 | sim x 52248.367 y 871.006 vy -12.064 robot ground 0
+14419  game x 52247.070 y 877.649 vy -12.064 robot ground 0 | sim x 52249.664 y 868.248 vy -12.258 robot ground 0
+14420  game x 52247.070 y 877.649 vy -12.258 robot ground 0 | sim x 52250.961 y 865.446 vy -12.452 robot ground 0
+14421* game x 52252.258 y 866.704 vy -12.452 robot ground 0 | sim x 52252.258 y 862.601 vy -12.646 robot ground 0  <-- differs
+14422  game x 52252.258 y 866.704 vy -12.646 robot ground 0 | sim x 52253.555 y 859.712 vy -12.840 robot ground 0
+14423  game x 52252.258 y 866.704 vy -12.840 robot ground 0 | sim x 52254.852 y 856.779 vy -13.034 robot ground 0
+14424  game x 52252.258 y 866.704 vy -13.034 robot ground 0 | sim x 52256.148 y 855.000 vy 0.000 robot ground 1
+14425* game x 52257.445 y 855.060 vy -13.228 robot ground 0 | sim x 52257.445 y 855.000 vy 0.000 robot ground 1  <-- differs
+14426  game x 52257.445 y 855.060 vy 0.000 robot ground 1 | sim x 52258.742 y 855.000 vy 0.000 robot ground 1
+14427  game x 52257.445 y 855.060 vy 0.000 robot ground 1 | sim x 52260.039 y 855.000 vy 0.000 robot ground 1
+14428  game x 52257.445 y 855.060 vy 0.000 robot ground 1 | sim x 52261.336 y 855.000 vy 0.000 robot ground 1
+14429* game x 52262.633 y 855.000 vy 0.000 robot ground 1 | sim x 52262.633 y 855.000 vy 0.000 robot ground 1
+14430  game x 52262.633 y 855.000 vy 0.000 robot ground 1 | sim x 52263.930 y 855.000 vy 0.000 robot ground 1
+
+== steps 17120-17200
+17120  game x 55748.633 y 1003.500 vy 0.000 spider ground 1 | sim x 55752.523 y 1003.500 vy 0.000 spider ground 1
+17121* game x 55753.820 y 1003.500 vy 0.000 spider ground 1 | sim x 55753.820 y 1003.500 vy 0.000 spider ground 1
+17122  game x 55753.820 y 1003.500 vy 0.000 spider ground 1 | sim x 55755.117 y 1003.500 vy 0.000 spider ground 1
+17123  game x 55753.820 y 1003.500 vy 0.000 spider ground 1 | sim x 55756.414 y 1003.500 vy 0.000 spider ground 1
+17124  game x 55753.820 y 1003.500 vy 0.000 spider ground 1 | sim x 55757.711 y 1003.500 vy 0.000 spider ground 1
+17125* game x 55759.008 y 1003.500 vy 0.000 spider ground 1 | sim x 55759.008 y 1003.500 vy 0.000 spider ground 1
+17126  game x 55759.008 y 1003.500 vy 0.000 spider ground 1 | sim x 55760.305 y 1003.500 vy 0.000 spider ground 1
+17127  game x 55759.008 y 1003.500 vy 0.000 spider ground 1 | sim x 55761.602 y 1003.500 vy 0.000 spider ground 1
+17128  game x 55759.008 y 1003.500 vy 0.000 spider ground 1 | sim x 55762.898 y 1003.500 vy 0.000 spider ground 1
+17129* game x 55764.195 y 1003.500 vy 0.000 spider ground 1 | sim x 55764.195 y 1003.500 vy 0.000 spider ground 1
+17130  game x 55764.195 y 1003.500 vy 0.000 spider ground 1 | sim x 55765.492 y 1003.500 vy 0.000 spider ground 1
+17131  game x 55764.195 y 1003.500 vy 0.000 spider ground 1 | sim x 55766.789 y 1003.500 vy 0.000 spider ground 1
+17132  game x 55764.195 y 1003.500 vy 0.000 spider ground 1 | sim x 55768.086 y 1003.500 vy 0.000 spider ground 1
+17133* game x 55769.383 y 1003.500 vy 0.000 spider ground 1 | sim x 55769.383 y 1003.500 vy 0.000 spider ground 1
+17134  game x 55769.383 y 1003.500 vy 0.000 spider ground 1 | sim x 55770.680 y 1003.500 vy 0.000 spider ground 1
+17135  game x 55769.383 y 1003.500 vy 0.000 spider ground 1 | sim x 55771.977 y 1003.500 vy 0.000 spider ground 1
+17136  game x 55769.383 y 1003.500 vy 0.000 spider ground 1 | sim x 55773.273 y 1003.500 vy 0.000 spider ground 1
+17137* game x 55774.570 y 1003.500 vy 0.000 spider ground 1 | sim x 55774.570 y 1003.500 vy 0.000 spider ground 1
+17138  game x 55774.570 y 1003.500 vy 0.000 spider ground 1 | sim x 55775.867 y 1003.500 vy 0.000 spider ground 1
+17139  game x 55774.570 y 1003.500 vy 0.000 spider ground 1 | sim x 55777.164 y 1003.500 vy 0.000 spider ground 1
+17140  game x 55774.570 y 1003.500 vy 0.000 spider ground 1 | sim x 55778.461 y 1003.500 vy 0.000 spider ground 1
+17141* game x 55779.758 y 1003.500 vy 0.000 spider ground 1 | sim x 55779.758 y 1003.500 vy 0.000 spider ground 1
+17142  game x 55779.758 y 1003.500 vy 0.000 spider ground 1 | sim x 55781.055 y 1003.500 vy 0.000 spider ground 1
+17143  game x 55779.758 y 1003.500 vy 0.000 spider ground 1 | sim x 55782.352 y 1003.500 vy 0.000 spider ground 1
+17144  game x 55779.758 y 1003.500 vy 0.000 spider ground 1 | sim x 55783.648 y 1003.500 vy 0.000 spider ground 1
+17145* game x 55784.945 y 1003.500 vy 0.000 spider ground 1 | sim x 55784.945 y 1003.500 vy 0.000 spider ground 1
+17146  game x 55784.945 y 1003.500 vy 0.000 spider ground 1 | sim x 55786.242 y 1003.500 vy 0.000 spider ground 1
+17147  game x 55784.945 y 1003.500 vy 0.000 spider ground 1 | sim x 55787.539 y 1003.500 vy 0.000 spider ground 1
+17148  game x 55784.945 y 1003.500 vy 0.000 spider ground 1 | sim x 55788.836 y 1003.500 vy 0.000 spider ground 1
+17149* game x 55790.133 y 1003.500 vy 0.000 spider ground 1 | sim x 55790.133 y 1003.500 vy 0.000 spider ground 1
+17150  game x 55790.133 y 1003.500 vy 0.000 spider ground 1 | sim x 55791.430 y 1003.500 vy 0.000 spider ground 1
+17151  game x 55790.133 y 1003.500 vy 0.000 spider ground 1 | sim x 55792.727 y 1003.500 vy 0.000 spider ground 1
+17152  game x 55790.133 y 1003.500 vy 0.000 spider ground 1 | sim x 55794.023 y 1003.500 vy 0.000 spider ground 1
+17153* game x 55795.320 y 1003.500 vy 0.000 spider ground 1 | sim x 55795.320 y 1003.500 vy 0.000 spider ground 1
+17154  game x 55795.320 y 1003.500 vy 0.000 spider ground 1 | sim x 55796.617 y 1003.500 vy 0.000 spider ground 1
+17155  game x 55795.320 y 1003.500 vy 0.000 spider ground 1 | sim x 55797.914 y 1003.500 vy 0.000 spider ground 1
+17156  game x 55795.320 y 1003.500 vy 0.000 spider ground 1 | sim x 55799.211 y 1003.500 vy 0.000 spider ground 1
+17157* game x 55800.508 y 1003.500 vy 0.000 spider ground 1 | sim x 55800.508 y 1003.500 vy 0.000 spider ground 1
+17158  game x 55800.508 y 1003.500 vy 0.000 spider ground 1 | sim x 55801.805 y 1003.500 vy 0.000 spider ground 1
+17159  game x 55800.508 y 1003.500 vy 0.000 spider ground 1 | sim x 55803.102 y 1003.500 vy 0.000 spider ground 1
+17160  game x 55800.508 y 1003.500 vy 0.000 spider ground 1 | sim x 55804.398 y 1003.500 vy 0.000 spider ground 1
+17161* game x 55805.695 y 1034.357 vy 1.000 spider ground 0 | sim x 55805.695 y 1003.500 vy 0.000 spider ground 1  <-- differs
+17162  game x 55805.695 y 1034.357 vy 0.000 spider ground 1 | sim x 55806.992 y 1034.357 vy 0.000 spider ground 1
+17163  game x 55805.695 y 1034.357 vy 0.000 spider ground 1 | sim x 55808.289 y 1034.357 vy 0.000 spider ground 1
+17164  game x 55805.695 y 1034.357 vy 0.000 spider ground 1 | sim x 55809.586 y 1034.357 vy 0.000 spider ground 1
+17165* game x 55810.883 y 1034.357 vy 0.000 spider ground 1 | sim x 55810.883 y 1034.357 vy 0.000 spider ground 1
+17166  game x 55810.883 y 1034.357 vy 0.000 spider ground 1 | sim x 55812.180 y 1034.357 vy 0.000 spider ground 1
+17167  game x 55810.883 y 1034.357 vy 0.000 spider ground 1 | sim x 55813.477 y 1034.357 vy 0.000 spider ground 1
+17168  game x 55810.883 y 1034.357 vy 0.000 spider ground 1 | sim x 55814.773 y 1034.357 vy 0.000 spider ground 1
+17169* game x 55816.070 y 1034.357 vy 0.000 spider ground 1 | sim x 55816.070 y 1034.357 vy 0.000 spider ground 1
+17170  game x 55816.070 y 1034.357 vy 0.000 spider ground 1 | sim x 55817.367 y 1034.357 vy 0.000 spider ground 1
+17171  game x 55816.070 y 1034.357 vy 0.000 spider ground 1 | sim x 55818.664 y 1034.357 vy 0.000 spider ground 1
+17172  game x 55816.070 y 1034.357 vy 0.000 spider ground 1 | sim x 55819.961 y 1034.357 vy 0.000 spider ground 1
+17173* game x 55821.258 y 1034.357 vy 0.000 spider ground 1 | sim x 55821.258 y 1034.357 vy 0.000 spider ground 1
+17174  game x 55821.258 y 1034.357 vy 0.000 spider ground 1 | sim x 55822.555 y 1034.357 vy 0.000 spider ground 1
+17175  game x 55821.258 y 1034.357 vy 0.000 spider ground 1 | sim x 55823.852 y 1034.357 vy 0.000 spider ground 1
+17176  game x 55821.258 y 1034.357 vy 0.000 spider ground 1 | sim x 55825.148 y 1034.357 vy 0.000 spider ground 1
+17177* game x 55826.445 y 1034.357 vy 0.000 spider ground 1 | sim x 55826.445 y 1034.357 vy 0.000 spider ground 1
+17178  game x 55826.445 y 1034.357 vy 0.000 spider ground 1 | sim x 55827.742 y 1034.357 vy 0.000 spider ground 1
+17179  game x 55826.445 y 1034.357 vy 0.000 spider ground 1 | sim x 55829.039 y 1034.357 vy 0.000 spider ground 1
+17180  game x 55826.445 y 1034.357 vy 0.000 spider ground 1 | sim x 55830.336 y 1034.357 vy 0.000 spider ground 1
+17181* game x 55831.633 y 1034.357 vy 0.000 spider ground 1 | sim x 55831.633 y 1034.357 vy 0.000 spider ground 1
+17182  game x 55831.633 y 1034.357 vy 0.000 spider ground 1 | sim x 55832.930 y 1034.357 vy 0.000 spider ground 1
+17183  game x 55831.633 y 1034.357 vy 0.000 spider ground 1 | sim x 55834.227 y 1034.357 vy 0.000 spider ground 1
+17184  game x 55831.633 y 1034.357 vy 0.000 spider ground 1 | sim x 55835.523 y 1034.357 vy 0.000 spider ground 1
+17185* game x 55836.820 y 1034.357 vy 0.000 spider ground 1 | sim x 55836.820 y 1034.357 vy 0.000 spider ground 1
+17186  game x 55836.820 y 1034.357 vy 0.000 spider ground 1 | sim x 55838.117 y 1034.357 vy 0.000 spider ground 1
+17187  game x 55836.820 y 1034.357 vy 0.000 spider ground 1 | sim x 55839.414 y 1034.357 vy 0.000 spider ground 1
+17188  game x 55836.820 y 1034.357 vy 0.000 spider ground 1 | sim x 55840.711 y 1034.357 vy 0.000 spider ground 1
+17189* game x 55842.008 y 1034.357 vy 0.000 spider ground 1 | sim x 55842.008 y 1034.357 vy 0.000 spider ground 1
+17190  game x 55842.008 y 1034.357 vy 0.000 spider ground 1 | sim x 55843.305 y 1034.357 vy 0.000 spider ground 1
+17191  game x 55842.008 y 1034.357 vy 0.000 spider ground 1 | sim x 55844.602 y 1034.357 vy 0.000 spider ground 1
+17192  game x 55842.008 y 1034.357 vy 0.000 spider ground 1 | sim x 55845.898 y 1034.357 vy 0.000 spider ground 1
+17193* game x 55847.195 y 1034.357 vy 0.000 spider ground 1 | sim x 55847.195 y 1034.357 vy 0.000 spider ground 1
+17194  game x 55847.195 y 1034.357 vy 0.000 spider ground 1 | sim x 55848.492 y 1034.357 vy 0.000 spider ground 1
+17195  game x 55847.195 y 1034.357 vy 0.000 spider ground 1 | sim x 55849.789 y 1034.357 vy 0.000 spider ground 1
+17196  game x 55847.195 y 1034.357 vy 0.000 spider ground 1 | sim x 55851.086 y 1034.357 vy 0.000 spider ground 1
+17197* game x 55852.383 y 1034.357 vy 0.000 spider ground 1 | sim x 55852.383 y 1034.357 vy 0.000 spider ground 1
+17198  game x 55852.383 y 1034.357 vy 0.000 spider ground 1 | sim x 55853.680 y 1034.357 vy 0.000 spider ground 1
+17199  game x 55852.383 y 1034.357 vy 0.000 spider ground 1 | sim x 55854.977 y 1034.357 vy 0.000 spider ground 1
+17200  game x 55852.383 y 1034.357 vy 0.000 spider ground 1 | sim x 55856.273 y 1034.357 vy 0.000 spider ground 1
+
+== steps 29420-29580
+29420  game x 131156.578 y 2100.148 vy -6.532 cube ground 0 | sim x 131160.469 y 2095.885 vy -6.532 cube ground 0
+29421* game x 131161.766 y 2094.367 vy -6.748 cube ground 0 | sim x 131161.766 y 2094.367 vy -6.748 cube ground 0
+29422  game x 131161.766 y 2094.367 vy -6.964 cube ground 0 | sim x 131163.063 y 2092.800 vy -6.964 cube ground 0
+29423  game x 131161.766 y 2094.367 vy -7.180 cube ground 0 | sim x 131164.359 y 2091.184 vy -7.180 cube ground 0
+29424  game x 131161.766 y 2094.367 vy -7.396 cube ground 0 | sim x 131165.656 y 2089.520 vy -7.396 cube ground 0
+29425* game x 131166.953 y 2087.808 vy -7.612 cube ground 0 | sim x 131166.953 y 2087.808 vy -7.612 cube ground 0
+29426  game x 131166.953 y 2087.808 vy -7.828 cube ground 0 | sim x 131168.250 y 2086.046 vy -7.828 cube ground 0
+29427  game x 131166.953 y 2087.808 vy -8.044 cube ground 0 | sim x 131169.547 y 2084.236 vy -8.044 cube ground 0
+29428  game x 131166.953 y 2087.808 vy -8.260 cube ground 0 | sim x 131170.844 y 2082.378 vy -8.260 cube ground 0
+29429* game x 131172.141 y 2080.471 vy -8.476 cube ground 0 | sim x 131172.141 y 2080.471 vy -8.476 cube ground 0
+29430  game x 131172.141 y 2080.471 vy -8.692 cube ground 0 | sim x 131173.438 y 2078.515 vy -8.692 cube ground 0
+29431  game x 131172.141 y 2080.471 vy -8.908 cube ground 0 | sim x 131174.734 y 2076.511 vy -8.908 cube ground 0
+29432  game x 131172.141 y 2080.471 vy -9.124 cube ground 0 | sim x 131176.031 y 2074.458 vy -9.124 cube ground 0
+29433* game x 131177.328 y 2072.356 vy -9.340 cube ground 0 | sim x 131177.328 y 2072.356 vy -9.340 cube ground 0
+29434  game x 131177.328 y 2072.356 vy -9.556 cube ground 0 | sim x 131178.625 y 2070.206 vy -9.556 cube ground 0
+29435  game x 131177.328 y 2072.356 vy -9.772 cube ground 0 | sim x 131179.922 y 2068.008 vy -9.772 cube ground 0
+29436  game x 131177.328 y 2072.356 vy -9.988 cube ground 0 | sim x 131181.219 y 2065.760 vy -9.988 cube ground 0
+29437* game x 131182.516 y 2066.760 vy 0.000 cube ground 1 | sim x 131182.516 y 2066.754 vy 5.770 cube ground 1
+29438  game x 131182.516 y 2066.760 vy 0.000 cube ground 1 | sim x 131183.813 y 2068.051 vy 5.770 cube ground 1
+29439  game x 131182.516 y 2066.760 vy 0.000 cube ground 1 | sim x 131185.109 y 2069.348 vy 5.770 cube ground 1
+29440  game x 131182.516 y 2066.760 vy 0.000 cube ground 1 | sim x 131186.406 y 2070.644 vy 5.770 cube ground 1
+29441* game x 131187.703 y 2071.948 vy 0.000 cube ground 1 | sim x 131187.703 y 2071.941 vy 5.770 cube ground 1
+29442  game x 131187.703 y 2071.948 vy 0.000 cube ground 1 | sim x 131189.000 y 2073.238 vy 5.770 cube ground 1
+29443  game x 131187.703 y 2071.948 vy 0.000 cube ground 1 | sim x 131190.297 y 2074.535 vy 5.770 cube ground 1
+29444  game x 131187.703 y 2071.948 vy 0.000 cube ground 1 | sim x 131191.594 y 2075.832 vy 5.770 cube ground 1
+29445* game x 131192.891 y 2077.135 vy 0.000 cube ground 1 | sim x 131192.891 y 2077.129 vy 5.770 cube ground 1
+29446  game x 131192.891 y 2077.135 vy 0.000 cube ground 1 | sim x 131194.188 y 2078.426 vy 5.770 cube ground 1
+29447  game x 131192.891 y 2077.135 vy 0.000 cube ground 1 | sim x 131195.484 y 2079.723 vy 5.770 cube ground 1
+29448  game x 131192.891 y 2077.135 vy 0.000 cube ground 1 | sim x 131196.781 y 2081.019 vy 5.770 cube ground 1
+29449* game x 131198.078 y 2082.323 vy 0.000 cube ground 1 | sim x 131198.078 y 2082.316 vy 5.770 cube ground 1
+29450  game x 131198.078 y 2082.323 vy 0.000 cube ground 1 | sim x 131199.375 y 2083.613 vy 5.770 cube ground 1
+29451  game x 131198.078 y 2082.323 vy 0.000 cube ground 1 | sim x 131200.672 y 2084.910 vy 5.770 cube ground 1
+29452  game x 131198.078 y 2082.323 vy 0.000 cube ground 1 | sim x 131201.969 y 2085.000 vy 0.000 cube ground 1
+29453* game x 131203.266 y 2084.951 vy 4.937 cube ground 0 | sim x 131203.266 y 2085.000 vy 7.405 cube ground 0  <-- differs
+29454  game x 131203.266 y 2084.951 vy 4.721 cube ground 0 | sim x 131204.563 y 2086.618 vy 7.189 cube ground 0
+29455  game x 131203.266 y 2084.951 vy 4.505 cube ground 0 | sim x 131205.859 y 2088.186 vy 6.973 cube ground 0
+29456  game x 131203.266 y 2084.951 vy 4.289 cube ground 0 | sim x 131207.156 y 2089.707 vy 6.757 cube ground 0
+29457* game x 131208.453 y 2088.909 vy 4.073 cube ground 0 | sim x 131208.453 y 2091.178 vy 6.541 cube ground 0  <-- differs
+29458  game x 131208.453 y 2088.909 vy 3.857 cube ground 0 | sim x 131209.750 y 2092.602 vy 6.325 cube ground 0
+29459  game x 131208.453 y 2088.909 vy 3.641 cube ground 0 | sim x 131211.047 y 2093.976 vy 6.109 cube ground 0
+29460  game x 131208.453 y 2088.909 vy 3.425 cube ground 0 | sim x 131212.344 y 2095.302 vy 5.893 cube ground 0
+29461* game x 131213.641 y 2092.089 vy 3.209 cube ground 0 | sim x 131213.641 y 2096.579 vy 5.677 cube ground 0  <-- differs
+29462  game x 131213.641 y 2092.089 vy 2.993 cube ground 0 | sim x 131214.938 y 2097.808 vy 5.461 cube ground 0
+29463  game x 131213.641 y 2092.089 vy 2.777 cube ground 0 | sim x 131216.234 y 2098.988 vy 5.245 cube ground 0
+29464  game x 131213.641 y 2092.089 vy 2.561 cube ground 0 | sim x 131217.531 y 2100.120 vy 5.029 cube ground 0
+29465* game x 131218.828 y 2094.490 vy 2.345 cube ground 0 | sim x 131218.828 y 2101.203 vy 4.813 cube ground 0  <-- differs
+29466  game x 131218.828 y 2094.490 vy 2.129 cube ground 0 | sim x 131220.125 y 2102.237 vy 4.597 cube ground 0
+29467  game x 131218.828 y 2094.490 vy 1.913 cube ground 0 | sim x 131221.422 y 2103.223 vy 4.381 cube ground 0
+29468  game x 131218.828 y 2094.490 vy 1.697 cube ground 0 | sim x 131222.719 y 2104.160 vy 4.165 cube ground 0
+29469* game x 131224.016 y 2096.115 vy 1.481 cube ground 0 | sim x 131224.016 y 2105.048 vy 3.949 cube ground 0  <-- differs
+29470  game x 131224.016 y 2096.115 vy 1.265 cube ground 0 | sim x 131225.313 y 2105.888 vy 3.733 cube ground 0
+29471  game x 131224.016 y 2096.115 vy 1.049 cube ground 0 | sim x 131226.609 y 2106.680 vy 3.517 cube ground 0
+29472  game x 131224.016 y 2096.115 vy 0.833 cube ground 0 | sim x 131227.906 y 2107.422 vy 3.301 cube ground 0
+29473* game x 131229.203 y 2096.962 vy 0.617 cube ground 0 | sim x 131229.203 y 2108.117 vy 3.085 cube ground 0  <-- differs
+29474  game x 131229.203 y 2096.962 vy 0.401 cube ground 0 | sim x 131230.500 y 2108.762 vy 2.869 cube ground 0
+29475  game x 131229.203 y 2096.962 vy 0.185 cube ground 0 | sim x 131231.797 y 2109.359 vy 2.653 cube ground 0
+29476  game x 131229.203 y 2096.962 vy -0.031 cube ground 0 | sim x 131233.094 y 2109.907 vy 2.437 cube ground 0
+29477* game x 131234.391 y 2097.031 vy -0.247 cube ground 0 | sim x 131234.391 y 2110.407 vy 2.221 cube ground 0  <-- differs
+29478  game x 131234.391 y 2097.031 vy -0.463 cube ground 0 | sim x 131235.688 y 2110.858 vy 2.005 cube ground 0
+29479  game x 131234.391 y 2097.031 vy -0.679 cube ground 0 | sim x 131236.984 y 2111.261 vy 1.789 cube ground 0
+29480  game x 131234.391 y 2097.031 vy -0.895 cube ground 0 | sim x 131238.281 y 2111.615 vy 1.573 cube ground 0
+29481* game x 131239.578 y 2096.323 vy -1.111 cube ground 0 | sim x 131239.578 y 2111.920 vy 1.357 cube ground 0  <-- differs
+29482  game x 131239.578 y 2096.323 vy -1.327 cube ground 0 | sim x 131240.875 y 2112.177 vy 1.141 cube ground 0
+29483  game x 131239.578 y 2096.323 vy 0.000 cube ground 1 | sim x 131242.172 y 2112.385 vy 0.925 cube ground 0
+29484  game x 131239.578 y 2096.323 vy 0.000 cube ground 1 | sim x 131243.469 y 2112.544 vy 0.709 cube ground 0
+29485* game x 131244.766 y 2099.010 vy 0.000 cube ground 1 | sim x 131244.766 y 2112.655 vy 0.493 cube ground 0  <-- differs
+29486  game x 131244.766 y 2099.010 vy 0.000 cube ground 1 | sim x 131246.063 y 2112.718 vy 0.277 cube ground 0
+29487  game x 131244.766 y 2099.010 vy 0.000 cube ground 1 | sim x 131247.359 y 2112.731 vy 0.061 cube ground 0
+29488  game x 131244.766 y 2099.010 vy 0.000 cube ground 1 | sim x 131248.656 y 2112.696 vy -0.155 cube ground 0
+29489* game x 131249.953 y 2104.198 vy 0.000 cube ground 1 | sim x 131249.953 y 2112.613 vy -0.371 cube ground 0  <-- differs
+29490  game x 131249.953 y 2104.198 vy 0.000 ball ground 1 | sim x 131251.250 y 2112.481 vy -0.587 ball ground 0
+29491  game x 131249.953 y 2104.198 vy 0.000 ball ground 1 | sim x 131252.547 y 2115.000 vy 0.000 ball ground 1
+29492  game x 131249.953 y 2104.198 vy 0.000 ball ground 1 | sim x 131253.844 y 2115.000 vy 0.000 ball ground 1
+29493* game x 131255.141 y 2109.385 vy 0.000 ball ground 1 | sim x 131255.141 y 2115.000 vy 0.000 ball ground 1  <-- differs
+29494  game x 131255.141 y 2109.385 vy 0.000 ball ground 1 | sim x 131256.438 y 2115.000 vy 0.000 ball ground 1
+29495  game x 131255.141 y 2109.385 vy 0.000 ball ground 1 | sim x 131257.734 y 2115.000 vy 0.000 ball ground 1
+29496  game x 131255.141 y 2109.385 vy 0.000 ball ground 1 | sim x 131259.031 y 2115.000 vy 0.000 ball ground 1
+29497* game x 131260.328 y 2114.573 vy 0.000 ball ground 1 | sim x 131260.328 y 2115.000 vy 0.000 ball ground 1  <-- differs
+29498  game x 131260.328 y 2114.573 vy 0.000 ball ground 1 | sim x 131261.625 y 2115.000 vy 0.000 ball ground 1
+29499  game x 131260.328 y 2114.573 vy 3.703 ball ground 0 | sim x 131262.922 y 2115.000 vy 0.000 ball ground 1
+29500  game x 131260.328 y 2114.573 vy 3.574 ball ground 0 | sim x 131264.219 y 2115.000 vy 0.000 ball ground 1
+29501* game x 131265.516 y 2116.550 vy 3.445 ball ground 0 | sim x 131265.516 y 2115.000 vy 0.000 ball ground 1  <-- differs
+29502  game x 131265.516 y 2116.550 vy 3.316 ball ground 0 | sim x 131266.813 y 2115.000 vy 0.000 ball ground 1
+29503  game x 131265.516 y 2116.550 vy 3.187 ball ground 0 | sim x 131268.109 y 2115.000 vy 0.000 ball ground 1
+29504  game x 131265.516 y 2116.550 vy 3.058 ball ground 0 | sim x 131269.406 y 2115.000 vy 0.000 ball ground 1
+29505* game x 131270.703 y 2119.360 vy 2.929 ball ground 0 | sim x 131270.703 y 2115.000 vy 0.000 ball ground 1  <-- differs
+29506  game x 131270.703 y 2119.360 vy 2.800 ball ground 0 | sim x 131272.000 y 2115.000 vy 0.000 ball ground 1
+29507  game x 131270.703 y 2119.360 vy 2.671 ball ground 0 | sim x 131273.297 y 2115.000 vy 0.000 ball ground 1
+29508  game x 131270.703 y 2119.360 vy 2.542 ball ground 0 | sim x 131274.594 y 2115.000 vy 0.000 ball ground 1
+29509* game x 131275.891 y 2121.706 vy 2.413 ball ground 0 | sim x 131275.891 y 2115.000 vy 0.000 ball ground 1  <-- differs
+29510  game x 131275.891 y 2121.706 vy 2.284 ball ground 0 | sim x 131277.188 y 2115.000 vy 0.000 ball ground 1
+29511  game x 131275.891 y 2121.706 vy 2.155 ball ground 0 | sim x 131278.484 y 2115.000 vy 0.000 ball ground 1
+29512  game x 131275.891 y 2121.706 vy 2.026 ball ground 0 | sim x 131279.781 y 2115.000 vy 0.000 ball ground 1
+29513* game x 131281.078 y 2123.588 vy 1.897 ball ground 0 | sim x 131281.078 y 2115.000 vy 0.000 ball ground 1  <-- differs
+29514  game x 131281.078 y 2123.588 vy 1.768 ball ground 0 | sim x 131282.375 y 2115.000 vy 0.000 ball ground 1
+29515  game x 131281.078 y 2123.588 vy 1.639 ball ground 0 | sim x 131283.672 y 2115.000 vy 0.000 ball ground 1
+29516  game x 131281.078 y 2123.588 vy 1.510 ball ground 0 | sim x 131284.969 y 2115.000 vy 0.000 ball ground 1
+29517* game x 131286.266 y 2125.005 vy 1.381 ball ground 0 | sim x 131286.266 y 2115.000 vy 0.000 ball ground 1  <-- differs
+29518  game x 131286.266 y 2125.005 vy 1.252 ball ground 0 | sim x 131287.563 y 2115.000 vy 0.000 ball ground 1
+29519  game x 131286.266 y 2125.005 vy 1.123 ball ground 0 | sim x 131288.859 y 2115.000 vy 0.000 ball ground 1
+29520  game x 131286.266 y 2125.005 vy 0.994 ball ground 0 | sim x 131290.156 y 2115.000 vy 0.000 ball ground 1
+29521* game x 131291.453 y 2125.957 vy 0.865 ball ground 0 | sim x 131291.453 y 2115.000 vy 0.000 ball ground 1  <-- differs
+29522  game x 131291.453 y 2125.957 vy 0.736 ball ground 0 | sim x 131292.750 y 2115.000 vy 0.000 ball ground 1
+29523  game x 131291.453 y 2125.957 vy 0.607 ball ground 0 | sim x 131294.047 y 2115.000 vy 0.000 ball ground 1
+29524  game x 131291.453 y 2125.957 vy 0.478 ball ground 0 | sim x 131295.344 y 2115.000 vy 0.000 ball ground 1
+29525* game x 131296.641 y 2126.446 vy 0.349 ball ground 0 | sim x 131296.641 y 2115.000 vy 0.000 ball ground 1  <-- differs
+29526  game x 131296.641 y 2126.446 vy 0.220 ball ground 0 | sim x 131297.938 y 2115.000 vy 0.000 ball ground 1
+29527  game x 131296.641 y 2126.446 vy 0.091 ball ground 0 | sim x 131299.234 y 2115.000 vy 0.000 ball ground 1
+29528  game x 131296.641 y 2126.446 vy -0.038 ball ground 0 | sim x 131300.531 y 2115.000 vy 0.000 ball ground 1
+29529* game x 131301.828 y 2126.470 vy -0.167 ball ground 0 | sim x 131301.828 y 2115.000 vy 0.000 ball ground 1  <-- differs
+29530  game x 131301.828 y 2126.470 vy -0.296 ball ground 0 | sim x 131303.125 y 2115.000 vy 0.000 ball ground 1
+29531  game x 131301.828 y 2126.470 vy -0.425 ball ground 0 | sim x 131304.422 y 2115.000 vy 0.000 ball ground 1
+29532  game x 131301.828 y 2126.470 vy -0.554 ball ground 0 | sim x 131305.719 y 2115.000 vy 0.000 ball ground 1
+29533* game x 131307.016 y 2126.029 vy -0.683 ball ground 0 | sim x 131307.016 y 2115.000 vy 0.000 ball ground 1  <-- differs
+29534  game x 131307.016 y 2126.029 vy -0.812 ball ground 0 | sim x 131308.313 y 2115.000 vy 0.000 ball ground 1
+29535  game x 131307.016 y 2126.029 vy -0.941 ball ground 0 | sim x 131309.609 y 2115.000 vy 0.000 ball ground 1
+29536  game x 131307.016 y 2126.029 vy -1.070 ball ground 0 | sim x 131310.906 y 2115.000 vy 0.000 ball ground 1
+29537* game x 131312.203 y 2125.124 vy -1.199 ball ground 0 | sim x 131312.203 y 2114.971 vy -0.129 ball ground 0  <-- differs
+29538  game x 131312.203 y 2125.124 vy -1.328 ball ground 0 | sim x 131313.500 y 2114.913 vy -0.258 ball ground 0
+29539  game x 131312.203 y 2125.124 vy -1.457 ball ground 0 | sim x 131314.797 y 2114.826 vy -0.387 ball ground 0
+29540  game x 131312.203 y 2125.124 vy -1.586 ball ground 0 | sim x 131316.094 y 2114.710 vy -0.516 ball ground 0
+29541* game x 131317.391 y 2123.755 vy -1.715 ball ground 0 | sim x 131317.391 y 2114.565 vy -0.645 ball ground 0  <-- differs
+29542  game x 131317.391 y 2123.755 vy -1.844 ball ground 0 | sim x 131318.688 y 2114.390 vy -0.774 ball ground 0
+29543  game x 131317.391 y 2123.755 vy -1.973 ball ground 0 | sim x 131319.984 y 2114.187 vy -0.903 ball ground 0
+29544  game x 131317.391 y 2123.755 vy -2.102 ball ground 0 | sim x 131321.281 y 2113.955 vy -1.032 ball ground 0
+29545* game x 131322.578 y 2121.921 vy -2.231 ball ground 0 | sim x 131322.578 y 2113.694 vy -1.161 ball ground 0  <-- differs
+29546  game x 131322.578 y 2121.921 vy -2.360 ball ground 0 | sim x 131323.875 y 2113.404 vy -1.290 ball ground 0
+29547  game x 131322.578 y 2121.921 vy -2.489 ball ground 0 | sim x 131325.172 y 2113.084 vy -1.419 ball ground 0
+29548  game x 131322.578 y 2121.921 vy -2.618 ball ground 0 | sim x 131326.469 y 2112.736 vy -1.548 ball ground 0
+29549* game x 131327.766 y 2119.623 vy -2.747 ball ground 0 | sim x 131327.766 y 2112.359 vy -1.677 ball ground 0  <-- differs
+29550  game x 131327.766 y 2119.623 vy -2.876 ball ground 0 | sim x 131329.063 y 2111.952 vy -1.806 ball ground 0
+29551  game x 131327.766 y 2119.623 vy -3.005 ball ground 0 | sim x 131330.359 y 2111.517 vy -1.935 ball ground 0
+29552  game x 131327.766 y 2119.623 vy -3.134 ball ground 0 | sim x 131331.656 y 2111.053 vy -2.064 ball ground 0
+29553* game x 131332.953 y 2116.860 vy -3.263 ball ground 0 | sim x 131332.953 y 2110.559 vy -2.193 ball ground 0  <-- differs
+29554  game x 131332.953 y 2116.860 vy -3.392 ball ground 0 | sim x 131334.250 y 2110.037 vy -2.322 ball ground 0
+29555  game x 131332.953 y 2116.860 vy -3.521 ball ground 0 | sim x 131335.547 y 2109.485 vy -2.451 ball ground 0
+29556  game x 131332.953 y 2116.860 vy -3.650 ball ground 0 | sim x 131336.844 y 2108.905 vy -2.580 ball ground 0
+29557* game x 131338.141 y 2113.633 vy -3.779 ball ground 0 | sim x 131338.141 y 2108.295 vy -2.709 ball ground 0  <-- differs
+29558  game x 131338.141 y 2113.633 vy -3.908 ball ground 0 | sim x 131339.438 y 2107.657 vy -2.838 ball ground 0
+29559  game x 131338.141 y 2113.633 vy -4.037 ball ground 0 | sim x 131340.734 y 2106.989 vy -2.967 ball ground 0
+29560  game x 131338.141 y 2113.633 vy -4.166 ball ground 0 | sim x 131342.031 y 2106.293 vy -3.096 ball ground 0
+29561* game x 131343.328 y 2109.942 vy -4.295 ball ground 0 | sim x 131343.328 y 2105.567 vy -3.225 ball ground 0  <-- differs
+29562  game x 131343.328 y 2109.942 vy -4.424 ball ground 0 | sim x 131344.625 y 2104.812 vy -3.354 ball ground 0
+29563  game x 131343.328 y 2109.942 vy -4.553 ball ground 0 | sim x 131345.922 y 2104.029 vy -3.483 ball ground 0
+29564  game x 131343.328 y 2109.942 vy -4.682 ball ground 0 | sim x 131347.219 y 2103.216 vy -3.612 ball ground 0
+29565* game x 131348.516 y 2105.786 vy -4.811 ball ground 0 | sim x 131348.516 y 2102.374 vy -3.741 ball ground 0  <-- differs
+29566  game x 131348.516 y 2105.786 vy -4.940 ball ground 0 | sim x 131349.813 y 2101.503 vy -3.870 ball ground 0
+29567  game x 131348.516 y 2105.786 vy -5.069 ball ground 0 | sim x 131351.109 y 2100.604 vy -3.999 ball ground 0
+29568  game x 131348.516 y 2105.786 vy -5.198 ball ground 0 | sim x 131352.406 y 2099.675 vy -4.128 ball ground 0
+29569* game x 131353.703 y 2101.166 vy -5.327 ball ground 0 | sim x 131353.703 y 2098.717 vy -4.257 ball ground 0  <-- differs
+29570  game x 131353.703 y 2101.166 vy -5.456 ball ground 0 | sim x 131355.000 y 2097.730 vy -4.386 ball ground 0
+29571  game x 131353.703 y 2101.166 vy -5.585 ball ground 0 | sim x 131356.297 y 2096.714 vy -4.515 ball ground 0
+29572  game x 131353.703 y 2101.166 vy -5.714 ball ground 0 | sim x 131357.594 y 2095.669 vy -4.644 ball ground 0
+29573* game x 131358.891 y 2096.082 vy -5.843 ball ground 0 | sim x 131358.891 y 2094.595 vy -4.773 ball ground 0  <-- differs
+29574  game x 131358.891 y 2096.082 vy -5.972 ball ground 0 | sim x 131360.188 y 2093.492 vy -4.902 ball ground 0
+29575  game x 131358.891 y 2096.082 vy -6.101 ball ground 0 | sim x 131361.484 y 2092.360 vy -5.031 ball ground 0
+29576  game x 131358.891 y 2096.082 vy -6.230 ball ground 0 | sim x 131362.781 y 2091.199 vy -5.160 ball ground 0
+29577* game x 131364.078 y 2090.533 vy -6.359 ball ground 0 | sim x 131364.078 y 2090.009 vy -5.289 ball ground 0  <-- differs
+29578  game x 131364.078 y 2090.533 vy -6.488 ball ground 0 | sim x 131365.375 y 2088.790 vy -5.418 ball ground 0
+29579  game x 131364.078 y 2090.533 vy -6.617 ball ground 0 | sim x 131366.672 y 2087.542 vy -5.547 ball ground 0
+29580  game x 131364.078 y 2090.533 vy -6.746 ball ground 0 | sim x 131367.969 y 2086.265 vy -5.676 ball ground 0
+
+== steps 32360-32395
+32360  game x 134969.391 y 2025.000 vy 0.000 ball ground 1 | sim x 134973.281 y 2025.000 vy 0.000 ball ground 1
+32361* game x 134974.578 y 2025.000 vy 0.000 ball ground 1 | sim x 134974.578 y 2025.000 vy 0.000 ball ground 1
+32362  game x 134974.578 y 2025.000 vy 0.000 ball ground 1 | sim x 134975.875 y 2025.000 vy 0.000 ball ground 1
+32363  game x 134974.578 y 2025.000 vy 0.000 ball ground 1 | sim x 134977.172 y 2025.000 vy 0.000 ball ground 1
+32364  game x 134974.578 y 2025.000 vy 0.000 ball ground 1 | sim x 134978.469 y 2025.000 vy 0.000 ball ground 1
+32365* game x 134979.766 y 2025.000 vy 0.000 ball ground 1 | sim x 134979.766 y 2025.000 vy 0.000 ball ground 1
+32366  game x 134979.766 y 2025.000 vy 0.000 ball ground 1 | sim x 134981.063 y 2025.000 vy 0.000 ball ground 1
+32367  game x 134979.766 y 2025.000 vy 0.000 ball ground 1 | sim x 134982.359 y 2025.000 vy 0.000 ball ground 1
+32368  game x 134979.766 y 2025.000 vy 0.000 ball ground 1 | sim x 134983.656 y 2025.000 vy 0.000 ball ground 1
+32369* game x 134984.953 y 2025.000 vy 0.000 ball ground 1 | sim x 134984.953 y 2025.000 vy 0.000 ball ground 1
+32370  game x 134984.953 y 2025.000 vy 0.000 ball ground 1 | sim x 134986.250 y 2025.000 vy 0.000 ball ground 1
+32371  game x 134984.953 y 2025.000 vy 0.000 ball ground 1 | sim x 134987.547 y 2025.000 vy 0.000 ball ground 1
+32372  game x 134984.953 y 2025.000 vy 0.000 ball ground 1 | sim x 134988.844 y 2025.000 vy 0.000 ball ground 1
+32373* game x 134990.141 y 2025.000 vy 0.000 ball ground 1 | sim x 134990.141 y 2025.000 vy 0.000 ball ground 1
+32374  game x 134990.141 y 2025.000 vy 0.000 ball ground 1 | sim x 134991.438 y 2025.000 vy 0.000 ball ground 1
+32375  game x 134990.141 y 2025.000 vy 0.000 ball ground 1 | sim x 134992.734 y 2025.000 vy 0.000 ball ground 1
+32376  game x 134990.141 y 2025.000 vy 0.000 ball ground 1 | sim x 134994.031 y 2025.000 vy 0.000 ball ground 1
+32377* game x 134995.328 y 2025.000 vy 0.000 ball ground 1 | sim x 134995.328 y 2025.000 vy 0.000 ball ground 1
+32378  game x 134995.328 y 2025.000 vy 0.000 ball ground 1 | sim x 134996.625 y 2025.000 vy 0.000 ball ground 1
+32379  game x 134995.328 y 2025.000 vy 0.000 ball ground 1 | sim x 134997.922 y 2025.000 vy 0.000 ball ground 1
+32380  game x 134995.328 y 2025.000 vy 0.000 ball ground 1 | sim x 134999.219 y 2025.000 vy 0.000 ball ground 1
+32381* game x 135000.516 y 2024.971 vy -0.129 spider ground 0 | sim x 135000.516 y 2025.000 vy 0.000 spider ground 0  <-- differs
+32382  game x 135000.516 y 2024.971 vy -0.258 spider ground 0 | sim x 135001.813 y 2024.971 vy -0.129 spider ground 0
+32383  game x 135000.516 y 2024.971 vy -0.387 spider ground 0 | sim x 135003.109 y 2024.913 vy -0.258 spider ground 0
+32384  game x 135000.516 y 2024.971 vy -0.516 spider ground 0 | sim x 135004.406 y 2024.826 vy -0.387 spider ground 0
+32385* game x 135005.703 y 2024.565 vy -0.645 spider ground 0 | sim x 135005.703 y 2024.710 vy -0.516 spider ground 0  <-- differs
+32386  game x 135005.703 y 2024.565 vy -0.774 spider ground 0 | sim x 135007.000 y 2024.565 vy -0.645 spider ground 0
+32387  game x 135005.703 y 2024.565 vy -0.903 spider ground 0 | sim x 135008.297 y 2024.390 vy -0.774 spider ground 0
+32388  game x 135005.703 y 2024.565 vy -1.032 spider ground 0 | sim x 135009.594 y 2024.187 vy -0.903 spider ground 0
+32389* game x 135010.891 y 2023.694 vy -1.161 spider ground 0 | sim x 135010.891 y 2023.955 vy -1.032 spider ground 0  <-- differs
+32390  game x 135010.891 y 2023.694 vy 0.000 spider ground 1 | sim x 135012.188 y 2023.694 vy -1.161 spider ground 0
+32391  game x 135010.891 y 2023.694 vy 0.000 spider ground 1 | sim x 135013.484 y 2023.500 vy 0.000 spider ground 1
+32392  game x 135010.891 y 2023.694 vy 0.000 spider ground 1 | sim x 135014.781 y 2023.500 vy 0.000 spider ground 1
+32393* game x 135016.078 y 2023.500 vy 0.000 spider ground 1 | sim x 135016.078 y 2023.500 vy 0.000 spider ground 1
+32394  game x 135016.078 y 2023.500 vy 0.000 spider ground 1 | sim x 135017.375 y 2023.500 vy 0.000 spider ground 1
+32395  game x 135016.078 y 2023.500 vy 0.000 spider ground 1 | sim x 135018.672 y 2023.500 vy 0.000 spider ground 1
+
+== steps 35270-35350
+35270  game x 138745.891 y 2086.500 vy 0.000 spider ground 1 | sim x 138747.188 y 2086.500 vy 0.000 spider ground 1
+35271  game x 138745.891 y 2086.500 vy 0.000 spider ground 1 | sim x 138748.484 y 2086.500 vy 0.000 spider ground 1
+35272  game x 138745.891 y 2086.500 vy 0.000 spider ground 1 | sim x 138749.781 y 2086.500 vy 0.000 spider ground 1
+35273* game x 138751.078 y 2086.500 vy 0.000 spider ground 1 | sim x 138751.078 y 2086.500 vy 0.000 spider ground 1
+35274  game x 138751.078 y 2086.500 vy 0.000 spider ground 1 | sim x 138752.375 y 2086.500 vy 0.000 spider ground 1
+35275  game x 138751.078 y 2086.500 vy 0.000 spider ground 1 | sim x 138753.672 y 2086.500 vy 0.000 spider ground 1
+35276  game x 138751.078 y 2086.500 vy 0.000 spider ground 1 | sim x 138754.969 y 2086.500 vy 0.000 spider ground 1
+35277* game x 138756.266 y 2086.500 vy 0.000 spider ground 1 | sim x 138756.266 y 2086.500 vy 0.000 spider ground 1
+35278  game x 138756.266 y 2086.500 vy 0.000 spider ground 1 | sim x 138757.563 y 2086.500 vy 0.000 spider ground 1
+35279  game x 138756.266 y 2086.500 vy 0.000 spider ground 1 | sim x 138758.859 y 2086.500 vy 0.000 spider ground 1
+35280  game x 138756.266 y 2086.500 vy 0.000 spider ground 1 | sim x 138760.156 y 2086.500 vy 0.000 spider ground 1
+35281* game x 138761.453 y 2086.500 vy 0.000 spider ground 1 | sim x 138761.453 y 2086.500 vy 0.000 spider ground 1
+35282  game x 138761.453 y 2086.500 vy 0.000 spider ground 1 | sim x 138762.750 y 2086.500 vy 0.000 spider ground 1
+35283  game x 138761.453 y 2086.500 vy 0.000 spider ground 1 | sim x 138764.047 y 2086.500 vy 0.000 spider ground 1
+35284  game x 138761.453 y 2086.500 vy 0.000 spider ground 1 | sim x 138765.344 y 2086.500 vy 0.000 spider ground 1
+35285* game x 138766.641 y 2086.500 vy 0.000 spider ground 1 | sim x 138766.641 y 2086.500 vy 0.000 spider ground 1
+35286  game x 138766.641 y 2086.500 vy 0.000 spider ground 1 | sim x 138767.938 y 2086.500 vy 0.000 spider ground 1
+35287  game x 138766.641 y 2086.500 vy 0.000 spider ground 1 | sim x 138769.234 y 2086.500 vy 0.000 spider ground 1
+35288  game x 138766.641 y 2086.500 vy 0.000 spider ground 1 | sim x 138770.531 y 2086.500 vy 0.000 spider ground 1
+35289* game x 138771.828 y 2086.500 vy 0.000 spider ground 1 | sim x 138771.828 y 2086.500 vy 0.000 spider ground 1
+35290  game x 138771.828 y 2086.500 vy 0.000 spider ground 1 | sim x 138773.125 y 2086.500 vy 0.000 spider ground 1
+35291  game x 138771.828 y 2086.500 vy 0.000 spider ground 1 | sim x 138774.422 y 2086.500 vy 0.000 spider ground 1
+35292  game x 138771.828 y 2086.500 vy 0.000 spider ground 1 | sim x 138775.719 y 2086.500 vy 0.000 spider ground 1
+35293* game x 138777.016 y 2086.529 vy 0.065 spider ground 0 | sim x 138777.016 y 2086.500 vy 0.000 spider ground 0  <-- differs
+35294  game x 138777.016 y 2086.529 vy -0.065 spider ground 0 | sim x 138778.313 y 2086.471 vy -0.129 spider ground 0
+35295  game x 138777.016 y 2086.529 vy -0.194 spider ground 0 | sim x 138779.609 y 2086.413 vy -0.258 spider ground 0
+35296  game x 138777.016 y 2086.529 vy -0.323 spider ground 0 | sim x 138780.906 y 2086.326 vy -0.387 spider ground 0
+35297* game x 138782.203 y 2086.296 vy -0.452 cube ground 0 | sim x 138782.203 y 2086.210 vy -0.516 cube ground 0  <-- differs
+35298  game x 138782.203 y 2086.296 vy -0.668 cube ground 0 | sim x 138783.500 y 2086.045 vy -0.732 cube ground 0
+35299  game x 138782.203 y 2086.296 vy -0.884 cube ground 0 | sim x 138784.797 y 2085.832 vy -0.948 cube ground 0
+35300  game x 138782.203 y 2086.296 vy -1.100 cube ground 0 | sim x 138786.094 y 2085.570 vy -1.164 cube ground 0
+35301* game x 138787.391 y 2085.403 vy -1.316 cube ground 0 | sim x 138787.391 y 2085.259 vy -1.380 cube ground 0  <-- differs
+35302  game x 138787.391 y 2085.403 vy -1.532 cube ground 0 | sim x 138788.688 y 2084.900 vy -1.596 cube ground 0
+35303  game x 138787.391 y 2085.403 vy -1.748 cube ground 0 | sim x 138789.984 y 2084.493 vy -1.812 cube ground 0
+35304  game x 138787.391 y 2085.403 vy -1.964 cube ground 0 | sim x 138791.281 y 2084.036 vy -2.028 cube ground 0
+35305* game x 138792.578 y 2083.733 vy -2.180 cube ground 0 | sim x 138792.578 y 2083.531 vy -2.244 cube ground 0  <-- differs
+35306  game x 138792.578 y 2083.733 vy -2.396 cube ground 0 | sim x 138793.875 y 2082.978 vy -2.460 cube ground 0
+35307  game x 138792.578 y 2083.733 vy -2.612 cube ground 0 | sim x 138795.172 y 2082.376 vy -2.676 cube ground 0
+35308  game x 138792.578 y 2083.733 vy -2.828 cube ground 0 | sim x 138796.469 y 2081.725 vy -2.892 cube ground 0
+35309* game x 138797.766 y 2081.285 vy -3.044 cube ground 0 | sim x 138797.766 y 2081.026 vy -3.108 cube ground 0  <-- differs
+35310  game x 138797.766 y 2081.285 vy -3.260 cube ground 0 | sim x 138799.063 y 2080.278 vy -3.324 cube ground 0
+35311  game x 138797.766 y 2081.285 vy -3.476 cube ground 0 | sim x 138800.359 y 2079.481 vy -3.540 cube ground 0
+35312  game x 138797.766 y 2081.285 vy -3.692 cube ground 0 | sim x 138801.656 y 2078.636 vy -3.756 cube ground 0
+35313* game x 138802.953 y 2078.059 vy -3.908 cube ground 0 | sim x 138802.953 y 2077.743 vy -3.972 cube ground 0  <-- differs
+35314  game x 138802.953 y 2078.059 vy -4.124 cube ground 0 | sim x 138804.250 y 2076.800 vy -4.188 cube ground 0
+35315  game x 138802.953 y 2078.059 vy -4.340 cube ground 0 | sim x 138805.547 y 2075.809 vy -4.404 cube ground 0
+35316  game x 138802.953 y 2078.059 vy -4.556 cube ground 0 | sim x 138806.844 y 2074.770 vy -4.620 cube ground 0
+35317* game x 138808.141 y 2074.056 vy -4.772 cube ground 0 | sim x 138808.141 y 2073.682 vy -4.836 cube ground 0  <-- differs
+35318  game x 138808.141 y 2074.056 vy -4.988 cube ground 0 | sim x 138809.438 y 2072.545 vy -5.052 cube ground 0
+35319  game x 138808.141 y 2074.056 vy -5.204 cube ground 0 | sim x 138810.734 y 2071.360 vy -5.268 cube ground 0
+35320  game x 138808.141 y 2074.056 vy -5.420 cube ground 0 | sim x 138812.031 y 2070.126 vy -5.484 cube ground 0
+35321* game x 138813.328 y 2069.275 vy -5.636 cube ground 0 | sim x 138813.328 y 2068.843 vy -5.700 cube ground 0  <-- differs
+35322  game x 138813.328 y 2069.275 vy -5.852 cube ground 0 | sim x 138814.625 y 2067.512 vy -5.916 cube ground 0
+35323  game x 138813.328 y 2069.275 vy -6.068 cube ground 0 | sim x 138815.922 y 2066.133 vy -6.132 cube ground 0
+35324  game x 138813.328 y 2069.275 vy -6.284 cube ground 0 | sim x 138817.219 y 2064.704 vy -6.348 cube ground 0
+35325* game x 138818.516 y 2063.717 vy -6.500 cube ground 0 | sim x 138818.516 y 2063.227 vy -6.564 cube ground 0  <-- differs
+35326  game x 138818.516 y 2063.717 vy -6.716 cube ground 0 | sim x 138819.813 y 2061.702 vy -6.780 cube ground 0
+35327  game x 138818.516 y 2063.717 vy -6.932 cube ground 0 | sim x 138821.109 y 2060.128 vy -6.996 cube ground 0
+35328  game x 138818.516 y 2063.717 vy -7.148 cube ground 0 | sim x 138822.406 y 2058.505 vy -7.212 cube ground 0
+35329* game x 138823.703 y 2057.381 vy -7.364 cube ground 0 | sim x 138823.703 y 2056.834 vy -7.428 cube ground 0  <-- differs
+35330  game x 138823.703 y 2057.381 vy -7.580 cube ground 0 | sim x 138825.000 y 2055.114 vy -7.644 cube ground 0
+35331  game x 138823.703 y 2057.381 vy -7.796 cube ground 0 | sim x 138826.297 y 2053.345 vy -7.860 cube ground 0
+35332  game x 138823.703 y 2057.381 vy -8.012 cube ground 0 | sim x 138827.594 y 2051.528 vy -8.076 cube ground 0
+35333* game x 138828.891 y 2050.267 vy -8.228 cube ground 0 | sim x 138828.891 y 2049.663 vy -8.292 cube ground 0  <-- differs
+35334  game x 138828.891 y 2050.267 vy -8.444 cube ground 0 | sim x 138830.188 y 2047.748 vy -8.508 cube ground 0
+35335  game x 138828.891 y 2050.267 vy -8.660 cube ground 0 | sim x 138831.484 y 2045.785 vy -8.724 cube ground 0
+35336  game x 138828.891 y 2050.267 vy -8.876 cube ground 0 | sim x 138832.781 y 2043.774 vy -8.940 cube ground 0
+35337* game x 138834.078 y 2042.376 vy -9.092 cube ground 0 | sim x 138834.078 y 2041.714 vy -9.156 cube ground 0  <-- differs
+35338  game x 138834.078 y 2042.376 vy -9.308 cube ground 0 | sim x 138835.375 y 2039.605 vy -9.372 cube ground 0
+35339  game x 138834.078 y 2042.376 vy -9.524 cube ground 0 | sim x 138836.672 y 2037.448 vy -9.588 cube ground 0
+35340  game x 138834.078 y 2042.376 vy -9.740 cube ground 0 | sim x 138837.969 y 2035.242 vy -9.804 cube ground 0
+35341* game x 138839.266 y 2033.707 vy -9.956 cube ground 0 | sim x 138839.266 y 2032.987 vy -10.020 cube ground 0  <-- differs
+35342  game x 138839.266 y 2033.707 vy -10.172 cube ground 0 | sim x 138840.563 y 2030.684 vy -10.236 cube ground 0
+35343  game x 138839.266 y 2033.707 vy -10.388 cube ground 0 | sim x 138841.859 y 2028.333 vy -10.452 cube ground 0
+35344  game x 138839.266 y 2033.707 vy -10.604 cube ground 0 | sim x 138843.156 y 2025.932 vy -10.668 cube ground 0
+35345* game x 138844.453 y 2024.261 vy -10.820 cube ground 0 | sim x 138844.453 y 2023.483 vy -10.884 cube ground 0  <-- differs
+35346  game x 138844.453 y 2024.261 vy -11.036 cube ground 0 | sim x 138845.750 y 2020.986 vy -11.100 cube ground 0
+35347  game x 138844.453 y 2024.261 vy -11.252 cube ground 0 | sim x 166770.975 y 2625.000 vy -11.316 cube ground 0
+35348  game x 138844.453 y 2024.261 vy 0.000 cube ground 1 | sim x 166772.266 y 2625.000 vy 0.000 cube ground 1
+35349* game x 166773.563 y 2625.000 vy 0.000 cube ground 1 | sim x 166773.563 y 2625.000 vy 0.000 cube ground 1
+35350  game x 166773.563 y 2625.000 vy 0.000 cube ground 1 | sim x 166774.859 y 2625.000 vy 0.000 cube ground 1
+
+== steps 37440-37620
+37440  game x 201180.000 y 2721.120 vy 0.000 cube ground 1 | sim x 201183.891 y 2715.000 vy 0.000 cube ground 1
+37441* game x 201185.188 y 2715.000 vy 0.000 cube ground 1 | sim x 201185.188 y 2715.000 vy 0.000 cube ground 1
+37442  game x 201185.188 y 2715.000 vy 0.000 cube ground 1 | sim x 201186.484 y 2715.000 vy 0.000 cube ground 1
+37443  game x 201185.188 y 2715.000 vy 0.000 cube ground 1 | sim x 201187.781 y 2715.000 vy 0.000 cube ground 1
+37444  game x 201185.188 y 2715.000 vy 0.000 cube ground 1 | sim x 201189.078 y 2715.000 vy 0.000 cube ground 1
+37445* game x 201190.375 y 2715.000 vy 0.000 cube ground 1 | sim x 201190.375 y 2715.000 vy 0.000 cube ground 1
+37446  game x 201190.375 y 2715.000 vy 0.000 cube ground 1 | sim x 201191.672 y 2715.000 vy 0.000 cube ground 1
+37447  game x 201190.375 y 2715.000 vy 0.000 cube ground 1 | sim x 201192.969 y 2715.207 vy 5.770 cube ground 1
+37448  game x 201190.375 y 2715.000 vy 0.000 cube ground 1 | sim x 201194.266 y 2716.504 vy 5.770 cube ground 1
+37449* game x 201195.563 y 2717.807 vy 0.000 cube ground 1 | sim x 201195.563 y 2717.801 vy 5.770 cube ground 1
+37450  game x 201195.563 y 2717.807 vy 0.000 cube ground 1 | sim x 201196.859 y 2719.098 vy 5.770 cube ground 1
+37451  game x 201195.563 y 2717.807 vy 0.000 cube ground 1 | sim x 201198.156 y 2720.394 vy 5.770 cube ground 1
+37452  game x 201195.563 y 2717.807 vy 0.000 cube ground 1 | sim x 201199.453 y 2721.691 vy 5.770 cube ground 1
+37453* game x 201200.750 y 2722.994 vy 0.000 cube ground 1 | sim x 201200.750 y 2722.988 vy 5.770 cube ground 1
+37454  game x 201200.750 y 2722.994 vy 0.000 cube ground 1 | sim x 201202.047 y 2724.285 vy 5.770 cube ground 1
+37455  game x 201200.750 y 2722.994 vy 0.000 cube ground 1 | sim x 201203.344 y 2725.582 vy 5.770 cube ground 1
+37456  game x 201200.750 y 2722.994 vy 0.000 cube ground 1 | sim x 201204.641 y 2726.879 vy 5.770 cube ground 1
+37457* game x 201205.938 y 2728.182 vy 0.000 cube ground 1 | sim x 201205.938 y 2728.176 vy 5.770 cube ground 1
+37458  game x 201205.938 y 2728.182 vy 0.000 cube ground 1 | sim x 201207.234 y 2729.473 vy 5.770 cube ground 1
+37459  game x 201205.938 y 2728.182 vy 0.000 cube ground 1 | sim x 201208.531 y 2730.769 vy 5.770 cube ground 1
+37460  game x 201205.938 y 2728.182 vy 0.000 cube ground 1 | sim x 201209.828 y 2732.066 vy 5.770 cube ground 1
+37461* game x 201211.125 y 2733.369 vy 0.000 cube ground 1 | sim x 201211.125 y 2733.363 vy 5.770 cube ground 1
+37462  game x 201211.125 y 2733.369 vy 0.000 cube ground 1 | sim x 201212.422 y 2734.660 vy 5.770 cube ground 1
+37463  game x 201211.125 y 2733.369 vy 0.000 cube ground 1 | sim x 201213.719 y 2735.957 vy 5.770 cube ground 1
+37464  game x 201211.125 y 2733.369 vy 0.000 cube ground 1 | sim x 201215.016 y 2737.254 vy 5.770 cube ground 1
+37465* game x 201216.313 y 2738.557 vy 0.000 cube ground 1 | sim x 201216.313 y 2738.551 vy 5.770 cube ground 1
+37466  game x 201216.313 y 2738.557 vy 0.000 cube ground 1 | sim x 201217.609 y 2739.848 vy 5.770 cube ground 1
+37467  game x 201216.313 y 2738.557 vy 0.000 cube ground 1 | sim x 201218.906 y 2741.144 vy 5.770 cube ground 1
+37468  game x 201216.313 y 2738.557 vy 0.000 cube ground 1 | sim x 201220.203 y 2742.441 vy 5.770 cube ground 1
+37469* game x 201221.500 y 2743.744 vy 0.000 cube ground 1 | sim x 201221.500 y 2743.738 vy 5.770 cube ground 1
+37470  game x 201221.500 y 2743.744 vy 0.000 cube ground 1 | sim x 201222.797 y 2745.000 vy 0.000 cube ground 1
+37471  game x 201221.500 y 2743.744 vy 7.405 cube ground 0 | sim x 201224.094 y 2745.000 vy 7.405 cube ground 0
+37472  game x 201221.500 y 2743.744 vy 7.189 cube ground 0 | sim x 201225.391 y 2746.618 vy 7.189 cube ground 0
+37473* game x 201226.688 y 2748.138 vy 6.973 cube ground 0 | sim x 201226.688 y 2748.186 vy 6.973 cube ground 0  <-- differs
+37474  game x 201226.688 y 2748.138 vy 6.757 cube ground 0 | sim x 201227.984 y 2749.707 vy 6.757 cube ground 0
+37475  game x 201226.688 y 2748.138 vy 6.541 cube ground 0 | sim x 201229.281 y 2751.178 vy 6.541 cube ground 0
+37476  game x 201226.688 y 2748.138 vy 6.325 cube ground 0 | sim x 201230.578 y 2752.602 vy 6.325 cube ground 0
+37477* game x 201231.875 y 2753.927 vy 6.109 cube ground 0 | sim x 201231.875 y 2753.976 vy 6.109 cube ground 0  <-- differs
+37478  game x 201231.875 y 2753.927 vy 5.893 cube ground 0 | sim x 201233.172 y 2755.302 vy 5.893 cube ground 0
+37479  game x 201231.875 y 2753.927 vy 5.677 cube ground 0 | sim x 201234.469 y 2756.579 vy 5.677 cube ground 0
+37480  game x 201231.875 y 2753.927 vy 5.461 cube ground 0 | sim x 201235.766 y 2757.808 vy 5.461 cube ground 0
+37481* game x 201237.063 y 2758.939 vy 5.245 cube ground 0 | sim x 201237.063 y 2758.988 vy 5.245 cube ground 0  <-- differs
+37482  game x 201237.063 y 2758.939 vy 5.029 cube ground 0 | sim x 201238.359 y 2760.120 vy 5.029 cube ground 0
+37483  game x 201237.063 y 2758.939 vy 4.813 cube ground 0 | sim x 201239.656 y 2761.203 vy 4.813 cube ground 0
+37484  game x 201237.063 y 2758.939 vy 4.597 cube ground 0 | sim x 201240.953 y 2762.237 vy 4.597 cube ground 0
+37485* game x 201242.250 y 2763.174 vy 4.381 cube ground 0 | sim x 201242.250 y 2763.223 vy 4.381 cube ground 0  <-- differs
+37486  game x 201242.250 y 2763.174 vy 4.165 cube ground 0 | sim x 201243.547 y 2764.160 vy 4.165 cube ground 0
+37487  game x 201242.250 y 2763.174 vy 3.949 cube ground 0 | sim x 201244.844 y 2765.048 vy 3.949 cube ground 0
+37488  game x 201242.250 y 2763.174 vy 3.733 cube ground 0 | sim x 201246.141 y 2765.888 vy 3.733 cube ground 0
+37489* game x 201247.438 y 2766.631 vy 3.517 cube ground 0 | sim x 201247.438 y 2766.680 vy 3.517 cube ground 0  <-- differs
+37490  game x 201247.438 y 2766.631 vy 3.301 cube ground 0 | sim x 201248.734 y 2767.422 vy 3.301 cube ground 0
+37491  game x 201247.438 y 2766.631 vy 3.085 cube ground 0 | sim x 201250.031 y 2768.117 vy 3.085 cube ground 0
+37492  game x 201247.438 y 2766.631 vy 2.869 cube ground 0 | sim x 201251.328 y 2768.762 vy 2.869 cube ground 0
+37493* game x 201252.625 y 2769.310 vy 2.653 cube ground 0 | sim x 201252.625 y 2769.359 vy 2.653 cube ground 0  <-- differs
+37494  game x 201252.625 y 2769.310 vy 2.437 cube ground 0 | sim x 201253.922 y 2769.907 vy 2.437 cube ground 0
+37495  game x 201252.625 y 2769.310 vy 2.221 cube ground 0 | sim x 201255.219 y 2770.407 vy 2.221 cube ground 0
+37496  game x 201252.625 y 2769.310 vy 2.005 cube ground 0 | sim x 201256.516 y 2770.858 vy 2.005 cube ground 0
+37497* game x 201257.813 y 2771.212 vy 1.789 cube ground 0 | sim x 201257.813 y 2771.261 vy 1.789 cube ground 0  <-- differs
+37498  game x 201257.813 y 2771.212 vy 1.573 cube ground 0 | sim x 201259.109 y 2771.615 vy 1.573 cube ground 0
+37499  game x 201257.813 y 2771.212 vy 1.357 cube ground 0 | sim x 201260.406 y 2771.920 vy 1.357 cube ground 0
+37500  game x 201257.813 y 2771.212 vy 1.141 cube ground 0 | sim x 201261.703 y 2772.177 vy 1.141 cube ground 0
+37501* game x 201263.000 y 2772.336 vy 0.925 cube ground 0 | sim x 201263.000 y 2772.385 vy 0.925 cube ground 0  <-- differs
+37502  game x 201263.000 y 2772.336 vy 0.709 cube ground 0 | sim x 201264.297 y 2772.544 vy 0.709 cube ground 0
+37503  game x 201263.000 y 2772.336 vy 0.493 cube ground 0 | sim x 201265.594 y 2772.655 vy 0.493 cube ground 0
+37504  game x 201263.000 y 2772.336 vy 0.277 cube ground 0 | sim x 201266.891 y 2772.718 vy 0.277 cube ground 0
+37505* game x 201268.188 y 2772.682 vy 0.061 cube ground 0 | sim x 201268.188 y 2772.731 vy 0.061 cube ground 0  <-- differs
+37506  game x 201268.188 y 2772.682 vy -0.155 cube ground 0 | sim x 201269.484 y 2772.696 vy -0.155 cube ground 0
+37507  game x 201268.188 y 2772.682 vy -0.371 cube ground 0 | sim x 201270.781 y 2772.613 vy -0.371 cube ground 0
+37508  game x 201268.188 y 2772.682 vy -0.587 spider ground 0 | sim x 201272.078 y 2772.481 vy -0.587 spider ground 0
+37509* game x 201273.375 y 2772.271 vy -0.716 spider ground 0 | sim x 201273.375 y 2772.900 vy 5.770 spider ground 1  <-- differs
+37510  game x 201273.375 y 2772.271 vy -0.845 spider ground 0 | sim x 201274.672 y 2774.169 vy 5.641 spider ground 0
+37511  game x 201273.375 y 2772.271 vy 0.000 spider ground 1 | sim x 201275.969 y 2775.409 vy 5.512 spider ground 0
+37512  game x 201273.375 y 2772.271 vy 0.000 spider ground 1 | sim x 201277.266 y 2776.621 vy 5.383 spider ground 0
+37513* game x 201278.563 y 2773.500 vy 0.000 spider ground 1 | sim x 201278.563 y 2777.803 vy 5.254 spider ground 0  <-- differs
+37514  game x 201278.563 y 2773.500 vy 0.000 spider ground 1 | sim x 201279.859 y 2778.956 vy 5.125 spider ground 0
+37515  game x 201278.563 y 2773.500 vy 0.000 spider ground 1 | sim x 201281.156 y 2780.080 vy 4.996 spider ground 0
+37516  game x 201278.563 y 2773.500 vy 0.000 spider ground 1 | sim x 201282.453 y 2781.175 vy 4.867 spider ground 0
+37517* game x 201283.750 y 2773.500 vy 0.000 spider ground 1 | sim x 201283.750 y 2782.241 vy 4.738 spider ground 0  <-- differs
+37518  game x 201283.750 y 2773.500 vy 0.000 spider ground 1 | sim x 201285.047 y 2783.278 vy 4.609 spider ground 0
+37519  game x 201283.750 y 2773.500 vy 0.000 spider ground 1 | sim x 201286.344 y 2784.286 vy 4.480 spider ground 0
+37520  game x 201283.750 y 2773.500 vy 0.000 spider ground 1 | sim x 201287.641 y 2785.265 vy 4.351 spider ground 0
+37521* game x 201288.938 y 2773.500 vy 0.000 spider ground 1 | sim x 201288.938 y 2786.215 vy 4.222 spider ground 0  <-- differs
+37522  game x 201288.938 y 2773.500 vy 0.000 spider ground 1 | sim x 201290.234 y 2787.136 vy 4.093 spider ground 0
+37523  game x 201288.938 y 2773.500 vy 0.000 spider ground 1 | sim x 201291.531 y 2788.028 vy 3.964 spider ground 0
+37524  game x 201288.938 y 2773.500 vy 0.000 spider ground 1 | sim x 201292.828 y 2788.891 vy 3.835 spider ground 0
+37525* game x 201294.125 y 2773.500 vy 0.000 spider ground 1 | sim x 201294.125 y 2789.725 vy 3.706 spider ground 0  <-- differs
+37526  game x 201294.125 y 2773.500 vy 0.000 spider ground 1 | sim x 201295.422 y 2790.529 vy 3.577 spider ground 0
+37527  game x 201294.125 y 2773.500 vy 0.000 spider ground 1 | sim x 201296.719 y 2791.305 vy 3.448 spider ground 0
+37528  game x 201294.125 y 2773.500 vy 0.000 spider ground 1 | sim x 201298.016 y 2792.052 vy 3.319 spider ground 0
+37529* game x 201299.313 y 2773.500 vy 0.000 spider ground 1 | sim x 201299.313 y 2792.770 vy 3.190 spider ground 0  <-- differs
+37530  game x 201299.313 y 2773.500 vy 0.000 spider ground 1 | sim x 201300.609 y 2793.458 vy 3.061 spider ground 0
+37531  game x 201299.313 y 2773.500 vy 0.000 spider ground 1 | sim x 201301.906 y 2794.118 vy 2.932 spider ground 0
+37532  game x 201299.313 y 2773.500 vy 0.000 spider ground 1 | sim x 201303.203 y 2794.749 vy 2.803 spider ground 0
+37533* game x 201304.500 y 2773.500 vy 0.000 spider ground 1 | sim x 201304.500 y 2795.350 vy 2.674 spider ground 0  <-- differs
+37534  game x 201304.500 y 2773.500 vy 0.000 spider ground 1 | sim x 201305.797 y 2795.923 vy 2.545 spider ground 0
+37535  game x 201304.500 y 2773.500 vy 0.000 spider ground 1 | sim x 201307.094 y 2796.467 vy 2.416 spider ground 0
+37536  game x 201304.500 y 2773.500 vy 0.000 spider ground 1 | sim x 201308.391 y 2796.981 vy 2.287 spider ground 0
+37537* game x 201309.688 y 2773.500 vy 0.000 spider ground 1 | sim x 201309.688 y 2797.467 vy 2.158 spider ground 0  <-- differs
+37538  game x 201309.688 y 2773.500 vy 0.000 spider ground 1 | sim x 201310.984 y 2797.923 vy 2.029 spider ground 0
+37539  game x 201309.688 y 2773.500 vy 0.000 spider ground 1 | sim x 201312.281 y 2798.351 vy 1.900 spider ground 0
+37540  game x 201309.688 y 2773.500 vy 0.000 spider ground 1 | sim x 201313.578 y 2798.749 vy 1.771 spider ground 0
+37541* game x 201314.875 y 2773.500 vy 0.000 spider ground 1 | sim x 201314.875 y 2799.119 vy 1.642 spider ground 0  <-- differs
+37542  game x 201314.875 y 2773.500 vy 0.000 spider ground 1 | sim x 201316.172 y 2799.459 vy 1.513 spider ground 0
+37543  game x 201314.875 y 2773.500 vy 0.000 spider ground 1 | sim x 201317.469 y 2799.771 vy 1.384 spider ground 0
+37544  game x 201314.875 y 2773.500 vy 0.000 spider ground 1 | sim x 201318.766 y 2800.053 vy 1.255 spider ground 0
+37545* game x 201320.063 y 2773.500 vy 0.000 spider ground 1 | sim x 201320.063 y 2800.306 vy 1.126 spider ground 0  <-- differs
+37546  game x 201320.063 y 2773.500 vy 0.000 spider ground 1 | sim x 201321.359 y 2800.531 vy 0.997 spider ground 0
+37547  game x 201320.063 y 2773.500 vy 0.000 spider ground 1 | sim x 201322.656 y 2800.726 vy 0.868 spider ground 0
+37548  game x 201320.063 y 2773.500 vy 0.000 spider ground 1 | sim x 201323.953 y 2800.892 vy 0.739 spider ground 0
+37549* game x 201325.250 y 2773.500 vy 0.000 spider ground 1 | sim x 201325.250 y 2801.029 vy 0.610 spider ground 0  <-- differs
+37550  game x 201325.250 y 2773.500 vy 0.000 spider ground 1 | sim x 201326.547 y 2801.138 vy 0.481 spider ground 0
+37551  game x 201325.250 y 2773.500 vy 0.000 spider ground 1 | sim x 201327.844 y 2801.217 vy 0.352 spider ground 0
+37552  game x 201325.250 y 2773.500 vy 0.000 spider ground 1 | sim x 201329.141 y 2801.267 vy 0.223 spider ground 0
+37553* game x 201330.438 y 2773.500 vy 0.000 spider ground 1 | sim x 201330.438 y 2801.288 vy 0.094 spider ground 0  <-- differs
+37554  game x 201330.438 y 2773.500 vy 0.000 spider ground 1 | sim x 201331.734 y 2801.280 vy -0.035 spider ground 0
+37555  game x 201330.438 y 2773.500 vy -0.129 spider ground 0 | sim x 201333.031 y 2801.243 vy -0.164 spider ground 0
+37556  game x 201330.438 y 2773.500 vy -0.258 spider ground 0 | sim x 201334.328 y 2801.178 vy -0.293 spider ground 0
+37557* game x 201335.625 y 2773.326 vy -0.387 spider ground 0 | sim x 201335.625 y 2801.083 vy -0.422 spider ground 0  <-- differs
+37558  game x 201335.625 y 2773.326 vy -0.516 spider ground 0 | sim x 201336.922 y 2800.959 vy -0.551 spider ground 0
+37559  game x 201335.625 y 2773.326 vy -0.645 spider ground 0 | sim x 201338.219 y 2800.806 vy -0.680 spider ground 0
+37560  game x 201335.625 y 2773.326 vy -0.774 spider ground 0 | sim x 201339.516 y 2800.624 vy -0.809 spider ground 0
+37561* game x 201340.813 y 2772.687 vy -0.903 spider ground 0 | sim x 201340.813 y 2800.413 vy -0.938 spider ground 0  <-- differs
+37562  game x 201340.813 y 2772.687 vy -1.032 spider ground 0 | sim x 201342.109 y 2800.172 vy -1.067 spider ground 0
+37563  game x 201340.813 y 2772.687 vy -1.161 spider ground 0 | sim x 201343.406 y 2799.903 vy -1.196 spider ground 0
+37564  game x 201340.813 y 2772.687 vy -1.290 spider ground 0 | sim x 201344.703 y 2799.605 vy -1.325 spider ground 0
+37565* game x 201346.000 y 2771.584 vy -1.419 spider ground 0 | sim x 201346.000 y 2799.278 vy -1.454 spider ground 0  <-- differs
+37566  game x 201346.000 y 2771.584 vy -1.548 spider ground 0 | sim x 201347.297 y 2798.922 vy -1.583 spider ground 0
+37567  game x 201346.000 y 2771.584 vy -1.677 spider ground 0 | sim x 201348.594 y 2798.537 vy -1.712 spider ground 0
+37568  game x 201346.000 y 2771.584 vy -1.806 spider ground 0 | sim x 201349.891 y 2798.122 vy -1.841 spider ground 0
+37569* game x 201351.188 y 2770.017 vy -1.935 spider ground 0 | sim x 201351.188 y 2797.679 vy -1.970 spider ground 0  <-- differs
+37570  game x 201351.188 y 2770.017 vy -2.064 spider ground 0 | sim x 201352.484 y 2797.207 vy -2.099 spider ground 0
+37571  game x 201351.188 y 2770.017 vy -2.193 spider ground 0 | sim x 201353.781 y 2796.706 vy -2.228 spider ground 0
+37572  game x 201351.188 y 2770.017 vy -2.322 spider ground 0 | sim x 201355.078 y 2796.175 vy -2.357 spider ground 0
+37573* game x 201356.375 y 2767.985 vy -2.451 spider ground 0 | sim x 201356.375 y 2795.616 vy -2.486 spider ground 0  <-- differs
+37574  game x 201356.375 y 2767.985 vy -2.580 spider ground 0 | sim x 201357.672 y 2795.028 vy -2.615 spider ground 0
+37575  game x 201356.375 y 2767.985 vy -2.709 spider ground 0 | sim x 201358.969 y 2794.410 vy -2.744 spider ground 0
+37576  game x 201356.375 y 2767.985 vy -2.838 spider ground 0 | sim x 201360.266 y 2793.764 vy -2.873 spider ground 0
+37577* game x 201361.563 y 2765.489 vy -2.967 spider ground 0 | sim x 201361.563 y 2793.088 vy -3.002 spider ground 0  <-- differs
+37578  game x 201361.563 y 2765.489 vy -3.096 spider ground 0 | sim x 201362.859 y 2792.384 vy -3.131 spider ground 0
+37579  game x 201361.563 y 2765.489 vy -3.225 spider ground 0 | sim x 201364.156 y 2791.650 vy -3.260 spider ground 0
+37580  game x 201361.563 y 2765.489 vy -3.354 spider ground 0 | sim x 201365.453 y 2790.888 vy -3.389 spider ground 0
+37581* game x 201366.750 y 2762.528 vy -3.483 spider ground 0 | sim x 201366.750 y 2790.096 vy -3.518 spider ground 0  <-- differs
+37582  game x 201366.750 y 2762.528 vy -3.612 spider ground 0 | sim x 201368.047 y 2789.276 vy -3.647 spider ground 0
+37583  game x 201366.750 y 2762.528 vy -3.741 spider ground 0 | sim x 201369.344 y 2788.426 vy -3.776 spider ground 0
+37584  game x 201366.750 y 2762.528 vy -3.870 spider ground 0 | sim x 201370.641 y 2787.547 vy -3.905 spider ground 0
+37585* game x 201371.938 y 2759.103 vy -3.999 spider ground 0 | sim x 201371.938 y 2786.640 vy -4.034 spider ground 0  <-- differs
+37586  game x 201371.938 y 2759.103 vy -4.128 spider ground 0 | sim x 201373.234 y 2785.703 vy -4.163 spider ground 0
+37587  game x 201371.938 y 2759.103 vy -4.257 spider ground 0 | sim x 201374.531 y 2784.737 vy -4.292 spider ground 0
+37588  game x 201371.938 y 2759.103 vy -4.386 spider ground 0 | sim x 201375.828 y 2783.743 vy -4.421 spider ground 0
+37589* game x 201377.125 y 2755.214 vy -4.515 spider ground 0 | sim x 201377.125 y 2782.719 vy -4.550 spider ground 0  <-- differs
+37590  game x 201377.125 y 2755.214 vy -4.644 spider ground 0 | sim x 201378.422 y 2781.666 vy -4.679 spider ground 0
+37591  game x 201377.125 y 2755.214 vy -4.773 spider ground 0 | sim x 201379.719 y 2780.584 vy -4.808 spider ground 0
+37592  game x 201377.125 y 2755.214 vy -4.902 spider ground 0 | sim x 201381.016 y 2779.474 vy -4.937 spider ground 0
+37593* game x 201382.313 y 2750.860 vy -5.031 spider ground 0 | sim x 201382.313 y 2778.334 vy -5.066 spider ground 0  <-- differs
+37594  game x 201382.313 y 2750.860 vy -5.160 spider ground 0 | sim x 201383.609 y 2777.165 vy -5.195 spider ground 0
+37595  game x 201382.313 y 2750.860 vy -5.289 spider ground 0 | sim x 201384.906 y 2775.967 vy -5.324 spider ground 0
+37596  game x 201382.313 y 2750.860 vy -5.418 spider ground 0 | sim x 201386.203 y 2774.740 vy -5.453 spider ground 0
+37597* game x 201387.500 y 2746.042 vy -5.547 spider ground 0 | sim x 201387.500 y 2773.484 vy -5.582 spider ground 0  <-- differs
+37598  game x 201387.500 y 2746.042 vy -5.676 spider ground 0 | sim x 201388.797 y 2772.199 vy -5.711 spider ground 0
+37599  game x 201387.500 y 2746.042 vy 0.000 spider ground 1 | sim x 201390.094 y 2770.885 vy -5.840 spider ground 0
+37600  game x 201387.500 y 2746.042 vy 0.000 spider ground 1 | sim x 201391.391 y 2769.542 vy -5.969 spider ground 0
+37601* game x 201392.688 y 2743.500 vy 0.000 spider ground 1 | sim x 201392.688 y 2768.170 vy -6.098 spider ground 0  <-- differs
+37602  game x 201392.688 y 2743.500 vy 0.000 spider ground 1 | sim x 201393.984 y 2766.769 vy -6.227 spider ground 0
+37603  game x 201392.688 y 2743.500 vy 0.000 spider ground 1 | sim x 201395.281 y 2765.339 vy -6.356 spider ground 0
+37604  game x 201392.688 y 2743.500 vy 0.000 spider ground 1 | sim x 201396.578 y 2763.880 vy -6.485 spider ground 0
+37605* game x 201397.875 y 2743.500 vy 0.000 spider ground 1 | sim x 201397.875 y 2762.392 vy -6.614 spider ground 0  <-- differs
+37606  game x 201397.875 y 2743.500 vy 0.000 spider ground 1 | sim x 201399.172 y 2760.874 vy -6.743 spider ground 0
+37607  game x 201397.875 y 2743.500 vy 0.000 spider ground 1 | sim x 201400.469 y 2759.328 vy -6.872 spider ground 0
+37608  game x 201397.875 y 2743.500 vy 0.000 spider ground 1 | sim x 201401.766 y 2757.753 vy -7.001 spider ground 0
+37609* game x 201403.063 y 2743.500 vy 0.000 spider ground 1 | sim x 201403.063 y 2756.149 vy -7.130 spider ground 0  <-- differs
+37610  game x 201403.063 y 2743.500 vy 0.000 spider ground 1 | sim x 201404.359 y 2754.515 vy -7.259 spider ground 0
+37611  game x 201403.063 y 2743.500 vy 0.000 spider ground 1 | sim x 201405.656 y 2752.853 vy -7.388 spider ground 0
+37612  game x 201403.063 y 2743.500 vy 0.000 spider ground 1 | sim x 201406.953 y 2751.162 vy -7.517 spider ground 0
+37613* game x 201408.250 y 2743.500 vy 0.000 spider ground 1 | sim x 201408.250 y 2749.441 vy -7.646 spider ground 0  <-- differs
+37614  game x 201408.250 y 2743.500 vy 0.000 spider ground 1 | sim x 201409.547 y 2747.692 vy -7.775 spider ground 0
+37615  game x 201408.250 y 2743.500 vy 0.000 spider ground 1 | sim x 201410.844 y 2745.914 vy -7.904 spider ground 0
+37616  game x 201408.250 y 2743.500 vy 0.000 spider ground 1 | sim x 201412.141 y 2744.106 vy -8.033 spider ground 0
+37617* game x 201413.438 y 2743.500 vy 0.000 spider ground 1 | sim x 201413.438 y 2743.500 vy 0.000 spider ground 1
+37618  game x 201413.438 y 2743.500 vy 0.000 spider ground 1 | sim x 201414.734 y 2743.500 vy 0.000 spider ground 1
+37619  game x 201413.438 y 2743.500 vy 0.000 spider ground 1 | sim x 201416.031 y 2743.500 vy 0.000 spider ground 1
+37620  game x 201413.438 y 2743.500 vy 0.000 spider ground 1 | sim x 201417.328 y 2743.500 vy 0.000 spider ground 1
+
+== steps 42215-42235
+42215  game x 207373.875 y 2737.340 vy -6.400 ship ground 0 | sim x 207376.469 y 2734.451 vy -6.400 ship ground 0
+42216  game x 207373.875 y 2737.340 vy -6.400 ship ground 0 | sim x 207377.766 y 2733.011 vy -6.400 ship ground 0
+42217* game x 207379.063 y 2731.580 vy -6.400 ship ground 0 | sim x 207379.063 y 2731.571 vy -6.400 ship ground 0
+42218  game x 207379.063 y 2731.580 vy -6.400 ship ground 0 | sim x 207380.359 y 2730.131 vy -6.400 ship ground 0
+42219  game x 207379.063 y 2731.580 vy -6.400 ship ground 0 | sim x 207381.656 y 2728.691 vy -6.400 ship ground 0
+42220  game x 207379.063 y 2731.580 vy -6.400 ship ground 0 | sim x 207382.953 y 2727.251 vy -6.400 ship ground 0
+42221* game x 207384.250 y 2725.820 vy -6.400 ship ground 0 | sim x 207384.250 y 2725.811 vy -6.400 ship ground 0
+42222  game x 207384.250 y 2725.820 vy -6.400 ship ground 0 | sim x 207385.547 y 2724.371 vy -6.400 ship ground 0
+42223  game x 207384.250 y 2725.820 vy -6.400 ship ground 0 | sim x 207386.844 y 2722.931 vy -6.400 ship ground 0
+42224  game x 207384.250 y 2725.820 vy -6.400 ship ground 0 | sim x 207388.141 y 2721.491 vy -6.400 ship ground 0
+42225* game x 207389.438 y 2720.061 vy -6.400 ship ground 0 | sim x 207389.438 y 2720.051 vy -6.400 ship ground 0
+42226  game x 207389.438 y 2720.061 vy -6.400 ship ground 0 | sim x 207390.734 y 2718.611 vy -6.400 ship ground 0
+42227  game x 207389.438 y 2720.061 vy -6.400 ship ground 0 | sim x 207392.031 y 2717.171 vy -6.400 ship ground 0
+42228  game x 207389.438 y 2720.061 vy -6.400 ship ground 0 | sim x 207393.328 y 2715.731 vy -6.400 ship ground 0
+42229* game x 207394.625 y 2714.301 vy -6.400 ship ground 0 | sim x 207394.625 y 2714.291 vy -6.400 ship ground 0  <-- differs
+42230  game x 207394.625 y 2714.301 vy -6.400 ship ground 0 | sim x 207395.922 y 2712.851 vy -6.400 ship ground 0
+42231  game x 207394.625 y 2714.301 vy -3.200 ship ground 0 | sim x 207397.219 y 2711.411 vy -3.200 ship ground 0
+42232  game x 207394.625 y 2714.301 vy -3.097 ship ground 0 | sim x 207398.516 y 2710.714 vy -3.097 ship ground 0
+42233* game x 207399.813 y 2710.050 vy -2.994 ship ground 0 | sim x 207399.813 y 2710.040 vy -2.994 ship ground 0  <-- differs
+42234  game x 207399.813 y 2710.050 vy -2.891 ship ground 0 | sim x 207401.109 y 2709.390 vy -2.891 ship ground 0
+42235  game x 207399.813 y 2710.050 vy -2.788 ship ground 0 | sim x 207402.406 y 2708.762 vy -2.788 ship ground 0
+
+(2) raw log rows that are not tick rows, by their tick n
+
+== raw 510-585 (19 rows)
+{"t":"frame","n":512,"us":16529,"dt":0.01667}
+{"t":"frame","n":516,"us":16601,"dt":0.01667}
+{"t":"frame","n":520,"us":16766,"dt":0.01667}
+{"t":"frame","n":524,"us":16828,"dt":0.01667}
+{"t":"frame","n":528,"us":16870,"dt":0.01667}
+{"t":"frame","n":532,"us":16330,"dt":0.01667}
+{"t":"frame","n":536,"us":17005,"dt":0.01667}
+{"t":"frame","n":540,"us":16295,"dt":0.01667}
+{"t":"frame","n":544,"us":16738,"dt":0.01667}
+{"t":"frame","n":548,"us":16759,"dt":0.01667}
+{"t":"frame","n":552,"us":16584,"dt":0.01667}
+{"t":"frame","n":556,"us":16465,"dt":0.01667}
+{"t":"frame","n":560,"us":16831,"dt":0.01667}
+{"t":"frame","n":564,"us":16683,"dt":0.01667}
+{"t":"frame","n":568,"us":16643,"dt":0.01667}
+{"t":"frame","n":572,"us":16707,"dt":0.01667}
+{"t":"frame","n":576,"us":16663,"dt":0.01667}
+{"t":"frame","n":580,"us":16610,"dt":0.01667}
+{"t":"frame","n":584,"us":17259,"dt":0.01667}
+
+== raw 14290-14430 (37 rows)
+{"t":"frame","n":14292,"us":16633,"dt":0.01667}
+{"t":"frame","n":14296,"us":16665,"dt":0.01667}
+{"t":"frame","n":14300,"us":16591,"dt":0.01667}
+{"t":"frame","n":14304,"us":16820,"dt":0.01667}
+{"t":"frame","n":14308,"us":16902,"dt":0.01667}
+{"t":"frame","n":14312,"us":16944,"dt":0.01667}
+{"t":"frame","n":14316,"us":15974,"dt":0.01667}
+{"t":"frame","n":14320,"us":16712,"dt":0.01667}
+{"t":"frame","n":14324,"us":16574,"dt":0.01667}
+{"t":"frame","n":14328,"us":16689,"dt":0.01667}
+{"t":"btn","n":14331,"down":0,"button":1,"p1":1}
+{"t":"btn","n":14331,"down":0,"button":1,"p1":1}
+{"t":"frame","n":14332,"us":16663,"dt":0.01667}
+{"t":"frame","n":14336,"us":16783,"dt":0.01667}
+{"t":"frame","n":14340,"us":16661,"dt":0.01667}
+{"t":"frame","n":14344,"us":17198,"dt":0.01667}
+{"t":"frame","n":14348,"us":16422,"dt":0.01667}
+{"t":"frame","n":14352,"us":16400,"dt":0.01667}
+{"t":"frame","n":14356,"us":16669,"dt":0.01667}
+{"t":"frame","n":14360,"us":16713,"dt":0.01667}
+{"t":"frame","n":14364,"us":16838,"dt":0.01667}
+{"t":"frame","n":14368,"us":16601,"dt":0.01667}
+{"t":"frame","n":14372,"us":16697,"dt":0.01667}
+{"t":"frame","n":14376,"us":16819,"dt":0.01667}
+{"t":"frame","n":14380,"us":16564,"dt":0.01667}
+{"t":"frame","n":14384,"us":16361,"dt":0.01667}
+{"t":"frame","n":14388,"us":16768,"dt":0.01667}
+{"t":"frame","n":14392,"us":16642,"dt":0.01667}
+{"t":"frame","n":14396,"us":16694,"dt":0.01667}
+{"t":"frame","n":14400,"us":16577,"dt":0.01667}
+{"t":"frame","n":14404,"us":16567,"dt":0.01667}
+{"t":"frame","n":14408,"us":16678,"dt":0.01667}
+{"t":"frame","n":14412,"us":16763,"dt":0.01667}
+{"t":"frame","n":14416,"us":16618,"dt":0.01667}
+{"t":"frame","n":14420,"us":16548,"dt":0.01667}
+{"t":"frame","n":14424,"us":16731,"dt":0.01667}
+{"t":"frame","n":14428,"us":16756,"dt":0.01667}
+
+== raw 17120-17200 (25 rows)
+{"t":"frame","n":17120,"us":16532,"dt":0.01667}
+{"t":"frame","n":17124,"us":16560,"dt":0.01667}
+{"t":"frame","n":17128,"us":16882,"dt":0.01667}
+{"t":"frame","n":17132,"us":16704,"dt":0.01667}
+{"t":"frame","n":17136,"us":16507,"dt":0.01667}
+{"t":"frame","n":17140,"us":16552,"dt":0.01667}
+{"t":"frame","n":17144,"us":16820,"dt":0.01667}
+{"t":"frame","n":17148,"us":16654,"dt":0.01667}
+{"t":"frame","n":17152,"us":16621,"dt":0.01667}
+{"t":"frame","n":17156,"us":16554,"dt":0.01667}
+{"t":"frame","n":17160,"us":16804,"dt":0.01667}
+{"t":"btn","n":17160,"down":1,"button":1,"p1":1}
+{"t":"btn","n":17160,"down":1,"button":1,"p1":1}
+{"t":"frame","n":17164,"us":16684,"dt":0.01667}
+{"t":"frame","n":17168,"us":16493,"dt":0.01667}
+{"t":"frame","n":17172,"us":16831,"dt":0.01667}
+{"t":"frame","n":17176,"us":16747,"dt":0.01667}
+{"t":"frame","n":17180,"us":16496,"dt":0.01667}
+{"t":"frame","n":17184,"us":16735,"dt":0.01667}
+{"t":"frame","n":17188,"us":16815,"dt":0.01667}
+{"t":"frame","n":17192,"us":16482,"dt":0.01667}
+{"t":"frame","n":17196,"us":16563,"dt":0.01667}
+{"t":"frame","n":17200,"us":17094,"dt":0.01667}
+{"t":"btn","n":17200,"down":0,"button":1,"p1":1}
+{"t":"btn","n":17200,"down":0,"button":1,"p1":1}
+
+== raw 29420-29580 (41 rows)
+{"t":"frame","n":29420,"us":16849,"dt":0.01667}
+{"t":"frame","n":29424,"us":16447,"dt":0.01667}
+{"t":"frame","n":29428,"us":16751,"dt":0.01667}
+{"t":"frame","n":29432,"us":16665,"dt":0.01667}
+{"t":"frame","n":29436,"us":16629,"dt":0.01667}
+{"t":"frame","n":29440,"us":16669,"dt":0.01667}
+{"t":"frame","n":29444,"us":16378,"dt":0.01667}
+{"t":"frame","n":29448,"us":17027,"dt":0.01667}
+{"t":"frame","n":29452,"us":16781,"dt":0.01667}
+{"t":"frame","n":29456,"us":16372,"dt":0.01667}
+{"t":"frame","n":29460,"us":16660,"dt":0.01667}
+{"t":"frame","n":29464,"us":16857,"dt":0.01667}
+{"t":"frame","n":29468,"us":16433,"dt":0.01667}
+{"t":"frame","n":29472,"us":17310,"dt":0.01667}
+{"t":"frame","n":29476,"us":16537,"dt":0.01667}
+{"t":"frame","n":29480,"us":16199,"dt":0.01667}
+{"t":"frame","n":29484,"us":16530,"dt":0.01667}
+{"t":"frame","n":29488,"us":17301,"dt":0.01667}
+{"t":"frame","n":29492,"us":16490,"dt":0.01667}
+{"t":"frame","n":29496,"us":16273,"dt":0.01667}
+{"t":"frame","n":29500,"us":16923,"dt":0.01667}
+{"t":"frame","n":29504,"us":16757,"dt":0.01667}
+{"t":"frame","n":29508,"us":16458,"dt":0.01667}
+{"t":"frame","n":29512,"us":16519,"dt":0.01667}
+{"t":"frame","n":29516,"us":16838,"dt":0.01667}
+{"t":"frame","n":29520,"us":16827,"dt":0.01667}
+{"t":"frame","n":29524,"us":16486,"dt":0.01667}
+{"t":"frame","n":29528,"us":17106,"dt":0.01667}
+{"t":"frame","n":29532,"us":16235,"dt":0.01667}
+{"t":"frame","n":29536,"us":16525,"dt":0.01667}
+{"t":"frame","n":29540,"us":16717,"dt":0.01667}
+{"t":"frame","n":29544,"us":16797,"dt":0.01667}
+{"t":"frame","n":29548,"us":16571,"dt":0.01667}
+{"t":"frame","n":29552,"us":16619,"dt":0.01667}
+{"t":"frame","n":29556,"us":16799,"dt":0.01667}
+{"t":"frame","n":29560,"us":16633,"dt":0.01667}
+{"t":"frame","n":29564,"us":16696,"dt":0.01667}
+{"t":"frame","n":29568,"us":16667,"dt":0.01667}
+{"t":"frame","n":29572,"us":16577,"dt":0.01667}
+{"t":"frame","n":29576,"us":16672,"dt":0.01667}
+{"t":"frame","n":29580,"us":16715,"dt":0.01667}
+
+== raw 32360-32395 (9 rows)
+{"t":"frame","n":32360,"us":16533,"dt":0.01667}
+{"t":"frame","n":32364,"us":16842,"dt":0.01667}
+{"t":"frame","n":32368,"us":16415,"dt":0.01667}
+{"t":"frame","n":32372,"us":16597,"dt":0.01667}
+{"t":"frame","n":32376,"us":16587,"dt":0.01667}
+{"t":"frame","n":32380,"us":16891,"dt":0.01667}
+{"t":"frame","n":32384,"us":16390,"dt":0.01667}
+{"t":"frame","n":32388,"us":16708,"dt":0.01667}
+{"t":"frame","n":32392,"us":16861,"dt":0.01667}
+
+== raw 35270-35350 (20 rows)
+{"t":"frame","n":35272,"us":16770,"dt":0.01667}
+{"t":"frame","n":35276,"us":16512,"dt":0.01667}
+{"t":"frame","n":35280,"us":16702,"dt":0.01667}
+{"t":"frame","n":35284,"us":16714,"dt":0.01667}
+{"t":"frame","n":35288,"us":16767,"dt":0.01667}
+{"t":"frame","n":35292,"us":16607,"dt":0.01667}
+{"t":"frame","n":35296,"us":16660,"dt":0.01667}
+{"t":"frame","n":35300,"us":16479,"dt":0.01667}
+{"t":"frame","n":35304,"us":16721,"dt":0.01667}
+{"t":"frame","n":35308,"us":17354,"dt":0.01667}
+{"t":"frame","n":35312,"us":16387,"dt":0.01667}
+{"t":"frame","n":35316,"us":16479,"dt":0.01667}
+{"t":"frame","n":35320,"us":16783,"dt":0.01667}
+{"t":"frame","n":35324,"us":16708,"dt":0.01667}
+{"t":"frame","n":35328,"us":16481,"dt":0.01667}
+{"t":"frame","n":35332,"us":16648,"dt":0.01667}
+{"t":"frame","n":35336,"us":16506,"dt":0.01667}
+{"t":"frame","n":35340,"us":16949,"dt":0.01667}
+{"t":"frame","n":35344,"us":16767,"dt":0.01667}
+{"t":"frame","n":35348,"us":17160,"dt":0.01667}
+
+== raw 37440-37620 (46 rows)
+{"t":"frame","n":37440,"us":16732,"dt":0.01667}
+{"t":"frame","n":37444,"us":16545,"dt":0.01667}
+{"t":"frame","n":37448,"us":16718,"dt":0.01667}
+{"t":"frame","n":37452,"us":17022,"dt":0.01667}
+{"t":"frame","n":37456,"us":16929,"dt":0.01667}
+{"t":"frame","n":37460,"us":16578,"dt":0.01667}
+{"t":"frame","n":37464,"us":16493,"dt":0.01667}
+{"t":"frame","n":37468,"us":16575,"dt":0.01667}
+{"t":"frame","n":37472,"us":16539,"dt":0.01667}
+{"t":"frame","n":37476,"us":16524,"dt":0.01667}
+{"t":"frame","n":37480,"us":16608,"dt":0.01667}
+{"t":"frame","n":37484,"us":16816,"dt":0.01667}
+{"t":"frame","n":37488,"us":16696,"dt":0.01667}
+{"t":"frame","n":37492,"us":16668,"dt":0.01667}
+{"t":"frame","n":37496,"us":16898,"dt":0.01667}
+{"t":"frame","n":37500,"us":16867,"dt":0.01667}
+{"t":"frame","n":37504,"us":16591,"dt":0.01667}
+{"t":"frame","n":37508,"us":16681,"dt":0.01667}
+{"t":"frame","n":37512,"us":16220,"dt":0.01667}
+{"t":"frame","n":37516,"us":16727,"dt":0.01667}
+{"t":"frame","n":37520,"us":16521,"dt":0.01667}
+{"t":"frame","n":37524,"us":16648,"dt":0.01667}
+{"t":"frame","n":37528,"us":16640,"dt":0.01667}
+{"t":"frame","n":37532,"us":16999,"dt":0.01667}
+{"t":"frame","n":37536,"us":16482,"dt":0.01667}
+{"t":"frame","n":37540,"us":16727,"dt":0.01667}
+{"t":"frame","n":37544,"us":17155,"dt":0.01667}
+{"t":"frame","n":37548,"us":16355,"dt":0.01667}
+{"t":"frame","n":37552,"us":16548,"dt":0.01667}
+{"t":"frame","n":37556,"us":16577,"dt":0.01667}
+{"t":"frame","n":37560,"us":16753,"dt":0.01667}
+{"t":"frame","n":37564,"us":16631,"dt":0.01667}
+{"t":"frame","n":37568,"us":16538,"dt":0.01667}
+{"t":"frame","n":37572,"us":16734,"dt":0.01667}
+{"t":"frame","n":37576,"us":16919,"dt":0.01667}
+{"t":"frame","n":37580,"us":16475,"dt":0.01667}
+{"t":"frame","n":37584,"us":16583,"dt":0.01667}
+{"t":"frame","n":37588,"us":16934,"dt":0.01667}
+{"t":"frame","n":37592,"us":16492,"dt":0.01667}
+{"t":"frame","n":37596,"us":16501,"dt":0.01667}
+{"t":"frame","n":37600,"us":16939,"dt":0.01667}
+{"t":"frame","n":37604,"us":16484,"dt":0.01667}
+{"t":"frame","n":37608,"us":16635,"dt":0.01667}
+{"t":"frame","n":37612,"us":16817,"dt":0.01667}
+{"t":"frame","n":37616,"us":16485,"dt":0.01667}
+{"t":"frame","n":37620,"us":16689,"dt":0.01667}
+
+== raw 42215-42235 (5 rows)
+{"t":"frame","n":42216,"us":16597,"dt":0.01667}
+{"t":"frame","n":42220,"us":16765,"dt":0.01667}
+{"t":"frame","n":42224,"us":16629,"dt":0.01667}
+{"t":"frame","n":42228,"us":17197,"dt":0.01667}
+{"t":"frame","n":42232,"us":16459,"dt":0.01667}
+
+== sample raw tick row
+{"t":"tick","n":510,"step":0,"lt":2.120833,"p":[2310.8047,217.0179,0.00000,"cube",0,1,1.000,0.9000,2312.1030,218.3162],"cam":[2012.817,0.000]}
