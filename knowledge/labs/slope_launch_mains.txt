@@ -61,3 +61,121 @@ Blast Processing | 2 | 2 | 2 | 0
 disagrees (new) 1797089165446_Fingerdash_0.jsonl game dies 1255 sim dies 1400 saw
 disagrees (new) 1797111759476_Fingerdash_0.jsonl game dies 19735 sim dies 16620 block
 disagrees (new) 1797123091888_Deadlocked_0.jsonl game dies 11107 sim dies 11620 saw
+
+== 3. Hexagon Force at 20.2%: which slope rule is right (physics 6d15c8ed; new vs GDLM_SLOPETIME=0)
+ANSWER: neither. A real GD run passes the spot, and there GD goes UP where both sims go DOWN.
+The log 1797080856014_Hexagon_Force_0 (GD ran on to tick 6176) plays the same press here as the saved route.
+A ball (normal size, 2x speed) rides two 2:1 slopes (id 327, unrotated, scale 1, rise 0.5) for 45 ticks and is pressed at tick 4368.
+  GD       gravity flips, vy +3.7056 (tick 4369), then +0.129 a tick: it leaves towards the ceiling
+  sim new  vy -3.729, sim old  vy -3.108: thrown back down
+The likely cause in lib/physics.js: the flip leaves the slope, and the slope launch is then multiplied by s.grav, already flipped.
+The size fits 0.3 x (yStart 11.420 + 0.25 x 3.729) = 3.7057, 3.729 being the NEW rule's launch for this ride (one sample, a fit).
+Both sims leave GD at this press; the old rule lives on past 20.2% only by luck (saved route: new dies at tick 4421, old at 7885).
+
+node tools/tas.js 16 (gdsolver's plan), new and old the same, it dies long before this slope:
+new: 16: dies at block 142.1 tick 3174 (saw, id 186 at 141.6,3.0) mode ship -- end block 1036, 1295 presses
+old: 16: dies at block 142.1 tick 3174 (saw, id 186 at 141.6,3.0) mode ship -- end block 1036, 1295 presses
+node tests/tas_progress.js: exit 0 both ways, output identical: True
+ok   1: clears (was clear)
+ok   2: clears (was clear)
+ok   3: clears (was clear)
+ok   4: clears (was clear)
+ok   5: block 176.1 (was 176)
+ok   6: block 490.0 (was 490)
+ok   7: block 231.9 (was 231)
+ok   8: block 363.5 (was 363)
+ok   9: clears (was 382)
+ok   10: block 320.8 (was 320)
+ok   11: block 295.6 (was 295)
+ok   12: block 33.9 (was 33)
+ok   13: block 184.1 (was 184)
+ok   14: block 30.3 (was 30)
+ok   15: block 360.5 (was 360)
+ok   16: block 142.1 (was 142)
+ok   17: block 311.9 (was 311)
+ok   18: block 123.9 (was 123)
+ok   19: block 100.4 (was 91)
+ok   20: block 32.2 (was 32)
+ok   21: block 487.6 (was 475)
+ok   22: block 75.4 (was 75)
+
+node tools/probeagree.js --all --level "Hexagon Force": 2 of 6 agree on both rules
+new:
+{"file":"1795657102388_Hexagon_Force_0.jsonl","level":"Hexagon Force","game":"dies 3577","sim":"dies 3580 saw","agree":false}
+{"file":"1795707258425_Hexagon_Force_14.jsonl","level":"Hexagon Force","game":"dies 3150","sim":"dies 3150 saw","agree":true}
+{"file":"1795707273691_Hexagon_Force_15.jsonl","level":"Hexagon Force","game":"dies 124","sim":"dies 274 block","agree":false}
+{"file":"1795707275424_Hexagon_Force_16.jsonl","level":"Hexagon Force","game":"dies 3123","sim":"dies 3123 spike","agree":true}
+{"file":"1797080856014_Hexagon_Force_0.jsonl","level":"Hexagon Force","game":"dies 6176","sim":"dies 4420 saw","agree":false}
+{"file":"1797096896274_Hexagon_Force_0.jsonl","level":"Hexagon Force","game":"dies 6176","sim":"dies 4420 saw","agree":false}
+old:
+{"file":"1795657102388_Hexagon_Force_0.jsonl","level":"Hexagon Force","game":"dies 3577","sim":"dies 3580 saw","agree":false}
+{"file":"1795707258425_Hexagon_Force_14.jsonl","level":"Hexagon Force","game":"dies 3150","sim":"dies 3150 saw","agree":true}
+{"file":"1795707273691_Hexagon_Force_15.jsonl","level":"Hexagon Force","game":"dies 124","sim":"dies 274 block","agree":false}
+{"file":"1795707275424_Hexagon_Force_16.jsonl","level":"Hexagon Force","game":"dies 3123","sim":"dies 3123 spike","agree":true}
+{"file":"1797080856014_Hexagon_Force_0.jsonl","level":"Hexagon Force","game":"dies 6176","sim":"dies 4747 saw","agree":false}
+{"file":"1797096896274_Hexagon_Force_0.jsonl","level":"Hexagon Force","game":"dies 6176","sim":"dies 4747 saw","agree":false}
+
+GD log 1797080856014 against the sim fed its presses (new | old), ride and launch
+4322 GD x 6114.9116 y 322.3007 vy -9.655 ball ud0 gr0 size 1 sp 1.1 | sim x 6114.912 y 322.301 vy -9.655 ball g1 gr0 | old y 322.301 vy -9.655 ball g1 gr0
+4323 GD x 6116.5259 y 320.0993 vy -9.784 ball ud0 gr0 size 1 sp 1.1 | sim x 6116.526 y 320.099 vy -9.784 ball g1 gr0 | old y 320.099 vy -9.784 ball g1 gr0
+4324 GD x 6118.1401 y 317.8688 vy -9.913 ball ud0 gr0 size 1 sp 1.1 | sim x 6118.140 y 317.869 vy -9.913 ball g1 gr0 | old y 317.869 vy -9.913 ball g1 gr0
+4325 GD x 6119.7544 y 317.6477 vy 0 ball ud0 gr1 size 1 sp 1.1 | sim x 6119.754 y 317.648 vy 3.587 ball g1 gr1 SLOPE slT 1 i 1532 | old y 317.648 vy 3.587 ball g1 gr1 SLOPE slT 1 i 1532
+4326 GD x 6121.3687 y 318.4548 vy 0 ball ud0 gr1 size 1 sp 1.1 | sim x 6121.369 y 318.455 vy 3.587 ball g1 gr1 SLOPE slT 2 i 1532 | old y 318.455 vy 3.587 ball g1 gr1 SLOPE slT 2 i 1532
+4327 GD x 6122.9829 y 319.262 vy 0 ball ud0 gr1 size 1 sp 1.1 | sim x 6122.983 y 319.262 vy 3.587 ball g1 gr1 SLOPE slT 3 i 1532 | old y 319.262 vy 3.587 ball g1 gr1 SLOPE slT 3 i 1532
+4328 GD x 6124.5972 y 320.0691 vy 0 ball ud0 gr1 size 1 sp 1.1 | sim x 6124.597 y 320.069 vy 3.587 ball g1 gr1 SLOPE slT 4 i 1532 | old y 320.069 vy 3.587 ball g1 gr1 SLOPE slT 4 i 1532
+...
+4362 GD x 6179.4819 y 347.5115 vy 0 ball ud0 gr1 size 1 sp 1.1 | sim x 6179.482 y 347.511 vy 3.587 ball g1 gr1 SLOPE slT 38 i 1533 | old y 347.511 vy 3.587 ball g1 gr1 SLOPE slT 38 i 1533
+4363 GD x 6181.0962 y 348.3186 vy 0 ball ud0 gr1 size 1 sp 1.1 | sim x 6181.096 y 348.319 vy 3.587 ball g1 gr1 SLOPE slT 39 i 1533 | old y 348.319 vy 3.587 ball g1 gr1 SLOPE slT 39 i 1533
+4364 GD x 6182.7104 y 349.1257 vy 0 ball ud0 gr1 size 1 sp 1.1 | sim x 6182.710 y 349.126 vy 3.587 ball g1 gr1 SLOPE slT 40 i 1533 | old y 349.126 vy 3.587 ball g1 gr1 SLOPE slT 40 i 1533
+4365 GD x 6184.3247 y 349.9329 vy 0 ball ud0 gr1 size 1 sp 1.1 | sim x 6184.325 y 349.933 vy 3.587 ball g1 gr1 SLOPE slT 41 i 1533 | old y 349.933 vy 3.587 ball g1 gr1 SLOPE slT 41 i 1533
+4366 GD x 6185.939 y 350.74 vy 0 ball ud0 gr1 size 1 sp 1.1 | sim x 6185.939 y 350.740 vy 3.587 ball g1 gr1 SLOPE slT 42 i 1533 | old y 350.740 vy 3.587 ball g1 gr1 SLOPE slT 42 i 1533
+4367 GD x 6187.5532 y 351.5471 vy 0 ball ud0 gr1 size 1 sp 1.1 | sim x 6187.553 y 351.547 vy 3.587 ball g1 gr1 SLOPE slT 43 i 1533 | old y 351.547 vy 3.587 ball g1 gr1 SLOPE slT 43 i 1533
+4368 GD x 6189.1675 y 352.3542 vy 0 ball ud0 gr1 size 1 sp 1.1 | sim x 6189.167 y 352.354 vy 3.587 ball g1 gr1 SLOPE slT 44 i 1533 | old y 352.354 vy 3.587 ball g1 gr1 SLOPE slT 44 i 1533
+4369 GD x 6190.7817 y 353.1614 vy 3.7056 ball ud1 gr0 size 1 sp 1.1 | sim x 6190.782 y 353.161 vy 3.587 ball g1 gr1 SLOPE slT 45 i 1533 | old y 353.161 vy 3.587 ball g1 gr1 SLOPE slT 45 i 1533
+4370 GD x 6192.396 y 354.0243 vy 3.835 ball ud1 gr0 size 1 sp 1.1 | sim x 6192.396 y 353.961 vy -3.729 ball g-1 gr0 i 1533 | old y 353.961 vy -3.108 ball g-1 gr0 i 1533
+4371 GD x 6194.0103 y 354.9162 vy 3.964 ball ud1 gr0 size 1 sp 1.1 | sim x 6194.010 y 353.151 vy -3.600 ball g-1 gr0 i 1533 | old y 353.291 vy -2.978 ball g-1 gr0 i 1533
+4372 GD x 6195.6245 y 355.8371 vy 4.093 ball ud1 gr0 size 1 sp 1.1 | sim x 6195.625 y 352.370 vy -3.471 ball g-1 gr0 i 1533 | old y 352.650 vy -2.849 ball g-1 gr0 i 1533
+4373 GD x 6197.2388 y 356.787 vy 4.222 ball ud1 gr0 size 1 sp 1.1 | sim x 6197.239 y 351.618 vy -3.342 ball g-1 gr0 i 1533 | old y 352.038 vy -2.720 ball g-1 gr0 i 1533
+4374 GD x 6198.853 y 357.766 vy 4.351 ball ud1 gr0 size 1 sp 1.1 | sim x 6198.853 y 350.895 vy -3.213 ball g-1 gr0 i 1533 | old y 351.455 vy -2.591 ball g-1 gr0 i 1533
+4375 GD x 6200.4673 y 358.774 vy 4.48 ball ud1 gr0 size 1 sp 1.1 | sim x 6200.467 y 350.202 vy -3.084 ball g-1 gr0 i 1533 | old y 350.901 vy -2.462 ball g-1 gr0 i 1533
+4376 GD x 6202.0815 y 359.811 vy 4.609 ball ud1 gr0 size 1 sp 1.1 | sim x 6202.082 y 349.537 vy -2.955 ball g-1 gr0 i 1533 | old y 350.376 vy -2.333 ball g-1 gr0 i 1533
+4377 GD x 6203.6958 y 360.8771 vy 4.738 ball ud1 gr0 size 1 sp 1.1 | sim x 6203.696 y 348.901 vy -2.826 ball g-1 gr0 i 1533 | old y 349.880 vy -2.204 ball g-1 gr0 i 1533
+4378 GD x 6205.3101 y 361.9721 vy 4.867 ball ud1 gr0 size 1 sp 1.1 | sim x 6205.310 y 348.294 vy -2.697 ball g-1 gr0 i 1533 | old y 349.414 vy -2.075 ball g-1 gr0 i 1533
+4379 GD x 6206.9243 y 363.0963 vy 4.996 ball ud1 gr0 size 1 sp 1.1 | sim x 6206.924 y 347.716 vy -2.568 ball g-1 gr0 i 1533 | old y 348.976 vy -1.946 ball g-1 gr0 i 1533
+4380 GD x 6208.5386 y 364.2494 vy 5.125 ball ud1 gr0 size 1 sp 1.1 | sim x 6208.539 y 347.167 vy -2.439 ball g-1 gr0 i 1533 | old y 348.567 vy -1.817 ball g-1 gr0 i 1533
+4381 GD x 6210.1528 y 365.4315 vy 5.254 ball ud1 gr0 size 1 sp 1.1 | sim x 6210.153 y 346.648 vy -2.310 ball g-1 gr0 i 1533 | old y 348.187 vy -1.688 ball g-1 gr0 i 1533
+4382 GD x 6211.7671 y 366.6427 vy 5.383 ball ud1 gr0 size 1 sp 1.1 | sim x 6211.767 y 346.157 vy -2.181 ball g-1 gr0 i 1533 | old y 347.836 vy -1.559 ball g-1 gr0 i 1533
+4383 GD x 6213.3813 y 367.8829 vy 5.512 ball ud1 gr0 size 1 sp 1.1 | sim x 6213.381 y 345.695 vy -2.052 ball g-1 gr0 i 1533 | old y 347.515 vy -1.430 ball g-1 gr0 i 1533
+4384 GD x 6214.9956 y 369.1522 vy 5.641 ball ud1 gr0 size 1 sp 1.1 | sim x 6214.996 y 345.263 vy -1.923 ball g-1 gr0 i 1533 | old y 347.222 vy -1.301 ball g-1 gr0 i 1533
+4385 GD x 6216.6099 y 370.4504 vy 5.77 ball ud1 gr0 size 1 sp 1.1 | sim x 6216.610 y 344.859 vy -1.794 ball g-1 gr0 i 1533 | old y 346.958 vy -1.172 ball g-1 gr0 i 1533
+4386 GD x 6218.2241 y 371.7777 vy 5.899 ball ud1 gr0 size 1 sp 1.1 | sim x 6218.224 y 344.484 vy -1.665 ball g-1 gr0 i 1533 | old y 346.723 vy -1.043 ball g-1 gr0 i 1533
+4387 GD x 6219.8384 y 373.134 vy 6.028 ball ud1 gr0 size 1 sp 1.1 | sim x 6219.838 y 344.139 vy -1.536 ball g-1 gr0 i 1533 | old y 346.518 vy -0.914 ball g-1 gr0 i 1533
+4388 GD x 6221.4526 y 374.5193 vy 6.157 ball ud1 gr0 size 1 sp 1.1 | sim x 6221.453 y 343.822 vy -1.407 ball g-1 gr0 i 1533 | old y 346.341 vy -0.785 ball g-1 gr0 i 1533
+4389 GD x 6223.0669 y 375.9336 vy 6.286 ball ud1 gr0 size 1 sp 1.1 | sim x 6223.067 y 343.535 vy -1.278 ball g-1 gr0 i 1533 | old y 346.194 vy -0.656 ball g-1 gr0 i 1533
+4390 GD x 6224.6812 y 377.377 vy 6.415 ball ud1 gr0 size 1 sp 1.1 | sim x 6224.681 y 343.276 vy -1.149 ball g-1 gr0 i 1533 | old y 346.075 vy -0.527 ball g-1 gr0 i 1533
+4391 GD x 6226.2954 y 378.8494 vy 6.544 ball ud1 gr0 size 1 sp 1.1 | sim x 6226.295 y 343.047 vy -1.020 ball g-1 gr0 i 1533 | old y 345.985 vy -0.398 ball g-1 gr0 i 1533
+4392 GD x 6227.9097 y 380.3509 vy 6.673 ball ud1 gr0 size 1 sp 1.1 | sim x 6227.910 y 342.846 vy -0.891 ball g-1 gr0 i 1533 | old y 345.925 vy -0.269 ball g-1 gr0 i 1533
+buttons: 3968 down, 4064 up, 4136 down, 4192 up, 4368 down, 4369 up
+obj 61 hazard hazard 61 x 6075 y+90 476 rot 0 flip 0 1 scale 1
+obj 170 solid block 170 x 6075 y+90 275.5 rot 0 flip 0 0 scale 1
+obj 61 hazard hazard 61 x 6075 y+90 244 rot 0 flip 0 0 scale 1
+obj 327 slope slope 22 x 6120 y+90 301 rot 0 flip 0 0 scale 1
+obj 327 slope slope 22 x 6180 y+90 331 rot 0 flip 0 0 scale 1
+obj 329 solid block 329 x 6180 y+90 301 rot 0 flip 0 0 scale 1
+obj 170 solid block 170 x 6195 y+90 450.5 rot 0 flip 0 1 scale 1
+obj 171 solid block 171 x 6165 y+90 450.5 rot 0 flip 1 1 scale 1
+obj 61 hazard hazard 61 x 6105 y+90 244 rot 0 flip 0 0 scale 1
+obj 61 hazard hazard 61 x 6135 y+90 244 rot 0 flip 0 0 scale 1
+obj 61 hazard hazard 61 x 6165 y+90 244 rot 0 flip 0 0 scale 1
+obj 61 hazard hazard 61 x 6195 y+90 244 rot 0 flip 0 0 scale 1
+obj 61 hazard hazard 61 x 6105 y+90 476 rot 0 flip 0 1 scale 1
+obj 61 hazard hazard 61 x 6135 y+90 476 rot 0 flip 0 1 scale 1
+obj 61 hazard hazard 61 x 6165 y+90 476 rot 0 flip 0 1 scale 1
+obj 61 hazard hazard 61 x 6195 y+90 476 rot 0 flip 0 1 scale 1
+obj 329 solid block 329 x 6120 y+90 271 rot 0 flip 0 0 scale 1
+obj 170 solid block 170 x 6225 y+90 450.5 rot 0 flip 0 1 scale 1
+obj 170 solid block 170 x 6255 y+90 450.5 rot 0 flip 0 1 scale 1
+obj 61 hazard hazard 61 x 6225 y+90 244 rot 0 flip 0 0 scale 1
+obj 61 hazard hazard 61 x 6255 y+90 244 rot 0 flip 0 0 scale 1
+obj 61 hazard hazard 61 x 6225 y+90 476 rot 0 flip 0 1 scale 1
+obj 61 hazard hazard 61 x 6255 y+90 476 rot 0 flip 0 1 scale 1

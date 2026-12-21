@@ -1,0 +1,216 @@
+GDLM 120 fixed picks: the two splits asked about (GD log vs sim, physics 6d15c8ed)
+
+== A. f22222 run 1 (log 1797892884574), ball, ticks 31403-31801: NOT a slope, portal or pad
+The ball lands on a ceiling block at tick 31403 with the button already down since 31393, so it flips on the landing.
+GD's first tick after such a flip has no gravity (vy -3.354 and it moves on that tick); the sim adds it (-3.483).
+From then on the sim is 0.129 a tick faster until the ball lands again.
+Every ball flip in the three tower logs is listed in C: both held-through-landing flips (31404, 31602) move on the flip tick at
+3.354; every fresh one stays put on that tick and first moves at 3.483.
+31395 GD x 146811.7812 y 2126.5493 vy 10.879 ball ud1 gr0 size 1 sp 0.9 | sim x 146811.781 y 2126.550 vy 10.879 ball g-1 gr0 i 143699 hover 39
+31396 GD x 146813.0781 y 2129.0261 vy 11.008 ball ud1 gr0 size 1 sp 0.9 | sim x 146813.078 y 2129.027 vy 11.008 ball g-1 gr0 i 143699 hover 39
+31397 GD x 146814.375 y 2131.532 vy 11.137 ball ud1 gr0 size 1 sp 0.9 | sim x 146814.375 y 2131.532 vy 11.137 ball g-1 gr0 i 143699 hover 39
+31398 GD x 146815.6719 y 2134.0669 vy 11.266 ball ud1 gr0 size 1 sp 0.9 | sim x 146815.672 y 2134.067 vy 11.266 ball g-1 gr0 i 143699 hover 39
+31399 GD x 146816.9688 y 2136.6309 vy 11.395 ball ud1 gr0 size 1 sp 0.9 | sim x 146816.969 y 2136.631 vy 11.395 ball g-1 gr0 i 143699 hover 39
+31400 GD x 146818.2656 y 2139.2239 vy 11.524 ball ud1 gr0 size 1 sp 0.9 | sim x 146818.266 y 2139.224 vy 11.524 ball g-1 gr0 i 143699 hover 39
+31401 GD x 146819.5625 y 2141.8457 vy 11.653 ball ud1 gr0 size 1 sp 0.9 | sim x 146819.563 y 2141.846 vy 11.653 ball g-1 gr0 i 143699 hover 39
+31402 GD x 146820.8594 y 2144.4966 vy 11.782 ball ud1 gr0 size 1 sp 0.9 | sim x 146820.859 y 2144.497 vy 11.782 ball g-1 gr0 i 143699 hover 39
+31403 GD x 146822.1562 y 2145 vy 0 ball ud1 gr1 size 1 sp 0.9 | sim x 146822.156 y 2145.000 vy 0.000 ball g-1 gr1 i 143699 hover 39
+31404 GD x 146823.4531 y 2144.2454 vy -3.354 ball ud0 gr0 size 1 sp 0.9 | sim x 146823.453 y 2144.216 vy -3.483 ball g1 gr0 i 143699 hover 39
+31405 GD x 146824.75 y 2143.4617 vy -3.483 ball ud0 gr0 size 1 sp 0.9 | sim x 146824.750 y 2143.404 vy -3.612 ball g1 gr0 i 143699 hover 39
+31406 GD x 146826.0469 y 2142.6489 vy -3.612 ball ud0 gr0 size 1 sp 0.9 | sim x 146826.047 y 2142.562 vy -3.741 ball g1 gr0 i 143699 hover 39
+31407 GD x 146827.3438 y 2141.8071 vy -3.741 ball ud0 gr0 size 1 sp 0.9 | sim x 146827.344 y 2141.691 vy -3.870 ball g1 gr0 i 143699 hover 39
+31408 GD x 146828.6406 y 2140.9363 vy -3.87 ball ud0 gr0 size 1 sp 0.9 | sim x 146828.641 y 2140.791 vy -3.999 ball g1 gr0 i 143699 hover 39
+31409 GD x 146829.9375 y 2140.0366 vy -3.999 ball ud0 gr0 size 1 sp 0.9 | sim x 146829.938 y 2139.863 vy -4.128 ball g1 gr0 i 143699 hover 39
+31410 GD x 146831.2344 y 2139.1079 vy -4.128 ball ud0 gr0 size 1 sp 0.9 | sim x 146831.234 y 2138.905 vy -4.257 ball g1 gr0 i 143699 hover 39
+31411 GD x 146832.5312 y 2138.1501 vy -4.257 ball ud0 gr0 size 1 sp 0.9 | sim x 146832.531 y 2137.918 vy -4.386 ball g1 gr0 i 143699 hover 39
+31412 GD x 146833.8281 y 2137.1633 vy -4.386 ball ud0 gr0 size 1 sp 0.9 | sim x 146833.828 y 2136.902 vy -4.515 ball g1 gr0 i 143699 hover 39
+31413 GD x 146835.125 y 2136.1475 vy -4.515 ball ud0 gr0 size 1 sp 0.9 | sim x 146835.125 y 2135.857 vy -4.644 ball g1 gr0 i 143699 hover 39
+31414 GD x 146836.4219 y 2135.1025 vy -4.644 ball ud0 gr0 size 1 sp 0.9 | sim x 146836.422 y 2134.783 vy -4.773 ball g1 gr0 i 143699 hover 39
+31415 GD x 146837.7188 y 2134.0286 vy -4.773 ball ud0 gr0 size 1 sp 0.9 | sim x 146837.719 y 2133.680 vy -4.902 ball g1 gr0 i 143699 hover 39
+buttons: 31089 down, 31093 up, 31133 down, 31137 up, 31201 down, 31205 up, 31249 down, 31253 up, 31393 down, 31409 up
+obj 1 solid block x 146771.975 y+90 2235 rot 0 flip 0 0 scale 1
+obj 1 solid block x 146801.975 y+90 2235 rot 0 flip 0 0 scale 1
+obj 1 solid block x 146831.975 y+90 2235 rot 0 flip 0 0 scale 1
+obj 1 solid block x 146861.975 y+90 2235 rot 0 flip 0 0 scale 1
+obj 8 hazard spike x 146771.975 y+90 2205 rot 180 flip 0 0 scale 1
+obj 1 solid block x 146801.975 y+90 2205 rot 0 flip 0 0 scale 1
+obj 1 solid block x 146831.975 y+90 2205 rot 0 flip 0 0 scale 1
+obj 8 hazard spike x 146861.975 y+90 2205 rot 180 flip 0 0 scale 1
+obj 1 solid block x 146801.975 y+90 2175 rot 0 flip 0 0 scale 1
+obj 1 solid block x 146831.975 y+90 2175 rot 0 flip 0 0 scale 1
+obj 1022 orb green orb x 146861.975 y+90 2085 rot 0 flip 0 0 scale 1
+obj 8 hazard spike x 146771.975 y+90 1995 rot 0 flip 0 0 scale 1
+obj 8 hazard spike x 146801.975 y+90 1995 rot 0 flip 0 0 scale 1
+obj 8 hazard spike x 146831.975 y+90 1995 rot 0 flip 0 0 scale 1
+obj 8 hazard spike x 146861.975 y+90 1995 rot 0 flip 0 0 scale 1
+
+== B. f33333 (log 1797893100539), robot jump that ends its hover at tick 14372
+Press 14303, release 14383. On the ground since 14274 with the button up (last release 14195): a FRESH press, not held through a landing.
+GD: vy 5.590 from tick 14304 (still at y 885), first move 14305, last move at 5.590 on 14371 = 67 moves, gravity from 14372.
+Sim: moves 14305-14372 = 68 moves; its hover count is 66 at 14371 and 67 at 14372, one tick too many.
+The jump that gave the 68 rule (v10 log 1797890292494, take-off 14261, press 14251) was HELD through its landing and moves on the
+take-off tick itself, 14261-14328 = 68 moves. In both, vy reads 5.590 for 68 ticks counted from the take-off tick.
+So 68 moves fits a held landing jump and 67 a fresh one (one full hover of each in these logs).
+14300 GD x 78259.7734 y 885 vy 0 robot ud0 gr1 size 1 sp 0.9 | sim x 78259.773 y 885.000 vy 0.000 robot g1 gr1 i 71940 hover 27
+14301 GD x 78261.0703 y 885 vy 0 robot ud0 gr1 size 1 sp 0.9 | sim x 78261.070 y 885.000 vy 0.000 robot g1 gr1 i 71940 hover 27
+14302 GD x 78262.3672 y 885 vy 0 robot ud0 gr1 size 1 sp 0.9 | sim x 78262.367 y 885.000 vy 0.000 robot g1 gr1 i 71940 hover 27
+14303 GD x 78263.6641 y 885 vy 0 robot ud0 gr1 size 1 sp 0.9 | sim x 78263.664 y 885.000 vy 0.000 robot g1 gr1 i 71940 hover 27
+14304 GD x 78264.9609 y 885 vy 5.59 robot ud0 gr0 size 1 sp 0.9 | sim x 78264.961 y 885.000 vy 0.000 robot g1 gr1 i 71940 hover 27
+14305 GD x 78266.2578 y 886.2578 vy 5.59 robot ud0 gr0 size 1 sp 0.9 | sim x 78266.258 y 886.258 vy 5.590 robot g1 gr0 i 71940 hover 0
+14306 GD x 78267.5547 y 887.5155 vy 5.59 robot ud0 gr0 size 1 sp 0.9 | sim x 78267.555 y 887.516 vy 5.590 robot g1 gr0 i 71940 hover 1
+14307 GD x 78268.8516 y 888.7733 vy 5.59 robot ud0 gr0 size 1 sp 0.9 | sim x 78268.852 y 888.773 vy 5.590 robot g1 gr0 i 71940 hover 2
+14308 GD x 78270.1484 y 890.031 vy 5.59 robot ud0 gr0 size 1 sp 0.9 | sim x 78270.148 y 890.031 vy 5.590 robot g1 gr0 i 71940 hover 3
+...
+14366 GD x 78345.3672 y 962.9806 vy 5.59 robot ud0 gr0 size 1 sp 0.9 | sim x 78345.367 y 962.981 vy 5.590 robot g1 gr0 i 71940 hover 61
+14367 GD x 78346.6641 y 964.2383 vy 5.59 robot ud0 gr0 size 1 sp 0.9 | sim x 78346.664 y 964.238 vy 5.590 robot g1 gr0 i 71940 hover 62
+14368 GD x 78347.9609 y 965.4961 vy 5.59 robot ud0 gr0 size 1 sp 0.9 | sim x 78347.961 y 965.496 vy 5.590 robot g1 gr0 i 71940 hover 63
+14369 GD x 78349.2578 y 966.7538 vy 5.59 robot ud0 gr0 size 1 sp 0.9 | sim x 78349.258 y 966.754 vy 5.590 robot g1 gr0 i 71940 hover 64
+14370 GD x 78350.5547 y 968.0116 vy 5.59 robot ud0 gr0 size 1 sp 0.9 | sim x 78350.555 y 968.012 vy 5.590 robot g1 gr0 i 71940 hover 65
+14371 GD x 78351.8516 y 969.2693 vy 5.59 robot ud0 gr0 size 1 sp 0.9 | sim x 78351.852 y 969.269 vy 5.590 robot g1 gr0 i 71940 hover 66
+14372 GD x 78353.1484 y 970.4835 vy 5.396 robot ud0 gr0 size 1 sp 0.9 | sim x 78353.148 y 970.527 vy 5.590 robot g1 gr0 i 71940 hover 67
+14373 GD x 78354.4453 y 971.6539 vy 5.202 robot ud0 gr0 size 1 sp 0.9 | sim x 78354.445 y 971.741 vy 5.396 robot g1 gr0 i 71940 hover 67
+14374 GD x 78355.7422 y 972.7807 vy 5.008 robot ud0 gr0 size 1 sp 0.9 | sim x 78355.742 y 972.912 vy 5.202 robot g1 gr0 i 71940 hover 67
+14375 GD x 78357.0391 y 973.8638 vy 4.814 robot ud0 gr0 size 1 sp 0.9 | sim x 78357.039 y 974.039 vy 5.008 robot g1 gr0 i 71940 hover 67
+14376 GD x 78358.3359 y 974.9033 vy 4.62 robot ud0 gr0 size 1 sp 0.9 | sim x 78358.336 y 975.122 vy 4.814 robot g1 gr0 i 71940 hover 67
+14377 GD x 78359.6328 y 975.8992 vy 4.426 robot ud0 gr0 size 1 sp 0.9 | sim x 78359.633 y 976.161 vy 4.620 robot g1 gr0 i 71940 hover 67
+14378 GD x 78360.9297 y 976.8514 vy 4.232 robot ud0 gr0 size 1 sp 0.9 | sim x 78360.930 y 977.157 vy 4.426 robot g1 gr0 i 71940 hover 67
+14379 GD x 78362.2266 y 977.7599 vy 4.038 robot ud0 gr0 size 1 sp 0.9 | sim x 78362.227 y 978.109 vy 4.232 robot g1 gr0 i 71940 hover 67
+14380 GD x 78363.5234 y 978.6249 vy 3.844 robot ud0 gr0 size 1 sp 0.9 | sim x 78363.523 y 979.018 vy 4.038 robot g1 gr0 i 71940 hover 67
+buttons: 13946 down, 13948 up, 14167 down, 14195 up, 14303 down, 14383 up
+v10, raw ticks:
+{"t":"tick","n":14258,"step":28502,"lt":59.404167,"p":[52039.5703,862.5557,-11.87000,"robot",0,0,1.000,0.9000,52040.8672,859.8849],"cam":[51741.582,64
+{"t":"tick","n":14259,"step":28502,"lt":59.408333,"p":[52039.5703,862.5557,-12.06400,"robot",0,0,1.000,0.9000,52042.1641,857.1705],"cam":[51742.879,64
+{"t":"tick","n":14260,"step":28502,"lt":59.412500,"p":[52039.5703,862.5557,0.00000,"robot",0,1,1.000,0.9000,52043.4609,855.0000],"cam":[51744.176,641.
+{"t":"tick","n":14261,"step":28502,"lt":59.416667,"p":[52044.7578,856.2578,5.59000,"robot",0,0,1.000,0.9000,52044.7578,856.2578],"cam":[51745.473,641.
+{"t":"tick","n":14262,"step":28502,"lt":59.420833,"p":[52044.7578,856.2578,5.59000,"robot",0,0,1.000,0.9000,52046.0547,857.5155],"cam":[51746.770,641.
+{"t":"tick","n":14263,"step":28502,"lt":59.425000,"p":[52044.7578,856.2578,5.59000,"robot",0,0,1.000,0.9000,52047.3516,858.7733],"cam":[51748.066,641.
+{"t":"tick","n":14264,"step":28502,"lt":59.429167,"p":[52044.7578,856.2578,5.59000,"robot",0,0,1.000,0.9000,52048.6484,860.0310],"cam":[51749.363,641.
+{"t":"tick","n":14327,"step":28502,"lt":59.691667,"p":[52127.7578,936.7538,5.59000,"robot",0,0,1.000,0.9000,52130.3516,939.2693],"cam":[51831.066,641.
+{"t":"tick","n":14328,"step":28502,"lt":59.695833,"p":[52127.7578,936.7538,5.59000,"robot",0,0,1.000,0.9000,52131.6484,940.5271],"cam":[51832.363,641.
+{"t":"tick","n":14329,"step":28502,"lt":59.700000,"p":[52132.9453,941.7412,5.39600,"robot",0,0,1.000,0.9000,52132.9453,941.7412],"cam":[51833.660,641.
+{"t":"tick","n":14330,"step":28502,"lt":59.704167,"p":[52132.9453,941.7412,5.20200,"robot",0,0,1.000,0.9000,52134.2422,942.9117],"cam":[51834.957,641.
+{"t":"tick","n":14331,"step":28502,"lt":59.708333,"p":[52132.9453,941.7412,5.00800,"robot",0,0,1.000,0.9000,52135.5391,944.0385],"cam":[51836.254,641.
+
+== C. every robot take-off and grounded ball flip in the three logs (v10, f22222 run 1, f33333)
+## 1797890292494_GDLM_120_random_towerf_0.jsonl
+ball flip tick 2714 from floor, press 2713, on it since 2632 => fresh; y 165 -> 165 -> 165.7837, vy 3.354 -> 3.483
+ball flip tick 2965 from floor, press 2964, on it since 2893 => fresh; y 165 -> 165 -> 165.7837, vy 3.354 -> 3.483
+ball flip tick 3101 from ceiling, press 3100, on it since 3022 => fresh; y 255 -> 255 -> 254.2163, vy -3.354 -> -3.483
+ball flip tick 3255 from floor, press 3254, on it since 3158 => fresh; y 165 -> 165 -> 165.7837, vy 3.354 -> 3.483
+ball flip tick 3387 from ceiling, press 3386, on it since 3312 => fresh; y 255 -> 255 -> 254.2163, vy -3.354 -> -3.483
+ball flip tick 3602 from floor, press 3601, on it since 3557 => fresh; y 135 -> 135 -> 135.7837, vy 3.354 -> 3.483
+ball flip tick 3900 from floor, press 3899, on it since 3793 => fresh; y 165 -> 165 -> 165.7837, vy 3.354 -> 3.483
+ball flip tick 4093 from ceiling, press 4092, on it since 3969 => fresh; y 285 -> 285 -> 284.2163, vy -3.354 -> -3.483
+ball flip tick 4287 from floor, press 4286, on it since 4150 => fresh; y 195 -> 195 -> 195.7837, vy 3.354 -> 3.483
+ball flip tick 4596 from ceiling, press 4595, on it since 4331 => fresh; y 255 -> 255 -> 254.2163, vy -3.354 -> -3.483
+robot take-off (vy 5.59 logged) tick 12027, press 12026 release 12052, on ground since 11964 => fresh; vy held through 12053 = 27 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12181, press 12180 release 12221, on ground since 12130 => fresh; vy held through 12222 = 42 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12390, press 12389 release 12415, on ground since 12307 => fresh; vy held through 12416 = 27 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12528, press 12527 release 12537, on ground since 12493 => fresh; vy held through 12538 = 11 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12621, press 12620 release 12646, on ground since 12575 => fresh; vy held through 12647 = 27 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12758, press 12757 release 12799, on ground since 12724 => fresh; vy held through 12800 = 43 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12919, press 12918 release 12976, on ground since 12886 => fresh; vy held through 12977 = 59 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 13104, press 13103 release 13161, on ground since 13070 => fresh; vy held through 13162 = 59 ticks; cut by release speed 0.9
+robot take-off (vy -5.59 logged) tick 13406, press 13405 release 13446, on ground since 13373 => fresh; vy held through 13447 = 42 ticks; cut by release speed 0.9
+robot take-off (vy -5.59 logged) tick 13566, press 13565 release 13623, on ground since 13532 => fresh; vy held through 13624 = 59 ticks; cut by release speed 0.9
+robot take-off (vy -5.59 logged) tick 13751, press 13750 release 13808, on ground since 13717 => fresh; vy held through 13809 = 59 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 14112, press 14111 release 14167, on ground since 14019 => fresh; vy held through 14168 = 57 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 14261, press 14251 release 14331, on ground since 14260 => HELD through landing; vy held through 14328 = 68 ticks; full hover speed 0.9
+ball flip tick 29683 from floor, press 29682, on it since 29581 => fresh; y 2085 -> 2085 -> 2085.7837, vy 3.354 -> 3.483
+ball flip tick 29911 from floor, press 29910, on it since 29862 => fresh; y 2085 -> 2085 -> 2085.7837, vy 3.354 -> 3.483
+ball flip tick 30138 from floor, press 30137, on it since 30107 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 30366 from ceiling, press 30365, on it since 30330 => fresh; y 2175 -> 2175 -> 2174.2163, vy -3.354 -> -3.483
+ball flip tick 30594 from ceiling, press 30593, on it since 30565 => fresh; y 2175 -> 2175 -> 2174.2163, vy -3.354 -> -3.483
+ball flip tick 30731 from ceiling, press 30730, on it since 30696 => fresh; y 2175 -> 2175 -> 2174.2163, vy -3.354 -> -3.483
+ball flip tick 30913 from floor, press 30912, on it since 30775 => fresh; y 2115 -> 2115 -> 2115.7837, vy 3.354 -> 3.483
+ball flip tick 31003 from ceiling, press 31002, on it since 30957 => fresh; y 2175 -> 2175 -> 2174.2163, vy -3.354 -> -3.483
+ball flip tick 31141 from ceiling, press 31140, on it since 31087 => fresh; y 2205 -> 2205 -> 2204.2163, vy -3.354 -> -3.483
+ball flip tick 31414 from ceiling, press 31413, on it since 31347 => fresh; y 2175 -> 2175 -> 2174.2163, vy -3.354 -> -3.483
+ball flip tick 31596 from ceiling, press 31595, on it since 31540 => fresh; y 2175 -> 2175 -> 2174.2163, vy -3.354 -> -3.483
+ball flip tick 31806 from ceiling, press 31805, on it since 31784 => fresh; y 2175 -> 2175 -> 2174.2163, vy -3.354 -> -3.483
+ball flip tick 32006 from ceiling, press 32005, on it since 31932 => fresh; y 2175 -> 2175 -> 2174.2163, vy -3.354 -> -3.483
+ball flip tick 32212 from ceiling, press 32211, on it since 32105 => fresh; y 2175 -> 2175 -> 2174.2163, vy -3.354 -> -3.483
+## 1797892884574_GDLM_120_random_towerf22222_0.jsonl
+ball flip tick 2716 from floor, press 2715, on it since 2633 => fresh; y 195 -> 195 -> 195.7837, vy 3.354 -> 3.483
+ball flip tick 2875 from floor, press 2874, on it since 2836 => fresh; y 195 -> 195 -> 195.7837, vy 3.354 -> 3.483
+ball flip tick 3103 from floor, press 3102, on it since 3060 => fresh; y 195 -> 195 -> 195.7837, vy 3.354 -> 3.483
+ball flip tick 3486 from floor, press 3485, on it since 3346 => fresh; y 195 -> 195 -> 195.7837, vy 3.354 -> 3.483
+ball flip tick 3684 from ceiling, press 3683, on it since 3543 => fresh; y 285 -> 285 -> 284.2163, vy -3.354 -> -3.483
+ball flip tick 3862 from floor, press 3861, on it since 3728 => fresh; y 225 -> 225 -> 225.7837, vy 3.354 -> 3.483
+ball flip tick 4012 from ceiling, press 4011, on it since 3906 => fresh; y 285 -> 285 -> 284.2163, vy -3.354 -> -3.483
+ball flip tick 4241 from floor, press 4240, on it since 4081 => fresh; y 165 -> 165 -> 165.7837, vy 3.354 -> 3.483
+ball flip tick 4321 from ceiling, press 4320, on it since 4310 => fresh; y 285 -> 285 -> 284.2163, vy -3.354 -> -3.483
+ball flip tick 4577 from floor, press 4576, on it since 4390 => fresh; y 165 -> 165 -> 165.7837, vy 3.354 -> 3.483
+ball flip tick 4761 from floor, press 4760, on it since 4692 => fresh; y 315 -> 315 -> 315.7837, vy 3.354 -> 3.483
+robot take-off (vy 5.59 logged) tick 12048, press 12047 release 12105, on ground since 11984 => fresh; vy held through 12106 = 59 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12204, press 12203 release 12244, on ground since 12139 => fresh; vy held through 12245 = 42 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12363, press 12362 release 12420, on ground since 12330 => fresh; vy held through 12421 = 59 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12571, press 12570 release 12628, on ground since 12514 => fresh; vy held through 12629 = 59 ticks; cut by release speed 0.9
+robot take-off (vy -5.59 logged) tick 12964, press 12963 release 12988, on ground since 12923 => fresh; vy held through 12989 = 26 ticks; cut by release speed 0.9
+robot take-off (vy -5.59 logged) tick 13105, press 13104 release 13146, on ground since 13065 => fresh; vy held through 13147 = 43 ticks; cut by release speed 0.9
+robot take-off (vy -5.59 logged) tick 13266, press 13265 release 13306, on ground since 13233 => fresh; vy held through 13307 = 42 ticks; cut by release speed 0.9
+robot take-off (vy -5.59 logged) tick 13416, press 13415 release 13425, on ground since 13392 => fresh; vy held through 13426 = 11 ticks; cut by release speed 0.9
+robot take-off (vy -5.59 logged) tick 13565, press 13564 release 13590, on ground since 13507 => fresh; vy held through 13591 = 27 ticks; cut by release speed 0.9
+robot take-off (vy -5.59 logged) tick 13706, press 13705 release 13746, on ground since 13668 => fresh; vy held through 13747 = 42 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 14039, press 14038 release 14082, on ground since 13961 => fresh; vy held through 14083 = 45 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 14171, press 14170 release 14210, on ground since 14170 => fresh; vy held through 14211 = 41 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 14371, press 14370 release 14410, on ground since 14296 => fresh; vy held through 14411 = 41 ticks; cut by release speed 0.9
+ball flip tick 29665 from floor, press 29664, on it since 29651 => fresh; y 2025 -> 2025 -> 2025.7837, vy 3.354 -> 3.483
+ball flip tick 29911 from floor, press 29910, on it since 29865 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 30138 from floor, press 30137, on it since 30107 => fresh; y 2025 -> 2025 -> 2025.7837, vy 3.354 -> 3.483
+ball flip tick 30337 from floor, press 30336, on it since 30317 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 30457 from ceiling, press 30456, on it since 30406 => fresh; y 2175 -> 2175 -> 2174.2163, vy -3.354 -> -3.483
+ball flip tick 30594 from floor, press 30593, on it since 30501 => fresh; y 2115 -> 2115 -> 2115.7837, vy 3.354 -> 3.483
+ball flip tick 30685 from ceiling, press 30684, on it since 30625 => fresh; y 2145 -> 2145 -> 2144.2163, vy -3.354 -> -3.483
+ball flip tick 30776 from floor, press 30775, on it since 30742 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 30906 from ceiling, press 30905, on it since 30833 => fresh; y 2145 -> 2145 -> 2144.2163, vy -3.354 -> -3.483
+ball flip tick 31090 from ceiling, press 31089, on it since 30996 => fresh; y 2145 -> 2145 -> 2144.2163, vy -3.354 -> -3.483
+ball flip tick 31202 from ceiling, press 31201, on it since 31180 => fresh; y 2145 -> 2145 -> 2144.2163, vy -3.354 -> -3.483
+ball flip tick 31404 from ceiling, press 31393, on it since 31403 => HELD through landing; y 2145 -> 2144.2454 -> 2143.4617, vy -3.354 -> -3.483
+ball flip tick 31602 from ceiling, press 31569, on it since 31601 => HELD through landing; y 2145 -> 2144.2454 -> 2143.4617, vy -3.354 -> -3.483
+ball flip tick 31858 from ceiling, press 31857, on it since 31803 => fresh; y 2145 -> 2145 -> 2144.2163, vy -3.354 -> -3.483
+ball flip tick 32078 from ceiling, press 32077, on it since 32044 => fresh; y 2145 -> 2145 -> 2144.2163, vy -3.354 -> -3.483
+ball flip tick 32210 from ceiling, press 32209, on it since 32184 => fresh; y 2145 -> 2145 -> 2144.2163, vy -3.354 -> -3.483
+## 1797893100539_GDLM_120_random_towerf33333_0.jsonl
+ball flip tick 2740 from floor, press 2739, on it since 2657 => fresh; y 165 -> 165 -> 165.7837, vy 3.354 -> 3.483
+ball flip tick 2964 from floor, press 2963, on it since 2919 => fresh; y 165 -> 165 -> 165.7837, vy 3.354 -> 3.483
+ball flip tick 3070 from ceiling, press 3069, on it since 3021 => fresh; y 255 -> 255 -> 254.2163, vy -3.354 -> -3.483
+ball flip tick 3165 from floor, press 3164, on it since 3139 => fresh; y 135 -> 135 -> 135.7837, vy 3.354 -> 3.483
+ball flip tick 3396 from floor, press 3395, on it since 3347 => fresh; y 135 -> 135 -> 135.7837, vy 3.354 -> 3.483
+ball flip tick 3511 from ceiling, press 3510, on it since 3453 => fresh; y 225 -> 225 -> 224.2163, vy -3.354 -> -3.483
+ball flip tick 3651 from floor, press 3650, on it since 3555 => fresh; y 165 -> 165 -> 165.7837, vy 3.354 -> 3.483
+ball flip tick 3788 from ceiling, press 3787, on it since 3708 => fresh; y 255 -> 255 -> 254.2163, vy -3.354 -> -3.483
+ball flip tick 3879 from floor, press 3878, on it since 3845 => fresh; y 165 -> 165 -> 165.7837, vy 3.354 -> 3.483
+ball flip tick 4006 from ceiling, press 4005, on it since 3948 => fresh; y 285 -> 285 -> 284.2163, vy -3.354 -> -3.483
+ball flip tick 4110 from floor, press 4109, on it since 4063 => fresh; y 195 -> 195 -> 195.7837, vy 3.354 -> 3.483
+ball flip tick 4243 from ceiling, press 4242, on it since 4167 => fresh; y 285 -> 285 -> 284.2163, vy -3.354 -> -3.483
+ball flip tick 4590 from ceiling, press 4589, on it since 4421 => fresh; y 285 -> 285 -> 284.2163, vy -3.354 -> -3.483
+robot take-off (vy 5.59 logged) tick 12039, press 12038 release 12096, on ground since 11976 => fresh; vy held through 12097 = 59 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12239, press 12238 release 12280, on ground since 12190 => fresh; vy held through 12281 = 43 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12387, press 12386 release 12396, on ground since 12367 => fresh; vy held through 12397 = 11 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12514, press 12513 release 12539, on ground since 12478 => fresh; vy held through 12540 = 27 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12654, press 12653 release 12711, on ground since 12617 => fresh; vy held through 12712 = 59 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12841, press 12840 release 12866, on ground since 12805 => fresh; vy held through 12867 = 27 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 12965, press 12964 release 13006, on ground since 12944 => fresh; vy held through 13007 = 43 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 13116, press 13115 release 13173, on ground since 13079 => fresh; vy held through 13174 = 59 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 13323, press 13322 release 13348, on ground since 13267 => fresh; vy held through 13349 = 27 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 13464, press 13463 release 13504, on ground since 13426 => fresh; vy held through 13505 = 42 ticks; cut by release speed 0.9
+robot take-off (vy -5.59 logged) tick 13741, press 13740 release 13782, on ground since 13709 => fresh; vy held through 13783 = 43 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 14168, press 14167 release 14195, on ground since 14076 => fresh; vy held through 14196 = 29 ticks; cut by release speed 0.9
+robot take-off (vy 5.59 logged) tick 14304, press 14303 release 14383, on ground since 14274 => fresh; vy held through 14371 = 68 ticks; full hover speed 0.9
+ball flip tick 29701 from floor, press 29700, on it since 29622 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 29913 from floor, press 29912, on it since 29892 => fresh; y 2025 -> 2025 -> 2025.7837, vy 3.354 -> 3.483
+ball flip tick 30065 from floor, press 30064, on it since 30011 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 30275 from floor, press 30274, on it since 30255 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 30507 from floor, press 30506, on it since 30461 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 30658 from floor, press 30657, on it since 30633 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 30794 from ceiling, press 30793, on it since 30715 => fresh; y 2145 -> 2145 -> 2144.2163, vy -3.354 -> -3.483
+ball flip tick 30977 from floor, press 30976, on it since 30851 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 31159 from floor, press 31158, on it since 31087 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 31295 from floor, press 31294, on it since 31275 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 31523 from floor, press 31522, on it since 31476 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 31732 from floor, press 31731, on it since 31709 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 31888 from floor, press 31887, on it since 31858 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 31979 from ceiling, press 31978, on it since 31957 => fresh; y 2175 -> 2175 -> 2174.2163, vy -3.354 -> -3.483
+ball flip tick 32070 from floor, press 32069, on it since 32048 => fresh; y 2055 -> 2055 -> 2055.7837, vy 3.354 -> 3.483
+ball flip tick 32221 from ceiling, press 32220, on it since 32139 => fresh; y 2175 -> 2175 -> 2174.2163, vy -3.354 -> -3.483
