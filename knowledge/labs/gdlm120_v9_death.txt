@@ -2,7 +2,7 @@ GDLM 120 v9 (22f964f5, level d63c9137) fixed-pick copy, probe run 1797888907532,
 Same saw and tick as v8, but on v9's own presses (39341 / 39397 / 39501, v8 had 39349 / 39397 / 39509).
 Last split from the sim: tick 39345. The spider press at 39341 (x 203649.3) teleports up to the flipped slope 1338 (203643.975, 2745), centre still inside the slope (low end x 203658.975), next to flat block (203673.975, 2745).
 Game: at 39345 sits at level y 2716.50 with vy 0, at 39349 y 2714.70 with vy -2.575. Sim: at 39345 already at 2713.99 with vy -5.512. After that the presses fly the ship on another path.
-(-2.575 is about what half the slope speed, -5.77 / 2 = -2.885, gives after 2-3 ticks of gravity: a guess, not checked.)
+Per tick: the game lands the teleport at 39342 (level y 2724.92), snaps to 2716.50 and leaves the slope at 39346 with vy -2.962, about half the sim's -5.770 at 39343 and 3 ticks later. Why half: not known.
 
 == the split, ticks 39337-39385
 39337* game x 203644.063 y 2743.500 vy 0.000 spider ground 1 | sim x 203644.063 y 2743.500 vy 0.000 spider ground 1
