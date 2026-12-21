@@ -992,6 +992,12 @@ exits it looks bad"; "the ball was not spinning"; "structures in the spider ... 
   looks at the column DRAWN beside it (a dream's two parts meet in the picture where it goes on after a deeper one).
 - Same play as v50 (tools/playsame.js: SAME on 15 input sets), so the v50 fairness runs stand. 50,454 objects, 1785 of 1800 clip groups:
   a longer sketch needs the clip range moved.
+- **v51 GD run (PC):** clears, 73.95 s; the blue window's edges are right in all 8 frames. It showed one new flaw, a glow strip past the
+  green window's left clouds (a run's strip counted blocks v32 leaves undrawn, so nothing switched it off), and an old one, two studs
+  overlapping where the green dream's two parts meet. **v51b** fixes both (strips end at undrawn columns; the overlapping block keeps
+  its body, not its tile) and the build prints `!! a cap / strip with a column missing never switches` if it comes back.
+- The ragged cut through the picture at 46.5 s in GD frames falls 0.56 s after the 45.94 s landing: most likely the landing's own
+  shock wave (v39 warp, `--warp 0` = off); not checked with it off. Open for his taste.
 
 ## v50 (2026-12-21): the v49 open items
 - **Faint edge stubs (blue window, 42-43 s):** a clip column faded over 0.08 s while already in view, so blocks at the window
