@@ -327,6 +327,14 @@ the kernel killed one; its kept floors came back with `--keep 1,2,3,4`). Joined 
   one duplicate 52288:1035). Load 1.07 s at 216k objects, 60 fps. Open: the two probe logs compared tick by tick (asked on
   the PC, output to knowledge/labs/gdlm120_v6v7_split.txt), then fix and run again. The 1.5-1.6 s ball / spider joins: g180.
 
+### v8 (2026-12-21, same thread): the sim fixed where GD killed v7
+The v6 (clear) and v7 (death) probe logs side by side (tools/probecmp.js, knowledge/labs/gdlm120_v6v7_split.txt) showed two
+sim rules wrong in room r6 floor 2's spider part: GD's spider band under zoom 0.7 is grown about its middle (roof 957.9, the sim
+had 1015.7), and a spider landing teleports only with the button down (v7's press was released a tick before landing). Both in
+lib/physics.js (CLAUDE.md Calibration); with them the sim dies on v7's route at x 53320, 63.52 s, where GD died (53316, 63.51 s).
+tools/routecheck.js before / after: the same 14 already-broken routes, nothing new. Rejoined: 243 of 243 clear, fixed copy
+194.7 s, respawnlook worst 0. Next: GD run of this fixed copy.
+
 ### Handoff (2026-12-20): where GDLM 120 stands, and the polish list for the next thread
 - State: v4 on branch `claude/project-thread-d06thv` (draft PR 814, commit 1767d10+). Files in levels/random_tower5/
   (rooms r5/r6/r7 = towerlab seeds 5/6/7, the joined `gdlm_120_random_tower.*`, fixed-pick copy `gdlm_120_random_towerf.*`).

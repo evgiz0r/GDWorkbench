@@ -1063,6 +1063,11 @@ Confirmed:
 - A camera lock (move 141 / 142) fired before ~0.8 s never engages on the FIRST attempt after entering a level (the camera is
   parked; the object stays where it was: GDLM 87 run 2); fired later, or on any later attempt, it works and rides a teleport.
   EFFECTS.md "The camera on the FIRST attempt is parked".
+- A zoom grows a flying / spider band about its MIDDLE, the floor kept over the ground: GDLM 120's spider band 630 / 900 at
+  zoom 0.7 has GD's roof at 957.9 = 900 + (270 / 0.7 - 270) / 2 (v6 / v7 probe runs, 2026-12-21); the sim had put all the
+  growth on the roof (1015.7). And a spider teleports on a landing only while the button is still down (v7: released a
+  tick before landing, no teleport, died at 63.5 s; the sim had kept the orbs' one-tick grace). lib/physics.js offsetBand,
+  `GDLM_ZOOMBAND=top` / `GDLM_SPIDERKEEP=1` = the old rules; knowledge/labs/gdlm120_v6v7_split.txt.
 - Flipping gravity halves vertical speed (blue orb and ceiling blue pad in the recording move at
   half the decompile's velocity). The decompile's ringJump alone does not show this.
 
