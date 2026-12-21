@@ -19,5 +19,8 @@ ok(!r.ok && r.stuck && /STUCK/.test(r.log.join(" ")), "a repair over its time li
 { const io = require("../tools/io.js"), L = io.readGdlvl(__dirname + "/../levels/gdlm_110_hellgate_90.gdlvl"), w = GD.makeWorld(L.level.objects, L.level.header);
   const seeds = require("../specs/110_hellgate_90.json").seedPresses.map(q => Object.assign({}, q)), inS = seeds.filter(q => q.t >= 64.6 && q.t < 73.7);
   inS[3].t += 0.2; const r2 = solveSeeded(w, seeds, {}), n = r2.events.filter(e => e.type === "press" && e.tick / GD.PHYS.TPS >= 64.6 && e.tick / GD.PHYS.TPS < 74.7).length;
-  ok(r2.ok && n === inS.length, `ship with one shifted seed: ${n} presses, plan ${inS.length}`); }
+  // (the level's ship is a smooth corridor since v17: a 0.2 s shift leaves no way back at once, so a few presses round it
+  // change; what must hold is that the plan's presses past the repair are kept -- g194 -- not swept on a 40-tick grid)
+  const pr = r2.events.filter(e => e.type === "press").map(e => e.tick / GD.PHYS.TPS), kept = inS.slice(5).filter(q => pr.some(t => Math.abs(t - q.t) < 0.02)).length;
+  ok(r2.ok && n <= inS.length + 3 && kept === inS.length - 5, `ship with one shifted seed: ${n} presses, plan ${inS.length}; ${kept} of the plan's last ${inS.length - 5} kept`); }
 process.exit(bad ? 1 : 0);
