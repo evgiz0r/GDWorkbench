@@ -352,3 +352,11 @@ tools/routecheck.js before / after: the same 14 already-broken routes, nothing n
   2. Ship slides (g135): lazy hold / let-go slides left in the ship stretches; tools/slides.js, towerseal `--slides-only`.
   3. Long no-click gaps at joins and floor starts: tools/clickdensity.js / joinparts.js on the joined tower.
   4. Then: Evgeni looks in the viewer; PR 814 out of draft once he is happy.
+
+### GDLM 120 v8 in GD (2026-12-21): died in the last part, a spider teleport onto a slope / block seam
+
+- Fixed-pick copy at bad09c68: past v7's death (tick 15243), then death at tick 39577 (165 s of 195 s), x 203955, on a saw as the
+  ship. 216,495 objects, load 1.3 s, fps median 60, 1% low 58, one frame over 20 ms (the first).
+- The run leaves the sim for good at tick 39351 (x ~203662): the spider teleports up to a ceiling at the seam of a flipped 45 slope
+  (1338) and a flat block. GD keeps it on the ceiling (vy 0); the sim drops it the next tick at vy -5.77 (likely its slope launch, not
+  confirmed). Open. Numbers: `knowledge/labs/gdlm120_v8_death.txt`.

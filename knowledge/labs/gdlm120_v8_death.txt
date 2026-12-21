@@ -1,0 +1,368 @@
+GDLM 120 v8 (bad09c68) fixed-pick copy, probe run 1797885098553, 2026-12-21: DEATH at tick 39577, x 203955.3 y 2782.8 (game y = level y + 90), saw 1705.
+First lasting split from the sim: tick 39351, x ~203662. Spider press at 39349 teleports up to the ceiling (level y 2716.5) at the seam of the flipped slope 1338 (203643.975, 2745) and flat block (203673.975, 2745).
+Game: stays on the flat ceiling, vy 0. Sim: leaves it on the next tick with vy -5.770. The later presses then fly the ship on another path.
+
+== frames
+1797885098553_GDLM_120_random_towerf_0.jsonl: GDLM 120 random towerf -- load 1324.4 ms, 216495 objects; 9955 frames, fps median 60, 1% low 58, over 20 ms: 1, over 33 ms: 1; worst 36.5 ms @ x 0, 19.3 ms @ x 127780, 18.5 ms @ x 133621, 18.4 ms @ x 199380, 18.2 ms @ x 130627
+
+== game vs sim, ticks 39277-39577
+39277* game x 203566.250 y 2743.500 vy 0.000 spider ground 1 | sim x 203566.250 y 2743.500 vy 0.000 spider ground 1
+39278  game x 203566.250 y 2743.500 vy 0.000 spider ground 1 | sim x 203567.547 y 2743.500 vy 0.000 spider ground 1
+39279  game x 203566.250 y 2743.500 vy 0.000 spider ground 1 | sim x 203568.844 y 2743.500 vy 0.000 spider ground 1
+39280  game x 203566.250 y 2743.500 vy 0.000 spider ground 1 | sim x 203570.141 y 2743.500 vy 0.000 spider ground 1
+39281* game x 203571.438 y 2743.500 vy 0.000 spider ground 1 | sim x 203571.438 y 2743.500 vy 0.000 spider ground 1
+39282  game x 203571.438 y 2743.500 vy 0.000 spider ground 1 | sim x 203572.734 y 2743.500 vy 0.000 spider ground 1
+39283  game x 203571.438 y 2743.500 vy 0.000 spider ground 1 | sim x 203574.031 y 2743.500 vy 0.000 spider ground 1
+39284  game x 203571.438 y 2743.500 vy 0.000 spider ground 1 | sim x 203575.328 y 2743.500 vy 0.000 spider ground 1
+39285* game x 203576.625 y 2743.500 vy 0.000 spider ground 1 | sim x 203576.625 y 2743.500 vy 0.000 spider ground 1
+39286  game x 203576.625 y 2743.500 vy 0.000 spider ground 1 | sim x 203577.922 y 2743.500 vy 0.000 spider ground 1
+39287  game x 203576.625 y 2743.500 vy 0.000 spider ground 1 | sim x 203579.219 y 2743.500 vy 0.000 spider ground 1
+39288  game x 203576.625 y 2743.500 vy 0.000 spider ground 1 | sim x 203580.516 y 2743.500 vy 0.000 spider ground 1
+39289* game x 203581.813 y 2743.500 vy 0.000 spider ground 1 | sim x 203581.813 y 2743.500 vy 0.000 spider ground 1
+39290  game x 203581.813 y 2743.500 vy 0.000 spider ground 1 | sim x 203583.109 y 2743.500 vy 0.000 spider ground 1
+39291  game x 203581.813 y 2743.500 vy 0.000 spider ground 1 | sim x 203584.406 y 2743.500 vy 0.000 spider ground 1
+39292  game x 203581.813 y 2743.500 vy 0.000 spider ground 1 | sim x 203585.703 y 2743.500 vy 0.000 spider ground 1
+39293* game x 203587.000 y 2743.500 vy 0.000 spider ground 1 | sim x 203587.000 y 2743.500 vy 0.000 spider ground 1
+39294  game x 203587.000 y 2743.500 vy 0.000 spider ground 1 | sim x 203588.297 y 2743.500 vy 0.000 spider ground 1
+39295  game x 203587.000 y 2743.500 vy 0.000 spider ground 1 | sim x 203589.594 y 2743.500 vy 0.000 spider ground 1
+39296  game x 203587.000 y 2743.500 vy 0.000 spider ground 1 | sim x 203590.891 y 2743.500 vy 0.000 spider ground 1
+39297* game x 203592.188 y 2743.500 vy 0.000 spider ground 1 | sim x 203592.188 y 2743.500 vy 0.000 spider ground 1
+39298  game x 203592.188 y 2743.500 vy 0.000 spider ground 1 | sim x 203593.484 y 2743.500 vy 0.000 spider ground 1
+39299  game x 203592.188 y 2743.500 vy 0.000 spider ground 1 | sim x 203594.781 y 2743.500 vy 0.000 spider ground 1
+39300  game x 203592.188 y 2743.500 vy 0.000 spider ground 1 | sim x 203596.078 y 2743.500 vy 0.000 spider ground 1
+39301* game x 203597.375 y 2743.500 vy 0.000 spider ground 1 | sim x 203597.375 y 2743.500 vy 0.000 spider ground 1
+39302  game x 203597.375 y 2743.500 vy 0.000 spider ground 1 | sim x 203598.672 y 2743.500 vy 0.000 spider ground 1
+39303  game x 203597.375 y 2743.500 vy 0.000 spider ground 1 | sim x 203599.969 y 2743.500 vy 0.000 spider ground 1
+39304  game x 203597.375 y 2743.500 vy 0.000 spider ground 1 | sim x 203601.266 y 2743.500 vy 0.000 spider ground 1
+39305* game x 203602.563 y 2743.500 vy 0.000 spider ground 1 | sim x 203602.563 y 2743.500 vy 0.000 spider ground 1
+39306  game x 203602.563 y 2743.500 vy 0.000 spider ground 1 | sim x 203603.859 y 2743.500 vy 0.000 spider ground 1
+39307  game x 203602.563 y 2743.500 vy 0.000 spider ground 1 | sim x 203605.156 y 2743.500 vy 0.000 spider ground 1
+39308  game x 203602.563 y 2743.500 vy 0.000 spider ground 1 | sim x 203606.453 y 2743.500 vy 0.000 spider ground 1
+39309* game x 203607.750 y 2743.500 vy 0.000 spider ground 1 | sim x 203607.750 y 2743.500 vy 0.000 spider ground 1
+39310  game x 203607.750 y 2743.500 vy 0.000 spider ground 1 | sim x 203609.047 y 2743.500 vy 0.000 spider ground 1
+39311  game x 203607.750 y 2743.500 vy 0.000 spider ground 1 | sim x 203610.344 y 2743.500 vy 0.000 spider ground 1
+39312  game x 203607.750 y 2743.500 vy 0.000 spider ground 1 | sim x 203611.641 y 2743.500 vy 0.000 spider ground 1
+39313* game x 203612.938 y 2743.500 vy 0.000 spider ground 1 | sim x 203612.938 y 2743.500 vy 0.000 spider ground 1
+39314  game x 203612.938 y 2743.500 vy 0.000 spider ground 1 | sim x 203614.234 y 2743.500 vy 0.000 spider ground 1
+39315  game x 203612.938 y 2743.500 vy 0.000 spider ground 1 | sim x 203615.531 y 2743.500 vy 0.000 spider ground 1
+39316  game x 203612.938 y 2743.500 vy 0.000 spider ground 1 | sim x 203616.828 y 2743.500 vy 0.000 spider ground 1
+39317* game x 203618.125 y 2743.500 vy 0.000 spider ground 1 | sim x 203618.125 y 2743.500 vy 0.000 spider ground 1
+39318  game x 203618.125 y 2743.500 vy 0.000 spider ground 1 | sim x 203619.422 y 2743.500 vy 0.000 spider ground 1
+39319  game x 203618.125 y 2743.500 vy 0.000 spider ground 1 | sim x 203620.719 y 2743.500 vy 0.000 spider ground 1
+39320  game x 203618.125 y 2743.500 vy 0.000 spider ground 1 | sim x 203622.016 y 2743.500 vy 0.000 spider ground 1
+39321* game x 203623.313 y 2743.500 vy 0.000 spider ground 1 | sim x 203623.313 y 2743.500 vy 0.000 spider ground 1
+39322  game x 203623.313 y 2743.500 vy 0.000 spider ground 1 | sim x 203624.609 y 2743.500 vy 0.000 spider ground 1
+39323  game x 203623.313 y 2743.500 vy 0.000 spider ground 1 | sim x 203625.906 y 2743.500 vy 0.000 spider ground 1
+39324  game x 203623.313 y 2743.500 vy 0.000 spider ground 1 | sim x 203627.203 y 2743.500 vy 0.000 spider ground 1
+39325* game x 203628.500 y 2743.500 vy 0.000 spider ground 1 | sim x 203628.500 y 2743.500 vy 0.000 spider ground 1
+39326  game x 203628.500 y 2743.500 vy 0.000 spider ground 1 | sim x 203629.797 y 2743.500 vy 0.000 spider ground 1
+39327  game x 203628.500 y 2743.500 vy 0.000 spider ground 1 | sim x 203631.094 y 2743.500 vy 0.000 spider ground 1
+39328  game x 203628.500 y 2743.500 vy 0.000 spider ground 1 | sim x 203632.391 y 2743.500 vy 0.000 spider ground 1
+39329* game x 203633.688 y 2743.500 vy 0.000 spider ground 1 | sim x 203633.688 y 2743.500 vy 0.000 spider ground 1
+39330  game x 203633.688 y 2743.500 vy 0.000 spider ground 1 | sim x 203634.984 y 2743.500 vy 0.000 spider ground 1
+39331  game x 203633.688 y 2743.500 vy 0.000 spider ground 1 | sim x 203636.281 y 2743.500 vy 0.000 spider ground 1
+39332  game x 203633.688 y 2743.500 vy 0.000 spider ground 1 | sim x 203637.578 y 2743.500 vy 0.000 spider ground 1
+39333* game x 203638.875 y 2743.500 vy 0.000 spider ground 1 | sim x 203638.875 y 2743.500 vy 0.000 spider ground 1
+39334  game x 203638.875 y 2743.500 vy 0.000 spider ground 1 | sim x 203640.172 y 2743.500 vy 0.000 spider ground 1
+39335  game x 203638.875 y 2743.500 vy 0.000 spider ground 1 | sim x 203641.469 y 2743.500 vy 0.000 spider ground 1
+39336  game x 203638.875 y 2743.500 vy 0.000 spider ground 1 | sim x 203642.766 y 2743.500 vy 0.000 spider ground 1
+39337* game x 203644.063 y 2743.500 vy 0.000 spider ground 1 | sim x 203644.063 y 2743.500 vy 0.000 spider ground 1
+39338  game x 203644.063 y 2743.500 vy 0.000 spider ground 1 | sim x 203645.359 y 2743.500 vy 0.000 spider ground 1
+39339  game x 203644.063 y 2743.500 vy 0.000 spider ground 1 | sim x 203646.656 y 2743.500 vy 0.000 spider ground 1
+39340  game x 203644.063 y 2743.500 vy 0.000 spider ground 1 | sim x 203647.953 y 2743.500 vy 0.000 spider ground 1
+39341* game x 203649.250 y 2743.500 vy 0.000 spider ground 1 | sim x 203649.250 y 2743.500 vy 0.000 spider ground 1
+39342  game x 203649.250 y 2743.500 vy 0.000 spider ground 1 | sim x 203650.547 y 2743.500 vy 0.000 spider ground 1
+39343  game x 203649.250 y 2743.500 vy 0.000 spider ground 1 | sim x 203651.844 y 2743.500 vy 0.000 spider ground 1
+39344  game x 203649.250 y 2743.500 vy 0.000 spider ground 1 | sim x 203653.141 y 2743.500 vy 0.000 spider ground 1
+39345* game x 203654.438 y 2743.500 vy 0.000 spider ground 1 | sim x 203654.438 y 2743.500 vy 0.000 spider ground 1
+39346  game x 203654.438 y 2743.500 vy 0.000 spider ground 1 | sim x 203655.734 y 2743.500 vy 0.000 spider ground 1
+39347  game x 203654.438 y 2743.500 vy 0.000 spider ground 1 | sim x 203657.031 y 2743.500 vy 0.000 spider ground 1
+39348  game x 203654.438 y 2743.500 vy 0.000 spider ground 1 | sim x 203658.328 y 2743.500 vy 0.000 spider ground 1
+39349* game x 203659.625 y 2743.500 vy 0.000 spider ground 1 | sim x 203659.625 y 2743.500 vy 0.000 spider ground 1
+39350  game x 203659.625 y 2806.500 vy 1.000 spider ground 0 | sim x 203660.922 y 2743.500 vy 0.000 spider ground 1
+39351  game x 203659.625 y 2806.500 vy 0.000 spider ground 1 | sim x 203662.219 y 2806.500 vy -5.770 spider ground 1
+39352  game x 203659.625 y 2806.500 vy 0.000 spider ground 1 | sim x 203663.516 y 2805.231 vy -5.641 spider ground 0
+39353* game x 203664.813 y 2806.500 vy 0.000 spider ground 1 | sim x 203664.813 y 2803.991 vy -5.512 spider ground 0  <-- differs
+39354  game x 203664.813 y 2806.500 vy 0.000 spider ground 1 | sim x 203666.109 y 2802.779 vy -5.383 spider ground 0
+39355  game x 203664.813 y 2806.500 vy 0.000 spider ground 1 | sim x 203667.406 y 2801.597 vy -5.254 spider ground 0
+39356  game x 203664.813 y 2806.500 vy 0.000 spider ground 1 | sim x 203668.703 y 2800.444 vy -5.125 spider ground 0
+39357* game x 203670.000 y 2806.500 vy 0.000 spider ground 1 | sim x 203670.000 y 2799.320 vy -4.996 spider ground 0  <-- differs
+39358  game x 203670.000 y 2806.500 vy 0.000 spider ground 1 | sim x 203671.297 y 2798.225 vy -4.867 spider ground 0
+39359  game x 203670.000 y 2806.500 vy 0.000 spider ground 1 | sim x 203672.594 y 2797.159 vy -4.738 spider ground 0
+39360  game x 203670.000 y 2806.500 vy 0.000 spider ground 1 | sim x 203673.891 y 2796.122 vy -4.609 spider ground 0
+39361* game x 203675.188 y 2806.500 vy 0.000 spider ground 1 | sim x 203675.188 y 2795.114 vy -4.480 spider ground 0  <-- differs
+39362  game x 203675.188 y 2806.500 vy 0.000 spider ground 1 | sim x 203676.484 y 2794.135 vy -4.351 spider ground 0
+39363  game x 203675.188 y 2806.500 vy 0.000 spider ground 1 | sim x 203677.781 y 2793.185 vy -4.222 spider ground 0
+39364  game x 203675.188 y 2806.500 vy 0.000 spider ground 1 | sim x 203679.078 y 2792.264 vy -4.093 spider ground 0
+39365* game x 203680.375 y 2806.500 vy 0.000 spider ground 1 | sim x 203680.375 y 2791.372 vy -3.964 spider ground 0  <-- differs
+39366  game x 203680.375 y 2806.500 vy 0.000 spider ground 1 | sim x 203681.672 y 2790.509 vy -3.835 spider ground 0
+39367  game x 203680.375 y 2806.500 vy 0.000 spider ground 1 | sim x 203682.969 y 2789.675 vy -3.706 spider ground 0
+39368  game x 203680.375 y 2806.500 vy 0.000 spider ground 1 | sim x 203684.266 y 2788.871 vy -3.577 spider ground 0
+39369* game x 203685.563 y 2806.500 vy 0.000 spider ground 1 | sim x 203685.563 y 2788.095 vy -3.448 spider ground 0  <-- differs
+39370  game x 203685.563 y 2806.500 vy 0.000 spider ground 1 | sim x 203686.859 y 2787.348 vy -3.319 spider ground 0
+39371  game x 203685.563 y 2806.500 vy 0.000 spider ground 1 | sim x 203688.156 y 2786.630 vy -3.190 spider ground 0
+39372  game x 203685.563 y 2806.500 vy 0.000 spider ground 1 | sim x 203689.453 y 2785.942 vy -3.061 spider ground 0
+39373* game x 203690.750 y 2806.500 vy 0.000 spider ground 1 | sim x 203690.750 y 2785.282 vy -2.932 spider ground 0  <-- differs
+39374  game x 203690.750 y 2806.500 vy 0.000 spider ground 1 | sim x 203692.047 y 2784.651 vy -2.803 spider ground 0
+39375  game x 203690.750 y 2806.500 vy 0.000 spider ground 1 | sim x 203693.344 y 2784.050 vy -2.674 spider ground 0
+39376  game x 203690.750 y 2806.500 vy 0.000 spider ground 1 | sim x 203694.641 y 2783.477 vy -2.545 spider ground 0
+39377* game x 203695.938 y 2806.500 vy 0.000 spider ground 1 | sim x 203695.938 y 2782.933 vy -2.416 spider ground 0  <-- differs
+39378  game x 203695.938 y 2806.500 vy 0.065 spider ground 0 | sim x 203697.234 y 2782.419 vy -1.143 spider ground 0
+39379  game x 203695.938 y 2806.500 vy -0.065 spider ground 0 | sim x 203698.531 y 2782.132 vy -1.273 spider ground 0
+39380  game x 203695.938 y 2806.500 vy -0.194 spider ground 0 | sim x 203699.828 y 2781.817 vy -1.402 spider ground 0
+39381* game x 203701.125 y 2806.398 vy -0.323 spider ground 0 | sim x 203701.125 y 2781.472 vy -1.531 spider ground 0  <-- differs
+39382  game x 203701.125 y 2806.398 vy -0.452 spider ground 0 | sim x 203702.422 y 2781.099 vy -1.660 spider ground 0
+39383  game x 203701.125 y 2806.398 vy -0.290 ship ground 0 | sim x 203703.719 y 2780.696 vy -0.894 ship ground 0
+39384  game x 203701.125 y 2806.398 vy -0.359 ship ground 0 | sim x 203705.016 y 2780.480 vy -0.963 ship ground 0
+39385* game x 203706.313 y 2805.988 vy -0.428 ship ground 0 | sim x 203706.313 y 2780.247 vy -1.032 ship ground 0  <-- differs
+39386  game x 203706.313 y 2805.988 vy -0.497 ship ground 0 | sim x 203707.609 y 2780.000 vy -1.101 ship ground 0
+39387  game x 203706.313 y 2805.988 vy -0.566 ship ground 0 | sim x 203708.906 y 2779.736 vy -1.170 ship ground 0
+39388  game x 203706.313 y 2805.988 vy -0.635 ship ground 0 | sim x 203710.203 y 2779.458 vy -1.239 ship ground 0
+39389* game x 203711.500 y 2805.448 vy -0.704 ship ground 0 | sim x 203711.500 y 2779.163 vy -1.308 ship ground 0  <-- differs
+39390  game x 203711.500 y 2805.448 vy -0.773 ship ground 0 | sim x 203712.797 y 2778.854 vy -1.377 ship ground 0
+39391  game x 203711.500 y 2805.448 vy -0.842 ship ground 0 | sim x 203714.094 y 2778.528 vy -1.446 ship ground 0
+39392  game x 203711.500 y 2805.448 vy -0.911 ship ground 0 | sim x 203715.391 y 2778.187 vy -1.515 ship ground 0
+39393* game x 203716.688 y 2804.659 vy -0.980 ship ground 0 | sim x 203716.688 y 2777.831 vy -1.584 ship ground 0  <-- differs
+39394  game x 203716.688 y 2804.659 vy -1.049 ship ground 0 | sim x 203717.984 y 2777.459 vy -1.653 ship ground 0
+39395  game x 203716.688 y 2804.659 vy -1.118 ship ground 0 | sim x 203719.281 y 2777.072 vy -1.722 ship ground 0
+39396  game x 203716.688 y 2804.659 vy -1.187 ship ground 0 | sim x 203720.578 y 2776.669 vy -1.791 ship ground 0
+39397* game x 203721.875 y 2803.622 vy -1.256 ship ground 0 | sim x 203721.875 y 2776.250 vy -1.860 ship ground 0  <-- differs
+39398  game x 203721.875 y 2803.622 vy -1.325 ship ground 0 | sim x 203723.172 y 2775.816 vy -1.929 ship ground 0
+39399  game x 203721.875 y 2803.622 vy -1.217 ship ground 0 | sim x 203724.469 y 2775.406 vy -1.821 ship ground 0
+39400  game x 203721.875 y 2803.622 vy -1.109 ship ground 0 | sim x 203725.766 y 2775.021 vy -1.713 ship ground 0
+39401* game x 203727.063 y 2802.575 vy -1.001 ship ground 0 | sim x 203727.063 y 2774.660 vy -1.605 ship ground 0  <-- differs
+39402  game x 203727.063 y 2802.575 vy -0.893 ship ground 0 | sim x 203728.359 y 2774.323 vy -1.497 ship ground 0
+39403  game x 203727.063 y 2802.575 vy -0.785 ship ground 0 | sim x 203729.656 y 2774.010 vy -1.389 ship ground 0
+39404  game x 203727.063 y 2802.575 vy -0.677 ship ground 0 | sim x 203730.953 y 2773.722 vy -1.281 ship ground 0
+39405* game x 203732.250 y 2801.917 vy -0.569 ship ground 0 | sim x 203732.250 y 2773.458 vy -1.173 ship ground 0  <-- differs
+39406  game x 203732.250 y 2801.917 vy -0.461 ship ground 0 | sim x 203733.547 y 2773.219 vy -1.065 ship ground 0
+39407  game x 203732.250 y 2801.917 vy -0.353 ship ground 0 | sim x 203734.844 y 2773.003 vy -0.957 ship ground 0
+39408  game x 203732.250 y 2801.917 vy -0.245 ship ground 0 | sim x 203736.141 y 2772.812 vy -0.849 ship ground 0
+39409* game x 203737.438 y 2801.648 vy -0.137 ship ground 0 | sim x 203737.438 y 2772.646 vy -0.741 ship ground 0  <-- differs
+39410  game x 203737.438 y 2801.648 vy -0.029 ship ground 0 | sim x 203738.734 y 2772.503 vy -0.633 ship ground 0
+39411  game x 203737.438 y 2801.648 vy 0.079 ship ground 0 | sim x 203740.031 y 2772.385 vy -0.525 ship ground 0
+39412  game x 203737.438 y 2801.648 vy 0.187 ship ground 0 | sim x 203741.328 y 2772.291 vy -0.417 ship ground 0
+39413* game x 203742.625 y 2801.768 vy 0.295 ship ground 0 | sim x 203742.625 y 2772.222 vy -0.309 ship ground 0  <-- differs
+39414  game x 203742.625 y 2801.768 vy 0.403 ship ground 0 | sim x 203743.922 y 2772.176 vy -0.201 ship ground 0
+39415  game x 203742.625 y 2801.768 vy 0.511 ship ground 0 | sim x 203745.219 y 2772.156 vy -0.093 ship ground 0
+39416  game x 203742.625 y 2801.768 vy 0.619 ship ground 0 | sim x 203746.516 y 2772.159 vy 0.015 ship ground 0
+39417* game x 203747.813 y 2802.276 vy 0.727 ship ground 0 | sim x 203747.813 y 2772.187 vy 0.123 ship ground 0  <-- differs
+39418  game x 203747.813 y 2802.276 vy 0.835 ship ground 0 | sim x 203749.109 y 2772.239 vy 0.231 ship ground 0
+39419  game x 203747.813 y 2802.276 vy 0.943 ship ground 0 | sim x 203750.406 y 2772.315 vy 0.339 ship ground 0
+39420  game x 203747.813 y 2802.276 vy 1.051 ship ground 0 | sim x 203751.703 y 2772.415 vy 0.447 ship ground 0
+39421* game x 203753.000 y 2803.174 vy 1.159 ship ground 0 | sim x 203753.000 y 2772.540 vy 0.555 ship ground 0  <-- differs
+39422  game x 203753.000 y 2803.174 vy 1.267 ship ground 0 | sim x 203754.297 y 2772.689 vy 0.663 ship ground 0
+39423  game x 203753.000 y 2803.174 vy 1.375 ship ground 0 | sim x 203755.594 y 2772.863 vy 0.771 ship ground 0
+39424  game x 203753.000 y 2803.174 vy 1.483 ship ground 0 | sim x 203756.891 y 2773.061 vy 0.879 ship ground 0
+39425* game x 203758.188 y 2804.460 vy 1.591 ship ground 0 | sim x 203758.188 y 2773.283 vy 0.987 ship ground 0  <-- differs
+39426  game x 203758.188 y 2804.460 vy 1.699 ship ground 0 | sim x 203759.484 y 2773.529 vy 1.095 ship ground 0
+39427  game x 203758.188 y 2804.460 vy 0.000 ship ground 0 | sim x 203760.781 y 2773.800 vy 1.203 ship ground 0
+39428  game x 203758.188 y 2804.460 vy 0.000 ship ground 0 | sim x 203762.078 y 2774.095 vy 1.311 ship ground 0
+39429* game x 203763.375 y 2805.000 vy 0.000 ship ground 0 | sim x 203763.375 y 2774.414 vy 1.419 ship ground 0  <-- differs
+39430  game x 203763.375 y 2805.000 vy 0.000 ship ground 0 | sim x 203764.672 y 2774.758 vy 1.527 ship ground 0
+39431  game x 203763.375 y 2805.000 vy 0.000 ship ground 0 | sim x 203765.969 y 2775.126 vy 1.635 ship ground 0
+39432  game x 203763.375 y 2805.000 vy 0.000 ship ground 0 | sim x 203767.266 y 2775.518 vy 1.743 ship ground 0
+39433* game x 203768.563 y 2805.000 vy 0.000 ship ground 0 | sim x 203768.563 y 2775.934 vy 1.851 ship ground 0  <-- differs
+39434  game x 203768.563 y 2805.000 vy 0.000 ship ground 0 | sim x 203769.859 y 2776.375 vy 1.959 ship ground 0
+39435  game x 203768.563 y 2805.000 vy 0.000 ship ground 0 | sim x 203771.156 y 2776.835 vy 2.045 ship ground 0
+39436  game x 203768.563 y 2805.000 vy 0.000 ship ground 0 | sim x 203772.453 y 2777.315 vy 2.131 ship ground 0
+39437* game x 203773.750 y 2805.000 vy 0.000 ship ground 0 | sim x 203773.750 y 2777.813 vy 2.217 ship ground 0  <-- differs
+39438  game x 203773.750 y 2805.000 vy 0.000 ship ground 0 | sim x 203775.047 y 2778.332 vy 2.303 ship ground 0
+39439  game x 203773.750 y 2805.000 vy 0.000 ship ground 0 | sim x 203776.344 y 2778.869 vy 2.389 ship ground 0
+39440  game x 203773.750 y 2805.000 vy 0.000 ship ground 0 | sim x 203777.641 y 2779.426 vy 2.475 ship ground 0
+39441* game x 203778.938 y 2805.000 vy 0.000 ship ground 0 | sim x 203778.938 y 2780.002 vy 2.561 ship ground 0  <-- differs
+39442  game x 203778.938 y 2805.000 vy 0.000 ship ground 0 | sim x 203780.234 y 2780.598 vy 2.647 ship ground 0
+39443  game x 203778.938 y 2805.000 vy 0.000 ship ground 0 | sim x 203781.531 y 2781.213 vy 2.733 ship ground 0
+39444  game x 203778.938 y 2805.000 vy 0.000 ship ground 0 | sim x 203782.828 y 2781.847 vy 2.819 ship ground 0
+39445* game x 203784.125 y 2805.000 vy 0.000 ship ground 0 | sim x 203784.125 y 2782.501 vy 2.905 ship ground 0  <-- differs
+39446  game x 203784.125 y 2805.000 vy 0.000 ship ground 0 | sim x 203785.422 y 2783.174 vy 2.991 ship ground 0
+39447  game x 203784.125 y 2805.000 vy 0.000 ship ground 0 | sim x 203786.719 y 2783.866 vy 3.077 ship ground 0
+39448  game x 203784.125 y 2805.000 vy 0.000 ship ground 0 | sim x 203788.016 y 2784.578 vy 3.163 ship ground 0
+39449* game x 203789.313 y 2805.000 vy 0.000 ship ground 0 | sim x 203789.313 y 2785.309 vy 3.249 ship ground 0  <-- differs
+39450  game x 203789.313 y 2805.000 vy 0.000 ship ground 0 | sim x 203790.609 y 2786.059 vy 3.335 ship ground 0
+39451  game x 203789.313 y 2805.000 vy 0.000 ship ground 0 | sim x 203791.906 y 2786.829 vy 3.421 ship ground 0
+39452  game x 203789.313 y 2805.000 vy 0.000 ship ground 0 | sim x 203793.203 y 2787.618 vy 3.507 ship ground 0
+39453* game x 203794.500 y 2805.024 vy 0.108 ship ground 0 | sim x 203794.500 y 2788.426 vy 3.593 ship ground 0  <-- differs
+39454  game x 203794.500 y 2805.024 vy 0.216 ship ground 0 | sim x 203795.797 y 2789.254 vy 3.679 ship ground 0
+39455  game x 203794.500 y 2805.024 vy 0.147 ship ground 0 | sim x 203797.094 y 2790.059 vy 3.576 ship ground 0
+39456  game x 203794.500 y 2805.024 vy 0.078 ship ground 0 | sim x 203798.391 y 2790.840 vy 3.473 ship ground 0
+39457* game x 203799.688 y 2805.126 vy 0.009 ship ground 0 | sim x 203799.688 y 2791.598 vy 3.370 ship ground 0  <-- differs
+39458  game x 203799.688 y 2805.126 vy -0.060 ship ground 0 | sim x 203800.984 y 2792.333 vy 3.267 ship ground 0
+39459  game x 203799.688 y 2805.126 vy -0.129 ship ground 0 | sim x 203802.281 y 2793.045 vy 3.164 ship ground 0
+39460  game x 203799.688 y 2805.126 vy -0.198 ship ground 0 | sim x 203803.578 y 2793.734 vy 3.061 ship ground 0
+39461* game x 203804.875 y 2804.979 vy -0.267 ship ground 0 | sim x 203804.875 y 2794.400 vy 2.958 ship ground 0  <-- differs
+39462  game x 203804.875 y 2804.979 vy -0.336 ship ground 0 | sim x 203806.172 y 2795.042 vy 2.855 ship ground 0
+39463  game x 203804.875 y 2804.979 vy -0.405 ship ground 0 | sim x 203807.469 y 2795.661 vy 2.752 ship ground 0
+39464  game x 203804.875 y 2804.979 vy -0.474 ship ground 0 | sim x 203808.766 y 2796.257 vy 2.649 ship ground 0
+39465* game x 203810.063 y 2804.583 vy -0.543 ship ground 0 | sim x 203810.063 y 2796.830 vy 2.546 ship ground 0  <-- differs
+39466  game x 203810.063 y 2804.583 vy -0.612 ship ground 0 | sim x 203811.359 y 2797.380 vy 2.443 ship ground 0
+39467  game x 203810.063 y 2804.583 vy -0.681 ship ground 0 | sim x 203812.656 y 2797.906 vy 2.340 ship ground 0
+39468  game x 203810.063 y 2804.583 vy -0.750 ship ground 0 | sim x 203813.953 y 2798.409 vy 2.237 ship ground 0
+39469* game x 203815.250 y 2803.939 vy -0.819 ship ground 0 | sim x 203815.250 y 2798.890 vy 2.134 ship ground 0  <-- differs
+39470  game x 203815.250 y 2803.939 vy -0.888 ship ground 0 | sim x 203816.547 y 2799.347 vy 2.031 ship ground 0
+39471  game x 203815.250 y 2803.939 vy -0.957 ship ground 0 | sim x 203817.844 y 2799.780 vy 1.928 ship ground 0
+39472  game x 203815.250 y 2803.939 vy -1.026 ship ground 0 | sim x 203819.141 y 2800.191 vy 1.825 ship ground 0
+39473* game x 203820.438 y 2803.047 vy -1.095 ship ground 0 | sim x 203820.438 y 2800.586 vy 1.756 ship ground 0  <-- differs
+39474  game x 203820.438 y 2803.047 vy -1.164 ship ground 0 | sim x 203821.734 y 2800.966 vy 1.687 ship ground 0
+39475  game x 203820.438 y 2803.047 vy -1.233 ship ground 0 | sim x 203823.031 y 2801.330 vy 1.618 ship ground 0
+39476  game x 203820.438 y 2803.047 vy -1.302 ship ground 0 | sim x 203824.328 y 2801.678 vy 1.549 ship ground 0
+39477* game x 203825.625 y 2801.906 vy -1.371 ship ground 0 | sim x 203825.625 y 2802.011 vy 1.480 ship ground 0  <-- differs
+39478  game x 203825.625 y 2801.906 vy -1.440 ship ground 0 | sim x 203826.922 y 2802.329 vy 1.411 ship ground 0
+39479  game x 203825.625 y 2801.906 vy -1.509 ship ground 0 | sim x 203828.219 y 2802.631 vy 1.342 ship ground 0
+39480  game x 203825.625 y 2801.906 vy -1.578 ship ground 0 | sim x 203829.516 y 2802.917 vy 1.273 ship ground 0
+39481* game x 203830.813 y 2800.517 vy -1.647 ship ground 0 | sim x 203830.813 y 2803.188 vy 1.204 ship ground 0  <-- differs
+39482  game x 203830.813 y 2800.517 vy -1.716 ship ground 0 | sim x 203832.109 y 2803.443 vy 1.135 ship ground 0
+39483  game x 203830.813 y 2800.517 vy -1.785 ship ground 0 | sim x 203833.406 y 2803.683 vy 1.066 ship ground 0
+39484  game x 203830.813 y 2800.517 vy -1.854 ship ground 0 | sim x 203834.703 y 2803.908 vy 0.997 ship ground 0
+39485* game x 203836.000 y 2798.879 vy -1.923 ship ground 0 | sim x 203836.000 y 2804.116 vy 0.928 ship ground 0  <-- differs
+39486  game x 203836.000 y 2798.879 vy -1.992 ship ground 0 | sim x 203837.297 y 2804.310 vy 0.859 ship ground 0
+39487  game x 203836.000 y 2798.879 vy -2.061 ship ground 0 | sim x 203838.594 y 2804.487 vy 0.790 ship ground 0
+39488  game x 203836.000 y 2798.879 vy -2.130 ship ground 0 | sim x 203839.891 y 2804.650 vy 0.721 ship ground 0
+39489* game x 203841.188 y 2796.993 vy -2.199 ship ground 0 | sim x 203841.188 y 2804.796 vy 0.652 ship ground 0  <-- differs
+39490  game x 203841.188 y 2796.993 vy -2.268 ship ground 0 | sim x 203842.484 y 2804.927 vy 0.583 ship ground 0
+39491  game x 203841.188 y 2796.993 vy -2.337 ship ground 0 | sim x 203843.781 y 2805.043 vy 0.514 ship ground 0
+39492  game x 203841.188 y 2796.993 vy -2.406 ship ground 0 | sim x 203845.078 y 2805.143 vy 0.445 ship ground 0
+39493* game x 203846.375 y 2794.859 vy -2.475 ship ground 0 | sim x 203846.375 y 2805.228 vy 0.376 ship ground 0  <-- differs
+39494  game x 203846.375 y 2794.859 vy -2.544 ship ground 0 | sim x 203847.672 y 2805.297 vy 0.307 ship ground 0
+39495  game x 203846.375 y 2794.859 vy -2.613 ship ground 0 | sim x 203848.969 y 2805.350 vy 0.238 ship ground 0
+39496  game x 203846.375 y 2794.859 vy -2.682 ship ground 0 | sim x 203850.266 y 2805.389 vy 0.169 ship ground 0
+39497* game x 203851.563 y 2792.476 vy -2.751 ship ground 0 | sim x 203851.563 y 2805.411 vy 0.100 ship ground 0  <-- differs
+39498  game x 203851.563 y 2792.476 vy -2.820 ship ground 0 | sim x 203852.859 y 2805.418 vy 0.031 ship ground 0
+39499  game x 203851.563 y 2792.476 vy -2.889 ship ground 0 | sim x 203854.156 y 2805.409 vy -0.038 ship ground 0
+39500  game x 203851.563 y 2792.476 vy -2.958 ship ground 0 | sim x 203855.453 y 2805.385 vy -0.107 ship ground 0
+39501* game x 203856.750 y 2789.845 vy -3.027 ship ground 0 | sim x 203856.750 y 2805.346 vy -0.176 ship ground 0  <-- differs
+39502  game x 203856.750 y 2789.845 vy -3.096 ship ground 0 | sim x 203858.047 y 2805.291 vy -0.245 ship ground 0
+39503  game x 203856.750 y 2789.845 vy -3.165 ship ground 0 | sim x 203859.344 y 2805.220 vy -0.314 ship ground 0
+39504  game x 203856.750 y 2789.845 vy -3.234 ship ground 0 | sim x 203860.641 y 2805.134 vy -0.383 ship ground 0
+39505* game x 203861.938 y 2786.965 vy -3.303 ship ground 0 | sim x 203861.938 y 2805.032 vy -0.452 ship ground 0  <-- differs
+39506  game x 203861.938 y 2786.965 vy -3.372 ship ground 0 | sim x 203863.234 y 2804.915 vy -0.521 ship ground 0
+39507  game x 203861.938 y 2786.965 vy -3.441 ship ground 0 | sim x 203864.531 y 2804.782 vy -0.590 ship ground 0
+39508  game x 203861.938 y 2786.965 vy -3.510 ship ground 0 | sim x 203865.828 y 2804.634 vy -0.659 ship ground 0
+39509* game x 203867.125 y 2783.837 vy -3.579 ship ground 0 | sim x 203867.125 y 2804.470 vy -0.728 ship ground 0  <-- differs
+39510  game x 203867.125 y 2783.837 vy -3.648 ship ground 0 | sim x 203868.422 y 2804.291 vy -0.797 ship ground 0
+39511  game x 203867.125 y 2783.837 vy -3.540 ship ground 0 | sim x 203869.719 y 2804.136 vy -0.689 ship ground 0
+39512  game x 203867.125 y 2783.837 vy -3.432 ship ground 0 | sim x 203871.016 y 2804.005 vy -0.581 ship ground 0
+39513* game x 203872.313 y 2780.700 vy -3.324 ship ground 0 | sim x 203872.313 y 2803.899 vy -0.473 ship ground 0  <-- differs
+39514  game x 203872.313 y 2780.700 vy -3.216 ship ground 0 | sim x 203873.609 y 2803.816 vy -0.365 ship ground 0
+39515  game x 203872.313 y 2780.700 vy -3.108 ship ground 0 | sim x 203874.906 y 2803.759 vy -0.257 ship ground 0
+39516  game x 203872.313 y 2780.700 vy -3.000 ship ground 0 | sim x 203876.203 y 2803.725 vy -0.149 ship ground 0
+39517* game x 203877.500 y 2777.952 vy -2.892 ship ground 0 | sim x 203877.500 y 2803.716 vy -0.041 ship ground 0  <-- differs
+39518  game x 203877.500 y 2777.952 vy -2.784 ship ground 0 | sim x 203878.797 y 2803.731 vy 0.067 ship ground 0
+39519  game x 203877.500 y 2777.952 vy -2.676 ship ground 0 | sim x 203880.094 y 2803.770 vy 0.175 ship ground 0
+39520  game x 203877.500 y 2777.952 vy -2.568 ship ground 0 | sim x 203881.391 y 2803.834 vy 0.283 ship ground 0
+39521* game x 203882.688 y 2775.592 vy -2.460 ship ground 0 | sim x 203882.688 y 2803.922 vy 0.391 ship ground 0  <-- differs
+39522  game x 203882.688 y 2775.592 vy -2.352 ship ground 0 | sim x 203883.984 y 2804.034 vy 0.499 ship ground 0
+39523  game x 203882.688 y 2775.592 vy -2.244 ship ground 0 | sim x 203885.281 y 2804.171 vy 0.607 ship ground 0
+39524  game x 203882.688 y 2775.592 vy -2.136 ship ground 0 | sim x 203886.578 y 2804.332 vy 0.715 ship ground 0
+39525* game x 203887.875 y 2773.621 vy -2.028 ship ground 0 | sim x 203887.875 y 2804.517 vy 0.823 ship ground 0  <-- differs
+39526  game x 203887.875 y 2773.621 vy -1.920 ship ground 0 | sim x 203889.172 y 2804.726 vy 0.931 ship ground 0
+39527  game x 203887.875 y 2773.621 vy -1.812 ship ground 0 | sim x 203890.469 y 2804.960 vy 1.039 ship ground 0
+39528  game x 203887.875 y 2773.621 vy -1.704 ship ground 0 | sim x 203891.766 y 2805.218 vy 1.147 ship ground 0
+39529* game x 203893.063 y 2772.039 vy -1.596 ship ground 0 | sim x 203893.063 y 2805.501 vy 1.255 ship ground 0  <-- differs
+39530  game x 203893.063 y 2772.039 vy -1.488 ship ground 0 | sim x 203894.359 y 2805.807 vy 1.363 ship ground 0
+39531  game x 203893.063 y 2772.039 vy -1.380 ship ground 0 | sim x 203895.656 y 2806.138 vy 1.471 ship ground 0
+39532  game x 203893.063 y 2772.039 vy -1.272 ship ground 0 | sim x 203896.953 y 2806.493 vy 1.579 ship ground 0
+39533* game x 203898.250 y 2770.845 vy -1.164 ship ground 0 | sim x 203898.250 y 2806.873 vy 1.687 ship ground 0  <-- differs
+39534  game x 203898.250 y 2770.845 vy -1.056 ship ground 0 | sim x 203899.547 y 2807.277 vy 1.795 ship ground 0
+39535  game x 203898.250 y 2770.845 vy -0.948 ship ground 0 | sim x 203900.844 y 2807.705 vy 1.903 ship ground 0
+39536  game x 203898.250 y 2770.845 vy -0.840 ship ground 0 | sim x 203902.141 y 2808.158 vy 2.011 ship ground 0
+39537* game x 203903.438 y 2770.041 vy -0.732 ship ground 0 | sim x 203903.438 y 2808.629 vy 2.097 ship ground 0  <-- differs
+39538  game x 203903.438 y 2770.041 vy -0.624 ship ground 0 | sim x 203904.734 y 2809.121 vy 2.183 ship ground 0
+39539  game x 203903.438 y 2770.041 vy -0.516 ship ground 0 | sim x 203906.031 y 2809.631 vy 2.269 ship ground 0
+39540  game x 203903.438 y 2770.041 vy -0.408 ship ground 0 | sim x 203907.328 y 2810.161 vy 2.355 ship ground 0
+39541* game x 203908.625 y 2769.625 vy -0.300 ship ground 0 | sim x 203908.625 y 2810.710 vy 2.441 ship ground 0  <-- differs
+39542  game x 203908.625 y 2769.625 vy -0.192 ship ground 0 | sim x 203909.922 y 2811.279 vy 2.527 ship ground 0
+39543  game x 203908.625 y 2769.625 vy -0.084 ship ground 0 | sim x 203911.219 y 2811.867 vy 2.613 ship ground 0
+39544  game x 203908.625 y 2769.625 vy 0.024 ship ground 0 | sim x 203912.516 y 2812.474 vy 2.699 ship ground 0
+39545* game x 203913.813 y 2769.598 vy 0.132 ship ground 0 | sim x 203913.813 y 2813.101 vy 2.785 ship ground 0  <-- differs
+39546  game x 203913.813 y 2769.598 vy 0.240 ship ground 0 | sim x 203915.109 y 2813.747 vy 2.871 ship ground 0
+39547  game x 203913.813 y 2769.598 vy 0.348 ship ground 0 | sim x 203916.406 y 2814.412 vy 2.957 ship ground 0
+39548  game x 203913.813 y 2769.598 vy 0.456 ship ground 0 | sim x 203917.703 y 2815.097 vy 3.043 ship ground 0
+39549* game x 203919.000 y 2769.960 vy 0.564 ship ground 0 | sim x 203919.000 y 2815.801 vy 3.129 ship ground 0  <-- differs
+39550  game x 203919.000 y 2769.960 vy 0.672 ship ground 0 | sim x 203920.297 y 2816.524 vy 3.215 ship ground 0
+39551  game x 203919.000 y 2769.960 vy 0.780 ship ground 0 | sim x 203921.594 y 2817.267 vy 3.301 ship ground 0
+39552  game x 203919.000 y 2769.960 vy 0.888 ship ground 0 | sim x 203922.891 y 2818.029 vy 3.387 ship ground 0
+39553* game x 203924.188 y 2770.710 vy 0.996 ship ground 0 | sim x 203924.188 y 2818.810 vy 3.473 ship ground 0  <-- differs
+39554  game x 203924.188 y 2770.710 vy 1.104 ship ground 0 | sim x 203925.484 y 2819.611 vy 3.559 ship ground 0
+39555  game x 203924.188 y 2770.710 vy 1.212 ship ground 0 | sim x 203926.781 y 2820.431 vy 3.645 ship ground 0
+39556  game x 203924.188 y 2770.710 vy 1.320 ship ground 0 | sim x 203928.078 y 2821.271 vy 3.731 ship ground 0
+39557* game x 203929.375 y 2771.850 vy 1.428 ship ground 0 | sim x 203929.375 y 2822.129 vy 3.817 ship ground 0  <-- differs
+39558  game x 203929.375 y 2771.850 vy 1.536 ship ground 0 | sim x 203930.672 y 2823.008 vy 3.903 ship ground 0
+39559  game x 203929.375 y 2771.850 vy 1.644 ship ground 0 | sim x 203931.969 y 2823.905 vy 3.989 ship ground 0
+39560  game x 203929.375 y 2771.850 vy 1.752 ship ground 0 | sim x 203933.266 y 2824.822 vy 4.075 ship ground 0
+39561* game x 203934.563 y 2773.378 vy 1.860 ship ground 0 | sim x 203934.563 y 2825.758 vy 4.161 ship ground 0  <-- differs
+39562  game x 203934.563 y 2773.378 vy 1.968 ship ground 0 | sim x 203935.859 y 2826.714 vy 4.247 ship ground 0
+39563  game x 203934.563 y 2773.378 vy 2.054 ship ground 0 | sim x 203937.156 y 2827.689 vy 4.333 ship ground 0
+39564  game x 203934.563 y 2773.378 vy 2.140 ship ground 0 | sim x 203938.453 y 2828.683 vy 4.419 ship ground 0
+39565* game x 203939.750 y 2775.265 vy 2.226 ship ground 0 | sim x 203939.750 y 2829.697 vy 4.505 ship ground 0  <-- differs
+39566  game x 203939.750 y 2775.265 vy 2.312 ship ground 0 | sim x 203941.047 y 2830.730 vy 4.591 ship ground 0
+39567  game x 203939.750 y 2775.265 vy 2.398 ship ground 0 | sim x 203942.344 y 2831.782 vy 4.677 ship ground 0
+39568  game x 203939.750 y 2775.265 vy 2.484 ship ground 0 | sim x 203943.641 y 2832.854 vy 4.763 ship ground 0
+39569* game x 203944.938 y 2777.462 vy 2.570 ship ground 0 | sim x 203944.938 y 2833.945 vy 4.849 ship ground 0  <-- differs
+39570  game x 203944.938 y 2777.462 vy 2.656 ship ground 0 | sim x 203946.234 y 2835.055 vy 4.935 ship ground 0
+39571  game x 203944.938 y 2777.462 vy 2.742 ship ground 0 | sim x 203947.531 y 2836.185 vy 5.021 ship ground 0
+39572  game x 203944.938 y 2777.462 vy 2.828 ship ground 0 | sim x 203948.828 y 2837.334 vy 5.107 ship ground 0
+39573* game x 203950.125 y 2779.969 vy 2.914 ship ground 0 | sim x 203950.125 y 2838.502 vy 5.193 ship ground 0  <-- differs
+39574  game x 203950.125 y 2779.969 vy 3.000 ship ground 0 | sim x 203951.422 y 2839.690 vy 5.279 ship ground 0
+39575  game x 203950.125 y 2779.969 vy 3.086 ship ground 0 | sim x 203952.719 y 2840.897 vy 5.365 ship ground 0
+39576  game x 203950.125 y 2779.969 vy 3.172 ship ground 0 | sim x 203954.016 y 2842.124 vy 5.451 ship ground 0
+39577* game x 203955.313 y 2782.785 vy 3.258 ship ground 0 | sim x 203955.313 y 2843.369 vy 5.537 ship ground 0  <-- differs
+
+== v7 log (A) vs v8 log (B)
+A = 1797814417736_GDLM_120_random_towerf_0.jsonl (end: death at 15243)
+B = 1797885098553_GDLM_120_random_towerf_0.jsonl (end: death at 39577)
+x, y = physics position (p[8], p[9]); ud = upside down; H = button held
+tick  | A: x y mode grav held             | B: x y mode grav held             | dx dy (B - A)
+15000 |   53003.15  1034.36 spider ud . |   53003.15  1034.36 spider ud . | 0.00 0.00
+15008 |   53013.52  1034.36 spider ud . |   53013.52  1034.36 spider ud . | 0.00 0.00
+15016 |   53023.90  1034.36 spider ud . |   53023.90  1034.36 spider ud . | 0.00 0.00
+15024 |   53034.27  1034.36 spider ud . |   53034.27  1034.36 spider ud . | 0.00 0.00
+15032 |   53044.65  1034.36 spider ud . |   53044.65  1034.36 spider ud . | 0.00 0.00
+15040 |   53055.02  1034.36 spider ud . |   53055.02  1034.36 spider ud . | 0.00 0.00
+15048 |   53065.40  1034.36 spider ud . |   53065.40  1034.36 spider ud . | 0.00 0.00
+15056 |   53075.77  1034.36 spider ud . |   53075.77  1034.36 spider ud . | 0.00 0.00
+15064 |   53086.15  1034.36 spider ud . |   53086.15  1034.36 spider ud . | 0.00 0.00
+15072 |   53096.52  1033.50 spider    . |   53096.52  1034.36 spider ud . | 0.00 0.86
+15080 |   53106.90  1033.50 spider    . |   53106.90  1034.36 spider ud . | 0.00 0.86
+15088 |   53117.27  1033.50 spider    . |   53117.27  1034.36 spider ud . | 0.00 0.86
+15096 |   53127.65  1033.50 spider    . |   53127.65  1034.36 spider ud . | 0.00 0.86
+15104 |   53138.02  1033.50 spider    . |   53138.02  1034.36 spider ud . | 0.00 0.86
+15112 |   53148.40  1033.50 spider    . |   53148.40  1034.36 spider ud . | 0.00 0.86
+15120 |   53158.77  1033.41 spider    . |   53158.77  1034.36 spider ud . | 0.00 0.94
+15128 |   53169.15  1031.90 spider    . |   53169.15  1034.36 spider ud . | 0.00 2.45
+15136 |   53179.52  1028.54 spider    . |   53179.52  1034.36 spider ud . | 0.00 5.82
+15144 |   53189.90  1023.31 spider    . |   53189.90  1034.36 spider ud . | 0.00 11.05
+15152 |   53200.27  1016.23 spider    . |   53200.27  1034.36 spider ud . | 0.00 18.13
+15160 |   53210.65  1007.29 spider    . |   53210.65  1034.36 spider ud . | 0.00 27.07
+15168 |   53221.02  1003.50 spider    . |   53221.02  1034.36 spider ud . | 0.00 30.86
+15176 |   53231.40  1003.50 spider    . |   53231.40  1034.36 spider ud . | 0.00 30.86
+15184 |   53241.77  1003.50 spider    . |   53241.77  1034.36 spider ud . | 0.00 30.86
+15192 |   53252.15  1003.50 spider    . |   53252.15  1034.36 spider ud . | 0.00 30.86
+15200 |   53262.52  1003.50 spider    . |   53262.52  1034.36 spider ud . | 0.00 30.86
+15208 |   53272.90  1003.50 spider    . |   53272.90  1034.36 spider ud . | 0.00 30.86
+15216 |   53283.27  1003.50 spider    . |   53283.27  1034.36 spider ud . | 0.00 30.86
+15224 |   53293.65  1003.50 spider    . |   53293.65  1034.36 spider ud . | 0.00 30.86
+15232 |   53304.02  1003.50 spider    . |   53304.02  1034.36 spider ud . | 0.00 30.86
+15240 |   53314.40  1003.50 spider    . |   53314.40  1034.36 spider ud . | 0.00 30.86
+15248 | (no tick)                         |   53324.77  1034.36 spider ud . | 
+15256 | (no tick)                         |   53335.15  1034.36 spider ud . | 
+15264 | (no tick)                         |   53345.52  1034.36 spider ud . | 
+15272 | (no tick)                         |   53355.90  1034.36 spider ud . | 
+15280 | (no tick)                         |   53366.27  1034.36 spider ud . | 
+15288 | (no tick)                         |   53376.65  1034.36 spider ud . | 
+15296 | (no tick)                         |   53387.02  1034.36 spider ud . | 
+
+first tick with |dx| or |dy| > 2: 15127
+15121 |   53160.07  1033.33 spider    . |   53160.07  1034.36 spider ud . | 0.00 1.03
+15122 |   53161.37  1033.21 spider    . |   53161.37  1034.36 spider ud . | 0.00 1.15
+15123 |   53162.66  1033.06 spider    . |   53162.66  1034.36 spider ud . | 0.00 1.29
+15124 |   53163.96  1032.89 spider    . |   53163.96  1034.36 spider ud . | 0.00 1.47
+15125 |   53165.26  1032.69 spider    . |   53165.26  1034.36 spider ud . | 0.00 1.67
+15126 |   53166.55  1032.46 spider    . |   53166.55  1034.36 spider ud . | 0.00 1.90
+15127 |   53167.85  1032.19 spider    . |   53167.85  1034.36 spider ud . | 0.00 2.16
+15128 |   53169.15  1031.90 spider    . |   53169.15  1034.36 spider ud . | 0.00 2.45
+15129 |   53170.45  1031.58 spider    . |   53170.45  1034.36 spider ud . | 0.00 2.77
+15130 |   53171.74  1031.24 spider    . |   53171.74  1034.36 spider ud . | 0.00 3.12
+15131 |   53173.04  1030.86 spider    . |   53173.04  1034.36 spider ud . | 0.00 3.50
+15132 |   53174.34  1030.45 spider    . |   53174.34  1034.36 spider ud . | 0.00 3.90
+15133 |   53175.63  1030.02 spider    . |   53175.63  1034.36 spider ud . | 0.00 4.34
