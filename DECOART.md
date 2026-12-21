@@ -1202,6 +1202,28 @@ build: 20,947 objects in 8 groups, route still clears, wbshots clean. Lag: the a
 capped at 8000 objects split evenly over the sections until a GD run measures frame times on it (probe frame log,
 `tools/lagstress.js gd`). Test `node tests/areafx.js`.
 
+### The living forge: structures that work to the song (2026-12-21, `tools/forgedeco.js`)
+Evgeni 2026-12-21 on Hellgate 1:34 v24: "i want solid movements on strcutures i dont understand how it can be so dim. and why we
+dont invent new deco , and more moving structures. and fixing the bad structures all over the place". Measured on v24
+(`tools/structmotion.js`): structures' visible change 0.01x their area a window, movement 0x, static in all 36 windows -- the only
+motion was a breath of a few percent on near-black bodies. The forge draws every structure from scratch in solid saturated colour
+and moves SOLID PIECES a real distance on the beat, always inside the structure's own cells: hazard-tape belts that step a stripe
+a beat, furnace windows (a stamping hammer, sliding doors, a pumping engine), pipes with running billets, hydraulic pillars under
+and over floating structures, floating pieces that drop into the lava once the player is past, a white-hot stretch running along
+each outline (one line, `tools/outline.js`), a lava lake with waves instead of GD's ground, and a flat-layer hell behind
+(volcanoes, foundries). Same measure: 0.37x, movement 0.1x, static in 0 of 36.
+- **Use:** `"dress": "forge"` in the brief or the spec. make.js then builds the level bare (`bareSpec`: no structure pass, scene,
+  decochunk, areafx) and dresses it in the deco stage; `make.js <spec> --look` redoes only the look. Alone: `node
+  tools/forgedeco.js <bare.gdlvl> --route r.json --spec s.json --out f.gdlvl` (seconds).
+- **Looks** (`LOOKS`): one hell, a different fire per section (ember, gold, blood, violet, white). A new theme = a new row.
+- **Layers:** sky B5, volcanoes B4, foundries B3, the lava surge alone on B2, pillars / lava / wall fill / spikes that stand on a
+  structure on B1 (in that z order), bodies and machines T1, hazards in the air T1 above them. Nothing on the player's side.
+- **Hazards** are black with a white-hot rim, so nothing behind them may be near-black: `paletteOf` lifts MID and FAR.
+- **Banned for good** (same message: "i dont like that rectangular deco that pops up between background and strcutures its bad,
+  same for the "camera: deco"): gateShut's bars, riseReveal's pillars, slabsFall's slabs (moments.js `PLAIN`) and `screenFrame`.
+  Section changes use `surge` instead (effects.js: a lava wave rolls through behind the structures on the hit).
+- Test `node tests/forgedeco.js` (deco only, plays the same, channel and group limits, banned effects never picked).
+
 ### The world under the floor (2026-12-13)
 Evgeni on the SM test: "i dont like that half of the screen is that ugly stuff ... make the floor a single line of blocks and let the
 deco be visible below as well. in modern levels there is no such half ass screen with the nothings". The floor is now ONE lit line

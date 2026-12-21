@@ -21,6 +21,8 @@
 // "structures": true | {design, pal, effects, holders, interior, sections: [{from, design, pal, effects}]} -- the structure
 //                          deco pass after the solve (tools/structdeco.js: designs that follow whole structures, one look per
 //                          section, 3D, the inside of big ones, holders for islands); deco only, the solve is kept
+// "dress": "forge" -- the living forge (tools/forgedeco.js, DECOART.md) instead of "structures", "scene" and "areafx": hammers,
+//                          pistons and conveyors in the structures, moving on the song's beats
 // Style (see STYLE.md; tools/patterns.js, tools/decorate.js):
 //   extra may also hold "group": n (fade/move target) and "ch": n (colour channel).
 //   ["pattern", name, col, row, {args}, {extra for every object}]   a named chunk
@@ -396,6 +398,7 @@ let OBJ_COLOUR = null, ZOOM_CENTRE = true, MARK_SPEC = null, OBJOPT = true;
 function build(spec, specFile = "spec", opts = {}) {
   // every level sets Obj (1004): "auto" unless the spec names a colour or "white" (BoringAuto's pong look); per section look when
   // it has several (structdeco). TowerOfSkill 2026-12-01: never set, its designed spikes drew GD's white rims
+  spec = require("./forgedeco.js").bareSpec(spec);   // "dress": "forge": no scene, no structure pass
   if (spec.objColour == null) spec.objColour = "auto";
   OBJ_COLOUR = spec.objColour === "white" ? null : spec.objColour; MARK_SPEC = spec; ZOOM_CENTRE = spec.zoomCentre !== false; OBJOPT = spec.objopt !== false;   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
   spec = Object.assign({}, spec, { objects: spec.objects.filter(e => Array.isArray(e)) });   // a string entry is a comment
@@ -732,7 +735,7 @@ function putStages(spec, level, ctx, which) {
 // after the solve the orbs are checked and, when one is skippable, new blockers are searched and the level made once more.
 const orbBlockFile = specFile => specFile && /\.json$/.test(specFile) ? specFile.replace(/\.json$/, ".orbblock.json") : null;
 function make(specFile, specObj, opts = {}) {
-  let spec = specObj || JSON.parse(fs.readFileSync(specFile, "utf8"));
+  let spec = require("./forgedeco.js").bareSpec(specObj || JSON.parse(fs.readFileSync(specFile, "utf8")));
   const obf = spec.orbsNeeded ? orbBlockFile(specFile) : null;
   if (obf && fs.existsSync(obf)) { const add = JSON.parse(fs.readFileSync(obf, "utf8")).objects || [];
     if (add.length) { spec = Object.assign({}, spec, { objects: [...spec.objects, ...add] }); console.log(`   orbsNeeded: ${add.length} blocker(s) from ${path.relative(process.cwd(), obf)}`); }
@@ -776,6 +779,7 @@ function make(specFile, specObj, opts = {}) {
   } catch (err) { console.log("   hazards along the route: skipped (" + err.message + ")"); }
   // the structure deco pass (tools/structdeco.js), before the indicators so their colour sees the dressed hazards
   if (r.ok) { require("./structdeco.js").apply(level, r.events, spec);
+    for (const n of require("./forgedeco.js").apply(level, r.events, spec)) console.log("   " + n);   // "dress": "forge" (tools/forgedeco.js)
     // the mode's name at each section gate (spec.gateSigns, typebuild brief "gateSigns"; tools/gatesigns.js), placed from the route
     if (spec.gateSigns) for (const n of require("./gatesigns.js").apply(level, r.events, spec).notes) console.log("   " + n);
     for (const n of require("./patharrows.js").apply(level, r.events, spec)) console.log("   " + n);  // ship / UFO path arrows (tools/patharrows.js)
@@ -883,6 +887,7 @@ function lookOnly(out, rec, level, spec) {
   const IG = String(deco.INDICATOR.group);
   let placed = false;
   require("./structdeco.js").apply(level, sol.events, spec || {});
+  for (const n of require("./forgedeco.js").apply(level, sol.events, spec)) console.log("   " + n);
   if (spec && spec.gateSigns) for (const n of require("./gatesigns.js").apply(level, sol.events, spec).notes) console.log("   " + n);
   for (const n of require("./patharrows.js").apply(level, sol.events, spec || {})) console.log("   " + n);  // ship / UFO path arrows (tools/patharrows.js)
   for (const n of require("./areafx.js").apply(level, sol.events, spec || {})) console.log("   " + n);  // deco that reacts to the player (tools/areafx.js)

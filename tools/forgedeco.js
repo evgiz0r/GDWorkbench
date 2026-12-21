@@ -1,0 +1,369 @@
+// tools/forgedeco.js -- THE LIVING FORGE: every structure is a machine that works to the song.
+// usage: node tools/forgedeco.js <bare.gdlvl> --route <route.json> --spec <spec.json> [--out f.gdlvl] [--budget 38000]
+//        require("./forgedeco.js").dress(level, { GD, path, sections, beats, period, booms, tOfX, xOfT }) -> { objects, header, notes }
+//
+// Evgeni 2026-12-21 on Hellgate 1:34 v24: "i want solid movements on strcutures i dont understand how it can be so dim. and why
+// we dont invent new deco, and more moving structures. and fixing the bad structures all over the place". What was there: near-black
+// bodies whose only motion was an alpha / colour breath of a few percent. Here the structures are drawn from scratch, in solid
+// saturated colour, and what moves is SOLID PIECES travelling a real distance on the beat, always inside the structure's own shape:
+//   belt      the row behind the edge the player runs along: hazard-tape stripes that step one stripe on every beat
+//   windows   furnace openings deeper in: a hammer stamps into the molten metal, shutters open and close, or two pistons pump
+//   pipes     a slot with glowing billets running the other way, where a structure has only one row to spare
+//   pillars   a floating structure stands on (or hangs from) hydraulic pillars whose sleeves slide on the beat
+//   collapse  a few floating structures a section drop into the lava once the player is past them (behind the player only)
+//   lava      a lake with a travelling crest under the whole level instead of GD's ground; a jet of it on the song's big hits
+//   edge      one unbroken outline (tools/outline.js) with a white-hot stretch running along it each bar
+// Behind them a hell sky of flat layers: a glowing horizon, volcanoes with lava running down, foundry stacks with hammers.
+// Rules it keeps: nothing in front of the player (all structure pieces lie inside solid cells, the rest is on B layers); hazards
+// are the strongest contrast (black body, white-hot rim) and their drawings never move off their hitbox before the player is past;
+// no discs or rings in the scenery (they read as orbs and saws); no frame round the screen and no plain slabs popping up (his
+// notes on v24); no group pulses. Channels 850-889 and 893-900 (890-892 = the smooth walls, recoloured), groups 4001-8899.
+"use strict";
+const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..");
+const K = require("./scenekit.js"), OL = require("./outline.js"), SV = require("./svg2gd.js"), SD = require("./spikedesign.js");
+const FX = require("./effects.js"), T = FX.T;
+
+const CH = { SKY: 850, SKY1: 851, SKY2: 852, SKY3: 853, FAR: 854, FARLIT: 855, MID: 856, MIDLIT: 857, MOLT: 858, MOLT2: 859,
+  BODY: 860, DEEP: 861, SLOT: 862, STRIPE: 863, FRAME: 864, IRON: 865, IRON2: 866, HOT: 867, INNER: 868,
+  RIM: 870, BLACK: 871, CORE: 872, GLOW: 873, LAVA: 874, LAVA2: 875, CREST: 876, PIL: 877, PIL2: 878, HEAT: 879, WAVE: 880 };   // WAVE 880-887: the outline's bands
+const NW = 8, BAND = 90;
+// the looks: one hell, a different fire in each part (sky low -> high, structures, light). Brighter bodies than sky everywhere.
+const LOOKS = {
+  ember: { SKY: [30, 7, 16], SKY1: [58, 12, 20], SKY2: [102, 24, 20], SKY3: [160, 48, 20], FAR: [66, 15, 24], MID: [40, 9, 18],
+    BODY: [150, 34, 24], DEEP: [98, 20, 22], SLOT: [38, 8, 14], STRIPE: [240, 104, 34], LINE: [255, 170, 84], MOLT: [255, 150, 40], IRON: [92, 40, 44] },
+  gold: { SKY: [26, 10, 10], SKY1: [56, 20, 12], SKY2: [104, 42, 12], SKY3: [168, 82, 16], FAR: [70, 28, 14], MID: [42, 15, 11],
+    BODY: [164, 72, 18], DEEP: [108, 44, 14], SLOT: [42, 15, 9], STRIPE: [255, 168, 40], LINE: [255, 214, 120], MOLT: [255, 192, 60], IRON: [104, 62, 38] },
+  blood: { SKY: [24, 5, 22], SKY1: [50, 8, 32], SKY2: [92, 14, 38], SKY3: [150, 28, 42], FAR: [62, 10, 36], MID: [36, 6, 26],
+    BODY: [142, 22, 58], DEEP: [92, 13, 44], SLOT: [36, 5, 22], STRIPE: [250, 74, 78], LINE: [255, 142, 122], MOLT: [255, 116, 60], IRON: [88, 32, 58] },
+  violet: { SKY: [18, 7, 32], SKY1: [38, 11, 50], SKY2: [74, 18, 60], SKY3: [132, 34, 62], FAR: [50, 13, 52], MID: [28, 8, 38],
+    BODY: [104, 36, 112], DEEP: [68, 22, 80], SLOT: [26, 8, 36], STRIPE: [236, 84, 128], LINE: [255, 158, 168], MOLT: [255, 128, 84], IRON: [70, 40, 88] },
+  white: { SKY: [44, 9, 8], SKY1: [92, 22, 10], SKY2: [160, 54, 12], SKY3: [226, 112, 24], FAR: [104, 28, 12], MID: [58, 13, 10],
+    BODY: [186, 46, 16], DEEP: [124, 27, 14], SLOT: [46, 9, 8], STRIPE: [255, 190, 56], LINE: [255, 236, 176], MOLT: [255, 218, 112], IRON: [116, 48, 30] },
+};
+const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+function paletteOf(L0) {
+  // the hell behind is lit by its own fire: never as dark as a hazard's black body (tools/hazcontrast.js LOOKALIKE)
+  const L = Object.assign({}, L0, { MID: mix(L0.MID, L0.BODY, 0.3), FAR: mix(L0.FAR, L0.SKY3, 0.3) });
+  const p = { [CH.SKY]: L.SKY, [CH.SKY1]: L.SKY1, [CH.SKY2]: L.SKY2, [CH.SKY3]: L.SKY3, [CH.FAR]: L.FAR, [CH.FARLIT]: mix(L.FAR, L.MOLT, 0.55), [CH.MID]: L.MID, [CH.MIDLIT]: mix(L.MID, L.MOLT, 0.4),
+    [CH.BODY]: L.BODY, [CH.DEEP]: L.DEEP, [CH.SLOT]: L.SLOT, [CH.STRIPE]: L.STRIPE, [CH.FRAME]: mix(L.BODY, L.LINE, 0.45), [CH.INNER]: mix(L.BODY, L.SLOT, 0.55),
+    [CH.IRON]: L.IRON, [CH.IRON2]: mix(L.IRON, L.LINE, 0.45), [CH.HOT]: mix(L.MOLT, [255, 255, 235], 0.6), [CH.MOLT]: L.MOLT, [CH.MOLT2]: mix(L.MOLT, L.BODY, 0.55),
+    [CH.RIM]: mix(L.LINE, [255, 255, 255], 0.72), [CH.HEAT]: mix(L.SKY3, L.BODY, 0.45).map(v => Math.round(v * 0.62)), [CH.BLACK]: [12, 3, 7], [CH.CORE]: L.STRIPE, [CH.GLOW]: L.STRIPE,
+    [CH.LAVA]: mix(L.MOLT, L.BODY, 0.62), [CH.LAVA2]: mix(L.BODY, L.SLOT, 0.35), [CH.CREST]: mix(L.MOLT, L.BODY, 0.15), [CH.PIL]: mix(L.MID, L.IRON, 0.55), [CH.PIL2]: mix(L.IRON, L.LINE, 0.12),
+    970: mix(L.LINE, L.MOLT, 0.4),   // the wave's slide marks (tools/designthemes.js), which no jump mark pass colours here
+    1000: L.SKY, 1001: L.SLOT, 1002: L.LINE, 1004: L.LINE, 1013: L.FAR, 1014: L.MID, 890: L.BODY, 891: L.LINE, 892: mix(L.BODY, L.SLOT, 0.55) };
+  for (let k = 0; k < NW; k++) p[CH.WAVE + k] = L.LINE;
+  return p;
+}
+
+function dress(level, o) {
+  const GD = o.GD, objs = level.objects, info = q => GD.objInfo(q.id) || {}, out = [], notes = [];
+  const P = o.period || 0.4138, { tOfX, xOfT } = o, beats = o.beats || [], run = o.path, endX = run[run.length - 1].x, T_END = tOfX(endX) + 4;
+  let g = o.group0 || 4001; const grp = () => { if (g > 8899) throw new Error("forgedeco: groups past 8899"); return g++; };
+  const addG = (q, gr) => { q.props = q.props || {}; q.props[57] = (q.props[57] ? q.props[57] + "." : "") + gr; };
+  const put = (id, x, y, a) => { const q = K.obj(id, x, y, a); out.push(q); return q; };
+  const box = (x, y, w, h, ch, z, zo, a = {}) => put(211, x, y, Object.assign({ ch, z, zo, sx: +(w / 30).toFixed(3), sy: +(h / 30).toFixed(3) }, a));
+  const tri = (t, ch, z, zo, groups = []) => { for (const r of SV.triToRight(t.map(p => [p[0], -p[1]]), null, 1, 0.5))
+    put(693, r.x, -r.y, { ch, z, zo, sx: +(r.w / 30).toFixed(3), sy: +(r.h / 30).toFixed(3), rot: ((r.rot % 360) + 360) % 360, flipX: !!r.fx, groups }); };
+  const quad = (a, b, c, d, ch, z, zo, groups) => { tri([a, b, c], ch, z, zo, groups); tri([a, c, d], ch, z, zo, groups); };
+  const yAt = x => run[Math.min(run.length - 1, Math.max(0, Math.round(tOfX(x) * 240)))].y;
+  const names = ["ember", "blood", "gold", "violet"];
+  const secs = (o.sections && o.sections.length ? o.sections : [{ x0: 0, x1: endX }]).map((s, i, a) => Object.assign({}, s, { i, x0: i ? s.x0 : -600, x1: i === a.length - 1 ? endX + 2000 : a[i + 1].x0,
+    drop: /drop|release/.test(s.kind || ""), look: s.look2 && LOOKS[s.look2] ? s.look2 : null }));
+  let nl = 0; for (const s of secs) if (!s.look) s.look = s.drop ? "white" : names[nl++ % names.length];
+  const secAt = x => secs.find(s => x < s.x1) || secs[secs.length - 1];
+  for (const s of secs) s.pal = paletteOf(LOOKS[s.look]);
+  const beatsIn = (x0, x1) => beats.filter(t => { const x = xOfT(t); return x >= x0 && x < x1; });
+
+  // ---- the solid shape: cells, slopes, and the cells the smooth curved walls cover
+  const cell = q => [Math.floor(q.x / 30), Math.floor(q.y / 30)], key = (c, r) => c + "," + r;
+  const isBlock = q => info(q).kind === "solid" && q.id !== 1755 && !(q.props && (q.props[121] === "1" || q.props[134] === "1"));
+  const hide = grp(), blocks = objs.filter(isBlock), slopes = objs.filter(q => info(q).kind === "slope");
+  const solid = new Set(blocks.map(b => key(...cell(b)))), slopeCells = [];
+  for (const b of slopes) { const [c, r] = cell(b); if (!solid.has(key(c, r))) slopeCells.push({ c, r, flipX: !!b.flipX, flipY: !!b.flipY, b }); }
+  const boxed = OL.boxedSlopes(slopeCells, (c, r) => solid.has(key(c, r))); for (const s of boxed) solid.add(key(s.c, s.r));
+  const slo = slopeCells.filter(s => !boxed.includes(s)), sloAt = new Map(slo.map(s => [key(s.c, s.r), s]));
+  // our own floor: what stands on the ground runs on down out of the view; between, the lava
+  const DOWN = 7; for (const k of [...solid]) { const [c, r] = k.split(",").map(Number); if (r === 0) for (let q = 1; q <= DOWN; q++) solid.add(key(c, -q)); }
+  for (const s of slo) if (s.r === 0 && !s.flipY) for (let q = 1; q <= DOWN; q++) solid.add(key(s.c, -q));
+  const has = (c, r) => solid.has(key(c, r)), any = (c, r) => has(c, r) || sloAt.has(key(c, r));
+  for (const b of blocks.concat(slopes)) addG(b, hide);
+  // the smooth walls (tools/smoothfly.js): a layer of their own in front of the background; the inner lines that tangle where the
+  // curve bends tighter than they lie deep are dropped (a true inner line is exactly its depth away from the edge)
+  { const near = new Map(), C = 48; for (const q of objs) if (q.props && q.props[21] === "891") { const k = Math.floor(q.x / C); (near.get(k) || near.set(k, []).get(k)).push(q); }
+    for (let i = objs.length - 1; i >= 0; i--) { const q = objs[i], ch = q.props && q.props[21]; if (ch !== "890" && ch !== "891" && ch !== "892") continue;
+      if (ch === "892") { let d = 1e9; for (const k of [-1, 0, 1]) for (const e of near.get(Math.floor(q.x / C) + k) || []) d = Math.min(d, Math.hypot(e.x - q.x, e.y - q.y)); if (Math.min(Math.abs(d - 13.5), Math.abs(d - 27.5), Math.abs(d - 41.5)) > 2) { objs.splice(i, 1); continue; } }
+      q.props[24] = ch === "891" ? "5" : "3"; q.props[25] = ch === "890" ? "5" : ch === "892" ? "7" : "0"; } }
+  const inWall = new Set(); for (const q of objs) if (q.props && q.props[21] === "890" && !q.rot) { const h = 15 * (+q.props[129] || 1), c = Math.floor(q.x / 30); for (let r = Math.ceil((q.y - h) / 30 - 0.2); (r + 1) * 30 <= q.y + h + 12; r++) inWall.add(key(c, r)); }
+  for (const k of [...inWall]) { const [c, r] = k.split(",").map(Number); if (inWall.has(key(c, r - 1)) || r * 30 > yAt(c * 30 + 15)) continue; for (let q = r - 1; q >= -DOWN; q--) inWall.add(key(c, q)); }
+  // connected pieces
+  const comp = new Map(), comps = [];
+  for (const k0 of [...solid, ...sloAt.keys()]) { if (comp.has(k0)) continue; const id = comps.length, st = [k0], cs = []; comp.set(k0, id);
+    while (st.length) { const k = st.pop(); cs.push(k); const [c, r] = k.split(",").map(Number);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = key(c + dx, r + dy); if (!comp.has(n) && any(c + dx, r + dy)) { comp.set(n, id); st.push(n); } } }
+    if (cs.every(k => inWall.has(k))) { for (const k of cs) { solid.delete(k); sloAt.delete(k); } comps.push({ id, c0: 0, c1: 0, r0: -9, r1: -9, n: 0 }); continue; }   // swallowed by a smooth wall
+    let c0 = 1e9, c1 = -1e9, r0 = 1e9, r1 = -1e9; for (const k of cs) { const [c, r] = k.split(",").map(Number); c0 = Math.min(c0, c); c1 = Math.max(c1, c); r0 = Math.min(r0, r); r1 = Math.max(r1, r); }
+    comps.push({ id, c0, c1, r0, r1, n: cs.length }); }
+
+  // ---- the beat groups, one set a section, so a step only moves what is near the player
+  const G = secs.map(() => ({ R: grp(), L: grp(), H1: grp(), H2: grp(), DL: grp(), DR: grp(), S: grp() }));
+  // belts reach over a section change: a piece belongs to the section of its x; triggers run while that section is in view
+  const margin = 420;
+  for (const s of secs) { const q = G[s.i], bs = beatsIn(s.x0 - margin, s.x1 + margin);
+    bs.forEach((t, n) => { const x = xOfT(t), st = P * 0.62, n0 = Math.round(t / P);
+      const every = 1;
+      if (n0 % every === 0) out.push(T.move(x - 6, q.R, -30, 0, 0), T.move(x, q.R, 30, 0, st, 15), T.move(x - 6, q.L, 30, 0, 0), T.move(x, q.L, -30, 0, st, 15));
+      // the hammers: one set stamps on the odd beats, the other on the even ones; down hard, up slowly
+      const h = n0 % 2 ? q.H1 : q.H2; out.push(T.move(x - 4, h, 0, -22, P * 0.16, 14), T.move(xOfT(t + P * 0.3), h, 0, 22, P * 0.9, 13));
+      // the shutters: open on one beat, shut on the next; the pillars' sleeves up and down over two beats
+      const d = n0 % 2 ? 1 : -1; out.push(T.move(x, q.DL, -13 * d, 0, P * 0.5, 15), T.move(x, q.DR, 13 * d, 0, P * 0.5, 15), T.move(x, q.S, 0, 26 * d, P * 0.8, 13)); }); }
+  // (the first step of a resetting belt starts from its own rest place: one step ahead at the start)
+  for (const s of secs) { const q = G[s.i]; if (beatsIn(s.x0 - margin, s.x1 + margin).length) out.push(T.move(-20, q.R, 30, 0, 0), T.move(-20, q.L, -30, 0, 0)); }
+
+  // ---- bodies: two solid tones, in rectangles no longer than 5 cells (GD culls by an object's centre)
+  const edgeRow = new Map();   // the belt rows: "c,r" -> true
+  const faceUp = (c, r) => !any(c, r + 1), faceDn = (c, r) => !any(c, r - 1);
+  const runs = [];
+  const rowsOf = new Map(); for (const k of solid) { const [c, r] = k.split(",").map(Number); (rowsOf.get(r) || rowsOf.set(r, []).get(r)).push(c); }
+  for (const [r, cs0] of rowsOf) for (const up of [true, false]) {
+    const cs = cs0.filter(c => (up ? faceUp(c, r) : faceDn(c, r)) && r > -DOWN).sort((a, b) => a - b);
+    for (let i = 0; i < cs.length;) { let j = i; while (j + 1 < cs.length && cs[j + 1] === cs[j] + 1) j++;
+      const xm = (cs[i] + cs[j] + 1) * 15, py = Math.min(...[0.1, 0.5, 0.9].map(f => Math.abs(yAt((cs[i] + (cs[j] - cs[i] + 1) * f) * 30) - (up ? r + 1 : r) * 30)));
+      runs.push({ r, a: cs[i], b: cs[j], up, near: py, x: xm }); i = j + 1; } }
+  // the edge the player is close to gets the belt; the other side of a thin piece stays plain
+  runs.sort((a, b) => a.near - b.near);
+  const slopy = new Map(); for (const s of slo) { const id = comp.get(key(s.c, s.r)); slopy.set(id, (slopy.get(id) || 0) + 1); }
+  const belts = []; for (const u of runs) { if (u.b - u.a < ((slopy.get(comp.get(key(u.a, u.r))) || 0) >= 5 ? 5 : 1)) continue; let ok = true;
+    for (let c = u.a; c <= u.b; c++) for (const d of [-1, 0, 1]) if (edgeRow.has(key(c, u.r + d))) ok = false;
+    if (!ok || (u.near > 170 && comps[comp.get(key(u.a, u.r))].r1 - comps[comp.get(key(u.a, u.r))].r0 < 2)) continue;
+    belts.push(u); for (let c = u.a; c <= u.b; c++) edgeRow.set(key(c, u.r), u); }
+  let nBody = 0; const done = new Set(), depthOf = (c, r) => { for (let d = 0; d < 3; d++) for (const [dx, dy] of [[0, d], [0, -d], [d, 0], [-d, 0]]) if (!any(c + dx, r + dy)) return d; return 3; };
+  // (a wall with slopes keeps one tone: a second one drawn in whole cells makes ragged steps along a slanted edge)
+  const tone = new Map(); for (const k of solid) { const [c, r] = k.split(",").map(Number); tone.set(k, (slopy.get(comp.get(k)) || 0) < 5 && depthOf(c, r) >= 2 ? 1 : 0); }
+  for (const r of [...rowsOf.keys()].sort((a, b) => a - b)) for (const c of rowsOf.get(r).sort((a, b) => a - b)) { const k = key(c, r); if (done.has(k)) continue; const tn = tone.get(k), cid = comp.get(k);
+    const fit = (a, b) => { const q = key(a, b); return solid.has(q) && !done.has(q) && tone.get(q) === tn; };
+    let w = 1; while (w < 5 && fit(c + w, r)) w++; let h = 1; for (; h < 5; h++) { let all = true; for (let i = 0; i < w; i++) if (!fit(c + i, r + h)) { all = false; break; } if (!all) break; }
+    for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) done.add(key(c + i, r + j));
+    const q = box((c + w / 2) * 30, (r + h / 2) * 30, w * 30 + 0.6, h * 30 + 0.6, tn ? CH.DEEP : CH.BODY, "T1", 1); q._c = cid; nBody++; }
+  for (const s of slo) { const q = put(693, s.b.x, s.b.y, { ch: CH.BODY, z: "T1", zo: 1, flipX: s.flipX, flipY: s.flipY, rot: s.b.rot || 0, s: +(s.b.props && s.b.props[32]) || 1 }); q._c = comp.get(key(s.c, s.r)); }
+
+  // ---- the belts: a dark slot behind the edge, tape stripes stepping through it, end plates they run under
+  let nStripe = 0; const mark = (q, c) => { q._c = c; return q; };
+  const plateRun = (x0, x1, y, h, ch, zo, cid) => { const n = Math.max(1, Math.ceil((x1 - x0) / 150)), w = (x1 - x0) / n; for (let i = 0; i < n; i++) mark(box(x0 + (i + 0.5) * w, y, w + 0.5, h, ch, "T1", zo), cid); };
+  const slot = (a, b, yc, half, dirR, kind, cid) => {   // cells a..b, centre line yc, the slot's half height
+    const x0 = a * 30, x1 = (b + 1) * 30, n = b - a + 1; if (n < 3) return;
+    plateRun(x0 + 24, x1 - 24, yc, half * 2, CH.SLOT, 2, cid);
+    for (let k = 0; k <= n - 2; k++) { const x = x0 + 15 + (dirR ? k : k + 1) * 30, s = secAt(x), gr = G[s.i][dirR ? "R" : "L"];
+      if (kind === "tape") mark(put(211, x, yc, { ch: CH.STRIPE, z: "T1", zo: 3, sx: +((half * 2 + 9) * 1.414 / 30).toFixed(3), sy: 0.33, rot: dirR ? -45 : 45, groups: [gr] }), cid);
+      else mark(box(x, yc, 17, half * 1.15, CH.MOLT, "T1", 3, { groups: [gr] }), cid); nStripe++; }
+    if (kind === "tape") { plateRun(x0, x1, yc + half + 4, 8, CH.BODY, 4, cid); plateRun(x0, x1, yc - half - 4, 8, CH.BODY, 4, cid); }
+    for (const x of [x0 + 15, x1 - 15]) { mark(box(x, yc, 30, half * 2 + 2, CH.BODY, "T1", 5), cid); mark(box(x, yc, 13, half * 1.5, CH.FRAME, "T1", 6), cid); mark(box(x, yc, 8, half * 1.5 - 5, CH.INNER, "T1", 7), cid); } };
+  for (const u of belts) { const s = secAt(u.x); slot(u.a, u.b, u.r * 30 + 15 + (u.up ? -1.5 : 1.5), 7, (s.i + (u.up ? 0 : 1)) % 2 === 0, "tape", comp.get(key(u.a, u.r))); }
+
+  // ---- the inside: furnace windows where there is room for two rows, a billet pipe where there is one
+  const free = new Set(); for (const k of solid) { const [c, r] = k.split(",").map(Number); if (edgeRow.has(k)) continue;
+    if (has(c - 1, r) && has(c + 1, r) && has(c, r - 1) && has(c, r + 1)) free.add(k); }
+  const MOTIF = ["hammer", "doors", "engine"]; let nWin = { hammer: 0, doors: 0, engine: 0, pipe: 0 };
+  const win = (c, r, kind, n, cid) => {   // a 3 x 2 cell opening, lower left cell (c, r)
+    const x = (c + 1.5) * 30, y = (r + 1) * 30, W = 78, H = 46, tn = tone.get(key(c + 1, r + 1)) ? CH.DEEP : CH.BODY, q = G[secAt(x).i], B = (dx, dy, w, h, ch, zo, a) => mark(box(x + dx, y + dy, w, h, ch, "T1", zo, a), cid);
+    B(0, 0, W + 7, H + 7, CH.FRAME, 2); B(0, 0, W, H, CH.SLOT, 3); nWin[kind]++;
+    if (kind === "hammer") { const gr = [n % 2 ? q.H1 : q.H2];
+      B(0, -H / 2 + 7, W, 14, CH.MOLT2, 4); B(0, -H / 2 + 3.5, W, 7, CH.MOLT, 5);
+      B(0, 14, 11, 38, CH.IRON, 6, { groups: gr }); B(0, 16, 19, 15, CH.IRON, 8); B(0, 7, 40, 13, CH.IRON2, 7, { groups: gr }); B(0, 0.5, 40, 4, CH.HOT, 8, { groups: gr });
+      B(0, H / 2 + 6.5, 30, 6, tn, 9); }
+    else if (kind === "doors") {
+      B(0, 0, W, H, CH.MOLT2, 4); B(0, 0, W * 0.5, H, CH.MOLT, 5); B(0, 0, 9, H, CH.HOT, 6);
+      for (const sd of [-1, 1]) { const gr = [sd < 0 ? q.DL : q.DR]; B(sd * (W / 4 + 5), 0, W / 2 - 4, H, CH.IRON, 7, { groups: gr }); B(sd * 9.5, 0, 5, H, CH.IRON2, 8, { groups: gr });
+        B(sd * (W / 2 + 15), 0, 23, H + 7, tn, 9); B(sd * (W / 2 + 1.7), 0, 3.5, H + 7, CH.FRAME, 10); } }
+    else {   // an engine: two pistons on one shaft, one up while the other is down, molten metal under each head
+      for (const sd of [-1, 1]) { const gr = [sd < 0 ? q.H1 : q.H2], u = sd * 20;
+        B(u, -H / 2 + 6, 34, 12, CH.MOLT, 4); B(u, 14, 8, 38, CH.IRON, 6, { groups: gr }); B(u, 17, 15, 12, CH.IRON, 9); B(u, 7, 32, 17, CH.IRON2, 7, { groups: gr }); B(u, 9, 32, 4, CH.SLOT, 8, { groups: gr }); B(u, 0, 32, 3, CH.HOT, 8, { groups: gr }); }
+      B(0, 0, 6, H, CH.FRAME, 9); B(0, H / 2 + 6.5, W, 6, tn, 9); }
+  };
+  const cids = [...free].map(k => k.split(",").map(Number)).sort((p, q) => q[1] - p[1] || p[0] - q[0]), used = new Set();
+  const isFree = (c, r) => free.has(key(c, r)) && !used.has(key(c, r));
+  const downFrom = (c, r) => isFree(c, r - 1);
+  for (const [c0, r] of cids) { if (!isFree(c0, r) || isFree(c0 - 1, r)) continue;
+    let c1 = c0; while (isFree(c1 + 1, r)) c1++;
+    // stretches of this run with two rows, and with one
+    for (let a = c0; a <= c1;) { const two = downFrom(a, r); let b = a; while (b + 1 <= c1 && downFrom(b + 1, r) === two) b++;
+      const n = b - a + 1, cid = comp.get(key(a, r)), s = secAt((a + b + 1) * 15), kind = MOTIF[s.i % MOTIF.length];
+      if (two && n >= 3) { const m = Math.floor((n + 1) / 4), pad = Math.floor((n - (m * 4 - 1)) / 2);
+        for (let i = 0; i < m; i++) win(a + pad + i * 4, r - 1, kind, i + r, cid);
+        for (let c = a; c <= b; c++) for (const d of [0, 1, 2]) used.add(key(c, r - d)); }
+      else if (n >= 4) { slot(a, b, r * 30 + 15, 6, (s.i + r) % 2 === 1, "billet", cid); nWin.pipe++; for (let c = a; c <= b; c++) for (const d of [0, 1]) used.add(key(c, r - d)); }
+      else for (let c = a; c <= b; c++) used.add(key(c, r));
+      a = b + 1; } }
+
+  // ---- the edge: one unbroken line round every structure, a second dark one inside it; a white-hot stretch runs along it
+  const all = new Set(solid), lps = OL.loops(all, slo), sMap = new Map(slo.map(s => [key(s.c, s.r), s]));
+  // the piece behind an edge: the interior lies to the left of a -> b
+  const compOf = e => { const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1], l = Math.hypot(dx, dy); return comp.get(key(Math.floor((e.a[0] + e.b[0]) / 2 - dy / l * 0.3), Math.floor((e.a[1] + e.b[1]) / 2 + dx / l * 0.3))); };
+  let nEdge = 0;
+  for (const L of OL.inlines(lps, [[1.7, 3.4, "w"], [5.2, 2.2, "i"]], { solid: OL.solidAt(all, sMap), skip: e => e.a[1] === e.b[1] && e.a[1] <= -DOWN, skipOff: d => -d })) {
+    const a = (L.rot || 0) * Math.PI / 180, ux = Math.cos(a), uy = -Math.sin(a), wave = L.tag === "w", n = Math.max(1, Math.ceil(wave ? Math.max(Math.abs(L.len * ux) / BAND, L.len / 150) : L.len / 150)), pl = L.len / n;
+    const cid = L.edge ? compOf(L.edge.src) : comp.get(key(Math.floor(L.x / 30), Math.floor(L.y / 30)));
+    for (let i = 0; i < n; i++) { const d = (i + 0.5) * pl - L.len / 2, x = L.x + ux * d, y = L.y + uy * d;
+      mark(put(211, x, y, { ch: wave ? CH.WAVE + ((Math.floor(x / BAND) % NW) + NW) % NW : CH.INNER, z: "T1", zo: wave ? 12 : 11, sx: +((pl + (n > 1 ? 1 : 0)) / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 }), cid); nEdge++; } }
+  // walls cut out of slopes (the wave's): masonry behind the edge, like the smooth walls': two inner courses and the joints across
+  const inS = OL.solidAt(all, sMap); let nRib = 0;
+  for (const L of OL.inlines(lps.filter(lp => lp.some(e => e.a[0] !== e.b[0] && e.a[1] !== e.b[1]) && (slopy.get(compOf(lp[0])) || 0) >= 5), [[16, 2.4, "a"], [40, 2.4, "b"]], { solid: inS, skip: e => e.a[1] === e.b[1] && e.a[1] <= -DOWN, skipOff: d => -d })) {
+    const a = (L.rot || 0) * Math.PI / 180, ux = Math.cos(a), uy = -Math.sin(a), n = Math.max(1, Math.ceil(L.len / 150)), pl = L.len / n; if (L.len < 4) continue;
+    const zoL = 2; for (let i = 0; i < n; i++) { const d = (i + 0.5) * pl - L.len / 2; put(211, L.x + ux * d, L.y + uy * d, { ch: CH.INNER, z: "T1", zo: zoL, sx: +(pl / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 }); }
+    if (L.tag !== "a" || !L.edge) continue; const nx = L.edge.n[0], ny = L.edge.n[1], m = Math.floor(L.len / 52);
+    for (let i = 0; i < m; i++) { const d = (i + 0.5) * L.len / m - L.len / 2; put(211, L.x + ux * d - nx * 8, L.y + uy * d - ny * 8, { ch: CH.INNER, z: "T1", zo: zoL, sx: 0.08, sy: 0.5, rot: L.rot || 0 }); nRib++; } }
+  // the smooth walls' own edge joins the wave
+  for (const q of objs) { const c = q.props && +q.props[21]; if (c === 891) q.props[21] = String(CH.WAVE + ((Math.floor(q.x / BAND) % NW) + NW) % NW); }
+
+  // ---- pillars: a floating structure stands on them (or hangs from them), a sleeve slides up and down each
+  let nPil = 0; const spans = comps.filter(c => c.r0 > 0 && c.n >= 2);
+  const hazAt = new Set(objs.filter(q => info(q).kind === "hazard" && !(q.props && q.props[135] === "1")).map(q => key(...cell(q))));
+  const nearRoute = (x, y0, y1) => { const t = tOfX(x), i = Math.round(t * 240); for (let j = Math.max(0, i - 24); j < Math.min(run.length, i + 24); j++) if (run[j].y > y0 - 34 && run[j].y < y1 + 34) return true; return false; };
+  for (const c of spans) { const w = c.c1 - c.c0 + 1, n = w < 3 ? 1 : w < 9 ? 2 : Math.min(4, Math.round(w / 6));
+    for (let i = 0; i < n; i++) { const col = n === 1 ? Math.floor((c.c0 + c.c1) / 2) : c.c0 + 1 + Math.round(i * (w - 3) / (n - 1)), x = col * 30 + 15; let r = null;
+      for (let q = c.r0; q <= c.r1; q++) if (has(col, q)) { r = q; break; } if (r == null) continue;
+      let top = r * 30, bot = -200, up = false; for (let q = r - 1; q >= -7; q--) if (any(col, q)) { bot = (q + 1) * 30; break; }
+      if (nearRoute(x, bot, top)) { let rt = null; for (let q = c.r1; q >= c.r0; q--) if (has(col, q)) { rt = q; break; } bot = (rt + 1) * 30; top = bot + 420; for (let q = rt + 1; q < rt + 15; q++) if (any(col, q)) { top = q * 30; break; } up = true; if (nearRoute(x, bot, top)) continue; }
+      const len = top - bot; if (len < 40) continue; const gr = [G[secAt(x).i].S], m = Math.ceil(len / 150);
+      for (let k = 0; k < m; k++) mark(box(x, bot + (k + 0.5) * len / m, 13, len / m + 0.5, CH.PIL, "B1", 2), c.id);
+      mark(box(x, (up ? bot + 5 : top - 5), 30, 10, CH.PIL2, "B1", 5), c.id);
+      for (let y = (up ? bot + 40 : top - 40); up ? y < top - 20 : y > bot + 20; y += up ? 92 : -92) { mark(box(x, y, 23, 30, CH.PIL2, "B1", 3, { groups: gr }), c.id); mark(box(x, y, 23, 5, CH.MIDLIT, "B1", 4, { groups: gr }), c.id); }
+      nPil++; } }
+
+  // ---- hazards: a black body in a white-hot rim, a molten heart; drawn over GD's own (hidden), the same shape and size
+  let nHaz = 0; const spin = [], onS = new Set(require("./hazlayer.js").onStructure(objs));
+  const toW = (h, lx, ly, half) => { lx *= half; ly *= half; if (h.flipX) lx = -lx; if (h.flipY) ly = -ly; const a = (h.rot || 0) * Math.PI / 180; return [h.x + lx * Math.cos(a) + ly * Math.sin(a), h.y - lx * Math.sin(a) + ly * Math.cos(a)]; };
+  for (const q of objs.slice()) { if (info(q).kind !== "hazard" || q.id === 1755 || (q.props && q.props[135] === "1")) continue;
+    const kd = SD.kindOf(q.id), half = 15 * (kd ? SD.sizeOf(q) : 1), n0 = out.length; if (!kd) continue; nHaz++;
+    // the structure it stands on (for the collapse): the solid cell under its base
+    const [bx, by] = toW(q, 0, -1.4, half), cid = comp.get(key(Math.floor(bx / 30), Math.floor(by / 30)));
+    // a spike standing on a structure is drawn behind that structure's edge (tools/hazlayer.js), over the lava and the walls' fill
+    const under = onS.has(q), Z = under ? "B1" : "T1", zo = under ? 10 : 14; if (under) { q.props = q.props || {}; q.props[24] = "3"; q.props[25] = "10"; }
+    if (kd === "spike") { const F = (lx, ly) => toW(q, lx, ly, half), k = Math.min(1, 15 / half * 0.9) * 0.2;
+      tri([F(-0.96, -1), F(0.96, -1), F(0, 0.97)], CH.RIM, Z, zo); tri([F(-0.96 + k * 1.75, -1 + k * 0.9), F(0.96 - k * 1.75, -1 + k * 0.9), F(0, 0.97 - k * 2.3)], CH.BLACK, Z, zo + 1);
+      tri([F(-0.4, -0.76), F(0.4, -0.76), F(0, 0.02)], CH.CORE, Z, zo + 2); }
+    else { const gr = grp(), pt = (r, b) => [q.x + r * half * Math.cos(b), q.y + r * half * Math.sin(b)], N = 8, gc = grp();
+      const star = (R, r, ch, zo) => { for (let i = 0; i < N; i++) { const a = i * 2 * Math.PI / N, w = Math.PI / N; tri([pt(0, 0), pt(r, a - w), pt(R, a)], ch, "T1", zo, [gr]); tri([pt(0, 0), pt(R, a), pt(r, a + w)], ch, "T1", zo, [gr]); } };
+      star(0.98, 0.68, CH.RIM, 14); star(0.78, 0.55, CH.BLACK, 15);
+      put(211, q.x, q.y, { ch: CH.CORE, z: "T1", zo: 16, s: +(half * 0.5 / 30).toFixed(3), rot: 45, groups: [gr] }); put(211, q.x, q.y, { ch: CH.BLACK, z: "T1", zo: 17, s: +(half * 0.2 / 30).toFixed(3), rot: 45, groups: [gr, gc] });
+      const xa = Math.max(1, q.x - 640), dur = tOfX(q.x + 420) - tOfX(xa); spin.push(K.rotate(xa, gr, 360 * dur / (P * 4), dur, { centre: gc })); }
+    if (cid != null) for (let i = n0; i < out.length; i++) out[i]._c = cid;
+    addG(q, hide); }
+  out.push(...spin, K.alpha(0, hide, 0, 0));
+
+  // ---- the collapse: floating structures that fall into the lava once the player is well past (never with an orb or portal on them)
+  let nFall = 0; { const cand = comps.filter(c => c.r0 > 0 && c.c1 - c.c0 <= 30 && c.n >= 2).sort((a, b) => a.c0 - b.c0), per = new Map(), art = new Map();
+    for (const q of out) if (q._c != null) (art.get(q._c) || art.set(q._c, []).get(q._c)).push(q);
+    for (const c of cand) { const xr = (c.c1 + 1) * 30, s = secAt(xr), n = per.get(s.i) || 0; if (n >= (s.drop ? 5 : 3) || !art.has(c.id)) continue;
+      const under = Math.min(...[0.2, 0.5, 0.8].map(f => Math.abs(yAt((c.c0 + (c.c1 - c.c0 + 1) * f) * 30) - (c.r1 + 1) * 30))); if (under > 60) continue;   // the player stood on it
+      const gr = grp(), x = xr + 70; for (const q of art.get(c.id)) addG(q, gr);
+      out.push(T.move(x, gr, 0, -7, P * 0.35, 13), T.move(xOfT(tOfX(x) + P * 0.4), gr, -14, -420, P * 1.9, 14)); per.set(s.i, n + 1); nFall++; } }
+  // ---- the arrival: small structures ride up out of the lava on the beat, in place 2 beats before the player is there. Only ones
+  // with no hazard on them: what can kill is always drawn where it kills
+  let nRise = 0; { const art = new Map(), hz1 = new Set(); for (const q of out) if (q._c != null) (art.get(q._c) || art.set(q._c, []).get(q._c)).push(q);
+    for (const q of objs) if (info(q).kind === "hazard") for (const [a, b] of [[0, 0], [0, 30], [0, -30], [30, 0], [-30, 0]]) { const id = comp.get(key(Math.floor((q.x + a) / 30), Math.floor((q.y + b) / 30))); if (id != null) hz1.add(id); }
+    const last = new Map(); for (const c of comps.filter(c => c.r0 > 0 && c.c1 - c.c0 <= 11 && c.c0 * 30 > 700).sort((a, b) => a.c0 - b.c0)) { if (hz1.has(c.id) || !art.has(c.id)) continue;
+      const t1 = tOfX(c.c0 * 30) - 2 * P, tb = beats.filter(t => t <= t1).pop(); if (tb == null || tb - P < 0.5) continue; const xs = xOfT(tb - P * 1.1), dy = yAt(c.c0 * 30) >= c.r1 * 30 ? -1 : 1;
+      if (c.c0 * 30 - xs < 330) continue;
+      const gr = grp(), D = dy * 330; for (const q of art.get(c.id)) addG(q, gr); out.push(T.move(Math.max(0, xs - 500), gr, 0, D, 0), T.move(xs, gr, 0, -D, P * 1.1, 18)); nRise++; } }
+  for (const q of out) delete q._c;
+  // ---- the smooth walls (tools/smoothfly.js) are a skin a few blocks thick: filled on to the edge of the view, so no sky shows through
+  { const col = new Map(); for (const q of objs) { if (!q.props || q.props[21] !== "890") continue; const k = Math.floor(q.x / 40), h = 15 * (+q.props[129] || +q.props[32] || 1), up = q.y > yAt(q.x); const c = col.get(k) || col.set(k, {}).get(k);
+      if (up) c.top = Math.max(c.top == null ? -1e9 : c.top, q.y + h); else c.bot = Math.min(c.bot == null ? 1e9 : c.bot, q.y - h); }
+    for (const [k, c] of col) { const x = k * 40 + 20; if (c.top != null) for (let y = c.top - 14; y < c.top + 280; y += 146) box(x, y + 74, 41, 149, 890, "B1", 9); if (c.bot != null) for (let y = c.bot + 14; y > -230; y -= 146) box(x, y - 74, 41, 149, 890, "B1", 9); } }
+
+  // ---- the lava instead of GD's ground
+  out.push(T.hideGameUI(-2, { 532: "0" })); let nLava = 0; const X0 = -900, X1 = endX + 1500, WL = 120, CHK = 960;
+  for (let x = X0; x < X1; x += CHK) { const g1 = grp(), g2 = grp();
+    for (let i = 0; i < CHK / 150; i++) { const xx = x + (i + 0.5) * CHK / Math.ceil(CHK / 150); if (i >= Math.ceil(CHK / 150)) break; box(xx, -70, CHK / Math.ceil(CHK / 150) + 1, 140, CH.LAVA, "B1", 6); box(xx, -170, CHK / Math.ceil(CHK / 150) + 1, 100, CH.LAVA2, "B1", 8); nLava += 2; }
+    for (let i = 0; i < CHK / WL; i++) { const xx = x + i * WL;   // two crests sliding against each other: low flat waves, sharp on the lee side
+      tri([[xx, -4], [xx + WL, -4], [xx + WL * 0.68, 17]], CH.LAVA, "B1", 6, [g1]); quad([xx, -4], [xx + WL * 0.68, 17], [xx + WL * 0.68, 13], [xx + 8, -9], CH.CREST, "B1", 7, [g1]);
+      tri([[xx + 30, -34], [xx + 30 + WL * 0.8, -34], [xx + 30 + WL * 0.3, -24]], CH.CREST, "B1", 7, [g2]); nLava += 6; }
+    const a = Math.max(2, x - 640), b = Math.min(X1, x + CHK + 420); if (b <= a) continue; const per = P * 4; let first = true;
+    for (let t = tOfX(a); xOfT(t) < b && t < T_END; t += per) { if (!first) out.push(T.move(xOfT(t) - 3, g1, WL, 0, 0), T.move(xOfT(t) - 3, g2, -WL * 0.5, 0, 0)); first = false;
+      out.push(T.move(xOfT(t), g1, -WL, 0, per - 0.02), T.move(xOfT(t), g2, WL * 0.5, 0, per - 0.02, 0)); } }
+
+  // ---- the hell behind: flat layers, near ones darker; everything big moves slowly past, the foundries hammer on the bars
+  const sky = grp(), W0 = 1500; const hz = 30;
+  const wide = (y, h, ch, zo) => { for (let i = 0; i < 11; i++) for (let y0 = y - h / 2; y0 < y + h / 2 - 1; y0 += 146) box(160 + (i - 5) * 146, y0 + 74, 149, Math.min(149, y + h / 2 - y0 + 1), ch, "B5", zo, { groups: [sky] }); };
+  wide(500, 900, CH.SKY, -100);
+  [[CH.SKY1, 330], [CH.SKY2, 215], [CH.SKY3, 120]].forEach(([c, h], i) => { wide(hz + h / 2 - 75, h + 150, c, -99 + i); });
+  // the heat over the horizon and over the lake: soft light, solid at its foot, fading upwards
+  put(1293, 160, hz + 110, { ch: CH.HEAT, z: "B4", zo: -90, sx: W0 / 15, sy: 320 / 30, groups: [sky] }); { const heat = grp(); put(1293, 160, 62, { ch: CH.HEAT, z: "B2", zo: -5, sx: W0 / 15, sy: 125 / 30, groups: [heat] }); out.push(T.lockPlayer(1, heat, T_END + 2, {})); }
+  out.push(T.lockPlayer(1, sky, T_END + 2, {}));
+  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(o.seed || 11), lock = (mod) => { const q = grp(); out.push(T.lockPlayer(1, q, T_END + 2, { modX: mod })); return q; };
+  { const mod = 0.9, q = lock(mod), span = (1 - mod) * endX + 1400; let nV = 0;   // volcanoes: a lit crater, rivers down the side
+    for (let x = -500; x < span; x += 250 + rnd() * 120) { const w = 210 + rnd() * 90, h = 175 + rnd() * 90, y0 = -60, t = 26 + rnd() * 14, lean = (rnd() - 0.5) * 30, cx = x + lean, yt = y0 + h;
+      quad([x - w, y0], [cx - t, yt], [cx + t, yt], [x + w, y0], CH.FAR, "B4", 1, [q]);
+      quad([cx - t, yt], [cx - t + 7, yt - 9], [cx + t - 7, yt - 9], [cx + t, yt], CH.FARLIT, "B4", 3, [q]);
+      let px = cx + (rnd() - 0.5) * t, py = yt - 6; const dir = rnd() < 0.5 ? -1 : 1;
+      for (let k = 0; k < 5; k++) { const nx = px + dir * (8 + rnd() * 26) * (k % 2 ? 1 : 0.35), ny = py - 24 - rnd() * 16; quad([px - 3.2 + k * 0.4, py], [px + 3.2 - k * 0.4, py], [nx + 2.8 - k * 0.4, ny - 1], [nx - 2.8 + k * 0.4, ny - 1], CH.FARLIT, "B4", 2, [q]); px = nx; py = ny; } nV++; }
+    for (let x = -700; x < span + 300; x += 140) { const h = 52 + rnd() * 22, h2 = 58 + rnd() * 26; quad([x - 2, -60], [x - 2, h], [x + 62, h2], [x + 142, -60], CH.FAR, "B4", 1, [q]); quad([x + 62, h2], [x + 142, h - 6], [x + 142, -60], [x + 60, -60], CH.FAR, "B4", 1, [q]); }
+    notes.push(`sky: ${nV} volcanoes`); }
+  { const mod = 0.74, q = lock(mod), ham = [grp(), grp()], span = (1 - mod) * endX + 1400; let nF = 0, i = 0;   // foundries: stacks, a gantry, a hammer on a chain
+    for (let x = -420; x < span; x += 300 + rnd() * 90, i++) { const y0 = -80, B = (dx, y, w, h, ch, zo, gr) => box(x + dx, y, w, h, ch, "B3", zo, { groups: [q].concat(gr || []) });
+      const h1 = 150 + rnd() * 60, h2 = 110 + rnd() * 50; quad([x - 74, y0], [x - 66, h1], [x - 44, h1], [x - 34, y0], CH.MID, "B3", 1, [q]); B(-55, h1 + 4, 30, 9, CH.MIDLIT, 2);
+      quad([x - 34, y0], [x - 28, h2], [x - 10, h2], [x - 2, y0], CH.MID, "B3", 1, [q]); B(-19, h2 + 4, 24, 8, CH.MIDLIT, 2);
+      // the gantry: two legs and a beam, the hammer between them on its chain, over a lit anvil
+      const gh = 170, hg = [ham[i % 2]]; B(34, y0 + gh / 2, 9, gh, CH.MID, 1); B(122, y0 + gh / 2, 9, gh, CH.MID, 1); B(78, y0 + gh, 108, 14, CH.MID, 1);
+      B(78, 70, 5, 60, CH.MID, 0, hg); quad([x + 58, 60], [x + 98, 60], [x + 92, 34], [x + 64, 34], CH.MID, "B3", 2, [q].concat(hg)); B(78, 36, 27, 4, CH.MIDLIT, 3, hg);
+      B(78, 0, 44, 12, CH.MIDLIT, 2); quad([x + 50, y0], [x + 62, -5], [x + 94, -5], [x + 106, y0], CH.MID, "B3", 1, [q]); nF++; }
+    beats.forEach((t, n) => { if (n % 2) return; const h = ham[(n / 2) % 2]; out.push(T.move(xOfT(t) - 4, h, 0, -26, P * 0.16, 14), T.move(xOfT(t + P * 0.6), h, 0, 26, P * 2.6, 13)); });
+    notes.push(`foundries: ${nF}`); }
+
+  // ---- the song's big hits: a wave of lava breaks through the lake behind the play and runs on ahead of the player. (No jets,
+  // bars or slabs standing up behind the structures: "that rectangular deco that pops up between background and strcutures its bad")
+  let nJet = 0; const sc = { group: grp, xAt: xOfT, grid: { period: P } };
+  for (const tb of o.booms || []) { const x = xOfT(tb); if (x < 200 || x > endX - 200) continue; nJet++;
+    out.push(...FX.surge(sc, { t: tb, ch: CH.LAVA, crest: CH.CREST, zo: 6 }), ...FX.surge(sc, { t: tb + P * 0.5, size: 0.66, dx: -330, ch: CH.LAVA2, crest: CH.LAVA, zo: 3, lift: 10, cuts: false })); }
+
+  // ---- colour: each section's fire, faded in over a beat; the hot stretch along the edges; the molten metal flares on each beat
+  const defs = {}; for (const [c, rgb] of Object.entries(secs[0].pal)) defs[c] = { rgb, blend: +c === CH.HEAT, opacity: 1 };
+  for (const s of secs) if (s.i) { const x = s.x0; for (const [c, rgb] of Object.entries(s.pal)) out.push(K.colour(x, +c, rgb, P * 0.8, 1)); }
+  // halfway through a section the fire behind it turns: the sky and the lake take the next look's colours, the structures keep theirs
+  for (const s of secs) { const a = Math.max(0, tOfX(s.x0)), b = tOfX(Math.min(s.x1, endX)), bs = beats.filter(t => t > a && t < b); if (b - a < 5) continue; const x = xOfT(bs[Math.round(bs.length / 8) * 4] || (a + b) / 2);
+    const alt = paletteOf(LOOKS[{ ember: "violet", gold: "blood", blood: "violet", violet: "blood", white: "gold" }[s.look]]); for (const c of [CH.SKY, CH.SKY1, CH.SKY2, CH.SKY3, CH.FAR, CH.FARLIT, CH.HEAT]) out.push(K.colour(x, c, alt[c], P, 1)); }
+  let nWave = 0; beats.forEach((t, n) => { const s = secAt(xOfT(t)), hot = s.pal[CH.RIM], x1 = xOfT(t + P * 1.2);
+    if (x1 < s.x1 && xOfT(t) > s.x0 + (s.i ? 330 : 0)) { out.push(K.colour(xOfT(t), CH.MOLT, s.pal[CH.HOT], 0.04, 1), K.colour(xOfT(t + 0.06), CH.MOLT, s.pal[CH.MOLT], P * 0.75, 1), K.colour(xOfT(t), CH.CORE, s.pal[CH.RIM], 0.04, 1), K.colour(xOfT(t + 0.06), CH.CORE, s.pal[CH.CORE], P * 0.7, 1)); }
+    if (n % (s.drop ? 2 : 4) || xOfT(t + P * 2.5) > s.x1 || xOfT(t) < s.x0 + 330) return; nWave++;
+    const k0 = Math.floor((xOfT(t) - 250) / BAND); for (let k = 0; k < NW; k++) { const c = CH.WAVE + (((k0 + k) % NW) + NW) % NW, t1 = t + k * P * 0.17; out.push(K.colour(xOfT(t1), c, hot, P * 0.12, 1), K.colour(xOfT(t1 + P * 0.2), c, s.pal[c], P * 0.7, 1)); } });
+  // GD's own sky / ground colour triggers give way
+  for (let k = objs.length - 1; k >= 0; k--) { const q = objs[k]; if (q.id === 899 && q.props && [1000, 1001, 1002, 1004, 890, 891, 892].includes(+q.props[23])) objs.splice(k, 1); }
+  notes.push(`structures: ${blocks.length} blocks + ${slo.length} slopes in ${comps.length} pieces -> ${nBody} bodies, ${belts.length} belts, ${nStripe} moving stripes / billets, windows ${JSON.stringify(nWin)}, ${nEdge} edge pieces, ${nPil} pillars, ${nFall} collapse behind the player, ${nRise} rise ahead`,
+    `${nHaz} hazards; lava ${nLava}; ${nJet} lava waves; ${nWave} runs of light; looks ${secs.map(s => s.look).join(" ")}; groups to ${g - 1}`);
+  return { objects: out, header: K.channels(level.header, defs), notes };
+}
+
+// level + route + spec -> the options dress() needs
+function optionsFor(GD, level, events, spec) {
+  const w = GD.makeWorld(level.objects, level.header), run = GD.run(w, events || []), p = run.path || run, TPS = 240, X = p.map(s => s.x);
+  const tOfX = x => { let lo = 0, hi = X.length - 1; if (X[hi] < x) return hi / TPS + (x - X[hi]) / 311.58; while (lo < hi) { const m = (lo + hi) >> 1; if (X[m] >= x) hi = m; else lo = m + 1; } return lo / TPS; };
+  const xOfT = t => { const k = Math.round(t * TPS); return k < X.length ? X[Math.max(0, k)] : X[X.length - 1] + (k - X.length) / TPS * 311.58; };
+  const grid = spec && spec.grid, period = 60 / (grid ? grid.bpm : 145); let first = grid ? grid.t0 - (spec.offset || 0) : 0; while (first < 0) first += period; while (first - period >= 0) first -= period;
+  const beats = []; for (let t = first; t < X.length / TPS + 2; t += period) beats.push(t);
+  return { GD, path: p, tOfX, xOfT, period, beats, booms: ((spec && spec.moments) || []).map(m => m.t), sections: ((spec && spec.sectionsInfo) || []).map(s => ({ x0: s.from * 30, x1: s.to * 30, kind: s.look || s.kind, mode: s.mode })) };
+}
+// spec / brief "dress": "forge" -> this pass instead of the structure pass and its scene (tools/make.js): bareSpec() takes
+// those keys off, apply() dresses the solved level along its route (make, and make --look)
+const isForge = spec => !!spec && (spec.dress === "forge" || (spec.dress && spec.dress.style === "forge"));
+function bareSpec(spec) {
+  if (!isForge(spec)) return spec;
+  const s = Object.assign({}, spec, { structures: false });
+  for (const k of ["scene", "decochunk", "areafx", "objColour"]) delete s[k];
+  return s;
+}
+function apply(level, events, spec) {
+  if (!isForge(spec)) return [];
+  const GD = require("./io.js").GD, r = dress(level, optionsFor(GD, level, events, spec));
+  level.objects.push(...r.objects); level.header = r.header;
+  return r.notes.map(n => "forge: " + n).concat(`forge: ${r.objects.length} new objects, ${level.objects.length} in all`);
+}
+module.exports = { dress, apply, bareSpec, isForge, optionsFor, LOOKS, CH };
+
+if (require.main === module) {
+  const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; }, io = require("./io.js"), GD = io.GD;
+  if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(1, 3).join("\n")); process.exit(1); }
+  const R = io.readGdlvl(a[0]), level = R.level, spec = opt("--spec") ? JSON.parse(fs.readFileSync(opt("--spec"), "utf8")) : null, ev = JSON.parse(fs.readFileSync(opt("--route"), "utf8")).events;
+  const r = dress(level, optionsFor(GD, level, ev, spec)); level.objects.push(...r.objects); level.header = r.header;
+  const out = opt("--out") || a[0].replace(/\.gdlvl$/, "_forge.gdlvl"); io.writeGdlvl(out, R.rec, level);
+  for (const n of r.notes) console.log("   " + n); console.log(`${path.relative(ROOT, out)}: ${level.objects.length} objects (${r.objects.length} new)`);
+}

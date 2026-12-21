@@ -1504,6 +1504,14 @@ any jump meets them: reads "walk off here"), else another landing (`design.jumpR
 kept as before (6 in 9 pieces); in one sample piece 2 of 5 needed a blocker against a landing jump. Dashes have the same check
 built in (a tap, an early / late release must not land).
 
+**No way without the orb, and portals in every ground mode (g197, 2026-12-21).** Evgeni marked two green ball orbs on Hellgate
+1:34 v24 as redundant: dropping the press dies, but a ball taps a little earlier and again a little later and lands on the plan's
+landing. stepgen now takes the orb out and flies lines of 0-2 plain taps; one that lands there gets a saw on its way, else another
+landing is drawn (`design.orbNeed: false` = off). The whole level: `tools/orbneed.js <level> --all` (v24: 4 of 25 skippable). The
+ball, spider and robot menus also draw `portal` (a gravity portal met on the way, no click), and `design.counts.portal: N` asks
+for N in each piece. Section fields `gen` / `genB` (any sectiongen option, e.g. `{"reverseWave": true, "mini": true}` or
+`{"gateKinds": ["grav","speed"]}`) and `tierB` pass a section's own knobs through typebuild.
+
 **Click by click: difficulty and speed, measured 2026-12-09** (tools/layoutstats.js `section`, 80 cols, seeds 1-3,
 normal / hard / harder / insane; label on the blend scale). The step types are NOT in knowledge/tier_calib.json yet, so
 the tier asked is used raw. Ball and spider land 1-2 tiers high (normal -> Harder/Insane, hard+ -> Demon as a level);
@@ -1701,3 +1709,5 @@ roof bulging down and the floor up round the portal.
 - **Open**: the 1339 / hidden-saw hitboxes in GD (labs GDLM 117 / 118, tools/smoothlab.js); the deco pipeline (outline.js loops, structdeco) knows only 45-degree slopes
   (DECOART.md "Open: 2:1 slopes"); UFO / wave versions (the same walls round a flown wave / ufo path); the page (browser)
   version (node only: `o.pageSim` gives null).
+- **Slack by tier (2026-12-21, g198):** every input may be 5 ticks early or late at easy, 2 at insane (was 2 everywhere, so an easy ship solved Harder). Measured at easy: v2 cost 0.0141 to 0.0074 a second; normal hardly changes. `o.roomAdd` adds rows but gave nothing more at easy.
+

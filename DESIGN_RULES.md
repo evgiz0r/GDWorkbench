@@ -154,6 +154,8 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| Every orb is needed, in every mode: no line of 0-2 plain taps gets past it (Evgeni 2026-12-21: two green ball orbs "redundant") | `tools/orbneed.js --all`, needs.js `orbskip`, stepgen `orbNeed` |
+| Reverse play and back inside every mode, a gravity portal pair in most sections, waves too (Evgeni 2026-12-21: "a bit more reverse portals and back during all game modes") | `tools/gravplay.js`; brief `design.counts.portal`, section `gen.reverseWave` / `gen.gateKinds` |
 | At most ~3 of the same concept in a row inside a section (Evgeni 2026-12-17 on prison escape's ship: "I don't want to have nine of these in a row. Max three of the same concept"). A soft spread, not a hard cap: after ~3 repeats of one idea (a gate, a door column, a jump pattern) the section changes concept, or the part is split into sections that do different things | no check yet |
 | The camera never moves a flying band: GD moves a ship / ufo / wave / swing / ball / spider band with the camera offset (1916) and makes it taller with a zoom out (band lab 2026-12-04, knowledge/camera_gd.md). Keep a flying section's offset at 0 or under, ease offsets in only after its portal, and put hidden blocks on the roof of a zoomed-out one | `tools/bandcam.js` (rules.js "band camera") |
 | Deco that rides the player's height (a lock to player Y) lets go before the player's next mode change, and its duration counts the warped clock (a time warp slows a trigger's clock too: GDLM 82), never padded for slow motion (HouseAdventure 2026-12-04: the drawn ball fell with the cube at the PC) | `tools/lockfall.js` (rules.js "lock fall") |
@@ -204,6 +206,8 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| Structures move, solid and clearly visible: pieces travel a real distance on the beat inside the structure's own shape (belts, hammers, doors, pistons, pillars); a dim light breath is not motion (Evgeni 2026-12-21, Hellgate 1:34 v24: "i want solid movements on strcutures") | `tools/structmotion.js`; built by `"dress": "forge"` (tools/forgedeco.js) |
+| No plain rectangles popping up between background and structures, and no frame riding the screen (Evgeni 2026-12-21, same level) | never picked: moments.js `PLAIN`, typebuild `FX_OF`; `tests/forgedeco.js` |
 | No growth pulses over the level: deco never scales up and back on the beat as a whole (big groups or many groups together); motion lives on small details, staggered, and light / colour carries the beat (Evgeni 2026-12-13, RGB dream: "no just those grothw pulses on the whole level its very crude and no pattern like"). GD's own music-pulsing objects count too: a scene drawn with them pulses by itself (which ids: DECOART.md, the bgart kit) | `tools/growpulse.js` (rules.js "grow pulse"; trigger trains; native ids once confirmed) |
 | Every coin reads as a coin: shiny -- glow, sparkles, a highlight, a bob; a coin a scene hides is drawn by `tools/coinkit.js` (Evgeni 2026-11-30: "all coins should be shiny somehow so its clear") | `tools/coinshine.js` (rules.js "coins") |
 | A caught coin reads as collected, never just gone: hop + flash + rays + sparks, a spin, a glint, dissolves upward (`tools/coinkit.js` collect `fx`; Evgeni 2026-11-30: "it just dissapears") | no check yet (coinshine counts drawn coins, not their catch) |

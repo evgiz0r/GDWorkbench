@@ -13,9 +13,9 @@ assert.strictEqual(M.plan({ music, P, parts: parts.map(p => p.i === 1 ? Object.a
 // the effects: deco only (no hazard, no solid), triggers present
 const path = []; for (let i = 0; i < 240 * 40; i++) path.push({ x: i * 311.58 / 240, y: 45 });
 const c = FX.context({ path });
-for (const e of ["gateShut", "riseReveal", "cameraBreath", "slabsFall"]) {
+for (const e of ["gateShut", "riseReveal", "cameraBreath", "slabsFall", "surge"]) {
   const objs = FX[e](c, { t: 10.1, y: 45 }); assert(objs.length, e);
-  assert(objs.every(o => [211, 901, 1007, 1913, 1916, 1346].includes(o.id)), e + " uses only deco squares and triggers: " + [...new Set(objs.map(o => o.id))]); }
+  assert(objs.every(o => [211, 693, 901, 1007, 1913, 1916, 1346].includes(o.id)), e + " uses only deco squares and triggers: " + [...new Set(objs.map(o => o.id))]); }
 // the check: a portal at 10 s with a moment trigger (group 991) is ok, one at 30 s without is flat
 const xAt = t => t * 311.58;
 const objects = [{ id: 13, x: xAt(10), y: 60, props: {} }, { id: 12, x: xAt(30.2), y: 60, props: {} }, { id: 1913, x: xAt(10.1), y: 400, props: { 57: "991" } }];

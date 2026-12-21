@@ -1004,14 +1004,17 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx
   if (H > 10 && P.bands[0] > 0) G.put(1, P.bands[0] + 5, "A");
   for (const [c, r, t] of P.portals) G.put(c, clamp(r, E(c), E(c) + gap - 1), t);
   const path = []; for (let t = 0; t < P.ys.length; t += 8) path.push([+(t / P.TPC).toFixed(2), +(P.ys[t] / 30 - 0.5).toFixed(2)]);
-  let map = G.rows(); const offsets = {}; if (o.hug !== false && (typeof process === "undefined" || !process.env || process.env.GDLM_WAVEHUG !== "0")) map = hugWave(map, P.ys, P.TPC, ctx(o, 13).d, rng(((o.seed ?? 1) * 7919 + 11) >>> 0), Object.assign({}, o, { _offsets: offsets }));
+  const roomIn = o.entryRoom === false ? 0 : waveRoom(o.speed) + Math.max(0, Math.floor((P.presses.length ? P.presses[0][0] : 0) - HEAD_COLS * (+o.speed || 1)));
+  let map = G.rows(); const offsets = {}; if (o.hug !== false && (typeof process === "undefined" || !process.env || process.env.GDLM_WAVEHUG !== "0")) map = hugWave(map, P.ys, P.TPC, ctx(o, 13).d, rng(((o.seed ?? 1) * 7919 + 11) >>> 0), Object.assign({}, o, { _offsets: offsets, _roomIn: roomIn }));
   map = waveBandRoof(map, P);
-  return Object.assign({ map, mode: "wave", presses: P.presses, path }, Object.keys(offsets).length ? { offsets } : {}); };
+  return Object.assign({ map, mode: "wave", presses: P.presses, path }, roomIn ? { roomIn } : {}, Object.keys(offsets).length ? { offsets } : {}); };
 // THE WAVE'S ROOF AT ITS BAND'S TOP (g185, Hellgate 1:34 v15 at 29.5-32 s): a 13-row wave piece flies inside one 10-row band
 // (the plan never leaves it), but the tunnel's roof stood up to 3 rows over the band's invisible ceiling: GD frames the band
 // (view top = band top + 10), so the roof drew above the screen, and the wave held flat on the invisible ceiling for 1.2 s
 // (the solver's route; tools/slides.js: a held wave skipped 3 presses). Every open cell at or over the band's top (the
 // highest band the plan uses in that column) is filled, so the roof is a real block you see and that kills a held wave.
+// the wave's grace room in columns: 0.75 s at the speed (hugWave ROOM, graceZone)
+function waveRoom(speed) { return Math.round(0.75 * COLS_PER_SEC * (+speed || 1)); }
 function waveBandRoof(map, P) {
   if (!P.bands || !P.bands.length) return map;
   const H = map.length, W = map[0].length, top = new Array(W).fill(-1);
@@ -1054,8 +1057,16 @@ function hugWave(map, ys, TPC, d, R, o = {}) {
   // dies": a mini / big portal is a transition, and a player who lets go or holds there dove into the hugged zigzag's pits):
   // from the portal ~0.6 s on, the floor is the lowest and the roof the highest the flight's envelope reaches in that stretch --
   // one open room with flat edges (typebuild's waveArm puts D tiles on them), and no spikes in it
-  const sizeAt = [...keep].filter(([, ch]) => ch === "I" || ch === "S").map(([k]) => +k.split(",")[0]), inRoom = x => sizeAt.some(pc => x >= pc - 1 && x <= pc + KIN);
-  for (const pc of [...new Set(sizeAt)]) { const a = Math.max(1, pc - 1), b = Math.min(W - 1, pc + KIN); if (b <= a) continue;
+  // THE ROOM IS 0.75 s LONG, AND THE WAY IN HAS ONE TOO (g196, Hellgate 1:34 v24 at 26.84 s: a one-block dip and then a rising
+  // slope 3 columns past the ball -> wave portal; a wave that let go rode the dip into the slope's face. tools/gengrace.js wave:
+  // 5 of 8 normal pieces failed at the way in, 6 of 8 at a size portal, all on a slope met 0.55-0.61 s after the change by a
+  // stray tap, which has to live 0.35 s past a tap in the first 0.3 s): over the first ROOM columns the floor never rises and
+  // the roof never comes down, so whatever the player does there he only meets flat, D-armed surfaces or slopes he flies along
+  // (the way in's room is longer by what trimHead will cut off the piece's head, so 0.75 s of it is left)
+  const ROOM = KIN && Math.max(KIN, waveRoom(o.speed)), ROOM_IN = ROOM && (o._roomIn || ROOM);
+  const sizeAt = [...keep].filter(([, ch]) => ch === "I" || ch === "S").map(([k]) => +k.split(",")[0]), inRoom = x => sizeAt.some(pc => x >= pc - 1 && x <= pc + ROOM);
+  for (let x = 1; x <= Math.min(ROOM_IN, W); x++) { lo[x] = Math.min(lo[x], lo[x - 1]); hi[x] = Math.max(hi[x], hi[x - 1]); }
+  for (const pc of [...new Set(sizeAt)]) { const a = Math.max(1, pc - 1), b = Math.min(W - 1, pc + ROOM); if (b <= a) continue;
     const mn = Math.min(...lo.slice(a, b + 1)), mx = Math.max(...hi.slice(a, b + 1)); for (let x = a; x <= b; x++) { lo[x] = mn; hi[x] = mx; } }
   // 45-degree envelopes: the floor never steeper than one row a column and never above its limit; the roof the same, from above
   const L = lo.map((_, x) => Math.max(0, Math.min(...lo.map((v, k) => v + Math.abs(k - x))))), U = hi.map((_, x) => Math.min(H, Math.max(...hi.map((v, k) => v - Math.abs(k - x)))));
@@ -1068,7 +1079,7 @@ function hugWave(map, ys, TPC, d, R, o = {}) {
   for (const [k, ch] of keep) { const [c, r] = k.split(",").map(Number); set(c, r, ch); }
   // spikes on the flats the flight passes clear of (a floor spike's tip 24 over the floor, the wave 5 + a margin)
   const pk = 0.45 + 0.45 * Math.min(1, d), ss = d <= 0.35 ? 0.4 : d <= 0.7 ? 0.5 : 0.6, small = [], at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c];
-  for (let c = C0 + 1; c < C1 - 1; c++) { if (R() > pk || c < KIN || inRoom(c) || inRoom(c + 1)) continue;
+  for (let c = C0 + 1; c < C1 - 1; c++) { if (R() > pk || c <= ROOM_IN || inRoom(c) || inRoom(c + 1)) continue;
     let mn = Infinity, mx = -Infinity; for (let t = Math.floor((c - 0.5) * TPC); t <= Math.ceil((c + 1.5) * TPC) && t < ys.length; t++) if (t >= 0) { mn = Math.min(mn, ys[t]); mx = Math.max(mx, ys[t]); }
     const f = L[c] === L[c + 1] ? L[c] : null, u = U[c] === U[c + 1] ? U[c] : null;
     // a full spike where the flight passes 18+ over its tip, else a small one (the tier's size, z.offsets) where it passes
@@ -2802,9 +2813,9 @@ const HG_EDGE = 0.6, HG_GAP = 1.2;
 // hazFill, hazGaps) put them exactly where a held or let-go run goes, so they skip the piece's first ~0.55 s (the way in from the
 // join) and the ~0.55 s after each size portal (I / S) inside it. true = column c is in such a zone.
 function graceZone(r, speed) {
-  const W = r.map[0].length, H = r.map.length, sp = +speed || +r.speed || 1, G = Math.ceil(0.55 * COLS_PER_SEC * sp) + 1, at = [0];
+  const W = r.map[0].length, H = r.map.length, sp = +speed || +r.speed || 1, G = r.mode === "wave" ? waveRoom(sp) : Math.ceil(0.55 * COLS_PER_SEC * sp) + 1, at = [0];
   for (let c = 0; c < W; c++) for (let i = 0; i < H; i++) if (r.map[i][c] === "I" || r.map[i][c] === "S") { at.push(c); break; }
-  return c => at.some(pc => c >= pc - 1 && c <= pc + G); }
+  return c => at.some(pc => c >= pc - 1 && c <= pc + (pc === 0 && r.mode === "wave" && r.roomIn || G)); }
 function hazGaps(key, r, LC2, speed = 1, targetMs = null) {
   const HG = require("./hazgap.js"), q = z => { const log = console.log; console.log = () => {}; try { return LC2.planCheck(Object.assign({ key }, z), { every: 1 }); } finally { console.log = log; } };
   const cps = COLS_PER_SEC * speed, H = r.map.length, W = r.map[0].length; let c0 = q(r); if (!c0.ok || !c0.path) return;
@@ -3266,6 +3277,7 @@ function blockers(key, r, LC, share, seed = 1) { const q = z => { const log = co
   const t0 = p => [].concat(p)[0], t1 = p => Array.isArray(p) ? p[1] : t0(p);
   const gaps = []; for (let i = 0; i + 1 < P.length; i++) if (t0(P[i + 1]) - t1(P[i]) >= 2.5) gaps.push(i);
   const want = Math.round(share * gaps.length); if (!want) return out;
+  const GZb = r.mode === "wave" ? graceZone(r) : null;   // (no blocker in a wave's grace rooms: g196)
   const R = rng(((seed ?? 1) * 7349 + 11) >>> 0); for (let i = gaps.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [gaps[i], gaps[j]] = [gaps[j], gaps[i]]; }
   const at = (m, c, row) => row < 0 ? "#" : row >= m.length ? "." : (m[m.length - 1 - row] || "")[c] || ".";
   const put = (m, c, row, ch) => m.map((l, i) => i === m.length - 1 - row ? l.slice(0, c) + ch + l.slice(c + 1) : l);
@@ -3285,6 +3297,7 @@ function blockers(key, r, LC, share, seed = 1) { const q = z => { const log = co
       const cand = [];
       for (const [c, y] of wc.path) { if (c < a || c > b + 2 || c < 3 || c > W - 4) continue; const cell = Math.round(c - 0.5), row = Math.round(y);
         if (row < 0 || row >= H || at(r.map, cell, row) !== ".") continue;
+        if (GZb && GZb(cell)) continue;
         const near = plan.path.filter(p => Math.abs(p[0] - (cell + 0.5)) < 1.2); if (!near.length || near.some(p => Math.abs(p[1] - row) < 1.2)) continue;
         const ch = "#/\\".includes(at(r.map, cell, row - 1)) ? "^" : "#".includes(at(r.map, cell, row + 1)) ? "v" : "s";
         if (ch === "s" && (at(r.map, cell - 1, row) === "#" || at(r.map, cell + 1, row) === "#")) continue;
@@ -3598,13 +3611,13 @@ function wallFill(map, path) {
   if (!grown) return map;
   const out = g.map(l => l.join("")); Object.defineProperty(out, "wallGrown", { value: grown, enumerable: false }); return out;
 }
-function hazPattern(map, path) {
+function hazPattern(map, path, zone = null) {   // zone(c): a column that takes no hazard (a wave's grace rooms, g196)
   const H = map.length, W = map[0].length, g = map.map(l => [...l]), at = (c, r) => r < 0 ? "#" : r >= H || c < 0 || c >= W ? "." : g[H - 1 - r][c];
   const near = new Set(); for (const p of path || []) { const c0 = Math.floor(p[0]); for (let c = c0 - 1; c <= c0 + 2; c++) for (let d = -1; d <= 1; d++) near.add(c + "," + Math.round(p[1] + d)); }
   if (!path || !path.length) return map;
   let changed = 0;
   for (const [hz, back] of [["^", -1], ["v", 1]]) for (let r = 0; r < H; r++) { let c = 0;
-    while (c < W) { const ok = q => at(q, r + back) === "#" && ".^vqs".includes(at(q, r)) && !near.has(q + "," + r);
+    while (c < W) { const ok = q => !(zone && zone(q)) && at(q, r + back) === "#" && ".^vqs".includes(at(q, r)) && !near.has(q + "," + r);
       if (!ok(c)) { c++; continue; } let e = c; while (e + 1 < W && ok(e + 1)) e++;
       const L = e - c + 1, n = [...Array(L)].filter((_, i) => at(c + i, r) !== ".").length;
       const saws = [...Array(L)].map((_, i) => at(c + i, r)).filter(ch => ch === "q" || ch === "s"), saw = saws.length ? (saws.filter(x => x === "q").length >= saws.length / 2 ? "q" : "s") : null;
@@ -3943,7 +3956,7 @@ function make0(key, opts = {}) {
       if (Math.abs(miss) <= 0.75) break; ask = ask - 0.7 * miss; }
     return best; }
   const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "runFloor", "runMode", "runRoof", "runPost", "runShift", "paceMul", "roomAdd", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear", "clearAdd"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "gateKinds", "entry", "exit", "runFloor", "runMode", "runRoof", "runPost", "runShift", "paceMul", "roomAdd", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear", "clearAdd"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
   if (opts.design && typeof opts.design === "object") o.design = opts.design;   // the section designer's knobs (tools/stepgen.js)
   if (Array.isArray(opts.segments)) o.segments = opts.segments;   // a designer plan along one piece (tools/stepgen.js)
@@ -4009,7 +4022,7 @@ function make0(key, opts = {}) {
   for (let k = 0; k < (LC || RP ? (CO ? CO.tries ?? 16 : 8) : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
     let q = (opts.ud && udMake(g, ok)) || g(ok); if (q && q.map && !q.free && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map, q.dual ? "dual" : q.mode);
     if (q && q.map && !q.dual && !q.top && !q.steps && (q.mode === "cube" || q.mode === "robot")) q.map = udCeiling(q.map);
-    if (q && q.map && !q.free && !q.dual && !q.steps && opts.hazPattern !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_HAZPAT === "0")) q.map = hazPattern(q.map, q.path);
+    if (q && q.map && !q.free && !q.dual && !q.steps && opts.hazPattern !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_HAZPAT === "0")) q.map = hazPattern(q.map, q.path, q.mode === "wave" ? graceZone(q, o.speed) : null);
     if (opts.corridor && q && q.map && !q.dual) q = corridorStart(q, typeof opts.corridor === "object" ? opts.corridor : {});
     if (!LC && !RP) { r = q; break; }
     // a seed with no plan after one that has one goes on to the next seed (it once threw away a planned piece whose replay died)
@@ -4510,8 +4523,16 @@ function heldEntry(r, sp) {
   return K.every(k => { const q = PR.replay(Object.assign({}, z, { presses: [[+(pc + k).toFixed(3), +ew.toFixed(3)]] }), P, { every: 4 }); return q.ok || (q.dieCol != null && (q.dieCol > ew || q.dieCol < 0.5)); });   // (a death in the join in front, before the piece, is the join's)
 }
 // hazards in a piece's way-in grace zone (graceZone's first span), counted
-function graceHaz(r, sp) { const H = r.map.length, G = Math.ceil(0.55 * COLS_PER_SEC * (+sp || 1)) + 1; let n = 0;
+function graceHaz(r, sp) { const H = r.map.length, G = r.mode === "wave" ? waveRoom(sp) : Math.ceil(0.55 * COLS_PER_SEC * (+sp || 1)) + 1; let n = 0;
   for (let i = 0; i < H; i++) for (let c = 0; c <= Math.min(G, r.map[i].length - 1); c++) if ("^vijmnoqs".includes(r.map[i][c])) n++; return n; }
+// is a wave piece's way in clear (g196): over its grace room the floor under the path never rises and the roof over it never
+// comes down, so a player who lets go, holds or taps there meets no slope's face and no step
+function waveHead(r, path, sp) {
+  const H = r.map.length, at = (c, q) => q < 0 || q >= H ? "#" : r.map[H - 1 - q][c], SOL = "#/\\7r"; let pf = null, pr = null;
+  for (let c = 0; c <= waveRoom(sp); c++) { const y = (path || []).find(q => q[0] >= c + 0.5); if (!y) return true;
+    let q = Math.round(y[1]); while (q < H && SOL.includes(at(c, q))) q++; let f = q, u = q; while (!SOL.includes(at(c, f - 1))) f--; while (!SOL.includes(at(c, u))) u++;
+    if (at(c, f - 1) === "/" || at(c, u) === "7" || (pf != null && f > pf) || (pr != null && u < pr)) return false; pf = f; pr = u; }
+  return true; }
 function trimHead(key, r, LC2, sp, door) {
   const held0 = HELD_MODES.has(r.mode) && heldEntry(r, sp);
   const rowAt1 = P => { const q = (P || []).find(q => q[0] >= 1); return q ? q[1] : null; }, door0 = door ? rowAt1(r.path) : null;
@@ -4519,14 +4540,15 @@ function trimHead(key, r, LC2, sp, door) {
   if (!(want >= 1) || W - want < 24) return 0;
   const sh = (p, k) => Array.isArray(p) ? p.map(x => +(x - k).toFixed(4)) : +(p - k).toFixed(4);
   for (const k of [want, Math.ceil(want * 0.66), Math.ceil(want * 0.33)].filter((x, i, a) => x >= 1 && a.indexOf(x) === i)) {
-    const z = Object.assign({}, r, { map: r.map.map(l => l.slice(k)), presses: r.presses.map(p => sh(p, k)) });
+    const z = Object.assign({}, r, { map: r.map.map(l => l.slice(k)), presses: r.presses.map(p => sh(p, k)) }); if (r.roomIn) z.roomIn = Math.max(waveRoom(sp), r.roomIn - k);
     if (r.offsets) { z.offsets = {}; for (const [kk, v] of Object.entries(r.offsets)) { const [c, q] = kk.split(",").map(Number); if (c >= k) z.offsets[(c - k) + "," + q] = v; } }
     const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, z)); } catch (e) { c = null; } finally { console.log = log; }
     if (!c || !c.ok) continue;
     if (door0 != null) { const d1 = rowAt1(c.path); if (d1 == null || Math.abs(d1 - door0) > 0.5) continue; }
     if (held0 && !heldEntry(z, sp)) continue;   // (the cut took the held press's room: g177)
+    if (z.mode === "wave" && !waveHead(z, c.path, sp)) continue;   // (the cut moved a slope into the way in: g196, Hellgate 1:34 v24)
     if (graceHaz(z, sp) > graceHaz(r, sp)) continue;   // (the cut brought a hazard into the way-in's grace zone: g177, Hellgate v13's smooth ship)
-    r.map = z.map; r.presses = z.presses; if (z.offsets) r.offsets = z.offsets;
+    r.map = z.map; r.presses = z.presses; if (z.offsets) r.offsets = z.offsets; if (z.roomIn) r.roomIn = z.roomIn;
     r.path = c.path && c.path.length ? c.path : (r.path || []).map(q => [+(q[0] - k).toFixed(2), ...q.slice(1)]);
     if (r.orbClicks) r.orbClicks = r.orbClicks.map(q => Array.isArray(q) ? [q[0] - k, ...q.slice(1)] : q && typeof q === "object" && q.c != null ? Object.assign({}, q, { c: q.c - k }) : q);
     r.headCut = k; return k; }
@@ -4644,7 +4666,7 @@ function coverRides(key, r, LC2) {
     if (left.bare >= q.bare) continue;
     r.map = t.m; r.path = path; r.rideCover = { roof: roof ? roofs.length : 0, floor: floor ? floors.length : 0 }; if (left.bare) r.bareRides = left.bare; else delete r.bareRides; return; }
   r.bareRides = q.bare; }
-module.exports = { heldEntry, HELD_MODES, wallFill, closePrejumps, blockSlide, blockSlides, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { waveWins, waveRoom, heldEntry, HELD_MODES, wallFill, closePrejumps, blockSlide, blockSlides, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 // click-by-click section types (tools/stepgen.js) register themselves in GEN; node only (the page bundle does not carry them yet)
 if (typeof require === "function" && typeof module !== "undefined" && module.exports && !(typeof window !== "undefined")) { try { require("./stepgen.js"); } catch (e) { if (process.env.STEPDBG) console.error(e); } }
 

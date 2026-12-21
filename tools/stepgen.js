@@ -47,14 +47,14 @@ const MENU = {
 // surface is built under where it arrives, D rows away (design.swipe: [min, max] rows; default by tier) -- with the cube's walk-off
 // orbs on the way (yellow, blue, green).
 const MENUS = {
-  ball:   { swipe: [3.0, 3.0], orb: [0.2, 0.5], flip: [0.0, 0.4], green: [0.0, 0.3], jorb: [0.3, 0.6], jflip: [0.0, 0.4], jgreen: [0.0, 0.3] },
-  spider: { swipe: [3.0, 3.0], orb: [0.2, 0.4], flip: [0.0, 0.4], green: [0.0, 0.3] },
+  ball:   { swipe: [3.0, 3.0], orb: [0.2, 0.5], flip: [0.0, 0.4], green: [0.0, 0.3], jorb: [0.3, 0.6], jflip: [0.0, 0.4], jgreen: [0.0, 0.3], portal: [0.0, 0.7] },
+  spider: { swipe: [3.0, 3.0], orb: [0.2, 0.4], flip: [0.0, 0.4], green: [0.0, 0.3], portal: [0.0, 0.7] },
   // THE ROBOT (2026-12-09): the cube's jumps with a HOLD -- how long the button stays down sets how high and far it goes; each jump's
   // hold is drawn and kept only if it lands (its press and its release each keep the window) and a short tap there would not
   // THE UFO (2026-12-09): it clicks in the air -- `hops` = 1-4 clicks from the edge of a platform across a pit, each one needed (a missed
   // one falls in), landing up to 3 rows higher or lower; the cube's spikes and orbs on the way. Its map is its band (10 rows)
   ufo:    { spike: [2.0, 1.4], hops: [3.0, 3.0], orb: [0.1, 0.3], jorb: [0.3, 0.8], flip: [0.0, 0.3], jflip: [0.0, 0.6], portal: [0.0, 0.5] },
-  robot:  { spike: [3.0, 2.0], gap: [0.0, 0.5], up: [1.6, 1.2], down: [1.2, 1.0], orb: [0.2, 0.4], flip: [0.0, 0.35], green: [0.0, 0.3] },
+  robot:  { spike: [3.0, 2.0], gap: [0.0, 0.5], up: [1.6, 1.2], down: [1.2, 1.0], orb: [0.2, 0.4], flip: [0.0, 0.35], green: [0.0, 0.3], portal: [0.0, 0.6] },
 };
 // SPIKE RUN WINDOWS (2026-12-10): for a mode, speed and hold, the presses that clear N spikes on flat ground, as [first, last]
 // columns relative to the run's first spike (measured once in the real physics, then cached), per pattern: N full spikes, then
@@ -315,6 +315,24 @@ function stepcube(o) {
           const ok = check(tr, pr, upto, lx, hl, uN); if (!ok) continue; ex2 = tr; res = ok; blocks += k; done = true; shut.add(name); break; } }
       if (!done && (name === "buffer" || name.startsWith("jump"))) { if (process.env.STEPWHY && name !== "buffer") console.error("orb: a jump instead lands", JSON.stringify(q.slice(-1))); return null; }   // a no-buffer orb was asked and nothing blocks the buffer: try another landing
     }
+    // NO WAY WITHOUT THE ORB (g197, Evgeni 2026-12-21 on Hellgate v24's two green ball orbs: "can be skipped"): dropping the press
+    // dies, but a ball / spider just taps a little earlier and again a little later and lands where the plan lands. With the orb
+    // taken out, no line of 0-2 plain taps may land on the plan's landing: a saw on the line's way, else another landing.
+    // design.orbNeed: false = off. The whole level's check: tools/orbneed.js --all
+    if (DS.orbNeed !== false) { const isOrb = q => Math.floor(q[0]) === Math.floor(p2) && /[YBE]/.test(q[2]), pre = pr.slice(0, n - (two ? 2 : 1));
+      const from = Math.max((pre.length ? pe(pre[pre.length - 1]) + 0.4 : 0), land || 0, p2 - 8), T = []; for (let t = from; t < upto - 1; t += 0.45) T.push(+t.toFixed(3));
+      const way = ex3 => { const m = render(Object.assign({}, ex3, { items: ex3.items.filter(q => !isOrb(q)) }), Math.ceil(upto) + 1), tr = q => { const r = run(m, q); return { r, ok: alive(r, upto) && landed(r, lx, hl, uN) != null, to: r.dieCol ?? 1e9 }; };
+        const r0 = tr(pre); if (r0.ok) return r0.r; for (const t of T) { if (t >= r0.to) break; const r1 = tr(pre.concat([t])); if (r1.ok) return r1.r;
+          for (const t2 of T) { if (t2 < t + 0.9) continue; if (t2 >= r1.to) break; const r2 = tr(pre.concat([t, t2])); if (r2.ok) return r2.r; } }
+        return null; };
+      let v = way(ex2);
+      for (let k = 0; v && k < 4; k++) { const map = render(ex2, Math.ceil(upto) + 1), pp = []; for (const pq of planned) for (const pt of run(map, pq).path) pp.push(pt);
+        const cand = []; for (const [c, y] of v.path) { const cc = Math.round(c), rr = Math.round(y); if (c < from || c > upto - 0.5 || rr < 1 || rr > H - 2 || cand.some(z => z[0] === cc && z[1] === rr) || map[H - 1 - rr][cc] !== "." || Math.hypot(c - cc, y - rr) > 0.6) continue;
+          let dm = 1e9; for (const [a2, b2] of pp) dm = Math.min(dm, Math.hypot(a2 - cc, b2 - rr)); if (dm >= 0.85) cand.push([cc, rr, dm]); }
+        cand.sort((a, b) => b[2] - a[2]); let got = false;
+        for (const [cc, rr] of cand.slice(0, 5)) { const tr = Object.assign({}, ex2, { items: ex2.items.concat([[cc, rr, "s"]]) }), ok = check(tr, pr, upto, lx, hl, uN); if (!ok) continue; ex2 = tr; res = ok; blocks++; got = true; break; }
+        if (!got) break; v = way(ex2); }
+      if (v) { if (process.env.STEPWHY) console.error("orb: a way without it lands"); return null; } }
     const map = render(ex2, Math.ceil(upto) + 1), buffer = !!lives(map, bufOf(pr), 'buffer');
     // the aim window now (the orb buffered where it can be, else clicked as planned), ms
     let aimMs = null; if (two && prev != null) { const tryJ = jp => { const q = pr.slice(); q[n - 2] = jp; return lives(map, buffer ? bufOf(q, jp) : q); };
@@ -562,18 +580,24 @@ function stepcube(o) {
           return { pillar: { a: s2, h: hl, ud: uC }, edge: e, items: it, presses: pr, land: ok.L, h: hl, newUd: uC, k: K, gap: [e, s2], flipSide: true, chain: spec }; } }
       return null; }
     // a gravity portal on the way: the jump over a pit goes through it (G up, N back); no press of its own
-    if (a === "portal") { const e = Math.ceil(p + 0.6), uN = !u, ch = u ? "N" : "G";
-      const p1 = +p.toFixed(3), base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, free = run(render(base, e), n0.concat([p1]));
-      const fp = after(free, p1, u); let ap = fp[0]; for (const q of fp) if (q[1] > ap[1]) ap = q;   // the apex
-      const pc = Math.round(ap[0]), pr0 = Math.round(act(ap[1], u)); const it = [-1, 0, 1].map(dr => [pc, pr0 + dr, ch]);
-      if (pr0 < 2 || pr0 > H - 3) return null;
-      const fly = run(render({ pillars: base.pillars, items: it }, e), n0.concat([p1])), path = after(fly, pc, uN); if (path.length < 4) return null;
+    // GRAVITY PORTALS IN EVERY GROUND MODE (Evgeni 2026-12-21 on Hellgate v24: "a bit more reverse portals and back during all game
+    // modes"; the ball, spider and robot had none): beside the cube's jump through one,
+    //   back -- the ball's swipe turned back in the air: the click sends it up, the portal down again onto the next floor
+    //   drop -- it rolls off the edge, falls through the portal and lands on the other side, no click (a no-click path element)
+    if (a === "portal") { for (const v of M === "ball" ? shuffle(["back", "drop"]) : M === "spider" ? ["drop"] : M === "robot" ? shuffle(["jump", "drop"]) : ["jump"]) { const r = gravPortal(v); if (r) return r; } return null; }
+    function gravPortal(v) { const e = Math.ceil(p + (v === "drop" ? 0 : 0.6)), uN = v === "back" ? u : !u, ch = uN ? "G" : "N"; if (v === "drop" && e <= (land || 0) + 1.2) return null;
+      const p1 = +p.toFixed(3), pr = v === "drop" ? n0 : n0.concat([p1]), base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, free = run(render(base, e), pr), fp = after(free, v === "drop" ? e : p1, u);
+      // where the portal stands: the jump's apex; the swipe 2.4+ rows on its way; the fall 1.3 rows under the edge
+      let ap = null; if (v === "jump") { ap = fp[0]; for (const q of fp) if (q[1] > ap[1]) ap = q; } else ap = fp.find(q => v === "back" ? q[1] >= h + 3.4 : q[1] <= h - 0.3);
+      if (!ap) return null; const pc = Math.round(ap[0]), pr0 = Math.round(act(ap[1], u)), it = [-1, 0, 1].map(dr => [pc, pr0 + dr, ch]); if (pr0 < 2 || pr0 > H - 3) return null;
+      const fly = run(render({ pillars: base.pillars, items: it }, e), pr), path = after(fly, pc, uN); if (path.length < 4) return null;
       const lu = loc(ap[1], uN);
-      for (const K of [2, 3, 1, 4]) { const hl = Math.round(lu) - K - 1; if (hl < 0 || hl > HMAX) continue;
-        const down = path.find(q => q[1] <= hl + 1.6); if (!down) continue;
+      for (const K of [2, 3, 1, 4]) { const hl = Math.round(lu) - K - 1; if (hl < 0 || hl > HMAX) continue; let top = 0; path.forEach((q, i) => { if (q[1] > path[top][1]) top = i; });
+        const down = path.slice(v === "jump" ? 0 : top).find(q => q[1] <= hl + 1.6); if (!down) continue;
         for (const s of [Math.floor(down[0]) - 1, Math.floor(down[0]), Math.floor(down[0]) + 1]) { if (s <= pc) continue;
-          const nw = { a: s, b: s + 6, h: hl, ud: uN }, ex = { pillars: base.pillars.concat([nw]), items: it, side: sideFor(e, s, "b") }, pr = n0.concat([p1]);
-          const ok = check(ex, pr, s + 2, s - 1, hl, uN); if (ok) return { pillar: { a: s, h: hl, ud: uN }, edge: e, items: it, presses: pr, land: ok.L, h: hl, newUd: uN, k: K, gap: [e, s], flipSide: true }; } }
+          const nw = { a: s, b: s + 6, h: hl, ud: uN }, ex = { pillars: base.pillars.concat([nw]), items: it, side: sideFor(e, s, "b") };
+          const ok = v === "drop" ? (r => { if (!alive(r, s + 2)) return null; const L = landed(r, s - 1, hl, uN); return L == null || !roofOk(ex) ? null : { L }; })(run(render(ex, s + 3), pr)) : check(ex, pr, s + 2, s - 1, hl, uN); if (!ok) continue;
+          return Object.assign({ pillar: { a: s, h: hl, ud: uN }, edge: e, items: it, land: ok.L, h: hl, newUd: uN, k: K, gap: [e, s], flipSide: true, via: v }, v === "drop" ? {} : { presses: pr }); } }
       return null; }
     return null;
   }

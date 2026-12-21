@@ -788,6 +788,10 @@ another object of the same layer and order; translucent ones only when they touc
 same triggers become one. Checked by rendering 36 fixed views of each level before / after (`shoot.js --frames`): Hellgate 90
 0.001% of pixels differ, TowerOfSkill 0.004%. The first version merged long strips and lost TowerOfSkill's rims (centre culling)
 and dropped a door's fill (a missing key 24 read differently): both rules above come from that. `node tests/objopt.js`.
+**Turned pieces (2026-12-21, found on Hellgate 1:34's new deco):** objopt read a piece's turn and flips from its raw keys (4, 5, 6)
+while builders often set only `o.rot` / `o.flipX`, so slanted stripes and X braces counted as upright: touching ones were merged
+into 3-block bars, crossed ones dropped as copies, and thin.js took a turned square for a cover. `sameTurn` writes the fields into
+the keys first; every level whose builder makes turned 211s was hit ("the bad structures"). `tests/objopt.js` "turned pieces".
 
 | level | before | after | saved |
 |---|---|---|---|

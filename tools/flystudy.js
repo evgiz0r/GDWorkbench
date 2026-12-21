@@ -10,7 +10,7 @@ const fs = require("fs"), path = require("path");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
 const TYPES = arg("types", "fly,my-mwz1s7po,flappy").split(","), TIERS = arg("tiers", "easy,normal,hard,harder,insane,extreme").split(",");
 const SEEDS = +arg("seeds", 6), COLS = +arg("cols", 72), OUT = arg("out", path.join(__dirname, "..", "local", "flystudy"));
-const MODE = { fly: "ship", "my-mwz1s7po": "ship", flappy: "ufo" };
+const MODE = { fly: "ship", "my-mwz1s7po": "ship", flappy: "ufo", smoothship: "ship" };
 const quiet = f => { const l = console.log, e = console.error; console.log = console.error = () => {}; try { return f(); } finally { console.log = l; console.error = e; } };
 const med = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 

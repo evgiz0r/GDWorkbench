@@ -142,18 +142,21 @@ function make(o, X) {
   // tick or two off the sim inside a window): the walls also go round the flights with each switch of the hold moved
   // +-design.slack ticks (default 2) with every other input where it is, so a press or a release a few ticks off still clears
   // (tools/genedge.js measures it: strict window >= 2 x 3 ticks); design.slack: 0 = off
-  const SLK = +(o.slack ?? process.env.GDLM_SMOOTHSLACK ?? 2), slackOf = SLK => { const slackP = []; if (SLK > 0) { const sw = []; for (let t = 0; t < held.length; t++) if (!!held[t] !== !!held[t - 1]) sw.push(t);
+  const SLK = +(o.slack ?? process.env.GDLM_SMOOTHSLACK ?? Math.max(2, Math.round(mix(5, 2)))), slackOf = SLK => { const slackP = []; if (SLK > 0) { const sw = []; for (let t = 0; t < held.length; t++) if (!!held[t] !== !!held[t - 1]) sw.push(t);
     const keep = held.slice();
     for (const t of sw) for (const dt of [-SLK, SLK]) { const t2 = t + dt; if (t2 < 0) continue; held.length = 0; keep.forEach((v, i) => held[i] = v);
       const v = !!keep[t]; if (dt < 0) for (let i = t2; i < t; i++) held[i] = v; else for (let i = t; i < t2; i++) held[i] = !v;
       const r = run(endT); for (const p of r.P) { const cx = p.x / 30 - Wd.L.x0; if (cx > -1 && cx < W + 1) slackP.push([cx, clamp(p.y, bLo + 15, bHi - 15)]); } }
     held.length = 0; keep.forEach((v, i) => held[i] = v); if (process.env.SMOOTHDBG) console.error("smoothship: slack paths", SLK, sw.length, slackP.length); } return slackP; };
+  // the slack follows the tier (5 ticks each way at easy, 2 from hard up; Evgeni 2026-12-21 on Hellgate 1:34 v24, whose ship was
+  // asked Normal: "maybe the ship is slightly hard" -- an easy ship had the same 2-tick slack as an insane one and solved Hard);
+  // o.roomAdd: that many more open rows
   // a corridor of ONE height wins over FULL slack (tests/smoothship.js: within 1.5 rows): slack 1 where the full one spreads
   // it, but never 0 (g192, Hellgate 1:34 v23 s10 seed 60514 at 67-68 s: the 0-slack fallback left 3 inputs with 1-tick strict
   // windows, 8 of 18 under 2 ticks): a fair ship wins over an even one, so the slack-1 corridor stays even when it is uneven
-  let cw = null; for (const k of [...new Set([SLK, Math.min(SLK, 1)])].filter(k => k > 0 || SLK === 0)) { const slackP = slackOf(k);
+  let cw = null; for (const k of [...new Set([SLK, Math.min(SLK, 3), Math.min(SLK, 2), Math.min(SLK, 1)])].filter(k => k > 0 || SLK === 0)) { const slackP = slackOf(k);
   const cwk = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
-    consistent: true, centreWin: mix(0.9, 0.6), minHalf: Math.max(0, roomRows(d) * 30 / 2 - m), yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
+    consistent: true, centreWin: mix(0.9, 0.6), minHalf: Math.max(0, (roomRows(d) + (o.roomAdd || 0)) * 30 / 2 - m), yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
   if (cwk) cw = cwk; if (cw && cw.gap && cw.gap.max - cw.gap.min <= 45) break; }
   if (!cw) return fail(7);
   cw.free.push(...zoomObjs());
