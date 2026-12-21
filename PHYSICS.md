@@ -2056,7 +2056,7 @@ All three runs matched the sim to under 0.5 units until these points (Stereo Mad
   (stations 1, 2: the seat tick and y were already right). Landing just before the foot (3) or past the top on the plateau (4)
   is plain 11.18. TowerOfSkill's cube stood on the slope's foot (y 47.28), so the same +0.741. The Journey's 0.5x case: +0.21
   (one sample). In lib/physics.js `SLOPE_JUMP_ADD` per speed and rise; other speeds, mini and down slopes not measured (no
-  change); `GDLM_SLOPEJUMP=0` = off. Open: why these numbers (+0.741 / +0.400 are close to 1.047 x sin of 45 / 22.5 deg).
+  change); `GDLM_SLOPEJUMP=0` = off. Why: a quarter of the slope launch at its 0.4 floor ("A ball tapped on a slope").
 
 **Dash and the options trigger (2026-12-12).** Dash's saved route (clear on 2026-12-01 physics) stops clearing from
 1dc0bb0a, the options 165 rule (bisected over the physics commits). A first fix skipped every 2899 that also sets 199. The
@@ -2210,6 +2210,13 @@ From one 195 s GD run whose every difference from the sim was traced (knowledge/
 A ball that taps because the button was already down when it landed starts at 3.354 with no gravity on that tick, the cube's
 landing-jump rule. GDLM 120 picks 2-2-2-2-2, both GD runs: taps at ticks 31404 and 31602 were the only two held ones in the three
 towers played, and the only ones off (up to 1.4 units); the 77 fresh taps have gravity on their tick. `GDLM_BALLHELD=old`.
+
+## A ball tapped on a slope (2026-12-21)
+A ball tapped on a rising slope takes a quarter of the slope's launch on top of its jump, and does not get the launch itself after:
+0.3 x (11.420 + 0.25 x 3.729) = 3.7057, GD 3.7056 (Hexagon Force, log 1797080856014 tick 4369, a full 2:1 ride at 2x; one sample).
+The sim had flipped it and then launched it the wrong way (-3.729), so Hexagon Force's saved route died at 20.2%.
+`GDLM_BALLSLOPETAP=old`; `node tests/slope_launch.js`. The cube's measured +0.741 / +0.400 are the same quarter at the launch's 0.4
+floor; a cube jump after a LONG ride should then get up to +1.85, no GD log has one (open; a lab would be a cube jumping after 3 slopes).
 
 ## A spider teleport past a column (2026-12-21)
 GD judges the landing of a spider's teleport from where the teleport puts the player. The sim judged it from the floor the spider
