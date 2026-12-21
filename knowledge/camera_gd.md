@@ -116,3 +116,9 @@ bottom is at -90 (GD's clamp).
 - The follow camera keeps the player ~205 units from the view's left edge at zoom 1.
 In the sim: lib/vfx.js (statics with exit / x only, centresOf for camera locks under a held view), viewer/index.html,
 tools/sceneview.js; lib/physics.js staticBand ends a static band at an exit / x-only 1914 (the band after an exit is ASSUMED).
+
+### The zoom grows the band about its middle (2026-12-21)
+GDLM 120 v6 / v7 probe runs (knowledge/labs/gdlm120_v6v7_split.txt): a spider band set at 630 / 900 under zoom 0.7 had GD's roof
+at 957.9 (the spider teleported to 944.4 = roof - 13.5). That is the band's height H / z grown about its middle:
+floor = f - (H / z - H) / 2, roof = floor + H / z, the floor never under 0 (band lab station 6: zoom 0.55 on the ground,
+floor 0, roof over 489 = 300 / 0.55 from 0). lib/physics.js offsetBand; `GDLM_ZOOMBAND=top` = the old guess (all growth on the roof).

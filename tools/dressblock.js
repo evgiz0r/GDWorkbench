@@ -19,6 +19,20 @@ function coverers(level) {
   return { deco, covers, kind };
 }
 
+
+// clip(d, cx, cy): a copied piece cut to the 30 x 30 cell it dresses (2026-12-20, GDLM 120 room 7: a tall row-design strip
+// (scale y 4) copied onto one fixer block hung a pale column 3 rows over air). A 211 square is cut to the cell; any other piece
+// (triangles, glows) is kept only when its centre is in the cell. Returns the cut piece, or null when nothing is left.
+function clip(d, cx, cy, h = 15) {
+  if (d.id !== 211) return Math.abs(d.x - cx) <= h + 1 && Math.abs(d.y - cy) <= h + 1 ? d : null;
+  const p = { ...(d.props || {}) }, s = +(p["32"] || 1), sx = +(p["128"] || 1) * s, sy = +(p["129"] || 1) * s;
+  const x0 = Math.max(d.x - 15 * sx, cx - h), x1 = Math.min(d.x + 15 * sx, cx + h), y0 = Math.max(d.y - 15 * sy, cy - h), y1 = Math.min(d.y + 15 * sy, cy + h);
+  if (x1 - x0 < 1 || y1 - y0 < 1) return null;
+  if (x1 - x0 >= 30 * sx - 0.01 && y1 - y0 >= 30 * sy - 0.01) return d;
+  delete p["32"]; p["128"] = String(+((x1 - x0) / 30).toFixed(3)); p["129"] = String(+((y1 - y0) / 30).toFixed(3));
+  return { ...d, props: p, x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
+}
+
 function dressLike(level, targets) {
   const { deco, covers, kind } = coverers(level), sc = (q, k) => +((q.props && (q.props[k] || q.props["32"])) || 1);
   const solids = level.objects.filter(q => kind(q) === "solid");
@@ -43,7 +57,7 @@ function dressLike(level, targets) {
     const parts = deco.filter(d => (covers(src, d) || inCell(d)) && !String((d.props || {})["57"] || "").split(".").some(g => moved.has(g)));
     for (const d of parts) { const p = { ...(d.props || {}) }, sx = +(p["128"] || p["32"] || 1);
       if (sx > 1) { p["128"] = "1"; if (p["32"] && !p["129"]) { p["129"] = p["32"]; delete p["32"]; } }
-      level.objects.push({ ...d, props: p, x: sx > 1 ? t.x : d.x - src.x + t.x, y: d.y - src.y + t.y }); added++; }
+      const c = clip({ ...d, props: p, x: sx > 1 ? t.x : d.x - src.x + t.x, y: d.y - src.y + t.y }, t.x, t.y); if (c) { level.objects.push(c); added++; } }
   }
   return added;
 }
@@ -78,10 +92,11 @@ function dressRun(level, runs) {
     const src = cand.map(b => [b, partsOf(b)]).filter(p => p[1].length).sort((a, b) => (b[1].length - Math.hypot(b[0].x - cx, b[0].y - r.y) / 100) - (a[1].length - Math.hypot(a[0].x - cx, a[0].y - r.y) / 100))[0];
     if (!src) continue;
     for (const d of src[1]) { const p = { ...(d.props || {}) }; delete p["32"]; p["128"] = String(+(w / 30).toFixed(3)); if (!p["129"]) p["129"] = String(sc(d, "129"));
-      level.objects.push({ ...d, props: p, x: cx, y: d.y - src[0].y + r.y }); added++; } }
+      const c = clip({ ...d, props: p, x: cx, y: d.y - src[0].y + r.y }, cx, r.y, 15); if (c && c.id === 211) { const q = { ...c.props }; q["128"] = String(+(w / 30).toFixed(3)); c.props = q; c.x = cx; }
+      if (c) { level.objects.push(c); added++; } } }
   return added;
 }
-module.exports = { dressRun, dressLike, bareSolids, dressPlain };
+module.exports = { clip, dressRun, dressLike, bareSolids, dressPlain };
 
 if (require.main === module) {
   const a = process.argv.slice(2), f = a.find(x => !x.startsWith("--")), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };

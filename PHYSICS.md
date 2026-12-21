@@ -45,6 +45,23 @@ station. Run: install it (with the user's yes), `node tools/probe.js play save:"
 then `probe.js result` and `tools/probe_frames.js` against the sim. Left out on purpose: teleport 3022 (2902 -> 2064 is in since 2026-11-29 as a guess: x, y = the target's centre, speed kept, grounded off; GDLM 85 checks it, LABS.md)
 (unknown ids, never guessed) and turned slopes (a lab of their own).
 
+## No jump snap after riding a slope (2026-12-20, GD-checked)
+GD's jump snap pulls x toward the block a cube last landed on when it lands on the next stair block (SNAP_PAT, max 1 unit at
+1x). A cube that RODE a slope keeps no such memory: GDLM 120's fixed-pick copy (GD run 2, tick 35479) runs up two 45-degree
+slopes from a block, off the top onto a block level with it; the game moved 1.297 that tick, the sim snapped +1 (2.297). The one
+unit grew into a ship 14 units lower than the game's 30 s later and a saw the game hit and the sim missed. Now `wasSlope` clears
+the snap memory (lib/physics.js, `GDLM_SLOPESNAP=old` = the old rule); the sim then matches x at 35481 and dies where the game
+did (tick 41089). Ledger row `slope-nosnap`. Open: a block landing after a slope left mid-way (jumped off) is unchecked.
+
+## No upside-down coyote with "Fix Gravity Bug" on (2026-12-20, GD-checked)
+GD's flipped "is falling" bug lets an upside-down cube that walked off a ledge jump for a few ticks (the mains, the user's
+Clutterfunk runs). Our levels set "Fix Gravity Bug" (kA32,1), and there GD does NOT: GDLM 120 random tower, PC probe run
+2026-12-20, tick 11515, a press 2 ticks after a flipped cube left a ledge did nothing; the sim jumped. lib/physics.js clears
+the on-ground flag at once when `w.fixGrav` (`GDLM_COYOTE_FIX=0` = old). Routes that leaned on it (routecheck, old vs new,
+4 of 208 levels): GDLM 120's room 6 (routefix: 10 repairs), Rainbow Road's planet build (1 repair); still dying, OPEN:
+levels/lab/gdlm_rgb_dream (70.4%, spike: the laptop project's level, its route needs a re-plan), the outloop / hoploop labs
+(100%, a saw past where GD's early end trigger stops them: harmless). Ball coyote with the fix on: unchecked.
+
 ## How physics is checked
 
 | check | what it is | run |

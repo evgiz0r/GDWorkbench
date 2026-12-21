@@ -840,6 +840,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **`tools/opengate.js <level>`** -- flying exits that reach their portal in open air, not a corridor (typebuild JOIN_CORR builds it); rules.js "open gate". **`tools/patcheck.js <level>`** -- structure pattern motifs touching the outline or not centred in their structure (OFFCENTRE); rules.js "pattern edge". **`tools/structmotion.js <level>`** -- do the structures visibly change as often as the deco (DULL windows; minimal.js's colour wave is the fix); rules.js "structure motion". tools/popin.js also flags VANISH (deco switched off while in view).
 - **`tools/slopeinline.js <level ...>`** -- slopes left bare in a dressed level whose flat edges have nested inlines (Evgeni 2026-12-12: "the line has no texture at all like the other pieces"); rules.js "slope inline"; minimal.js crystal draws the slope's inlines.
 - **`tools/bandride.js <level> [--route r.json]`** -- route stretches on GD's ground, a band floor or a band roof (Evgeni 2026-12-18 on the RGB dream: ball / spider "should just die" there); exit 1 on any; tools/sketchlevel.js face seals keep sketch levels at 0.
+- **`tools/decoair.js <level ...> [--fix [--narrow]]`** -- structure design pieces (T1 squares / triangles) over cells the player's space reaches (flooded from <level>.planned.json): a fixer block dressed with a whole strip of its neighbour hung a 4-row column over air (GDLM 120, 2026-12-20); dressblock.js clips its copies to the cell since; rules.js "deco over air"; test `node tests/decoair.js`. tools/wbshots.js `--pos` prints the player's world x, y per frame.
 - **`tools/spikeedge.js [level ...]`** -- spikes over their structure's edge (the timing knob's nudge past a ledge end; Evgeni 2026-12-12: "put a small spike instead that aligns to the border"); make.js shrinks them flush on every write; rules.js "spike edge".
 - **`tools/spikebase.js [level ...]`** -- spikes standing on nothing (no block, slope or spike on the base side, not on the ground; Evgeni 2026-11-30: "a reversed spike"); rules.js "spike base"; `--fix <spec>` gives each a holder block (or takes it out) with the saved route still clearing, typebuild --run does it after make.
 - **`tools/flatflight.js <level>`** -- flying stretches that fly level (nothing to do; rules.js "flat flight", typebuild's seed score). **`tools/glowjoints.js <level>`** -- drawn lines (cracks) with rough or folded joints (rules.js "glow joints"). **`tools/motionlab.js`** -> GDLM 97 motion lab: one stretch of a level with its deco triggers, shot every 1/8 s by the probe mod, to see if the pulses and flows move in GD as in the viewer (LABS.md). tools/portalroom.js CROWDED: blocks in the clear zone round a mode change (rules.js "portal room"); rules.js "stretched portal".
@@ -1063,6 +1064,14 @@ Confirmed:
 - A camera lock (move 141 / 142) fired before ~0.8 s never engages on the FIRST attempt after entering a level (the camera is
   parked; the object stays where it was: GDLM 87 run 2); fired later, or on any later attempt, it works and rides a teleport.
   EFFECTS.md "The camera on the FIRST attempt is parked".
+- A zoom grows a flying / spider band about its MIDDLE, the floor kept over the ground: GDLM 120's spider band 630 / 900 at
+  zoom 0.7 has GD's roof at 957.9 = 900 + (270 / 0.7 - 270) / 2 (v6 / v7 probe runs, 2026-12-21); the sim had put all the
+  growth on the roof (1015.7). And a spider teleports on a landing only while the button is still down (v7: released a
+  tick before landing, no teleport, died at 63.5 s; the sim had kept the orbs' one-tick grace). lib/physics.js offsetBand,
+  `GDLM_ZOOMBAND=top` / `GDLM_SPIDERKEEP=1` = the old rules; knowledge/labs/gdlm120_v6v7_split.txt.
+- An upside-down rider whose centre is past a ceiling slope's low end (only the slope's corner touching, a flat block carrying on)
+  stays level, vy 0: GDLM 120 v8 probe run, a spider teleported onto that seam stayed on the ceiling; the sim had given it the
+  slope's speed (-5.77) and dropped it. lib/physics.js `CEILSEAM`, `GDLM_CEILSEAM=0` = old; knowledge/labs/gdlm120_v8_death.txt.
 - Flipping gravity halves vertical speed (blue orb and ceiling blue pad in the recording move at
   half the decompile's velocity). The decompile's ringJump alone does not show this.
 
@@ -1081,7 +1090,8 @@ gdsolver's `data/`, never committed). `node tests/tas_progress.js` is a ratchet 
 level gets -- raise its numbers when a fix gets further, never lower them. Facts found this way:
 slab (40) hitbox is centred; ids 5/73/80 are scenery; every slope skin is a slope; GD 2.2's own
 decoration list (`lib/objects_gd22.js`) beats OpenGD's 2.1 table; an upside-down cube that walks
-off a ledge can still jump until it falls faster than 2g (GD bug). Polargeist gets to 909/925.
+off a ledge can still jump until it falls faster than 2g (GD bug; only with "Fix Gravity Bug" off -- in our levels, kA32,1, it
+cannot: GDLM 120 GD run 2026-12-20, lib/physics.js COYOTE_FIX). Polargeist gets to 909/925.
 More facts from the plans (2026-11-22): a plan's tick t is our step t-1 (orbs at the edge of their
 reach decide it); an orb touched at the end of either of the last two ticks takes a press (GD's
 touched-orb list carries over a tick); hitboxes and saw radii grow with the object's scale (keys

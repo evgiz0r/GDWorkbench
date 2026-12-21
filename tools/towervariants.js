@@ -1,5 +1,5 @@
 // node tools/towervariants.js --rooms local/tmp/variants/v1.gdlvl,v2.gdlvl,v3.gdlvl [--out levels/gdlm_105_random_tower.gdlvl]
-//                             [--name "GDLM 105 Random Tower"] [--no-lives] [--check]
+//                             [--name "GDLM 105 Random Tower"] [--no-lives] [--check] [--lives 3] [--faces hard,insane] [--credit "Song by X (CC BY-NC-SA)"]
 // THE RANDOM TOWER (RANDOM_LAYOUTS.md; Evgeni 2026-12-04: "different layouts every time he starts over (not in the middle of
 // the run)"): K towers built the same way (tools/towerlab.js --side faces --no-lives, one song, one floor count, different
 // seeds / layouts) cut into their floors, and joined into ONE level where floor k is a SLOT holding the K floors k as ROOMS.
@@ -149,8 +149,30 @@ function compose(B, objects, header, picks, items) {
     if (land < 0) return { ev, dead: true, why: `never reached floor ${k + 1} room ${picks[k]} (${r.why || "?"} at x ${Math.round(GD.worldXY(r.path[r.path.length - 1])[0])})` };
     const tIn = R.tIn;
     const tOut = k < B.F - 1 ? t.path.findIndex(s => GD.worldXY(s)[0] >= t.doors[k] - 1) : Infinity;
-    const sh = land - tIn;
-    ev = ev.concat(t.ev.filter(e => e.tick >= tIn && e.tick < tOut).map(e => Object.assign({}, e, { tick: e.tick + sh })));
+    const sh = land - tIn, base = ev;
+    // the room's presses, counted from its landing: the tower's own, or a repair of them made once (R.fix) and reused by
+    // every layout -- x is a 32-bit float, so a room moved to another x steps its sub-unit positions differently and a
+    // long floor drifts (the 5-floor tower's floor 2 at x 31k: 0.5 unit in 2 s, a block hit 30 s in); the hall run into a
+    // room is the same in every layout, so one repair holds for all of them
+    const fixed = R.fix && R.fixSh === (B.sh || 0) ? R.fix : null;
+    const own = fixed || t.ev.filter(e => e.tick >= tIn && e.tick < tOut).map(e => Object.assign({}, e, { tick: e.tick - tIn }));
+    ev = base.concat(own.map(e => Object.assign({}, e, { tick: e.tick + land })));
+    if (!fixed && B.repair !== false) {
+      R.fixSh = B.sh || 0;
+      const goal = k < B.F - 1 ? B.hallAt[k + 1].x - 30 + (B.sh || 0) : null;
+      const through = rr => goal == null ? !!rr.done && !rr.dead : rr.path.some(s => GD.worldXY(s)[0] >= goal);
+      if (!through(GD.run(world(), ev))) {
+        const SS = require("./seedsolve.js"), seeds = [];
+        for (let i = 0; i < ev.length; i++) if (ev[i].type === "press") { const rl = ev.slice(i + 1).find(e => e.type === "release");
+          seeds.push({ t: ev[i].tick / 240, hold: ((rl ? rl.tick : ev[i].tick + 2) - ev[i].tick) / 240 }); }
+        const sv = SS.solveSeeded(world(), seeds, { through, maxRepairs: 30, repairMs: 120000 });
+        if (!sv.ok) return { ev, dead: true, why: `floor ${k + 1} room ${picks[k]} dies at its new x and could not be repaired` };
+        const firstOwn = ev.length > base.length ? ev[base.length].tick : land;
+        ev = sv.events.slice().sort((a, b) => a.tick - b.tick);
+        console.log(`  floor ${k + 1} room ${picks[k]}: its presses repaired at its new x (${sv.repairs} repair(s))`);
+        R.fix = ev.filter(e => e.tick >= Math.min(firstOwn, land)).map(e => Object.assign({}, e, { tick: e.tick - land }));
+      } else R.fix = own;
+    }
   }
   const r = GD.run(world(), ev);
   return { ev, dead: !r.done || r.dead, why: r.why, at: Math.round(GD.worldXY(r.path[r.path.length - 1])[0]), secs: (r.path.length - 1) / 240 };
@@ -169,14 +191,14 @@ function main() {
   console.log(`layout ${Array(B.F).fill(1).join("-")} before lives: ${one.dead ? "DIES: " + one.why + " at x " + one.at : "clears (" + one.secs.toFixed(1) + " s)"}`);
   if (one.dead) process.exit(1);
   const rec = B.rec; GD.setField(rec, "k2", "s", NAME);
-  GD.setField(rec, "k3", "s", Buffer.from("A tower that changes every run: " + B.K ** B.F + " towers, its number shown at the start. Time Shaper by DJ-Zyzyx (CC BY-NC-SA). Made by evgiz0r").toString("base64").replace(/\+/g, "-").replace(/\//g, "_"));
+  GD.setField(rec, "k3", "s", Buffer.from("A tower that changes every run: " + B.K ** B.F + " towers, its number shown at the start. " + arg("credit", "Time Shaper by DJ-Zyzyx (CC BY-NC-SA)") + ". Made by evgiz0r").toString("base64").replace(/\+/g, "-").replace(/\//g, "_"));
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   writeGdlvl(OUT, rec, { header: B.header, objects: B.objects });
   fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: one.ev, from: "tools/towervariants.js" }));
   // lives: 3, +1 at each hall (the floors' doors), the checkpoints in the halls; same options as tools/towerlab.js addLives
   const ZC = require("./zoomcentre.js"), halls = B.hallAt.filter(Boolean).map(h => Math.round(h.x));
   if (!argv.includes("--no-lives")) {
-    const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "2", "--hud-relock", "--hud-ui", "--groups", "9000", "--at", halls.join(","), "--gain-at", halls.join(","), "--hud-floors", halls.join(","), "--hud-y", String(Math.round(268 + ZC.comp(0.7))), "--hud-zoom", "0.7", "--hud-cam-off", String(ZC.comp(0.7)), "--hud-stack", "--hud-scale", "0.7", "--hud-off", String(Math.round(B.sumX)), "--hud-faces", "hard,insane", "--route", OUT.replace(/\.gdlvl$/, ".planned.json"), "--out", OUT],
+    const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", arg("lives", "3"), "--gain", "1", "--respawn-pause", "2", "--hud-relock", "--hud-ui", "--groups", "9000", "--at", halls.join(","), "--gain-at", halls.join(","), "--hud-floors", halls.join(","), "--hud-y", String(Math.round(268 + ZC.comp(0.7))), "--hud-zoom", "0.7", "--hud-cam-off", String(ZC.comp(0.7)), "--hud-stack", "--hud-scale", "0.7", "--hud-off", String(Math.round(B.sumX)), "--hud-faces", arg("faces", B.F === 5 ? "normal,hard,harder,insane,extreme" : "hard,insane"), "--route", OUT.replace(/\.gdlvl$/, ".planned.json"), "--out", OUT],
       { encoding: "utf8", windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }) });
     console.log((cp.stdout || "").trim().split("\n").map(l => "  lives: " + l).join("\n")); if (cp.status) { console.log(cp.stderr); process.exit(1); }
   }
