@@ -1005,6 +1005,13 @@ more interesting in those doors ... along the whole path, adding a bit more here
   3 presses (38.7 s spider, 51.6 s ball). 38.1k objects.
 - **GD check:** `levels/lab/gdlm_rgb_real.probe.json` = the route, all presses 17 / 33 ms early / late, and running into each mode
   portal with no press (what broke v52), each with the sim's own end to compare.
+- **GD run (PC, 2026-12-22, f3af42cd, 11 runs):** the route clears; the path stays within 0.10 units of the sim (a one-tick difference at
+  each spider teleport), GD's end animation takes over at 75.4 s (x 23497), complete at 76.43 s. All 10 off-route runs die on the sim's
+  tick: all presses 17 ms early 1245, 17 late 6834, 33 early 921, 33 late 2309; no press before a mode portal: dead 0.6-1.4 s after it,
+  the icon in the portal's own mode (what v52 got wrong). 20 GD frames looked at: worlds, gates, spin, modes and the sign as in the viewer.
+- **Shifting EVERY press 17 ms kills, yet no press is tight:** each press has 96-404 ms once the next ones may answer it
+  (`node tools/windows.js`); the saved plan just has some presses near an edge (6.38, 26.39, 27.92, 51.56, 63.88 s), so a shifted plan
+  falls there. A player's window is the fairness number, the shift runs only compare GD with the sim.
 
 ## v52 (2026-12-21): no shock wave on the landings
 

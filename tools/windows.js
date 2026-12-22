@@ -24,12 +24,15 @@ const a = process.argv.slice(2), file = a[0];
 const opt = (k, d) => { const i = a.indexOf("--" + k); return i < 0 ? d : +a[i + 1]; };
 if (!file) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(0, 7).join("\n")); process.exit(1); }
 const FROM = opt("from", -Infinity), TO = opt("to", Infinity), SPAN = opt("span", 60);
-const L = readGdlvl(file), w = GD.makeWorld(L.level.objects);
+const L = readGdlvl(file), w = GD.makeWorld(L.level.objects, L.level.header);
 const side = file.replace(/\.gdlvl$/, ".json");
 let sol = fs.existsSync(side) && JSON.parse(fs.readFileSync(side, "utf8")).solution;
 // else the level's saved natural solution (tools/solutions.js: one tap per jump, as a player plays;
 // a solver's held button makes every later auto-jump move with the press, and its windows look ~0)
 if (!(sol && sol.events)) { const c = require("./solutions.js").get(L.levelStr, true); if (c && c.ok) sol = c; }
+// else the build's planned presses (<level>.planned.json), which clear on a level no solver has been run on
+const planned = file.replace(/\.gdlvl$/, ".planned.json");
+if (!(sol && sol.events) && fs.existsSync(planned)) { const p = JSON.parse(fs.readFileSync(planned, "utf8")); if (p.events) sol = p; }
 let ev = (sol && sol.events) || GD.solveAny(w).events;
 const clears = list => { const q = GD.run(w, list); return !q.dead && (q.done || q.end.x >= w.endX); };
 if (!clears(ev)) { console.log("the saved solution does not clear with this physics: re-solve first"); ev = GD.solveAny(w).events; }

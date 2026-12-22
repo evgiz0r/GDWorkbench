@@ -30,7 +30,7 @@ this page is the readable copy. Checked 2026-11-25, song by song, from each page
 | [467339](https://www.newgrounds.com/audio/listen/467339) | At the Speed of Light | Dimrain47 | BY-NC |  | the page adds: no use without asking UNLESS the work is a web-based game (our viewer is one) |
 | [547615](https://www.newgrounds.com/audio/listen/547615) | Ablixa | garlagan | BY-NC-SA |  |  |
 | [550054](https://www.newgrounds.com/audio/listen/550054) | Swirl! | Waterflame | BY-NC-SA |  |  |
-| [554504](https://www.newgrounds.com/audio/listen/554504) | Glorious Morning 2 | Waterflame | BY-NC-SA |  |  |
+| [554504](https://www.newgrounds.com/audio/listen/554504) | Glorious Morning 2 | Waterflame | BY-NC-SA | GDLM 121 Night Slalom |  |
 | [557117](https://www.newgrounds.com/audio/listen/557117) | Golden Haze (Prev) | DetiousMusic | BY-NC-SA | GDLM 64 golden hour (v5, v6), GDLM 65, GDLM 66 | in git. |
 | [573278](https://www.newgrounds.com/audio/listen/573278) | Hooley Gun | garlagan | BY-SA |  |  |
 | [575768](https://www.newgrounds.com/audio/listen/575768) | Thumper | Waterflame | BY-NC-SA | GDLM 61 lantern towers |  |
