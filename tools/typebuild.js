@@ -763,9 +763,9 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // LOCAL ALIGN (2026-11-30, "regenerate full hellgate in like 5 minutes"): a join that would put its portal 1+ columns late
   // re-makes only the section before it, with its lead moved by the miss (localPre), and goes on from there -- two sections
   // made again, not a whole pass over every section after it. Each join gets up to 2 such redos; brief.localAlign: false = off
-  // A redo that came out as long as before is at its shortest already (Hellgate 3:51's 3.7 s glide, 2026-12-22: 12 columns late
-  // three times over, the 16-seed pool after it searched each time): the second try is skipped (redoW)
-  const localPre = {}, redos = {}, redoW = {}, snaps = [];
+  // A section of 16 columns is at its shortest (genRaw00): a late portal after it cannot be pulled in by making it again
+  // (Hellgate 3:51's 3.7 s glide, 2026-12-22: 12 columns late three times over, the pool after it searched each time)
+  const localPre = {}, redos = {}, snaps = [];
   // REDO THE PICK, NOT THE POOL (2026-12-13, the 5-floor tower timing run: each redo made the whole seed pool of the section
   // before again -- 4-9 pools a floor, ~55 s each): a redo re-makes the seed that section picked (picked[si]) at its new lead;
   // only when that seed no longer solves at the new width is the pool searched again. brief.redoPool: true = the old way
@@ -1185,7 +1185,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       { const late = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev;
         // ALIGN_TOL (2026-12-13, tower timing run: 2 of a floor's 4 redos were 0.5-1.2 columns late, each one a whole seed pool
         // made again, ~55 s): a portal within ALIGN_TOL columns of its beat (~0.1 s) stays; brief.alignTol / GDLM_ALIGNTOL
-        if (portalHere && (late > ALIGN_TOL || late < -FLEX - 0.5) && !o.dry && brief.localAlign !== false && !CORR && (redos[si - 1] || 0) < 2 && redoW[si - 1] !== prev.map[0].length) { redoW[si - 1] = prev.map[0].length; redos[si - 1] = (redos[si - 1] || 0) + 1;
+        if (portalHere && (late > ALIGN_TOL || late < -FLEX - 0.5) && !o.dry && brief.localAlign !== false && !CORR && (redos[si - 1] || 0) < 2 && !(late > 0 && prev.map[0].length <= 16)) { redos[si - 1] = (redos[si - 1] || 0) + 1;
           localPre[si - 1] = Math.max(0, preOf(si - 1) + late + 0.5); const q = snaps[si - 1];
           console.log(`   join before s${s.i}: portal ${Math.abs(late).toFixed(1)} columns ${late > 0 ? "late" : "early"}: s${secs[si - 1].i} made again with its lead ${localPre[si - 1].toFixed(1)}`);
           if (brief.redoPool !== true && picked[si - 1] && !(o.pins && o.pins[si - 1])) redoPin[si - 1] = picked[si - 1];

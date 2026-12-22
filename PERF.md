@@ -1015,4 +1015,4 @@ searches one. `GDLM_TYPEBUILD_JCPIN=0` = the old way. A run stuck in such a rebu
 out of its journal (`local/typebuild_resume/<key>.jsonl`), start the same command again.
 
 The same build showed a second waste: a section already at its shortest was made again twice to pull a late portal onto the beat (the 3.7 s
-glide, 12 columns late each time), with the pool of the section after it walked again. A redo that comes out as long as before now ends the tries (`redoW`).
+glide, 12 columns late each time), with the pool of the section after it walked again. A section of 16 columns (the shortest a piece can be) is no longer made again for a late portal.
