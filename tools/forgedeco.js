@@ -290,7 +290,7 @@ function dress(level, o) {
     for (const [k, c] of col) { const x = k * 40 + 20; if (c.top != null) for (let y = c.top - 14; y < c.top + 280; y += 146) box(x, y + 74, 41, 149, 890, "B1", 5); if (c.bot != null) for (let y = c.bot + 14; y > -230; y -= 146) box(x, y - 74, 41, 149, 890, "B1", 5); } }
 
   // ---- the lava instead of GD's ground
-  out.push(T.hideGameUI(-2, { 532: "0" })); let nLava = 0; const X0 = -900, X1 = endX + 1500, WL = 120, CHK = 960;
+  out.push(T.hideGameUI(-2, { 532: "0" })); const iLava = out.length; let nLava = 0; const X0 = -900, X1 = endX + 1500, WL = 120, CHK = 960;
   for (let x = X0; x < X1; x += CHK) { const g1 = grp(), g2 = grp();
     for (let i = 0; i < CHK / 150; i++) { const xx = x + (i + 0.5) * CHK / Math.ceil(CHK / 150); if (i >= Math.ceil(CHK / 150)) break; box(xx, -70, CHK / Math.ceil(CHK / 150) + 1, 140, CH.LAVA, "B1", 6); box(xx, -170, CHK / Math.ceil(CHK / 150) + 1, 100, CH.LAVA2, "B1", 8); nLava += 2; }
     for (let i = 0; i < CHK / WL; i++) { const xx = x + i * WL;   // two crests sliding against each other: low flat waves, sharp on the lee side
@@ -300,15 +300,22 @@ function dress(level, o) {
     for (let t = tOfX(a); xOfT(t) < b && t < T_END; t += per) { if (!first) out.push(T.move(xOfT(t) - 3, g1, WL, 0, 0), T.move(xOfT(t) - 3, g2, -WL * 0.5, 0, 0)); first = false;
       out.push(T.move(xOfT(t), g1, -WL, 0, per - 0.02), T.move(xOfT(t), g2, WL * 0.5, 0, per - 0.02, 0)); } }
 
+  // THE LAKE GOES ON PAST THE END (2026-12-22, Hellgate 1:34 v25: the lava stopped in the middle of the last view, GD ends a level
+  // at its furthest object and make.js clips what lies past it): the last screen of it stands TAIL units earlier in the file and is
+  // moved into place as the level starts
+  { const TAIL = 1500, tg = grp(); let nT = 0; for (let i = out.length - 1; i >= iLava; i--) { const q = out[i]; if (!(q.id === 211 || q.id === 693) || q.x <= endX - 60) continue;
+      if (q.x > endX + 800 || endX < TAIL + 900) { if (q.x > endX) out.splice(i, 1); continue; } q.x -= TAIL; addG(q, tg); nT++; }
+    if (nT) out.push(T.move(2, tg, TAIL, 0, 0)); }
+
   // ---- the hell behind: flat layers, near ones darker; everything big moves slowly past, the foundries hammer on the bars
   const sky = grp(), W0 = 1500; const hz = 30;
   const wide = (y, h, ch, zo) => { for (let i = 0; i < 11; i++) for (let y0 = y - h / 2; y0 < y + h / 2 - 1; y0 += 146) box(160 + (i - 5) * 146, y0 + 74, 149, Math.min(149, y + h / 2 - y0 + 1), ch, "B5", zo, { groups: [sky] }); };
   wide(500, 900, CH.SKY, -100);
   [[CH.SKY1, 330], [CH.SKY2, 215], [CH.SKY3, 120]].forEach(([c, h], i) => { wide(hz + h / 2 - 75, h + 150, c, -99 + i); });
   // the heat over the horizon and over the lake: soft light, solid at its foot, fading upwards
-  put(1293, 160, hz + 110, { ch: CH.HEAT, z: "B4", zo: -90, sx: W0 / 15, sy: 320 / 30, groups: [sky] }); { const heat = grp(); put(1293, 160, 62, { ch: CH.HEAT, z: "B2", zo: -5, sx: W0 / 15, sy: 125 / 30, groups: [heat] }); out.push(T.lockPlayer(1, heat, T_END + 2, {})); }
-  out.push(T.lockPlayer(1, sky, T_END + 2, {}));
-  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(o.seed || 11), lock = (mod) => { const q = grp(); out.push(T.lockPlayer(1, q, T_END + 2, { modX: mod })); return q; };
+  put(1293, 160, hz + 110, { ch: CH.HEAT, z: "B4", zo: -90, sx: W0 / 15, sy: 320 / 30, groups: [sky] }); { const heat = grp(); put(1293, 160, 62, { ch: CH.HEAT, z: "B2", zo: -5, sx: W0 / 15, sy: 125 / 30, groups: [heat] }); out.push(T.lockPlayer(1, heat, T_END + 30, {})); }
+  out.push(T.lockPlayer(1, sky, T_END + 30, {}));
+  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(o.seed || 11), lock = (mod) => { const q = grp(); out.push(T.lockPlayer(1, q, T_END + 30, { modX: mod })); return q; };
   { const mod = 0.9, q = lock(mod), span = (1 - mod) * endX + 1400; let nV = 0;   // volcanoes: a lit crater, rivers down the side
     for (let x = -500; x < span; x += 250 + rnd() * 120) { const w = 210 + rnd() * 90, h = 175 + rnd() * 90, y0 = -60, t = 26 + rnd() * 14, lean = (rnd() - 0.5) * 30, cx = x + lean, yt = y0 + h;
       quad([x - w, y0], [cx - t, yt], [cx + t, yt], [x + w, y0], CH.FAR, "B4", 1, [q]);

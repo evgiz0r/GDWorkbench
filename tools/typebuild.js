@@ -1195,7 +1195,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // UFO flies mirrored from the roof to its end: the cube after it came in upside down, and its own G then did nothing)
     const fixGrav = prev && (CLICKFLIP.has(prev.raw) || prev.endsFlipped);
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev + (s.boomLead || 0) * BPS[prevSpeed]).toFixed(2), pre: preOf(si - 1), pad: j && !j.lane && j.lead != null ? j.lead - LEAD : 0, ...(s.boom ? { boom: s.boom } : {}) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
-    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ to: s.type, c: col + (j ? j.portalAt : 0), row: j && j.lane ? laneIn.row : prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1, lane: !!(j && j.lane) });
+    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ to: s.type, c: col + (j ? j.portalAt : 0), row: j && j.lane ? laneIn.row : prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1, lane: !!(j && j.lane), j0: j ? col : null });
     // the level's OPENING without the entrance type (Evgeni 2026-11-30: "straight decent gameplay from the start"): GD spawns the
     // cube on the ground, the first section's floor stands rows up -- a start ramp (tools/startramp.js's 45-degree slopes on
     // block columns, walked up with no press) from column 1 to the section's floor at its first columns, then the section
@@ -1302,7 +1302,11 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     if (p.row == null) while (f < H - 1 && !open(g[H - 1 - f][c])) f++;
     while (f > 0 && open(g[H - 1 - (f - 1)][c] || ".")) f--;   // the floor's top row at the wall
     const c1 = Math.min(W - 1, Math.floor(p.next != null ? p.next : c + 4) + APRON - 1 + (INTO_COLS[p.mode] || 0));
-    for (let cc = Math.max(0, c - 3); cc <= c1; cc++) { let seen = false;   // only what hangs over open air (a roof), never the floor
+    // OUT OF A SHIP / UFO / SWING THE WHOLE JOIN GETS THAT ROOM (g208, Hellgate 1:34 v25 at 75.3 s, ship -> robot): the cut started 3
+    // columns before the portal, so what the join's roof had come down to before them stayed as a rock point hanging into the ship's
+    // way, open air behind it. Cut from the join's first column on, the roof runs level from the section's end to the portal
+    const from0 = /^(ship|ufo|swing)$/.test(p.from || "") && p.j0 != null ? Math.min(c - 3, p.j0) : c - 3;
+    for (let cc = Math.max(0, from0); cc <= c1; cc++) { let seen = false;   // only what hangs over open air (a roof), never the floor
       for (let r = f; r <= Math.min(H - 1, f + J); r++) { const ch = g[H - 1 - r][cc]; if (open(ch)) { seen = true; continue; } if (seen && CLR.includes(ch)) g[H - 1 - r][cc] = "."; } } }
   const map = g.map(l => l.join(""));
   // portal walls: portals stacked over the open run the player is in there (the section before's route leaves it at

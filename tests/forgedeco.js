@@ -38,6 +38,14 @@ assert(new Set(mv.map(q => Math.round(q.x / 30))).size >= 10, "spread over the l
   let hit = 0; for (const a of w2) for (const z of w2) if (a.x < z.x && Math.abs(a.x - z.x) < 115 && Math.abs(a.y - z.y) < 75) hit++;
   assert(w2.length >= 4, "windows: " + w2.length); assert.strictEqual(hit, 0, hit + " pairs of windows overlap"); }
 
+// the lake goes on past the level's end (Hellgate 1:34 v25: it stopped in the middle of the last view): nothing of it stands past
+// the end in the file (GD ends a level at its furthest object), the last screen is moved into place as the level starts
+{ const L3 = { objects: Array.from({ length: 160 }, (_, c) => o(1, c, 6)), header: "kA4,0" }, w3 = GD.makeWorld(L3.objects, L3.header), ex = GD.run(w3, []).path.pop().x;
+  const d3 = F.dress(L3, F.optionsFor(GD, L3, [], spec)).objects, tail = d3.find(q => q.id === 901 && q.x < 5 && +q.props[28] === 1500);
+  assert(tail, "a tail group moved in at the start"); const at = d3.filter(q => q.id === 211 && String(q.props[57] || "").split(".").includes(tail.props[51])).map(q => q.x + 1500);
+  assert(Math.max(...at) > ex + 500, "lava to " + Math.max(...at) + ", end " + ex);
+  assert(!d3.some(q => q.id === 211 && +q.props[21] === F.CH.LAVA && q.x > ex + 30), "no lava stands past the end"); }
+
 // WHAT HE TURNED DOWN: "i dont like that rectangular deco that pops up between background and strcutures its bad, same for the
 // "camera: deco" -- never in the orchestrator's sets nor typebuild's effect lists
 for (const e of [...M.SETS.flat(), ...M.BIG]) assert(!M.PLAIN.includes(e), e + " is picked again");
