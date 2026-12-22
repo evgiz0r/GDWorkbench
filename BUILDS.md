@@ -330,3 +330,9 @@ rules.js then showed a new "hold start" FAIL: held 0.5 s, the cube rejoined the 
 46 s later at a tight wave spot. tools/holdstart.js now calls a run that is back on the route within 1.5 units, 3 s+ before its
 death, a WARN (the route's tightness, not the hold). Final: 38,521 objects, transitions 0 kills (22), band floor ok, the ring's
 full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
+
+## GDLM 121 Night Slalom, 2026-12-22 (cloud)
+- 49.8 s, ball / wave / ship / swing; a build (layout, look, route check) takes seconds, so every look round was a full rebuild.
+- what broke: the ending (camera target in the moved group, floor ending under him, locks ending with the level), the jacket's colour after the
+  ball; both found on frames and by comparing with the replay. tools/startfade.js and tools/blendlayer.js gave false alarms and were fixed.
+- change made: `lib/vfx.js` turns groups ridden by Advanced Follow, so the viewer shows skis as GD does.
