@@ -160,6 +160,12 @@ type, so a builder can make a new one of any length, synced to the song, and so 
   time (column = tick * dx / 30, as planCheck plays it), and the jump's own tick moves x only (the page's arc was 2.4
   units too high). The other cube types do not use `sn` yet (their stairs are short; worth doing if long ones die late).
   Not yet: swing (the board thread's tools/swingbuild.js); fly's gravity pair (the planner flies upright only).
+- **The wave is wavy** (g215, Evgeni 2026-12-22 on Hellgate 1:34 v25: "too tight, a bit too straight ... too many clicks too little
+  holds and releases"): below insane, `waveLeg` draws each leg LONG (most of the band's room, 5-8 columns), MID (3-4.5) or QUICK
+  (1.6-2.2, once or twice, never more often than every ~5 columns), no quick middle, a long leg after each gravity portal; the
+  walls `WAVY_ROOM` 0.5 row further off on each side (6 rows open at normal; lowest player window 200-290 ms over 8 seeds).
+  `wavy: false` = the old even zigzag. **No mini stretch in a short wave** (g220): each size portal needs 0.75 s of flat open
+  room, three in a row read as a big empty square (`mini: false` in the brief's `gen`).
 - **The planned path, for every presses-first type** (the board's 🎲 draws it with no solve, 2026-11-28): fly, wave
   and flappy return `path` from their planner; the cube, ball and spider types (open / closer cube, staircase, stair
   path, orbs, ball, ball portals, spider) get it from `tracePath` in `make()`: the presses played over the map in the
@@ -1364,6 +1370,10 @@ Next (Evgeni 2026-12-02, queued after the orbs): MINI as a modifier like a speed
 in mini, harder (the wave's pattern may differ); a knob on the existing generators with a tier step and sim checks.
 
 ## Click by click (tools/stepgen.js, 2026-12-08)
+**A gravity portal has a click of its own** (g216, 2026-12-22, "too many portals that just replace a click. it doesnt have to replace
+the click"): `portalAdd` hangs the portal in the air of a jump or flip the player presses anyway; the free ones (a fall into a
+portal) stay under 1 in 5 of a part's flips (tools/playnotes.js FREE FLIP). Pieces start with a click right after the entry and end
+close to the last one (g217, `ENDC`, `UPC`).
 
 **The default in builds since 2026-12-12** (Evgeni: "yes lets try the new generators, they were better a bit"): typebuild gives a
 cube / ball / robot / spider section with no type in the brief its step type (`STEP_TYPES` in tools/typebuild.js); flying modes and

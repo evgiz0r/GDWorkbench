@@ -1185,3 +1185,11 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - A hold, a tap or no press right after a mode / size change never dies on a block (v25: a tap onto the one bare roof cell of a mini wave, a held ball into the side of its first roof piece). typebuild's join check gives the grace back by structure, tools/graceroom.js; rules.js "transitions" finds what is left (g213).
 - A wave corridor has no spot far tighter than its section: two walls' teeth under 150 ms a click come off (v25 at 35.3 s: four clicks at
   83-121 ms; tools/wavepinch.js in typebuild's join check; fairness.js "wave ... window" finds what is left; g214).
+- Evgeni's marks on Hellgate 1:34 v25 (2026-12-22, g215-g220), all read off the route by `tools/playnotes.js` (rules.js "play notes") except the last two:
+  - a wave is long holds and releases with a few quick counter legs, never a tube of short even teeth; the walls half a row further off than round short legs; the leg after a gravity portal is long;
+  - a gravity portal never does a click's job: it stands in the air of a click the player makes anyway (one free one a part is fine);
+  - no more than ~1.4 s with no input across a mode or speed change; flat lead only up to a quarter second to land the portal on the beat;
+  - the floor runs level into a ground portal, no dip in the last 6 columns;
+  - a portal that changes nothing is not there (tools/gravrepeat.js);
+  - a wave has no big empty square: the open rooms after size portals add up, so a mini stretch only where the wave is long. Not caught by a tool yet: a corridor too WIDE for its tier.
+- The background changes with the parts: another place behind each section or every ~9 s, with its own moving thing and sky (tools/hellscenes.js; Evgeni 2026-12-22 "need more background deco variation"; tests/forgedeco.js: 5+ places, neighbours differ).
