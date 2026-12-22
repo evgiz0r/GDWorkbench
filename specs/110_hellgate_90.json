@@ -21211,42 +21211,6 @@
   ],
   [
    "slope",
-   384,
-   5,
-   {
-    "flipX": false,
-    "flipY": true
-   }
-  ],
-  [
-   "slope",
-   385,
-   5,
-   {
-    "flipX": true,
-    "flipY": true
-   }
-  ],
-  [
-   "slope",
-   388,
-   5,
-   {
-    "flipX": false,
-    "flipY": true
-   }
-  ],
-  [
-   "slope",
-   389,
-   5,
-   {
-    "flipX": true,
-    "flipY": true
-   }
-  ],
-  [
-   "slope",
    393,
    5,
    {
@@ -23067,24 +23031,6 @@
    3,
    {
     "dy": 1.5
-   }
-  ],
-  [
-   "slope",
-   386,
-   3,
-   {
-    "flipX": false,
-    "flipY": false
-   }
-  ],
-  [
-   "slope",
-   387,
-   3,
-   {
-    "flipX": true,
-    "flipY": false
    }
   ],
   [

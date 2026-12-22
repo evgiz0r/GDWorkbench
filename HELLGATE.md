@@ -380,9 +380,9 @@ more reverse and back in ALL modes; mostly the deco.
   (a D tile on the one roof cell under a gravity gate) and a button held into the last ball at 86.8 s (its roof carried back to the
   portal).
 - The wave's one narrow spot (35.3-35.7 s, four clicks at 83-121 ms) widened: two roof dips and a floor peak off (g214,
-  tools/wavepinch.js); now 125-258 ms. Still under fairness.js's 150 / 300 ms marks: 35.25 s (125), 35.72 s (133), and three wave
+  tools/wavepinch.js); now 196-317 ms on the new route. fairness.js still marks three wave
   gravity gates where the button must change within 200-267 ms (the corridor is in view well before; no hold / let-go / tap dies in 0.5 s).
-- Result: clears in 95.9 s, 140 presses (v24 132), 76 gravity flips (v24 55); clicks a second cube 1.61, ball 1.36, wave 2.03 (v24
+- Result: clears in 95.9 s, 139 presses (v24 132), 76 gravity flips (v24 55); clicks a second cube 1.61, ball 1.36, wave 1.95 (v24
   1.73), spider 1.28, cube 1.68, ship 0.91, robot 1.27, ball 1.32; 0 of 24 orbs skippable, no lazy slide, 0 of 32 transitions kill
-  within 0.5 s, no ride on a bare band edge. 45,972 objects (v24 34,412; GD's
+  within 0.5 s, no ride on a bare band edge. 45,966 objects (v24 34,412; GD's
   high-object mark is 40k) but less trigger work than v24 (locks 190k against 707k object-seconds).
