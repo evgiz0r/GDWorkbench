@@ -31,7 +31,7 @@
 //   sign during play the end sign fades in 0.3 s+ after the last hazard / orb / pad / portal (tools/signplay.js; Evgeni 2026-12-01)
 //   outline joins  an outline line (minimal.js crystal EDGE / LINE / IN2 / IN3) that stops with nothing joining it (tools/outline.js; Evgeni 2026-12-12)
 //   band ride      the route rolling on GD's ground or a band's invisible edge, no structure under it (tools/bandride.js)
-//   play notes     flips done by portals instead of clicks, a wave of short even legs, a dip before a ground portal, over 1.6 s with no input across a change (tools/playnotes.js; Evgeni 2026-12-22)
+//   play notes     flips done by portals instead of clicks, a wave of short even legs, a dip before a ground portal, over 1.6 s with no input across a change, over 1.3 s inside a part, a mode portal that changes nothing (tools/playnotes.js; Evgeni 2026-12-22)
 //   notches        a narrow notch left in a roof / floor where a flying section's wall meets the join (tools/roofpocket.js; Hellgate 1:34 v25 2026-12-22)
 //   lone blocks    one or two blocks hanging in the air, touching nothing (tools/loneblock.js; Hellgate 1:34 v25 2026-12-22)
 //   slope trap     a hazard right where a slope ends (CREST), or a slope whose way past a hazard is a reflex (TRAP) (tools/slopetrap.js; Evgeni 2026-12-12)

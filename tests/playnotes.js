@@ -8,4 +8,11 @@ const floor = dip => { const o = ["1,3801,2,15,3,75,57,9990,135,1", "1,47,2,915,
   return GD.parseLevel(GD.DEFAULT_HEADER.replace(/kA36,0/, "kA36,9990") + ";" + o.join(";") + ";"); };
 const run = L => PN.ofLevel(GD, GD.makeWorld(L.objects, L.header), []);
 ok(run(floor(true)).some(q => q.kind === "DIP"), "a dip before the portal is found"); ok(!run(floor(false)).some(q => q.kind === "DIP"), "a level floor is not");
+// a cube rolling into a cube portal: nothing changes
+const same = L => { L.objects.push(...GD.parseLevel(GD.DEFAULT_HEADER + ";1,12,2,1215,3,105;").objects); return L; };
+{ const a = PN.ofLevel(GD, GD.makeWorld(...(L => [L.objects, L.header])(same(floor(false)))), []); ok(!a.some(q => q.kind === "SAME MODE"), "a cube portal after a ball is a real change"); }
+{ const L = floor(false); L.objects = L.objects.filter(o => o.id !== 47); const a = PN.ofLevel(GD, GD.makeWorld(same(L).objects, L.header), []); ok(a.some(q => q.kind === "SAME MODE"), "a cube portal entered as a cube is found"); }
+{ const a = PN.ofLevel(GD, GD.makeWorld(...(L => [L.objects, L.header])(floor(false))), [{ tick: 20, type: "press" }, { tick: 22, type: "release" }]); ok(!a.some(q => q.kind === "EMPTY"), "one press alone is not an empty stretch"); }
+{ const L = floor(false); L.objects = L.objects.filter(o => o.id !== 47); const ev = []; for (const t of [20, 420]) ev.push({ tick: t, type: "press" }, { tick: t + 2, type: "release" });
+  const a = PN.ofLevel(GD, GD.makeWorld(L.objects, L.header), ev); ok(a.some(q => q.kind === "EMPTY"), "1.7 s with nothing to press is found"); }
 process.exit(bad ? 1 : 0);

@@ -1309,4 +1309,17 @@ Evgeni on Hellgate 1:34 v25: "need more background deco variation". v25 had one 
 - **Traps found:** a part's sky is built in the level at its own x, so it must be hidden from the level's start, not from its
   portal (a dark rectangle came in at 84 s); nothing may stand past the level's end (GD ends there), so a short last part keeps
   the place before it.
+- **Prettier, round 2** (Evgeni 2026-12-22: "make it prettier as well. Even with more variety"): 8 more places (hell's gate, dead
+  forest, floating islands, wrecked ships, a colossus, a dragon, crystals, stairs): 19 in all, an order of 29 with repeats far apart.
+  The sky is 14 colour steps instead of 5 wide stripes and turns to a second colour halfway through a part; behind the place stand
+  a far row (BACK) with its lit edges (BACKLIT), light and lamps, and a mist that thins upwards, so depth reads as three planes.
+  Every big shape has a lit face towards the light. Trap: a sky band cut to fit was centred as if it were whole, which left a
+  dark line across the view at the same height in every part. Look at a new place first: `node tools/scenelab.js <place>` (5 s).
+- **Round 3, for the full 3:51** (2026-12-22): 6 more, 25 in all: a volcano that throws rocks, a graveyard, a ruined arena, a ropeway
+  with ore buckets, a lightning storm, giant hands. The order is 39 long. What still travels past the part's end is built inside
+  the part and put in place as the level starts (GD ends a level at its furthest object).
+- **The end** (`dress.finale`): from the last hazard on, a row of iron torches stands in the lake; each catches fire on its beat as
+  the player passes, the rest all at once on the last beat, with the biggest lava wave. Riding a roof, the flames stand under the player.
+- **Lighter** (for a long level): saw stars as two turned squares a layer (16 objects -> 2), thin.js last in every dressed make (deco never
+  in view, block insides): Hellgate 1:34 61.1k -> 54.4k objects, busiest 20 blocks 1626 -> 1340.
 - **Cost:** about 7,000 objects on Hellgate 1:34 (300 to 1,000 a place). Each place is locked to the player only while it is up.

@@ -1,0 +1,405 @@
+{
+ "name": "GDLM 121 hellgate full",
+ "desc": "The whole of Hellgate, start to end, another mode in every part.",
+ "out": "specs/121_hellgate_full.json",
+ "dress": "forge",
+ "song": 343707,
+ "to": 227.9,
+ "exactEnd": true,
+ "marks": [
+  7.72,
+  16,
+  28,
+  34.2,
+  41,
+  47.44,
+  54,
+  60.68,
+  67.3,
+  77,
+  88,
+  93.78,
+  107,
+  120.25,
+  124,
+  130.2,
+  137,
+  150,
+  156.7,
+  163,
+  169.7,
+  176.4,
+  183,
+  190,
+  199.7,
+  206.3,
+  212.9,
+  219.6
+ ],
+ "marksOnly": true,
+ "split": 99,
+ "tier": "Normal",
+ "seed": 121,
+ "looks": {
+  "calm": "hellgate",
+  "drop": "hellgate",
+  "break": "hellgate"
+ },
+ "indicator": "spark",
+ "indicators": false,
+ "areafx": {
+  "structures": true
+ },
+ "areafxWhy": "Evgeni 2026-12-18: very vibrant, structures that move a lot -- blocks and their deco arrive by area move (tools/areafx.js structPlan) and sit exactly in place near the player",
+ "session": "hellgate-90",
+ "sections": [
+  {
+   "mode": "cube-ud",
+   "tier": "normal",
+   "speed": "1x",
+   "why": "1.1 s: the opening, gravity play from the first bars",
+   "design": {
+    "pace": 1.3
+   }
+  },
+  {
+   "mode": "ball",
+   "tier": "normal",
+   "speed": "1x",
+   "why": "7.72 s: the bass bar before his first transition",
+   "design": {
+    "pace": 1.4
+   }
+  },
+  {
+   "mode": "cube",
+   "tier": "normal",
+   "speed": "2x",
+   "why": "16 s: his first transition: twice the speed up to the boom at 28",
+   "design": {
+    "pace": 1.3
+   }
+  },
+  {
+   "mode": "wave",
+   "tier": "normal",
+   "speed": "1x",
+   "why": "28 s: his boom at 28, the build starts: long waving legs",
+   "gen": {
+    "reverseWave": true,
+    "grav": true,
+    "mini": false
+   },
+   "pace": 1
+  },
+  {
+   "mode": "robot",
+   "tier": "normal",
+   "speed": "1x",
+   "why": "34.2 s: second half of the build, holds",
+   "design": {
+    "pace": 1.3
+   },
+   "reverse": 1
+  },
+  {
+   "mode": "spider",
+   "tier": "hard",
+   "speed": "2x",
+   "why": "41 s: his VERY big release at 41",
+   "design": {
+    "pace": 1.5
+   }
+  },
+  {
+   "mode": "cube",
+   "tier": "hard",
+   "speed": "2x",
+   "why": "47.44 s: the release goes on, orbs and dashes",
+   "design": {
+    "pace": 1.3
+   }
+  },
+  {
+   "mode": "ship",
+   "tier": "easy",
+   "speed": "1x",
+   "why": "54 s: his change at 54",
+   "gen": {
+    "gateKinds": [
+     "grav",
+     "grav",
+     "speed",
+     "grav"
+    ]
+   }
+  },
+  {
+   "mode": "ball",
+   "tier": "normal",
+   "speed": "2x",
+   "why": "60.68 s: back on the drums",
+   "design": {
+    "pace": 1.4
+   }
+  },
+  {
+   "mode": "swing",
+   "tier": "normal",
+   "speed": "1x",
+   "why": "67.3 s: his long break starts: a calm swing"
+  },
+  {
+   "mode": "robot",
+   "tier": "normal",
+   "speed": "2x",
+   "why": "77 s: the break's second half, reversed stretches",
+   "design": {
+    "pace": 1.4
+   },
+   "reverse": 1
+  },
+  {
+   "mode": "ball",
+   "tier": "hard",
+   "speed": "2x",
+   "why": "88 s: his build 88-94",
+   "design": {
+    "pace": 1.5
+   }
+  },
+  {
+   "mode": "ship",
+   "tier": "easy",
+   "speed": "1x",
+   "why": "93.78 s: his very calm melodic part: a slow wide flight",
+   "gen": {
+    "gateKinds": [
+     "grav",
+     "grav",
+     "speed",
+     "grav"
+    ]
+   }
+  },
+  {
+   "mode": "cube",
+   "tier": "normal",
+   "speed": "1x",
+   "why": "107 s: the melody comes forward: chains of orbs on it",
+   "design": {
+    "pace": 1.2
+   }
+  },
+  {
+   "mode": "ship",
+   "tier": "easy",
+   "speed": "0.5x",
+   "why": "120.25 s: the silence 120-124: slow motion glide",
+   "gen": {
+    "gateKinds": [
+     "grav",
+     "grav",
+     "speed",
+     "grav"
+    ]
+   }
+  },
+  {
+   "mode": "wave",
+   "tier": "normal",
+   "speed": "1x",
+   "why": "124 s: released on the high note",
+   "gen": {
+    "reverseWave": true,
+    "grav": true,
+    "mini": false
+   },
+   "pace": 1
+  },
+  {
+   "mode": "spider",
+   "tier": "normal",
+   "speed": "1x",
+   "why": "130.2 s: the drums are back",
+   "design": {
+    "pace": 1.4
+   }
+  },
+  {
+   "mode": "ball",
+   "tier": "normal",
+   "speed": "1x",
+   "why": "137 s: his more playful part",
+   "design": {
+    "pace": 1.3
+   }
+  },
+  {
+   "mode": "robot",
+   "tier": "normal",
+   "speed": "1x",
+   "why": "150 s: his purer part, holds",
+   "design": {
+    "pace": 1.3
+   },
+   "reverse": 1
+  },
+  {
+   "mode": "swing",
+   "tier": "normal",
+   "speed": "1x",
+   "why": "156.7 s: purer, in the air"
+  },
+  {
+   "mode": "cube",
+   "tier": "hard",
+   "speed": "2x",
+   "why": "163 s: his faster beat",
+   "design": {
+    "pace": 1.4
+   }
+  },
+  {
+   "mode": "ball",
+   "tier": "normal",
+   "speed": "2x",
+   "why": "169.7 s: faster beat goes on",
+   "design": {
+    "pace": 1.4
+   }
+  },
+  {
+   "mode": "robot",
+   "tier": "normal",
+   "speed": "2x",
+   "why": "176.4 s: his final build-up starts",
+   "design": {
+    "pace": 1.4
+   },
+   "reverse": 1
+  },
+  {
+   "mode": "wave",
+   "tier": "normal",
+   "speed": "1x",
+   "why": "183 s: the build-up rises",
+   "gen": {
+    "reverseWave": true,
+    "grav": true,
+    "mini": false
+   },
+   "pace": 1
+  },
+  {
+   "mode": "spider",
+   "tier": "hard",
+   "speed": "2x",
+   "why": "190 s: the biggest release of the song",
+   "design": {
+    "pace": 1.6
+   }
+  },
+  {
+   "mode": "cube",
+   "tier": "hard",
+   "speed": "2x",
+   "why": "199.7 s: the release goes on",
+   "design": {
+    "pace": 1.4
+   }
+  },
+  {
+   "mode": "ship",
+   "tier": "normal",
+   "speed": "1x",
+   "why": "206.3 s: the outro theme, flown",
+   "gen": {
+    "gateKinds": [
+     "grav",
+     "grav",
+     "speed",
+     "grav"
+    ]
+   }
+  },
+  {
+   "mode": "ball",
+   "tier": "normal",
+   "speed": "2x",
+   "why": "212.9 s: last fast stretch",
+   "design": {
+    "pace": 1.4
+   }
+  },
+  {
+   "mode": "cube",
+   "tier": "normal",
+   "speed": "1x",
+   "why": "219.6 s: the last phrases, on the song's last hits",
+   "design": {
+    "pace": 1.2
+   }
+  }
+ ],
+ "marksWhy": "Evgeni's marks by ear (knowledge/song_notes/hellgate_marks.json) plus the song's 4-bar phrases between them",
+ "moments": {
+  "booms": [
+   2,
+   28,
+   41,
+   88,
+   124,
+   163,
+   190
+  ]
+ },
+ "notes": "Evgeni 2026-12-22 (voice): \"To the full length of the song ... Until the song ends, and that would be the ending\"; \"make sure we actually switch between game modes\": every section is its own mode, never the mode of the one before. The song's last note is at 231 s (the file runs to 241 s, silence).",
+ "reuseSong": true,
+ "reuseWhy": "Hellgate made again on its own song",
+ "builds": false,
+ "buildsWhy": "no separate 3 s build-up sections before the drops (Evgeni 2026-12-05: 'some sections are way too short, its probably better making 1 long section')",
+ "sectionLook": {
+  "change": "bold",
+  "seed": 3,
+  "every": 4
+ },
+ "sectionLookWhy": "Evgeni 2026-12-19: \"very vibrant\" -- bold: every section its own hell-family look (materials with moving light patterns), stronger hue / value steps; 2026-12-14 he wanted the hell family, so not 'new'",
+ "noModes": [
+  "ufo"
+ ],
+ "noModesWhy": "Evgeni 2026-12-14: no ufo in Hellgate for now (g167)",
+ "bgart": {
+  "scenes": [
+   "hell"
+  ],
+  "every": 3
+ },
+ "bgartWhy": "Evgeni 2026-12-14: \"no default background\" -- the background art kit's painted hell (blood sun, volcano, burnt city, dead trees, lava) behind the whole level, a new arrangement every 2 sections",
+ "contrast": {
+  "hazards": "ember",
+  "board": "bands",
+  "pace": true
+ },
+ "contrastWhy": "Evgeni 2026-12-14: \"the spikes/saws are very ugly compared to the rest\" -- black hazards with a white-hot rim kept, an ember heart and gold glow instead of the cyan opposite-hue halo",
+ "splitWhy": "every cut is a mark, no halves: a split half kept its mode (a ball portal after a ball, v25)",
+ "orbs": 0.55,
+ "design": {
+  "menu": {
+   "jorb": 1.8,
+   "jflip": 1.5,
+   "jgreen": 1.3,
+   "dash": 2.5,
+   "portal": 2.5,
+   "chain": 1.5
+  },
+  "grav": 1,
+  "counts": {
+   "portal": 2
+  }
+ },
+ "designWhy": "Evgeni 2026-12-19 (voice): \"generators trying to use more of our features like orbs and dashes, and more gravity portals and speed portals\" -- the click-by-click menus weigh orbs in the air, dashes, gravity portals on the way and orb chains up",
+ "pace": 1.2,
+ "paceWhy": "Evgeni 2026-12-21 on v24: \"slightly more cps in general, in somewhat the same timing difficulty\" and \"a bit more reverse portals and back during all game modes\" -- pace 1.2 at the same tiers, a gravity portal pair in every piece (design.counts.portal, the wave's own pair and mini stretch by gen.reverseWave / mini, the ship's gates all gravity), the ship a tier easier (\"maybe the ship is slightly hard\"), the wave livelier (\"slightly boring\")",
+ "markSnap": 0.9
+}

@@ -820,6 +820,10 @@ function make(specFile, specObj, opts = {}) {
   // the beat report (each press window against the beats: printed only) costs ~40% of a make on a long level (GDLM 100: 30 of
   // 71 s, PERF.md); typebuild's makes skip it (GDLM_MAKE_BEATS=0), a make run by hand prints it
   if (ctx.grid && r.ok && process.env.GDLM_MAKE_BEATS !== "0") beatReport(objects, header, r, ctx);
+  // what nobody can see or touch along the route goes last (tools/thin.js: deco never in view, block insides), so a long dressed
+  // level stays light: always for "dress", or spec "thin": true; "thin": false = off
+  if (r.ok && spec.thin !== false && (spec.thin || spec.dress)) { const io = require("./io.js"), R = io.readGdlvl(out), t = require("./thin.js").thin(R, r.events, { dt: 0.1 });
+    if (t.before > t.after) io.writeGdlvl(out, R.rec, R.level); console.log("   " + t.note + " (tools/thin.js)"); }
   // save the solution (the human route, natural replay) so the viewer and the phone replay it, not solve it again
   // r: the check's solve (indicators have no hitbox, so it still holds)
   let saved = null;

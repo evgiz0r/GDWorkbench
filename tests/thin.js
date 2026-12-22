@@ -13,9 +13,9 @@ const events = [{ tick: 400, type: "press" }, { tick: 412, type: "release" }];
 const t = TH.thin(R, events);
 const has = q => R.level.objects.includes(q);
 assert(has(seen), "deco in view kept"); assert(!has(far), "deco never in view culled"); assert(has(grouped), "grouped deco kept");
-// the 6 x 4 block: rows 1-2, columns 21-24 have 4 solid neighbours -> 8 hollowed; the ground row (no block under it) stays
-assert.strictEqual(t.hollowed, 8, "hollowed " + t.hollowed);
-assert(R.level.objects.some(q => q.id === 1 && q.y === 15 && q.x === 21 * 30 + 15), "the bottom row stays");
+// the 6 x 4 block: columns 21-24 of rows 0-2 have solid neighbours all round (GD's ground under row 0) -> 12 hollowed; the top row and the ends stay
+assert.strictEqual(t.hollowed, 12, "hollowed " + t.hollowed);
+assert(R.level.objects.some(q => q.id === 1 && q.y === 105 && q.x === 21 * 30 + 15), "the top row stays");
 assert(R.level.objects.some(q => q.id === 1 && q.x === 60 * 30 + 15), "a lone block stays");
 assert(TH.hollow({ objects: [O(1, 15, 15, { 57: "3" })] }).size === 0);
 console.log("thin: ok (" + t.note + ")");

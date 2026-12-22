@@ -403,4 +403,20 @@ Marks live in the workbench page's db `marks` (level gdlm_110_hellgate_90); stat
 | 34.2 s mmxyxe7e052iz | "empty" | s5's opening room | same room, gone with the mini stretch (g220); new places behind |
 | 47.6 s mmxyxeyf0so4z | "too many portals that just replace a click. it doesnt have to replace the click" | s6 / s7 spider: a gravity portal stands where a tap would be | generator fixed (g216: a portal only in the air of a click); in the v26 build |
 | 87.4 s mmxyxg71wsl2f | "too big breaks in these transitions" | joinparts.js: 12 joins with 1.2-2.7 s and no click (median 1.6) | generator fixed (g217: entry swipe, lead at most a quarter second); in the v26 build |
-| chat | "need more background deco variation" | tools/forgedeco.js: one sky (volcano + stacks) the whole level, only the colours change | done: tools/hellscenes.js, 11 places, one per part |
+| chat | "need more background deco variation" | tools/forgedeco.js: one sky (volcano + stacks) the whole level, only the colours change | done: tools/hellscenes.js, 25 places, one per part |
+
+v26 is in the viewer since 2026-12-22 19:11 UTC (session hellgate-90), marks answered. After the build it was polished **by hand**
+(his ask of 17:56: "then we can iterate by hand and fix stuff ... making some maybe gameplay there as well"): edits in
+`specs/110_hellgate_90.hand.json`, put on by `node tools/handpolish.js specs/110_hellgate_90.json [--joins] [--empty 1.35]`, then
+`make.js specs/110_hellgate_90.json --look` (6 min). 140 presses, playnotes ok, 0 slides, 0 orbs skippable, 29 transitions with grace.
+Known: longest no-click stretch 1.4 s (12.7 s, ball portal), sightread calls the spider's walk off the ceiling at 46.5 s a prejump
+(the ceiling ends in view), not played in GD yet.
+
+### The full song, 3:51 (from 2026-12-22 17:56 UTC)
+Evgeni: "to the full length of the song ... until the song ends, and that would be the ending"; actually switch modes between sections;
+variety really evident; no awkward or skippable orbs, floor glitches or long joins; then polish by hand.
+- Brief `briefs/121_hellgate_full.types.json`: 29 parts to 227.9 s (last note 230.96 s, loud until ~230), no mode twice in a row, no UFO.
+  `"signature": {"hold": 2.76}` so the tail ends with the song.
+- Build: `node tools/typebuild.js briefs/121_hellgate_full.types.json --run --jobs 3`; ships are the slow ones (~1+ min a seed).
+- Then: dress (forge, 25 places) -> `handpolish --joins --empty 1.35` -> orbs (`orbneed --all`, `stepwin`) -> floors (roofpocket, holes,
+  loneblock) -> checks -> frames -> viewer. Object budget about 90k for the whole song (HouseAdventure's 94k uploaded).

@@ -17,7 +17,7 @@
 // Rules it keeps: nothing in front of the player (all structure pieces lie inside solid cells, the rest is on B layers); hazards
 // are the strongest contrast (black body, white-hot rim) and their drawings never move off their hitbox before the player is past;
 // no discs or rings in the scenery (they read as orbs and saws); no frame round the screen and no plain slabs popping up (his
-// notes on v24); no group pulses. Channels 850-889 and 893-900 (890-892 = the smooth walls, recoloured), groups 4001-8899.
+// notes on v24); no group pulses. Channels 850-889, 893-896 and 900-919 (890-892 = the smooth walls, recoloured), groups 4001-8899.
 "use strict";
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..");
 const K = require("./scenekit.js"), OL = require("./outline.js"), SV = require("./svg2gd.js"), SD = require("./spikedesign.js");
@@ -25,32 +25,45 @@ const FX = require("./effects.js"), T = FX.T;
 
 const CH = { SKY: 850, SKY1: 851, SKY2: 852, SKY3: 853, FAR: 854, FARLIT: 855, MID: 856, MIDLIT: 857, MOLT: 858, MOLT2: 859,
   BODY: 860, DEEP: 861, SLOT: 862, STRIPE: 863, FRAME: 864, IRON: 865, IRON2: 866, HOT: 867, INNER: 868,
-  RIM: 870, BLACK: 871, CORE: 872, GLOW: 873, LAVA: 874, LAVA2: 875, CREST: 876, PIL: 877, PIL2: 878, HEAT: 879, WAVE: 880, RIB: 893 };   // WAVE 880-887: the outline's bands; RIB 893-896: the smooth walls' cells
-const NW = 8, NR = 4, BAND = 90;
+  RIM: 870, BLACK: 871, CORE: 872, GLOW: 873, LAVA: 874, LAVA2: 875, CREST: 876, PIL: 877, PIL2: 878, HEAT: 879, WAVE: 880, RIB: 893,
+  SK: 900, BACK: 915, BACKLIT: 916, LIGHT: 917, LAMP: 918, MIST: 919 };   // SK 900-913: the sky's steps, top to horizon; LAMP: lit windows; MIST: the lake's haze under the horizon; BACK: the farthest range; LIGHT: see-through light (rays, cones); WAVE 880-887: the outline's bands; RIB 893-896: the smooth walls' cells
+const NW = 8, NR = 4, BAND = 90, NSK = 14, SKY_H = [92, 111, 131, 152, 174, 197, 221, 246, 272, 299, 327, 356, 386];   // the sky's steps: the tops of the ones below, from the horizon up
 // the looks: one hell, a different fire in each part (sky low -> high, structures, light). Brighter bodies than sky everywhere.
+// AIR = the sky from its top down to the horizon: it turns through the hues (violet, crimson, fire) the way dusk does, never one
+// colour in three flat stripes (Evgeni 2026-12-22: "iterate on the background decor to make it prettier as well").
 const LOOKS = {
-  ember: { SKY: [30, 7, 16], SKY1: [58, 12, 20], SKY2: [102, 24, 20], SKY3: [160, 48, 20], FAR: [66, 15, 24], MID: [40, 9, 18],
+  ember: { AIR: [[24, 8, 42], [88, 18, 54], [184, 54, 40], [255, 142, 60]],
     BODY: [150, 34, 24], DEEP: [98, 20, 22], SLOT: [38, 8, 14], STRIPE: [240, 104, 34], LINE: [255, 170, 84], MOLT: [255, 150, 40], IRON: [92, 40, 44] },
-  gold: { SKY: [26, 10, 10], SKY1: [56, 20, 12], SKY2: [104, 42, 12], SKY3: [168, 82, 16], FAR: [70, 28, 14], MID: [42, 15, 11],
+  gold: { AIR: [[50, 14, 50], [142, 40, 46], [228, 112, 38], [255, 210, 112]],
     BODY: [164, 72, 18], DEEP: [108, 44, 14], SLOT: [42, 15, 9], STRIPE: [255, 168, 40], LINE: [255, 214, 120], MOLT: [255, 192, 60], IRON: [104, 62, 38] },
-  blood: { SKY: [24, 5, 22], SKY1: [50, 8, 32], SKY2: [92, 14, 38], SKY3: [150, 28, 42], FAR: [62, 10, 36], MID: [36, 6, 26],
+  blood: { AIR: [[20, 6, 38], [80, 10, 56], [168, 26, 56], [255, 108, 78]],
     BODY: [142, 22, 58], DEEP: [92, 13, 44], SLOT: [36, 5, 22], STRIPE: [250, 74, 78], LINE: [255, 142, 122], MOLT: [255, 116, 60], IRON: [88, 32, 58] },
-  violet: { SKY: [18, 7, 32], SKY1: [38, 11, 50], SKY2: [74, 18, 60], SKY3: [132, 34, 62], FAR: [50, 13, 52], MID: [28, 8, 38],
+  violet: { AIR: [[14, 8, 48], [54, 18, 92], [136, 38, 108], [246, 108, 104]],
     BODY: [104, 36, 112], DEEP: [68, 22, 80], SLOT: [26, 8, 36], STRIPE: [236, 84, 128], LINE: [255, 158, 168], MOLT: [255, 128, 84], IRON: [70, 40, 88] },
-  white: { SKY: [44, 9, 8], SKY1: [92, 22, 10], SKY2: [160, 54, 12], SKY3: [226, 112, 24], FAR: [104, 28, 12], MID: [58, 13, 10],
+  dusk: { AIR: [[10, 14, 44], [34, 34, 86], [110, 58, 98], [248, 142, 84]],
+    BODY: [58, 58, 124], DEEP: [38, 36, 86], SLOT: [16, 14, 40], STRIPE: [255, 138, 76], LINE: [255, 196, 146], MOLT: [255, 156, 74], IRON: [66, 62, 104] },
+  rose: { AIR: [[34, 8, 46], [118, 24, 84], [212, 72, 92], [255, 178, 124]],
+    BODY: [170, 38, 88], DEEP: [112, 22, 64], SLOT: [42, 8, 30], STRIPE: [255, 128, 104], LINE: [255, 182, 150], MOLT: [255, 146, 86], IRON: [102, 44, 74] },
+  white: { AIR: [[62, 10, 26], [156, 34, 22], [236, 112, 30], [255, 226, 132]],
     BODY: [186, 46, 16], DEEP: [124, 27, 14], SLOT: [46, 9, 8], STRIPE: [255, 190, 56], LINE: [255, 236, 176], MOLT: [255, 218, 112], IRON: [116, 48, 30] },
 };
+// a section's other sky, halfway through it
+const TURN = { ember: "violet", gold: "blood", blood: "dusk", violet: "rose", dusk: "ember", rose: "violet", white: "gold" };
 const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+// the sky at depth k (0 its top, 1 the horizon), a little dimmed: it is behind everything
+const airAt = (L, k) => { const n = L.AIR.length - 1, u = Math.max(0, Math.min(n - 1e-6, k * n)), i = Math.floor(u); return mix(L.AIR[i], L.AIR[i + 1], u - i).map(v => Math.round(v * 0.76)); };
 function paletteOf(L0) {
-  // the hell behind is lit by its own fire: never as dark as a hazard's black body (tools/hazcontrast.js LOOKALIKE)
-  const L = Object.assign({}, L0, { MID: mix(L0.MID, L0.BODY, 0.3), FAR: mix(L0.FAR, L0.SKY3, 0.3) });
-  const p = { [CH.SKY]: L.SKY, [CH.SKY1]: L.SKY1, [CH.SKY2]: L.SKY2, [CH.SKY3]: L.SKY3, [CH.FAR]: L.FAR, [CH.FARLIT]: mix(L.FAR, L.MOLT, 0.55), [CH.MID]: L.MID, [CH.MIDLIT]: mix(L.MID, L.MOLT, 0.4),
+  // the ranges stand in the haze: the farther, the nearer to the sky's own light; the nearest never as dark as a hazard's black
+  // body (tools/hazcontrast.js LOOKALIKE)
+  const at = k => airAt(L0, k), hz = at(1), L = Object.assign({}, L0, { SKY: at(0), SKY1: at(0.25), SKY2: at(0.5), SKY3: at(0.8), BACK: mix(at(0.5), at(0.76), 0.5).map(v => Math.round(v * 0.86)), FAR: mix(at(0.28), at(0.56), 0.45).map(v => Math.round(v * 0.82)), MID: mix(at(0.06), at(0.34), 0.6).map(v => Math.round(v * 0.86)) });
+  const p = { [CH.SKY]: L.SKY, [CH.SKY1]: L.SKY1, [CH.SKY2]: L.SKY2, [CH.SKY3]: L.SKY3, [CH.FAR]: L.FAR, [CH.FARLIT]: mix(L.FAR, at(0.8), 0.6), [CH.LAMP]: mix(hz, L.MOLT, 0.55), [CH.MIST]: mix(at(0.5), at(0.8), 0.45), [CH.MID]: L.MID, [CH.MIDLIT]: mix(L.MID, at(0.78), 0.6), [CH.BACK]: L.BACK, [CH.BACKLIT]: mix(L.BACK, hz, 0.42), [CH.LIGHT]: hz,
     [CH.BODY]: L.BODY, [CH.DEEP]: L.DEEP, [CH.SLOT]: L.SLOT, [CH.STRIPE]: L.STRIPE, [CH.FRAME]: mix(L.BODY, L.LINE, 0.45), [CH.INNER]: mix(L.BODY, L.SLOT, 0.55),
     [CH.IRON]: L.IRON, [CH.IRON2]: mix(L.IRON, L.LINE, 0.45), [CH.HOT]: mix(L.MOLT, [255, 255, 235], 0.6), [CH.MOLT]: L.MOLT, [CH.MOLT2]: mix(L.MOLT, L.BODY, 0.55),
     [CH.RIM]: mix(L.LINE, [255, 255, 255], 0.72), [CH.HEAT]: mix(L.SKY3, L.BODY, 0.45).map(v => Math.round(v * 0.62)), [CH.BLACK]: [12, 3, 7], [CH.CORE]: L.STRIPE, [CH.GLOW]: L.STRIPE,
     [CH.LAVA]: mix(L.MOLT, L.BODY, 0.62), [CH.LAVA2]: mix(L.BODY, L.SLOT, 0.35), [CH.CREST]: mix(L.MOLT, L.BODY, 0.15), [CH.PIL]: mix(L.MID, L.IRON, 0.55), [CH.PIL2]: mix(L.IRON, L.LINE, 0.12),
     970: mix(L.LINE, L.MOLT, 0.4),   // the wave's slide marks (tools/designthemes.js), which no jump mark pass colours here
     1000: L.SKY, 1001: L.SLOT, 1002: L.LINE, 1004: L.LINE, 1013: L.FAR, 1014: L.MID, 890: L.BODY, 891: L.LINE, 892: mix(L.BODY, L.SLOT, 0.55) };
+  for (let k = 0; k < NSK; k++) p[CH.SK + k] = at(k / (NSK - 1));
   for (let k = 0; k < NW; k++) p[CH.WAVE + k] = L.LINE;
   for (let k = 0; k < NR; k++) p[CH.RIB + k] = mix(L.BODY, L.SLOT, 0.3);
   return p;
@@ -67,7 +80,7 @@ function dress(level, o) {
     put(693, r.x, -r.y, { ch, z, zo, sx: +(r.w / 30).toFixed(3), sy: +(r.h / 30).toFixed(3), rot: ((r.rot % 360) + 360) % 360, flipX: !!r.fx, groups }); };
   const quad = (a, b, c, d, ch, z, zo, groups) => { tri([a, b, c], ch, z, zo, groups); tri([a, c, d], ch, z, zo, groups); };
   const yAt = x => run[Math.min(run.length - 1, Math.max(0, Math.round(tOfX(x) * 240)))].y;
-  const names = ["ember", "blood", "gold", "violet"];
+  const names = ["ember", "blood", "dusk", "gold", "violet", "rose"];
   const secs = (o.sections && o.sections.length ? o.sections : [{ x0: 0, x1: endX }]).map((s, i, a) => Object.assign({}, s, { i, x0: i ? s.x0 : -600, x1: i === a.length - 1 ? endX + 2000 : a[i + 1].x0,
     drop: /drop|release/.test(s.kind || ""), look: s.look2 && LOOKS[s.look2] ? s.look2 : null }));
   let nl = 0; for (const s of secs) if (!s.look) s.look = s.drop ? "white" : names[nl++ % names.length];
@@ -259,9 +272,10 @@ function dress(level, o) {
     if (kd === "spike") { const F = (lx, ly) => toW(q, lx, ly, half), k = Math.min(1, 15 / half * 0.9) * 0.2;
       tri([F(-0.96, -1), F(0.96, -1), F(0, 0.97)], CH.RIM, Z, zo); tri([F(-0.96 + k * 1.75, -1 + k * 0.9), F(0.96 - k * 1.75, -1 + k * 0.9), F(0, 0.97 - k * 2.3)], CH.BLACK, Z, zo + 1);
       tri([F(-0.4, -0.76), F(0.4, -0.76), F(0, 0.02)], CH.CORE, Z, zo + 2); }
-    else { const gr = grp(), pt = (r, b) => [q.x + r * half * Math.cos(b), q.y + r * half * Math.sin(b)], N = 8, gc = grp();
-      const star = (R, r, ch, zo) => { for (let i = 0; i < N; i++) { const a = i * 2 * Math.PI / N, w = Math.PI / N; tri([pt(0, 0), pt(r, a - w), pt(R, a)], ch, "T1", zo, [gr]); tri([pt(0, 0), pt(R, a), pt(r, a + w)], ch, "T1", zo, [gr]); } };
-      star(0.98, 0.68, CH.RIM, 14); star(0.78, 0.55, CH.BLACK, 15);
+    else { const gr = grp(), gc = grp();
+      // an eight-point star is two squares an eighth of a turn apart: 2 objects where a triangle a facet took 16 (a sixth of the level's objects)
+      const star = (R, ch, zo) => { for (const a of [0, 45]) put(211, q.x, q.y, { ch, z: "T1", zo, s: +(R * half * Math.SQRT2 / 30).toFixed(3), rot: a, groups: [gr] }); };
+      star(0.98, CH.RIM, 14); star(0.76, CH.BLACK, 15);
       put(211, q.x, q.y, { ch: CH.CORE, z: "T1", zo: 16, s: +(half * 0.5 / 30).toFixed(3), rot: 45, groups: [gr] }); put(211, q.x, q.y, { ch: CH.BLACK, z: "T1", zo: 17, s: +(half * 0.2 / 30).toFixed(3), rot: 45, groups: [gr, gc] });
       const xa = Math.max(1, q.x - 640), dur = tOfX(q.x + 420) - tOfX(xa); spin.push(K.rotate(xa, gr, 360 * dur / (P * 4), dur, { centre: gc })); }
     if (cid != null) for (let i = n0; i < out.length; i++) out[i]._c = cid;
@@ -290,7 +304,7 @@ function dress(level, o) {
     for (const [k, c] of col) { const x = k * 40 + 20; if (c.top != null) for (let y = c.top - 14; y < c.top + 280; y += 146) box(x, y + 74, 41, 149, 890, "B1", 5); if (c.bot != null) for (let y = c.bot + 14; y > -230; y -= 146) box(x, y - 74, 41, 149, 890, "B1", 5); } }
 
   // ---- the lava instead of GD's ground
-  out.push(T.hideGameUI(-2, { 532: "0" })); const iLava = out.length; let nLava = 0; const X0 = -900, X1 = endX + 1500, WL = 120, CHK = 960;
+  out.push(T.hideGameUI(-2, { 532: "0" })); const iLava = out.length; let nLava = 0; const X0 = -900, X1 = endX + 1500, WL = 160, CHK = 960;
   for (let x = X0; x < X1; x += CHK) { const g1 = grp(), g2 = grp();
     for (let i = 0; i < CHK / 150; i++) { const xx = x + (i + 0.5) * CHK / Math.ceil(CHK / 150); if (i >= Math.ceil(CHK / 150)) break; box(xx, -70, CHK / Math.ceil(CHK / 150) + 1, 140, CH.LAVA, "B1", 6); box(xx, -170, CHK / Math.ceil(CHK / 150) + 1, 100, CH.LAVA2, "B1", 8); nLava += 2; }
     for (let i = 0; i < CHK / WL; i++) { const xx = x + i * WL;   // two crests sliding against each other: low flat waves, sharp on the lee side
@@ -309,13 +323,17 @@ function dress(level, o) {
 
   // ---- the hell behind: flat layers, near ones darker; everything big moves slowly past, the foundries hammer on the bars
   const sky = grp(), W0 = 1500; const hz = 30;
-  const wide = (y, h, ch, zo) => { for (let i = 0; i < 11; i++) for (let y0 = y - h / 2; y0 < y + h / 2 - 1; y0 += 146) box(160 + (i - 5) * 146, y0 + 74, 149, Math.min(149, y + h / 2 - y0 + 1), ch, "B5", zo, { groups: [sky] }); };
-  wide(500, 900, CH.SKY, -100);
+  const wide = (y, h, ch, zo) => { for (let i = 0; i < 11; i++) for (let y0 = y - h / 2; y0 < y + h / 2 - 1; y0 += 146) box(160 + (i - 5) * 146, y0 + Math.min(149, y + h / 2 - y0 + 1) / 2, 149, Math.min(149, y + h / 2 - y0 + 1), ch, "B5", zo, { groups: [sky] }); };
+  wide(500, 900, CH.SK, -100);
+  const skyL = grp(); for (let k = 1; k < NSK; k++) { const i = NSK - 1 - k, y1 = SKY_H[i], y0 = i ? SKY_H[i - 1] : 78, n0 = out.length; wide((y0 + y1) / 2, y1 - y0 + 2, CH.SK + k, -100 + k); for (let q = n0; q < out.length; q++) addG(out[q], skyL); }
+  { const n0 = out.length; wide(-66, 290, CH.MIST, -86); for (let q = n0; q < out.length; q++) addG(out[q], skyL); }
   // the heat over the horizon and over the lake: soft light, solid at its foot, fading upwards
-  put(1293, 160, hz + 110, { ch: CH.HEAT, z: "B4", zo: -90, sx: W0 / 15, sy: 320 / 30, groups: [sky] }); { const heat = grp(); put(1293, 160, 62, { ch: CH.HEAT, z: "B2", zo: -5, sx: W0 / 15, sy: 125 / 30, groups: [heat] }); out.push(T.lockPlayer(1, heat, T_END + 30, {})); }
+  put(1293, 160, hz + 110, { ch: CH.HEAT, z: "B4", zo: -90, sx: W0 / 15, sy: 320 / 30, groups: [sky, skyL] }); { const heat = grp(); put(1293, 160, 62, { ch: CH.HEAT, z: "B2", zo: -5, sx: W0 / 15, sy: 125 / 30, groups: [heat] }); out.push(T.lockPlayer(1, heat, T_END + 30, {})); }
   out.push(T.lockPlayer(1, sky, T_END + 30, {}));
   // the places behind the play, another one in each part (tools/hellscenes.js; Evgeni 2026-12-22: "need more background deco variation")
-  notes.push(...require("./hellscenes.js").place({ out, T, grp, tri, quad, box, CH, P, secs, tOfX, xOfT, yAt, beats, endX, tEnd: T_END, seed: o.seed, scenes: o.scenes }).notes);
+  const placed = require("./hellscenes.js").place({ out, T, grp, tri, quad, box, CH, P, secs, tOfX, xOfT, yAt, beats, endX, tEnd: T_END, seed: o.seed, scenes: o.scenes }); notes.push(...placed.notes);
+  // the sky stands as high as each place does (one sky for the whole level: nothing to fade, no seams)
+  { let at = 0; placed.parts.forEach((p, i) => { const d = (p.lift || 0) - at; at = p.lift || 0; if (d) out.push(i ? T.move(xOfT(p.a), skyL, 0, d, P * 4, 13) : T.move(3, skyL, 0, d, 0, 0)); }); }
 
   // ---- the song's big hits: a wave of lava breaks through the lake behind the play and runs on ahead of the player. (No jets,
   // bars or slabs standing up behind the structures: "that rectangular deco that pops up between background and strcutures its bad")
@@ -323,12 +341,38 @@ function dress(level, o) {
   for (const tb of o.booms || []) { const x = xOfT(tb); if (x < 200 || x > endX - 200) continue; nJet++;
     out.push(...FX.surge(sc, { t: tb, ch: CH.LAVA, crest: CH.CREST, zo: 6 }), ...FX.surge(sc, { t: tb + P * 0.5, size: 0.66, dx: -330, ch: CH.LAVA2, crest: CH.LAVA, zo: 3, lift: 10, cuts: false })); }
 
+  // ---- THE END (Evgeni 2026-12-22: "until the song ends, and that would be the ending"): after the last hazard the road runs on past
+  // a row of iron torches standing in the lake, and each one catches fire on its beat as the player passes; the song's last hit
+  // sends the biggest wave of lava along with them. No black screen, nothing in the way, the fires still burn as the level ends
+  let nTorch = 0; { const PLAY = new Set(["hazard", "orb", "pad", "portal"]), last = objs.reduce((m, q) => PLAY.has(info(q).kind) ? Math.max(m, q.x) : m, 0), a = tOfX(last), b = tOfX(endX);
+    const bs = beats.filter(t => t > a + 0.12 && t < b - 0.05); if (o.finale !== false && b - a > 1.1 && b - a < 8 && bs.length > 1) {
+      const SHIFT = 1500, tg = grp(), all = [...[2, 1].map(k => bs[0] - k * P), ...bs, ...[1, 2, 3].map(k => bs[bs.length - 1] + k * P)], yp = yAt((last + endX) / 2), hang = objs.some(q => info(q).kind === "solid" && Math.abs(q.x - (last + endX) / 2) < 16 && q.y - yp > 14 && q.y - yp < 46), y0 = yp - (hang ? 176 : 0);   // riding a roof: the view has no room over the player, the flames stand under
+     
+      all.forEach((t, n) => { const x = xOfT(Math.min(t, b)) + Math.max(0, t - b) * 311.58 + 34, h = Math.max(hang ? 108 : 150, y0 + (n % 2 ? 62 : 104)), lit = t > a + 0.12 && t < b - 0.05, late = t >= b - 0.05; nTorch++;
+        const i0 = out.length;
+        const Q = (p, q, r, u, ch, zo, g = []) => quad(p.map((v, i) => v + (i ? h : x)), q.map((v, i) => v + (i ? h : x)), r.map((v, i) => v + (i ? h : x)), u.map((v, i) => v + (i ? h : x)), ch, "B2", zo, g);
+        Q([-7, -h - 40], [-4, -14], [4, -14], [7, -h - 40], CH.IRON, 20); Q([-7, -h - 40], [-4, -14], [-2, -14], [-4, -h - 40], CH.IRON2, 21);   // the mast, lit on its left
+        for (const y of [-52, -104]) Q([-9, y], [-9, y + 6], [9, y + 6], [9, y], CH.IRON2, 22);
+        Q([-11, -16], [-22, 0], [22, 0], [11, -16], CH.IRON, 22); Q([-24, 0], [-24, 5], [24, 5], [24, 0], CH.IRON2, 23); Q([-15, -9], [-20, -2], [20, -2], [15, -9], CH.BLACK, 23);
+        const f = grp(), l = grp(), pv = grp(), c = box(x, h + 4, 3, 3, CH.IRON, "B2", 21); addG(c, pv);
+        // the flame: three tongues of different height over one body, a hot heart
+        Q([-19, 4], [-15, 22], [0, 58], [13, 24], CH.MOLT2, 24, [f]); Q([-19, 4], [13, 24], [19, 4], [0, 0], CH.MOLT2, 24, [f]); Q([-19, 4], [-20, 34], [-9, 26], [-6, 4], CH.MOLT2, 24, [f]); Q([6, 4], [8, 28], [18, 42], [19, 6], CH.MOLT2, 24, [f]);
+        Q([-12, 4], [-9, 20], [1, 41], [9, 18], CH.MOLT, 25, [f]); Q([-12, 4], [9, 18], [13, 4], [0, 1], CH.MOLT, 25, [f]); Q([-6, 4], [-4, 14], [1, 24], [6, 4], CH.HOT, 26, [f]);
+        put(1293, x, h + 20, { ch: CH.LIGHT, z: "B2", zo: 19, sx: 6.2, sy: 6.2, groups: [l] });
+        const X = xOfT(Math.min(t, b)); if (!lit && !late) { /* behind the player before the end begins: already burning */ } else { out.push(T.alpha(-14, f, 0, 0), T.alpha(-14, l, 0, 0)); const u = lit ? X : xOfT(bs[bs.length - 1]); out.push(T.alpha(u, f, 1, 0.07), T.alpha(u, l, 1, 0.12)); }   // the rest of the row all at once on the last beat
+        for (let k = 0, u = Math.max(t, a - P); u < b - 0.1; u += P * 2, k++) out.push(T.rotate(xOfT(u), f, (k ? 14 : 7) * (k % 2 ? -1 : 1) * (n % 2 ? 1 : -1), P * 2 - 0.03, { centre: pv, ease: 13 }));
+        if (x > endX - 60) for (const q of out.slice(i0)) if (q.id === 211 || q.id === 693 || q.id === 1293) { q.x -= SHIFT; addG(q, tg); } });   // GD ends the level at its furthest object: the last ones wait earlier in the file
+      out.push(T.move(2, tg, SHIFT, 0, 0));
+      const tl = bs[Math.max(0, bs.length - 4)]; out.push(...FX.surge(sc, { t: tl, size: 1.35, ch: CH.LAVA, crest: CH.CREST, zo: 6 }).filter(q => q.x <= endX + 28)); } }
+
   // ---- colour: each section's fire, faded in over a beat; the hot stretch along the edges; the molten metal flares on each beat
-  const defs = {}; for (const [c, rgb] of Object.entries(secs[0].pal)) defs[c] = { rgb, blend: +c === CH.HEAT, opacity: 1 };
-  for (const s of secs) if (s.i) { const x = s.x0; for (const [c, rgb] of Object.entries(s.pal)) out.push(K.colour(x, +c, rgb, P * 0.8, 1)); }
+  const SEE = { [CH.HEAT]: 0.3, [CH.LIGHT]: 0.1 };   // light: blending, kept so by its colour triggers (key 17)
+  const hue = (x, c, rgb, secs) => { const q = K.colour(x, c, rgb, secs, SEE[c] ?? 1); if (SEE[c] != null) q.props[17] = "1"; return q; };
+  const defs = {}; for (const [c, rgb] of Object.entries(secs[0].pal)) defs[c] = { rgb, blend: SEE[c] != null, opacity: SEE[c] ?? 1 };
+  for (const s of secs) if (s.i) { const x = s.x0; for (const [c, rgb] of Object.entries(s.pal)) out.push(hue(x, +c, rgb, P * 0.8)); }
   // halfway through a section the fire behind it turns: the sky and the lake take the next look's colours, the structures keep theirs
   for (const s of secs) { const a = Math.max(0, tOfX(s.x0)), b = tOfX(Math.min(s.x1, endX)), bs = beats.filter(t => t > a && t < b); if (b - a < 5) continue; const x = xOfT(bs[Math.round(bs.length / 8) * 4] || (a + b) / 2);
-    const alt = paletteOf(LOOKS[{ ember: "violet", gold: "blood", blood: "violet", violet: "blood", white: "gold" }[s.look]]); for (const c of [CH.SKY, CH.SKY1, CH.SKY2, CH.SKY3, CH.FAR, CH.FARLIT, CH.MID, CH.MIDLIT, CH.HEAT]) out.push(K.colour(x, c, alt[c], P, 1)); }
+    const alt = paletteOf(LOOKS[TURN[s.look]]); for (const c of [CH.SKY, CH.SKY1, CH.SKY2, CH.SKY3, CH.FAR, CH.FARLIT, CH.MID, CH.MIDLIT, CH.HEAT, CH.BACK, CH.BACKLIT, CH.LIGHT, CH.LAMP, CH.MIST, ...Array.from({ length: NSK }, (_, k) => CH.SK + k)]) out.push(hue(x, c, alt[c], P)); }
   let nWave = 0; beats.forEach((t, n) => { const s = secAt(xOfT(t)), hot = s.pal[CH.RIM], x1 = xOfT(t + P * 1.2);
     if (x1 < s.x1 && xOfT(t) > s.x0 + (s.i ? 330 : 0)) { out.push(K.colour(xOfT(t), CH.MOLT, s.pal[CH.HOT], 0.04, 1), K.colour(xOfT(t + 0.06), CH.MOLT, s.pal[CH.MOLT], P * 0.75, 1), K.colour(xOfT(t), CH.CORE, s.pal[CH.RIM], 0.04, 1), K.colour(xOfT(t + 0.06), CH.CORE, s.pal[CH.CORE], P * 0.7, 1)); }
     if (nCell && x1 < s.x1 && xOfT(t) > s.x0) { const c = CH.RIB + n % NR; out.push(K.colour(xOfT(t), c, s.pal[CH.STRIPE], 0.05, 1), K.colour(xOfT(t + 0.08), c, s.pal[c], P * 1.3, 1)); }
@@ -337,7 +381,7 @@ function dress(level, o) {
   // GD's own sky / ground colour triggers give way
   for (let k = objs.length - 1; k >= 0; k--) { const q = objs[k]; if (q.id === 899 && q.props && [1000, 1001, 1002, 1004, 890, 891, 892].includes(+q.props[23])) objs.splice(k, 1); }
   notes.push(`structures: ${blocks.length} blocks + ${slo.length} slopes in ${comps.length} pieces -> ${nBody} bodies, ${belts.length} belts, ${nStripe} moving stripes / billets, windows ${JSON.stringify(nWin)}, ${nEdge} edge pieces, ${nPil} pillars, ${nFall} collapse behind the player, ${nRise} rise ahead`,
-    `${nHaz} hazards; lava ${nLava}; ${nJet} lava waves; ${nWave} runs of light; looks ${secs.map(s => s.look).join(" ")}; groups to ${g - 1}`);
+    `${nHaz} hazards; lava ${nLava}; ${nJet} lava waves; ${nWave} runs of light; ${nTorch} torches at the end; looks ${secs.map(s => s.look).join(" ")}; groups to ${g - 1}`);
   return { objects: out, header: K.channels(level.header, defs), notes };
 }
 
@@ -348,7 +392,7 @@ function optionsFor(GD, level, events, spec) {
   const xOfT = t => { const k = Math.round(t * TPS); return k < X.length ? X[Math.max(0, k)] : X[X.length - 1] + (k - X.length) / TPS * 311.58; };
   const grid = spec && spec.grid, period = 60 / (grid ? grid.bpm : 145); let first = grid ? grid.t0 - (spec.offset || 0) : 0; while (first < 0) first += period; while (first - period >= 0) first -= period;
   const beats = []; for (let t = first; t < X.length / TPS + 2; t += period) beats.push(t);
-  return { GD, path: p, tOfX, xOfT, period, beats, booms: ((spec && spec.moments) || []).map(m => m.t), scenes: spec && spec.dress && spec.dress.scenes, sections: ((spec && spec.sectionsInfo) || []).map(s => ({ x0: s.from * 30, x1: s.to * 30, kind: s.look || s.kind, mode: s.mode })) };
+  return { GD, path: p, tOfX, xOfT, period, beats, booms: ((spec && spec.moments) || []).map(m => m.t), scenes: spec && spec.dress && spec.dress.scenes, finale: spec && spec.dress && spec.dress.finale, sections: ((spec && spec.sectionsInfo) || []).map(s => ({ x0: s.from * 30, x1: s.to * 30, kind: s.look || s.kind, mode: s.mode })) };
 }
 // spec / brief "dress": "forge" -> this pass instead of the structure pass and its scene (tools/make.js): bareSpec() takes
 // those keys off, apply() dresses the solved level along its route (make, and make --look)
