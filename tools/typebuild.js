@@ -1860,7 +1860,12 @@ function joinCheck(brief, r, bo, rounds = 4) {
     const p = GD.run(w, sd.events).path, tCut = p.findIndex(q => (GD.progressX ? GD.progressX(q) : q.x) >= fromX);
     known = toTimed(sd.events.filter(e => tCut > 0 && e.tick < tCut));
     if (known.length && known[known.length - 1].open) known.pop();
-    r = build(brief, Object.assign({}, bo, { dry: false, pre: Object.assign({}, bo.pre), avoid, label: "join-check rebuild" }));
+    // THE OTHER SECTIONS STAY (2026-12-22, Hellgate's full song: one wave of 29 sections stuck at its way in, and the rebuild searched
+    // all 29 again, ~4 min each): every section but the one with the new seed is pinned to this build's pick, as the knob build
+    // does, so only that one is searched. GDLM_TYPEBUILD_JCPIN=0 = the old full search
+    const keep = process.env.GDLM_TYPEBUILD_JCPIN === "0" ? {} : Object.assign({}, ...info.map((q, si) => si !== near && q && q.seed != null && !avoid.has(q.seed)
+      ? { [si]: { seed: q.seed, kk: q.kk != null && q.kk >= 0 ? q.kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}) } } : {}));
+    r = build(brief, Object.assign({}, bo, { dry: false, pre: Object.assign({}, bo.pre), avoid, pins: Object.assign(keep, bo.pins || {}), label: "join-check rebuild" }));
   }
   return r;
 }

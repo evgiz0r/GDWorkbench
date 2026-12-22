@@ -1005,3 +1005,11 @@ columns 26.6 -> 17.2 s and 27.6 -> 17.1 s; ufos ~a third faster; smooth ships an
 (`node tests/piecewindows.js`, 6 pieces). Flying modes only. Its first version was wrong on a ufo: `lib/incsolve.js diffObjects`
 keyed an in-memory object by its extra props alone, so a new saw read as another block and a window it cut was carried over whole;
 the key holds id and place now.
+
+## A join-check rebuild searches one section (2026-12-22)
+
+Hellgate's full song (29 sections): one wave had no way in when the level was joined, and the join check's rebuild searched all 29
+sections again (~4 min each, ~2 h), since only a `--section` run pinned the others. `joinCheck` now pins every section but the one
+with the new seed to the build's own picks (as the knob build does), so a rebuild replays 28 sections (a few seconds each) and
+searches one. `GDLM_TYPEBUILD_JCPIN=0` = the old way. A run stuck in such a rebuild can be saved: stop it, take the last call's lines
+out of its journal (`local/typebuild_resume/<key>.jsonl`), start the same command again.
