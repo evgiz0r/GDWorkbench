@@ -410,7 +410,8 @@ v26 is in the viewer since 2026-12-22 19:11 UTC (session hellgate-90), marks ans
 `specs/110_hellgate_90.hand.json`, put on by `node tools/handpolish.js specs/110_hellgate_90.json [--joins] [--empty 1.35]`, then
 `make.js specs/110_hellgate_90.json --look` (6 min). 140 presses, playnotes ok, 0 slides, 0 orbs skippable, 29 transitions with grace.
 Known: longest no-click stretch 1.4 s (12.7 s, ball portal), sightread calls the spider's walk off the ceiling at 46.5 s a prejump
-(the ceiling ends in view), not played in GD yet.
+(the ceiling ends in view). **Real GD, 2026-12-22 19:42 UTC (commit ef5d860a): cleared on the first attempt**, x within 0.05 of the sim; the
+wave at 27.02 s sat 1.24 units lower than the sim (as v25 did).
 
 ### The full song, 3:51 (from 2026-12-22 17:56 UTC)
 Evgeni: "to the full length of the song ... until the song ends, and that would be the ending"; actually switch modes between sections;
