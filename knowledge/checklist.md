@@ -1212,6 +1212,6 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **Soft blending lights are written at sqrt of the light wanted** (`LOOK.glowOpacity`): GD adds the opacity squared, so 0.1 is invisible (VISUALS.md "Blending at part opacity"; the likely reason for "how can it be so dim" on Hellgate 1:34).
 - [ ] **A gate fills its lane**: early / late presses must not slip over or under it (`tools/portalpass.js`: 0), nor under the lip of an ice strip.
 - **Lights are written as GD adds them**: a blending glow of brightness g gets opacity `LOOK.glowOpacity(g)` (GD adds the square: 0.1 shows 1%) -- `tools/dimglow.js`, rules.js "dim glows" (2026-12-22).
-- [ ] **A join never dips under the band of the flyer that leaves it** (2026-12-22, Hellgate's full song at 124 s: a ship left at row 7,
+- [ ] **A join never dips under the band of the flyer that leaves it** (2026-12-22, Hellgate's full song at 124 and 212 s: a ship left at row 7,
   its band's floor at row 6, the join's roof funnel came down to rows 4-6: no way through for any next section). The row the route
   leaves at stays open to the portal (lib/scenejoin.js `flyRow`; `node tests/joinroom.js`; the join check says "likely a dead join").
