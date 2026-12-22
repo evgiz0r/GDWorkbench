@@ -990,3 +990,10 @@ undefined dropped; 219 levels, 1.86M ticks, all identical). Run it after any phy
 Also fixed tests/fast_states.js's 5 slow `Object.assign({}, s)` copies (planreplay, layoutplayer, paintfit, storyboard).
 Next: the sweep's fkey (a joined string per state per tick, with a used-list filter) and per-tick copies of player 2 (GC
 24% in the dual lab).
+
+## Plan checks: one long key hashed once, not three times (2026-12-22)
+
+A smooth ship's check spec is a 365 KB string (its curved walls are ~3000 off-grid objects), and `tools/layoutcheck.js planCheck`
+kept its results under spec + inputs in one key, so every check hashed that string three times: 40% of a piece's time. Results now
+live on their world, under the inputs only. Three smooth ships 11.3 -> 9.3 s, the pieces byte for byte the same. Left there:
+building and writing out the spec for each check (~5.5 ms of the 5.8 ms a remembered check still costs).
