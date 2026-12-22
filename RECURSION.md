@@ -979,6 +979,18 @@ exits it looks bad"; "the ball was not spinning"; "structures in the spider ... 
   0.5 s after the first jump-out (the spikes need it), the knife-edge spike after the 49.15 s ball entry, the diagonal
   spider step at blocks 441-449 (his sketch).
 
+## v52 (2026-12-21): no shock wave on the landings
+
+- **The torn picture at 46.5 s was the landing's shock wave (2905).** Four versions in GD on the PC, only the shaders changed
+  (tools/warpvariants.js; sheets OneDrive local/xfer/rgb_warp_run/): strength 0.3 tears platforms and clouds along a front from
+  46.12 to 46.92 s, 0.1 still tears at about a third of the size, without it every shot is clean, as clean as with no shaders at all.
+- So all three landings lose it (x 3499, 11183, 14313; only the middle one was looked at in GD). The bulge and colour fringe stay.
+  `--wave 0.3` puts it back.
+- Same play as v51b (playsame.js: SAME on 15 input sets), so its GD fairness runs stand. The version run in GD ("off") has the same
+  objects as v52; only the height of six shader triggers in the editor differs. rules.js "shock wave" flags it in any level now.
+- Replayed on main's physics after PR 823 (slope launches, spider past a column, robot hover, held ball tap): the saved and planned routes
+  still clear and avatarsync is ok, so nothing was rebuilt.
+
 ## v51 (2026-12-21): window columns cut in order
 
 - **v50 GD run (PC, 20 runs):** the route clears in GD at 73.97 s (GD's own clock); 19 of 20 fairness runs end as the sim said,
@@ -1000,7 +1012,7 @@ exits it looks bad"; "the ball was not spinning"; "structures in the spider ... 
   Open, small: a passed portal draws over the cloud border for a moment (58.7 s; the same in v50: portals are on another sprite
   sheet), a tiny step in the platform's top outline at 47.5 s, the red start floor comes in only at ~1.07 s (X_LOCK).
 - The ragged cut through the picture at 46.5 s in GD frames falls 0.56 s after the 45.94 s landing: most likely the landing's own
-  shock wave (v39 warp, `--warp 0` = off); not checked with it off. Open for his taste.
+  shock wave (v39 warp). Confirmed in GD and taken out in v52.
 
 ## v50 (2026-12-21): the v49 open items
 - **Faint edge stubs (blue window, 42-43 s):** a clip column faded over 0.08 s while already in view, so blocks at the window

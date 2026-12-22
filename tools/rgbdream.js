@@ -1199,16 +1199,18 @@ function build() {
   // v39 dream warp (Evgeni 2026-12-15 on the warp lab, PR 792: "a tiny bit of those here there should add some more fluid
   // effects, especially in dreamy ... stuff"; pinch "weird", strong settings distort gameplay): GD 2.2 shaders, only the
   // GD-checked gentle ones (knowledge/shaders.md): a small bulge + a chromatic fringe that grow one step per dream deeper,
-  // a soft shock wave on each landing, all faded back to nothing on the way home. --warp 0 = off. Only GD draws them.
+  // all faded back to nothing on the way home. --warp 0 = off. Only GD draws them.
+  // v52: no shock wave on the landings any more (--wave <strength> puts it back): GD frames of four versions (2026-12-21,
+  // tools/warpvariants.js) show it tears the picture along its front for 0.8 s, at 0.3 and still at 0.1; without it, clean.
   if (arg("warp", "1") !== "0") {
     // v40 (his v39 run: "the wrapiing is way too strong"): a whisper, about a quarter of v39 (bulge 0.3 / 0.5, chroma 1 / 1.5,
     // shock wave 2); Rainbow Road's round 5 found the same: str 2 is too strong in a real level, 0.4 was still felt
-    const ST = [{ b: 0, r: 0, c: 0 }, { b: 0.08, r: 350, c: 0.3 }, { b: 0.12, r: 350, c: 0.45 }], WAVE = { speed: 1, thick: 3, str: 0.3, width: 15, fout: 1 };
+    const ST = [{ b: 0, r: 0, c: 0 }, { b: 0.08, r: 350, c: 0.3 }, { b: 0.12, r: 350, c: 0.45 }], WAVE = { speed: 1, thick: 3, str: +arg("wave", "0"), width: 15, fout: 1 };
     const sh = (id, x, p) => trig.push(o(id, x, Y(), Object.assign({ 36: "1", 30: "0" }, p)));
     const set = (x, d, secs) => { const s = ST[Math.min(d, ST.length - 1)];
       sh(2916, x, { 10: r2(secs), 176: r2(s.b), 180: r2(s.r), 138: "1", 188: "1" });
       sh(2910, x, { 10: r2(secs), 180: r2(s.c), 189: r2(s.c * 0.5), 188: "1", 190: "1" }); };
-    const wave = x => sh(2905, x, { 175: r2(WAVE.speed), 180: r2(WAVE.thick), 176: r2(WAVE.str), 179: r2(WAVE.width), 182: r2(WAVE.fout), 138: "1", 188: "1", 10: "0" });
+    const wave = x => WAVE.str && sh(2905, x, { 175: r2(WAVE.speed), 180: r2(WAVE.thick), 176: r2(WAVE.str), 179: r2(WAVE.width), 182: r2(WAVE.fout), 138: "1", 188: "1", 10: "0" });
     sh(2904, -2, { 196: "0", 197: "0" });
     lin.forEach((L, k) => { set(L.xl, k + 1, 1.5); wave(L.xl); });
     lout.forEach((L, j) => { const d = D - 1 - j; set(L.xl, d, d ? 1.5 : 2.5); if (d) wave(L.xl); });

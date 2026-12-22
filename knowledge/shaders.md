@@ -51,9 +51,10 @@ should add some more fluid effects, especially in dreamy and planety and colorfu
 - bulge (2916): 0.3-0.6 easy to read (0.3 at radius 0 barely shows); 0.9 / radius 250 a strong fisheye, still playable.
 - chromatic (2910): playable at every step; offset 1 a nice subtle fringe. Safe.
 - deep mix (bulge + chromatic + wave): playable at every step, step 3 a heavy RGB split.
-- shock wave (2905): a strong burst at each step's start, gone by mid-step: use only as a short hit on a beat.
+- shock wave (2905): a strong burst at each step's start, gone by mid-step. Do not use in play (2026-12-21, RGB dream in GD): the
+  picture is torn along its front for ~0.8 s, platforms step apart and bend, at strength 0.3 and still at 0.1; rules.js "shock wave".
 - pinch (2917): steps 2-3 shrink the level into a thin strip mid-screen. Do not use.
 - radial blur (2914): step 1 already smears the floor, 2-3 lose the spikes. Do not use in play.
 - lens circle (2913): nothing visible in any shot: the keys as written do not work (open).
-Caps for gameplay: bulge <= 0.5 (radius ~400), chromatic <= 1.5, shock wave strength 2 on a landing, no pinch / radial / lens.
+Caps for gameplay: bulge <= 0.5 (radius ~400), chromatic <= 1.5, no shock wave / pinch / radial / lens.
 First use: RGB dream v39 (tools/rgbdream.js `--warp`, RECURSION.md "v39").
