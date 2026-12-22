@@ -1220,7 +1220,7 @@ each outline (one line, `tools/outline.js`), a lava lake with waves instead of G
   exactly its depth from the edge (one loose piece per edge piece had read as dashes and tangles), with cells of hot brick between
   the joints; one cell in four lights up on each beat (channels 893-896), so the heat runs along the wall. Everything of a wall lies
   on B1: body 5, cells 6, lines 7. The lit line of a stair of blocks uses all 8 neighbours, else each corner leaves a pale square.
-- **Layers:** sky B5, volcanoes B4, foundries B3, the lava surge alone on B2, pillars / lava / wall fill / spikes that stand on a
+- **Layers:** sky B5, the far place B4, the near place B3, the lava surge alone on B2, pillars / lava / wall fill / spikes that stand on a
   structure on B1 (in that z order), bodies and machines T1, hazards in the air T1 above them. Nothing on the player's side.
 - **Hazards** are black with a white-hot rim, so nothing behind them may be near-black: `paletteOf` lifts MID and FAR.
 - **Banned for good** (same message: "i dont like that rectangular deco that pops up between background and strcutures its bad,
@@ -1292,3 +1292,21 @@ windows, embers), walk-in transitions instead of crossfades, silhouette test by 
   night, the near layers held at luma 55 so hazards stay apart. Open: the picture reference measured on rated levels' frames
   (PC / laptop, GD art) to replace the kit's own thresholds; a GD run of the lab (~15.6k objects).
 - Render: /mnt/project-files/deco/bgart/sheet_v6.jpg. Test cap raised 3600 -> 4200 objects (meadow / forest ~3.4-3.7k).
+
+### A place for each part (2026-12-22, `tools/hellscenes.js`)
+
+Evgeni on Hellgate 1:34 v25: "need more background deco variation". v25 had one place, volcanoes and hammer foundries, behind all
+95 seconds; only its colours changed, and the same three sky stripes stood at the same height in every frame. Now:
+- **Another place in each part.** 11 scenes (`node tools/hellscenes.js list`): forge, burnt city, castle, cages, cave, serpent,
+  skulls, lava falls, oil field, viaduct, cathedral. A section longer than 9.5 s gets a second place halfway. Neighbours differ.
+- **Each has its own moving thing** (stamping hammers, lit windows, a swinging crane, a portcullis, banners, cages on chains, a
+  sinking lava fall, a swimming serpent, jaws, nodding pumps, ore trains, bells), all on the beat grid, all slow and big.
+- **Each has its own sky:** bands, cloud banks, light shafts, smoke, flames; it crossfades over two beats.
+- **The change:** the old place sinks into the lake and the new one rises over 4 beats, what hangs is pulled up. No pop-ups.
+- **The place stands at the camera's height** in its part (lifted up to 140 units): before, high parts looked over its roofs.
+- **Rules kept:** flat silhouettes in FAR / MID colours, weaker than the structures; no discs, rings, gears or plain slabs;
+  uneven sizes and gaps. The lit eyes of the skulls and serpent are the only bright spots.
+- **Traps found:** a part's sky is built in the level at its own x, so it must be hidden from the level's start, not from its
+  portal (a dark rectangle came in at 84 s); nothing may stand past the level's end (GD ends there), so a short last part keeps
+  the place before it.
+- **Cost:** about 7,000 objects on Hellgate 1:34 (300 to 1,000 a place). Each place is locked to the player only while it is up.

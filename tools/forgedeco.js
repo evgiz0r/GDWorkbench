@@ -13,7 +13,7 @@
 //   collapse  a few floating structures a section drop into the lava once the player is past them (behind the player only)
 //   lava      a lake with a travelling crest under the whole level instead of GD's ground; a jet of it on the song's big hits
 //   edge      one unbroken outline (tools/outline.js) with a white-hot stretch running along it each bar
-// Behind them a hell sky of flat layers: a glowing horizon, volcanoes with lava running down, foundry stacks with hammers.
+// Behind them a hell sky of flat layers with a glowing horizon, and in each part another place (tools/hellscenes.js).
 // Rules it keeps: nothing in front of the player (all structure pieces lie inside solid cells, the rest is on B layers); hazards
 // are the strongest contrast (black body, white-hot rim) and their drawings never move off their hitbox before the player is past;
 // no discs or rings in the scenery (they read as orbs and saws); no frame round the screen and no plain slabs popping up (his
@@ -311,29 +311,11 @@ function dress(level, o) {
   const sky = grp(), W0 = 1500; const hz = 30;
   const wide = (y, h, ch, zo) => { for (let i = 0; i < 11; i++) for (let y0 = y - h / 2; y0 < y + h / 2 - 1; y0 += 146) box(160 + (i - 5) * 146, y0 + 74, 149, Math.min(149, y + h / 2 - y0 + 1), ch, "B5", zo, { groups: [sky] }); };
   wide(500, 900, CH.SKY, -100);
-  [[CH.SKY1, 330], [CH.SKY2, 215], [CH.SKY3, 120]].forEach(([c, h], i) => { wide(hz + h / 2 - 75, h + 150, c, -99 + i); });
   // the heat over the horizon and over the lake: soft light, solid at its foot, fading upwards
   put(1293, 160, hz + 110, { ch: CH.HEAT, z: "B4", zo: -90, sx: W0 / 15, sy: 320 / 30, groups: [sky] }); { const heat = grp(); put(1293, 160, 62, { ch: CH.HEAT, z: "B2", zo: -5, sx: W0 / 15, sy: 125 / 30, groups: [heat] }); out.push(T.lockPlayer(1, heat, T_END + 30, {})); }
   out.push(T.lockPlayer(1, sky, T_END + 30, {}));
-  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(o.seed || 11), lock = (mod) => { const q = grp(); out.push(T.lockPlayer(1, q, T_END + 30, { modX: mod })); return q; };
-  { const mod = 0.9, q = lock(mod), span = (1 - mod) * endX + 1400; let nV = 0;   // volcanoes: a lit crater, rivers down the side
-    for (let x = -500; x < span; x += 250 + rnd() * 120) { const w = 210 + rnd() * 90, h = 175 + rnd() * 90, y0 = -60, t = 26 + rnd() * 14, lean = (rnd() - 0.5) * 30, cx = x + lean, yt = y0 + h;
-      quad([x - w, y0], [cx - t, yt], [cx + t, yt], [x + w, y0], CH.FAR, "B4", 1, [q]);
-      quad([cx - t, yt], [cx - t + 7, yt - 9], [cx + t - 7, yt - 9], [cx + t, yt], CH.FARLIT, "B4", 3, [q]);
-      let px = cx + (rnd() - 0.5) * t, py = yt - 6; const dir = rnd() < 0.5 ? -1 : 1;
-      for (let k = 0; k < 5; k++) { const nx = px + dir * (8 + rnd() * 26) * (k % 2 ? 1 : 0.35), ny = py - 24 - rnd() * 16; quad([px - 3.2 + k * 0.4, py], [px + 3.2 - k * 0.4, py], [nx + 2.8 - k * 0.4, ny - 1], [nx - 2.8 + k * 0.4, ny - 1], CH.FARLIT, "B4", 2, [q]); px = nx; py = ny; } nV++; }
-    for (let x = -700; x < span + 300; x += 140) { const h = 52 + rnd() * 22, h2 = 58 + rnd() * 26; quad([x - 2, -60], [x - 2, h], [x + 62, h2], [x + 142, -60], CH.FAR, "B4", 1, [q]); quad([x + 62, h2], [x + 142, h - 6], [x + 142, -60], [x + 60, -60], CH.FAR, "B4", 1, [q]); }
-    notes.push(`sky: ${nV} volcanoes`); }
-  { const mod = 0.74, q = lock(mod), ham = [grp(), grp()], span = (1 - mod) * endX + 1400; let nF = 0, i = 0;   // foundries: stacks, a gantry, a hammer on a chain
-    for (let x = -420; x < span; x += 300 + rnd() * 90, i++) { const y0 = -80, B = (dx, y, w, h, ch, zo, gr) => box(x + dx, y, w, h, ch, "B3", zo, { groups: [q].concat(gr || []) });
-      const h1 = 150 + rnd() * 60, h2 = 110 + rnd() * 50; quad([x - 74, y0], [x - 66, h1], [x - 44, h1], [x - 34, y0], CH.MID, "B3", 1, [q]); B(-55, h1 + 4, 30, 9, CH.MIDLIT, 2);
-      quad([x - 34, y0], [x - 28, h2], [x - 10, h2], [x - 2, y0], CH.MID, "B3", 1, [q]); B(-19, h2 + 4, 24, 8, CH.MIDLIT, 2);
-      // the gantry: two legs and a beam, the hammer between them on its chain, over a lit anvil
-      const gh = 170, hg = [ham[i % 2]]; B(34, y0 + gh / 2, 9, gh, CH.MID, 1); B(122, y0 + gh / 2, 9, gh, CH.MID, 1); B(78, y0 + gh, 108, 14, CH.MID, 1);
-      B(78, 70, 5, 60, CH.MID, 0, hg); quad([x + 58, 60], [x + 98, 60], [x + 92, 34], [x + 64, 34], CH.MID, "B3", 2, [q].concat(hg)); B(78, 36, 27, 4, CH.MIDLIT, 3, hg);
-      B(78, 0, 44, 12, CH.MIDLIT, 2); quad([x + 50, y0], [x + 62, -5], [x + 94, -5], [x + 106, y0], CH.MID, "B3", 1, [q]); nF++; }
-    beats.forEach((t, n) => { if (n % 2) return; const h = ham[(n / 2) % 2]; out.push(T.move(xOfT(t) - 4, h, 0, -26, P * 0.16, 14), T.move(xOfT(t + P * 0.6), h, 0, 26, P * 2.6, 13)); });
-    notes.push(`foundries: ${nF}`); }
+  // the places behind the play, another one in each part (tools/hellscenes.js; Evgeni 2026-12-22: "need more background deco variation")
+  notes.push(...require("./hellscenes.js").place({ out, T, grp, tri, quad, box, CH, P, secs, tOfX, xOfT, yAt, beats, endX, tEnd: T_END, seed: o.seed, scenes: o.scenes }).notes);
 
   // ---- the song's big hits: a wave of lava breaks through the lake behind the play and runs on ahead of the player. (No jets,
   // bars or slabs standing up behind the structures: "that rectangular deco that pops up between background and strcutures its bad")
@@ -346,7 +328,7 @@ function dress(level, o) {
   for (const s of secs) if (s.i) { const x = s.x0; for (const [c, rgb] of Object.entries(s.pal)) out.push(K.colour(x, +c, rgb, P * 0.8, 1)); }
   // halfway through a section the fire behind it turns: the sky and the lake take the next look's colours, the structures keep theirs
   for (const s of secs) { const a = Math.max(0, tOfX(s.x0)), b = tOfX(Math.min(s.x1, endX)), bs = beats.filter(t => t > a && t < b); if (b - a < 5) continue; const x = xOfT(bs[Math.round(bs.length / 8) * 4] || (a + b) / 2);
-    const alt = paletteOf(LOOKS[{ ember: "violet", gold: "blood", blood: "violet", violet: "blood", white: "gold" }[s.look]]); for (const c of [CH.SKY, CH.SKY1, CH.SKY2, CH.SKY3, CH.FAR, CH.FARLIT, CH.HEAT]) out.push(K.colour(x, c, alt[c], P, 1)); }
+    const alt = paletteOf(LOOKS[{ ember: "violet", gold: "blood", blood: "violet", violet: "blood", white: "gold" }[s.look]]); for (const c of [CH.SKY, CH.SKY1, CH.SKY2, CH.SKY3, CH.FAR, CH.FARLIT, CH.MID, CH.MIDLIT, CH.HEAT]) out.push(K.colour(x, c, alt[c], P, 1)); }
   let nWave = 0; beats.forEach((t, n) => { const s = secAt(xOfT(t)), hot = s.pal[CH.RIM], x1 = xOfT(t + P * 1.2);
     if (x1 < s.x1 && xOfT(t) > s.x0 + (s.i ? 330 : 0)) { out.push(K.colour(xOfT(t), CH.MOLT, s.pal[CH.HOT], 0.04, 1), K.colour(xOfT(t + 0.06), CH.MOLT, s.pal[CH.MOLT], P * 0.75, 1), K.colour(xOfT(t), CH.CORE, s.pal[CH.RIM], 0.04, 1), K.colour(xOfT(t + 0.06), CH.CORE, s.pal[CH.CORE], P * 0.7, 1)); }
     if (nCell && x1 < s.x1 && xOfT(t) > s.x0) { const c = CH.RIB + n % NR; out.push(K.colour(xOfT(t), c, s.pal[CH.STRIPE], 0.05, 1), K.colour(xOfT(t + 0.08), c, s.pal[c], P * 1.3, 1)); }
@@ -366,7 +348,7 @@ function optionsFor(GD, level, events, spec) {
   const xOfT = t => { const k = Math.round(t * TPS); return k < X.length ? X[Math.max(0, k)] : X[X.length - 1] + (k - X.length) / TPS * 311.58; };
   const grid = spec && spec.grid, period = 60 / (grid ? grid.bpm : 145); let first = grid ? grid.t0 - (spec.offset || 0) : 0; while (first < 0) first += period; while (first - period >= 0) first -= period;
   const beats = []; for (let t = first; t < X.length / TPS + 2; t += period) beats.push(t);
-  return { GD, path: p, tOfX, xOfT, period, beats, booms: ((spec && spec.moments) || []).map(m => m.t), sections: ((spec && spec.sectionsInfo) || []).map(s => ({ x0: s.from * 30, x1: s.to * 30, kind: s.look || s.kind, mode: s.mode })) };
+  return { GD, path: p, tOfX, xOfT, period, beats, booms: ((spec && spec.moments) || []).map(m => m.t), scenes: spec && spec.dress && spec.dress.scenes, sections: ((spec && spec.sectionsInfo) || []).map(s => ({ x0: s.from * 30, x1: s.to * 30, kind: s.look || s.kind, mode: s.mode })) };
 }
 // spec / brief "dress": "forge" -> this pass instead of the structure pass and its scene (tools/make.js): bareSpec() takes
 // those keys off, apply() dresses the solved level along its route (make, and make --look)

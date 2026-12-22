@@ -46,6 +46,17 @@ assert(new Set(mv.map(q => Math.round(q.x / 30))).size >= 10, "spread over the l
   assert(Math.max(...at) > ex + 500, "lava to " + Math.max(...at) + ", end " + ex);
   assert(!d3.some(q => q.id === 211 && +q.props[21] === F.CH.LAVA && q.x > ex + 30), "no lava stands past the end"); }
 
+// the places behind the play (tools/hellscenes.js; Evgeni 2026-12-22: "need more background deco variation"): every scene builds
+// and moves, no discs or rings, nothing past the end, and a long level is somewhere else in each part
+{ const H = require("../tools/hellscenes.js"), LONG = 9000, L4 = { objects: Array.from({ length: LONG / 30 }, (_, c) => o(1, c, 1)), header: "kA4,0" };
+  const S6 = Array.from({ length: 6 }, (_, i) => ({ i, from: i * 50, to: (i + 1) * 50, kind: "break" })), d4 = F.dress(L4, F.optionsFor(GD, L4, [], Object.assign({}, spec, { sectionsInfo: S6 })));
+  const line = d4.notes.find(x => /^places/.test(x)), pl = line.replace(/^places: /, "").split(", ").map(x => (/ s (\w+) \//.exec(x) || [])[1]).filter(Boolean);
+  assert(new Set(pl).size >= 5, line); pl.forEach((q, i) => assert(!i || q !== pl[i - 1], "the same place twice: " + line));
+  for (const name of Object.keys(H.SCENES)) { assert(H.DOC[name] && H.ORDER.includes(name), name + " has no line in DOC / ORDER");
+    const q = F.dress(L4, Object.assign(F.optionsFor(GD, L4, [], Object.assign({}, spec, { sectionsInfo: S6 })), { scenes: [name, name === "city" ? "castle" : "city"] })).objects;
+    assert(Math.max(...q.filter(v => v.id === 211 || v.id === 693).map(v => v.x)) < LONG + 60, name + ": something stands past the level's end");
+    assert(!q.some(v => [1764, 1765, 497, 236, 725].includes(v.id)), name + ": a disc or ring behind the play"); } }
+
 // WHAT HE TURNED DOWN: "i dont like that rectangular deco that pops up between background and strcutures its bad, same for the
 // "camera: deco" -- never in the orchestrator's sets nor typebuild's effect lists
 for (const e of [...M.SETS.flat(), ...M.BIG]) assert(!M.PLAIN.includes(e), e + " is picked again");
