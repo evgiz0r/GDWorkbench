@@ -844,7 +844,10 @@ lighting". `node tools/nightski.js` (the layout, then the look; seconds) -> `lev
 - **Skied first, then dug** (`tools/nightski.js`): the run is found on the beats in the real physics, the piste cut round it as two smooth
   banks. Red edge = kills (hidden saws on the drawn curve), blue edge = ice he may slide on (hidden blocks; 0.6 s after every gate, both
   sides). Ball: every landing is an ice strip exactly where the plan lands. Wave: 45-degree legs with a pole inside each bend. Ship and swing:
-  a beam search over on-beat inputs. v2: seed 268 of 400 (no skippable press, no gate to slip past), 59 presses. A press or a hold on
+  a beam search over on-beat inputs. v3: seed 205 of 400 (no skippable press, no gate to slip past), 63 presses.
+  **The lane opens where a click has little room** (`slackPaths`): every ship / swing input is played alone 50 ms early and 50 ms late, the
+  banks, the ice and the poles leave room for each of those runs, and what is missing is taken off the bank as one soft curve. Tightest
+  press 83 ms (33 before), none under 80 (13-21 before); all presses together clear 29 ms early and 21 ms late. A press or a hold on
   the wrong side of a mode gate is safe for 0.6 s; every wave / ship / swing gate fills the lane and is Free Mode (PHYSICS.md "Night Slalom in GD").
 - **The night** (`tools/nightlook.js`): dark blue snow in value rows, lanes that follow the banks, floodlight masts that switch on ahead of him
   and tint each section (warm, cyan, violet, amber), a headlamp turned to where the run goes, slalom flags, chairlift, groomer, a

@@ -1,6 +1,6 @@
 // node tests/ski_gates.js
-// Two facts from Night Slalom's first GD runs (2026-12-22; PHYSICS.md "Night Slalom in GD"): a swing flips on the press's own tick, and
-// a button held from a cube jump through a ball gate flips the ball on its first landing.
+// Facts from Night Slalom's GD runs (2026-12-22; PHYSICS.md "Night Slalom in GD"): a swing flips on the press's own tick, a button held
+// from a cube jump through a ball gate flips the ball on its first landing, and stacked Free Mode gates leave no band behind.
 "use strict";
 const { GD } = require("../tools/io.js"); let bad = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
@@ -15,4 +15,8 @@ const HEAD = GD.DEFAULT_HEADER.replace(/(^|,)kA4,\d+/, "$1kA4,1"), run = (objs, 
   const k = p.findIndex(q => q.mode === "ball" && q.grav === -1); ok(k > 0, "held into the ball gate: the ball flips (tick " + k + ")");
   ok(k > 0 && Math.abs(p[k].vy - 3.186) < 0.002, "it leaves at " + (k > 0 ? p[k].vy : "-") + " (the game 3.186)");
   ok(!p.slice(k + 1, 290).some(q => q.grav !== -1), "one flip per hold"); }
+{ // the game's second run: a wave gate with copies one above the other; the held wave flew on past the band a normal portal gives
+  const gates = f => [0, 60, 120].map(d => O(660, 300, 45 + d, f ? { 111: "1" } : {})), ev = [{ tick: 260, type: "press" }];
+  const top = f => Math.max(...run([...floor(-60, 500, -15), ...gates(f)], ev).filter(q => q.mode === "wave").map(q => q.y));
+  ok(top(true) > 400, "stacked Free Mode wave gates: no roof (up to y " + Math.round(top(true)) + ")"); ok(top(false) < 390, "without Free Mode the last gate's band holds (y " + Math.round(top(false)) + ")"); }
 process.exit(bad ? 1 : 0);

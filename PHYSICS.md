@@ -2238,4 +2238,10 @@ Five probe runs of GDLM 121 (route, all presses 40 ms early, all late, two held-
 - **A band read while GD's ground slides in**: under a static camera (1914) GD reads a flying band off its ground sprites. At ball (band
   240) to wave (band 300) they started crossed in mid view and threw the player up 77 units in 21 ticks, so everything drawn on the
   planned path came apart from him. Not in the sim. Cure in the level: Free Mode (key 111) on every ball / wave / ship / swing portal
-  under a static camera (tools/nightski.js `FREE`).
+  under a static camera (tools/nightski.js `FREE`). Confirmed in round 2: no jump at the gate any more (at most 1 unit a tick).
+- **A second Free Mode portal of the same mode leaves no band either** (round 2, 8 runs: the wave flew over y 480 and died on the bank
+  at 18.57 s; the sim had put the normal 300 band back when he touched the next copy of the gate, so its plan was wrong). Now a
+  same-mode portal follows its own key 111: free = no floor, no roof; without it the normal band. All 8 runs then end within 2 ticks of
+  the sim, 289 rows of the route to 1.05 units. `GDLM_FREESAME=0` = the old rule; the committed levels with Free Mode play the same.
+- **A portal hidden by opacity 0 still draws its effects**: a ring as he touches it and the yellow disc over his head. Keys 116 (No
+  Effects) and 507 on the portal take them off in our writer; checked in GD in round 3.

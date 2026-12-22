@@ -766,6 +766,23 @@
    ],
    "note": "object alpha from alpha triggers assumed to act the same",
    "priority": 2
+  },
+  {
+   "id": "free-same-mode",
+   "area": "physics",
+   "claim": "A Free Mode portal of the mode he is already in leaves no floor and no roof",
+   "model": "lib/physics.js enterMode, FREESAME",
+   "status": "confirmed",
+   "src": "PHYSICS.md \"Night Slalom in GD\"",
+   "test": {
+    "kind": "check",
+    "cmd": "node tests/ski_gates.js"
+   },
+   "evidence": [
+    "PC probe runs of GDLM 121 round 2 (2026-12-22), knowledge/labs/gdlm121_runs.md: 8 runs end within 2 ticks of the sim"
+   ],
+   "note": "wave only; ship and swing assumed the same",
+   "priority": 2
   }
  ]
 }
