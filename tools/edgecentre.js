@@ -59,13 +59,17 @@ module.exports = { strictWindows, centre, marginOf };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
-  const file = a.find(x => x.endsWith(".gdlvl")); if (!file) { console.log("usage: node tools/edgecentre.js <level.gdlvl> [--route r.json] [--write out.json]"); process.exit(1); }
+  const file = a.find(x => x.endsWith(".gdlvl")); if (!file) { console.log("usage: node tools/edgecentre.js <level.gdlvl> [--route r.json] [--write out.json] [--spec specs/x.json]"); process.exit(1); }
   const fs = require("fs"), io = require("./io.js"), GD = require("../lib/physics.js"), L = io.readGdlvl(file);
   const rf = arg("route", null), sol = rf ? JSON.parse(fs.readFileSync(rf, "utf8")) : require("./solutions.js").get(L.levelStr, true);
   if (!sol || !sol.events) { console.log("no route: pass --route or solve it first"); process.exit(1); }
-  const w = GD.makeWorld(L.level.objects, L.level.header), M = +arg("margin", 3), t0 = Date.now();
+  const full = GD.makeWorld(L.level.objects, L.level.header), M = +arg("margin", 3), t0 = Date.now(); let w = full;
+  // --spec: search on the spec's bare play (no deco triggers to step: 20 min -> 95 s on Hellgate 1:34) when it plays the route the same
+  if (arg("spec", null)) { const S = require("./handpolish.js").load(arg("spec")), b = GD.makeWorld(S.objs, S.header), x = GD.run(b, sol.events).path, y = GD.run(full, sol.events).path;
+    if (x.length === y.length && x.every((p, i) => Math.abs(p.y - y[i].y) < 1e-6 && Math.abs(p.x - y[i].x) < 1e-6)) w = b; else console.log("edgecentre: the spec does not play as the level does, searching on the level"); }
   const r = centre(GD, w, sol.events, { range: +arg("range", 16), margin: M, progress: (i, n, m) => process.stderr.write(`\r  ${i}/${n} inputs, ${m} moved`) });
   process.stderr.write("\n");
+  if (!r.why && w !== full && !clears(GD, full, r.events)) r.why = "the centred route dies on the finished level";
   if (r.why) { console.log("edgecentre: " + r.why); process.exit(1); }
   const near = L2 => L2.filter(q => marginOf(q) < M).length, minM = L2 => Math.min(...L2.map(marginOf));
   console.log(`edgecentre: ${r.events.length} inputs; within ${M} ticks of a strict edge: ${near(r.before)} -> ${near(r.after)} (${r.moved} moved); tightest margin ${minM(r.before)} -> ${minM(r.after)} ticks; ${((Date.now() - t0) / 1000).toFixed(0)} s`);
