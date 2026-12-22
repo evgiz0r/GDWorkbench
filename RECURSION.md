@@ -979,6 +979,40 @@ exits it looks bad"; "the ball was not spinning"; "structures in the spider ... 
   0.5 s after the first jump-out (the spikes need it), the knife-edge spike after the 49.15 s ball entry, the diagonal
   spider step at blocks 441-449 (his sketch).
 
+## The RGB dream with the real player (2026-12-22): the way on from v52
+
+Evgeni played v52 in GD on his laptop: the cube does not spin on the first jumps ("looks like fake GD"), walking into the ball or
+spider portal on the floor shows a mode he is not in ("what I'm seeing is a lie on the screen"), off the path "it just all glitched
+out". **Root cause:** v14-v52 hide the real player (1612) and draw one that replays the planned route. Any other press makes the
+picture lie; no patch fixes that. His pick (A): redo it with the real player, "much prettier", "much more thematic", play "slightly
+more interesting in those doors ... along the whole path, adding a bit more here and there".
+
+- **Built by** `node tools/rgbreal.js` (~10 s; `--play` = the play layer and its checks only) -> `levels/lab/gdlm_rgb_real.gdlvl`,
+  GD name "RGB Dream". Play data: `specs/rgbreal.play.json` (his sketch as v52 played it: blocks, face spikes, orbs, portals, route).
+- **Nothing about the player is drawn.** GD's icon, real portals and orbs, one level left to right: red volcano -> green forest ->
+  blue deep sea -> forest -> volcano -> a last gate into the forest. The recursion is scenery: each gate is a hole in a cloud bank
+  showing the next world, with a smaller gate inside it; small dreams float behind the play.
+- **Moves are only ADDED** (`MOVES`, 19 presses, on half / quarter beats); his boxes, orbs, path and presses never move. Portals may
+  (`STAND`: dropped to where a player on the floor also takes them). Gates at 11.12 / 35.84 / 46.82 / 59.79 / 74.35 s.
+- **Look:** `tools/islandkit.js` (islands, hazards, sea / roof, gates, plants, jellyfish, volcanoes; 16 channels a world). The play
+  objects are hidden; what is drawn is exactly where you land or die.
+- **Off the path you die, quickly and visibly.** Killers sit just past every band's floor and roof, two rows deep: a floor-0 band let
+  the spider run under a single row to the end.
+- **The ending:** GD ends 35 units past the last object, triggers included, so the first build's player ran off the last platform.
+  `tuckEnd` stores what stands past the end to the left and moves it in at load; `tools/endfall.js` checks it on any level.
+- **Checks:** route clears (91 presses), offroute 0 of 608, bandride 0, portalpass 0, portalskip ok, endfall ok, press windows 96 ms+.
+  Known and small: at the 36.29 s spider portal a player who holds lives 0.48 s, not 0.5; 6 presses can be left out; two slides skip
+  3 presses (38.7 s spider, 51.6 s ball). 38.1k objects.
+- **GD check:** `levels/lab/gdlm_rgb_real.probe.json` = the route, all presses 17 / 33 ms early / late, and running into each mode
+  portal with no press (what broke v52), each with the sim's own end to compare.
+- **GD run (PC, 2026-12-22, f3af42cd, 11 runs):** the route clears; the path stays within 0.10 units of the sim (a one-tick difference at
+  each spider teleport), GD's end animation takes over at 75.4 s (x 23497), complete at 76.43 s. All 10 off-route runs die on the sim's
+  tick: all presses 17 ms early 1245, 17 late 6834, 33 early 921, 33 late 2309; no press before a mode portal: dead 0.6-1.4 s after it,
+  the icon in the portal's own mode (what v52 got wrong). 20 GD frames looked at: worlds, gates, spin, modes and the sign as in the viewer.
+- **Shifting EVERY press 17 ms kills, yet no press is tight:** each press has 96-404 ms once the next ones may answer it
+  (`node tools/windows.js`); the saved plan just has some presses near an edge (6.38, 26.39, 27.92, 51.56, 63.88 s), so a shifted plan
+  falls there. A player's window is the fairness number, the shift runs only compare GD with the sim.
+
 ## v52 (2026-12-21): no shock wave on the landings
 
 - **The torn picture at 46.5 s was the landing's shock wave (2905).** Four versions in GD on the PC, only the shaders changed
