@@ -979,6 +979,52 @@ exits it looks bad"; "the ball was not spinning"; "structures in the spider ... 
   0.5 s after the first jump-out (the spikes need it), the knife-edge spike after the 49.15 s ball entry, the diagonal
   spider step at blocks 441-449 (his sketch).
 
+## The RGB dream with the real player (2026-12-22): the way on from v52
+
+Evgeni played v52 in GD on his laptop: the cube does not spin on the first jumps ("looks like fake GD"), walking into the ball or
+spider portal on the floor shows a mode he is not in ("what I'm seeing is a lie on the screen"), off the path "it just all glitched
+out". **Root cause:** v14-v52 hide the real player (1612) and draw one that replays the planned route. Any other press makes the
+picture lie; no patch fixes that. His pick (A): redo it with the real player, "much prettier", "much more thematic", play "slightly
+more interesting in those doors ... along the whole path, adding a bit more here and there".
+
+- **Built by** `node tools/rgbreal.js` (~10 s; `--play` = the play layer and its checks only) -> `levels/lab/gdlm_rgb_real.gdlvl`,
+  GD name "RGB Dream". Play data: `specs/rgbreal.play.json` (his sketch as v52 played it: blocks, face spikes, orbs, portals, route).
+- **Nothing about the player is drawn.** GD's icon, real portals and orbs, one level left to right: red volcano -> green forest ->
+  blue deep sea -> forest -> volcano -> a last gate into the forest. The recursion is scenery: each gate is a hole in a cloud bank
+  showing the next world, with a smaller gate inside it; small dreams float behind the play.
+- **Moves are only ADDED** (`MOVES`, 19 presses, on half / quarter beats); his boxes, orbs, path and presses never move. Portals may
+  (`STAND`: dropped to where a player on the floor also takes them). Gates at 11.12 / 35.84 / 46.82 / 59.79 / 74.35 s.
+- **Look:** `tools/islandkit.js` (islands, hazards, sea / roof, gates, plants, jellyfish, volcanoes; 16 channels a world). The play
+  objects are hidden; what is drawn is exactly where you land or die.
+- **Off the path you die, quickly and visibly.** Killers sit just past every band's floor and roof, two rows deep: a floor-0 band let
+  the spider run under a single row to the end.
+- **The ending:** GD ends 35 units past the last object, triggers included, so the first build's player ran off the last platform.
+  `tuckEnd` stores what stands past the end to the left and moves it in at load; `tools/endfall.js` checks it on any level.
+- **Checks:** route clears (91 presses), offroute 0 of 608, bandride 0, portalpass 0, portalskip ok, endfall ok, press windows 96 ms+.
+  Known and small: at the 36.29 s spider portal a player who holds lives 0.48 s, not 0.5; 6 presses can be left out; two slides skip
+  3 presses (38.7 s spider, 51.6 s ball). 38.1k objects.
+- **GD check:** `levels/lab/gdlm_rgb_real.probe.json` = the route, all presses 17 / 33 ms early / late, and running into each mode
+  portal with no press (what broke v52), each with the sim's own end to compare.
+- **GD run (PC, 2026-12-22, f3af42cd, 11 runs):** the route clears; the path stays within 0.10 units of the sim (a one-tick difference at
+  each spider teleport), GD's end animation takes over at 75.4 s (x 23497), complete at 76.43 s. All 10 off-route runs die on the sim's
+  tick: all presses 17 ms early 1245, 17 late 6834, 33 early 921, 33 late 2309; no press before a mode portal: dead 0.6-1.4 s after it,
+  the icon in the portal's own mode (what v52 got wrong). 20 GD frames looked at: worlds, gates, spin, modes and the sign as in the viewer.
+- **Shifting EVERY press 17 ms kills, yet no press is tight:** each press has 96-404 ms once the next ones may answer it
+  (`node tools/windows.js`); the saved plan just has some presses near an edge (6.38, 26.39, 27.92, 51.56, 63.88 s), so a shifted plan
+  falls there. A player's window is the fairness number, the shift runs only compare GD with the sim.
+
+## v52 (2026-12-21): no shock wave on the landings
+
+- **The torn picture at 46.5 s was the landing's shock wave (2905).** Four versions in GD on the PC, only the shaders changed
+  (tools/warpvariants.js; sheets OneDrive local/xfer/rgb_warp_run/): strength 0.3 tears platforms and clouds along a front from
+  46.12 to 46.92 s, 0.1 still tears at about a third of the size, without it every shot is clean, as clean as with no shaders at all.
+- So all three landings lose it (x 3499, 11183, 14313; only the middle one was looked at in GD). The bulge and colour fringe stay.
+  `--wave 0.3` puts it back.
+- Same play as v51b (playsame.js: SAME on 15 input sets), so its GD fairness runs stand. The version run in GD ("off") has the same
+  objects as v52; only the height of six shader triggers in the editor differs. rules.js "shock wave" flags it in any level now.
+- Replayed on main's physics after PR 823 (slope launches, spider past a column, robot hover, held ball tap): the saved and planned routes
+  still clear and avatarsync is ok, so nothing was rebuilt.
+
 ## v51 (2026-12-21): window columns cut in order
 
 - **v50 GD run (PC, 20 runs):** the route clears in GD at 73.97 s (GD's own clock); 19 of 20 fairness runs end as the sim said,
@@ -1000,7 +1046,7 @@ exits it looks bad"; "the ball was not spinning"; "structures in the spider ... 
   Open, small: a passed portal draws over the cloud border for a moment (58.7 s; the same in v50: portals are on another sprite
   sheet), a tiny step in the platform's top outline at 47.5 s, the red start floor comes in only at ~1.07 s (X_LOCK).
 - The ragged cut through the picture at 46.5 s in GD frames falls 0.56 s after the 45.94 s landing: most likely the landing's own
-  shock wave (v39 warp, `--warp 0` = off); not checked with it off. Open for his taste.
+  shock wave (v39 warp). Confirmed in GD and taken out in v52.
 
 ## v50 (2026-12-21): the v49 open items
 - **Faint edge stubs (blue window, 42-43 s):** a clip column faded over 0.08 s while already in view, so blocks at the window

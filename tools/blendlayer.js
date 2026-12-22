@@ -28,7 +28,7 @@ const box = o => { const p = o.props || {}, s = +(p[32] || 1), w = 15 * s * +(p[
 
 function covered(level) {
   const bl = blendChannels(level.header), cells = new Map(), out = [];
-  const drawn = level.objects.filter(o => art(o.id) && o.id !== 914);
+  const drawn = level.objects.filter(o => art(o.id) && o.id !== 914 && String((o.props || {})[135] || "") !== "1");   // key 135 = hidden: it covers nothing
   for (const o of drawn) { if (bl.has(chOf(o))) continue; const b = box(o);
     for (let c = Math.floor(b[0] / 90); c <= Math.floor(b[1] / 90); c++) { if (!cells.has(c)) cells.set(c, []); cells.get(c).push([o, b]); } }
   for (const o of drawn) {

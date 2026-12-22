@@ -42,6 +42,7 @@
 //   sign clear      a sign (text + its plate) partly off the view, or under other deco (tools/signclear.js; Evgeni 2026-11-30)
 //   ship edge      a ship stretch's spike on a cliff edge / slope end, floor or roof (tools/shipedge.js; Evgeni 2026-12-01)
 //   portal taken   the route rides past one of the level's own mode / gravity portals (tools/portaltaken.js; Evgeni 2026-12-01)
+//   end fall        the player falls off the last platform before GD ends the level (last object + 35), or it ends 6 s+ late (tools/endfall.js)
 //   load triggers  a setup trigger (colour / alpha / zoom / camera / move / ground) on the start line, 0 <= x < 30: GD may not fire
 //                  it at load, x < 0 is confirmed (dream lab v6 in GD, 2026-12-12: windows early, the real blocks shown, the ground scrolling)
 //   respawn run-in  a checkpoint respawn meets a hazard / needed press within 1.5 s (tools/respawnrun.js; Evgeni 2026-12-01)
@@ -73,6 +74,7 @@
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
 //   island motion   a floating strip of blocks left out of the board-wide light pattern, or the board light dim (under a quarter of the blocks in view lit) for 0.5 s+ (tools/islandmotion.js)
 //   grow pulse      a big deco group (30+ objects) scaled up and back 4+ times, or 3+ groups growing together (tools/growpulse.js; Evgeni 2026-12-13)
+//   shock wave      a GD shock wave shader (2905 / 2907) during play: it tears the picture along its front for ~0.8 s (GD frames, knowledge/shaders.md)
 //   hazard 3d       spikes / saws next to 3D structures drawn flat, with no depth of their own (tools/hazard3d.js)
 //   hazard decoy    bright pointed deco standing beside a spike / saw (a fake hazard), or a dressed spike with nothing bright (tools/hazdecoy.js)
 //   path arrows   a dressed level's ship / UFO stretch over 1.5 s with no chevron along its route (tools/patharrows.js)
@@ -139,7 +141,7 @@ function rulesOf(file, opts = {}) {
   // what the player sees (DESIGN_RULES.md, 2026-11-30): black / empty / still endings, loose or short text, effects before their
   // beat, the HUD off screen or drifting, a hidden player's death with nothing shown. Each runs the level as the viewer draws it
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
-  for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["music first", "musicfirst"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["sign during play", "signplay"], ["spike top", "spiketop"], ["checkpoint visible", "markvis"], ["island motion", "islandmotion"], ["grow pulse", "growpulse"]])
+  for (const [rule, tool] of [["ending", "endscene"], ["end fall", "endfall"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["music first", "musicfirst"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["sign during play", "signplay"], ["spike top", "spiketop"], ["checkpoint visible", "markvis"], ["island motion", "islandmotion"], ["grow pulse", "growpulse"]])
     try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
   // 3D blocks, 3D hazards (Evgeni 2026-12-03: "if 3d structures we need to make sure spike and hazards also bit of 3d")
   try { const r = require("./hazard3d.js").check(require("./io.js").readGdlvl(file).level);
@@ -352,6 +354,10 @@ function rulesOf(file, opts = {}) {
   // start height (Evgeni 2026-12-14: "can we just start somewhere else ( on height for example ) instread of teleporting or
   // blacking the screen"): no start ramp / teleport / black cover -- the spawn group puts the player on the first floor
   try { add("start height", require("./startcheck.js").check(L.level).issues); } catch (e) { add("start height", ["error: " + e.message]); }
+  // shock wave (2026-12-21, the RGB dream's torn picture at 46.5 s): GD frames show 2905 tears platforms apart along its front,
+  // at strength 0.3 and still at 0.1; only GD draws it, so no render of ours shows it (knowledge/shaders.md, tools/warpvariants.js)
+  { const run = GD.run(w, sol.events).path, end = GD.progressX(run[run.length - 1]);
+    add("shock wave", L.level.objects.filter(q => (q.id === 2905 || q.id === 2907) && +(q.props[176] || 0) > 0 && q.x < end).map(q => `shock wave shader at x ${Math.round(q.x)}, strength ${q.props[176]}: tears the picture along its front`)); }
   try { add("teleport target", require("./tpcheck.js").issues(L.level.objects)); } catch (e) { add("teleport target", ["error: " + e.message]); }
   // reverse play (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains spend 17% of their time upside
   // down, 15-36% from Dry Out on, knowledge/levels/variety.md "Mode share"): the share of the route upside down in a mode that
