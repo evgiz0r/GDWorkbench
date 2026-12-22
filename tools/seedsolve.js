@@ -112,6 +112,9 @@ function solveSeeded(w, seeds, opts = {}) {
   const I = require("../lib/incsolve.js").incsolve, t0 = Date.now(), log = [];
   // each repair is printed as it ends with opts.verbose (make.js / check.js pass it), so a long solve shows where it is
   const say = m => { if (opts.verbose) console.log("     seeded: " + m); };
+  // the limit grows with the level: Hellgate's 3:51 (351 presses, 29 parts joined) needed ~125 small repairs, and a flat 120
+  // stopped it in its last part as if the way were closed there (2026-12-22)
+  const maxRepairs = opts.maxRepairs || Math.max(120, seeds.length);
   let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0, spotX = -1e9, spotT0 = 0, shorts = 0; const nudgedAt = new Set();
   for (;;) {
     const res = GD.run(w, events), p = res.path, end = p[p.length - 1];
@@ -120,7 +123,7 @@ function solveSeeded(w, seeds, opts = {}) {
     if (opts.through && opts.through(res)) return { ok: true, events, repairs, ms: Date.now() - t0, log };
     const skip = !opts.through && !res.dead && end.done ? GD.skipCheck(w, p, events) : null;
     if (end.done && !skip) { const d = despam(w, events); if (d.dropped) log.push(`despam: ${d.dropped} press(es) of too-fast chains dropped, ${d.left} chain(s) left`); return { ok: true, events: d.events, repairs, ms: Date.now() - t0, log }; }
-    if (repairs >= (opts.maxRepairs || 120)) return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: end.x };
+    if (repairs >= maxRepairs) { say(`stopped at block ${(end.x / 30).toFixed(1)}: ${repairs} repairs, the limit for ${seeds.length} known presses`); return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: end.x }; }
     repairs++;
     const td = skip ? Math.max(0, p.findIndex(q => q.x >= skip.dieAt.x)) : p.length - 1, xd = p[td].x;
     if (Math.abs(xd - lastDie) < 1) sameDie++; else sameDie = 0; lastDie = xd;
