@@ -906,7 +906,18 @@ CONCEPT.wave = "a 45-degree zigzag tunnel; slow legs, a quick middle, slow again
 // fitted around it (fitCorridor). The gravity pair makes two of the turns itself (Evgeni: "portals in waves should usually
 // be on connecting points of clicks or holds"): the portal stands where the wave touches it at that turn. Taller than the
 // band: a hidden A portal re-bands as in fly. Presses as [press, release] column pairs, plus the planned path.
-function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = false, noGrav = false, miniSpan = null) {   // b0: the entry floor's row (as flyPlan)
+// A WAVY WAVE (wavy, g215, Evgeni 2026-12-22 on Hellgate 1:34 v25 at 29.1 s: "a bit too tight, a bit too straight ... not wavy. too
+// many clicks too little holds and releases ... the reverse is a bit hard"): the legs were 1.7-3 columns after the pace, so the
+// corridor read as a flat tube with teeth. A leg is now one of three sizes, never the same small size twice running: LONG (most of
+// the band's room in its direction, 5-8 columns: a real hold or release), MID (3-4.5) and, at most every ~5 columns, one or two
+// QUICK counter legs (1.6-2.2) that make a stair out of a climb. No quick middle. The leg after a gravity portal is long, so the
+// player has its whole length to read the flip.
+const waveLeg = (R, st, room, c, hard) => { const can = room >= 1.6; if (!can) return null;
+  let k = st.last === "quick" ? (st.pair ? "long" : R.chance(0.4) ? "quick" : "long") : R.chance(0.48) ? "long" : R.chance(0.6) && c - st.quickAt > 5 - 2 * hard ? "quick" : "mid";
+  st.pair = k === "quick" && st.last === "quick";
+  if (k === "mid" && st.last === "mid") k = "long"; st.last = k; if (k === "quick") st.quickAt = c;
+  return Math.min(room, k === "long" ? Math.max(4, room * (0.8 + 0.2 * R())) : k === "mid" ? 3 + 1.5 * R() : 1.6 + 0.6 * R()); };
+function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = false, noGrav = false, miniSpan = null, wavy = false) {   // b0: the entry floor's row (as flyPlan)
   // miniSpan [cA, cB, ...]: MINI STRETCHES (g093 / g139, Hellgate 1:30 v11: a 13 s wave was one zigzag idea all through; the mains'
   // 10-star waves fly half their time small, and none of ours ever went mini, g114): the first turn past cA meets a mini portal
   // (I) a column ahead, the wave flies twice as steep (lib/physics.js waveDy x 2), legs half as long in columns, and the first
@@ -919,7 +930,7 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
   // the last column or two
   const gp = noGrav ? null : gravPair(W, 30), slideAt = W >= 30 && waveSlide ? R.int(Math.round(W * 0.3), Math.round(W * 0.6)) : -1;
   const next = tour(R, 1, H - 2); let tgt = next(Math.round(H / 2)), band0 = clamp(b0 - 4, 0, Math.max(0, H - 10)), lastMover = -99, slid = false, sliding = 0;
-  let y = b0 * 30 + GR, held = false, grav = 1, left = 0, gpi = 0, longs = 0, sl = 1, pendM = null, mi = 0; const ys = [], bands = [], ev = [], movers = [], portals = [];
+  let y = b0 * 30 + GR, held = false, grav = 1, left = 0, gpi = 0, longs = 0, sl = 1, pendM = null, mi = 0; const ys = [], bands = [], ev = [], movers = [], portals = [], st = { last: null, quickAt: -99 };
   for (let t = 0; t < T; t++) { const c = t / TPC, row = y / 30;
     // the way out: down to the ground and along it to the end, as it came in (a wave sliding off a floor block's end at
     // the exit dies: CLAUDE.md Calibration), with no portal still to come
@@ -957,11 +968,14 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
           // LONG HOLDS AND RELEASES (Evgeni 2026-12-02 on GDLM 101 at 23.45 s: "we need some longer holds releases in the wave";
           // GENERATOR_ISSUES g051): two legs a piece fly the band's whole room (6+ columns), one in each third past the entry
           if (!quick && !home && longs < 2 && c > W * (0.15 + 0.3 * longs) && c < W * 0.8 && roomC >= 6) { amp = roomC; longs++; }
+          if (wavy && !home) amp = waveLeg(R, st, roomC, c, mix(0, 1)) ?? amp;
           let end = onBeat(c + amp, c + 4 / TPC);
           for (let a = Math.min(amp, roomC); end > c + roomC && a >= 4 / TPC; a -= 0.25) end = onBeat(c + a, c + 4 / TPC);
           left = Math.max(4, Math.round(end * TPC) - t); } } }
     if (pend && t === pend.tick) { grav = -grav; portals.push([pend.pc, Math.floor(y / 30), grav < 0 ? "G" : "N"]); pend = null;
-      left = Math.max(4, Math.round(onBeat(c + R.pick([1, 2, 2, 3]), c + 4 / TPC) * TPC) - t); }
+      if (wavy) { const dn = (held ? 1 : -1) * grav, rm = (dn > 0 ? Math.min(top, band0 * 30 + 300) - RF - 30 - y : y - band0 * 30 - GR - 30) / 30; st.last = "long"; st.quickAt = c; if (rm < 3.5) return null;   // (a flip with no room for a long leg after it: draw again)
+        left = Math.max(4, Math.round(onBeat(c + rm * (0.85 + 0.15 * R()), c + 3) * TPC) - t); }
+      else left = Math.max(4, Math.round(onBeat(c + R.pick([1, 2, 2, 3]), c + 4 / TPC) * TPC) - t); }
     if (pendM && t === pendM.tick) { sl = pendM.on ? 2 : 1; portals.push([pendM.pc, Math.floor(y / 30), pendM.on ? "I" : "S"]); pendM = null; }
     y += (held ? 1 : -1) * grav * DY * sl; left--;
     const vf = c < 1.5 ? b0 : b0 - 1 - Math.floor(c - 1.5);   // the entry floor, then down at the corridor's slope
@@ -995,7 +1009,8 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx
   // the last mini stretch closes a grace room and a turn before the way out (g199, Hellgate 1:34 v25 at 32.9 s: the "big" portal
   // stood 4 columns before the end, so its 0.75 s of open room ran into the exit's low roof and a held wave died in it)
   if (mspan) { const over = Math.max(0, mspan[mspan.length - 1] - (W - waveRoom(o.speed) - 5)); if (over) for (let i = mspan.length - 2; i < mspan.length; i++) mspan[i] -= over; }
-  let P = null; for (let k = 0; k < 12 && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false, k < 9 ? mspan : null); }
+  const wavy = o.wavy ?? (o.tier0 ?? d) < TIERS.insane;
+  let P = null; for (let k = 0; k < (wavy ? 48 : 12) && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false, k < 9 ? mspan : null, wavy && k < 40); }
   if (!P) return waveShape(o);
   const E = x => P.e[clamp(x, 0, P.e.length - 1)]; tunnel(G, W, E, gap, H - 1);
   for (const [c, r] of P.movers) G.put(c, r, "A");

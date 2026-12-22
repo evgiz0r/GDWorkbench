@@ -517,6 +517,8 @@ function bandPortalY(map, p, gate, at, dy0, sc0, end, anchor) {
   }
   return null;
 }
+// does the section before leave standing on its floor (a block right under its exit row, none right over it)? (g218)
+function standsOut(prev) { const xr = prev.exitRow; if (xr == null) return false; const lc = new Set((prev.cur.T || []).filter(q => q.c === prev.cur.w - 1 && q.t === "#").map(q => q.r)); return lc.has(xr - 1) && !lc.has(xr + 1); }
 function gapOf(map, c, row, hazOpen) {
   const H = map.length, runs = runsOf(map, c, hazOpen);
   if (row != null && runs.length) return runs.slice().sort((x, y) => dist(x, row) - dist(y, row))[0];
@@ -1142,7 +1144,13 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // that would land more than a column early on its beat gets the join's flat lead stretched by up to FLEX columns, so the
     // wall lands on the beat in this build; only a late portal (a join longer than the room left) needs an align pass, which
     // moves the lead and so re-makes the section before at another width. brief.flex: false = off (the passes do it all)
-    const portalHere = prev && (mode !== prev.mode || s.speed !== prevSpeed || CLICKFLIP.has(prev.raw) || prev.endsFlipped);
+    // NO GRAVITY PORTAL THAT DOES NOTHING (g218, Evgeni 2026-12-22 on Hellgate 1:34 v25 at 20.3 s, a ball section after a ball
+    // section, same speed: "what is this portal?"): where the mode and the speed stay, a lone portal back to normal reads as a
+    // gameplay thing, and the player came in rolling on the floor. It stands there only when the section before really leaves hanging
+    const changes = prev && (mode !== prev.mode || s.speed !== prevSpeed);
+    const fixGrav = prev && (prev.endsFlipped || (CLICKFLIP.has(prev.raw) && (changes || !standsOut(prev))));
+    if (prev && !changes && !fixGrav && CLICKFLIP.has(prev.raw)) console.log(`   join before s${s.i}: ${prev.raw} into ${mode} at the same speed, out on the floor: no gravity portal`);
+    const portalHere = prev && (changes || fixGrav);
     const xr = prev && /^(ball|spider|cube|robot)$/.test(prev.mode) ? prev.exitRow : null;   // (cube / robot: a floating exit floor, joinPrev)
     const laneIn = CORR && z.corridors ? z.corridors.start : null, laneOut = prev && prev.lane, step = prev && laneIn && laneOut ? laneStep(laneOut, laneIn, prev.mode, mode) : null, laneJoin = !!step;
     if (CORR && prev && !laneJoin) console.log(`   join before s${s.i}: lanes at rows ${laneOut ? laneOut.row : "-"} -> ${laneIn ? laneIn.row : "-"}: no lane join, the old join`);
@@ -1177,7 +1185,12 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
           secs[si - 1].type = redoPin[si - 1] ? redoPin[si - 1].type : q.type; s.type = snaps[si].type; restoreTo(q);
           si -= 2; continue sections; } }
       if (portalHere) preSeen.push(j.portalAt);   // what a join here takes (preLearn)
-      const late0 = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev, flex = portalHere && brief.flex !== false ? Math.min(FLEX, Math.round(-late0 - 0.5)) : 0;
+      const late0 = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev, hb = s.boom ? Infinity : BPS[prevSpeed] * P / 2;
+      // ONTO THE NEAREST HALF BEAT, NOT THE BAR (g217, Evgeni 2026-12-22 on Hellgate 1:34 v25: "too big breaks in these transitions"):
+      // up to 5 flat columns were put before the wall only to reach the section's own downbeat, 0.2-0.5 s with nothing to do. A
+      // half beat is on the music too (the pinned section after it keeps its clicks on beats); only a boom keeps its exact hit
+      let want = -late0 - 0.5; while (want > hb + 0.5) want -= hb;
+      const flex = portalHere && brief.flex !== false ? Math.min(FLEX, Math.round(want)) : 0;
       if (flex > 0 && late0 < -1) { j = joinPad(prev.cur, cur, settleOf(cur), climb, flex, xr, s.tier); console.log(`   join before s${s.i}: ${flex} column(s) of flat lead added, the portal on the beat`); }
       jn = j.n; console.log(`   join before s${s.i}: ${j.n} columns${j.core != null ? ` (lead ${j.lead}, core ${j.core}${j.why ? ": " + j.why : ""}, tail ${j.tail})` : ""}${climb ? ` (a climb of ${climb.cols} for the way in ${Math.abs(climb.hi - climb.lo - 3)} rows off the exit)` : ""}`); if (j.pressAt != null) console.log(`   join before s${s.i}: a spike to jump at col ${Math.round(col + j.pressAt)} (a press in the change)`); if (j.blocked) console.log(`   join before s${s.i}: ${j.blocked} hazard(s) on the far side of the ${prev.mode}'s way out (no free flip in the merge)`); for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r, ...(q.jumpIn ? { jumpIn: true, speed: prevSpeed } : {}) }); }
     // the portal wall: the last column of the join, across the gap the player can be in there
@@ -1193,7 +1206,6 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // keep theirs (tools/gravrepeat.js: REPEAT vs SAFETY)
     // and ANY section whose last gravity thing leaves it upside down gets one, a FLIPS mode or not (the full Hellgate's flappy
     // UFO flies mirrored from the roof to its end: the cube after it came in upside down, and its own G then did nothing)
-    const fixGrav = prev && (CLICKFLIP.has(prev.raw) || prev.endsFlipped);
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev + (s.boomLead || 0) * BPS[prevSpeed]).toFixed(2), pre: preOf(si - 1), pad: j && !j.lane && j.lead != null ? j.lead - LEAD : 0, ...(s.boom ? { boom: s.boom } : {}) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ to: s.type, c: col + (j ? j.portalAt : 0), row: j && j.lane ? laneIn.row : prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1, lane: !!(j && j.lane), j0: j ? col : null });
     // the level's OPENING without the entrance type (Evgeni 2026-11-30: "straight decent gameplay from the start"): GD spawns the
@@ -1316,7 +1328,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   const map = g.map(l => l.join(""));
   // portal walls: portals stacked over the open run the player is in there (the section before's route leaves it at
   // exitRow; every 3 rows), and
-  const wallCells = [], slopeCells = [], clearCells = [];
+  const wallCells = [], slopeCells = [], clearCells = [], fillCells = [];
   // the wall: every other cell of the column is a block, up to above the band, so no path goes around it
   for (const p of portals) {
     if (p.row == null && (p.from === "cube" || p.from === "robot")) { let f = 0; const ci = Math.floor(p.c); while (f < H - 1 && !".D".includes(map[H - 1 - f][ci])) f++; p.row = f; }   // no route (a --dry build): the floor
@@ -1343,7 +1355,15 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     const ground = !p.lane && (p.from === "cube" || p.from === "robot") && !/^(ship|ufo|swing)$/.test(p.mode || "") && run0.b - run0.a >= 3, run = ground ? { a: run0.a + 1, b: run0.b } : run0;
     // with a slope up onto it (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): a cube
     // that does not press walks up the slope into the portal instead of into the step's side (tools/transitions.js)
-    if (ground) { wallCells.push([c, run0.a]); slopeCells.push([c - 1, run0.a]); }
+    // NO HOLE BEFORE THE STEP (g219, Evgeni 2026-12-22 on Hellgate 1:34 v25 at 6.4 s: "dont like this hole before transition"): the
+    // section's floor ended at the step's own height, the join sank a row for 2 columns and the step stood up again -- a notch to
+    // hop over right at the portal. Floor as high as the step within STEP_BACK columns before it is carried on to the step
+    // instead; else the slope stands before the WHOLE wall (with a speed or gravity portal the wall is 2 columns wide, and the
+    // slope was drawn inside its first one: a bare block face to walk into)
+    if (ground) { wallCells.push([c, run0.a]); const c1 = p.grav || p.speed ? c - 1 : c, FL = "#/", STEP_BACK = 6, at = (cc, r) => (map[H - 1 - r] || "")[Math.floor(cc)] || ".";
+      let back = null; for (let cc = c1 - 1; cc >= c1 - STEP_BACK && cc >= 0; cc--) { if (at(cc, run0.a) === "#" && !FL.includes(at(cc, run0.a + 1))) { back = cc; break; } if (at(cc, run0.a) === "/" || HAZ.has(at(cc, run0.a))) break; }
+      if (back != null) { for (let cc = back + 1; cc < c1; cc++) { wallCells.push([cc, run0.a]); fillCells.push([cc, run0.a]); } if (c1 - back > 1) console.log(`   portal ${p.mode || "speed"} at col ${Math.round(c)}: the ${c1 - back - 1}-column dip before its step filled`); }
+      else slopeCells.push([c1 - 1, run0.a]); }
     // ONE portal of each kind, in a 3-row gate the player comes through at its exit row (Evgeni on GDLM 78 v10: "the corridor is
     // not in vision of the game, its not centered. and i hit a structure off screen"; tools/portalwalls.js: official levels change
     // mode with one portal). A stack of portals every 3 rows set the flying band by whichever one the player touched, so GD's
@@ -1443,6 +1463,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // ball "goes on invisible structures" -- the wall blocks were plain extra objects the structure designs never saw)
   const Hw = Math.max(H, ...wallCells.map(([, r]) => r + 1)), gw = Array.from({ length: Hw - H }, () => Array(W).fill(".")).concat(g);
   for (const [cc, r] of wallCells) { const ci = Math.floor(cc); if (ci >= 0 && ci < W && ".D".includes(gw[Hw - 1 - r][ci])) gw[Hw - 1 - r][ci] = "#"; }
+  for (const [cc, r] of fillCells) { const ci = Math.floor(cc); if (/[\\/.D]/.test(gw[Hw - 1 - r][ci])) gw[Hw - 1 - r][ci] = "#"; }   // (the dip's own slope down too)
   for (const [cc, r] of slopeCells) { const ci = Math.floor(cc); if (ci >= 0 && ci < W && ".D".includes(gw[Hw - 1 - r][ci]) && (r === 0 || gw[Hw - r][ci] === "#")) gw[Hw - 1 - r][ci] = "/"; }
   // (a join's JUMP-IN spike, see joinJump, stays: it is there to send the player into the portal in the air)
   { const wset = new Set(wallCells.map(([cc, r]) => Math.floor(cc) + "," + r)); let nc = 0;

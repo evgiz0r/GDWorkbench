@@ -59,9 +59,10 @@
    "gen": {
     "reverseWave": true,
     "grav": true,
-    "mini": true
+    "mini": false
    },
-   "pace": 1.5
+   "pace": 1,
+   "designWhy": "Evgeni 2026-12-22 on v25: \"too many clicks too little holds and releases ... not wavy\": pace 1.5 -> 1, no mini, long legs (sectiongen wavy, g215)"
   },
   {
    "mode": "spider",

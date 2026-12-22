@@ -390,3 +390,17 @@ more reverse and back in ALL modes; mostly the deco.
 - GD probe run 2026-12-22 (commit 99070b1a, route centred by tools/edgecentre.js): **cleared on the first attempt**, x within 0.05 units of
   the sim over the whole level. Open: at 26.99 s (tick 6477, x 8941.51), as the wave enters, GD had y 123.70, vy -5.193 where the sim
   sat on y 125.00, vy 0 (how the 1.3 unit gap goes on was not checked; neither run died of it).
+
+### 1:34 v26 (from 2026-12-22 16:40 UTC): his 7 marks on v25
+Evgeni 2026-12-22: "added some marks to the hellgate, its decent. need more background deco variation, and left many comments."
+Marks live in the workbench page's db `marks` (level gdlm_110_hellgate_90); state here, newest work first in the list below.
+| mark | his words | what it is | state |
+|---|---|---|---|
+| 6.4 s mmxyxhii8jknb | "dont like this hole before transition" | s1 -> s2 join: the floor steps down 1 row for 2 cells right before the raised speed gate | open |
+| 20.3 s mmxyxguhz7lrm | "what is this portal?" | s3 ball: a blue gravity portal met with normal gravity: it does nothing (gravrepeat.js REPEAT block 236; block 675 is the other) | open |
+| 29.1 s mmxyxd1b4vxx8 | wave "a bit too tight, a bit too straight ... not wavy. too many clicks too little holds and releases ... the reverse is a bit hard" | s4 | open |
+| 32.1 s mmxyxcd6j1ad9 | "wierd section, the gameplay skips portals, its all looks bad in a big square" | s4's mini room: a wide flat box, its mini / size / gravity portals can be flown past (portalpass.js) | open |
+| 34.2 s mmxyxe7e052iz | "empty" | s5's opening room | open |
+| 47.6 s mmxyxeyf0so4z | "too many portals that just replace a click. it doesnt have to replace the click" | s6 / s7 spider: a gravity portal stands where a tap would be | open |
+| 87.4 s mmxyxg71wsl2f | "too big breaks in these transitions" | joinparts.js: 12 joins with 1.2-2.7 s and no click (median 1.6) | open |
+| chat | "need more background deco variation" | tools/forgedeco.js: one sky (volcano + stacks) the whole level, only the colours change | open |
