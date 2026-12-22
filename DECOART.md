@@ -1327,5 +1327,5 @@ Evgeni on Hellgate 1:34 v25: "need more background deco variation". v25 had one 
 **Another machine in each part** (2026-12-22, the full song: "if we make it even longer, then we need that variety really evident"):
 the openings hold one of six machines by part (hammer, ore carts on a rail, shutters, eyes behind a heavy lid, two pistons, two rams
 on a hot billet) and the belt along the edge is one of four (hazard tape, crawler track, chevrons, ingots), so twelve parts pass
-before a pair comes back. They ride the groups that were there (no new triggers). A wall that runs through several parts takes each
+before a pair comes back. What holds a floating structure changes too: hydraulic pillars, hoist chains, lattice masts with a lift. They ride the groups that were there (no new triggers). A wall that runs through several parts takes each
 part's own machine by place. `node tools/machinelab.js` shows all of them on one sheet; a new one = a branch in `win()` / `slot()`.

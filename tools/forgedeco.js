@@ -184,7 +184,7 @@ function dress(level, o) {
   const slot = (a, b, yc, half, dirR, kind0, cid) => {   // cells a..b, centre line yc, the slot's half height
     const x0 = a * 30, x1 = (b + 1) * 30, n = b - a + 1; if (n < 3) return;
     plateRun(x0 + 24, x1 - 24, yc, half * 2, CH.SLOT, 2, cid);
-    for (let k = 0; k <= n - 2; k++) { const x = x0 + 15 + (dirR ? k : k + 1) * 30, s = secAt(x), gr = G[s.i][dirR ? "R" : "L"], kind = kind0 === "belt" ? BELT[s.i % BELT.length] : kind0;
+    for (let k = 0; k <= n - 2; k++) { const x = x0 + 15 + (dirR ? k : k + 1) * 30, s = secAt(x), gr = G[s.i][dirR ? "R" : "L"], kind = kind0 === "belt" ? BELT[(n < 40 ? secAt((x0 + x1) / 2) : s).i % BELT.length] : kind0;   // (one belt is one kind, unless it runs on through a whole part)
       if (kind === "chevron") { const l = +((half + 5) * 1.414 / 30).toFixed(3); for (const e of [1, -1]) mark(put(211, x + (dirR ? -1 : 1) * half / 2, yc + e * half / 2, { ch: CH.STRIPE, z: "T1", zo: 3, sx: l, sy: 0.25, rot: (dirR ? 45 : -45) * e, groups: [gr] }), cid); }
       else if (kind === "track") { mark(box(x, yc, 21, half * 2, CH.IRON2, "T1", 3, { groups: [gr] }), cid); mark(box(x, yc, 7, half * 2, CH.STRIPE, "T1", 4, { groups: [gr] }), cid); }
       else if (kind === "ingot") { mark(box(x, yc - half * 0.3, 22, half * 1.2, CH.STRIPE, "T1", 3, { groups: [gr] }), cid); mark(box(x, yc + half * 0.45, 14, half * 0.7, CH.HOT, "T1", 3, { groups: [gr] }), cid); }
@@ -274,10 +274,16 @@ function dress(level, o) {
       let top = r * 30, bot = -200, up = false; for (let q = r - 1; q >= -7; q--) if (any(col, q)) { bot = (q + 1) * 30; break; }
       if (nearRoute(x, bot, top)) { let rt = null; for (let q = c.r1; q >= c.r0; q--) if (has(col, q)) { rt = q; break; } bot = (rt + 1) * 30; top = bot + 420; for (let q = rt + 1; q < rt + 15; q++) if (any(col, q)) { top = q * 30; break; } up = true; if (nearRoute(x, bot, top)) continue; }
       const len = top - bot; if (len < 40) continue; const gr = [G[secAt(x).i].S], m = Math.ceil(len / 150);
-      for (let k = 0; k < m; k++) mark(box(x, bot + (k + 0.5) * len / m, 13, len / m + 0.5, CH.PIL, "B1", 2), c.id);
+      // what holds it goes with the part: a hydraulic pillar, a hoist chain running up and down, a lattice mast with a lift on it
+      const KIND = ["hydraulic", "chain", "mast"][secAt(x).i % 3]; nPil++;
       mark(box(x, (up ? bot + 5 : top - 5), 30, 10, CH.PIL2, "B1", 5), c.id);
-      for (let y = (up ? bot + 40 : top - 40); up ? y < top - 20 : y > bot + 20; y += up ? 92 : -92) { mark(box(x, y, 23, 30, CH.PIL2, "B1", 3, { groups: gr }), c.id); mark(box(x, y, 23, 5, CH.MIDLIT, "B1", 4, { groups: gr }), c.id); }
-      nPil++; } }
+      if (KIND === "chain") { for (let y = bot - 20; y < top + 24; y += 46) { mark(box(x, y, 15, 27, CH.PIL2, "B1", 3, { groups: gr }), c.id); mark(box(x, y, 6, 15, CH.BLACK, "B1", 4, { groups: gr }), c.id); mark(box(x, y + 23, 6, 27, CH.PIL, "B1", 5, { groups: gr }), c.id); } continue; }
+      if (KIND === "mast") { for (let k = 0; k < m; k++) for (const e of [-1, 1]) mark(box(x + e * 12, bot + (k + 0.5) * len / m, 5, len / m + 0.5, CH.PIL, "B1", 3), c.id);
+        const nb = Math.max(1, Math.round(len / 40)), bh = len / nb, bl = Math.hypot(24, bh), an = Math.atan2(bh, 24) * 180 / Math.PI;
+        for (let k = 0; k < nb; k++) mark(put(211, x, bot + (k + 0.5) * bh, { ch: CH.PIL, z: "B1", zo: 2, sx: +(bl / 30).toFixed(3), sy: 0.12, rot: k % 2 ? an : -an }), c.id);
+        const yl = up ? bot + Math.min(80, len / 2) : top - Math.min(80, len / 2); mark(box(x, yl, 34, 22, CH.PIL2, "B1", 4, { groups: gr }), c.id); mark(box(x, yl + 2, 20, 9, CH.LAMP, "B1", 5, { groups: gr }), c.id); continue; }
+      for (let k = 0; k < m; k++) mark(box(x, bot + (k + 0.5) * len / m, 13, len / m + 0.5, CH.PIL, "B1", 2), c.id);
+      for (let y = (up ? bot + 40 : top - 40); up ? y < top - 20 : y > bot + 20; y += up ? 92 : -92) { mark(box(x, y, 23, 30, CH.PIL2, "B1", 3, { groups: gr }), c.id); mark(box(x, y, 23, 5, CH.MIDLIT, "B1", 4, { groups: gr }), c.id); } } }
 
   // ---- hazards: a black body in a white-hot rim, a molten heart; drawn over GD's own (hidden), the same shape and size
   let nHaz = 0; const spin = [], onS = new Set(require("./hazlayer.js").onStructure(objs));
