@@ -1001,4 +1001,7 @@ building and writing out the spec for each check (~5.5 ms of the 5.8 ms a rememb
 **A flying piece's windows carried between its passes** (same day): 72% of a hard wave's generation was `lib/difficulty.js` measuring
 the same piece's player windows again with one hazard more (`hazGaps`, the wave floor, the slide closer). `tools/sectiongen.js
 pieceActions` now carries every window the change cannot reach (`lib/incsolve.js` influence + carryWindows). Hard waves of 90-120
-columns 26.6 -> 17.2 s and 27.6 -> 17.1 s, the pieces the same (`node tests/piecewindows.js`). Flying modes only.
+columns 26.6 -> 17.2 s and 27.6 -> 17.1 s; ufos ~a third faster; smooth ships and `fly` no gain. The pieces are the same with and without it
+(`node tests/piecewindows.js`, 6 pieces). Flying modes only. Its first version was wrong on a ufo: `lib/incsolve.js diffObjects`
+keyed an in-memory object by its extra props alone, so a new saw read as another block and a window it cut was carried over whole;
+the key holds id and place now.
