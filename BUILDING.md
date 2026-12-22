@@ -21,7 +21,7 @@ background (`typebuild <brief> --checks-only`, log local/logs/typebuild_checks/<
 waits for them. Short Hellgate, s3 swapped: 2.3 min -> 42 s (layout 4 s, make 34 s, finders 3 s).
 
 **One section at a time (2026-12-01).** A built level changes one section at a time: `typebuild <brief> --run --section 3[,5]
-[--seed N]` pins every other section to the seed, seed slot and tier its spec's `sectionsInfo` recorded (`seed`, `kk`, `tier`),
+[--seed N | --seed 3:10435,12:10527]` (one seed, or a seed per section) pins every other section to the seed, seed slot and tier its spec's `sectionsInfo` recorded (`seed`, `kk`, `tier`),
 so they come out the same and their checks are cache hits; the named sections leave their old seed out (or take `--seed N`)
 and search as usual. The section after a changed one is made from its same seed with its new way in. Fix-pass rerolls
 only take the named sections. Short Hellgate, s3 (wave): 3.8 min, every column outside s3 identical (whole build 16.7 min).

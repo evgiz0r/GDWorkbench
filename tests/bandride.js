@@ -14,4 +14,8 @@ for (const [o, e, row] of [[FL, "band floor", 5], [RO, "band roof", 7]]) {
   assert.strictEqual(B.rides(world([]), path("cube", o)).length, 0, "a cube has no band");
 }
 assert.strictEqual(B.rides(world([]), path("ship", { y: 300, floorY: 180, ceilY: 450 })).length, 0, "free flight is no ride");
+// a fall onto GD's own ground: the floor stands on it, from a column the fall still clears, up to the stretch's end
+{ const P = Array.from({ length: 480 }, (_, i) => ({ x: 600 + i * 1.3, y: Math.max(15, 195 - 1.5 * i), mode: "ball", mini: false, floorY: 0, ceilY: 270 })), g = B.rides(world([]), P);
+  assert.strictEqual(g.length, 1); assert.strictEqual(g[0].e, "ground"); const cs = B.cells(g[0], P), at = P.find(s => s.x >= cs[0][0] * 30 - 15);
+  assert(cs.length >= 10 && cs.every(c => c[1] === 0), "a floor on the ground"); assert(at.y >= 45, "it starts where the ball is still above its top"); }
 console.log("bandride: ok");

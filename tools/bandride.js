@@ -27,7 +27,14 @@ function rides(world, P) {
 }
 // the grid cells [col, row] that put a structure under (over) one stretch: up to the last whole column before it ends, so what
 // comes after a portal at its end still flies free
-function cells(s) {
+// GD's own ground has no row under it, so there (with P, the run's path) the floor stands ON it: row 0, from the last column the
+// fall still reaches over its top, and the route lands a block higher (Hellgate 1:34 v25: the last ball fell off the last
+// structure and rolled 2 s to the end on the ground)
+function cells(s, P) {
+  if (s.e === "ground") { const out = []; if (!P) return out;
+    let i = s.i0; while (i > 0 && P[i].y < 45.5 && P[i].x > s.x0 - 240) i--; if (P[i].y < 45.5) return out;
+    for (let c = Math.floor((P[i].x + 15) / 30); (c + 1) * 30 <= s.x1 + 15; c++) out.push([c, 0]);
+    return out; }
   const row = s.e === "band roof" ? s.y / 30 : s.y / 30 - 1, out = [];
   if (row < 0 || Math.abs(row - Math.round(row)) > 0.01) return out;
   for (let c = Math.floor((s.x0 - 12) / 30); (c + 1) * 30 <= s.x1 + 5; c++) out.push([c, Math.round(row)]);

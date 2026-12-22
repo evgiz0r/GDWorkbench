@@ -196,14 +196,17 @@ function dress(level, o) {
   };
   const cids = [...free].map(k => k.split(",").map(Number)).sort((p, q) => q[1] - p[1] || p[0] - q[0]), used = new Set();
   const isFree = (c, r) => free.has(key(c, r)) && !used.has(key(c, r));
-  const downFrom = (c, r) => isFree(c, r - 1);
+  const downFrom = (c, r) => isFree(c, r - 1), wins = [];
   for (const [c0, r] of cids) { if (!isFree(c0, r) || isFree(c0 - 1, r)) continue;
     let c1 = c0; while (isFree(c1 + 1, r)) c1++;
     // stretches of this run with two rows, and with one
     for (let a = c0; a <= c1;) { const two = downFrom(a, r); let b = a; while (b + 1 <= c1 && downFrom(b + 1, r) === two) b++;
       const n = b - a + 1, cid = comp.get(key(a, r)), s = secAt((a + b + 1) * 15), kind = MOTIF[s.i % MOTIF.length];
       if (two && n >= 3) { const m = Math.floor((n + 1) / 4), pad = Math.floor((n - (m * 4 - 1)) / 2);
-        for (let i = 0; i < m; i++) win(a + pad + i * 4, r - 1, kind, i + r, cid);
+        // (two windows of different runs a cell apart: a door's side covers ran over the neighbour's frame, Hellgate 1:34 v25 at 28 s.
+        // Such a window moves a cell or two along its run, or is left out)
+        for (let i = 0; i < m; i++) { const c0w = a + pad + i * 4, cw = [c0w, c0w + 1, c0w - 1, c0w + 2].find(c => c >= a && c + 2 <= b && !wins.some(([wc, wr]) => Math.abs(wc - c) < 4 && Math.abs(wr - (r - 1)) < 3));
+          if (cw != null) { win(cw, r - 1, kind, i + r, cid); wins.push([cw, r - 1]); } }
         for (let c = a; c <= b; c++) for (const d of [0, 1, 2]) used.add(key(c, r - d)); }
       else if (n >= 4) { slot(a, b, r * 30 + 15, 6, (s.i + r) % 2 === 1, "billet", cid); nWin.pipe++; for (let c = a; c <= b; c++) for (const d of [0, 1]) used.add(key(c, r - d)); }
       else for (let c = a; c <= b; c++) used.add(key(c, r));
@@ -229,8 +232,8 @@ function dress(level, o) {
   // the smooth walls' own edge joins the wave
   for (const q of objs) { const c = q.props && +q.props[21]; if (c === 891) q.props[21] = String(CH.WAVE + ((Math.floor(q.x / BAND) % NW) + NW) % NW); }
 
-  // ---- pillars: a floating structure stands on them (or hangs from them), a sleeve slides up and down each
-  let nPil = 0; const spans = comps.filter(c => c.r0 > 0 && c.n >= 2);
+  // ---- pillars: a floating structure stands on them (or hangs from them), a sleeve slides up and down each (a lone block too)
+  let nPil = 0; const spans = comps.filter(c => c.r0 > 0 && c.n >= 1);
   const hazAt = new Set(objs.filter(q => info(q).kind === "hazard" && !(q.props && q.props[135] === "1")).map(q => key(...cell(q))));
   const nearRoute = (x, y0, y1) => { const t = tOfX(x), i = Math.round(t * 240); for (let j = Math.max(0, i - 24); j < Math.min(run.length, i + 24); j++) if (run[j].y > y0 - 34 && run[j].y < y1 + 34) return true; return false; };
   for (const c of spans) { const w = c.c1 - c.c0 + 1, n = w < 3 ? 1 : w < 9 ? 2 : Math.min(4, Math.round(w / 6));

@@ -791,6 +791,11 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     const pin = redoPin[si] ? redoPin[si] : o.pins && o.pins[si] && !(o.avoid && o.avoid.has(o.pins[si].seed)) ? o.pins[si] : null;
     let best = null, tier = pin && pin.tier ? pin.tier : s.tier; const secT0 = Date.now(), secP0 = Object.assign({}, PROF.t);
     PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
+    // MORE CLICKS ASKED, MORE CLICKS PICKED (g203, Evgeni 2026-12-21 on Hellgate 1:34 v24: "i would prefer slightly more cps in general"):
+    // a pace over 1 (brief.pace, a section's pace, design.pace) made the generators click faster, but the pick between seeds valued a
+    // press at ~3 points beside 80 for a patch, so the calmer seeds won and v25 had v24's clicks: with a pace asked each press a second
+    // short of it costs PACE_W
+    const paceAsk = (s.pace || brief.pace || 1) * ((s.design && s.design.pace) || 1), PACE_W = 400;
     const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
     const preZ = new Map(), polished = new Map(), gz = new Map(); let rank = null, jnGuess = null, DRAFT = false;
     const rankSeeds = (genBoth, genBoth0) => { const pool = Math.max(nSeeds, brief.seedPool ?? (/^step/.test(s.type) ? STEP_POOL : 16)), ids = [...Array(pool).keys()];
@@ -1054,7 +1059,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const under = c.ok && gap >= 2 && LBL.indexOf(c.label) >= 0 ? 20 * (gap - 1) : 0;
       // ... and 2+ tiers OVER it the same (g181, Hellgate 1:34 v14 2026-12-19: every smooth ship asked Normal solved Insane, and
       // only "under" was scored, so the build kept the Insane seeds without a word); soft, on the same scale
-      const over = c.ok && gap <= -2 && LBL.indexOf(c.label) >= 0 && LBL.indexOf(String(gt || tier).replace(/^./, x => x.toUpperCase())) >= 0 ? 20 * (-gap - 1) : 0;
+      const over = c.ok && gap <= -2 && LBL.indexOf(c.label) >= 0 && LBL.indexOf(String(gt || tier).replace(/^./, x => x.toUpperCase())) >= 0 ? 60 * (-gap - 1) : 0;   // (20 -> 60, 2026-12-22: a ship asked easy won as Harder over four Easy / Normal ones, by 0.1 s of join)
       if (ff.share > 0.1 || under || over) console.log(`   s${s.i} seed ${seed}:${ff.share > 0.1 ? ` flies level ${Math.round(ff.share * 100)}% of the way (-${Math.round(60 * ff.share)})` : ""}${under ? ` solves ${c.label}, ${gap} tiers under ${gt || tier} (-${under})` : ""}${over ? ` solves ${c.label}, ${-gap} tiers over ${gt || tier} (-${over})` : ""}`);
       const gs = c.ok ? PROF.time("seed scores", () => GS.score(GS.fromSection(z.map, c, s.mode, B, z), { tier: gt })) : null;
       const nd = c.ok && brief.needs !== false ? PROF.time("seed scores", () => { const nk = "needs1|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk);
@@ -1070,7 +1075,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const nx = secs[si + 1], nr = c.ok && nx && nx.type !== "entrance" && brief.match !== false ? entryRange(nx.type, nx.speed) : null, xq = c.ok && c.route && c.route.length ? Math.round(c.route[c.route.length - 1][1]) : null;
       const outBy = nr && xq != null ? Math.max(0, nr.lo - xq, xq - nr.hi) : 0, seamOut = 10 * Math.max(0, outBy - 1);
       if (seamOut) console.log(`   s${s.i} seed ${seed}: leaves at row ${xq}, ${outBy} rows from where a ${nx.type} can come in (${nr.lo}-${nr.hi}) (-${seamOut})`);
-      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - rideP - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - under - over + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) - needPen : -1;
+      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - rideP - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - under - over + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor * Math.max(1, paceAsk) - cpsOf(c)) * (paceAsk > 1 ? PACE_W : 20)) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) - needPen : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       // WHY SEEDS ARE THROWN (Evgeni 2026-12-01: "if the generation is bad and we keep thowing it will not converge if we dont
@@ -1085,7 +1090,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       if (!best || score > best.score) best = { z, c, seed, score, tier, kk: k, gen: gArgs };
       // MORE CANDIDATES (Evgeni 2026-11-29: "too fast is good, more generations more looping more testing"): at least
       // minSeeds seeds (6, was 3) before a good one stops the search, up to nSeeds (9, was 6); --seeds / --min-seeds
-      if (c.ok && (s.seed != null || k + 1 >= minSeeds) && best.score >= 100 && cpsOf(best.c) >= floor * 0.7) break;
+      if (c.ok && (s.seed != null || k + 1 >= minSeeds) && best.score >= 100 && cpsOf(best.c) >= floor * (paceAsk > 1 ? 1 : 0.7)) break;
       // STOP ONCE K GOOD SEEDS ARE IN (the coordinator, 2026-12-01: "stop early when K seeds pass every hard limit ... instead of
       // always running the full pool"): a good seed solves, breaks no hard limit (dead time, a narrow corridor: 1000+) and scores
       // GOOD_SCORE or more; after STOP_GOOD of them (brief.stopGood / --stop-good, 0 = off) the best so far is taken.
@@ -1095,6 +1100,8 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     }
     if (redoPin[si] && (!best || !best.c.ok)) { console.log(`   s${s.i}: its pick (seed ${redoPin[si].seed}) does not solve at the new lead: the pool again`);
       delete redoPin[si]; secs[si].type = snaps[si].type; restoreTo(snaps[si]); si -= 1; continue sections; }
+    // GDLM_TYPEBUILD_JCDUMP=<dir>: the picked piece as made (its run-up fields too), to measure it alone (tools/genedge.js measure)
+    if (process.env.GDLM_TYPEBUILD_JCDUMP && best) try { fs.mkdirSync(process.env.GDLM_TYPEBUILD_JCDUMP, { recursive: true }); fs.writeFileSync(path.join(process.env.GDLM_TYPEBUILD_JCDUMP, `s${s.i}.piece.json`), JSON.stringify({ z: best.z, route: best.c.route, gen: best.gen })); } catch (e) {}
     if (!best) { PGs("section", si, { state: "failed", note: "no seed generated" }); throw new Error(`s${s.i}: no ${s.type} for ${s.mode}`); }
     // THE TIMING KNOB on the chosen seed only (sectiongen tuneWindows: each tap's window to the tier's target, the edge
     // that bounds it nudged off the grid; ~5-25 s a piece, so not on every seed tried), checked again; kept if it still solves
@@ -1639,6 +1646,7 @@ function joinCheck(brief, r, bo, rounds = 4) {
     if (process.env.GDLM_TYPEBUILD_JCDUMP) try { fs.mkdirSync(process.env.GDLM_TYPEBUILD_JCDUMP, { recursive: true }); fs.writeFileSync(path.join(process.env.GDLM_TYPEBUILD_JCDUMP, "round" + (round + 1) + ".level.txt"), GD.serializeLevel(level)); } catch (e) { console.log("   join check: dump failed " + e.message); }
     let w = GD.makeWorld(level.objects, level.header);
     const seeds = known.concat(spec.seedPresses.filter(q => q.x == null || q.x >= fromX));
+    if (process.env.GDLM_TYPEBUILD_JCDUMP) try { fs.writeFileSync(path.join(process.env.GDLM_TYPEBUILD_JCDUMP, "round" + (round + 1) + ".seeds.json"), JSON.stringify(seeds)); } catch (e) {}   // node tools/seedsolve.js solves them alone
     console.log(`   join check${round ? " (round " + (round + 1) + ")" : ""}: solving the joined layout from ${seeds.length} known presses${known.length ? " (" + known.length + " kept from the last round)" : ""}`);
     const sd = SS.solveSeeded(w, seeds, { verbose: true });
     if (sd.ok) {
@@ -1659,8 +1667,8 @@ function joinCheck(brief, r, bo, rounds = 4) {
       // invisible band floor; his rule "we should just die ... all the blocks are like single paths"): where the clearing route
       // rides a bare band edge, blocks go under (over) it, a stretch kept only while the route still clears (tools/bandride.js)
       if (brief.edgeFill !== false) {
-        const BR = require("./bandride.js"), rs = BR.rides(w, GD.run(w, sd.events).path); let put = 0, bare = 0;
-        for (const s of rs) { let cs = BR.cells(s); const keep = spec.objects;
+        const BR = require("./bandride.js"), P0 = GD.run(w, sd.events).path, rs = BR.rides(w, P0); let put = 0, bare = 0;
+        for (const s of rs) { let cs = BR.cells(s, P0); const keep = spec.objects;
           for (let tr = 0; cs.length && tr < 4; tr++, cs = cs.slice(0, -1)) {
             const k = new Set(cs.map(c => c.join())), had = new Set(keep.filter(o => Array.isArray(o) && (o[0] === "block" || o[0] === "slope")).map(o => o[1] + "," + o[2]));
             spec.objects = keep.filter(o => !(Array.isArray(o) && ["spike", 1706, 1707].includes(o[0]) && k.has(o[1] + "," + o[2]))).concat(cs.filter(c => !had.has(c.join())).map(c => ["block", c[0], c[1]]));
@@ -1670,6 +1678,25 @@ function joinCheck(brief, r, bo, rounds = 4) {
             spec.objects = keep; }
           if (spec.objects === keep) bare++; }
         if (rs.length) console.log(`   join check: ${rs.length} stretch(es) on a bare band edge: ${put} block(s) put under the route${bare ? `, ${bare} left (nothing fits there)` : ""}`);
+      }
+      // NO NOTCH AT A FLYING WAY OUT (2026-12-22, Hellgate 1:34 v25 at 39.8 s; his "fixing the bad structures all over the place"):
+      // the wave's roof still going up where the join's lower roof starts left a narrow notch and a lone tooth; filled flush, with
+      // D tiles on the filled face, each only while the route still clears (tools/roofpocket.js, rules.js "notches")
+      if (brief.notchFill !== false) {
+        const RP = require("./roofpocket.js"), P0 = GD.run(w, sd.events).path, at = RP.span(GD, P0); let nf = 0, left = 0;
+        for (const cx of RP.exits(GD, P0)) for (let tr = 0, skip = 0; tr < 4; tr++) {
+          const cellsOf = k => new Set(spec.objects.filter(o => Array.isArray(o) && o[0] === k).map(o => o[1] + "," + o[2]));
+          const q = RP.notches(cellsOf("block"), cellsOf("slope"), at, cx)[skip]; if (!q) break; const keep = spec.objects;
+          const fill = new Set(q.cells.map(c => c.join()));
+          if (keep.some(o => Array.isArray(o) && fill.has(o[1] + "," + o[2]) && !["block", "slope", 1755].includes(o[0]))) { skip++; continue; }   // a pit with spikes in it is meant
+          const tooth = new Set(q.tooth.map(c => c.join())), dn = q.side === "roof" ? -1 : 1, face = []; for (let c = q.c; c <= q.e; c++) face.push(c);
+          const free = new Set(keep.filter(o => Array.isArray(o)).map(o => o[1] + "," + o[2]));
+          spec.objects = keep.filter(o => !(Array.isArray(o) && (fill.has(o[1] + "," + o[2]) || (o[0] === "slope" && tooth.has(o[1] + "," + o[2]))))).concat(q.cells.map(c => ["block", c[0], c[1]]))
+            .concat(face.filter(c => tooth.has(c + "," + (q.r + dn)) || !free.has(c + "," + (q.r + dn))).map(c => [1755, c, q.r + dn, { props: { 129: "3" } }]));
+          const log = console.log; let l2; console.log = () => {}; try { l2 = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+          const w2 = GD.makeWorld(l2.objects, l2.header);
+          if (GD.run(w2, sd.events).done) { level = l2; w = w2; nf++; } else { spec.objects = keep; skip++; left++; } }
+        if (nf || left) console.log(`   join check: ${nf} notch(es) at a flying way out filled${left ? `, ${left} left (the route needs them)` : ""}`);
       }
       // NO FLOOR SKIP (Evgeni 2026-11-30, ThroughHell's first 5 s: "the "intended" way is a skip on the floor", "need those
       // floors unskillpable"): a floor of hazards with one free cell between them (h . h . h) is a floor a cube hops along
@@ -1844,7 +1871,8 @@ if (require.main === module) {
       let kk = q.kk; if (kk == null && q.i != null) { const d = q.seed - seed0 * 100 - q.i * 10; kk = d >= 50000 ? d - 50000 : d; }
       PINS[si] = { seed: q.seed, kk: kk != null && kk >= 0 ? kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}) }; });
     module.exports._onlyAvoid = avoidOld;
-    if (opt("--seed") != null) for (const si of ONLY) PINS[si] = { seed: +opt("--seed"), kk: 0, tier: null };   // --seed N: the named section(s) from that seed
+    const seedOf = si => { const v = opt("--seed"); if (v == null) return null; if (!v.includes(":")) return +v; const m = v.split(",").map(q => q.split(":")).find(q => +q[0] === +si); return m ? +m[1] : null; };
+    for (const si of ONLY) if (seedOf(si) != null) PINS[si] = { seed: seedOf(si), kk: 0, tier: null };   // --seed N: the named section(s) from that seed; --seed 3:10435,12:10527: each from its own
     console.log(`--section: rebuilding s${[...ONLY].join(", s")}; ${Object.keys(PINS).length} section(s) pinned to the last build's seeds (${old.length} in all)`); }
   // RESUME AFTER A RESTART (the coordinator, 2026-12-03: two cloud restarts each lost a long layout run, "a machine restart
   // costs only the section in progress"): every section a build call accepts is journalled the moment it is picked

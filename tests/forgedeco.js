@@ -32,6 +32,12 @@ for (const q of n) { const p = q.props || {}; for (const k of [21, 22, 23]) if (
 const mv = n.filter(q => q.id === 901 || q.id === 1346); assert(mv.length >= 20, "motion triggers: " + mv.length);
 assert(new Set(mv.map(q => Math.round(q.x / 30))).size >= 10, "spread over the level");
 
+// two windows never run into each other, whatever run of the wall they sit in (g207): a stepped wall, openings 85 x 53 units
+{ const st = []; for (let c = 0; c < 90; c++) { const h = 5 + [0, 1, 3, 2, 4, 1, 5, 3][Math.floor(c / 4) % 8]; for (let y = 0; y < h; y++) st.push(o(1, c, y)); }
+  const L2 = { objects: st, header: "kA4,0" }, w2 = F.dress(L2, F.optionsFor(GD, L2, [], spec)).objects.filter(q => q.id === 211 && +q.props[21] === F.CH.FRAME && Math.abs(30 * (+q.props[128] || +q.props[32] || 1) - 85) < 1);
+  let hit = 0; for (const a of w2) for (const z of w2) if (a.x < z.x && Math.abs(a.x - z.x) < 115 && Math.abs(a.y - z.y) < 75) hit++;
+  assert(w2.length >= 4, "windows: " + w2.length); assert.strictEqual(hit, 0, hit + " pairs of windows overlap"); }
+
 // WHAT HE TURNED DOWN: "i dont like that rectangular deco that pops up between background and strcutures its bad, same for the
 // "camera: deco" -- never in the orchestrator's sets nor typebuild's effect lists
 for (const e of [...M.SETS.flat(), ...M.BIG]) assert(!M.PLAIN.includes(e), e + " is picked again");

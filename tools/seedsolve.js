@@ -64,12 +64,55 @@ function despam(w, events, win = 0.4) {
     const ev2 = ev.filter((e, i) => i !== k && i !== rel); if (clears(ev2)) { ev = ev2; dropped++; break; } }
   return { events: ev, dropped, left: chains().length };
 }
+// THE PLAN NUDGED (g202, 2026-12-22, Hellgate 1:34 v25: a join moved the ship's way in by a few units, its plan then died every few
+// blocks, and after the short repairs the whole flight was swept on a 40-tick grid: 10 long holds became 16 jittery taps, tightest
+// 42 ms): a flying piece's plan that is off from its way in keeps every one of its inputs, each only a few ticks earlier or later.
+// A beam over the plan's inputs from the flight's first tick: every state kept is the plan so far with the smallest sum of squared
+// shifts for its height and speed. -> {events (from tick T0 on), shift (the largest, ticks)} or null
+const NUDGE = +(process.env.GDLM_SEED_NUDGE || 24), NUDGE_STEP = 2, NUDGE_BEAM = 260;
+function nudged(w, s0, held0, plan, goal, o = {}) {
+  const copy = s => { const c = { ...s }; c.used = s.used.slice(); if (s.nudgeDue) c.nudgeDue = s.nudgeDue.slice(); return c; };
+  const max = o.max ?? NUDGE, stp = o.step ?? NUDGE_STEP, evs = plan.slice(); if (held0 && evs[0] && evs[0].type === "press") return null;
+  let beam = [{ s: copy(s0), held: held0, cost: 0, ev: null, last: -1 }], far = null;   // (far: how far the plan gets when none of it reaches the goal)
+  // a portal flown past untaken ends a way (the no-skip rule GD.skipCheck holds the finished route to: a nudged wave that missed its
+  // mini portal cleared, was sent back, and the old jittery repairs took over): its effect is there at its middle, or it was used by its end
+  const gates = [], has = (b, s) => b.trap || (b.kind === "mode" ? b.d.mode === s.mode : b.kind === "speed" ? b.d.speed === s.sp : b.kind === "gravity" ? b.d.grav === 0 || b.d.grav === s.grav : !!b.d.mini === !!s.mini);
+  for (const b of w.items.filter(b => ["mode", "gravity", "speed", "size"].includes(b.kind) && (b.x0 + b.x1) / 2 > s0.x).sort((a, b) => a.x0 + a.x1 - b.x0 - b.x1)) { const cx = (b.x0 + b.x1) / 2;
+    const g = gates.find(g => g.kind === b.kind && Math.abs(g.cx - cx) < 30 && ["mode", "grav", "mini", "speed"].every(k => g.b.d[k] === b.d[k]));
+    if (g) { g.all.push(b.i); g.x1 = Math.max(g.x1, b.x1); } else gates.push({ kind: b.kind, cx, x1: b.x1, b, all: [b.i] }); }
+  const go = (q, inp) => { const xa = q.s.x; GD.step(w, q.s, inp); const s = q.s; if (s.dead) return false;
+    for (const g of gates) { if (g.cx > s.x) break;
+      if (xa < g.cx && !has(g.b, s)) (s.nudgeDue = s.nudgeDue || []).push(g);
+      if (s.nudgeDue && s.nudgeDue.includes(g) && g.all.some(i => s.used.includes(i))) s.nudgeDue = s.nudgeDue.filter(q => q !== g);
+      if (s.nudgeDue && xa < g.x1 + 12 && s.x >= g.x1 + 12 && s.nudgeDue.includes(g)) return false; }
+    return true; };
+  const res = b => { const ev = []; for (let e = b.ev; e; e = e.up) ev.unshift({ type: e.type, tick: e.tick }); return { events: ev, shift: Math.max(0, ...ev.map((e, i) => Math.abs(e.tick - evs[i].tick))) }; };
+  for (let k = 0; k <= evs.length; k++) {
+    const e = evs[k], next = new Map(), t1 = e ? e.tick + max : Infinity;
+    for (const b of beam) { const q = { s: copy(b.s) };
+      while (q.s.tick <= t1) {
+        if (goal(q.s) || q.s.done) return res(b);   // (the beam is in cost order: the first to reach the goal is the closest to the plan)
+        const d = e ? q.s.tick - e.tick : 1e9;
+        if (e && Math.abs(d) <= max && d % stp === 0 && q.s.tick > b.last + 1) { const c = copy(q.s), press = e.type === "press";
+          if (go({ s: c }, { press, held: press })) { const cost = b.cost + d * d, key = d + "," + Math.round(c.y / 2) + "," + Math.round(c.vy / 0.4) + "," + c.mode + c.grav, old = next.get(key);
+            if (!old || old.cost > cost) next.set(key, { s: c, held: press, cost, last: q.s.tick, ev: { type: e.type, tick: q.s.tick, up: b.ev } }); } }
+        if (!e && q.s.tick - s0.tick > 60 * GD.PHYS.TPS) break;
+        if (!go(q, { press: false, held: b.held })) { if (!far || q.s.x > far.x + 1) far = { x: q.s.x, b, k }; break; }
+      } }
+    if (!e || !next.size) return far && o.partial ? { ...res(far.b), x: far.x, k: far.k, all: far.k >= evs.length } : null;
+    // the cheapest of each height first, so one crowded lane does not fill the beam
+    const lanes = new Map(), all = [...next.values()].sort((a, b) => a.cost - b.cost); for (const b of all) { const l = Math.round(b.s.y / 6) + "," + Math.round(b.s.vy); const n = lanes.get(l) || 0; b.rank = n; lanes.set(l, n + 1); }
+    beam = all.sort((a, b) => a.rank - b.rank || a.cost - b.cost).slice(0, NUDGE_BEAM).sort((a, b) => a.cost - b.cost);
+  }
+  return null;
+}
+
 function solveSeeded(w, seeds, opts = {}) {
   seeds = timed(w, seeds);
   const I = require("../lib/incsolve.js").incsolve, t0 = Date.now(), log = [];
   // each repair is printed as it ends with opts.verbose (make.js / check.js pass it), so a long solve shows where it is
   const say = m => { if (opts.verbose) console.log("     seeded: " + m); };
-  let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0, spotX = -1e9, spotT0 = 0, shorts = 0;
+  let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0, spotX = -1e9, spotT0 = 0, shorts = 0; const nudgedAt = new Set();
   for (;;) {
     const res = GD.run(w, events), p = res.path, end = p[p.length - 1];
     // opts.through(res): a goal short of the level's end (tools/towergen.js: one floor of a tower whose upper floors are not
@@ -85,6 +128,22 @@ function solveSeeded(w, seeds, opts = {}) {
     // many short repairs grinding at one place stop too (each window alone under the limit could add up to minutes)
     if (Math.abs(xd - spotX) > 60) { spotX = xd; spotT0 = Date.now(); }
     let back = Infinity, fixed = false, wall = false, stuck = null;
+    // a flight whose plan dies: first the plan itself, each input nudged a few ticks, from the flight's first tick to its end
+    if (opts.keepPlan !== false && NUDGE && FLY[p[td].mode] && !skip) {
+      let c = td; while (c > 0 && FLY[p[c - 1].mode]) c--;
+      const flight = c, out = w.items.filter(b => b.kind === "mode" && b.x0 > xd && !FLY[b.d.mode]).sort((x, y) => x.x0 - y.x0)[0], gx = out ? out.x1 + 45 : null;
+      const px = st => GD.progressX ? GD.progressX(st) : st.x, plan = seedEvents(seeds, c + 1);
+      if (!nudgedAt.has(flight)) { nudgedAt.add(flight); const ts = Date.now();
+        const goal = st => gx != null && px(st) >= gx && !FLY[st.mode], h = heldAt(events, c), pl = h && plan[0] && plan[0].type === "press" ? [{ type: "release", tick: c + 1 }].concat(plan) : plan;
+        const tries = [], put = r => { const n = r.events.length, T = n ? r.events[n - 1].tick : c;   // (the seeds past the nudged ones follow as planned)
+          const ev = events.filter(e => e.tick < c).concat(r.events, pl.slice(n).filter(e => e.tick > T + 1)), q = GD.run(w, ev); return { ev, n, end: px(q.path[q.path.length - 1]) }; };
+        for (const max of [12, NUDGE]) { const r = nudged(w, p[c], h, pl, goal, { max, partial: true }); if (r) tries.push({ r, ...put(r) }); if (r && !r.x && tries[tries.length - 1].end >= gx - 1) break; }
+        // (one that gets most of the way is taken too: only its last bit is left to the short repairs below)
+        const best = tries.sort((x, y) => y.end - x.end)[0];
+        if (best && best.end > xd + 150) { events = best.ev; fixed = true; const part = best.end < gx - 1 ? `, up to block ${(best.end / 30).toFixed(1)}` : "";
+          log.push(`block ${(xd / 30).toFixed(1)}: the flight's plan kept, ${best.n} inputs nudged by up to ${best.r.shift} ticks${part}`);
+          say(`block ${(xd / 30).toFixed(1)}: the flight from block ${(p[c].x / 30).toFixed(1)} keeps its plan, ${best.n} inputs nudged by up to ${best.r.shift} ticks${part} (${((Date.now() - ts) / 1000).toFixed(1)} s)`); }
+        if (fixed) continue; say(`block ${(xd / 30).toFixed(1)}: no nudge of the plan gets through (${((Date.now() - ts) / 1000).toFixed(1)} s)`); } }
     for (const secs of sameDie ? [2.5, 6, 12] : [1, 2.5, 6]) {
       let c = Math.max(0, td - Math.round(secs * GD.PHYS.TPS));
       while (c > 0 && !I.calm(w, p[c])) c--;
@@ -184,4 +243,4 @@ if (require.main === module) {
   const oi = process.argv.indexOf("--out"); if (oi > 0 && r.events) require("fs").writeFileSync(process.argv[oi + 1], JSON.stringify({ ok: r.ok, events: r.events }));
   for (const l of r.log) console.log("  " + l);
 }
-module.exports = { solveSeeded, seedEvents, despam, timed };
+module.exports = { solveSeeded, nudged, seedEvents, despam, timed };

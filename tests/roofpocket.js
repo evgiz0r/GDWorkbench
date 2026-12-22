@@ -1,0 +1,10 @@
+// node tests/roofpocket.js -- tools/roofpocket.js: a notch left in a roof at a flying way out is found, a plain roof and a wide room are not
+const { notches } = require("../tools/roofpocket.js"); let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
+const read = rows => { const solid = new Set(), slope = new Set(), H = rows.length; rows.forEach((l, i) => [...l].forEach((ch, c) => { const k = c + "," + (H - 1 - i); if (ch === "#") solid.add(k); else if ("/\\7r".includes(ch)) slope.add(k); })); return [solid, slope]; };
+const at = c => [40, 80];   // the route: rows 1-2
+const A = read(["##############", "#####r.#######", "####r..#######", "..............", "..............", "##############"]);
+const a = notches(...A, at, 9); ok(a.length === 1 && a[0].side === "roof" && a[0].cells.length === 5, `Hellgate 1:34 v25's wave exit: ${a.length} notch, ${a[0] && a[0].cells.length} cells`);
+ok(!notches(...read(["##############", "##############", "..............", "..............", "##############"]), at, 9).length, "a flat roof: none");
+ok(!notches(...read(["##############", "##..........##", "##..........##", "..............", "..............", "##############"]), at, 9).length, "a room 10 wide: none");
+ok(!notches(...A, c => [40, 170], 9).length, "a notch the route flies in stays");
+process.exit(bad ? 1 : 0);

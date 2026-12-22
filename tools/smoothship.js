@@ -23,6 +23,10 @@ const BAND = 10;
 // THE CORRIDOR IS AS WIDE AS THE TIER (g181, Hellgate 1:34 v14 2026-12-19: every smooth ship asked Normal solved Insane, its
 // corridor ~3.5 rows where tools/corridorroom.js ROOM wants 5 at normal): the walls stand at least the tier's open rows apart,
 // read off ROOM.ship at the tier's d (sectiongen TIERS), so the piece is built to its tier, not rerolled into it
+// AIR PAST WHAT THE FLIGHT NEEDS (g204, Evgeni 2026-12-21 on Hellgate 1:34 v24: "maybe the ship is slightly hard"): the walls fit the
+// planned flight with its slack, so the tier's rows alone changed nothing (the fit was already as wide): easy gets one row more
+// than the flight needs, normal half a row, hard and up none (o.air = rows, to choose)
+const airRows = d => { const T = require("./sectiongen.js").TIERS, u = (T.hard - d) / Math.max(1e-6, T.hard - T.easy); return Math.max(0, Math.min(1, u)); };
 const roomRows = d => { const T = require("./sectiongen.js").TIERS, R = require("./corridorroom.js").ROOM.ship, k = Object.keys(T).sort((a, b) => T[a] - T[b]);
   if (d <= T[k[0]]) return R[k[0]]; for (let i = 1; i < k.length; i++) if (d <= T[k[i]]) { const u = (d - T[k[i - 1]]) / (T[k[i]] - T[k[i - 1]]); return R[k[i - 1]] + (R[k[i]] - R[k[i - 1]]) * u; }
   return R[k[k.length - 1]]; };
@@ -154,9 +158,10 @@ function make(o, X) {
   // a corridor of ONE height wins over FULL slack (tests/smoothship.js: within 1.5 rows): slack 1 where the full one spreads
   // it, but never 0 (g192, Hellgate 1:34 v23 s10 seed 60514 at 67-68 s: the 0-slack fallback left 3 inputs with 1-tick strict
   // windows, 8 of 18 under 2 ticks): a fair ship wins over an even one, so the slack-1 corridor stays even when it is uneven
+  const airAdd = (o.air ?? airRows(d)) * 15; if (process.env.SMOOTHDBG) console.error("smoothship: d", d, "air", airAdd / 15);
   let cw = null; for (const k of [...new Set([SLK, Math.min(SLK, 3), Math.min(SLK, 2), Math.min(SLK, 1)])].filter(k => k > 0 || SLK === 0)) { const slackP = slackOf(k);
   const cwk = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
-    consistent: true, centreWin: mix(0.9, 0.6), minHalf: Math.max(0, (roomRows(d) + (o.roomAdd || 0)) * 30 / 2 - m), yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
+    consistent: true, centreWin: mix(0.9, 0.6), minHalf: Math.max(0, (roomRows(d) + (o.roomAdd || 0)) * 30 / 2 - m), halfAdd: airAdd, yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
   if (cwk) cw = cwk; if (cw && cw.gap && cw.gap.max - cw.gap.min <= 45) break; }
   if (!cw) return fail(7);
   cw.free.push(...zoomObjs());
