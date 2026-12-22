@@ -36,7 +36,10 @@
    "tier": "normal",
    "speed": "1x",
    "why": "1.1-16 s opening to his first transition (one long section, Evgeni 12-05: short sections are not sections) -- click-by-click cube with gravity play since 2026-12-14 (the old type stood 1-wide pillars in the pits: \"jumps into 1 gap timings\")",
-   "speedB": "2x"
+   "speedB": "2x",
+   "design": {
+    "pace": 1.3
+   }
   },
   {
    "mode": "ball",
@@ -57,7 +60,8 @@
     "reverseWave": true,
     "grav": true,
     "mini": true
-   }
+   },
+   "pace": 1.5
   },
   {
    "mode": "spider",
@@ -74,7 +78,8 @@
    "tier": "normal",
    "speed": "1x",
    "design": {
-    "grav": 1
+    "grav": 1,
+    "pace": 1.4
    },
    "why": "54-67 s: his change at 54. Was a ufo (Evgeni 2026-12-14: \"lets remove ufo from hellgate generation for now its pretty bad\"); a 2x click-by-click cube with gravity play instead (\"we can use bit more x2, and more reverse\")",
    "speedB": "2x"
@@ -95,6 +100,9 @@
      "speed",
      "grav"
     ]
+   },
+   "design": {
+    "pace": 1.4
    }
   },
   {

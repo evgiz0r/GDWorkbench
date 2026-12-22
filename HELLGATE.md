@@ -357,3 +357,29 @@ Debug: `GDLM_TYPEBUILD_JCDUMP=<dir>` writes each join-check round's joined level
   - Join dead time: an uneven piece at 18.45 s (100 ms against a typical 288).
   - The ball's slope-launch share.
   - tests/joinparts.js fails on main too.
+
+### 1:34 v25 (2026-12-22): the living forge, and his notes on v24
+His notes (2026-12-21): two green orbs could be skipped; no rectangles popping up behind the structures, no "camera" frame; solid
+movement on the structures, new deco; ship slightly hard, wave slightly boring; slightly more clicks at the same timing; a bit
+more reverse and back in ALL modes; mostly the deco.
+- Look: brief `"dress": "forge"` (tools/forgedeco.js, DECOART.md "The living forge"): every structure is a machine working to the
+  song; banned for good: moments.js `PLAIN` slabs and `screenFrame`.
+- Play (all in the generators): orbs needed in every mode (g197), gravity pairs in every section
+  (brief `design.counts.portal`, wave gates), pace x design.pace with the seed pick following it (g203), flights keep their planned
+  holds through the joins (g202), an easy ship has a row more air than its flight needs (g204: section check Easy, was Harder),
+  no rolling on a bare band edge or on GD's ground at the end (g201, g205), no ball / spider ride past its own taps (g211), no
+  lone box in the sky (g212). On the joined level `slidefix --edge-min 2` added the last blocker spikes (in the spec).
+- Rebuild one section: `typebuild briefs/110_hellgate_90.types.json --run --jobs 3 --align-passes 0 --section 10 [--seed 10:N]`,
+  8-15 min in the cloud. The quicker way used last: the same without `--run` (3 min), a bare make (the spec without dress /
+  structures / scene, 3 min), slidefix on it, then one dressed make (8 min).
+- Where more clicks came from (Evgeni: "slightly more cps"): a faster `design.pace` moved the cubes (s1 12 -> 13, s8 10 -> 12, s9 9 -> 10
+  presses) and the wave (`pace` 1.5: s4 10 -> 12). The ball and spider did not move in 36 more seeds at pace 1.9 / 2.2 (9 and 7-9): the
+  gravity portals he asked for take the columns the clicks would use (a portal leg is ~10 columns with no press). The robot was
+  already at its best seed.
+- Every mode / size change gives its 0.5 s (g213, tools/graceroom.js in typebuild's join check): the tap after the mini gate at 31.5 s
+  (a D tile on the one roof cell under a gravity gate) and a button held into the last ball at 86.8 s (its roof carried back to the
+  portal).
+- Result: clears in 95.9 s, 140 presses (v24 132), 76 gravity flips (v24 55); clicks a second cube 1.61, ball 1.36, wave 2.03 (v24
+  1.73), spider 1.28, cube 1.68, ship 0.91, robot 1.27, ball 1.32; 0 of 24 orbs skippable, no lazy slide, 0 of 32 transitions kill
+  within 0.5 s, no ride on a bare band edge. 45,972 objects (v24 34,412; GD's
+  high-object mark is 40k) but less trigger work than v24 (locks 190k against 707k object-seconds).
