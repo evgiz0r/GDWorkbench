@@ -25,8 +25,8 @@ const FX = require("./effects.js"), T = FX.T;
 
 const CH = { SKY: 850, SKY1: 851, SKY2: 852, SKY3: 853, FAR: 854, FARLIT: 855, MID: 856, MIDLIT: 857, MOLT: 858, MOLT2: 859,
   BODY: 860, DEEP: 861, SLOT: 862, STRIPE: 863, FRAME: 864, IRON: 865, IRON2: 866, HOT: 867, INNER: 868,
-  RIM: 870, BLACK: 871, CORE: 872, GLOW: 873, LAVA: 874, LAVA2: 875, CREST: 876, PIL: 877, PIL2: 878, HEAT: 879, WAVE: 880 };   // WAVE 880-887: the outline's bands
-const NW = 8, BAND = 90;
+  RIM: 870, BLACK: 871, CORE: 872, GLOW: 873, LAVA: 874, LAVA2: 875, CREST: 876, PIL: 877, PIL2: 878, HEAT: 879, WAVE: 880, RIB: 893 };   // WAVE 880-887: the outline's bands; RIB 893-896: the smooth walls' cells
+const NW = 8, NR = 4, BAND = 90;
 // the looks: one hell, a different fire in each part (sky low -> high, structures, light). Brighter bodies than sky everywhere.
 const LOOKS = {
   ember: { SKY: [30, 7, 16], SKY1: [58, 12, 20], SKY2: [102, 24, 20], SKY3: [160, 48, 20], FAR: [66, 15, 24], MID: [40, 9, 18],
@@ -52,6 +52,7 @@ function paletteOf(L0) {
     970: mix(L.LINE, L.MOLT, 0.4),   // the wave's slide marks (tools/designthemes.js), which no jump mark pass colours here
     1000: L.SKY, 1001: L.SLOT, 1002: L.LINE, 1004: L.LINE, 1013: L.FAR, 1014: L.MID, 890: L.BODY, 891: L.LINE, 892: mix(L.BODY, L.SLOT, 0.55) };
   for (let k = 0; k < NW; k++) p[CH.WAVE + k] = L.LINE;
+  for (let k = 0; k < NR; k++) p[CH.RIB + k] = mix(L.BODY, L.SLOT, 0.3);
   return p;
 }
 
@@ -87,12 +88,26 @@ function dress(level, o) {
   for (const s of slo) if (s.r === 0 && !s.flipY) for (let q = 1; q <= DOWN; q++) solid.add(key(s.c, -q));
   const has = (c, r) => solid.has(key(c, r)), any = (c, r) => has(c, r) || sloAt.has(key(c, r));
   for (const b of blocks.concat(slopes)) addG(b, hide);
-  // the smooth walls (tools/smoothfly.js): a layer of their own in front of the background; the inner lines that tangle where the
-  // curve bends tighter than they lie deep are dropped (a true inner line is exactly its depth away from the edge)
-  { const near = new Map(), C = 48; for (const q of objs) if (q.props && q.props[21] === "891") { const k = Math.floor(q.x / C); (near.get(k) || near.set(k, []).get(k)).push(q); }
-    for (let i = objs.length - 1; i >= 0; i--) { const q = objs[i], ch = q.props && q.props[21]; if (ch !== "890" && ch !== "891" && ch !== "892") continue;
-      if (ch === "892") { let d = 1e9; for (const k of [-1, 0, 1]) for (const e of near.get(Math.floor(q.x / C) + k) || []) d = Math.min(d, Math.hypot(e.x - q.x, e.y - q.y)); if (Math.min(Math.abs(d - 13.5), Math.abs(d - 27.5), Math.abs(d - 41.5)) > 2) { objs.splice(i, 1); continue; } }
-      q.props[24] = ch === "891" ? "5" : "3"; q.props[25] = ch === "890" ? "5" : ch === "892" ? "7" : "0"; } }
+  // the smooth walls (tools/smoothfly.js): a layer of their own in front of the background. Their two inner courses came as one loose
+  // piece per edge piece: spread to dashes over a crest, tangled in a dip. Drawn again as unbroken lines, each point exactly its depth
+  // from the edge (the points a tighter bend swallows are left out, so the line turns a clean corner there), joints between them
+  let nCell = 0; { const E = [], LEN = 40; for (let i = objs.length - 1; i >= 0; i--) { const q = objs[i], ch = q.props && q.props[21]; if (ch === "892") { objs.splice(i, 1); continue; } if (ch !== "890" && ch !== "891") continue;
+      if (ch === "891") E.push(q); q.props[24] = ch === "891" ? "5" : "3"; q.props[25] = ch === "890" ? "5" : "0"; }
+    E.sort((a, b) => a.x - b.x); const chains = [];
+    for (const q of E) { const up = q.y > yAt(q.x) ? 1 : -1; let best = null, bd = 26; for (const c of chains) { const e = c.p[c.p.length - 1], d = Math.hypot(e[0] - q.x, e[1] - q.y); if (c.up === up && d < bd) { bd = d; best = c; } }
+      if (best) best.p.push([q.x, q.y]); else chains.push({ up, p: [[q.x, q.y]] }); }
+    for (const { up, p } of chains) { if (p.length < 8) continue; nCell = up > 0 ? 0 : 2;
+      const nrm = i => { const a = p[Math.max(0, i - 2)], b = p[Math.min(p.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * up, (b[0] - a[0]) / l * up]; };
+      const course = d => p.map(([x, y], i) => { const n = nrm(i), q = [x + n[0] * d, y + n[1] * d]; for (let k = i; k >= 0 && x - p[k][0] < d + 6; k--) if (Math.hypot(q[0] - p[k][0], q[1] - p[k][1]) < d - 1.2) return null; for (let k = i; k < p.length && p[k][0] - x < d + 6; k++) if (Math.hypot(q[0] - p[k][0], q[1] - p[k][1]) < d - 1.2) return null; return q; });
+      const line = (a, b, th, ch = 892, zo = 7, lap = 1.4) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > 0.5) put(211, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { ch, z: "B1", zo, sx: +((l + lap) / 30).toFixed(3), sy: +(th / 30).toFixed(3), rot: -Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI }); };
+      const c1 = course(13.5), c2 = course(41.5);
+      for (const c of [c1, c2]) { const q = c.filter(Boolean); for (let i = 0; i + 1 < q.length;) { let j = i + 1;   // near-straight runs become one piece
+            while (j + 1 < q.length && Math.hypot(q[j + 1][0] - q[i][0], q[j + 1][1] - q[i][1]) < LEN) { const L = Math.hypot(q[j + 1][0] - q[i][0], q[j + 1][1] - q[i][1]); let ok = true; for (let k = i + 1; k <= j; k++) if (Math.abs((q[k][0] - q[i][0]) * (q[j + 1][1] - q[i][1]) - (q[k][1] - q[i][1]) * (q[j + 1][0] - q[i][0])) / L > 0.35) { ok = false; break; } if (!ok) break; j++; }
+            line(q[i], q[j], 2.5); i = j; } }
+      // the joints, and between them cells of hot brick: one cell in four lights up on each beat, so the heat runs along the wall
+      const mid = course(27.5); let acc = 30, last = -1; for (let i = 1; i < p.length; i++) { acc += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc < 60 || !c1[i] || !c2[i]) continue; acc = 0; line(c1[i], c2[i], 2.5);
+        if (last >= 0) { const m = mid.slice(last, i + 1), ch = CH.RIB + nCell++ % NR; if (m.every(Boolean)) for (let k = 0; k + 1 < m.length;) { let j = k + 1; while (j + 1 < m.length && Math.hypot(m[j + 1][0] - m[k][0], m[j + 1][1] - m[k][1]) < 26) j++; line(m[k], m[j], 26, ch, 6, 3); k = j; } }
+        last = i; } } }
   const inWall = new Set(); for (const q of objs) if (q.props && q.props[21] === "890" && !q.rot) { const h = 15 * (+q.props[129] || 1), c = Math.floor(q.x / 30); for (let r = Math.ceil((q.y - h) / 30 - 0.2); (r + 1) * 30 <= q.y + h + 12; r++) inWall.add(key(c, r)); }
   for (const k of [...inWall]) { const [c, r] = k.split(",").map(Number); if (inWall.has(key(c, r - 1)) || r * 30 > yAt(c * 30 + 15)) continue; for (let q = r - 1; q >= -DOWN; q--) inWall.add(key(c, q)); }
   // connected pieces
@@ -138,7 +153,7 @@ function dress(level, o) {
     belts.push(u); for (let c = u.a; c <= u.b; c++) edgeRow.set(key(c, u.r), u); }
   let nBody = 0; const done = new Set(), depthOf = (c, r) => { for (let d = 0; d < 3; d++) for (const [dx, dy] of [[0, d], [0, -d], [d, 0], [-d, 0]]) if (!any(c + dx, r + dy)) return d; return 3; };
   // (a wall with slopes keeps one tone: a second one drawn in whole cells makes ragged steps along a slanted edge)
-  const tone = new Map(); for (const k of solid) { const [c, r] = k.split(",").map(Number); tone.set(k, (slopy.get(comp.get(k)) || 0) < 5 && depthOf(c, r) >= 2 ? 1 : 0); }
+  const tone = new Map(); for (const k of solid) { const [c, r] = k.split(",").map(Number); tone.set(k, (slopy.get(comp.get(k)) || 0) < 5 && depthOf(c, r) >= 2 && [[1, 1], [1, -1], [-1, 1], [-1, -1]].every(([a, b]) => any(c + a, r + b)) ? 1 : 0); }   // (the corners count too: without them the light rim broke into loose squares at every step)
   for (const r of [...rowsOf.keys()].sort((a, b) => a - b)) for (const c of rowsOf.get(r).sort((a, b) => a - b)) { const k = key(c, r); if (done.has(k)) continue; const tn = tone.get(k), cid = comp.get(k);
     const fit = (a, b) => { const q = key(a, b); return solid.has(q) && !done.has(q) && tone.get(q) === tn; };
     let w = 1; while (w < 5 && fit(c + w, r)) w++; let h = 1; for (; h < 5; h++) { let all = true; for (let i = 0; i < w; i++) if (!fit(c + i, r + h)) { all = false; break; } if (!all) break; }
@@ -269,7 +284,7 @@ function dress(level, o) {
   // ---- the smooth walls (tools/smoothfly.js) are a skin a few blocks thick: filled on to the edge of the view, so no sky shows through
   { const col = new Map(); for (const q of objs) { if (!q.props || q.props[21] !== "890") continue; const k = Math.floor(q.x / 40), h = 15 * (+q.props[129] || +q.props[32] || 1), up = q.y > yAt(q.x); const c = col.get(k) || col.set(k, {}).get(k);
       if (up) c.top = Math.max(c.top == null ? -1e9 : c.top, q.y + h); else c.bot = Math.min(c.bot == null ? 1e9 : c.bot, q.y - h); }
-    for (const [k, c] of col) { const x = k * 40 + 20; if (c.top != null) for (let y = c.top - 14; y < c.top + 280; y += 146) box(x, y + 74, 41, 149, 890, "B1", 9); if (c.bot != null) for (let y = c.bot + 14; y > -230; y -= 146) box(x, y - 74, 41, 149, 890, "B1", 9); } }
+    for (const [k, c] of col) { const x = k * 40 + 20; if (c.top != null) for (let y = c.top - 14; y < c.top + 280; y += 146) box(x, y + 74, 41, 149, 890, "B1", 5); if (c.bot != null) for (let y = c.bot + 14; y > -230; y -= 146) box(x, y - 74, 41, 149, 890, "B1", 5); } }
 
   // ---- the lava instead of GD's ground
   out.push(T.hideGameUI(-2, { 532: "0" })); let nLava = 0; const X0 = -900, X1 = endX + 1500, WL = 120, CHK = 960;
@@ -324,6 +339,7 @@ function dress(level, o) {
     const alt = paletteOf(LOOKS[{ ember: "violet", gold: "blood", blood: "violet", violet: "blood", white: "gold" }[s.look]]); for (const c of [CH.SKY, CH.SKY1, CH.SKY2, CH.SKY3, CH.FAR, CH.FARLIT, CH.HEAT]) out.push(K.colour(x, c, alt[c], P, 1)); }
   let nWave = 0; beats.forEach((t, n) => { const s = secAt(xOfT(t)), hot = s.pal[CH.RIM], x1 = xOfT(t + P * 1.2);
     if (x1 < s.x1 && xOfT(t) > s.x0 + (s.i ? 330 : 0)) { out.push(K.colour(xOfT(t), CH.MOLT, s.pal[CH.HOT], 0.04, 1), K.colour(xOfT(t + 0.06), CH.MOLT, s.pal[CH.MOLT], P * 0.75, 1), K.colour(xOfT(t), CH.CORE, s.pal[CH.RIM], 0.04, 1), K.colour(xOfT(t + 0.06), CH.CORE, s.pal[CH.CORE], P * 0.7, 1)); }
+    if (nCell && x1 < s.x1 && xOfT(t) > s.x0) { const c = CH.RIB + n % NR; out.push(K.colour(xOfT(t), c, s.pal[CH.STRIPE], 0.05, 1), K.colour(xOfT(t + 0.08), c, s.pal[c], P * 1.3, 1)); }
     if (n % (s.drop ? 2 : 4) || xOfT(t + P * 2.5) > s.x1 || xOfT(t) < s.x0 + 330) return; nWave++;
     const k0 = Math.floor((xOfT(t) - 250) / BAND); for (let k = 0; k < NW; k++) { const c = CH.WAVE + (((k0 + k) % NW) + NW) % NW, t1 = t + k * P * 0.17; out.push(K.colour(xOfT(t1), c, hot, P * 0.12, 1), K.colour(xOfT(t1 + P * 0.2), c, s.pal[c], P * 0.7, 1)); } });
   // GD's own sky / ground colour triggers give way

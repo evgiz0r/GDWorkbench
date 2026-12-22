@@ -42,7 +42,11 @@
    "mode": "ball",
    "tier": "normal",
    "speed": "1x",
-   "why": "16-28 s to his boom at 28; hard = the timed ball -- 2x at normal since 2026-12-14 (Evgeni: \"we can use bit more x2\") -- back to 1x on 2026-12-15: a held player died entering the 2x ball from the cube in 4 builds of 4 (every seed; g177), so the 2x stays on the spider, the 2x cube and the closing ball"
+   "why": "16-28 s to his boom at 28; hard = the timed ball -- 2x at normal since 2026-12-14 (Evgeni: \"we can use bit more x2\") -- back to 1x on 2026-12-15: a held player died entering the 2x ball from the cube in 4 builds of 4 (every seed; g177), so the 2x stays on the spider, the 2x cube and the closing ball",
+   "design": {
+    "pace": 1.4
+   },
+   "designWhy": "design pace: Evgeni 2026-12-21 on v24: \"i would prefer slightly more cps in general\" -- the click-by-click clicks closer together, the timing windows as before"
   },
   {
    "mode": "wave",
@@ -59,7 +63,11 @@
    "mode": "spider",
    "tier": "hard",
    "speed": "2x",
-   "why": "41-54 s: his VERY big release at 41, energetic speed change"
+   "why": "41-54 s: his VERY big release at 41, energetic speed change",
+   "design": {
+    "pace": 1.6
+   },
+   "designWhy": "design pace: Evgeni 2026-12-21 on v24: \"i would prefer slightly more cps in general\" -- the click-by-click clicks closer together, the timing windows as before"
   },
   {
    "mode": "cube",
@@ -93,7 +101,11 @@
    "mode": "ball",
    "tier": "hard",
    "speed": "2x",
-   "why": "88-94.6 s: his build to the drop, fast"
+   "why": "88-94.6 s: his build to the drop, fast",
+   "design": {
+    "pace": 1.5
+   },
+   "designWhy": "design pace: Evgeni 2026-12-21 on v24: \"i would prefer slightly more cps in general\" -- the click-by-click clicks closer together, the timing windows as before"
   }
  ],
  "marksWhy": "Evgeni's marks by ear (knowledge/song_notes/hellgate_marks.json): boom 28, build 28-41, very big release 41, change 54, break 67-88, build 88-94, calm 94",

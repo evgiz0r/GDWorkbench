@@ -38,6 +38,8 @@ const stats = { hit: 0, miss: 0 };
 // anyCode (a pinned section, typebuild --section / towerlab --section, 2026-12-01): a piece kept by OLDER generator code is taken
 // too (the newest), so a section kept from the last build comes out bit-for-bit even after sectiongen changed since --
 // GDLM_GENCACHE_ANY=1 does it for every piece (to rebuild an older level as it was, then change one section of it)
+// (it takes the newest file of ANY code version, so a type whose generator or design changed between builds can come back
+// as an older piece than the one that was checked: leave such types out)
 // -- or GDLM_GENCACHE_ANY=-smoothship,wave: every piece but those types (a rebuild after a change to those generators alone)
 function anyOk(type, v = process.env.GDLM_GENCACHE_ANY || "") {
   return v === "1" || (v[0] === "-" && !v.slice(1).split(",").includes(type));

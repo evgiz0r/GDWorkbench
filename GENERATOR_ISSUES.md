@@ -240,27 +240,28 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 207. [play-test] g195-643 -- 1: 1 report(s) (g195-643), 0 not fixed at the source; gdlm_110_hellgate_90
 208. [play-test] g196-dww -- 1: 1 report(s) (g196-dww), 0 not fixed at the source; gdlm_110_hellgate_90
 209. [play-test] option lost -- 1: 1 report(s) (g200-qdf), 0 not fixed at the source; gdlm_110_hellgate_90
-210. [thrown] seam in -- 0.9: 9% of 50700 seeds; wave 16%, my-mwzejbmf 15%, my-mwz7nxue 14%
-211. [thrown] needs deadend -- 0.7: 7% of 50700 seeds; stepspider 47%, flappy 17%, stepball 21%
-212. [thrown] needs portalflat -- 0.7: 7% of 50700 seeds; wave 21%, shipmoves 76%, my-mwz1s7po 6%
-213. [thrown] lazy slide -- 0.7: 7% of 50700 seeds; my-mwz1s7po 21%, wave 10%, fly 53%
-214. [thrown] needs floating -- 0.6: 6% of 50700 seeds; my-mwz1s7po 35%, stepspider 44%, shipmoves 23%
-215. [thrown] flat flight -- 0.6: 6% of 50700 seeds; flappy 32%, shipmoves 35%, fly 41%
-216. [thrown] flies around -- 0.5: 5% of 50700 seeds; my-mwzejbmf 29%, opencube 31%, ball 6%
-217. [thrown] top hug -- 0.4: 4% of 50700 seeds; wave 12%, flappy 12%, fly 19%
-218. [thrown] slide blocked -- 0.4: 4% of 50700 seeds; wave 10%, shipmoves 25%, my-mwz1s7po 10%
-219. [thrown] facing spikes -- 0.3: 3% of 50700 seeds; stepspider 25%, my-mwz1637w 8%, my-mwz7nxue 10%
-220. [thrown] spam -- 0.3: 3% of 50700 seeds; wave 11%, smoothship 22%, stepspider 5%
-221. [thrown] narrow corridor -- 0.3: 3% of 50700 seeds; wave 22%, shipmoves 3%
-222. [thrown] floor ride -- 0.3: 3% of 50700 seeds; flappy 19%, my-mwz1s7po 15%, shipmoves 3%
-223. [thrown] needs drops -- 0.1: 1% of 50700 seeds; my-mwz1637w 5%, staircase 11%, my-mwzejbmf 1%
-224. [thrown] needs landskip -- 0.1: 1% of 50700 seeds; my-mwz1637w 11%, staircase 3%, closecube 1%
-225. [thrown] fail -- 0.1: 1% of 50700 seeds; smoothswing 54%, smoothship 5%, my-mwz1s7po 2%
-226. [thrown] empty corridor -- 0.1: 1% of 50700 seeds; smoothship 21%, shipmoves 5%, fly 0%
-227. [thrown] too hard -- 0: 0% of 50700 seeds; my-mwz1s7po 4%
-228. [thrown] needs orbskip -- 0: 0% of 50700 seeds; stepball 2%, stepcube 1%, stepspider 0%
+210. [play-test] rolling on nothing -- 1: 1 report(s) (g201-e5c), 0 not fixed at the source; gdlm_110_hellgate_90
+211. [thrown] seam in -- 0.9: 9% of 50700 seeds; wave 16%, my-mwzejbmf 15%, my-mwz7nxue 14%
+212. [thrown] needs deadend -- 0.7: 7% of 50700 seeds; stepspider 47%, flappy 17%, stepball 21%
+213. [thrown] needs portalflat -- 0.7: 7% of 50700 seeds; wave 21%, shipmoves 76%, my-mwz1s7po 6%
+214. [thrown] lazy slide -- 0.7: 7% of 50700 seeds; my-mwz1s7po 21%, wave 10%, fly 53%
+215. [thrown] needs floating -- 0.6: 6% of 50700 seeds; my-mwz1s7po 35%, stepspider 44%, shipmoves 23%
+216. [thrown] flat flight -- 0.6: 6% of 50700 seeds; flappy 32%, shipmoves 35%, fly 41%
+217. [thrown] flies around -- 0.5: 5% of 50700 seeds; my-mwzejbmf 29%, opencube 31%, ball 6%
+218. [thrown] top hug -- 0.4: 4% of 50700 seeds; wave 12%, flappy 12%, fly 19%
+219. [thrown] slide blocked -- 0.4: 4% of 50700 seeds; wave 10%, shipmoves 25%, my-mwz1s7po 10%
+220. [thrown] facing spikes -- 0.3: 3% of 50700 seeds; stepspider 25%, my-mwz1637w 8%, my-mwz7nxue 10%
+221. [thrown] spam -- 0.3: 3% of 50700 seeds; wave 11%, smoothship 22%, stepspider 5%
+222. [thrown] narrow corridor -- 0.3: 3% of 50700 seeds; wave 22%, shipmoves 3%
+223. [thrown] floor ride -- 0.3: 3% of 50700 seeds; flappy 19%, my-mwz1s7po 15%, shipmoves 3%
+224. [thrown] needs drops -- 0.1: 1% of 50700 seeds; my-mwz1637w 5%, staircase 11%, my-mwzejbmf 1%
+225. [thrown] needs landskip -- 0.1: 1% of 50700 seeds; my-mwz1637w 11%, staircase 3%, closecube 1%
+226. [thrown] fail -- 0.1: 1% of 50700 seeds; smoothswing 54%, smoothship 5%, my-mwz1s7po 2%
+227. [thrown] empty corridor -- 0.1: 1% of 50700 seeds; smoothship 21%, shipmoves 5%, fly 0%
+228. [thrown] too hard -- 0: 0% of 50700 seeds; my-mwz1s7po 4%
+229. [thrown] needs orbskip -- 0: 0% of 50700 seeds; stepball 2%, stepcube 1%, stepspider 0%
 ```
-(2026-12-21 23:27 UTC, `node tools/genissues.js write`)
+(2026-12-22 00:00 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)

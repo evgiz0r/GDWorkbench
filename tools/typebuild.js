@@ -1655,6 +1655,22 @@ function joinCheck(brief, r, bo, rounds = 4) {
         const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
         w = GD.makeWorld(level.objects, level.header);
       }
+      // NO ROLLING ON NOTHING (2026-12-21, Hellgate 1:34 v25: the ball rolled 1 s over open air into the wave gate, held up by the
+      // invisible band floor; his rule "we should just die ... all the blocks are like single paths"): where the clearing route
+      // rides a bare band edge, blocks go under (over) it, a stretch kept only while the route still clears (tools/bandride.js)
+      if (brief.edgeFill !== false) {
+        const BR = require("./bandride.js"), rs = BR.rides(w, GD.run(w, sd.events).path); let put = 0, bare = 0;
+        for (const s of rs) { let cs = BR.cells(s); const keep = spec.objects;
+          for (let tr = 0; cs.length && tr < 4; tr++, cs = cs.slice(0, -1)) {
+            const k = new Set(cs.map(c => c.join())), had = new Set(keep.filter(o => Array.isArray(o) && (o[0] === "block" || o[0] === "slope")).map(o => o[1] + "," + o[2]));
+            spec.objects = keep.filter(o => !(Array.isArray(o) && ["spike", 1706, 1707].includes(o[0]) && k.has(o[1] + "," + o[2]))).concat(cs.filter(c => !had.has(c.join())).map(c => ["block", c[0], c[1]]));
+            const log = console.log; let l2; console.log = () => {}; try { l2 = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+            const w2 = GD.makeWorld(l2.objects, l2.header);
+            if (GD.run(w2, sd.events).done) { level = l2; w = w2; put += cs.length; break; }
+            spec.objects = keep; }
+          if (spec.objects === keep) bare++; }
+        if (rs.length) console.log(`   join check: ${rs.length} stretch(es) on a bare band edge: ${put} block(s) put under the route${bare ? `, ${bare} left (nothing fits there)` : ""}`);
+      }
       // NO FLOOR SKIP (Evgeni 2026-11-30, ThroughHell's first 5 s: "the "intended" way is a skip on the floor", "need those
       // floors unskillpable"): a floor of hazards with one free cell between them (h . h . h) is a floor a cube hops along
       // under the planned route; where the route stays 2+ rows above it, each free cell gets the same hazard. tools/floorskip.js

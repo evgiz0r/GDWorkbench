@@ -1216,6 +1216,10 @@ each outline (one line, `tools/outline.js`), a lava lake with waves instead of G
   decochunk, areafx) and dresses it in the deco stage; `make.js <spec> --look` redoes only the look. Alone: `node
   tools/forgedeco.js <bare.gdlvl> --route r.json --spec s.json --out f.gdlvl` (seconds).
 - **Looks** (`LOOKS`): one hell, a different fire per section (ember, gold, blood, violet, white). A new theme = a new row.
+- **Smooth walls** (ship / swing corridors, tools/smoothfly.js): their inner courses are drawn again as unbroken lines, every point
+  exactly its depth from the edge (one loose piece per edge piece had read as dashes and tangles), with cells of hot brick between
+  the joints; one cell in four lights up on each beat (channels 893-896), so the heat runs along the wall. Everything of a wall lies
+  on B1: body 5, cells 6, lines 7. The lit line of a stair of blocks uses all 8 neighbours, else each corner leaves a pale square.
 - **Layers:** sky B5, volcanoes B4, foundries B3, the lava surge alone on B2, pillars / lava / wall fill / spikes that stand on a
   structure on B1 (in that z order), bodies and machines T1, hazards in the air T1 above them. Nothing on the player's side.
 - **Hazards** are black with a white-hot rim, so nothing behind them may be near-black: `paletteOf` lifts MID and FAR.
