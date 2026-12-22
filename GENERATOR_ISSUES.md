@@ -32,7 +32,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 <!-- RANK -->
 ```
  1. [play-test] empty space -- 19: 7 report(s) (g062-1np, g067-25u, g070-rz8, g071-m3t, g073-u0r, g149-jq3, g158-lsh), 4 not fixed at the source; all generated, layout lab 10 (strairpath + spider), layout lab 2, layout lab 4, GDLM 111 v3, GDLM 110 hellgate 90 v11
- 2. [play-test] lazy slide -- 18: 6 report(s) (g094-ph1, g099-55b, g116-k7n, g122-j63, g124-a6o, g135-nv9), 4 not fixed at the source; GDLM 110 hellgate 90, GDLM 110 hellgate 90 v2, GDLM 110 hellgate 90 v3, GDLM T4 join test (110 v4 sections), GDLM 110 hellgate 90 v6, GDLM 111
+ 2. [play-test] lazy slide -- 19: 7 report(s) (g094-ph1, g099-55b, g116-k7n, g122-j63, g124-a6o, g135-nv9, g211-3nh), 4 not fixed at the source; GDLM 110 hellgate 90, GDLM 110 hellgate 90 v2, GDLM 110 hellgate 90 v3, GDLM T4 join test (110 v4 sections), GDLM 110 hellgate 90 v6, GDLM 111, GDLM 110 v25 build w
  3. [play-test] tier miss -- 17: 5 report(s) (g156-7zp, g158-yk6, g159-c3v, g181-78u, g198-21u), 4 not fixed at the source; click-by-click default (thread Speed up generators), GDLM 111 tower 5 (timing run), GDLM 110 hellgate 90 v12, GDLM 110 hellgate 90 v14, gdlm_110_hellgate_90
  4. [play-test] free timing -- 13: 4 report(s) (g065-kkm, g069-3rd, g072-t2h, g074-p42), 3 not fixed at the source; layout lab 10 (strairpath + spider), layout lab 2 (strairpath + wave + strairpath), layout lab 4 (ball + spider corridors + orb gameplay), layout lab (any)
  5. [patch] patched blocks -- 10: 136 time(s), 509 in all; my-mwz1637w 220, my-mwz1s7po 157, flappy 33, my-mwzejbmf 28, fly 18, wave 17, my-mwz8kaem 10, ball 7, closecube 6, staircase 6, my-mwz1890c 4, my-mwz7nxue 3
@@ -53,12 +53,12 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 20. [play-test] dead time -- 8: 2 report(s) (g041-ukr, g062-ych), 2 not fixed at the source; GDLM 101 hellgate regen, GDLM 103, GDLM 102
 21. [play-test] naked floor/roof -- 8: 2 report(s) (g061-oz1, g097-w64), 2 not fixed at the source; GDLM 103, GDLM 102, GDLM 110 hellgate 90
 22. [play-test] fake hazard -- 8: 2 report(s) (g080-idl, g082-bkn), 2 not fixed at the source; decobook snippet (th-p1), decobook snippet (th-p4, th-p2)
-23. [play-test] flat flight -- 8: 2 report(s) (g137-m2p, g140-52r), 2 not fixed at the source; GDLM 113 v1 (RainbowRoad)
-24. [play-test] awkward bumps -- 8: 2 report(s) (g141-wp5, g142-p0a), 2 not fixed at the source; GDLM 113 v1 (RainbowRoad)
-25. [play-test] no grace after a portal -- 8: 2 report(s) (g178-hcc, g179-rdl), 2 not fixed at the source; gengrace sweep, gengrace sweep + GDLM 110 v13 build
-26. [play-test] bare hazards -- 7: 2 report(s) (g001, g022-utm), 2 not fixed at the source; TowerOfSkill v13, TowerOfSkill v22
-27. [play-test] tight press -- 7: 4 report(s) (g117-94h, g126-s8w, g145-fl4, g182-s5m), 1 not fixed at the source; GDLM 110 hellgate 90 v3, GDLM 110 hellgate 90 v7, GDLM 113 v1 (RainbowRoad), GDLM 110 hellgate 90 v14
-28. [play-test] transition grace -- 7: 4 report(s) (g121-7qy, g123-v9k, g160-tr4, g199-ph9), 1 not fixed at the source; GDLM 110 hellgate 90 v4, GDLM 110 hellgate 90 v6 (test rebuild), gdlm_113_rainbow_road, gdlm_110_hellgate_90
+23. [play-test] transition grace -- 8: 5 report(s) (g121-7qy, g123-v9k, g160-tr4, g199-ph9, g213-qm4), 1 not fixed at the source; GDLM 110 hellgate 90 v4, GDLM 110 hellgate 90 v6 (test rebuild), gdlm_113_rainbow_road, gdlm_110_hellgate_90, GDLM 110 v25
+24. [play-test] flat flight -- 8: 2 report(s) (g137-m2p, g140-52r), 2 not fixed at the source; GDLM 113 v1 (RainbowRoad)
+25. [play-test] awkward bumps -- 8: 2 report(s) (g141-wp5, g142-p0a), 2 not fixed at the source; GDLM 113 v1 (RainbowRoad)
+26. [play-test] no grace after a portal -- 8: 2 report(s) (g178-hcc, g179-rdl), 2 not fixed at the source; gengrace sweep, gengrace sweep + GDLM 110 v13 build
+27. [play-test] bare hazards -- 7: 2 report(s) (g001, g022-utm), 2 not fixed at the source; TowerOfSkill v13, TowerOfSkill v22
+28. [play-test] tight press -- 7: 4 report(s) (g117-94h, g126-s8w, g145-fl4, g182-s5m), 1 not fixed at the source; GDLM 110 hellgate 90 v3, GDLM 110 hellgate 90 v7, GDLM 113 v1 (RainbowRoad), GDLM 110 hellgate 90 v14
 29. [thrown] empty ends -- 7: 70% of 50700 seeds; wave 50%, my-mwz1s7po 77%, flappy 71%
 30. [thrown] low cps -- 6.6: 66% of 50700 seeds; my-mwz1s7po 90%, my-mwzejbmf 92%, my-mwz1637w 73%
 31. [play-test] hard ships -- 6: 3 report(s) (g008, g018, g017), 1 not fixed at the source; ThumperJumper v2, ThroughHell v5.17, TowerOfSkill preview ship
@@ -245,27 +245,28 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 212. [play-test] plan lost in a join -- 1: 1 report(s) (g202-b5y), 0 not fixed at the source; gdlm_110_hellgate_90
 213. [play-test] low cps -- 1: 1 report(s) (g203-9bo), 0 not fixed at the source; gdlm_110_hellgate_90
 214. [play-test] corridor tight -- 1: 1 report(s) (g204-7su), 0 not fixed at the source; gdlm_110_hellgate_90
-215. [thrown] seam in -- 0.9: 9% of 50700 seeds; wave 16%, my-mwzejbmf 15%, my-mwz7nxue 14%
-216. [thrown] needs deadend -- 0.7: 7% of 50700 seeds; stepspider 47%, flappy 17%, stepball 21%
-217. [thrown] needs portalflat -- 0.7: 7% of 50700 seeds; wave 21%, shipmoves 76%, my-mwz1s7po 6%
-218. [thrown] lazy slide -- 0.7: 7% of 50700 seeds; my-mwz1s7po 21%, wave 10%, fly 53%
-219. [thrown] needs floating -- 0.6: 6% of 50700 seeds; my-mwz1s7po 35%, stepspider 44%, shipmoves 23%
-220. [thrown] flat flight -- 0.6: 6% of 50700 seeds; flappy 32%, shipmoves 35%, fly 41%
-221. [thrown] flies around -- 0.5: 5% of 50700 seeds; my-mwzejbmf 29%, opencube 31%, ball 6%
-222. [thrown] top hug -- 0.4: 4% of 50700 seeds; wave 12%, flappy 12%, fly 19%
-223. [thrown] slide blocked -- 0.4: 4% of 50700 seeds; wave 10%, shipmoves 25%, my-mwz1s7po 10%
-224. [thrown] facing spikes -- 0.3: 3% of 50700 seeds; stepspider 25%, my-mwz1637w 8%, my-mwz7nxue 10%
-225. [thrown] spam -- 0.3: 3% of 50700 seeds; wave 11%, smoothship 22%, stepspider 5%
-226. [thrown] narrow corridor -- 0.3: 3% of 50700 seeds; wave 22%, shipmoves 3%
-227. [thrown] floor ride -- 0.3: 3% of 50700 seeds; flappy 19%, my-mwz1s7po 15%, shipmoves 3%
-228. [thrown] needs drops -- 0.1: 1% of 50700 seeds; my-mwz1637w 5%, staircase 11%, my-mwzejbmf 1%
-229. [thrown] needs landskip -- 0.1: 1% of 50700 seeds; my-mwz1637w 11%, staircase 3%, closecube 1%
-230. [thrown] fail -- 0.1: 1% of 50700 seeds; smoothswing 54%, smoothship 5%, my-mwz1s7po 2%
-231. [thrown] empty corridor -- 0.1: 1% of 50700 seeds; smoothship 21%, shipmoves 5%, fly 0%
-232. [thrown] too hard -- 0: 0% of 50700 seeds; my-mwz1s7po 4%
-233. [thrown] needs orbskip -- 0: 0% of 50700 seeds; stepball 2%, stepcube 1%, stepspider 0%
+215. [play-test] bad structure -- 1: 1 report(s) (g212-3nh), 0 not fixed at the source; GDLM 110 v25
+216. [thrown] seam in -- 0.9: 9% of 50700 seeds; wave 16%, my-mwzejbmf 15%, my-mwz7nxue 14%
+217. [thrown] needs deadend -- 0.7: 7% of 50700 seeds; stepspider 47%, flappy 17%, stepball 21%
+218. [thrown] needs portalflat -- 0.7: 7% of 50700 seeds; wave 21%, shipmoves 76%, my-mwz1s7po 6%
+219. [thrown] lazy slide -- 0.7: 7% of 50700 seeds; my-mwz1s7po 21%, wave 10%, fly 53%
+220. [thrown] needs floating -- 0.6: 6% of 50700 seeds; my-mwz1s7po 35%, stepspider 44%, shipmoves 23%
+221. [thrown] flat flight -- 0.6: 6% of 50700 seeds; flappy 32%, shipmoves 35%, fly 41%
+222. [thrown] flies around -- 0.5: 5% of 50700 seeds; my-mwzejbmf 29%, opencube 31%, ball 6%
+223. [thrown] top hug -- 0.4: 4% of 50700 seeds; wave 12%, flappy 12%, fly 19%
+224. [thrown] slide blocked -- 0.4: 4% of 50700 seeds; wave 10%, shipmoves 25%, my-mwz1s7po 10%
+225. [thrown] facing spikes -- 0.3: 3% of 50700 seeds; stepspider 25%, my-mwz1637w 8%, my-mwz7nxue 10%
+226. [thrown] spam -- 0.3: 3% of 50700 seeds; wave 11%, smoothship 22%, stepspider 5%
+227. [thrown] narrow corridor -- 0.3: 3% of 50700 seeds; wave 22%, shipmoves 3%
+228. [thrown] floor ride -- 0.3: 3% of 50700 seeds; flappy 19%, my-mwz1s7po 15%, shipmoves 3%
+229. [thrown] needs drops -- 0.1: 1% of 50700 seeds; my-mwz1637w 5%, staircase 11%, my-mwzejbmf 1%
+230. [thrown] needs landskip -- 0.1: 1% of 50700 seeds; my-mwz1637w 11%, staircase 3%, closecube 1%
+231. [thrown] fail -- 0.1: 1% of 50700 seeds; smoothswing 54%, smoothship 5%, my-mwz1s7po 2%
+232. [thrown] empty corridor -- 0.1: 1% of 50700 seeds; smoothship 21%, shipmoves 5%, fly 0%
+233. [thrown] too hard -- 0: 0% of 50700 seeds; my-mwz1s7po 4%
+234. [thrown] needs orbskip -- 0: 0% of 50700 seeds; stepball 2%, stepcube 1%, stepspider 0%
 ```
-(2026-12-22 02:21 UTC, `node tools/genissues.js write`)
+(2026-12-22 05:12 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)

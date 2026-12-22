@@ -3680,6 +3680,9 @@ const TYPE_EASE = { "my-mwz7nxue": 0.55, "my-mwz1637w": 0.55, "my-mwz1890c": 0.5
 // under or over the cell); a small saw in the air only for flying modes. Kept when the new plan clears and the old one dies.
 // Returns { map, presses, path, at: [col, row] } or null. Used for the empty ends of non-cube types (TAIL FILL below).
 const FLYING_MODES = new Set(["ship", "wave", "ufo", "swing"]);
+// lazy rides are closed in these (ball and spider since 2026-12-22, g211: GDLM 110 v25's spider flipped up and down over bare
+// floor at 47.5 s and its ball at 21 s, 3 taps each a player could leave out; only the flying modes were closed)
+const SLIDE_MODES = new Set([...FLYING_MODES, "ball", "spider"]), EDGE_MODES = new Set(["ball", "spider"]);
 const FORCE_ALL = new Set(["ship", "wave", "ufo", "spider", "robot"]);   // the modes genfirst found unforced presses in (cube and ball had none)
 function forceInput(key, r, LC2, presses2, p0, o2 = {}) {
   const H = r.map.length, W = r.map[0].length, quietPC = (presses, map) => { const log = console.log; console.log = () => {}; try { return LC2.planCheck(Object.assign({ key }, r, { map, presses }), { every: 2 }); } finally { console.log = log; } };
@@ -3805,6 +3808,7 @@ function blockSlides(map, q, minOff = 40, noEdge = false, max = 6) {
 }
 // a slide is looked for from every 0.1 s of the plan, not only its own presses (tools/slides.js o.every; GDLM 110 v3: the level's route
 // pressed elsewhere and found 4 ship / ufo slides the pieces never showed)
+// (a ball / spider that skips 2 presses rode straight past a flip and its flip back: already lazy; the flying modes keep 3)
 const SLIDE_EVERY = 24, SLIDE_ROUNDS = 8;
 function slidesOfPlan(r) { let PR, SL, GD, SJ;
   try { PR = require("../lib/planreplay.js"); SL = require("./slides.js"); GD = require("./io.js").GD; SJ = require("../lib/scenejoin.js"); } catch (e) { return null; }
@@ -3820,11 +3824,12 @@ function slidesOfPlan(r) { let PR, SL, GD, SJ;
   const run = GD.run(rp.world, ev), p0 = run.path, x0 = Math.round(rp.path.length ? 0 : 0), W = r.map[0].length, H = r.map.length;
   // the piece's column 0 in world units: where the replay's path says column 0 is
   const L = PR.level(r, SJ), X0 = L.x0;
-  let out; try { out = SL.slides(GD, rp.world, ev, p0, { paths: true, every: SLIDE_EVERY }); } catch (e) { return null; }
+  let out; try { out = SL.slides(GD, rp.world, ev, p0, { paths: true, every: SLIDE_EVERY, min: EDGE_MODES.has(r.mode) ? 2 : 3 }); } catch (e) { return null; }
   for (const q of out) { q.cells = (q.pts || []).filter(([x, y, ry]) => ry != null && Math.abs(y - ry) >= 40).map(([x, y, ry]) => [Math.floor(x / 30 - X0), Math.floor(y / 30), Math.round(Math.abs(y - ry))])
     .filter(([c, rr]) => c >= 2 && c < W - 2 && rr >= 0 && rr < H); delete q.pts; }
   return out.filter(q => q.x0 - X0 >= 0 && q.x0 - X0 < W); }
-function closeSlides(key, r, LC2, tierName) {
+// o.from: no blocker before that column; o.ok(z): one more condition on a map with a blocker (the ball / spider's windows)
+function closeSlides(key, r, LC2, tierName, o = {}) {
   let sl = slidesOfPlan(r); if (!sl) return 0; let lazy = sl.reduce((a, q) => a + q.skipped, 0), n = 0;
   // a blocker often moves a slide a moment later instead of ending it (GDLM 110 v3's ufo: blocked from 2.4 s, the hold from
   // 2.6 s rode past it), so a round that leaves as many presses skippable is kept too and the next round blocks the moved
@@ -3835,11 +3840,12 @@ function closeSlides(key, r, LC2, tierName) {
     // one that lowers it wins at once, an equal one is kept only when nothing lowers it (2026-12-12, g135)
     let got = null;
     const GZc = graceZone(Object.assign({}, r, { map: cur.map }));   // (no blocker in a transition's grace zone, g177)
-    for (const q0 of sl.slice().sort((a, b) => b.skipped - a.skipped).slice(0, 2)) { const q = Object.assign({}, q0, { cells: (q0.cells || []).filter(([c]) => !GZc(c)) }); for (const m2 of blockSlides(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship" || r.mode === "wave", 4)) {
+    for (const q0 of sl.slice().sort((a, b) => b.skipped - a.skipped).slice(0, 2)) { const q = Object.assign({}, q0, { cells: (q0.cells || []).filter(([c]) => !GZc(c) && !(c < o.from)) }); for (const m2 of blockSlides(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship" || r.mode === "wave", 4)) {
       const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, r, { map: m2 }), { every: 2 }); } finally { console.log = log; }
       if (!c || !c.ok) continue;
       const sl2 = slidesOfPlan(Object.assign({}, r, { map: m2 })); if (!sl2) continue; const l2 = sl2.reduce((a, q) => a + q.skipped, 0);
       if (l2 > lazy) continue;
+      if (o.ok && !o.ok(Object.assign({}, r, { map: m2 }))) continue;
       if (!got || l2 < got.l2) got = { m2, c, sl2, l2 }; if (l2 < lazy) break; }
       if (got && got.l2 < lazy) break; }
     if (!got) break;
@@ -4331,7 +4337,7 @@ function make0(key, opts = {}) {
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.mode === "ship" && !r.dual && Array.isArray(r.presses[0]) && opts.busyFill !== false)
     shipBusy(key, r, LC2, o.tier0 ?? TIERS.normal, +o.speed || 1, o.exit);
   // (after the busy fill: its extra presses open slides of their own)
-  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FLYING_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft)
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && SLIDE_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft)
     closeSlides(key, r, LC2, typeof opts.tier === "string" ? opts.tier : null);
   // SPIKES POINT AWAY FROM WHAT HOLDS THEM (Evgeni on GDLM 78's flappy, 2026-11-28: "reversed spike on the floor"): a
   // hanging spike on a floor with nothing over it becomes a floor spike, a floor spike hanging under a roof with nothing
@@ -4387,7 +4393,7 @@ function make0(key, opts = {}) {
   // (the wave too: tools/cliffspikes.js takes them out of ship AND wave stretches; GDLM 110 v6 lost 7 wave spikes that way)
   if (r && r.map && (r.mode === "ship" || r.mode === "wave") && !r.dual) { const e = shipEdgeCells(r.map); if (e.length) { const g = r.map.map(l => [...l]), H = r.map.length;
     for (const [c, row] of e) g[H - 1 - row][c] = "."; r.map = g.map(l => l.join("")); r.edgeSpikes = (r.edgeSpikes || 0) + e.length; } }
-  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FLYING_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft) {
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && SLIDE_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft) {
     const n0 = r.slidesClosed || 0; delete r.slidesLeft; closeSlides(key, r, LC2, typeof opts.tier === "string" ? opts.tier : null); if (r.slidesClosed) r.slidesClosed += n0; else if (n0) r.slidesClosed = n0; }
   const z = (LS.SECTIONS || []).find(s => s.key === key);
   // a section taller than 12 rows asks the builder to zoom out (Evgeni 2026-11-27: "maybe we need to zoom out a bit to allow
@@ -4481,6 +4487,14 @@ function make0(key, opts = {}) {
     if (sealed.n) { let ok = true; if (LC2 && r.presses) { const log = console.log; console.log = () => {}; let c = null;
         try { c = LC2.planCheck(Object.assign({ key }, r, { map: sealed.map })); } catch (e) { c = null; } finally { console.log = log; } ok = !!(c && c.ok); }
       if (ok) { r.map = sealed.map; r.gateSealed = sealed.n; } else r.gateOpen = sealed.n; } }
+  // THE BALL AND SPIDER'S EDGE RIDES, LAST OF ALL (g211, 2026-12-22): the flip grace above takes blockers out again, so the ride is
+  // closed on the finished piece: past the way in's grace (the first GF * 1.3 columns), and never at the cost of a press's window
+  // (none under its own and TIGHT_TIER x the tier's target)
+  if (r && r.map && !r.dual && LC2 && r.presses && r.presses.length && r.planOk && EDGE_MODES.has(r.mode) && opts.closeSlides !== false && !opts.draft) {
+    const tn = typeof opts.tier === "string" ? opts.tier : null, floor = TIGHT_TIER * (WINDOW_MS[tn] || WINDOW_MS.normal), pw0 = playerWins(key, r), n0 = r.slidesClosed || 0; delete r.slidesLeft;
+    closeSlides(key, r, LC2, tn, { from: Math.ceil(0.75 * COLS_PER_SEC * (+opts.speed || 1) * 1.3) + 1,
+      ok: z => { if (!pw0) return true; const pw = playerWins(key, z); return !pw || pw.length !== pw0.length || !pw.some((ms, j) => ms < Math.min(pw0[j], floor) - 8); } });
+    r.slidesClosed = (r.slidesClosed === n0 ? 0 : r.slidesClosed || 0) + n0; if (!r.slidesClosed) delete r.slidesClosed; }
   return Object.assign({ key, name: (z && z.name) || key, concept: CONCEPT[key], opts: o }, r); }
 
 const CENTRE_MIN = 3, CENTRE_CAP = 16, CENTRE_HOLD = 2;   // ticks (240 a second): 12.5 ms a side at least for a tap (8 for a hold's edge); windows looked at up to 67 ms a side

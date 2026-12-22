@@ -1300,6 +1300,11 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   for (const p of portals) { const J = Math.max(JUMP_ROWS[p.from] || 0, JUMP_ROWS[p.mode] || 0, INTO_ROWS[p.mode] || 0); if (!J || p.lane) continue;   // a lane is its own room (cube / robot lanes are 4 rows)
     const c = Math.floor(p.c); let f = p.row != null ? Math.max(0, Math.min(H - 1, p.row)) : 0;   // no route (a --dry build): from the bottom
     if (p.row == null) while (f < H - 1 && !open(g[H - 1 - f][c])) f++;
+    // (a flyer's exit row can lie inside the wall over the join's own gate: the open run under it first, else over it. Hellgate 1:34 v25,
+    // ship out at row 7 over a gate at rows 3-5: "the floor" was row 7, so the cut left the gate's roof standing as a rock point, g208)
+    // (only a flyer: a spider / ball that leaves hanging keeps the join's own low gate -- a taller one lifted its portal off the floor
+    // and the seal under it stood as a nub in the way of a spider running below, v25 at 53.3 s)
+    if (/^(ship|ufo|swing)$/.test(p.from || "") && !open(g[H - 1 - f][c])) { let k = f; while (k > 0 && !open(g[H - 1 - k][c])) k--; if (!open(g[H - 1 - k][c])) { k = f; while (k < H - 1 && !open(g[H - 1 - k][c])) k++; } if (open(g[H - 1 - k][c])) f = k; }
     while (f > 0 && open(g[H - 1 - (f - 1)][c] || ".")) f--;   // the floor's top row at the wall
     const c1 = Math.min(W - 1, Math.floor(p.next != null ? p.next : c + 4) + APRON - 1 + (INTO_COLS[p.mode] || 0));
     // OUT OF A SHIP / UFO / SWING THE WHOLE JOIN GETS THAT ROOM (g208, Hellgate 1:34 v25 at 75.3 s, ship -> robot): the cut started 3
@@ -1701,6 +1706,26 @@ function joinCheck(brief, r, bo, rounds = 4) {
           const w2 = GD.makeWorld(l2.objects, l2.header);
           if (GD.run(w2, sd.events).done) { level = l2; w = w2; nf++; } else { spec.objects = keep; skip++; left++; } }
         if (nf || left) console.log(`   join check: ${nf} notch(es) at a flying way out filled${left ? `, ${left} left (the route needs them)` : ""}`);
+      }
+      // NO LONE BLOCK IN THE SKY (2026-12-22, Hellgate 1:34 v25; his "fixing the bad structures all over the place"): a blocker of
+      // one or two blocks touching nothing was dressed as a small empty box; it becomes saws, which close the same way and read
+      // as a hazard, each only while the route still clears (tools/loneblock.js, rules.js "lone blocks")
+      if (brief.loneFill !== false) {
+        const LB = require("./loneblock.js"), cellsOf = k => new Set(spec.objects.filter(o => Array.isArray(o) && o[0] === k).map(o => o[1] + "," + o[2])); let nl = 0, left = 0;
+        for (const comp of LB.lone(cellsOf("block"), cellsOf("slope"))) { const keep = spec.objects, to = LB.toSaws(keep, comp); if (!to) { left++; continue; }
+          spec.objects = to; const log = console.log; let l2; console.log = () => {}; try { l2 = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+          const w2 = GD.makeWorld(l2.objects, l2.header);
+          if (GD.run(w2, sd.events).done) { level = l2; w = w2; nl++; } else { spec.objects = keep; left++; } }
+        if (nl || left) console.log(`   join check: ${nl} lone block(s) in the air made saws${left ? `, ${left} left (the route or a hazard needs them)` : ""}`);
+      }
+      // EVERY TRANSITION'S GRACE, BY ADDING STRUCTURE (2026-12-22, Hellgate 1:34 v25): a hold, a tap or no press right after a mode /
+      // size change that dies on a block gets a D tile (wave) or the roof carried back to the portal (ball / spider), each only
+      // while the route still clears and the transition passes (tools/graceroom.js; rules.js "transitions")
+      if (brief.graceFill !== false) {
+        const build = s => { const log = console.log; console.log = () => {}; try { return MK.build(s, bo.briefFile || "spec").level; } finally { console.log = log; } };
+        const g = require("./graceroom.js").fix(GD, spec, sd.events, build);
+        if (g.done.length) { level = g.level; w = g.w; }
+        if (g.done.length || g.left.length) console.log(`   join check: ${g.done.length} transition fix(es) by structure (${g.done.map(q => q.t + " s " + q.how).join(", ")})${g.left.length ? `, ${g.left.length} left (${g.left.map(q => q.t + " s " + q.why).join(", ")})` : ""}`);
       }
       // NO FLOOR SKIP (Evgeni 2026-11-30, ThroughHell's first 5 s: "the "intended" way is a skip on the floor", "need those
       // floors unskillpable"): a floor of hazards with one free cell between them (h . h . h) is a floor a cube hops along
