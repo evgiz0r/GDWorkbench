@@ -1215,3 +1215,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **A join never dips under the band of the flyer that leaves it** (2026-12-22, Hellgate's full song at 124 and 212 s: a ship left at row 7,
   its band's floor at row 6, the join's roof funnel came down to rows 4-6: no way through for any next section). The row the route
   leaves at stays open to the portal (lib/scenejoin.js `flyRow`; `node tests/joinroom.js`; the join check says "likely a dead join").
+- [ ] **A portal fills the opening it stands in** (Hellgate's full song, 1:17, 2026-12-22): out of a swing the gate is the row it leaves at, as a ship's; a 3-row static portal in a 7-row gate was flown over. typebuild builds it, `tools/portalskip.js` / `portalpass.js` check it, and the seeded solve repairs a missed portal right there instead of at the level's end.

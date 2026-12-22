@@ -1399,7 +1399,9 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // not move the portals. no real skips there besides the path"): STATIC_PORTAL_TYPES
     const FOLLOW = brief.followPortals === true || brief.followPortals !== false && !STATIC_PORTAL_TYPES.has(p.to) && /^(ship|wave|ufo|swing)$/.test(p.from || "") && !STATIC_PORTAL_MODES.has(p.mode) && runsHere.some(x => x.b - x.a + 1 >= 6);
     const gates = (FOLLOW ? runsHere.slice().sort((x, y) => (x.a <= run.b && x.b >= run.a ? -1 : 0) - (y.a <= run.b && y.b >= run.a ? -1 : 0)) : runsHere).map((rn, gi) => {
-      const tall = FLIPS.has(p.from) && rn.b - rn.a + 1 > 3;
+      // (a swing flies: into a static portal its gate is the row it leaves at, as a ship's, not the whole opening -- one 3-row
+      // portal in a 7-row gate was flown over, Hellgate's full song at 1:17, 2026-12-22)
+      const tall = FLIPS.has(p.from) && !(p.from === "swing" && !FOLLOW && p.row != null) && rn.b - rn.a + 1 > 3;
       const rp = rn.b - rn.a < 2 ? Math.round((rn.a + rn.b) / 2) : Math.max(rn.a + 1, Math.min(rn.b - 1, p.row != null ? p.row : Math.round((rn.a + rn.b) / 2)));
       // GRACE ROOM THROUGH A FLYING GATE (GDLM 110 v4, 2026-12-06, ufo -> ship at 65.68 s: the ufo left at row 5.7, the 3-row gate
       // was clamped to rows 3-5 inside its run, so the wall's cell at row 6 stood a few units over the player and a held ship flew
@@ -1408,7 +1410,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // (GDLM 110 v5, 65.67 s: the ufo came out at row 4.75 under a run whose roof at the wall's column was row 5, so the gate was
       // still cut to rows 2-4 and a held ship hit the wall's face: the gate now reaches at least a row over the player's row,
       // past the run's roof -- the clear zone opens those cells 2 columns either side, and the roof after it is the next piece's)
-      const fr = !tall && !(ground && ({ cube: 4, robot: 6 })[p.from]) && /^(ship|ufo)$/.test(p.from || "") && p.row != null ? Math.max(rn.a, Math.min(top - 1, Math.round(p.row))) : null;
+      const fr = !tall && !(ground && ({ cube: 4, robot: 6 })[p.from]) && /^(ship|ufo|swing)$/.test(p.from || "") && p.row != null ? Math.max(rn.a, Math.min(top - 1, Math.round(p.row))) : null;
       const jr = { cube: 4, robot: 6 }[p.from], gate = tall || rn.b - rn.a < 2 ? { a: rn.a, b: Math.min(rn.b, top) } : ground && jr ? { a: rn.a, b: Math.min(rn.b, rn.a + jr - 1) } : fr != null ? { a: Math.max(rn.a, fr - 2), b: Math.max(Math.min(rn.b, fr + 2), Math.min(top, fr + 1)) } : { a: Math.max(rn.a, rp - 1), b: Math.min(rn.b, rp + 1) };
       // ON THE GROUND, ANCHORED (Evgeni 2026-11-30 on Tower v9 in GD: "we miss some portals sometimes ( they are not always fully
       // on the ground ), and sometimes we skip them"): a follower glides to the row the player is on WHEN its trigger fires -- a

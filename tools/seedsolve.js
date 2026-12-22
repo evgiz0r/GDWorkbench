@@ -121,7 +121,9 @@ function solveSeeded(w, seeds, opts = {}) {
     // opts.through(res): a goal short of the level's end (tools/towergen.js: one floor of a tower whose upper floors are not
     // built yet) -- reached = solved, no skip check (the whole level's check comes later)
     if (opts.through && opts.through(res)) return { ok: true, events, repairs, ms: Date.now() - t0, log };
-    const skip = !opts.through && !res.dead && end.done ? GD.skipCheck(w, p, events) : null;
+    // a missed portal is repaired as soon as the run is past it, not once the whole level clears (Hellgate's 3:51, 2026-12-22: a swing
+    // flew over the robot portal at block 867; found at the level's end, 112 later repairs were made twice over)
+    const skip = !opts.through ? GD.skipCheck(w, p, events) : null;
     if (end.done && !skip) { const d = despam(w, events); if (d.dropped) log.push(`despam: ${d.dropped} press(es) of too-fast chains dropped, ${d.left} chain(s) left`); return { ok: true, events: d.events, repairs, ms: Date.now() - t0, log }; }
     if (repairs >= maxRepairs) { say(`stopped at block ${(end.x / 30).toFixed(1)}: ${repairs} repairs, the limit for ${seeds.length} known presses`); return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: end.x }; }
     repairs++;
@@ -197,6 +199,9 @@ function solveSeeded(w, seeds, opts = {}) {
           const prefix = events.filter(e => e.tick < cs).concat(sv.events.filter(e => e.tick >= cs && e.tick < T));
           const ev2 = prefix.concat(after(seeds, T, heldAt(prefix, T + 1))), q = GD.run(w, ev2), e2 = q.path[q.path.length - 1];
           // the planned presses after it hold: the run clears, or flies on 4+ blocks past the short goal before its next death
+          // (and no portal missed on the way: the way back onto the plan that flies past it is the same fault again)
+          const sk = GD.skipCheck && !opts.through ? GD.skipCheck(w, q.path.slice(0, Math.min(T, q.path.length - 1) + 1), prefix) : null;
+          if (sk && sk.dieAt && sk.dieAt.x >= p[cs].x) continue;
           if (!q.path[Math.min(T, q.path.length - 1)].dead && (e2.done || px(e2) > shortX + SHORT_ON)) {
             events = ev2; log.push(`block ${(xd / 30).toFixed(1)}: searched from block ${(p[cs].x / 30).toFixed(1)} (${back} s back, in the air) to ${(shortX / 30).toFixed(0)}, back on the plan`);
             say(`block ${(xd / 30).toFixed(1)}: repaired back onto the plan from block ${(p[cs].x / 30).toFixed(1)} (${back} s back${shortX - xd > 90 ? ", to " + ((shortX - xd) / 30).toFixed(0) + " blocks past" : ""})`);
