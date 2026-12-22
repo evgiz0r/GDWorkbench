@@ -2226,3 +2226,22 @@ it past the column to the band's roof and into a spike, the sim stopped it under
 (lib/physics.js; `GDLM_SPIDERFROM=old` = the old floor) the sim dies on the same spike on the same step. Which blocks the
 teleport itself finds (centre to 14.5 ahead) was right already. `node tests/spider_from.js`. A spider orb's teleport takes the
 same rule, unchecked in GD.
+
+## Night Slalom in GD: the swing's tick, a button held into a ball gate (2026-12-22)
+Five probe runs of GDLM 121 (route, all presses 40 ms early, all late, two held-button runs), `node tests/ski_gates.js`:
+- **A swing flips on the press's own tick.** The sim flipped one tick later, which grew to 18.6 units by the end of the swing section.
+  With it, 607 rows of the log agree to 0.13 units. `GDLM_SWINGLATE=1` = the old rule.
+- **A button held from the cube through a ball gate flips the ball on its first landing** (held 2.8-3.6 s: lands on tick 779, leaves on 780
+  at 3.186). The sim waited for a fresh press and rolled on. With it, 269 rows agree exactly and the sim dies on GD's tick (917). One flip
+  per hold. `GDLM_BALLHOLD=0` = the old rule. So every gate into a ball must be safe for a player who still holds.
+- `tools/routecheck.js` on 209 level files, both rules off and on: no route changes its outcome.
+- **A band read while GD's ground slides in**: under a static camera (1914) GD reads a flying band off its ground sprites. At ball (band
+  240) to wave (band 300) they started crossed in mid view and threw the player up 77 units in 21 ticks, so everything drawn on the
+  planned path came apart from him. Not in the sim. Cure in the level: Free Mode (key 111) on every ball / wave / ship / swing portal
+  under a static camera (tools/nightski.js `FREE`). Confirmed in round 2: no jump at the gate any more (at most 1 unit a tick).
+- **A second Free Mode portal of the same mode leaves no band either** (round 2, 8 runs: the wave flew over y 480 and died on the bank
+  at 18.57 s; the sim had put the normal 300 band back when he touched the next copy of the gate, so its plan was wrong). Now a
+  same-mode portal follows its own key 111: free = no floor, no roof; without it the normal band. All 8 runs then end within 2 ticks of
+  the sim, 289 rows of the route to 1.05 units. `GDLM_FREESAME=0` = the old rule; the committed levels with Free Mode play the same.
+- **A portal hidden by opacity 0 still draws its effects**: a ring as he touches it and the yellow disc over his head. Keys 116 (No
+  Effects) and 507 on the portal take them off in our writer; confirmed in round 3 (stills: no ring, no disc).

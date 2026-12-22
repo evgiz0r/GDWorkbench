@@ -456,3 +456,11 @@ buttons, his icon), sim right.
 - **Background / ground:** at 9.4 s the sim draws big blob shapes and a hexagon ground where GD has the square-tile background
   and plain ground (Stereo Madness's header has no bg / ground keys: GD's defaults); later frames have the squares.
 Open: the camera refit, the edge fade, the three art differences. Clubstep, The Journey and TowerOfSkill runs follow.
+
+## Blending at part opacity (2026-12-22, Night Slalom's first GD run)
+GD adds a blending object at its opacity **squared** (the colour is already multiplied by the opacity, then the additive blend multiplies
+by it again): 0.1 adds 1%, 0.2 adds 4%, 0.5 a quarter. The viewer added the plain opacity, so soft lights looked fine there and nearly
+vanished in GD. Measured on the ball gate's light column: red 79 -> 81 / 90 / 235 for 0.1, + 0.2, + 0.75; the square gives 82 / 92 / 235.
+`lib/look.js blendAlpha` and `lib/art.js` draw it GD's way since then, so older levels with faint blending glows look dimmer in the viewer
+than before: that is how GD shows them. A builder that wants a light to add g writes opacity `LOOK.glowOpacity(g)` = sqrt(g)
+(tools/nightlook.js `glow`). Test `node tests/blend_alpha.js`.

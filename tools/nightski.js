@@ -25,6 +25,11 @@ const YC = 450, ID = { ball: 47, wave: 660, ship: 13, swing: 1933, cube: 12, up:
 const tick = t => Math.round(t * TPS);
 const O = (id, x, y, props = {}, o = {}) => Object.assign({ id, x: +x.toFixed(2), y: +y.toFixed(2), rot: 0, flipX: false, flipY: false, props: Object.assign({}, props) }, o);
 const HIDE = { 135: "1" };
+// every ball / flying gate is FREE MODE (GD 2.2 portal option 111): no floor / roof band. Under a static camera (1914, ours pan the
+// whole run) GD reads the band off its ground sprites while they slide in, and at ball -> wave they started crossed in the middle of
+// the view: GD run 1 (2026-12-22) threw the wave up 77 units at the gate, the skier's body lost the skis for the rest of the run
+const FREE = { 111: "1" }, BANDED = { ball: 1, wave: 1, ship: 1, swing: 1 };
+const QUIET = { 116: "1", 507: "1" };   // no effects, no particles: GD drew a ring and a yellow disc at every hidden gate he took (second GD run, 2026-12-22)
 const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
 // a strip of hidden blocks whose top (dir 1) / underside (dir -1) lies at y, from x0 to x1; D blocks too where a wave may slide on it
@@ -49,15 +54,21 @@ function plan(seed = 1) {
   const go = (h) => { const press = h && !held; if (press) events.push({ tick: s.tick, type: "press" }); if (!h && held) events.push({ tick: s.tick, type: "release" });
     held = h; GD.step(w, s, { press, held: h }); P.push({ x: s.x, y: s.y, mode: s.mode, grav: s.grav }); };
   const upTo = (T, h = false) => { while (s.tick < T && !s.dead) go(h); };
-  const gate = (kind, x, y, o) => { objs.push(O(ID[kind], x, y)); gates.push(Object.assign({ kind, x, y }, o)); w = world(); };
+  const gate = (kind, x, y, o) => { const n0 = objs.length; objs.push(O(ID[kind], x, y, BANDED[kind] ? FREE : {}));
+    if (kind === "wave" || kind === "ship" || kind === "swing") for (const d of [-90, 90]) objs.push(O(ID[kind], x, y + d, FREE));   // the whole lane, so no early or late press slips past it
+    if ((kind === "up" || kind === "down") && (s.mode === "ship" || s.mode === "swing") && !(o && o.finish)) for (const d of [-75, 75]) objs.push(O(ID[kind], x, y + d));
+    for (const q of objs.slice(n0)) Object.assign(q.props, QUIET);
+    gates.push(Object.assign({ kind, x, y }, o)); w = world(); };
   const die = m => { const e = new Error("nightski: " + m + " at " + (s.tick / TPS).toFixed(2) + " s"); e.plan = true; throw e; };
 
   // ---- ball: 8 bars. Each entry: a beat (from the gate) and what happens there: c = a click, g = a gravity gate on the strip (no click)
-  const BALL = [[2, "c"], [4, "c"], [6, "c"], [8, "c"], [9, "c"], [10, "c"], [12, "c"], [14, "c"], [15, "c"], [16, "g"], [18, "c"], [19, "c"], [20, "c"], [21, "c"], [24, "g"], [26, "c"], [27, "c"], [28, "c"], [29, "c"], [30, "c"]];
+  // the first click waits 3 beats: a button held into the gate flips the ball as it lands (GD), and he needs the time to roll off the
+  // upper ice and come back down (banks())
+  const BALL = [[3, "c"], [5, "c"], [6, "c"], [8, "c"], [9, "c"], [10, "c"], [12, "c"], [14, "c"], [15, "c"], [16, "g"], [18, "c"], [19, "c"], [20, "c"], [21, "c"], [24, "g"], [26, "c"], [27, "c"], [28, "c"], [29, "c"], [30, "c"]];
   gate("ball", xOf(beatT(0)), YC);
   upTo(tick(beatT(0)) + 12);
   if (s.mode !== "ball") die("no ball");
-  const bLo = s.floorY, bHi = s.ceilY, W2 = 0.1 * V;        // half a click's window, as the strips' ends give it
+  const bLo = YC - 120, bHi = YC + 120, W2 = 0.1 * V;        // half a click's window, as the strips' ends give it
   { // the run-in strip carries on under the gate to just past the first click
     let py = Y0 - 15; const x1 = xOf(beatT(BALL[0][0])) + W2; objs.push(...strip(xOf(beatT(0)) - 20, x1, py, 1)); pads.push({ x0: -60, x1, y: py, dir: 1 }); w = world();
     BALL.forEach(([b, what], i) => { const T = tick(beatT(b)), next = i + 1 < BALL.length ? beatT(BALL[i + 1][0]) : beatT(SEC.wave), room = next - beatT(b);
@@ -85,6 +96,7 @@ function plan(seed = 1) {
     let b = SEC.wave + 1; LEGS.forEach((L, i) => { b += Math.abs(L); const last = i === LEGS.length - 1;
       // the wave is 4 units tall, the ship 15: its ice lies a step lower, past the wave's own, or he would be born inside it
       if (last) { const y = Math.round(s.y - 52), xg = xOf(beatT(SEC.ship)), y2 = y - 32; objs.push(...strip(s.x + 14, xg - 38, y, 1, true), ...strip(xg - 38, xOf(beatT(SEC.ship + 1.5)), y2, 1));
+        for (const d of [44, 72]) objs.push(O(1705, s.x + 24, y - d, Object.assign({ 32: "0.5" }, HIDE)));   // under the ice's lip: diving there went through below the whole piste
         pads.push({ x0: s.x + 14, x1: xg - 38, y, dir: 1 }, { x0: xg - 38, x1: xOf(beatT(SEC.ship + 1.5)), y: y2, dir: 1 }); w = world(); }
       const Te = tick(beatT(b)) - (last ? 36 : 0); while (s.tick < Te && !s.dead) go(L > 0); marks.push({ t: s.tick / TPS, what: "turn" }); });
     if (process.env.NDBG) console.log("wave", Math.round(y0), "->", Math.round(s.y), "vy", s.vy, "grounded", s.grounded, s.dead);
@@ -119,7 +131,7 @@ function plan(seed = 1) {
     s2 += search("swing", SEC.end, { mid: YC - 30, amp: 100, leg: 95, vmax: 3.2, early: 36 }); }
   // ---- the finish: a cube again (nothing left to press) on a hidden floor, gliding out under the lights
   { const xe = xOf(beatT(SEC.end)), y = s.y; gate("cube", xe, y, { finish: true }); gate("down", xe, y, { with: true, finish: true });   // always: a late press sends the swing in upside down
-    const fy = Math.round(y - 46); objs.push(...strip(xe - 40, xe + (COAST + 0.1) * V, fy, 1)); pads.push({ x0: xe - 40, x1: xe + (COAST + 0.1) * V, y: fy, dir: 1, hidden: true }); w = world(); const kF = s.tick; upTo(tick(beatT(SEC.end) + COAST)); if (s.dead) die("finish"); void kF; }
+    const fy = Math.round(y - FY); objs.push(...strip(xe - 40, xe + (COAST + 0.1) * V, fy, 1)); pads.push({ x0: xe - 40, x1: xe + (COAST + 0.1) * V, y: fy, dir: 1, hidden: true }); w = world(); const kF = s.tick; upTo(tick(beatT(SEC.end) + COAST)); if (s.dead) die("finish"); void kF; }
   // the gravity portal at the line does the last turn's job: a press right before it that nothing needs is taken out
   { const k = events.map(e => e.type).lastIndexOf("press"), cut = events.slice(0, k), wl = GD.makeWorld(objs.concat(O(1, far.x, 3000, HIDE)), header), r = events[k].tick > tick(beatT(SEC.end)) - 60 && GD.run(wl, cut);
     if (r && r.path.length > P.length && r.path[P.length - 1].mode === "cube") { events.length = k; const n0 = P.length; P.length = 0; for (const q of r.path.slice(0, n0)) P.push({ x: q.x, y: q.y, mode: q.mode, grav: q.grav }); } }
@@ -128,8 +140,18 @@ function plan(seed = 1) {
 
 // ---- the piste round the tracks: the lower and upper bank as curves, sampled every STEP units; kill = the bank kills there (red), else
 // it is ice or the open run-in / run-out
+const HOLD_ICE = 2.75;   // beats of upper ice after the ball gate, for a player who held the button into it
 const STEP = 12, SAW_R = 32.3, SAW_K = 0.5, LIP = 3;
-const ROOM = { wave: { r: 24, g: 46, pole: 60 }, ship: { r: 18, g: 68, pole: 76 }, swing: { r: 18, g: 68, pole: 76 } };   // g: from his centre to the bank
+const FY = 60;
+const RG = 76;
+const ROOM = { wave: { r: 24, g: 46, pole: 60 }, ship: { r: 18, g: RG, pole: RG + 8 }, swing: { r: 18, g: RG, pole: RG + 8 } };   // g: from his centre to the bank
+const SLACK = 12, SLACK_R = 32;   // ticks (50 ms) each way; his box, the saws' rim and a little air
+function slackPaths(P) {
+  const w = GD.makeWorld(P.objs.concat(O(1, xAtBeat(SEC.end) + 6 * V, 3000, HIDE)), P.header), E = P.events, a = xAtBeat(SEC.ship) / V, b = xAtBeat(SEC.end) / V, out = [];
+  E.forEach((e, i) => { const t = e.tick / TPS; if (t < a || t > b) return; const tap = E[i + 1] && e.type === "press" && E[i + 1].tick - e.tick <= 14; if (e.type === "release" && E[i - 1] && e.tick - E[i - 1].tick <= 14) return;
+    for (const d of [-SLACK, SLACK]) { if (!d) continue; const ev = E.map((q, j) => j === i || (tap && j === i + 1) ? { ...q, tick: q.tick + d } : q); if (ev.some((q, j) => j && q.tick <= ev[j - 1].tick)) continue;
+      GD.run(w, ev).path.slice(e.tick - SLACK, e.tick + TPS * 1.2).forEach((q, k) => { if (k % 4 === 0 && q.x < xAtBeat(SEC.end) && Math.abs(q.y - YC + 30) < 210) out.push({ x: q.x, y: q.y }); }); } });
+  return out; }
 function banks(P) {
   const xEnd = xAtBeat(SEC.end) + COAST * V, x0 = -420, n = Math.ceil((xEnd - x0) / STEP) + 1, X = i => x0 + i * STEP, xs = P.path.map(q => q.x);
   const at = x => { let a = 0, b = xs.length - 1; while (a < b) { const m = (a + b) >> 1; if (xs[m] >= x) b = m; else a = m + 1; } return P.path[a]; };
@@ -137,11 +159,12 @@ function banks(P) {
   const secOf = x => x < G.ball ? "start" : x < G.wave ? "ball" : x < G.ship ? "wave" : x < G.swing ? "ship" : x < G.end ? "swing" : "end";
   const lo = new Float64Array(n), hi = new Float64Array(n), kLo = new Uint8Array(n), kHi = new Uint8Array(n), iLo = new Uint8Array(n), iHi = new Uint8Array(n);
   // the ice above each flying gate: held from the gate on he slides under it (the strip below is part of the plan)
-  const pads = P.pads.filter(p => !p.hidden).slice(), extra = [];
-  for (const k of ["wave", "ship", "swing"]) { const a = G[k] - (k === "swing" ? 120 : 34), b = xAtBeat(SEC[k] + (k === "swing" ? 1 : 1.5)); let mx = -1e9, mn = 1e9; for (let x = a; x < b; x += 4) { const y = at(x).y; mx = Math.max(mx, y); mn = Math.min(mn, y); }
+  const near = slackPaths(P), pads = P.pads.filter(p => !p.hidden).slice(), extra = [];
+  for (const k of ["wave", "ship", "swing"]) { const a = G[k] - (k === "swing" ? 120 : 34), b = xAtBeat(SEC[k] + (k === "swing" ? 1 : 1.5)); let mx = -1e9, mn = 1e9; for (let x = a - 20; x < b + 36; x += 4) { const y = at(x).y; mx = Math.max(mx, y); mn = Math.min(mn, y); }
+    for (const q of near) if (q.x > a - 20 && q.x < b + 36) { mx = Math.max(mx, q.y - 8); mn = Math.min(mn, q.y + 8); }
     const y = Math.round(mx + 34); extra.push(...strip(a, b, y, -1, k === "wave")); pads.push({ x0: a, x1: b, y, dir: -1 });
     if (k === "swing") { const y2 = Math.round(mn - 34); extra.push(...strip(a, b, y2, 1)); pads.push({ x0: a, x1: b, y: y2, dir: 1 }); } }
-  { const a = G.ball - 40, b = G.ball + 0.62 * V, y = YC + 92; extra.push(...strip(a, b, y, -1)); pads.push({ x0: a, x1: b, y, dir: -1 }); }   // held into the ball gate he rolls up: ice there too
+  { const a = G.ball - 40, b = xAtBeat(HOLD_ICE), y = YC + 92; extra.push(...strip(a, b, y, -1)); pads.push({ x0: a, x1: b, y, dir: -1 }); }   // held into the ball gate he rolls up: ice there too
   const side = dir => pads.filter(p => p.dir === dir).sort((a, b) => a.x0 - b.x0);
   const L = side(1), U = side(-1), smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
   const between = (A, x, d0) => { let a = null, b = null; for (const p of A) { if (p.x0 <= x) a = p; if (p.x0 > x && !b) b = p; } if (a && x <= a.x1) return a.y; if (!a) return b ? b.y : d0; if (!b) return a.y; return a.y + (b.y - a.y) * smooth((x - a.x1) / (b.x0 - a.x1)); };
@@ -156,6 +179,13 @@ function banks(P) {
   for (let i = 0; i < n; i++) { const k = secOf(X(i)), q = ROOM[k]; if (!q) continue; const need = q.g - 4;
     for (const [A, d] of [[lo, 1], [hi, -1]]) for (let guard = 0; guard < 40; guard++) { let m = 1e9; for (let u = -need; u <= need; u += 6) m = Math.min(m, Math.hypot(u, at(X(i) + u).y - A[i])); if (m >= need) break; A[i] -= d * 2; } }
   blur(lo); blur(hi);
+  // room to be late or early: every ship / swing input alone, SLACK ticks either way with the rest as planned, still fits for the next second
+  // (a disc round each spot; what is missing is widened and blurred before it is taken off the bank, a few times over, so the edge stays
+  // one soft curve and still leaves the full room)
+  { const R = SLACK_R, tL = lo.slice(), tH = hi.slice();
+    for (const q of near) for (let i = Math.max(0, Math.ceil((q.x - R - x0) / STEP)); i <= Math.min(n - 1, Math.floor((q.x + R - x0) / STEP)); i++) { const h = Math.sqrt(R * R - (X(i) - q.x) ** 2); tL[i] = Math.min(tL[i], q.y - h); tH[i] = Math.max(tH[i], q.y + h); }
+    for (const [A, T, d] of [[lo, tL, 1], [hi, tH, -1]]) for (let pass = 0; pass < 12; pass++) { const miss = A.map((y, i) => Math.max(0, d * (y - T[i]))); if (Math.max(...miss) < 1) break;
+      const wide = miss.map((_, i) => Math.max(...miss.subarray(Math.max(0, i - 3), i + 4))); blur(wide); for (let i = 0; i < n; i++) A[i] -= d * wide[i]; } }
   // the ice strips exactly, the bank easing into them over 48 units
   const ice = (A, K, I, S, d) => { const base = A.slice(); for (const p of S) for (let i = 0; i < n; i++) { const x = X(i); if (x >= p.x0 - 1 && x <= p.x1 + 1) { A[i] = p.y; K[i] = 0; I[i] = 1; } }
     for (const p of S) for (let i = 0; i < n; i++) { if (I[i]) continue; const x = X(i), e = x < p.x0 ? p.x0 - x : x - p.x1; if (e > 0 && e < 48) { const f = 1 - smooth(e / 48), y = base[i] + (p.y - base[i]) * f; A[i] = f > 0.5 || d * (y - A[i]) < 0 ? y : A[i]; } } };
@@ -169,7 +199,9 @@ function banks(P) {
       let j = i; const s2 = a > 0 ? 1 : -1; for (let u = -8; u <= 8; u++) if (s2 * (p[i + u].y - p[j].y) > 0) j = i + u; last = i;
       const f = Math.round(0.17 * TPS), dA = Math.abs(p[j].y - p[Math.max(0, j - f)].y), dB = Math.abs(p[Math.min(p.length - 1, j + f)].y - p[j].y);
       poles.push({ x: p[j].x, y: p[j].y - s2 * q.pole, s: s2, sec: k, t: j / TPS, apex: p[j].y, big: Math.min(dA, dB) }); } }
-  const okP = poles.filter(q => { const i = Math.round((q.x - x0) / STEP), ed = q.s > 0 ? lo[i] : hi[i]; let m = 1e9; for (const z of P.path) if (Math.abs(z.x - q.x) < 90) m = Math.min(m, Math.hypot(z.x - q.x, z.y - q.y)); q.clear = m; return q.s * (q.y - ed) > -14 && m > ROOM[q.sec].g * 0.82 && !pads.some(z => z.dir === q.s && q.x > z.x0 - 30 && q.x < z.x1 + 30); });
+  const okP = poles.filter(q => { if (P.gates.some(g => !g.with && Math.abs(g.x - q.x) < 48)) return false; const i = Math.round((q.x - x0) / STEP), ed = q.s > 0 ? lo[i] : hi[i]; let m = 1e9; for (const z of P.path) if (Math.abs(z.x - q.x) < 90) m = Math.min(m, Math.hypot(z.x - q.x, z.y - q.y)); q.clear = m; return q.s * (q.y - ed) > -14 && m > ROOM[q.sec].g * 0.82 && !pads.some(z => z.dir === q.s && q.x > z.x0 - 30 && q.x < z.x1 + 30); });
+  // a pole stands clear of every such path too: further into its bend, or not at all
+  for (let j = okP.length - 1; j >= 0; j--) { const q = okP[j], ed = i => q.s > 0 ? lo[i] : hi[i], i = Math.round((q.x - x0) / STEP), hit = () => near.some(z => Math.abs(z.x - q.x) < 24 && Math.abs(z.y - q.y) < 25); while (hit() && q.s * (q.y - ed(i)) > -14) q.y -= q.s * 3; if (hit()) okP.splice(j, 1); }
   const poleHaz = okP.map(q => O(1705, q.x, q.y, Object.assign({ 32: "0.2" }, HIDE)));
   return { x0, n, step: STEP, X, lo, hi, kLo, kHi, iLo, iHi, saws, extra, pads, poles: okP, poleHaz, G, secOf, at, xEnd };
 }
@@ -189,7 +221,7 @@ function vet(L) { const w = GD.makeWorld(L.objects.concat(O(1, L.K.xEnd, 3000, H
 module.exports = { vet, layout, banks, xAtBeat, STEP, plan, beatT, SEC, SONG, YC, V, TPS, ID, O, strip, HIDE };
 if (require.main === module) {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, path = require("path"), fs = require("fs");
-  const { writeGdlvl } = require("./io.js"), out = arg("--out", path.join(__dirname, "..", "levels", "gdlm_121_night_slalom.gdlvl")), seed = +arg("--seed", 89), bare = process.argv.includes("--bare");
+  const { writeGdlvl } = require("./io.js"), out = arg("--out", path.join(__dirname, "..", "levels", "gdlm_121_night_slalom.gdlvl")), seed = +arg("--seed", 205), bare = process.argv.includes("--bare");
   const L = layout(seed); let lv = { header: L.header, objects: L.objects.concat(O(1, L.K.xEnd, 3000, HIDE)) };
   if (!bare) lv = require("./nightlook.js").dress(L, lv);
   const rec = GD.newRecord("GDLM 121 Night Slalom", "Made by evgiz0r. GitHub: evgiz0r GDWorkbench"); GD.setField(rec, "k45", "i", String(SONG.id));
