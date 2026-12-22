@@ -1082,6 +1082,9 @@ Confirmed:
 - A launch off a slope's top grows with the time ridden: full after 24 ticks, 0.4 at least; ship / UFO / ball 0.75 of it; spider
   and robot ride slopes on the cube's foot point (GDLM 120 v10 run, every logged frame now within 0.02 units). PHYSICS.md "The
   launch off a slope"; `node tests/slope_launch.js`.
+- A swing flips on the press's own tick, and a button held through a ball gate flips the ball on its first landing (GDLM 121 runs, every logged
+  tick within 0.13 units). Under a static camera a flying band closes in from GD's sliding ground: Free Mode (key 111) on those portals.
+  GD adds blending objects at opacity SQUARED: `LOOK.glowOpacity`. PHYSICS.md "Night Slalom in GD", VISUALS.md "Blending at part opacity".
 - A spider's teleport is judged from where it put the player, not from the floor it left: a column its box only brushes on the
   way does not catch it (GDLM 120 picks 2-2-2-2-2 run, tick 33369: up into a spike). lib/physics.js `SPIDERFROM`,
   `GDLM_SPIDERFROM=old`; `node tests/spider_from.js`; PHYSICS.md "A spider teleport past a column".

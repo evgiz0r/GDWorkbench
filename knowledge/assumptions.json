@@ -715,6 +715,57 @@
    ],
    "note": "one case; a spider orb's teleport follows the same rule unchecked",
    "priority": 2
+  },
+  {
+   "id": "swing-press-tick",
+   "area": "physics",
+   "claim": "A swing flips on the tick of the press",
+   "model": "lib/physics.js GDLM_SWINGLATE",
+   "status": "confirmed",
+   "src": "PHYSICS.md \"Night Slalom in GD\"",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tests/ski_gates.js"
+   },
+   "evidence": [
+    "PC probe runs of GDLM 121 (2026-12-22), knowledge/labs/gdlm121_runs.md: 607 rows within 0.13 units"
+   ],
+   "note": "",
+   "priority": 2
+  },
+  {
+   "id": "ball-held-gate",
+   "area": "physics",
+   "claim": "A button held through a ball portal flips the ball on its first landing, once",
+   "model": "lib/physics.js GDLM_BALLHOLD",
+   "status": "confirmed",
+   "src": "PHYSICS.md \"Night Slalom in GD\"",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tests/ski_gates.js"
+   },
+   "evidence": [
+    "PC probe runs of GDLM 121 (2026-12-22), knowledge/labs/gdlm121_runs.md: 269 rows exact, death on the same tick"
+   ],
+   "note": "one case, from a cube jump",
+   "priority": 2
+  },
+  {
+   "id": "blend-squared",
+   "area": "render",
+   "claim": "A blending object adds its colour at opacity squared",
+   "model": "lib/look.js blendAlpha, lib/art.js",
+   "status": "confirmed",
+   "src": "VISUALS.md \"Blending at part opacity\"",
+   "test": {
+    "kind": "check",
+    "cmd": "node tests/blend_alpha.js"
+   },
+   "evidence": [
+    "PC probe runs of GDLM 121 (2026-12-22), knowledge/labs/gdlm121_runs.md: the ball gate light column, 3 layers, 3 colour channels"
+   ],
+   "note": "object alpha from alpha triggers assumed to act the same",
+   "priority": 2
   }
  ]
 }

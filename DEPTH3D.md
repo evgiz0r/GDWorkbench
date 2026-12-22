@@ -844,7 +844,8 @@ lighting". `node tools/nightski.js` (the layout, then the look; seconds) -> `lev
 - **Skied first, then dug** (`tools/nightski.js`): the run is found on the beats in the real physics, the piste cut round it as two smooth
   banks. Red edge = kills (hidden saws on the drawn curve), blue edge = ice he may slide on (hidden blocks; 0.6 s after every gate, both
   sides). Ball: every landing is an ice strip exactly where the plan lands. Wave: 45-degree legs with a pole inside each bend. Ship and swing:
-  a beam search over on-beat inputs. 62 presses, tightest 79 ms, about Normal / low Hard.
+  a beam search over on-beat inputs. v2: seed 268 of 400 (no skippable press, no gate to slip past), 59 presses. A press or a hold on
+  the wrong side of a mode gate is safe for 0.6 s; every wave / ship / swing gate fills the lane and is Free Mode (PHYSICS.md "Night Slalom in GD").
 - **The night** (`tools/nightlook.js`): dark blue snow in value rows, lanes that follow the banks, floodlight masts that switch on ahead of him
   and tint each section (warm, cyan, violet, amber), a headlamp turned to where the run goes, slalom flags, chairlift, groomer, a
   torchlight run, and a village with a crowd and fireworks at the finish. Nothing pulses or bobs; what moves goes one way at one speed.
@@ -857,4 +858,5 @@ lighting". `node tools/nightski.js` (the layout, then the look; seconds) -> `lev
   Camera and trail locks last 25 s past the end, so nothing lets go early.
 - A wave sliding on a D-armed strip dies running off its end unless a D block stands one past it.
 - GD draws a layer's blending objects under its plain ones: the light pools have layer B4 to themselves, the banks are on B5.
-- Open: not played in GD yet (3016's turn, the light pools' strength, 30.9k objects); no swing-specific scenery.
+- **Lights are written for GD**: blending adds the opacity squared, so `glow(rgb, g)` writes sqrt(g) (VISUALS.md "Blending at part opacity").
+- GD runs: knowledge/labs/gdlm121_runs.md (round 1 on v1: 60 fps with 30.9k objects; what it changed is v2). Open: no swing-specific scenery.

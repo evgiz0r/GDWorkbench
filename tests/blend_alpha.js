@@ -10,7 +10,7 @@ for (const [ops, i, game, tol] of [[[0.1], 0, 81, 4], [[0.1, 0.2], 0, 90, 5], [[
 for (const g of [0, 0.03, 0.5, 1]) ok(Math.abs(L.blendAlpha(L.glowOpacity(g)) - g) < 0.002, "glowOpacity(" + g + ") adds " + L.blendAlpha(L.glowOpacity(g)).toFixed(3));
 // what drawFlat hands the canvas
 const ctx = { globalAlpha: 1, globalCompositeOperation: "source-over", save() {}, restore() {}, translate() {}, rotate() {}, scale() {}, beginPath() {}, rect() {}, ellipse() {}, arc() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() { this.seen = [this.globalAlpha, this.globalCompositeOperation]; } };
-const o = { id: 211, x: 0, y: 0, rot: 0, props: { 21: "7" } }, st = b => ({ colors: { 7: [255, 0, 0] }, opacity: { 7: 0.5 }, blend: { 7: b } });
+const o = { id: 211, x: 0, y: 0, rot: 0, props: { 21: "7" } }, st = b => ({ col: { 7: [255, 0, 0] }, opacity: { 7: 0.5 }, blend: { 7: b } });
 try { L.drawFlat(ctx, o, st(true), ["sq", 30, 30]); ok(ctx.seen && ctx.seen[0] === 0.25 && ctx.seen[1] === "lighter", "drawFlat, blending at 0.5: alpha " + (ctx.seen || [])[0]);
   L.drawFlat(ctx, o, st(false), ["sq", 30, 30]); ok(ctx.seen[0] === 0.5, "drawFlat, plain at 0.5: alpha " + ctx.seen[0]); } catch (e) { ok(false, "drawFlat: " + e.message); }
 process.exit(bad ? 1 : 0);
