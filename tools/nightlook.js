@@ -5,7 +5,7 @@
 // a groomer, a torchlight run, and the village at the finish. Nothing pulses or bobs (Evgeni 2026-12-22: "I don't want the pulses"): what
 // moves goes one way at one speed. DEPTH3D.md "Night ski".
 "use strict";
-const FX = require("./effects.js"), K = require("./scenekit.js"), S3 = require("../lib/snow3d.js"), SG = require("./signature.js"), GL = require("./glyphs.js"), { GD } = require("./io.js");
+const FX = require("./effects.js"), K = require("./scenekit.js"), S3 = require("../lib/snow3d.js"), LOOK = require("../lib/look.js").LOOK, SG = require("./signature.js"), GL = require("./glyphs.js"), { GD } = require("./io.js");
 const TPS = 240, B = 30, V = 251.16;
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), rng = seed => { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const COL = { row0: [30, 46, 88], row1: [26, 41, 80], row2: [22, 35, 70], row3: [18, 29, 60], row4: [15, 24, 51], mound: [40, 60, 108], dip: [12, 19, 44],
@@ -28,7 +28,8 @@ function dress(L, lv0) {
   const p = run.path, x0 = p[0].x, y0 = p[0].y, t1 = (p.length - 1) / TPS, xStop = C.xEnd, xEnd = C.xEnd + 640, G = C.G, SP = require("./nightski.js").SONG.period, beatT = require("./nightski.js").beatT;
   const c = FX.context({ path: p, grid: { t0: beatT(0), period: SP }, ch0: 500, group0: 7001, share: true });
   const ch = {}; for (const k in COL) ch[k] = c.channel(COL[k], k === "blue" ? { own: true } : k === "mound" || k === "dip" ? { opacity: 0.35 } : {});
-  const glow = (rgb, op) => c.channel(rgb, { blend: true, opacity: op }), shade = c.channel([4, 8, 22], { opacity: 0.45 });
+  const glow = (rgb, op) => c.channel(rgb, { blend: true, opacity: LOOK.glowOpacity(op) }),   // op = how much light it adds; GD squares the opacity
+     shade = c.channel([4, 8, 22], { opacity: 0.45 });
   const tilt = S3.TILT_GD, TT = tilt * Math.PI / 180, ZS = Math.sin(TT), ZC = Math.cos(TT), ROT = -tilt;
   const XS = i => C.X(i), idx = x => Math.max(0, Math.min(C.n - 1, Math.round((x - C.x0) / C.step))), lo = x => C.lo[idx(x)], hi = x => C.hi[idx(x)];
   const DZ = y => 60 - Math.round((y - 100) / 14);                      // far first: nearer things cover what is behind them
