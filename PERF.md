@@ -997,3 +997,8 @@ A smooth ship's check spec is a 365 KB string (its curved walls are ~3000 off-gr
 kept its results under spec + inputs in one key, so every check hashed that string three times: 40% of a piece's time. Results now
 live on their world, under the inputs only. Three smooth ships 11.3 -> 9.3 s, the pieces byte for byte the same. Left there:
 building and writing out the spec for each check (~5.5 ms of the 5.8 ms a remembered check still costs).
+
+**A flying piece's windows carried between its passes** (same day): 72% of a hard wave's generation was `lib/difficulty.js` measuring
+the same piece's player windows again with one hazard more (`hazGaps`, the wave floor, the slide closer). `tools/sectiongen.js
+pieceActions` now carries every window the change cannot reach (`lib/incsolve.js` influence + carryWindows). Hard waves of 90-120
+columns 26.6 -> 17.2 s and 27.6 -> 17.1 s, the pieces the same (`node tests/piecewindows.js`). Flying modes only.

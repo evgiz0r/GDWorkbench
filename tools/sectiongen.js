@@ -2791,16 +2791,24 @@ const WINDOW_MS = { easy: 300, normal: 250, hard: 200, harder: 160, insane: 125,
 // widened a press's fixed-presses side cut its player window 217 -> 63 ms. So after tuning, every press's player window is
 // measured again (node only); a press that came out worse AND under 0.6 x the piece's median and 0.75 x the target is left untuned (with its
 // neighbours, whose nudges may be what hurt it) and the piece tuned again, at most 3 rounds.
+// ONE PIECE MEASURED AGAIN AND AGAIN (2026-12-22: 70% of a hard wave's generation): the passes measure the same piece with one
+// hazard more or moved, so the windows measured before are carried over wherever the change cannot reach them (lib/incsolve.js
+// influence + carryWindows: the same numbers, tests/piecewindows.js); the last few worlds are kept. Flying modes only: a ground piece is measured faster than it is compared. GDLM_PIECEWIN=0 = off
+const PIECE_WORLDS = [];
+function pieceActions(key, z) {
+  const { GD } = require("./io.js"); Object.assign(GD, require("../lib/difficulty.js")); const L = require("./balltime.js").asLevel(key, z);
+  if (ENV.GDLM_PIECEWIN !== "0" && /^(wave|ship|swing|ufo)$/.test(z.mode || "")) { const INC = require("../lib/incsolve.js").incsolve; let best = null;
+    for (const W of PIECE_WORLDS) { if (W.key !== key || Math.abs(W.w.objects.length - L.w.objects.length) > 12) continue; const d = INC.diffObjects(W.w.objects, L.w.objects), n = d.removed.length + d.added.length;
+      if (!best || n < best.n) best = { W, d, n }; if (!n) break; }
+    if (best && best.n <= 24) INC.carryWindows(best.W.w, L.w, best.n ? INC.influence(best.W.w, L.w, best.d, best.W.h, L.h) : { none: true }, best.d);
+    PIECE_WORLDS.unshift({ key, w: L.w, h: L.h }); if (PIECE_WORLDS.length > 6) PIECE_WORLDS.pop(); }
+  return GD.difficulty(L.w, { events: L.ev }, { raw: true, route: false }).actions; }
 function playerWins(key, z) { if (typeof window !== "undefined" || typeof require !== "function") return null;
-  try { const { GD } = require("./io.js"); Object.assign(GD, require("../lib/difficulty.js")); const L = require("./balltime.js").asLevel(key, z);
-    const d = GD.difficulty(L.w, { events: L.ev }, { raw: true, route: false });
-    return d.actions.filter(a => a.type !== "release" && a.mode === z.mode).map(a => Math.round(a.ms)); } catch (e) { return null; } }
+  try { return pieceActions(key, z).filter(a => a.type !== "release" && a.mode === z.mode).map(a => Math.round(a.ms)); } catch (e) { return null; } }
 // the player's side of each tap in ticks (early = press - first tick that works, late = last tick - press; later presses
 // re-planned, lib/difficulty.js), in press order; null in the page or when it fails
 function playerSides(key, z) { if (typeof window !== "undefined" || typeof require !== "function") return null;
-  try { const { GD } = require("./io.js"); Object.assign(GD, require("../lib/difficulty.js")); const L = require("./balltime.js").asLevel(key, z);
-    const d = GD.difficulty(L.w, { events: L.ev }, { raw: true, route: false });
-    return d.actions.filter(a => a.type !== "release" && a.mode === z.mode).map(a => ({ e: a.tick - a.lo, l: a.hi - a.tick, ms: Math.round(a.ms), open: !!a.open })); } catch (e) { return null; } }
+  try { return pieceActions(key, z).filter(a => a.type !== "release" && a.mode === z.mode).map(a => ({ e: a.tick - a.lo, l: a.hi - a.tick, ms: Math.round(a.ms), open: !!a.open })); } catch (e) { return null; } }
 function tuneWindows(key, r, LC, targetMs, speed = 1) {
   if (!r.presses || !r.presses.length || !/^(cube|ball|robot|spider)$/.test(r.mode || "") || r.dual) return;
   tuneRounds(key, r, LC, targetMs, speed);
@@ -3964,9 +3972,7 @@ const DOOR_TYPES = new Set(["fly", "shipmoves", "smoothship", "flappy", "wave", 
 // (hugWave clearAdd), up to 3 times, and the loosest-floored one is kept. opts.waveFloor: false = off
 const WAVE_FLOOR_MS = 150;
 function waveWins(key, z) { if (typeof window !== "undefined" || typeof require !== "function") return null;
-  try { const { GD } = require("./io.js"); Object.assign(GD, require("../lib/difficulty.js")); const L = require("./balltime.js").asLevel(key, z);
-    const d = GD.difficulty(L.w, { events: L.ev }, { raw: true, route: false });
-    return d.actions.filter(a => a.mode === "wave").map(a => Math.round(a.ms)); } catch (e) { return null; } }
+  try { return pieceActions(key, z).filter(a => a.mode === "wave").map(a => Math.round(a.ms)); } catch (e) { return null; } }
 function make(key, opts = {}) {
   let z = make0(key, opts);
   if (!z || z.mode !== "wave" || z.dual || opts.waveFloor === false || opts._waveFloor || !z.planOk || typeof window !== "undefined") return z;
