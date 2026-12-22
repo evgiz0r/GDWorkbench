@@ -1,5 +1,7 @@
 # DECOART -- deco as a picture: paint the scene first, then build it from GD shapes
 
+The wave's slope walls take another lining in each part (`WALL` in forgedeco.js): a glowing pipe, masonry joints or girder braces, all on one inner course 16 deep. A second course 40 deep was taken out: where the wall is only two cells thick its bits read as loose scratches, and joints drawn outward poked through the outline.
+
 All deco options in one list, by who chooses them: knowledge/deco_toolbox.md.
 
 Why (Evgeni, 2026-11-26): "upgrading our deco, doing some iterative testing on how we can decorate more picture like, or

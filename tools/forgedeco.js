@@ -254,13 +254,16 @@ function dress(level, o) {
     const cid = L.edge ? compOf(L.edge.src) : comp.get(key(Math.floor(L.x / 30), Math.floor(L.y / 30)));
     for (let i = 0; i < n; i++) { const d = (i + 0.5) * pl - L.len / 2, x = L.x + ux * d, y = L.y + uy * d;
       mark(put(211, x, y, { ch: wave ? CH.WAVE + ((Math.floor(x / BAND) % NW) + NW) % NW : CH.INNER, z: "T1", zo: wave ? 12 : 11, sx: +((pl + (n > 1 ? 1 : 0)) / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 }), cid); nEdge++; } }
-  // walls cut out of slopes (the wave's): masonry behind the edge, like the smooth walls': two inner courses and the joints across
-  const inS = OL.solidAt(all, sMap); let nRib = 0;
-  for (const L of OL.inlines(lps.filter(lp => lp.some(e => e.a[0] !== e.b[0] && e.a[1] !== e.b[1]) && (slopy.get(compOf(lp[0])) || 0) >= 5), [[16, 2.4, "a"], [40, 2.4, "b"]], { solid: inS, skip: e => e.a[1] === e.b[1] && e.a[1] <= -DOWN, skipOff: d => -d })) {
+  // walls cut out of slopes (the wave's): masonry behind the edge, like the smooth walls': an inner course and the joints across. (A second course 40 deep stuck out as loose lines wherever the wall is two cells thick)
+  // Each part with such walls another lining: a glowing pipe, masonry joints, girder braces.
+  const inS = OL.solidAt(all, sMap); let nRib = 0; const WALL = {}; secs.filter(s => slo.filter(q => q.c * 30 >= s.x0 && q.c * 30 < s.x1).length >= 12).forEach((s, i) => { WALL[s.i] = (i + 2) % 3; });
+  for (const L of OL.inlines(lps.filter(lp => lp.some(e => e.a[0] !== e.b[0] && e.a[1] !== e.b[1]) && (slopy.get(compOf(lp[0])) || 0) >= 5), [[16, 2.4, "a"]], { solid: inS, skip: e => e.a[1] === e.b[1] && e.a[1] <= -DOWN, skipOff: d => -d })) {
     const a = (L.rot || 0) * Math.PI / 180, ux = Math.cos(a), uy = -Math.sin(a), n = Math.max(1, Math.ceil(L.len / 150)), pl = L.len / n; if (L.len < 4) continue;
-    const zoL = 2; for (let i = 0; i < n; i++) { const d = (i + 0.5) * pl - L.len / 2; put(211, L.x + ux * d, L.y + uy * d, { ch: CH.INNER, z: "T1", zo: zoL, sx: +(pl / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 }); }
+    const lin = WALL[secAt(L.x).i] || 0, zoL = 2; for (let i = 0; i < n; i++) { const d = (i + 0.5) * pl - L.len / 2; put(211, L.x + ux * d, L.y + uy * d, { ch: lin === 2 ? CH.STRIPE : CH.INNER, z: "T1", zo: zoL, sx: +(pl / 30).toFixed(3), sy: +(L.th * (lin === 2 ? 1.5 : 1) / 30).toFixed(3), rot: L.rot || 0 }); }
     if (L.tag !== "a" || !L.edge) continue; const nx = L.edge.n[0], ny = L.edge.n[1], m = Math.floor(L.len / 52);
-    for (let i = 0; i < m; i++) { const d = (i + 0.5) * L.len / m - L.len / 2; put(211, L.x + ux * d - nx * 8, L.y + uy * d - ny * 8, { ch: CH.INNER, z: "T1", zo: zoL, sx: 0.08, sy: 0.5, rot: L.rot || 0 }); nRib++; } }
+    for (let i = 0; i < m; i++) { const d = (i + 0.5) * L.len / m - L.len / 2; if (lin === 0) put(211, L.x + ux * d + nx * 7, L.y + uy * d + ny * 7, { ch: CH.INNER, z: "T1", zo: zoL, sx: 0.08, sy: 0.45, rot: L.rot || 0 });
+      else if (lin === 1) for (const q of [-1, 1]) put(211, L.x + ux * (d + q * 6) + nx * 6, L.y + uy * (d + q * 6) + ny * 6, { ch: CH.INNER, z: "T1", zo: zoL, sx: 0.57, sy: 0.08, rot: (L.rot || 0) + q * 45 });
+      nRib++; } }
   // the smooth walls' own edge joins the wave
   for (const q of objs) { const c = q.props && +q.props[21]; if (c === 891) q.props[21] = String(CH.WAVE + ((Math.floor(q.x / BAND) % NW) + NW) % NW); }
 
