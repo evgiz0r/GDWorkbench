@@ -57,6 +57,10 @@ assert(new Set(mv.map(q => Math.round(q.x / 30))).size >= 10, "spread over the l
     assert(Math.max(...q.filter(v => v.id === 211 || v.id === 693).map(v => v.x)) < LONG + 60, name + ": something stands past the level's end");
     assert(!q.some(v => [1764, 1765, 497, 236, 725].includes(v.id)), name + ": a disc or ring behind the play"); } }
 
+// its lights show in GD (blending adds the opacity squared): no channel under dimglow's floor
+{ const L5 = { objects: Array.from({ length: 160 }, (_, c) => o(1, c, 1)), header: "kA4,0" }, d5 = F.dress(L5, F.optionsFor(GD, L5, [], spec));
+  assert.deepStrictEqual(require("../tools/dimglow.js").of({ objects: [...L5.objects, ...d5.objects], header: d5.header }), [], "a light GD hides"); }
+
 // WHAT HE TURNED DOWN: "i dont like that rectangular deco that pops up between background and strcutures its bad, same for the
 // "camera: deco" -- never in the orchestrator's sets nor typebuild's effect lists
 for (const e of [...M.SETS.flat(), ...M.BIG]) assert(!M.PLAIN.includes(e), e + " is picked again");

@@ -1211,3 +1211,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **Portals hidden with opacity 0 also get No Effects (key 116, 507)**: GD still draws a ring and a disc when he touches them.
 - [ ] **Soft blending lights are written at sqrt of the light wanted** (`LOOK.glowOpacity`): GD adds the opacity squared, so 0.1 is invisible (VISUALS.md "Blending at part opacity"; the likely reason for "how can it be so dim" on Hellgate 1:34).
 - [ ] **A gate fills its lane**: early / late presses must not slip over or under it (`tools/portalpass.js`: 0), nor under the lip of an ice strip.
+- **Lights are written as GD adds them**: a blending glow of brightness g gets opacity `LOOK.glowOpacity(g)` (GD adds the square: 0.1 shows 1%) -- `tools/dimglow.js`, rules.js "dim glows" (2026-12-22).

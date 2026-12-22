@@ -22,7 +22,7 @@
 "use strict";
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..");
 const K = require("./scenekit.js"), OL = require("./outline.js"), SV = require("./svg2gd.js"), SD = require("./spikedesign.js");
-const FX = require("./effects.js"), T = FX.T;
+const FX = require("./effects.js"), T = FX.T, LOOK = require("../lib/look.js").LOOK;
 
 const CH = { SKY: 850, SKY1: 851, SKY2: 852, SKY3: 853, FAR: 854, FARLIT: 855, MID: 856, MIDLIT: 857, MOLT: 858, MOLT2: 859,
   BODY: 860, DEEP: 861, SLOT: 862, STRIPE: 863, FRAME: 864, IRON: 865, IRON2: 866, HOT: 867, INNER: 868,
@@ -394,7 +394,9 @@ function dress(level, o) {
       const tl = bs[Math.max(0, bs.length - 4)]; out.push(...FX.surge(sc, { t: tl, size: 1.35, ch: CH.LAVA, crest: CH.CREST, zo: 6 }).filter(q => q.x <= endX + 28)); } }
 
   // ---- colour: each section's fire, faded in over a beat; the hot stretch along the edges; the molten metal flares on each beat
-  const SEE = { [CH.HEAT]: 0.3, [CH.LIGHT]: 0.1 };   // light: blending, kept so by its colour triggers (key 17)
+  // light: blending, kept so by its colour triggers (key 17); GD adds a light at its opacity squared (VISUALS.md "Blending at part opacity"),
+  // so 0.3 and 0.1 written plain were 0.09 and 0.01 in the game: the horizon's heat, light shafts and torch glows were nearly gone
+  const SEE = { [CH.HEAT]: LOOK.glowOpacity(0.3), [CH.LIGHT]: LOOK.glowOpacity(0.1) };
   const hue = (x, c, rgb, secs) => { const q = K.colour(x, c, rgb, secs, SEE[c] ?? 1); if (SEE[c] != null) q.props[17] = "1"; return q; };
   const defs = {}; for (const [c, rgb] of Object.entries(secs[0].pal)) defs[c] = { rgb, blend: SEE[c] != null, opacity: SEE[c] ?? 1 };
   for (const s of secs) if (s.i) { const x = s.x0; for (const [c, rgb] of Object.entries(s.pal)) out.push(hue(x, +c, rgb, P * 0.8)); }

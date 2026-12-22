@@ -1205,6 +1205,10 @@ capped at 8000 objects split evenly over the sections until a GD run measures fr
 `tools/lagstress.js gd`). Test `node tests/areafx.js`.
 
 ### The living forge: structures that work to the song (2026-12-21, `tools/forgedeco.js`)
+
+**Its light, as bright as meant (2026-12-22):** the horizon's heat (0.3) and the light shafts / torch glows (0.1) were written as plain
+opacities; GD adds the square, 9% and 1%, so up to v26 they were nearly gone in the game. `SEE` uses `LOOK.glowOpacity` now; check
+`tools/dimglow.js`.
 Evgeni 2026-12-21 on Hellgate 1:34 v24: "i want solid movements on strcutures i dont understand how it can be so dim. and why we
 dont invent new deco , and more moving structures. and fixing the bad structures all over the place". Measured on v24
 (`tools/structmotion.js`): structures' visible change 0.01x their area a window, movement 0x, static in all 36 windows -- the only
