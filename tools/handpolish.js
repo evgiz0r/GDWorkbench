@@ -1,4 +1,4 @@
-// node tools/handpolish.js <spec.json> [--joins [secs]] [--dry] [--level levels/x.gdlvl]  -- small hand edits on a BUILT level, written into its spec
+// node tools/handpolish.js <spec.json> [--joins [secs]] [--floors] [--grace] [--dry] [--level levels/x.gdlvl]  -- small hand edits on a BUILT level, written into its spec
 //
 // Evgeni 2026-12-22, for the full Hellgate: "we do by click and with many properties, and then we can iterate by hand and fix stuff.
 // Then we can make the gameplay pretty smooth, even around the joins ... making some maybe gameplay there as well, just by hand".
@@ -12,13 +12,18 @@
 //        level plays exactly as before. Kept only when: the route clears, the press is needed (dies without it), its window is
 //        150 ms+ (WIN) with every later input held where it is, and nothing touches the player that did not before.
 //   --empty [1.2]            the same for stretches with no input INSIDE a part (tools/playnotes.js EMPTY), with --joins or alone
+//   --floors                 notches in floors and ceilings filled, lone blocks in the air joined to a structure or taken out
+//   --grace                  a mode change where holding, letting go or a stray tap dies within 0.5 s (tools/transitions.js): the piece that
+//        kills is taken out, one at a time (at most GRACE_MAX), only while the route plays exactly as before, no press it needed
+//        becomes free, and no hole is cut into a floor. A change it can't open this way is said, for a hand edit.
 // Each edit is tried on the built level in the real physics first; one that kills the route is refused and said, never written.
 // Writes the spec (objects, seedPresses) and the level's route; then `node tools/make.js <spec> --look` dresses it.
 // Applied edits are kept in specs/<name>.hand.json with "done": true, so a level's hand work can be read back.
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path"), io = require("./io.js"), { GD } = io, M = require("./make.js");
-const TPS = 240, WIN = 0.15, DECO = new Set([211, 693, 1293, 899, 1007, 914, 1346, 2067, 1520, 1915]);
+const TPS = 240, WIN = 0.15, SETTLE = [0.06, 0.25],   // no new click this close before / after a mode or speed change: the player reads the new mode first
+  DECO = new Set([211, 693, 1293, 899, 1007, 914, 1346, 2067, 1520, 1915]);
 
 // the built level without its drawing: what the player can touch or what moves it
 function playOf(level) { return level.objects.filter(o => !DECO.has(o.id) && !(o.id === 901 && !level.keepMoves && /^4[0-9]{3}$/.test(String((o.props || {})[51] || "")))); }
@@ -32,6 +37,21 @@ const evOf = P => P.flatMap(p => [{ type: "press", tick: p.a }, { type: "release
 const pressesOf = ev => { const out = []; let a = null; for (const e of ev) { if (e.type === "press") { if (a == null) a = e.tick; } else if (a != null) { out.push({ a, b: e.tick }); a = null; } } if (a != null) out.push({ a, b: a + 2 }); return out; };
 function run(objs, header, P) { const r = GD.run(GD.makeWorld(objs, header), evOf(P)); return { ok: !!r.done && !r.dead, path: r.path, why: r.why, end: r.path.length }; }
 
+// the same tries over one stretch only: from the route's own state at tick a0 to tick b0. ok = alive at b0 and back on the route.
+// The state names objects by their place in the list, so a piece taken out stays in it, far away. A whole 3:51 level replayed for
+// each of thousands of tries took over 10 minutes (2026-12-22); a hit is still checked on the whole level.
+function stretch(S, R, a0, b0) {
+  const p = R.path, list = S.objs, old = new Set(list), away = new Map(); b0 = Math.min(b0, p.length - 2);
+  const gone = o => { if (!away.has(o)) away.set(o, { ...o, x: -9000, y: -9000, props: {} }); return away.get(o); };
+  return (objs, P) => { const kept = new Set(objs), w = GD.makeWorld(list.map(o => kept.has(o) ? o : gone(o)).concat(objs.filter(o => !old.has(o))), S.header), ev = new Map(); let held = false;
+    for (const e of evOf(P)) { ev.set(e.tick, e.type); if (e.tick < a0) held = e.type === "press"; }
+    const s = { ...p[a0] }, path = []; s.used = s.used.slice(); path[a0] = { ...s };
+    while (!s.dead && !s.done && s.tick < b0) { const e = ev.get(s.tick); if (e === "press") held = true; if (e === "release") held = false; GD.step(w, s, { press: e === "press", held }); path.push({ ...s }); }
+    const q = p[b0]; return { ok: !s.dead && s.tick >= b0 && s.mode === q.mode && s.grav === q.grav && Math.abs(s.y - q.y) < 0.01 && Math.abs(s.x - q.x) < 0.01, path, why: s.why, end: path.length }; };
+}
+
+const whole = run;
+
 // ---- clicks in the joins
 function joinClicks(S, gap, inside = 0) {
   const added = [], P0 = () => S.P, T = t => t / TPS;
@@ -39,15 +59,20 @@ function joinClicks(S, gap, inside = 0) {
   const g = S.grid, beatS = g ? 60 / g.bpm : 0.4, half = t => { if (!g) return 0; const b = (t + S.offset - g.t0) / (beatS / 2); return Math.abs(b - Math.round(b)) * beatS / 2; };
   const chg = []; for (let k = 2; k < R.path.length; k++) if (R.path[k].mode !== R.path[k - 1].mode || R.path[k].sp !== R.path[k - 1].sp) chg.push(k);
   const gaps = []; { const all = S.P.flatMap(p => [p.a, p.b]).sort((a, b) => a - b); for (let i = 1; i < all.length; i++) { const n = all[i] - all[i - 1]; if ((n > gap * TPS && chg.some(k => k >= all[i - 1] - 0.4 * TPS && k <= all[i] + 0.4 * TPS)) || (inside && n > inside * TPS)) gaps.push([all[i - 1], all[i]]); } }
-  const log = [];
+  const log = [], clear = k => !chg.some(c => k > c - SETTLE[0] * TPS && k < c + SETTLE[1] * TPS);
+  // a new spike or slab must not take a mode change's half second of grace away (hold, let go, a stray tap: tools/transitions.js)
+  const kind = (objs, P, k) => { const near = chg.filter(c => k > c - TPS && k < c + 1.5 * TPS); if (!near.length) return true; const w = GD.makeWorld(objs, S.header), ev = evOf(P), end = Math.max(...near) + 3, path = GD.run(w, ev.filter(e => e.tick <= end)).path;
+    return near.every(c => !require("./transitions.js").routeChecks(GD, w, ev, path.slice(0, c + 3).map((q, i) => i < c - 3 ? null : q), { secs: 0.5 }).some(q => q.noinput.dies || q.held.dies || (q.tap && q.tap.dies))); };
   for (const [a, b] of gaps) { let hit = null; const why = {};
-    const p = R.path, cand = []; for (let k = a + 0.22 * TPS; k < b - 0.4 * TPS; k += 4) { const s = p[Math.round(k)]; if (s && s.grounded && ["cube", "robot", "ball", "spider"].includes(s.mode)) cand.push(Math.round(k)); }
+    const p = R.path, cand = []; for (let k = a + 0.22 * TPS; k < b - 0.4 * TPS; k += 4) { const s = p[Math.round(k)]; if (s && s.grounded && ["cube", "robot", "ball", "spider"].includes(s.mode) && clear(k)) cand.push(Math.round(k)); }
     cand.sort((x, y) => half(T(x)) - half(T(y)) + (Math.abs(x - (a + b) / 2) - Math.abs(y - (a + b) / 2)) / 4000);
     const pace = k => { let j = k; while (j < p.length - 1 && p[j].mode === p[k].mode && Math.abs(p[j].y - p[k].y) < 0.5 && p[j].grav === p[k].grav) j++; return j; };
+    const near = stretch(S, R, Math.max(1, a - 30), b + Math.round(2.5 * TPS)), run = (objs, header, P) => near(objs, P);
+    if (!cand.length) { log.push(`   ${T(a).toFixed(2)}-${T(b).toFixed(2)} s (${p[a].mode} to ${p[b].mode}): never on level ground`); continue; }
     for (const k of cand) { if (hit) break; const s = p[k], up = s.grav >= 0 ? 1 : -1, lvl = pace(k), r0 = Math.floor(s.y / 30);
       const tries = [];
       if (s.mode === "cube" || s.mode === "robot") for (const hold of s.mode === "robot" ? [24, 36] : [2]) tries.push({ add: [{ a: k, b: k + hold }] });
-      else for (const d of [60, 72, 84, 96, 48]) if (k + d < b - 0.2 * TPS) tries.push({ add: [{ a: k, b: k + 2 }, { a: k + d, b: k + d + 2 }] });
+      else for (const d of [60, 72, 84, 96, 48]) if (k + d < b - 0.2 * TPS && clear(k + d)) tries.push({ add: [{ a: k, b: k + 2 }, { a: k + d, b: k + d + 2 }] });
       for (const q of tries) { const last = q.add[q.add.length - 1]; if (lvl < last.b + 0.3 * TPS && q.add.length === 1) { why.level = 1; continue; }
         const P1 = S.P.concat(q.add).sort((x, y) => x.a - y.a); let extra = [], del = [];
         const base = () => del.length ? S.objs.filter(o => !del.some(q => matches(o, q))) : S.objs, go = ob => run(base().concat(ob), S.header, P1);
@@ -68,9 +93,66 @@ function joinClicks(S, gap, inside = 0) {
           if (!t(P1).ok) { why.spike = 1; continue; } if (t(S.P).ok) { why.free = 1; continue; }
           const win = i => { let lo = 0, hi = 0; for (const sg of [-1, 1]) for (let d = 6; d <= 60; d += 6) { const P2 = S.P.concat(q.add.map((v, m) => m === i ? { a: v.a + sg * d, b: v.b + sg * d } : v)).sort((x, y) => x.a - y.a); if (t(P2).ok) sg < 0 ? lo = d : hi = d; else break; } return (lo + hi) / TPS; };
           const ws = q.add.map((_, i) => win(i)); if (Math.min(...ws) < WIN) { why["window " + Math.round(Math.min(...ws) * 1000)] = 1; continue; }
+          if (!kind(W, P1, k)) { why.grace = 1; continue; }
           hit = { why: `a click in the ${T(b - a).toFixed(2)} s with none at ${T(a).toFixed(1)} s`, del: del.slice(), add: ob, press: q.add.map(v => [+T(v.a).toFixed(4), +T(v.b - v.a).toFixed(4)]), ms: ws.map(w => Math.round(w * 1000)), mode: s.mode }; } } }
-    if (hit) { S.objs = S.objs.filter(o => !hit.del.some(q => matches(o, q))).concat(hit.add.map(e => M.toObj(e))); S.P = S.P.concat(hit.press.map(([t, h]) => ({ a: Math.round(t * TPS), b: Math.round((t + h) * TPS) }))).sort((x, y) => x.a - y.a); R = run(S.objs, S.header, S.P); added.push(hit); }
-    log.push(`   ${T(a).toFixed(2)}-${T(b).toFixed(2)} s (${p[a].mode} to ${p[b].mode}): ` + (hit ? `${hit.mode} click at ${hit.press.map(q => q[0].toFixed(2)).join(", ")} s, window ${hit.ms.join(" / ")} ms` : `none fits (${cand.length} spots; ${Object.keys(why).join(", ") || "never on the ground"})`)); }
+    if (hit) { const w = applyEdit(S, hit); if (w.ok) { S.objs = w.objs; S.P = w.P; } else { why["on the whole level it " + w.why] = 1; hit = null; } }
+    if (hit) { R = whole(S.objs, S.header, S.P); added.push(hit); }
+    log.push(`   ${T(a).toFixed(2)}-${T(b).toFixed(2)} s (${p[a].mode} to ${p[b].mode}): ` + (hit ? `${hit.mode} click at ${hit.press.map(q => q[0].toFixed(2)).join(", ")} s, window ${hit.ms.join(" / ")} ms` : `none fits (${cand.length} spots; ${Object.keys(why).join(", ") || "never on level ground"})`)); }
+  return { added, log };
+}
+
+// ---- grace at the mode changes: the pieces that kill a player who holds, lets go or taps right after a portal
+const GRACE_MAX = 5;
+function graceEdits(S) {
+  const TR = require("./transitions.js"), added = [], log = [], ev = evOf(S.P), T = t => t / TPS, world = objs => GD.makeWorld(objs, S.header);
+  const R0 = GD.run(world(S.objs), ev); if (!R0.done || R0.dead) return { added, log: ["the route does not clear"] };
+  const p0 = R0.path, keyFail = q => q.noinput.dies || q.held.dies || (q.tap && q.tap.dies);
+  // the way each failing player goes: the route up to the change, then nothing / the button down / one tap
+  const variants = q => { const t = Math.round(q.t * TPS), pre = ev.filter(e => e.tick < t), down = pre.length && pre[pre.length - 1].type === "press", out = [];
+    if (q.noinput.dies) out.push(down ? pre.concat({ tick: t, type: "release" }) : pre); if (q.held.dies) out.push(down ? pre : pre.concat({ tick: t, type: "press" }));
+    if (q.tap && q.tap.dies) out.push(pre.concat(down ? [{ tick: t, type: "release" }] : [], { tick: q.tap.tick, type: "press" }, { tick: q.tap.tick + 12, type: "release" })); return out; };
+  const near = (objs, t) => { const x = GD.progressX(p0[Math.min(p0.length - 1, t)]); return objs.filter(o => o.x > x - 900 && o.x < x + 1800); };
+  // the change alone, on the stretch round it (every trigger and portal of the level stays, so the state is the level's own)
+  const checkAt = (objs, t) => TR.routeChecks(GD, world(objs), ev.filter(e => e.tick <= t + TPS), p0.slice(0, t + 3).map((q, i) => i < t - 4 ? null : q), { secs: 0.5 }).filter(q => Math.abs(q.t * TPS - t) <= 3).filter(keyFail)[0] || null;
+  const same = objs => { const r = GD.run(world(objs), ev); return !!r.done && !r.dead && r.path.length === p0.length; };
+  const needed = (objs, t) => S.P.filter(p => p.a >= t - 2 * TPS && p.a <= t + 4 * TPS).map(p => run(objs, S.header, S.P.filter(q => q !== p)).ok ? 0 : 1);
+  const fails = TR.routeChecks(GD, world(S.objs), ev, p0, { secs: 0.5 }).filter(keyFail);
+  for (const f of fails) { const t = Math.round(f.t * TPS); let need = null, best = null;
+    const search = (objs, dels, q) => { if (best || dels.length >= GRACE_MAX) return;
+      const w = world(objs), way = variants(q)[0], d = GD.run(w, way).path.find(s => s.dead); if (!d) return; const [dx, dy] = GD.worldXY(d);
+      const solid = new Set(near(objs, t).filter(o => (GD.objInfo(o.id, o) || {}).kind === "solid").map(o => cell(o).join()));
+      const inside = o => { const [c, r] = cell(o); return (solid.has((c - 1) + "," + r) && solid.has((c + 1) + "," + r)) || (solid.has(c + "," + (r - 1)) && solid.has(c + "," + (r + 1))); };
+      const cand = near(objs, t).map(o => ({ o, k: (GD.objInfo(o.id, o) || {}).kind, d: Math.hypot(o.x - dx, o.y - dy) })).filter(c => c.d < 60 && (c.k === "hazard" || (c.k === "solid" && !inside(c.o)))).sort((a, b) => a.d - b.d).slice(0, 3);
+      for (const c of cand) { if (best) return; const o2 = objs.filter(o => o !== c.o), n = checkAt(o2, t); if (!same(o2)) continue;
+        if (!n) { need = need || needed(S.objs, t); const now = needed(o2, t); if (now.some((v, i) => v < need[i])) continue; best = { dels: dels.concat(c), objs: o2 }; return; }
+        search(o2, dels.concat(c), n); } };
+    search(S.objs, [], f);
+    const how = [f.noinput.dies && "let go", f.held.dies && "held", f.tap && f.tap.dies && "a tap"].filter(Boolean).join(" / ");
+    if (best) { const e = { why: `grace after ${f.from} to ${f.change} at ${f.t} s (${how} died)`, del: best.dels.map(c => [c.k === "hazard" ? "spike" : "block", ...cell(c.o)]) }, a = applyEdit(S, e);
+      if (a.ok) { S.objs = a.objs; added.push(e); } log.push(`   ${f.t} s ${f.from} to ${f.change} (${how}): ${a.ok ? "opened, " + e.del.map(q => q.join(" ")).join(", ") + " out" : "refused: " + a.why}`); }
+    else log.push(`   ${f.t} s ${f.from} to ${f.change} (${how}): no piece to take out, a hand edit`); }
+  return { added, log };
+}
+
+// ---- floors: 1-2 cell notches in a floor or ceiling filled (tools/holes.js), blocks alone in the air joined to the nearest structure
+// by a column, or taken out (tools/loneblock.js); a notch with a hazard, orb or portal in it is meant and stays
+function floorEdits(S) {
+  const added = [], log = [], P = S.P, R0 = run(S.objs, S.header, P); if (!R0.ok) return { added, log: ["the route does not clear"] };
+  const xs = R0.path.map(q => GD.progressX(q) / 30), kindOf = o => (GD.objInfo(o.id, o) || {}).kind;
+  const grid = () => { const m = new Map(); for (const o of S.objs) { const k = kindOf(o); if (k && k !== "deco") { const q = cell(o).join(); if (m.get(q) !== "solid") m.set(q, k); } } return m; };
+  let G = grid();
+  // the same run, and every press round it still needed (dies without it) if it was before
+  const keeps = (e, c0, c1) => { const a = applyEdit(S, e); if (!a.ok) return null; const t0 = xs.findIndex(x => x >= c0 - 14), t1 = xs.findIndex(x => x >= c1 + 14), end = t1 < 0 ? xs.length - 2 : t1, was = stretch(S, R0, Math.max(1, t0), Math.min(xs.length - 2, end + 2 * TPS));
+    if (!was(a.objs, P).ok) return null; for (const p of P) if (p.a > t0 && p.a < end) { const Q = P.filter(q => q !== p); if (was(a.objs, Q).ok && !was(S.objs, Q).ok) return null; } return a; };
+  const take = (e, a) => { S.objs = a.objs; added.push(e); G = grid(); R0.path = run(S.objs, S.header, P).path; };
+  let filled = 0, left = []; for (const h of require("./holes.js").check({ objects: S.objs }).holes) { const add = []; for (let i = 0; i < h.w; i++) add.push(["block", h.block + i, h.row]);
+    if (add.some(q => G.has(q[1] + "," + q[2]))) { left.push(h.block + ":" + h.row + " (something in it)"); continue; }
+    const e = { why: `a notch in the ${h.side} at block ${h.block} filled`, add }, a = keeps(e, h.block, h.block + h.w); if (a) { take(e, a); filled++; } else left.push(h.block + ":" + h.row); }
+  log.push(`   notches: ${filled} filled${left.length ? ", left " + left.join(", ") : ""}`);
+  for (const comp of require("./loneblock.js").ofLevel(GD, S.objs)) { const c0 = comp[0][0], c1 = comp[comp.length - 1][0], tries = [];
+    for (const up of [1, -1]) for (const [c, r] of comp) { const add = []; for (let i = 1; i <= 9; i++) { const k = G.get(c + "," + (r + up * i)); if (k === "solid") { if (add.length) tries.push({ n: add.length, e: { why: `the lone block at ${c}:${r} joined to the structure ${up > 0 ? "above" : "below"}`, add } }); break; } if (k || r + up * i < 0) break; add.push(["block", c, r + up * i]); } }
+    tries.sort((x, y) => x.n - y.n); tries.push({ e: { why: `the lone block at ${comp[0].join(":")} out`, del: comp.map(([c, r]) => ["block", c, r]) } });
+    let done = null; for (const q of tries) { const a = keeps(q.e, c0, c1); if (a) { take(q.e, a); done = q.e; break; } } log.push(`   ${done ? done.why : `the lone block at ${comp[0].join(":")} stays (the route needs it as it is)`}`); }
   return { added, log };
 }
 
@@ -82,15 +164,17 @@ function applyEdit(S, e) { const objs = S.objs.filter(o => !(e.del || []).some(q
 function load(specFile, levelFile) { const spec = JSON.parse(fs.readFileSync(specFile, "utf8")), base = path.basename(specFile).replace(/\.json$/, ""), lf = levelFile || path.join("levels", "gdlm_" + base + ".gdlvl"), rf = lf.replace(/\.gdlvl$/, ".route.json");
   const { rec, level: L } = io.readGdlvl(lf), R = JSON.parse(fs.readFileSync(rf, "utf8")); return { spec, base, lf, rf, R, rec, L, objs: playOf(L), header: L.header, P: pressesOf(R.events), grid: spec.grid, offset: spec.offset || 0 }; }
 
-module.exports = { joinClicks, applyEdit, load, playOf, pressesOf, evOf, run };
+module.exports = { joinClicks, graceEdits, floorEdits, applyEdit, load, playOf, pressesOf, evOf, run };
 if (require.main === module) {
   const a = process.argv.slice(2), sf = a[0], dry = a.includes("--dry"), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-  if (!sf) { console.log("node tools/handpolish.js <spec.json> [--joins [secs]] [--empty [secs]] [--dry] [--level x.gdlvl]"); process.exit(1); }
+  if (!sf) { console.log("node tools/handpolish.js <spec.json> [--joins [secs]] [--empty [secs]] [--floors] [--grace] [--dry] [--level x.gdlvl]"); process.exit(1); }
   const S = load(sf, opt("--level")), hf = sf.replace(/\.json$/, ".hand.json"), hand = fs.existsSync(hf) ? JSON.parse(fs.readFileSync(hf, "utf8")) : [];
   const r0 = run(S.objs, S.header, S.P); console.log(`${S.base}: route ${r0.ok ? "clears" : `DIES at ${(r0.end / TPS).toFixed(2)} s (${r0.why})`}, ${S.P.length} presses, ${S.objs.length} play objects`); if (!r0.ok && !hand.some(e => !e.done)) process.exit(1);
   const done = []; let bad = 0;
   for (const e of hand) { if (e.done) continue; const r = applyEdit(S, e); if (r.ok) { S.objs = r.objs; S.P = r.P; e.done = true; done.push(e); } else bad++; console.log(`   ${r.ok ? "ok     " : "REFUSED"} ${e.why || ""}${r.why ? ": " + r.why : ""}`); }
   if (a.includes("--joins") || a.includes("--empty")) { const g = a.includes("--joins") ? +opt("--joins") || 0.9 : 1e9, q = joinClicks(S, g, a.includes("--empty") ? +opt("--empty") || 1.2 : 0); (q.log || [q.why]).forEach(l => console.log(l)); for (const e of q.added) { e.done = true; hand.push(e); done.push(e); } console.log(`${q.added.length} stretch(es) with a click in them now`); }
+  if (a.includes("--floors")) { const q = floorEdits(S); q.log.forEach(l => console.log(l)); for (const e of q.added) { e.done = true; hand.push(e); done.push(e); } console.log(`${q.added.length} floor edit(s)`); }
+  if (a.includes("--grace")) { const q = graceEdits(S); q.log.forEach(l => console.log(l)); for (const e of q.added) { e.done = true; hand.push(e); done.push(e); } console.log(`${q.added.length} mode change(s) opened`); }
   if (!dry && done.length) { for (const e of done) { S.spec.objects = S.spec.objects.filter(o => !(e.del || []).some(q => specMatch(o, q))); S.spec.objects.push("// by hand: " + (e.why || ""), ...(e.add || [])); }
     S.spec.seedPresses = S.P.map(p => ({ t: +(p.a / TPS).toFixed(6), hold: +((p.b - p.a) / TPS).toFixed(6) })); S.R.events = evOf(S.P);
     // the level file too, so the next look at it (and the next edit) starts from this one; its drawing round the edit is the old one until make --look

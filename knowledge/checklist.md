@@ -1194,6 +1194,8 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - a wave has no big empty square: the open rooms after size portals add up, so a mini stretch only where the wave is long. Not caught by a tool yet: a corridor too WIDE for its tier.
   - neighbour parts are always different modes, and a mode portal always changes the mode (SAME MODE; his "that ball portal which was weird after a ball", g221);
   - a join has a click in it where its floor allows one: `node tools/handpolish.js <spec> --joins` after a build (g223);
+  - after a long build, `handpolish.js --floors --grace` too: notches filled, lone blocks joined or out, every mode change kind to a hold, a let-go and a stray tap;
+    then `tools/slides.js` and `tools/portalpass.js` once more (the full Hellgate: a held wave flew over a robot portal for 9 s, an open roof over the gate);
   - no stretch over 1.3 s with nothing to press inside a part either: playnotes EMPTY, filled by `handpolish.js --empty` or by hand (two flips onto a ledge or under a low ceiling, on half beats; g220);
   - a part's way through is never a hair: a click under 25 ms loses the seed (typebuild `hair`, g222).
 - The background changes with the parts: another place behind each section or every ~9 s, with its own moving thing and sky (tools/hellscenes.js; Evgeni 2026-12-22 "need more background deco variation"; tests/forgedeco.js: 5+ places, neighbours differ).
