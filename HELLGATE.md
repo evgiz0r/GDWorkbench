@@ -386,3 +386,6 @@ more reverse and back in ALL modes; mostly the deco.
   1.73), spider 1.28, cube 1.68, ship 0.91, robot 1.27, ball 1.32; 0 of 24 orbs skippable, no lazy slide, 0 of 32 transitions kill
   within 0.5 s, no ride on a bare band edge. 45,966 objects (v24 34,412; GD's
   high-object mark is 40k) but less trigger work than v24 (locks 190k against 707k object-seconds).
+- GD probe run 2026-12-22 (commit 99070b1a, route centred by tools/edgecentre.js): **cleared on the first attempt**, x within 0.05 units of
+  the sim over the whole level. Open: at 26.99 s (tick 6477, x 8941.51), as the wave enters, GD had y 123.70, vy -5.193 where the sim
+  sat on y 125.00, vy 0 (how the 1.3 unit gap goes on was not checked; neither run died of it).
