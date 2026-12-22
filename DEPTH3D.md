@@ -833,3 +833,28 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   far bank's fence behind the crowd: fir, snowy fir, round, autumn, birch, sizes 1.8-2.6, TREE_DY 78 behind the crowd (his "more on the back, and bigger"), still (no wind); 124 trees, 1434 objects,
   the level at 39.6k objects (GD's 40k line: little room left for more deco).
 - Nothing white on the snow (Evgeni 2026-12-04: "some people have white stuff which are hidden in the snow"): sign boards cream in a dark frame (signFr), the white hat yellow, white petals blue, birch bark cream; tests/snoweditor.js fails on any crowd / flora / tree colour within 10% of the snow's lightness unless it sits on another body.
+
+## Night ski: GDLM 121 Night Slalom (2026-12-22)
+
+Evgeni: "reusing the same concept as the snow game one ... a ball, wave, ship, and the swing ... the skis are really pointing to the direction
+of the gameplay ... our shirt yellow or blue ... I don't want the pulses ... the vibes to be more of a night ski course with maybe some
+lighting". `node tools/nightski.js` (the layout, then the look; seconds) -> `levels/gdlm_121_night_slalom.gdlvl`, then
+`node tools/routesave.js <level>`. Test `node tests/nightski.js`. Song Glorious Morning 2 (Waterflame, CC BY-NC-SA, 554504) from 129.13 s, 150 bpm.
+
+- **Skied first, then dug** (`tools/nightski.js`): the run is found on the beats in the real physics, the piste cut round it as two smooth
+  banks. Red edge = kills (hidden saws on the drawn curve), blue edge = ice he may slide on (hidden blocks; 0.6 s after every gate, both
+  sides). Ball: every landing is an ice strip exactly where the plan lands. Wave: 45-degree legs with a pole inside each bend. Ship and swing:
+  a beam search over on-beat inputs. 62 presses, tightest 79 ms, about Normal / low Hard.
+- **The night** (`tools/nightlook.js`): dark blue snow in value rows, lanes that follow the banks, floodlight masts that switch on ahead of him
+  and tint each section (warm, cyan, violet, amber), a headlamp turned to where the run goes, slalom flags, chairlift, groomer, a
+  torchlight run, and a village with a crowd and fireworks at the finish. Nothing pulses or bobs; what moves goes one way at one speed.
+- **The skis point along his motion**: Advanced Follow 3016 on the ski group (keys 138, 339, 340), so GD turns them itself.
+  `lib/vfx.js` `riders` draws the same in the viewer (it drew them straight before).
+- **The jacket** is yellow upside down, blue the right way up, and turns at portals only. Every MODE gate sets it too, to the gravity he leaves
+  the gate with: the ball's clicks flip him, and v1 skied the whole wave the right way up in yellow.
+- **The end**: 2.8 s from the finish line to the level's end. What stands past the level's end would make the level longer, so it is built
+  900 units back in the `late` group and moved out at the start; camera targets must never be in that group (the view slid back 900 units).
+  Camera and trail locks last 25 s past the end, so nothing lets go early.
+- A wave sliding on a D-armed strip dies running off its end unless a D block stands one past it.
+- GD draws a layer's blending objects under its plain ones: the light pools have layer B4 to themselves, the banks are on B5.
+- Open: not played in GD yet (3016's turn, the light pools' strength, 30.9k objects); no swing-specific scenery.

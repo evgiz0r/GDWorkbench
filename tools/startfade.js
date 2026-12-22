@@ -33,7 +33,9 @@ function check(level, path) {
   const tp = jumpsOf(path, 0.9).length > 1, x09 = path[Math.max(0, n - 1)] ? path[Math.max(0, n - 1)].x : 0;
   const cam = objs.some(q => [1913, 1914, 1916].includes(q.id) && q.x <= Math.max(x09, 280) && q.x >= 0 && !(+((q.props || {})["10"] || 0) > 0.4));
   if (!tp && !cam) return issues;
-  const covered = objs.some(q => q.id === 211 && String((q.props || {})["21"]) === String(COVER_CH) && +((q.props || {})["128"] || 0) >= 30 && (q.props || {})["57"]);
+  // one square, or the pieces the writer cut it into (tools/widesplit.js: a square over 150 units goes out in strips): their area together
+  const area = new Map(); for (const q of objs) { const r = q.props || {}; if (q.id === 211 && String(r["21"]) === String(COVER_CH) && r["57"]) area.set(r["57"], (area.get(r["57"]) || 0) + (+(r["32"] || 1) || 1) ** 2 * (+(r["128"] || 1) || 1) * (+(r["129"] || 1) || 1)); }
+  const covered = [...area.values()].some(a => a >= 600);
   if (!covered) issues.push(`START JUMP: the first 0.9 s ${tp ? "teleports" : "changes the camera"} with no cover fading in (tools/startfade.js cover)`);
   return issues;
 }

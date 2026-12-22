@@ -17,6 +17,7 @@ const fs = require("fs"), path = require("path");
 const { writeGdlvl, GD } = require("./io.js"), K = require("./scenekit.js");
 const TPS = 240, B = 30, V = 251.16;
 const SONG = { id: 554504, period: 0.39997, at: 129.13 };   // the level's zero in the song; bars of 4 beats
+const COAST = 2.8;   // seconds from the finish line to the end of the level: the sign and the fireworks, no longer (the tail rule)
 const BAR0 = 132.32 - SONG.at;                              // the ball gate, on a bar line
 const beatT = b => BAR0 + b * SONG.period;                  // level time of beat b (0 = the ball gate)
 const SEC = { ball: 0, wave: 32, ship: 60, swing: 84, end: 108 };   // in beats: 8, 7, 6 and 6 bars
@@ -117,8 +118,11 @@ function plan(seed = 1) {
     for (const b of [SEC.swing + 6, SEC.swing + 12, SEC.swing + 18]) { s2 += search("swing", b, { mid: YC - 30, amp: 100, leg: 95, vmax: 3.2, early: 36 }); const g0 = s.grav; gate(g0 === 1 ? "up" : "down", xOf(beatT(b)), s.y + (s.vy || 0) * 8); let q = 0; while (s.grav === g0 && q++ < 50) go(false); if (s.grav === g0) die("no gravity flip in the swing"); }
     s2 += search("swing", SEC.end, { mid: YC - 30, amp: 100, leg: 95, vmax: 3.2, early: 36 }); }
   // ---- the finish: a cube again (nothing left to press) on a hidden floor, gliding out under the lights
-  { const xe = xOf(beatT(SEC.end)), y = s.y; gate("cube", xe, y, { finish: true }); if (s.grav !== 1) gate("down", xe, y, { with: true, finish: true });
-    const fy = Math.round(y - 46); objs.push(...strip(xe - 40, xe + 7 * V, fy, 1)); pads.push({ x0: xe - 40, x1: xe + 7 * V, y: fy, dir: 1, hidden: true }); w = world(); const kF = s.tick; upTo(tick(beatT(SEC.end) + 5.4)); if (s.dead) die("finish"); void kF; }
+  { const xe = xOf(beatT(SEC.end)), y = s.y; gate("cube", xe, y, { finish: true }); gate("down", xe, y, { with: true, finish: true });   // always: a late press sends the swing in upside down
+    const fy = Math.round(y - 46); objs.push(...strip(xe - 40, xe + (COAST + 0.1) * V, fy, 1)); pads.push({ x0: xe - 40, x1: xe + (COAST + 0.1) * V, y: fy, dir: 1, hidden: true }); w = world(); const kF = s.tick; upTo(tick(beatT(SEC.end) + COAST)); if (s.dead) die("finish"); void kF; }
+  // the gravity portal at the line does the last turn's job: a press right before it that nothing needs is taken out
+  { const k = events.map(e => e.type).lastIndexOf("press"), cut = events.slice(0, k), wl = GD.makeWorld(objs.concat(O(1, far.x, 3000, HIDE)), header), r = events[k].tick > tick(beatT(SEC.end)) - 60 && GD.run(wl, cut);
+    if (r && r.path.length > P.length && r.path[P.length - 1].mode === "cube") { events.length = k; const n0 = P.length; P.length = 0; for (const q of r.path.slice(0, n0)) P.push({ x: q.x, y: q.y, mode: q.mode, grav: q.grav }); } }
   return { objs, header, events, path: P, pads, poles, gates, marks, band: [bLo, bHi], score: s1 + s2, seed };
 }
 
@@ -127,7 +131,7 @@ function plan(seed = 1) {
 const STEP = 12, SAW_R = 32.3, SAW_K = 0.5, LIP = 3;
 const ROOM = { wave: { r: 24, g: 46, pole: 60 }, ship: { r: 18, g: 68, pole: 76 }, swing: { r: 18, g: 68, pole: 76 } };   // g: from his centre to the bank
 function banks(P) {
-  const xEnd = xAtBeat(SEC.end) + 6.2 * V, x0 = -420, n = Math.ceil((xEnd - x0) / STEP) + 1, X = i => x0 + i * STEP, xs = P.path.map(q => q.x);
+  const xEnd = xAtBeat(SEC.end) + COAST * V, x0 = -420, n = Math.ceil((xEnd - x0) / STEP) + 1, X = i => x0 + i * STEP, xs = P.path.map(q => q.x);
   const at = x => { let a = 0, b = xs.length - 1; while (a < b) { const m = (a + b) >> 1; if (xs[m] >= x) b = m; else a = m + 1; } return P.path[a]; };
   const G = { ball: xAtBeat(SEC.ball), wave: xAtBeat(SEC.wave), ship: xAtBeat(SEC.ship), swing: xAtBeat(SEC.swing), end: xAtBeat(SEC.end) };
   const secOf = x => x < G.ball ? "start" : x < G.wave ? "ball" : x < G.ship ? "wave" : x < G.swing ? "ship" : x < G.end ? "swing" : "end";
