@@ -5,7 +5,7 @@
 // a groomer, a torchlight run, and the village at the finish. Nothing pulses or bobs (Evgeni 2026-12-22: "I don't want the pulses"): what
 // moves goes one way at one speed. DEPTH3D.md "Night ski".
 "use strict";
-const FX = require("./effects.js"), K = require("./scenekit.js"), S3 = require("../lib/snow3d.js"), SG = require("./signature.js"), GL = require("./glyphs.js"), { GD } = require("./io.js");
+const FX = require("./effects.js"), K = require("./scenekit.js"), S3 = require("../lib/snow3d.js"), LOOK = require("../lib/look.js").LOOK, SG = require("./signature.js"), GL = require("./glyphs.js"), { GD } = require("./io.js");
 const TPS = 240, B = 30, V = 251.16;
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), rng = seed => { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const COL = { row0: [30, 46, 88], row1: [26, 41, 80], row2: [22, 35, 70], row3: [18, 29, 60], row4: [15, 24, 51], mound: [40, 60, 108], dip: [12, 19, 44],
@@ -28,7 +28,8 @@ function dress(L, lv0) {
   const p = run.path, x0 = p[0].x, y0 = p[0].y, t1 = (p.length - 1) / TPS, xStop = C.xEnd, xEnd = C.xEnd + 640, G = C.G, SP = require("./nightski.js").SONG.period, beatT = require("./nightski.js").beatT;
   const c = FX.context({ path: p, grid: { t0: beatT(0), period: SP }, ch0: 500, group0: 7001, share: true });
   const ch = {}; for (const k in COL) ch[k] = c.channel(COL[k], k === "blue" ? { own: true } : k === "mound" || k === "dip" ? { opacity: 0.35 } : {});
-  const glow = (rgb, op) => c.channel(rgb, { blend: true, opacity: op }), shade = c.channel([4, 8, 22], { opacity: 0.45 });
+  const glow = (rgb, op) => c.channel(rgb, { blend: true, opacity: LOOK.glowOpacity(op) }),   // op = how much light it adds; GD squares the opacity
+     shade = c.channel([4, 8, 22], { opacity: 0.45 });
   const tilt = S3.TILT_GD, TT = tilt * Math.PI / 180, ZS = Math.sin(TT), ZC = Math.cos(TT), ROT = -tilt;
   const XS = i => C.X(i), idx = x => Math.max(0, Math.min(C.n - 1, Math.round((x - C.x0) / C.step))), lo = x => C.lo[idx(x)], hi = x => C.hi[idx(x)];
   const DZ = y => 60 - Math.round((y - 100) / 14);                      // far first: nearer things cover what is behind them
@@ -63,7 +64,9 @@ function dress(L, lv0) {
     const wid = Math.max(...Array.from({ length: C.n }, (_, i) => C.hi[i] - C.lo[i])); void wid;
     // the lanes' thickness follows the course's width stretch by stretch
     for (let k = 0; k < LANES; k++) { const pts = simp(lane((k + 0.5) / LANES), 0.9); for (let i = 0; i + 1 < pts.length; i++) { const dx = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1], len = Math.hypot(dx, dy), xm = (pts[i][0] + pts[i + 1][0]) / 2, th = Math.max(hi(pts[i][0]) - lo(pts[i][0]), hi(pts[i + 1][0]) - lo(pts[i + 1][0]), hi(xm) - lo(xm)) / LANES * Math.max(0.75, Math.cos(Math.atan2(dy, dx))) + 2.5;
-      rect(xm, (pts[i][1] + pts[i + 1][1]) / 2, len + 5, th, { rot: -Math.atan2(dy, dx) * 180 / Math.PI, ch: k % 2 ? ch.laneB : ch.laneA, z: "B5", zo: 3 + (k % 2) }); } }
+      // long enough to close the wedge a bend opens between two pieces (dark specks on the wide swing lanes, in GD too)
+      const an = j => j < 0 || j + 1 >= pts.length ? Math.atan2(dy, dx) : Math.atan2(pts[j + 1][1] - pts[j][1], pts[j + 1][0] - pts[j][0]), bend = Math.max(Math.abs(an(i - 1) - an(i)), Math.abs(an(i + 1) - an(i)));
+      rect(xm, (pts[i][1] + pts[i + 1][1]) / 2, len + 5 + th * Math.tan(Math.min(1, bend) / 2) * 2, th, { rot: -Math.atan2(dy, dx) * 180 / Math.PI, ch: k % 2 ? ch.laneB : ch.laneA, z: "B5", zo: 3 + (k % 2) }); } }
     for (const k of [1, 3, 4, 6]) line(lane(k / LANES), 1.3, { ch: ch.cord, z: "B5", zo: 6 }, 0.9, 1); }
   // ---- the banks. Upper: its snow face stands behind the edge; lower: the edge's lip, its shadow falling away
   line(edge(C.hi, 9), 20, { ch: ch.face, z: "B5", zo: 8 }); line(edge(C.hi, 20), 5, { ch: ch.lip, z: "B5", zo: 10 }); line(edge(C.hi, 27), 9, { ch: ch.mound, z: "B5", zo: 9 });
@@ -93,16 +96,21 @@ function dress(L, lv0) {
     U(q.x, q.y, 0, 14, 3.4, 28, { ch: ch[k], z: "T1", zo: z }); U(q.x, q.y, -0.8, 14, 1, 28, { ch: ch.white, z: "T1", zo: z + 1 }); U(q.x, q.y, 7, 23, 12, 9, { ch: ch[k], z: "T1", zo: z }); U(q.x, q.y, 7, 23, 12, 1.6, { ch: ch.white, z: "T1", zo: z + 1 }); });
 
   // ---- gates: a line of light across the snow, a post on each bank, the mode's name on a board behind the upper bank
+  // a name board stands above the course, or below it where the view has no room above: GD's progress bar covers the view's top ~18 units
+  // (Night Slalom in GD, 2026-12-22: SWING and FINISH sat under it). -> [foot y, board height over the foot]
+  const topOf = (x, by, ly) => { const [bx, y] = at(x, by, 0, ly + 17), t = c.tAt(x), cy = S3.camAt(aims, t); return (y - cy) * ZC - (bx - x - S3.AHEAD_GD) * ZS; }, VIEW_TOP = 160 / S3.ZOOM_GD - 22;
+  const lowSigns = [], board = (x, by, ly, by2, ly2) => { const low = topOf(x, by, ly) > VIEW_TOP; if (process.env.NDBG) console.log("board x " + Math.round(x) + " top " + topOf(x, by, ly).toFixed(0) + " of " + VIEW_TOP.toFixed(0) + (low ? " -> below" : "")); if (low) lowSigns.push([x, by2 + ly2 / 2]); return low ? [by2, ly2] : [by, ly]; };
   const gatesG = c.group(); for (const ob of lv.objects) if (/^(10|11|12|13|47|660|1933)$/.test(String(ob.id))) ob.props = Object.assign({}, ob.props, { 57: (ob.props[57] ? ob.props[57] + "." : "") + gatesG });
   out.push(K.alpha(-190, gatesG, 0, 0));
   for (const g of P.gates) { if (g.with || g.finish) continue; const rgb = GATE[g.kind], cc = c.channel(rgb), l = lo(g.x), h = hi(g.x), m = (l + h) / 2, w = MODE[g.kind];
     rect(g.x, m, 7, h - l, { ch: glow(rgb, 0.75), z: "B2", zo: 6 }); rect(g.x, m, 22, h - l, { ch: glow(rgb, 0.2), z: "B2", zo: 6 }); rect(g.x, m, 44, h - l, { ch: glow(rgb, 0.1), z: "B2", zo: 6 });
     for (const y of [l - 3, h + 4]) { const z = DZ(y); U(g.x, y, 0, 17, 7, 34, { ch: ch.plate, z: "T1", zo: z }); U(g.x, y, 0, 17, 3, 32, { ch: cc, z: "T1", zo: z + 1 }); UD(g.x, y, 0, 36, 11, 11, { ch: cc, z: "T1", zo: z + 1 }); UD(g.x, y, 0, 36, 5, 5, { ch: ch.white, z: "T1", zo: z + 2 }); halo(g.x, y, 0, 36, 44, 44, rgb, 0.6, { z: "T3", zo: 1 }); }
-    if (w) { const by = h + 12, W = 30 + w.length * 16; for (const lx of [-W / 2 + 8, W / 2 - 8]) U(g.x, by, lx, 26, 4, 52, { ch: ch.mast, z: "B1", zo: DZ(by) }); U(g.x, by, 0, 60, W, 30, { ch: cc, z: "B1", zo: DZ(by) + 1 }); U(g.x, by, 0, 60, W - 4, 26, { ch: ch.plate, z: "B1", zo: DZ(by) + 2 });
-      const [tx, ty] = at(g.x, by, 0, 60); out.push(...GL.text(tx, ty, w, { h: 15, style: "block", ch: ch.white, layer: 3, z: DZ(by) + 3, rot: tilt })); } }
+    if (w) { const [by, ly] = board(g.x, h + 12, 60, l - 72, 26), W = 30 + w.length * 16; for (const lx of [-W / 2 + 8, W / 2 - 8]) U(g.x, by, lx, (ly - 8) / 2, 4, ly - 8, { ch: ch.mast, z: "B1", zo: DZ(by) }); U(g.x, by, 0, ly, W, 30, { ch: cc, z: "B1", zo: DZ(by) + 1 }); U(g.x, by, 0, ly, W - 4, 26, { ch: ch.plate, z: "B1", zo: DZ(by) + 2 });
+      const [tx, ty] = at(g.x, by, 0, ly); out.push(...GL.text(tx, ty, w, { h: 15, style: "block", ch: ch.white, layer: 3, z: DZ(by) + 3, rot: tilt })); } }
 
   // ---- what stands on the hill. free(x, y, r): off the course, the masts, the gates and each other
-  const taken = []; for (const g of P.gates) taken.push([g.x, hi(g.x) + 40, g.finish ? 90 : 70], [g.x, lo(g.x) - 10, 40]); for (const x of lampX) taken.push([x, hi(x) + 45, 34]);
+  const FIN = board(G.end + 6, hi(G.end + 6) + 6, 54, lo(G.end + 6) - 78, 28);   // the finish board, placed before the hill fills
+  const taken = []; for (const g of P.gates) taken.push([g.x, hi(g.x) + 40, g.finish ? 90 : 70], [g.x, lo(g.x) - 10, 40]); for (const x of lampX) taken.push([x, hi(x) + 45, 34]); for (const [x, y] of lowSigns) taken.push([x - 45, y, 50], [x, y, 55], [x + 45, y, 50]);
   const free = (x, y, r) => taken.every(q => Math.hypot(q[0] - x, (q[1] - y) * 1.3) > q[2] + r), take = (x, y, r) => taken.push([x, y, r]);
   const hiMax = (x, r) => { let m = -1e9; for (let u = -r; u <= r; u += 12) m = Math.max(m, hi(x + u)); return m; }, loMin = (x, r) => { let m = 1e9; for (let u = -r; u <= r; u += 12) m = Math.min(m, lo(x + u)); return m; };
   const fir = (x, y, s, lit) => { const z = DZ(y); disk(x + 12 * s, y - 1, 46 * s, 12 * s, { ch: shade, z: "B3", zo: 0 }); U(x, y, 0, 4 * s, 5 * s, 9 * s, { ch: ch.trunk, z: "B1", zo: z });
@@ -136,7 +144,7 @@ function dress(L, lv0) {
   for (const [dx, dy, s] of [[330, 60, 1], [560, 92, 0.85], [790, 58, 1.05], [1060, 86, 0.9], [1300, 60, 1]]) { const x = G.end + dx, y = hi(x) + dy; chalet(x, y, s); take(x, y + 20, 56 * s); }
   // the crowd along the finish
   for (let i = 0; i < 46; i++) { const x = G.end + 70 + i * 21 + R() * 8, y = hi(x) + 32 + (i % 2) * 11; if (free(x, y - 14, 6)) person(x, y, Math.floor(R() * 8)); }
-  for (let i = 0; i < 26; i++) { const x = G.end + 90 + i * 34 + R() * 10, y = lo(x) - 44 - (i % 2) * 9; person(x, y, Math.floor(R() * 8)); }
+  for (let i = 0; i < 26; i++) { const x = G.end + 112 + i * 33 + R() * 10, y = lo(x) - 44 - (i % 2) * 9; person(x, y, Math.floor(R() * 8)); }
   // firs last, wherever there is room on the hill
   let firs = 0; for (let x = -330; x < xEnd - 20; x += 15) for (const up of [1, 0]) { if (R() < 0.42) continue; const s = 0.75 + R() * 0.55; let y = up ? hiMax(x, 24) + 40 + R() * 150 : loMin(x, 26 * s) - 66 * s - R() * 70; const cy = camY(x); if (up ? y > cy + 270 : y < cy - 300) continue; if (!up && ROADS.some(r => x > r[0] - 30 && x < r[1] + 30 && y + 66 * s > r[2] - 14)) { y = Math.min(...ROADS.filter(r => x > r[0] - 30 && x < r[1] + 30).map(r => r[2])) - 16 - 66 * s - R() * 30; } if (!free(x, y + 14 * s, 17 * s)) continue; fir(x, y, s, x > G.end && R() < 0.45); take(x, y + 14 * s, 17 * s); firs++; }
 
@@ -146,7 +154,7 @@ function dress(L, lv0) {
       out.push(K.alpha(c.xAt(beatT(b)), g, 1, 0), K.alpha(c.xAt(beatT(b + 2)), g, 0, i < 3 ? 0 : 0.4)); }); }
   // ---- the finish: a chequered line, an arch of light, a calm firework or two over the village
   { const x = G.end + 6, l = lo(x), h = hi(x), n = Math.round((h - l) / 11); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) rect(x + (j - 1) * 11, l + (i + 0.5) * (h - l) / n, 11.2, (h - l) / n + 0.2, { ch: (i + j) % 2 ? ch.white : ch.black, z: "B3", zo: 8 });
-    const by = h + 6, W = 150; for (const lx of [-W / 2, W / 2]) U(x, by, lx, 22, 7, 44, { ch: ch.mast, z: "B1", zo: DZ(by) }); U(x, by, 0, 54, W + 16, 34, { ch: c.channel(GATE.ball), z: "B1", zo: DZ(by) + 1 }); U(x, by, 0, 54, W + 11, 29, { ch: ch.plate, z: "B1", zo: DZ(by) + 2 }); const [tx, ty] = at(x, by, 0, 54); out.push(...GL.text(tx, ty, "FINISH", { h: 17, style: "block", ch: ch.white, layer: 3, z: DZ(by) + 3, rot: tilt })); halo(x, by, 0, 54, 230, 90, GATE.ball, 0.3, { z: "T1", zo: 30 });
+    const [by, ly] = FIN, W = 150; for (const lx of [-W / 2, W / 2]) U(x, by, lx, (ly - 10) / 2, 7, ly - 10, { ch: ch.mast, z: "B1", zo: DZ(by) }); U(x, by, 0, ly, W + 16, 34, { ch: c.channel(GATE.ball), z: "B1", zo: DZ(by) + 1 }); U(x, by, 0, ly, W + 11, 29, { ch: ch.plate, z: "B1", zo: DZ(by) + 2 }); const [tx, ty] = at(x, by, 0, ly); out.push(...GL.text(tx, ty, "FINISH", { h: 17, style: "block", ch: ch.white, layer: 3, z: DZ(by) + 3, rot: tilt })); halo(x, by, 0, ly, 230, 90, GATE.ball, 0.3, { z: "T1", zo: 30 });
     const FW = [[108.6, 230, 104, [255, 190, 90]], [109.8, 430, 118, [120, 220, 255]], [111, 600, 100, [255, 120, 200]], [112.2, 760, 118, [255, 220, 130]], [113.4, 880, 100, [140, 255, 170]]];
     for (const [b, dx, dy, rgb] of FW) { const xb = G.end + dx, yb = hi(xb) + dy, tb = c.xAt(beatT(b)), cc = glow(rgb, 0.9), g0 = c.hideAtStart(c.group()); disk(xb, yb, 90, 90, { ch: glow(rgb, 0.16), z: "T1", zo: 32, groups: [g0] }); out.push(K.alpha(tb, g0, 1, 0.12), K.alpha(c.xAt(beatT(b) + 0.5), g0, 0, 0.9));
       for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * Math.PI + 0.2, r = 34 + (i % 2) * 14, g = c.group(); disk(xb + Math.cos(a) * 4, yb + Math.sin(a) * 4, 14, 2.6, { rot: -a * 180 / Math.PI, ch: cc, z: "T1", zo: 33, groups: [g, g0] }); out.push(K.move(tb, g, Math.cos(a) * r, Math.sin(a) * r - 6, 1.1, 3)); } } }
