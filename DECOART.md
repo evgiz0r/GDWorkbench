@@ -1323,3 +1323,9 @@ Evgeni on Hellgate 1:34 v25: "need more background deco variation". v25 had one 
 - **Lighter** (for a long level): saw stars as two turned squares a layer (16 objects -> 2), thin.js last in every dressed make (deco never
   in view, block insides): Hellgate 1:34 61.1k -> 54.4k objects, busiest 20 blocks 1626 -> 1340.
 - **Cost:** about 7,000 objects on Hellgate 1:34 (300 to 1,000 a place). Each place is locked to the player only while it is up.
+
+**Another machine in each part** (2026-12-22, the full song: "if we make it even longer, then we need that variety really evident"):
+the openings hold one of six machines by part (hammer, ore carts on a rail, shutters, eyes behind a heavy lid, two pistons, two rams
+on a hot billet) and the belt along the edge is one of four (hazard tape, crawler track, chevrons, ingots), so twelve parts pass
+before a pair comes back. They ride the groups that were there (no new triggers). A wall that runs through several parts takes each
+part's own machine by place. `node tools/machinelab.js` shows all of them on one sheet; a new one = a branch in `win()` / `slot()`.

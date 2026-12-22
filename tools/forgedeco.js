@@ -7,7 +7,8 @@
 // bodies whose only motion was an alpha / colour breath of a few percent. Here the structures are drawn from scratch, in solid
 // saturated colour, and what moves is SOLID PIECES travelling a real distance on the beat, always inside the structure's own shape:
 //   belt      the row behind the edge the player runs along: hazard-tape stripes that step one stripe on every beat
-//   windows   furnace openings deeper in: a hammer stamps into the molten metal, shutters open and close, or two pistons pump
+//   windows   furnace openings deeper in, another machine in each part: a hammer stamps, ore carts roll past the fire, shutters open,
+//             eyes blink behind a heavy lid, two pistons pump, two rams squeeze a hot billet
 //   pipes     a slot with glowing billets running the other way, where a structure has only one row to spare
 //   pillars   a floating structure stands on (or hangs from) hydraulic pillars whose sleeves slide on the beat
 //   collapse  a few floating structures a section drop into the lava once the player is past them (behind the player only)
@@ -175,22 +176,28 @@ function dress(level, o) {
   for (const s of slo) { const q = put(693, s.b.x, s.b.y, { ch: CH.BODY, z: "T1", zo: 1, flipX: s.flipX, flipY: s.flipY, rot: s.b.rot || 0, s: +(s.b.props && s.b.props[32]) || 1 }); q._c = comp.get(key(s.c, s.r)); }
 
   // ---- the belts: a dark slot behind the edge, tape stripes stepping through it, end plates they run under
+  // (each part has its own kind of belt, so the parts differ in the blocks and not only behind them; Evgeni 2026-12-22 on making the
+  // level longer: "then we need that variety really evident")
+  const BELT = ["tape", "track", "chevron", "ingot"];
   let nStripe = 0; const mark = (q, c) => { q._c = c; return q; };
   const plateRun = (x0, x1, y, h, ch, zo, cid) => { const n = Math.max(1, Math.ceil((x1 - x0) / 150)), w = (x1 - x0) / n; for (let i = 0; i < n; i++) mark(box(x0 + (i + 0.5) * w, y, w + 0.5, h, ch, "T1", zo), cid); };
-  const slot = (a, b, yc, half, dirR, kind, cid) => {   // cells a..b, centre line yc, the slot's half height
+  const slot = (a, b, yc, half, dirR, kind0, cid) => {   // cells a..b, centre line yc, the slot's half height
     const x0 = a * 30, x1 = (b + 1) * 30, n = b - a + 1; if (n < 3) return;
     plateRun(x0 + 24, x1 - 24, yc, half * 2, CH.SLOT, 2, cid);
-    for (let k = 0; k <= n - 2; k++) { const x = x0 + 15 + (dirR ? k : k + 1) * 30, s = secAt(x), gr = G[s.i][dirR ? "R" : "L"];
-      if (kind === "tape") mark(put(211, x, yc, { ch: CH.STRIPE, z: "T1", zo: 3, sx: +((half * 2 + 9) * 1.414 / 30).toFixed(3), sy: 0.33, rot: dirR ? -45 : 45, groups: [gr] }), cid);
+    for (let k = 0; k <= n - 2; k++) { const x = x0 + 15 + (dirR ? k : k + 1) * 30, s = secAt(x), gr = G[s.i][dirR ? "R" : "L"], kind = kind0 === "belt" ? BELT[s.i % BELT.length] : kind0;
+      if (kind === "chevron") { const l = +((half + 5) * 1.414 / 30).toFixed(3); for (const e of [1, -1]) mark(put(211, x + (dirR ? -1 : 1) * half / 2, yc + e * half / 2, { ch: CH.STRIPE, z: "T1", zo: 3, sx: l, sy: 0.25, rot: (dirR ? 45 : -45) * e, groups: [gr] }), cid); }
+      else if (kind === "track") { mark(box(x, yc, 21, half * 2, CH.IRON2, "T1", 3, { groups: [gr] }), cid); mark(box(x, yc, 7, half * 2, CH.STRIPE, "T1", 4, { groups: [gr] }), cid); }
+      else if (kind === "ingot") { mark(box(x, yc - half * 0.3, 22, half * 1.2, CH.STRIPE, "T1", 3, { groups: [gr] }), cid); mark(box(x, yc + half * 0.45, 14, half * 0.7, CH.HOT, "T1", 3, { groups: [gr] }), cid); }
+      else if (kind === "tape") mark(put(211, x, yc, { ch: CH.STRIPE, z: "T1", zo: 3, sx: +((half * 2 + 9) * 1.414 / 30).toFixed(3), sy: 0.33, rot: dirR ? -45 : 45, groups: [gr] }), cid);
       else mark(box(x, yc, 17, half * 1.15, CH.MOLT, "T1", 3, { groups: [gr] }), cid); nStripe++; }
-    if (kind === "tape") { plateRun(x0, x1, yc + half + 4, 8, CH.BODY, 4, cid); plateRun(x0, x1, yc - half - 4, 8, CH.BODY, 4, cid); }
+    if (kind0 === "belt") { plateRun(x0, x1, yc + half + 4, 8, CH.BODY, 4, cid); plateRun(x0, x1, yc - half - 4, 8, CH.BODY, 4, cid); }
     for (const x of [x0 + 15, x1 - 15]) { mark(box(x, yc, 30, half * 2 + 2, CH.BODY, "T1", 5), cid); mark(box(x, yc, 13, half * 1.5, CH.FRAME, "T1", 6), cid); mark(box(x, yc, 8, half * 1.5 - 5, CH.INNER, "T1", 7), cid); } };
-  for (const u of belts) { const s = secAt(u.x); slot(u.a, u.b, u.r * 30 + 15 + (u.up ? -1.5 : 1.5), 7, (s.i + (u.up ? 0 : 1)) % 2 === 0, "tape", comp.get(key(u.a, u.r))); }
+  for (const u of belts) { const s = secAt(u.x); slot(u.a, u.b, u.r * 30 + 15 + (u.up ? -1.5 : 1.5), 7, (s.i + (u.up ? 0 : 1)) % 2 === 0, "belt", comp.get(key(u.a, u.r))); }
 
   // ---- the inside: furnace windows where there is room for two rows, a billet pipe where there is one
   const free = new Set(); for (const k of solid) { const [c, r] = k.split(",").map(Number); if (edgeRow.has(k)) continue;
     if (has(c - 1, r) && has(c + 1, r) && has(c, r - 1) && has(c, r + 1)) free.add(k); }
-  const MOTIF = ["hammer", "doors", "engine"]; let nWin = { hammer: 0, doors: 0, engine: 0, pipe: 0 };
+  const MOTIF = ["hammer", "carts", "doors", "eyes", "engine", "rams"]; let nWin = { hammer: 0, carts: 0, doors: 0, eyes: 0, engine: 0, rams: 0, pipe: 0 };
   const win = (c, r, kind, n, cid) => {   // a 3 x 2 cell opening, lower left cell (c, r)
     const x = (c + 1.5) * 30, y = (r + 1) * 30, W = 78, H = 46, tn = tone.get(key(c + 1, r + 1)) ? CH.DEEP : CH.BODY, q = G[secAt(x).i], B = (dx, dy, w, h, ch, zo, a) => mark(box(x + dx, y + dy, w, h, ch, "T1", zo, a), cid);
     B(0, 0, W + 7, H + 7, CH.FRAME, 2); B(0, 0, W, H, CH.SLOT, 3); nWin[kind]++;
@@ -202,6 +209,18 @@ function dress(level, o) {
       B(0, 0, W, H, CH.MOLT2, 4); B(0, 0, W * 0.5, H, CH.MOLT, 5); B(0, 0, 9, H, CH.HOT, 6);
       for (const sd of [-1, 1]) { const gr = [sd < 0 ? q.DL : q.DR]; B(sd * (W / 4 + 5), 0, W / 2 - 4, H, CH.IRON, 7, { groups: gr }); B(sd * 9.5, 0, 5, H, CH.IRON2, 8, { groups: gr });
         B(sd * (W / 2 + 15), 0, 23, H + 7, tn, 9); B(sd * (W / 2 + 1.7), 0, 3.5, H + 7, CH.FRAME, 10); } }
+    else if (kind === "carts") {   // ore carts on a rail in front of the fire: one cart length on every beat, out of one tunnel into the next
+      const gr = [n % 2 ? q.L : q.R], d = n % 2 ? 1 : 0; B(0, 4, W, H - 8, CH.MOLT2, 4);
+      for (const k of [-2, -1, 0, 1]) { const u = (k + d) * 30; B(u, -4, 23, 14, CH.IRON, 7, { groups: gr }); B(u, 4, 26, 4, CH.IRON2, 8, { groups: gr }); B(u, 8.5, 18, 6, CH.HOT, 6, { groups: gr }); B(u, 12.5, 9, 4, CH.HOT, 6, { groups: gr }); for (const v of [-7, 7]) B(u + v, -12.5, 6, 5, CH.SLOT, 8, { groups: gr }); }
+      B(0, -H / 2 + 3.5, W, 7, CH.IRON, 9); B(0, -H / 2 + 6.5, W, 2, CH.IRON2, 10);
+      for (const sd of [-1, 1]) { B(sd * (W / 2 + 15), 0, 23, H + 7, tn, 9); B(sd * (W / 2 - 1), 0, 9, H, CH.FRAME, 10); } }
+    else if (kind === "eyes") {   // something lives in there: two slanted eyes, a heavy lid comes down over them on every other beat
+      const gr = [n % 2 ? q.H1 : q.H2]; for (const sd of [-1, 1]) { const E = (a, b, c, ch, zo) => { const n0 = out.length; tri([a, b, c].map(([u, v]) => [x + sd * u, y + v]), ch, "T1", zo); for (let i = n0; i < out.length; i++) mark(out[i], cid); };
+        E([5, -12], [34, 6], [30, -12], CH.MOLT2, 4); E([9, -11], [31, 1], [27, -11], CH.MOLT, 5); B(sd * 21, -7.5, 4, 7, CH.BLACK, 6); }
+      B(0, 14, W, 18, CH.IRON, 7, { groups: gr }); B(0, 5.5, W, 3, CH.IRON2, 8, { groups: gr }); B(0, 14, W, 18, CH.IRON, 7); B(0, -H / 2 + 4, W, 8, CH.IRON, 9); B(0, H / 2 + 6.5, W, 6, tn, 9); }
+    else if (kind === "rams") {   // two rams squeeze a white-hot billet from both sides
+      B(0, -H / 2 + 6, W, 12, CH.IRON, 4); B(0, -H / 2 + 11, W, 2.5, CH.IRON2, 5); B(0, 1, 26, 21, CH.MOLT, 6); B(0, 1, 15, 21, CH.HOT, 7);
+      for (const sd of [-1, 1]) { const gr = [sd < 0 ? q.DL : q.DR]; B(sd * 34, 1, 40, 9, CH.IRON, 7, { groups: gr }); B(sd * 18, 1, 9, 27, CH.IRON2, 8, { groups: gr }); B(sd * (W / 2 + 15), 0, 23, H + 7, tn, 9); B(sd * (W / 2 - 3), 1, 9, 19, CH.FRAME, 10); } }
     else {   // an engine: two pistons on one shaft, one up while the other is down, molten metal under each head
       for (const sd of [-1, 1]) { const gr = [sd < 0 ? q.H1 : q.H2], u = sd * 20;
         B(u, -H / 2 + 6, 34, 12, CH.MOLT, 4); B(u, 14, 8, 38, CH.IRON, 6, { groups: gr }); B(u, 17, 15, 12, CH.IRON, 9); B(u, 7, 32, 17, CH.IRON2, 7, { groups: gr }); B(u, 9, 32, 4, CH.SLOT, 8, { groups: gr }); B(u, 0, 32, 3, CH.HOT, 8, { groups: gr }); }
@@ -214,12 +233,12 @@ function dress(level, o) {
     let c1 = c0; while (isFree(c1 + 1, r)) c1++;
     // stretches of this run with two rows, and with one
     for (let a = c0; a <= c1;) { const two = downFrom(a, r); let b = a; while (b + 1 <= c1 && downFrom(b + 1, r) === two) b++;
-      const n = b - a + 1, cid = comp.get(key(a, r)), s = secAt((a + b + 1) * 15), kind = MOTIF[s.i % MOTIF.length];
+      const n = b - a + 1, cid = comp.get(key(a, r)), s = secAt((a + b + 1) * 15), kindAt = c => MOTIF[secAt((c + 1.5) * 30).i % MOTIF.length];   // (by its own place: a wall runs on through several parts)
       if (two && n >= 3) { const m = Math.floor((n + 1) / 4), pad = Math.floor((n - (m * 4 - 1)) / 2);
         // (two windows of different runs a cell apart: a door's side covers ran over the neighbour's frame, Hellgate 1:34 v25 at 28 s.
         // Such a window moves a cell or two along its run, or is left out)
         for (let i = 0; i < m; i++) { const c0w = a + pad + i * 4, cw = [c0w, c0w + 1, c0w - 1, c0w + 2].find(c => c >= a && c + 2 <= b && !wins.some(([wc, wr]) => Math.abs(wc - c) < 4 && Math.abs(wr - (r - 1)) < 3));
-          if (cw != null) { win(cw, r - 1, kind, i + r, cid); wins.push([cw, r - 1]); } }
+          if (cw != null) { win(cw, r - 1, kindAt(cw), i + r, cid); wins.push([cw, r - 1]); } }
         for (let c = a; c <= b; c++) for (const d of [0, 1, 2]) used.add(key(c, r - d)); }
       else if (n >= 4) { slot(a, b, r * 30 + 15, 6, (s.i + r) % 2 === 1, "billet", cid); nWin.pipe++; for (let c = a; c <= b; c++) for (const d of [0, 1]) used.add(key(c, r - d)); }
       else for (let c = a; c <= b; c++) used.add(key(c, r));
