@@ -27,3 +27,20 @@
 - The cause: the gate is several Free Mode wave portals in a column; the sim gave him a roof at 480 on the second one (PHYSICS.md).
 - Fixed since round 1: no jump at the wave gate, the skier stays on his skis, floodlights as bright as the viewer (80.9 against 81.7 mean luma).
 - Seen: a ring and a yellow disc at the wave gate (now off by keys 116 / 507), the white pools slightly pinker in GD.
+
+## Round 3: v3, seed 205, seven runs, 60 fps
+| run | GD | sim |
+|---|---|---|
+| route | cleared, tick 11805, 49.19 s | clears |
+| every press 29 ms early | cleared | clears |
+| every press 21 ms late | cleared | clears |
+| held 2.7-3.5 s | died 4.30 s (1031) | 4.30 |
+| held 15.5-16.3 s | died 15.75 s (3781) | 15.76 |
+| held 26.7-27.5 s | died 26.89 s (6453) | 26.90 |
+| held 36.3-37.1 s | died 37.20 s (8929) | 37.21 |
+
+- Route: GD and the sim within 1.05 units from start to end; all four deaths on saws, within 2 ticks.
+- Free Mode gates stacked: no roof, confirmed. Keys 116 / 507 on the portals: the ring and the disc are gone (stills at 15.97 and 16.9 s).
+- Seen and fixed after the run, deco only (tools/playsame.js: the same play, tick for tick): SWING and FINISH boards under GD's progress bar
+  (now below the course), a grey slab on the skier's back and blank goggles at a quarter turn (lib/snow3d.js YAW_SORT), dark specks between
+  the swing's lane pieces.

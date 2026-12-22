@@ -2244,4 +2244,4 @@ Five probe runs of GDLM 121 (route, all presses 40 ms early, all late, two held-
   same-mode portal follows its own key 111: free = no floor, no roof; without it the normal band. All 8 runs then end within 2 ticks of
   the sim, 289 rows of the route to 1.05 units. `GDLM_FREESAME=0` = the old rule; the committed levels with Free Mode play the same.
 - **A portal hidden by opacity 0 still draws its effects**: a ring as he touches it and the yellow disc over his head. Keys 116 (No
-  Effects) and 507 on the portal take them off in our writer; checked in GD in round 3.
+  Effects) and 507 on the portal take them off in our writer; confirmed in round 3 (stills: no ring, no disc).
