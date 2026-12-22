@@ -1185,7 +1185,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
           secs[si - 1].type = redoPin[si - 1] ? redoPin[si - 1].type : q.type; s.type = snaps[si].type; restoreTo(q);
           si -= 2; continue sections; } }
       if (portalHere) preSeen.push(j.portalAt);   // what a join here takes (preLearn)
-      const late0 = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev, hb = s.boom ? Infinity : BPS[prevSpeed] * P / 2;
+      const late0 = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev; let hb = s.boom ? Infinity : BPS[prevSpeed] * P / 2; while (hb < Infinity && hb > 0.27 * BPS[prevSpeed]) hb /= 2;   // (a slow song's half beat is 4 columns: its quarter then)
       // ONTO THE NEAREST HALF BEAT, NOT THE BAR (g217, Evgeni 2026-12-22 on Hellgate 1:34 v25: "too big breaks in these transitions"):
       // up to 5 flat columns were put before the wall only to reach the section's own downbeat, 0.2-0.5 s with nothing to do. A
       // half beat is on the music too (the pinned section after it keeps its clicks on beats); only a boom keeps its exact hit

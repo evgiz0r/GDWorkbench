@@ -911,7 +911,10 @@ CONCEPT.wave = "a 45-degree zigzag tunnel; slow legs, a quick middle, slow again
 // corridor read as a flat tube with teeth. A leg is now one of three sizes, never the same small size twice running: LONG (most of
 // the band's room in its direction, 5-8 columns: a real hold or release), MID (3-4.5) and, at most every ~5 columns, one or two
 // QUICK counter legs (1.6-2.2) that make a stair out of a climb. No quick middle. The leg after a gravity portal is long, so the
-// player has its whole length to read the flip.
+// player has its whole length to read the flip. The walls stand WAVY_ROOM rows further off on each side than round the short legs:
+// a long leg hugged at the old clearance is a thin slanted tube (3-4 rows open; 4 seeds measured: lowest player window 117-221 ms
+// at 0, 229-279 at 0.8).
+const WAVY_ROOM = 0.5;
 const waveLeg = (R, st, room, c, hard) => { const can = room >= 1.6; if (!can) return null;
   let k = st.last === "quick" ? (st.pair ? "long" : R.chance(0.4) ? "quick" : "long") : R.chance(0.48) ? "long" : R.chance(0.6) && c - st.quickAt > 5 - 2 * hard ? "quick" : "mid";
   st.pair = k === "quick" && st.last === "quick";
@@ -1010,7 +1013,7 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx
   // stood 4 columns before the end, so its 0.75 s of open room ran into the exit's low roof and a held wave died in it)
   if (mspan) { const over = Math.max(0, mspan[mspan.length - 1] - (W - waveRoom(o.speed) - 5)); if (over) for (let i = mspan.length - 2; i < mspan.length; i++) mspan[i] -= over; }
   const wavy = o.wavy ?? (o.tier0 ?? d) < TIERS.insane;
-  let P = null; for (let k = 0; k < (wavy ? 48 : 12) && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false, k < 9 ? mspan : null, wavy && k < 40); }
+  let P = null; for (let k = 0; k < (wavy ? 48 : 12) && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false, k < 9 ? mspan : null, wavy && k < 40); if (P) P.wavy = wavy && k < 40; }
   if (!P) return waveShape(o);
   const E = x => P.e[clamp(x, 0, P.e.length - 1)]; tunnel(G, W, E, gap, H - 1);
   for (const [c, r] of P.movers) G.put(c, r, "A");
@@ -1023,7 +1026,7 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx
   for (const [c, r, t] of P.portals) G.put(c, clamp(r, E(c), E(c) + gap - 1), t);
   const path = []; for (let t = 0; t < P.ys.length; t += 8) path.push([+(t / P.TPC).toFixed(2), +(P.ys[t] / 30 - 0.5).toFixed(2)]);
   const roomIn = o.entryRoom === false ? 0 : waveRoom(o.speed) + Math.max(0, Math.floor((P.presses.length ? P.presses[0][0] : 0) - HEAD_COLS * (+o.speed || 1)));
-  let map = G.rows(); const offsets = {}; if (o.hug !== false && (typeof process === "undefined" || !process.env || process.env.GDLM_WAVEHUG !== "0")) map = hugWave(map, P.ys, P.TPC, ctx(o, 13).d, rng(((o.seed ?? 1) * 7919 + 11) >>> 0), Object.assign({}, o, { _offsets: offsets, _roomIn: roomIn }));
+  let map = G.rows(); const offsets = {}; if (o.hug !== false && (typeof process === "undefined" || !process.env || process.env.GDLM_WAVEHUG !== "0")) map = hugWave(map, P.ys, P.TPC, ctx(o, 13).d, rng(((o.seed ?? 1) * 7919 + 11) >>> 0), Object.assign({}, o, { _offsets: offsets, _roomIn: roomIn, clearAdd: (+o.clearAdd || 0) + (P.wavy ? WAVY_ROOM : 0) }));
   map = waveBandRoof(map, P);
   return Object.assign({ map, mode: "wave", presses: P.presses, path }, roomIn ? { roomIn } : {}, Object.keys(offsets).length ? { offsets } : {}); };
 // THE WAVE'S ROOF AT ITS BAND'S TOP (g185, Hellgate 1:34 v15 at 29.5-32 s): a 13-row wave piece flies inside one 10-row band
