@@ -1183,3 +1183,5 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - No box hanging alone in the sky (v25: 5, v24: 7; the skip blockers of the generators, dressed as small empty boxes): one or two blocks touching nothing become saws. tools/loneblock.js, rules.js "lone blocks", typebuild's join check (g212).
 - A piece closed on its own can open again in the joined level: after a build, `tools/slidefix.js <spec> --edge-min 2` on the bare level (make without the deco, 3 min) before the dressed make.
 - A hold, a tap or no press right after a mode / size change never dies on a block (v25: a tap onto the one bare roof cell of a mini wave, a held ball into the side of its first roof piece). typebuild's join check gives the grace back by structure, tools/graceroom.js; rules.js "transitions" finds what is left (g213).
+- A wave corridor has no spot far tighter than its section: two walls' teeth under 150 ms a click come off (v25 at 35.3 s: four clicks at
+  83-121 ms; tools/wavepinch.js in typebuild's join check; fairness.js "wave ... window" finds what is left; g214).

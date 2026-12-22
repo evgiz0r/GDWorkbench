@@ -53,12 +53,12 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 20. [play-test] dead time -- 8: 2 report(s) (g041-ukr, g062-ych), 2 not fixed at the source; GDLM 101 hellgate regen, GDLM 103, GDLM 102
 21. [play-test] naked floor/roof -- 8: 2 report(s) (g061-oz1, g097-w64), 2 not fixed at the source; GDLM 103, GDLM 102, GDLM 110 hellgate 90
 22. [play-test] fake hazard -- 8: 2 report(s) (g080-idl, g082-bkn), 2 not fixed at the source; decobook snippet (th-p1), decobook snippet (th-p4, th-p2)
-23. [play-test] transition grace -- 8: 5 report(s) (g121-7qy, g123-v9k, g160-tr4, g199-ph9, g213-qm4), 1 not fixed at the source; GDLM 110 hellgate 90 v4, GDLM 110 hellgate 90 v6 (test rebuild), gdlm_113_rainbow_road, gdlm_110_hellgate_90, GDLM 110 v25
-24. [play-test] flat flight -- 8: 2 report(s) (g137-m2p, g140-52r), 2 not fixed at the source; GDLM 113 v1 (RainbowRoad)
-25. [play-test] awkward bumps -- 8: 2 report(s) (g141-wp5, g142-p0a), 2 not fixed at the source; GDLM 113 v1 (RainbowRoad)
-26. [play-test] no grace after a portal -- 8: 2 report(s) (g178-hcc, g179-rdl), 2 not fixed at the source; gengrace sweep, gengrace sweep + GDLM 110 v13 build
-27. [play-test] bare hazards -- 7: 2 report(s) (g001, g022-utm), 2 not fixed at the source; TowerOfSkill v13, TowerOfSkill v22
-28. [play-test] tight press -- 7: 4 report(s) (g117-94h, g126-s8w, g145-fl4, g182-s5m), 1 not fixed at the source; GDLM 110 hellgate 90 v3, GDLM 110 hellgate 90 v7, GDLM 113 v1 (RainbowRoad), GDLM 110 hellgate 90 v14
+23. [play-test] tight press -- 8: 5 report(s) (g117-94h, g126-s8w, g145-fl4, g182-s5m, g214-1ca), 1 not fixed at the source; GDLM 110 hellgate 90 v3, GDLM 110 hellgate 90 v7, GDLM 113 v1 (RainbowRoad), GDLM 110 hellgate 90 v14, GDLM 110 v25
+24. [play-test] transition grace -- 8: 5 report(s) (g121-7qy, g123-v9k, g160-tr4, g199-ph9, g213-qm4), 1 not fixed at the source; GDLM 110 hellgate 90 v4, GDLM 110 hellgate 90 v6 (test rebuild), gdlm_113_rainbow_road, gdlm_110_hellgate_90, GDLM 110 v25
+25. [play-test] flat flight -- 8: 2 report(s) (g137-m2p, g140-52r), 2 not fixed at the source; GDLM 113 v1 (RainbowRoad)
+26. [play-test] awkward bumps -- 8: 2 report(s) (g141-wp5, g142-p0a), 2 not fixed at the source; GDLM 113 v1 (RainbowRoad)
+27. [play-test] no grace after a portal -- 8: 2 report(s) (g178-hcc, g179-rdl), 2 not fixed at the source; gengrace sweep, gengrace sweep + GDLM 110 v13 build
+28. [play-test] bare hazards -- 7: 2 report(s) (g001, g022-utm), 2 not fixed at the source; TowerOfSkill v13, TowerOfSkill v22
 29. [thrown] empty ends -- 7: 70% of 50700 seeds; wave 50%, my-mwz1s7po 77%, flappy 71%
 30. [thrown] low cps -- 6.6: 66% of 50700 seeds; my-mwz1s7po 90%, my-mwzejbmf 92%, my-mwz1637w 73%
 31. [play-test] hard ships -- 6: 3 report(s) (g008, g018, g017), 1 not fixed at the source; ThumperJumper v2, ThroughHell v5.17, TowerOfSkill preview ship
@@ -266,7 +266,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 233. [thrown] too hard -- 0: 0% of 50700 seeds; my-mwz1s7po 4%
 234. [thrown] needs orbskip -- 0: 0% of 50700 seeds; stepball 2%, stepcube 1%, stepspider 0%
 ```
-(2026-12-22 05:12 UTC, `node tools/genissues.js write`)
+(2026-12-22 05:38 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)

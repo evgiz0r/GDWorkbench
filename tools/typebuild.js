@@ -1727,6 +1727,14 @@ function joinCheck(brief, r, bo, rounds = 4) {
         if (g.done.length) { level = g.level; w = g.w; }
         if (g.done.length || g.left.length) console.log(`   join check: ${g.done.length} transition fix(es) by structure (${g.done.map(q => q.t + " s " + q.how).join(", ")})${g.left.length ? `, ${g.left.length} left (${g.left.map(q => q.t + " s " + q.why).join(", ")})` : ""}`);
       }
+      // THE WAVE'S NARROW SPOTS (2026-12-22, Hellgate 1:34 v25, 35.3 s): a floor peak / roof dip that leaves the clicks round it under
+      // 150 ms (fairness.js "wave") comes off its wall, only while the route still clears (tools/wavepinch.js)
+      if (brief.pinchFill !== false && spec.objects.some(o => Array.isArray(o) && o[0] === "wave portal")) {
+        const build = s => { const log = console.log; console.log = () => {}; try { return MK.build(s, bo.briefFile || "spec").level; } finally { console.log = log; } };
+        const g = require("./wavepinch.js").fix(GD, spec, sd.events, build);
+        if (g.done.length) { level = g.level; w = g.w; }
+        if (g.done.length || g.left.length) console.log(`   join check: ${g.done.length} wave tooth pair(s) taken off (${g.done.map(q => q.t + " s " + q.was + " -> " + q.now + " ms").join(", ")})${g.left.length ? `, left tight: ${g.left.map(q => q.t + " s " + q.ms + " ms").join(", ")}` : ""}`);
+      }
       // NO FLOOR SKIP (Evgeni 2026-11-30, ThroughHell's first 5 s: "the "intended" way is a skip on the floor", "need those
       // floors unskillpable"): a floor of hazards with one free cell between them (h . h . h) is a floor a cube hops along
       // under the planned route; where the route stays 2+ rows above it, each free cell gets the same hazard. tools/floorskip.js
