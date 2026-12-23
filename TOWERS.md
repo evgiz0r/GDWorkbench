@@ -1,0 +1,55 @@
+# TOWERS.md -- two new towers to choose from
+
+Evgeni, 2026-12-23: "We didnt finish the tower and maybe the whole concept van be improved. Go try to think about 2 different possjble
+versions." Each version below is a **sample of about 27 seconds**, not a tower: enough to judge the idea by watching. Nothing bigger is
+built until he picks (thread "Design two new tower versions").
+
+What was weak in the old one (GDLM 120, RANDOM_LAYOUTS.md): it never looks like a tower. He runs to the right through one corridor after
+another and a teleport says "floor 2". You never see how high you are, never see the floor you left or the one that is coming.
+
+## A. The turning tower (GDLM 123, `tools/turntower.js`)
+
+A lighthouse stands still in the middle of the screen and TURNS while he climbs the ledge round its outside. Windows come round the edge,
+pass behind him and go away; the sea sinks, the evening gets dark, and at the top the lamp is lit. Cube, ball, ship, cube.
+
+- **How it works.** The play is an ordinary run to the right. The tower is cut into upright slices 24 units wide, and each slice slides so
+  that it stands where a round wall would show it: `R sin(a)` from the axis instead of `R a`. Under the player that shift is zero, so what
+  he touches is where it is drawn. One turn is 1584 units, 5.1 s.
+- **Cost.** 747 slices, 6,400 move triggers, 18.8k objects for 27 s. Only slices in view move.
+- **Hard in GD.** The picture is right at ONE speed: the moves run on time and the play on x, so a speed change inside a floor needs its
+  moves planned again (possible, the drum takes the times from the run). He sees about 1.3 s ahead, the edge of the tower hides the
+  rest, so it cannot be a fast or a very hard level. Random floors multiply objects and moves: by the sample's count three
+  minutes are 125k objects and 43k moves for ONE tower, three rooms to roll on every floor three times that. GDLM 120 ran 216k objects at 60
+  fps, but no level of ours had that many moves; it would need wider slices or only some floors that roll.
+- **A whole tower would be:** three or four landmarks stacked (lighthouse, clock, tree, rocket), one per part of the song.
+
+## B. The doll house tower (GDLM 124, `tools/dollhouse.js`, rooms in `tools/dollrooms.js`)
+
+A house cut open. Every floor is a room and the floor is lava. He runs right through the kitchen, is thrown up through the ceiling and
+runs back LEFT through the fish tank above it, and so on to the roof. Rooms slide in like drawers just before he gets there: that is the
+random tower made visible, you see the house choosing your next room. At the end the camera goes back and the whole lit house is there.
+Cube, ship, ball, swing, cube, spider, cube.
+
+- **How it works.** The run is planned as one long strip to the right and then FOLDED (`Fold`): every second room is mirrored and a reverse
+  turn (2900) stands on each fold. Mirrored physics is the same physics, so the folded level plays the plan press for press.
+  Triggers are written on the strip too; the fold gives each its place and its channel (a turned room walks its own channel).
+- **Cost.** About 9.8k objects and 400 triggers for 27 s.
+- **Hard in GD.** The turns: a trigger in the wrong channel never fires, and next to a wall he passes the same x twice, so a hazard there is met twice. The
+  drawers in the sample show rooms sliding, but the solids he plays on are fixed. A real random house needs every room of a floor built in
+  the same slot, with its solids, and one 1912 roll per floor (the machinery of RANDOM_LAYOUTS.md); by the sample's count three minutes with three
+  rooms a floor are near 200k objects, which is what GDLM 120 already ran at 60 fps. Play to the left is new to read for some players.
+- **A whole tower would be:** about 30 rooms in one house, some of them rolled from three at the start of a run, so no two houses are the same.
+
+## Checks (both)
+
+The planned route clears, no press can be left out, every mode change gives half a second with the button up or held, tightest player window
+A 200 ms+ on the ground (ship 80 ms with the other presses fixed), B 146 ms. The first jump comes 0.6 s after the picture is up (the first
+second is covered: GD parks the camera on a first attempt).
+`node tests/towers.js`. State of the real game: "GD runs" below.
+
+- `node tools/dollhouse.js --map 0,20` prints the folded tower as text (rows 0-20): solids, saws, turns `T`, his path `*`.
+- **A trap found here:** with the start covered, a first jump before 1.4 s is blind. `tools/startfade.js` only asks for the cover, not for the jump.
+
+## GD runs
+
+None yet.

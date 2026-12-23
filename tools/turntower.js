@@ -14,7 +14,7 @@ const W = 24, SLICES = 66, TURN = W * SLICES, R = TURN / (2 * Math.PI), LIP = 13
 
 function layout() {
   const P = BP.plan({ GD, period: PERIOD, t0: T0, y: Y0 + 15, speed: "1x", mode: "cube", name: "turntower" }), at = r => Y0 + r * B, G = (s, e, q) => P.ground(s, e, Object.assign({ base: Y0 }, q));
-  G([[2, "jump", { y: 1 }], [4, "jump", { y: 2 }], [5.5, "jump", { y: 2, spikes: 1 }], [7, "jump", { y: 4 }], [9, "jump"], [9.75, "yellow", { y: 6 }], [11.5, "jump", { y: 7 }], [13, "jump", { y: 7, spikes: 1 }], [14.5, "jump", { y: 9 }]], 16);
+  G([[4, "jump", { y: 2 }], [5.5, "jump", { y: 2, spikes: 1 }], [7, "jump", { y: 4 }], [9, "jump"], [9.75, "yellow", { y: 6 }], [11.5, "jump", { y: 7 }], [13, "jump", { y: 7, spikes: 1 }], [14.5, "jump", { y: 9 }]], 16);
   P.gate("ball", 16);
   G([[17, "jump", { y: 14 }], [18.5, "fall", { y: 15 }], [19.5, "jump", { y: 11 }], [21, "jump", { y: 15 }], [22, "jump", { y: 12 }], [23, "fall", { y: 11 }], [24, "jump", { y: 16 }], [25.5, "jump", { y: 13 }], [27, "jump", { y: 18 }], [28, "jump", { y: 15 }], [29, "jump", { y: 18 }], [30, "jump", { y: 16 }]], 32);
   P.gate("ship", 32); const y1 = P.state().y;
@@ -169,7 +169,7 @@ function dress(L) {
   trg.push(FX.T.zoom(-12, ZOOM, 0), FX.T.zoom(c.xAt(CAM0), ZOOM, 0), FX.T.hideGameUI(-2), K.trig(1819, -11, {}));
   { const x = xB(64); al(x, lightOn, 1, 0.12); al(x, beam, 1, 0.3); trg.push(K.rotate(x, beam, -42, (xEnd - x) / V + 0.4, { centre: hub, ease: 0 })); }
 
-  const n = D.turn(xEnd), cov = require("./startfade.js").cover(out, P.path, { group: c.group(), until: 1.0, fade: 0.4 });
+  const n = D.turn(xEnd), cov = require("./startfade.js").cover(out, P.path, { group: c.group(), until: 0.9, fade: 0.25 });
   for (const o of L.objects) if (o.id !== 211) o.props["135"] = "1";
   // GD ends the level behind its last object: what stands past the end is stored before it and moved out at the start
   const all = [...out.filter(o => !o.dead), ...cov, ...trg, ...c.prelude()], late = c.group(), BACK = 1200, xStop = xEnd - 6, DECO = new Set([211, 693, 1764, 1293]); const kept = all.filter(q => { if (q.x <= xStop) return true; if (!DECO.has(q.id)) return false; q.x = +(q.x - BACK).toFixed(2); q.props["57"] = (q.props["57"] ? q.props["57"] + "." : "") + late; return true; }); kept.push(K.move(-13, late, BACK, 0, 0, 0));

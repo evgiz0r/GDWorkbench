@@ -1,0 +1,27 @@
+// GDLM 123 turning tower and GDLM 124 dollhouse tower (tools/turntower.js, dollhouse.js, dollrooms.js, brush.js; TOWERS.md): the committed
+// levels clear with their planned presses, no press can be left out, every mode change gives half a second, the builders still give these
+// routes, the first jump can be seen, and the drum and the fold do what they say.
+// Usage: node tests/towers.js   (~20 s)
+"use strict";
+const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, ".."), { GD, readGdlvl } = require("../tools/io.js"), BP = require("../lib/beatplan.js"), TT = require("../tools/turntower.js"), DH = require("../tools/dollhouse.js");
+let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
+function common(T, modes, most) {
+  const name = T.BASE.split("/")[1], F = path.join(ROOT, "levels", T.BASE + ".gdlvl"), lv = readGdlvl(F).level, ev = JSON.parse(fs.readFileSync(F.replace(/\.gdlvl$/, ".planned.json"), "utf8")).events;
+  const w = GD.playWorld(GD.makeWorld(lv.objects, lv.header)), run = GD.run(w, ev), p = run.path, got = []; for (const q of p) if (got[got.length - 1] !== q.mode) got.push(q.mode);
+  ok(run.done && !run.dead, name + ": clears with the planned presses"); ok(got.join() === modes, name + ": modes in order: " + got.join(" "));
+  const L = T.build(), v = BP.vet(GD, L.objects, L.header, L.events, { t0: 0.05, period: 0.4 }); ok(v.clears && !v.skips.length, name + ": no press can be left out (" + v.skips.join(" ") + ")");
+  ok(L.events.length === ev.length && L.events.every((e, i) => e.tick === ev[i].tick), name + ": the builder still gives this route");
+  const tr = require("../tools/transitions.js").routeChecks(GD, GD.makeWorld(lv.objects, lv.header), ev, p).filter(q => q.fail); ok(!tr.length, name + ": every change gives half a second" + tr.map(q => " / " + q.t + " s " + q.change).join(""));
+  ok(ev[0].tick >= 1.5 * 240, name + ": the first press waits until the picture is up (" + (ev[0].tick / 240).toFixed(2) + " s)");
+  const scaled = lv.objects.filter(o => o.id === 2067).map(t => lv.objects.filter(o => (o.props[57] || "").split(".").includes(t.props[51])).length);
+  ok(!lv.objects.some(o => [1006, 50, 497, 236].includes(o.id)) && scaled.every(n => n <= 24), name + ": no pulse, no circle GD pulses by itself, a scale trigger only on one small ring (" + scaled.join(" ") + ")"); ok(require("../tools/channels.js").check(lv).ok, name + ": no colour channel GD would draw white");
+  const wide = lv.objects.filter(o => o.id === 211 && Math.max(+(o.props[128] || 1), +(o.props[129] || 1)) * 30 > 151 && (o.props || {})[21] !== String(require("../tools/startfade.js").COVER_CH)).length; ok(wide <= 1, name + ": no square wider than 150 but the start cover: " + wide);
+  const ids = lv.objects.map(o => (o.props[57] || "").split(".").map(Number)).flat(); ok(Math.max(...ids) <= 9999, name + ": groups within GD's 9999"); ok(lv.objects.length < most, name + ": " + lv.objects.length + " objects");
+  return { L, lv };
+}
+common(TT, "cube,ball,ship,cube", 25000);
+// under him the wall does not shift, a quarter turn away it stands on the tower's edge
+{ const near = TT.Drum.shift(1000, 1000, 0), edge = TT.Drum.shift(1000 + TT.R * Math.PI / 2, 1000, 0); ok(Math.abs(near[0]) < 1e-9 && Math.abs(near[1]) < 1e-9, "drum: no shift under the player"); ok(Math.abs(TT.R * Math.PI / 2 + edge[0] - TT.R) < 1e-6, "drum: a quarter turn away stands at the radius"); }
+const { L } = common(DH, "cube,ship,ball,swing,cube,spider,cube", 15000);
+{ const F = L.F, W = F.W; ok(Math.abs(F.x(F.F[1] + 10) - (F.XR - 10)) < 1e-6 && Math.abs(F.x(F.F[2] + 10) - (F.XL + 10)) < 1e-6 && W > 0, "fold: odd rooms run left from the right wall, even rooms right from the left wall"); ok(F.trig({ id: 901, x: F.F[1] + 50, y: 0, props: {} }).props["170"] === "41" && !F.trig({ id: 901, x: 50, y: 0, props: {} }).props["170"], "fold: a trigger in a turned room walks that room's channel"); }
+process.exit(bad ? 1 : 0);
