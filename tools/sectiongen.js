@@ -3180,7 +3180,25 @@ function gravPairs(key, r, LC, rate, seed) { const H = r.map.length, W = r.map[0
       if (z.ok && z.path && !z.path.some(([, y]) => y > H - 0.4 || y < -0.6) && sameExit(z.path)) { r.map = m; r.presses = ps; r.path = z.path; cur = z; n++; from = g1 + 4;
         (r.gravPairs = r.gravPairs || []).push({ g0, g1 }); break; } } }
   return n; }
-function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((seed) * 5167 + 41) >>> 0), H = r.map.length, W = r.map[0].length;
+// HOW FAR A TAP MAY MOVE (ms), the next tap free to move with it, up to `upTo` ms. NO CLICK FAR TIGHTER THAN THE TIER'S (2026-12-23,
+// Evgeni: "no annoying difficulty spikes"): the passes after the plan (an orb in a flip's place, blocks on a bare ride, a click in an
+// empty end) left 46-104 ms taps in Hard / Normal balls of 200-400 ms ones, and one such tap cost more than all the others together.
+// roomFloor() = the room they must leave: half the tier's window
+const roomFloor = opts => opts.tapRoom != null ? +opts.tapRoom : 0.5 * (WINDOW_MS[opts.knobTier] || WINDOW_MS[opts.tier] || 0);
+// (rel: the letting go alone moves, as in a robot's hold)
+function tapRoom(key, r, LC, i, upTo, rel = false) { const st = x => Array.isArray(x) ? x[0] : x, step = 0.25, per = step / (COLS_PER_SEC * (+r.speed || 1)) * 1000, ps = r.presses;
+  const mv = (a, j, e) => a.map((x, k) => k === j ? (Array.isArray(x) ? [x[0] + (rel ? 0 : e), x[1] + e] : x + e) : x), log = console.log; let room = 0; console.log = () => {};
+  try { const ok = v => v.every((x, k) => (!k || st(x) > st(v[k - 1])) && (!rel || k !== i || x[1] > x[0] + 0.05)) && (LC.planCheck(Object.assign({}, r, { key, presses: v }), { every: 8 }) || {}).ok;
+    const alive = d => { const a = mv(ps, i, d); return ok(a) || !rel && i + 1 < ps.length && (ok(mv(a, i + 1, d)) || ok(mv(a, i + 1, d / 2))); };
+    for (const s of [-1, 1]) for (let k = 1; k <= 12 && room < upTo; k++) { if (!alive(s * k * step)) break; room += per; } } finally { console.log = log; }
+  return room; }
+// does the map m2 take clicks `is` of r (a robot's releases too) under `floor` ms when they had it before?
+function tightens(key, r, m2, presses2, LC, is, floor) { if (!(floor > 0)) return false;
+  const robot = r.mode === "robot", z = Object.assign({}, r, { map: m2, presses: presses2 }), old = new Set(r.presses.map(x => JSON.stringify(x)));
+  const f = floor;
+  return is.some(i => presses2[i] != null && [false, true].some(rel => (!rel || robot && Array.isArray(presses2[i])) && tapRoom(key, z, LC, i, f, rel) < f
+    && !(old.has(JSON.stringify(presses2[i])) && tapRoom(key, r, LC, r.presses.findIndex(x => JSON.stringify(x) === JSON.stringify(presses2[i])), f, rel) < f))); }
+function orbClicks(key, r, LC, amount, seed, kinds = ["Y"], winFloor = 0) { const Rp = rng(((seed) * 5167 + 41) >>> 0), H = r.map.length, W = r.map[0].length;
   const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o); } finally { console.log = log; } };
   const at = (m, c, row) => row < 0 || row >= H || c < 0 || c >= W ? "#" : m[H - 1 - row][c], st = (p) => Array.isArray(p) ? p[0] : p;
   const menu = ORB_MENU[r.mode] || (k => k), ks = [...new Set(kinds.map(menu))].filter(k => ORB_KINDS[k] && orbWorks(r.mode || "cube", ORB_KINDS[k])); if (!ks.length) return 0;
@@ -3248,6 +3266,7 @@ function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((s
         if (placed) break; }
       if (!placed) return null; }
     return null; };
+  const roomy = (ok, ms) => { const z = Object.assign({}, r, { map: ok.m, presses: ok.ps }), i0 = ok.ps.findIndex(x => st(x) >= ok.at - 1e-6); return i0 < 0 || tapRoom(key, z, LC, i0, ms) >= ms && (i0 + 1 >= ok.ps.length || tapRoom(key, z, LC, i0 + 1, ms) >= ms); };
   const order = r.presses.map((p, i) => i).sort(() => Rp() - 0.5);
   const t0 = Date.now(), budget = +(ENV.GDLM_ORB_MS || 6000); orbEnd = t0 + budget;   // the skip solves cost 0.3-25 s each (a robot's the most): 6 s a piece at most
   for (const i of order) { if (n >= want || tries > 40 || Date.now() - t0 > budget) break; const p = r.presses[i]; if (!p && p !== 0) continue; const c0 = st(p);
@@ -3283,6 +3302,9 @@ function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((s
           if (q(Object.assign({}, r, { presses: ps }), {}).ok) continue;   // and the orb itself (the same presses with no orb die)
           ok = { m, ps, zc, at: cd.t }; break; } }
       if (ok && !ENV.GDLM_ORB_LOOSE) { const b = mustHit(ok, cd.c, cd.row); if (!b) { if (ENV.ORBDBG) console.error("orb", k, cd.c, cd.row, "skippable, no block found"); continue; } ok.m = b.m; ok.zc = b.zc; ok.blk = b.nBlk; }
+      // NO CLICK FAR TIGHTER THAN THE TIER'S (2026-12-23): the orb put in the place of a flip had a 46 ms tap in a Hard ball of 200-400 ms
+      // clicks, and that one click cost more than all the others. The orb's tap and the next one keep half the tier's window
+      if (ok && winFloor && !holdMode && !roomy(ok, winFloor)) { if (ENV.ORBDBG) console.error("orb", k, cd.c, cd.row, "too tight for the tier"); continue; }
       if (ok) { r.map = ok.m; r.presses = ok.ps; cur = ok.zc; n++; lastOrb = ok.at; (r.orbClicks = r.orbClicks || []).push({ c: cd.c, row: cd.row, kind: k, blockers: ok.blk || 0 }); break cands; } } }
   if (n) { const c = q(r, {}); if (c.path) r.path = c.path; } return n; }
 function onePits(key, r, LC) { const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), {}); } finally { console.log = log; } };
@@ -3304,7 +3326,7 @@ function onePits(key, r, LC) { const q = z => { const log = console.log; console
 // first press held to the second). Where a wrong way clears, a hazard goes on its own path where it runs 1.2+ rows off the
 // plan's (on a floor a spike, under a roof a hanging one, in the open a small saw), kept only when the plan still clears
 // and that wrong way now dies. r.blockers = [{gap, kind: spam | hold, cell}]. tools/blockers.js counts them on a level.
-function blockers(key, r, LC, share, seed = 1) { const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), { every: 1 }); } finally { console.log = log; } };
+function blockers(key, r, LC, share, seed = 1, floor = 0) { const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), { every: 1 }); } finally { console.log = log; } };
   const P = r.presses || [], W = r.map[0].length, H = r.map.length, out = [];
   const t0 = p => [].concat(p)[0], t1 = p => Array.isArray(p) ? p[1] : t0(p);
   const gaps = []; for (let i = 0; i + 1 < P.length; i++) if (t0(P[i + 1]) - t1(P[i]) >= 2.5) gaps.push(i);
@@ -3336,6 +3358,7 @@ function blockers(key, r, LC, share, seed = 1) { const q = z => { const log = co
         if (!cand.some(k => k.cell === cell && k.row === row)) cand.push({ cell, row, ch }); }
       for (const k of cand.slice(0, 8)) { const m2 = put(r.map, k.cell, k.row, k.ch), z2 = Object.assign({}, r, { map: m2 });
         if (!q(z2).ok) continue; if (!inGap(q(Object.assign({}, wz, { map: m2 })))) continue;
+        if (!FLYING_MODES.has(r.mode) && tightens(key, r, m2, P, LC, [i, i + 1], floor)) continue;
         r.map = m2; out.push({ gap: i, kind, cell: [k.cell, k.row], ch: k.ch }); break; } } } }
   if (out.length) { const c = q(r); if (c.ok) r.path = c.path; }
   return out; }
@@ -4160,7 +4183,7 @@ function make0(key, opts = {}) {
     if (["ball", "spider"].includes(r.mode)) for (let i = 0; i + 1 < r.presses.length; i++) unhold(key, r, LC2, i, i + 1); }
   if (LC2 && r.presses && r.planOk && !r.dual && (r.mode === "ship" || r.mode === "wave") && opts.hazFill !== false && !r.isles)   // (a smooth ship flies round structures of its own, not saws strewn between them: Evgeni 2026-12-23, "these random saws in the ship also look meh")
     hazFill(key, r, LC2, o.tier0 ?? (typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2));
-  if (LC2 && r.presses && r.planOk && !r.dual && opts.blockers > 0) r.blockers = blockers(key, r, LC2, Math.min(1, +opts.blockers), o.seed);
+  if (LC2 && r.presses && r.planOk && !r.dual && opts.blockers > 0) r.blockers = blockers(key, r, LC2, Math.min(1, +opts.blockers), o.seed, roomFloor(opts));
   // release windows (opts.releaseWin; Evgeni 2026-11-30: "you click and have to release not to jump again ... from a blue orb
   // close to the ground its sometimes really really hard"): how long each press may stay down, for typebuild's seed score
   if (LC2 && r.presses && r.planOk && !r.dual && opts.releaseWin) r.release = releaseWins(key, r, LC2, opts.speed || 1);
@@ -4174,7 +4197,7 @@ function make0(key, opts = {}) {
   // click-by-click ball / spider pieces place few orbs of their own (their jump-orb actions rarely keep the tier's window:
   // g169, Evgeni 2026-12-14 "i want some more orb play in sections"): orbClicks tops them up on their existing clicks
   const stepOrbs = r && r.steps && (r.mode === "ball" || r.mode === "spider") && (r.orbClicks || []).length < Math.round(+opts.orbs * (r.map[0] || "").length / 10);
-  if (LC2 && r.presses && r.planOk && !r.dual && (!r.steps || stepOrbs) && opts.orbs > 0 && !opts.draft) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"]);
+  if (LC2 && r.presses && r.planOk && !r.dual && (!r.steps || stepOrbs) && opts.orbs > 0 && !opts.draft) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"], roomFloor(opts));
   // the post-pass (portals put into a finished piece) only on request now (opts.gravPost): Evgeni 2026-12-04, "everything should
   // be planned ... only blockers make sense in post". Types not in GRAV_PLANNED carry no gravity pairs until they plan them.
   if (LC2 && r.presses && r.planOk && !r.dual && opts.gravity !== false && opts.gravPost && !GRAV_PLANNED.has(key)) gravPairs(key, r, LC2, gravRate, o.seed ?? 1);   // gravity by tier (g075); opts.gravity: changes per 10 s, false = off
@@ -4371,6 +4394,7 @@ function make0(key, opts = {}) {
       // the edge left it up to 6 rows off its door, 2026-12-13); kept only when it ends no further from the door than before
       if (f && o.exit != null && FLYING_MODES.has(r.mode)) { const er = pp => { const q = (pp || []).filter(z => z[0] <= W).pop(); return q ? Math.abs(q[1] - o.exit) : 99; };
         if (er(f.path) > Math.max(0.75, er(r.path) + 0.25)) continue; }
+      if (f && !hold && tightens(key, r, f.map, f.presses, LC2, [f.presses.length - 2, f.presses.length - 1], roomFloor(opts))) continue;
       if (f) { r.map = f.map; r.presses = f.presses; if (f.path && f.path.length) r.path = f.path; r.tailFill = p; break; } } }
   if (r.map && LC && r.presses && r.presses.length && r.planOk && LAND_CLOSE.has(key) && !r.dual && opts.closeLandings !== false) closeLandings(key, r, LC);
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FORCE_ALL.has(r.mode) && !r.isles && !r.dual && opts.forceAll !== false) forceAll(key, r, LC2);
@@ -4406,7 +4430,7 @@ function make0(key, opts = {}) {
   // GENERATOR_ISSUES g076): a flying piece whose planned path slides along GD's own ground or the band's invisible roof gets
   // a structure there -- the piece raised a row onto a block floor, a block roof over the ride -- kept when the plan still
   // clears; opts.cover === false = off. tools/rides.js measures it; r.rideCover = what was added, r.bareRides = rides left
-  if (LC2 && r.map && opts.cover !== false) coverRides(key, r, LC2);
+  if (LC2 && r.map && opts.cover !== false) coverRides(key, r, LC2, roomFloor(opts));
   // GAMEPLAY FROM THE FIRST COLUMNS (2026-12-04, tools/layoutstats.js: 22 of 68 joins left over 1.4 s with no click; the first
   // press came 6-7 columns in on staircase / my-mwz2haf0, 12-14 on flappy, so a join's no-click time was the tail before it, the
   // join and that head): columns in front of the first press past HEAD_COLS are cut off the piece -- map, presses, path, offsets
@@ -4710,15 +4734,15 @@ function ridesOf(map, pth, o = {}) {
 }
 // the cover: a bare floor ride -> the whole piece a row up on a block floor (the path, presses unchanged: columns); a bare roof
 // ride -> a block row over the map above the ride (+-2 columns); both tried, then each alone; kept when the plan still clears
-function coverRides(key, r, LC2) {
+function coverRides(key, r, LC2, winFloor = 0) {
   if (!r.map || !r.path || !r.presses || !r.planOk || r.dual || !(RIDE_FLY.has(r.mode) || BAND_ROLL.has(r.mode))) return;
   const q = ridesOf(r.map, r.path, { mode: r.mode }); if (!q.bare) return;
   const W = r.map[0].length, roofs = q.rides.filter(x => x.side === "bare roof"), floors = q.rides.filter(x => x.side === "bare floor");
-  const build = (roof, floor) => { let m = r.map.slice(), path = r.path;
+  const build = (roof, floor, mg = 2) => { let m = r.map.slice(), path = r.path;
     // a ball / spider on its band inside the map: the surface it rolls on becomes blocks in that row (row over / under the ride)
     if (BAND_ROLL.has(r.mode)) { const H = m.length, g = m.map(l => [...l]);
       for (const x of (roof ? roofs : []).concat(floor ? floors : [])) { const q = x.side === "bare roof" ? x.row + 1 : x.row - 1;
-        if (q < 0 || q >= H) continue; for (let c = Math.max(0, x.c0 - 2); c <= Math.min(W - 1, x.c1 + 2); c++) if (g[H - 1 - q][c] === ".") g[H - 1 - q][c] = "#"; }
+        if (q < 0 || q >= H) continue; for (let c = Math.max(0, x.c0 - mg); c <= Math.min(W - 1, x.c1 + mg); c++) if (g[H - 1 - q][c] === ".") g[H - 1 - q][c] = "#"; }
       return { m: g.map(l => l.join("")), path }; }
     if (roof && roofs.length) { const top = Array(W).fill("."); for (const x of roofs) for (let c = Math.max(0, x.c0 - 2); c <= Math.min(W - 1, x.c1 + 2); c++) top[c] = "#"; m = [top.join("")].concat(m); }
     if (floor && floors.length) { m = m.concat(["#".repeat(W)]); path = path.map(([c, y, ...rest]) => [c, +(y + 1).toFixed(2), ...rest]); }
@@ -4731,12 +4755,17 @@ function coverRides(key, r, LC2) {
         for (let i = 0; i < cs.length; i++) { const a = Math.floor(cs[i]), b = i + 1 < cs.length && cs[i + 1] - cs[i] < 1.2 ? Math.ceil(cs[i + 1]) : Math.ceil(cs[i]); for (let c = a; c <= b; c++) put(c, row); } }
       m = g.map(l => l.join("")); }
     return { m, path }; };
-  const tries = [[true, true], [true, false], [false, true]].filter(([a, b]) => (a && roofs.length) || (b && floors.length));
-  for (const [roof, floor] of tries) { const t = build(roof, floor); if (t.m === r.map) continue;
+  const roll = BAND_ROLL.has(r.mode), st0 = r.presses.map(x => Array.isArray(x) ? x[0] : x), had = {};
+  // (a ball / spider: blocks no wider than the ride when the wider ones would tighten a click)
+  const tries = [[true, true], [true, false], [false, true]].filter(([a, b]) => (a && roofs.length) || (b && floors.length)).flatMap(t => roll ? [[...t, 2], [...t, 0]] : [t]);
+  const tight = (m, roof, floor) => roll && winFloor > 0 && (roof ? roofs : []).concat(floor ? floors : []).some(x => st0.some((c, i) => c > x.c0 - 8 && c < x.c1 + 8
+    && tapRoom(key, Object.assign({}, r, { map: m }), LC2, i, winFloor) < winFloor && (had[i] = had[i] ?? tapRoom(key, r, LC2, i, winFloor)) >= winFloor));
+  for (const [roof, floor, mg] of tries) { const t = build(roof, floor, mg); if (t.m === r.map) continue;
     const log = console.log; console.log = () => {}; let c = null; try { c = LC2.planCheck(Object.assign({}, r, { key, map: t.m, path: t.path })); } catch (e) { c = null; } finally { console.log = log; }
     if (!c || !c.ok) continue;
     const path = c.path && c.path.length ? c.path : t.path, left = ridesOf(t.m, path, { mode: r.mode });
     if (left.bare >= q.bare) continue;
+    if (tight(t.m, roof, floor)) continue;
     r.map = t.m; r.path = path; r.rideCover = { roof: roof ? roofs.length : 0, floor: floor ? floors.length : 0 }; if (left.bare) r.bareRides = left.bare; else delete r.bareRides; return; }
   r.bareRides = q.bare; }
 module.exports = { waveWins, waveRoom, heldEntry, HELD_MODES, wallFill, closePrejumps, blockSlide, blockSlides, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };

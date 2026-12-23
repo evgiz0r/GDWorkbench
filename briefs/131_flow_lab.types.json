@@ -1,4 +1,5 @@
 {
+  "exactMarks": true,
  "name": "GDLM 131 flow lab",
  "desc": "A test of the level builder: loudness, faster stretches and the planned camera.",
  "out": "specs/131_flow_lab.json",

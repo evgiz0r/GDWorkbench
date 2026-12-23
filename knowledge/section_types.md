@@ -1686,6 +1686,15 @@ spider in short steps and leave dashes 200 ms+ of room. The click-by-click gener
   swing's or wave's gates) now count in the build's time line, so the next section still starts on the music. Costs almost no clicks (14 pieces a mode).
 - **Ball / spider, second round** (2026-12-23): up to 3 falls or pad hops between clicks, a click soon after a landing, falls to the end of the
   piece. Flat share 60-80% -> 47-69%; clicks a second ball 1.35-1.6, spider 0.9-1.5 (real 1.45 / 1.7).
+- **No click far tighter than its section, dashes in measure** (2026-12-23, after the flow lab played Normal where Hard was asked). In v2 one
+  window of ~46 ms costs as much as 30 loose flips, so one tight click set the whole piece's difficulty. Now: a click whose human window falls
+  under 0.7 x the tier's (`design.spikeCap`, 0 = off) is taken back and another drawn; the passes after the plan (orbs, blockers, blocks on a
+  bare ride, the extra last click) must leave a click half the tier's window (`tapRoom()` / `tightens()` in sectiongen, make option `tapRoom`);
+  a robot's letting go counts as a click; a dash is drawn a third as often while the piece is behind its target (`design.dashMore: true` = off),
+  and the clicks that can be tight take up to 1.8 x their share then (`design.catchUp`).
+  Got / asked, median of 5-6 seeds (Normal, Hard, Harder, Insane): ball 1.4, .9, .9, .6 (was 3.5, 2.4, 1.2); spider 1.1, .7, .8, .8 (was 3);
+  cube .3, .7, .8, .7 (Hard was .5); robot .5, .3, .9, .6 (Harder was 1.7). **Open**: a Hard robot and a Normal cube still come out easy; the
+  calibrated tier barely moves them, it is the choice of actions.
 - **Open**: that is still flatter than real levels (20 to 35%). What is left is mostly the calm spot after a size change, a column or two after each
   landing and the two ends. `tools/stepflow.js` measures all of this.
 
