@@ -26,7 +26,7 @@ left through the forest and the clock tower) and a second one turns it back.
   building at a time; the background stands still while it turns.
 - **How it reads.** Dark ledge with one pale edge = stand. Purple rail with red thorns = kills. Arrow on a ledge = jump there. The gate is as high
   as the way through. A place never wears the rail's or the ledge's colour (the first space station had blue panels beside blue walls: now mauve).
-- **Cost.** 141.6k objects, about 31k triggers, 60 fps in GD all the way, loaded in 0.64 s. A record of all firings per drawn tick made the viewer
+- **Cost.** 142.8k objects, about 31k triggers, 60 fps in GD all the way, loaded in 0.64 s. A record of all firings per drawn tick made the viewer
   need 4 GB; see PERF.md "Opening a level with 50,000 triggers".
 - **Mirror portals (45 / 46)** flip only the picture. The sim plays on as before; the viewer and `wbshots.js` flip while the view rides with him
   (`lib/scene.js` `mirrorAt`), and stand unflipped when you look around freely.
@@ -60,6 +60,15 @@ second is covered: GD parks the camera on a first attempt).
 - **A trap found here:** with the start covered, a first jump before 1.4 s is blind. `tools/startfade.js` only asks for the cover, not for the jump.
 
 ## GD runs
+
+**123 in full, third round, 2026-12-23** (`knowledge/labs/gdlm123_full_runs.txt`): 3 of 3 cleared, 60 fps in all twelve stretches (1% low 57-58). What its
+pictures still showed, changed after it (drawing only, the play is the same):
+- **A mirror turn shows GD's own background at both sides** while the picture is squeezed (0.3 s), so its colour channel (1000) has to follow the
+  sky: here the middle of the sky mixed with a dark plum. The viewer paints it too since then (`lib/scene.js`); before, it left the last frame there.
+- **GD leaves out one piece of the moon's rim** (a wedge at the top right, the same one of 44 in every run, though the level holds it; cause not
+  found). The moon's cream is drawn twice in two sizes, so another piece lies under the gap. Not looked at in GD yet.
+- Decals on a turning wall go out just before the wall's edge, ledges and rails a little after it (`drum.js` `SEE` 1.22, was 1.4: past that the
+  slices stand like stairs).
 
 **Run 1, 2026-12-23** (PC, probe mod, planned routes; `knowledge/labs/gdlm123_runs.txt`, `gdlm124_runs.txt`): both cleared 3 of 3 on the first attempt, 60 fps (1% low 57-58), loaded in 0.17 / 0.15 s. The sim and GD agree apart from single ticks at spider teleports. Turning wall, folds, turns and sliding rooms all work in GD. What the pictures showed, fixed after it:
 - 123's last 0.6 s: the tower slid away while the view stood still. Not GD's camera: 28 hidden blocks of the last platform reached 256 units past the planned end, so GD went on after the camera and the turning had stopped. Now they move out at the start (`tuckEnd`), and view, tower and sky stop together 60 units before the end while he runs on along the balcony.

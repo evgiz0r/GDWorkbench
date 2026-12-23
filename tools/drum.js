@@ -14,7 +14,7 @@
 const K = require("./scenekit.js");
 const f3 = v => +v.toFixed(3);
 class Drum {
-  constructor(o) { Object.assign(this, { TILT: 0.1, A0: 1.6, RATE: 2.82, SEE: 1.4 }, o); this.turns = this.turns || [{ a: 0, b: this.xEnd, R: this.R }]; this.g = new Map(); this.moves = 0; }
+  constructor(o) { Object.assign(this, { TILT: 0.1, A0: 1.6, RATE: 2.82, SEE: 1.22 }, o); this.turns = this.turns || [{ a: 0, b: this.xEnd, R: this.R }]; this.g = new Map(); this.moves = 0; }
   // the stretch that column X turns in (null = flat), and the place of the axis when he is at px
   // wide = the wall itself: it also has the sides he sees before the turn starts and after it ends
   of(X, wide) { const m = wide ? 1.6 : 0; return this.turns.find(w => X >= w.a - m * w.R && X <= w.b + m * w.R) || null; }
