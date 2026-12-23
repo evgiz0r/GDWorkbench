@@ -50,6 +50,26 @@
   "doing": "sent to the Hellgate rebuild"
  },
  {
+  "id": "flow",
+  "area": "gameplay",
+  "title": "play that does not change: pacing, sweeps, no calm and busy parts",
+  "words": "not playing enough mid-map, want short sweeps",
+  "said": 3,
+  "unit": "rate",
+  "goal": 2,
+  "doing": "rules from newer levels, in the generators"
+ },
+ {
+  "id": "fast",
+  "area": "gameplay",
+  "title": "two clicks almost at once",
+  "words": "impossible double click",
+  "said": 2,
+  "unit": "rate",
+  "goal": 0.2,
+  "doing": ""
+ },
+ {
   "id": "unseen",
   "area": "gameplay",
   "title": "the next landing or dash target is off the screen",
@@ -112,11 +132,11 @@
  {
   "id": "portal-flip",
   "area": "gameplay",
-  "title": "a gravity portal doing a click's job",
+  "title": "portals that turn a ball, spider or swing for the player",
   "words": "portals replace a click",
   "said": 2,
   "unit": "rate",
-  "goal": 0.3,
+  "goal": 1.0,
   "doing": ""
  },
  {

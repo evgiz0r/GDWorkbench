@@ -783,6 +783,91 @@
    ],
    "note": "wave only; ship and swing assumed the same",
    "priority": 2
+  },
+  {
+   "id": "orb-turned-box",
+   "area": "physics",
+   "claim": "An orb turned off the grid is touched by its turned box and the player's turned box, both ways",
+   "model": "lib/physics.js ORB_OBB (GDLM_ORB_OBB=0 = old)",
+   "status": "confirmed",
+   "src": "PHYSICS.md \"Turned orbs\"",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tests/turned_orb.js"
+   },
+   "evidence": [
+    "knowledge/labs/gdlm121_full_run1.txt (2026-12-23): three -45 degree dash orbs taken 5-9 ticks later than the old box, 0-3 with the rule"
+   ],
+   "note": "an upright orb keeps the plain box",
+   "priority": 2
+  },
+  {
+   "id": "cube-head-ceiling-slope",
+   "area": "physics",
+   "claim": "An upright cube rising into a ceiling slope dies the tick its centre is within 15 / cos(angle) of the slope's line",
+   "model": "lib/physics.js CEILHEAD (GDLM_CEILHEAD=0 = old)",
+   "status": "confirmed",
+   "src": "PHYSICS.md",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tests/ceil_head.js"
+   },
+   "evidence": [
+    "knowledge/labs/gdlm121_full_run3.txt (2026-12-23): dead on tick 6413"
+   ],
+   "note": "unmeasured: the robot, and an upside-down cube's head on a floor slope",
+   "priority": 2
+  },
+  {
+   "id": "wave-slope-d-ride",
+   "area": "physics",
+   "claim": "A wave slides down a 45-degree slope only while its box touches a D block (1755), 7.07 over the line; clear of the last D block it dies",
+   "model": "lib/physics.js WAVERIDE (GDLM_WAVERIDE=0 = old)",
+   "status": "confirmed",
+   "src": "PHYSICS.md",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tests/wave_ride.js"
+   },
+   "evidence": [
+    "knowledge/labs/gdlm121_full_run4.txt (2026-12-23): dead on tick 6627"
+   ],
+   "note": "unmeasured: upside down and slopes going up",
+   "priority": 2
+  },
+  {
+   "id": "wave-ceiling-slope",
+   "area": "physics",
+   "claim": "A wave without a D tile is neither snapped onto nor held under a ceiling slope and its whole box dies there, upside down the same",
+   "model": "lib/physics.js GDLM_WAVECEIL / GDLM_WAVECEILSNAP / GDLM_WAVECEILFLIP (old rules)",
+   "status": "confirmed",
+   "src": "PHYSICS.md \"Wave under a ceiling slope\"",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tools/probe_frames.js <log> <level> steps"
+   },
+   "evidence": [
+    "Hellgate 1:34 v16, v19, v20 probe runs (2026-12-20): the sim dies on GD's tick 7479 and 7032"
+   ],
+   "note": "",
+   "priority": 2
+  },
+  {
+   "id": "zoom-band-centre",
+   "area": "physics",
+   "claim": "A zoom out just before a flying portal grows the band about its centre (height H / z at the zoom's target), never under the ground",
+   "model": "lib/physics.js offsetBand (GDLM_ZOOMBAND=bottom = old)",
+   "status": "confirmed",
+   "src": "knowledge/camera_gd.md \"A zoom before a ship portal\"",
+   "test": {
+    "kind": "probeagree",
+    "cmd": "node tests/camview.js"
+   },
+   "evidence": [
+    "Hellgate 1:34 v22 probe run (2026-12-21): the ship falls with GD tick for tick"
+   ],
+   "note": "the exact floor rests on one run (under 82); the roof's half is unmeasured there",
+   "priority": 2
   }
  ]
 }

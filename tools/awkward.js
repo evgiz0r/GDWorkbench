@@ -17,6 +17,8 @@
 //   open     a ship / wave / swing / ufo with no walls near: nothing to do ("the ship is too open")
 //   hole     no floor under a grounded mode, or a corridor that stops, for a few columns at a mode change or at the level's end
 //   idle     a saw or spike hanging in the air near the route that no mistake ever reaches ("a lot of spikes in the air", "random saws")
+//   flip     a portal turns the gravity of a ball / spider / swing: the one thing its click is for, done for the player ("portals replace a click")
+//   fast     two clicks closer than FAST_S that both have to happen ("impossible double click")
 // Module: open(file, {events}) -> L; find(L, {only, trials, say}) -> [{kind, t, block, mode, text, n}].
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
@@ -24,10 +26,10 @@ const fs = require("fs"), zlib = require("zlib"), path = require("path");
 const TPS = 240, MS = 1000 / TPS, STEP = 30;
 const K = {
   READ_MS: 260, BEYOND: 24, TRAP_SHARE: 0.35, TRAP_MS: 50, NOISE_MS: 26, FLY_LAG_MS: 60, FLY_NOISE: 7, SPIKE_X: 3, SPIKE_MIN: 0.3,
-  DOUBLE_S: 1, MISS_N: 3, IGNORE_S: 0.8, SEE_S: 0.2, LEAD_S: 0.5, SEE_MARGIN: 15, HOLD_N: 5, HOLD_S: 1.5, SLIDE_S: 0.18, SLIDE_ROWS: 2.5, OPEN_ROWS: 8, OPEN_S: 1, HOLE_COLS: 2,
+  DOUBLE_S: 1, MISS_N: 3, IGNORE_S: 0.8, SEE_S: 0.2, LEAD_S: 0.5, SEE_MARGIN: 15, HOLD_N: 5, HOLD_S: 1.5, SLIDE_S: 0.18, SLIDE_ROWS: 2.5, OPEN_ROWS: 8, OPEN_S: 1, HOLE_COLS: 2, FAST_S: 0.13,
 };
 const FLY = new Set(["ship", "ufo", "wave", "swing"]), GROUND = new Set(["cube", "robot", "ball", "spider"]);
-const KINDS = ["trap", "spike", "double", "useless", "ignore", "unseen", "slide", "open", "hole", "idle"];
+const KINDS = ["trap", "spike", "double", "useless", "ignore", "unseen", "slide", "open", "hole", "idle", "flip", "fast"];
 
 function open(file, o = {}) {
   const io = require("./io.js"), { GD } = io; let level, events = o.events, name = path.basename(file), levelStr;
@@ -110,7 +112,7 @@ const CHECK = {
         const n = P.filter(p => p.a >= t && p.a < to - 24).length; const mine = how === "lazy taps" ? Math.ceil((to - t) / 96) : 0;
         if (n - mine > best.n) Object.assign(best, { n: n - mine, all: n, how, to, end: to < e || q.done }); }
       const jumper = path[t].mode === "cube" || path[t].mode === "robot", easy = best.how === "holding" && jumper;   // a held run of jumps is a normal thing up to a point
-      if (best.n >= (easy ? K.HOLD_N : K.MISS_N) && best.to - t >= (easy ? K.HOLD_S : K.IGNORE_S) * TPS) { say("ignore", t, `${best.how} lives ${((best.to - t) / TPS).toFixed(1)} s, past ${best.all} of the route's clicks, ${best.end ? "to the end of the part" : "then dies"}`, best.n); covered = best.to; } } },
+      if (best.n >= (easy ? K.HOLD_N : K.MISS_N) && best.to - t >= (easy ? K.HOLD_S : K.IGNORE_S) * TPS) { say("ignore", t, `${best.how} lives ${((best.to - t) / TPS).toFixed(1)} s, past ${best.all} of the route's clicks, ${best.end ? "to the end of the part" : "then dies"}`, best.n, best.to); covered = best.to; } } },
 
   // the place the player comes down (or a dash ends): in the picture SEE_S before the click that sends them there, and LEAD_S before
   // they arrive. The view is GD's own camera with its zoom and offsets (tools/sceneview.js).
@@ -126,10 +128,10 @@ const CHECK = {
       for (let k = q.a + 1; k <= q.b + 1; k++) { const flat = k <= q.b && Math.abs(path[k].y - path[k - 1].y) < 0.02; if (flat && a < 0) a = k; if (!flat && a >= 0) { const d = (k - a) / TPS; sum += k - a;
           if (d >= K.SLIDE_S) { let wide = 0; for (let j = a; j < k; j += 4) { const r = room(L, path[j].x, path[j].y); if (r.all >= K.SLIDE_ROWS) wide++; } const share = wide / Math.ceil((k - a) / 4);
             if (share > 0.4) say("slide", a, `the wave slides ${d.toFixed(2)} s with ${room(L, path[(a + k) >> 1].x, path[(a + k) >> 1].y).all} open rows`, +d.toFixed(2)); } a = -1; } }
-      const sh = sum / (q.b - q.a); if (sh > 0.2) say("slide", q.a, `this wave part slides ${Math.round(sh * 100)}% of its time`, +sh.toFixed(2)); } },
+      const sh = sum / (q.b - q.a); if (sh > 0.2) say("slide", q.a, `this wave part slides ${Math.round(sh * 100)}% of its time`, +sh.toFixed(2), q.b); } },
 
   open(L, say) { const { path } = L; for (const q of stretches(path)) { if (!FLY.has(q.mode)) continue; let a = -1;
-      for (let k = q.a; k <= q.b + 1; k += 6) { const r = k <= q.b ? room(L, path[k].x, path[k].y, 16) : { all: 0 }, wide = r.all >= K.OPEN_ROWS; if (wide && a < 0) a = k; if (!wide && a >= 0) { if (k - a >= K.OPEN_S * TPS) say("open", a, `${q.mode} with ${K.OPEN_ROWS}+ open rows for ${((k - a) / TPS).toFixed(1)} s`, +((k - a) / TPS).toFixed(1)); a = -1; } } } },
+      for (let k = q.a; k <= q.b + 1; k += 6) { const r = k <= q.b ? room(L, path[k].x, path[k].y, 16) : { all: 0 }, wide = r.all >= K.OPEN_ROWS; if (wide && a < 0) a = k; if (!wide && a >= 0) { if (k - a >= K.OPEN_S * TPS) say("open", a, `${q.mode} with ${K.OPEN_ROWS}+ open rows for ${((k - a) / TPS).toFixed(1)} s`, +((k - a) / TPS).toFixed(1), k); a = -1; } } } },
 
   hole(L, say) { const { path } = L, C = cellsOf(L), S = stretches(path), seen = new Set();
     const near = S.slice(1).map(q => q.a).concat(L.end);
@@ -150,6 +152,12 @@ const CHECK = {
         for (const how of [[], [{ a: t, b: 1e9 }], [{ a: t, b: t + 10 }], [{ a: t, b: t + 40 }], Array.from({ length: 12 }, (_, i) => ({ a: t + i * 40, b: t + i * 40 + 12 }))]) { const q = L.play(L.at(t), how, h.k + 60); if (q.dead && q.killer && h.all.has(q.killer) || (q.killer && Math.hypot(q.killer.x - h.x, q.killer.y - h.y) < 50)) { hit = true; break; } } }
       if (!hit) list.push(h); }
     L.air = { all: hz.length, idle: list.length }; for (const h of list) say("idle", h.k, `a hazard in the air ${Math.abs((h.y - path[h.k].y) / 30).toFixed(1)} blocks ${h.y > path[h.k].y ? "over" : "under"} the route that no mistake reaches`, 1); },
+
+  flip(L, say) { const { path, P } = L; let i = 0; for (const q of stretches(path)) { if (!["ball", "spider", "swing"].includes(q.mode)) continue;
+      for (let k = q.a + 24; k <= q.b; k++) { if (path[k].up === path[k - 1].up) continue; while (i < P.length && P[i].a < k - 4) i++; if (i < P.length && P[i].a <= k + 1 || P.some(p => p.a < k && p.b >= k - 1)) continue;   // his own click did it
+        const last = P.filter(p => p.a < k).pop(); say("flip", k, last && k - last.a < 60 ? `a portal turns the ${q.mode} ${Math.round((k - last.a) * MS)} ms after his own click did` : `a portal turns the ${q.mode} for the player`, 1); } } },
+
+  fast(L, say) { const { P, path } = L; for (let i = 1; i < P.length; i++) { const d = P[i].a - P[i - 1].a, m = path[P[i].a] && path[P[i].a].mode; if (m && !["ship", "wave"].includes(m) && d < K.FAST_S * TPS) say("fast", P[i - 1].a, `two ${m} clicks ${Math.round(d * MS)} ms apart`, 1); } },
 
   spike(L, say, o) { const { P, path, GD, w } = L, n = o.trials || 24, R = rng(7), heat = P.map(() => 0), tried = P.map(() => 0);
     // click modes: this click and the ones round it each NOISE_MS off; who dies before the click after next?
@@ -172,7 +180,7 @@ const CHECK = {
 };
 
 function find(L, o = {}) { const out = [], only = o.only || KINDS;
-  for (const k of KINDS) { if (!only.includes(k)) continue; const t0 = Date.now(); CHECK[k](L, (kind, tick, text, n) => { const r = { kind, t: +(tick / TPS).toFixed(2), block: +L.block(tick).toFixed(1), mode: L.path[Math.min(L.end, Math.round(tick))].mode, text, n }; out.push(r); if (o.say) o.say(r); }, o); if (o.time) o.time(k, Date.now() - t0); }
+  for (const k of KINDS) { if (!only.includes(k)) continue; const t0 = Date.now(); CHECK[k](L, (kind, tick, text, n, to) => { const r = { kind, t: +(tick / TPS).toFixed(2), ...(to ? { to: +(to / TPS).toFixed(2) } : {}), block: +L.block(tick).toFixed(1), mode: L.path[Math.min(L.end, Math.round(tick))].mode, text, n }; out.push(r); if (o.say) o.say(r); }, o); if (o.time) o.time(k, Date.now() - t0); }
   return out.sort((a, b) => a.t - b.t); }
 module.exports = { open, fromLevel, find, stretches, room, KINDS, K };
 
