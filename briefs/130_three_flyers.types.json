@@ -1,0 +1,30 @@
+{
+ "name": "GDLM 130 three flyers",
+ "desc": "Ship, swing and wave, one after the other.",
+ "title": "Three Flyers",
+ "out": "specs/130_three_flyers.json",
+ "song": 343707,
+ "to": 47.856,
+ "exactEnd": true,
+ "marks": [8.135, 21.375, 34.615],
+ "marksOnly": true,
+ "split": 99,
+ "tier": "Normal",
+ "seed": 130,
+ "looks": { "calm": "hellgate", "drop": "hellgate", "break": "hellgate" },
+ "dress": { "style": "forge" },
+ "indicator": "spark",
+ "indicators": false,
+ "session": "flyers",
+ "sections": [
+  { "tier": "normal", "mode": "cube", "speed": "1x" },
+  { "tier": "normal", "mode": "ship", "type": "smoothship", "speed": "1x" },
+  { "tier": "normal", "mode": "swing", "type": "smoothswing", "speed": "1x" },
+  { "tier": "normal", "mode": "wave", "type": "motifwave", "speed": "1x" }
+ ],
+ "exactMarks": true,
+ "moments": { "booms": [8.135, 21.375, 34.615] },
+ "notes": "The three flying generators of 2026-12-23 (knowledge/section_types.md \"Flying that is fun\"), one section each.",
+ "reuseSong": true,
+ "reuseWhy": "a generator demo on the short Hellgate song, not a new level"
+}

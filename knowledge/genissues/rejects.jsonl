@@ -52135,3 +52135,9 @@
 {"at":"2026-12-23T08:13:06.473Z","kind":"seed","level":"GDLM 121 hellgate full","sec":25,"type":"smoothship","mode":"ship","tier":"normal","seed":12350,"ok":true,"terms":["empty ends=0.56","low cps=0.14"]}
 {"at":"2026-12-23T08:13:06.508Z","kind":"seed","level":"GDLM 121 hellgate full","sec":26,"type":"stepball","mode":"ball","tier":"normal","seed":12365,"ok":true,"terms":["empty ends=0.36","needs deadend"]}
 {"at":"2026-12-23T08:13:06.529Z","kind":"seed","level":"GDLM 121 hellgate full","sec":27,"type":"stepcube","mode":"cube","tier":"normal","seed":12371,"ok":true,"terms":["empty ends=0.96"]}
+{"at":"2026-12-23T11:49:23.439Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13000,"ok":true,"terms":[]}
+{"at":"2026-12-23T11:49:23.696Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13001,"ok":true,"terms":[]}
+{"at":"2026-12-23T11:49:23.945Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13002,"ok":true,"terms":["spam"]}
+{"at":"2026-12-23T11:49:25.024Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":["needs deadend"]}
+{"at":"2026-12-23T11:49:25.216Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13004,"ok":true,"terms":[]}
+{"at":"2026-12-23T11:49:25.466Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13005,"ok":true,"terms":[]}

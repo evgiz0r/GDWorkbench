@@ -49,6 +49,7 @@
 //   play flow      SAME / JOINS (nothing changes for long, or only at the joins), FLAT, SWEEPS, RELEASE (dash), EVEN, TAIL, ZOOM (tools/flowcheck.js)
 //   awkward        the level played badly from its route: jumps that die on the block behind the spike, modes under a second, clicks and parts
 //                  that can be ignored, holes at joins, two clicks at once (tools/awkward.js; Evgeni 2026-12-23)
+//   alive          LOW: skin, hazards, still, moves, zoom, objects, player against 105 popular levels (tools/alive.js)
 //   click density  mode stretches with almost no clicks (SPARSE) and long no-click joins (JOIN, 1.2 s), GAP over 1.5 s, FALL after the last press (tools/clickdensity.js; Evgeni 2026-12-01 / 12-02)
 //   on the music   mode and speed portals off the beat, the song's big hits with nothing on them (tools/beatmarks.js; Evgeni 2026-12-23)
 //   hazard pattern  hazards strewn along a roof / floor off the path with no pattern (tools/hazpattern.js; Evgeni 2026-12-02)
@@ -195,6 +196,8 @@ function rulesOf(file, opts = {}) {
   try { const A = require("./awkward.js"), W = A.open(file); add("awkward", A.find(W, { only: ["trap", "double", "fast", "hole", "ignore", "useless"] }).map(r => `${r.kind} at ${r.t} s (block ${r.block}): ${r.text}`)); } catch (e) { if (!/no route/.test(e.message)) add("awkward", ["error: " + e.message]); }
   // play changes and moves as real levels do: inside the sections too, short sweeps, dashes with room to let go (Evgeni 2026-12-23; tools/flowcheck.js)
   try { add("play flow", require("./flowcheck.js").check(file).issues); } catch (e) { add("play flow", ["error: " + e.message]); }
+  // alive to look at, as popular levels are: structures and hazards that do something, zoom that breathes, the player answered (Evgeni 2026-12-23: "nothing moves"; tools/alive.js)
+  try { add("alive", require("./alive.js").check(file).issues); } catch (e) { add("alive", ["error: " + e.message]); }
   // 2026-12-02, Evgeni's GDLM 101 marks: hazards strewn off the path with no pattern, presses on their window's late edge, a
   // saw in a slope, a portal with a block over its box (tools/hazpattern.js, latepress.js, sawblock.js, gateseal.js)
   add("portal in block", require("./playtop.js").inBlock(L.level).map(q => `portal ${q.id} at block ${q.block} row ${q.row}: a block ${q.depth} units into its box (Evgeni 2026-12-02: "portal hidden with half block")`));
