@@ -59,14 +59,8 @@ function shipRoom(GD, w, path, o = {}) {
 // tier: a name, or a function of the saw entry (e.g. by floor) -> a name
 function ruleOf(q, tier) { const t = typeof tier === "function" ? tier(q) : tier; return (SAW_ROOM[String(t || "normal").toLowerCase()] ?? SAW_ROOM.normal) + (MODE_ROOM[q.mode] || 0); }
 function tight(list, tier) { return list.map(q => ({ ...q, rule: ruleOf(q, tier) })).filter(q => q.room < q.rule); }
-function routeOf(L, f) {
-  const S = require("./solutions.js").get(L.levelStr, true); if (S && S.events) return { events: S.events, from: "saved route" };
-  const side = f.replace(/\.gdlvl$/, ".planned.json"), fs = require("fs");
-  if (fs.existsSync(side)) try { const j = JSON.parse(fs.readFileSync(side, "utf8")); if (j && Array.isArray(j.events)) return { events: j.events, from: "route beside the level" }; } catch (e) {}
-  // (the route committed beside the level, <level>.route.json: a level put out of a cloud build has only that)
-  const own = f.replace(/\.gdlvl$/, ".route.json"); if (fs.existsSync(own)) try { const j = JSON.parse(fs.readFileSync(own, "utf8")); if (j && Array.isArray(j.events)) return { events: j.events, from: "route beside the level" }; } catch (e) {}
-  const P = require("./planned.js"), ev = P.plannedEvents(L.rec && L.rec.k2 || "", f); return ev ? { events: ev, from: "planned presses" } : null;
-}
+// the level's route: the one that clears today, else the one that gets furthest (tools/solutions.js clearing); null with none
+const routeOf = (L, f) => require("./solutions.js").clearing(L, f);
 // check(file, tier) -> {from, list, bad} on the level's route (saved, beside it, planned); null with no route (tools/rules.js)
 function check(file, tier) { const { readGdlvl, GD } = require("./io.js"), L = readGdlvl(file), R = routeOf(L, file); if (!R) return null;
   const w = GD.makeWorld(L.level.objects, L.level.header), list = shipRoom(GD, w, GD.run(w, R.events).path); return { from: R.from, list, bad: tight(list, tier) }; }

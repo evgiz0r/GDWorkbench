@@ -42,7 +42,7 @@ const VFX = require("../lib/vfx.js").VFX, LOOK = require("../lib/look.js").LOOK,
 { require("child_process").execFileSync(process.execPath, [path.join(__dirname, "..", "tools", "story3d.js")], { stdio: "pipe", windowsHide: true });
   const spec = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "specs", "90_story3d.json"), "utf8"));
   assert.strictEqual(spec.song.custom, 550054); assert(spec.tv && spec.room && spec.depth.stations.length === 2, "three parts");
-  assert(spec.seedPresses.every(p => p.t < 20.2), "seeded taps on the tables only");
+  assert(spec.seedPresses.every(p => p.t < 20.2 || p.t > 60), "seeded taps on the tables and in the game on the monitor only");
   assert(spec.objects.some(o => o[0] === 2902) && spec.objects.some(o => o[0] === "ball portal"), "teleports to the floor, then the ball"); }
 console.log("story3d: ok");
 

@@ -1849,6 +1849,15 @@ function joinCheck(brief, r, bo, rounds = 4) {
         if (g.done.length) { level = g.level; w = g.w; }
         if (g.done.length || g.left.length) console.log(`   join check: ${g.done.length} transition fix(es) by structure (${g.done.map(q => q.t + " s " + q.how).join(", ")})${g.left.length ? `, ${g.left.length} left (${g.left.map(q => q.t + " s " + q.why).join(", ")})` : ""}`);
       }
+      // ... AND WHAT IS STILL SHUT GETS A REPAIR BUILT IN (2026-12-23, GDLM 130: a tap right after the ship -> swing gate and a wave let go
+      // at its gate died; two rounds of new seeds did not open them, a cut-back roof block and two floor blocks did): tools/gateopen.js
+      // tries a ramp, a level roof, a filled step, a slide tile there, keeping only what leaves the route as it is
+      if (brief.gateFill !== false) {
+        const objs = require("./handpolish.js").playOf(level), w3 = GD.makeWorld(objs, level.header), keep = spec.objects, g = require("./gateopen.js").fix(spec, { objs, header: level.header, w: w3, ev: sd.events, run: GD.run(w3, sd.events) });
+        if (g.done.length && g.clears) { const log = console.log; let l2; console.log = () => {}; try { l2 = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+          const w2 = GD.makeWorld(l2.objects, l2.header); if (GD.run(w2, sd.events).done) { level = l2; w = w2; } else { spec.objects = keep; g.lines.push("(taken back: the built level's route died)"); } }
+        for (const l of g.lines) console.log(`   join check: gate ${l}`);
+      }
       // THE WAVE'S NARROW SPOTS (2026-12-22, Hellgate 1:34 v25, 35.3 s): a floor peak / roof dip that leaves the clicks round it under
       // 150 ms (fairness.js "wave") comes off its wall, only while the route still clears (tools/wavepinch.js)
       if (brief.pinchFill !== false && spec.objects.some(o => Array.isArray(o) && o[0] === "wave portal")) {

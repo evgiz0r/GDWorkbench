@@ -23,10 +23,10 @@ const box = o => { const p = o.props || {}, s = +(p[32] || 1), w = 15 * s * +(p[
 function check(level) {
   const bl = BL.blendChannels(level.header), cells = new Map(), pairs = new Map();
   // deco against deco only: the play blocks and hazards are dressed over on purpose (the dressing draws over them in GD)
-  const GD = require("./io.js").GD, deco = o => { const k = (GD.objInfo(o.id) || {}).kind; return !k || k === "decoration" || k === "deco"; };
+  const { GD, ONE } = require("./io.js"), deco = o => { const k = (GD.objInfo(o.id) || {}).kind; return !k || k === "decoration" || k === "deco"; };
   const drawn = level.objects.filter(o => art(o.id) && o.id !== 914 && deco(o) && !bl.has(chOf(o)) && +((o.props || {})[1007] || 1) > 0);
   for (const o of drawn) { const b = box(o); for (let c = Math.floor(b[0] / 90); c <= Math.floor(b[1] / 90); c++) { if (!cells.has(c)) cells.set(c, []); cells.get(c).push([o, b]); } }
-  for (const o of drawn) {
+  for (const o of drawn) { if (!ONE.inX(o.x)) continue;
     const b = box(o), L = layerOf(o), Z = orderOf(o), S = sheetOf(o), seen = new Set();
     for (let c = Math.floor(b[0] / 90); c <= Math.floor(b[1] / 90); c++) for (const [q, qb] of cells.get(c) || []) {
       if (seen.has(q)) continue; seen.add(q);

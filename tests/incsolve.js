@@ -10,7 +10,7 @@ const { GD, readGdlvl } = require("../tools/io.js");
 const I = require("../lib/incsolve.js").incsolve;
 let fail = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fail++; };
-const lvl = f => readGdlvl(path.join(__dirname, "..", "levels", f));
+const lvl = f => { const p = path.join(__dirname, "..", "levels", f); return readGdlvl(require("fs").existsSync(p) ? p : path.join(path.dirname(p), "archive", f)); };
 const memStore = () => { const m = new Map(); return { get: k => m.get(k), put: r => { if (!m.has(r.key)) m.set(r.key, []); m.get(r.key).push(r); } }; };
 const noSearch = () => ({ ok: false, why: "no search in the quick test" });
 // a route for a level: the saved one when it still finishes, else a solve (only cube levels here: seconds)
@@ -24,10 +24,11 @@ function route(L) {
 const L = lvl("gdlm_41_classic.gdlvl"), w = GD.makeWorld(L.level.objects, L.level.header), ev = route(L);
 ok(!!ev, "GDLM 41 has a route");
 const p = GD.run(w, ev).path;
-// states across a reordered object list
-const w2 = GD.makeWorld(L.level.objects.slice().reverse(), L.level.header), p2 = GD.run(w2, ev).path;
+// states across a shifted object list: every index moves, the order stays (GD tests blocks of one section in list order and
+// remembers the last one for the jump snap, so another order is another run)
+const w2 = GD.makeWorld([900, 930, 960].map(x => ({ id: 1764, x, y: 600, rot: 0, props: { 1: "1764", 2: String(x), 3: "600" } })).concat(L.level.objects), L.level.header), p2 = GD.run(w2, ev).path;
 const ck = I.checkpoints(w, ev, p);
-ok(ck.length >= 10 && ck.every(([t, h, c]) => I.sameState(I.canon(w2, p2[t]), c)), "checkpoints (" + ck.length + ", " + JSON.stringify(ck).length + " bytes) equal on a reordered copy");
+ok(ck.length >= 10 && ck.every(([t, h, c]) => I.sameState(I.canon(w2, p2[t]), c)), "checkpoints (" + ck.length + ", " + JSON.stringify(ck).length + " bytes) equal on a copy with every index shifted");
 ok(!I.sameState(I.canon(w, p[ck[3][0]]), ck[4][2]), "different ticks are different states");
 // a checkpoint state restores exactly: replaying the rest from it gives the same end
 const [tc] = ck[5], rest = I.runFrom(w, p[tc], I.heldBefore(ev, tc), ev.filter(e => e.tick >= tc));

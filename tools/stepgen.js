@@ -204,7 +204,7 @@ function stepcube(o) {
   // the "no free click" shift: half the tier's target window (winMs is 0.75 x it), columns; under normal none. design.free: false = off
   // (not the spider yet: its swipes land wherever the next surface is, so no shift dies and from 1.3 up no piece placed at all;
   // its free clicks are still closed after the piece by sectiongen's pass)
-  const FREE = () => DS.free === false || d < 0.35 - 1e-9 || M === "ufo" || M === "spider" ? 0 : winMs() / 0.75 / 2000 * CPS;
+  const FREE = air => DS.free === false || d < 0.35 - 1e-9 || M === "ufo" || M === "spider" ? 0 : (air ? winMs0() : winMs()) / 0.75 / 2000 * CPS;   // (an orb click by the tier's own window: by the steered one no yellow orb was left in a Hard cube)
   const tightShare = () => DS.tight != null ? DS.tight : (M === "cube" || M === "robot") && d >= 0.6 ? Math.min(1, 0.3 + 0.7 * (d - 0.6)) : 0;
   // DIFFICULTY BUILT IN FROM THE START (Evgeni 2026-12-09: "the difficulty should be accounted from the start", "we rather build
   // properly than adjust and resolve"): every placed click's window is measured as it is placed (the press moved early / late
@@ -435,8 +435,8 @@ function stepcube(o) {
       // shifted tick, as GD plays an early press into a landing). Holds (robot) keep their own height check below.
       // One side at least (both sides only where the cube / robot geometry can't tell an early jump from a late one was too strict:
       // hard cube pieces stopped placing); the other side is free up to the tier's floor, which v2 prices and the strain steers.
-      if (FREE() > 0 && !(a === "dash" && DEASE > 0)) for (let i = n0.length; i < pr.length; i++) { if (Array.isArray(pr[i])) continue; let dies = 0;
-        for (const dl of [-FREE(), FREE()]) { const q = pr.slice(); q[i] = dl < 0 ? [+(pr[i] + dl).toFixed(3), +(pr[i] + 0.01).toFixed(3)] : +(pr[i] + dl).toFixed(3);
+      const FR = FREE(/^j|orb|^chain/.test(a)); if (FR > 0 && !(a === "dash" && DEASE > 0)) for (let i = n0.length; i < pr.length; i++) { if (Array.isArray(pr[i])) continue; let dies = 0;
+        for (const dl of [-FR, FR]) { const q = pr.slice(); q[i] = dl < 0 ? [+(pr[i] + dl).toFixed(3), +(pr[i] + 0.01).toFixed(3)] : +(pr[i] + dl).toFixed(3);
           if (i > 0 && ps(q[i]) <= pe(q[i - 1]) + 0.05) { dies++; continue; } const r6 = run(map, q); if (!alive(r6, upto) || landed(r6, lx, hl, uN) == null) dies++; }
         if (!dies) return why("free " + i); }
       // a hold that a tap would do as well is no robot play: a tap there must not land where the plan does

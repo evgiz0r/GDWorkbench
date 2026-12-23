@@ -26,7 +26,7 @@ function framesOf(P) {
     let j = i; while (j + 1 < p.length && p[j + 1].mode === p[i].mode && !p[j + 1].dead && j < i + 10 * TPS) j++;
     if (j - i < TPS || ev.filter(e => e.type === "press" && e.tick > i && e.tick < j).length < 2) continue;
     let tp = false; for (let k = Math.max(1, i - TPS); k <= Math.min(i + 2, p.length - 1) && !tp; k++) { const [x, y] = GD.worldXY(p[k]), [x0, y0] = GD.worldXY(p[k - 1]); tp = Math.abs(y - y0) > 45 || Math.abs(x - x0) > 40; }
-    const t = i / TPS, st = P.state(t), v = P.view(t, st), H = v.y1 - v.y0, py = GD.worldXY(p[i])[1];
+    const t = i / TPS, v = P.view(t, P.camera(t)), H = v.y1 - v.y0, py = GD.worldXY(p[i])[1];
     let lo = Infinity, hi = -Infinity; for (let k = i; k <= Math.min(j, i + LOOK); k++) { const [x, y] = GD.worldXY(p[k]); if (k > i) { const [x0, y0] = GD.worldXY(p[k - 1]); if (Math.abs(y - y0) > 45 || Math.abs(x - x0) > 40) break; }   // a teleport ends the look
       lo = Math.min(lo, y); hi = Math.max(hi, y); }
     const ground = p[i].mode === "cube" || p[i].mode === "robot";   // the follow camera keeps a ground mode low in the view by design: only CUT

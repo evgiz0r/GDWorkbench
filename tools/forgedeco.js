@@ -113,7 +113,8 @@ function dress(level, o) {
   const TAIL_COLS = 26, TAIL_BY = 1500, floorG = grp(), lastX = objs.reduce((m, q) => Math.max(m, q.x), 0); let runOn = 0; if (o.tail !== false && endX > TAIL_BY + 900) { const eC = Math.floor(endX / 30), lastC = Math.max(...[...solid].map(k => +k.split(",")[0]).filter(c => c <= eC + 1)), from = Math.max(lastC, eC);
     const rows = [...solid].map(k => k.split(",").map(Number)).filter(q => q[0] === lastC).map(q => q[1]), footE = Math.max(...rows.filter(r => r * 30 + 15 < yAt(lastC * 30 - 60) - 5), -99);
     // the player keeps a real floor under it to GD's own end too: hidden blocks that wait earlier in the file like the rest
-    if (lastC >= eC - 5 && footE > -99) for (let c = lastC + 1; c <= lastC + 7; c++) out.push(K.obj(1, c * 30 + 15, footE * 30 + 15, { groups: [hide, floorG] }));
+    if (lastC >= eC - 5 && footE > -99) for (let c = lastC + 1; c <= lastC + 7; c++) out.push(K.obj(1, c * 30 + 15, footE * 30 + 15, { groups: [hide, floorG] }),
+      K.obj(1755, c * 30 + 15, footE * 30 + 45, { groups: [hide, floorG] }));   // a D tile over each: a wave that comes down on the run-on slides out instead of dying on it (GDLM 130, 2026-12-23: dead 0.1 s before the end)
     if (lastC >= eC - 5) for (let c = lastC + 1; c <= from + TAIL_COLS; c++) for (const r of rows) { solid.add(key(c, r)); runOn++; } }
   const boxed = OL.boxedSlopes(slopeCells, (c, r) => solid.has(key(c, r))); for (const s of boxed) solid.add(key(s.c, s.r));
   const slo = slopeCells.filter(s => !boxed.includes(s)), sloAt = new Map(slo.map(s => [key(s.c, s.r), s]));
@@ -135,7 +136,12 @@ function dress(level, o) {
     for (const q of E) { const up = q.y > yAt(q.x) ? 1 : -1, h = 15 * (+q.props[128] || 1), an = -(q.rot || 0) * Math.PI / 180, sg = Math.cos(an) < 0 ? -1 : 1, dx = Math.cos(an) * h * sg, dy = Math.sin(an) * h * sg, n = Math.max(1, Math.round(h / 8));
       let best = null, bd = 22; for (const c of chains) { const d = Math.hypot(c.e[0] - q.x + dx, c.e[1] - q.y + dy); if (c.up === up && d < bd) { bd = d; best = c; } }
       if (!best) chains.push(best = { up, p: [] }); for (let i = 0; i < n; i++) { const t = (2 * i + 1) / n - 1; best.p.push([q.x + dx * t, q.y + dy * t]); } best.e = [q.x + dx, q.y + dy]; }
-    for (const { up, p } of chains) { if (p.length < 8) continue; nCell = up > 0 ? 0 : 2; caps.push({ x: p[0][0], y: p[0][1], up, s: -1 }, { x: p[p.length - 1][0], y: p[p.length - 1][1], up, s: 1 });
+    // a point deep in a wall belongs to ONE curve: the one over its column, between two curves the one whose end is nearer. Each curve
+    // drew its folds on past its ends into the next one's wall and the two sets of lines crossed there (GD screenshots, 2026-12-23, 67, 97 and 121 s)
+    for (const c of chains) { c.x0 = Math.min(c.p[0][0], c.p[c.p.length - 1][0]); c.x1 = Math.max(c.p[0][0], c.p[c.p.length - 1][0]); }
+    const long = chains.filter(c => c.p.length >= 8), off = (c, x) => x < c.x0 ? c.x0 - x : x > c.x1 ? x - c.x1 : 0, yNear = (c, x) => (x <= c.x0 ? c.p[0] : x >= c.x1 ? c.p[c.p.length - 1] : c.p.reduce((m, q) => Math.abs(q[0] - x) < Math.abs(m[0] - x) ? q : m))[1];
+    const owns = (me, q) => { const o = off(me, q[0]); for (const c of long) { if (c === me || c.up !== me.up || (q[1] - yNear(c, q[0])) * me.up < -20) continue; const oc = off(c, q[0]); if (oc < o || (oc === o && Math.abs(q[1] - yNear(c, q[0])) < Math.abs(q[1] - yNear(me, q[0])))) return false; } return true; };
+    for (const me of chains) { const { up, p } = me; if (p.length < 8) continue; nCell = up > 0 ? 0 : 2; caps.push({ x: p[0][0], y: p[0][1], up, s: -1 }, { x: p[p.length - 1][0], y: p[p.length - 1][1], up, s: 1 });
       const nrm = i => { const a = p[Math.max(0, i - 2)], b = p[Math.min(p.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * up, (b[0] - a[0]) / l * up]; };
       const courseOf = (p, nrm) => d => p.map(([x, y], i) => { const n = nrm(i), q = [x + n[0] * d, y + n[1] * d]; for (let k = i; k >= 0 && x - p[k][0] < 2 * d + 6; k--) if (Math.hypot(q[0] - p[k][0], q[1] - p[k][1]) < d - 1.2) return null; for (let k = i; k < p.length && p[k][0] - x < 2 * d + 6; k++) if (Math.hypot(q[0] - p[k][0], q[1] - p[k][1]) < d - 1.2) return null; return q; });
       const course = courseOf(p, nrm);
@@ -144,15 +150,17 @@ function dress(level, o) {
       // the way it points, and what they draw is cut to the cells the wall really fills
       const RUN = 330, ext = s => { const a = s < 0 ? p[Math.min(p.length - 1, 5)] : p[Math.max(0, p.length - 6)], b = s < 0 ? p[0] : p[p.length - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, r = []; for (let d = 8; d <= RUN; d += 8) r.push([b[0] + (b[0] - a[0]) / l * d, b[1] + (b[1] - a[1]) / l * d]); return r; };
       const pX = [...ext(-1).reverse(), ...p, ...ext(1)], nX = i => { const a = pX[Math.max(0, i - 2)], b = pX[Math.min(pX.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * up, (b[0] - a[0]) / l * up]; };
-      const deepCourse = d => courseOf(pX, nX)(d).map(q => q && inWall.has(key(Math.floor(q[0] / 30), Math.floor(q[1] / 30))) ? q : null);
+      const deepCourse = d => courseOf(pX, nX)(d).map(q => q && owns(me, q) && inWall.has(key(Math.floor(q[0] / 30), Math.floor(q[1] / 30))) ? q : null);
+      // the courses along the edge run on the same way to where the wall ends, not to a slanted stop short of the next structure
+      const nE = ext(-1).length, edgeCourse = d => courseOf(pX, nX)(d).map((q, i) => q && (i >= nE && i < nE + p.length || (owns(me, q) && inWall.has(key(Math.floor(q[0] / 30), Math.floor(q[1] / 30))) && !has(Math.floor(q[0] / 30), Math.floor(q[1] / 30)))) ? q : null);
       const line = (a, b, th, ch = 892, zo = 7, lap = 1.4) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > 0.5) put(211, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { ch, z: "B1", zo, sx: +((l + lap) / 30).toFixed(3), sy: +(th / 30).toFixed(3), rot: -Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI }); };
       if (secAt((p[0][0] + p[p.length - 1][0]) / 2).act) {   // in an act: light falls into the wall from its edge, three lines run along with it
-        [24, 34, 44].forEach((d, k) => { const runs = [[]]; for (const e of course(d)) { const r = runs[runs.length - 1], z = r[r.length - 1]; if (!e) continue; if (z && Math.hypot(e[0] - z[0], e[1] - z[1]) > 16) runs.push([e]); else r.push(e); }   // a scrap left between two bends is no line
+        [24, 34, 44].forEach((d, k) => { const runs = [[]]; for (const e of edgeCourse(d)) { const r = runs[runs.length - 1], z = r[r.length - 1]; if (!e) continue; if (z && Math.hypot(e[0] - z[0], e[1] - z[1]) > 16) runs.push([e]); else r.push(e); }   // a scrap left between two bends is no line
           for (const q of runs) if (q.length > 7) for (let i = 0; i + 1 < q.length;) { let j = i + 1; while (j + 1 < q.length && Math.hypot(q[j + 1][0] - q[i][0], q[j + 1][1] - q[i][1]) < 60) { const L = Math.hypot(q[j + 1][0] - q[i][0], q[j + 1][1] - q[i][1]); let ok = true; for (let m = i + 1; m <= j; m++) if (Math.abs((q[m][0] - q[i][0]) * (q[j + 1][1] - q[i][1]) - (q[m][1] - q[i][1]) * (q[j + 1][0] - q[i][0])) / L > 0.35) { ok = false; break; } if (!ok) break; j++; } line(q[i], q[j], 3 - k * 0.5, AD.AC.SKIN + k); i = j; } });
         // further in: broad folds and thin lines by turns to the depth of the view, the light running along them forward
         [[60, 9, 0], [77, 2.4, 1], [94, 9, 0], [112, 2.4, 1], [130, 9, 0], [149, 2.4, 1], [167, 9, 0], [186, 2.4, 1], [204, 9, 0], [223, 2.4, 1]].forEach(([d, th, lit], k) => { const c = deepCourse(d), pts = []; let a = null; const go = () => { if (pts.length > 1 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) > 40) for (let i = 0; i + 1 < pts.length; i++) { const x = (pts[i][0] + pts[i + 1][0]) / 2; if (pts[i][1] < -DOWN * 30 && pts[i + 1][1] < -DOWN * 30) continue; line(pts[i], pts[i + 1], th, lit ? AD.AC.SKIN + (((Math.round(x / 44) + k) % AD.NS) + AD.NS) % AD.NS : AD.AC.FACE, 5, th > 5 ? 2.4 : 1.2); } pts.length = 0; };
           for (const e of c) { if (!e) continue; const z = pts[pts.length - 1]; if (!z) { pts.push(e); a = e; continue; } const g = Math.hypot(e[0] - a[0], e[1] - a[1]); if (g > 34) go(); else if (Math.hypot(e[0] - z[0], e[1] - z[1]) > (lit ? 40 : 30)) pts.push(e); a = e; } go(); });
-        [5.4, 9, 12.4, 15.6].forEach((d, k) => { const q = course(d).filter(Boolean); for (let i = 0; i + 1 < q.length; i++) if (Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]) < 60) line(q[i], q[i + 1], 4, k < 3 ? AD.AC.G1 + k : AD.AC.G3, 9 - k, 1.6); });
+        [5.4, 9, 12.4, 15.6].forEach((d, k) => { const q = edgeCourse(d).filter(Boolean); for (let i = 0; i + 1 < q.length; i++) if (Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]) < (Math.min(q[i][0], q[i + 1][0]) < me.x0 || Math.max(q[i][0], q[i + 1][0]) > me.x1 ? 14 : 60)) line(q[i], q[i + 1], 4, k < 3 ? AD.AC.G1 + k : AD.AC.G3, 9 - k, 1.6); });
         continue; }
       const c1 = course(13.5), c2 = course(41.5);
       for (const c of [c1, c2]) { const q = c.filter(Boolean); for (let i = 0; i + 1 < q.length;) { let j = i + 1;   // near-straight runs become one piece
@@ -496,8 +504,8 @@ function dress(level, o) {
   for (let k = objs.length - 1; k >= 0; k--) { const q = objs[k]; if (q.id === 899 && q.props && [1000, 1001, 1002, 1004, 890, 891, 892].includes(+q.props[23])) objs.splice(k, 1); }
   notes.push(`structures: ${blocks.length} blocks + ${slo.length} slopes in ${comps.length} pieces -> ${nBody} bodies, ${belts.length} belts, ${nStripe} moving stripes / billets, windows ${JSON.stringify(nWin)}, ${nEdge} edge pieces, ${nPil} pillars, ${nFall} collapse behind the player, ${nRise} rise ahead`,
     `${nHaz} hazards; lava ${nLava}; ${nJet} lava waves; ${nWave} runs of light; ${nTorch} torches at the end; looks ${secs.map(s => s.look).join(" ")}; groups to ${g - 1}`);
-  if (runOn) { const tg = grp(); let n = 0; for (let i = out.length - 1; i >= 0; i--) { const q = out[i], deco = q.id === 211 || q.id === 693 || q.id === 1293 || q.id === 1764 || q.id === 1; 
-      if (q.x <= lastX) continue; if (!deco || q.x > endX + 900) { out.splice(i, 1); continue; } q.x -= TAIL_BY; addG(q, q.id === 1 ? floorG : tg); n++; }
+  if (runOn) { const tg = grp(); let n = 0; for (let i = out.length - 1; i >= 0; i--) { const q = out[i], deco = q.id === 211 || q.id === 693 || q.id === 1293 || q.id === 1764 || q.id === 1 || q.id === 1755; 
+      if (q.x <= lastX) continue; if (!deco || q.x > endX + 900) { out.splice(i, 1); continue; } q.x -= TAIL_BY; addG(q, q.id === 1 || q.id === 1755 ? floorG : tg); n++; }
     out.push(T.move(2, tg, TAIL_BY, 0, 0), T.move(2, floorG, TAIL_BY, 0, 0)); notes.push(`the end: ${runOn} cells of structure run on past it (${n} pieces)`); }
   return { objects: out, header: K.channels(level.header, defs), notes };
 }
@@ -523,6 +531,9 @@ function bareSpec(spec) {
 }
 function apply(level, events, spec) {
   if (!isForge(spec)) return [];
+  // the wave's slide marks (tools/designthemes.js) are left out: every edge here is a lit outline already, and the dashes beside it read as a mistake
+  // (the full Hellgate's GD screenshots, 187 s, 2026-12-23)
+  level.objects = level.objects.filter(q => !(q.id === 211 && q.props && String(q.props[21]) === "970" && +q.props[129] < 0.1));
   const GD = require("./io.js").GD, r = dress(level, optionsFor(GD, level, events, spec));
   for (const o of r.objects) level.objects.push(o); level.header = r.header;   // (a spread of 125k objects overflows the call stack: Hellgate 3:51)
   return r.notes.map(n => "forge: " + n).concat(`forge: ${r.objects.length} new objects, ${level.objects.length} in all`);

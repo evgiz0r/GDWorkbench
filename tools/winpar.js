@@ -11,18 +11,18 @@
 "use strict";
 const os = require("os"), v8 = require("v8"), path = require("path");
 const { Worker, isMainThread, workerData, parentPort, receiveMessageOnPort, MessageChannel } = require("worker_threads");
-const BATCH = 4;   // inputs a worker takes at a time
+const batchOf = n => n < 40 ? 1 : 4;   // inputs a worker takes at a time
 
 if (!isMainThread && workerData && workerData.winpar) {
   const { sab, sig, port } = workerData, S = new Int32Array(sig);
   const send = m => { port.postMessage(m); Atomics.add(S, 1, 1); Atomics.notify(S, 1); };
   try {
     const { GD } = require("./io.js"), DF = require("../lib/difficulty.js");
-    const job = v8.deserialize(Buffer.from(sab)), w = GD.makeWorld(job.objects, job.header);
+    const job = v8.deserialize(Buffer.from(sab)), w = GD.makeWorld(job.objects, job.header), batch = batchOf(job.ticks.length);
     for (;;) {
-      const i = Atomics.add(S, 0, 1) * BATCH;
+      const i = Atomics.add(S, 0, 1) * batch;
       if (i >= job.ticks.length) break;
-      DF.measureWindows(w, job.events, Object.assign({}, job.opts, { ticks: job.ticks.slice(i, i + BATCH) }));
+      DF.measureWindows(w, job.events, Object.assign({}, job.opts, { ticks: job.ticks.slice(i, i + batch) }));
     }
     send({ entries: DF.exportWindowCache(w).entries });
   } catch (e) { send({ error: String(e && e.stack || e) }); }
@@ -31,11 +31,11 @@ if (!isMainThread && workerData && workerData.winpar) {
 function jobsFor(n, objects) {
   const env = process.env.GDLM_WINPAR;
   if (env === "0") return 0;
-  if (+env > 0) return Math.min(+env, Math.ceil(n / BATCH));
+  if (+env > 0) return Math.min(+env, Math.ceil(n / batchOf(n)));
   // cores other jobs keep busy are left to them (Linux tells how many; this thread sleeps while the workers run)
   const cores = (os.availableParallelism ? os.availableParallelism() : os.cpus().length), each = 0.25e9 + objects * 6000;
   const free = Math.max(2, Math.min(cores, Math.round(cores - os.loadavg()[0] + 1)));
-  return Math.min(8, free, Math.floor((freeMem() - 1.5e9) / each), Math.ceil(n / BATCH));
+  return Math.min(8, free, Math.floor((freeMem() - 1.5e9) / each), Math.ceil(n / batchOf(n)));
 }
 // os.freemem() on Linux leaves out the page cache, which a new process may use
 function freeMem() {
@@ -76,7 +76,7 @@ function warm(w, level, events, opts) {
 // added to them since it was built
 function pool(w, events, opts, ticks) {
   if (!w.objects || w.objects.length !== w.nObj) return null;
-  return warm(w, { objects: w.objects, header: w.header }, events, Object.assign({}, opts, { ticks, min: 8 }));
+  return warm(w, { objects: w.objects, header: w.header }, events, Object.assign({}, opts, { ticks, min: 3 }));
 }
 module.exports = { warm, pool, jobsFor };
 

@@ -99,7 +99,7 @@ window.initDesigns = async function (root) {
   const PENS = { block: "#ffffff", hazard: "#ff5a5a", note: "#ffd84d" }, PENL = { block: "▭ block", hazard: "▲ hazard", note: "✎ note" };
   let DRAWING = null, PEN = "block", PCOL = "#ffffff", PW_ = 4, ERASE = false, FS = null; const DRAW = {}, DST = {}, BG = {};
   const COLS = ["#ffffff", "#ff5a5a", "#ffd84d", "#5ad1ff", "#7be38a", "#ff9a3c", "#c77dff", "#111111"];
-  const PEND = {}, MST = {}; let saveT = null, lastKey = 0, holdT = null, readyT = null;
+  const PEND = {}, MST = {}; let saveT = null, lastKey = 0, readyT = null;
   // a note per layout section (Evgeni 2026-11-27: "give me place for comments on each of the sections"): typed, saved as it
   // is typed (revision docs in collection "designnotes": {part, note, sentNote, at}), sent with 📨 only when changed
   const NOTES = {}, NST = {}; let noteT = null;
@@ -118,12 +118,7 @@ window.initDesigns = async function (root) {
   document.addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest(".msend, #sendall, #rfb")) return; lastKey = Date.now(); unready(); holdSend(); }, true);
   // the countdown made the buttons annoying (Evgeni 2026-11-27: "something bugged with those new and sends, need to find
   // something less annoying"): no countdown, no disabled buttons any more; a refused send just says to press again
-  function holdSend() { return;
-    clearInterval(holdT); const tick = () => { const left = HOLD - (Date.now() - lastKey);
-      for (const b of root.querySelectorAll(".msend")) { b.disabled = left > 0; b.textContent = left > 0 ? `📨 in ${Math.ceil(left / 1000)} s` : b.dataset.label || b.textContent; }
-      if (left <= 0) clearInterval(holdT); };
-    for (const b of root.querySelectorAll(".msend")) if (!b.dataset.label) b.dataset.label = b.textContent;
-    tick(); holdT = setInterval(tick, 500); }
+  function holdSend() {}
   // a mark is sent once: 📨 sends only marks never sent, or whose note changed since (no repeats; Evgeni 2026-11-27)
   const unsent = m => !m.seen && noteOf(m).trim() && m.sentNote !== noteOf(m).trim();
   const noteOf = m => PEND[m.mid] !== undefined ? PEND[m.mid] : (m.note || "");

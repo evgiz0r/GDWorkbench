@@ -17,5 +17,5 @@ const V = VFX.build(level, path_, null), at = t => VFX.pose(V, VFX.stateAt(V, t,
 const k = Math.round(2 * 240), y0 = at(0.5), y1 = at(2);
 assert.ok(V.camYLock, "camYLock built when a 1916 exists");
 assert.ok(Math.abs((y1 - y0) - (V.camYLock[k] - V.camYLock[120])) < 1e-6, "the HUD follows the lock camera");
-assert.ok(Math.abs((V.camYLock[k] - V.camY[k]) + 100) < 1e-6, "offset -100 in the lock camera");
+assert.ok(Math.abs(V.camYLock[k] - Math.max(0, V.camY[k] - 100)) < 1e-6, "offset -100 in the lock camera (GD's view stops at the ground)");
 console.log("ok lock_offset");

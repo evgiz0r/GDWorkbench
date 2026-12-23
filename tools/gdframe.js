@@ -33,7 +33,7 @@ function check(file, o = {}) {
   for (let k = 0; k < P.path.length; k += STEP) {
     const s = P.path[k]; if (!s || s.dead) break;
     if (s.mode !== lastMode) { lastMode = s.mode; modeAt = k; }
-    const t = k / TPS, st = P.state(t);
+    const t = k / TPS, st = P.camera(t);
     if (st.static && st.static.to) { close(); continue; }
     const v = P.view(t, st), x = s.x, y = s.y, banded = BANDED.has(s.mode) && isFinite(s.ceilY);
     if (k - modeAt < GRACE) { close(); continue; }

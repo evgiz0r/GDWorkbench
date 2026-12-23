@@ -7,20 +7,24 @@
 //   GAP   no floor under (roof over) the player for up to 12 columns between two structures that have one -> the blocks go on across,
 //         at the lower floor (higher roof) of the two, so nothing gets closer to the flight than what already stands there
 //   SLOT  a notch up to 5 columns wide, 2+ rows deep between two walls -> filled level with the shallower side
+//   NOTCH a dip one block deep, up to 3 columns wide, within 5 columns of a mode portal the route takes -> level with the lower side: a player
+//         landing low sinks into it and the next mode starts against the block's front (a wave at 122.9 s of the full Hellgate, GD 2026-12-23)
 //   PIT   (--pits, a wave) a valley between two slopes with no floor at its bottom: one block level with the floor beside it, a D tile on
 //         it, so the shaft closes and a late press slides instead of falling out of the picture
-// Only cells 1.7 blocks clear of the route are filled, and a level keeps a fill only while its route still clears (swapsection.js runs it on
+// Only cells 1.7 blocks clear of the route are filled (a notch right up to it), and a level keeps a fill only while its route still clears (swapsection.js runs it on
 // every join it makes). Module: seal(objs, path, a, b, {route}) -> block rows [["block", col, row, {}], ...].
 "use strict";
 const { GD } = require("./io.js");
 const FULL = q => { const d = GD.objInfo(q.id, q); return d && (d.kind === "solid" || d.kind === "slope"); };
 function seal(objs, path, a, b, o = {}) {
-  const A = Math.floor(a) - 14, B = Math.ceil(b) + 14, solid = new Map(), other = new Set(), K = (c, r) => c + "," + r;
+  const A = Math.floor(a) - 14, B = Math.ceil(b) + 14, solid = new Map(), other = new Set(), dt = new Set(), K = (c, r) => c + "," + r;
   for (const q of objs) { const c = Math.floor(q.x / 30), r = Math.floor(q.y / 30); if (c < A || c > B) continue; const hidden = q.props && q.props[135];
     if (FULL(q) || (q.id === 1705 && hidden)) { if (q.id === 1705) { const R = 32.3 * +(q.props[128] || 1); for (let x = Math.floor((q.x - R * .7) / 30); x <= (q.x + R * .7) / 30; x++) for (let y = Math.floor((q.y - R * .7) / 30); y <= (q.y + R * .7) / 30; y++) solid.set(K(x, y), 2); } else solid.set(K(c, r), 1); }
+    else if (q.id === 1755) { dt.add(K(c, r)); other.add(K(c, r)); }
     else if ((GD.objInfo(q.id, q) || {}).kind && !/deco|trigger/.test(GD.objInfo(q.id, q).kind)) other.add(K(c, r)); }
   const lo = {}, hi = {}; for (const p of path) { const c = Math.floor(p.x / 30); if (c < A || c > B) continue; for (const e of [Math.floor((p.x - 16) / 30), c, Math.floor((p.x + 16) / 30)]) { lo[e] = Math.min(lo[e] ?? 1e9, p.y); hi[e] = Math.max(hi[e] ?? -1e9, p.y); } }
   const TOP = 40, add = [], put = (c, r) => { if (r < 0 || solid.get(K(c, r)) === 1 || other.has(K(c, r))) return; solid.set(K(c, r), 1); add.push(["block", c, r, {}]); };
+  const gates = objs.filter(q => (GD.objInfo(q.id, q) || {}).kind === "mode" && lo[Math.floor(q.x / 30)] != null && q.y + 60 > lo[Math.floor(q.x / 30)] && q.y - 60 < hi[Math.floor(q.x / 30)]).map(q => Math.floor(q.x / 30));
   for (const side of ["floor", "roof"]) {
     const up0 = side === "roof", eb = c => { const y = up0 ? hi[c] : lo[c]; if (y == null) return null; let r = Math.floor((up0 ? y + 14 : y - 14) / 30); for (let k = 0; k < 14; k++, r += up0 ? 1 : -1) { if (r < 0 || r > TOP) return null; if (solid.get(K(c, r)) === 1) return r; } return null; };
     // a curved wall's end over a post of blocks: up to 3 columns with no block of their own between two that have one
@@ -35,6 +39,8 @@ function seal(objs, path, a, b, o = {}) {
       if (E[c] == null) { while (l >= A && E[l] == null) l--; while (r <= B && E[r] == null) r++; if (r - l > 13 || E[l] == null || E[r] == null) continue;
         const lv = up ? Math.max(E[l], E[r], room(c)) : Math.min(E[l], E[r], room(c)), nl = ends(l), nr = ends(r), to = up ? Math.max(lv, Math.min(nl, nr)) : 0; for (let q = lv; up ? q <= to : q >= to; q += up ? 1 : -1) put(c, q); continue; }
       // a slot: walls within 5 columns on both sides that come 2+ rows nearer the route
+      const at = gates.some(g => Math.abs(g - c) <= 5), nn = x => E[x] != null && (up ? E[c] - E[x] >= 1 : E[x] - E[c] >= 1); let u = 1, v = 1; while (u < 3 && !nn(c - u)) u++; while (v < 3 && !nn(c + v)) v++;
+      if (at && nn(c - u) && nn(c + v) && u + v <= 4) { const lv = up ? Math.max(E[c - u], E[c + v]) : Math.min(E[c - u], E[c + v]); if (up ? (lv + 1) * 30 >= hi[c] : lv * 30 <= lo[c]) { for (let q = E[c] + (up ? -1 : 1); up ? q >= lv : q <= lv; q += up ? -1 : 1) { const D = dt.has(K(c, q)); if (D) other.delete(K(c, q)); put(c, q); if (D && q === lv) add.push([1755, c, q + (up ? -1 : 1), {}]); } continue; } }
       const near = x => E[x] != null && (up ? E[c] - E[x] >= 2 : E[x] - E[c] >= 2); let i = 1, j = 1; while (i < 5 && !near(c - i)) i++; while (j < 5 && !near(c + j)) j++;
       if (near(c - i) && near(c + j) && i + j <= 6) { const lv = up ? Math.max(E[c - i], E[c + j], room(c)) : Math.min(E[c - i], E[c + j], room(c)); for (let q = E[c] + (up ? -1 : 1); up ? q >= lv : q <= lv; q += up ? -1 : 1) put(c, q); } } }
   return add; }

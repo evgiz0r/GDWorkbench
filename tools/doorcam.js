@@ -66,7 +66,7 @@ function check(file, o = {}) {
   for (const i of L) {
     const t0 = i / TPS; let hi = 0, lo = 1, runH = 0, runL = 0, badH = 0, badL = 0;
     for (let t = t0; t <= Math.min(P.endT, t0 + LOOK); t += 0.05) {
-      const st = P.state(t), v = P.view(t, st), f = (xy[i][1] - v.y0) / (v.y1 - v.y0);   // the floor it landed on (a jump's apex is not the camera's fault)
+      const v = P.view(t, P.camera(t)), f = (xy[i][1] - v.y0) / (v.y1 - v.y0);   // the floor it landed on (a jump's apex is not the camera's fault)
       hi = Math.max(hi, f); lo = Math.min(lo, f);
       runH = f > HI ? runH + 0.05 : 0; runL = f < LO ? runL + 0.05 : 0; badH = Math.max(badH, runH); badL = Math.max(badL, runL);
     }

@@ -14,7 +14,7 @@
 const Lab = c => { const f = v => { v /= 255; return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92; }, [r, g, b] = c.map(f);
   const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089;
   const h = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; return [116 * h(Y) - 16, 500 * (h(X) - h(Y)), 200 * (h(Y) - h(Z))]; };
-const SV = require("./sceneview.js"), { GD } = require("./io.js");
+const SV = require("./sceneview.js"), { GD, ONE } = require("./io.js");
 const WEAK_L = +(process.env.GDLM_PATTERN_WEAK || 6), N = 10;
 const VFX = GD.VFX || require("../lib/vfx.js").VFX;
 const SOLID = q => (GD.objInfo(q.id) || {}).kind === "solid" && q.id !== 1338;
@@ -64,7 +64,7 @@ function weak(file, o = {}) {
       L.push(Lstar(col)); G.push(Lstar(g)); rgb.push(col); }
     return { L, G, rgb, bareN, chs: new Set(Object.keys(chw).filter(k => chw[k] > 0.1 * N * N)) }; };
   const labOf = rgb => Lab([0, 1, 2].map(k => rgb.reduce((s, c) => s + c[k], 0) / rgb.length));
-  for (const b of solid) {
+  for (const b of solid) { if (!ONE.inX(b.x)) continue;
     const { L, G, rgb, bareN, chs } = sample(b, st(b.x));
     const sdOf = A => { const m = A.reduce((s, v) => s + v, 0) / A.length; return [m, Math.sqrt(A.reduce((s, v) => s + (v - m) * (v - m), 0) / A.length)]; };
     const [m, sdp] = sdOf(L), sd = Math.max(sdp, sdOf(G)[1] * 0.5);

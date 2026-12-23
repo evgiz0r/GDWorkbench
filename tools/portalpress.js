@@ -14,7 +14,7 @@
 //   check(GD, level, events, opts) -> [{ portal, mode, from, at, input, kind, y, routeY }]
 if (require.main === module) require("./heavy.js").claim();
 "use strict";
-const TPS = 240;
+const TPS = 240, { ONE } = require("./io.js");
 
 function check(GD, L, events, o = {}) {
   const around = Math.round((o.around || 0.6) * TPS), secs = Math.round((o.secs || 1.5) * TPS), every = o.every || 2;
@@ -23,29 +23,29 @@ function check(GD, L, events, o = {}) {
   // the route's mode changes (dual / hidden stretches count by their mode too)
   const changes = [];
   for (let i = 1; i < base.length; i++) if (base[i].mode !== base[i - 1].mode && !base[i].dead) changes.push({ i, mode: base[i].mode, from: base[i - 1].mode });
-  for (const c of changes) {
-    const seen = new Set(), end = Math.min(base.length - 1, c.i + secs);
-    for (let k = Math.max(1, c.i - around); k <= Math.min(base.length - 2, c.i + around); k += every) {
+  for (const c of changes) { if (!ONE.inTick(c.i)) continue;
+    const seen = new Set(), end = Math.min(base.length - 1, c.i + secs), k0 = Math.max(1, c.i - around);   // k0: the first tick of the run anything below reads
+    for (let k = k0; k <= Math.min(base.length - 2, c.i + around); k += every) {
       const pre = events.filter(e => e.tick < k), held = pre.length && pre[pre.length - 1].type === "press";
       for (const input of ["tap", "hold", "none"]) {
         const ev = pre.slice(); if (held) ev.push({ tick: k, type: "release" });
         if (input === "tap") ev.push({ tick: k + 1, type: "press" }, { tick: k + 13, type: "release" });
         if (input === "hold") ev.push({ tick: k + 1, type: "press" });
         // after the window, nothing (a player who keeps tapping is the route's business; this asks where the press leaves you)
-        const run = GD.run(w, ev), p = run.path; let kind = null, y = null, ry = null;
+        const run = GD.run(w, ev, { from: k0, until: Math.max(end, c.i + 120) + 1 }), p = run.path, P = j => p[j - k0], len = p.length + k0; let kind = null, y = null, ry = null;
         if (run.done) continue;   // it finishes the level from there with no more input: nothing lost
-        const d = p.findIndex((s, j) => j > k && s.dead);
+        const d = run.dead ? run.end.tick : -1;
         if (d >= 0 && d < c.i) continue;   // died before the portal: that input fails the obstacle before it, not the portal
         if (d >= 0 && d <= c.i + 120) kind = "DIES";
         else if (d < 0 || d > end) {
-          const s = p[Math.min(p.length - 1, end)];
+          const s = P(Math.min(len - 1, end));
           if (s && s.mode !== c.mode) kind = "MISSED";
           else { let run = 0;
-            for (let j = c.i + Math.round(secs / 3); j <= end && j < p.length; j++) {
-              if (p[j].hidden || base[j].hidden) { run = 0; continue; }
-              const dy = Math.abs(Y(p[j]) - Y(base[j])); if (dy >= 120) { if (++run >= 0.4 * TPS) { kind = "OFF"; y = Math.round(Y(p[j])); ry = Math.round(Y(base[j])); break; } } else run = 0; } }
+            for (let j = c.i + Math.round(secs / 3); j <= end && j < len; j++) {
+              if (P(j).hidden || base[j].hidden) { run = 0; continue; }
+              const dy = Math.abs(Y(P(j)) - Y(base[j])); if (dy >= 120) { if (++run >= 0.4 * TPS) { kind = "OFF"; y = Math.round(Y(P(j))); ry = Math.round(Y(base[j])); break; } } else run = 0; } }
         }
-        if (!kind || seen.has(kind + input)) continue; seen.add(kind + input);
+        if (!kind || seen.has(kind + input) || (run.partial && GD.run(w, ev, { verdict: true }).done)) continue; seen.add(kind + input);
         // can the player get back? one tap (or a release) somewhere in the next 1.5 s, then the route as it was: if one clears,
         // the press only cost a correction; if none does, the level holds no way back from there (STUCK)
         let back = null;
@@ -55,7 +55,7 @@ function check(GD, L, events, o = {}) {
           const fix = downAt ? [{ tick: r, type: "release" }] : [{ tick: r, type: "press" }, { tick: r + 12, type: "release" }];
           let e2 = tail.concat(fix); const nextPress = rest.length && rest[0].type === "release" ? [{ tick: rest[0].tick - 1, type: "press" }] : [];
           e2 = e2.concat(nextPress, rest);
-          if (GD.run(w, e2).done) back = +(r / TPS).toFixed(2);
+          if (GD.run(w, e2, { verdict: true }).done) back = +(r / TPS).toFixed(2);
         }
         if (kind !== "DIES" && back == null) kind = "STUCK";
         out.push({ portal: +(c.i / TPS).toFixed(2), mode: c.mode, from: c.from, at: +(k / TPS).toFixed(3), input, kind, y, routeY: ry, back, events: ev });

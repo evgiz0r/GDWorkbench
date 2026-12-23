@@ -1,6 +1,6 @@
 {
  "name": "GDLM 99 thumper jumper j sections, new world",
- "title": "ThumperJumper-GDWB",
+ "title": "ThumperJumper",
  "desc": "Deco variant J (sections, new world) of a 30 s Hellgate stretch.",
  "notes": "every section a new place: its own block MATERIAL (forge brick, bone with drawings, obsidian with magma veins, charcoal ash, molten magma -- palette, texture, 3D, its own light on the blocks and block effect), the floor changing with it, its own spike and saw design, holders, items and a big sky turn; one playful section leaves hell for teal jade (teal sky, mint hazards). Gameplay identical to GDLM 99 thumper jumper (tools/decochunk.js). built by tools/typebuild.js from briefs/99_thumper_jumper.types.json: 5 sections from section types (staircase, ball, wave, flappy, my-mwz1s7po), cut at the song's transitions, feel per section; no lego bricks",
  "song": {

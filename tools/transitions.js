@@ -37,14 +37,14 @@ function routeChecks(GD, w, events, path, o = {}) {
   const N = Math.round((o.secs ?? 0.5) * TPS), out = [];
   for (let t = 1; t < path.length; t++) {
     const a = path[t - 1], b = path[t];
-    if (!a || !b || b.dead || keyOf(a) === keyOf(b)) continue;
+    if (!a || !b || b.dead || keyOf(a) === keyOf(b) || (o.at && !o.at(t))) continue;   // o.at(tick): only the changes it says yes to
     const pre = events.filter(e => e.tick < t), down = pre.length && pre[pre.length - 1].type === "press";
     const big = a.mode !== b.mode || !!a.mini !== !!b.mini || !!a.p2 !== !!b.p2, NN = big ? N : Math.round(N * 0.6);
     // INTO A FLIPPING MODE THE HOLD LIVES 0.75 s (2026-12-14, RainbowRoad v19's ball: a press held on from the ufo flipped the ball
     // into roof spikes and died 0.52 s after the portal, just past 0.5 s): a held press there is one flip (ball, spider) or the
     // biggest jump (robot), and its landing comes later than a cube's
     const tryIt = hold => { const ev = pre.slice(); if (down && !hold) ev.push({ tick: t, type: "release" }); if (!down && hold) ev.push({ tick: t, type: "press" });
-      const p = GD.run(w, ev).path, k1 = keyOf(b), NH = hold && big && FLIPS.has(b.mode) ? Math.round(NN * 1.5) : NN;
+      const NH = hold && big && FLIPS.has(b.mode) ? Math.round(NN * 1.5) : NN, p = GD.run(w, ev, { until: t + NH }).path, k1 = keyOf(b);
       for (let k = t; k < Math.min(p.length, t + NH); k++) { if (p[k].dead) return { dies: true, at: +((k - t) / TPS).toFixed(2), why: p[k].why }; if (k > t && keyOf(p[k]) !== k1 && !(NH > NN && p[k].mode === b.mode && keyOf(Object.assign({}, p[k], { grav: b.grav })) === k1)) break; }   // (its own flip is not the next change)
       return { dies: false }; };
     // A STRAY TAP RIGHT AFTER A FLIP PORTAL (2026-12-14, RainbowRoad v20: a tap 0.15 s after robot -> spider teleported the spider
@@ -56,7 +56,7 @@ function routeChecks(GD, w, events, path, o = {}) {
     const tapIt = () => { if (!big) return { dies: false };   // every mode change (v20.1 coordinator: cube -> ufo at 27.2 s died on a tap 0.13 s in)
       for (let t0 = t + 1; t0 <= t + Math.round(0.3 * TPS); t0++) { const ev = pre.slice(); if (down) ev.push({ tick: t, type: "release" });
         ev.push({ tick: t0, type: "press" }, { tick: t0 + 12, type: "release" });
-        const p = GD.run(w, ev).path;
+        const p = GD.run(w, ev, { until: t0 + Math.round(0.35 * TPS) }).path;
         for (let k = t; k < Math.min(p.length, t0 + Math.round(0.35 * TPS)); k++) { if (p[k].dead) return { dies: true, at: +((k - t) / TPS).toFixed(2), off: +((t0 - t) / TPS).toFixed(3), tick: t0, why: p[k].why }; if (k > t && p[k].mode !== b.mode) break; } }
       return { dies: false }; };
     if (!big && !GROUNDED.has(b.mode)) continue;   // a gravity / speed portal inside a flying section is its gameplay
