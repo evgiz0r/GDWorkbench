@@ -22,7 +22,7 @@ function layout() {
 
   const G = (script, end, q = {}) => P.ground(script, end, Object.assign({ base: Y0 }, q));
   // a held button at the gate of a mode that leaves the floor: a ceiling to come to rest on, half a second long
-  const roof = rows => { const on = P.on(), x = P.state().x; P.pad(x - 40, x + 0.62 * P.speedNow, on.y + rows * B, -1, { b: P.beatNow(), roof: true }); };
+  const roof = rows => { const on = P.on(), x = P.state().x; P.pad(x - 40, x + 0.5 * P.speedNow, on.y + rows * B, -1, { b: P.beatNow(), roof: true }); };
   // the hall: benches, plinths and crates
   G([[2, "jump", { y: 1 }], [3, "jump", { y: 3 }], [4, "pad", { y: 6 }], [5, "jump", { y: 5 }], [6, "jump", { y: 4 }], [7, "jump", { y: 4, spikes: 1 }], [8, "jump"], [8.5, "yellow", { y: 5 }], [9.5, "fall", { y: 3 }], [10, "jump", { y: 4 }],
     [11, "pad", { y: 7 }], [12, "jump", { y: 6 }], [12.8, "up", { y: 10 }], [13.55, "fall", { y: 11 }], [14, "jump", { y: 11, spikes: 1 }], [14.8, "down", { y: 7 }], [15.45, "fall", { y: 5 }]], 16);
@@ -60,7 +60,7 @@ function layout() {
   P.gate("wave", 88, { slide: 88.5 });
   P.wave([[88.5, "s"], [89.5, "u"], [90, "d"], [90.5, "u"], [91, "d"], [91.5, "u"], [92, "d"]]);
   P.gate("cube", 92);
-  G([[92.1, "fall", { y: 7 }], [93, "pad", { y: 10 }], [94, "jump", { y: 9 }], [95, "jump"], [95.5, "dash", { hold: 0.6, y: 7 }]], 98.4, { tail: 400 });
+  G([[92.1, "fall", { y: 7 }], [93, "pad", { y: 10 }], [94, "jump", { y: 9 }], [95, "jump"], [95.5, "dash", { hold: 0.6, y: 7 }]], 98.4, { tail: 480 });
   P.upTo(P.tickOf(98.4));
   return P;
 }
