@@ -75,3 +75,19 @@ The columns' caps and the boats no longer cover him. What the shots still showed
 paint flying off a gate and the spider's leap lines lay over him (now B1, behind him); the see-through wash at a gate showed a grid where its tiles
 overlapped (see-through tiles now only touch); diagonal seams in the lamp cones (a cone is a shaft and two sides); the end sign touched the cube
 (higher) and its 0 read as an O (tools/glyphs.js: the zero has a stroke). That last build was looked at in the viewer, not played in GD.
+
+## The sixth version (round two on his notes, commit d073850c), 2026-12-23
+GD and the sim agree on all 10 attempts (the five deaths within 2 ticks); 60 fps.
+
+| run | GD | sim |
+|---|---|---|
+| route, 49 screenshots | cleared, tick 18696 | clears |
+| every press 42 ms early | cleared, tick 18696 | clears |
+| every press 29 ms late | cleared, tick 18696 | clears |
+| held 18.5-19.3 / 26.4-27.2 / 31.7-32.5 / 39.6-40.4 / 60.7-61.5 s | died, ticks 4506 / 6407 / 7680 / 9563 / 14566 | the same: pressed 0.4 s before the gate, dead before reaching it |
+| held 47.5-48.3 s, 52.8-53.6 s | cleared | clears |
+
+What only the screenshots showed, all drawing, fixed after it (same play for 15 input sets, not shot again in GD): the wave's sign lay on his way
+(a sign now stands on the side he does not go); sheets that light up showed their tile seams (`Z.sheer`: tiles that fade may only touch); a lit
+crayon block covered its yellow cap; half-faded arrows showed a bright diamond where two bars cross (a dull opaque pair with a white pair fading in
+on top); two flown walls met in a straight cut (strokes of the next wall run into the last); gate arrows stood in the red teeth.

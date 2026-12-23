@@ -33,5 +33,19 @@ const menu = [{ k: "a", w: [18, 26] }, { k: "b", w: [18, 26] }, { k: "c", w: [10
   // no notch cut into a peak or a roof (GDLM 130 at 37 s, 2026-12-23: 95 of them in 36 waves before)
   const { pits } = require("../tools/wavemotif.js"); ok(JSON.stringify(pits(["######", "#/..\\#", "......"])) === "[[2,1,2]]", "a notch between two slopes is found");
   const n = [...maps].reduce((s, m) => s + pits(m.split(",").reverse()).length, 0); ok(n <= 2, `notches in ${maps.size} waves: ${n}`);
+  // phrases that come back, the same way from the same height, and a faster stretch that lasts (Evgeni 2026-12-23: "similar gameplays reappears"; "the switch up between speeds ... too short")
+  let same = 0, slid = 0, short = []; for (let seed = 1; seed <= 16; seed++) { const z = SG.make("motifwave", { cols: 80, seed, tier: "normal", bpm: 145, verify: false }); if (z.phrases.some(q => q.same)) same++; if (z.motifs.includes("slide")) slid++;
+    const row = z.map.find(l => /2/.test(l)), a = z.map.map(l => l.indexOf("2")).find(k => k >= 0), b = z.map.map(l => l.indexOf("1")).find(k => k >= 0); if (row && (b - a) / (1.243 * 311.58 / 30) < 1.9) short.push(seed); }
+  ok(same >= 10, `a phrase comes back in ${same} of 16 waves`); ok(slid <= 8, `a slide in ${slid} of 16 waves`); ok(!short.length, "a faster stretch lasts 1.9 s at least" + (short.length ? `: seeds ${short}` : ""));
   ok(maps.size >= 6, `8 wave seeds, ${maps.size} different waves`); ok(!off.length, "beatCols: wave presses on the half beats" + (off.length ? `, off in seeds ${[...new Set(off)]}` : "")); }
+// ship and swing (2026-12-23): a phrase that comes back is flown like its first one (tools/flyphrases.js echo), a mini or faster stretch
+// lasts 2.4 s, no gravity portal unless asked for
+{ const X = { "0.5x": 0.807, "1x": 1, "2x": 1.243, "3x": 1.502 };
+  { const again = FP.cut(rng(3), 160, menu, { again: 1 }); ok(again.some(p => p.same != null && again[p.same].k === p.k && again[p.same].b - again[p.same].a === p.b - p.a), "cut with `again`: an idea comes back, as wide as the first time"); }
+  for (const type of ["smoothship", "smoothswing"]) { let back = 0, off = 0, n = 0, short = [], grav = 0;
+    for (let seed = 1; seed <= 10; seed++) { const z = SG.make(type, { cols: 100, seed, tier: "normal", bpm: 145, verify: false }), q = [...String(z.phrases).matchAll(/~([\d.]+)/g)].map(m => +m[1]); if (q.length) back++; for (const v of q) { off += v; n++; }
+      if (/[GN]/.test(z.map.join(""))) grav++;
+      for (let i = 0; i + 1 < z.gates.length; i += 2) { const a = z.gates[i], b = z.gates[i + 1], rate = X[a.speed] || 1; if ((b.c - a.c) / (rate * 311.58 / 30) < 2.1) short.push(`${seed}: ${((b.c - a.c) / (rate * 311.58 / 30)).toFixed(1)} s`); } }
+    ok(back >= 6, `${type}: a phrase comes back in ${back} of 10 pieces`); ok(off / n < 0.75, `${type}: flown ${(off / n).toFixed(2)} rows away from its first one`);
+    ok(!short.length, `${type}: a mini or faster stretch lasts 2.1 s at least` + (short.length ? `, not in ${short}` : "")); ok(!grav, `${type}: no gravity portal inside`); } }
 console.log(bad ? `${bad} FAILED` : "all ok"); process.exit(bad ? 1 : 0);

@@ -67,7 +67,7 @@ function throughCover(level) {
 // back half under the blocks; typebuild's gate seal now fills above the portal's real box (tools/gateseal.js); rules.js "portal in block"
 function inBlock(level) {
   const sol = level.objects.filter(o => (O.objInfo(o.id) || {}).kind === "solid" && !((o.props || {})[128] || (o.props || {})[129] || (o.props || {})[32])), out = [];
-  for (const o of level.objects) { const k = (O.objInfo(o.id) || {}).kind; if (!["mode", "gravity", "speed", "size", "dual"].includes(k)) continue;
+  for (const o of level.objects) { const k = (O.objInfo(o.id) || {}).kind; if (!["mode", "gravity", "speed", "size", "dual"].includes(k) || (o.props || {})[135] === "1") continue;   // 135: a hidden copy (tools/gatecatch.js), nothing drawn
     const b = box(o, 12, 36); let worst = 0;
     for (const d of sol) { if (Math.abs(d.x - o.x) > 60 || Math.abs(d.y - o.y) > 120) continue;
       const ox = Math.min(b[1], d.x + 15) - Math.max(b[0], d.x - 15), oy = Math.min(b[3], d.y + 15) - Math.max(b[2], d.y - 15);
