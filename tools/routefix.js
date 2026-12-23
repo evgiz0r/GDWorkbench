@@ -7,6 +7,7 @@
 //   a level: the route that gets furthest (saved solution, <level>.planned.json, planned presses) is repaired and saved back:
 //   the planned.json when there is one, the saved solution, and its line in viewer/routes.jsonl (git).
 //   --all: every level in levels/ whose route dies; --dry: say where each dies, repair nothing; --ms: the limit per spot (120 s).
+//   A level with no route (or a dead one) that plays like another level takes that one's route ("borrowed").
 //   Each level is a line as it ends and a row in local/routefix/last.jsonl.
 // fix(file, {maxRepairs, repairMs}) -> {ok, repairs} on the planned.json alone (towerlab.js runs it last); mend(file, o) = the whole.
 "use strict";
@@ -29,20 +30,44 @@ function fix(file, o = {}) {
   return { ok: sv.ok, repairs: sv.repairs, why: r0.why };
 }
 
+// a level with no route of its own, or one that dies, may play exactly like another one (a released copy, the same play dressed again):
+// the routes in git tried one after another, the first that clears is taken
+let POOL = null;
+function pool() {
+  if (POOL) return POOL; POOL = require("./viewer_routes.js").lines().filter(r => r.solution && r.solution.events).map(r => ({ from: path.basename(r.file, ".gdlvl"), events: r.solution.events }));
+  for (const d of ["levels", "levels/lab"]) for (const f of fs.readdirSync(path.join(ROOT, d)).filter(f => f.endsWith(".planned.json"))) try {
+    const j = JSON.parse(fs.readFileSync(path.join(ROOT, d, f), "utf8")); if (Array.isArray(j.events) && j.events.length) POOL.push({ from: f.replace(".planned.json", ""), events: j.events }); } catch (e) { /* not a route */ }
+  return POOL;
+}
+function borrowed(full, w = GD.playWorld(full)) {
+  for (const q of pool()) { const r = GD.run(w, q.events); if (r.done && !r.dead) { const e = GD.run(full, q.events); if (e.done && !e.dead) return q; } }
+  return null;
+}
+function keep(file, L, full, events, why) {
+  const S = require("./solutions.js"), V = require("./viewer_routes.js"), pf = file.replace(/\.gdlvl$/, ".planned.json");
+  if (fs.existsSync(pf)) { const pj = JSON.parse(fs.readFileSync(pf, "utf8")); pj.events = events; fs.writeFileSync(pf, JSON.stringify(pj)); }
+  S.put(L.levelStr, { ok: true, events, kind: "planned", why, plan: S.planCommit() }, L.level, full);
+  const rel = path.relative(ROOT, path.resolve(file)).replace(/\\/g, "/"), key = S.keyOf(L.levelStr), rows = V.lines();
+  const row = rows.find(r => r.file === rel && r.key === key) || rows.find(r => r.file === rel) || (/^(levels|examples)\//.test(rel) ? { file: rel, name: L.name, made: new Date().toISOString() } : null);
+  if (row) V.save(rows.filter(r => r.file !== rel).concat([{ ...row, key, solution: S.get(L.levelStr, true) }]));
+}
 function mend(file, o = {}) {
-  const S = require("./solutions.js"), V = require("./viewer_routes.js"), t0 = Date.now(), L = readGdlvl(file), was = S.clearing(L, file), secs = () => +((Date.now() - t0) / 1000).toFixed(1);
+  const S = require("./solutions.js"), t0 = Date.now(), L = readGdlvl(file), was = S.clearing(L, file), secs = () => +((Date.now() - t0) / 1000).toFixed(1);
+  if (was && was.ok) return { state: "clears", s: secs() };
+  const full = GD.makeWorld(L.level.objects, L.level.header), q = L.level.objects.length ? borrowed(full) : null;
+  if (q) { if (!o.dry) keep(file, L, full, q.events.map(({ tick, type }) => ({ tick, type })), `the route of ${q.from}, which plays the same (tools/routefix.js)`); return { state: "borrowed", from: q.from, s: secs() }; }
   if (!was) return { state: "no route", s: secs() };
-  if (was.ok) return { state: "clears", s: secs() };
   const at = { pct: was.pct, block: +(was.x / 30).toFixed(1), why: was.why };
   if (o.dry) return { state: "dies", ...at, s: secs() };
-  const full = GD.makeWorld(L.level.objects, L.level.header), sv = solve(GD.playWorld(full), was.events, o);
+  // a level with lives has a start lane whose respawn portals no first attempt touches: the skip check stops every route there, the
+  // old one too, so a repair may "skip" that same spot and no other (TowerOfSkill, Hellgate with lives: 2026-12-23)
+  const skipAt = evs => { const w = GD.playWorld(full), k = GD.skipCheck(w, GD.run(w, evs).path, evs); return k ? k.dieAt.x : null; };
+  const lane = skipAt(was.events), sv = solve(GD.playWorld(full), was.events, { ...o, through: lane != null });
   if (!sv.ok) return { state: "not repaired", ...at, repairs: sv.repairs, stops: sv.dieX != null ? +(sv.dieX / 30).toFixed(1) : null, note: sv.log[sv.log.length - 1], s: secs() };
   const events = sv.events.map(({ tick, type }) => ({ tick, type })), end = GD.run(full, events);   // saved only when the level itself, with every trigger, is cleared
   if (!end.done || end.dead) return { state: "not repaired", ...at, note: "the repair clears the play world but not the level", s: secs() };
-  const pf = file.replace(/\.gdlvl$/, ".planned.json"); if (fs.existsSync(pf)) { const pj = JSON.parse(fs.readFileSync(pf, "utf8")); pj.events = events; fs.writeFileSync(pf, JSON.stringify(pj)); }
-  S.put(L.levelStr, { ok: true, events, kind: "planned", why: "the level's own route, repaired where it died (tools/routefix.js)", plan: S.planCommit() }, L.level, full);
-  const rel = path.relative(ROOT, path.resolve(file)).replace(/\\/g, "/"), key = S.keyOf(L.levelStr), rows = V.lines(), row = rows.find(r => r.file === rel && r.key === key) || rows.find(r => r.file === rel);
-  if (row) V.save(rows.filter(r => r.file !== rel).concat([{ ...row, key, solution: S.get(L.levelStr, true) }]));
+  if (lane != null) { const k = skipAt(events); if (k != null && Math.abs(k - lane) > 1) return { state: "not repaired", ...at, note: `the repair skips a portal at block ${(k / 30).toFixed(1)}`, s: secs() }; }
+  keep(file, L, full, events, "the level's own route, repaired where it died (tools/routefix.js)");
   return { state: "repaired", ...at, repairs: sv.repairs, s: secs() };
 }
 module.exports = { fix, mend };
