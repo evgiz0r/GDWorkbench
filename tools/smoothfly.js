@@ -47,8 +47,10 @@ function make(o, X) {
   // hand needs for the tier (lib/flyhand.js), not a fixed air
   const phr = (o.phrases ?? 1) && o.smooth !== false && W >= 24;
   const zm = o.zoom ? clamp(+o.zoom, 0.7, 1) : phr ? R.pick([0.75, 0.8, 0.8, 0.85]) : 1;
-  const e = entry(0, zm < 1 && o.entry != null ? 8 : 5), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = zm < 1 ? bandLo + Math.ceil(BAND / zm) + 1 : bandLo + BAND;
-  const m = Math.round(mix(30, 14)) + (+o.airAdd || 0), gm = Math.round(mix(22, 9)) + (+o.airAdd || 0) / 2;   // units of air: along the corridor, at a gate
+  const e = entry(1, o.entry != null ? (zm < 1 ? 8 : 9) : 5), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = zm < 1 ? bandLo + Math.ceil(BAND / zm) + 1 : bandLo + BAND;
+  // THE AIR FOLLOWS THE TIER (g153, 2026-12-23): v2 prices a swing by the room round it, and the air was nearly the same at every tier,
+  // so an easy swing read Harder: 30 units = 2.9, 45 = 1.2, 60 = 0.7, 75 = 0.6 (seed 537, the same flight, only the walls moved)
+  const m = Math.max(14, Math.round(phr ? mix(76, 30) : mix(30, 14))) + (+o.airAdd || 0), gm = Math.round(mix(22, 9)) + (+o.airAdd || 0) / 2;   // units of air: along the corridor, at a gate
   const minGap = Math.round(mix(95, 55) / (style.pace ? style.pace(W / 2) : 1));   // ticks between flips at least
   // ---- the gates: columns and kinds
   // (Evgeni 2026-12-23: "no need to put gravity into the swing": gravity gates only when asked, o.gravGates or o.gateKinds)
@@ -292,7 +294,11 @@ function curvedWalls(P) {
     // columns both walls ease onto a row's edge and stand level there, so the block structure carries the line on. P.exitFloor /
     // exitRoof = the rows the next structure has (tools/swapsection.js, typebuild); else the nearest ones the flight leaves room for
     { const flat = Math.round(1.5 * K), ease = Math.round((P.exitEase ?? 5) * K), end = N - 1, tail = a => a.slice(end - flat);
-      const rf = P.exitFloor != null ? P.exitFloor * 30 : Math.floor((Math.min(fl[end], ...tail(limF)) + 0.01) / 30) * 30, rc = P.exitRoof != null ? P.exitRoof * 30 : Math.ceil((Math.max(cl[end], ...tail(limC)) - 0.01) / 30) * 30;
+      // (the floor comes right up under the flight, to 16 units of it, off the tier's wider air: left where the open corridor had it, up to
+      // 4 rows down, the join had to climb from there to the next piece's floor -- 6 columns, 1.6 s with no click ship -> swing, 2026-12-23;
+      // the ship's corridors only: a swing climbing out of its last dip needs the air, tests/flybench.js: 94% of imperfect hands died there)
+      const snug = !!P.exitSnug; if (P.exitFloor == null && snug) for (let i = Math.max(0, end - flat - ease); i <= end; i++) { const u = Math.min(1, (i - (end - flat - ease)) / ease), k = u * u * (3 - 2 * u); limF[i] += Math.max(0, bot[i] - 16 - limF[i]) * k; }
+      const rf = P.exitFloor != null ? P.exitFloor * 30 : Math.max(snug ? bandLo * 30 : -1e9, Math.floor((Math.min(...(snug ? [] : [fl[end]]), ...tail(limF)) + 0.01) / 30) * 30), rc = P.exitRoof != null ? P.exitRoof * 30 : Math.ceil((Math.max(cl[end], ...tail(limC)) - 0.01) / 30) * 30;
       for (let i = Math.max(0, end - flat - ease); i <= end; i++) { const u = Math.min(1, (i - (end - flat - ease)) / ease), k = u * u * (3 - 2 * u);
         fl[i] = Math.min(limF[i], fl[i] + (rf - fl[i]) * k); cl[i] = Math.max(limC[i], cl[i] + (rc - cl[i]) * k); }
       // (where the flight held the wall off the row till late, the corner onto the row is rounded, on the open side only)

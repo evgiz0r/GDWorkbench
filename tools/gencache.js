@@ -26,7 +26,7 @@ function codeKey() {
   // the data the section list reads (tools/layoutsections.js: his board's drafts, added and removed sections)
   const kn = path.join(ROOT, "knowledge"); if (fs.existsSync(kn)) for (const f of fs.readdirSync(kn)) if (/^layout_sections.*\.json$/.test(f)) seen.add(path.join(kn, f));
   // and the switches the generator and the sim read from the environment (GDLM_*, DW, ORBDBG ...)
-  h.update(JSON.stringify(Object.keys(process.env).filter(k => /^(GDLM_(?!HEAVY|SESSION|GENCACHE|GENPAR|TYPEBUILD|PIN|LOCKDIR)|DW$|ORBDBG$|NATURAL_DEBUG$)/.test(k)).sort().map(k => [k, process.env[k]])));
+  h.update(JSON.stringify(Object.keys(process.env).filter(k => /^(GDLM_(?!HEAVY|SESSION|GENCACHE|GENPAR|WINPAR|TYPEBUILD|PIN|LOCKDIR)|DW$|ORBDBG$|NATURAL_DEBUG$)/.test(k)).sort().map(k => [k, process.env[k]])));
   for (const f of [...seen].sort()) h.update(path.relative(ROOT, f).replace(/\\/g, "/") + "\0").update(fs.readFileSync(f)).update("\0");
   return (CODE = h.digest("hex").slice(0, 16));
 }
@@ -64,7 +64,7 @@ function make(SG, type, opts, how) {
   // a recording pass (record(), typebuild's parallel seed pool): a miss is written down instead of generated
   if (REC) { REC.push({ type, opts: JSON.parse(JSON.stringify(opts)) }); return null; }
   const z = SG.make(type, opts); stats.miss++;
-  // kept only when JSON gives back the same piece (no Map, NaN, -0, undefined in an array ...), so a hit is the value a
+  // kept only when JSON gives back the same piece (no Map, NaN, undefined in an array ...), so a hit is the value a
   // generation would have returned. A function in it (z.opts._check: the generator's own hook into the sim, read by nobody
   // after make) is left out, the same as every JSON copy typebuild already makes (lc_batch, the knob); a fresh piece is
   // returned as that copy too, so a hit and a miss give the caller the same thing
@@ -74,7 +74,7 @@ function make(SG, type, opts, how) {
 }
 // deep equality as a program reading the value sees it (a missing key = undefined; a function-valued key ignored)
 function same(a, b) {
-  if (Object.is(a, b)) return true;
+  if (Object.is(a, b) || (a === 0 && b === 0)) return true;   // (-0 comes back as 0, and the caller gets that copy either way: a -0 rotation kept every smooth ship / swing out of the cache, 2026-12-23)
   if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false;
   if (Array.isArray(a) !== Array.isArray(b) || Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
   if (Array.isArray(a)) { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) { if (!(i in a) || !same(a[i], b[i])) return false; } return true; }

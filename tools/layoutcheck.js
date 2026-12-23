@@ -183,11 +183,15 @@ function planEvents(z, w, S) {
 }
 function planCheck(z, opts = {}) {
   if (!z.presses && !z.ticks) return { key: z.key, plan: false };
-  const S = specOf(z);
+  // THE KEY WITHOUT THE SPEC (2026-12-23: a 132-column smooth ship spent 17 of 25 s building and stringifying its 365 KB spec only
+  // to find the world it already had): everything specOf reads from the piece, the free objects as a content hash
+  const fk = process.env.GDLM_PC_MEMO !== "0" ? JSON.stringify([z.key, z.map, z.mode, z.offsets, z.runFloor, z.runRoof, z.runMode, z.speedName, z.colours]) + freeHash(z.free) : null;
+  let S = fk && PC_SPECS.get(fk); if (S && !PC_WORLDS.has(S.sk)) S = null;
+  if (!S) { const s = specOf(z); S = { x0: s.x0, x1: s.x1, end: s.end, spec: s.spec, sk: JSON.stringify(s.spec) }; if (fk) memoPut(PC_SPECS, fk, { x0: s.x0, x1: s.x1, end: s.end, sk: S.sk }, 64); }
   // KEPT PER MAP (2026-11-30, "bring ship and wave generations down": a 140-column ship piece made ~200 plan checks, the same
   // map's world built and its plan replayed again and again by sectiongen's unhold): the world and the no-press run per spec,
   // and each result per spec + inputs + opts -- the same answers, read back
-  const sk = JSON.stringify(S.spec); let W0 = process.env.GDLM_PC_MEMO !== "0" && PC_WORLDS.get(sk);
+  const sk = S.sk; let W0 = process.env.GDLM_PC_MEMO !== "0" && PC_WORLDS.get(sk);
   if (!W0) { let level; try { level = build(S.spec, "layoutcheck:" + z.key, {}).level; } catch (e) { return { key: z.key, plan: true, ok: false, why: "build failed: " + e.message }; }
     const w = GD.makeWorld(level.objects, level.header), p0 = GD.run(w, []).path; W0 = { w, p0, res: new Map() }; memoPut(PC_WORLDS, sk, W0, 64); }
   const w = W0.w, p0 = W0.p0, dx = p0[1].x - p0[0].x;
@@ -208,7 +212,14 @@ function planCheck(z, opts = {}) {
   const res = { key: z.key, plan: true, ok: !!r.done && !r.dead, presses: (z.presses || z.ticks).length, path, path2: path.p2,
     dieCol: r.dead ? +(end.x / 30 - S.x0).toFixed(1) : undefined, dieRow: r.dead ? +(end.y / 30).toFixed(1) : undefined, why: r.dead ? r.why : undefined };
   memoPut(W0.res, rk, res, 100); return res; }
-const PC_WORLDS = new Map(), memoPut = (m, k, v, cap) => { if (m.size >= cap) m.delete(m.keys().next().value); m.set(k, v); };
+// two 32-bit hashes over every field of the free objects (id, x, y, rot and each prop), so a changed wall is a new key; kept per
+// array while its length stands (builders push into z.free or make a new array, none edits an object in place: keep it so)
+const FREE_H = new WeakMap();
+function freeHash(free) { if (!free) return ""; const had = FREE_H.get(free); if (had && had.n === free.length) return had.h; let a = 0x811c9dc5, b = 0x9e3779b9; const F64 = new Float64Array(1), U = new Uint32Array(F64.buffer);
+  const n = v => { F64[0] = v; for (const u of U) { a = Math.imul(a ^ u, 16777619); b = Math.imul((b << 13 | b >>> 19) ^ u, 0x5bd1e995); } }, str = t => { for (let i = 0; i < t.length; i++) n(t.charCodeAt(i)); n(-1); }, val = v => typeof v === "number" ? n(v) : str(typeof v === "string" ? v : JSON.stringify(v) || "u");
+  for (const f of free) { val(f.id); n(f.x); n(f.y); n(f.rot || 0); if (f.props) for (const k in f.props) { val(+k === +k ? +k : k); val(f.props[k]); } }
+  const h = "|" + free.length + "|" + (a >>> 0) + "|" + (b >>> 0); FREE_H.set(free, { n: free.length, h }); return h; }
+const PC_SPECS = new Map(), PC_WORLDS = new Map(), memoPut = (m, k, v, cap) => { if (m.size >= cap) m.delete(m.keys().next().value); m.set(k, v); };
 // LAZY WAYS (Evgeni on GDLM 78 v9: "the ship has a lot of places it could slide, as these are slopes, need to block full sliding
 // from being possible ( like holding or releaseing completely skipping a lot of gameplay )"): the section run with the button
 // held the whole way, and with no press at all; { hold, release } = how far into the section each gets (0-1, 1 = through it)
@@ -219,4 +230,4 @@ function lazyCheck(z) {
   const T0 = Math.max(0, Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9) - 2), far = p => { const q = p[p.length - 1]; return Math.max(0, Math.min(1, (GD.progressX(q) / 30 - S.x0) / W)); };
   return { hold: +far(GD.run(w, [{ tick: T0, type: "press" }]).path).toFixed(2), release: +far(p0).toFixed(2) };
 }
-module.exports = { specOf, check, hashMap, planCheck, lazyCheck };
+module.exports = { specOf, check, hashMap, planCheck, freeHash, lazyCheck };

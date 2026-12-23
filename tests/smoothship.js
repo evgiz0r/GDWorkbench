@@ -16,7 +16,7 @@ for (const tier of ["easy", "hard", "extreme"]) for (const seed of [1, 2]) {
   ok(!none.ok && /saw/.test(none.why || ""), `${tier} ${seed}: no presses -> dies on the hidden saws (col ${none.dieCol})`);
   // (phrases, 2026-12-23: a roll, a row of spires, windows and a tunnel each have their own room; what stays fixed is that none pinches and none is a cave)
   const kinds = String(z.phrases || "").split(" ").map(p => p.split(":")[0]).filter(Boolean);
-  ok(z.gap && z.gap.min >= (tier === "extreme" ? 2.4 : 3) * 30 && z.gap.max <= 10.5 * 30, `${tier} ${seed}: the corridor never pinches nor opens past the band, ${(z.isles || []).length} structures to fly round (${z.gap && (z.gap.min / 30).toFixed(1)}-${z.gap && (z.gap.max / 30).toFixed(1)} rows)`);
+  ok(z.gap && z.gap.min >= (tier === "extreme" ? 2.4 : 3) * 30 && z.gap.max <= 11 * 30, `${tier} ${seed}: the corridor never pinches nor opens past the band, ${(z.isles || []).length} structures to fly round (${z.gap && (z.gap.min / 30).toFixed(1)}-${z.gap && (z.gap.max / 30).toFixed(1)} rows)`);
   ok(kinds.length >= 2 && kinds.every((k, i) => !i || k !== kinds[i - 1]), `${tier} ${seed}: more than one idea, never the same one twice running (${kinds.join(", ")})`);
   ok(z.flight.span >= 3.5 && z.flight.longest >= 3, `${tier} ${seed}: up and down over ${z.flight.span} rows, longest hold ${z.flight.longest} columns`);
   const zo = (z.free || []).filter(f => f.id === 1913);
