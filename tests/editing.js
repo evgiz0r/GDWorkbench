@@ -7,6 +7,7 @@
 //      "arrow into the spike", GDLM 50 v2) -- still beaten, that arrows issue gone, no new issue, nothing else
 //      changed, the original's bytes the same. Takes the heavy slot (a route re-plan: seconds to a minute).
 "use strict";
+const { spawnSync } = require("child_process");
 const quick = process.argv.includes("--quick");
 if (!quick) require("../tools/heavy.js").claim();
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
@@ -67,12 +68,14 @@ ok(FAM.classify("the colours feel off").length === 0, "no family for an unknown 
 const F61 = path.join(ROOT, "levels", "archive", "gdlm_61_lantern_towers.gdlvl");
 const hash = f => crypto.createHash("sha1").update(fs.readFileSync(f)).digest("hex");
 const h0 = hash(F61);
-const L = E.loadLevel(F61), route = E.routeOf(L);
-const sp = E.parseSpot("b40", L, route);
+const L = E.loadLevel(F61);
+if (!E.routeOf(L)) spawnSync(process.execPath, [path.join(ROOT, "tools", "solutions.js"), F61], { stdio: "ignore", windowsHide: true, env: { ...process.env, GDLM_HEAVY: "off" } });   // an archived level: its route is not in git (~30 s, once per computer)
+const route = E.routeOf(L);
+const sp = E.parseSpot("b40", L, route); sp.playerY = 15;   // the edits below are about the ground there, wherever today's route happens to fly
 ok(sp.col === 40 && Math.abs(sp.x - 1200) < 1, "spot b40 = x 1200");
 ok(Math.abs(E.parseSpot("x=1200", L, route).x - 1200) < 1 && Math.abs(E.parseSpot("t=" + sp.t, L, route).x - 1200) < 6, "spot by x and by time agree");
 const r1 = E.apply(L.level, P("remove these spikes"), sp), d1 = E.diff(L.level.objects, r1.objects);
-ok(d1.removed.length === 2 && d1.added.length === 0 && d1.removed.every(o => (require("../lib/objects.js").objInfo(o.id) || {}).kind === "hazard"), "remove these spikes at b40: exactly the 2 pit spikes");
+ok(d1.removed.length === 3 && d1.added.length === 0 && d1.removed.every(o => (require("../lib/objects.js").objInfo(o.id) || {}).kind === "hazard"), "remove these spikes at b40: exactly the pit's 3 spikes");
 const r2 = E.apply(L.level, P("lower this block by 1"), sp), d2 = E.diff(L.level.objects, r2.objects);
 ok(d2.removed.length === d2.added.length && d2.added.every(o => d2.removed.some(q => q.id === o.id && Math.abs(q.x - o.x) < 1 && Math.abs(q.y - 30 - o.y) < 1)), "lower: same pieces, 30 units down");
 ok(r2.changes.some(c => /under the ground/.test(c.what)), "lowering a ground block warns it vanishes");

@@ -268,8 +268,10 @@ The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make
 | "deco over player" | 27 s | 7 s | `VFX.poseAt(V, t)`: a group is posed when asked for, not every group at every moment |
 | the tests | one by one | all cores | `node tools/testall.js [--changed]` |
 | routes that die after a physics change | a full solve each, 13-50 min | full Hellgate remade (GDLM 103): 10 repairs in 4.5 s of search; with every timing window measured again, 202 s beside three other jobs | `node tools/routefix.js --all`: searched only where the route dies |
+| a section's seed pool made in parallel | every piece made twice from 2026-12-23 morning on: the children ran with `GDLM_WINPAR=0`, which was part of the cache key, so the parent never found their pieces | made once (`tests/gencache.js`); a swing piece holding a `-0` is kept too |
 | a section piece, generated (`SG.make`, one core) | step ball 11.4 s, ship moves 13.2 s (3 and 4 pieces) | 8.2 s, 9.8 s | the same pieces to the last cell: the objects round the player come sorted by kind, so the portal and body loops of `step()` skip the rest; a window check that stands where the solution stood again reads the rest off the solution (`difficulty.js` `follows`: 59% of a step ball's window ticks); small worlds take the environment once per 50 ms (`GD.pieceWorld`); no text made to round a number |
 | helper threads for a few small windows | 17.0 s for two hard ship pieces | 13.4 s | threads only when there is work left for them (`difficulty.js` POOL) |
+| `make.js` after a play change on a built 1:34 level (GDLM 110, 60k objects) | 420-575 s (builds of 2026-12-21) | 109 s with four tests running beside it (85 s of CPU) | windows carried over and measured on all cores, `playWorld` in every replay (the prejump check too), objopt once |
 
 - A new rule that loops over presses, moments or pieces asks `ONE.inTick(t)`, `ONE.inSec(s)`, `ONE.inX(x)` first (or takes `at`): all
   true on a full run. Its findings must name a place ("block N", "at N s"), or they land in the "not about one place" list.
