@@ -7,7 +7,7 @@
 // between a wall's end and the next wall or block. Stubs go out, gaps become a pillar level with the end nearer the play; each only while the route clears.
 // tools/typebuild.js runs it on the joined level (brief.curveJoin: false = off). Test: node tests/handtools.js.
 "use strict";
-const GAP = 3, STUB = 6;                 // columns of air closed; samples (three a column) under which a run is a stub
+const GAP = 6, STUB = 6;                 // columns of air closed (3 until 2026-12-23: GDLM 130 had five at a swing's way out, a held button dropped in and skipped 3 clicks); samples (three a column) under which a run is a stub
 const X = o => o[1] * 30 + 15 + ((o[3] && o[3].dx) || 0), Y = o => o[2] * 30 + 15 + ((o[3] && o[3].dy) || 0);
 const chan = o => Array.isArray(o) && o[0] === 211 && o[3] && o[3].props ? o[3].props["21"] : null, isWall = o => /^89[012]$/.test(chan(o) || "");
 const key = (c, r) => c + "," + r;

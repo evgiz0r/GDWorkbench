@@ -37,12 +37,14 @@ function find(L, o = {}) { const S = grid(L.objs), yAt = yMap(L), out = [];
       const q = ride(L, S, yAt, tk, how); if (q && q.over >= (o.secs || 1)) out.push(q); } }
   return out; }
 // the opening it went through: the columns round the entry with nothing in the outer row (one row of slack), between two that have something
-function opening(L, q) { const S = grid(L.objs), reach = new Map(), up = q.side > 0; for (const p of L.run.path) for (const c of [Math.floor((p.x - 16) / 30), Math.floor((p.x + 16) / 30)]) { const v = reach.get(c); reach.set(c, v == null ? p.y : up ? Math.max(v, p.y) : Math.min(v, p.y)); }
+function opening(L, q) { const S = grid(L.objs), reach = new Map(), up = q.side > 0; const waveAt = new Set(L.run.path.filter(p => p.mode === "wave").map(p => Math.floor(p.x / 30))); for (const p of L.run.path) for (const c of [Math.floor((p.x - 16) / 30), Math.floor((p.x + 16) / 30)]) { const v = reach.get(c); reach.set(c, v == null ? p.y : up ? Math.max(v, p.y) : Math.min(v, p.y)); }
   const has = c => { const col = S.get(c); return !!col && (col.has(q.row) || col.has(q.row + (up ? -1 : 1)) || col.has(q.row + (up ? 1 : -1))); };
   let b = q.entry; for (const d of [0, 1, -1, 2, -2, 3, -3]) if (!has(q.entry + d)) { b = q.entry + d; break; } if (has(b)) return null;
   let a = b, z = b; while (b - a < 24 && !has(a - 1)) a--; while (z - b < 24 && !has(z + 1)) z++; if (!has(a - 1) || !has(z + 1)) return null;
   const add = []; for (let c = a; c <= z; c++) { let r = q.row; const y = reach.get(c); if (y != null) while (up ? r * 30 < y + 21 : (r + 1) * 30 > y - 21) r += up ? 1 : -1; add.push(["block", c, r, {}]);
-    const n = r + (up ? -1 : 1); if (n >= 0 && (y == null || (up ? n * 30 > y + 75 : (n + 1) * 30 < y - 75))) add.push(["block", c, n, {}]); }   // two rows thick where the flight leaves room
+    const n = r + (up ? -1 : 1); if (n >= 0 && (y == null || (up ? n * 30 > y + 75 : (n + 1) * 30 < y - 75))) add.push(["block", c, n, {}]);
+    // a wave held into a bare roof dies on it: D tiles along the new face, so the closed way is not a trap right after its gate (GDLM 130, 2026-12-23)
+    if (waveAt.has(c)) { const f = add.filter(e => e[0] === "block" && e[1] === c).reduce((m, e) => up ? Math.min(m, e[2]) : Math.max(m, e[2]), r) + (up ? -1 : 1); if (f >= 0) add.push([1755, c, f, { props: { 129: "3" } }]); } }   // two rows thick where the flight leaves room
   return { a, z, row: q.row, add }; }
 function close(L, o = {}) { const M = require("./make.js"), done = new Set(), add = []; let left = [], guard = 0;
   while (guard++ < 40) { left = find(L, o); const q = left.filter(x => !done.has(x.entry + x.how)).sort((x, y) => y.over - x.over)[0]; if (!q) break; done.add(q.entry + q.how);
@@ -52,9 +54,18 @@ function close(L, o = {}) { const M = require("./make.js"), done = new Set(), ad
     if (o.log) o.log(`${q.t.toFixed(2)} s, ${q.how}: rides ${q.over.toFixed(1)} s ${q.side > 0 ? "over" : "under"} the picture; columns ${op.a}-${op.z}, row ${op.row}: ${better ? "closed" : ok ? "no help, left" : "the route dies, left"}`);
     if (better) { add.push(...op.add); L = N; } }
   return { add, left, L }; }
-module.exports = { find, close, opening };
+// a new block against a slope's low side leaves a thin black wedge of air (holes.js cracks: GDLM 130's roof at 34 s): that slope becomes a block, in
+// place, with a D tile on its face where a wave flies; kept only while the route clears. Changes spec.objects -> how many
+function square(L, spec) { const H = require("./holes.js"), M = require("./make.js"), waveAt = new Set(L.run.path.filter(p => p.mode === "wave").map(p => Math.floor(p.x / 30))); let n = 0;
+  for (const k of H.cracks({ objects: L.objs })) { const i = spec.objects.findIndex(e => Array.isArray(e) && e[0] === "slope" && e[1] === k.block && e[2] === k.row); if (i < 0) continue;
+    const face = k.row + ((spec.objects[i][3] || {}).flipY ? -1 : 1), tile = waveAt.has(k.block) ? [[1755, k.block, face, { props: { 129: "3" } }]] : [], neu = [["block", k.block, k.row], ...tile];
+    const objs = L.objs.filter(q => !(Math.floor(q.x / 30) === k.block && Math.floor(q.y / 30) === k.row && (GD.objInfo(q.id, q) || {}).kind === "slope")).concat(neu.map(e => M.toObj(e))), w = GD.makeWorld(objs, L.header), run = GD.run(w, L.ev);
+    if (!run.done || run.dead) continue; spec.objects.splice(i, 1, ...neu); L = Object.assign({}, L, { objs, w, run }); n++; }
+  return n; }
+module.exports = { find, close, opening, square };
 if (require.main === module) { require("./heavy.js").claim(); const fs = require("fs"), a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   if (!a[0] || !arg("--route")) { console.log("usage: node tools/rideover.js <spec.json> --route r.json [--write] [--secs 1]"); process.exit(2); }
   const L = require("./swapsection.js").load(a[0], arg("--route")); if (!L.run.done) { console.log("!! the route does not clear"); process.exit(1); }
   const q = close(L, { secs: +arg("--secs") || 1, log: s => console.log(s) }); console.log(`${q.add.length} blocks close ways over the picture, ${q.left.length} careless run(s) still ride there${a.includes("--write") ? "" : " (not written)"}`);
-  if (a.includes("--write") && q.add.length) { L.spec.objects.push("// rideover: openings a careless player got out through", ...q.add); fs.writeFileSync(a[0], JSON.stringify(L.spec)); } }
+  if (a.includes("--write")) { if (q.add.length) L.spec.objects.push("// rideover: openings a careless player got out through", ...q.add); const n = square(q.L, L.spec);
+    if (n) console.log(`${n} slope(s) beside a block made square`); if (q.add.length || n) fs.writeFileSync(a[0], JSON.stringify(L.spec)); } }

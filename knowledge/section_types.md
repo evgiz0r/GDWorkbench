@@ -1863,3 +1863,26 @@ section of a song is often 135. Judge both (`tools/flybench.js --cols 135`). Wha
   `slidefix.js` refuses a spike that takes a gate's half second away. `handround.js` puts a click into a join over 1.4 s
   (`handpolish.js --joins 1.4 --route r.json`), and `joinparts.js` counts the clicks inside the join (it had called 1.02 s "over 1.4 s").
 - **A swing on the roof.** Where no flip turned on a speed gate, the swing drifted up and rode the band's roof to it; that draw is thrown away.
+
+
+### The swing that did not swing in a real level (2026-12-23, GDLM 130)
+
+The bench said the swings were good and the demo's swing still made 19 one-row ripples. Two causes, both general:
+
+- **The bench asked for no entry row, every real build does.** A flying portal set after a zoom out has a band that grows about its
+  middle, so its floor drops too (knowledge/camera_gd.md). `tools/smoothfly.js` placed the lowest row as if the zoom were 1 and gave
+  away ~1.7 rows whenever the swing came in high. It now counts the zoomed band; `smoothship.js` was measured with the same line, no
+  difference there. `tools/flybench.js` asks for an entry row by seed (6, 3, 9, 1) unless `--opts` names one.
+- **Nothing in typebuild knew a dull swing.** The ripple swing won with genscore's "short moves", which is a ball's measure. Each
+  smoothswing / smoothship / motifwave seed now loses 15 points per `flybench.faults` (log line `flying: sweep 3.98, ...`).
+
+With it a swing is drawn up to 18 times for a wide one (5.3 rows a second, then 4.8) before any flight is taken (`GEN.smoothswing`), and
+the zoom never leaves an easy piece under ~3 rows to swing in. Entry asked, 90 columns, 8 seeds: easy 4, normal 5, hard 8 of 8 with no
+fault (normal was 3 of 6 before the redraws; median sweep 5.25 -> 5.45). The wave's last dive is held to ~0.6 s more strictly (0.8-0.9 s
+before; 4 of 6 now, the rest 0.77).
+**The way out of the swing could be skipped, twice.** Holding the button through the swing -> wave gate flew out of a hole in the roof (6 s,
+11 clicks), holding before it dropped into five open columns between the swing's curved floor and the gate's block (3 clicks).
+- `tools/handround.js` looked for ways over the picture before "fair doors" opened that roof; it now looks a second time ("over it again").
+- `tools/rideover.js` closes a wave's roof or floor with D tiles, so the held wave slides on it instead of dying in the gate's half second of
+  grace, and makes a slope square that the new block would leave a black wedge beside (`square`).
+- `tools/curvejoin.js` closes gaps up to 6 columns wide (was 3).

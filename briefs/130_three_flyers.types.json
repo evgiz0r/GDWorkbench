@@ -13,7 +13,11 @@
  "tier": "Normal",
  "seed": 130,
  "looks": { "calm": "hellgate", "drop": "hellgate", "break": "hellgate" },
- "dress": { "style": "forge" },
+ "dress": { "style": "forge", "acts": [
+  {"t":0,"look":"war","turn":"storm","skins":["hatch"],"belt":true,"fx":["rain"],"rain":0.4,"scenes":["forge","volcano"]},
+  {"t":7.08,"look":"steel","turn":"deep","skins":["circuit"],"fx":["beams"],"scenes":["viaduct","wrecks"]},
+  {"t":20.32,"look":"crystal","turn":"storm","skins":["facet"],"fx":["aurora"],"scenes":["crystals","islands"]},
+  {"t":33.56,"look":"blood","turn":"war","skins":["vein"],"fx":["bolts","rain"],"rain":0.5,"scenes":["gate","colossus"]} ] },
  "indicator": "spark",
  "indicators": false,
  "session": "flyers",
