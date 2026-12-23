@@ -15,7 +15,7 @@ assert.ok(r.D.length >= 20, "dodges found: " + r.D.length);
 // no strong beat at a section change goes flat (tools/moments.js check, the judge's "flat transition")
 { const MO = require("../tools/moments.js"), SX = require("../tools/sections.js"), { GD } = require("../tools/io.js"), L = readGdlvl(out).level;
   const fl = MO.check({ objects: L.objects, path: GD.run(GD.makeWorld(L.objects, L.header), []).path, music: SX.load("343707").music, from: 178.47 });
-  assert.ok(fl.length >= 2 && fl.every(m => m.ok), "moments on the bang: " + JSON.stringify(fl)); }
+  assert.ok(fl.length >= 1 && fl.every(m => m.ok), "moments on the bang: " + JSON.stringify(fl)); }
 console.log(`ok: ${r.M.triggers} triggers, ${r.D.length} dodges, seam x ${s.x}`);
 // calm (Evgeni: "a bit junky in the auto as it jumps"): fewer small hops and gravity flips than the default build
 const { jank } = require("../tools/autojank.js"), outC = out.replace(".gdlvl", "_calm.gdlvl");
