@@ -435,3 +435,19 @@ variety really evident; no awkward or skippable orbs, floor glitches or long joi
 - Known and left: 138k objects (1.48 MB; load per second as the 1:34 level, but untested as an upload), 12 presses in the swing at
   2:35 and the ship at 3:24 with a strict window of one tick (every later press held still; a player corrects), parts at s9, s12 and
   s23 read Harder.
+
+### The full song redone in 8 acts (from 2026-12-23 05:33 UTC, thread "Redo full Hellgate deco and flow")
+Evgeni on the version above: a full redeco (prettier, much darker, colours changing, effects that are seen), phases and vibes that are
+FELT, progression in play, structures and look, changes exactly on the beat, the hit at 189 s (song 190.19) the biggest moment; no
+gravity portals in the swing and an easier, wider one; a better wave; more yellow / blue orbs in ball, robot and spider; longer
+sections at fast speed; tiny auto parts in transitions; variety.
+- Measured on the old one: 42 of 48 mode / speed changes off the beat by more than 60 ms, the change at the big hit 0.64 s early
+  (`tools/beatmarks.js`). Now the brief has `exactMarks`: portals land on the marks (song s = 1.101 + 0.413759 k).
+- The acts (song s; play; look): 1.1 waking, 1x easy, abyss | 28.0 rain, wave then robot, steel | 41.2 the release, 2x hard, war |
+  67.7 the long break, floating islands, swing with zoom 0.82, crystal | 93.8 calm melody then silence at 119.9, half speed, deep |
+  124.0 playful, neon | 163.7 final build-up, 2x hard, blood | 190.19 THE BANG: blackout three beats before, then 3x speed (the only
+  one), blaze | 206.7 home after the war, dawn.
+- Deco: `"dress": {"acts": [...], "bang": {"t": 189.09}}`, DECOART.md "Acts". Waves: `motifwave`; swings: `smoothswing` with zoom,
+  swingAmp, drift, airAdd, no gates (`tools/typebuild.js` reads them from the brief's section options).
+- Build: `typebuild.js briefs/121_hellgate_full.types.json --jobs 3 --align-passes 0` (layout ~1.5 h cold, the smooth ships are the slow
+  ones), then make, hand polish, checks, frames, the whole replay, `wip.js put`.
