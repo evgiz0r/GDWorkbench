@@ -101,6 +101,9 @@ Known and accepted on the demo: hazlayer (hazards are drawn over the structures 
   faces to 170 units; a see-through ray stays whole and can still pop).
 - **After those fixes (third GD run, 109,702 objects):** cleared twice first try, 60 fps in all 14 looks (1% lows 56-58), 42 of 42 pictures. Left over
   and fixed since: geode's crystals tore into slices near the player (`S.passing` now), the moon and the sun were cut by the view and trunks.
+- **Fourth GD run, the redrawn spots (2026-12-23, main 795b4f20, 109,893 objects):** cleared first try, 60 fps (1% low 57), 31 pictures over geode,
+  magma, canopy and shoji: crystals move in one piece, bricks follow the curves, the moon and the sun are whole behind trees and hills.
+  Nothing had to be cut. All 14 looks are ready for a level.
 - **The demo's .gdlvl in git is one build behind (2026-12-23):** GitHub's push protection reads four letters in the packed level as a VolcEngine
   key (it is packed level data; the same happened to the RGB dream). Not bypassed. Build the current one in 7 s: `node tools/lookdemo.js`.
 - City (16%), tanks and papercut (13%) have the most quiet views: high open stretches with little structure in them.
