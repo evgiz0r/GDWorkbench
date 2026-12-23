@@ -18,6 +18,11 @@ function brush(L) {
   const tri = (xa, xe, y, h, col, z, zo, g, lean = 0.5, q) => { const m = (xa + xe) / 2, [a, b] = ord(X(xa, m), X(xe, m)); k.tri(a, b, y, h, col, z, zo, g, sgn(m) < 0 ? 1 - lean : lean, q); };
   // words stay readable on the way back: only their place is turned
   const sayAt = (x, y, str, h, col, z, zo, g, o = {}) => { for (const q of GL.text(x, y, str, { h, style: o.style || "clean", ch: k.C(col, o.q), layer: Z[z], z: zo, g, wrap: o.wrap || 60 })) k.put(q); }, say = (x, y, ...q) => sayAt(X(x), y, ...q);
+  // a word in the middle of the corridor, set back or forward to where it fits between the floor and the roof, smaller if it must
+  const sayFit = (x, str, h, col, z, zo, g, o = {}) => {
+    const at = (cx, size) => { const w = GL.size(str, { h: size, style: o.style || "clean" }).w / 2 + 10; let a = -1e9, b = 1e9; for (let u = cx - w; u <= cx + w; u += 15) { a = Math.max(a, lo(u)); b = Math.min(b, hi(u)); } return [b - a, (a + b) / 2]; };
+    let best = null; for (let size = h; size >= h * 0.6 && (!best || best[0] < 0); size -= 4) for (let d = -120; d <= 120; d += 15) { const [room, y] = at(x + d, size), spare = Math.min(room - size - 40, 60) - Math.abs(d) / 10; if (!best || spare > best[0]) best = [spare, x + d, y, size]; }
+    say(best[1], best[2], str, best[3], col, z, zo, g, o); if (process.env.FIT) console.log("fit", str, Math.round(best[1] - x), best[3], Math.round(best[0])); };
   const wide = (tab => x => { let v = 0; for (let n = -8; n <= 8; n++) v += tab(x + n * 60); return v / 17; })(x => yt(tx(x)));   // the height of the run, smoothed
   // the true walls: where two storeys share a shelf, the shelf is as thick as the hidden saws on both of its sides
   const saws = L.objects.filter(o => String(o.id) === "1705").map(o => [o.x, o.y, SAW * (+o.props["32"] || 1)]), memo = new Map();
@@ -33,7 +38,7 @@ function brush(L) {
   const lo = x => wall(-1, x)[0], hi = x => wall(1, x)[0], alpha = k.al, mv = k.mv;
   const open = (t, y = -34) => { const g = k.group(); if (t > 0.35) { alpha(0, g, 0, 0); mv(0, g, 0, y, 0); alpha(t, g, 1, 0.07); mv(t, g, 0, -y, 0.16, 6); } return g; }, pop = (t, o = 1, d = 0.05, g = k.group()) => { alpha(0, g, 0, 0); alpha(t, g, o, d); return g; };
   const nudge = (t, g, dx, dy, d = 0.05, back = 0.16) => { mv(t, g, dx, dy, d); mv(t + d, g, -dx, -dy, back, 6); };
-  return { L, P, F, E, S, k, N, R, sec, tx, xt, xb, yt, X, sgn, rect, bar, disk, poly, tri, say, sayAt, wide, shelf, holes, mid, wall, lo, hi, al: alpha, mv, tog: k.tog, open, pop, nudge, tint: k.tint };
+  return { L, P, F, E, S, k, N, R, sec, tx, xt, xb, yt, X, sgn, rect, bar, disk, poly, tri, say, sayAt, sayFit, wide, shelf, holes, mid, wall, lo, hi, al: alpha, mv, tog: k.tog, open, pop, nudge, tint: k.tint };
 }
 
 // ---- pieces more than one program uses
@@ -130,12 +135,12 @@ function copy(D, T) {
 
 // ---- 72-96: the mail. Walls of unread letters; half way it turns into junk
 function mail(D, T) {
-  const { k, S, E, rect, bar, poly, say, xb, sec, wide, tint, pop, al, mv, tx } = D, x0 = xb(S.MAIL) + 6, x1 = xb(S.SCAN), ym = wide((x0 + x1) / 2), BG = "#bcd3ea", LN = "#a5c0db", WORDC = "#93b1d0"; pane(D, x0, x1, ym - 560, ym + 560, BG, "B4", -9, { own: "mail" }); for (let y = ym - 550; y < ym + 550; y += 46) rect(x0, y, x1, y + 1.8, LN, "B4", -8, null, { own: "mline" });
+  const { k, S, E, rect, bar, poly, sayFit, xb, sec, wide, tint, pop, al, mv, tx } = D, x0 = xb(S.MAIL) + 6, x1 = xb(S.SCAN), ym = wide((x0 + x1) / 2), BG = "#bcd3ea", LN = "#a5c0db", WORDC = "#93b1d0"; pane(D, x0, x1, ym - 560, ym + 560, BG, "B4", -9, { own: "mail" }); for (let y = ym - 550; y < ym + 550; y += 46) rect(x0, y, x1, y + 1.8, LN, "B4", -8, null, { own: "mline" });
   const L3 = ["#f2c7cf", "#e9b4c0", "#f7dbd9"], J3 = ["#d8a24a", "#b97a3a", "#e6bd6a"], t = sec(84) - 0.15; tint(t, BG, "mail", "#2c2340", 0.35); tint(t, LN, "mline", "#3a2f52", 0.35); tint(t, WORDC, "mword", "#5a4a7c", 0.35); L3.forEach((c, i) => tint(t, c, "let" + i, J3[i], 0.35));
   const letter = (x, y, w, h, i, d) => { rect(x - w / 2 - 2, y - h / 2 - 2, x + w / 2 + 2, y + h / 2 + 2, FRAME, "B1", d); rect(x - w / 2, y - h / 2, x + w / 2, y + h / 2, L3[i], "B1", d + 1, null, { own: "let" + i }); bar(x - w / 2 + 2, y + h / 2 - 2, x, y - 2, 2.4, "#8b7f92", "B1", d + 2); bar(x + w / 2 - 2, y + h / 2 - 2, x, y - 2, 2.4, "#8b7f92", "B1", d + 2); };
   for (const dir of [-1, 1]) { const f = dir < 0 ? E.lo : E.hi; for (let x = x0 + 2; x < x1 - 2; x += 30) { const xe = Math.min(x1, x + 30); poly([[x, f(x) + dir * 6], [xe, f(xe) + dir * 6], [xe, f(xe) + dir * 330], [x, f(x) + dir * 330]], "#5a2540", "B1", -4); bar(x - 1, f(x) + dir * 4, xe + 1, f(xe) + dir * 4, 8, HOT, "B1", 12); } for (let r = 3; r >= 0; r--) for (let x = x0 + 34 + (r % 2) * 30, i = 0; x < x1 - 30; x += 60, i++) letter(x, f(x) + dir * (30 + r * 40), 56, 37, (i + r) % 3, (3 - r) * 3 - 3); }
   // the counter climbs behind him, and small letters keep falling in
-  [["1 NEW", 73.6], ["12 NEW", 77.2], ["99 NEW", 80.8], ["WIN!", 85.2], ["FREE!", 88.6], ["999 NEW", 92]].forEach(([w, b]) => { const x = xb(b) + 170, g = pop(sec(b) - 0.6, 1, 0.08); say(x, (E.lo(x) + E.hi(x)) / 2, w, 44, WORDC, "B4", -4, g, { q: { own: "mword" }, style: "block" }); });
+  [["1 NEW", 73.6], ["12 NEW", 77.2], ["99 NEW", 80.8], ["WIN!", 85.2], ["FREE!", 88.6], ["999 NEW", 92]].forEach(([w, b]) => { const x = xb(b) + 170, g = pop(sec(b) - 0.6, 1, 0.08); sayFit(x, w, 44, WORDC, "B4", -4, g, { q: { own: "mword" }, style: "block" }); });
   void al; void mv; void tx;
 }
 
@@ -214,7 +219,7 @@ function wait(D, T) {
 
 // ---- 160-176: the crash, at double speed, between windows that leave their trails
 function crash(D, T) {
-  const { k, S, P, E, rect, bar, say, xb, sec, wide, al, pop, tx, R } = D, x0 = xb(S.CRASH) + 4, x1 = xb(S.CHAT) + 6, BG = "#1c3fae"; for (let x = x0; x < x1; x += 600) { const xe = Math.min(x1, x + 600), y = wide((x + xe) / 2); pane(D, x, xe, y - 700, y + 700, BG, "B2", 14); }
+  const { k, S, P, E, rect, bar, sayFit, xb, sec, wide, al, pop, tx, R } = D, x0 = xb(S.CRASH) + 4, x1 = xb(S.CHAT) + 6, BG = "#1c3fae"; for (let x = x0; x < x1; x += 600) { const xe = Math.min(x1, x + 600), y = wide((x + xe) / 2); pane(D, x, xe, y - 700, y + 700, BG, "B2", 14); }
   for (let i = 0; i < 60; i++) { const x = x0 + (x1 - x0) * i / 60, y = wide(x) - 170 + ((i * 0.618) % 1) * 340, w = 60 + (i * 37) % 120; rect(x, y, x + w, y + 7, "#2b51c4", "B2", 15, i % 3 ? null : T.flick[(i / 3 | 0) % 3]); }
   const BARS = [BLUE, "#e08a12", "#0f9d9d", "#d94f92"]; for (const dir of [-1, 1]) { const f = dir < 0 ? E.lo : E.hi, W = 44; let n = 0; for (let x = x0 + 2; x < x1 - 2; x += W, n++) { const xe = Math.min(x1, x + W), y = dir < 0 ? Math.min(f(x), f(xe), f((x + xe) / 2)) : Math.max(f(x), f(xe), f((x + xe) / 2)), z = (n % 14) * 3 - 24, c = BARS[Math.floor(n / 14) % 4], a = y + dir * 6, b = y + dir * 330, box = (u0, u1, v0, v1, col, d) => rect(u0, Math.min(v0, v1), u1, Math.max(v0, v1), col, "B1", d); box(x - 3, xe + 3, a, b, FRAME, z); box(x, xe + 3, a + dir * 3, b, "#8f9bb8", z + 1); box(x, xe + 3, a + dir * 3, a + dir * 23, CK.mix(c, FRAME, 0.35), z + 2); }
     for (let x = x0 + 60 + (dir > 0 ? 130 : 0), i = 0; x < x1 - 190; x += 300, i++) { const w = 168, q = Array.from({ length: 9 }, (_, j) => f(x + w * j / 8)), e = (dir < 0 ? Math.min(...q) : Math.max(...q)) + dir * 16, [u, v] = dir < 0 ? [e - 118, e] : [e, e + 118], c = BARS[(i + (dir > 0 ? 2 : 0)) % 4]; T.win(x, x + w, u, v, { z: "B1", zo: 21, bar: c, title: ["ERROR", "OOPS", "HELP"][i % 3], shade: false });
@@ -222,7 +227,7 @@ function crash(D, T) {
     for (let x = x0 + 2; x < x1 - 2; x += 40) { const xe = Math.min(x1, x + 40); bar(x - 1, f(x) + dir * 5, xe + 1, f(xe) + dir * 5, 10, HOT, "B1", 32); } }
   for (const p of P.pads.filter(p => p.slide && p.b >= S.CRASH - 0.5)) T.ledge(p);
   // the machine's last words, and pointers it forgot to take away
-  [[163.6, "OH NO"], [167.6, "0 X C 4 5 H"], [171.6, "NOT AGAIN"]].forEach(([b, w]) => { const x = xb(b) + 150; say(x, (E.lo(x) + E.hi(x)) / 2, w, 46, "#4a70e0", "B2", 16, pop(sec(b) - 0.7, 1, 0.06), { style: "block" }); }); void R; void al;
+  [[163.6, "OH NO"], [167.6, "0 X C 4 5 H"], [171.6, "AGAIN"]].forEach(([b, w]) => { const x = xb(b) + 150; sayFit(x, w, 46, "#4a70e0", "B2", 16, pop(sec(b) - 0.7, 1, 0.06), { style: "block" }); }); void R; void al;
 }
 
 // ---- 176-192: the chat. Everybody writes to him at once
