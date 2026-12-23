@@ -22,3 +22,13 @@
   1.5 at 42.63 s (swing).
 - 60 fps with 32,263 objects; 52 slow frames (worst 55 ms), only in the run that took the screenshots.
 - The probe quits at the first clear, so a runs file must put the runs the sim clears LAST (tools/nightruns.js does since this run).
+
+## What the 50 shots of the first version showed (GD beside the viewer at the same ticks)
+
+- Position, colours, layers, moved groups, painted gates, wash at each gate, ending: the same as the viewer. No depth flip in
+  any of the ~20 moved groups.
+- BLOCKY: every circle or oval over ~60 units (gate rims, the sun, the big disc of the wedge painting) had a staircase edge:
+  the still disc 1764 is an 8-unit sprite. Now built from squares (`tools/gdedge.js round`). Discs up to 50 units look round.
+- FADES: small pieces (foam, windows, an orb) went grey and half clear within ~2 blocks of the screen's left and right side:
+  GD's default enter fade, per object. Now off on every object of the level (keys 64 and 67, `gdedge.js still`).
+- The viewer's player glow and its line trail are the viewer's own; GD shows the player's icon and trail.

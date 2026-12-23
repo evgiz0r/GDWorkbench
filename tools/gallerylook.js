@@ -6,9 +6,10 @@
 //   - what he stands on is the brightest or darkest solid thing in the picture, with an outline and a cap; it comes into place before he
 //     needs it (never under him) and answers when he lands.
 //   - no growth pulses, no screen frame, no scattered dots: what moves goes along the lines of the picture.
-// Shapes: 211 square, 693 right triangle, 1764 still disc, 1293 gradient; none wider than 150 (GD hides a piece by its centre).
+// Shapes: 211 square, 693 right triangle, 1764 still disc, 1293 gradient; none wider than 150 (GD hides a piece by its centre). Big discs are
+// built from squares and nothing fades at the screen's sides (gdedge.js).
 "use strict";
-const FX = require("./effects.js"), K = require("./scenekit.js"), SG = require("./signature.js"), T2 = require("./svg2gd.js"), { GD } = require("./io.js");
+const FX = require("./effects.js"), K = require("./scenekit.js"), SG = require("./signature.js"), T2 = require("./svg2gd.js"), EDGE = require("./gdedge.js"), { GD } = require("./io.js");
 const TPS = 240, MAXW = 140, B = 30;
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const rng = s => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -25,7 +26,7 @@ function dress(L) {
   const add = (...q) => { for (const a of q) Array.isArray(a) ? out.push(...a) : out.push(a); };
   const rect = (x0, y0, x1, y1, col, z, zo, g, o) => { if (x1 - x0 < 0.2 || y1 - y0 < 0.2) return; const nx = Math.ceil((x1 - x0) / MAXW), ny = Math.ceil((y1 - y0) / MAXW), w = (x1 - x0) / nx, h = (y1 - y0) / ny, ch = C(col, o);
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) out.push(K.obj(211, x0 + (i + 0.5) * w, y0 + (j + 0.5) * h, { ch, z, zo, sx: (w + (nx > 1 ? 0.8 : 0)) / 30, sy: (h + (ny > 1 ? 0.8 : 0)) / 30, groups: gl(g) })); };
-  const disk = (x, y, w, h, col, z, zo, g, rot, o) => out.push(K.obj(1764, x, y, { ch: C(col, o), z, zo, sx: w / 8, sy: h / 8, rot, groups: gl(g) }));
+  const disk = (x, y, w, h, col, z, zo, g, rot, o) => { if (!rot && !o && EDGE.blocky(w, h)) { const r = EDGE.round(w, h); for (const q of r.fill) rect(x + q[0], y + q[1], x + q[2], y + q[3], col, z, zo, g); for (const q of r.bars) bar(x + q[0], y + q[1], x + q[2], y + q[3], q[4], col, z, zo, g); return; } out.push(K.obj(1764, x, y, { ch: C(col, o), z, zo, sx: w / 8, sy: h / 8, rot, groups: gl(g) })); };
   const bar = (xa, ya, xb, yb, w, col, z, zo, g, o) => { const l = Math.hypot(xb - xa, yb - ya), n = Math.ceil(l / MAXW), a = -Math.atan2(yb - ya, xb - xa) * 57.2958; for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; out.push(K.obj(211, xa + (xb - xa) * k, ya + (yb - ya) * k, { ch: C(col, o), z, zo, sx: (l / n + (n > 1 ? 0.8 : 0)) / 30, sy: w / 30, rot: a, groups: gl(g) })); } };
   const grad = (x0, x1, y, h, col, z, zo, g, op = 1) => { const n = Math.ceil((x1 - x0) / MAXW), w = (x1 - x0) / n; for (let i = 0; i < n; i++) out.push(K.obj(1293, x0 + (i + 0.5) * w, y + h / 2, { ch: C(col, { opacity: op }), z, zo, sx: (w + 0.4) / 15, sy: Math.abs(h) / 30, flipY: h < 0, groups: gl(g) })); };
   const tri = (xa, xb, y, h, col, z, zo, g, lean = 0.5) => { const m = xa + (xb - xa) * lean, H = Math.abs(h); if (m - xa > 0.5) out.push(K.obj(693, (xa + m) / 2 + 0.15, y + h / 2, { ch: C(col), z, zo, sx: (m - xa + 0.3) / 30, sy: H / 30, flipY: h < 0, groups: gl(g) })); if (xb - m > 0.5) out.push(K.obj(693, (m + xb) / 2 - 0.15, y + h / 2, { ch: C(col), z, zo, sx: (xb - m + 0.3) / 30, sy: H / 30, flipX: true, flipY: h < 0, groups: gl(g) })); };
@@ -120,6 +121,6 @@ function dress(L) {
   const all = [...out, ...cov, ...trg, ...c.prelude()], late = c.group(), D = 1200; let n = 0;
   const DECO = new Set([211, 693, 1764, 1293, 914]), kept = all.filter(q => { if (q.x <= xStop) return true; if (!DECO.has(q.id)) return false; q.x = +(q.x - D).toFixed(2); q.props["57"] = (q.props["57"] ? q.props["57"] + "." : "") + late; n++; return true; }); kept.push(K.move(-13, late, D, 0, 0, 0));
   const header = SG.header(c.header(K.channels(L.header, { 1000: { rgb: hex("#120f1a") }, 1001: { rgb: hex("#120f1a") }, 1009: { rgb: hex("#120f1a") }, 1002: { rgb: hex("#120f1a") } })), {});
-  console.log(`gallery look: ${kept.length} objects (${n} past the end), ${Object.keys(groupOf).length} pads ride`); return { objects: L.objects.concat(kept), header, scenes, camAt };
+  console.log(`gallery look: ${kept.length} objects (${n} past the end), ${Object.keys(groupOf).length} pads ride`); return { objects: EDGE.still(L.objects.concat(kept)), header, scenes, camAt };
 }
 module.exports = { dress, RED, REDDK, RIM, INK, GOLD, GOLDHI, GOLDDK, mix, rng, hex };
