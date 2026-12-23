@@ -20,7 +20,7 @@ const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 const SOLID_PLAIN = o => { const p = o.props || {}, inf = GD.objInfo(o.id) || {};
   if (inf.kind !== "solid" || p[57] != null && p[57] !== "") return false;
   const sc = [32, 128, 129].map(k => p[k] == null || p[k] === "" ? 1 : +p[k]); if (sc.some(v => Math.abs(v - 1) > 1e-6)) return false;
-  if ((+p[6] || 0) % 90) return false;
+  if ((+(o.rot ?? p[6]) || 0) % 90) return false;
   return Math.abs(((o.x - 15) % 30 + 30) % 30) < 0.01 && Math.abs(((o.y - 15) % 30 + 30) % 30) < 0.01; };
 
 function eventsOf(file, route) {
