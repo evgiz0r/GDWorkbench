@@ -23,8 +23,9 @@ function kit(o) {
   K.box = (B, a, b, c, d, h, n = 0, t) => { B.rect(a - 2.5, b - 2.5, c + 2.5, d + 2.5, B === K.prop ? mix(h, INK, 0.45) : INK, n, t); B.rect(a, b, c, d, h, n + 1, t); };
   // the paper on the wall, a darker panel along the floor and its rail
   K.paper = (col, low, rail) => { K.wall.rect(x0, y0 - 8, x1, y1 + 8, col, 0); if (low) K.wall.rect(x0, y0 - 8, x1, y0 + 78, low, 1); if (rail) K.wall.rect(x0, y0 + 76, x1, y0 + 82, rail, 3); };
-  K.stripes = (col, step, w, from = 84) => { for (let x = x0 + step / 2; x < x1 - w; x += step) K.wall.rect(x, y0 + from, x + w, y1 + 8, col, 2); };
-  K.tiles = (col, sx, sy, from = 0) => { for (let y = y0 + from; y < y1; y += sy) K.wall.rect(x0, y, x1, y + 2, col, 2); for (let x = x0 + sx; x < x1; x += sx) K.wall.rect(x, y0 + from, x + 2, y1 + 8, col, 2); };
+  // (stripes stop where the floor above begins: past that they stood up as stubs in the hole he comes through, GD run 3)
+  K.stripes = (col, step, w, from = 84) => { for (let x = x0 + step / 2; x < x1 - w; x += step) K.wall.rect(x, y0 + from, x + w, y1 - 8, col, 2); };
+  K.tiles = (col, sx, sy, from = 0) => { for (let y = y0 + from; y < y1; y += sy) K.wall.rect(x0, y, x1, y + 2, col, 2); for (let x = x0 + sx; x < x1; x += sx) K.wall.rect(x, y0 + from, x + 2, y1 - 8, col, 2); };
   K.panels = (col, step) => { for (let x = x0 + 14; x < x1 - step; x += step) { K.wall.rect(x, y0 + 26, x + step - 26, y0 + 68, col, 2); } };
   // a window: the sky of this height behind it, stars or a town, a frame, curtains
   K.window = (x, w, b, t, frame, cur, i = 0) => { const n = 4; K.wall.rect(x - w / 2 - 7, b - 7, x + w / 2 + 7, t + 7, frame, 10); for (let j = 0; j < n; j++) K.lit.rect(x - w / 2, b + (t - b) * j / n, x + w / 2, b + (t - b) * (j + 1) / n + 0.5, o.sky((b + (t - b) * (j + 0.5) / n)), -55);
