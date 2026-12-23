@@ -5,7 +5,7 @@
 // up to 10 ticks (42 ms) with which the sim still clears. --shots 2.1,5.3 = screenshots at just these seconds.
 "use strict";
 const fs = require("fs"), path = require("path"), { GD, readGdlvl } = require("./io.js");
-const args = process.argv.slice(2), at = args.indexOf("--shots") >= 0 ? args.splice(args.indexOf("--shots"), 2)[1].split(",").map(t => Math.round(+t * 240)) : [], oi = args.indexOf("--out"), dir = oi >= 0 ? args[oi + 1] : path.join(__dirname, "..", "levels", "lab", "night_runs");
+const args = process.argv.slice(2), at = args.indexOf("--shots") >= 0 ? args.splice(args.indexOf("--shots"), 2)[1].split(",").map(t => Math.round(+t * 60) * 4) : [], oi = args.indexOf("--out"), dir = oi >= 0 ? args[oi + 1] : path.join(__dirname, "..", "levels", "lab", "night_runs");
 const file = args.find((a, i) => /\.gdlvl$/.test(a) && i !== oi + 1) || path.join(__dirname, "..", "levels", "gdlm_121_night_slalom.gdlvl");
 const level = GD.parseLevel(readGdlvl(file).levelStr), E = JSON.parse(fs.readFileSync(file.replace(/\.gdlvl$/, ".planned.json"), "utf8")).events, w = GD.makeWorld(level.objects, level.header);
 const say = events => { const r = GD.run(w, events); return r.done ? "clears" : "dies at " + (r.path.length / 240).toFixed(2) + " s"; };
