@@ -1681,7 +1681,7 @@ spider in short steps and leave dashes 200 ms+ of room. The click-by-click gener
   0.9 to 4.6 per 10 s (was about 0; newer levels 3.0, mains 1.4). A loud half gets 1.7 to 2 times the clicks of a quiet half in ball and
   spider, 1.2 to 1.6 in cube and robot (96 columns, 6 seeds each, all clear).
 - **typebuild gives every click-by-click section its music by itself** (2026-12-23): the loudness of its own bars as `energy`, and from Hard up,
-  where it climbs 0.3+ inside one section of 6 s+, a faster stretch in its loudest third. `brief.sectionMusic: false`, or a section's own
+  where it moves 0.2+ inside one section of 6 s+, a faster stretch in its loudest third (never two sections running). `brief.sectionMusic: false`, or a section's own
   `design.energy` / `speedIn`, choose otherwise; sections pinned from an older build keep the piece they had. Speed portals inside a piece (also a
   swing's or wave's gates) now count in the build's time line, so the next section still starts on the music. Costs almost no clicks (14 pieces a mode).
 - **Ball / spider, second round** (2026-12-23): up to 3 falls or pad hops between clicks, a click soon after a landing, falls to the end of the

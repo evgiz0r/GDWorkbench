@@ -810,14 +810,14 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     const pin = redoPin[si] ? redoPin[si] : o.pins && o.pins[si] && !(o.avoid && o.avoid.has(o.pins[si].seed)) ? o.pins[si] : null;
     // THE SECTION HEARS ITS SONG (2026-12-23, knowledge/levels/play_flow.md; Evgeni: "the speed of changes", "slow and dynamic sections
     // not balanced"): a click-by-click piece gets the song's loudness along its own bars (tools/songenergy.js), so calm bars get
-    // fewer clicks and loud ones more, and where the music climbs inside one section from Hard up a faster stretch starts at the
-    // loudest part. A section pinned by a build from before this comes out as it was (its pin has no `music`). brief.sectionMusic: false,
+    // fewer clicks and loud ones more, and where the music moves inside one section from Hard up a faster stretch starts at the
+    // loudest part (never in two sections running). A section pinned by a build from before this comes out as it was (its pin has no `music`). brief.sectionMusic: false,
     // a section's own design.energy / design.speedIn = other choices
     s.music = brief.sectionMusic === false || (pin && !pin.music) ? false : true;
     if (s.music && /^step/.test(s.type)) { const D = Object.assign({}, brief.design || {}, s.design || {}), t0 = (SP.from || 0) + (s.b0 - 1) * P, SE = require("./songenergy.js");
       const key = [`custom_${brief.song}`, String(brief.song)].find(k => SE.curve(k)), E = key && SE.of(key, t0, t0 + s.secs, Math.max(4, Math.round(s.secs / 0.8))), add = {};
       if (E) { if (D.energy == null) add.energy = E; const hi = Math.max(...E), lo = Math.min(...E);
-        if (D.speedIn == null && /^(hard|harder|insane|extreme)$/i.test(s.tier) && s.secs >= 6 && hi - lo >= 0.3 && (s.speed === "1x" || s.speed === "2x" && /^(insane|extreme)$/i.test(s.tier))) {
+        if (D.speedIn == null && /^(hard|harder|insane|extreme)$/i.test(s.tier) && s.secs >= 6 && hi - lo >= 0.2 && !(secs[si - 1] && secs[si - 1].design && secs[si - 1].design.speedIn) && (s.speed === "1x" || s.speed === "2x" && /^(insane|extreme)$/i.test(s.tier))) {
           const m = [0, 1, 2].map(k => { const p = E.slice(Math.floor(E.length * k / 3), Math.ceil(E.length * (k + 1) / 3)); return p.reduce((x, y) => x + y, 0) / p.length; }), k = m.indexOf(Math.max(...m));
           add.speedIn = 1; add.speedAt = [0.1, 0.32, 0.5][k]; }
         if (Object.keys(add).length) { s.design = Object.assign({}, s.design || {}, add); console.log(`   s${s.i}: loudness ${E.join(" ")}${add.speedIn ? `, a faster stretch from ${Math.round(add.speedAt * 100)}%` : ""}`); } } }
