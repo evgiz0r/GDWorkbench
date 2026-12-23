@@ -76,12 +76,12 @@ KIT.panel = (c, o) => { const out = [], t = tones(c, o), R = K.rng(o.seed || Mat
   return out; };
 
 doc.flare = "an orb answers when it is hit: {x, y, rays, size, colour}: thin uneven streaks fly out of it and fade, a small light flash; nothing before the hit";
-KIT.flare = (c, o) => { const out = [], ch = c.channel(o.colour || [255, 214, 120], { blend: true, opacity: 1 }), soft = c.channel(o.colour || [255, 200, 90], { blend: true, opacity: 0.34 }), R = K.rng(Math.round(o.x + o.y) || 1), n = o.rays || 7, S = o.size || 1, g = listener(c, "orb", out), w = windowOf(c, o.x - 60, o.x + 60, out), fade = c.hideAtStart(c.group()), later = c.group(), turn = R() * 6.28;
+KIT.flare = (c, o) => { const out = [], ch = c.channel(o.colour || [255, 214, 120], { blend: true, opacity: 1 }), soft = c.channel(o.colour || [255, 200, 90], { blend: true, opacity: 0.26 }), R = K.rng(Math.round(o.x + o.y) || 1), n = o.rays || 7, S = o.size || 1, g = listener(c, "orb", out), w = windowOf(c, o.x - 60, o.x + 60, out), fade = c.hideAtStart(c.group()), later = c.group(), turn = R() * 6.28;
   for (let i = 0; i < n; i++) { const a = turn + (i % 3 ? 0.35 + (i / n) * 1.5 : 3.6 + i * 0.22) + R() * 0.5, l = (9 + R() * R() * 34) * S, r0 = (17 + R() * 5) * S, ray = c.group(), ca = Math.cos(a), sa = Math.sin(a);
     out.push(bar(o.x + ca * r0, o.y + sa * r0, o.x + ca * (r0 + l), o.y + sa * (r0 + l), 1.4 + R() * 1.4, ch, 2, [ray, fade], { z: "B1" })); out.push(spawned(T.move(o.x, ray, ca * 34 * S, sa * 34 * S, 0.4, 12), g, w)); }
   // the flash: small still disks stacked, so it fades outward (one big disk is a flat plate in GD; 50 / 497 pulse with the music). Rays
   // and flash lie behind the player (B1).
-  for (const d of [9, 14, 20, 27, 35, 44, 54, 66]) out.push(D(1764, o.x, o.y, { ch: soft, z: "B1", zo: 1, s: d / 8 * S, groups: [fade] }));
+  for (const d of [8, 12, 16, 21, 26, 31, 37, 43, 50, 57, 65, 74]) out.push(D(1764, o.x, o.y, { ch: soft, z: "B1", zo: 1, s: d / 8 * S, groups: [fade] }));
   out.push(spawned(T.alpha(o.x, fade, 1, 0), g, w), spawned(K.trig(1268, o.x, { 51: String(later), 63: "0.06" }), g, w), spawned(T.alpha(o.x, fade, 0, 0.36), later)); return out; };
 
 doc.lean = "background deco answers the button: {t0, t1, group, dx, dy, deg, centre, secs}: moves / turns while the button is down, goes back on release (ship, wave, robot parts)";
@@ -95,7 +95,7 @@ doc.streak = "a small soft trail that stays where the player was: {t0, t1, colou
 // GD lets the particles out once a frame (~5 units apart at 1x), so a dot must be wider than that or the trail is a row of dots
 KIT.streak = (c, o) => { const g = c.group(), x = c.xAt(o.t0), rgb = (o.colour || c.pal.light).map(v => +(v / 255).toFixed(3)), dim = rgb.map(v => +(v * 0.55).toFixed(3)), size = o.size ?? 8, life = o.life ?? 0.35;
   const e = D(2065, x - 6, c.yAt(o.t0), { z: "B1", zo: 1, groups: [g] });
-  e.props[145] = TRAIL.settings({ max: Math.ceil(life * 260) + 20, life, lifeV: 0.05, rate: 240, angle: 180, angleV: 0, speed: 0, speedV: 0, spreadX: 6, spreadY: o.spread ?? 1, size, sizeV: 1, endSize: 1.5, rgb, endRgb: dim, a: o.a ?? 0.45, endA: 0, pos: 1, tex: 25 });
+  e.props[145] = TRAIL.settings(Object.assign({ max: Math.ceil(life * 260) + 20, life, lifeV: 0.05, rate: 240, angle: 180, angleV: 0, speed: 0, speedV: 0, spreadX: o.spreadX ?? 6, spreadY: o.spread ?? 1, size, sizeV: 1, endSize: o.endSize ?? 1.5, rgb, endRgb: dim, a: o.a ?? 0.45, endA: 0, pos: 1, tex: 25 }, o.settings));
   const out = [e, K.trig(3016, x, { 51: String(g), 138: "1", 298: "50000", 316: "1000", 64: "1", 67: "1", 96: "1", 116: "1", 507: "1" })];
   if (o.t1 != null) out.push(T.toggle(c.xAt(o.t1), g, false)); return out; };
 
