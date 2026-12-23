@@ -24,12 +24,14 @@ function dress(L) {
   // ---- shapes
   const C = (h, o) => c.channel(hex(h).map(v => Math.min(255, Math.round(v / 5) * 5)), o), gl = g => g == null ? undefined : [].concat(g);
   const add = (...q) => { for (const a of q) Array.isArray(a) ? out.push(...a) : out.push(a); };
-  const rect = (x0, y0, x1, y1, col, z, zo, g, o) => { if (x1 - x0 < 0.2 || y1 - y0 < 0.2) return; const nx = Math.ceil((x1 - x0) / MAXW), ny = Math.ceil((y1 - y0) / MAXW), w = (x1 - x0) / nx, h = (y1 - y0) / ny, ch = C(col, o);
-    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) out.push(K.obj(211, x0 + (i + 0.5) * w, y0 + (j + 0.5) * h, { ch, z, zo, sx: (w + (nx > 1 ? 0.8 : 0)) / 30, sy: (h + (ny > 1 ? 0.8 : 0)) / 30, groups: gl(g) })); };
+  const rect = (x0, y0, x1, y1, col, z, zo, g, o) => { if (x1 - x0 < 0.2 || y1 - y0 < 0.2) return; const nx = Math.ceil((x1 - x0) / MAXW), ny = Math.ceil((y1 - y0) / MAXW), w = (x1 - x0) / nx, h = (y1 - y0) / ny, ch = C(col, o), lap = o && (o.opacity < 1 || o.flat) ? 0 : 0.8;   // a see-through sheet: its tiles only touch, an overlap shows as a grid (GD, 2026-12-23)
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) out.push(K.obj(211, x0 + (i + 0.5) * w, y0 + (j + 0.5) * h, { ch, z, zo, sx: (w + (nx > 1 ? lap : 0)) / 30, sy: (h + (ny > 1 ? lap : 0)) / 30, groups: gl(g) })); };
   const disk = (x, y, w, h, col, z, zo, g, rot, o) => { if (!rot && !o && EDGE.blocky(w, h)) { const r = EDGE.round(w, h); for (const q of r.fill) rect(x + q[0], y + q[1], x + q[2], y + q[3], col, z, zo, g); for (const q of r.bars) bar(x + q[0], y + q[1], x + q[2], y + q[3], q[4], col, z, zo, g); return; } out.push(K.obj(1764, x, y, { ch: C(col, o), z, zo, sx: w / 8, sy: h / 8, rot, groups: gl(g) })); };
   const bar = (xa, ya, xb, yb, w, col, z, zo, g, o) => { const l = Math.hypot(xb - xa, yb - ya), n = Math.ceil(l / MAXW), a = -Math.atan2(yb - ya, xb - xa) * 57.2958; for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; out.push(K.obj(211, xa + (xb - xa) * k, ya + (yb - ya) * k, { ch: C(col, o), z, zo, sx: (l / n + (n > 1 ? 0.8 : 0)) / 30, sy: w / 30, rot: a, groups: gl(g) })); } };
   const grad = (x0, x1, y, h, col, z, zo, g, op = 1) => { const n = Math.ceil((x1 - x0) / MAXW), w = (x1 - x0) / n; for (let i = 0; i < n; i++) out.push(K.obj(1293, x0 + (i + 0.5) * w, y + h / 2, { ch: C(col, { opacity: op }), z, zo, sx: (w + 0.4) / 15, sy: Math.abs(h) / 30, flipY: h < 0, groups: gl(g) })); };
   const tri = (xa, xb, y, h, col, z, zo, g, lean = 0.5) => { const m = xa + (xb - xa) * lean, H = Math.abs(h); if (m - xa > 0.5) out.push(K.obj(693, (xa + m) / 2 + 0.15, y + h / 2, { ch: C(col), z, zo, sx: (m - xa + 0.3) / 30, sy: H / 30, flipY: h < 0, groups: gl(g) })); if (xb - m > 0.5) out.push(K.obj(693, (m + xb) / 2 - 0.15, y + h / 2, { ch: C(col), z, zo, sx: (xb - m + 0.3) / 30, sy: H / 30, flipX: true, flipY: h < 0, groups: gl(g) })); };
+  // a lamp's cone of light: a shaft and its two sides, no diagonal seams across it
+  const cone = (x, yT, wT, yB, wB, z, zo, g) => { const m = out.length; rect(x - wT, yB, x + wT, yT, "#ffe9b0", z, zo, g, { opacity: 0.16 }); tri(x - wB, x - wT, yB, yT - yB, "#ffe9b0", z, zo, g, 1); tri(x + wT, x + wB, yB, yT - yB, "#ffe9b0", z, zo, g, 0); for (const o of out.slice(m)) o.props[21] = String(C("#fff0c4", { opacity: 0.16 })); };
   const poly = (pts, col, z, zo, g) => { for (const t of T2.triangulate(pts)) for (const r of rights(t)) out.push(K.obj(693, r.x, r.y, { ch: C(col), z, zo, sx: r.w / 30, sy: r.h / 30, rot: r.rot, flipX: r.fx, groups: gl(g) })); };
   // any triangle -> two right triangles standing on its longest side
   const rights = ([A, Bp, D]) => { const L2 = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]); let a = A, b = Bp, d = D; const ab = L2(a, b), bd = L2(b, d), da = L2(d, a); if (bd >= ab && bd >= da) [a, b, d] = [b, d, a]; else if (da >= ab && da >= bd) [a, b, d] = [d, a, b];
@@ -63,7 +65,7 @@ function dress(L) {
   const spikesIn = q => P.spikes.filter(s => s.x > q.x0 && s.x < q.x1), padOf = s => P.pads.findIndex(p => p.dir === s.dir && Math.abs(p.y - s.y) < 1 && s.x > p.x0 - 1 && s.x < p.x1 + 1);
   const groupOf = {};   // pad index -> the group its drawing rides on
   const Z = { env: null };
-  Object.assign(Z, { P, E, c, out, C, add, rect, disk, bar, grad, tri, poly, band, ribbon, dab, mv, al, sec, comes, camY, scenes, padsOf, steps, landT, spikesIn, padOf, groupOf, xB, tB, end, trg, mix, rng });
+  Object.assign(Z, { P, E, c, out, C, add, cone, rect, disk, bar, grad, tri, poly, band, ribbon, dab, mv, al, sec, comes, camY, scenes, padsOf, steps, landT, spikesIn, padOf, groupOf, xB, tB, end, trg, mix, rng });
 
   // ---- hazards, one drawing for all paintings: ink outline, pale rim, red body
   const spike = s => { const g = groupOf[padOf(s)], d = s.dir, h = s.small ? 15 : 31, w = 32; tri(s.x - w / 2 - 3, s.x + w / 2 + 3, s.y - d * 1, d * (h + 6), INK, "B1", 700, g); tri(s.x - w / 2, s.x + w / 2, s.y, d * (h + 1), RIM, "B1", 701, g); tri(s.x - w / 2 + 4.5, s.x + w / 2 - 4.5, s.y, d * (h - 7), RED, "B1", 702, g); };
@@ -79,8 +81,8 @@ function dress(L) {
     const z = "B1", Rn = rng(900 + i), W = 62, H = 150; for (const [k, col] of [[1.16, INK], [1.08, p.hi], [0.94, p.key], [0.8, p.hole]]) disk(x, y, W * k + 10, H * k + 10, col, z, 840 + Math.round(20 * (1.2 - k)));
     for (let n = 0; n < 5; n++) { const dx = -30 + n * 15 + Rn() * 6, l = 26 + Rn() * 42; bar(x + dx, y - H / 2 + 12, x + dx, y - H / 2 - l, 8, p.key, z, 838); disk(x + dx, y - H / 2 - l, 11, 13, p.key, z, 838); }
     // he goes through: the rim flies open, a sheet of its colour washes over the screen
-    const fl = c.hideAtStart(c.group()); for (const s of [-1, 1]) for (const v of [-1, 0, 1]) { const g2 = c.hideAtStart(c.group()); const dx = s * (90 + Rn() * 60) + 60, dy = v * 95 + (Rn() - 0.5) * 60; dab(x + s * 22, y + v * 44, 54, 11 - 3 * Math.abs(v), Math.atan2(dy, dx) * 57.3, v ? p.key : p.hi, "T2", 60, g2); al(sec(x, 0), g2, 1, 0); mv(sec(x, 0.01), g2, dx, dy, 0.4, 13); al(sec(x, 0.12), g2, 0, 0.25); }
-    const cx = x + AHEAD; rect(cx - 460, cy - 345, cx + 460, cy + 345, p.hi, "T3", 5, fl); al(sec(x, -0.02), fl, 0.38, 0.02); al(sec(x, 0.03), fl, 0, 0.18); });
+    const fl = c.hideAtStart(c.group()); for (const s of [-1, 1]) for (const v of [-1, 0, 1]) { const g2 = c.hideAtStart(c.group()); const dx = s * (90 + Rn() * 60) + 60, dy = v * 95 + (Rn() - 0.5) * 60; dab(x + s * 22, y + v * 44, 54, 11 - 3 * Math.abs(v), Math.atan2(dy, dx) * 57.3, v ? p.key : p.hi, "B1", 870, g2); al(sec(x, 0), g2, 1, 0); mv(sec(x, 0.01), g2, dx, dy, 0.4, 13); al(sec(x, 0.12), g2, 0, 0.25); }
+    const cx = x + AHEAD; rect(cx - 460, cy - 345, cx + 460, cy + 345, p.hi, "T3", 5, fl, { flat: true }); al(sec(x, -0.02), fl, 0.38, 0.02); al(sec(x, 0.03), fl, 0, 0.18); });
 
   // ---- the paintings
   for (const q of scenes) PAINT.S[q.name](q, Z);

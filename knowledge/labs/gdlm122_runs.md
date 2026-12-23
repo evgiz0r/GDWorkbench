@@ -68,3 +68,10 @@ held at 15.8, 31.7 and 37.0 s cleared; held 0.8 s at 21.1, 26.4, 42.2, 47.5, 52.
 - 27 screenshots. One flaw no check had named: at 9.2 s the hanging column's lit cap covered the top half of the cube. GD draws T layers over
   the player, our viewer drew the player over everything. Fixed in the painter (a hanging column is now the standing one upside down), in the
   viewer (lib/scene.js) and in tools/overplayer.js, which then also named the boats: they hid half the sliding wave. Boats are on B1 now.
+
+## Run of 2026-12-23, fifth version (commit 9d2c85a0): the route, 41 screenshots, cleared on the first attempt
+
+The columns' caps and the boats no longer cover him. What the shots still showed, fixed in the build after it (drawing only, `tools/playsame.js`: SAME):
+paint flying off a gate and the spider's leap lines lay over him (now B1, behind him); the see-through wash at a gate showed a grid where its tiles
+overlapped (see-through tiles now only touch); diagonal seams in the lamp cones (a cone is a shaft and two sides); the end sign touched the cube
+(higher) and its 0 read as an O (tools/glyphs.js: the zero has a stroke). That last build was looked at in the viewer, not played in GD.
