@@ -76,7 +76,9 @@ function kit(o) {
     const cov = q.cover === false ? [] : require("./startfade.js").cover(out, P, { group: group(), until: 0.9, fade: 0.3 });
     at(0, FX.T.hideGameUI(0)); trg.push(K.trig(1819, -11, {}));
     let all = [...out, ...cov, ...trg];
-    if (q.end !== false && (!o.clock || q.tuck)) { const xStop = last.x - 6, late = group(), D = Math.ceil(last.x / 100) * 100 + 600, DECO = new Set([211, 693, 1764, 1293, 914]); all = all.filter(p => { if (p.x <= xStop) return true; if (!DECO.has(p.id)) return false; p.x = +(p.x - D).toFixed(2); p.props[57] = [p.props[57], late].filter(Boolean).join("."); return true; }); all.push(K.move(-13, late, D, 0, 0, 0)); }
+    if (q.end !== false && (!o.clock || q.tuck)) { const xStop = last.x - 6, late = group(), D = Math.ceil(last.x / 100) * 100 + 600, DECO = new Set([211, 693, 1764, 1293, 914]); all = all.filter(p => { if (p.x <= xStop) return true; if (!DECO.has(p.id)) return false; p.x = +(p.x - D).toFixed(2); p.props[57] = [p.props[57], late].filter(Boolean).join("."); return true; }); all.push(K.move(-13, late, D, 0, 0, 0));
+      // GD's end lies 35 past the last object, so no block can stand there: the last hidden blocks he runs on reach 4 more blocks each way instead
+      const base = play.filter(p => +p.id === 1 && !p.props[57]), far = Math.max(...base.map(p => p.x)); for (const p of base) if (p.x > far - 2) p.props[128] = "9"; }
     const objects = EDGE.still(play.concat(all)), rec = GD.newRecord(o.name, "Made by evgiz0r. GitHub: evgiz0r GDWorkbench"); GD.setField(rec, "k45", "i", o.song);
     let hd = header(q.channels); if (o.offset) hd = /(^|,)kA13,/.test(hd) ? hd.replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + o.offset) : hd + ",kA13," + o.offset;
     const f = path.resolve(ROOT, file); writeGdlvl(f, rec, { header: hd, objects }); fs.writeFileSync(f.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events })); console.log("wrote", path.relative(ROOT, f), objects.length, "objects,", chans.size, "colours"); return { file: f, objects, header: hd };
