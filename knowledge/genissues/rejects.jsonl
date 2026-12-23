@@ -52163,3 +52163,6 @@
 {"at":"2026-12-23T12:16:40.958Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13016,"ok":true,"terms":["empty ends=1.83","empty corridor=1090","lazy slide=6","top hug=7","flat flight=0.24","tight=54"]}
 {"at":"2026-12-23T12:16:41.334Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13017,"ok":true,"terms":["empty ends=1.83","empty corridor=1090","lazy slide=10","slide blocked"]}
 {"at":"2026-12-23T12:16:41.769Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13019,"ok":true,"terms":["empty ends=1.83","empty corridor=1090","tight=42"]}
+{"at":"2026-12-23T12:18:25.750Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13024,"ok":true,"terms":["empty ends=0.38","tight=46"]}
+{"at":"2026-12-23T12:18:25.989Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13025,"ok":true,"terms":["empty ends=0.38","seam out=20","tight=58"]}
+{"at":"2026-12-23T12:18:26.255Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":63031,"ok":true,"terms":["empty ends=0.37","seam out=10","tight=38"]}

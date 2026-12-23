@@ -1257,7 +1257,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **The player is answered in small ways**: a landing dips the platform, an orb hit throws a flare, a thin soft streak behind; never a box of light (2026-12-23, "too crude"). `tools/alive.js` player says only that something is there; its taste is not caught by a tool yet.
 - [ ] **A dash, blind drop or far platform is marked before the click** (2026-12-23: "we don't see where we need to dash"): `tools/fxkit.js` pathMarks, plus the camera. Not caught by a tool yet for the marks themselves.
 - [ ] **The zoom breathes** (popular levels: under 1 half the time, 27 changes a minute, full Hellgate 2). `tools/alive.js` zoom; `tools/fxkit.js` zooms.
-<<<<<<< HEAD
-=======
 - [ ] **No stray lines in narrow gaps or across spikes** (2026-12-23, found on frames, our own): a white line down the middle of a notch = turned bars merged as unturned (tools/objopt.js, fixed; rebuild old levels), a long thin slash through a spike = a dented outline cut as if convex (tools/looks/kit.js `convex`, tests/looks.js). Read `o.rot`, never key 6, on objects not yet written.
->>>>>>> origin/claude/project-thread-fu4xj3
