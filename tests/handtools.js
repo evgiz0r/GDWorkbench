@@ -31,6 +31,11 @@ const CR = T("calmroute"), v = CR.deadly(L, at(43)); assert(v >= 0 && v <= 1); c
 
 // camplan: camera keys only, wider than 1, and the route plays on
 const cam = T("camplan"), P = cam.solve(S, { rounds: 1 }); assert(P && P.L.clears, "clears under the planned camera"); assert(P.keys.length > 0 && P.parts.every(p => p.z < 1 && p.z > 0.5), "a zoom out for the part");
+assert(Array.isArray(P.roofs), "it says where he holds on to a band's invisible roof");
+// camplan --edges: a camera that puts the player at the bottom of the picture is moved back to him, the route untouched
+{ const low = again([[1913, 34, 0, { props: { 10: "0.2", 30: "2", 371: "1" } }], [1916, 34, 1, { props: { 10: "0.2", 28: "0", 29: "140", 30: "2", 85: "2" } }], [1916, 60, 1, { props: { 10: "0.2", 28: "0", 29: "0", 30: "2", 85: "2" } }]]);
+  const L0 = T("awkward").fromLevel(GD, { objects: low.objs, header: low.header }, low.ev, { name: "edge" }), n0 = cam.near(L0).out; assert(n0.length > 0, "the planted camera leaves him at the edge");
+  const E = cam.edges(low); assert(E.fixed.length > 0, "moved"); const worst = q => q.reduce((m, f) => Math.min(m, f.m), 99); assert(worst(E.left) > worst(n0), "further from the edge than before: " + worst(n0) + " -> " + worst(E.left)); }
 assert(cam.isCam([1913, 3, 0]) && !cam.isCam(["block", 3, 0]));
 
 // gateopen: a player who lets go / holds / taps, played from a moment of the route

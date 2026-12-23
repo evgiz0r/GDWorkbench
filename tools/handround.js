@@ -29,6 +29,7 @@ const STEPS = [
   ["over it again", (s, r) => [T("rideover.js"), s, "--route", r, "--write"]],   // (a fair door opened a roof after the first look: a wave held from its gate rode 6 s over GDLM 130, 2026-12-23)
   ["join clicks again", (s, r) => [T("handpolish.js"), s, "--route", r, "--joins", "1.0"]],   // (portals moved apart leave room for a click the first look had none for: 1.75 s into the lab's cube, 2026-12-23)
   ["camera", (s, r) => [T("camplan.js"), s, "--route", r, "--write"]],
+  ["screen edge", (s, r) => [T("camplan.js"), s, "--route", r, "--edges", "--write"]],
 ];
 // {done, bad}: does the route clear, and how many mode changes give no grace
 function state(spec, route) {
