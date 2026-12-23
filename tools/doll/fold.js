@@ -8,7 +8,7 @@
 const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js"), PL = require("./plan.js"), { O } = BP, { row, B, TPS, PERIOD, T0 } = PL;
 const CH = 40, tickOf = b => Math.round((T0 + b * PERIOD) * TPS);
 // groups: a room (what is drawn and what he touches), its doors and orbs near the fold behind him, the roll
-const G = { room: (k, v) => 1000 + k * 3 + v, near: (k, v) => 1100 + k * 3 + v, up: k => 1200 + k, turn: (k, v) => 1300 + k * 3 + v, pick: (k, v) => 1400 + k * 3 + v, link: k => 1500 + k, home: 1598, homeOn: 1597, tuck: 1599, enter: 1596 };
+const G = { room: (k, v) => 1000 + k * 3 + v, near: (k, v) => 1100 + k * 3 + v, up: k => 1200 + k, turn: (k, v) => 1300 + k * 3 + v, pick: (k, v) => 1400 + k * 3 + v, link: k => 1500 + k, home: 1598, homeOn: 1597, tuck: 1599, enter: 1596, unseen: 1595 };
 const NEAR = 300; // so far behind a fold a gate or an orb waits until he has turned
 
 const joined = (plan, picks, key) => plan.floors.reduce((a, f, k) => { if (f.rooms.length) a.push(...f.rooms[picks[k] || 0].way[key]); if (f.up) a.push(...f.up[key]); return a; }, plan.pre[key].slice());
@@ -19,10 +19,10 @@ const HOME = { b: 392, dt: 0.62, x: 6200, run: 1400 };
 // GD kills a player left of x -30 (knowledge/labs/gdlm125_runs.txt), so the whole house stands SHIFT further right than the plan: a hidden
 // teleport takes him there in the first ticks, straight on at the same height
 const SHIFT = 300, ENTER = 34;
-function enter(T) { const y = T.path[0].y, t = T.path.findIndex(p => p.x + 15 >= ENTER - 12.5), out = [toggle(2, 280, G.homeOn, 0), O(2902, ENTER, y, { 11: "1", 36: "1", 350: "1", 135: "1", 51: String(G.enter) }), inG(O(2064, +(T.path[Math.max(0, t)].x + SHIFT + (T.enterBy || 0)).toFixed(3), y, { 135: "1" }), G.enter)]; for (let x = -45; x <= 105; x += 30) out.push(O(1, x, y - 30, BP.HIDE)); return out; }
+function enter(T) { const y = T.path[0].y, t = T.path.findIndex(p => p.x + 15 >= ENTER - 12.5), out = [toggle(2, 280, G.homeOn, 0), O(1007, 2, 310, { 10: "0", 35: "0", 36: "1", 51: String(G.unseen) }), unseen(O(2902, ENTER, y, { 11: "1", 36: "1", 350: "1", 135: "1", 51: String(G.enter) })), unseen(inG(O(2064, +(T.path[Math.max(0, t)].x + SHIFT + (T.enterBy || 0)).toFixed(3), y, { 135: "1" }), G.enter))]; for (let x = -45; x <= 105; x += 30) out.push(O(1, x, y - 30, BP.HIDE)); return out; }
 const events = (plan, picks = []) => joined(plan, picks, "events").filter(e => e.tick < tickOf(HOME.b) - 20).concat({ tick: tickOf(HOME.b), type: "press" }, { tick: tickOf(HOME.b) + 30, type: "release" });
 function home(T) { const k = T.n - 1, t = tickOf(HOME.b + HOME.dt), x = T.x(T.path[t].x, k), lane = T.floors[k].y0 + 15, y = peakAt(T, t) - 12, out = [];
-  out.push(O(2900, x, y, { 166: "2", 167: "4", 170: String(CH + k), 171: "1", 173: String(CH + k + 1), 135: "1" }), toggle(x + 4, y, G.homeOn, 1, { 170: String(CH + k + 1) }), inG(O(2902, x + 10, y, { 11: "1", 36: "1", 350: "1", 135: "1", 51: String(G.home) }), G.homeOn), inG(O(2064, HOME.x, lane + 45, { 135: "1" }), G.home));
+  out.push(O(2900, x, y, { 166: "2", 167: "4", 170: String(CH + k), 171: "1", 173: String(CH + k + 1), 135: "1" }), toggle(x + 4, y, G.homeOn, 1, { 170: String(CH + k + 1) }), unseen(inG(O(2902, x + 10, y, { 11: "1", 36: "1", 350: "1", 135: "1", 51: String(G.home) }), G.homeOn)), unseen(inG(O(2064, HOME.x, lane + 45, { 135: "1" }), G.home)));
   for (let q = HOME.x - 45; q <= HOME.x + HOME.run; q += 30) out.push(O(1, q, lane, BP.HIDE));
   out.push(BP.saw(x + 8, T.floors[k].y0 + 44, 13)); // who does not jump runs into the chimney's bricks
   return { objects: out, x, y, t }; }
@@ -41,6 +41,8 @@ function tower(plan, nudge = []) {
   return { floors, S, at, x, obj, trig, path, n, enterBy: nudge[0] || 0, tickOf, xAt: t => path[Math.max(0, Math.min(path.length - 1, Math.round(t * TPS)))].x };
 }
 
+// GD draws a teleport and its exit even with key 135 (GDLM 86), so they are also faded out in the first tick (tools/machinery.js)
+const unseen = o => inG(o, G.unseen);
 const inG = (o, g) => { o.props = Object.assign({}, o.props, { 57: o.props && o.props["57"] ? o.props["57"] + "." + g : String(g) }); return o; };
 const toggle = (x, y, g, on, q = {}) => O(1049, x, y, Object.assign({ 51: String(g), 56: on ? "1" : "0", 36: "1", 135: "1" }, q));
 const PORTAL = new Set([10, 11, 12, 13, 47, 111, 660, 745, 1331, 1933, 99, 101, 200, 201, 202, 203, 1334, 2926]);
