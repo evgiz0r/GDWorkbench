@@ -88,6 +88,28 @@ sees something new, will move this; other weights will not. Marks cluster on ver
 The gap `idle` was wrongly named on 10 cases ("too long without clicks" is `wait` and `long-join`); taken off all of them, kept aside ones too, by the
 words alone.
 
+## Fresh eyes: a reviewer that did not build the level (tried 2026-12-23, not a gate)
+
+`node tools/fresheyes.js strips <level>` draws the whole level as the player meets it (every column as it is when the player is there, the route,
+the clicks, the seconds) with a brief that asks for the worst moments in a player's words, worst first; a helper that knows nothing about the
+level reads the sheets; `put` keeps its answer. The trial: ten reviewers, two on each of five older levels (48 of the 50 kept-aside complaints), scored
+as the number checks are (one moment per 10 s of level, within 2 s). The brief was written once, before any answer, and not changed after.
+
+| who names the moments | kept aside, found | by luck | worked on, found | by luck |
+|---|---|---|---|---|
+| reviewer 1 of each level | 27 of 48 | 18.8 | 6 of 18 | 6.7 |
+| reviewer 2 of each level | 21 of 48 | 18.4 | 5 of 18 | 6.7 |
+| the number checks, same levels | 19 of 48 | 15.9 | 6 of 18 | 6.6 |
+
+So: maybe a little better than the number checks, **not clearly**, and on the other 18 no better than luck. It is not the last gate before he sees a
+level. The two reviewers of a level named the same moments 52 times out of 60, so they are steady: they see the same things as each other, just not
+the things he picked. What they are good for is saying WHY in plain words, and pictures no number has ("a black box and cut-off spikes under the platform",
+"the ball rolls on thin air"): a second opinion when a round is unclear, about half a minute and 270k-300k tokens a reviewer.
+Neither way of asking "which moments are worst" matches him yet, and two methods missing alike says the complaints are few and come from versions with many
+faults at once. Before a third method: more of his marks on ONE version, with "this part is fine" marks too, or no order can be scored fairly.
+A rerun on the same kept-aside ones after changing the brief would be tuning on them: use new marks for that. Answers: `knowledge/fresheyes/trial_20261223/`
+(`node tools/fresheyes.js score <dir>` prints totals only).
+
 ## How the ranking works
 
 Rank = square root of how often he said it, times how far the number is over its goal (at most 3 times). A gap with no measure counts as 2 times
