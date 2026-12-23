@@ -56,7 +56,7 @@ function make(o, X) {
   // (Evgeni 2026-12-23: "no need to put gravity into the swing": gravity gates only when asked, o.gravGates or o.gateKinds)
   const gates = []; { const n = W < 20 ? 0 : W < 40 ? 1 : Math.max(2, Math.round((W - 12) / (R.int(22, 30)))), span = (W - 14) / Math.max(1, n);
     // (with phrases a gate is something asked for, or now and then a pair of speed gates from Hard up: the phrases make the variety)
-    const ask = o.gravGates || o.gateKinds || o.speedGates, few = phr && !ask, nn = !few ? n : W >= 60 && R() < mix(0, 0.45) && o.speedGates !== false ? 2 : 0, sp2 = (W - 14) / Math.max(1, nn);
+    const ask = o.gravGates || o.gateKinds || o.speedGates, few = phr && !ask, nn = !few ? n : W >= 60 && R() < (W >= 90 ? 1 : mix(0, 0.45)) && o.speedGates !== false && o.speedGates !== 0 ? 2 : 0, sp2 = (W - 14) / Math.max(1, nn);
     for (let i = 0; i < nn; i++) gates.push({ c: Math.round(8 + (few ? sp2 : span) * (i + 0.5) + (R() - 0.5) * span * 0.3) }); }
   const base = o.speedName || "1x", SP = ["0.5x", "1x", "2x", "3x"], LET = { "0.5x": "0", "1x": "1", "2x": "2", "3x": "3", "4x": "4" };
   let grav = 1, spd = base;
@@ -142,6 +142,7 @@ function make(o, X) {
       for (let wait = 0; wait * dx0 / 30 < AIM - 0.5; wait += 2) { const t = turnEnd(s, wait); if (!t || t.y < lo0 || t.y > hi0) continue;
         const sc = Math.abs(t.c - g.c) + (s.tick + wait - last < 14 ? 9 : 0); if (!best || sc < best.sc) best = { sc, wait }; }
       if (best && best.sc < 2) forced = s.tick + best.wait;
+      else if (PH) return fail(23);   // no flip turns on this gate: the swing would drift to the band's roof and ride it to the gate (flybench 135 columns, seed 3, 2026-12-23)
       hold = g.c + 1.6; }
     for (const g of gates) if (!flipGate(g) && !gateDone.has(g) && c > g.c - 2.4) { gateDone.add(g);
       const q = clone(s); while (!q.dead && colOf(q) < g.c + 0.5) { const f = q.tick === forced; GD.step(Wd.w, q, { press: f, held: f }); } if (q.dead) return fail(2);

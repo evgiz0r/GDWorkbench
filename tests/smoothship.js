@@ -26,4 +26,7 @@ for (const tier of ["easy", "hard", "extreme"]) for (const seed of [1, 2]) {
 }
 // gravity and speed gates stay out when the level asks for none
 { const z = quiet(() => SG.make("smoothship", { cols: 80, seed: 3, tier: "hard", gravGates: 0, speedGates: 0 })); ok(z && !/[GN0-4]/.test(z.map.join("")) && !(z.gates || []).some(g => g.speed), "gravGates 0, speedGates 0: no gravity or speed portal inside"); }
+// a long ship (GDLM 130, 13 s with no change, 65% of it in open air): changes more than once, and is as tight as a short one
+{ const FB = require("../tools/flybench.js"), z = quiet(() => SG.make("smoothship", { cols: 135, seed: 2, tier: "normal" })), r = z && z.map && quiet(() => FB.judge(z));
+  ok(r && r.ok, "135 columns: clears"); ok((z.gates || []).length >= 4, `135 columns: ${(z.gates || []).length} gates, two pairs or more`); ok(r && r.open <= 0.5, `135 columns: in 6.5+ free rows ${r && r.open} of the time`); }
 console.log(bad ? `${bad} FAILED` : "all ok"); process.exit(bad ? 1 : 0);

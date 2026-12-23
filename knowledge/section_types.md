@@ -1800,3 +1800,15 @@ slide may be the last phrase (the way out lies on the floor already). 6 of 6 nor
 - **A swing seed that hardly swings** (3 of 6 at normal, under 5.2 rows a second up and down) is not made any more: the flight is asked for 5.3
   rows a second and a middle turn of 2.4 rows before its walls are built (`minSweep`), else the next draw. Normal, seeds 1-6: 6 of 6 good,
   the middle turn 3.0 -> 3.6 rows, the big ones 4.6 -> 5.8, clicks 2.2 -> 1.8 a second.
+
+**Long pieces (2026-12-23, GDLM 130: 13 s of ship and 13 s of swing with no change, and mostly open air).** The bench judged 80 columns; a
+section of a song is often 135. Judge both (`tools/flybench.js --cols 135`). What was wrong and what it is now:
+- **Changes.** A ship of 80+ columns gets a pair of gates per ~40 columns, each pair round one phrase, small, upside down or faster in turn
+  (mostly faster: a slower phrase reads as a wait). A swing of 90+ columns always gets one pair of speed gates.
+- **Open air.** The walls stay clear of flights with one input 3 ticks early or late. Those flights ran on uncorrected to the end, so the
+  further into a piece, the wider they spread and the wider the corridor: 65% of the time in 6.5+ free rows. Now a moved input's flight
+  counts for 1.2 s (a hand corrects by then) and only a 1-tick shift counts to the end: 37%, no imperfect hand dies, strict windows 5+
+  ticks (`tools/genedge.js`). 10-13 more units of air on each side keep the tier: v2 over target 0.6 before, 1.1-1.2 now.
+- **Structures in what is left.** `flyphrases.js structures` `fill: 14`: a stretch over 14 columns with nothing in it gets a tower where the
+  room is widest.
+- **A swing on the roof.** Where no flip turned on a speed gate, the swing drifted up and rode the band's roof to it; that draw is thrown away.
