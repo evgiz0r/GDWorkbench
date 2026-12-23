@@ -40,30 +40,30 @@ function dress(L, P, hue) {
   L.walls.forEach(([a, b, y0, y1], i) => add("panel", KIT.panel(c, { x0: a * B, x1: (b + 1) * B, top: y1 * B, bottom: y0 * B, motif: motif[(i >> 1) % 3], hang: i % 2 ? 0.6 : 0.9, react: false, seed: i + 5 })));
   add("wake", KIT.wake(c, { hazards: SPIKES.map(([x, y]) => ({ x: x * B + 15, y: y * B + 15 })) }));
   add("streak", KIT.streak(c, { t0: 0.1 }));
-  add("pathMarks", KIT.pathMarks(c, { t0: t(24.6), t1: t(31) })); add("flare", KIT.flare(c, { x: ORB[0] * B, y: ORB[1] * B }));
+  add("pathMarks", KIT.pathMarks(c, { t0: t(24.6), t1: t(31), clear: [{ x: ORB[0] * B, y: ORB[1] * B }] })); add("flare", KIT.flare(c, { x: ORB[0] * B, y: ORB[1] * B }));
   add("shed", KIT.shed(c, { x0: 32 * B, x1: 43 * B, y: 8 * B }));
   add("gate", KIT.gate(c, { x: PORTAL * B, y: 11 * B, h: 70 }));
-  const tb = t(16.5); add("bolt", KIT.bolt(c, { x0: 20 * B, y0: 15 * B, x1: 22.4 * B, y1: 9 * B, times: [tb, tb + 0.55], seed: 4 }));
+  const tb = t(16); add("bolt", KIT.bolt(c, { x0: 20 * B, y0: 15 * B, x1: 22.4 * B, y1: 9 * B, times: [tb, tb + 0.55], seed: 4 }));
   // dim ribs behind the corridor that slide to their place, and lean with the ship's button
   const lean = c.group(), tn = KIT.tones(c, {}), rib = c.channel(tn.q.low, { opacity: 0.4 }), edge = c.channel(tn.q.mid, { opacity: 0.4 }); for (let i = 0; i < 9; i++) { const x = (65 + i * 4.6) * B, m = mid(65 + i * 4.6) * B, w = 16 + (i * 7) % 5 * 5, k = 40 + (i * 13) % 30, Z = { z: "B4" };
-    add("arrive", KIT.arrive(c, { x, lead: 0.7, dy: i % 2 ? 60 : -60, objects: [...KIT.poly([[x, m - 200], [x + w, m - 200], [x + w + k, m + 200], [x + k, m + 200]], rib, 1, [lean], Z), KIT.bar(x, m - 200, x + k, m + 200, 2, edge, 2, [lean], Z)] })); }
+    add("arrive", KIT.arrive(c, { x, lead: 0.7, dy: i % 2 ? 60 : -60, objects: [...KIT.poly([[x - k, m - 420], [x - k + w, m - 420], [x + w + k, m + 420], [x + k, m + 420]], rib, 1, [lean], Z), KIT.bar(x - k, m - 420, x + k, m + 420, 2, edge, 2, [lean], Z)] })); }
   add("lean", KIT.lean(c, { t0: t(62), t1: t(103), group: lean, dx: 9, secs: 0.5 }));
   add("zooms", KIT.zooms(c, { plan: [{ t: 0.3, z: 0.9, secs: 0.8 }, { t: t(43), z: 0.8, secs: 0.9 }, { t: t(63), z: 0.8, knock: 0.03 }, { t: t(84), z: 0.88, secs: 1 }] }));
   const p2 = FX.palette((hue + 150) % 360), mixc = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
-  add("impact", KIT.impact(c, { t: t(62), colours: { 1000: mixc(p2.bg, [0, 0, 0], 0.35), [tn.body]: mixc(p2.bg, [0, 0, 0], 0.7), [tn.low]: mixc(p2.bg, p2.deep, 0.75), [tn.mid]: mixc(p2.deep, p2.soft, 0.45), [tn.rim]: p2.light, [rib]: mixc(p2.bg, p2.deep, 0.75), [edge]: mixc(p2.deep, p2.soft, 0.45), [tn.glow]: p2.accent }, blend: [tn.glow], opacity: { [tn.glow]: 0.55, [rib]: 0.4, [edge]: 0.4 } }));
+  add("impact", KIT.impact(c, { t: t(62), colours: { 1000: mixc(p2.bg, [0, 0, 0], 0.35), [tn.body]: mixc(p2.bg, [0, 0, 0], 0.7), [tn.low]: mixc(p2.bg, p2.deep, 0.75), [tn.mid]: mixc(p2.deep, p2.soft, 0.45), [tn.rim]: p2.light, [rib]: mixc(p2.bg, p2.deep, 0.75), [edge]: mixc(p2.deep, p2.soft, 0.45), [tn.glow]: p2.accent }, blend: [tn.glow], opacity: { [tn.glow]: 0.9, [rib]: 0.4, [edge]: 0.4 } }));
   return { byFx, bolt: tb, impact: t(62), gate: t(PORTAL), objects: out.concat(c.prelude()), header: c.header(HEAD0.replace("kS38,1_4_2_6_3_10", "kS38," + c.pal.bg.map((v, i) => `${i + 1}_${Math.round(v * 0.65)}`).join("_"))) };
 }
-function build(hue = 210) { const L = layout(), P = play(L.o), F = dress(L, P.run, hue); return { bare: L.o, events: P.ev, run: P.run, objects: L.o.concat(F.objects), fx: F.objects, header: F.header, watch: plan(P, F) }; }
+function build(hue = 210) { const L = layout(), P = play(L.o), F = dress(L, P.run, hue); return { bare: L.o, events: P.ev, run: P.run, objects: L.o.concat(F.objects), fx: F.objects, header: F.header, watch: plan(P, F, L) }; }
 // the GD run: per effect its smallest moving groups to follow, and a picture where each effect happens
-function plan(P, F) {
-  const N = P.run.path.length, E = GD.VFX.playEvents(P.run.path, []), size = new Map(), gs = o => String((o.props || {})[57] || "").split(".").map(Number).filter(g => g >= 5200 && g < 9000), isT = o => (GD.objInfo(o.id) || {}).kind === "trigger" || o.props[62] || [901, 899, 1007, 1049, 1268, 1346, 1006, 1913, 3016, 3604, 1520].includes(o.id);
+function plan(P, F, L) {
+  const N = P.run.path.length, E = GD.VFX.playEvents(P.run.path, L.o), size = new Map(), gs = o => String((o.props || {})[57] || "").split(".").map(Number).filter(g => g >= 5200 && g < 9000), isT = o => (GD.objInfo(o.id) || {}).kind === "trigger" || o.props[62] || [901, 899, 1007, 1049, 1268, 1346, 1006, 1913, 3016, 3604, 1520].includes(o.id);
   for (const o of F.objects) if (!isT(o)) for (const g of gs(o)) size.set(g, (size.get(g) || 0) + 1);
   const targets = new Set(F.objects.filter(isT).flatMap(o => [+o.props[51] || 0])), small = (a, b) => size.get(a) - size.get(b),
     pick = (g, name) => name === "panel" ? g.slice(0, 12) : g.some(q => size.get(q) <= 24) ? g.filter(q => size.get(q) <= 24).sort(small).slice(0, 6) : g.sort(small).slice(0, 1),
     stations = Object.entries(F.byFx).map(([name, os], n) => ({ n: n + 1, name, note: KIT.doc[name], sim: "vfx", span: [2, N - 2],
     groups: pick([...new Set(os.filter(o => !isT(o)).flatMap(gs))].filter(g => targets.has(g)), name) }));
   const k = s => Math.round(s * 240), land = E.filter(e => e.codes.includes(1)).map(e => e.k), jump = E.filter(e => e.codes.includes(12)).map(e => e.k);
-  const shots = [...new Set([90, ...land.flatMap(q => [q + 4, q + 40]), ...jump.slice(0, 3).map(q => q + 14), ...[8, 40].map(d => (E.find(e => e.codes.includes(8)) || { k: N / 3 | 0 }).k + d), k(F.bolt) + 3, k(F.bolt) + 14, k(F.gate) - 130, k(F.gate) - 60, k(F.gate) - 8, k(F.impact) + 12, k(F.impact) + 60, k(F.impact) + 150, ...[0.7, 0.8, 0.9, 0.97].map(q => Math.round(N * q))])].filter(q => q > 0 && q < N - 4).sort((a, b) => a - b);
+  const shots = [...new Set([90, ...land.flatMap(q => [q + 4, q + 40]), ...jump.slice(0, 3).map(q => q + 14), ...[2, 10, 26, 50].map(d => (E.find(e => e.codes.includes(8)) || { k: N / 3 | 0 }).k + d), k(F.bolt) + 3, k(F.bolt) + 14, k(F.gate) - 130, k(F.gate) - 60, k(F.gate) - 8, k(F.impact) + 12, k(F.impact) + 60, k(F.impact) + 150, ...[0.7, 0.8, 0.9, 0.97].map(q => Math.round(N * q))])].filter(q => q > 0 && q < N - 4).sort((a, b) => a - b);
   return { stations, groups: [...new Set(stations.flatMap(s => s.groups))], every: 4, shots, half: true };
 }
 module.exports = { build, HEAD0, OUT };
