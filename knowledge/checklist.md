@@ -1310,6 +1310,7 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - [ ] halfway through a section something turns (light, colour), and something behind the play moves with the beat.
 - **Seen in GD's own pictures of the full Hellgate, 2026-12-23**
   - [ ] every pad lies on its block (a spec entry stands in the middle of its cell: floor dy -12, roof dy 12): `node tools/padseat.js <level>` (rules.js "pad seat"). 32 older levels have one, mostly the auto outro's.
+  - [ ] no spike with 1-3 clear blocks and then a raised block: the spike stands at the foot of the step, so nothing has to be predicted: `node tools/stepspike.js` (Evgeni 2026-12-23)
   - [ ] every orb is needed after hand work too: `node tools/orbneed.js <level> --all`. A pit five blocks wide is jumped without its orb; one block more, or spikes for its floor, and it is not. A robot jumps any pit, so its orb needs a low roof.
   - [ ] the ground runs on past the finish as deep as before it (forgedeco.js run-on), nothing of the background shows through under it.
 - **A way up shows its landing first, and nothing stands on a floor that is not there yet** (doll house tower, GD pictures 2026-12-23): the camera
