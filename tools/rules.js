@@ -91,6 +91,7 @@
 //   hazard decoy    bright pointed deco standing beside a spike / saw (a fake hazard), or a dressed spike with nothing bright (tools/hazdecoy.js)
 //   path arrows   a dressed level's ship / UFO stretch over 1.5 s with no chevron along its route (tools/patharrows.js)
 //   hazard contrast a hazard in its block's colour (BLEND), big background deco in the hazards' body colour (LOOKALIKE), white-hot glow away from hazards (HOT) (tools/hazcontrast.js)
+//   read the play   the background in the structures' colour (LOOKALIKE), made of many shapes (BUSY), or with round things of an orb's size (ORBLIKE) (tools/readplay.js)
 //   edge glow       an edge halo lying on the ground line under structures that stand on it: a lit line cut across them (tools/edgeglow.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
 //   start           late start (first press after 1.5 s, under 3 presses in 4 s) and dull cube stretches (4 s+ under 1 press/s)
@@ -206,6 +207,10 @@ function collect(file, opts) {
   // background to the actual hazards")
   rule("hazard contrast", () => { const r = require("./hazcontrast.js").check(require("./io.js").readGdlvl(file).level);
     add("hazard contrast", [].concat(r.blend.length ? [`BLEND ${r.blend.length} hazards in their block's colour (first at block ${(r.blend[0].x / 30).toFixed(1)})`] : [], r.lookalike.length ? [`LOOKALIKE ${r.lookalike.length} screens of big background deco in the hazards' body colour (first at block ${(r.lookalike[0].x / 30).toFixed(0)})`] : [], r.hot.length ? [`HOT ${r.hot.length} big white-hot glows away from any hazard`] : [])); });
+  // is the play told from the picture behind it (Evgeni 2026-12-23 on Canvas Run: "it's hard to tell where the gameplay is, whether the red is
+  // the gameplay or the blue"; "big things that look like orbs in the background ... but they are not")
+  rule("read the play", () => { const R = require("./readplay.js"), r = R.check(file), by = k => r.spots.filter(q => q.kind === k), one = (k, t) => by(k).length ? [`${k} ${by(k).length} ${t} (first ${R.say(by(k)[0]).replace(/^\S+ /, "")})`] : [];
+    add("read the play", [].concat(one("LOOKALIKE", "stretches with the background in a structure's colour"), one("BUSY", "stretches with the background made of shapes"), one("ORBLIKE", "round things behind the play of an orb's size"))); });
   // edges that are not there (Evgeni 2026-12-03, decobook th-p5 / th-p11: "those cutting lines are a bit annoying")
   rule("edge glow", () => { const r = require("./edgeglow.js").check(require("./io.js").readGdlvl(file).level);
     add("edge glow", r.ground.length ? [`GROUND ${r.ground.length} edge halos along the ground under structures (first at block ${(r.ground[0].x / 30).toFixed(1)})`] : []); });

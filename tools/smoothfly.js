@@ -68,7 +68,8 @@ function make(o, X) {
 
     if (k === "speed" && o.speedGates != null && !o.speedGates) k = "grav";   // one speed (tower floors: the floor's time is its song part)
     if (k === "grav") grav = -grav;
-    else if (k === "speed") { const opts = SP.filter((sp, j) => sp !== spd && Math.abs(j - bi) <= reach); spd = R.pick(opts); g.speed = spd; }
+    else if (k === "speed") { const opts = SP.filter((sp, j) => sp !== spd && Math.abs(j - bi) <= reach); spd = phr && !o.speedGates && SP[bi + 1] && R() < 0.8 ? SP[bi + 1] : R.pick(opts); g.speed = spd;   // (a phrase swing's one change is mostly faster: a slow stretch is a wait)
+      }
     if (last) { const fg = grav !== 1, fs = spd !== base;   // the way out as the way in
       if (fg && (k === "speed" || (fs && k !== "speed"))) k = "both"; else if (fg) k = "grav";
       if (fs) { g.speed = base; if (k === "none") k = "speed"; else if (k === "grav") k = "both"; }
@@ -100,10 +101,14 @@ function make(o, X) {
   const lo0 = bnd ? Math.max(bandLo * 30, bnd.floorY) + m + 29 : (bandLo + 1) * 30 + m + 15, hi0 = bnd ? Math.min(H * 30, bnd.ceilY) - m - 29 : (H - 1) * 30 - m - 15, mid0 = (lo0 + hi0) / 2, room = (hi0 - lo0) / 2;
   if (room < 30) return fail(23);
   const A = Math.min(room, (o.swingAmp ?? mix(2.7, 1.7)) * 30), mAmp = Math.max(0, room - A), P1 = o.drift ? o.drift * (0.85 + 0.3 * R()) : R.int(25, 36), ph = R() * 6.283;
-  const PH = phr ? require("./flyphrases.js").cut(R, W, [{ k: "sweep", w: [18, 26], odds: 1.2 }, { k: "hall", w: [18, 26], odds: 1.2 }, { k: "flutter", w: [10, 14], odds: mix(0.4, 1.1), first: false }]) : null;
+  const PH = phr ? require("./flyphrases.js").cut(R, W, [{ k: "sweep", w: [18, 26], odds: 1.2 }, { k: "hall", w: [18, 26], odds: 1.2 }, { k: "flutter", w: [10, 14], odds: mix(0.4, 1.1), first: false }], { again: o.repeat ?? 0.7 }) : null;
   { let side = R() < 0.5 ? 1 : -1; for (const p of PH || []) { p.A = Math.min(room, p.k === "sweep" ? (o.swingAmp ?? 3.3 + 0.9 * R()) * 30 : p.k === "hall" ? 1e9 : mix(1.7, 1.2) * 30); p.sd = side; if (p.k === "flutter") side = -side;
+      if (p.same != null) { const q = PH[p.same]; p.A = q.A; p.sd = q.sd; p.off = q.a - p.a; }   // a phrase that comes back: as wide, on the same line
       p.win = p.k === "sweep" ? +(o.snake ?? 0.9) || 2 : p.k === "hall" ? 4 : 2.2; } }
-  const mAt = (p, c) => { const k = Math.max(0, room - p.A), u = clamp((c - p.a) / (p.b - p.a), 0, 1); return p.k === "flutter" ? mid0 + p.sd * k * (2 * u - 1) * 0.95 : mid0 + k * Math.sin(6.283 * c / P1 + ph); };
+  // (its pair of speed gates stands where a phrase starts, 2.4 s apart at least: a phrase is flown at one speed, and can come back)
+  if (PH && gates.length === 2 && !o.gravGates && !o.gateKinds && !o.speedGates) { const at = PH.slice(1).map(p => p.a).filter(c => c > 9 && c < W - 8), need = 2.4 * 311.58 / 30 * ({ "0.5x": 0.807, "2x": 1.243, "3x": 1.502 }[gates[0].speed] || 1), pairs = []; for (const a of at) for (const b of at) if (b - a >= need) pairs.push([a, b, Math.abs(b - a - W * 0.4)]);
+    if (pairs.length) { pairs.sort((x, y) => x[2] - y[2]); const [a, b] = R.pick(pairs.slice(0, 3)); gates[0].c = a; gates[1].c = b; } }
+  const mAt = (p, c) => { const k = Math.max(0, room - p.A), u = clamp((c - p.a) / (p.b - p.a), 0, 1); return p.k === "flutter" ? mid0 + p.sd * k * (2 * u - 1) * 0.95 : mid0 + k * Math.sin(6.283 * (c + (p.off || 0)) / P1 + ph); };
   // (a value of the phrases at a column, eased over the 4 columns round each change)
   const along = (f, c) => { let i = PH.findIndex(p => c < p.b); if (i < 0) i = PH.length - 1; const p = PH[i], q = c > p.b - 2 ? PH[i + 1] : c < p.a + 2 ? PH[i - 1] : null; if (!q) return f(p, c); const e = q === PH[i + 1] ? p.b - c : c - p.a, u = 0.5 + 0.5 * e / 2; return f(p, c) * u + f(q, c) * (1 - u); };
   const center = c => PH ? along(mAt, c) : mid0 + mAmp * Math.sin(6.283 * c / P1 + ph);
@@ -124,6 +129,12 @@ function make(o, X) {
   const AIM = 5, flipGate = g => g.k === "grav" || g.k === "both";   // columns before a gate: the flip that puts the swing's turn (its top or bottom) on the gate is chosen
 
   const endT = T0 + Math.ceil(W * 30 / dx0) + 400;
+  // a phrase that comes back is flown as the first one was (tools/flyphrases.js echo), away from the gates
+  const Y = []; let plan = null; const beatT = C.beats && C.beats.length ? C.beats.map(b => Math.round(b.c * 30 / dx0)) : Array.from({ length: 400 }, (_, i) => i * 24);
+  const echo = (p, c) => { const src = PH[p.same], g = gates.find(q => !gateDone.has(q)); if (g && g.c - AIM < c + 1) return; p.tried = true; if (src.t0 == null || src.t1 == null) return; const to = Math.min(p.b - 0.5, W - 1, g ? g.c - AIM - 0.3 : 1e9); if (to - c < 0.45 * (p.b - p.a)) return;
+    const mk = (q, t) => ({ t, s: clone(q), get y() { return this.s.y; }, get vy() { return this.s.vy; }, get grav() { return this.s.grav; } });
+    const e = require("./flyphrases.js").echo({ st: mk(s, s.tick - T0), copy: q => mk(q.s, q.t), step: (q, sw) => { GD.step(Wd.w, q.s, { press: !!sw, held: !!sw }); q.t++; return !q.s.dead && q.s.y > lo0 - 6 && q.s.y < hi0 + 6; }, over: q => colOf(q.s) >= to, beats: beatT, Y, ta: src.t0, tb: src.t1, last: last - T0, gap: quick });
+    if (e && e.off < 1.2) { plan = { set: new Set(e.ticks), end: e.end }; p.off = +e.off.toFixed(2); } };
   while (!s.dead && !s.done && s.tick < endT) {
     const c = colOf(s); if (c > W + 0.5) break;
     // a GRAVITY gate is a click the level makes for you (Evgeni 2026-12-09: a portal is a no-click path element): within 3
@@ -151,8 +162,10 @@ function make(o, X) {
       if (want) portals.push([g.c, g.r, want]);
       if (g.k === "speed" || g.k === "both") portals.push([g.c + (want ? 1 : 0), g.r, LET[g.speed]]);
       if (want || g.k === "speed" || g.k === "both") { Wd = world(); s = run(s.tick).s; } }
-    let press = s.tick === forced;
-    if (press || pend || c < hold) { /* the gate's own turn: no other flip */ }
+    let press = s.tick === forced; const t9 = s.tick - T0; Y[t9] = s.y;
+    if (PH && c >= 0) { const p = require("./flyphrases.js").at(PH, c); if (p.t0 == null && c >= p.a) { p.t0 = t9; const z = PH[PH.indexOf(p) - 1]; if (z) z.t1 = t9; } if (p.same != null && !p.tried && !plan && c >= hold && c > 1.6 && forced < s.tick) echo(p, c); if (plan && t9 >= plan.end) plan = null; }
+    if (plan) press = plan.set.has(t9);
+    else if (press || pend || c < hold) { /* the gate's own turn: no other flip */ }
     else if (c > 1.6 && c < W - 0.3 && !freeze(c) && s.tick - last >= quick) {
       // wait one more tick (or through a freeze) if the turn after it still stays in its zone; else flip now. With beats,
       // only flip on a beat unless waiting for the next beat would leave the zone.
@@ -181,8 +194,8 @@ function make(o, X) {
     const walls = add => { const RS = X.rng ? X.rng(seed0) : R, cw = curvedWalls({ W, H, bandLo, e, path: path.concat(grace), gates, m: m + add, gm: gm + add / 2, mix, clamp, grid, portals, GD, lo0, hi0, graceTo: graceTo && graceTo + 2, phases: PH && PH.map(p => ({ a: p.a, b: p.b, win: p.win, add: p.k === "flutter" ? -0.25 * (m + add) : 0 })),
         consistent: o.consistent !== false, centreWin: +(o.snake ?? mix(0.8, 1)) || mix(2.2, 1.2), exitFloor: o.exitFloor, exitRoof: o.exitRoof, exitEase: o.exitEase, ...(bnd ? { yLo: Math.max(bandLo * 30, bnd.floorY) + 8, yHi: Math.min(bnd.ceilY - 8, H * 30 - 8) } : {}) });
       if (!cw) return null; cw.free.push(...zoomObjs());
-      if (PH && (o.islands ?? 1) > 0) { const FP = require("./flyphrases.js"), G = cw.map.map(l => l.split("")), K = 6, spots = []; let last = null; for (const p of PH) if (p.k === "hall") p.shape = last = FP.shapeFor(RS, last);
-        for (const t of FP.turnsOf(path, dx0)) { const p = FP.at(PH, t.c); if (p.k !== "hall") continue; const h = p.b - p.a; p.n = p.n || 0; spots.push({ c: t.c, up: t.up, shape: p.shape, both: RS() < 0.25 }); }
+      if (PH && (o.islands ?? 1) > 0) { const FP = require("./flyphrases.js"), G = cw.map.map(l => l.split("")), K = 6; let last = null; for (const p of PH) if (p.k === "hall") p.shape = last = p.same != null ? PH[p.same].shape : FP.shapeFor(RS, last);
+        const spots = FP.spotsOf(RS, PH, FP.turnsOf(path, dx0), p => p.k === "hall" ? { shape: p.shape, both: RS() < 0.25 } : null);
         const wall = (v, f) => c => { let q = v[Math.round(c * K)]; for (let i = Math.round(c * K); i <= Math.min(v.length - 1, Math.round((c + 1) * K)); i++) q = f(q, v[i]); return q / 30; };
         cw.isles = FP.structures({ R: RS, G, W, H, floor: wall(cw.curves.floor, Math.max), roof: wall(cw.curves.roof, Math.min), env: path.concat(grace), air: 0.85 * (m + add) / 30, from: Math.ceil(graceTo) + 1, to: W - 4, spots, gapC: 3, avoid: gates.map(g => g.c) });
         cw.map = G.map(l => l.join("")); }
@@ -192,7 +205,7 @@ function make(o, X) {
     else { let best = null; for (const add of [0, 5, 10, 16, 23, 31, 40]) { const q = walls(add); if (!q) { if (best) break; continue; } const zz = { map: q.map, mode: "swing", presses: [], free: q.free }; for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) zz[kx] = o[kx];
         const L2 = PR.level(zz, SJ), w2 = GD.makeWorld(L2.objects, header), ev = []; for (const t of taps) ev.push({ tick: t, type: "press" }, { tick: t + 1, type: "release" }); const r2 = GD.run(w2, ev); const hr = FH.rate(GD, w2, r2, { mode: "swing", events: ev, a: T0, b: Math.min(r2.path.length - 1, T0 + Math.ceil(W * 30 / dx0)), trials: 10, every: 60 });
         q.hand = { mean: +hr.mean.toFixed(3), worst: +hr.worst.toFixed(2), air: m + add }; const sc = hr.mean + 0.25 * Math.max(0, hr.worst - 0.2); if (!best || sc < best.sc - 0.004) best = { sc, q }; if (hr.mean <= want && hr.worst <= 0.12 + 2 * want) break; } cw = best && best.q; }
-    if (!cw) return null; if (PH) cw.phrases = PH.map(p => p.k + ":" + p.a + "-" + p.b).join(" ");
+    if (!cw) return null; if (PH) cw.phrases = PH.map(p => p.k + ":" + p.a + "-" + p.b + (p.off != null ? "=" + p.same + "~" + p.off : "")).join(" ");
     const pth = []; for (let i = 0; i < path.length; i += 8) pth.push([+path[i][0].toFixed(2), +(path[i][1] / 30 - 0.5).toFixed(2)]);
     return Object.assign(cw, { mode: "swing", presses, path: pth, ...(zm < 1 ? { zoom: zm } : {}), gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed" }); }
   // ---- the walls round the path (the grid way: o.smooth false)
