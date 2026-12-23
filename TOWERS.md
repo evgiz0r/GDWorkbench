@@ -54,7 +54,11 @@ second is covered: GD parks the camera on a first attempt).
 
 **Run 1, 2026-12-23** (PC, probe mod, planned routes; `knowledge/labs/gdlm123_runs.txt`, `gdlm124_runs.txt`): both cleared 3 of 3 on the first attempt, 60 fps (1% low 57-58), loaded in 0.17 / 0.15 s. The sim and GD agree apart from single ticks at spider teleports. Turning wall, folds, turns and sliding rooms all work in GD. What the pictures showed, fixed after it:
 - 123's last 0.6 s: the tower slid away while the view stood still. Not GD's camera: 28 hidden blocks of the last platform reached 256 units past the planned end, so GD went on after the camera and the turning had stopped. Now they move out at the start (`tuckEnd`), and view, tower and sky stop together 60 units before the end while he runs on along the balcony.
-- 124's end showed only the top rooms; now zoom 0.185 frames the whole lit house with the town and the moat on both sides, for about a second.
+- 124's end was cramped and cut the sign (see run 2).
 - 124's view came late at the turns (he was 7-11 units from the screen's edge); now about 70 inside it.
 - 124's length label read Tiny (its x is 7 s wide for 25 s of play): `tools/install.js` takes the last planned press into account.
 - The first 0.7 s is black in both on purpose (`tools/startfade.js`); the first press comes after 1.6 s.
+
+**Run 2, 2026-12-23** (after those fixes): both cleared first try again, 60 fps. 123: view, tower and sky stop together, no black strip; the wall stopped 8 units later than its slices (the locks ran 6 units long). 124: he stays 71-76 units inside the screen at every turn. Asking for zoom 0.185 to show the whole house failed: **GD never zooms out past 0.4** (knowledge/camera_gd.md), so a house taller than 27 blocks can't be shown whole. Fixed after it, checked in the viewer only: the lock length, a loose painted brick under the roof, double window bars, and 124's end now frames sign, roof, attic and bedroom at zoom 0.42 and holds still about 0.8 s. The viewer now clamps zoom at 0.4 too.
+
+For the full doll house: to show the whole house at the end, build a small drawn copy of it (the house standing on a shelf), not a wider zoom.

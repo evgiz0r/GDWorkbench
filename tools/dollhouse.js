@@ -74,7 +74,7 @@ function build() {
 }
 
 // ---- the drawing. Deco is written where it stands in the tower; triggers are written on the strip (x of the moment) and folded at the end
-const { room, ROOMS: ART, PADS, INK } = require("./dollrooms.js"), ZOOM = 0.8, FARVIEW = 0.185;
+const { room, ROOMS: ART, PADS, INK } = require("./dollrooms.js"), ZOOM = 0.8, FARVIEW = 0.42;
 // what lies in each slot until the right room slides over it: another room, with its own furniture [from, to, row over the floor, dir]
 const WRONG = [["attic", [[60, 260, 2, 1], [330, 520, 3, 1], [600, 860, 1, 1]]], ["bedroom", [[40, 220, 2, 1], [320, 640, 1, 1], [720, 900, 3, 1]]], ["kitchen", [[80, 340, 1, 1], [420, 560, 2, 1], [640, 900, 1, 1]]], ["library", [[60, 200, 2, 1], [260, 420, 3, 1], [500, 640, 1, 1], [700, 880, 2, 1]]], ["tank", []], ["library", [[60, 300, 1, 1], [380, 520, 2, 1], [600, 860, 1, 1]]]];
 function dress(L) {
@@ -158,9 +158,9 @@ function dress(L) {
     const sx = 1740, sy = y + 208, S = [c.group()]; for (const s of [-1, 1]) { rect(sx + s * 176 - 6, y + (s > 0 ? 28 : -4), sx + s * 176 + 6, sy + 52, INK, "B4", 40); rect(sx + s * 176 - 3, y + (s > 0 ? 28 : -4), sx + s * 176 + 3, sy + 50, "#a596d1", "B4", 41); } rect(sx - 190, sy - 40, sx + 190, sy + 42, INK, "B3", 60); rect(sx - 186, sy - 36, sx + 186, sy + 38, "#3a3068", "B3", 61); rect(sx - 186, sy + 33, sx + 186, sy + 38, "#a596d1", "B3", 62);
     const on = c.hideAtStart(S[0]); for (const [t, h, dy, col] of [["MADE BY EVGIZ0R", 24, 13, "#ffe2a8"], ["GDWORKBENCH", 15, -19, "#a5d8ff"]]) for (const o of require("./glyphs.js").text(sx, sy + dy, t, { h, ch: Q.C(col), layer: 2, z: 65, g: on, wrap: 60 })) out.push(o); al(57.2, on, 1, 0.3); }
 
-  // ---- the camera: a floor at a time, a little to the side he is on; after the last jump it goes back until the whole lit house stands in the picture
-  const N = P.path.length, lim = v => Math.max(-215, Math.min(215, v)), rawX = i => { const p = P.path[Math.max(0, Math.min(N - 1, i))], t = p.tick / TPS, b = (t - T0) / PERIOD; if (b > 62.9) return MID; const f = F.x(p.x); return b < 7 ? f + 130 : MID + lim((f - MID) * 0.46); };
-  const rawY = i => { const p = P.path[Math.max(0, Math.min(N - 1, i))], b = (p.tick / TPS - T0) / PERIOD; if (b > 62.9) return (Y0 + TOP) / 2 + 135; let k = 0; while (k + 1 < n && b > ROOMS[k + 1][1] - 0.4) k++; return k === n - 1 ? TOP + 135 : (row(ROOMS[k][2]) + row(ROOMS[k + 1][2])) / 2 + 34; };
+  // ---- the camera: a floor at a time, a little to the side he is on; after the last jump it goes back as far as GD lets it (zoom 0.4): the sign, the roof and the lit rooms under it
+  const N = P.path.length, lim = v => Math.max(-215, Math.min(215, v)), rawX = i => { const p = P.path[Math.max(0, Math.min(N - 1, i))], t = p.tick / TPS, b = (t - T0) / PERIOD; if (b > 62.2) return MID + 150; const f = F.x(p.x); return b < 7 ? f + 130 : MID + lim((f - MID) * 0.46); };
+  const rawY = i => { const p = P.path[Math.max(0, Math.min(N - 1, i))], b = (p.tick / TPS - T0) / PERIOD; if (b > 62.2) return TOP - 5; let k = 0; while (k + 1 < n && b > ROOMS[k + 1][1] - 0.4) k++; return k === n - 1 ? TOP + 135 : (row(ROOMS[k][2]) + row(ROOMS[k + 1][2])) / 2 + 34; };
   const soft = (f, i, w) => { let s = 0, q = 0; for (let j = -8; j <= 8; j++) { const u = 0.5 + 0.5 * Math.cos(Math.PI * j / 9); s += u * f(i + Math.round(j / 8 * w * TPS)); q += u; } return s / q; }, cam = t => { const i = Math.round(t * TPS); return [soft(rawX, i, 0.5), soft(rawY, i, 0.75)]; };
   const STEP = 0.25, CAM0 = 0.75, xEnd = end.x, aims = []; for (let t = CAM0; c.xAt(t) < xEnd - 20; t += STEP) { const x = Math.min(xEnd - 7, c.xAt(t + STEP)); aims.push({ t, at: cam(Math.min(t + STEP, (N - 1) / TPS)), d: +Math.min(STEP, (x - c.xAt(t)) / V).toFixed(3) }); }
   const MACH = c.group(); trg.push(K.alpha(-16, MACH, 0, 0)); let was = cam(CAM0); const b0 = (was[0] - MID) * 0; let bx = 0; trg.push(K.move(-13, back, bx = -8, 0, 0, 0));

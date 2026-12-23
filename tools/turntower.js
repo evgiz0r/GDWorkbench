@@ -87,7 +87,7 @@ function dress(L) {
     for (let t = -2; t <= 2; t++) { const u = X + t * TURN, ya = climb(u - W / 2) + 82, yb = climb(u + W / 2) + 82, y = Math.min(ya, yb), s = yb - ya; if (u < -TURN || !seen(X, y, y + 105) || y > TOP - 78) continue; const h = Math.min(105, TOP - 74 - y);
       D.on(k, false, g => { rect(x0 - 0.5, y, x1 + 0.5, y + h, P0.band, "B4", 20, g); if (Math.abs(s) > 0.8 && h > 100) tri(x0, x1, y + h - 0.3, Math.abs(s), P0.band, "B4", 20, g, s > 0 ? 1 : 0); if (Math.abs(s) > 0.8) { tri(x0, x1, y - 0.2, Math.abs(s), P0.wall, "B4", 21, g, s > 0 ? 1 : 0); } }); } }
   // bricks and windows sit on the real wall (angle, height), so they come round again a turn later
-  const cell = (s, row) => { const h = Math.imul(s * 73856093 ^ row * 19349663, 2654435761) >>> 0; return h / 4294967296; }, bandAt = (X, y) => { for (let t = -3; t <= 3; t++) { const b = climb(X + t * TURN) + 82; if (X + t * TURN > -TURN && y > b + 2 && y < b + 100) return true; } return false; };
+  const cell = (s, row) => { const h = Math.imul(s * 73856093 ^ row * 19349663, 2654435761) >>> 0; return h / 4294967296; }, bandAt = (X, y) => { for (let t = -3; t <= 3; t++) { const b = climb(X + t * TURN) + 82; if (X + t * TURN > -TURN && b <= TOP - 78 && y > b + 2 && y < Math.min(b + 100, TOP - 86)) return true; } return false; };
   for (let k = k0; k <= k1; k++) { const X = (k + 0.5) * W, s = ((k % SLICES) + SLICES) % SLICES, yc = camY(Math.max(0, Math.min(xEnd, X))); if (X + 1.3 * R < 0 || X - 1.3 * R > xEnd) continue;
     for (let r = Math.floor((yc - HV - 60) / 15); r < (yc + HV + 60) / 15; r++) { const y = r * 15; if (y < yBase + 10 || y > TOP - 26 || cell(s, r) > 0.085) continue; const b = bandAt(X, y + 5); if (b !== bandAt(X, y)) continue; D.on(k, false, g => rect(X - 11, y, X + 11, y + 9, b ? P0.bandBrick : P0.brick, "B4", 24, g)); } }
   // windows in the band: dark until he has climbed past, then lit for good
@@ -97,7 +97,7 @@ function dress(L) {
         rect(L1, y - 8, R1, y + 46, P0.wallDk, "B4", 30, g); tri(L1, R1, y + 46, 12, P0.wallDk, "B4", 30, g, s < 0 ? 1 : 0); rect(L1 - (s < 0 ? 4 : 0), y - 13, R1 + (s > 0 ? 4 : 0), y - 7, P0.rim, "B4", 31, g);
         rect(L2, y - 4, R2, y + 42, "#1c2747", "B4", 32, g); tri(L2, R2, y + 42, 9, "#1c2747", "B4", 32, g, s < 0 ? 1 : 0);
         if (t >= 0) { const gl = t ? g : [g, c.hideAtStart(on)]; rect(L2, y - 4, R2, y + 42, P0.warm, "B4", 33, gl); tri(L2, R2, y + 42, 9, P0.warm, "B4", 33, gl, s < 0 ? 1 : 0); rect(Math.min(cx, cx + s * 9), y + 2, Math.max(cx, cx + s * 9), y + 28, P0.warmHi, "B4", 34, gl); if (!t) al(x - 30 + s * 6, on, 1, 0.25); }
-        rect(Math.min(cx, cx + s * 1.5), y - 4, Math.max(cx, cx + s * 1.5), y + 48, P0.ink, "B4", 36, g); rect(L2, y + 19, R2, y + 22, P0.ink, "B4", 36, g); }); } }
+        if (s > 0) rect(cx - 1.5, y - 4, cx + 1.5, y + 48, P0.ink, "B4", 36, g); rect(L2, y + 19, R2, y + 22, P0.ink, "B4", 36, g); }); } }
 
   // ---- what he stands on: an iron ledge standing out of the wall, a lit edge on top, brackets under it
   const ledge = (p, i) => { const d = p.dir, last = p.y >= TOP - 1; if (last) return; const n = Math.max(1, Math.round((p.x1 - p.x0) / W)), w = (p.x1 - p.x0) / n;
@@ -162,7 +162,7 @@ function dress(L) {
   const LIGHT = { wall: ["#c79fa6", "#8488b4", "#8f9ccc"], brick: ["#b78c98", "#7579a8", "#7f8dc0"], wallDk: ["#a9839a", "#6a6d9e", "#7683b6"], band: ["#4c5f8e", "#27497c", "#2a5f8c"], bandBrick: ["#5a6f9c", "#33588b", "#386f9c"] };
   [[13, 6], [31, 8], [49, 5]].forEach(([b, d], i) => { for (const k in LIGHT) trg.push(K.colour(xB(b), Q.C(P0[k]), hex(LIGHT[k][i]), d * PERIOD)); });
   // everything that stays in the middle rides with his x; the layers behind also follow part of the climb
-  const secs = (xEnd + 6) / V; for (const g of [body, sh, lamp, rock]) trg.push(K.lockX(-6, g, secs, 1)); for (const q of [sky, far, mid, near]) trg.push(K.lockX(-6, q.g, secs, q.mx));
+  const secs = xEnd / V; for (const g of [body, sh, lamp, rock]) trg.push(K.lockX(-6, g, secs, 1)); for (const q of [sky, far, mid, near]) trg.push(K.lockX(-6, q.g, secs, q.mx));
 
   // ---- camera: he stays in the middle, the view climbs with him. View, tower and sky stop together at xEnd, and he runs the last steps to the rail
   const STEP = 0.4, CAM0 = 0.75, aims = []; for (let t = CAM0; c.xAt(t) < xEnd - 8; t += STEP) { const x = Math.min(xEnd, c.xAt(t + STEP)); aims.push({ t, x, y: camY(x), d: +Math.min(STEP, (x - c.xAt(t)) / V).toFixed(3) }); }
