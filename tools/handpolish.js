@@ -29,7 +29,7 @@ const TPS = 240, WIN = 0.15, SETTLE = [0.06, 0.25],   // no new click this close
 // the built level without its drawing: what the player can touch or what moves it
 function playOf(level) { return level.objects.filter(o => !DECO.has(o.id) && !(o.id === 901 && !level.keepMoves && /^4[0-9]{3}$/.test(String((o.props || {})[51] || "")))); }
 const cell = o => [Math.floor(o.x / 30), Math.floor(o.y / 30)];
-const KIND = { block: d => d.kind === "solid", spike: d => d.kind === "hazard", saw: d => d.kind === "hazard" };
+const KIND = { block: d => d.kind === "solid", slope: d => d.kind === "slope", spike: d => d.kind === "hazard", saw: d => d.kind === "hazard" };
 function matches(o, q) { const [c, r] = cell(o), d = GD.objInfo(o.id, o) || {}; if (q[0] === "*") return c >= q[1] && c <= q[2] && r >= q[3] && r <= q[4];
   return c === q[1] && r === q[2] && (typeof q[0] === "number" ? o.id === q[0] : KIND[q[0]] ? KIND[q[0]](d) : d.name === q[0]); }
 const specMatch = (e, q) => { if (!Array.isArray(e) || e[0] === "pattern") return false; if (q[0] === "*") return e[1] >= q[1] && e[1] <= q[2] && e[2] >= q[3] && e[2] <= q[4]; const o = M.toObj(e); return !Array.isArray(o) && matches(o, q); };
@@ -156,13 +156,17 @@ function floorEdits(S) {
   log.push(`   notches: ${filled} filled${left.length ? ", left " + left.join(", ") : ""}`);
   for (const comp of require("./loneblock.js").ofLevel(GD, S.objs)) { const c0 = comp[0][0], c1 = comp[comp.length - 1][0], tries = [];
     for (const up of [1, -1]) for (const [c, r] of comp) { const add = []; for (let i = 1; i <= 9; i++) { const k = G.get(c + "," + (r + up * i)); if (k === "solid") { if (add.length) tries.push({ n: add.length, e: { why: `the lone block at ${c}:${r} joined to the structure ${up > 0 ? "above" : "below"}`, add } }); break; } if (k || r + up * i < 0) break; add.push(["block", c, r + up * i]); } }
-    tries.sort((x, y) => x.n - y.n); tries.push({ e: { why: `the lone block at ${comp[0].join(":")} out`, del: comp.map(([c, r]) => ["block", c, r]) } });
+    tries.sort((x, y) => x.n - y.n); // the spikes that stood on it go too, as small saws: a spike with nothing under it reads as broken (29 of them on the full Hellgate, 2026-12-23)
+    const held = comp.flatMap(([c, r]) => [[c, r + 1, 0], [c, r - 1, 180]]).filter(([c, r, rot]) => S.objs.some(o => o.id === 8 && cell(o).join() === c + "," + r && (((o.rot || 0) + (o.flipY ? 180 : 0)) % 360 + 360) % 360 === rot));
+    tries.push({ e: { why: `the lone block at ${comp[0].join(":")} out`, del: comp.map(([c, r]) => ["block", c, r]).concat(held.map(([c, r]) => ["spike", c, r])), ...(held.length ? { add: held.map(([c, r]) => [1705, c, r]) } : {}) } });
     let done = null; for (const q of tries) { const a = keeps(q.e, c0, c1); if (a) { take(q.e, a); done = q.e; break; } } log.push(`   ${done ? done.why : `the lone block at ${comp[0].join(":")} stays (the route needs it as it is)`}`); }
   return { added, log };
 }
 
 // one hand edit tried on the built level
-function applyEdit(S, e) { const objs = S.objs.filter(o => !(e.del || []).some(q => matches(o, q))).concat((e.add || []).map(q => M.toObj(q)).flat());
+// a `del` that finds nothing is refused: it once passed silently, as "ok" ("slope" was no known kind, 2026-12-23)
+function applyEdit(S, e) { const miss = (e.del || []).filter(q => !S.objs.some(o => matches(o, q))); if (miss.length) return { ok: false, why: "nothing to take out at " + miss.map(q => q.join(" ")).join(", ") };
+  const objs = S.objs.filter(o => !(e.del || []).some(q => matches(o, q))).concat((e.add || []).map(q => M.toObj(q)).flat());
   const un = (e.unpress || []).map(t => Math.round(t * TPS)); let P = S.P.filter(p => !un.some(k => Math.abs(p.a - k) <= 6)); P = P.concat((e.press || []).map(([t, h]) => ({ a: Math.round(t * TPS), b: Math.round((t + (h || 0.0083)) * TPS) }))).sort((x, y) => x.a - y.a);
   const r = run(objs, S.header, P); return { ok: r.ok, objs, P, why: r.ok ? "" : `dies at ${(r.end / TPS).toFixed(2)} s (${r.why})` }; }
 

@@ -2195,6 +2195,16 @@ the sixth's 6832: a new route), Fingerdash 17253 (sixth: 19735). Rules:
   needs GD's early one. Playback sends every press as planned again (`GDLM_SPIDERPLAY=1` = the shift). Open: the sim should
   teleport the spider on the tick GD does (a look-ahead at the next tick's press), so routes are planned with GD's timing.
 
+## A cube's head in a ceiling slope (the full Hellgate in GD, 2026-12-23)
+
+Probe run of GDLM 121 hellgate full (commit 8ae56648): a yellow pad throws an upright cube (vy 11.3, 2x speed) at a 45-degree ceiling
+slope. Sim and GD agree to two decimals up to the last tick. The centre is 23.9 under the slope's line on GD tick 6412 and 19.7 on 6413,
+where GD kills it. The limit is GD's own slope distance, h / cos(angle) = 21.2, the same one the upside-down cube rides at. The sim
+only knew the 9 x 9 inner box there and then pushed the cube down (`SLOPEPUSH`, measured on a FALLING ball). Now `CEILHEAD`: cube and
+robot, normal gravity, moving up, the foot point inside the slope, no H block. Open: the robot, the ball and spider rising, the
+mirrored case (an upside-down cube falling head first onto a floor slope), a slow graze. No committed level's saved or planned
+route changes (124 levels, old rule against new). Test `node tests/ceil_head.js`; numbers knowledge/labs/gdlm121_full_run3.txt.
+
 ## A spider on a ceiling slope (GDLM 120 v9 in GD, 2026-12-21)
 
 A spider that teleports up onto an upside-down 45-degree slope with its centre still on the slope sits level (vy 0, grounded)

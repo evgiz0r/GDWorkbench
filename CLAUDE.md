@@ -1124,6 +1124,10 @@ Confirmed:
 - A launch off a slope's top grows with the time ridden: full after 24 ticks, 0.4 at least; ship / UFO / ball 0.75 of it; spider
   and robot ride slopes on the cube's foot point (GDLM 120 v10 run, every logged frame now within 0.02 units). PHYSICS.md "The
   launch off a slope"; `node tests/slope_launch.js`.
+- An upright cube RISING into a ceiling slope dies the tick its centre comes within 15 / cos(angle) of the slope's line (21.2 at 45
+  degrees): the full Hellgate's GD run (2026-12-23, dead on tick 6413, a yellow pad under a sloped ceiling); the sim had pushed it down
+  and gone on. lib/physics.js `CEILHEAD`, `GDLM_CEILHEAD=0` = old; the robot by the same rule is unmeasured, and so is an upside-down
+  cube's head on a floor slope; `node tests/ceil_head.js`; routecheck: no saved route changes. knowledge/labs/gdlm121_full_run3.txt.
 - An orb turned off the grid is touched by its turned box and the player's turned box, both ways (the full Hellgate's GD run,
   2026-12-23: three -45 degree dash orbs taken 5-9 ticks later than the box around them gave; now 0-3). Press a turned orb well
   inside it. lib/physics.js `ORB_OBB`, `GDLM_ORB_OBB=0` = old; `node tests/turned_orb.js`; PHYSICS.md "Turned orbs".
