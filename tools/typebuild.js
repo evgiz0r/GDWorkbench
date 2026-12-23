@@ -219,7 +219,7 @@ const STATIC_PORTAL_TYPES = new Set(["closecube", "staircase", "my-mwz1637w"]);
 // "lets put the portals in their normal location without swinging in the robot"): STATIC_PORTAL_MODES, by the section's mode
 const STATIC_PORTAL_MODES = new Set(["robot"]);
 const FGROUP0 = 7600, FLEAD = 5, SPIX = { "0.5x": 0, "1x": 1, "2x": 2, "3x": 3, "4x": 4 };   // follow portals: groups from 7600, triggers FLEAD columns before the wall
-const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 1, FLEX = 5, TRIM = 8, TAIL0 = 2, PRE = 6, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
+const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 1, FLEX = 5, TRIM = 8, TAIL0 = 2, PRE = 6, SPLIT_S = 9, SPLIT_STEP = 16, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
 // A NEW PLACE IS SHOWN BEFORE THE PLAYER GETS THERE (Evgeni 2026-11-29: "when there is a new place where we come out and its
 // not clear, we should give some indication. usually its moving the camera early to that location, and marking where the
 // gameplay will begin"; "that small delay gives the adjusting for the new gameplay"; "not only for towers"). An arrival is
@@ -578,7 +578,8 @@ function plan(brief, o = {}) {
   // boomAt: an impact or drop of strength BOOM_S+ within 0.6 s) gets its portal earlier by boomLead seconds -- the join's settle
   // plus half a beat -- so its first presses run when the hit lands; tools/moments.js puts the deco moment on the hit itself.
   // brief.boomLead: false = off (the portal on the beat, as before).
-  if (brief.boomLead !== false) { const MO = require("./moments.js"), music = require("./sections.js").load(String(brief.song)).music;
+  // (and never with brief.exactMarks: there the portal itself lands on the mark; GDLM 131 had its ball portal 0.9 s before the drop, 2026-12-23)
+  if (brief.boomLead !== false && brief.exactMarks !== true) { const MO = require("./moments.js"), music = require("./sections.js").load(String(brief.song)).music;
     for (const s of secs) { if (!s.i) continue; const b = MO.boomAt(music, s.t0, { big: brief.boomS });
       if (b) { s.boom = +b.t.toFixed(2); s.boomLead = +Math.max(0, s.t0 - b.t + SETTLE_S + P / 2).toFixed(3); } } }
   if (brief.maxSections) secs.length = Math.min(secs.length, brief.maxSections);
@@ -607,7 +608,10 @@ function plan(brief, o = {}) {
   // half another type of the same mode, or the same type a tier harder (its peak) when the mode has one type
   const out = [], usedB = new Set(secs.map(s => s.type));
   for (const s of secs) {
-    if (s.secs <= (brief.split ?? SPLIT_S) || s.noSplit) { out.push(s); continue; }
+    // (a click-by-click part draws every click anew and has its own changes inside, so it is not one long corridor: it stays whole up to
+    // SPLIT_STEP s, unless the brief gives its second half something of its own. Evgeni 2026-12-23: "we can have a bit longer sections ... robot and cube")
+    const own2 = (brief.sections || [])[s.i] || {}, whole = /^step/.test(s.type) && !(own2.modeB || own2.speedB || own2.typeB || own2.tierB || own2.genB || own2.seedB) ? SPLIT_STEP : SPLIT_S;
+    if (s.secs <= (brief.split ?? whole) || s.noSplit) { out.push(s); continue; }
     // modeB (Evgeni 2026-12-01, ThroughHell: "we have too much cube, i want 1 mode per level on this one"): the brief may give
     // the second half its own mode (brief.sections[i].modeB), so a split section is two modes, not two cube ideas
     const modeB = (brief.sections || [])[s.i]?.modeB;
@@ -783,6 +787,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // made again, not a whole pass over every section after it. Each join gets up to 2 such redos; brief.localAlign: false = off
   // A section of 16 columns is at its shortest (genRaw00): a late portal after it cannot be pulled in by making it again
   // (Hellgate 3:51's 3.7 s glide, 2026-12-22: 12 columns late three times over, the pool after it searched each time)
+  const motifBank = {}, motifFrom = {};   // the patterns played so far: step type -> bar id -> its clicks (tools/stepgen.js design.bank)
   const localPre = {}, redos = {}, snaps = [];
   // REDO THE PICK, NOT THE POOL (2026-12-13, the 5-floor tower timing run: each redo made the whole seed pool of the section
   // before again -- 4-9 pools a floor, ~55 s each): a redo re-makes the seed that section picked (picked[si]) at its new lead;
@@ -796,8 +801,33 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   sections: for (let si = 0; si < secs.length; si++) { const s = secs[si];
     snaps[si] = { col, tcol, tPrev, prev, prevSpeed, type: s.type, n: [tiles.length, portals.length, report.length, extra.length, arrivals.length, aligned.length, chosen.length, parts.length, secTimes.length], off: new Set(Object.keys(offsets)) };
     tPrev = tcol; tcol += s.secs * BPS[s.speed];
+    const pin = redoPin[si] ? redoPin[si] : o.pins && o.pins[si] && !(o.avoid && o.avoid.has(o.pins[si].seed)) ? o.pins[si] : null;
+    // THE SECTION HEARS ITS SONG (2026-12-23, knowledge/levels/play_flow.md; Evgeni: "the speed of changes", "slow and dynamic sections
+    // not balanced", "small repetitions ... repeating in music also reappears in the gameplay"): a click-by-click piece gets the song's
+    // loudness along its own bars (tools/songenergy.js), so calm bars get fewer clicks and loud ones more; the bars that come back
+    // (tools/songrepeat.js) with the patterns earlier parts of the same mode played on them, so the play comes back too; and one faster
+    // stretch: into the next section when that one has the next speed up (it runs on, no portal back and no speed portal at the join),
+    // else from Hard up at the loudest part (never in two sections running). What was given is kept in the pin (`music`), so a pinned
+    // section comes out as it was. brief.sectionMusic: false, or a section's own design.energy / speedIn / phrases = other choices
+    s.music = brief.sectionMusic === false || (pin && !pin.music) ? false : pin && typeof pin.music === "object" ? pin.music : {}; let extraCols = 0;
+    if (s.music && /^step/.test(s.type)) { const own = s.design0 || (s.design0 = s.design || {}), D = Object.assign({}, brief.design || {}, own), t0 = (SP.from || 0) + (s.b0 - 1) * P, SE = require("./songenergy.js"), add = {}, next = secs[si + 1];
+      if (pin && Object.keys(s.music).length) Object.assign(add, s.music);
+      else { const key = [`custom_${brief.song}`, String(brief.song)].find(k => SE.curve(k)), E = key && SE.of(key, t0, t0 + s.secs, Math.max(4, Math.round(s.secs / 0.8)));
+        if (E && D.energy == null) add.energy = E;
+        if (D.phrases == null) { const RP = require("./songrepeat.js"), K = [`custom_${brief.song}`, String(brief.song)].find(k => RP.bars(k)), off = (col - tPrev) / BPS[s.speed], ph = K && RP.of(K, t0, t0 + s.secs);
+          const F = (ph || []).map(p => ({ from: +Math.max(0, p.from - off).toFixed(3), to: +(p.to - off).toFixed(3), id: p.id })).filter(p => p.to > p.from + 0.5);
+          if (F.length) { add.phrases = F; const B = motifBank[s.type]; if (B && F.some(p => B[p.id])) add.bank = Object.fromEntries(F.filter(p => B[p.id]).map(p => [p.id, B[p.id]])); } }
+        if (D.speedIn == null && s.secs >= 6) { const runOn = next && next.speed === { "0.5x": "1x", "1x": "2x", "2x": "3x" }[s.speed] && !/^(ship|ufo|wave|swing)$/.test(next.mode);
+          if (runOn) { add.speedIn = 1; add.speedStay = true; add.speedAt = +Math.max(0.1, Math.min(0.6, 1 - 4.8 / s.secs)).toFixed(2); }
+          else if (E && Math.max(...E) - Math.min(...E) >= 0.2 && /^(hard|harder|insane|extreme)$/i.test(s.tier) && !(secs[si - 1] && secs[si - 1].design && secs[si - 1].design.speedIn) && (s.speed === "1x" || s.speed === "2x" && /^(insane|extreme)$/i.test(s.tier))) {
+            const m = [0, 1, 2].map(k => { const p = E.slice(Math.floor(E.length * k / 3), Math.ceil(E.length * (k + 1) / 3)); return p.reduce((x, y) => x + y, 0) / p.length; }), k = m.indexOf(Math.max(...m));
+            add.speedIn = 1; add.speedAt = [0.1, 0.32, 0.5][k]; } } }
+      s.music = add; if (Object.keys(add).length) { s.design = Object.assign({}, own, add);
+        console.log(`   s${s.i}: ${add.energy ? "loudness " + add.energy.join(" ") : "no loudness"}${add.speedIn ? `, a faster stretch from ${Math.round(add.speedAt * 100)}%${add.speedStay ? " on into the next section" : ""}` : ""}${add.phrases ? `, bars ${add.phrases.map(p => p.id + (add.bank && add.bank[p.id] ? "*" : "")).join(" ")}` : ""}`); }
+      // (the faster stretch eats columns: the piece is made that much longer, so its end stays on the music)
+      if (s.design && s.design.speedIn) { const up = { "0.5x": "1x", "1x": "2x", "2x": "3x", "3x": "2x" }[s.speed]; extraCols = (BPS[up] - BPS[s.speed]) * (s.design.speedStay ? Math.max(4.7, (1 - (s.design.speedAt || 0.5)) * s.secs) : 4.7); } }
     const nb = portalNext(s, secs[si + 1]) ? (secs[si + 1].boomLead || 0) * BPS[s.speed] : 0;   // a big boom next: the portal earlier (BIG BOOMS)
-    const endCol = Math.max(col + 16, tcol - (portalNext(s, secs[si + 1]) ? preOf(si) + nb : 0));
+    const endCol = Math.max(col + 16, tcol + extraCols - (portalNext(s, secs[si + 1]) ? preOf(si) + nb : 0));
     const beatCols = P * BPS[s.speed];
     // ULTRA SYNC (brief.hits: true | {min}; Evgeni 2026-11-29: "some ultra synced hellgate easy layout just to play"): the
     // generators press on the song's real hits (tools/sectionbeats.js, knowledge/song_notes), not a plain beat grid; the
@@ -806,24 +836,10 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const from = SP.t0 + (s.b0 - 1) * P, d = col - tPrev, k = BPS[s.speed] / BPS["1x"];
       const bs = require("./sectionbeats.js").songBeats(key, from, from + s.secs + 1, { min: H.min ?? 0.5 });
       return { beats: bs.map(b => ({ t: +((b.t * BPS[s.speed] - d) / (311.58 / 30) ).toFixed(4), s: b.s })).filter(b => b.t >= 0) }; })() : {};
-    // ONE SECTION AT A TIME (--section, 2026-12-01: "any section swapped between fixed entry and exit points, rebuilding only
+    // ONE SECTION AT A TIME (`pin`, above; --section, 2026-12-01: "any section swapped between fixed entry and exit points, rebuilding only
     // that piece"): a pinned section (o.pins[si] = {seed, kk, tier}, the last build's pick) is made from that one seed, as it
     // was picked, so it comes out as before and every check of it is a cache hit; a pin whose seed the join check or a reroll
     // has since left out is dropped (the section searches as usual)
-    const pin = redoPin[si] ? redoPin[si] : o.pins && o.pins[si] && !(o.avoid && o.avoid.has(o.pins[si].seed)) ? o.pins[si] : null;
-    // THE SECTION HEARS ITS SONG (2026-12-23, knowledge/levels/play_flow.md; Evgeni: "the speed of changes", "slow and dynamic sections
-    // not balanced"): a click-by-click piece gets the song's loudness along its own bars (tools/songenergy.js), so calm bars get
-    // fewer clicks and loud ones more, and where the music moves inside one section from Hard up a faster stretch starts at the
-    // loudest part (never in two sections running). A section pinned by a build from before this comes out as it was (its pin has no `music`). brief.sectionMusic: false,
-    // a section's own design.energy / design.speedIn = other choices
-    s.music = brief.sectionMusic === false || (pin && !pin.music) ? false : true;
-    if (s.music && /^step/.test(s.type)) { const D = Object.assign({}, brief.design || {}, s.design || {}), t0 = (SP.from || 0) + (s.b0 - 1) * P, SE = require("./songenergy.js");
-      const key = [`custom_${brief.song}`, String(brief.song)].find(k => SE.curve(k)), E = key && SE.of(key, t0, t0 + s.secs, Math.max(4, Math.round(s.secs / 0.8))), add = {};
-      if (E) { if (D.energy == null) add.energy = E; const hi = Math.max(...E), lo = Math.min(...E);
-        if (D.speedIn == null && /^(hard|harder|insane|extreme)$/i.test(s.tier) && s.secs >= 6 && hi - lo >= 0.2 && !(secs[si - 1] && secs[si - 1].design && secs[si - 1].design.speedIn) && (s.speed === "1x" || s.speed === "2x" && /^(insane|extreme)$/i.test(s.tier))) {
-          const m = [0, 1, 2].map(k => { const p = E.slice(Math.floor(E.length * k / 3), Math.ceil(E.length * (k + 1) / 3)); return p.reduce((x, y) => x + y, 0) / p.length; }), k = m.indexOf(Math.max(...m));
-          add.speedIn = 1; add.speedAt = [0.1, 0.32, 0.5][k]; }
-        if (Object.keys(add).length) { s.design = Object.assign({}, s.design || {}, add); console.log(`   s${s.i}: loudness ${E.join(" ")}${add.speedIn ? `, a faster stretch from ${Math.round(add.speedAt * 100)}%` : ""}`); } } }
     let best = null, tier = pin && pin.tier ? pin.tier : s.tier; const secT0 = Date.now(), secP0 = Object.assign({}, PROF.t);
     PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
     // MORE CLICKS ASKED, MORE CLICKS PICKED (g203, Evgeni 2026-12-21 on Hellgate 1:34 v24: "i would prefer slightly more cps in general"):
@@ -898,7 +914,12 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const calD = SG.calibTier ? SG.calibTier(s.type, isReverse(s) ? (DOWN[tier] || tier) : tier, s.mode === "cube-ud") : null;
       const gt = gt1, gTier = calD != null ? calD : gt;   // knobs (orbs, blockers, quick flips) by the tier: orbs / gravity by tier are rules of their own
       // brief.pace / a section's pace: the generators' press density on top of the tier (sectiongen paceMul; the tower's floors, v5)
-      const gen = (W, seed, kk = k) => PROF.time("generation", () => gen0(W, seed, kk)), gen0 = (W, seed, kk = k) => {
+      const gen = (W, seed, kk = k) => PROF.time("generation", () => { let z = gen0(W, seed, kk);
+        // (extraCols counts on a faster stretch of about 4.7 s; a piece that came out without one, or with a longer one, is made again
+        // at the width its own stretch asks, else its way out sat 10 columns off the music and the redo swung from late to early)
+        for (let n = 0; n < 2 && z && z.map && extraCols; n++) { const off = extraCols - sped(z.map, s.speed); if (Math.abs(off) <= 1.5) break; const z2 = gen0(W - off, seed, kk); if (!z2 || !z2.map) break;
+          const o2 = Math.abs(z2.map[0].length - W + extraCols - sped(z2.map, s.speed)), o1 = Math.abs(z.map[0].length - W + extraCols - sped(z.map, s.speed)); if (o2 >= o1) break; z = z2; if (o2 <= 1.5) break; }
+        return z; }), gen0 = (W, seed, kk = k) => {
         // MATCHED SEAMS (Evgeni 2026-11-30: "if we are so hard stuck on joining then we need to aim for them to match"): two of
         // every three seeds are generated to come in where the previous section leaves (its exit row, a +-1 row jitter by seed;
         // gravity, speed and mode are set by the wall), measured on the piece's own planned presses (lib/planreplay.js, ms) and
@@ -1230,8 +1251,9 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       { const late = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev;
         // ALIGN_TOL (2026-12-13, tower timing run: 2 of a floor's 4 redos were 0.5-1.2 columns late, each one a whole seed pool
         // made again, ~55 s): a portal within ALIGN_TOL columns of its beat (~0.1 s) stays; brief.alignTol / GDLM_ALIGNTOL
-        if (portalHere && (late > ALIGN_TOL || late < -(EXACT ? 2.5 : FLEX) - 0.5) && !o.dry && brief.localAlign !== false && !CORR && (redos[si - 1] || 0) < 2 && !(late > 0 && prev.map[0].length <= 16)) { redos[si - 1] = (redos[si - 1] || 0) + 1;
-          localPre[si - 1] = Math.max(0, preOf(si - 1) + late + 0.5); const q = snaps[si - 1];
+        if (portalHere && (late > ALIGN_TOL || late < -(EXACT ? 2.5 : FLEX) - 0.5) && !o.dry && brief.localAlign !== false && !CORR && !(o.pins && o.pins[si - 1] && o.pins[si - 1].gen) && (redos[si - 1] || 0) < 2 && !(late > 0 && prev.map[0].length <= 16)) { redos[si - 1] = (redos[si - 1] || 0) + 1;
+          localPre[si - 1] = Math.max(EXACT ? -16 : 0, preOf(si - 1) + late + 0.5);   // (exact marks: a piece may be made longer than its time; one with a faster stretch to its end is short even at lead 0)
+          const q = snaps[si - 1];
           console.log(`   join before s${s.i}: portal ${Math.abs(late).toFixed(1)} columns ${late > 0 ? "late" : "early"}: s${secs[si - 1].i} made again with its lead ${localPre[si - 1].toFixed(1)}`);
           if (brief.redoPool !== true && picked[si - 1] && !(o.pins && o.pins[si - 1])) redoPin[si - 1] = picked[si - 1];
           secs[si - 1].type = redoPin[si - 1] ? redoPin[si - 1].type : q.type; s.type = snaps[si].type; restoreTo(q);
@@ -1317,14 +1339,17 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       for (const f of z.free) { const g = f.x < 0 ? Object.assign({}, f, { x: Math.min(f.x, pre) }) : f; extra.push(...require("../lib/planreplay.js").freeCells([g], c0)); }
       Object.assign(freeChannels, z.colours || {}); }
     { const d = s.music !== false && brief.innerSpeed !== false ? sped(z.map, s.speed) : 0; if (Math.abs(d) > 0.05) { tcol += d; console.log(`   s${s.i}: speed portals inside, ${(d / BPS[s.speed]).toFixed(2)} s quicker than its length: the next section's time moved along`); } }
-    picked[si] = { seed: best.seed, kk: best.kk, tier: best.tier || null, type: s.type, ...(s.music !== false ? { music: 1 } : {}) };
-    if (o.journal) o.journal(si, { seed: best.seed, kk: best.kk, tier: best.tier || null, ...(s.music !== false ? { music: 1 } : {}), ...(best.gen ? { gen: best.gen } : {}) });
-    parts.push({ i: s.i, sub: s.sub, seed: best.seed, kk: best.kk, tier: best.tier, gen: best.gen, music: s.music !== false ? 1 : undefined, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, ud: !!s.ud, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
+    if (z.motifs) { for (const t of Object.keys(motifFrom)) for (const id of Object.keys(motifFrom[t])) if (motifFrom[t][id] >= si) { delete motifFrom[t][id]; delete motifBank[t][id]; }   // (a redo went back past it)
+      const B = motifBank[s.type] = motifBank[s.type] || {}, F = motifFrom[s.type] = motifFrom[s.type] || {}; for (const [id, m] of Object.entries(z.motifs)) if (!B[id] && m.length) { B[id] = m; F[id] = si; }
+      if (z.returned && z.returned[1]) console.log(`   s${s.i}: ${z.returned[0]} of ${z.returned[1]} clicks came back with their bar`); }
+    picked[si] = { seed: best.seed, kk: best.kk, tier: best.tier || null, type: s.type, ...(s.music !== false ? { music: s.music } : {}) };
+    if (o.journal) o.journal(si, { seed: best.seed, kk: best.kk, tier: best.tier || null, ...(s.music !== false ? { music: s.music } : {}), ...(best.gen ? { gen: best.gen } : {}) });
+    parts.push({ i: s.i, sub: s.sub, seed: best.seed, kk: best.kk, tier: best.tier, gen: best.gen, music: s.music !== false ? s.music : undefined, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, ud: !!s.ud, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
       (best.c.ok ? `${best.c.presses} presses, ${best.c.label}` : best.c.ok === null ? "not checked" : "DOES NOT SOLVE ALONE"));
     // (a ship's raw candidate check keeps no route: its door is then the plan's own path end -- 2026-12-13, every ship -> cube door was lost and the join ramped)
     const rt = best.c && best.c.route; col = c0 + cur.w; prev = { cur, map: z.map, bps: BPS[s.speed], si, mode, raw: s.mode, flips: z.map.some(l => /[GN]/.test(l)), endsFlipped: lastGrav(z.map) === "G", tail: best.c && best.c.ok ? edgeGaps(best.c.inputs, z.map[0].length, BPS[s.speed]).tail : 0, exitRow: rt && rt.length ? Math.round(rt[rt.length - 1][1]) : (() => { const W0 = z.map[0].length, pp = Array.isArray(z.path) ? z.path.filter(q => q[0] <= W0) : []; return pp.length ? Math.round(pp[pp.length - 1][1]) : null; })(), lane: CORR && z.corridors ? z.corridors.end : null }; if (/^(ship|wave|ufo|swing)$/.test(mode) && prev.exitRow != null) cur.flyRow = prev.exitRow;   // (lib/scenejoin.js: the join's mouth stays in this flyer's band)
-    prevSpeed = s.speed; seamOut[si] = CORR && z.corridors && z.corridors.end ? z.corridors.end.row : null;
+    prevSpeed = z.endSpeed || s.speed; if (z.endSpeed) prev.bps = BPS[z.endSpeed]; seamOut[si] = CORR && z.corridors && z.corridors.end ? z.corridors.end.row : null;
     // TIME PER SECTION (Evgeni 2026-11-30: "did we explain what we do there 30 min, per section"): this section's wall time and
     // its share of each PROF bucket, summed over the whole run by the main block (secTable)
     secTimes.push({ i: s.i, type: s.type, mode: s.mode, ms: Date.now() - secT0, b: Object.fromEntries(Object.keys(PROF.t).map(k => [k, PROF.t[k] - (secP0[k] || 0)]).filter(([k, v]) => v > 0)) });
@@ -1643,7 +1668,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     ...(brief.contrast != null ? { contrast: brief.contrast } : {}),   // the hazard / board look (tools/structdeco.js contrastOf): {hazards: black | hue | ember, board}   // area effects (tools/areafx.js), opt-in per level: brief "areafx": true | {styles, max}
     modern: false, scene: "tools/scenes/typefx.js", fx, moments, outro: brief.outro ?? false,   // the quiet sign over the last 5 s is the ending since 0ce685b; an outro only when the brief asks
     signature: brief.signature ?? true, session: brief.session || "typebuild",
-    sectionsInfo: parts.map(p => ({ seed: p.seed, kk: p.kk, tier: p.tier, ...(p.gen ? { gen: p.gen } : {}), ...(p.music ? { music: 1 } : {}), i: p.i, sub: p.sub, type: p.type, mode: p.mode, speed: p.speed, kind: p.kind, ...(p.drop ? { drop: p.drop.rank } : {}), look: p.look, from: Math.round(p.c0), to: Math.round(p.c1), beat: p.b0 })),
+    sectionsInfo: parts.map(p => ({ seed: p.seed, kk: p.kk, tier: p.tier, ...(p.gen ? { gen: p.gen } : {}), ...(p.music ? { music: p.music } : {}), i: p.i, sub: p.sub, type: p.type, mode: p.mode, speed: p.speed, kind: p.kind, ...(p.drop ? { drop: p.drop.rank } : {}), look: p.look, from: Math.round(p.c0), to: Math.round(p.c1), beat: p.b0 })),
     seedPresses: seedPresses.length ? seedPresses : undefined,
     ...(Object.keys(freeChannels).length ? { channels: freeChannels } : {}),
     objects,
@@ -1976,7 +2001,7 @@ function joinCheck(brief, r, bo, rounds = 4) {
     // all 29 again, ~4 min each): every section but the one with the new seed is pinned to this build's pick, as the knob build
     // does, so only that one is searched. GDLM_TYPEBUILD_JCPIN=0 = the old full search
     const keep = process.env.GDLM_TYPEBUILD_JCPIN === "0" ? {} : Object.assign({}, ...info.map((q, si) => si !== near && q && q.seed != null && !avoid.has(q.seed)
-      ? { [si]: { seed: q.seed, kk: q.kk != null && q.kk >= 0 ? q.kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}), ...(q.music ? { music: 1 } : {}) } } : {}));
+      ? { [si]: { seed: q.seed, kk: q.kk != null && q.kk >= 0 ? q.kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}), ...(q.music ? { music: q.music } : {}) } } : {}));
     r = build(brief, Object.assign({}, bo, { dry: false, pre: Object.assign({}, bo.pre), avoid, pins: Object.assign(keep, bo.pins || {}), label: "join-check rebuild" }));
   }
   return r;
@@ -2049,10 +2074,10 @@ if (require.main === module) {
     PINS = {}; const seed0 = brief.seed || 7, avoidOld = new Set();
     old.forEach((q, si) => { if (ONLY.has(si)) { avoidOld.add(q.seed); return; }
       let kk = q.kk; if (kk == null && q.i != null) { const d = q.seed - seed0 * 100 - q.i * 10; kk = d >= 50000 ? d - 50000 : d; }
-      PINS[si] = { seed: q.seed, kk: kk != null && kk >= 0 ? kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}), ...(q.music ? { music: 1 } : {}) }; });
+      PINS[si] = { seed: q.seed, kk: kk != null && kk >= 0 ? kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}), ...(q.music ? { music: q.music } : {}) }; });
     module.exports._onlyAvoid = avoidOld;
     const seedOf = si => { const v = opt("--seed"); if (v == null) return null; if (!v.includes(":")) return +v; const m = v.split(",").map(q => q.split(":")).find(q => +q[0] === +si); return m ? +m[1] : null; };
-    for (const si of ONLY) if (seedOf(si) != null) PINS[si] = { seed: seedOf(si), kk: 0, tier: null, music: 1 };   // --seed N: the named section(s) from that seed; --seed 3:10435,12:10527: each from its own
+    for (const si of ONLY) if (seedOf(si) != null) PINS[si] = { seed: seedOf(si), kk: 0, tier: null, music: {} };   // --seed N: the named section(s) from that seed; --seed 3:10435,12:10527: each from its own
     console.log(`--section: rebuilding s${[...ONLY].join(", s")}; ${Object.keys(PINS).length} section(s) pinned to the last build's seeds (${old.length} in all)`); }
   // RESUME AFTER A RESTART (the coordinator, 2026-12-03: two cloud restarts each lost a long layout run, "a machine restart
   // costs only the section in progress"): every section a build call accepts is journalled the moment it is picked
@@ -2117,7 +2142,8 @@ if (require.main === module) {
   // far plus the longest one fit in GDLM_ALIGN_MIN minutes (default 30); past it the best pass stands (a portal ~0.1-0.2 s off)
   const alignBudget = (process.env.GDLM_ALIGN_MIN != null ? +process.env.GDLM_ALIGN_MIN : 30) * 60e3; let alignMs = 0, passMax = 0;
   if (alignOn) for (let pass = 0, best = r; pass < (opt("--align-passes") != null ? +opt("--align-passes") : 3); pass++) {
-    const off = (r.aligned || []).filter(q => Math.abs(lateOf(q) + 0.5) > 1);
+    // (exact marks: tools/beatshift.js takes the last two columns off the finished layout in seconds; a pass costs minutes, GDLM 131: 8 for 1.3 columns)
+    const off = (r.aligned || []).filter(q => Math.abs(lateOf(q) + 0.5) > (brief.exactMarks === true && (brief.marks || []).length ? 2 : 1));
     if (!off.length) break;
     if (pass > 0 && alignMs + passMax > alignBudget) { console.log(`   align passes: ${(alignMs / 60e3).toFixed(1)} min so far, the next would pass the ${(alignBudget / 60e3).toFixed(0)} min budget (GDLM_ALIGN_MIN): the best pass stands`); break; }
     console.log(`portals off the beat by ${off.map(q => q.pad ? `${q.late} (+${q.pad} pad)` : q.late).join(", ")} columns: pass ${pass + 2} with the leads set`);
@@ -2125,7 +2151,7 @@ if (require.main === module) {
     // tried moving it and kept this (on the one-section change, moving the untouched first join rebuilt every section after it)
     const frozen = [];
     for (const q of r.aligned) { if (saved && saved[q.si] != null && savedLate[q.si] != null && Math.abs(savedLate[q.si] - q.late) < 0.01 && Math.abs(saved[q.si] - q.pre) < 0.01 && (q.pad || 0) < 2) { frozen.push("s" + q.si); continue; }
-      pre[q.si] = Math.max(0, q.pre + lateOf(q) + 0.5); }
+      pre[q.si] = Math.max(brief.exactMarks === true ? -16 : 0, q.pre + lateOf(q) + 0.5); }
     if (frozen.length) console.log(`   (${frozen.join(", ")}: as in the last build, lead kept)`);
     keepPinned();
     // leads tried already give the same build again (the passes go back to the best one): nothing new to try
@@ -2146,7 +2172,7 @@ if (require.main === module) {
     // THE KNOB BUILD KEEPS THE PICKS (2026-12-12: the knob build ranked every section's 16-seed pool again, 721 of a 1796 s build
     // with click-by-click sections, ~25 s a robot seed): each section is pinned to the seed the kept build chose (as --section
     // pins the untouched ones), so it makes that one seed on the kept leads and tunes it. GDLM_KNOBPIN=0 = the old full search
-    const knobPins = process.env.GDLM_KNOBPIN === "0" ? null : Object.assign({}, ...((r.spec && r.spec.sectionsInfo) || []).map((q, si) => q && q.seed != null ? { [si]: { seed: q.seed, kk: q.kk != null && q.kk >= 0 ? q.kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}), ...(q.music ? { music: 1 } : {}) } } : {}));
+    const knobPins = process.env.GDLM_KNOBPIN === "0" ? null : Object.assign({}, ...((r.spec && r.spec.sectionsInfo) || []).map((q, si) => q && q.seed != null ? { [si]: { seed: q.seed, kk: q.kk != null && q.kk >= 0 ? q.kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}), ...(q.music ? { music: q.music } : {}) } } : {}));
     const rKept = r; r = build(brief, { ...(knobPins ? { pins: Object.assign(knobPins, PINS || {}) } : {}), dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre) });
     // a pinned seed that no longer clears on the kept leads: the knob build searches as before
     if (knobPins && r.bad > (rKept.bad || 0)) { console.log(`   ${r.bad} pinned section(s) no longer clear on these leads: the knob build again with the full search`);
@@ -2269,16 +2295,25 @@ if (require.main === module) {
       else { console.log(`   reroll not kept (${p2 ? p2.blocks + (PATCH ? " patched blocks" : " would-be patches") + " against " + patch.blocks : "it does not clear"}): the first build back`);
         fs.writeFileSync(out, keepTxt); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), keepMap.join("\n") + "\n"); remake("make back (reroll not kept)"); avoidAll.delete(secs[0].seed); patch.bySection[secs[0].i].blocks = 0; } }
     patchRow = PATCH ? { blocks: patch.blocks, hazards: patch.hazards, removed: patch.removed } : { blocks: 0, hazards: 0, removed: 0, needs: patch.found || 0, needsInSections: patch.blocks };
+    // EXACTLY ON THE MARKS (brief.exactMarks; Evgeni 2026-12-23: "making sure we still have all the timings and the transition as we want"):
+    // the joins come in whole columns, so the finished layout is put on its marks by tools/beatshift.js (columns, then portals, only
+    // while the route clears), before the hand's round: that one opens the gates again and plans the camera on the places as they end up
+    const shiftRoute = path.join(ROOT, "local", "tmp", PB + ".beatshift.json"); let shifted = false;
+    if (brief.exactMarks === true && (brief.marks || []).length) try {
+      fs.mkdirSync(path.dirname(shiftRoute), { recursive: true }); if (fs.existsSync(shiftRoute)) fs.unlinkSync(shiftRoute);
+      const bs = run(["--stack-size=30000", "tools/beatshift.js", brief.out, "--brief", a[0], "--route-out", shiftRoute], "exactly on the marks"); shifted = fs.existsSync(shiftRoute);
+      if (!shifted) console.log("   not put on the marks: " + ((bs.stdout || "").trim().split("\n").pop() || "no route").slice(0, 160)); } catch (e) { console.log("   exactly on the marks failed: " + e.message.slice(0, 160)); }
     // THE HAND'S ROUND (Evgeni 2026-12-23: "i want everything that we are doing again to be for everyone for later"): the tools the full
     // Hellgate was gone over with, on every new level -- holes at joins, fair ways in, no part to sit out, corners, curved walls, a camera
     // that shows the next target (tools/handround.js; each step kept only while the route clears). brief.handRound: false = off, or
     // {"skip": ["camera"]}; a --section rebuild runs it too, on the whole level (~45 s for 94 s of level)
     if (brief.handRound !== false) try {
       const L0 = require("./io.js").readGdlvl(path.join(ROOT, lv)), sv = require("./solutions.js").get(L0.levelStr);
-      if (sv && sv.events) { const rf = path.join(ROOT, "local", "tmp", PB + ".handround.json"); fs.mkdirSync(path.dirname(rf), { recursive: true }); fs.writeFileSync(rf, JSON.stringify({ events: sv.events }));
+      if (sv && sv.events) { const rf = path.join(ROOT, "local", "tmp", PB + ".handround.json"); fs.mkdirSync(path.dirname(rf), { recursive: true }); fs.writeFileSync(rf, shifted ? fs.readFileSync(shiftRoute, "utf8") : JSON.stringify({ events: sv.events }));
         const skip = ((brief.handRound || {}).skip || []).concat(brief.camera === false ? ["camera"] : []), hr = run(["--stack-size=30000", "tools/handround.js", brief.out, "--route", rf, "--write", ...(skip.length ? ["--skip", skip.join(",")] : [])], "the hand's round");
-        if (hr.status === 0 && /^[1-9]\d* step\(s\) kept/m.test(hr.stdout || "")) remake("make again after the hand's round"); }
+        if (hr.status === 0 && /^[1-9]\d* step\(s\) kept/m.test(hr.stdout || "")) { remake("make again after the hand's round"); shifted = false; } }
       else console.log("   the hand's round: no saved route, left out"); } catch (e) { console.log("   the hand's round failed: " + e.message.slice(0, 160)); }
+    if (shifted) remake("make again on the marks");
     // THE LEVEL FIRST, THE JUDGE AFTER (Evgeni 2026-12-02, "what takes so long": the checks were ~8 of a 93 min build, run before
     // anyone could see the level): it goes into the viewer (wip put, the live folder) the moment make is done, every build, and
     // the checks run in the background (--checks waits for them, as before)

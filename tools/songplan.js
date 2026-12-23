@@ -13,7 +13,7 @@
 //   over SPLIT s is cut into equal parts on bars, the later parts typed groove (a long one held in one mode is a long corridor). Returns beats on the song's grid
 //   (beat 1 = the song second `from`, which must sit on a beat).
 "use strict";
-const SPLIT = 10;
+const SPLIT = 14, MINPART = 6.5, MAXPART = 14;   // (SPLIT was 10: an 11 s part came out as two of 5.5 s, one more join than the music asks; Evgeni 2026-12-23: longer sections)
 
 function plan(song, o = {}) {
   // one section typer for every builder: tools/sections.js (its cuts and character())
@@ -84,6 +84,20 @@ function plan(song, o = {}) {
     const bu = BU.find(b => b.cut && Math.abs(b.cut[0] - cuts[i]) < 0.01 && Math.abs(b.cut[1] - cuts[i + 1]) < 0.01);
     if (bu && !bb) { c.type = "build"; c.buildup = [bu.cut[0], bu.cut[1]]; c.why = bu.why; }
     prev = c; secs.push(c); }
+  // PARTS LONG ENOUGH TO PLAY (Evgeni 2026-12-23 on the full Hellgate: "we can have a bit longer sections ... robot and cube ... some
+  // things are just way too short"): the song's cuts alone gave 2-5 s parts, a mode of two clicks between two joins. A part under
+  // MINPART s joins a neighbour: a drop never loses its start, of a short part's two cuts the one where the music changes less goes (the part stays under MAXPART), and
+  // the merged part is read again from the music (a drop stays a drop). A silence, a bridge and the marks of a brief stay as they
+  // are. The cut taken out is still an event inside the part (layers, impacts). o.minPart = seconds, 0 = off
+  const MINP = o.marksOnly ? 0 : o.minPart != null ? +o.minPart : MINPART, len = s => s.t1 - s.t0, own = s => s.type === "bridge" || (o.marks || []).some(m => Math.abs(m - s.t0) < 1);
+  for (const stuck = new Set(); MINP;) { const c = secs.filter(s => len(s) < MINP && !stuck.has(s) && s.type !== "bridge").sort((a, b) => len(a) - len(b))[0]; if (!c) break;
+    const i = secs.indexOf(c), A = secs[i - 1], B = secs[i + 1], can = [];
+    if (A && c.type !== "drop" && !own(c) && A.type !== "bridge" && len(A) + len(c) <= MAXPART) can.push([A, c]);
+    if (B && B.type !== "drop" && !own(B) && len(B) + len(c) <= MAXPART) can.push([c, B]);
+    if (!can.length) { stuck.add(c); continue; }
+    const jump = x => Math.abs((x[0].heavy ?? 0.5) - (x[1].heavy ?? 0.5)) + (x[0].type === x[1].type ? 0 : 0.05), [a, b] = can.sort((x, y) => jump(x) - jump(y))[0], k = secs.indexOf(a), m = character(music, a.t0, b.t1, secs[k - 1] || null);
+    if (a.type === "drop") m.type = "drop"; else if (m.type === "drop") m.type = "groove";
+    m.merged = (a.merged || []).concat([+b.t0.toFixed(2)], b.merged || []); secs.splice(k, 2, m); }
   // split the long ones at their middle bar (4 beats)
   const out = [];
   for (const c of secs) { const d = c.t1 - c.t0;
@@ -115,6 +129,8 @@ function plan(song, o = {}) {
     else m = last === "cube" || !cubeOk ? (last === "ball" ? "ufo" : "ball") : last === "ball" ? "ufo" : "cube";   // break: calm modes in turn
     if (totT === 0) m = "cube";   // a level starts as a cube up on blocks (typebuild's entrance), also one cut mid-song (GDLM 80 started as a ship and died at x 1)
     if (m === last || (m === "cube-ud" && last === "cube") || (m === "cube" && last === "cube-ud")) m = m === "ball" ? "cube" : m === "cube" || m === "cube-ud" ? "ball" : m === "wave" ? "ship" : m === "ship" ? "wave" : "cube";
+    // a bridge of 2-3 s is a breath of the part before it, not a mode of its own between two joins (Evgeni 2026-12-23: "way too short")
+    if (s.type === "bridge" && d < 4 && last && last !== "cube-ud") m = last;
     if (m === "cube-ud") udUsed = true;
     if (lowN[m] != null) lowN[m]++;
     // REVERSE PLAY (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains ~17% upside down): every other
