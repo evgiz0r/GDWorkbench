@@ -19,7 +19,7 @@ assert(GS.score(Object.assign(cube(i => (i % 20) / 4), { things: { grav: 2 } }))
 const map = ["......", "..G...", "......", "######"], pc = GS.fromSection(map, { route: [[0, 0.5], [2, 2.5], [4, 0.5]], inputs: [[1, 2]] }, "cube", 10);
 assert(pc.things.grav === 1 && pc.presses.length === 1, "fromSection: one gravity portal, one press");
 // the ceiling over a reverse cube piece (sectiongen udCeiling) and its fall time
-const SG = require("../tools/sectiongen.js"), z = SG.make("my-mwz1637w", { seed: 2, tier: "normal", cols: 48 });
+const SG = require("../tools/sectiongen.js"), z = SG.make("my-mwz1637w", { seed: 3, tier: "normal", cols: 48 });
 assert(z.map[0].includes("#") && z.map[1].includes("v"), "a stairpath with a turn gets a ceiling with hanging spikes");
 assert(/^\.{5,}/.test(z.map[z.map.length - 1]) === false && z.map[z.map.length - 1].startsWith("######"), "stairpath starts on a 6-wide platform");
 console.log("genscore ok");

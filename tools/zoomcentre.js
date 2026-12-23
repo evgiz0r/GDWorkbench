@@ -7,6 +7,10 @@
 // the cube's follow) only holds at zoom 1. The cure: a camera offset (1916) of comp(z) = -160 * (1/z - 1) units with every
 // zoom, eased the same, so the view zooms about its middle. HouseAdventure's TV did it by hand (zoom 0.5, offset -155).
 //
+// TRUE FOR GROUND MODES AND BANDS ON THE GROUND ONLY (GD's logs, 2026-12-23, knowledge/camera_gd.md "Zoomed bands"): a band above the
+// ground keeps its middle under a zoom, so there the offset pushes the play down. fix() cannot know the band; a zoom with an offset of
+// its own (0 for such a band) is left alone.
+//
 //   check(level) -> [{x, z, want, have}]  zooms whose offset in effect is not comp(z) (+ the offset intended before it)
 //   fix(level)   -> n changed: every zoom with no camera offset at its own x gets one (comp(z) + the offset the level had
 //                   there), and every offset not at a zoom's x gets comp(z of the zoom in effect) added. An offset at a

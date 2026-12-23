@@ -15,13 +15,15 @@
 //             the player outside the view or within half a block of its edge, for 0.25 s+
 //   OFFCENTRE in a banded mode, the band's middle sits 2+ blocks off the view's middle for 0.5 s+ (GD centres it; only a
 //             trigger moves it off)
+// The band is the one its portal sets at zoom 1 (lib/camera.js bandPlain), where the play is built: a zoom out grows GD's band, on the
+// ground only upwards, so its new roof is empty sky and the view's centre goes up with it (knowledge/camera_gd.md "Zoomed bands").
 // The first 0.5 s after a mode change are free (GD glides to the new band). Static cameras (1914) are skipped (scenes).
 // --fix: sets to the zoom's centring value (tools/zoomcentre.js; 0 at zoom 1) the y of every camera offset (1916) whose move overlaps a flagged stretch (the offsets are the only cause
 //   seen so far), writes the level and prints what changed; re-run make / wip after it. In tools/rules.js ("framing").
 // check(file) -> {name, issues: [{sev, what, t0, t1, x}], rows}
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
-const fs = require("fs"), path = require("path"), SV = require("./sceneview.js"), { GD } = require("./io.js");
+const fs = require("fs"), path = require("path"), SV = require("./sceneview.js"), CAM = require("../lib/camera.js"), { GD } = require("./io.js");
 const TPS = 240, STEP = 6, BANDED = new Set(["ship", "ufo", "wave", "swing", "ball", "spider"]), M = 15, GRACE = 0.5 * TPS;
 
 function check(file, o = {}) {
@@ -32,15 +34,17 @@ function check(file, o = {}) {
   const close = () => { if (cur) { spans.push(cur); cur = null; } };
   for (let k = 0; k < P.path.length; k += STEP) {
     const s = P.path[k]; if (!s || s.dead) break;
+    if (s.ghost) { if (P.route.from !== "none" && !(k && P.path[k - 1].done)) res.rows.push(`the route dies at ${(k / TPS).toFixed(1)} s: framing judged up to there`); break; }   // past it only the camera runs on, its band is not one the play has
     if (s.mode !== lastMode) { lastMode = s.mode; modeAt = k; }
     const t = k / TPS, st = P.camera(t);
     if (st.static && st.static.to) { close(); continue; }
     const v = P.view(t, st), x = s.x, y = s.y, banded = BANDED.has(s.mode) && isFinite(s.ceilY);
     if (k - modeAt < GRACE) { close(); continue; }
     let what = null, kind = null;
-    if (banded && isFinite(s.floorY) && s.floorY > -1e6) {
-      if (s.floorY < v.y0 - 2) { what = `the ${s.mode} band's floor (y ${s.floorY}) under the view (bottom ${v.y0.toFixed(0)})`; kind = "HIDDEN"; }
-      else if (s.ceilY > v.y1 + 2) { what = `the ${s.mode} band's roof (y ${s.ceilY}) over the view (top ${v.y1.toFixed(0)})`; kind = "HIDDEN"; }
+    const [bf, br] = banded ? CAM.bandPlain(s) : [0, 0];
+    if (banded && isFinite(bf) && bf > -1e6) {
+      if (bf < v.y0 - 2) { what = `the ${s.mode} band's floor (y ${bf.toFixed(0)}) under the view (bottom ${v.y0.toFixed(0)})`; kind = "HIDDEN"; }
+      else if (br > v.y1 + 2) { what = `the ${s.mode} band's roof (y ${br.toFixed(0)}) over the view (top ${v.y1.toFixed(0)})`; kind = "HIDDEN"; }
     }
     if (!what) {
       while (lo < items.length && items[lo].x1 < x - 30) lo++;
@@ -49,8 +53,8 @@ function check(file, o = {}) {
         if (b.y1 <= y && y - b.y1 <= 60 && b.y1 < v.y0 + m) { what = `a ${b.kind} under the player (top y ${b.y1.toFixed(0)}) below the view (bottom ${v.y0.toFixed(0)})`; kind = "HIDDEN"; break; }
         if (b.y0 >= y && b.y0 - y <= 60 && b.y0 > v.y1 - m) { what = `a ${b.kind} over the player (bottom y ${b.y0.toFixed(0)}) above the view (top ${v.y1.toFixed(0)})`; kind = "HIDDEN"; break; } }
     }
-    if (!what && banded) { const mid = (s.floorY + s.ceilY) / 2, cy = (v.y0 + v.y1) / 2;
-      if (Math.abs(mid - cy) >= 60) { what = `the ${s.mode} band (${s.floorY}-${s.ceilY}) ${((mid - cy) / 30).toFixed(1)} blocks off the view's middle`; kind = "OFFCENTRE"; } }
+    if (!what && banded) { const mid = (bf + br) / 2, cy = (v.y0 + v.y1) / 2;
+      if (Math.abs(mid - cy) >= 60) { what = `the ${s.mode} band (${bf.toFixed(0)}-${br.toFixed(0)}) ${((mid - cy) / 30).toFixed(1)} blocks off the view's middle`; kind = "OFFCENTRE"; } }
     if (what) { if (cur && cur.kind === kind && k - cur.b <= 3 * STEP) { cur.b = k; } else { close(); cur = { kind, a: k, b: k, x, mode: s.mode, what, off: st.camOff ? +(+st.camOff[1]).toFixed(0) : 0, zoom: +(st.zoom || 1).toFixed(2) }; } }
     else if (cur && k - cur.b > 3 * STEP) close();
   }

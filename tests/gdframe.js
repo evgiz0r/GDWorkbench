@@ -23,8 +23,12 @@ const { execSync } = require("child_process"), G = require("../tools/gdframe.js"
 const old = path.join(os.tmpdir(), "gdframe_tower_old.gdlvl");
 try { fs.writeFileSync(old, execSync("git show 3b677be:levels/gdlm_89_tower_of_faces.gdlvl", { cwd: root, windowsHide: true })); } catch (e) { console.log("gdframe: no git history here, real-data part skipped"); process.exit(0); }
 const ev = JSON.parse(fs.readFileSync(path.join(root, "levels/gdlm_89_tower_of_faces.planned.json"), "utf8")).events;
-const before = G.check(old, { events: ev }), after = G.check(path.join(root, "levels/gdlm_89_tower_of_faces.gdlvl"), { events: ev });
+// the old level needs its own route: the one of that day, mended where today's physics breaks it (seconds)
+fs.writeFileSync(old.replace(/\.gdlvl$/, ".planned.json"), execSync("git show 3b677be:levels/gdlm_89_tower_of_faces.planned.json", { cwd: root, windowsHide: true }));
+assert.ok(require("../tools/routefix.js").fix(old, { repairMs: 20000 }).ok, "the old tower's own route clears again");
+const oldEv = JSON.parse(fs.readFileSync(old.replace(/\.gdlvl$/, ".planned.json"), "utf8")).events;
+const before = G.check(old, { events: oldEv }), after = G.check(path.join(root, "levels/gdlm_89_tower_of_faces.gdlvl"), { events: ev });
 assert.ok(before.issues.some(q => q.kind === "HIDDEN" && /offset 84/.test(q.what)), "the +84 offset into the ship is flagged");
-assert.ok(before.issues.filter(q => q.kind === "OFFCENTRE").length >= 5, "zoom 0.7 uncentred flagged");
+assert.ok(before.issues.some(q => q.kind === "OFFCENTRE" && /zoom 0\.7/.test(q.what)), "the ship on the ground at zoom 0.7 without its centring offset is flagged");
 assert.strictEqual(after.issues.length, 0, after.issues.map(q => q.what).join("\n"));
 console.log(`gdframe ok: zoomcentre centring, static skip; TowerOfSkill ${before.issues.length} badly framed stretches before the fix, 0 after`);

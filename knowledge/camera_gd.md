@@ -12,7 +12,8 @@ the gameplay we generated top to bottom (or what's needed)".
   (240) and spider (270) bands are held the same. lib/camera.js models this (BAND_RATE 4).
 - **The robot is a ground mode** for the camera: followed like the cube, never banded (lib/camera.js `flying()` treated it as
   banded once, so the sim's view stayed on the floor while the robot climbed TowerOfSkill's rooms).
-- **A zoom (1913) keeps the view's BOTTOM where the camera puts it** (also measured in the GDLM 96 zoom lab, DEPTH3D.md "Round
+- **A zoom (1913) keeps the view's BOTTOM where the camera puts it** (only for ground modes and bands on the ground: "Zoomed bands"
+  below; also measured in the GDLM 96 zoom lab, DEPTH3D.md "Round
   8.3"). A zoom-out shows more ABOVE: the play drops to the bottom of the screen with empty sky over it; a zoom-in cuts the top.
   TowerOfSkill's base zoom 0.7 put every band 2 blocks under the view's middle. **Cure: a camera offset (1916) of
   -160 (1/z - 1) with the zoom** (0.7 -> -68.6, 0.5 -> -160): `tools/zoomcentre.js`, which make.js applies on every write.
@@ -51,6 +52,39 @@ copy of the old follow (want / ease), and its towerlab offsets are tuned on it; 
   needs the band raised (or a smaller zoom-out), not an offset. The viewer (and so video.js) clamps the same way since
   2026-12-04 (`camFloor`): it had dropped HouseAdventure's TV view under the floor and cut the TV's top.
 
+## Zoomed bands: GD's rule, measured (2026-12-23)
+
+GD's own camera in the band lab's and the camera lab's probe logs (`node tools/camvs.js <log> --view --level <level>`, rows in
+knowledge/labs/gdlm_band_lab_view.json and gdlm_98_camera_lab_view.json):
+
+| band (sim y) | zoom | offset | GD: view bottom / middle | ours now |
+|---|---|---|---|---|
+| 0-300 | 1 | 0 | -10 / 150 | 0 |
+| 0-300 | 0.7 | 0 | -14 / 214 | +1 |
+| 0-300 | 0.55 | 0 | -18 / 273 | 0 |
+| 0-300 | 0.5 | 0 | -20 / 300 | +2 |
+| 0-300 | 1.4 | 0 | 36 / 150 | -1 |
+| 0-300 | 0.7 | -68.6 | -83 / 146 | 0 |
+| 0-300 | 0.5 | -160 | -80 / 240 | -13 |
+| 0-300 | 1 | +200 | 190 / 350 | 0 |
+
+**The rule: in a flying / ball / spider band the view is centred on the band as it is taken at its zoom (height H / zoom, grown about
+its middle, the floor never under the ground), then the camera offset (1916) is added, then the bottom stops at -90.** So "a zoom
+keeps the view's bottom" was true only for a band standing on the ground, because such a band grows upwards; a band above the
+ground keeps its middle, and so does its view (TowerOfSkill v15's floor 2, "High bands" below, is this rule, not a riddle). Ground modes (cube,
+robot) keep the bottom. lib/camera.js `want` (`bandMid`, given the zoom by `track`) and lib/vfx.js do it, so the workbench viewer
+and every check see it; before, a zoomed band sat 46 to 162 units wrong and a band with an offset counted the offset twice (200
+units in the band lab).
+
+What it means for a level:
+- **The centring offset -160 (1/z - 1) (tools/zoomcentre.js) is right for a band on the ground and wrong for one above it**: there it
+  pushes the play down by its whole value (0.7: 2.3 blocks, 0.82: 1.2). Exactly, the offset a band wants is
+  max(0, f - g) - (f - g) taken off, with f = the portal's floor and g = H (1/z - 1) / 2: the part of the growth the ground stops.
+  tools/zoomcentre.js still adds the full value on every write, since it does not know the band (open; give the zoom its own offset,
+  0 above the ground, and it leaves it alone). tools/gdframe.js says OFFCENTRE where it is 2+ blocks.
+- tools/gdframe.js judges the band its portal sets at zoom 1 (`bandPlain`), where the play is built, and stops where a route dies (it
+  went on over a ghost with a stale band). Over the 106 levels: 109 stretches flagged before, 47 now.
+
 ## The check
 
 `node tools/gdframe.js [level ...]` (no args: the release levels; rules.js "framing"): along the route with the camera above, the
@@ -62,7 +96,8 @@ view or at its edge for 0.25 s+, OFFCENTRE = a band 2+ blocks off the view's mid
 
 ## Open
 
-- The cube dead-zone camera in lib/camera.js (viewer and checks).
+- tools/zoomcentre.js and bands above the ground ("Zoomed bands"); a zoom's glide in GD is slower than ours for a few tenths of a second
+  (worst 80 units off while 0.5 goes to 1.4).
 
 ## High bands (TowerOfSkill v15, 2026-11-30)
 
@@ -70,8 +105,7 @@ Evgeni's v15 run, floor 2's wave (portal at y 719, the room's floor at 615, zoom
 play sat in the view's top quarter and the room's floor mid-screen -- the view's centre ~637, about 80 under what the sim's
 bottom-pivot model gives (719). It fits a zoom about the band's centre plus the offset. Floor 1's ship (a band on the ground,
 clamped) looked right with the offset. Rule for now: the centring offset only for bands GD clamps at the ground; towerlab passes
-zoomcentre.groundModes `highBand: 450`, so floors 2+ fly uncentred. The sim's model is not changed (unchecked): a probe run of
-v16's floor 2 decides it.
+zoomcentre.groundModes `highBand: 450`, so floors 2+ fly uncentred. **Settled 2026-12-23: "Zoomed bands" above**, the sim does it now.
 
 ## The band and the camera offset (HouseAdventure probe, 2026-12-04)
 

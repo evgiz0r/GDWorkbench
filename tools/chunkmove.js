@@ -136,7 +136,7 @@ function chunkmove(file, o = {}) {
   // is off (the median over its window) into its jump
   if (o.correct !== false && fixes.length) {
     const tmp = require("path").join(require("os").tmpdir(), "chunkmove_" + process.pid + ".gdlvl"); writeGdlvl(tmp, R0.rec, level);
-    const Q = SV.prepare(tmp, { R: readGdlvl(tmp), events: o.events }); let worst = 0;
+    const Q = SV.prepare(tmp, { R: readGdlvl(tmp), events: P.route.events }); let worst = 0;   // the same presses: the new file has no route of its own
     for (const f of fixes) { const dx = [], dy = [];
       for (let t = f.sIn + 0.05; t < Math.min(f.sOut, f.simStop); t += 0.1) { const a = VF.groupOffset(V, f.g, t) || [0, 0], b = VF.groupOffset(Q.V, f.cg, t) || [0, 0]; dx.push(a[0] - b[0]); dy.push(a[1] - b[1]); }
       const med = v => { if (!v.length) return 0; const w = v.slice().sort((p, q) => p - q); return w[w.length >> 1]; }, cx = med(dx), cy = med(dy);

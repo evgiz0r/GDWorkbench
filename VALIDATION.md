@@ -21,7 +21,7 @@ finds them before he does, and it fixes the MODEL (the sim, the viewer, the gene
    already there.
 4. **Compare with a tool, as numbers.** Never by eye alone.
    - `tools/probeagree.js` -- every attempt's death / clear step, game vs sim (physics, the broad net).
-   - `tools/camvs.js <logs> [--level L | --log-only]` -- the viewer's camera (lib/camera.js track) against GD's per tick;
+   - `tools/camvs.js <logs> [--level L | --log-only]` -- the viewer's camera (lib/camera.js track) against GD's per tick, `--view` with the level's zooms and offsets in;
      RULE (fed GD's own player) names a camera-rule miss, SIM adds the path; `--log-only` needs no level file.
    - `tools/visualmatch.js` + `tools/framediff.py <dir>` -- GD's own frames next to the viewer's at the same ticks, then
      camera shift, edge / contrast / bright ratios, colour and shape agreement per pair (CAMERA / EDGES / ... flags).
