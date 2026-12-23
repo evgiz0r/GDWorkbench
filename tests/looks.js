@@ -24,6 +24,8 @@ for (const look of want) for (const palette of [0, 1]) {
   // every spike is drawn again where it stands (its GD body is faded out)
   const drawn = new Set(r.objects.filter(q => [211, 693].includes(q.id) && +q.props[24] === 7).map(q => Math.round(q.x / 30) + "," + Math.round(q.y / 30))), spikes = L.objects.filter(q => q.id === 8);
   const miss = spikes.filter(q => ![-1, 0, 1].some(i => [-1, 0, 1].some(j => drawn.has(Math.round(q.x / 30) + i + "," + (Math.round(q.y / 30) + j))))); if (miss.length > spikes.length * 0.02) bad(`${n}: ${miss.length} of ${spikes.length} spikes not drawn`);
+  // a hazard's drawing (T2) stays at the hazard: a long turned bar there is a dented outline cut wrong (the demo's harpoons, 2026-12-23)
+  const saws = L.objects.filter(q => (GD.objInfo(q.id) || {}).shape === "saw"), long = r.objects.filter(q => q.id === 211 && +q.props[24] === 7 && q.rot % 90 && 30 * Math.max(+(q.props[128] || 1), +(q.props[129] || 1)) > 60 && !saws.some(h => Math.hypot(h.x - q.x, h.y - q.y) < 60)); if (long.length) bad(`${n}: ${long.length} long turned bars across the hazards, first at x ${long[0].x | 0}`);
   const front = r.objects.filter(q => q.id === 211 && +q.props[24] === 5 && !(+q.rot % 90) && !q.props[57]).sort((a, b) => a.x - b.x); let over = 0, i0 = 0;
   for (const s of lane) { while (i0 < front.length && front[i0].x < s.x - 100) i0++; for (let i = i0; i < front.length && front[i].x < s.x + 100; i++) { const q = front[i], turn = (+q.rot / 90) % 2, w = 15 * (+(q.props[turn ? 129 : 128] || 1)), h = 15 * (+(q.props[turn ? 128 : 129] || 1)); if (Math.abs(q.x - s.x) < w && Math.abs(q.y - s.y) < h) { over++; break; } } }
   if (over > 3) bad(`${n}: drawn over the player at ${over} of ${lane.length} moments`);
