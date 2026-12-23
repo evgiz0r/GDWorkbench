@@ -3821,6 +3821,7 @@ function blockSlides(map, q, minOff = 40, noEdge = false, max = 6, noAir = false
   // cliff"; sectiongen shipEdgeCells), and never a free spike with a holder (that holder is a new edge)
   if (noEdge) { const ok = m => { const t = map.map(l => [...l]); t[H - 1 - m[1]][m[0]] = mount(m); return !shipEdgeCells(t.map(l => l.join(""))).some(([c, r]) => c === m[0] && r === m[1]); };
     for (const m of held.filter(ok)) add(m[0], m[1], mount(m));
+    if (noAir) return out;   // (a piece with structures of its own: crownMaps, never a saw in the air)
     // (2026-12-05, g094: a ship's roof-riding slide often has no block cell to hang a spike from that is not a cliff edge or
     // by a slope; a small saw floating in the slide's way, the cells beside, over and under it empty, blocks it the way the mains' air saws do)
     const free = ([c, r]) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([dc, dr]) => c + dc >= 0 && c + dc < map[0].length && at(c + dc, r + dr) === ".");
