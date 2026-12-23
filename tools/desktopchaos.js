@@ -12,7 +12,7 @@ if (require.main === module) require("./heavy.js").claim();
 const { GD } = require("./io.js"), BP = require("../lib/beatplan.js"), CK = require("./conceptkit.js"), { Fold } = require("../lib/foldplan.js"), { O, HIDE, saw } = BP;
 const SONG = CK.songAt("547615", 48), per = SONG.period, Y0 = 330, B = 30, row = r => Y0 + r * B;
 const BASE = "levels/gdlm_126_desktop_chaos.gdlvl";
-const S = { POP: 16, PAINT: 32, COPY: 54, MAIL: 72, SCAN: 96, UNDO: 112.6, TRASH: 107, BALL: 118.2, REDO: 128.6, MUSIC: 129.4, UFO: 134.3, WAIT: 144, CRASH: 160, CHAT: 176, STOP: 192, END: 204 };
+const S = { POP: 16, PAINT: 32, COPY: 54, MAIL: 72, SCAN: 96, UNDO: 112.6, TRASH: 107, BALL: 118.2, REDO: 129, MUSIC: 129.8, UFO: 134.3, WAIT: 144, CRASH: 160, CHAT: 176, STOP: 192, END: 204 };
 
 function play() {
   const P = BP.plan({ GD, period: per, t0: SONG.t0, y: Y0 + 15, speed: "1x", mode: "cube", name: "desktop chaos" }), mark = {}, on = () => Math.round((P.on().y - Y0) / B * 2) / 2, step = n => { if (process.env.PLAN) console.log(n, "beat", P.beatNow().toFixed(2), "row", ((P.state().y - Y0) / B).toFixed(1), P.state().mode); mark[n] = P.path.length; };
@@ -35,11 +35,11 @@ function play() {
   y = Math.round((P.state().y - 40 - Y0) / B * 2) / 2; P.setOn(P.pad(P.state().x - 20, P.state().x + 330, row(y), 1, { b: S.SCAN })); P.gate("spider", S.SCAN, { tall: 5 }); P.speed("1x", S.SCAN + 0.3); roof(y + 5, -50, 130);
   G(y, [[97.5, "jump", { y: 5 }], [98.5, "jump", { y: 1 }], [100, "jump", { y: 4.5 }], [101, "jump", { y: 0 }], [102, "jump", { y: 3.5 }], [103, "jump", { y: 0 }], [104.5, "jump", { y: 5 }], [105.5, "jump", { y: 0 }]], S.TRASH); step("scan");
   // UNDO throws him back the way he came, one floor higher: a ball on its way to the bin
-  P.gate("cube", S.TRASH, { tall: 5 }); G(y, [[108.4, "jump", { y: 1 }], [109.6, "jump", { y: 1 }], [110.8, "jump", { y: 0, spikes: 1 }], [112, "bigpad"], [112.8, "red", { y: 9.5 }], [115.2, "jump", { y: 9.5, spikes: 1 }], [116.6, "jump", { y: 10.5 }]], S.BALL); step("undo"); P.gate("ball", S.BALL, { tall: 5 }); const t = on(); roof(t + 4.5, 10, 190);
-  G(t, [[119.2, "jump", { y: 4.5 }], [120.2, "jump", { y: 0.5 }], [121.2, "jump", { y: 5 }], [122.2, "jump", { y: 1 }], [123.1, "jump", { y: 4 }], [124, "jump", { y: 0 }], [125, "jump", { y: 4.5 }], [126, "jump", { y: 0.5 }]], 127); step("trash");
+  P.gate("cube", S.TRASH, { tall: 5 }); G(y, [[108.4, "jump", { y: 1 }], [109.6, "jump", { y: 1 }], [110.8, "jump", { y: 0, spikes: 1 }], [112, "bigpad"], [112.72, "pad", { y: 9.5 }], [114.2, "jump", { y: 9.5, spikes: 1 }], [115.4, "jump", { y: 9.5, spikes: 1 }], [116.6, "jump", { y: 10.5 }]], S.BALL); step("undo"); P.gate("ball", S.BALL, { tall: 5 }); const t = on(); roof(t + 4.5, 10, 190);
+  G(t, [[119.2, "jump", { y: 4.5 }], [120.2, "jump", { y: 0.5 }], [121.2, "jump", { y: 5 }], [122.2, "jump", { y: 1 }], [123.1, "jump", { y: 4 }], [124, "jump", { y: 0 }], [125, "jump", { y: 4.5 }], [126, "jump", { y: 0.5 }]], 126.7); step("trash");
   // REDO, and up again: the music player, a hop over every bar
-  P.gate("cube", 127, { tall: 5 }); y = on(); G(y, [[128, "bigpad"], [128.8, "red", { y: 9.5 }], [131.8, "jump", { y: 10.5 }], [133, "jump", { y: 9.5 }]], S.UFO); step("redo"); P.gate("ufo", S.UFO, { floor: 90, tall: 5 });
-  const u = row(y + 9.5) + 15; P.fly("ufo", S.WAIT, { way: [[134.3, u + 30], [135.5, u + 100], [137, u + 20], [138.5, u + 120], [140, u + 40], [141.5, u + 110], [143.6, u + 60]], tol: 30, amp: 150, gap: 0.5 }); step("music");
+  P.gate("cube", 126.7, { tall: 5 }); y = on(); G(y, [[127.4, "jump", { y: 1 }], [128.4, "bigpad"], [129.12, "pad", { y: 9.5 }], [130.6, "jump", { y: 9.5, spikes: 1 }], [131.8, "jump", { y: 10.5 }], [133, "jump", { y: 9.5 }]], S.UFO); step("redo"); P.gate("ufo", S.UFO, { floor: 60, tall: 5 });
+  const u = row(y + 9.5) + 15; P.fly("ufo", S.WAIT, { way: [[134.3, u + 30], [135.5, u + 125], [137, u + 20], [138.5, u + 120], [140, u + 40], [141.5, u + 110], [143.6, u + 60]], tol: 30, amp: 150, gap: 0.5 }); step("music");
   // PLEASE WAIT: the segments of a loading wheel that turns under him
   y = Math.round((P.state().y - 40 - Y0) / B * 2) / 2; P.setOn(P.pad(P.state().x - 20, P.state().x + 330, row(y), 1, { b: S.WAIT })); P.wheel = row(y); P.gate("cube", S.WAIT, { tall: 5 });
   G(y, [[145.5, "jump", { y: 1 }], [147, "jump", { y: 0 }], [148.5, "jump", { y: 1 }], [149.6, "jump", { y: 1, spikes: 1 }], [151, "fall", { y: 0 }], [152, "jump", { y: 0, spikes: 1 }], [153, "jump", { y: 1 }], [154, "jump", { y: 2 }], [155, "jump", { y: 3 }], [156, "jump", { y: 3, spikes: 1 }], [157.2, "fall", { y: 1 }], [158.5, "jump", { y: 1, spikes: 1 }]], S.CRASH); step("wait");
