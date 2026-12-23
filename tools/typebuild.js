@@ -756,7 +756,10 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     let v = null; try { const PR = require("../lib/planreplay.js"), { GD } = require("./io.js"), at = (e, rows) => { const z = GC.make(SG, type, Object.assign({ cols: 40, seed: 1, tier: "normal", speed: BPS[speed] / BPS["1x"], window: false, entry: e }, /^motif/.test(type) ? { bpm: 140 } : {}, rows ? { rows } : {})); if (!z) return null;
       const p = PR.replay(Object.assign({}, z, { speedName: speed }), { GD, SJ }).path, q = p && p.find(q => q[0] >= 1); return q ? Math.round(q[1]) : null; };
       // several asks, not only the two ends: a type can clamp an out-of-range ask to a row in its middle (flappy: 99 -> 1)
-      const got = [0, 2, 4, 6, 8, 99].map(e => at(e)).concat(TALL_OK.has(type) ? [at(8, TALL_ROWS), at(99, TALL_ROWS)] : []).filter(x => x != null);
+      const ask = () => [0, 2, 4, 6, 8, 99].map(e => at(e)).concat(TALL_OK.has(type) ? [at(8, TALL_ROWS), at(99, TALL_ROWS)] : []).filter(x => x != null);
+      // the pieces it asks for made side by side first (one after another they were 60 s of a 111 s sections stage, 2026-12-23)
+      if ((o.jobs || 1) > 1 && process.env.GDLM_GENPAR !== "0") GC.prefetch(GC.record(ask), o.jobs);
+      const got = ask();
       if (got.length) v = { lo: Math.min(...got), hi: Math.max(...got) }; } catch (e) {}
     ENTRY_RANGE.set(k, v); return v; };
   const ENTRY_OFF = new Map();   // per type: the planned way-in row minus the entry asked (see MATCHED SEAMS), learned as seeds come

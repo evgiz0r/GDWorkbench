@@ -28,7 +28,7 @@ const KINDS = ["slides", "deadend", "landskip", "floating", "drops", "portalflat
 // findings inside [x0, x1) units count (a section in its check level)
 function find(GD, level, events, o = {}) {
   const ev = events.filter(e => typeof e === "object").slice().sort((a, b) => a.tick - b.tick), skip = new Set(o.skip || []), out = [], ms = {};
-  const w = GD.makeWorld(level.objects, level.header), run = GD.run(w, ev);
+  const w = GD.playWorld(GD.makeWorld(level.objects, level.header)), run = GD.run(w, ev);   // (play only: no deco triggers)
   if (!run.done) return { ok: false, list: [], ms };
   const T = (k, f) => { if (skip.has(k)) return; const t0 = Date.now(); try { f(); } catch (e) { out.push({ kind: k, x: null, why: "finder failed: " + e.message, error: true }); } ms[k] = Date.now() - t0; };
   T("slides", () => { for (const q of require("./slides.js").slides(GD, w, ev, run.path, {})) out.push({ kind: "slides", x: q.x0 * 30, why: `${q.mode} ${q.input} skips ${q.skipped} presses (${q.t0}-${q.t1} s)` }); });
@@ -41,7 +41,7 @@ function find(GD, level, events, o = {}) {
   T("floating", () => { for (const q of require("./spikebase.js").floating(level)) out.push({ kind: "floating", x: q.x, why: `spike on nothing at block ${q.block}` }); });
   T("drops", () => { for (const q of require("./dropread.js").drops(GD, level.objects, level.header, ev)) out.push({ kind: "drops", x: q.x0, why: `walk-off at ${q.t} s reads like a jump (gap ${q.gap}, drop ${q.drop})` }); });
   T("portalflat", () => { for (const q of require("./portalflat.js").spotsOf(GD, level.objects)) out.push({ kind: "portalflat", x: q.x, why: `${q.kinds[0]}: ${q.bad.map(b => b.why).join(", ")} before it` }); });
-  T("orbskip", () => { for (const q of require("./orbneed.js").skippable(level.objects, level.header, ev)) if (!q.needed) out.push({ kind: "orbskip", x: q.x, why: `${q.mode} orb ${q.id} at block ${q.block}: ${q.ways} ways without it` }); });
+  T("orbskip", () => { for (const q of require("./orbneed.js").skippable(level.objects, level.header, ev, o)) if (!q.needed) out.push({ kind: "orbskip", x: q.x, why: `${q.mode} orb ${q.id} at block ${q.block}: ${q.ways} ways without it` }); });
   T("lastclick", () => { for (const q of require("./lastclick.js").lastOf(GD, w, ev, { x0: o.x0, x1: o.x1 })) if (q.loose) out.push({ kind: "lastclick", x: (run.path[q.tick] || {}).x, why: `${q.mode} ending ${q.t} s: last press ${q.open ? "open" : q.ms + " ms"} vs ${q.median} ms` }); });
   const inside = q => q.x == null || ((o.x0 == null || q.x >= o.x0) && (o.x1 == null || q.x < o.x1));
   return { ok: true, list: out.filter(inside), ms };

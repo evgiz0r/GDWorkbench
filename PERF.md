@@ -40,6 +40,16 @@ Across all of it, `fireTriggers` self time was 47%: its toggle loop walked every
 375 + 275 + 127 min, Deadlocked 231 + 165 + 166 min, all runaways vs estimates of 4-15 min), tight.js 326 min (one run
 179 min), flystyle 137 min (Fingerdash 58 + 56 min), quality.js 100 min once.
 
+## The smooth ship, over 40 s -> 9-20 s a long piece (2026-12-23)
+
+A 143-column smooth ship in a typebuild took over 40 s a seed (7 of 9 seeds), so one join pass of the flyers demo took 6 min.
+Two causes, both work that changed nothing; the pieces are the same to the byte (hash of map, presses, free pieces, path, 6 seeds):
+- the exit loop (sectiongen make0, `DOOR_TYPES`) made it again up to 4 times with another exit asked, and the smooth ship does not
+  read the exit (`EXIT_AS_FLOWN`): one make now. A generator that starts to read `o.exit` comes off that list.
+- the orb pass tried orbs a smooth ship can always fly past: 0 placed in 24 pieces over 4 tiers, a third of the time. Skipped.
+
+What is left of one pass (seed 13011, 9.4 s): holds and slides ~3 s, the flight 1.2 s, garbage collection a quarter.
+
 ## Regenerating Hellgate and the tower as new levels, profiled (2026-12-02)
 
 Evgeni: "lets try with new layouts, on new levels" + "obviously we want to profile while we do those stuff". Cloud, 4 cores,
@@ -272,6 +282,28 @@ The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make
 | a section piece, generated (`SG.make`, one core) | step ball 11.4 s, ship moves 13.2 s (3 and 4 pieces) | 8.2 s, 9.8 s | the same pieces to the last cell: the objects round the player come sorted by kind, so the portal and body loops of `step()` skip the rest; a window check that stands where the solution stood again reads the rest off the solution (`difficulty.js` `follows`: 59% of a step ball's window ticks); small worlds take the environment once per 50 ms (`GD.pieceWorld`); no text made to round a number |
 | helper threads for a few small windows | 17.0 s for two hard ship pieces | 13.4 s | threads only when there is work left for them (`difficulty.js` POOL) |
 | `make.js` after a play change on a built 1:34 level (GDLM 110, 60k objects) | 420-575 s (builds of 2026-12-21) | 109 s with four tests running beside it (85 s of CPU) | windows carried over and measured on all cores, `playWorld` in every replay (the prejump check too), objopt once |
+
+**One section of a built level made again** (2026-12-23, `typebuild --run --section N --jobs 4`, GDLM 110: 94 s of level, 13 sections):
+
+| what | before | after | how |
+|---|---|---|---|
+| layout + solve + deco | ~7 min | 34-40 s | windows carried over, play worlds, all cores (above) |
+| the hand's round (`handround.js`) | 298 s | 36 s | its grace checks (`transitions.js`) start each try where the change is: the route runs once in the same world, then every try carries on from it |
+| would-be patches, the swapped section (`needs.js --sections`) | 36 s | 5 s | the orbs, dead ends and landings of that stretch only, in one play world |
+| would-be patches, the whole level | 284 s | 54 s, the same 21 findings | the same; "unplanned landings" is 36 s of it, the next to cut |
+| where the next section can start (`entryRange`) | 60 s, one core | the sections stage it sits in went 111 -> 72 s | its 6-8 trial pieces made side by side |
+| the whole swap | 12.2 min | 5.1 min | 6.4 with the first four rows, 5.1 with the pieces side by side and nothing beside it; the level is the same, object for object. Now: sections 2.1, make 0.7, needs 0.15, hand's round 1.4, make again 0.7 min |
+
+- **A try stopped early starts the next one** (`lib/runcache.js` "parts"): the cache kept only runs that reached their own end, so a tool that
+  asks about one spot after another in a level nobody had run whole replayed it from its first tick each time. A run stopped by
+  `until` is now kept to start from (never joined, never handed out as an ended run). `node tests/runcache.js`, ~30 s.
+- **A tool that tries many changes on one level** runs the route once first in the world it will use, passes `from` and `until`
+  (`maxTicks` is not an option of `GD.run`: it was silently ignored in `orbneed.js`, whose every try ran to the level's end), and works in
+  `GD.playWorld(w)`.
+- **The piece cache's key** (`tools/gencache.js` `codeKey`) held every file in lib/, so an edit to the viewer (scene.js, vfx.js: several a
+  day) threw every generated piece away; and it missed `flyphrases.js` and `sightread.js`, so an edit there kept handing out the
+  old pieces. Now: the generator's files, what they load, and the lib/ files those load (`tests/gencache.js` checks it).
+- **A build made only to be timed or tested: `GDLM_WORKBENCH=0`**, or `typebuild --run` puts it in his viewer as the level's newest version.
 
 - A new rule that loops over presses, moments or pieces asks `ONE.inTick(t)`, `ONE.inSec(s)`, `ONE.inX(x)` first (or takes `at`): all
   true on a full run. Its findings must name a place ("block N", "at N s"), or they land in the "not about one place" list.
