@@ -492,4 +492,7 @@ His notes in one line each, and what answers them now (level and shared tool):
   round: six openings in roofs where a held button got out and rode over the picture closed (`rideover.js`), portals drawn on top of each other
   taken apart (`portalstack.js`, 41 pairs to 14: a speed portal may not move), a second click at 164.6 s moved 8 ticks off the first, floor gaps at
   32 and 122 s filled, a smooth wall's inside filled to the top of the view, standing chevrons at the ends of the arrows skin.
+- Fourth GD play (PR 852's level): dead at 122.96 s, a wave against the front of a block behind a 2 column dip at its portal (PHYSICS.md "A slope's
+  tip", knowledge/labs/gdlm121_full_run9.txt). Dip filled, `joinseal.js` finds such dips now; the swing at 161 s got 5 floor blocks less; portals
+  and orbs no longer fade in at the screen's side; pistons and fold lines stay inside their blocks.
 - Known and left: a few saws near robot jumps, release of the dash at 166.8 s has 67 ms on its late side, 14 speed + mode portal pairs still close.

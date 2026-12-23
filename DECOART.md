@@ -1242,7 +1242,9 @@ nothing moves on them"; "the spikes and the saws ... can be much prettier"; the 
 - **What the player causes** (act key `touch`: `edge` | `sparks` | `both` | false): two short lights run out along the edge from where the player lands
   or a spider jumps; a few sparks at a take-off or a flown turn. Placed from the route in the world, never locked to the player.
   The fx `tail` and `slash` are gone (old specs that name them just draw nothing).
-- **Smooth walls** have courses down to 149 units, so a deep wall is never half empty.
+- **Smooth walls** have courses down to 149 units, so a deep wall is never half empty. Each point deep in a wall belongs to one curve
+  only (the one over its column, between two curves the nearer end), so the fold lines of neighbours meet and never cross (`owns`).
+  The `flute` pistons stamp 22 units down: they start 23 over the pipe's foot.
 - **Background**: a flock of bats in the quiet places (`FLOCK` in tools/hellscenes.js) and two sheets of mist in every place. The flock flies
   above the route's height there: a dark bat among the spikes reads as a hazard.
 - **Cost**: beat triggers only for groups something is in; a triangle with a right angle is ONE 693 (`oneRight` in forgedeco.js;

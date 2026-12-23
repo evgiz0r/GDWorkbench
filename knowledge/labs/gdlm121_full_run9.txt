@@ -1,0 +1,13 @@
+GDLM 121 hellgate full, probe mod run of the fourth build of the 10:08 notes, 2026-12-23, Evgeni's PC, GD 2.2091
+DIED at 122.96 s, tick 29511, wave. The sim cleared with the same presses.
+First deadly split at tick 29408: the ship comes down on a 45-degree floor slope; GD holds its centre 21.21 (15 / cos 45) over the line,
+         the sim touched it with the ship's corner 30 over; it leaves the slope's top a tick later, at vy 2.798.
+Death    tick 29511: a wave falling into a 2 column dip behind its portal, a D tile in it: GD kills it on the FRONT of the next block, the
+         sim set it on the block's top ("crossed the face", the 2026-12-14 guess with a margin of |vy| + 4 units).
+fixed    lib/physics.js SHIPFOOT, WAVE_DSIDE; every logged row 29408-29511 is matched and the old route dies on tick 29511 in the sim too.
+         The dip is filled (tools/joinseal.js NOTCH finds such ones now).
+Not deadly, open: nine spider teleports 1-2 ticks early at 40.97-46.76 s; a ship 0.32 off at 92.76 s; ship -> cube portal under a roof at
+         106.33 s: vy +0.054, then -0.162 in GD, 0 and -0.216 in the sim.
+fps      median 60.1, 1% low 57.7, 147189 objects, load 0.83 s
+looks    22 screenshots (not in git): pistons of the pipe skin 10-15 px under their blocks at 109 and 121 s, the fold lines of two curved
+         walls crossing at 67, 97 and 121 s, a dash orb faded grey at the screen's side at 49 s (GD's enter fade): all fixed in the tools.
