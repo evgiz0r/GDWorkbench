@@ -67,7 +67,7 @@ async function shots(row, o = {}) {
       const S = GD.SCENE, c = document.getElementById("c"), ctx = c.getContext("2d"), base = Math.min(H / (30 * 10.67), W / (30 * 19));
       const k = Math.max(0, Math.min(L.path.length - 1, Math.round(t * 240))), f = S.follow(L, k, W, H, base), scale = base * (f.z || 1) * zm;
       f.cx += sh[0]; f.cy += sh[1];
-      S.draw(ctx, L, { W, H, scale, cx: f.cx, cy: f.cy }, k, { route: true });
+      S.draw(ctx, L, { W, H, scale, cx: f.cx, cy: f.cy }, k, { route: true, mirror: true });
       const p = L.path[k]; const cx0 = f.cx, cy0 = f.cy; const X0 = 0, X = W / 2 + (p.x - f.cx) * scale, Y = H / 2 - (p.y - f.cy) * scale;
       return { png: c.toDataURL("image/png"), X, Y, px: p.x, py: p.y, cx: cx0, cy: cy0 };
     }, { t: s.t, W, H, zm: o.zoom || 1, sh: o.shift || [0, 0] });
