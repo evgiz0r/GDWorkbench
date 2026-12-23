@@ -49,3 +49,12 @@ CONCEPTS.md has the ideas. Every run is the lab's planned route, played from its
   viewer, not yet in GD): paper balls over the SHUT DOWN button's edge, a blank moment before the last words, light lines in the checkmate flash
   (overlapping pieces of one see-through square: `rect(..., { flat: true })`), white pieces cut by the ledge, CHECKMATE left behind in the last half second.
 - Dash orbs look like small green arrows in GD and the cube spins in a dash; the viewer draws a ring and a level cube. Open in the viewer.
+
+## Round 5: the full level, GDLM 125 Desktop chaos (2026-12-23, commit b81ce6fb)
+| level | GD | difference from the sim | fps / 1% low | load | objects |
+|---|---|---|---|---|---|
+| desktop chaos | cleared 2 of 2, each on its first try | one spider teleport (49.49 s) one tick late, 108 of 173 jumps one tick late, x never | 60 / 57 in every stretch | 0.28 s | 43,185 |
+
+- One frame of the whole 101.6 s took over 33 ms. 67 pictures, one every 1.5 s: programs, pointer, both turns, the restart and the sign show up as drawn.
+- Found in the pictures and fixed after the run (drawing only, the play is the same): NOT AGAIN stood partly behind the walls of the crash.
+  `sayFit` in tools/desktoplook.js now sets a word to where the corridor has room for it.

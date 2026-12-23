@@ -37,3 +37,8 @@ Build: `node tools/desktopchaos.js --draw` (~20 s) -> `levels/gdlm_125_desktop_c
 - **vet in shares**: each try is played only until the next presses are settled, and `part: [i, n]` takes every n-th press. 46 min became 20 s.
 - Read past these in gaps.js / rules.js on a painted, folded level (looked at, false): "dull" (the drawing is flat shapes, not dressed blocks), "unseen" and
   portal skips between 52 and 64 s (the x of a folded strip runs back), "hole" at the very end, "spike top".
+- **A word in a corridor is placed where it fits**, not in the middle of one x: `sayFit` tries places and sizes against the floor and roof over its whole width.
+
+## Real GD
+Cleared 2 of 2 on the first try, a steady 60 fps (2026-12-23; knowledge/labs/gdlm_concepts_runs.md "Round 5"). Not installed, not uploaded.
+Open: his verdict in the viewer. GD's progress bar runs back at the two turns, as in any level with mirror turns.
