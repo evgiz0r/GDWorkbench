@@ -1750,7 +1750,7 @@ generators were changed, for every level. **Judge a change with `node tools/flyb
 make. Never row 0: that is GD's own ground, and the floor's hidden saws stood in the run-up there (every such piece died before its
 portal). Checked in `node tests/flyphrases.js`.
 
-**The way out, and flyer into flyer (2026-12-23).** The smooth floor rises to 16 units under the flight over its last 6 columns
+**The way out, and flyer into flyer (2026-12-23).** The smooth SHIP's floor (`exitSnug`; not the swing's: its last climb needs that air, 94% of imperfect hands died) rises to 16 units under the flight over its last 6 columns
 (`exitSnug: false` = off), and lib/scenejoin.js no longer slopes the floor between two flying sections: the join is as long as the
 height the flyer has to change, the next floor one box in its last column. Ship -> swing was 11 columns, 1.6 s with nothing to press.
 
