@@ -9,7 +9,7 @@
 // added round the worse change goes out, and if that is not enough the whole step is dropped and said so. Nothing moves in time. typebuild --run does it on every new level (brief "handRound": false = off).
 // Test: node tests/handround.js.
 "use strict";
-const fs = require("fs"), path = require("path"), cp = require("child_process"), os = require("os");
+const fs = require("fs"), path = require("path"), os = require("os");
 const T = f => path.join(__dirname, f);
 const STEPS = [
   ["holes", (s, r) => [T("joinseal.js"), s, "--route", r, "--write"]],
@@ -34,7 +34,7 @@ const STEPS = [
 function state(spec, route) {
   const { GD } = require("./io.js"), MK = require("./make.js"), log = console.log; let level; console.log = () => {};
   try { level = MK.build(JSON.parse(fs.readFileSync(spec, "utf8")), spec).level; } finally { console.log = log; }
-  const R = JSON.parse(fs.readFileSync(route, "utf8")), ev = R.events || R, w = GD.makeWorld(level.objects, level.header), run = GD.run(w, ev);
+  const R = JSON.parse(fs.readFileSync(route, "utf8")), ev = R.events || R, w = GD.playWorld(GD.makeWorld(level.objects, level.header)), run = GD.run(w, ev);
   if (!run.done) return { done: false, bad: 0, end: run.path.length };
   const bad = require("./transitions.js").routeChecks(GD, w, ev, run.path, { secs: 0.5 }).filter(q => q.fail);
   return { done: true, bad: bad.length, at: bad.map(q => q.x), end: run.path.length };
@@ -49,23 +49,30 @@ function spare(cur, keep, was, now) {
   if (n) fs.writeFileSync(cur, JSON.stringify(S)); return n; }
 function round(specFile, routeFile, o) {
   o = o || {}; const dir = fs.mkdtempSync(path.join(os.tmpdir(), "handround-")), cur = path.join(dir, "spec.json"), out = [];
-  fs.copyFileSync(specFile, cur); let was = state(cur, routeFile);
+  fs.copyFileSync(specFile, cur);
+  // every step and every look at the result in one warm worker (tools/inproc.js), not a new node each time: 83 -> 39 s on Hellgate 1:34
+  const P = require("./inproc.js").pool({ timeoutMs: (o.stepS || 240) * 1000, env: { GDLM_HEAVY: "off", GDLM_HEAVY_PIN: "0" } });
+  const stateNow = () => { const q = P.call(__filename, "state", [cur, routeFile]); if (!q.value) throw new Error("the look at the level failed: " + String(q.error).slice(0, 300)); return q.value; };
+  try { return steps(); } finally { P.close(); }
+  function steps() {
+  let was = stateNow();
   if (!was.done) { fs.rmSync(dir, { recursive: true }); return { ok: false, why: "the route does not clear before the round", steps: [] }; }
   for (const [name, args] of STEPS) {
     if ((o.skip || []).includes(name) || (o.only && !o.only.includes(name))) continue;
     const keep = fs.readFileSync(cur), keepR = fs.readFileSync(routeFile), t = Date.now();
-    const r = cp.spawnSync(process.execPath, ["--stack-size=30000", ...args(cur, routeFile)], { encoding: "utf8", windowsHide: true, timeout: (o.stepS || 240) * 1000, maxBuffer: 1 << 28, env: Object.assign({}, process.env, { GDLM_HEAVY: "off", GDLM_HEAVY_PIN: "0" }) });
+    const [tool, ...rest] = args(cur, routeFile), r = P.run(tool, rest);
     const last = ((r.stdout || "").trim().split("\n").pop() || (r.stderr || "").trim().split("\n").pop() || "").slice(0, 160), secs = Math.round((Date.now() - t) / 1000);
     let verdict = "nothing to do";
-    if (r.error || r.status == null) { fs.writeFileSync(cur, keep); fs.writeFileSync(routeFile, keepR); verdict = "dropped: over its time"; }
-    else if (!fs.readFileSync(cur).equals(keep)) { let now = state(cur, routeFile), out1 = 0;
-      if (now.done && now.bad > was.bad && fs.readFileSync(routeFile).equals(keepR)) { out1 = spare(cur, keep, was, now); if (out1) now = state(cur, routeFile); }
+    if (r.status == null) { fs.writeFileSync(cur, keep); fs.writeFileSync(routeFile, keepR); verdict = "dropped: over its time"; }
+    else if (!fs.readFileSync(cur).equals(keep)) { let now = stateNow(), out1 = 0;
+      if (now.done && now.bad > was.bad && fs.readFileSync(routeFile).equals(keepR)) { out1 = spare(cur, keep, was, now); if (out1) now = stateNow(); }
       if (!now.done || now.bad > was.bad) { fs.writeFileSync(cur, keep); fs.writeFileSync(routeFile, keepR); verdict = now.done ? `dropped: ${now.bad - was.bad} mode change(s) got worse` : "dropped: the route dies"; }
       else { verdict = out1 ? `kept, ${out1} out` : "kept"; was = now; } }
     out.push({ name, verdict, secs, last }); if (o.log) o.log(out[out.length - 1]);
   }
   const changed = out.some(q => /^kept/.test(q.verdict)); if (changed && o.write) fs.copyFileSync(cur, specFile);
   fs.rmSync(dir, { recursive: true }); return { ok: true, changed, bad: was.bad, steps: out };
+  }
 }
 if (require.main === module) {
   const A = process.argv.slice(2), at = f => { const i = A.indexOf(f); return i < 0 ? null : A[i + 1]; }, list = f => at(f) ? at(f).split(",") : null;

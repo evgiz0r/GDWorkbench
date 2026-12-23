@@ -207,6 +207,7 @@ without a burst in a numbered level (the depth lab has one).
 - Gravity play scales with the tier (Evgeni 2026-12-03: "For harder and higher we would want some kind of gravity play almost every section and as difficulty increases more changes of those until they are must in long insane+ sections; in normal very minimal gravity (portal, blue orb)"): gravity changes per 10 s (gravity portals, blue / green orbs, blue pads) normal 0-1 (an occasional one: GRAV_RATE normal 0.4, about 1 ship / wave piece in 8), hard 0.5-2, harder 1-3.5 (one up-and-back pair in a 6 s section is 3.25), insane 1.5-4, extreme 2-5. Check: tools/gravplay.js. Built for ship and wave pieces: sectiongen `gravPairs` (an upside-down stretch between a G and an N portal wall, the held state turned over there, kept when the replay clears; GRAV_RATE by tier). ⚠ not built for cube / ufo pieces yet: a blue orb alone sends a cube to the sky, so it must come as a pair (flip up onto a ceiling structure, or a flip-back portal) planned with the clicks (GENERATOR_ISSUES g075).
 - A path he draws in a sketch is THE route, and floating play is sealed top and bottom by (hidden) kill spikes so GD's ground and the sky can't be played (Evgeni 2026-12-14). Built: lib/sketchfit.js `pathLine` + strict mode (never moves or removes his pieces) and `sealPlay`; SKETCHBOARD.md "Your path is the route". Check: tests/sketchfit.js; no check on built levels yet.
 - No flying ride on a bare edge: a ship / wave / UFO slides along a floor or roof only where it is a structure, never GD's own ground or the band's invisible roof (Evgeni 2026-12-03, layout lab 1; g076). Built in every generator (sectiongen `coverRides`, after the plan: a bare ground ride raises the piece a row onto a block floor, a bare roof ride gets a block row over it, D tiles for the wave; kept when the plan still clears). A ride on a structure is fine (Evgeni: "if we gonna ride on the roof, or ground ... there is one"). Checked by `tools/rides.js` (BARE) and gencheck `bareride`. Open: the view shift to keep a new roof row in GD's view (gdframe on the built level).
+- One big idea (a turning tower, a mirror turn) at most twice in a level, each time another way; the rest gets related ideas or plain play (Evgeni 2026-12-23). Check: tests/towers.js for the tower, none for other levels yet.
 
 ## 6. Deco and look
 
@@ -298,6 +299,7 @@ without a burst in a numbered level (the depth lab has one).
 
 - Spikes and saws move like the structures: glow in the hazard's own shape (no round disc), a turning heart flashing light / deep in the section's hue on the beats (Evgeni 2026-12-12). Check: no check yet.
 - A slope boxed in by blocks is drawn as a block, never a triangle hole inside a structure (Evgeni 2026-12-12). Check: tools/outline.js boxedSlopes, applied by minimal.js.
+- A drawn spike stands square on its surface, also on a slope: `thorn()` in tools/brush.js (Evgeni 2026-12-23). Check: tools/slopespike.js for GD's spikes, none for drawn ones yet.
 
 ## 7. 3D / drawn scenes
 
@@ -389,6 +391,7 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 - After every build, `node tools/gaps.js round <level>`: every measure at once, a ranked list in GAPS.md, better or worse than the round before. Fix the top rows where they come from (generator, deco pass), not on the one level.
 - A click must matter: leaving it out, holding or tapping wildly ends the run soon (tools/awkward.js `ignore`, `useless`, `free`; rules.js "awkward").
 - Never a landing the player has to predict: no raised block behind a spike and a gap (tools/awkward.js `trap`), no hazard within 0.45 s of a slope's end (`rush`), no leap of 3+ rows down on to the first blocks of the next place (`drop`).
+- Whatever moves, turns or teleports, the player sees beforehand where play goes on and whether to jump: the next floor in place and drawn before they leave the last one, no needed click within 0.7 s after a turn (tools/awkward.js `lost`).
 - A flown part keeps its floor and its roof all the way, joins and grace included (tools/awkward.js `pit`), and no careless hand gets out over or under the picture (`out`).
 - No structure without lines inside or motion on it for a whole part (tools/dull.js).
 - The play is told from the picture at a glance (Evgeni 2026-12-23, Canvas Run): the background never in a structure's colour, few shapes in it, nothing round of an orb's size; tools/readplay.js (rules.js "read the play").

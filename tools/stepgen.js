@@ -62,10 +62,10 @@ const MENUS = {
 // 4 83 ms, 5 16 ms -- the window a spike jump has comes from the run and the speed, so a tight click picks its run from this table
 const SPIKE_T = {};
 function spikeTable(mode, speedName, hd, mini) { const key = mode + "|" + speedName + "|" + hd + (mini ? "|mini" : ""); if (SPIKE_T[key]) return SPIKE_T[key];
-  const P = deps(), H = 12, W = 60, k = 30, T = {};
+  const P = deps(), H = 12, W = 60, k = 30, T = {}, RC = {};   // RC: every try starts where it first differs from an earlier one
   const PATS = []; for (let N = 1; N <= 6; N++) PATS.push("^".repeat(N), "^".repeat(N) + "m", "^".repeat(N) + "i");   // N full spikes, then a medium / small one pushed against them (the squished triple's letters)
   for (const pat of PATS) { const N = pat; const g = Array.from({ length: H }, () => Array(W).fill(".")); for (let c = 0; c < W; c++) g[H - 1][c] = "#"; for (let i = 0; i < pat.length; i++) g[H - 2][k + i] = pat[i]; if (mini) g[H - 3][5] = "I";
-    const map = g.map(l => l.join("")), ok = p => PR.replay({ map, mode, presses: [hd ? [+p.toFixed(3), +(p + hd).toFixed(3)] : +p.toFixed(3)], speedName }, P, { every: 2 }).ok;
+    const map = g.map(l => l.join("")), ok = p => PR.replay({ map, mode, presses: [hd ? [+p.toFixed(3), +(p + hd).toFixed(3)] : +p.toFixed(3)], speedName }, P, { every: 2, cache: RC }).ok;
     let a = null; for (let p = k - 9; p <= k + 1; p += 0.25) if (ok(p)) { a = p; break; } if (a == null) { T[N] = null; continue; }
     let lo = a - 0.25, hi = a; while (hi - lo > 0.02) { const m = (lo + hi) / 2; if (ok(m)) hi = m; else lo = m; } const first = hi;
     let b = a; while (b + 0.25 <= k + 2 && ok(b + 0.25)) b += 0.25; lo = b; hi = b + 0.25; while (hi - lo > 0.02) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; }

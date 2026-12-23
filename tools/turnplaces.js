@@ -1,6 +1,6 @@
 // tools/turnplaces.js -- the places the turning tower's run passes between the buildings that turn (TOWERS.md A; Evgeni 2026-12-23: "We can't have
 // all the level like rotating ... just like some rotation in some bigger paths ... other stuff than towers, some other buildings"). One painter a
-// place: harbour, windmills, viaduct, lantern forest, clockwork, launch, station, star castle. tools/turntower.js calls paint(kit).
+// place: harbour, windmills, viaduct, great tree, lantern forest, clockwork, launch, the rocket's flight, station, star castle. tools/turntower.js calls paint(kit).
 //   A layer (kit.layer) is a depth: it slides at mx of his speed while he runs and climbs my of his climb, stands still while a building turns in
 //   front of it, and is gone when its place is over. Ly.at(b, sx, sy) = where a thing is built that stands (sx, sy) from the middle of the view at
 //   beat b; Ly.U(b) = the built x in the middle of the view then; Ly.Y(u, sy) = the height for a thing built at x u, as it comes past the middle.
@@ -68,6 +68,24 @@ function forest(A) {
       for (const k of [2, 6]) { const p = P(k), g = A.sway(mid, p[0], p[1], 9, 1.7 + k * 0.07, 160, 200); rect(p[0] - 1, p[1] - 16, p[0] + 1, p[1], wood, Z, 42, g); rect(p[0] - 9, p[1] - 40, p[0] + 9, p[1] - 17, "#ff9f52", Z, 43, g); rect(p[0] - 5.5, p[1] - 37, p[0] + 5.5, p[1] - 20, "#ffe7a3", Z, 44, g); rect(p[0] - 11, p[1] - 18, p[0] + 11, p[1] - 14.5, wood, Z, 44, g); } } });
 }
 
+// one great tree that stands still: he climbs from bough to bough past its trunk, up into the crown
+function tree(A) {
+  const { mix, rect, bar, disk, poly } = A, far = A.layer(0.8, 0.72, 128, 160), mid = A.layer(0.93, 0.5, 128, 160), near = A.layer(0.55, 0.45, 128, 160);
+  const crown = (Ly, x, y, s, cols, z, g) => { for (const [dx, dy, w, h] of [[0, 0, 150, 62], [-52, 18, 92, 52], [46, 22, 104, 58], [-8, 40, 96, 50]]) disk(x + dx * s, y + dy * s, w * s, h * s, cols[0], Z, z, g); for (const [dx, dy, w, h] of [[-6, 10, 118, 40], [-50, 26, 66, 30], [44, 32, 76, 34], [-12, 48, 66, 28]]) disk(x + dx * s, y + dy * s, w * s, h * s, cols[1], Z, z + 1, g); };
+  // the wood below, far off
+  const [a, b] = far.span; for (let u = a, i = 0; u < b; u += 92 + rnd(i, 2) * 40, i++) { const y = far.Y(u, -128) + rnd(i, 3) * 50; rect(u - 6, y - 260, u + 6, y, "#cf7f78", Z, 11, far.g); crown(far, u, y, 0.8 + rnd(i, 4) * 0.4, ["#dd8a74", "#eb9f7a"], 12, far.g); }
+  // the trunk, wide at the foot, with bark in long strokes and a lit side
+  const u = mid.at(144, 0, 0)[0], lo = mid.at(128, 0, -420)[1], hi = mid.at(160, 0, 420)[1], H = hi - lo, N = 16, wide = v => 250 - 90 * v, sway = v => 26 * Math.sin(v * 5);
+  for (let i = 0; i < N; i++) { const v0 = i / N, v1 = (i + 1) / N, y0 = lo + v0 * H, y1 = lo + v1 * H, x0 = u + sway(v0), x1 = u + sway(v1), w0 = wide(v0) / 2, w1 = wide(v1) / 2, q = (f0, f1, col, z) => poly([[x0 + f0 * w0, y0 - 0.4], [x0 + f1 * w0, y0 - 0.4], [x1 + f1 * w1, y1 + 0.4], [x1 + f0 * w1, y1 + 0.4]], col, Z, z, mid.g);
+    q(-1, 1, "#a8665c", 20); q(-1, -0.72, "#c98366", 21); q(0.6, 1, "#945766", 21); for (let k = 0; k < 4; k++) { const f = -0.5 + k * 0.32 + rnd(i, k) * 0.12, yy = y0 + rnd(i, k, 2) * 24; bar(u + sway(v0) + f * w0, yy, u + sway(v1) + f * w1, yy + H / N * 0.6, 5, "#96585c", Z, 22, mid.g); } }
+  // boughs to both sides, each with its own leaves that sway
+  const M = 11; for (let i = 0; i < M; i++) { const v = (i + 0.5) / M, y = lo + v * H, s = i % 2 ? 1 : -1, x = u + sway(v) + s * wide(v) * 0.4, len = 170 + rnd(i, 5) * 90, xe = x + s * len, ye = y + 44 + rnd(i, 6) * 30, xm = x + s * len * 0.5, ym = y + 12;
+    bar(x, y, xm, ym, 26, "#a8665c", Z, 19, mid.g); bar(xm - s * 4, ym, xe, ye, 16, "#a8665c", Z, 19, mid.g); bar(x, y + 9, xm, ym + 9, 5, "#c98366", Z, 20, mid.g); bar(xm, ym, xm + s * 20, ym + 58, 9, "#a8665c", Z, 19, mid.g);
+    const g = A.sway(mid, xm, ym, 2, 2.3 + (i % 3) * 0.3, 128, 160), warm = [["#e88a4c", "#f6a957"], ["#d97a55", "#ee9759"], ["#efa04e", "#fbbf66"]][i % 3]; crown(mid, xe, ye + 8, 1.15, warm, 24, g); crown(mid, xm + s * 22, ym + 62, 0.75, warm, 26, g); }
+  // leaves close by, at the edge of the view, going past
+  const [m, n] = near.span; for (let x = m, i = 0; x < n; x += 330, i++) { const y = near.Y(x, i % 2 ? 196 : -214); crown(near, x, y, 1.5, ["#c96c5c", "#dd8359"], 30, A.sway(near, x, y, 2, 2.6, 128, 160)); }
+}
+
 function clockwork(A) {
   const { Q, mix, rect, bar, disk, poly, c, trg, K, xB } = A, far = A.layer(0.8, 0.75, 232, 272), mid = A.layer(0.48, 0.5, 232, 272);
   const gear = (Ly, u, y, r, col, lit, z, dps) => { const [g] = A.spin(Ly, u, y, dps, 226, 274), n = Math.round(r / 9); for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI; bar(u + (r - 6) * Math.cos(a), y + (r - 6) * Math.sin(a), u + (r + 12) * Math.cos(a), y + (r + 12) * Math.sin(a), r * 0.3, col, Z, z, g); }
@@ -92,6 +110,21 @@ function launch(A) {
     poly([[x - 12, y], [x + 12, y], [x, y - 80]], "#ffb04a", Z, 19, G); poly([[x - 7, y], [x + 7, y], [x, y - 46]], "#fff3b8", Z, 20, G); for (let j = 0; j < 9; j++) disk(x + (j % 2 ? 1 : -1) * (4 + j * 3), y - 80 - j * 30, 30 + j * 9, 34 + j * 6, mix("#ffd9a4", "#8a5a7c", j / 9), Z, 18, G); trg.push(K.alpha(-16, g, 0, 0), K.alpha(xB(b - 1), g, 1, 0.2), K.move(xB(b - 1), g, 0, 620, +(c.tAt(xB(b + 9)) - c.tAt(xB(b - 1))).toFixed(2), 2, 2), K.alpha(xB(b + 8.5), g, 0, 0.3)); }
 }
 
+// the rocket is under way and he with it: it flies beside him, a little up and a little down, its fire trembling under it
+function flight(A) {
+  const { mix, rect, bar, disk, poly, c, trg, K, xB, P } = A, mid = A.layer(0.965, 0.93, 304, 336), far = A.layer(0.88, 0.85, 304, 336), g = A.bob(mid, 9, 1.6, 304, 336), [x, y] = mid.at(320, 6, -6);
+  const h = "#7a74ae", lit = "#9d98cc", dk = "#5d5890", w = 74, top = y + 150, foot = y - 150, side = [[1, foot], [1, y + 60], [0.86, y + 100], [0.6, y + 142], [0.28, y + 176], [0, y + 192]];
+  for (let i = 0; i + 1 < side.length; i++) { const [a, ya] = side[i], [b, yb] = side[i + 1], q = (f0, f1, col, z) => poly([[x + f0 * a * w, ya - 0.3], [x + f1 * a * w, ya - 0.3], [x + f1 * b * w, yb], [x + f0 * b * w, yb]].filter((p, k, l) => !k || Math.abs(p[0] - l[k - 1][0]) + Math.abs(p[1] - l[k - 1][1]) > 0.5), col, Z, z, g); q(-1, 1, h, 24); q(-0.9, -0.5, lit, 25); q(0.55, 1, dk, 25); }
+  for (const s of [-1, 1]) { poly([[x + s * w, foot + 110], [x + s * w, foot - 4], [x + s * (w + 62), foot - 56]], dk, Z, 23, g); poly([[x + s * w, foot + 84], [x + s * w, foot + 10], [x + s * (w + 40), foot - 30]], h, Z, 24, g); }
+  rect(x - w, foot, x + w, foot + 16, dk, Z, 26, g); rect(x - w, y + 48, x + w, y + 58, "#c8a6c8", Z, 26, g); rect(x - w * 0.46, foot - 18, x + w * 0.46, foot, "#4a4678", Z, 25, g);
+  for (const yy of [y - 78, y - 14]) { for (const [d, col, z] of [[23, dk, 27], [18, "#ffd9a0", 28]]) rect(x - d, yy - d, x + d, yy + d, col, Z, z, g); rect(x - 2, yy - 18, x + 2, yy + 18, dk, Z, 29, g); rect(x - 18, yy - 2, x + 18, yy + 2, dk, Z, 29, g); }
+  // its fire: three lengths that take turns on the half beat
+  const F = [0, 1, 2].map(() => c.group()); F.forEach((q, k) => { for (const [ww, len, col, z] of [[36, 118 + k * 26, "#f08a5a", 20], [24, 82 + k * 20, "#ffc46a", 21], [12, 46 + k * 12, "#fff1c4", 22]]) poly([[x - ww, foot - 16], [x + ww, foot - 16], [x + (k - 1) * 9, foot - 16 - len]], col, Z, z, g.concat(q)); });
+  F.forEach((q, k) => { trg.push(K.alpha(-16, q, k ? 0 : 1, 0)); for (let b = 304, i = 0; b < 337; b += 0.5, i++) { const on = i % 3 === k, was = (i + 2) % 3 === k; if (on || was) trg.push(K.alpha(xB(b), q, on ? 1 : 0, 0.1)); } });
+  // little ones that fly with it, far off
+  for (const [sx, sy, s] of [[-300, 96, 0.34], [292, -84, 0.42]]) { const [u, v] = far.at(320, sx, sy), G = A.bob(far, 7, 1.9 + s, 304, 336), W = w * s, L = 150 * s, col = "#57548c"; rect(u - W, v - L, u + W, v + L * 0.5, col, Z, 14, G); poly([[u - W, v + L * 0.5], [u + W, v + L * 0.5], [u, v + L * 1.3]], col, Z, 14, G); rect(u - W, v - L, u - W * 0.5, v + L * 0.5, "#726ea6", Z, 15, G); for (const q of [-1, 1]) poly([[u + q * W, v - L * 0.3], [u + q * W, v - L], [u + q * W * 1.8, v - L * 1.3]], col, Z, 14, G); poly([[u - W * 0.7, v - L], [u + W * 0.7, v - L], [u, v - L * 1.9]], "#e89a72", Z, 13, G); }
+}
+
 // the hull he flies between is blue, so nothing behind it is: the station stays mauve, close to the nebula
 function station(A) {
   const { mix, rect, bar, disk, poly } = A, far = A.layer(0.8, 0.7, 336, 368), mid = A.layer(0.46, 0.45, 336, 368), [m, n] = mid.span, [a, b] = far.span;
@@ -113,9 +146,9 @@ function castle(A) {
 }
 
 // what holds the ledges between the buildings: a post down from each floor ledge, a rod up from each roof ledge, in the colour of the place
-const POST = [["#7f97b4", 0, 32], ["#86b6cc", 64, 96], ["#b98083", 96, 128], ["#8c4a72", 160, 200], ["#463c70", 232, 272], ["#6a5890", 272, 304], ["#6a71a4", 336, 368], ["#6660a8", 368, 399]];
+const POST = [["#7f97b4", 0, 32], ["#86b6cc", 64, 96], ["#b98083", 96, 128], ["#a8665c", 128, 160], ["#8c4a72", 160, 200], ["#463c70", 232, 272], ["#6a5890", 272, 304], ["#5d5890", 304, 336], ["#6a71a4", 336, 368], ["#6660a8", 368, 399]];
 function posts(A) { for (const [col, b0, b1] of POST) for (const p of A.P.pads) { if (p.x0 < A.xB(b0) - 40 || p.x1 > A.xB(b1) - 20) continue; const w = p.x1 - p.x0, d = p.dir, n = w < 100 ? [0.5] : w < 260 ? [0.18, 0.82] : [0.1, 0.5, 0.9]; for (const f of n) { const x = p.x0 + f * w, y0 = p.y - d * 18, y1 = p.y - d * 420; A.rect(x - 4.5, Math.min(y0, y1), x + 4.5, Math.max(y0, y1), col, Z, 52); A.rect(x - 4.5, Math.min(y0, y1), x - 1.5, Math.max(y0, y1), A.mix(col, "#ffffff", 0.22), Z, 53); if (w >= 100) A.bar(x, p.y - d * 58, x + (f < 0.5 ? 1 : f > 0.5 ? -1 : 0) * 34, p.y - d * 22, 5, col, Z, 52); } } }
 
-const PLACES = [[0, 32, harbour], [64, 96, windmills], [96, 128, viaduct], [160, 200, forest], [232, 272, clockwork], [272, 304, launch], [336, 368, station], [368, 401, castle]];
+const PLACES = [[0, 32, harbour], [64, 96, windmills], [96, 128, viaduct], [128, 160, tree], [160, 200, forest], [232, 272, clockwork], [272, 304, launch], [304, 336, flight], [336, 368, station], [368, 401, castle]];
 function paint(A) { for (const [b0, b1, fn] of PLACES) if (A.vis(b0 - 6, b1 + 4)) fn(A); posts(A); }
 module.exports = { paint, PLACES };

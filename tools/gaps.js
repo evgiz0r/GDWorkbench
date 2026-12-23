@@ -21,7 +21,7 @@ const aw = kinds => async f => { const A = require("./awkward.js"), L = A.open(f
 const MEASURES = {
   spike: { row: true, gaps: ["spike"], run: aw(["spike"]) },
   ignore: { row: true, gaps: ["ignore", "useless"], run: aw(["ignore", "useless"]) },
-  play: { row: true, gaps: ["double", "unseen", "slide", "open", "hole", "idle", "fast", "portal-flip", "same", "noflip", "short", "wait", "rush", "bare", "pit"], run: aw(["double", "unseen", "slide", "open", "hole", "idle", "fast", "flip", "same", "noflip", "short", "wait", "drop", "rush", "bare", "pit"]) },
+  play: { row: true, gaps: ["double", "unseen", "slide", "open", "hole", "idle", "fast", "portal-flip", "same", "noflip", "short", "wait", "rush", "bare", "pit", "lost"], run: aw(["double", "unseen", "slide", "open", "hole", "idle", "fast", "flip", "same", "noflip", "short", "wait", "drop", "rush", "bare", "pit", "lost"]) },
   trap: { row: true, gaps: ["trap"], run: aw(["trap"]) },
   out: { row: true, gaps: ["out"], run: aw(["out"]) },
   free: { row: true, gaps: ["free"], run: aw(["free"]) },

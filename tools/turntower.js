@@ -1,5 +1,5 @@
 // tools/turntower.js -- GDLM 123 turning tower (TOWERS.md A): a tower that stays in the middle of the screen and TURNS while he climbs round
-// its outside, from a lighthouse in the morning up to a moon tower among the stars. 160 s of Time Shaper, fourteen sections, eight modes; only four buildings turn.
+// its outside, from a lighthouse in the morning up to a moon tower among the stars. 160 s of Time Shaper, fourteen sections, eight modes; only two buildings turn, one each way round.
 //   node tools/turntower.js [--bare] [--vet] [--only 128-200] [--out levels/x.gdlvl]      --only: draws just those beats (a quick look)
 // The play is an ordinary run to the right (tools/turnplay.js). The turn is a drawing (tools/drum.js). What each floor is made of is data
 // (tools/turnskins.js). Here: the way he runs on (ledges that swing in ahead of him, thorn rails, spikes that come up), the gates
@@ -8,7 +8,7 @@
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const { GD, writeGdlvl } = require("./io.js"), BP = require("../lib/beatplan.js"), K = require("./scenekit.js"), FX = require("./effects.js"), KIT = require("./fxkit.js"), SG = require("./signature.js"), EDGE = require("./gdedge.js"), GLYPH = require("./glyphs.js");
-const { tuckEnd } = require("./islandkit.js"), { brush, mix, hex, rng } = require("./brush.js"), { Drum } = require("./drum.js"), { flatGate } = require("./flatgate.js"), PLACES = require("./turnplaces.js"), PLAY = require("./turnplay.js"), { SKINS, SKY, rnd, mod } = require("./turnskins.js");
+const { tuckEnd } = require("./islandkit.js"), { brush, mix, hex, rng, thorn } = require("./brush.js"), { Drum } = require("./drum.js"), { flatGate } = require("./flatgate.js"), PLACES = require("./turnplaces.js"), PLAY = require("./turnplay.js"), { SKINS, SKY, rnd, mod } = require("./turnskins.js");
 const { SONG, PERIOD, T0, Y0, B, ENDB } = PLAY, ROOT = path.resolve(__dirname, ".."), TPS = 240;
 const NAME = "GDLM 123 turning tower", BASE = "gdlm_123_turning_tower";
 const W = 30, SLICES = 64, TURN = W * SLICES, R = TURN / (2 * Math.PI), RAIL = 13, STEP = 14, STOP = 60;   // one turn = 1920 units = 7.7 s at 1x
@@ -84,24 +84,26 @@ function dress(L, opt = {}) {
           const n = Math.max(1, Math.ceil(Math.abs(b - a) / Math.max(9, 0.7 * thick))), strip = (p, q, col, zo) => { for (let i = 0; i < n; i++) { const u = i / n, v = (i + 1) / n, at2 = (t, m) => a + (b - a) * t + d * m(h0 + (h1 - h0) * t), xa = x0 + W * u - 0.3, xb = x0 + W * v + 0.3, l0 = at2(u, p), l1 = at2(v, p), t0 = at2(u, q), t1 = at2(v, q), up = d > 0, A0 = up ? l0 : t0, A1 = up ? l1 : t1, B0 = up ? t0 : l0, B1 = up ? t1 : l1, m0 = Math.max(A0, A1), m1 = Math.min(B0, B1);
             if (m1 > m0) rect(xa, m0 - 0.2, xb, m1 + 0.2, col, "B2", zo, g); if (Math.abs(B1 - B0) > 0.5) tri(xa, xb, m1, Math.abs(B1 - B0), col, "B2", zo, g, B1 > B0 ? 1 : 0); if (Math.abs(A1 - A0) > 0.5) tri(xa, xb, m0, -Math.abs(A1 - A0), col, "B2", zo, g, A1 < A0 ? 1 : 0); } };
           strip(() => 0, h => h + 8, S.ink, 12); strip(() => 0, h => h + 5, S.ledge.body, 14); if (thick > 8) bar(x0 - 1, a + d * (h0 * 0.66 + 2.5), x1 + 1, b + d * (h1 * 0.66 + 2.5), 5, S.ledge.trim, "B2", 15, g); if (k % 4 === 0 && thick > 30) disk(X, (a + b) / 2 + d * thick * 0.4, 9, 9, S.ledge.trim, "B2", 15, g); }
-        bar(x0 - 2, a, x1 + 2, b, 13, S.ink, "B2", thick > 3 ? 21 : 23, g); bar(x0 - 2, a, x1 + 2, b, 8.5, S.rail, "B2", 24, g); const y = (a + b) / 2 - d * 5, l = 0.5 + (thick > 20 ? 0 : 0.2 * Math.sin(k * 1.7));
-        for (const u of thick > 20 ? [-7.5, 7.5] : [0]) { const v = thick > 20 ? 0.72 : 1; tri(X + u - 11 * v, X + u + 11 * v, y, -d * 24 * v, S.ink, "B2", 16, g, l); tri(X + u - 8.5 * v, X + u + 8.5 * v, y, -d * 20.5 * v, RIM, "B2", 17, g, l); tri(X + u - 5.4 * v, X + u + 5.4 * v, y, -d * 15 * v, RED, "B2", 18, g, l); } }); } }
+        bar(x0 - 2, a, x1 + 2, b, 13, S.ink, "B2", thick > 3 ? 21 : 23, g); bar(x0 - 2, a, x1 + 2, b, 8.5, S.rail, "B2", 24, g); // each thorn stands on its bit of the band: its foot along it, its point square to it (upright ones hung in the air where the way is steep)
+        const v = thick > 20 ? 0.72 : 1, lean = thick > 20 ? 0 : 0.2 * Math.sin(k * 1.7) - 0.1;
+        for (const u of thick > 20 ? [-7.5, 7.5] : [0]) for (const [w2, h2, col, zo] of [[11, 24, S.ink, 16], [8.5, 20.5, RIM, 17], [5.4, 15, RED, 18]]) poly(thorn([x0, a], [x1, b], -d, { at: 0.5 + u / W, half: w2 * v, h: h2 * v, lift: 5, lean }), col, "B2", zo, g); }); } }
 
-  // ---- THE LEDGES: dark, one lit edge to stand on. Ahead of him they swing up into place, behind him some let go; a landing dips them and
+  // ---- THE LEDGES: dark, one lit edge to stand on. Ahead of him they swing up into place while they come into the view and stand still a second before
+  // he needs them (tools/awkward.js "lost"), behind him some let go; a landing dips them and
   // lights their edge
   const press = P.events.filter(e => e.type === "press").map(e => at[e.tick]).filter(q => q && q.grounded);
   P.pads.forEach((p, i) => { if (!on((p.x0 + p.x1) / 2)) return; const d = p.dir, last = p === deck, flat = p.up = D.of(p.x0) || D.of(p.x1) || p.x0 < 470 || last ? null : c.group(), n = Math.max(1, Math.round((p.x1 - p.x0) / W)), w = (p.x1 - p.x0) / n, dip = c.group(), lt = c.hideAtStart(c.group()), T = (y0, y1) => [Math.min(p.y - d * y0, p.y - d * y1), Math.max(p.y - d * y0, p.y - d * y1)];
     const bx = (a, y0, b, y1, col, zo, g, o) => { const q = T(y0, y1); rect(a, q[0], b, q[1], col, "B2", zo, g, o); };
-    for (let j = 0; j < n; j++) { const a = p.x0 + j * w - 0.4, b = p.x0 + (j + 1) * w + 0.4, X = (a + b) / 2, S = SKINS[skinAt(X)].ledge, ink = SKINS[skinAt(X)].ink, e0 = j ? 0 : 2.5, e1 = j === n - 1 ? 2.5 : 0, k = D.slice(X), trn = D.of(X), own = trn ? (X - 1.4 * R > Math.max(30, trn.a) && X < xEnd ? c.group() : null) : flat;
+    for (let j = 0; j < n; j++) { const a = p.x0 + j * w - 0.4, b = p.x0 + (j + 1) * w + 0.4, X = (a + b) / 2, S = SKINS[skinAt(X)].ledge, ink = SKINS[skinAt(X)].ink, e0 = j ? 0 : 2.5, e1 = j === n - 1 ? 2.5 : 0, k = D.slice(X), trn = D.of(X), own = trn ? (X - 1.6 * R > Math.max(30, trn.a) && X < xEnd ? c.group() : null) : flat;
       D.on(k, STEP, g0 => { const g = own ? [g0, dip, own] : [g0, dip], t = last ? 34 : 21;
         bx(a - e0, -2.5, b + e1, t + 2.5, ink, 60, g); bx(a, 0, b, t, S.body, 61, g); bx(a, 0, b, 4.5, S.top, 64, g);
         if (S.style === "iron") { bx(a, t - 6, b, t - 3, S.trim, 62, g); disk(X, p.y - d * 10, 5, 5, S.trim, "B2", 62, g); } else if (S.style === "plank") { bx(a + (j ? 0 : 1), 5, a + 2.5, t, ink, 62, g); bx(a + 5, 10, b - 6, 12, S.trim, 62, g); } else if (S.style === "bark") { const u = rnd(k, i) * 10; bx(a + 2 + u, 8, a + 16 + u, 10.5, S.trim, 62, g); bx(a + 10 - u / 2, 14, a + 24 - u / 2, 16, S.trim, 62, g); }
         else if (S.style === "stone") { bx(a, 11, b, 12.5, S.trim, 62, g); bx(j % 2 ? a : X - 1, 5, j % 2 ? a + 2 : X + 1, 12, S.trim, 62, g); bx(j % 2 ? X - 1 : a, 12, j % 2 ? X + 1 : a + 2, t, S.trim, 62, g); } else { bx(a, t - 6, b, t - 3.5, S.trim, 62, g); if (j % 2 === 0) { const y = p.y - d * 11; bar(X - 6, y - 4, X, y + 4, 3.5, S.trim, "B2", 62, g); bar(X + 1, y - 4, X + 7, y + 4, 3.5, S.trim, "B2", 62, g); } }
         bx(a - (j ? 0 : 1), -1, b + (j === n - 1 ? 1 : 0), 6.5, "#ffffff", 66, [].concat(g, lt));
         if (n < 3 ? j === 0 : j % 4 === 1) { const m = n < 3 ? (p.x0 + p.x1) / 2 : X; bx(m - 7, t, m + 7, t + 13, ink, 57, g); bx(m - 4.5, t, m + 4.5, t + 10.5, S.trim, 58, g); bx(m - 11, t + 10, m + 11, t + 16, ink, 57, g); } });
-      if (own && trn) { const x = X - 1.36 * R, len = 0.4 * R, dy = d * (58 + 26 * (j % 2)); al(-16, own, 0, 0); mv(-14, own, 0, -dy, 0, 0); mv(x, own, 0, dy, +(c.tAt(x + len) - c.tAt(x)).toFixed(3), 3, 2); al(x, own, 1, 0.12); if (!last && i % 3 === 1 && X + 1.3 * R < xEnd) mv(X + 0.62 * R, own, 0, -d * 190, 0.55, 2, 2); } }
+      if (own && trn) { const x = X - 1.55 * R, len = 0.36 * R, dy = d * (58 + 26 * (j % 2)); al(-16, own, 0, 0); mv(-14, own, 0, -dy, 0, 0); mv(x, own, 0, dy, +(c.tAt(x + len) - c.tAt(x)).toFixed(3), 3, 2); al(x, own, 1, 0.12); if (!last && i % 3 === 1 && X + 1.3 * R < xEnd) mv(X + 0.62 * R, own, 0, -d * 190, 0.55, 2, 2); } }
     // where nothing turns the whole ledge comes up as one, and some let go when he has left them
-    if (flat) { const x = Math.max(8, p.x0 - 330 - (i % 3) * 24), dy = d * (46 + 22 * (i % 2)); al(-16, flat, 0, 0); mv(-14, flat, 0, -dy, 0, 0); mv(x, flat, 0, dy, 0.55, 10, 2); al(x, flat, 1, 0.16); if (i % 3 === 1 && p.x1 + 240 < xEnd) mv(p.x1 + 190, flat, 0, -d * 200, 0.6, 2, 2); }
+    if (flat) { const x = Math.max(8, p.x0 - 500 - (i % 3) * 24), dy = d * (46 + 22 * (i % 2)); al(-16, flat, 0, 0); mv(-14, flat, 0, -dy, 0, 0); mv(x, flat, 0, dy, 0.55, 10, 2); al(x, flat, 1, 0.16); if (i % 3 === 1 && p.x1 + 240 < xEnd) mv(p.x1 + 190, flat, 0, -d * 200, 0.6, 2, 2); }
     // landing on it
     const land = at.findIndex((q, t) => t && q.grounded && !at[t - 1].grounded && q.x > p.x0 - 30 && q.x < p.x1 + 15 && Math.abs(q.y - d * 15 - p.y) < 6);
     if (land > 0 && !last) trg.push(...KIT.react(c, { on: "land", x0: Math.max(4, p.x0 - 60), x1: p.x1 + 6, group: dip, dy: -d * 7, out: 0.07, back: 0.26 }), ...KIT.react(c, { on: "land", x0: Math.max(4, p.x0 - 60), x1: p.x1 + 6, flash: { group: lt, from: 0, secs: 0.3 } })); });
@@ -110,8 +112,8 @@ function dress(L, opt = {}) {
 
   // ---- SPIKES come up ahead of him; guards (saws) sit where a held button would slip past; pads, orbs
   const whole = (X, d, fn) => { if (on(X)) D.on(D.slice(X), d, fn); }, SI = X => SKINS[skinAt(X)].ink;
-  for (const s of P.spikes) whole(s.x, RAIL, g0 => { const d = s.dir, h = s.small ? 15 : 31, w = 32, up = s.x > 420 ? c.group() : null, g = up ? [g0, up] : g0, ink = SI(s.x); tri(s.x - w / 2 - 3, s.x + w / 2 + 3, s.y - d, d * (h + 6), ink, "B2", 50, g); tri(s.x - w / 2, s.x + w / 2, s.y, d * (h + 1), RIM, "B2", 51, g); tri(s.x - w / 2 + 4, s.x + w / 2 - 4, s.y, d * (h - 6), RED, "B2", 52, g); tri(s.x - 5, s.x + 5, s.y + d * 3, d * (h * 0.42), HOT, "B2", 53, g);
-    if (up) { const x = s.x - 1.02 * R; al(-16, up, 0, 0); mv(-14, up, 0, -d * 30, 0, 0); al(x, up, 1, 0.03); mv(x, up, 0, d * 30, 0.22, 10, 2); } });
+  for (const s of P.spikes) whole(s.x, RAIL, g0 => { const d = s.dir, h = s.small ? 15 : 31, w = 32, up = s.x > 470 ? c.group() : null, g = up ? [g0, up] : g0, ink = SI(s.x); tri(s.x - w / 2 - 3, s.x + w / 2 + 3, s.y - d, d * (h + 6), ink, "B2", 50, g); tri(s.x - w / 2, s.x + w / 2, s.y, d * (h + 1), RIM, "B2", 51, g); tri(s.x - w / 2 + 4, s.x + w / 2 - 4, s.y, d * (h - 6), RED, "B2", 52, g); tri(s.x - 5, s.x + 5, s.y + d * 3, d * (h * 0.42), HOT, "B2", 53, g);
+    if (up) { const x = Math.max(6, s.x - 1.45 * R); al(-16, up, 0, 0); mv(-14, up, 0, -d * 30, 0, 0); al(x, up, 1, 0.03); mv(x, up, 0, d * 30, 0.22, 10, 2); } });
   for (const q of L.guards) whole(q.x, RAIL, g0 => { const S = q.r + 7, sp = c.group(), hub = c.group(), g = [g0, sp]; Q.put(211, q.x, q.y, { groups: [g0, hub], props: { 135: "1" } }); for (const [w, col, zo] of [[S * 1.5 + 5, SI(q.x), 690], [S * 1.5, RIM, 691], [S * 1.5 - 7, RED, 692]]) for (let i = 0; i < 4; i++) Q.put(211, q.x, q.y, { ch: Q.C(col), z: "B1", zo, s: w / 30, rot: i * 22.5, groups: g }); disk(q.x, q.y, q.r, q.r, "#8d1020", "B1", 693, g0); disk(q.x, q.y, q.r * 0.4, q.r * 0.4, RIM, "B1", 694, g0); const x = Math.max(8, q.x - 1.4 * R), e = Math.min(xEnd, q.x + 1.4 * R); if (e > x) trg.push(K.rotate(x, sp, -540, +(c.tAt(e) - c.tAt(x)).toFixed(2), { centre: hub, ease: 0 })); });
   for (const k of P.kicks) whole(k.x, STEP, g => { const d = k.dir || 1, r = (w, a, b, col, zo) => rect(k.x - w, Math.min(k.y + d * a, k.y + d * b), k.x + w, Math.max(k.y + d * a, k.y + d * b), col, "B1", zo, g); r(24, 0, 10, SI(k.x), 710); r(20, 0, 6.5, "#c98a12", 711); r(16, 0, 10, "#ffd21f", 712); r(8, 0, 14, "#fff3b0", 713); const l = c.hideAtStart(c.group()); for (const s of [-1, 0, 1]) bar(k.x + s * 11, k.y + d * 18, k.x + s * 16, k.y + d * (s ? 40 : 52), 4, "#ffe87a", "B1", 714, [g, l]); al(k.x - 14, l, 1, 0.03); al(k.x + 10, l, 0, 0.3); });
   const OC = { yellow: "#ffd21f", pink: "#ff7ae0", blue: "#35b6ff", dash: "#4dea6d", red: "#ff5a3c", green: "#4dea6d" };
@@ -122,11 +124,16 @@ function dress(L, opt = {}) {
     if (o.kind === "dash") { const x1 = c.xAt(P.beatT(o.b) + (o.hold || 1) * PERIOD); for (let x = o.x + 60; x < x1 - 10; x += 60) whole(x, RAIL, g => { bar(x - 6, o.y + 8, x + 3, o.y, 4.5, col, "B1", 700, g); bar(x + 3, o.y, x - 6, o.y - 8, 4.5, col, "B1", 700, g); }); } }
 
   // ---- THE GATES: flat, whole, as high as the way is there
-  // two of them turn him round as well: a mirror portal, hidden in the gate and as high as it, so he runs back the other way until the next one
-  const FACE = [184, 232];
+  // two of them turn him round as well: a mirror portal, hidden in the gate and as high as it, so he runs back the other way until the next one. Both stand before a long flat step
+  // with nothing to do on it, and arrows along it say which way it goes on (Evgeni 2026-12-23: "I cannot sight read it")
+  const FACE = [184, 264];
   for (const a of P.gates) if (FACE.includes(a.b) && on(a.x)) for (const k of [-1, 0, 1]) out.push({ id: a.b === FACE[0] ? 45 : 46, x: a.x, y: Math.round(a.y + k * 80), props: { 135: "1" } });
   for (const a of P.gates) { if (a.kind === "big") continue; const both = a.kind === "spider" && P.gates.find(q => q.kind === "big" && Math.abs(q.b - a.b) < 1); const lo = E.lo(a.x), hi = E.hi(a.x), fl = a.speed ? false : flying(a.kind) || flying(a.mode), y0 = fl ? Math.max(lo + 4, a.y - (a.tall || 5) * 42) : Math.max(lo + 6, a.y - 16), y1 = fl ? Math.min(hi - 4, a.y + (a.tall || 5) * 42) : Math.min(hi - 6, a.y + 96);
     whole(a.x, RAIL, g => { const G = flatGate(Q, { c, x: a.x, y0, y1, kind: a.kind, g: [g], also: FACE.includes(a.b) ? "back" : null }); if (a.x < xEnd - 60) trg.push(...G.pass(xB(a.b))); }); void both; }
+
+  // after a turn: arrows along the long step under him, up to where he jumps
+  for (const b of FACE) { const x0 = xB(b), nx = press.find(q => q.x > x0 + 60), S = SKINS[skinAt(x0 + 90)].ledge; if (nx && on(x0)) for (let x = x0 + 90, i = 0; x < nx.x - 45; x += 45, i++) { const p = P.pads.find(q => q.dir > 0 && x > q.x0 + 8 && x < q.x1 - 8 && Math.abs(q.y + 15 - nx.y) < 8); if (!p) continue; const l = c.hideAtStart(c.group()), y = p.y - 12.5;
+    whole(x, STEP, g => { for (const [col, zo, w, G] of [[S.top, 68, 4, [g]], ["#ffffff", 69, 6, [g, l]]]) for (const k of [-1, 1]) bar(x - 4, y + k * 6, x + 4, y, w, col, "B2", zo, p.up ? G.concat(p.up) : G); }); al(x0 + 20 + i * 28, l, 1, 0.06); al(x0 + 80 + i * 28, l, 0, 0.3); } }
 
   // ---- THE END: the last floor is an open deck under the moon
   { const S = SKINS[12]; for (let k = D.slice(deck.x0 + 40); k * W < deck.x1; k += 2) { const X = (k + 0.5) * W; if (X > deck.x1 || !on(X)) continue; D.on(k, STEP + 2, g => { rect(X - 3, TOP - 1, X + 3, TOP + 24, S.ink, "B3", 70, g); disk(X, TOP + 27, 9, 9, S.ledge.top, "B3", 72, g); bar(X - W, TOP + 21, X + W, TOP + 21, 4, S.ledge.trim, "B3", 71, g); }); } }
@@ -138,7 +145,7 @@ function dress(L, opt = {}) {
   for (let i = 0; i < ST; i++) { const ch = c.channel(hex(skyAt(SKY[0], (i + 0.5) / ST)), { own: true }), y0 = cam0 - HY + i * 2 * HY / ST; own.push(ch); for (let j = -SIDE; j < 7 + SIDE; j++) Q.put(211, -HX + (j + 0.5) * 130, y0 + HY / ST, { ch, z: "B5", zo: 1, sx: 131 / 30, sy: (2 * HY / ST + 1) / 30, groups: [sky.g] }); }
   SKY.forEach((q, i) => { if (i) own.forEach((ch, j) => trg.push(K.colour(xB(q.b) + 0.1 * j, ch, hex(skyAt(q, (j + 0.5) / ST)), q.secs))); });
   // GD's own background lies behind that sky and shows at both sides while a mirror portal turns the picture round: it takes the sky's middle colour
-  SKY.forEach((q, i) => { if (i) trg.push(K.colour(xB(q.b), 1000, hex(mix(skyAt(q, 0.5), "#3a1c50", 0.45)), q.secs)); });
+  SKY.forEach((q, i) => { if (i) trg.push(K.colour(xB(q.b), 1000, hex(mix(skyAt(q, 0.5), "#3a1c50", 0.2)), q.secs)); });
   // A DEPTH behind him (tools/turnplaces.js has the words): it goes with him at mx of his speed between beat b0 and b1, stands still in the view where a
   // building turns before or after that, and fades in and out there. mx over 1 = it slides the other way, as the far side does while he goes round
   const turning = b => TURNS.some(w => xB(b) >= w.a && xB(b) < w.b), layer = (mx, my, b0, b1) => { const g = c.group(), x0 = b0 <= 0 ? 0 : xB(b0), x1 = b1 >= ENDB ? xEnd : xB(b1), sIn = b0 > 0 && mx < 1 && turning(b0 - 1), sOut = b1 < ENDB && mx < 1 && turning(b1 + 1), xs = b0 <= 0 ? 0 : xB(b0 - (sIn ? 10 : 3)), xe = b1 >= ENDB ? xEnd : xB(b1 + (sOut ? 8 : 4));

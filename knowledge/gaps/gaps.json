@@ -37,4 +37,5 @@
  {"id": "rush", "area": "gameplay", "title": "a hazard right after a slope ends", "words": "if there is a slope and you instantly die whatever you do, just dont", "said": 3, "unit": "rate", "goal": 0, "doing": ""},
  {"id": "bare", "area": "gameplay", "title": "rolling or flying on a ground or roof where no block is drawn", "words": "i dont want those ground blocks anywhere", "said": 4, "unit": "rate", "goal": 0, "doing": ""},
  {"id": "pit", "area": "structures", "title": "a flown part whose floor or roof goes away for a moment", "words": "weird holes at joins", "said": 2, "unit": "rate", "goal": 0, "doing": "spots sent to the Hellgate rebuild"},
- {"id": "out", "area": "gameplay", "title": "a careless player gets out under or over the whole picture", "words": "i just flew out with the ball", "said": 1, "unit": "rate", "goal": 0, "doing": ""}]
+ {"id": "out", "area": "gameplay", "title": "a careless player gets out under or over the whole picture", "words": "i just flew out with the ball", "said": 1, "unit": "rate", "goal": 0, "doing": ""},
+ {"id": "lost", "area": "gameplay", "title": "something moves or turns and nobody can see in time where play goes on", "words": "it's not obvious where the gameplay is going to continue", "said": 3, "unit": "rate", "goal": 0, "doing": "spots sent to both tower threads"}]

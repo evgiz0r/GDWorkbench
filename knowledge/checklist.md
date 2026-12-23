@@ -1317,3 +1317,12 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - **A way up shows its landing first, and nothing stands on a floor that is not there yet** (doll house tower, GD pictures 2026-12-23): the camera
   starts for the next floor before the last click (tools/awkward.js `unseen`, which now reads reverse turns), and props over a hole that closes
   behind the player are taken out (tools/doll/rooms.js `clearHole`). Not caught by a tool in other levels yet: furniture hanging in a hole.
+- [ ] **A move, a turn or a teleport shows first where play goes on** (Evgeni 2026-12-23, tower floors and the dream levels: "it's not obvious where the gameplay is going to continue"): the floor
+  they land on stands still and is drawn 0.5 s before the landing and before they leave the last one; no needed click within 0.7 s of a turn, a mirror portal or a teleport; a turn has something
+  drawn to turn at; the player is the one on screen, not a copy of it. `node tools/awkward.js <level> --only lost` (rules.js "awkward"). A slope or a deco slice sliding sideways is not asked.
+- [ ] **A drawn spike stands square on its surface** (Evgeni 2026-12-23, turning tower: "it looks like the spike is on the air instead of being ... rotated"): on a slope its foot lies along the edge.
+  Use `thorn()` of tools/brush.js (test in tests/towers.js); tools/slopespike.js finds GD's own spikes that stand wrong. Not caught by a tool yet: spikes drawn from flat triangles by hand.
+- [ ] **One big idea at most twice in a level, each time another way** (Evgeni 2026-12-23: "2 times tower is enough. 1 in both direction ... not duplicating the same concept too much"): other places get a
+  related idea (a rocket that flies beside him, a climb) or plain play. The turning tower's test counts its turning stretches; not caught by a tool in other levels yet.
+- [ ] **The ceiling after a blue orb is far enough off for a normal tap** (turning tower at 1:52, 2026-12-23): the button must be allowed to stay down 130 ms+ before he lands on it, or he jumps again.
+  rules.js "release window"; no saw within three blocks before a gate (lib/beatplan.js guards).
