@@ -164,15 +164,8 @@ const CHECK = {
     P.forEach((p, i) => { const s = path[p.a]; if (FLY.has(s.mode)) return; const from = Math.max(0, (P[i - 1] ? P[i - 1].b + 1 : 0), p.a - 60), nx = P[i + 1], until = Math.min(L.end, nx ? nx.a - 8 : L.end, p.a + 1.5 * TPS);
       for (let j = 0; j < n; j++) { const d = Math.round(gauss(R) * K.NOISE_MS / MS), h = Math.round(gauss(R) * K.NOISE_MS / MS); const a = Math.max(from, p.a + d), b = Math.max(a + 2, p.b + d + (p.b - p.a > 30 ? h : 0)); const q = L.play(L.at(from), [{ a, b }], until); tried[i]++; if (q.dead) heat[i]++; } });
     // flying: a hand that sees where the route goes, FLY_LAG_MS late and FLY_NOISE units off, from the route's state every half second
-    const lag = Math.round(K.FLY_LAG_MS / MS), fly = [];
-    for (const q of stretches(path)) { if (!FLY.has(q.mode)) continue; for (let t = q.a + 2; t < q.b - 60; t += 120) { let dead = 0; for (let j = 0; j < n; j++) { const s = L.at(t); let held = false, off = gauss(R) * K.FLY_NOISE, seenY = s.y, seenV = s.vy, hist = [], press = false, cool = 0; const end = Math.min(q.b - 2, t + 180);
-          while (!s.dead && !s.done && s.tick < end) { if (s.tick % 24 === 0) off = off * 0.6 + gauss(R) * K.FLY_NOISE * 0.8; hist.push([s.y, s.vy, s.grav]); if (hist.length > lag) [seenY, seenV] = hist.shift();
-            const up = path[Math.min(L.end, s.tick + 10)].y + off, e = up - s.y; press = false; cool--;
-            if (q.mode === "wave") { const want = held ? e > -3 : e > 3; press = want && !held; held = want; }
-            else if (q.mode === "ship") { const pr = s.y + s.vy * 12 * 0.9, want = path[Math.min(L.end, s.tick + 24)].y + off > pr; const z = s.grav < 0 ? !want : want; press = z && !held; held = z; }
-            else if (q.mode === "swing") { const pr = s.y + s.vy * 14 * 0.9, tgt = path[Math.min(L.end, s.tick + 24)].y + off, needUp = tgt > pr + 4, needDn = tgt < pr - 4; held = false; if (cool <= 0 && ((needUp && s.grav > 0) || (needDn && s.grav < 0))) { press = held = true; cool = 24; } }
-            else { const pr = s.y + s.vy * 20, tgt = path[Math.min(L.end, s.tick + 24)].y + off; held = false; if (cool <= 0 && (s.grav > 0 ? pr < tgt - 14 : pr > tgt + 14)) { press = held = true; cool = 24; } }
-            GD.step(w, s, { press, held }); }
+    const FH = require("../lib/flyhand.js"), fly = [];   // the one flying hand, the generators use it too
+    for (const q of stretches(path)) { if (!FLY.has(q.mode)) continue; for (let t = q.a + 2; t < q.b - 60; t += 120) { let dead = 0; for (let j = 0; j < n; j++) { const s = FH.fly(GD, w, path, q.mode, L.at(t), Math.min(q.b - 2, t + 180), R);
           if (s.dead) { dead++; if (s.killer) L.killers.add(s.killer); } } fly.push({ t, v: dead / n, mode: q.mode }); } }
     const all = P.map((p, i) => tried[i] ? { t: p.a, v: heat[i] / tried[i], mode: path[p.a].mode } : null).filter(Boolean).concat(fly).sort((a, b) => a.t - b.t); L.heat = all;
     const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1] || 0; };
