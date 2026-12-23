@@ -6200,11 +6200,11 @@
   },
   {
    "t": 55.170833,
-   "hold": 0.1625
+   "hold": 0.166667
   },
   {
-   "t": 55.666667,
-   "hold": 0.495833
+   "t": 55.675,
+   "hold": 0.491667
   },
   {
    "t": 56.666667,
@@ -6267,8 +6267,8 @@
    "hold": 0.075
   },
   {
-   "t": 67.083333,
-   "hold": 0.075
+   "t": 67.079167,
+   "hold": 0.079167
   },
   {
    "t": 67.366667,
@@ -6311,40 +6311,40 @@
    "hold": 0.075
   },
   {
-   "t": 71.35,
-   "hold": 0.075
-  },
-  {
-   "t": 71.683333,
-   "hold": 0.075
-  },
-  {
-   "t": 72.016667,
-   "hold": 0.075
-  },
-  {
-   "t": 72.704167,
+   "t": 71.354167,
    "hold": 0.070833
+  },
+  {
+   "t": 71.6875,
+   "hold": 0.070833
+  },
+  {
+   "t": 72.020833,
+   "hold": 0.070833
+  },
+  {
+   "t": 72.708333,
+   "hold": 0.066667
   },
   {
    "t": 73.366667,
    "hold": 0.075
   },
   {
-   "t": 73.870833,
+   "t": 73.875,
+   "hold": 0.066667
+  },
+  {
+   "t": 74.208333,
+   "hold": 0.066667
+  },
+  {
+   "t": 74.5375,
    "hold": 0.070833
   },
   {
-   "t": 74.204167,
+   "t": 74.854167,
    "hold": 0.070833
-  },
-  {
-   "t": 74.533333,
-   "hold": 0.075
-  },
-  {
-   "t": 74.85,
-   "hold": 0.075
   },
   {
    "t": 75.2,
@@ -6455,8 +6455,8 @@
    "hold": 0.008333
   },
   {
-   "t": 92.791667,
-   "hold": 0.329167
+   "t": 92.795833,
+   "hold": 0.325
   },
   {
    "t": 93.620833,
@@ -6464,19 +6464,19 @@
   },
   {
    "t": 94.120833,
-   "hold": 0.3375
+   "hold": 0.341667
   },
   {
-   "t": 94.791667,
+   "t": 94.795833,
    "hold": 0.166667
   },
   {
-   "t": 95.291667,
+   "t": 95.295833,
    "hold": 0.166667
   },
   {
-   "t": 95.625,
-   "hold": 0.1625
+   "t": 95.629167,
+   "hold": 0.158333
   },
   {
    "t": 95.954167,
@@ -7127,8 +7127,8 @@
    "hold": 0.333333
   },
   {
-   "t": 202.2125,
-   "hold": 0.483333
+   "t": 202.216667,
+   "hold": 0.479167
   },
   {
    "t": 202.933333,
@@ -302641,7 +302641,68 @@
    }
   ],
   "// by hand: 136.0 s: the upside-down spider skimmed a slope corner with its head, 2 units inside the reach that kills a cube in GD",
-  "// by hand: 136.0 s: the upside-down spider skimmed a slope corner with its head, 2 units inside the reach that kills a cube in GD; the stub of slope at 26.7 s goes too"
+  "// by hand: 136.0 s: the upside-down spider skimmed a slope corner with its head, 2 units inside the reach that kills a cube in GD; the stub of slope at 26.7 s goes too",
+  "// by hand: 27.6 and 180.4 s: the wave slid from its safe floor onto a slope going down with no D tile and died there in real GD (probe run 4, 2026-12-23); the tiles go on down the slope",
+  [
+   1755,
+   320,
+   4,
+   {
+    "props": {
+     "129": "3"
+    }
+   }
+  ],
+  [
+   1755,
+   321,
+   3,
+   {
+    "props": {
+     "129": "3"
+    }
+   }
+  ],
+  [
+   1755,
+   321,
+   4,
+   {
+    "props": {
+     "129": "3"
+    }
+   }
+  ],
+  [
+   1755,
+   2032,
+   4,
+   {
+    "props": {
+     "129": "3"
+    }
+   }
+  ],
+  [
+   1755,
+   2033,
+   3,
+   {
+    "props": {
+     "129": "3"
+    }
+   }
+  ],
+  [
+   1755,
+   2033,
+   4,
+   {
+    "props": {
+     "129": "3"
+    }
+   }
+  ]
  ],
  "decochunk": {
   "route": "auto",

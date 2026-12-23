@@ -2205,6 +2205,14 @@ robot, normal gravity, moving up, the foot point inside the slope, no H block. O
 mirrored case (an upside-down cube falling head first onto a floor slope), a slow graze. No committed level's saved or planned
 route changes (124 levels, old rule against new). Test `node tests/ceil_head.js`; numbers knowledge/labs/gdlm121_full_run3.txt.
 
+### A wave sliding from a floor onto a slope going down (2026-12-23, the full Hellgate's second GD play)
+
+GD's wave rode the 45-degree slope at 7.07 over its line (its own half 5 / cos 45, not the cube's 5 + 15 tan 22.5 = 11.2 of "Slopes"
+above), left the floor the tick its middle was past the edge although its box still stood on the floor's block, and died on the first
+tick its box was clear of the last D block (1755). lib/physics.js `WAVERIDE` does the same (`GDLM_WAVERIDE=0` = old): y to 0.01 and the
+same death tick. Only the right-way-up wave on a floor slope is measured; upside down and rising slopes keep the old rule. Every
+committed level with a wave (64) keeps its routes. Test `node tests/wave_ride.js`; numbers knowledge/labs/gdlm121_full_run4.txt.
+
 ## A spider on a ceiling slope (GDLM 120 v9 in GD, 2026-12-21)
 
 A spider that teleports up onto an upside-down 45-degree slope with its centre still on the slope sits level (vy 0, grounded)

@@ -3968,5 +3968,71 @@
    ]
   ],
   "done": true
+ },
+ {
+  "why": "27.6 and 180.4 s: the wave slid from its safe floor onto a slope going down with no D tile and died there in real GD (probe run 4, 2026-12-23); the tiles go on down the slope",
+  "add": [
+   [
+    1755,
+    320,
+    4,
+    {
+     "props": {
+      "129": "3"
+     }
+    }
+   ],
+   [
+    1755,
+    321,
+    3,
+    {
+     "props": {
+      "129": "3"
+     }
+    }
+   ],
+   [
+    1755,
+    321,
+    4,
+    {
+     "props": {
+      "129": "3"
+     }
+    }
+   ],
+   [
+    1755,
+    2032,
+    4,
+    {
+     "props": {
+      "129": "3"
+     }
+    }
+   ],
+   [
+    1755,
+    2033,
+    3,
+    {
+     "props": {
+      "129": "3"
+     }
+    }
+   ],
+   [
+    1755,
+    2033,
+    4,
+    {
+     "props": {
+      "129": "3"
+     }
+    }
+   ]
+  ],
+  "done": true
  }
 ]

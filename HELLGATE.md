@@ -452,7 +452,7 @@ sections at fast speed; tiny auto parts in transitions; variety.
 - State 2026-12-23 09:00 UTC: built and dressed, 351 presses, clears at the song's end, 27 of 27 changes within 45 ms of their mark
   (`tools/beatshift.js`), 0 of 62 orbs skippable, 129,682 objects (138k before), zoom 1.0. Small auto bits: pads on half beats in the
   joins (`handpolish.js --autos`). By hand: two saws that close the way round the green dash orbs, straight posts under the first wave's
-  diamonds. First GD play (commit 8ae56648) died at 26.7 s, a cube thrown into a sloped ceiling; fixed with the sim rule CEILHEAD (knowledge/labs/gdlm121_full_run3.txt), second play pending. Not installed, not uploaded.
+  diamonds. First GD play (commit 8ae56648) died at 26.7 s, a cube thrown into a sloped ceiling; fixed with the sim rule CEILHEAD (knowledge/labs/gdlm121_full_run3.txt). Second play (3cbd9c7c) passed it and died at 27.6 s, a wave sliding from a D-armed floor onto a bare slope going down; fixed with the sim rule WAVERIDE and D blocks down that slope and the one at 180.4 s (knowledge/labs/gdlm121_full_run4.txt), third play pending. Not installed, not uploaded.
 - The 6 changes where a stray tap or a held button killed within 0.5 s are open (hand edits, 2026-12-23 09:06 UTC): a flat lid over the
   first blocks of both swings (their walls hide saws), a two block step for the spike after the 76 s robot gate, a slope from the gate
   up to the roof at both spiders (a tap by a straight gate edge teleports into its corner), and the roof level at 191 s. 0 of 45 kill now.

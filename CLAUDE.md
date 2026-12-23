@@ -1128,6 +1128,11 @@ Confirmed:
   degrees): the full Hellgate's GD run (2026-12-23, dead on tick 6413, a yellow pad under a sloped ceiling); the sim had pushed it down
   and gone on. lib/physics.js `CEILHEAD`, `GDLM_CEILHEAD=0` = old; the robot by the same rule is unmeasured, and so is an upside-down
   cube's head on a floor slope; `node tests/ceil_head.js`; routecheck: no saved route changes. knowledge/labs/gdlm121_full_run3.txt.
+- A wave slides down a 45-degree slope only while its box touches a D block (1755), at 7.07 (5 / cos 45) over the slope's line, from the
+  tick its middle is past the floor's edge; on the first tick clear of the last D block it dies (the full Hellgate's second GD play,
+  2026-12-23, dead on tick 6627; the sim had 11.2 and let it ride). So an armed floor that goes on down a slope needs D blocks down the
+  slope too. lib/physics.js `WAVERIDE`, `GDLM_WAVERIDE=0` = old; `node tests/wave_ride.js`; no saved route of the 63 other wave levels
+  changes; upside down and slopes going up unmeasured. knowledge/labs/gdlm121_full_run4.txt.
 - An orb turned off the grid is touched by its turned box and the player's turned box, both ways (the full Hellgate's GD run,
   2026-12-23: three -45 degree dash orbs taken 5-9 ticks later than the box around them gave; now 0-3). Press a turned orb well
   inside it. lib/physics.js `ORB_OBB`, `GDLM_ORB_OBB=0` = old; `node tests/turned_orb.js`; PHYSICS.md "Turned orbs".
