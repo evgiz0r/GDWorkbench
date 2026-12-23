@@ -139,6 +139,12 @@ Result (laptop, 2026-12-13, 20.2 s with Ichor): PULSE = 497 in every form (key 3
 its set scale), 236, 50 (0.29x-1.2x), 148, 405. STILL = 1764, 1765, 222, 1293, 211. Fix: tools/io.js writeGdlvl swaps every 497
 for 1764 (an 8-unit disk) at scale x 6.25 on every write (GDLM_STILLDISK=0 = off); growpulse.js NATIVE flags the pulsing ids.
 
+## GDLM 131 flow lab (specs/131_flow_lab.json, 2026-12-23): READY, waits on Evgeni's go
+45 s from the generators alone: cube, ball, ship, spider, cube, each 8-10 s, patterns that come back, mode changes on the beat
+(beatshift). Question: do the longer parts and the returning patterns clear in GD, and do the changes sound on the beat there?
+Run: `node tools/probe.js play file:levels/gdlm_131_flow_lab.gdlvl --sound`. In the sim: clears, 0 of 14 changes without grace; two joins
+still wait 1.8 and 2.1 s with no click (cube to ball, ship to spider).
+
 ## fxkit lab and fxmodes lab (tools/fxkitlab.js, tools/fxmodeslab.js, 2026-12-23)
 Both played in GD 2026-12-23, one attempt each, no install, both cleared. fxkit lab: 10.7 s, all 14 effects of tools/fxkit.js, 32 shots.
 fxmodes lab: 18.6 s, a room per mode, size, speed and gravity, one marker per event number (3604 key 430, 1-74), the small trail through
