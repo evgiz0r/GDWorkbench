@@ -15,6 +15,8 @@ Z.whole(L); ok(Z.check(L).length === 0, "still flipped after whole()");
 const v = L.objects.map(q => q.props[25]); ok(v.slice(0, 6).every(q => Number.isInteger(+q) && +q !== 0), "a fraction or a 0 is left: " + v.join(" "));
 const got = L.objects.slice(0, 7).map((q, i) => [LOOK.zOrder(q), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(q => q[1]); ok(got.join() === asked.join(), `drawn as ${got}, asked ${asked}`);
 ok(v[7] === "4", "a layer with whole orders was touched"); ok(Z.whole(L) === 0, "a second pass still changes something");
+// an orb lifted over the deco (1.3 over a disc at 1.2) stays over it
+const M = { objects: [o(1764, 1.2, 1), o(1764, 0.4, 2), o(1022, 1.3, 3)] }; Z.whole(M); ok(+M.objects[2].props[25] > +M.objects[0].props[25], "an orb sank under the deco");
 // the writer does it
 const f = path.join(os.tmpdir(), `zorder_${process.pid}.gdlvl`), R = io.readGdlvl(path.join(__dirname, "../levels/lab/gdlm_looks_demo.gdlvl"));
 R.level.objects.push(...mk().objects); io.writeGdlvl(f, R.rec, R.level); ok(!Z.check(io.readGdlvl(f).level).length, "writeGdlvl left pieces GD draws the other way round"); fs.unlinkSync(f);

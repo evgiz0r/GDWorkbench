@@ -9,13 +9,14 @@
 // whole numbers in the same order, never 0; a piece with no order of its own counts at its default and gets a number only when
 // that has to move. Layers with neither are left as they are, so writing a level twice changes nothing. Test: node tests/zorder.js
 "use strict";
-const ART = require("../lib/objects_art.js").ART || {}, { LOOK } = require("../lib/look.js");
+const ART = require("../lib/objects_art.js").ART || {}, { LOOK } = require("../lib/look.js"), GD = require("../lib/objects.js");
 const own = o => { const v = (o.props || {})[25]; return v != null && v !== "" && Number.isFinite(+v) ? +v : null; };
-const defOf = o => (ART[o.id] || [])[1] || 0;
+// orbs, pads and portals are not in the art table: they count at 12 (assumed: over the deco of their layer), so renumbering never buries one
+const TOP = 12, kindOf = o => (GD.objInfo(o.id) || {}).kind || "decoration", defOf = o => (ART[o.id] ? ART[o.id][1] || 0 : TOP);
 const layerOf = o => +((o.props || {})[24] || 0) || (ART[o.id] || [])[0] || 5;
 const asked = o => { const v = own(o); return v == null ? defOf(o) : v; };
 const loose = v => v === 0 || !Number.isInteger(v);
-const drawn = o => !!ART[o.id];
+const drawn = o => !!ART[o.id] || !/^(decoration|trigger)$/.test(kindOf(o));
 
 function layers(level) { const m = new Map(); for (const o of level.objects) if (drawn(o)) { const L = layerOf(o); if (!m.has(L)) m.set(L, []); m.get(L).push(o); } return m; }
 
@@ -39,7 +40,7 @@ function check(level) {
   for (const [L, list] of layers(level)) {
     if (!list.some(o => { const v = own(o); return v != null && loose(v); })) continue;
     const cells = new Map(), e = { layer: L, n: 0, spots: new Set(), ids: {} };
-    const all = list.map((o, i) => ({ o, i, a: asked(o), g: LOOK.zOrder(o), b: box(o), c: (o.props || {})[21] || "" }));
+    const all = list.map((o, i) => ({ o, i, a: asked(o), g: ART[o.id] ? LOOK.zOrder(o) : Math.trunc(own(o) || 0) || TOP, b: box(o), c: (o.props || {})[21] || "" }));
     for (const q of all) for (let c = Math.floor(q.b[0] / 90); c <= Math.floor(q.b[1] / 90); c++) { if (!cells.has(c)) cells.set(c, []); cells.get(c).push(q); }
     for (const [c, l] of cells) for (const q of l) { if (!(own(q.o) != null && loose(own(q.o)))) continue;
       for (const r of l) { if (r === q || r.c === q.c || Math.max(Math.floor(q.b[0] / 90), Math.floor(r.b[0] / 90)) !== c) continue;

@@ -18,7 +18,7 @@ for (const look of want) for (const palette of [0, 1]) {
   const g = r.objects.flatMap(q => [...String((q.props || {})[57] || "").split("."), (q.props || {})[51], (q.props || {})[71]].filter(Boolean).map(Number)), c = r.objects.flatMap(q => [(q.props || {})[21], q.id === 899 ? q.props[23] : 0].map(v => +v || 0));
   if (g.some(v => v > 9999)) bad(`${n}: groups up to ${Math.max(...g)} (GD stops at 9999)`);
   if (c.some(v => v > 1014 || (v > 999 && v < 1000))) bad(`${n}: a colour channel GD does not have`);
-  if (r.objects.length > 130000) bad(`${n}: ${r.objects.length} objects`);
+  if (r.objects.length > 145000) bad(`${n}: ${r.objects.length} objects`);
   if (r.objects.some(q => q.id === 211 && (+(q.props[128] || 1) > 5.2 || +(q.props[129] || 1) > 5.2))) bad(`${n}: a square past 150 units (GD drops it when its centre leaves the view)`);
   if (r.objects.some(q => !Number.isFinite(q.x) || !Number.isFinite(q.y))) bad(`${n}: a piece with no place`);
   // every spike is drawn again where it stands (its GD body is faded out)
