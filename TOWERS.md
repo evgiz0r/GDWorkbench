@@ -63,6 +63,9 @@ Cube, ship, ball, swing, cube, spider, cube.
   showed a fridge standing on planks that were not there yet and a lamp hanging from them.
 - GD run 2 (knowledge/labs/gdlm125_runs2.txt): three houses that use every room cleared at the first attempt, 60 fps, 1% low 58, load 0.5 s; the
   random level rolls another house at each start. The camera and furniture changes came after it: same play, not re-shot in GD.
+- GD run 3 (knowledge/labs/gdlm125_runs3.txt), with those changes: cleared, 60 fps, 34 pictures: no teleports, landings in view, no furniture in the
+  holes. Two flaws seen and fixed after it (not re-shot in GD): the start cover was never written (`cover()` returns a list, art.js read `.triggers`),
+  so the first 0.1 s showed the hidden teleport's jump and trail; wall stripes ran past the ceiling and stood up as stubs in the holes.
 - Known: GD's progress bar goes up and down, as he runs back and forth. tools/sceneview.js (and with it ~40 picture checks) reads levels with
   reverse turns right since this level.
 
