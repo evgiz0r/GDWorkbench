@@ -44,3 +44,24 @@
 - Seen and fixed after the run, deco only (tools/playsame.js: the same play, tick for tick): SWING and FINISH boards under GD's progress bar
   (now below the course), a grey slab on the skier's back and blank goggles at a quarter turn (lib/snow3d.js YAW_SORT), dark specks between
   the swing's lane pieces.
+
+## Round 4: v4, seed 9 (2026-12-23, commit e57b35de)
+
+| run | GD | sim |
+|---|---|---|
+| route | cleared | clears |
+| every press 42 ms early / late | cleared / cleared | clears / clears |
+| held 2.7-3.5 s | died tick 1023, x 1070, a saw | the same tick |
+| held 12.3-13.1 s | died tick 3030, x 3170, a saw | the same tick |
+| held 16.3-17.1 s, 39.5-40.3 s | cleared | clears |
+| held 27.5-28.3 s | died tick 6667, x 7774, a saw | the same tick |
+| held 52.3-53.1 s | died tick 13296, x 16377, a saw | the same tick |
+
+- Path against the sim: median gap 0.00, the wave's usual 1.30, at most 3.49 units at the ship gate (27.93 s).
+- 60 fps with 31,339 objects, worst frame ~20 ms (the ~50 ms hitches of run 1 are the screenshots). The mod ends a batch at the first clear, so
+  held runs that clear need a launch each.
+- 43 shots looked at. Drawn wrong, fixed after the run (deco only: tools/playsame.js, 15 input sets tick for tick alike): the kickers' stripes
+  mixed with the painted slabs' (now a dark plate with yellow ends); a 12-unit scrap of red net between two slabs at the ship gate (slabs joined);
+  the cave mouth's jagged shadow (gone); the grooming's ragged end at the gorge (a straight berm); big discs of 1764 have a soft stepped rim in
+  GD, so island rings are turned bars; green squares over the snow in wave / ship / swing (GD's own glitter by the look of it: 1819 "bg effect off"
+  at the start, to be seen in GD).

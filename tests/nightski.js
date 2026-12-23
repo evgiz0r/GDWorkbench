@@ -9,7 +9,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
 const F = path.join(ROOT, "levels/gdlm_121_night_slalom.gdlvl"), L = io.readGdlvl(F), lv = L.level, ev = JSON.parse(fs.readFileSync(F.replace(/\.gdlvl$/, ".planned.json"), "utf8")).events;
 const w = GD.makeWorld(lv.objects, lv.header), r = GD.run(w, ev), p = r.path, modes = []; for (const q of p) if (modes[modes.length - 1] !== q.mode) modes.push(q.mode);
 ok(r.done && !r.dead, "clears with the planned presses");
-ok(modes.join() === "cube,ball,wave,ship,swing,cube", "modes in order: " + modes.join(" "));
+ok(modes.join() === "cube,ball,cube,wave,ship,ball,swing,cube", "modes in order: " + modes.join(" "));
 ok(p.every(q => q.y > 60), "never on GD's ground (lowest " + Math.min(...p.map(q => q.y)).toFixed(0) + ")");
 ok(!lv.objects.some(o => o.id === 2067 || o.id === 1006), "no scale and no pulse trigger (his note: no pulses)");
 ok(require("../tools/channels.js").check(lv).ok, "no colour channel GD would draw white");
