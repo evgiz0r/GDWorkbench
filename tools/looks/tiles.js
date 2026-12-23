@@ -16,7 +16,7 @@ module.exports = {
     const bands = new Map(), band = d => { if (!bands.has(d)) bands.set(d, S.group()); return bands.get(d); }, cols = ["t2", "t3", "t4", "t5"], done = new Set();
     // the picture: big chevrons and diamonds, one motif over 6 x 6 tiles
     const rotOf = (c, r) => { const a = ((c % 6) + 6) % 6, b = ((r % 6) + 6) % 6; return (a < 3 ? (b < 3 ? 90 : 180) : (b < 3 ? 0 : 270)); }, colOf = (c, r) => { const a = Math.floor(c / 6), b = Math.floor(r / 6), q = ((c % 6) + 6) % 6, s = ((r % 6) + 6) % 6, ring = Math.max(Math.abs(q - 2.5), Math.abs(s - 2.5)) | 0; return cols[(((a * 2 + b * 3 + ring) % 4) + 4) % 4]; };
-    for (const C of S.comps) { S.fill(C, "t1", "T1", 0); for (const [c, r] of C.cells) { if (r < -6) continue; const x = c * 30 + 15, y = r * 30 + 15, g = band(c + (r >> 0)); done.add(c + "," + r); S.t([S.K.obj(693, x, y, { ch: S.ch(colOf(c, r)), z: 5, zo: 0.4, s: 0.9, rot: rotOf(c, r), groups: [g] })]); }
+    for (const C of S.comps) { S.fill(C, "t1", "T1", 0); for (const [c, r] of C.cells) { if (r < -6) continue; const x = c * 30 + 15, y = r * 30 + 15, g = band(c + (r >> 0)); done.add(c + "," + r); S.t([S.K.obj(693, x, y, { ch: S.ch(colOf(c, r)), z: 5, zo: 0.4, s: [[1, 0], [-1, 0], [0, 1], [0, -1]].every(q => C.full(c + q[0], r + q[1])) ? 0.92 : 0.7, rot: rotOf(c, r), groups: [g] })]); }
       for (const t of C.tris) { const m = [(t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3]; S.poly(t.map(p => [m[0] + (p[0] - m[0]) * 0.72, m[1] + (p[1] - m[1]) * 0.72]), colOf(Math.floor(m[0] / 30), Math.floor(m[1] / 30)), "T1", 0.4); } }
     S.lines([[2, 4, "rim", "T1", 2.9], [5.4, 3.2, "rimD", "T1", 2.8]]);
     // each diagonal row turns three times: ahead of the player, level with them, behind them

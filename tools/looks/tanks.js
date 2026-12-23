@@ -20,8 +20,8 @@ module.exports = {
   },
   structures(S) {
     const land = S.lands.map(l => ({ l, C: l.edge.comp })), fish = [];
-    for (const C of S.comps) { S.fill(C, "frame", "T1", 0);
-      for (const p of S.panels(C, { minW: 2, minH: 2, maxW: 14, maxH: 7, inset: 11 })) { const w = p.x1 - p.x0, h = p.y1 - p.y0, lv = p.y0 + h * (0.58 + S.R() * 0.14), am = Math.min(5, h * 0.09), g = S.group(); S.box(p.x0 - 3, p.y0 - 3, p.x1 + 3, p.y1 + 3, "air", "T1", 0.2);
+    for (const C of S.comps) { S.fill(C, "frame", "T1", 0); const inTank = [];
+      for (const p of S.panels(C, { minW: 2, minH: 2, maxW: 14, maxH: 7, inset: 11 })) { inTank.push(p); const w = p.x1 - p.x0, h = p.y1 - p.y0, lv = Math.max(p.y0 + h * 0.6, p.y1 - 30 - S.R() * 10), am = Math.min(5, h * 0.09), g = S.group(); S.box(p.x0 - 3, p.y0 - 3, p.x1 + 3, p.y1 + 3, "air", "T1", 0.2);
         surf(S, p.x0 - 1, p.x1 + 1, lv - am * 2 - 2, lv + 4, am, 78, "w1", "T1", 0.3, { g: [this.wv[0], g] }); surf(S, p.x0 - 1, p.x1 + 1, p.y0 - 8, lv, am, 62, "w2", "T1", 0.4, { g: [this.wv[1], g] }, 0.4); S.grad(p.x0, p.y0 - 3, p.x1, lv - am - 1, "bottom", "deep", "T1", 0.5);
         for (let x = p.x0 + 12; x < p.x1 - 20; x += 40 + S.R() * 50) { const L = 14 + S.R() * 22; if (L < p.x1 - x - 14) S.box(x, lv - am - 5, x + L, lv - am - 3.4, "w3", "T1", 0.6, { g: [this.wv[0], g] }); }
         for (let x = p.x0 + 14 + S.R() * 20; x < p.x1 - 12; x += 46 + S.R() * 50) for (let k = 0; k < 3; k++) { const H = (lv - p.y0) * (0.35 + S.R() * 0.4), t = (k - 1) * 0.24; S.poly([[x + k * 5 - 2.4, p.y0 - 2], [x + k * 5 + 2.4, p.y0 - 2], [x + k * 5 + t * H * 0.6 + 2, p.y0 + H * 0.6], [x + k * 5 + t * H, p.y0 + H]], "weed", "T1", 0.45, { g: this.wv[k % 2] }); }
@@ -33,7 +33,7 @@ module.exports = {
         for (const { l, C: D } of land) if (D === C && l.x > p.x0 - 40 && l.x < p.x1 + 40) { const x = S.xOfT(l.t), d = Math.min(7, h * 0.12); S.t([S.T.move(x, g, 0, d, 0.14, 15), S.T.move(S.xOfT(l.t + 0.15), g, 0, -d * 1.6, 0.22, 13), S.T.move(S.xOfT(l.t + 0.38), g, 0, d * 0.6, 0.3, 13)]); }
         // glass: a light edge, two reflections; steel posts with bolts
         S.frame(p, 11, 0, "frame", "T1", 1.4); S.box(p.x0, p.y1 - 2.2, p.x1, p.y1, "rim", "T1", 1.3); S.box(p.x0, p.y0, p.x0 + 2.2, p.y1, "frameL", "T1", 1.3); S.box(p.x1 - 2.2, p.y0, p.x1, p.y1, "frameD", "T1", 1.3); if (w > 60 && h > 40) { S.poly([[p.x0 + 16, p.y1 - 4], [p.x0 + 24, p.y1 - 4], [p.x0 + 12, p.y1 - 30], [p.x0 + 8, p.y1 - 30]], "rim", "T1", 1.25); } }
-      for (const q of C.rects) if (Math.min(q[2] - q[0], q[3] - q[1]) < 45 && q[2] - q[0] > 50) { const y = (q[1] + q[3]) / 2; S.box(q[0] + 8, y - 5, q[2] - 8, y + 5, "deep", "T1", 0.3); S.box(q[0] + 8, y - 5, q[2] - 8, y + 1.5, "w2", "T1", 0.4); for (let x = q[0] + 30; x < q[2] - 20; x += 60) S.box(x - 3, y - 7, x + 3, y + 7, "frameL", "T1", 0.6); } }
+      for (const q of C.rects) if (Math.min(q[2] - q[0], q[3] - q[1]) < 45 && q[2] - q[0] > 50 && q[3] > -150 && !inTank.some(p => q[0] < p.x1 && q[2] > p.x0 && q[1] < p.y1 && q[3] > p.y0)) { const y = (q[1] + q[3]) / 2; S.box(q[0] + 8, y - 5, q[2] - 8, y + 5, "deep", "T1", 0.3); S.box(q[0] + 8, y - 5, q[2] - 8, y + 1.5, "w2", "T1", 0.4); for (let x = q[0] + 30; x < q[2] - 20; x += 60) S.box(x - 3, y - 7, x + 3, y + 7, "frameL", "T1", 0.6); } }
     S.lines([[1.8, 3.6, "rim", "T1", 2.9], [6, 4.8, "frameD", "T1", 2.7]]);
     this.wv.forEach((g, i) => S.osc(g, i ? -9 : 9, 0, S.period * 2, i * 0.5)); void fish; for (const [f, x, go] of fish) { S.t(S.T.move(Math.max(0, x - 110), f, go, 0, 0.9 + go / 160, 15)); }
   },

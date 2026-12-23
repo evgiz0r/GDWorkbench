@@ -21,7 +21,7 @@ module.exports = {
   },
   structures(S) {
     for (const C of S.comps) { S.fill(C, "p3", "T1", 0);
-      for (const p of S.panels(C, { minW: 2, minH: 2, maxW: 14, maxH: 6, inset: 15 })) { const h = p.y1 - p.y0, x0 = p.x0 - 1, x1 = p.x1 + 1; if (h < 20) continue; S.box(p.x0 - 5, p.y0 - 5, p.x1 + 5, p.y1 + 5, "p4", "T1", 0.2);
+      for (const p of S.panels(C, { minW: 2, minH: 2, maxW: 14, maxH: 6, inset: 15 })) { const h = p.y1 - p.y0, x0 = p.x0 - 1, x1 = p.x1 + 1; if (h < 26) continue; S.box(p.x0 - 5, p.y0 - 5, p.x1 + 5, p.y1 + 5, "p4", "T1", 0.2);
         [["w1", 0.72, 13, 120, 0], ["w2", 0.5, 11, 92, 1], ["w3", 0.26, 9, 74, 0]].forEach(([c, k, amp, len, d], i) => { const g = this.roll[i], y = p.y0 + h * k, A = Math.min(amp, h * 0.14); crest(S, x0, x1, y + 1, A, len, 7, ["ws", "ws2", "ws3"][i], "T1", 0.3 + i * 0.2, { g }); wave(S, x0, x1, p.y0 - 5, y, A, len, c, "T1", 0.4 + i * 0.2, { g }); }); S.frame(p, 15, 13, "p3", "T1", 1.5); } }
     S.lines([[2, 4, "lip", "T1", 2.9], [8, 8.2, "p1", "T1", 2.6], [17, 10.2, "p2", "T1", 2.2], [25.5, 7.2, "p3", "T1", 1.8]]);
     S.lines([[13.6, 4, "shade", "T1", 2.3], [23.4, 4, "shade", "T1", 1.9], [30.6, 4, "shade", "T1", 1.6]], {});

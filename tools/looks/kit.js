@@ -75,6 +75,23 @@ function read(level, o) {
   return { GD, objs, path, tOfX, xOfT, cells, slopes: slo, sloAt: new Map(slo.map(s => [key(s.c, s.r), s])), blocks, slopeObjs: slopes, spikes, saws, hazards, curves, smooth, lands, jumps, key, endX: X[X.length - 1], info };
 }
 
+// a convex polygon (counter-clockwise) as the fewest GD shapes: a fan of triangles from its best corner (a triangle = one right triangle,
+// or two), or slabs across one of its edges' directions (a rectangle + a right triangle on each slanted end). -> [{sq} | {tri}]
+const rights = t => { const d = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2, l = [d(t[1], t[2]), d(t[2], t[0]), d(t[0], t[1])].sort((a, b) => a - b); return Math.abs(l[0] + l[1] - l[2]) < 2e-3 * l[2] ? 1 : 2; };
+function pieces(P) {
+  let best = null, n = P.length; const offer = (cost, list) => { if (!best || cost < best.cost) best = { cost, list }; };
+  for (let k = 0; k < (n > 3 ? n : 1); k++) { const l = []; let cost = 0; for (let i = 1; i + 1 < n; i++) { const t = [P[k], P[(k + i) % n], P[(k + i + 1) % n]]; if (area(t) < 0.05) continue; cost += rights(t); l.push({ tri: t }); } offer(cost, l); }
+  if (n > 3) for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.5) continue;
+    for (const d of [[(b[0] - a[0]) / L, (b[1] - a[1]) / L], [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]]) { const e = [-d[1], d[0]], Q = P.map(p => [p[0] * d[0] + p[1] * d[1], p[0] * e[0] + p[1] * e[1]]), ss = Q.map(q => q[0]).sort((x, y) => x - y).filter((v, i, z) => !i || v - z[i - 1] > 0.05), back = (u, v) => [d[0] * u + e[0] * v, d[1] * u + e[1] * v];
+      const cut = s => { let lo = Infinity, hi = -Infinity; for (let i = 0; i < n; i++) { const p = Q[i], q = Q[(i + 1) % n]; if ((p[0] - s) * (q[0] - s) > 0 || p[0] === q[0]) continue; const v = p[1] + (q[1] - p[1]) * (s - p[0]) / (q[0] - p[0]); lo = Math.min(lo, v); hi = Math.max(hi, v); } return [lo, hi]; };
+      let cost = 0, ok = true; const l = []; for (let i = 0; ok && i + 1 < ss.length; i++) { const s0 = ss[i], s1 = ss[i + 1], w = s1 - s0, m0 = cut(s0 + w * 0.25), m1 = cut(s0 + w * 0.75), ex = j => [m0[j] - (m1[j] - m0[j]) / 2, m1[j] + (m1[j] - m0[j]) / 2], [l0, l1] = ex(0), [u0, u1] = ex(1), lo = Math.max(l0, l1), hi = Math.min(u0, u1);
+        if (hi - lo < -0.05) { ok = false; break; } if (hi - lo > 0.05) { cost += Math.ceil(w / 150) * Math.ceil((hi - lo) / 150); l.push({ sq: [back(s0, (lo + hi) / 2), back(s1, (lo + hi) / 2), hi - lo] }); if (hi - lo > 150) ok = false; }
+        if (Math.abs(l0 - l1) > 0.08) { cost++; l.push({ tri: [back(s0, l0), back(s1, l1), l0 < l1 ? back(s0, l1) : back(s1, l0)] }); }
+        if (Math.abs(u0 - u1) > 0.08) { cost++; l.push({ tri: [back(s0, u0), back(s1, u1), u0 > u1 ? back(s0, u1) : back(s1, u0)] }); } }
+      if (ok) offer(cost, l); } }
+  return best.list;
+}
+
 // ---------------------------------------------------------------- one section
 function dress(level, o) {
   const W = read(level, o), GD = W.GD, out = [], notes = [], { key, tOfX, xOfT } = W, used = new Set(), usedCh = new Set();
@@ -113,7 +130,7 @@ function dress(level, o) {
         if (Math.abs(dot(e[0], e[1])) < 1e-3 * l[0] * l[1] + 1e-6 && Math.abs(dot(e[1], e[2])) < 1e-3 * l[1] * l[2] + 1e-6 && Math.abs(l[0] - l[2]) < 1e-2) { const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], s = m(P[0], P[3]), f = m(P[1], P[2]);
           if (Math.abs(e[0][1]) < 1e-3 || Math.abs(e[0][0]) < 1e-3) { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return S.box(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), c, z, zo, a); }
           return S.bar(s[0], s[1], f[0], f[1], l[1], c, z, zo, a); } }
-      const at = A(c, z, zo, a); for (let i = 1; i + 1 < P.length; i++) for (const r of SV.triToRight([P[0], P[i], P[i + 1]].map(p => [p[0], -p[1]]), null, 1, a.grow == null ? 0.4 : a.grow))
+      const at = A(c, z, zo, a), gr = a.grow == null ? 0.4 : a.grow; for (const q of pieces(P)) if (q.sq) { const [p0, p1, th] = q.sq, L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), e = gr / 2 / L; S.bar(p0[0] - (p1[0] - p0[0]) * e, p0[1] - (p1[1] - p0[1]) * e, p1[0] + (p1[0] - p0[0]) * e, p1[1] + (p1[1] - p0[1]) * e, th + gr, c, z, zo, a); } else for (const r of SV.triToRight(q.tri.map(p => [p[0], -p[1]]), null, 1, gr))
         put(693, r.x, -r.y, Object.assign({}, at, { sx: r3(r.w / U), sy: r3(r.h / U), rot: ((r.rot % 360) + 360) % 360, flipX: !!r.fx })); };
     // a soft strip (GD's 1293): full colour at `side`, gone at the other end
     S.grad = (x0, y0, x1, y1, side, c, z, zo, a) => { if (x1 < x0) [x0, x1] = [x1, x0]; if (y1 < y0) [y0, y1] = [y1, y0]; const hz = side === "left" || side === "right", w = hz ? y1 - y0 : x1 - x0, h = hz ? x1 - x0 : y1 - y0, n = Math.max(1, Math.ceil(w / 150));
