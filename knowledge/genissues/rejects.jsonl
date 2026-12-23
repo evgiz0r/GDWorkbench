@@ -52269,3 +52269,15 @@
 {"at":"2026-12-23T13:10:25.438Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":[]}
 {"at":"2026-12-23T13:10:25.439Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13004,"ok":true,"terms":[]}
 {"at":"2026-12-23T13:10:25.440Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13005,"ok":true,"terms":[]}
+{"at":"2026-12-23T14:54:46.860Z","kind":"seed","level":"GDLM 131 flow lab","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13102,"ok":true,"terms":["empty ends=0.76","low cps=0.18"]}
+{"at":"2026-12-23T14:54:47.097Z","kind":"seed","level":"GDLM 131 flow lab","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13104,"ok":true,"terms":["low cps=0.18"]}
+{"at":"2026-12-23T14:54:47.400Z","kind":"seed","level":"GDLM 131 flow lab","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13107,"ok":true,"terms":["spam"]}
+{"at":"2026-12-23T14:54:48.870Z","kind":"seed","level":"GDLM 131 flow lab","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13106,"ok":true,"terms":["seam out=10"]}
+{"at":"2026-12-23T14:54:49.117Z","kind":"seed","level":"GDLM 131 flow lab","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13101,"ok":true,"terms":["seam out=30"]}
+{"at":"2026-12-23T14:54:49.459Z","kind":"seed","level":"GDLM 131 flow lab","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13103,"ok":true,"terms":["seam out=20"]}
+{"at":"2026-12-23T14:56:28.955Z","kind":"seed","level":"GDLM 131 flow lab","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13106,"ok":true,"terms":[]}
+{"at":"2026-12-23T14:56:29.426Z","kind":"seed","level":"GDLM 131 flow lab","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13107,"ok":true,"terms":["empty ends=0.41","spam"]}
+{"at":"2026-12-23T14:56:29.887Z","kind":"seed","level":"GDLM 131 flow lab","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13100,"ok":true,"terms":["spam"]}
+{"at":"2026-12-23T14:56:30.739Z","kind":"seed","level":"GDLM 131 flow lab","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13105,"ok":true,"terms":["empty ends=0.3","seam out=10","low cps=0.01"]}
+{"at":"2026-12-23T14:56:31.146Z","kind":"seed","level":"GDLM 131 flow lab","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13108,"ok":true,"terms":["low cps=0.01"]}
+{"at":"2026-12-23T14:56:31.483Z","kind":"seed","level":"GDLM 131 flow lab","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13102,"ok":true,"terms":["seam out=10","low cps=0.01"]}

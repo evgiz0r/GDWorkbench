@@ -769,7 +769,10 @@ function stepcube(o) {
     // k = the change, from = the column it is due at, len = the stretch's length (columns of the piece's own speed: 1.8 s and up)
     L.forEach((k, i) => CH.push({ k, from: i ? 4 + w * (i + 0.08) : 4 + w * (0.08 + 0.22 * R()), len: Math.max(1.8 * CPS0, w * (0.36 + 0.14 * R())) })); 
     // design.speedAt = where along the piece (0..1) the faster stretch starts: the loud part of its music (typebuild)
-    if (DS.speedAt != null) { const q = CH.find(c => c.k === "speed"); if (q) { q.from = Math.max(4, +DS.speedAt * W); CH.sort((a, b) => a.from - b.from); } } }
+    // (the other stretch goes to the longer side of it, or out when neither has room: before, the mini one ate the music's place)
+    if (DS.speedAt != null) { const q = CH.find(c => c.k === "speed"), z = CH.find(c => c.k === "size"); if (q) { q.from = Math.max(4, +DS.speedAt * W); q.len = Math.min(q.len, W - ENDC - q.from - 2.7 * CPS0);
+      if (z) { const pre = q.from - 4 - 1.2 * CPS0, a1 = q.from + q.len + 1.5 * CPS0, post = W - ENDC - a1 - 2.7 * CPS0, need = 1.8 * CPS0; if (post >= pre) z.from = a1; else z.from = 4; z.len = Math.min(z.len, Math.max(pre, post)); if (z.len < need) CH = CH.filter(c => c !== z); }
+      if (q.len < 1.5 * CPS0) q.len = 1.5 * CPS0; CH.sort((a, b) => a.from - b.from); } } }
   const UPSP = { "0.5x": "1x", "1x": "2x", "2x": "3x", "3x": "2x" }, SPL = { "0.5x": "0", "1x": "1", "2x": "2", "3x": "3" };
   function change(kind, back, force) { const n = presses.length, sp = back ? SPN : SPB[DS.speedTo] && DS.speedTo !== SPN ? DS.speedTo : UPSP[SPN], cps1 = kind === "speed" ? CPS0 * SPB[sp] / SPB[SPN] : CPS;
     const ch = kind === "size" ? (back ? "S" : "I") : SPL[sp], mini1 = kind === "size" ? !back : MINI, room = 0.62 * cps1;

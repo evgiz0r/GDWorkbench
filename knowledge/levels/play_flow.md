@@ -60,5 +60,6 @@ Full Hellgate gives 33 notes. Of the 26 newer and 7 main levels with a route, SA
 ## Open
 
 - Built into the ground-mode generators 2026-12-23 (tools/stepgen.js; knowledge/section_types.md "Changes, pace and dashes inside a
-  piece"). Still open there: flat rolling in ball / spider, clicks a second. typebuild has to pass the song's loudness and plan the zoom.
+  piece"). Still open there: flat rolling in ball / spider, clicks a second. typebuild passes the song's loudness and plans the camera
+  (tools/camplan.js at the end of `--run`, `brief.camera: false` = off) since the same day.
 - More solved spider, swing and wave stretches from 2.2 levels.
