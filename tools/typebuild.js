@@ -2233,6 +2233,16 @@ if (require.main === module) {
       else { console.log(`   reroll not kept (${p2 ? p2.blocks + (PATCH ? " patched blocks" : " would-be patches") + " against " + patch.blocks : "it does not clear"}): the first build back`);
         fs.writeFileSync(out, keepTxt); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), keepMap.join("\n") + "\n"); remake("make back (reroll not kept)"); avoidAll.delete(secs[0].seed); patch.bySection[secs[0].i].blocks = 0; } }
     patchRow = PATCH ? { blocks: patch.blocks, hazards: patch.hazards, removed: patch.removed } : { blocks: 0, hazards: 0, removed: 0, needs: patch.found || 0, needsInSections: patch.blocks };
+    // THE HAND'S ROUND (Evgeni 2026-12-23: "i want everything that we are doing again to be for everyone for later"): the tools the full
+    // Hellgate was gone over with, on every new level -- holes at joins, fair ways in, no part to sit out, corners, curved walls, a camera
+    // that shows the next target (tools/handround.js; each step kept only while the route clears). brief.handRound: false = off, or
+    // {"skip": ["camera"]}; a --section rebuild runs it too, on the whole level (~45 s for 94 s of level)
+    if (brief.handRound !== false) try {
+      const L0 = require("./io.js").readGdlvl(path.join(ROOT, lv)), sv = require("./solutions.js").get(L0.levelStr);
+      if (sv && sv.events) { const rf = path.join(ROOT, "local", "tmp", PB + ".handround.json"); fs.mkdirSync(path.dirname(rf), { recursive: true }); fs.writeFileSync(rf, JSON.stringify({ events: sv.events }));
+        const skip = (brief.handRound || {}).skip || [], hr = run(["--stack-size=30000", "tools/handround.js", brief.out, "--route", rf, "--write", ...(skip.length ? ["--skip", skip.join(",")] : [])], "the hand's round");
+        if (hr.status === 0 && /^[1-9]\d* step\(s\) kept/m.test(hr.stdout || "")) remake("make again after the hand's round"); }
+      else console.log("   the hand's round: no saved route, left out"); } catch (e) { console.log("   the hand's round failed: " + e.message.slice(0, 160)); }
     // THE LEVEL FIRST, THE JUDGE AFTER (Evgeni 2026-12-02, "what takes so long": the checks were ~8 of a 93 min build, run before
     // anyone could see the level): it goes into the viewer (wip put, the live folder) the moment make is done, every build, and
     // the checks run in the background (--checks waits for them, as before)
