@@ -95,7 +95,8 @@ const TIER_OF = { bridge: "normal", break: "normal", entry: "hard", groove: "har
 // in effects as well as colour and pace ("i want veriaty between sections, in colors/pacing/effects. keeping the same vibe")
 // no "chase" (Evgeni on Hellgate v13 at 46 s: "blocks are breaking, by design?" -- its rows of lights at block height toggling on
 // the half beats read as the play blocks breaking)
-const FX_OF = { break: ["clouds", "none"], entry: ["clouds", "screenFrame"], groove: ["clouds", "none"], build: ["screenFrame", "clouds"], drop: ["screenFrame", "none"] };
+// no "screenFrame" (Evgeni 2026-12-21 on Hellgate 1:34 v24: "same for the \"camera\" deco"): a frame riding the screen is never picked
+const FX_OF = { break: ["clouds", "none"], entry: ["clouds", "none"], groove: ["clouds", "none"], build: ["clouds", "none"], drop: ["none"] };
 const LOOK_OF = { bridge: "break", break: "break", drop: "drop", build: "drop" };   // else the level's first look ("calm")
 
 const tilesOf = map => LS.tiles({ map });
@@ -133,6 +134,8 @@ const NEED_PEN = 80;
 // join check no longer takes pieces out round a death point (that section is regenerated instead). brief.doors: false = the
 // old matched seams.
 const DOOR_RAISE = 6, DOOR_MISS = 1, GROUND_DOOR = /^(cube|cube-ud|robot|ball|spider)$/;
+const RUN_PLAN = new Set(["smoothship", "smoothswing"]);   // pieces whose flight is planned from the run-up in front (runUp, g184)
+let RUNX = null;   // that run-up while such a piece is made again
 const N_ = require("./needs.js");
 // the mode name at each section gate (brief "gateSigns": true | {first: true, speed: false}): one sign where the mode (or its
 // gravity) changes, t = the section's start in level seconds; tools/scenes/typefx.js hangs them with tools/levelsigns.js
@@ -245,15 +248,25 @@ function fillSlits(g, H, W) {
       break; } }
   return n;
 }
-function waveArm(g, H, W, cols) {
-  const at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c], FL = "#/\\", CE = "#7r"; let n = 0;
+// size: a SIZE portal inside a wave arms only its grace room (8 columns, sectiongen hugWave ROOM; was 6 until g196): Hellgate 1:34 v15's mini -> normal at 29-32 s
+// got a D roof 16 columns long and a held wave slid it past 3 planned presses (tools/slides.js, 2026-12-20, g186)
+// FLAT SURFACES ONLY (g187, Hellgate 1:34 v17 in GD, probe 2026-12-20): an upside-down wave armed by a D tile rose into a
+// ceiling slope at its way in; the sim rode it down at once, GD held it flat ~8 ticks 5 units higher, and the wave died 13 units
+// off the sim's path 0.75 s later. What GD does with a D tile on a slope is not measured (tools/waveslidewho.js: a D tile does
+// not save a head-on hit), so slopes are never armed: the plan and the join check keep clear of them, as unarmed walls kill
+// alike in GD and the sim. GDLM_WAVEARM_SLOPES=1 = arm slopes too (the old way)
+function waveArm(g, H, W, cols, size = new Set()) {
+  const slopes = process.env.GDLM_WAVEARM_SLOPES === "1", open = ch => ch === "." || ch === "D" || ch === "I" || ch === "S";
+  // (a size gate fills its column with its letter: the floor under it and the roof over it were never armed, and a wave let go
+  // at the gate died on the bare block under it, 0.1 s after the portal: g196. The gate's end cell becomes the D tile when 3+ stay)
+  const at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c], FL = slopes ? "#/\\" : "#", CE = slopes ? "#7r" : "#"; let n = 0;
   for (const pc of cols) { const c0 = Math.max(0, Math.floor(pc) - 5); let reach = 0;
     for (let c = c0; c < W; c++) { let r = 0;
-      while (r < H) { while (r < H && at(c, r) !== "." && at(c, r) !== "D") r++; const a = r; while (r < H && (at(c, r) === "." || at(c, r) === "D")) r++; const b = r - 1;
+      while (r < H) { while (r < H && !open(at(c, r))) r++; const a = r; while (r < H && open(at(c, r))) r++; const b = r - 1, free = ch => ch === "." || ((ch === "I" || ch === "S") && b - a >= 4);
         if (a > b || a >= H) break; if (c <= pc) reach = Math.max(reach, b - a + 4);
-        if (FL.includes(at(c, a - 1)) && at(c, a) === ".") { g[H - 1 - a][c] = "D"; n++; }
-        if (b + 1 < H && CE.includes(at(c, b + 1)) && b > a && at(c, b) === ".") { g[H - 1 - b][c] = "D"; n++; } }
-      if (c > pc && c - pc >= Math.min(14, reach)) break; } }
+        if (FL.includes(at(c, a - 1)) && free(at(c, a))) { g[H - 1 - a][c] = "D"; n++; }
+        if (b + 1 < H && CE.includes(at(c, b + 1)) && b > a && free(at(c, b))) { g[H - 1 - b][c] = "D"; n++; } }
+      if (c > pc && c - pc >= Math.min(size.has(pc) ? 8 : 14, reach)) break; } }
   return n;
 }
 // the last gravity portal of a section map in column order ("G" upside down, "N" normal, null none); a blue / green orb or a blue pad (B, E, K)
@@ -264,6 +277,23 @@ function lastGrav(map) {
   for (let c = W - 1; c >= 0; c--) { let g = null; for (let i = 0; i < H; i++) { const ch = map[i][c]; if (ch === "G" || ch === "B" || ch === "E" || ch === "K") return "G"; if (ch === "N") g = "N"; } if (g) return g; }
   return null;
 }
+// WHERE THE SECTION BEFORE REALLY LEAVES (one rule for joinPad and the piece's own check, runOn): scenejoin reads a floor as
+// the solid run from the ground up, so a cube / robot leaving on a FLOATING floor over a spike pit (every level since "no
+// ground", Evgeni 2026-12-14) read "floor 0": Hellgate 1:34 v14's 2x cube left on a row-8 platform, the join built a "low exit"
+// from the pit's ground into the smooth ship, the cube fell 8 rows into its wall and no ship seed got through (the join check
+// ran out of rounds, 2 h). Now the floor under the route's last row in the last column is the exit floor (exit.floor).
+// Ball / spider: hanging under its roof (g149) or leaving mid-flip (g164), as before.
+function joinPrev(a, exitRow) {
+  const base = { ...a, lowRise: true }; if (exitRow == null || !a) return base;
+  const last = (a.T || []).filter(q => q.c === a.w - 1);
+  if (/^(ball|spider)$/.test(a.mode || "")) {
+    if (last.some(q => q.r === exitRow + 1 && q.t === "#")) return { ...base, exit: { row: exitRow, hang: true } };
+    const under = last.filter(q => q.t === "#" && q.r < exitRow).map(q => q.r), fl = under.length ? Math.max(...under) + 1 : 0;
+    return exitRow >= fl + 2 ? { ...base, exit: { air: exitRow, stood: fl } } : base; }
+  if (/^(cube|robot)$/.test(a.mode || "")) {
+    const under = last.filter(q => /[#\/\\]/.test(q.t) && q.r < exitRow).map(q => q.r);
+    if (under.length) { const f = Math.max(...under) + 1; if (f > SJ.floorEdge(a.T, a.w - 1, "R")) return { ...base, exit: { floor: f } }; } }
+  return base; }
 function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier = null) {
   // a ball / spider that ends hanging under its roof: scenejoin leaves the floor far under it as a step, no ramp (g149)
   const hang = exitRow != null && a && /^(ball|spider)$/.test(a.mode || "") && (a.T || []).some(q => q.c === a.w - 1 && q.r === exitRow + 1 && q.t === "#");
@@ -272,7 +302,7 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier 
   // exit row (exit.air over exit.stood), so the portal stands where it flies, not on the floor it left
   let fl = null; if (!hang && exitRow != null && a && /^(ball|spider)$/.test(a.mode || "")) { const under = (a.T || []).filter(q => q.c === a.w - 1 && q.t === "#" && q.r < exitRow).map(q => q.r); fl = under.length ? Math.max(...under) + 1 : 0; }
   const midFlip = fl != null && exitRow >= fl + 2;
-  const j = SJ.join(hang ? { ...a, lowRise: true, exit: { row: exitRow, hang: true } } : midFlip ? { ...a, lowRise: true, exit: { air: exitRow, stood: fl } } : { ...a, lowRise: true }, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
+  const j = SJ.join(joinPrev(a, exitRow), b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
   // a core that ends on a slope (its ramp up to the next floor) gets one more flat tail column, so the portal 2 columns into
   // the tail has 2 flat blocks before it (g125, Hellgate v7's ball portal right at the top of its ramp: "a step before it")
   const ramp = last.some(q => q.t !== "#" && /[\/\\]/.test(q.t)) ? 1 : 0;
@@ -314,13 +344,13 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null, tier 
       const FLT = new Set(["#", "/", "\\"]), ROOM = 3, ftop = c => { let r = 0; while (has.has(c + "," + r) && out.some(q => q.c === c && q.r === r && FLT.has(q.t))) r++; return r; };
       for (let c = 0; c < portalAt; c++) { const up = Math.max(0, ftop(c) + ROOM - rows[0]);
         for (const rr of rows) if (!has.has(c + "," + (rr + up))) out.push({ t: "#", c, r: rr + up }); } } }
-  return { n, core: j.n, why: j.why, lead: L, tail: TAIL, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt, tier), jumpIn: out.some(q => q.jumpIn), blocked: joinBlock(a, out, n, portalAt, exitRow, !!j.low, j.portal && j.portal.r) };
+  return { n, core: j.n, why: j.why, lead: L, tail: TAIL, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt, tier, b), jumpIn: out.some(q => q.jumpIn), blocked: joinBlock(a, out, n, portalAt, exitRow, !!j.low, j.portal && j.portal.r) };
 }
 // A PRESS IN EVERY LONG JOIN (Evgeni 2026-11-29 on the short Hellgate: "strong transitions between sections", "energetic a bit
 // more"; its judge found 2.0-3.4 s with no click across every join, the join's ramps and tapers alone ~1-1.8 s): out of a jumping
 // mode (cube, robot) a join of 10+ columns gets one spike on a flat stretch of its floor with open air above, so the player jumps
 // in the middle of the change instead of riding it out. Returns the spike's column (null: none fits, the join stays as drawn).
-function joinJump(a, out, n, portalAt, tier = null) {
+function joinJump(a, out, n, portalAt, tier = null, b = null) {
   if (!a || !/^(cube|robot)$/.test(a.mode || "") || n < 5) return null;
   const at = new Map(); for (const q of out) { if (!at.has(q.c)) at.set(q.c, new Map()); at.get(q.c).set(q.r, q.t); }
   // left of the join is the section before, whose last column the LEAD columns copy: same floor
@@ -349,8 +379,18 @@ function joinJump(a, out, n, portalAt, tier = null) {
   const ok = [];
   // right after the section (c 1) only when its last 3 columns hold no hazard: no spike 2 blocks after its own
   const tailHaz = (a.T || []).some(q => q.c >= a.w - 3 && /[\^vojnim]/.test(q.t));
-  for (let c = tailHaz ? 2 : 1; c <= portalAt - 4; c++) { const f = floor(c); if (!f) continue;
-    if ([c - 2, c - 1, c + 1].every(k => floor(k) === f && clear(k, f)) && clear(c, f)) ok.push(c); }
+  // INTO A SHIP / UFO / SWING THE JUMP LANDS FIRST (g184, Hellgate v15 2026-12-20): a jump that carried the cube into a ship
+  // portal gave the ship the jump's vy, which the piece's planned flight (planned from a walk-in) never had: the plan died
+  // 0.6 s in and the join check patched 4 s of ship with 0-tick taps. A cube jump spans ~4 columns at 1x, ~5 at 2x, ~6.5 at
+  // 3x: the spike stands 9 columns before the portal, so the player lands and walks in (the wave keeps no vy: unchanged)
+  const lastC = b && /^(ship|ufo|swing)$/.test(b.mode || "") ? portalAt - 9 : portalAt - 4;
+  // (and it LANDS ON THE FLAT (g184, v15 --section 10: the spike 9 columns before the portal stood right before the join's ramp,
+  // the cube came down on the slope, was launched off its top and met the portal in the air anyway): into a ship / ufo / swing
+  // the 8 columns after the spike are its own floor, no slope cell -- the landing and a step of walk before any ramp)
+  const slopeC = k => [...((at.get(Math.max(0, k)) || new Map()).values())].some(t => /[\/\\r7]/.test(t));
+  const landOk = (c, f) => !(b && /^(ship|ufo|swing)$/.test(b.mode || "")) || Array.from({ length: 8 }, (_, i) => c + 1 + i).every(k => k >= portalAt || (floor(k) === f && !slopeC(k)));
+  for (let c = tailHaz ? 2 : 1; c <= lastC; c++) { const f = floor(c); if (!f) continue;
+    if ([c - 2, c - 1, c + 1].every(k => floor(k) === f && clear(k, f)) && clear(c, f) && landOk(c, f)) ok.push(c); }
   if (!ok.length) return null;
   // the LAST spot that fits: the jump carries the player into the change (Evgeni 2026-11-30: a transition is safe, and play
   // resumes "ideally with the player jumping into the next part"); an early one left 2 s of riding after it (short Hellgate v2)
@@ -477,6 +517,8 @@ function bandPortalY(map, p, gate, at, dy0, sc0, end, anchor) {
   }
   return null;
 }
+// does the section before leave standing on its floor (a block right under its exit row, none right over it)? (g218)
+function standsOut(prev) { const xr = prev.exitRow; if (xr == null) return false; const lc = new Set((prev.cur.T || []).filter(q => q.c === prev.cur.w - 1 && q.t === "#").map(q => q.r)); return lc.has(xr - 1) && !lc.has(xr + 1); }
 function gapOf(map, c, row, hazOpen) {
   const H = map.length, runs = runsOf(map, c, hazOpen);
   if (row != null && runs.length) return runs.slice().sort((x, y) => dist(x, row) - dist(y, row))[0];
@@ -517,7 +559,7 @@ function plan(brief, o = {}) {
       // a quiet song part is a calm "entrance" breath -- but never the level's OPENING (Evgeni 2026-11-30 on ThroughHell v5: "the
       // initial cube is way too dull ... that entrance is too long too bad, straight decent gameplay from the start"): the
       // first section is a real cube type at the level's tier, gameplay within ~1 s (rules.js "start")
-      type: over.type || (s.silence && i > 0 ? "entrance" : undefined), pace: over.pace, reverse: over.reverse, noSplit: s.silence && i > 0, seed: over.seed, seedB: over.seedB, moment: over.moment, tier: over.tier || (s.silence && i > 0 ? "easy" : TIER_OF[s.type]) || "normal", look: over.look || LOOK_OF[s.type] || "calm" };
+      type: over.type || (s.silence && i > 0 ? "entrance" : undefined), pace: over.pace, gen: over.gen, reverse: over.reverse, noSplit: s.silence && i > 0, seed: over.seed, seedB: over.seedB, moment: over.moment, tier: over.tier || (s.silence && i > 0 ? "easy" : TIER_OF[s.type]) || "normal", look: over.look || LOOK_OF[s.type] || "calm" };
   });
   // brief.maxTier caps every section's tier; brief.noModes (["wave"]) swaps a mode out (Evgeni 2026-11-29: "I think the wave is
   // not there so without it"): a wave becomes a ship, or a ufo when a ship is next to it
@@ -564,9 +606,11 @@ function plan(brief, o = {}) {
     // modeB (Evgeni 2026-12-01, ThroughHell: "we have too much cube, i want 1 mode per level on this one"): the brief may give
     // the second half its own mode (brief.sections[i].modeB), so a split section is two modes, not two cube ideas
     const modeB = (brief.sections || [])[s.i]?.modeB;
+    // speedB (Evgeni 2026-12-19, Hellgate: "more gravity portals and speed portals"): the second half its own speed, so a split
+    // section carries a speed portal in its middle (the join between the halves plans it as any speed change)
     const mid = s.b0 + Math.max(4, Math.round((s.b1 - s.b0) / 2 / 4) * 4), T = TYPES[modeB || s.mode] || TYPES.cube;
     const alts = [...new Set([...(T[s.kind] || []), ...(T.any || []), ...Object.values(T).flat()])].filter(k => k !== s.type && k !== "entrance" && !(SG.PRIORITY[k] < 1));
-    const b = Object.assign({}, s, { b0: mid, secs: (s.b1 - mid) * P, sub: 1, boom: undefined, boomLead: 0, seed: s.seedB, mode: modeB || s.mode, ud: modeB ? false : s.ud, reverse: modeB ? (brief.sections || [])[s.i]?.reverseB : s.reverse, type: (brief.sections || [])[s.i]?.typeB || (alts.length ? GR.pick(alts, SG.rng((brief.seed || 7) * 977 + s.i), { avoid: usedB }) : s.type) });
+    const b = Object.assign({}, s, { b0: mid, secs: (s.b1 - mid) * P, sub: 1, boom: undefined, boomLead: 0, seed: s.seedB, mode: modeB || s.mode, speed: (brief.sections || [])[s.i]?.speedB || s.speed, tier: (brief.sections || [])[s.i]?.tierB || s.tier, gen: (brief.sections || [])[s.i]?.genB ?? (modeB ? undefined : s.gen), ud: modeB ? false : s.ud, reverse: modeB ? (brief.sections || [])[s.i]?.reverseB : s.reverse, type: (brief.sections || [])[s.i]?.typeB || (alts.length ? GR.pick(alts, SG.rng((brief.seed || 7) * 977 + s.i), { avoid: usedB }) : s.type) });
     // the second half of a click-by-click section is click by click too, the same tier: a new seed is a new piece (each click
     // drawn again), so it needs no other type and no tier step for variety
     if (!(brief.sections || [])[s.i]?.typeB && stepTypeOf(brief, b.mode, b.ud) && (/^step/.test(s.type) || !(brief.sections || [])[s.i]?.type)) b.type = stepTypeOf(brief, b.mode, b.ud);
@@ -661,6 +705,10 @@ function polishMany(items, sI, jobs, many = checkMany) {
 
 let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF_SECS;
   PROF.reset(); const tBuild = Date.now(); const ALIGN_TOL = +(ALIGN_TOL_ENV ?? brief.alignTol ?? 1.5);
+  // EXACT MARKS (Evgeni 2026-12-23 on the full Hellgate: "not that many transitions don't hit exactly on the beats"):
+  // brief.exactMarks: true -- every section's portal lands on its own mark, never on the half beat before it; a portal more than
+  // 2.5 columns early makes the section before again a little longer instead of standing on flat floor (tools/beatmarks.js checks)
+  const EXACT = brief.exactMarks === true;
   // LANE JOINS (Evgeni 2026-11-30: "if they finish on a corridor where they are, whats the stich? ... the joining should be just
   // free by design"): brief.corridors: true -- every piece starts and ends in a short closed lane (sectiongen opts.corridor:
   // z.corridors), the next piece is made to start in a lane at the row the last one ends in, and the join is nothing: the two
@@ -719,6 +767,8 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // LOCAL ALIGN (2026-11-30, "regenerate full hellgate in like 5 minutes"): a join that would put its portal 1+ columns late
   // re-makes only the section before it, with its lead moved by the miss (localPre), and goes on from there -- two sections
   // made again, not a whole pass over every section after it. Each join gets up to 2 such redos; brief.localAlign: false = off
+  // A section of 16 columns is at its shortest (genRaw00): a late portal after it cannot be pulled in by making it again
+  // (Hellgate 3:51's 3.7 s glide, 2026-12-22: 12 columns late three times over, the pool after it searched each time)
   const localPre = {}, redos = {}, snaps = [];
   // REDO THE PICK, NOT THE POOL (2026-12-13, the 5-floor tower timing run: each redo made the whole seed pool of the section
   // before again -- 4-9 pools a floor, ~55 s each): a redo re-makes the seed that section picked (picked[si]) at its new lead;
@@ -749,7 +799,12 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     const pin = redoPin[si] ? redoPin[si] : o.pins && o.pins[si] && !(o.avoid && o.avoid.has(o.pins[si].seed)) ? o.pins[si] : null;
     let best = null, tier = pin && pin.tier ? pin.tier : s.tier; const secT0 = Date.now(), secP0 = Object.assign({}, PROF.t);
     PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
-    const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
+    // MORE CLICKS ASKED, MORE CLICKS PICKED (g203, Evgeni 2026-12-21 on Hellgate 1:34 v24: "i would prefer slightly more cps in general"):
+    // a pace over 1 (brief.pace, a section's pace, design.pace) made the generators click faster, but the pick between seeds valued a
+    // press at ~3 points beside 80 for a patch, so the calmer seeds won and v25 had v24's clicks: with a pace asked each press a second
+    // short of it costs PACE_W
+    const paceAsk = (s.pace || brief.pace || 1) * ((s.design && s.design.pace) || 1), PACE_W = 400;
+    const floor = CPS_FLOOR[(s.type === "wave" || s.type === "motifwave") ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
     const preZ = new Map(), polished = new Map(), gz = new Map(); let rank = null, jnGuess = null, DRAFT = false;
     const rankSeeds = (genBoth, genBoth0) => { const pool = Math.max(nSeeds, brief.seedPool ?? (/^step/.test(s.type) ? STEP_POOL : 16)), ids = [...Array(pool).keys()];
       if (pin || s.seed != null || o.dry || brief.match === false || (!prev && !secs[si + 1])) return ids;
@@ -804,7 +859,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // the wave eased (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest imo. the gravity
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
-      const wave = s.type === "wave", gt0 = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : s.mode === "ship" ? (SHIP_TIER[tier] || tier) : tier;
+      const wave = (s.type === "wave" || s.type === "motifwave"), gt0 = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : s.mode === "ship" ? (SHIP_TIER[tier] || tier) : tier;
       // REVERSE PLAY one tier down (Evgeni 2026-12-02: "every reverse gameplay is slightly harder than normal"; the model's REV_K,
       // lib/difficulty.js, fitted by tools/revfit.js): an upside-down section (s.ud, cube-ud) is generated a tier easier so it
       // plays at its section's tier, like the fast flying modes; tools/reverseplay.js balance checks the result
@@ -845,7 +900,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // column wider or narrower, 2026-12-01)
       genRaw0 = (W, seed, kk = k, ent = null) => { const z = genRaw00(W, seed, kk, ent);
         if (z && typeof z === "object") Object.defineProperty(z, "genArgs", { value: { W: Math.round(W), ent, kk }, enumerable: false, configurable: true, writable: true }); return z; },
-      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ ...(DRAFT ? { draft: true } : {}), cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gTier, ...(calD != null ? { ease: false, calib: false } : {}), ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(rowsOf(s) ? { rows: rowsOf(s) } : kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), ...(s.reverse != null ? { reverse: s.reverse } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, orbs: s.orbs ?? brief.orbs ?? ORB_RATE[gt] ?? 0.3, orbKinds: s.orbKinds || brief.orbKinds || ORB_KINDS_T(gt), releaseWin: true, knobTier: gt, ...((s.design || brief.design) ? { design: Object.assign({}, brief.design || {}, s.design || {}) } : {}), ...((s.speedGates ?? brief.speedGates) === false ? { speedGates: false } : {}) }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin }); if (!z) return z;
+      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ ...(RUNX || {}), ...(DRAFT ? { draft: true } : {}), cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gTier, ...(calD != null ? { ease: false, calib: false } : {}), ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(rowsOf(s) ? { rows: rowsOf(s) } : kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), ...(s.reverse != null ? { reverse: s.reverse } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, orbs: s.orbs ?? brief.orbs ?? ORB_RATE[gt] ?? 0.3, orbKinds: s.orbKinds || brief.orbKinds || ORB_KINDS_T(gt), releaseWin: true, knobTier: gt, ...((s.design || brief.design) ? { design: Object.assign({}, brief.design || {}, s.design || {}) } : {}), ...((s.speedGates ?? brief.speedGates) === false ? { speedGates: false } : {}) }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}, s.gen || {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin }); if (!z) return z;
         if (z && typeof z === "object" && z.tier == null) Object.defineProperty(z, "tier", { value: gt, enumerable: false, configurable: true, writable: true });   // blockSlide's wall margin by tier
         if (s.mode === "cube-ud" && !z.map.some(l => (/^step/.test(s.type) ? /[GBE]/ : /G/).test(l))) {   // a click-by-click cube flips by blue / green orbs too   // upside down needs a G portal inside: another flipping type
           // a click-by-click cube with no flip at this width: the same type again, gravity acts weighted up, a few seeds -- never
@@ -868,19 +923,32 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const runOn = z => { if (!z || !z.map) return z; let f = null;
         // (and in the mode it leaves in: a ball -> wave join is not a cube walking a ramp; RainbowRoad v15 s5: four wave seeds
         // checked from a cube died 1 column past their join in the level, where a ball rolled in)
-        let m = null, rr = null;
+        let m = null, rr = null, post = 0, shift = 0;
         if (prev && prev.cur && prev.mode !== s.mode && /^(ship|wave|ufo|swing)$/.test(s.mode) && /^(cube|robot|ball|spider)$/.test(prev.mode || "")) try {
-          const T = tilesOf(z.map), xr = /^(ball|spider)$/.test(prev.mode) ? prev.exitRow : null, hang = xr != null && prev.cur.T.some(q => q.c === prev.cur.w - 1 && q.r === xr + 1 && q.t === "#");   // (as joinPad: the same join)
-          const jj = SJ.join(hang ? { ...prev.cur, lowRise: true, exit: { row: xr, hang: true } } : { ...prev.cur, lowRise: true }, { T, w: z.map[0].length, h: z.map.length, mode: s.mode }); f = jj.exitFloor; m = prev.mode; rr = SJ.ceilEdge(prev.cur.T, prev.cur.w - 1, prev.cur.h, "R"); } catch (e) {}
+          const T = tilesOf(z.map), xr = /^(ball|spider|cube|robot)$/.test(prev.mode) ? prev.exitRow : null;   // (as joinPad: the same join, joinPrev)
+          const nx = { T, w: z.map[0].length, h: z.map.length, mode: s.mode }, jj = SJ.join(joinPrev(prev.cur, xr), nx); f = jj.exitFloor; m = prev.mode; rr = SJ.ceilEdge(prev.cur.T, prev.cur.w - 1, prev.cur.h, "R");
+          // (and with the level's tail: joinPad puts flat columns after scenejoin's core and moves the portal into them -- g184 round
+          // 3, Hellgate v15 s10: the level's ramp stood 6 columns before the ship portal, the check's 4, so the level's cube walked in
+          // at rest and the check's flew in off the ramp's top, 0.6 row and vy -2.8 apart, and the plan died 20 blocks in)
+          const jp = joinPad(prev.cur, nx, settleOf(nx), null, 0, xr, s.tier), pc0 = jj.portal ? jj.portal.c : jj.n - 1;
+          post = Math.max(0, jp.n - jp.lead - jj.n); shift = jp.portalAt - jp.lead - pc0; } catch (e) {}
+        if (post) z.runPost = post; else delete z.runPost; if (shift) z.runShift = shift; else delete z.runShift;
         if (f) z.runFloor = f; else delete z.runFloor; if (m && m !== "cube") z.runMode = m; else delete z.runMode; if (rr != null) z.runRoof = rr; else delete z.runRoof; return z; };
-      const genBoth = (sd, kk = k) => { const gk = sd + "|" + gt + (DRAFT ? "|d" : ""); if (gz.has(gk)) return runOn(gz.get(gk)); const z = runOn(genBoth0(sd, kk)); gz.set(gk, z); return z; },
+      const genBoth = (sd, kk = k) => { const gk = sd + "|" + gt + (DRAFT ? "|d" : ""); if (gz.has(gk)) return runOn(gz.get(gk)); const z = runUp(runOn(genBoth0(sd, kk)), sd, kk); gz.set(gk, z); return z; },
+        // A FLIGHT PLANNED FROM THE REAL RUN-UP (g184, Hellgate v15 2026-12-20): a piece that flies its own plan (smoothship) is
+        // made again with the run-up runOn found (the floor / mode / roof the section before leaves on), so its presses are the
+        // flight the level really has; planned from the ground run-up, v15's ship came in off a jump from 5 rows up, its plan died
+        // in the level and the join check patched 4 s of it with 0-tick taps
+        runUp = (z, sd, kk) => { if (!z || !z.map || !RUN_PLAN.has(s.type) || !(z.runFloor || z.runMode || z.runRoof != null || z.runPost || z.runShift)) return z;
+          RUNX = { runFloor: z.runFloor, runMode: z.runMode, runRoof: z.runRoof, runPost: z.runPost, runShift: z.runShift }; let z2 = null; try { z2 = runOn(genBoth0(sd, kk)); } catch (e) { z2 = null; } finally { RUNX = null; }
+          return z2 && z2.map ? z2 : z; },
         // the piece's width is the room left after the join, and the join's length depends on the piece's first columns:
         // generated once at the width the last seed's join left (JN_GUESS; the first seed: 4), again only when its own join
         // comes out another length (2026-11-30: every seed was generated twice, half of all generation)
         genBoth0 = (sd, kk = k) => { if (pin && pin.gen) { let z = genRaw0(pin.gen.W, sd, pin.gen.kk ?? kk, pin.gen.ent); if (z && pin.gen.raise) { const ga = z.genArgs; z = require("../lib/combo.js").raise(z, pin.gen.raise); Object.defineProperty(z, "genArgs", { value: Object.assign({}, ga, { raise: pin.gen.raise }), enumerable: false, configurable: true, writable: true }); }
           if (z) { z.speedName = s.speed; if ((!RAW_PLAN || RAW_PLAN.has(s.mode)) && !o.dry && brief.rawCandidates !== false) z.noNatural = true; } return z; }
           const g = prev && !CORR ? (jnGuess ?? 4) : 0; let z = gen(endCol - col - g, sd, kk); if (!z) return null;
-        const cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length };
+        const cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length, mode: s.mode };
         const st = CORR && prev && prev.lane && z.corridors ? laneStep(prev.lane, z.corridors.start, prev.mode, s.mode === "cube-ud" ? "cube" : s.mode) : null;
         const jn = prev && !CORR ? joinPad(prev.cur, cur, settleOf(cur)).n : st ? st.n : 0; if (prev && !CORR) jnGuess = jn;
         if (jn !== g) z = gen(endCol - col - jn, sd, kk);
@@ -927,7 +995,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const edges = c.ok ? edgeGaps(c.inputs, z.map[0].length, BPS[s.speed]) : { head: 0, tail: 0 };
       // across the join just before it: the previous section's empty end + the join's columns + this one's empty start, past
       // JOIN_GAP_S (a hair under the judge's 1.6 s), scored down twice as hard
-      const zc = prev && c.ok ? { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length } : null;
+      const zc = prev && c.ok ? { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length, mode: s.mode } : null;
       const jp = zc ? joinPad(prev.cur, zc, settleOf(zc), null, 0, /^(ball|spider)$/.test(prev.mode) ? prev.exitRow : null, s.tier) : null, B = BPS[s.speed];
       // with a press in the join (joinJump) the no-click stretch is the longer of its two sides
       const across = !jp ? 0 : jp.pressAt == null ? (prev.tail || 0) + jp.n / B + edges.head : Math.max((prev.tail || 0) + jp.pressAt / B, (jp.n - jp.pressAt) / B + edges.head);
@@ -997,7 +1065,10 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const ff = c.ok && FLY.has(s.mode) ? require("./flatflight.js").flatOfRoute(c.route, B) : { share: 0 };
       const LBL = ["Easy", "Normal", "Hard", "Harder", "Insane", "Extreme"], gap = c.ok ? LBL.indexOf(String(gt || tier).replace(/^./, x => x.toUpperCase())) - LBL.indexOf(c.label) : 0;
       const under = c.ok && gap >= 2 && LBL.indexOf(c.label) >= 0 ? 20 * (gap - 1) : 0;
-      if (ff.share > 0.1 || under) console.log(`   s${s.i} seed ${seed}:${ff.share > 0.1 ? ` flies level ${Math.round(ff.share * 100)}% of the way (-${Math.round(60 * ff.share)})` : ""}${under ? ` solves ${c.label}, ${gap} tiers under ${gt || tier} (-${under})` : ""}`);
+      // ... and 2+ tiers OVER it the same (g181, Hellgate 1:34 v14 2026-12-19: every smooth ship asked Normal solved Insane, and
+      // only "under" was scored, so the build kept the Insane seeds without a word); soft, on the same scale
+      const over = c.ok && gap <= -2 && LBL.indexOf(c.label) >= 0 && LBL.indexOf(String(gt || tier).replace(/^./, x => x.toUpperCase())) >= 0 ? 60 * (-gap - 1) : 0;   // (20 -> 60, 2026-12-22: a ship asked easy won as Harder over four Easy / Normal ones, by 0.1 s of join)
+      if (ff.share > 0.1 || under || over) console.log(`   s${s.i} seed ${seed}:${ff.share > 0.1 ? ` flies level ${Math.round(ff.share * 100)}% of the way (-${Math.round(60 * ff.share)})` : ""}${under ? ` solves ${c.label}, ${gap} tiers under ${gt || tier} (-${under})` : ""}${over ? ` solves ${c.label}, ${-gap} tiers over ${gt || tier} (-${over})` : ""}`);
       const gs = c.ok ? PROF.time("seed scores", () => GS.score(GS.fromSection(z.map, c, s.mode, B, z), { tier: gt })) : null;
       const nd = c.ok && brief.needs !== false ? PROF.time("seed scores", () => { const nk = "needs1|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk);
         let v = null; try { const r = N_.ofCheck(c, z); v = r ? { n: r.n, total: r.total, list: r.list.filter(q => !q.error).map(q => ({ kind: q.kind, col: q.x == null ? null : +(q.x / 30 - c.x0).toFixed(1) })) } : null; } catch (e) { v = null; }
@@ -1012,7 +1083,12 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const nx = secs[si + 1], nr = c.ok && nx && nx.type !== "entrance" && brief.match !== false ? entryRange(nx.type, nx.speed) : null, xq = c.ok && c.route && c.route.length ? Math.round(c.route[c.route.length - 1][1]) : null;
       const outBy = nr && xq != null ? Math.max(0, nr.lo - xq, xq - nr.hi) : 0, seamOut = 10 * Math.max(0, outBy - 1);
       if (seamOut) console.log(`   s${s.i} seed ${seed}: leaves at row ${xq}, ${outBy} rows from where a ${nx.type} can come in (${nr.lo}-${nr.hi}) (-${seamOut})`);
-      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - rideP - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - under + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) - needPen : -1;
+      // A HAIR-THIN WAY IS NO WAY (Hellgate 1:34 v26, 2026-12-22): a spider whose tightest click was 8 ms won on a shorter join
+      // than its rivals (50 off for a tight click against ~1000 for a long gap), and the joined level had no way through it
+      // (the join shifts the player by a tick or two): under 25 ms it loses to every seed that has a real window
+      const hair = c.ok && c.tight && c.tight[0] && c.tight[0].ms < 25 ? 2500 : 0;
+      if (hair) console.log(`   s${s.i} seed ${seed}: a click only ${c.tight[0].ms} ms wide (-${hair})`);
+      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - rideP - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - under - over + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor * Math.max(1, paceAsk) - cpsOf(c)) * (paceAsk > 1 ? PACE_W : 20)) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - hair - Math.round(around * 300) - needPen : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       // WHY SEEDS ARE THROWN (Evgeni 2026-12-01: "if the generation is bad and we keep thowing it will not converge if we dont
@@ -1027,7 +1103,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       if (!best || score > best.score) best = { z, c, seed, score, tier, kk: k, gen: gArgs };
       // MORE CANDIDATES (Evgeni 2026-11-29: "too fast is good, more generations more looping more testing"): at least
       // minSeeds seeds (6, was 3) before a good one stops the search, up to nSeeds (9, was 6); --seeds / --min-seeds
-      if (c.ok && (s.seed != null || k + 1 >= minSeeds) && best.score >= 100 && cpsOf(best.c) >= floor * 0.7) break;
+      if (c.ok && (s.seed != null || k + 1 >= minSeeds) && best.score >= 100 && cpsOf(best.c) >= floor * (paceAsk > 1 ? 1 : 0.7)) break;
       // STOP ONCE K GOOD SEEDS ARE IN (the coordinator, 2026-12-01: "stop early when K seeds pass every hard limit ... instead of
       // always running the full pool"): a good seed solves, breaks no hard limit (dead time, a narrow corridor: 1000+) and scores
       // GOOD_SCORE or more; after STOP_GOOD of them (brief.stopGood / --stop-good, 0 = off) the best so far is taken.
@@ -1037,6 +1113,8 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     }
     if (redoPin[si] && (!best || !best.c.ok)) { console.log(`   s${s.i}: its pick (seed ${redoPin[si].seed}) does not solve at the new lead: the pool again`);
       delete redoPin[si]; secs[si].type = snaps[si].type; restoreTo(snaps[si]); si -= 1; continue sections; }
+    // GDLM_TYPEBUILD_JCDUMP=<dir>: the picked piece as made (its run-up fields too), to measure it alone (tools/genedge.js measure)
+    if (process.env.GDLM_TYPEBUILD_JCDUMP && best) try { fs.mkdirSync(process.env.GDLM_TYPEBUILD_JCDUMP, { recursive: true }); fs.writeFileSync(path.join(process.env.GDLM_TYPEBUILD_JCDUMP, `s${s.i}.piece.json`), JSON.stringify({ z: best.z, route: best.c.route, gen: best.gen })); } catch (e) {}
     if (!best) { PGs("section", si, { state: "failed", note: "no seed generated" }); throw new Error(`s${s.i}: no ${s.type} for ${s.mode}`); }
     // THE TIMING KNOB on the chosen seed only (sectiongen tuneWindows: each tap's window to the tier's target, the edge
     // that bounds it nudged off the grid; ~5-25 s a piece, so not on every seed tried), checked again; kept if it still solves
@@ -1077,8 +1155,14 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // that would land more than a column early on its beat gets the join's flat lead stretched by up to FLEX columns, so the
     // wall lands on the beat in this build; only a late portal (a join longer than the room left) needs an align pass, which
     // moves the lead and so re-makes the section before at another width. brief.flex: false = off (the passes do it all)
-    const portalHere = prev && (mode !== prev.mode || s.speed !== prevSpeed || CLICKFLIP.has(prev.raw) || prev.endsFlipped);
-    const xr = prev && /^(ball|spider)$/.test(prev.mode) ? prev.exitRow : null;
+    // NO GRAVITY PORTAL THAT DOES NOTHING (g218, Evgeni 2026-12-22 on Hellgate 1:34 v25 at 20.3 s, a ball section after a ball
+    // section, same speed: "what is this portal?"): where the mode and the speed stay, a lone portal back to normal reads as a
+    // gameplay thing, and the player came in rolling on the floor. It stands there only when the section before really leaves hanging
+    const changes = prev && (mode !== prev.mode || s.speed !== prevSpeed);
+    const fixGrav = prev && (prev.endsFlipped || (CLICKFLIP.has(prev.raw) && (changes || !standsOut(prev))));
+    if (prev && !changes && !fixGrav && CLICKFLIP.has(prev.raw)) console.log(`   join before s${s.i}: ${prev.raw} into ${mode} at the same speed, out on the floor: no gravity portal`);
+    const portalHere = prev && (changes || fixGrav);
+    const xr = prev && /^(ball|spider|cube|robot)$/.test(prev.mode) ? prev.exitRow : null;   // (cube / robot: a floating exit floor, joinPrev)
     const laneIn = CORR && z.corridors ? z.corridors.start : null, laneOut = prev && prev.lane, step = prev && laneIn && laneOut ? laneStep(laneOut, laneIn, prev.mode, mode) : null, laneJoin = !!step;
     if (CORR && prev && !laneJoin) console.log(`   join before s${s.i}: lanes at rows ${laneOut ? laneOut.row : "-"} -> ${laneIn ? laneIn.row : "-"}: no lane join, the old join`);
     if (laneJoin) {   // the lane before carried on by the columns the portal would be early (never late: the piece is cut to its width)
@@ -1105,14 +1189,19 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       { const late = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev;
         // ALIGN_TOL (2026-12-13, tower timing run: 2 of a floor's 4 redos were 0.5-1.2 columns late, each one a whole seed pool
         // made again, ~55 s): a portal within ALIGN_TOL columns of its beat (~0.1 s) stays; brief.alignTol / GDLM_ALIGNTOL
-        if (portalHere && (late > ALIGN_TOL || late < -FLEX - 0.5) && !o.dry && brief.localAlign !== false && !CORR && (redos[si - 1] || 0) < 2) { redos[si - 1] = (redos[si - 1] || 0) + 1;
+        if (portalHere && (late > ALIGN_TOL || late < -(EXACT ? 2.5 : FLEX) - 0.5) && !o.dry && brief.localAlign !== false && !CORR && (redos[si - 1] || 0) < 2 && !(late > 0 && prev.map[0].length <= 16)) { redos[si - 1] = (redos[si - 1] || 0) + 1;
           localPre[si - 1] = Math.max(0, preOf(si - 1) + late + 0.5); const q = snaps[si - 1];
           console.log(`   join before s${s.i}: portal ${Math.abs(late).toFixed(1)} columns ${late > 0 ? "late" : "early"}: s${secs[si - 1].i} made again with its lead ${localPre[si - 1].toFixed(1)}`);
           if (brief.redoPool !== true && picked[si - 1] && !(o.pins && o.pins[si - 1])) redoPin[si - 1] = picked[si - 1];
           secs[si - 1].type = redoPin[si - 1] ? redoPin[si - 1].type : q.type; s.type = snaps[si].type; restoreTo(q);
           si -= 2; continue sections; } }
       if (portalHere) preSeen.push(j.portalAt);   // what a join here takes (preLearn)
-      const late0 = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev, flex = portalHere && brief.flex !== false ? Math.min(FLEX, Math.round(-late0 - 0.5)) : 0;
+      const late0 = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev; let hb = s.boom || EXACT ? Infinity : BPS[prevSpeed] * P / 2; while (hb < Infinity && hb > 0.27 * BPS[prevSpeed]) hb /= 2;   // (a slow song's half beat is 4 columns: its quarter then)
+      // ONTO THE NEAREST HALF BEAT, NOT THE BAR (g217, Evgeni 2026-12-22 on Hellgate 1:34 v25: "too big breaks in these transitions"):
+      // up to 5 flat columns were put before the wall only to reach the section's own downbeat, 0.2-0.5 s with nothing to do. A
+      // half beat is on the music too (the pinned section after it keeps its clicks on beats); only a boom keeps its exact hit
+      let want = -late0 - 0.5; while (want > hb + 0.5) want -= hb;
+      const flex = portalHere && brief.flex !== false ? Math.min(FLEX, Math.round(want)) : 0;
       if (flex > 0 && late0 < -1) { j = joinPad(prev.cur, cur, settleOf(cur), climb, flex, xr, s.tier); console.log(`   join before s${s.i}: ${flex} column(s) of flat lead added, the portal on the beat`); }
       jn = j.n; console.log(`   join before s${s.i}: ${j.n} columns${j.core != null ? ` (lead ${j.lead}, core ${j.core}${j.why ? ": " + j.why : ""}, tail ${j.tail})` : ""}${climb ? ` (a climb of ${climb.cols} for the way in ${Math.abs(climb.hi - climb.lo - 3)} rows off the exit)` : ""}`); if (j.pressAt != null) console.log(`   join before s${s.i}: a spike to jump at col ${Math.round(col + j.pressAt)} (a press in the change)`); if (j.blocked) console.log(`   join before s${s.i}: ${j.blocked} hazard(s) on the far side of the ${prev.mode}'s way out (no free flip in the merge)`); for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r, ...(q.jumpIn ? { jumpIn: true, speed: prevSpeed } : {}) }); }
     // the portal wall: the last column of the join, across the gap the player can be in there
@@ -1128,9 +1217,8 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // keep theirs (tools/gravrepeat.js: REPEAT vs SAFETY)
     // and ANY section whose last gravity thing leaves it upside down gets one, a FLIPS mode or not (the full Hellgate's flappy
     // UFO flies mirrored from the roof to its end: the cube after it came in upside down, and its own G then did nothing)
-    const fixGrav = prev && (CLICKFLIP.has(prev.raw) || prev.endsFlipped);
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev + (s.boomLead || 0) * BPS[prevSpeed]).toFixed(2), pre: preOf(si - 1), pad: j && !j.lane && j.lead != null ? j.lead - LEAD : 0, ...(s.boom ? { boom: s.boom } : {}) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
-    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ to: s.type, c: col + (j ? j.portalAt : 0), row: j && j.lane ? laneIn.row : prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1, lane: !!(j && j.lane) });
+    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ to: s.type, c: col + (j ? j.portalAt : 0), row: j && j.lane ? laneIn.row : prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1, lane: !!(j && j.lane), j0: j ? col : null });
     // the level's OPENING without the entrance type (Evgeni 2026-11-30: "straight decent gameplay from the start"): GD spawns the
     // cube on the ground, the first section's floor stands rows up -- a start ramp (tools/startramp.js's 45-degree slopes on
     // block columns, walked up with no press) from column 1 to the section's floor at its first columns, then the section
@@ -1193,7 +1281,8 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
       (best.c.ok ? `${best.c.presses} presses, ${best.c.label}` : best.c.ok === null ? "not checked" : "DOES NOT SOLVE ALONE"));
     // (a ship's raw candidate check keeps no route: its door is then the plan's own path end -- 2026-12-13, every ship -> cube door was lost and the join ramped)
-    const rt = best.c && best.c.route; col = c0 + cur.w; prev = { cur, map: z.map, bps: BPS[s.speed], si, mode, raw: s.mode, flips: z.map.some(l => /[GN]/.test(l)), endsFlipped: lastGrav(z.map) === "G", tail: best.c && best.c.ok ? edgeGaps(best.c.inputs, z.map[0].length, BPS[s.speed]).tail : 0, exitRow: rt && rt.length ? Math.round(rt[rt.length - 1][1]) : (() => { const W0 = z.map[0].length, pp = Array.isArray(z.path) ? z.path.filter(q => q[0] <= W0) : []; return pp.length ? Math.round(pp[pp.length - 1][1]) : null; })(), lane: CORR && z.corridors ? z.corridors.end : null }; prevSpeed = s.speed; seamOut[si] = CORR && z.corridors && z.corridors.end ? z.corridors.end.row : null;
+    const rt = best.c && best.c.route; col = c0 + cur.w; prev = { cur, map: z.map, bps: BPS[s.speed], si, mode, raw: s.mode, flips: z.map.some(l => /[GN]/.test(l)), endsFlipped: lastGrav(z.map) === "G", tail: best.c && best.c.ok ? edgeGaps(best.c.inputs, z.map[0].length, BPS[s.speed]).tail : 0, exitRow: rt && rt.length ? Math.round(rt[rt.length - 1][1]) : (() => { const W0 = z.map[0].length, pp = Array.isArray(z.path) ? z.path.filter(q => q[0] <= W0) : []; return pp.length ? Math.round(pp[pp.length - 1][1]) : null; })(), lane: CORR && z.corridors ? z.corridors.end : null }; if (/^(ship|wave|ufo|swing)$/.test(mode) && prev.exitRow != null) cur.flyRow = prev.exitRow;   // (lib/scenejoin.js: the join's mouth stays in this flyer's band)
+    prevSpeed = s.speed; seamOut[si] = CORR && z.corridors && z.corridors.end ? z.corridors.end.row : null;
     // TIME PER SECTION (Evgeni 2026-11-30: "did we explain what we do there 30 min, per section"): this section's wall time and
     // its share of each PROF bucket, summed over the whole run by the main block (secTable)
     secTimes.push({ i: s.i, type: s.type, mode: s.mode, ms: Date.now() - secT0, b: Object.fromEntries(Object.keys(PROF.t).map(k => [k, PROF.t[k] - (secP0[k] || 0)]).filter(([k, v]) => v > 0)) });
@@ -1235,14 +1324,23 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   for (const p of portals) { const J = Math.max(JUMP_ROWS[p.from] || 0, JUMP_ROWS[p.mode] || 0, INTO_ROWS[p.mode] || 0); if (!J || p.lane) continue;   // a lane is its own room (cube / robot lanes are 4 rows)
     const c = Math.floor(p.c); let f = p.row != null ? Math.max(0, Math.min(H - 1, p.row)) : 0;   // no route (a --dry build): from the bottom
     if (p.row == null) while (f < H - 1 && !open(g[H - 1 - f][c])) f++;
+    // (a flyer's exit row can lie inside the wall over the join's own gate: the open run under it first, else over it. Hellgate 1:34 v25,
+    // ship out at row 7 over a gate at rows 3-5: "the floor" was row 7, so the cut left the gate's roof standing as a rock point, g208)
+    // (only a flyer: a spider / ball that leaves hanging keeps the join's own low gate -- a taller one lifted its portal off the floor
+    // and the seal under it stood as a nub in the way of a spider running below, v25 at 53.3 s)
+    if (/^(ship|ufo|swing)$/.test(p.from || "") && !open(g[H - 1 - f][c])) { let k = f; while (k > 0 && !open(g[H - 1 - k][c])) k--; if (!open(g[H - 1 - k][c])) { k = f; while (k < H - 1 && !open(g[H - 1 - k][c])) k++; } if (open(g[H - 1 - k][c])) f = k; }
     while (f > 0 && open(g[H - 1 - (f - 1)][c] || ".")) f--;   // the floor's top row at the wall
     const c1 = Math.min(W - 1, Math.floor(p.next != null ? p.next : c + 4) + APRON - 1 + (INTO_COLS[p.mode] || 0));
-    for (let cc = Math.max(0, c - 3); cc <= c1; cc++) { let seen = false;   // only what hangs over open air (a roof), never the floor
+    // OUT OF A SHIP / UFO / SWING THE WHOLE JOIN GETS THAT ROOM (g208, Hellgate 1:34 v25 at 75.3 s, ship -> robot): the cut started 3
+    // columns before the portal, so what the join's roof had come down to before them stayed as a rock point hanging into the ship's
+    // way, open air behind it. Cut from the join's first column on, the roof runs level from the section's end to the portal
+    const from0 = /^(ship|ufo|swing)$/.test(p.from || "") && p.j0 != null ? Math.min(c - 3, p.j0) : c - 3;
+    for (let cc = Math.max(0, from0); cc <= c1; cc++) { let seen = false;   // only what hangs over open air (a roof), never the floor
       for (let r = f; r <= Math.min(H - 1, f + J); r++) { const ch = g[H - 1 - r][cc]; if (open(ch)) { seen = true; continue; } if (seen && CLR.includes(ch)) g[H - 1 - r][cc] = "."; } } }
   const map = g.map(l => l.join(""));
   // portal walls: portals stacked over the open run the player is in there (the section before's route leaves it at
   // exitRow; every 3 rows), and
-  const wallCells = [], slopeCells = [], clearCells = [];
+  const wallCells = [], slopeCells = [], clearCells = [], fillCells = [];
   // the wall: every other cell of the column is a block, up to above the band, so no path goes around it
   for (const p of portals) {
     if (p.row == null && (p.from === "cube" || p.from === "robot")) { let f = 0; const ci = Math.floor(p.c); while (f < H - 1 && !".D".includes(map[H - 1 - f][ci])) f++; p.row = f; }   // no route (a --dry build): the floor
@@ -1262,10 +1360,22 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // arriving on the ground in a jumping mode (cube, robot; a ball cannot climb it): a one-block step under the portals, so it is taken in the air on
     // a jump, not walked into (the judge's "walked portal": official portals 93% taken on the move; Hellgate thread's run)
     // (3 rows open over the step are enough for a cube: the short Hellgate's cube -> ball wall had a ceiling 4 rows up and was walked into)
-    const ground = !p.lane && (p.from === "cube" || p.from === "robot") && run0.b - run0.a >= 3, run = ground ? { a: run0.a + 1, b: run0.b } : run0;
+    // NOT INTO A SHIP / UFO / SWING (g190, Hellgate 1:34 v23 2026-12-21): the step (and the slope onto it, which launches) sent the
+    // cube into the ship portal rising at vy 8.8, while the piece's own plan and its check (lib/planreplay.js level) walk in at
+    // rest on the join's flat (g184: into these modes the jump lands first and the cube walks in). The level's route there
+    // was re-solved round the jump-in: 12 inputs with 0-tick windows, and a player holding into the portal died 0.24 s in
+    const ground = !p.lane && (p.from === "cube" || p.from === "robot") && !/^(ship|ufo|swing)$/.test(p.mode || "") && run0.b - run0.a >= 3, run = ground ? { a: run0.a + 1, b: run0.b } : run0;
     // with a slope up onto it (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): a cube
     // that does not press walks up the slope into the portal instead of into the step's side (tools/transitions.js)
-    if (ground) { wallCells.push([c, run0.a]); slopeCells.push([c - 1, run0.a]); }
+    // NO HOLE BEFORE THE STEP (g219, Evgeni 2026-12-22 on Hellgate 1:34 v25 at 6.4 s: "dont like this hole before transition"): the
+    // section's floor ended at the step's own height, the join sank a row for 2 columns and the step stood up again -- a notch to
+    // hop over right at the portal. Floor as high as the step within STEP_BACK columns before it is carried on to the step
+    // instead; else the slope stands before the WHOLE wall (with a speed or gravity portal the wall is 2 columns wide, and the
+    // slope was drawn inside its first one: a bare block face to walk into)
+    if (ground) { wallCells.push([c, run0.a]); const c1 = p.grav || p.speed ? c - 1 : c, FL = "#/", STEP_BACK = 6, at = (cc, r) => (map[H - 1 - r] || "")[Math.floor(cc)] || ".";
+      let back = null; for (let cc = c1 - 1; cc >= c1 - STEP_BACK && cc >= 0; cc--) { if (at(cc, run0.a) === "#" && !FL.includes(at(cc, run0.a + 1))) { back = cc; break; } if (at(cc, run0.a) === "/" || HAZ.has(at(cc, run0.a))) break; }
+      if (back != null) { for (let cc = back + 1; cc < c1; cc++) { wallCells.push([cc, run0.a]); fillCells.push([cc, run0.a]); } if (c1 - back > 1) console.log(`   portal ${p.mode || "speed"} at col ${Math.round(c)}: the ${c1 - back - 1}-column dip before its step filled`); }
+      else slopeCells.push([c1 - 1, run0.a]); }
     // ONE portal of each kind, in a 3-row gate the player comes through at its exit row (Evgeni on GDLM 78 v10: "the corridor is
     // not in vision of the game, its not centered. and i hit a structure off screen"; tools/portalwalls.js: official levels change
     // mode with one portal). A stack of portals every 3 rows set the flying band by whichever one the player touched, so GD's
@@ -1293,7 +1403,9 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // not move the portals. no real skips there besides the path"): STATIC_PORTAL_TYPES
     const FOLLOW = brief.followPortals === true || brief.followPortals !== false && !STATIC_PORTAL_TYPES.has(p.to) && /^(ship|wave|ufo|swing)$/.test(p.from || "") && !STATIC_PORTAL_MODES.has(p.mode) && runsHere.some(x => x.b - x.a + 1 >= 6);
     const gates = (FOLLOW ? runsHere.slice().sort((x, y) => (x.a <= run.b && x.b >= run.a ? -1 : 0) - (y.a <= run.b && y.b >= run.a ? -1 : 0)) : runsHere).map((rn, gi) => {
-      const tall = FLIPS.has(p.from) && rn.b - rn.a + 1 > 3;
+      // (a swing flies: into a static portal its gate is the row it leaves at, as a ship's, not the whole opening -- one 3-row
+      // portal in a 7-row gate was flown over, Hellgate's full song at 1:17, 2026-12-22)
+      const tall = FLIPS.has(p.from) && !(p.from === "swing" && !FOLLOW && p.row != null) && rn.b - rn.a + 1 > 3;
       const rp = rn.b - rn.a < 2 ? Math.round((rn.a + rn.b) / 2) : Math.max(rn.a + 1, Math.min(rn.b - 1, p.row != null ? p.row : Math.round((rn.a + rn.b) / 2)));
       // GRACE ROOM THROUGH A FLYING GATE (GDLM 110 v4, 2026-12-06, ufo -> ship at 65.68 s: the ufo left at row 5.7, the 3-row gate
       // was clamped to rows 3-5 inside its run, so the wall's cell at row 6 stood a few units over the player and a held ship flew
@@ -1302,7 +1414,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // (GDLM 110 v5, 65.67 s: the ufo came out at row 4.75 under a run whose roof at the wall's column was row 5, so the gate was
       // still cut to rows 2-4 and a held ship hit the wall's face: the gate now reaches at least a row over the player's row,
       // past the run's roof -- the clear zone opens those cells 2 columns either side, and the roof after it is the next piece's)
-      const fr = !tall && !(ground && ({ cube: 4, robot: 6 })[p.from]) && /^(ship|ufo)$/.test(p.from || "") && p.row != null ? Math.max(rn.a, Math.min(top - 1, Math.round(p.row))) : null;
+      const fr = !tall && !(ground && ({ cube: 4, robot: 6 })[p.from]) && /^(ship|ufo|swing)$/.test(p.from || "") && p.row != null ? Math.max(rn.a, Math.min(top - 1, Math.round(p.row))) : null;
       const jr = { cube: 4, robot: 6 }[p.from], gate = tall || rn.b - rn.a < 2 ? { a: rn.a, b: Math.min(rn.b, top) } : ground && jr ? { a: rn.a, b: Math.min(rn.b, rn.a + jr - 1) } : fr != null ? { a: Math.max(rn.a, fr - 2), b: Math.max(Math.min(rn.b, fr + 2), Math.min(top, fr + 1)) } : { a: Math.max(rn.a, rp - 1), b: Math.min(rn.b, rp + 1) };
       // ON THE GROUND, ANCHORED (Evgeni 2026-11-30 on Tower v9 in GD: "we miss some portals sometimes ( they are not always fully
       // on the ground ), and sometimes we skip them"): a follower glides to the row the player is on WHEN its trigger fires -- a
@@ -1327,7 +1439,10 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // grid), so an anchored portal on a cube's step put the ball's floor a block over the ground spikes it rolls past. The
       // portal is moved (and stretched up to 1.3) inside its gate until the band's floor is the next section's floor
       // (tools/bandfloor.js HAZ / AIR, rules.js "band floor")
-      const bandY = !F && p.mode && !p.lane ? bandPortalY(map, p, gate, at, (fx && fx.dy) || 0, +(((fx && fx.props) || {})[129] || 1), (portals[portals.indexOf(p) + 1] || {}).c, anchor) : null;
+      // (NOT for a piece that flies its own planned band (RUN_PLAN: smoothship, g191, Hellgate 1:34 v23 2026-12-21): its walls are
+      // free objects with hidden saws, so the map reads open down to the ground and the portal was moved 46 down to a band on
+      // y 0, 60 under the band the piece's plan and check flew in; the route there came out with 0-tick windows)
+      const bandY = !F && p.mode && !p.lane && !RUN_PLAN.has(p.to) ? bandPortalY(map, p, gate, at, (fx && fx.dy) || 0, +(((fx && fx.props) || {})[129] || 1), (portals[portals.indexOf(p) + 1] || {}).c, anchor) : null;
       const fxB = bandY ? Object.assign({}, fx || {}, { dy: bandY.dy, props: Object.assign({}, (fx && fx.props) || {}, bandY.scale > 1.01 ? { 129: String(bandY.scale) } : {}) }) : fx;
       if (bandY && bandY.moved) console.log(`   portal ${p.mode} at col ${Math.round(c)}: moved ${bandY.moved > 0 ? "up" : "down"} ${Math.abs(bandY.moved)} so its band's floor is the next section's (y ${bandY.floor})`);
       const dxS = p.grav ? -GATE_DX * 2 : -GATE_DX, add = (id, dx) => extra.push([id, c, at, Object.assign({}, (id === PORTAL[p.mode] ? fxB : fx) || {}, { dx: ((fx && fx.dx) || 0) + dx })]);
@@ -1362,6 +1477,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // ball "goes on invisible structures" -- the wall blocks were plain extra objects the structure designs never saw)
   const Hw = Math.max(H, ...wallCells.map(([, r]) => r + 1)), gw = Array.from({ length: Hw - H }, () => Array(W).fill(".")).concat(g);
   for (const [cc, r] of wallCells) { const ci = Math.floor(cc); if (ci >= 0 && ci < W && ".D".includes(gw[Hw - 1 - r][ci])) gw[Hw - 1 - r][ci] = "#"; }
+  for (const [cc, r] of fillCells) { const ci = Math.floor(cc); if (/[\\/.D]/.test(gw[Hw - 1 - r][ci])) gw[Hw - 1 - r][ci] = "#"; }   // (the dip's own slope down too)
   for (const [cc, r] of slopeCells) { const ci = Math.floor(cc); if (ci >= 0 && ci < W && ".D".includes(gw[Hw - 1 - r][ci]) && (r === 0 || gw[Hw - r][ci] === "#")) gw[Hw - 1 - r][ci] = "/"; }
   // (a join's JUMP-IN spike, see joinJump, stays: it is there to send the player into the portal in the air)
   { const wset = new Set(wallCells.map(([cc, r]) => Math.floor(cc) + "," + r)); let nc = 0;
@@ -1383,7 +1499,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // RainbowRoad v17's two at 47.8 / 49.8 s, "no input dies, held dies", 2026-12-14)
   const modeAt = c => { let m = null, mc = -1; for (const p of portals) if (p.mode && p.c <= c && p.c > mc) { mc = p.c; m = p.mode; } return m; }, sizeCols = [];
   for (let c = 0; c < W; c++) for (let r = 0; r < Hw; r++) { const ch = gw[Hw - 1 - r][c]; if ((ch === "I" || ch === "S") && modeAt(c) === "wave") { sizeCols.push(c); break; } }
-  const armed = process.env.GDLM_WAVEARM === "0" ? 0 : waveArm(gw, Hw, W, portals.filter(p => p.mode === "wave").map(p => p.c).concat(sizeCols));
+  const armed = process.env.GDLM_WAVEARM === "0" ? 0 : waveArm(gw, Hw, W, portals.filter(p => p.mode === "wave").map(p => p.c).concat(sizeCols), new Set(sizeCols));
   if (armed) console.log(`   wave entries: ${armed} D tiles so a player who lets go lives`);
   // NO SLITS (Evgeni 2026-12-02 on GDLM 101: "wierd gap in structure, cant fall through. better fill such"): a cell (or two) left
   // empty between solids of one row, with a solid or a hazard right behind it (under a floor, over a ceiling), is filled -- the
@@ -1481,6 +1597,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // sign (tools/levelsigns.js, hung over the lane) naming the mode at every section's way in where the mode changes
     ...(brief.gateSigns ? { gateSigns: gateSignsOf(parts, P, brief.gateSigns) } : {}),
     ...(brief.areafx ? { areafx: brief.areafx } : {}),
+    ...(brief.dress ? { dress: brief.dress } : {}),   // "forge" = the living forge (tools/forgedeco.js) instead of the structure pass + scene
     ...(brief.contrast != null ? { contrast: brief.contrast } : {}),   // the hazard / board look (tools/structdeco.js contrastOf): {hazards: black | hue | ember, board}   // area effects (tools/areafx.js), opt-in per level: brief "areafx": true | {styles, max}
     modern: false, scene: "tools/scenes/typefx.js", fx, moments, outro: brief.outro ?? false,   // the quiet sign over the last 5 s is the ending since 0ce685b; an outro only when the brief asks
     signature: brief.signature ?? true, session: brief.session || "typebuild",
@@ -1528,6 +1645,22 @@ function joinBuilt(spec) {
   if (g.length || k.length) console.log(`joins: ${g.length} mode portal(s) sealed, ${k.length} cliff-edge spike(s) left out (before the solve)`);
   return { sealed: g.length, cliffs: k.length };
 }
+// THE LATE BLOCKS KEEP THE ROUTE (2026-12-22, Hellgate 3:51: the join check cleared, then the gate sealing put a block in the
+// corner a climbing wave cuts right after its portal, and make.js searched for 20+ min for a way that was gone): blocks written
+// after the join check (from index n0 on) are tried with its route; the one nearest a death that the bare layout does not have goes
+function keepRoute(spec, n0, file) {
+  const S = spec.seedPresses || [], added = () => spec.objects.slice(n0).filter(Array.isArray); if (!added().length || !S.length || S.some(q => q.t == null)) return 0;
+  const { GD } = require("./io.js"), MK = require("./make.js"), HP = require("./handpolish.js"), T = GD.PHYS.TPS, ev = HP.evOf(S.map(q => ({ a: Math.round(q.t * T), b: Math.round((q.t + q.hold) * T) }))), out = [];
+  const run = objects => { const log = console.log; let l; console.log = () => {}; try { l = MK.build({ ...spec, objects }, file || "spec").level; } finally { console.log = log; } return GD.run(GD.makeWorld(l.objects, l.header), ev); };
+  if (!run(spec.objects.slice(0, n0)).done) { console.log("   late blocks: the route does not clear without them either, left as they are"); return 0; }
+  for (let k = 0; k < 40; k++) {
+    const r = run(spec.objects); if (r.done) break;
+    const e = r.path[r.path.length - 1], q = added().map(o => ({ o, d: Math.hypot(o[1] * 30 + 15 - e.x, o[2] * 30 + 15 - e.y) })).sort((a, b) => a.d - b.d)[0]; if (!q) break;
+    spec.objects.splice(spec.objects.lastIndexOf(q.o), 1); out.push(`${q.o[1]}:${q.o[2]}`); }
+  if (out.length) console.log(`   late blocks: ${out.length} taken out again, in the route's way (${out.join(", ")})`);
+  return out.length;
+}
+function lateBlocks(spec, file) { const n0 = spec.objects.length; joinBuilt(spec); wallFoot(spec); return keepRoute(spec, n0, file); }
 function carryFixes(oldSpec, spec, only) {
   const oi = oldSpec.sectionsInfo || [], ni = spec.sectionsInfo || [];
   const gen = sp => { const g = []; let fix = false; for (const x of sp.objects || []) { if (typeof x === "string") { fix = /^\/\/ tools\/(?!typebuild)/.test(x); continue; } if (!fix && Array.isArray(x)) g.push(x); } return g; };
@@ -1573,6 +1706,7 @@ function joinCheck(brief, r, bo, rounds = 4) {
     if (process.env.GDLM_TYPEBUILD_JCDUMP) try { fs.mkdirSync(process.env.GDLM_TYPEBUILD_JCDUMP, { recursive: true }); fs.writeFileSync(path.join(process.env.GDLM_TYPEBUILD_JCDUMP, "round" + (round + 1) + ".level.txt"), GD.serializeLevel(level)); } catch (e) { console.log("   join check: dump failed " + e.message); }
     let w = GD.makeWorld(level.objects, level.header);
     const seeds = known.concat(spec.seedPresses.filter(q => q.x == null || q.x >= fromX));
+    if (process.env.GDLM_TYPEBUILD_JCDUMP) try { fs.writeFileSync(path.join(process.env.GDLM_TYPEBUILD_JCDUMP, "round" + (round + 1) + ".seeds.json"), JSON.stringify(seeds)); } catch (e) {}   // node tools/seedsolve.js solves them alone
     console.log(`   join check${round ? " (round " + (round + 1) + ")" : ""}: solving the joined layout from ${seeds.length} known presses${known.length ? " (" + known.length + " kept from the last round)" : ""}`);
     const sd = SS.solveSeeded(w, seeds, { verbose: true });
     if (sd.ok) {
@@ -1588,6 +1722,89 @@ function joinCheck(brief, r, bo, rounds = 4) {
         if (!n) break;
         const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
         w = GD.makeWorld(level.objects, level.header);
+      }
+      // NO ROLLING ON NOTHING (2026-12-21, Hellgate 1:34 v25: the ball rolled 1 s over open air into the wave gate, held up by the
+      // invisible band floor; his rule "we should just die ... all the blocks are like single paths"): where the clearing route
+      // rides a bare band edge, blocks go under (over) it, a stretch kept only while the route still clears (tools/bandride.js)
+      if (brief.edgeFill !== false) {
+        const BR = require("./bandride.js"), P0 = GD.run(w, sd.events).path, rs = BR.rides(w, P0); let put = 0, bare = 0;
+        for (const s of rs) { let cs = BR.cells(s, P0); const keep = spec.objects;
+          for (let tr = 0; cs.length && tr < 4; tr++, cs = cs.slice(0, -1)) {
+            const k = new Set(cs.map(c => c.join())), had = new Set(keep.filter(o => Array.isArray(o) && (o[0] === "block" || o[0] === "slope")).map(o => o[1] + "," + o[2]));
+            spec.objects = keep.filter(o => !(Array.isArray(o) && ["spike", 1706, 1707].includes(o[0]) && k.has(o[1] + "," + o[2]))).concat(cs.filter(c => !had.has(c.join())).map(c => ["block", c[0], c[1]]));
+            const log = console.log; let l2; console.log = () => {}; try { l2 = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+            const w2 = GD.makeWorld(l2.objects, l2.header);
+            if (GD.run(w2, sd.events).done) { level = l2; w = w2; put += cs.length; break; }
+            spec.objects = keep; }
+          if (spec.objects === keep) bare++; }
+        if (rs.length) console.log(`   join check: ${rs.length} stretch(es) on a bare band edge: ${put} block(s) put under the route${bare ? `, ${bare} left (nothing fits there)` : ""}`);
+      }
+      // NO NOTCH AT A FLYING WAY OUT (2026-12-22, Hellgate 1:34 v25 at 39.8 s; his "fixing the bad structures all over the place"):
+      // the wave's roof still going up where the join's lower roof starts left a narrow notch and a lone tooth; filled flush, with
+      // D tiles on the filled face, each only while the route still clears (tools/roofpocket.js, rules.js "notches")
+      if (brief.notchFill !== false) {
+        const RP = require("./roofpocket.js"), P0 = GD.run(w, sd.events).path, at = RP.span(GD, P0); let nf = 0, left = 0;
+        for (const cx of RP.exits(GD, P0)) for (let tr = 0, skip = 0; tr < 4; tr++) {
+          const cellsOf = k => new Set(spec.objects.filter(o => Array.isArray(o) && o[0] === k).map(o => o[1] + "," + o[2]));
+          const q = RP.notches(cellsOf("block"), cellsOf("slope"), at, cx)[skip]; if (!q) break; const keep = spec.objects;
+          const fill = new Set(q.cells.map(c => c.join()));
+          if (keep.some(o => Array.isArray(o) && fill.has(o[1] + "," + o[2]) && !["block", "slope", 1755].includes(o[0]))) { skip++; continue; }   // a pit with spikes in it is meant
+          const tooth = new Set(q.tooth.map(c => c.join())), dn = q.side === "roof" ? -1 : 1, face = []; for (let c = q.c; c <= q.e; c++) face.push(c);
+          const free = new Set(keep.filter(o => Array.isArray(o)).map(o => o[1] + "," + o[2]));
+          spec.objects = keep.filter(o => !(Array.isArray(o) && (fill.has(o[1] + "," + o[2]) || (o[0] === "slope" && tooth.has(o[1] + "," + o[2]))))).concat(q.cells.map(c => ["block", c[0], c[1]]))
+            .concat(face.filter(c => tooth.has(c + "," + (q.r + dn)) || !free.has(c + "," + (q.r + dn))).map(c => [1755, c, q.r + dn, { props: { 129: "3" } }]));
+          const log = console.log; let l2; console.log = () => {}; try { l2 = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+          const w2 = GD.makeWorld(l2.objects, l2.header);
+          if (GD.run(w2, sd.events).done) { level = l2; w = w2; nf++; } else { spec.objects = keep; skip++; left++; } }
+        if (nf || left) console.log(`   join check: ${nf} notch(es) at a flying way out filled${left ? `, ${left} left (the route needs them)` : ""}`);
+      }
+      // NO LONE BLOCK IN THE SKY (2026-12-22, Hellgate 1:34 v25; his "fixing the bad structures all over the place"): a blocker of
+      // one or two blocks touching nothing was dressed as a small empty box; it becomes saws, which close the same way and read
+      // as a hazard, each only while the route still clears (tools/loneblock.js, rules.js "lone blocks")
+      if (brief.loneFill !== false) {
+        const LB = require("./loneblock.js"), cellsOf = k => new Set(spec.objects.filter(o => Array.isArray(o) && o[0] === k).map(o => o[1] + "," + o[2])); let nl = 0, left = 0;
+        for (const comp of LB.lone(cellsOf("block"), cellsOf("slope"))) { const keep = spec.objects, to = LB.toSaws(keep, comp); if (!to) { left++; continue; }
+          spec.objects = to; const log = console.log; let l2; console.log = () => {}; try { l2 = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+          const w2 = GD.makeWorld(l2.objects, l2.header);
+          if (GD.run(w2, sd.events).done) { level = l2; w = w2; nl++; } else { spec.objects = keep; left++; } }
+        if (nl || left) console.log(`   join check: ${nl} lone block(s) in the air made saws${left ? `, ${left} left (the route or a hazard needs them)` : ""}`);
+      }
+      // NO CRACK BETWEEN A FILLED BLOCK AND A SLOPE (2026-12-22, the full Hellgate at 123.8 s; his "weird glitches on the floors"): a
+      // fill set against a slope's low side leaves a wedge of air drawn as a horn; the slope becomes a block, all at once or one by
+      // one, only while the route still clears (tools/holes.js cracks, rules.js "holes")
+      if (brief.crackFill !== false) {
+        const all = require("./holes.js").cracks(level).map(q => [q.block, q.row]); let nc = 0;
+        const flat = cs => { const keep = spec.objects, k = new Set(cs.map(c => c.join())); spec.objects = keep.map(o => Array.isArray(o) && o[0] === "slope" && k.has(o[1] + "," + o[2]) ? ["block", o[1], o[2]] : o);
+          const log = console.log; let l2; console.log = () => {}; try { l2 = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+          const w2 = GD.makeWorld(l2.objects, l2.header); if (!GD.run(w2, sd.events).done) { spec.objects = keep; return; } level = l2; w = w2; nc += cs.length; };
+        if (all.length) { flat(all); if (!nc && all.length > 1) all.forEach(c => flat([c])); console.log(`   join check: ${nc} of ${all.length} crack(s) between a block and a slope closed`); }
+      }
+      // NO MODE PORTAL THAT CHANGES NOTHING (2026-12-23, the full Hellgate: three smooth ships had the piece's own ship portal seven
+      // columns behind the join's; his "that ball portal which was weird after a ball"): out while the route still clears
+      // (tools/playnotes.js doubled, SAME MODE)
+      if (brief.doubledPortals !== true) {
+        const dup = require("./playnotes.js").doubled(level, sd.events); let nd = 0;
+        for (const q of dup) { const keep = spec.objects; spec.objects = keep.filter(o => !(Array.isArray(o) && (o[0] === q.id || o[0] === PORTAL[q.mode]) && o[1] === q.block && o[2] === q.row)); if (spec.objects.length === keep.length) continue;
+          const log = console.log; let l2; console.log = () => {}; try { l2 = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+          const w2 = GD.makeWorld(l2.objects, l2.header); if (GD.run(w2, sd.events).done) { level = l2; w = w2; nd++; } else spec.objects = keep; }
+        if (dup.length) console.log(`   join check: ${nd} of ${dup.length} mode portal(s) that change nothing taken out`);
+      }
+      // EVERY TRANSITION'S GRACE, BY ADDING STRUCTURE (2026-12-22, Hellgate 1:34 v25): a hold, a tap or no press right after a mode /
+      // size change that dies on a block gets a D tile (wave) or the roof carried back to the portal (ball / spider), each only
+      // while the route still clears and the transition passes (tools/graceroom.js; rules.js "transitions")
+      if (brief.graceFill !== false) {
+        const build = s => { const log = console.log; console.log = () => {}; try { return MK.build(s, bo.briefFile || "spec").level; } finally { console.log = log; } };
+        const g = require("./graceroom.js").fix(GD, spec, sd.events, build);
+        if (g.done.length) { level = g.level; w = g.w; }
+        if (g.done.length || g.left.length) console.log(`   join check: ${g.done.length} transition fix(es) by structure (${g.done.map(q => q.t + " s " + q.how).join(", ")})${g.left.length ? `, ${g.left.length} left (${g.left.map(q => q.t + " s " + q.why).join(", ")})` : ""}`);
+      }
+      // THE WAVE'S NARROW SPOTS (2026-12-22, Hellgate 1:34 v25, 35.3 s): a floor peak / roof dip that leaves the clicks round it under
+      // 150 ms (fairness.js "wave") comes off its wall, only while the route still clears (tools/wavepinch.js)
+      if (brief.pinchFill !== false && spec.objects.some(o => Array.isArray(o) && o[0] === "wave portal")) {
+        const build = s => { const log = console.log; console.log = () => {}; try { return MK.build(s, bo.briefFile || "spec").level; } finally { console.log = log; } };
+        const g = require("./wavepinch.js").fix(GD, spec, sd.events, build);
+        if (g.done.length) { level = g.level; w = g.w; }
+        if (g.done.length || g.left.length) console.log(`   join check: ${g.done.length} wave tooth pair(s) taken off (${g.done.map(q => q.t + " s " + q.was + " -> " + q.now + " ms").join(", ")})${g.left.length ? `, left tight: ${g.left.map(q => q.t + " s " + q.ms + " ms").join(", ")}` : ""}`);
       }
       // NO FLOOR SKIP (Evgeni 2026-11-30, ThroughHell's first 5 s: "the "intended" way is a skip on the floor", "need those
       // floors unskillpable"): a floor of hazards with one free cell between them (h . h . h) is a floor a cube hops along
@@ -1688,7 +1905,12 @@ function joinCheck(brief, r, bo, rounds = 4) {
     const p = GD.run(w, sd.events).path, tCut = p.findIndex(q => (GD.progressX ? GD.progressX(q) : q.x) >= fromX);
     known = toTimed(sd.events.filter(e => tCut > 0 && e.tick < tCut));
     if (known.length && known[known.length - 1].open) known.pop();
-    r = build(brief, Object.assign({}, bo, { dry: false, pre: Object.assign({}, bo.pre), avoid, label: "join-check rebuild" }));
+    // THE OTHER SECTIONS STAY (2026-12-22, Hellgate's full song: one wave of 29 sections stuck at its way in, and the rebuild searched
+    // all 29 again, ~4 min each): every section but the one with the new seed is pinned to this build's pick, as the knob build
+    // does, so only that one is searched. GDLM_TYPEBUILD_JCPIN=0 = the old full search
+    const keep = process.env.GDLM_TYPEBUILD_JCPIN === "0" ? {} : Object.assign({}, ...info.map((q, si) => si !== near && q && q.seed != null && !avoid.has(q.seed)
+      ? { [si]: { seed: q.seed, kk: q.kk != null && q.kk >= 0 ? q.kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}) } } : {}));
+    r = build(brief, Object.assign({}, bo, { dry: false, pre: Object.assign({}, bo.pre), avoid, pins: Object.assign(keep, bo.pins || {}), label: "join-check rebuild" }));
   }
   return r;
 }
@@ -1700,7 +1922,7 @@ function toTimed(events) {
     out.push(rel ? { t: +(e.tick / TPS).toFixed(6), hold: +((rel.tick - e.tick) / TPS).toFixed(6) } : { t: +(e.tick / TPS).toFixed(6), hold: 0.02, open: true }); }
   return out;
 }
-module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, bandPortalY, blockSlide, closeBelow, joinCheck, toTimed, joinPad, JOIN: { LEAD, TAIL0, FLEX, PRE, SETTLE_S } };
+module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, bandPortalY, blockSlide, closeBelow, joinCheck, keepRoute, toTimed, joinPad, joinPrev, JOIN: { LEAD, TAIL0, FLEX, PRE, SETTLE_S } };
 
 // THE CHECKS AFTER MAKE (judge, secret ways, view, deco and joint sheets, deco geometry -> <level>.report.txt). A --section run
 // starts them in the background (Evgeni 2026-12-01: "i want the joining at least to be almost instant"): the swapped level is
@@ -1762,7 +1984,8 @@ if (require.main === module) {
       let kk = q.kk; if (kk == null && q.i != null) { const d = q.seed - seed0 * 100 - q.i * 10; kk = d >= 50000 ? d - 50000 : d; }
       PINS[si] = { seed: q.seed, kk: kk != null && kk >= 0 ? kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}) }; });
     module.exports._onlyAvoid = avoidOld;
-    if (opt("--seed") != null) for (const si of ONLY) PINS[si] = { seed: +opt("--seed"), kk: 0, tier: null };   // --seed N: the named section(s) from that seed
+    const seedOf = si => { const v = opt("--seed"); if (v == null) return null; if (!v.includes(":")) return +v; const m = v.split(",").map(q => q.split(":")).find(q => +q[0] === +si); return m ? +m[1] : null; };
+    for (const si of ONLY) if (seedOf(si) != null) PINS[si] = { seed: seedOf(si), kk: 0, tier: null };   // --seed N: the named section(s) from that seed; --seed 3:10435,12:10527: each from its own
     console.log(`--section: rebuilding s${[...ONLY].join(", s")}; ${Object.keys(PINS).length} section(s) pinned to the last build's seeds (${old.length} in all)`); }
   // RESUME AFTER A RESTART (the coordinator, 2026-12-03: two cloud restarts each lost a long layout run, "a machine restart
   // costs only the section in progress"): every section a build call accepts is journalled the moment it is picked
@@ -1875,7 +2098,7 @@ if (require.main === module) {
   if (a.includes("--map")) console.log(r.map.join("\n"));
   const out = path.join(ROOT, brief.out);
   if (ONLY && OLDSPEC && !a.includes("--dry")) carryFixes(OLDSPEC, r.spec, ONLY);
-  if (!a.includes("--dry")) { joinBuilt(r.spec); wallFoot(r.spec); }
+  if (!a.includes("--dry")) lateBlocks(r.spec, a[0]);
   fs.writeFileSync(out, JSON.stringify(r.spec, null, 1) + "\n");
   fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), r.map.join("\n") + "\n");   // the joined layout as text (columns = blocks)
   console.log("-> " + brief.out + (a.includes("--run") ? "" : "  (then: node tools/make.js " + brief.out + ", or --run for the whole flow)"));
@@ -1969,7 +2192,7 @@ if (require.main === module) {
       let r2 = build(brief, { dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre), avoid: avoidAll, label: "reroll build" });
       if (!a.includes("--no-joincheck") && brief.joinCheck !== false) r2 = joinCheck(brief, r2, { pins: PINS, avoid: avoidAll, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre });
       steps.push({ label: "reroll layout", ms: Date.now() - tR - runs.filter(q => q.t0 >= tR).reduce((x, q) => x + (q.r.ms || 0), 0) });
-      joinBuilt(r2.spec); wallFoot(r2.spec); fs.writeFileSync(out, JSON.stringify(r2.spec, null, 1) + "\n"); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), r2.map.join("\n") + "\n");
+      lateBlocks(r2.spec, a[0]); fs.writeFileSync(out, JSON.stringify(r2.spec, null, 1) + "\n"); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), r2.map.join("\n") + "\n");
       // a rerolled layout that make cannot clear (its join check ran out of rounds) is never kept, however few patches it has:
       // the fixers stop on a broken route and would count 0 (short Hellgate copy, 2026-12-01)
       const mr = run(["tools/make.js", brief.out], "make again (rerolled)"), clears = mr.status === 0 && !/NOT BEATABLE/.test(mr.stdout || "");

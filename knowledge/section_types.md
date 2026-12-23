@@ -160,6 +160,12 @@ type, so a builder can make a new one of any length, synced to the song, and so 
   time (column = tick * dx / 30, as planCheck plays it), and the jump's own tick moves x only (the page's arc was 2.4
   units too high). The other cube types do not use `sn` yet (their stairs are short; worth doing if long ones die late).
   Not yet: swing (the board thread's tools/swingbuild.js); fly's gravity pair (the planner flies upright only).
+- **The wave is wavy** (g215, Evgeni 2026-12-22 on Hellgate 1:34 v25: "too tight, a bit too straight ... too many clicks too little
+  holds and releases"): below insane, `waveLeg` draws each leg LONG (most of the band's room, 5-8 columns), MID (3-4.5) or QUICK
+  (1.6-2.2, once or twice, never more often than every ~5 columns), no quick middle, a long leg after each gravity portal; the
+  walls `WAVY_ROOM` 0.5 row further off on each side (6 rows open at normal; lowest player window 200-290 ms over 8 seeds).
+  `wavy: false` = the old even zigzag. **No mini stretch in a short wave** (g220): each size portal needs 0.75 s of flat open
+  room, three in a row read as a big empty square (`mini: false` in the brief's `gen`).
 - **The planned path, for every presses-first type** (the board's 🎲 draws it with no solve, 2026-11-28): fly, wave
   and flappy return `path` from their planner; the cube, ball and spider types (open / closer cube, staircase, stair
   path, orbs, ball, ball portals, spider) get it from `tracePath` in `make()`: the presses played over the map in the
@@ -1364,6 +1370,10 @@ Next (Evgeni 2026-12-02, queued after the orbs): MINI as a modifier like a speed
 in mini, harder (the wave's pattern may differ); a knob on the existing generators with a tier step and sim checks.
 
 ## Click by click (tools/stepgen.js, 2026-12-08)
+**A gravity portal has a click of its own** (g216, 2026-12-22, "too many portals that just replace a click. it doesnt have to replace
+the click"): `portalAdd` hangs the portal in the air of a jump or flip the player presses anyway; the free ones (a fall into a
+portal) stay under 1 in 5 of a part's flips (tools/playnotes.js FREE FLIP). Pieces start with a click right after the entry and end
+close to the last one (g217, `ENDC`, `UPC`).
 
 **The default in builds since 2026-12-12** (Evgeni: "yes lets try the new generators, they were better a bit"): typebuild gives a
 cube / ball / robot / spider section with no type in the brief its step type (`STEP_TYPES` in tools/typebuild.js); flying modes and
@@ -1503,6 +1513,14 @@ plan does -- a saw on its path, else hanging spikes over the end of the platform
 any jump meets them: reads "walk off here"), else another landing (`design.jumpRound: false` = off). Sweep: robot walk-off orbs
 kept as before (6 in 9 pieces); in one sample piece 2 of 5 needed a blocker against a landing jump. Dashes have the same check
 built in (a tap, an early / late release must not land).
+
+**No way without the orb, and portals in every ground mode (g197, 2026-12-21).** Evgeni marked two green ball orbs on Hellgate
+1:34 v24 as redundant: dropping the press dies, but a ball taps a little earlier and again a little later and lands on the plan's
+landing. stepgen now takes the orb out and flies lines of 0-2 plain taps; one that lands there gets a saw on its way, else another
+landing is drawn (`design.orbNeed: false` = off). The whole level: `tools/orbneed.js <level> --all` (v24: 4 of 25 skippable). The
+ball, spider and robot menus also draw `portal` (a gravity portal met on the way, no click), and `design.counts.portal: N` asks
+for N in each piece. Section fields `gen` / `genB` (any sectiongen option, e.g. `{"reverseWave": true, "mini": true}` or
+`{"gateKinds": ["grav","speed"]}`) and `tierB` pass a section's own knobs through typebuild.
 
 **Click by click: difficulty and speed, measured 2026-12-09** (tools/layoutstats.js `section`, 80 cols, seeds 1-3,
 normal / hard / harder / insane; label on the blend scale). The step types are NOT in knowledge/tier_calib.json yet, so
@@ -1701,3 +1719,5 @@ roof bulging down and the floor up round the portal.
 - **Open**: the 1339 / hidden-saw hitboxes in GD (labs GDLM 117 / 118, tools/smoothlab.js); the deco pipeline (outline.js loops, structdeco) knows only 45-degree slopes
   (DECOART.md "Open: 2:1 slopes"); UFO / wave versions (the same walls round a flown wave / ufo path); the page (browser)
   version (node only: `o.pageSim` gives null).
+- **Slack by tier (2026-12-21, g198):** every input may be 5 ticks early or late at easy, 2 at insane (was 2 everywhere, so an easy ship solved Harder). Measured at easy: v2 cost 0.0141 to 0.0074 a second; normal hardly changes. `o.roomAdd` adds rows but gave nothing more at easy.
+

@@ -273,3 +273,191 @@ gencache code key; PERF.md). Open:
   spikes-only column as ground);
 - wave lazy slides 30.7-38 s (4) and a ball edge slide at 87.6 s; the smooth ship's wall glow is loud in the wbshots (68 s).
 Debug: `GDLM_TYPEBUILD_JCDUMP=<dir>` writes each join-check round's joined level.
+
+### v14 (2026-12-19/20): rebuilt from main, vibrant, GD-tested
+- Brief `briefs/110_hellgate_90.types.json`: split 12, orbs 0.55, bold sectionLook, speed portals, no UFO, areafx
+  moving structures (13 groups, ~8k objects). Cold typebuild 72.5 min (cloud). Generator fixes on the way: g180 joins
+  from a floating floor (typebuild `joinPrev`), g181 smoothship corridor at least the tier's open rows.
+- Judge: clears, 146 presses, tightest 92 ms, Layout 3.8, Harder, taste 71; ~37k objects (42.4k in GD).
+- GD probe run on the PC: saved route died at 32.5 s (wave press 2 ticks off its strict edge); routes centred in their
+  strict windows cleared first try, 96 s, no lag (p99 frame 17.7 ms). x matches to 0.05; y parts in the ball 14.7-20 s.
+  Since then `tools/edgecentre.js` centres every route before it ships; the saved route.json is the centred one.
+- Open: smoothship s10 66.5-72.2 s has 0-1 tick strict windows (g182); prejump; lazy slides at blocks 362 / 833 / 1007;
+  wave off view at 29.5 s; unfair floor at block 993 (robot -> ball); sections land easier than asked; probe.js batch
+  summary reads multi-GB logs whole (crash after the result).
+
+
+### v15 (2026-12-20, thread "Fix Hellgate v14 open items"): the ship flies its own plan
+- Rebuilt cold from main + PR 815 (79 min, no UFO), then `--section 10` twice. Workbench version
+  `hellgate15/gdlm_110_hellgate_90` v1 (20261220T201632).
+- Judge: clears, 134 presses, **Harder** (v14 cold: Insane), no unfair spot, no prejump, tightest 54 ms, Layout 3.4, taste 70.
+- Fixed in the generators: g182 (smoothship walls leave every input +-2 ticks, `tools/genedge.js` measures it: 27 -> 10 inputs
+  under 2 ticks); g184 (a smoothship piece is re-made from the real run-up, typebuild `runUp`; the piece check builds the
+  level's join tail too, `z.runPost` / `z.runShift` in lib/planreplay.js level: the level's ramp stood 6 columns before the
+  portal and the check's 4, so the cube flew in off the ramp in the check and walked in at rest in the level; a join spike
+  into a ship / ufo / swing needs 8 flat columns to land on, never a ramp). The ship is no longer repaired at grain 40.
+- Open, next thread:
+  1. the wave s4 / s5: off view 29.5-30.9 s (g185, GEN.wave plans 13 rows against GD's 10-row band), lazy slide at 32 s,
+     and its plan dies at block 359.6 and is repaired at grain 40 to 438, so 35.2-35.7 s has 4 inputs with 1-tick strict
+     windows edgecentre cannot widen. Fix GEN.wave first: GD would likely die there.
+  2. the ship's hidden wall saws dip under GD's view 3 times for ~0.3 s (67.9, 68.9, 71.8 s); 2 inputs with 1-tick windows
+     at 68.2 / 70.3 s.
+  3. robot -> ball floor (block ~993), sections solving Easy alone while the level is Harder (balance 1.2).
+  4. then the GD probe run on the PC (Evgeni's standing go) and feel rounds.
+
+### v16 (2026-12-20, same thread): the waves fixed in GEN.wave
+- `--section 4,5` then `--section 5` (17.6 min each, measured). Workbench version `hellgate16/gdlm_110_hellgate_90` v1
+  (20261220T210732), route centred by edgecentre (levels/gdlm_110_hellgate_90.route.json).
+- Judge: clears, 140 presses, **Harder**, no unfair spot, tightest 54 ms, Layout 3.7 (balance 1.7), taste 70.
+- Fixed in the generators: g185 (GEN.wave `waveBandRoof`: every open cell over the plan's band top is filled, so the roof
+  stands in GD's view and a held wave dies there instead of riding the invisible band ceiling; a hidden A portal in column 1
+  sets the piece's own band, since a wave after a wave kept the band of the first and the second was flown a row under its
+  roof); g186 (typebuild waveArm: a size portal inside a wave arms 6 columns, its 0.5 s grace, not up to 14). The wave's
+  off-view stretch and both lazy slides are gone; no 1-tick input left in the wave.
+- Open: (1) the ship s10: 11 inputs with 0-2 tick strict windows at 66.9-72.4 s and its hidden wall saws under GD's view
+  at 69.6 / 72.5 / 75.2 s (smoothship); (2) a grain-40 repair still starts at block 383.9 (s5) and others at 67.9, 158.9,
+  292.9, 303.9, 681.9, 1040.3: the pieces' plans vs the joined level; (3) robot -> ball floor, tier balance; (4) the GD
+  probe run on the PC.
+
+### 1:34 v17-v23 (2026-12-20/21): first clear in GD
+- v23 (commit 9a844e3c, levels/gdlm_110_hellgate_90.gdlvl + .route.json, centred by tools/edgecentre.js) CLEARED in GD on the
+  first probe attempt (22884 ticks, 141 presses). The sim of the same inputs clears too; x parts by at most 0.05.
+- What it took. Each fix is in the model or the generators, not in the level:
+  - launchOff (was SLOPE_RAMP): the slope launch grows with the ticks ridden.
+  - WAVECEIL / WAVECEILFLIP: no ceiling-slope snap without a D tile.
+  - The zoom band: a zoom before a flying portal grows the band about its centre (knowledge/camera_gd.md).
+  - Wave D tiles on flat surfaces only (g187).
+  - Into a ship / ufo / swing the cube walks in flat (g190).
+  - smoothship keeps its planned band (g191).
+- Open:
+  - The ship still has 3 inputs with 1-tick STRICT windows (67.2-68.2 s). GD holds them, but the ship's player windows are not checked.
+  - The wave at 27-30 s runs at +-1 tick.
+  - Pink frame brackets in the deco.
+  - Hidden saws.
+  - The ball's slope launch share.
+  - Layout balance and feel: the next loop.
+  - tests/joinparts.js "hanging spider" fails on main too.
+
+### 1:34 v24 (2026-12-21): the waves rebuilt, the joins keep the pieces' plans
+- v24 CLEARED in GD on the first probe attempt (22880 ticks; the sim of the same inputs clears too, x parts by at most 0.05). v24 (commit e48aa7ba; s3 stepball seed 10431, s4 wave seed 10443, s5 wave seed 60462).
+  - Rebuild: `typebuild ... --run --jobs 4 --align-passes 0 --section 3,4,5`, 43 min.
+  - 94.5 s, 132 presses, 6 modes.
+  - Layout 3.8 (was 3.6). Harder. Tightest 54 ms.
+  - The join check clears with 4 local searches.
+- Fixed in the tools:
+  - Camera: CAM.view in lib/camera.js gives GD's view over a zoomed band. The ship off-screen note was our model; tests/camview.js checks it.
+  - g192: smoothship leaves at least 1 tick of slack on every input.
+  - g193: wave pieces are floored at 150 ms windows. sectiongen make() `WAVE_FLOOR_MS`, `clearAdd`.
+  - g194: tools/seedsolve.js seeded repairs try longer goals before the 40-tick whole-flight sweep: SHORT_MAX x 3 blocks, then MID_MAX x 12 blocks (`GDLM_SEED_MID`, `GDLM_SEED_MID_MAX`). The sweep had re-flown both waves and left 133 / 142 ms presses. tests/seedsolve.js checks the plan's last presses are kept.
+  - g195: a repair before a flying door aims at the door on the ground. The old repair clicked the ball at the door, so the wave came in upside down.
+- Open:
+  - g196 (the next fix): the ball -> wave door at block 296.5 (26.84 s). Right after the portal the floor dips into a V of slopes (1338 at cols 298-300). A wave that lets go dies head-on 0.27 s in. It is the one transitions.js FAIL and the fairness "switch" FAIL. Every s4 reroll hit it, so it is the join, not the seed. Rule: no rising slope or step in the first 0.5 s after a flying door (in the typebuild join or the wave piece's start).
+  - One s4 wave press at 121 ms (x 10229, block 341).
+  - Section balance: the step sections read Easy, the ship Harder.
+  - Join dead time: an uneven piece at 18.45 s (100 ms against a typical 288).
+  - The ball's slope-launch share.
+  - tests/joinparts.js fails on main too.
+
+### 1:34 v25 (2026-12-22): the living forge, and his notes on v24
+His notes (2026-12-21): two green orbs could be skipped; no rectangles popping up behind the structures, no "camera" frame; solid
+movement on the structures, new deco; ship slightly hard, wave slightly boring; slightly more clicks at the same timing; a bit
+more reverse and back in ALL modes; mostly the deco.
+- Look: brief `"dress": "forge"` (tools/forgedeco.js, DECOART.md "The living forge"): every structure is a machine working to the
+  song; banned for good: moments.js `PLAIN` slabs and `screenFrame`.
+- Play (all in the generators): orbs needed in every mode (g197), gravity pairs in every section
+  (brief `design.counts.portal`, wave gates), pace x design.pace with the seed pick following it (g203), flights keep their planned
+  holds through the joins (g202), an easy ship has a row more air than its flight needs (g204: section check Easy, was Harder),
+  no rolling on a bare band edge or on GD's ground at the end (g201, g205), no ball / spider ride past its own taps (g211), no
+  lone box in the sky (g212). On the joined level `slidefix --edge-min 2` added the last blocker spikes (in the spec).
+- Rebuild one section: `typebuild briefs/110_hellgate_90.types.json --run --jobs 3 --align-passes 0 --section 10 [--seed 10:N]`,
+  8-15 min in the cloud. The quicker way used last: the same without `--run` (3 min), a bare make (the spec without dress /
+  structures / scene, 3 min), slidefix on it, then one dressed make (8 min).
+- Where more clicks came from (Evgeni: "slightly more cps"): a faster `design.pace` moved the cubes (s1 12 -> 13, s8 10 -> 12, s9 9 -> 10
+  presses) and the wave (`pace` 1.5: s4 10 -> 12). The ball and spider did not move in 36 more seeds at pace 1.9 / 2.2 (9 and 7-9): the
+  gravity portals he asked for take the columns the clicks would use (a portal leg is ~10 columns with no press). The robot was
+  already at its best seed.
+- Every mode / size change gives its 0.5 s (g213, tools/graceroom.js in typebuild's join check): the tap after the mini gate at 31.5 s
+  (a D tile on the one roof cell under a gravity gate) and a button held into the last ball at 86.8 s (its roof carried back to the
+  portal).
+- The wave's one narrow spot (35.3-35.7 s, four clicks at 83-121 ms) widened: two roof dips and a floor peak off (g214,
+  tools/wavepinch.js); now 196-317 ms on the new route. fairness.js went from 7 unfair to 2: the
+  wave gravity gates at blocks 319.9 and 393.9 (29.1 s, 36.2 s), where the button must change within 217 ms (the corridor is in view well
+  before; no hold / let-go / tap dies in 0.5 s); borderline: the jump into the yellow orb at 65 s (player windows 250 and 208 ms, orb in plain view).
+- Result: clears in 95.9 s, 139 presses (v24 132), 76 gravity flips (v24 55); clicks a second cube 1.61, ball 1.36, wave 1.95 (v24
+  1.73), spider 1.28, cube 1.68, ship 0.91, robot 1.27, ball 1.32; 0 of 24 orbs skippable, no lazy slide, 0 of 32 transitions kill
+  within 0.5 s, no ride on a bare band edge. 45,966 objects (v24 34,412; GD's
+  high-object mark is 40k) but less trigger work than v24 (locks 190k against 707k object-seconds).
+- GD probe run 2026-12-22 (commit 99070b1a, route centred by tools/edgecentre.js): **cleared on the first attempt**, x within 0.05 units of
+  the sim over the whole level. Open: at 26.99 s (tick 6477, x 8941.51), as the wave enters, GD had y 123.70, vy -5.193 where the sim
+  sat on y 125.00, vy 0 (how the 1.3 unit gap goes on was not checked; neither run died of it).
+
+### 1:34 v26 (from 2026-12-22 16:40 UTC): his 7 marks on v25
+Evgeni 2026-12-22: "added some marks to the hellgate, its decent. need more background deco variation, and left many comments."
+Marks live in the workbench page's db `marks` (level gdlm_110_hellgate_90); state here, newest work first in the list below.
+| mark | his words | what it is | state |
+|---|---|---|---|
+| 6.4 s mmxyxhii8jknb | "dont like this hole before transition" | s1 -> s2 join: the floor steps down 1 row for 2 cells right before the raised speed gate | generator fixed (g219, typebuild fills the dip); in the v26 build |
+| 20.3 s mmxyxguhz7lrm | "what is this portal?" | s3 ball: a blue gravity portal met with normal gravity: it does nothing (gravrepeat.js REPEAT block 236; block 675 is the other) | generator fixed (g218); in the v26 build |
+| 29.1 s mmxyxd1b4vxx8 | wave "a bit too tight, a bit too straight ... not wavy. too many clicks too little holds and releases ... the reverse is a bit hard" | s4 | generator fixed (g215: long / mid / quick legs, walls half a row further off); in the v26 build |
+| 32.1 s mmxyxcd6j1ad9 | "wierd section, the gameplay skips portals, its all looks bad in a big square" | s4's mini room: a wide flat box, its mini / size / gravity portals can be flown past (portalpass.js) | brief: `mini: false` for the waves (g220); in the v26 build |
+| 34.2 s mmxyxe7e052iz | "empty" | s5's opening room | same room, gone with the mini stretch (g220); new places behind |
+| 47.6 s mmxyxeyf0so4z | "too many portals that just replace a click. it doesnt have to replace the click" | s6 / s7 spider: a gravity portal stands where a tap would be | generator fixed (g216: a portal only in the air of a click); in the v26 build |
+| 87.4 s mmxyxg71wsl2f | "too big breaks in these transitions" | joinparts.js: 12 joins with 1.2-2.7 s and no click (median 1.6) | generator fixed (g217: entry swipe, lead at most a quarter second); in the v26 build |
+| chat | "need more background deco variation" | tools/forgedeco.js: one sky (volcano + stacks) the whole level, only the colours change | done: tools/hellscenes.js, 25 places, one per part |
+
+v26 is in the viewer since 2026-12-22 19:11 UTC (session hellgate-90), marks answered. After the build it was polished **by hand**
+(his ask of 17:56: "then we can iterate by hand and fix stuff ... making some maybe gameplay there as well"): edits in
+`specs/110_hellgate_90.hand.json`, put on by `node tools/handpolish.js specs/110_hellgate_90.json [--joins] [--empty 1.35]`, then
+`make.js specs/110_hellgate_90.json --look` (6 min). 140 presses, playnotes ok, 0 slides, 0 orbs skippable, 29 transitions with grace.
+Known: longest no-click stretch 1.4 s (12.7 s, ball portal), sightread calls the spider's walk off the ceiling at 46.5 s a prejump
+(the ceiling ends in view). **Real GD, 2026-12-22 19:42 UTC (commit ef5d860a): cleared on the first attempt**, x within 0.05 of the sim; the
+wave at 27.02 s sat 1.24 units lower than the sim (as v25 did).
+
+### The full song, 3:51 (from 2026-12-22 17:56 UTC)
+Evgeni: "to the full length of the song ... until the song ends, and that would be the ending"; actually switch modes between sections;
+variety really evident; no awkward or skippable orbs, floor glitches or long joins; then polish by hand.
+- Brief `briefs/121_hellgate_full.types.json`: 29 parts to 227.9 s (last note 230.96 s, loud until ~230), no mode twice in a row, no UFO.
+  `"signature": {"hold": 2.76}` so the tail ends with the song.
+- Build: `node tools/typebuild.js briefs/121_hellgate_full.types.json --run --jobs 3`; ships are the slow ones (~1+ min a seed).
+- Then: dress (forge, 25 places) -> `handpolish --joins --empty 1.35` -> orbs (`orbneed --all`, `stepwin`) -> floors (roofpocket, holes,
+  loneblock) -> checks -> frames -> viewer. Object budget about 90k for the whole song (HouseAdventure's 94k uploaded).
+- State 2026-12-23: built, dressed and hand polished. `specs/121_hellgate_full.json` + `.hand.json` (86 edits, each with its reason),
+  `levels/gdlm_121_hellgate_full.gdlvl` + `.route.json` (362 presses, clears at 229.5 s). 54 of 54 orbs needed, 0 lazy slides, 0 lone
+  blocks, 0 transition kills, no join over 1.6 s without a click but the song's own silence (120-124 s).
+- Real GD run 1 (2026-12-23, commit 6404203): 60 fps throughout, loads in 1 s, died at 96% on a tilted dash orb GD takes later than
+  the sim did (fixed: lib/physics.js `ORB_OBB`, tools/earlyorb.js, four orb presses moved inside their orbs; knowledge/labs/gdlm121_full_run1.txt).
+- Real GD run 2 (2026-12-23, commit d0fb58e6): **cleared on the first attempt**, 362 presses on their ticks, 60 fps, loads in 0.75 s
+  (knowledge/labs/gdlm121_full_run2.txt; open there: the ship on a slope at 59.2 s and 92.5 s, up to 9.4 units off the sim). It is in the
+  workbench viewer (session hellgate-90) and waits on Evgeni's verdict; not installed, not uploaded.
+- To change it: add an edit to the hand file, `node tools/handpolish.js specs/121_hellgate_full.json` (it replays the route and writes the
+  bare play into the level file), then `node tools/make.js specs/121_hellgate_full.json --look` (dresses it, ~4 min; the timing windows
+  after the `thin:` line take 10 min more and only feed the viewer). `edgecentre --spec` centres the presses (80 s).
+- Known and left: 138k objects (1.48 MB; load per second as the 1:34 level, but untested as an upload), 12 presses in the swing at
+  2:35 and the ship at 3:24 with a strict window of one tick (every later press held still; a player corrects), parts at s9, s12 and
+  s23 read Harder.
+
+### The full song redone in 8 acts (from 2026-12-23 05:33 UTC, thread "Redo full Hellgate deco and flow")
+Evgeni on the version above: a full redeco (prettier, much darker, colours changing, effects that are seen), phases and vibes that are
+FELT, progression in play, structures and look, changes exactly on the beat, the hit at 189 s (song 190.19) the biggest moment; no
+gravity portals in the swing and an easier, wider one; a better wave; more yellow / blue orbs in ball, robot and spider; longer
+sections at fast speed; tiny auto parts in transitions; variety.
+- Measured on the old one: 42 of 48 mode / speed changes off the beat by more than 60 ms, the change at the big hit 0.64 s early
+  (`tools/beatmarks.js`). Now the brief has `exactMarks`: portals land on the marks (song s = 1.101 + 0.413759 k).
+- The acts (song s; play; look): 1.1 waking, 1x easy, abyss | 28.0 rain, wave then robot, steel | 41.2 the release, 2x hard, war |
+  67.7 the long break, floating islands, swing with zoom 0.82, crystal | 93.8 calm melody then silence at 119.9, half speed, deep |
+  124.0 playful, neon | 163.7 final build-up, 2x hard, blood | 190.19 THE BANG: blackout three beats before, then 3x speed (the only
+  one), blaze | 206.7 home after the war, dawn.
+- Deco: `"dress": {"acts": [...], "bang": {"t": 189.09}}`, DECOART.md "Acts". Waves: `motifwave`; swings: `smoothswing` with zoom,
+  swingAmp, drift, airAdd, no gates (`tools/typebuild.js` reads them from the brief's section options).
+- State 2026-12-23 09:00 UTC: built and dressed, 351 presses, clears at the song's end, 27 of 27 changes within 45 ms of their mark
+  (`tools/beatshift.js`), 0 of 62 orbs skippable, 129,682 objects (138k before), zoom 1.0. Small auto bits: pads on half beats in the
+  joins (`handpolish.js --autos`). By hand: two saws that close the way round the green dash orbs, straight posts under the first wave's
+  diamonds. First GD play (commit 8ae56648) died at 26.7 s, a cube thrown into a sloped ceiling; fixed with the sim rule CEILHEAD (knowledge/labs/gdlm121_full_run3.txt). Second play (3cbd9c7c) passed it and died at 27.6 s, a wave sliding from a D-armed floor onto a bare slope going down; fixed with the sim rule WAVERIDE and D blocks down that slope and the one at 180.4 s (knowledge/labs/gdlm121_full_run4.txt). **Third play (6e05d357) cleared start to finish on the first attempt**, 351 presses on their ticks, 60 fps (knowledge/labs/gdlm121_full_run5.txt; open there: small sim gaps, the largest a spider teleporting 8 ticks early in GD at 189.45 s). Not installed, not uploaded.
+- The 6 changes where a stray tap or a held button killed within 0.5 s are open (hand edits, 2026-12-23 09:06 UTC): a flat lid over the
+  first blocks of both swings (their walls hide saws), a two block step for the spike after the 76 s robot gate, a slope from the gate
+  up to the roof at both spiders (a tap by a straight gate edge teleports into its corner), and the roof level at 191 s. 0 of 45 kill now.
+  Route inputs that sat on a strict window's edge moved to its middle (edgecentre: 89 -> 56 within 3 ticks).
+- Known and left: 10 of 351 presses can be left out (34.17, 77.19, 105.95, 127.42, 130.07, 130.25, 154.84, 162.34, 205.01, 219.22 s), no orb; the
+  song's own silence at 120-124 s, 5 ticks on the band edge at 122.3 s.
+- Build: `typebuild.js briefs/121_hellgate_full.types.json --jobs 3 --align-passes 0` (layout ~1.5 h cold, the smooth ships are the slow
+  ones), then make, hand polish, checks, frames, the whole replay, `wip.js put`.

@@ -788,6 +788,10 @@ another object of the same layer and order; translucent ones only when they touc
 same triggers become one. Checked by rendering 36 fixed views of each level before / after (`shoot.js --frames`): Hellgate 90
 0.001% of pixels differ, TowerOfSkill 0.004%. The first version merged long strips and lost TowerOfSkill's rims (centre culling)
 and dropped a door's fill (a missing key 24 read differently): both rules above come from that. `node tests/objopt.js`.
+**Turned pieces (2026-12-21, found on Hellgate 1:34's new deco):** objopt read a piece's turn and flips from its raw keys (4, 5, 6)
+while builders often set only `o.rot` / `o.flipX`, so slanted stripes and X braces counted as upright: touching ones were merged
+into 3-block bars, crossed ones dropped as copies, and thin.js took a turned square for a cover. `sameTurn` writes the fields into
+the keys first; every level whose builder makes turned 211s was hit ("the bad structures"). `tests/objopt.js` "turned pieces".
 
 | level | before | after | saved |
 |---|---|---|---|
@@ -986,3 +990,36 @@ undefined dropped; 219 levels, 1.86M ticks, all identical). Run it after any phy
 Also fixed tests/fast_states.js's 5 slow `Object.assign({}, s)` copies (planreplay, layoutplayer, paintfit, storyboard).
 Next: the sweep's fkey (a joined string per state per tick, with a used-list filter) and per-tick copies of player 2 (GC
 24% in the dual lab).
+
+## Plan checks: one long key hashed once, not three times (2026-12-22)
+
+A smooth ship's check spec is a 365 KB string (its curved walls are ~3000 off-grid objects), and `tools/layoutcheck.js planCheck`
+kept its results under spec + inputs in one key, so every check hashed that string three times: 40% of a piece's time. Results now
+live on their world, under the inputs only. Three smooth ships 11.3 -> 9.3 s, the pieces byte for byte the same. Left there:
+building and writing out the spec for each check (~5.5 ms of the 5.8 ms a remembered check still costs).
+
+**A flying piece's windows carried between its passes** (same day): 72% of a hard wave's generation was `lib/difficulty.js` measuring
+the same piece's player windows again with one hazard more (`hazGaps`, the wave floor, the slide closer). `tools/sectiongen.js
+pieceActions` now carries every window the change cannot reach (`lib/incsolve.js` influence + carryWindows). Hard waves of 90-120
+columns 26.6 -> 17.2 s and 27.6 -> 17.1 s; ufos ~a third faster; smooth ships and `fly` no gain. The pieces are the same with and without it
+(`node tests/piecewindows.js`, 6 pieces). Flying modes only. Its first version was wrong on a ufo: `lib/incsolve.js diffObjects`
+keyed an in-memory object by its extra props alone, so a new saw read as another block and a window it cut was carried over whole;
+the key holds id and place now.
+
+## A join-check rebuild searches one section (2026-12-22)
+
+Hellgate's full song (29 sections): one wave had no way in when the level was joined, and the join check's rebuild searched all 29
+sections again (~4 min each, ~2 h), since only a `--section` run pinned the others. `joinCheck` now pins every section but the one
+with the new seed to the build's own picks (as the knob build does), so a rebuild replays 28 sections (a few seconds each) and
+searches one. `GDLM_TYPEBUILD_JCPIN=0` = the old way. A run stuck in such a rebuild can be saved: stop it, take the last call's lines
+out of its journal (`local/typebuild_resume/<key>.jsonl`), start the same command again.
+
+The same build showed a second waste: a section already at its shortest was made again twice to pull a late portal onto the beat (the 3.7 s
+glide, 12 columns late each time), with the pool of the section after it walked again. A section of 16 columns (the shortest a piece can be) is no longer made again for a late portal.
+
+## Runs that never join again (2026-12-23)
+lib/runcache.js joins a changed run to the cached one only when every field is equal. After a portal that follows the player
+(move-to-player-y + lock, every typebuild join) the state keeps where that portal stood (`tgt`, `lockAt`) for good, and a robot keeps
+its last `hover`: a press moved in a wave was replayed to the end of the level each time (0.45 s a try on the 3:51 Hellgate).
+tools/edgecentre.js ignores those three fields to join (its result is replayed on the whole level): 1 h -> 78 s, same windows as full
+replays on Hellgate 1:34. make.js's timing windows (tools/solutions.js measureWindows) still pay it: 10+ min after `thin:` on that level.

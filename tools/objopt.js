@@ -156,7 +156,7 @@ function merge(level, L) {
     const first = Math.min(...r.parts), o = O[first], p = o.props;
     o.x = (r.x0 + r.x1) / 2; o.y = (r.y0 + r.y1) / 2; p[2] = String(+o.x.toFixed(3)); p[3] = String(+o.y.toFixed(3));
     p[128] = String(+((r.x1 - r.x0) / 30).toFixed(4)); p[129] = String(+((r.y1 - r.y0) / 30).toFixed(4));
-    for (const k of ["4", "5", "6"]) delete p[k];
+    for (const k of ["4", "5", "6"]) delete p[k]; o.rot = 0; o.flipX = o.flipY = false;   // the merged box is straight
     for (const j of r.parts) if (j !== first) drop.add(j); n += r.parts.length - 1; }
   return { n, drop };
 }
@@ -195,9 +195,20 @@ function groups(level, L) {
   return { groups: rename.size, triggers: trig, drop };
 }
 
+// AN OBJECT'S TURN AND FLIP LIVE IN ITS FIELDS (rot, flipX, flipY); lib/gd.js writes keys 4-6 from them. An object a builder has
+// just made has no key 6 yet, so every pass here read it as unturned: in Hellgate 1:34 v25's first make (2026-12-21) rows of
+// slanted stripes were merged into bars three blocks long that stuck out of the structures, and the two bars of an X counted as
+// duplicates. The keys are set from the fields before any pass looks. Test: tests/objopt.js "turned pieces".
+function sameTurn(objects) {
+  for (const o of objects) { const p = o.props || (o.props = {});
+    if (o.rot != null) { if (+o.rot) p[6] = String(+o.rot); else delete p[6]; }
+    if (o.flipX != null) { if (o.flipX) p[4] = "1"; else delete p[4]; }
+    if (o.flipY != null) { if (o.flipY) p[5] = "1"; else delete p[5]; } }
+}
+
 // opt(level, {dry}) -> {before, after, dup, covered, merged, groups, triggers}; changes level.objects unless dry
 function opt(level, o = {}) {
-  const before = level.objects.length;
+  const before = level.objects.length; sameTurn(level.objects);
   const work = o.dry ? { header: level.header, objects: level.objects.map(x => Object.assign({}, x, { props: Object.assign({}, x.props) })) } : level;
   const on = k => !o.passes || o.passes.includes(k);
   const d = on("dup") ? dups(work) : { n: 0, keep: work.objects }; work.objects = d.keep;

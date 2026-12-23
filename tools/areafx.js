@@ -91,12 +91,55 @@ function plan(GD, level, spec = {}, o = {}) {
   return { objs: out, groups, notes };
 }
 
+// MOVING STRUCTURES (Evgeni 2026-12-19, Hellgate: "very vibrant ... the structures very moving"): whole structures -- blocks,
+// slopes, hazards, orbs, pads and the deco dressing them -- arrive by area move as the player comes: far ahead they sit LIFT
+// units low (rise) or high (drop), from LEN units away they glide into place, and inside the rest zone (DZ x LEN, 9 blocks
+// ahead and everything behind) they are exactly where the gameplay was built, so the route, the windows and the reading of the
+// level do not change (lib/physics.js areaOff models 3006: the route is replayed with it). Each object moves by its OWN
+// distance, so a structure comes in column by column, a wave, never as one slab. One group and one 3006 per gameplay
+// section, the style turning by section (rise, drop, rise, ...), fired 25 blocks before the section so nothing visible jumps.
+// Left out: portals and every trigger-driven object (moved / rotated / followed groups, locks), text, the first 2 s, the
+// last 5 s, deco more than 3 blocks from the play. spec.areafx.structures: true | {len, dz, lift, styles, max}.
+const S_LEN = 540, S_DZ = 0.5, S_LIFT = 90, S_MAX = 8000;   // lag: GD runs every area group each frame; measured in GD before raising (DECOART.md)
+function structPlan(GD, level, spec = {}, o = {}) {
+  const O = GD.OBJ || require("../lib/objects.js"), objs = level.objects, kind = id => (O.objInfo(id) || {}).kind || "";
+  const MOVERS = new Set([901, 1346, 1347, 2067, 3006, 3007, 3008, 3009, 3010, 1814, 3016, 3032, 3033]);
+  const moved = new Set(); for (const q of objs) if (MOVERS.has(q.id)) for (const k of ["51", "71"]) if (q.props && q.props[k]) moved.add(+q.props[k]);
+  const BODY = q => { const k = kind(q.id); return k === "solid" || k === "hazard" || /slope/.test(k) || k === "orb" || k === "pad"; };
+  const body = objs.filter(q => BODY(q) && !groupsOf(q).some(g => moved.has(g)));
+  if (!body.length) return { objs: [], groups: [], notes: ["moving structures: no play objects"] };
+  const cell = new Set(), R = 3; for (const q of body) { const cx = Math.floor(q.x / 30), cy = Math.floor(q.y / 30); for (let dx = -R; dx <= R; dx++) for (let dy = -R; dy <= R; dy++) cell.add((cx + dx) + "," + (cy + dy)); }
+  const xs = body.map(q => q.x), x0 = Math.min(...xs), x1 = Math.max(...xs), sp = 311.6, lo = x0 + 2 * sp, hi = x1 - 5 * sp;
+  // PLAY OBJECTS MOVE TOO unless o.play === false. (g189, 2026-12-20: briefly deco-only after Hellgate 1:34 v19 died under an
+  // area-moved roof; v20 without the area move died on the same tick, and the cause was the sim's upside-down wave on a
+  // ceiling slope (PHYSICS.md). v19's GD run matched the sim through every area-moved structure before 29 s.)
+  const playOk = o.play !== false;
+  const take = objs.filter(q => q.x > lo && q.x < hi && !groupsOf(q).some(g => moved.has(g)) && ((playOk && BODY(q)) || (kind(q.id) === "decoration" && q.id !== 914 && cell.has(Math.floor(q.x / 30) + "," + Math.floor(q.y / 30)))));
+  const secCols = (((spec.sectionsInfo && spec.sectionsInfo.length && spec.sectionsInfo) || (spec.structures && spec.structures.sections) || [{ from: 0 }]).map(s => (s.from != null ? s.from : s.c0 != null ? s.c0 : 0) * 30)).sort((a, b) => a - b);
+  const styles = o.styles || ["rise", "drop"], len = o.len || S_LEN, dz = o.dz != null ? o.dz : S_DZ, lift = o.lift || S_LIFT, max = o.max || S_MAX, next = freeGroup(objs, o.group0 || 7400);
+  const bySec = new Map(); for (const q of take) { let k = 0; while (k + 1 < secCols.length && secCols[k + 1] <= q.x) k++; if (!bySec.has(k)) bySec.set(k, []); bySec.get(k).push(q); }
+  let n = 0; const out = [], groups = [];
+  const cap = Math.max(50, Math.floor(max / Math.max(1, bySec.size)));   // an even share per section: every section moves
+  for (const [k, all] of [...bySec].sort((a, b) => a[0] - b[0])) {
+    const list = all.length <= cap ? all : all.filter(BODY).concat(all.filter(q => !BODY(q))).slice(0, cap); n += list.length; if (!list.length) continue;
+    const style = styles[k % styles.length], g = next(), tx = Math.max(x0, Math.min(...list.map(q => q.x)) - 25 * 30);
+    for (const q of list) q.props = Object.assign({}, q.props, { 57: groupsOf(q).concat([g]).join(".") });
+    out.push(K.trig(3006, tx, { 51: String(g), 538: "-1", 10: "0", 248: "2", 249: "2", 262: "1", 222: String(len), 276: "1", 241: "1", 239: String(style === "rise" ? -lift : lift), 282: String(dz) }));
+    groups.push({ section: k, style, group: g, objects: list.length });
+  }
+  return { objs: out, groups, notes: [`moving structures: ${n} objects in ${groups.length} groups (${groups.map(s => s.style[0]).join("")}), rest ${Math.round(dz * len / 30)} blocks ahead, ${lift / 30} blocks of travel`] };
+}
+
 function apply(level, events, spec = {}) {
   if (!spec.areafx) return [];   // opt-in per level (spec / brief "areafx": true | {styles, max}); off by default
   const GD = require("./io.js").GD;
   const o = typeof spec.areafx === "object" ? spec.areafx : {};
-  try { const r = plan(GD, level, spec, o); level.objects.push(...r.objs); return r.notes; }
-  catch (e) { return ["area effects: skipped (" + e.message + ")"]; }
+  const notes = [];
+  try { const r = plan(GD, level, spec, o); level.objects.push(...r.objs); notes.push(...r.notes); }
+  catch (e) { notes.push("area effects: skipped (" + e.message + ")"); }
+  if (o.structures) try { const r = structPlan(GD, level, spec, typeof o.structures === "object" ? o.structures : {}); level.objects.push(...r.objs); notes.push(...r.notes); }
+  catch (e) { notes.push("moving structures: skipped (" + e.message + ")"); }
+  return notes;
 }
 
 function census(files) {
@@ -108,7 +151,7 @@ function census(files) {
   return { count: c, keys };
 }
 
-module.exports = { plan, apply, census, STYLES };
+module.exports = { plan, structPlan, apply, census, STYLES };
 
 if (require.main === module) {
   const a = process.argv.slice(2);

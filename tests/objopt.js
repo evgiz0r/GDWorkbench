@@ -48,6 +48,14 @@ const far = () => ({ id: 1, x: 9000, y: 9000, props: { 1: "1", 2: "9000", 3: "90
   assert.strictEqual(run([sq(15, 15, { 57: "11" }), sq(300, 300, { 57: "12" }), mv("11", "1"), mv("12", "1"),
     { id: 1268, x: 0, y: 0, props: { 1: "1268", 51: "12" } }, far()]).r.groups, 0); }
 
+// turned pieces as a builder makes them (rot in the field, no key 6 yet): slanted stripes in a row never become one bar, and the
+// two bars of an X are not duplicates (Hellgate 1:34 v25's first make, 2026-12-21); a square turned by 90 merges straight
+{ const t = (x, rot, e) => Object.assign(sq(x, 15, e), { rot });
+  assert.strictEqual(run([t(15, 45), t(45, 45), t(75, 45), far()]).r.merged, 0);
+  assert.strictEqual(run([t(15, 45, { 129: "0.3" }), t(15, -45, { 129: "0.3" }), far()]).r.dup, 0);
+  const { r, L } = run([t(15, 90), t(45, 90), far()]); assert.strictEqual(r.merged, 1);
+  const q = L.objects.find(o => o.id === 211 && o.x === 30); assert(q && !q.rot && q.props[128] === "2", JSON.stringify(q)); }
+
 // nothing to do: the level comes back the same
 { const a = [sq(15, 15), sq(200, 200, { 21: "701" }), far()], s = JSON.stringify(a); const { r, L } = run(a);
   assert.strictEqual(r.before, r.after); assert.strictEqual(JSON.stringify(L.objects), s); }

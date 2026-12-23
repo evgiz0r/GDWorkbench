@@ -30,6 +30,10 @@
 //   music first     a strong song change (entry / drop) with its section portal 0.15-2.5 s after it: the music moved on first (tools/musicfirst.js; Evgeni 2026-12-02)
 //   sign during play the end sign fades in 0.3 s+ after the last hazard / orb / pad / portal (tools/signplay.js; Evgeni 2026-12-01)
 //   outline joins  an outline line (minimal.js crystal EDGE / LINE / IN2 / IN3) that stops with nothing joining it (tools/outline.js; Evgeni 2026-12-12)
+//   band ride      the route rolling on GD's ground or a band's invisible edge, no structure under it (tools/bandride.js)
+//   play notes     flips done by portals instead of clicks, a wave of short even legs, a dip before a ground portal, over 1.6 s with no input across a change, over 1.3 s inside a part, a mode portal that changes nothing (tools/playnotes.js; Evgeni 2026-12-22)
+//   notches        a narrow notch left in a roof / floor where a flying section's wall meets the join (tools/roofpocket.js; Hellgate 1:34 v25 2026-12-22)
+//   lone blocks    one or two blocks hanging in the air, touching nothing (tools/loneblock.js; Hellgate 1:34 v25 2026-12-22)
 //   slope trap     a hazard right where a slope ends (CREST), or a slope whose way past a hazard is a reflex (TRAP) (tools/slopetrap.js; Evgeni 2026-12-12)
 //   open gate      a mode change out of a flying mode in open air, not through a corridor (tools/opengate.js; Evgeni 2026-12-12)
 //   split move     a structure's drawing that comes apart: part moved by a trigger, part left behind (tools/splitmove.js; Evgeni 2026-12-12)
@@ -44,6 +48,7 @@
 //   respawn run-in  a checkpoint respawn meets a hazard / needed press within 1.5 s (tools/respawnrun.js; Evgeni 2026-12-01)
 //   play flow      SAME / JOINS (nothing changes for long, or only at the joins), FLAT, SWEEPS, RELEASE (dash), EVEN, TAIL, ZOOM (tools/flowcheck.js)
 //   click density  mode stretches with almost no clicks (SPARSE) and long no-click joins (JOIN, 1.2 s), GAP over 1.5 s, FALL after the last press (tools/clickdensity.js; Evgeni 2026-12-01 / 12-02)
+//   on the music   mode and speed portals off the beat, the song's big hits with nothing on them (tools/beatmarks.js; Evgeni 2026-12-23)
 //   hazard pattern  hazards strewn along a roof / floor off the path with no pattern (tools/hazpattern.js; Evgeni 2026-12-02)
 //   late press      route presses on the late edge of their window (tools/latepress.js; Evgeni 2026-12-02)
 //   portal in block a portal's box 4+ units into a block (tools/playtop.js inBlock; Evgeni 2026-12-02)
@@ -185,6 +190,7 @@ function rulesOf(file, opts = {}) {
   try { add("click density", require("./clickdensity.js").check(file).issues); } catch (e) { add("click density", ["error: " + e.message]); }
   // play changes and moves as real levels do: inside the sections too, short sweeps, dashes with room to let go (Evgeni 2026-12-23; tools/flowcheck.js)
   try { add("play flow", require("./flowcheck.js").check(file).issues); } catch (e) { add("play flow", ["error: " + e.message]); }
+  try { const r = require("./beatmarks.js").check(file); if (!r.skipped) add("on the music", r.issues); } catch (e) { add("on the music", ["error: " + e.message]); }
   // 2026-12-02, Evgeni's GDLM 101 marks: hazards strewn off the path with no pattern, presses on their window's late edge, a
   // saw in a slope, a portal with a block over its box (tools/hazpattern.js, latepress.js, sawblock.js, gateseal.js)
   add("portal in block", require("./playtop.js").inBlock(L.level).map(q => `portal ${q.id} at block ${q.block} row ${q.row}: a block ${q.depth} units into its box (Evgeni 2026-12-02: "portal hidden with half block")`));
@@ -412,6 +418,10 @@ function rulesOf(file, opts = {}) {
   add("slope inline", (require("./slopeinline.js").bare(L.level) || []).map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a slope with no inlines where the flat edges have them`));
   add("outline joins", ((r => r.outlined ? r.gaps : [])(require("./outline.js").check(L.level, GD))).map(g => `block ${(g.x / 30).toFixed(1)}, row ${(g.y / 30).toFixed(1)}: an outline line stops with nothing joining it (channel ${g.ch})`));
   if (sol && sol.events) add("slope trap", require("./slopetrap.js").slopeTraps(L.level, sol.events).map(q => `${q.t} s, block ${q.block} (${q.mode}): ${q.crest ? `a hazard at block ${q.at} right where the slope ends` : `only presses within ${q.span} ms get past`}`));
+  if (sol && sol.events) add("band ride", ((rw, BR) => { const P = GD.run(rw, sol.events).path; return BR.rides(rw, P).filter(q => q.i1 - q.i0 > 24).map(q => `${q.mode} on ${q.e} ${(q.i0 / 240).toFixed(1)}-${(q.i1 / 240).toFixed(1)} s`); })(GD.makeWorld(L.level.objects, L.level.header), require("./bandride.js")));
+  if (sol && sol.events) add("play notes", ((rw, PN) => PN.ofLevel(GD, rw, sol.events).map(q => `${q.t} s, block ${q.block}: ${q.kind.toLowerCase()}, ${q.text}`))(GD.makeWorld(L.level.objects, L.level.header), require("./playnotes.js")));
+  if (sol && sol.events) add("notches", ((rw, RP) => RP.ofLevel(GD, rw, GD.run(rw, sol.events).path))(GD.makeWorld(L.level.objects, L.level.header), require("./roofpocket.js")).map(q => q.side === "point" ? `block ${q.c}: a rock point hanging to row ${q.r} right before the portal at block ${q.exit}` : `blocks ${q.c}-${q.e}, row ${q.r}: a ${q.cells.length}-cell notch in the ${q.side} at the way out at block ${q.exit}`));
+  add("lone blocks", require("./loneblock.js").ofLevel(GD, L.level.objects).map(c => `block ${c[0][0]}, row ${c[0][1]}: ${c.length > 1 ? "two blocks" : "one block"} alone in the air`));
   add("pattern edge", (r => [].concat(r.outside ? [`OUTSIDE ${r.outside} of ${r.n} pattern pieces outside a block cell (first at block ${r.spots[0].block}, row ${r.spots[0].row})`] : [],
     r.over ? [`OVER ${r.over} pattern pieces drawn over the outline`] : [], r.n && r.coverage < 0.9 ? [`BARE only ${Math.round(r.coverage * 100)}% of block cells carry the pattern`] : []))(require("./patcheck.js").patCheck(L.level)));
   add("split move", (r => (r.floor.length ? [`FLOOR ${r.floor.length} floor pieces moved by triggers (first at block ${r.floor[0]})`] : []).concat(r.split.length ? [`SPLIT ${r.split.length} block cells where part of the structure's drawing moves and part stays (first at blocks ${r.split.slice(0, 4).map(q => q[0]).join(", ")})`] : []))(require("./splitmove.js").splitMove(L.level)));
@@ -432,8 +442,9 @@ function rulesOf(file, opts = {}) {
   { const b = require("./basecolour.js").check(L.level); add("base colour", [...(b.objWhite ? [`${b.objWhite} plain blocks / spikes on a white default channel (${Object.entries(b.byCh).map(([c, n]) => c + ": " + n).join(", ")}; blocks ${b.wspots.join(", ")}) in a dressed level: GD shows their white rim wherever the design leaves an edge -- set Obj per section look ("objColour": "auto")`] : []), ...(b.detail ? [`${b.detail} fires / smoke / lava tops coloured on the base only: the detail draws white (ids ${b.ids.join(", ")}; blocks ${b.spots.join(", ")})`] : [])]); }
   { const b = require("./behindplay.js").check(L.level); add("deco behind play", b.spots.length ? [`${b.spots.length} spot(s) where bright glow / fountains crowd the blocks and hazards (worst ${b.worst} block^2 per 3 blocks): blocks ${b.spots.slice(0, 10).map(s => s.block).join(", ")}`] : []); }
   { const w2 = require("./widesplit.js").check(L.level); const left = w2.wide.filter(q => !q.keep); add("wide pieces", left.length ? [`${left.length} plain square(s) wider / taller than 150 units (GD culls them by their centre while still on screen): ${left.slice(0, 6).map(q => q.w + "x" + q.h + " at x " + q.x).join(", ")}`] : []); }
-  { const h = require("./holes.js").check(L.level); add("holes", h.holes.length ? [`${h.holes.length} hole(s) 1-2 blocks wide cut into a floor / ceiling (a merge bug look, an edge a flyer dies on): ${h.holes.slice(0, 8).map(q => "block " + q.block + " row " + q.row).join(", ")}`] : []); }
+  { const H = require("./holes.js"), h = H.check(L.level), k = H.cracks(L.level); add("holes", (h.holes.length ? [`${h.holes.length} hole(s) 1-2 blocks wide cut into a floor / ceiling (a merge bug look, an edge a flyer dies on): ${h.holes.slice(0, 8).map(q => "block " + q.block + " row " + q.row).join(", ")}`] : []).concat(k.length ? [`${k.length} crack(s): a block against a slope's low side leaves a wedge of air drawn as a horn: ${k.slice(0, 8).map(q => "block " + q.block + " row " + q.row).join(", ")}`] : [])); }
   { const g = require("./glowjoints.js").check(L.level); add("glow joints", g.rough + g.fold ? [`${g.rough} rough and ${g.fold} folded joints in drawn lines (channels ${Object.keys(g.byCh).join(", ")}): blocks ${g.spots.join(", ")}`] : []); }
+  add("dim glows", require("./dimglow.js").of(L.level).map(q => `channel ${q.ch}: a light at opacity ${q.opacity} adds ${Math.round(q.adds * 100)}% in GD (${q.objects} objects); write LOOK.glowOpacity(g)`));
   { const m = require("./sheetorder.js").check(L.level); add("sheet order", m.map(e => `${e.what}: ${e.n} overlap(s) where GD may flip which is in front (blocks ${e.spots.join(", ")})`)); }
   { const b = require("./blendlayer.js").check(L.level); add("blend layer", b.covered ? [`${b.covered} blending object(s) under plain pieces of their own layer (GD hides them): channels ${Object.keys(b.byChannel).join(", ")}; blocks ${b.spots.join(", ")}`] : []); }
   const re = S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast });

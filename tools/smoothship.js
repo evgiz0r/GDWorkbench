@@ -13,13 +13,23 @@
 // with it and the flight replayed up to there). Gravity portals swap what a hold does; the target line doesn't care.
 // ZOOM: when the legs want more rows than the 10-row ship band holds, the piece zooms out (1913, 0.75-0.95) a column and a
 // half before its ship portal, with a camera offset of 0 at the same x (tools/zoomcentre.js leaves a hand-made pair alone),
-// so GD's band -- taken at the portal -- is 10 / z rows tall (lib/physics.js offsetBand; knowledge/camera_gd.md); back to 1
+// so GD's band -- set at the portal, at the zoom's target -- is 10 / z rows tall, grown about its centre (2026-12-21 probe run) (lib/physics.js offsetBand; knowledge/camera_gd.md); back to 1
 // at the piece's end.
 // THE WALLS: tools/smoothfly.js curvedWalls, consistent: a centre line (the path's middle smoothed over ~0.8 column, so the
 // corridor follows each leg) with the walls one fixed gap apart; drawn as flat deco, hidden saws as the hitbox.
 "use strict";
 const fail = n => { if (process.env.SMOOTHDBG) console.error("smoothship: fail", n); return null; };
 const BAND = 10;
+// THE CORRIDOR IS AS WIDE AS THE TIER (g181, Hellgate 1:34 v14 2026-12-19: every smooth ship asked Normal solved Insane, its
+// corridor ~3.5 rows where tools/corridorroom.js ROOM wants 5 at normal): the walls stand at least the tier's open rows apart,
+// read off ROOM.ship at the tier's d (sectiongen TIERS), so the piece is built to its tier, not rerolled into it
+// AIR PAST WHAT THE FLIGHT NEEDS (g204, Evgeni 2026-12-21 on Hellgate 1:34 v24: "maybe the ship is slightly hard"): the walls fit the
+// planned flight with its slack, so the tier's rows alone changed nothing (the fit was already as wide): easy gets one row more
+// than the flight needs, normal half a row, hard and up none (o.air = rows, to choose)
+const airRows = d => { const T = require("./sectiongen.js").TIERS, u = (T.hard - d) / Math.max(1e-6, T.hard - T.easy); return Math.max(0, Math.min(1, u)); };
+const roomRows = d => { const T = require("./sectiongen.js").TIERS, R = require("./corridorroom.js").ROOM.ship, k = Object.keys(T).sort((a, b) => T[a] - T[b]);
+  if (d <= T[k[0]]) return R[k[0]]; for (let i = 1; i < k.length; i++) if (d <= T[k[i]]) { const u = (d - T[k[i - 1]]) / (T[k[i]] - T[k[i - 1]]); return R[k[i - 1]] + (R[k[i]] - R[k[i - 1]]) * u; }
+  return R[k[k.length - 1]]; };
 
 function make(o, X) {
   const { ctx, clamp, GD, SJ, PR, grid } = X; if (!GD || !SJ || !PR) return fail(1);
@@ -45,7 +55,11 @@ function make(o, X) {
     if (last) { const fg = grav !== 1, fs = spd !== base;
       if (fs) { g.speed = base; k = fg ? "both" : "speed"; } else k = fg ? "grav" : "none"; }
     g.k = k; });
-  // ---- the world: the entry floor, the gate portals so far, the zoom pair
+  const isl0 = o.islands ?? 1;   // with structures to fly round (below) the walls run calm and wide, and a gate that carries no portal is no pinch
+  if (isl0 > 0) for (let i = gates.length - 1; i >= 0; i--) if (gates[i].k === "none") gates.splice(i, 1);
+  // ---- the world: the entry floor, the gate portals so far, the zoom pair; o.runFloor / runMode / runRoof = the run-up the
+  // level really has in front (typebuild runOn, g184: Hellgate v15's ship was planned from the ground run-up, came in off a
+  // jump-in from a floor 5 rows up, and the level's solver patched 4 s of it with 0-tick taps)
   const header = GD.DEFAULT_HEADER.replace(/(^|,)kA4,\d+/, "$1kA4," + ({ "0.5x": 1, "1x": 0, "2x": 2, "3x": 3, "4x": 4 }[base] || 0));
   const portals = []; let zoomX = null;
   const zoomObjs = () => zoomX == null || z === 1 ? [] : [
@@ -53,7 +67,7 @@ function make(o, X) {
     { id: 1913, x: (W - 1) * 30, y: 15, rot: 0, props: { 371: "1", 10: "0.4", 30: "2" } }, { id: 1916, x: (W - 1) * 30, y: 45, rot: 0, props: { 29: "0", 10: "0.4", 30: "2" } }];
   const world = (dr = 0) => { const G0 = grid(W, H); G0.box(0, 1, 0, e - 1 + dr); G0.put(W - 1, H - 1, LET[base]);
     for (const [c, r, ch] of portals) { if (ch === "G" || ch === "N") { for (let q = r - 1; q <= r + 1; q++) if (q >= 0 && q < H) G0.put(c, q, ch); } else G0.put(c, r, ch); }
-    const zz = { map: G0.rows(), mode: "ship", presses: [], free: zoomObjs() }, L = PR.level(zz, SJ); return { w: GD.makeWorld(L.objects, header), L }; };
+    const zz = { map: G0.rows(), mode: "ship", presses: [], free: zoomObjs() }; for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) zz[kx] = o[kx]; const L = PR.level(zz, SJ); return { w: GD.makeWorld(L.objects, header), L }; };
   let Wd = world();
   // where the ship portal is (the zoom goes 1.5 columns before it)
   { const s = GD.startState(Wd.w); s.used = []; let k = 0; while (!s.dead && s.mode !== "ship" && k++ < 4000) GD.step(Wd.w, s, { press: false, held: false });
@@ -69,6 +83,8 @@ function make(o, X) {
   const bLo = s.floorY, bHi = s.ceilY, half = 15 + m + 8;   // the band GD gives (its zoom), the room the walls need round the path
   const yMin = bLo + half + 6, yMax = bHi - half - 6; if (yMax - yMin < 60) return fail(4);
   // ---- the target line: legs
+  // o.legs: how steep, so how short, a leg is -- more holds and releases for the same height (Evgeni 2026-12-23: "more
+  // holds/releases in ship/wave as we said"; 1 = before)
   const pts = [[0, clamp(s.y, yMin, yMax)], [2, clamp(s.y, yMin, yMax)]];
   const gateNear = c => gates.some(g => c > g.c - 2.2 && c < g.c + 2.2);
   let c = 2, y = pts[1][1], dir = R() < 0.5 ? 1 : -1;
@@ -78,7 +94,7 @@ function make(o, X) {
     const lo = Math.max(yMin, y - span * 30), hi = Math.min(yMax, y + span * 30);
     const want = Math.max(1.5, R() * span) * 30 * dir; let ny = clamp(y + want, lo, hi);
     if (Math.abs(ny - y) < 45) { dir = -dir; ny = clamp(y + Math.max(1.5, R() * span) * 30 * dir, lo, hi); }
-    const slope = mix(0.45, 0.85) * (0.75 + R() * 0.5), len = Math.abs(ny - y) / 30 / slope;
+    const slope = Math.min(1.15, mix(0.45, 0.85) * (o.legs ?? 1.35) * (0.75 + R() * 0.5)), len = Math.abs(ny - y) / 30 / slope;
     let nc = c + len; const g = gates.find(q => q.c - 2.2 > c && q.c - 2.2 < nc); if (g) { nc = g.c - 2.2; ny = y + (ny - y) * (nc - c) / len; }
     c = nc; y = ny; pts.push([c, y]); dir = -dir; }
   const target = cc => { if (cc <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (cc <= pts[i][0]) { const [a, ya] = pts[i - 1], [b, yb] = pts[i]; return ya + (yb - ya) * (cc - a) / Math.max(1e-6, b - a); } return pts[pts.length - 1][1]; };
@@ -130,16 +146,58 @@ function make(o, X) {
       while (!q.dead && !q.done && k < 4000 && n < T0 + Math.round(0.4 * GD.PHYS.TPS)) { const pre = q.mode !== "ship", down = !pre && n >= T0 && n < T0 + 12;
         GD.step(Wg.w, q, { press: down && n === T0, held: down }); k++; if (!pre) { n++;
           const cx = q.x / 30 - Wg.L.x0; if (cx > -1 && cx < W) graceP.push([cx, clamp(q.y, bLo + 15, bHi - 15)]); } } } } }
-  const cw = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: graceP.length ? path.concat(graceP) : path, graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
-    consistent: true, centreWin: mix(0.9, 0.6), yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
+  // EVERY INPUT HAS SLACK (g182, Hellgate 1:34 v14 s10 at 66.5-72.2 s: 9 inputs with 0-1 tick strict windows, and GD runs a
+  // tick or two off the sim inside a window): the walls also go round the flights with each switch of the hold moved
+  // +-design.slack ticks (default 2) with every other input where it is, so a press or a release a few ticks off still clears
+  // (tools/genedge.js measures it: strict window >= 2 x 3 ticks); design.slack: 0 = off
+  const SLK = +(o.slack ?? process.env.GDLM_SMOOTHSLACK ?? Math.max(2, Math.round(mix(5, 2)))), slackOf = SLK => { const slackP = []; if (SLK > 0) { const sw = []; for (let t = 0; t < held.length; t++) if (!!held[t] !== !!held[t - 1]) sw.push(t);
+    const keep = held.slice();
+    for (const t of sw) for (const dt of [-SLK, SLK]) { const t2 = t + dt; if (t2 < 0) continue; held.length = 0; keep.forEach((v, i) => held[i] = v);
+      const v = !!keep[t]; if (dt < 0) for (let i = t2; i < t; i++) held[i] = v; else for (let i = t; i < t2; i++) held[i] = !v;
+      const r = run(endT); for (const p of r.P) { const cx = p.x / 30 - Wd.L.x0; if (cx > -1 && cx < W + 1) slackP.push([cx, clamp(p.y, bLo + 15, bHi - 15)]); } }
+    held.length = 0; keep.forEach((v, i) => held[i] = v); if (process.env.SMOOTHDBG) console.error("smoothship: slack paths", SLK, sw.length, slackP.length); } return slackP; };
+  // the slack follows the tier (5 ticks each way at easy, 2 from hard up; Evgeni 2026-12-21 on Hellgate 1:34 v24, whose ship was
+  // asked Normal: "maybe the ship is slightly hard" -- an easy ship had the same 2-tick slack as an insane one and solved Hard);
+  // o.roomAdd: that many more open rows
+  // a corridor of ONE height wins over FULL slack (tests/smoothship.js: within 1.5 rows): slack 1 where the full one spreads
+  // it, but never 0 (g192, Hellgate 1:34 v23 s10 seed 60514 at 67-68 s: the 0-slack fallback left 3 inputs with 1-tick strict
+  // windows, 8 of 18 under 2 ticks): a fair ship wins over an even one, so the slack-1 corridor stays even when it is uneven
+  const airAdd = ((o.air ?? airRows(d)) + (isl0 > 0 ? mix(1.6, 2.4) : 0)) * 15; if (process.env.SMOOTHDBG) console.error("smoothship: d", d, "air", airAdd / 15);
+  let cw = null; for (const k of [...new Set([SLK, Math.min(SLK, 3), Math.min(SLK, 2), Math.min(SLK, 1)])].filter(k => k > 0 || SLK === 0)) { const slackP = slackOf(k);
+  const cwk = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
+    consistent: true, exitFloor: o.exitFloor, exitRoof: o.exitRoof, exitEase: o.exitEase, centreWin: o.snake ? +o.snake : isl0 > 0 ? mix(3.2, 2) : mix(0.9, 0.6), minHalf: Math.max(0, (roomRows(d) + (o.roomAdd || 0)) * 30 / 2 - m), halfAdd: airAdd, yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
+  if (cwk) { cw = cwk; cw.env = slackP; } if (cw && cw.gap && cw.gap.max - cw.gap.min <= 45) break; }
   if (!cw) return fail(7);
   cw.free.push(...zoomObjs());
+  // SOMETHING TO FLY ROUND (Evgeni 2026-12-23 on the full Hellgate: "the ship looks a bit too open at many times. It's not bad, but it's
+  // lacking some variety", "these random saws in the ship also look meh"): a wide smooth corridor alone asks nothing of the ship. At
+  // the turns of the flight a structure grows out of the wall it turns away from: a spire standing under each climb's top, one hanging
+  // over each dive's bottom, now and then both at one column (a window). They stay clear of every flight the walls stay clear of (the
+  // slack, the way in's grace) by the tier's air. o.islands: 0 = none, 1 = at every turn that has room (default 1)
+  const isl = o.islands ?? 1, isles = [];
+  if (isl > 0) { const K = 6, fl = cw.curves.floor, cl = cw.curves.roof, G = cw.map.map(l => l.split("")), env = path.concat(graceP, cw.env), airR = mix(1.15, 0.6), gr = graceP.length ? Math.max(...graceP.map(q => q[0])) + 1 : 6;
+    const at = (cc, r) => r < 0 || r >= H || cc < 0 || cc >= W ? "#" : G[H - 1 - r][cc], put = (cc, r, t) => { if (r >= 0 && r < H && cc >= 0 && cc < W && at(cc, r) === ".") G[H - 1 - r][cc] = t; };
+    const span2 = (a, b) => { let lo = 1e9, hi = -1e9; for (const [x, y] of env) if (x > a - 0.6 && x < b + 0.6) { lo = Math.min(lo, y - 15); hi = Math.max(hi, y + 15); } return [lo / 30, hi / 30]; };
+    // the flight's turns: a top (up: the ship goes over a spire) or a bottom
+    const turns = []; { const st = Math.max(1, Math.round(0.25 * 30 / dx0)), wn = Math.round(1.6 * 30 / dx0); for (let i = wn; i < path.length - wn; i += st) { const y = path[i][1]; let top = true, bot = true; for (let k = i - wn; k <= i + wn; k += st) { if (path[k][1] > y + 0.01) top = false; if (path[k][1] < y - 0.01) bot = false; }
+      if (top !== bot) turns.push({ c: path[i][0], up: top }); } }
+    let lastC = -99; for (const t of turns) { const w = R.int(2, 4), a = Math.round(t.c - w / 2), b = a + w; if (a < gr || b > W - 6 || a - lastC < 4.5 || gates.some(g => Math.abs(g.c - t.c) < 4) || R() > isl) continue;
+      const [lo, hi] = span2(a, b), kind = (up) => { // one spire: rows from the wall to the flight less the air
+        const i0 = Math.round(a * K), i1 = Math.round(b * K); let n = 0;
+        if (up) { const f = Math.min(...fl.slice(i0, i1 + 1)) / 30, fm = Math.max(...fl.slice(i0, i1 + 1)) / 30, tp = Math.floor(lo - airR); if (tp - fm < 1.4) return 0;
+          for (let cc = a; cc < b; cc++) for (let r = Math.max(0, Math.floor(f) - 1); r < tp; r++) { const edge = r === tp - 1; if (edge && cc === a) put(cc, r, "/"); else if (edge && cc === b - 1) put(cc, r, "\\"); else put(cc, r, "#"); } n = tp - fm; }
+        else { const f = Math.max(...cl.slice(i0, i1 + 1)) / 30, fm = Math.min(...cl.slice(i0, i1 + 1)) / 30, bt = Math.ceil(hi + airR); if (fm - bt < 1.4) return 0;
+          for (let cc = a; cc < b; cc++) for (let r = bt; r <= Math.min(H - 1, Math.ceil(f)); r++) { const edge = r === bt; if (edge && cc === a) put(cc, r, "7"); else if (edge && cc === b - 1) put(cc, r, "r"); else put(cc, r, "#"); } n = fm - bt; }
+        return n; };
+      const n = kind(t.up); let n2 = 0; if (R() < 0.3) n2 = kind(!t.up); if (n || n2) { lastC = b; isles.push({ c: a, w, up: t.up, rows: +n.toFixed(1), other: +n2.toFixed(1) }); } }
+    cw.map = G.map(l => l.join("")); }
+  delete cw.env;
   // presses: [start, end] columns of each hold (base-speed time)
   const presses = []; for (let t = 0; t < held.length; t++) if (held[t] && !held[t - 1]) { let u = t; while (held[u + 1]) u++;
     presses.push([+(t * dx0 / 30).toFixed(4), +((u + 1) * dx0 / 30).toFixed(4)]); t = u; }
   const pth = []; for (let i = 0; i < path.length; i += 8) pth.push([+path[i][0].toFixed(2), +(path[i][1] / 30 - 0.5).toFixed(2)]);
   const holdC = presses.map(p => p[1] - p[0]);
-  return Object.assign(cw, { mode: "ship", presses, path: pth, zoom: z, gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed",
+  return Object.assign(cw, { mode: "ship", presses, path: pth, isles, zoom: z, gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed",
     flight: { holds: presses.length, longest: holdC.length ? +Math.max(...holdC).toFixed(2) : 0, span: +((Math.max(...path.map(p => p[1])) - Math.min(...path.map(p => p[1]))) / 30).toFixed(1) } });
 }
 module.exports = { make };

@@ -1,5 +1,7 @@
 # DECOART -- deco as a picture: paint the scene first, then build it from GD shapes
 
+The wave's slope walls take another lining in each part (`WALL` in forgedeco.js): a glowing pipe, masonry joints or girder braces, all on one inner course 16 deep. A second course 40 deep was taken out: where the wall is only two cells thick its bits read as loose scratches, and joints drawn outward poked through the outline.
+
 All deco options in one list, by who chooses them: knowledge/deco_toolbox.md.
 
 Why (Evgeni, 2026-11-26): "upgrading our deco, doing some iterative testing on how we can decorate more picture like, or
@@ -1190,6 +1192,97 @@ GD-doable: 3006 / 3008 are simulated (lib/physics.js areaOff) and the viewer dra
 tint 3010 (Dash tints with 3010: 260 channel, 265 amount) are not drawn yet, so not used; a GD lab to check 3006 / 3008 on
 our deco (LABS.md); a key census on the rated levels (`node tools/areafx.js census <files>`, needs the PC's local/community).
 
+### Moving structures: the play arrives as you come (2026-12-18)
+Evgeni 2026-12-18 on the Hellgate 1:34 rebuild: "very vibrant ... the structures very moving". `tools/areafx.js` `structPlan`
+(spec / brief `"areafx": {"structures": true | {len, dz, lift, styles, max}}`): the gameplay itself -- blocks, slopes, hazards,
+orbs, pads and the deco within 3 blocks of them -- gets one group and one 3006 per section (inbound, player 1, x distance):
+far ahead it sits 3 blocks low (rise) or high (drop, alternating by section), glides in over the last 18 blocks, and from 9
+blocks ahead (282 dz 0.5 of len 540) and everything behind it is exactly where it was built. Each object moves by its own
+distance, so a structure comes in column by column. The route never meets a moved object (lib/physics.js areaOff; the route is
+replayed after the deco stage). Left out: portals, groups any trigger moves, text, the first 2 s, the last 5 s. Test on the v13
+build: 20,947 objects in 8 groups, route still clears, wbshots clean. Lag: the area cap above (300) was for deco; this pass is
+capped at 8000 objects split evenly over the sections until a GD run measures frame times on it (probe frame log,
+`tools/lagstress.js gd`). Test `node tests/areafx.js`.
+
+### Acts: a long level with phases you can feel (2026-12-23, `tools/actdeco.js`)
+
+Evgeni on the full Hellgate: "a 4-minute song and it has a lot of different phases and vibes. And these are not felt at all"; "much
+more dark ... colour changing, much more effects that are seen but not ruining the gameplay"; "structures ... half empty, half with
+squares"; "189 seconds, one of the biggest beats ... nothing is felt". So the living forge takes ACTS (one per phase of the song):
+
+    "dress": { "style": "forge", "bang": { "t": 189.09 },
+      "acts": [ { "t": 0, "look": "abyss", "turn": "storm", "skins": ["strata"], "fx": ["beams"], "scenes": ["graves"] }, ... ] }   (t = level seconds)
+
+- **looks** (12 night palettes: `node tools/actdeco.js list`): a dark body, one bright outline, a sky that is dark on top. One hue
+  family per act and a `turn` it goes to half way through a long section. The lake, lamps and falls take the look's own hue: molten
+  orange mixed into a blue sky is brown.
+- **skins**: one material over every structure of the act (`skins` = one per section in turn), also on
+  pieces one cell thick (most of a generated level is). No windows, no empty insides. Light falls in from the edge in three thin
+  steps (unbroken inlines, mitred): gradient tiles per edge read as patches, and fan out into spokes on a curve.
+- **fx**: rain of fire, lightning, light shafts, sky sweeps, sky curtains, a burst turning behind the play. All behind the structures; a shaft is two strips of plain squares turned a little apart
+  (blended triangles show their seams).
+- **the bang**: three beats before it the light goes out (sky, structures, lake; hazards stay), then on the hit everything is lit in
+  the new act's colours at once, shards fly out and the screen shakes. One a level.
+- Belts, the breaking lake wave and lightning belong to the burning acts only: an effect everywhere is felt nowhere.
+
+**Round 2 (2026-12-23), after his play of the 3:51 Hellgate.** "a lot of places with structures that are almost empty from deco, and
+nothing moves on them"; "the spikes and the saws ... can be much prettier"; the lightning "was much better ... much more thin"; the trail
+"really looks bad ... too crude ... much more subtle ... effects in the structures when we jump".
+
+- **Skins, each with a part that moves on the beat:** `strata` (nested lines, a light running along them), `facet` (cut stone, facets light
+  in turn), `hatch` (slanted bars sliding in light), `flute` (columns of light climbing), `arrows` (lanes of nested chevrons, a lit one
+  running, lanes alternate direction), `circuit` (tracks with pulses), `louvre` (slats that catch the light), `vein` (cracks).
+  `contour` and `brick` are aliases of strata and louvre. `turnSkin` = another skin from the act's half-way turn.
+  Rule: judge a skin on the piece one cell thick AND on the big wall; nothing may be left with only a border.
+- **Cracks (`vein`)**: a core at most 2.6 units thick, white-hot, plus ONE tight glow; light runs along it in three groups. A wide glow at
+  half opacity is what made them dim (GD adds opacity squared).
+- **Hazards** (`HAZ` = a design per skin, act keys `spikes` / `saws` to choose): spikes blade / horn / crystal / prong / flame, saws buzz
+  (twelve teeth) / claw (hooked) with an inner blade turning the other way. All: a bright rim, a dark body, an inner detail lit from one
+  side that brightens every other beat. No dots, no concentric rings (they read as orbs).
+- **What the player causes** (act key `touch`: `edge` | `sparks` | `both` | false): two short lights run out along the edge from where the player lands
+  or a spider jumps; a few sparks at a take-off or a flown turn. Placed from the route in the world, never locked to the player.
+  The fx `tail` and `slash` are gone (old specs that name them just draw nothing).
+- **Smooth walls** have courses down to 149 units, so a deep wall is never half empty.
+- **Background**: a flock of bats in the quiet places (`FLOCK` in tools/hellscenes.js) and two sheets of mist in every place. The flock flies
+  above the route's height there: a dark bat among the spikes reads as a hazard.
+- **Cost**: beat triggers only for groups something is in; a triangle with a right angle is ONE 693 (`oneRight` in forgedeco.js;
+  svg2gd's triToRight always cuts it in two): 7000 objects less on this level. Total 146.5k -> 160.1k.
+- **`node tools/actlab.js <spec> --route r.json [--at t,...] [--keys '{"acts":[...]}']`**: a built level dressed with other act keys
+  and drawn in under a minute, without make.js. Compare the same moments before and after.
+- **Open**: none of it seen in GD yet (light over plain pieces: tools/blendlayer.js lifts on make). hazcontrast.js takes each channel's
+  brightest moment, so flashing block channels give BLEND warnings (109 of 3600 here) on blocks that are dark when passed.
+  The living forge's level is far over GD's 40k object mark: measure the frame rate on the laptop.
+
+### The living forge: structures that work to the song (2026-12-21, `tools/forgedeco.js`)
+
+**Its light, as bright as meant (2026-12-22):** the horizon's heat (0.3) and the light shafts / torch glows (0.1) were written as plain
+opacities; GD adds the square, 9% and 1%, so up to v26 they were nearly gone in the game. `SEE` uses `LOOK.glowOpacity` now; check
+`tools/dimglow.js`.
+Evgeni 2026-12-21 on Hellgate 1:34 v24: "i want solid movements on strcutures i dont understand how it can be so dim. and why we
+dont invent new deco , and more moving structures. and fixing the bad structures all over the place". Measured on v24
+(`tools/structmotion.js`): structures' visible change 0.01x their area a window, movement 0x, static in all 36 windows -- the only
+motion was a breath of a few percent on near-black bodies. The forge draws every structure from scratch in solid saturated colour
+and moves SOLID PIECES a real distance on the beat, always inside the structure's own cells: hazard-tape belts that step a stripe
+a beat, furnace windows (a stamping hammer, sliding doors, a pumping engine), pipes with running billets, hydraulic pillars under
+and over floating structures, floating pieces that drop into the lava once the player is past, a white-hot stretch running along
+each outline (one line, `tools/outline.js`), a lava lake with waves instead of GD's ground, and a flat-layer hell behind
+(volcanoes, foundries). Same measure: 0.37x, movement 0.1x, static in 0 of 36.
+- **Use:** `"dress": "forge"` in the brief or the spec. make.js then builds the level bare (`bareSpec`: no structure pass, scene,
+  decochunk, areafx) and dresses it in the deco stage; `make.js <spec> --look` redoes only the look. Alone: `node
+  tools/forgedeco.js <bare.gdlvl> --route r.json --spec s.json --out f.gdlvl` (seconds).
+- **Looks** (`LOOKS`): one hell, a different fire per section (ember, gold, blood, violet, white). A new theme = a new row.
+- **Smooth walls** (ship / swing corridors, tools/smoothfly.js): their inner courses are drawn again as unbroken lines, every point
+  exactly its depth from the edge (one loose piece per edge piece had read as dashes and tangles), with cells of hot brick between
+  the joints; one cell in four lights up on each beat (channels 893-896), so the heat runs along the wall. Everything of a wall lies
+  on B1: body 5, cells 6, lines 7. The lit line of a stair of blocks uses all 8 neighbours, else each corner leaves a pale square.
+- **Layers:** sky B5, the far place B4, the near place B3, the lava surge alone on B2, pillars / lava / wall fill / spikes that stand on a
+  structure on B1 (in that z order), bodies and machines T1, hazards in the air T1 above them. Nothing on the player's side.
+- **Hazards** are black with a white-hot rim, so nothing behind them may be near-black: `paletteOf` lifts MID and FAR.
+- **Banned for good** (same message: "i dont like that rectangular deco that pops up between background and strcutures its bad,
+  same for the "camera: deco"): gateShut's bars, riseReveal's pillars, slabsFall's slabs (moments.js `PLAIN`) and `screenFrame`.
+  Section changes use `surge` instead (effects.js: a lava wave rolls through behind the structures on the hit).
+- Test `node tests/forgedeco.js` (deco only, plays the same, channel and group limits, banned effects never picked).
+
 ### The world under the floor (2026-12-13)
 Evgeni on the SM test: "i dont like that half of the screen is that ugly stuff ... make the floor a single line of blocks and let the
 deco be visible below as well. in modern levels there is no such half ass screen with the nothings". The floor is now ONE lit line
@@ -1254,3 +1347,40 @@ windows, embers), walk-in transitions instead of crossfades, silhouette test by 
   night, the near layers held at luma 55 so hazards stay apart. Open: the picture reference measured on rated levels' frames
   (PC / laptop, GD art) to replace the kit's own thresholds; a GD run of the lab (~15.6k objects).
 - Render: /mnt/project-files/deco/bgart/sheet_v6.jpg. Test cap raised 3600 -> 4200 objects (meadow / forest ~3.4-3.7k).
+
+### A place for each part (2026-12-22, `tools/hellscenes.js`)
+
+Evgeni on Hellgate 1:34 v25: "need more background deco variation". v25 had one place, volcanoes and hammer foundries, behind all
+95 seconds; only its colours changed, and the same three sky stripes stood at the same height in every frame. Now:
+- **Another place in each part.** 11 scenes (`node tools/hellscenes.js list`): forge, burnt city, castle, cages, cave, serpent,
+  skulls, lava falls, oil field, viaduct, cathedral. A section longer than 9.5 s gets a second place halfway. Neighbours differ.
+- **Each has its own moving thing** (stamping hammers, lit windows, a swinging crane, a portcullis, banners, cages on chains, a
+  sinking lava fall, a swimming serpent, jaws, nodding pumps, ore trains, bells), all on the beat grid, all slow and big.
+- **Each has its own sky:** bands, cloud banks, light shafts, smoke, flames; it crossfades over two beats.
+- **The change:** the old place sinks into the lake and the new one rises over 4 beats, what hangs is pulled up. No pop-ups.
+- **The place stands at the camera's height** in its part (lifted up to 140 units): before, high parts looked over its roofs.
+- **Rules kept:** flat silhouettes in FAR / MID colours, weaker than the structures; no discs, rings, gears or plain slabs;
+  uneven sizes and gaps. The lit eyes of the skulls and serpent are the only bright spots.
+- **Traps found:** a part's sky is built in the level at its own x, so it must be hidden from the level's start, not from its
+  portal (a dark rectangle came in at 84 s); nothing may stand past the level's end (GD ends there), so a short last part keeps
+  the place before it.
+- **Prettier, round 2** (Evgeni 2026-12-22: "make it prettier as well. Even with more variety"): 8 more places (hell's gate, dead
+  forest, floating islands, wrecked ships, a colossus, a dragon, crystals, stairs): 19 in all, an order of 29 with repeats far apart.
+  The sky is 14 colour steps instead of 5 wide stripes and turns to a second colour halfway through a part; behind the place stand
+  a far row (BACK) with its lit edges (BACKLIT), light and lamps, and a mist that thins upwards, so depth reads as three planes.
+  Every big shape has a lit face towards the light. Trap: a sky band cut to fit was centred as if it were whole, which left a
+  dark line across the view at the same height in every part. Look at a new place first: `node tools/scenelab.js <place>` (5 s).
+- **Round 3, for the full 3:51** (2026-12-22): 6 more, 25 in all: a volcano that throws rocks, a graveyard, a ruined arena, a ropeway
+  with ore buckets, a lightning storm, giant hands. The order is 39 long. What still travels past the part's end is built inside
+  the part and put in place as the level starts (GD ends a level at its furthest object).
+- **The end** (`dress.finale`): from the last hazard on, a row of iron torches stands in the lake; each catches fire on its beat as
+  the player passes, the rest all at once on the last beat, with the biggest lava wave. Riding a roof, the flames stand under the player.
+- **Lighter** (for a long level): saw stars as two turned squares a layer (16 objects -> 2), thin.js last in every dressed make (deco never
+  in view, block insides): Hellgate 1:34 61.1k -> 54.4k objects, busiest 20 blocks 1626 -> 1340.
+- **Cost:** about 7,000 objects on Hellgate 1:34 (300 to 1,000 a place). Each place is locked to the player only while it is up.
+
+**Another machine in each part** (2026-12-22, the full song: "if we make it even longer, then we need that variety really evident"):
+the openings hold one of six machines by part (hammer, ore carts on a rail, shutters, eyes behind a heavy lid, two pistons, two rams
+on a hot billet) and the belt along the edge is one of four (hazard tape, crawler track, chevrons, ingots), so twelve parts pass
+before a pair comes back. What holds a floating structure changes too: hydraulic pillars, hoist chains, lattice masts with a lift. They ride the groups that were there (no new triggers). A wall that runs through several parts takes each
+part's own machine by place. `node tools/machinelab.js` shows all of them on one sheet; a new one = a branch in `win()` / `slot()`.

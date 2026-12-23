@@ -19,4 +19,10 @@ const cu = { mode: "cube", w: 4, h: 14, T: [0, 1, 2, 3].map(c => ({ t: "#", c, r
 assert.strictEqual(SJ.join(cu, sh).portal.r, SJ.join(cu, sh).floor + 1, "ground exits unchanged");
 // every join of the theme layout
 const bad = JC.all().filter(x => x.flags.length); assert(!bad.length, "theme layout joins: " + bad.map(x => x.from + " -> " + x.to + " " + x.flags).join("; "));
+// out of a ship the roof comes down to the portal's mouth as a funnel, one row a column, never a lone 1-wide tooth right before
+// the portal (Hellgate 1:34 v25 at 75.3 s, 2026-12-22: the ship flew into its face)
+const lane = (mode, w, f, roof, h) => { const T = []; for (let c = 0; c < w; c++) { for (let r = 0; r < f; r++) T.push({ t: "#", c, r }); for (let r = roof; r < h; r++) T.push({ t: "#", c, r }); } return { mode, w, h, T }; };
+{ const f = SJ.join(lane("ship", 10, 3, 10, 14), lane("robot", 10, 3, 12, 14)), low = c => Math.min(...f.tiles.filter(q => q.c === c && q.r > f.portal.r).map(q => q.r)), pc = f.portal.c;
+  const steps = []; for (let c = pc - 1; c > 0; c--) { const d = low(c - 1) - low(c); steps.push(d); if (low(c) >= 9) break; }
+  assert(steps.length > 1 && steps.every(d => Math.abs(d) <= 1), "the roof steps down to the mouth: " + steps); }
 console.log("joincheck ok");

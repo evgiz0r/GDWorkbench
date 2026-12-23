@@ -47,14 +47,14 @@ const MENU = {
 // surface is built under where it arrives, D rows away (design.swipe: [min, max] rows; default by tier) -- with the cube's walk-off
 // orbs on the way (yellow, blue, green).
 const MENUS = {
-  ball:   { swipe: [3.0, 3.0], orb: [0.2, 0.5], flip: [0.0, 0.4], green: [0.0, 0.3], jorb: [0.3, 0.6], jflip: [0.0, 0.4], jgreen: [0.0, 0.3] },
-  spider: { swipe: [3.0, 3.0], orb: [0.2, 0.4], flip: [0.0, 0.4], green: [0.0, 0.3] },
+  ball:   { swipe: [3.0, 3.0], orb: [0.2, 0.5], flip: [0.0, 0.4], green: [0.0, 0.3], jorb: [0.3, 0.6], jflip: [0.0, 0.4], jgreen: [0.0, 0.3], portal: [0.0, 0.7] },
+  spider: { swipe: [3.0, 3.0], orb: [0.2, 0.4], flip: [0.0, 0.4], green: [0.0, 0.3], portal: [0.0, 0.7] },
   // THE ROBOT (2026-12-09): the cube's jumps with a HOLD -- how long the button stays down sets how high and far it goes; each jump's
   // hold is drawn and kept only if it lands (its press and its release each keep the window) and a short tap there would not
   // THE UFO (2026-12-09): it clicks in the air -- `hops` = 1-4 clicks from the edge of a platform across a pit, each one needed (a missed
   // one falls in), landing up to 3 rows higher or lower; the cube's spikes and orbs on the way. Its map is its band (10 rows)
   ufo:    { spike: [2.0, 1.4], hops: [3.0, 3.0], orb: [0.1, 0.3], jorb: [0.3, 0.8], flip: [0.0, 0.3], jflip: [0.0, 0.6], portal: [0.0, 0.5] },
-  robot:  { spike: [3.0, 2.0], gap: [0.0, 0.5], up: [1.6, 1.2], down: [1.2, 1.0], orb: [0.2, 0.4], flip: [0.0, 0.35], green: [0.0, 0.3] },
+  robot:  { spike: [3.0, 2.0], gap: [0.0, 0.5], up: [1.6, 1.2], down: [1.2, 1.0], orb: [0.2, 0.4], flip: [0.0, 0.35], green: [0.0, 0.3], portal: [0.0, 0.6] },
 };
 // SPIKE RUN WINDOWS (2026-12-10): for a mode, speed and hold, the presses that clear N spikes on flat ground, as [first, last]
 // columns relative to the run's first spike (measured once in the real physics, then cached), per pattern: N full spikes, then
@@ -315,6 +315,24 @@ function stepcube(o) {
           const ok = check(tr, pr, upto, lx, hl, uN); if (!ok) continue; ex2 = tr; res = ok; blocks += k; done = true; shut.add(name); break; } }
       if (!done && (name === "buffer" || name.startsWith("jump"))) { if (process.env.STEPWHY && name !== "buffer") console.error("orb: a jump instead lands", JSON.stringify(q.slice(-1))); return null; }   // a no-buffer orb was asked and nothing blocks the buffer: try another landing
     }
+    // NO WAY WITHOUT THE ORB (g197, Evgeni 2026-12-21 on Hellgate v24's two green ball orbs: "can be skipped"): dropping the press
+    // dies, but a ball / spider just taps a little earlier and again a little later and lands where the plan lands. With the orb
+    // taken out, no line of 0-2 plain taps may land on the plan's landing: a saw on the line's way, else another landing.
+    // design.orbNeed: false = off. The whole level's check: tools/orbneed.js --all
+    if (DS.orbNeed !== false) { const isOrb = q => Math.floor(q[0]) === Math.floor(p2) && /[YBE]/.test(q[2]), pre = pr.slice(0, n - (two ? 2 : 1));
+      const from = Math.max((pre.length ? pe(pre[pre.length - 1]) + 0.4 : 0), land || 0, p2 - 8), T = []; for (let t = from; t < upto - 1; t += 0.45) T.push(+t.toFixed(3));
+      const way = ex3 => { const m = render(Object.assign({}, ex3, { items: ex3.items.filter(q => !isOrb(q)) }), Math.ceil(upto) + 1), tr = q => { const r = run(m, q); return { r, ok: alive(r, upto) && landed(r, lx, hl, uN) != null, to: r.dieCol ?? 1e9 }; };
+        const r0 = tr(pre); if (r0.ok) return r0.r; for (const t of T) { if (t >= r0.to) break; const r1 = tr(pre.concat([t])); if (r1.ok) return r1.r;
+          for (const t2 of T) { if (t2 < t + 0.9) continue; if (t2 >= r1.to) break; const r2 = tr(pre.concat([t, t2])); if (r2.ok) return r2.r; } }
+        return null; };
+      let v = way(ex2);
+      for (let k = 0; v && k < 4; k++) { const map = render(ex2, Math.ceil(upto) + 1), pp = []; for (const pq of planned) for (const pt of run(map, pq).path) pp.push(pt);
+        const cand = []; for (const [c, y] of v.path) { const cc = Math.round(c), rr = Math.round(y); if (c < from || c > upto - 0.5 || rr < 1 || rr > H - 2 || cand.some(z => z[0] === cc && z[1] === rr) || map[H - 1 - rr][cc] !== "." || Math.hypot(c - cc, y - rr) > 0.6) continue;
+          let dm = 1e9; for (const [a2, b2] of pp) dm = Math.min(dm, Math.hypot(a2 - cc, b2 - rr)); if (dm >= 0.85) cand.push([cc, rr, dm]); }
+        cand.sort((a, b) => b[2] - a[2]); let got = false;
+        for (const [cc, rr] of cand.slice(0, 5)) { const tr = Object.assign({}, ex2, { items: ex2.items.concat([[cc, rr, "s"]]) }), ok = check(tr, pr, upto, lx, hl, uN); if (!ok) continue; ex2 = tr; res = ok; blocks++; got = true; break; }
+        if (!got) break; v = way(ex2); }
+      if (v) { if (process.env.STEPWHY) console.error("orb: a way without it lands"); return null; } }
     const map = render(ex2, Math.ceil(upto) + 1), buffer = !!lives(map, bufOf(pr), 'buffer');
     // the aim window now (the orb buffered where it can be, else clicked as planned), ms
     let aimMs = null; if (two && prev != null) { const tryJ = jp => { const q = pr.slice(); q[n - 2] = jp; return lives(map, buffer ? bufOf(q, jp) : q); };
@@ -334,8 +352,12 @@ function stepcube(o) {
   function attempt(a, p, rep) {
     // an orb / dash click is hit in the air on something that passes by: its floor is 0.6 x the ground press's (a ball orb at
     // harder could not keep the full +-62 ms and orbs vanished from the ball, 2026-12-09)
-    const DL = (/^j|orb|dash/.test(a) ? 0.6 : 1) * delta();
-    const n0 = presses.slice(), u = ud, keep = (q) => q, ST0 = EASED ? 0 : steer(), TL = (st => st > 0 ? tightL(/^j|orb|dash/.test(a)) : st < 0 ? null : R.chance(tightShare()) ? tightL(/^j|orb|dash/.test(a)) : null)(ST0);
+    // (a DASH keeps more than a full ground press's room, and its release too: Evgeni 2026-12-23 on the full Hellgate, "the dash orbs
+    // usually look a bit too hard. Let's nerf almost all of the dash usages. Because the jump into the dash orb plus the timing in
+    // general, it's not that easy": three timings in one move. design.dashEase: 0 = the old tight dash; tools/dashease.js measures it)
+    const DEASE = DS.dashEase != null ? +DS.dashEase : d >= 1.1 ? 0.5 : 1;
+    const DL = (a === "dash" ? 0.6 + 0.55 * DEASE : /^j|orb/.test(a) ? 0.6 : 1) * delta();
+    const n0 = presses.slice(), u = ud, keep = (q) => q, ST0 = EASED ? 0 : steer(), TL = (st => a === "dash" && DEASE > 0 ? null : st > 0 ? tightL(/^j|orb|dash/.test(a)) : st < 0 ? null : R.chance(tightShare()) ? tightL(/^j|orb|dash/.test(a)) : null)(ST0);
     // TWO-SIDED when the piece is under its target (steer > 0) from harder up, cube / robot spike jumps: moved by +-TL it must die
     // BOTH ways (2026-12-10: "one side" let a jump with a 250 ms window through as tight -- the press near one edge, the other
     // side wide open -- and v2 prices it at 0.001). Spike runs sized by spikeTable are two-sided by construction; steps, drops
@@ -437,7 +459,9 @@ function stepcube(o) {
       const base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, free = run(render(base, e), n0.concat([p1])), at = free.path.find(q => q[0] >= p2 - 0.02); if (!at) return null;
       if (Math.abs(loc(at[1], u) - (h + 1)) < AIR) return null;
       const oc = Math.floor(p2), orr = Math.round(at[1]); if (orr < 1 || orr > H - 2) return null;
-      const ROTS = DS.dashRot || (d < 0.4 ? [0] : d < 0.9 ? [0, 0, -45, 45] : [0, -45, 45]), LENS = DS.dashLen ? [DS.dashLen] : d < 0.4 ? [2, 2.5, 3] : [1.6, 2.4, 3.2, 4];
+      const ROTS = DS.dashRot || (d < 0.4 || DEASE >= 1 && d < 0.6 ? [0] : d < 0.9 ? [0, 0, -45, 45] : [0, -45, 45]), LENS = DS.dashLen ? [DS.dashLen] : d < 0.4 || DEASE >= 1 ? [2.4, 3.2, 4, 4.8] : [1.6, 2.4, 3.2, 4];
+      // an eased dash: the release may be this many columns off (in seconds the same at every speed), the saw that ends an endless hold stands past it
+      const RELC = 1.0 + DEASE * 0.9 * Math.max(1, CPS / 10.386), SAWC = DEASE * (RELC - 0.6);
       for (const rot of shuffle(ROTS.slice())) { const ch = rot === 0 ? "Q" : rot < 0 ? "↗" : "↘", sl = rot === 0 ? 0 : rot < 0 ? 1 : -1;
         for (const L of shuffle(LENS.slice())) { const r = +(p2 + L).toFixed(3), pr = n0.concat([p1, [p2, r]]), orb = [oc, orr, ch];
           const fly = run(render({ pillars: base.pillars, items: [orb] }, e), pr), atR = fly.path.find(q => q[0] >= r - 0.02); if (!atR || !alive(fly, r)) continue;
@@ -445,7 +469,7 @@ function stepcube(o) {
           // (a line going the way the cube falls, 45 degrees: the released cube stays by the line, so no saw there; the landing alone
           // must refuse a late release)
           const toward = (u ? -sl : sl) < 0;
-          for (const kd of toward ? [null] : sl ? [1.1, 1.3] : [1.5, 1.8, 2.1]) {   /* a line rising away from the fall: the late holder leaves it slowly too, so the saw is closer */ const kc = kd == null ? -99 : Math.round(r + kd), kr = kd == null ? -99 : Math.round(atR[1] + sl * (kc + 0.5 - atR[0]));
+          for (const kd of toward ? [null] : (sl ? [1.1, 1.3] : [1.5, 1.8, 2.1]).map(v => v + SAWC)) {   /* a line rising away from the fall: the late holder leaves it slowly too, so the saw is closer */ const kc = kd == null ? -99 : Math.round(r + kd), kr = kd == null ? -99 : Math.round(atR[1] + sl * (kc + 0.5 - atR[0]));
             if (kd != null && (kr < 0 || kr > H - 1)) continue; const its = kd == null ? [orb] : [orb, [kc, kr, "s"]];
             const path = after(run(render({ pillars: base.pillars, items: its }, e), pr), r, u), lr = loc(atR[1], u);
             for (const K of [2, 3, 1, 4]) { const hl = Math.round(lr) - K; if (hl < 0 || hl > HMAX + (sl ? 2 : 0) || lr - (hl + 1) < AIR_LAND) continue;   // an angled dash may land up to 2 rows higher than a jump's platform
@@ -455,7 +479,9 @@ function stepcube(o) {
                 const ok = check(ex, pr, s2 + 2, s2 - 1, hl, u); if (!ok) continue;
                 // the forced hold: released a column late or early, it must not land
                 const map = render(ex, s2 + 3); let loose = false;
-                for (const dr of [1.0, -1.0]) { const q = pr.slice(); q[q.length - 1] = [p2, +Math.max(p2 + 0.2, r + dr).toFixed(3)]; const rr = run(map, q); if (alive(rr, s2 + 2) && landed(rr, s2 - 1, hl, u) != null) { loose = dr; break; } }
+                // the release alone 60 ms either way still lands (an eased dash)
+                if (DEASE > 0 && [-1, 1].some(sg => { const q = pr.slice(); q[q.length - 1] = [p2, +(r + sg * 0.06 * DEASE * CPS).toFixed(3)]; const rr = run(map, q); return !alive(rr, s2 + 2) || landed(rr, s2 - 1, hl, u) == null; })) continue;
+                for (const dr of [RELC, -RELC]) { const q = pr.slice(); q[q.length - 1] = [p2, +Math.max(p2 + 0.2, r + dr).toFixed(3)]; const rr = run(map, q); if (alive(rr, s2 + 2) && landed(rr, s2 - 1, hl, u) != null) { loose = dr; break; } }
                 if (loose) { if (process.env.STEPWHY) console.error("dash @", p.toFixed(1), "release " + (loose > 0 ? "late" : "early") + " lands"); continue; }
                 return { pillar: { a: s2, h: hl, ud: u }, edge: e, items: its, presses: pr, land: ok.L, h: hl, newUd: u, k: K, gap: [e, s2], dash: { rot, len: L } }; } } } } }
       return null; }
@@ -562,18 +588,32 @@ function stepcube(o) {
           return { pillar: { a: s2, h: hl, ud: uC }, edge: e, items: it, presses: pr, land: ok.L, h: hl, newUd: uC, k: K, gap: [e, s2], flipSide: true, chain: spec }; } }
       return null; }
     // a gravity portal on the way: the jump over a pit goes through it (G up, N back); no press of its own
-    if (a === "portal") { const e = Math.ceil(p + 0.6), uN = !u, ch = u ? "N" : "G";
-      const p1 = +p.toFixed(3), base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, free = run(render(base, e), n0.concat([p1]));
-      const fp = after(free, p1, u); let ap = fp[0]; for (const q of fp) if (q[1] > ap[1]) ap = q;   // the apex
-      const pc = Math.round(ap[0]), pr0 = Math.round(act(ap[1], u)); const it = [-1, 0, 1].map(dr => [pc, pr0 + dr, ch]);
-      if (pr0 < 2 || pr0 > H - 3) return null;
-      const fly = run(render({ pillars: base.pillars, items: it }, e), n0.concat([p1])), path = after(fly, pc, uN); if (path.length < 4) return null;
+    // GRAVITY PORTALS IN EVERY GROUND MODE (Evgeni 2026-12-21 on Hellgate v24: "a bit more reverse portals and back during all game
+    // modes"; the ball, spider and robot had none): beside the cube's jump through one,
+    //   back -- the ball's swipe turned back in the air: the click sends it up, the portal down again onto the next floor
+    //   drop -- it rolls off the edge, falls through the portal and lands on the other side, no click (a no-click path element,
+    //   added after a swipe, never in a click's place)
+    // A PORTAL NEVER STANDS IN FOR A CLICK (g216, Evgeni 2026-12-22 on Hellgate 1:34 v25's spider at 47.6 s: "too many portals that
+    // just replace a click. it doesnt have to replace the click"): a click's place in the rhythm only takes the ways that have a
+    // click of their own (jump, back); the drop is ADDED to a swipe that is there anyway ("portalAdd" below: click over, a short
+    // surface, roll off its end through the portal, and the next click comes after it), at most cnt.portal of them a piece
+    if (a === "portalAdd") return gravPortal("drop");
+    if (a === "portal") return M === "spider" ? null : gravPortal(M === "ball" ? "back" : "jump");
+    function gravPortal(v) { const e = Math.ceil(p + (v === "drop" ? 0 : 0.6)), uN = v === "back" ? u : !u, ch = uN ? "G" : "N"; if (v === "drop" && e <= (land || 0) + 1.2) return null;
+      const p1 = +p.toFixed(3), pr = v === "drop" ? n0 : n0.concat([p1]), base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, free = run(render(base, e), pr), fp = after(free, v === "drop" ? e : p1, u);
+      // where the portal stands: the jump's apex; the swipe 2.4+ rows on its way; the fall 1.3 rows under the edge
+      let ap = null; if (v === "jump") { ap = fp[0]; for (const q of fp) if (q[1] > ap[1]) ap = q; } else ap = fp.find(q => v === "back" ? q[1] >= h + 3.4 : q[1] <= h - 0.3);
+      if (!ap) return null; const pc = Math.round(ap[0]), pr0 = Math.round(act(ap[1], u)), it = [-1, 0, 1].map(dr => [pc, pr0 + dr, ch]); if (pr0 < 2 || pr0 > H - 3) return null;
+      const fly = run(render({ pillars: base.pillars, items: it }, e), pr), path = after(fly, pc, uN); if (path.length < 4) return null;
       const lu = loc(ap[1], uN);
-      for (const K of [2, 3, 1, 4]) { const hl = Math.round(lu) - K - 1; if (hl < 0 || hl > HMAX) continue;
-        const down = path.find(q => q[1] <= hl + 1.6); if (!down) continue;
+      for (const K of [2, 3, 1, 4]) { const hl = Math.round(lu) - K - 1; if (hl < 0 || hl > HMAX) continue; let top = 0; path.forEach((q, i) => { if (q[1] > path[top][1]) top = i; });
+        const down = path.slice(v === "jump" ? 0 : top).find(q => q[1] <= hl + 1.6); if (!down) continue;
         for (const s of [Math.floor(down[0]) - 1, Math.floor(down[0]), Math.floor(down[0]) + 1]) { if (s <= pc) continue;
-          const nw = { a: s, b: s + 6, h: hl, ud: uN }, ex = { pillars: base.pillars.concat([nw]), items: it, side: sideFor(e, s, "b") }, pr = n0.concat([p1]);
-          const ok = check(ex, pr, s + 2, s - 1, hl, uN); if (ok) return { pillar: { a: s, h: hl, ud: uN }, edge: e, items: it, presses: pr, land: ok.L, h: hl, newUd: uN, k: K, gap: [e, s], flipSide: true }; } }
+          const nw = { a: s, b: s + 6, h: hl, ud: uN }, ex = { pillars: base.pillars.concat([nw]), items: it, side: sideFor(e, s, "b") };
+          const ok = check(ex, pr, s + 2, s - 1, hl, uN); if (!ok) continue;
+          // (a drop adds no press, so check() moved none: the swipe before it must keep its window through the portal too)
+          if (v === "drop" && pr.length) { const map = render(ex, s + 3), i = pr.length - 1; if ([-DL, DL].some(dl => { const q = pr.slice(); q[i] = Array.isArray(q[i]) ? q[i].map(t => +(t + dl).toFixed(3)) : +(q[i] + dl).toFixed(3); const r = run(map, q); return !alive(r, s + 2) || landed(r, s - 1, hl, uN) == null; })) continue; }
+          return Object.assign({ pillar: { a: s, h: hl, ud: uN }, edge: e, items: it, land: ok.L, h: hl, newUd: uN, k: K, gap: [e, s], flipSide: true, via: v }, v === "drop" ? {} : { presses: pr }); } }
       return null; }
     return null;
   }
@@ -623,7 +663,16 @@ function stepcube(o) {
   const TRIES = {}, GOT = {}; let udFrom = 0, runN = 0, last = null, lastPl = null, x = C.onBeat(4 + R() * 1.5, 3.2), flips = 0;
   const segAt = [];
   xNow = () => x;
-  while (x < W - 9) {
+  // PLAY UP TO THE PIECE'S EDGES (g217, Evgeni 2026-12-22 on Hellgate 1:34 v25: "too big breaks in these transitions"; a 2x spider had
+  // 1.15-1.23 s with no click after its portal and 0.7-0.9 s before the next one, 2.4-2.7 s across a join). The end: a spider is
+  // on its new surface at the click and a ball a moment later, so they are clicked up to ENDC columns from the way out (a jump needs
+  // 9), and the last flip up leaves room for the one back. The start: at 2x no ceiling lower than the entry roof may face a held
+  // press for 0.85 s, which left nothing to click -- so the first click IS the flip up to that entry roof, a spike under it
+  const ENDC = M === "spider" ? 5 : M === "ball" ? 7 : 9, UPC = M === "spider" || M === "ball" ? Math.min(16, Math.ceil(ENDC + 2 + gapS() * CPS)) : 16;
+  if (ENTRY && EW > 6 && DS.entrySwipe !== false) { let pl = null; const L0 = landed(run(render({ pillars: [Object.assign({}, cur, { b: 14 })] }, 14), []), -2, h, false), pA = Math.max(2.5, L0 != null ? L0 + delta() + 0.15 : 99);
+    for (let p = pA; p < EW + 2; p += 0.5) { for (let k = 1; k <= HMAX + 8 && !pl; k++) { const q = attempt("swipe", p, { k }); if (q && q.h === 0) pl = q; } if (pl) break; }
+    if (pl) { udFrom = pl.presses[0]; commit(pl, "swipe"); measure(0, 0); flips++; last = "swipe"; lastPl = pl; const S0 = stOf(); S0.n.swipe = (S0.n.swipe || 0) + 1; x = onBeat(Math.max(pe(presses[0]) + gapS() * CPS, land + 0.9), land + 0.7); } }
+  while (x < W - ENDC) {
     setAt(x); segAt.push(seg);
     const grav = () => DS.grav != null ? DS.grav : GRAV(KD()), wOf = a => (DS.menu && DS.menu[a] != null ? DS.menu[a] : a === "gap" ? 0 : 1) * (a === "spike" && SPIKE_UP() ? 2.5 : 1);
     // UNDER TARGET, THE FITTED SPIKE JUMP WEIGHS MORE (2026-12-10): from harder up a cube / robot piece below its v2 target draws the
@@ -634,10 +683,10 @@ function stepcube(o) {
     if (!late && !ud ? R.chance(DS.fall != null ? DS.fall : mixd(FALL[0], FALL[1])) && x - land > 4 : false) { const e = Math.ceil(land + 1.5 + R() * Math.max(0, x - land - 3.5));
       if (e < x - 2) { const f = fall(e); if (f) { commit(f, "fall"); if (x - land < 1.2) x = onBeat(land + 1.2, land + 1); } } }
     let names = Object.keys(MN).filter(a => !(late && !GRAV_ACTS.has(a) && a !== "swipe"));
-    if (!ud && x > W - 24) names = names.filter(a => !GRAV_ACTS.has(a) && !(a === "swipe" && x > W - 16));   // no flip with no room to come back
+    if (!ud && x > W - 24) names = names.filter(a => !GRAV_ACTS.has(a) && !(a === "swipe" && x > W - UPC));   // no flip with no room to come back
     // the order to try them: a repeat of the last first (a motif), else drawn by weight (the last one weighted down)
     const S = stOf(), cnt = DS.counts || {}, mot = DS.motif, runMax = mot ? mot[1] : 3;
-    let repFirst = mot ? true : false; const order = [], roomN = Math.max(1, (Math.min(S.end, W - 9) - x) / Math.max(1.5, gapS() * CPS));
+    let repFirst = mot ? true : false; const order = [], roomN = Math.max(1, (Math.min(S.end, W - ENDC) - x) / Math.max(1.5, gapS() * CPS));
     // a count falling behind (what is left needs most of the clicks left) goes first, waiting a column when it can't be placed
     const due = Object.keys(cnt).find(k => names.includes(k) && cnt[k] - (S.n[k] || 0) > 0 && (cnt[k] - (S.n[k] || 0)) / roomN > 0.4);
     if (S.q.length && names.includes(S.q[0].split(":")[0])) order.push(S.q[0]);   // the script first
@@ -646,7 +695,7 @@ function stepcube(o) {
     else if (mot && last && names.includes(last) && runN < S.runWant && !(GRAV_ACTS.has(last) && cnt[last] == null)) order.push(last);   // the motif's run goes on
     else if (!mot && last && names.includes(last) && !GRAV_ACTS.has(last) && R.chance(DS.repeat != null ? DS.repeat : REPEAT)) order.push(last);
     // counts: short of n -> weighted up by how many are left for the room left; n reached -> never (a flip back while upside down stays)
-    const room = Math.max(1, (Math.min(S.end, W - 9) - x) / Math.max(1.5, gapS() * CPS)), cw = a => { if (cnt[a] == null) return 1; const left = cnt[a] - (S.n[a] || 0);
+    const room = Math.max(1, (Math.min(S.end, W - ENDC) - x) / Math.max(1.5, gapS() * CPS)), cw = a => { if (cnt[a] == null) return 1; const left = cnt[a] - (S.n[a] || 0);
       return left <= 0 ? 0 : Math.max(1, 12 * left / room); };
     // ORB PLAY AS A QUOTA (Evgeni 2026-12-14 on Hellgate v12, g169: "i want some more orb play in sections"; the step pieces placed
     // ~0.02 orb actions per 10 columns while typebuild asks 0.3-0.6 by tier, o.orbs): with o.orbs (orb actions per 10 columns),
@@ -674,7 +723,11 @@ function stepcube(o) {
       if (!pl) { if (scripted) { if (++S.missed > 8) { S.skipped = (S.skipped || []).concat([S.q.shift()]); S.missed = 0; } else break; } else if (dueGo && a === due) { if (++S.dMiss <= 3) break; S.dMiss = 0; } else if (motifGo && a === last && order[0] === a) { if (++S.mMiss <= 4) break; S.mMiss = 0; } continue; }   // scripted: wait a column, no filler (in a row) GOT[a] = (GOT[a] || 0) + 1;
       if (scripted) { S.q.shift(); S.missed = 0; } S.mMiss = 0; S.dMiss = 0; const ab = a.split(":")[0]; S.n[ab] = (S.n[ab] || 0) + 1; if (ORB_ACTS.has(ab)) ORBN++;
       runN = ab === last ? runN + 1 : 1; if (runN === 1 && mot) S.runWant = mot[0] + Math.floor(R() * (mot[1] - mot[0] + 1));
-      if (pl.newUd && !ud) udFrom = x; const nPrev = presses.length; const from0 = land; commit(pl, ab); measure(nPrev, Math.min(from0, ps(pl.presses ? pl.presses[nPrev] ?? pl.presses[pl.presses.length - 1] : from0))); if (pl.newUd !== undefined && pl.flipSide) flips++; last = ab; lastPl = pl; done = true; break; }
+      if (pl.newUd && !ud) udFrom = x; const nPrev = presses.length; const from0 = land; commit(pl, ab); measure(nPrev, Math.min(from0, ps(pl.presses ? pl.presses[nPrev] ?? pl.presses[pl.presses.length - 1] : from0))); if (pl.newUd !== undefined && pl.flipSide) flips++; last = ab; lastPl = pl; done = true;
+      if (ab === "swipe" && x < W - 26 && (M === "spider" || M === "ball")) { const want = (cnt.portal != null ? cnt.portal : GRAV(KD()) > 0.3 ? 1 : 0) - (S.n.portal || 0);
+        if (want > 0 && !(S.n.portalLast && x - S.n.portalLast < 12) && R.chance(Math.min(1, 1.6 * want / Math.max(1, roomN - 3)))) for (const w of [1.4, 2.4]) { const q = attempt("portalAdd", land + w, null); TRIES.portalAdd = (TRIES.portalAdd || 0) + 1;
+          if (q) { commit(q, "portal"); S.n.portal = (S.n.portal || 0) + 1; S.n.portalLast = land; flips++; GOT.portalAdd = (GOT.portalAdd || 0) + 1; break; } } }
+      break; }
     EASED = false;
     const prev = presses.length ? pe(presses[presses.length - 1]) : x;
     x = done ? onBeat(Math.max(prev + gapS() * CPS * (st => st > 0 ? 0.8 : st < 0 ? 1.25 : 1)(S.q.length ? 0 : steer()), land + 0.9), land + 0.7) : onBeat(x + 1, x + 0.5);

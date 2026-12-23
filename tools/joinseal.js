@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// node tools/joinseal.js <spec.json> [--route r.json] [--at a-b] [--write]   -- holes where structures meet, found and closed
+//
+// Evgeni 2026-12-23 on the full Hellgate: "there are like weird holes when the join / restructuring happens and it looks bad", "we end
+// when the structure is cut off". Two pieces built apart leave a floor that stops before the next one begins, a one block wide post
+// between a gate's wall and the next roof, a slot in a ceiling. Along the route, column by column:
+//   GAP   no floor under (roof over) the player for up to 12 columns between two structures that have one -> the blocks go on across,
+//         at the lower floor (higher roof) of the two, so nothing gets closer to the flight than what already stands there
+//   SLOT  a notch up to 5 columns wide, 2+ rows deep between two walls -> filled level with the shallower side
+// Only cells 1.7 blocks clear of the route are filled, and a level keeps a fill only while its route still clears (swapsection.js runs it on
+// every join it makes). Module: seal(objs, path, a, b, {route}) -> block rows [["block", col, row, {}], ...].
+"use strict";
+const { GD } = require("./io.js");
+const FULL = q => { const d = GD.objInfo(q.id, q); return d && (d.kind === "solid" || d.kind === "slope"); };
+function seal(objs, path, a, b, o = {}) {
+  const A = Math.floor(a) - 14, B = Math.ceil(b) + 14, solid = new Map(), other = new Set(), K = (c, r) => c + "," + r;
+  for (const q of objs) { const c = Math.floor(q.x / 30), r = Math.floor(q.y / 30); if (c < A || c > B) continue; const hidden = q.props && q.props[135];
+    if (FULL(q) || (q.id === 1705 && hidden)) { if (q.id === 1705) { const R = 32.3 * +(q.props[128] || 1); for (let x = Math.floor((q.x - R * .7) / 30); x <= (q.x + R * .7) / 30; x++) for (let y = Math.floor((q.y - R * .7) / 30); y <= (q.y + R * .7) / 30; y++) solid.set(K(x, y), 2); } else solid.set(K(c, r), 1); }
+    else if ((GD.objInfo(q.id, q) || {}).kind && !/deco|trigger/.test(GD.objInfo(q.id, q).kind)) other.add(K(c, r)); }
+  const lo = {}, hi = {}; for (const p of path) { const c = Math.floor(p.x / 30); if (c < A || c > B) continue; for (const e of [Math.floor((p.x - 16) / 30), c, Math.floor((p.x + 16) / 30)]) { lo[e] = Math.min(lo[e] ?? 1e9, p.y); hi[e] = Math.max(hi[e] ?? -1e9, p.y); } }
+  const TOP = 40, add = [], put = (c, r) => { if (r < 0 || solid.get(K(c, r)) === 1 || other.has(K(c, r))) return; solid.set(K(c, r), 1); add.push(["block", c, r, {}]); };
+  for (const side of ["floor", "roof"]) {
+    const up0 = side === "roof", eb = c => { const y = up0 ? hi[c] : lo[c]; if (y == null) return null; let r = Math.floor((up0 ? y + 14 : y - 14) / 30); for (let k = 0; k < 14; k++, r += up0 ? 1 : -1) { if (r < 0 || r > TOP) return null; if (solid.get(K(c, r)) === 1) return r; } return null; };
+    // a curved wall's end over a post of blocks: up to 3 columns with no block of their own between two that have one
+    for (let c = Math.floor(a); c <= b; c++) { if (eb(c) != null) continue; let l = c - 1, r = c + 1; while (c - l < 4 && eb(l) == null) l--; while (r - c < 4 && eb(r) == null) r++; const L = eb(l), R = eb(r); if (L == null || R == null || r - l > 4) continue;
+      const lv = up0 ? Math.max(L, R, Math.ceil((hi[c] + 50) / 30)) : Math.min(L, R, Math.floor((lo[c] - 50) / 30) - 1); let e = up0 ? lv : 0; if (up0) { while (solid.get(K(l, e + 1)) === 1 || solid.get(K(r, e + 1)) === 1) e++; } for (let q = lv; up0 ? q <= e : q >= e; q += up0 ? 1 : -1) put(c, q); }
+    const up = side === "roof", edge = c => { const y = up ? hi[c] : lo[c]; if (y == null) return null; let r = Math.floor((up ? y + 14 : y - 14) / 30); for (let k = 0; k < 14; k++, r += up ? 1 : -1) { if (r < 0 || r > TOP) return null; if (solid.has(K(c, r))) return r; } return null; };
+    const ends = c => { let r = edge(c); if (r == null) return null; while (solid.has(K(c, r + (up ? 1 : -1))) && r > 0 && r < TOP) r += up ? 1 : -1; return r; };
+    const room = c => up ? Math.ceil((hi[c] + 51 - 1) / 30) : Math.floor((lo[c] - 51 + 1) / 30) - 1;   // the first row a block may stand in
+    const E = {}; for (let c = A; c <= B; c++) E[c] = edge(c);
+    for (let c = Math.floor(a); c <= b; c++) {
+      let l = c - 1, r = c + 1;
+      if (E[c] == null) { while (l >= A && E[l] == null) l--; while (r <= B && E[r] == null) r++; if (r - l > 13 || E[l] == null || E[r] == null) continue;
+        const lv = up ? Math.max(E[l], E[r], room(c)) : Math.min(E[l], E[r], room(c)), nl = ends(l), nr = ends(r), to = up ? Math.max(lv, Math.min(nl, nr)) : 0; for (let q = lv; up ? q <= to : q >= to; q += up ? 1 : -1) put(c, q); continue; }
+      // a slot: walls within 5 columns on both sides that come 2+ rows nearer the route
+      const near = x => E[x] != null && (up ? E[c] - E[x] >= 2 : E[x] - E[c] >= 2); let i = 1, j = 1; while (i < 5 && !near(c - i)) i++; while (j < 5 && !near(c + j)) j++;
+      if (near(c - i) && near(c + j) && i + j <= 6) { const lv = up ? Math.max(E[c - i], E[c + j], room(c)) : Math.min(E[c - i], E[c + j], room(c)); for (let q = E[c] + (up ? -1 : 1); up ? q >= lv : q <= lv; q += up ? -1 : 1) put(c, q); } } }
+  return add; }
+module.exports = { seal };
+if (require.main === module) { require("./heavy.js").claim(); const fs = require("fs"), M = require("./make.js"), a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; }, L = require("./swapsection.js").load(a[0], arg("--route"));
+  const [x, y] = arg("--at") ? arg("--at").split("-").map(Number) : [0, Math.max(...L.run.path.map(p => p.x)) / 30], S = L.spec.sectionsInfo.slice(1).map(s => [Math.max(x, s.from - 8), Math.min(y, s.to - ((s.gen || {}).W || 0) + 4)]).filter(q => q[1] > q[0]); let n = 0, objs = L.objs;
+  for (const [c, d] of S) { const add = seal(objs, L.run.path, c, d); if (!add.length) continue; const o2 = objs.concat(add.map(e => M.toObj(e))), r = GD.run(GD.makeWorld(o2, L.header), L.ev); console.log(`columns ${c}-${d}: ${add.length} blocks (${[...new Set(add.map(e => e[1]))].join(" ")})${r.done ? "" : " -- the route dies with them, left out"}`); if (r.done) { objs = o2; L.spec.objects.push(...add); n += add.length; } }
+  console.log(n + " blocks close holes at joins"); if (a.includes("--write")) fs.writeFileSync(a[0], JSON.stringify(L.spec)); }

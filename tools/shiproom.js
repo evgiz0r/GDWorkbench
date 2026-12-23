@@ -63,6 +63,8 @@ function routeOf(L, f) {
   const S = require("./solutions.js").get(L.levelStr, true); if (S && S.events) return { events: S.events, from: "saved route" };
   const side = f.replace(/\.gdlvl$/, ".planned.json"), fs = require("fs");
   if (fs.existsSync(side)) try { const j = JSON.parse(fs.readFileSync(side, "utf8")); if (j && Array.isArray(j.events)) return { events: j.events, from: "route beside the level" }; } catch (e) {}
+  // (the route committed beside the level, <level>.route.json: a level put out of a cloud build has only that)
+  const own = f.replace(/\.gdlvl$/, ".route.json"); if (fs.existsSync(own)) try { const j = JSON.parse(fs.readFileSync(own, "utf8")); if (j && Array.isArray(j.events)) return { events: j.events, from: "route beside the level" }; } catch (e) {}
   const P = require("./planned.js"), ev = P.plannedEvents(L.rec && L.rec.k2 || "", f); return ev ? { events: ev, from: "planned presses" } : null;
 }
 // check(file, tier) -> {from, list, bad} on the level's route (saved, beside it, planned); null with no route (tools/rules.js)

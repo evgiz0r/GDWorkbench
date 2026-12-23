@@ -12,7 +12,7 @@ const SG = require("./sectiongen.js"), LC = require("./layoutcheck.js"), { build
 const asLevel = (key, z) => { const S = LC.specOf(Object.assign({ key }, z)), lv = build(S.spec, "balltime:" + key, {}).level, w = GD.makeWorld(lv.objects, lv.header), p0 = GD.run(w, []).path, dx = p0[1].x - p0[0].x;
   const T0 = Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9), tk = c => T0 + Math.round(c * 30 / dx), ev = [];
   for (const q of z.presses || []) if (Array.isArray(q)) ev.push({ tick: tk(q[0]), type: "press" }, { tick: Math.max(tk(q[0]) + 1, tk(q[1])), type: "release" }); else ev.push({ tick: tk(q), type: "press" }, { tick: tk(q) + 1, type: "release" });
-  return { w, ev }; };
+  return { w, ev, h: lv.header }; };
 function windowsOf(type, o = {}) { const ms = []; let seconds = 0, pieces = 0;
   for (let s = 1; s <= (o.seeds || 4); s++) { let z; try { z = SG.make(type, Object.assign({ seed: s, tier: o.tier || "hard", cols: o.cols || 48 }, o.tight != null ? { ballTight: o.tight } : {})); } catch (e) { continue; }
     if (!z || !z.presses || z.planOk === false) continue;

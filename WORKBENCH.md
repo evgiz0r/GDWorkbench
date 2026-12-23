@@ -5,6 +5,10 @@ thread makes. It replaced, on 2026-12-14, the phone viewer, the Snow Games edito
 per-level layout pages (his words: "unworkable", "the tower i just cant scroll"; the ask: "should be easy to zoom move see
 mark. should be easily updated from anywhere i look and any thread working").
 
+**Pads and portals as they read in GD** (2026-12-23, after the full Hellgate's pads could not be seen at all): `lib/scene.js` draws a pad
+as a lit dome at its own spot (it was 11 units lower, inside the floor), mode / gravity / size portals as filled glowing ovals with a
+thick rim, speed portals as chevrons, one more per speed.
+
 ## Why it is fast to iterate
 
 The old phone viewer baked every level (~105 MB of levels*.js) into the page, so every change meant a 5-minute republish in
