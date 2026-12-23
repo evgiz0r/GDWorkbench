@@ -1,0 +1,20 @@
+GDLM fxkit lab + GDLM fxmodes lab, probe mod on the PC, 2026-12-23, level files at e6fa7fb8. Numbers only.
+fxkit lab    cleared, 2744 ticks, 74 presses, 32 shots, 1 attempt
+fxmodes lab  cleared, 4672 ticks, 59 presses, 22 shots, 1 attempt
+
+event trigger 3604, key 430 (list) -> 51 (group): what GD fired, per room of the fxmodes lab
+  cube      jump 12; landing one of 4 / 5; 69 press, 70 release (every mode)
+  ship      16 boost start x20, 17 boost end x20
+  ball      19 switch x4, 10 gravity inverted x2, 11 restored x2
+  ufo       15 jump x3
+  wave      21 push x2, 22 release x3
+  robot     13 boost start (its jump), 14 on letting go; never 12
+  spider    18 teleport x3; its landings fire 1 as well
+  swing     20 switch x3, 10 x2, 11 x2
+  mini cube 12 x4 (the same listener four times in a row)
+  65 / 66 come with landings; portals fire 26-33, 50, 51, 55, 56
+trail (2065 riding by advanced follow 3016): dx -1.3 .. -2.0, |dy| <= 3.3 in every room; the first room's dx reaches 23.9 (start of the level)
+
+viewer (lib/vfx.js playEvents) after the fix: the same counts in every room but UFO (2 of 3: the third press is one tick before the wave gate)
+
+fxkit lab run 2, level at cc88067d: cleared, 2743 ticks, 34 shots; landing light, stones, bolt, path marks, screen edges, beams right
