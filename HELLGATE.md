@@ -453,7 +453,11 @@ sections at fast speed; tiny auto parts in transitions; variety.
   (`tools/beatshift.js`), 0 of 62 orbs skippable, 129,682 objects (138k before), zoom 1.0. Small auto bits: pads on half beats in the
   joins (`handpolish.js --autos`). By hand: two saws that close the way round the green dash orbs, straight posts under the first wave's
   diamonds. Not played in real GD yet; not installed, not uploaded.
-- Known and left: 6 of 46 changes where a stray tap or a held button dies within 0.5 s (67.1, 76.1, 129.5, 155.2, 189.1, 191.0 s), the
+- The 6 changes where a stray tap or a held button killed within 0.5 s are open (hand edits, 2026-12-23 09:06 UTC): a flat lid over the
+  first blocks of both swings (their walls hide saws), a two block step for the spike after the 76 s robot gate, a slope from the gate
+  up to the roof at both spiders (a tap by a straight gate edge teleports into its corner), and the roof level at 191 s. 0 of 45 kill now.
+  Route inputs that sat on a strict window's edge moved to its middle (edgecentre: 89 -> 56 within 3 ticks).
+- Known and left: 10 of 351 presses can be left out (34.17, 77.19, 105.95, 127.42, 130.07, 130.25, 154.84, 162.34, 205.01, 219.22 s), no orb; the
   song's own silence at 120-124 s, 5 ticks on the band edge at 122.3 s.
 - Build: `typebuild.js briefs/121_hellgate_full.types.json --jobs 3 --align-passes 0` (layout ~1.5 h cold, the smooth ships are the slow
   ones), then make, hand polish, checks, frames, the whole replay, `wip.js put`.

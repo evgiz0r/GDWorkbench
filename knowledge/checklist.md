@@ -30,6 +30,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 ## Fair (the user's playtests: a death must be the player's fault)
 
 - [ ] **Grace is checked on the FINAL route** (RGB dream v50, 2026-12-21: a pass that drops or moves presses after the fairness pass left a held ball entry dying 0.35 s in): any builder pass that changes the route after the grace fix runs `transitions.js grace` again; `node tools/transitions.js <level> --route <planned>` must say 0 kills before a GD run.
+- [ ] **Shapes that give a gate its half second** (full Hellgate, 2026-12-23, 6 hand fixes): after a swing gate a flat block lid for ~4 columns before a smooth wall with hidden saws; a wall edge just after a spider gate is a 45 degree slope up to the roof (a tap by a straight edge teleports into its corner); no spike where a jump held from the gate lands (a low step does the same job and is safe to land on). Check `node tools/transitions.js`.
 - A window (or any column-by-column cut) switches whole structures in order: play columns never share a clip group with scenery
   (RGB dream v50 in GD: holes in boxes at the window's edge). Not caught by a tool yet: look at the edges in frames 0.1 s apart.
 - [ ] **Every mechanic is planned on the way, only blockers after** (Evgeni 2026-12-04): gravity, portals, speeds, dashes, pads, orbs come from the generator's press plan, never added to a finished piece and kept "if it still clears". not caught by a tool yet: a check that no post-pass adds mechanics (today sectiongen gravPairs does).
