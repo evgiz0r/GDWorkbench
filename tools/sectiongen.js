@@ -819,13 +819,13 @@ CONCEPT.shipmoves = "a ship section made of moves: weave between pillars, dive a
 // gates (pinch points) carrying the planned gravity / speed portals; flown first in the real physics (tools/smoothfly.js)
 GEN.smoothswing = o => { if (o.pageSim) return null; const GD = require("./io.js").GD, SJ = require("../lib/scenejoin.js"), PR = require("../lib/planreplay.js");
   // a seed whose walls or flight don't fit goes on to the next (make() tries only one seed when it has no replayer)
-  for (let k = 0; k < 8; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
+  for (let k = 0; k < 8; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
   return null; };
 CONCEPT.smoothswing = "a swing corridor between smooth curved walls (45-degree and 2:1 slopes), pinching to gates where the reverse / speed portals stand; flown first, walls fitted round the flight";
 // SMOOTH SHIP (Evgeni 2026-12-12: steady-height corridors, more up / down, longer holds and releases, a zoom-out for room):
 // a ship flown along legs in the real physics, the curved corridor fitted round it (tools/smoothship.js)
 GEN.smoothship = o => { if (o.pageSim) return null; const GD = require("./io.js").GD, SJ = require("../lib/scenejoin.js"), PR = require("../lib/planreplay.js");
-  for (let k = 0; k < 8; k++) { const z = require("./smoothship.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
+  for (let k = 0; k < 8; k++) { const z = require("./smoothship.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
   return null; };
 CONCEPT.motifwave = "a wave made of phrases on the half beats: open rooms with diamonds to fly round, clean zigzag tubes, mountains, teeth from the roof, slides (tools/wavemotif.js)";
 GEN.motifwave = o => { if (!o.pageSim && (o.cols ?? 60) >= 30) for (let k = 0; k < 6; k++) { const z = require("./wavemotif.js").make(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp }); if (z) return z; } return GEN.wave(o); };
@@ -3804,7 +3804,7 @@ const SLIDE_OFF = { easy: 75, normal: 75, hard: 75, harder: 75, insane: 52, extr
 function blockSlide(map, q, minOff = 40, noEdge = false) { return blockSlides(map, q, minOff, noEdge, 1)[0] || null; }
 // every blocker that could close slide q, best first (2026-12-12, g135: closeSlides tried only the first and gave up when it broke
 // the plan, so 4 of 8 my-mwz1s7po pieces at insane / extreme kept slides with 34-131 cells of room off the route)
-function blockSlides(map, q, minOff = 40, noEdge = false, max = 6) {
+function blockSlides(map, q, minOff = 40, noEdge = false, max = 6, noAir = false) {
   const H = map.length, cells = (q.cells || []).filter(([c, r, off]) => r >= 0 && r < H && map[H - 1 - r][c] === "." && (off == null || off >= minOff));
   if (!cells.length) return [];
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" -- this put a hanging spike in mid
@@ -3821,6 +3821,7 @@ function blockSlides(map, q, minOff = 40, noEdge = false, max = 6) {
   // cliff"; sectiongen shipEdgeCells), and never a free spike with a holder (that holder is a new edge)
   if (noEdge) { const ok = m => { const t = map.map(l => [...l]); t[H - 1 - m[1]][m[0]] = mount(m); return !shipEdgeCells(t.map(l => l.join(""))).some(([c, r]) => c === m[0] && r === m[1]); };
     for (const m of held.filter(ok)) add(m[0], m[1], mount(m));
+    if (noAir) return out;   // (a piece with structures of its own: crownMaps, never a saw in the air)
     // (2026-12-05, g094: a ship's roof-riding slide often has no block cell to hang a spike from that is not a cliff edge or
     // by a slope; a small saw floating in the slide's way, the cells beside, over and under it empty, blocks it the way the mains' air saws do)
     const free = ([c, r]) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([dc, dr]) => c + dc >= 0 && c + dc < map[0].length && at(c + dc, r + dr) === ".");
@@ -3831,9 +3832,19 @@ function blockSlides(map, q, minOff = 40, noEdge = false, max = 6) {
     for (const m of cols) add(m[0], m[1], "q");
     return out; }
   for (const m of held) add(m[0], m[1], mount(m));
-  add(mid[0], mid[1], q.input === "hold" ? "v" : "^", true);
+  if (!noAir) add(mid[0], mid[1], q.input === "hold" ? "v" : "^", true);
   return out;
 }
+// THE STRUCTURES CLOSE THEIR OWN SLIDES (Evgeni 2026-12-23: "random saws", "a lot of spikes on the air"): a smooth flying piece's walls
+// kill, so what a held button lives on is the top of a structure (r.isles). Its tip row turns to spikes standing on it; no loose block
+// or saw is put in the air for it. -> maps, the structure nearest the slide's cells first
+function crownMaps(map, isles, q) { const H = map.length, cs = (q.cells || []).map(c => c[0]), out = [], lo = Math.min(...cs), hi = Math.max(...cs);
+  const near = p => { const m = p.c + p.w / 2; return !cs.length ? 0 : m >= lo - 3 && m <= hi + 3 ? Math.min(...cs.map(c => Math.abs(c - m))) : 99; };
+  for (const p of isles.slice().sort((u, v) => near(u) - near(v)).slice(0, 4)) { const g = map.map(l => [...l]), up = p.up, dy = up ? -1 : 1; let row = -1, k = up ? H - 1 : 0; const solid = y => { let n = 0; for (let c = p.c; c < p.c + p.w; c++) if (g[y] && /[#\/\\7r]/.test(g[y][c] || "")) n++; return n; };
+    for (; k >= 0 && k < H && solid(k); k += dy) row = k; if (row < 0 || row === (up ? H - 1 : 0)) continue; let any = false;
+    for (let c = p.c; c < p.c + p.w; c++) if (/[#\/\\7r]/.test(g[row][c] || "") && g[row - dy][c] === "#") { g[row][c] = up ? "^" : "v"; any = true; }
+    if (any) out.push(g.map(l => l.join(""))); }
+  return out; }
 // a slide is looked for from every 0.1 s of the plan, not only its own presses (tools/slides.js o.every; GDLM 110 v3: the level's route
 // pressed elsewhere and found 4 ship / ufo slides the pieces never showed)
 // (a ball / spider that skips 2 presses rode straight past a flip and its flip back: already lazy; the flying modes keep 3)
@@ -3868,7 +3879,7 @@ function closeSlides(key, r, LC2, tierName, o = {}) {
     // one that lowers it wins at once, an equal one is kept only when nothing lowers it (2026-12-12, g135)
     let got = null;
     const GZc = graceZone(Object.assign({}, r, { map: cur.map }));   // (no blocker in a transition's grace zone, g177)
-    for (const q0 of sl.slice().sort((a, b) => b.skipped - a.skipped).slice(0, 2)) { const q = Object.assign({}, q0, { cells: (q0.cells || []).filter(([c]) => !GZc(c) && !(c < o.from)) }); for (const m2 of blockSlides(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship" || r.mode === "wave", 4)) {
+    for (const q0 of sl.slice().sort((a, b) => b.skipped - a.skipped).slice(0, 2)) { const q = Object.assign({}, q0, { cells: (q0.cells || []).filter(([c]) => !GZc(c) && !(c < o.from)) }); const own = Array.isArray(r.isles); for (const m2 of (own ? crownMaps(cur.map, r.isles, q) : []).concat(blockSlides(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship" || r.mode === "wave", 4, own))) {
       const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, r, { map: m2 }), { every: 2 }); } finally { console.log = log; }
       if (!c || !c.ok) continue;
       const sl2 = slidesOfPlan(Object.assign({}, r, { map: m2 })); if (!sl2) continue; const l2 = sl2.reduce((a, q) => a + q.skipped, 0);
@@ -3993,7 +4004,7 @@ function make0(key, opts = {}) {
       if (Math.abs(miss) <= 0.75) break; ask = ask - 0.7 * miss; }
     return best; }
   const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "runFloor", "runMode", "runRoof", "runPost", "runShift", "paceMul", "roomAdd", "air", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear", "clearAdd", "zoom", "swingAmp", "drift", "airAdd", "snake", "exitFloor", "exitRoof", "exitEase", "islands", "legs", "gravGates"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "runFloor", "runMode", "runRoof", "runPost", "runShift", "paceMul", "roomAdd", "air", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear", "clearAdd", "zoom", "swingAmp", "drift", "airAdd", "snake", "exitFloor", "exitRoof", "exitEase", "islands", "legs", "gravGates", "phrases", "hand", "slack"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
   if (Array.isArray(opts.motifs)) o.motifs = opts.motifs.slice(); if (opts.gapRows != null) o.gapRows = +opts.gapRows;   // motifwave (tools/wavemotif.js)
   if (Array.isArray(opts.gateKinds)) o.gateKinds = opts.gateKinds.slice();   // a list of names: +list was NaN, so the brief's gate order never reached smoothship / smoothswing and no piece could be cached (g200, 2026-12-21)
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
@@ -4363,7 +4374,7 @@ function make0(key, opts = {}) {
       if (f) { r.map = f.map; r.presses = f.presses; if (f.path && f.path.length) r.path = f.path; r.tailFill = p; break; } } }
   if (r.map && LC && r.presses && r.presses.length && r.planOk && LAND_CLOSE.has(key) && !r.dual && opts.closeLandings !== false) closeLandings(key, r, LC);
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FORCE_ALL.has(r.mode) && !r.isles && !r.dual && opts.forceAll !== false) forceAll(key, r, LC2);
-  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.mode === "ship" && !r.dual && Array.isArray(r.presses[0]) && opts.busyFill !== false)
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.mode === "ship" && !r.dual && Array.isArray(r.presses[0]) && !r.phrases && opts.busyFill !== false)
     shipBusy(key, r, LC2, o.tier0 ?? TIERS.normal, +o.speed || 1, o.exit);
   // (after the busy fill: its extra presses open slides of their own)
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && SLIDE_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft)
@@ -4429,6 +4440,12 @@ function make0(key, opts = {}) {
   if (r.isles && r.map && r.planOk && r.presses && !opts.draft) { const lazyOf = m => { const q = slidesOfPlan(Object.assign({}, r, { map: m })); return q ? q.reduce((n, x) => n + x.skipped, 0) : Infinity; };
     let base = lazyOf(r.map), out = 0; if (base < Infinity) for (let y = 0; y < r.map.length; y++) for (let x = 0; x < r.map[y].length; x++) if (/[oqs]/.test(r.map[y][x])) {
       const m2 = r.map.map((l, i) => i === y ? l.slice(0, x) + "." + l.slice(x + 1) : l), n = lazyOf(m2); if (n <= base) { r.map = m2; base = n; out++; } }
+    // (and the small thing in the air a slide closer makes: a block with a spike on it, up to 3 cells touching nothing)
+    if (base < Infinity) { const H = r.map.length, at = (x, y) => (r.map[y] || "")[x], seen = new Set(), solid = c => c && /[#^v\/\\7ra-hoqs]/.test(c);
+      for (let y = 0; y < H; y++) for (let x = 1; x < r.map[0].length - 1; x++) { if (seen.has(x + "," + y) || !solid(at(x, y))) continue; const comp = [[x, y]]; seen.add(x + "," + y);
+        for (let i = 0; i < comp.length; i++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = comp[i][0] + dx, b = comp[i][1] + dy, k = a + "," + b; if (!seen.has(k) && solid(at(a, b))) { seen.add(k); comp.push([a, b]); } }
+        if (comp.length > 3 || comp.some(c => c[1] === 0 || c[1] === H - 1)) continue; const g = r.map.map(l => [...l]); for (const [a, b] of comp) g[b][a] = "."; const m2 = g.map(l => l.join("")), n = lazyOf(m2); if (n <= base) { r.map = m2; base = n; out++; continue; }
+        r.strayLeft = (r.strayLeft || 0) + 1; } }
     if (out) r.strayOut = out; }
   const z = (LS.SECTIONS || []).find(s => s.key === key);
   // a section taller than 12 rows asks the builder to zoom out (Evgeni 2026-11-27: "maybe we need to zoom out a bit to allow
