@@ -72,14 +72,14 @@ function analyse(w, sol, opts = {}) {
     const hit = mk && SWITCH_CACHE.get(mk); if (hit) { m.jumpKills = hit.kills; continue; }
     let kills = true;
     for (const dt of [-8, 0, 8]) { // around the mark, a frame or two either way
-      const k = Math.max(1, t + dt), st = DF.cloneState(P[k]);
+      const k = Math.max(1, t + dt), st = GD.cloneState(P[k]);
       if (DF.survivesFrom(w, st, false, { type: "tap", tick: k, dur: 24 }, k + 24 + 16, k + 360, null)) { kills = false; break; }
     }
     m.jumpKills = kills; if (mk) SWITCH_CACHE.set(mk, { kills });
   }
   // portal switches: how long the player lives after it with NO new input (the button stays as it
   // is). Dying soon means an input is forced before the player has settled into the new mode.
-  const clone = st => { const c = { ...st }; c.used = st.used.slice(); if (Array.isArray(st.prev)) c.prev = st.prev.slice(); return c; };
+  const clone = st => GD.cloneState(st);
   // strict window of one input: shift it (a tap moves whole), keep every other input, live 1 s on
   const strict = a => {
     const span = a.type === "tap" ? (a.dur || 1) : 0, A0 = a.tick;
@@ -120,7 +120,7 @@ function analyse(w, sol, opts = {}) {
     let deadline = Infinity;
     { const h = held[t - 1]; let lastOk = -1, failed = false;
       for (let k = 0; k <= 360; k += 4) {
-        const st = DF.cloneState(P[t]); let dead = false;
+        const st = GD.cloneState(P[t]); let dead = false;
         for (let i = 0; i < k; i++) { GD.step(w, st, { press: false, held: h }); if (st.dead) { dead = true; break; } if (st.done) break; }
         const ok = !dead && (st.done || DF.survivesFrom(w, st, h, { type: h ? "release" : "press", tick: st.tick, dur: 0 }, st.tick + 16, st.tick + 240, null));
         if (ok) lastOk = k; else if (lastOk >= 0) { failed = true; break; }

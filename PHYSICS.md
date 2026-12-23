@@ -1888,7 +1888,8 @@ at the rejoin), the natural plan (window only) and humanCost (windows carried ov
 - **State copies were 90x too slow.** On V8 (node 22) `Object.assign({}, state)` of a 20+ field state makes a
   dictionary-mode object: 5.8 us a copy and slow field reads in every step. `{ ...state }` keeps the fast shape
   (64 ns). Changed in lib/physics.js `clone`, difficulty.js `cloneS`, natural.js, windows.js, incsolve.js,
-  tools/fairness.js. **Rule: never copy a sim state with Object.assign({}, s); spread it.** GDLM 41 whole solve
+  tools/fairness.js. **Rule: never copy a sim state with Object.assign({}, s)** (since 2026-12-23 not with a spread
+  either: `GD.cloneState(s)`, PERF.md "One class of state"). GDLM 41 whole solve
   (search + natural plan + humanCost) 9.0 s -> 1.6 s, the same route (hash) and cost; a cold humanCost of GDLM 45's
   ship part 31 s -> 11.5 s (with the two below).
 - `near(w, x)` (lib/physics.js) builds each column span's object list once per world (`w._near`); same order.

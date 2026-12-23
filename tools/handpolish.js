@@ -46,8 +46,8 @@ function stretch(S, R, a0, b0) {
   const gone = o => { if (!away.has(o)) away.set(o, { ...o, x: -9000, y: -9000, props: {} }); return away.get(o); };
   return (objs, P) => { const kept = new Set(objs), w = GD.makeWorld(list.map(o => kept.has(o) ? o : gone(o)).concat(objs.filter(o => !old.has(o))), S.header), ev = new Map(); let held = false;
     for (const e of evOf(P)) { ev.set(e.tick, e.type); if (e.tick < a0) held = e.type === "press"; }
-    const s = { ...p[a0] }, path = []; s.used = s.used.slice(); path[a0] = { ...s };
-    while (!s.dead && !s.done && s.tick < b0) { const e = ev.get(s.tick); if (e === "press") held = true; if (e === "release") held = false; GD.step(w, s, { press: e === "press", held }); path.push({ ...s }); }
+    const s = GD.cloneState(p[a0]), path = []; path[a0] = GD.cloneState(s);
+    while (!s.dead && !s.done && s.tick < b0) { const e = ev.get(s.tick); if (e === "press") held = true; if (e === "release") held = false; GD.step(w, s, { press: e === "press", held }); path.push(GD.cloneState(s)); }
     const q = p[b0]; return { ok: !s.dead && s.tick >= b0 && s.mode === q.mode && s.grav === q.grav && Math.abs(s.y - q.y) < 0.01 && Math.abs(s.x - q.x) < 0.01, path, why: s.why, end: path.length }; };
 }
 

@@ -15,7 +15,7 @@ const TPS = 240, B = 30, ID = { yellow: 35, pink: 140, red: 1332, blue: 67 }, NA
 const rngOf = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 
 // fly on from state s (a clone) in world w until `n` ticks are gone; returns the path
-const copy = s => { const c = { ...s }; c.used = s.used.slice(); return c; };
+const copy = s => GD.cloneState(s);
 function fly(w, s0, n) { const s = copy(s0), out = []; for (let i = 0; i < n && !s.dead; i++) { GD.step(w, s, { press: false, held: false }); out.push(copy(s)); } return out; }
 
 function plan(L, o = {}) {

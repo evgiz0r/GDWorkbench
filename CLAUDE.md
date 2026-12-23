@@ -657,8 +657,8 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   kept where nothing changed. Saved routes carry `checkpoints`; `tools/inc_store.js` keeps the old levels and
   sections in `local/`. make.js uses it on an existing level (`--full`: the old way). Study:
   `node tools/incsolve.js study|cutjoin|profile <level>`; test: `node tests/incsolve.js [--quick]`.
-  **Copy a sim state with `{ ...s }`, never `Object.assign({}, s)`** (V8 makes the latter a slow dictionary object:
-  every solver ran 2-5x slower); `node tests/fast_states.js` checks.
+  **Copy a sim state with `GD.cloneState(s)`, never `{ ...s }` or `Object.assign({}, s)`, and give a new state field a line in `State` (lib/physics.js)**
+  (V8 makes the others slow objects or a hidden class per copy: every step 2-6x slower; PERF.md "One class of state"); `node tests/fast_states.js` checks.
 - `viewer/index.html` -- the replay viewer; its level list `viewer/levels.js` is generated and NOT in git (2026-12-23: it had reached
   GitHub's 100 MB file limit); git holds the routes in `viewer/routes.jsonl` (`tools/viewer_routes.js`: `levels()`, `byKey(key)`), and
   `solutions.get(levelStr, true)` falls back to them; `tools/serve.js` builds the list when the page asks.

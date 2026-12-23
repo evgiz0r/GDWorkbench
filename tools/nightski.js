@@ -59,7 +59,7 @@ function plan(seed = 1) {
   let w, s, held = false, speed = V05;
   const remake = () => { w = GD.makeWorld(objs.concat(FAR), header); };
   const put = (...o) => { objs.push(...o); remake(); };
-  const copy = q => ({ ...q, used: (q.used || []).slice() });
+  const copy = q => GD.cloneState(q);
   const die = m => { const e = new Error("nightski: " + m + " at beat " + ((s.tick / TPS - BAR0) / SONG.period).toFixed(2)); e.plan = true; throw e; };
   const go = h => { const press = h && !held; if (press) events.push({ tick: s.tick, type: "press" }); if (!h && held) events.push({ tick: s.tick, type: "release" }); held = h; GD.step(w, s, { press, held: h }); P.push({ x: s.x, y: s.y, mode: s.mode, grav: s.grav }); };
   const upTo = (T, h = false) => { while (s.tick < T && !s.dead) go(h); if (s.dead) die("dies (" + s.why + ")"); };

@@ -71,7 +71,7 @@ function despam(w, events, win = 0.4) {
 // shifts for its height and speed. -> {events (from tick T0 on), shift (the largest, ticks)} or null
 const NUDGE = +(process.env.GDLM_SEED_NUDGE || 24), NUDGE_STEP = 2, NUDGE_BEAM = 260;
 function nudged(w, s0, held0, plan, goal, o = {}) {
-  const copy = s => { const c = { ...s }; c.used = s.used.slice(); if (s.nudgeDue) c.nudgeDue = s.nudgeDue.slice(); return c; };
+  const copy = s => { const c = GD.cloneState(s); if (s.nudgeDue) c.nudgeDue = s.nudgeDue.slice(); return c; };
   const max = o.max ?? NUDGE, stp = o.step ?? NUDGE_STEP, evs = plan.slice(); if (held0 && evs[0] && evs[0].type === "press") return null;
   let beam = [{ s: copy(s0), held: held0, cost: 0, ev: null, last: -1 }], far = null;   // (far: how far the plan gets when none of it reaches the goal)
   // a portal flown past untaken ends a way (the no-skip rule GD.skipCheck holds the finished route to: a nudged wave that missed its
