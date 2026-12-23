@@ -15,20 +15,23 @@
 //   collapse  a few floating structures a section drop into the lava once the player is past them (behind the player only)
 //   lava      a lake with a travelling crest under the whole level instead of GD's ground; a jet of it on the song's big hits
 //   edge      one unbroken outline (tools/outline.js) with a white-hot stretch running along it each bar
-// Behind them a hell sky of flat layers with a glowing horizon, and in each part another place (tools/hellscenes.js).
+//   works     big walls and the smooth corridors: long slanted cut-aways with carts, hammers, augers, chains in them (tools/wallworks.js)
+// In a wave part the edges say what they do: a thick bright lip = the wave can lie on it, a black band with teeth = it kills
+// (tools/wavesurf.js; "dress": {"waveSurfaces": false} = off). Behind them a hell sky of flat layers with a glowing horizon, and in each part another place (tools/hellscenes.js).
 // Rules it keeps: nothing in front of the player (all structure pieces lie inside solid cells, the rest is on B layers); hazards
 // are the strongest contrast (black body, white-hot rim) and their drawings never move off their hitbox before the player is past;
 // no discs or rings in the scenery (they read as orbs and saws); no frame round the screen and no plain slabs popping up (his
-// notes on v24); no group pulses. Channels 850-889, 893-896 and 900-919 (890-892 = the smooth walls, recoloured), groups 4001-8899.
+// notes on v24); no group pulses. Channels 850-889, 893-896 and 900-919 (890-892 = the smooth walls, recoloured), groups 4001-8899;
+// 920-926 = the works, the lip, the kill band and its teeth.
 "use strict";
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..");
 const K = require("./scenekit.js"), OL = require("./outline.js"), SV = require("./svg2gd.js"), SD = require("./spikedesign.js");
-const AD = require("./actdeco.js"), FX = require("./effects.js"), T = FX.T, LOOK = require("../lib/look.js").LOOK;
+const WW = require("./wallworks.js"), WS = require("./wavesurf.js"), AD = require("./actdeco.js"), FX = require("./effects.js"), T = FX.T, LOOK = require("../lib/look.js").LOOK;
 
 const CH = { SKY: 850, SKY1: 851, SKY2: 852, SKY3: 853, FAR: 854, FARLIT: 855, MID: 856, MIDLIT: 857, MOLT: 858, MOLT2: 859,
   BODY: 860, DEEP: 861, SLOT: 862, STRIPE: 863, FRAME: 864, IRON: 865, IRON2: 866, HOT: 867, INNER: 868,
   RIM: 870, BLACK: 871, CORE: 872, GLOW: 873, LAVA: 874, LAVA2: 875, CREST: 876, PIL: 877, PIL2: 878, HEAT: 879, WAVE: 880, RIB: 893,
-  SK: 900, BACK: 915, BACKLIT: 916, LIGHT: 917, LAMP: 918, MIST: 919 };   // SK 900-913: the sky's steps, top to horizon; LAMP: lit windows; MIST: the lake's haze under the horizon; BACK: the farthest range; LIGHT: see-through light (rays, cones); WAVE 880-887: the outline's bands; RIB 893-896: the smooth walls' cells
+  SK: 900, BACK: 915, BACKLIT: 916, LIGHT: 917, LAMP: 918, MIST: 919, WSKIN: 928, WIRON: 920, WLIT: 921, WGLOW: 922, WGLOW2: 923, LIP: 924, KILL: 925, TEETH: 926 };   // SK 900-913: the sky's steps, top to horizon; LAMP: lit windows; MIST: the lake's haze under the horizon; BACK: the farthest range; LIGHT: see-through light (rays, cones); WAVE 880-887: the outline's bands; RIB 893-896: the smooth walls' cells
 const NW = 8, NR = 4, BAND = 90, NSK = 14, SKY_H = [92, 111, 131, 152, 174, 197, 221, 246, 272, 299, 327, 356, 386];   // the sky's steps: the tops of the ones below, from the horizon up
 // the looks: one hell, a different fire in each part (sky low -> high, structures, light). Brighter bodies than sky everywhere.
 // AIR = the sky from its top down to the horizon: it turns through the hues (violet, crimson, fire) the way dusk does, never one
@@ -65,6 +68,8 @@ function paletteOf(L0) {
     [CH.IRON]: L.IRON, [CH.IRON2]: mix(L.IRON, L.LINE, 0.45), [CH.HOT]: mix(L.MOLT, [255, 255, 235], 0.6), [CH.MOLT]: L.MOLT, [CH.MOLT2]: mix(L.MOLT, L.BODY, 0.55),
     [CH.RIM]: mix(L.LINE, [255, 255, 255], 0.72), [CH.HEAT]: mix(L.SKY3, L.BODY, 0.45).map(v => Math.round(v * 0.62)), [CH.BLACK]: [12, 3, 7], [CH.CORE]: L.STRIPE, [CH.GLOW]: L.STRIPE,
     [CH.LAVA]: mix(L.MOLT, L.BODY, 0.62), [CH.LAVA2]: mix(L.BODY, L.SLOT, 0.35), [CH.CREST]: mix(L.MOLT, L.BODY, 0.15), [CH.PIL]: mix(L.MID, L.IRON, 0.55), [CH.PIL2]: mix(L.IRON, L.LINE, 0.12),
+    [CH.WIRON]: mix(L.BODY, L.IRON, 0.7), [CH.WLIT]: mix(L.IRON, L.LINE, 0.34), [CH.WGLOW]: mix(L.MOLT, L.BODY, 0.18), [CH.WGLOW2]: mix(L.MOLT, L.BODY, 0.66),   // the works in the walls (tools/wallworks.js)
+    [CH.LIP]: mix(L.LINE, [255, 255, 255], 0.5), [CH.KILL]: mix(L.SLOT, [0, 0, 0], 0.55), [CH.TEETH]: mix(L.STRIPE, L.SLOT, 0.12),   // the wave's faces (tools/wavesurf.js)
     970: mix(L.LINE, L.MOLT, 0.4),   // the wave's slide marks (tools/designthemes.js), which no jump mark pass colours here
     1000: L.SKY, 1001: L.SLOT, 1002: L.LINE, 1004: L.LINE, 1013: L.FAR, 1014: L.MID, 890: L.BODY, 891: L.LINE, 892: mix(L.BODY, L.SLOT, 0.55) };
   for (let k = 0; k < NSK; k++) p[CH.SK + k] = at(k / (NSK - 1));
@@ -85,8 +90,8 @@ function dress(level, o) {
   const oneRight = t => { for (let i = 0; i < 3; i++) { const H = t[i], E = t[(i + 1) % 3], C = t[(i + 2) % 3], a1 = Math.hypot(E[0] - H[0], E[1] - H[1]), a2 = Math.hypot(C[0] - H[0], C[1] - H[1]); if (a1 < 0.3 || a2 < 0.3) return null;
     const u = [(E[0] - H[0]) / a1, (E[1] - H[1]) / a1], v = [(C[0] - H[0]) / a2, (C[1] - H[1]) / a2]; if (Math.abs(u[0] * v[0] + u[1] * v[1]) > 0.012) continue;
     let th = Math.atan2(-u[1], -u[0]), fx = false; if (Math.abs(-Math.sin(th) + v[0]) + Math.abs(Math.cos(th) + v[1]) > 0.1) { th = Math.atan2(u[1], u[0]); fx = true; } return [{ x: H[0] + (E[0] - H[0] + C[0] - H[0]) / 2, y: H[1] + (E[1] - H[1] + C[1] - H[1]) / 2, w: a1 + 0.5, h: a2 + 0.5, rot: th * 180 / Math.PI, fx }]; } return null; };
-  const tri = (t, ch, z, zo, groups = []) => { const T2 = t.map(p => [p[0], -p[1]]); for (const r of oneRight(T2) || SV.triToRight(T2, null, 1, 0.5))
-    put(693, r.x, -r.y, { ch, z, zo, sx: +(r.w / 30).toFixed(3), sy: +(r.h / 30).toFixed(3), rot: ((r.rot % 360) + 360) % 360, flipX: !!r.fx, groups }); };
+  const tri = (t, ch, z, zo, groups = [], each) => { const T2 = t.map(p => [p[0], -p[1]]); for (const r of oneRight(T2) || SV.triToRight(T2, null, 1, 0.5)) {
+    const q = put(693, r.x, -r.y, { ch, z, zo, sx: +(r.w / 30).toFixed(3), sy: +(r.h / 30).toFixed(3), rot: ((r.rot % 360) + 360) % 360, flipX: !!r.fx, groups }); if (each) each(q); } };
   const quad = (a, b, c, d, ch, z, zo, groups) => { tri([a, b, c], ch, z, zo, groups); tri([a, c, d], ch, z, zo, groups); };
   const yAt = x => run[Math.min(run.length - 1, Math.max(0, Math.round(tOfX(x) * 240)))].y;
   const names = ["ember", "blood", "dusk", "gold", "violet", "rose"];
@@ -110,39 +115,57 @@ function dress(level, o) {
   // THE STRUCTURES GO ON PAST THE END (Evgeni 2026-12-23: "we end when the structure is cut off, and it looks weird"): GD ends a level at
   // its furthest object, so the floor and roof of the last columns stopped in the middle of the last picture. Their rows run on as drawn
   // structure only, to past the right edge of the view; whatever lies past the end waits TAIL_BY units earlier in the file (below)
-  const TAIL_COLS = 26, TAIL_BY = 1500, floorG = grp(), lastX = objs.reduce((m, q) => Math.max(m, q.x), 0); let runOn = 0; if (o.tail !== false && endX > TAIL_BY + 900) { const eC = Math.floor(endX / 30), lastC = Math.max(...[...solid].map(k => +k.split(",")[0]).filter(c => c <= eC + 1)), from = Math.max(lastC, eC);
+  const TAIL_COLS = 26, TAIL_BY = 1500, floorG = grp(), lastX = objs.reduce((m, q) => Math.max(m, q.x), 0); let runOn = 0; if (o.tail !== false && endX > TAIL_BY + 900) { const eC = Math.floor(endX / 30), colN = new Map(); for (const k of solid) { const c = +k.split(",")[0]; if (c <= eC + 1) colN.set(c, (colN.get(c) || 0) + 1); }
+    // (the last FULL column: a one row floor that only carries the player to the end is no structure to copy: it left the ground under
+    // the finish open, a dead tree's root in view; the full Hellgate at 231 s, GD pictures 2026-12-23)
+    let lastC = Math.max(...colN.keys()); for (let q = 1; q <= 8; q++) if ((colN.get(lastC) || 0) === 1 && (colN.get(lastC - 1) || 0) >= 1) { lastC--; } const from = Math.max(lastC, eC);
     const rows = [...solid].map(k => k.split(",").map(Number)).filter(q => q[0] === lastC).map(q => q[1]), footE = Math.max(...rows.filter(r => r * 30 + 15 < yAt(lastC * 30 - 60) - 5), -99);
     // the player keeps a real floor under it to GD's own end too: hidden blocks that wait earlier in the file like the rest
-    if (lastC >= eC - 5 && footE > -99) for (let c = lastC + 1; c <= lastC + 7; c++) out.push(K.obj(1, c * 30 + 15, footE * 30 + 15, { groups: [hide, floorG] }));
-    if (lastC >= eC - 5) for (let c = lastC + 1; c <= from + TAIL_COLS; c++) for (const r of rows) { solid.add(key(c, r)); runOn++; } }
+    if (lastC >= eC - 9 && footE > -99) for (let c = lastC + 1; c <= Math.max(lastC, eC + 1) + 7; c++) out.push(K.obj(1, c * 30 + 15, footE * 30 + 15, { groups: [hide, floorG] }),
+      K.obj(1755, c * 30 + 15, footE * 30 + 45, { groups: [hide, floorG] }));   // a D tile over each: a wave that comes down on the run-on slides out instead of dying on it (GDLM 130, 2026-12-23: dead 0.1 s before the end)
+    if (lastC >= eC - 9) for (let c = lastC + 1; c <= from + TAIL_COLS; c++) for (const r of rows) { solid.add(key(c, r)); runOn++; } }
   const boxed = OL.boxedSlopes(slopeCells, (c, r) => solid.has(key(c, r))); for (const s of boxed) solid.add(key(s.c, s.r));
   const slo = slopeCells.filter(s => !boxed.includes(s)), sloAt = new Map(slo.map(s => [key(s.c, s.r), s]));
   // our own floor: what stands on the ground runs on down out of the view; between, the lava
-  const DOWN = 7; for (const k of [...solid]) { const [c, r] = k.split(",").map(Number); if (r === 0) for (let q = 1; q <= DOWN; q++) solid.add(key(c, -q)); }
+  const DOWN = 7; for (const k of [...solid]) { const [c, r] = k.split(",").map(Number); if (r === 0 || r === -1) for (let q = 1; q <= DOWN; q++) solid.add(key(c, -q)); }
   for (const s of slo) if (s.r === 0 && !s.flipY) for (let q = 1; q <= DOWN; q++) solid.add(key(s.c, -q));
   const has = (c, r) => solid.has(key(c, r)), any = (c, r) => has(c, r) || sloAt.has(key(c, r));
   for (const b of blocks.concat(slopes)) addG(b, hide);
   // the smooth walls (tools/smoothfly.js): a layer of their own in front of the background. Their two inner courses came as one loose
   // piece per edge piece: spread to dashes over a crest, tangled in a dip. Drawn again as unbroken lines, each point exactly its depth
   // from the edge (the points a tighter bend swallows are left out, so the line turns a clean corner there), joints between them
-  const caps = []; let nCell = 0; { const E = [], LEN = 40; for (let i = objs.length - 1; i >= 0; i--) { const q = objs[i], ch = q.props && q.props[21]; if (ch === "892" || (o.acts && (ch === "890" || ch === "891") && has(...cell(q)))) { objs.splice(i, 1); continue; } if (ch !== "890" && ch !== "891") continue;
+  // the cells such a wall fills (its upright fill columns), and on down out of the view
+  const inWall = new Set(); for (const q of objs) if (q.props && q.props[21] === "890" && !q.rot) { const h = 15 * (+q.props[129] || 1), c = Math.floor(q.x / 30); for (let r = Math.ceil((q.y - h) / 30 - 0.2); (r + 1) * 30 <= q.y + h + 12; r++) inWall.add(key(c, r)); }
+  for (const k of [...inWall]) { const [c, r] = k.split(",").map(Number); if (inWall.has(key(c, r - 1)) || r * 30 > yAt(c * 30 + 15)) continue; for (let q = r - 1; q >= -DOWN; q--) inWall.add(key(c, q)); }
+  const caps = [], curves = []; let nCell = 0; { const E = [], LEN = 40; for (let i = objs.length - 1; i >= 0; i--) { const q = objs[i], ch = q.props && q.props[21]; if (ch === "892" || (o.acts && (ch === "890" || ch === "891") && has(...cell(q)))) { objs.splice(i, 1); continue; } if (ch !== "890" && ch !== "891") continue;
       if (ch === "891") E.push(q); q.props[24] = ch === "891" ? "5" : "3"; q.props[25] = ch === "890" ? "5" : "0"; }
     E.sort((a, b) => a.x - b.x); const chains = [];
     // by the ends of each piece, not its middle: on a steep wall the pieces are long, and a chain by middles broke there (the wall's rim stopped half way down)
     for (const q of E) { const up = q.y > yAt(q.x) ? 1 : -1, h = 15 * (+q.props[128] || 1), an = -(q.rot || 0) * Math.PI / 180, sg = Math.cos(an) < 0 ? -1 : 1, dx = Math.cos(an) * h * sg, dy = Math.sin(an) * h * sg, n = Math.max(1, Math.round(h / 8));
       let best = null, bd = 22; for (const c of chains) { const d = Math.hypot(c.e[0] - q.x + dx, c.e[1] - q.y + dy); if (c.up === up && d < bd) { bd = d; best = c; } }
       if (!best) chains.push(best = { up, p: [] }); for (let i = 0; i < n; i++) { const t = (2 * i + 1) / n - 1; best.p.push([q.x + dx * t, q.y + dy * t]); } best.e = [q.x + dx, q.y + dy]; }
-    for (const { up, p } of chains) { if (p.length < 8) continue; nCell = up > 0 ? 0 : 2; caps.push({ x: p[0][0], y: p[0][1], up, s: -1 }, { x: p[p.length - 1][0], y: p[p.length - 1][1], up, s: 1 });
+    // a point deep in a wall belongs to ONE curve: the one over its column, between two curves the one whose end is nearer. Each curve
+    // drew its folds on past its ends into the next one's wall and the two sets of lines crossed there (GD screenshots, 2026-12-23, 67, 97 and 121 s)
+    for (const c of chains) { c.x0 = Math.min(c.p[0][0], c.p[c.p.length - 1][0]); c.x1 = Math.max(c.p[0][0], c.p[c.p.length - 1][0]); }
+    const long = chains.filter(c => c.p.length >= 8), off = (c, x) => x < c.x0 ? c.x0 - x : x > c.x1 ? x - c.x1 : 0, yNear = (c, x) => (x <= c.x0 ? c.p[0] : x >= c.x1 ? c.p[c.p.length - 1] : c.p.reduce((m, q) => Math.abs(q[0] - x) < Math.abs(m[0] - x) ? q : m))[1];
+    const owns = (me, q) => { const o = off(me, q[0]); for (const c of long) { if (c === me || c.up !== me.up || (q[1] - yNear(c, q[0])) * me.up < -20) continue; const oc = off(c, q[0]); if (oc < o || (oc === o && Math.abs(q[1] - yNear(c, q[0])) < Math.abs(q[1] - yNear(me, q[0])))) return false; } return true; };
+    for (const me of chains) { const { up, p } = me; if (p.length < 8) continue; nCell = up > 0 ? 0 : 2; curves.push(me); caps.push({ x: p[0][0], y: p[0][1], up, s: -1 }, { x: p[p.length - 1][0], y: p[p.length - 1][1], up, s: 1 });
       const nrm = i => { const a = p[Math.max(0, i - 2)], b = p[Math.min(p.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * up, (b[0] - a[0]) / l * up]; };
-      const course = d => p.map(([x, y], i) => { const n = nrm(i), q = [x + n[0] * d, y + n[1] * d]; for (let k = i; k >= 0 && x - p[k][0] < 2 * d + 6; k--) if (Math.hypot(q[0] - p[k][0], q[1] - p[k][1]) < d - 1.2) return null; for (let k = i; k < p.length && p[k][0] - x < 2 * d + 6; k++) if (Math.hypot(q[0] - p[k][0], q[1] - p[k][1]) < d - 1.2) return null; return q; });
+      const courseOf = (p, nrm) => d => p.map(([x, y], i) => { const n = nrm(i), q = [x + n[0] * d, y + n[1] * d]; for (let k = i; k >= 0 && x - p[k][0] < 2 * d + 6; k--) if (Math.hypot(q[0] - p[k][0], q[1] - p[k][1]) < d - 1.2) return null; for (let k = i; k < p.length && p[k][0] - x < 2 * d + 6; k++) if (Math.hypot(q[0] - p[k][0], q[1] - p[k][1]) < d - 1.2) return null; return q; });
+      const course = courseOf(p, nrm);
+      // THE FOLDS FILL THE WHOLE WALL (GD screenshots of the full Hellgate, 2026-12-23, 67 s): offsets of a short curve lean away over its
+      // steep end and left the wall flat there, with lines stopping in mid-air. For the deep courses the curve runs on past both its ends
+      // the way it points, and what they draw is cut to the cells the wall really fills
+      const RUN = 330, ext = s => { const a = s < 0 ? p[Math.min(p.length - 1, 5)] : p[Math.max(0, p.length - 6)], b = s < 0 ? p[0] : p[p.length - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, r = []; for (let d = 8; d <= RUN; d += 8) r.push([b[0] + (b[0] - a[0]) / l * d, b[1] + (b[1] - a[1]) / l * d]); return r; };
+      const pX = [...ext(-1).reverse(), ...p, ...ext(1)], nX = i => { const a = pX[Math.max(0, i - 2)], b = pX[Math.min(pX.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * up, (b[0] - a[0]) / l * up]; };
+      const deepCourse = d => courseOf(pX, nX)(d).map(q => q && owns(me, q) && inWall.has(key(Math.floor(q[0] / 30), Math.floor(q[1] / 30))) ? q : null);
+      // the courses along the edge run on the same way to where the wall ends, not to a slanted stop short of the next structure
+      const nE = ext(-1).length, edgeCourse = d => courseOf(pX, nX)(d).map((q, i) => q && (i >= nE && i < nE + p.length || (owns(me, q) && inWall.has(key(Math.floor(q[0] / 30), Math.floor(q[1] / 30))) && !has(Math.floor(q[0] / 30), Math.floor(q[1] / 30)))) ? q : null);
       const line = (a, b, th, ch = 892, zo = 7, lap = 1.4) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > 0.5) put(211, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { ch, z: "B1", zo, sx: +((l + lap) / 30).toFixed(3), sy: +(th / 30).toFixed(3), rot: -Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI }); };
       if (secAt((p[0][0] + p[p.length - 1][0]) / 2).act) {   // in an act: light falls into the wall from its edge, three lines run along with it
-        [24, 34, 44].forEach((d, k) => { const runs = [[]]; for (const e of course(d)) { const r = runs[runs.length - 1], z = r[r.length - 1]; if (!e) continue; if (z && Math.hypot(e[0] - z[0], e[1] - z[1]) > 16) runs.push([e]); else r.push(e); }   // a scrap left between two bends is no line
+        [23].forEach((d, k) => { const runs = [[]]; for (const e of edgeCourse(d)) { const r = runs[runs.length - 1], z = r[r.length - 1]; if (!e) continue; if (z && Math.hypot(e[0] - z[0], e[1] - z[1]) > 16) runs.push([e]); else r.push(e); }   // a scrap left between two bends is no line
           for (const q of runs) if (q.length > 7) for (let i = 0; i + 1 < q.length;) { let j = i + 1; while (j + 1 < q.length && Math.hypot(q[j + 1][0] - q[i][0], q[j + 1][1] - q[i][1]) < 60) { const L = Math.hypot(q[j + 1][0] - q[i][0], q[j + 1][1] - q[i][1]); let ok = true; for (let m = i + 1; m <= j; m++) if (Math.abs((q[m][0] - q[i][0]) * (q[j + 1][1] - q[i][1]) - (q[m][1] - q[i][1]) * (q[j + 1][0] - q[i][0])) / L > 0.35) { ok = false; break; } if (!ok) break; j++; } line(q[i], q[j], 3 - k * 0.5, AD.AC.SKIN + k); i = j; } });
-        // further in: broad folds and thin lines by turns to the depth of the view, the light running along them forward
-        [[60, 9, 0], [77, 2.4, 1], [94, 9, 0], [112, 2.4, 1], [130, 9, 0], [149, 2.4, 1]].forEach(([d, th, lit], k) => { const c = course(d), pts = []; let a = null; const go = () => { if (pts.length > 1 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) > 40) for (let i = 0; i + 1 < pts.length; i++) { const x = (pts[i][0] + pts[i + 1][0]) / 2; if (pts[i][1] < -DOWN * 30 && pts[i + 1][1] < -DOWN * 30) continue; line(pts[i], pts[i + 1], th, lit ? AD.AC.SKIN + (((Math.round(x / 44) + k) % AD.NS) + AD.NS) % AD.NS : AD.AC.FACE, 5, th > 5 ? 2.4 : 1.2); } pts.length = 0; };
-          for (const e of c) { if (!e) continue; const z = pts[pts.length - 1]; if (!z) { pts.push(e); a = e; continue; } const g = Math.hypot(e[0] - a[0], e[1] - a[1]); if (g > 34) go(); else if (Math.hypot(e[0] - z[0], e[1] - z[1]) > (lit ? 40 : 30)) pts.push(e); a = e; } go(); });
-        [5.4, 9, 12.4, 15.6].forEach((d, k) => { const q = course(d).filter(Boolean); for (let i = 0; i + 1 < q.length; i++) if (Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]) < 60) line(q[i], q[i + 1], 4, k < 3 ? AD.AC.G1 + k : AD.AC.G3, 9 - k, 1.6); });
+        [5.4, 9, 12.4, 15.6].forEach((d, k) => { const q = edgeCourse(d).filter(Boolean); for (let i = 0; i + 1 < q.length; i++) if (Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]) < (Math.min(q[i][0], q[i + 1][0]) < me.x0 || Math.max(q[i][0], q[i + 1][0]) > me.x1 ? 14 : 60)) line(q[i], q[i + 1], 4, k < 3 ? AD.AC.G1 + k : AD.AC.G3, 9 - k, 1.6); });
         continue; }
       const c1 = course(13.5), c2 = course(41.5);
       for (const c of [c1, c2]) { const q = c.filter(Boolean); for (let i = 0; i + 1 < q.length;) { let j = i + 1;   // near-straight runs become one piece
@@ -152,8 +175,6 @@ function dress(level, o) {
       const mid = course(27.5); let acc = 30, last = -1; for (let i = 1; i < p.length; i++) { acc += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc < 60 || !c1[i] || !c2[i]) continue; acc = 0; line(c1[i], c2[i], 2.5);
         if (last >= 0) { const m = mid.slice(last, i + 1), ch = CH.RIB + nCell++ % NR; if (m.every(Boolean)) for (let k = 0; k + 1 < m.length;) { let j = k + 1; while (j + 1 < m.length && Math.hypot(m[j + 1][0] - m[k][0], m[j + 1][1] - m[k][1]) < 26) j++; line(m[k], m[j], 26, ch, 6, 3); k = j; } }
         last = i; } } }
-  const inWall = new Set(); for (const q of objs) if (q.props && q.props[21] === "890" && !q.rot) { const h = 15 * (+q.props[129] || 1), c = Math.floor(q.x / 30); for (let r = Math.ceil((q.y - h) / 30 - 0.2); (r + 1) * 30 <= q.y + h + 12; r++) inWall.add(key(c, r)); }
-  for (const k of [...inWall]) { const [c, r] = k.split(",").map(Number); if (inWall.has(key(c, r - 1)) || r * 30 > yAt(c * 30 + 15)) continue; for (let q = r - 1; q >= -DOWN; q--) inWall.add(key(c, q)); }
   // connected pieces
   const comp = new Map(), comps = [];
   for (const k0 of [...solid, ...sloAt.keys()]) { if (comp.has(k0)) continue; const id = comps.length, st = [k0], cs = []; comp.set(k0, id);
@@ -280,13 +301,35 @@ function dress(level, o) {
   // the piece behind an edge: the interior lies to the left of a -> b
   const compOf = e => { const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1], l = Math.hypot(dx, dy); return comp.get(key(Math.floor((e.a[0] + e.b[0]) / 2 - dy / l * 0.3), Math.floor((e.a[1] + e.b[1]) / 2 + dx / l * 0.3))); };
   let nEdge = 0;
-  for (const L of OL.inlines(lps, [[1.7, 3.4, "w"], [5.2, 2.2, "i"]], { solid: OL.solidAt(all, sMap), skip: e => e.a[1] === e.b[1] && e.a[1] <= -DOWN, skipOff: d => -d })) {
+  for (const L of OL.inlines(lps, [[1.7, 3.4, "w"], [5.2, 2.2, "i"]], { blunt: true, solid: OL.solidAt(all, sMap), skip: e => e.a[1] === e.b[1] && e.a[1] <= -DOWN, skipOff: d => -d })) {
     const a = (L.rot || 0) * Math.PI / 180, ux = Math.cos(a), uy = -Math.sin(a), wave = L.tag === "w", n = Math.max(1, Math.ceil(wave ? Math.max(Math.abs(L.len * ux) / BAND, L.len / 150) : L.len / 150)), pl = L.len / n;
     const cid = L.edge ? compOf(L.edge.src) : comp.get(key(Math.floor(L.x / 30), Math.floor(L.y / 30)));
     for (let i = 0; i < n; i++) { const d = (i + 0.5) * pl - L.len / 2, x = L.x + ux * d, y = L.y + uy * d;
       mark(put(211, x, y, { ch: wave ? CH.WAVE + ((Math.floor(x / BAND) % NW) + NW) % NW : CH.INNER, z: "T1", zo: wave ? 12 : 11, sx: +((pl + (n > 1 ? 1 : 0)) / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 }), cid); nEdge++; } }
+  // where the wave may slide and where it dies: two looks nobody can mix up (tools/wavesurf.js)
+  if (o.waveSurfaces !== false) { const n = WS.draw({ path: run, objs, lps, solidAt: OL.solidAt(all, sMap), CH, tri: (t, ch, zo, src) => tri(t, ch, "T1", zo, [], q => mark(q, compOf(src))),
+    bar: ([x, y], l, h, u, ch, zo, src) => mark(put(211, x, y, { ch, z: "T1", zo, sx: +(l / 30).toFixed(3), sy: +(h / 30).toFixed(3), rot: +(-Math.atan2(u[1], u[0]) * 180 / Math.PI).toFixed(2) }), compOf(src)) }); if (n.slide + n.kill) notes.push(`wave surfaces: ${n.slide} blocks of slide, ${n.kill} of kill, ${n.teeth} teeth`); }
   // (in an act: one material over the whole structure, edge to edge, and light falling in from its outline; tools/actdeco.js)
-  if (acts.length) notes.push("skins " + JSON.stringify(AD.skins({ put, box, mark, solid, comp, has: (c, r) => has(c, r) && !edgeRow.has(key(c, r)), any, belt: (c, r) => edgeRow.has(key(c, r)), inS: OL.solidAt(all, sMap), lps, OL, secAt, key, DOWN, CH, G })));
+  if (acts.length) { const waves = WS.stretches(run), inS = OL.solidAt(all, sMap), isBelt = (c, r) => edgeRow.has(key(c, r)), WG = new Map(), kindsAt = x => { const A = secAt(x).act, w = A.works; return w === false ? null : w || WW.PAIR[secAt(x).skin]; };
+    const D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]], deeper = (f, d, floor) => { const memo = new Map(); return (x, y) => { const k = Math.round(x / 3) * 8192 + Math.round(y / 3); let v = memo.get(k); if (v == null) memo.set(k, v = y > floor && f(x, y) && D8.every(([a, b]) => f(x + a * d, y + b * d))); return v; }; };
+    const wk = { put, mark, tri, T, grp, beats, xOfT, P, CH, x0: -200, x1: endX + 200, yAt, kindsAt, groups: WG };
+    // machines running in the big structures (tools/wallworks.js), the act's material round them
+    const W1 = WW.works(Object.assign({}, wk, { inside: deeper((x, y) => inS(x / 30, y / 30) && !isBelt(Math.floor(x / 30), Math.floor(y / 30)), 13, -40), mark: (q, x, y) => mark(q, comp.get(key(Math.floor(x / 30), Math.floor(y / 30)))), z: "T1", zo: 2, body: CH.BODY }));
+    const n1 = AD.skins({ put, box, mark, solid, comp, has: (c, r) => has(c, r) && !isBelt(c, r) && !W1.taken(c * 30 + 15, r * 30 + 15, 16), any, belt: isBelt, inS, lps, OL, secAt, key, DOWN, CH, G, avoid: W1.taken, wave: x => waves.some(w => x > w.a - 75 && x < w.b + 45) });
+    // THE SMOOTH WALLS WEAR THE ACT'S MATERIAL TOO (Evgeni 2026-12-23: "in the flying ... the thing on the structures are just blank colors"):
+    // from WALL_IN behind the curve to the edge of the view the wall is filled like any structure, the upper wall with one material and the
+    // lower one with the act's other one, and works run in it wherever there is room
+    const WALL_IN = 19, wc = new Set(inWall), near = new Map(), pts = 24; for (const k of [...inWall]) { const [c, r] = k.split(",").map(Number), x = c * 30 + 15; if (inWall.has(key(c, r + 1)) || r * 30 < yAt(x)) continue; for (let q = r + 1; q * 30 < yAt(x) + 290; q++) wc.add(key(c, q)); }
+    for (const cv of curves) for (let i = 0; i + 1 < cv.p.length; i++) for (const f of [0, 0.5]) { const x = cv.p[i][0] + (cv.p[i + 1][0] - cv.p[i][0]) * f, y = cv.p[i][1] + (cv.p[i + 1][1] - cv.p[i][1]) * f, k = key(Math.floor(x / 60), Math.floor(y / 60)); (near.get(k) || near.set(k, []).get(k)).push([x, y]); }
+    const wIn = (x, y) => { if (!wc.has(key(Math.floor(x / 30), Math.floor(y / 30))) || has(Math.floor(x / 30), Math.floor(y / 30))) return false; const a = Math.floor(x / 60), b = Math.floor(y / 60); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const p of near.get(key(a + i, b + j)) || []) if ((p[0] - x) ** 2 + (p[1] - y) ** 2 < WALL_IN * WALL_IN) return false; return true; };
+    let n2 = {}, W2 = { n: {} }; if (wc.size) { const wcomp = new Map(), FL = 24; for (const k of wc) { const [c, r] = k.split(",").map(Number); if (r * 30 + 15 > FL) wcomp.set(k, r * 30 + 15 > yAt(c * 30 + 15) ? "u" : "d"); }
+      const put2 = (id, x, y, a) => put(id, x, y, Object.assign({}, a, a.z === "T2" ? { z: "T1", zo: 1 } : { z: "B1", zo: (a.zo || 0) + 4 }));
+      W2 = WW.works(Object.assign({}, wk, { inside: deeper(wIn, 14, FL + 6), mark: q => q, z: "B1", zo: 6, body: 890, floor: FL }));
+      const okC = new Map(), full = (c, r) => { const k = key(c, r); let v = okC.get(k); if (v == null) okC.set(k, v = wcomp.has(k) && [[2, 2], [28, 2], [2, 28], [28, 28]].every(([a, b]) => wIn(c * 30 + a, r * 30 + b)) && !W2.taken(c * 30 + 15, r * 30 + 15, 16)); return v; };
+      n2 = AD.skins({ put: put2, box, mark: q => q, solid: new Set(wcomp.keys()), comp: wcomp, has: full, any: (c, r) => wc.has(key(c, r)), belt: () => false, inS: (a, b) => wIn(a * 30, b * 30), lps: [], OL, secAt, key, DOWN, CH, G, avoid: W2.taken, floor: FL, margin: 9, wave: null, fine: (c, r) => wcomp.has(key(c, r)),
+        skinAt: (x, id) => { const s = secAt(x), A = s.act; return id === "d" ? A.wallSkin || A.turnSkin || AD.OTHER[s.skin] : s.skin; } }); }
+    step.push(...WW.triggers(WG, beats, xOfT));
+    notes.push("skins " + JSON.stringify(n1) + "; in the smooth walls " + JSON.stringify(n2), `works: ${JSON.stringify(W1.n)}; in the smooth walls ${JSON.stringify(W2.n)}`); }
   // walls cut out of slopes (the wave's): masonry behind the edge, like the smooth walls': an inner course and the joints across. (A second course 40 deep stuck out as loose lines wherever the wall is two cells thick)
   // Each part with such walls another lining: a glowing pipe, masonry joints, girder braces.
   const inS = OL.solidAt(all, sMap); let nRib = 0; const WALL = {}; secs.filter(s => slo.filter(q => q.c * 30 >= s.x0 && q.c * 30 < s.x1).length >= 12).forEach((s, i) => { WALL[s.i] = (i + 2) % 3; });
@@ -364,12 +407,15 @@ function dress(level, o) {
     for (const q of out) if (q._c != null) (art.get(q._c) || art.set(q._c, []).get(q._c)).push(q);
     for (const c of cand) { const xr = (c.c1 + 1) * 30, s = secAt(xr), n = per.get(s.i) || 0; if (n >= (s.drop ? 5 : 3) || !art.has(c.id)) continue;
       const under = Math.min(...[0.2, 0.5, 0.8].map(f => Math.abs(yAt((c.c0 + (c.c1 - c.c0 + 1) * f) * 30) - (c.r1 + 1) * 30))); if (under > 60) continue;   // the player stood on it
+      // only over open lava: one that fell onto the floor or the spikes under it, still in view, looked like a drawing mistake (GD, 122 s)
+      let open = true; for (let k = c.c0 - 1; k <= c.c1 && open; k++) for (let r = 0; r < c.r0; r++) if (any(k, r)) { open = false; break; }
+      if (!open) continue;
       const gr = grp(), x = xr + 70; for (const q of art.get(c.id)) addG(q, gr);
       out.push(T.move(x, gr, 0, -7, P * 0.35, 13), T.move(xOfT(tOfX(x) + P * 0.4), gr, -14, -420, P * 1.9, 14)); per.set(s.i, n + 1); nFall++; } }
   // ---- the arrival: small structures ride up out of the lava on the beat, in place 2 beats before the player is there. Only ones
-  // with no hazard on them: what can kill is always drawn where it kills
+  // with no hazard on them (what can kill is always drawn where it kills) and no pad or orb (it would hang alone until its block came: GD, 226 s)
   let nRise = 0; { const art = new Map(), hz1 = new Set(); for (const q of out) if (q._c != null) (art.get(q._c) || art.set(q._c, []).get(q._c)).push(q);
-    for (const q of objs) if (info(q).kind === "hazard") for (const [a, b] of [[0, 0], [0, 30], [0, -30], [30, 0], [-30, 0]]) { const id = comp.get(key(Math.floor((q.x + a) / 30), Math.floor((q.y + b) / 30))); if (id != null) hz1.add(id); }
+    for (const q of objs) if (/^(hazard|pad|orb)$/.test(info(q).kind)) for (const [a, b] of [[0, 0], [0, 30], [0, -30], [30, 0], [-30, 0]]) { const id = comp.get(key(Math.floor((q.x + a) / 30), Math.floor((q.y + b) / 30))); if (id != null) hz1.add(id); }
     const last = new Map(); for (const c of comps.filter(c => c.r0 > 0 && c.c1 - c.c0 <= 11 && c.c0 * 30 > 700).sort((a, b) => a.c0 - b.c0)) { if (hz1.has(c.id) || !art.has(c.id)) continue;
       const t1 = tOfX(c.c0 * 30) - 2 * P, tb = beats.filter(t => t <= t1).pop(); if (tb == null || tb - P < 0.5) continue; const xs = xOfT(tb - P * 1.1), dy = yAt(c.c0 * 30) >= c.r1 * 30 ? -1 : 1;
       if (c.c0 * 30 - xs < 330) continue;
@@ -420,9 +466,18 @@ function dress(level, o) {
   // ---- the acts' own sky effects, the fire near the player and the song's biggest hit
   const bang = o.bang ? secs.map(s => Math.max(0, tOfX(Math.max(0, s.x0)))).filter(t => Math.abs(t - o.bang.t) < 0.5).concat(o.bang.t)[0] : null;
   const turnAt = s => { const a = Math.max(0, tOfX(Math.max(0, s.x0))), b = tOfX(Math.min(s.x1, endX)), bs = beats.filter(t => t > a && t < b); return b - a < 5 ? null : bs[Math.round(bs.length / 8) * 4] || (a + b) / 2; };
+  // the light turns inside the parts (tools/actdeco.js LIGHTS): every change of a part, its own turn among them; palAt(t) = the colours in force then
+  const SKYCH = [CH.SKY, CH.SKY1, CH.SKY2, CH.SKY3, CH.FAR, CH.FARLIT, CH.MID, CH.MIDLIT, CH.HEAT, CH.BACK, CH.BACKLIT, CH.LIGHT, CH.LAMP, CH.MIST, ...Array.from({ length: NSK }, (_, k) => CH.SK + k)], ROLE = {}; for (const c of SKYCH) ROLE[c] = "sky";
+  for (const c of [CH.BODY, CH.DEEP, CH.SLOT, CH.INNER, CH.IRON, CH.PIL, CH.PIL2, CH.WIRON, 890, 892, AD.AC.FACE, AD.AC.FACE2, AD.AC.G1, AD.AC.G2, AD.AC.G3, ...Array.from({ length: AD.NF }, (_, k) => AD.AC.FC + k)]) ROLE[c] = "body";
+  for (const c of [CH.WLIT, ...Array.from({ length: AD.NS }, (_, k) => AD.AC.SKIN + k)]) ROLE[c] = "skin";
+  const changes = new Map(); { let next = 0; const imp = o.impacts || []; for (const s of secs) { const a = Math.max(0, tOfX(Math.max(0, s.x0))), b = tOfX(Math.min(s.x1, endX)), u = turnAt(s), every = s.act && s.act.breath != null ? s.act.breath : o.breath != null ? o.breath : acts.length ? 8 : false, L = [{ t: a, kind: "own" }];
+      if (u != null && (!s.act || s.turn)) L.push({ t: u, kind: "own", turn: true }); if (every) { const r = AD.breaths({ marks: [...L, { t: b }], period: P, every, impacts: imp, from: next, keep: t => bang == null || t < bang - P * 7 || t > bang + P * 4 }); next = r.next; L.push(...r.list.map(q => Object.assign(q, { turn: u != null && (!s.act || s.turn) && q.t > u }))); }
+      changes.set(s, L.sort((p, q) => p.t - q.t)); } }
+  const palOf = (s, c) => c.pal || (c.pal = (() => { const alt = c.turn ? paletteOf(LOOKS[s.turn || TURN[s.look]]) : null, L = LOOKS[c.turn ? s.turn || TURN[s.look] : s.look], p = Object.assign({}, s.pal); for (const k of Object.keys(ROLE)) p[k] = AD.under(c.kind, ROLE[k], (alt && ROLE[k] === "sky" ? alt : s.pal)[k], ROLE[k] === "sky" ? L : LOOKS[s.look]); return p; })());
+  const palAt = t => { const s = secAt(xOfT(t)); let c = null; for (const q of changes.get(s)) if (!c || q.t <= t + 0.01) c = q; return palOf(s, c); };
   const lookOf = t => { const s = secAt(xOfT(t)), u = turnAt(s), alt = s.turn || TURN[s.look]; return LOOKS[u != null && t >= u && alt ? alt : s.look]; };
   if (acts.length) notes.push(...AD.sky({ solidAt: has, anyAt: any, out, put, box, tri, quad, T, K, grp, P, beats, xOfT, tOfX, yAt, secs, acts, endX, CH, NSK, path: run, bang, booms: o.booms || [], lookOf,
-    skyAt: (t, k) => airAt(lookOf(t), k / (NSK - 1)), liftAt: t => (placed.parts.filter(p => p.a <= t).pop() || { lift: 0 }).lift || 0, quiet: t => bang != null && t > bang - P * 5 && t < bang + P * 4 }));
+    skyAt: (t, k) => palAt(t + P * 0.3)[CH.SK + k], liftAt: t => (placed.parts.filter(p => p.a <= t).pop() || { lift: 0 }).lift || 0, quiet: t => bang != null && t > bang - P * 5 && t < bang + P * 4 }));
 
   // ---- the song's big hits: a wave of lava breaks through the lake behind the play and runs on ahead of the player. (No jets,
   // bars or slabs standing up behind the structures: "that rectangular deco that pops up between background and strcutures its bad")
@@ -464,9 +519,10 @@ function dress(level, o) {
   const hue = (x, c, rgb, secs) => { const q = K.colour(x, c, rgb, secs, SEE[c] ?? 1); if (SEE[c] != null) q.props[17] = "1"; return q; };
   const defs = {}; for (const [c, rgb] of Object.entries(secs[0].pal)) defs[c] = { rgb, blend: SEE[c] != null, opacity: SEE[c] ?? 1 };
   for (const s of secs) if (s.i) { const x = s.x0, hit = bang != null && Math.abs(tOfX(x) - bang) < 0.3; for (const [c, rgb] of Object.entries(s.pal)) if (!(hit && +c >= CH.SK && +c < CH.SK + NSK)) out.push(hue(x, +c, rgb, hit ? 0.03 : P * 0.8)); }
-  // halfway through a section the fire behind it turns: the sky and the lake take the next look's colours, the structures keep theirs
-  for (const s of secs) { const a = Math.max(0, tOfX(s.x0)), b = tOfX(Math.min(s.x1, endX)), bs = beats.filter(t => t > a && t < b); if (b - a < 5) continue; const x = xOfT(bs[Math.round(bs.length / 8) * 4] || (a + b) / 2);
-    if (s.act && !s.turn) continue; const alt = paletteOf(LOOKS[s.turn || TURN[s.look]]); for (const c of [CH.SKY, CH.SKY1, CH.SKY2, CH.SKY3, CH.FAR, CH.FARLIT, CH.MID, CH.MIDLIT, CH.HEAT, CH.BACK, CH.BACKLIT, CH.LIGHT, CH.LAMP, CH.MIST, ...Array.from({ length: NSK }, (_, k) => CH.SK + k)]) out.push(hue(x, c, alt[c], P)); }
+  // inside a section the light changes: halfway the fire behind it turns to the next look's colours, and between that the lights of an act
+  let nLight = {}; for (const s of secs) { const L = changes.get(s); for (let i = 1; i < L.length; i++) { const c = L[i], p0 = palOf(s, L[i - 1]), p1 = palOf(s, c), secs1 = c.kind === "own" ? P : c.hit ? P * 1.2 : P * 2.4; nLight[c.kind === "own" ? "turn" : c.kind] = (nLight[c.kind === "own" ? "turn" : c.kind] || 0) + 1;
+      for (const k of Object.keys(ROLE)) if (p0[k] && p1[k] && p0[k].some((v, j) => Math.abs(v - p1[k][j]) > 1)) out.push(hue(xOfT(c.t), +k, p1[k], secs1)); } }
+  notes.push("light inside the parts: " + JSON.stringify(nLight) + " " + [...changes.values()].flat().filter(c => c.kind !== "own").map(c => c.t.toFixed(1) + " " + c.kind + (c.hit ? "*" : "")).join(", ") + " (* = on a hit of the song)");
   let nWave = 0; beats.forEach((t, n) => { const s = secAt(xOfT(t)), hot = s.pal[CH.RIM], x1 = xOfT(t + P * 1.2);
     if (x1 < s.x1 && xOfT(t) > s.x0 + (s.i ? 330 : 0)) { out.push(K.colour(xOfT(t), CH.MOLT, s.pal[CH.HOT], 0.04, 1), K.colour(xOfT(t + 0.06), CH.MOLT, s.pal[CH.MOLT], P * 0.75, 1), ...(acts.length ? [] : [K.colour(xOfT(t), CH.CORE, s.pal[CH.RIM], 0.04, 1), K.colour(xOfT(t + 0.06), CH.CORE, s.pal[CH.CORE], P * 0.7, 1)])); }
     if (nCell && x1 < s.x1 && xOfT(t) > s.x0) { const c = CH.RIB + n % NR; out.push(K.colour(xOfT(t), c, s.pal[CH.STRIPE], 0.05, 1), K.colour(xOfT(t + 0.08), c, s.pal[c], P * 1.3, 1)); }
@@ -474,13 +530,13 @@ function dress(level, o) {
     const k0 = Math.floor((xOfT(t) - 250) / BAND); for (let k = 0; k < NW; k++) { const c = CH.WAVE + (((k0 + k) % NW) + NW) % NW, t1 = t + k * P * 0.17; out.push(K.colour(xOfT(t1), c, hot, P * 0.12, 1), K.colour(xOfT(t1 + P * 0.2), c, s.pal[c], P * 0.7, 1)); } });
   if (acts.length) {   // light over the structures: from skin channel to skin channel, and in along the edge with the runs of light
     beats.forEach((t, n) => { const s = secAt(xOfT(t)), A = s.act, L = LOOKS[s.look], ev = A.beat || 2; if (n % ev || xOfT(t + P * 1.6) > s.x1 || xOfT(t) < s.x0 + (s.i ? 330 : 0)) return;
-      for (let k = 0; k < AD.NS; k++) { const c = AD.AC.SKIN + k, u = t + k * P * 0.22; out.push(K.colour(xOfT(u), c, AD.skinLit(L), 0.06, 1), K.colour(xOfT(u + 0.1), c, AD.skinRest(L), P * 1.1, 1)); }
+      for (let k = 0; k < AD.NS; k++) { const c = AD.AC.SKIN + k, u = t + k * P * 0.22; out.push(K.colour(xOfT(u), c, AD.skinLit(L), 0.06, 1), K.colour(xOfT(u + 0.1), c, palAt(u + 0.1)[c], P * 1.1, 1)); }
     });
     // a glint running along the hazards on every other beat; the facets catch the light one after the other; the light in the cracks runs from the edge to their tips
     const wears = (s, k) => s.skin === k || s.act.turnSkin === k;
-    beats.forEach((t, n) => { const s = secAt(xOfT(t)), L = LOOKS[s.look], X = xOfT; if (X(t + P * 2) > s.x1 || X(t) < s.x0 + (s.i ? 330 : 0)) return; const run = (base, m, dt, lit, rest, fall) => { for (let k = 0; k < m; k++) { const u = t + k * dt; out.push(K.colour(X(u), base + k, lit(k), 0.05, 1), K.colour(X(u + 0.08), base + k, rest(k), fall, 1)); } };
+    beats.forEach((t, n) => { const s = secAt(xOfT(t)), L = LOOKS[s.look], X = xOfT; if (X(t + P * 2) > s.x1 || X(t) < s.x0 + (s.i ? 330 : 0)) return; const run = (base, m, dt, lit, rest, fall) => { for (let k = 0; k < m; k++) { const u = t + k * dt; out.push(K.colour(X(u), base + k, lit(k), 0.05, 1), K.colour(X(u + 0.08), base + k, rest(k, u + 0.08), fall, 1)); } };
       if (n % 2 === 0) run(AD.AC.HZ, AD.NH, P * 0.3, () => s.pal[CH.RIM], () => AD.hazRest(L), P * 0.9);
-      if (n % 2 && (wears(s, "facet") || wears(s, "vein"))) run(AD.AC.FC, AD.NF, P * 0.45, k => AD.facetLit(L, k), k => AD.facetRest(L, k), P * 1.2);
+      if (n % 2 && (wears(s, "facet") || wears(s, "vein"))) run(AD.AC.FC, AD.NF, P * 0.45, k => AD.facetLit(L, k), (k, u) => palAt(u)[AD.AC.FC + k], P * 1.2);
       if (n % 2 === 0 && wears(s, "vein")) run(AD.AC.VN, AD.NV, P * 0.16, () => [255, 255, 255], () => mix(AD.veinRest(L), L.BODY, 0.25), P * 1.3); });
     // before the biggest hit the light goes out, all but the edges
     if (bang != null) { const t0 = bang - P * 3, V = paletteOf(LOOKS.hush); for (const c of [CH.SKY, CH.SKY1, CH.SKY2, CH.SKY3, CH.FAR, CH.FARLIT, CH.MID, CH.MIDLIT, CH.HEAT, CH.BACK, CH.BACKLIT, CH.LIGHT, CH.LAMP, CH.MIST, CH.LAVA, CH.LAVA2, CH.CREST, CH.BODY, AD.AC.FACE, AD.AC.FACE2, ...Array.from({ length: AD.NF }, (_, k) => AD.AC.FC + k), ...Array.from({ length: AD.NS }, (_, k) => AD.AC.SKIN + k), ...Array.from({ length: NSK }, (_, k) => CH.SK + k)]) { out.push(hue(xOfT(t0), c, mix(V[c], [0, 0, 0], 0.35), P * 2)); if (!(c >= CH.SK && c < CH.SK + NSK)) out.push(hue(xOfT(bang) + 1, c, paletteOf(lookOf(bang + 0.05))[c], 0.05)); } } }
@@ -488,11 +544,14 @@ function dress(level, o) {
   for (let k = objs.length - 1; k >= 0; k--) { const q = objs[k]; if (q.id === 899 && q.props && [1000, 1001, 1002, 1004, 890, 891, 892].includes(+q.props[23])) objs.splice(k, 1); }
   notes.push(`structures: ${blocks.length} blocks + ${slo.length} slopes in ${comps.length} pieces -> ${nBody} bodies, ${belts.length} belts, ${nStripe} moving stripes / billets, windows ${JSON.stringify(nWin)}, ${nEdge} edge pieces, ${nPil} pillars, ${nFall} collapse behind the player, ${nRise} rise ahead`,
     `${nHaz} hazards; lava ${nLava}; ${nJet} lava waves; ${nWave} runs of light; ${nTorch} torches at the end; looks ${secs.map(s => s.look).join(" ")}; groups to ${g - 1}`);
-  if (runOn) { const tg = grp(); let n = 0; for (let i = out.length - 1; i >= 0; i--) { const q = out[i], deco = q.id === 211 || q.id === 693 || q.id === 1293 || q.id === 1764 || q.id === 1; 
-      if (q.x <= lastX) continue; if (!deco || q.x > endX + 900) { out.splice(i, 1); continue; } q.x -= TAIL_BY; addG(q, q.id === 1 ? floorG : tg); n++; }
+  if (runOn) { const tg = grp(); let n = 0; for (let i = out.length - 1; i >= 0; i--) { const q = out[i], deco = q.id === 211 || q.id === 693 || q.id === 1293 || q.id === 1764 || q.id === 1 || q.id === 1755; 
+      if (q.x <= lastX) continue; if (!deco || q.x > endX + 900) { out.splice(i, 1); continue; } q.x -= TAIL_BY; addG(q, q.id === 1 || q.id === 1755 ? floorG : tg); n++; }
     out.push(T.move(2, tg, TAIL_BY, 0, 0), T.move(2, floorG, TAIL_BY, 0, 0)); notes.push(`the end: ${runOn} cells of structure run on past it (${n} pieces)`); }
   return { objects: out, header: K.channels(level.header, defs), notes };
 }
+
+// the song's own hits, in level seconds: [[t, strength]] (knowledge/song_notes, numbers only)
+function impactsOf(spec) { try { const g = spec.song || {}, k = g.custom ? "custom_" + g.custom : g.key || (typeof g === "string" ? g : null); return JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge/song_notes", k + ".json"), "utf8")).impacts.map(q => [q[0] - (spec.offset || 0), q[2]]).filter(q => q[0] > 0); } catch { return []; } }
 
 // level + route + spec -> the options dress() needs
 function optionsFor(GD, level, events, spec) {
@@ -501,7 +560,7 @@ function optionsFor(GD, level, events, spec) {
   const xOfT = t => { const k = Math.round(t * TPS); return k < X.length ? X[Math.max(0, k)] : X[X.length - 1] + (k - X.length) / TPS * 311.58; };
   const grid = spec && spec.grid, period = 60 / (grid ? grid.bpm : 145); let first = grid ? grid.t0 - (spec.offset || 0) : 0; while (first < 0) first += period; while (first - period >= 0) first -= period;
   const beats = []; for (let t = first; t < X.length / TPS + 2; t += period) beats.push(t);
-  return { GD, path: p, tOfX, xOfT, period, beats, booms: ((spec && spec.moments) || []).map(m => m.t), scenes: spec && spec.dress && spec.dress.scenes, acts: spec && spec.dress && spec.dress.acts, bang: spec && spec.dress && spec.dress.bang, finale: spec && spec.dress && spec.dress.finale, tail: spec && spec.dress && spec.dress.tail, // a part's look starts where its portal takes the player, on the beat: the join in front of it still belongs to the part before
+  return { GD, path: p, tOfX, xOfT, period, beats, booms: ((spec && spec.moments) || []).map(m => m.t), scenes: spec && spec.dress && spec.dress.scenes, acts: spec && spec.dress && spec.dress.acts, bang: spec && spec.dress && spec.dress.bang, breath: spec && spec.dress && spec.dress.breath, impacts: impactsOf(spec), finale: spec && spec.dress && spec.dress.finale, waveSurfaces: spec && spec.dress && spec.dress.waveSurfaces, tail: spec && spec.dress && spec.dress.tail, // a part's look starts where its portal takes the player, on the beat: the join in front of it still belongs to the part before
     sections: ((spec && spec.sectionsInfo) || []).map((s, i) => ({ x0: (() => { if (!i || !(spec.dress && spec.dress.acts)) return s.from * 30; const k = p.findIndex((q, j) => j && q.x > s.from * 30 - 30 && q.x < s.from * 30 + 480 && q.mode !== p[j - 1].mode && q.mode === s.mode); return k < 0 ? s.from * 30 : p[k].x; })(), x1: s.to * 30, kind: s.look || s.kind, mode: s.mode })) };
 }
 // spec / brief "dress": "forge" -> this pass instead of the structure pass and its scene (tools/make.js): bareSpec() takes
@@ -515,6 +574,9 @@ function bareSpec(spec) {
 }
 function apply(level, events, spec) {
   if (!isForge(spec)) return [];
+  // the wave's slide marks (tools/designthemes.js) are left out: every edge here is a lit outline already, and the dashes beside it read as a mistake
+  // (the full Hellgate's GD screenshots, 187 s, 2026-12-23)
+  level.objects = level.objects.filter(q => !(q.id === 211 && q.props && String(q.props[21]) === "970" && +q.props[129] < 0.1));
   const GD = require("./io.js").GD, r = dress(level, optionsFor(GD, level, events, spec));
   for (const o of r.objects) level.objects.push(o); level.header = r.header;   // (a spread of 125k objects overflows the call stack: Hellgate 3:51)
   return r.notes.map(n => "forge: " + n).concat(`forge: ${r.objects.length} new objects, ${level.objects.length} in all`);

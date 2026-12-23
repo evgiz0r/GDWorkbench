@@ -1242,7 +1242,9 @@ nothing moves on them"; "the spikes and the saws ... can be much prettier"; the 
 - **What the player causes** (act key `touch`: `edge` | `sparks` | `both` | false): two short lights run out along the edge from where the player lands
   or a spider jumps; a few sparks at a take-off or a flown turn. Placed from the route in the world, never locked to the player.
   The fx `tail` and `slash` are gone (old specs that name them just draw nothing).
-- **Smooth walls** have courses down to 149 units, so a deep wall is never half empty.
+- **Smooth walls**: one thin course under the lit edge (round 3; five of them down to 149 units left no room for the material). Each point deep in a wall belongs to one curve
+  only (the one over its column, between two curves the nearer end), so the fold lines of neighbours meet and never cross (`owns`).
+  The `flute` pistons stamp 22 units down: they start 23 over the pipe's foot.
 - **Background**: a flock of bats in the quiet places (`FLOCK` in tools/hellscenes.js) and two sheets of mist in every place. The flock flies
   above the route's height there: a dark bat among the spikes reads as a hazard.
 - **Cost**: beat triggers only for groups something is in; a triangle with a right angle is ONE 693 (`oneRight` in forgedeco.js;
@@ -1252,6 +1254,32 @@ nothing moves on them"; "the spikes and the saws ... can be much prettier"; the 
 - **Open**: none of it seen in GD yet (light over plain pieces: tools/blendlayer.js lifts on make). hazcontrast.js takes each channel's
   brightest moment, so flashing block channels give BLEND warnings (109 of 3600 here) on blocks that are dark when passed.
   The living forge's level is far over GD's 40k object mark: measure the frame rate on the laptop.
+
+**Round 3 (2026-12-23), his notes after the next play.** "In the flying, I think the structures are still a bit too empty. I would like
+something to happen in them ... the thing on the structures are just blank colors"; "I like the bit darkening ... it could happen even
+more during the level ... not only on the transition"; the wave: "It's not really clear where you can slide or not on the structure".
+
+- **Works in the walls** (`tools/wallworks.js`, act key `works`: a list of kinds | false; default three kinds by the skin): long slanted
+  cut-aways through the big walls, corridors and islands, as long as the wall has room for and leaning as it leans, with something
+  travelling or stamping in them on the beat: carts, hammers, auger, flow, links, press. Slanted mouths, never a framed window; clear of
+  the outline; darker than the hazards. Neighbours are never the same kind.
+- **The corridors' curved walls carry the act's material** up to 28 units from their edge (`margin`, `fine` = half-size pieces where the
+  curve cuts a cell); the lower wall another material than the upper one (`OTHER`, act key `wallSkin`), both in the same colours.
+- **The light turns inside the parts** (`breath`: beats between two changes, 8; false = none; per act or for the whole dress): between a
+  section's start, its half-way turn and its end come dusk, warm, glow, clear, ink, cold (`LIGHTS`), in that order through the level, so
+  never two alike in a row; put on a hit of the song within 2.6 beats when there is one (knowledge/song_notes), 3.5 beats clear of
+  every other change, none round the bang; a fade of 0.5 s on a hit, 1 s elsewhere. Only the sky and the bodies change: outlines,
+  hazards, orbs and the wave's faces keep their colours. A bright sky is never made brighter, an orange one never turned to yellow green.
+  Every light that runs on the beat falls back to the colours in force then (`palAt`): a new beat run must use it too.
+- **What a wave can touch** (`tools/wavesurf.js`, dress key `waveSurfaces`: false = off): a face the wave can lie on (a D tile reaches it) has a
+  thick bright solid lip; a face that kills has a black band with coloured teeth inside the block's own edge; one that looks away from
+  the flight is a plain dark edge. So in a wave part the only bright unbroken line is a slide. `node tools/wavesurf.js <level>` lists
+  the slides. Inside, line materials follow the outline's slants (`nested`): the teeth of a wave corridor are too narrow for a pattern.
+- **Cost** on the 3:51 Hellgate: 144.6k -> 152.5k objects after objopt and thin, half of it triggers (moves 7.4k -> 10.1k, colours 11.3k -> 12.6k);
+  trigger work the same (302k -> 309k object-seconds of moves). All of a kind near each other in the walls move as ONE group: a tunnel is
+  a whole number of steps long (`STEP` in wallworks.js); lengths fitted freely gave each its own triggers. `"works": false` = 6-7k less.
+  None of it seen in GD yet.
+- **Outlines at a sharp tip** stop where the two lines meet (`tools/outline.js` `inlines(.., {blunt: true})`): no thorns sticking out.
 
 ### The living forge: structures that work to the song (2026-12-21, `tools/forgedeco.js`)
 

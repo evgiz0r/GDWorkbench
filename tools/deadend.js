@@ -11,7 +11,7 @@
 "use strict";
 const OFF = 2.5 * 30, LIVE = 0.75;
 function deadends(GD, objects, header, events, o = {}) {
-  const w = GD.makeWorld(objects, header), run = GD.run(w, events);
+  const w = GD.playWorld(GD.makeWorld(objects, header)), run = GD.run(w, events);
   if (!run.done) return [];
   const pth = run.path, every = Math.round((o.every || 0.5) * 240), span = Math.round((o.secs || 3) * 240), out = [];
   // the route's height by x (its own band: min / max y at each 30-unit column)
@@ -19,11 +19,11 @@ function deadends(GD, objects, header, events, o = {}) {
   const off = p => { const c = Math.floor(p.x / 30); let d = Infinity; for (let k = c - 1; k <= c + 1; k++) { const b = band.get(k); if (b) d = Math.min(d, p.y < b[0] ? b[0] - p.y : p.y > b[1] ? p.y - b[1] : 0); } return d; };
   const pre = events.slice().sort((a, b) => a.tick - b.tick);
   let lastX = -1e9;
-  for (let t0 = every; t0 < pth.length - 240; t0 += every) {
+  for (let t0 = every; t0 < pth.length - 240; t0 += every) { if (o.at && !o.at(t0)) continue;   // o.at(tick): only from the moments it says yes to
     const before = pre.filter(e => e.tick < t0), held = before.length && before[before.length - 1].type === "press";
     const pats = { "let go": held ? [{ tick: t0, type: "release" }] : [], hold: held ? [] : [{ tick: t0, type: "press" }], tap: held ? [{ tick: t0, type: "release" }, { tick: t0 + 2, type: "press" }, { tick: t0 + 3, type: "release" }] : [{ tick: t0, type: "press" }, { tick: t0 + 1, type: "release" }] };
     for (const [name, ev] of Object.entries(pats)) {
-      const r = GD.run(w, before.concat(ev));
+      const r = GD.run(w, before.concat(ev), { until: t0 + span + 1 });   // (only a death within the span counts)
       const p = r.path; let leave = null;
       for (let t = t0; t < p.length; t++) if (off(p[t]) >= OFF) { leave = t; break; }
       if (leave == null) continue;

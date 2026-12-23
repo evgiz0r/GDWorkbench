@@ -6,18 +6,26 @@
 // 1-2 s, each with one idea (big sweeps, an open hall with things to fly round, a tight flutter), never the same idea twice running,
 // and each phrase has ONE structure shape of its own that grows out of the wall at the turns of the flight.
 //   cut(R, W, menu)        -> [{k, a, b, shape}] covering columns 0..W; menu = [{k, w: [min, max] columns, odds, first: false}]
+//     cut(R, W, menu, {again: 0-1}): how often a phrase comes back after the one between them (A B A, A B A B), as wide as it was, .same = the
+//     index of the first one: the generator flies it at the same heights with the same structures (Evgeni 2026-12-23: "small repetitions
+//     ... similar gameplays reappears"). Never a third time.
 //   turnsOf(path, dx)      -> [{c, up, y}] the tops (up: the player goes over something) and bottoms of a flight
+//   echo(q)                -> the switches that fly a returning phrase along the first one's line
 //   structures(q)          -> the structures drawn into q.G (rows of letters, top row first) at q.spots, clear of the flight by q.air
 //   SHAPES                 the outlines: tower, steps, cap, diamond, peak, twins, post
 // Test: node tests/flyphrases.js
 "use strict";
 
-function cut(R, W, menu) { const out = []; let c = 0, last = null; const used = {};
-  while (c < W) { const left = W - c, list = menu.filter(m => m.k !== last && !(c === 0 && m.first === false) && (m.w[0] <= left || !out.length)); if (!list.length) { out[out.length - 1].b = W; break; }
+function cut(R, W, menu, opt) { const out = []; let c = 0, last = null; const used = {}, again = opt && opt.again || 0, least = Math.min(...menu.map(q => q.w[0]));
+  while (c < W) { const left = W - c, b2 = again && out[out.length - 2];
+    if (b2 && b2.same == null && !out.some(p => p.same === out.length - 2)) { const n = b2.b - b2.a, over = left - n; if (over > -3 && R() < (out.length === 2 ? again : 0.75 * again)) { const m = over < least ? left : n; if (m <= n * 1.35) { out.push({ k: b2.k, a: c, b: c + m, same: out.length - 2 }); used[b2.k]++; last = b2.k; c += m; continue; } } }
+    const list = menu.filter(m => m.k !== last && !(c === 0 && m.first === false) && (m.w[0] <= left || !out.length)); if (!list.length) { out[out.length - 1].b = W; break; }
     // the odds, less for an idea the piece already had
     const wt = list.map(m => (m.odds ?? 1) / (1 + 2 * (used[m.k] || 0))), sum = wt.reduce((x, y) => x + y, 0); let u = R() * sum, i = 0; while (i < list.length - 1 && (u -= wt[i]) > 0) i++;
     const m = list[i]; let n = Math.min(left, R.int(m.w[0], m.w[1])); if (left - n < Math.min(...menu.map(q => q.w[0]))) n = left > m.w[1] * 1.5 ? Math.round(left / 2) : left;
     out.push({ k: m.k, a: c, b: c + n }); used[m.k] = (used[m.k] || 0) + 1; last = m.k; c += n; }
+  // (what was left over at the end went to the last phrase: never more than half as long again as its idea is; two of them otherwise)
+  const z = out[out.length - 1], m = menu.find(q => q.k === z.k), n = z.b - z.a; if (again && n > m.w[1] * 1.5) { const o2 = menu.filter(q => q.k !== z.k && q.w[0] <= n - m.w[0]).sort((x, y) => (used[x.k] || 0) - (used[y.k] || 0))[0]; if (o2) { const w = Math.min(n - m.w[0], o2.w[1]); z.b = z.b - w; out.push({ k: o2.k, a: z.b, b: W }); } }
   return out; }
 const at = (ph, c) => ph.find(p => c < p.b) || ph[ph.length - 1];
 
@@ -62,7 +70,41 @@ function structures(q) { const { R, G, W, H, env, air } = q, out = []; let lastB
     for (const [shape, w, k] of tries) { const t = { ...s, c: s.c + k }; if (!clear(Math.round(t.c - w / 2), w)) continue;
       const m = one(t, s.up, w, shape, s.extra || 0), m2 = s.both && (m || !s.needOwn) ? one(t, !s.up, w, shape, s.extra || 0) : null; if (!m && !m2) continue; const a = Math.round(t.c - w / 2);
       lastB = a + w; out.push({ c: a, w, up: s.up, shape, rows: m ? m.n : 0, other: m2 ? m2.n : 0 }); break; } }
+  // STILL OPEN (q.fill = columns; 2026-12-23, long ships: 0.65 of the time in 6.5+ free rows, stretches of 20-30 columns with nothing in them, where
+  // Evgeni wants "less empty space"): a stretch longer than that with no structure gets one where the room is widest, from the floor or the
+  // roof, whichever takes the taller one, and from both when both have room -- as many times as it takes
+  if (q.fill) { const shut = c => (q.avoid || []).some(g => Math.abs(g - c) < 4), dead = new Set();
+    for (let guard = 0; guard < 40; guard++) { const ends = [[q.from - 3, q.from - 3]].concat(out.map(o => [o.c, o.c + o.w]), [[q.to + 3, q.to + 3]]).sort((u, v) => u[0] - v[0]); let best = null;
+      for (let i = 1; i < ends.length; i++) { const a = ends[i - 1][1], b = ends[i][0]; if (b - a <= q.fill) continue;
+        for (let c = a + 5; c <= b - 5; c++) { if (shut(c) || dead.has(c) || c - 1 < 0 || c + 1 >= W) continue; const f = Math.min(lo[c - 1], lo[c], lo[c + 1]) - air - Math.max(q.floor(c - 1), q.floor(c)), g = H - Math.max(hi[c - 1], hi[c], hi[c + 1]) - air - (H - Math.min(q.roof(c - 1), q.roof(c)));
+          const sc = Math.max(f, g) - 0.12 * Math.abs(c - (a + b) / 2); if (Math.max(f, g) >= 1.9 && (!best || sc > best.sc)) best = { sc, c, up: f >= g, both: Math.min(f, g) >= 1.9 }; } }
+      if (!best) break; const w = best.sc > 3 ? 3 : 2, sh = "tower", m = one({ c: best.c }, best.up, w, sh, 0), m2 = best.both ? one({ c: best.c }, !best.up, w, sh, 0) : null;
+      if (!m && !m2) { dead.add(best.c); continue; } out.push({ c: Math.round(best.c - w / 2), w, up: best.up, shape: sh, rows: m ? m.n : 0, other: m2 ? m2.n : 0, fill: 1 }); }
+    out.sort((u, v) => u.c - v.c); }
+  return out; }
+// A PHRASE FLOWN AGAIN (2026-12-23): the switches, on the beats, that take the player from where it is now along the line the first one flew,
+// tick for tick. Copying the turns' heights alone did not do it: measured, a phrase that came back was no more like its first one (1.1 rows
+// apart) than any two phrases (1.0). So the flight is searched: at every beat the player switches or not, the closest lines so far go on.
+// q = {st: {t, y, ...} now, copy(st), step(st, sw): one tick, false = dead or out, beats: ticks a switch may stand on, Y: the first flight's
+// height at every tick, ta / tb: from / to there, over(st): the place is used up, last: the tick of the last switch, gap: ticks between two}
+// -> {ticks: [..], end: the tick it is good till, off: rows it is away from the first one on average}, or null.
+function echo(q) { const { st, copy, step, Y, ta, tb } = q, t0 = st.t, bs = q.beats.filter(b => b >= t0), d = bs.slice(1).map((b, i) => b - bs[i]).sort((x, y) => x - y), hb = d[d.length >> 1] || 24, len = tb - ta; let best = null;
+  for (let sh = 0; sh <= 0.4 * len; sh += hb) { let beam = [{ s: copy(st), c: 0, n: 0, last: q.last ?? -99, tk: [] }], done = []; const stop = t0 + len - sh, join = t0 + 30;
+    for (let i = -1; i < bs.length && beam.length; i++) { const from = i < 0 ? t0 : bs[i], to = Math.min(stop, bs[i + 1] ?? stop); const nxt = []; if (from >= stop) break;
+      for (const b of beam) for (const sw of i < 0 ? [0] : [0, 1]) { if (sw && from - b.last < q.gap) continue; const e = { s: copy(b.s), c: b.c, n: b.n, last: sw ? from : b.last, tk: sw ? b.tk.concat(from) : b.tk }; let ok = true, end = false;
+        for (let t = from; t < to && ok && !end; t++) { ok = step(e.s, sw && t === from); if (!ok) break; if (t >= join) { e.c += Math.min(4, Math.abs(e.s.y - (Y[ta + sh + t - t0] ?? e.s.y)) / 30); e.n++; } if (q.over(e.s)) { end = true; e.end = t + 1; } }
+        if (!ok) continue; if (end || to >= stop) { e.end = e.end || to; done.push(e); } else nxt.push(e); }
+      nxt.sort((x, y) => x.c - y.c); beam = []; const seen = new Set(); for (const e of nxt) { const k = Math.round(e.s.y / 5) + "," + Math.round((e.s.vy || 0) * 2) + "," + (e.s.on ? 1 : 0) + "," + e.s.grav; if (seen.has(k)) continue; seen.add(k); beam.push(e); if (beam.length >= (q.beam || 24)) break; } }
+    for (const e of done) if (e.n > 60) { const off = e.c / e.n, sc = off + 0.6 * sh / len; if (!best || sc < best.sc) best = { sc, off, ticks: e.tk, end: e.end, shift: sh }; } }
+  return best; }
+
+// THE TURNS A PHRASE BUILDS ON: turns = turnsOf(path), pick(phrase, turn) -> {shape, both} or null (nothing there). A phrase that comes back
+// (p.same) picks what the first one picked, turn for turn, as wide: the same place seen again
+function spotsOf(R, PH, turns, pick) { const got = PH.map(() => []), out = [];
+  for (const t of turns) { const i = PH.indexOf(at(PH, t.c)), p = PH[i], src = p.same != null && got[p.same], k = got[i].length, first = k ? got[i][0].up : t.up, q = src && src.length ? src[k + (src[0].up === first ? 0 : 1)] : null;
+    let s; if (q && q.up === t.up) s = q; else { const m = pick(p, t); s = { up: t.up, on: !!m, ...(m || {}) }; if (m) { const w = SHAPES[m.shape].w; s.w = R.int(w[0], w[1]); } }
+    got[i].push(s); if (s.on) out.push({ c: t.c, up: t.up, shape: s.shape, both: s.both, w: s.w }); }
   return out; }
 // one shape a phrase, not the last one's
 function shapeFor(R, last, only) { const L = (only || Object.keys(SHAPES)).filter(k => k !== last); return L[Math.floor(R() * L.length)]; }
-module.exports = { cut, at, turnsOf, structures, shapeFor, SHAPES };
+module.exports = { cut, at, turnsOf, echo, spotsOf, structures, shapeFor, SHAPES };

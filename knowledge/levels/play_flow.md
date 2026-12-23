@@ -10,6 +10,19 @@ their **variety and speed of changes, not their difficulty**. These numbers are 
 - Compared: 59 newer rated levels, 7 later main levels, 105 popular ones (Mythic / Legendary / Epic and the levels of 15 recent
   showcases). The levels stay out of git; only numbers are here.
 
+## His verdict wins (2026-12-23, after the Hellgate built on these numbers)
+
+"The switch up between speeds and mini games and stuff like that is too short ... mini game sections with like one click ... we don't have to
+make every gameplay like 2 clicks and then switch. We can have a bit longer sections ... robot and cube ... those joins just look like cost
+a lot of clicks." "Moving back and forth, gravity portals are just really annoying." So the counts below are a **ceiling, not a target**:
+
+- A change inside a section is a stretch that is PLAYED: 4 s and about 5 clicks, or it is left out. One per section, not three per 10 s.
+- It may run on into the next section when that one has the same speed (the portal at the join then changes the mode alone).
+- Gravity turned by a portal stays turned for 4+ clicks, one there-and-back per section.
+- Sections 6.5 to 16 s; a short bridge keeps the mode of the part before it.
+- What comes back is the play, not the portals: a bar of the song that returns brings its clicks (tools/songrepeat.js).
+- Check: `flowcheck.js` SHORT and BACK. SAME now asks for a change every 7 s (median), not every 4.
+
 ## What holds, with our number beside it
 
 | | newer rated | main levels | popular / showcases | full Hellgate (12-23) |
@@ -59,6 +72,7 @@ Full Hellgate gives 33 notes. Of the 26 newer and 7 main levels with a route, SA
 
 ## Open
 
-- Building it in: the section generators plan no size or speed change inside a section (GENERATOR_ISSUES, family "changes only at
-  the joins"). Their owner has these numbers.
+- Built into the ground-mode generators 2026-12-23 (tools/stepgen.js; knowledge/section_types.md "Changes, pace and dashes inside a
+  piece"). Still open there: flat rolling in ball / spider, clicks a second. typebuild passes the song's loudness and plans the camera
+  (tools/camplan.js in the hand round at the end of `--run`, `brief.camera: false` = off) since the same day.
 - More solved spider, swing and wave stretches from 2.2 levels.

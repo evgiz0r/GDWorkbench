@@ -130,7 +130,7 @@ not seen in the user's game yet.
   degrees), mini 2 (63.4 degrees); y is moved by the line, and the stored vy (what the next mode
   inherits) is +-speed with no mini factor. Contact box half 5 (mini 3), dies when its 1.5 half box
   enters a solid, keeps 10 (mini 6) off the band's floor and roof.
-- **A D-armed wave crossing a flat face in one tick is set on it (2026-12-14, UNCHECKED in GD).** A mini wave at 2x moves ~3.5 units a tick, so its 1.5-unit kill box could be inside a D-tiled roof before the touch rule saw it (RainbowRoad v18, a mini wave held into its room's roof). With `s.dArm > 0` a kill-box overlap with a face it reached this tick (within |vy| + 4) snaps it to the face, speed 0. `GDLM_WAVE_DCROSS=old` = the kill. Needs a probe run of a mini wave held into a D roof.
+- **A D-armed wave crossing a flat face in one tick is set on it (2026-12-14; its front face kills since GD's run of 2026-12-23, see "A slope's tip").** A mini wave at 2x moves ~3.5 units a tick, so its 1.5-unit kill box could be inside a D-tiled roof before the touch rule saw it (RainbowRoad v18, a mini wave held into its room's roof). With `s.dArm > 0` a kill-box overlap with a face it reached this tick (within its own step + 1 unit) snaps it to the face, speed 0. `GDLM_WAVE_DCROSS=old` = the kill. Needs a probe run of a mini wave held into a D roof.
 - **Wave under a ceiling slope (2026-12-20, measured).** Hellgate 1:34 v16 played by the probe mod died at game tick 7479
   (31.2 s), rising into a flipped 1338 at (10245,165). From tick 7082 GD's wave sat 6.98 units above the sim's: the sim
   pulled an unarmed wave down onto the ceiling slope as it turned down (vy -5.77) and held it there 3 ticks at 7226. Now an
@@ -1519,7 +1519,10 @@ skips something, its 99% wrong. and will cause trouble. and anyway not the human
   Dash's teleport at y 1605) is not, and a finished solve names such portals in `outOfReach`. One the
   search got near and never took is the "stuck" case. A portal that would change nothing for the player
   there (a ship portal while already a ship, a speed portal at that speed, gravity already that way, the
-  same size) is not a requirement either.
+  same size) is not a requirement either. Nor is a portal switched off by a toggle as the run goes by (2026-12-23): the start
+  lane of a level with lives holds a respawn teleport per checkpoint, each off until its checkpoint is reached. And a portal
+  taken by a teleport ahead counts as taken on that very tick (the tall tower's last door was dropped from the run's list
+  because the player was already 80 units past it).
 - **Orbs, pads and dash orbs are NOT requirements** (the user, 2026-11-24: "Skipping an orb or a dash is not bad,
   sometimes they are actually fake and should be avoided. Unlike portals or whole paths which are rarely to be
   skipped."). A route that passes one untaken is valid, and the sweep no longer ranks routes by orbs taken (it only
@@ -1885,7 +1888,8 @@ at the rejoin), the natural plan (window only) and humanCost (windows carried ov
 - **State copies were 90x too slow.** On V8 (node 22) `Object.assign({}, state)` of a 20+ field state makes a
   dictionary-mode object: 5.8 us a copy and slow field reads in every step. `{ ...state }` keeps the fast shape
   (64 ns). Changed in lib/physics.js `clone`, difficulty.js `cloneS`, natural.js, windows.js, incsolve.js,
-  tools/fairness.js. **Rule: never copy a sim state with Object.assign({}, s); spread it.** GDLM 41 whole solve
+  tools/fairness.js. **Rule: never copy a sim state with Object.assign({}, s)** (since 2026-12-23 not with a spread
+  either: `GD.cloneState(s)`, PERF.md "One class of state"). GDLM 41 whole solve
   (search + natural plan + humanCost) 9.0 s -> 1.6 s, the same route (hash) and cost; a cold humanCost of GDLM 45's
   ship part 31 s -> 11.5 s (with the two below).
 - `near(w, x)` (lib/physics.js) builds each column span's object list once per world (`w._near`); same order.
@@ -2218,6 +2222,37 @@ tick its box was clear of the last D block (1755). lib/physics.js `WAVERIDE` doe
 same death tick. Only the right-way-up wave on a floor slope is measured; upside down and rising slopes keep the old rule. Every
 committed level with a wave (64) keeps its routes. Test `node tests/wave_ride.js`; numbers knowledge/labs/gdlm121_full_run4.txt.
 
+## A slope's tip (the full Hellgate's third GD play, 2026-12-23)
+
+GD's ship died on tick 23093 (96.2 s); the sim cleared. Four differences, read off the log's rows and now in `lib/physics.js`, each with its
+switch for the old rule; with all four every sampled row up to the death is within 0.001 and the old route dies on GD's own tick:
+- **A 45-degree slope met only past its end, on the point** (a floor peak from above, tick 14173; a ceiling point from below, tick 22995): the
+  ship is held level with the point for one tick and thrown off it the next at 2.222 (0.4 of the launch, its floor). Under 1 unit deep it does
+  not count yet, and where a flat block carries on level there is no point (`carriesOn`). The sim slid on, 34 units off a second later.
+  `GDLM_SHIPTIP=0`.
+- **A ship let go under a falling ceiling slope** carries vy -2, then gravity's share each tick, and stays on the line to the low end (ticks
+  22249-22263). `GDLM_SHIPCEIL=0`.
+- **An upside-down ball or ship rides a ceiling slope 15 / cos(angle) under its line**, as the cube does (ticks 22243-22248). `GDLM_UDRIDE=0`.
+- **A full-size ball's head stops 15 under a block** (ticks 14474, 15738), the mini's 9. `GDLM_BALLHEAD=9` = 9 for both.
+
+**The fourth play (2026-12-23, dead on tick 29511, 122.96 s) gave two more** (`knowledge/labs/gdlm121_full_run9.txt`):
+- **A full-size ship lands on and rides a floor slope on the cube's foot rule**: centre 15 / cos(angle) over the line (21.21 at 45 degrees),
+  held a tick at the top, then thrown by the ticks it rode (2.798 after 9). The sim had used the ship's corner. `GDLM_SHIPFOOT=0` = old.
+- **A D tile does not save a wave that flies into a block's FRONT**: it dies there within 3 units of the face. Only a top or underside it
+  crossed this tick (within its own step + 1 unit) sets it down. `GDLM_WAVE_DSIDE=old`.
+  routecheck over 222 levels: the D rule breaks no route; the ship rule breaks four that no GD run ever checked (`gdlm_111_tower_5` at 48.6%,
+  `gdlm_80_hellgate_chase` and its `_chase` at 43%, planned `gdlm_113_rainbow_road` earlier than before): likely wrong in GD too, re-solve
+  before any of them is shown again.
+
+**The fifth play cleared (2026-12-23, `knowledge/labs/gdlm121_full_run10.txt`)** and showed one more: **an upside-down spider holds on to a ceiling
+slope that climbs away from it** (ticks 31181-31245): vy 0, 13.5 / cos 45 under the line, tile after tile, level again at the flat end. The sim had
+let go and fallen after it. `GDLM_CEILSTICK=0` = old; `node tests/spider_slope.js`; the upside-down cube by the same rule is unmeasured. routecheck
+over the 48 levels with a spider: no route changes.
+
+`node tests/fly_tip.js`; numbers in `knowledge/labs/gdlm121_full_run8.txt`. routecheck over 226 files: two old paused levels lose their
+route (`gdlm_44_hellgate_full`, `gdlm_103_hellgate_full`, not repaired), no release level does.
+Lesson for flights: a ship whose route leans on a point of a wall has a window of a tick or two in GD; plan past points with room.
+
 ## A spider on a ceiling slope (GDLM 120 v9 in GD, 2026-12-21)
 
 A spider that teleports up onto an upside-down 45-degree slope with its centre still on the slope sits level (vy 0, grounded)
@@ -2290,9 +2325,18 @@ Five probe runs of GDLM 121 (route, all presses 40 ms early, all late, two held-
 - **A portal hidden by opacity 0 still draws its effects**: a ring as he touches it and the yellow disc over his head. Keys 116 (No
   Effects) and 507 on the portal take them off in our writer; confirmed in round 3 (stills: no ring, no disc).
 
-## One-tick triggers behind a spawn delay (2026-12-23, UNCHECKED in GD)
+## One-tick triggers behind a spawn delay (2026-12-23, confirmed in GD)
 
 An end (3600), teleport (3022), options (2899) or gravity (2066) trigger acts in one tick. Spawned by a 1268 with a delay (key 63) it acted the moment the
 spawn was read: the skydive lab's end, 20 s away, cleared the level on tick 12. It now waits in `s.pend` for its tick, as a repeated trigger already did
 (lib/physics.js fireTriggers; `GDLM_ONCEWAIT=0` = the old rule). No other committed level spawns one of the four with a delay, so no saved route changes.
-Test `node tests/concepts.js`; GD has the last word when a concept lab is played (LABS.md).
+Test `node tests/concepts.js`. Confirmed the same day: the skydive, rewind and waterline labs end in GD where the delayed end trigger is planned.
+
+## Follow player y remembers 1.99 s (2026-12-23, measured in GD)
+
+The first echo room lab died in GD on tick 2270, three runs of three; the sim had it clear. Its second echo asked for his height of 2.4 s ago (1814 key 91).
+All 12 follow groups of that run, delays 0.8 to 2.525 s, fit one rule at 0.9 units rms: GD counts the delay in whole 0.01 s, rounded down, and never looks
+further back than 1.99 s. A longer delay is played as 1.99 s, so the picture comes early and its hitbox with it. With the rule the sim dies there too
+(tick 2272). lib/physics.js `pfollow`, `GDLM_PFCAP=0` = the old rule; lib/vfx.js the same. Only the echo room uses 1814 with a delay.
+Also from these runs: turned gameplay (2900 back and straight down), portals lying in the turned frame, a flat sheet of gravity gates at 2x and orbs
+switched on for the way back all play in GD as in the sim, rewind and waterline on every tick. Runs: knowledge/labs/gdlm_concepts_runs.md.

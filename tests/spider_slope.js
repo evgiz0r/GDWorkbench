@@ -22,4 +22,14 @@ const land = d => { const t = flat.findIndex(s => s.x >= low - d); return GD.run
   assert(p[k - 1].x + h * Math.tan(Math.PI / 8) > low && p[k - 2].x + h * Math.tan(Math.PI / 8) <= low + 1.3, "one tick after its foot point passes the low end"); }
 { const p = land(-2), i = p.findIndex(s => s.grav === -1);
   for (const s of p.slice(i, i + 40)) assert(s.grounded && s.vy === 0 && Math.abs(s.y - (90 - h)) < 1e-6, "past the low end it stays on the block"); }
+{ // a ceiling that climbs away (the full Hellgate's 5th GD play, ticks 31181-31245): it goes up along the tiles, vy 0, 13.5 / cos 45 under the line
+  const up = [o(1331, 300, 15)];
+  for (let x = 1005; x < X; x += 30) up.push(o(1, x, 135));
+  for (let i = 0; i < 4; i++) up.push(o(1338, X + 30 * i, 135 + 30 * i, {}, { flipX: true, flipY: true }));
+  for (let x = X + 120; x < 3000; x += 30) up.push(o(1, x, 255));
+  up.push(o(1, 3300, 15));
+  const wu = GD.makeWorld(up, {}), t = GD.run(wu, []).path.findIndex(s => s.x >= X + 2);
+  const p = GD.run(wu, [{ tick: t - 1, type: "press" }, { tick: t + 30, type: "release" }]).path, on = p.filter((s, i) => i > t + 1 && s.x < X + 95 && s.x > X + 8);
+  assert(on.length > 40 && on.every(s => s.grav === -1 && s.grounded && s.vy === 0), "it holds on to the climbing ceiling");
+  for (const s of on) assert(Math.abs(120 + (s.x - X + 15) - s.y - h / Math.cos(Math.PI / 4)) < 0.01, "on the line at x " + s.x + ": " + s.y); }
 console.log("ok: a spider on a ceiling slope leaves it as in GD");

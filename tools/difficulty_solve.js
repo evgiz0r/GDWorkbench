@@ -121,7 +121,7 @@ function clearsLean(w, events) {
     const r = GD.run(w, events); return r.done && !r.dead && (ASK.allowSkips || !GD.skipCheck(w, r.path, events));
   }
   const xs = [...new Set(w.items.filter(b => ["mode", "gravity", "speed", "size", "teleport", "dual"].includes(b.kind)).map(b => (b.x0 + b.x1) / 2))].sort((a, b) => a - b);
-  const cp = q => ({ ...q, used: (q.used || []).slice(), p2: q.p2 ? { ...q.p2, used: (q.p2.used || []).slice() } : q.p2 });
+  const cp = q => { const c = GD.cloneState(q); if (q.p2) c.p2 = { ...q.p2, used: (q.p2.used || []).slice() }; return c; };
   const s = GD.startState(w), lite = [cp(s)], used = new Set(); let held = false, k = 0; const max = 240 * 60 * 15;
   while (!s.dead && !s.done && s.tick < max) {
     const t = m.get(s.tick); let press = false; if (t === "press") { press = true; held = true; } if (t === "release") held = false;

@@ -47,7 +47,7 @@ function dodges(file, b, o = {}) {
     if (best < 0 || bd > 120) continue;
     const objs = L.objects.filter((_, i) => i !== best), w = GD.makeWorld(objs, L.header);
     const upto = t.tick + Math.round(period * TPS);
-    const r = GD.run(w, [], { maxTicks: upto + 1 });
+    const r = GD.run(w, [], { until: upto + 1 });
     const q = r.path && r.path[Math.min(r.path.length - 1, upto)];
     const real = p[Math.min(p.length - 1, upto)];
     if (!q) continue;

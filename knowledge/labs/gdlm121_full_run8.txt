@@ -1,0 +1,11 @@
+GDLM 121 hellgate full, probe mod run of the third build of the 10:08 notes, 2026-12-23, Evgeni's PC, GD 2.2091
+DIED at 96.22 s, tick 23093, ship. The sim cleared with the same presses.
+First split at tick 14173 (a floor slope's point, 45 degrees): GD holds the ship level a tick, then throws it off at vy 2.222; the sim slid on.
+Deadly split at tick 22995: the same on a ceiling point, vy -2.222.
+Between: ticks 22249-22263, let go under a falling ceiling slope: vy -2.069, -2.138, -2.207 ... on the line to its low end.
+         ticks 22243-22248, upside down on a ceiling slope: 21.21 (15 / cos 45) under the line, the sim had 15.
+         ticks 14474, 15738: the ball's head stops 15 under a block, the sim had 9.
+fixed    lib/physics.js SHIPTIP, SHIPCEIL, UDRIDE, BALLHEAD; the old route now dies on tick 23093 in the sim too.
+fps      60 throughout
+looks    16 screenshots of the first 97 s (not in git): 67 s a curved ceiling hollow inside, 79 and 85 s chevrons cut off at a lane's end,
+         13 and 67 s portals on top of each other, 1 and 19 s light columns, 25 and 49 s ceiling spikes behind the progress bar

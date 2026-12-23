@@ -23,6 +23,7 @@ function textOf(o) { try { return Buffer.from(String((o.props || {})[31] || ""),
 
 // the route a check should use: the saved solution (this computer's, else git's), else the build's planned presses, else none
 function routeOf(file, R) {
+  if (file) try { const b = require("./solutions.js").clearing(R, file); if (b && b.ok) return { events: b.events, from: b.from === "planned presses" ? "planned" : "saved" }; } catch (e) {}
   try { const S = require("./solutions.js").get(R.levelStr, true); if (S && S.events && S.events.length && S.ok !== false) return { events: S.events, from: "saved" }; } catch (e) {}
   try { const ev = require("./planned.js").plannedEvents(R.name, file); if (ev && ev.length) return { events: ev, from: "planned" }; } catch (e) {}
   return { events: [], from: "none" };
@@ -45,15 +46,30 @@ function ghostExtend(level, world, path, route) {
   route.ghostAt = +(k / TPS).toFixed(2);
 }
 
+// the last few views are kept (a rules run asks for the same one some 15 times): the same file, unchanged, the same inputs
+const VIEWS = new Map(), KEEP = 3;
 function prepare(file, o = {}) {
-  const R = o.R || readGdlvl(file), level = R.level, world = GD.makeWorld(level.objects, level.header);   // o.R: a level already read (tools/thin.js thins one in memory)
+  if (o.R) return build(file, o);
+  const st = fs.statSync(file), key = JSON.stringify([path.resolve(file), st.mtimeMs, st.size, o.items || null, o.events || null]);
+  let P = VIEWS.get(key); VIEWS.delete(key);
+  if (!P) P = build(file, o);
+  VIEWS.set(key, P); if (VIEWS.size > KEEP) VIEWS.delete(VIEWS.keys().next().value);
+  return P;
+}
+function build(file, o) {
+  const R = o.R || readGdlvl(file), level = R.level, world = GD.makeWorld(level.objects, level.header); world.drawRun = true;   // o.R: a level already read (tools/thin.js thins one in memory)
   if (o.items) world.itemStart = Object.assign({}, o.items);   // a later attempt: persistent items carried in (lib/lives.js session)
   const route = o.events ? { events: o.events, from: "given" } : routeOf(file, R);
   const run = GD.run(world, route.events), path = (run.path || run).slice();
-  ghostExtend(level, world, path, route);   // a run that dies early goes on as a ghost to the level's end, as the viewer does
+  // turned gameplay (2900): the states run in their own frame. The picture tools want places in the level, so the path is given in
+  // world coordinates (hd dropped: worldXY / progressX of these states are the place itself) and the triggers are timed by the
+  // channel walk (lib/vfx.js chanTimes), as lib/scene.js does; by x, a tower's camera and rooms were all misread
+  const raw = path.slice(), turned = path.some(s => s.hd), CT = turned && GD.VFX.chanTimes ? GD.VFX.chanTimes(level, world, raw, GD.worldXY) : null;
+  if (turned) for (let k = 0; k < path.length; k++) if (path[k].hd) { const [x, y] = GD.worldXY(path[k]); path[k] = Object.assign({}, path[k], { x, y, hd: 0 }); }
+  if (!turned || !path[path.length - 1].done) ghostExtend(level, world, path, route);   // a run that dies early goes on as a ghost to the level's end, as the viewer does
   const tOfX = x => { let lo = 0, hi = path.length - 1; if (path[hi].x < x) return Infinity; while (lo < hi) { const m = (lo + hi) >> 1; if (path[m].x >= x) hi = m; else lo = m + 1; } return lo / TPS; };
-  let look = null; try { look = GD.LOOK.timeline(level, tOfX); } catch (e) {}
-  const V = GD.VFX.build(level, path, look), objs = level.objects;
+  let look = null; try { look = GD.LOOK.timeline(level, CT ? ((ix) => (x, o) => o && ix.has(o) && !(o.props && o.props[11] === "1") ? (CT.has(ix.get(o)) ? CT.get(ix.get(o)) : Infinity) : tOfX(x))(new Map(level.objects.map((o, i) => [o, i]))) : tOfX); } catch (e) {}
+  const V = GD.VFX.build(level, path, look, CT), objs = level.objects;
   const start = (look && look.start) || GD.LOOK.headerColours(level.header);
   // GD's camera height over the run (the follow camera; static cameras are read per moment from the vfx state)
   // cam[k] = the window's bottom (lib/camera.js want(): the player's y - 205, never under the ground's rest view; flying: the band), eased as lib/vfx.js does
@@ -66,6 +82,8 @@ function prepare(file, o = {}) {
   const endT = (path.length - 1) / TPS, base = { col: {}, alpha: {}, zoom: 1 };
   const P = { R, level, objs, path, V, route, endT, tOfX, cam, start, drawn, TPS };
   P.state = t => GD.VFX.stateAt(V, t, base);
+  // the camera's part of the state alone (zoom, offset, static camera): all P.view needs, a fraction of the work
+  P.camera = t => GD.VFX.cameraAt(V, t, base);
   P.tick = t => Math.max(0, Math.min(path.length - 1, Math.round(t * TPS)));
   // the view window at t (level units): BACK behind the player to AHEAD in front, the camera's band, the zoom; a static camera
   // centres it on its target once it has eased there
@@ -93,13 +111,33 @@ function prepare(file, o = {}) {
   };
   P.colourOf = (q, st) => { const p = q.props || {}; const ch = +(p[21] || 0) || (FLAT1.has(q.id) ? 1 : 1004); return st.col[ch] || start[ch] || [255, 255, 255]; };
   P.alphaOf = (i, st) => { let a = 1; for (const g of V.groups[i] || []) { if (st.off[g]) return 0; const v = st.alpha[g]; if (v != null) a = Math.min(a, v); } return a; };
-  // every drawn object in the view at t: [{i, q (posed), a, z}]
+  // every drawn object in the view at t: [{i, q (posed), a, z}], the still ones first, column by column, then the moved ones in
+  // the level's order. Objects of the same groups share their opacity and their shift, so both are worked out once per set of
+  // groups, and a shifted set is searched by x: only what is in the view is posed (the full Hellgate: 138k objects, 90k moved)
+  const W = new Float64Array(objs.length), H = new Float64Array(objs.length), sets = new Map(), setOf = new Array(objs.length);
+  for (const i of drawn) { [W[i], H[i]] = sizeOf(objs[i]); const gs = V.groups[i] || [], k = gs.join(".");
+    let S = sets.get(k); if (!S) sets.set(k, S = { gs, first: i, moved: [], half: 0 }); setOf[i] = S; }
+  for (const i of dyn) { const S = setOf[i]; S.moved.push(i); S.half = Math.max(S.half, W[i]); }
+  const movedSets = [...sets.values()].filter(S => S.moved.length);
+  for (const S of movedSets) { S.moved.sort((a, b) => objs[a].x - objs[b].x); S.xs = Float64Array.from(S.moved, i => objs[i].x); }
+  const from = (xs, x) => { let lo = 0, hi = xs.length; while (lo < hi) { const m = (lo + hi) >> 1; if (xs[m] < x) lo = m + 1; else hi = m; } return lo; };
   P.inView = (t, st, view) => {
-    const out = [], take = i => { const q0 = objs[i], a = P.alphaOf(i, st); if (a < 0.05) return; const q = GD.VFX.pose(V, st, q0, i) || q0, [w, h] = sizeOf(q);
-      if (q.x + w < view.x0 || q.x - w > view.x1 || q.y + h < view.y0 || q.y - h > view.y1) return; out.push({ i, q, a, z: zOf(q0), w, h }); };
-    for (let c = Math.floor((view.x0 - 2000) / 120); c <= Math.floor((view.x1 + 2000) / 120); c++) for (const i of cols.get(c) || []) take(i);
-    for (const i of dyn) take(i);
-    return out;
+    const still = [], moved = [], now = new Map();
+    // a set of groups at this moment: its opacity, its shift (null when it turns or rides on the player: posed one by one)
+    const of = S => { let q = now.get(S); if (q) return q;
+      q = { a: P.alphaOf(S.first, st), shift: null };
+      if (!S.gs.some(g => (st.rots[g] && st.rots[g].length) || (st.ride && st.ride[g]))) { let dx = 0, dy = 0; for (const g of S.gs) { const v = st.offsets[g]; if (v) { dx += v[0]; dy += v[1]; } } q.shift = [dx, dy]; }
+      now.set(S, q); return q; };
+    const take = (i, q, out) => { const o = objs[i], w = W[i], h = H[i]; let p = o;
+      if (q.shift) { const x = o.x + q.shift[0], y = o.y + q.shift[1]; if (x + w < view.x0 || x - w > view.x1 || y + h < view.y0 || y - h > view.y1) return;
+        if (x !== o.x || y !== o.y) p = Object.assign({}, o, { x, y, rot: o.rot || 0 }); }
+      else { p = GD.VFX.pose(V, st, o, i) || o; if (p.x + w < view.x0 || p.x - w > view.x1 || p.y + h < view.y0 || p.y - h > view.y1) return; }
+      out.push({ i, q: p, a: q.a, z: zOf(o), w, h }); };
+    for (let c = Math.floor((view.x0 - 2000) / 120); c <= Math.floor((view.x1 + 2000) / 120); c++) for (const i of cols.get(c) || []) { const q = of(setOf[i]); if (q.a >= 0.05) take(i, q, still); }
+    for (const S of movedSets) { const q = of(S); if (q.a < 0.05) continue;
+      if (!q.shift) { for (const i of S.moved) take(i, q, moved); continue; }
+      const x1 = view.x1 + S.half + 1; for (let k = from(S.xs, view.x0 - q.shift[0] - S.half - 1); k < S.moved.length && S.xs[k] + q.shift[0] <= x1; k++) take(S.moved[k], q, moved); }
+    return still.concat(moved.sort((a, b) => a.i - b.i));
   };
   // r.black = share of cells near black (luminance under BLACK_CELL): a dark cover round one lit thing (tools/endscene.js)
   // a coarse raster: each 15-unit cell's colour = the topmost drawn object over it (alpha-mixed), else the sky (1000)

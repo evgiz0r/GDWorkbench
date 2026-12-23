@@ -486,4 +486,45 @@ His notes in one line each, and what answers them now (level and shared tool):
 - Second GD play (0b161243): dead at 55.7 s. The ship had leaned on its band's roof, and GD moves that roof when a camera offset comes with a zoom
   (lib/physics.js offsetBand, knowledge/labs/gdlm121_full_run7.txt). Ship flown again, the portal closed from above, D tiles on the wave's way out at 189 s,
   67 ceiling steps that touched only by a corner filled (`cornerpinch.js`), 11 curved walls that stopped short of a structure closed (`curvejoin.js`).
-- Known and left: a few saws near robot jumps, release of the dash at 166.8 s has 67 ms on its late side.
+  Every one of these tools now runs on each new level by itself (`tools/handround.js`, called by typebuild --run). Merged as PR 831.
+- Third GD play (05137ad1 and PR 831's level): dead at 96.2 s. The ship leaned on the point of a ceiling slope, and GD throws it off a point where the
+  sim let it slide on (PHYSICS.md "A slope's tip", `tests/fly_tip.js`, knowledge/labs/gdlm121_full_run8.txt). Ship flown again with room. In the same
+  round: six openings in roofs where a held button got out and rode over the picture closed (`rideover.js`), portals drawn on top of each other
+  taken apart (`portalstack.js`, 41 pairs to 14: a speed portal may not move), a second click at 164.6 s moved 8 ticks off the first, floor gaps at
+  32 and 122 s filled, a smooth wall's inside filled to the top of the view, standing chevrons at the ends of the arrows skin.
+- Fourth GD play (PR 852's level): dead at 122.96 s, a wave against the front of a block behind a 2 column dip at its portal (PHYSICS.md "A slope's
+  tip", knowledge/labs/gdlm121_full_run9.txt). Dip filled, `joinseal.js` finds such dips now; the swing at 161 s got 5 floor blocks less; portals
+  and orbs no longer fade in at the screen's side; pistons and fold lines stay inside their blocks.
+- Fifth GD play (PR 854's level): **cleared start to finish, first attempt, 60 fps** (knowledge/labs/gdlm121_full_run10.txt). After it, looks only:
+  lightning as separate cracks, no dashes beside the wave's floor, the spike hidden behind the 163 s portal gone. In the viewer 2026-12-23
+  15:28 UTC, waits on his verdict; the laptop still has the older 8-act version; not uploaded.
+- Known and left: a few saws near robot jumps, release of the dash at 166.8 s has 67 ms on its late side, 14 speed + mode portal pairs still close.
+
+### Round 3, 2026-12-23, his 16:40 UTC notes on the 15:28 build (same thread)
+His notes in one line each, and what answers them now (level and shared tool):
+- *Mini, speed, robot and cube parts far too short, gravity portals back and forth*: 14 longer parts, `specs/121_hellgate_full.parts.json`, built by
+  **`tools/longparts.js`**: a part of 7 to 13 s runs on over the song's section changes, mini or a speed portal lasts 2.8 s or more in it, no gravity
+  portal there and back. All 16 mode changes sit at the moments they had before. `playnotes.js` has SHORT PART and BACK FORTH now: 0 left.
+- *Small repetitions, above all where the music repeats*: **`tools/songrepeat.py`** finds the bars of a song that come back; longparts plays the same
+  phrase again there (`{echo, of}` in the plan).
+- *Wave: not clear where you can slide, path not well defined*: `motifwave` with phrases that return (forms ABAB) in one corridor width, no notches;
+  `wavesurf.js` draws a bright lip where the wave may slide and a black band with teeth where a wall kills.
+- *Flying structures blank*: the acts' materials fill the smooth walls too, with machines in cut-aways (`wallworks.js`); towers, caps and twins to fly round.
+- *Light changes more often, inside parts*: `breath` in the acts, about every 8 beats, on the song's marks.
+- *Fixes must not break transition timings*: every step after that is kept only while the route clears and no mode change got worse (`handround.js`).
+- Hand work after the parts is in `specs/121_hellgate_full.hand.json` ("round 3: ..."). A robot part ran on GD's own ground, where `mustplay.js` cannot put
+  a spike, so it took the robot's clicks out: that part has its own floor with pits now.
+- Room for a hand (`edgecentre.js --soon`, new): 7 clicks had 1 tick or less. Out of the wave at 106 s the floor is level behind the gate now, two ramps
+  lead up to the ledge at 135 s, the ship at 131-136 s is re-timed (1 tick -> 5). 0 left; rules.js "no room" says it for every level.
+- **Cleared in real GD** on the first attempt, 60 fps (commit 7fd3f6cf, `knowledge/labs/gdlm121_full_run11.txt`). Cleaned up after its pictures: pads on
+  their blocks (`tools/padseat.js`, rules.js "pad seat"), the gate at 106 s inside its opening, no hole under the finish (`forgedeco.js` carries on the last
+  FULL column), 6 single boxes and an untouched pad out. `orbneed.js --all`: 31 orbs had 4 a player could skip, now 30 with 0. Same route but for one
+  robot click at 33.5 s; this last step is not played in GD.
+- **Polish after it, 2026-12-23 20:00 UTC** (the worst spots `tools/gaps.js` named): 8 spikes with a short gap and then a raised block stand at the foot of that
+  block now (`tools/stepspike.js`, his 10:29 UTC note; room to press 67-192 -> 217-242 ms at 168.5 s and the others), handround.js does it on every new
+  level and rules.js says "spike before a step". The opening in the roof at 121 s, where holding rode over the picture, is closed; clicks at 12.30 (the pad behind it out), 122.03 and
+  179.08 s in three long joins; the wave at 104.6 s slides on a drawn floor. `tools/specjson.js` keeps the big spec one object a line.
+- **That build (commit ace35b34) CLEARED real GD on the first attempt** (2026-12-23 20:20 UTC, 349 presses, `knowledge/labs/gdlm121_full_run12.txt`). From its pictures, looks only, 20:50 UTC: no
+  block falls onto spikes in view (122 s), the ceiling pads wait on their block (226 s), the sky bolt ends over the path (175 s), 16 portals stand clear of the floor (tools/portalseat.js).
+- Left as is: 1.7 s with no click out of the ship at 211 s (the ship is let go there), holding lives 2.0-2.3 s past a few clicks at 44.5 and 199.6 s (then
+  dies), two hops in the second wave that a tap can kill.

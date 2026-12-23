@@ -2,7 +2,8 @@
 // static camera led by hand and the writing of the level. require("./conceptkit.js").kit({ name, song, offset, path, header, ... }).
 //   shapes   rect, disk, bar, grad, tri, poly, band(f, g, ...), ribbon(f, ...): GD's flat deco from hex colours (one channel per colour)
 //   timing   at(t, ...triggers): fired at level time t. By x along the path while the player only runs right; with `clock: true` by spawn
-//            triggers with a delay from one start (runs that turn round cross the same x twice, so x says nothing about the time there)
+//            triggers with a delay from one start (runs that turn round cross the same x twice, so x says nothing about the time there), or
+//            with `fold: F` by x and the strip's own trigger channel (no groups spent: for a long folded level)
 //   groups   mv, al, tog, rot, home(t, dx, dy): a group moved / faded / switched / turned / stored away and brought home by time t
 //   camera   camera(t => ({x, y}), [[t, zoom], ...]): GD's static camera hopping to a hidden aim every STEP seconds, eased by its own slide
 //   save     save(playObjects, events, out): the .gdlvl and its .planned.json; what plays stays hidden, only this kit's drawing shows
@@ -30,7 +31,7 @@ function rights([A, B, D]) {
 
 function kit(o) {
   const P = o.path, last = P[P.length - 1], out = [], trg = [], chans = new Map(), chDef = {}; let nextCh = o.ch0 || 60, nextG = o.group0 || 5001;
-  const C = (h, q = {}) => { const rgb = hex(h).map(v => Math.min(255, Math.round(v / 3) * 3)), key = [rgb, !!q.blend, q.opacity ?? 1, q.own || ""].join("|"); if (!chans.has(key)) { const ch = nextCh++; if (ch >= 970) throw new Error("conceptkit: out of colour channels"); chans.set(key, ch); chDef[ch] = { rgb, blend: !!q.blend, opacity: q.opacity ?? 1 }; } return chans.get(key); };
+  const C = (h, q) => { q = q || {}; const rgb = hex(h).map(v => Math.min(255, Math.round(v / 3) * 3)), key = [rgb, !!q.blend, q.opacity ?? 1, q.own || ""].join("|"); if (!chans.has(key)) { const ch = nextCh++; if (ch >= 970) throw new Error("conceptkit: out of colour channels"); chans.set(key, ch); chDef[ch] = { rgb, blend: !!q.blend, opacity: q.opacity ?? 1 }; } return chans.get(key); };
   const group = () => { if (nextG > 9900) throw new Error("conceptkit: out of groups"); return nextG++; }, gl = g => g == null ? undefined : [].concat(g).filter(v => v != null);
   const put = q => { out.push(q); return q; };
 
@@ -54,9 +55,14 @@ function kit(o) {
   const posAt = t => P[Math.max(0, Math.min(P.length - 1, Math.round(t * TPS)))];
   const clocks = new Map(), CX = P[0].x + 12, CT = P.findIndex(p => p.x >= CX) / TPS;
   // triggers made with any x; put here at level time t (t <= 0: before the start, so they act on load)
-  const at = (t, ...ts) => { for (const q of ts.flat()) { if (t <= 0 || !o.clock) q.x = +(t <= 0 ? -20 + t : xAt(t)).toFixed(2); else { const k = Math.max(0, Math.round((t - CT) * TPS)); let c = clocks.get(k); if (!c) { c = group(); clocks.set(k, c); trg.push(K.trig(1268, CX, Object.assign({ 51: String(c) }, k ? { 63: (k / TPS).toFixed(4) } : {}))); }
+  // with `fold: F` (lib/foldplan.js) by x along the folded path, in the channel of the strip he is on (never in the first ticks after a turn)
+  const onFold = (t, q) => { let i = Math.min(P.length - 1, Math.round(t * TPS)); while (i > 0 && i < P.length - 1 && P[i].part !== P[Math.max(0, i - 5)].part) i++; q.x = +(i === P.length - 1 ? xAt(t) : P[i].x).toFixed(2); if (P[i].part) q.props = { ...q.props, 170: String(o.fold.ch(P[i].part)) }; };
+  const at = (t, ...ts) => { for (const q of ts.flat()) { if (t > 0 && o.fold) onFold(t, q); else if (t <= 0 || !o.clock) q.x = +(t <= 0 ? -20 + t : xAt(t)).toFixed(2); else { const k = Math.max(0, Math.round((t - CT) * TPS)); let c = clocks.get(k); if (!c) { c = group(); clocks.set(k, c); trg.push(K.trig(1268, CX, Object.assign({ 51: String(c) }, k ? { 63: (k / TPS).toFixed(4) } : {}))); }
     q.x = CX - 200; q.props = { ...q.props, 57: [q.props[57], c].filter(Boolean).join("."), 62: "1", 87: "1" }; } trg.push(q); } };
   const mv = (t, g, dx, dy, d, e = 0) => at(t, K.move(0, g, dx, dy, d, e)), al = (t, g, v, d = 0) => at(t, K.alpha(0, g, v, d)), tog = (t, g, on) => at(t, K.toggle(0, g, on)), rot = (t, g, deg, d, q) => at(t, K.rotate(0, g, deg, d, q));
+  // the pieces drawn in `col` with own: `own` turn to colour `to`: a big sky changes this way, not by fading squares over each other (their
+  // seams show as a grid in GD while the fade runs)
+  const tint = (t, col, own, to, d = 0.5) => at(t, K.colour(0, C(col, { own }), hex(to), d));
   const home = (t, dx, dy, q = {}) => { const g = q.g || group(); mv(0, g, dx, dy, 0); mv(Math.max(0.05, t - (q.dur ?? 0.5)), g, -dx, -dy, q.dur ?? 0.5, q.ease ?? 15); return g; };
   const hidden = (g = group()) => { al(0, g, 0, 0); return g; };
 
@@ -73,12 +79,14 @@ function kit(o) {
     const cov = q.cover === false ? [] : require("./startfade.js").cover(out, P, { group: group(), until: 0.9, fade: 0.3 });
     at(0, FX.T.hideGameUI(0)); trg.push(K.trig(1819, -11, {}));
     let all = [...out, ...cov, ...trg];
-    if (q.end !== false && (!o.clock || q.tuck)) { const xStop = last.x - 6, late = group(), D = Math.ceil(last.x / 100) * 100 + 600, DECO = new Set([211, 693, 1764, 1293, 914]); all = all.filter(p => { if (p.x <= xStop) return true; if (!DECO.has(p.id)) return false; p.x = +(p.x - D).toFixed(2); p.props[57] = [p.props[57], late].filter(Boolean).join("."); return true; }); all.push(K.move(-13, late, D, 0, 0, 0)); }
+    if (q.end !== false && (!o.clock || q.tuck)) { const xStop = last.x - 6, late = group(), D = Math.ceil(last.x / 100) * 100 + 600, DECO = new Set([211, 693, 1764, 1293, 914]); all = all.filter(p => { if (p.x <= xStop) return true; if (!DECO.has(p.id)) return false; p.x = +(p.x - D).toFixed(2); p.props[57] = [p.props[57], late].filter(Boolean).join("."); return true; }); all.push(K.move(-13, late, D, 0, 0, 0));
+      // GD's end lies 35 past the last object, so no block can stand there: the last hidden blocks he runs on reach 4 more blocks each way instead
+      const base = play.filter(p => +p.id === 1 && !p.props[57]), far = Math.max(...base.map(p => p.x)); for (const p of base) if (p.x > far - 2) p.props[128] = "9"; }
     const objects = EDGE.still(play.concat(all)), rec = GD.newRecord(o.name, "Made by evgiz0r. GitHub: evgiz0r GDWorkbench"); GD.setField(rec, "k45", "i", o.song);
     let hd = header(q.channels); if (o.offset) hd = /(^|,)kA13,/.test(hd) ? hd.replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + o.offset) : hd + ",kA13," + o.offset;
     const f = path.resolve(ROOT, file); writeGdlvl(f, rec, { header: hd, objects }); fs.writeFileSync(f.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events })); console.log("wrote", path.relative(ROOT, f), objects.length, "objects,", chans.size, "colours"); return { file: f, objects, header: hd };
   };
-  return { out, trg, C, group, put, rect, bar, disk, grad, tri, poly, band, ribbon, at, mv, al, tog, rot, home, hidden, camera, save, xAt, posAt, header, cams, K, FX };
+  return { out, trg, C, group, put, rect, bar, disk, grad, tri, poly, band, ribbon, at, mv, al, tog, rot, tint, home, hidden, camera, save, xAt, posAt, header, cams, K, FX };
 }
 // the song's beat 0 of a level that starts `lead` seconds before beat `b` of a measured song: { offset, period, t0 }
 function songAt(id, b, lead = 0.3) { const n = JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge/song_notes/custom_" + id + ".json"))); return { song: id, offset: +(n.t0 + b * n.period - lead).toFixed(4), period: n.period, t0: lead }; }

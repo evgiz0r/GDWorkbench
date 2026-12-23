@@ -41,6 +41,11 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 #rf button{font:16px/1 system-ui;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 #rf.go button{animation:rfspin .6s linear infinite}
 @keyframes rfspin{to{transform:rotate(360deg)}}
+/* HOVER ON EVERY BUTTON (Evgeni 2026-11-27: "all UI buttons should have some hover effect, in all workbooks forever").
+   Paste once into every page we make (catalogues, boards, viewers, artifacts); tests/hover_rule.js checks the pages. */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <div id="rf"><span id="rfl"></span><button id="rfb" title="refresh: fresh data, keeps your place">⟳</button></div>
@@ -93,7 +98,7 @@ let db = null, CM = null, rows = {}, sent = {};
 try { sent = JSON.parse(localStorage.getItem("pi:sent") || "{}"); } catch (e) {}
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 grid.innerHTML = IDEAS.map(i => `<article class="card" data-id="${i.id}"><svg viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${DRAW[i.draw]}</svg>
-  <div class="body"><h2>${esc(i.t)}</h2><p>${esc(i.d)}</p><div class="sim">In our sim: <b>${esc(i.sim)}</b></div>
+  <div class="body"><h2 class="title">${esc(i.t)}</h2><p>${esc(i.d)}</p><div class="sim">In our sim: <b>${esc(i.sim)}</b></div>
   <div class="vote"><button class="up" title="I like it">👍</button><button class="dn" title="not for us">👎</button><textarea placeholder="a note…" aria-label="note on ${esc(i.t)}"></textarea></div><div class="saved"></div></div></article>`).join("");
 const cardOf = id => grid.querySelector(`.card[data-id="${id}"]`);
 const paint = id => { const r = rows[id] || {}, c = cardOf(id); if (!c) return;

@@ -48,7 +48,7 @@ const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { re
 function stopTree(pid) {
   const cp = require("child_process");
   if (process.platform === "win32") { try { cp.execFileSync("taskkill", ["/T", "/F", "/PID", String(pid)], { windowsHide: true, stdio: "ignore" }); return; } catch (e) {} }
-  else { try { cp.execFileSync("pkill", ["-TERM", "-P", String(pid)], { stdio: "ignore" }); } catch (e) {} }
+  else { try { cp.execFileSync("pkill", ["-TERM", "-P", String(pid)], { windowsHide: true, stdio: "ignore" }); } catch (e) {} }
   try { process.kill(pid, "SIGTERM"); } catch (e) {}
 }
 module.exports = { capOf, verdict, recent, toolOf, CAP_MIN, RESUMABLE, OVERDUE_X, alertsFile };

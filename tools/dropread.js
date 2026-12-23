@@ -12,7 +12,7 @@
 "use strict";
 const GAP = 4, PRE = 48;
 function drops(GD, objects, header, events) {
-  const w = GD.makeWorld(objects, header), run = GD.run(w, events); if (!run.done) return [];
+  const w = GD.playWorld(GD.makeWorld(objects, header)), run = GD.run(w, events); if (!run.done) return [];
   const p = run.path, ev = events.slice().sort((a, b) => a.tick - b.tick), out = [];
   const solidAt = (x, y) => objects.some(q => { const k = (GD.objInfo(q.id) || {}).kind; return (k === "solid" || k === "slope") && Math.abs(q.x - x) < 15 && Math.abs(q.y - y) < 15; });
   for (let t = 1; t < p.length - 1; t++) {
@@ -54,7 +54,7 @@ function fixSpec(spec, level, events) { const { GD } = require("./io.js"), log =
     if (!add.length) continue;
     const o2 = objs.filter(q => !drop.includes(q)).concat(add.map(([c, r]) => ({ id: 1, x: c * 30 + 15, y: r * 30 + 15, rot: 0, flipX: false, flipY: false, props: {} })));
     if (!clears(o2)) { log.push(`block ${c0}: left (filling the gap breaks the route)`); continue; }
-    if (!spec) { objs = o2; n++; log.push(`block ${typeof c0 !== "undefined" ? c0 : c}: fixed on the objects`); continue; }
+    if (!spec) { objs = o2; n++; log.push(`block ${c0}: fixed on the objects`); continue; }
     const idx = [...new Set(drop)].map(q => spec.objects.findIndex(e => Array.isArray(e) && Math.floor(q.x / 30) === e[1] && Math.floor(q.y / 30) === e[2] && /spike|slope|saw/.test(String(e[0]))));
     if (idx.some(i => i < 0)) { log.push(`block ${c0}: left (what is there is not a plain spec entry)`); continue; }
     for (const i of [...new Set(idx)].sort((a, b) => b - a)) spec.objects.splice(i, 1);

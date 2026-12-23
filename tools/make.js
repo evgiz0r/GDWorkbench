@@ -105,6 +105,7 @@ const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level);
   if (CAMERA) { const n = require("./camplan.js").onlyPlan(level, MARK_SPEC); if (n) console.log(`   ${n} camera trigger(s) of the effects left out: the level has its own camera plan (tools/camplan.js)`); }
   else if (ZOOM_CENTRE) { const zc = require("./zoomcentre.js").fix(level); if (zc) console.log(`   ${zc} camera offset(s) keep the zooms centred (tools/zoomcentre.js)`); }
   if (MARK_SPEC) recolourMarks(level, MARK_SPEC, true);   // the marks' colour from the whole finished look
+  if (MARK_SPEC && MARK_SPEC.dress && MARK_SPEC.portalSeat !== false) { const n = require("./portalseat.js").fix(GD, level); if (n) console.log(`   ${n} portal(s) half sunk into a floor or roof: their picture stands clear of it, the real one stays (tools/portalseat.js)`); }
   const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); const se = require("./spikeedge.js").fix(level); if (se) console.log(`   ${se} spike(s) over a structure edge made smaller to sit flush on it (tools/spikeedge.js)`); const pt = require("./playtop.js").fix(level); if (pt) console.log(`   ${pt} portal / orb / pad lift(s) above the blocks and deco over them (tools/playtop.js)`);
   // fewer objects, the same picture and play: duplicates, deco under opaque squares, squares merged, twin groups joined
   // (Evgeni 2026-12-12: "we probably can optimize many stuff"; tools/objopt.js, PERF.md "Objects and lag"; spec "objopt": false = off)
@@ -828,7 +829,7 @@ function make(specFile, specObj, opts = {}) {
   if (r.ok && spec.thin !== false && (spec.thin || spec.dress)) { const io = require("./io.js"), R = io.readGdlvl(out), t = require("./thin.js").thin(R, r.events, { dt: 0.1 });
     // GD fades each object in and out at the screen's sides by its own centre: a dressed level is pictures of many small pieces, so
     // its deco stays as it is there (keys 64 / 67, tools/gdedge.js; seen on Canvas Run in GD 2026-12-23; "enterFade": true = GD's fade)
-    const flat = spec.enterFade ? [] : require("./gdedge.js").still(R.level.objects.filter(o => (GD.objInfo(o.id) || {}).kind === "decoration"));
+    const flat = spec.enterFade ? [] : require("./gdedge.js").still(R.level.objects.filter(o => !["trigger", undefined].includes((GD.objInfo(o.id) || {}).kind)));
     if (t.before > t.after || flat.length) io.writeGdlvl(out, R.rec, R.level); console.log("   " + t.note + " (tools/thin.js)"); }
   // save the solution (the human route, natural replay) so the viewer and the phone replay it, not solve it again
   // r: the check's solve (indicators have no hitbox, so it still holds)

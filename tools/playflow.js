@@ -83,6 +83,11 @@ function route(GD, w, events, lay) {
   // stretches of one mode
   const st = []; for (let i = 0; i <= last; i++) { const s = P[i], c = st[st.length - 1]; if (!c || c.mode !== s.mode) st.push({ mode: s.mode, a: i, b: i }); else c.b = i; }
   out.stretches = st.filter(s => s.b - s.a >= TPS).map(s => stretch(GD, P, s, taps));
+  // runs: how long the player keeps one mode, one size and one speed, with the clicks in it (tools/flowcheck.js SHORT, BACK)
+  const runsOf = (kind, key) => { const o = []; for (let i = 0; i <= last; i++) { const k = key(P[i]), c = o[o.length - 1]; if (!c || c.is !== k) o.push({ kind, is: k, mode: P[i].mode, a: i, b: i }); else c.b = i; }
+    return o.map((x, i) => ({ kind, is: x.is, mode: x.mode, t: r2(x.a / TPS), secs: r2((x.b - x.a) / TPS), clicks: taps.filter(q => q.t >= x.a && q.t <= x.b).length, edge: !i || i === o.length - 1 })); };
+  out.runs = [...runsOf("mode", q => q.mode), ...runsOf("size", q => q.mini ? "mini" : "normal"), ...runsOf("speed", q => q.sp)];
+  out.turns = ch.filter(c => c[1] === "gravity").map(c => ({ t: r2(c[0] / TPS), clicks: taps.filter(q => q.t >= c[0]).length }));
   // joins: no-press time before and after each mode change
   out.joins = st.slice(1).map((s, i) => { const b = taps.filter(t => t.t < s.a).pop(), a = taps.find(t => t.t >= s.a);
     return a && b ? { from: st[i].mode, to: s.mode, before: r2((s.a - b.t) / TPS), after: r2((a.t - s.a) / TPS) } : null; }).filter(Boolean);

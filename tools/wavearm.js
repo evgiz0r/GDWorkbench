@@ -65,7 +65,7 @@ function slides(GD, w, events) {
       for (const hold of [true, false]) {
         const e2 = events.filter(e => e.tick < t0), down = e2.filter(e => e.type === "press").length > e2.filter(e => e.type === "release").length;
         if (hold !== down) e2.push({ tick: t0, type: hold ? "press" : "release" });
-        const r = GD.run(w, e2, { maxTicks: i + 60 }), n = r.path.length - 1, k = r.killer;
+        const r = GD.run(w, e2, { until: i + 60 }), n = r.path.length - 1, k = r.killer;
         if (r.dead && n < i + 24 && k && /solid|slope/.test((GD.objInfo(k.id) || {}).kind || "")) bad.push(`${hold ? "held" : "let go"} from ${(back / 240).toFixed(2)} s`); } }
     if (bad.length) out.push({ tick: i, block: Math.round(GD.worldXY(P[i])[0] / 30), to: P[i].mode, how: [...new Set(bad)] }); }
   return out;

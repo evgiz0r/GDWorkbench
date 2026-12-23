@@ -7,6 +7,7 @@
 //   Made for PERF.md "One state shape" (2026-12-15): run --out before a physics speedup, --vs after.
 "use strict";
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
+if (require.main === module) require("./heavy.js").claim();   // ~3 GB a job on the full Hellgate
 // key order is not part of a state: hash sorted keys, undefined fields dropped
 const canon = (o) => JSON.stringify(o, (k, v) => (v && typeof v === "object" && !Array.isArray(v)) ? Object.fromEntries(Object.keys(v).filter(q => v[q] !== undefined).sort().map(q => [q, v[q]])) : v);
 process.env.GDLM_RUNCACHE = "0";
@@ -28,7 +29,7 @@ if (JOBS > 1 && !PART) {   // the biggest files first, each child taking every N
   const bySize = files.map(f => [f, fs.statSync(f).size]).sort((x, y) => y[1] - x[1]).map(x => x[0]);
   Promise.all(Array.from({ length: JOBS }, (_, j) => new Promise((ok, no) => { const out = path.join(tmp, j + ".json");
     cp.spawn(process.execPath, [__filename, ...bySize.filter((_, i) => i % JOBS === j), "--taps", String(TAPS), "--part", out], { windowsHide: true, stdio: ["ignore", "inherit", "inherit"] })
-      .on("close", c => { if (c) return no(new Error("a part failed (exit " + c + ")")); const r = JSON.parse(fs.readFileSync(out, "utf8")); Object.assign(res, r.res); ticks += r.ticks; ms += r.ms; ok(); }); })))
+      .on("close", (c, sig) => { if (c !== 0) return no(new Error("a part failed (" + (sig ? "stopped by " + sig + ", out of memory? try --jobs 2" : "exit " + c) + ")")); const r = JSON.parse(fs.readFileSync(out, "utf8")); Object.assign(res, r.res); ticks += r.ticks; ms += r.ms; ok(); }); })))
     .then(() => { fs.rmSync(tmp, { recursive: true, force: true }); done(); }, e => { console.error(String(e)); process.exit(1); });
 } else {
 for (const f of files) {

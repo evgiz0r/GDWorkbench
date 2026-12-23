@@ -14,7 +14,7 @@ function check(level, events) {
   const turned = level.objects.some(o => o.id === 2900 || o.id === 3600);   // turned gameplay (x is not the way travelled), an end trigger: another end
   if (turned || !level.objects.length) return { issues: [], skipped: true };
   const last = level.objects.reduce((a, o) => o.x > a.x ? o : a, level.objects[0]), gdEnd = last.x + GD_END;
-  const w = GD.makeWorld(level.objects, level.header); w.endX = gdEnd;
+  const w = { ...GD.makeWorld(level.objects, level.header), endX: gdEnd };
   const r = GD.run(w, events || []), path = r.path || [], end = path[path.length - 1] || { x: 0, y: 0 };
   const lastPress = (events || []).reduce((a, e) => Math.max(a, e.step === undefined ? e.tick || 0 : e.step), 0), issues = [];
   const at = path[lastPress], dead = !!(r.dead || (r.end && r.end.dead));

@@ -130,5 +130,9 @@ for (const t of ["make", "compose", "score", "solutions", "shoot", "levelmap", "
   assert(!H.lightGo([{ pid: 1 }, { pid: 2, light: true }], 4000, false), "one light job at a time");
   assert(!H.lightGo([{ pid: 1 }], 2100, true) && H.lightGo([{ pid: 1 }], 2600, true), "while the game runs: 2.5 GB free needed");
 }
+{   // --help prints the usage lines and starts nothing, on any tool that takes the lock
+  const t0 = Date.now(), out = require("child_process").execFileSync(process.execPath, [require("path").join(__dirname, "../tools/tickhash.js"), "--help"], { encoding: "utf8", windowsHide: true, timeout: 20000 });
+  assert(/^node tools\/tickhash\.js/.test(out) && Date.now() - t0 < 20000, "--help prints the usage lines: " + out.slice(0, 80));
+}
 console.log("heavy: ok");
 })().catch(e => { console.error(e); process.exit(1); });

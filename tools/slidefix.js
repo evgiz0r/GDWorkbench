@@ -44,10 +44,14 @@ function fix(level, events, o = {}) {
     // a spike tried over its own window only (tools/winrun.js; GDLM 111, 2026-12-08: a whole 190 s route and every slide of
     // the level replayed per spot took 40+ min): the route still clears, and this slide no longer slides at all
     let cur = null, free = null;
+    const TR = require("./transitions.js"), chg = []; for (let k = 2; k < run.path.length; k++) if (run.path[k].mode !== run.path[k - 1].mode || !!run.path[k].mini !== !!run.path[k - 1].mini) chg.push(k);
     const tryAdd = add => { const w2 = WR.worldOf(GD, B, add);
       if (!WR.route(GD, B, add, w2).ok) return false;
       const r = WR.slide(GD, B, add, cur, cur.prefix, cur.k0, w2); if (r.skipped >= minOf(cur) && r.secs >= 1) return false;
       if (free) { const f2 = freeOf(w2, cur); if ([...free].some(q => !f2.has(q))) return false; }
+      // no spike takes a mode change's half second of grace away (GDLM 130, 2026-12-23: a tap right after ship -> swing met the new spike)
+      const bad = w => chg.filter(c => add.some(q => q.x > run.path[c].x - 30 && q.x < run.path[c].x + 700)).reduce((n, c) => n + TR.routeChecks(GD, w, events, run.path.slice(0, c + 3).map((q, i) => i < c - 3 ? null : q), { secs: 0.5 }).filter(q => q.fail).length, 0);
+      if (bad(w2) > bad(B.w)) return false;
       objs = objs.concat(add); B = WR.base(GD, objs, level.header, events); return true; };
     if (!sl.length) break;
     let any = false;

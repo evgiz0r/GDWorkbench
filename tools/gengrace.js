@@ -1,6 +1,6 @@
 // tools/gengrace.js -- does each generated piece give every transition its 0.5 s of grace (g177, 2026-12-15)
 //
-//   node tools/gengrace.js [type ...] [--tiers normal,hard] [--seeds 6] [--speed 2x] [--show]
+//   node tools/gengrace.js [type ...] [--tiers normal,hard] [--seeds 6] [--speed 2x] [--cols 64] [--show]  (--cols 135: a long piece, with its gates inside)
 //
 // Each piece is made as typebuild makes it (sectiongen.make; a wave piece gets typebuild's waveArm D tiles), joined to a
 // cube run-up by lib/planreplay.js (the same join typebuild builds), and tools/transitions.js routeChecks runs on its
@@ -30,14 +30,14 @@ module.exports = { check };
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a.splice(i, 2)[1] : null; };
-  const tiers = (opt("--tiers") || "normal,hard").split(","), seeds = +(opt("--seeds") || 6), speedName = opt("--speed"), show = a.includes("--show");
+  const tiers = (opt("--tiers") || "normal,hard").split(","), seeds = +(opt("--seeds") || 6), speedName = opt("--speed"), cols = +(opt("--cols") || 64), show = a.includes("--show");
   const types = a.filter(x => !x.startsWith("--")); if (!types.length) types.push("stepball", "stepspider", "wave");
   const dir = path.join(__dirname, "..", "local", "gengrace"); fs.mkdirSync(dir, { recursive: true }); const out = path.join(dir, "results.jsonl");
   let anyBad = 0;
   for (const type of types) for (const tier of tiers) { let bad = 0, n = 0;
-    for (let seed = 1; seed <= seeds; seed++) { const r = SG.make(type, Object.assign({ tier, seed, cols: 64 }, speedName ? { speedName } : {}));
+    for (let seed = 1; seed <= seeds; seed++) { const r = SG.make(type, Object.assign({ tier, seed, cols }, speedName ? { speedName } : {}));
       const f = check(r); n++; if (f && f.length) bad++;
-      fs.appendFileSync(out, JSON.stringify({ at: new Date().toISOString(), type, tier, seed, speedName: r.speedName, plan: f != null, fails: f }) + "\n");
+      fs.appendFileSync(out, JSON.stringify({ at: new Date().toISOString(), type, tier, seed, cols, speedName: r.speedName, plan: f != null, fails: f }) + "\n");
       if (f && f.length) console.log(type, tier, seed, f.map(q => `${q.t}s ${q.change}: ${["letgo", "held", "tap"].filter(k => q[k]).map(k => k + "@" + q[k]).join(", ")}`).join(" | "));
       if (f == null) console.log(type, tier, seed, "plan dies (not counted)");
       if (show) console.log(r.map.join("\n")); }

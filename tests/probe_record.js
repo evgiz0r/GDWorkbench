@@ -3,7 +3,7 @@
 // Labs without installs (GEODE.md "Playback", mod v0.7.0): `probe.js play file:<lvl.gdlvl>` puts the level's plist record in
 // the play.json entry and the mod plays it from that record without adding it to My Levels. Checks, all without GD:
 //   1. recordEntry gives the record install.js would put in the save (name, level string), wrapped as the inbox's record;
-//   2. a level not named "GDLM..." is refused;
+//   2. a level not named "GDLM..." is played under "GDLM <its name>" (the mod only takes those);
 //   3. the mod's source reads "record", builds the level with createWithCoder, opens it with PlayLayer::scene and never
 //      touches LocalLevelManager's list on that path; mod.json is v0.7.0+;
 //   4. uninstall.js --only <name> removes just that level from a COPY of the save (skipped when there is no save).
@@ -28,8 +28,8 @@ check(/<k>k4<\/k><s>[^<]{100,}<\/s>/.test(e.record), "it holds the level string"
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gdlm-probe-record-"));
 const other = path.join(tmp, "other.gdlvl");
 fs.writeFileSync(other, pack(unpack(fs.readFileSync(level, "utf8")).replace("<k>k2</k><s>GDLM 44 hellgate</s>", "<k>k2</k><s>Someone else</s>")));
-let refused = false; try { recordEntry(other, { songs: false }); } catch (err) { refused = /GDLM levels only/.test(err.message); }
-check(refused, "a level not named GDLM is refused");
+const ren = recordEntry(other, { songs: false });
+check(ren.name === "GDLM Someone else" && ren.record.includes("<k>k2</k><s>GDLM Someone else</s>"), `a level not named GDLM is played as "GDLM <name>" (${ren.name})`);
 
 // 3. the mod
 const src = fs.readFileSync(path.join(R, "mods", "gdlm-probe", "src", "main.cpp"), "utf8").replace(/\r\n/g, "\n");

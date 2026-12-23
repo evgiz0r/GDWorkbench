@@ -86,7 +86,7 @@ without a burst in a numbered level (the depth lab has one).
 | A full screen shutdown is fine for an awkward scene change, with nothing to play while dark | storyfx `sceneCutCheck` |
 
 - The start ramp climbs to the floor the first section's route starts on, never over the section (Evgeni 2026-12-02: "we skip the gameplay"). Check: tools/clickdensity.js GAP at the start.
-- A portal's box is clear of blocks: seal above / below its real (moved, scaled) box (Evgeni 2026-12-02: "portal hidden with half block"). Check: rules.js portal in block.
+- A portal's box is clear of blocks: seal above / below its real (moved, scaled) box (Evgeni 2026-12-02: "portal hidden with half block"). Check: rules.js portal in block. When the band needs the portal low, its picture stands clear of the floor and the real one is not drawn (tools/portalseat.js, make.js).
 - A transition out of a ship / ufo / wave / swing is a short corridor: a roof and a floor over the last 4 columns before the portal wall, never a lone portal in open sky (Evgeni 2026-12-12: "out transitions supposed to be corridort"). Built: typebuild JOIN_CORR (brief `joinCorridor: false` = off). Check: tools/opengate.js, rules.js open gate.
 
 ## 2. Slow-downs, story moments, respawns
@@ -195,7 +195,7 @@ without a burst in a numbered level (the depth lab has one).
 | No orb can be skipped: a skip check always runs (the solver with the orb taken out must fail), and the skip is blocked by the design (the plan's own walls / hazards), not by blockers bolted on afterwards | `tests/orbclicks.js`, rules.js "orbs used" |
 | Orb chains (one orb's throw lands on the next), as in the cube orb gameplay (Evgeni 2026-12-02: "we might want to start chaining orbs") | ⚠ not built yet |
 | Later: fake orbs that kill if taken, marked (an X) or not (Evgeni 2026-12-02) | ⚠ not built yet |
-| Mode and speed changes sit on the beat of the song's own section change (Evgeni 2026-12-23; the full Hellgate had 42 of 48 off) | `tools/beatmarks.js`, brief `exactMarks` |
+| Mode and speed changes sit on the beat of the song's own section change (Evgeni 2026-12-23; the full Hellgate had 42 of 48 off) | `tools/beatmarks.js`, brief `exactMarks` (no lead before a big hit, tools/beatshift.js on the finished layout, then the hand's round) |
 | No gravity portals in a swing; its line is wide and covers the screen (Evgeni 2026-12-23) | `GEN.smoothswing` gravity off, `swingAmp`, `zoom` |
 | Flying sections are made of phrases that differ, with more holds and releases; a wave slides only where a block forces it; one swing portal at a join; an imperfect hand survives every spot (Evgeni 2026-12-23) | `tools/flybench.js` WANT, `tests/flybench.js` |
 
@@ -214,6 +214,12 @@ without a burst in a numbered level (the depth lab has one).
 |---|---|
 | Structures move, solid and clearly visible: pieces travel a real distance on the beat inside the structure's own shape (belts, hammers, doors, pistons, pillars); a dim light breath is not motion (Evgeni 2026-12-21, Hellgate 1:34 v24: "i want solid movements on strcutures") | `tools/structmotion.js`; built by `"dress": "forge"` (tools/forgedeco.js) |
 | No plain rectangles popping up between background and structures, and no frame riding the screen (Evgeni 2026-12-21, same level) | never picked: moments.js `PLAIN`, typebuild `FX_OF`; `tests/forgedeco.js` |
+| The light changes inside a part, not only between parts: darker, another hue, glowing, back, about every 3-4 bars (Evgeni 2026-12-23: "I like the bit darkening ... could happen even more") | `tools/actdeco.js` `breath`; test `node tests/actdeco.js` |
+| In a wave part a surface the wave can slide on and one that kills never look alike (Evgeni 2026-12-23: "not really clear where you can slide or not") | `tools/wavesurf.js`, on by default; test `node tests/actdeco.js` |
+- A part of one mode lasts 7 s or more and may run on over a section change; mini or another speed lasts 2.8 s or more; no gravity portal there and back within 3 s (Evgeni 2026-12-23: "2 clicks and then switch"). Built by `tools/longparts.js`; check `tools/playnotes.js` SHORT PART, BACK FORTH.
+- Where the song plays the same bars again, a phrase of the gameplay comes back (`tools/songrepeat.py`, longparts `{echo, of}`); no check yet.
+- A run on GD's bare ground is not a part: give it its own floor with pits, else `mustplay.js` finds no block for a spike and takes the clicks out.
+- What moves inside a structure stays inside its cut-away the whole way (`node tests/actdeco.js`).
 | A long song is played in ACTS: each phase of the song has its own play, structure skin, sky and effects, and the level builds to its biggest hit (Evgeni 2026-12-23: "it has a lot of different phases and vibes. And these are not felt at all") | `tools/actdeco.js` acts, brief `dress.acts`; tools/seeplay.js SAME |
 | The song's biggest beat gets the level's biggest moment: speed, mode, look and a burst all change on it (same note, 189 s) | brief `dress.bang`; `tools/beatmarks.js` (rules.js "on the music") |
 | No growth pulses over the level: deco never scales up and back on the beat as a whole (big groups or many groups together); motion lives on small details, staggered, and light / colour carries the beat (Evgeni 2026-12-13, RGB dream: "no just those grothw pulses on the whole level its very crude and no pattern like"). GD's own music-pulsing objects count too: a scene drawn with them pulses by itself (which ids: DECOART.md, the bgart kit) | `tools/growpulse.js` (rules.js "grow pulse"; trigger trains; native ids once confirmed) |
@@ -385,3 +391,6 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 - Never a landing the player has to predict: no raised block behind a spike and a gap (tools/awkward.js `trap`), no hazard within 0.45 s of a slope's end (`rush`), no leap of 3+ rows down on to the first blocks of the next place (`drop`).
 - A flown part keeps its floor and its roof all the way, joins and grace included (tools/awkward.js `pit`), and no careless hand gets out over or under the picture (`out`).
 - No structure without lines inside or motion on it for a whole part (tools/dull.js).
+- The play is told from the picture at a glance (Evgeni 2026-12-23, Canvas Run): the background never in a structure's colour, few shapes in it, nothing round of an orb's size; tools/readplay.js (rules.js "read the play").
+- One sign for "stand here", one for "kills", one for "jump here" through the whole level, and both walls of a flown part in one colour (same notes). ⚠ no check yet.
+- A gate is a full-height line that is where its hitbox is and fills the passage; places turn into each other by a wipe, not through a drawn frame; tools/portalpass.js for the filling, ⚠ no check yet for the look.

@@ -15,7 +15,7 @@ const TPS = 240, B = 30, ID = { yellow: 35, pink: 140, red: 1332, blue: 67 }, NA
 const rngOf = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 
 // fly on from state s (a clone) in world w until `n` ticks are gone; returns the path
-const copy = s => { const c = { ...s }; c.used = s.used.slice(); return c; };
+const copy = s => GD.cloneState(s);
 function fly(w, s0, n) { const s = copy(s0), out = []; for (let i = 0; i < n && !s.dead; i++) { GD.step(w, s, { press: false, held: false }); out.push(copy(s)); } return out; }
 
 function plan(L, o = {}) {
@@ -66,7 +66,7 @@ function put(L, r, o = {}) {
   const spec = L.spec, TRIG = e => typeof e[0] === "number" && [899, 901, 1006, 1007, 1049, 1268, 1346, 1347, 1520, 1616, 1913, 1914, 1916, 2015].includes(e[0]);
   const col = e => Array.isArray(e) && typeof e[1] === "number" ? e[1] : null, keep = spec.objects.filter(e => { const c = col(e); return c == null || c < r.cut || TRIG(e); });
   const roof = Math.max(12, ...r.rows.map(q => q[2] + 1)), rows = r.rows.slice(), has = new Set(rows.map(q => q[1] + "," + q[2]));
-  for (const q of r.spots) { const c = Math.floor(q.x / B); rows.push([NAME[q.kind], c, q.g > 0 ? q.row : q.row - 1, { dx: +(q.x - c * B - 15).toFixed(2), ...(q.g < 0 ? { rot: 180 } : {}) }]); }
+  for (const q of r.spots) { const c = Math.floor(q.x / B); rows.push([NAME[q.kind], c, q.g > 0 ? q.row : q.row - 1, { dx: +(q.x - c * B - 15).toFixed(2), dy: q.g > 0 ? -12 : 12, ...(q.g < 0 ? { rot: 180 } : {}) }]); }
   for (let c = r.cut; c <= r.cEnd; c++) { if (!has.has(c + ",0") && !has.has(c + ",1") && !has.has(c + ",2")) rows.push(["spike", c, 0]); for (let y = roof; y < roof + 1; y++) if (!has.has(c + "," + y)) rows.push(["block", c, y]); }
   const next = Object.assign({}, spec, { objects: keep.concat(rows) }), S = next.sectionsInfo && next.sectionsInfo[next.sectionsInfo.length - 1]; next.signature = Object.assign({}, next.signature === true ? {} : next.signature, { hold: +Math.max(0.8, r.signHold || 1.6).toFixed(2) });   // the sign after the last pad, not 2% of a long song
   next.autoEnd = { from: r.cut, to: r.cEnd, hits: r.spots.map(q => +q.t.toFixed(3)) };

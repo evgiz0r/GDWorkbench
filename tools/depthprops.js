@@ -264,7 +264,7 @@ function dressCols(C) {   // made once per build context: 2 stations share them 
     steel: C([206, 210, 220]), steelD: C([150, 154, 168]),
     glass: { top: C([210, 236, 250], 0.5), front: C([190, 224, 246], 0.45), side: C([150, 190, 220], 0.45) }, juice: C([255, 170, 40], 0.75),
     salt: { top: C([240, 240, 244]), front: C([226, 226, 232]), side: C([180, 180, 192]) }, cap: C([170, 176, 190]),
-    napkin: [C([236, 110, 100]), C([120, 180, 230]), C([250, 220, 120])],
+    napkins: [C([236, 110, 100]), C([120, 180, 230]), C([250, 220, 120])],
     shoe: { top: C([60, 110, 200]), front: C([44, 88, 170]), side: C([30, 60, 120]) }, sole: { top: C([245, 245, 245]), front: C([226, 226, 230]), side: C([190, 190, 196]) },
     sock: [C([240, 120, 160]), C([120, 200, 230]), C([250, 210, 90])], slipper: { top: C([150, 110, 200]), front: C([126, 88, 176]), side: C([90, 60, 130]) },
     yarn: C([230, 80, 90]), yarnL: C([255, 140, 150]),
@@ -316,7 +316,7 @@ function dressing(env, d) {
       add(flat(rect(u - 9, u + 11, v + 3.2, v + 4.4), col.steel, 0.3, zo));
       add(flat(rect(u - 9, u + 5, v - 4.4, v - 3.6), col.steel, 0.3, zo)); add(flat(oct(u + 8, v - 4, 2.4, 8, 3.2), col.steelD, 0.3, zo)); void L; }
     else if (k === 4) { const H = near ? 8 : 13; add(prism(stw, oct(u, v, 3.6), H, 0, col.glass, z, zo, g)); add(flat(oct(u, v, 2.9), col.juice, H * 0.6, zo + 1)); }  // a glass of juice
-    else if (k === 5) { add(flat(rect(u - 8, u + 8, v - 7, v + 7), col.napkin[(u | 0) % 3], 0.2, zo - 1));                  // a napkin, a salt shaker on it
+    else if (k === 5) { add(flat(rect(u - 8, u + 8, v - 7, v + 7), col.napkins[(u | 0) % 3], 0.2, zo - 1));                  // a napkin, a salt shaker on it
       if (!near) { add(prism(stw, oct(u + 2, v, 2.2), 7, 0.2, col.salt, z, zo, g)); add(prism(stw, oct(u + 2, v, 2.2), 1.5, 7.2, { top: col.cap, front: col.cap, side: col.cap }, z, zo + 1, g)); } }
     else { add(prism(stw, oct(u, v, 9), 1.5, 0, col.plate, z, zo, g));                                                           // a sandwich
       add(prism(stw, rect(u - 6, u + 6, v - 4, v + 4), 1.5, 1.6, col.bread, z, zo + 1, g)); add(flat(rect(u - 6.5, u + 6.5, v - 4.5, v + 4.5), col.lettuce, 3.2, zo + 2));

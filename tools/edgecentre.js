@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node tools/edgecentre.js <level.gdlvl> [--route r.json] [--write out.json] [--range 16] [--margin 3]
+// node tools/edgecentre.js <level.gdlvl> [--route r.json] [--write out.json] [--range 16] [--margin 3] | --soon [2] [--write out.json]
 //   -> every input of a route (press AND release) with its STRICT window: the ticks it may move to with every other input
 //      held where it is and the whole level still clearing. Inputs within --margin ticks of a strict edge are moved to the
 //      middle of their window, one at a time, in order, each kept only if the level still clears. --write saves the
@@ -13,6 +13,13 @@
 // tools/latepress.js reads the same strict windows (rules.js "late press").
 //   Exported: strictWindows(GD, w, events, o) -> [{i, tick, type, lo, hi}] (lo / hi = how far it may move, ticks, <= 0 / >= 0)
 //             centre(GD, w, events, o) -> {events, moved, before, after}
+//             soonWindows(GD, w, events, o) -> the inputs with no room for a hand: see --soon
+// --soon [2]: the other reading, for a FAIR level instead of a safe route: a long ship has 0-tick strict windows by nature (every later
+//   input stays fixed), which hides the spots that really are one tick wide. Here each input (a tap = its press and release together)
+//   is moved and only the next SOON seconds must be lived through; under 2 ticks (8 ms) either way = NO ROOM, exit 1. The full Hellgate,
+//   2026-12-23: 115 inputs near a strict edge, but 3 with no room: the way out of a wave (a 1-tick press, a step behind the gate) and
+//   of a ship (a ledge one row over its door). The fix is the place: a level floor behind the gate, a small
+//   ramp. --write re-times the clicks round a spot first (ease), which is enough for a flight in an open corridor.
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 
@@ -68,7 +75,46 @@ function centre(GD, w, events, o = {}) {
   return { events: ev, moved, before, after };
 }
 
-module.exports = { strictWindows, centre, marginOf };
+// room for a hand at each input: how far it may move with the next `soon` seconds lived through (a tap moves as one)
+const SOON = 0.8, TAP = 4;
+function soonWindows(GD, w, events, o = {}) {
+  const ev = sortEv(events), R = o.range || 6, S = Math.round((o.soon || SOON) * 240), base = GD.run(w, ev).path, W = require("./winrun.js"), out = [];
+  for (let i = 0; i < ev.length; i++) {
+    if (!base[ev[i].tick]) continue;
+    const tap = ev[i].type === "press" && ev[i + 1] && ev[i + 1].tick - ev[i].tick <= TAP; if (o.only && !o.only(base[ev[i].tick])) { if (tap) i++; continue; }
+    const j = tap ? i + 1 : i, prev = i ? ev[i - 1].tick : -1, next = ev[j + 1] ? ev[j + 1].tick : Infinity;
+    const at = d => { if (ev[i].tick + d <= prev || ev[j].tick + d >= next) return null;
+      const e2 = ev.map((e, k) => k === i || k === j ? { type: e.type, tick: e.tick + d } : e), last = ev[j].tick + Math.max(0, d), from = Math.max(0, ev[i].tick + Math.min(0, d) - 1);
+      return !W.resume(GD, w, { run: { path: base } }, e2, from, q => q.tick > last + S || (q.tick > last && (q.tick & 7) === 0 && base[q.tick] && !q.dead && sameNow(q, base[q.tick]))).dead; };
+    const side = g => { for (let d = 1; d <= R; d++) { const x = at(g * d); if (x === null) return R; if (!x) return d - 1; } return R; };
+    out.push({ i, tick: ev[i].tick, type: tap ? "tap" : ev[i].type, mode: base[ev[i].tick].mode, x: base[ev[i].tick].x, lo: -side(-1), hi: side(1) }); i = j;
+  }
+  return out;
+}
+
+// a stretch of a flight with no room re-timed: the inputs round it moved a few ticks at random (seeded), kept while the tightest one gets
+// more room and the whole level still clears (the ship at 131-136 s of the full Hellgate: 1 tick -> 5 on every input, ~250 tries)
+function ease(GD, w, events, t, o = {}) {
+  const ev = sortEv(events), a = Math.max(1, ev.findIndex(e => e.tick >= (t - (o.before || 2)) * 240)); let b = ev.findIndex(e => e.tick > (t + (o.after || 2.5)) * 240); if (b < 0) b = ev.length - 1;
+  const until = ev[b].tick + 240, near = e => e.filter(x => x.tick < until);
+  const score = e => { const h = near(e); if (GD.run(w, h, { until }).path.length < until - 1) return -1;
+    const q = soonWindows(GD, w, h, { range: 5, only: (p => p.x >= x0 && p.x <= x1) }).filter(x => x.i >= a && x.i <= b).map(x => Math.min(-x.lo, x.hi)); return q.length ? Math.min(...q) * 10 + q.reduce((s, v) => s + v, 0) / q.length : -1; };
+  const path = GD.run(w, ev).path, x0 = path[ev[a].tick].x - 60, x1 = path[ev[b].tick].x + 60; let best = ev, bs = score(ev), seed = 7; const first = bs, rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, t0 = Date.now();
+  while (Date.now() - t0 < (o.ms || 15000) && bs < 50) { const e = best.map(x => ({ ...x }));
+    for (let k = 1 + Math.floor(rnd() * 3); k > 0; k--) { const i = a + Math.floor(rnd() * (b - a + 1)), d = Math.round((rnd() - 0.5) * 16), tap = e[i].type === "press" && e[i + 1] && e[i + 1].tick - e[i].tick <= TAP; e[i].tick += d; if (tap) e[i + 1].tick += d; }
+    if (e.some((x, i) => i && x.tick <= e[i - 1].tick)) continue;
+    const s = score(e); if (s > bs && clears(GD, w, e)) { bs = s; best = e; } }
+  return { events: best, from: Math.floor(first / 10), to: Math.floor(bs / 10) };
+}
+
+// rules.js "no room": the saved route's clicks a hand cannot make
+function checkNoRoom(file, room = 2) {
+  const io = require("./io.js"), GD = io.GD, L = io.readGdlvl(file), sol = require("./solutions.js").get(L.levelStr, true); if (!sol || !sol.events) return [];
+  const w = GD.playWorld(GD.makeWorld(L.level.objects, L.level.header)); if (!clears(GD, w, sortEv(sol.events))) return [];
+  return soonWindows(GD, w, sol.events).filter(x => Math.min(-x.lo, x.hi) < room);
+}
+
+module.exports = { checkNoRoom, ease, soonWindows, strictWindows, windowOf, centre, marginOf };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
@@ -81,6 +127,13 @@ if (require.main === module) {
   if (arg("spec", null)) { const S = require("./handpolish.js").load(arg("spec")), b = GD.makeWorld(S.objs, S.header), x = GD.run(b, sol.events).path, y = GD.run(full, sol.events).path;
     // (the dressed level may end a few ticks later: its end sign is its last object)
     if (Math.abs(x.length - y.length) < 240 && x.slice(0, y.length).every((p, i) => Math.abs(p.y - y[i].y) < 1e-6 && Math.abs(p.x - y[i].x) < 1e-6)) w = b; else console.log("edgecentre: the spec does not play as the level does, searching on the level"); }
+  if (a.includes("--soon")) { w = GD.playWorld(w); const room = +(arg("soon", 2)) || 2, noRoom = q => q.filter(x => Math.min(-x.lo, x.hi) < room); let q = soonWindows(GD, w, sol.events), bad = noRoom(q);
+    if (arg("write", null) && bad.length) { let ev = sol.events; const done = []; for (const x of bad) { const t = x.tick / 240; if (done.some(d => Math.abs(d - t) < 2)) continue; done.push(t); const r = ease(GD, w, ev, t); ev = r.events; console.log(`   eased round ${t.toFixed(2)} s: room ${r.from} -> ${r.to} ticks`); }
+      if (!clears(GD, full, ev)) { console.log("edgecentre: the eased route dies on the finished level, not written"); process.exit(1); }
+      fs.writeFileSync(arg("write"), JSON.stringify({ ok: true, events: ev })); q = soonWindows(GD, w, ev); bad = noRoom(q); }
+    console.log(`edgecentre --soon: ${q.length} clicks, ${bad.length} with no room (under ${room} ticks either way for the next ${SOON} s); ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    for (const x of bad) console.log(`   NO ROOM ${(x.tick / 240).toFixed(2)} s ${x.mode} ${x.type.padEnd(7)} ${x.lo}..+${x.hi} ticks, block ${(x.x / 30).toFixed(0)}`);
+    process.exit(bad.length ? 1 : 0); }
   const r = centre(GD, w, sol.events, { range: +arg("range", 16), margin: M, progress: (i, n, m) => process.stderr.write(`\r  ${i}/${n} inputs, ${m} moved`) });
   process.stderr.write("\n");
   if (!r.why && w !== full && !clears(GD, full, r.events)) r.why = "the centred route dies on the finished level";

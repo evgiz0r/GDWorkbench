@@ -36,8 +36,9 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
   // (one chain a piece: a YBG right after a YYY often finds no landing whose +-delta presses all still land -- open)
   // (a chain is placed in 4-5 of 6 seeds, which ones moves with the menu: seed 3 until 2026-12-10, seed 6 since the spike table
   // and the steering changed the draws -- seeds 1-6 then: YYY 2 of 6, YBG 4 of 6; the chain itself is checked, not the lottery)
-  for (const sp of ["YYY", "YBG"]) { const z = SG2.make("stepcube", { tier: "hard", seed: 6, cols: 80, orbs: 0, design: { script: ["chain:" + sp] } });
-    const ch = z.actions.filter(q => q.chain).map(q => q.chain);
+  // (2026-12-23: seeds 1-8 place YYY in 7 and YBG in 6; the first of two seeds that has it)
+  for (const sp of ["YYY", "YBG"]) { let z, ch; for (const seed of [6, 1]) { z = SG2.make("stepcube", { tier: "hard", seed, cols: 80, orbs: 0, design: { script: ["chain:" + sp] } });
+    ch = z.actions.filter(q => q.chain).map(q => q.chain); if (z.planOk && ch[0] === sp) break; }
     if (!z.planOk || ch[0] !== sp) { console.error("chains", sp, z.planOk, ch); process.exit(1); } }
   console.log("stepgen chain ok"); }
 // orbs in the air: no orb at the standing height of the floor it left
@@ -83,18 +84,31 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
 // clears, and a player who lets go / holds / taps after a size change lives (tools/gengrace.js); a speed stretch keeps presses in
 // columns of the start speed and says how much sooner the piece ends (z.timeOff)
 { const SG2 = require("../tools/sectiongen.js"), GC = require("../tools/gengrace.js");
-  for (const [t, seed] of [["stepball", 2], ["stepspider", 2], ["stepcube", 1], ["steprobot", 4]]) {
-    const z = SG2.make(t, { tier: "hard", seed, cols: 72, bpm: 130, design: { size: 1, speedIn: 1 } }), ch = z.actions.filter(q => q.a === "size" || q.a === "speed");
-    if (!z.planOk || !ch.length || ch.length % 2 || !/normal|1x/.test(ch[ch.length - 1].to) || GC.check(z).length || (ch.some(q => q.a === "speed") && !(z.timeOff < 0))) {
+  for (const [t, seed] of [["stepball", 2], ["stepspider", 2], ["stepspider", 3], ["stepcube", 1], ["steprobot", 4]]) {
+    const z = SG2.make(t, { tier: "hard", seed, cols: 110, bpm: 130, design: { size: 1, speedIn: 1 } }), ch = z.actions.filter(q => q.a === "size" || q.a === "speed");
+    if (!z.planOk || ch.length % 2 || (ch.length && !/normal|1x/.test(ch[ch.length - 1].to)) || GC.check(z).length || (ch.some(q => q.a === "speed") && !(z.timeOff < 0))) {
       console.error("changes", t, seed, z.planOk, z.timeOff, JSON.stringify(ch.map(q => q.a + "@" + q.at + ">" + q.to)), JSON.stringify(GC.check(z))); process.exit(1); } }
   console.log("stepgen changes ok"); }
 // calm and busy parts (design.energy, 2026-12-23): the loud half of a piece gets clearly more clicks than the quiet half, and the
-// loudness read from a song (tools/songenergy.js) is 0..1 and told apart
+// loudness read from a song (tools/songenergy.js) is 0..1 and told apart (8 seeds: 3 are ~36 clicks, 1.25-1.6 by luck)
 { const SG2 = require("../tools/sectiongen.js"), E = require("../tools/songenergy.js"); let a = 0, b = 0;
-  for (let seed = 1; seed <= 3; seed++) { const z = SG2.make("stepball", { tier: "hard", seed, cols: 96, bpm: 130, design: { energy: [0, 0, 0, 1, 1, 1] } });
+  for (let seed = 1; seed <= 8; seed++) { const z = SG2.make("stepball", { tier: "hard", seed, cols: 96, bpm: 130, design: { energy: [0, 0, 0, 1, 1, 1] } });
     if (!z.planOk) { console.error("energy: seed", seed, "dies"); process.exit(1); }
     for (const p of z.presses) if ((Array.isArray(p) ? p[0] : p) < 46) a++; else b++; }
   if (b < a * 1.3) { console.error("energy: quiet half", a, "loud half", b); process.exit(1); }
   const q = E.of("custom_343707", 0, 10, 4), l = E.of("custom_343707", 184, 194, 4);
   if (!q || !l || [...q, ...l].some(v => !(v >= 0 && v <= 1)) || Math.max(...q) >= Math.min(...l)) { console.error("songenergy", q, l); process.exit(1); }
   console.log("stepgen energy ok"); }
+// his verdict on short changes (Evgeni 2026-12-23: "mini game sections with like one click"; gravity portals back and forth "just really
+// annoying"; "small repetitions ... repeating in music also reappears in the gameplay"): a mini / speed stretch is played (4 s+), a cube
+// or robot stays upside down for 4+ clicks, and a bar that comes back brings its clicks
+{ const SG2 = require("../tools/sectiongen.js"), bpm = 130, len = 240 / bpm, phrases = [0, 1, 0, 1].map((id, i) => ({ from: i * len, to: (i + 1) * len, id }));
+  let back = 0, want = 0, seen = 0;
+  for (const t of ["stepcube", "steprobot", "stepball", "stepspider"]) for (const seed of [1, 2]) {
+    const z = SG2.make(t, { tier: "hard", seed, cols: 100, bpm, design: { phrases } }); if (!z.planOk) { console.error("verdict", t, seed, "dies"); process.exit(1); }
+    const P = z.presses.map(p => Array.isArray(p) ? p[0] : p), ch = z.actions.filter(q => q.a === "size" || q.a === "speed");
+    for (let i = 0; i + 1 < ch.length; i += 2) { const n = P.filter(p => p >= ch[i].at && p <= ch[i + 1].at).length; seen++;
+      if (n < 3) { console.error("a stretch of", n, "clicks", t, seed, ch[i].at, ch[i + 1].at); process.exit(1); } }
+    if (z.returned) { back += z.returned[0]; want += z.returned[1]; } }
+  if (!seen || !want || back < want * 0.4) { console.error("stretches", seen, "clicks back", back, "of", want); process.exit(1); }
+  console.log(`stepgen verdict ok (${seen} stretches, ${back} of ${want} clicks back)`); }

@@ -247,9 +247,9 @@ for (const hold of [true, false]) {
   const L = jumps(-99, 0).land;
   check("landing: a tap released in the air 14 ticks before landing does not jump", jumps(L - 14, 6).n === 1, `${jumps(L - 14, 6).n} jumps (landing tick ${L})`);
   check("landing: a press held through the landing jumps", jumps(L - 14, 30).n === 2, `${jumps(L - 14, 30).n} jumps`);
-  // the cube may jump the tick after its landing tick L (probe logs 2026-11-26, PHYSICS.md "Landing buffer"); GD reads the
-  // button's level a tick late, so a press still down ON the landing tick jumps, one let go the tick before does not
-  check("landing: a press still down on the landing tick still jumps (GD reads the level a tick late)", jumps(L - 3, 4).n === 2 && jumps(L - 3, 3).n === 1, `${jumps(L - 3, 4).n} / ${jumps(L - 3, 3).n} jumps`);
+  // the slope lab in GD (GDLM 114, PHYSICS.md "Two landing facts"): a release on the tick the cube lands does not jump, one a
+  // tick later does
+  check("landing: a press let go on the landing tick does not jump, one tick later it does", jumps(L - 3, 4).n === 1 && jumps(L - 3, 5).n === 2, `${jumps(L - 3, 4).n} / ${jumps(L - 3, 5).n} jumps`);
 }
 // a held cube bounces on the ground: the first (fresh) jump lands 102 ticks later and the held one goes the tick after the
 // landing (103); every held jump's first tick moves at the full jump speed (no gravity yet), so it flies a tick longer:

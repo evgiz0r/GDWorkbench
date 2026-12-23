@@ -15,10 +15,11 @@ if (require.main === module) require("./heavy.js").claim();
 "use strict";
 const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("./io.js");
+const { resume, same } = require("./winrun.js");
 const GROUND = new Set(["cube", "robot", "ball", "spider"]);
 
 function landings(levelStr, events, o = {}) {
-  const lv = typeof levelStr === "string" ? GD.parseLevel(levelStr) : levelStr, w = GD.makeWorld(lv.objects, lv.header);
+  const lv = typeof levelStr === "string" ? GD.parseLevel(levelStr) : levelStr, w = GD.playWorld(GD.makeWorld(lv.objects, lv.header));
   const ev = events.filter(e => typeof e === "object").slice().sort((a, b) => a.tick - b.tick);
   const base = GD.run(w, ev), P = base.path, cell = s => s.grounded && s.snapCy != null && s.snapCy > 0 ? s.snapCx + "," + s.snapCy : null;
   const planned0 = [...new Set(P.map(cell).filter(Boolean))].map(c => c.split(",").map(Number)), SH = o.shift || 48, found = new Map();
@@ -27,18 +28,27 @@ function landings(levelStr, events, o = {}) {
   const planned = { has: c => { const [x, y] = c.split(",").map(Number); return planned0.some(([px, py]) => py === y && Math.abs(px - x) <= 90); } };
   // o.x0 / x1 (units): only presses made inside that span (a --section rebuild checks the swapped part, tools/needs.js)
   const presses = ev.map((e, i) => i).filter(i => ev[i].type === "press" && (o.x0 == null || ((P[Math.min(ev[i].tick, P.length - 1)] || {}).x ?? 0) >= o.x0 - 300) && (o.x1 == null || ((P[Math.min(ev[i].tick, P.length - 1)] || {}).x ?? 0) < o.x1));
+  // each try starts from the route's own state at the first tick it differs, keeps no path, and ends early once it is back on the
+  // route (from there it stands only where the route stands, and ends as it ends)
+  const B = { run: base }, pl = new Map(), ok = c => { let v = pl.get(c); if (v == null) pl.set(c, v = planned.has(c)); return v; }, last = P.length - 1;
   for (const i of presses) {
     const s0 = P[Math.min(ev[i].tick, P.length - 1)] || {}; if (!GROUND.has(s0.mode)) continue;
     const rel = ev.findIndex((r, j) => j > i && r.type === "release");
     for (let d = -SH; d <= SH; d += 4) {
       if (!d) continue; const t = ev[i].tick + d; if (t < 1) continue;
       const e2 = ev.map((e, j) => j === i || j === rel ? Object.assign({}, e, { tick: e.tick + d }) : e).sort((a, b) => a.tick - b.tick);
-      const r = GD.run(w, e2), Q = r.path, end = Q.length - 1;
-      for (let k = t; k < Q.length; k++) { const c = cell(Q[k]); if (!c || planned.has(c)) continue;
-        if (end - k < 120) break;   // dies within 0.5 s of standing there: no way on
-        const clears = !r.dead && !!(Q[end] && Q[end].done), [cx, cy] = c.split(",").map(Number);
-        const was = found.get(c); if (!was || (clears && was.kind !== "SKIP")) found.set(c, { kind: clears ? "SKIP" : "LAND", x: cx, y: cy, block: +(cx / 30).toFixed(1), row: Math.round(cy / 30 - 0.5), press: presses.indexOf(i) + 1, shift: d, t: +(t / 240).toFixed(2), mode: s0.mode });
-        break; }
+      // back on the route counts from the tick both lists of inputs are the same again, the button too
+      const T = Math.min(t, ev[i].tick), m = Math.max(ev[i].tick, t, ...(rel < 0 ? [] : [ev[rel].tick, ev[rel].tick + d])), heldAt = L => { let h = false; for (const e of L) if (e.tick <= m) h = e.type === "press"; return h; };
+      const next = ev.find(e => e.tick > m), after = 1 + (heldAt(ev) === heldAt(e2) ? m : next ? next.tick : Infinity);
+      if (T >= last) continue;   // the route ended before this press
+      let k = -1, c = null, joined = false;
+      const s = resume(GD, w, B, e2, T, q => {
+        if (k < 0 && q.tick >= t) { const cq = cell(q); if (cq && !ok(cq)) { k = q.tick; c = cq; } }
+        return joined = q.tick > after && q.tick % 8 === 0 && q.tick < last && same(q, P[q.tick]);
+      });
+      if (k < 0 || (joined ? last : s.tick) - k < 120) continue;   // never off the route's blocks, or dead within 0.5 s of standing there: no way on
+      const clears = joined ? !base.dead && !!base.done : !s.dead && !!s.done, [cx, cy] = c.split(",").map(Number);
+      const was = found.get(c); if (!was || (clears && was.kind !== "SKIP")) found.set(c, { kind: clears ? "SKIP" : "LAND", x: cx, y: cy, block: +(cx / 30).toFixed(1), row: Math.round(cy / 30 - 0.5), press: presses.indexOf(i) + 1, shift: d, t: +(t / 240).toFixed(2), mode: s0.mode });
     }
   }
   return { presses: presses.length, list: [...found.values()].sort((a, b) => a.x - b.x) };

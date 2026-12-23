@@ -35,16 +35,20 @@ const what = (a, b) => { const o = []; if (a.mode !== b.mode) o.push(a.mode + " 
 const scope = q => { q.fail = q.noinput.dies || (q.big && q.held.dies) || !!(q.tap && q.tap.dies); return true; };
 function routeChecks(GD, w, events, path, o = {}) {
   const N = Math.round((o.secs ?? 0.5) * TPS), out = [];
+  // THE WHOLE ROUTE ONCE, FIRST: every try below is the route up to t and then something else, and lib/runcache.js goes on from a run it has
+  // seen. On a fresh world (a moved portal, a tried block) it had none, and each of the ~150 tries a change replayed the level from its start
+  // (2026-12-23: tools/portalstack.js on a 1:34 level, 293 s of the 298 s hand's round; now 1 s a check).
+  GD.run(w, events);
   for (let t = 1; t < path.length; t++) {
     const a = path[t - 1], b = path[t];
-    if (!a || !b || b.dead || keyOf(a) === keyOf(b)) continue;
+    if (!a || !b || b.dead || keyOf(a) === keyOf(b) || (o.at && !o.at(t))) continue;   // o.at(tick): only the changes it says yes to
     const pre = events.filter(e => e.tick < t), down = pre.length && pre[pre.length - 1].type === "press";
     const big = a.mode !== b.mode || !!a.mini !== !!b.mini || !!a.p2 !== !!b.p2, NN = big ? N : Math.round(N * 0.6);
     // INTO A FLIPPING MODE THE HOLD LIVES 0.75 s (2026-12-14, RainbowRoad v19's ball: a press held on from the ufo flipped the ball
     // into roof spikes and died 0.52 s after the portal, just past 0.5 s): a held press there is one flip (ball, spider) or the
     // biggest jump (robot), and its landing comes later than a cube's
     const tryIt = hold => { const ev = pre.slice(); if (down && !hold) ev.push({ tick: t, type: "release" }); if (!down && hold) ev.push({ tick: t, type: "press" });
-      const p = GD.run(w, ev).path, k1 = keyOf(b), NH = hold && big && FLIPS.has(b.mode) ? Math.round(NN * 1.5) : NN;
+      const NH = hold && big && FLIPS.has(b.mode) ? Math.round(NN * 1.5) : NN, p = GD.run(w, ev, { until: t + NH }).path, k1 = keyOf(b);
       for (let k = t; k < Math.min(p.length, t + NH); k++) { if (p[k].dead) return { dies: true, at: +((k - t) / TPS).toFixed(2), why: p[k].why }; if (k > t && keyOf(p[k]) !== k1 && !(NH > NN && p[k].mode === b.mode && keyOf(Object.assign({}, p[k], { grav: b.grav })) === k1)) break; }   // (its own flip is not the next change)
       return { dies: false }; };
     // A STRAY TAP RIGHT AFTER A FLIP PORTAL (2026-12-14, RainbowRoad v20: a tap 0.15 s after robot -> spider teleported the spider
@@ -56,7 +60,7 @@ function routeChecks(GD, w, events, path, o = {}) {
     const tapIt = () => { if (!big) return { dies: false };   // every mode change (v20.1 coordinator: cube -> ufo at 27.2 s died on a tap 0.13 s in)
       for (let t0 = t + 1; t0 <= t + Math.round(0.3 * TPS); t0++) { const ev = pre.slice(); if (down) ev.push({ tick: t, type: "release" });
         ev.push({ tick: t0, type: "press" }, { tick: t0 + 12, type: "release" });
-        const p = GD.run(w, ev).path;
+        const p = GD.run(w, ev, { until: t0 + Math.round(0.35 * TPS) }).path;
         for (let k = t; k < Math.min(p.length, t0 + Math.round(0.35 * TPS)); k++) { if (p[k].dead) return { dies: true, at: +((k - t) / TPS).toFixed(2), off: +((t0 - t) / TPS).toFixed(3), tick: t0, why: p[k].why }; if (k > t && p[k].mode !== b.mode) break; } }
       return { dies: false }; };
     if (!big && !GROUNDED.has(b.mode)) continue;   // a gravity / speed portal inside a flying section is its gameplay
@@ -123,7 +127,7 @@ function grace(GD, level, events = [], o = {}) {
   // (RGB dream v42, 2026-12-17) instead of stopping at the first
   const stuck = new Set();
   for (let round = 0; round < (o.rounds || 8); round++) {
-    const w = GD.makeWorld(level.objects, level.header), path = GD.run(w, events).path;
+    const w = GD.playWorld(GD.makeWorld(level.objects, level.header)), path = GD.run(w, events).path;
     const bad = routeChecks(GD, w, events, path, o).filter(q => q.fail), open = bad.filter(q => !stuck.has(q.t));
     if (!bad.length) return { removed, left: [] };
     if (!open.length) return { removed, left: bad };
@@ -135,7 +139,7 @@ function grace(GD, level, events = [], o = {}) {
       .map(h => ({ ...h, dist: Math.hypot(h.ob.x - s.x, h.ob.y - s.y) })).filter(h => h.dist < 45).sort((a, b) => a.dist - b.dist);
     if (!hs.length) { if (give()) return { removed, left: bad }; continue; }
     const h = hs[0], keep = level.objects.slice(); level.objects.splice(h.i, 1);
-    const w2 = GD.makeWorld(level.objects, level.header), r2 = GD.run(w2, events), last = r2.path[r2.path.length - 1];
+    const w2 = GD.playWorld(GD.makeWorld(level.objects, level.header)), r2 = GD.run(w2, events), last = r2.path[r2.path.length - 1];
     if (last.dead) { level.objects = keep; if (give()) return { removed, left: bad }; continue; }
     removed.push({ x: Math.round(h.ob.x), y: Math.round(h.ob.y), id: h.ob.id, t: q.t });
   }
@@ -143,7 +147,7 @@ function grace(GD, level, events = [], o = {}) {
 }
 
 function checkLevel(f, o = {}) {
-  const { GD, readGdlvl } = require("./io.js"), L = readGdlvl(f), w = GD.makeWorld(L.level.objects, L.level.header);
+  const { GD, readGdlvl } = require("./io.js"), L = readGdlvl(f), w = GD.playWorld(GD.makeWorld(L.level.objects, L.level.header));
   let ev = null;
   if (!o.static && o.route) ev = require("./gravrepeat.js").routeOf(f, o.route);   // --route r.json: a handed-over route
   if (!o.static && !ev) { const GR = require("./gravrepeat.js"); try { const S = require("./solutions.js").get(L.levelStr, true); if (S && S.events) ev = S.events; } catch (e) {}

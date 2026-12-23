@@ -5,7 +5,8 @@ const fs = require("fs"), path = require("path"), assert = require("assert"), R 
 const { build } = require("../tools/release_data.js");
 const D = build(path.join(R, "release"), false);
 const stages = D.stages.map(s => s.key);
-assert(/^https:\/\//.test(D.phone) && /^https:\/\//.test(D.project), "phone + project links");
+const link = s => /^https:\/\//.test(s) || /^link:[a-z0-9]+$/.test(s);   // on a computer without local/private_links.json a private page stays "link:<key>"
+assert(link(D.phone) && link(D.project), "phone + project links");
 for (const L of D.levels) {
   for (const k of ["id", "n", "name", "goal", "song", "version", "stage", "done", "open", "thread", "upload"]) assert(L[k] != null, `${L.id}: no ${k}`);
   assert(stages.includes(L.stage), `${L.id}: unknown stage ${L.stage}`);

@@ -40,6 +40,16 @@ Across all of it, `fireTriggers` self time was 47%: its toggle loop walked every
 375 + 275 + 127 min, Deadlocked 231 + 165 + 166 min, all runaways vs estimates of 4-15 min), tight.js 326 min (one run
 179 min), flystyle 137 min (Fingerdash 58 + 56 min), quality.js 100 min once.
 
+## The smooth ship, over 40 s -> 9-20 s a long piece (2026-12-23)
+
+A 143-column smooth ship in a typebuild took over 40 s a seed (7 of 9 seeds), so one join pass of the flyers demo took 6 min.
+Two causes, both work that changed nothing; the pieces are the same to the byte (hash of map, presses, free pieces, path, 6 seeds):
+- the exit loop (sectiongen make0, `DOOR_TYPES`) made it again up to 4 times with another exit asked, and the smooth ship does not
+  read the exit (`EXIT_AS_FLOWN`): one make now. A generator that starts to read `o.exit` comes off that list.
+- the orb pass tried orbs a smooth ship can always fly past: 0 placed in 24 pieces over 4 tiers, a third of the time. Skipped.
+
+What is left of one pass (seed 13011, 9.4 s): holds and slides ~3 s, the flight 1.2 s, garbage collection a quarter.
+
 ## Regenerating Hellgate and the tower as new levels, profiled (2026-12-02)
 
 Evgeni: "lets try with new layouts, on new levels" + "obviously we want to profile while we do those stuff". Cloud, 4 cores,
@@ -257,6 +267,87 @@ The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make
 - **Overriding NODE_OPTIONS** (say for `--cpu-prof`) drops the 8 GB heap flag of the cloud containers, and a 158k-object make then
   dies out of memory: keep `--max-old-space-size=8192` in it.
 - `tools/tickhash.js` runs on all cores less one (`--jobs`): every level in ~3 min.
+
+**The checks after a fix** (2026-12-23, the same level, 4 cores):
+
+| what | before | after | how |
+|---|---|---|---|
+| `rules.js`, all 145 rules | did not finish in 9 min on GDLM 113, 573 s on GDLM 111 | 49 s warm, 95 s cold | one read level, one world and one route shared by all rules (`io.js` `ONE`), rules on all cores, and the slowest scans looked up by column |
+| `rules.js` after a one-spot fix | the same | 21 s | `--since <old.gdlvl>` or `--from B --to B`: only the presses, moments and pieces there, the same findings |
+| timing windows after one spike went | 68 s | 13 s | windows carried from the last version (`carryWindowCache`): only a press whose searched ticks could meet a changed piece is measured again; a deco change costs 4 s |
+| "deco over player" | 27 s | 7 s | `VFX.poseAt(V, t)`: a group is posed when asked for, not every group at every moment |
+| the tests | one by one | all cores | `node tools/testall.js [--changed]` |
+| routes that die after a physics change | a full solve each, 13-50 min | full Hellgate remade (GDLM 103): 10 repairs in 4.5 s of search; with every timing window measured again, 202 s beside three other jobs | `node tools/routefix.js --all`: searched only where the route dies |
+| a section's seed pool made in parallel | every piece made twice from 2026-12-23 morning on: the children ran with `GDLM_WINPAR=0`, which was part of the cache key, so the parent never found their pieces | made once (`tests/gencache.js`); a swing piece holding a `-0` is kept too |
+| a section piece, generated (`SG.make`, one core) | step ball 11.4 s, ship moves 13.2 s (3 and 4 pieces) | 8.2 s, 9.8 s | the same pieces to the last cell: the objects round the player come sorted by kind, so the portal and body loops of `step()` skip the rest; a window check that stands where the solution stood again reads the rest off the solution (`difficulty.js` `follows`: 59% of a step ball's window ticks); small worlds take the environment once per 50 ms (`GD.pieceWorld`); no text made to round a number |
+| helper threads for a few small windows | 17.0 s for two hard ship pieces | 13.4 s | threads only when there is work left for them (`difficulty.js` POOL) |
+| `make.js` after a play change on a built 1:34 level (GDLM 110, 60k objects) | 420-575 s (builds of 2026-12-21) | 109 s with four tests running beside it (85 s of CPU) | windows carried over and measured on all cores, `playWorld` in every replay (the prejump check too), objopt once |
+
+**One section of a built level made again** (2026-12-23, `typebuild --run --section N --jobs 4`, GDLM 110: 94 s of level, 13 sections):
+
+| what | before | after | how |
+|---|---|---|---|
+| layout + solve + deco | ~7 min | 34-40 s | windows carried over, play worlds, all cores (above) |
+| the hand's round (`handround.js`) | 298 s | 36 s | its grace checks (`transitions.js`) start each try where the change is: the route runs once in the same world, then every try carries on from it |
+| would-be patches, the swapped section (`needs.js --sections`) | 36 s | 5 s | the orbs, dead ends and landings of that stretch only, in one play world |
+| would-be patches, the whole level | 284 s | 9 s (54 s at first), the same findings | the same; "unplanned landings" (tools/landskip.js) tries each press from the route's own state and stops once back on it: 28 s -> 4 s, checked by tests/landskip.js against whole runs |
+| where the next section can start (`entryRange`) | 60 s, one core | the sections stage it sits in went 111 -> 72 s | its 6-8 trial pieces made side by side |
+| the whole swap | 12.2 min | 5.1 min | 6.4 with the first four rows, 5.1 with the pieces side by side and nothing beside it; the level is the same, object for object. Now: sections 2.1, make 0.7, needs 0.15, hand's round 1.4, make again 0.7 min |
+
+- **A try stopped early starts the next one** (`lib/runcache.js` "parts"): the cache kept only runs that reached their own end, so a tool that
+  asks about one spot after another in a level nobody had run whole replayed it from its first tick each time. A run stopped by
+  `until` is now kept to start from (never joined, never handed out as an ended run). `node tests/runcache.js`, ~30 s.
+- **A tool that tries many changes on one level** runs the route once first in the world it will use, passes `from` and `until`
+  (`maxTicks` is not an option of `GD.run`: it was silently ignored in `orbneed.js`, whose every try ran to the level's end), and works in
+  `GD.playWorld(w)`.
+- **The piece cache's key** (`tools/gencache.js` `codeKey`) held every file in lib/, so an edit to the viewer (scene.js, vfx.js: several a
+  day) threw every generated piece away; and it missed `flyphrases.js` and `sightread.js`, so an edit there kept handing out the
+  old pieces. Now: the generator's files, what they load, and the lib/ files those load (`tests/gencache.js` checks it).
+- **A build made only to be timed or tested: `GDLM_WORKBENCH=0`**, or `typebuild --run` puts it in his viewer as the level's newest version.
+
+- A new rule that loops over presses, moments or pieces asks `ONE.inTick(t)`, `ONE.inSec(s)`, `ONE.inX(x)` first (or takes `at`): all
+  true on a full run. Its findings must name a place ("block N", "at N s"), or they land in the "not about one place" list.
+- A field that holds object indices inside a state goes into `STATE_REFS` (lib/physics.js), or carried windows are lost when an
+  object is inserted before it. Changing physics, difficulty or incsolve empties every window cache once.
+
+- **The human plan of a solved run** (lib/natural.js, lib/difficulty.js), the longest part of `make` on a level with no route and of
+  `routefix --solve`. After a flying stretch was flown anew the search went on past the point where it was back on the old route's exact
+  state; it stops there now. And a window was measured again whenever the state differed in something that is not read (the drawn trail,
+  the wave's last rise outside wave, a head hit after the button was up); the cache's key leaves those out. CPU: GDLM 99 90 -> 36 s, 113
+  Rainbow Road's bare layout 281 -> 132 s, 116 and 78 5-7% less, 114 (all flying) 4% more. Same route on 99, 78 and 116; 113 has 138 presses
+  against 139 and costs 2% more (7.23 / 7.08), its tightest windows the same.
+- **A saved route for every level**: on 2026-12-23 32 of 105 levels in levels/ failed tests/saved_routes.js. `node tools/routefix.js
+  <levels> --solve --jobs 3` solved, mended or borrowed them (1-60 s of search a level, 40-370 s with the human plan and every timing window,
+  beside other jobs); `--taps` split long holds (11 levels, 1-30 s each). What is left is in tests/known_failing.json.
+- **`tools/testall.js`-size checks**: tests/saved_routes.js runs in 4 processes on play worlds (over 2 min -> 43 s).
+
+### One class of state (2026-12-23)
+
+A step of the sim read its state and its world through V8's slowest path, because hardly any two states had the same hidden class. Three
+causes, each fixed in lib/physics.js; every level's run is the same tick for tick (`tools/tickhash.js` on both trees).
+
+- **States of many shapes.** `{ ...s }` keeps a state fast but gives it the shape of whatever fields it had so far, in the order they came.
+  Now every state is made by `State(s)`: all fields, always in one order; `GD.cloneState(s)` is the copy, in every solver and tool. Six
+  fields that change every tick (`STATE_NUM`: x, y, vy, rot, floorY, ceilY) are kept as plain numbers in place; as "anything" fields each
+  write made a new number object.
+- **The play world was a dictionary.** `Object.assign(p, w, {...})` in `playWorld` turned the world into a hash table, ~65 slow lookups a
+  step. It is made once by a spread, then only changed fields are copied. The same for moved and turned copies of objects.
+- **Camera lists walked from the start each tick** (offAt, staticBand, offsetBand): a binary search now.
+
+| | before | after |
+|---|---|---|
+| a step, Hellgate short | 2141-2578 ns | 1037-1085 ns |
+| a step, Clubstep (100) | 3750-3907 ns | 1012-1069 ns |
+| a step, GDLM 116 | 3034-4951 ns | 875-934 ns |
+| a step, Hellgate 1:34 (110) | 5861-7386 ns | 993-1016 ns |
+| generating a shipmoves section (2 seeds) | 5.5 s | 0.9 s |
+| stepball / motifwave | 3.6 / 0.6 s | 2.2 / 0.4 s |
+| smoothship, smoothswing, stepspider, stepcube | 5.2 / 9.5 / 5.3 / 5.3 s | the same within 5% |
+
+**A new state field** gets a line in `State`, or it is lost at the next copy: `node tests/fast_states.js` lists fields the sim sets that `State`
+does not copy, and fails when a replay's states are not one class or a world is a dictionary. **How it was found**: a CPU profile shows only
+"step" being slow. `node --prof` + `--prof-process` names the builtins, and much time in `LoadIC` / `KeyedLoadIC` means reads that miss;
+`node --allow-natives-syntax` with `%HasFastProperties(o)` and `%HaveSameMap(a, b)` then says which object it is.
 
 ## A deco-only change (2026-12-01, Evgeni: "no 14minutes" for a Hellgate re-deco)
 
@@ -593,6 +684,29 @@ same order), and a moved copy is kept on its object while its offset stays (no c
 same presses and steps on all 21 cases: move_c_crowd_1 1.88 -> 0.75 s, move_c_1 0.62 -> 0.38 s, the whole bench 75.0 ->
 68.7 s. Tried and dropped: a moves-only shortcut past poseOf (no gain, and (x + dx) - x is not always dx in floats).
 Next: re-time Deadlocked on the PC (confirmation only); a y cull of far moving objects needs every caller checked first.
+
+**The long levels** (`run --modern`, 2026-12-23): the 24 cases above end in 0.1-15 s, so a slowdown on a real level of today did not show.
+`--modern` solves six instead, on the play world, from nothing. The search before and after "Passes
+that start over" below, run side by side at the same time: 116 smooth flying 27.8 -> 7.7 s, 113 Rainbow Road's bare layout 40.4 -> 11.5 s,
+121 the full Hellgate (3:51) 58.7 -> 19.2 s, 44 the older full Hellgate (not one of the six) 35.2 -> 19.0 s. All six clear at the same grain; five give the same presses, the full Hellgate
+327 against 326 (two lines that count the same, met in another order).
+
+**Passes that start over** (2026-12-23). `node tools/sweepgrain.js <level> --every coarse --passes` prints every sweep a solve took. On a
+long level most of the time went into passes that play again what the one before had played:
+- After a strict pass (no portal skipped) fails, the same search runs with skips allowed. That was the whole search a second time, to add
+  the few lines the strict one had dropped at a skipped portal. Now the strict pass leaves a log: each dropped line, and per tick from the first
+  of them the keys its front held, what changed in the portals' reach and how many flyers it kept. The second pass plays only the dropped
+  lines and loses a line where a strict one had the same key (a line with no skip always wins there), so its result is the one the
+  whole search gives. No dropped line: no second pass at all. The full Hellgate's steps 5.55 M -> 1.89 M, 113's 3.73 M -> 0.74 M.
+  The whole search still runs where the log cannot speak for it: over 1e6 keys, a front cut by the cap or by the dual mirror rule, a
+  goal or a corridor (`goal`, `keep`), a strict route turned down at the end. `GDLM_SKIPLOG=0` = always.
+  Tried first and dropped: the dropped lines alone, without the keys. Lines a strict twin should have ended lived on and changed the
+  grain and the route (fly_a_g3_s2_1 3.4 -> 11.6 s).
+- A line that does not split is stepped in place; only a split copies the state. Each tick used to copy every state and keep it for
+  good. The button's changes hang on the line as a chain instead of a parent per tick. Turned gameplay still copies (skipsTurned reads
+  the state before the step). Same presses, grain and steps on all 24 short cases.
+- What is left: the pass that wins is now most of the time. Next: several grains at once in workers (tools/winpar.js has the pattern),
+  and the key strings (`fkey`).
 
 ## Per section, one level deeper (2026-11-29)
 
@@ -1053,3 +1167,31 @@ lib/runcache.js joins a changed run to the cached one only when every field is e
 its last `hover`: a press moved in a wave was replayed to the end of the level each time (0.45 s a try on the 3:51 Hellgate).
 tools/edgecentre.js ignores those three fields to join (its result is replayed on the whole level): 1 h -> 78 s, same windows as full
 replays on Hellgate 1:34. make.js's timing windows (tools/solutions.js measureWindows) still pay it: 10+ min after `thin:` on that level.
+
+## Plan checks find their world by a cheap key (2026-12-23)
+
+A smooth corridor carries thousands of off-grid objects (`z.free`), and tools/layoutcheck.js `planCheck` turned all of them into a
+string on every call just to look its world up. The key now holds the map and the few settings, plus a 64-bit hash of `z.free` kept per
+array (`freeHash`). A 132-column smooth ship piece generates in 11.5 s instead of 25 s, the output bit for bit the same (ship, swing
+and wave hashed against `GDLM_PC_MEMO=0`).
+
+**Smooth ship / swing seeds are made in parallel (2026-12-23).** A smooth ship or swing plans its flight from the real run-up, so
+each seed is made twice (typebuild `runUp`), and the second make was never in the parallel pre-pass: a 13 s ship section made its
+16 seeds one after another in the main process (~11 s each, 10+ min). The pre-pass now records the second make too (`runTwice`), the
+seeds that get checked are pre-made the same way, there is no draft pass for them (a draft costs as much as the piece), and their
+pool is 8 seeds, not 16 (15 of 16 already met both seams).
+The larger cause sat in tools/gencache.js: a piece with a `-0` in it (the smooth walls' rotations) did not equal its JSON copy, so no
+smooth ship, swing or phrased wave was ever kept: every parallel round's work was thrown away and made again one by one. `-0` now counts as 0.
+And gen_batch's children run with GDLM_WINPAR=0, which was part of the cache key: they wrote to another folder than the parent read, so the
+parallel pre-pass helped NO type since that switch came in. The switch is out of the key (speed only); `node tests/gencache.js` had caught it.
+And each smooth seed starts from the guesses its section began with (entry offset, join length), so no seed waits for the one before it.
+
+## Opening a level with 50,000 triggers (2026-12-23, the turning tower)
+
+`SCENE.prepare` (every picture tool and the viewer) took 70 s and 4.3 GB on GDLM 123 (186k objects, 54k triggers), so several judge tools at
+once ran out of memory. Two causes, both quadratic in the number of triggers, both fixed: 8 s and 1.2 GB.
+- `lib/physics.js` copied the whole "which triggers fired" record at every firing. Runs made for a picture (`world.drawRun`, set by
+  scene.js and sceneview.js) keep the last 256 firings on a shared base (`layerFired`). The solver's states are untouched.
+- `lib/vfx.js` sorted its queue again for every event: the level's own triggers are sorted once, only the spawned ones wait in a small queue.
+Checked: fires, events and posed objects hash the same before and after on 11 levels (Hellgate, House, Canvas Run, Rainbow Road ...).
+`tools/gaps.js` also starts only as many measures at once as fit the free memory (1.6 GB per MB-scale level).

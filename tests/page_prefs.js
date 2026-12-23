@@ -15,6 +15,7 @@ const dirs = ["viewer", "board", "board2", "workboard", "features", "release"].f
 const files = dirs.flatMap(d => fs.readdirSync(path.join(R, d)).filter(f => f.endsWith(".html")).map(f => path.join(d, f)))
   .concat(fs.readdirSync(path.join(R, "tools")).filter(f => /_page\.(js|html)$|_tab\.js$/.test(f)).map(f => path.join("tools", f)));
 const ALLOW = {
+  "tools/logo_page.js": ["folds"],      // a builder, not a page: its page is one grid of logo cards, no sections
   "viewer/draw.html": ["folds"],        // a drawing board: its panels are tool palettes, not sections
 };
 // A RATCHET for the pages that broke a check when this test was written (2026-11-28; owned by other threads, or sub-headers

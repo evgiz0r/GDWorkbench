@@ -7,6 +7,7 @@
 //      "arrow into the spike", GDLM 50 v2) -- still beaten, that arrows issue gone, no new issue, nothing else
 //      changed, the original's bytes the same. Takes the heavy slot (a route re-plan: seconds to a minute).
 "use strict";
+const { spawnSync } = require("child_process");
 const quick = process.argv.includes("--quick");
 if (!quick) require("../tools/heavy.js").claim();
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
@@ -67,12 +68,14 @@ ok(FAM.classify("the colours feel off").length === 0, "no family for an unknown 
 const F61 = path.join(ROOT, "levels", "archive", "gdlm_61_lantern_towers.gdlvl");
 const hash = f => crypto.createHash("sha1").update(fs.readFileSync(f)).digest("hex");
 const h0 = hash(F61);
-const L = E.loadLevel(F61), route = E.routeOf(L);
-const sp = E.parseSpot("b40", L, route);
+const L = E.loadLevel(F61);
+if (!E.routeOf(L)) spawnSync(process.execPath, [path.join(ROOT, "tools", "solutions.js"), F61], { stdio: "ignore", windowsHide: true, env: { ...process.env, GDLM_HEAVY: "off" } });   // an archived level: its route is not in git (~30 s, once per computer)
+const route = E.routeOf(L);
+const sp = E.parseSpot("b40", L, route); sp.playerY = 15;   // the edits below are about the ground there, wherever today's route happens to fly
 ok(sp.col === 40 && Math.abs(sp.x - 1200) < 1, "spot b40 = x 1200");
 ok(Math.abs(E.parseSpot("x=1200", L, route).x - 1200) < 1 && Math.abs(E.parseSpot("t=" + sp.t, L, route).x - 1200) < 6, "spot by x and by time agree");
 const r1 = E.apply(L.level, P("remove these spikes"), sp), d1 = E.diff(L.level.objects, r1.objects);
-ok(d1.removed.length === 2 && d1.added.length === 0 && d1.removed.every(o => (require("../lib/objects.js").objInfo(o.id) || {}).kind === "hazard"), "remove these spikes at b40: exactly the 2 pit spikes");
+ok(d1.removed.length === 3 && d1.added.length === 0 && d1.removed.every(o => (require("../lib/objects.js").objInfo(o.id) || {}).kind === "hazard"), "remove these spikes at b40: exactly the pit's 3 spikes");
 const r2 = E.apply(L.level, P("lower this block by 1"), sp), d2 = E.diff(L.level.objects, r2.objects);
 ok(d2.removed.length === d2.added.length && d2.added.every(o => d2.removed.some(q => q.id === o.id && Math.abs(q.x - o.x) < 1 && Math.abs(q.y - 30 - o.y) < 1)), "lower: same pieces, 30 units down");
 ok(r2.changes.some(c => /under the ground/.test(c.what)), "lowering a ground block warns it vanishes");
@@ -92,6 +95,13 @@ ok(RT.tierOf(0.2) === "Easy" && RT.tierOf(1.0) === "Hard", "tier cuts as DIFFICU
   const r = E.apply(L.level, ce.find(c => /shorter/.test(c.why)).ops, { x: a.x, col: 36, block: 36, y: null, playerY: 15 });
   ok(E.diff(L.level.objects, r.objects).removed.length === 1, "a row one shorter removes one hazard"); }
 
+// 3c. gone and new issues: the same thing under other numbers is not new, the same kind elsewhere is
+{ const I = (rule, text, block = null) => ({ rule, text, block }), c = E.compareIssues(
+    [I("ending", "WALK: the last press is at 38.1 s"), I("arrows", "mark at 40", 40), I("orbs", "orb at block 10", 10), I("orbs", "orb at block 11", 11)],
+    [I("ending", "WALK: the last press is at 38.4 s"), I("arrows", "mark at 55", 55), I("orbs", "orb at block 11", 11)]);
+  ok(c.added.length === 1 && c.added[0].block === 55, "only the mark at 55 is new: " + JSON.stringify(c.added));
+  ok(c.fixed.map(q => q.block).join() === "40,10", "the mark at 40 and the orb at 10 are gone: " + JSON.stringify(c.fixed)); }
+
 // 4. one real edit end to end (heavy: a route re-plan)
 if (!quick) {
   const out = path.join(ROOT, "local", "tmp", "test_edit_61.gdlvl");
@@ -101,7 +111,8 @@ if (!quick) {
   ok(rep.ok && rep.file, "the edit ran: " + (rep.error || ""));
   ok(rep.beaten, "still beaten after the edit (" + rep.solve + ")");
   ok(rep.added === 1 && rep.removed === 1 && rep.elsewhere === 0, "one object moved, nothing else changed");
-  ok(rep.checks.fixed.some(q => q.rule === "arrows" && q.block === 36.5), "the arrows issue at 36.5 is gone");
+  // (the mark's own rules: "arrows" reads another set of marks since the target marks came, so any of the three)
+  ok(rep.checks.fixed.some(q => ["arrows", "indicator target", "indicator spike", "indicators"].includes(q.rule) && q.block === 36.5), "the mark's issue at 36.5 is gone: " + rep.checks.fixed.map(q => q.rule + "@" + q.block).join(", "));
   ok(rep.checks.added.length === 0, "no new issue: " + rep.checks.added.map(q => q.rule + " " + q.text).join("; "));
   ok(hash(F61) === h0, "the original file is untouched by the edit");
 }

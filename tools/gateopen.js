@@ -18,7 +18,7 @@ const fs = require("fs"), path = require("path");
 const { GD } = require("./io.js"), SW = require("./swapsection.js"), TR = require("./transitions.js"), M = require("./make.js");
 const TPS = 240, B = 30;
 
-const copy = s => { const c = { ...s }; c.used = s.used.slice(); return c; };
+const copy = s => GD.cloneState(s);
 const cellOf = o => [Math.floor(o.x / B), Math.floor(o.y / B)];
 const kindOf = o => (GD.objInfo(o.id, o) || {}).kind;
 
@@ -79,6 +79,8 @@ function same(w, L, t) { const P = L.run.path, a = Math.max(1, t - TPS), b = Mat
   while (s.tick < b) { let press = false; while (i < L.ev.length && L.ev[i].tick === s.tick) { held = L.ev[i].type === "press"; press = press || held; i++; } GD.step(w, s, { press, held }); if (s.dead) return false; const q = P[s.tick]; if (q && Math.abs(q.y - s.y) > 40) return false; }
   const q = P[b]; return Math.abs(q.y - s.y) < 0.01 && Math.abs(q.vy - s.vy) < 0.01 && q.grav === s.grav; }
 
+// (a deleted block is moved far under the level, not taken out: a state counts the portals and orbs it has used by their place in the world's
+// list, so with one object less the copied state pointed at others, or past the end -- GDLM 130's rebuild died there, 2026-12-23)
 function open(L, t, o = {}) {
   let objs = L.objs, done = [], w = GD.makeWorld(objs, L.header), D = wrong(w, L, t), c = cost(D); const was0 = dying(D);
   const x0 = L.run.path[t].x;
@@ -86,27 +88,37 @@ function open(L, t, o = {}) {
     const near = objs.filter(q => Math.abs(q.x - x0) < 900 && /solid|hazard|slope/.test(kindOf(q))), spots = []; for (const d of D) if (!spots.some(s => Math.hypot(s.x - d.x, s.y - d.y) < 25)) spots.push(d);
     const cand = []; for (const d of spots.slice(0, 5)) cand.push(...repairs(objs, d, near, L, t)); let best = null; const tried = new Set();
     for (const q of cand) { const key = JSON.stringify([q.add, q.del.map(z => [z.x, z.y])]); if (tried.has(key)) continue; tried.add(key);
-      const del = new Set(q.del), o2 = objs.filter(z => !del.has(z)).concat(q.add.map(e => M.toObj(e)).flat()), w2 = GD.makeWorld(o2, L.header); if (!same(w2, L, t)) continue;
+      const del = new Set(q.del), o2 = objs.map(z => del.has(z) ? { ...z, y: -9000 } : z).concat(q.add.map(e => M.toObj(e)).flat()), w2 = GD.makeWorld(o2, L.header); if (!same(w2, L, t)) continue;
       const D2 = wrong(w2, L, t), c2 = cost(D2), rank = c2 * 10 + q.add.length + q.del.length; if (c2 < c - 0.02 && (!best || rank < best.rank)) best = { q, objs: o2, D: D2, c: c2, rank }; }
     if (!best) break; done.push(best.q); objs = best.objs; D = best.D; c = best.c;
   }
   return { done, objs, left: dying(D), was: was0, D };
 }
 
-module.exports = { open, wrong, cost, dying };
+// every change of a joined level that kills a wrong input, opened in its spec: L = { objs, header, w, ev, run } of that spec's play. The spec is
+// changed only when the route still plays to the end. -> { found, done: [{ t, change, was, left, how }], lines, clears } (typebuild runs it on
+// each join check, 2026-12-23: GDLM 130's swing and wave gates each cost the build two rounds of new seeds and were still shut after them)
+function fix(spec, L, o = {}) {
+  const F = TR.routeChecks(GD, L.w, L.ev, L.run.path, { secs: 0.5 }).filter(f => f.fail && (!o.only || o.only.some(t => Math.abs(t - f.t) < 1)));
+  let objects = spec.objects; const done = [], lines = [];
+  for (const f of F) { const t = Math.round(f.t * TPS); let k = t; while (k < t + 4 && L.run.path[k].mode === L.run.path[t - 3].mode) k++; const r = open(L, k);
+    const how = r.done.map(q => q.what + " " + (q.add.length ? q.add.map(e => e.slice(0, 3).join(" ")).join("+") : q.del.map(o => cellOf(o).join(":")).join(" "))).join("; ");
+    lines.push(`${f.t} s, block ${f.x}, ${f.change}: ${r.was} -> ${r.left} dying${how ? " by " + how : ""}${r.left ? "; left: " + [...new Set(r.D.map(d => d.kind + " at " + (d.x / B).toFixed(1) + ":" + (d.y / B).toFixed(1)))].slice(0, 4).join(", ") : ""}`);
+    if (!r.done.length) continue; L.objs = r.objs; L.w = GD.makeWorld(L.objs, L.header); done.push({ t: f.t, change: f.change, was: r.was, left: r.left, how });
+    const cells = new Set(r.done.flatMap(q => q.del.map(o => cellOf(o).join() + (kindOf(o) === "hazard" ? "h" : "b"))));
+    if (cells.size) objects = objects.filter(e => { if (!Array.isArray(e) || typeof e[1] !== "number") return true; const b = cells.has(e[1] + "," + e[2] + "b"), h = cells.has(e[1] + "," + e[2] + "h"); if (!b && !h) return true; const k2 = [].concat(M.toObj(e)).map(kindOf)[0]; return !(b && k2 === "solid") && !(h && k2 === "hazard"); });
+    objects = objects.concat([`// tools/gateopen.js: ${f.t} s, ${f.change}: a wrong input lives now`], r.done.flatMap(q => q.add)); }
+  const R = GD.run(L.w, L.ev); if (R.done && done.length) spec.objects = objects;
+  return { found: F.length, done, lines, clears: !!R.done, diesAt: R.done ? null : R.path.length / TPS };
+}
+
+module.exports = { open, fix, wrong, cost, dying };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; }, rt = arg("--route");
   if (!a[0] || !rt) { console.log("usage: node tools/gateopen.js <spec.json> --route r.json [--write] [--only t,t]"); process.exit(1); }
-  const L = SW.load(a[0], rt), only = arg("--only") && arg("--only").split(",").map(Number);
-  const F = TR.routeChecks(GD, L.w, L.ev, L.run.path, { secs: 0.5 }).filter(f => f.fail && (!only || only.some(t => Math.abs(t - f.t) < 1)));
-  console.log(`${F.length} change(s) that kill a wrong input`); const spec = JSON.parse(fs.readFileSync(a[0], "utf8")); let n = 0;
-  for (const f of F) { const t = Math.round(f.t * TPS); let k = t; while (k < t + 4 && L.run.path[k].mode === L.run.path[t - 3].mode) k++; const r = open(L, k);
-    console.log(`  ${f.t} s, block ${f.x}, ${f.change}: ${r.was} -> ${r.left} dying${r.done.length ? " by " + r.done.map(q => q.what + " " + (q.add.length ? q.add.map(e => e.slice(0, 3).join(" ")).join("+") : q.del.map(o => cellOf(o).join(":")).join(" "))).join("; ") : ""}${r.left ? "; left: " + [...new Set(r.D.map(d => d.kind + " at " + (d.x / B).toFixed(1) + ":" + (d.y / B).toFixed(1)))].slice(0, 4).join(", ") : ""}`);
-    if (!r.done.length) continue; n++; L.objs = r.objs; L.w = GD.makeWorld(L.objs, L.header);
-    const cells = new Set(r.done.flatMap(q => q.del.map(o => cellOf(o).join() + (kindOf(o) === "hazard" ? "h" : "b"))));
-    if (cells.size) spec.objects = spec.objects.filter(e => { if (!Array.isArray(e) || typeof e[1] !== "number") return true; const b = cells.has(e[1] + "," + e[2] + "b"), h = cells.has(e[1] + "," + e[2] + "h"); if (!b && !h) return true; const k2 = [].concat(M.toObj(e)).map(kindOf)[0]; return !(b && k2 === "solid") && !(h && k2 === "hazard"); });
-    spec.objects.push(`// tools/gateopen.js: ${f.t} s, ${f.change}: a wrong input lives now`, ...r.done.flatMap(q => q.add)); }
-  const R = GD.run(L.w, L.ev); console.log(R.done ? "the route clears" : "THE ROUTE DIES at " + (R.path.length / TPS).toFixed(2));
-  if (a.includes("--write") && n && R.done) { fs.writeFileSync(a[0], JSON.stringify(spec)); console.log(`written: ${n} way(s) in`); }
+  const L = SW.load(a[0], rt), spec = JSON.parse(fs.readFileSync(a[0], "utf8")), r = fix(spec, L, { only: arg("--only") && arg("--only").split(",").map(Number) });
+  console.log(`${r.found} change(s) that kill a wrong input`); for (const l of r.lines) console.log("  " + l);
+  console.log(r.clears ? "the route clears" : "THE ROUTE DIES at " + r.diesAt.toFixed(2));
+  if (a.includes("--write") && r.done.length && r.clears) { fs.writeFileSync(a[0], JSON.stringify(spec)); console.log(`written: ${r.done.length} way(s) in`); }
 }

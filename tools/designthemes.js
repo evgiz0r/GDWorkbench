@@ -124,6 +124,9 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     else if (ch === "↗" || ch === "↘") SAMPLE.push([1704, c, r, { rot: ch === "↗" ? -45 : 45 }]);   // a dash orb turned 45 degrees (tools/stepgen.js dash)
     else if (ch === "J") SAMPLE.push([35, c, r, { dy: -13 }]);
     else if (ch === "K") SAMPLE.push([67, c, r, { dy: -13 }]);
+    // k pink pad on the floor; p / l a yellow / pink pad hanging from the roof (for a player upside down; tools/stepgen.js hop)
+    else if (ch === "k") SAMPLE.push([140, c, r, { dy: -13 }]);
+    else if (ch === "p" || ch === "l") SAMPLE.push([ch === "p" ? 35 : 140, c, r, { dy: 13, flipY: true }]);
     else if (ch === "T") SAMPLE.push([1332, c, r, { dy: -13 }]);   // red pad (tower climbs)
     else if (ch === "<" || ch === ">") SAMPLE.push([2900, c, r, { props: Object.assign({ "166": "2", "167": ch === "<" ? "3" : "4" }, TURNS.get(c + "," + r)) }]);
     // R: a swing re-centring pair (Evgeni 2026-11-27: "swing/ship/ufo portals in the middle of the gameplay recenter the

@@ -1657,6 +1657,74 @@ local/stepsteer/<label>.jsonl, the generator's price against v2 on the finished 
   - Still open: the seed spread (one seed 0.4x, the next 1.4x at the same tier: a build's best-of-N evens it, a single piece
     does not); the extreme cube under target at d 1.6; the cube's normal cliff.
 
+### Changes, pace and dashes inside a piece (2026-12-23, from knowledge/levels/play_flow.md)
+
+171 real levels change gravity, size or speed about 3 times per 10 s INSIDE a section, breathe between calm and busy, move ball and
+spider in short steps and leave dashes 200 ms+ of room. The click-by-click generator now does the same; every option is a `design` key:
+
+| option | what it does | default |
+|---|---|---|
+| `dashSecs: [min, max]`, `dashLate` | how long a dash orb is held; how many seconds a late release still lands and makes the next click | 0.4 to 0.7 s, 0.2 s |
+| `swipeLong`, `fall` | share of long ball / spider moves; chance to leave a surface while waiting instead of rolling flat | short moves of 1-3 rows, a longer one now and then |
+| `size`, `speedIn`, `speedTo` | how many mini / speed stretches the piece gets (there and back, on the beat), and the speed's name | one mini stretch from Hard up in 6 s+, no speed stretch |
+| `energy: [0..1, ...]`, `swell` | loudness along the piece: quiet = fewer clicks, longer moves, falls; loud = more clicks, shorter moves. From a song: `tools/songenergy.js` `of(key, t0, t1, n)` | 8-beat phrases that build up and rest, strength 1 |
+| `speedAt` | where the speed stretch starts, 0..1 along the piece (the loud part of its music); a mini stretch moves out of its way | spread over the piece |
+| `pads`, `rest` | ball / spider: chance a pad throws the player on in a gap with room; `rest: false` = a click is not pulled up to soon after a landing | 0.8 (less when loud), on |
+| `pace` | clicks overall, 1 = the tier's | 1 (ball / spider 1.6) |
+
+**Second verdict, same day** (Evgeni on the full Hellgate: stretches "with like one click", gravity portals "back and forth", "small
+repetitions" missing). It overrides the table where they differ:
+
+| option | what it does | default |
+|---|---|---|
+| `stretch: [min s, clicks]` | a mini or fast stretch lasts at least this, else the piece has none (a piece under ~8 s has none) | `[4.2, 5]` |
+| `speedStay` | the fast stretch does not turn back: it runs on into the next section (`z.endSpeed`); typebuild asks for it when that section has this speed and is not a flying one | off |
+| `udMin` | clicks played upside down before cube / robot may turn back; at most one there-and-back a piece; ball / spider meet a gravity portal at most every 5 s | 4 |
+| `phrases: [{from, to, id}]` | the bars of the song inside the piece, in seconds; the same id = the same bar again, and its clicks come back with it (`phraseMax`, 2 times). From a song: `tools/songrepeat.js` `of(key, t0, t1)` | from the song, by typebuild |
+| `bank: {id: clicks}` | what earlier sections of this mode played on those bars (`z.motifs`), so a pattern returns across the level too | filled by typebuild |
+
+- **Clicks on the beat** (`design.beat`, 0.9 since 2026-12-23, was 0.6): share of clicks within 35 ms of a half beat, Hard, 4 seeds a mode:
+  cube 63 -> 90%, robot 34 -> 88%, ball 45 -> 91%, spider 51 -> 86% (chance is 30%), clicks a piece the same but robot 8.8 -> 8.5 and
+  spider 12.8 -> 10.8. A fitted spike jump now moves at most half a column (48 ms) to centre its run, either way.
+- **The first click comes sooner**: a spider's 9.6 -> 4.4 columns after its portal at 1x (0.92 -> 0.42 s), a ball's 3.4-5.9 -> 4.4: the entry
+  sweep up to the join's own roof (`rep.full`) had been cut to 3 rows by the short sweeps and never fitted. No drop before the first click.
+  **Open**: 2 balls in 10 still end with 1.8 s of nothing; typebuild's seed score passes them over.
+- **Loud and quiet survive the beat**: a ball / spider clicks every 2-3 half beats, so rounding ate the difference (loud half 1.3x / 1.07x
+  the clicks of the quiet one); `loudLean` picks the half beat before in loud parts and the one after in quiet ones: 1.45x / 1.48x.
+- **A stray tap right after the portal lives**: the entry sweep is tried with taps in the first 0.3 s, and `keepGrace` now covers the way in
+  too (a filler spike 5 columns after the portal killed one). `node tools/gengrace.js stepcube steprobot stepball stepspider`: 0 of 48.
+- A stretch that finds no way back before the piece ends is taken out and the piece made again (`noStretch`): it used to leave mini or at 2x
+  into a join planned for the start state.
+- `z.returned` = [clicks that came back, clicks that should]. Hard, 5 seeds a mode, six bars of which two to four return: ball 40 of 52,
+  spider 40 of 58, robot 23 of 26, cube 12 of 28 (its jumps depend most on what stands before them). **Open**: cube.
+- **Open**: a mini stretch never runs on across a section; the joins (lib/scenejoin.js) and the pieces' entries assume normal size.
+
+- **A speed stretch keeps its presses in columns of the piece's start speed** (`clock: "base-speed"`); `z.timeOff` (seconds, negative) is how
+  much sooner the piece ends, so whoever joins pieces on a song adds it to everything after.
+- **Grace after a size change is kept to the end**: sectiongen's later passes (blockers, orb tests, gap filling) used to put a spike or
+  a block back into the calm spot after a portal; `keepGrace` restores those cells last (`z.graceKept`, `z.graceLeft`).
+- **A spider can only change when its next surface is clear of the portal**: things on the far surface (4+ rows away) no longer count as in the way.
+- **Measured** (hard, bpm 130): 32 of 32 pieces with a size and a speed stretch clear and pass tools/gengrace.js; changes inside a piece
+  0.9 to 4.6 per 10 s (was about 0; newer levels 3.0, mains 1.4). A loud half gets 1.7 to 2 times the clicks of a quiet half in ball and
+  spider, 1.2 to 1.6 in cube and robot (96 columns, 6 seeds each, all clear).
+- **typebuild gives every click-by-click section its music by itself** (2026-12-23): the loudness of its own bars as `energy`, and from Hard up,
+  where it moves 0.2+ inside one section of 6 s+, a faster stretch in its loudest third (never two sections running). `brief.sectionMusic: false`, or a section's own
+  `design.energy` / `speedIn`, choose otherwise; sections pinned from an older build keep the piece they had. Speed portals inside a piece (also a
+  swing's or wave's gates) now count in the build's time line, so the next section still starts on the music. Costs almost no clicks (14 pieces a mode).
+- **Ball / spider, second round** (2026-12-23): up to 3 falls or pad hops between clicks, a click soon after a landing, falls to the end of the
+  piece. Flat share 60-80% -> 47-69%; clicks a second ball 1.35-1.6, spider 0.9-1.5 (real 1.45 / 1.7).
+- **No click far tighter than its section, dashes in measure** (2026-12-23, after the flow lab played Normal where Hard was asked). In v2 one
+  window of ~46 ms costs as much as 30 loose flips, so one tight click set the whole piece's difficulty. Now: a click whose human window falls
+  under 0.7 x the tier's (`design.spikeCap`, 0 = off) is taken back and another drawn; the passes after the plan (orbs, blockers, blocks on a
+  bare ride, the extra last click) must leave a click half the tier's window (`tapRoom()` / `tightens()` in sectiongen, make option `tapRoom`);
+  a robot's letting go counts as a click; a dash is drawn a third as often while the piece is behind its target (`design.dashMore: true` = off),
+  and the clicks that can be tight take up to 1.8 x their share then (`design.catchUp`).
+  Got / asked, median of 5-6 seeds (Normal, Hard, Harder, Insane): ball 1.4, .9, .9, .6 (was 3.5, 2.4, 1.2); spider 1.1, .7, .8, .8 (was 3);
+  cube .3, .7, .8, .7 (Hard was .5); robot .5, .3, .9, .6 (Harder was 1.7). **Open**: a Hard robot and a Normal cube still come out easy; the
+  calibrated tier barely moves them, it is the choice of actions.
+- **Open**: that is still flatter than real levels (20 to 35%). What is left is mostly the calm spot after a size change, a column or two after each
+  landing and the two ends. `tools/stepflow.js` measures all of this.
+
 ## Smooth swing: curved walls and gates (tools/smoothfly.js, GEN.smoothswing, 2026-12-12)
 
 Evgeni (2026-12-12, two sketches): "flying smooth structures, both corridors and 'gates' (where you can place reverse /
@@ -1731,8 +1799,8 @@ generators were changed, for every level. **Judge a change with `node tools/flyb
 | | what it is made of | what a good piece measures (80 columns, 145 bpm, hard; medians of seeds 1-8) |
 |---|---|---|
 | `smoothswing` | phrases roll / hall / flutter / tunnel, structures to swing round, walls round the flown path | 1.7 clicks/s, 6.4 rows/s up and down, moves of 5.8 rows, 1.3% of imperfect players die at normal, 0.4% at hard |
-| `motifwave` | open, tube, stairs, peaks, teeth, gates, slide; legs of 1-3 half beats | 2.6 inputs/s, 9.8 rows/s, moves of 4.3 rows, flat 6-9% of the time, longest slide 0.25 s, 60 of 68 presses on a half beat |
-| `smoothship` | phrases roll / spires / windows / tunnel; one is mini (30%), upside down (30%) or faster (20%) | 2.4 inputs/s, 4.8 rows/s, corridor 4-7 rows with structures in it, never an unmoving pipe |
+| `motifwave` | a form such as ABAB or AABA whose letters are tube / stairs / peaks / teeth phrases, one open room or slide at most; legs of 1-3 half beats | 2.6 inputs/s, 9.8 rows/s, moves of 4.3 rows, flat 6-9% of the time, longest slide 0.25 s, 60 of 68 presses on a half beat |
+| `smoothship` | phrases roll / spires / windows / tunnel, one of them comes back; two or three together are mini or faster, 2.4 s at least | 2.4 inputs/s, 4.8 rows/s, corridor 4-7 rows with structures in it, never an unmoving pipe |
 
 - **Never the same phrase twice running** (`tools/flyphrases.js` `cut`), and something to go over or under in the middle that grows out of the floor or
   the roof: never a loose saw or spike in the air.
@@ -1743,5 +1811,105 @@ generators were changed, for every level. **Judge a change with `node tools/flyb
   place, even where each press has a wide window. Two clicks nearer than ~0.1 s were such spots in the swing: they are not made any more. The hand
   must know gravity: one that aims at the route's height alone clicks during a right fall, and calls good swings deadly.
 - **Best seeds** (80 columns, 145 bpm, hard): swing 1, 3, 4, 5, 8; ship 2, 3, 4, 5, 6; wave 1, 2, 3, 4, 5, 6, 8.
-- **Open**: no `tier_calib` rows for the three (g153: hard solves as Demon on long pieces); a UFO made the same way; the way out of a wave may
+- **Open**: a UFO made the same way; the way out of a wave may
   stay flat for up to 1 s (seed 7).
+
+**The way in (2026-12-23).** Ship, swing and wave start at the row they are asked for, 1 to 8-10 (`entry`), so a join has no drop to
+make. Never row 0: that is GD's own ground, and the floor's hidden saws stood in the run-up there (every such piece died before its
+portal). Checked in `node tests/flyphrases.js`.
+
+**The way out, and flyer into flyer (2026-12-23).** The smooth SHIP's floor (`exitSnug`; not the swing's: its last climb needs that air, 94% of imperfect hands died) rises to 16 units under the flight over its last 6 columns
+(`exitSnug: false` = off), and lib/scenejoin.js no longer slopes the floor between two flying sections: the join is as long as the
+height the flyer has to change, the next floor one box in its last column. Ship -> swing was 11 columns, 1.6 s with nothing to press.
+
+**The tier is mostly the room (2026-12-23, g153).** v2 prices a swing by the free height round it, not by its flips: the same flight
+(seed 537) reads 2.9 with 30 units of air to its walls, 1.2 with 45, 0.7 with 60, 0.6 with 75. The air was about the same at every tier,
+so every swing read Harder. `smoothfly.js` now gives 76 units at easy down to 30 at harder: easy 0.5, normal 0.6-0.8, hard 1.2-1.3,
+harder 2.3 (blend targets .35, .78, 1.12, 2.5). The ship's median over 6 seeds is 0.9 at normal and 1.3 at hard, the wave's 0.4-0.9 and
+0.7-1.0, so neither needs a row in knowledge/tier_calib.json (`tools/tiercalib.js sweep --types smoothship,smoothswing,motifwave`).
+
+**The wave's beat and its seeds (2026-12-23).** typebuild hands a piece the beat as `beatCols` (columns a beat at that section's speed), not
+as `bpm`. `motifwave` read `bpm` only, so every wave in a built level ran at 120 a minute whatever its song; a new generator with beats
+takes both (tests/flyphrases.js "beatCols"). Its seeds also ended in the same piece: the best of 90 tries has one winner, and only a few
+tries fit the length. Now it tries until 12 good ones fit and takes any of those near the best, a faster stretch is drawn per try, and no
+slide may be the last phrase (the way out lies on the floor already). 6 of 6 normal seeds are good in tools/flybench.js.
+
+**A wave with a clear path, and phrases that come back (2026-12-23).** Evgeni on the full Hellgate: "the path itself maybe is not so well
+defined as usually you have in the waves", "it's not really clear where you can slide or not", "small repetitions ... where similar gameplays
+reappears". A piece used to be five different ideas with flat rooms between them. Now (`tools/wavemotif.js` `FORMS`) it draws a form and flies
+a returning letter with the same legs from the same height, so its walls repeat too (18-20 of 24 seeds have one). Both walls follow the
+flight at one distance through a phrase. The two kinds with a flat floor and roof (`KEEP`: open, gates) come once in a long piece at
+most, in 4 pieces of 10 and never first. A slide is planned in 3 of 10, and only there (and on the way in and out) do floors hold.
+A faster stretch lasts 2.4 s (`FAST_S`), in pieces of 7.5 s or more. Phrase list with repeats: `z.phrases` {k, a, b, same}.
+
+**Ship and swing: phrases that come back, changes that last (2026-12-23, g263).** Evgeni on the full Hellgate: "moving back and forth, gravity
+portals are just really annoying", "the switch up between speeds and mini games ... is too short", "small repetitions ... where similar
+gameplays reappears".
+- **A phrase comes back** (A B A) with the same structures at the same turns, in 9 of 10 pieces of 100 columns, and is FLOWN like the first
+  time: `tools/flyphrases.js` `echo` searches the switches on the song's beats that keep closest to the first flight's line. Measured (100
+  columns, seeds 1-10): 0.58 rows away in the ship, 0.66 in the swing. Copying only the heights of the turns did not do it: 1.1 rows, where
+  any two phrases are 1.0-1.3 apart, so nobody would have seen it. A phrase further than 1.1 / 1.2 rows off is not called a repeat.
+- **A mini or faster stretch lasts 2.4 s**, over two or three phrases, at least one in a ship of 100+ columns. The portals stand where phrases
+  start, so a phrase keeps one speed. **No gravity portals** in either unless asked (`gravGates`).
+- A ship that keeps to one height (under 3.8 rows) is drawn again. Test: `node tests/flyphrases.js`.
+
+**Portals inside a flying part (2026-12-23).** A speed, size or gravity portal in a wide room could be flown past (g261). `tools/gatecatch.js`
+puts hidden copies (key 135) above and below it up to the walls, and keeps them only while the route clears; tools/handround.js runs it on
+every built level. Test `node tests/gatecatch.js`.
+
+**What the demo's first build showed (2026-12-23, GDLM 130).** Three faults no single piece shows, all fixed where they are made:
+- **A join that kills a tap.** At two mode changes a stray tap or letting go died within 0.5 s. typebuild answered with new seeds, and the
+  last swing seed left 3 rows off its door, so the join grew to 20 columns and 2 s without a click. Now the join check runs
+  `tools/gateopen.js` `fix()` on the built level first (a level roof, a fill block, kept only while the route clears; `brief.gateFill:
+  false` = off): both gates open in 3 s, no new seed needed.
+- **A wave that ends a level** came down on the run-on floor and died 0.1 s before the end. The forge's floor past the end carries D tiles.
+- **Speed portals on a half beat.** The wave's faster stretch puts its two portals on the song's full beats when the flight allows it.
+- **A swing seed that hardly swings** (3 of 6 at normal, under 5.2 rows a second up and down) is not made any more: the flight is asked for 5.3
+  rows a second and a middle turn of 2.4 rows before its walls are built (`minSweep`), else the next draw. Normal, seeds 1-6: 6 of 6 good,
+  the middle turn 3.0 -> 3.6 rows, the big ones 4.6 -> 5.8, clicks 2.2 -> 1.8 a second.
+
+**Long pieces (2026-12-23, GDLM 130: 13 s of ship and 13 s of swing with no change, and mostly open air).** The bench judged 80 columns; a
+section of a song is often 135. Judge both (`tools/flybench.js --cols 135`). What was wrong and what it is now:
+- **Changes.** A long ship gets mini or faster stretches of 2.4 s+, about one per 65 columns, each over two or three phrases
+  (mostly faster: a slower phrase reads as a wait). A long swing always gets one pair of speed gates.
+- **Open air.** The walls stay clear of flights with one input 3 ticks early or late. Those flights ran on uncorrected to the end, so the
+  further into a piece, the wider they spread and the wider the corridor: 65% of the time in 6.5+ free rows. Now a moved input's flight
+  counts for 1.2 s (a hand corrects by then) and only a 1-tick shift counts to the end: 37%, no imperfect hand dies, strict windows 5+
+  ticks (`tools/genedge.js`). 10-13 more units of air on each side keep the tier: v2 over target 0.6 before, 1.1-1.2 now.
+- **Structures in what is left.** `flyphrases.js structures` `fill: 14`: a stretch over 14 columns with nothing in it gets a tower where the
+  room is widest.
+- **Size gates with room.** A wrong press right after a small or big gate inside the ship died on the wall 0.2 s in, in 10 of 10 long pieces
+  (`tools/gengrace.js --cols 135`; the check had only seen the way in). The walls now bulge round what a held, a let-go and a tapped ship
+  does for 0.54 s after each size gate, there only (`P.bulge` in smoothfly.js `curvedWalls`), and dip under the band's floor where the
+  fall reaches it, so the ship slides instead of meeting the saws. 0 of 10 die; open air 37% -> 46% at normal, 22% -> 40% at hard.
+- **No notch in a wave's floor or roof.** Two pillars either side of a turn stood 1-3 columns apart and left a slot in the top of the peak
+  (GDLM 130 at 37 s): 95 of them in 36 waves. `wavemotif.js` now fills every such slot (`pits(rows)`, up to three wide, upright sides) where
+  the flight keeps 0.8 block of room; 6 are left, all in spots the wave itself flies near. Tests/flyphrases.js checks it.
+- **What a built level adds.** The joins of a flying piece were closed as if its walls were blocks, so a curved wall got a loose L of blocks
+  beside it: `joinseal.js` leaves a column with hidden saws to curvejoin, and fills the slot over or under a ledge 1-2 columns long (LIP).
+  `slidefix.js` refuses a spike that takes a gate's half second away. `handround.js` puts a click into a join over 1.4 s
+  (`handpolish.js --joins 1.4 --route r.json`), and `joinparts.js` counts the clicks inside the join (it had called 1.02 s "over 1.4 s").
+- **A swing on the roof.** Where no flip turned on a speed gate, the swing drifted up and rode the band's roof to it; that draw is thrown away.
+
+
+### The swing that did not swing in a real level (2026-12-23, GDLM 130)
+
+The bench said the swings were good and the demo's swing still made 19 one-row ripples. Two causes, both general:
+
+- **The bench asked for no entry row, every real build does.** A flying portal set after a zoom out has a band that grows about its
+  middle, so its floor drops too (knowledge/camera_gd.md). `tools/smoothfly.js` placed the lowest row as if the zoom were 1 and gave
+  away ~1.7 rows whenever the swing came in high. It now counts the zoomed band; `smoothship.js` was measured with the same line, no
+  difference there. `tools/flybench.js` asks for an entry row by seed (6, 3, 9, 1) unless `--opts` names one.
+- **Nothing in typebuild knew a dull swing.** The ripple swing won with genscore's "short moves", which is a ball's measure. Each
+  smoothswing / smoothship / motifwave seed now loses 15 points per `flybench.faults` (log line `flying: sweep 3.98, ...`).
+
+With it a swing is drawn up to 18 times for a wide one (5.3 rows a second, then 4.8) before any flight is taken (`GEN.smoothswing`), and
+the zoom never leaves an easy piece under ~3 rows to swing in. Entry asked, 90 columns, 8 seeds: easy 4, normal 5, hard 8 of 8 with no
+fault (normal was 3 of 6 before the redraws; median sweep 5.25 -> 5.45). The wave's last dive is held to ~0.6 s more strictly (0.8-0.9 s
+before; 4 of 6 now, the rest 0.77).
+**The way out of the swing could be skipped, twice.** Holding the button through the swing -> wave gate flew out of a hole in the roof (6 s,
+11 clicks), holding before it dropped into five open columns between the swing's curved floor and the gate's block (3 clicks).
+- `tools/handround.js` looked for ways over the picture before "fair doors" opened that roof; it now looks a second time ("over it again").
+- `tools/rideover.js` closes a wave's roof or floor with D tiles, so the held wave slides on it instead of dying in the gate's half second of
+  grace, and makes a slope square that the new block would leave a black wedge beside (`square`).
+- `tools/curvejoin.js` closes gaps up to 6 columns wide (was 3).
