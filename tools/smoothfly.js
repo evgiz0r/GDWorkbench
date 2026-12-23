@@ -58,7 +58,7 @@ function make(o, X) {
     for (let i = 0; i < nn; i++) gates.push({ c: Math.round(8 + (few ? sp2 : span) * (i + 0.5) + (R() - 0.5) * span * 0.3) }); }
   const base = o.speedName || "1x", SP = ["0.5x", "1x", "2x", "3x"], LET = { "0.5x": "0", "1x": "1", "2x": "2", "3x": "3", "4x": "4" };
   let grav = 1, spd = base;
-  const reach = d >= 0.7 ? 2 : 1, bi = SP.indexOf(base) < 0 ? 1 : SP.indexOf(base);
+  const reach = d >= 0.7 && !phr ? 2 : 1, bi = SP.indexOf(base) < 0 ? 1 : SP.indexOf(base);
   gates.forEach((g, i) => { const last = i === gates.length - 1, want = o.gateKinds ? o.gateKinds[i % o.gateKinds.length] : null;
     let k = want || (last ? "none" : R() < mix(0.3, 0.1) ? "none" : R() < (o.gravGates ? 0.55 : 0) ? "grav" : "speed");
     if (last && !want && grav === 1 && spd === base) k = "none";   // nothing to put back: a plain pinch
@@ -98,8 +98,8 @@ function make(o, X) {
   const lo0 = bnd ? Math.max(bandLo * 30, bnd.floorY) + m + 29 : (bandLo + 1) * 30 + m + 15, hi0 = bnd ? Math.min(H * 30, bnd.ceilY) - m - 29 : (H - 1) * 30 - m - 15, mid0 = (lo0 + hi0) / 2, room = (hi0 - lo0) / 2;
   if (room < 30) return fail(23);
   const A = Math.min(room, (o.swingAmp ?? mix(2.7, 1.7)) * 30), mAmp = Math.max(0, room - A), P1 = o.drift ? o.drift * (0.85 + 0.3 * R()) : R.int(25, 36), ph = R() * 6.283;
-  const PH = phr ? require("./flyphrases.js").cut(R, W, [{ k: "sweep", w: [18, 26], odds: 1.2 }, { k: "hall", w: [18, 26], odds: 1.2 }, { k: "flutter", w: [11, 15], odds: d < 0.2 ? 0.4 : 1, first: false }]) : null;
-  { let side = R() < 0.5 ? 1 : -1; for (const p of PH || []) { p.A = Math.min(room, p.k === "sweep" ? (o.swingAmp ?? 3.3 + 0.9 * R()) * 30 : p.k === "hall" ? 1e9 : mix(1.9, 1.3) * 30); p.sd = side; if (p.k === "flutter") side = -side;
+  const PH = phr ? require("./flyphrases.js").cut(R, W, [{ k: "sweep", w: [18, 26], odds: 1.2 }, { k: "hall", w: [18, 26], odds: 1.2 }, { k: "flutter", w: [10, 14], odds: d < 0 ? 0.5 : 1.3, first: false }]) : null;
+  { let side = R() < 0.5 ? 1 : -1; for (const p of PH || []) { p.A = Math.min(room, p.k === "sweep" ? (o.swingAmp ?? 3.3 + 0.9 * R()) * 30 : p.k === "hall" ? 1e9 : mix(1.7, 1.2) * 30); p.sd = side; if (p.k === "flutter") side = -side;
       p.win = p.k === "sweep" ? +(o.snake ?? 0.9) || 2 : p.k === "hall" ? 4 : 2.2; } }
   const mAt = (p, c) => { const k = Math.max(0, room - p.A), u = clamp((c - p.a) / (p.b - p.a), 0, 1); return p.k === "flutter" ? mid0 + p.sd * k * (2 * u - 1) * 0.95 : mid0 + k * Math.sin(6.283 * c / P1 + ph); };
   // (a value of the phrases at a column, eased over the 4 columns round each change)
@@ -170,13 +170,13 @@ function make(o, X) {
     // the way in's grace (as tools/smoothship.js): the walls also go round a swing that does nothing and one that holds for 0.5 s
     const grace = []; if (PH && o.entryGrace !== false) for (const hold of [false, true]) { const q = GD.startState(Wd.w); q.used = []; let n = 0; while (!q.dead && !q.done && n < 0.55 * GD.PHYS.TPS) { const on = q.mode === "swing"; GD.step(Wd.w, q, { press: on && hold && n === 1, held: on && hold && n >= 1 }); if (on) { n++; const cx = q.x / 30 - Wd.L.x0; if (cx > 0) grace.push([cx, q.y]); } } }
     const graceTo = grace.length ? Math.max(...grace.map(p => p[0])) : 0;
-    const walls = add => { const RS = X.rng ? X.rng(seed0) : R, cw = curvedWalls({ W, H, bandLo, e, path: path.concat(grace), gates, m: m + add, gm: gm + add / 2, mix, clamp, grid, portals, GD, lo0, hi0, graceTo: graceTo && graceTo + 2, phases: PH && PH.map(p => ({ a: p.a, b: p.b, win: p.win })),
+    const walls = add => { const RS = X.rng ? X.rng(seed0) : R, cw = curvedWalls({ W, H, bandLo, e, path: path.concat(grace), gates, m: m + add, gm: gm + add / 2, mix, clamp, grid, portals, GD, lo0, hi0, graceTo: graceTo && graceTo + 2, phases: PH && PH.map(p => ({ a: p.a, b: p.b, win: p.win, add: p.k === "flutter" ? -0.25 * (m + add) : 0 })),
         consistent: o.consistent !== false, centreWin: +(o.snake ?? mix(0.8, 1)) || mix(2.2, 1.2), exitFloor: o.exitFloor, exitRoof: o.exitRoof, exitEase: o.exitEase, ...(bnd ? { yLo: Math.max(bandLo * 30, bnd.floorY) + 8, yHi: Math.min(bnd.ceilY - 8, H * 30 - 8) } : {}) });
       if (!cw) return null; cw.free.push(...zoomObjs());
       if (PH && (o.islands ?? 1) > 0) { const FP = require("./flyphrases.js"), G = cw.map.map(l => l.split("")), K = 6, spots = []; let last = null; for (const p of PH) if (p.k === "hall") p.shape = last = FP.shapeFor(RS, last);
-        for (const t of FP.turnsOf(path, dx0)) { const p = FP.at(PH, t.c); if (p.k !== "hall") continue; const h = p.b - p.a; p.n = p.n || 0; spots.push({ c: t.c, up: t.up, shape: p.shape, both: RS() < 0.2 }); }
+        for (const t of FP.turnsOf(path, dx0)) { const p = FP.at(PH, t.c); if (p.k !== "hall") continue; const h = p.b - p.a; p.n = p.n || 0; spots.push({ c: t.c, up: t.up, shape: p.shape, both: RS() < 0.25 }); }
         const wall = (v, f) => c => { let q = v[Math.round(c * K)]; for (let i = Math.round(c * K); i <= Math.min(v.length - 1, Math.round((c + 1) * K)); i++) q = f(q, v[i]); return q / 30; };
-        cw.isles = FP.structures({ R: RS, G, W, H, floor: wall(cw.curves.floor, Math.max), roof: wall(cw.curves.roof, Math.min), env: path.concat(grace), air: (m + add) / 30, from: Math.ceil(graceTo) + 1, to: W - 6, spots, gapC: 3, avoid: gates.map(g => g.c) });
+        cw.isles = FP.structures({ R: RS, G, W, H, floor: wall(cw.curves.floor, Math.max), roof: wall(cw.curves.roof, Math.min), env: path.concat(grace), air: 0.85 * (m + add) / 30, from: Math.ceil(graceTo) + 1, to: W - 4, spots, gapC: 3, avoid: gates.map(g => g.c) });
         cw.map = G.map(l => l.join("")); }
       return cw; };
     // THE AIR A HAND NEEDS (lib/flyhand.js): wider till the share of imperfect players that die is the tier's; o.airAdd = a fixed start

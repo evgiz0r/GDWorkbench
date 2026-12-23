@@ -52,12 +52,15 @@ function structures(q) { const { R, G, W, H, env, air } = q, out = []; let lastB
     for (let k = 0; k < w; k++) { const c = a + k; if (c < 0 || c >= W) return null; let d = 0; while (d < 12 && S.row(d, 12, w)[k] === " ") d++; if (d >= 12) continue;
       tip = Math.min(tip, (up ? lo[c] - air - extra : H - hi[c] - air - extra) + d); const wall = up ? q.floor(c) : H - q.roof(c); base = Math.min(base, wall); top = Math.max(top, wall); }
     tip = Math.floor(tip + 1e-6); if (tip - top < (S.min || 1.4)) return null; const foot = Math.max(0, Math.floor(base) - 1), n = tip - Math.floor(top);
-    for (let r = foot; r < tip; r++) { const t = tip - 1 - r, row = S.row(Math.min(t, n - 1), n, w); for (let k = 0; k < w; k++) { const ch = row[k]; if (ch !== " ") put(a + k, up ? r : H - 1 - r, up ? ch : UPDOWN[ch] || ch); } }
+    for (let r = foot; r < tip; r++) { const t = tip - 1 - r, row = S.row(Math.min(t, n - 1), n, w); for (let k = 0; k < w; k++) { const ch = t >= n && row[k] !== " " ? "#" : row[k];   // (under its last row it goes straight down into the wall)
+      if (ch !== " ") put(a + k, up ? r : H - 1 - r, up ? ch : UPDOWN[ch] || ch); } }
     return { a, b: a + w, n: +(tip - top).toFixed(1) }; };
-  for (const s of q.spots) { const S = SHAPES[s.shape]; let w = s.w ?? R.int(S.w[0], S.w[1]); if (S.even && w % 2) w--; const a = Math.round(s.c - w / 2), b = a + w;
-    if (a < q.from || b > q.to || a - lastB < (q.gapC ?? 3) || (q.avoid || []).some(c => c > a - 3 && c < b + 3)) continue;
-    const m = one(s, s.up, w, s.shape, s.extra || 0), m2 = s.both ? one(s, !s.up, w, s.shape, s.extra || 0) : null; if (!m && !m2) continue;
-    lastB = b; out.push({ c: a, w, up: s.up, shape: s.shape, rows: m ? m.n : 0, other: m2 ? m2.n : 0 }); }
+  // what a spot can take: its shape at its width, then narrower, then a plain tower; each a column to the left or right if that is what fits
+  const clear = (a, w) => a >= q.from && a + w <= q.to && a - lastB >= (q.gapC ?? 3) && !(q.avoid || []).some(c => c > a - 3 && c < a + w + 3);
+  for (const s of q.spots) { const tries = []; for (const shape of [s.shape, "tower"]) { const S = SHAPES[shape]; let w = shape === s.shape && s.w || R.int(S.w[0], S.w[1]); for (; w >= S.w[0]; w--) if (!(S.even && w % 2)) for (const k of [0, 1, -1]) tries.push([shape, w, k]); if (s.shape === "tower") break; }
+    for (const [shape, w, k] of tries) { const t = { ...s, c: s.c + k }; if (!clear(Math.round(t.c - w / 2), w)) continue;
+      const m = one(t, s.up, w, shape, s.extra || 0), m2 = s.both && (m || !s.needOwn) ? one(t, !s.up, w, shape, s.extra || 0) : null; if (!m && !m2) continue; const a = Math.round(t.c - w / 2);
+      lastB = a + w; out.push({ c: a, w, up: s.up, shape, rows: m ? m.n : 0, other: m2 ? m2.n : 0 }); break; } }
   return out; }
 // one shape a phrase, not the last one's
 function shapeFor(R, last, only) { const L = (only || Object.keys(SHAPES)).filter(k => k !== last); return L[Math.floor(R() * L.length)]; }

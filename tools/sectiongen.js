@@ -3804,7 +3804,7 @@ const SLIDE_OFF = { easy: 75, normal: 75, hard: 75, harder: 75, insane: 52, extr
 function blockSlide(map, q, minOff = 40, noEdge = false) { return blockSlides(map, q, minOff, noEdge, 1)[0] || null; }
 // every blocker that could close slide q, best first (2026-12-12, g135: closeSlides tried only the first and gave up when it broke
 // the plan, so 4 of 8 my-mwz1s7po pieces at insane / extreme kept slides with 34-131 cells of room off the route)
-function blockSlides(map, q, minOff = 40, noEdge = false, max = 6) {
+function blockSlides(map, q, minOff = 40, noEdge = false, max = 6, noAir = false) {
   const H = map.length, cells = (q.cells || []).filter(([c, r, off]) => r >= 0 && r < H && map[H - 1 - r][c] === "." && (off == null || off >= minOff));
   if (!cells.length) return [];
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" -- this put a hanging spike in mid
@@ -3831,9 +3831,19 @@ function blockSlides(map, q, minOff = 40, noEdge = false, max = 6) {
     for (const m of cols) add(m[0], m[1], "q");
     return out; }
   for (const m of held) add(m[0], m[1], mount(m));
-  add(mid[0], mid[1], q.input === "hold" ? "v" : "^", true);
+  if (!noAir) add(mid[0], mid[1], q.input === "hold" ? "v" : "^", true);
   return out;
 }
+// THE STRUCTURES CLOSE THEIR OWN SLIDES (Evgeni 2026-12-23: "random saws", "a lot of spikes on the air"): a smooth flying piece's walls
+// kill, so what a held button lives on is the top of a structure (r.isles). Its tip row turns to spikes standing on it; no loose block
+// or saw is put in the air for it. -> maps, the structure nearest the slide's cells first
+function crownMaps(map, isles, q) { const H = map.length, cs = (q.cells || []).map(c => c[0]), out = [], lo = Math.min(...cs), hi = Math.max(...cs);
+  const near = p => { const m = p.c + p.w / 2; return !cs.length ? 0 : m >= lo - 3 && m <= hi + 3 ? Math.min(...cs.map(c => Math.abs(c - m))) : 99; };
+  for (const p of isles.slice().sort((u, v) => near(u) - near(v)).slice(0, 4)) { const g = map.map(l => [...l]), up = p.up, dy = up ? -1 : 1; let row = -1, k = up ? H - 1 : 0; const solid = y => { let n = 0; for (let c = p.c; c < p.c + p.w; c++) if (g[y] && /[#\/\\7r]/.test(g[y][c] || "")) n++; return n; };
+    for (; k >= 0 && k < H && solid(k); k += dy) row = k; if (row < 0 || row === (up ? H - 1 : 0)) continue; let any = false;
+    for (let c = p.c; c < p.c + p.w; c++) if (/[#\/\\7r]/.test(g[row][c] || "") && g[row - dy][c] === "#") { g[row][c] = up ? "^" : "v"; any = true; }
+    if (any) out.push(g.map(l => l.join(""))); }
+  return out; }
 // a slide is looked for from every 0.1 s of the plan, not only its own presses (tools/slides.js o.every; GDLM 110 v3: the level's route
 // pressed elsewhere and found 4 ship / ufo slides the pieces never showed)
 // (a ball / spider that skips 2 presses rode straight past a flip and its flip back: already lazy; the flying modes keep 3)
@@ -3868,7 +3878,7 @@ function closeSlides(key, r, LC2, tierName, o = {}) {
     // one that lowers it wins at once, an equal one is kept only when nothing lowers it (2026-12-12, g135)
     let got = null;
     const GZc = graceZone(Object.assign({}, r, { map: cur.map }));   // (no blocker in a transition's grace zone, g177)
-    for (const q0 of sl.slice().sort((a, b) => b.skipped - a.skipped).slice(0, 2)) { const q = Object.assign({}, q0, { cells: (q0.cells || []).filter(([c]) => !GZc(c) && !(c < o.from)) }); for (const m2 of blockSlides(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship" || r.mode === "wave", 4)) {
+    for (const q0 of sl.slice().sort((a, b) => b.skipped - a.skipped).slice(0, 2)) { const q = Object.assign({}, q0, { cells: (q0.cells || []).filter(([c]) => !GZc(c) && !(c < o.from)) }); const own = Array.isArray(r.isles); for (const m2 of (own ? crownMaps(cur.map, r.isles, q) : []).concat(blockSlides(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship" || r.mode === "wave", 4, own))) {
       const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, r, { map: m2 }), { every: 2 }); } finally { console.log = log; }
       if (!c || !c.ok) continue;
       const sl2 = slidesOfPlan(Object.assign({}, r, { map: m2 })); if (!sl2) continue; const l2 = sl2.reduce((a, q) => a + q.skipped, 0);
@@ -4428,6 +4438,12 @@ function make0(key, opts = {}) {
   if (r.isles && r.map && r.planOk && r.presses && !opts.draft) { const lazyOf = m => { const q = slidesOfPlan(Object.assign({}, r, { map: m })); return q ? q.reduce((n, x) => n + x.skipped, 0) : Infinity; };
     let base = lazyOf(r.map), out = 0; if (base < Infinity) for (let y = 0; y < r.map.length; y++) for (let x = 0; x < r.map[y].length; x++) if (/[oqs]/.test(r.map[y][x])) {
       const m2 = r.map.map((l, i) => i === y ? l.slice(0, x) + "." + l.slice(x + 1) : l), n = lazyOf(m2); if (n <= base) { r.map = m2; base = n; out++; } }
+    // (and the small thing in the air a slide closer makes: a block with a spike on it, up to 3 cells touching nothing)
+    if (base < Infinity) { const H = r.map.length, at = (x, y) => (r.map[y] || "")[x], seen = new Set(), solid = c => c && /[#^v\/\\7ra-hoqs]/.test(c);
+      for (let y = 0; y < H; y++) for (let x = 1; x < r.map[0].length - 1; x++) { if (seen.has(x + "," + y) || !solid(at(x, y))) continue; const comp = [[x, y]]; seen.add(x + "," + y);
+        for (let i = 0; i < comp.length; i++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = comp[i][0] + dx, b = comp[i][1] + dy, k = a + "," + b; if (!seen.has(k) && solid(at(a, b))) { seen.add(k); comp.push([a, b]); } }
+        if (comp.length > 3 || comp.some(c => c[1] === 0 || c[1] === H - 1)) continue; const g = r.map.map(l => [...l]); for (const [a, b] of comp) g[b][a] = "."; const m2 = g.map(l => l.join("")), n = lazyOf(m2); if (n <= base) { r.map = m2; base = n; out++; continue; }
+        r.strayLeft = (r.strayLeft || 0) + 1; } }
     if (out) r.strayOut = out; }
   const z = (LS.SECTIONS || []).find(s => s.key === key);
   // a section taller than 12 rows asks the builder to zoom out (Evgeni 2026-11-27: "maybe we need to zoom out a bit to allow
