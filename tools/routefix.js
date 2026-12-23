@@ -1,4 +1,4 @@
-// node tools/routefix.js <level.gdlvl> [...] | --all [--dry] [--ms 60000]   -- saved routes that die, repaired where they die
+// node tools/routefix.js <level.gdlvl> [...] | --all [--dry] [--ms 60000] [--repairs 30]   -- saved routes that die, repaired where they die
 //
 // TowerOfSkill v8 (2026-11-30): the route cleared the built tower, then the lives step moved it by the start lane and the ship
 // clipped a spike on the top floor (x is a 32-bit float: a shifted start lands sub-tick positions differently). seedsolve keeps
@@ -6,7 +6,8 @@
 // had a route that died on that day's physics, most of them in one spot).
 //   a level: the route that gets furthest (saved solution, <level>.planned.json, planned presses) is repaired and saved back:
 //   the planned.json when there is one, the saved solution, and its line in viewer/routes.jsonl (git).
-//   --all: every level in levels/ whose route dies; --dry: say where each dies, repair nothing; --ms: the limit per spot (120 s).
+//   --all: every level in levels/ whose route dies; --dry: say where each dies, repair nothing; --ms: the limit per spot (120 s); --repairs: spots
+//   mended in one route (30; a long tower after a physics change needs more).
 //   A level with no route (or a dead one) that plays like another level takes that one's route ("borrowed").
 //   Each level is a line as it ends and a row in local/routefix/last.jsonl.
 // fix(file, {maxRepairs, repairMs}) -> {ok, repairs} on the planned.json alone (towerlab.js runs it last); mend(file, o) = the whole.
@@ -73,12 +74,12 @@ function mend(file, o = {}) {
 module.exports = { fix, mend };
 
 if (require.main === module) {
-  const args = process.argv.slice(2), i = args.indexOf("--ms"), OUT = path.join(ROOT, "local", "routefix"), count = {};
+  const args = process.argv.slice(2), i = args.indexOf("--ms"), j = args.indexOf("--repairs"), OUT = path.join(ROOT, "local", "routefix"), count = {};
   const files = args.includes("--all") ? fs.readdirSync(path.join(ROOT, "levels")).filter(f => f.endsWith(".gdlvl")).map(f => path.join(ROOT, "levels", f)) : args.filter(a => a.endsWith(".gdlvl")).map(f => path.resolve(f));
   if (!files.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, "last.jsonl"), "");
   for (const f of files) {
-    const name = path.basename(f, ".gdlvl"); let r; try { r = mend(f, { dry: args.includes("--dry"), repairMs: i >= 0 ? +args[i + 1] : undefined }); } catch (e) { r = { state: "error", note: e.message }; }
+    const name = path.basename(f, ".gdlvl"); let r; try { r = mend(f, { dry: args.includes("--dry"), repairMs: i >= 0 ? +args[i + 1] : undefined, maxRepairs: j >= 0 ? +args[j + 1] : undefined }); } catch (e) { r = { state: "error", note: e.message }; }
     count[r.state] = (count[r.state] || 0) + 1; fs.appendFileSync(path.join(OUT, "last.jsonl"), JSON.stringify({ name, ...r }) + "\n");
     if (r.state !== "clears" || files.length === 1) console.log(`${r.state.padEnd(12)} ${name}${r.block != null ? `: died at ${r.pct}%, block ${r.block} (${r.why})` : ""}${r.repairs ? `, ${r.repairs} repair(s)` : ""}${r.note ? `; ${r.note}` : ""}, ${r.s} s`);
   }

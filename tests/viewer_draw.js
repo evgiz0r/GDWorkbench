@@ -7,18 +7,19 @@ const ROOT = path.join(__dirname, ".."), si = process.argv.indexOf("--shots"), S
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json" };
 let fail = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fail++; };
 
+// a real local server: the level list is over 100 MB, and handing that to the page through Playwright's route crashed the browser
+const srv = require("http").createServer((q, r) => {
+  const u = decodeURIComponent(new URL(q.url, "http://x").pathname), f = path.join(ROOT, u);
+  if (u.startsWith("/local/") || !f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } // as on the phone: no PC data, only the repo
+  r.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
+});
 (async () => {
+  await new Promise(ok => srv.listen(0, "127.0.0.1", ok)); const SITE = `http://127.0.0.1:${srv.address().port}`;
   const b = await chromium.launch();
   for (const [w, h, tag] of [[390, 800, "phone"], [1280, 760, "pc"]]) {
     const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
-    await p.route("http://draw.test/**", r => {
-      const u = decodeURIComponent(new URL(r.request().url()).pathname), f = path.join(ROOT, u);
-      if (u.startsWith("/local/")) return r.fulfill({ status: 404, body: "" }); // as on the phone: no PC data, only the repo
-      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: "" });
-      r.fulfill({ status: 200, body: fs.readFileSync(f), contentType: TYPES[path.extname(f)] || "application/octet-stream" });
-    });
     const errs = []; p.on("pageerror", e => errs.push(e.message));
-    await p.goto("http://draw.test/viewer/index.html?test=1"); await p.waitForTimeout(800);
+    await p.goto(SITE + "/viewer/index.html?test=1"); await p.waitForTimeout(800);
     if (await p.evaluate(() => !document.getElementById("taskBox").hidden)) await p.click("#taskCancel");   // "find the route?" (no local/ here)
     await p.click("#drawBtn"); await p.waitForTimeout(800);
     const fr = p.frameLocator("#drawFrame"), frame = p.frame({ url: /draw\.html/ });
@@ -66,6 +67,6 @@ let fail = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); i
     ok(!errs.length, tag + ": no page errors" + (errs.length ? " " + errs.slice(0, 3).join(" | ") : ""));
     await p.close();
   }
-  await b.close();
+  await b.close(); srv.close();
   console.log(fail ? fail + " FAILED" : "all ok"); process.exit(fail ? 1 : 0);
 })();
