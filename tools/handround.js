@@ -4,7 +4,7 @@
 // Evgeni 2026-12-23, after the full Hellgate was gone over by hand: "i dont want everything local patches and to iterate. I want everything
 // that we are doing again to be for everyone for later". This runs the same tools, in the order that worked there, on any BUILT spec with
 // its route: holes and wave pits at joins, saws set in a roof's own row, pockets nobody can enter, corners that only touch, curved walls
-// cut short, fair ways into each mode, no part a player can sit out, and a camera that shows the next target. Each step works on a copy
+// cut short, fair ways into each mode, no part a player can sit out or ride over, portals apart, and a camera that shows the next target. Each step works on a copy
 // and is kept only when the route still clears the whole level and no mode change got worse (tools/transitions.js); else it is dropped and
 // said so. Nothing moves in time. typebuild --run does it on every new level (brief "handRound": false = off).
 // Test: node tests/handround.js.
@@ -14,12 +14,14 @@ const T = f => path.join(__dirname, f);
 const STEPS = [
   ["holes", (s, r) => [T("joinseal.js"), s, "--route", r, "--write"]],
   ["pits", (s, r) => [T("joinseal.js"), s, "--route", r, "--pits", "--write"]],
+  ["over the picture", (s, r) => [T("rideover.js"), s, "--route", r, "--write"]],
   ["saw rows", s => [T("sawblock.js"), "--row", s]],
   ["pockets", (s, r) => [T("sealedhaz.js"), "--built", s, "--route", r, "--write"]],
   ["fair doors", (s, r) => [T("gateopen.js"), s, "--route", r, "--write"]],
   ["must play", (s, r) => [T("mustplay.js"), s, "--route", r, "--write"]],
   ["corners", (s, r) => [T("cornerpinch.js"), s, "--route", r, "--write"]],
   ["curved walls", (s, r) => [T("curvejoin.js"), s, "--route", r, "--write"]],
+  ["portal stacks", (s, r) => [T("portalstack.js"), s, "--route", r, "--write"]],
   ["camera", (s, r) => [T("camplan.js"), s, "--route", r, "--write"]],
 ];
 // {done, bad}: does the route clear, and how many mode changes give no grace

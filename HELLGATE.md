@@ -487,4 +487,9 @@ His notes in one line each, and what answers them now (level and shared tool):
   (lib/physics.js offsetBand, knowledge/labs/gdlm121_full_run7.txt). Ship flown again, the portal closed from above, D tiles on the wave's way out at 189 s,
   67 ceiling steps that touched only by a corner filled (`cornerpinch.js`), 11 curved walls that stopped short of a structure closed (`curvejoin.js`).
   Every one of these tools now runs on each new level by itself (`tools/handround.js`, called by typebuild --run). Merged as PR 831.
-- Known and left: a few saws near robot jumps, release of the dash at 166.8 s has 67 ms on its late side.
+- Third GD play (05137ad1 and PR 831's level): dead at 96.2 s. The ship leaned on the point of a ceiling slope, and GD throws it off a point where the
+  sim let it slide on (PHYSICS.md "A slope's tip", `tests/fly_tip.js`, knowledge/labs/gdlm121_full_run8.txt). Ship flown again with room. In the same
+  round: six openings in roofs where a held button got out and rode over the picture closed (`rideover.js`), portals drawn on top of each other
+  taken apart (`portalstack.js`, 41 pairs to 14: a speed portal may not move), a second click at 164.6 s moved 8 ticks off the first, floor gaps at
+  32 and 122 s filled, a smooth wall's inside filled to the top of the view, standing chevrons at the ends of the arrows skin.
+- Known and left: a few saws near robot jumps, release of the dash at 166.8 s has 67 ms on its late side, 14 speed + mode portal pairs still close.

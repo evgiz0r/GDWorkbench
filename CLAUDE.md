@@ -893,6 +893,12 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   later"): joinseal, sawblock, sealedhaz, gateopen, mustplay, cornerpinch, curvejoin and camplan on any built spec, each step kept only while
   the route clears and no mode change got worse (~45 s for Hellgate 1:34); typebuild --run does it on every new level (`brief.handRound: false` =
   off); test `node tests/handround.js`.
+- **`tools/rideover.js <spec> --route r [--write]`** -- a careless player (hold / let go / slow taps from every input and every 0.25 s in ball,
+  spider, cube, robot) who gets out through an opening in the roof or floor and rides over the picture past the clicks (full Hellgate: 6.4 s past
+  ten clicks, 2026-12-23); the opening gets blocks while the route clears; handround.js runs it; test `node tests/rideover.js`.
+- **`tools/portalstack.js <spec> --route r [--write]`** -- mode, speed and gravity portals drawn on top of each other at a gate (GD screenshots,
+  2026-12-23): a gravity portal that changes nothing for the route is hidden, the mode portal moves off the speed portal when the play stays the
+  same (a speed portal never moves); handround.js runs it; test `node tests/portalstack.js`.
 - **`tools/curvejoin.js <spec> --route r [--write]`** -- a smooth corridor's curved wall that stops a few columns short of the next structure gets a
   pillar, a loose stub of its line goes out (full Hellgate at 54, 67, 93 and 94 s, 2026-12-23); typebuild does it (`brief.curveJoin: false` = off).
 - **`tools/roofpocket.js <level> [--route r.json]`** -- narrow notches left in a roof / floor where a flying section's wall meets the join (Evgeni 2026-12-21: "fixing the bad structures all over the place"); typebuild fills them flush with D tiles while the route still clears (`brief.notchFill: false` = off); rules.js "notches"; test `node tests/roofpocket.js`.
@@ -1170,6 +1176,10 @@ Confirmed:
   2026-12-23, dead on tick 6627; the sim had 11.2 and let it ride). So an armed floor that goes on down a slope needs D blocks down the
   slope too. lib/physics.js `WAVERIDE`, `GDLM_WAVERIDE=0` = old; `node tests/wave_ride.js`; no saved route of the 63 other wave levels
   changes; upside down and slopes going up unmeasured. knowledge/labs/gdlm121_full_run4.txt.
+- A ship on the very point of a 45-degree slope is held a tick and thrown off at 2.222; let go under a falling ceiling slope it follows the
+  line from vy -2; an upside-down ball / ship rides a ceiling slope 15 / cos(angle) under it; a ball's head stops 15 under a block (the full
+  Hellgate's third GD play, 2026-12-23, dead on tick 23093). lib/physics.js `SHIPTIP`, `SHIPCEIL`, `UDRIDE`, `BALLHEAD`; `node tests/fly_tip.js`;
+  PHYSICS.md "A slope's tip".
 - An orb turned off the grid is touched by its turned box and the player's turned box, both ways (the full Hellgate's GD run,
   2026-12-23: three -45 degree dash orbs taken 5-9 ticks later than the box around them gave; now 0-3). Press a turned orb well
   inside it. lib/physics.js `ORB_OBB`, `GDLM_ORB_OBB=0` = old; `node tests/turned_orb.js`; PHYSICS.md "Turned orbs".
