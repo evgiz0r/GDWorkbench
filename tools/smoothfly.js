@@ -46,8 +46,12 @@ function make(o, X) {
   // to swing round; "flutter" = a short quick stretch in a narrow tube that climbs or dives. The corridor is drawn as wide as an imperfect
   // hand needs for the tier (lib/flyhand.js), not a fixed air
   const phr = (o.phrases ?? 1) && o.smooth !== false && W >= 24;
-  const zm = o.zoom ? clamp(+o.zoom, 0.7, 1) : phr ? R.pick([0.75, 0.8, 0.8, 0.85]) : 1;
-  const e = entry(1, o.entry != null ? (zm < 1 ? 8 : 9) : 5), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = zm < 1 ? bandLo + Math.ceil(BAND / zm) + 1 : bandLo + BAND;
+  // (never so near that the air an easy piece keeps along its walls leaves under 3.2 rows to swing in: at 0.85 an easy or normal swing made
+  // one-row ripples, 2026-12-23)
+  const zm = o.zoom ? clamp(+o.zoom, 0.7, 1) : phr ? Math.max(0.75, Math.min(R.pick([0.75, 0.8, 0.8, 0.85]), Math.floor(20 * 300 / (192 + 2 * (Math.max(14, Math.round(mix(76, 30))) + 29))) / 20)) : 1;
+  // (zoomed out, GD's band grows about its middle, so its floor goes DOWN too: a piece entered high up kept the unzoomed floor and lost
+  // 1.7 rows of swing, 5.8 rows a second -> 4.1, in every real level but not in the bench, which asked for no entry; 2026-12-23)
+  const e = entry(1, o.entry != null ? (zm < 1 ? 8 : 9) : 5), bandLo = Math.max(0, Math.floor((Math.floor(((e + 1) * 30 + 15 - 150) / 30) * 30 - (150 / zm - 150)) / 30)), H = zm < 1 ? bandLo + Math.ceil(BAND / zm) + 1 : bandLo + BAND;
   // THE AIR FOLLOWS THE TIER (g153, 2026-12-23): v2 prices a swing by the room round it, and the air was nearly the same at every tier,
   // so an easy swing read Harder: 30 units = 2.9, 45 = 1.2, 60 = 0.7, 75 = 0.6 (seed 537, the same flight, only the walls moved)
   const m = Math.max(14, Math.round(phr ? mix(76, 30) : mix(30, 14))) + (+o.airAdd || 0), gm = Math.round(mix(22, 9)) + (+o.airAdd || 0) / 2;   // units of air: along the corridor, at a gate

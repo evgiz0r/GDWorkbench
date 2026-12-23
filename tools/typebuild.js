@@ -1133,6 +1133,10 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
         if (v) MEMO.set(nk, v); return v; }) : null, needPen = nd ? NEED_PEN * nd.total : 0;
       if (needPen) console.log(`   s${s.i} seed ${seed}: would need ${nd.total} patch(es): ${Object.entries(nd.n).map(([k, v]) => k + " " + v).join(", ")} (-${needPen})`);
       if (gs) console.log(`   s${s.i} seed ${seed}: genscore ${GS.report(gs)}`);
+      // IS IT FUN TO FLY (tools/flybench.js WANT; 2026-12-23, GDLM 130: a swing of 19 one-row ripples won with genscore +9.7, whose
+      // "short moves" are a ball's): the piece judged as the bench judges it, soft, 15 a fault
+      const fun = c.ok && /^(smooth(swing|ship)|motifwave)$/.test(s.type) ? PROF.time("seed scores", () => { const nk = "fun1|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk); let v = null; try { const FB = require("./flybench.js"); v = FB.faults(s.mode, FB.judge(z)); } catch (e) { v = null; } if (v) MEMO.set(nk, v); return v; }) : null, funPen = fun ? 15 * fun.length : 0;
+      if (funPen) console.log(`   s${s.i} seed ${seed}: flying: ${fun.join(", ")} (-${funPen})`);
       // MATCHED SEAMS: a way in 3+ rows from where the previous section leaves needs a climb in the join, 15 a row past 2
       const way = c.ok && prev && prev.exitRow != null ? (() => { const q = c.route && c.route.find(q => q[0] >= 1); return q ? Math.abs(Math.round(q[1]) - prev.exitRow) : 0; })() : 0;
       const seam = DOORS && prev && prev.exitRow != null && s.type !== "entrance" && way > DOOR_MISS ? 1000 + 15 * way : 15 * Math.max(0, way - 2);
@@ -1146,7 +1150,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // (the join shifts the player by a tick or two): under 25 ms it loses to every seed that has a real window
       const hair = c.ok && c.tight && c.tight[0] && c.tight[0].ms < 25 ? 2500 : 0;
       if (hair) console.log(`   s${s.i} seed ${seed}: a click only ${c.tight[0].ms} ms wide (-${hair})`);
-      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - rideP - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - under - over + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor * Math.max(1, paceAsk) - cpsOf(c)) * (paceAsk > 1 ? PACE_W : 20)) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - hair - Math.round(around * 300) - needPen : -1;
+      const score = c.ok ? -funPen - seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - rideP - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - under - over + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor * Math.max(1, paceAsk) - cpsOf(c)) * (paceAsk > 1 ? PACE_W : 20)) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - hair - Math.round(around * 300) - needPen : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       // WHY SEEDS ARE THROWN (Evgeni 2026-12-01: "if the generation is bad and we keep thowing it will not converge if we dont
