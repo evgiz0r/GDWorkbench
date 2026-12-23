@@ -101,7 +101,8 @@ const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level);
   const bc = require("./basecolour.js").fix(level, { obj: OBJ_COLOUR }); if (bc.obj || bc.detail) console.log(`   base colour: ${bc.obj ? "Obj (1004) -> rgb " + bc.obj.join(",") + ", " : ""}${bc.detail} two-part object detail(s) coloured (tools/basecolour.js)`);
   // zooms about the view's middle: GD keeps the view's bottom on a zoom, so each zoom gets the camera offset that centres it
   // (Evgeni 2026-11-30: "we need to see the gameplay we generated top to bottom"; tools/zoomcentre.js, spec "zoomCentre": false = off)
-  if (ZOOM_CENTRE) { const zc = require("./zoomcentre.js").fix(level); if (zc) console.log(`   ${zc} camera offset(s) keep the zooms centred (tools/zoomcentre.js)`); }
+  if (CAMERA) { const n = require("./camplan.js").onlyPlan(level, MARK_SPEC); if (n) console.log(`   ${n} camera trigger(s) of the effects left out: the level has its own camera plan (tools/camplan.js)`); }
+  else if (ZOOM_CENTRE) { const zc = require("./zoomcentre.js").fix(level); if (zc) console.log(`   ${zc} camera offset(s) keep the zooms centred (tools/zoomcentre.js)`); }
   if (MARK_SPEC) recolourMarks(level, MARK_SPEC, true);   // the marks' colour from the whole finished look
   const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); const se = require("./spikeedge.js").fix(level); if (se) console.log(`   ${se} spike(s) over a structure edge made smaller to sit flush on it (tools/spikeedge.js)`); const pt = require("./playtop.js").fix(level); if (pt) console.log(`   ${pt} portal / orb / pad lift(s) above the blocks and deco over them (tools/playtop.js)`);
   // fewer objects, the same picture and play: duplicates, deco under opaque squares, squares merged, twin groups joined
@@ -394,13 +395,13 @@ function outroArrival(spec, col) {
     return { mode: s.mode, grav: s.grav, mini: !!s.mini, speed: sp, row: +((s.y - 15) / 30).toFixed(1) };
   } catch (e) { return null; }
 }
-let OBJ_COLOUR = null, ZOOM_CENTRE = true, MARK_SPEC = null, OBJOPT = true;
+let OBJ_COLOUR = null, ZOOM_CENTRE = true, CAMERA = false, MARK_SPEC = null, OBJOPT = true;
 function build(spec, specFile = "spec", opts = {}) {
   // every level sets Obj (1004): "auto" unless the spec names a colour or "white" (BoringAuto's pong look); per section look when
   // it has several (structdeco). TowerOfSkill 2026-12-01: never set, its designed spikes drew GD's white rims
   spec = require("./forgedeco.js").bareSpec(spec);   // "dress": "forge": no scene, no structure pass
   if (spec.objColour == null) spec.objColour = "auto";
-  OBJ_COLOUR = spec.objColour === "white" ? null : spec.objColour; MARK_SPEC = spec; ZOOM_CENTRE = spec.zoomCentre !== false; OBJOPT = spec.objopt !== false;   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
+  OBJ_COLOUR = spec.objColour === "white" ? null : spec.objColour; MARK_SPEC = spec; ZOOM_CENTRE = spec.zoomCentre !== false; CAMERA = !!spec.camera; OBJOPT = spec.objopt !== false;   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
   spec = Object.assign({}, spec, { objects: spec.objects.filter(e => Array.isArray(e)) });   // a string entry is a comment
   const song = songOf(spec);
   const kA4 = spec.speed ? SPEED_NAMES[spec.speed] : 0;

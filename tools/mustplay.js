@@ -4,7 +4,7 @@
 // Evgeni 2026-12-23: "There are places where there is gameplay, but I mean, I don't need to do it", "no stupid clicks or redundant clicks
 // that do nothing". tools/awkward.js finds them (ignore: a button held, no input or lazy taps live past clicks of the route; useless: the
 // level clears without the click). Here each wrong run is played from the route's own state and ONE hazard is put on its way, in a place
-// where it looks meant: a spike standing on a floor or hanging from a roof, a saw in the open only for a flying mode. The hazard stays
+// where it looks meant: a spike standing on a floor or hanging from a roof, a saw in the open only with --saws (he finds loose saws "meh"; put a structure there by hand). Never within GRACE_S of a mode change. The hazard stays
 // 1.5+ blocks off everything the route does, the clicks near it keep their room (moved MOVE_MS early and late they still live), and the
 // earliest place that ends the wrong run wins -- so the player learns at once, not three clicks later. A click nothing needs and no
 // hazard can make needed is taken out of the route instead.
@@ -12,7 +12,7 @@
 "use strict";
 const fs = require("fs");
 const { GD } = require("./io.js"), SW = require("./swapsection.js"), A = require("./awkward.js"), M = require("./make.js");
-const TPS = 240, B = 30, OFF = 44, MOVE_MS = 60;
+const TPS = 240, B = 30, OFF = 44, MOVE_MS = 60, GRACE_S = 0.8, SAWS = process.argv.includes("--saws");   // GRACE_S: nothing new kills this soon after a mode change
 const FLY = new Set(["ship", "ufo", "wave", "swing"]), kindOf = o => (GD.objInfo(o.id, o) || {}).kind;
 
 const world = (L, add) => A.fromLevel(GD, { objects: L.level.objects.concat(add), header: L.level.header }, L.ev, { name: L.name });
@@ -28,7 +28,7 @@ function spots(L, C, tr, mode) {
   const out = [], seen = new Set(), has = (c, r) => C.get(c + "," + r) === "solid", route = (x, y) => { for (const p of L.path) { if (p.x < x - 75) continue; if (p.x > x + 75) break; if (Math.hypot(p.x - x, p.y - y) < OFF) return true; } return false; };
   for (const [x, y, k] of tr) for (const dr of [0, 1, -1]) { const c = Math.floor(x / B), r = Math.floor(y / B) + dr, key = c + "," + r; if (seen.has(key) || C.has(key)) continue; seen.add(key);
     const cx = c * B + 15, cy = r * B + 15; if (route(cx, cy)) continue;
-    if (has(c, r - 1)) out.push({ row: ["spike", c, r], k }); else if (has(c, r + 1)) out.push({ row: ["spike", c, r, { rot: 180 }], k }); else if (FLY.has(mode) && dr === 0) out.push({ row: ["1705", c, r].map((v, i) => i ? v : 1705), k }); }
+    if (has(c, r - 1)) out.push({ row: ["spike", c, r], k }); else if (has(c, r + 1)) out.push({ row: ["spike", c, r, { rot: 180 }], k }); else if (SAWS && FLY.has(mode) && dr === 0) out.push({ row: ["1705", c, r].map((v, i) => i ? v : 1705), k }); }
   return out.sort((a, b) => a.k - b.k);
 }
 // do the route's clicks round tick k keep their room with the hazard there?
@@ -42,7 +42,8 @@ function fix(L, f) { const mode = L.path[Math.round(f.t * TPS)].mode, C = cells(
   if (f.kind === "ignore") { const how = /^holding/.test(f.text) ? "holding" : /^nothing/.test(f.text) ? "nothing" : "lazy", sp = spansOf(how, t); tr = trace(L, t, sp, L.end); const n = L.P.filter(p => p.a >= t); const lim = (n[2] || n[n.length - 1] || { a: tr.tick }).a; tr = tr.out.filter(q => q[2] > t + 40 && q[2] < Math.min(tr.tick, lim + TPS)); dies = L2 => { const q = L2.at(t); L2.play(q, sp, t + 3000); return q.dead ? q.tick : 1e9; }; const was = dies(L); return pick(L, C, tr, mode, L2 => dies(L2) < Math.min(was - 24, lim + TPS)); }
   const i = L.P.findIndex(p => Math.abs(p.a - t) <= 2), rest = L.P.slice(i + 1); if (i < 0) return null; const p = L.P[i], q = trace(L, p.a, rest, p.a + 3 * TPS);
   return pick(L, C, q.out.filter(z => z[2] > p.a + 4 && z[2] < p.a + 1.6 * TPS), mode, L2 => { const s = L2.at(p.a); L2.play(s, rest, p.a + 3 * TPS); return s.dead; }); }
-function pick(L, C, tr, mode, good) { for (const s of spots(L, C, tr, mode).slice(0, 60)) { const L2 = world(L, [].concat(M.toObj(s.row))); if (L2.path.length !== L.path.length || !L2.clears) continue; if (!good(L2)) continue; if (!roomy(L, L2, s.k)) continue; return { row: s.row, L: L2 }; } return null; }
+const calm = (L, k) => { const m = L.path[Math.min(k, L.path.length - 1)].mode; for (let i = Math.max(0, k - Math.round(GRACE_S * TPS)); i < k; i += 4) if (L.path[i] && L.path[i].mode !== m) return false; return true; };
+function pick(L, C, tr0, mode, good) { const tr = tr0.filter(z => calm(L, z[2])); for (const s of spots(L, C, tr, mode).slice(0, 60)) { const L2 = world(L, [].concat(M.toObj(s.row))); if (L2.path.length !== L.path.length || !L2.clears) continue; if (!good(L2)) continue; if (!roomy(L, L2, s.k)) continue; return { row: s.row, L: L2 }; } return null; }
 
 module.exports = { fix, world };
 
