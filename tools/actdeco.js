@@ -12,7 +12,9 @@
 //   bang    the song's biggest hit: the light goes out before it, the world bursts open on it
 // act keys: look, turn (the sky's second look halfway through each section), looks [..] (one per section instead of look), skin / skins [..],
 //   turnSkin (another skin from the middle of each section on), spikes / saws (a hazard design, see HAZ), touch (what a landing or jump leaves), fx [..], belt (true: the moving belts of the forge on the edges), scenes [..] (places of tools/hellscenes.js, in order),
-//   beat (light runs over the structures every n beats, 2), pillars (false: none), rain (0-1, how thick the fire rain is)
+//   beat (light runs over the structures every n beats, 2), pillars (false: none), rain (0-1, how thick the fire rain is),
+//   works [..] | false (the machines in the big walls, tools/wallworks.js), wallSkin (the lower smooth wall's material, else OTHER[skin]),
+//   breath (beats between two changes of the light inside a part, 8; false: none; also for the whole level as dress.breath; LIGHTS)
 // Rules: all of it stands behind the play (B layers) or inside solid cells; hazards stay the strongest contrast; no rings, discs, dots,
 // frames or slabs. Channels 928-944.
 "use strict";
@@ -37,6 +39,8 @@ const LOOKS = {
 const SKINS = { strata: "folded bands of old rock over the whole body, every other band sliding against its neighbours", facet: "cut crystal: facets that catch the light in turn, lit seams between them", hatch: "slanted bars whole across the structure, two sets of them sliding past each other on the beat",
   flute: "organ pipes: a pipe a column, in each a piston stamping on the beat", arrows: "lanes of chevrons driving on, dashes coming back between them", circuit: "bundled conductors bending together, current running along them", louvre: "a slat in every cell, all turning a quarter turn: half of them on one beat, the rest on the next",
   vein: "cut rock with lightning in it: thin white-hot forked cracks, a tight glow, light running from the edge to their tips" };
+// the lower one of two smooth walls wears another material than the upper one (act key "wallSkin")
+const OTHER = { strata: "hatch", hatch: "circuit", circuit: "strata", arrows: "strata", flute: "hatch", facet: "hatch", vein: "hatch", louvre: "strata" };
 const ALIAS = { contour: "strata", brick: "louvre" };   // (names of the first version, 2026-12-23, in older briefs)
 // what a hazard looks like over each skin (act key "spikes" / "saws" for another one): spikes blade, horn, crystal, flame; saws buzz, claw
 const HAZ = { strata: ["blade", "buzz"], circuit: ["prong", "claw"], hatch: ["horn", "buzz"], louvre: ["prong", "buzz"], arrows: ["crystal", "claw"], flute: ["blade", "claw"], facet: ["crystal", "claw"], vein: ["flame", "buzz"] };
@@ -60,6 +64,29 @@ const facetRest = (L, k) => mix(mix(k ? L.BODY : L.SLOT, L.IRON, [0.45, 0.12, 0.
 // how strong each blending channel is (0-1 as seen; forgedeco.js writes GD's own opacity for it)
 const GLOW = { [AC.RAIN]: 0.62, [AC.BOLT]: 0.9, [AC.RAY]: 0.2, [AC.RAY2]: 0.13, [AC.BEAM]: 0.8, [AC.FLASH]: 0.6, [AC.VG]: 0.24, [AC.HG]: 0.26 };
 
+// ---- THE LIGHT TURNS INSIDE A PART TOO (Evgeni 2026-12-23: "I like the bit darkening. It does change the vibe nicely. It could happen even more
+// during the level ... not only on the transition"): about every `breath` beats one gentle change of the light, never the same one twice running. Only
+// the sky and the bodies of the structures change: the lit outlines, the hazards, the wave's faces and everything the player touches keep their
+// colours, so the play reads the same in every light. Act key / dress key "breath": beats between two changes (8) | false.
+const LIGHTS = { dusk: "the sky goes down to near dark, the structures' own light stays", ink: "the structures turn to black shapes, the sky opens a little behind them", glow: "the sky sinks, the material in the structures lights up",
+  warm: "all of it turns a step round the colour wheel (never into a sickly yellow green: then the other way)", cold: "and a step the other way", clear: "the part's own colours come back, a little brighter" };
+const ORDER = ["dusk", "warm", "glow", "clear", "ink", "cold"];
+const turnHue = ([r, g, b], deg) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 4) return [r, g, b]; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + deg + 720) % 360 / 60; const x = d * (1 - Math.abs(h % 2 - 1)), k = Math.floor(h), v = [[d, x, 0], [x, d, 0], [0, d, x], [0, x, d], [x, 0, d], [d, 0, x]][k]; return v.map(q => Math.round(q + mn)); };
+const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+// one colour under a light. role: "sky" | "body" | "skin" (what glows in a structure)
+function under(kind, role, rgb, L) { const by = f => rgb.map(v => Math.round(Math.min(255, v * f))), pale = lum(L.AIR[2]) > 105;   // (a bright sky must not come nearer to the white edges)
+  if (kind === "dusk") return role === "sky" ? mix(by(0.42), [4, 6, 22], 0.12) : role === "body" ? by(0.8) : rgb;
+  if (kind === "ink") return role === "sky" ? by(pale ? 0.9 : 1.22) : role === "body" ? by(0.36) : by(0.62);
+  if (kind === "glow") return role === "sky" ? by(0.6) : role === "body" ? rgb : mix(rgb, L.LINE, 0.34);
+  if (kind === "warm" || kind === "cold") { const step = (kind === "warm" ? 1 : -1) * (role === "sky" ? 42 : 26), sick = d => { const q = turnHue(L.AIR[2], d < 0 ? -42 : 42); return q[1] > q[2] * 1.3 && q[1] > q[0] * 0.86 && q[0] > q[2] * 1.4; }, c = turnHue(rgb, sick(step) ? -step : step), f = Math.min(1.25, lum(rgb) / Math.max(1, lum(c))); return c.map(v => Math.round(Math.min(255, v * (role === "sky" ? Math.min(1, f) * 0.92 : f)))); }
+  if (kind === "clear") return role === "sky" ? by(pale ? 1 : 1.16) : role === "body" ? by(1.12) : rgb;
+  return rgb; }
+// the changes inside one part: [{ t, kind }]. marks: times where the light changes anyway (its start, its turn, its end); impacts: [[t, strength]]
+function breaths({ marks, period: P, every, impacts = [], from = 0, keep = () => true }) { const out = []; let n = from;
+  for (let i = 0; i + 1 < marks.length; i++) { const a = marks[i].t, b = marks[i + 1].t, len = Math.round((b - a) / P), m = Math.max(0, Math.round(len / every) - 1);
+    for (let j = 1; j <= m; j++) { const t0 = a + Math.round(len * j / (m + 1) / 2) * 2 * P, near = impacts.filter(([t]) => Math.abs(t - t0) < P * 2.6 && t > a + P * 4 && t < b - P * 4).sort((p, q) => q[1] - p[1])[0], t = near ? near[0] : t0; if (t < a + P * 3.5 || t > b - P * 3.5 || !keep(t)) continue; out.push({ t, kind: ORDER[n++ % ORDER.length], hit: !!near }); } }
+  return { list: out, next: n }; }
+
 const hash = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 // ---- the skins. Drawn as world-wide families of lines cut to each structure's own shape (deep(): far enough from every edge), so a
@@ -68,19 +95,19 @@ const hash = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 214
 // quarter turn): its ends slide under the light that falls in from the edge, so nothing ever leaves the structure.
 // ctx: { put, box, mark, solid, comp, has(c, r) (no belt rows), any(c, r), belt(c, r), inS(x, y) in cells, lps, OL, secAt, key, DOWN, CH, G }
 function skins(ctx) {
-  const { put, mark, solid, comp, has, any, belt, inS, lps, OL, secAt, key, DOWN, CH, G } = ctx, n = {}, FLOOR = -78;
+  const { put, mark, solid, comp, has, any, belt, inS, lps, OL, secAt, key, DOWN, CH, G } = ctx, n = {}, FLOOR = ctx.floor ?? -78, avoid = ctx.avoid, MG = ctx.margin || 13;
   const cells = [...solid].map(k => k.split(",").map(Number)).filter(([, r]) => r >= -3).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   // a structure keeps one material: the one of its section, or from the section's middle on the act's second one (turnSkin)
   const x0of = new Map(); for (const [c, r] of cells) { const id = comp.get(key(c, r)); if (id != null && !(x0of.get(id) <= c)) x0of.set(id, c); }
-  const skinOf = (x, id) => { const s = secAt(x), A = s.act || {}; const m = s.mid == null ? 1e9 : s.mid, x0 = (x0of.get(id) ?? 0) * 30; return A.turnSkin && x > m && (x0 > m - 300 || x > m + 300) ? A.turnSkin : s.skin; };
+  const skinOf = ctx.skinAt || ((x, id) => { const s = secAt(x), A = s.act || {}; const m = s.mid == null ? 1e9 : s.mid, x0 = (x0of.get(id) ?? 0) * 30; return A.turnSkin && x > m && (x0 > m - 300 || x > m + 300) ? A.turnSkin : s.skin; });
   const idAt = (x, y) => comp.get(key(Math.floor(x / 30), Math.floor(y / 30))), skinXY = (x, y) => skinOf(x, idAt(x, y)), skinC = (c, r) => skinOf(c * 30 + 15, comp.get(key(c, r)));
   const B = (id, x, y, a, sk) => { const o = Object.assign({ z: "T1" }, a), q = put(id, x, y, o); mark(q, idAt(x, y)); n[sk] = (n[sk] || 0) + 1; return q; };
   const grp = (x, k) => [G[secAt(x).i][k]], mod = (a, b) => ((a % b) + b) % b;
   const bar = (a, b, th, ch, zo, sk, g, lap = 0.6) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(l / 148)); for (let i = 0; i < m; i++) { const t = (i + 0.5) / m, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
     B(211, x, y, Object.assign({ ch, zo, sx: +((l / m + lap) / 30).toFixed(3), sy: +(th / 30).toFixed(3), rot: +(-Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI).toFixed(2) }, g ? { groups: g } : {}), sk); } };
   const memo = new Map(), D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]];
-  const deep = (x, y, d) => { if (y < FLOOR) return false; const k = Math.round(x / 2) * 4096 + Math.round(y / 2) + d * 1e9; let v = memo.get(k); if (v != null) return v; v = inS(x / 30, y / 30) && !belt(Math.floor(x / 30), Math.floor(y / 30));
-    for (const [a, b] of D8) { if (!v) break; if (y + b * d > FLOOR - 40 && !inS((x + a * d) / 30, (y + b * d) / 30)) v = false; else if (belt(Math.floor((x + a * 5) / 30), Math.floor((y + b * 5) / 30))) v = false; } memo.set(k, v); return v; };
+  const LINES = { circuit: 1, strata: 1, hatch: 1, arrows: 1, flute: 1 }, deep = (x, y, d) => { if (y < FLOOR) return false; if (ctx.wave && d >= 9 && ctx.wave(x)) d = 25; const k = Math.round(x / 2) * 4096 + Math.round(y / 2) + d * 1e9; let v = memo.get(k); if (v != null) return v; v = inS(x / 30, y / 30) && !belt(Math.floor(x / 30), Math.floor(y / 30));
+    for (const [a, b] of D8) { if (!v) break; if (y + b * d > FLOOR - 40 && !inS((x + a * d) / 30, (y + b * d) / 30)) v = false; else if (belt(Math.floor((x + a * 5) / 30), Math.floor((y + b * 5) / 30))) v = false; } if (v && avoid && avoid(x, y)) v = false; memo.set(k, v); return v; };
   // a polyline cut to the structures wearing skin sk: calls f(run) with each run of points inside
   const cut = (pts, d, sk, f, step = 4) => { let run = []; const end = () => { if (run.length > 1) f(run); run = []; }; for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(l / step));
       for (let j = i ? 1 : 0; j <= m; j++) { const p = [a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m, j === 0 || j === m]; if (deep(p[0], p[1], d) && skinXY(p[0], p[1]) === sk) run.push(p); else end(); } } end(); };
@@ -91,12 +118,12 @@ function skins(ctx) {
   for (const A of areas.values()) { const { sk, x0, x1, y0, y1 } = A;
     if (sk === "strata") {   // bands of old rock, folded; every other band slides against its neighbours like water
       for (let k = Math.floor(y0 / 23) - 1; k * 23 < y1 + 16; k++) { const f = x => k * 23 + 9 * Math.sin(x / 88 + k * 0.8) + 4.5 * Math.sin(x / 37 - k * 1.3), pts = []; for (let x = Math.floor(x0 / 38) * 38; x < x1 + 38; x += 38) pts.push([Math.max(x0, Math.min(x1, x)), f(x)]);
-        const wide = mod(k, 3) === 1; cut(pts, 13, sk, run => { for (let i = 0, a = run[0]; i < run.length; i++) if (i && (run[i][2] || i === run.length - 1)) { const b = run[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > 5) bar(a, b, wide ? 8.5 : mod(k, 3) ? 3.4 : 2.4, wide ? AC.FACE : S + mod(Math.floor((a[0] + b[0]) / 76) + k, NS), 2 + (wide ? 0 : 1), sk, grp((a[0] + b[0]) / 2, mod(k, 2) ? "DL" : "DR")); a = b; } }); } }
+        const wide = mod(k, 3) === 1; cut(pts, MG, sk, run => { for (let i = 0, a = run[0]; i < run.length; i++) if (i && (run[i][2] || i === run.length - 1)) { const b = run[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > 5) bar(a, b, wide ? 8.5 : mod(k, 3) ? 3.4 : 2.4, wide ? AC.FACE : S + mod(Math.floor((a[0] + b[0]) / 76) + k, NS), 2 + (wide ? 0 : 1), sk, grp((a[0] + b[0]) / 2, mod(k, 2) ? "DL" : "DR")); a = b; } }); } }
     else if (sk === "hatch") {   // slanted bars whole across the structure, each with a thin bright one beside it: two sets sliding past each other on the beat
-      for (let k = Math.floor((x0 - y1) / 33) - 1; k * 33 < x1 - y0 + 33; k++) for (const [o, th, ch, zo] of [[0, 8.4, S + mod(k, NS), 3], [15.5, 2.2, AC.FACE, 2]]) { const u = k * 33 + o; cut([[u + y0, y0], [u + y1, y1]], 13.5, sk, run => { if (len(run) > 9) bar(run[0], run[run.length - 1], th, ch, zo, sk, grp(run[0][0], mod(k, 2) ? "DL" : "DR"), 0); }); } }
+      for (let k = Math.floor((x0 - y1) / 33) - 1; k * 33 < x1 - y0 + 33; k++) for (const [o, th, ch, zo] of [[0, 8.4, S + mod(k, NS), 3], [15.5, 2.2, AC.FACE, 2]]) { const u = k * 33 + o; cut([[u + y0, y0], [u + y1, y1]], MG + 0.5, sk, run => { if (len(run) > 9) bar(run[0], run[run.length - 1], th, ch, zo, sk, grp(run[0][0], mod(k, 2) ? "DL" : "DR"), 0); }); } }
     else if (sk === "circuit") {   // conductors in bundles, bending together, some ending at a contact; the current runs along them, and packets ride on it
       for (let k = Math.floor((y0 - 60) / 20); k * 20 < y1 + 60; k++) { const bun = Math.floor(k / 3), pts = [], J = j => Math.round((hash(j, bun, 3) - 0.5) * 3) * 20, W = 150; let y = null; for (let j = Math.floor(x0 / W) - 1; j * W < x1 + W; j++) { const a = J(j), b = J(j + 1), xe = (j + 1) * W + mod(k, 3) * 8 * Math.sign(a - b); pts.push([j * W + 34, k * 20 + a]); for (let q = 1; q < 3; q++) pts.push([j * W + 34 + q * 28, k * 20 + a]); pts.push([xe - Math.abs(b - a), k * 20 + a]); pts.push([xe, k * 20 + b]); }
-        const P2 = pts.filter((p, i) => !i || p[0] > pts[i - 1][0] - 1 || p[1] !== pts[i - 1][1]); let part = []; const flush = () => { if (part.length > 1) cut(part, 13, sk, run => { if (Math.abs(run[run.length - 1][0] - run[0][0]) < 14) return; let a = run[0]; for (let i = 1; i < run.length; i++) if (run[i][2] || i === run.length - 1) { const b = run[i]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 3) bar(a, b, mod(k, 3) === 1 ? 4.6 : 2.6, S + mod(Math.floor((a[0] + b[0]) / 2 / 48) - bun, NS), 3, sk, null, 1.6); a = b; }
+        const P2 = pts.filter((p, i) => !i || p[0] > pts[i - 1][0] - 1 || p[1] !== pts[i - 1][1]); let part = []; const flush = () => { if (part.length > 1) cut(part, MG, sk, run => { if (Math.abs(run[run.length - 1][0] - run[0][0]) < 14) return; let a = run[0]; for (let i = 1; i < run.length; i++) if (run[i][2] || i === run.length - 1) { const b = run[i]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 3) bar(a, b, mod(k, 3) === 1 ? 4.6 : 2.6, S + mod(Math.floor((a[0] + b[0]) / 2 / 48) - bun, NS), 3, sk, null, 1.6); a = b; }
             for (const e of [run[0], run[run.length - 1]]) if (mod(k, 3) === 1) B(211, e[0], e[1], { ch: AC.FACE, zo: 3, sx: 0.2, sy: 0.42 }, sk); }); part = []; };
         for (const p of P2) { if (p[0] < x0 - 40 || p[0] > x1 + 40) { flush(); continue; } if (hash(Math.floor(p[0] / 75), k, 11) < 0.13) { part.push(p); flush(); continue; } part.push(p); } flush(); } }
     else if (sk === "arrows") {   // lanes two cells high, nested chevrons driving on, every lane the other way; what no lane covers carries small ones, the light running through them
@@ -108,7 +135,7 @@ function skins(ctx) {
         for (let c = Math.floor(x0 / 30); c * 30 < x1; c++) { const X = c * 30; if (has(c, r) && has(c, r - 1) && skinC(c, r) === sk && [[3, 25], [27, 25], [3, -25], [27, -25]].every(([a, b]) => deep(X + a, y + b, 3)) && deep(X + 15, y + 24, 13) && deep(X + 15, y - 24, 13)) run.push(c); else end(); } end(); }
       for (let r = Math.floor(y0 / 30); r * 30 < y1; r++) for (let c = Math.floor(x0 / 30); c * 30 < x1; c++) if (has(c, r) && skinC(c, r) === sk && !took.has(key(c, r)) && deep(c * 30 + 15, r * 30 + 15, 13.5)) for (const e of [1, -1]) B(211, c * 30 + 15, r * 30 + 15 + e * 4.6, { ch: S + mod(mod(r, 2) ? c : -c, NS), zo: 2, sx: 0.52, sy: 0.13, rot: (mod(r, 2) ? 45 : -45) * e }, sk); }
     else if (sk === "flute") {   // organ pipes: a pipe a column with its own shine, in each a column of light that climbs on the beat and sinks again, a bright rim on top; neighbours take turns
-      for (let c = Math.floor(x0 / 30); c * 30 < x1; c++) { const x = c * 30 + 15; cut([[x, y0], [x, y1]], 13, sk, run => { const a = run[0][1], b = run[run.length - 1][1], h = b - a, at = (dx, w, ch, zo, a, b, g) => { const h = b - a, m = Math.ceil(h / 148); for (let i = 0; i < m; i++) B(211, x + dx, a + (i + 0.5) * h / m, { ch, zo, sx: +(w / 30).toFixed(3), sy: +((h / m + 0.6) / 30).toFixed(3), groups: g || [] }, sk); }; if (h < 8) return;
+      for (let c = Math.floor(x0 / 30); c * 30 < x1; c++) { const x = c * 30 + 15; cut([[x, y0], [x, y1]], MG, sk, run => { const a = run[0][1], b = run[run.length - 1][1], h = b - a, at = (dx, w, ch, zo, a, b, g) => { const h = b - a, m = Math.ceil(h / 148); for (let i = 0; i < m; i++) B(211, x + dx, a + (i + 0.5) * h / m, { ch, zo, sx: +(w / 30).toFixed(3), sy: +((h / m + 0.6) / 30).toFixed(3), groups: g || [] }, sk); }; if (h < 8) return;
           at(0, 21, AC.FACE2, 2, a, b); if (h < 62) { at(0, 12, S + mod(c, NS), 4, a + h * 0.2, b - h * 0.2); return; }
           // the piston stamps 22 down: what moves starts 23 over the pipe's foot, or it came out under the block (GD, 109 and 121 s, 2026-12-23)
           const room = Math.min(h, 260), top = a + 16 + (room - 44) * (0.54 + 0.3 * Math.sin(c * 0.62) + 0.16 * Math.sin(c * 1.7)), g = grp(x, mod(c, 2) ? "H1" : "H2"), t2 = Math.max(a + 26, Math.min(b - 30, top));
@@ -121,6 +148,10 @@ function skins(ctx) {
     if (pass === 2) { if (mod(c + (mod(r, 4) >> 1), 2) || mod(r, 2) || ![[1, 0], [0, 1], [1, 1]].every(([a, b]) => has(c + a, r + b) && !took.has(key(c + a, r + b)))) continue; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) took.add(key(c + a, r + b)); }
     const s = pass, X = x + (s - 1) * 15, Y = y + (s - 1) * 15; B(693, X, Y, { ch: AC.FC + Math.floor(h * 17 % 1 * NF), zo: 2, s, flipX: !!(q & 1), flipY: !!(q & 2) }, sk);
     if (seam) B(211, X, Y, { ch: S + mod(c + r, NS), zo: 3, sx: +(s * 1.41).toFixed(3), sy: +((s === 2 ? 2.6 : 1.9) / 30).toFixed(3), rot: ((q & 1) ^ ((q & 2) >> 1)) ? -45 : 45 }, sk); }
+  // where a curve cuts through the cells: the same crystal in half size, up to the light along the edge
+  if (ctx.fine) for (const [c, r] of cells) { const sk = skinC(c, r); if ((sk !== "facet" && sk !== "vein" && sk !== "louvre") || took.has(key(c, r)) || (has(c, r) && sk === "louvre") || !ctx.fine(c, r)) continue; if (has(c, r)) continue;
+    for (const a of [0, 1]) for (const b of [0, 1]) { const x = c * 30 + 7.5 + a * 15, y = r * 30 + 7.5 + b * 15; if (![[-7, -7], [7, -7], [-7, 7], [7, 7]].every(([u, v]) => inS((x + u) / 30, (y + v) / 30)) || (avoid && avoid(x, y))) continue; const h = hash(c * 2 + a, r * 2 + b, 9), q = Math.floor(h * 4);
+      if (sk === "louvre") B(211, x, y, { ch: S + mod(c + r, NS), zo: 3, sx: 0.42, sy: 0.12, rot: mod(c + r, 2) ? 45 : -45 }, sk); else B(693, x, y, { ch: AC.FC + Math.floor(h * 17 % 1 * NF), zo: 2, s: 0.5, flipX: !!(q & 1), flipY: !!(q & 2) }, sk); } }
   // one cell thick: the same material in small, driving along the piece a cell on every beat, between the two edges' light
   const thin = (c, r) => !has(c, r) ? null : !any(c, r + 1) && !any(c, r - 1) && (any(c - 1, r) || any(c + 1, r)) ? "h" : !any(c - 1, r) && !any(c + 1, r) && has(c, r + 1) && has(c, r - 1) ? "v" : null;
   for (const [c, r] of cells) { const u = thin(c, r); if (!u) continue; const sk = skinC(c, r); if (sk === "louvre" || sk === "facet") continue; const x = c * 30 + 15, y = r * 30 + 15, H = u === "h", go = H && thin(c + 1, r) === "h", ch = S + mod(H ? c : r, NS); if (H && !go && has(c - 1, r)) continue;
@@ -140,6 +171,10 @@ function skins(ctx) {
         if (!side) for (const f of [2, 5]) { const q = mine.find(x => x[7] === f); if (q) grow(q[2], q[3], q[4] + (f === 2 ? 0.85 : -0.95), f + 1, f + 4, th - 0.3, 50 + f * 7); } };
       grow(c + 0.5 + dx * 0.24, r + 0.5 + dy * 0.24, Math.atan2(-dy, -dx) + (hash(c, r, 7) - 0.5) * 1.1, 0, 11, 2.6, 0); if (segs.length < 3) continue; seen.add(k);
       for (const [px, py, nx, ny, a, l, w, i] of segs) { const X = (px + nx) * 15, Y = (py + ny) * 15, rot = +(-a * 180 / Math.PI).toFixed(1); B(211, X, Y, { ch: AC.VN + i % NV, zo: 5, sx: +((l * 30 + 1) / 30).toFixed(3), sy: +(w / 30).toFixed(3), rot }, "vein"); B(211, X, Y, { ch: AC.VG, z: "T2", zo: 1, sx: +((l * 30 + 4) / 30).toFixed(3), sy: +((w + 4) / 30).toFixed(3), rot }, "vein"); drawn.push([nx, ny], [(px + nx) / 2, (py + ny) / 2]); } } }
+  const room = (x, y, m) => D8.every(([a, b]) => inS((x + a * m) / 30, (y + b * m) / 30));
+  // the wave's teeth are too narrow for lines running across: there the material's lines follow the outline instead, nested, filling any shape
+  if (ctx.wave) for (const L of OL.inlines(lps, [[14.5, 2.6, 0], [20.5, 2.2, 1], [26.5, 2, 2]], { blunt: true, solid: inS, skip: e => (e.a[1] === e.b[1] && e.a[1] <= -DOWN), skipOff: d => -d })) { const a = (L.rot || 0) * Math.PI / 180, m = Math.max(1, Math.ceil(L.len / 5)); if (L.len < 2) continue; const good = d => { const x = L.x + Math.cos(a) * d, y = L.y - Math.sin(a) * d; return ctx.wave(x) && !(avoid && avoid(x, y)) && room(x, y, [12, 17, 22][L.tag]) && !belt(Math.floor(x / 30), Math.floor(y / 30)) && LINES[skinXY(x, y)]; };
+    for (let i = 0, f = null; i <= m; i++) { const e = i * L.len / m - L.len / 2, g = good(e); if (g && f == null) f = e; if (f == null || (g && i < m && e - f < 118)) continue; const t = g ? e : e - L.len / m, pl = t - f, d = (t + f) / 2, x = L.x + Math.cos(a) * d, y = L.y - Math.sin(a) * d; f = g ? e : null; if (pl < 4) continue; B(211, x, y, { ch: S + mod(Math.floor(x / 60) + L.tag, NS), zo: 3, sx: +((pl + 0.6) / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 }, "nested"); } }
   // the light that falls in from the edge: two steps of it, mitred round every corner, from the outline to the dark inside
   for (const L of OL.inlines(lps, [[4.9, 3.6, 0], [9, 4.8, 1]], { solid: inS, skip: e => e.a[1] === e.b[1] && e.a[1] <= -DOWN, skipOff: d => -d })) { const c = Math.floor(L.x / 30), r = Math.floor(L.y / 30), a = (L.rot || 0) * Math.PI / 180, m = Math.max(1, Math.ceil(L.len / 148)), pl = L.len / m; if (L.len < 2) continue; n.light = (n.light || 0) + m;
     for (let i = 0; i < m; i++) { const d = (i + 0.5) * pl - L.len / 2; mark(put(211, L.x + Math.cos(a) * d, L.y - Math.sin(a) * d, { ch: AC.G1 + L.tag, z: "T1", zo: 6 - L.tag, sx: +((pl + 0.6) / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 }), comp.get(key(c, r))); } }
@@ -202,5 +237,5 @@ function sky(ctx) {
   notes.push("sky: " + Object.entries(count).map(([k, v]) => `${k} ${v}`).join(", "));
   return notes;
 }
-module.exports = { AC, NS, NV, NH, NF, facetRest, facetLit, veinRest, hazRest, HAZ, ALIAS, LOOKS, SKINS, FXS, GLOW, palette, skins, sky, skinRest, skinLit, mix };
-if (require.main === module) { console.log("looks: " + Object.keys(LOOKS).join(" ")); for (const [t, o] of [["skins", SKINS], ["fx", FXS]]) { console.log(t + ":"); for (const [k, v] of Object.entries(o)) console.log("  " + k.padEnd(9) + v); } }
+module.exports = { LIGHTS, ORDER, under, breaths, AC, NS, NV, NH, NF, facetRest, facetLit, veinRest, hazRest, HAZ, ALIAS, OTHER, LOOKS, SKINS, FXS, GLOW, palette, skins, sky, skinRest, skinLit, mix };
+if (require.main === module) { console.log("looks: " + Object.keys(LOOKS).join(" ")); for (const [t, o] of [["skins", SKINS], ["fx", FXS], ["the light inside a part (breath)", LIGHTS]]) { console.log(t + ":"); for (const [k, v] of Object.entries(o)) console.log("  " + k.padEnd(9) + v); } }

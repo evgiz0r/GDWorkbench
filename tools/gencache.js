@@ -10,9 +10,9 @@
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const ROOT = path.join(__dirname, "..");
 
-let CODE = null;
+let CODE = null, FILES = [];
 // a hash of the generator's code: tools/sectiongen.js, the files it and layoutcheck.js require themselves (one level down:
-// layoutcheck builds and replays each piece through make.js and lib/), and all of lib/. Not the whole tree make.js pulls
+// layoutcheck builds and replays each piece through make.js and lib/), and the lib/ files those load. Not the whole tree make.js pulls
 // in (solutions, structdeco, ...): an edit there would throw every piece away for nothing (the first try did, on an
 // edit to solutions.js). The checks' cache (typebuild MEMO) is keyed by the physics commit alone; this one is stricter.
 function codeKey() {
@@ -21,13 +21,22 @@ function codeKey() {
   const reqs = f => [...fs.readFileSync(f, "utf8").matchAll(/require\(\s*["'](\.{1,2}\/[^"']+)["']\s*\)/g)].map(m => { let p = path.resolve(path.dirname(f), m[1]); if (!/\.js(on)?$/.test(p)) p += ".js"; return p; }).filter(p => fs.existsSync(p));
   const top = [path.join(__dirname, "sectiongen.js"), path.join(__dirname, "layoutcheck.js")];
   for (const f of top) { seen.add(f); for (const p of reqs(f)) seen.add(p); }
-  seen.delete(path.join(__dirname, "heavy.js"));   // the job lock, not the generator
-  const lib = path.join(ROOT, "lib"); if (fs.existsSync(lib)) for (const f of fs.readdirSync(lib)) if (/\.js$/.test(f)) seen.add(path.join(lib, f));
+  // and what the generators' own parts load (flyphrases.js by smoothship.js, sightread.js by genprejump.js: an edit there kept
+  // handing out the old pieces, 2026-12-23), but not the trees of make / io / the deco
+  const WIDE = new Set(["make.js", "io.js", "designthemes.js", "layoutcheck.js", "layoutsections.js", "landskip.js", "blockers.js"]);
+  for (const f of [...seen]) if (path.dirname(f) === __dirname && /\.js$/.test(f) && !WIDE.has(path.basename(f))) for (const p of reqs(f)) seen.add(p);
+  // the job lock, its clock, saved routes and pages: used by those files' command lines, not by the generator
+  for (const f of ["heavy.js", "heavywatch.js", "jobtime.js", "solutions.js", "planned.js", "genstages.js", "layoutpage.js"]) seen.delete(path.join(__dirname, f));
+  // lib/: the files those load, and what they load in lib/ in turn. Not the whole folder: the viewer's own files (scene, camera,
+  // vfx, layoutplayer ...) change several times a day and none of them can change a piece (2026-12-23)
+  const libs = [...seen]; while (libs.length) { const f = libs.pop(); if (!fs.existsSync(f) || !/\.js$/.test(f)) continue;
+    for (const p of reqs(f)) if (path.dirname(p) === path.join(ROOT, "lib") && !seen.has(p)) { seen.add(p); libs.push(p); } }
   // the data the section list reads (tools/layoutsections.js: his board's drafts, added and removed sections)
   const kn = path.join(ROOT, "knowledge"); if (fs.existsSync(kn)) for (const f of fs.readdirSync(kn)) if (/^layout_sections.*\.json$/.test(f)) seen.add(path.join(kn, f));
   // and the switches the generator and the sim read from the environment (GDLM_*, DW, ORBDBG ...)
-  h.update(JSON.stringify(Object.keys(process.env).filter(k => /^(GDLM_(?!HEAVY|SESSION|GENCACHE|GENPAR|WINPAR|TYPEBUILD|PIN|LOCKDIR)|DW$|ORBDBG$|NATURAL_DEBUG$)/.test(k)).sort().map(k => [k, process.env[k]])));
+  h.update(JSON.stringify(Object.keys(process.env).filter(k => /^(GDLM_(?!HEAVY|SESSION|GENCACHE|GENPAR|WINPAR|WORKBENCH|WBSHOTS|TYPEBUILD|PIN|LOCKDIR)|DW$|ORBDBG$|NATURAL_DEBUG$)/.test(k)).sort().map(k => [k, process.env[k]])));
   for (const f of [...seen].sort()) h.update(path.relative(ROOT, f).replace(/\\/g, "/") + "\0").update(fs.readFileSync(f)).update("\0");
+  FILES = [...seen];
   return (CODE = h.digest("hex").slice(0, 16));
 }
 const dirOf = () => path.join(ROOT, "local", "gencache", codeKey());
@@ -99,7 +108,7 @@ function prefetch(list, jobs) {
   fs.rmSync(dir, { recursive: true, force: true });
   return list.length;
 }
-module.exports = { make, anyOk, codeKey, stats, same, record, prefetch };
+module.exports = { make, anyOk, codeKey, codeFiles: () => (codeKey(), FILES), stats, same, record, prefetch };
 
 if (require.main === module) {
   const d = dirOf(); console.log(`gencache: code ${codeKey()}, ${fs.existsSync(d) ? fs.readdirSync(d).length : 0} pieces kept in ${path.relative(ROOT, d)}`);
