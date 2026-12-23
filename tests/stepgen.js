@@ -36,8 +36,9 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
   // (one chain a piece: a YBG right after a YYY often finds no landing whose +-delta presses all still land -- open)
   // (a chain is placed in 4-5 of 6 seeds, which ones moves with the menu: seed 3 until 2026-12-10, seed 6 since the spike table
   // and the steering changed the draws -- seeds 1-6 then: YYY 2 of 6, YBG 4 of 6; the chain itself is checked, not the lottery)
-  for (const sp of ["YYY", "YBG"]) { const z = SG2.make("stepcube", { tier: "hard", seed: 6, cols: 80, orbs: 0, design: { script: ["chain:" + sp] } });
-    const ch = z.actions.filter(q => q.chain).map(q => q.chain);
+  // (2026-12-23: seeds 1-8 place YYY in 7 and YBG in 6; the first of two seeds that has it)
+  for (const sp of ["YYY", "YBG"]) { let z, ch; for (const seed of [6, 1]) { z = SG2.make("stepcube", { tier: "hard", seed, cols: 80, orbs: 0, design: { script: ["chain:" + sp] } });
+    ch = z.actions.filter(q => q.chain).map(q => q.chain); if (z.planOk && ch[0] === sp) break; }
     if (!z.planOk || ch[0] !== sp) { console.error("chains", sp, z.planOk, ch); process.exit(1); } }
   console.log("stepgen chain ok"); }
 // orbs in the air: no orb at the standing height of the floor it left

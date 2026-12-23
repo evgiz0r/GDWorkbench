@@ -1,0 +1,27 @@
+{
+  "exactMarks": true,
+ "name": "GDLM 131 flow lab",
+ "desc": "A test of the level builder: loudness, faster stretches and the planned camera.",
+ "out": "specs/131_flow_lab.json",
+ "dress": "forge",
+ "song": 785100,
+ "to": 44,
+ "marks": [9.34, 18.61, 26.79, 34.97],
+ "marksOnly": true,
+ "builds": false,
+ "exactEnd": true,
+ "split": 12,
+ "tier": "Hard",
+ "seed": 131,
+ "looks": { "calm": "hellgate", "drop": "hellgate", "break": "hellgate" },
+ "indicators": false,
+ "session": "learn-flow",
+ "notes": "2026-12-23: a lab for the generators, not a level to publish: each click-by-click mode once with the song's loudness, a faster stretch where the music climbs, short rolls in ball and spider, the camera planned per part (tools/camplan.js). Its sections go into real GD for a check (LABS.md).",
+ "sections": [
+  { "mode": "cube", "tier": "normal" },
+  { "mode": "ball", "tier": "hard" },
+  { "mode": "ship", "tier": "hard" },
+  { "mode": "spider", "tier": "hard" },
+  { "mode": "cube", "tier": "hard" }
+ ]
+}

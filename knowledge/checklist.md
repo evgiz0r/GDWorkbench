@@ -1285,7 +1285,15 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - [ ] The next platform or dash target is in the picture before the click, and the zoom is not one close value all level: `awkward.js` unseen, `tools/camplan.js`.
   - [ ] The end: no dead no-play (an auto on the beat, `tools/autoend.js`), and floor and roof run on past the last frame (forge does it; `tools/endfall.js` for the floor under the player). Not caught by a tool yet: a structure cut off in view in other dressings.
   - [ ] A wave slides only in a tight tube or to pass a gap: `flowcheck.js` / `flybench.js` slide share.
+  - [ ] A wave's path is clear at a glance: one corridor width through a phrase, phrases that come back, floors that hold only where a slide is planned; a mini or fast stretch lasts 2 s+, no gravity portals back and forth (`tests/flyphrases.js`; 2026-12-23).
   - [ ] Nothing crude follows the player (square, light, big trail): a small particle trail only (`tools/answers.js`). Not caught by a tool yet.
   - [ ] No saw half inside a ceiling's or floor's own row: `tools/sawblock.js --row` (the stepball / stepspider pieces still make them, genissues).
   - [ ] Cracks / lightning in a structure never cross or knot, and stop clear of its outline: `tools/actdeco.js` plans each crack whole (`CRACK_GAP`). Not caught by a tool yet on other looks.
   - [ ] No spike hidden behind a portal (Hellgate 163 s, seen only in GD's screenshots). Not caught by a tool yet.
+- **The play is told from the picture behind it** (Evgeni 2026-12-23 on Canvas Run: "it's hard to tell where the gameplay is, whether the red is the gameplay or the blue"; "not clear what I could die to"):
+  - [ ] the background never has a structure's colour, is not made of shapes, and holds no round thing of an orb's size: `node tools/readplay.js <level>` (rules.js "read the play"; LOOKALIKE over 30%, BUSY over 14%, ORBLIKE).
+  - [ ] one sign for "stand here" and one for "kills" through the whole level, whatever the theme; both walls of a flown part in one colour, the middle in another. Not caught by a tool yet: the same sign everywhere.
+  - [ ] a gate is a plain full-height thing whose edges are its hitbox, never a frame with a hole, never half behind something; its portals fill the passage: `node tools/portalpass.js <level>`.
+  - [ ] one place turns into the next by itself (a wipe, strokes, a colour), not through an object standing in the way. Not caught by a tool yet.
+  - [ ] no section under about 5 s, most 8 s. `tools/awkward.js` "short" only knows one second; look at the mode list.
+  - [ ] halfway through a section something turns (light, colour), and something behind the play moves with the beat.
