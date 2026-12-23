@@ -8,7 +8,7 @@ One table, made by the computer. Every row is something he said more than once, 
 table by hand: `node tools/gaps.js` writes it from `knowledge/gaps/gaps.json` (the gaps) and `knowledge/gaps/rounds.jsonl` (the measurements).
 
 <!-- ranked -->
-Last round: cases, 2026-12-23 11:57 UTC (his complaints, the ones kept aside). 2 of 38 closed.
+Last round: cases, 2026-12-23 12:21 UTC (his complaints, the ones kept aside). 2 of 38 closed.
 
 | # | area | where we are weak | now | round before | goal | state | what is being done |
 |---|---|---|---|---|---|---|---|
@@ -32,7 +32,7 @@ Last round: cases, 2026-12-23 11:57 UTC (his complaints, the ones kept aside). 2
 | 18 | deco | sections and joins that do not look like one level | not measured |  |  | **no measure yet** | nobody on it |
 | 19 | gameplay | a hazard right after a slope ends | not measured |  | under 0.00 a minute | **no measure yet** | nobody on it |
 | 20 | deco | structures where nothing moves | 34% |  | under 20% | open | new structure looks in the deco threads |
-| 21 | know-how | our checks do not see what he sees | 54% | 40% | over 80% | open, better | older complaints as test cases (node tools/gaps.js cases) |
+| 21 | know-how | our checks do not see what he sees | 54% | 54% | over 80% | open, no change | older complaints as test cases (node tools/gaps.js cases) |
 | 22 | gameplay | long stretches with nothing to press | 1.0 a minute |  | under 0.30 a minute | open | nobody on it |
 | 23 | gameplay | a long part with no turn of gravity | not measured |  | under 0.30 a minute | **no measure yet** | nobody on it |
 | 24 | deco | structures with nothing drawn inside | 8% |  | under 2% | open | new structure looks in the deco threads |
@@ -55,7 +55,8 @@ Last round: cases, 2026-12-23 11:57 UTC (his complaints, the ones kept aside). 2
 ## The loop, every build
 
 1. **Measure**: `node tools/gaps.js round levels/<level>.gdlvl --note "what changed"` (one to two minutes, every measure at once).
-2. **Take the top rows** and list their spots: `node tools/gaps.js spots <level> --only ignore,trap`.
+2. **Fix the worst moments first**: a round ends with the ten worst (`node tools/gaps.js spots <level>` alone gives them; `--only ignore,trap --all` lists
+   every spot of a row). A moment is worse the further its spot is over its line and the more kinds of check agree on it.
 3. **Look** at those moments in the viewer's own frames (`node tools/wbshots.js <level> --at t1,t2`), and throw out what is fine.
 4. **Fix where it comes from**: the generator or the deco pass, so the next level is right too. By hand only for the level at hand.
 5. **Measure again.** A row is closed when its number is under its goal, and the table shows if it got better or worse since the round before.
@@ -74,9 +75,18 @@ mark off and set another aside.
 |---|---|---|---|
 | 2026-12-23, first checks | 17 of 50 (34%) | 20% | 32 of 48 (67%) |
 | 2026-12-23, eight more kinds (free, same, noflip, short, wait, drop, rush, bare) | 27 of 50 (54%) | 34% | 43 of 48 (90%) |
+| 2026-12-23, fewer false spots (a lone hazard or one loose click no longer counts) | 27 of 50 (54%) | 34% | 43 of 48 (90%) |
 
-So the new kinds help on complaints they never saw, but a good part of the rise is that more of a level is flagged. The gap between 90% and
-54% is what we only know because we looked. Next: fewer false spots in `ignore` and `free`, and what is still missed (order of the spots by how bad).
+So the new kinds help on complaints they never saw, but a good part of the rise is that more of a level is flagged. The gap between the last
+column and the first is what we only know because we looked.
+
+**Is a worst moment what he complains about?** Hardly better than luck yet (`cases --moments`, one moment per 10 s of level, within 2 s): kept aside
+19 of 50 against 16.7 by luck, worked on 25 of 48 against 17.8. So read the list as "several checks agree here, look at it", not as his order.
+Weighting the kinds by how often they were right, or not weighting them at all, did no better (each level scored with weights from the others:
+24 to 27 of 48), so there is no point in tuning the numbers in `BAD` (tools/awkward.js) on so few cases: more of his marks, or a measure that
+sees something new, will move this; other weights will not. Marks cluster on versions with other faults too: a moment he did not name may still be bad.
+The gap `idle` was wrongly named on 10 cases ("too long without clicks" is `wait` and `long-join`); taken off all of them, kept aside ones too, by the
+words alone.
 
 ## How the ranking works
 
