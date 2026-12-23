@@ -189,10 +189,11 @@ function planCheck(z, opts = {}) {
   // and each result per spec + inputs + opts -- the same answers, read back
   const sk = JSON.stringify(S.spec); let W0 = process.env.GDLM_PC_MEMO !== "0" && PC_WORLDS.get(sk);
   if (!W0) { let level; try { level = build(S.spec, "layoutcheck:" + z.key, {}).level; } catch (e) { return { key: z.key, plan: true, ok: false, why: "build failed: " + e.message }; }
-    const w = GD.makeWorld(level.objects, level.header), p0 = GD.run(w, []).path; W0 = { w, p0 }; memoPut(PC_WORLDS, sk, W0, 64); }
+    const w = GD.makeWorld(level.objects, level.header), p0 = GD.run(w, []).path; W0 = { w, p0, res: new Map() }; memoPut(PC_WORLDS, sk, W0, 64); }
   const w = W0.w, p0 = W0.p0, dx = p0[1].x - p0[0].x;
-  const rk = sk + "|" + JSON.stringify([z.presses || null, z.ticks || null, opts.hold ? 1 : 0, opts.every || 8, z.key]);
-  if (PC_RES.has(rk) && process.env.GDLM_PC_MEMO !== "0") return PC_RES.get(rk);
+  // (results live on their world: a smooth ship's spec is a 365 KB string, and one key of spec + inputs was hashed twice a check)
+  const rk = JSON.stringify([z.presses || null, z.ticks || null, opts.hold ? 1 : 0, opts.every || 8, z.key]);
+  if (process.env.GDLM_PC_MEMO !== "0" && W0.res.has(rk)) return W0.res.get(rk);
   // a number is a tap (press, release the next tick); a [press, release] pair is a hold (ship, wave, swing)
   // a plan's tick 0 is the first tick at or past the section's start; a column c is c * 30 / dx ticks on from there
   const T0 = Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9), tk = c => T0 + Math.round(c * 30 / dx), ev = [];
@@ -206,8 +207,8 @@ function planCheck(z, opts = {}) {
   const path = []; for (let t = 0, ev8 = opts.every || 8; t < r.path.length; t += ev8) { const XY = GD.worldXY(r.path[t]), c = XY[0] / 30 - S.x0; if (c >= -0.5 && c <= z.map[0].length + 0.5) { path.push([+c.toFixed(2), +(XY[1] / 30 - 0.5).toFixed(2)]); if (r.path[t].p2) (path.p2 = path.p2 || []).push([+c.toFixed(2), +(r.path[t].p2.y / 30 - 0.5).toFixed(2)]); } }
   const res = { key: z.key, plan: true, ok: !!r.done && !r.dead, presses: (z.presses || z.ticks).length, path, path2: path.p2,
     dieCol: r.dead ? +(end.x / 30 - S.x0).toFixed(1) : undefined, dieRow: r.dead ? +(end.y / 30).toFixed(1) : undefined, why: r.dead ? r.why : undefined };
-  memoPut(PC_RES, rk, res, 400); return res; }
-const PC_WORLDS = new Map(), PC_RES = new Map(), memoPut = (m, k, v, cap) => { if (m.size >= cap) m.delete(m.keys().next().value); m.set(k, v); };
+  memoPut(W0.res, rk, res, 100); return res; }
+const PC_WORLDS = new Map(), memoPut = (m, k, v, cap) => { if (m.size >= cap) m.delete(m.keys().next().value); m.set(k, v); };
 // LAZY WAYS (Evgeni on GDLM 78 v9: "the ship has a lot of places it could slide, as these are slopes, need to block full sliding
 // from being possible ( like holding or releaseing completely skipping a lot of gameplay )"): the section run with the button
 // held the whole way, and with no press at all; { hold, release } = how far into the section each gets (0-1, 1 = through it)

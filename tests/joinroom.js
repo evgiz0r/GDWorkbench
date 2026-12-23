@@ -13,3 +13,13 @@ for (let c = 0; c < j.portalAt; c++) {
   assert(r - f >= 3, `column ${c}: only ${r - f} rows between the floor and the carried roof`);
 }
 console.log("joinroom ok: " + j.portalAt + " columns, 3+ rows under the carried roof");
+// THE MOUTH STAYS IN THE FLYER'S BAND (Hellgate's full song at 124 s, 2026-12-22: a smooth ship, its walls free objects, left at row 7
+// with its band's floor at row 6; the map read open down to the ground, so the join's mouth went to rows 4-6: dead for every wave seed)
+{ const S = []; for (let r = 11; r < 17; r++) S.push({ t: "#", c: 15, r });   // open but for the roof in the last column
+  const V = []; for (let c = 0; c < 10; c++) { for (const r of [0, 1, 11, 12]) V.push({ t: "#", c, r }); } V.push({ t: "\\", c: 0, r: 2 });
+  const ship = { T: S, w: 16, h: 17, mode: "ship", flyRow: 7 }, wave = { T: V, w: 10, h: 13, mode: "wave" };
+  const jj = TB.joinPad(ship, wave, 0, null, 0, null, "normal"), at = new Set(jj.tiles.filter(q => "#/\\r7".includes(q.t)).map(q => q.c + "," + q.r));
+  for (let c = 0; c < jj.portalAt; c++) assert(!at.has(c + ",7") && (!at.has(c + ",6") || !at.has(c + ",8")), `column ${c}: the ship's own row 7 is closed`);
+  const old = TB.joinPad({ ...ship, flyRow: undefined }, wave, 0, null, 0, null, "normal");
+  assert(old.tiles.some(q => q.r === 7 && "#7".includes(q.t)), "the case no longer shows the fault without flyRow"); }
+console.log("joinroom ok: a flying exit's row stays open to the portal");

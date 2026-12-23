@@ -1,0 +1,625 @@
+{
+ "name": "GDLM 121 hellgate full",
+ "desc": "The whole of Hellgate, start to end, another mode in every part.",
+ "out": "specs/121_hellgate_full.json",
+ "dress": {
+  "style": "forge",
+  "acts": [
+   {
+    "t": 0,
+    "look": "abyss",
+    "turn": "storm",
+    "fx": [
+     "beams"
+    ],
+    "scenes": [
+     "graves",
+     "forest"
+    ],
+    "beat": 4,
+    "skins": [
+     "strata"
+    ]
+   },
+   {
+    "t": 26.89,
+    "look": "steel",
+    "turn": "deep",
+    "fx": [
+     "rain"
+    ],
+    "rain": 0.35,
+    "scenes": [
+     "wrecks",
+     "viaduct"
+    ],
+    "skins": [
+     "circuit"
+    ]
+   },
+   {
+    "t": 40.14,
+    "looks": [
+     "war",
+     "blood"
+    ],
+    "turn": "storm",
+    "skins": [
+     "hatch",
+     "louvre"
+    ],
+    "belt": true,
+    "fx": [
+     "rain",
+     "bolts"
+    ],
+    "rain": 0.9,
+    "scenes": [
+     "forge",
+     "volcano",
+     "gate",
+     "oilfield"
+    ]
+   },
+   {
+    "t": 66.62,
+    "looks": [
+     "crystal",
+     "storm"
+    ],
+    "turn": "deep",
+    "fx": [
+     "aurora"
+    ],
+    "scenes": [
+     "islands",
+     "crystals",
+     "cages"
+    ],
+    "skins": [
+     "facet",
+     "arrows"
+    ]
+   },
+   {
+    "t": 92.68,
+    "looks": [
+     "deep",
+     "abyss",
+     "hush"
+    ],
+    "turn": "steel",
+    "fx": [
+     "beams"
+    ],
+    "scenes": [
+     "cathedral",
+     "cave",
+     "serpent"
+    ],
+    "beat": 4,
+    "skins": [
+     "flute"
+    ]
+   },
+   {
+    "t": 122.9,
+    "looks": [
+     "neon",
+     "crystal"
+    ],
+    "turn": "storm",
+    "skins": [
+     "circuit",
+     "facet"
+    ],
+    "fx": [
+     "aurora",
+     "sweep"
+    ],
+    "scenes": [
+     "ropeway",
+     "stairs",
+     "arena",
+     "dragon"
+    ]
+   },
+   {
+    "t": 162.6,
+    "looks": [
+     "blood",
+     "war"
+    ],
+    "turn": "storm",
+    "belt": true,
+    "fx": [
+     "rain",
+     "bolts",
+     "sweep"
+    ],
+    "bolts": 4,
+    "sweep": 4,
+    "scenes": [
+     "skulls",
+     "colossus",
+     "storm"
+    ],
+    "skins": [
+     "vein"
+    ]
+   },
+   {
+    "t": 189.09,
+    "look": "blaze",
+    "skins": [
+     "hatch",
+     "vein"
+    ],
+    "fx": [
+     "burst",
+     "rain"
+    ],
+    "scenes": [
+     "gate",
+     "volcano"
+    ]
+   },
+   {
+    "t": 205.6,
+    "looks": [
+     "dawn",
+     "dawn",
+     "home"
+    ],
+    "turn": "home",
+    "skins": [
+     "facet",
+     "strata"
+    ],
+    "fx": [
+     "beams"
+    ],
+    "scenes": [
+     "castle",
+     "city",
+     "forest"
+    ]
+   }
+  ],
+  "bang": {
+   "t": 189.09
+  }
+ },
+ "song": 343707,
+ "to": 227.9,
+ "exactEnd": true,
+ "marks": [
+  8.135,
+  14.755,
+  27.995,
+  34.615,
+  41.236,
+  47.856,
+  54.476,
+  61.096,
+  67.716,
+  77.233,
+  87.99,
+  93.783,
+  107.437,
+  119.85,
+  123.987,
+  130.608,
+  137.228,
+  150.468,
+  156.261,
+  163.708,
+  172.811,
+  180.672,
+  190.189,
+  200.119,
+  206.739,
+  213.359,
+  220.393
+ ],
+ "marksOnly": true,
+ "split": 99,
+ "tier": "Normal",
+ "seed": 121,
+ "looks": {
+  "calm": "hellgate",
+  "drop": "hellgate",
+  "break": "hellgate"
+ },
+ "indicator": "spark",
+ "indicators": false,
+ "areafx": {
+  "structures": true
+ },
+ "areafxWhy": "Evgeni 2026-12-18: very vibrant, structures that move a lot -- blocks and their deco arrive by area move (tools/areafx.js structPlan) and sit exactly in place near the player",
+ "session": "hellgate-90",
+ "sections": [
+  {
+   "act": 1,
+   "mode": "cube",
+   "tier": "easy",
+   "speed": "1x",
+   "design": {
+    "pace": 1.15
+   },
+   "why": "quiet intro: the level opens with real jumps"
+  },
+  {
+   "act": 1,
+   "mode": "ball",
+   "tier": "normal",
+   "speed": "1x",
+   "design": {
+    "pace": 1.3
+   },
+   "why": "first rolls"
+  },
+  {
+   "act": 1,
+   "mode": "cube",
+   "tier": "normal",
+   "speed": "2x",
+   "design": {
+    "pace": 1.2
+   },
+   "why": "impact 14.76 (his mark 15.5): the first speed-up"
+  },
+  {
+   "act": 2,
+   "mode": "wave",
+   "type": "motifwave",
+   "tier": "normal",
+   "speed": "1x",
+   "gen": {
+    "motifs": [
+     "open",
+     "tube",
+     "open"
+    ]
+   },
+   "why": "the boom at 28.00: out into an open room"
+  },
+  {
+   "act": 2,
+   "mode": "robot",
+   "tier": "normal",
+   "speed": "1x",
+   "design": {
+    "pace": 1.3
+   },
+   "reverse": 1,
+   "why": "build-up"
+  },
+  {
+   "act": 3,
+   "mode": "spider",
+   "tier": "hard",
+   "speed": "2x",
+   "design": {
+    "pace": 1.4
+   },
+   "why": "41.24 'VERY big release', wants an energetic speed change"
+  },
+  {
+   "act": 3,
+   "mode": "cube",
+   "tier": "hard",
+   "speed": "2x",
+   "design": {
+    "pace": 1.3
+   },
+   "why": "first war; ~52 quick movements"
+  },
+  {
+   "act": 3,
+   "mode": "ship",
+   "tier": "normal",
+   "speed": "1x",
+   "gen": {
+    "gateKinds": [
+     "none"
+    ]
+   },
+   "why": "54.48 change"
+  },
+  {
+   "act": 3,
+   "mode": "ball",
+   "tier": "hard",
+   "speed": "2x",
+   "design": {
+    "pace": 1.4
+   },
+   "why": "last fight of the first war"
+  },
+  {
+   "act": 4,
+   "mode": "swing",
+   "tier": "easy",
+   "speed": "1x",
+   "gen": {
+    "zoom": 0.82,
+    "swingAmp": 2,
+    "drift": 22,
+    "airAdd": 8,
+    "gateKinds": [
+     "none"
+    ]
+   },
+   "why": "the long break: wide, easy swings over the whole screen"
+  },
+  {
+   "act": 4,
+   "mode": "robot",
+   "tier": "normal",
+   "speed": "2x",
+   "design": {
+    "pace": 1.3
+   },
+   "why": "impact 77.23: the break gets legs"
+  },
+  {
+   "act": 4,
+   "mode": "ball",
+   "tier": "normal",
+   "speed": "2x",
+   "design": {
+    "pace": 1.4
+   },
+   "why": "small build 88-94"
+  },
+  {
+   "act": 5,
+   "mode": "ship",
+   "tier": "easy",
+   "speed": "1x",
+   "gen": {
+    "gateKinds": [
+     "none"
+    ],
+    "zoom": 0.8
+   },
+   "why": "calm melody: a long quiet flight"
+  },
+  {
+   "act": 5,
+   "mode": "cube",
+   "tier": "normal",
+   "speed": "1x",
+   "design": {
+    "pace": 1.15
+   },
+   "why": "impact 107.44"
+  },
+  {
+   "act": 5,
+   "mode": "ship",
+   "tier": "easy",
+   "speed": "0.5x",
+   "gen": {
+    "gateKinds": [
+     "none"
+    ]
+   },
+   "why": "the silence before the note at 124"
+  },
+  {
+   "act": 6,
+   "mode": "wave",
+   "type": "motifwave",
+   "tier": "normal",
+   "speed": "1x",
+   "gen": {
+    "motifs": [
+     "peaks",
+     "slide",
+     "tube"
+    ]
+   },
+   "why": "released on the high note 123.99"
+  },
+  {
+   "act": 6,
+   "mode": "spider",
+   "tier": "normal",
+   "speed": "1x",
+   "design": {
+    "pace": 1.4
+   },
+   "why": "playful"
+  },
+  {
+   "act": 6,
+   "mode": "ball",
+   "tier": "normal",
+   "speed": "1x",
+   "design": {
+    "pace": 1.35
+   },
+   "why": "his 137 'playful'"
+  },
+  {
+   "act": 6,
+   "mode": "robot",
+   "tier": "normal",
+   "speed": "1x",
+   "design": {
+    "pace": 1.3
+   },
+   "reverse": 1,
+   "why": "his 150 'purer'"
+  },
+  {
+   "act": 6,
+   "mode": "swing",
+   "tier": "easy",
+   "speed": "1x",
+   "gen": {
+    "zoom": 0.82,
+    "swingAmp": 2.2,
+    "drift": 18,
+    "airAdd": 8,
+    "gateKinds": [
+     "none"
+    ]
+   },
+   "why": "impact 156.26: swings again, wavier"
+  },
+  {
+   "act": 7,
+   "mode": "cube",
+   "tier": "hard",
+   "speed": "2x",
+   "design": {
+    "pace": 1.3
+   },
+   "why": "his 163 'faster beat'"
+  },
+  {
+   "act": 7,
+   "mode": "robot",
+   "tier": "hard",
+   "speed": "2x",
+   "design": {
+    "pace": 1.35
+   },
+   "why": "impact 172.81, the final build starts at 176"
+  },
+  {
+   "act": 7,
+   "mode": "wave",
+   "type": "motifwave",
+   "tier": "hard",
+   "speed": "1x",
+   "gen": {
+    "motifs": [
+     "teeth",
+     "tube",
+     "peaks",
+     "tube"
+    ]
+   },
+   "why": "impact 180.67: the walls close in before the boom"
+  },
+  {
+   "act": 8,
+   "mode": "spider",
+   "tier": "normal",
+   "speed": "3x",
+   "design": {
+    "pace": 1.4
+   },
+   "why": "190.19, the biggest hit of the song: 3x, the only time in the level"
+  },
+  {
+   "act": 8,
+   "mode": "cube",
+   "tier": "hard",
+   "speed": "2x",
+   "design": {
+    "pace": 1.3
+   },
+   "why": "still flying"
+  },
+  {
+   "act": 8,
+   "mode": "ship",
+   "tier": "normal",
+   "speed": "1x",
+   "gen": {
+    "gateKinds": [
+     "none"
+    ]
+   },
+   "why": "impact 206.74: back to our town after the war"
+  },
+  {
+   "act": 8,
+   "mode": "ball",
+   "tier": "normal",
+   "speed": "2x",
+   "design": {
+    "pace": 1.3
+   },
+   "why": ""
+  },
+  {
+   "act": 8,
+   "mode": "cube",
+   "tier": "normal",
+   "speed": "1x",
+   "design": {
+    "pace": 1.2
+   },
+   "why": "impact 220.39: the way home"
+  }
+ ],
+ "marksWhy": "every mark is a beat of the song (1.101 + 0.413759 k), on a measured impact where there is one within a beat of his mark by ear; Evgeni 2026-12-23: \"transitions don't hit exactly on the beats\"",
+ "moments": {
+  "booms": [
+   1.51,
+   28,
+   41.24,
+   87.99,
+   123.99,
+   163.71,
+   190.19
+  ]
+ },
+ "notes": "Eight acts (Evgeni 2026-12-23: \"a lot of different phases and vibes. And these are not felt at all\"): 1 quiet intro, 2 build, 3 first war, 4 break, 5 calm and silence, 6 playful, 7 final build-up, 8 release and home. Every section its own mode, never the mode of the one before; every cut on a beat; 3x only from the biggest hit at 190.19.",
+ "reuseSong": true,
+ "reuseWhy": "Hellgate made again on its own song",
+ "builds": false,
+ "buildsWhy": "no separate 3 s build-up sections before the drops (Evgeni 2026-12-05: 'some sections are way too short, its probably better making 1 long section')",
+ "sectionLook": {
+  "change": "bold",
+  "seed": 3,
+  "every": 4
+ },
+ "sectionLookWhy": "Evgeni 2026-12-19: \"very vibrant\" -- bold: every section its own hell-family look (materials with moving light patterns), stronger hue / value steps; 2026-12-14 he wanted the hell family, so not 'new'",
+ "noModes": [
+  "ufo"
+ ],
+ "noModesWhy": "Evgeni 2026-12-14: no ufo in Hellgate for now (g167)",
+ "bgart": {
+  "scenes": [
+   "hell"
+  ],
+  "every": 3
+ },
+ "bgartWhy": "Evgeni 2026-12-14: \"no default background\" -- the background art kit's painted hell (blood sun, volcano, burnt city, dead trees, lava) behind the whole level, a new arrangement every 2 sections",
+ "contrast": {
+  "hazards": "ember",
+  "board": "bands",
+  "pace": true
+ },
+ "contrastWhy": "Evgeni 2026-12-14: \"the spikes/saws are very ugly compared to the rest\" -- black hazards with a white-hot rim kept, an ember heart and gold glow instead of the cyan opposite-hue halo",
+ "splitWhy": "every cut is a mark, no halves: a split half kept its mode (a ball portal after a ball, v25)",
+ "orbs": 0.6,
+ "design": {
+  "menu": {
+   "jorb": 2.4,
+   "jflip": 2.2,
+   "jgreen": 1.1,
+   "orb": 1.8,
+   "flip": 1.8,
+   "dash": 2.5,
+   "portal": 0.35,
+   "chain": 1.5
+  },
+  "grav": 0.6
+ },
+ "designWhy": "Evgeni 2026-12-23: \"more yellow or blue orbs\" in the modes that are neither cube nor flying; \"a lot of these swinging portals back and forth, which are annoying\" -- no planned portal pairs, gravity turns by blue orbs",
+ "pace": 1.15,
+ "paceWhy": "slightly more clicks at the same timing (2026-12-21)",
+ "markSnap": 0.02,
+ "boomLead": false,
+ "alignTol": 0.5,
+ "exactMarks": true,
+ "exactWhy": "Evgeni 2026-12-23: portals land on their own beat, the biggest hits included"
+}

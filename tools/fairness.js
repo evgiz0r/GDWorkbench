@@ -249,6 +249,10 @@ function flags(A, th) {
 function analyseFile(file) {
   const L = readGdlvl(file), w = GD.makeWorld(L.level.objects, L.level.header);
   w.name = L.name;
+  // the route the level ships with (<level>.route.json) is judged as it is when it still clears: a fresh solve flies another
+  // way and reports windows nobody presses (Hellgate 1:34 v24: "a wave press at 121 ms" that is 279 ms on its own route)
+  let own = null; try { own = JSON.parse(require("fs").readFileSync(String(file).replace(/\.gdlvl$/, ".route.json"), "utf8")); } catch (e) { /* none */ }
+  if (own && own.events) { const q = GD.run(w, own.events); if (q.done && !q.dead) return analyse(w, { ok: true, events: own.events }, { natural: true }); }
   const r = GD.solveAny(w);
   if (!r.ok) return { name: L.name, unbeatable: true, inputs: [], marks: [], portals: [] };
   return analyse(w, r);

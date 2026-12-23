@@ -474,6 +474,25 @@ FX.slabsFall = (c, o) => {
   }
   return out;
 };
+doc.surge = "MOMENT, MOVE: a wave of lava (or water: the colours are yours) breaks up behind the play on the beat, curls over and runs on ahead of the player, then sinks: {t, size, ch, crest, z, zo, dx (where it starts from the player, units), base (the lake's level)}";
+const SURGE_TOP = [[0, -90], [0, 0], [80, 14], [160, 37], [235, 71], [300, 100], [356, 109], [398, 95], [420, 71], [424, 51]],
+  SURGE_FRONT = [[404, 68], [380, 75], [354, 68], [338, 49], [336, 24], [350, 0], [372, -20], [372, -90]], SURGE_CUTS = [[[150, 14], [250, 53], [246, 44]], [[190, -8], [300, 51], [294, 41]], [[250, -10], [326, 34], [318, 22]]];
+FX.surge = (c, o) => {
+  // a shape that belongs to the place, in place of the slabs, bars and pillars that used to stand up behind the structures
+  // (Evgeni 2026-12-21 on Hellgate 1:34 v24: "i dont like that rectangular deco that pops up between background and strcutures")
+  const SV = require("./svg2gd.js"), g = c.group(), k = o.size ?? 1, P = c.grid ? c.grid.period : 0.4, x = c.xAt(o.t), out = [], z = o.z || "B2", zo = o.zo ?? 6, base = o.base ?? 0, H = 190 * Math.max(0.6, k);
+  const ch = o.ch ?? c.channel(c.pal.deep), cr = o.crest ?? c.channel(c.pal.soft), at = ([a, b]) => [x + (o.dx ?? -520) + a * k, base - H + b * k];
+  const tri = (t, col, zz) => { for (const q of SV.triToRight(t.map(([a, b]) => [a, -b]), null, 1, 0.5)) out.push(D(693, q.x, -q.y, { ch: col, z, zo: zz, sx: +(q.w / 30).toFixed(3), sy: +(q.h / 30).toFixed(3), rot: ((q.rot % 360) + 360) % 360, flipX: !!q.fx, groups: [g] })); };
+  const pts = SURGE_TOP.concat(SURGE_FRONT).map(at), cross = (a, b, d) => (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);   // ears cut off one by one (points run clockwise)
+  for (let guard = 0; pts.length > 2 && guard < 200; guard++) for (let i = 0; i < pts.length; i++) { const a = pts[(i + pts.length - 1) % pts.length], b = pts[i], d = pts[(i + 1) % pts.length];
+    if (cross(a, b, d) >= 0 || pts.some(p => p !== a && p !== b && p !== d && cross(a, b, p) < 0 && cross(b, d, p) < 0 && cross(d, a, p) < 0)) continue; tri([a, b, d], ch, zo); pts.splice(i, 1); break; }
+  const inn = q => [q[0] * 0.965 + 8, q[1] - 11 - q[1] * 0.05];
+  for (let i = 2; i < 9; i++) { const a = SURGE_TOP[i], b = SURGE_TOP[i + 1]; tri([at(a), at(b), at(inn(b))], cr, zo + 1); tri([at(a), at(inn(b)), at(inn(a))], cr, zo + 1); }
+  if (o.cuts !== false) for (const t of SURGE_CUTS) tri(t.map(at), cr, zo + 1);
+  const t0 = o.t - P * 0.5, run = P * 4.5, go = c.xAt(t0 + run) - c.xAt(t0) + 620;   // up before the beat, over it on the beat, faster than the player
+  out.push(ease(c.xAt(t0), g, 0, H + (o.lift || 0), P * 0.9, 18), ease(c.xAt(t0) + 1, g, go, 0, run, 0), ease(c.xAt(t0 + run - P * 1.4), g, 0, -H - 70, P * 1.4, 14));
+  return out;
+};
 doc.skyTurn = "MOMENT, COLOUR: the sky and the ground turn to the next part's colours exactly on the beat (one change, it does not come back): {t, bg, ground}";
 FX.skyTurn = (c, o) => { const x = c.xAt(o.t); return [o.bg && T.colour(x, 1000, o.bg, 0.08), o.ground && T.colour(x, 1001, o.ground, 0.08)].filter(Boolean); };
 

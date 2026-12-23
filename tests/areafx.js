@@ -32,3 +32,27 @@ for (const p of pose) { const q = level.objects[p.i]; if ((q.props || {})["57"] 
   if (dx < -10) assert(Math.abs(dy) < 0.5, "behind the player: in place"); }
 assert(ahead > 0 && low === ahead, `far ahead sits low (${low}/${ahead})`);
 console.log("areafx ok:", r.notes.join("; "));
+// moving structures (structPlan): blocks + the deco on them arrive by area move; near the player they are exactly in place
+{
+  const ob = [];
+  for (let x = 15; x < 6000; x += 30) ob.push(o(1, x, 45));               // a floating floor the cube runs on
+  ob.push(o(211, 3015, 75));                                              // deco dressing it
+  ob.push(o(211, 3015, 600));                                             // far deco: not taken
+  const L = { objects: ob, header: GD.parseLevel(GD.DEFAULT_HEADER + ";").header };
+  const sp = { sectionsInfo: [{ from: 0 }, { from: 100 }] };
+  // play: false (g189): play objects stay put, only the deco on them moves
+  { const ob2 = ob.map(q => ({ ...q, props: { ...q.props } })), L2 = { objects: ob2, header: L.header }, d = A.structPlan(GD, L2, sp, { play: false });
+    assert(ob2.filter(q => q.id === 1).every(q => q.props["57"] == null), "play false: blocks never area-moved");
+    assert(String(ob2.find(q => q.x === 3015 && q.y === 75).props["57"] || "").length, "play false: the deco on them still moves");
+    assert(d.groups.length >= 1, "play false: a deco group"); }
+  const m = A.structPlan(GD, L, sp, { play: true });
+  assert(m.groups.length >= 1 && m.groups[0].style === "rise", "a rise group per section");
+  assert(ob[0].props["57"] == null, "the first 2 s are left alone");
+  assert(String(ob.find(q => q.x === 3015 && q.y === 75).props["57"] || "").length, "deco on the floor moves with it");
+  assert(!ob.find(q => q.y === 600).props["57"], "far deco stays");
+  L.objects.push(...m.objs);
+  const w2 = GD.makeWorld(L.objects, L.header), run2 = GD.run(w2, []);
+  const s2 = run2.path.find(p => p.x > 3000);
+  assert(s2 && !run2.dead, "the run still rides the floor");
+  console.log("areafx structures ok:", m.notes.join("; "));
+}

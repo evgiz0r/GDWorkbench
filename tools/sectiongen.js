@@ -819,14 +819,16 @@ CONCEPT.shipmoves = "a ship section made of moves: weave between pillars, dive a
 // gates (pinch points) carrying the planned gravity / speed portals; flown first in the real physics (tools/smoothfly.js)
 GEN.smoothswing = o => { if (o.pageSim) return null; const GD = require("./io.js").GD, SJ = require("../lib/scenejoin.js"), PR = require("../lib/planreplay.js");
   // a seed whose walls or flight don't fit goes on to the next (make() tries only one seed when it has no replayer)
-  for (let k = 0; k < 8; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, grid: LS.grid }); if (z) return z; }
+  for (let k = 0; k < 8; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
   return null; };
 CONCEPT.smoothswing = "a swing corridor between smooth curved walls (45-degree and 2:1 slopes), pinching to gates where the reverse / speed portals stand; flown first, walls fitted round the flight";
 // SMOOTH SHIP (Evgeni 2026-12-12: steady-height corridors, more up / down, longer holds and releases, a zoom-out for room):
 // a ship flown along legs in the real physics, the curved corridor fitted round it (tools/smoothship.js)
 GEN.smoothship = o => { if (o.pageSim) return null; const GD = require("./io.js").GD, SJ = require("../lib/scenejoin.js"), PR = require("../lib/planreplay.js");
-  for (let k = 0; k < 8; k++) { const z = require("./smoothship.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, grid: LS.grid }); if (z) return z; }
+  for (let k = 0; k < 8; k++) { const z = require("./smoothship.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
   return null; };
+CONCEPT.motifwave = "a wave made of phrases on the half beats: open rooms with diamonds to fly round, clean zigzag tubes, mountains, teeth from the roof, slides (tools/wavemotif.js)";
+GEN.motifwave = o => { if (!o.pageSim && (o.cols ?? 60) >= 30) for (let k = 0; k < 6; k++) { const z = require("./wavemotif.js").make(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp }); if (z) return z; } return GEN.wave(o); };
 CONCEPT.smoothship = "a ship corridor of one steady height between smooth curved walls, following long climbs and dives (holds and releases), zoomed out a bit where it needs room; gates carry the reverse / speed portals";
 GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry, d } = ctx(o, 10), gap = Math.max(o.gap ?? room(6, 4), Math.min(H - 2, (o.gap ?? room(6, 4)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d) + SPEED_W(o.speed)))), wm = o.noWiden ? 8 : WALL_M(o.tier0 ?? d) * Math.max(1, +o.speed || 1);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4, so the
@@ -906,7 +908,21 @@ CONCEPT.wave = "a 45-degree zigzag tunnel; slow legs, a quick middle, slow again
 // fitted around it (fitCorridor). The gravity pair makes two of the turns itself (Evgeni: "portals in waves should usually
 // be on connecting points of clicks or holds"): the portal stands where the wave touches it at that turn. Taller than the
 // band: a hidden A portal re-bands as in fly. Presses as [press, release] column pairs, plus the planned path.
-function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = false, noGrav = false, miniSpan = null) {   // b0: the entry floor's row (as flyPlan)
+// A WAVY WAVE (wavy, g215, Evgeni 2026-12-22 on Hellgate 1:34 v25 at 29.1 s: "a bit too tight, a bit too straight ... not wavy. too
+// many clicks too little holds and releases ... the reverse is a bit hard"): the legs were 1.7-3 columns after the pace, so the
+// corridor read as a flat tube with teeth. A leg is now one of three sizes, never the same small size twice running: LONG (most of
+// the band's room in its direction, 5-8 columns: a real hold or release), MID (3-4.5) and, at most every ~5 columns, one or two
+// QUICK counter legs (1.6-2.2) that make a stair out of a climb. No quick middle. The leg after a gravity portal is long, so the
+// player has its whole length to read the flip. The walls stand WAVY_ROOM rows further off on each side than round the short legs:
+// a long leg hugged at the old clearance is a thin slanted tube (3-4 rows open; 4 seeds measured: lowest player window 117-221 ms
+// at 0, 229-279 at 0.8).
+const WAVY_ROOM = 0.5;
+const waveLeg = (R, st, room, c, hard) => { const can = room >= 1.6; if (!can) return null;
+  let k = st.last === "quick" ? (st.pair ? "long" : R.chance(0.4) ? "quick" : "long") : R.chance(0.48) ? "long" : R.chance(0.6) && c - st.quickAt > 5 - 2 * hard ? "quick" : "mid";
+  st.pair = k === "quick" && st.last === "quick";
+  if (k === "mid" && st.last === "mid") k = "long"; st.last = k; if (k === "quick") st.quickAt = c;
+  return Math.min(room, k === "long" ? Math.max(4, room * (0.8 + 0.2 * R())) : k === "mid" ? 3 + 1.5 * R() : 1.6 + 0.6 * R()); };
+function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = false, noGrav = false, miniSpan = null, wavy = false) {   // b0: the entry floor's row (as flyPlan)
   // miniSpan [cA, cB, ...]: MINI STRETCHES (g093 / g139, Hellgate 1:30 v11: a 13 s wave was one zigzag idea all through; the mains'
   // 10-star waves fly half their time small, and none of ours ever went mini, g114): the first turn past cA meets a mini portal
   // (I) a column ahead, the wave flies twice as steep (lib/physics.js waveDy x 2), legs half as long in columns, and the first
@@ -919,7 +935,7 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
   // the last column or two
   const gp = noGrav ? null : gravPair(W, 30), slideAt = W >= 30 && waveSlide ? R.int(Math.round(W * 0.3), Math.round(W * 0.6)) : -1;
   const next = tour(R, 1, H - 2); let tgt = next(Math.round(H / 2)), band0 = clamp(b0 - 4, 0, Math.max(0, H - 10)), lastMover = -99, slid = false, sliding = 0;
-  let y = b0 * 30 + GR, held = false, grav = 1, left = 0, gpi = 0, longs = 0, sl = 1, pendM = null, mi = 0; const ys = [], bands = [], ev = [], movers = [], portals = [];
+  let y = b0 * 30 + GR, held = false, grav = 1, left = 0, gpi = 0, longs = 0, sl = 1, pendM = null, mi = 0; const ys = [], bands = [], ev = [], movers = [], portals = [], st = { last: null, quickAt: -99 };
   for (let t = 0; t < T; t++) { const c = t / TPC, row = y / 30;
     // the way out: down to the ground and along it to the end, as it came in (a wave sliding off a floor block's end at
     // the exit dies: CLAUDE.md Calibration), with no portal still to come
@@ -957,11 +973,14 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
           // LONG HOLDS AND RELEASES (Evgeni 2026-12-02 on GDLM 101 at 23.45 s: "we need some longer holds releases in the wave";
           // GENERATOR_ISSUES g051): two legs a piece fly the band's whole room (6+ columns), one in each third past the entry
           if (!quick && !home && longs < 2 && c > W * (0.15 + 0.3 * longs) && c < W * 0.8 && roomC >= 6) { amp = roomC; longs++; }
+          if (wavy && !home) amp = waveLeg(R, st, roomC, c, mix(0, 1)) ?? amp;
           let end = onBeat(c + amp, c + 4 / TPC);
           for (let a = Math.min(amp, roomC); end > c + roomC && a >= 4 / TPC; a -= 0.25) end = onBeat(c + a, c + 4 / TPC);
           left = Math.max(4, Math.round(end * TPC) - t); } } }
     if (pend && t === pend.tick) { grav = -grav; portals.push([pend.pc, Math.floor(y / 30), grav < 0 ? "G" : "N"]); pend = null;
-      left = Math.max(4, Math.round(onBeat(c + R.pick([1, 2, 2, 3]), c + 4 / TPC) * TPC) - t); }
+      if (wavy) { const dn = (held ? 1 : -1) * grav, rm = (dn > 0 ? Math.min(top, band0 * 30 + 300) - RF - 30 - y : y - band0 * 30 - GR - 30) / 30; st.last = "long"; st.quickAt = c; if (rm < 3.5) return null;   // (a flip with no room for a long leg after it: draw again)
+        left = Math.max(4, Math.round(onBeat(c + rm * (0.85 + 0.15 * R()), c + 3) * TPC) - t); }
+      else left = Math.max(4, Math.round(onBeat(c + R.pick([1, 2, 2, 3]), c + 4 / TPC) * TPC) - t); }
     if (pendM && t === pendM.tick) { sl = pendM.on ? 2 : 1; portals.push([pendM.pc, Math.floor(y / 30), pendM.on ? "I" : "S"]); pendM = null; }
     y += (held ? 1 : -1) * grav * DY * sl; left--;
     const vf = c < 1.5 ? b0 : b0 - 1 - Math.floor(c - 1.5);   // the entry floor, then down at the corridor's slope
@@ -977,7 +996,7 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
   const e = fitCorridor(ys, bands, W, H, gap, TPC, { m: 8, half: 5, rest: GR, bandSafe: false, g0: b0 }); if (!e) return null;
   if (e[0] !== b0 || e[1] !== b0) return null;   // (a slope at column 0 kills the wave as it comes in: "block edge")
   const presses = []; for (let i = 0; i < ev.length; i++) if (ev[i][1] === "press") presses.push([ev[i][0], ev[i + 1] ? ev[i + 1][0] : W]);
-  return { e, ys, TPC, presses, movers, portals }; }
+  return { e, ys, TPC, presses, movers, portals, bands }; }
 let pend = null;
 CONCEPT.wave = "a 45-degree zigzag tunnel fitted around a planned flight: legs of every size, a quick middle, a ground slide, two turns made by gravity portals";
 // o.gap: the tunnel's rows (default by tier, 6 -> 4); o.grav === false: no gravity pair (Evgeni on GDLM 78 v10: "the wave is a bit
@@ -992,14 +1011,41 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx
   const secs = W / COLS_PER_SEC / (+o.speed || 1), wantMini = o.mini != null ? !!o.mini : (o.tier0 ?? d) >= 0.3 && secs >= 6 && W >= 40;
   // (two mini stretches past 10 s with no gravity pair, so no idea runs much over 4 s: the judge's long corridor)
   const mspan = !wantMini ? null : (o.grav === false || !gravPair(W, 30)) ? (secs >= 10 ? [0.28, 0.43, 0.6, 0.75] : [0.4, 0.62]).map(f => W * f) : [W * 0.76, W * 0.88];
-  let P = null; for (let k = 0; k < 12 && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false, k < 9 ? mspan : null); }
+  // the last mini stretch closes a grace room and a turn before the way out (g199, Hellgate 1:34 v25 at 32.9 s: the "big" portal
+  // stood 4 columns before the end, so its 0.75 s of open room ran into the exit's low roof and a held wave died in it)
+  if (mspan) { const over = Math.max(0, mspan[mspan.length - 1] - (W - waveRoom(o.speed) - 5)); if (over) for (let i = mspan.length - 2; i < mspan.length; i++) mspan[i] -= over; }
+  const wavy = o.wavy ?? (o.tier0 ?? d) < TIERS.insane;
+  let P = null; for (let k = 0; k < (wavy ? 48 : 12) && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false, k < 9 ? mspan : null, wavy && k < 40); if (P) P.wavy = wavy && k < 40; }
   if (!P) return waveShape(o);
   const E = x => P.e[clamp(x, 0, P.e.length - 1)]; tunnel(G, W, E, gap, H - 1);
   for (const [c, r] of P.movers) G.put(c, r, "A");
+  // THE PIECE SETS ITS OWN BAND (g185, Hellgate 1:34 v16 at 33.7 s): the plan flies the band its entry gives (band0 = entry
+  // floor - 4), but a wave after a wave keeps the band of the wave before (no portal at a same-mode join), so the second piece
+  // was flown one row under its roof on the old band's invisible ceiling -- held, it slid past 3 presses -- and its plan died
+  // where the bands disagreed (a 1 s repair at block 387). A hidden wave portal (A) in its second column, at the band's middle
+  // (lib/physics.js: floor = portal y - 150), re-sets the band to the plan's.
+  if (H > 10 && P.bands[0] > 0) G.put(1, P.bands[0] + 5, "A");
   for (const [c, r, t] of P.portals) G.put(c, clamp(r, E(c), E(c) + gap - 1), t);
   const path = []; for (let t = 0; t < P.ys.length; t += 8) path.push([+(t / P.TPC).toFixed(2), +(P.ys[t] / 30 - 0.5).toFixed(2)]);
-  let map = G.rows(); const offsets = {}; if (o.hug !== false && (typeof process === "undefined" || !process.env || process.env.GDLM_WAVEHUG !== "0")) map = hugWave(map, P.ys, P.TPC, ctx(o, 13).d, rng(((o.seed ?? 1) * 7919 + 11) >>> 0), Object.assign({}, o, { _offsets: offsets }));
-  return Object.assign({ map, mode: "wave", presses: P.presses, path }, Object.keys(offsets).length ? { offsets } : {}); };
+  const roomIn = o.entryRoom === false ? 0 : waveRoom(o.speed) + Math.max(0, Math.floor((P.presses.length ? P.presses[0][0] : 0) - HEAD_COLS * (+o.speed || 1)));
+  let map = G.rows(); const offsets = {}; if (o.hug !== false && (typeof process === "undefined" || !process.env || process.env.GDLM_WAVEHUG !== "0")) map = hugWave(map, P.ys, P.TPC, ctx(o, 13).d, rng(((o.seed ?? 1) * 7919 + 11) >>> 0), Object.assign({}, o, { _offsets: offsets, _roomIn: roomIn, clearAdd: (+o.clearAdd || 0) + (P.wavy ? WAVY_ROOM : 0) }));
+  map = waveBandRoof(map, P);
+  return Object.assign({ map, mode: "wave", presses: P.presses, path }, roomIn ? { roomIn } : {}, Object.keys(offsets).length ? { offsets } : {}); };
+// THE WAVE'S ROOF AT ITS BAND'S TOP (g185, Hellgate 1:34 v15 at 29.5-32 s): a 13-row wave piece flies inside one 10-row band
+// (the plan never leaves it), but the tunnel's roof stood up to 3 rows over the band's invisible ceiling: GD frames the band
+// (view top = band top + 10), so the roof drew above the screen, and the wave held flat on the invisible ceiling for 1.2 s
+// (the solver's route; tools/slides.js: a held wave skipped 3 presses). Every open cell at or over the band's top (the
+// highest band the plan uses in that column) is filled, so the roof is a real block you see and that kills a held wave.
+// the wave's grace room in columns: 0.75 s at the speed (hugWave ROOM, graceZone)
+function waveRoom(speed) { return Math.round(0.75 * COLS_PER_SEC * (+speed || 1)); }
+function waveBandRoof(map, P) {
+  if (!P.bands || !P.bands.length) return map;
+  const H = map.length, W = map[0].length, top = new Array(W).fill(-1);
+  for (let t = 0; t < P.bands.length; t++) { const c = Math.min(W - 1, Math.floor(t / P.TPC)); top[c] = Math.max(top[c], P.bands[t] + 10); }
+  const g = map.map(r => r.split(""));
+  for (let c = 0; c < W; c++) { const tr = top[c] < 0 ? (c ? top[c - 1] : -1) : top[c]; if (tr < 0) continue; top[c] = tr;
+    for (let r = tr; r < H; r++) if (g[H - 1 - r][c] === ".") g[H - 1 - r][c] = "#"; }
+  return g.map(r => r.join("")); }
 // THE CORRIDOR HUGS THE FLIGHT (Evgeni 2026-11-29: "all wave sections suffer from major gameplay issues ... all very basic, no
 // wave shapes almost just open space"; the 7-row tunnel around a zigzag left half its cells empty -- tools/wavestudy.js: open
 // 22-51%, spike-lined 1-5%; official wave pieces are 2.8-4 rows, 100-200 hazards per 100 columns, knowledge/lego.json). From
@@ -1008,7 +1054,7 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx
 // at extreme, 69% of the extreme wave's clicks were free at 0.4 rows, 31% at 0) and wobbling a little
 // per leg; then spikes on the flats the flight passes clear of (easy 35% of them, harder 85%). The plan is replayed by make().
 function hugWave(map, ys, TPC, d, R, o = {}) {
-  const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (d <= 0.35 ? 1.3 - d : d <= 0.7 ? 0.95 - (d - 0.35) * 0.7 : d <= 1 ? 0.7 - (d - 0.7) * 0.6 : Math.max(0, 0.52 - (d - 1) * 1.3)) + WIDEN_WAVE(o.tier0 ?? d) / 2) * 30, wx = WALL_M(o.tier0 ?? d) - 8;   // + a row a side up to harder, half insane (WIDEN)
+  const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (d <= 0.35 ? 1.3 - d : d <= 0.7 ? 0.95 - (d - 0.35) * 0.7 : d <= 1 ? 0.7 - (d - 0.7) * 0.6 : Math.max(0, 0.52 - (d - 1) * 1.3)) + WIDEN_WAVE(o.tier0 ?? d) / 2 + (+o.clearAdd || 0)) * 30, wx = WALL_M(o.tier0 ?? d) - 8;   // + a row a side up to harder, half insane (WIDEN)
   for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = map[H - 1 - r][c]; if ("GNADIS".includes(ch)) keep.set(c + "," + r, ch); }
   // rebuilt edge to edge (a kept strip at the ends left steps at the seam, "#\\.\\"); the ends only open up to the original
   // floor / roof there, so the way in and out stays as the join expects
@@ -1034,8 +1080,17 @@ function hugWave(map, ys, TPC, d, R, o = {}) {
   // dies": a mini / big portal is a transition, and a player who lets go or holds there dove into the hugged zigzag's pits):
   // from the portal ~0.6 s on, the floor is the lowest and the roof the highest the flight's envelope reaches in that stretch --
   // one open room with flat edges (typebuild's waveArm puts D tiles on them), and no spikes in it
-  const sizeAt = [...keep].filter(([, ch]) => ch === "I" || ch === "S").map(([k]) => +k.split(",")[0]), inRoom = x => sizeAt.some(pc => x >= pc - 1 && x <= pc + KIN);
-  for (const pc of [...new Set(sizeAt)]) { const a = Math.max(1, pc - 1), b = Math.min(W - 1, pc + KIN); if (b <= a) continue;
+  // THE ROOM IS 0.75 s LONG, AND THE WAY IN HAS ONE TOO (g196, Hellgate 1:34 v24 at 26.84 s: a one-block dip and then a rising
+  // slope 3 columns past the ball -> wave portal; a wave that let go rode the dip into the slope's face. tools/gengrace.js wave:
+  // 5 of 8 normal pieces failed at the way in, 6 of 8 at a size portal, all on a slope met 0.55-0.61 s after the change by a
+  // stray tap, which has to live 0.35 s past a tap in the first 0.3 s): over the first ROOM columns the floor never rises and
+  // the roof never comes down, so whatever the player does there he only meets flat, D-armed surfaces or slopes he flies along
+  // (the way in's room is longer by what trimHead will cut off the piece's head, so 0.75 s of it is left)
+  const ROOM = KIN && Math.max(KIN, waveRoom(o.speed)), ROOM_IN = ROOM && (o._roomIn || ROOM);
+  const sizeAt = [...keep].filter(([, ch]) => ch === "I" || ch === "S").map(([k]) => +k.split(",")[0]), inRoom = x => sizeAt.some(pc => x >= pc - 1 && x <= pc + ROOM);
+  for (let x = 1; x <= Math.min(ROOM_IN, W); x++) { lo[x] = Math.min(lo[x], lo[x - 1]); hi[x] = Math.max(hi[x], hi[x - 1]); }
+  // (left to right, g199: where two rooms overlap the later one starts from the earlier one's floor and roof, never under them)
+  for (const pc of [...new Set(sizeAt)].sort((a, b) => a - b)) { const a = Math.max(1, pc - 1), b = Math.min(W - 1, pc + ROOM); if (b <= a) continue;
     const mn = Math.min(...lo.slice(a, b + 1)), mx = Math.max(...hi.slice(a, b + 1)); for (let x = a; x <= b; x++) { lo[x] = mn; hi[x] = mx; } }
   // 45-degree envelopes: the floor never steeper than one row a column and never above its limit; the roof the same, from above
   const L = lo.map((_, x) => Math.max(0, Math.min(...lo.map((v, k) => v + Math.abs(k - x))))), U = hi.map((_, x) => Math.min(H, Math.max(...hi.map((v, k) => v - Math.abs(k - x)))));
@@ -1048,7 +1103,7 @@ function hugWave(map, ys, TPC, d, R, o = {}) {
   for (const [k, ch] of keep) { const [c, r] = k.split(",").map(Number); set(c, r, ch); }
   // spikes on the flats the flight passes clear of (a floor spike's tip 24 over the floor, the wave 5 + a margin)
   const pk = 0.45 + 0.45 * Math.min(1, d), ss = d <= 0.35 ? 0.4 : d <= 0.7 ? 0.5 : 0.6, small = [], at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c];
-  for (let c = C0 + 1; c < C1 - 1; c++) { if (R() > pk || c < KIN || inRoom(c) || inRoom(c + 1)) continue;
+  for (let c = C0 + 1; c < C1 - 1; c++) { if (R() > pk || c <= ROOM_IN || inRoom(c) || inRoom(c + 1)) continue;
     let mn = Infinity, mx = -Infinity; for (let t = Math.floor((c - 0.5) * TPC); t <= Math.ceil((c + 1.5) * TPC) && t < ys.length; t++) if (t >= 0) { mn = Math.min(mn, ys[t]); mx = Math.max(mx, ys[t]); }
     const f = L[c] === L[c + 1] ? L[c] : null, u = U[c] === U[c + 1] ? U[c] : null;
     // a full spike where the flight passes 18+ over its tip, else a small one (the tier's size, z.offsets) where it passes
@@ -2738,16 +2793,24 @@ const WINDOW_MS = { easy: 300, normal: 250, hard: 200, harder: 160, insane: 125,
 // widened a press's fixed-presses side cut its player window 217 -> 63 ms. So after tuning, every press's player window is
 // measured again (node only); a press that came out worse AND under 0.6 x the piece's median and 0.75 x the target is left untuned (with its
 // neighbours, whose nudges may be what hurt it) and the piece tuned again, at most 3 rounds.
+// ONE PIECE MEASURED AGAIN AND AGAIN (2026-12-22: 70% of a hard wave's generation): the passes measure the same piece with one
+// hazard more or moved, so the windows measured before are carried over wherever the change cannot reach them (lib/incsolve.js
+// influence + carryWindows: the same numbers, tests/piecewindows.js); the last few worlds are kept. Flying modes only: a ground piece is measured faster than it is compared. GDLM_PIECEWIN=0 = off
+const PIECE_WORLDS = [];
+function pieceActions(key, z) {
+  const { GD } = require("./io.js"); Object.assign(GD, require("../lib/difficulty.js")); const L = require("./balltime.js").asLevel(key, z);
+  if (ENV.GDLM_PIECEWIN !== "0" && /^(wave|ship|swing|ufo)$/.test(z.mode || "")) { const INC = require("../lib/incsolve.js").incsolve; let best = null;
+    for (const W of PIECE_WORLDS) { if (W.key !== key || Math.abs(W.w.objects.length - L.w.objects.length) > 12) continue; const d = INC.diffObjects(W.w.objects, L.w.objects), n = d.removed.length + d.added.length;
+      if (!best || n < best.n) best = { W, d, n }; if (!n) break; }
+    if (best && best.n <= 24) INC.carryWindows(best.W.w, L.w, best.n ? INC.influence(best.W.w, L.w, best.d, best.W.h, L.h) : { none: true }, best.d);
+    PIECE_WORLDS.unshift({ key, w: L.w, h: L.h }); if (PIECE_WORLDS.length > 6) PIECE_WORLDS.pop(); }
+  return GD.difficulty(L.w, { events: L.ev }, { raw: true, route: false }).actions; }
 function playerWins(key, z) { if (typeof window !== "undefined" || typeof require !== "function") return null;
-  try { const { GD } = require("./io.js"); Object.assign(GD, require("../lib/difficulty.js")); const L = require("./balltime.js").asLevel(key, z);
-    const d = GD.difficulty(L.w, { events: L.ev }, { raw: true, route: false });
-    return d.actions.filter(a => a.type !== "release" && a.mode === z.mode).map(a => Math.round(a.ms)); } catch (e) { return null; } }
+  try { return pieceActions(key, z).filter(a => a.type !== "release" && a.mode === z.mode).map(a => Math.round(a.ms)); } catch (e) { return null; } }
 // the player's side of each tap in ticks (early = press - first tick that works, late = last tick - press; later presses
 // re-planned, lib/difficulty.js), in press order; null in the page or when it fails
 function playerSides(key, z) { if (typeof window !== "undefined" || typeof require !== "function") return null;
-  try { const { GD } = require("./io.js"); Object.assign(GD, require("../lib/difficulty.js")); const L = require("./balltime.js").asLevel(key, z);
-    const d = GD.difficulty(L.w, { events: L.ev }, { raw: true, route: false });
-    return d.actions.filter(a => a.type !== "release" && a.mode === z.mode).map(a => ({ e: a.tick - a.lo, l: a.hi - a.tick, ms: Math.round(a.ms), open: !!a.open })); } catch (e) { return null; } }
+  try { return pieceActions(key, z).filter(a => a.type !== "release" && a.mode === z.mode).map(a => ({ e: a.tick - a.lo, l: a.hi - a.tick, ms: Math.round(a.ms), open: !!a.open })); } catch (e) { return null; } }
 function tuneWindows(key, r, LC, targetMs, speed = 1) {
   if (!r.presses || !r.presses.length || !/^(cube|ball|robot|spider)$/.test(r.mode || "") || r.dual) return;
   tuneRounds(key, r, LC, targetMs, speed);
@@ -2782,9 +2845,9 @@ const HG_EDGE = 0.6, HG_GAP = 1.2;
 // hazFill, hazGaps) put them exactly where a held or let-go run goes, so they skip the piece's first ~0.55 s (the way in from the
 // join) and the ~0.55 s after each size portal (I / S) inside it. true = column c is in such a zone.
 function graceZone(r, speed) {
-  const W = r.map[0].length, H = r.map.length, sp = +speed || +r.speed || 1, G = Math.ceil(0.55 * COLS_PER_SEC * sp) + 1, at = [0];
+  const W = r.map[0].length, H = r.map.length, sp = +speed || +r.speed || 1, G = r.mode === "wave" ? waveRoom(sp) : Math.ceil(0.55 * COLS_PER_SEC * sp) + 1, at = [0];
   for (let c = 0; c < W; c++) for (let i = 0; i < H; i++) if (r.map[i][c] === "I" || r.map[i][c] === "S") { at.push(c); break; }
-  return c => at.some(pc => c >= pc - 1 && c <= pc + G); }
+  return c => at.some(pc => c >= pc - 1 && c <= pc + (pc === 0 && r.mode === "wave" && r.roomIn || G)); }
 function hazGaps(key, r, LC2, speed = 1, targetMs = null) {
   const HG = require("./hazgap.js"), q = z => { const log = console.log; console.log = () => {}; try { return LC2.planCheck(Object.assign({ key }, z), { every: 1 }); } finally { console.log = log; } };
   const cps = COLS_PER_SEC * speed, H = r.map.length, W = r.map[0].length; let c0 = q(r); if (!c0.ok || !c0.path) return;
@@ -3246,6 +3309,7 @@ function blockers(key, r, LC, share, seed = 1) { const q = z => { const log = co
   const t0 = p => [].concat(p)[0], t1 = p => Array.isArray(p) ? p[1] : t0(p);
   const gaps = []; for (let i = 0; i + 1 < P.length; i++) if (t0(P[i + 1]) - t1(P[i]) >= 2.5) gaps.push(i);
   const want = Math.round(share * gaps.length); if (!want) return out;
+  const GZb = r.mode === "wave" ? graceZone(r) : null;   // (no blocker in a wave's grace rooms: g196)
   const R = rng(((seed ?? 1) * 7349 + 11) >>> 0); for (let i = gaps.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [gaps[i], gaps[j]] = [gaps[j], gaps[i]]; }
   const at = (m, c, row) => row < 0 ? "#" : row >= m.length ? "." : (m[m.length - 1 - row] || "")[c] || ".";
   const put = (m, c, row, ch) => m.map((l, i) => i === m.length - 1 - row ? l.slice(0, c) + ch + l.slice(c + 1) : l);
@@ -3265,6 +3329,7 @@ function blockers(key, r, LC, share, seed = 1) { const q = z => { const log = co
       const cand = [];
       for (const [c, y] of wc.path) { if (c < a || c > b + 2 || c < 3 || c > W - 4) continue; const cell = Math.round(c - 0.5), row = Math.round(y);
         if (row < 0 || row >= H || at(r.map, cell, row) !== ".") continue;
+        if (GZb && GZb(cell)) continue;
         const near = plan.path.filter(p => Math.abs(p[0] - (cell + 0.5)) < 1.2); if (!near.length || near.some(p => Math.abs(p[1] - row) < 1.2)) continue;
         const ch = "#/\\".includes(at(r.map, cell, row - 1)) ? "^" : "#".includes(at(r.map, cell, row + 1)) ? "v" : "s";
         if (ch === "s" && (at(r.map, cell - 1, row) === "#" || at(r.map, cell + 1, row) === "#")) continue;
@@ -3578,13 +3643,13 @@ function wallFill(map, path) {
   if (!grown) return map;
   const out = g.map(l => l.join("")); Object.defineProperty(out, "wallGrown", { value: grown, enumerable: false }); return out;
 }
-function hazPattern(map, path) {
+function hazPattern(map, path, zone = null) {   // zone(c): a column that takes no hazard (a wave's grace rooms, g196)
   const H = map.length, W = map[0].length, g = map.map(l => [...l]), at = (c, r) => r < 0 ? "#" : r >= H || c < 0 || c >= W ? "." : g[H - 1 - r][c];
   const near = new Set(); for (const p of path || []) { const c0 = Math.floor(p[0]); for (let c = c0 - 1; c <= c0 + 2; c++) for (let d = -1; d <= 1; d++) near.add(c + "," + Math.round(p[1] + d)); }
   if (!path || !path.length) return map;
   let changed = 0;
   for (const [hz, back] of [["^", -1], ["v", 1]]) for (let r = 0; r < H; r++) { let c = 0;
-    while (c < W) { const ok = q => at(q, r + back) === "#" && ".^vqs".includes(at(q, r)) && !near.has(q + "," + r);
+    while (c < W) { const ok = q => !(zone && zone(q)) && at(q, r + back) === "#" && ".^vqs".includes(at(q, r)) && !near.has(q + "," + r);
       if (!ok(c)) { c++; continue; } let e = c; while (e + 1 < W && ok(e + 1)) e++;
       const L = e - c + 1, n = [...Array(L)].filter((_, i) => at(c + i, r) !== ".").length;
       const saws = [...Array(L)].map((_, i) => at(c + i, r)).filter(ch => ch === "q" || ch === "s"), saw = saws.length ? (saws.filter(x => x === "q").length >= saws.length / 2 ? "q" : "s") : null;
@@ -3643,6 +3708,9 @@ const TYPE_EASE = { "my-mwz7nxue": 0.55, "my-mwz1637w": 0.55, "my-mwz1890c": 0.5
 // under or over the cell); a small saw in the air only for flying modes. Kept when the new plan clears and the old one dies.
 // Returns { map, presses, path, at: [col, row] } or null. Used for the empty ends of non-cube types (TAIL FILL below).
 const FLYING_MODES = new Set(["ship", "wave", "ufo", "swing"]);
+// lazy rides are closed in these (ball and spider since 2026-12-22, g211: GDLM 110 v25's spider flipped up and down over bare
+// floor at 47.5 s and its ball at 21 s, 3 taps each a player could leave out; only the flying modes were closed)
+const SLIDE_MODES = new Set([...FLYING_MODES, "ball", "spider"]), EDGE_MODES = new Set(["ball", "spider"]);
 const FORCE_ALL = new Set(["ship", "wave", "ufo", "spider", "robot"]);   // the modes genfirst found unforced presses in (cube and ball had none)
 function forceInput(key, r, LC2, presses2, p0, o2 = {}) {
   const H = r.map.length, W = r.map[0].length, quietPC = (presses, map) => { const log = console.log; console.log = () => {}; try { return LC2.planCheck(Object.assign({ key }, r, { map, presses }), { every: 2 }); } finally { console.log = log; } };
@@ -3736,7 +3804,7 @@ const SLIDE_OFF = { easy: 75, normal: 75, hard: 75, harder: 75, insane: 52, extr
 function blockSlide(map, q, minOff = 40, noEdge = false) { return blockSlides(map, q, minOff, noEdge, 1)[0] || null; }
 // every blocker that could close slide q, best first (2026-12-12, g135: closeSlides tried only the first and gave up when it broke
 // the plan, so 4 of 8 my-mwz1s7po pieces at insane / extreme kept slides with 34-131 cells of room off the route)
-function blockSlides(map, q, minOff = 40, noEdge = false, max = 6) {
+function blockSlides(map, q, minOff = 40, noEdge = false, max = 6, noAir = false) {
   const H = map.length, cells = (q.cells || []).filter(([c, r, off]) => r >= 0 && r < H && map[H - 1 - r][c] === "." && (off == null || off >= minOff));
   if (!cells.length) return [];
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" -- this put a hanging spike in mid
@@ -3753,6 +3821,7 @@ function blockSlides(map, q, minOff = 40, noEdge = false, max = 6) {
   // cliff"; sectiongen shipEdgeCells), and never a free spike with a holder (that holder is a new edge)
   if (noEdge) { const ok = m => { const t = map.map(l => [...l]); t[H - 1 - m[1]][m[0]] = mount(m); return !shipEdgeCells(t.map(l => l.join(""))).some(([c, r]) => c === m[0] && r === m[1]); };
     for (const m of held.filter(ok)) add(m[0], m[1], mount(m));
+    if (noAir) return out;   // (a piece with structures of its own: crownMaps, never a saw in the air)
     // (2026-12-05, g094: a ship's roof-riding slide often has no block cell to hang a spike from that is not a cliff edge or
     // by a slope; a small saw floating in the slide's way, the cells beside, over and under it empty, blocks it the way the mains' air saws do)
     const free = ([c, r]) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([dc, dr]) => c + dc >= 0 && c + dc < map[0].length && at(c + dc, r + dr) === ".");
@@ -3763,11 +3832,22 @@ function blockSlides(map, q, minOff = 40, noEdge = false, max = 6) {
     for (const m of cols) add(m[0], m[1], "q");
     return out; }
   for (const m of held) add(m[0], m[1], mount(m));
-  add(mid[0], mid[1], q.input === "hold" ? "v" : "^", true);
+  if (!noAir) add(mid[0], mid[1], q.input === "hold" ? "v" : "^", true);
   return out;
 }
+// THE STRUCTURES CLOSE THEIR OWN SLIDES (Evgeni 2026-12-23: "random saws", "a lot of spikes on the air"): a smooth flying piece's walls
+// kill, so what a held button lives on is the top of a structure (r.isles). Its tip row turns to spikes standing on it; no loose block
+// or saw is put in the air for it. -> maps, the structure nearest the slide's cells first
+function crownMaps(map, isles, q) { const H = map.length, cs = (q.cells || []).map(c => c[0]), out = [], lo = Math.min(...cs), hi = Math.max(...cs);
+  const near = p => { const m = p.c + p.w / 2; return !cs.length ? 0 : m >= lo - 3 && m <= hi + 3 ? Math.min(...cs.map(c => Math.abs(c - m))) : 99; };
+  for (const p of isles.slice().sort((u, v) => near(u) - near(v)).slice(0, 4)) { const g = map.map(l => [...l]), up = p.up, dy = up ? -1 : 1; let row = -1, k = up ? H - 1 : 0; const solid = y => { let n = 0; for (let c = p.c; c < p.c + p.w; c++) if (g[y] && /[#\/\\7r]/.test(g[y][c] || "")) n++; return n; };
+    for (; k >= 0 && k < H && solid(k); k += dy) row = k; if (row < 0 || row === (up ? H - 1 : 0)) continue; let any = false;
+    for (let c = p.c; c < p.c + p.w; c++) if (/[#\/\\7r]/.test(g[row][c] || "") && g[row - dy][c] === "#") { g[row][c] = up ? "^" : "v"; any = true; }
+    if (any) out.push(g.map(l => l.join(""))); }
+  return out; }
 // a slide is looked for from every 0.1 s of the plan, not only its own presses (tools/slides.js o.every; GDLM 110 v3: the level's route
 // pressed elsewhere and found 4 ship / ufo slides the pieces never showed)
+// (a ball / spider that skips 2 presses rode straight past a flip and its flip back: already lazy; the flying modes keep 3)
 const SLIDE_EVERY = 24, SLIDE_ROUNDS = 8;
 function slidesOfPlan(r) { let PR, SL, GD, SJ;
   try { PR = require("../lib/planreplay.js"); SL = require("./slides.js"); GD = require("./io.js").GD; SJ = require("../lib/scenejoin.js"); } catch (e) { return null; }
@@ -3783,11 +3863,12 @@ function slidesOfPlan(r) { let PR, SL, GD, SJ;
   const run = GD.run(rp.world, ev), p0 = run.path, x0 = Math.round(rp.path.length ? 0 : 0), W = r.map[0].length, H = r.map.length;
   // the piece's column 0 in world units: where the replay's path says column 0 is
   const L = PR.level(r, SJ), X0 = L.x0;
-  let out; try { out = SL.slides(GD, rp.world, ev, p0, { paths: true, every: SLIDE_EVERY }); } catch (e) { return null; }
+  let out; try { out = SL.slides(GD, rp.world, ev, p0, { paths: true, every: SLIDE_EVERY, min: EDGE_MODES.has(r.mode) ? 2 : 3 }); } catch (e) { return null; }
   for (const q of out) { q.cells = (q.pts || []).filter(([x, y, ry]) => ry != null && Math.abs(y - ry) >= 40).map(([x, y, ry]) => [Math.floor(x / 30 - X0), Math.floor(y / 30), Math.round(Math.abs(y - ry))])
     .filter(([c, rr]) => c >= 2 && c < W - 2 && rr >= 0 && rr < H); delete q.pts; }
   return out.filter(q => q.x0 - X0 >= 0 && q.x0 - X0 < W); }
-function closeSlides(key, r, LC2, tierName) {
+// o.from: no blocker before that column; o.ok(z): one more condition on a map with a blocker (the ball / spider's windows)
+function closeSlides(key, r, LC2, tierName, o = {}) {
   let sl = slidesOfPlan(r); if (!sl) return 0; let lazy = sl.reduce((a, q) => a + q.skipped, 0), n = 0;
   // a blocker often moves a slide a moment later instead of ending it (GDLM 110 v3's ufo: blocked from 2.4 s, the hold from
   // 2.6 s rode past it), so a round that leaves as many presses skippable is kept too and the next round blocks the moved
@@ -3798,11 +3879,12 @@ function closeSlides(key, r, LC2, tierName) {
     // one that lowers it wins at once, an equal one is kept only when nothing lowers it (2026-12-12, g135)
     let got = null;
     const GZc = graceZone(Object.assign({}, r, { map: cur.map }));   // (no blocker in a transition's grace zone, g177)
-    for (const q0 of sl.slice().sort((a, b) => b.skipped - a.skipped).slice(0, 2)) { const q = Object.assign({}, q0, { cells: (q0.cells || []).filter(([c]) => !GZc(c)) }); for (const m2 of blockSlides(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship" || r.mode === "wave", 4)) {
+    for (const q0 of sl.slice().sort((a, b) => b.skipped - a.skipped).slice(0, 2)) { const q = Object.assign({}, q0, { cells: (q0.cells || []).filter(([c]) => !GZc(c) && !(c < o.from)) }); const own = Array.isArray(r.isles); for (const m2 of (own ? crownMaps(cur.map, r.isles, q) : []).concat(blockSlides(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship" || r.mode === "wave", 4, own))) {
       const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, r, { map: m2 }), { every: 2 }); } finally { console.log = log; }
       if (!c || !c.ok) continue;
       const sl2 = slidesOfPlan(Object.assign({}, r, { map: m2 })); if (!sl2) continue; const l2 = sl2.reduce((a, q) => a + q.skipped, 0);
       if (l2 > lazy) continue;
+      if (o.ok && !o.ok(Object.assign({}, r, { map: m2 }))) continue;
       if (!got || l2 < got.l2) got = { m2, c, sl2, l2 }; if (l2 < lazy) break; }
       if (got && got.l2 < lazy) break; }
     if (!got) break;
@@ -3896,7 +3978,24 @@ function closeLandings(key, r, LC) {
 // adds clicks or hazards), and made again aimed off by the miss (same seed, 0.7 of the miss, up to 3 more times); the closest
 // one is kept and carries exitMiss (rows). GDLM 113 v15: the ufo left at row 1 asked for 4, the ship at 0 asked for 5.
 const DOOR_TYPES = new Set(["fly", "shipmoves", "smoothship", "flappy", "wave", "my-mwz1s7po"]);
+// NO WAVE INPUT UNDER THE FAIRNESS FLOOR (g193, Hellgate 1:34 v23 s5 at 33-35 s: tools/fairness.js flagged a wave tap at 146 ms
+// and a release at 117 ms as unfair; tools/winspread.js: 3 of 4 hard wave pieces had a press under 150 ms, median tightest
+// 142): in node, a wave piece's player windows (presses AND releases, lib/difficulty.js) are measured once it is made; one
+// under WAVE_FLOOR_MS (= fairness.js TH.WAVE_MS) makes the same piece again with the hugged corridor a fifth of a row looser
+// (hugWave clearAdd), up to 3 times, and the loosest-floored one is kept. opts.waveFloor: false = off
+const WAVE_FLOOR_MS = 150;
+function waveWins(key, z) { if (typeof window !== "undefined" || typeof require !== "function") return null;
+  try { return pieceActions(key, z).filter(a => a.mode === "wave").map(a => Math.round(a.ms)); } catch (e) { return null; } }
 function make(key, opts = {}) {
+  let z = make0(key, opts);
+  if (z && z.changes && module.exports.keepGrace) z = module.exports.keepGrace(key, z);   // (a size change inside a click-by-click piece: tools/stepgen.js)
+  if (!z || z.mode !== "wave" || z.dual || opts.waveFloor === false || opts._waveFloor || !z.planOk || typeof window !== "undefined") return z;
+  let ms = waveWins(key, z), min = ms && ms.length ? Math.min(...ms) : null; if (min == null || min >= WAVE_FLOOR_MS) return z;
+  for (let k = 1; k <= 3; k++) { const add = (+opts.clearAdd || 0) + 0.2 * k, q = make0(key, Object.assign({}, opts, { clearAdd: add, _waveFloor: true }));
+    if (!q || !q.planOk) continue; const m2 = waveWins(key, q), mn = m2 && m2.length ? Math.min(...m2) : null;
+    if (mn != null && mn > min) { z = q; min = mn; z.waveFloor = { clearAdd: add, minMs: mn }; } if (min >= WAVE_FLOOR_MS) break; }
+  return z; }
+function make0(key, opts = {}) {
   if (opts.exit != null && !opts._doorLoop && DOOR_TYPES.has(key)) { let best = null, ask = +opts.exit;
     for (let k = 0; k < 4; k++) { const z = make(key, Object.assign({}, opts, { exit: ask, _doorLoop: true })); if (!z) { if (!best) return z; break; }
       const W = z.map && z.map[0] ? z.map[0].length : 0, end = (z.path || []).filter(q => q[0] <= W).pop(), miss = end ? end[1] - opts.exit : null;
@@ -3905,7 +4004,9 @@ function make(key, opts = {}) {
       if (Math.abs(miss) <= 0.75) break; ask = ask - 0.7 * miss; }
     return best; }
   const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "paceMul", "roomAdd", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "runFloor", "runMode", "runRoof", "runPost", "runShift", "paceMul", "roomAdd", "air", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear", "clearAdd", "zoom", "swingAmp", "drift", "airAdd", "snake", "exitFloor", "exitRoof", "exitEase", "islands", "legs", "gravGates", "phrases", "hand", "slack"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
+  if (Array.isArray(opts.motifs)) o.motifs = opts.motifs.slice(); if (opts.gapRows != null) o.gapRows = +opts.gapRows;   // motifwave (tools/wavemotif.js)
+  if (Array.isArray(opts.gateKinds)) o.gateKinds = opts.gateKinds.slice();   // a list of names: +list was NaN, so the brief's gate order never reached smoothship / smoothswing and no piece could be cached (g200, 2026-12-21)
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
   if (opts.design && typeof opts.design === "object") o.design = opts.design;   // the section designer's knobs (tools/stepgen.js)
   if (Array.isArray(opts.segments)) o.segments = opts.segments;   // a designer plan along one piece (tools/stepgen.js)
@@ -3971,7 +4072,7 @@ function make(key, opts = {}) {
   for (let k = 0; k < (LC || RP ? (CO ? CO.tries ?? 16 : 8) : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
     let q = (opts.ud && udMake(g, ok)) || g(ok); if (q && q.map && !q.free && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map, q.dual ? "dual" : q.mode);
     if (q && q.map && !q.dual && !q.top && !q.steps && (q.mode === "cube" || q.mode === "robot")) q.map = udCeiling(q.map);
-    if (q && q.map && !q.free && !q.dual && !q.steps && opts.hazPattern !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_HAZPAT === "0")) q.map = hazPattern(q.map, q.path);
+    if (q && q.map && !q.free && !q.dual && !q.steps && opts.hazPattern !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_HAZPAT === "0")) q.map = hazPattern(q.map, q.path, q.mode === "wave" ? graceZone(q, o.speed) : null);
     if (opts.corridor && q && q.map && !q.dual) q = corridorStart(q, typeof opts.corridor === "object" ? opts.corridor : {});
     if (!LC && !RP) { r = q; break; }
     // a seed with no plan after one that has one goes on to the next seed (it once threw away a planned piece whose replay died)
@@ -4057,7 +4158,8 @@ function make(key, opts = {}) {
     // ball / spider (Evgeni 2026-11-28, played in GD: "if you can just not click and it passes you to the next clicks then
     // thats a skip"): a flip and its flip back left out together must die too
     if (["ball", "spider"].includes(r.mode)) for (let i = 0; i + 1 < r.presses.length; i++) unhold(key, r, LC2, i, i + 1); }
-  if (LC2 && r.presses && r.planOk && !r.dual && (r.mode === "ship" || r.mode === "wave") && opts.hazFill !== false) hazFill(key, r, LC2, o.tier0 ?? (typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2));
+  if (LC2 && r.presses && r.planOk && !r.dual && (r.mode === "ship" || r.mode === "wave") && opts.hazFill !== false && !r.isles)   // (a smooth ship flies round structures of its own, not saws strewn between them: Evgeni 2026-12-23, "these random saws in the ship also look meh")
+    hazFill(key, r, LC2, o.tier0 ?? (typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2));
   if (LC2 && r.presses && r.planOk && !r.dual && opts.blockers > 0) r.blockers = blockers(key, r, LC2, Math.min(1, +opts.blockers), o.seed);
   // release windows (opts.releaseWin; Evgeni 2026-11-30: "you click and have to release not to jump again ... from a blue orb
   // close to the ground its sometimes really really hard"): how long each press may stay down, for typebuild's seed score
@@ -4071,7 +4173,7 @@ function make(key, opts = {}) {
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow orb") && opts.extras && opts.extras.orbs > 0) withOrbs(key, r, LC2, +opts.extras.orbs, o.seed ?? 1);
   // click-by-click ball / spider pieces place few orbs of their own (their jump-orb actions rarely keep the tier's window:
   // g169, Evgeni 2026-12-14 "i want some more orb play in sections"): orbClicks tops them up on their existing clicks
-  const stepOrbs = r.steps && (r.mode === "ball" || r.mode === "spider") && (r.orbClicks || []).length < Math.round(+opts.orbs * (r.map[0] || "").length / 10);
+  const stepOrbs = r && r.steps && (r.mode === "ball" || r.mode === "spider") && (r.orbClicks || []).length < Math.round(+opts.orbs * (r.map[0] || "").length / 10);
   if (LC2 && r.presses && r.planOk && !r.dual && (!r.steps || stepOrbs) && opts.orbs > 0 && !opts.draft) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"]);
   // the post-pass (portals put into a finished piece) only on request now (opts.gravPost): Evgeni 2026-12-04, "everything should
   // be planned ... only blockers make sense in post". Types not in GRAV_PLANNED carry no gravity pairs until they plan them.
@@ -4271,11 +4373,11 @@ function make(key, opts = {}) {
         if (er(f.path) > Math.max(0.75, er(r.path) + 0.25)) continue; }
       if (f) { r.map = f.map; r.presses = f.presses; if (f.path && f.path.length) r.path = f.path; r.tailFill = p; break; } } }
   if (r.map && LC && r.presses && r.presses.length && r.planOk && LAND_CLOSE.has(key) && !r.dual && opts.closeLandings !== false) closeLandings(key, r, LC);
-  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FORCE_ALL.has(r.mode) && !r.dual && opts.forceAll !== false) forceAll(key, r, LC2);
-  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.mode === "ship" && !r.dual && Array.isArray(r.presses[0]) && opts.busyFill !== false)
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FORCE_ALL.has(r.mode) && !r.isles && !r.dual && opts.forceAll !== false) forceAll(key, r, LC2);
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.mode === "ship" && !r.dual && Array.isArray(r.presses[0]) && !r.phrases && opts.busyFill !== false)
     shipBusy(key, r, LC2, o.tier0 ?? TIERS.normal, +o.speed || 1, o.exit);
   // (after the busy fill: its extra presses open slides of their own)
-  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FLYING_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft)
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && SLIDE_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft)
     closeSlides(key, r, LC2, typeof opts.tier === "string" ? opts.tier : null);
   // SPIKES POINT AWAY FROM WHAT HOLDS THEM (Evgeni on GDLM 78's flappy, 2026-11-28: "reversed spike on the floor"): a
   // hanging spike on a floor with nothing over it becomes a floor spike, a floor spike hanging under a roof with nothing
@@ -4331,8 +4433,20 @@ function make(key, opts = {}) {
   // (the wave too: tools/cliffspikes.js takes them out of ship AND wave stretches; GDLM 110 v6 lost 7 wave spikes that way)
   if (r && r.map && (r.mode === "ship" || r.mode === "wave") && !r.dual) { const e = shipEdgeCells(r.map); if (e.length) { const g = r.map.map(l => [...l]), H = r.map.length;
     for (const [c, row] of e) g[H - 1 - row][c] = "."; r.map = g.map(l => l.join("")); r.edgeSpikes = (r.edgeSpikes || 0) + e.length; } }
-  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FLYING_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft) {
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && SLIDE_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft) {
     const n0 = r.slidesClosed || 0; delete r.slidesLeft; closeSlides(key, r, LC2, typeof opts.tier === "string" ? opts.tier : null); if (r.slidesClosed) r.slidesClosed += n0; else if (n0) r.slidesClosed = n0; }
+  // NO STRAY SAWS IN A SMOOTH SHIP (Evgeni 2026-12-23: "these random saws in the ship also look meh"): it has structures of its own to
+  // fly round, so a loose saw the passes above put in the air stays only when taking it out opens a lazy slide. r.strayOut = taken out
+  if (r.isles && r.map && r.planOk && r.presses && !opts.draft) { const lazyOf = m => { const q = slidesOfPlan(Object.assign({}, r, { map: m })); return q ? q.reduce((n, x) => n + x.skipped, 0) : Infinity; };
+    let base = lazyOf(r.map), out = 0; if (base < Infinity) for (let y = 0; y < r.map.length; y++) for (let x = 0; x < r.map[y].length; x++) if (/[oqs]/.test(r.map[y][x])) {
+      const m2 = r.map.map((l, i) => i === y ? l.slice(0, x) + "." + l.slice(x + 1) : l), n = lazyOf(m2); if (n <= base) { r.map = m2; base = n; out++; } }
+    // (and the small thing in the air a slide closer makes: a block with a spike on it, up to 3 cells touching nothing)
+    if (base < Infinity) { const H = r.map.length, at = (x, y) => (r.map[y] || "")[x], seen = new Set(), solid = c => c && /[#^v\/\\7ra-hoqs]/.test(c);
+      for (let y = 0; y < H; y++) for (let x = 1; x < r.map[0].length - 1; x++) { if (seen.has(x + "," + y) || !solid(at(x, y))) continue; const comp = [[x, y]]; seen.add(x + "," + y);
+        for (let i = 0; i < comp.length; i++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = comp[i][0] + dx, b = comp[i][1] + dy, k = a + "," + b; if (!seen.has(k) && solid(at(a, b))) { seen.add(k); comp.push([a, b]); } }
+        if (comp.length > 3 || comp.some(c => c[1] === 0 || c[1] === H - 1)) continue; const g = r.map.map(l => [...l]); for (const [a, b] of comp) g[b][a] = "."; const m2 = g.map(l => l.join("")), n = lazyOf(m2); if (n <= base) { r.map = m2; base = n; out++; continue; }
+        r.strayLeft = (r.strayLeft || 0) + 1; } }
+    if (out) r.strayOut = out; }
   const z = (LS.SECTIONS || []).find(s => s.key === key);
   // a section taller than 12 rows asks the builder to zoom out (Evgeni 2026-11-27: "maybe we need to zoom out a bit to allow
   // bigger gameplay"): camera zoom trigger 1913 at 0.85 over it, back to 1 after
@@ -4425,6 +4539,14 @@ function make(key, opts = {}) {
     if (sealed.n) { let ok = true; if (LC2 && r.presses) { const log = console.log; console.log = () => {}; let c = null;
         try { c = LC2.planCheck(Object.assign({ key }, r, { map: sealed.map })); } catch (e) { c = null; } finally { console.log = log; } ok = !!(c && c.ok); }
       if (ok) { r.map = sealed.map; r.gateSealed = sealed.n; } else r.gateOpen = sealed.n; } }
+  // THE BALL AND SPIDER'S EDGE RIDES, LAST OF ALL (g211, 2026-12-22): the flip grace above takes blockers out again, so the ride is
+  // closed on the finished piece: past the way in's grace (the first GF * 1.3 columns), and never at the cost of a press's window
+  // (none under its own and TIGHT_TIER x the tier's target)
+  if (r && r.map && !r.dual && LC2 && r.presses && r.presses.length && r.planOk && EDGE_MODES.has(r.mode) && opts.closeSlides !== false && !opts.draft) {
+    const tn = typeof opts.tier === "string" ? opts.tier : null, floor = TIGHT_TIER * (WINDOW_MS[tn] || WINDOW_MS.normal), pw0 = playerWins(key, r), n0 = r.slidesClosed || 0; delete r.slidesLeft;
+    closeSlides(key, r, LC2, tn, { from: Math.ceil(0.75 * COLS_PER_SEC * (+opts.speed || 1) * 1.3) + 1,
+      ok: z => { if (!pw0) return true; const pw = playerWins(key, z); return !pw || pw.length !== pw0.length || !pw.some((ms, j) => ms < Math.min(pw0[j], floor) - 8); } });
+    r.slidesClosed = (r.slidesClosed === n0 ? 0 : r.slidesClosed || 0) + n0; if (!r.slidesClosed) delete r.slidesClosed; }
   return Object.assign({ key, name: (z && z.name) || key, concept: CONCEPT[key], opts: o }, r); }
 
 const CENTRE_MIN = 3, CENTRE_CAP = 16, CENTRE_HOLD = 2;   // ticks (240 a second): 12.5 ms a side at least for a tap (8 for a hold's edge); windows looked at up to 67 ms a side
@@ -4472,8 +4594,16 @@ function heldEntry(r, sp) {
   return K.every(k => { const q = PR.replay(Object.assign({}, z, { presses: [[+(pc + k).toFixed(3), +ew.toFixed(3)]] }), P, { every: 4 }); return q.ok || (q.dieCol != null && (q.dieCol > ew || q.dieCol < 0.5)); });   // (a death in the join in front, before the piece, is the join's)
 }
 // hazards in a piece's way-in grace zone (graceZone's first span), counted
-function graceHaz(r, sp) { const H = r.map.length, G = Math.ceil(0.55 * COLS_PER_SEC * (+sp || 1)) + 1; let n = 0;
+function graceHaz(r, sp) { const H = r.map.length, G = r.mode === "wave" ? waveRoom(sp) : Math.ceil(0.55 * COLS_PER_SEC * (+sp || 1)) + 1; let n = 0;
   for (let i = 0; i < H; i++) for (let c = 0; c <= Math.min(G, r.map[i].length - 1); c++) if ("^vijmnoqs".includes(r.map[i][c])) n++; return n; }
+// is a wave piece's way in clear (g196): over its grace room the floor under the path never rises and the roof over it never
+// comes down, so a player who lets go, holds or taps there meets no slope's face and no step
+function waveHead(r, path, sp) {
+  const H = r.map.length, at = (c, q) => q < 0 || q >= H ? "#" : r.map[H - 1 - q][c], SOL = "#/\\7r"; let pf = null, pr = null;
+  for (let c = 0; c <= waveRoom(sp); c++) { const y = (path || []).find(q => q[0] >= c + 0.5); if (!y) return true;
+    let q = Math.round(y[1]); while (q < H && SOL.includes(at(c, q))) q++; let f = q, u = q; while (!SOL.includes(at(c, f - 1))) f--; while (!SOL.includes(at(c, u))) u++;
+    if (at(c, f - 1) === "/" || at(c, u) === "7" || (pf != null && f > pf) || (pr != null && u < pr)) return false; pf = f; pr = u; }
+  return true; }
 function trimHead(key, r, LC2, sp, door) {
   const held0 = HELD_MODES.has(r.mode) && heldEntry(r, sp);
   const rowAt1 = P => { const q = (P || []).find(q => q[0] >= 1); return q ? q[1] : null; }, door0 = door ? rowAt1(r.path) : null;
@@ -4481,14 +4611,15 @@ function trimHead(key, r, LC2, sp, door) {
   if (!(want >= 1) || W - want < 24) return 0;
   const sh = (p, k) => Array.isArray(p) ? p.map(x => +(x - k).toFixed(4)) : +(p - k).toFixed(4);
   for (const k of [want, Math.ceil(want * 0.66), Math.ceil(want * 0.33)].filter((x, i, a) => x >= 1 && a.indexOf(x) === i)) {
-    const z = Object.assign({}, r, { map: r.map.map(l => l.slice(k)), presses: r.presses.map(p => sh(p, k)) });
+    const z = Object.assign({}, r, { map: r.map.map(l => l.slice(k)), presses: r.presses.map(p => sh(p, k)) }); if (r.roomIn) z.roomIn = Math.max(waveRoom(sp), r.roomIn - k);
     if (r.offsets) { z.offsets = {}; for (const [kk, v] of Object.entries(r.offsets)) { const [c, q] = kk.split(",").map(Number); if (c >= k) z.offsets[(c - k) + "," + q] = v; } }
     const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, z)); } catch (e) { c = null; } finally { console.log = log; }
     if (!c || !c.ok) continue;
     if (door0 != null) { const d1 = rowAt1(c.path); if (d1 == null || Math.abs(d1 - door0) > 0.5) continue; }
     if (held0 && !heldEntry(z, sp)) continue;   // (the cut took the held press's room: g177)
+    if (z.mode === "wave" && !waveHead(z, c.path, sp)) continue;   // (the cut moved a slope into the way in: g196, Hellgate 1:34 v24)
     if (graceHaz(z, sp) > graceHaz(r, sp)) continue;   // (the cut brought a hazard into the way-in's grace zone: g177, Hellgate v13's smooth ship)
-    r.map = z.map; r.presses = z.presses; if (z.offsets) r.offsets = z.offsets;
+    r.map = z.map; r.presses = z.presses; if (z.offsets) r.offsets = z.offsets; if (z.roomIn) r.roomIn = z.roomIn;
     r.path = c.path && c.path.length ? c.path : (r.path || []).map(q => [+(q[0] - k).toFixed(2), ...q.slice(1)]);
     if (r.orbClicks) r.orbClicks = r.orbClicks.map(q => Array.isArray(q) ? [q[0] - k, ...q.slice(1)] : q && typeof q === "object" && q.c != null ? Object.assign({}, q, { c: q.c - k }) : q);
     r.headCut = k; return k; }
@@ -4606,7 +4737,7 @@ function coverRides(key, r, LC2) {
     if (left.bare >= q.bare) continue;
     r.map = t.m; r.path = path; r.rideCover = { roof: roof ? roofs.length : 0, floor: floor ? floors.length : 0 }; if (left.bare) r.bareRides = left.bare; else delete r.bareRides; return; }
   r.bareRides = q.bare; }
-module.exports = { heldEntry, HELD_MODES, wallFill, closePrejumps, blockSlide, blockSlides, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { waveWins, waveRoom, heldEntry, HELD_MODES, wallFill, closePrejumps, blockSlide, blockSlides, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 // click-by-click section types (tools/stepgen.js) register themselves in GEN; node only (the page bundle does not carry them yet)
 if (typeof require === "function" && typeof module !== "undefined" && module.exports && !(typeof window !== "undefined")) { try { require("./stepgen.js"); } catch (e) { if (process.env.STEPDBG) console.error(e); } }
 
