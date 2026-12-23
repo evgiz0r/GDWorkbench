@@ -122,7 +122,12 @@ function make(o, X) {
     for (let i = 1; i < V.length; i++) { const [xa, ya] = V[i - 1], [xb, yb] = V[i], xm = Math.round((xa + xb) / 2), rise = yb > ya, k = mix(2, 1.45); if (zoneAt(xm) !== "gates" || xb - xa < 4 || xm - 1 <= room) continue;
       const lo0 = Math.floor(Math.min(Y(xm - 1), Y(xm + 1)) - k), hi0 = Math.ceil(Math.max(Y(xm - 1), Y(xm + 1)) + k) - 2; if (lo0 + 1 - F[xm] < 1 || T[xm] - hi0 - 1 < 1) continue;   // the cut faces: from (xm - 1, lo0) up to (xm + 1, lo0 + 2), and the roof's the same
       for (const e of [0, 1]) { const n = xm - 1 + e, st = rise ? e : 1 - e; for (let r = Math.min(F[n], F[n + 1]); r <= lo0 + st; r++) put(n, r, r === lo0 + st ? (rise ? "/" : "\\") : "#");
-        for (let r = Math.max(T[n], T[n + 1]) - 1; r >= hi0 + st; r--) put(n, r, r === hi0 + st ? (rise ? "r" : "7") : "#"); } }
+        for (let r = Math.max(T[n], T[n + 1]) - 1; r >= hi0 + st; r--) put(n, r, r === hi0 + st ? (rise ? "r" : "7") : "#"); }  }
+    // no pit up to three blocks wide with upright sides left in a floor or a roof (between the two pillars at a turn, beside a peak): a notch
+    // cut into the top of a peak reads as a broken block (GDLM 130 at 37 s, 2026-12-23). Filled where the flight has room; pits() below
+    for (let again = 0; again < 6; again++) { let n = 0; const rows = Array.from({ length: H }, (_, r) => G[H - 1 - r].join(""));
+      for (const [c, r, w] of pits(rows)) { const cs = Array.from({ length: w }, (_, k) => c + k); if (c <= room || !cs.every(q => clear(q, r, 0.8))) continue; for (const q of cs) put(q, r, "#"); n++; }
+      if (!n) break; }
     // ---- hazards on the flats the flight never comes near: runs of spikes in the rooms (never on the grace room or a slide)
     const HZ = d < 0.35 ? 1.5 : 1.1;
     // (at the turns, on the wall the flight comes down or up to: where a late press ends; not a row of them all along)
@@ -159,6 +164,17 @@ function make(o, X) {
   if (!best) return null;
   const near = all.filter(q => q.score <= best.score + 2 && q.z.slide <= Math.max(5, best.z.slide));
   return near[Math.floor(R() * near.length)].z; }
-module.exports = { make, LEGS };
+// pits(rows) -> [[col, row, width], ...]: runs of up to three open cells standing right on a floor (hanging right under a roof) between two
+// upright sides; rows[r] = the map's row r as text, counted from the bottom
+function pits(rows) {
+  const out = [], at = (c, r) => rows[r] === undefined ? "#" : rows[r][c];
+  for (let r = 0; r < rows.length; r++) for (const [side, L, R] of [[-1, "#/", "#\\"], [1, "#7", "#r"]]) for (let c = 1; c < rows[r].length; c++) {
+    if (at(c, r) !== "." || !L.includes(at(c - 1, r))) continue; let w = 0; while (at(c + w, r) === "." && w < 4) w++;
+    if (w > 3 || at(c + w, r) === undefined || !R.includes(at(c + w, r))) continue;
+    let ok = true; for (let k = 0; k < w; k++) if (at(c + k, r + side) !== "#" || at(c + k, r - side) !== ".") ok = false;
+    if (ok) out.push([c, r, w]); }
+  return out;
+}
+module.exports = { pits, make, LEGS };
 if (require.main === module) { const SG = require("./sectiongen.js"), arg = (k, v) => { const i = process.argv.indexOf("--" + k); return i < 0 ? v : process.argv[i + 1]; };
   for (let sd = 1; sd <= +arg("seeds", 3); sd++) { const z = SG.make("motifwave", { seed: sd, cols: +arg("cols", 70), tier: arg("tier", "normal"), bpm: 145 }); console.log(sd, z ? `${z.motifs} ${z.presses.length} presses, slides ${z.slide} cols with no reason ${z.planDies ? "DIES " + JSON.stringify(z.planDies) : ""}\n${z.map.join("\n")}` : "none"); } }

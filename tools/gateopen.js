@@ -79,6 +79,8 @@ function same(w, L, t) { const P = L.run.path, a = Math.max(1, t - TPS), b = Mat
   while (s.tick < b) { let press = false; while (i < L.ev.length && L.ev[i].tick === s.tick) { held = L.ev[i].type === "press"; press = press || held; i++; } GD.step(w, s, { press, held }); if (s.dead) return false; const q = P[s.tick]; if (q && Math.abs(q.y - s.y) > 40) return false; }
   const q = P[b]; return Math.abs(q.y - s.y) < 0.01 && Math.abs(q.vy - s.vy) < 0.01 && q.grav === s.grav; }
 
+// (a deleted block is moved far under the level, not taken out: a state counts the portals and orbs it has used by their place in the world's
+// list, so with one object less the copied state pointed at others, or past the end -- GDLM 130's rebuild died there, 2026-12-23)
 function open(L, t, o = {}) {
   let objs = L.objs, done = [], w = GD.makeWorld(objs, L.header), D = wrong(w, L, t), c = cost(D); const was0 = dying(D);
   const x0 = L.run.path[t].x;
@@ -86,7 +88,7 @@ function open(L, t, o = {}) {
     const near = objs.filter(q => Math.abs(q.x - x0) < 900 && /solid|hazard|slope/.test(kindOf(q))), spots = []; for (const d of D) if (!spots.some(s => Math.hypot(s.x - d.x, s.y - d.y) < 25)) spots.push(d);
     const cand = []; for (const d of spots.slice(0, 5)) cand.push(...repairs(objs, d, near, L, t)); let best = null; const tried = new Set();
     for (const q of cand) { const key = JSON.stringify([q.add, q.del.map(z => [z.x, z.y])]); if (tried.has(key)) continue; tried.add(key);
-      const del = new Set(q.del), o2 = objs.filter(z => !del.has(z)).concat(q.add.map(e => M.toObj(e)).flat()), w2 = GD.makeWorld(o2, L.header); if (!same(w2, L, t)) continue;
+      const del = new Set(q.del), o2 = objs.map(z => del.has(z) ? { ...z, y: -9000 } : z).concat(q.add.map(e => M.toObj(e)).flat()), w2 = GD.makeWorld(o2, L.header); if (!same(w2, L, t)) continue;
       const D2 = wrong(w2, L, t), c2 = cost(D2), rank = c2 * 10 + q.add.length + q.del.length; if (c2 < c - 0.02 && (!best || rank < best.rank)) best = { q, objs: o2, D: D2, c: c2, rank }; }
     if (!best) break; done.push(best.q); objs = best.objs; D = best.D; c = best.c;
   }

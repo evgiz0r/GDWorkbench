@@ -3,14 +3,15 @@
 //
 // The full Hellgate, 2026-12-23 (tools/awkward.js in the gaps round): a ball that holds at 61.2 s falls up through a stretch with no roof
 // and rolls along the band's invisible ceiling for 5 s, past six clicks; a spider at 129.5 s for 6.4 s, past ten. Evgeni: "There are places
-// where there is gameplay, but I mean, I don't need to do it". From every input of the route (ball, spider, cube, robot) the button is held,
+// where there is gameplay, but I mean, I don't need to do it". From every input of the route, in every mode (flying ones since GDLM 130: a
+// wave held through its gate rose through a hole one column wide in the roof and lived 11 s past 18 clicks) the button is held,
 // let go, or tapped slowly; a run that lives --secs with a structure BETWEEN it and the route is over (or under) the picture. The way in is
 // the opening in the roof (floor) it went through: that opening gets blocks, level with the roof beside it, a row lower than which nothing
 // changes for the route. A closing is kept only while the route clears the whole level and that careless run ends sooner.
 // Module: find(GD, L, {secs}) -> [{t, how, lives, from, side}], close(L, {secs, log}) -> {add, left}. Test: node tests/rideover.js.
 "use strict";
 const { GD } = require("./io.js"), WR = require("./winrun.js");
-const GROUND = new Set(["ball", "spider", "cube", "robot"]), HOWS = ["hold", "let", "slow"], AHEAD = 7, NEAR = 300;   // a roof 10+ blocks off is another structure
+const MODES = new Set(["ball", "spider", "cube", "robot", "wave", "ship", "swing", "ufo"]), HOWS = ["hold", "let", "slow"], AHEAD = 7, NEAR = 300;   // a roof 10+ blocks off is another structure
 const FULL = q => { const d = GD.objInfo(q.id, q); return d && (d.kind === "solid" || d.kind === "slope") && !(q.props && q.props[121] === "1"); };
 function grid(objs) { const m = new Map(); for (const q of objs) if (FULL(q)) { const c = Math.floor(q.x / 30), r = Math.floor(q.y / 30); (m.get(c) || m.set(c, new Set()).get(c)).add(r); } return m; }
 const inputs = (ev, T, how) => { const e = ev.filter(x => x.tick < T), down = e.length > 0 && e[e.length - 1].type === "press"; if (how === "hold") { if (!down) e.push({ type: "press", tick: T }); return e; }
@@ -30,7 +31,7 @@ function yMap(L) { const m = new Map(); for (const p of L.run.path) { const c = 
 function find(L, o = {}) { const S = grid(L.objs), yAt = yMap(L), out = [];
   const at = L.ev.map(e => e.tick), every = []; for (let t = 60; t < L.run.path.length; t += 60) every.push(t);
   const ticks = [...new Set(at.concat(every))].sort((x, y) => x - y); let quiet = null;   // each input, and every quarter of a second
-  for (const tk of ticks) { const p = L.run.path[tk]; if (!p || !GROUND.has(p.mode) || o.from && p.x < o.from * 30 || o.to && p.x > o.to * 30) continue;
+  for (const tk of ticks) { const p = L.run.path[tk]; if (!p || !MODES.has(p.mode) || o.from && p.x < o.from * 30 || o.to && p.x > o.to * 30) continue;
     const down = L.ev.filter(e => e.tick < tk).pop(), up = !down || down.type === "release", key = down ? down.tick : -1;
     for (const how of HOWS) { if (how === "let" && up) { if (quiet === key) continue; quiet = key; }   // nothing pressed: the same run as a moment ago
       const q = ride(L, S, yAt, tk, how); if (q && q.over >= (o.secs || 1)) out.push(q); } }
