@@ -818,6 +818,10 @@ and dropped a door's fill (a missing key 24 read differently): both rules above 
 while builders often set only `o.rot` / `o.flipX`, so slanted stripes and X braces counted as upright: touching ones were merged
 into 3-block bars, crossed ones dropped as copies, and thin.js took a turned square for a cover. `sameTurn` writes the fields into
 the keys first; every level whose builder makes turned 211s was hit ("the bad structures"). `tests/objopt.js` "turned pieces".
+**Fixed 2026-12-23: the turn of a freshly built object is `o.rot`, not key 6** (key 6 is only there on objects read from a file; the same for
+flips, `o.flipX` / `o.flipY`). objopt read the key, so on every make a piece turned 90 degrees counted as unturned: the two side lines of a 1-block
+notch became one line down its middle, turned triangles on one spot were dropped as copies, covered deco was judged by the wrong box. Levels built
+before that date can carry stray lines or miss pieces; a rebuild cures them. Any tool that works on objects before they are written reads `o.rot`.
 
 | level | before | after | saved |
 |---|---|---|---|

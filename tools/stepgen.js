@@ -156,7 +156,8 @@ function stepcube(o) {
   const delta = () => DS.delta != null ? DS.delta : 0.375 * winMs() / 1000 * CPS;
   // past harder (d 1 .. 1.6) the pace keeps rising (to 0.55 x at 1.6: difficulty as density x tightness, the way rhythm games
   // rate it -- osu strain -- once single clicks are capped by the tier's floor; 2026-12-09): insane / extreme were the same pieces as harder (2026-12-09 calibration)
-  const gapS = () => mixd(0.85, 0.42) * (1 - 0.45 * Math.max(0, Math.min(0.6, d - 1)) / 0.6) * (0.85 + R() * 0.3) / style.pace(0) / (DS.pace || 1);   // seconds between clicks
+  const gapS = () => mixd(0.85, 0.42) * (1 - 0.45 * Math.max(0, Math.min(0.6, d - 1)) / 0.6) * (0.85 + R() * 0.3) / style.pace(0) / (DS.pace || (ROLLS ? 1.3 : 1));   // seconds between clicks
+  const ROLLS = M === "ball" || M === "spider";
   const HMAX = H - 7;                           // a platform's top row (local), so jumps and orbs have room
   // TIGHT (2026-12-09, tools/tiercalib.js): cube / robot pieces stopped getting harder past hard -- check() asks only that a press
   // keeps +-delta, so most windows stayed wide open. From hard up, a share of the actions must also be TIGHT: the new press moved
@@ -355,7 +356,7 @@ function stepcube(o) {
     // (a DASH keeps more than a full ground press's room, and its release too: Evgeni 2026-12-23 on the full Hellgate, "the dash orbs
     // usually look a bit too hard. Let's nerf almost all of the dash usages. Because the jump into the dash orb plus the timing in
     // general, it's not that easy": three timings in one move. design.dashEase: 0 = the old tight dash; tools/dashease.js measures it)
-    const DEASE = DS.dashEase != null ? +DS.dashEase : d >= 1.1 ? 0.5 : 1;
+    const DEASE = DS.dashEase != null ? +DS.dashEase : d >= 1.3 ? 0.7 : 1;
     const DL = (a === "dash" ? 0.6 + 0.55 * DEASE : /^j|orb/.test(a) ? 0.6 : 1) * delta();
     const n0 = presses.slice(), u = ud, keep = (q) => q, ST0 = EASED ? 0 : steer(), TL = (st => a === "dash" && DEASE > 0 ? null : st > 0 ? tightL(/^j|orb|dash/.test(a)) : st < 0 ? null : R.chance(tightShare()) ? tightL(/^j|orb|dash/.test(a)) : null)(ST0);
     // TWO-SIDED when the piece is under its target (steer > 0) from harder up, cube / robot spike jumps: moved by +-TL it must die
@@ -387,7 +388,7 @@ function stepcube(o) {
       // shifted tick, as GD plays an early press into a landing). Holds (robot) keep their own height check below.
       // One side at least (both sides only where the cube / robot geometry can't tell an early jump from a late one was too strict:
       // hard cube pieces stopped placing); the other side is free up to the tier's floor, which v2 prices and the strain steers.
-      if (FREE() > 0) for (let i = n0.length; i < pr.length; i++) { if (Array.isArray(pr[i])) continue; let dies = 0;
+      if (FREE() > 0 && !(a === "dash" && DEASE > 0)) for (let i = n0.length; i < pr.length; i++) { if (Array.isArray(pr[i])) continue; let dies = 0;
         for (const dl of [-FREE(), FREE()]) { const q = pr.slice(); q[i] = dl < 0 ? [+(pr[i] + dl).toFixed(3), +(pr[i] + 0.01).toFixed(3)] : +(pr[i] + dl).toFixed(3);
           if (i > 0 && ps(q[i]) <= pe(q[i - 1]) + 0.05) { dies++; continue; } const r6 = run(map, q); if (!alive(r6, upto) || landed(r6, lx, hl, uN) == null) dies++; }
         if (!dies) return why("free " + i); }
@@ -455,35 +456,51 @@ function stepcube(o) {
     // held on (the skip), the pit under the line kills no dash or a short one; a tap must not do it, and a release a column late or
     // early must not land either
     if (a === "dash") {
-      const p1 = +p.toFixed(3), e = Math.ceil(p + 0.6), p2 = +onBeat(p + 1.3 + R() * 1.0, p + 1.2).toFixed(3);
-      const base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, free = run(render(base, e), n0.concat([p1])), at = free.path.find(q => q[0] >= p2 - 0.02); if (!at) return null;
-      if (Math.abs(loc(at[1], u) - (h + 1)) < AIR) return null;
-      const oc = Math.floor(p2), orr = Math.round(at[1]); if (orr < 1 || orr > H - 2) return null;
-      const ROTS = DS.dashRot || (d < 0.4 || DEASE >= 1 && d < 0.6 ? [0] : d < 0.9 ? [0, 0, -45, 45] : [0, -45, 45]), LENS = DS.dashLen ? [DS.dashLen] : d < 0.4 || DEASE >= 1 ? [2.4, 3.2, 4, 4.8] : [1.6, 2.4, 3.2, 4];
+      // the run-up reaches past the latest press the window allows (it ended 0.6 columns on: a late jump ran off it); two gaps
+      // from the jump to the orb are tried
+      const g0 = R(), GAPS = DEASE > 0 ? [g0, (g0 + 0.5) % 1] : [g0];
+      for (const gp of GAPS) {
+      const p1 = +p.toFixed(3), e = Math.ceil(p + (DEASE > 0 ? Math.max(0.6, DL + 0.2) : 0.6)), p2 = +onBeat(p + 1.3 + gp * (DEASE > 0 ? Math.max(1, 0.12 * CPS) : 1), p + 1.2).toFixed(3);
+      const base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, free = run(render(base, e), n0.concat([p1])), at = free.path.find(q => q[0] >= p2 - 0.02); if (!at) continue;
+      if (Math.abs(loc(at[1], u) - (h + 1)) < AIR) continue;
+      const oc = Math.floor(p2), orr = Math.round(at[1]); if (orr < 1 || orr > H - 2) continue;
+      const ROTS = DS.dashRot || (d < 0.4 || DEASE >= 1 && d < 0.6 ? [0] : d < 0.9 ? [0, 0, -45, 45] : [0, -45, 45]),
+        // A LONG DASH, LET GO WITH ROOM (2026-12-23, knowledge/levels/play_flow.md point 4: real dashes last ~0.6 s and holding on
+        // 300 ms+ too long is safe in 9 of 11; ours lasted 0.24-0.38 s with 60-140 ms): design.dashSecs = [min, max] seconds held
+        // (default 0.4 .. 0.7), design.dashLate = seconds a late release still lands and makes the next click (default 0.2).
+        // Seconds, not columns: the same at every speed. dashEase under 1 scales both down, 0 = the old tight dash
+        // An ANGLED dash climbs / dives a row a column, so the same seconds leave the rows a landing can be in (none was placed with
+        // the flat numbers): 0.6 x the length and the late room unless the design names them
+        lateOf = sl => DEASE > 0 ? (DS.dashLate != null ? +DS.dashLate : 0.2 * Math.min(1, DEASE) * (sl ? 0.6 : 1)) : 0, SEC = DS.dashSecs || [0.4, 0.7],
+        lensOf = sl => DS.dashLen ? [DS.dashLen] : DEASE > 0 ? [0, 0.3, 0.6, 1].map(f => +((SEC[0] + (SEC[1] - SEC[0]) * f) * (DEASE < 1 ? 0.85 : 1) * (sl && !DS.dashSecs ? 0.6 : 1) * CPS).toFixed(2)) : d < 0.4 ? [2.4, 3.2, 4, 4.8] : [1.6, 2.4, 3.2, 4];
       // an eased dash: the release may be this many columns off (in seconds the same at every speed), the saw that ends an endless hold stands past it
-      const RELC = 1.0 + DEASE * 0.9 * Math.max(1, CPS / 10.386), SAWC = DEASE * (RELC - 0.6);
+      const RELC = 1.0 + DEASE * 0.9 * Math.max(1, CPS / 10.386);   // LATEMAX: held on this far past the release it must fail
       for (const rot of shuffle(ROTS.slice())) { const ch = rot === 0 ? "Q" : rot < 0 ? "↗" : "↘", sl = rot === 0 ? 0 : rot < 0 ? 1 : -1;
-        for (const L of shuffle(LENS.slice())) { const r = +(p2 + L).toFixed(3), pr = n0.concat([p1, [p2, r]]), orb = [oc, orr, ch];
+        const LATE = lateOf(sl), LATEC = LATE * CPS, LATEMAX = LATEC + Math.max(1.2, 0.16 * CPS), SAWC = LATE > 0 ? LATEC - 0.3 : DEASE * (RELC - 0.6);
+        for (const L of shuffle(lensOf(sl).slice())) { const r = +(p2 + L).toFixed(3), pr = n0.concat([p1, [p2, r]]), orb = [oc, orr, ch];
           const fly = run(render({ pillars: base.pillars, items: [orb] }, e), pr), atR = fly.path.find(q => q[0] >= r - 0.02); if (!atR || !alive(fly, r)) continue;
           // the line goes on past the release: a saw on it 1.5-2.1 columns on (a hold held on meets it; the released cube falls under it)
           // (a line going the way the cube falls, 45 degrees: the released cube stays by the line, so no saw there; the landing alone
           // must refuse a late release)
           const toward = (u ? -sl : sl) < 0;
-          for (const kd of toward ? [null] : (sl ? [1.1, 1.3] : [1.5, 1.8, 2.1]).map(v => v + SAWC)) {   /* a line rising away from the fall: the late holder leaves it slowly too, so the saw is closer */ const kc = kd == null ? -99 : Math.round(r + kd), kr = kd == null ? -99 : Math.round(atR[1] + sl * (kc + 0.5 - atR[0]));
+          for (const kd of toward ? [null] : (sl ? DEASE > 0 ? [1.1, 1.6, 2.1] : [1.1, 1.3] : DEASE > 0 ? [1.5, 2.1, 2.7] : [1.5, 1.8, 2.1]).map(v => v + SAWC)) {   /* a line rising away from the fall: the late holder leaves it slowly too, so the saw is closer */ const kc = kd == null ? -99 : Math.round(r + kd), kr = kd == null ? -99 : Math.round(atR[1] + sl * (kc + 0.5 - atR[0]));
             if (kd != null && (kr < 0 || kr > H - 1)) continue; const its = kd == null ? [orb] : [orb, [kc, kr, "s"]];
             const path = after(run(render({ pillars: base.pillars, items: its }, e), pr), r, u), lr = loc(atR[1], u);
-            for (const K of [2, 3, 1, 4]) { const hl = Math.round(lr) - K; if (hl < 0 || hl > HMAX + (sl ? 2 : 0) || lr - (hl + 1) < AIR_LAND) continue;   // an angled dash may land up to 2 rows higher than a jump's platform
+            for (const K of sl && !toward && DEASE > 0 ? [2, 3, 4, 5, 6, 1] : [2, 3, 1, 4]) { const hl = Math.round(lr) - K; if (hl < 0 || hl > HMAX + (sl ? 2 : 0) || lr - (hl + 1) < AIR_LAND) continue;   // an angled dash may land up to 2 rows higher than a jump's platform
               const down = path.find(q => q[1] <= hl + 1.6); if (!down) continue;
-              for (const s2 of [Math.floor(down[0]), Math.floor(down[0]) - 1, Math.floor(down[0]) + 1].concat(toward ? [Math.floor(down[0]) + 2] : [])) {   /* a line toward the fall: the platform's face takes the late holder */ if (s2 < Math.max(e + 1, Math.ceil(r) - 1) || s2 <= kc - 1 && s2 + 6 > kc && kr <= hl + 1) continue;
+              for (const s2 of [Math.floor(down[0]), Math.floor(down[0]) - 1, Math.floor(down[0]) + 1].concat(DEASE > 0 ? [Math.floor(down[0]) - 2, Math.floor(down[0]) - 3] : []).concat(toward ? [Math.floor(down[0]) + 2] : [])) {   /* a line toward the fall: the platform's face takes the late holder */ if (s2 < Math.max(e + 1, Math.ceil(r) - 1) || s2 <= kc - 1 && s2 + 6 > kc && kr <= hl + 1) continue;
                 const nw = { a: s2, b: s2 + 6, h: hl, ud: u }, ex = { pillars: base.pillars.concat([nw]), items: its, side: sideFor(e, s2, "b") };
                 const ok = check(ex, pr, s2 + 2, s2 - 1, hl, u); if (!ok) continue;
                 // the forced hold: released a column late or early, it must not land
                 const map = render(ex, s2 + 3); let loose = false;
                 // the release alone 60 ms either way still lands (an eased dash)
                 if (DEASE > 0 && [-1, 1].some(sg => { const q = pr.slice(); q[q.length - 1] = [p2, +(r + sg * 0.06 * DEASE * CPS).toFixed(3)]; const rr = run(map, q); return !alive(rr, s2 + 2) || landed(rr, s2 - 1, hl, u) == null; })) continue;
-                for (const dr of [RELC, -RELC]) { const q = pr.slice(); q[q.length - 1] = [p2, +Math.max(p2 + 0.2, r + dr).toFixed(3)]; const rr = run(map, q); if (alive(rr, s2 + 2) && landed(rr, s2 - 1, hl, u) != null) { loose = dr; break; } }
+                // ... and later, up to LATE: every one lands; the next click waits for the latest landing
+                let lateL = ok.L; if (LATE > 0) { let bad = false; for (const f of [0.35, 0.7, 1]) { const q = pr.slice(); q[q.length - 1] = [p2, +(r + f * LATEC).toFixed(3)]; const rr = run(map, q), l2 = alive(rr, s2 + 2) ? landed(rr, s2 - 1, hl, u) : null; if (l2 == null) { bad = true; break; } lateL = Math.max(lateL, l2); }
+                  if (bad) { if (process.env.STEPWHY) console.error("dash @", p.toFixed(1), "late release dies"); continue; } }
+                for (const dr of [LATE > 0 ? LATEMAX : RELC, -RELC]) { const q = pr.slice(); q[q.length - 1] = [p2, +Math.max(p2 + 0.2, r + dr).toFixed(3)]; const rr = run(map, q); if (alive(rr, s2 + 2) && landed(rr, s2 - 1, hl, u) != null) { loose = dr; break; } }
                 if (loose) { if (process.env.STEPWHY) console.error("dash @", p.toFixed(1), "release " + (loose > 0 ? "late" : "early") + " lands"); continue; }
-                return { pillar: { a: s2, h: hl, ud: u }, edge: e, items: its, presses: pr, land: ok.L, h: hl, newUd: u, k: K, gap: [e, s2], dash: { rot, len: L } }; } } } } }
+                return { pillar: { a: s2, h: hl, ud: u }, edge: e, items: its, presses: pr, land: LATE > 0 ? lateL : ok.L, h: hl, newUd: u, k: K, gap: [e, s2], dash: { rot, len: L, secs: +(L / CPS).toFixed(2), late: LATE } }; } } } } } }
       return null; }
     if (a === "down") { const K = rep && rep.k != null ? rep.k : R.pick([0, 1, 1, 2, 3]); if (h - K < 0) return null;
       const e = Math.ceil(p + 0.6);
@@ -541,13 +558,22 @@ function stepcube(o) {
     // THE SWIPE (ball / spider): a click on the surface, the new surface D rows away on the other side under where it arrives; the
     // old surface ends a little after the click (a missed click rolls off into the pit)
     if (a === "swipe") {
-      const sw = DS.swipe || (d < 0.4 ? [2, 4] : d < 0.9 ? [1, 5] : [1, 6]), D = rep && rep.k != null ? rep.k : R.int(sw[0], sw[1]), uN = !u;
+      // SHORT SWEEPS, MID-SCREEN (2026-12-23, Evgeni on the full Hellgate: spider / ball "short sweeps mid-screen, not always
+      // full-screen"; knowledge/levels/play_flow.md point 2: real ball / spider moves are 2.3-2.5 blocks at the median, a full
+      // crossing one move among several): 1-3 rows, a longer one now and then (design.swipeLong, the share), and of two draws the
+      // one that lands nearer the middle of the room. design.swipe = [min, max] rows: exactly that range, as before
+      const uN = !u, LONG = DS.swipeLong != null ? +DS.swipeLong : d < 0.4 ? 0.1 : 0.18, hAt = D => { const q = h + 1 + D; return u ? H - 1 - q : q; };
+      const draw = () => R.chance(LONG) ? R.int(4, d < 0.9 ? 5 : 6) : R.pick([1, 1, 2, 2, 3]);
+      const RK = rep && rep.k != null && (DS.swipe || rep.k <= 3) ? rep.k : null;   // (a long opening move is not a motif to repeat)
+      const D0 = RK != null ? RK : DS.swipe ? R.int(DS.swipe[0], DS.swipe[1]) : (() => { const q = [draw(), draw()]; return q.sort((x, y) => Math.abs(hAt(x) - (H - 1) / 2) - Math.abs(hAt(y) - (H - 1) / 2))[0]; })();
       const p1 = +p.toFixed(3), pr = n0.concat([p1]);
-      for (const e of shuffle([Math.ceil(p + 1), Math.ceil(p + 2)]).concat([Math.ceil(p + 3)])) {
+      // (the drawn size first, then the other short ones; a surface may stand up to mid-room -- it ended 3 rows out, so a move off the
+      // floor could not be short)
+      for (const D of DS.swipe || RK != null && DS.motif ? [D0] : [...new Set([D0, 2, 1, 3])]) for (const e of shuffle([Math.ceil(p + 1), Math.ceil(p + 2)]).concat([Math.ceil(p + 3)])) {
         // the old surface ends in a spike: no click (or a late one) dies on it
         const guard = [[e, act(h + 1, u), mir("^", u)]], base = { pillars: [{ a: cur.a, b: e + 1, h, ud: u }], items: guard }, fly = run(render(base, e + 1), pr), at = fly.path.find(q => q[0] >= p1 - 0.02); if (!at) return null;
         const pre = M === "spider" ? (fly.path.filter(q => q[0] < p1 - 0.05).pop() || at) : at;   // the spider teleports at the click: its row just before
-        const lu = loc(pre[1], uN), hl = Math.round(lu) - D - 1; if (hl < 0 || hl > HMAX + 2) continue;
+        const lu = loc(pre[1], uN), hl = Math.round(lu) - D - 1; if (hl < 0 || hl > (ROLLS ? H - 4 : HMAX + 2)) continue;
         const path = after(fly, p1, uN), down = M === "spider" ? [p1 + 1] : path.find(q => q[1] <= hl + 1.6); if (!down) continue;
         // the spider's new surface is under it at the click (it snaps to it); the ball's where its arc comes down
         const S2 = M === "spider" ? [Math.floor(p1) - 1, Math.floor(p1) - 2, Math.floor(p1)] : [Math.floor(down[0]) - 1, Math.floor(down[0]) - 2, Math.floor(down[0]), Math.floor(down[0]) - 3];
@@ -618,7 +644,7 @@ function stepcube(o) {
     return null;
   }
   // a walk-off a row or two down between two clicks (no click)
-  function fall(e) { const K = R.pick([1, 1, 2]); if (h - K < 0) return null;
+  function fall(e) { let K = ROLLS ? R.pick([1, 1, 2]) : R.pick([1, 1, 2]); if (ROLLS) K = Math.min(K, h); if (K < 1 || h - K < 0) return null;
     for (const s of [e + 1, e + 2, e]) { const nw = { a: s, b: s + 6, h: h - K, ud: ud }, ex = { pillars: [{ a: cur.a, b: e, h, ud }, nw] };
       const map = render(ex, s + 6), res = run(map, presses); if (!alive(res, s + 2)) continue; const L = landed(res, e - 1, h - K, ud); if (L == null) continue;
       return { pillar: { a: s, h: h - K, ud }, edge: e, land: L, h: h - K, gap: [e, s] }; }
@@ -680,8 +706,13 @@ function stepcube(o) {
     // under v2 at 2x / 3x (a step-up 254 ms, a buffered orb 213 ms). design.spikeUp: false = off
     // the way out is upright: upside down near the end, only flips back
     const late = ud && x > W - 22; x0late = late;
-    if (!late && !ud ? R.chance(DS.fall != null ? DS.fall : mixd(FALL[0], FALL[1])) && x - land > 4 : false) { const e = Math.ceil(land + 1.5 + R() * Math.max(0, x - land - 3.5));
-      if (e < x - 2) { const f = fall(e); if (f) { commit(f, "fall"); if (x - land < 1.2) x = onBeat(land + 1.2, land + 1); } } }
+    // LESS FLAT ROLLING (2026-12-23): a real ball / spider is level 20-35% of the time with 2.7-3 moves a second for ~1.5 clicks, so
+    // half its moves come with no click: it drops off ledges, on the roof as on the floor. A ball / spider here drops nearly every
+    // time there is room, twice in a long gap, either way up (ours: level 60-80%). design.fall = the chance, all modes
+    for (let k = 0; k < (ROLLS ? 2 : 1); k++) { if (!((ROLLS || !late && !ud) && R.chance(DS.fall != null ? DS.fall : ROLLS ? 0.9 : mixd(FALL[0], FALL[1])) && x - land > (ROLLS ? 3 : 4))) break;
+      const e = Math.ceil(land + (ROLLS ? 0.8 + R() * 1.5 : 1.5 + R() * Math.max(0, x - land - 3.5))); let f = null;
+      if (e < x - (ROLLS ? 1.2 : 2)) { f = fall(e); if (f) { commit(f, "fall"); if (x - land < 1.2) x = onBeat(land + 1.2, land + 1); } }
+      if (!f) break; }
     let names = Object.keys(MN).filter(a => !(late && !GRAV_ACTS.has(a) && a !== "swipe"));
     if (!ud && x > W - 24) names = names.filter(a => !GRAV_ACTS.has(a) && !(a === "swipe" && x > W - UPC));   // no flip with no room to come back
     // the order to try them: a repeat of the last first (a motif), else drawn by weight (the last one weighted down)

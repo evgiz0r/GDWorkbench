@@ -1743,7 +1743,7 @@ generators were changed, for every level. **Judge a change with `node tools/flyb
   place, even where each press has a wide window. Two clicks nearer than ~0.1 s were such spots in the swing: they are not made any more. The hand
   must know gravity: one that aims at the route's height alone clicks during a right fall, and calls good swings deadly.
 - **Best seeds** (80 columns, 145 bpm, hard): swing 1, 3, 4, 5, 8; ship 2, 3, 4, 5, 6; wave 1, 2, 3, 4, 5, 6, 8.
-- **Open**: no `tier_calib` rows for the three (g153: hard solves as Demon on long pieces); a UFO made the same way; the way out of a wave may
+- **Open**: a UFO made the same way; the way out of a wave may
   stay flat for up to 1 s (seed 7).
 
 **The tier is mostly the room (2026-12-23, g153).** v2 prices a swing by the free height round it, not by its flips: the same flight
