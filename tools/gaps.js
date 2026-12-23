@@ -11,7 +11,7 @@
 // as 2x over: not being able to see it is a weakness of its own.
 // Test: node tests/gaps.js.
 "use strict";
-const fs = require("fs"), path = require("path"), zlib = require("zlib"), cp = require("child_process"), ROOT = path.join(__dirname, ".."), DIR = path.join(ROOT, "knowledge", "gaps"), F = n => path.join(DIR, n);
+const os = require("os"), fs = require("fs"), path = require("path"), zlib = require("zlib"), cp = require("child_process"), ROOT = path.join(__dirname, ".."), DIR = path.join(ROOT, "knowledge", "gaps"), F = n => path.join(DIR, n);
 const TPS = 240, isRow = f => /\.json\.gz$/.test(f);
 
 // every measure: file -> {spots: [{gap, t, text}], values: {gap: number}} ; `row` = also works on a workbench version, not only a .gdlvl
@@ -40,7 +40,9 @@ const MEASURES = {
 
 // each measure in its own process, at most 4 at once; a line per finished one
 function measure(file, o = {}) { const keys = Object.keys(MEASURES).filter(k => (!isRow(file) || MEASURES[k].row) && (!o.only || MEASURES[k].gaps.some(g => o.only.includes(g)))), out = { spots: [], values: {}, missing: [], ms: {} }, order = ["empty", "spike", "out", "lights", "ignore", "dull", "trap", "play", "dash"]; keys.sort((a, b) => (order.indexOf(a) + 99 * (order.indexOf(a) < 0)) - (order.indexOf(b) + 99 * (order.indexOf(b) < 0)));
-  return new Promise(done => { let live = 0; const next = () => { if (!keys.length && !live) return done(out); while (keys.length && live < (o.jobs || 4)) { const k = keys.shift(), t0 = Date.now(), tmp = path.join(require("os").tmpdir(), `gaps_${process.pid}_${k}.json`); live++;
+  // a measure of a 2 MB level (185k objects) takes ~3 GB: four at once ran a 16 GB machine out of memory and half of them died unseen (2026-12-23)
+  const need = Math.max(0.6, fs.statSync(file).size / 1e6 * 3.1) * 2 ** 30, jobs = o.jobs || Math.max(1, Math.min(4, Math.floor(os.freemem() / need)));
+  return new Promise(done => { let live = 0; const next = () => { if (!keys.length && !live) return done(out); while (keys.length && live < jobs) { const k = keys.shift(), t0 = Date.now(), tmp = path.join(os.tmpdir(), `gaps_${process.pid}_${k}.json`); live++;
         cp.execFile(process.execPath, [__filename, "measure", k, file, tmp], { windowsHide: true, timeout: 900000, env: { ...process.env, GDLM_HEAVY: "off" }, maxBuffer: 1e8 }, err => { live--; let r = null; try { r = JSON.parse(fs.readFileSync(tmp, "utf8")); fs.unlinkSync(tmp); } catch (e) {} out.ms[k] = Date.now() - t0;
           if (!r || r.skipped) { out.missing.push(...MEASURES[k].gaps); if (!o.quiet) console.log(`  !! ${k}: ${r ? r.skipped : "failed: " + String(err && (err.stderr || err.message)).trim().split("\n").filter(l => /Error|rror:/.test(l)).slice(0, 1)}`); }
           else { out.spots.push(...r.spots); Object.assign(out.values, r.values || {}); out.dur = out.dur || r.dur; if (!o.quiet) console.log(`  ${k.padEnd(7)} ${(out.ms[k] / 1000).toFixed(0).padStart(3)} s  ${MEASURES[k].gaps.map(g => g + " " + (r.values && r.values[g] != null ? Math.round(r.values[g] * 100) + "%" : r.spots.filter(s => s.gap === g).length)).join(", ")}`); } next(); }); } }; next(); }); }
