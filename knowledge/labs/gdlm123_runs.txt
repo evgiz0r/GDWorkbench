@@ -2,7 +2,7 @@ GDLM 123 turning tower in the real GD (2026-12-23, probe mod, planned route, mut
 
 3 runs, 3 clears on the first attempt (1 frame-rate run, 2 picture runs); game complete after 7008 / 7004 steps.
 Load 167 ms, 20,662 objects. Frame rate 60 (PC's cap), 1% low 57-58 in every 7 s stretch; one slow frame (33 ms) at 0.02 s, under the cover.
-Game vs sim: no x parting; height equal within 0.5 unit at every tick until 28.25 s, where GD's own end-of-level pull starts.
+Game vs sim (first 2 runs): no x parting; height equal within 0.5 unit at every tick until 28.25 s, where GD's own end-of-level pull starts.
 
 Pictures (34, local/shots/towers/123 and 123_moments on the PC; GD art, not in git):
 - The turning holds up: slices in line, no open gaps, ledge under the player in every picture, windows and rings go round the edge.
