@@ -11,8 +11,10 @@
 //   {type, to: <level s>, tier, seeds, opts}     a section type's piece up to that second (toSpeed: true = up to the next speed portal)
 //   {echo: true, of: <piece index>, to}          the same gameplay again (columns copied, up or down by whole rows to where the player is, its
 //                                                presses on the song's beats): use it where the music repeats (tools/songrepeat.py)
-// Plan: {parts: [{id, from: <section i>, to: <section i>, keep: <columns of the first section kept, e.g. its whole piece>, pieces}]}. The part begins
-// at the first section's mode portal (which becomes the part's mode), or with `after: <level s>` in the middle of a section of the same mode.
+// Plan: {parts: [{id, from: <section i>, to: <section i>, pieces, lead?: <columns kept behind the gate, 2, flying 3>}]}. The part begins at the
+// first section's mode portal (which becomes the part's mode), or with `after: <level s>` in the middle of a section of the same mode.
+// A piece may have `repairs` (presses the solver may move, 3; 4 for the last one) and the last one `tail` (plain columns to the next
+// portal: 4 on the ground, 7 for a wave, 0 for none). LPDBG=<file.png>: a picture of the first piece that fails, round its death.
 // Every piece is replayed in the real physics as it is put; the last one must carry the rest of the route (few small repairs).
 // Module: build(L, part) -> {ok, L'}; L from tools/swapsection.js load().
 "use strict";
@@ -31,7 +33,10 @@ function build(L, part, o = {}) {
   const mode = modeOfType(part.pieces.find(p => p.type).type), g = spec.grid || {}, hb = 60 / (g.bpm || 120) / 2, g0 = (g.t0 || 0) - (spec.offset || 0), endC = Z.to;
   // where it begins: a second in the middle of a part of the same mode, or two columns behind the first section's mode portal
   let i0, gateC = null; if (part.after != null) { i0 = Math.round(part.after * TPS); if (!FLY.has(mode)) while (i0 > 1 && !(X[i0].grounded && X[i0 - 10].grounded)) i0--; }   // from the last floor he stood on
-  else { i0 = Math.max(1, at((first ? info[first - 1].to - 1 : 0) * 30)); const m = X[i0].mode; while (X[i0] && X[i0].mode === m) i0++; gateC = X[i0].x / 30; }
+  else { i0 = Math.max(1, at((first ? info[first - 1].to - 1 : 0) * 30)); const m = X[i0].mode; while (X[i0] && X[i0].mode === m) i0++;
+    // the part before may have taken this one's old mode, so nothing changes at its portal: the portal itself says where
+    const door = L.objs.filter(q => IS_MODE.has(q.id) && q.x / 30 > A.from - 1.6 && q.x / 30 < A.from + 12).sort((a, b) => a.x - b.x)[0]; if (door && (!X[i0] || X[i0].x > door.x + 45)) i0 = at(door.x - 31);
+    gateC = X[i0].x / 30; }
   const c0 = Math.round(part.after != null ? X[i0].x / 30 : gateC + (part.lead ?? (FLY.has(mode) ? 3 : 2)));
   const runC = FLY.has(mode) && gateC != null ? Math.floor(gateC + 0.1) : null;   // a flying part's run-up starts under its gate
   // out with the old: everything in the part's columns but its speed portals; the gate's mode portal becomes the part's
@@ -40,9 +45,12 @@ function build(L, part, o = {}) {
   const gy = gateC != null ? +X[i0].y.toFixed(1) : 0, gateId = id => IS_MODE.has(id) ? MODE_ID[mode] : id, gateRow = e => [gateId(idOf(e)), e[1], rowOf(gy), Object.assign({}, e[3], { dy: +(gy - 15 - 30 * rowOf(gy)).toFixed(1) })];
   let rows = spec.objects.filter(e => { const c = colOf(e); return c == null || !inPart(idOf(e), c) || gateMode(idOf(e), c); }).map(e => gateMode(idOf(e), colOf(e) ?? -99) ? gateRow(e) : e);
   let objs = L.objs.filter(q => !inPart(q.id, q.x / 30) || gateMode(q.id, q.x / 30)).map(q => gateMode(q.id, q.x / 30) ? Object.assign({}, q, { id: gateId(q.id), y: gy }) : q);
-  const runUp = []; if (gateC != null && FLY.has(mode)) { const r = Math.floor((X[i0].y - 15) / 30 + 0.05); for (let c = runC; c < c0; c++) { for (let q = Math.max(0, r - 3); q < r; q++) runUp.push(["block", c, q]); if (mode === "wave" && r > 0) runUp.push([1755, c, r, { props: { 129: "3" } }]); }
+  const runUp = []; if (gateC != null && FLY.has(mode)) { const r = Math.floor((X[i0].y - 15) / 30 + 0.05), up = (d, k) => { const l = []; for (let c = runC + k; c < c0; c++) { for (let q = Math.max(0, r - d - 3); q < r - d; q++) l.push(["block", c, q]); if (mode === "wave" && r - d > 0) l.push([1755, c, r - d, { props: { 129: "3" } }]); } return l; };
+    // he may come up a slope to the gate: a floor whose front he would run into starts later, or a row lower
+    const lives = l => { const q = GD.run(GD.makeWorld(objs.concat(l.map(e => M.toObj(e))), L.header), evOf(HP.pressesOf(L.ev).filter(p => p.a < i0).map(p => ({ a: p.a, b: Math.min(p.b, i0 + 6) }))), { until: at(c0 * 30) + 1 }).path; return !q[q.length - 1].dead; };
+    runUp.push(...([[0, 0], [0, 1], [1, 0], [1, 1], [2, 0]].map(v => up(...v)).find(lives) || up(0, 0)));
     rows = rows.concat(runUp); objs = objs.concat(runUp.map(e => M.toObj(e))); }
-  const speedIn = objs.filter(q => IS_SPEED.has(q.id) && q.x / 30 >= c0 && q.x / 30 < endC), P0 = HP.pressesOf(L.ev), t1 = at(endC * 30), before = P0.filter(p => p.a < i0).map(p => ({ a: p.a, b: gateC != null ? Math.min(p.b, i0 + 6) : p.b })), after = P0.filter(p => p.a >= t1), exitRow = rowOf(X[t1].y);
+  const speedIn = objs.filter(q => IS_SPEED.has(q.id) && q.x / 30 >= c0 && q.x / 30 < endC), P0 = HP.pressesOf(L.ev), t1 = at(endC * 30), before = P0.filter(p => p.a < i0).map(p => ({ a: p.a, b: gateC != null ? Math.min(p.b, i0 + 6) : p.b })), tK = mode === "wave" ? at((endC - 2.2) * 30) : t1, after = P0.filter(p => p.a >= tK), exitRow = rowOf(X[after.length ? Math.min(t1, after[0].a) : t1].y);   // a wave keeps the old press that hops out of the level bit at its end
   // a speed portal inside the part: across the route wherever a piece takes it
   const reSpeed = (list, p) => list.map(q => { if (!speedIn.some(s => s.x === q.x)) return q; if (!IS_SPEED.has(q.id)) return q; const s = p.find(v => v.x >= q.x); return s ? Object.assign({}, q, { y: s.y, props: Object.assign({}, q.props, { 3: String(+s.y.toFixed(2)) }) }) : q; });
   // the door the part leaves by: the next section's floor and roof at its first columns
@@ -58,12 +66,13 @@ function build(L, part, o = {}) {
     const tryPut = (add, ps, tag) => { let list = objs.concat(add.map(e => M.toObj(e)).filter(Boolean)); let fixed = 0, pr = before.concat(mine, ps), w = world(list), r = to(w, evOf(pr), cb * 30);
       if (speedIn.length) { const l2 = reSpeed(list, r.path); w = world(l2); const r2 = to(w, evOf(pr), cb * 30); list = l2; r = r2; }
       if (r.dead) { const pf = z => z.path[z.path.length - 1].x >= cb * 30, q = quiet(() => SS.solveSeeded(w, pr.map(v => ({ t: v.a / TPS, hold: (v.b - v.a) / TPS })), { maxRepairs: p.repairs ?? 3, repairMs: 4000, through: pf }));
-        if (!q.ok && process.env.LPDBG && !build.dbg) { build.dbg = 1; const PP = require("./playpic.js"); PP.save(PP.picture([{ objs: list, header: L.header, w, events: evOf(pr), a: Math.max(ca - 14, r.path[r.path.length - 1].x / 30 - 25), b: Math.min(cb + 4, r.path[r.path.length - 1].x / 30 + 12) }], 24), process.env.LPDBG); if (tryPut.z) for (const c of [0, 2, 4, 6, 8, 10, 12, 14]) { const v = r.path.find(q => q.x >= (ca + c) * 30), y = tryPut.z.path.find(q => q[0] >= c - 0.5); console.log(c, v && (v.y / 30 - 0.5 - tryPut.rl).toFixed(2), y && y[1]); } }
+        if (!q.ok && process.env.LPDBG && !build.dbg) { build.dbg = 1; const PP = require("./playpic.js"); PP.save(PP.picture([{ objs: list, header: L.header, w, events: evOf(pr), a: Math.max(ca - 14, r.path[r.path.length - 1].x / 30 - 25), b: Math.min(cb + 4, r.path[r.path.length - 1].x / 30 + 12) }], 24), process.env.LPDBG); }
         if (!q.ok) return { why: `dies at column ${(r.path[r.path.length - 1].x / 30).toFixed(1)}` };
         fixed = q.repairs; r = to(w, q.events, cb * 30); ps = HP.pressesOf(q.events).filter(v => v.a >= tA - 2 && v.a < at(cb * 30)); pr = before.concat(mine, ps); }
       const e = r.path[r.path.length - 1];
       if (Math.abs(e.x - X[Math.min(X.length - 1, e.tick)].x) > 12) return { why: `${((e.x - X[e.tick].x) / 30).toFixed(1)} columns off its time: a speed portal missed` };
       if (e.grav !== inS.grav && !last && !FLY.has(mode)) return { why: "ends upside down" };
+      if (!last && FLY.has(mode) && e.ceilY - e.floorY > 0 && Math.min(e.y - e.floorY, e.ceilY - e.y) < 75) return { why: `ends ${(Math.min(e.y - e.floorY, e.ceilY - e.y) / 30).toFixed(1)} rows from the band's edge` };
       if (!last) return { list, ps, path: r.path, repairs: fixed };
       const all = pr.concat(after), full = GD.run(w, evOf(all), { until: at(bigGoal - 1) + 6 }), fe = full.path[full.path.length - 1]; if (!full.dead && (full.done || fe.x >= bigGoal - 1)) return { list, ps, path: r.path, events: evOf(all), repairs: fixed };
       const q = quiet(() => SS.solveSeeded(w, all.map(v => ({ t: v.a / TPS, hold: (v.b - v.a) / TPS })), { maxRepairs: p.repairs ?? 4, repairMs: 6000, through: z => z.path[z.path.length - 1].x >= bigGoal }));
@@ -76,12 +85,16 @@ function build(L, part, o = {}) {
       const zeroT = tA / TPS, beats = []; for (let q = Math.ceil((zeroT - g0) / hb); g0 + q * hb < (at(cb * 30)) / TPS + 0.2; q++) beats.push({ t: +((g0 + q * hb - zeroT) * sp).toFixed(4), s: q % 8 === 0 ? 1 : q % 2 === 0 ? 0.7 : 0.35 });
       const up = FLY.has(mode) ? 0 : 1, ent = Math.max(0, Math.min(4, inRow - up)), [s0, s1] = String(p.seeds || "1-8").split("-").map(Number);
       for (let seed = s0; seed <= (s1 || s0); seed++) {
-        const tail = last && (mode === "cube" || mode === "robot" || mode === "wave") && p.tail !== 0 ? (p.tail ?? (mode === "wave" ? 7 : 4)) : 0, go = Object.assign({ cols: W - tail, seed, tier: p.tier || A.tier, entry: ent, speed: sp, window: false, releaseWin: true, beats }, p.type === "motifwave" ? { bpm: g.bpm } : {}, FLY.has(mode) ? { speedGates: 0 } : {}, FLY.has(mode) && k ? { zoom: 1 } : {}, FLY.has(mode) && !last ? { exit: ent } : {}, last && p.to == null ? { exit: exitRow - inRow + ent + up, ...(FLY.has(mode) && doorF >= 0 ? { exitFloor: doorF - inRow + ent } : {}), ...(FLY.has(mode) && doorR < 99 ? { exitRoof: doorR - inRow + ent } : {}) } : {}, p.opts || {}, FLY.has(mode) ? {} : { design: Object.assign({}, DESIGN, (p.opts || {}).design || {}) });
+        const tail = last && (mode === "cube" || mode === "robot" || mode === "wave") && p.tail !== 0 ? (p.tail ?? (mode === "wave" ? 7 : 4)) : 0, go = Object.assign({ cols: W - tail, seed, tier: p.tier || A.tier, entry: ent, speed: sp, window: false, releaseWin: true, beats }, p.type === "motifwave" ? { bpm: g.bpm } : {}, FLY.has(mode) ? { speedGates: 0 } : {}, FLY.has(mode) && k ? { zoom: 1 } : {}, last && p.to == null ? { exit: exitRow - inRow + ent + up, ...(FLY.has(mode) && doorF >= 0 ? { exitFloor: doorF - inRow + ent } : {}), ...(FLY.has(mode) && doorR < 99 ? { exitRoof: doorR - inRow + ent } : {}) } : {}, p.opts || {}, FLY.has(mode) ? {} : { design: Object.assign({}, DESIGN, (p.opts || {}).design || {}) });
         let z = null, err = ""; try { z = quiet(() => SG.make(p.type, go)); } catch (e) { err = e.message; } if (!z || !z.map || !z.presses || z.planDies) { say(`   ${part.id}.${k} seed ${seed}: no piece ${err}`); continue; }
         const col0 = z.map.map(l => l[0]).reverse(), top0 = Math.max(0, col0.findIndex(c => c !== "#")), rl = inRow - top0, add = DT.withOffsets(DT.sampleOf(z.map), z.offsets || {}).filter(Array.isArray).map(e => { const q = e.slice(); q[1] += ca; if (typeof q[2] === "number") q[2] += rl; return q; }).filter(q => q[2] >= 0); const pre = gateC != null && !k ? Math.min(0, (gateC - ca) * 30 - 45) : 0;
         for (const f of z.free || []) { if (k && CAM.has(f.id)) continue; add.push(...PR.freeCells([CAM.has(f.id) && f.x < 0 ? Object.assign({}, f, { x: Math.min(f.x, pre) }) : Object.assign({}, f, { y: f.y + 30 * rl })], ca)); }
         if (mode === "wave" && last) for (let c = W - tail - 6; c < W - tail; c++) { const col = z.map.map(l => l[c]).reverse(), f = col.findIndex(q => q !== "#"); if (f + rl > 0 && col[f] === ".") add.push([1755, ca + c, rl + f, { props: { 129: "3" } }]); }
         const base = found(ca, cb - tail, rl);
+        // a wave's walls begin a few columns behind its gate: the roof carried back to the gate, or a held button rides out over the whole
+        // picture (2026-12-23: held, it lived 12.3 s past 19 clicks). D tiles where a hold gets in its first 0.6 s
+        if (mode === "wave" && !k && runC != null) { const H = z.map.length, roof = c => { let r = H - 1; while (r >= 0 && z.map[H - 1 - r][c] !== "#") r--; if (r < 0) return null; let q = r; while (q > 0 && z.map[H - 1 - (q - 1)][c] === "#") q--; return q > top0 + 3 ? { lo: q, hi: r } : null; }, c1 = [...Array(16).keys()].find(c => roof(c)), R0 = c1 != null && roof(c1);
+          if (R0) for (let c = runC - ca + 1; c < c1; c++) { for (let r = R0.lo; r <= R0.hi; r++) add.push(["block", ca + c, r + rl]); if (c - (runC - ca) < 0.6 * sp * CPS) add.push([1755, ca + c, R0.lo + rl - 1, { props: { 129: "3" } }]); } }
         // a wave leaves down (or up) one straight 45-degree way with a level bit to the door
         if (tail && mode === "wave") { const y0 = Math.round(z.path[z.path.length - 1][1] + rl), d = exitRow - y0, n = Math.min(Math.abs(d), tail - 1), u = Math.sign(d), H = 1 + Math.max(y0, exitRow) + 8, cells = Array.from({ length: H }, () => Array(tail).fill("."));
           for (let c = 0; c < tail; c++) { const f = y0 + u * Math.min(c, n), f2 = y0 + u * Math.min(c + 1, n), F = f - 1, F2 = f2 - 1, R = f + 3, R2 = f2 + 3; for (let r = 0; r < Math.min(F, F2) + (c >= n ? 1 : 0); r++) cells[r][c] = "#"; for (let r = Math.max(R, R2); r < H; r++) cells[r][c] = "#";
@@ -90,7 +103,7 @@ function build(L, part, o = {}) {
           if (d > 0) z.presses.push([(cb - tail - ca), (cb - tail - ca) + n]); }
         else if (tail) { const top = Math.max(...add.filter(e => e[0] === "block" || e[0] === 1).map(e => e[2])), r0 = Math.min(exitRow, doorF >= 0 ? doorF : exitRow); for (let c = cb - tail; c < cb; c++) { for (let r = 0; r < r0; r++) add.push(["block", c, r]); for (let r = Math.max(r0 + 7, Math.min(top, Math.max(inRow, exitRow) + 6)); r <= top; r++) add.push(["block", c, r]); } }
         const ps = z.presses.map(q => { const a = [].concat(q), x = tA + Math.round(a[0] * 30 / dx); return { a: x, b: a.length > 1 ? Math.max(x + 1, tA + Math.round(a[1] * 30 / dx)) : x + 2 }; }), off = ps.map(q => { const v = (q.a / TPS - g0) / hb; return Math.abs(v - Math.round(v)) * hb; }), on = off.filter(v => v < 0.045).length / (off.length || 1);
-        tryPut.z = z; tryPut.rl = rl; const r = tryPut(add.concat(base), ps), sc = SW.score(z, secs) + on, idle = (() => { let m = 0, pv = tA; for (const q of ps) { m = Math.max(m, q.a - pv); pv = q.b; } return Math.max(m, last ? 0 : at(cb * 30) - pv) / TPS; })();
+        const r = tryPut(add.concat(base), ps), sc = SW.score(z, secs) + on, idle = (() => { let m = 0, pv = tA; for (const q of ps) { m = Math.max(m, q.a - pv); pv = q.b; } return Math.max(m, last ? 0 : at(cb * 30) - pv) / TPS; })();
         say(`   ${part.id}.${k} seed ${seed}: ${ps.length} presses in ${secs.toFixed(1)} s, ${Math.round(100 * on)}% on beats, longest wait ${idle.toFixed(2)} s, score ${(sc - Math.max(0, idle - 0.9)).toFixed(2)} ${r.why || "ok" + (r.repairs ? `, ${r.repairs} repair(s)` : "")}`);
         if (!r.why) cand.push(Object.assign(r, { add, base, rl, z, score: sc - Math.max(0, idle - 0.9) - 0.3 * r.repairs, tag: `${p.type} seed ${seed}` })); }
     }
@@ -98,7 +111,7 @@ function build(L, part, o = {}) {
     const best = cand.sort((a, b) => b.score - a.score)[0]; say(`${part.id}.${k} columns ${ca}-${cb} (${secs.toFixed(1)} s, ${sp}x) from row ${inRow}: ${best.tag}`);
     done.push({ ca, cb, tA, inRow, rl: best.rl, add: best.add, ps: best.ps, tag: best.tag }); mine = mine.concat(best.ps); objs = best.list; rows = rows.concat(best.add, best.base || []); cur = best.path; if (best.z && best.z.colours) spec.channels = Object.assign({}, spec.channels || {}, best.z.colours); ca = cb; if (last) L.ev = best.events; }
   // the spec's own speed portals follow
-  rows = rows.map(e => { if (colOf(e) == null || !IS_SPEED.has(idOf(e))) return e; const q = objs.find(b => b.id === e[0] && Math.abs(b.x - (M.toObj(e) || {}).x) < 0.5), y0 = (M.toObj(e) || {}).y; if (!q || Math.abs(q.y - y0) < 0.5) return e; const f = e.slice(); f[3] = Object.assign({}, f[3], { dy: +(((f[3] || {}).dy || 0) + q.y - y0).toFixed(1) }); return f; });
+  rows = rows.map(e => { if (colOf(e) == null || !IS_SPEED.has(idOf(e))) return e; const q = objs.find(b => b.id === idOf(e) && Math.abs(b.x - (M.toObj(e) || {}).x) < 0.5), y0 = (M.toObj(e) || {}).y; if (!q || Math.abs(q.y - y0) < 0.5) return e; const f = e.slice(); f[3] = Object.assign({}, f[3], { dy: +(((f[3] || {}).dy || 0) + q.y - y0).toFixed(1) }); return f; });
   spec.objects = rows; L.objs = objs; L.w = world(objs); let full = GD.run(L.w, L.ev);
   if (!full.done) { const r = SS.solveSeeded(L.w, HP.pressesOf(L.ev).map(p => ({ t: p.a / TPS, hold: (p.b - p.a) / TPS })), { maxRepairs: 20, repairMs: 20000 }); if (!r.ok) { say(`${part.id}: the rest of the level does not clear`); return { ok: false }; } L.ev = r.events; full = GD.run(L.w, L.ev); }
   L.run = full; spec.seedPresses = HP.pressesOf(L.ev).map(p => ({ t: +(p.a / TPS).toFixed(6), hold: +((p.b - p.a) / TPS).toFixed(6) }));

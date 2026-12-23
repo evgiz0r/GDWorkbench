@@ -99,7 +99,7 @@ const GRAV = d => d < 0.3 ? 0 : d < 0.6 ? 0.25 : d < 0.9 ? 0.7 : 1;
 //   beat: 0..1          -- share of clicks snapped to the song's beat grid (the rest land where the pace puts them; default 0.6)
 //   repeat: 0..1        -- chance an action repeats the last one as a motif (default REPEAT)
 //   fall: 0..1          -- chance of a walk-off between clicks (default by tier)
-//   size: n             -- stretches as the mini player inside the piece (default 1 from hard up, a piece of 6 s+; 0 = none)
+//   size: n             -- stretches as the mini player inside the piece (default 1 from hard up, a piece of 8 s+; 0 = none)
 //   speedIn: n, speedTo -- stretches at another speed inside the piece (default 0; speedTo "2x": which, default the next one up)
 //   pads: 0..1          -- ball / spider: chance that a pad throws the player on in a gap with room for it (default 0.8, less in
 //                            loud parts), rest: false = no click pulled up to right after a landing
@@ -785,13 +785,14 @@ function stepcube(o) {
   // way out is the way in, as the joins expect). Built to the grace rule (tools/transitions.js): let go, held 0.5 s (a ball / spider
   // 0.75 s) or tapped in the first 0.3 s it lives, so the next click waits ~0.6 s; a ball / spider gets a plain slab facing the
   // portal, where a held press takes it. design.size / design.speedIn = how many such stretches (default: one mini stretch from Hard
-  // up in a piece of 6 s+, no speed stretch); design.speedTo = the speed's name (default the next one up; at 3x, 2x)
-  let CH = [], chOn = null;
-  { const span = (W - ENDC - 4) / CPS0, nS = M === "ufo" ? 0 : DS.size != null ? +DS.size : KD() >= 0.6 && span >= 5 ? 1 : 0, nV = M === "ufo" ? 0 : +(DS.speedIn || 0);
+  // up in a piece of 8 s+, no speed stretch); design.speedTo = the speed's name (default the next one up; at 3x, 2x)
+  let CH = [], chOn = null; const STRETCH_S = 2.8;
+  { const span = (W - ENDC - 4) / CPS0, nS = M === "ufo" ? 0 : DS.size != null ? +DS.size : KD() >= 0.6 && span >= 7 ? 1 : 0, nV = M === "ufo" ? 0 : +(DS.speedIn || 0);
     let L = []; for (let i = 0; i < Math.max(nS, nV); i++) { if (i < nS) L.push("size"); if (i < nV) L.push("speed"); } if (L.length > 1 && R.chance(0.5)) L.reverse();
     L = L.slice(0, Math.max(L.length ? 1 : 0, Math.floor(span / 3))); const w = (W - ENDC - 4) / Math.max(1, L.length);
-    // k = the change, from = the column it is due at, len = the stretch's length (columns of the piece's own speed: 1.8 s and up)
-    L.forEach((k, i) => CH.push({ k, from: i ? 4 + w * (i + 0.08) : 4 + w * (0.08 + 0.22 * R()), len: Math.max(1.8 * CPS0, w * (0.36 + 0.14 * R())) })); 
+    // k = the change, from = the column it is due at, len = the stretch's length (columns of the piece's own speed: STRETCH_S and up;
+    // 2026-12-23 it was 1.8 s, one or two clicks: "mini game sections with like one click")
+    L.forEach((k, i) => CH.push({ k, from: i ? 4 + w * (i + 0.08) : 4 + w * (0.08 + 0.22 * R()), len: Math.max(Math.min(STRETCH_S * CPS0, w * 0.6), 1.8 * CPS0, w * (0.36 + 0.14 * R())) })); 
     // design.speedAt = where along the piece (0..1) the faster stretch starts: the loud part of its music (typebuild)
     // (the other stretch goes to the longer side of it, or out when neither has room: before, the mini one ate the music's place)
     if (DS.speedAt != null) { const q = CH.find(c => c.k === "speed"), z = CH.find(c => c.k === "size"); if (q) { q.from = Math.max(4, +DS.speedAt * W); q.len = Math.min(q.len, W - ENDC - q.from - 2.7 * CPS0);
