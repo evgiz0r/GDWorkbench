@@ -38,3 +38,14 @@ CONCEPTS.md has the ideas. Every run is the lab's planned route, played from its
 - Pinball: hardly any trail behind the ball, and at 15 s GD's view sits ~22 units beside the viewer's. Giant: fine stripes in the half-faded mouth
   at 14 s, small notches where lava bands meet ledges. All small, left for a full level.
 - GD's progress bar jumps back and forth in giant and pinball, because the play goes both ways: hide it (or live with it) in a full level.
+
+## Round 4: desktop, and chess after its fixes (2026-12-23)
+| lab | GD | difference from the sim | fps median / 1% low | load | objects |
+|---|---|---|---|---|---|
+| desktop | cleared 2 of 2 | some jumps and one spider teleport (14.65 s) one tick late, x never | 60 / 56 | 0.2 s | 18,609 |
+| chess | cleared 2 of 2 | some jumps and one spider teleport (13.50 s) one tick late, x never | 60 / 58 | 0.2 s | 20,924 |
+
+- 28 pictures match the viewer. Small faults seen in both and fixed after the run (drawing only, the play is the same; the fixes are seen in the
+  viewer, not yet in GD): paper balls over the SHUT DOWN button's edge, a blank moment before the last words, light lines in the checkmate flash
+  (overlapping pieces of one see-through square: `rect(..., { flat: true })`), white pieces cut by the ledge, CHECKMATE left behind in the last half second.
+- Dash orbs look like small green arrows in GD and the cube spins in a dash; the viewer draws a ring and a level cube. Open in the viewer.

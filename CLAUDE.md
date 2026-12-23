@@ -900,7 +900,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   off); test `node tests/handround.js`.
 - **`tools/rideover.js <spec> --route r [--write]`** -- a careless player (hold / let go / slow taps from every input and every 0.25 s, in
   every mode) who gets out through an opening in the roof or floor and rides over the picture past the clicks (full Hellgate: 6.4 s past
-  ten clicks, 2026-12-23); the opening gets blocks while the route clears; handround.js runs it; test `node tests/rideover.js`.
+  ten clicks, 2026-12-23); the opening gets blocks while the route clears; handround.js runs it; test `node tests/rideover.js`. A wave's closing gets D tiles; handround runs it again after "fair doors", which can open a roof.
 - **`tools/portalstack.js <spec> --route r [--write]`** -- mode, speed and gravity portals drawn on top of each other at a gate (GD screenshots,
   2026-12-23): a gravity portal that changes nothing for the route is hidden, the mode portal moves off the speed portal when the play stays the
   same (a speed portal never moves); handround.js runs it; test `node tests/portalstack.js`.
