@@ -885,7 +885,7 @@ function stepcube(o) {
       if (scripted) { S.q.shift(); S.missed = 0; } S.mMiss = 0; S.dMiss = 0; S.n[ab] = (S.n[ab] || 0) + 1; if (ORB_ACTS.has(ab)) ORBN++;
       runN = ab === last ? runN + 1 : 1; if (runN === 1 && mot) S.runWant = mot[0] + Math.floor(R() * (mot[1] - mot[0] + 1));
       if (pl.newUd && !ud0) udFrom = x; if (pl.newUd !== undefined && pl.flipSide) flips++; last = ab; lastPl = pl; done = true;
-      if (ab === "swipe" && x < W - 26 && (M === "spider" || M === "ball")) { const want = (cnt.portal != null ? cnt.portal : GRAV(KD()) > 0.3 ? 1 : 0) - (S.n.portal || 0);
+      if (ab === "swipe" && x < W - 26 && (M === "spider" || M === "ball")) { const want = (cnt.portal != null ? cnt.portal : (DS.menu && DS.menu.portal === 0) || GRAV(KD()) <= 0.3 ? 0 : 1) - (S.n.portal || 0);
         if (want > 0 && !(S.n.portalLast && x - S.n.portalLast < 12) && R.chance(Math.min(1, 1.6 * want / Math.max(1, roomN - 3)))) for (const w of [1.4, 2.4]) { const q = attempt("portalAdd", land + w, null); TRIES.portalAdd = (TRIES.portalAdd || 0) + 1;
           if (q) { commit(q, "portal"); S.n.portal = (S.n.portal || 0) + 1; S.n.portalLast = land; flips++; GOT.portalAdd = (GOT.portalAdd || 0) + 1; break; } } }
       break; }
