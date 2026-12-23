@@ -483,4 +483,7 @@ His notes in one line each, and what answers them now (level and shared tool):
 - First GD play of this build (816d8331): dead at 40.3 s, a spider's head on a ceiling slope the sim let it slide off. The sim has the rule now
   (CLAUDE.md Calibration), slope and low roof out. In the same round the ship's way out at 105.4 s got a ramp instead of a wall (83 % of
   imperfect hands died there, now 0; `lib/flyhand.js` over every flying part), the wall leftovers over the ship at 205.6 s are solid roof.
+- Second GD play (0b161243): dead at 55.7 s. The ship had leaned on its band's roof, and GD moves that roof when a camera offset comes with a zoom
+  (lib/physics.js offsetBand, knowledge/labs/gdlm121_full_run7.txt). Ship flown again, the portal closed from above, D tiles on the wave's way out at 189 s,
+  67 ceiling steps that touched only by a corner filled (`cornerpinch.js`), 11 curved walls that stopped short of a structure closed (`curvejoin.js`).
 - Known and left: a few saws near robot jumps, release of the dash at 166.8 s has 67 ms on its late side.

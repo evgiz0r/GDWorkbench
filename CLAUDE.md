@@ -884,6 +884,11 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   - **`tools/calmroute.js <spec> --route r --at t,t [--write]`** the planned flight moved where a hand has room. **`tools/camplan.js <spec> --route r [--write]`** zoom per part, a breath on the song's moments, and the next platform / dash target in view before the click (no y offsets in band modes: they move the band).
   - **`tools/autoend.js <spec> --route r --bpm B [--write]`** the last seconds play themselves on pads, on the half beats. **`tools/playpic.js <spec|level> --at a-b`** the play of a stretch as a picture, ~4 s, no make. **`tools/actlab.js`** a built level tried with other act keys.
   - **`tools/answers.js`** the level answers the player: thin streaks at orbs, pads and mode portals, a line along a surface landed on, marks before a dash, a small trail; make.js puts it on every level with `"dress"` (`"answers": false` = off). **`tools/sawblock.js --row <spec>`** a saw set into a row of blocks -> a block with a spike mounted on it.
+- **`tools/cornerpinch.js <level> | <spec> --route r --write`** -- structures that touch only by a corner (a ceiling that steps down where the next
+  block starts): crossed outlines and a scrap of trim over the first spike, seen in GD's screenshots of the full Hellgate at 19 s and 43 s
+  (2026-12-23); filled behind the corner, away from the play; typebuild does it (`brief.pinchCorners: false` = off); rules.js "corner pinch".
+- **`tools/curvejoin.js <spec> --route r [--write]`** -- a smooth corridor's curved wall that stops a few columns short of the next structure gets a
+  pillar, a loose stub of its line goes out (full Hellgate at 54, 67, 93 and 94 s, 2026-12-23); typebuild does it (`brief.curveJoin: false` = off).
 - **`tools/roofpocket.js <level> [--route r.json]`** -- narrow notches left in a roof / floor where a flying section's wall meets the join (Evgeni 2026-12-21: "fixing the bad structures all over the place"); typebuild fills them flush with D tiles while the route still clears (`brief.notchFill: false` = off); rules.js "notches"; test `node tests/roofpocket.js`.
 - **`tools/spikeedge.js [level ...]`** -- spikes over their structure's edge (the timing knob's nudge past a ledge end; Evgeni 2026-12-12: "put a small spike instead that aligns to the border"); make.js shrinks them flush on every write; rules.js "spike edge".
 - **`tools/spikebase.js [level ...]`** -- spikes standing on nothing (no block, slope or spike on the base side, not on the ground; Evgeni 2026-11-30: "a reversed spike"); rules.js "spike base"; `--fix <spec>` gives each a holder block (or takes it out) with the saved route still clearing, typebuild --run does it after make.
@@ -1168,6 +1173,10 @@ Confirmed:
 - A spider's teleport is judged from where it put the player, not from the floor it left: a column its box only brushes on the
   way does not catch it (GDLM 120 picks 2-2-2-2-2 run, tick 33369: up into a spike). lib/physics.js `SPIDERFROM`,
   `GDLM_SPIDERFROM=old`; `node tests/spider_from.js`; PHYSICS.md "A spider teleport past a column".
+- A camera offset trigger (1916) met inside a flying / ball / spider band takes the band again at the zoom target of that moment, about its
+  centre, even with an offset of 0: the full Hellgate's ship (portal at zoom 1, then 0.82 with an offset) climbed past its old roof in GD and
+  died on tick 13359; Hellgate 1:34 v18's wave fits too. A zoom alone leaves the band (RainbowRoad v10). lib/physics.js offsetBand,
+  `GDLM_BANDRETAKE=0` = old; `node tests/band_retake.js`; knowledge/camera_gd.md. So never plan a flight that leans on the band's edge.
 - Flipping gravity halves vertical speed (blue orb and ceiling blue pad in the recording move at
   half the decompile's velocity). The decompile's ringJump alone does not show this.
 

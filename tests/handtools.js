@@ -50,4 +50,14 @@ assert.deepStrictEqual(did, [{ c: 10, r: 8, side: -1 }]); assert(roof.objects.so
 const SH = T("sealedhaz"), ring = []; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) if (c !== 1 || r !== 1) ring.push(["block", 10 + c, 10 + r]);
 const box = { objects: [...ring, ["spike", 11, 11], ["spike", 20, 5]] }, asObjs = box.objects.filter(r => r[0] === "block").map(r => ({ id: 1, x: r[1] * 30 + 15, y: r[2] * 30 + 15 }));
 assert.deepStrictEqual(SH.fillBuilt(box, asObjs, [{ x: 15, y: 15 }, { x: 900, y: 15 }]), { cells: 1, out: 1 }); assert(box.objects.some(r => r[0] === "block" && r[1] === 11 && r[2] === 11) && box.objects.some(r => r[0] === "spike" && r[1] === 20));
+// cornerpinch: a ceiling that steps down at a corner is filled behind it, up to the next block; a corner the play goes through stays
+const CP = T("cornerpinch"), roofs = new Set([...Array(5)].map((_, i) => i + ",9").concat([...Array(4)].map((_, i) => (i + 5) + ",8"), [...Array(4)].map((_, i) => (i + 9) + ",9")));
+const none = new Set(), pin = CP.pinches(roofs, none, none, () => [60, 90]); assert.deepStrictEqual(pin.flatMap(p => p.cells).map(c => c.join()).sort(), ["5,9", "6,9", "7,9", "8,9"]);
+assert.deepStrictEqual(CP.pinches(roofs, none, none, () => [60, 280]), [], "a route by the corner keeps it open"); assert.deepStrictEqual(CP.pinches(roofs, none, new Set(["5,9"]), () => [60, 90]).flatMap(p => p.cells).filter(c => c[0] === 5), [], "never on a hazard");
+
+// curvejoin: a curved ceiling that stops two columns short of a block gets a pillar there; a stub of its line in the air goes out
+const CJ = T("curvejoin"), wall = (c, r) => [-10, 0, 10].flatMap(dx => [[211, c, r, { dx, dy: 6, props: { 21: "890", 128: "0.4", 129: "0.8" } }], [211, c, r, { dx, dy: -5, props: { 21: "891", 128: "0.4", 129: "0.167" } }]]);
+const cv = { objects: [...[1, 2, 3, 4].flatMap(c => wall(c, 8)), ...wall(20, 8).slice(0, 2), ...[7, 8, 9, 10].map(r => ["block", 7, r])] }, cvSolid = () => new Set(cv.objects.filter(o => o[0] === "block").map(o => o[1] + "," + o[2]));
+assert.deepStrictEqual(CJ.repair(cv, () => true, cvSolid, () => [60, 90]), { stubs: 1, gaps: 1, left: 0 }); assert(cvSolid().has("5,8") && cvSolid().has("6,8") && !cv.objects.some(o => o[1] === 20));
+
 fs.rmSync(dir, { recursive: true }); console.log("handtools ok");

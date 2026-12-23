@@ -130,6 +130,15 @@ generator avoids it (tools/moments.js: no cameraBreath over a band part, g188). 
 + offset fired 3 s after the portal, then hold up into a block row at y 300-330.
 
 
+**Settled 2026-12-23 (full Hellgate, second GD play of the day, tick 13359; knowledge/labs/gdlm121_full_run7.txt): a camera offset
+trigger (1916) met inside a band takes the band again, at the zoom target of that moment**, height H / z grown about its centre, even
+when the offset itself is 0. The level's ship portal was taken at zoom 1 (roof 300, a ship tops out at 285); 40 and 300 units on, a
+zoom of 0.82 / 0.88 came with an offset of 0, and GD's ship climbed to 299.3 where the sim held it at 285, then met a gravity portal from
+above. With the rule the sim dies one tick after GD, same spot. The v18 wave above fits (roof 368), and so does RainbowRoad v10: its
+last offsets came with the zoom back at 1, so its roof was the plain one where he died. lib/physics.js offsetBand, `GDLM_BANDRETAKE=0`
+= old; `node tests/band_retake.js`; routecheck over the 68 levels with both triggers: only the sim-made speedrun copy of Snow Games
+newly breaks. **For builders:** never plan a flight that leans on the band's invisible roof or floor; put blocks or D tiles there.
+
 ## A zoom before a ship portal grows the band about its centre (Hellgate 1:34 v22 probe run, 2026-12-21)
 
 The smooth ship (tools/smoothship.js) zooms to 0.9 over 0.4 s at x 22409 with a camera offset of 0, and its ship portal sits at

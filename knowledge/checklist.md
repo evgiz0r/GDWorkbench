@@ -1230,6 +1230,11 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - **Press an orb inside it, not on its way in** (the full Hellgate's first GD run, 2026-12-23: a tilted dash orb pressed 5 ticks before the
   cube reached it was taken 9 ticks later in GD and killed the run at 96%): a press held into an orb depends on the exact edge of its
   box; the route's press lands 5+ ticks after the player is inside. `tools/earlyorb.js <level>` lists the presses that lean on it.
+- **Two heights of a ceiling or floor are one structure, never two blocks touching by a corner** (full Hellgate in GD, 2026-12-23, on Evgeni's
+  "weird holes when the join / restructuring happens and it looks bad"): the outlines cross and trim lies over the spike. `tools/cornerpinch.js`; typebuild fills it.
+- **A curved wall ends on a structure**, never in a cut edge with sky behind it or a stub of line in the air (Evgeni 2026-12-23: "do this connection
+  between structures of ship and something better"). `tools/curvejoin.js`; typebuild closes them.
+- **No planned flight leans on the band's invisible roof or floor** (full Hellgate's second GD play, 55.7 s): the camera can move it. `node tests/band_retake.js`.
 - **Mode and speed changes on the beat, the song's biggest hit is the level's biggest moment** (Evgeni 2026-12-23, the full Hellgate): the player takes the
   portal within 60 ms of a beat; the biggest late hit gets a speed change, a new look and an effect of its own. `tools/beatmarks.js`.
 - **A long level has acts** (same message): each phase of the song has its own look, structure material and sky effect, and the play
