@@ -2142,7 +2142,8 @@ if (require.main === module) {
   // far plus the longest one fit in GDLM_ALIGN_MIN minutes (default 30); past it the best pass stands (a portal ~0.1-0.2 s off)
   const alignBudget = (process.env.GDLM_ALIGN_MIN != null ? +process.env.GDLM_ALIGN_MIN : 30) * 60e3; let alignMs = 0, passMax = 0;
   if (alignOn) for (let pass = 0, best = r; pass < (opt("--align-passes") != null ? +opt("--align-passes") : 3); pass++) {
-    const off = (r.aligned || []).filter(q => Math.abs(lateOf(q) + 0.5) > 1);
+    // (exact marks: tools/beatshift.js takes the last two columns off the finished layout in seconds; a pass costs minutes, GDLM 131: 8 for 1.3 columns)
+    const off = (r.aligned || []).filter(q => Math.abs(lateOf(q) + 0.5) > (brief.exactMarks === true && (brief.marks || []).length ? 2 : 1));
     if (!off.length) break;
     if (pass > 0 && alignMs + passMax > alignBudget) { console.log(`   align passes: ${(alignMs / 60e3).toFixed(1)} min so far, the next would pass the ${(alignBudget / 60e3).toFixed(0)} min budget (GDLM_ALIGN_MIN): the best pass stands`); break; }
     console.log(`portals off the beat by ${off.map(q => q.pad ? `${q.late} (+${q.pad} pad)` : q.late).join(", ")} columns: pass ${pass + 2} with the leads set`);
