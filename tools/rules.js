@@ -43,6 +43,8 @@
 //                  it at load, x < 0 is confirmed (dream lab v6 in GD, 2026-12-12: windows early, the real blocks shown, the ground scrolling)
 //   respawn run-in  a checkpoint respawn meets a hazard / needed press within 1.5 s (tools/respawnrun.js; Evgeni 2026-12-01)
 //   play flow      SAME / JOINS (nothing changes for long, or only at the joins), FLAT, SWEEPS, RELEASE (dash), EVEN, TAIL, ZOOM (tools/flowcheck.js)
+//   awkward        the level played badly from its route: jumps that die on the block behind the spike, modes under a second, clicks and parts
+//                  that can be ignored, holes at joins, two clicks at once (tools/awkward.js; Evgeni 2026-12-23)
 //   click density  mode stretches with almost no clicks (SPARSE) and long no-click joins (JOIN, 1.2 s), GAP over 1.5 s, FALL after the last press (tools/clickdensity.js; Evgeni 2026-12-01 / 12-02)
 //   hazard pattern  hazards strewn along a roof / floor off the path with no pattern (tools/hazpattern.js; Evgeni 2026-12-02)
 //   late press      route presses on the late edge of their window (tools/latepress.js; Evgeni 2026-12-02)
@@ -183,6 +185,8 @@ function rulesOf(file, opts = {}) {
   // no naked floor or roof: the play never rests on the band's own edge, a flying player never pinned to a surface (Evgeni 2026-12-02: "just always structure"; tools/nakedsurf.js, g061)
   try { add("naked floor", require("./nakedsurf.js").check(file).issues); } catch (e) { add("naked floor", ["error: " + e.message]); }
   try { add("click density", require("./clickdensity.js").check(file).issues); } catch (e) { add("click density", ["error: " + e.message]); }
+  // awkward moments, found by playing the route badly; the slow kinds (spike, unseen) are in tools/gaps.js (Evgeni 2026-12-23, GAPS.md)
+  try { const A = require("./awkward.js"), W = A.open(file); add("awkward", A.find(W, { only: ["trap", "double", "fast", "hole", "ignore", "useless"] }).map(r => `${r.kind} at ${r.t} s (block ${r.block}): ${r.text}`)); } catch (e) { if (!/no route/.test(e.message)) add("awkward", ["error: " + e.message]); }
   // play changes and moves as real levels do: inside the sections too, short sweeps, dashes with room to let go (Evgeni 2026-12-23; tools/flowcheck.js)
   try { add("play flow", require("./flowcheck.js").check(file).issues); } catch (e) { add("play flow", ["error: " + e.message]); }
   // 2026-12-02, Evgeni's GDLM 101 marks: hazards strewn off the path with no pattern, presses on their window's late edge, a
