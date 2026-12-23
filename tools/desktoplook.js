@@ -23,11 +23,17 @@ function brush(L) {
   const saws = L.objects.filter(o => String(o.id) === "1705").map(o => [o.x, o.y, SAW * (+o.props["32"] || 1)]), memo = new Map();
   const shelf = (n, W) => { const c = n * 1e6 + Math.round(W / 5); if (!memo.has(c)) { const w = Math.round(W / 5) * 5, h = w < L.X0 - 40 || w > L.X1 + 30 ? null : L.shelf[n](w); let v = null; if (h != null) { v = [h - 8, h + 8]; for (const q of saws) if (Math.abs(q[0] - w) < q[2] && Math.abs(q[1] - h) < 100) { const d = Math.sqrt(q[2] ** 2 - (q[0] - w) ** 2); v = [Math.min(v[0], q[1] - d), Math.max(v[1], q[1] + d)]; } } memo.set(c, v); } return memo.get(c); };
   // wall(dir, x) -> [the edge he sees, how far back it is solid]
-  const wall = (dir, x) => { const n = F.part(x), s = dir > 0 ? n < 2 && shelf(n, F.x(x)) : n > 0 && shelf(n - 1, F.x(x)); return s ? dir > 0 ? [s[0], (s[0] + s[1]) / 2 + 1] : [s[1], (s[0] + s[1]) / 2 - 1] : dir > 0 ? [E.hi(x), E.hi(x) + 330] : [E.lo(x), E.lo(x) - 330]; };
+  // at a turn he leaves through a hole in the shelf: from the fold inwards a short closed end (`cap`), then the hole up to `far`, then the shelf's own end up to `end`
+  const holes = [0, 1].map(i => { const at = u => (i ? L.X0 + u : L.X1 - u), near = saws.filter(q => Math.abs(q[1] - L.shelf[i](at(0))) < 100), on = u => near.some(q => Math.abs(q[0] - at(u)) < q[2] - 2); let a = 0; while (a < 120 && !on(a)) a += 3; while (a < 200 && on(a)) a += 3; let b = a; while (b < 260 && !on(b)) b += 3;
+    const end = b + 84, ext = (u0, u1) => { const m = near.filter(q => { const u = Math.abs(q[0] - at(0)); return u > u0 && u < u1; }); return [Math.min(...m.map(q => q[1] - q[2])), Math.max(...m.map(q => q[1] + q[2]))]; }; return { cap: a, far: b, end, blocks: [[at(-62), at(a), ...ext(-1, a)], [at(b), at(end), ...ext(b, end)]] }; });
+  // the middle of a shelf, where one storey's backdrop ends and the next begins
+  const mid = (n, W) => { const w = Math.max(L.X0 - 30, Math.min(L.X1, W)), u = n ? w - L.X0 : L.X1 - w, h = holes[n]; if (u < h.far + 30) return (h.blocks[0][2] + h.blocks[0][3]) / 2; const s = shelf(n, w); return (s[0] + s[1]) / 2; };
+  const inHole = (n, W) => (n ? W - L.X0 : L.X1 - W) < holes[n].end;
+  const wall = (dir, x) => { const n = F.part(x), m = dir > 0 ? n : n - 1, s = m >= 0 && m < 2 && shelf(m, F.x(x)); if (s && inHole(m, F.x(x))) return dir > 0 ? [s[0], s[0]] : [s[1], s[1]]; return s ? dir > 0 ? [s[0], (s[0] + s[1]) / 2 + 1] : [s[1], (s[0] + s[1]) / 2 - 1] : dir > 0 ? [E.hi(x), E.hi(x) + 330] : [E.lo(x), E.lo(x) - 330]; };
   const lo = x => wall(-1, x)[0], hi = x => wall(1, x)[0], alpha = k.al, mv = k.mv;
   const open = (t, y = -34) => { const g = k.group(); if (t > 0.35) { alpha(0, g, 0, 0); mv(0, g, 0, y, 0); alpha(t, g, 1, 0.07); mv(t, g, 0, -y, 0.16, 6); } return g; }, pop = (t, o = 1, d = 0.05, g = k.group()) => { alpha(0, g, 0, 0); alpha(t, g, o, d); return g; };
   const nudge = (t, g, dx, dy, d = 0.05, back = 0.16) => { mv(t, g, dx, dy, d); mv(t + d, g, -dx, -dy, back, 6); };
-  return { L, P, F, E, S, k, N, R, sec, tx, xt, xb, yt, X, sgn, rect, bar, disk, poly, tri, say, sayAt, wide, shelf, wall, lo, hi, al: alpha, mv, tog: k.tog, open, pop, nudge, tint: k.tint };
+  return { L, P, F, E, S, k, N, R, sec, tx, xt, xb, yt, X, sgn, rect, bar, disk, poly, tri, say, sayAt, wide, shelf, holes, mid, wall, lo, hi, al: alpha, mv, tog: k.tog, open, pop, nudge, tint: k.tint };
 }
 
 // ---- pieces more than one program uses
@@ -39,8 +45,8 @@ function pieces(D) {
   const SPOT = [HOT, "#7a1d4d", "#3b1240", "#31e0ff", "#5b2a86"];
   T.pixels = (xa, xe, dirs = [-1, 1]) => { for (const dir of dirs) { let run = null; const put = (a, b, y, far) => { const box = (x0, x1, u, v, col, z, g) => rect(x0, Math.min(u, v), x1, Math.max(u, v), col, "B1", z, g); if (dir * (far - y) < 4) return; box(a, b, y, far, DEAD, 0); box(a, b, y, y + dir * Math.min(PX * 0.9, Math.abs(far - y)), HOT, 2);
         for (let x = a; x < b - 1; x += PX) { if (R() < 0.3) box(x, x + PX, y, y + dir * PX * 1.9, HOT, 2); if (R() < 0.4) { const d = 2 + Math.floor(R() * R() * 9), v = y + dir * (d + 1) * PX; if (dir * (far - v) > 0) box(x, x + PX, v - dir * PX, v, SPOT[Math.floor(R() * SPOT.length)], 1, R() < 0.35 ? T.flick[Math.floor(R() * 3)] : null); } } };
-      for (let x = xa; x < xe; x += PX) { const [f0, far0] = wall(dir, x + PX / 2), a = wall(dir, x + 1)[0], b = wall(dir, x + PX - 1)[0], f = dir < 0 ? Math.min(f0, a, b) : Math.max(f0, a, b), y = (dir < 0 ? Math.floor(f / PX + 0.4) : Math.ceil(f / PX - 0.4)) * PX, far = Math.round(far0 / 10) * 10, x1 = Math.min(xe, x + PX);
-        if (run && run.y === y && run.far === far && x1 - run.a <= 135) run.b = x1; else { if (run) put(run.a, run.b, run.y, run.far); run = { a: x, b: x1, y, far }; } } if (run) put(run.a, run.b, run.y, run.far); } };
+      for (let x = xa; x < xe; x += PX) { const [f0, far0] = wall(dir, x + PX / 2), a = wall(dir, x + 1)[0], b = wall(dir, x + PX - 1)[0], f = dir < 0 ? Math.min(f0, a, b) : Math.max(f0, a, b), open = far0 === f0, y = (dir < 0 ? Math.floor(f / PX + 0.4) : Math.ceil(f / PX - 0.4)) * PX, far = Math.round(far0 / 10) * 10, x1 = Math.min(xe, x + PX);
+        if (open) { if (run) put(run.a, run.b, run.y, run.far); run = null; continue; } if (run && run.y === y && run.far === far && x1 - run.a <= 135) run.b = x1; else { if (run) put(run.a, run.b, run.y, run.far); run = { a: x, b: x1, y, far }; } } if (run) put(run.a, run.b, run.y, run.far); } };
   T.spike = p => { const s = p.small ? 0.55 : 1, d = p.dir || 1; for (let i = 0; i < 4; i++) { const w = (26 - i * 7) * s, h = 7 * s, a = p.y + d * i * h, b = a + d * (h + 0.4); rect(p.x - w / 2, Math.min(a, b), p.x + w / 2, Math.max(a, b), i === 1 ? "#ff7a9a" : HOT, "B1", 8); } };
   T.lines = (x0, xe, y, n, col, z, d, g) => { for (let i = 0; i < n; i++) rect(x0, y - i * 13 - 5, x0 + (xe - x0) * (0.55 + 0.45 * R()), y - i * 13, col, z, d, g); };
   T.paper = (x, y, s, z, d, g) => { const pts = [[-0.5, -0.1], [-0.3, 0.42], [0.08, 0.5], [0.45, 0.3], [0.5, -0.15], [0.22, -0.48], [-0.25, -0.45]].map(q => [x + q[0] * s, y + q[1] * s]); poly(pts, WHITE, z, d, g); poly([pts[0], pts[1], [x, y]], "#d9d2c8", z, d + 1, g); poly([pts[4], pts[5], [x, y]], "#c9c0b4", z, d + 1, g); poly([pts[2], pts[3], [x, y]], "#e6dfd5", z, d + 1, g); };
@@ -135,7 +141,7 @@ function mail(D, T) {
 
 // ---- 96-111: the scanner. He is the bug
 function scan(D, T) {
-  const { k, S, R, rect, xb, xt, tx, sec, wide, al, mv, pop, X, yt } = D, x0 = xb(S.SCAN), x1 = D.L.F.at[0] + 60, G1 = "#123b35", y0 = wide((x0 + x1) / 2) - 460; const top = x => { const s = D.shelf(0, x); return s ? (s[0] + s[1]) / 2 : 1000; };
+  const { k, S, R, rect, xb, xt, tx, sec, wide, al, mv, pop, X, yt } = D, x0 = xb(S.SCAN), x1 = D.L.F.at[0] + 60, G1 = "#123b35", y0 = wide((x0 + x1) / 2) - 460; const top = x => x > D.L.X1 + 30 ? 1000 : D.mid(0, x);
   k.band(() => y0, top, x0, D.L.X1 + 520, 60, "#0b2b27", "B4", -9); for (let x = x0 + 20; x < x1 + 300; x += 46) rect(x, y0, x + 1.6, 900, G1, "B4", -8); for (let y = y0 + 10; y < 900; y += 46) k.rect(x0, y, x1 + 300, y + 1.6, G1, "B4", -8);
   T.pixels(x0, x1 + 20);
   T.box(S.SCAN - 0.01, S.TRASH + 0.5).forEach(p => { const g = D.open(tx(p.x0) - 1.3, p.dir > 0 ? -34 : 34), H = T.depth(p), a = Math.min(p.y, p.y - p.dir * H), b = Math.max(p.y, p.y - p.dir * H), x0 = p.x0, xe = Math.min(p.x1, D.L.F.at[0] + 40); rect(x0 - 3, a - 3, xe + 3, b + 3, "#d6ffe8", "B2", 0, g); rect(x0, a, xe, b, "#0b1a17", "B2", 1, g); rect(x0 - 3, p.dir > 0 ? p.y - 6 : p.y, xe + 3, p.dir > 0 ? p.y : p.y + 6, "#d6ffe8", "B2", 3, g);
@@ -147,39 +153,43 @@ function scan(D, T) {
 }
 
 // ---- the two turns: a key as big as a house under him, and an arrow that points the other way
-function turn(D, T, beat, words, col) {
+function turn(D, T, beat, words, col, tag) {
   const { k, P, F, sec, rect, say, sayAt, X, al, sgn, nudge } = D, i = D.L.F.turns.indexOf(beat), x = F.at[i], W = F.x(x, i), s = i % 2 ? -1 : 1, kick = P.kicks[i], y = kick.y, g = D.open(sec(beat) - 2.2), C2 = CK.mix(col, WHITE, 0.4);
   // the wall he bounces off: the panel of the command
   const a = W + s * 62, b = W + s * 560, xa = Math.min(a, b), xz = Math.max(a, b), ya = y - 170, yb = y + 560, cy = y + 210, cx = W + s * 175, PG = k.hidden(); al(sec(beat - 4.2), PG, 1, 0.15); al(sec(beat + 7.5), PG, 0, 0.15); k.rect(xa, ya, xz, yb, FRAME, "B1", 40, PG); k.rect(xa + 4, ya, xz - 4, yb, CK.mix(col, FRAME, 0.55), "B1", 41, PG); k.rect(Math.min(a, a + s * 10), ya, Math.max(a, a + s * 10), yb, C2, "B1", 42, PG);
   const A = k.group(), r = 52, ax = cx, w = 17; for (let n = 0; n < 9; n++) { const u = -1.25 + n * 2.5 / 9, v = u + 2.5 / 9 + 0.03; k.bar(ax + s * r * Math.cos(u), cy + r * Math.sin(u), ax + s * r * Math.cos(v), cy + r * Math.sin(v), w, WHITE, "B1", 45, [PG, A]); } { const ex = ax + s * r * Math.cos(1.25) - s * 8, ey = cy + r * Math.sin(1.25) + 3; k.poly([[ex - s * 40, ey], [ex, ey + 28], [ex, ey - 28]], WHITE, "B1", 46, [PG, A]); }
   k.bar(ax - s * 40, cy - r + 2, ax + s * 18, cy - r + 2, w, WHITE, "B1", 45, [PG, A]); sayAt(ax, cy - 100, words, 32, WHITE, "B1", 45, PG, { style: "block" }); nudge(sec(beat) - 0.05, A, -s * 14, 0, 0.08, 0.3);
+  // the two closed ends of the shelf he has just come through, and the shelf on its other side run on to the panel
+  tag(() => { for (const [u, v, y0, y1] of D.holes[i].blocks) for (const [m, col, z] of [[0, HOT, 3], [13, DEAD, 4]]) { const x0 = Math.min(u, v) + m, x1 = Math.max(u, v) - m, a = y0 + m, b = y1 - m; k.rect(x0 + PX, a, x1 - PX, b, col, "B1", z); k.rect(x0, a + PX, x1, b - PX, col, "B1", z); }
+  const f = D.shelf(1 - i, W - s * 15), fx = [W - s * 25, W + s * 62]; k.rect(Math.min(...fx), f[0], Math.max(...fx), f[1], HOT, "B1", 3); k.rect(Math.min(...fx), f[0] + 13, Math.max(...fx), f[1] - 13, DEAD, "B1", 4); });
   // the key he jumps from
-  const x0 = kick.x - 74, x1 = kick.x + 74, K1 = k.group(); rect(x0 - 4, y - 74, x1 + 4, y, FRAME, "B2", 30, K1); rect(x0, y - 70, x1, y - 4, SOFT, "B2", 31, K1); rect(x0 + 9, y - 58, x1 - 9, y - 8, WHITE, "B2", 32, K1); say(kick.x, y - 24, "CTRL " + (i ? "Y" : "Z"), 14, FRAME, "B2", 33, K1); nudge(sec(kick.b), K1, 0, -12, 0.04, 0.2); void g; void X; void al; void sgn; void T;
+  const x0 = kick.x - 74, x1 = kick.x + 74, K1 = k.group(); rect(x0 - 4, y - 74, x1 + 4, y, FRAME, "B2", 30, K1); rect(x0, y - 70, x1, y - 4, SOFT, "B2", 31, K1); const free = Math.min(60, ...[x0, kick.x, x1].map(v => y - D.lo(v))); rect(x0 + 9, y - 58, x1 - 9, y - 8, WHITE, "B2", 32, K1); say(kick.x, y - 6 - free / 2, "CTRL " + (i ? "Y" : "Z"), Math.max(9, Math.min(14, free - 18)), FRAME, "B2", 33, K1); nudge(sec(kick.b), K1, 0, -12, 0.04, 0.2); void g; void X; void al; void sgn; void T;
 }
 
 // ---- 113-129: the bin, from the inside
 function trash(D, T) {
-  const { k, S, L, R, rect, xb, tx, sec, al, mv, pop } = D, xa = L.X0 - 62, xe = L.X1 + 60, mid = (n, W) => { const s = D.shelf(n, Math.max(L.X0 - 30, Math.min(L.X1, W))); return s ? (s[0] + s[1]) / 2 : null; }, lo = W => mid(0, W) ?? 960, hi = W => mid(1, W) ?? 1190;
-  k.band(lo, hi, xa, xe, 60, "#4a3136", "B4", -9); for (let x = L.X0 - 40; x < L.X1; x += 64) for (const d of [-1, 1]) k.bar(x, 930, x + d * 300, 1230, 3.4, "#5c4044", "B4", -8);
+  const { k, S, L, R, rect, xb, tx, sec, al, mv, pop } = D, xa = L.X0 - 62, xe = L.X1 + 60, lo = W => D.mid(0, W), hi = W => D.mid(1, W);
+  k.band(lo, hi, xa, xe, 60, "#4a3136", "B4", -9); for (let x = L.X0 - 40; x < L.X1; x += 64) for (const d of [-1, 1]) if (x + d * 260 > xa && x + d * 260 < xe) k.bar(x, lo(x) + 12, x + d * 260, lo(x) + 272, 3.4, "#5c4044", "B4", -8);
   T.pixels(L.F.at[0] + 20, L.F.at[1] + 20);
   for (let i = 0; i < 16; i++) { const b = S.UNDO + 1 + i * 0.95, x = xb(b) + 60 + ((i * 0.37) % 1) * 200, g = pop(sec(b) - 0.3, 0.45, 0.15), W = D.X(x), y = hi(W) + 10; k.poly([[W - 13, y - 4], [W - 4, y + 13], [W + 12, y + 7], [W + 8, y - 12]], "#b58f86", "B4", 2, g); mv(sec(b) - 0.3, g, D.sgn(x) * 30, -260, 1.7, 2); }
   T.box(S.UNDO, S.REDO - 0.2).forEach(p => { const g = D.open(tx(p.x0) - 1.2, p.dir > 0 ? -30 : 30), H = p.dir > 0 ? T.depth(p) : Math.min(120, T.depth(p)), a = Math.max(p.x0, L.F.at[0] - 40), z = Math.min(p.x1, L.F.at[1] + 40), y = p.y; if (p.dir > 0) T.win(a, z, y - H, y, { g, bar: "#b5573f", face: "#f3e7da", title: "TRASH" }); else { rect(a - 3, y, z + 3, y + H, FRAME, "B2", 0, g); rect(a, y + 3, z, y + H, "#f3e7da", "B2", 1, g); rect(a, y + 3, z, y + 13, "#b5573f", "B2", 2, g); }
-    for (let m = 0; m < 5; m++) T.paper(a + 22 + (z - a - 44) * ((m * 0.37) % 1), p.dir > 0 ? y - 46 - (m * 23) % 60 : y + 30 + ((m * 23) % 40), 20 + (m % 3) * 5, "B2", 6 + m * 3, g); T.close(p, T.answer(p, g), g); });
+    for (let m = 0; m < 5; m++) if (p.dir < 0 || H > 75) T.paper(a + 22 + (z - a - 44) * ((m * 0.37) % 1), p.dir > 0 ? y - 42 - (m * 23) % (H - 70) : y + 30 + ((m * 23) % 40), 20 + (m % 3) * 5, "B2", 6 + m * 3, g); T.close(p, T.answer(p, g), g); });
   void R; void al;
 }
 
 // ---- 129-144: the music player. The walls are the bars of the song
 function music(D, T) {
-  const { k, S, L, E, rect, xb, sec, mv, al, wall, wide } = D, x0 = L.F.at[1], x1 = xb(S.WAIT) + 6, C1 = "#2a1c52", C2 = "#3a2870", BODY = "#170d2e", at = W => { const s = D.shelf(1, W); return s ? (s[0] + s[1]) / 2 : null; }, w1 = L.F.x(x1), base = W => at(W) ?? wide(L.F.at[1] + 0 + (W - L.X0)) - 420;
-  k.band(base, () => 1960, L.X0 - 62, w1, 60, C1, "B4", -9);
+  const { k, S, L, E, rect, xb, sec, mv, al, wall, wide } = D, x0 = L.F.at[1], x1 = xb(S.WAIT) + 6, C1 = "#2a1c52", C2 = "#3a2870", BODY = "#170d2e", w1 = L.F.x(x1), base = W => D.mid(1, W);
+  k.band(base, () => 1960, L.X0 - 62, w1, 60, C1, "B4", -7);
+  k.rect(w1 - 335, 500, w1, 1175, DEAD, "B4", -3);   // the wheel comes up here
   // far bars, soft and wide, dancing in turns
   const FAR = Array.from({ length: 6 }, () => k.group()); for (let W = L.X0 - 56, i = 0; W < w1 - 30; W += 62, i++) { const y = Math.max(base(W), 1180) + 20, h = 190 + 130 * Math.abs(Math.sin(i * 1.9) * Math.cos(i * 0.7)); k.rect(W, y, W + 44, y + h, C2, "B4", -6, FAR[i % 6]); k.rect(W, y + h - 10, W + 44, y + h, "#6a4bb8", "B4", -5, FAR[i % 6]); }
   FAR.forEach((g, i) => { for (let b = 129 + (i % 3) * 0.5; b < S.WAIT + 1; b += 1.5) { const h = 34 + ((i * 7 + b * 3) % 4) * 12; mv(sec(b), g, 0, h, 0.1, 2); mv(sec(b) + 0.1, g, 0, -h, 0.5, 2); } });
   T.pixels(L.F.at[1] + 20, xb(S.MUSIC) - 6);
-  const NEAR = Array.from({ length: 8 }, () => k.group()), W = 30, xs = xb(S.MUSIC) - 6; for (const dir of [-1, 1]) for (let x = xs, i = 0; x < x1; x += W, i++) { const xe = Math.min(x1, x + W), q = [0.02, 0.5, 0.98].map(u => wall(dir, x + (xe - x) * u)), f = dir < 0 ? Math.max(...q.map(v => v[0])) - 3 : Math.min(...q.map(v => v[0])) + 3, far = q[1][1], g = NEAR[(i * 3 + (dir > 0 ? 4 : 0)) % 8], b = (u, v, c, z, gg, m = 2) => rect(x + m, Math.min(u, v), xe - m, Math.max(u, v), c, "B1", z, gg);
+  const NEAR = Array.from({ length: 8 }, () => k.group()), W = 30, xs = xb(S.MUSIC) - 6; for (const dir of [-1, 1]) for (let x = xs, i = 0; x < x1; x += W, i++) { const xe = Math.min(x1, x + W), q = [0.02, 0.5, 0.98].map(u => wall(dir, x + (xe - x) * u)), f = dir < 0 ? Math.max(...q.map(v => v[0])) - 3 : Math.min(...q.map(v => v[0])) + 3, far = q[1][1], wheel = 965 + Math.sqrt(Math.max(0, 400 ** 2 - (L.F.x(x + W) - w1) ** 2)); if (dir < 0 && Math.abs(L.F.x(x) - w1) < 330 && wheel > f - 6) continue; const g = NEAR[(i * 3 + (dir > 0 ? 4 : 0)) % 8], b = (u, v, c, z, gg, m = 2) => rect(x + m, Math.min(u, v), xe - m, Math.max(u, v), c, "B1", z, gg);
     b(f + dir * 9, far, BODY, 0, null, 0); b(f + dir * 2, far, "#4b2f86", 1); if (dir * (far - f) > 24) b(f + dir * 14, f + dir * Math.min(Math.abs(far - f), 14 + 22 * (2 + i % 3)), "#8f6bff", 2, g); b(f, f + dir * Math.min(14, Math.abs(far - f)), HOT, 4); for (let n = 1; n < 6; n++) { const y = f + dir * (14 + n * 22); if (dir * (far - y) > 6) b(y, y + dir * 4, BODY, 3); } }
   NEAR.forEach((g, i) => { al(0, g, 0, 0); for (let b = S.MUSIC + (i % 4) * 0.5; b < S.WAIT; b += 2) { al(sec(b), g, 1, 0.05); al(sec(b) + 0.07, g, 0, 0.4); } });
-  T.box(S.REDO - 0.2, S.MUSIC + 2.4).forEach(p => { const g = D.open(D.tx(p.x0) - 1.2), H = T.depth(p); T.win(p.x0, p.x1, p.y - H, p.y, { g, bar: "#d94f92", title: "MUSIC" }); T.answer(p, g); }); void E;
+  T.box(S.REDO - 0.2, S.MUSIC + 2.4).forEach(p => { const g = D.open(D.tx(p.x0) - 1.2), H = Math.min(110, T.depth(p)); T.win(p.x0, p.x1, p.y - H, p.y, { g, bar: "#d94f92", title: "MUSIC" }); T.answer(p, g); }); void E;
 }
 
 // ---- 144-160: PLEASE WAIT. A loading wheel turns under him: its segments are the ground (the ground itself stays straight; the wheel turns past)
@@ -193,11 +203,13 @@ function wait(D, T) {
   const rim = RAD - 150; arc(0, 6.2832, rim - 120, rim - 8, DEAD, "B2", -10, 0.17); arc(0, 6.2832, rim - 10, rim, HOT, "B2", -9, 0.12); for (let i = 0; i < 40; i++) { const u = i * 6.2832 / 40; if (i % 2) k.bar(...at(rim - 2, u), ...at(rim + 9, u), 15, HOT, "B2", -9, H); if (i % 3 === 0) k.bar(...at(rim - 70 + (i % 5) * 10, u), ...at(rim - 54 + (i % 5) * 10, u), 15, "#7a1d4d", "B2", -8, H); }
   const tone = i => CK.mix("#f4f7ff", "#9fb0d6", (i % 6) / 6); T.box(S.WAIT - 0.3, S.CRASH - 0.1).forEach((p, i) => { const a = (Math.max(p.x0, xL - 330) - xL) / RAD, b = (p.x1 - xL) / RAD, r = p.y - cy; arc(a - 0.008, b + 0.008, r - 46, r - 1, FRAME, "B2", 0); arc(a, b, r - 42, r - 4, tone(i), "B2", 1); arc(a, b, r - 9, r, WHITE, "B2", 2); arc(a, b, r - 42, r - 36, BLUE, "B2", 2);
     const s = T.stands(p); if (s && s[0] > 0.5) { const f = k.hidden(); for (let v = a; v < b - 0.02; v += 0.09) { const e = Math.min(b, v + 0.09); k.poly([at(r - 36, v), at(r - 9, v), at(r - 9, e), at(r - 36, e)], "#7ea6ff", "B2", 3, [H, f]); } al(s[0], f, 1, 0.03); al(s[0] + 0.08, f, 0, 0.35); } });
-  for (const p of P.spikes.filter(p => p.b >= S.WAIT && p.b < S.CRASH)) { const u = (p.x - xL) / RAD, r = p.y - cy; for (let i = 0; i < 4; i++) k.bar(...at(r + i * 7, u), ...at(r + (i + 1) * 7 + 0.4, u), 26 - i * 7, i === 1 ? "#ff7a9a" : HOT, "B1", 8, H); }
-  for (const q of L.guards.filter(q => q.x > x0 && q.x < x1)) { const u = (q.x - xL) / RAD, r = q.y - cy, w = q.r * 1.5; k.bar(...at(r - w / 2, u), ...at(r + w / 2, u), w, HOT, "B1", 6, H); k.bar(...at(r - w / 4, u), ...at(r + w / 4, u), w / 2, DEAD, "B1", 7, H); }
+  // the wheel is one turn long: what stands on it shows only once it comes round to him
+  const late = x => D.pop(Math.max(on, D.tx(x) - 2.6), 1, 0.2);
+  for (const p of P.spikes.filter(p => p.b >= S.WAIT && p.b < S.CRASH)) { const u = (p.x - xL) / RAD, r = p.y - cy, g = late(p.x); for (let i = 0; i < 4; i++) k.bar(...at(r + i * 7, u), ...at(r + (i + 1) * 7 + 0.4, u), 26 - i * 7, i === 1 ? "#ff7a9a" : HOT, "B1", 8, [H, g]); }
+  for (const q of L.guards.filter(q => q.x > x0 && q.x < x1)) { const u = (q.x - xL) / RAD, r = q.y - cy, w = q.r * 1.5, g = late(q.x); k.bar(...at(r - w / 2, u), ...at(r + w / 2, u), w, HOT, "B1", 6, [H, g]); k.bar(...at(r - w / 4, u), ...at(r + w / 4, u), w / 2, DEAD, "B1", 7, [H, g]); }
   k.at(tL, K.lockX(0, H, tE - tL, 1)); k.at(tL, K.rotate(0, H, -(xE - xL) / RAD * 57.2958, tE - tL, { centre: hub }));
   // the words, riding along behind him, and the dots that count
-  const W = k.hidden(), wx = cx + AHEAD, wy = 1365 + 158; sayAt(wx, wy, "PLEASE WAIT", 34, "#7086b4", "B4", 4, W, { style: "block" }); for (let i = 0; i < 9; i++) { const g = k.group(); k.rect(wx - 128 + i * 30, wy - 48, wx - 108 + i * 30, wy - 36, "#7086b4", "B4", 4, [W, g]); al(0, g, 0.25, 0); al(sec(S.WAIT + 1 + i * 1.6), g, 1, 0.1); } al(sec(S.WAIT + 0.7), W, 1, 0.2); al(sec(S.CRASH - 3.6), W, 0, 0.2); k.at(tL, K.lockX(0, W, tE - tL, 1));
+  const W = k.hidden(), wx = cx + AHEAD, wy = 1365 + 205; sayAt(wx, wy, "PLEASE WAIT", 34, "#7086b4", "B4", 4, W, { style: "block" }); for (let i = 0; i < 9; i++) { const g = k.group(); k.rect(wx - 128 + i * 30, wy - 48, wx - 108 + i * 30, wy - 36, "#7086b4", "B4", 4, [W, g]); al(0, g, 0.25, 0); al(sec(S.WAIT + 1 + i * 1.6), g, 1, 0.1); } al(sec(S.WAIT + 0.7), W, 1, 0.2); al(sec(S.CRASH - 3.6), W, 0, 0.2); k.at(tL, K.lockX(0, W, tE - tL, 1));
 }
 
 // ---- 160-176: the crash, at double speed, between windows that leave their trails
@@ -216,16 +228,16 @@ function crash(D, T) {
 
 // ---- 176-192: the chat. Everybody writes to him at once
 function chat(D, T) {
-  const { k, S, P, rect, say, xb, sec, wide, al, mv, pop, tx, xt, yt } = D, HOME = P.pads[P.pads.length - 1], x0 = xb(S.CHAT) + 6, x1 = HOME.x0 - 3, ym = wide((x0 + x1) / 2), BG = "#4b4a86", B2 = "#5a5999"; pane(D, x0, x1, ym - 640, ym + 640, BG, "B4", -9);
+  const { k, S, P, rect, say, xb, sec, wide, al, mv, pop, tx, xt, yt } = D, HOME = P.pads[P.pads.length - 1], x0 = xb(S.CHAT) + 6, x1 = HOME.x0 - 3, ym = wide((x0 + x1) / 2), BG = "#4b4a86", B2 = "#5a5999"; pane(D, x0, xb(S.STOP) + 6, ym - 640, ym + 640, BG, "B4", -9);
   for (let i = 0; i < 34; i++) { const x = x0 + 40 + i * (x1 - x0 - 80) / 34, y = wide(x) - 190 + ((i * 0.618) % 1) * 400, w = 70 + (i * 29) % 70, r = i % 2; rect(x, y, x + w, y + 30, B2, "B4", -7, pop(sec(S.CHAT) - 1 + i * 0.22, 1, 0.05)); void r; }
-  T.pixels(x0, x1);
+  T.pixels(x0, x1); T.pixels(x1, xb(S.STOP) + 6, [1]);
   const WORDS = ["HEY", "STOP", "COME BACK", "NOW", "HELLO", "PLEASE", "LAST WARNING", "HELP", "OK BYE"]; T.box(S.CHAT + 0.2, S.STOP - 0.5).filter(p => p !== HOME).forEach((p, n) => { const mine = n % 2, c = mine ? "#8fd0ff" : FACE, g = D.open(tx(p.x0) - 1.3), H = 58, x0 = p.x0, xe = p.x1, y = p.y, w = WORDS[n % WORDS.length], len = w.length * 15.5; rect(x0 + 8, y - H - 10, xe + 8, y - 10, "#000000", "B2", -1, g, { opacity: 0.28 }); rect(x0 - 3, y - H, xe + 3, y, FRAME, "B2", 0, g); rect(x0, y - H + 3, xe, y - 3, c, "B2", 1, g); rect(x0, y - 7, xe, y - 3, WHITE, "B2", 2, g); const u = mine ? xe - 46 : x0 + 16; k.poly([[D.X(u - 2), y - H + 2], [D.X(u + 32), y - H + 2], [D.X(mine ? u + 32 : u - 2), y - H - 26]], FRAME, "B2", 0, g); k.poly([[D.X(u + 2), y - H + 4], [D.X(u + 28), y - H + 4], [D.X(mine ? u + 28 : u + 2), y - H - 20]], c, "B2", 1, g);
     say((x0 + xe) / 2, y - H / 2 - 2, w, Math.min(17, (xe - x0 - 24) / len * 16.5), "#2b3350", "B2", 4, g, { style: "clean" }); T.close({ ...p }, T.answer(p, g), g); });
   for (const p of P.pads.filter(p => p.slide && p.b > S.CHAT - 0.5)) T.ledge(p);
   // somebody is typing
   for (let b = S.CHAT + 1; b < S.STOP - 1; b += 4) { const x = xb(b) + 230, y = wide(x) + 170, g = pop(sec(b) - 0.5, 1, 0.08); rect(x - 48, y - 17, x + 48, y + 17, "#6f6eb0", "B4", 0, g); for (let i = 0; i < 3; i++) { const q = k.group(); rect(x - 28 + i * 24, y - 5, x - 18 + i * 24, y + 5, "#a9a8dc", "B4", 1, [g, q]); for (let n = 0; n < 6; n++) { D.mv(sec(b) - 0.4 + n * 0.45 + i * 0.12, q, 0, 6, 0.12, 0); D.mv(sec(b) - 0.28 + n * 0.45 + i * 0.12, q, 0, -6, 0.12, 0); } } }
   // everybody has a pointer here: three more, with their names, wander along behind him
-  [["ANN", "#ff9f5a", -210, 150, 1.1], ["BOB", "#5ad1c8", 250, 185, 0.8], ["KIM", "#e58bd8", 60, 235, 1.4]].forEach(([w, c, dx, dy, f], i) => { const g = k.hidden(), a = sec(S.CHAT) + 0.5 + i * 0.9, b = sec(S.STOP) - 0.4, at = t => { const x = xt(t); return [D.X(x) + dx + 60 * Math.sin(t * f + i * 2), wide(x) + dy + 26 * Math.sin(t * f * 1.7 + i)]; }; k.poly([[0, 0], [0, -38], [27, -26]], c, "B4", 6, g); k.rect(14, -58, 22 + w.length * 13, -38, c, "B4", 6, g); D.sayAt(18 + w.length * 6.5, -48, w, 11, FRAME, "B4", 7, g);
+  [["ANN", "#ff9f5a", -265, 175, 1.1], ["BOB", "#5ad1c8", 250, 185, 0.8], ["KIM", "#e58bd8", 60, 235, 1.4]].forEach(([w, c, dx, dy, f], i) => { const g = k.hidden(), a = sec(S.CHAT) + 0.5 + i * 0.9, b = sec(S.STOP) - 1.3, at = t => { const x = xt(t); return [D.X(x) + dx + 60 * Math.sin(t * f + i * 2), wide(x) + dy + 26 * Math.sin(t * f * 1.7 + i)]; }; k.poly([[0, 0], [0, -38], [27, -26]], c, "B4", 6, g); k.rect(14, -58, 22 + w.length * 13, -38, c, "B4", 6, g); D.sayAt(18 + w.length * 6.5, -48, w, 11, FRAME, "B4", 7, g);
     let q = at(a); mv(0, g, q[0], q[1], 0); al(a, g, 0.75, 0.2); for (let t = a; t < b; t += 0.3) { const n = at(t + 0.3); mv(t, g, n[0] - q[0], n[1] - q[1], 0.3, 0); q = n; } al(b, g, 0, 0.2); }); void yt;
 }
 
@@ -233,7 +245,7 @@ function chat(D, T) {
 const DAWN = ["#24406f", "#4b5f94", "#8b7ba6", "#d59a97", "#f4c79a"];
 function home(D, T) {
   const { k, S, P, L, rect, bar, disk, say, tri, xb, sec, wide, al, mv, pop, tx } = D, x0 = xb(S.STOP) + 6, xe = L.last.x + 700, pad = P.pads[P.pads.length - 1], y = pad.y, t0 = sec(195), tO = sec(196.6), YB = y - 700; sky(D, x0, xe, YB, DAWN.slice().reverse(), "dawn");
-  const HL = ["#7d6b93", "#5f5a86", "#454b77"]; HL.forEach((c, i) => k.band(() => D.L.F.x(0) * 0 + YB, W => y - 20 - i * 70 + (64 - i * 8) * Math.sin(W / (420 - i * 90) + i * 2), L.F.x(x0), L.F.x(xe), 70, c, "B5", -14 + i)); const cE = xb(200.4) + AHEAD, sx = cE - 60, SUN = k.group(); disk(sx, y + 78, 130, 130, "#ffe3b8", "B5", -17, SUN); mv(0, SUN, 0, -150, 0); mv(sec(197.2), SUN, 0, 150, 2.6, 3);
+  const HL = ["#7d6b93", "#5f5a86", "#454b77"]; HL.forEach((c, i) => k.band(() => D.L.F.x(0) * 0 + YB, W => y - 20 - i * 70 + (64 - i * 8) * Math.sin(W / (420 - i * 90) + i * 2), L.F.x(x0), L.F.x(xe), 70, c, "B5", -14 + i)); const cE = xb(200.4) + 185 + AHEAD, sx = cE - 60, SUN = k.group(); disk(sx, y + 78, 130, 130, "#ffe3b8", "B5", -17, SUN); mv(0, SUN, 0, -150, 0); mv(sec(197.2), SUN, 0, 150, 2.6, 3);
   T.win(pad.x0, xe, y - 240, y, { bar: "#3d7bff", title: "HOME", plain: true }); say(pad.x0 + 60, y - 14.6, "HOME", 11, WHITE, "B2", 6); for (let x = pad.x0 + 60, i = 0; x < xe; x += 92, i++) { const c = ["#ffcf6b", "#9fb4dd", "#8fd6b4"][i % 3]; rect(x - 18, y - 84, x + 18, y - 46, c, "B2", 6); rect(x - 18, y - 46, x - 3, y - 41, c, "B2", 6); rect(x - 22, y - 100, x + 22, y - 94, SOFT, "B2", 6); }
   // the wrong button
   const bx = xb(194.8) + 40, by = y + 118, g = D.open(sec(192.6)), press = sec(194.7); T.win(bx - 92, bx + 92, by - 42, by + 52, { g, bar: "#33405f", title: "POWER" }); rect(bx - 72, by - 28, bx + 72, by + 14, "#b5352b", "B2", 10, g); rect(bx - 70, by - 26, bx + 70, by + 12, "#e2574c", "B2", 11, g); say(bx, by - 7, "RESTART", 16, WHITE, "B2", 14, g); mv(press, g, 0, -4, 0.05); mv(press + 0.08, g, 0, 4, 0.08); al(tO - 0.3, g, 0, 0.1);
@@ -243,15 +255,15 @@ function home(D, T) {
   const cx = xb(195.8) + 60; for (let i = 0; i < 5; i++) { const q = pop(t0 + 0.25 + i * 0.09, 1, 0.05); rect(cx - 74 + i * 32, y + 66, cx - 54 + i * 32, y + 78, "#6d8fe8", "B2", 64, q); al(tO, q, 0, 0.1); }
   // his files are back, one by one as he passes, round the rising sun; the sign rides in the corner
   for (let x = xb(197.2), i = 0; x < cE + 60; x += 104, i++) { if (Math.abs(x - sx) < 95) continue; icon(D, x, y + 88 + 12 * Math.sin(x / 90), i % 3, 0.75, "B4", pop(Math.min(tx(x - 40), sec(200.6)), 0.8, 0.2)); }
-  say(cE - 170, y + 176, "WELCOME BACK", 22, "#5a4a78", "B4", 5, pop(sec(199.3), 1, 0.3), { style: "block" });
+  say(cE - 170, y + 176, "WELCOME BACK", 22, "#5a4a78", "B4", 5, pop(sec(200.7), 1, 0.3), { style: "block" });
   void bar; void tri; void wide; void tx;
 }
 
 // ---- each gate: a pane of light across the way, with what he turns into on it
-function gates(D) {
+function gates(D, inStorey) {
   const { P, k, rect, bar, disk, poly, al, tx, lo, hi } = D, ICON = { wave(x, y, g) { bar(x - 16, y - 12, x, y + 12, 5, FRAME, "B2", 54, g); bar(x, y + 12, x + 16, y - 12, 5, FRAME, "B2", 54, g); }, spider(x, y, g) { disk(x, y, 20, 17, FRAME, "B2", 54, g); for (const s of [-1, 1]) for (const d of [-9, 0, 9]) bar(x, y + d * 0.3, x + s * 19, y + d * 1.5, 3, FRAME, "B2", 54, g); }, ship(x, y, g) { poly([[x - 19, y - 6], [x + 20, y + 13], [x - 5, y - 15]], FRAME, "B2", 54, g); poly([[x - 19, y - 2], [x + 20, y + 13], [x - 22, y + 11]], GREY, "B2", 55, g); }, ball(x, y, g) { rect(x - 9, y - 14, x + 9, y + 14, FRAME, "B2", 54, g); rect(x - 14, y - 9, x + 14, y + 9, FRAME, "B2", 54, g); rect(x - 5, y - 5, x + 5, y + 5, AMBER, "B2", 55, g); },
     cube(x, y, g) { rect(x - 13, y - 13, x + 13, y + 13, FRAME, "B2", 54, g); rect(x - 8, y - 8, x + 8, y + 8, AMBER, "B2", 55, g); }, ufo(x, y, g) { rect(x - 18, y - 7, x + 18, y + 1, FRAME, "B2", 54, g); rect(x - 9, y + 1, x + 9, y + 11, AMBER, "B2", 54, g); bar(x - 9, y - 7, x - 13, y - 14, 3, FRAME, "B2", 54, g); bar(x + 9, y - 7, x + 13, y - 14, 3, FRAME, "B2", 54, g); }, robot(x, y, g) { rect(x - 10, y - 2, x + 10, y + 14, FRAME, "B2", 54, g); rect(x - 5, y + 4, x + 5, y + 9, AMBER, "B2", 55, g); for (const s of [-1, 1]) { bar(x + s * 6, y - 2, x + s * 12, y - 8, 4, FRAME, "B2", 54, g); bar(x + s * 12, y - 8, x + s * 9, y - 15, 4, FRAME, "B2", 54, g); } } };
-  for (const q of P.gates) { if (!ICON[q.kind]) continue; const st = P.path[Math.round(tx(q.x) * 240)], a = Math.max(lo(q.x), st.grounded && st.grav > 0 ? st.y - 15 : q.y - 200), b = Math.min(hi(q.x), q.y + 235), t = tx(q.x), g = k.group(), f = k.hidden(); rect(q.x - 10, a, q.x + 10, b, WHITE, "B2", 50, g, { opacity: 0.75 }); for (const s of [-1, 1]) rect(q.x + s * 13 - 3, a, q.x + s * 13 + 3, b, AMBER, "B2", 51, g); const y = Math.min(q.y + 92, b - 40); rect(q.x - 31, y - 29, q.x + 31, y + 29, FRAME, "B2", 52, g); rect(q.x - 27, y - 25, q.x + 27, y + 25, WHITE, "B2", 53, g); ICON[q.kind](q.x, y, g); al(t + 0.12, g, 0.25, 0.4); rect(q.x - 16, a, q.x + 80, b, WHITE, "B2", 56, f, { opacity: 0.5 }); al(t, f, 0.8, 0.03); al(t + 0.05, f, 0, 0.35); }
+  for (const q of P.gates) if (ICON[q.kind]) inStorey(q.x, () => { const st = P.path[Math.round(tx(q.x) * 240)], a = Math.max(lo(q.x), st.grounded && st.grav > 0 ? st.y - 15 : q.y - 200), b = Math.min(hi(q.x), q.y + 235), t = tx(q.x), g = k.group(), f = k.hidden(); rect(q.x - 10, a, q.x + 10, b, WHITE, "B2", 50, g, { opacity: 0.75 }); for (const s of [-1, 1]) rect(q.x + s * 13 - 3, a, q.x + s * 13 + 3, b, AMBER, "B2", 51, g); const y = Math.min(q.y + 92, b - 40); rect(q.x - 31, y - 29, q.x + 31, y + 29, FRAME, "B2", 52, g); rect(q.x - 27, y - 25, q.x + 27, y + 25, WHITE, "B2", 53, g); ICON[q.kind](q.x, y, g); al(t + 0.12, g, 0.25, 0.4); rect(q.x - 16, a, q.x + 80, b, WHITE, "B2", 56, f, { opacity: 0.5 }); al(t, f, 0.8, 0.03); al(t + 0.05, f, 0, 0.35); });
 }
 
 // ---- the pointer: always a moment behind, closing what he has just left. It lets go of him inside the programs that have their own hunters
@@ -265,8 +277,13 @@ function pointer(D, T) {
 }
 
 function draw(L) {
-  const D = brush(L), T = pieces(D), { k, S, P, sec, xt, yt, X, sgn } = D; desktop(D, T); paint(D, T); copy(D, T); mail(D, T); scan(D, T); trash(D, T); music(D, T); wait(D, T); crash(D, T); chat(D, T); home(D, T); turn(D, T, S.UNDO, "UNDO", "#1e8f6a"); turn(D, T, S.REDO, "REDO", "#7a4bd0"); gates(D);
-  const inWait = x => x > D.xb(S.WAIT) + 6 && x < D.xb(S.CRASH) + 4; for (const p of P.spikes) if (!inWait(p.x)) T.spike(p); for (const q of L.guards) if (!inWait(q.x)) T.lump(q.x, q.y, 17); for (const q of L.thorns) T.stalk(q); pointer(D, T);
+  const D = brush(L), T = pieces(D), { k, S, P, sec, xb, xt, yt, X, sgn } = D; desktop(D, T); paint(D, T); copy(D, T); mail(D, T); 
+  // the three storeys lie on top of each other: only the one he is in, and the one he is about to reach, are there
+  const x3 = xb(S.SCAN) + 6, STOREY = [[0, S.UNDO + 4], [S.UNDO - 3.5, S.REDO + 3.5], [S.REDO - 3.5, null]].map(([a, b]) => { const g = k.group(); if (a) { k.al(0, g, 0, 0); k.al(sec(a), g, 1, 0.35); } if (b) k.al(sec(b), g, 0, 0.35); return g; });
+  const tag = (g, f) => { const n = k.out.length; f(); for (const o of k.out.slice(n)) o.props["57"] = (o.props["57"] ? o.props["57"] + "." : "") + g; }, inStorey = (x, f) => { const n = x < x3 || x > xb(S.WAIT) + 6 ? -1 : L.F.part(x); if (n < 0) f(); else tag(STOREY[n], f); };
+  k.band(W => D.shelf(0, Math.max(L.X0 - 30, Math.min(L.X1, W)))[0] - 200, () => 2100, X(x3), L.X1 + 62, 120, DEAD, "B4", -12);
+  tag(STOREY[0], () => scan(D, T)); tag(STOREY[1], () => trash(D, T)); tag(STOREY[2], () => music(D, T)); wait(D, T); crash(D, T); chat(D, T); home(D, T); turn(D, T, S.UNDO, "UNDO", "#1e8f6a", f => tag(STOREY[1], f)); turn(D, T, S.REDO, "REDO", "#7a4bd0", f => tag(STOREY[2], f)); gates(D, inStorey);
+  const inWait = x => x > D.xb(S.WAIT) + 6 && x < D.xb(S.CRASH) + 4; for (const p of P.spikes) if (!inWait(p.x)) inStorey(p.x, () => T.spike(p)); for (const q of L.guards) if (!inWait(q.x)) inStorey(q.x, () => T.lump(q.x, q.y, 17)); for (const q of L.thorns) inStorey(q.x, () => T.stalk(q)); pointer(D, T);
   // the camera: a little ahead of him, swinging over softly at the two turns
   const T1 = (P.path.length - 1) / 240, soft = (f, t, w, n = 10) => { let v = 0; for (let i = -n; i <= n; i++) v += f(Math.max(0, Math.min(T1, t + i * w / n))); return v / (2 * n + 1); }, stop = sec(200.4), px = t => { const x = xt(t); return X(x) + (t > T1 ? 0 : 0); };
   k.camera(t => { const u = Math.min(t, stop + 0.6 * (1 - Math.exp(-(Math.max(0, t - stop)) / 0.6))); return { x: px(u) + AHEAD * soft(v => sgn(xt(v)), u, 0.55), y: soft(yt, u, 0.9) + 6 }; }, [[0, 0.86], [sec(S.POP) - 0.4, 0.78, 0.9], [sec(S.PAINT) - 0.4, 0.74, 0.8], [sec(43.6), 0.68, 0.7], [sec(S.COPY) - 0.2, 0.84, 0.7], [sec(S.MAIL) - 0.3, 0.72, 0.8], [sec(83.6), 0.78, 0.7], [sec(S.SCAN) - 0.3, 0.84, 0.7], [sec(111.4), 0.7, 0.7], [sec(115), 0.82, 0.8], [sec(127.4), 0.68, 0.7], [sec(131), 0.76, 0.8], [sec(143.6), 0.68, 0.8], [sec(159.8), 0.72, 0.5], [sec(176), 0.8, 0.8], [sec(191.6), 0.84, 0.8]]);
