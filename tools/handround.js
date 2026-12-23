@@ -25,6 +25,7 @@ const STEPS = [
   ["curved walls", (s, r) => [T("curvejoin.js"), s, "--route", r, "--write"]],
   ["portal stacks", (s, r) => [T("portalstack.js"), s, "--route", r, "--write"]],
   ["portals caught", (s, r) => [T("gatecatch.js"), s, "--route", r, "--write"]],   // after the stacks: they may move or hide one
+  ["over it again", (s, r) => [T("rideover.js"), s, "--route", r, "--write"]],   // (a fair door opened a roof after the first look: a wave held from its gate rode 6 s over GDLM 130, 2026-12-23)
   ["camera", (s, r) => [T("camplan.js"), s, "--route", r, "--write"]],
 ];
 // {done, bad}: does the route clear, and how many mode changes give no grace

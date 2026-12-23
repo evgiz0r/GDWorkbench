@@ -25,3 +25,27 @@ CONCEPTS.md has the ideas. Every run is the lab's planned route, played from its
 - The echoes trail him by 1.600, 0.800 and 0.400 s, each within 0.8 units (rms); the second is gone by 15.1 s; the end (door, town, sun) as drawn.
 - Left, small: very faint upright lines in rewind's sky at 7 s, a hairline seam in its arrows, a few flat-topped light facets in the crystals.
 - Open: why a held jump leaves one tick early in the echo room (tick 458) while the other three labs match.
+
+## Round 3: chess, giant, pinball (2026-12-23, as first built)
+| lab | GD | difference from the sim | fps median / 1% low | load | objects |
+|---|---|---|---|---|---|
+| chess | cleared 1 of 1 | 18 ticks, one tick each (jumps leave a tick early), x never | 60 / 57 | 198 ms | 20,877 |
+| giant | cleared 1 of 1 | 8 ticks, one tick each | 60 / 56 | 231 ms | 16,719 |
+| pinball | cleared 1 of 1 | none during play | 60 / 55 | 199 ms | 8,031 |
+
+- Chess: captured pieces tumbled to another spot than in the viewer, since their hub stayed behind while they moved (fixed: the hub moves too;
+  the viewer's own model in lib/vfx.js `pose` is still open), and CHECKMATE left the screen half read (fixed: it goes along with the view).
+- Pinball: hardly any trail behind the ball, and at 15 s GD's view sits ~22 units beside the viewer's. Giant: fine stripes in the half-faded mouth
+  at 14 s, small notches where lava bands meet ledges. All small, left for a full level.
+- GD's progress bar jumps back and forth in giant and pinball, because the play goes both ways: hide it (or live with it) in a full level.
+
+## Round 4: desktop, and chess after its fixes (2026-12-23)
+| lab | GD | difference from the sim | fps median / 1% low | load | objects |
+|---|---|---|---|---|---|
+| desktop | cleared 2 of 2 | some jumps and one spider teleport (14.65 s) one tick late, x never | 60 / 56 | 0.2 s | 18,609 |
+| chess | cleared 2 of 2 | some jumps and one spider teleport (13.50 s) one tick late, x never | 60 / 58 | 0.2 s | 20,924 |
+
+- 28 pictures match the viewer. Small faults seen in both and fixed after the run (drawing only, the play is the same; the fixes are seen in the
+  viewer, not yet in GD): paper balls over the SHUT DOWN button's edge, a blank moment before the last words, light lines in the checkmate flash
+  (overlapping pieces of one see-through square: `rect(..., { flat: true })`), white pieces cut by the ledge, CHECKMATE left behind in the last half second.
+- Dash orbs look like small green arrows in GD and the cube spins in a dash; the viewer draws a ring and a level cube. Open in the viewer.

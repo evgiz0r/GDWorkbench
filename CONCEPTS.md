@@ -27,16 +27,19 @@ frame? Does the thing itself decide what is safe and what kills? Has GD seen it?
 | **Living chessboard** (GDLM chess lab, 30 s, 40 presses) | he is a chess piece on a huge board, and moves as that piece moves: knight = cube hops, bishop = wave along the diagonals, rook = spider along the files, queen = dash orbs in straight and slanted lines; checkmate at the end | squares the enemy attacks are red and kill, pale squares are his way | play first (lib/beatplan.js), then every square he can reach within 80 ms early or late is safe, the ring round it is attacked; black pieces stand where they explain it | `tools/concepts/chess.js` |
 | **Waking giant** (GDLM giant lab, 35 s, 35 presses) | the hills he runs over are a sleeping giant: it breathes, wakes, stands up and carries him from hand to shoulder to head, and ends with him in its palm | runs over it, climbs it with mirror turns (left, right, left), is thrown from hand to hand | the giant is drawn round the planned path and moves only where he does not stand; the turns are `lib/foldplan.js` | `tools/concepts/giant.js` |
 | **Pinball** (GDLM pinball lab, 27 s, 34 presses) | he is the ball: flippers, bumpers worth 100, slingshots that throw him back, a plunger, a wire ramp, three balls at once, jackpot | every press is a flipper hit; a miss rolls into a hole | ball mode; orbs are the bumpers, pads the springs, `Fold` turns at the slingshots; for each missed or held press the sim's own way is followed and a kickout hole put on it | `tools/concepts/pinball.js` |
+| **Desktop chaos** (GDLM desktop lab, 30 s, 34 presses) | he is a file loose on a computer: the mouse pointer is always a moment behind and closes each window he leaves; each program turns him into what it handles | jumps over windows and error pop-ups (cube), is the line in a drawing program (wave), dashes along a COPYING bar that fills behind him, is scanned (spider), mailed (ship), thrown in the bin (ball); then SHUT DOWN is clicked and the screen collapses | play first, then a window drawn under each landing; the pointer is led from window to window by the plan; only hot pink kills | `tools/concepts/desktop.js` |
 
-Not built yet, pitched with them: **Desktop chaos** (the level runs over a computer desktop: windows are platforms, a pop-up blocks the way, the mouse
-cursor hunts him, a file is dragged to the bin with him on it) and **Ten times bigger** (one run through a town as a normal cube, then as a giant one that
-kicks cars and breaks roofs, then as an ant between grass blades).
+All four cleared in real GD on the first try, 60 fps (knowledge/labs/gdlm_concepts_runs.md "Round 3", "Round 4"). Pitched with them and not
+built: **Ten times bigger** (one run through a town as a normal cube, then as a giant one that kicks cars and breaks roofs, then as an ant between grass
+blades). The desktop sample uses NG 575768, which another level of ours has too: a full level needs its own song.
 
 Lessons of round 2:
 - **Draw the thing round a finished run.** The play comes first (presses on the beat, windows 100 ms+), then the board, the body or the table is fitted
   to it; the thing's own parts (attacked squares, holes) sit where a wrong press really goes, so they are both the story and the seal.
 - **Follow the wrong press.** For every press left out or held too long, run the sim and put the hazard on that way (pinball's holes, chess's `close`).
 - **A chess file for the spider needs roofs that do not repeat**: with three ledges at one height he sits there and skips six presses.
+- **Turn and move a piece together with its hub.** GD turns a group round where its centre object really is; when the piece moves and the hub stays,
+  GD throws the piece somewhere else than our viewer draws (chess's captured pieces, seen only in GD's pictures). Give the hub the same move.
 
 ## Round 1: four proofs (turned down as levels, kept as code)
 
