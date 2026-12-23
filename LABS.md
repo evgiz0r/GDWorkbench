@@ -139,11 +139,14 @@ Result (laptop, 2026-12-13, 20.2 s with Ichor): PULSE = 497 in every form (key 3
 its set scale), 236, 50 (0.29x-1.2x), 148, 405. STILL = 1764, 1765, 222, 1293, 211. Fix: tools/io.js writeGdlvl swaps every 497
 for 1764 (an 8-unit disk) at scale x 6.25 on every write (GDLM_STILLDISK=0 = off); growpulse.js NATIVE flags the pulsing ids.
 
-## GDLM 131 flow lab (specs/131_flow_lab.json, 2026-12-23): READY, waits on Evgeni's go
+## GDLM 131 flow lab (specs/131_flow_lab.json, 2026-12-23): PLAYED, cleared in GD on its first play
 45 s from the generators alone: cube, ball, ship, spider, cube, each 8-10 s, patterns that come back, mode changes on the beat
 (beatshift). Question: do the longer parts and the returning patterns clear in GD, and do the changes sound on the beat there?
-Run: `node tools/probe.js play file:levels/gdlm_131_flow_lab.gdlvl --sound`. In the sim: clears, 0 of 14 changes without grace; two joins
-still wait 1.8 and 2.1 s with no click (cube to ball, ship to spider).
+Run: `node tools/probe.js play file:levels/gdlm_131_flow_lab.gdlvl`. In the sim: clears, 0 of 14 changes without grace, longest wait
+across a change 1.33 s (was 1.8 and 2.1 s: `handpolish --joins` now gives a ship sliding into its portal a hop, and a cube a jump over a step).
+**Played 2026-12-23 (72 presses, commit f4b29d43): cleared, 1 attempt, 60 fps.** x within 0.05 units of the sim for 99.7% of the level,
+height within 0.5, but for 12 spider teleports GD makes a tick earlier and 1.5 units at tick 8379 (cube). Without sound: whether the
+changes SOUND on the beat in GD is still open. Summary: knowledge/labs/gdlm131_flow_lab_run1.txt.
 
 ## fxkit lab and fxmodes lab (tools/fxkitlab.js, tools/fxmodeslab.js, 2026-12-23)
 Both played in GD 2026-12-23, one attempt each, no install, both cleared. fxkit lab: 10.7 s, all 14 effects of tools/fxkit.js, 32 shots.

@@ -16,4 +16,10 @@ const same = L => { L.objects.push(...GD.parseLevel(GD.DEFAULT_HEADER + ";1,12,2
 { const a = PN.ofLevel(GD, GD.makeWorld(...(L => [L.objects, L.header])(floor(false))), [{ tick: 20, type: "press" }, { tick: 22, type: "release" }]); ok(!a.some(q => q.kind === "EMPTY"), "one press alone is not an empty stretch"); }
 { const L = floor(false); L.objects = L.objects.filter(o => o.id !== 47); const ev = []; for (const t of [20, 420]) ev.push({ tick: t, type: "press" }, { tick: t + 2, type: "release" });
   const a = PN.ofLevel(GD, GD.makeWorld(L.objects, L.header), ev); ok(a.some(q => q.kind === "EMPTY"), "1.7 s with nothing to press is found"); }
+// short parts and gravity there and back (Evgeni 2026-12-23): a mini bit of one click, a ship flipped twice in 1.2 s
+const add = (list, gone = []) => { const L = floor(false); L.objects = L.objects.filter(o => o.id !== 47 && !gone.includes(o.id)); L.objects.push(...GD.parseLevel(GD.DEFAULT_HEADER + ";" + list.join(";") + ";").objects); return GD.makeWorld(L.objects, L.header); };
+const taps = ts => ts.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 2, type: "release" }]);
+{ const w = add(["1,101,2,615,3,105", "1,99,2,915,3,105"]), a = PN.ofLevel(GD, w, taps([20, 340, 600])).filter(q => q.kind === "SHORT PART"); ok(a.length === 1 && /size change back/.test(a[0].text), "a mini bit of one click is found: " + a.map(q => q.text)); }
+{ const w = add(["1,13,2,315,3,105", "1,11,2,615,3,105", "1,10,2,915,3,105", "1,10,2,915,3,195", "1,10,2,915,3,285"]), a = PN.ofLevel(GD, w, []); ok(a.some(q => q.kind === "BACK FORTH"), "gravity portals there and back are found"); }
+{ const w = add(["1,13,2,315,3,105", "1,11,2,615,3,105"]), a = PN.ofLevel(GD, w, []); ok(!a.some(q => q.kind === "BACK FORTH"), "one gravity portal is fine"); }
 process.exit(bad ? 1 : 0);

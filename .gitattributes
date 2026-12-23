@@ -6,3 +6,4 @@ knowledge/mains/history.jsonl merge=union
 knowledge/timings/builds.jsonl merge=union
 knowledge/genissues/*.jsonl merge=union
 viewer/routes.jsonl merge=union
+knowledge/gaps/rounds.jsonl merge=union

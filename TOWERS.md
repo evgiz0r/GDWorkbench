@@ -1,27 +1,36 @@
-# TOWERS.md -- two new towers to choose from
+# TOWERS.md -- two new towers
 
 Evgeni, 2026-12-23: "We didnt finish the tower and maybe the whole concept van be improved. Go try to think about 2 different possjble
-versions." Each version below is a **sample of about 27 seconds**, not a tower: enough to judge the idea by watching. Nothing bigger is
-built until he picks (thread "Design two new tower versions").
+versions." Each version below began as a **sample of about 27 seconds**. He then asked for
+both in full, 2026-12-23: "Build both towers, and always let's try to reuse all the latest deco and ideas".
 
 What was weak in the old one (GDLM 120, RANDOM_LAYOUTS.md): it never looks like a tower. He runs to the right through one corridor after
 another and a teleport says "floor 2". You never see how high you are, never see the floor you left or the one that is coming.
 
-## A. The turning tower (GDLM 123, `tools/turntower.js`)
+## A. The turning tower (GDLM 123, `tools/turntower.js`), BUILT IN FULL 2026-12-23
 
-A lighthouse stands still in the middle of the screen and TURNS while he climbs the ledge round its outside. Windows come round the edge,
-pass behind him and go away; the sea sinks, the evening gets dark, and at the top the lamp is lit. Cube, ball, ship, cube.
+161 s on Time Shaper (NG 743197): a run through twelve places, 249 clicks, eight modes. **Only four stretches turn** (lighthouse, great tree,
+clock tower, rocket: 32% of the run); between them he runs past places that stand still (harbour, windmills, viaduct, lantern forest,
+clockwork, launch pad, space station, star castle). The first full version turned all the way; Evgeni on the sample, 2026-12-23: "a bit annoying
+visually ... We can't have all the level like rotating. It could be just like some rotation in some bigger paths ... maybe even other stuff than
+towers", and a mirror portal as a change of direction is fine. So at the top of the tree a mirror portal turns the picture round (he runs to the
+left through the forest and the clock tower) and a second one turns it back.
 
-- **How it works.** The play is an ordinary run to the right. The tower is cut into upright slices 24 units wide, and each slice slides so
-  that it stands where a round wall would show it: `R sin(a)` from the axis instead of `R a`. Under the player that shift is zero, so what
-  he touches is where it is drawn. One turn is 1584 units, 5.1 s.
-- **Cost.** 747 slices, 6,400 move triggers, 18.8k objects for 27 s. Only slices in view move.
-- **Hard in GD.** The picture is right at ONE speed: the moves run on time and the play on x, so a speed change inside a floor needs its
-  moves planned again (possible, the drum takes the times from the run). He sees about 1.3 s ahead, the edge of the tower hides the
-  rest, so it cannot be a fast or a very hard level. Random floors multiply objects and moves: by the sample's count three
-  minutes are 125k objects and 43k moves for ONE tower, three rooms to roll on every floor three times that. GDLM 120 ran 216k objects at 60
-  fps, but no level of ours had that many moves; it would need wider slices or only some floors that roll.
-- **A whole tower would be:** three or four landmarks stacked (lighthouse, clock, tree, rocket), one per part of the song.
+- **The files.** `turnplay.js` = the play, flown first on the beats (lib/beatplan.js). `turnskins.js` = every part as data (rail, ledge, sky, and the
+  wall of the four that turn). `turnplaces.js` = one painter per standing place. `drum.js` = the turning, a kit for any level. `flatgate.js` =
+  gates that are one whole flat shape. `turntower.js` puts them together. `--only 128-200` draws just those beats, for a quick look.
+- **How it turns.** The play is an ordinary run to the right. A building is cut into upright slices 30 units wide, and each slides so that it
+  stands where a round wall would show it: `R sin(a)` from the axis instead of `R a`. Under him that shift is zero, so what he touches is where it
+  is drawn. The moves run on time and the play on x, so the drum takes its times from the run and works through speed changes.
+- **What made it calm.** What goes round sideways is lying bands (they show no motion) and a few big things a turn, never upright stripes. One
+  building at a time; the background stands still while it turns.
+- **How it reads.** Dark ledge with one pale edge = stand. Purple rail with red thorns = kills. Arrow on a ledge = jump there. The gate is as high
+  as the way through. A place never wears the rail's or the ledge's colour (the first space station had blue panels beside blue walls: now mauve).
+- **Cost.** 142.8k objects, about 31k triggers, 60 fps in GD all the way, loaded in 0.64 s. A record of all firings per drawn tick made the viewer
+  need 4 GB; see PERF.md "Opening a level with 50,000 triggers".
+- **Mirror portals (45 / 46)** flip only the picture. The sim plays on as before; the viewer and `wbshots.js` flip while the view rides with him
+  (`lib/scene.js` `mirrorAt`), and stand unflipped when you look around freely.
+- **Not done:** no random floors (three rooms per floor would triple the objects), no lives.
 
 ## B. The doll house tower (GDLM 124, `tools/dollhouse.js`, rooms in `tools/dollrooms.js`)
 
@@ -69,6 +78,15 @@ second is covered: GD parks the camera on a first attempt).
 
 ## GD runs
 
+**123 in full, third round, 2026-12-23** (`knowledge/labs/gdlm123_full_runs.txt`): 3 of 3 cleared, 60 fps in all twelve stretches (1% low 57-58). What its
+pictures still showed, changed after it (drawing only, the play is the same):
+- **A mirror turn shows GD's own background at both sides** while the picture is squeezed (0.3 s), so its colour channel (1000) has to follow the
+  sky: here the middle of the sky mixed with a dark plum. The viewer paints it too since then (`lib/scene.js`); before, it left the last frame there.
+- **The moon at the end showed a notch and a loose dark triangle** at its top right in GD, not in the viewer (cause not proven; they look like roof
+  tips of the castles, which share its layer B5). Drawing its cream twice did not help. It stands on B4 now, with a second rim turned by a part of a piece.
+- **First mirror turn:** the sides are calm since the plum mix, but darker than the scene, so the edge stays plain for 0.3 s; the second blends in.
+- Decals on a turning wall go out just before the wall's edge, ledges and rails a little after it (`drum.js` `SEE` 1.22, was 1.4: past that the
+  slices stand like stairs).
 **GD kills a player left of about x -30** (GDLM 125 bare, 2026-12-23, one death: alive at x -29.16, dead at -30.46, no object; the sim has no such limit): keep every room's path right of x 0. `knowledge/labs/gdlm125_runs.txt`.
 
 **Run 1, 2026-12-23** (PC, probe mod, planned routes; `knowledge/labs/gdlm123_runs.txt`, `gdlm124_runs.txt`): both cleared 3 of 3 on the first attempt, 60 fps (1% low 57-58), loaded in 0.17 / 0.15 s. The sim and GD agree apart from single ticks at spider teleports. Turning wall, folds, turns and sliding rooms all work in GD. What the pictures showed, fixed after it:
@@ -77,6 +95,9 @@ second is covered: GD parks the camera on a first attempt).
 - 124's view came late at the turns (he was 7-11 units from the screen's edge); now about 70 inside it.
 - 124's length label read Tiny (its x is 7 s wide for 25 s of play): `tools/install.js` takes the last planned press into account.
 - The first 0.7 s is black in both on purpose (`tools/startfade.js`); the first press comes after 1.6 s.
+
+**123 in full, 2026-12-23** (commit 749f3175; `knowledge/labs/gdlm123_full_runs.txt`): cleared first try, 38,664 ticks, 60 fps in every stretch (1% low
+57-58). x never parts by more than 0.05 units, y first by 1.5 at 153.65 s.
 
 **Run 2, 2026-12-23** (after those fixes): both cleared first try again, 60 fps. 123: view, tower and sky stop together, no black strip; the wall stopped 8 units later than its slices (the locks ran 6 units long). 124: he stays 71-76 units inside the screen at every turn. Asking for zoom 0.185 to show the whole house failed: **GD never zooms out past 0.4** (knowledge/camera_gd.md), so a house taller than 27 blocks can't be shown whole. Fixed after it, checked in the viewer only: the lock length, a loose painted brick under the roof, double window bars, and 124's end now frames sign, roof, attic and bedroom at zoom 0.42 and holds still about 0.8 s. The viewer now clamps zoom at 0.4 too.
 
