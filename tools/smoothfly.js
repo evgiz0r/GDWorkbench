@@ -266,8 +266,14 @@ function curvedWalls(P) {
       const halfs = F && F.map(p => { const v = []; for (let i = 0; i < N; i++) if (xs(i) >= p.a && xs(i) < p.b && ngOf(xs(i)) > 2.5 && xs(i) > (P.graceTo || 0)) v.push(Math.max(top[i] - c[i], c[i] - bot[i])); v.sort((a, b) => a - b); return Math.max(p.min ?? P.minHalf ?? 0, v.length > 6 ? v[Math.floor(v.length * (P.gapQ ?? 0.9))] : half) + (P.halfAdd || 0) + (p.add || 0); });
       for (let i = 0; i < N; i++) { if (F) half = wt(i).reduce((v, w, j) => v + w * halfs[j], 0); const ng = ngOf(xs(i)), h = ng < 2.5 ? Math.max(top[i] - c[i], c[i] - bot[i]) + (half - Math.max(top[i] - c[i], c[i] - bot[i])) * Math.max(0, (ng - 0.7) / 1.8) : half;
         tF[i] = Math.min(limF[i], c[i] - h - mmOf(xs(i))); tC[i] = Math.max(limC[i], c[i] + h + mmOf(xs(i))); } }
+    // (P.bulge: points the walls also stay clear of, without widening the corridor's one gap -- a gate's wrong presses, tools/smoothship.js)
+    let bulgeLo = null; if (P.bulge && P.bulge.length) { const b = Array(N).fill(1e9), u = Array(N).fill(-1e9); for (const [x, y] of P.bulge) for (let i = Math.max(0, Math.ceil((x - NEAR) * K)); i <= Math.min(N - 1, Math.floor((x + NEAR) * K)); i++) { b[i] = Math.min(b[i], y - 15); u[i] = Math.max(u[i], y + 15); }
+      for (let i = 0; i < N; i++) if (b[i] < u[i]) { limF[i] = Math.min(limF[i], b[i] - gm); limC[i] = Math.max(limC[i], u[i] + gm); tF[i] = Math.min(tF[i], limF[i]); tC[i] = Math.max(tC[i], limC[i]); } bulgeLo = b; }
     const PULL = P.consistent ? 0.3 : 0.03;
     const yLo = P.yLo ?? bandLo * 30 + 8, yHi = P.yHi ?? H * 30 - 8, eY = e * 30;   // inside the band; the entry floor's top
+    // (where a wrong press falls to the band's own floor -- P.bulge -- the wall goes under that floor, so the ship slides on GD's band there as
+    // it does on the band's roof, and does not meet the wall's saws 8 units over it; it comes back up no steeper than the walls ever are)
+    const yL = Array(N).fill(yLo); if (bulgeLo) { for (let i = 0; i < N; i++) if (bulgeLo[i] - gm < yLo) yL[i] = bulgeLo[i] - gm; const S = 0.75 * 30 / K; for (let i = 1; i < N; i++) yL[i] = Math.min(yL[i], yL[i - 1] + S); for (let i = N - 2; i >= 0; i--) yL[i] = Math.min(yL[i], yL[i + 1] + S); }
     const smooth = (lim, t, sgn) => { let f = t.map((v, i) => sgn * Math.min(sgn * v, sgn * lim[i]));
       for (let it = 0; it < 600; it++) { const g = f.slice();
         for (let i = 1; i < N - 1; i++) { const v = (1 - PULL) * (f[i - 1] + f[i + 1]) / 2 + PULL * t[i]; g[i] = sgn > 0 ? Math.min(lim[i], v) : Math.max(lim[i], v); }
@@ -277,20 +283,20 @@ function curvedWalls(P) {
     for (let i = 0; i <= 2 * K; i++) { limF[i] = Math.min(limF[i], i <= 2 * K ? eY + (limF[i] - eY) * Math.max(0, (i - K) / K) : limF[i]); }
     // (P.graceTo / graceTop, g177: over the way in's grace stretch the roof may stand above the band's top, so a held ship that
     // rises to it slides on GD's band roof instead of hitting the wall's hidden saws -- tools/smoothship.js)
-    let fl = smooth(limF, tF, 1).map(v => clamp(v, yLo, yHi - 48)), cl = smooth(limC, tC, -1).map((v, i) => clamp(v, yLo + 48, P.graceTop && xs(i) <= (P.graceTo || 0) ? Math.max(yHi, P.graceTop) : yHi));
+    let fl = smooth(limF, tF, 1).map((v, i) => clamp(v, yL[i], yHi - 48)), cl = smooth(limC, tC, -1).map((v, i) => clamp(v, yLo + 48, P.graceTop && xs(i) <= (P.graceTo || 0) ? Math.max(yHi, P.graceTop) : yHi));
     for (let i = 0; i <= K * 2; i++) fl[i] = Math.min(fl[i], i <= K ? eY : fl[i]);
     // NO HOOKS IN A CURVE (2026-12-23): where the room asked for ends at once (the way in's grace stretch, a gate) the wall used to snap
     // back in a column. The walls only ever open here: no steeper than MAXS, then rounded, never past what the flight needs
     if (P.consistent) { const MAXS = 0.75 * 30 / K;
       for (let i = 1; i < N; i++) { cl[i] = Math.max(cl[i], cl[i - 1] - MAXS); fl[i] = Math.min(fl[i], fl[i - 1] + MAXS); }
-      for (let i = N - 2; i >= 0; i--) { cl[i] = Math.max(cl[i], cl[i + 1] - MAXS); if (i > 2 * K) fl[i] = Math.min(Math.max(limF[i], yLo), Math.max(Math.min(fl[i], fl[i + 1] + MAXS), fl[2 * K] - MAXS * (i - 2 * K))); }
+      for (let i = N - 2; i >= 0; i--) { cl[i] = Math.max(cl[i], cl[i + 1] - MAXS); if (i > 2 * K) fl[i] = Math.min(Math.max(limF[i], yL[i]), Math.max(Math.min(fl[i], fl[i + 1] + MAXS), fl[2 * K] - MAXS * (i - 2 * K))); }
       // (rounded freely, then moved off by a smooth bump wherever that touched the limit, so a limit never leaves a corner)
       const round = (f, lim, sgn, a) => { let q = f.slice(); for (let it = 0; it < 40; it++) { const t = q.slice(); for (let i = a + 1; i < N - 1; i++) t[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4; q = t; }
         const w = 9, at = (v, i) => v[Math.max(0, Math.min(N - 1, i))], over = q.map((v, i) => Math.max(0, sgn * (v - lim[i])));
         const mx = over.map((_, i) => { let m = 0; for (let k = -w; k <= w; k++) m = Math.max(m, at(over, i + k)); return m; });
         let b = mx; for (let pass = 0; pass < 2; pass++) { const h = pass ? 4 : 5; b = b.map((_, i) => { let t = 0; for (let k = -h; k <= h; k++) t += at(b, i + k); return t / (2 * h + 1); }); }
         return q.map((v, i) => i <= a ? f[i] : v - sgn * b[i]); };
-      const l1 = limF.map(v => Math.max(v, yLo)); fl = round(fl, l1, 1, 2 * K).map((v, i) => Math.max(yLo, Math.min(v, l1[i]))); cl = round(cl, limC, -1, 0).map((v, i) => Math.max(v, limC[i])); 
+      const l1 = limF.map((v, i) => Math.max(v, yL[i])); fl = round(fl, l1, 1, 2 * K).map((v, i) => Math.max(yL[i], Math.min(v, l1[i]))); cl = round(cl, limC, -1, 0).map((v, i) => Math.max(v, limC[i])); 
       // the entry floor rolls over into the corridor, no corner where it ends (each step 1.2 units steeper than the last, where the flight leaves room)
       for (let k = 1, y = fl[2 * K], st = 0; k < 2 * K; k++) { st = Math.min(st + 1.2, MAXS); y -= st; const i = 2 * K + k; if (fl[i] >= y) break; fl[i] = Math.min(y, l1[i]); } }
     // THE WAY OUT LANDS ON WHOLE BLOCK ROWS (Evgeni 2026-12-23, the full Hellgate: "there are like weird holes when the join /
@@ -308,7 +314,7 @@ function curvedWalls(P) {
         fl[i] = Math.min(limF[i], fl[i] + (rf - fl[i]) * k); cl[i] = Math.max(limC[i], cl[i] + (rc - cl[i]) * k); }
       // (where the flight held the wall off the row till late, the corner onto the row is rounded, on the open side only)
       for (let it = 0; it < 12; it++) { const f2 = fl.slice(), c2 = cl.slice(); for (let i = Math.max(1, end - flat - ease); i < end - 4; i++) { f2[i] = Math.min(fl[i], (fl[i - 1] + 2 * fl[i] + fl[i + 1]) / 4); c2[i] = Math.max(cl[i], (cl[i - 1] + 2 * cl[i] + cl[i + 1]) / 4); } fl = f2; cl = c2; } }
-    for (let i = 0; i < N; i++) { if (fl[i] > limF[i] + 0.01 && fl[i] > yLo + 0.01) return fail(11); if (cl[i] < limC[i] - 0.01 && cl[i] < yHi - 0.01) return fail(12); if (cl[i] - fl[i] < 30 + 2 * gm - 1) return fail(13); }
+    for (let i = 0; i < N; i++) { if (fl[i] > limF[i] + 0.01 && fl[i] > yL[i] + 0.01) return fail(11); if (cl[i] < limC[i] - 0.01 && cl[i] < yHi - 0.01) return fail(12); if (cl[i] - fl[i] < 30 + 2 * gm - 1) return fail(13); }
     // the objects, x / y in units from the piece's corner
     const free = [], CH = { fill: 890, edge: 891, line: 892 }, SAW = 1705, SR = GD.objInfo(SAW).r || 32.3;
     const sq = (x, y, w, h, deg, ch, z) => free.push({ id: 211, x: +x.toFixed(2), y: +y.toFixed(2), rot: +deg.toFixed(2), props: { 21: String(ch), 128: (w / 30).toFixed(3), 129: (h / 30).toFixed(3), 24: String(z), 25: "0" } });

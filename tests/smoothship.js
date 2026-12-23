@@ -28,5 +28,12 @@ for (const tier of ["easy", "hard", "extreme"]) for (const seed of [1, 2]) {
 { const z = quiet(() => SG.make("smoothship", { cols: 80, seed: 3, tier: "hard", gravGates: 0, speedGates: 0 })); ok(z && !/[GN0-4]/.test(z.map.join("")) && !(z.gates || []).some(g => g.speed), "gravGates 0, speedGates 0: no gravity or speed portal inside"); }
 // a long ship (GDLM 130, 13 s with no change, 65% of it in open air): changes more than once, and is as tight as a short one
 { const FB = require("../tools/flybench.js"), z = quiet(() => SG.make("smoothship", { cols: 135, seed: 2, tier: "normal" })), r = z && z.map && quiet(() => FB.judge(z));
-  ok(r && r.ok, "135 columns: clears"); ok((z.gates || []).length >= 4, `135 columns: ${(z.gates || []).length} gates, two pairs or more`); ok(r && r.open <= 0.5, `135 columns: in 6.5+ free rows ${r && r.open} of the time`); }
+  ok(r && r.ok, "135 columns: clears"); ok((z.gates || []).length >= 4, `135 columns: ${(z.gates || []).length} gates, two pairs or more`); ok(r && r.open <= 0.5, `135 columns: in 6.5+ free rows ${r && r.open} of the time`);
+  const f = require("../tools/gengrace.js").check(z); ok(f && !f.length, `135 columns: a held, let-go or tapped ship lives after each size gate ${f && f.map(q => q.t + " " + q.change)}`); }
+// made as a page makes them (no solver at hand), the planned presses still clear: a later pass had put a slope in place of the first floor
+// block, and the start stood on a hidden saw (seed 101, both smooth pieces, 2026-12-23)
+{ const PR = require("../lib/planreplay.js"), { GD: G2 } = require("../tools/io.js"), SJ = require("../lib/scenejoin.js"), SG2 = require("../tools/sectiongen.js"), die = [];
+  for (const type of ["smoothship", "smoothswing"]) for (const [cols, tier] of [[40, "normal"], [60, "extreme"]]) {
+    const z = SG2.make(type, { cols, seed: 101, tier, bpm: 178, verify: false, pageSim: true }), r = PR.replay(z, { GD: G2, SJ }); if (!r.ok) die.push(`${type} ${cols} at ${r.dieCol}`); }
+  ok(!die.length, "made with no solver, the presses clear" + (die.length ? ": " + die.join(", ") : "")); }
 console.log(bad ? `${bad} FAILED` : "all ok"); process.exit(bad ? 1 : 0);

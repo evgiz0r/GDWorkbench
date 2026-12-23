@@ -1811,4 +1811,15 @@ section of a song is often 135. Judge both (`tools/flybench.js --cols 135`). Wha
   ticks (`tools/genedge.js`). 10-13 more units of air on each side keep the tier: v2 over target 0.6 before, 1.1-1.2 now.
 - **Structures in what is left.** `flyphrases.js structures` `fill: 14`: a stretch over 14 columns with nothing in it gets a tower where the
   room is widest.
+- **Size gates with room.** A wrong press right after a small or big gate inside the ship died on the wall 0.2 s in, in 10 of 10 long pieces
+  (`tools/gengrace.js --cols 135`; the check had only seen the way in). The walls now bulge round what a held, a let-go and a tapped ship
+  does for 0.54 s after each size gate, there only (`P.bulge` in smoothfly.js `curvedWalls`), and dip under the band's floor where the
+  fall reaches it, so the ship slides instead of meeting the saws. 0 of 10 die; open air 37% -> 46% at normal, 22% -> 40% at hard.
+- **No notch in a wave's floor or roof.** Two pillars either side of a turn stood 1-3 columns apart and left a slot in the top of the peak
+  (GDLM 130 at 37 s): 95 of them in 36 waves. `wavemotif.js` now fills every such slot (`pits(rows)`, up to three wide, upright sides) where
+  the flight keeps 0.8 block of room; 6 are left, all in spots the wave itself flies near. Tests/flyphrases.js checks it.
+- **What a built level adds.** The joins of a flying piece were closed as if its walls were blocks, so a curved wall got a loose L of blocks
+  beside it: `joinseal.js` leaves a column with hidden saws to curvejoin, and fills the slot over or under a ledge 1-2 columns long (LIP).
+  `slidefix.js` refuses a spike that takes a gate's half second away. `handround.js` puts a click into a join over 1.4 s
+  (`handpolish.js --joins 1.4 --route r.json`), and `joinparts.js` counts the clicks inside the join (it had called 1.02 s "over 1.4 s").
 - **A swing on the roof.** Where no flip turned on a speed gate, the swing drifted up and rode the band's roof to it; that draw is thrown away.

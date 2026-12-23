@@ -196,6 +196,15 @@ function make(o, X) {
       while (!q.dead && !q.done && k < 4000 && n < T0 + Math.round(0.4 * GD.PHYS.TPS)) { const pre = q.mode !== "ship", down = !pre && n >= T0 && n < T0 + 12;
         GD.step(Wg.w, q, { press: down && n === T0, held: down }); k++; if (!pre) { n++;
           const cx = q.x / 30 - Wg.L.x0; if (cx > -1 && cx < W) graceP.push([cx, clamp(q.y, bLo + 15, bHi - 15)]); } } } } }
+  // THE SIZE GATES INSIDE HAVE GRACE TOO (2026-12-23, GDLM 130's rebuild: "3 left, mini, big" in typebuild's join check; tools/gengrace.js
+  // --cols 135: 6 of 6 long ships killed a hand that held on or let go right after a mini portal, 0.2 s in): from each size gate on the route the
+  // flights of a held, a let-go and a tapped ship for the time tools/transitions.js asks; the walls bulge round them there and only there
+  const gateP = []; if (o.entryGrace !== false) { const TPS = GD.PHYS.TPS, NG = Math.ceil(0.54 * TPS); let q = GD.startState(Wd.w), ship = 0; q.used = [];
+    const fly = (from, down, n, f) => { const z = { ...from }; z.used = from.used.slice(); let was = down; for (let k = 0; k < n && !z.dead && !z.done; k++) { const h = f(k); GD.step(Wd.w, z, { press: h && !was, held: h }); was = h; if (z.mode !== from.mode) break;
+      const cx = z.x / 30 - Wd.L.x0; if (cx > -1 && cx < W) gateP.push([cx, clamp(z.y, bLo + 15, bHi - 15)]); } };
+    while (!q.dead && !q.done && q.tick < endT) { const t = q.tick - T0, h = t >= 0 && !!held[t], ph = t >= 1 && !!held[t - 1], mini = !!q.mini; GD.step(Wd.w, q, { press: h && !ph, held: h }); if (q.mode === "ship") ship++;
+      if (ship < 2 || !!q.mini === mini) continue;
+      fly(q, h, NG, () => true); fly(q, h, NG, () => false); for (let a = 1; a <= Math.round(0.3 * TPS); a += 5) fly(q, h, a + Math.round(0.38 * TPS), k => k >= a && k < a + 12); } }
   // EVERY INPUT HAS SLACK (g182, Hellgate 1:34 v14 s10 at 66.5-72.2 s: 9 inputs with 0-1 tick strict windows, and GD runs a
   // tick or two off the sim inside a window): the walls also go round the flights with each switch of the hold moved
   // +-design.slack ticks (default 2) with every other input where it is, so a press or a release a few ticks off still clears
@@ -217,9 +226,9 @@ function make(o, X) {
   let cw = null;
   // the phrases' corridor, drawn wider till an imperfect hand flies it often enough for the tier (lib/flyhand.js), as the swing's
   if (PH) { const slackP = slackOf(SLK > 0 ? 3 : 1, SLK > 0 ? Math.round(1.2 * GD.PHYS.TPS) : 0), seed0 = R.int(1, 1e6), row = (o.air ?? 0) * 15, half0 = roomRows(d) * 30 / 2 - m, want = mix(0.04, 0.16), FH = require("../lib/flyhand.js"); let best = null;   // (3 ticks of slack at every tier, tools/genedge.js: the moved input's flight is never corrected, a hand's is)
-    const walls = add => { const RS = X.rng ? X.rng(seed0) : R, q = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), graceTo, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0, consistent: true, exitSnug: true, ...exits, centreWin: 1, minHalf: 0, halfAdd: row + add + mix(13, 10) + (o.roomAdd || 0) * 15, yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8),
+    const walls = add => { const RS = X.rng ? X.rng(seed0) : R, q = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), bulge: gateP, graceTo, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0, consistent: true, exitSnug: true, ...exits, centreWin: 1, minHalf: 0, halfAdd: row + add + mix(13, 10) + (o.roomAdd || 0) * 15, yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8),
         phases: PH.map(p => ({ a: p.a, b: p.b, win: p.win, min: p.k === "tunnel" ? half0 * 0.75 : half0, add: { roll: 4, spires: mix(84, 70), windows: mix(44, 34), tunnel: 0 }[p.k] })) }); if (!q) return null; q.free.push(...zoomObjs());
-      const G = q.map.map(l => l.split("")), K = 6, env = path.concat(graceP, slackP), wall = (v, f) => c => { let u = v[Math.max(0, Math.min(v.length - 1, Math.round(c * K)))]; for (let i = Math.max(0, Math.round(c * K)); i <= Math.min(v.length - 1, Math.round((c + 1) * K)); i++) u = f(u, v[i]); return u / 30; }, spots = [];
+      const G = q.map.map(l => l.split("")), K = 6, env = path.concat(graceP, slackP, gateP), wall = (v, f) => c => { let u = v[Math.max(0, Math.min(v.length - 1, Math.round(c * K)))]; for (let i = Math.max(0, Math.round(c * K)); i <= Math.min(v.length - 1, Math.round((c + 1) * K)); i++) u = f(u, v[i]); return u / 30; }, spots = [];
       for (const t of FP.turnsOf(path, dx0)) { const p = FP.at(PH, t.c); if (p.k === "spires" || p.k === "windows" || (p.k === "roll" && RS() < 0.85)) spots.push({ c: t.c, up: t.up, shape: p.k === "roll" ? "tower" : p.shape, both: p.k === "windows" || p.k === "spires" && RS() < 0.45 }); }
       spots.sort((u, v) => u.c - v.c); q.isles = (o.islands ?? 1) > 0 ? FP.structures({ R: RS, G, W, H, floor: wall(q.curves.floor, Math.max), roof: wall(q.curves.roof, Math.min), env, air: Math.max(8, mix(18, 12) + add * 0.8) / 30, from: Math.ceil(graceTo) - 2, to: W - 4, spots, gapC: 3, fill: 14, avoid: gates.map(g => g.c) }) : [];
       q.map = G.map(l => l.join("")); return q; };
@@ -229,7 +238,7 @@ function make(o, X) {
       q.hand = { mean: +hr.mean.toFixed(3), worst: +hr.worst.toFixed(2), air: add }; const sc = hr.mean + 0.25 * Math.max(0, hr.worst - 0.45); if (!best || sc < best.sc - 0.004) best = { sc, q }; if (hr.mean <= want && hr.worst <= 0.3 + want) break; }
     if (!best) return fail(7); cw = best.q; cw.phrases = PH.map(p => p.k + ":" + p.a + "-" + p.b).join(" "); cw.env = slackP; }
   else for (const k of [...new Set([SLK, Math.min(SLK, 3), Math.min(SLK, 2), Math.min(SLK, 1)])].filter(k => k > 0 || SLK === 0)) { const slackP = slackOf(k);
-  const cwk = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
+  const cwk = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), bulge: gateP, graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
     consistent: true, exitSnug: true, exitFloor: o.exitFloor, exitRoof: o.exitRoof, exitEase: o.exitEase, centreWin: o.snake ? +o.snake : isl0 > 0 ? mix(3.2, 2) : mix(0.9, 0.6), minHalf: Math.max(0, (roomRows(d) + (o.roomAdd || 0)) * 30 / 2 - m), halfAdd: airAdd, yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
   if (cwk) { cw = cwk; cw.env = slackP; } if (cw && cw.gap && cw.gap.max - cw.gap.min <= 45) break; }
   if (!cw) return fail(7);
@@ -240,7 +249,7 @@ function make(o, X) {
   // over each dive's bottom, now and then both at one column (a window). They stay clear of every flight the walls stay clear of (the
   // slack, the way in's grace) by the tier's air. o.islands: 0 = none, 1 = at every turn that has room (default 1)
   const isl = o.islands ?? 1, isles = PH ? cw.isles : [];
-  if (isl > 0 && !PH) { const K = 6, fl = cw.curves.floor, cl = cw.curves.roof, G = cw.map.map(l => l.split("")), env = path.concat(graceP, cw.env), airR = mix(1.15, 0.6), gr = graceP.length ? Math.max(...graceP.map(q => q[0])) + 1 : 6;
+  if (isl > 0 && !PH) { const K = 6, fl = cw.curves.floor, cl = cw.curves.roof, G = cw.map.map(l => l.split("")), env = path.concat(graceP, cw.env, gateP), airR = mix(1.15, 0.6), gr = graceP.length ? Math.max(...graceP.map(q => q[0])) + 1 : 6;
     const at = (cc, r) => r < 0 || r >= H || cc < 0 || cc >= W ? "#" : G[H - 1 - r][cc], put = (cc, r, t) => { if (r >= 0 && r < H && cc >= 0 && cc < W && at(cc, r) === ".") G[H - 1 - r][cc] = t; };
     const span2 = (a, b) => { let lo = 1e9, hi = -1e9; for (const [x, y] of env) if (x > a - 0.6 && x < b + 0.6) { lo = Math.min(lo, y - 15); hi = Math.max(hi, y + 15); } return [lo / 30, hi / 30]; };
     // the flight's turns: a top (up: the ship goes over a spire) or a bottom

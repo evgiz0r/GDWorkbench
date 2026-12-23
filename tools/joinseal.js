@@ -9,6 +9,8 @@
 //   SLOT  a notch up to 5 columns wide, 2+ rows deep between two walls -> filled level with the shallower side
 //   NOTCH a dip one block deep, up to 3 columns wide, within 5 columns of a mode portal the route takes -> level with the lower side: a player
 //         landing low sinks into it and the next mode starts against the block's front (a wave at 122.9 s of the full Hellgate, GD 2026-12-23)
+//   LIP   a block sticking 1-2 columns out of a wall with a slot under it -> the slot filled (GDLM 130 at 31 s, 2026-12-23)
+//   (a column whose wall is a drawn curve is left to tools/curvejoin.js)
 //   PIT   (--pits, a wave) a valley between two slopes with no floor at its bottom: one block level with the floor beside it, a D tile on
 //         it, so the shaft closes and a late press slides instead of falling out of the picture
 // Only cells 1.7 blocks clear of the route are filled (a notch right up to it), and a level keeps a fill only while its route still clears (swapsection.js runs it on
@@ -34,8 +36,14 @@ function seal(objs, path, a, b, o = {}) {
     const ends = c => { let r = edge(c); if (r == null) return null; while (solid.has(K(c, r + (up ? 1 : -1))) && r > 0 && r < TOP) r += up ? 1 : -1; return r; };
     const room = c => up ? Math.ceil((hi[c] + 51 - 1) / 30) : Math.floor((lo[c] - 51 + 1) / 30) - 1;   // the first row a block may stand in
     const E = {}; for (let c = A; c <= B; c++) E[c] = edge(c);
+    const saw = c => E[c] != null && solid.get(K(c, E[c])) === 2;   // a curved wall there (its hidden saws): blocks beside it are tools/curvejoin.js's, here they hung loose under the drawn curve (GDLM 130 at 20 s, 2026-12-23)
     for (let c = Math.floor(a); c <= b; c++) {
-      let l = c - 1, r = c + 1;
+      let l = c - 1, r = c + 1; if (saw(c)) continue;
+      // a LIP: a block sticking 1-2 columns out of a wall with a slot under (over) it -> the slot filled, a clean step
+      const w = up ? 1 : -1, full = (x, q) => solid.has(K(x, q));
+      if (E[c] != null && !full(c, E[c] + w)) for (const d of [-1, 1]) { const k = [1, 2].find(k => full(c + d * k, E[c]) && full(c + d * k, E[c] + w)); if (!k || full(c - d, E[c])) continue;
+        const fl = E[c - d], q0 = []; for (let q = E[c] + w; q0.length < 7 && q >= 0 && q <= TOP && !full(c, q); q += w) q0.push(q);
+        if (fl != null && Math.abs(fl - E[c]) <= 6) for (const q of q0) { if (dt.has(K(c, q))) other.delete(K(c, q)); put(c, q); } break; }
       if (E[c] == null) { while (l >= A && E[l] == null) l--; while (r <= B && E[r] == null) r++; if (r - l > 13 || E[l] == null || E[r] == null) continue;
         const lv = up ? Math.max(E[l], E[r], room(c)) : Math.min(E[l], E[r], room(c)), nl = ends(l), nr = ends(r), to = up ? Math.max(lv, Math.min(nl, nr)) : 0; for (let q = lv; up ? q <= to : q >= to; q += up ? 1 : -1) put(c, q); continue; }
       // a slot: walls within 5 columns on both sides that come 2+ rows nearer the route
