@@ -5,7 +5,7 @@ const RED = "#e8232f", REDDK = "#8d1020", RIM = "#ffb3a6", SAFE = "#ffd21f", SAF
 // hole: the ground of a painting (it brushes itself in with it, and what lies behind the play is hushed towards it by `hush`), key / hi: its strokes,
 // gate: the line he crosses into it, way: the arrows of a flown part
 const PAL = { hall: { hole: "#1c3336", key: GOLD, hi: GOLDHI, hush: 0.22 }, blocks: { hole: "#f3eee2", key: "#1f4fb8", hi: "#ffd21f", hush: 0.4 }, boogie: { hole: "#120f33", key: "#8f7fe8", hi: "#d8d0ff", hush: 0.45 }, sunrise: { hole: "#cfe6dc", key: "#2a7f80", hi: "#fff0c8", hush: 0.3, way: "#1f6a70" }, wave: { hole: "#ead9b4", key: "#15386e", hi: "#fbf6e8", hush: 0.3 },
-  night: { hole: "#4f86d6", key: "#cfe3fb", hi: "#ffffff", hush: 0.35 }, wedge: { hole: "#ecdfc6", key: "#1d1a22", hi: "#fff6e4", hush: 0.35 }, black: { hole: "#0e1526", key: "#8477d6", hi: "#c9bfff", hush: 0.3 }, boat: { hole: "#f9c391", key: "#3d1638", hi: "#fff0cf", hush: 0.3, way: "#7a2f55" }, last: { hole: "#f7f3ea", key: "#ff5fa2", hi: "#ffffff", hush: 0.45 }, out: { hole: "#1c3336", key: GOLD, hi: GOLDHI, hush: 0.22 } };
+  night: { hole: "#4f86d6", key: "#cfe3fb", hi: "#ffffff", hush: 0.52 }, wedge: { hole: "#ecdfc6", key: "#1d1a22", hi: "#fff6e4", hush: 0.35 }, black: { hole: "#0e1526", key: "#8477d6", hi: "#c9bfff", hush: 0.3 }, boat: { hole: "#f9c391", key: "#3d1638", hi: "#fff0cf", hush: 0.3, way: "#7a2f55" }, last: { hole: "#f7f3ea", key: "#ff5fa2", hi: "#ffffff", hush: 0.45 }, out: { hole: "#1c3336", key: GOLD, hi: GOLDHI, hush: 0.22 } };
 const S = {}, clamp = (a, b, v) => Math.max(a, Math.min(b, v));
 
 // ---- what the painters share
@@ -83,7 +83,7 @@ S.hall = (q, Z, out) => {
       const m = (p.a + p.b) / 2; if (!wood && w > 60) { bar(p.a + 8, y1 - 9, p.a + 8 + w * 0.3, y1 - 14, 1.4, "#b9b4c9", z, zo + 10, g); bar(p.b - 10 - w * 0.34, y1 - 7, p.b - 10, y1 - 12, 1.4, "#c9c5d6", z, zo + 10, g); rect(m - 20, y1 - 61, m + 20, y1 - 43, INK, z, zo + 7, g); rect(m - 18, y1 - 59, m + 18, y1 - 45, GOLD, z, zo + 8, g); rect(m - 12, y1 - 54, m + 12, y1 - 52, GOLDDK, z, zo + 9, g); rect(m - 8, y1 - 50, m + 6, y1 - 48.4, GOLDDK, z, zo + 9, g); } },
     lit: (p, zo, g) => { const { rect } = side(p, 2 * p.y, 0); rect(p.a, p.y - 18, p.b, p.y, "#fff7d0", "T1", zo, g); if (p.b - p.a <= 250) rect((p.a + p.b) / 2 - 17, p.y - 58, (p.a + p.b) / 2 + 17, p.y - 46, "#fff3cf", "T1", zo + 8, g); grad(p.a, p.b, p.y, p.dir * 26, "#ffe09a", "B1", 300, g, 0.5); } });
   // the alarm: beams of red light over the floor and under the lamps
-  for (const dir of [-1, 1]) { const st = Z.steps(q, dir, 150); st.forEach((s, i) => { const far = dir < 0 ? q.lo - 60 : q.hi + 60, y = s.y; rect(s.a, Math.min(y, far), s.b, Math.max(y, far), "#240a14", "B1", 100, null, { opacity: 0.86 });
+  for (const dir of [-1, 1]) { const st = Z.steps(q, dir, 150); st.forEach((s, i) => { const far = dir < 0 ? q.lo - 60 : q.hi + 60, y = s.y; rect(s.a, Math.min(y, far), s.b, Math.max(y, far), "#4a0f20", "B1", 100, null, { opacity: 0.9 });
       for (const [k, w, o] of [[0, 9, 0.45], [18, 6, 0.35], [36, 5, 0.25], [58, 4, 0.18]]) { rect(s.a, y + dir * (k) - w / 2, s.b, y + dir * k + w / 2, RED, "B1", 110, null, { opacity: Math.min(1, o + 0.25) }); rect(s.a, y + dir * k - 1.4, s.b, y + dir * k + 1.4, k ? "#ff7a80" : RIM, "B1", 111, null, { opacity: k ? 0.5 : 1 }); }
       if (s.b - s.a > 90) { const L = s.b - s.a - 52, n = Math.max(2, Math.round(L / 110)), g = c.group(), k = i % 3; rect(s.a + 14, y - 2.2, s.a + 40, y + 2.2, "#ffffff", "B1", 119, g); rect(s.a + 24, y + dir * 36 - 1.6, s.a + 46, y + dir * 36 + 1.6, "#ffb0b4", "B1", 119, g); const b0 = Math.ceil((c.tAt(Math.max(0, s.a)) - 1.5 - Z.P.t0) / Z.P.period); for (let u = 0; u < 5; u++) { const x = Z.xB(b0 + u + k / 3); if (x > -5) Z.mv(x, g, (u % 2 ? -1 : 1) * L * 0.92, 0, 0.55, 1); } }
       for (const x of i ? [s.a] : []) { const o = st[i - 1].y, l = Math.min(o, y), h = Math.max(o, y); rect(x - 9, l - 14, x + 9, h + 14, INK, "B1", 120); rect(x - 6, l - 11, x + 6, h + 11, "#5b6472", "B1", 121); rect(x - 6, l - 11, x - 3, h + 11, "#9aa6b8", "B1", 122); for (const u of [o, y]) disk(x, u, 9, 9, RIM, "B1", 123); } }); }
@@ -96,7 +96,7 @@ S.blocks = (q, Z) => {
   const xs = [q.x0]; while (xs[xs.length - 1] < q.x1 - 60) xs.push(Math.min(q.x1, xs[xs.length - 1] + 100 + Math.round(R() * 4) * 30));
   for (let i = 0; i + 1 < xs.length; i++) { const a = xs[i], b = xs[i + 1]; for (let y = q.lo - 80, k = i; y < q.hi; k++) { const h = 110 + Math.round(R() * 4) * 30; if ((k + i) % 2) rect(a + 6, y + 6, b - 6, y + h - 6, tint[(k + i * 3) % 4], z, 5, D[(k + i) % 4]); y += h; } }
   mood(q, Z, "#ffd9c0", 6, 0.55);
-  const cols = ["#1f4fb8", "#fbf8f0", "#1f4fb8", "#e9e4d6"]; let n = 0;
+  const cols = ["#1f4fb8", "#8fb4f2", "#1f4fb8", "#17357c"]; let n = 0;
   solids(q, Z, { rise: 130, side: 1, leave: 1, lead: 1.15, draw: (p, y0, y1, zo, g) => { const d = p.dir, z = "T1", w = p.b - p.a, i = n++, y = p.y, far = Math.min(420, Math.abs(d > 0 ? y - y0 : y1 - y)), r = (a, b, u, v, col, m) => rect(a, Math.min(y - d * u, y - d * v), b, Math.max(y - d * u, y - d * v), col, z, zo + m, g); r(p.a - 2, p.b + 2, 0, far, INK, 0);
       r(p.a + 5, p.b - 5, 14, 74, "#1f4fb8", 2); const cut = w > 130 ? p.a + Math.round(w * (0.36 + 0.28 * R())) : null; let u = 80, m = i; while (u < far) { const v = Math.min(far, u + 70 + Math.round(R() * 3) * 30); if (cut) { r(p.a + 5, cut - 3, u, v, cols[(m + 1) % 4], 2); r(cut + 3, p.b - 5, u, v, cols[(m + 2) % 4], 2); } else r(p.a + 5, p.b - 5, u, v, cols[(m + 1) % 4], 2); u = v + 6; m++; } cap(p, Z, z, zo + 5, g); },
     lit: (p, zo, g) => rect(p.a + 5, p.dir > 0 ? p.y - 74 : p.y + 14, p.b - 5, p.dir > 0 ? p.y - 14 : p.y + 74, "#6f9bf2", "T1", zo + 3, g) });
@@ -114,7 +114,7 @@ S.boogie = (q, Z) => {
   solids(q, Z, { rise: 100, lead: 1.15, leave: 1, draw: (p, y0, y1, zo, g) => { const d = p.dir, z = "T1", y = p.y, r = (a, b, u, v, col, n, gg = g) => rect(a, Math.min(y - d * u, y - d * v), b, Math.max(y - d * u, y - d * v), col, z, zo + n, gg), far = d > 0 ? y - y0 : y1 - y; r(p.a - 3, p.b + 3, 0, far, INK, 0); r(p.a, p.b, 0, far, dark, 1); r(p.a + 5, p.b - 5, 14, far, wall, 2);
       const w = p.b - p.a - 24, n = Math.max(1, Math.floor(w / 36)), s = w / n, L = wins[p.i] = []; for (let i = 0; i < n; i++) for (let u = 58, j = 0; u < Math.min(far, 330) - 14; u += 38, j++) { const x = p.a + 12 + i * s + s / 2; r(x - 8, x + 8, u, u + 20, off, 6); if ((i * 5 + j * 3 + p.i) % 3 === 0) r(x - 8, x + 8, u, u + 20, on, 7, [g, W3[(i + j * 2) % 3]].filter(v => v != null)); if (j < 4) L.push([x - 8, x + 8, y - d * u, y - d * (u + 20)]); } cap(p, Z, z, zo + 8, g); },
     lit: (p, zo, g) => { for (const [a, b, u, v] of wins[p.i] || []) rect(a, Math.min(u, v), b, Math.max(u, v), "#ffffff", "T1", zo, g); }, keep: 0.3 });
-  redEdge(q, Z, 120, "#2b0a22");
+  redEdge(q, Z, 120, "#5a1028");
 };
 
 // ---------------------------------------------------------------- the great wave, and the evening sea
@@ -169,7 +169,7 @@ S.black = (q, Z) => {
   poster(q, Z, { ink: "#4b3f8f", mid: "#5d50ab", hot: "#8477d6", line: "#0a0812", glow: "#a99cf5" });
   // every leap leaves its line behind
   for (const e of Z.P.events) { const s = Z.P.path[e.tick]; if (e.type !== "press" || s.x < q.x0 || s.x > q.x1 || s.mode !== "spider") continue; const s2 = Z.P.path[Math.min(Z.P.path.length - 1, e.tick + 6)], l = c.hideAtStart(c.group()), a = Math.min(s.y, s2.y) - 10, b = Math.max(s.y, s2.y) + 10; rect(s.x - 4, a, s.x + 6, b, "#c9bfff", "B1", 640, l); rect(s.x - 26, a + 14, s.x - 23, b - 14, "#8477d6", "B1", 640, l); Z.al(Z.sec(s.x, 0.012), l, 0.9, 0); Z.al(Z.sec(s.x, 0.05), l, 0, 0.35); }
-  redEdge(q, Z, 120, "#1b0a18");
+  redEdge(q, Z, 120, "#5a1028");
 };
 
 // ---------------------------------------------------------------- the starry night: everything in strokes, both walls of dark cypress
@@ -223,7 +223,7 @@ S.last = (q, Z) => {
   let k = 0; for (let b = q.b0; b < q.b1; b += 0.5, k++) { const x = c.xAt(Z.tB(b)), y = Z.camY(clamp(0, end.x, x + 120)) + [70, -40, 110, 10, -90, 50][k % 6], x0 = Math.max(q.x0 + 60, x + 70 + (k % 3) * 40), col = hues[k % 6], a = (k % 2 ? 9 : -13) / 57.3, L = 210, n = 7, ux = Math.cos(a), uy = Math.sin(a), at = (u, v) => [x0 + u * ux - v * uy, y + u * uy + v * ux]; if (x0 + L * ux > q.x1 - 20) break;
     for (let j = 0; j < n; j++) { const g = c.hideAtStart(c.group()), u0 = j * L / n - 1, u1 = (j + 1) * L / n + 1; for (let m = 0; m < 6; m++) { const v = -25 + m * 10, ragA = j ? 0 : 10 * R(), ragB = j < n - 1 ? 0 : -26 * R(), p0 = at(u0 + ragA, v), p1 = at(u1 + ragB, v); bar(p0[0], p0[1], p1[0], p1[1], 10.6, [col, Z.mix(col, "#ffffff", 0.16), col, Z.mix(col, "#000000", 0.1), Z.mix(col, "#ffffff", 0.28), col][m], "B4", 10 + k, g); } Z.al(c.xAt(Z.tB(b) + j * 0.03), g, 1, 0.03); } }
   // the ground is a pencil drawing; where he comes down it is painted
-  let n = 0; solids(q, Z, { rise: 90, keep: 1, draw: (p, y0, y1, zo, g) => { const z = "T1", y = p.y; rect(p.a - 1, y0, p.b + 1, y, "#2b2833", z, zo, g); rect(p.a + 3, y0, p.b - 3, y - 4, "#fffdf6", z, zo + 1, g); for (let x = p.a + 16; x < p.b - 8; x += 19) bar(x, y - 22, x - 9, Math.max(y0, y - 62 - 20 * ((x / 19 | 0) % 3)), 1.8, "#8a8595", z, zo + 2, g); cap(p, Z, z, zo + 3, g); },
+  let n = 0; solids(q, Z, { rise: 90, keep: 1, draw: (p, y0, y1, zo, g) => { const z = "T1", y = p.y; rect(p.a - 1, y0, p.b + 1, y, "#2b2833", z, zo, g); rect(p.a + 3, y0, p.b - 3, y - 4, "#b9d2f3", z, zo + 1, g); for (let x = p.a + 16; x < p.b - 8; x += 19) bar(x, y - 22, x - 9, Math.max(y0, y - 62 - 20 * ((x / 19 | 0) % 3)), 1.8, "#5f7fae", z, zo + 2, g); cap(p, Z, z, zo + 3, g); },
     lit: (p, zo, g) => { const col = hues[(n++ * 2 + 3) % 6]; for (let u = 0, j = 0; u < 200; u += 34, j++) rect(p.a + 3, p.y - 15 - u - 30, p.b - 3, p.y - 15 - u + 5, Z.mix(col, j % 2 ? "#ffffff" : "#000000", 0.05 + 0.05 * j), "T1", zo + 1, g); rect(p.a + 3, p.y - 13, p.b - 3, p.y - 4, Z.mix(col, "#ffffff", 0.45), "T1", zo + 2, g); } });
   redEdge(q, Z, 120, "#4a1020");
 };
