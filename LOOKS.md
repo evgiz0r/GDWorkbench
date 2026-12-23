@@ -92,4 +92,8 @@ Known and accepted on the demo: hazlayer (hazards are drawn over the structures 
   60, so the headroom is not known. Redo it: `tools/gdshots.js prep`, play it with the probe mod, `gdshots.js fps`.
 - **Outlines with a dent** (harpoon rims, spike sprouts, lava faces): `S.poly` cuts them into triangles first (`convex`). Before that each one
   threw a thin bar 100+ units long across the spikes. tests/looks.js fails on such a bar.
+- **GD against the viewer (42 pictures, 2026-12-23).** Three things GD drew differently, all fixed in the tools: the order inside a layer
+  (knowledge/layers.md rule 3), GD's round piece and gears blurred when scaled up (`S.disk` past 30 units is a polygon now, `S.gear` =
+  a big gear turning on its hub), pieces fading and popping at the view's sides (keys 64 / 67 on every piece, `S.poly` cuts wide solid
+  faces to 170 units; a see-through ray stays whole and can still pop).
 - City (16%), tanks and papercut (13%) have the most quiet views: high open stretches with little structure in them.

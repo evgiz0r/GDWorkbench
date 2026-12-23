@@ -868,6 +868,40 @@
    ],
    "note": "the exact floor rests on one run (under 82); the roof's half is unmeasured there",
    "priority": 2
+  },
+  {
+   "id": "event-listener-refires",
+   "area": "trigger",
+   "claim": "GD's event trigger (3604) fires each time the player does it, with no multi-activate key; a landing fires one of codes 1-5, a robot jump 13",
+   "model": "lib/vfx.js playEvents, tools/fxkit.js EV",
+   "status": "confirmed",
+   "src": "LABS.md \"fxkit lab and fxmodes lab\"",
+   "test": {
+    "kind": "lab",
+    "cmd": "node tools/fxmodeslab.js --vs <log>"
+   },
+   "evidence": [
+    "fxmodes lab probe run 2026-12-23: 17 rooms (knowledge/labs/gdlm_fxkit_labs.txt)"
+   ],
+   "note": "",
+   "priority": 3
+  },
+  {
+   "id": "follow-trail-all-modes",
+   "area": "trigger",
+   "claim": "A particle emitter riding the player by advanced follow (3016) stays on him in every mode, size, speed and gravity",
+   "model": "tools/fxkit.js streak",
+   "status": "confirmed",
+   "src": "LABS.md \"fxkit lab and fxmodes lab\"",
+   "test": {
+    "kind": "lab",
+    "cmd": "node tools/fxmodeslab.js --vs <log>"
+   },
+   "evidence": [
+    "fxmodes lab probe run 2026-12-23: at most 3.3 units off"
+   ],
+   "note": "",
+   "priority": 3
   }
  ]
 }

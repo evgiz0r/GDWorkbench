@@ -1,0 +1,8 @@
+34.3 | nothing to do | the whole spider part without a click
+7.0 | empty ball | two flips, a long ride, an orb never used
+20.3 | pointless ufo | 2 s falling and rolling, orb and spike bed do nothing
+50.0 | abrupt change | mini cube to full ship at 3x at once
+28.6 | odd portal | gravity portals at the edge of the wave tunnel
+17.8 | dead stretch | robot runs over flat ground for over 1 s
+58.7 | repetitive | same double-spike jump four times
+43.0 | awkward exit | swing sinks on the floor, fiddly flips over the portal step
