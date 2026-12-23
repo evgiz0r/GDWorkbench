@@ -60,7 +60,7 @@ function layout() {
   P.gate("wave", 88, { slide: 88.5 });
   P.wave([[88.5, "s"], [89.5, "u"], [90, "d"], [90.5, "u"], [91, "d"], [91.5, "u"], [92, "d"]]);
   P.gate("cube", 92);
-  G([[92.1, "fall", { y: 7 }], [93, "pad", { y: 10 }], [94, "jump", { y: 9 }], [95, "jump"], [95.5, "dash", { hold: 0.6, y: 7 }]], 98.4, { tail: 480 });
+  G([[92.1, "fall", { y: 7 }], [93, "pad", { y: 10 }], [94, "jump", { y: 9 }], [95, "jump"], [95.5, "dash", { hold: 0.6, y: 7 }]], 98.4, { tail: 400 });
   P.upTo(P.tickOf(98.4));
   return P;
 }
