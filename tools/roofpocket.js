@@ -44,6 +44,7 @@ const exits = (GD, path) => { const out = []; for (let i = 1; i < path.length; i
 function ofLevel(GD, w, path) {
   const solid = new Set(), slope = new Set(), haz = new Set();
   for (const o of w.objects) { const d = GD.objInfo(o.id, o); if (!d) continue; const k = Math.floor(o.x / 30) + "," + Math.floor(o.y / 30); if (d.kind === "solid") solid.add(k); else if (d.kind === "slope") slope.add(k); else if (d.kind === "hazard") haz.add(k); }
+  for (const k of require("./holes.js").insides(GD.objInfo, w.objects)) solid.add(k);   // a hollowed wall is a wall
   const at = span(GD, path), out = []; for (const c of exits(GD, path)) for (const q of notches(solid, slope, at, c)) if (!q.cells.some(k => haz.has(k.join()))) out.push({ ...q, exit: c });
   for (const c of exits(GD, path)) for (const q of points(solid, slope, at, c)) out.push({ side: "point", c: q.c, e: q.c, r: q.r, cells: [], tooth: [], exit: c });
   return out;
