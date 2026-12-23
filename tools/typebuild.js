@@ -2312,7 +2312,7 @@ if (require.main === module) {
     // THE HAND'S ROUND (Evgeni 2026-12-23: "i want everything that we are doing again to be for everyone for later"): the tools the full
     // Hellgate was gone over with, on every new level -- holes at joins, fair ways in, no part to sit out, corners, curved walls, a camera
     // that shows the next target (tools/handround.js; each step kept only while the route clears). brief.handRound: false = off, or
-    // {"skip": ["camera"]}; a --section rebuild runs it too, on the whole level (~45 s for 94 s of level)
+    // {"skip": ["camera"]}; a --section rebuild runs it too, on the whole level (~40 s for 94 s of level)
     if (brief.handRound !== false) try {
       const L0 = require("./io.js").readGdlvl(path.join(ROOT, lv)), sv = require("./solutions.js").get(L0.levelStr);
       if (sv && sv.events) { const rf = path.join(ROOT, "local", "tmp", PB + ".handround.json"); fs.mkdirSync(path.dirname(rf), { recursive: true }); fs.writeFileSync(rf, shifted ? fs.readFileSync(shiftRoute, "utf8") : JSON.stringify({ events: sv.events }));

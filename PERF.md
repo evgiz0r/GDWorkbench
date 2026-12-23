@@ -288,11 +288,12 @@ The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make
 | what | before | after | how |
 |---|---|---|---|
 | layout + solve + deco | ~7 min | 34-40 s | windows carried over, play worlds, all cores (above) |
-| the hand's round (`handround.js`) | 298 s | 36 s | its grace checks (`transitions.js`) start each try where the change is: the route runs once in the same world, then every try carries on from it |
+| the hand's round (`handround.js`) | 298 s, 83 s with today's 17 steps | 39 s (the full 3:51 level 443 -> 151 s, both the same spec and route to the byte) | its 17 steps and 11 looks at the level in ONE warm worker (`tools/inproc.js`): each node of its own read, compiled and warmed up the same `make.js` and physics again. In it a build of the level is 0.3 s after the first 1.3 s (`make.js` keeps its last route run, `lib/pixelart.js` the end sign's drawing). Before that, 298 -> 36 s with fewer steps: its grace checks (`transitions.js`) start each try where the change is: the route runs once in the same world, then every try carries on from it |
 | would-be patches, the swapped section (`needs.js --sections`) | 36 s | 5 s | the orbs, dead ends and landings of that stretch only, in one play world |
 | would-be patches, the whole level | 284 s | 9 s (54 s at first), the same findings | the same; "unplanned landings" (tools/landskip.js) tries each press from the route's own state and stops once back on it: 28 s -> 4 s, checked by tests/landskip.js against whole runs |
-| where the next section can start (`entryRange`) | 60 s, one core | the sections stage it sits in went 111 -> 72 s | its 6-8 trial pieces made side by side |
-| the whole swap | 12.2 min | 5.1 min | 6.4 with the first four rows, 5.1 with the pieces side by side and nothing beside it; the level is the same, object for object. Now: sections 2.1, make 0.7, needs 0.15, hand's round 1.4, make again 0.7 min |
+| where the next section can start (`entryRange`) | 60 s, one core | 111 -> 72 s for the sections stage it sits in, then the trials of EVERY section asked in one batch | its 6-8 trial pieces made side by side |
+| a click-by-click piece (`stepcube` and the other step types) | 8.8 s, 6.3 s (two cubes), robot 2.5 s, ball 2.4 s, spider 1.7 s | 3.5, 2.8, 1.2, 1.4, 1.2 s, the same pieces | `lib/planreplay.js` keeps its last 16 built maps with their worlds (`built()`), and stepgen's spike table shares one cache over its tries: the same map was built again for each question about it |
+| the whole swap | 12.2 min | 4.2 min from an empty piece cache | 6.4 with the first four rows, 5.1 with the pieces side by side, 5.2 -> 4.2 min with the warm hand's round, the batch of entries and the quicker pieces (old and new code run from the same clean start, empty piece cache: the same level file to the byte). Now: sections 1.9, make 0.5, needs 0.1, hand's round 0.8, make again 0.5 min |
 
 - **A try stopped early starts the next one** (`lib/runcache.js` "parts"): the cache kept only runs that reached their own end, so a tool that
   asks about one spot after another in a level nobody had run whole replayed it from its first tick each time. A run stopped by
@@ -1018,7 +1019,7 @@ price (lib/difficulty.js, 57%). Test build (36 s of song 720737, sections cube /
 
 What changed (each gives the same pieces, checked by hashing stepcube / ball / robot / spider seeds 500-501 with it off):
 - **stepgen replay memo** (`GDLM_RUNMEMO=0` = off): the last 400 replays kept by map + presses; stepcube -20%.
-- **sparse resume paths** in lib/planreplay.js resumeRun (`GDLM_SPARSE=0` = off): a kept run stores every 8th state, not every
+- **sparse resume paths** in lib/planreplay.js resumeRun (`RESVERIFY=1` checks every resumed run against a plain one): a kept run stores every 8th state, not every
   tick (less copying and GC).
 - **the knob build keeps the picks** (`GDLM_KNOBPIN=0` = off): pinned to the kept build's seeds instead of ranking each 16-seed
   pool again; a pin that no longer clears on the kept leads sends the knob build back to the full search.
