@@ -21,7 +21,7 @@ const RED = "#e8232f", RIM = "#fff1dc", HOT = "#ff7a6e";
 
 function build() {
   const P = PLAY.layout(), end = P.path[P.path.length - 1], E = BP.edges(P, PLAY.ROOM), { objects, guards } = BP.solids(GD, P, E);
-  return { P, end, E, guards, objects: tuckEnd(objects.concat([].concat(P.FAR || []).map(q => ({ ...q, x: end.x + 1100 }))), end.x, 1200, 9990), header: P.header, events: P.events };
+  return { P, end, E, guards, objects: tuckEnd(objects.concat([].concat(P.FAR || []).map(q => ({ ...q, x: end.x + 1100 }))), end.x, 1200, 9980), header: P.header, events: P.events };
 }
 
 function dress(L, opt = {}) {
