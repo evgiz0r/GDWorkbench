@@ -822,13 +822,13 @@ function flyDeps() { const w = typeof window !== "undefined" ? window : null; if
   return { GD: require("./io.js").GD, SJ: require("../lib/scenejoin.js"), PR: require("../lib/planreplay.js") }; }
 GEN.smoothswing = o => { const Q = flyDeps(); if (!Q) return null; const { GD, SJ, PR } = Q;
   // a seed whose walls or flight don't fit goes on to the next (make() tries only one seed when it has no replayer)
-  for (let k = 0; k < 8; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed), minSweep: k < 5 ? 5.3 : k < 7 ? 4.8 : 0 }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
+  for (let k = 0; k < 16; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed), minSweep: k < 5 ? 5.3 : k < 8 ? 4.8 : 0 }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
   return null; };
 CONCEPT.smoothswing = "a swing corridor between smooth curved walls (45-degree and 2:1 slopes), pinching to gates where the reverse / speed portals stand; flown first, walls fitted round the flight";
 // SMOOTH SHIP (Evgeni 2026-12-12: steady-height corridors, more up / down, longer holds and releases, a zoom-out for room):
 // a ship flown along legs in the real physics, the curved corridor fitted round it (tools/smoothship.js)
 GEN.smoothship = o => { const Q = flyDeps(); if (!Q) return null; const { GD, SJ, PR } = Q;
-  for (let k = 0; k < 8; k++) { const z = require("./smoothship.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
+  for (let k = 0; k < 12; k++) { const z = require("./smoothship.js").make(Object.assign({ speedName: speedName(o.speed), minSpan: k < 6 ? 3.8 : 0 }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
   return null; };
 CONCEPT.motifwave = "a wave made of phrases on the half beats: open rooms with diamonds to fly round, clean zigzag tubes, mountains, teeth from the roof, slides (tools/wavemotif.js)";
 GEN.motifwave = o => { if ((o.cols ?? 60) >= 30) for (let k = 0; k < 6; k++) { const z = require("./wavemotif.js").make(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp }); if (z) return z; } return GEN.wave(o); };
@@ -4004,6 +4004,9 @@ function closeLandings(key, r, LC) {
 // adds clicks or hazards), and made again aimed off by the miss (same seed, 0.7 of the miss, up to 3 more times); the closest
 // one is kept and carries exitMiss (rows). GDLM 113 v15: the ufo left at row 1 asked for 4, the ship at 0 asked for 5.
 const DOOR_TYPES = new Set(["fly", "shipmoves", "smoothship", "flappy", "wave", "my-mwz1s7po"]);
+// the types whose flight does not read the exit asked: asking again makes the same piece again (2026-12-23: a 143-column smooth
+// ship came out at row 4.03 for asks 5, 5.7 and 6.4, 13-22 s each time)
+const EXIT_AS_FLOWN = new Set(["smoothship"]);
 // NO WAVE INPUT UNDER THE FAIRNESS FLOOR (g193, Hellgate 1:34 v23 s5 at 33-35 s: tools/fairness.js flagged a wave tap at 146 ms
 // and a release at 117 ms as unfair; tools/winspread.js: 3 of 4 hard wave pieces had a press under 150 ms, median tightest
 // 142): in node, a wave piece's player windows (presses AND releases, lib/difficulty.js) are measured once it is made; one
@@ -4027,7 +4030,7 @@ function make0(key, opts = {}) {
       const W = z.map && z.map[0] ? z.map[0].length : 0, end = (z.path || []).filter(q => q[0] <= W).pop(), miss = end ? end[1] - opts.exit : null;
       if (miss == null) return best || z;
       if (!best || Math.abs(miss) < Math.abs(best.exitMiss)) { best = z; best.exitMiss = +miss.toFixed(2); }
-      if (Math.abs(miss) <= 0.75) break; ask = ask - 0.7 * miss; }
+      if (Math.abs(miss) <= 0.75 || EXIT_AS_FLOWN.has(key)) break; ask = ask - 0.7 * miss; }
     return best; }
   const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
   const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "runFloor", "runMode", "runRoof", "runPost", "runShift", "paceMul", "roomAdd", "air", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear", "clearAdd", "zoom", "swingAmp", "drift", "airAdd", "snake", "exitFloor", "exitRoof", "exitEase", "islands", "legs", "gravGates", "phrases", "hand", "slack"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
@@ -4200,7 +4203,9 @@ function make0(key, opts = {}) {
   // click-by-click ball / spider pieces place few orbs of their own (their jump-orb actions rarely keep the tier's window:
   // g169, Evgeni 2026-12-14 "i want some more orb play in sections"): orbClicks tops them up on their existing clicks
   const stepOrbs = r && r.steps && (r.mode === "ball" || r.mode === "spider") && (r.orbClicks || []).length < Math.round(+opts.orbs * (r.map[0] || "").length / 10);
-  if (LC2 && r.presses && r.planOk && !r.dual && (!r.steps || stepOrbs) && opts.orbs > 0 && !opts.draft) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"], roomFloor(opts));
+  // (not in a smooth ship round its structures: its open air always leaves a way past an orb, so the pass took a third of the
+  // piece's time and placed none, 0 in 24 pieces over 4 tiers, 2026-12-23)
+  if (LC2 && r.presses && r.planOk && !r.dual && !(r.isles && r.mode === "ship") && (!r.steps || stepOrbs) && opts.orbs > 0 && !opts.draft) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"], roomFloor(opts));
   // the post-pass (portals put into a finished piece) only on request now (opts.gravPost): Evgeni 2026-12-04, "everything should
   // be planned ... only blockers make sense in post". Types not in GRAV_PLANNED carry no gravity pairs until they plan them.
   if (LC2 && r.presses && r.planOk && !r.dual && opts.gravity !== false && opts.gravPost && !GRAV_PLANNED.has(key)) gravPairs(key, r, LC2, gravRate, o.seed ?? 1);   // gravity by tier (g075); opts.gravity: changes per 10 s, false = off

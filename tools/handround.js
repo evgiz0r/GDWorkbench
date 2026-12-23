@@ -24,6 +24,7 @@ const STEPS = [
   ["corners", (s, r) => [T("cornerpinch.js"), s, "--route", r, "--write"]],
   ["curved walls", (s, r) => [T("curvejoin.js"), s, "--route", r, "--write"]],
   ["portal stacks", (s, r) => [T("portalstack.js"), s, "--route", r, "--write"]],
+  ["portals caught", (s, r) => [T("gatecatch.js"), s, "--route", r, "--write"]],   // after the stacks: they may move or hide one
   ["camera", (s, r) => [T("camplan.js"), s, "--route", r, "--write"]],
 ];
 // {done, bad}: does the route clear, and how many mode changes give no grace

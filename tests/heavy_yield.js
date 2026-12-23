@@ -11,7 +11,8 @@ const fs = require("fs"), os = require("os"), path = require("path"), { spawn, s
 const ROOT = path.join(__dirname, ".."), JOB = path.join(__dirname, "heavy_yield_job.js"), HEAVY = path.join(ROOT, "tools", "heavy.js");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "heavy-yield-"));
 const ROUNDS = 6;
-const env = Object.assign({}, process.env, { GDLM_LOCKDIR: dir, GDLM_HEAVY_NOSYNC: "1", GDLM_HEAVY_NOREC: "1", GDLM_GAME: "0",
+const env = Object.assign({}, process.env, { GDLM_LOCKDIR: dir, GDLM_TIMINGS: path.join(dir, "timings.jsonl"),   // no measured runs: a job known to be quick and small gets the light lane, and nobody has to yield
+  GDLM_HEAVY_NOSYNC: "1", GDLM_HEAVY_NOREC: "1", GDLM_GAME: "0",
   GDLM_HEAVY_FREE_MB: "2000",            // one slot (two need 1.5 GB + one job's peak free)
   GDLM_HEAVY_POLL_MS: "200", GDLM_HEAVY_YIELD_CHECK_MS: "100", GDLM_HEAVY_YIELD_MIN: "0.03", GDLM_HEAVY_YIELD_HOLD_MS: "500" });
 delete env.GDLM_HEAVY_HELD; delete env.GDLM_HEAVY; delete env.GDLM_HEAVY_PRIORITY;
