@@ -28,6 +28,11 @@ assert.deepStrictEqual(run([o(8, 1215, 15)], tap(at(600), at(600) + 20, at(1160)
     assert(!s.dead, "the test's own flight dies"); return A.fromLevel(GD, level, ev); };
   const kinds = gap => A.find(flown(corridor(gap), 180), { only: ["pit", "out"] }).filter(r => r.block > 20 && r.block < 100).map(r => r.kind);   // the ways in and out are open
   assert.deepStrictEqual(kinds(500), []); assert.deepStrictEqual([...new Set(kinds(40))].sort(), ["out", "pit"]); }
+// a platform that comes down while the player is in the air over to it is a floor nobody can plan for; in place a second before the jump it is not
+{ const g = 7, floor = Array.from({ length: 8 }, (_, i) => o(1, 1290 + 30 * i, 345, { 57: String(g) })), on = moveAt => run([...floor, o(901, moveAt, 600, { 51: String(g), 29: "-300", 10: "0.05" })], tap(at(1210)), ["lost"]);
+  const late = on(1235), early = on(700); assert.strictEqual(late.length, 1, JSON.stringify(late)); assert(/in place only/.test(late[0].text)); assert.strictEqual(early.length, 0, JSON.stringify(early)); }
+// a mirror portal with a needed click right behind it; with room before the click it is fine
+{ const spike = x => run([o(45, 1000, 45), o(8, x, 15)], tap(at(x - 50)), ["lost"]).length; assert.strictEqual(spike(1130), 1); assert.strictEqual(spike(1500), 0); }
 // a route that dies: no crash, only the part it plays
 assert(Array.isArray(run([o(8, 1215, 15), o(8, 1500, 15)], tap(at(1160), at(1450) + 400), A.KINDS.filter(k => k !== "unseen"))));
 console.log("ok awkward");

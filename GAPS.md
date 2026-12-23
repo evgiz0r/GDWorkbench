@@ -136,6 +136,12 @@ after, and the part built too open is still named); `pit` = the floor or roof of
 9 on the full Hellgate, at its joins, 0 on the random tower, the RGB level and the prison); `out` = holding, letting go or tapping gets a player over or
 under the whole picture, where nothing holds them (tried every quarter second; first real ones: 4 on the full Hellgate of 14:22, where holding
 through a gap in the roof of a ball or spider part rides on top for up to 6 s, past 10 clicks).
+`lost` (2026-12-23, his note on the tower floors, the dream levels and "all of whatever we have"): something moves, turns or teleports and nobody can see in time where
+play goes on. At every landing: how long the solid under the feet and what is drawn there have stood still and been visible (at least 0.5 s, and longer than the jump
+over, up to 0.8 s). After a run turned back, a mirror portal or a teleport: a needed click within 0.7 s. A turn in the air with nothing drawn ahead to turn at. A hidden player
+landing on floors that are not drawn there (a copy is on screen). First run: all 15 floor changes of the doll house tower (floor in place 0.10-0.20 s before the
+landing), 2 in the turning tower, the old RGB dream from start to end (85 landings), 2 in the desktop level, the new RGB dream clean; of 144 levels with a route
+only those built on moves and turns are named. A quarter turn along a ring is not asked, nor is the background sliding by.
 A dressed level has its thick walls hollowed (tools/thin.js), so any check that reads blocks as cells asks `holes.js insides()` first: without it the
 full Hellgate had 33 "lone blocks" (none was one) and 123 "holes" (41 left).
 

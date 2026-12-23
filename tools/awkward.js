@@ -30,6 +30,9 @@
 //   out      a careless hand gets to the far side of a wall and lives there: under or over the whole picture (PR 836: a wave that let go
 //            fell out through a gap in the hidden edge and flew below everything)
 //   pit      a flown part whose floor or roof goes away for a moment ("weird holes" at joins; a 24-row hole dug for a second of grace)
+//   lost     something moves, turns or teleports and the player cannot see in time where play goes on ("not obvious where the gameplay is
+//            going to continue"): the floor of the next landing slides or fades in when they are already in the air; a click needed at once
+//            after a mirror, a turn round or a teleport; a turn round in empty air; a hidden player on floors that are not drawn
 //   fast     two clicks closer than FAST_S that both have to happen ("impossible double click")
 // Module: open(file, {events}) -> L; find(L, {only, trials, say}) -> [{kind, t, block, mode, text, n}].
 "use strict";
@@ -40,9 +43,10 @@ const K = {
   READ_MS: 260, BEYOND: 24, TRAP_SHARE: 0.35, TRAP_MS: 50, NOISE_MS: 26, FLY_NOISE: 7, SPIKE_X: 3, SPIKE_MIN: 0.3,
   DOUBLE_S: 1, MISS_N: 3, IGNORE_S: 0.8, SEE_S: 0.2, LEAD_S: 0.5, SEE_MARGIN: 15, HOLD_N: 5, HOLD_S: 1.5, SLIDE_S: 0.18, SLIDE_ROWS: 2.5, OPEN_ROWS: 8, OPEN_S: 1, HOLE_COLS: 2, FAST_S: 0.13,
   FREE_MS: 300, FREE_ONE_MS: 450, IDLE_N: 3, IDLE_S: 5, SAME_UNITS: 20, SAME_TURNS: 7, SAME_S: 2.5, NOFLIP_S: 7, SHORT_S: 4, WAIT_S: 1.2, FIRST_S: 0.75, DROP_ROWS: 2.5, RUSH_S: 0.35, BARE_S: 0.25, LATE_MS: 100, OUT_S: 0.5, OUT_EVERY: 60, OUT_LOOK: 2.5, PIT_ROWS: 14, PIT_X: 2.5, PIT_S: 0.15,
+  THERE_S: 0.5, THERE_UNITS: 10, THERE_BEFORE_S: 0.15, THERE_MOST_S: 0.8, SOON_S: 0.7, TURN_WALL: 4, HIDDEN_N: 5,
 };
 const FLY = new Set(["ship", "ufo", "wave", "swing"]), GROUND = new Set(["cube", "robot", "ball", "spider"]);
-const KINDS = ["trap", "spike", "double", "useless", "ignore", "unseen", "slide", "open", "hole", "idle", "flip", "fast", "free", "same", "noflip", "short", "wait", "drop", "rush", "bare", "out", "pit"];
+const KINDS = ["trap", "spike", "double", "useless", "ignore", "unseen", "slide", "open", "hole", "idle", "flip", "fast", "free", "same", "noflip", "short", "wait", "drop", "rush", "bare", "out", "pit", "lost"];
 
 function open(file, o = {}) {
   const io = require("./io.js"), { GD } = io; let level, events = o.events, name = path.basename(file), levelStr;
@@ -102,6 +106,9 @@ function fly(L, mode, t, end, R, noise) { const { GD, w, path } = L, s = L.at(t)
     else { const pr = s.y + s.vy * 20, tgt = path[Math.min(L.end, s.tick + 24)].y + off; held = false; if (cool <= 0 && (s.grav > 0 ? pr < tgt - 14 : pr > tgt + 14)) { press = held = true; cool = 24; } }
     GD.step(w, s, { press, held }); } return s; }
 
+// the level as the viewer draws it, along the route
+const viewOf = L => L.view || (L.view = require("./sceneview.js").prepare(L.file, { events: L.ev, R: { level: L.level, name: L.name } }));
+
 const CHECK = {
   // every moment a player could take this jump: which of them clear the thing it is for, and how many of those then die further on
   trap(L, say) { const { P, path } = L, span = Math.round(K.READ_MS / MS); L.traps = [];
@@ -140,7 +147,7 @@ const CHECK = {
 
   // the place the player comes down (or a dash ends): in the picture SEE_S before the click that sends them there, and LEAD_S before
   // they arrive. The view is GD's own camera with its zoom and offsets (tools/sceneview.js); places in world coordinates, so turned play (2900) counts too.
-  unseen(L, say) { const V = L.view || (L.view = require("./sceneview.js").prepare(L.file, { events: L.ev, R: { level: L.level, name: L.name } })), { P, path } = L, memo = {}, view = t => memo[t] || (memo[t] = V.view(t / TPS, V.state(t / TPS)));
+  unseen(L, say) { const V = viewOf(L), { P, path } = L, memo = {}, view = t => memo[t] || (memo[t] = V.view(t / TPS, V.state(t / TPS)));
     let click = 0, was = true, dash = false; for (let k = 1; k < L.end; k++) { const s = path[k]; while (click < P.length && P[click].a < k) click++;
       const land = s.grounded && !was && !FLY.has(s.mode), stop = dash && !s.dashing; was = s.grounded; dash = s.dashing; if (!land && !stop) continue;
       const p = P[click - 1], m = K.SEE_MARGIN, out = t => { const v = view(Math.max(0, Math.round(t / 6) * 6)); const [X, Y] = L.GD.worldXY(s), d = { above: Y + m - v.y1, below: v.y0 - (Y - m), "right of": X - m - v.x1, "left of": v.x0 - X - m }; const w = Object.keys(d).reduce((a, b) => d[a] > d[b] ? a : b); return d[w] > 0 ? { w, n: d[w] / 30 } : null; };
@@ -252,11 +259,45 @@ const CHECK = {
       for (let i = 0; i < rows.length; i++) if (deep[i]) { const l = run[run.length - 1]; if (l && (i - l.b) * 6 < 0.5 * TPS) { l.b = i; l.n++; } else run.push({ a: i, b: i, n: 1 }); }
       for (const r of run) { const d = r.n * 6 / TPS; if (d < K.PIT_S) continue; const cut = rows.slice(r.a, r.b + 1), up = Math.max(...cut.map(z => z.up)), dn = Math.max(...cut.map(z => z.down)), n = Math.max(up, dn), side = up > dn ? "roof" : "floor";
         say("pit", q.a + r.a * 6, n >= far ? `no ${side} at all for ${d.toFixed(2)} s of the ${q.mode}, in a part ${med} rows high` : `the ${side} is ${n} rows away for ${d.toFixed(2)} s of the ${q.mode}, in a part ${med} rows high`, Math.min(n, far), q.a + r.b * 6); } } },
+  // where play goes on, at every landing and every turn of the picture or the run: is the floor there, drawn, before the player leaves the
+  // last one? Asked of the solid under the feet and of what is drawn at its edge, whichever comes last; a landing nothing moves is not asked.
+  lost(L, tell) { const spots = [], say = (...a) => spots.push(a), { path, P, GD } = L, V = viewOf(L), G = V.V, objs = V.objs, VF = GD.VFX, near = new Map(), moving = [], at = k => GD.worldXY(path[Math.max(0, Math.min(L.end, k))]), memo = new Map(), st = k => { k = Math.max(0, Math.round(k / 12) * 12); if (!memo.has(k)) memo.set(k, V.state(k / TPS)); return memo.get(k); };
+    objs.forEach((o, i) => { const d = GD.objInfo(o.id, o); if (!d || !d.hit || (d.kind !== "solid" && d.kind !== "slope") || (o.props && o.props[121] === "1")) return; const e = { i, o, w: d.hit.w / 2, h: d.hit.h / 2 };
+      if ((G.groups[i] || []).some(g => G.move[g] || G.rot[g] || G.follow[g] || G.toggle[g] || G.alpha[g])) moving.push(e); else for (let c = Math.floor((o.x - e.w - 15) / 90); c <= Math.floor((o.x + e.w + 15) / 90); c++) { if (!near.has(c)) near.set(c, []); near.get(c).push(e); } });
+    // for how long before tick k an object has been where it is at k, and to be seen (up to a second and a half)
+    const since = (i, k, seen) => { const o = objs[i], p = VF.pose(G, st(k), o, i); let n = 0; if (!p) return 0; for (; n < 1.5 * TPS; n += 12) { const Z = st(k - n - 12), q = VF.pose(G, Z, o, i); if (!q || Math.hypot(q.x - p.x, q.y - p.y) > K.THERE_UNITS || (seen && V.alphaOf(i, Z) < 0.3)) break; } return n; };
+    const hidden = k => { let h = false; for (const e of G.hideP || []) if (e.t * TPS <= k) h = e.hide; return h; }, blind = [];
+    // the background slides past behind the floor: a thing that goes on moving after the landing is no floor
+    const rests = (i, k) => { const a = VF.pose(G, st(k), objs[i], i); return !!a && [12, 36].every(n => { const b = VF.pose(G, st(k + n), objs[i], i); return b && Math.hypot(b.x - a.x, b.y - a.y) < 1; }); };
+    const touches = (e, q, x, y) => Math.abs(q.x - x) < e.w + 14 && Math.abs(q.y - y) < e.h + 7;
+    let launch = 0; for (let k = 1; k < L.end; k++) { const s = path[k], q = path[k - 1]; if (!s.grounded && q.grounded) launch = k - 1; if (!s.grounded || q.grounded || FLY.has(s.mode)) continue;
+      const [x, y] = at(k), side = s.hd > 1 ? 0 : s.grav < 0 ? -1 : 1, h = s.mini ? 9 : 15, fy = y - side * h; if (!side) continue;
+      let there = Infinity; if (!(near.get(Math.floor(x / 90)) || []).some(e => touches(e, e.o, x, fy))) { const S = st(k), under = moving.filter(e => { if (Math.abs(e.o.x - x) > 1500) return false; const p = VF.pose(G, S, e.o, e.i); return p && touches(e, p, x, fy); }); if (under.length) there = Math.max(...under.map(e => since(e.i, k))); }
+      const S = st(k), drawn = V.inView(k / TPS, S, { x0: x - 20, x1: x + 20, y0: fy - 20, y1: fy + 20 }).filter(e => e.a > 0.3 && e.w >= 8 && Math.abs(e.q.y + side * e.h - fy) < 10 && Math.abs(e.q.x - x) < e.w + 10 && (hidden(k) || rests(e.i, k))); let seen = 0; for (const e of drawn) { seen = Math.max(seen, since(e.i, k, true)); if (seen >= 1.5 * TPS) break; }
+      if (hidden(k)) { if (seen < K.THERE_S * TPS) blind.push(k); continue; }   // a hidden player: what is seen is a drawn copy somewhere else
+      if (drawn.length) there = Math.min(there, seen); const air = k - launch, need = Math.max(K.THERE_S * TPS, Math.min(K.THERE_MOST_S * TPS, air + K.THERE_BEFORE_S * TPS));
+      if (air > 0.12 * TPS && there < need) say("lost", launch, `the floor they land on is in place only ${(there / TPS).toFixed(2)} s before they are on it, ${there < air ? "after they left the last one" : "too late to plan for"}`, +(1 - there / need).toFixed(2), k); }
+    for (let i = 0; i < blind.length;) { let j = i; while (j + 1 < blind.length && blind[j + 1] - blind[j] < 5 * TPS) j++; if (j - i + 1 >= K.HIDDEN_N) say("lost", blind[i], `${j - i + 1} landings of a hidden player on floors that are not drawn there: what is seen is a copy, not the play`, 0.5, blind[j]); i = j + 1; }
+    // the picture mirrored, the run turned back on itself, a teleport: a first click that comes at once and is needed. A quarter turn is not
+    // asked: it follows a ring or a wall that is in the picture (LOOP.md)
+    const T = hd => [[1, 0], [-1, 0], [0, -1], [0, 1]][hd || 0] || [1, 0], turns = [], mirrors = L.level.objects.filter(o => o.id === 45 || o.id === 46); let flipped = 0, last = -1e9;
+    for (let k = 1; k <= L.end; k++) { const s = path[k], q = path[k - 1], [x, y] = at(k), [X, Y] = at(k - 1), d = Math.hypot(x - X, y - Y); let what = null;
+      if ((s.hd || 0) !== (q.hd || 0)) { if (T(q.hd)[0] * T(s.hd)[0] + T(q.hd)[1] * T(s.hd)[1] < -0.5) what = "the run turns round"; }
+      else if (d > 60 && s.mode !== "spider") what = "a teleport"; else for (const o of mirrors) if (Math.abs(o.x - x) <= Math.abs(x - X) / 2 + 0.01 && Math.abs(o.y - y) < 60 && flipped !== o.id) { if (o.id === 45 || flipped) what = "the picture is mirrored"; flipped = o.id; }
+      if (what && k - last > 0.3 * TPS) { turns.push({ k, what, dir: x - X, x, y }); last = k; } }
+    for (const { k, what } of turns) { const p = P.find(p => p.a >= k); if (p && p.a - k < K.SOON_S * TPS) { const off = L.play(L.at(k), P.filter(q => q.a < k), p.a + 1.5 * TPS); if (off.dead) { say("lost", k, `${what}, and a click is needed ${((p.a - k) / TPS).toFixed(2)} s later`, +(1 - (p.a - k) / (K.SOON_S * TPS)).toFixed(2), p.a); continue; } }
+      if (what === "the run turns round" && !path[k].grounded && !FLY.has(path[k].mode)) { const [x, y] = at(k - 1), [x0] = at(k - 2), g = x < x0 ? -1 : 1, S = st(k), wall = e => { const q = VF.pose(G, S, e.o, e.i); return q && Math.abs(q.y - y) < e.h + 30 && (q.x - x) * g > -15 && (q.x - x) * g < K.TURN_WALL * 30 + e.w; };
+        let ok = false; for (let c = -2; c <= 2 && !ok; c++) ok = (near.get(Math.floor(x / 90) + c) || []).some(wall); ok = ok || moving.some(e => Math.abs(e.o.x - x) < 1500 && wall(e));
+        // a wall may be a picture only: something of a block's size on a layer of the play, right ahead
+        ok = ok || V.inView(k / TPS, S, { x0: x - 100, x1: x + 100, y0: y - 20, y1: y + 20 }).some(e => { const far = (e.q.x - x) * g - e.w; return e.z >= 1 && e.a > 0.4 && Math.min(e.w, e.h) >= 10 && far > -15 && far < 75; });
+        if (!ok) say("lost", k, "the run turns round in empty air, nothing there to turn at", 0.2); } }
+    // a floor that comes late and the turn beside it are one moment
+    spots.sort((a, b) => a[1] - b[1]); for (let i = 0; i < spots.length;) { let j = i + 1; const all = [spots[i]]; while (j < spots.length && spots[j][1] - all[all.length - 1][1] < TPS) all.push(spots[j++]); i = j; tell("lost", all[0][1], all.map(q => q[2]).join("; "), Math.max(...all.map(q => q[3])), Math.max(...all.map(q => q[4] || q[1]))); } },
 };
 
 // how bad one spot is, 0 to 1: how far past its line it is, times how much the kind matters (a death nobody saw coming over a dull moment)
 const BAD = { trap: n => 0.4 + 0.6 * n, spike: n => 0.3 + 0.7 * n, double: () => 1, useless: () => 0.5, ignore: n => 0.3 + 0.07 * n, unseen: () => 0.6, slide: n => 0.4 + 0.4 * n, open: n => 0.2 + 0.1 * n, hole: n => 0.2 + 0.08 * n,
-  idle: n => 0.1 * n, flip: () => 0.3, fast: () => 0.7, free: n => 0.15 + 0.05 * n, same: n => 0.05 * n, noflip: n => 0.02 * n, short: () => 0.5, wait: n => 0.3 * n, drop: n => 0.4 + 0.1 * n, rush: () => 0.8, bare: n => 0.4 + 0.3 * n, out: () => 1, pit: n => Math.min(0.6, 0.02 * n) };
+  idle: n => 0.1 * n, flip: () => 0.3, fast: () => 0.7, free: n => 0.15 + 0.05 * n, same: n => 0.05 * n, noflip: n => 0.02 * n, short: () => 0.5, wait: n => 0.3 * n, drop: n => 0.4 + 0.1 * n, rush: () => 0.8, bare: n => 0.4 + 0.3 * n, out: () => 1, pit: n => Math.min(0.6, 0.02 * n), lost: n => 0.5 + 0.5 * n };
 
 function find(L, o = {}) { const out = [], only = o.only || KINDS;
   for (const k of KINDS) { if (!only.includes(k)) continue; const t0 = Date.now(); CHECK[k](L, (kind, tick, text, n, to) => { if (!L.within(tick)) return; const r = { kind, t: +(tick / TPS).toFixed(2), ...(to ? { to: +(to / TPS).toFixed(2) } : {}), block: +L.block(tick).toFixed(1), mode: L.path[Math.min(L.end, Math.round(tick))].mode, text, n, bad: +Math.min(1, BAD[kind](n || 0)).toFixed(2) }; out.push(r); if (o.say) o.say(r); }, o); if (o.time) o.time(k, Date.now() - t0); }
