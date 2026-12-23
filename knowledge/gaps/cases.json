@@ -97,4 +97,9 @@
 {"level":"knowledge/gaps/old/hellgate_44_v4.json.gz","t":40.75,"words":"again same corridor","gaps":["same"],"aside":true},
 {"level":"knowledge/gaps/old/hellgate_44_v4.json.gz","t":47.08,"words":"bit too long without variety","gaps":["same","flow"],"aside":true},
 {"level":"knowledge/gaps/old/hellgate_44_v4.json.gz","t":53.15,"words":"same corridor x3","gaps":["same"],"aside":true},
-{"level":"knowledge/gaps/old/hellgate_44_v4.json.gz","t":60.75,"words":"auto gameplay at the end is just on the ground","gaps":["bare"],"aside":true}]
+{"level":"knowledge/gaps/old/hellgate_44_v4.json.gz","t":60.75,"words":"auto gameplay at the end is just on the ground","gaps":["bare"],"aside":true},
+{"level":"gdlm_125_dollhouse_tower/20261223T202605__towers.json.gz","t":12.2,"words":"tower movement: not clear if the icon jumps or not, some kind of teleportation, I cannot sight read it","gaps":["lost"],"place":"he named the kind of moment, not the second","first":true},
+{"level":"gdlm_125_dollhouse_tower/20261223T202605__towers.json.gz","t":57.8,"words":"transition between the floor: movements where you don't know how to jump","gaps":["lost"],"place":"he named the kind of moment, not the second","first":true},
+{"level":"gdlm_125_dollhouse_tower/20261223T202605__towers.json.gz","t":110.9,"words":"not obvious where the gameplay is going to continue","gaps":["lost"],"place":"he named the kind of moment, not the second","first":true},
+{"level":"gdlm_123_turning_tower/20261223T195145__tower-concepts.json.gz","t":92.9,"words":"I don't know what's gonna happen on the screen, and it's confusing","gaps":["lost"],"place":"he named the kind of moment, not the second","first":true},
+{"level":"gdlm_rgb_dream/20261221T220734__rgb.json.gz","t":27,"words":"the dream levels: completely not clear what the gameplay is supposed to be","gaps":["lost"],"place":"he named the kind of moment, not the second","first":true}]

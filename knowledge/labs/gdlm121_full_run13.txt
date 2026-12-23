@@ -1,0 +1,9 @@
+GDLM 121 hellgate full, probe mod run of the looks build (commit aa56c989, PR 880), 2026-12-23, Evgeni's PC, GD 2.2091
+CLEARED on the first attempt, start to end: 349 presses, tick 55828, 232.6 s, no death.
+path     as run 12, at most 0.1 units apart on any tick; no new parting from the sim
+fps      median 60, 1% low 57.7, worst 46 fps at 0.8 s (without the screenshot hitches)
+portals  CONFIRMED: GD ignores a portal with No Touch (key 121), and one with key 135 is not drawn and still works. All 16 mode, speed and
+         gravity changes at the 7 gates with a lifted picture (tools/portalseat.js) come where the sim has them, each portal seen once.
+pictures 122.2, 175.3 and 226.1 s fixed. Still cut by the floor (27.0, 179.7, 199.1 s) or the ceiling (76.2, 162.7 s), ~11 units: those gates are
+         drawn 1.3 as tall (key 129) and the tool measured them at normal height; fixed after this run.
+left     the light-blue hook on the slope behind the player at 199.0 s: no level object, likely GD's own spider dash
