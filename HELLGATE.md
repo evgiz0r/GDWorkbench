@@ -421,3 +421,12 @@ variety really evident; no awkward or skippable orbs, floor glitches or long joi
 - Build: `node tools/typebuild.js briefs/121_hellgate_full.types.json --run --jobs 3`; ships are the slow ones (~1+ min a seed).
 - Then: dress (forge, 25 places) -> `handpolish --joins --empty 1.35` -> orbs (`orbneed --all`, `stepwin`) -> floors (roofpocket, holes,
   loneblock) -> checks -> frames -> viewer. Object budget about 90k for the whole song (HouseAdventure's 94k uploaded).
+- State 2026-12-23: built, dressed and hand polished. `specs/121_hellgate_full.json` + `.hand.json` (75 edits, each with its reason),
+  `levels/gdlm_121_hellgate_full.gdlvl` + `.route.json` (360 presses, clears at 229.5 s). 54 of 54 orbs needed, 0 lazy slides, 0 lone
+  blocks, 0 transition kills, no join over 1.6 s without a click but the song's own silence (120-124 s).
+- To change it: add an edit to the hand file, `node tools/handpolish.js specs/121_hellgate_full.json` (it replays the route and writes the
+  bare play into the level file), then `node tools/make.js specs/121_hellgate_full.json --look` (dresses it, ~4 min; the timing windows
+  after the `thin:` line take 10 min more and only feed the viewer). `edgecentre --spec` centres the presses (80 s).
+- Known and left: 138k objects (1.48 MB; load per second as the 1:34 level, but untested as an upload), 12 presses in the swing at
+  2:35 and the ship at 3:24 with a strict window of one tick (every later press held still; a player corrects), parts at s9, s12 and
+  s23 read Harder.

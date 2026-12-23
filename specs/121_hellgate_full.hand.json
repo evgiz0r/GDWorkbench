@@ -2235,5 +2235,141 @@
    ]
   ],
   "done": true
+ },
+ {
+  "why": "wave to robot at 33.5 s: a held jump off the portal still hit the roof, a second row of room",
+  "del": [
+   [
+    "block",
+    378,
+    8
+   ],
+   [
+    "block",
+    378,
+    9
+   ],
+   [
+    "block",
+    379,
+    8
+   ],
+   [
+    "block",
+    379,
+    9
+   ],
+   [
+    "block",
+    380,
+    8
+   ],
+   [
+    "block",
+    380,
+    9
+   ],
+   [
+    "block",
+    381,
+    8
+   ],
+   [
+    "block",
+    381,
+    9
+   ],
+   [
+    "block",
+    382,
+    8
+   ],
+   [
+    "block",
+    382,
+    9
+   ],
+   [
+    "block",
+    383,
+    8
+   ],
+   [
+    "block",
+    383,
+    9
+   ],
+   [
+    "block",
+    384,
+    8
+   ],
+   [
+    "block",
+    384,
+    9
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "ship at 209 s: letting go rode the band's roof past three presses, the roof of the join comes down to the corridor",
+  "add": [
+   [
+    "block",
+    2396,
+    15
+   ],
+   [
+    "block",
+    2396,
+    16
+   ],
+   [
+    "block",
+    2397,
+    15
+   ],
+   [
+    "block",
+    2397,
+    16
+   ],
+   [
+    "block",
+    2398,
+    15
+   ],
+   [
+    "block",
+    2398,
+    16
+   ],
+   [
+    "block",
+    2399,
+    15
+   ],
+   [
+    "block",
+    2399,
+    16
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "ball at 211 s: rolling on along the roof skipped four presses, a spike under it",
+  "add": [
+   [
+    "spike",
+    2418,
+    12,
+    {
+     "rot": 180
+    }
+   ]
+  ],
+  "done": true
  }
 ]

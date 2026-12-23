@@ -18,11 +18,23 @@ if (require.main === module) require("./heavy.js").claim();
 
 const sortEv = ev => ev.map(e => ({ type: e.type, tick: e.tick })).sort((a, b) => a.tick - b.tick);
 function clears(GD, w, ev) { const r = GD.run(w, ev); return !!r.done && !r.dead; }
+// one input moved: played from the route's own state just before it until the player is back on the route exactly (every field but
+// PAST: where already passed follow-portals and locks stand, the last hover), dead, or at the end. A run that comes back clears as
+// the route does. lib/runcache.js cannot join there (PAST differs for good), so every try in the full Hellgate's waves replayed
+// three minutes of level (0.45 s each, 2026-12-23). The CLI replays the centred route on the whole level at the end.
+const PAST = new Set(["tgt", "lockAt", "hover"]);
+function sameNow(a, b) { for (const k in a) { if (PAST.has(k)) continue; const x = a[k], y = b[k]; if (x === y) continue; if (x && y && typeof x === "object" && typeof y === "object" && JSON.stringify(x) === JSON.stringify(y)) continue; return false; } return true; }
+function movedClears(GD, w, ev, base, i, tick) {
+  const from = Math.max(0, Math.min(ev[i].tick, tick) - 1), last = Math.max(ev[i].tick, tick), e2 = ev.slice(); e2[i] = { type: ev[i].type, tick };
+  if (!base[from]) return clears(GD, w, e2);
+  const s = require("./winrun.js").resume(GD, w, { run: { path: base } }, e2, from, q => q.tick > last && (q.tick & 7) === 0 && base[q.tick] && !q.dead && sameNow(q, base[q.tick]));
+  return !s.dead;
+}
 
 // how far input i may move each way (every other input fixed), within its neighbours and R ticks
-function windowOf(GD, w, ev, i, R) {
+function windowOf(GD, w, ev, i, R, base) {
   const t = ev[i].tick, prev = i > 0 ? ev[i - 1].tick : -1, next = i < ev.length - 1 ? ev[i + 1].tick : Infinity;
-  const at = d => { const e2 = ev.slice(); e2[i] = { type: ev[i].type, tick: t + d }; return clears(GD, w, e2); };
+  const at = d => { if (base) return movedClears(GD, w, ev, base, i, t + d); const e2 = ev.slice(); e2[i] = { type: ev[i].type, tick: t + d }; return clears(GD, w, e2); };
   let lo = 0, hi = 0;
   for (let d = -1; d >= -R && t + d > prev && t + d >= 0; d--) { if (!at(d)) break; lo = d; }
   for (let d = 1; d <= R && t + d < next; d++) { if (!at(d)) break; hi = d; }
@@ -30,8 +42,8 @@ function windowOf(GD, w, ev, i, R) {
 }
 
 function strictWindows(GD, w, events, o = {}) {
-  const ev = sortEv(events), R = o.range || 16;
-  return ev.map((e, i) => Object.assign({ i, tick: e.tick, type: e.type }, windowOf(GD, w, ev, i, R)));
+  const ev = sortEv(events), R = o.range || 16, base = GD.run(w, ev).path;
+  return ev.map((e, i) => Object.assign({ i, tick: e.tick, type: e.type }, windowOf(GD, w, ev, i, R, base)));
 }
 
 // margin of a window: ticks to the nearer real edge (a side capped by a neighbour or the range is not an edge we know)
@@ -41,13 +53,14 @@ function centre(GD, w, events, o = {}) {
   const R = o.range || 16, M = o.margin ?? 3, ev = sortEv(events), before = [], after = [];
   let moved = 0;
   if (!clears(GD, w, ev)) return { events: ev, moved: 0, before, after, why: "the route does not clear" };
+  let base = GD.run(w, ev).path;
   for (let i = 0; i < ev.length; i++) {
-    const q = windowOf(GD, w, ev, i, R), m = marginOf(q); before.push(Object.assign({ i, tick: ev[i].tick, type: ev[i].type }, q));
+    const q = windowOf(GD, w, ev, i, R, base), m = marginOf(q); before.push(Object.assign({ i, tick: ev[i].tick, type: ev[i].type }, q));
     let cur = q;
     if (m < M && q.hi - q.lo >= 2) {
       const d = Math.round((q.lo + q.hi) / 2);
       if (d) { const e2 = ev.slice(); e2[i] = { type: ev[i].type, tick: ev[i].tick + d };
-        if (clears(GD, w, e2)) { ev[i] = e2[i]; moved++; cur = { lo: q.lo - d, hi: q.hi - d, capLo: q.capLo, capHi: q.capHi }; } }
+        if (clears(GD, w, e2)) { ev[i] = e2[i]; moved++; base = GD.run(w, ev).path; cur = { lo: q.lo - d, hi: q.hi - d, capLo: q.capLo, capHi: q.capHi }; } }
     }
     after.push(Object.assign({ i, tick: ev[i].tick, type: ev[i].type }, cur));
     if (o.progress && i % 20 === 0) o.progress(i, ev.length, moved);
@@ -66,7 +79,8 @@ if (require.main === module) {
   const full = GD.makeWorld(L.level.objects, L.level.header), M = +arg("margin", 3), t0 = Date.now(); let w = full;
   // --spec: search on the spec's bare play (no deco triggers to step: 20 min -> 95 s on Hellgate 1:34) when it plays the route the same
   if (arg("spec", null)) { const S = require("./handpolish.js").load(arg("spec")), b = GD.makeWorld(S.objs, S.header), x = GD.run(b, sol.events).path, y = GD.run(full, sol.events).path;
-    if (x.length === y.length && x.every((p, i) => Math.abs(p.y - y[i].y) < 1e-6 && Math.abs(p.x - y[i].x) < 1e-6)) w = b; else console.log("edgecentre: the spec does not play as the level does, searching on the level"); }
+    // (the dressed level may end a few ticks later: its end sign is its last object)
+    if (Math.abs(x.length - y.length) < 240 && x.slice(0, y.length).every((p, i) => Math.abs(p.y - y[i].y) < 1e-6 && Math.abs(p.x - y[i].x) < 1e-6)) w = b; else console.log("edgecentre: the spec does not play as the level does, searching on the level"); }
   const r = centre(GD, w, sol.events, { range: +arg("range", 16), margin: M, progress: (i, n, m) => process.stderr.write(`\r  ${i}/${n} inputs, ${m} moved`) });
   process.stderr.write("\n");
   if (!r.why && w !== full && !clears(GD, full, r.events)) r.why = "the centred route dies on the finished level";

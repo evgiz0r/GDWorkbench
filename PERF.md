@@ -1016,3 +1016,10 @@ out of its journal (`local/typebuild_resume/<key>.jsonl`), start the same comman
 
 The same build showed a second waste: a section already at its shortest was made again twice to pull a late portal onto the beat (the 3.7 s
 glide, 12 columns late each time), with the pool of the section after it walked again. A section of 16 columns (the shortest a piece can be) is no longer made again for a late portal.
+
+## Runs that never join again (2026-12-23)
+lib/runcache.js joins a changed run to the cached one only when every field is equal. After a portal that follows the player
+(move-to-player-y + lock, every typebuild join) the state keeps where that portal stood (`tgt`, `lockAt`) for good, and a robot keeps
+its last `hover`: a press moved in a wave was replayed to the end of the level each time (0.45 s a try on the 3:51 Hellgate).
+tools/edgecentre.js ignores those three fields to join (its result is replayed on the whole level): 1 h -> 78 s, same windows as full
+replays on Hellgate 1:34. make.js's timing windows (tools/solutions.js measureWindows) still pay it: 10+ min after `thin:` on that level.
