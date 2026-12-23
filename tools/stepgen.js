@@ -156,7 +156,8 @@ function stepcube(o) {
   const delta = () => DS.delta != null ? DS.delta : 0.375 * winMs() / 1000 * CPS;
   // past harder (d 1 .. 1.6) the pace keeps rising (to 0.55 x at 1.6: difficulty as density x tightness, the way rhythm games
   // rate it -- osu strain -- once single clicks are capped by the tier's floor; 2026-12-09): insane / extreme were the same pieces as harder (2026-12-09 calibration)
-  const gapS = () => mixd(0.85, 0.42) * (1 - 0.45 * Math.max(0, Math.min(0.6, d - 1)) / 0.6) * (0.85 + R() * 0.3) / style.pace(0) / (DS.pace || 1);   // seconds between clicks
+  const gapS = () => mixd(0.85, 0.42) * (1 - 0.45 * Math.max(0, Math.min(0.6, d - 1)) / 0.6) * (0.85 + R() * 0.3) / style.pace(0) / (DS.pace || (ROLLS ? 1.3 : 1));   // seconds between clicks
+  const ROLLS = M === "ball" || M === "spider";
   const HMAX = H - 7;                           // a platform's top row (local), so jumps and orbs have room
   // TIGHT (2026-12-09, tools/tiercalib.js): cube / robot pieces stopped getting harder past hard -- check() asks only that a press
   // keeps +-delta, so most windows stayed wide open. From hard up, a share of the actions must also be TIGHT: the new press moved
@@ -557,13 +558,22 @@ function stepcube(o) {
     // THE SWIPE (ball / spider): a click on the surface, the new surface D rows away on the other side under where it arrives; the
     // old surface ends a little after the click (a missed click rolls off into the pit)
     if (a === "swipe") {
-      const sw = DS.swipe || (d < 0.4 ? [2, 4] : d < 0.9 ? [1, 5] : [1, 6]), D = rep && rep.k != null ? rep.k : R.int(sw[0], sw[1]), uN = !u;
+      // SHORT SWEEPS, MID-SCREEN (2026-12-23, Evgeni on the full Hellgate: spider / ball "short sweeps mid-screen, not always
+      // full-screen"; knowledge/levels/play_flow.md point 2: real ball / spider moves are 2.3-2.5 blocks at the median, a full
+      // crossing one move among several): 1-3 rows, a longer one now and then (design.swipeLong, the share), and of two draws the
+      // one that lands nearer the middle of the room. design.swipe = [min, max] rows: exactly that range, as before
+      const uN = !u, LONG = DS.swipeLong != null ? +DS.swipeLong : d < 0.4 ? 0.1 : 0.18, hAt = D => { const q = h + 1 + D; return u ? H - 1 - q : q; };
+      const draw = () => R.chance(LONG) ? R.int(4, d < 0.9 ? 5 : 6) : R.pick([1, 1, 2, 2, 3]);
+      const RK = rep && rep.k != null && (DS.swipe || rep.k <= 3) ? rep.k : null;   // (a long opening move is not a motif to repeat)
+      const D0 = RK != null ? RK : DS.swipe ? R.int(DS.swipe[0], DS.swipe[1]) : (() => { const q = [draw(), draw()]; return q.sort((x, y) => Math.abs(hAt(x) - (H - 1) / 2) - Math.abs(hAt(y) - (H - 1) / 2))[0]; })();
       const p1 = +p.toFixed(3), pr = n0.concat([p1]);
-      for (const e of shuffle([Math.ceil(p + 1), Math.ceil(p + 2)]).concat([Math.ceil(p + 3)])) {
+      // (the drawn size first, then the other short ones; a surface may stand up to mid-room -- it ended 3 rows out, so a move off the
+      // floor could not be short)
+      for (const D of DS.swipe || RK != null && DS.motif ? [D0] : [...new Set([D0, 2, 1, 3])]) for (const e of shuffle([Math.ceil(p + 1), Math.ceil(p + 2)]).concat([Math.ceil(p + 3)])) {
         // the old surface ends in a spike: no click (or a late one) dies on it
         const guard = [[e, act(h + 1, u), mir("^", u)]], base = { pillars: [{ a: cur.a, b: e + 1, h, ud: u }], items: guard }, fly = run(render(base, e + 1), pr), at = fly.path.find(q => q[0] >= p1 - 0.02); if (!at) return null;
         const pre = M === "spider" ? (fly.path.filter(q => q[0] < p1 - 0.05).pop() || at) : at;   // the spider teleports at the click: its row just before
-        const lu = loc(pre[1], uN), hl = Math.round(lu) - D - 1; if (hl < 0 || hl > HMAX + 2) continue;
+        const lu = loc(pre[1], uN), hl = Math.round(lu) - D - 1; if (hl < 0 || hl > (ROLLS ? H - 4 : HMAX + 2)) continue;
         const path = after(fly, p1, uN), down = M === "spider" ? [p1 + 1] : path.find(q => q[1] <= hl + 1.6); if (!down) continue;
         // the spider's new surface is under it at the click (it snaps to it); the ball's where its arc comes down
         const S2 = M === "spider" ? [Math.floor(p1) - 1, Math.floor(p1) - 2, Math.floor(p1)] : [Math.floor(down[0]) - 1, Math.floor(down[0]) - 2, Math.floor(down[0]), Math.floor(down[0]) - 3];
@@ -634,7 +644,7 @@ function stepcube(o) {
     return null;
   }
   // a walk-off a row or two down between two clicks (no click)
-  function fall(e) { const K = R.pick([1, 1, 2]); if (h - K < 0) return null;
+  function fall(e) { let K = ROLLS ? R.pick([1, 1, 2]) : R.pick([1, 1, 2]); if (ROLLS) K = Math.min(K, h); if (K < 1 || h - K < 0) return null;
     for (const s of [e + 1, e + 2, e]) { const nw = { a: s, b: s + 6, h: h - K, ud: ud }, ex = { pillars: [{ a: cur.a, b: e, h, ud }, nw] };
       const map = render(ex, s + 6), res = run(map, presses); if (!alive(res, s + 2)) continue; const L = landed(res, e - 1, h - K, ud); if (L == null) continue;
       return { pillar: { a: s, h: h - K, ud }, edge: e, land: L, h: h - K, gap: [e, s] }; }
@@ -696,8 +706,13 @@ function stepcube(o) {
     // under v2 at 2x / 3x (a step-up 254 ms, a buffered orb 213 ms). design.spikeUp: false = off
     // the way out is upright: upside down near the end, only flips back
     const late = ud && x > W - 22; x0late = late;
-    if (!late && !ud ? R.chance(DS.fall != null ? DS.fall : mixd(FALL[0], FALL[1])) && x - land > 4 : false) { const e = Math.ceil(land + 1.5 + R() * Math.max(0, x - land - 3.5));
-      if (e < x - 2) { const f = fall(e); if (f) { commit(f, "fall"); if (x - land < 1.2) x = onBeat(land + 1.2, land + 1); } } }
+    // LESS FLAT ROLLING (2026-12-23): a real ball / spider is level 20-35% of the time with 2.7-3 moves a second for ~1.5 clicks, so
+    // half its moves come with no click: it drops off ledges, on the roof as on the floor. A ball / spider here drops nearly every
+    // time there is room, twice in a long gap, either way up (ours: level 60-80%). design.fall = the chance, all modes
+    for (let k = 0; k < (ROLLS ? 2 : 1); k++) { if (!((ROLLS || !late && !ud) && R.chance(DS.fall != null ? DS.fall : ROLLS ? 0.9 : mixd(FALL[0], FALL[1])) && x - land > (ROLLS ? 3 : 4))) break;
+      const e = Math.ceil(land + (ROLLS ? 0.8 + R() * 1.5 : 1.5 + R() * Math.max(0, x - land - 3.5))); let f = null;
+      if (e < x - (ROLLS ? 1.2 : 2)) { f = fall(e); if (f) { commit(f, "fall"); if (x - land < 1.2) x = onBeat(land + 1.2, land + 1); } }
+      if (!f) break; }
     let names = Object.keys(MN).filter(a => !(late && !GRAV_ACTS.has(a) && a !== "swipe"));
     if (!ud && x > W - 24) names = names.filter(a => !GRAV_ACTS.has(a) && !(a === "swipe" && x > W - UPC));   // no flip with no room to come back
     // the order to try them: a repeat of the last first (a motif), else drawn by weight (the last one weighted down)
