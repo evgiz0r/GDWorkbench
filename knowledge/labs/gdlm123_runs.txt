@@ -1,0 +1,23 @@
+GDLM 123 turning tower in the real GD (2026-12-23, probe mod, planned route, muted, level at commit a4f7b0db)
+
+3 runs, 3 clears on the first attempt (1 frame-rate run, 2 picture runs); game complete after 7008 / 7004 steps.
+Load 167 ms, 20,662 objects. Frame rate 60 (PC's cap), 1% low 57-58 in every 7 s stretch; one slow frame (33 ms) at 0.02 s, under the cover.
+Game vs sim (first 2 runs): no x parting; height equal within 0.5 unit at every tick until 28.25 s, where GD's own end-of-level pull starts.
+
+Pictures (34, local/shots/towers/123 and 123_moments on the PC; GD art, not in git):
+- The turning holds up: slices in line, no open gaps, ledge under the player in every picture, windows and rings go round the edge.
+- BROKEN, the last ~0.6 s (seen at 27.8, 28.1, 28.3 s; fine at 27.4): the view stops following and the tower slides off to the right.
+  Two loose pieces hang in the air left of it (a window and a piece of blue stripe), and from 28.1 s a black strip shows at the left edge
+  (the sky ends there). Likely GD's end-of-level camera stop while the slices keep moving on x (not tested).
+- Small: hairline seams (1 px) between slices on ledges near the player (5.5, 10, 22 s); the last stripe under the roof
+  ends in rough stairs with a loose block (22 s); the sign runs behind GD's progress bar around 21 s.
+- First second: black until past 0.7 s, dim at 1.0 s, clear at 1.3 s.
+
+RUN 2 (2026-12-23, level at commit cd3b8833, one run with 8 pictures at 21.9-27.5 s)
+Cleared first try, 6812 steps (28.4 s). Load 249 ms, 20,991 objects. 60 fps; 1% low 56-58 up to 21 s. After 21 s it reads 20, from the pictures:
+all 7-8 slow frames there are the shots (about 50 ms each). Game vs sim: no x or y parting until GD's end pull at 27.4 s.
+- Ending much better: tower, balcony, lamp and sky stop together and stay in the picture; no black strip, no loose window. The view is still from
+  about 27.3 s to the end (camera log to 28.3 s; last picture 27.5 s). The player runs about 20 units right before GD takes him at 27.4 s.
+- LEFT TO FIX, small: at 27.3 s the tower body ends about 8 units further right than its slices, so on the left edge a thin strip of blue
+  stripe and some brick ends stick out past the wall, to the end. Not there at 27.2 s.
+- Small: the stripe under the roof still ends in a loose block (21.9 s on); the last window is split down the middle, two bars (27.2 s on).
