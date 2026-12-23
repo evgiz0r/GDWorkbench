@@ -817,18 +817,21 @@ GEN.shipmoves = o => { let LC = null; try { LC = require("./layoutcheck.js"); } 
 CONCEPT.shipmoves = "a ship section made of moves: weave between pillars, dive and pull up through a window, a room with one exit, a bending tunnel, a mini squeeze, a stretch upside down; flown first, built round the flight";
 // SMOOTH SWING (Evgeni 2026-12-12, his two sketches): a swing corridor between curved walls of 45-degree and 2:1 slopes, with
 // gates (pinch points) carrying the planned gravity / speed portals; flown first in the real physics (tools/smoothfly.js)
-GEN.smoothswing = o => { if (o.pageSim) return null; const GD = require("./io.js").GD, SJ = require("../lib/scenejoin.js"), PR = require("../lib/planreplay.js");
+// (the real physics a smooth piece is flown in: node's own modules, or in a page the globals it loads, lib/physics.js GD, SceneJoin, PlanReplay)
+function flyDeps() { const w = typeof window !== "undefined" ? window : null; if (w) return w.GD && w.GD.run && w.SceneJoin && w.PlanReplay ? { GD: w.GD, SJ: w.SceneJoin, PR: w.PlanReplay } : null;
+  return { GD: require("./io.js").GD, SJ: require("../lib/scenejoin.js"), PR: require("../lib/planreplay.js") }; }
+GEN.smoothswing = o => { const Q = flyDeps(); if (!Q) return null; const { GD, SJ, PR } = Q;
   // a seed whose walls or flight don't fit goes on to the next (make() tries only one seed when it has no replayer)
-  for (let k = 0; k < 8; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
+  for (let k = 0; k < 8; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed), minSweep: k < 5 ? 5.3 : k < 7 ? 4.8 : 0 }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
   return null; };
 CONCEPT.smoothswing = "a swing corridor between smooth curved walls (45-degree and 2:1 slopes), pinching to gates where the reverse / speed portals stand; flown first, walls fitted round the flight";
 // SMOOTH SHIP (Evgeni 2026-12-12: steady-height corridors, more up / down, longer holds and releases, a zoom-out for room):
 // a ship flown along legs in the real physics, the curved corridor fitted round it (tools/smoothship.js)
-GEN.smoothship = o => { if (o.pageSim) return null; const GD = require("./io.js").GD, SJ = require("../lib/scenejoin.js"), PR = require("../lib/planreplay.js");
+GEN.smoothship = o => { const Q = flyDeps(); if (!Q) return null; const { GD, SJ, PR } = Q;
   for (let k = 0; k < 8; k++) { const z = require("./smoothship.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
   return null; };
 CONCEPT.motifwave = "a wave made of phrases on the half beats: open rooms with diamonds to fly round, clean zigzag tubes, mountains, teeth from the roof, slides (tools/wavemotif.js)";
-GEN.motifwave = o => { if (!o.pageSim && (o.cols ?? 60) >= 30) for (let k = 0; k < 6; k++) { const z = require("./wavemotif.js").make(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp }); if (z) return z; } return GEN.wave(o); };
+GEN.motifwave = o => { if ((o.cols ?? 60) >= 30) for (let k = 0; k < 6; k++) { const z = require("./wavemotif.js").make(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp }); if (z) return z; } return GEN.wave(o); };
 CONCEPT.smoothship = "a ship corridor of one steady height between smooth curved walls, following long climbs and dives (holds and releases), zoomed out a bit where it needs room; gates carry the reverse / speed portals";
 GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry, d } = ctx(o, 10), gap = Math.max(o.gap ?? room(6, 4), Math.min(H - 2, (o.gap ?? room(6, 4)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d) + SPEED_W(o.speed)))), wm = o.noWiden ? 8 : WALL_M(o.tier0 ?? d) * Math.max(1, +o.speed || 1);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4, so the
@@ -4420,7 +4423,9 @@ function make0(key, opts = {}) {
   // still set by the structure (the knob); only where the plan presses inside its window moves. opts.centre === false = off;
   // r.centred = taps moved
   if (LC2 && r.map && r.presses && r.presses.length && r.planOk !== false && !r.dual && opts.centre !== false) centrePresses(key, r, LC2, +o.speed || 1);
-  if (r.map && !r.free && LC2 && r.presses && r.presses.length && r.planOk && !r.dual && opts.hazGaps !== false && !opts.draft) try { hazGaps(key, r, LC2, +r.speed || +o.speed || 1, typeof opts.window === "number" ? opts.window : WINDOW_MS[typeof opts.tier === "number" ? nearestTier(opts.tier) : opts.tier] ?? WINDOW_MS.normal); } catch (e) { if (ENV.KNOBDBG) console.error("hazGaps", e.message); }
+  // (not for the wave made of phrases, 2026-12-23: every wall kills a wave, so a stretch with walls close by is no empty stretch, and the
+  // small saws it adds hang loose in the air -- his 12-23 "random saws ... look meh"; it also took minutes a seed, a window measure per try)
+  if (r.map && !r.free && !/^motifwave$/.test(key) && LC2 && r.presses && r.presses.length && r.planOk && !r.dual && opts.hazGaps !== false && !opts.draft) try { hazGaps(key, r, LC2, +r.speed || +o.speed || 1, typeof opts.window === "number" ? opts.window : WINDOW_MS[typeof opts.tier === "number" ? nearestTier(opts.tier) : opts.tier] ?? WINDOW_MS.normal); } catch (e) { if (ENV.KNOBDBG) console.error("hazGaps", e.message); }
   // (after hazGaps and the trims: the hazards they add can end a window too far ahead)
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && PREJUMP_MODES.has(r.mode) && !r.dual && opts.closePrejumps !== false && !opts.draft) try { closePrejumps(key, r, LC2); } catch (e) { if (ENV.KNOBDBG) console.error("closePrejumps", e.message); }
   // SLIDES AGAIN, LAST (2026-12-05, GDLM 110 v3: 5 slides in the built level, none in the pieces as checked): the passes after

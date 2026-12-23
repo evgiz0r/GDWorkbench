@@ -11,7 +11,7 @@ Thread "Explore novel gameplay concepts". **His pick: pending.**
 |---|---|---|---|---|
 | **The long fall** (GDLM skydive lab, 20.5 s, 24 presses) | on the drop he runs off the last roof and the level goes DOWN: balconies, a glass roof, a cave, the water | hold = steer right, let go = left; later every press swaps the pull; at last a wave | one rotate gameplay trigger (2900) turns the run to straight down, the camera stays upright; ship, swing, wave are GD's own in that frame | `tools/concepts/skydive.js` |
 | **Rewind** (GDLM rewind lab, 21.1 s, 22 presses) | he runs out while the bridge falls apart behind him; at the hourglass time turns, and he runs home while every stone flies back under his feet | the same cube run twice, the second time backwards, with other clicks | 2900 reverse; one speed, so `s` seconds after the turn he is where he was `s` before it: every move out has its mirror; what he stands on is hidden and never moves | `tools/concepts/rewind.js` |
-| **Echo room** (GDLM echo room lab, 22.7 s, 24 presses) | one room on one screen; his own past selves run his run again 4, 6 and 2 beats behind, and meet him | jump over (or run under) himself: he made the obstacle | 2900 reverse at the walls; an echo's sideways part is timed moves, its height is follow player y (1814) with a delay, so it copies what he REALLY did | `tools/concepts/echo.js` |
+| **Echo room** (GDLM echo room lab, 22.7 s, 22 presses) | one room on one screen; his own past selves run his run again, first 4 beats behind, then 2, then 1, and meet him | jump over (or run under) himself: he made the obstacle | 2900 reverse at the walls; an echo's sideways part is timed moves, its height is follow player y (1814) with a delay, so it copies what he REALLY did | `tools/concepts/echo.js` |
 | **Waterline** (GDLM waterline lab, 19.4 s, 18 presses) | the ship is a dolphin: gravity always pulls to the sea's surface, from both sides | hold = away from the water (higher over it, deeper under it), let go = back; leap the rocks, dive under the hulls | a sheet of hidden gravity gates lying flat along the surface | `tools/concepts/waterline.js` |
 
 My ranking: 1 the long fall (new and at once readable, a real drop for a song's drop, any mode works in it, long enough for a level), 2 rewind (a story with
@@ -21,9 +21,9 @@ ship; a section or a short calm level).
 Build one: `node tools/concepts/<name>.js --vet` (each ~10-60 s) -> `levels/lab/gdlm_<name>_lab.gdlvl` + `.planned.json`; test `node tests/concepts.js`.
 All on Creative Commons songs (720737, 743197, 592012, 644761).
 
-**Not checked in GD yet** (one probe run each, LABS.md): follow player y's delay (1814 key 91) against his real jumps; 2900 back and down with a clock of
-spawned triggers; portals lying in the turned frame (skydive); the flat sheet of gravity gates at 2x (waterline: does a ship crossing it ever miss one);
-an end trigger fired by a delayed spawn; an orb set switched on for the way back (rewind).
+**In real GD (2026-12-23, probe mod on the PC): all four clear, at 60 fps**, and the pictures match the viewer. Rewind and waterline match the sim
+on every tick, skydive to within a unit, the echo room to within 2.5 units. The echo room died first: GD remembers his height for 1.99 s only,
+so its echoes now run at most 4 beats (1.6 s) behind. Runs and what is left: `knowledge/labs/gdlm_concepts_runs.md`.
 
 ## The other ideas, ranked
 
@@ -58,3 +58,7 @@ random towers (RANDOM_LAYOUTS.md), story fights (STORYFIGHT.md), 3D tables and r
 - **A hazard inside the black first second hurts whoever holds the button**: the first one comes after ~1.6 s, in view.
 - **He stays in view to the last frame**: the end trigger goes where he still runs on screen, not at the last object.
 - Hold / let go tried from every 1/6 s finds the lazy ways; each proof got hidden killers (or a visible weight, gate) where one lived long.
+- **GD remembers his height for 1.99 s, no longer** (1814 key 91): an echo further back than that lies, in the picture and in its hitbox. Follow echoes stay
+  within 1.99 s; the sim, the viewer and the test know the limit now.
+- **Never cross-fade two pictures built from many squares**: half seen, every seam shows as a grid in GD. Draw it once and change its colours (`k.tint`).
+- **A scale that rounds to 0 is drawn at full size by GD** (the rewind arrows had an upright triangle under each point): scenekit writes 0.001 at least.

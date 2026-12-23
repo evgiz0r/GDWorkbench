@@ -1073,3 +1073,21 @@ lib/runcache.js joins a changed run to the cached one only when every field is e
 its last `hover`: a press moved in a wave was replayed to the end of the level each time (0.45 s a try on the 3:51 Hellgate).
 tools/edgecentre.js ignores those three fields to join (its result is replayed on the whole level): 1 h -> 78 s, same windows as full
 replays on Hellgate 1:34. make.js's timing windows (tools/solutions.js measureWindows) still pay it: 10+ min after `thin:` on that level.
+
+## Plan checks find their world by a cheap key (2026-12-23)
+
+A smooth corridor carries thousands of off-grid objects (`z.free`), and tools/layoutcheck.js `planCheck` turned all of them into a
+string on every call just to look its world up. The key now holds the map and the few settings, plus a 64-bit hash of `z.free` kept per
+array (`freeHash`). A 132-column smooth ship piece generates in 11.5 s instead of 25 s, the output bit for bit the same (ship, swing
+and wave hashed against `GDLM_PC_MEMO=0`).
+
+**Smooth ship / swing seeds are made in parallel (2026-12-23).** A smooth ship or swing plans its flight from the real run-up, so
+each seed is made twice (typebuild `runUp`), and the second make was never in the parallel pre-pass: a 13 s ship section made its
+16 seeds one after another in the main process (~11 s each, 10+ min). The pre-pass now records the second make too (`runTwice`), the
+seeds that get checked are pre-made the same way, there is no draft pass for them (a draft costs as much as the piece), and their
+pool is 8 seeds, not 16 (15 of 16 already met both seams).
+The larger cause sat in tools/gencache.js: a piece with a `-0` in it (the smooth walls' rotations) did not equal its JSON copy, so no
+smooth ship, swing or phrased wave was ever kept: every parallel round's work was thrown away and made again one by one. `-0` now counts as 0.
+And gen_batch's children run with GDLM_WINPAR=0, which was part of the cache key: they wrote to another folder than the parent read, so the
+parallel pre-pass helped NO type since that switch came in. The switch is out of the key (speed only); `node tests/gencache.js` had caught it.
+And each smooth seed starts from the guesses its section began with (entry offset, join length), so no seed waits for the one before it.

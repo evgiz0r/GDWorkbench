@@ -68,7 +68,7 @@ function centre(GD, w, events, o = {}) {
   return { events: ev, moved, before, after };
 }
 
-module.exports = { strictWindows, centre, marginOf };
+module.exports = { strictWindows, windowOf, centre, marginOf };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };

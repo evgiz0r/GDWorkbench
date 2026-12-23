@@ -2218,6 +2218,23 @@ tick its box was clear of the last D block (1755). lib/physics.js `WAVERIDE` doe
 same death tick. Only the right-way-up wave on a floor slope is measured; upside down and rising slopes keep the old rule. Every
 committed level with a wave (64) keeps its routes. Test `node tests/wave_ride.js`; numbers knowledge/labs/gdlm121_full_run4.txt.
 
+## A slope's tip (the full Hellgate's third GD play, 2026-12-23)
+
+GD's ship died on tick 23093 (96.2 s); the sim cleared. Four differences, read off the log's rows and now in `lib/physics.js`, each with its
+switch for the old rule; with all four every sampled row up to the death is within 0.001 and the old route dies on GD's own tick:
+- **A 45-degree slope met only past its end, on the point** (a floor peak from above, tick 14173; a ceiling point from below, tick 22995): the
+  ship is held level with the point for one tick and thrown off it the next at 2.222 (0.4 of the launch, its floor). Under 1 unit deep it does
+  not count yet, and where a flat block carries on level there is no point (`carriesOn`). The sim slid on, 34 units off a second later.
+  `GDLM_SHIPTIP=0`.
+- **A ship let go under a falling ceiling slope** carries vy -2, then gravity's share each tick, and stays on the line to the low end (ticks
+  22249-22263). `GDLM_SHIPCEIL=0`.
+- **An upside-down ball or ship rides a ceiling slope 15 / cos(angle) under its line**, as the cube does (ticks 22243-22248). `GDLM_UDRIDE=0`.
+- **A full-size ball's head stops 15 under a block** (ticks 14474, 15738), the mini's 9. `GDLM_BALLHEAD=9` = 9 for both.
+
+`node tests/fly_tip.js`; numbers in `knowledge/labs/gdlm121_full_run8.txt`. routecheck over 226 files: two old paused levels lose their
+route (`gdlm_44_hellgate_full`, `gdlm_103_hellgate_full`, not repaired), no release level does.
+Lesson for flights: a ship whose route leans on a point of a wall has a window of a tick or two in GD; plan past points with room.
+
 ## A spider on a ceiling slope (GDLM 120 v9 in GD, 2026-12-21)
 
 A spider that teleports up onto an upside-down 45-degree slope with its centre still on the slope sits level (vy 0, grounded)
@@ -2290,9 +2307,18 @@ Five probe runs of GDLM 121 (route, all presses 40 ms early, all late, two held-
 - **A portal hidden by opacity 0 still draws its effects**: a ring as he touches it and the yellow disc over his head. Keys 116 (No
   Effects) and 507 on the portal take them off in our writer; confirmed in round 3 (stills: no ring, no disc).
 
-## One-tick triggers behind a spawn delay (2026-12-23, UNCHECKED in GD)
+## One-tick triggers behind a spawn delay (2026-12-23, confirmed in GD)
 
 An end (3600), teleport (3022), options (2899) or gravity (2066) trigger acts in one tick. Spawned by a 1268 with a delay (key 63) it acted the moment the
 spawn was read: the skydive lab's end, 20 s away, cleared the level on tick 12. It now waits in `s.pend` for its tick, as a repeated trigger already did
 (lib/physics.js fireTriggers; `GDLM_ONCEWAIT=0` = the old rule). No other committed level spawns one of the four with a delay, so no saved route changes.
-Test `node tests/concepts.js`; GD has the last word when a concept lab is played (LABS.md).
+Test `node tests/concepts.js`. Confirmed the same day: the skydive, rewind and waterline labs end in GD where the delayed end trigger is planned.
+
+## Follow player y remembers 1.99 s (2026-12-23, measured in GD)
+
+The first echo room lab died in GD on tick 2270, three runs of three; the sim had it clear. Its second echo asked for his height of 2.4 s ago (1814 key 91).
+All 12 follow groups of that run, delays 0.8 to 2.525 s, fit one rule at 0.9 units rms: GD counts the delay in whole 0.01 s, rounded down, and never looks
+further back than 1.99 s. A longer delay is played as 1.99 s, so the picture comes early and its hitbox with it. With the rule the sim dies there too
+(tick 2272). lib/physics.js `pfollow`, `GDLM_PFCAP=0` = the old rule; lib/vfx.js the same. Only the echo room uses 1814 with a delay.
+Also from these runs: turned gameplay (2900 back and straight down), portals lying in the turned frame, a flat sheet of gravity gates at 2x and orbs
+switched on for the way back all play in GD as in the sim, rewind and waterline on every tick. Runs: knowledge/labs/gdlm_concepts_runs.md.

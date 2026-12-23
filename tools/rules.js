@@ -37,6 +37,7 @@
 //   outline joins  an outline line (minimal.js crystal EDGE / LINE / IN2 / IN3) that stops with nothing joining it (tools/outline.js; Evgeni 2026-12-12)
 //   band ride      the route rolling on GD's ground or a band's invisible edge, no structure under it (tools/bandride.js)
 //   play notes     flips done by portals instead of clicks, a wave of short even legs, a dip before a ground portal, over 1.6 s with no input across a change, over 1.3 s inside a part, a mode portal that changes nothing (tools/playnotes.js; Evgeni 2026-12-22)
+//   portal stack   mode, speed and gravity portals drawn on top of each other at one gate (tools/portalstack.js; full Hellgate in GD, 2026-12-23)
 //   corner pinch   structures that touch only by a corner, outlines crossed there (tools/cornerpinch.js; full Hellgate in GD, 2026-12-23)
 //   notches        a narrow notch left in a roof / floor where a flying section's wall meets the join (tools/roofpocket.js; Hellgate 1:34 v25 2026-12-22)
 //   lone blocks    one or two blocks hanging in the air, touching nothing (tools/loneblock.js; Hellgate 1:34 v25 2026-12-22)
@@ -475,6 +476,7 @@ function collect(file, opts) {
   rule("spike edge", () => add("spike edge", require("./spikeedge.js").over(L.level).map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a spike over its structure's edge (fits at size ${q.need})`)));
   route("band ride", ({ sol }) => { add("band ride", ((rw, BR) => { const P = GD.run(rw, sol.events).path; return BR.rides(rw, P).filter(q => q.i1 - q.i0 > 24).map(q => `${q.mode} on ${q.e} ${(q.i0 / 240).toFixed(1)}-${(q.i1 / 240).toFixed(1)} s`); })(GD.makeWorld(L.level.objects, L.level.header), require("./bandride.js"))); });
   route("play notes", ({ sol }) => { add("play notes", ((rw, PN) => PN.ofLevel(GD, rw, sol.events).map(q => `${q.t} s, block ${q.block}: ${q.kind.toLowerCase()}, ${q.text}`))(GD.makeWorld(L.level.objects, L.level.header), require("./playnotes.js"))); });
+  rule("portal stack", () => add("portal stack", require("./portalstack.js").ofLevel(L.level.objects).map(q => `x ${Math.round(q.a.x)} (block ${Math.floor(q.a.x / 30)}): portals ${q.a.id} and ${q.b.id} drawn on top of each other, ${q.gap} units apart`)));
   route("corner pinch", ({ sol }) => { add("corner pinch", ((rw, CP) => CP.ofLevel(GD, rw, GD.run(rw, sol.events).path))(GD.makeWorld(L.level.objects, L.level.header), require("./cornerpinch.js")).map(q => `block ${q.c}, row ${q.r}: two ${q.side} pieces touch only by a corner`)); });
   route("notches", ({ sol }) => { add("notches", ((rw, RP) => RP.ofLevel(GD, rw, GD.run(rw, sol.events).path))(GD.makeWorld(L.level.objects, L.level.header), require("./roofpocket.js")).map(q => q.side === "point" ? `block ${q.c}: a rock point hanging to row ${q.r} right before the portal at block ${q.exit}` : `blocks ${q.c}-${q.e}, row ${q.r}: a ${q.cells.length}-cell notch in the ${q.side} at the way out at block ${q.exit}`)); });
   rule("lone blocks", () => add("lone blocks", require("./loneblock.js").ofLevel(GD, L.level.objects).map(c => `block ${c[0][0]}, row ${c[0][1]}: ${c.length > 1 ? "two blocks" : "one block"} alone in the air`)));

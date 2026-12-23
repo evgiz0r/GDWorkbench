@@ -26,7 +26,7 @@ function codeKey() {
   // the data the section list reads (tools/layoutsections.js: his board's drafts, added and removed sections)
   const kn = path.join(ROOT, "knowledge"); if (fs.existsSync(kn)) for (const f of fs.readdirSync(kn)) if (/^layout_sections.*\.json$/.test(f)) seen.add(path.join(kn, f));
   // and the switches the generator and the sim read from the environment (GDLM_*, DW, ORBDBG ...)
-  h.update(JSON.stringify(Object.keys(process.env).filter(k => /^(GDLM_(?!HEAVY|SESSION|GENCACHE|GENPAR|TYPEBUILD|PIN|LOCKDIR|WINPAR)|DW$|ORBDBG$|NATURAL_DEBUG$)/.test(k)).sort().map(k => [k, process.env[k]])));
+  h.update(JSON.stringify(Object.keys(process.env).filter(k => /^(GDLM_(?!HEAVY|SESSION|GENCACHE|GENPAR|WINPAR|TYPEBUILD|PIN|LOCKDIR)|DW$|ORBDBG$|NATURAL_DEBUG$)/.test(k)).sort().map(k => [k, process.env[k]])));
   for (const f of [...seen].sort()) h.update(path.relative(ROOT, f).replace(/\\/g, "/") + "\0").update(fs.readFileSync(f)).update("\0");
   return (CODE = h.digest("hex").slice(0, 16));
 }
@@ -74,7 +74,7 @@ function make(SG, type, opts, how) {
 }
 // deep equality as a program reading the value sees it (a missing key = undefined; a function-valued key ignored)
 function same(a, b) {
-  if (a === b || Object.is(a, b)) return true;   // -0 comes back as 0, and that is the same number to every reader (a swing with a -0 turn was never kept)
+  if (Object.is(a, b) || (a === 0 && b === 0)) return true;   // (-0 comes back as 0, and the caller gets that copy either way: a -0 rotation kept every smooth ship / swing out of the cache, 2026-12-23)
   if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false;
   if (Array.isArray(a) !== Array.isArray(b) || Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
   if (Array.isArray(a)) { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) { if (!(i in a) || !same(a[i], b[i])) return false; } return true; }

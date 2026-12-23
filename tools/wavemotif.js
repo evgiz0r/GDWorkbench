@@ -24,12 +24,12 @@
 // legs in HALF BEATS, the first one going up; a climb and the dive after it add up to whole half beats, so every press is on one
 // (tests/sectiongen.js "beats": legs of 1.5 and 2.5 put 12 of 14 inputs beside the music)
 const LEGS = {
-  open:   [[3, 2, 2, 2], [2, 1, 2, 3], [2.5, 2.5, 2, 2], [2, 3, 3, 2]],
-  tube:   [[2, 2, 1, 1], [1, 1, 2, 2], [2, 1, 1, 2]],
-  stairs: [[2, 1, 2, 2], [2, 1, 2, 3], [3, 1, 1, 2], [2, 1, 1, 1, 2, 3]],
-  peaks:  [[2, 2, 2, 2], [2, 1, 1, 2], [1, 1, 2, 2]],
-  teeth:  [[3, 1, 1, 3], [3, 1, 2, 3], [2, 1, 2, 3]],
-  gates:  [[3, 3, 2, 2], [2, 2, 3, 3], [2.5, 2.5, 2.5, 2.5], [3, 2, 2, 3]],
+  open:   [[3, 2, 2, 2], [2, 1, 2, 3], [2.5, 2.5, 2, 2], [2, 3, 3, 2], [3, 3], [3, 1, 2, 2]],
+  tube:   [[2, 2, 1, 1], [1, 1, 2, 2], [2, 1, 1, 2], [1, 1, 1, 1], [2, 1, 1, 1, 1, 2]],
+  stairs: [[2, 1, 2, 2], [2, 1, 2, 3], [3, 1, 1, 2], [2, 1, 1, 1, 2, 3], [1, 2, 3, 2]],
+  peaks:  [[2, 2, 2, 2], [2, 1, 1, 2], [1, 1, 2, 2], [2, 2], [3, 3, 1, 1]],
+  teeth:  [[3, 1, 1, 3], [3, 1, 2, 3], [2, 1, 2, 3], [1, 1, 3, 3], [2, 3, 2, 1]],
+  gates:  [[3, 3, 2, 2], [2, 2, 3, 3], [2.5, 2.5, 2.5, 2.5], [3, 2, 2, 3], [2, 2, 2, 2]],
   slide:  [[2, 2], [2.5, 2.5]],
 };
 // what fills the beats left before the way out when no whole phrase fits (Evgeni's full Hellgate, 2026-12-23: a 6.6 s wave slid along
@@ -37,21 +37,27 @@ const LEGS = {
 const FILL = [[2, 1, 1, 2], [2, 2], [1, 1, 1, 1], [1, 1]];
 function make(o, X) {
   const { ctx, clamp } = X, C = ctx(Object.assign({ cols: 60 }, o), 10), { R, d, mix, W, entry } = C;
-  const b0 = entry(0, 5), bandLo = Math.max(0, Math.floor(((b0 + 1) * 30 + 15 - 150) / 30)), H = bandLo + 10;
-  const sp = +o.speed || 1, CPS = 311.58 / 30 * sp, bpm = +o.bpm || 120, hb = 30 / bpm * CPS / sp;   // columns a half beat (columns are base-speed time)
+  const b0 = entry(1, o.entry != null ? 20 : 5), bandLo = Math.max(0, Math.floor(((b0 + 1) * 30 + 15 - 150) / 30)), H = bandLo + 10;
+  const sp = +o.speed || 1, CPS = 311.58 / 30 * sp, bpm = +o.bpm || 120, hb = +o.beatCols > 0 ? o.beatCols / 2 : 30 / bpm * CPS / sp;   // columns a half beat (typebuild hands the beat over in columns: read as
+  // o.bpm only, every wave in a built level was pressed at 120 a minute whatever its song, 2026-12-23)
   const ph = o.bpm && Array.isArray(o.beats) && o.beats.length ? (o.beats[0].t ?? o.beats[0]) * 311.58 / 30 % hb : 0;   // the song's own half beats need not start with the piece (tools/swapsection.js)
   let q0 = hb; while (q0 > 2.9) q0 /= 2; while (q0 < 1.45) q0 *= 2;                                         // legs of 1.5-3 rows a unit, whatever the song
-  const lo = bandLo + 0.34, low = bandLo + 1.9, hi = H - 1.9, g = (o.gapRows ?? mix(2.3, 1.5));                          // rows of air to a tube's wall
+  // the deepest a dive may end: 1.9 rows up, or a little less when that is where a whole number of beats takes it (at 120 a minute the entry
+  // row left one leg up and one down as the whole wave: every seed the same)
+  const deep = b0 + 0.34 - Math.floor((b0 + 0.34 - bandLo - 1.35) / q0) * q0, lo = bandLo + 0.34, low = Math.min(bandLo + 1.9, Math.max(bandLo + 1.35, deep - 0.01)), hi = H - 1.9, g = (o.gapRows ?? mix(2.3, 1.5));                          // rows of air to a tube's wall
   const room = Math.max(5, Math.ceil(0.55 * CPS)), names = Array.isArray(o.motifs) && o.motifs.length ? o.motifs : null;
   const SPD = [["0.5x", 0.807, "0"], ["1x", 1, "1"], ["2x", 1.243, "2"], ["3x", 1.502, "3"], ["4x", 1.849, "4"]], bi = SPD.findIndex(q => Math.abs(q[1] - sp) < 0.02), HALF = { "0": 17, "1": 17, "2": 25.5, "3": 32.5, "4": 32.5 };
   const canFast = o.speedGates !== 0 && W >= 55 && (bi === 0 || bi === 1) ? { k: SPD[bi + 1][1] / SPD[bi][1], on: SPD[bi + 1][2], off: SPD[bi][2] } : null;
   const wantFast = !!canFast && R() < 0.45;
   // the share of presses beside the half beats (a faster stretch moves what comes after its portals: the try that keeps the beat wins)
   const offBeat = P => P.filter(p => { const u = (p[0] - ph) / hb; return Math.abs(u - Math.round(u)) > 0.12; }).length / (P.length || 1);
-  let best = null;
-  for (let tryN = 0; tryN < 90; tryN++) { const slideOk = R() < 0.3;
+  // (each seed has a phrase of its own it would rather start with and one it would rather hold: the best of 90 tries was the same piece for
+  // seeds 1 and 4, 2026-12-23)
+  const kinds = Object.keys(LEGS).filter(k => k !== "slide"), first = kinds[Math.floor(R() * kinds.length)], fav = kinds[Math.floor(R() * kinds.length)];
+  let best = null; const all = [], z5 = q => q.z.slide < 5; let good = 0;   // (most tries do not fit the length: 90 of them left 1-5 pieces to choose from)
+  for (let tryN = 0; tryN < 600; tryN++) { const slideOk = R() < 0.3;
     // ---- the flight: [column, row] corners and the motif of each stretch
-    const fast = wantFast ? { i: 1 + Math.floor(R() * 2), k: canFast.k } : null;
+    const fast = wantFast && R() < 0.5 ? { i: 1 + Math.floor(R() * 2), k: canFast.k } : null;
     const V = [[0, b0 + 0.34]], zones = []; let c = ph + Math.max(ph ? 0 : 1, Math.round((Math.min(room, 2.2 * Math.max(1, sp * 0.8)) - ph) / q0)) * q0; if (c < 1.2) c += q0; let y = b0 + 0.34, last = null, mi = 0, ok = true, slid = 0;
     V.push([c, y]); let up = true;
     const endAt = W - 2;
@@ -77,6 +83,7 @@ function make(o, X) {
     if (up) { let len = Math.min((W - 1.2 - c - (y - lo)) / 2, hi - y); len = Math.floor(len / q0 * 2 + 1e-6) / 2 * q0; if (len < 0.95 * q0) continue; V.push([c + len, y + len]); c += len; y += len; }
     if (c + (y - lo) > W - 0.8) continue; if (y > lo + 0.01) V.push([c + y - lo, lo]); V.push([W, lo]);
     if (zones.length < 1) return null;
+    if (!names && zones[zones.length - 1].nm === "slide" && tryN < 400) continue;   // (a slide and then the way out's own floor: half a second along the ground)
     const Y = x => { for (let i = 1; i < V.length; i++) if (x <= V[i][0]) { const [a, ya] = V[i - 1], [b, yb] = V[i]; return b === a ? yb : ya + (yb - ya) * (x - a) / (b - a); } return lo; };
     const zoneAt = x => (zones.find(z => x >= z.a && x < z.b) || {}).nm || null;
     // ---- the walls at whole columns (rows of the floor's top / the roof's under side), one row a column at most
@@ -132,17 +139,26 @@ function make(o, X) {
     for (let n = 0; n < W; n++) if (F[n] > 0 && F[n] === F[n + 1] && at(n, F[n]) === "." && (n < room || Math.min(Y(n), Y(n + 1)) - F[n] < 0.5 && (n >= W - 5 || zones.some(z => z.flat && n + 1 > z.flat[0] && n < z.flat[1])))) put(n, F[n], "D");
     const ev = []; for (let i = 1; i < V.length - 1; i++) { const rise = V[i + 1][1] > V[i][1] + 1e-6, was = V[i][1] > V[i - 1][1] + 1e-6; if (rise && !was) ev.push([V[i][0], null]); else if (!rise && was) ev[ev.length - 1][1] = V[i][0]; }
     // ---- the faster stretch: its two portals on the flight, where the walls leave them room, and the inputs in the time it really takes
-    const tc = []; if (fast && fast.b) { const spot = (x, lo1, hi1) => { let b = null; for (let n = Math.ceil(lo1); n <= hi1; n++) { const yy = Y(n + 0.5), r = Math.floor(yy); let rm = 9; for (let k = 1; k <= 2; k++) { if (at(n, r + k) !== ".") rm = Math.min(rm, k); if (at(n, r - k) !== ".") rm = Math.min(rm, k); } const v = rm * 2 - Math.abs(n + 0.5 - x) * 0.4; if (rm > 1 && at(n, r) === "." && (!b || v > b.v)) b = { n, r, v }; } return b; };
-      const p1 = spot(fast.a + 1, fast.a - 1, fast.a + 4), p2 = spot(fast.b + 0.5, fast.b - 3, fast.b + 4); if (!p1 || !p2 || p2.n - p1.n < 7) continue;
+    const tc = []; if (fast && fast.b) { const beat2 = 2 * hb, touch = (n, on) => n + 0.5 - (HALF[on] + 15) / 30, off2 = u => Math.abs(u - Math.round(u)) * beat2;   // (columns from the song's nearest full beat: the demo's two portals came half a beat off, 2026-12-23)
+      const spot = (x, lo1, hi1, off) => { let b = null; for (let n = Math.ceil(lo1); n <= hi1; n++) { const yy = Y(n + 0.5), r = Math.floor(yy); let rm = 9; for (let k = 1; k <= 2; k++) { if (at(n, r + k) !== ".") rm = Math.min(rm, k); if (at(n, r - k) !== ".") rm = Math.min(rm, k); } const v = rm * 2 - Math.abs(n + 0.5 - x) * 0.4 - 2.5 * off(n); if (rm > 1 && at(n, r) === "." && (!b || v > b.v)) b = { n, r, v }; } return b; };
+      const p1 = spot(fast.a + 1, fast.a - 1, fast.a + 4, n => off2((touch(n, canFast.on) - ph) / beat2)), t1 = p1 && touch(p1.n, canFast.on),
+        p2 = p1 && spot(fast.b + 0.5, fast.b - 3, fast.b + 4, n => off2((t1 + (touch(n, canFast.off) - t1) / canFast.k - ph) / beat2)); if (!p1 || !p2 || p2.n - p1.n < 7) continue;
       put(p1.n, p1.r, canFast.on); put(p2.n, p2.r, canFast.off); tc.push(p1.n + 0.5 - (HALF[canFast.on] + 15) / 30, p2.n + 0.5 - (HALF[canFast.off] + 15) / 30); }
     const time = x => !tc.length || x <= tc[0] ? x : x <= tc[1] ? tc[0] + (x - tc[0]) / canFast.k : x - (tc[1] - tc[0]) * (1 - 1 / canFast.k);
     const presses0 = ev.map(p => [time(p[0]), time(p[1] ?? W)]), presses = presses0.map(p => [+p[0].toFixed(4), +p[1].toFixed(4)]);
     const path = []; for (let x = 0; x <= W; x += 0.35) path.push([+x.toFixed(2), +(Y(x) - 0.5).toFixed(2)]);
     // the try with the least floor under it: columns slid with nothing forcing it, and presses to do
     let slide = 0; for (let x = 0; x < W; x += 0.25) if (Math.abs(Y(x + 0.25) - Y(x)) < 0.01 && !zones.some(z => z.flat && x >= z.flat[0] && x < z.flat[1])) slide += 0.25;
-    const lows = V.slice(1, -1).map(v => Math.round(v[1] / 0.8)), score = slide - 0.35 * presses.length - (names ? 0 : 1.2 * new Set(zones.map(z => z.nm)).size) - 0.25 * new Set(lows).size - (fast ? 0.8 : 0) + 3 * offBeat(presses);
-    if (!best || score < best.score) best = { score, z: { map: G.map(l => l.join("")), mode: "wave", presses, path, roomIn: room, slide, motifs: zones.map(z => z.nm), phrases: zones.map(z => ({ k: z.nm, a: Math.round(z.a), b: Math.round(z.b) })), isles: [] } }; if (tryN > 30 && best.z.slide < 5) break; }
-  return best && best.z; }
+    // (and half of the piece close walls: the rows open round the flight, median, over what the tier wants -- Evgeni 2026-12-01 "the space
+    // is too big", 12-02 "too open", 12-23 "very close corridor" beside "more open spaces": both kinds of phrase in one piece)
+    const rm = []; for (let n = room + 1; n < W - 3; n++) { const r0 = Math.floor(Y(n + 0.5)); let u = 0, v = 0; while (r0 + u < H && at(n, r0 + u) === ".") u++; while (r0 - v - 1 >= 0 && at(n, r0 - v - 1) === ".") v++; rm.push(u + v); } rm.sort((x, y) => x - y); const med = rm[rm.length >> 1] || 0;
+    const lows = V.slice(1, -1).map(v => Math.round(v[1] / 0.8)), score = slide - 0.35 * presses.length - (names ? 0 : 1.2 * new Set(zones.map(z => z.nm)).size) - 0.25 * new Set(lows).size - (fast ? 0.8 : 0) + 3 * offBeat(presses) + 0.9 * Math.max(0, med - mix(5.5, 4)) - (names ? 0 : (zones[0].nm === first ? 1 : 0) + (zones.some(z => z.nm === fav) ? 0.8 : 0));
+    const cand = { score, z: { map: G.map(l => l.join("")), mode: "wave", presses, path, roomIn: room, slide, medRoom: med, motifs: zones.map(z => z.nm), phrases: zones.map(z => ({ k: z.nm, a: Math.round(z.a), b: Math.round(z.b) })), isles: [] } }; all.push(cand); if (!best || score < best.score) best = cand; if (z5(cand)) good++; if (good >= 12 || tryN > 120 && good >= 4) break; }
+  // one of the good tries, not always the very best: the best was the same piece for many seeds (cols 75, seeds 3 and
+  // 4, 2026-12-23)
+  if (!best) return null;
+  const near = all.filter(q => q.score <= best.score + 2 && q.z.slide <= Math.max(5, best.z.slide));
+  return near[Math.floor(R() * near.length)].z; }
 module.exports = { make, LEGS };
 if (require.main === module) { const SG = require("./sectiongen.js"), arg = (k, v) => { const i = process.argv.indexOf("--" + k); return i < 0 ? v : process.argv[i + 1]; };
   for (let sd = 1; sd <= +arg("seeds", 3); sd++) { const z = SG.make("motifwave", { seed: sd, cols: +arg("cols", 70), tier: arg("tier", "normal"), bpm: 145 }); console.log(sd, z ? `${z.motifs} ${z.presses.length} presses, slides ${z.slide} cols with no reason ${z.planDies ? "DIES " + JSON.stringify(z.planDies) : ""}\n${z.map.join("\n")}` : "none"); } }

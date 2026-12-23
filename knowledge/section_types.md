@@ -1767,5 +1767,36 @@ generators were changed, for every level. **Judge a change with `node tools/flyb
   place, even where each press has a wide window. Two clicks nearer than ~0.1 s were such spots in the swing: they are not made any more. The hand
   must know gravity: one that aims at the route's height alone clicks during a right fall, and calls good swings deadly.
 - **Best seeds** (80 columns, 145 bpm, hard): swing 1, 3, 4, 5, 8; ship 2, 3, 4, 5, 6; wave 1, 2, 3, 4, 5, 6, 8.
-- **Open**: no `tier_calib` rows for the three (g153: hard solves as Demon on long pieces); a UFO made the same way; the way out of a wave may
+- **Open**: a UFO made the same way; the way out of a wave may
   stay flat for up to 1 s (seed 7).
+
+**The way in (2026-12-23).** Ship, swing and wave start at the row they are asked for, 1 to 8-10 (`entry`), so a join has no drop to
+make. Never row 0: that is GD's own ground, and the floor's hidden saws stood in the run-up there (every such piece died before its
+portal). Checked in `node tests/flyphrases.js`.
+
+**The way out, and flyer into flyer (2026-12-23).** The smooth SHIP's floor (`exitSnug`; not the swing's: its last climb needs that air, 94% of imperfect hands died) rises to 16 units under the flight over its last 6 columns
+(`exitSnug: false` = off), and lib/scenejoin.js no longer slopes the floor between two flying sections: the join is as long as the
+height the flyer has to change, the next floor one box in its last column. Ship -> swing was 11 columns, 1.6 s with nothing to press.
+
+**The tier is mostly the room (2026-12-23, g153).** v2 prices a swing by the free height round it, not by its flips: the same flight
+(seed 537) reads 2.9 with 30 units of air to its walls, 1.2 with 45, 0.7 with 60, 0.6 with 75. The air was about the same at every tier,
+so every swing read Harder. `smoothfly.js` now gives 76 units at easy down to 30 at harder: easy 0.5, normal 0.6-0.8, hard 1.2-1.3,
+harder 2.3 (blend targets .35, .78, 1.12, 2.5). The ship's median over 6 seeds is 0.9 at normal and 1.3 at hard, the wave's 0.4-0.9 and
+0.7-1.0, so neither needs a row in knowledge/tier_calib.json (`tools/tiercalib.js sweep --types smoothship,smoothswing,motifwave`).
+
+**The wave's beat and its seeds (2026-12-23).** typebuild hands a piece the beat as `beatCols` (columns a beat at that section's speed), not
+as `bpm`. `motifwave` read `bpm` only, so every wave in a built level ran at 120 a minute whatever its song; a new generator with beats
+takes both (tests/flyphrases.js "beatCols"). Its seeds also ended in the same piece: the best of 90 tries has one winner, and only a few
+tries fit the length. Now it tries until 12 good ones fit and takes any of those near the best, a faster stretch is drawn per try, and no
+slide may be the last phrase (the way out lies on the floor already). 6 of 6 normal seeds are good in tools/flybench.js.
+
+**What the demo's first build showed (2026-12-23, GDLM 130).** Three faults no single piece shows, all fixed where they are made:
+- **A join that kills a tap.** At two mode changes a stray tap or letting go died within 0.5 s. typebuild answered with new seeds, and the
+  last swing seed left 3 rows off its door, so the join grew to 20 columns and 2 s without a click. Now the join check runs
+  `tools/gateopen.js` `fix()` on the built level first (a level roof, a fill block, kept only while the route clears; `brief.gateFill:
+  false` = off): both gates open in 3 s, no new seed needed.
+- **A wave that ends a level** came down on the run-on floor and died 0.1 s before the end. The forge's floor past the end carries D tiles.
+- **Speed portals on a half beat.** The wave's faster stretch puts its two portals on the song's full beats when the flight allows it.
+- **A swing seed that hardly swings** (3 of 6 at normal, under 5.2 rows a second up and down) is not made any more: the flight is asked for 5.3
+  rows a second and a middle turn of 2.4 rows before its walls are built (`minSweep`), else the next draw. Normal, seeds 1-6: 6 of 6 good,
+  the middle turn 3.0 -> 3.6 rows, the big ones 4.6 -> 5.8, clicks 2.2 -> 1.8 a second.
