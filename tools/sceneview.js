@@ -61,10 +61,15 @@ function build(file, o) {
   if (o.items) world.itemStart = Object.assign({}, o.items);   // a later attempt: persistent items carried in (lib/lives.js session)
   const route = o.events ? { events: o.events, from: "given" } : routeOf(file, R);
   const run = GD.run(world, route.events), path = (run.path || run).slice();
-  ghostExtend(level, world, path, route);   // a run that dies early goes on as a ghost to the level's end, as the viewer does
+  // turned gameplay (2900): the states run in their own frame. The picture tools want places in the level, so the path is given in
+  // world coordinates (hd dropped: worldXY / progressX of these states are the place itself) and the triggers are timed by the
+  // channel walk (lib/vfx.js chanTimes), as lib/scene.js does; by x, a tower's camera and rooms were all misread
+  const raw = path.slice(), turned = path.some(s => s.hd), CT = turned && GD.VFX.chanTimes ? GD.VFX.chanTimes(level, world, raw, GD.worldXY) : null;
+  if (turned) for (let k = 0; k < path.length; k++) if (path[k].hd) { const [x, y] = GD.worldXY(path[k]); path[k] = Object.assign({}, path[k], { x, y, hd: 0 }); }
+  if (!turned || !path[path.length - 1].done) ghostExtend(level, world, path, route);   // a run that dies early goes on as a ghost to the level's end, as the viewer does
   const tOfX = x => { let lo = 0, hi = path.length - 1; if (path[hi].x < x) return Infinity; while (lo < hi) { const m = (lo + hi) >> 1; if (path[m].x >= x) hi = m; else lo = m + 1; } return lo / TPS; };
-  let look = null; try { look = GD.LOOK.timeline(level, tOfX); } catch (e) {}
-  const V = GD.VFX.build(level, path, look), objs = level.objects;
+  let look = null; try { look = GD.LOOK.timeline(level, CT ? ((ix) => (x, o) => o && ix.has(o) && !(o.props && o.props[11] === "1") ? (CT.has(ix.get(o)) ? CT.get(ix.get(o)) : Infinity) : tOfX(x))(new Map(level.objects.map((o, i) => [o, i]))) : tOfX); } catch (e) {}
+  const V = GD.VFX.build(level, path, look, CT), objs = level.objects;
   const start = (look && look.start) || GD.LOOK.headerColours(level.header);
   // GD's camera height over the run (the follow camera; static cameras are read per moment from the vfx state)
   // cam[k] = the window's bottom (lib/camera.js want(): the player's y - 205, never under the ground's rest view; flying: the band), eased as lib/vfx.js does

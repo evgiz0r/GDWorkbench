@@ -139,14 +139,14 @@ const CHECK = {
       if (best.n >= (easy ? K.HOLD_N : K.MISS_N) && best.to - t >= (easy ? K.HOLD_S : K.IGNORE_S) * TPS) { say("ignore", t, `${best.how} lives ${((best.to - t) / TPS).toFixed(1)} s, past ${best.all} of the route's clicks, ${best.end ? "to the end of the part" : "then dies"}`, best.n, best.to); covered = best.to; } } },
 
   // the place the player comes down (or a dash ends): in the picture SEE_S before the click that sends them there, and LEAD_S before
-  // they arrive. The view is GD's own camera with its zoom and offsets (tools/sceneview.js).
+  // they arrive. The view is GD's own camera with its zoom and offsets (tools/sceneview.js); places in world coordinates, so turned play (2900) counts too.
   unseen(L, say) { const V = L.view || (L.view = require("./sceneview.js").prepare(L.file, { events: L.ev, R: { level: L.level, name: L.name } })), { P, path } = L, memo = {}, view = t => memo[t] || (memo[t] = V.view(t / TPS, V.state(t / TPS)));
     let click = 0, was = true, dash = false; for (let k = 1; k < L.end; k++) { const s = path[k]; while (click < P.length && P[click].a < k) click++;
       const land = s.grounded && !was && !FLY.has(s.mode), stop = dash && !s.dashing; was = s.grounded; dash = s.dashing; if (!land && !stop) continue;
-      const p = P[click - 1], m = K.SEE_MARGIN, out = t => { const v = view(Math.max(0, Math.round(t / 6) * 6)); const d = { above: s.y + m - v.y1, below: v.y0 - (s.y - m), "right of": s.x - m - v.x1 }; const w = Object.keys(d).reduce((a, b) => d[a] > d[b] ? a : b); return d[w] > 0 ? { w, n: d[w] / 30 } : null; };
+      const p = P[click - 1], m = K.SEE_MARGIN, out = t => { const v = view(Math.max(0, Math.round(t / 6) * 6)); const [X, Y] = L.GD.worldXY(s), d = { above: Y + m - v.y1, below: v.y0 - (Y - m), "right of": X - m - v.x1, "left of": v.x0 - X - m }; const w = Object.keys(d).reduce((a, b) => d[a] > d[b] ? a : b); return d[w] > 0 ? { w, n: d[w] / 30 } : null; };
       let lead = 0; while (lead < K.LEAD_S * TPS && !out(k - lead - 12)) lead += 12; const at = p && k - p.a < 2 * TPS && p.a > 30 ? out(p.a - K.SEE_S * TPS) : null;
       if (lead < K.LEAD_S * TPS && k > K.LEAD_S * TPS) say("unseen", p ? p.a : k, `${stop ? "where the dash ends" : "the landing"} comes into the picture only ${(lead / TPS).toFixed(2)} s before the player is there`, +(lead / TPS).toFixed(2));
-      else if (at && at.w !== "right of") say("unseen", p.a, `${stop ? "the dash ends" : "the landing is"} ${at.n.toFixed(1)} blocks ${at.w} the picture ${K.SEE_S * 1000} ms before the click`, +at.n.toFixed(1)); } },
+      else if (at && at.w !== "right of" && at.w !== "left of") say("unseen", p.a, `${stop ? "the dash ends" : "the landing is"} ${at.n.toFixed(1)} blocks ${at.w} the picture ${K.SEE_S * 1000} ms before the click`, +at.n.toFixed(1)); } },
 
   slide(L, say) { const { path } = L; for (const q of stretches(path)) { if (q.mode !== "wave") continue; let a = -1, sum = 0;
       for (let k = q.a + 1; k <= q.b + 1; k++) { const flat = k <= q.b && Math.abs(path[k].y - path[k - 1].y) < 0.02; if (flat && a < 0) a = k; if (!flat && a >= 0) { const d = (k - a) / TPS; sum += k - a;

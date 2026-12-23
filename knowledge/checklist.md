@@ -1304,3 +1304,6 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - [ ] one place turns into the next by itself (a wipe, strokes, a colour), not through an object standing in the way. Not caught by a tool yet.
   - [ ] no section under about 5 s, most 8 s. `tools/awkward.js` "short" only knows one second; look at the mode list.
   - [ ] halfway through a section something turns (light, colour), and something behind the play moves with the beat.
+- **A way up shows its landing first, and nothing stands on a floor that is not there yet** (doll house tower, GD pictures 2026-12-23): the camera
+  starts for the next floor before the last click (tools/awkward.js `unseen`, which now reads reverse turns), and props over a hole that closes
+  behind the player are taken out (tools/doll/rooms.js `clearHole`). Not caught by a tool in other levels yet: furniture hanging in a hole.

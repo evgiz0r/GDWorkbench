@@ -183,4 +183,21 @@ function column(K, a, b, tip, base, d, style, i) {
     else { const c = ["#5fb0d0", "#e8c05a", "#8fd09a"][k]; P.rect(a + 7, y - 20, b - 7, y + 20, low, 4); P.rect(m - 14, y - 14, m + 14, y + 14, c, 5, lv.bob[j % 2]); P.rect(m - 6, y - 6, m + 6, y + 6, mix(c, "#ffffff", 0.5), 6, lv.bob[j % 2]); }
   }
 }
-module.exports = { kit, THEMES, STYLE, pad, column, INK, CREAM, NIGHT, mute, quant };
+// Furniture never hangs in the hole he jumps through: after a room is drawn (its objects are out[from ...]) every piece that stands on
+// the missing floor planks (lo = [x0, x1]) or hangs from the missing ceiling ones (hi) is taken out whole, with its light. (Tall ones, a beam or a shelf's
+// side, do not join pieces together: they go with the piece they stand by.)
+// A piece = the props that touch each other; one wider than `most` stays (a counter runs on past the hole) and is counted.
+function clearHole(out, from, { y0, y1, lo, hi, most = 300 }) {
+  if (!lo && !hi) return { gone: 0, kept: 0 };
+  const P = [], glow = [], tall = []; for (let i = from; i < out.length; i++) { const q = out[i]; if (!q.props || q.props[24] !== "-3") continue;
+    const unit = q.id === 1764 ? 8 : q.id === 1293 ? 15 : 30, w = (+q.props[128] || 1) * unit / 2, h = (+q.props[129] || 1) * unit / 2, a = (q.rot || 0) * Math.PI / 180, c = Math.abs(Math.cos(a)), n = Math.abs(Math.sin(a)), dx = w * c + h * n, dy = w * n + h * c;
+    (q.id === 1293 ? glow : dy * 2 > (y1 - y0) * 0.62 ? tall : P).push({ i, x0: q.x - dx, x1: q.x + dx, y0: q.y - dy, y1: q.y + dy }); }
+  const up = P.map((_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, ord = P.map((_, i) => i).sort((a, b) => P[a].x0 - P[b].x0);
+  for (let a = 0; a < ord.length; a++) for (let b = a + 1; b < ord.length && P[ord[b]].x0 <= P[ord[a]].x1 + 1; b++) { const p = P[ord[a]], q = P[ord[b]]; if (p.y0 <= q.y1 + 1 && q.y0 <= p.y1 + 1) up[root(ord[a])] = root(ord[b]); }
+  const G = new Map(); P.forEach((p, i) => { const r = root(i), g = G.get(r) || { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, at: [] }; g.x0 = Math.min(g.x0, p.x0); g.x1 = Math.max(g.x1, p.x1); g.y0 = Math.min(g.y0, p.y0); g.y1 = Math.max(g.y1, p.y1); g.at.push(p.i); G.set(r, g); });
+  const drop = new Set(); let gone = 0, kept = 0, over = (g, h) => h && g.x1 > h[0] + 2 && g.x0 < h[1] - 2;
+  for (const g of G.values()) { if (!((g.y0 < y0 + 8 && over(g, lo)) || (g.y1 > y1 - 14 && over(g, hi)))) continue; if (g.x1 - g.x0 > most) { kept++; continue; } gone++; g.at.forEach(i => drop.add(i)); for (const l of glow) if (l.x1 > g.x0 && l.x0 < g.x1 && l.x1 - l.x0 < 260) drop.add(l.i); for (const l of tall) if (l.x1 > g.x0 && l.x0 < g.x1) drop.add(l.i); }
+  if (drop.size) { let j = from; for (let i = from; i < out.length; i++) if (!drop.has(i)) out[j++] = out[i]; out.length = j; }
+  return { gone, kept };
+}
+module.exports = { clearHole, kit, THEMES, STYLE, pad, column, INK, CREAM, NIGHT, mute, quant };

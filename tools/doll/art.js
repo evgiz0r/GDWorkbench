@@ -57,10 +57,11 @@ function dress(plan, T, L) {
   const X2 = (a, b, k) => { a = T.x(a, k); b = T.x(b, k); return [Math.min(a, b), Math.max(a, b)]; };
 
   // ---- the rooms
+  const holeOf = k => floors[k] && floors[k].lid ? X2(T.S[k] - 24, T.S[k] + floors[k].lid, k) : null, holes = { gone: 0, kept: 0 };
   const seen = {}, WASH = [null, ["#ff8a3c", 0.1], ["#3a5cff", 0.13]], stats = [];
   const spinG = c.group(); // every star turns
   plan.floors.forEach((f, k) => f.rooms.forEach((r, v) => { const t = floors[k], name = themeOf(k, v), g = [G.room(k, v)], was = out.length, look = seen[name] = (seen[name] ?? -1) + 1, live = lives[k];
-    const kit = RM.kit({ Q, c, x0: t.x0 - 26, x1: t.x1 + 26, y0: t.y0, y1: t.y1, groups: g, live, seed: 100 + k * 7 + v, sky, zo: 0 }); RM.THEMES[name](kit);
+    const kit = RM.kit({ Q, c, x0: t.x0 - 26, x1: t.x1 + 26, y0: t.y0, y1: t.y1, groups: g, live, seed: 100 + k * 7 + v, sky, zo: 0 }); RM.THEMES[name](kit); const h = RM.clearHole(out, was, { y0: t.y0, y1: t.y1, lo: holeOf(k), hi: holeOf(k + 1) }); holes.gone += h.gone; holes.kept += h.kept;
     if (WASH[look]) rect(t.x0 - 26, t.y0, t.x1 + 26, t.y1, WASH[look][0], "B4", 420, g, { opacity: WASH[look][1] });
     const tags = r.way.pads.map(p => { const tag = c.group(), [a, b] = X2(p.x0, p.x1, k); RM.pad(kit, a, b, p.y, p.dir, tag, name); return tag; }); dips(r.way.pads, r.way.path, k, tags);
     // the ledge he turned on goes on into this room as far as this room needs it
@@ -155,10 +156,13 @@ function dress(plan, T, L) {
 
   // ---- the camera: a floor at a time, looking a little ahead of him; at the end back as far as GD lets it
   const cut = floors.map((f, k) => k ? (() => { const y = f.y0, t1 = T.tickOf(plan.floors[k].F.b0); let i = t1; while (i > 0 && T.path[i].y > y) i--; return i / TPS; })() : -9), kAt = t => { let k = 0; while (k + 1 < n && t >= cut[k + 1]) k++; return k; };
+  // the camera leaves for the next floor LEAD s before he is through the hole, so where he lands is in the picture before the last click;
+  // it never leaves him behind: he stays FOOT over the picture's bottom edge
+  const LEAD = 0.52, FOOT = 52, py = t => T.path[Math.max(0, Math.min(N, Math.round(Math.min(t, tHome) * TPS)))].y, low = t => { let y = 1e9; for (let u = -0.3; u <= 0.3; u += 0.05) y = Math.min(y, py(t + u)); return y; }; for (let k = 1; k < n; k++) cut[k] -= LEAD;
   const ZOOM = k => { const F = plan.floors[k].F, fly = k % 2; return k === n - 1 ? 0.92 : fly ? (F.speed === "2x" ? 0.82 : 0.86) : F.speed === "2x" ? 0.9 : 0.95; };
   const at = t => { const p = T.path[Math.max(0, Math.min(N, Math.round(Math.min(t, tHome) * TPS)))], k = T.at(p.x), f = floors[k]; return T.x(p.x, k) + f.dir * 72; }, cy = t => { const k = kAt(Math.min(t, tHome)), f = floors[k]; return k === n - 1 ? f.y0 + 118 : (f.y0 + f.y1) / 2; };
   const soft = (fn, t, w) => { let s = 0, q = 0; for (let i = -8; i <= 8; i++) { const u = i / 8.5, k = 1 + Math.cos(Math.PI * u); s += k * fn(t + u * w); q += k; } return s / q; }, END = [cx + 20, ry + 200], ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
-  const cam = t => { const x = soft(at, t, 0.5), y = soft(cy, t, 0.62), e = ease((t - tHome - 0.35) / 2.4); return [x + (END[0] - x) * e, y + (END[1] - y) * e]; };
+  const cam = t => { const x = soft(at, t, 0.5), y = Math.min(soft(cy, t, 0.8), soft(low, t, 0.1) + 160 / ZOOM(kAt(t)) - FOOT), e = ease((t - tHome - 0.35) / 2.4); return [x + (END[0] - x) * e, y + (END[1] - y) * e]; };
   const STEP = 0.25, CAM0 = 0.75; for (let t = CAM0; t < tEnd - 0.1; t += STEP) { const a = c.group(), [X, Y] = cam(t + STEP); out.push(K.obj(211, X, Y, { groups: [MACH, a], props: { 135: "1" } })); on(t, x => K.trig(1914, x, { 71: String(a), 10: String(STEP), 30: "0", 85: "2" })); }
   trg.push(FX.T.zoom(-12, ZOOM(0), 0), FX.T.hideGameUI(-2), K.trig(1819, -11, {})); on(CAM0, x => FX.T.zoom(x, ZOOM(0), 0)); for (let k = 1; k < n; k++) if (Math.abs(ZOOM(k) - ZOOM(k - 1)) > 0.001) on(cut[k] - 0.45, x => FX.T.zoomE(x, ZOOM(k), 0.9, 1)); on(tHome + 0.35, x => FX.T.zoomE(x, 0.4, 2.4, 1));
 
@@ -166,6 +170,6 @@ function dress(plan, T, L) {
   const cov = require("../startfade.js").cover(out, T.path.map((p, i) => ({ ...p, x: p.x < 20 && i < 20 ? p.x : p.x + FO.SHIFT })).slice(0, 400), { group: c.group(), until: 0.9, fade: 0.25 });
   const ORB = new Set([36, 84, 141, 1022, 1330, 1333, 1704, 1751]); for (const q of L.objects) if (!ORB.has(q.id) && q.id !== 3801) q.props = Object.assign({}, q.props, { 135: "1" }); else if (ORB.has(q.id)) q.props = Object.assign({}, q.props, { 24: "3", 25: "60" });
   const ink = { rgb: hex("#161c48") }, header = c.header(K.channels(L.header, { 1000: ink, 1001: ink, 1009: ink, 1002: ink })), pr = c.prelude();
-  return { objects: EDGE.still(L.objects.concat(out, trg, pr, cov && cov.triggers || [])), header, stats, counts: { art: out.length, triggers: trg.length, prelude: pr.length } };
+  return { objects: EDGE.still(L.objects.concat(out, trg, pr, cov && cov.triggers || [])), header, stats, counts: { holeProps: `${holes.gone} out, ${holes.kept} kept`, art: out.length, triggers: trg.length, prelude: pr.length } };
 }
 module.exports = { dress, themeOf, sky };
