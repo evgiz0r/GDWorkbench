@@ -1,0 +1,47 @@
+# GDLM 122 Canvas Run: a night in a gallery, one minute, eleven paintings
+
+Evgeni, 2026-12-23: get results "more in the spirit of these modern levels, just with your visions, and across the levels"; "variety and speed
+of changes"; "we can afford to zoom out a bit". A short original level beside Hellgate to prove it: easy to normal timing, a new look and a new
+way to play every 5 seconds. Song: Nirmiti by Xtrullor (Newgrounds 730246, CC BY; 91 bpm, period 0.659362 s, first beat 0.4225 s).
+
+**The idea.** He runs through a museum at night and jumps into the paintings. A painting is a whole place in one painter's hand: its ground,
+its blocks, its edges, what moves in it. Between two paintings stands a gold frame, and the frame IS the gate: the mode always changes there,
+exactly on the beat. In the last hall hangs his own portrait, with the name plate as the end sign.
+
+| beats | place | plays as | what changes inside, on a strong beat |
+|---|---|---|---|
+| 0-16 | the night hall, laser alarm | cube | gravity up 12.8, down 14.8 |
+| 16-24 | colour blocks (primary colours) | cube, 2x | two blue orbs |
+| 24-32 | a city of neon streets | ball | mini 29.25 |
+| 32-40 | the great wave | wave | mini 36; two slides on boats |
+| 40-48 | the storm at sea | ship | 3x 44 |
+| 48-56 | the red wedge | robot | up 52.6, down 54.3 |
+| 56-64 | black squares | spider | 3x 59.8 |
+| 64-72 | the starry night | swing | 1x 68 |
+| 72-80 | sunrise in the harbour | ship | mini 76 |
+| 80-92 | blocks, squares, wave again, repainted | cube, ball, wave | a new place every 4 beats |
+| 92-96 | a drawing on paper | cube | the dash through the last frame |
+
+## How it is built
+- **`lib/beatplan.js`** -- the run is flown first in the real physics with every press on its beat, and each surface is put where that run
+  lands, reaching past the press by the time a player needs. So plan, windows and structures cannot disagree and nothing is patched after.
+  `P.ground` (cube, robot, ball, spider; orbs, dashes, pads, gravity / size / speed gates on the way), `P.gate`, `P.speed`, `P.wave`, `P.fly`
+  (few inputs on the grid that follow a line of points), `edges` (two smooth lines outside the room he needs), `solids` (hidden saws along
+  them, saws against a held button), `vet` (every press: can it be left out, how early / late). It is general: any song grid, any modes.
+  Test `node tests/beatplan.js`.
+- **`tools/gallery.js`** -- the script of the run (`layout()`), scenes and build. `--bare` = no look, `--vet`, `--dump f`, `--out f`. ~15 s dressed.
+- **`tools/gallerypaint.js`** -- one painter per scene; **`tools/gallerylook.js`** -- brushes, frames, painted gates, landings, camera.
+- Test `node tests/gallery.js`.
+
+## Rules it keeps (each came from a note of his or from a check)
+- One sign for danger in every painter's hand: RED with a pale rim kills, nothing else is red. On water and hills the pale rim is the edge.
+- GD's own gates are hidden: the frame, or a painted ring in GD's colour (yellow up, blue down, pink mini, green big), half behind and half in
+  front of him, with chevrons that fly on as he passes.
+- Structures move by sliding into place BEFORE he needs them and answer when he lands (the top lights up, paint splashes). No growing or
+  shrinking, no scattered dots, no frame round the screen, no light over the play.
+- Half a second of grace past every gate: button up, held or tapped, he hits nothing (`P.room`, `roof()` for ball and spider).
+- Gates in flying parts stand five portals high, so none can be flown past.
+- No gravity gate in the swing, never two swing gates in a row, no spike + gap + raised block before a gate.
+
+## Where it stands
+See the bottom lines of this file's git log and knowledge/labs/gdlm122_runs.md for the GD runs.

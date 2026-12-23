@@ -65,28 +65,10 @@ function layout() {
   return P;
 }
 
-// the edges of the way. Flying: a smooth line outside the room a player needs; on foot: the lower / upper rail of the picture, near
-// enough that a missed jump ends there. Drawn by tools/gallerylook.js, hidden saws along them here.
-const FLY = new Set(["wave", "ship", "swing", "ufo"]);
-const EDGE = { wave: { reach: 70, slack: 22 }, ship: { reach: 70, slack: 20 }, swing: { reach: 80, slack: 26 }, foot: { reach: 150, lo: 75, hi: 125 } };
-function edges(P) {
-  const R = P.room(84), { STEP, n } = R, lo = new Float64Array(n), hi = new Float64Array(n), segs = []; let a = 0;
-  for (let k = 1; k <= P.path.length; k++) if (k === P.path.length || P.path[k].mode !== P.path[a].mode) { segs.push({ mode: P.path[a].mode, x0: P.path[a].x, x1: P.path[k - 1].x }); a = k; }
-  const modeAt = x => (segs.find(q => x < q.x1) || segs[segs.length - 1]).mode;
-  const half = x => modeAt(x) === "wave" ? 5 : 15, L = Float64Array.from(R.lo, (v, i) => v - half(i * STEP)), H = Float64Array.from(R.hi, (v, i) => v + half(i * STEP));
-  const cache = {}, hull = (dir, reach) => cache[dir + "," + reach] = cache[dir + "," + reach] || BP.hull(dir < 0 ? L : H, STEP, dir, reach);
-  const slack = (x, dir) => { const m = modeAt(x); return FLY.has(m) ? [EDGE[m].reach, EDGE[m].slack] : [EDGE.foot.reach, dir < 0 ? EDGE.foot.lo : EDGE.foot.hi]; };
-  for (let i = 0; i < n; i++) { const x = i * STEP; let l = 0, h = 0, c = 0; for (let d = -8; d <= 8; d++) { const q = slack(x + d * 12, -1), p = slack(x + d * 12, 1); l += hull(-1, q[0])[i] - q[1]; h += hull(1, p[0])[i] + p[1]; c++; } lo[i] = l / c; hi[i] = h / c; }
-  const at = arr => x => { const u = Math.max(0, Math.min(n - 1.001, x / STEP)), i = Math.floor(u); return arr[i] + (arr[i + 1] - arr[i]) * (u - i); };
-  // the hall he comes out into is high: nothing is left to do there
-  const out = P.path[P.tickOf(96)].x, H0 = at(hi);
-  return { lo: at(lo), hi: x => H0(x) + 190 * Math.max(0, Math.min(1, (x - out + 40) / 60)), segs, modeAt };
-}
-function build(o = {}) {
-  const P = layout(), end = P.path[P.path.length - 1], E = edges(P), clear = saws => saws.filter(q => !P.pads.some(p => q.x > p.x0 - 30 && q.x < p.x1 + 30 && (p.dir > 0 ? q.y < p.y + 5 : q.y > p.y - 5) && Math.abs(q.y - p.y) < 34 ));
-  const seal = clear([...BP.edge(E.lo, 200, end.x - 60, -1), ...BP.edge(E.hi, 200, end.x - 60, 1)]);
-  let objects = P.objs.concat(P.bodies(3), seal, O(1, end.x, 100, HIDE)); const guards = BP.guards(GD, P, objects, P.header); objects = objects.concat(guards.map(g => BP.saw(g.x, g.y, g.r)));
-  return { P, end, E, guards, objects, header: P.header, events: P.events };
+function build() {
+  const P = layout(), end = P.path[P.path.length - 1], E = BP.edges(P), H0 = E.hi, out = P.path[P.tickOf(96)].x;
+  E.hi = x => H0(x) + 190 * Math.max(0, Math.min(1, (x - out + 40) / 60)); // the hall he comes out into is high: nothing is left to do there
+  const { objects, guards } = BP.solids(GD, P, E); return { P, end, E, guards, objects, header: P.header, events: P.events };
 }
 module.exports = { build, layout, SCENES, SONG, BASE, NAME, PERIOD, T0, Y0 };
 if (require.main === module) {
