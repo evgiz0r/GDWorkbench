@@ -39,6 +39,7 @@ function make(o, X) {
   const { ctx, clamp } = X, C = ctx(Object.assign({ cols: 60 }, o), 10), { R, d, mix, W, entry } = C;
   const b0 = entry(0, 5), bandLo = Math.max(0, Math.floor(((b0 + 1) * 30 + 15 - 150) / 30)), H = bandLo + 10;
   const sp = +o.speed || 1, CPS = 311.58 / 30 * sp, bpm = +o.bpm || 120, hb = 30 / bpm * CPS / sp;   // columns a half beat (columns are base-speed time)
+  const ph = o.bpm && Array.isArray(o.beats) && o.beats.length ? (o.beats[0].t ?? o.beats[0]) * 311.58 / 30 % hb : 0;   // the song's own half beats need not start with the piece (tools/swapsection.js)
   let q0 = hb; while (q0 > 2.9) q0 /= 2; while (q0 < 1.45) q0 *= 2;                                         // legs of 1.5-3 rows a unit, whatever the song
   const lo = bandLo + 0.34, low = bandLo + 1.9, hi = H - 1.9, g = (o.gapRows ?? mix(2.3, 1.5));                          // rows of air to a tube's wall
   const room = Math.max(5, Math.ceil(0.55 * CPS)), names = Array.isArray(o.motifs) && o.motifs.length ? o.motifs : null;
@@ -46,12 +47,12 @@ function make(o, X) {
   const canFast = o.speedGates !== 0 && W >= 55 && (bi === 0 || bi === 1) ? { k: SPD[bi + 1][1] / SPD[bi][1], on: SPD[bi + 1][2], off: SPD[bi][2] } : null;
   const wantFast = !!canFast && R() < 0.45;
   // the share of presses beside the half beats (a faster stretch moves what comes after its portals: the try that keeps the beat wins)
-  const offBeat = P => P.filter(p => { const u = p[0] / hb; return Math.abs(u - Math.round(u)) > 0.12; }).length / (P.length || 1);
+  const offBeat = P => P.filter(p => { const u = (p[0] - ph) / hb; return Math.abs(u - Math.round(u)) > 0.12; }).length / (P.length || 1);
   let best = null;
   for (let tryN = 0; tryN < 90; tryN++) { const slideOk = R() < 0.3;
     // ---- the flight: [column, row] corners and the motif of each stretch
     const fast = wantFast ? { i: 1 + Math.floor(R() * 2), k: canFast.k } : null;
-    const V = [[0, b0 + 0.34]], zones = []; let c = Math.max(1, Math.round(Math.min(room, 2.2 * Math.max(1, sp * 0.8)) / q0)) * q0, y = b0 + 0.34, last = null, mi = 0, ok = true, slid = 0;
+    const V = [[0, b0 + 0.34]], zones = []; let c = ph + Math.max(ph ? 0 : 1, Math.round((Math.min(room, 2.2 * Math.max(1, sp * 0.8)) - ph) / q0)) * q0; if (c < 1.2) c += q0; let y = b0 + 0.34, last = null, mi = 0, ok = true, slid = 0;
     V.push([c, y]); let up = true;
     const endAt = W - 2;
     while (ok) {

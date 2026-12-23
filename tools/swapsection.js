@@ -60,7 +60,7 @@ function swap(L, o) {
   say(`s${S.i} ${S.mode} ${S.type} -> ${type} ${tier} ${S.speed}, columns ${c0}-${to} (${secs.toFixed(1)} s), way in row ${inRow} (entry ${S.gen.ent}), way out row ${((pEnd.y - 15) / 30).toFixed(1)} between floor ${door.floor} and roof ${door.roof}`);
   // (an entry far under the piece -- a joined level put it there by hand -- moves the whole piece off its beats: 0 instead)
   for (const seed of o.seeds) {
-    const go = Object.assign({ cols: W, seed, tier, entry: S.gen.ent < -3 ? 0 : S.gen.ent, speed, window: false, releaseWin: true }, beats ? { beats } : {}, spec.swapDesign ? { design: spec.swapDesign } : {},
+    const go = Object.assign({ cols: W, seed, tier, entry: S.gen.ent < -3 ? 0 : S.gen.ent, speed, window: false, releaseWin: true }, beats ? { beats, ...(type === "motifwave" ? { bpm: o.bpm || (spec.grid || {}).bpm } : {}) } : {}, spec.swapDesign ? { design: spec.swapDesign } : {},
       smooth && door.floor != null && door.floor * 30 <= pEnd.y - 14 ? { exitFloor: door.floor } : {}, smooth && door.roof != null ? { exitRoof: door.roof } : {}, { exit: Math.round((pEnd.y - 15) / 30) }, o.opts || {});
     const make = () => { let z = null; try { z = quiet(() => SG.make(type, go)); } catch (e) { say(`  seed ${seed}: ${e.message}`); } return z && z.map && z.presses && !z.planDies ? z : null; };
     let z = make(); if (!z) { say(`  seed ${seed}: no piece`); continue; }
