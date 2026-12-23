@@ -9,6 +9,8 @@
 //   --joins [0.9]            clicks put into the stretches round a mode / speed change with no input for that long:
 //        a cube / robot on level ground gets a spike to jump, a ball / spider two flips over (or under) a spike, on a slab when no
 //        roof is there. The press falls on the song's half-beat, the player lands back on the path it was on, so the rest of the
+//        A ship that slides along its floor into its portal gets a hop over a spike; a step down after a cube's jump may move a few
+//        columns so that the spike has floor under it. A spike put in always stands on a block. The
 //        level plays exactly as before. Kept only when: the route clears, the press is needed (dies without it), its window is
 //        150 ms+ (WIN) with every later input held where it is, and nothing touches the player that did not before.
 //   --empty [1.2]            the same for stretches with no input INSIDE a part (tools/playnotes.js EMPTY), with --joins or alone
@@ -65,7 +67,7 @@ function joinClicks(S, gap, inside = 0) {
   const kind = (objs, P, k) => { const near = chg.filter(c => k > c - TPS && k < c + 1.5 * TPS); if (!near.length) return true; const w = GD.makeWorld(objs, S.header), ev = evOf(P), end = Math.max(...near) + 3, path = GD.run(w, ev.filter(e => e.tick <= end)).path;
     return near.every(c => !require("./transitions.js").routeChecks(GD, w, ev, path.slice(0, c + 3).map((q, i) => i < c - 3 ? null : q), { secs: 0.5 }).some(q => q.noinput.dies || q.held.dies || (q.tap && q.tap.dies))); };
   for (const [a, b] of gaps) { let hit = null; const why = {};
-    const p = R.path, cand = []; for (let k = a + 0.22 * TPS; k < b - 0.4 * TPS; k += 4) { const s = p[Math.round(k)]; if (s && s.grounded && ["cube", "robot", "ball", "spider"].includes(s.mode) && clear(k)) cand.push(Math.round(k)); }
+    const p = R.path, cand = []; for (let k = a + 0.22 * TPS; k < b - 0.4 * TPS; k += 4) { const s = p[Math.round(k)]; if (s && (s.mode === "ship" || (s.grounded && ["cube", "robot", "ball", "spider"].includes(s.mode))) && clear(k)) cand.push(Math.round(k)); }
     cand.sort((x, y) => half(T(x)) - half(T(y)) + (Math.abs(x - (a + b) / 2) - Math.abs(y - (a + b) / 2)) / 4000);
     const pace = k => { let j = k; while (j < p.length - 1 && p[j].mode === p[k].mode && Math.abs(p[j].y - p[k].y) < 0.5 && p[j].grav === p[k].grav) j++; return j; };
     const near = stretch(S, R, Math.max(1, a - 30), b + Math.round(2.5 * TPS)), run = (objs, header, P) => near(objs, P);
@@ -73,8 +75,9 @@ function joinClicks(S, gap, inside = 0) {
     for (const k of cand) { if (hit) break; const s = p[k], up = s.grav >= 0 ? 1 : -1, lvl = pace(k), r0 = Math.floor(s.y / 30);
       const tries = [];
       if (s.mode === "cube" || s.mode === "robot") for (const hold of s.mode === "robot" ? [24, 36] : [2]) tries.push({ add: [{ a: k, b: k + hold }] });
+      else if (s.mode === "ship") for (const hold of [24, 36, 48, 18]) { if (clear(k + hold)) tries.push({ add: [{ a: k, b: k + hold }] }); }   // a hop over a spike where the ship only slid along the floor into its portal
       else for (const d of [60, 72, 84, 96, 48]) if (k + d < b - 0.2 * TPS && clear(k + d)) tries.push({ add: [{ a: k, b: k + 2 }, { a: k + d, b: k + d + 2 }] });
-      for (const q of tries) { const last = q.add[q.add.length - 1]; if (lvl < last.b + 0.3 * TPS && q.add.length === 1) { why.level = 1; continue; }
+      for (const q of tries) { const last = q.add[q.add.length - 1]; if (s.mode === "robot" && lvl < last.b + 0.3 * TPS) { why.level = 1; continue; }   // (a cube may come down over a step: the run has to be back on its path before the next click, and the spike needs floor under it, both checked below)
         const P1 = S.P.concat(q.add).sort((x, y) => x.a - y.a); let extra = [], del = [];
         const base = () => del.length ? S.objs.filter(o => !del.some(q => matches(o, q))) : S.objs, go = ob => run(base().concat(ob), S.header, P1);
         let r = go([]);
@@ -87,8 +90,21 @@ function joinClicks(S, gap, inside = 0) {
         if (!r.ok) { why.dies = 1; continue; }
         const j = Math.min(r.path.length, p.length) - 1; if (Math.abs(r.path[j].y - p[j].y) > 0.01) { why.drift = 1; continue; }
         // the spike under the middle of the arc, on the ground the player left
+        // a ship: under the middle of what it slid along, from the press on, while the hop is over it
+        const slid = s.mode === "ship" ? (() => { const c = []; for (let m = k; m < b && p[m].mode === "ship"; m++) if (p[m].grounded) { const x = Math.floor(GD.progressX(p[m]) / 30); if (!c.length || c[c.length - 1][0] !== x) c.push([x, Math.floor(p[m].y / 30), p[m].grav >= 0 ? 1 : -1]); } return c; })() : null;
+        if (slid && !slid.length) { why["no floor it slid on"] = 1; continue; }
         const mid = Math.round(q.add.length === 1 ? (() => { let m = k; while (m < r.path.length - 1 && !(m > k + 4 && r.path[m].grounded)) m++; return (k + m) / 2; })() : (k + last.a) / 2 + (s.mode === "ball" ? 8 : 0)), cm = Math.floor(GD.progressX(p[mid]) / 30);
-        for (const n of [2, 1]) { if (hit) break; const sp = []; for (let i = 0; i < n; i++) sp.push(["spike", cm - (n > 1 ? 1 : 0) + i, r0, up > 0 ? {} : { rot: 180 }]);
+        const spots = slid ? slid.map(q => [q]) : [2, 1].map(n => Array.from({ length: n }, (_, i) => [cm - (n > 1 ? 1 : 0) + i, r0, up]));
+        const solidAt = (x, y) => S.objs.some(o => { const [c, z] = cell(o); return c === x && z === y && (GD.objInfo(o.id, o) || {}).kind === "solid"; }), slopeAt = (x, y) => S.objs.some(o => { const [c, z] = cell(o); return c === x && z === y && (GD.objInfo(o.id, o) || {}).kind === "slope"; }), emptyAt = (x, y) => !S.objs.some(o => { const [c, z] = cell(o), d = GD.objInfo(o.id, o); return c === x && z === y && d && d.kind !== "deco" && d.kind !== "slope"; }), slab = extra, del0 = del;
+        // a cube's jump that comes down over a step: the upper floor goes on under the spike and a column past it (3 blocks at most, each on a block)
+        if (s.mode === "cube") for (const c of [cm, cm + 1]) spots.push(Object.assign([[c, r0, up]], { floor: true }));
+        for (const spot of spots) { if (hit) break; extra = slab; del = del0;
+          if (spot.floor) { const more = [], y = r0 - up; for (let c = Math.floor(GD.progressX(s) / 30); c <= spot[0][0] + 1; c++) if (!solidAt(c, y)) more.push([c, y]); if (!more.length || more.length > 3 || more.some(([c, z]) => !emptyAt(c, z) || !solidAt(c, z - up))) { why.step = 1; continue; } extra = slab.concat(more.map(q => ["block", ...q])); del = del0.concat(more.filter(q => slopeAt(...q)).map(([c, z]) => ["*", c, c, z, z])); }   // a ramp down there becomes a step
+          const sp = spot.map(([c, y, u]) => ["spike", c, y, u > 0 ? {} : { rot: 180 }]);
+          // a spike never hangs in the air: a player rolling on the band's own floor gets a block under it, flush with the way it rolls on
+          const bare = spot.filter(([c, y, u]) => !(u > 0 && y === 0) && !solidAt(c, y - u) && !extra.some(e => e[1] === c && e[2] === y - u));
+          if (bare.length && (slid || spot.floor || s.mode === "cube" || s.mode === "robot" || bare.some(([c, y, u]) => !emptyAt(c, y - u) || slopeAt(c, y - u)))) { why["no floor under the spike"] = 1; continue; }
+          extra = extra.concat(bare.map(([c, y, u]) => ["block", c, y - u]));
           if (sp.some(e => S.objs.some(o => { const [x, y] = cell(o); return x === e[1] && y === e[2] && GD.objInfo(o.id, o) && GD.objInfo(o.id, o).kind !== "deco"; }))) { why.taken = 1; continue; }
           const ob = extra.concat(sp), o2 = ob.map(e => M.toObj(e)), W = base().concat(o2), t = P => run(W, S.header, P);
           if (!t(P1).ok) { why.spike = 1; continue; } if (t(S.P).ok) { why.free = 1; continue; }
