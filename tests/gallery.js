@@ -9,7 +9,7 @@ const v = BP.vet(GD, lv.objects, lv.header, ev, { t0: GA.T0, period: GA.PERIOD, 
 ok(v.clears, "clears with the planned presses" + (v.why ? " (" + v.why + ")" : "")); ok(!v.skips.length, "no press can be left out (" + v.skips.join(" ") + ")");
 const least = Math.min(...v.wins.map(q => q.ms)); ok(least >= 95, "the tightest press has " + least + " ms");
 const p = GD.run(GD.makeWorld(lv.objects, lv.header), ev).path, modes = []; for (const q of p) if (modes[modes.length - 1] !== q.mode) modes.push(q.mode);
-ok(modes.join() === "cube,ball,wave,ship,robot,spider,swing,ship,cube,ball,wave,cube", "modes in order: " + modes.join(" "));
+ok(modes.join() === "cube,ball,ship,wave,swing,robot,spider,ship,cube", "modes in order: " + modes.join(" "));
 ok(p.every(q => q.y > 200), "never near GD's ground (lowest " + Math.min(...p.map(q => q.y)).toFixed(0) + ")");
 ok(!lv.objects.some(o => [1006, 2067, 50, 497, 236].includes(o.id)), "no pulse, no scale trigger, no circle GD pulses by itself");
 ok(require("../tools/channels.js").check(lv).ok, "no colour channel GD would draw white");
