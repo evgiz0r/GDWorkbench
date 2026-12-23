@@ -7,10 +7,10 @@
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
-const { GD, writeGdlvl } = require("./io.js"), BP = require("../lib/beatplan.js"), K = require("./scenekit.js"), FX = require("./effects.js"), SG = require("./signature.js"), EDGE = require("./gdedge.js"), { brush, mix, hex, rng, rights } = require("./brush.js");
+const { GD, writeGdlvl } = require("./io.js"), BP = require("../lib/beatplan.js"), K = require("./scenekit.js"), FX = require("./effects.js"), SG = require("./signature.js"), EDGE = require("./gdedge.js"), { tuckEnd } = require("./islandkit.js"), { brush, mix, hex, rng, rights } = require("./brush.js");
 const ROOT = path.resolve(__dirname, ".."), SONG = 743197, PERIOD = 0.400007, T0 = 0.0416, Y0 = 300, B = 30, TPS = 240, V = BP.V["1x"];
 const NAME = "GDLM 123 turning tower", BASE = "lab/gdlm_123_turning_tower";
-const W = 24, SLICES = 66, TURN = W * SLICES, R = TURN / (2 * Math.PI), LIP = 13, ZOOM = 0.8;   // one turn = 1584 units = 5.1 s; the tower is 504 wide on a view 711 wide
+const W = 24, SLICES = 66, TURN = W * SLICES, R = TURN / (2 * Math.PI), LIP = 13, ZOOM = 0.8, STOP = 60;   // one turn = 1584 units = 5.1 s; the tower is 504 wide on a view 711 wide
 
 function layout() {
   const P = BP.plan({ GD, period: PERIOD, t0: T0, y: Y0 + 15, speed: "1x", mode: "cube", name: "turntower" }), at = r => Y0 + r * B, G = (s, e, q) => P.ground(s, e, Object.assign({ base: Y0 }, q));
@@ -33,7 +33,7 @@ function build() {
   const lid = P.lid, ease = (x, a, b) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); }, hi1 = x => { const k = ease(x, lid.x0 - 260, lid.x0 - 60) * (1 - ease(x, lid.x1, lid.x1 + 200)), h = H0(x); return h + Math.max(0, lid.y + 62 - h) * k; };
   E.lo = x => L0(x) + Math.min(0, P.run.y - 62 - L0(x)) * ease(x, P.run.x0 - 100, P.run.x0) * (1 - ease(x, P.run.x1 + 20, P.run.x1 + 220));
   E.hi = x => hi1(x) + 260 * Math.max(0, Math.min(1, (x - top) / 90));   // the balcony has the sky over it
-  const { objects, guards } = BP.solids(GD, P, E); return { P, end, E, guards, objects, header: P.header, events: P.events };
+  const { objects, guards } = BP.solids(GD, P, E); return { P, end, E, guards, objects: tuckEnd(objects, end.x, 1200, 5979), header: P.header, events: P.events };
 }
 
 // ---- the drum: groups per slice, and the moves that turn them. Everything drawn with `at(X, r)` rides on slice X at radius r ("wall" | "lip")
@@ -51,13 +51,15 @@ class Drum {
     for (const q of this.g.values()) {
       const { X, g, lip } = q, d = lip ? LIP : 0, see = lip ? 1.4 : 1.3, A = R * (A0 - Math.sin(A0)), H = R * TILT, seen0 = X - R * see, seen1 = X + R * see;
       if (seen1 < 0 || seen0 > xEnd) { for (const o of q.objs) o.dead = true; continue; }
-      let sx, sy; const start = X - 2 * A0 * R < 4;
-      if (!start) { sx = -2 * A + d; sy = H; }
+      let sx, sy; const start = X - 2 * A0 * R < 4, late = !start && X + A0 * R > xEnd, from = X - A0 * R;
+      if (late) [sx, sy] = Drum.shift(X, from, d);   // still turning when the tower stops: small steps that end right there
+      else if (!start) { sx = -2 * A + d; sy = H; }
       else [sx, sy] = Drum.shift(X, 0, d);
       for (const o of q.objs) { o.x = f(o.x + sx); o.y = f(o.y + sy); }
       const go = (x, dx, dy, len, e, r) => { if (x < xEnd) trg.push(K.move(x, g, f(dx), f(dy), f(len / V), e, r)); };
-      if (!start) { go(X - 2 * A0 * R, 2 * A, 0, 2 * A0 * R, 1, RATE); go(X - R * Math.PI / 2, 0, -H, R * Math.PI / 2, 15); if (d) go(X - R * Math.PI / 2, -2 * d, 0, R * Math.PI, 13); go(X, A, 0, A0 * R, 2, RATE); go(X, 0, H, R * Math.PI / 2, 14); }
-      else { const e = X + A0 * R, m = Math.max(3, Math.ceil(e / 45)); let [ax, ay] = [sx, sy]; for (let i = 0; i < m; i++) { const p0 = e * i / m, p1 = e * (i + 1) / m, [bx, by] = Drum.shift(X, p1, d); go(i ? p0 : -5, bx - ax, by - ay, p1 - p0, 0, 2); [ax, ay] = [bx, by]; } }
+      const steps = (a, b) => { const m = Math.max(3, Math.ceil((b - a) / 45)); let [ax, ay] = [sx, sy]; for (let i = 0; i < m; i++) { const p0 = a + (b - a) * i / m, p1 = a + (b - a) * (i + 1) / m, [bx, by] = Drum.shift(X, p1, d); go(i || a ? p0 : -5, bx - ax, by - ay, p1 - p0, 0, 2); [ax, ay] = [bx, by]; } };
+      if (late) steps(from, xEnd); else if (!start) { go(X - 2 * A0 * R, 2 * A, 0, 2 * A0 * R, 1, RATE); go(X - R * Math.PI / 2, 0, -H, R * Math.PI / 2, 15); if (d) go(X - R * Math.PI / 2, -2 * d, 0, R * Math.PI, 13); go(X, A, 0, A0 * R, 2, RATE); go(X, 0, H, R * Math.PI / 2, 14); }
+      else steps(0, Math.min(xEnd, X + A0 * R));
       if (seen0 > 0) { trg.push(K.alpha(-16, g, 0, 0)); trg.push(K.alpha(seen0, g, 1, 0.08)); }
       if (seen1 < xEnd) trg.push(K.alpha(seen1 - 20, g, 0, 0.07));
     }
@@ -68,7 +70,7 @@ class Drum {
 const P0 = { wall: "#e6d8c3", wallDk: "#cdbba6", band: "#2f7f86", bandDk: "#276c74", brick: "#d5c4ad", bandBrick: "#3a8f94", ink: "#17152a", iron: "#2a2947", ironHi: "#ffdca0", ironMid: "#4a4672", red: "#e8232f", rim: "#fff1dc", vine: "#3b1f3f", warm: "#ffc65c", warmHi: "#fff0b8" };
 function dress(L) {
   const { P, E, end } = L, c = FX.context({ path: P.path, grid: { t0: T0, period: PERIOD }, ch0: 60, group0: 6001, share: true }), out = [], trg = [], Q = brush({ c, out }), { rect, disk, bar, grad, tri, poly } = Q, D = new Drum(c, trg, out);
-  const xEnd = end.x, k0 = Math.floor(-1.6 * R / W), k1 = Math.ceil((xEnd + 1.6 * R) / W), at = P.path, TOP = Y0 + 40 * B;
+  const xEnd = end.x - STOP, k0 = Math.floor(-1.6 * R / W), k1 = Math.ceil((xEnd + 1.6 * R) / W), at = P.path, TOP = Y0 + 40 * B;
   const al = (x, g, v, d) => trg.push(K.alpha(x, g, v, d)), mv = (x, g, dx, dy, d, e, r) => trg.push(K.move(x, g, dx, dy, d, e, r)), xB = b => c.xAt(P.beatT(b));
   // ---- the climb: a steady line through his run; the band, the windows and the bricks are laid along it, a turn above and a turn below too
   const N = Math.ceil(xEnd / 40) + 1, raw = Array.from({ length: N }, (_, i) => at[Math.min(at.length - 1, Math.round(c.tAt(i * 40) * TPS))].y), rise = 0.142;
@@ -82,8 +84,8 @@ function dress(L) {
   const body = c.group(), yBase = Y0 - 95; rect(-R, yBase, R, TOP, P0.wall, "B4", 10, body);
   const Rn = rng(5);
   for (let k = k0; k <= k1; k++) { const X = (k + 0.5) * W, x0 = k * W, x1 = x0 + W; if (X + 1.35 * R < 0 || X - 1.35 * R > xEnd) continue;
-    for (let t = -2; t <= 2; t++) { const u = X + t * TURN, ya = climb(u - W / 2) + 82, yb = climb(u + W / 2) + 82, y = Math.min(ya, yb), s = yb - ya; if (u < -TURN || !seen(X, y, y + 105) || y > TOP - 90) continue; const h = Math.min(105, TOP - 74 - y);
-      D.on(k, false, g => { rect(x0 - 0.5, y, x1 + 0.5, y + h, P0.band, "B4", 20, g); if (Math.abs(s) > 0.8 && h > 100) { tri(x0, x1, y + h - 0.3, Math.abs(s), P0.band, "B4", 20, g, s > 0 ? 1 : 0); tri(x0, x1, y - 0.2, Math.abs(s), P0.wall, "B4", 21, g, s > 0 ? 1 : 0); } }); } }
+    for (let t = -2; t <= 2; t++) { const u = X + t * TURN, ya = climb(u - W / 2) + 82, yb = climb(u + W / 2) + 82, y = Math.min(ya, yb), s = yb - ya; if (u < -TURN || !seen(X, y, y + 105) || y > TOP - 78) continue; const h = Math.min(105, TOP - 74 - y);
+      D.on(k, false, g => { rect(x0 - 0.5, y, x1 + 0.5, y + h, P0.band, "B4", 20, g); if (Math.abs(s) > 0.8 && h > 100) tri(x0, x1, y + h - 0.3, Math.abs(s), P0.band, "B4", 20, g, s > 0 ? 1 : 0); if (Math.abs(s) > 0.8) { tri(x0, x1, y - 0.2, Math.abs(s), P0.wall, "B4", 21, g, s > 0 ? 1 : 0); } }); } }
   // bricks and windows sit on the real wall (angle, height), so they come round again a turn later
   const cell = (s, row) => { const h = Math.imul(s * 73856093 ^ row * 19349663, 2654435761) >>> 0; return h / 4294967296; }, bandAt = (X, y) => { for (let t = -3; t <= 3; t++) { const b = climb(X + t * TURN) + 82; if (X + t * TURN > -TURN && y > b + 2 && y < b + 100) return true; } return false; };
   for (let k = k0; k <= k1; k++) { const X = (k + 0.5) * W, s = ((k % SLICES) + SLICES) % SLICES, yc = camY(Math.max(0, Math.min(xEnd, X))); if (X + 1.3 * R < 0 || X - 1.3 * R > xEnd) continue;
@@ -160,10 +162,10 @@ function dress(L) {
   const LIGHT = { wall: ["#c79fa6", "#8488b4", "#8f9ccc"], brick: ["#b78c98", "#7579a8", "#7f8dc0"], wallDk: ["#a9839a", "#6a6d9e", "#7683b6"], band: ["#4c5f8e", "#27497c", "#2a5f8c"], bandBrick: ["#5a6f9c", "#33588b", "#386f9c"] };
   [[13, 6], [31, 8], [49, 5]].forEach(([b, d], i) => { for (const k in LIGHT) trg.push(K.colour(xB(b), Q.C(P0[k]), hex(LIGHT[k][i]), d * PERIOD)); });
   // everything that stays in the middle rides with his x; the layers behind also follow part of the climb
-  const secs = end.x / V + 4; for (const g of [body, sh, lamp, rock]) trg.push(K.lockX(-6, g, secs, 1)); for (const q of [sky, far, mid, near]) trg.push(K.lockX(-6, q.g, secs, q.mx));
+  const secs = (xEnd + 6) / V; for (const g of [body, sh, lamp, rock]) trg.push(K.lockX(-6, g, secs, 1)); for (const q of [sky, far, mid, near]) trg.push(K.lockX(-6, q.g, secs, q.mx));
 
-  // ---- camera: he stays in the middle, the view climbs with him
-  const STEP = 0.4, CAM0 = 0.75, aims = []; for (let t = CAM0; c.xAt(t) < xEnd - 30; t += STEP) { const x = Math.min(xEnd - 7, c.xAt(t + STEP)); aims.push({ t, x, y: camY(x), d: +Math.min(STEP, (x - c.xAt(t)) / V).toFixed(3) }); }
+  // ---- camera: he stays in the middle, the view climbs with him. View, tower and sky stop together at xEnd, and he runs the last steps to the rail
+  const STEP = 0.4, CAM0 = 0.75, aims = []; for (let t = CAM0; c.xAt(t) < xEnd - 8; t += STEP) { const x = Math.min(xEnd, c.xAt(t + STEP)); aims.push({ t, x, y: camY(x), d: +Math.min(STEP, (x - c.xAt(t)) / V).toFixed(3) }); }
   const MACH = c.group(); trg.push(K.alpha(-16, MACH, 0, 0)); for (const a of aims) { const ag = c.group(); out.push(K.obj(211, a.x, a.y, { groups: [MACH, ag], props: { 135: "1" } })); trg.push(K.trig(1914, c.xAt(a.t), { 71: String(ag), 10: String(a.d), 30: "0", 85: "2" })); }
   const y0 = camY(c.xAt(CAM0)); aims.forEach((a, i) => { const p = i ? aims[i - 1].y : y0; for (const q of [sky, far, mid, near]) if (Math.abs(a.y - p) > 0.3) mv(c.xAt(a.t), q.g, 0, +((a.y - p) * q.my).toFixed(2), a.d, 0); });
   trg.push(FX.T.zoom(-12, ZOOM, 0), FX.T.zoom(c.xAt(CAM0), ZOOM, 0), FX.T.hideGameUI(-2), K.trig(1819, -11, {}));
@@ -172,7 +174,7 @@ function dress(L) {
   const n = D.turn(xEnd), cov = require("./startfade.js").cover(out, P.path, { group: c.group(), until: 0.9, fade: 0.25 });
   for (const o of L.objects) if (o.id !== 211) o.props["135"] = "1";
   // GD ends the level behind its last object: what stands past the end is stored before it and moved out at the start
-  const all = [...out.filter(o => !o.dead), ...cov, ...trg, ...c.prelude()], late = c.group(), BACK = 1200, xStop = xEnd - 6, DECO = new Set([211, 693, 1764, 1293]); const kept = all.filter(q => { if (q.x <= xStop) return true; if (!DECO.has(q.id)) return false; q.x = +(q.x - BACK).toFixed(2); q.props["57"] = (q.props["57"] ? q.props["57"] + "." : "") + late; return true; }); kept.push(K.move(-13, late, BACK, 0, 0, 0));
+  const all = [...out.filter(o => !o.dead), ...cov, ...trg, ...c.prelude()], late = c.group(), BACK = 1200, xStop = end.x - 6, DECO = new Set([211, 693, 1764, 1293]); const kept = all.filter(q => { if (q.x <= xStop) return true; if (!DECO.has(q.id)) return false; q.x = +(q.x - BACK).toFixed(2); q.props["57"] = (q.props["57"] ? q.props["57"] + "." : "") + late; return true; }); kept.push(K.move(-13, late, BACK, 0, 0, 0));
   const ink = { rgb: hex("#0f1430") }, header = SG.header(c.header(K.channels(L.header, { 1000: ink, 1001: ink, 1009: ink, 1002: ink })), {});
   console.log(`turning tower: ${kept.length} objects, ${D.g.size} slices, ${n} moves that turn them, ${trg.length} triggers`); return { objects: EDGE.still(L.objects.concat(kept)), header };
 }

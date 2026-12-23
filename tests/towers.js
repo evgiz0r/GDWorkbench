@@ -16,6 +16,8 @@ function common(T, modes, most) {
   const scaled = lv.objects.filter(o => o.id === 2067).map(t => lv.objects.filter(o => (o.props[57] || "").split(".").includes(t.props[51])).length);
   ok(!lv.objects.some(o => [1006, 50, 497, 236].includes(o.id)) && scaled.every(n => n <= 24), name + ": no pulse, no circle GD pulses by itself, a scale trigger only on one small ring (" + scaled.join(" ") + ")"); ok(require("../tools/channels.js").check(lv).ok, name + ": no colour channel GD would draw white");
   const wide = lv.objects.filter(o => o.id === 211 && Math.max(+(o.props[128] || 1), +(o.props[129] || 1)) * 30 > 151 && (o.props || {})[21] !== String(require("../tools/startfade.js").COVER_CH)).length; ok(wide <= 1, name + ": no square wider than 150 but the start cover: " + wide);
+  // GD ends behind the last object: hidden platform blocks past the planned end once kept it going after the camera and the turning had stopped
+  const lastX = Math.max(...lv.objects.map(o => o.x)), endX = L.F ? L.F.x(L.end.x) : L.end.x; ok(lastX < endX + 12, name + ": nothing past the planned end (" + (lastX - endX).toFixed(0) + " units), so the picture lasts as long as GD does");
   const ids = lv.objects.map(o => (o.props[57] || "").split(".").map(Number)).flat(); ok(Math.max(...ids) <= 9999, name + ": groups within GD's 9999"); ok(lv.objects.length < most, name + ": " + lv.objects.length + " objects");
   return { L, lv };
 }
