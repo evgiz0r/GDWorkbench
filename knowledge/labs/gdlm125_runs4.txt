@@ -1,0 +1,58 @@
+GDLM 125 doll house tower, floor changes round 2 (turn at the wall), in the real GD, 2026-12-23, probe mod v0.12.0, planned presses, muted,
+one attempt per GD launch, level built from commit ad565d70. Not installed, save untouched. Before: gdlm125_runs3.txt.
+Houses: A = --fixed 0,1,2,... (16 floors), B = 1,2,0,..., C = 2,0,1,...  80 pictures in A only (5 per time given, t-0.9 .. t+1.3 s).
+
+RESULT: all three CLEARED on the only attempt. 113336 objects.
+house  GD ticks  load ms  frames  median fps  1% low (p99 frame)  >20 ms  >33 ms
+A      36804     681      9102    60          55.7 (57.7 *)       82      81      * without the frames near a screenshot; 2 / 1 slow ones left
+B      36800     528      9256    60          57.6                3       1
+C      36804     481      9257    60          57.8                2       1
+60 fps is the PC's cap. The one frame over 33 ms outside the screenshots is at 0.02 s in all three (35 ms).
+
+GD VS SIM, every tick up to 152.25 s, world coordinates (GD step n = sim step n-1, y offset 90):
+house  biggest x gap  biggest y gap       spider ticks left out (GD teleports a tick earlier, known)
+A      0.0003         1.50 (tick 26352)   22, up to 123
+B      0.0003         1.50 (tick 34685)   10, up to 183
+C      0.0003         1.50 (tick 11408)   46, up to 183
+After 152.3 s GD's own end animation moves him, the sim runs on: not a disagreement about the play.
+
+WHEN HE TURNS (from the GD log): about 0.98-1.18 s after the times given for the pictures, so the pictures are at about -1.9, -1.3, -0.7,
+-0.2 and +0.3 s from the turn. First press after the turn: 0.75-0.78 s in the changes over steps, spring and orbs, 0.93-1.71 s after a door
+(145.87 s: 0.78 s) -- the same in B and C.
+
+PICTURES, change by change (kind read from the picture)
+turn s  kind    sign / door in view before the turn                 way up in view before the turn
+12.24   steps   half at the right edge 1.3 s before, whole 0.7 s     yes, both steps from 1.9 s before, nothing in front
+30.47   spring  same                                                 step half behind the gate until about 0.7 s before, whole at 0.2 s
+48.69   steps   same                                                 lower step two thirds behind the gate, same times
+86.66   steps   same                                                 same
+110.96  spring  same                                                 same
+129.17  steps   same                                                 same
+66.92   orbs    not at 1.3 s, whole 0.7 s before                     both orb discs from 1.9 s before, but see flaw 1
+39.58   orbs    not at 1.3 s, whole 0.7 s before                     both discs, see flaw 1
+76.03   spring  not at 1.3 s, whole 0.7 s before                     yes, the step from 1.9 s before
+138.28  orbs    not at 1.3 s, whole 0.7 s before                     both discs, see flaw 1
+21.35 57.80 98.82 120.06 145.87  doors: both doors (his and the one above) whole in view 0.7 s before he goes in; on the next floor he stands
+        beside the upper door with the arrow pointing on. Reads clearly.
+150.61 s is not a floor change: he is not in any of its five pictures (he left through the chimney). Head, sign and chimney are whole.
+The blue marks: the ones up the way are lit 0.7 s before the turn, the ones on his own floor 0.2 s before; all point the right way.
+The spike he hopped over has moved to the foot of the way up by 0.2 s before the turn. The player is never covered.
+
+FLAWS
+1. THE ORBS CANNOT BE SEEN AS ORBS, in every picture with one: a plain flat disc (brown for yellow, dull purple for pink) with a dark rim, no
+   ring and nothing in the middle. It looks like furniture (the pans on the kitchen wall look the same). Seen at 37.7-39.9, 65.0-67.2,
+   74.2-76.4, 109.1-111.3, 136.4-138.6 s, and in 28.6-30.8 s on the floor above. Likely cause, read from the level file, not re-tested: the GD
+   orb is on layer 3 order 60, the two discs drawn for it are on layer 3 order 715 and 716 (tools/doll/art.js orbAt, and the line that sets
+   24/25 on the ORB ids), so the discs lie over it. The same for all 58 orbs of the house.
+2. The green cube gate stands in front of the first step of the way up at 28.6-29.8, 46.8-48.0, 84.8-86.0, 109.1-110.3, 127.3-128.5 s. It is
+   half faded 0.7 s before the turn and gone 0.2 s before, so the step is whole only then.
+3. Same kind of gate, 118.0-118.6 s: it hides most of a saw standing right behind it (only the saw's edge shows).
+4. The ledge tears for a moment when he lands on it: the room's half dips, the plain half it runs on into does not, so there is a step of a few
+   pixels and a doubled edge where they overlap. 19.9, 38.3, 56.3, 74.8, 97.3, 137.0 s.
+5. Short loose pieces of the lava strip (one tile wide, cut off square, with their glow) hang by the wall at the next floor's slab, above the
+   sign: 38.9-39.9, 48.0-49.0, 66.2-67.2, 75.4-76.4, 86.0-87.0, 110.3-111.3, 137.6-138.6 s. They mark nothing he can reach there.
+6. Doors: GD's own teleport flash (yellow disc on the upper door, light blue one on the lower, a thin jagged green line between them), one
+   picture each at 21.5, 57.9, 98.9, 120.2, 146.0 s. Two different colours at once; he himself stays visible beside it.
+7. Small: a third dot over each door is cut by the slab; the end of a dull ring shows behind the step at 74.2-76.4 s; the yellow "jump" mark of
+   the hop on the way in stays lit beside the blue marks of the way back (all changes over steps, spring and orbs).
+No white square, no missing piece. Single pictures cannot show a flicker between them; no video was taken. B and C: no pictures.
