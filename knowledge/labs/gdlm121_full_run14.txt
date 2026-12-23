@@ -1,0 +1,8 @@
+GDLM 121 hellgate full, probe mod run of PR 890's build (main 0f12a213), 2026-12-23 23:28 UTC, Evgeni's PC, GD 2.2091, played from file
+CLEARED on the first attempt, start to end: 349 presses, tick 55832, 232.6 s, no death.
+fps      median 60, 1% low 58; without the 8 screenshot hitches: 37 ms at the first frame, then 20-22 ms at 11.05, 11.22 and 118.75 s. Load 0.86 s, 165,517 objects
+path     same modes as run 13 on every tick; at most 9.4 units apart, first at 40.94 s, where the spider now reaches the ceiling
+spider   at 41.2, 43.9, 47.2 and 49.2 s he is on the drawn ceiling (y 346.5 each time). He is about an eighth of the screen from the top there, near the progress bar
+view     13, 104.8, 121.9 and 188 s: the player is well inside the screen
+sim gaps spider teleports a few ticks apart in GD and sim (41-53 s, 189-199 s); ship 125-136 s by at most 7.3 units, 199.5-212 s by at most 13.6; the end pull at 231.6 s. None mattered
+left     at 13 s the green speed arrow behind the ship portal is cut by the blocks above and below it, with a dark strip behind the portal
