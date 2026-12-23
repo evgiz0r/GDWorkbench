@@ -49,6 +49,23 @@ Cube, ship, ball, swing, cube, spider, cube.
   rooms a floor are near 200k objects, which is what GDLM 120 already ran at 60 fps. Play to the left is new to read for some players.
 - **A whole tower would be:** about 30 rooms in one house, some of them rolled from three at the start of a run, so no two houses are the same.
 
+### The full level: GDLM 125 dollhouse tower (Evgeni 2026-12-23: "Build both towers")
+
+`node tools/dolltower.js [--replan] [--fixed 0,1,2,...] [--bare] [--out f]` (~7 s from the saved plan) -> `levels/lab/gdlm_125_dollhouse_tower.gdlvl`,
+2:33 on Mainspring (763723), 16 floors, 117k objects; test `node tests/dolltower.js` (~75 s).
+- `tools/doll/plan.js` flies every floor first: three rooms a floor, each its own mode and path, all from the same way in to the same way
+  out, clicks on the beats, no click that can be left out, 0.5 s of grace at each change. Saved in `specs/125_dollhouse_plan.json.gz`.
+- `tools/doll/fold.js` folds the strip into floors that run back and forth and puts in the roll: a random room per floor, picked at the
+  start, so every attempt is another house (3^15). The sim rolls by `w.rseed`; `FO.rolled(objects, plan)` = the house it rolled.
+- `tools/doll/rooms.js` 15 kinds of room, `tools/doll/art.js` the house, the child outside, the camera, the ending.
+- **The camera leaves for the next floor 0.52 s before he is through the hole** (`LEAD`), and never leaves him under the picture (`FOOT`): the
+  landing upstairs is in the picture before the last click. **Furniture never hangs in the hole** (`rooms.js clearHole`): the first GD pictures
+  showed a fridge standing on planks that were not there yet and a lamp hanging from them.
+- GD run 2 (knowledge/labs/gdlm125_runs2.txt): three houses that use every room cleared at the first attempt, 60 fps, 1% low 58, load 0.5 s; the
+  random level rolls another house at each start. The camera and furniture changes came after it: same play, not re-shot in GD.
+- Known: GD's progress bar goes up and down, as he runs back and forth. tools/sceneview.js (and with it ~40 picture checks) reads levels with
+  reverse turns right since this level.
+
 ## Checks (both)
 
 The planned route clears, no press can be left out, every mode change gives half a second with the button up or held, tightest player window
@@ -70,6 +87,7 @@ pictures still showed, changed after it (drawing only, the play is the same):
 - **First mirror turn:** the sides are calm since the plum mix, but darker than the scene, so the edge stays plain for 0.3 s; the second blends in.
 - Decals on a turning wall go out just before the wall's edge, ledges and rails a little after it (`drum.js` `SEE` 1.22, was 1.4: past that the
   slices stand like stairs).
+**GD kills a player left of about x -30** (GDLM 125 bare, 2026-12-23, one death: alive at x -29.16, dead at -30.46, no object; the sim has no such limit): keep every room's path right of x 0. `knowledge/labs/gdlm125_runs.txt`.
 
 **Run 1, 2026-12-23** (PC, probe mod, planned routes; `knowledge/labs/gdlm123_runs.txt`, `gdlm124_runs.txt`): both cleared 3 of 3 on the first attempt, 60 fps (1% low 57-58), loaded in 0.17 / 0.15 s. The sim and GD agree apart from single ticks at spider teleports. Turning wall, folds, turns and sliding rooms all work in GD. What the pictures showed, fixed after it:
 - 123's last 0.6 s: the tower slid away while the view stood still. Not GD's camera: 28 hidden blocks of the last platform reached 256 units past the planned end, so GD went on after the camera and the turning had stopped. Now they move out at the start (`tuckEnd`), and view, tower and sky stop together 60 units before the end while he runs on along the balcony.

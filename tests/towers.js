@@ -9,7 +9,8 @@ function common(T, modes, most) {
   const name = T.BASE.split("/").pop(), F = path.join(ROOT, "levels", T.BASE + ".gdlvl"), lv = readGdlvl(F).level, ev = JSON.parse(fs.readFileSync(F.replace(/\.gdlvl$/, ".planned.json"), "utf8")).events;
   const w = GD.playWorld(GD.makeWorld(lv.objects, lv.header)), run = GD.run(w, ev), p = run.path, got = []; for (const q of p) if (got[got.length - 1] !== q.mode) got.push(q.mode);
   ok(run.done && !run.dead, name + ": clears with the planned presses"); ok(got.join() === modes, name + ": modes in order: " + got.join(" "));
-  const L = T.build(), v = BP.vet(GD, L.objects, L.header, L.events, { t0: 0.05, period: 0.4 }); ok(v.clears && !v.skips.length, name + ": no press can be left out (" + v.skips.join(" ") + ")");
+  // the level as it is written, not the builder's plain solids: gates and walls get their last shape while it is dressed
+  const L = T.build(), v = BP.vet(GD, lv.objects, lv.header, ev, { t0: 0.05, period: 0.4 }); ok(v.clears && !v.skips.length, name + ": no press can be left out (" + v.skips.join(" ") + ")");
   ok(L.events.length === ev.length && L.events.every((e, i) => e.tick === ev[i].tick), name + ": the builder still gives this route");
   const tr = require("../tools/transitions.js").routeChecks(GD, GD.makeWorld(lv.objects, lv.header), ev, p).filter(q => q.fail); ok(!tr.length, name + ": every change gives half a second" + tr.map(q => " / " + q.t + " s " + q.change).join(""));
   ok(ev[0].tick >= 1.5 * 240, name + ": the first press waits until the picture is up (" + (ev[0].tick / 240).toFixed(2) + " s)");

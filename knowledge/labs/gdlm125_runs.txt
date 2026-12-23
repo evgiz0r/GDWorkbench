@@ -1,0 +1,52 @@
+GDLM 125 doll house tower (bare) in the real GD (2026-12-23, probe mod, planned route, muted, level at commit 6a4d59a4)
+
+RUN 1: DIED on the first attempt (1 attempt, 1 GD launch). Tick 23612, 98.38 s, cube on the ground, no killer (object -1),
+world x -30.46 (GD's per-frame x -26.56), y 3135 (level; the log's y is 90 higher), channel 49, running left.
+Load 370 ms, 16,488 objects.
+
+Cause (from this one death, no other case): GD kills a player who goes left of about x -30. He was alive at x -29.16 and dead
+at -30.46, on flat ground, with no hazard there. The sim has no such limit: it runs on to x -164.2 (tick 23714) and clears.
+The only sim stretch left of x -30 is steps 23611 to 23817; the level's leftmost object is at x -177.33.
+So x has to stay above -30 everywhere: about 135 units more room here, plus a margin.
+Everything after 98.38 s is untested in GD. The ending (turn in the chimney at 149.15 s, teleport 2902, complete ~151.7 s): NOT REACHED.
+
+Game vs sim, every tick compared in world coordinates: no tick of 23,612 parts by more than 1 unit in x or y (none to list).
+probe.js diff: no x parting > 0.05, no y parting > 0.5; vy differs from step 366 (1.52 s) by the log's usual one tick.
+Its "sim dies at x 420, step 24164 (saw)" is only the presses stopping at GD's death; with the whole plan the sim clears (36,439 steps).
+Frame rate: 60 fps (PC's cap), 1% low 58; 5 of 5,958 frames over 20 ms, 1 over 33 ms (33.9 ms, in the first 10 s).
+
+Objects near him in the sim: blocks (id 1) under him at y 3105, x -9.1, -29.1, -52.6, -76.2; a red pad (1332) ahead at -69.2, 3122
+(the sim takes it at tick ~23617 and flies up); saws (1705) at 3266, x -32.3 and -12.3, 131 units above; a cube portal (12) behind him
+at x 109. Nothing that kills touches him. Channel 49 runs from tick 20798 to 23715 (turns so far: channels 41 to 49).
+
+The last 30 ticks (y = level y):
+n 23583 t 98.263 GD 7.19 3135.00 vy 0.000 cube | sim 7.19 3135.00 vy 0.000 cube ch 49
+n 23584 t 98.267 GD 5.90 3135.00 vy 0.000 cube | sim 5.90 3135.00 vy 0.000 cube ch 49
+n 23585 t 98.271 GD 4.60 3135.00 vy 0.000 cube | sim 4.60 3135.00 vy 0.000 cube ch 49
+n 23586 t 98.275 GD 3.30 3135.00 vy 0.000 cube | sim 3.30 3135.00 vy 0.000 cube ch 49
+n 23587 t 98.279 GD 2.00 3135.00 vy 0.000 cube | sim 2.00 3135.00 vy 0.000 cube ch 49
+n 23588 t 98.283 GD 0.70 3135.00 vy 0.000 cube | sim 0.70 3135.00 vy 0.000 cube ch 49
+n 23589 t 98.287 GD -0.60 3135.00 vy 0.000 cube | sim -0.60 3135.00 vy 0.000 cube ch 49
+n 23590 t 98.292 GD -1.89 3135.00 vy 0.000 cube | sim -1.89 3135.00 vy 0.000 cube ch 49
+n 23591 t 98.296 GD -3.19 3135.00 vy 0.000 cube | sim -3.19 3135.00 vy 0.000 cube ch 49
+n 23592 t 98.300 GD -4.49 3135.00 vy 0.000 cube | sim -4.49 3135.00 vy 0.000 cube ch 49
+n 23593 t 98.304 GD -5.79 3135.00 vy 0.000 cube | sim -5.79 3135.00 vy 0.000 cube ch 49
+n 23594 t 98.308 GD -7.09 3135.00 vy 0.000 cube | sim -7.09 3135.00 vy 0.000 cube ch 49
+n 23595 t 98.313 GD -8.39 3135.00 vy 0.000 cube | sim -8.39 3135.00 vy 0.000 cube ch 49
+n 23596 t 98.317 GD -9.68 3135.00 vy 0.000 cube | sim -9.68 3135.00 vy 0.000 cube ch 49
+n 23597 t 98.321 GD -10.98 3135.00 vy 0.000 cube | sim -10.98 3135.00 vy 0.000 cube ch 49
+n 23598 t 98.325 GD -12.28 3135.00 vy 0.000 cube | sim -12.28 3135.00 vy 0.000 cube ch 49
+n 23599 t 98.329 GD -13.58 3135.00 vy 0.000 cube | sim -13.58 3135.00 vy 0.000 cube ch 49
+n 23600 t 98.333 GD -14.88 3135.00 vy 0.000 cube | sim -14.88 3135.00 vy 0.000 cube ch 49
+n 23601 t 98.338 GD -16.17 3135.00 vy 0.000 cube | sim -16.17 3135.00 vy 0.000 cube ch 49
+n 23602 t 98.342 GD -17.47 3135.00 vy 0.000 cube | sim -17.47 3135.00 vy 0.000 cube ch 49
+n 23603 t 98.346 GD -18.77 3135.00 vy 0.000 cube | sim -18.77 3135.00 vy 0.000 cube ch 49
+n 23604 t 98.350 GD -20.07 3135.00 vy 0.000 cube | sim -20.07 3135.00 vy 0.000 cube ch 49
+n 23605 t 98.354 GD -21.37 3135.00 vy 0.000 cube | sim -21.37 3135.00 vy 0.000 cube ch 49
+n 23606 t 98.358 GD -22.67 3135.00 vy 0.000 cube | sim -22.67 3135.00 vy 0.000 cube ch 49
+n 23607 t 98.362 GD -23.96 3135.00 vy 0.000 cube | sim -23.96 3135.00 vy 0.000 cube ch 49
+n 23608 t 98.367 GD -25.26 3135.00 vy 0.000 cube | sim -25.26 3135.00 vy 0.000 cube ch 49
+n 23609 t 98.371 GD -26.56 3135.00 vy 0.000 cube | sim -26.56 3135.00 vy 0.000 cube ch 49
+n 23610 t 98.375 GD -27.86 3135.00 vy 0.000 cube | sim -27.86 3135.00 vy 0.000 cube ch 49
+n 23611 t 98.379 GD -29.16 3135.00 vy 0.000 cube | sim -29.16 3135.00 vy 0.000 cube ch 49
+n 23612 t 98.383 GD -30.46 3135.00 vy 0.000 cube | sim -30.46 3135.00 vy 0.000 cube ch 49

@@ -43,14 +43,14 @@ function study(w, events, X, o) {
   for (let k = 0; k < t; k++) { const e = ev.get(k); if (e === "press") held = true; if (e === "release") held = false; }
   const portals = w.items.filter(b => ["mode", "gravity", "speed", "size", "teleport", "dual"].includes(b.kind) && b.x1 > X - back && b.x0 < X + past);
   const took = s => portals.filter(b => s.used.includes(b.i) || (s.p2 && s.p2.used.includes(b.i))).map(b => b.i);
-  let front = [{ s: { ...q.path[t], used: q.path[t].used.slice() }, held, took: new Set() }];
+  let front = [{ s: GD.cloneState(q.path[t]), held, took: new Set() }];
   const deaths = new Map(), done = [];
   const key = n => [Math.round(n.s.y * 2), Math.round(n.s.vy * 20), n.s.grav, n.s.mode, n.s.mini ? 1 : 0, n.s.grounded ? 1 : 0, n.held ? 1 : 0,
     [...n.took].sort().join("."), n.s.p2 ? Math.round(n.s.p2.y * 2) : ""].join(",");
   for (let tick = 0; front.length && tick < 4000; tick++) {
     const nx = new Map();
     for (const n of front) for (const h of (n.s.tick % o.every === 0 ? [false, true] : [n.held])) {
-      const s = { ...n.s, used: n.s.used.slice() };
+      const s = GD.cloneState(n.s);
       GD.step(w, s, { press: h && !n.held, held: h });
       const tk = new Set(n.took); for (const i of took(s)) tk.add(i);
       if (s.dead) { const k = (s.killer ? s.killer.id + " " + Math.round(s.killer.x / 30 * 10) / 10 : s.why) + " (" + s.why + ")";

@@ -92,7 +92,7 @@ function make(o, X) {
   // where the ship portal is (the zoom goes 1.5 columns before it)
   { const s = GD.startState(Wd.w); s.used = []; let k = 0; while (!s.dead && s.mode !== "ship" && k++ < 4000) GD.step(Wd.w, s, { press: false, held: false });
     if (s.mode !== "ship") return fail(2); zoomX = Math.round((s.x / 30 - Wd.L.x0 - 1.5) * 30); Wd = world(); }
-  const s0 = GD.startState(Wd.w), s1 = { ...s0, used: [] }; GD.step(Wd.w, s1, { press: false, held: false });
+  const s0 = GD.startState(Wd.w), s1 = GD.cloneState(s0); GD.step(Wd.w, s1, { press: false, held: false });
   const dx0 = s1.x - s0.x, T0 = Math.ceil((Wd.L.x0 * 30 - s0.x) / dx0 - 1e-9), colOf = s => s.x / 30 - Wd.L.x0;
   const held = [];   // per tick from T0
   const run = upTo => { let s = GD.startState(Wd.w); s.used = []; const P = [];
@@ -124,7 +124,7 @@ function make(o, X) {
   // switch of the button is made on the tick after which the ship just reaches the next height. So a leg is as quick as the ship can
   // fly it (2 rows in half a second) and the number of holds and releases is set by how high the legs are. A gravity gate stands
   // where the next switch is due and turns the ship with no press; a speed gate stands on a turn.
-  const flyTurns = () => { const clone = q => ({ ...q, used: (q.used || []).slice() }), quick = 1 / Math.max(0.6, (o.legs ?? 1.35) / 1.35);
+  const flyTurns = () => { const clone = q => GD.cloneState(q), quick = 1 / Math.max(0.6, (o.legs ?? 1.35) / 1.35);
     let up = true, on = false, yT = null, phN = null, mid = 0, drift = 1, n = 0, lastT = -99; const lim = y => clamp(y, yMin, yMax);
     // the height the ship turns at if the push turns round after `wait` ticks, and where
     const ext = (q0, wait) => { const q = clone(q0); let pr = on; const st = h => { GD.step(Wd.w, q, { press: h && !pr, held: h }); pr = h; }; for (let k = 0; k < wait && !q.dead; k++) st(up === q.grav > 0); let y = q.y;
@@ -167,7 +167,7 @@ function make(o, X) {
   while (!PH && !s.dead && !s.done && s.tick < endT) {
     const cc = colOf(s); if (cc > W + 0.3) break;
     for (const g of gates) if (!gateDone.has(g) && cc > g.c - 0.8) { gateDone.add(g);
-      const q = { ...s, used: (s.used || []).slice() }; while (!q.dead && colOf(q) < g.c + 0.5) GD.step(Wd.w, q, { press: false, held: cur });
+      const q = GD.cloneState(s); while (!q.dead && colOf(q) < g.c + 0.5) GD.step(Wd.w, q, { press: false, held: cur });
       g.r = clamp(Math.floor(q.y / 30), Math.ceil(yMin / 30), Math.floor(yMax / 30)); g.y = q.y;
       const gw = g.k === "grav" || g.k === "both" ? (q.grav > 0 ? "G" : "N") : null;
       if (gw) portals.push([g.c, g.r, gw]); if (g.k === "speed" || g.k === "both") portals.push([g.c + (gw ? 1 : 0), g.r, LET[g.speed]]);
