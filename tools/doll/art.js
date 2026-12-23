@@ -167,9 +167,9 @@ function dress(plan, T, L) {
   trg.push(FX.T.zoom(-12, ZOOM(0), 0), FX.T.hideGameUI(-2), K.trig(1819, -11, {})); on(CAM0, x => FX.T.zoom(x, ZOOM(0), 0)); for (let k = 1; k < n; k++) if (Math.abs(ZOOM(k) - ZOOM(k - 1)) > 0.001) on(cut[k] - 0.45, x => FX.T.zoomE(x, ZOOM(k), 0.9, 1)); on(tHome + 0.35, x => FX.T.zoomE(x, 0.4, 2.4, 1));
 
   // ---- put together
-  const cov = require("../startfade.js").cover(out, T.path.map((p, i) => ({ ...p, x: p.x < 20 && i < 20 ? p.x : p.x + FO.SHIFT })).slice(0, 400), { group: c.group(), until: 0.9, fade: 0.25 });
+  const cov = require("../startfade.js").cover(out, T.path.map((p, i) => ({ ...p, x: p.x < 20 && i < 20 ? p.x : p.x + FO.SHIFT })).slice(0, 400), { group: c.group(), until: 0.65, fade: 0.25 });
   const ORB = new Set([36, 84, 141, 1022, 1330, 1333, 1704, 1751]); for (const q of L.objects) if (!ORB.has(q.id) && q.id !== 3801) q.props = Object.assign({}, q.props, { 135: "1" }); else if (ORB.has(q.id)) q.props = Object.assign({}, q.props, { 24: "3", 25: "60" });
   const ink = { rgb: hex("#161c48") }, header = c.header(K.channels(L.header, { 1000: ink, 1001: ink, 1009: ink, 1002: ink })), pr = c.prelude();
-  return { objects: EDGE.still(L.objects.concat(out, trg, pr, cov && cov.triggers || [])), header, stats, counts: { holeProps: `${holes.gone} out, ${holes.kept} kept`, art: out.length, triggers: trg.length, prelude: pr.length } };
+  return { objects: EDGE.still(L.objects.concat(out, trg, pr, cov)), header, stats, counts: { holeProps: `${holes.gone} out, ${holes.kept} kept`, art: out.length, triggers: trg.length, prelude: pr.length } };
 }
 module.exports = { dress, themeOf, sky };

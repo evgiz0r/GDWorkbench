@@ -1,0 +1,36 @@
+GDLM 125 doll house tower (dressed, levels/lab/gdlm_125_dollhouse_fixed.gdlvl) in the real GD, 2026-12-23, probe mod v0.12.0, planned
+presses, muted, one attempt in one GD launch, level file as of commit d5a4fecd. Not installed, save untouched. Before: gdlm125_runs2.txt.
+
+RESULT: CLEARED. GD logs "complete" at tick 36812 (153.38 s). Load 761.4 ms, 116171 objects.
+
+frames                          count  median fps  1% low  >20 ms  >33 ms
+all                              9195          60      57      37      34
+without those near a screenshot  8905          60    57.5       2       0   (slowest 23.5 ms)
+60 fps is the PC's cap. All 34 frames over 33 ms are at the 34 screenshots.
+
+GD VS SIM, every tick up to 152.25 s, world coordinates (GD step n = sim step n-1, y offset 90):
+biggest x gap 0.00005; biggest y gap 1.50 (tick 11362); spider ticks left out: 52, up to 153 (GD teleports a tick earlier, known).
+These three match house C in runs2, not house A (house not read from the file, inferred).
+
+PICTURES (34, looked at one by one; local only, not in git)
+(a) machinery at the start and the end
+- 0.02, 0.1, 0.3, 0.6, 1.0 s: no teleport portal, no white square.
+- 0.02 s: the cube is half out of the picture at the left edge, on no floor (x 4); the brick floor starts further right.
+- 0.1 s: a jagged green line runs from the left edge to the cube, with a pale yellow disc round the cube. Both come right after the hidden
+  teleport (x 18 -> 319 at 0.07 s), so probably GD's own trail and teleport flash. At 0.3 s the line is gone, the disc small and behind
+  him; at 0.6 s both are gone. No black start cover is seen in any of these shots.
+- 150, 151, 151.5, 152, 152.2, 152.35, 152.5, 153 s: no portal, no white square. The player is in none of them: the teleport at the chimney
+  is at 149.18 s and he then runs the hidden lane, as built. 149.18 s itself was not shot.
+(b) before each spring
+time    player in the picture   landing ledge on the next floor
+11.8    yes                     visible, whole
+38.7    yes                     visible, whole
+66.0    yes                     visible, whole
+97.9    yes                     visible, whole (at 97.5 s only its lower part, at the top edge behind the progress bar; from 97.7 s whole)
+(c) the hole at 97.5-98.8 s
+- no box and no furniture hangs in it; the grey-blue boxes of runs2 are gone.
+- still there: the laundry room's wall stripes end as short blue stubs at the height of the floor slab, brighter there than below, and a
+  thin see-through dark red band crosses the hole just under them. Small; seen from 97.5 to 98.8 s.
+- the same stubs show in the holes at 11.8-12.2 s and 111 s. At 111 s there is also a thin dark bar from the hole's left edge about a
+  third of the way across it, just under the floor slab, and a see-through dark patch at the right end of the ledge above.
+Other shots (6, 25, 52, 82, 125, 134, 145 s): no white or missing pieces seen at this size (1138 x 640).
