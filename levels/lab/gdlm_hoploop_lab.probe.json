@@ -3,131 +3,67 @@
  "from": "tools/outlooplab.js planned taps",
  "events": [
   {
-   "tick": 1855,
+   "tick": 1934,
    "type": "press"
   },
   {
-   "tick": 1856,
+   "tick": 1935,
    "type": "release"
   },
   {
-   "tick": 2207,
+   "tick": 2286,
    "type": "press"
   },
   {
-   "tick": 2208,
+   "tick": 2287,
    "type": "release"
   },
   {
-   "tick": 2568,
+   "tick": 2634,
    "type": "press"
   },
   {
-   "tick": 2569,
+   "tick": 2635,
    "type": "release"
   },
   {
-   "tick": 2944,
+   "tick": 2990,
    "type": "press"
   },
   {
-   "tick": 2945,
+   "tick": 2991,
    "type": "release"
   },
   {
-   "tick": 3126,
+   "tick": 3342,
    "type": "press"
   },
   {
-   "tick": 3127,
+   "tick": 3343,
    "type": "release"
   },
   {
-   "tick": 3296,
+   "tick": 3694,
    "type": "press"
   },
   {
-   "tick": 3297,
+   "tick": 3695,
    "type": "release"
   },
   {
-   "tick": 3403,
+   "tick": 4045,
    "type": "press"
   },
   {
-   "tick": 3404,
+   "tick": 4046,
    "type": "release"
   },
   {
-   "tick": 3548,
+   "tick": 4398,
    "type": "press"
   },
   {
-   "tick": 3549,
-   "type": "release"
-  },
-  {
-   "tick": 3737,
-   "type": "press"
-  },
-  {
-   "tick": 3738,
-   "type": "release"
-  },
-  {
-   "tick": 3844,
-   "type": "press"
-  },
-  {
-   "tick": 3845,
-   "type": "release"
-  },
-  {
-   "tick": 3990,
-   "type": "press"
-  },
-  {
-   "tick": 3991,
-   "type": "release"
-  },
-  {
-   "tick": 4181,
-   "type": "press"
-  },
-  {
-   "tick": 4182,
-   "type": "release"
-  },
-  {
-   "tick": 4285,
-   "type": "press"
-  },
-  {
-   "tick": 4286,
-   "type": "release"
-  },
-  {
-   "tick": 4448,
-   "type": "press"
-  },
-  {
-   "tick": 4449,
-   "type": "release"
-  },
-  {
-   "tick": 4620,
-   "type": "press"
-  },
-  {
-   "tick": 4621,
-   "type": "release"
-  },
-  {
-   "tick": 4724,
-   "type": "press"
-  },
-  {
-   "tick": 4725,
+   "tick": 4399,
    "type": "release"
   }
  ],
@@ -146,8 +82,7 @@
    4080,
    4560,
    5040,
-   5520,
-   6000
+   5520
   ]
  }
 }

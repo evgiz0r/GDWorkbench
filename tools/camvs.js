@@ -10,6 +10,10 @@
 //   (offset 1916, zoom 1913, static 1914, a teleport) show as big jumps: the stretch says "trigger" when the level has any.
 //   --log-only: no level, the cube / robot stretches only (flying bands need the level); SIM is then the OLD rule (lib/camera.js
 //   with its dead zone off), so the column shows what the dead zone bought. Works on any probe log, ours or anyone's.
+//   --view (with --level): the WHOLE view with the level's own zooms, camera offsets and static cameras, as the checks and the
+//   workbench draw it (tools/sceneview.js), its middle against GD's, per stretch of one mode, zoom and offset; ticks where the
+//   replay is off GD's path are left out. In units: a miss over 15 (half a block) is BAD. It found the zoomed bands' rule
+//   (2026-12-23, knowledge/camera_gd.md "Zoomed bands"); knowledge/labs/*_view.json are its rows for the camera labs.
 //   Read only, no GD, no heavy slot (one sim run per attempt). Built 2026-12-18 (thread "Validate levels against real GD").
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -70,11 +74,39 @@ function compare(file, spec) {
     logOnly, ruleMean: tot.n ? f2(tot.r / tot.n) : null, simMean: tot.n ? f2(tot.s / tot.n) : null, stretches: rows };
 }
 
+// GD's view against ours with the camera triggers in it: rows {mode, zoom, off, still, t0, t1, gd (its middle where the stretch ends),
+// end (ours minus GD's there), mean, worst, bad}, in units
+function compareView(file, spec) {
+  const r = probe.read(file), st = r.start || {};
+  if (!r.ticks.length || !r.ticks[0].cam) return { file: path.basename(file), skip: "no cam in log" };
+  if (!spec || !/\.gdlvl$/.test(spec)) return { file: path.basename(file), skip: "--view needs --level <level.gdlvl>" };
+  const events = r.btn.filter(b => b.button === 1 && b.p1).map(b => ({ tick: b.n, type: b.down ? "press" : "release" }));
+  const P = require("./sceneview.js").prepare(spec, { events }), n = Math.min(r.ticks.length, P.path.length), rows = [], r1 = v => +v.toFixed(1);
+  let cur = null, off = 0, sum = 0;
+  for (let k = 0; k < n; k++) {
+    const g = r.ticks[k], s = P.path[k];
+    if (Math.abs(g.p[8] - s.x) > 40 || Math.abs(g.p[9] - GAME_DY - s.y) > 12) { off++; cur = null; continue; }
+    const t = k / 240, c = P.camera(t), zoom = c.zoom || 1, dy = (c.camOff || [0, 0])[1], still = !!c.static, v = P.view(t, c);
+    const key = [g.p[3], zoom.toFixed(2), dy.toFixed(0), still].join(), gd = g.cam[1] - GAME_DY + 160 / zoom, e = (v.y0 + v.y1) / 2 - gd;
+    if (!cur || cur.key !== key) rows.push(cur = { key, mode: g.p[3], zoom: +zoom.toFixed(2), off: Math.round(dy), still, t0: +t.toFixed(2), n: 0, sum: 0, worst: 0 });
+    cur.n++; cur.sum += Math.abs(e); cur.worst = Math.max(cur.worst, Math.abs(e)); cur.t1 = +t.toFixed(2); cur.gd = r1(gd); cur.end = r1(e); sum += Math.abs(e);
+  }
+  return { file: path.basename(file), level: st.level, ticks: n, offPath: off, mean: n > off ? r1(sum / (n - off)) : null,
+    rows: rows.filter(q => q.n >= 40).map(({ key, n: m, sum: u, worst, ...q }) => ({ ...q, mean: r1(u / m), worst: r1(worst), bad: Math.abs(q.end) > 15 })) };
+}
+
 if (require.main === module) {
   const files = a.filter((x, i) => x.endsWith(".jsonl") && a[i - 1] !== "--json");
   if (!files.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n\"use strict\"")[0]); process.exit(1); }
   const out = [];
   for (const f of files) {
+    if (a.includes("--view")) {
+      let q; try { q = compareView(f, opt("--level", null)); } catch (e) { q = { file: path.basename(f), skip: e.message }; }
+      out.push(q); if (q.skip) { console.log(`${q.file}: skipped (${q.skip})`); continue; }
+      console.log(`${q.level} (${q.file}, ${q.ticks} ticks, ${q.offPath} off GD's path): the view's middle ${q.mean} units off on average`);
+      if (!a.includes("--quiet")) for (const s of q.rows) console.log(`  ${s.mode.padEnd(6)} zoom ${s.zoom} offset ${s.off}${s.still ? " static" : ""}  ${s.t0}-${s.t1} s: GD ${s.gd}, ours ${s.end >= 0 ? "+" : ""}${s.end} (mean ${s.mean}, worst ${s.worst})${s.bad ? "  BAD" : ""}`);
+      continue;
+    }
     let res; try { res = compare(f, a.includes("--log-only") ? "-" : opt("--level", null)); } catch (e) { res = { file: path.basename(f), skip: e.message }; }
     out.push(res);
     if (res.skip) { console.log(`${res.file}: skipped (${res.skip})`); continue; }
@@ -84,4 +116,4 @@ if (require.main === module) {
   }
   const j = opt("--json", null); if (j) { fs.mkdirSync(path.dirname(j), { recursive: true }); fs.writeFileSync(j, JSON.stringify(out, null, 1)); }
 }
-module.exports = { compare };
+module.exports = { compare, compareView };

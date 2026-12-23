@@ -1,0 +1,128 @@
+[
+ {
+  "file": "1796059428646_GDLM_98_camera_lab_0.jsonl",
+  "level": "GDLM 98 camera lab",
+  "ticks": 4831,
+  "offPath": 9,
+  "mean": 5.6,
+  "rows": [
+   {
+    "mode": "cube",
+    "zoom": 1,
+    "off": 0,
+    "still": false,
+    "t0": 0,
+    "t1": 0.33,
+    "gd": 70,
+    "end": -2.9,
+    "mean": 2.9,
+    "worst": 2.9,
+    "bad": false
+   },
+   {
+    "mode": "ship",
+    "zoom": 1,
+    "off": 0,
+    "still": false,
+    "t0": 0.33,
+    "t1": 3.09,
+    "gd": 150.6,
+    "end": 1.1,
+    "mean": 2.9,
+    "worst": 20.1,
+    "bad": false
+   },
+   {
+    "mode": "ship",
+    "zoom": 0.7,
+    "off": 0,
+    "still": false,
+    "t0": 3.38,
+    "t1": 5.4,
+    "gd": 213.3,
+    "end": 1,
+    "mean": 2.9,
+    "worst": 23.4,
+    "bad": false
+   },
+   {
+    "mode": "ship",
+    "zoom": 0.7,
+    "off": -69,
+    "still": false,
+    "t0": 5.7,
+    "t1": 7.7,
+    "gd": 145.8,
+    "end": 0,
+    "mean": 0,
+    "worst": 0,
+    "bad": false
+   },
+   {
+    "mode": "ship",
+    "zoom": 0.5,
+    "off": 0,
+    "still": false,
+    "t0": 8.01,
+    "t1": 10.02,
+    "gd": 297.8,
+    "end": 2.2,
+    "mean": 3.9,
+    "worst": 39,
+    "bad": false
+   },
+   {
+    "mode": "ship",
+    "zoom": 0.5,
+    "off": -160,
+    "still": false,
+    "t0": 10.32,
+    "t1": 12.32,
+    "gd": 240,
+    "end": -12.9,
+    "mean": 2.9,
+    "worst": 12.9,
+    "bad": false
+   },
+   {
+    "mode": "ship",
+    "zoom": 1.4,
+    "off": 0,
+    "still": false,
+    "t0": 12.63,
+    "t1": 14.64,
+    "gd": 150.6,
+    "end": -0.7,
+    "mean": 7,
+    "worst": 79.5,
+    "bad": false
+   },
+   {
+    "mode": "ship",
+    "zoom": 1.4,
+    "off": 46,
+    "still": false,
+    "t0": 14.94,
+    "t1": 16.95,
+    "gd": 194.6,
+    "end": 1.1,
+    "mean": 0,
+    "worst": 1.1,
+    "bad": false
+   },
+   {
+    "mode": "ship",
+    "zoom": 1,
+    "off": 0,
+    "still": false,
+    "t0": 17.25,
+    "t1": 20.09,
+    "gd": 150,
+    "end": 0,
+    "mean": 2.5,
+    "worst": 28.2,
+    "bad": false
+   }
+  ]
+ }
+]

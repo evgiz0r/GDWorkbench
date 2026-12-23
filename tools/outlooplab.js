@@ -85,7 +85,9 @@ const item = (f, u) => typeof u === "number" ? spikeAt(f, u)
 // v5 (GD run 4 died on a notch saw; Evgeni 12-15: "the jumps over saws look wierd there is no jump animation"): no notch saws.
 // A 2900 SETS vy (583 x the travel speed, GD logs knowledge/labs/turn_vy_gd.md), so no jump can carry across a corner and the
 // notch is only glided over: every hazard now sits on a face, where it takes a real tap jump.
-const PLAN = JSON.parse(arg("--plan", '[[3],["s-3@0.5",3],["s-3@0.5",2.6,3.2]]'));
+// 2026-12-23: the saw one block nearer the landing (u -4): at u -3 lap 3 has no tap through since the slope rules of 12-20 .. 12-22
+// (a launch grows with the ticks ridden), with or without one spike less. Tightest tap 42 ms (the saw on the bottom and left faces).
+const PLAN = JSON.parse(arg("--plan", '[[3],["s-4@0.5",3],["s-4@0.5",2.6,3.2]]'));
 const FACES = String(arg("--faces", "0,1,2,3")).split(",").map(Number);   // which faces get the plan's items (the angle sweep)
 const END_R = 30;   // the bridge runs this far right of the island
 const TOG_U = FL + 2 * M - 0.3;   // lap L+1's set comes in on the left side, past its last spike, before the lap's last turn
