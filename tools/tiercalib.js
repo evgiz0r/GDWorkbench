@@ -45,10 +45,12 @@ const nearest = d => NAMES.reduce((b, n) => Math.abs(TIERS[n] - d) < Math.abs(TI
 function keys() { const LS = require("./layoutstats.js"), out = [];
   for (const [mode, types] of LS.MODES) for (const type of types) out.push({ key: type + (mode === "cube-ud" ? ":ud" : ""), type, mode });
   // the click-by-click types (tools/stepgen.js, 2026-12-09) are not in layoutstats' mix yet: calibrated here all the same
-  for (const [type, mode] of STEP) out.push({ key: type, type, mode });
+  for (const [type, mode] of [...STEP, ...FLY]) out.push({ key: type, type, mode });
   const only = (arg("types", "") || "").split(",").filter(Boolean);   // --types a,b: sweep only those (fit keeps the rest from the committed file)
   return only.length && process.argv[2] === "sweep" ? out.filter(k => only.includes(k.type)) : out; }
 const STEP = [["stepcube", "cube"], ["stepball", "ball"], ["stepspider", "spider"], ["steprobot", "robot"]];
+// the flown-first types (tools/smoothship.js, smoothfly.js, wavemotif.js; g153, 2026-12-23)
+const FLY = [["smoothship", "ship"], ["smoothswing", "swing"], ["motifwave", "wave"]];
 function sweep() { const LS = require("./layoutstats.js"), seeds = +arg("seeds", 2), [si, sn] = arg("shard", "0/1").split("/").map(Number);
   fs.mkdirSync(OUT, { recursive: true }); const done = new Set(fs.existsSync(SW) ? fs.readFileSync(SW, "utf8").split("\n").filter(Boolean).map(l => { const j = JSON.parse(l); return j.key + "|" + j.d + "|" + j.seed; }) : []);
   let n = 0; const K = keys();

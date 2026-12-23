@@ -14,6 +14,8 @@
 "use strict";
 const L = { B5: -5, B4: -3, B3: -1, B2: 1, B1: 3, T1: 5, T2: 7, T3: 9, T4: 11 };
 const r3 = v => String(Math.round(v * 1000) / 1000);
+// GD reads a scale of 0 as "none given" and draws the piece at full size (the rewind lab in GD, 2026-12-23), so a hair stays a hair
+const rs = v => { const q = r3(v); return q === "0" || q === "-0" ? "0.001" : q; };
 
 // a seeded random stream (same level every build)
 function rng(seed) { let s = seed || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
@@ -28,8 +30,8 @@ function obj(id, x, y, o = {}) {
   if (o.z != null) p[24] = String(typeof o.z === "string" ? L[o.z] : o.z);
   if (o.zo != null) p[25] = String(o.zo);
   if (o.s != null) p[32] = r3(o.s);
-  if (o.sx != null) p[128] = r3(o.sx);
-  if (o.sy != null) p[129] = r3(o.sy);
+  if (o.sx != null) p[128] = rs(o.sx);
+  if (o.sy != null) p[129] = rs(o.sy);
   if (o.groups && o.groups.length) p[57] = o.groups.join(".");
   if (o.hsv) { p[41] = "1"; p[43] = o.hsv; }
   if (o.props) Object.assign(p, o.props);
