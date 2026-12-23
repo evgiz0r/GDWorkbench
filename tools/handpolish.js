@@ -172,14 +172,14 @@ function load(specFile, levelFile) { const spec = JSON.parse(fs.readFileSync(spe
   const { rec, level: L0 } = io.readGdlvl(lf); let L = L0; if (!levelFile) { const log = console.log; console.log = () => {}; try { L = M.build(spec, specFile).level; } finally { console.log = log; } }
   const R = JSON.parse(fs.readFileSync(rf, "utf8")); return { spec, base, lf, rf, R, rec, L, objs: playOf(L), header: L.header, P: pressesOf(R.events), grid: spec.grid, offset: spec.offset || 0 }; }
 
-module.exports = { joinClicks, graceEdits, floorEdits, applyEdit, load, playOf, pressesOf, evOf, run };
+module.exports = { autoPads, joinClicks, graceEdits, floorEdits, applyEdit, load, playOf, pressesOf, evOf, run };
 // --autos: a stretch with no input gets a pad the player simply runs onto, on the song's half beat -- a small auto bit (Evgeni 2026-12-23:
 // "maybe some small auto parts ... of 1 second or something in transitions"). The pad must bring the player back onto the very path it left
 // before the next input, so no press and no portal time changes. Neighbouring bits use different pads; after a spider's change with
 // 1 s of floor and roof ahead, a run of spider pads throws it up and down on every half beat.
 const PADS = { ship: ["yellow pad", "pink pad"], cube: ["yellow pad", "red pad", "blue pad", "pink pad"], ball: ["yellow pad", "red pad", "pink pad"], robot: ["yellow pad", "red pad", "pink pad"], spider: ["spider pad", "yellow pad", "red pad", "pink pad"] };
 function autoPads(S, least) {
-  const bpm = (S.spec.grid || {}).bpm; if (!bpm) return { added: [], log: ["no grid in the spec"] }; const HB = 30 / bpm, ev = evOf(S.P), T = ev.map(e => e.tick), log = [], added = [];
+  const bpm = (S.grid || (S.spec || {}).grid || {}).bpm; if (!bpm) return { added: [], log: ["no grid in the spec"] }; const HB = 30 / bpm, ev = evOf(S.P), T = ev.map(e => e.tick), log = [], added = [];
   const same = GD.run(GD.makeWorld(S.objs, S.header), ev); if (!same.done || same.dead) return { added, log: ["the route does not clear"] }; const p0 = same.path; let last = "";
   const padAt = (n, s, up) => { const y = up ? s.y + 12 : s.y - 12, c = Math.floor(s.x / 30), r = Math.floor(y / 30); return [n, c, r, { dx: +(s.x - c * 30 - 15).toFixed(1), dy: +(y - r * 30 - 15).toFixed(1), ...(up ? { flipY: true } : {}) }]; };
   const play = es => GD.run(GD.makeWorld(S.objs.concat(es.map(e => M.toObj(e)).flat()), S.header), ev);

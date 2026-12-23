@@ -336,3 +336,10 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
 - what broke: the ending (camera target in the moved group, floor ending under him, locks ending with the level), the jacket's colour after the
   ball; both found on frames and by comparing with the replay. tools/startfade.js and tools/blendlayer.js gave false alarms and were fixed.
 - change made: `lib/vfx.js` turns groups ridden by Advanced Follow, so the viewer shows skis as GD does.
+
+## GDLM 121 hellgate full, redone in 8 acts, 2026-12-23 (cloud)
+- 3:51, 29 parts. Layout ~1.5 h cold; then layout only (`tools/layoutonly.js`, 4 s) and the deco alone (`forgedeco.js`, ~1 min) for every
+  look round; the full make ~10 min to the finished level plus the timing windows after the `thin:` line, which only feed the viewer.
+- what worked: putting the changes on the beat AFTER the build (`beatshift.js`: 42 of 48 off -> 27 of 27 on), an act table for the look.
+- what broke: rims drawn from each wall piece's middle frayed on steep walls (now from its ends); pads invisible in the viewer (drawn in the
+  floor); `score.js` / `rules.js` overflowed the stack over ~125k objects (`Math.max(...objects)`: use reduce).

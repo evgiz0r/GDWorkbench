@@ -20,4 +20,7 @@ ok(HP.run(s2.objs, s2.header, s2.P).ok, "and it still clears");
   ok(H.cracks(at([...V, [1, 2, 6], [1, 3, 6]])).length === 2, "a box put into it leaves two cracks"); ok(H.check(at([...row(5), [1, 0, 6], [1, 1, 6], [1, 4, 6], [1, 5, 6]])).holes.length === 1, "between two walls it is a notch"); }
 // grace: a level whose mode changes are all kind needs no edit
 const g = HP.graceEdits(s2); ok(!g.added.length, "no grace edit where nothing kills");
+// auto bits: a pad in a stretch with no input throws the player and puts it back on its way before the next click; no second pad on top
+const s3 = S(); s3.P = [jump(570), jump(2370)]; const au = HP.autoPads(s3, 1); ok(au.added.length >= 1, "an empty stretch gets a pad: " + au.log.join(";").trim()); ok(HP.run(s3.objs, s3.header, s3.P).ok, "the same presses clear with it");
+ok(!HP.autoPads(s3, 1).added.length, "a stretch that has a pad gets no second one");
 process.exit(bad ? 1 : 0);

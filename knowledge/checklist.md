@@ -1229,6 +1229,8 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   portal within 60 ms of a beat; the biggest late hit gets a speed change, a new look and an effect of its own. `tools/beatmarks.js`.
 - **A long level has acts** (same message): each phase of the song has its own look, structure material and sky effect, and the play
   itself moves on (easy and slow -> 2x and hard -> calm -> build -> the one 3x part). `tools/actdeco.js`, brief `sections[].act`.
+- **Small auto bits in transitions** (Evgeni 2026-12-23: "really small auto parts, like of 1 second"): a stretch over 1 s with no click gets a
+  pad on a half beat that throws the player and puts it back on the same path. `tools/handpolish.js <spec> --autos`.
 - **No gravity portals in a swing**, wide easy routes over the screen's height; a wave is made of different phrases, not one wobble.
 - [ ] **The play is seen first** (Evgeni 2026-12-23 on Night Slalom v3, which had cleared in GD): GD zoom 0.8 or closer except for one set piece, no added light over the play, hazard edges that stand out, a look that changes by section. `tools/seeplay.js`, printed by every `wip.js put`.
 - [ ] **One colour language for kills / holds / click, the same in every place of the level**, and no deco in those colours on the play's ground (Night Slalom v4: red, cyan, white chevrons). Not caught by a tool yet when the hazards are hidden objects under a drawing.

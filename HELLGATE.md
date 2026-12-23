@@ -449,5 +449,11 @@ sections at fast speed; tiny auto parts in transitions; variety.
   one), blaze | 206.7 home after the war, dawn.
 - Deco: `"dress": {"acts": [...], "bang": {"t": 189.09}}`, DECOART.md "Acts". Waves: `motifwave`; swings: `smoothswing` with zoom,
   swingAmp, drift, airAdd, no gates (`tools/typebuild.js` reads them from the brief's section options).
+- State 2026-12-23 09:00 UTC: built and dressed, 351 presses, clears at the song's end, 27 of 27 changes within 45 ms of their mark
+  (`tools/beatshift.js`), 0 of 62 orbs skippable, 129,682 objects (138k before), zoom 1.0. Small auto bits: pads on half beats in the
+  joins (`handpolish.js --autos`). By hand: two saws that close the way round the green dash orbs, straight posts under the first wave's
+  diamonds. Not played in real GD yet; not installed, not uploaded.
+- Known and left: 6 of 46 changes where a stray tap or a held button dies within 0.5 s (67.1, 76.1, 129.5, 155.2, 189.1, 191.0 s), the
+  song's own silence at 120-124 s, 5 ticks on the band edge at 122.3 s.
 - Build: `typebuild.js briefs/121_hellgate_full.types.json --jobs 3 --align-passes 0` (layout ~1.5 h cold, the smooth ships are the slow
   ones), then make, hand polish, checks, frames, the whole replay, `wip.js put`.

@@ -33924,11 +33924,6 @@
    }
   ],
   [
-   "block",
-   364,
-   7
-  ],
-  [
    "slope",
    365,
    7,
@@ -44914,11 +44909,6 @@
   ],
   [
    "block",
-   359,
-   3
-  ],
-  [
-   "block",
    429,
    3
   ],
@@ -48252,11 +48242,6 @@
   [
    "block",
    358,
-   2
-  ],
-  [
-   "block",
-   359,
    2
   ],
   [
@@ -53220,11 +53205,6 @@
   [
    "block",
    358,
-   1
-  ],
-  [
-   "block",
-   359,
    1
   ],
   [
@@ -302204,43 +302184,70 @@
    }
   ],
   "// by hand: the big hit at 189.09 s: the spider is thrown up and down on every half beat after it, not twice",
-  [
-   "spider pad",
-   2126,
-   1,
-   {
-    "dx": -13.7,
-    "dy": -12
-   }
-  ],
+  "// by hand: after the big hit: the two pads that hung in the air out again, the pair on the floor and the roof stays",
   [
    "spider pad",
    2129,
-   4,
+   1,
    {
     "dx": -8.2,
-    "dy": 11,
-    "flipY": true
+    "dy": -13.5
    }
   ],
   [
    "spider pad",
    2132,
-   1,
-   {
-    "dx": -0.7,
-    "dy": -12
-   }
-  ],
-  [
-   "spider pad",
-   2135,
    7,
    {
-    "dx": 6.7,
+    "dx": -0.7,
     "dy": 13.5,
     "flipY": true
    }
+  ],
+  "// by hand: first wave: the diamond on the floor stands on a straight post, not on a crooked one",
+  [
+   "block",
+   357,
+   3
+  ],
+  [
+   "block",
+   358,
+   3
+  ],
+  "// by hand: first wave: the diamond under the roof hangs on a straight post",
+  [
+   "block",
+   365,
+   7
+  ],
+  [
+   "block",
+   366,
+   7
+  ],
+  [
+   "block",
+   366,
+   9
+  ],
+  [
+   "block",
+   365,
+   10
+  ],
+  "// by hand: first wave: the loose block beside the post out",
+  "// by hand: the green dash orb at 18.8 s cannot be skipped any more: a saw on the plain jump",
+  [
+   1707,
+   210,
+   7.5
+  ],
+  "// by hand: the green dash orb at 23.4 s cannot be skipped any more: a saw on the plain jump",
+  [
+   1707,
+   269,
+   8
   ]
  ],
  "decochunk": {
