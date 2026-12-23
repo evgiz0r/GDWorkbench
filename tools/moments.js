@@ -21,8 +21,11 @@
 const SX = require("./sections.js");
 
 // two events a moment, rotating so two moments in a row differ; the level's strongest beat at a change gets three
-const SETS = [["gateShut", "cameraBreath"], ["riseReveal", "slabsFall"], ["slabsFall", "cameraBreath"], ["gateShut", "riseReveal"], ["riseReveal", "cameraBreath"], ["gateShut", "slabsFall"]];
-const BIG = ["gateShut", "riseReveal", "cameraBreath"];
+// (Evgeni 2026-12-21 on Hellgate 1:34 v24: "i dont like that rectangular deco that pops up between background and strcutures its
+// bad": gateShut's bars, riseReveal's pillars and slabsFall's slabs are never picked any more -- a brief can still name one)
+const PLAIN = ["gateShut", "riseReveal", "slabsFall"];
+const SETS = [["surge", "cameraBreath"], ["surge", "skyTurn"]];
+const BIG = ["surge", "skyTurn", "cameraBreath"];
 
 // the song's strong beats (song seconds): impacts and loudness drops, strongest kept where two are within 0.25 s
 function strongBeats(music) {
@@ -119,12 +122,23 @@ function plan({ music, from = 0, P, parts, opts = {} }) {
     for (const p of parts) {
       const m = out.find(m => m.section === p.i && !m.boom);   // a boom inside the section is no portal moment
       if (m && prev && p.mode && p.mode !== prev && SF.handoff.modes.includes(p.mode) && !Array.isArray(p.moment) && (m === top || m.size >= 1.15)) {
-        m.to = p.mode; m.effects = m === top ? ["darkHandoff", "cameraBreath"] : ["handoff", m.effects.find(e => e !== "riseReveal") || "cameraBreath"];
+        m.to = p.mode; m.effects = m === top ? ["darkHandoff", "cameraBreath"] : ["handoff", m.effects.includes("cameraBreath") ? "cameraBreath" : "surge"];
         m.why += `, story hand-off -> ${p.mode}`;
       }
       if (p.mode) prev = p.mode;
     }
   }
+  // NO CAMERA MOVES OVER A FLYING / BALL BAND (Hellgate 1:34 v18 in GD, 2026-12-20): a cameraBreath (zoom 0.82 + offset) inside
+  // the hard wave at 32.8 s took GD's band roof away -- the wave GD flew straight past the sim's roof at y 300 into the blocks
+  // over it and died at 34.2 s, where the sim rides the roof (a zoom AFTER the portal; RainbowRoad v10 saw the opposite, so
+  // GD's rule is not known yet: LABS.md). Until a lab settles it, a moment whose zoom / offset (0.5 s + 1.8 s settle) reaches
+  // into a ship / ufo / wave / swing / ball / spider part trades cameraBreath for another effect. opts.bandCamera = keep it.
+  if (!opts.bandCamera) { const BANDM = new Set(["ship", "ufo", "wave", "swing", "ball", "spider", "fly", "flappy"]);
+    for (const m of out) { if (!m.effects.includes("cameraBreath")) continue;
+      const hit = parts.some(q => q.mode && BANDM.has(q.mode) && (q.b0 - 1) * P < m.t + 2.4 && (q.b1 - 1) * P > m.t - 0.1);
+      if (!hit) continue;
+      const alt = ["surge", "skyTurn"].find(e => !m.effects.includes(e));
+      m.effects = m.effects.map(e => e === "cameraBreath" ? alt : e).filter(Boolean); m.why += "; no camera move over a band (cameraBreath -> " + alt + ")"; } }
   for (const m of out) { delete m.s; }
   return out;
 }
@@ -160,7 +174,7 @@ function transitions({ objects, path, events, music, from = 0 }) {
     return { t: +tc.toFixed(2), gap: before != null && after != null ? +(after - before).toFixed(2) : null, late: b ? +(tc - (b.t - from)).toFixed(2) : null, beat: b ? +b.s.toFixed(2) : null };
   });
 }
-module.exports = { boomAt, strongBeats, BOOM_S, plan, check, transitions, SETS, BIG };
+module.exports = { boomAt, strongBeats, BOOM_S, plan, check, transitions, SETS, BIG, PLAIN };
 
 if (require.main === module) {
   const a = process.argv.slice(2), f = a.find(x => !x.startsWith("--"));

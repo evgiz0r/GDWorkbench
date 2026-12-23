@@ -35,6 +35,11 @@
 //   music first     a strong song change (entry / drop) with its section portal 0.15-2.5 s after it: the music moved on first (tools/musicfirst.js; Evgeni 2026-12-02)
 //   sign during play the end sign fades in 0.3 s+ after the last hazard / orb / pad / portal (tools/signplay.js; Evgeni 2026-12-01)
 //   outline joins  an outline line (minimal.js crystal EDGE / LINE / IN2 / IN3) that stops with nothing joining it (tools/outline.js; Evgeni 2026-12-12)
+//   band ride      the route rolling on GD's ground or a band's invisible edge, no structure under it (tools/bandride.js)
+//   play notes     flips done by portals instead of clicks, a wave of short even legs, a dip before a ground portal, over 1.6 s with no input across a change, over 1.3 s inside a part, a mode portal that changes nothing (tools/playnotes.js; Evgeni 2026-12-22)
+//   corner pinch   structures that touch only by a corner, outlines crossed there (tools/cornerpinch.js; full Hellgate in GD, 2026-12-23)
+//   notches        a narrow notch left in a roof / floor where a flying section's wall meets the join (tools/roofpocket.js; Hellgate 1:34 v25 2026-12-22)
+//   lone blocks    one or two blocks hanging in the air, touching nothing (tools/loneblock.js; Hellgate 1:34 v25 2026-12-22)
 //   slope trap     a hazard right where a slope ends (CREST), or a slope whose way past a hazard is a reflex (TRAP) (tools/slopetrap.js; Evgeni 2026-12-12)
 //   open gate      a mode change out of a flying mode in open air, not through a corridor (tools/opengate.js; Evgeni 2026-12-12)
 //   split move     a structure's drawing that comes apart: part moved by a trigger, part left behind (tools/splitmove.js; Evgeni 2026-12-12)
@@ -52,6 +57,7 @@
 //                  that can be ignored, holes at joins, two clicks at once (tools/awkward.js; Evgeni 2026-12-23)
 //   alive          LOW: skin, hazards, still, moves, zoom, objects, player against 105 popular levels (tools/alive.js)
 //   click density  mode stretches with almost no clicks (SPARSE) and long no-click joins (JOIN, 1.2 s), GAP over 1.5 s, FALL after the last press (tools/clickdensity.js; Evgeni 2026-12-01 / 12-02)
+//   on the music   mode and speed portals off the beat, the song's big hits with nothing on them (tools/beatmarks.js; Evgeni 2026-12-23)
 //   hazard pattern  hazards strewn along a roof / floor off the path with no pattern (tools/hazpattern.js; Evgeni 2026-12-02)
 //   late press      route presses on the late edge of their window (tools/latepress.js; Evgeni 2026-12-02)
 //   portal in block a portal's box 4+ units into a block (tools/playtop.js inBlock; Evgeni 2026-12-02)
@@ -230,6 +236,7 @@ function collect(file, opts) {
   // no naked floor or roof: the play never rests on the band's own edge, a flying player never pinned to a surface (Evgeni 2026-12-02: "just always structure"; tools/nakedsurf.js, g061)
   rule("naked floor", () => add("naked floor", require("./nakedsurf.js").check(file).issues));
   rule("click density", () => add("click density", require("./clickdensity.js").check(file).issues));
+  rule("on the music", () => { const r = require("./beatmarks.js").check(file); if (!r.skipped) add("on the music", r.issues); });
   // awkward moments, found by playing the route badly; the slow kinds (spike, unseen) are in tools/gaps.js (Evgeni 2026-12-23, GAPS.md)
   rule("awkward", () => { try { const A = require("./awkward.js"), W = A.open(file, { at }); add("awkward", A.find(W, { only: ["trap", "double", "fast", "hole", "ignore", "useless", "short", "wait", "rush", "bare", "out", "pit"] }).map(r => `${r.kind} at ${r.t} s (block ${r.block}): ${r.text}`)); } catch (e) { if (!/no route/.test(e.message)) throw e; } });
   // play changes and moves as real levels do: inside the sections too, short sweeps, dashes with room to let go (Evgeni 2026-12-23; tools/flowcheck.js)
@@ -466,6 +473,11 @@ function collect(file, opts) {
   rule("structure motion", () => add("structure motion", (r => [...(r.dull.length > r.windows * 0.25 ? [`DULL in ${r.dull.length} of ${r.windows} 3 s windows: ${r.dull.slice(0, 8).join(", ")} s`] : []), ...(r.static.length > r.windows * 0.25 ? [`STATIC (nothing on the structures moves) in ${r.static.length} of ${r.windows} 3 s windows: ${r.static.slice(0, 8).join(", ")} s`] : [])])(require("./structmotion.js").structMotion(L.level))));
   route("open gate", ({ sol }) => { add("open gate", require("./opengate.js").openGates(L.level, GD.run(GD.makeWorld(L.level.objects, L.level.header), sol.events).path).map(q => `${q.t} s, block ${q.block}: ${q.from} -> ${q.to} in open air (${Math.round(q.open * 100)}% of the way in has no roof + floor)`)); });
   rule("spike edge", () => add("spike edge", require("./spikeedge.js").over(L.level).map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a spike over its structure's edge (fits at size ${q.need})`)));
+  route("band ride", ({ sol }) => { add("band ride", ((rw, BR) => { const P = GD.run(rw, sol.events).path; return BR.rides(rw, P).filter(q => q.i1 - q.i0 > 24).map(q => `${q.mode} on ${q.e} ${(q.i0 / 240).toFixed(1)}-${(q.i1 / 240).toFixed(1)} s`); })(GD.makeWorld(L.level.objects, L.level.header), require("./bandride.js"))); });
+  route("play notes", ({ sol }) => { add("play notes", ((rw, PN) => PN.ofLevel(GD, rw, sol.events).map(q => `${q.t} s, block ${q.block}: ${q.kind.toLowerCase()}, ${q.text}`))(GD.makeWorld(L.level.objects, L.level.header), require("./playnotes.js"))); });
+  route("corner pinch", ({ sol }) => { add("corner pinch", ((rw, CP) => CP.ofLevel(GD, rw, GD.run(rw, sol.events).path))(GD.makeWorld(L.level.objects, L.level.header), require("./cornerpinch.js")).map(q => `block ${q.c}, row ${q.r}: two ${q.side} pieces touch only by a corner`)); });
+  route("notches", ({ sol }) => { add("notches", ((rw, RP) => RP.ofLevel(GD, rw, GD.run(rw, sol.events).path))(GD.makeWorld(L.level.objects, L.level.header), require("./roofpocket.js")).map(q => q.side === "point" ? `block ${q.c}: a rock point hanging to row ${q.r} right before the portal at block ${q.exit}` : `blocks ${q.c}-${q.e}, row ${q.r}: a ${q.cells.length}-cell notch in the ${q.side} at the way out at block ${q.exit}`)); });
+  rule("lone blocks", () => add("lone blocks", require("./loneblock.js").ofLevel(GD, L.level.objects).map(c => `block ${c[0][0]}, row ${c[0][1]}: ${c.length > 1 ? "two blocks" : "one block"} alone in the air`)));
   // structure deco hanging over empty cells (2026-12-20, GDLM 120 room 7: a fixer block dressed with a 4-row strip; tools/decoair.js)
   route("deco over air", ({ sol }) => { add("deco over air", (h => h.filter(q => { const p = q.o.props || {}; return 30 * +(p[32] || 1) * +(p[128] || 1) <= 31; }).map(q => `block ${(q.o.x / 30).toFixed(1)}, row ${(q.o.y / 30).toFixed(1)}: a one-block design strip over ${q.cells.length} empty cell(s) (tools/decoair.js --fix --narrow)`))(require("./decoair.js").over(L.level, sol.events))); });
   rule("spike base", () => add("spike base", require("./spikebase.js").floating(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a ${q.rot === 180 ? "hanging" : q.rot ? "side" : "standing"} spike with nothing on its base side`)));
@@ -483,12 +495,13 @@ function collect(file, opts) {
   rule("area tear", () => { const m = require("./areatear.js").check(L.level); add("area tear", m.map(e => `group ${e.group}: ${e.n} touching pieces an area move pushes up to ${e.worst} units apart in GD (block ${e.block}); move the drawing as one group instead`)); });
   rule("blocky discs", () => { const e = require("./gdedge.js").check(L.level.objects); add("blocky discs", e.big.length ? [`${e.big.length} big circle(s) scaled up from the 8-unit still disc: their edges are blocky in GD, not in the viewer (gdedge.js round() builds them from squares): ${e.big.slice(0, 5).map(q => "block " + Math.round(q.x / 30) + " " + q.w + "x" + q.h).join(", ")}`] : []); });
   rule("wide pieces", () => { const w2 = require("./widesplit.js").check(L.level); const left = w2.wide.filter(q => !q.keep); add("wide pieces", left.length ? [`${left.length} plain square(s) wider / taller than 150 units (GD culls them by their centre while still on screen): ${left.slice(0, 6).map(q => q.w + "x" + q.h + " at x " + q.x).join(", ")}`] : []); });
-  rule("holes", () => { const h = require("./holes.js").check(L.level); add("holes", h.holes.length ? [`${h.holes.length} hole(s) 1-2 blocks wide cut into a floor / ceiling (a merge bug look, an edge a flyer dies on): ${h.holes.slice(0, 8).map(q => "block " + q.block + " row " + q.row).join(", ")}`] : []); });
+  rule("holes", () => { const H = require("./holes.js"), h = H.check(L.level), k = H.cracks(L.level); add("holes", (h.holes.length ? [`${h.holes.length} hole(s) 1-2 blocks wide cut into a floor / ceiling (a merge bug look, an edge a flyer dies on): ${h.holes.slice(0, 8).map(q => "block " + q.block + " row " + q.row).join(", ")}`] : []).concat(k.length ? [`${k.length} crack(s): a block against a slope's low side leaves a wedge of air drawn as a horn: ${k.slice(0, 8).map(q => "block " + q.block + " row " + q.row).join(", ")}`] : [])); });
   rule("glow joints", () => { const g = require("./glowjoints.js").check(L.level); add("glow joints", g.rough + g.fold ? [`${g.rough} rough and ${g.fold} folded joints in drawn lines (channels ${Object.keys(g.byCh).join(", ")}): blocks ${g.spots.join(", ")}`] : []); });
   rule("sheet order", () => { const m = require("./sheetorder.js").check(L.level); add("sheet order", m.map(e => `${e.what}: ${e.n} overlap(s) where GD may flip which is in front (blocks ${e.spots.join(", ")})`)); });
   rule("blend layer", () => { const b = require("./blendlayer.js").check(L.level); add("blend layer", b.covered ? [`${b.covered} blending object(s) under plain pieces of their own layer (GD hides them): channels ${Object.keys(b.byChannel).join(", ")}; blocks ${b.spots.join(", ")}`] : []); });
   route("reactive", ({ w, r, presses }) => { add("reactive", S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast, at }).map(s => `block ${s.block}: ${s.why}`)); });
   route("player timing", ({ sol, w }) => { // lib/windows.js's player windows (the viewer's number), every input of the route
+  rule("dim glows", () => add("dim glows", require("./dimglow.js").of(L.level).map(q => `channel ${q.ch}: a light at opacity ${q.opacity} adds ${Math.round(q.adds * 100)}% in GD (${q.objects} objects); write LOOK.glowOpacity(g)`)));
     const WI = require("../lib/windows.js"), p = GD.run(w, sol.events).path;
     const ws = WI.inputWindows(w, sol.events, p, {}).map(x => ({ x: (p[x.tick] || {}).x || 0, t: x.tick / GD.PHYS.TPS, type: x.type, ms: Math.round((x.hi - x.lo + 1) / GD.PHYS.TPS * 1000) }));
     add("player timing", ws.filter(x => x.ms < (opts.minMs || 60)).map(x => `block ${(x.x / 30).toFixed(1)} (${x.t.toFixed(2)} s) ${x.type} ${x.ms} ms`)); }, NOT_FAST);

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Usage: node tools/orbneed.js <level.gdlvl> [--x0 X --x1 X]   -- is each cube orb on the route really needed?
+//        node tools/orbneed.js <level.gdlvl> --all        -- every orb in every mode, quick (exit 1 when one can be skipped)
 //        node tools/orbneed.js <level.gdlvl> --block [--low]      -- and the blockers that would make every one needed (--low: floor hazards only)
 //
 // Evgeni 2026-12-02, HouseAdventure round 16 -> 17: "still too many hazards under the yellow orbs". rules.js "orbs used"
@@ -130,12 +131,31 @@ function blockers(file, R, o = {}) {
   if (add.length) log.push("blockers: " + add.map(e => e[0] + (e[3] ? " (hanging)" : "") + " " + e[1] + "," + e[2]).join(", "));
   return { add, log, allOk: !!got, lines: lines.map(l => ({ from: +(l.from / 240).toFixed(4), to: +(l.to / 240).toFixed(4), presses: l.taps.map(([a, h]) => ({ t: +(a / 240).toFixed(4), hold: +(h / 240).toFixed(4) })) })) };
 }
-module.exports = { check, blockers, sweep };
+// EVERY MODE, QUICK (g197, Evgeni 2026-12-21 on Hellgate v24's green ball orbs: "can be skipped"; check() above reads cube orbs
+// only, so nothing looked at a ball's): per orb the route takes, the orb taken out and lines of 0-2 short taps from 0.25 s before it
+// (REACH.back) to 0.85 s after; one that is still alive where the route is 1 s past the orb = a way without it. ~0.7 s an orb.
+const REACH = { back: 60, on: 200, step: 6, goal: 240 };
+function skippable(objects, header, ev) {
+  const w = GD.makeWorld(objects, header), P = GD.run(w, ev).path, out = [];
+  for (const b of takenOrbs(objects, header, ev)) { const k = b.k, goal = GD.progressX(P[Math.min(P.length - 1, k + REACH.goal)]), w2 = GD.makeWorld(objects.filter(q => q !== b.o), header);
+    const pre = ev.filter(e => e.tick < k - REACH.back), T = []; for (let t = k - REACH.back; t < k + REACH.on; t += REACH.step) T.push(t);
+    const go = taps => { const p = GD.run(w2, [...pre, ...taps.flatMap(a => [{ type: "press", tick: a }, { type: "release", tick: a + 2 }])], { maxTicks: k + REACH.goal + 40 }).path; return { ok: GD.progressX(p[p.length - 1]) >= goal - 1, n: p.length - 1 }; };
+    let way = go([]).ok ? [] : null, n = way ? 1 : 0;
+    if (!way) for (const a of T) { const r = go([a]); if (r.ok) { n++; way = way || [a - k]; continue; } if (r.n <= a) break;
+      for (const a2 of T) { if (a2 < a + 12) continue; if (a2 >= r.n) break; if (go([a, a2]).ok) { n++; way = way || [a - k, a2 - k]; } } }
+    out.push({ block: +(b.o.x / 30).toFixed(1), x: +b.o.x, t: +(k / 240).toFixed(2), id: +b.o.id, mode: b.mode, needed: n < 3, ways: n, way: way && way.map(q => +(q / 240).toFixed(2)) }); }
+  return out;
+}
+module.exports = { check, blockers, sweep, skippable };
 
 if (require.main === module) {
   const a = process.argv.slice(2), f = a.find(x => !x.startsWith("--")), arg = k => { const i = a.indexOf(k); return i < 0 ? null : +a[i + 1]; };
   if (!f) { console.log("usage: node tools/orbneed.js <level.gdlvl> [--x0 X --x1 X] [--block]"); process.exit(1); }
-  if (a.includes("--block")) { const r = blockers(f, undefined, { low: a.includes("--low") }); for (const l of r.log) console.log(l); console.log(JSON.stringify(r.add)); if (r.lines.length) console.log(JSON.stringify(r.lines)); console.log(r.allOk ? "every cube orb needed with them" : "!! not every orb needed"); }
+  if (a.includes("--all")) { const L = readGdlvl(f), R = require("./shiproom.js").routeOf(L, f); if (!R) { console.log("no route that clears"); process.exit(1); }
+    const r = skippable(L.level.objects, L.level.header, R.events.filter(e => typeof e === "object")); let bad = 0;
+    for (const e of r) { if (!e.needed) bad++; console.log(`${e.needed ? "ok  " : "SKIP"} orb ${e.id} at block ${e.block} (${e.t} s, ${e.mode})${e.needed ? "" : `: ${e.ways} lines of 0-2 taps get past without it, e.g. taps at ${e.way.join(", ") || "none"} s from it`}`); }
+    console.log(`${bad} of ${r.length} orbs can be skipped`); process.exitCode = bad ? 1 : 0; }
+  else if (a.includes("--block")) { const r = blockers(f, undefined, { low: a.includes("--low") }); for (const l of r.log) console.log(l); console.log(JSON.stringify(r.add)); if (r.lines.length) console.log(JSON.stringify(r.lines)); console.log(r.allOk ? "every cube orb needed with them" : "!! not every orb needed"); }
   else { const r = check(f, null, { x0: arg("--x0"), x1: arg("--x1") });
     if (!r.length) console.log("no cube orb on the route");
     for (const e of r) console.log(`block ${e.block} (${e.t} s): ${e.needed ? "needed" : "NOT NEEDED"} -- of ${e.runs} one to three tap lines, ${e.clearsWith} clear with it, ${e.clearsWithout} without`); }

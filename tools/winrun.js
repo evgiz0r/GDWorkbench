@@ -83,4 +83,4 @@ function slide(GD, B, added, sl, prefix, k0, w2) {
 // the same rule as tools/slides.js (min 3 presses and 1 s), and "halved or gone" against the slide before the edit
 const stillSlides = (r, s, min = 3) => r.skipped >= min && r.secs >= 1 && r.skipped > s.skipped / 2;
 
-module.exports = { base, nearSpan, route, slide, stillSlides, same, worldOf };
+module.exports = { base, resume, nearSpan, route, slide, stillSlides, same, worldOf };

@@ -1,0 +1,60 @@
+# CONCEPTS.md -- new kinds of gameplay, proved small before a level is built
+
+Evgeni (2026-12-23): "go explore more possible new gameplay designs that might be applicable as levels or ideas" (after ski, planets, towers,
+3D). So: think wide, rank by **how new** (nobody's level is about it), **how fun** (does it change what a click means) and **how doable** (GD's own
+triggers, GD's own icon as the player), prove the best few as ~20 s levels in the viewer, and build a full level only after he picks one.
+Thread "Explore novel gameplay concepts". **His pick: pending.**
+
+## The four proofs (in the viewer, session `concepts`)
+
+| proof | the idea in one line | what he does | how GD does it | tool |
+|---|---|---|---|---|
+| **The long fall** (GDLM skydive lab, 20.5 s, 24 presses) | on the drop he runs off the last roof and the level goes DOWN: balconies, a glass roof, a cave, the water | hold = steer right, let go = left; later every press swaps the pull; at last a wave | one rotate gameplay trigger (2900) turns the run to straight down, the camera stays upright; ship, swing, wave are GD's own in that frame | `tools/concepts/skydive.js` |
+| **Rewind** (GDLM rewind lab, 21.1 s, 22 presses) | he runs out while the bridge falls apart behind him; at the hourglass time turns, and he runs home while every stone flies back under his feet | the same cube run twice, the second time backwards, with other clicks | 2900 reverse; one speed, so `s` seconds after the turn he is where he was `s` before it: every move out has its mirror; what he stands on is hidden and never moves | `tools/concepts/rewind.js` |
+| **Echo room** (GDLM echo room lab, 22.7 s, 24 presses) | one room on one screen; his own past selves run his run again 4, 6 and 2 beats behind, and meet him | jump over (or run under) himself: he made the obstacle | 2900 reverse at the walls; an echo's sideways part is timed moves, its height is follow player y (1814) with a delay, so it copies what he REALLY did | `tools/concepts/echo.js` |
+| **Waterline** (GDLM waterline lab, 19.4 s, 18 presses) | the ship is a dolphin: gravity always pulls to the sea's surface, from both sides | hold = away from the water (higher over it, deeper under it), let go = back; leap the rocks, dive under the hulls | a sheet of hidden gravity gates lying flat along the surface | `tools/concepts/waterline.js` |
+
+My ranking: 1 the long fall (new and at once readable, a real drop for a song's drop, any mode works in it, long enough for a level), 2 rewind (a story with
+an ending; the second half is free variety), 3 echo room (the newest rule, but it is hard to read past ~40 s: best as one section), 4 waterline (a new feel for the
+ship; a section or a short calm level).
+
+Build one: `node tools/concepts/<name>.js --vet` (each ~10-60 s) -> `levels/lab/gdlm_<name>_lab.gdlvl` + `.planned.json`; test `node tests/concepts.js`.
+All on Creative Commons songs (720737, 743197, 592012, 644761).
+
+**Not checked in GD yet** (one probe run each, LABS.md): follow player y's delay (1814 key 91) against his real jumps; 2900 back and down with a clock of
+spawned triggers; portals lying in the turned frame (skydive); the flat sheet of gravity gates at 2x (waterline: does a ship crossing it ever miss one);
+an end trigger fired by a delayed spawn; an orb set switched on for the way back (rewind).
+
+## The other ideas, ranked
+
+| # | idea | what is new | GD way | risk |
+|---|---|---|---|---|
+| 5 | **Polarity**: every press swaps which colour is solid; he jumps by making the floor under him, or takes it away to fall | the click changes the WORLD, not him | event trigger 3604 (69 = press) -> toggles of two block groups; jumps come from pads and orbs | a press jumps too (needs orbs / ball so both meanings agree) |
+| 6 | **The train from the side**: the level is a moving train; carriages swing, uncouple, a tunnel forces him down, a second train passes on the next track | the level moves through the world, not he | background and near scenery run fast, carriages bob by moves, he runs at 1x | blocks that move sideways under a player are not modelled: only up / down |
+| 7 | **Comic page**: one page on screen, he runs from panel to panel, each its own style (ink, manga, blueprint) and mode; he breaks out of the last frame | the level is a page read left to right, top to bottom | static camera, teleports 2902 at a panel's edge, a look per panel (LOOKS.md) | small player: 4 panels a page at most; near the towers' rooms |
+| 8 | **Shadow theatre / reflection**: the hazards are plain only in their shadow on the screen behind (or upside down in the lake) | he reads one place and plays in another | two copies of the drawing, the real one dim, never hidden | readability: a section, not a level |
+| 9 | **Bullet time zones**: time slows to a third inside a bubble, he threads what is impossible at full speed | the same obstacle twice, fast then slow | time warp 1935, the song is not warped | music sync inside the zone |
+| 10 | **The same place in four seasons**: one terrain run four times; snow lifts the floor, spring floods it, autumn leaves are the platforms | he knows the way, and it is not the way | teleport back or a loop, layers switched by toggles | needs a run short enough to repeat (~15 s) |
+| 11 | **Instrument**: the level is one giant piano / harp; what he lands on sounds and moves | he plays the tune | blocks react (tools/fxkit.js), landings planned on the melody (lib/beatplan.js) | GD's own sound triggers are not in our viewer |
+| 12 | **Rope swings**: he hangs on a pendulum, press lets go at the right angle | timing by angle, not by place | drawn rope + dash / custom orbs at the release | GD has no pendulum physics: faked per swing |
+| 13 | **Growing small**: the world grows round him from a street to a desk to a circuit, one zoom, no cut | scale as the journey | mini portals + tools/recurselab.js's similarity map | near RECURSION.md: use it as a transition |
+| 14 | **Sonar**: a dark cave, each press sends a ring that lights what it passes | he pays a click to see | 3604 -> spawned alpha rings | blind phrases are unfair (STYLE.md): faint outlines always on |
+| 15 | **Möbius ribbon / folding pop-up book / pinball table** | shapes of world | round play as LOOP.md, folds as scaled moves, bumpers as pads | mostly looks: good as sets for the ones above |
+
+Done before, so not repeated here: the helper that draws (DRAWER.md), follow the prisoner (PRISON.md), loops and planets (LOOP.md), nested dreams (RECURSION.md),
+random towers (RANDOM_LAYOUTS.md), story fights (STORYFIGHT.md), 3D tables and rooms (DEPTH3D.md), arcade games (AUTO.md), paintings (GALLERY.md), portal ideas
+(knowledge/section_types.md "Portal play"). The towers' new versions are another thread's.
+
+## What building them taught (tools/conceptkit.js does most of it)
+
+- **A run that turns round crosses the same x twice**, so x-placed triggers mean nothing: `clock: true` fires everything by spawn delays from one start
+  (one 1268 per moment). A one-tick trigger behind such a delay used to act at once in our sim: fixed (PHYSICS.md "One-tick triggers behind a spawn delay").
+- **Never move what he stands on.** The bridge that falls is only drawn; the floor under him is hidden and still. No moving ground to get wrong in GD.
+- **An echo that copies the plan is a lie** the moment he clicks late. 1814 with a delay copies him; the sim and the viewer model it.
+- **An orb is used up**: a level that goes back over its own orbs needs a second set, switched on at the turn.
+- **`tuck` (nothing past the end of the path) moves hidden camera aims too**: keep aims at last x - 10 or less, or the last second jumps back. Never tuck a
+  level that turns round.
+- **A turn's centre is `centre`**, spelled so, in T.rotate / T.scale; a wrong name turns each piece about itself and the thing flies apart.
+- **A hazard inside the black first second hurts whoever holds the button**: the first one comes after ~1.6 s, in view.
+- **He stays in view to the last frame**: the end trigger goes where he still runs on screen, not at the last object.
+- Hold / let go tried from every 1/6 s finds the lazy ways; each proof got hidden killers (or a visible weight, gate) where one lived long.

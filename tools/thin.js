@@ -9,7 +9,7 @@
 //           route (tools/sceneview.js: the run, its camera, zoom and static cameras; sampled every --dt s, --margin units
 //           round the window). Deaths happen next to the route, so the margin covers the views a death leaves.
 //   HOLLOW  plain grid blocks (solid, no group, scale 1, turned by a multiple of 90) with a plain grid block on all four sides:
-//           nothing can reach them, and the structure deco pass (tools/structdeco.js) dresses the inside anyway.
+//           (or GD's ground under it): nothing can reach them, and the structure deco pass (tools/structdeco.js) dresses the inside anyway.
 //           The route is run again after; if it no longer ends the same, the hollow is undone.
 // The route: --route, else <level>.planned.json, else what sceneview finds (saved / viewer / planned).
 // Module: thin(R, events, o) -> {culled, hollowed, before, after, note}; R = io.readGdlvl(file) (changed in place).
@@ -17,8 +17,9 @@
 const fs = require("fs");
 const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 
-const SOLID_PLAIN = o => { const p = o.props || {}, inf = GD.objInfo(o.id) || {};
-  if (inf.kind !== "solid" || p[57] != null && p[57] !== "") return false;
+// (okG: groups that are only ever faded -- the living forge draws its own bodies over blocks it hides with one alpha trigger)
+const SOLID_PLAIN = (o, okG) => { const p = o.props || {}, inf = GD.objInfo(o.id) || {};
+  if (inf.kind !== "solid" || p[57] != null && p[57] !== "" && !(okG && String(p[57]).split(".").every(g => okG.has(g)))) return false;
   const sc = [32, 128, 129].map(k => p[k] == null || p[k] === "" ? 1 : +p[k]); if (sc.some(v => Math.abs(v - 1) > 1e-6)) return false;
   if ((+(o.rot ?? p[6]) || 0) % 90) return false;
   return Math.abs(((o.x - 15) % 30 + 30) % 30) < 0.01 && Math.abs(((o.y - 15) % 30 + 30) % 30) < 0.01; };
@@ -58,10 +59,12 @@ function cull(R, events, o = {}) {
 }
 
 function hollow(level) {
-  const at = new Map(); level.objects.forEach((q, i) => { if (SOLID_PLAIN(q)) at.set(Math.round(q.x) + "," + Math.round(q.y), i); });
+  const fade = new Set(), used = new Set(); for (const q of level.objects) { const p = q.props || {}; for (const k of [51, 71]) if (p[k]) (q.id === 1007 && k === 51 ? fade : used).add(String(p[k])); }
+  for (const g of used) fade.delete(g);
+  const at = new Map(); level.objects.forEach((q, i) => { if (SOLID_PLAIN(q, fade)) at.set(Math.round(q.x) + "," + Math.round(q.y), i); });
   const drop = new Set();
   for (const [k, i] of at) { const [x, y] = k.split(",").map(Number);
-    if (at.has((x - 30) + "," + y) && at.has((x + 30) + "," + y) && at.has(x + "," + (y - 30)) && at.has(x + "," + (y + 30))) drop.add(i); }
+    if (at.has((x - 30) + "," + y) && at.has((x + 30) + "," + y) && (y < 30 || at.has(x + "," + (y - 30))) && at.has(x + "," + (y + 30))) drop.add(i); }
   return drop;
 }
 

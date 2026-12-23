@@ -72,10 +72,29 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
   const u = SG2.make("stepufo", { tier: "normal", seed: 2, cols: 80, orbs: 0 });
   if (!u.planOk || u.mode !== "ufo" || (u.map.length < 10 || u.map.length > 11)   /* the band is 10; a roof row over hanging spikes may make it 11 */ || !u.actions.some(q => q.a === "hops")) { console.error("ufo", u.planOk, u.mode, u.map.length, u.actions.map(q => q.a).join(" ")); process.exit(1); }
   console.log("stepgen ufo ok"); }
-// (the first of a few seeds with 2+ dashes: dashes per piece are seed-driven, 0-4 over seeds 1-6)
+// (the first of a few seeds with an angled dash (2+ dashes until the wide release of 2026-12-23: fewer angled ones fit): dashes per piece are seed-driven, 0-4 over seeds 1-6)
 // dash orbs: placed flat and at 45 degrees; each is a hold (press, release) on its orb, and a release a column late dies or misses
 { const SG2 = require("../tools/sectiongen.js");
   let z, ds; for (const seed of [5, 2, 4, 3, 1]) { z = SG2.make("stepcube", { tier: "harder", seed, cols: 80, orbs: 0, design: { menu: { dash: 4, spike: 1 }, dashRot: [-45, 45] } });
-    ds = z.actions.filter(q => q.dash); if (z.planOk && ds.length >= 2 && ds.some(q => q.dash.rot)) break; }
-  if (!z.planOk || ds.length < 2 || !ds.some(q => q.dash.rot) || !z.map.some(l => /[Q↗↘]/.test(l))) { console.error("dash", z.planOk, JSON.stringify(ds.map(q => q.dash))); process.exit(1); }
+    ds = z.actions.filter(q => q.dash); if (z.planOk && ds.some(q => q.dash.rot)) break; }
+  if (!z.planOk || !ds.some(q => q.dash.rot) || !z.map.some(l => /[Q↗↘]/.test(l))) { console.error("dash", z.planOk, JSON.stringify(ds.map(q => q.dash))); process.exit(1); }
   console.log("stepgen dash ok"); }
+// size and speed changes inside a section (design.size / design.speedIn, 2026-12-23): taken on the way, back before the end, the plan
+// clears, and a player who lets go / holds / taps after a size change lives (tools/gengrace.js); a speed stretch keeps presses in
+// columns of the start speed and says how much sooner the piece ends (z.timeOff)
+{ const SG2 = require("../tools/sectiongen.js"), GC = require("../tools/gengrace.js");
+  for (const [t, seed] of [["stepball", 2], ["stepspider", 2], ["stepcube", 1], ["steprobot", 4]]) {
+    const z = SG2.make(t, { tier: "hard", seed, cols: 72, bpm: 130, design: { size: 1, speedIn: 1 } }), ch = z.actions.filter(q => q.a === "size" || q.a === "speed");
+    if (!z.planOk || !ch.length || ch.length % 2 || !/normal|1x/.test(ch[ch.length - 1].to) || GC.check(z).length || (ch.some(q => q.a === "speed") && !(z.timeOff < 0))) {
+      console.error("changes", t, seed, z.planOk, z.timeOff, JSON.stringify(ch.map(q => q.a + "@" + q.at + ">" + q.to)), JSON.stringify(GC.check(z))); process.exit(1); } }
+  console.log("stepgen changes ok"); }
+// calm and busy parts (design.energy, 2026-12-23): the loud half of a piece gets clearly more clicks than the quiet half, and the
+// loudness read from a song (tools/songenergy.js) is 0..1 and told apart
+{ const SG2 = require("../tools/sectiongen.js"), E = require("../tools/songenergy.js"); let a = 0, b = 0;
+  for (let seed = 1; seed <= 3; seed++) { const z = SG2.make("stepball", { tier: "hard", seed, cols: 96, bpm: 130, design: { energy: [0, 0, 0, 1, 1, 1] } });
+    if (!z.planOk) { console.error("energy: seed", seed, "dies"); process.exit(1); }
+    for (const p of z.presses) if ((Array.isArray(p) ? p[0] : p) < 46) a++; else b++; }
+  if (b < a * 1.3) { console.error("energy: quiet half", a, "loud half", b); process.exit(1); }
+  const q = E.of("custom_343707", 0, 10, 4), l = E.of("custom_343707", 184, 194, 4);
+  if (!q || !l || [...q, ...l].some(v => !(v >= 0 && v <= 1)) || Math.max(...q) >= Math.min(...l)) { console.error("songenergy", q, l); process.exit(1); }
+  console.log("stepgen energy ok"); }

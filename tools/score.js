@@ -203,7 +203,7 @@ function scoreLevel0(level, brief, opts = {}) {
   // 16); rated community levels: 0.9 s from the last hazard. WARN over 2.5 s on the player's route.
   if (r.ok) {
     const ev = (natural() || r).events, p = GD.run(w, ev).path, lastP = ev.filter(e => e.type === "press").pop();
-    const endX = Math.max(...level.objects.map(o => o.x)), tEnd = p.findIndex(q => q.x >= endX);
+    const endX = level.objects.reduce((m, o) => (o.x > m ? o.x : m), -Infinity), tEnd = p.findIndex(q => q.x >= endX);
     if (lastP) {
       const s = ((tEnd < 0 ? p.length : tEnd) - lastP.tick) / GD.PHYS.TPS;
       gate("ending", s > 2.5 ? "WARN" : "PASS", `${s.toFixed(1)} s from the last input to the end (official median 0.8 s; want 2.5 s or less)`);
@@ -464,7 +464,7 @@ function scoreLevel0(level, brief, opts = {}) {
 
   // pacing, from hazard columns
   const haz = level.objects.filter(o => GD.objInfo(o.id).kind === "hazard").map(o => Math.floor(o.x / 30)).sort((a, b) => a - b);
-  const endCol = Math.max(...level.objects.map(o => o.x)) / 30;
+  const endCol = level.objects.reduce((m, o) => (o.x > m ? o.x : m), -Infinity) / 30;
   if (haz.length) {
     const startRest = haz[0], endRest = endCol - haz[haz.length - 1];
     let longest = 0, runStart = haz[0];
@@ -642,7 +642,7 @@ function staticRules(level) {
   // (under 1 per block on average: the old plain look) are not judged.
   {
     const deco = level.objects.filter(o => GD.objInfo(o.id).kind === "decoration").map(o => o.x / 30);
-    const endB = Math.max(...level.objects.map(o => o.x)) / 30, mean = deco.length / Math.max(1, endB);
+    const endB = level.objects.reduce((m, o) => (o.x > m ? o.x : m), -Infinity) / 30, mean = deco.length / Math.max(1, endB);
     const thin = [];
     if (mean >= 1) for (let a = 0; a + 16 <= endB; a += 8) {
       const n = deco.filter(x => x >= a && x < a + 16).length / 16;

@@ -309,7 +309,8 @@ function clearing(L, file) {
 function findClearing(L, file) {
   const cands = [], side = file && file.replace(/\.gdlvl$/, ".planned.json");
   for (const any of [false, true]) { const s = get(L.levelStr, any); if (s && s.ok !== false && s.events) cands.push({ events: s.events, from: "saved route" }); }
-  if (side && fs.existsSync(side)) try { const j = JSON.parse(fs.readFileSync(side, "utf8")); if (j && Array.isArray(j.events)) cands.push({ events: j.events, from: "route beside the level" }); } catch (e) { /* not a route file */ }
+  // (<level>.route.json: a level put out of a cloud build has only that)
+  for (const f of side ? [side, file.replace(/\.gdlvl$/, ".route.json")] : []) if (fs.existsSync(f)) try { const j = JSON.parse(fs.readFileSync(f, "utf8")); if (j && Array.isArray(j.events)) cands.push({ events: j.events, from: "route beside the level" }); } catch (e) { /* not a route file */ }
   const ev = require("./planned.js").plannedEvents(L.name || "", file); if (ev) cands.push({ events: ev, from: "planned presses" });
   if (!cands.length) return null;
   const w = GD.playWorld(GD.makeWorld(L.level.objects, L.level.header)); let best = null;
