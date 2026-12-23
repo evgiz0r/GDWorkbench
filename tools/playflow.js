@@ -179,7 +179,7 @@ const groups = rows => { const g = {}; for (const r of rows) (g[r.src] = g[r.src
 function summary(rows, total) {
   const g = groups(rows), A = Object.fromEntries(Object.entries(g).map(([k, v]) => [k, agg(v)])), keys = Object.keys(A), L = [`# Play flow -- ${rows.length} / ${total} levels`, "", `| measure (median) | ${keys.join(" | ")} |`, `|---|${keys.map(() => "---").join("|")}|`];
   const flat = (o, p = "") => Object.entries(o).flatMap(([k, v]) => v && typeof v === "object" ? flat(v, p + k + ".") : [[p + k, v]]);
-  const F = keys.map(k => Object.fromEntries(flat(A[k]))), names = [...new Set(F.flatMap(f => Object.keys(f)))];
+  const F = keys.map(k => Object.fromEntries(flat(A[k]))).map(o => Object.fromEntries(Object.entries(o).filter(([n]) => !n.includes(".spread.")))), names = [...new Set(F.flatMap(f => Object.keys(f)))];
   for (const n of names) L.push(`| ${n} | ${F.map(f => f[n] ?? "").join(" | ")} |`);
   return { A, md: L.join("\n") + "\n" };
 }
