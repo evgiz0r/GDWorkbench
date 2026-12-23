@@ -1672,6 +1672,23 @@ spider in short steps and leave dashes 200 ms+ of room. The click-by-click gener
 | `pads`, `rest` | ball / spider: chance a pad throws the player on in a gap with room; `rest: false` = a click is not pulled up to soon after a landing | 0.8 (less when loud), on |
 | `pace` | clicks overall, 1 = the tier's | 1 (ball / spider 1.6) |
 
+**Second verdict, same day** (Evgeni on the full Hellgate: stretches "with like one click", gravity portals "back and forth", "small
+repetitions" missing). It overrides the table where they differ:
+
+| option | what it does | default |
+|---|---|---|
+| `stretch: [min s, clicks]` | a mini or fast stretch lasts at least this, else the piece has none (a piece under ~8 s has none) | `[4.2, 5]` |
+| `speedStay` | the fast stretch does not turn back: it runs on into the next section (`z.endSpeed`); typebuild asks for it when that section has this speed and is not a flying one | off |
+| `udMin` | clicks played upside down before cube / robot may turn back; at most one there-and-back a piece; ball / spider meet a gravity portal at most every 5 s | 4 |
+| `phrases: [{from, to, id}]` | the bars of the song inside the piece, in seconds; the same id = the same bar again, and its clicks come back with it (`phraseMax`, 2 times). From a song: `tools/songrepeat.js` `of(key, t0, t1)` | from the song, by typebuild |
+| `bank: {id: clicks}` | what earlier sections of this mode played on those bars (`z.motifs`), so a pattern returns across the level too | filled by typebuild |
+
+- A stretch that finds no way back before the piece ends is taken out and the piece made again (`noStretch`): it used to leave mini or at 2x
+  into a join planned for the start state.
+- `z.returned` = [clicks that came back, clicks that should]. Hard, 5 seeds a mode, six bars of which two to four return: ball 40 of 52,
+  spider 40 of 58, robot 23 of 26, cube 12 of 28 (its jumps depend most on what stands before them). **Open**: cube.
+- **Open**: a mini stretch never runs on across a section; the joins (lib/scenejoin.js) and the pieces' entries assume normal size.
+
 - **A speed stretch keeps its presses in columns of the piece's start speed** (`clock: "base-speed"`); `z.timeOff` (seconds, negative) is how
   much sooner the piece ends, so whoever joins pieces on a song adds it to everything after.
 - **Grace after a size change is kept to the end**: sectiongen's later passes (blockers, orb tests, gap filling) used to put a spike or
