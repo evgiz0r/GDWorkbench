@@ -4,7 +4,7 @@
 // levels again to see what other people are doing with the effects, move triggers, pulses ... mainly even new ones". Per level,
 // one JSON line the moment it is done:
 //   alive     share of the solid blocks / hazards the player meets that a trigger moves, turns, scales, pulses or fades, and
-//             the same for deco and for the deco drawn on the structures (`skin`); `still` = the share of 1 s windows with nothing at all happening to what is in view
+//             the same for deco and for the deco drawn on the structures (`skin`; a structure's skin or a hazard's dressing counts as it moving); `still` = the share of 1 s windows with nothing at all happening to what is in view
 //   moves     each fired move of a group with solids, hazards or deco: units, seconds, easing, how long BEFORE the player
 //             reaches it (lead) -- entrances (lead > 0), exits behind the player (lead < 0)
 //   pulses    fade in / hold / fade out, channel or group, HSV or colour, the gap between two pulses of one target
@@ -25,7 +25,7 @@ const EVENTS = { 1: "tiny landing", 2: "feather landing", 3: "soft landing", 4: 
 const EASE = { 0: "none", 1: "in-out", 2: "in", 3: "out", 4: "elastic", 5: "elastic", 6: "elastic", 7: "bounce", 8: "bounce", 9: "bounce", 10: "expo in-out", 11: "expo in", 12: "expo out", 13: "sine in-out", 14: "sine in", 15: "sine out", 16: "back", 17: "back", 18: "back" };
 const groups = p => p[57] ? String(p[57]).split(".") : p[33] ? [String(p[33])] : [];
 
-function study(file) {
+function study(file, minSecs) {
   const { GD } = require("./io.js"), L = require("./corpus.js").file(file), kindOf = new Map();
   const kind = id => { if (!kindOf.has(id)) { const i = GD.objInfo(id); kindOf.set(id, i ? i.kind : "?"); } return kindOf.get(id); };
   const hdr = {}; { const p = String(L.header).split(","); for (let i = 0; i + 1 < p.length; i += 2) hdr[p[i]] = p[i + 1]; }
@@ -55,34 +55,40 @@ function study(file) {
   const by = {}; for (const f of fired) (by[f.o.id] ||= []).push(f);
   const of = (...ids) => ids.flatMap(i => by[i] || []);
   const out = { file: path.basename(file, ".gdlvl"), name: L.name, secs: r2(secs), objects: L.objects.length, triggers: trig.length, fired: fired.length };
-  if (secs < 15) { out.skip = "short or not timed"; return out; }
+  if (secs < (minSecs || 15)) { out.skip = "short or not timed"; return out; }
+
+  const inLevel = L.objects.filter(o => o.k !== "trigger" && o.x < maxX), solids = inLevel.filter(o => o.k === "solid"), haz = inLevel.filter(o => o.k === "hazard"), deco = inLevel.filter(o => o.k === "deco");
+  // `skin`: deco drawn on a solid (its centre within 20 units of the solid's cell): what the player sees as "the structure"
+  const cells = new Set(solids.map(o => Math.floor(o.x / 30) + "," + Math.floor(o.y / 30))), skin = deco.filter(o => [0, -20, 20].some(d => cells.has(Math.floor((o.x + d) / 30) + "," + Math.floor(o.y / 30)) || cells.has(Math.floor(o.x / 30) + "," + Math.floor((o.y + d) / 30))));
+  const isSkin = new Set(skin), nearHaz = new Map(); { const hc = new Map(); for (const h of haz) { const c = Math.floor(h.x / 30) + "," + Math.floor(h.y / 30); (hc.get(c) || hc.set(c, []).get(c)).push(h); }
+    for (const o of deco) for (const h of hc.get(Math.floor(o.x / 30) + "," + Math.floor(o.y / 30)) || []) if (Math.hypot(o.x - h.x, o.y - h.y) < 16) (nearHaz.get(h) || nearHaz.set(h, []).get(h)).push(o); }
 
   // who is animated, and what happens in view each second
   const tt = new Map(); for (const o of L.objects) if (o.k !== "trigger") o.t = tOf(o.x);
   const touched = { move: new Set(), turn: new Set(), scale: new Set(), fade: new Set(), pulse: new Set(), area: new Set() };
   const chPulse = new Set(), chColour = new Set(), live = new Float64Array(Math.ceil(secs) + 2), liveSolid = new Float64Array(live.length);
   const act = (g, t, dur, set) => { const e = G.get(g); if (!e) return; let any = false, sol = false; if (e.o.length > 20000) return;
-    for (const o of e.o) { if (set) set.add(o); if (o.t > t - 1 && o.t < t + dur + 1.2) { any = true; if (o.k === "solid" || o.k === "hazard") { sol = true; break; } } }
+    for (const o of e.o) { if (set) set.add(o); if (o.t > t - 1 && o.t < t + dur + 1.2) { any = true; if (o.k === "solid" || o.k === "hazard" || isSkin.has(o)) sol = true; } }
     if (any) for (let s = Math.max(0, Math.floor(t)); s <= Math.min(live.length - 1, t + Math.min(dur, 6)); s++) { live[s]++; if (sol) liveSolid[s]++; } };
   for (const f of of(901, 1346, 2067, 1007, 1006, 1049, 1347, 1585)) { const p = f.o.props, d = +p[10] || 0;
     if (f.o.id === 1006) { if (p[52] === "1") act(p[51], f.t, (+p[45] || 0) + (+p[46] || 0) + (+p[47] || 0), touched.pulse); else chPulse.add(p[51]); }
     else act(p[51], f.t, d, touched[{ 901: "move", 1346: "turn", 2067: "scale", 1007: "fade", 1049: "fade", 1347: "move", 1585: "move" }[f.o.id]]); }
   for (const f of of(3006, 3007, 3008, 3009, 3010)) act(f.o.props[51], f.t, 1, touched.area);
+  // what a listener (3604) can set off counts as animated too: its time is the player's, so it is not in the seconds
+  { const seen = new Set(), KIND = { 901: "move", 1346: "turn", 2067: "scale", 1007: "fade", 1049: "fade", 1347: "move" }, go = g => { if (g == null || seen.has(g)) return; seen.add(g); for (const c of (G.get(g) || {}).t || []) { if (KIND[c.id]) { const e = G.get(c.props[51]); if (e && e.o.length <= 20000) for (const o of e.o) touched[KIND[c.id]].add(o); } if (c.id === 1268) go(c.props[51]); } }; for (const f of of(3604)) go(f.o.props[51]); }
   for (const f of of(899)) chColour.add(f.o.props[23]);
   const ch = o => [o.props[21], o.props[22]].filter(Boolean), share = (list, fn) => list.length ? r2(list.filter(fn).length / list.length) : null;
-  const inLevel = L.objects.filter(o => o.k !== "trigger" && o.x < maxX), solids = inLevel.filter(o => o.k === "solid"), haz = inLevel.filter(o => o.k === "hazard"), deco = inLevel.filter(o => o.k === "deco");
-  // `skin`: deco drawn on a solid (its centre within 20 units of the solid's cell): what the player sees as "the structure"
-  const cells = new Set(solids.map(o => Math.floor(o.x / 30) + "," + Math.floor(o.y / 30))), skin = deco.filter(o => [0, -20, 20].some(d => cells.has(Math.floor((o.x + d) / 30) + "," + Math.floor(o.y / 30)) || cells.has(Math.floor(o.x / 30) + "," + Math.floor((o.y + d) / 30))));
   const row = list => ({ n: list.length, move: share(list, o => touched.move.has(o)), turn: share(list, o => touched.turn.has(o)), scale: share(list, o => touched.scale.has(o)), fade: share(list, o => touched.fade.has(o)), pulseGroup: share(list, o => touched.pulse.has(o)), pulseChannel: share(list, o => ch(o).some(c => chPulse.has(c))), area: share(list, o => touched.area.has(o)),
     any: share(list, o => Object.values(touched).some(s => s.has(o)) || ch(o).some(c => chPulse.has(c))) });
-  out.alive = { solids: row(solids), hazards: row(haz), skin: row(skin), deco: row(deco) };
+  const hazRow = row(haz), on = o => Object.values(touched).some(s => s.has(o)) || ch(o).some(c => chPulse.has(c)); hazRow.any = share(haz, o => on(o) || (nearHaz.get(o) || []).some(on));   // a hazard is alive when it or what is drawn on it is
+  out.alive = { solids: row(solids), hazards: hazRow, skin: row(skin), deco: row(deco) };
   const S = Math.floor(secs); out.still = r2([...live].slice(0, S).filter(v => !v).length / S); out.stillStructures = r2([...liveSolid].slice(0, S).filter(v => !v).length / S); out.livePerSec = med([...live].slice(0, S));
 
   // moves of groups
   const mv = { structures: [], hazards: [], deco: [] };
   for (const f of of(901)) { const p = f.o.props, e = G.get(p[51]); if (!e || !e.o.length || p[58] === "1" || p[59] === "1" || p[141] === "1" || p[142] === "1" || p[100] === "1") continue;
     const d = Math.hypot(+p[28] || 0, +p[29] || 0); if (!d) continue; const lead = med(e.xs.map(x => tOf(x))) - f.t;
-    mv[e.solid ? "structures" : e.hazard ? "hazards" : "deco"].push({ d: d / 3 * 1, secs: +p[10] || 0, ease: EASE[+p[30] || 0] || "?", lead, vertical: Math.abs(+p[29] || 0) > Math.abs(+p[28] || 0), n: e.o.length, t: f.t }); }
+    mv[e.solid || (!e.hazard && e.o.length <= 20000 && e.o.some(o => isSkin.has(o))) ? "structures" : e.hazard ? "hazards" : "deco"].push({ d: d / 3 * 1, secs: +p[10] || 0, ease: EASE[+p[30] || 0] || "?", lead, vertical: Math.abs(+p[29] || 0) > Math.abs(+p[28] || 0), n: e.o.length, t: f.t }); }
   const msum = a => { if (!a.length) return { perMin: 0 }; const es = {}; for (const m of a) es[m.ease] = (es[m.ease] || 0) + 1; const near = a.filter(m => Math.abs(m.lead) < 4), slow = a.filter(m => m.secs >= 0.05);
     return { perMin: r2(a.length / secs * 60), blocks: [0.1, 0.5, 0.9].map(k => r2(q(a.map(m => m.d / 10), k))), secs: [0.1, 0.5, 0.9].map(k => r2(q(a.map(m => m.secs), k))), instant: r2(1 - slow.length / a.length), lead: [0.1, 0.5, 0.9].map(k => r2(q(near.map(m => m.lead), k))), ahead: r2(near.filter(m => m.lead > 0.15).length / Math.max(1, near.length)), vertical: r2(a.filter(m => m.vertical).length / a.length), objects: med(a.map(m => m.n)), ease: Object.fromEntries(Object.entries(es).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([k, v]) => [k, r2(v / a.length)])) }; };
   out.moves = { structures: msum(mv.structures), hazards: msum(mv.hazards), deco: msum(mv.deco) };
