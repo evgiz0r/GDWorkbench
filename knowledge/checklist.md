@@ -1192,7 +1192,7 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - the floor runs level into a ground portal, no dip in the last 6 columns;
   - a portal that changes nothing is not there (tools/gravrepeat.js);
   - a wave has no big empty square: the open rooms after size portals add up, so a mini stretch only where the wave is long. Not caught by a tool yet: a corridor too WIDE for its tier.
-  - neighbour parts are always different modes, and a mode portal always changes the mode (SAME MODE; his "that ball portal which was weird after a ball", g221);
+  - neighbour parts are always different modes, and a mode portal always changes the mode (SAME MODE; his "that ball portal which was weird after a ball", g221); -- typebuild takes a generated piece's own second portal out since 2026-12-23 (playnotes.js `doubled`; the full Hellgate had 3)
   - a join has a click in it where its floor allows one: `node tools/handpolish.js <spec> --joins` after a build (g223);
   - after a long build, `handpolish.js --floors --grace` too: notches filled, lone blocks joined or out, every mode change kind to a hold, a let-go and a stray tap;
     then `tools/slides.js` and `tools/portalpass.js` once more (the full Hellgate: a held wave flew over a robot portal for 9 s, an open roof over the gate);
@@ -1222,3 +1222,6 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **No crack beside a slope**: a block standing against a 45-degree slope's low side leaves a black wedge (`tools/holes.js` CRACK; rules.js "holes"); typebuild (`brief.crackFill`) and `handpolish --floors` make the slope a block while the route clears. `node tests/handpolish.js`.
 - [ ] **A block added after the build may not kill the route**: the late sealing blocks (typebuild `lateBlocks`) are replayed and taken out again where the planned route dies on them (`keepRoute`; Hellgate's full song at 123.6 s).
 - [ ] **A smooth ship corridor's roof grows out of its gate**, not as a cut vertical edge hanging in the open (Hellgate's full song, 1:32; closed by hand, the generator does it still: genissue "cut edge").
+- **Press an orb inside it, not on its way in** (the full Hellgate's first GD run, 2026-12-23: a tilted dash orb pressed 5 ticks before the
+  cube reached it was taken 9 ticks later in GD and killed the run at 96%): a press held into an orb depends on the exact edge of its
+  box; the route's press lands 5+ ticks after the player is inside. `tools/earlyorb.js <level>` lists the presses that lean on it.

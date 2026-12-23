@@ -7489,6 +7489,14 @@
    "hold": 0.008333
   },
   {
+   "t": 133.504167,
+   "hold": 0.058333
+  },
+  {
+   "t": 133.916667,
+   "hold": 0.0625
+  },
+  {
    "t": 135.370833,
    "hold": 0.075
   },
@@ -7889,8 +7897,8 @@
    "hold": 0.008333
   },
   {
-   "t": 199.345833,
-   "hold": 0.220833
+   "t": 199.4,
+   "hold": 0.166667
   },
   {
    "t": 199.9,
@@ -7905,8 +7913,8 @@
    "hold": 0.5
   },
   {
-   "t": 201.833333,
-   "hold": 0.333333
+   "t": 201.875,
+   "hold": 0.291667
   },
   {
    "t": 202.5,
@@ -8021,8 +8029,8 @@
    "hold": 0.166667
   },
   {
-   "t": 218.495833,
-   "hold": 0.341667
+   "t": 218.5,
+   "hold": 0.3375
   },
   {
    "t": 219,
@@ -8041,8 +8049,8 @@
    "hold": 0.408333
   },
   {
-   "t": 222.333333,
-   "hold": 0.5
+   "t": 222.375,
+   "hold": 0.458333
   },
   {
    "t": 223.7,
@@ -26812,11 +26820,6 @@
    }
   ],
   [
-   13,
-   1368,
-   11
-  ],
-  [
    "block",
    1384,
    11
@@ -29686,21 +29689,6 @@
    {
     "rot": 180
    }
-  ],
-  [
-   13,
-   2344,
-   11
-  ],
-  [
-   "spike",
-   2448,
-   11
-  ],
-  [
-   "spike",
-   2467,
-   11
   ],
   [
    "spike",
@@ -38708,62 +38696,6 @@
   ],
   [
    "spike",
-   1507,
-   8,
-   {
-    "rot": 180
-   }
-  ],
-  [
-   "spike",
-   1508,
-   8,
-   {
-    "rot": 180
-   }
-  ],
-  [
-   "spike",
-   1509,
-   8,
-   {
-    "rot": 180
-   }
-  ],
-  [
-   "spike",
-   1510,
-   8,
-   {
-    "rot": 180
-   }
-  ],
-  [
-   "spike",
-   1511,
-   8,
-   {
-    "rot": 180
-   }
-  ],
-  [
-   "spike",
-   1512,
-   8,
-   {
-    "rot": 180
-   }
-  ],
-  [
-   "spike",
-   1513,
-   8,
-   {
-    "rot": 180
-   }
-  ],
-  [
-   "spike",
    1514,
    8,
    {
@@ -41030,14 +40962,6 @@
    84,
    2467,
    8
-  ],
-  [
-   1704,
-   2501,
-   8,
-   {
-    "rot": -45
-   }
   ],
   [
    "block",
@@ -43983,11 +43907,6 @@
   [
    "block",
    1911,
-   7
-  ],
-  [
-   "spike",
-   1934,
    7
   ],
   [
@@ -48319,11 +48238,6 @@
     "flipX": false,
     "flipY": true
    }
-  ],
-  [
-   "spike",
-   715,
-   5
   ],
   [
    202,
@@ -59247,11 +59161,6 @@
      "129": "1.059"
     }
    }
-  ],
-  [
-   13,
-   1089,
-   2
   ],
   [
    1706,
@@ -305670,7 +305579,73 @@
    {
     "rot": 180
    }
-  ]
+  ],
+  "// by hand: three ship portals right behind another ship portal: they changed nothing",
+  "// by hand: spider at 133.5 s, 2.4 s with nothing to press before the ball: up over two spikes on the beat and back down",
+  [
+   "spike",
+   1510,
+   5
+  ],
+  [
+   "spike",
+   1511,
+   5
+  ],
+  "// by hand: a lone spike standing in the air at block 2448: a saw instead",
+  [
+   1707,
+   2448,
+   11
+  ],
+  "// by hand: a lone spike standing in the air at block 2467: a saw instead",
+  [
+   1707,
+   2467,
+   11
+  ],
+  "// by hand: a lone spike standing in the air at block 1934: a saw instead",
+  [
+   1707,
+   1934,
+   7
+  ],
+  "// by hand: a lone spike standing in the air at block 715: a saw instead",
+  [
+   1707,
+   715,
+   5
+  ],
+  "// by hand: block 89: a spike hanging from nothing, the roof carried over it",
+  [
+   "block",
+   88,
+   8
+  ],
+  [
+   "block",
+   89,
+   8
+  ],
+  [
+   "block",
+   88,
+   7
+  ],
+  "// by hand: dash orb at 218.5 s only grazed by the fall (GD takes a turned orb a few ticks later than its edge; first GD run died here): the orb nearer the path, the press once it is well inside",
+  [
+   1704,
+   2501,
+   8,
+   {
+    "rot": -45,
+    "dx": -10,
+    "dy": -10
+   }
+  ],
+  "// by hand: dash orb at 199.4 s: pressed inside the orb, not at its edge",
+  "// by hand: dash orb at 201.8 s: pressed inside the orb, not at its edge",
+  "// by hand: dash orb at 222.3 s: pressed inside the orb, not at its edge"
  ],
  "decochunk": {
   "route": "auto",

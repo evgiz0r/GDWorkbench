@@ -1775,6 +1775,16 @@ function joinCheck(brief, r, bo, rounds = 4) {
           const w2 = GD.makeWorld(l2.objects, l2.header); if (!GD.run(w2, sd.events).done) { spec.objects = keep; return; } level = l2; w = w2; nc += cs.length; };
         if (all.length) { flat(all); if (!nc && all.length > 1) all.forEach(c => flat([c])); console.log(`   join check: ${nc} of ${all.length} crack(s) between a block and a slope closed`); }
       }
+      // NO MODE PORTAL THAT CHANGES NOTHING (2026-12-23, the full Hellgate: three smooth ships had the piece's own ship portal seven
+      // columns behind the join's; his "that ball portal which was weird after a ball"): out while the route still clears
+      // (tools/playnotes.js doubled, SAME MODE)
+      if (brief.doubledPortals !== true) {
+        const dup = require("./playnotes.js").doubled(level, sd.events); let nd = 0;
+        for (const q of dup) { const keep = spec.objects; spec.objects = keep.filter(o => !(Array.isArray(o) && (o[0] === q.id || o[0] === PORTAL[q.mode]) && o[1] === q.block && o[2] === q.row)); if (spec.objects.length === keep.length) continue;
+          const log = console.log; let l2; console.log = () => {}; try { l2 = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+          const w2 = GD.makeWorld(l2.objects, l2.header); if (GD.run(w2, sd.events).done) { level = l2; w = w2; nd++; } else spec.objects = keep; }
+        if (dup.length) console.log(`   join check: ${nd} of ${dup.length} mode portal(s) that change nothing taken out`);
+      }
       // EVERY TRANSITION'S GRACE, BY ADDING STRUCTURE (2026-12-22, Hellgate 1:34 v25): a hold, a tap or no press right after a mode /
       // size change that dies on a block gets a D tile (wave) or the roof carried back to the portal (ball / spider), each only
       // while the route still clears and the transition passes (tools/graceroom.js; rules.js "transitions")

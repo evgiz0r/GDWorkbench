@@ -2371,5 +2371,253 @@
    ]
   ],
   "done": true
+ },
+ {
+  "why": "three ship portals right behind another ship portal: they changed nothing",
+  "del": [
+   [
+    13,
+    1368,
+    11
+   ],
+   [
+    13,
+    1089,
+    2
+   ],
+   [
+    13,
+    2344,
+    11
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "spider at 133.5 s, 2.4 s with nothing to press before the ball: up over two spikes on the beat and back down",
+  "del": [
+   [
+    "spike",
+    1507,
+    8
+   ],
+   [
+    "spike",
+    1508,
+    8
+   ],
+   [
+    "spike",
+    1509,
+    8
+   ],
+   [
+    "spike",
+    1510,
+    8
+   ],
+   [
+    "spike",
+    1511,
+    8
+   ],
+   [
+    "spike",
+    1512,
+    8
+   ],
+   [
+    "spike",
+    1513,
+    8
+   ]
+  ],
+  "add": [
+   [
+    "spike",
+    1510,
+    5
+   ],
+   [
+    "spike",
+    1511,
+    5
+   ]
+  ],
+  "press": [
+   [
+    133.504,
+    0.06
+   ],
+   [
+    133.918,
+    0.06
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a lone spike standing in the air at block 2448: a saw instead",
+  "del": [
+   [
+    "spike",
+    2448,
+    11
+   ]
+  ],
+  "add": [
+   [
+    1707,
+    2448,
+    11
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a lone spike standing in the air at block 2467: a saw instead",
+  "del": [
+   [
+    "spike",
+    2467,
+    11
+   ]
+  ],
+  "add": [
+   [
+    1707,
+    2467,
+    11
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a lone spike standing in the air at block 1934: a saw instead",
+  "del": [
+   [
+    "spike",
+    1934,
+    7
+   ]
+  ],
+  "add": [
+   [
+    1707,
+    1934,
+    7
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a lone spike standing in the air at block 715: a saw instead",
+  "del": [
+   [
+    "spike",
+    715,
+    5
+   ]
+  ],
+  "add": [
+   [
+    1707,
+    715,
+    5
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "block 89: a spike hanging from nothing, the roof carried over it",
+  "add": [
+   [
+    "block",
+    88,
+    8
+   ],
+   [
+    "block",
+    89,
+    8
+   ],
+   [
+    "block",
+    88,
+    7
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "dash orb at 218.5 s only grazed by the fall (GD takes a turned orb a few ticks later than its edge; first GD run died here): the orb nearer the path, the press once it is well inside",
+  "del": [
+   [
+    1704,
+    2501,
+    8
+   ]
+  ],
+  "add": [
+   [
+    1704,
+    2501,
+    8,
+    {
+     "rot": -45,
+     "dx": -10,
+     "dy": -10
+    }
+   ]
+  ],
+  "unpress": [
+   218.4958
+  ],
+  "press": [
+   [
+    218.5,
+    0.3375
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "dash orb at 199.4 s: pressed inside the orb, not at its edge",
+  "unpress": [
+   199.3458
+  ],
+  "press": [
+   [
+    199.4,
+    0.1667
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "dash orb at 201.8 s: pressed inside the orb, not at its edge",
+  "unpress": [
+   201.8333
+  ],
+  "press": [
+   [
+    201.875,
+    0.2917
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "dash orb at 222.3 s: pressed inside the orb, not at its edge",
+  "unpress": [
+   222.3333
+  ],
+  "press": [
+   [
+    222.375,
+    0.4583
+   ]
+  ],
+  "done": true
  }
 ]

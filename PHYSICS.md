@@ -397,6 +397,13 @@ The solver session (official re-solves, human routes, dual / moving objects, lab
   around it.
 - Saws: player box against the circle (GD's playerCircleCollision branch B).
 - Orbs: touched at the end of either of the last two ticks; rotated orbs use turned boxes.
+- **Turned orbs** (`ORB_OBB`, `GDLM_ORB_OBB=0` = old, 2026-12-23): the orb's turned box against the player's turned box, both
+  ways, not the box around the orb. From the full Hellgate's GD run (15 dash orbs, all at -45 degrees at 2x, cube): 12 were
+  pressed inside the orb and start on the same tick in both; three were pressed before the cube reached them, and the old test
+  took them 4-7 ticks early (one death at 96%). First dash tick, x in GD / both-ways / old: 68136.34 / 68136.34 / 68131.49,
+  69098.57 / 69096.95 / 69095.34, 75021.23 / 75017.34 / 75012.16. Still 1 and 3 ticks early on two of them (open; perhaps the
+  player's drawn rotation lags the sim's, the log has none). So a level never leans on the edge: press a turned orb well
+  inside it. `node tests/turned_orb.js`; numbers in knowledge/labs/gdlm121_full_run1.txt.
 - Slopes: floor slopes, and ceiling slopes (flipped / half-turned) for the ship and an upside-down
   player. A slope turned a quarter is the slope whose square corner the turn puts where it lands
   (plain "/" has it bottom-right; turned clockwise BR -> BL -> TL -> TR), so 1338 flipped up and turned 90

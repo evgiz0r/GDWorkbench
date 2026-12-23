@@ -421,9 +421,11 @@ variety really evident; no awkward or skippable orbs, floor glitches or long joi
 - Build: `node tools/typebuild.js briefs/121_hellgate_full.types.json --run --jobs 3`; ships are the slow ones (~1+ min a seed).
 - Then: dress (forge, 25 places) -> `handpolish --joins --empty 1.35` -> orbs (`orbneed --all`, `stepwin`) -> floors (roofpocket, holes,
   loneblock) -> checks -> frames -> viewer. Object budget about 90k for the whole song (HouseAdventure's 94k uploaded).
-- State 2026-12-23: built, dressed and hand polished. `specs/121_hellgate_full.json` + `.hand.json` (75 edits, each with its reason),
-  `levels/gdlm_121_hellgate_full.gdlvl` + `.route.json` (360 presses, clears at 229.5 s). 54 of 54 orbs needed, 0 lazy slides, 0 lone
+- State 2026-12-23: built, dressed and hand polished. `specs/121_hellgate_full.json` + `.hand.json` (86 edits, each with its reason),
+  `levels/gdlm_121_hellgate_full.gdlvl` + `.route.json` (362 presses, clears at 229.5 s). 54 of 54 orbs needed, 0 lazy slides, 0 lone
   blocks, 0 transition kills, no join over 1.6 s without a click but the song's own silence (120-124 s).
+- Real GD run 1 (2026-12-23, commit 6404203): 60 fps throughout, loads in 1 s, died at 96% on a tilted dash orb GD takes later than
+  the sim did (fixed: lib/physics.js `ORB_OBB`, tools/earlyorb.js, four orb presses moved inside their orbs; knowledge/labs/gdlm121_full_run1.txt).
 - To change it: add an edit to the hand file, `node tools/handpolish.js specs/121_hellgate_full.json` (it replays the route and writes the
   bare play into the level file), then `node tools/make.js specs/121_hellgate_full.json --look` (dresses it, ~4 min; the timing windows
   after the `thin:` line take 10 min more and only feed the viewer). `edgecentre --spec` centres the presses (80 s).

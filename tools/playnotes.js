@@ -46,7 +46,17 @@ function ofLevel(GD, w, events) {
   const at = [...new Set(all)].sort((p, q) => p - q); for (let i = 1; i < at.length; i++) { const a = at[i - 1], b = at[i]; if ((b - a) / TPS > EMPTY_S && b < path.length && !ch.some(k => k > a && k <= b)) say("EMPTY", a, `${((b - a) / TPS).toFixed(2)} s with no input inside the ${path[Math.min(a + 1, path.length - 1)].mode} part`); }
   return out.sort((a, b) => a.t - b.t);
 }
-module.exports = { ofLevel, waveLegs, parts, MAX_FREE, LEG_S, SAME, JOIN_S, EMPTY_S };
+// mode portals that repeat the mode of the portal just before them with the player still in that mode: [{ mode, block, row }].
+// A generated ship piece brings its own portal behind the join's (typebuild takes it out while the route clears).
+function doubled(level, route) {
+  const { GD } = require("./io.js");
+  const w = GD.makeWorld(level.objects, level.header), path = GD.run(w, route.events || route).path || [], out = []; let k = 0;
+  for (const o of w.objects.filter(q => (GD.objInfo(q.id, q) || {}).kind === "mode").sort((a, b) => a.x - b.x)) {
+    while (k < path.length - 1 && path[k].x < o.x - 34) k++;
+    if (k > TPS && path[k].mode === GD.objInfo(o.id, o).mode) out.push({ id: o.id, mode: path[k].mode, block: Math.floor(o.x / 30), row: Math.floor(o.y / 30) }); }
+  return out;
+}
+module.exports = { ofLevel, doubled, waveLegs, parts, MAX_FREE, LEG_S, SAME, JOIN_S, EMPTY_S };
 if (require.main === module) {
   const io = require("./io.js"), GD = io.GD, fs = require("fs"), a = process.argv.slice(2), ri = a.indexOf("--route"), f = a[0];
   if (!f) { console.log("node tools/playnotes.js <level.gdlvl> [--route r.json] [--json]"); process.exit(1); }

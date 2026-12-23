@@ -851,6 +851,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **`tools/wavepinch.js <spec.json> --route r.json [--dry]`** -- a wave corridor's narrow spot (player windows under 150 ms) widened by
   taking floor peaks / roof dips off their walls while the route clears; typebuild's join check runs it (`brief.pinchFill: false` = off); test `node tests/wavepinch.js`.
 - **`tools/graceroom.js <spec.json> --route r.json [--dry]`** -- a transition's grace given back by structure: a hold / tap / no press that dies on a block after a mode or size change gets a D tile (wave) or the first roof carried back to the portal (ball / spider), kept only while the route clears; typebuild's join check runs it (`brief.graceFill: false` = off); test `node tests/graceroom.js`.
+- **`tools/earlyorb.js <level> [--route r.json]`** -- route presses that lean on a turned orb's edge (EARLY = pressed before the touch, EDGE = under 5 ticks inside); exit 1 on any (GDLM 121's first GD run died on one, 2026-12-23; `node tests/turned_orb.js`).
 - **`tools/loneblock.js <level ...>`** -- one or two blocks hanging alone in the air (a skip blocker dressed as an empty box; Evgeni 2026-12-21: "fixing the bad structures all over the place"); typebuild turns them into saws while the route still clears (`brief.loneFill: false` = off); rules.js "lone blocks"; test `node tests/loneblock.js`.
 - **`tools/handpolish.js <spec.json> [--joins [0.9]] [--empty [1.2]] [--floors] [--grace] [--dry]` -- the hand after the generators** (Evgeni 2026-12-22: "we can iterate by hand and fix stuff ... making some maybe gameplay there as well, just by hand"): edits in `specs/<name>.hand.json` ({why, add, del, press, unpress}) tried on the BUILT level in the real physics and refused when the route dies; `--joins` puts a click (a jump over a spike, two flips round one) into every stretch over 0.9 s with no input across a change, on a half-beat, window 150 ms+, needed, the rest of the level untouched; `--floors` fills floor / ceiling notches and joins or takes out lone blocks; `--grace` opens mode changes where a hold, a let-go or a stray tap dies within 0.5 s; writes spec + route, then `make.js <spec> --look`; test `node tests/handpolish.js`.
 - **`tools/machinelab.js [--out dir]`** -- the machines and belts inside the living forge's structures, one kind per part, on one sheet (~10 s), before a level is built with a new one.
@@ -1114,6 +1115,9 @@ Confirmed:
 - A launch off a slope's top grows with the time ridden: full after 24 ticks, 0.4 at least; ship / UFO / ball 0.75 of it; spider
   and robot ride slopes on the cube's foot point (GDLM 120 v10 run, every logged frame now within 0.02 units). PHYSICS.md "The
   launch off a slope"; `node tests/slope_launch.js`.
+- An orb turned off the grid is touched by its turned box and the player's turned box, both ways (the full Hellgate's GD run,
+  2026-12-23: three -45 degree dash orbs taken 5-9 ticks later than the box around them gave; now 0-3). Press a turned orb well
+  inside it. lib/physics.js `ORB_OBB`, `GDLM_ORB_OBB=0` = old; `node tests/turned_orb.js`; PHYSICS.md "Turned orbs".
 - A swing flips on the press's own tick, and a button held through a ball gate flips the ball on its first landing (GDLM 121 runs, every logged
   tick within 0.13 units). Under a static camera a flying band closes in from GD's sliding ground: Free Mode (key 111) on those portals
   (a second free portal of the same mode leaves no band either, `GDLM_FREESAME`).
