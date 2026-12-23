@@ -81,6 +81,9 @@ function read(level, o) {
   for (const c of curves) { let up = 0; for (const [x, y] of c.pts) for (const f of fill) if (Math.abs(f.x - x) < 14 && Math.abs(f.y - y) < 80) up += f.y > y ? 1 : -1; c.roof = up > 0; }
   // even points along every wall (12 units), so that what a look draws point by point leaves no gap on a long straight piece
   for (const c of curves) { const P = c.pts, D = [0]; for (let i = 1; i < P.length; i++) D.push(D[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const L = D[D.length - 1], n = Math.max(2, Math.round(L / 12)), out = []; for (let k = 0, i = 0; k <= n; k++) { const d = L * k / n; while (i < P.length - 2 && D[i + 1] < d) i++; const q = (d - D[i]) / (D[i + 1] - D[i] || 1); out.push([P[i][0] + (P[i + 1][0] - P[i][0]) * q, P[i][1] + (P[i + 1][1] - P[i][1]) * q]); } c.pts = out; }
+  // a wall that begins or ends inside a block shows its edge over the block's drawing: cut those points off (one stays, just inside)
+  const inBlock = ([x, y]) => cells.has(key(Math.floor(x / U), Math.floor(y / U)));
+  for (const c of curves) { while (c.pts.length > 3 && inBlock(c.pts[0]) && inBlock(c.pts[1])) c.pts.shift(); while (c.pts.length > 3 && inBlock(c.pts[c.pts.length - 1]) && inBlock(c.pts[c.pts.length - 2])) c.pts.pop(); }
   const smooth = objs.filter(q => q.props && [890, 891, 892].includes(+q.props[21]));
   // where the player lands and takes off
   const lands = [], jumps = [];

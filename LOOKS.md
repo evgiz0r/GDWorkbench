@@ -87,7 +87,7 @@ Known and accepted on the demo: hazlayer (hazards are drawn over the structures 
 
 - The stage's smooth walls are read from its own squares on channels 890-892: that is shape data, never strip it.
 
-- About 96k objects for 95 s with 14 looks; one look over the same 95 s is 33k-89k. GD has taken as many (HouseAdventure went up with 94k), but the frame rate **in GD is not measured**.
+- About 102k objects for 95 s with 14 looks; one look over the same 95 s is 33k-89k. GD has taken as many (HouseAdventure went up with 94k), but the frame rate **in GD is not measured**.
 - Nothing here has been seen in real GD yet, only in the viewer's own drawing. First things to check there: the seams of cut triangles, the
   moved end scenery, the depth order of the lines on T1.
 - City (16%), tanks and papercut (13%) have the most quiet views: high open stretches with little structure in them.
