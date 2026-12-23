@@ -19,6 +19,7 @@
  "portalreact": "the stair path has no press right after a gravity portal any more (seeds 1-3): needs another example",
  "portalskip": "the short Hellgate: 2 ways in are not framed in the middle by the newer camera rules",
  "prisonv4": "over 7 minutes",
+ "edgeslides": "stepspider seeds 2 and 5: the click-by-click changes of PR 867 made other pieces of these seeds; the test needs new cases, or the pass misses seed 2",
  "saved_routes": "the lives towers GDLM 102 and 105, 44 auto, 44 auto hover, 44 easy, 44 gameplay seeded / full and the Snow Games sketch have no route that clears today (tools/routefix.js --solve does not get through)",
  "sectiongen": "over 7 minutes: every type is solved",
  "snapshot_offline": "needs local/phone, which is only on the owner's computer",

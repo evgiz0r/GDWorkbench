@@ -290,7 +290,7 @@ The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make
 | layout + solve + deco | ~7 min | 34-40 s | windows carried over, play worlds, all cores (above) |
 | the hand's round (`handround.js`) | 298 s | 36 s | its grace checks (`transitions.js`) start each try where the change is: the route runs once in the same world, then every try carries on from it |
 | would-be patches, the swapped section (`needs.js --sections`) | 36 s | 5 s | the orbs, dead ends and landings of that stretch only, in one play world |
-| would-be patches, the whole level | 284 s | 54 s, the same 21 findings | the same; "unplanned landings" is 36 s of it, the next to cut |
+| would-be patches, the whole level | 284 s | 9 s (54 s at first), the same findings | the same; "unplanned landings" (tools/landskip.js) tries each press from the route's own state and stops once back on it: 28 s -> 4 s, checked by tests/landskip.js against whole runs |
 | where the next section can start (`entryRange`) | 60 s, one core | the sections stage it sits in went 111 -> 72 s | its 6-8 trial pieces made side by side |
 | the whole swap | 12.2 min | 5.1 min | 6.4 with the first four rows, 5.1 with the pieces side by side and nothing beside it; the level is the same, object for object. Now: sections 2.1, make 0.7, needs 0.15, hand's round 1.4, make again 0.7 min |
 
