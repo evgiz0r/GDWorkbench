@@ -1066,3 +1066,8 @@ each seed is made twice (typebuild `runUp`), and the second make was never in th
 16 seeds one after another in the main process (~11 s each, 10+ min). The pre-pass now records the second make too (`runTwice`), the
 seeds that get checked are pre-made the same way, there is no draft pass for them (a draft costs as much as the piece), and their
 pool is 8 seeds, not 16 (15 of 16 already met both seams).
+The larger cause sat in tools/gencache.js: a piece with a `-0` in it (the smooth walls' rotations) did not equal its JSON copy, so no
+smooth ship, swing or phrased wave was ever kept: every parallel round's work was thrown away and made again one by one. `-0` now counts as 0.
+And gen_batch's children run with GDLM_WINPAR=0, which was part of the cache key: they wrote to another folder than the parent read, so the
+parallel pre-pass helped NO type since that switch came in. The switch is out of the key (speed only); `node tests/gencache.js` had caught it.
+And each smooth seed starts from the guesses its section began with (entry offset, join length), so no seed waits for the one before it.

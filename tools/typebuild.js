@@ -808,7 +808,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // short of it costs PACE_W
     const paceAsk = (s.pace || brief.pace || 1) * ((s.design && s.design.pace) || 1), PACE_W = 400;
     const floor = CPS_FLOOR[(s.type === "wave" || s.type === "motifwave") ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
-    const preZ = new Map(), polished = new Map(), gz = new Map(); let rank = null, jnGuess = null, DRAFT = false;
+    const preZ = new Map(), polished = new Map(), gz = new Map(); let rank = null, jnGuess = null, DRAFT = false; const EO0 = new Map(ENTRY_OFF);
     const rankSeeds = (genBoth, genBoth0, runTwice) => { const pool = Math.max(nSeeds, brief.seedPool ?? (/^step/.test(s.type) ? STEP_POOL : RUN_PLAN.has(s.type) ? 8 : 16)), ids = [...Array(pool).keys()];
       if (pin || s.seed != null || o.dry || brief.match === false || (!prev && !secs[si + 1])) return ids;
       // DRAFTS FOR THE POOL (2026-12-06: spider / ufo / robot pools took 600-710 s): the pool is ranked on where each seed's
@@ -938,7 +938,9 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
           post = Math.max(0, jp.n - jp.lead - jj.n); shift = jp.portalAt - jp.lead - pc0; } catch (e) {}
         if (post) z.runPost = post; else delete z.runPost; if (shift) z.runShift = shift; else delete z.runShift;
         if (f) z.runFloor = f; else delete z.runFloor; if (m && m !== "cube") z.runMode = m; else delete z.runMode; if (rr != null) z.runRoof = rr; else delete z.runRoof; return z; };
-      const runTwice = (sd, kk = k) => runUp(runOn(genBoth0(sd, kk)), sd, kk),
+      // (each smooth ship / swing seed starts from the guesses the section began with, never from what the seed before it learned:
+      // the seeds then do not depend on each other, so the parallel pre-pass finds every one of their calls)
+      const runTwice = (sd, kk = k) => { if (RUN_PLAN.has(s.type)) { ENTRY_OFF.clear(); for (const [q, b] of EO0) ENTRY_OFF.set(q, b); jnGuess = null; } return runUp(runOn(genBoth0(sd, kk)), sd, kk); },
         genBoth = (sd, kk = k) => { const gk = sd + "|" + gt + (DRAFT ? "|d" : ""); if (gz.has(gk)) return runOn(gz.get(gk)); const z = runTwice(sd, kk); gz.set(gk, z); return z; },
         // A FLIGHT PLANNED FROM THE REAL RUN-UP (g184, Hellgate v15 2026-12-20): a piece that flies its own plan (smoothship) is
         // made again with the run-up runOn found (the floor / mode / roof the section before leaves on), so its presses are the
