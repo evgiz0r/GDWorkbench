@@ -39,7 +39,9 @@ function make(o, X) {
       for (const nm of pool) { if (nm === last && !names) continue;
         for (const row of LEGS[nm].slice().sort(() => R() - 0.5)) { let yy = y, u = up, cc = c, fit = true; const pts = [];
           for (const k of row) { let len = k * q; if (u && yy + len > hi) len = Math.floor((hi - yy) / q * 2) / 2 * q; if (!u && yy - len < lo) len = yy - lo; if (len < 0.95 * q && !(nm === "slide")) { fit = false; break; }
-            yy += u ? len : -len; cc += len; pts.push([cc, yy]); u = !u; }
+            yy += u ? len : -len; cc += len; pts.push([cc, yy]); u = !u;
+            // a leg that came down to the band's floor early slides on to the next beat, so the press off it is on the music
+            if (u && yy < lo + 0.02) { const on = Math.ceil(cc / q - 0.02) * q; if (on > cc + 0.05) { cc = on; pts.push([cc, yy]); } } }
           if (!fit) continue; if (nm === "slide") { if (pts[pts.length - 1][1] > lo + 0.02) { const p = pts[pts.length - 1]; p[0] += p[1] - lo; p[1] = lo; } cc = pts[pts.length - 1][0]; const sl = Math.max(2, Math.round((4 + 2 * R()) / q)) * q, x1 = Math.ceil((cc + sl) / q) * q; pts.push([x1, lo]); cc = x1; yy = lo; u = true; }
           else if (u === false && false) fit = false;
           if (cc + (yy - lo) > endAt - 1) continue;
