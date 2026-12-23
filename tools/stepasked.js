@@ -1,5 +1,5 @@
 // usage: node tools/stepasked.js [--types stepcube:cube,steprobot:robot,stepball:ball,stepspider:spider] [--tiers normal,...]
-//        [--seeds 3] [--around 0.3] [--out local/stepasked/<label>.jsonl] [--sum <file.jsonl> ...]
+//        [--seeds 3] [--around 0.3] [--design '{...}'] [--out local/stepasked/<label>.jsonl] [--sum <file.jsonl> ...]
 // Click-by-click pieces asked for a tier BY NAME, made the way typebuild makes them (tools/layoutstats.js section: the tier's
 // speed from tools/stepgen.js tierSpeed, its knobs, steering on), scored with difficulty v2 (score = cost a second x 85) against
 // the tier's target in knowledge/tier_calib.json. --around A also tries the numeric tier d = row - A and row + A (the calib row
@@ -18,12 +18,13 @@ if (require.main === module) {
   const types = arg("--types", "stepcube:cube,steprobot:robot,stepball:ball,stepspider:spider").split(",");
   const tiers = arg("--tiers", "normal,hard,harder,insane,extreme").split(","), seeds = +arg("--seeds", 3), A = +arg("--around", 0);
   const out = arg("--out", path.join(__dirname, "../local/stepasked/" + Date.now() + ".jsonl")); fs.mkdirSync(path.dirname(out), { recursive: true });
+  const DSG = arg("--design", null) ? JSON.parse(arg("--design")) : null;   // stepgen design options for every piece
   console.log("streaming to", out);
   for (const tp of types) { const [type, mode] = tp.split(":");
     for (const t of tiers) { const d0 = (TC.types[type] || {}).tiers ? TC.types[type].tiers[t] : null;
       const ds = A && d0 != null ? [...new Set([-A, 0, A].map(dd => Math.max(-1, Math.min(1.6, +(d0 + dd).toFixed(2)))))] : [null];
       for (const d of ds) for (let sd = 1; sd <= seeds; sd++) { const t0 = Date.now(); let r;
-        try { r = LS.section(type, mode, t, sd, Object.assign({ cols: 72 }, d != null ? { tierNum: d } : {})); } catch (e) { r = { row: { err: e.message } }; }
+        try { r = LS.section(type, mode, t, sd, Object.assign({ cols: 72 }, DSG ? { design: DSG } : {}, d != null ? { tierNum: d } : {})); } catch (e) { r = { row: { err: e.message } }; }
         const row = r.row, sc = row.rate != null ? +(row.rate * 85).toFixed(2) : null;
         const o = { type, t, d: d ?? row.d, sd, sp: r.z && r.z.speedName, sc, tgt: TGT[t], x: sc != null ? +(sc / TGT[t]).toFixed(2) : null, pr: row.presses, flags: row.flags, ms: Date.now() - t0 };
         fs.appendFileSync(out, JSON.stringify(o) + "\n"); console.log(JSON.stringify(o)); } } }
