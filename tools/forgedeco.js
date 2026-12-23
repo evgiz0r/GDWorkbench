@@ -531,6 +531,9 @@ function bareSpec(spec) {
 }
 function apply(level, events, spec) {
   if (!isForge(spec)) return [];
+  // the wave's slide marks (tools/designthemes.js) are left out: every edge here is a lit outline already, and the dashes beside it read as a mistake
+  // (the full Hellgate's GD screenshots, 187 s, 2026-12-23)
+  level.objects = level.objects.filter(q => !(q.id === 211 && q.props && String(q.props[21]) === "970" && +q.props[129] < 0.1));
   const GD = require("./io.js").GD, r = dress(level, optionsFor(GD, level, events, spec));
   for (const o of r.objects) level.objects.push(o); level.header = r.header;   // (a spread of 125k objects overflows the call stack: Hellgate 3:51)
   return r.notes.map(n => "forge: " + n).concat(`forge: ${r.objects.length} new objects, ${level.objects.length} in all`);

@@ -1,0 +1,11 @@
+GDLM 121 hellgate full, probe mod run of the fifth build of the 10:08 notes (commit c9d36e94), 2026-12-23, Evgeni's PC, GD 2.2091
+CLEARED on the first attempt, start to end: "complete" at tick 55864, 231.8 s, no death.
+fps      median 60.1, 1% low 57.7, 145914 objects, load 0.78 s
+partings (all close again): 129.93 s, a spider teleported onto a run of climbing 45-degree ceiling slopes: GD keeps it on them, vy 0, the sim
+         let go and lagged up to 28.3 units for 0.27 s; 189.52 s the same, 14.6 units for 0.13 s. FIXED: lib/physics.js CEILSTICK, every
+         logged row 31181-31246 matched. Open, not deadly: 190.53 s a spider leaves a ceiling's end a tick early (1.3), 92.76 s ship 0.32,
+         106.34 s cube 0.75, spider teleports a tick apart.
+looks    38 screenshots (not in git). Fixed after it, looks only: cracks tangled over each other at 187 / 199 / 205 s, stubs of cracks and
+         glow over the outline (actdeco.js CRACK_GAP), dashes floating beside the wave's floor (slide marks, left out by forgedeco.js), a
+         spike hidden behind the portal at 163 s (taken out of the spec). Left: cyan arrow over the pink portal at 205 s, a doubled line in
+         the thin ceiling at 217 s, an orb on a skull's eye at 169 s. Not in a GD picture yet: the last 9 s.

@@ -495,4 +495,7 @@ His notes in one line each, and what answers them now (level and shared tool):
 - Fourth GD play (PR 852's level): dead at 122.96 s, a wave against the front of a block behind a 2 column dip at its portal (PHYSICS.md "A slope's
   tip", knowledge/labs/gdlm121_full_run9.txt). Dip filled, `joinseal.js` finds such dips now; the swing at 161 s got 5 floor blocks less; portals
   and orbs no longer fade in at the screen's side; pistons and fold lines stay inside their blocks.
+- Fifth GD play (PR 854's level): **cleared start to finish, first attempt, 60 fps** (knowledge/labs/gdlm121_full_run10.txt). After it, looks only:
+  lightning as separate cracks, no dashes beside the wave's floor, the spike hidden behind the 163 s portal gone. In the viewer 2026-12-23
+  15:28 UTC, waits on his verdict; the laptop still has the older 8-act version; not uploaded.
 - Known and left: a few saws near robot jumps, release of the dash at 166.8 s has 67 ms on its late side, 14 speed + mode portal pairs still close.
