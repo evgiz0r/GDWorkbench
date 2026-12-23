@@ -208,13 +208,15 @@ function house(o = {}) {
 }
 
 // the finished plan kept on disk (local/dollhouse/), by what made it: this file, beatplan and the physics
-const FILE = seed => { const fs = require("fs"), h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(ROOT, "lib/beatplan.js"), path.join(ROOT, "lib/physics.js")]) h.update(fs.readFileSync(f)); return path.join(ROOT, "local/dollhouse", `${h.digest("hex").slice(0, 10)}_${seed || 0}.json`); };
+// The plan the tower is built from is kept in git (planning takes ~6 min): cached() reads it, `node tools/doll/plan.js --fresh` flies the house again
+// and writes it (after a change to FLOORS, lib/beatplan.js or the physics that breaks a room: tools/dolltower.js --check says so).
+const FILE = path.join(ROOT, "specs/125_dollhouse_plan.json.gz");
 function cached(o = {}) {
-  const fs = require("fs"), f = FILE(o.seed); if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, "utf8"));
+  const fs = require("fs"), zlib = require("zlib"); if (!o.fresh && !o.seed && !o.floors && fs.existsSync(FILE)) return JSON.parse(zlib.gunzipSync(fs.readFileSync(FILE)));
   const { P, floors } = house(o), out = { header: P.header, pre: P.pre, floors: floors.map(q => ({ F: q.F, seam: q.seam, up: q.up, rooms: q.rooms.map(r => ({ mode: r.mode, way: r.way, cols: r.cols || [], guards: r.r.guards, tight: r.r.tight })) })), end: P.copy() };
-  if (!o.floors) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(out)); } return out;
+  const text = JSON.stringify(out, (k, v) => typeof v === "number" ? +v.toFixed(3) : v); if (!o.floors && !o.seed) fs.writeFileSync(FILE, zlib.gzipSync(text, { level: 9 })); return JSON.parse(text);
 }
 
-module.exports = { cached,  floorOf, room, explore, house, columns, column, lava, judge, need,  floorOf, room, FLOORS, BASES, END, WAYS, SONG, PERIOD, T0, Y0, B, TPS, FLYING, ROOT, row, rng, pick };
+module.exports = { cached, floorOf, room, explore, house, columns, column, lava, judge, need, FLOORS, BASES, END, WAYS, SONG, PERIOD, T0, Y0, B, TPS, FLYING, ROOT, row, rng, pick };
 
-if (require.main === module) { const a = process.argv, g = k => { const i = a.indexOf("--" + k); return i > 0 ? +a[i + 1] : undefined; }; (a.includes('--floors') ? house : cached)({ log: m => console.log(m), floors: g("floors"), seed: g("seed") }); }
+if (require.main === module) { const a = process.argv, g = k => { const i = a.indexOf("--" + k); return i > 0 ? +a[i + 1] : undefined; }; (a.includes('--floors') ? house : cached)({ fresh: a.includes('--fresh'), log: m => console.log(m), floors: g("floors"), seed: g("seed") }); }
