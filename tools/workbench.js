@@ -116,7 +116,7 @@ function engines({ roots = [], history = ROOT, dry = false, only = null, log = c
     const made = Date.parse(row.made || row.updated);
     const tries = [["today's", () => now], ...roots.map(r => [r, () => engineText(f => libText(f, r))])];
     // the commits nearest its day, either side: a level is often put before the physics it was solved on is pushed
-    if (row.solution && row.solution.events && row.solution.events.length) for (const c of commits.map(c => ({ h: c.h, d: Math.abs(c.t - made) })).filter(c => c.d < 4 * 864e5).sort((x, y) => x.d - y.d).slice(0, 14)) tries.push([`physics ${c.h.slice(0, 8)}`, () => old(c.h)]);
+    if (row.solution && row.solution.events && row.solution.events.length) for (const c of commits.map(c => ({ h: c.h, d: Math.abs(c.t - made) })).filter(c => c.d < 8 * 864e5).sort((x, y) => x.d - y.d).slice(0, 30)) tries.push([`physics ${c.h.slice(0, 8)}`, () => old(c.h)]);
     let hit = null, first = null;
     for (const [name, text] of tries) { let r; try { r = check(row, text()); } catch (e) { continue; } first = first || r; if (r.ok) { hit = { name, text: text(), r }; break; } }
     if (hit) { out[hit.name === "today's" ? "today" : "other"]++; if (hit.name !== "today's") log(`${b}/${v}: ${hit.name}`);
@@ -149,8 +149,8 @@ if (require.main === module) {
   } else if (a[0] === "check") {
     for (const f of a.slice(1)) { const row = readRow(f), r = check(row, row.engine ? loadEngine(row.engine) : null); console.log(`${r.ok ? "OK  " : "BAD "} ${path.basename(path.dirname(f))}/${path.basename(f)} ${saysOf(r)}`); if (!r.ok) process.exitCode = 2; }
   } else if (a[0] === "engines") {
-    const roots = a.map((x, i) => a[i - 1] === "--from" ? path.resolve(x) : null).filter(Boolean), [n, of] = (opt("--shard") || "0/1").split("/").map(Number); let k = 0;
-    console.log(JSON.stringify(engines({ roots, history: opt("--history") || ROOT, dry: a.includes("--dry"), only: (b, v) => (!opt("--level") || b === opt("--level")) && k++ % of === n })));
+    const roots = a.map((x, i) => a[i - 1] === "--from" ? path.resolve(x) : null).filter(Boolean), [n, of] = (opt("--shard") || "0/1").split("/").map(Number), mine = (b, v) => parseInt(hashOf(b + "/" + v).slice(0, 6), 16) % of === n;   // by name, not by count: other shards move files meanwhile
+    console.log(JSON.stringify(engines({ roots, history: opt("--history") || ROOT, dry: a.includes("--dry"), only: (b, v) => (!opt("--level") || b === opt("--level")) && mine(b, v) })));
   } else if (a[0] === "migrate") {
     const src = opt("--from") || "/mnt/project-files/viewer_live"; let n = 0;
     for (const f of fs.readdirSync(src).filter(f => f.endsWith(".json.gz"))) {
