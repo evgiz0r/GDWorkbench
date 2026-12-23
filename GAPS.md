@@ -8,50 +8,50 @@ One table, made by the computer. Every row is something he said more than once, 
 table by hand: `node tools/gaps.js` writes it from `knowledge/gaps/gaps.json` (the gaps) and `knowledge/gaps/rounds.jsonl` (the measurements).
 
 <!-- ranked -->
-Last round: gdlm_121_hellgate_full, 2026-12-23 19:11 UTC (round 3 of the full Hellgate: longer parts, clear waves, machines in the flying walls). 17 of 40 closed.
+Last round: gdlm_123_turning_tower, 2026-12-23 18:39 UTC (full, four turning stretches). 22 of 40 closed.
 
 | # | area | where we are weak | now | round before | goal | state | what is being done |
 |---|---|---|---|---|---|---|---|
-| 1 | gameplay | stretches of clicks with no timing in them | 2.6 a minute |  | under 0.50 a minute | open | nobody on it |
-| 2 | structures | lone blocks, notches and teeth | 6.0 a minute |  | under 1.0 a minute | open | nobody on it |
-| 3 | deco | structures with nothing drawn inside | 46% |  | under 2% | open | new structure looks in the deco threads |
-| 4 | gameplay | play that does not change: pacing, sweeps, no calm and busy parts | 4.4 a minute |  | under 2.0 a minute | open | rules from newer levels, in the generators |
-| 5 | structures | holes and cut-off structures at joins and the end | 3.1 a minute |  | under 0.00 a minute | open | sent to the Hellgate rebuild |
-| 6 | gameplay | mode changes and big hits off the music | 2.1 a minute |  | under 0.30 a minute | open | nobody on it |
-| 7 | gameplay | a change of mode the player waits through | 0.78 a minute |  | under 0.30 a minute | open | nobody on it |
-| 8 | deco | half empty screen | 7.5 a minute |  | under 0.20 a minute | open | nobody on it |
-| 9 | gameplay | a long part with no turn of gravity | 3.1 a minute |  | under 0.30 a minute | open | nobody on it |
-| 10 | gameplay | wave sliding along a wall with nothing tight around it | 1.6 a minute |  | under 0.20 a minute | open | the wave thread |
-| 11 | gameplay | ship and swing with nothing around the player | 1.6 a minute |  | under 0.00 a minute | open | the ship, wave and swing thread |
-| 12 | deco | sections and joins that do not look like one level | not measured |  |  | **no measure yet** | nobody on it |
-| 13 | gameplay | long stretches with nothing to press | 1.3 a minute |  | under 0.30 a minute | open | nobody on it |
-| 14 | gameplay | the next landing or dash target is off the screen | 1.6 a minute |  | under 0.20 a minute | open | zooming out a bit in the rebuild |
-| 15 | know-how | our checks do not see what he sees | 54% |  | over 80% | open | older complaints as test cases (node tools/gaps.js cases) |
-| 16 | speed | minutes to build a level, per minute of play | 20.9 min |  | under 10 min | open | the solver thread |
-| 17 | deco | light drawn over the play | 24% |  | under 5% | open | nobody on it |
-| 18 | gameplay | gameplay the player can ignore (hold, let go or tap through it) | 0.78 a minute |  | under 0.50 a minute | open | spots sent to the Hellgate rebuild |
-| 19 | speed | minutes to fix one section of a built level | 5.1 min |  | under 3 min | open | the solver thread |
-| 20 | deco | trail and light behind the player in the real game | not measured |  |  | **no measure yet** | the effects thread |
-| 21 | deco | one look for too long | 38% |  | under 35% | open | 25 background places, 8 acts |
-| 22 | gameplay | dash orbs with little room | 0.26 a minute |  | under 0.00 a minute | open | easier dashes in the generators |
-| 23 | gameplay | a careless player gets out under or over the whole picture | 0.26 a minute |  | under 0.00 a minute | open | nobody on it |
+| 1 | gameplay | a change of mode the player waits through | 1.9 a minute |  | under 0.30 a minute | open | nobody on it |
+| 2 | gameplay | stretches of clicks with no timing in them | 2.6 a minute |  | under 0.50 a minute | open | nobody on it |
+| 3 | gameplay | gameplay the player can ignore (hold, let go or tap through it) | 4.1 a minute |  | under 0.50 a minute | open | spots sent to the Hellgate rebuild |
+| 4 | gameplay | play that does not change: pacing, sweeps, no calm and busy parts | 7.1 a minute |  | under 2.0 a minute | open | rules from newer levels, in the generators |
+| 5 | structures | holes and cut-off structures at joins and the end | 2.2 a minute |  | under 0.00 a minute | open | sent to the Hellgate rebuild |
+| 6 | gameplay | ship and swing with nothing around the player | 2.2 a minute |  | under 0.00 a minute | open | the ship, wave and swing thread |
+| 7 | deco | half empty screen | 3.7 a minute |  | under 0.20 a minute | open | nobody on it |
+| 8 | deco | the same set piece again and again | 3.0 a minute |  | under 0.50 a minute | open | nobody on it |
+| 9 | gameplay | a long part with no turn of gravity | 2.6 a minute |  | under 0.30 a minute | open | nobody on it |
+| 10 | gameplay | long stretches with nothing to press | 1.5 a minute |  | under 0.30 a minute | open | nobody on it |
+| 11 | deco | sections and joins that do not look like one level | not measured |  |  | **no measure yet** | nobody on it |
+| 12 | know-how | our checks do not see what he sees | 54% |  | over 80% | open | older complaints as test cases (node tools/gaps.js cases) |
+| 13 | gameplay | a part that flies or plays at one height, the same shape over and over | 0.75 a minute |  | under 0.20 a minute | open | nobody on it |
+| 14 | gameplay | a hole or dip before a portal | 1.1 a minute |  | under 0.00 a minute | open | nobody on it |
+| 15 | speed | minutes to build a level, per minute of play | 20.9 min |  | under 10 min | open | the solver thread |
+| 16 | speed | minutes to fix one section of a built level | 5.1 min |  | under 3 min | open | the solver thread |
+| 17 | gameplay | wave sliding along a wall with nothing tight around it | 0.37 a minute |  | under 0.20 a minute | open | the wave thread |
+| 18 | deco | trail and light behind the player in the real game | not measured |  |  | **no measure yet** | the effects thread |
 |  | gameplay | single clicks that change nothing | 0.00 a minute |  | under 0.20 a minute | closed | spots sent to the Hellgate rebuild |
-|  | deco | structures where nothing moves | 11% |  | under 20% | closed | new structure looks in the deco threads |
-|  | gameplay | a part that flies or plays at one height, the same shape over and over | 0.00 a minute |  | under 0.20 a minute | closed | nobody on it |
+|  | structures | lone blocks, notches and teeth | 0.00 a minute |  | under 1.0 a minute | closed | nobody on it |
+|  | deco | structures with nothing drawn inside | 1% |  | under 2% | closed | new structure looks in the deco threads |
+|  | deco | structures where nothing moves | 3% |  | under 20% | closed | new structure looks in the deco threads |
 |  | gameplay | rolling or flying on a ground or roof where no block is drawn | 0.00 a minute |  | under 0.00 a minute | closed | nobody on it |
 |  | gameplay | clicks far tighter than the ones around them | 0.00 a minute |  | under 1.0 a minute | closed | nobody on it |
 |  | gameplay | waves of short even legs, no holds | 0.00 a minute |  | under 0.00 a minute | closed | the wave thread |
+|  | gameplay | mode changes and big hits off the music | 0.00 a minute |  | under 0.30 a minute | closed | nobody on it |
+|  | deco | one look for too long | 22% |  | under 35% | closed | 25 background places, 8 acts |
 |  | gameplay | a hazard right after a slope ends | 0.00 a minute |  | under 0.00 a minute | closed | nobody on it |
 |  | gameplay | spike, gap, raised block: an early jump lands short and dies | 0.00 a minute |  | under 0.00 a minute | closed | to be blocked in the generators |
 |  | gameplay | two mode or size portals back to back | 0.00 a minute |  | under 0.00 a minute | closed | sent to the Hellgate rebuild |
 |  | gameplay | two clicks almost at once | 0.00 a minute |  | under 0.20 a minute | closed | nobody on it |
+|  | gameplay | the next landing or dash target is off the screen | 0.00 a minute |  | under 0.20 a minute | closed | zooming out a bit in the rebuild |
+|  | gameplay | dash orbs with little room | 0.00 a minute |  | under 0.00 a minute | closed | easier dashes in the generators |
 |  | gameplay | spikes and saws in the air that no mistake reaches | 0.00 a minute |  | under 0.50 a minute | closed | nobody on it |
 |  | gameplay | portals that turn a ball, spider or swing for the player | 0.00 a minute |  | under 1.0 a minute | closed | nobody on it |
-|  | gameplay | a hole or dip before a portal | 0.00 a minute |  | under 0.00 a minute | closed | nobody on it |
-|  | deco | the same set piece again and again | 0.26 a minute |  | under 0.50 a minute | closed | nobody on it |
+|  | deco | light drawn over the play | 0% |  | under 5% | closed | nobody on it |
 |  | structures | a flown part whose floor or roof goes away for a moment | 0.00 a minute |  | under 0.00 a minute | closed | spots sent to the Hellgate rebuild |
 |  | gameplay | a portal that changes nothing | 0.00 a minute |  | under 0.00 a minute | closed | nobody on it |
 |  | gameplay | a part over before it begins | 0.00 a minute |  | under 0.00 a minute | closed | nobody on it |
+|  | gameplay | a careless player gets out under or over the whole picture | 0.00 a minute |  | under 0.00 a minute | closed | nobody on it |
 <!-- /ranked -->
 
 ## The loop, every build
