@@ -200,7 +200,7 @@ function collect(file, opts) {
   rule("naked floor", () => add("naked floor", require("./nakedsurf.js").check(file).issues));
   rule("click density", () => add("click density", require("./clickdensity.js").check(file).issues));
   // awkward moments, found by playing the route badly; the slow kinds (spike, unseen) are in tools/gaps.js (Evgeni 2026-12-23, GAPS.md)
-  rule("awkward", () => { try { const A = require("./awkward.js"), W = A.open(file); add("awkward", A.find(W, { only: ["trap", "double", "fast", "hole", "ignore", "useless"] }).map(r => `${r.kind} at ${r.t} s (block ${r.block}): ${r.text}`)); } catch (e) { if (!/no route/.test(e.message)) throw e; } });
+  rule("awkward", () => { try { const A = require("./awkward.js"), W = A.open(file); add("awkward", A.find(W, { only: ["trap", "double", "fast", "hole", "ignore", "useless", "short", "wait", "rush", "bare"] }).map(r => `${r.kind} at ${r.t} s (block ${r.block}): ${r.text}`)); } catch (e) { if (!/no route/.test(e.message)) throw e; } });
   // play changes and moves as real levels do: inside the sections too, short sweeps, dashes with room to let go (Evgeni 2026-12-23; tools/flowcheck.js)
   rule("play flow", () => add("play flow", require("./flowcheck.js").check(file).issues));
   // alive to look at, as popular levels are: structures and hazards that do something, zoom that breathes, the player answered (Evgeni 2026-12-23: "nothing moves"; tools/alive.js)

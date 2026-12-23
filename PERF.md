@@ -814,6 +814,10 @@ another object of the same layer and order; translucent ones only when they touc
 same triggers become one. Checked by rendering 36 fixed views of each level before / after (`shoot.js --frames`): Hellgate 90
 0.001% of pixels differ, TowerOfSkill 0.004%. The first version merged long strips and lost TowerOfSkill's rims (centre culling)
 and dropped a door's fill (a missing key 24 read differently): both rules above come from that. `node tests/objopt.js`.
+**Fixed 2026-12-23: the turn of a freshly built object is `o.rot`, not key 6** (key 6 is only there on objects read from a file; the same for
+flips, `o.flipX` / `o.flipY`). objopt read the key, so on every make a piece turned 90 degrees counted as unturned: the two side lines of a 1-block
+notch became one line down its middle, turned triangles on one spot were dropped as copies, covered deco was judged by the wrong box. Levels built
+before that date can carry stray lines or miss pieces; a rebuild cures them. Any tool that works on objects before they are written reads `o.rot`.
 
 | level | before | after | saved |
 |---|---|---|---|

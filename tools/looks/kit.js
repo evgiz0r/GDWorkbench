@@ -50,6 +50,15 @@ function seams(P, ps) {
     if (Math.min(Math.hypot(f[0] - a[0], f[1] - a[1]), Math.hypot(f[0] - b[0], f[1] - b[1])) > 0.5 && l[(i + 1) % 3] ** 2 + l[(i + 2) % 3] ** 2 - l[i] ** 2 < -1) out.push([c, f]); }
   return out;
 }
+// an outline with a dent (a harpoon's barbs) as triangles; a convex one as it is. `pieces` only cuts convex outlines right
+function convex(P) {
+  const n = P.length, cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  if (n < 4 || P.every((p, i) => cr(p, P[(i + 1) % n], P[(i + 2) % n]) >= -0.02 * Math.hypot(P[(i + 1) % n][0] - p[0], P[(i + 1) % n][1] - p[1]))) return [P];
+  const Q = P.slice(), out = [];
+  while (Q.length > 3) { let k = Q.findIndex((b, i) => { const a = Q[(i + Q.length - 1) % Q.length], c = Q[(i + 1) % Q.length]; return cr(a, b, c) > 1e-6 && !Q.some(p => p !== a && p !== b && p !== c && cr(a, b, p) >= 0 && cr(b, c, p) >= 0 && cr(c, a, p) >= 0); });
+    if (k < 0) break; out.push([Q[(k + Q.length - 1) % Q.length], Q[k], Q[(k + 1) % Q.length]]); Q.splice(k, 1); }
+  out.push(Q); return out;
+}
 const ccw = P => area(P) < 0 ? P.slice().reverse() : P;
 
 // ---------------------------------------------------------------- the level as shapes
@@ -148,6 +157,7 @@ function dress(level, o) {
         if (Math.abs(dot(e[0], e[1])) < 1e-3 * l[0] * l[1] + 1e-6 && Math.abs(dot(e[1], e[2])) < 1e-3 * l[1] * l[2] + 1e-6 && Math.abs(l[0] - l[2]) < 1e-2) { const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], s = m(P[0], P[3]), f = m(P[1], P[2]);
           if (Math.abs(e[0][1]) < 1e-3 || Math.abs(e[0][0]) < 1e-3) { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return S.box(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), c, z, zo, a); }
           return S.bar(s[0], s[1], f[0], f[1], l[1], c, z, zo, a); } }
+      const cv = convex(P); if (cv.length > 1) { for (const q of cv) S.poly(q, c, z, zo, a); if (process.env.LOOKS_DENTS) console.log("dent", look.name, c, P.length); return; }
       const at = A(c, z, zo, a), gr = a.grow == null ? 0.4 : a.grow, ps = pieces(P);
       // GD draws the edges of a triangle soft, so what is behind shows through every inner seam of a big face: a thin bar of its own colour under each
       if (a.seams !== false && area(P) >= SEAM_AREA && solidCol(c)) for (const [p, q] of seams(P, ps)) { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 12) continue;

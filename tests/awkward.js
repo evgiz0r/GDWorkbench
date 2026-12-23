@@ -13,6 +13,9 @@ assert.deepStrictEqual(run([o(8, 1215, 15)], tap(at(1160)), ["trap", "useless", 
 assert.deepStrictEqual(run([], tap(at(1000)), ["useless"]).map(r => r.kind), ["useless"]);
 assert.deepStrictEqual(run([o(8, 1215, 15)], tap(at(600), at(600) + 20, at(1160)), ["fast"]).map(r => r.kind), ["fast"]);
 { const r = run([o(47, 900, 15), o(12, 1000, 15), o(47, 2000, 15), o(11, 2300, 15)], [], ["double", "flip"]), k = r.map(q => q.kind); assert(k.includes("double"), k.join()); assert(k.includes("flip"), k.join()); }
+// the kinds that need no bad play: a cube part of 8 s with no gravity turn, rolling on GD's own ground, clicks over nothing with all the time in the world
+{ const L = [o(8, 1215, 15), o(1, 2600, 900)], k = run(L, tap(at(600), at(800), at(1160)), ["noflip", "bare", "free", "rush", "drop"]).map(r => r.kind); assert(k.includes("noflip"), k.join()); assert(!k.includes("rush") && !k.includes("drop"), k.join()); }
+{ const r = run([o(12, 1000, 15), o(47, 2000, 15), o(8, 3400, 15)], [], ["wait", "short"]); assert(!r.some(q => q.t < 1), JSON.stringify(r)); }
 // a route that dies: no crash, only the part it plays
 assert(Array.isArray(run([o(8, 1215, 15), o(8, 1500, 15)], tap(at(1160), at(1450) + 400), A.KINDS.filter(k => k !== "unseen"))));
 console.log("ok awkward");
