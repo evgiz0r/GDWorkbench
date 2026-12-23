@@ -757,9 +757,11 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // and the rows each type can come in at (probed once a type and speed: its planned way in asked at the bottom and the top),
   // so a section is also scored on leaving where the NEXT one can come in (both sides of a seam aim at it)
   const ENTRY_RANGE = new Map(), motifBpm = type => /^motif/.test(type) ? { bpm: 140 } : {};
+  // (as drafts: only the row the plan comes in at is read, and it is the same row without the passes after the plan -- every type
+  // at its speeds, 33 of 33 the same, in a third of the time; 44 s of a section swap were these pieces, 2026-12-23)
   // several asks, not only the two ends: a type can clamp an out-of-range ask to a row in its middle (flappy: 99 -> 1)
   const entryAsks = (type, speed) => [[0], [2], [4], [6], [8], [99]].concat(TALL_OK.has(type) ? [[8, TALL_ROWS], [99, TALL_ROWS]] : [])
-    .map(([entry, rows]) => GC.make(SG, type, Object.assign({ cols: 40, seed: 1, tier: "normal", speed: BPS[speed] / BPS["1x"], window: false, entry }, motifBpm(type), rows ? { rows } : {})));
+    .map(([entry, rows]) => GC.make(SG, type, Object.assign({ cols: 40, seed: 1, tier: "normal", speed: BPS[speed] / BPS["1x"], window: false, entry, draft: true }, motifBpm(type), rows ? { rows } : {})));
   const pinnedAt = i => !!(o.pins && o.pins[i]), aimsOut = s => EXIT_AIM.has(s.type) || (brief.doors !== false && BANDED.has(s.mode));
   const entryRange = (type, speed) => { const k = type + "|" + speed; if (ENTRY_RANGE.has(k)) return ENTRY_RANGE.get(k);
     let v = null; try { const PR = require("../lib/planreplay.js"), { GD } = require("./io.js");
@@ -1749,6 +1751,9 @@ function carryFixes(oldSpec, spec, only) {
     if (!add.includes(tag)) add.push(tag); add.push([x[0], +(x[1] + sec.dx).toFixed(3), ...x.slice(2)]); kept++; }
   if (kept) { spec.objects.push("// tools/carried by typebuild --section: the fixers' spikes / blocks of the pinned sections, kept from the last build"); spec.objects.push(...add.filter(x => typeof x !== "string")); }
   console.log(`--section: ${kept} fixer object(s) kept in ${same.size} pinned section(s) that came out the same` + (oi.length - only.size - same.size > 0 ? ` (${oi.length - only.size - same.size} pinned section(s) moved or changed: theirs found again)` : ""));
+  // a pin is a seed, not a map: once the generators have changed, or a hand has been over the level, every other section comes out
+  // new as well (Hellgate 1:34, 2026-12-23: section 8 asked, all 13 changed). swapsection.js leaves the rest of the spec as it is
+  if (oi.length - only.size - same.size > 0) console.log("   !! these are not the built level's sections any more: to change one section and nothing else, node tools/swapsection.js <spec> --sec N --type T --write, then make.js (BUILDING.md)");
 }
 
 function secTable(runs, steps, total) {

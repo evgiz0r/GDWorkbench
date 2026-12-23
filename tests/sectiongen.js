@@ -2,9 +2,17 @@
 // (verify: false where a test is about the planner itself: make() in node replays every plan, retries seeds and forces taps, ~1-5 s a piece; the plan test keeps it)
 // letters, the same map for the same seed, another for another seed, and a mode + concept (no solves); a type with planned
 // presses is cleared by them alone (sim runs, ~10 s; --quick skips)
-const SG = require("../tools/sectiongen.js");
+// Alone it is ~20 min on one core, so without --keys it runs every type as a part of its own, on all cores (tools/testall.js does the
+// same: `--parts` lists the parts). --keys=ball,fly: only these types; --rest: what is not about one type.
+const SG = require("../tools/sectiongen.js"), PARTS = SG.KEYS.map(k => "--keys=" + k).concat("--rest");
+if (process.argv.includes("--parts")) { console.log(PARTS.join("\n")); process.exit(0); }
+if (!process.argv.some(a => /^--(keys=|rest)/.test(a))) {
+  const quick = process.argv.includes("--quick") ? " --quick" : "";
+  require("../tools/testall.js").run(PARTS.map(p => "sectiongen " + p + quick), { jobs: require("os").cpus().length, timeout: 900 }).then(r => process.exit(r.every(q => q.ok) ? 0 : 1));
+} else main();
+function main() {
 let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
-const only = process.argv.find(a => a.startsWith("--keys=")), KEYS = only ? SG.KEYS.filter(k => only.slice(7).split(",").includes(k)) : SG.KEYS;   // --keys=ball,fly: a part of the types (run parts side by side)
+const only = process.argv.find(a => a.startsWith("--keys=")), KEYS = only ? SG.KEYS.filter(k => only.slice(7).split(",").includes(k)) : [], REST = process.argv.includes("--rest");
 for (const key of KEYS) for (const cols of [20, 75]) for (const tier of ["easy", "harder"]) {
   const a = SG.make(key, { verify: false, cols, seed: 3, tier }), b = SG.make(key, { verify: false, cols, seed: 3, tier }), c = SG.make(key, { verify: false, cols, seed: 4, tier });
   const rect = a.map.every(l => l.length === cols) && /^[.#/\\7r^voqsGNRYBEOFJKWHUALPCXZijmnIDSa-hpl0-4Q↗↘]+$/.test(a.map.join(""));
@@ -35,7 +43,7 @@ if (!process.argv.includes("--quick")) { const LC = require("../tools/layoutchec
     ok(on >= (holds ? 0.75 : key === "my-mwz2haf0" ? 0.5 : key === "my-mwz1890c" ? 0.9 : key === "smoothswing" ? 0.7 : key === "smoothship" ? 0.5 : key === "steprobot" || key === "stepufo" ? 0.4 : /^step/.test(key) ? 0.7 : 1) * cs.length, `beats ${key}: ${on}/${cs.length} presses on half beats`); } }
 // A SONG'S REAL HITS (tools/sectionbeats.js, from the committed knowledge/song_notes): the cube, ball and spider types put
 // every planned press on a note of Back On Track from 20 s, and the plans still clear
-{ const { songBeats } = require("../tools/sectionbeats.js"), CPS = 311.58 / 30, beats = songBeats("official_BackOnTrack", 20, 20 + 70 / CPS);
+if (REST) { const { songBeats } = require("../tools/sectionbeats.js"), CPS = 311.58 / 30, beats = songBeats("official_BackOnTrack", 20, 20 + 70 / CPS);
   const LC = require("../tools/layoutcheck.js"), log = console.log;
   for (const key of ["opencube", "closecube", "staircase", "ball", "my-mwz7nxue"]) { const z = SG.make(key, { verify: false, cols: 60, seed: 2, tier: "normal", beats });
     const on = z.presses.filter(c => beats.some(b => Math.abs(b.t * CPS - c) < 0.03)).length;
@@ -66,11 +74,12 @@ for (const key of KEYS) { const hs = new Set(); let pr = false;
   for (let seed = 1; seed <= 12; seed++) { const z = SG.make(key, { verify: false, cols: 60, rows: 20, seed, tier: "normal" }), H = z.map.length; if (z.presses) pr = true;
     let f = 0; while (f < H && "#/\\".includes(z.map[H - 1 - f][0])) f++; hs.add(f); }
   if (pr && key !== "flappy" && key !== "entrance" && key !== "dual") ok(hs.size >= 4, `entry ${key}: ${hs.size} heights over 12 seeds (${[...hs].sort((a, b) => a - b).join(" ")})`); }   // the entrance starts the level: always from the ground; a dual comes in on its band's floor
-process.exit(bad ? 1 : 0);
 // wallFill (Evgeni 2026-12-12: wall structures, not floating stacks): a platform the route rides on grows down to the floor
-{ const SGw = require("../tools/sectiongen.js");
+if (REST) { const SGw = require("../tools/sectiongen.js");
   const m = ["..........", "..........", "..........", "..###.....", "..........", ".........."];   // platform at row 2 (from the bottom)
   const out = SGw.wallFill(m, [[2, 3], [3, 3], [4, 3], [5, 3]]);
   require("assert")(out !== m && out.wallGrown > 0 && out[5][3] === "#" && out[4][3] === "#", "platform grown into a wall");
   require("assert")(out[0].indexOf("#") < 0, "nothing above the route");
   console.log("ok   wallFill grows a ridden platform into a wall (+" + out.wallGrown + ")"); }
+process.exit(bad ? 1 : 0);
+}

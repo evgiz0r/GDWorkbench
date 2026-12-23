@@ -20,6 +20,12 @@ sections and their joins (`tools/needs.js --sections`), and starts the judge, se
 background (`typebuild <brief> --checks-only`, log local/logs/typebuild_checks/<level>.log, report ~20-60 s later); `--checks`
 waits for them. Short Hellgate, s3 swapped: 2.3 min -> 42 s (layout 4 s, make 34 s, finders 3 s).
 
+**A built level: `tools/swapsection.js` (2026-12-23).** `node tools/swapsection.js specs/X.json --sec 8 --type stepcube --seeds 1-8
+--write`, then `node tools/make.js specs/X.json`: the section is made again at the same columns and everything else stays as it is, hand edits
+and music timing too (Hellgate 1:34: 1 min for both; then `handround.js` closes what the new piece left open, ~40 s). `typebuild
+--section` below is for a level just built by today's generators: its pins are seeds, so on an older or hand-edited level all the
+other sections come out new too (it prints `!!` then).
+
 **One section at a time (2026-12-01).** A built level changes one section at a time: `typebuild <brief> --run --section 3[,5]
 [--seed N | --seed 3:10435,12:10527]` (one seed, or a seed per section) pins every other section to the seed, seed slot and tier its spec's `sectionsInfo` recorded (`seed`, `kk`, `tier`),
 so they come out the same and their checks are cache hits; the named sections leave their old seed out (or take `--seed N`)

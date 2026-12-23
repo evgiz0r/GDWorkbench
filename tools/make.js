@@ -384,9 +384,21 @@ function signPlace(spec, objects, header, t0, t1, sc, dx) {
     return { cam: cams[k0], top: best.top, where: best.where, cover: best.cover, why: cands.map(c => c.where + " " + Math.round(c.cover * 100) + "%").join(", ") };
   } catch (e) { return null; }
 }
-let LAST_RUN = null;
-function outroArrival(spec, col) {
+let LAST_RUN = null, OWN_RUN = null;
+// THE PLAN OF THE LEVEL BEING BUILT COMES FIRST (2026-12-23): its own presses (spec.seedPresses) played on the objects placed so far.
+// The last build's route alone made a build depend on what was built before it: after section 8 of Hellgate 1:34 was swapped, the first
+// build put the run-on on the roof, where the OLD level's ball had ended, and the second one on the floor (tests/end_runon.js)
+function ownRun(spec, objects, header) {
+  if (!Array.isArray(spec.seedPresses) || !spec.seedPresses.length || !objects) return null;
+  if (!OWN_RUN || OWN_RUN.spec !== spec || OWN_RUN.n !== objects.length) {
+    const SS = require("./seedsolve.js"), w = GD.playWorld(GD.makeWorld(objects.slice(), header));
+    OWN_RUN = { spec, n: objects.length, path: GD.run(w, SS.seedEvents(SS.timed(w, spec.seedPresses))).path };
+  }
+  return OWN_RUN.path;
+}
+function outroArrival(spec, col, objects, header) {
   try {
+    const own = arrivalAt(ownRun(spec, objects, header), col); if (own) return own;
     const f = path.join(__dirname, "..", "levels", slug(spec.name) + ".gdlvl");
     if (!fs.existsSync(f)) return null;
     // the last build's route is replayed once per process and level file, without the triggers that only move deco (GD.playWorld:
@@ -396,12 +408,14 @@ function outroArrival(spec, col) {
       const { level: lv, levelStr: ls } = require("./io.js").readGdlvl(f), sol = require("./solutions.js").get(ls, true);
       LAST_RUN = { key, path: sol && sol.ok && sol.events ? GD.run(GD.playWorld(GD.makeWorld(lv.objects, lv.header)), sol.events).path : null };
     }
-    if (!LAST_RUN.path) return null;
-    const s = LAST_RUN.path.find(q => GD.progressX(q) >= col * 30) || null;
-    if (!s || s.dead) return null;
-    const SP = { 0: "0.5x", 1: "1x", 2: "2x", 3: "3x", 4: "4x" }, sp = typeof s.sp === "string" ? s.sp : SP[s.sp] || "1x";
-    return { mode: s.mode, grav: s.grav, mini: !!s.mini, speed: sp, row: +((s.y - 15) / 30).toFixed(1) };
+    return arrivalAt(LAST_RUN.path, col);
   } catch (e) { return null; }
+}
+function arrivalAt(run, col) {
+  const s = run && run.find(q => GD.progressX(q) >= col * 30);
+  if (!s || s.dead) return null;
+  const SP = { 0: "0.5x", 1: "1x", 2: "2x", 3: "3x", 4: "4x" }, sp = typeof s.sp === "string" ? s.sp : SP[s.sp] || "1x";
+  return { mode: s.mode, grav: s.grav, mini: !!s.mini, speed: sp, row: +((s.y - 15) / 30).toFixed(1) };
 }
 let OBJ_COLOUR = null, ZOOM_CENTRE = true, CAMERA = false, MARK_SPEC = null, OBJOPT = true;
 function build(spec, specFile = "spec", opts = {}) {
@@ -543,7 +557,7 @@ function build(spec, specFile = "spec", opts = {}) {
     const col = Math.ceil(Math.max(...objects.filter(o => !["decoration", "trigger"].includes(GD.objInfo(o.id).kind)).map(o => o.x)) / 30) + 3;
     // where the player comes in: spec.outro.arrive, else the last build's saved route at that column (the reset is then
     // one portal per change, never the old full-height walls: 2026-11-28, tools/portalwalls.js)
-    const arrive = (spec.outro && spec.outro.arrive) || outroArrival(spec, col);
+    const arrive = (spec.outro && spec.outro.arrive) || outroArrival(spec, col, objects, header);
     if (!arrive) console.log("   outro: arrival not known yet (no saved route of the last build) -- full-height reset walls; build again to slim them");
     const o = require("./autobricks.js").outro(seed, arrive);
     for (const e of o.entries(col)) objects.push(toObj(e, specFile));
@@ -594,7 +608,7 @@ function build(spec, specFile = "spec", opts = {}) {
       let endX = playEnd, secsRun = null;
       if (!during) {
         const tRun = tOfX(playEnd) + 0.3 + hold, runX = xOfT(tRun), c0 = Math.ceil(playEnd / 30) + 1, c1 = Math.ceil(runX / 30) + 1;
-        const arr = outroArrival(spec, c0), grounded = arr && /^(cube|ball|robot|spider)$/.test(arr.mode);
+        const arr = outroArrival(spec, c0, objects, header), grounded = arr && /^(cube|ball|robot|spider)$/.test(arr.mode);
         let added = 0;
         if (grounded && arr.row > 0.5) {   // the player runs on a block row (on the ground row GD's ground holds it)
           const r = arr.grav < 0 ? Math.round(arr.row) + 1 : Math.round(arr.row) - 1;

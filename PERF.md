@@ -289,15 +289,34 @@ The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make
 |---|---|---|---|
 | layout + solve + deco | ~7 min | 34-40 s | windows carried over, play worlds, all cores (above) |
 | the hand's round (`handround.js`) | 298 s, 83 s with today's 17 steps | 39 s (the full 3:51 level 443 -> 151 s, both the same spec and route to the byte) | its 17 steps and 11 looks at the level in ONE warm worker (`tools/inproc.js`): each node of its own read, compiled and warmed up the same `make.js` and physics again. In it a build of the level is 0.3 s after the first 1.3 s (`make.js` keeps its last route run, `lib/pixelart.js` the end sign's drawing). Before that, 298 -> 36 s with fewer steps: its grace checks (`transitions.js`) start each try where the change is: the route runs once in the same world, then every try carries on from it |
+| each make inside it (dressed level, 60k objects) | 32 s | 23 s, the same file to the byte | its timing windows are carried from build to build now (below); garbage collection is 6 s of what is left |
 | would-be patches, the swapped section (`needs.js --sections`) | 36 s | 5 s | the orbs, dead ends and landings of that stretch only, in one play world |
 | would-be patches, the whole level | 284 s | 9 s (54 s at first), the same findings | the same; "unplanned landings" (tools/landskip.js) tries each press from the route's own state and stops once back on it: 28 s -> 4 s, checked by tests/landskip.js against whole runs |
 | where the next section can start (`entryRange`) | 60 s, one core | 111 -> 72 s for the sections stage it sits in, then the trials of EVERY section asked in one batch | its 6-8 trial pieces made side by side |
 | a click-by-click piece (`stepcube` and the other step types) | 8.8 s, 6.3 s (two cubes), robot 2.5 s, ball 2.4 s, spider 1.7 s | 3.5, 2.8, 1.2, 1.4, 1.2 s, the same pieces | `lib/planreplay.js` keeps its last 16 built maps with their worlds (`built()`), and stepgen's spike table shares one cache over its tries: the same map was built again for each question about it |
-| the whole swap | 12.2 min | 4.2 min from an empty piece cache | 6.4 with the first four rows, 5.1 with the pieces side by side, 5.2 -> 4.2 min with the warm hand's round, the batch of entries and the quicker pieces (old and new code run from the same clean start, empty piece cache: the same level file to the byte). Now: sections 1.9, make 0.5, needs 0.1, hand's round 0.8, make again 0.5 min |
+| the whole swap | 12.2 min | 3.2 min from an empty piece cache | 6.4 with the first four rows, 5.1 with the pieces side by side, 5.2 -> 4.2 min with the warm hand's round, the batch of entries and the quicker pieces (old and new code run from the same clean start, empty piece cache: the same level file to the byte). Then 3.2 with entry rows from drafts and the timing windows kept: sections 71, join check 22, make 29, needs 4, hand's round 41, make again 21 s |
+| one section and NOTHING else (`swapsection.js --write`, then `make.js`) | not possible | 1 min: 29 s for 8 seeds tried in the level, 31 s for the dressed level | see below: this is the one to use on a built level |
 
 - **A try stopped early starts the next one** (`lib/runcache.js` "parts"): the cache kept only runs that reached their own end, so a tool that
   asks about one spot after another in a level nobody had run whole replayed it from its first tick each time. A run stopped by
   `until` is now kept to start from (never joined, never handed out as an ended run). `node tests/runcache.js`, ~30 s.
+- **Timing windows are kept from one build to the next** (2026-12-23; before, a build said "0 carried" and measured all of them again, twice).
+  Five causes, each enough to lose them: an empty cache of the same level counted as a hit; edits at both ends of a level were one stretch,
+  the whole level (`influence().ranges` now has each edit's own); windows measured on the unfinished level were saved under the finished
+  one with the wrong object numbers (`solutions.js` `writtenWorld`; this also gave the last inputs windows of a level with another end); an object in
+  memory and the same one read from its file had two keys (`incsolve.js` `objKey`, places to a millionth); the 2,800 buried blocks that `thin.js`
+  takes out read as 2,800 edits (`playDiff`). `node tests/written_windows.js`: carried windows equal a measurement from nothing.
+  They are kept where the play is the same at the same place: after `swapsection.js` 146 of them, none after a `typebuild --section` that
+  changed every section (next line).
+- **`typebuild --section` on an older level changes the whole level** (found 2026-12-23): it pins a section's SEED, and today's generators
+  make another piece from it, and the hand's edits go. Hellgate 1:34, section 8 asked: all 13 came out new. It says so now (`!!`).
+  `tools/swapsection.js` works on the built spec: the same columns, the rest untouched to the object, nothing after it moves in time.
+- **A build no longer looks at the one before it for the end**: the ground under the end sign (and the outro's portals) came from the last
+  build's route, so the first build after a change could put it on the roof where the old level had ended. `make.js` plays the spec's own
+  presses on the level it is building first (`ownRun`), and falls back to the old route only when they do not get there. All specs
+  that build in the cloud come out the same; the swapped Hellgate now comes out right the first time (`tests/end_runon.js`).
+- **Entry rows from drafts**: `typebuild.js` `entryAsks` only asks which row a trial piece starts on, so its trials are drafts (no timing
+  polish): the same rows, 33 of 33 compared.
 - **A tool that tries many changes on one level** runs the route once first in the world it will use, passes `from` and `until`
   (`maxTicks` is not an option of `GD.run`: it was silently ignored in `orbneed.js`, whose every try ran to the level's end), and works in
   `GD.playWorld(w)`.
@@ -320,7 +339,9 @@ The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make
 - **A saved route for every level**: on 2026-12-23 32 of 105 levels in levels/ failed tests/saved_routes.js. `node tools/routefix.js
   <levels> --solve --jobs 3` solved, mended or borrowed them (1-60 s of search a level, 40-370 s with the human plan and every timing window,
   beside other jobs); `--taps` split long holds (11 levels, 1-30 s each). What is left is in tests/known_failing.json.
-- **`tools/testall.js`-size checks**: tests/saved_routes.js runs in 4 processes on play worlds (over 2 min -> 43 s).
+- **`tools/testall.js`-size checks**: tests/saved_routes.js runs in 4 processes on play worlds (over 2 min -> 43 s). A long test that answers
+  `--parts` with one argument a line is run as that many jobs: tests/sectiongen.js, over 7 minutes and always stopped at the time limit, is
+  27 parts, 226 s on 3 cores, all pass. Its last check (wall fill) had never been reached.
 
 ### One class of state (2026-12-23)
 
