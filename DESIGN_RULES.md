@@ -380,6 +380,6 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 ## Where we are weak (2026-12-23)
 
 - After every build, `node tools/gaps.js round <level>`: every measure at once, a ranked list in GAPS.md, better or worse than the round before. Fix the top rows where they come from (generator, deco pass), not on the one level.
-- A click must matter: leaving it out, holding or tapping wildly ends the run soon (tools/awkward.js `ignore`, `useless`; rules.js "awkward").
-- Never a landing the player has to predict: no raised block behind a spike and a gap (tools/awkward.js `trap`).
+- A click must matter: leaving it out, holding or tapping wildly ends the run soon (tools/awkward.js `ignore`, `useless`, `free`; rules.js "awkward").
+- Never a landing the player has to predict: no raised block behind a spike and a gap (tools/awkward.js `trap`), no hazard within 0.45 s of a slope's end (`rush`), no leap of 3+ rows down on to the first blocks of the next place (`drop`).
 - No structure without lines inside or motion on it for a whole part (tools/dull.js).
