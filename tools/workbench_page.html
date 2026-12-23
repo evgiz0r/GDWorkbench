@@ -95,7 +95,7 @@ details.help{color:var(--dim);font-size:12px;padding:0 10px 8px}details.help sum
 <!--LIBS-->
 <script>
 "use strict";
-const S = GD.SCENE, TPS = 240, $ = id => document.getElementById(id);
+let S = GD.SCENE; const TPS = 240, $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d"), tl = $("tl"), tctx = tl.getContext("2d"), ov = $("ov");
 const DPR = () => Math.min(2, window.devicePixelRatio || 1);
 const store = { get(k, d) { try { const v = localStorage.getItem("wb:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -122,6 +122,20 @@ async function readAll(path) {
   return new Blob(parts);
 }
 async function readJsonGz(path) { const b = await readAll(path); return JSON.parse(await new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).text()); }
+// the lib/ a version was checked with (row.engine -> workbench/engines/<hash>.js.gz), so it plays here as it did there; a row
+// without one runs on the lib/ this page was built with. The name is the text's own sha-256: anything else is not run.
+const engines = new Map();
+async function engineOf(row) {
+  const h = row.engine; if (!h || !/^[0-9a-f]{16}$/.test(h)) return GD.SCENE;
+  if (!engines.has(h)) engines.set(h, (async () => {
+    const b = await readAll((await findRoot()) + "/engines/" + h + ".js.gz"), buf = await new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    const sum = [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map(x => x.toString(16).padStart(2, "0")).join("").slice(0, 16); if (sum !== h) throw new Error("engine " + h + " is damaged");
+    const s = document.createElement("script"); window.WB_ENGINE = null; s.textContent = new TextDecoder().decode(buf); document.head.append(s); s.remove();
+    if (!window.WB_ENGINE) (0, eval)(new TextDecoder().decode(buf));   // a page that runs no added script may still run this
+    if (!window.WB_ENGINE) throw new Error("engine " + h + " did not start"); return window.WB_ENGINE.SCENE;
+  })());
+  try { return await engines.get(h); } catch (e) { engines.delete(h); console.warn(e); return GD.SCENE; }   // better this page's own than nothing
+}
 async function scan(user) {
   $("rf").classList.add("go");
   try {
@@ -161,18 +175,25 @@ let opening = 0;
 let wantT = null; // seconds asked by a #<base>--t<s> link
 async function open(base, path) {
   const v = st.levels.get(base); if (!v) return;
-  path = path || v.vers[0].path; const my = ++opening;
+  const asked = !!path; path = path || v.vers[0].path; const my = ++opening;
   st.cur = base; st.seen[base] = v.vers[0].stamp; store.set("seen", st.seen); store.set("last", base);
   history.replaceState(null, "", "#" + encodeURIComponent(base));
   renderList(); $("lvName").textContent = pretty(base); $("lvNote").textContent = "loading…"; msg("Loading " + pretty(base) + "…");
   stop(); st.L = null; draw();
   try {
-    const row = await readJsonGz(path); if (my !== opening) return;
-    msg("Getting the route ready…"); await new Promise(r => setTimeout(r, 30));
-    const L = S.prepare(row.level, row.solution && row.solution.events); if (my !== opening) return;
+    // the newest version that plays to the end (one put by an older tool may not): he is not shown a replay that dies unless he picks it
+    let row, L, scene, older = false;
+    for (const p of asked ? [path] : v.vers.slice(0, 4).map(x => x.path)) {
+      const r = await readJsonGz(p); if (my !== opening) return;
+      msg("Getting the route ready…"); const sc = await engineOf(r); await new Promise(q => setTimeout(q, 30)); if (my !== opening) return;
+      const l = sc.prepare(r.level, r.solution && r.solution.events);
+      if (!L || !l.death) { older = !!L; row = r; L = l; scene = sc; path = p; }
+      if (!l.death || l.death.noRoute) break;
+    }
+    if (my !== opening) return; S = scene;
     st.L = L; st.row = row; st.curPath = path; st.k = 0; renderVers();
     $("lvName").textContent = row.name || pretty(base);
-    $("lvNote").textContent = (row.note || "") + (L.death ? (L.death.noRoute ? " · no route yet: the camera runs through" : " · the route dies at " + L.death.t.toFixed(1) + " s") : "");
+    $("lvNote").textContent = (older ? "the newest version does not play to the end yet, this is the one before it · " : "") + (row.note || "") + (L.death ? (L.death.noRoute ? " · no route yet: the camera runs through" : " · the route dies at " + L.death.t.toFixed(1) + " s") : "");
     L.ovMap = null; drawOverview();
     const saved = store.get("view:" + base, null);
     if (saved) { Object.assign(st.view, saved.view); st.zg = 1; st.k = saved.k || 0; st.follow = false; } else gameZoom();
@@ -185,7 +206,7 @@ const audio = new Audio(); audio.preload = "auto"; let songUrl = null, songOff =
 async function loadSong(row) {
   audio.pause(); if (songUrl) { URL.revokeObjectURL(songUrl); songUrl = null; } audio.removeAttribute("src"); st.grid = null;
   const s = row.song || {}; songOff = +s.offset || 0; if (!s.id) { st.songNote = "no song"; return; }
-  const g = window.SONG_GRIDS || {}; st.grid = g["/song/custom/" + s.id + ".ogg"] || g["/song/custom/" + s.id + ".mp3"] || null;
+  const g = window.SONG_GRIDS || {}; st.grid = row.grid || g["/song/custom/" + s.id + ".ogg"] || g["/song/custom/" + s.id + ".mp3"] || null;
   const p = st.songs && st.songs.get(String(s.id)); if (!p) { st.songNote = "song " + s.id + " not in the workbench yet"; return; }
   st.songNote = "song loading";
   try { const b = await readAll(p); if (st.row !== row) return; songUrl = URL.createObjectURL(new Blob([b], { type: p.endsWith(".ogg") ? "audio/ogg" : "audio/mpeg" })); audio.src = songUrl; st.songNote = ""; }

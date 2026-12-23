@@ -66,21 +66,30 @@ A level with no custom song (`official: 0`, GD's default) shows "no song": give 
 - `lib/scene.js` (node + browser): `prepare(levelStr, events)` (the run, the look timeline, vfx, an x index), `draw(ctx, L,
   view, k, opt)` (GD layer order; layout-only past 260 blocks wide), `follow` (the game-like camera; a level with its own zoom / camera offset / static camera gets GD's view centre and zoom from lib/vfx.js centresOf + zoomAt, and the page multiplies that zoom into its scale while following), `overview`, `tickNear`.
   In a level that turns its gameplay (2900 channels) triggers are timed by lib/vfx.js `chanTimes` (the channel walk), not
-  by x (2026-12-14, LOOP.md); the page has the libs inlined, so a lib change shows only after a rebuild + republish.
-- `tools/workbench_page.html` (the page), `tools/workbench.js` (build / put / migrate / song / ls).
+  by x (2026-12-14, LOOP.md); the page has the libs inlined, but plays each version on the version's own engine (below), so only the page's own code (and rows with no engine) needs a republish.
+- `tools/workbench_page.html` (the page), `tools/workbench.js` (build / put / check / engines / migrate / song / ls).
 - Testing headless: open the built index.html in Playwright with a fake `claude.use` that serves `files` from
   /mnt/project-files and an in-memory `db` (how it was checked 2026-12-14: tower, rainbow road, rgb dream, phone 390x780).
 
-## A dying cube means a version with no route (or a stale one)
+## Nothing that dies gets in (2026-12-23)
 
-The page plays the row's `solution.events`; with none, or with a route made for an older build, the cube dies and the camera
-goes on as a ghost. Put a level WITH its clearing route: `wip.js put` takes `<level>.planned.json` or the saved route by
-itself; `node tools/workbench.js put <level.gdlvl> --session <s> --route <route.json>` for a level outside wip (name the
-file by its base: the folder is the file name). Check first with the page's own code: `lib/scene.js` `prepare(levelStr,
-events).death` is null when it clears. 2026-12-14: RGB dream v26 (its planned.json), prison v2 maze (f0-0-0-0) and
-RainbowRoad v19 (an old 12-12 route on a rebuilt level; v19's ring ending needed 3 presses past the spec's seedPresses,
-now levels/gdlm_113_rainbow_road.planned.json) were put again with clearing routes. The prison lab's random 1912 roll
-can't be one route: the viewer shows a fixed pick.
+Evgeni: "if you see it dies, just don't show me." Night Slalom and full Hellgate had cleared for us and died in his viewer. Cause:
+the page carried the `lib/` of its last publish, while each version was solved on newer (or a branch's) physics, so the same
+presses died in the page. Fixed for every level:
+
+- **Each version names its engine.** `putRow` (tools/workbench.js) replays the version from start to end with the page's code as
+  one script (every lib the page uses, `engineText`), and writes that script to `workbench/engines/<sha256, 16 hex>.js.gz`; the row
+  carries `engine` and `checked {dur, at}`. The page runs the version on that engine, so what was checked is what he sees; later
+  physics changes or a branch's physics need no republish and break no old version.
+- **`wip.js put` refuses a replay that does not reach the end** (dies, or no route): `!!! workbench: REFUSED ...`, exit 2, nothing
+  written. With no saved route it solves first in the background and puts after. `--ghost` = on purpose, a layout with no route.
+  Give it the clearing route: `<level>.planned.json` or the saved one is taken by itself; `node tools/workbench.js put <level.gdlvl>
+  --session <s> --route <route.json>` for a level outside wip.
+- **The page skips a newest version that dies** (put by a checkout older than this): it opens the one before it and says so.
+- `node tools/workbench.js check [rows]` = every version replayed on its own engine. `engines [--dry] [--from <checkout>]
+  [--history <full clone>] [--shard i/n]` gives old versions theirs: today's physics, else the physics of their day; one that
+  clears on none goes to `workbench/held/<base>/` (kept, not listed).
+- Put from the checkout that built the level: its engine goes along. Test: `node tests/workbench_page.js` (the real page, headless).
 
 ## Open
 

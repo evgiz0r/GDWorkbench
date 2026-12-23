@@ -1,4 +1,8 @@
-// node tools/wip.js put <level.gdlvl> --session <name> [--note "what changed"] [--no-solve] [--no-shots] [--plan <plan.json>] [--wait]
+// node tools/wip.js put <level.gdlvl> --session <name> [--note "what changed"] [--no-solve] [--no-shots] [--plan <plan.json>] [--wait] [--ghost]
+//   THE WORKBENCH VIEWER TAKES ONLY A LEVEL WHOSE REPLAY REACHES THE END (Evgeni 2026-12-23: "if you see it dies, just don't
+//   show me"): the replay runs first in the viewer's own code (tools/workbench.js putRow); one that dies, or has no route, is
+//   not written there, said loudly, exit code 2 -- unless a solve runs after it, which puts it in once its route clears.
+//   --ghost: a layout with no route goes in on purpose (the camera runs through it).
 //   Never waits on a solve (2026-11-26: a put of an autobeat level with no saved route solved it inline for 26 min, and the
 //   build stayed off the viewer): the level is written AT ONCE with the best route at hand --
 //     --plan <plan.json>: the level's own planned presses ({ok, events, dieX?, why?}: a layout's plan, e.g. the whiteboard's
@@ -75,7 +79,7 @@ if (require.main !== module) { /* a library: list(), phoneRow() ... */ } else if
     else if (process.env.GDLM_WIP_BG !== "0") { entry.solving = startSolve(session, base, hash); writeJSON(metaFile, entry);
       console.log(`wip: the solve runs in the background (heavy job, pid ${entry.solving.pid}, ${entry.solving.est || "time not measured"}); log ${entry.solving.log}`); }
   }
-  phoneRow(session, base, L, history.length, note, entry.solution, made);
+  if (!phoneRow(session, base, L, history.length, note, entry.solution, made, !!entry.solving) && !entry.solving) process.exitCode = 2;
 } else if (args[0] === "solve") {
   const [session, b] = String(args[1] || "").split("/");
   if (!session || !b) { console.log("usage: node tools/wip.js solve <session>/<base> [--hash <h>]"); process.exit(1); }
@@ -190,11 +194,11 @@ function solveJob(session, b, hash) {
   m = read();   // again: a put may have come in meanwhile
   if (!m || (hash && latest(m) !== hash)) { console.log(`wip solve: done in ${secs} s, but the entry holds a newer level now (the route is in the solutions cache)`); return; }
   delete m.solving;
-  if (err) { m.solveError = String(err.message || err).slice(0, 300); writeJSON(metaFile, m); console.log("wip solve: FAILED: " + err.stack); process.exitCode = 1; return; }
+  if (err) { process.exitCode = 1; m.solveError = String(err.message || err).slice(0, 300); writeJSON(metaFile, m); console.log("wip solve: FAILED: " + err.stack); return; }
   m.solution = sol; delete m.solveError;
   writeJSON(metaFile, m);
   console.log(`wip solve: ${session}/${b}: ${sol.ok ? "beaten" : "not beaten"} (${(sol.events || []).length} inputs, ${secs} s) -- the viewer shows it on refresh`);
-  phoneRow(session, b + ".gdlvl", L, m.version, m.note || "", sol, m.made || m.updated);
+  if (!phoneRow(session, b + ".gdlvl", L, m.version, m.note || "", sol, m.made || m.updated)) process.exitCode = 2;
 }
 
 function list() {
@@ -208,16 +212,18 @@ function list() {
 // The workbench viewer (WORKBENCH.md) reads the project's files: each put (and the background solve after it) leaves the
 // version as one gzipped row in /mnt/project-files/workbench/levels/<base>/ (tools/workbench.js putRow). The page lists that
 // folder by itself: no ArtifactData call, no republish, no size limit.
-function phoneRow(session, base, L, version, note, solution, made) {
+// false = refused: its replay does not reach the end there (true also where there is no workbench folder: nothing to refuse)
+function phoneRow(session, base, L, version, note, solution, made, solving) {
   const { songOf } = require("./index_levels.js");
   try { const c = require("./solutions.js").get(L.levelStr, true);
     if (solution && !solution.windows && c && c.windows && JSON.stringify(c.events) === JSON.stringify(solution.events)) solution = Object.assign({}, solution, { windows: c.windows, win: c.win }); } catch (e) {}
   const row = { name: L.name, session, file: "local/wip/" + session + "/" + base, level: L.levelStr, song: songOf(L.rec, L.level.header),
     version, note, updated: made || new Date().toISOString(), made: made || undefined, solution };   // the version's time, not the row's
-  let f = null;
-  try { f = require("./workbench.js").putRow(row, base, session); if (f) console.log(`workbench: ${f} (the viewer lists it within a minute: link:workbench)`); }
-  catch (e) { console.log("workbench: not written: " + e.message); }
+  let f = null, ok = true;
+  try { f = require("./workbench.js").putRow(row, base, session, { ghost: args.includes("--ghost") }); if (f) console.log(`workbench: ${f} (the viewer lists it within a minute: link:workbench)`); }
+  catch (e) { ok = false; console.log(e.code === "DIES" ? "!!! workbench: " + e.message + (solving ? " (The solve running now puts it in when its route clears.)" : "") : "workbench: not written: " + e.message); }
   if (f) shotsOf(f);
+  return ok;
 }
 // Evgeni 2026-12-14: "take like 1-2 screenshots before posting a level in the viewer especially in more complex parts".
 // Every version gets a frame sheet drawn by the viewer's own code (tools/wbshots.js: start, mode changes, zooms / cameras,
