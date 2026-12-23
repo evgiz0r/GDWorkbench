@@ -529,5 +529,9 @@ His notes in one line each, and what answers them now (level and shared tool):
 - **The looks build (PR 880, commit aa56c989) CLEARED real GD on the first attempt too** (`knowledge/labs/gdlm121_full_run13.txt`): same flight,
   GD ignores the lifted portal pictures. Five gates drawn 1.3 as tall were still cut by 11 units; tools/portalseat.js measures each at its own height
   now (19 lifted, 0 cut, looks only, same 349 presses).
+- **The picture follows the player, 2026-12-23 night** (our view follows GD's zoomed bands since PR 889, and showed it): he got to the very edge of the
+  screen at 104.7 and 121.9 s and close to it at 13 and 187 s; the view goes there with him now (`camplan.js --edges`, a step of `handround.js`). The spider at
+  40.9, 43.6, 46.9 and 49.0 s held on to its band's invisible roof, 10 units under the ceiling or in open air: that part is zoomed out a little more (0.74),
+  so he reaches the real ceiling, and at 49 s there is one. Same 349 presses, clears in the sim, `bandride.js` 0; not played in GD.
 - Left as is: 1.7 s with no click out of the ship at 211 s (the ship is let go there), holding lives 2.0-2.3 s past a few clicks at 44.5 and 199.6 s (then
   dies), two hops in the second wave that a tap can kill.

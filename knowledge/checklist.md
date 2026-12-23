@@ -1288,6 +1288,10 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
         (actdeco.js flute, forgedeco.js `owns`): look at a frame mid-beat, no number check yet.
   - [ ] Portals, orbs, spikes and blocks don't fade in at the screen's side, so the next target is seen in full: make.js (`gdedge.still`).
   - [ ] The next platform or dash target is in the picture before the click, and the zoom is not one close value all level: `awkward.js` unseen, `tools/camplan.js`.
+  - [ ] The player is never at the very top or bottom of the picture: `tools/camplan.js <spec> --route r --edges` (full Hellgate 104.7 and 121.9 s,
+        2026-12-23, seen only once our view followed GD's zoomed bands; handround.js runs it).
+  - [ ] A ball / spider never holds on to an invisible roof just under the real one: a zoom sizes its band; `bandride.js` (rules.js "band ride"), and
+        camplan.js opens such a part until he reaches the real ceiling (full Hellgate's spider, 41-49 s, 10 units under it, once in open air).
   - [ ] The end: no dead no-play (an auto on the beat, `tools/autoend.js`), and floor and roof run on past the last frame (forge does it; `tools/endfall.js` for the floor under the player). Not caught by a tool yet: a structure cut off in view in other dressings.
   - [ ] A wave slides only in a tight tube or to pass a gap: `flowcheck.js` / `flybench.js` slide share.
   - [ ] A wave's path is clear at a glance: one corridor width through a phrase, phrases that come back, floors that hold only where a slide is planned; a mini or fast stretch lasts 2 s+, no gravity portals back and forth (`tests/flyphrases.js`; 2026-12-23).
