@@ -7,7 +7,7 @@
 // (lib/difficulty.js DIFF_V2.HOLD) counts them lower, and on Hard+ a generator should block one with a forced release
 // (a ceiling spike or a gap a held bounce dies in). Fine on Easy / Normal. Replays only: well under a second a level.
 "use strict";
-const fs = require("fs"), path = require("path"), vm = require("vm");
+const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("./io.js");
 const DF = require("../lib/difficulty.js");
 const R = path.join(__dirname, "..");
@@ -24,10 +24,10 @@ function holds(levelStr, events) {
 
 function main() {
   const args = process.argv.slice(2), ji = args.indexOf("--json"), jout = ji >= 0 ? args.splice(ji, 2)[1] : null;
-  const ctx = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(R, "viewer", "levels.js"), "utf8"), ctx);
+  const list = require("./viewer_routes.js").levels();
   const out = [];
   for (const a of args) {
-    const e = ctx.window.GD_LEVELS.find(e => e.file.toLowerCase().endsWith(path.basename(a).toLowerCase()) || e.name.toLowerCase().startsWith(a.toLowerCase()));
+    const e = list.find(e => e.file.toLowerCase().endsWith(path.basename(a).toLowerCase()) || e.name.toLowerCase().startsWith(a.toLowerCase()));
     if (!e || !e.solution || !e.solution.events) { console.log(`${a}: no saved route`); continue; }
     const Lv = readGdlvl(path.join(R, e.file)), q = holds(Lv.level, e.solution.events);
     console.log(`${e.name}: ${q.held} of ${q.cube} cube taps a hold takes` + (q.runs.length ? ": " + q.runs.map(([a, b, n]) => `${a}-${b} s (${n})`).join(", ") : ""));

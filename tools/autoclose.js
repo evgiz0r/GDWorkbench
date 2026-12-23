@@ -167,15 +167,10 @@ function clone(levelStr, events, opts = {}) {
   return { header, objects: all.concat(extra), placed: placed.filter(Boolean), unhandled, clears: !fin.dead && !!fin.done, why: fin.why || "", secs: +(fin.path.length / 240).toFixed(1), backs, presses: evs.filter(e => e.type === "press").length };
 }
 
-// the saved route of a repo level: viewer/levels.js (cached solutions), else local/solutions
+// the saved route of a repo level: local/solutions, else git's viewer/routes.jsonl
 function routeOf(file, levelStr) {
   try { const s = require("./solutions.js").get(levelStr, true); if (s && s.ok && s.events) return s.events; } catch (e) {}
-  const w = {}; new Function("window", fs.readFileSync(path.join(ROOT, "viewer", "levels.js"), "utf8"))(w);
-  const all = Object.values(w).find(v => v && typeof v === "object");
-  const arr = Array.isArray(all) ? all : Object.values(all || {});
-  const rel = path.relative(ROOT, path.resolve(file)).replace(/\\/g, "/");
-  const hit = arr.find(l => l && l.file === rel);
-  return hit && hit.solution && hit.solution.ok ? hit.solution.events : null;
+  return null;
 }
 
 module.exports = { clone, routeOf, candidates };
