@@ -38,3 +38,29 @@ FINE
 No white shapes, no missing pieces found, nothing covers the player except the portal flash (73.8, 93.0; he stays visible in it). No open gaps in the
 turning walls. Suns, orbs and gears are round. The mirrored part (73.9 to 93.0) reads right, arrows and signs included.
 Not checked: pictures are single moments, so a pop between two of them would be missed.
+
+REBUILT VERSION (2026-12-23, level at commit 8c7792e3, tree at 879026bf): 3 runs, 3 clears on the first attempt
+1 and 2: speed runs, no pictures. Both complete after 38668 ticks (161.1 s). Load 0.77 / 0.63 s, 142,744 objects. 60 fps (PC's cap) and 1% low
+   57-58 in all 12 stretches, both runs. Frames over 20 ms: 5 in run 1 (4 harbour, 1 tree), 1 in run 2 (harbour); one over 33 ms in each, harbour.
+3: picture run, 27 pictures, each looked at (local/shots/towers/123_rebuilt on the PC, GD art, not in git).
+Game vs sim, same in all 3: no x parting; first height parting over 0.5 unit still at 153.65 s (tick 36877, 1.5 units).
+
+FIXED
+- Wall joins: the thick wall now grows to a point out of the thin rail. No stumps, loose strips, gaps or see-through pieces at 25.6, 51.4, 74.0, 106
+  and 134.6.
+- Tree: no knots or lines floating in the sky, no grey round blobs.
+- Station: planet sits behind every module and panel (139, 144.5). The ring is a clean closed oval.
+- End sign: on the moon and readable by 159.0 already (sharp and centred at 160.3). At 159.0 its left half still crosses a castle tower.
+- The bottom spike wall runs on under the bridge to the end wall.
+
+BETTER, STILL VISIBLE
+- Mirror turns: no black or empty sides any more; GD's cave background shows there in the scene's colours. The strip still has hard straight edges.
+  First turn (73.8, 73.9): dark wine and bright pink rock beside a purple-orange sunset, so it stands out. Second (92.95, 93.05): dark blue-purple
+  beside dark blue-purple, blends well. At 74.0 the picture is full again, with both walls and the lower rail ending just inside the edges.
+
+STILL THERE
+- Moon: the dark notch at its top right and the small dark triangle under it (159.0, 160.3).
+- Tree wall ends beside the trunk: the last piece is half see-through with faded spikes, cut off square (53 both sides, 58 and 60). Small now. On the
+  steep ends the bark splits into stair steps (53 right).
+- Small: ledges by a tower's edge break into stairs (82 and 88 left); faint last pieces of the spike rails at the tower's side (14, 82, 128).
+Nothing new broken. Not checked: moments between the pictures.
