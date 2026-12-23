@@ -1,18 +1,21 @@
-// node tests/winrun.js [--n 12] -- tools/winrun.js's windowed checks give what a full replay gives (GDLM 111's slides and
-// blocker columns tried on them: route clears or not, slide gone or not).
+// node tests/winrun.js [--n 12] -- tools/winrun.js's windowed checks give what a full replay gives (slides left in
+// several towers and Hellgate, blocker columns tried on them: route clears or not, slide gone or not).
 "use strict";
 require("../tools/heavy.js").claim();
 const path = require("path");
 const { GD, readGdlvl } = require("../tools/io.js");
 const SL = require("../tools/slides.js"), WR = require("../tools/winrun.js");
 const ROOT = path.join(__dirname, "..");
-const R = readGdlvl(path.join(ROOT, "levels/gdlm_111_tower_5.gdlvl"));
-const events = require(path.join(ROOT, "levels/gdlm_111_tower_5.planned.json")).events;
 const N = +(process.argv[process.argv.indexOf("--n") + 1] || 0) || 12;
-const B = WR.base(GD, R.level.objects, R.level.header, events);
-if (!B.ok) { console.log("FAIL: the route does not clear"); process.exit(1); }
-const sl = SL.slides(GD, B.w, events, B.run.path, { paths: true });
+// (more than one level: a route mended or built better may leave no slide in one of them)
+const LEVELS = ["gdlm_111_tower_5", "gdlm_105_random_tower", "gdlm_89_tower_of_faces", "gdlm_44_hellgate_full"];
 let bad = 0, n = 0, tw = 0, tf = 0;
+for (const lv of LEVELS) {
+const R = readGdlvl(path.join(ROOT, `levels/${lv}.gdlvl`)), events = require(path.join(ROOT, `levels/${lv}.planned.json`)).events;
+if (n >= N) break;
+const B = WR.base(GD, R.level.objects, R.level.header, events);
+if (!B.ok) { console.log(`FAIL: ${lv}: the route does not clear`); bad++; continue; }
+const sl = SL.slides(GD, B.w, events, B.run.path, { paths: true });
 for (const s of sl) {
   // columns along the slide's path: a 1-3 block stub at the slide's own height (some kill the route, some stop the slide)
   const step = Math.max(1, Math.floor(s.pts.length / 4));
@@ -27,9 +30,10 @@ for (const s of sl) {
     while (k + 1 < p.length && !p[k + 1].dead && p[k + 1].mode === mode) k++;
     tf += Date.now() - t;
     const okR = a.ok === fullOk, okS = b.k === k;
-    if (!okR || !okS) { bad++; console.log(`DIFF at block ${c} row ${r}: route ${a.ok}/${fullOk} slide end ${b.k}/${k}`); }
+    if (!okR || !okS) { bad++; console.log(`DIFF ${lv} at block ${c} row ${r}: route ${a.ok}/${fullOk} slide end ${b.k}/${k}`); }
     n++;
   }
+}
 }
 console.log(`${n} edits: ${bad} differ; windowed ${tw} ms, full ${tf} ms`);
 if (bad || !n) { console.log("FAIL"); process.exit(1); }

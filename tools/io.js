@@ -1,6 +1,6 @@
 // Node-side reading and writing of .gdlvl files (the gzip layers).
 const fs = require("fs");
-const zlib = require("zlib");
+const zlib = require("zlib"), path = require("path");
 // GD.run with lib/runcache.js (exact: a run starts where it first differs from an earlier one): installed on the
 // physics module itself before anything copies it, so lib/natural.js, windows.js and difficulty.js get it too
 const PHYSICS = require("../lib/physics.js"); require("../lib/runcache.js").installRunCache(PHYSICS);
@@ -14,7 +14,30 @@ function pack(text) {
   return GD.bytesToB64url(zlib.gzipSync(Buffer.from(text, "utf8")));
 }
 
+// Many questions about one finished level in one process (tools/rules.js): ONE.on = true reads the file once and gives every
+// check the same world, without the triggers that only move deco (GD.playWorld), so the route is played once instead of once
+// per check and a nudged replay finds its way back onto it. A check that changes the level's objects or its world takes a
+// copy first (tests/rules_parallel.js freezes the level and runs them all).
+// ONE.stretch (tools/rules.js --from / --to / --since) narrows the slow checks to a stretch of the level: their main loops ask
+// inX (a place, units), inTick (a tick of the route) or inSec (its time) and go on to the next one outside it. No stretch: all in.
+const ONE = { on: false, file: null, level: null, world: null, stretch: null,
+  inX: x => { const s = ONE.stretch; return !s || s.ranges.some(([a, b]) => x >= a && x <= b); },
+  inTick: t => { const s = ONE.stretch; return !s || !!s.ticks[Math.max(0, Math.min(s.ticks.length - 1, Math.round(t)))]; },
+  inSec: t => ONE.inTick(t * GD.PHYS.TPS) };
+{ const plain = GD.makeWorld;
+  GD.makeWorld = (objects, header, fx) => {
+    if (!ONE.on || fx) return plain(objects, header, fx);
+    if (!ONE.level || objects !== ONE.level.level.objects || header !== ONE.level.level.header) return GD.playWorld(plain(objects, header));
+    return ONE.world || (ONE.world = GD.playWorld(plain(objects, header)));
+  }; }
+
 function readGdlvl(file) {
+  if (!ONE.on) return readFile(file);
+  const f = path.resolve(file);
+  if (ONE.file !== f) { ONE.level = readFile(f); ONE.file = f; ONE.world = null; }
+  return ONE.level;
+}
+function readFile(file) {
   const rec = GD.parseRecord(unpack(fs.readFileSync(file, "utf8")));
   const levelStr = unpack(GD.getField(rec, "k4"));
   return { rec, level: GD.parseLevel(levelStr), levelStr, name: GD.getField(rec, "k2"), desc: GD.decodeDesc(GD.getField(rec, "k3")) };
@@ -66,4 +89,4 @@ function writeGdlvl(file, rec, level) {
   fs.writeFileSync(file, pack(GD.serializeRecord(rec)));
 }
 
-module.exports = { stillDisks, GD, unpack, pack, readGdlvl, writeGdlvl, strip155, detailFix, coinCount, setCoins };
+module.exports = { ONE, stillDisks, GD, unpack, pack, readGdlvl, writeGdlvl, strip155, detailFix, coinCount, setCoins };

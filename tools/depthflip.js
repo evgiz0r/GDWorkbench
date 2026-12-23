@@ -12,7 +12,7 @@
 // ("depth flip"). check(file) -> {name, issues, rows}.
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
-const fs = require("fs"), path = require("path"), SV = require("./sceneview.js"), { GD } = require("./io.js");
+const fs = require("fs"), path = require("path"), SV = require("./sceneview.js"), { GD, ONE } = require("./io.js");
 const MIN_OBJS = 8, BG = new Set([-5, -3, -1, 1]), NAME = { "-5": "B5", "-3": "B4", "-1": "B3", "1": "B2" }, STEP = 0.25, BUCKET = 120;
 
 function zOf(o) { return +((o.props || {})[24] || 0); }
@@ -31,7 +31,7 @@ function check(file, o = {}) {
     const b = Math.floor(q.x / BUCKET); if (!L.has(b)) L.set(b, []); L.get(b).push(i); }
   if (!movers.size) return out;
   const hits = new Map();
-  for (let t = 0; t <= P.endT; t += STEP) {
+  for (let t = 0; t <= P.endT; t += STEP) { if (!ONE.inSec(t)) continue;
     const st = P.state(t), v = P.view(t, st);
     for (const [k, m] of movers) { const L = statics.get(m.z); if (!L) continue;
       for (const i of m.idx) { if (P.alphaOf(i, st) < 0.3) continue;

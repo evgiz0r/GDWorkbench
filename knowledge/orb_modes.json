@@ -127,7 +127,7 @@
     "dead": null
    },
    "red orb": {
-    "eff": "up 65",
+    "eff": "up 62",
     "dead": null
    },
    "black orb": {
@@ -185,7 +185,7 @@
     "dead": null
    },
    "red orb": {
-    "eff": "up 63",
+    "eff": "up 33",
     "dead": null
    },
    "black orb": {
@@ -293,7 +293,7 @@
   },
   "robot": {
    "yellow orb": {
-    "eff": "up 60",
+    "eff": "up 51",
     "dead": null
    },
    "pink orb": {
@@ -301,7 +301,7 @@
     "dead": null
    },
    "red orb": {
-    "eff": "up 91",
+    "eff": "up 83",
     "dead": null
    },
    "black orb": {
@@ -355,11 +355,11 @@
     "dead": null
    },
    "pink orb": {
-    "eff": "up 29",
+    "eff": "up 26",
     "dead": null
    },
    "red orb": {
-    "eff": "up 65",
+    "eff": "up 43",
     "dead": null
    },
    "black orb": {
@@ -425,11 +425,11 @@
     "dead": null
    },
    "blue orb": {
-    "eff": "up 45",
+    "eff": "up 44",
     "dead": null
    },
    "green orb": {
-    "eff": "down 44",
+    "eff": "down 45",
     "dead": null
    },
    "green dash": {

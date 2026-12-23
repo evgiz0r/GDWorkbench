@@ -19,7 +19,7 @@ const small = { v: 1, name: "test", speed: 1, items: [box(0, 300, 30, 90), box(3
   { k: "stroke", col: "#6ad1ff", path: true, w: 3, pts: [[0, 105], [300, 105], [345, 160], [390, 105], [900, 105]] }] };
 const r = require("../tools/sketchlevel.js").build(small, { GD, beam: 60, log: () => {} });
 assert.ok(r.route.ok, "the small level clears along its path");
-assert.ok(/kA36,60/.test(r.header), "spawn group in the header");
+assert.ok(/kA36,9990/.test(r.header), "spawn group in the header");
 const run = GD.run(GD.makeWorld(r.objects, r.header), r.route.events);
 assert.ok(run.path[0].y > 60, "starts on the first box, not on GD's ground: y " + run.path[0].y);
 assert.ok(!run.path.some(s => s.y < 45), "never down on GD's ground");

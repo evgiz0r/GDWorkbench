@@ -1,6 +1,6 @@
 {
  "name": "GDLM 99 thumper jumper",
- "title": "ThumperJumper-GDWB",
+ "title": "ThumperJumper",
  "desc": "40 s on Thumper: a staircase cube opening, then a different mode every section, the drop at 28 s.",
  "notes": "built by tools/typebuild.js from briefs/99_thumper_jumper.types.json: 5 sections from section types (staircase, ball, wave, flappy, my-mwz1s7po), cut at the song's transitions, feel per section; no lego bricks",
  "song": {

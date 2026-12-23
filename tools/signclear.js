@@ -12,7 +12,7 @@
 if (require.main === module) require("./heavy.js").claim();
 const path = require("path");
 const SV = require("./sceneview.js");
-const { GD } = require("./io.js");
+const { GD, ONE } = require("./io.js");
 
 const gsOf = q => String((q.props || {})[57] || "").split(".").filter(Boolean).map(Number);
 function check(file, o = {}) {
@@ -34,7 +34,7 @@ function check(file, o = {}) {
   // rides with the camera (a move / lock on its group) must stay whole on screen
   const moving = g => !!(P.V.move && P.V.move[g]);
   const seen = new Map(), run = new Map(), t0 = o.from != null ? +o.from : 0;
-  for (let t = t0; t <= P.endT; t += 0.25) {
+  for (let t = t0; t <= P.endT; t += 0.25) { if (!ONE.inSec(t)) continue;
     const st = P.state(t), view = P.view(t, st), list = P.inView(t, st, view), by = new Map(list.map(e => [e.i, e]));
     for (const [g, mem] of signG) {
       const vis = [...mem].map(i => by.get(i)).filter(e => e && e.a > 0.3); if (!vis.some(e => e.q.id === 914)) continue;

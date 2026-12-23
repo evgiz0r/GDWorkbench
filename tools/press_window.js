@@ -27,7 +27,7 @@ for (let t = 0; t < 200000 && s.x < X - 2 && !s.dead; t++) {
   while (ev.length && ev[0].tick === t) { const e = ev.shift(); if (e.type === "press") { press = true; held = true; } else held = false; }
   GD.step(w, s, { press, held });
 }
-const at = () => { const t = JSON.parse(JSON.stringify(s)); t.x = X; t.y = Y; t.vy = VY; t.grounded = VY === 0; return t; };
+const at = () => { const t = { ...s, used: (s.used || []).slice() }; t.x = X; t.y = Y; t.vy = VY; t.grounded = VY === 0; return t; };
 if (s.dead) { console.log(`the level's solution dies before x ${X} (${s.why} at ${s.x.toFixed(0)}): no state to start from`); process.exit(1); }
 const out = [];
 for (let k = 0; k < N; k++) {

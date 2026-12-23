@@ -23,7 +23,7 @@ function offroute(levelStr, events, o = {}) {
     const pre = ev.filter(e => e.tick < t0); let held = false; for (const e of pre) held = e.type === "press";
     for (const [name, f] of Object.entries(STYLES)) {
       const mine = (held ? [{ tick: t0, type: "release" }] : []).concat(f(t0 + 1));
-      const r = GD.run(w, pre.concat(mine), { maxTicks: t0 + secs });
+      const r = GD.run(w, pre.concat(mine), { until: t0 + secs });
       let run = 0, at = null, worst = 0;
       for (let t = t0; t < r.path.length; t++) {
         const s = r.path[t]; if (s.done) break; const d = near(s);

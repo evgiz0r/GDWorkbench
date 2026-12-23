@@ -31,7 +31,7 @@ function structure() {
   if (r.dead) throw new Error("fxtab: the small structure dies: " + r.why);
   return { play, path: r.path };
 }
-const MOMENT = { gateShut: 1, riseReveal: 1, cameraBreath: 1, slabsFall: 1, skyTurn: 1 };
+const MOMENT = { gateShut: 1, riseReveal: 1, cameraBreath: 1, slabsFall: 1, skyTurn: 1, fakeDeath: 1, surge: 1 };
 const PARAMS = { pong: { top: 0, rows: 5 }, stickFight: { top: 0, rows: 5 }, ants: { top: 0, rows: 5, rgb: [235, 200, 120] }, label: { text: "EFFECTS", sub: "a short label on the screen" }, skyTurn: { bg: [70, 20, 40], ground: [120, 40, 60] } };
 
 function one(name, base) {

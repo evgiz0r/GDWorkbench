@@ -13,7 +13,7 @@
 if (require.main === module) require("./heavy.js").claim();
 "use strict";
 const fs = require("fs"), path = require("path");
-const { GD, readGdlvl } = require("./io.js");
+const { GD, readGdlvl, ONE } = require("./io.js");
 
 function skips(levelStr, events) {
   const lv = typeof levelStr === "string" ? GD.parseLevel(levelStr) : levelStr, w = GD.makeWorld(lv.objects, lv.header);   // a level string or {objects, header}
@@ -21,11 +21,11 @@ function skips(levelStr, events) {
   const base = GD.run(w, ev), P = base.path;
   const presses = ev.map((e, i) => i).filter(i => ev[i].type === "press");
   const out = [];
-  for (let k = 0; k < presses.length; k++) {
+  for (let k = 0; k < presses.length; k++) { if (!ONE.inTick(ev[presses[k]].tick)) continue;
     const i = presses[k], e = ev[i], rel = ev.findIndex((r, j) => j > i && r.type === "release");
     const nextT = k + 1 < presses.length ? ev[presses[k + 1]].tick : P.length - 1;
     const nextI = k + 1 < presses.length ? presses[k + 1] : -1, nextRel = nextI < 0 ? -1 : ev.findIndex((r, j) => j > nextI && r.type === "release");
-    const run = gone => { const r = GD.run(w, ev.filter((_, j) => !gone.includes(j))); const end = r.path.length - 1; return { r, end, clears: !r.dead && !!r.path[end].done }; };
+    const run = gone => { const r = GD.run(w, ev.filter((_, j) => !gone.includes(j)), { verdict: true }); return { r, end: r.ticks - 1, clears: !r.dead && !!r.done }; };
     const one = run([i, rel]), alive = one.end >= nextT;
     // a ball / gravity flip left out turns every later flip the wrong way: leaving the NEXT press out too is the same
     // player with two clicks fewer -- clearing that way is a skip as well
