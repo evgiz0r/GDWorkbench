@@ -113,17 +113,18 @@ function dress(level, o) {
   // the smooth walls (tools/smoothfly.js): a layer of their own in front of the background. Their two inner courses came as one loose
   // piece per edge piece: spread to dashes over a crest, tangled in a dip. Drawn again as unbroken lines, each point exactly its depth
   // from the edge (the points a tighter bend swallows are left out, so the line turns a clean corner there), joints between them
-  let nCell = 0; { const E = [], LEN = 40; for (let i = objs.length - 1; i >= 0; i--) { const q = objs[i], ch = q.props && q.props[21]; if (ch === "892") { objs.splice(i, 1); continue; } if (ch !== "890" && ch !== "891") continue;
+  const caps = []; let nCell = 0; { const E = [], LEN = 40; for (let i = objs.length - 1; i >= 0; i--) { const q = objs[i], ch = q.props && q.props[21]; if (ch === "892" || (o.acts && (ch === "890" || ch === "891") && has(...cell(q)))) { objs.splice(i, 1); continue; } if (ch !== "890" && ch !== "891") continue;
       if (ch === "891") E.push(q); q.props[24] = ch === "891" ? "5" : "3"; q.props[25] = ch === "890" ? "5" : "0"; }
     E.sort((a, b) => a.x - b.x); const chains = [];
     for (const q of E) { const up = q.y > yAt(q.x) ? 1 : -1; let best = null, bd = 26; for (const c of chains) { const e = c.p[c.p.length - 1], d = Math.hypot(e[0] - q.x, e[1] - q.y); if (c.up === up && d < bd) { bd = d; best = c; } }
       if (best) best.p.push([q.x, q.y]); else chains.push({ up, p: [[q.x, q.y]] }); }
-    for (const { up, p } of chains) { if (p.length < 8) continue; nCell = up > 0 ? 0 : 2;
+    for (const { up, p } of chains) { if (p.length < 8) continue; nCell = up > 0 ? 0 : 2; caps.push({ x: p[0][0], y: p[0][1], up, s: -1 }, { x: p[p.length - 1][0], y: p[p.length - 1][1], up, s: 1 });
       const nrm = i => { const a = p[Math.max(0, i - 2)], b = p[Math.min(p.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * up, (b[0] - a[0]) / l * up]; };
       const course = d => p.map(([x, y], i) => { const n = nrm(i), q = [x + n[0] * d, y + n[1] * d]; for (let k = i; k >= 0 && x - p[k][0] < d + 6; k--) if (Math.hypot(q[0] - p[k][0], q[1] - p[k][1]) < d - 1.2) return null; for (let k = i; k < p.length && p[k][0] - x < d + 6; k++) if (Math.hypot(q[0] - p[k][0], q[1] - p[k][1]) < d - 1.2) return null; return q; });
       const line = (a, b, th, ch = 892, zo = 7, lap = 1.4) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > 0.5) put(211, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { ch, z: "B1", zo, sx: +((l + lap) / 30).toFixed(3), sy: +(th / 30).toFixed(3), rot: -Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI }); };
       if (secAt((p[0][0] + p[p.length - 1][0]) / 2).act) {   // in an act: light falls into the wall from its edge, three lines run along with it
-        [24, 34, 44].forEach((d, k) => { const q = course(d).filter(Boolean); for (let i = 0; i + 1 < q.length;) { let j = i + 1; while (j + 1 < q.length && Math.hypot(q[j + 1][0] - q[i][0], q[j + 1][1] - q[i][1]) < 60) { const L = Math.hypot(q[j + 1][0] - q[i][0], q[j + 1][1] - q[i][1]); let ok = true; for (let m = i + 1; m <= j; m++) if (Math.abs((q[m][0] - q[i][0]) * (q[j + 1][1] - q[i][1]) - (q[m][1] - q[i][1]) * (q[j + 1][0] - q[i][0])) / L > 0.35) { ok = false; break; } if (!ok) break; j++; } line(q[i], q[j], 3 - k * 0.5, AD.AC.SKIN + k); i = j; } });
+        [24, 34, 44].forEach((d, k) => { const runs = [[]]; for (const e of course(d)) { const r = runs[runs.length - 1], z = r[r.length - 1]; if (!e) continue; if (z && Math.hypot(e[0] - z[0], e[1] - z[1]) > 16) runs.push([e]); else r.push(e); }   // a scrap left between two bends is no line
+          for (const q of runs) if (q.length > 7) for (let i = 0; i + 1 < q.length;) { let j = i + 1; while (j + 1 < q.length && Math.hypot(q[j + 1][0] - q[i][0], q[j + 1][1] - q[i][1]) < 60) { const L = Math.hypot(q[j + 1][0] - q[i][0], q[j + 1][1] - q[i][1]); let ok = true; for (let m = i + 1; m <= j; m++) if (Math.abs((q[m][0] - q[i][0]) * (q[j + 1][1] - q[i][1]) - (q[m][1] - q[i][1]) * (q[j + 1][0] - q[i][0])) / L > 0.35) { ok = false; break; } if (!ok) break; j++; } line(q[i], q[j], 3 - k * 0.5, AD.AC.SKIN + k); i = j; } });
         [5.4, 9, 12.4, 15.6].forEach((d, k) => { const q = course(d).filter(Boolean); for (let i = 0; i + 1 < q.length; i++) if (Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]) < 60) line(q[i], q[i + 1], 4, k < 3 ? AD.AC.G1 + k : AD.AC.G3, 9 - k, 1.6); });
         continue; }
       const c1 = course(13.5), c2 = course(41.5);
@@ -345,7 +346,12 @@ function dress(level, o) {
   // ---- the smooth walls (tools/smoothfly.js) are a skin a few blocks thick: filled on to the edge of the view, so no sky shows through
   { const col = new Map(); for (const q of objs) { if (!q.props || q.props[21] !== "890") continue; const k = Math.floor(q.x / 40), h = 15 * (+q.props[129] || +q.props[32] || 1), up = q.y > yAt(q.x); const c = col.get(k) || col.set(k, {}).get(k);
       if (up) c.top = Math.max(c.top == null ? -1e9 : c.top, q.y + h); else c.bot = Math.min(c.bot == null ? 1e9 : c.bot, q.y - h); }
-    for (const [k, c] of col) { const x = k * 40 + 20; if (c.top != null) for (let y = c.top - 14; y < c.top + 280; y += 146) box(x, y + 74, 41, 149, 890, "B1", 5); if (c.bot != null) for (let y = c.bot + 14; y > -230; y -= 146) box(x, y - 74, 41, 149, 890, "B1", 5); } }
+    // where a wall stops in the open it is closed by its own lit edge, never cut off (Evgeni 2026-12-23: "ugly structures")
+    const open = caps.filter(e => !has(Math.floor((e.x + e.s * 18) / 30), Math.floor((e.y + e.up * 20) / 30)));
+    const span = (k, up) => { let a = k * 40 - 0.5, b = k * 40 + 40.5; for (const e of caps) if (e.up === up) { if (e.s > 0 && e.x > a && e.x < b && !caps.some(f => f !== e && f.up === up && f.s < 0 && Math.abs(f.x - e.x) < 45)) b = e.x; if (e.s < 0 && e.x > a && e.x < b && !caps.some(f => f !== e && f.up === up && f.s > 0 && Math.abs(f.x - e.x) < 45)) a = e.x; } return [(a + b) / 2, b - a]; };
+    for (const [k, c] of col) { if (c.top != null) { const [x, w] = span(k, 1); if (w > 1) for (let y = c.top - 14; y < c.top + 280; y += 146) box(x, y + 74, w, 149, 890, "B1", 5); } if (c.bot != null) { const [x, w] = span(k, -1); if (w > 1) for (let y = c.bot + 14; y > -230; y -= 146) box(x, y - 74, w, 149, 890, "B1", 5); } }
+    for (const e of open) { if (caps.some(f => f !== e && f.up === e.up && f.s === -e.s && Math.abs(f.x - e.x) < 45)) continue; let from = null; const end = 330;
+      for (let d = 0; d <= end; d += 15) { const y = e.y + e.up * d, wall = d === end || has(Math.floor((e.x + e.s * 18) / 30), Math.floor(y / 30)); if (!wall && from == null) from = d; if (from != null && (wall || d - from >= 135)) { if (d > from) box(e.x, e.y + e.up * (from + d) / 2, 4.5, d - from + 4.5, 891, "B1", 12); from = wall ? null : d; } if (wall && d < end) break; } } }
 
   // ---- the lava instead of GD's ground
   out.push(T.hideGameUI(-2, { 532: "0" })); const iLava = out.length; let nLava = 0; const X0 = -900, X1 = endX + 1500, WL = 160, CHK = 960;
@@ -452,7 +458,8 @@ function optionsFor(GD, level, events, spec) {
   const xOfT = t => { const k = Math.round(t * TPS); return k < X.length ? X[Math.max(0, k)] : X[X.length - 1] + (k - X.length) / TPS * 311.58; };
   const grid = spec && spec.grid, period = 60 / (grid ? grid.bpm : 145); let first = grid ? grid.t0 - (spec.offset || 0) : 0; while (first < 0) first += period; while (first - period >= 0) first -= period;
   const beats = []; for (let t = first; t < X.length / TPS + 2; t += period) beats.push(t);
-  return { GD, path: p, tOfX, xOfT, period, beats, booms: ((spec && spec.moments) || []).map(m => m.t), scenes: spec && spec.dress && spec.dress.scenes, acts: spec && spec.dress && spec.dress.acts, bang: spec && spec.dress && spec.dress.bang, finale: spec && spec.dress && spec.dress.finale, sections: ((spec && spec.sectionsInfo) || []).map(s => ({ x0: s.from * 30, x1: s.to * 30, kind: s.look || s.kind, mode: s.mode })) };
+  return { GD, path: p, tOfX, xOfT, period, beats, booms: ((spec && spec.moments) || []).map(m => m.t), scenes: spec && spec.dress && spec.dress.scenes, acts: spec && spec.dress && spec.dress.acts, bang: spec && spec.dress && spec.dress.bang, finale: spec && spec.dress && spec.dress.finale, // a part's look starts where its portal takes the player, on the beat: the join in front of it still belongs to the part before
+    sections: ((spec && spec.sectionsInfo) || []).map((s, i) => ({ x0: (() => { if (!i || !(spec.dress && spec.dress.acts)) return s.from * 30; const k = p.findIndex((q, j) => j && q.x > s.from * 30 - 30 && q.x < s.from * 30 + 480 && q.mode !== p[j - 1].mode && q.mode === s.mode); return k < 0 ? s.from * 30 : p[k].x; })(), x1: s.to * 30, kind: s.look || s.kind, mode: s.mode })) };
 }
 // spec / brief "dress": "forge" -> this pass instead of the structure pass and its scene (tools/make.js): bareSpec() takes
 // those keys off, apply() dresses the solved level along its route (make, and make --look)
