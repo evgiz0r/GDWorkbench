@@ -35,7 +35,7 @@ const TPS = 240, MS = 1000 / TPS, STEP = 30;
 const K = {
   READ_MS: 260, BEYOND: 24, TRAP_SHARE: 0.35, TRAP_MS: 50, NOISE_MS: 26, FLY_NOISE: 7, SPIKE_X: 3, SPIKE_MIN: 0.3,
   DOUBLE_S: 1, MISS_N: 3, IGNORE_S: 0.8, SEE_S: 0.2, LEAD_S: 0.5, SEE_MARGIN: 15, HOLD_N: 5, HOLD_S: 1.5, SLIDE_S: 0.18, SLIDE_ROWS: 2.5, OPEN_ROWS: 8, OPEN_S: 1, HOLE_COLS: 2, FAST_S: 0.13,
-  FREE_MS: 300, SAME_UNITS: 20, SAME_TURNS: 7, SAME_S: 2.5, NOFLIP_S: 7, SHORT_S: 4, WAIT_S: 1.2, FIRST_S: 0.75, DROP_ROWS: 2.5, RUSH_S: 0.45, BARE_S: 0.25,
+  FREE_MS: 300, FREE_ONE_MS: 450, IDLE_N: 3, IDLE_S: 5, SAME_UNITS: 20, SAME_TURNS: 7, SAME_S: 2.5, NOFLIP_S: 7, SHORT_S: 4, WAIT_S: 1.2, FIRST_S: 0.75, DROP_ROWS: 2.5, RUSH_S: 0.35, BARE_S: 0.25,
 };
 const FLY = new Set(["ship", "ufo", "wave", "swing"]), GROUND = new Set(["cube", "robot", "ball", "spider"]);
 const KINDS = ["trap", "spike", "double", "useless", "ignore", "unseen", "slide", "open", "hole", "idle", "flip", "fast", "free", "same", "noflip", "short", "wait", "drop", "rush", "bare"];
@@ -170,7 +170,8 @@ const CHECK = {
     for (const h of hz.filter(h => h.all.size < 4)) { let hit = false; for (let b = 36; b <= 216 && !hit; b += 30) { const t = Math.max(1, h.k - b); if (path[t].mode !== path[h.k].mode && b > 36) break;
         for (const how of [[], [{ a: t, b: 1e9 }], [{ a: t, b: t + 10 }], [{ a: t, b: t + 40 }], Array.from({ length: 12 }, (_, i) => ({ a: t + i * 40, b: t + i * 40 + 12 }))]) { const q = L.play(L.at(t), how, h.k + 60); if (q.dead && q.killer && h.all.has(q.killer) || (q.killer && Math.hypot(q.killer.x - h.x, q.killer.y - h.y) < 50)) { hit = true; break; } } }
       if (!hit) list.push(h); }
-    L.air = { all: hz.length, idle: list.length }; for (const h of list) say("idle", h.k, `a hazard in the air ${Math.abs((h.y - path[h.k].y) / 30).toFixed(1)} blocks ${h.y > path[h.k].y ? "over" : "under"} the route that no mistake reaches`, 1); },
+    L.air = { all: hz.length, idle: list.length }; list.sort((a, b) => a.k - b.k);   // one is dressing; several close together read as strewn about
+    for (let i = 0; i < list.length;) { let j = i; while (j + 1 < list.length && list[j + 1].k - list[j].k < K.IDLE_S * TPS / 2 && list[j + 1].k - list[i].k < K.IDLE_S * TPS) j++; if (j - i + 1 >= K.IDLE_N) say("idle", list[i].k, `${j - i + 1} hazards in the air in ${((list[j].k - list[i].k) / TPS).toFixed(1)} s that no mistake reaches`, j - i + 1, list[j].k); i = j + 1; } },
 
   flip(L, say) { const { path, P } = L; let i = 0; for (const q of stretches(path)) { if (!["ball", "spider", "swing"].includes(q.mode)) continue;
       for (let k = q.a + 24; k <= q.b; k++) { if (path[k].grav === path[k - 1].grav) continue; while (i < P.length && P[i].a < k - 4) i++; if (i < P.length && P[i].a <= k + 1 || P.some(p => p.a < k && p.b >= k - 1)) continue;   // his own click did it
@@ -192,7 +193,7 @@ const CHECK = {
 
   // clicks without a timing: FREE_MS and more in which the click leaves the player where the route is at the next one. A flown
   // part is free where a hand three times as rough as a person's never touches anything (no wall, no hazard decides anything there).
-  free(L, say) { const { P, path } = L, R = rng(11), run = [], flush = () => { if (run.length) say("free", run[0].t, `${run.length > 1 ? run.length + " clicks in a row" : "a click"} with ${Math.min(...run.map(r => r.ms))} ms${run.length > 1 ? " or more" : ""} to press in`, run.length, run[run.length - 1].t); run.length = 0; };
+  free(L, say) { const { P, path } = L, R = rng(11), run = [], flush = () => { if (run.length > 1 || (run.length && run[0].ms >= K.FREE_ONE_MS)) say("free", run[0].t, `${run.length > 1 ? run.length + " clicks in a row" : "a click"} with ${Math.min(...run.map(r => r.ms))} ms${run.length > 1 ? " or more" : ""} to press in`, run.length, run[run.length - 1].t); run.length = 0; };
     P.forEach((p, i) => { const s = path[p.a], nx = P[i + 1]; if (FLY.has(s.mode) || !nx || p.b - p.a > 60) return flush();
       const from = P[i - 1] ? P[i - 1].b + 1 : 1, b = path[nx.a], good = d => { const a = p.a + d; if (a <= from || a + 2 >= nx.a) return false; const q = L.play(L.at(Math.min(a, p.a)), [{ a, b: a + p.b - p.a }], nx.a); return !q.dead && q.mode === b.mode && q.grav === b.grav && q.grounded === b.grounded && Math.abs(q.y - b.y) < 2; };
       let lo = 0, hi = 0; while (lo > -60 && good(lo - 6)) lo -= 6; while (hi < 60 && good(hi + 6)) hi += 6; const ms = Math.round((hi - lo) * MS); if (ms >= K.FREE_MS) run.push({ t: p.a, ms }); else flush(); }); flush();
@@ -215,15 +216,25 @@ const CHECK = {
   drop(L, say) { const { P, path } = L, C = cellsOf(L); let up = 0; for (let k = 1; k < L.end; k++) { const s = path[k], b = path[k - 1]; if (FLY.has(s.mode) || s.mode === "ball" || s.mode === "spider") { up = k; continue; } if (s.grounded) { if (!b.grounded && k - up > 0.5 * TPS && path[up].mode === s.mode) { const g = s.grav < 0 ? -1 : 1, d = (path[up].y - s.y) * g / 30, c = Math.floor(s.x / 30), r = Math.floor(s.y / 30) - g; let n = 0; while (n < 4 && (C.solid(c - n, r) || (n === 0 && C.solid(c + 1, r)))) n++;
             if (d >= K.DROP_ROWS && n <= 2) say("drop", up, `a leap ${d.toFixed(0)} rows down on to the first blocks of the next place`, +d.toFixed(1), k); } up = k; } } },
 
-  // on the ground, off a slope: how long until the player who does nothing is dead
-  rush(L, say) { const { path } = L; for (let k = 2; k < L.end; k++) { if (!path[k - 1].onSlope || path[k].onSlope || FLY.has(path[k].mode)) continue; const q = L.play(L.at(k), [], k + K.RUSH_S * TPS); if (q.dead && q.killer && (L.GD.objInfo(q.killer.id, q.killer) || {}).kind === "hazard") say("rush", k, `a hazard ${Math.round((q.tick - k) * MS)} ms after the slope ends`, Math.round((q.tick - k) * MS)); k += 24; } },
+  // up (or down) a slope with no click: how long after its end until something kills? Asked of every slope by the route, also the ones the
+  // route jumps over: a player who comes down a bit earlier stands on them.
+  rush(L, say) { const { path, level, GD } = L; let k = 1; const sl = level.objects.map(o => ({ o, d: GD.objInfo(o.id, o) })).filter(q => q.d && q.d.kind === "slope" && [0, 180].includes(Math.abs(q.o.rot || 0))).sort((a, b) => a.o.x - b.o.x), seen = [];
+    for (const { o, d } of sl) { const turn = Math.abs(o.rot || 0) === 180, ceil = !!o.flipY !== turn, right = !!o.flipX !== turn, x0 = o.x - d.hit.w / 2 - 18; while (k < L.end && path[k].x < x0) k++; if (k >= L.end || x0 < 30) continue;
+      const r = path[k], h = r.mini ? 9 : 15; if (FLY.has(r.mode) || (r.grav < 0) !== ceil || Math.abs(r.y - o.y) > 135 || seen.some(x => Math.abs(x - o.x) < 90)) continue;
+      const q = L.at(k), face = (right ? 1 : -1) * d.hit.h / 2; Object.assign(q, { y: o.y + (ceil ? -1 : 1) * (face + h), vy: 0, grounded: true, onSlope: false, dashing: false, buffered: false }); let on = 0;
+      L.play(q, [], k + 2 * TPS, z => { if (z.onSlope) on = z.tick; return on ? z.tick - on > K.RUSH_S * TPS : z.tick - k > 30; });
+      if (on && q.dead && q.killer && q.tick - on <= K.RUSH_S * TPS) { seen.push(o.x); say("rush", k, `without a jump ${what(q.killer)} kills ${Math.round((q.tick - on) * MS)} ms after the slope at block ${Math.floor(o.x / 30)} ends`, Math.round((q.tick - on) * MS)); } } },
 
   // held up by nothing that is drawn: GD's own ground, or the edge of the mode's band
   bare(L, say) { for (const r of require("./bandride.js").rides(L.w, L.path)) if (r.i1 - r.i0 >= K.BARE_S * TPS) say("bare", r.i0, `${r.mode} on the ${r.e} for ${((r.i1 - r.i0) / TPS).toFixed(1)} s, no block there`, +((r.i1 - r.i0) / TPS).toFixed(1), r.i1); },
 };
 
+// how bad one spot is, 0 to 1: how far past its line it is, times how much the kind matters (a death nobody saw coming over a dull moment)
+const BAD = { trap: n => 0.4 + 0.6 * n, spike: n => 0.3 + 0.7 * n, double: () => 1, useless: () => 0.5, ignore: n => 0.3 + 0.07 * n, unseen: () => 0.6, slide: n => 0.4 + 0.4 * n, open: n => 0.2 + 0.1 * n, hole: n => 0.2 + 0.08 * n,
+  idle: n => 0.1 * n, flip: () => 0.3, fast: () => 0.7, free: n => 0.15 + 0.05 * n, same: n => 0.05 * n, noflip: n => 0.02 * n, short: () => 0.5, wait: n => 0.3 * n, drop: n => 0.4 + 0.1 * n, rush: () => 0.8, bare: n => 0.4 + 0.3 * n };
+
 function find(L, o = {}) { const out = [], only = o.only || KINDS;
-  for (const k of KINDS) { if (!only.includes(k)) continue; const t0 = Date.now(); CHECK[k](L, (kind, tick, text, n, to) => { const r = { kind, t: +(tick / TPS).toFixed(2), ...(to ? { to: +(to / TPS).toFixed(2) } : {}), block: +L.block(tick).toFixed(1), mode: L.path[Math.min(L.end, Math.round(tick))].mode, text, n }; out.push(r); if (o.say) o.say(r); }, o); if (o.time) o.time(k, Date.now() - t0); }
+  for (const k of KINDS) { if (!only.includes(k)) continue; const t0 = Date.now(); CHECK[k](L, (kind, tick, text, n, to) => { const r = { kind, t: +(tick / TPS).toFixed(2), ...(to ? { to: +(to / TPS).toFixed(2) } : {}), block: +L.block(tick).toFixed(1), mode: L.path[Math.min(L.end, Math.round(tick))].mode, text, n, bad: +Math.min(1, BAD[kind](n || 0)).toFixed(2) }; out.push(r); if (o.say) o.say(r); }, o); if (o.time) o.time(k, Date.now() - t0); }
   return out.sort((a, b) => a.t - b.t); }
 module.exports = { open, fromLevel, find, stretches, room, KINDS, K };
 
