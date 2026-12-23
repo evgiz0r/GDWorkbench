@@ -6,7 +6,7 @@ const fs = require("fs"), path = require("path"), { GD, readGdlvl } = require(".
 let bad = 0; const ok = (c, s) => { console.log((c ? "ok: " : "FAIL: ") + s); if (!c) bad++; }, LAB = path.join(__dirname, "..", "levels", "lab");
 const str = objs => GD.parseLevel("kA4,0;" + objs.map(o => GD.objToString(o)).join(";") + ";");
 
-for (const name of ["waterline", "echo_room", "skydive", "rewind"]) {
+for (const name of ["waterline", "echo_room", "skydive", "rewind", "chess", "giant", "pinball"]) {
   const f = path.join(LAB, `gdlm_${name}_lab.gdlvl`), lvl = GD.parseLevel(readGdlvl(f).levelStr), ev = JSON.parse(fs.readFileSync(f.replace(".gdlvl", ".planned.json"), "utf8")).events;
   const w = GD.playWorld(GD.makeWorld(lvl.objects, lvl.header)), r = GD.run(w, ev), N = r.path.length, taps = ev.filter(e => e.type === "press").map(e => e.tick);
   ok(r.done && !r.dead, `${name}: the planned route clears (${(N / 240).toFixed(1)} s, ${taps.length} presses)`);
@@ -33,4 +33,9 @@ const far = K.obj(211, 3000, 45);   // the level is long enough; he runs on GD's
 { const l = GD.parseLevel(readGdlvl(path.join(LAB, "gdlm_echo_room_lab.gdlvl")).levelStr).objects.filter(o => o.id === 1814).map(o => +o.props[91]); ok(l.length && Math.max(...l) < 1.99, `the echo room's longest delay is ${Math.max(...l)} s`); }
 // a scale that rounds to 0 is drawn at full size by GD: scenekit never writes one
 ok(K.obj(693, 0, 0, { sx: 1, sy: 0.0003 }).props[129] === "0.001", "a scale that would round to 0 stays a hair");
+// a folded run (lib/foldplan.js) goes in the level exactly where the plan's strip was folded to, right, left and right again
+{ const BP = require("../lib/beatplan.js"), { Fold } = require("../lib/foldplan.js"), P = BP.plan({ GD, period: 0.5, t0: 1.6, y: 615, speed: "1x", mode: "cube", name: "fold" });
+  P.ground([[2, "bigpad", { y: 5 }], [4.5, "jump", { y: 5 }], [6, "bigpad", { y: 11 }], [8.5, "jump", { y: 11 }]], 10, { base: 600 });
+  const F = new Fold(P, [2.25, 6.25]), w = GD.makeWorld(F.objects(P.objs), P.header), run = GD.run(w, P.events).path, way = F.path(), n = Math.min(P.tickOf(9), run.length); let off = 0; for (let t = 0; t < n; t++) { const [x, y] = GD.worldXY(run[t]); off = Math.max(off, Math.abs(x - way[t].x), Math.abs(y - way[t].y)); }
+  ok(run.length >= P.tickOf(9) && off < 3 && new Set(way.map(p => p.dir)).size === 2, `a folded run stays on its plan through both turns (${off.toFixed(2)} units off at most)`); }
 process.exit(bad ? 1 : 0);
