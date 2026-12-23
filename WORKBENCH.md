@@ -33,6 +33,8 @@ Every `wip.js put` also draws `<stamp>__<session>.png` beside the version: `tool
 code (lib/scene.js at game zoom x GD's zoom) at the start, each mode change, zoom / static-camera triggers, the death spot
 and the end, and prints `!! DEATH` / `!! OFFVIEW`. The page ignores the png. The thread Reads the sheet and fixes what looks
 broken before telling Evgeni (his rule 2026-12-14). `--no-shots` / `GDLM_WBSHOTS=0` = off; `--at t1,t2` for chosen moments.
+A build made only to be timed or tested runs with `GDLM_WORKBENCH=0`: nothing of it reaches the viewer (2026-12-23: two timing runs of
+`typebuild --run` stood there for half an hour as Hellgate 1:34's newest versions).
 
 ## Songs
 
