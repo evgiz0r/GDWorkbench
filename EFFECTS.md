@@ -126,6 +126,9 @@ measured the same 8 rated 2.2 levels (scratch study over local/community, median
   accent, warm, cool, a near-white tinted by the hue, soft, deep, bg), blending channels for glows, 0.35-0.85 opacity,
   and smaller shapes (dots 0.6-1.3, glow strips 1293 instead of dots on the dancers). The gallery gives each demo a hue.
 
+**What popular 2.2 levels do, with numbers and recipes: knowledge/levels/popular_effects.md. Effects that answer the player (jump,
+landing, orb, hold), a soft trail, lit hazards, thin lightning, portal doors: tools/fxkit.js.** (2026-12-23)
+
 ## Trigger keys
 
 Checked on 8 rated 2.2 levels from the PC's local/community (2026-11-26), counted per key over 17k move, 5k rotate,
