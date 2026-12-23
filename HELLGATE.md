@@ -524,5 +524,7 @@ His notes in one line each, and what answers them now (level and shared tool):
   block now (`tools/stepspike.js`, his 10:29 UTC note; room to press 67-192 -> 217-242 ms at 168.5 s and the others), handround.js does it on every new
   level and rules.js says "spike before a step". The opening in the roof at 121 s, where holding rode over the picture, is closed; clicks at 12.30 (the pad behind it out), 122.03 and
   179.08 s in three long joins; the wave at 104.6 s slides on a drawn floor. `tools/specjson.js` keeps the big spec one object a line.
+- **That build (commit ace35b34) CLEARED real GD on the first attempt** (2026-12-23 20:20 UTC, 349 presses, `knowledge/labs/gdlm121_full_run12.txt`). From its pictures, looks only, 20:50 UTC: no
+  block falls onto spikes in view (122 s), the ceiling pads wait on their block (226 s), the sky bolt ends over the path (175 s), 16 portals stand clear of the floor (tools/portalseat.js).
 - Left as is: 1.7 s with no click out of the ship at 211 s (the ship is let go there), holding lives 2.0-2.3 s past a few clicks at 44.5 and 199.6 s (then
   dies), two hops in the second wave that a tap can kill.

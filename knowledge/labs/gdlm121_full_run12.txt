@@ -1,0 +1,10 @@
+GDLM 121 hellgate full, probe mod run of the polish build (commit ace35b34), 2026-12-23, Evgeni's PC, GD 2.2091
+CLEARED on the first attempt, start to end: 349 presses, tick 55832, 232.6 s, no death.
+fps      median 60, 1% low 57.6, worst single frames 41 fps at 118.8 s, 43 at 13.6 and 69.7 s; 166,327 objects, load 0.78 s
+partings (game against sim at the same x, both clear): 66.8 s ship -> swing 22.7 units (GD falls faster out of the portal, as run 11);
+         199.7-211.6 s ship at most 13.3 (29.4 in run 11); 43.65 and 46.95 s spider 9.4 for 0.4 s; 129-136 s ship 7.1; sideways at most 3.3 from 179 s
+pictures (13 stills)
+  fixed after it: 122.2 s a block that falls behind the player landed on two spikes still in view; 226 s a ceiling pad hung alone until its block came;
+         175.3 s a sky bolt as bright as the hazards across the jump; 122.2 and 179.1 s the floor over a portal's foot
+  left:  33.6 s a hard straight line where the mountains stop and the arches begin; 104.6 s teeth beside the pale lip; 121.6 s very dark (meant);
+         226 s a break in the wall lines; 231 s faint hard-edged rectangles round the torches, the little person cut by the view's edge
