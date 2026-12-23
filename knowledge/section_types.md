@@ -1736,7 +1736,7 @@ generators were changed, for every level. **Judge a change with `node tools/flyb
 
 - **Never the same phrase twice running** (`tools/flyphrases.js` `cut`), and something to go over or under in the middle that grows out of the floor or
   the roof: never a loose saw or spike in the air.
-- **No gravity portals in a swing** unless asked (`gravity: true`), and **one swing portal at a join** (lib/scenejoin.js `oneDoor`).
+- **No gravity portals in a swing** unless asked (`gravGates: true`), and **one swing portal at a join** (lib/scenejoin.js `oneDoor`).
 - **A slide needs a reason**: D tiles lie only on the wave's grace room, under the slide phrase's hanging block and on the way out. Every other floor kills.
 - **Presses on the beat**: a climb and the dive after it add up to whole half beats. A leg cut by the band's top gives its rest to the dive.
 - **An imperfect hand** (`lib/flyhand.js`): 60 ms late and off by some ms, it steers back to the route. A spot where most die is a wall in the wrong
