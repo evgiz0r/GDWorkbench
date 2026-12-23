@@ -2218,6 +2218,23 @@ tick its box was clear of the last D block (1755). lib/physics.js `WAVERIDE` doe
 same death tick. Only the right-way-up wave on a floor slope is measured; upside down and rising slopes keep the old rule. Every
 committed level with a wave (64) keeps its routes. Test `node tests/wave_ride.js`; numbers knowledge/labs/gdlm121_full_run4.txt.
 
+## A slope's tip (the full Hellgate's third GD play, 2026-12-23)
+
+GD's ship died on tick 23093 (96.2 s); the sim cleared. Four differences, read off the log's rows and now in `lib/physics.js`, each with its
+switch for the old rule; with all four every sampled row up to the death is within 0.001 and the old route dies on GD's own tick:
+- **A 45-degree slope met only past its end, on the point** (a floor peak from above, tick 14173; a ceiling point from below, tick 22995): the
+  ship is held level with the point for one tick and thrown off it the next at 2.222 (0.4 of the launch, its floor). Under 1 unit deep it does
+  not count yet, and where a flat block carries on level there is no point (`carriesOn`). The sim slid on, 34 units off a second later.
+  `GDLM_SHIPTIP=0`.
+- **A ship let go under a falling ceiling slope** carries vy -2, then gravity's share each tick, and stays on the line to the low end (ticks
+  22249-22263). `GDLM_SHIPCEIL=0`.
+- **An upside-down ball or ship rides a ceiling slope 15 / cos(angle) under its line**, as the cube does (ticks 22243-22248). `GDLM_UDRIDE=0`.
+- **A full-size ball's head stops 15 under a block** (ticks 14474, 15738), the mini's 9. `GDLM_BALLHEAD=9` = 9 for both.
+
+`node tests/fly_tip.js`; numbers in `knowledge/labs/gdlm121_full_run8.txt`. routecheck over 226 files: two old paused levels lose their
+route (`gdlm_44_hellgate_full`, `gdlm_103_hellgate_full`, not repaired), no release level does.
+Lesson for flights: a ship whose route leans on a point of a wall has a window of a tick or two in GD; plan past points with room.
+
 ## A spider on a ceiling slope (GDLM 120 v9 in GD, 2026-12-21)
 
 A spider that teleports up onto an upside-down 45-degree slope with its centre still on the slope sits level (vy 0, grounded)
