@@ -533,5 +533,5 @@ His notes in one line each, and what answers them now (level and shared tool):
   screen at 104.7 and 121.9 s and close to it at 13 and 187 s; the view goes there with him now (`camplan.js --edges`, a step of `handround.js`). The spider at
   40.9, 43.6, 46.9 and 49.0 s held on to its band's invisible roof, 10 units under the ceiling or in open air: that part is zoomed out a little more (0.74),
   so he reaches the real ceiling, and at 49 s there is one. Same 349 presses, `bandride.js` 0. **CLEARED real GD on the first attempt** (PR 890, 60 fps, `knowledge/labs/gdlm121_full_run14.txt`): the spider is on the drawn ceiling at all four spots.
-- Left as is: 1.7 s with no click out of the ship at 211 s (the ship is let go there), holding lives 2.0-2.3 s past a few clicks at 44.5 and 199.6 s (then
+- Left as is: the speed arrow at 13 s fills its two-row gap (its ends touch the blocks); 1.7 s with no click out of the ship at 211 s (the ship is let go there), holding lives 2.0-2.3 s past a few clicks at 44.5 and 199.6 s (then
   dies), two hops in the second wave that a tap can kill.
