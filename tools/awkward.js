@@ -17,7 +17,8 @@
 //   open     a ship / wave / swing / ufo with no walls near: nothing to do ("the ship is too open")
 //   hole     no floor under a grounded mode, or a corridor that stops, for a few columns at a mode change or at the level's end
 //   idle     a saw or spike hanging in the air near the route that no mistake ever reaches ("a lot of spikes in the air", "random saws")
-//   free     clicks with no timing in them ("too free"): 300 ms and more to press in; a flown part a rough hand cannot die in
+//   free     clicks with no timing in them ("too free"): 300 ms and more to press in; a flown part a rough hand cannot die in, not
+//            even with every input LATE_MS late or early
 //   same     turn after turn at the same two heights ("same height, same gameplay")
 //   noflip   7 s and more of a cube / robot / ship / wave / ufo part with gravity never turning ("not even one reverse")
 //   short    a part over in under 4 s and 3 clicks ("section way too short")
@@ -26,6 +27,9 @@
 //   rush     a hazard right after a slope ends ("if there is a slope and you instantly die")
 //   bare     held up by GD's ground or a band's edge, no block drawn there ("riding a roof without a structure")
 //   flip     a portal turns the gravity of a ball / spider / swing: the one thing its click is for, done for the player ("portals replace a click")
+//   out      a careless hand gets to the far side of a wall and lives there: under or over the whole picture (PR 836: a wave that let go
+//            fell out through a gap in the hidden edge and flew below everything)
+//   pit      a flown part whose floor or roof goes away for a moment ("weird holes" at joins; a 24-row hole dug for a second of grace)
 //   fast     two clicks closer than FAST_S that both have to happen ("impossible double click")
 // Module: open(file, {events}) -> L; find(L, {only, trials, say}) -> [{kind, t, block, mode, text, n}].
 "use strict";
@@ -35,10 +39,10 @@ const TPS = 240, MS = 1000 / TPS, STEP = 30;
 const K = {
   READ_MS: 260, BEYOND: 24, TRAP_SHARE: 0.35, TRAP_MS: 50, NOISE_MS: 26, FLY_NOISE: 7, SPIKE_X: 3, SPIKE_MIN: 0.3,
   DOUBLE_S: 1, MISS_N: 3, IGNORE_S: 0.8, SEE_S: 0.2, LEAD_S: 0.5, SEE_MARGIN: 15, HOLD_N: 5, HOLD_S: 1.5, SLIDE_S: 0.18, SLIDE_ROWS: 2.5, OPEN_ROWS: 8, OPEN_S: 1, HOLE_COLS: 2, FAST_S: 0.13,
-  FREE_MS: 300, FREE_ONE_MS: 450, IDLE_N: 3, IDLE_S: 5, SAME_UNITS: 20, SAME_TURNS: 7, SAME_S: 2.5, NOFLIP_S: 7, SHORT_S: 4, WAIT_S: 1.2, FIRST_S: 0.75, DROP_ROWS: 2.5, RUSH_S: 0.35, BARE_S: 0.25,
+  FREE_MS: 300, FREE_ONE_MS: 450, IDLE_N: 3, IDLE_S: 5, SAME_UNITS: 20, SAME_TURNS: 7, SAME_S: 2.5, NOFLIP_S: 7, SHORT_S: 4, WAIT_S: 1.2, FIRST_S: 0.75, DROP_ROWS: 2.5, RUSH_S: 0.35, BARE_S: 0.25, LATE_MS: 100, OUT_S: 0.5, OUT_EVERY: 60, OUT_LOOK: 2.5, PIT_ROWS: 14, PIT_X: 2.5, PIT_S: 0.15,
 };
 const FLY = new Set(["ship", "ufo", "wave", "swing"]), GROUND = new Set(["cube", "robot", "ball", "spider"]);
-const KINDS = ["trap", "spike", "double", "useless", "ignore", "unseen", "slide", "open", "hole", "idle", "flip", "fast", "free", "same", "noflip", "short", "wait", "drop", "rush", "bare"];
+const KINDS = ["trap", "spike", "double", "useless", "ignore", "unseen", "slide", "open", "hole", "idle", "flip", "fast", "free", "same", "noflip", "short", "wait", "drop", "rush", "bare", "out", "pit"];
 
 function open(file, o = {}) {
   const io = require("./io.js"), { GD } = io; let level, events = o.events, name = path.basename(file), levelStr;
@@ -192,13 +196,15 @@ const CHECK = {
     for (const fam of [q => FLY.has(q.mode), q => !FLY.has(q.mode)]) { const list = all.filter(fam); let lastT = -1e9; list.forEach((q, i) => { const m = med(list.slice(Math.max(0, i - 12), i + 13).map(z => z.v)); if (q.v >= K.SPIKE_MIN && q.v > K.SPIKE_X * Math.max(m, 0.06)) { if (q.t - lastT < 300) { lastT = q.t; return; } lastT = q.t; say("spike", q.t, `${Math.round(q.v * 100)}% of imperfect players die here, ${Math.round(m * 100)}% around it`, +q.v.toFixed(2)); } }); } },
 
   // clicks without a timing: FREE_MS and more in which the click leaves the player where the route is at the next one. A flown
-  // part is free where a hand three times as rough as a person's never touches anything (no wall, no hazard decides anything there).
+  // part is free where a hand three times as rough as a person's never dies AND the route's own inputs LATE_MS late, or early, live too:
+  // walls that can be touched let any hand live that steers, so the hand alone called corridors free that do ask for timing.
   free(L, say) { const { P, path } = L, R = rng(11), run = [], flush = () => { if (run.length > 1 || (run.length && run[0].ms >= K.FREE_ONE_MS)) say("free", run[0].t, `${run.length > 1 ? run.length + " clicks in a row" : "a click"} with ${Math.min(...run.map(r => r.ms))} ms${run.length > 1 ? " or more" : ""} to press in`, run.length, run[run.length - 1].t); run.length = 0; };
     P.forEach((p, i) => { const s = path[p.a], nx = P[i + 1]; if (FLY.has(s.mode) || !nx || p.b - p.a > 60) return flush();
       const from = P[i - 1] ? P[i - 1].b + 1 : 1, b = path[nx.a], good = d => { const a = p.a + d; if (a <= from || a + 2 >= nx.a) return false; const q = L.play(L.at(Math.min(a, p.a)), [{ a, b: a + p.b - p.a }], nx.a); return !q.dead && q.mode === b.mode && q.grav === b.grav && q.grounded === b.grounded && Math.abs(q.y - b.y) < 2; };
       let lo = 0, hi = 0; while (lo > -60 && good(lo - 6)) lo -= 6; while (hi < 60 && good(hi + 6)) hi += 6; const ms = Math.round((hi - lo) * MS); if (ms >= K.FREE_MS) run.push({ t: p.a, ms }); else flush(); }); flush();
     for (const q of stretches(path)) { if (!FLY.has(q.mode)) continue; let a = -1, last = -1; const done = () => { if (a >= 0 && last - a >= 240) say("free", a, `${q.mode} for ${((last - a + 120) / TPS).toFixed(1)} s where even a rough hand hits nothing`, +((last - a + 120) / TPS).toFixed(1), last + 120); a = -1; };
-      for (let t = q.a + 2; t < q.b - 60; t += 120) { let dead = 0; for (let j = 0; j < 8; j++) if (fly(L, q.mode, t, Math.min(q.b - 2, t + 180), R, 3 * K.FLY_NOISE).dead) dead++; if (!dead) { if (a < 0) a = t; last = t; } else done(); } done(); } },
+      for (let t = q.a + 2; t < q.b - 60; t += 120) { let dead = 0; for (let j = 0; j < 8; j++) if (fly(L, q.mode, t, Math.min(q.b - 2, t + 180), R, 3 * K.FLY_NOISE).dead) dead++;
+        for (const d of [1, -1]) { if (dead) break; const o = Math.round(d * K.LATE_MS / MS); if (L.play(L.at(t), P.filter(p => p.a + o >= t && p.a < q.b).map(p => ({ a: p.a + o, b: p.b + o })), Math.min(q.b - 2, t + 240)).dead) dead++; } if (!dead) { if (a < 0) a = t; last = t; } else done(); } done(); } },
 
   // the same thing over and over: 3 s and more in one mode whose turns all come at the same two heights
   same(L, say) { const { path } = L; for (const q of stretches(path)) { const T = []; let dir = 0, hi = q.a; for (let k = q.a + 1; k <= q.b; k++) { const d = Math.sign(+(path[k].y - path[hi].y).toFixed(1)); if (!dir) { if (d) { dir = d; hi = k; } continue; } if (d === dir) hi = k; else if (d && Math.abs(path[k].y - path[hi].y) > 12) { T.push({ k: hi, y: path[hi].y, up: dir > 0 }); dir = -dir; hi = k; } }
@@ -227,11 +233,29 @@ const CHECK = {
 
   // held up by nothing that is drawn: GD's own ground, or the edge of the mode's band
   bare(L, say) { for (const r of require("./bandride.js").rides(L.w, L.path)) if (r.i1 - r.i0 >= K.BARE_S * TPS) say("bare", r.i0, `${r.mode} on the ${r.e} for ${((r.i1 - r.i0) / TPS).toFixed(1)} s, no block there`, +((r.i1 - r.i0) / TPS).toFixed(1), r.i1); },
+
+  // out of the picture: from every quarter second, five careless hands; one that is OUT_S on the far side of a wall from the route, with
+  // nothing further out to hold it in, has found a way past the whole level. (tools/escape.js asks how far off the route a player gets.)
+  out(L, say) { const { path, P } = L, C = cellsOf(L), col = []; path.forEach((s, k) => { const c = Math.floor(s.x / 30); if (!col[c]) col[c] = { lo: 1e9, hi: -1e9 }; const r = Math.floor(s.y / 30); col[c].lo = Math.min(col[c].lo, r); col[c].hi = Math.max(col[c].hi, r); });
+    const beyond = s => { const c = Math.floor(s.x / 30), r = Math.floor(s.y / 30), b = col[c]; if (!b || (r >= b.lo - 1 && r <= b.hi + 1)) return 0; const g = r > b.hi ? 1 : -1; let wall = false; for (let q = r - g; g > 0 ? q > b.hi : q < b.lo; q -= g) if (C.any(c, q)) { wall = true; break; }
+      if (!wall) return 0; for (let q = r + g, n = 0; n < 14; q += g, n++) if (C.any(c, q)) return 0; return g; };
+    const seen = []; const stop = P.length ? P[P.length - 1].b : L.end; for (let t = K.OUT_EVERY; t < stop; t += K.OUT_EVERY) { const taps = (gap, len) => Array.from({ length: Math.ceil(K.OUT_LOOK * TPS / gap) }, (_, i) => ({ a: t + i * gap, b: t + i * gap + len }));
+      for (const [how, spans] of [["letting go", []], ["holding", [{ a: t, b: 1e9 }]], ["tapping fast", taps(30, 12)], ["tapping slowly", taps(96, 20)], ["one long press", [{ a: t, b: t + 60 }]]]) { let from = -1, side = 0, hit = null;
+        L.play(L.at(t), spans, Math.min(L.end, t + K.OUT_LOOK * TPS), z => { const g = beyond(z); if (g !== side || !g) { side = g; from = z.tick; } if (g && z.tick - from >= K.OUT_S * TPS) hit = { x: z.x, tick: from, g }; return !!hit; });
+        if (hit && hit.tick < stop && !seen.some(q => q.g === hit.g && Math.abs(q.x - hit.x) < 900)) { seen.push(hit); say("out", t, `${how} gets ${hit.g > 0 ? "over" : "under"} the whole picture and lives there, from block ${Math.floor((hit.x) / 30)}`, 1, hit.tick); } } } },
+
+  // a flown part whose floor or roof goes away for a moment: a shaft at a join, a hole dug for a second of grace. Dips closer than half a
+  // second apart are one spot; a part that is wide all along is "open", not this.
+  pit(L, say) { const { path } = L, far = 40; for (const q of stretches(path)) { if (!FLY.has(q.mode)) continue; const rows = []; for (let k = q.a; k <= q.b; k += 6) rows.push(room(L, path[k].x, path[k].y, far)); const med = rows.map(r => r.all).sort((a, b) => a - b)[rows.length >> 1]; if (med >= K.OPEN_ROWS + 4) continue;
+      const deep = rows.map(r => r.all >= Math.max(K.PIT_ROWS, K.PIT_X * med)), run = [];
+      for (let i = 0; i < rows.length; i++) if (deep[i]) { const l = run[run.length - 1]; if (l && (i - l.b) * 6 < 0.5 * TPS) { l.b = i; l.n++; } else run.push({ a: i, b: i, n: 1 }); }
+      for (const r of run) { const d = r.n * 6 / TPS; if (d < K.PIT_S) continue; const cut = rows.slice(r.a, r.b + 1), up = Math.max(...cut.map(z => z.up)), dn = Math.max(...cut.map(z => z.down)), n = Math.max(up, dn), side = up > dn ? "roof" : "floor";
+        say("pit", q.a + r.a * 6, n >= far ? `no ${side} at all for ${d.toFixed(2)} s of the ${q.mode}, in a part ${med} rows high` : `the ${side} is ${n} rows away for ${d.toFixed(2)} s of the ${q.mode}, in a part ${med} rows high`, Math.min(n, far), q.a + r.b * 6); } } },
 };
 
 // how bad one spot is, 0 to 1: how far past its line it is, times how much the kind matters (a death nobody saw coming over a dull moment)
 const BAD = { trap: n => 0.4 + 0.6 * n, spike: n => 0.3 + 0.7 * n, double: () => 1, useless: () => 0.5, ignore: n => 0.3 + 0.07 * n, unseen: () => 0.6, slide: n => 0.4 + 0.4 * n, open: n => 0.2 + 0.1 * n, hole: n => 0.2 + 0.08 * n,
-  idle: n => 0.1 * n, flip: () => 0.3, fast: () => 0.7, free: n => 0.15 + 0.05 * n, same: n => 0.05 * n, noflip: n => 0.02 * n, short: () => 0.5, wait: n => 0.3 * n, drop: n => 0.4 + 0.1 * n, rush: () => 0.8, bare: n => 0.4 + 0.3 * n };
+  idle: n => 0.1 * n, flip: () => 0.3, fast: () => 0.7, free: n => 0.15 + 0.05 * n, same: n => 0.05 * n, noflip: n => 0.02 * n, short: () => 0.5, wait: n => 0.3 * n, drop: n => 0.4 + 0.1 * n, rush: () => 0.8, bare: n => 0.4 + 0.3 * n, out: () => 1, pit: n => Math.min(0.6, 0.02 * n) };
 
 function find(L, o = {}) { const out = [], only = o.only || KINDS;
   for (const k of KINDS) { if (!only.includes(k)) continue; const t0 = Date.now(); CHECK[k](L, (kind, tick, text, n, to) => { const r = { kind, t: +(tick / TPS).toFixed(2), ...(to ? { to: +(to / TPS).toFixed(2) } : {}), block: +L.block(tick).toFixed(1), mode: L.path[Math.min(L.end, Math.round(tick))].mode, text, n, bad: +Math.min(1, BAD[kind](n || 0)).toFixed(2) }; out.push(r); if (o.say) o.say(r); }, o); if (o.time) o.time(k, Date.now() - t0); }
