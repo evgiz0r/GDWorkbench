@@ -17,7 +17,7 @@ function build(o = {}) {
   level.objects = level.objects.filter(q => q.x < xEnd);
   const at = LD.atTimes(GD, level, events, plan.map(q => q.t)), sections = plan.map((q, i) => ({ x0: at[i].x0, look: q.look, palette: q.palette }));
   const r = KIT.dress(level, Object.assign({ GD, events, sections }, LD.beatsOf({ grid: GRID, offset: OFFSET }, 100)));
-  level.objects.push(...r.objects); level.header = r.header;
+  for (const q of r.objects) level.objects.push(q); level.header = r.header;
   const notes = r.notes.slice(); let signs = null;
   if (o.signs) { signs = require("./gatesigns.js").apply(level, events, { gateSigns: plan.map(q => ({ t: Math.max(1.2, q.t), text: TITLE[q.look] || q.look })) }); notes.push(...signs.notes); }
   // the end sign: over the empty room after the last spike, where the player is on the last roof

@@ -38,7 +38,7 @@ function clipPoly(P, Q) {
   return out;
 }
 const area = P => P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
-const SEAM_AREA = 260;
+const SEAM_AREA = 260, BIG = 30, CUT = [170, 340];
 // the seams inside a polygon cut into pieces: edges of the pieces that are not its own outline, and the height each triangle is halved along
 function seams(P, ps) {
   const on = (p, a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) < 0.05 * l; }, out = [], seen = new Set(), id = p => p.map(v => v.toFixed(1)).join();
@@ -156,8 +156,13 @@ function dress(level, o) {
       if (P.length === 4) { const e = P.map((p, i) => { const q = P[(i + 1) % 4]; return [q[0] - p[0], q[1] - p[1]]; }), dot = (p, q) => p[0] * q[0] + p[1] * q[1], l = e.map(v => Math.hypot(...v));
         if (Math.abs(dot(e[0], e[1])) < 1e-3 * l[0] * l[1] + 1e-6 && Math.abs(dot(e[1], e[2])) < 1e-3 * l[1] * l[2] + 1e-6 && Math.abs(l[0] - l[2]) < 1e-2) { const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], s = m(P[0], P[3]), f = m(P[1], P[2]);
           if (Math.abs(e[0][1]) < 1e-3 || Math.abs(e[0][0]) < 1e-3) { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return S.box(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), c, z, zo, a); }
+          if (l[1] > l[0]) { const p = m(P[0], P[1]), q = m(P[3], P[2]); return S.bar(p[0], p[1], q[0], q[1], l[0], c, z, zo, a); }
           return S.bar(s[0], s[1], f[0], f[1], l[1], c, z, zo, a); } }
       const cv = convex(P); if (cv.length > 1) { for (const q of cv) S.poly(q, c, z, zo, a); if (process.env.LOOKS_DENTS) console.log("dent", look.name, c, P.length); return; }
+      // GD stops drawing an object once its centre leaves the view, so a wide face would pop at the screen's edge: cut it into narrower ones
+      // that overlap by a unit (a see-through face stays whole: an overlap would show as a line)
+      if (solidCol(c) && !a.whole) for (const [i, max] of [[0, CUT[0]], [1, CUT[1]]]) { const v = P.map(p => p[i]), lo = Math.min(...v), hi = Math.max(...v), n = Math.ceil((hi - lo - 2.5) / max); if (n < 2) continue;
+        const o = [Math.min(...P.map(p => p[1 - i])) - 1, Math.max(...P.map(p => p[1 - i])) + 1], w = (hi - lo) / n; for (let k = 0; k < n; k++) { const s = lo + k * w - (k ? 0.5 : 1), f = lo + (k + 1) * w + (k < n - 1 ? 0.5 : 1); S.poly(clipPoly(P, i ? [[o[0], s], [o[1], s], [o[1], f], [o[0], f]] : [[s, o[0]], [f, o[0]], [f, o[1]], [s, o[1]]]), c, z, zo, a); } return; }
       const at = A(c, z, zo, a), gr = a.grow == null ? 0.4 : a.grow, ps = pieces(P);
       // GD draws the edges of a triangle soft, so what is behind shows through every inner seam of a big face: a thin bar of its own colour under each
       if (a.seams !== false && area(P) >= SEAM_AREA && solidCol(c)) for (const [p, q] of seams(P, ps)) { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 12) continue;
@@ -169,8 +174,16 @@ function dress(level, o) {
       if (w < 0.3 || h < 0.3) return; for (let i = 0; i < n; i++) { const m = (i + 0.5) / n; put(1293, hz ? (x0 + x1) / 2 : x0 + (x1 - x0) * m, hz ? y0 + (y1 - y0) * m : (y0 + y1) / 2, Object.assign(A(c, z, zo, a), { sx: r3(w / n / 15), sy: r3(h / 30), rot: { bottom: 0, left: 90, top: 180, right: 270 }[side] })); } };
     // a frame round a panel: `o` units outside it, `w` inside
     S.frame = (p, o, w, c, z, zo, a) => { S.box(p.x0 - o, p.y0 - o, p.x1 + o, p.y0 + w, c, z, zo, a); S.box(p.x0 - o, p.y1 - w, p.x1 + o, p.y1 + o, c, z, zo, a); S.box(p.x0 - o, p.y0 + w, p.x0 + w, p.y1 - w, c, z, zo, a); S.box(p.x1 - w, p.y0 + w, p.x1 + o, p.y1 - w, c, z, zo, a); };
-    S.disk = (x, y, r, c, z, zo, a) => put(1764, x, y, Object.assign(A(c, z, zo, a), { sx: r3(r / 4), sy: r3((a && a.ry || r) / 4) }));
+    // GD's round piece (1764) and its gears (85-87) are small pictures: past BIG units of radius they come out blurred and stepped (GD run
+    // 2026-12-23), so a big solid circle is a polygon (under 0.9 units off the circle, or `off`) and a big gear a polygon with teeth.
+    S.disk = (x, y, r, c, z, zo, a) => { const ry = a && a.ry || r, big = Math.max(r, ry); if (big < BIG || !solidCol(c)) return put(1764, x, y, Object.assign(A(c, z, zo, a), { sx: r3(r / 4), sy: r3(ry / 4) }));
+      const n = 4 * Math.ceil(Math.PI / Math.acos(1 - (a && a.off || 0.9) / big) / 4), P = []; for (let k = 0; k < n; k++) { const q = (k + 0.5) / n * 2 * Math.PI; P.push([x + Math.cos(q) * r, y + Math.sin(q) * ry]); } S.poly(P, c, z, zo, a); };
     S.cog = (x, y, r, teeth, c, z, zo, a) => { const [id, d] = teeth >= 12 ? [85, 70] : teeth >= 10 ? [86, 53] : [87, 37]; return put(id, x, y, Object.assign(A(c, z, zo, a), { sx: r3(r * 2 / d), sy: r3(r * 2 / d) })); };
+    // a big gear turning on its own hub: rings = [{ c, r, zo }] (an outlined gear = two rings), teeth of the same count on each
+    S.gear = (x, y, teeth, rings, z, dps, R = rings[0].r) => { const g = group(), hub = group();
+      for (const q of rings) { const w = Math.PI * R / teeth * 1.05 - 2 * (R - q.r), r0 = R * 0.72, body = R * 0.84 - (R - q.r); S.disk(x, y, body, q.c, z, q.zo);
+        S.in(() => { for (let k = 0; k < teeth; k++) { const e = k / teeth * 2 * Math.PI, u = [Math.cos(e), Math.sin(e)], v = [-u[1], u[0]], at = (l, h) => [x + u[0] * l + v[0] * h, y + u[1] * l + v[1] * h]; S.poly([at(r0, -w / 2), at(q.r, -w * 0.32), at(q.r, w * 0.32), at(r0, w / 2)], q.c, z, q.zo, { seams: false }); } }, g); }
+      S.in(() => S.disk(x, y, 1, rings[0].c, z, rings[0].zo), hub); const a = Math.max(0, S.t0 - 1.5), d = S.t1 + 1 - a, X = Math.max(-2, xOfT(a)); out.push(T.rotate(X < 1 ? -2 : X, g, dps * d, d, { centre: hub })); return g; };
     S.at = (p, u, v) => (a, b) => [p[0] + u[0] * a + v[0] * b, p[1] + u[1] * a + v[1] * b];   // local coordinates: a along u, b along v
     S.in = (fn, a) => { const s = sink, l = []; sink = l; fn(); sink = s; if (a) for (const q of l) for (const g of [].concat(a)) addG(q, g); for (const q of l) s.push(q); return l; };
 
@@ -295,8 +308,10 @@ function dress(level, o) {
   out.push(...colourTrigs);
   // a trigger on the start line may not fire when GD loads the level: those go a tenth of a second in (load triggers sit at x -2)
   for (const q of out) if (q.x >= 0 && q.x < 30 && !FLAT.has(q.id) && ![503, 504, 1011, 1012].includes(q.id)) q.x = 31 + q.x / 30;
+  // without these two (no entry effect, no fade) GD fades and slides every piece in and out at the view's sides
+  for (const q of out) if ((GD.objInfo(q.id) || {}).kind !== "trigger") { q.props[64] = "1"; q.props[67] = "1"; }
   // GD ends a level just past its last object: what the last view shows past the play is stored back and moved into place at load
-  const lastX = Math.max(...W.objs.filter(q => !/^(decoration|trigger)$/.test(W.info(q).kind || "decoration")).map(q => q.x)), over = Math.max(0, ...out.map(q => q.x - lastX)), objects = over > 1 ? tuckEnd(out, lastX, over + 200, group()) : out;
+  const lastX = Math.max(...W.objs.filter(q => !/^(decoration|trigger)$/.test(W.info(q).kind || "decoration")).map(q => q.x)), over = out.reduce((m, q) => Math.max(m, q.x - lastX), 0), objects = over > 1 ? tuckEnd(out, lastX, over + 200, group()) : out;
   return { objects, header: K.channels(K.art(level.header, { bg: o.bg || 1 }), chans), notes, groups: g0, channels: c0 };
 }
 module.exports = { dress, read, mix, clipPoly, Z };
