@@ -1,0 +1,17 @@
+GDLM 124 doll house tower in the real GD (2026-12-23, probe mod, planned route, muted, level at commit a4f7b0db)
+
+3 runs, 3 clears on the first attempt (1 frame-rate run, 2 picture runs); game complete after 6080 steps each.
+Load 148 ms, 11,033 objects. Frame rate 60 (PC's cap), 1% low 57-58 in every 7 s stretch; slow frames: 34 ms at 0.02 s (under the cover), 20 ms at 3.27 s.
+Game vs sim (2 runs compared tick by tick): height equal within 0.5 unit but for single ticks at the spider's teleports (19.07, 19.45, 19.83, 20.32,
+20.59 s: one tick apart) and GD's end pull from 24.67 s. probe.js diff prints an "x parting" at 6.17 s: only the sign, turned rooms count x backwards.
+
+Pictures (45, local/shots/towers/124 and 124_moments on the PC; GD art, not in git):
+- All six turns work; no room stays half way in the pictures; the next room is in place when he arrives (7.0 s catches the kitchen / library swap overhead).
+- NOT AS MEANT, the end: the camera stops at the roof, attic, bedroom and the top edge of the greenhouse. Library, tank and kitchen are never shown.
+  FARVIEW 0.42 shows ~760 units of height, the house is 1320 + the roof: ~0.2 would hold it (320 / 1600). The far view stands still for only ~0.6 s.
+- The camera is late at every turn: the player's centre comes 7-11 units from the side edge, so about a third of the cube is cut off,
+  at 6.15, 9.20, 12.24, 15.30, 18.35, 21.40 s (within 60 units of the edge for 0.3-0.4 s each time).
+- GD's progress bar runs forwards and backwards with the rooms (31 % -> 75 % -> 38 % ...).
+- The length label comes out as Tiny (7 s) for a 25 s level: tools/install.js works it out from x, which is folded here.
+- Small: blue and green rings overlap at the bedroom door (15.5 s); the sign on the roof is behind the progress bar at 24.1 s.
+- First second: black until past 0.7 s, dim at 1.0 s.
