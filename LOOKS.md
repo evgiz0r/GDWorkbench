@@ -67,13 +67,16 @@ Copy tiles.js (shortest) and change it. Rules found on the way:
 2. **Small structures need their own drawing.** A pattern made for a 6-block wall is empty in a 1-block ledge; ask `comp.depth` and draw a
    smaller motif there, never leave it out.
 3. **Movement must cross the whole view.** One moving thing per structure still measured as still. `S.chase` (a light that travels through
-   every structure all the time) plus one answer to the player (`S.wake` lights a group as you pass, `S.near` pushes one away) took most looks from 10-28% dull to 0-4%.
+   every structure all the time) plus one answer to the player (`S.wake` lights a group as you pass, `S.passing` moves
+   a drawing as one piece; `S.near` only for things of one piece, like grass: point 8) took most looks from 10-28% dull to 0-4%.
 4. **Alpha and rotate, few objects per group.** GD pays per object moved each frame; `S.spin` only turns wheels while in view.
 5. **Hazards**: dark body, bright rim, one hot core colour that nothing else in the look uses. Their inside belongs to the look (a crystal, a
    folded sheet, a shard), the outline stays the same triangle.
 6. **The sky is a place in the same world** (a hall of tanks, a play room), 3 or 4 layers at different speeds, each darker than the
    structures, no bright shapes at play height.
 7. Triggers on the start line (0 to 30 units) may not fire at load in GD: load ones sit at x -2, the kit moves the rest past 30.
+8. **An area move (`S.near`, GD's 3006) moves every object by its own distance**, so a crystal of five triangles comes apart into slices in
+   GD (2026-12-23); the viewer draws no area triggers, so it never shows there. Check: `tools/areatear.js`.
 
 ## Check it
 
@@ -96,4 +99,8 @@ Known and accepted on the demo: hazlayer (hazards are drawn over the structures 
   (knowledge/layers.md rule 3), GD's round piece and gears blurred when scaled up (`S.disk` past 30 units is a polygon now, `S.gear` =
   a big gear turning on its hub), pieces fading and popping at the view's sides (keys 64 / 67 on every piece, `S.poly` cuts wide solid
   faces to 170 units; a see-through ray stays whole and can still pop).
+- **After those fixes (third GD run, 109,702 objects):** cleared twice first try, 60 fps in all 14 looks (1% lows 56-58), 42 of 42 pictures. Left over
+  and fixed since: geode's crystals tore into slices near the player (`S.passing` now), the moon and the sun were cut by the view and trunks.
+- **The demo's .gdlvl in git is one build behind (2026-12-23):** GitHub's push protection reads four letters in the packed level as a VolcEngine
+  key (it is packed level data; the same happened to the RGB dream). Not bypassed. Build the current one in 7 s: `node tools/lookdemo.js`.
 - City (16%), tanks and papercut (13%) have the most quiet views: high open stretches with little structure in them.

@@ -5,7 +5,7 @@ module.exports = {
   name: "shoji", about: "lacquered wood with sliding paper doors that open on ink paintings as the player comes near, blade spikes, shuriken saws, misty hills",
   arrive: "petal",
   palettes: [
-    m => ({ bg: [88, 80, 106], sky: [88, 80, 106], sky2: [156, 120, 122], sky3: [226, 160, 128], sun: [228, 78, 64], h1: [72, 64, 92], h2: [53, 51, 75], h3: [36, 38, 58], mist: { rgb: [214, 170, 150], opacity: 0.3 },
+    m => ({ bg: [88, 80, 106], sky: [88, 80, 106], sky2: [156, 120, 122], sky3: [226, 160, 128], sun: [228, 78, 64], h1: [64, 56, 84], h2: [53, 51, 75], h3: [36, 38, 58], mist: { rgb: [214, 170, 150], opacity: 0.3 },
       wood: [34, 22, 24], wood2: [62, 38, 36], rim: [246, 214, 160], paper: [240, 226, 196], paper2: [220, 200, 164], lat: [92, 58, 48], ink: [48, 46, 58], ink2: [130, 120, 122], ink3: [186, 172, 158], scene: [250, 240, 216], red: [214, 58, 50], leaf: [66, 96, 76], pond: [150, 178, 176], koi: [232, 96, 56], petal: [255, 190, 190],
       hz: [12, 10, 16], hz2: [66, 62, 80], hzRim: [255, 255, 255], hzCore: [230, 52, 52] }),
     m => ({ bg: [14, 24, 44], sky: [14, 24, 46], sky2: [34, 58, 92], sky3: [96, 132, 160], sun: [240, 232, 200], h1: [36, 58, 88], h2: [26, 43, 70], h3: [17, 30, 52], mist: { rgb: [150, 190, 214], opacity: 0.25 },
@@ -13,9 +13,9 @@ module.exports = {
       hz: [8, 8, 18], hz2: [58, 62, 92], hzRim: [255, 255, 255], hzCore: [240, 70, 80] }),
   ],
   sky(S) {
-    S.layer(1, "B5", (a, b) => { S.box(a, -260, b, 900, "sky", "B5", 0); S.grad(a, -60, b, 480, "bottom", "sky2", "B5", 1); S.grad(a, -60, b, 170, "bottom", "sky3", "B5", 2); S.disk(a + (b - a) * 0.63, 200, 58, "sun", "B5", 3); });
+    S.layer(1, "B5", (a, b) => { S.box(a, -260, b, 900, "sky", "B5", 0); S.grad(a, -60, b, 480, "bottom", "sky2", "B5", 1); S.grad(a, -60, b, 170, "bottom", "sky3", "B5", 2); S.disk(a + (b - a) * 0.63, 176, 46, "sun", "B5", 3, { off: 0.25 }); });
     const hills = (par, z, zo, c, y, H, W) => S.layer(par, z, (a, b) => { let x = a, h = y; while (x < b) { const w = W * (0.7 + S.R() * 0.7), t = y + H * (0.35 + S.R() * 0.65), e = y + H * 0.12 * S.R(), P = q => [x + w * q[0], q[1]]; S.poly([P([0, h]), P([0.3, h + (t - h) * 0.55]), P([0.44, t]), P([0.56, t - (t - e) * 0.06]), P([0.76, e + (t - e) * 0.42]), P([1, e])].concat([P([1, y - 40]), P([0, y - 40])]), c, z, zo, { grow: 1 }); h = e; x += w; } S.box(a, -300, b, y - 38, c, z, zo); S.grad(a, y - 60, b, y + 60, "bottom", "mist", z, zo + 0.2); });
-    hills(0.93, "B5", 5, "h1", 130, 190, 330); hills(0.8, "B5", 8, "h2", 50, 180, 300); hills(0.62, "B4", 1, "h3", -20, 170, 260);
+    hills(0.93, "B5", 5, "h1", 70, 130, 330); hills(0.8, "B5", 8, "h2", 50, 180, 300); hills(0.62, "B4", 1, "h3", -20, 170, 260);
   },
   structures(S) {
     const scenes = ["hill", "bamboo", "pond", "hill2"]; let n = S.R() * 4 | 0;
