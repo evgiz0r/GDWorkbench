@@ -92,12 +92,13 @@ function reachOf(L, o, x) { if (!o) return x; const C = cellsOf(L); let c = Math
 function room(L, x, y, far = 14, kind = "any") { const C = cellsOf(L)[kind], c = Math.floor(x / 30), r = Math.floor(y / 30); let u = 0, d = 0; while (u < far && !C(c, r + u + 1)) u++; while (d < far && !C(c, r - d - 1)) d++; return { up: u, down: d, all: u + d + 1 }; }
 
 // a person's hand flying the route from tick t to `end`: aims `noise` units off it, the error drifting; the state it ends in
-function fly(L, mode, t, end, R, noise) { const { GD, w, path } = L, s = L.at(t); let held = false, off = gauss(R) * noise, press = false, cool = 0;
+function fly(L, mode, t, end, R, noise) { const { GD, w, path } = L, s = L.at(t); let held = false, off = gauss(R) * noise, press = false, cool = 0, down = 0; const click = mode === "ufo" ? require("../lib/flyhand.js").clicks(path, s, R) : null;
   while (!s.dead && !s.done && s.tick < end) { if (s.tick % 24 === 0) off = off * 0.6 + gauss(R) * noise * 0.8;
     const up = path[Math.min(L.end, s.tick + 10)].y + off, e = up - s.y; press = false; cool--;
     if (mode === "wave") { const want = held ? e > -3 : e > 3; press = want && !held; held = want; }
     else if (mode === "ship") { const pr = s.y + s.vy * 12 * 0.9, want = path[Math.min(L.end, s.tick + 24)].y + off > pr; const z = s.grav < 0 ? !want : want; press = z && !held; held = z; }
     else if (mode === "swing") { const N = 40, pr = s.y + 0.225 * (s.vy * N - Math.sign(s.grav) * 0.086 * N * N / 2), miss = path[Math.min(L.end, s.tick + N)].y + off - pr; held = false; if (cool <= 0 && (s.grav > 0 ? miss > 20 : miss < -20)) { press = held = true; cool = 30; } } // where this fall ends up, gravity and all (from lib/flyhand.js, PR 838)
+    else if (click) { press = click(s); if (press) down = 10; held = down-- > 0; }
     else { const pr = s.y + s.vy * 20, tgt = path[Math.min(L.end, s.tick + 24)].y + off; held = false; if (cool <= 0 && (s.grav > 0 ? pr < tgt - 14 : pr > tgt + 14)) { press = held = true; cool = 24; } }
     GD.step(w, s, { press, held }); } return s; }
 
@@ -138,14 +139,14 @@ const CHECK = {
       if (best.n >= (easy ? K.HOLD_N : K.MISS_N) && best.to - t >= (easy ? K.HOLD_S : K.IGNORE_S) * TPS) { say("ignore", t, `${best.how} lives ${((best.to - t) / TPS).toFixed(1)} s, past ${best.all} of the route's clicks, ${best.end ? "to the end of the part" : "then dies"}`, best.n, best.to); covered = best.to; } } },
 
   // the place the player comes down (or a dash ends): in the picture SEE_S before the click that sends them there, and LEAD_S before
-  // they arrive. The view is GD's own camera with its zoom and offsets (tools/sceneview.js).
+  // they arrive. The view is GD's own camera with its zoom and offsets (tools/sceneview.js); places in world coordinates, so turned play (2900) counts too.
   unseen(L, say) { const V = L.view || (L.view = require("./sceneview.js").prepare(L.file, { events: L.ev, R: { level: L.level, name: L.name } })), { P, path } = L, memo = {}, view = t => memo[t] || (memo[t] = V.view(t / TPS, V.state(t / TPS)));
     let click = 0, was = true, dash = false; for (let k = 1; k < L.end; k++) { const s = path[k]; while (click < P.length && P[click].a < k) click++;
       const land = s.grounded && !was && !FLY.has(s.mode), stop = dash && !s.dashing; was = s.grounded; dash = s.dashing; if (!land && !stop) continue;
-      const p = P[click - 1], m = K.SEE_MARGIN, out = t => { const v = view(Math.max(0, Math.round(t / 6) * 6)); const d = { above: s.y + m - v.y1, below: v.y0 - (s.y - m), "right of": s.x - m - v.x1 }; const w = Object.keys(d).reduce((a, b) => d[a] > d[b] ? a : b); return d[w] > 0 ? { w, n: d[w] / 30 } : null; };
+      const p = P[click - 1], m = K.SEE_MARGIN, out = t => { const v = view(Math.max(0, Math.round(t / 6) * 6)); const [X, Y] = L.GD.worldXY(s), d = { above: Y + m - v.y1, below: v.y0 - (Y - m), "right of": X - m - v.x1, "left of": v.x0 - X - m }; const w = Object.keys(d).reduce((a, b) => d[a] > d[b] ? a : b); return d[w] > 0 ? { w, n: d[w] / 30 } : null; };
       let lead = 0; while (lead < K.LEAD_S * TPS && !out(k - lead - 12)) lead += 12; const at = p && k - p.a < 2 * TPS && p.a > 30 ? out(p.a - K.SEE_S * TPS) : null;
       if (lead < K.LEAD_S * TPS && k > K.LEAD_S * TPS) say("unseen", p ? p.a : k, `${stop ? "where the dash ends" : "the landing"} comes into the picture only ${(lead / TPS).toFixed(2)} s before the player is there`, +(lead / TPS).toFixed(2));
-      else if (at && at.w !== "right of") say("unseen", p.a, `${stop ? "the dash ends" : "the landing is"} ${at.n.toFixed(1)} blocks ${at.w} the picture ${K.SEE_S * 1000} ms before the click`, +at.n.toFixed(1)); } },
+      else if (at && at.w !== "right of" && at.w !== "left of") say("unseen", p.a, `${stop ? "the dash ends" : "the landing is"} ${at.n.toFixed(1)} blocks ${at.w} the picture ${K.SEE_S * 1000} ms before the click`, +at.n.toFixed(1)); } },
 
   slide(L, say) { const { path } = L; for (const q of stretches(path)) { if (q.mode !== "wave") continue; let a = -1, sum = 0;
       for (let k = q.a + 1; k <= q.b + 1; k++) { const flat = k <= q.b && Math.abs(path[k].y - path[k - 1].y) < 0.02; if (flat && a < 0) a = k; if (!flat && a >= 0) { const d = (k - a) / TPS; sum += k - a;
