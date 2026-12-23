@@ -23,29 +23,33 @@ function layout() {
   const G = (script, end, q = {}) => P.ground(script, end, Object.assign({ base: Y0 }, q));
   // the hall: benches, plinths and crates
   G([[1, "jump", { y: 1 }], [2, "jump", { y: 2 }], [3, "jump", { y: 3 }], [4, "fall", { y: 1 }], [5, "jump", { y: 1, spikes: 1 }], [6, "jump", { y: 2 }], [7, "jump", { y: 2 }], [8, "jump"], [8.5, "yellow", { y: 4 }], [10, "jump", { y: 4, spikes: 1 }],
-    [11, "fall", { y: 2 }], [12, "jump", { y: 3 }], [13, "jump", { y: 3, spikes: 1 }], [14, "jump", { y: 4 }], [15, "jump"], [15.5, "dash", { hold: 0.5 }]], 16);
+    [11, "fall", { y: 2 }], [12, "jump", { y: 3 }], [12.8, "up", { y: 7 }], [14, "jump", { y: 7, spikes: 1 }], [15.28, "down"], [15.5, "dash", { hold: 0.5 }]], 16);
   // colour blocks: columns and hanging bars of a grid painting
   P.speed("2x", 16, { y: P.state().y });
   G([[16.1, "fall", { y: 2 }], [17, "jump", { y: 3 }], [18, "jump"], [18.5, "yellow", { y: 5 }], [19.5, "jump", { y: 5, spikes: 1 }], [20.5, "jump"], [21, "blue", { y: 9 }], [22, "jump"], [22.5, "blue", { y: 3 }]], 24);
   // the same grid at night: a ball between its lines, short hops in the middle of the screen
   P.gate("ball", 24);
-  G([[25, "jump", { y: 7 }], [26, "jump", { y: 3 }], [26.5, "jump", { y: 6 }], [27, "jump", { y: 2 }], [28, "jump"], [28.5, "yellow", { y: 7 }], [29.5, "jump", { y: 4 }], [30, "jump", { y: 8 }], [31, "jump", { y: 4 }]], 32);
+  G([[25, "jump", { y: 7 }], [26, "jump", { y: 3 }], [26.5, "jump", { y: 6 }], [27, "jump", { y: 2 }], [28, "jump"], [28.5, "yellow", { y: 7 }], [29.25, "mini"], [29.5, "jump", { y: 4 }], [30, "jump", { y: 8 }], [31, "jump", { y: 4 }]], 32);
   // the great wave
-  P.gate("wave", 32, { slide: 32.5 });
-  P.wave([[32.5, "s"], [33.5, "u"], [34, "d"], [34.5, "u"], [35.5, "d"], [36.5, "s"], [37.5, "u"], [38, "d"], [38.5, "u"], [39, "d"], [39.5, "u"], [40, "d"]]);
+  P.gate("big", 32); P.gate("wave", 32, { slide: 32.5 });
+  P.wave([[32.5, "s"], [33.5, "u"], [34, "d"], [34.5, "u"], [35.5, "d"], [36, "s"]], { release: false }); P.gate("mini", 36);
+  P.wave([[36.5, "u"], [37, "d"], [37.5, "u"], [38, "d"], [38.4, "s"], [39, "u"], [39.5, "d"], [40, "u"]]);
   // a boat on it
-  P.gate("ship", 40); const y1 = P.state().y;
-  P.fly("ship", 48, { way: [[40, y1], [41, y1 - 45], [42.5, at(9)], [44, at(3)], [45.5, at(9)], [46.6, at(4)], [48, at(11)]], tol: 34, amp: 150, gap: 1 });
+  P.gate("big", 40); P.gate("ship", 40); const y1 = P.state().y;
+  P.fly("ship", 44, { way: [[40, y1], [41, y1 + 20], [42, at(10)], [44, at(4)]], tol: 40, amp: 200, gap: 1, endV: 1, release: false }); P.speed("3x", 44); const y4 = P.state().y;
+  P.fly("ship", 48, { way: [[44, y4], [45.5, at(9)], [46.6, at(4)], [48, at(11)]], tol: 34, amp: 150, gap: 1, since: 1 }); P.speed("2x", 48);
   // red wedge: a robot over the bars of a poster, then a spider on the black one
   P.gate("robot", 48);
-  G([[48.2, "fall", { y: 5 }], [49, "jump", { y: 6, hold: 0.3 }], [50, "jump", { y: 8, hold: 0.45 }], [51, "fall", { y: 5 }], [52, "jump", { y: 6, hold: 0.2 }], [53, "jump", { y: 6, hold: 0.28, spikes: 2 }], [54, "jump", { hold: 0.4 }], [54.5, "yellow", { y: 7 }]], 56);
+  G([[48.2, "fall", { y: 5 }], [49, "jump", { y: 6, hold: 0.3 }], [50, "jump", { y: 8, hold: 0.45 }], [51, "fall", { y: 5 }], [52, "jump", { hold: 0.3 }], [52.6, "up", { y: 10 }], [53.5, "jump", { y: 9, hold: 0.15 }], [54.3, "down", { y: 6 }], [55, "jump", { y: 8, hold: 0.35 }]], 56);
   P.gate("spider", 56);
-  G([[57, "jump", { y: 10 }], [58, "jump", { y: 6 }], [58.5, "jump", { y: 9 }], [59, "jump", { y: 5 }], [60, "jump", { y: 8 }], [61, "jump", { y: 4 }], [61.5, "jump", { y: 7 }], [62, "jump", { y: 3 }], [63, "jump", { y: 7 }]], 64);
+  G([[57, "jump", { y: 10 }], [58, "jump", { y: 6 }], [58.5, "jump", { y: 9 }], [59, "jump", { y: 5 }], [59.8, "3x"], [60, "jump", { y: 8 }], [61, "jump", { y: 4 }], [61.5, "jump", { y: 7 }], [62, "jump", { y: 3 }], [63, "jump", { y: 7 }]], 64);
   // starry night
-  P.gate("swing", 64); const y2 = P.state().y;
-  P.fly("swing", 72, { way: [[64, y2], [65.5, at(10)], [67.5, at(3)], [69.5, at(10)], [71, at(5)], [72, at(6)]], tol: 60, amp: 220, gap: 1, endV: 3, quiet: 0 });
+  P.gate("swing", 64); P.speed("2x", 64); const y2 = P.state().y;
+  P.fly("swing", 68, { way: [[64, y2], [65.5, at(10)], [68, at(3)]], tol: 60, amp: 220, gap: 1 }); P.speed("1x", 68); const y5 = P.state().y;
+  P.fly("swing", 72, { way: [[68, y5], [69.5, at(10)], [71, at(5)], [72, at(6)]], tol: 60, amp: 220, gap: 1, endV: 3, quiet: 0 }); P.speed("2x", 72);
   P.gate("ship", 72); const y3 = P.state().y;
-  P.fly("ship", 80, { way: [[72, y3], [73.5, at(11)], [75.5, at(4)], [77.5, at(10)], [80, at(6)]], tol: 40, amp: 230, gap: 1 });
+  P.fly("ship", 76, { way: [[72, y3], [73.5, at(11)], [76, at(4)]], tol: 40, amp: 230, gap: 1, release: false }); P.gate("mini", 76); const y6 = P.state().y;
+  P.fly("ship", 80, { way: [[76, y6], [77.5, at(10)], [80, at(6)]], tol: 40, amp: 230, gap: 1 }); P.gate("big", 80);
   // a bar of each again
   P.gate("cube", 80);
   G([[80.1, "fall", { y: 2 }], [81, "jump", { y: 3 }], [82, "jump"], [82.5, "yellow", { y: 5 }]], 84);
@@ -82,6 +86,7 @@ function build(o = {}) {
   let objects = P.objs.concat(P.bodies(3), seal, O(1, end.x, 100, HIDE)); const guards = BP.guards(GD, P, objects, P.header); objects = objects.concat(guards.map(g => BP.saw(g.x, g.y, g.r)));
   return { P, end, E, guards, objects, header: P.header, events: P.events };
 }
+module.exports = { build, layout, SCENES, SONG, BASE, NAME, PERIOD, T0, Y0 };
 if (require.main === module) {
   const L = build(), { P, end } = L; console.log("ends at beat", P.beatNow().toFixed(2), "x", Math.round(end.x), "presses", P.events.filter(e => e.type === "press").length, "tight", JSON.stringify(P.tight || []));
   const i = process.argv.indexOf("--dump"); if (i > 0) fs.writeFileSync(process.argv[i + 1], JSON.stringify({ end: end.x, guards: L.guards, lo: Array.from({ length: Math.ceil(end.x / 20) }, (_, i) => L.E.lo(i * 20)), hi: Array.from({ length: Math.ceil(end.x / 20) }, (_, i) => L.E.hi(i * 20)), pads: P.pads, spikes: P.spikes, orbs: P.orbs, gates: P.gates, path: P.path.filter((p, k) => k % 6 === 0).map(p => [p.x, p.y]), ev: P.events.map(e => [P.path[e.tick].x, P.path[e.tick].y, e.type === "press"]), b: [] }));
@@ -90,4 +95,3 @@ if (require.main === module) {
   { const rec = GD.newRecord(NAME, "Made by evgiz0r. GitHub: evgiz0r GDWorkbench"); GD.setField(rec, "k45", "i", SONG); writeGdlvl(out, rec, { header: D.header, objects: D.objects }); fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: L.events })); console.log("wrote", path.relative(ROOT, out), L.objects.length, "objects"); }
   if (process.argv.includes("--vet")) { const v = BP.vet(GD, L.objects, L.header, L.events, { t0: T0, period: PERIOD }); console.log("clears", v.clears, v.why || "", "skips", v.skips.join(" "), "\nunder 150 ms:", v.wins.filter(q => q.ms < 150).map(q => `${q.b}${q.up ? "^" : ""} ${q.mode} ${q.ms} (-${q.early}/+${q.late})`).join(", ")); }
 }
-module.exports = { build, layout, SCENES, SONG, BASE, NAME, PERIOD, T0, Y0 };
