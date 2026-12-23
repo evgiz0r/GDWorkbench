@@ -86,6 +86,20 @@ function dress(L) {
   for (const s of P.spikes) spike(s);
   for (const g of L.guards) mine(g.x, g.y, g.r);
   const OR = new Set(P.orbs.map(o => o.x + ":" + o.y)), hid = new Set(Object.values(require("../lib/beatplan.js").ID).filter(v => typeof v === "number")); for (const o of L.objects) { if (P.orbs.some(a => Math.abs(a.x - o.x) < 1 && Math.abs(a.y - o.y) < 1)) { o.props["24"] = "7"; o.props["25"] = "5"; } else if (o.id !== 211) o.props["135"] = "1"; }
+  // the gates inside a picture (gravity, size, speed), in GD's own colours so they read at once: a painted ring he goes through, half of
+  // it behind him and half in front, with its sign inside; the sign flies on as he passes. Gates on a picture's frame need no drawing.
+  const HUE = { up: "#ffd21f", down: "#35b6ff", mini: "#ff5fd2", big: "#58e05a", "1x": "#35b6ff", "2x": "#58e05a", "3x": "#ff5fd2" };
+  for (const a of P.gates.filter(q => HUE[q.kind] && !scenes.some(v => Math.abs(v.b0 - q.b) < 0.01))) {
+    const col = HUE[a.kind], hi = mix(col, "#ffffff", 0.45), fly = a.tall > 1, h = fly ? 92 : 58, w = 19, x = a.x, at = P.path[P.tickOf(a.b)], y = a.y + (at.grounded && !a.speed ? at.grav * 30 : 0), sign = c.group(), chev = (cx, cy, s, dir, g) => { for (const [ww, cc, zo] of [[13, INK, 960], [7, col, 961]]) { const e = ww > 10 ? 2.5 : 0;
+      for (const k of [-1, 1]) dir === "r" ? bar(cx - s * 0.5 - e, cy + k * (s + e), cx + s * 0.35, cy - k * 1, ww, cc, "B1", zo, g) : bar(cx + k * (s + e), cy - dir * (s * 0.5 + e), cx - k * 1, cy + dir * s * 0.35, ww, cc, "B1", zo, g); } };
+    if (a.speed) { const n = +a.kind[0], s = fly || a.kind ? 30 : 24; for (let i = 0; i < n; i++) chev(x - 14 + i * 27, y, s, "r", sign); const xs = P.path[P.tickOf(a.b)].x; mv(xs, sign, 150, 0, 0.45, 2); al(xs + 14, sign, 0, 0.4); continue; }
+    const N = 24, el = (t, W, H) => [x + W * Math.cos(t), y + H * Math.sin(t)], shape = a.kind === "mini" ? t => 1 - 0.42 * Math.max(0, Math.cos(t)) : a.kind === "big" ? t => 1 - 0.42 * Math.max(0, -Math.cos(t)) : () => 1;
+    for (let i = 0; i < N; i++) { const t0 = (i / N) * 2 * Math.PI - Math.PI / 2, t1 = ((i + 1) / N) * 2 * Math.PI - Math.PI / 2, front = i < N / 2, z = front ? "T1" : "B1", p = el(t0 - 0.05, w, h * shape(t0)), q = el(t1 + 0.05, w, h * shape(t1)); bar(p[0], p[1], q[0], q[1], 14, INK, z, 2990); bar(p[0], p[1], q[0], q[1], 8.5, col, z, 2991); bar(p[0] - 1, p[1] + 1, q[0] - 1, q[1] + 1, 2.6, hi, z, 2992); }
+    const xs = P.path[P.tickOf(a.b)].x;
+    if (a.kind === "up" || a.kind === "down") { const d = a.kind === "up" ? 1 : -1; for (const k of [-1, 0, 1]) chev(x, y + k * 24, 12, d, sign); mv(xs, sign, 40, d * 130, 0.5, 2); }
+    else { const small = a.kind === "mini"; for (const [cx, s] of [[x - 48, small ? 30 : 15], [x + 46, small ? 15 : 30]]) { rect(cx - s / 2 - 3, y - s / 2 - 3, cx + s / 2 + 3, y + s / 2 + 3, INK, "B1", 960, sign); rect(cx - s / 2, y - s / 2, cx + s / 2, y + s / 2, col, "B1", 961, sign); } mv(xs, sign, 90, 0, 0.4, 2); }
+    al(xs + 10, sign, 0, 0.35);
+  }
   // orbs: a dark ring under each, so its colour reads on any ground
   for (const o of P.orbs) { disk(o.x, o.y, 50, 50, INK, "B1", 950); disk(o.x, o.y, 44, 44, RIM, "B1", 951); disk(o.x, o.y, 39, 39, "#2a2140", "B1", 952); }
 
