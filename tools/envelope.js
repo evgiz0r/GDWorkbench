@@ -23,12 +23,12 @@ if (best < 0) { console.log("the saved route never gets to world x " + X0); proc
 const t = best, ev = new Map(r.events.map(e => [e.tick, e.type])); let held = false;
 for (let k = 0; k < t; k++) { const e = ev.get(k); if (e === "press") held = true; if (e === "release") held = false; }
 console.log(`from tick ${t}, world ${GD.worldXY(q.path[t]).map(Math.round)}, ${q.path[t].mode}`);
-let front = [{ s: { ...q.path[t], used: q.path[t].used.slice() }, held, par: null }];
+let front = [{ s: GD.cloneState(q.path[t]), held, par: null }];
 const env = {}, deaths = {};
 for (let tick = 0; tick < 6000 && front.length; tick++) {
   const nx = new Map();
   for (const nd of front) for (const h of (nd.s.tick % K === 0 ? [false, true] : [nd.held])) {
-    const s = { ...nd.s, used: nd.s.used.slice() };
+    const s = GD.cloneState(nd.s);
     if (LIFT != null && GD.worldXY(s)[0] > LIFT) s.ceilY = Infinity;
     GD.step(w, s, { press: h && !nd.held, held: h });
     const [wx, wy] = GD.worldXY(s);
