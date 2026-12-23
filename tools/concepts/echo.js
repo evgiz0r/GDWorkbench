@@ -2,7 +2,7 @@
 // node tools/concepts/echo.js [--vet] [--out levels/lab/x.gdlvl]    -> levels/lab/gdlm_echo_room_lab.gdlvl + .planned.json
 //
 // Concept "Echo room" (CONCEPTS.md): one room, one screen. The walls turn him round on every bar, and what he does comes back: his own
-// past self runs the same way four beats behind him, then a second one six beats behind, then a third. Every meeting is a rule he makes
+// past self runs the same way four beats behind him, then a second one two beats behind, then one right at his heels. Every meeting is a rule he makes
 // himself: jumped there last time, so run under it now.
 // How: the walls are rotate gameplay triggers (2900, reverse), his place along the room is a matter of time only, so an echo's sideways
 // part is a chain of timed moves; its height is GD's own "follow player y" (1814) with a delay: it copies what he REALLY did, not the plan.
@@ -11,7 +11,8 @@ if (require.main === module) require("../heavy.js").claim();
 const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js"), CK = require("../conceptkit.js"), { O, HIDE } = BP, { mix, rng } = CK;
 const SONG = CK.songAt("743197", 32), BASE = "levels/lab/gdlm_echo_room_lab.gdlvl", per = SONG.period, TK = b => Math.round((SONG.t0 + b * per) * 240), V = 311.58 / 240;
 const F = 600, H = 210, XR = 15 + V * (TK(4) - 12), XL = XR - V * 383, LAPS = "ddddduuddddd", OUT = XR + 960;   // floor, height, the walls' turning places, gravity after each turn
-const ECHO = [{ d: 4, from: 4 }, { d: 6, from: 22 }, { d: 2, from: 38 }].map(e => ({ ...e, D: Math.round(e.d * per * 240), T: TK(e.from) }));   // beats behind him, beat it steps out of the wall
+// GD remembers his height for 1.99 s (measured 2026-12-23), so no echo may be more than about 4.5 beats behind him, trail included
+const ECHO = [{ d: 4, from: 4 }, { d: 2, from: 22, to: 37 }, { d: 1, from: 38 }].map(e => ({ ...e, U: e.to ? TK(e.to) : Infinity, D: Math.round(e.d * per * 240), T: TK(e.from) }));   // beats behind him, beat it steps out of the wall, beat it is gone again
 const D = 18, ROOM = 33, SAW = 11;   // presses may come D ticks early or late; how near a meeting may come (a saw of 11 and half of him = 26)
 const copy = s => ({ ...s, used: (s.used || []).slice() }), cx = (XL + XR) / 2, cy = F + H / 2;
 
@@ -31,10 +32,10 @@ function play(keep = 200) {
   for (let b = 2; b < bEnd; b += 0.5) { const T = TK(b), A = T - D, Z = TK(b + 0.5) - D, nx = [];
     for (const n of beam) for (const press of b < 4 * LAPS.length + 3 ? [false, true] : [false]) { const m = { b: b + 0.5, t0: A, prev: n, ys: [[], [], []], vs: [], sc: n.sc, pr: press ? n.pr.concat(b) : n.pr, meet: n.meet }; let ok = true;
       for (let i = 0; i < 3 && ok; i++) { const s = copy(n.vs[i]), pt = T + [0, -D, D][i]; while (ok && s.tick < Z) { const t = s.tick, p = press && t === pt; if (p && !s.grounded) ok = false; m.ys[i].push(at(s)[1]); GD.step(w, s, { press: p, held: press && t >= pt && t < pt + 10 }); if (s.dead) ok = false; } m.vs.push(s); }
-      if (ok) for (const e of ECHO) for (let t = Math.max(A, e.T); t < Z && ok; t++) { const dx = Math.abs(X[t] - X[t - e.D]); if (dx > ROOM) continue;
+      if (ok) for (const e of ECHO) for (let t = Math.max(A, e.T); t < Math.min(Z, e.U) && ok; t++) { const dx = Math.abs(X[t] - X[t - e.D]); if (dx > ROOM) continue;
         for (let i = 0; i < 3 && ok; i++) for (let j = 0; j < 3; j++) if (Math.hypot(dx, m.ys[i][t - A] - past(m, t - e.D, j)) < ROOM) { ok = false; break; }
         if (ok && dx < 1.4) m.meet = m.meet.concat({ t: t / 240, x: X[t], y: m.ys[0][t - A], e: past(m, t - e.D, 0), d: e.d }); }
-      if (!ok) continue; const l = m.pr, gap = l.length > 1 ? l[l.length - 1] - l[l.length - 2] : 2; if (press && b % 4 === 3.5) m.sc -= 6; if (press) m.sc += gap < 1 ? -8 : gap === 1 ? 1.4 : gap === 1.5 ? 2.2 : gap === 2 ? 1.6 : gap > 3 ? 0 : 1.3;
+      if (!ok) continue; const l = m.pr, gap = l.length > 1 ? l[l.length - 1] - l[l.length - 2] : 2; if (press && (b % 4 === 3.5 || (b % 4 === 3 && LAPS[(b - 7) / 4] !== LAPS[(b - 3) / 4]))) m.sc -= 6; if (press) m.sc += gap < 1 ? -8 : gap === 1 ? 1.4 : gap === 1.5 ? 2.2 : gap === 2 ? 1.6 : gap > 3 ? 0 : 1.3;
       if (m.b % 4 === 0 && m.b > 8) { const pat = k => m.pr.filter(p => p >= k && p < k + 4).map(p => p - k).join(), a = pat(m.b - 4); for (let k = 4; k < m.b - 4; k += 4) if (pat(k) === a) m.sc -= 1.5; if (!a) m.sc -= 3; }
       m.key = m.pr.filter(p => p > b - 7).join(); nx.push(m); }
     nx.sort((a, b) => b.sc - a.sc); const seen = new Set(); beam = nx.filter(m => !seen.has(m.key) && seen.add(m.key)).slice(0, keep); if (!beam.length) throw new Error("echo room: no way on at beat " + b); }
@@ -72,10 +73,11 @@ function ghosts(k, S) {
   const { K } = k, saws = [], T = CK.TPS, PX = -900, PY = F + H / 2, xOf = t => S.path[Math.max(0, Math.min(S.path.length - 1, t))].x;
   const walker = (g, delay, from) => { k.at(0, K.trig(1814, 0, { 51: String(g), 90: "10", 91: (delay / T).toFixed(3), 92: "0", 10: "-1", 105: "0" })); const stops = [from, ...S.turns.map(t => t + delay).filter(t => t > from), S.path.length - 1]; k.mv(from / T, g, xOf(from - delay) - PX, 0, 0);
     for (let i = 1; i < stops.length; i++) { const a = Math.min(stops[i - 1], S.path.length - 1), b = Math.min(stops[i], S.path.length - 1); if (b > a) k.mv(a / T, g, xOf(b - delay) - xOf(a - delay), 0, (b - a) / T, 0); } };
-  ECHO.forEach((e, n) => { const c = ["#37e0ff", "#ff4fb4", "#ffd23e"][n];
-    for (const [lag, s, op] of [[30, 20, 0.16], [20, 24, 0.28], [10, 27, 0.42]]) { const g = k.group(); k.rect(PX - s / 2, PY - s / 2, PX + s / 2, PY + s / 2, c, "B1", 20, g, { opacity: op }); walker(g, e.D + lag, e.T + lag); }
-    const g = k.group(), r = (h, col, zo) => k.rect(PX - h, PY - h, PX + h, PY + h, col, "B1", zo, g); r(16.5, "#05060c", 30); r(15, c, 31); r(11.6, "#0a0c18", 32);
+  ECHO.forEach((e, n) => { const mine = [], c = ["#37e0ff", "#ff4fb4", "#ffd23e"][n];
+    for (const [lag, s, op] of [[30, 20, 0.16], [20, 24, 0.28], [10, 27, 0.42]]) { const g = k.group(); mine.push(g); k.rect(PX - s / 2, PY - s / 2, PX + s / 2, PY + s / 2, c, "B1", 20, g, { opacity: op }); walker(g, e.D + lag, e.T + lag); }
+    const g = k.group(); mine.push(g); const r = (h, col, zo) => k.rect(PX - h, PY - h, PX + h, PY + h, col, "B1", zo, g); r(16.5, "#05060c", 30); r(15, c, 31); r(11.6, "#0a0c18", 32);
     for (const q of [-5, 5]) k.rect(PX + q - 1.9, PY - 4.6, PX + q + 1.9, PY + 4.6, "#ffffff", "B1", 33, g); walker(g, e.D, e.T);
+    if (e.to) for (const h of mine) { k.al(e.U / T - 0.25, h, 0, 0.25); k.tog(e.U / T, h, false); }
     saws.push(BP.saw(PX, PY, SAW)); const q = saws[saws.length - 1]; q.props[57] = String(g); });
   return saws;
 }

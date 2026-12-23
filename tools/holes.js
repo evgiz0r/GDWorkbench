@@ -24,20 +24,32 @@ function cracks(level) {
     .map(([c, r]) => ({ block: c, row: r })).sort((a, b) => a.block - b.block);
 }
 
+// ENCLOSED CELLS ARE NOT HOLES (tools/thin.js hollows the insides of thick walls to save objects: a cell with a solid on all four sides
+// can never be touched): the empty cells no path from outside the structures reaches. `play` = cells with a hazard, portal, orb ... in them:
+// a closed space that holds one is a room someone plays in (a tower's), not the inside of a wall, and is left out.
+function enclosed(all, play) {
+  const cell = [...all].filter(k => !k.includes(",-"));   // nothing is played under the ground
+  const out = []; if (!cell.length) return out; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const k of cell) { const [c, r] = k.split(",").map(Number); if (c < x0) x0 = c; if (c > x1) x1 = c; if (r < y0) y0 = r; if (r > y1) y1 = r; }
+  x0--; x1++; y1++; y0 = 0; const W = x1 - x0 + 1, H = y1 - y0 + 1, seen = new Uint8Array(W * H), key = i => (i % W + x0) + "," + ((i - i % W) / W + y0);
+  for (const k of cell) { const [c, r] = k.split(",").map(Number); seen[(r - y0) * W + c - x0] = 1; }
+  const flood = st => { const got = []; while (st.length) { const i = st.pop(); if (seen[i]) continue; seen[i] = 1; got.push(i); const c = i % W, r = (i - c) / W;
+      if (c > 0) st.push(i - 1); if (c < W - 1) st.push(i + 1); if (r > 0) st.push(i - W); if (r < H - 1) st.push(i + W); } return got; };
+  const edge = []; for (let c = 0; c < W; c++) edge.push((H - 1) * W + c); for (let r = 0; r < H; r++) for (const c of [0, W - 1]) edge.push(r * W + c);   // nothing comes up out of the ground
+  flood(edge); for (let i = 0; i < W * H; i++) if (!seen[i]) { const g = flood([i]).map(key); if (!play || !g.some(k => play.has(k))) for (const k of g) out.push(k); }
+  return out;
+}
+// the same for a level's objects: the insides of its walls
+const PLAY = new Set(["hazard", "orb", "pad", "mode", "gravity", "size", "speed", "dual", "teleport", "coin"]);
+function insides(objInfo, objects) { const cell = new Set(), play = new Set(); for (const o of objects) { const d = objInfo(o.id, o); if (!d) continue; const k = Math.floor(o.x / 30) + "," + Math.floor(o.y / 30); if (d.kind === "solid" || d.kind === "slope") cell.add(k); else if (PLAY.has(d.kind)) play.add(k); } return enclosed(cell, play); }
+
 function check(level, o = {}) {
   const max = o.max || 2, cell = new Set(), open = new Map();   // open: a slope cell -> the sides (l / r) it does NOT wall off
   for (const q of level.objects) { const k = (OBJ.objInfo(q.id) || {}).kind; if (k !== "solid" && k !== "slope") continue;
     const p = q.props || {}; if (+(p[32] || 1) !== 1 || p[128] || p[129]) continue;   // scaled pieces: not on the grid
     const key = Math.floor(q.x / 30) + "," + Math.floor(q.y / 30), full = k === "solid" ? "lr" : tallSide(q), was = cell.has(key) ? open.get(key) || "" : "lr"; cell.add(key);
     open.set(key, [...was].filter(s => !full.includes(s)).join("")); }
-  // ENCLOSED CELLS ARE NOT HOLES (tools/thin.js hollows the insides of thick walls to save objects: a cell with a solid on all
-  // four sides can never be touched): empty cells no path from outside the structures reaches count as solid
-  { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const k of cell) { const [c, r] = k.split(",").map(Number); if (c < x0) x0 = c; if (c > x1) x1 = c; if (r < y0) y0 = r; if (r > y1) y1 = r; }
-    if (cell.size) { x0--; x1++; y0--; y1++; const W = x1 - x0 + 1, H = y1 - y0 + 1, seen = new Uint8Array(W * H), st = [];
-      for (let c = 0; c < W; c++) for (const r of [0, H - 1]) st.push(r * W + c); for (let r = 0; r < H; r++) for (const c of [0, W - 1]) st.push(r * W + c);
-      while (st.length) { const i = st.pop(); if (seen[i]) continue; const c = i % W, r = (i - c) / W; if (cell.has((c + x0) + "," + (r + y0))) continue; seen[i] = 1;
-        if (c > 0) st.push(i - 1); if (c < W - 1) st.push(i + 1); if (r > 0) st.push(i - W); if (r < H - 1) st.push(i + W); }
-      for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (!seen[r * W + c]) cell.add((c + x0) + "," + (r + y0)); } }
+  for (const k of enclosed(cell)) cell.add(k);
   // a hazard behind the gap counts too (GDLM 101 regen, Evgeni 2026-12-02: "wierd gap in structure, cant fall through. better
   // fill such" -- a 1-cell gap in a floor over a spike row); typebuild fillSlits fills them as the level is joined
   const haz = new Set(); for (const q of level.objects) if ((OBJ.objInfo(q.id) || {}).kind === "hazard") haz.add(Math.floor(q.x / 30) + "," + Math.floor(q.y / 30));
@@ -52,7 +64,7 @@ function check(level, o = {}) {
   holes.sort((a, b) => a.block - b.block || a.row - b.row);
   return { holes };
 }
-module.exports = { check, tallSide, cracks };
+module.exports = { check, tallSide, cracks, enclosed, insides };
 
 if (require.main === module) {
   const { readGdlvl } = require("./io.js"), a = process.argv.slice(2), mi = a.indexOf("--max"), max = mi >= 0 ? +a[mi + 1] : 2;

@@ -45,7 +45,7 @@ function make(o, X) {
   const z = o.zoom ?? clamp(Math.floor(20 * BAND / Math.max(BAND, span + gapR + 2.2)) / 20, 0.75, 1);
   // the entry floor: an asked entry up to row 10 (Hellgate v13 g177: clamped to 2-4, the ship came in under its roof when the
   // cube before it left at rows 6-10, and a held press died 0.17 s in); unasked, 0-4 as before
-  const e = entry(0, o.entry != null ? 10 : 4), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + Math.ceil(BAND / z) + 1;
+  const e = entry(1, o.entry != null ? 10 : 4), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + Math.ceil(BAND / z) + 1;
   // ---- the gates (as tools/smoothfly.js): kinds by tier, the last one putting gravity / speed back
   const FP = require("./flyphrases.js"), PH = phr ? FP.cut(R, W, [{ k: "roll", w: [16, 24], odds: 1.1 }, { k: "spires", w: [16, 24], odds: 1.4 }, { k: "windows", w: [15, 23], odds: 1.1, first: false }, { k: "tunnel", w: [9, 13], odds: 0.9, first: false }]) : null;
   const gates = []; if (PH && !o.gateKinds) { const at = PH.slice(1).map(p => p.a).filter(c => c > 12 && c < W - 9), u = R();
@@ -209,7 +209,7 @@ function make(o, X) {
   let cw = null;
   // the phrases' corridor, drawn wider till an imperfect hand flies it often enough for the tier (lib/flyhand.js), as the swing's
   if (PH) { const slackP = slackOf(SLK > 0 ? 3 : 1), seed0 = R.int(1, 1e6), row = (o.air ?? 0) * 15, half0 = roomRows(d) * 30 / 2 - m, want = mix(0.04, 0.16), FH = require("../lib/flyhand.js"); let best = null;   // (3 ticks of slack at every tier, tools/genedge.js: the moved input's flight is never corrected, a hand's is)
-    const walls = add => { const RS = X.rng ? X.rng(seed0) : R, q = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), graceTo, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0, consistent: true, ...exits, centreWin: 1, minHalf: 0, halfAdd: row + add + (o.roomAdd || 0) * 15, yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8),
+    const walls = add => { const RS = X.rng ? X.rng(seed0) : R, q = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), graceTo, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0, consistent: true, exitSnug: true, ...exits, centreWin: 1, minHalf: 0, halfAdd: row + add + (o.roomAdd || 0) * 15, yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8),
         phases: PH.map(p => ({ a: p.a, b: p.b, win: p.win, min: p.k === "tunnel" ? half0 * 0.75 : half0, add: { roll: 4, spires: mix(84, 70), windows: mix(44, 34), tunnel: 0 }[p.k] })) }); if (!q) return null; q.free.push(...zoomObjs());
       const G = q.map.map(l => l.split("")), K = 6, env = path.concat(graceP, slackP), wall = (v, f) => c => { let u = v[Math.max(0, Math.min(v.length - 1, Math.round(c * K)))]; for (let i = Math.max(0, Math.round(c * K)); i <= Math.min(v.length - 1, Math.round((c + 1) * K)); i++) u = f(u, v[i]); return u / 30; }, spots = [];
       for (const t of FP.turnsOf(path, dx0)) { const p = FP.at(PH, t.c); if (p.k === "spires" || p.k === "windows" || (p.k === "roll" && RS() < 0.6)) spots.push({ c: t.c, up: t.up, shape: p.k === "roll" ? "tower" : p.shape, both: p.k === "windows" || p.k === "spires" && RS() < 0.15 }); }
@@ -222,7 +222,7 @@ function make(o, X) {
     if (!best) return fail(7); cw = best.q; cw.phrases = PH.map(p => p.k + ":" + p.a + "-" + p.b).join(" "); cw.env = slackP; }
   else for (const k of [...new Set([SLK, Math.min(SLK, 3), Math.min(SLK, 2), Math.min(SLK, 1)])].filter(k => k > 0 || SLK === 0)) { const slackP = slackOf(k);
   const cwk = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
-    consistent: true, exitFloor: o.exitFloor, exitRoof: o.exitRoof, exitEase: o.exitEase, centreWin: o.snake ? +o.snake : isl0 > 0 ? mix(3.2, 2) : mix(0.9, 0.6), minHalf: Math.max(0, (roomRows(d) + (o.roomAdd || 0)) * 30 / 2 - m), halfAdd: airAdd, yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
+    consistent: true, exitSnug: true, exitFloor: o.exitFloor, exitRoof: o.exitRoof, exitEase: o.exitEase, centreWin: o.snake ? +o.snake : isl0 > 0 ? mix(3.2, 2) : mix(0.9, 0.6), minHalf: Math.max(0, (roomRows(d) + (o.roomAdd || 0)) * 30 / 2 - m), halfAdd: airAdd, yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
   if (cwk) { cw = cwk; cw.env = slackP; } if (cw && cw.gap && cw.gap.max - cw.gap.min <= 45) break; }
   if (!cw) return fail(7);
   if (!PH) cw.free.push(...zoomObjs());

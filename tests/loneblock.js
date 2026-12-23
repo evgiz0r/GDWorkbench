@@ -9,4 +9,8 @@ ok(!lone(S("5,0"), S()).length, "a block on the ground stays");
 const obs = [["block", 5, 9], ["block", 20, 1], "// note"], r = toSaws(obs, [[5, 9]]);
 ok(r && r.length === 3 && r.some(o => o[0] === 1707 && o[1] === 5 && o[2] === 9) && !r.some(o => o[0] === "block" && o[1] === 5), "swapped for a saw in the same cell");
 ok(toSaws(obs.concat([["spike", 5, 10, {}]]), [[5, 9]]) === null, "a block holding a spike stays");
+// a wall whose inside was hollowed (tools/thin.js) still reads as a wall: its outline cells touch only at corners once the inside is gone
+{ const { enclosed } = require("../tools/holes.js"), ring = ["5,6", "6,6", "7,6", "4,5", "4,4", "8,5", "8,4", "5,3", "6,3", "7,3"];
+  ok(lone(S(...ring), S()).length === 2, "a hollowed wall alone looks like loose pieces"); ok(!lone(S(...ring), new Set(enclosed(S(...ring)))).length, "with its inside filled in it is one wall");
+  ok(!enclosed(S(...ring), S("6,4")).length, "a closed space with an orb in it is a room, not a wall"); ok(enclosed(S("4,1", "5,1", "6,1", "4,0", "6,0")).join() === "5,0", "the ground closes a hollow from below"); }
 process.exit(bad ? 1 : 0);

@@ -28,7 +28,7 @@ for (const tier of ["easy", "hard", "insane"]) for (let seed = 1; seed <= 2; see
   const bend = Math.max(...["floor", "roof"].map(k => { const f = z.curves[k]; let mx = 0; for (let i = 1; i + 1 < f.length; i++) mx = Math.max(mx, Math.abs(f[i - 1] - 2 * f[i] + f[i + 1])); return mx; }));
   ok(bend < 3.3, `${tier} ${seed}: the curves bend smoothly (largest second difference ${bend.toFixed(2)} units over 5)`);
   const none = quiet(() => LC.planCheck(Object.assign({ key: "smoothswing" }, z, { presses: [] })));
-  ok(!none.ok && /saw/.test(none.why || ""), `${tier} ${seed}: no presses -> dies on the hidden saws (col ${none.dieCol})`);
+  ok(!none.ok && /saw|block/.test(none.why || ""), `${tier} ${seed}: no presses -> dies on the hidden saws or a structure in the room (col ${none.dieCol})`);
   let grav = 1, spd = "1x"; const SPL = { "0.5x": "0", "1x": "1", "2x": "2", "3x": "3" };
   for (const g of z.gates || []) { const col = z.map.map(l => l[g.c]).join("") + z.map.map(l => l[g.c + 1] || "").join("");
     if (g.k === "grav" || g.k === "both") { ok(/[GN]/.test(col), `${tier} ${seed}: gate at ${g.c} has its gravity portal`); grav = -grav; }
