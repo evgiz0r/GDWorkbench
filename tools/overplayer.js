@@ -9,7 +9,7 @@
 const path = require("path"), fs = require("fs");
 const io = require("./io.js"), GD = io.GD;
 const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-const sceneOf = (level, events) => { return require("../lib/scene.js").prepare(GD.serializeLevel(level), events); };
+const sceneOf = (level, events) => require("../lib/scene.js").prepare(GD.serializeLevel(level), events);
 function check(level, events) {
   const run = GD.run(GD.makeWorld(level.objects, level.header), events || []), p = run.path || run;
   const info = q => GD.objInfo(q.id) || {};
@@ -24,7 +24,7 @@ function check(level, events) {
   const solid = new Set(); for (const q of level.objects) { const k = info(q).kind; if (k === "solid" || k === "slope") solid.add(Math.floor(q.x / 30) + "," + Math.floor(q.y / 30)); }
   const outside = (x, y) => !solid.has(Math.floor(x / 30) + "," + Math.floor(y / 30)) && y > 0;
   const hits = new Map();
-  for (let t = 0; t < p.length; t += 2) { const s = p[t], [x, y] = GD.worldXY ? GD.worldXY(s) : [s.x, s.y], half = 15;   // the drawn icon (30 x 30), not the hitbox
+  for (let t = 0; t < p.length; t += 2) { if (!io.ONE.inTick(t)) continue; const s = p[t], [x, y] = GD.worldXY ? GD.worldXY(s) : [s.x, s.y], half = 15;   // the drawn icon (30 x 30), not the hitbox
     for (const [q, b] of cells.get(Math.floor(x / 60)) || []) if (x + half > b[0] && x - half < b[2] && y + half > b[1] && y - half < b[3]) {
       const ox0 = Math.max(x - half, b[0]), ox1 = Math.min(x + half, b[2]), oy0 = Math.max(y - half, b[1]), oy1 = Math.min(y + half, b[3]);
       if ((ox1 - ox0) * (oy1 - oy0) < 20 || !outside((ox0 + ox1) / 2, (oy0 + oy1) / 2)) continue;
@@ -39,7 +39,7 @@ function check(level, events) {
       // counted as a share of him: half a gate's thin ring in front of him is meant, over a third of his icon for 0.1 s is not.
       // The first second is left out (the cover that fades off the start).
       for (let t = 240; t < L.path.length; t += STEP) { const s = L.path[t], c = Math.floor(s.x / 300), list = [...(near.get(c - 1) || []), ...(near.get(c) || []), ...(near.get(c + 1) || [])]; if (!list.length) continue;
-        LS = VFX.stateAt(V, t / 240, LOOK.stateAt(L.look, t / 240)); const N = 10, grid = new Uint8Array(N * N), who = new Map();
+        if (!io.ONE.inTick(t)) continue; LS = VFX.poseAt(V, t / 240); const N = 10, grid = new Uint8Array(N * N), who = new Map();
         for (const i of list) { const o = VFX.pose(V, LS, objs[i], i); if (!o || LOOK.objAlpha(o, LS.alpha) < 0.3) continue; const b = box(o); if (s.x + 15 <= b[0] || s.x - 15 >= b[2] || s.y + 15 <= b[1] || s.y - 15 >= b[3]) continue;
           const P = o.props || {}, m = (+P[32] || 1), hx = 15 * m * (+P[128] || 1), hy = 15 * m * (+P[129] || 1), r = (o.rot || 0) * Math.PI / 180, co = Math.cos(r), sn = Math.sin(r), disk = o.id === 1764;
           for (let k = 0; k < N * N; k++) { const x = s.x - 15 + 30 * ((k % N) + 0.5) / N, y = s.y - 15 + 30 * (Math.floor(k / N) + 0.5) / N; if (!outside(x, y)) continue;

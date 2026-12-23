@@ -46,7 +46,7 @@ function humanize(w, events) {
 }
 
 function sightread(level, limit = 1.5, opts = {}) {
-  const w = opts.world || GD.makeWorld(level.objects, level.header);
+  const w = GD.playWorld(opts.world || GD.makeWorld(level.objects, level.header));   // deco triggers do not change the play
   // opts.route: a verified route whose presses carry their windows ({ ok, events, clicks: [{type, tick, lo, hi, x}] },
   // tools/score.js from the saved human route): judged as it is, no solving, no re-measuring
   // A saved window that reaches MAX_SHIFT (48 steps) past its press is cut off by the measure, not by the level: its

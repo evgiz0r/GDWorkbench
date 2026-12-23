@@ -108,6 +108,7 @@ function nudged(w, s0, held0, plan, goal, o = {}) {
 }
 
 function solveSeeded(w, seeds, opts = {}) {
+  if (GD.playWorld) w = GD.playWorld(w);   // triggers that only move deco are not fired: the same play, a fraction of the work on a dressed level
   seeds = timed(w, seeds);
   const I = require("../lib/incsolve.js").incsolve, t0 = Date.now(), log = [];
   // each repair is printed as it ends with opts.verbose (make.js / check.js pass it), so a long solve shows where it is
@@ -115,7 +116,7 @@ function solveSeeded(w, seeds, opts = {}) {
   // the limit grows with the level: Hellgate's 3:51 (351 presses, 29 parts joined) needed ~125 small repairs, and a flat 120
   // stopped it in its last part as if the way were closed there (2026-12-22)
   const maxRepairs = opts.maxRepairs || Math.max(120, seeds.length);
-  let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0, spotX = -1e9, spotT0 = 0, shorts = 0; const nudgedAt = new Set();
+  let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0, spotX = -1e9, spotT0 = 0, shorts = 0; const nudgedAt = new Set(), tried = new Set();
   for (;;) {
     const res = GD.run(w, events), p = res.path, end = p[p.length - 1];
     // opts.through(res): a goal short of the level's end (tools/towergen.js: one floor of a tower whose upper floors are not
@@ -163,7 +164,9 @@ function solveSeeded(w, seeds, opts = {}) {
       // before the wave door, the repair's goal lay past the door, and the sweep's way clicked the ball at the door: the wave
       // came in upside down and both wave pieces' plans died every few blocks): the goal is the door on the ground too
       const ahead = !door && !FLY[p[td].mode] ? w.items.filter(b => b.kind === "mode" && FLY[b.d.mode] && b.x0 > xd && b.x0 <= goalX).sort((x, y) => x.x0 - y.x0)[0] : null;
-      if (door && doorIn && !FLY[doorIn.mode] && p[c].x < door.x0 - 60) goalX = door.x0 - 12;
+      // (twice at most: a third way to the same door dies at the same spot again -- GDLM 111 on newer physics, 2026-12-23: 300
+      // repairs at one saw just past a door; then the goal lies past the death as everywhere else)
+      if (door && doorIn && !FLY[doorIn.mode] && p[c].x < door.x0 - 60 && sameDie < 2) goalX = door.x0 - 12;
       else if (ahead && !sameDie && ahead.x0 - 12 > xd + 15) goalX = ahead.x0 - 12;
       else if (FLY[p[td].mode] || FLY[p[Math.max(0, td - 60)].mode]) {   // a flying stretch: searched to its end in one go
         const out = w.items.filter(b => b.kind === "mode" && b.x0 > xd && !FLY[b.d.mode]).sort((x, y) => x.x0 - y.x0)[0];
@@ -181,6 +184,9 @@ function solveSeeded(w, seeds, opts = {}) {
         if (shorts < SHORT_MAX + MID_MAX) midX = [1, 2, 3, 4].map(k => xd + MID * k).filter(x => x > shortX && x < goalX);
       }
       const h = heldAt(events, c);
+      // the same search from the same spot to the same goal gives the same way, which has just died here: further back instead
+      // (RainbowRoad's old copy went round one spot 900 times, 2026-12-23)
+      const same = [c, p[c].x, p[c].y, h, goalX, shortX, midX].join("|"); if (tried.has(same)) continue; tried.add(same);
       const goalAt = gx => st => GD.progressX ? GD.progressX(st) >= gx && (!!st.grounded || !!FLY[st.mode]) : st.x >= gx && (!!st.grounded || !!FLY[st.mode]);
       const goal = goalAt(goalX);
       const px = st => GD.progressX ? GD.progressX(st) : st.x;

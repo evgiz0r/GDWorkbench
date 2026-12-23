@@ -54,7 +54,7 @@ function inputs(ev) {
   const out = [];
   for (let i = 0; i < ev.length; i++) {
     const e = ev[i], n = ev[i + 1];
-    if (e.type === "press" && n && n.type === "release" && n.tick - e.tick <= 3) { out.push({ idx: [i, i + 1], type: "tap", tick: e.tick }); i++; }
+    if (e.type === "press" && n && n.type === "release" && n.tick - e.tick <= 4) { out.push({ idx: [i, i + 1], type: "tap", tick: e.tick }); i++; }
     else out.push({ idx: [i], type: e.type, tick: e.tick });
   }
   return out;

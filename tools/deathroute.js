@@ -51,9 +51,14 @@ function plan(file, o = {}) {
     carry = next;
     return { dead: !!r.dead, done: !!r.done, endX: Math.round(X(r.end)), why: r.dead ? r.why : "", ticks: p.length, startTick: tp ? tp.tick : 0, startX: tp ? Math.round(tp.x) : 0, note };
   };
-  // attempt 1: die before checkpoint 1 (the route cut 1 s before it)
+  // attempt 1: die before checkpoint 1 (the route cut 1 s before it, or earlier when the player rolls on past it alive)
   const t1 = tickAt(cps[0]);
-  { const ev = slice(-1, 0, Math.max(0, t1 - TPS)); const r = step(ev, "dies before checkpoint 1 (no life lost)"); runs.push(Object.assign({ from: "start", events: ev }, r)); }
+  { const start = carry; let ev, r;
+    for (let back = 1; back <= 12; back++) {
+      carry = start; ev = slice(-1, 0, Math.max(0, t1 - back * TPS)); r = step(ev, "dies before checkpoint 1 (no life lost)");
+      if (r.dead && r.endX < cps[0]) break;
+    }
+    runs.push(Object.assign({ from: "start", events: ev }, r)); }
   for (let guard = 0; guard < 3 * cps.length + 4; guard++) {
     // where does this attempt respawn? (a run with no presses, on a copy of carry)
     const save = carry, probe = GD.run(world(carry), []).path, tp = probe.find(s => s.tpd);

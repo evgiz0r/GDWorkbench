@@ -318,7 +318,16 @@ function request(kind, what) {
   }
   return hit.length;
 }
+// `node tools/<any heavy tool>.js --help` = the comment at the top of that tool, not a run of it (2026-12-23: a --help started every
+// test, and a second tick-by-tick run of 249 levels)
+function help() {
+  const f = process.argv[1]; let src; try { src = fs.readFileSync(f, "utf8"); } catch (e) { return; }
+  const lines = src.split("\n"), from = lines.findIndex(l => l.startsWith("//")), n = lines.slice(from).findIndex(l => !l.startsWith("//"));
+  console.log(from < 0 ? path.basename(f) + ": no usage lines at its top" : lines.slice(from, from + n).map(l => l.replace(/^\/\/ ?/, "")).join("\n"));
+  process.exit(0);
+}
 function claim(label) {
+  if (process.argv.slice(2).some(a => a === "--help" || a === "-h")) help();
   if (process.env.GDLM_HEAVY === "off" || held) return;
   lowPriority();   // first of all, also while waiting and in a parent's slot
   const dir = lockDir();

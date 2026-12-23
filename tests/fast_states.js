@@ -13,9 +13,12 @@ let fail = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fail++; };
 // (1) the pattern, on names that hold a state (s, st, s0, state, a path entry, a search node's s)
 const STATE = /Object\.assign\(\{\},\s*(s|st|s0|state|n\.s|path\[[^\]]*\]|p\[[^\]]*\])\s*\)/;
+// a state through JSON is slow too (sync.js pressWindows, 2026-12-23: 19 s -> 11 s on GDLM 110 without it)
+const JSONED = /JSON\.parse\(JSON\.stringify\(\s*(s|st|s0|state|n\.s|path\[[^\]]*\]|base\[[^\]]*\])\s*\)\)/;
 for (const dir of ["lib", "tools"]) for (const f of fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith(".js"))) {
   fs.readFileSync(path.join(ROOT, dir, f), "utf8").split(/\r?\n/).forEach((l, i) => {
     if (STATE.test(l.replace(/\/\/.*$/, ""))) ok(false, `${dir}/${f}:${i + 1} copies a state with Object.assign({}, ...): use { ...s }`);
+    if (JSONED.test(l.replace(/\/\/.*$/, "")) && !/structuredClone/.test(l)) ok(false, `${dir}/${f}:${i + 1} copies a state through JSON: use { ...s }`);
   });
 }
 // (2) V8's own verdict on real states

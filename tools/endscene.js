@@ -24,14 +24,14 @@
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
-const SV = require("./sceneview.js"), GDx = require("./io.js").GD;
+const SV = require("./sceneview.js"), { GD: GDx, ONE } = require("./io.js");
 const LAST = 5, COVER_BLACK = 0.6, BLACK_K = 0.35, BLACK_ABS = 0.06, EMPTY = 0.15, STILL_S = 3, WALK_S = 1.0, DRIFT_S = 20;
 
 const isSig = q => { const p = q.props || {}, ch = +(p[21] || 0), gs = String(p[57] || "").split(".").map(Number); return (ch >= 976 && ch <= 989) || gs.some(g => g >= 960 && g <= 969); };   // tools/signature.js: channels 976-989, groups 960-969
 
 function check(file, o = {}) {
   const P = SV.prepare(file, o), T = P.endT, out = { name: P.R.name, file, route: P.route.from + (P.route.ghostAt != null ? `, ghost from ${P.route.ghostAt} s` : ""), endT: +T.toFixed(2), issues: [] };
-  if (T < 3) return out;
+  if (T < 3 || ![0, 3, 6, 9, 12, 15].some(b => ONE.inSec(Math.max(0, T - b)))) return out;
   const sample = t => { const st = P.state(t), v = P.view(t, st), list = P.inView(t, st, v).filter(e => !isSig(P.objs[e.i])); return { t, st, v, list, r: P.raster(t, st, v, list) }; };
   const body = []; for (let t = 0.5; t < T - LAST; t += Math.max(0.5, (T - LAST) / 80)) body.push(sample(t).r);
   if (!body.length) return out;

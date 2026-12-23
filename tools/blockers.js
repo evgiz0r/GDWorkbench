@@ -9,20 +9,20 @@
 //   Exported: blockersOf(GD, world, events) -> {gaps, spam, hold, any, rows: [{t, spam, hold}]}.
 "use strict";
 const MIN_GAP = 60;   // ticks (0.25 s)
-function blockersOf(GD, w, ev) {
+function blockersOf(GD, w, ev, o = {}) {   // o.at(tick): only the gaps it says yes to
   const base = GD.run(w, ev), P = base.path || [], pr = ev.filter(e => e.type === "press").map(e => e.tick).sort((a, b) => a - b);
   const rel = t => { const r = ev.find(e => e.type === "release" && e.tick > t); return r ? r.tick : t + 1; };
   const rows = [];
-  for (let i = 0; i + 1 < pr.length; i++) { const a = rel(pr[i]), b = pr[i + 1]; if (b - a < MIN_GAP) continue;
+  for (let i = 0; i + 1 < pr.length; i++) { const a = rel(pr[i]), b = pr[i + 1]; if (b - a < MIN_GAP || (o.at && !o.at(b))) continue;
     const s = P[a]; if (!s || s.mode === "wave") continue;   // the wave is all holds and releases: not a tap gap
     // spam: extra taps a quarter, half and three quarters into the gap; one that changes nothing (a tap in the air) is no way
     // at all. A gap is OPEN to spam when a tap changes the run and lives; BLOCKED otherwise. The same for the hold.
     const differs = r => (r.path || []).some((q, t) => t > a && t <= b + 60 && P[t] && Math.abs(q.y - P[t].y) > 6);
     let eff = 0, died = 0;
     for (const f of [0.25, 0.5, 0.75]) { const m = Math.round(a + (b - a) * f), list = ev.concat([{ tick: m, type: "press" }, { tick: m + 2, type: "release" }]).sort((x, y) => x.tick - y.tick);
-      const r = GD.run(w, list); if (!(r.dead && r.path.length < b + 24) && !differs(r)) continue; eff++; if (r.dead && r.path.length < b + 24) died++; }
+      const r = GD.run(w, list, { until: b + 61 }); if (!(r.dead && r.path.length < b + 24) && !differs(r)) continue; eff++; if (r.dead && r.path.length < b + 24) died++; }
     const spam = died === eff;
-    const hr = GD.run(w, ev.map(e => e.type === "release" && e.tick === a ? { tick: b - 12, type: "release" } : e).sort((x, y) => x.tick - y.tick));
+    const hr = GD.run(w, ev.map(e => e.type === "release" && e.tick === a ? { tick: b - 12, type: "release" } : e).sort((x, y) => x.tick - y.tick), { until: b + 61 });
     const hold = (!!hr.dead && hr.path.length < b + 24) || !differs(hr);
     rows.push({ t: +(a / 240).toFixed(2), next: b, mode: s.mode, spam, hold }); }
   const n = rows.length, f = k => n ? +(rows.filter(k).length / n).toFixed(2) : 0;

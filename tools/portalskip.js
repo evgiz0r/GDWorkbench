@@ -49,6 +49,7 @@ function skipsOf(GD, w, events, o = {}) {
   // the sections: each mode change along the route
   const cuts = []; for (let i = 1; i < base.length; i++) if (base[i].dead) break; else if (base[i].mode !== base[i - 1].mode || !!base[i].mini !== !!base[i - 1].mini) cuts.push(i);
   for (let ci = 0; ci < cuts.length; ci++) {
+    if (o.at && !o.at(cuts[ci])) continue;   // o.at(tick): only the entries it says yes to
     const tE = cuts[ci], tEnd = Math.min(cuts[ci + 1] ?? base.length - 1, tE + SEC_MAX, base.length - 1);
     if (tEnd - tE < MIN_SEC || base[tEnd].dead) continue;
     const K0 = events.filter(e => e.type === "press" && e.tick > tE && e.tick < tEnd).length; if (K0 < 2) continue;   // an auto stretch: stray taps there are tools/autocheck.js's
