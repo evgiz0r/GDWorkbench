@@ -21,6 +21,7 @@
 // "structures": true | {design, pal, effects, holders, interior, sections: [{from, design, pal, effects}]} -- the structure
 //                          deco pass after the solve (tools/structdeco.js: designs that follow whole structures, one look per
 //                          section, 3D, the inside of big ones, holders for islands); deco only, the solve is kept
+// "answers": true | {trail, orb, pad, gate, dash, landing: false} | false -- the level answers the player (tools/answers.js), on with "dress"
 // "dress": "forge" -- the living forge (tools/forgedeco.js, DECOART.md) instead of "structures", "scene" and "areafx": hammers,
 //                          pistons and conveyors in the structures, moving on the song's beats
 // Style (see STYLE.md; tools/patterns.js, tools/decorate.js):
@@ -786,6 +787,7 @@ function make(specFile, specObj, opts = {}) {
   // the structure deco pass (tools/structdeco.js), before the indicators so their colour sees the dressed hazards
   if (r.ok) { require("./structdeco.js").apply(level, r.events, spec);
     for (const n of require("./forgedeco.js").apply(level, r.events, spec)) console.log("   " + n);   // "dress": "forge" (tools/forgedeco.js)
+    for (const n of require("./answers.js").apply(level, r.events, spec)) console.log("   " + n);   // orbs, pads, portals, dashes answer; a small trail (tools/answers.js)
     // the mode's name at each section gate (spec.gateSigns, typebuild brief "gateSigns"; tools/gatesigns.js), placed from the route
     if (spec.gateSigns) for (const n of require("./gatesigns.js").apply(level, r.events, spec).notes) console.log("   " + n);
     for (const n of require("./patharrows.js").apply(level, r.events, spec)) console.log("   " + n);  // ship / UFO path arrows (tools/patharrows.js)
@@ -908,6 +910,7 @@ function lookOnly(out, rec, level, spec) {
   let placed = false;
   require("./structdeco.js").apply(level, sol.events, spec || {});
   for (const n of require("./forgedeco.js").apply(level, sol.events, spec)) console.log("   " + n);
+  for (const n of require("./answers.js").apply(level, sol.events, spec)) console.log("   " + n);   // orbs, pads, portals, dashes answer; a small trail (tools/answers.js)
   if (spec && spec.gateSigns) for (const n of require("./gatesigns.js").apply(level, sol.events, spec).notes) console.log("   " + n);
   for (const n of require("./patharrows.js").apply(level, sol.events, spec || {})) console.log("   " + n);  // ship / UFO path arrows (tools/patharrows.js)
   for (const n of require("./areafx.js").apply(level, sol.events, spec || {})) console.log("   " + n);  // deco that reacts to the player (tools/areafx.js)

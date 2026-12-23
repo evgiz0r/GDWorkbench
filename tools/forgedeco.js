@@ -107,6 +107,14 @@ function dress(level, o) {
   const hide = grp(), blocks = objs.filter(isBlock), slopes = objs.filter(q => info(q).kind === "slope");
   const solid = new Set(blocks.map(b => key(...cell(b)))), slopeCells = [];
   for (const b of slopes) { const [c, r] = cell(b); if (!solid.has(key(c, r))) slopeCells.push({ c, r, flipX: !!b.flipX, flipY: !!b.flipY, b }); }
+  // THE STRUCTURES GO ON PAST THE END (Evgeni 2026-12-23: "we end when the structure is cut off, and it looks weird"): GD ends a level at
+  // its furthest object, so the floor and roof of the last columns stopped in the middle of the last picture. Their rows run on as drawn
+  // structure only, to past the right edge of the view; whatever lies past the end waits TAIL_BY units earlier in the file (below)
+  const TAIL_COLS = 26, TAIL_BY = 1500, floorG = grp(), lastX = objs.reduce((m, q) => Math.max(m, q.x), 0); let runOn = 0; if (o.tail !== false && endX > TAIL_BY + 900) { const eC = Math.floor(endX / 30), lastC = Math.max(...[...solid].map(k => +k.split(",")[0]).filter(c => c <= eC + 1)), from = Math.max(lastC, eC);
+    const rows = [...solid].map(k => k.split(",").map(Number)).filter(q => q[0] === lastC).map(q => q[1]), footE = Math.max(...rows.filter(r => r * 30 + 15 < yAt(lastC * 30 - 60) - 5), -99);
+    // the player keeps a real floor under it to GD's own end too: hidden blocks that wait earlier in the file like the rest
+    if (lastC >= eC - 5 && footE > -99) for (let c = lastC + 1; c <= lastC + 7; c++) out.push(K.obj(1, c * 30 + 15, footE * 30 + 15, { groups: [hide, floorG] }));
+    if (lastC >= eC - 5) for (let c = lastC + 1; c <= from + TAIL_COLS; c++) for (const r of rows) { solid.add(key(c, r)); runOn++; } }
   const boxed = OL.boxedSlopes(slopeCells, (c, r) => solid.has(key(c, r))); for (const s of boxed) solid.add(key(s.c, s.r));
   const slo = slopeCells.filter(s => !boxed.includes(s)), sloAt = new Map(slo.map(s => [key(s.c, s.r), s]));
   // our own floor: what stands on the ground runs on down out of the view; between, the lava
@@ -480,6 +488,9 @@ function dress(level, o) {
   for (let k = objs.length - 1; k >= 0; k--) { const q = objs[k]; if (q.id === 899 && q.props && [1000, 1001, 1002, 1004, 890, 891, 892].includes(+q.props[23])) objs.splice(k, 1); }
   notes.push(`structures: ${blocks.length} blocks + ${slo.length} slopes in ${comps.length} pieces -> ${nBody} bodies, ${belts.length} belts, ${nStripe} moving stripes / billets, windows ${JSON.stringify(nWin)}, ${nEdge} edge pieces, ${nPil} pillars, ${nFall} collapse behind the player, ${nRise} rise ahead`,
     `${nHaz} hazards; lava ${nLava}; ${nJet} lava waves; ${nWave} runs of light; ${nTorch} torches at the end; looks ${secs.map(s => s.look).join(" ")}; groups to ${g - 1}`);
+  if (runOn) { const tg = grp(); let n = 0; for (let i = out.length - 1; i >= 0; i--) { const q = out[i], deco = q.id === 211 || q.id === 693 || q.id === 1293 || q.id === 1764 || q.id === 1; 
+      if (q.x <= lastX) continue; if (!deco || q.x > endX + 900) { out.splice(i, 1); continue; } q.x -= TAIL_BY; addG(q, q.id === 1 ? floorG : tg); n++; }
+    out.push(T.move(2, tg, TAIL_BY, 0, 0), T.move(2, floorG, TAIL_BY, 0, 0)); notes.push(`the end: ${runOn} cells of structure run on past it (${n} pieces)`); }
   return { objects: out, header: K.channels(level.header, defs), notes };
 }
 
@@ -490,7 +501,7 @@ function optionsFor(GD, level, events, spec) {
   const xOfT = t => { const k = Math.round(t * TPS); return k < X.length ? X[Math.max(0, k)] : X[X.length - 1] + (k - X.length) / TPS * 311.58; };
   const grid = spec && spec.grid, period = 60 / (grid ? grid.bpm : 145); let first = grid ? grid.t0 - (spec.offset || 0) : 0; while (first < 0) first += period; while (first - period >= 0) first -= period;
   const beats = []; for (let t = first; t < X.length / TPS + 2; t += period) beats.push(t);
-  return { GD, path: p, tOfX, xOfT, period, beats, booms: ((spec && spec.moments) || []).map(m => m.t), scenes: spec && spec.dress && spec.dress.scenes, acts: spec && spec.dress && spec.dress.acts, bang: spec && spec.dress && spec.dress.bang, finale: spec && spec.dress && spec.dress.finale, // a part's look starts where its portal takes the player, on the beat: the join in front of it still belongs to the part before
+  return { GD, path: p, tOfX, xOfT, period, beats, booms: ((spec && spec.moments) || []).map(m => m.t), scenes: spec && spec.dress && spec.dress.scenes, acts: spec && spec.dress && spec.dress.acts, bang: spec && spec.dress && spec.dress.bang, finale: spec && spec.dress && spec.dress.finale, tail: spec && spec.dress && spec.dress.tail, // a part's look starts where its portal takes the player, on the beat: the join in front of it still belongs to the part before
     sections: ((spec && spec.sectionsInfo) || []).map((s, i) => ({ x0: (() => { if (!i || !(spec.dress && spec.dress.acts)) return s.from * 30; const k = p.findIndex((q, j) => j && q.x > s.from * 30 - 30 && q.x < s.from * 30 + 480 && q.mode !== p[j - 1].mode && q.mode === s.mode); return k < 0 ? s.from * 30 : p[k].x; })(), x1: s.to * 30, kind: s.look || s.kind, mode: s.mode })) };
 }
 // spec / brief "dress": "forge" -> this pass instead of the structure pass and its scene (tools/make.js): bareSpec() takes
