@@ -20,7 +20,7 @@ const FLOORS = [
   [8, 8, "spring", "1x", 0.0, ["cube", "robot", "cube"]],
   [32, 11, "orbs", "1x", 0.08, ["ship", "ufo", "swing"]],
   [56, 9, "lift", "1x", 0.16, ["ball", "cube", "robot"]],
-  [80, 11, "spring", "2x", 0.24, ["wave", "ship", "swing"]],
+  [80, 11, "spring", "2x", 0.24, ["ufo", "ship", "swing"]],
   [104, 9, "orbs", "1x", 0.32, ["spider", "ball", "cube"]],
   [128, 11, "lift", "1x", 0.38, ["swing", "ufo", "wave"]],
   [152, 9, "spring", "2x", 0.44, ["cube", "ball", "robot"]],
@@ -105,7 +105,9 @@ function fly(P, F, mode, R, to) {
   if (mode === "wave") { // legs of half beats; 45 degrees, so a beat is what the speed gives
     const step = P.speedNow * PERIOD * 0.5, legs = []; let t = Math.ceil(b0 * 2 + 0.2) / 2, y = P.state().y + (t - b0) * 2 * step, dir = 1, guard = 0; const T1 = Math.floor(end * 2) / 2, goal = row(F.ex) + 62;
     while (t < T1 - 1e-6 && guard++ < 60) { const room = dir > 0 ? row(hi + 0.8) - y : y - row(lo - 0.6), most = Math.floor(room / step + 0.15); if (most < 1) { dir = -dir; continue; } const n = Math.min(most, Math.round((T1 - t) * 2), 1 + Math.floor(R() * R() * 4 * (1.25 - F.d * 0.5))); t += n / 2; y += dir * n * step; legs.push([t, dir > 0 ? "u" : "d"]); dir = -dir; }
-    if (Math.abs(y - goal) > 75 || y < goal - 40) return null; const m = attempt(P, F, () => P.wave(legs)); return m ? legs.map(l => l[1]) : null;
+    const off = goal - y, L = legs.length; if (Math.abs(off) > step || L < 2) return null;
+    legs[L - 2][0] += (legs[L - 1][1] === "u" ? -1 : 1) * off / (4 * step); if (legs[L - 1][0] - legs[L - 2][0] < 0.45 || legs[L - 2][0] - (L > 2 ? legs[L - 3][0] : b0) < 0.45) return null; // the last turn but one moves a little, so he comes in over the ledge
+    const m = attempt(P, F, () => P.wave(legs)); return m ? legs.map(l => l[1]) : null;
   }
   const amp = 0.6 + 0.35 * F.d; while (b < end - 1.2) { const g = pick(R, mode === "ufo" ? [[1.5, 2], [2, 2]] : [[1, F.d], [1.5, 2 + F.d], [2, 2 - F.d]]) * (F.speed === "2x" ? 0.95 : 1); b += g; if (b > end - 1.1) break; const mid = (lo + hi) / 2, half = (hi - lo) / 2 * Math.min(1, amp * (0.75 + 0.5 * R())); way.push([b, row(mid + (up ? half : -half))]); up = !up; }
   way.push([end, row(last)]); const m = attempt(P, F, () => P.fly(mode, end, { way, tol: 16, amp: 110, gap: 0.5, endV: 5, quiet: 0, beam: 260 })); return m ? way.slice(1).map(() => "turn") : null;
@@ -193,11 +195,11 @@ function house(o = {}) {
   const P = BP.plan({ GD, period: PERIOD, t0: T0, y: row(1) + 15, speed: FLOORS[0][3], mode: "cube" }), out = [], log = o.log || (() => {}); P.upTo(3); P.old = [];
   const n = Math.min(FLOORS.length, o.floors || 99);
   for (let k = 0; k < n; k++) {
-    const F = floorOf(k), t = Date.now(); if (k === 0) { P.ground([], F.bS, { base: Y0 }); }
+    const F = floorOf(k), t = Date.now(); if (k === 0) { P.ground([[3.8, "jump", { y: 1 }], [5.3, "jump", { y: 1, spikes: 1 }], [6.8, "jump", { y: 1 }]], F.bS, { base: Y0 }); }
     if (P.speedNow !== BP.V[F.speed]) P.die("speed");
-    P.upTo(P.tickOf(F.bS)); const rooms = []; P.objs = P.objs; const seam = P.copy(); log(`floor ${k}  beats ${F.b0}-${F.b1}  ${F.speed}  ${F.way}  rows ${F.f}-${F.f + F.h}  at ${Math.round(seam.x)},${Math.round(seam.y)} ${seam.grounded ? "" : "IN THE AIR"}`);
-    if (F.way === "roof") { out.push({ F, seam, rooms }); break; }
-    const avoid = []; F.modes.forEach((mode, v) => { const e = explore(P, F, mode, { seed: v + (o.seed || 0) * 7, avoid }); if (e.best) { rooms.push({ mode, ...e.best }); avoid.push(...Object.keys(e.best.kinds).filter(q => q !== "jump")); }
+    P.upTo(P.tickOf(F.bS)); if (k === 0) P.pre = JSON.parse(JSON.stringify(P.mark().len && Object.fromEntries(Object.keys(P.mark().len).map(q => [q, P[q]])))); const rooms = []; const seam = P.copy(); log(`floor ${k}  beats ${F.b0}-${F.b1}  ${F.speed}  ${F.way}  rows ${F.f}-${F.f + F.h}  at ${Math.round(seam.x)},${Math.round(seam.y)} ${seam.grounded ? "" : "IN THE AIR"}`);
+    if (F.way === "roof") { const m = P.mark(), b = Math.ceil(F.bS + 0.6); P.ground([[b, "jump", { y: F.f + 1, spikes: 1 }], [b + 2, "jump", { y: F.f + 2 }], [b + 4, "jump", { y: F.f + 1 }]], END, { base: Y0, tail: 400 }); P.upTo(P.tickOf(END)); const up = P.back(m); P.take(up); out.push({ F, seam, rooms, up }); break; }
+    const avoid = []; F.modes.forEach((mode, v) => { let e; for (let r = 0; r < 4; r++) { e = explore(P, F, mode, { seed: v + (o.seed || 0) * 7 + r * 3, avoid }); if (e.best) break; } if (e.best) { rooms.push({ mode, ...e.best }); avoid.push(...Object.keys(e.best.kinds).filter(q => q !== "jump")); }
       log(`   ${mode.padEnd(6)} ${e.best ? `seed ${e.best.way.seed}  presses ${e.best.way.events.filter(q => q.type === "press").length}  tightest ${e.best.r.tight} ms, ${e.best.r.guards.length} guards (needs ${Math.round(need(F, mode))})  ${e.best.way.moves.join(" ").slice(0, 110)}` : "NONE"}  [${e.n} planned; ${Object.entries(e.why).map(q => q.join(" ")).join(", ")}]`); });
     log(`   ${Math.round((Date.now() - t) / 100) / 10} s`); if (!rooms.length) throw new Error("floor " + k + " has no room"); const ends = new Set(rooms.map(r => [r.way.end.s.x, r.way.end.s.y, r.way.end.s.vy, r.way.end.s.grounded, r.way.end.s.mode].join())); if (ends.size > 1) log("   !! rooms end differently: " + [...ends].join(" | "));
     P.take(rooms[0].way); const m = P.mark(), nx = FLOORS[k + 1]; WAYS[F.way].go(P, F.b1, BASES[k + 1]); if (nx[3] !== F.speed) { const x = P.state().x; P.put(BP.O(BP.ID[nx[3]], x + 45, row(BASES[k + 1] + 2.5))); P.gates.push({ kind: nx[3], x: x + 45, y: row(BASES[k + 1] + 2.5) }); const v = BP.V[nx[3]]; let i = 0; for (;;) { const a = P.state().x; P.go(false); if (Math.abs((P.state().x - a) * TPS - v) < 1) break; if (++i > 90) P.die("speed gate missed"); } P.speedNow = v; }
@@ -205,6 +207,14 @@ function house(o = {}) {
   return { P, floors: out };
 }
 
-module.exports = { floorOf, room, explore, house, columns, column, lava, judge, need,  floorOf, room, FLOORS, BASES, END, WAYS, SONG, PERIOD, T0, Y0, B, TPS, FLYING, ROOT, row, rng, pick };
+// the finished plan kept on disk (local/dollhouse/), by what made it: this file, beatplan and the physics
+const FILE = seed => { const fs = require("fs"), h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(ROOT, "lib/beatplan.js"), path.join(ROOT, "lib/physics.js")]) h.update(fs.readFileSync(f)); return path.join(ROOT, "local/dollhouse", `${h.digest("hex").slice(0, 10)}_${seed || 0}.json`); };
+function cached(o = {}) {
+  const fs = require("fs"), f = FILE(o.seed); if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, "utf8"));
+  const { P, floors } = house(o), out = { header: P.header, pre: P.pre, floors: floors.map(q => ({ F: q.F, seam: q.seam, up: q.up, rooms: q.rooms.map(r => ({ mode: r.mode, way: r.way, cols: r.cols || [], guards: r.r.guards, tight: r.r.tight })) })), end: P.copy() };
+  if (!o.floors) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(out)); } return out;
+}
 
-if (require.main === module) { const a = process.argv, g = k => { const i = a.indexOf("--" + k); return i > 0 ? +a[i + 1] : undefined; }; house({ log: m => console.log(m), floors: g("floors"), seed: g("seed") }); }
+module.exports = { cached,  floorOf, room, explore, house, columns, column, lava, judge, need,  floorOf, room, FLOORS, BASES, END, WAYS, SONG, PERIOD, T0, Y0, B, TPS, FLYING, ROOT, row, rng, pick };
+
+if (require.main === module) { const a = process.argv, g = k => { const i = a.indexOf("--" + k); return i > 0 ? +a[i + 1] : undefined; }; (a.includes('--floors') ? house : cached)({ log: m => console.log(m), floors: g("floors"), seed: g("seed") }); }
