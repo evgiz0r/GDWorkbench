@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // node tools/awkward.js <level.gdlvl | workbench row .json.gz> [--route r.json] [--only trap,ignore,...] [--trials 24] [--json out.json]
 //
-// THE AWKWARD MOMENTS OF A LEVEL, found by playing it badly (AWKWARD.md; Evgeni 2026-12-23: "I don't know how to pass those awkward
+// THE AWKWARD MOMENTS OF A LEVEL, found by playing it badly (GAPS.md; Evgeni 2026-12-23: "I don't know how to pass those awkward
 // moments still ... You think about the methods that also will catch those weird gameplay moments"). A solver's route clears by
 // definition, so it says nothing about how a spot feels. Here the route is replayed as people play it -- a bit early, a bit late,
 // without a click, with the button just held -- and compared with what the screen shows at that moment. Every spot is printed the
@@ -154,7 +154,7 @@ const CHECK = {
     L.air = { all: hz.length, idle: list.length }; for (const h of list) say("idle", h.k, `a hazard in the air ${Math.abs((h.y - path[h.k].y) / 30).toFixed(1)} blocks ${h.y > path[h.k].y ? "over" : "under"} the route that no mistake reaches`, 1); },
 
   flip(L, say) { const { path, P } = L; let i = 0; for (const q of stretches(path)) { if (!["ball", "spider", "swing"].includes(q.mode)) continue;
-      for (let k = q.a + 24; k <= q.b; k++) { if (path[k].up === path[k - 1].up) continue; while (i < P.length && P[i].a < k - 4) i++; if (i < P.length && P[i].a <= k + 1 || P.some(p => p.a < k && p.b >= k - 1)) continue;   // his own click did it
+      for (let k = q.a + 24; k <= q.b; k++) { if (path[k].grav === path[k - 1].grav) continue; while (i < P.length && P[i].a < k - 4) i++; if (i < P.length && P[i].a <= k + 1 || P.some(p => p.a < k && p.b >= k - 1)) continue;   // his own click did it
         const last = P.filter(p => p.a < k).pop(); say("flip", k, last && k - last.a < 60 ? `a portal turns the ${q.mode} ${Math.round((k - last.a) * MS)} ms after his own click did` : `a portal turns the ${q.mode} for the player`, 1); } } },
 
   fast(L, say) { const { P, path } = L; for (let i = 1; i < P.length; i++) { const d = P[i].a - P[i - 1].a, m = path[P[i].a] && path[P[i].a].mode; if (m && !["ship", "wave"].includes(m) && d < K.FAST_S * TPS) say("fast", P[i - 1].a, `two ${m} clicks ${Math.round(d * MS)} ms apart`, 1); } },
