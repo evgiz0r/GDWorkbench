@@ -183,6 +183,14 @@ so a replay needs the pre-fix commit (`git log -- levels/<file>`), as above.
 
 See CLAUDE.md's table. Measured 2026-11-23: see "Results" below.
 
+## What "fixed" and "added" mean (2026-12-23)
+The checks before and after are held side by side by `compareIssues` in tools/edit.js. An issue is the same one when its rule
+and its words match with the numbers left out, at the same block or within one. Both versions stand on the same route: the
+level before borrows the route of the level after, mended where the change was, and gets its own route file back afterwards.
+A change to looks only keeps the level's route as it is. Before this, 5 of 5 replayed marks reported 3 to 15 old problems as
+new ones; now all 5 report only what the edit did (`node tests/edit_replays.js` 30 of 30 in about a minute, was 3.6).
+`clearmark` picks a spot clear of hazards for both checks that read marks, on its block's centre and at the right height.
+
 ## Results and replays of today's marks
 
 (filled in as the tools are run on the real cases; see the end of this file)

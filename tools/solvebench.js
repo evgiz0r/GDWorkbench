@@ -4,7 +4,7 @@
 //   of layouts so we dont have to wait for pc"). A fixed set of hard levels of our own -- flying corridors (tools/flylab.js),
 //   the section generators at the insane tier, our own full levels -- solved one by one the way make/layoutcheck do
 //   (GD.solveAny coarse), each result streamed to local/solvebench/<label>/results.jsonl and summary.md as it lands (peek
-//   any time). `rows <label>` = that run as db rows for the solving performance board (collection bench). --vs <label>: each case's time against an earlier run (a solver change measured on the same set).
+//   any time). `run --modern` = the long December 2026 levels instead (~6 min). `rows <label>` = that run as db rows for the solving performance board (collection bench). --vs <label>: each case's time against an earlier run (a solver change measured on the same set).
 //   The bench levels are frozen files, so a generator change never moves the benchmark; `make` only when you mean to.
 //   Env passes through, so GDLM_NORESUME=1 / GDLM_GAMEONLY=0 etc. compare one switch. PERF.md "The cloud bench".
 "use strict";
@@ -16,6 +16,9 @@ const ROOT = path.join(__dirname, ".."), BENCH = path.join(ROOT, "levels", "benc
 // our own full levels, solved as they are (their files move with their builds: a changed level is a changed case)
 const LEVELS = ["levels/gdlm_78_two_moons_rising.gdlvl", "levels/gdlm_44_hellgate.gdlvl", "levels/gdlm_73_sunny_streets.gdlvl",
   "levels/gdlm_76_night_shift.gdlvl", "levels/gdlm_77_missing_physics_lab.gdlvl", "levels/gdlm_79_dual_lab.gdlvl"];
+// the levels of December 2026, minutes long and with every mode, each ~30-100 s of search (`--modern`: they run instead of the set above)
+const MODERN = ["levels/gdlm_113_rainbow_road_bare.gdlvl", "levels/gdlm_116_smooth_flying.gdlvl", "levels/gdlm_121_night_slalom.gdlvl",
+  "levels/gdlm_103_hellgate_full.gdlvl", "levels/gdlm_95_the_family.gdlvl", "levels/gdlm_121_hellgate_full.gdlvl"];
 
 function make(only) {
   fs.mkdirSync(BENCH, { recursive: true });
@@ -64,10 +67,10 @@ function rows(label) {
   return ops;
 }
 
-function cases() {
+function cases(modern) {
   const out = [];
-  if (fs.existsSync(BENCH)) for (const f of fs.readdirSync(BENCH).filter(f => f.endsWith(".gdlvl")).sort()) out.push({ name: f.replace(/\.gdlvl$/, ""), file: path.join(BENCH, f) });
-  for (const f of LEVELS) if (fs.existsSync(path.join(ROOT, f))) out.push({ name: path.basename(f, ".gdlvl").replace(/^gdlm_/, "lv_"), file: path.join(ROOT, f) });
+  if (!modern && fs.existsSync(BENCH)) for (const f of fs.readdirSync(BENCH).filter(f => f.endsWith(".gdlvl")).sort()) out.push({ name: f.replace(/\.gdlvl$/, ""), file: path.join(BENCH, f) });
+  for (const f of modern ? MODERN : LEVELS) if (fs.existsSync(path.join(ROOT, f))) out.push({ name: path.basename(f, ".gdlvl").replace(/^gdlm_/, "lv_"), file: path.join(ROOT, f) });
   return out;
 }
 
@@ -76,9 +79,9 @@ function run(o) {
   const R = path.join(dir, "results.jsonl"); fs.writeFileSync(R, "");
   const prev = {};
   if (o.vs) { const p = path.join(ROOT, "local", "solvebench", o.vs, "results.jsonl"); if (fs.existsSync(p)) for (const l of fs.readFileSync(p, "utf8").split("\n")) if (l) { const j = JSON.parse(l); prev[j.name] = j; } }
-  const list = cases().filter(c => !o.only || new RegExp(o.only).test(c.name)), rows = [];
+  const list = cases(o.modern).filter(c => !o.only || new RegExp(o.only).test(c.name)), rows = [];
   for (const c of list) {
-    const lv = readGdlvl(c.file), w = GD.makeWorld(lv.level.objects, lv.level.header);
+    const lv = readGdlvl(c.file), w0 = GD.makeWorld(lv.level.objects, lv.level.header), w = o.modern ? GD.playWorld(w0) : w0;
     for (const k in GD.SWEEPSTATS) if (typeof GD.SWEEPSTATS[k] === "number") GD.SWEEPSTATS[k] = 0;
     const t0 = Date.now(), opts = o.every === "coarse" ? { coarse: true } : { every: +o.every };
     let r; try { r = GD.solveAny(w, opts); } catch (e) { r = { ok: false, why: "threw: " + e.message }; }
@@ -101,7 +104,7 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf("--" + n); return i >= 0 ? a[i + 1] : d; };
   if (a[0] === "make") make(opt("only"));
   else if (a[0] === "rows") console.log(JSON.stringify(rows(a[1] || "latest")));
-  else if (a[0] === "run") run({ only: opt("only"), label: opt("label", "latest"), vs: opt("vs"), every: opt("every", "coarse") });
-  else console.log("usage: node tools/solvebench.js make | run [--only re] [--label L] [--vs L] [--every coarse|8|4]");
+  else if (a[0] === "run") run({ only: opt("only"), label: opt("label", "latest"), vs: opt("vs"), every: opt("every", "coarse"), modern: a.includes("--modern") });
+  else console.log("usage: node tools/solvebench.js make | run [--modern] [--only re] [--label L] [--vs L] [--every coarse|8|4]");
 }
 module.exports = { cases, run, make, rows, about };
