@@ -4,6 +4,8 @@ const zlib = require("zlib");
 // GD.run with lib/runcache.js (exact: a run starts where it first differs from an earlier one): installed on the
 // physics module itself before anything copies it, so lib/natural.js, windows.js and difficulty.js get it too
 const PHYSICS = require("../lib/physics.js"); require("../lib/runcache.js").installRunCache(PHYSICS);
+// and lib/difficulty.js measures a long route's timing windows on every core (tools/winpar.js; GDLM_WINPAR=0 = one)
+PHYSICS.windowPool = (w, events, opts, ticks) => require("./winpar.js").pool(w, events, opts, ticks);
 const GD = Object.assign({}, require("../lib/gd.js"), require("../lib/objects.js"), PHYSICS);
 
 function unpack(b64) { return zlib.gunzipSync(Buffer.from(GD.b64urlToBytes(b64))).toString("utf8"); }

@@ -10,7 +10,6 @@ assert(col.slice(1, 7).split("").filter(c => c === "G").length >= 3, "the gate s
 for (let r = 1; r < 7; r++) assert(col[r] === "G" || col[r - 1] === "G" || col[r + 1] === "G", "no 2-row hole: " + col);
 assert.deepStrictEqual(SG.gateFill(g), g, "a gate is left as it is");
 // the shipped Two Moons: its route's portals can't be passed by
-global.window = {}; require("../viewer/levels.js");
-const f = "levels/gdlm_78_two_moons_rising.gdlvl", e = window.GD_LEVELS.find(l => l.file === f);
+const f = "levels/gdlm_78_two_moons_rising.gdlvl", e = require("../tools/viewer_routes.js").levels().find(l => l.file === f);
 if (e && e.solution && e.solution.events) { const L = readGdlvl(f); assert.strictEqual(PP.passOf(L.level.objects, L.level.header, e.solution.events).length, 0, "GDLM 78 has a portal you can pass"); }
 console.log("portalpass: ok");

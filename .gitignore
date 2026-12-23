@@ -4,6 +4,8 @@ node_modules/
 !songs/free/*.mp3
 *.ogg
 local/
+# the old viewer's level list: built from levels/ and viewer/routes.jsonl (tools/index_levels.js)
+viewer/levels.js
 viewer/levels.local.js
 viewer/beats.local.js
 export/

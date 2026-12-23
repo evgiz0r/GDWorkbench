@@ -120,6 +120,15 @@ function covered(level, L) {
   return drop;
 }
 
+// An object's turn and flips live in o.rot / o.flipX / o.flipY (what lib/gd.js writes); keys 6 / 4 / 5 are only there on objects
+// read from a file. The passes read the keys, so objects a builder has just made (scenekit obj, make.js) counted as unturned:
+// two pieces turned apart on one spot went as "copies", and the two sides of a 1-block notch became one line down its middle
+// (the looks demo, 2026-12-23). Write the keys from the fields first.
+function syncTurn(objects) {
+  for (const o of objects) { if (o.rot === undefined && o.flipX === undefined && o.flipY === undefined) continue;
+    const p = o.props = o.props || {}, want = { 6: o.rot ? String(o.rot) : null, 4: o.flipX ? "1" : null, 5: o.flipY ? "1" : null };
+    for (const k of ["6", "4", "5"]) if (want[k] == null) { if (p[k] != null) delete p[k]; } else if (num(p[k], 0) !== +want[k]) p[k] = want[k]; }
+}
 function merge(level, L) {
   const O = level.objects, cand = [];
   const groupOk = (gs, overlap) => gs.every(g => { const u = L.use.get(g); if (u && [...u].some(t => !SHARED_OK.has(t))) return false;
@@ -156,7 +165,8 @@ function merge(level, L) {
     const first = Math.min(...r.parts), o = O[first], p = o.props;
     o.x = (r.x0 + r.x1) / 2; o.y = (r.y0 + r.y1) / 2; p[2] = String(+o.x.toFixed(3)); p[3] = String(+o.y.toFixed(3));
     p[128] = String(+((r.x1 - r.x0) / 30).toFixed(4)); p[129] = String(+((r.y1 - r.y0) / 30).toFixed(4));
-    for (const k of ["4", "5", "6"]) delete p[k]; o.rot = 0; o.flipX = o.flipY = false;   // the merged box is straight
+    for (const k of ["4", "5", "6"]) delete p[k];
+    if (o.rot !== undefined) o.rot = 0; if (o.flipX !== undefined) o.flipX = false; if (o.flipY !== undefined) o.flipY = false;   // the box is already the turned one
     for (const j of r.parts) if (j !== first) drop.add(j); n += r.parts.length - 1; }
   return { n, drop };
 }
@@ -195,22 +205,12 @@ function groups(level, L) {
   return { groups: rename.size, triggers: trig, drop };
 }
 
-// AN OBJECT'S TURN AND FLIP LIVE IN ITS FIELDS (rot, flipX, flipY); lib/gd.js writes keys 4-6 from them. An object a builder has
-// just made has no key 6 yet, so every pass here read it as unturned: in Hellgate 1:34 v25's first make (2026-12-21) rows of
-// slanted stripes were merged into bars three blocks long that stuck out of the structures, and the two bars of an X counted as
-// duplicates. The keys are set from the fields before any pass looks. Test: tests/objopt.js "turned pieces".
-function sameTurn(objects) {
-  for (const o of objects) { const p = o.props || (o.props = {});
-    if (o.rot != null) { if (+o.rot) p[6] = String(+o.rot); else delete p[6]; }
-    if (o.flipX != null) { if (o.flipX) p[4] = "1"; else delete p[4]; }
-    if (o.flipY != null) { if (o.flipY) p[5] = "1"; else delete p[5]; } }
-}
-
 // opt(level, {dry}) -> {before, after, dup, covered, merged, groups, triggers}; changes level.objects unless dry
 function opt(level, o = {}) {
-  const before = level.objects.length; sameTurn(level.objects);
+  const before = level.objects.length;
   const work = o.dry ? { header: level.header, objects: level.objects.map(x => Object.assign({}, x, { props: Object.assign({}, x.props) })) } : level;
   const on = k => !o.passes || o.passes.includes(k);
+  syncTurn(work.objects);
   const d = on("dup") ? dups(work) : { n: 0, keep: work.objects }; work.objects = d.keep;
   let L = looks(work);
   const cv = on("covered") ? covered(work, L) : new Set(); work.objects = work.objects.filter((_, i) => !cv.has(i));

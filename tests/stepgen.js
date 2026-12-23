@@ -88,3 +88,13 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
     if (!z.planOk || !ch.length || ch.length % 2 || !/normal|1x/.test(ch[ch.length - 1].to) || GC.check(z).length || (ch.some(q => q.a === "speed") && !(z.timeOff < 0))) {
       console.error("changes", t, seed, z.planOk, z.timeOff, JSON.stringify(ch.map(q => q.a + "@" + q.at + ">" + q.to)), JSON.stringify(GC.check(z))); process.exit(1); } }
   console.log("stepgen changes ok"); }
+// calm and busy parts (design.energy, 2026-12-23): the loud half of a piece gets clearly more clicks than the quiet half, and the
+// loudness read from a song (tools/songenergy.js) is 0..1 and told apart
+{ const SG2 = require("../tools/sectiongen.js"), E = require("../tools/songenergy.js"); let a = 0, b = 0;
+  for (let seed = 1; seed <= 3; seed++) { const z = SG2.make("stepball", { tier: "hard", seed, cols: 96, bpm: 130, design: { energy: [0, 0, 0, 1, 1, 1] } });
+    if (!z.planOk) { console.error("energy: seed", seed, "dies"); process.exit(1); }
+    for (const p of z.presses) if ((Array.isArray(p) ? p[0] : p) < 46) a++; else b++; }
+  if (b < a * 1.3) { console.error("energy: quiet half", a, "loud half", b); process.exit(1); }
+  const q = E.of("custom_343707", 0, 10, 4), l = E.of("custom_343707", 184, 194, 4);
+  if (!q || !l || [...q, ...l].some(v => !(v >= 0 && v <= 1)) || Math.max(...q) >= Math.min(...l)) { console.error("songenergy", q, l); process.exit(1); }
+  console.log("stepgen energy ok"); }

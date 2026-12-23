@@ -9,7 +9,7 @@ lists; `--gif` adds a 3 s loop around that moment. Used by `tools/compare.js --t
 ## How the moment is picked
 
 1. **Level data, every half second of the route** (the saved route: `tools/solutions.js`, else the one embedded in
-   `viewer/levels.js`; no route -> a ghost at the level's speed). What the viewer's camera has in view there (19 blocks
+   `viewer/routes.jsonl`; no route -> a ghost at the level's speed). What the viewer's camera has in view there (19 blocks
    wide, the player at 0.36 of it, as `viewer/index.html` places it): objects drawn (35%), kinds of object (30%), play
    near the player -- hazards, orbs, pads, portals in the next 10 blocks (20%) -- and a mode other than the cube (15%), each
    against the level's own 95th percentile. The first 1.5 s and the last second are left out.

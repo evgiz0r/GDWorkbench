@@ -5,12 +5,12 @@
 //     lapse  (-log10(1 - LAPSE): the price of any press, a misread or a slip),
 //     timing (-log10 erf(window/2 / (SIGMA*sqrt2)): a narrow window),
 //     settle (-log10 of the after-portal factor: a press due under SETTLE ms after a portal switch).
-//   GDLM levels: the saved route in viewer/levels.js (no solve; the windows are measured: ~2-10 min for a long level).
+//   GDLM levels: the saved route in viewer/routes.jsonl (no solve; the windows are measured: ~2-10 min for a long level).
 //   official:N : the inputs the last full report cached (local/difficulty/scored_NN.json; numbers only, seconds).
 //   Prints the top spots and the cost per section (mode stretch); --html writes one page comparing every level given,
 //   with the main levels' scores next to their stars (from local/difficulty/scored_*.json when there).
 if (require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
-const fs = require("fs"), path = require("path"), vm = require("vm");
+const fs = require("fs"), path = require("path");
 const R = path.join(__dirname, "..");
 const DF = require("../lib/difficulty.js");
 const { cleanFly, flyCost } = require("./difficulty_fit_v2.js");   // the flight room, glitch-proof, at a given spread
@@ -186,9 +186,8 @@ function official(n) {
 
 function ours(arg) {
   const { GD, readGdlvl } = require("./io.js");
-  const ctx = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(R, "viewer", "levels.js"), "utf8"), ctx);
   const want = arg.toLowerCase();
-  const e = ctx.window.GD_LEVELS.find(e => e.file.toLowerCase().endsWith(path.basename(want)) || e.name.toLowerCase().startsWith(want));
+  const e = require("./viewer_routes.js").levels().find(e => e.file.toLowerCase().endsWith(path.basename(want)) || e.name.toLowerCase().startsWith(want));
   const file = e ? path.join(R, e.file) : arg;
   const Lv = readGdlvl(file), w = GD.makeWorld(Lv.level.objects, Lv.level.header);
   let sol = e && e.solution && e.solution.events ? e.solution : null;

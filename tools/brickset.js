@@ -20,8 +20,7 @@ function build() {
   let votes = {}; try { votes = JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "lego_votes.json"), "utf8")).votes || {}; } catch (e) {}
   const down = id => { const v = votes[id]; return v && (v.down || 0) > (v.up || 0); };
   const levels = {}, runs = {}, out = [];
-  global.window = global.window || {}; require(path.join(ROOT, "viewer", "levels.js"));
-  const sol = {}; for (const L of window.GD_LEVELS) if (L.solution && L.solution.events) sol[L.file] = L.solution.events;
+  const sol = {}; for (const L of require("./viewer_routes.js").levels()) if (L.solution && L.solution.events) sol[L.file] = L.solution.events;
   const runOf = (file, lv) => {   // the level's saved route replayed: the player's centre per tick, in blocks
     if (runs[file] !== undefined) return runs[file];
     const ev = sol[file]; if (!ev) return (runs[file] = null);
