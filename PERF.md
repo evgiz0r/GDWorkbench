@@ -816,7 +816,7 @@ same triggers become one. Checked by rendering 36 fixed views of each level befo
 and dropped a door's fill (a missing key 24 read differently): both rules above come from that. `node tests/objopt.js`.
 **Turned pieces (2026-12-21, found on Hellgate 1:34's new deco):** objopt read a piece's turn and flips from its raw keys (4, 5, 6)
 while builders often set only `o.rot` / `o.flipX`, so slanted stripes and X braces counted as upright: touching ones were merged
-into 3-block bars, crossed ones dropped as copies, and thin.js took a turned square for a cover. `sameTurn` writes the fields into
+into 3-block bars, crossed ones dropped as copies, and thin.js took a turned square for a cover. `syncTurn` writes the fields into
 the keys first; every level whose builder makes turned 211s was hit ("the bad structures"). `tests/objopt.js` "turned pieces".
 **Fixed 2026-12-23: the turn of a freshly built object is `o.rot`, not key 6** (key 6 is only there on objects read from a file; the same for
 flips, `o.flipX` / `o.flipY`). objopt read the key, so on every make a piece turned 90 degrees counted as unturned: the two side lines of a 1-block

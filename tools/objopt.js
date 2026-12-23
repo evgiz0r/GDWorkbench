@@ -205,20 +205,9 @@ function groups(level, L) {
   return { groups: rename.size, triggers: trig, drop };
 }
 
-// AN OBJECT'S TURN AND FLIP LIVE IN ITS FIELDS (rot, flipX, flipY); lib/gd.js writes keys 4-6 from them. An object a builder has
-// just made has no key 6 yet, so every pass here read it as unturned: in Hellgate 1:34 v25's first make (2026-12-21) rows of
-// slanted stripes were merged into bars three blocks long that stuck out of the structures, and the two bars of an X counted as
-// duplicates. The keys are set from the fields before any pass looks. Test: tests/objopt.js "turned pieces".
-function sameTurn(objects) {
-  for (const o of objects) { const p = o.props || (o.props = {});
-    if (o.rot != null) { if (+o.rot) p[6] = String(+o.rot); else delete p[6]; }
-    if (o.flipX != null) { if (o.flipX) p[4] = "1"; else delete p[4]; }
-    if (o.flipY != null) { if (o.flipY) p[5] = "1"; else delete p[5]; } }
-}
-
 // opt(level, {dry}) -> {before, after, dup, covered, merged, groups, triggers}; changes level.objects unless dry
 function opt(level, o = {}) {
-  const before = level.objects.length; sameTurn(level.objects);
+  const before = level.objects.length;
   const work = o.dry ? { header: level.header, objects: level.objects.map(x => Object.assign({}, x, { props: Object.assign({}, x.props) })) } : level;
   const on = k => !o.passes || o.passes.includes(k);
   syncTurn(work.objects);

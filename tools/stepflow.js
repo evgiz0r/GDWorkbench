@@ -25,6 +25,8 @@ function piece(type, tier, seed, o) {
   const mode = z.mode, st = R.stretches.filter(s => s.mode === mode).sort((a, b) => b.secs - a.secs)[0]; if (st) row.move = { secs: st.secs, sweep: st.sweep, lo: st.sweepLo, hi: st.sweepHi, short: st.short, sweeps: st.sweeps, flat: st.flat, pps: st.pps };
   const n = { gravity: 0, size: 0, speed: 0 }; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (a.mode !== mode || b.mode !== mode) continue; if (!!a.mini !== !!b.mini) n.size++; if (a.sp !== b.sp) n.speed++; }
   for (const a of z.actions || []) if (/^portal/.test(a.a)) n.gravity++; row.changes = n; row.secs = st ? st.secs : R.secs;
+  // calm against busy: clicks in sliding 1.5 s windows, the busiest and the quietest against the median one
+  { const T = ev.filter(e => e.type === "press").map(e => e.tick / TPS), c = []; for (let t = T[0]; t + 1.5 <= T[T.length - 1] + 0.01; t += 0.25) c.push(T.filter(x => x >= t && x < t + 1.5).length); c.sort((a, b) => a - b); if (c.length > 3) row.energy = [c[0], med(c), c[c.length - 1]]; }
   if (R.dashes.length) { const E = require("./dashease.js").dashes(GD, r.world, ev); row.dashes = R.dashes.map((d, i) => ({ secs: d.secs, late: d.relLate, early: d.relEarly, jump: E[i] && E[i].jump, press: E[i] && E[i].press, release: E[i] && E[i].release })); }
   return row; }
 
@@ -32,6 +34,7 @@ function summary(rows) { const out = [], T = [...new Set(rows.map(r => r.type + 
   for (const t of T) { const R = rows.filter(r => r.type + " " + r.tier === t), K = R.filter(r => r.ok), M = K.map(r => r.move).filter(Boolean), D = K.flatMap(r => r.dashes || []), S = K.reduce((a, r) => a + (r.secs || 0), 0), C = k => K.reduce((a, r) => a + r.changes[k], 0);
     const f = (x, n = 2) => x == null ? "-" : (+x).toFixed(n);
     out.push(`${t.padEnd(18)} ${K.length}/${R.length} clear, ${f(med(R.map(r => r.ms)) / 1000, 1)} s | pps ${f(med(M.map(m => m.pps)))} sweep ${f(med(M.map(m => m.sweep)), 1)} (${f(med(M.map(m => m.lo)), 1)}-${f(med(M.map(m => m.hi)), 1)}) ${f(med(M.map(m => m.sweeps)))}/s flat ${f(med(M.map(m => m.flat)))} | changes/10s ${S ? f((C("gravity") + C("size") + C("speed")) / S * 10) : "-"} (grav ${C("gravity")} size ${C("size")} speed ${C("speed")})`
+      + ` | 1.5 s: ${[0, 1, 2].map(i => f(K.reduce((a, r) => a + (r.energy ? r.energy[i] : 0), 0) / Math.max(1, K.filter(r => r.energy).length), 1)).join(" / ")} clicks`
       + (D.length ? ` | ${D.length} dashes ${f(med(D.map(d => d.secs)))} s, late safe ${f(med(D.map(d => d.release && d.release[1])), 0)} ms (min ${Math.min(...D.map(d => d.release ? d.release[1] : 0))}), early ${f(med(D.map(d => d.release && d.release[0])), 0)}, press ${f(med(D.map(d => d.press && Math.min(...d.press))), 0)}, jump ${f(med(D.map(d => d.jump && Math.min(...d.jump))), 0)}` : "")); }
   return out.join("\n"); }
 const readRows = l => fs.readFileSync(path.join(DIR, l + ".jsonl"), "utf8").trim().split("\n").filter(Boolean).map(JSON.parse);

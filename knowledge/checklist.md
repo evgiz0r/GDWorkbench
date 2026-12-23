@@ -1094,7 +1094,7 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - Deco never switches off while in view: tools/popin.js VANISH.
 - Structure patterns on an even lattice, a block clear of the outline: tools/patcheck.js (rules.js "pattern edge").
 - Structures change visibly at least as often as the background (minimal.js colour wave): tools/structmotion.js DULL (rules.js "structure motion").
-- No hazard boxed in by blocks where no route can reach it: tools/sealedhaz.js (typebuild fills such pockets).
+- No hazard boxed in by blocks where no route can reach it: tools/sealedhaz.js (typebuild fills such pockets; `--built` on a finished level: 28 in the full Hellgate, 2026-12-23).
 - Pattern motifs centred in each structure, symmetric per row: tools/patcheck.js OFFCENTRE (rules.js "pattern edge").
 - A structure's drawing moves as one (body, lines, patterns together) and joins the floor as one outline: tools/splitmove.js SPLIT (rules.js "split move").
 - Hazards are as lively as the structures (Evgeni 2026-12-12: "our spikes are kinda sad", "not a fan of this yellow circle on top of the spikes"): no round glow disc on a spike, its glow in its own shape; a moving heart (minimal.js crystal: a turning diamond flashing light / deep in the section's own hue on the beats, saw hearts too (not yellow: "keep close to the color of the sections")). Not caught by a tool yet: a hazard with no motion.
@@ -1232,6 +1232,11 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - **Press an orb inside it, not on its way in** (the full Hellgate's first GD run, 2026-12-23: a tilted dash orb pressed 5 ticks before the
   cube reached it was taken 9 ticks later in GD and killed the run at 96%): a press held into an orb depends on the exact edge of its
   box; the route's press lands 5+ ticks after the player is inside. `tools/earlyorb.js <level>` lists the presses that lean on it.
+- **Two heights of a ceiling or floor are one structure, never two blocks touching by a corner** (full Hellgate in GD, 2026-12-23, on Evgeni's
+  "weird holes when the join / restructuring happens and it looks bad"): the outlines cross and trim lies over the spike. `tools/cornerpinch.js`; typebuild fills it.
+- **A curved wall ends on a structure**, never in a cut edge with sky behind it or a stub of line in the air (Evgeni 2026-12-23: "do this connection
+  between structures of ship and something better"). `tools/curvejoin.js`; typebuild closes them.
+- **No planned flight leans on the band's invisible roof or floor** (full Hellgate's second GD play, 55.7 s): the camera can move it. `node tests/band_retake.js`.
 - **Mode and speed changes on the beat, the song's biggest hit is the level's biggest moment** (Evgeni 2026-12-23, the full Hellgate): the player takes the
   portal within 60 ms of a beat; the biggest late hit gets a speed change, a new look and an effect of its own. `tools/beatmarks.js`.
 - **A long level has acts** (same message): each phase of the song has its own look, structure material and sky effect, and the play
@@ -1265,3 +1270,14 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **Nobody gets out of a flown part, and the walls are near enough to matter** (2026-12-23, GDLM 122, our own check): from every quarter second let go, hold and tap; out of the drawn walls alive = a hole (steep edges and the ends of slides are where they were). `tools/escape.js`, `node tests/gallery.js`; walls so far off that a rough hand hits nothing: `tools/gaps.js spots` "free" / "open".
 - Order inside a layer (key 25): any numbers while building, the writer makes them whole and never 0, because GD reads a fraction or a 0 as the object's own default order (looks demo in GD, 2026-12-23: bricks hidden behind their wall). Check: rules.js "z order"; rebuild old files it names. Round pieces (1764) and gears (85-87) past ~30 units of radius blur in GD: draw them as polygons (tools/looks/kit.js `S.disk`, `S.gear`).
 - An area move (3006) only on things made of one piece: GD shifts every object by its own distance, so a drawing of several pieces tears into slices near the player, and the viewer never shows it (geode crystals in GD, 2026-12-23). Check: rules.js "area tear" (`node tools/areatear.js <level>`).
+- **From Evgeni's notes on the 8-act Hellgate, 2026-12-23 (every level):**
+  - [ ] No spike + small gap + raised block, least of all before a portal: an early jump over the spike lands short and dies on the block. `tools/awkward.js` trap / spike.
+  - [ ] Dash orbs leave room for the jump into them, the press and the release: `tools/dashease.js` 0 tight (45 / 45 / 40 ms at least; aim 120+ for the release).
+  - [ ] No part to sit out, no click that does nothing: `awkward.js` ignore / useless, cured by `tools/mustplay.js`.
+  - [ ] Never two mode portals of one mode in a row (his "double swing portal"): `awkward.js` double.
+  - [ ] No hole, cut floor or stray post where two pieces meet: `tools/joinseal.js`, `holes.js`.
+  - [ ] The next platform or dash target is in the picture before the click, and the zoom is not one close value all level: `awkward.js` unseen, `tools/camplan.js`.
+  - [ ] The end: no dead no-play (an auto on the beat, `tools/autoend.js`), and floor and roof run on past the last frame (forge does it; `tools/endfall.js` for the floor under the player). Not caught by a tool yet: a structure cut off in view in other dressings.
+  - [ ] A wave slides only in a tight tube or to pass a gap: `flowcheck.js` / `flybench.js` slide share.
+  - [ ] Nothing crude follows the player (square, light, big trail): a small particle trail only (`tools/answers.js`). Not caught by a tool yet.
+  - [ ] No saw half inside a ceiling's or floor's own row: `tools/sawblock.js --row` (the stepball / stepspider pieces still make them, genissues).

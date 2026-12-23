@@ -240,7 +240,7 @@ const SCENES = {
     S.on(4).forEach((t, n) => { const w = n % 2 ? -13 : 13; out.push(T.move(xOfT(t), dr[1], w, 0, n % 2 ? P * 3.4 : P * 0.7, n % 2 ? 13 : 14), T.move(xOfT(t), dr[0], -w, 0, n % 2 ? P * 3.4 : P * 0.7, n % 2 ? 13 : 14)); });
     ridge(S, N, -30, 24, 70, N.C, 1); let px = N.x0; for (let x = N.x0 + 70; x < N.x1; x += R(210, 300)) { const h = R(96, 176), w = R(13, 19);   // broken posts, a heavy chain slung from one to the next
       N.q([x - w, Y0], [x - w * 0.7, h], [x + w * 0.5, h + R(8, 20)], [x + w, Y0], N.C, 2); N.q([x + w * 0.4, Y0], [x + w * 0.1, h + 4], [x + w * 0.5, h + 8], [x + w, Y0], N.CL, 3);
-      if (px > N.x0) { const m = 9, d = x - px; for (let k = 0; k < m; k++) { const f = u => [px + d * u, 88 - 150 * u * (1 - u)]; N.bar(f((k + 0.12) / m), f((k + 0.88) / m), k % 2 ? 4 : 9, N.C, 1); } } px = x; } },
+      if (px > N.x0) { const m = 14, d = x - px; for (let k = 0; k < m; k++) { const f = u => [px + d * u, 88 - 150 * u * (1 - u)]; N.bar(f((k - 0.05) / m), f((k + 1.05) / m), k % 2 ? 4 : 9, N.C, 1); } } px = x; } },
 
   forest(S) { const { F, N, R, rnd, P, T, out, xOfT, grp } = S;
     // a bare tree: a bent trunk, forks that fork again; limbs are tapered quads
