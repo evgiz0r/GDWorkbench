@@ -146,3 +146,10 @@ GDLM 120 v6 / v7 probe runs (knowledge/labs/gdlm120_v6v7_split.txt): a spider ba
 at 957.9 (the spider teleported to 944.4 = roof - 13.5). That is the band's height H / z grown about its middle:
 floor = f - (H / z - H) / 2, roof = floor + H / z, the floor never under 0 (band lab station 6: zoom 0.55 on the ground,
 floor 0, roof over 489 = 300 / 0.55 from 0). lib/physics.js offsetBand; `GDLM_ZOOMBAND=top` = the old guess (all growth on the roof).
+
+## GD never zooms out past 0.4 (2026-12-23)
+
+The dollhouse tower's end asked for zoom 0.185 (key 371); GD's own camera log stopped shrinking at 0.40 (GDLM 124 run 2,
+`knowledge/labs/gdlm124_runs.txt`; one level, one run). So the widest view is about 1420 x 800 units (47 x 27 blocks): a
+taller thing can never be shown whole, pan over it or build a small copy. The viewer clamps the same way (lib/vfx.js,
+lib/look.js). Not checked: whether a flying band set under such a zoom uses the asked or the clamped value.

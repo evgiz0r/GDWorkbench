@@ -19,18 +19,17 @@ module.exports = {
     const g = [S.group(), S.group()]; S.layer(0.8, "B4", (a, b) => { for (let x = a; x < b; x += 90) { const y = 40 + S.R() * 260, s = 2 + S.R() * 3; S.poly([[x, y], [x + s, y + s * 0.6], [x + s * 0.4, y + s * 1.8]], "ember", "B4", 6, { g: g[+(S.R() < 0.5)] }); } }); S.t(S.T.move(Math.max(-2, S.x0 - 60), g[0], 30, 210, S.t1 - S.t0 + 1)); S.t(S.T.move(Math.max(-2, S.x0 - 60), g[1], -20, 130, S.t1 - S.t0 + 1));
   },
   structures(S) {
-    const run = S.chase({ w: 44, n: 7, secs: S.period * 4 }), near = S.group(), W = 70, flow = [S.group(), S.group()]; let area = 0;
+    const run = S.chase({ w: 44, n: 7, secs: S.period * 4 }), W = 70, flow = [S.group(), S.group()]; let area = 0;
     for (const C of S.comps) { S.fill(C, "melt", "T1", 0);
       for (const p of S.panels(C, { minW: 1, minH: 1, maxW: 40, maxH: 40, inset: 3 })) if (p.x1 - p.x0 > 50) for (let y = p.y0 + 10, i = 0; y < p.y1 - 9; y += 19, i++) for (let x = p.x0 + 27 + S.R() * 70; x < p.x1 - 60; x += 150 + S.R() * 60) { const L = Math.min(70 + S.R() * 60, p.x1 - x - 26); if (L > 20) { S.box(x, y - 9, x + L, y + 9, "melt2", "T1", 0.2, { g: flow[i % 2] }); S.box(x + L * 0.3, y - 5, x + L * 0.75, y + 5, "melt3", "T1", 0.3, { g: flow[i % 2] }); } }
       // plates: a crooked grid of five- and four-sided slabs, each set in from its neighbours; a lit face up left
       const jx = (i, j) => (Math.sin(i * 12.9 + j * 78.2) * 43758.5 % 1) * 15, P = (i, j) => [i * W + (j % 2 ? W / 2 : 0) + jx(i, j), j * W * 0.72 + jx(j + 40, i)], bot = Math.max(C.y0, -130);
       for (let j = Math.floor(bot / (W * 0.72)) - 1; j * W * 0.72 < C.y1 + W; j++) for (let i = Math.floor(C.x0 / W) - 2; i * W < C.x1 + W; i++) { const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], cx = q.reduce((s, p) => s + p[0], 0) / 4, cy = q.reduce((s, p) => s + p[1], 0) / 4; const at = k => q.map(p => { const dx = p[0] - cx, dy = p[1] - cy, l = Math.hypot(dx, dy); return [cx + dx * (1 - k / l), cy + dy * (1 - k / l)]; });
         const c = Math.floor(cx / 30), r = Math.floor(cy / 30), inner = [[-1, 0], [1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].every(([a, b]) => C.full(c + a, r + b)) && C.full(c, r); 
-        const a = inner ? { g: near } : {}; const out = at(2.6), inn = at(8.5), tone = (i * 7 + j * 3) % 3;
+        const near = inner && S.passing(cx, cy, 0, "away", { push: 9, reach: 150 }), a = near ? { g: near } : {}; const out = at(2.6), inn = at(8.5), tone = (i * 7 + j * 3) % 3;
         S.clip(C, out, "plL", "T1", 0.6, a); S.clip(C, inn, tone ? "pl" : "plD", "T1", 0.7, a); if (S.inside(C, ...out[3]) && S.inside(C, ...out[2])) S.bar(...inn[3], ...inn[2], 1.6, "plLL", "T1", 0.8, a); area += inner;
         // two plates of three take the heat: the whole face glows, hottest along the lower edge
         if (tone) { const h = { g: a.g ? [a.g, run(cx)] : run(cx) }; S.clip(C, inn, "hot", "T1", 0.72, h); S.clip(C, [inn[0], inn[1], [inn[1][0] + (inn[2][0] - inn[1][0]) * 0.3, inn[1][1] + (inn[2][1] - inn[1][1]) * 0.3], [inn[0][0] + (inn[3][0] - inn[0][0]) * 0.42, inn[0][1] + (inn[3][1] - inn[0][1]) * 0.42]], "hot2", "T1", 0.74, h); } } }
-    S.near(near, { len: 150, push: 11 });
     flow.forEach((g, i) => S.osc(g, i ? -24 : 24, 0, S.period * 4));
     S.lines([[2.2, 4.4, "rim", "T1", 2.9], [6, 3.4, "plD", "T1", 2.8]]);
   },

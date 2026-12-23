@@ -1291,8 +1291,8 @@ lava / ice) from the floor line down in 50-unit rows (GD culls by the centre ver
 Nothing in it rises over the floor line (no pointed shapes beside the hazards). The field over the floor gets its dressing
 (streaks, bushes, tufts, rocks) every ~34 units between the floor and the trees (`fillDepth` defaults to base - 10). A dark B5 fill
 stays far behind for the 0.6 s scene crossfades. Cottages: the chimney sits in the roof with a cap, and a darker wall side + roof
-depth band give a slight 3D. ~200 objects a scene per 60 blocks. Open: big circles still use the 1764 swap (blurry edge) until
-GD's "No Audio Scale" key is known.
+depth band give a slight 3D. ~200 objects a scene per 60 blocks. Open: its big circles still use the 1764 swap (blocky
+edge in GD); `tools/gdedge.js` `round(w, h)` builds such a circle from flat squares (2026-12-23).
 
 Round 2 (his notes the same night): no lit line on the floor ("mega annoying"); the play runs on ONE row of the level's own
 gameplay block (tools/bgdress.js picks its most used block skin with its channels), top on GD's hidden ground, no ramp (a ramp
