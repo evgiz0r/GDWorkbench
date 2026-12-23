@@ -52142,3 +52142,9 @@
 {"at":"2026-12-23T11:49:25.216Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13004,"ok":true,"terms":[]}
 {"at":"2026-12-23T11:49:25.466Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13005,"ok":true,"terms":[]}
 {"at":"2026-12-23T11:49:55.420Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13004,"ok":true,"terms":[]}
+{"at":"2026-12-23T12:02:35.622Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13010,"ok":true,"terms":["empty ends=1.83","empty corridor=1090","flat flight=0.2","tight=58"]}
+{"at":"2026-12-23T12:02:36.294Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13011,"ok":true,"terms":["empty ends=1.83","empty corridor=1081","slide blocked","tight=38"]}
+{"at":"2026-12-23T12:02:36.919Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13012,"ok":true,"terms":["empty ends=1.83","empty corridor=1090","lazy slide=9","slide blocked","seam out=10"]}
+{"at":"2026-12-23T12:04:56.330Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13013,"ok":true,"terms":["empty ends=1.83","empty corridor=1090","seam in=1030"]}
+{"at":"2026-12-23T12:04:56.744Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13014,"ok":true,"terms":["empty ends=1.83","empty corridor=1090","lazy slide=6","slide blocked"]}
+{"at":"2026-12-23T12:04:57.109Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.83","empty corridor=1090"]}
