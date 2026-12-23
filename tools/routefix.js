@@ -22,7 +22,7 @@ const solve = (w, events, o) => SS.solveSeeded(w, seedsOf(events), Object.assign
 
 function fix(file, o = {}) {
   const pf = file.replace(/\.gdlvl$/, ".planned.json"), R = readGdlvl(file), pj = JSON.parse(fs.readFileSync(pf, "utf8"));
-  const w = GD.makeWorld(R.level.objects, R.level.header), r0 = GD.run(w, pj.events.slice().sort((a, b) => a.tick - b.tick));
+  const w = GD.playWorld(GD.makeWorld(R.level.objects, R.level.header)), r0 = GD.run(w, pj.events.slice().sort((a, b) => a.tick - b.tick));
   if (r0.done && !r0.dead) return { ok: true, repairs: 0 };
   const sv = solve(w, pj.events, { ...o, through: true });
   if (sv.ok) { pj.events = sv.events; fs.writeFileSync(pf, JSON.stringify(pj)); }

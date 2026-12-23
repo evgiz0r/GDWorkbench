@@ -60,6 +60,7 @@ function despam(w, events, win = 0.4) {
   return { events: ev, dropped, left: chains().length };
 }
 function solveSeeded(w, seeds, opts = {}) {
+  if (GD.playWorld) w = GD.playWorld(w);   // triggers that only move deco are not fired: the same play, a fraction of the work on a dressed level
   seeds = timed(w, seeds);
   const I = require("../lib/incsolve.js").incsolve, t0 = Date.now(), log = [];
   // each repair is printed as it ends with opts.verbose (make.js / check.js pass it), so a long solve shows where it is

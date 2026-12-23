@@ -267,7 +267,7 @@ The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make
 | timing windows after one spike went | 68 s | 13 s | windows carried from the last version (`carryWindowCache`): only a press whose searched ticks could meet a changed piece is measured again; a deco change costs 4 s |
 | "deco over player" | 27 s | 7 s | `VFX.poseAt(V, t)`: a group is posed when asked for, not every group at every moment |
 | the tests | one by one | all cores | `node tools/testall.js [--changed]` |
-| routes that die after a physics change | a full solve each, 13-50 min | full Hellgate remade (GDLM 103): 10 repairs, 202 s | `node tools/routefix.js --all`: searched only where the route dies |
+| routes that die after a physics change | a full solve each, 13-50 min | full Hellgate remade (GDLM 103): 10 repairs in 4.5 s of search; with every timing window measured again, 202 s beside three other jobs | `node tools/routefix.js --all`: searched only where the route dies |
 
 - A new rule that loops over presses, moments or pieces asks `ONE.inTick(t)`, `ONE.inSec(s)`, `ONE.inX(x)` first (or takes `at`): all
   true on a full run. Its findings must name a place ("block N", "at N s"), or they land in the "not about one place" list.
