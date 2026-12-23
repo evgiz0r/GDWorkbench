@@ -57,11 +57,11 @@ function dress(plan, T, L) {
   const X2 = (a, b, k) => { a = T.x(a, k); b = T.x(b, k); return [Math.min(a, b), Math.max(a, b)]; };
 
   // ---- the rooms
-  const holeOf = k => floors[k] && floors[k].lid ? X2(T.S[k] - 24, T.S[k] + floors[k].lid, k) : null, holes = { gone: 0, kept: 0 };
+  const shafts = floors.map((f, k) => FO.shaftOf(plan, T, k)), holes = { gone: 0, kept: 0 };
   const seen = {}, WASH = [null, ["#ff8a3c", 0.1], ["#3a5cff", 0.13]], stats = [];
   const spinG = c.group(); // every star turns
   plan.floors.forEach((f, k) => f.rooms.forEach((r, v) => { const t = floors[k], name = themeOf(k, v), g = [G.room(k, v)], was = out.length, look = seen[name] = (seen[name] ?? -1) + 1, live = lives[k];
-    const kit = RM.kit({ Q, c, x0: t.x0 - 26, x1: t.x1 + 26, y0: t.y0, y1: t.y1, groups: g, live, seed: 100 + k * 7 + v, sky, zo: 0 }); RM.THEMES[name](kit); const h = RM.clearHole(out, was, { y0: t.y0, y1: t.y1, lo: holeOf(k), hi: holeOf(k + 1) }); holes.gone += h.gone; holes.kept += h.kept;
+    const kit = RM.kit({ Q, c, x0: t.x0 - 26, x1: t.x1 + 26, y0: t.y0, y1: t.y1, groups: g, live, seed: 100 + k * 7 + v, sky, zo: 0 }); RM.THEMES[name](kit); const h = RM.clearHole(out, was, { y0: t.y0, y1: t.y1, lo: shafts[k - 1], hi: shafts[k] }); holes.gone += h.gone; holes.kept += h.kept;
     if (WASH[look]) rect(t.x0 - 26, t.y0, t.x1 + 26, t.y1, WASH[look][0], "B4", 420, g, { opacity: WASH[look][1] });
     const tags = r.way.pads.map(p => { const tag = c.group(), [a, b] = X2(p.x0, p.x1, k); RM.pad(kit, a, b, p.y, p.dir, tag, name); return tag; }); dips(r.way.pads, r.way.path, k, tags);
     // the ledge he turned on goes on into this room as far as this room needs it
@@ -74,13 +74,28 @@ function dress(plan, T, L) {
 
   // ---- the ways up, the ledges, the garden's stones and the roof: always there
   const HOUSE = { kit: null }, neutral = (k, extra) => RM.kit({ Q, c, x0: floors[k].x0 - 26, x1: floors[k].x1 + 26, y0: floors[k].y0, y1: floors[k].y1, groups: extra || [], live: lives[k], seed: 9 + k, sky });
+  // what tells him where it goes on: the sign at the wall (turn here), marks that run up the way he will take, a door that shows its other half
+  const DOORC = ["#ffd36b", "#5fe3c0", "#ff8ad0", "#7fc4ff"];
+  const climb = (f, k) => { const w = f.up, S = T.S[k + 1], d = floors[k].dir, wall = T.x(S, k), y = w.path[0].y - 15, b = f.F.b1, Y = Math.max(...w.pads.map(p => p.y)), chev = (x, y, e, s, col, z, g) => { for (const v of [-1, 1]) bar(x - e * s, y + v * s, x + e * s * 0.4, y, s * 0.62, col, "B2", z, g); };
+    for (const q of FO.shutOf(plan, T, k)) { const g = hid(); spikeAt(q.x, q.y - 24, 1, g); const t = tB(b) - FO.SHUT_AT / (f.F.speed === "2x" ? 387.42 : V) - 0.02 + Math.abs(wall - q.x - d * 170) / 1500; alpha(t, g, 1, 0.03); move(t, g, 0, 24, 0.12, 2); }
+    if (f.F.way === "door") { const j = [1, 5, 9, 11, 14].indexOf(k), col = DOORC[Math.max(0, j) % 4], x0 = wall - d * 6, lit = hid(), t = tB(b);
+      for (const [v, u] of [[y, 0], [Y, 1]]) { const x = x0, e = [c.group()]; rect(x - 27, v, x + 27, v + 74, INK, "B2", 310); rect(x - 24, v, x + 24, v + 71, "#8a5a3c", "B2", 311); rect(x - 24, v + 64, x + 24, v + 71, "#b57a50", "B2", 312); rect(x - 18, v, x + 18, v + 61, mix(col, INK, 0.45), "B2", 313); rect(x - 18, v, x + 18, v + 61, col, "B2", 314, lit); rect(x - 10, v, x + 10, v + 52, mix(col, "#ffffff", 0.6), "B2", 315, lit); grad(x - 60, x + 60, v + 2, 70, col, "B3", 523, lit, 0.3); if (u) chev(x - d * 44, v + 26, -d, 11, col, 316, lit); }
+      alpha(t - 5 * PERIOD, lit, 0.45, 0.2); alpha(t - 1.5 * PERIOD, lit, 1, 0.3); alpha(t + 2 * PERIOD, lit, 0, 0.3);
+      const m = Math.floor((Y - y - 92) / 20); for (let i = 0; i < m; i++) { const v = y + 88 + i * 20, g = hid(); rect(x0 - 5, v, x0 + 5, v + 10, INK, "B2", 308); rect(x0 - 3, v + 2, x0 + 3, v + 8, mix(col, INK, 0.5), "B2", 309); rect(x0 - 3.5, v + 1.5, x0 + 3.5, v + 8.5, mix(col, "#ffffff", 0.4), "B2", 310, g); for (const q of [4, 3, 2, 1]) { const u = t - q * PERIOD + i * PERIOD * 0.7 / m; alpha(u, g, 1, 0.03); alpha(u + 0.12, g, 0, 0.16); } } return; }
+    // the sign: an arrow that comes in along the ledge and goes back over it
+    const x = wall + d * 2, v = y + 62, g = c.group(), lit = hid(), A = (h, z, gg) => { bar(x - d * 15, v - 11, x + d * 3, v - 11, 6, h, "B2", z, gg); bar(x + d * 3, v - 11, x + d * 12, v - 2, 6, h, "B2", z, gg); bar(x + d * 12, v - 2, x + d * 3, v + 8, 6, h, "B2", z, gg); bar(x + d * 3, v + 8, x - d * 6, v + 8, 6, h, "B2", z, gg); poly([[x - d * 18, v + 8], [x - d * 5, v + 19], [x - d * 5, v - 3]], h, "B2", z, gg); };
+    rect(x - 3, y, x + 3, v - 24, INK, "B2", 312); rect(x - 27, v - 25, x + 27, v + 27, INK, "B2", 313, g); rect(x - 24, v - 22, x + 24, v + 24, "#ffb52e", "B2", 314, g); A("#6b4a18", 315, [g]); A(INK, 316, [g, lit]); const h = hub(x, v); for (const q of [3, 2, 1]) { alpha(tB(b - q), lit, 1, 0.04); alpha(tB(b - q) + 0.2, lit, 0.35, 0.14); }
+    // the marks up the way: small arrows along his path, lit one after another in the beat before he turns
+    const L0 = w.path.filter(p => p.x > S + 24 && p.x < T.S[k + 1] + (Y - y) * 4); let last = S + 60; const M = []; for (const p of L0) if (p.x - last > 46) { last = p.x; if (p.y > Y + 60) continue; M.push(p); if (p.y >= Y + 14 && p.grounded) break; }
+    M.forEach((p, i) => { const g = hid(), X = T.x(p.x, k + 1), q = w.path[Math.min(w.path.length - 1, w.path.indexOf(p) + 6)], a = Math.atan2(q.y - p.y, -d * (q.x - p.x)); for (const e of [-1, 1]) bar(X - 7 * Math.cos(a) - e * 7 * Math.sin(a) * -1, p.y - 7 * Math.sin(a) - e * 7 * Math.cos(a), X + 4 * Math.cos(a), p.y + 4 * Math.sin(a), 4.2, "#9fe6ff", "B2", 640, g); alpha(tB(b - 4) + i * 0.05, g, 0.75, 0.12); alpha(tAt(p.x) - 0.05, g, 0, 0.12); }); };
   plan.floors.forEach((f, k) => { const w = f.up; if (!w) return; const led = w.on1; if (led && f.rooms.length && led.x1 > w.path[0].x + 2) { const [a, b] = X2(w.path[0].x - 4, led.x1, k); RM.pad(neutral(k), a, b, led.y, led.dir, null, 'roof'); }
-    for (const p of w.pads) { const j = k === n - 1 ? k : T.at((p.x0 + p.x1) / 2), lid = j > k ? floors[j].lid || 0 : 0, S = T.S[j];
-      if (lid && p.x0 < S + lid) { // the trapdoor: planks that come in one after another once he has turned
-        const m = Math.max(2, Math.round(lid / 48)), a0 = Math.max(p.x0, S - 24), w1 = (S + lid - a0) / m; for (let i = 0; i < m; i++) { const u = hid(), [a, b] = X2(a0 + i * w1, a0 + (i + 1) * w1, j), t = tB(f.F.b1) + 0.04 + (m - 1 - i) * 0.02; rect(a - 1, p.y - 33, b + 1, p.y + 3, INK, "B2", 300, u); rect(a + 1, p.y - 30, b - 1, p.y, "#7d6fb0", "B2", 301, u); rect(a + 1, p.y - 30, b - 1, p.y - 20, "#5f5290", "B2", 302, u); rect(a + 1, p.y - 6.5, b - 1, p.y, RM.CREAM, "B2", 306, u); alpha(t, u, 1, 0.09); }
-        if (p.x1 > S + lid + 2) { const [a, b] = X2(S + lid, p.x1, j); RM.pad(neutral(j), a, b, p.y, p.dir, null, "roof"); } }
-      else { const [a, b] = X2(p.x0, p.x1, j), tag = c.group(); RM.pad(neutral(j), a, b, p.y, p.dir, tag, "roof"); dips([p], k === n - 1 ? T.path.slice(T.tickOf(f.F.b0)) : w.path, j, [tag]); } }
-    for (const q of w.spikes) spikeAt(T.x(q.x), q.y, q.dir, []); for (const q of w.kicks) kickAt(q, T.x(q.x), []); for (const q of w.orbs) orbAt(q, T.x(q.x), []); for (const q of w.gates) gateAt(q, T.at(q.x), []); hints(w, k, []); });
+    // a ledge that runs under the wall he turns at is drawn up to the wall; a thin step is drawn as thin as it is
+    for (const p of w.pads) { const S = T.S[k + 1], over = k < n - 1 && p.x0 < S - 40 && p.x1 > S, j = over || k === n - 1 ? k : T.at((p.x0 + p.x1) / 2), [a, b] = X2(p.x0, over ? S + 20 : p.x1, j), tag = c.group(), thin = plan.floors[k].up.objs.some(q => q.id === 40 && q.x > p.x0 && q.x < p.x1 && Math.abs(q.y - p.y + 7) < 2);
+      if (thin) { rect(a - 3, p.y - 17, b + 3, p.y + 3, INK, "B2", 300, tag); rect(a, p.y - 14, b, p.y, "#7d6fb0", "B2", 301, tag); rect(a, p.y - 14, b, p.y - 9, "#5f5290", "B2", 302, tag); rect(a, p.y - 6.5, b, p.y, RM.CREAM, "B2", 306, tag); for (const x of [a + 12, b - 12]) disk(x, p.y - 10, 5, 5, INK, "B2", 307, tag); }
+      else RM.pad(neutral(j), a, b, p.y, p.dir, tag, "roof"); dips([p], k === n - 1 ? T.path.slice(T.tickOf(f.F.b0)) : w.path, j, [tag]); }
+    if (k < n - 1) climb(f, k);
+    const hop = FO.hopOf(plan, T, k); // the spike he hops over slides back behind him, to the foot of the first step
+    for (const q of w.spikes) { const g = hop && hop.q === q ? [c.group()] : []; spikeAt(T.x(q.x), q.y, q.dir, g); if (g.length) move(tB(f.F.b1) - FO.SHUT_AT / (f.F.speed === "2x" ? 387.42 : V), g, hop.to - hop.x, 0, 0.26, 2); } for (const q of w.kicks) kickAt(q, T.x(q.x), []); for (const q of w.orbs) orbAt(q, T.x(q.x), []); for (const q of w.gates) gateAt(q, T.at(q.x), []); hints(w, k, []); });
   const pre = plan.pre; for (const p of pre.pads) { const [a, b] = X2(p.x0, p.x1, 0), tag = c.group(); RM.pad(neutral(0), a, Math.min(b, 1e9), p.y, p.dir, tag, "greenhouse"); dips([p], pre.path, 0, [tag]); } for (const q of pre.spikes) spikeAt(T.x(q.x), q.y, q.dir, []); hints(pre, 0, []);
 
   // ---- the lava: exactly where the hazards are (rows of hidden saws along every floor and ceiling, and up the wall behind a turn)
@@ -120,13 +135,13 @@ function dress(plan, T, L) {
   const DARK = { opacity: 0.56 };
   floors.forEach((f, k) => { if (k === n - 1) return; const F = plan.floors[k].F, sp = f.F.speed === "2x" ? 387.42 : V, w = 2 * PERIOD * sp, m = Math.ceil((f.x1 - f.x0 + 52) / w), kind = k % 3, lead = 2, mid = tB(F.b0 + Math.round((F.b1 - F.b0) / 8) * 4);
     for (let i = 0; i < m; i++) { const a = f.dir > 0 ? f.x0 - 26 + i * w : f.x1 + 26 - (i + 1) * w, A = Math.max(f.x0 - 26, a), B = Math.min(f.x1 + 26, a + w), g = kind === 1 ? hid() : c.group(), near = f.dir > 0 ? A : B, t = tAt(strip(Math.max(f.x0, Math.min(f.x1, near)), k)); rect(A, f.y0, B, f.y1, "#0d0a24", "B3", 500, g, DARK);
-      if (kind === 1) alpha(mid + Math.max(0, (i - m / 2) * 0.03), g, 1, 0.3); else { const t1 = Math.max(from(k) + (k ? 0.02 : 0) + i * 0.09, tB(Math.floor(bOf(t)) - lead)); alpha(t1, g, 0.18, 0.05); alpha(t1 + 0.08, g, 0.6, 0.04); alpha(t1 + 0.15, g, 0, 0.12); } }
+      if (kind === 1) alpha(mid + Math.max(0, (i - m / 2) * 0.03), g, 1, 0.3); else { const t1 = i < 2 && k ? from(k) - (5.5 - i) * PERIOD : Math.max(from(k) + (k ? 0.02 : 0) + i * 0.09, tB(Math.floor(bOf(t)) - lead)); alpha(t1, g, 0.18, 0.05); alpha(t1 + 0.08, g, 0.6, 0.04); alpha(t1 + 0.15, g, 0, 0.12); } }
     if (kind === 2) { const g = hid(); rect(f.x0 - 26, f.y0, f.x1 + 26, f.y1, ["#7a2cff", "#ff5a2c", "#00b8a8"][(k / 3 | 0) % 3], "B4", 421, g, { opacity: 0.2 }); alpha(mid, g, 1, 0.35); }
     // when he has gone up, the lights go out under him
-    const off = hid(); if (k < n - 2) { rect(f.x0 - 26, f.y0 + 4, f.x1 + 26, f.y1 - 4, "#0b0820", "T1", 50, off, { opacity: 0.62 }); alpha(to(k) + 0.55, off, 1, 0.5); } });
+    const off = hid(); if (k < n - 2) { rect(f.x0 - 26, f.y0 + 4, f.x1 + 26, f.y1 - 4, "#0b0820", "T1", 50, off, { opacity: 0.62 }); alpha(tB(F.b1 + (F.way === "door" ? 1.2 : 5)), off, 1, 0.5); } });
 
   // ---- the front of the house: shut until he comes; the bays swing open one after another
-  floors.forEach((f, k) => { if (k === n - 1) return; const m = Math.max(4, Math.round((f.x1 - f.x0 + 52) / 330)), w = (f.x1 - f.x0 + 52) / m, H = f.y1 - f.y0, y0 = f.y0 + 5, y1 = f.y1 - 5, body = ["#4b3f78", "#3f4a7c", "#5a3f6e"][k % 3], t0 = k ? tB(plan.floors[k - 1].F.b1 - 4.5) : tB(5);
+  floors.forEach((f, k) => { if (k === n - 1) return; const m = Math.max(4, Math.round((f.x1 - f.x0 + 52) / 330)), w = (f.x1 - f.x0 + 52) / m, H = f.y1 - f.y0, y0 = f.y0 + 5, y1 = f.y1 - 5, body = ["#4b3f78", "#3f4a7c", "#5a3f6e"][k % 3], t0 = k ? tB(plan.floors[k - 1].F.b1 - 7) : tB(5);
     for (let i = 0; i < m; i++) { const j = f.dir > 0 ? i : m - 1 - i, a = f.x0 - 26 + j * w, b = a + w, x = (a + b) / 2, g = c.group(), h = hub(f.dir > 0 ? b : a, (y0 + y1) / 2), R = (p, q, r, s, col, z) => rect(p, q, r, s, col, "T3", z, g);
       R(a, y0, b, y1, body, 10); for (let y = y0 + 34; y < y1 - 10; y += 34) R(a, y, b, y + 2, mix(body, INK, 0.35), 11); for (const p of [a, b - 7]) R(p, y0, p + 7, y1, mix(body, "#ffffff", 0.2), 13);
       const wy = f.y0 + H * 0.3, wh = H * 0.44, on = (i * 7 + k * 5) % 4; R(x - 44, wy - 7, x + 44, wy + wh + 7, mix(body, "#ffffff", 0.32), 14); R(x - 38, wy, x + 38, wy + wh, on === 1 ? "#1c1840" : "#e8b070", 15); R(x - 2, wy, x + 2, wy + wh, mix(body, "#ffffff", 0.32), 16); R(x - 38, wy + wh / 2 - 2, x + 38, wy + wh / 2 + 2, mix(body, "#ffffff", 0.32), 16);
@@ -155,16 +170,18 @@ function dress(plan, T, L) {
     alpha(tHome + 1.4, mg, 1, 0.4); }
 
   // ---- the camera: a floor at a time, looking a little ahead of him; at the end back as far as GD lets it
-  const cut = floors.map((f, k) => k ? (() => { const y = f.y0, t1 = T.tickOf(plan.floors[k].F.b0); let i = t1; while (i > 0 && T.path[i].y > y) i--; return i / TPS; })() : -9), kAt = t => { let k = 0; while (k + 1 < n && t >= cut[k + 1]) k++; return k; };
-  // the camera leaves for the next floor LEAD s before he is through the hole, so where he lands is in the picture before the last click;
-  // it never leaves him behind: he stays FOOT over the picture's bottom edge
-  const LEAD = 0.52, FOOT = 52, py = t => T.path[Math.max(0, Math.min(N, Math.round(Math.min(t, tHome) * TPS)))].y, low = t => { let y = 1e9; for (let u = -0.3; u <= 0.3; u += 0.05) y = Math.min(y, py(t + u)); return y; }; for (let k = 1; k < n; k++) cut[k] -= LEAD;
+  // round 2 (Evgeni 2026-12-23: "you don't know where the gameplay is going to continue"): before he turns the camera comes to rest on the whole way up --
+  // the wall, the steps and the ledge above in one picture -- and it moves on only when he stands up there
+  const ways = plan.floors.map((f, k) => { if (!f.up || k > n - 2) return null; const door = f.F.way === "door", y = f.up.path[0].y - 15, b = f.F.b1, x = T.x(T.S[k + 1], k) - floors[k].dir * (door ? 150 : f.F.speed === "2x" ? 290 : 240); return { t0: tB(b - 4.2), t1: tB(b - 1.7), t2: tB(b + (door ? 0.6 : 3.2)), t3: tB(b + (door ? 2.8 : 5.6)), x, y: y + 104 }; });
+  const cut = floors.map((f, k) => k ? tB(plan.floors[k - 1].F.b1) : -9), kAt = t => { let k = 0; while (k + 1 < n && t >= cut[k + 1]) k++; return k; };
+  const FOOT = 52, py = t => T.path[Math.max(0, Math.min(N, Math.round(Math.min(t, tHome) * TPS)))].y, low = t => { let y = 1e9; for (let u = -0.3; u <= 0.3; u += 0.05) y = Math.min(y, py(t + u)); return y; };
   const ZOOM = k => { const F = plan.floors[k].F, fly = k % 2; return k === n - 1 ? 0.92 : fly ? (F.speed === "2x" ? 0.82 : 0.86) : F.speed === "2x" ? 0.9 : 0.95; };
   const at = t => { const p = T.path[Math.max(0, Math.min(N, Math.round(Math.min(t, tHome) * TPS)))], k = T.at(p.x), f = floors[k]; return T.x(p.x, k) + f.dir * 72; }, cy = t => { const k = kAt(Math.min(t, tHome)), f = floors[k]; return k === n - 1 ? f.y0 + 118 : (f.y0 + f.y1) / 2; };
   const soft = (fn, t, w) => { let s = 0, q = 0; for (let i = -8; i <= 8; i++) { const u = i / 8.5, k = 1 + Math.cos(Math.PI * u); s += k * fn(t + u * w); q += k; } return s / q; }, END = [cx + 20, ry + 200], ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
-  const cam = t => { const x = soft(at, t, 0.5), y = Math.min(soft(cy, t, 0.8), soft(low, t, 0.1) + 160 / ZOOM(kAt(t)) - FOOT), e = ease((t - tHome - 0.35) / 2.4); return [x + (END[0] - x) * e, y + (END[1] - y) * e]; };
+  const cam = t => { let x = soft(at, t, 0.5), y = Math.min(soft(cy, t, 0.1), soft(low, t, 0.1) + 160 / ZOOM(kAt(t)) - FOOT); for (const w of ways) if (w && t > w.t0 && t < w.t3) { const u = ease((t - w.t0) / (w.t1 - w.t0)) * (1 - ease((t - w.t2) / (w.t3 - w.t2))); x += (w.x - x) * u; y += (w.y - y) * u; } const e = ease((t - tHome - 0.35) / 2.4); return [x + (END[0] - x) * e, y + (END[1] - y) * e]; };
   const STEP = 0.25, CAM0 = 0.75; for (let t = CAM0; t < tEnd - 0.1; t += STEP) { const a = c.group(), [X, Y] = cam(t + STEP); out.push(K.obj(211, X, Y, { groups: [MACH, G.unseen, a], props: { 135: "1" } })); on(t, x => K.trig(1914, x, { 71: String(a), 10: String(STEP), 30: "0", 85: "2" })); }
-  trg.push(FX.T.zoom(-12, ZOOM(0), 0), FX.T.hideGameUI(-2), K.trig(1819, -11, {})); on(CAM0, x => FX.T.zoom(x, ZOOM(0), 0)); for (let k = 1; k < n; k++) if (Math.abs(ZOOM(k) - ZOOM(k - 1)) > 0.001) on(cut[k] - 0.45, x => FX.T.zoomE(x, ZOOM(k), 0.9, 1)); on(tHome + 0.35, x => FX.T.zoomE(x, 0.4, 2.4, 1));
+  trg.push(FX.T.zoom(-12, ZOOM(0), 0), FX.T.hideGameUI(-2), K.trig(1819, -11, {})); on(CAM0, x => FX.T.zoom(x, ZOOM(0), 0)); for (let k = 1; k < n; k++) { const U = plan.floors[k - 1].F, door = U.way === "door", up = Math.min(ZOOM(k - 1), door ? 0.92 : U.speed === "2x" ? 0.8 : 0.86); if (ZOOM(k - 1) - up > 0.001) on(cut[k] - 4.2 * PERIOD, x => FX.T.zoomE(x, up, 0.9, 1)); if (Math.abs(ZOOM(k) - up) > 0.001) on(cut[k] + (door ? 0.6 : 3.2) * PERIOD, x => FX.T.zoomE(x, ZOOM(k), 0.9, 1)); }
+  on(tHome + 0.35, x => FX.T.zoomE(x, 0.4, 2.4, 1));
 
   // ---- put together
   const cov = require("../startfade.js").cover(out, T.path.map((p, i) => ({ ...p, x: p.x < 20 && i < 20 ? p.x : p.x + FO.SHIFT })).slice(0, 400), { group: c.group(), until: 0.65, fade: 0.25 });
