@@ -20,7 +20,7 @@ function slides(GD, w, events, path, o = {}) {
   const min = o.min ?? 3, TPS = 240, out = [], presses = events.filter(e => e.type === "press").map(e => e.tick);
   // a dash is a hold like a flying mode (Evgeni 2026-11-28): the press that starts one, held for good, is tested too
   const at = t => path[Math.min(t, path.length - 1)] || {};
-  const starts = events.filter(e => FLY.has(at(e.tick).mode) || (e.type === "press" && EDGE.has(at(e.tick).mode)) || (e.type === "press" && (at(e.tick + 1).dashing || at(e.tick + 2).dashing)));
+  const starts = events.filter(e => e.tick < path.length && (FLY.has(at(e.tick).mode) || (e.type === "press" && EDGE.has(at(e.tick).mode)) || (e.type === "press" && (at(e.tick + 1).dashing || at(e.tick + 2).dashing))));   // (an input after the level's end starts nothing)
   // o.every (ticks): also from every that many ticks of the route, not only at its own inputs (GDLM 110 v3, 2026-12-05: the
   // generators close the slides from their planned presses, but the level's route presses elsewhere, and a hold or a let-go
   // from there rode a ceiling past 3-4 presses; a player can let go at any moment, so a piece is checked from any moment)

@@ -170,11 +170,11 @@ function applyEdit(S, e) { const miss = (e.del || []).filter(q => !S.objs.some(o
   const un = (e.unpress || []).map(t => Math.round(t * TPS)); let P = S.P.filter(p => !un.some(k => Math.abs(p.a - k) <= 6)); P = P.concat((e.press || []).map(([t, h]) => ({ a: Math.round(t * TPS), b: Math.round((t + (h || 0.0083)) * TPS) }))).sort((x, y) => x.a - y.a);
   const r = run(objs, S.header, P); return { ok: r.ok, objs, P, why: r.ok ? "" : `dies at ${(r.end / TPS).toFixed(2)} s (${r.why})` }; }
 
-function load(specFile, levelFile) { const spec = JSON.parse(fs.readFileSync(specFile, "utf8")), base = path.basename(specFile).replace(/\.json$/, ""), lf = levelFile || path.join("levels", "gdlm_" + base + ".gdlvl"), rf = lf.replace(/\.gdlvl$/, ".route.json");
+function load(specFile, levelFile, routeFile) { const spec = JSON.parse(fs.readFileSync(specFile, "utf8")), base = path.basename(specFile).replace(/\.json$/, ""), lf = levelFile || path.join("levels", "gdlm_" + base + ".gdlvl"), rf = routeFile || lf.replace(/\.gdlvl$/, ".route.json");
   // the play as the spec builds it, not the dressed file: tools/thin.js hollows block insides there, and the floor checks read
   // those as notches and lone blocks (85 wrong edits on the full Hellgate, 2026-12-22); --level x.gdlvl works on that file as it is
-  const { rec, level: L0 } = io.readGdlvl(lf); let L = L0; if (!levelFile) { const log = console.log; console.log = () => {}; try { L = M.build(spec, specFile).level; } finally { console.log = log; } }
-  const R = JSON.parse(fs.readFileSync(rf, "utf8")); return { spec, base, lf, rf, R, rec, L, objs: playOf(L), header: L.header, P: pressesOf(R.events), grid: spec.grid, offset: spec.offset || 0 }; }
+  const { rec, level: L0 } = !levelFile && routeFile ? {} : io.readGdlvl(lf); let L = L0; if (!levelFile) { const log = console.log; console.log = () => {}; try { L = M.build(spec, specFile).level; } finally { console.log = log; } }
+  const sv = fs.existsSync(rf) ? null : require("./solutions.js").get((io.readGdlvl(lf) || {}).levelStr || "", true), R = sv ? { events: sv.events } : JSON.parse(fs.readFileSync(rf, "utf8")); return { spec, base, lf, rf, R, rec, L, objs: playOf(L), header: L.header, P: pressesOf(R.events), grid: spec.grid, offset: spec.offset || 0 }; }
 
 module.exports = { autoPads, joinClicks, graceEdits, floorEdits, applyEdit, load, playOf, pressesOf, evOf, run };
 // --autos: a stretch with no input gets a pad the player simply runs onto, on the song's half beat -- a small auto bit (Evgeni 2026-12-23:
@@ -202,8 +202,8 @@ function autoPads(S, least) {
 
 if (require.main === module) {
   const a = process.argv.slice(2), sf = a[0], dry = a.includes("--dry"), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-  if (!sf) { console.log("node tools/handpolish.js <spec.json> [--joins [secs]] [--empty [secs]] [--autos [secs]] [--floors] [--grace] [--dry] [--level x.gdlvl]"); process.exit(1); }
-  const S = load(sf, opt("--level")), hf = sf.replace(/\.json$/, ".hand.json"), hand = fs.existsSync(hf) ? JSON.parse(fs.readFileSync(hf, "utf8")) : [];
+  if (!sf) { console.log("node tools/handpolish.js <spec.json> [--joins [secs]] [--empty [secs]] [--autos [secs]] [--floors] [--grace] [--dry] [--level x.gdlvl] [--route r.json]"); process.exit(1); }
+  const S = load(sf, opt("--level"), opt("--route")), hf = sf.replace(/\.json$/, ".hand.json"), hand = fs.existsSync(hf) ? JSON.parse(fs.readFileSync(hf, "utf8")) : [];
   const r0 = run(S.objs, S.header, S.P); console.log(`${S.base}: route ${r0.ok ? "clears" : `DIES at ${(r0.end / TPS).toFixed(2)} s (${r0.why})`}, ${S.P.length} presses, ${S.objs.length} play objects`); if (!r0.ok && !hand.some(e => !e.done)) process.exit(1);
   const done = []; let bad = 0;
   for (const e of hand) { if (e.done) continue; const r = applyEdit(S, e); if (r.ok) { S.objs = r.objs; S.P = r.P; e.done = true; done.push(e); } else bad++; console.log(`   ${r.ok ? "ok     " : "REFUSED"} ${e.why || ""}${r.why ? ": " + r.why : ""}`); }
@@ -215,7 +215,7 @@ if (require.main === module) {
     S.spec.seedPresses = S.P.map(p => ({ t: +(p.a / TPS).toFixed(6), hold: +((p.b - p.a) / TPS).toFixed(6) })); S.R.events = evOf(S.P);
     // the level file too, so the next look at it (and the next edit) starts from this one; its drawing round the edit is the old one until make --look
     for (const e of done) S.L.objects = S.L.objects.filter(o => DECO.has(o.id) || !(e.del || []).some(q => matches(o, q))).concat((e.add || []).map(q => M.toObj(q)).flat());
-    io.writeGdlvl(S.lf, S.rec, S.L);
+    if (S.rec) io.writeGdlvl(S.lf, S.rec, S.L);   // (--route alone: a spec with no level file yet, tools/handround.js)
     fs.writeFileSync(sf, JSON.stringify(S.spec, null, 1)); fs.writeFileSync(S.rf, JSON.stringify(S.R)); fs.writeFileSync(hf, JSON.stringify(hand, null, 1)); console.log(`written: ${sf}, ${S.rf}, ${hf}; now node tools/make.js ${sf} --look`); }
   process.exit(bad ? 1 : 0);
 }

@@ -62,6 +62,17 @@ function structures(q) { const { R, G, W, H, env, air } = q, out = []; let lastB
     for (const [shape, w, k] of tries) { const t = { ...s, c: s.c + k }; if (!clear(Math.round(t.c - w / 2), w)) continue;
       const m = one(t, s.up, w, shape, s.extra || 0), m2 = s.both && (m || !s.needOwn) ? one(t, !s.up, w, shape, s.extra || 0) : null; if (!m && !m2) continue; const a = Math.round(t.c - w / 2);
       lastB = a + w; out.push({ c: a, w, up: s.up, shape, rows: m ? m.n : 0, other: m2 ? m2.n : 0 }); break; } }
+  // STILL OPEN (q.fill = columns; 2026-12-23, long ships: 0.65 of the time in 6.5+ free rows, stretches of 20-30 columns with nothing in them, where
+  // Evgeni wants "less empty space"): a stretch longer than that with no structure gets one where the room is widest, from the floor or the
+  // roof, whichever takes the taller one, and from both when both have room -- as many times as it takes
+  if (q.fill) { const shut = c => (q.avoid || []).some(g => Math.abs(g - c) < 4), dead = new Set();
+    for (let guard = 0; guard < 40; guard++) { const ends = [[q.from - 3, q.from - 3]].concat(out.map(o => [o.c, o.c + o.w]), [[q.to + 3, q.to + 3]]).sort((u, v) => u[0] - v[0]); let best = null;
+      for (let i = 1; i < ends.length; i++) { const a = ends[i - 1][1], b = ends[i][0]; if (b - a <= q.fill) continue;
+        for (let c = a + 5; c <= b - 5; c++) { if (shut(c) || dead.has(c) || c - 1 < 0 || c + 1 >= W) continue; const f = Math.min(lo[c - 1], lo[c], lo[c + 1]) - air - Math.max(q.floor(c - 1), q.floor(c)), g = H - Math.max(hi[c - 1], hi[c], hi[c + 1]) - air - (H - Math.min(q.roof(c - 1), q.roof(c)));
+          const sc = Math.max(f, g) - 0.12 * Math.abs(c - (a + b) / 2); if (Math.max(f, g) >= 1.9 && (!best || sc > best.sc)) best = { sc, c, up: f >= g, both: Math.min(f, g) >= 1.9 }; } }
+      if (!best) break; const w = best.sc > 3 ? 3 : 2, sh = "tower", m = one({ c: best.c }, best.up, w, sh, 0), m2 = best.both ? one({ c: best.c }, !best.up, w, sh, 0) : null;
+      if (!m && !m2) { dead.add(best.c); continue; } out.push({ c: Math.round(best.c - w / 2), w, up: best.up, shape: sh, rows: m ? m.n : 0, other: m2 ? m2.n : 0, fill: 1 }); }
+    out.sort((u, v) => u.c - v.c); }
   return out; }
 // one shape a phrase, not the last one's
 function shapeFor(R, last, only) { const L = (only || Object.keys(SHAPES)).filter(k => k !== last); return L[Math.floor(R() * L.length)]; }
