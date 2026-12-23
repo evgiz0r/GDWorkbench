@@ -5,8 +5,8 @@
 // that we are doing again to be for everyone for later". This runs the same tools, in the order that worked there, on any BUILT spec with
 // its route: holes and wave pits at joins, saws set in a roof's own row, pockets nobody can enter, corners that only touch, curved walls
 // cut short, fair ways into each mode, no part a player can sit out or ride over, a click in every join over 1.0 s without one, portals apart, and a camera that shows the next target. Each step works on a copy
-// and is kept only when the route still clears the whole level and no mode change got worse (tools/transitions.js); else it is dropped and
-// said so. Nothing moves in time. typebuild --run does it on every new level (brief "handRound": false = off).
+// and is kept only when the route still clears the whole level and no mode change got worse (tools/transitions.js); else what it
+// added round the worse change goes out, and if that is not enough the whole step is dropped and said so. Nothing moves in time. typebuild --run does it on every new level (brief "handRound": false = off).
 // Test: node tests/handround.js.
 "use strict";
 const fs = require("fs"), path = require("path"), cp = require("child_process"), os = require("os");
@@ -35,8 +35,17 @@ function state(spec, route) {
   try { level = MK.build(JSON.parse(fs.readFileSync(spec, "utf8")), spec).level; } finally { console.log = log; }
   const R = JSON.parse(fs.readFileSync(route, "utf8")), ev = R.events || R, w = GD.makeWorld(level.objects, level.header), run = GD.run(w, ev);
   if (!run.done) return { done: false, bad: 0, end: run.path.length };
-  return { done: true, bad: require("./transitions.js").routeChecks(GD, w, ev, run.path, { secs: 0.5 }).filter(q => q.fail).length, end: run.path.length };
+  const bad = require("./transitions.js").routeChecks(GD, w, ev, run.path, { secs: 0.5 }).filter(q => q.fail);
+  return { done: true, bad: bad.length, at: bad.map(q => q.x), end: run.path.length };
 }
+// what a step ADDED round a mode change it made worse goes out again, the rest of its work stays (2026-12-23: 99 blocks at 27 joins of the
+// full Hellgate were dropped for one bad change)
+function spare(cur, keep, was, now) {
+  const colOf = e => Array.isArray(e) && e[0] !== "pattern" && typeof e[1] === "number" ? e[1] : null, worse = now.at.filter(c => !was.at.some(d => Math.abs(c - d) < 2)); if (!worse.length) return 0;
+  const old = new Map(); for (const e of JSON.parse(keep).objects) { const k = JSON.stringify(e); old.set(k, (old.get(k) || 0) + 1); }
+  const S = JSON.parse(fs.readFileSync(cur, "utf8")); let n = 0;
+  S.objects = S.objects.filter(e => { const k = JSON.stringify(e), left = old.get(k) || 0; if (left) { old.set(k, left - 1); return true; } const c = colOf(e); if (c == null || !worse.some(w => c > w - 10 && c < w + 16)) return true; n++; return false; });
+  if (n) fs.writeFileSync(cur, JSON.stringify(S)); return n; }
 function round(specFile, routeFile, o) {
   o = o || {}; const dir = fs.mkdtempSync(path.join(os.tmpdir(), "handround-")), cur = path.join(dir, "spec.json"), out = [];
   fs.copyFileSync(specFile, cur); let was = state(cur, routeFile);
@@ -48,18 +57,19 @@ function round(specFile, routeFile, o) {
     const last = ((r.stdout || "").trim().split("\n").pop() || (r.stderr || "").trim().split("\n").pop() || "").slice(0, 160), secs = Math.round((Date.now() - t) / 1000);
     let verdict = "nothing to do";
     if (r.error || r.status == null) { fs.writeFileSync(cur, keep); fs.writeFileSync(routeFile, keepR); verdict = "dropped: over its time"; }
-    else if (!fs.readFileSync(cur).equals(keep)) { const now = state(cur, routeFile);
+    else if (!fs.readFileSync(cur).equals(keep)) { let now = state(cur, routeFile), out1 = 0;
+      if (now.done && now.bad > was.bad && fs.readFileSync(routeFile).equals(keepR)) { out1 = spare(cur, keep, was, now); if (out1) now = state(cur, routeFile); }
       if (!now.done || now.bad > was.bad) { fs.writeFileSync(cur, keep); fs.writeFileSync(routeFile, keepR); verdict = now.done ? `dropped: ${now.bad - was.bad} mode change(s) got worse` : "dropped: the route dies"; }
-      else { verdict = "kept"; was = now; } }
+      else { verdict = out1 ? `kept, ${out1} out` : "kept"; was = now; } }
     out.push({ name, verdict, secs, last }); if (o.log) o.log(out[out.length - 1]);
   }
-  const changed = out.some(q => q.verdict === "kept"); if (changed && o.write) fs.copyFileSync(cur, specFile);
+  const changed = out.some(q => /^kept/.test(q.verdict)); if (changed && o.write) fs.copyFileSync(cur, specFile);
   fs.rmSync(dir, { recursive: true }); return { ok: true, changed, bad: was.bad, steps: out };
 }
 if (require.main === module) {
   const A = process.argv.slice(2), at = f => { const i = A.indexOf(f); return i < 0 ? null : A[i + 1]; }, list = f => at(f) ? at(f).split(",") : null;
   if (!A[0] || !at("--route")) { console.log("usage: node tools/handround.js <spec.json> --route r.json [--write] [--skip a,b] [--only a,b]"); process.exit(2); }
   const q = round(A[0], at("--route"), { write: A.includes("--write"), skip: list("--skip") || [], only: list("--only"), log: s => console.log(`${s.verdict.padEnd(16)} ${s.name.padEnd(17)} ${String(s.secs).padStart(3)} s  ${s.last}`) });
-  console.log(q.ok ? `${q.steps.filter(s => s.verdict === "kept").length} step(s) kept, ${q.bad} mode change(s) without grace${A.includes("--write") ? "" : " (not written)"}` : "!! " + q.why); process.exit(q.ok ? 0 : 1);
+  console.log(q.ok ? `${q.steps.filter(s => /^kept/.test(s.verdict)).length} step(s) kept, ${q.bad} mode change(s) without grace${A.includes("--write") ? "" : " (not written)"}` : "!! " + q.why); process.exit(q.ok ? 0 : 1);
 }
 module.exports = { round, state, STEPS };

@@ -115,12 +115,15 @@ function dress(level, o) {
   // THE STRUCTURES GO ON PAST THE END (Evgeni 2026-12-23: "we end when the structure is cut off, and it looks weird"): GD ends a level at
   // its furthest object, so the floor and roof of the last columns stopped in the middle of the last picture. Their rows run on as drawn
   // structure only, to past the right edge of the view; whatever lies past the end waits TAIL_BY units earlier in the file (below)
-  const TAIL_COLS = 26, TAIL_BY = 1500, floorG = grp(), lastX = objs.reduce((m, q) => Math.max(m, q.x), 0); let runOn = 0; if (o.tail !== false && endX > TAIL_BY + 900) { const eC = Math.floor(endX / 30), lastC = Math.max(...[...solid].map(k => +k.split(",")[0]).filter(c => c <= eC + 1)), from = Math.max(lastC, eC);
+  const TAIL_COLS = 26, TAIL_BY = 1500, floorG = grp(), lastX = objs.reduce((m, q) => Math.max(m, q.x), 0); let runOn = 0; if (o.tail !== false && endX > TAIL_BY + 900) { const eC = Math.floor(endX / 30), colN = new Map(); for (const k of solid) { const c = +k.split(",")[0]; if (c <= eC + 1) colN.set(c, (colN.get(c) || 0) + 1); }
+    // (the last FULL column: a one row floor that only carries the player to the end is no structure to copy: it left the ground under
+    // the finish open, a dead tree's root in view; the full Hellgate at 231 s, GD pictures 2026-12-23)
+    let lastC = Math.max(...colN.keys()); for (let q = 1; q <= 8; q++) if ((colN.get(lastC) || 0) === 1 && (colN.get(lastC - 1) || 0) >= 1) { lastC--; } const from = Math.max(lastC, eC);
     const rows = [...solid].map(k => k.split(",").map(Number)).filter(q => q[0] === lastC).map(q => q[1]), footE = Math.max(...rows.filter(r => r * 30 + 15 < yAt(lastC * 30 - 60) - 5), -99);
     // the player keeps a real floor under it to GD's own end too: hidden blocks that wait earlier in the file like the rest
-    if (lastC >= eC - 5 && footE > -99) for (let c = lastC + 1; c <= lastC + 7; c++) out.push(K.obj(1, c * 30 + 15, footE * 30 + 15, { groups: [hide, floorG] }),
+    if (lastC >= eC - 9 && footE > -99) for (let c = lastC + 1; c <= Math.max(lastC, eC + 1) + 7; c++) out.push(K.obj(1, c * 30 + 15, footE * 30 + 15, { groups: [hide, floorG] }),
       K.obj(1755, c * 30 + 15, footE * 30 + 45, { groups: [hide, floorG] }));   // a D tile over each: a wave that comes down on the run-on slides out instead of dying on it (GDLM 130, 2026-12-23: dead 0.1 s before the end)
-    if (lastC >= eC - 5) for (let c = lastC + 1; c <= from + TAIL_COLS; c++) for (const r of rows) { solid.add(key(c, r)); runOn++; } }
+    if (lastC >= eC - 9) for (let c = lastC + 1; c <= from + TAIL_COLS; c++) for (const r of rows) { solid.add(key(c, r)); runOn++; } }
   const boxed = OL.boxedSlopes(slopeCells, (c, r) => solid.has(key(c, r))); for (const s of boxed) solid.add(key(s.c, s.r));
   const slo = slopeCells.filter(s => !boxed.includes(s)), sloAt = new Map(slo.map(s => [key(s.c, s.r), s]));
   // our own floor: what stands on the ground runs on down out of the view; between, the lava
