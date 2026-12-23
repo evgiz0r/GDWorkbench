@@ -10,7 +10,10 @@
 //   tube    walls parallel to the flight, the same gap all the way: a clean zigzag lane
 //   peaks   mountains under the flight, the roof high and open, saws in the dips
 //   teeth   the other way round: long teeth from the roof, the floor low
-//   slide   down onto the floor, along it under a block that hangs two rows over it, and off again: the one place the wave slides
+//   stairs  a tube that climbs in steps, up more than down, and dives at its end (or the other way round)
+//   gates   long legs through pillars: one from the floor and one from the roof at the middle of a leg, a gap between them
+//   slide   down onto the floor, along it for a quarter of a second under a block that hangs two rows over it, and off again
+// A FASTER STRETCH: a piece of 55+ columns may play one motif at the next speed (a portal pair; its legs keep the half beats).
 // NO SLIDE WITHOUT A REASON (Evgeni 2026-12-23, the full Hellgate: "we are sliding way too much, and visibly I can tell that you can
 // slide, and there is no reason to ... Sliding is done when there is really almost no way to avoid it ... either very close corridor or
 // that you actually need to slide to pass some gap"): the flight weaves from its first beat, turns in the air over floors of blocks
@@ -18,12 +21,16 @@
 // the next portal. D tiles lie on the entry's grace room (a player who lets go lives), a forced slide and the way out, nowhere else.
 // Neighbouring motifs differ. The walls are the flight shifted by whole rows, so every slope is one clean 45-degree line.
 "use strict";
-const LEGS = {   // legs in half beats, the first one going up; every row starts and ends where the flight can carry on
-  open:  [[3, 3, 2, 2], [4, 2, 1, 3], [2, 2, 3, 3], [4, 4]],
-  tube:  [[2, 2, 1, 1], [2, 1, 1, 2], [1, 1, 2, 2], [3, 1, 1, 3]],
-  peaks: [[2, 2, 2, 2], [3, 1, 1, 3], [1, 1, 2, 2]],
-  teeth: [[3, 2, 1, 2], [3, 1, 2, 4], [4, 2, 1, 3]],
-  slide: [[2, 2], [3, 3]],
+// legs in HALF BEATS, the first one going up; a climb and the dive after it add up to whole half beats, so every press is on one
+// (tests/sectiongen.js "beats": legs of 1.5 and 2.5 put 12 of 14 inputs beside the music)
+const LEGS = {
+  open:   [[3, 2, 2, 2], [2, 1, 2, 3], [2.5, 2.5, 2, 2], [2, 3, 3, 2]],
+  tube:   [[2, 2, 1, 1], [1, 1, 2, 2], [2, 1, 1, 2]],
+  stairs: [[2, 1, 2, 2], [2, 1, 2, 3], [3, 1, 1, 2], [2, 1, 1, 1, 2, 3]],
+  peaks:  [[2, 2, 2, 2], [2, 1, 1, 2], [1, 1, 2, 2]],
+  teeth:  [[3, 1, 1, 3], [3, 1, 2, 3], [2, 1, 2, 3]],
+  gates:  [[3, 3, 2, 2], [2, 2, 3, 3], [2.5, 2.5, 2.5, 2.5], [3, 2, 2, 3]],
+  slide:  [[2, 2], [2.5, 2.5]],
 };
 // what fills the beats left before the way out when no whole phrase fits (Evgeni's full Hellgate, 2026-12-23: a 6.6 s wave slid along
 // the floor for its last 3.3 s with nothing to press)
@@ -32,46 +39,57 @@ function make(o, X) {
   const { ctx, clamp } = X, C = ctx(Object.assign({ cols: 60 }, o), 10), { R, d, mix, W, entry } = C;
   const b0 = entry(0, 5), bandLo = Math.max(0, Math.floor(((b0 + 1) * 30 + 15 - 150) / 30)), H = bandLo + 10;
   const sp = +o.speed || 1, CPS = 311.58 / 30 * sp, bpm = +o.bpm || 120, hb = 30 / bpm * CPS / sp;   // columns a half beat (columns are base-speed time)
-  let q = hb; while (q > 2.9) q /= 2; while (q < 1.45) q *= 2;                                         // legs of 1.5-3 rows a unit, whatever the song
+  let q0 = hb; while (q0 > 2.9) q0 /= 2; while (q0 < 1.45) q0 *= 2;                                         // legs of 1.5-3 rows a unit, whatever the song
   const lo = bandLo + 0.34, low = bandLo + 1.9, hi = H - 1.9, g = (o.gapRows ?? mix(2.3, 1.5));                          // rows of air to a tube's wall
   const room = Math.max(5, Math.ceil(0.55 * CPS)), names = Array.isArray(o.motifs) && o.motifs.length ? o.motifs : null;
+  const SPD = [["0.5x", 0.807, "0"], ["1x", 1, "1"], ["2x", 1.243, "2"], ["3x", 1.502, "3"], ["4x", 1.849, "4"]], bi = SPD.findIndex(q => Math.abs(q[1] - sp) < 0.02), HALF = { "0": 17, "1": 17, "2": 25.5, "3": 32.5, "4": 32.5 };
+  const canFast = o.speedGates !== 0 && W >= 55 && (bi === 0 || bi === 1) ? { k: SPD[bi + 1][1] / SPD[bi][1], on: SPD[bi + 1][2], off: SPD[bi][2] } : null;
+  const wantFast = !!canFast && R() < 0.45;
+  // the share of presses beside the half beats (a faster stretch moves what comes after its portals: the try that keeps the beat wins)
+  const offBeat = P => P.filter(p => { const u = p[0] / hb; return Math.abs(u - Math.round(u)) > 0.12; }).length / (P.length || 1);
   let best = null;
-  for (let tryN = 0; tryN < 90; tryN++) {
+  for (let tryN = 0; tryN < 90; tryN++) { const slideOk = R() < 0.3;
     // ---- the flight: [column, row] corners and the motif of each stretch
-    const V = [[0, b0 + 0.34]], zones = []; let c = Math.ceil(Math.min(room, 2.2 * Math.max(1, sp * 0.8)) / q) * q, y = b0 + 0.34, last = null, mi = 0, ok = true, slid = 0;
+    const fast = wantFast ? { i: 1 + Math.floor(R() * 2), k: canFast.k } : null;
+    const V = [[0, b0 + 0.34]], zones = []; let c = Math.max(1, Math.round(Math.min(room, 2.2 * Math.max(1, sp * 0.8)) / q0)) * q0, y = b0 + 0.34, last = null, mi = 0, ok = true, slid = 0;
     V.push([c, y]); let up = true;
     const endAt = W - 2;
     while (ok) {
+      const fz = fast && mi >= fast.i && !fast.b, q = fz ? q0 * fast.k : q0; if (fz && fast.a == null) fast.a = c; if (fz && c - fast.a >= 9) { fast.b = c; continue; }
       const left = endAt - c; if (left < (y - lo) + 1.9 * q) break;
       let pick = null; const pool = names ? [names[mi % names.length]] : R.shuffle ? R.shuffle(Object.keys(LEGS)) : Object.keys(LEGS).sort(() => R() - 0.5);
-      for (const nm of pool.concat("fill")) { if (nm === last && !names || nm === "slide" && slid) continue;
+      for (const nm of pool.concat("fill")) { if (nm === last && !names || nm === "slide" && (slid || !names && !slideOk)) continue;
         for (const row of nm === "fill" ? FILL : LEGS[nm].slice().sort(() => R() - 0.5)) { let yy = y, u = up, cc = c, fit = true; const pts = [];
-          for (const k of row) { let len = k * q; if (u && yy + len > hi) len = Math.floor((hi - yy) / q * 2) / 2 * q; if (!u && yy - len < low) len = Math.floor((yy - low) / q * 2 + 1e-6) / 2 * q; if (len < 0.95 * q) { fit = false; break; }
+          for (const k of row) { const st = Number.isInteger(k) ? 1 : 0.5; let len = k * q; if (u && yy + len > hi) len = Math.floor((hi - yy) / q / st + 1e-6) * st * q; if (!u && yy - len < low) len = Math.floor((yy - low) / q / st + 1e-6) * st * q; if (!u) { const odd = Math.abs((cc + len - c) / q % 1 - 0.5) < 0.1; if (odd) len += yy - len - 0.5 * q >= low && len < 1.6 * q ? 0.5 * q : -0.5 * q; }   // a cut climb: the dive takes the rest of the beat
+            if (len < Math.max(0.95 * q, 0.6 * k * q)) { fit = false; break; }
             yy += u ? len : -len; cc += len; pts.push([cc, yy]); u = !u; }
-          if (!fit) continue; if (nm === "slide") { if (pts[pts.length - 1][1] > lo + 0.02) { const p = pts[pts.length - 1]; p[0] += p[1] - lo; p[1] = lo; } cc = pts[pts.length - 1][0]; const sl = (3.4 + 1.6 * R()) * Math.max(1, sp * 0.75), x1 = Math.ceil((cc + sl) / q) * q; pts.push([x1, lo]); cc = x1; yy = lo; u = true; }
+          if (!fit) continue; if (nm === "slide") { if (pts[pts.length - 1][1] > lo + 0.02) { const p = pts[pts.length - 1]; p[0] += p[1] - lo; p[1] = lo; } cc = pts[pts.length - 1][0]; const x1 = (Math.ceil((cc + 1.7 * sp) / q0 * 2 - 1e-6) / 2) * q0;   // off it on the next half beat (or the one between)
+            pts.push([x1, lo]); cc = x1; yy = lo; u = true; }
           if (cc + (yy - lo) > endAt) continue;
-          pick = { nm: nm === "fill" ? (last === "tube" ? "peaks" : "tube") : nm, pts, u, cc, yy }; break; }
+          pick = { nm: nm === "fill" ? (last === "tube" ? "peaks" : last === "peaks" ? "teeth" : "tube") : nm, pts, u, cc, yy }; break; }
         if (pick) break; }
       if (!pick) break;
       zones.push({ nm: pick.nm, a: c, b: pick.cc }); V.push(...pick.pts); c = pick.cc; y = pick.yy; up = pick.u; last = pick.nm; mi++; if (pick.nm === "slide") { slid = 1; const e = V[V.length - 1], a = V[V.length - 2]; zones[zones.length - 1].flat = [a[0], e[0]]; } }
     // the way out: down to the floor and along it to the end
-    if (up) { const len = Math.min(Math.max(q, Math.floor((W - 1.2 - c - (y - lo)) / 2 / q * 2) / 2 * q), Math.floor((hi - y) / q * 2) / 2 * q); if (len < 0.9 * q) continue; V.push([c + len, y + len]); c += len; y += len; }
-    if (c + (y - lo) > W - 1) continue; if (y > lo + 0.01) V.push([c + y - lo, lo]); V.push([W, lo]);
+    // (its last climb as long as it takes to land right before the end: no floor left to slide along)
+    if (fast && fast.a != null && !fast.b) fast.b = c;
+    if (up) { let len = Math.min((W - 1.2 - c - (y - lo)) / 2, hi - y); len = Math.floor(len / q0 * 2 + 1e-6) / 2 * q0; if (len < 0.95 * q0) continue; V.push([c + len, y + len]); c += len; y += len; }
+    if (c + (y - lo) > W - 0.8) continue; if (y > lo + 0.01) V.push([c + y - lo, lo]); V.push([W, lo]);
     if (zones.length < 1) return null;
     const Y = x => { for (let i = 1; i < V.length; i++) if (x <= V[i][0]) { const [a, ya] = V[i - 1], [b, yb] = V[i]; return b === a ? yb : ya + (yb - ya) * (x - a) / (b - a); } return lo; };
     const zoneAt = x => (zones.find(z => x >= z.a && x < z.b) || {}).nm || null;
     // ---- the walls at whole columns (rows of the floor's top / the roof's under side), one row a column at most
     const F = [], T = [], rest = bandLo;
     for (let n = 0; n <= W; n++) { const yy = Y(n), z = n <= room ? "in" : zoneAt(n) || "out";
-      const rest1 = z === "out" ? rest : rest + 1, under = Math.max(rest1, Math.floor(yy - g)), over = Math.min(H, Math.ceil(yy + g));
-      F.push(z === "in" ? b0 : z === "open" || z === "teeth" || z === "slide" ? (yy < low - 0.2 ? rest : rest1) : under);
-      T.push(z === "in" ? H : z === "open" || z === "peaks" || z === "slide" ? H - 1 : Math.min(H - 1, over)); }
+      const rest1 = z === "out" ? rest : rest + 1, under = Math.max(rest1, Math.floor(yy - g - (z === "teeth" ? 1.6 : 0))), over = Math.min(H, Math.ceil(yy + g + (z === "peaks" ? 1.6 : 0)));
+      F.push(z === "in" ? b0 : z === "open" || z === "gates" || z === "slide" ? (yy < low - 0.2 ? rest : rest1) : under);
+      T.push(z === "in" ? H : z === "open" || z === "gates" || z === "slide" ? H - 1 : Math.min(H - 1, over)); }
     const calm = (A, s) => { for (let k = 0; k < 2; k++) { for (let n = 1; n <= W; n++) A[n] = s > 0 ? Math.min(A[n], A[n - 1] + 1) : Math.max(A[n], A[n - 1] - 1); for (let n = W - 1; n >= 0; n--) A[n] = s > 0 ? Math.min(A[n], A[n + 1] + 1) : Math.max(A[n], A[n + 1] - 1); } };
     calm(F, 1); calm(T, -1); F[0] = F[1] = b0;
     for (let n = 2; n <= room; n++) F[n] = b0; for (let n = room + 1; n <= W; n++) if (F[n] < F[n - 1] - 1) F[n] = F[n - 1] - 1;
     // a slide's floor, and the block that forces it: two rows over the floor from where the flight touches down to where it leaves
     for (const z of zones) if (z.flat) { for (let n = Math.max(room + 1, Math.ceil(z.flat[0] - 1)); n <= Math.min(W, Math.floor(z.flat[1] + 1)); n++) F[n] = rest;
-      for (let n = Math.ceil(z.flat[0] + 0.2); n <= Math.floor(z.flat[1] - 0.2); n++) T[n] = F[n] + 2; }
+      for (let n = Math.ceil(z.flat[0] - 0.8); n <= Math.floor(z.flat[1] + 0.8); n++) T[n] = F[n] + 2; }
     for (let n = 0; n <= W; n++) if (T[n] - F[n] < 2 || Y(n) - F[n] < 0.3 || T[n] - Y(n) < 0.8) ok = false; if (!ok) continue;
     const G = Array.from({ length: H }, () => Array(W).fill(".")), put = (cc, r, t) => { if (cc >= 0 && cc < W && r >= 0 && r < H) G[H - 1 - r][cc] = t; }, at = (cc, r) => r < 0 || r >= H ? "#" : cc < 0 || cc >= W ? "." : G[H - 1 - r][cc];
     for (let n = 0; n < W; n++) { const a = F[n], b = F[n + 1], ta = T[n], tb = T[n + 1];
@@ -80,20 +98,30 @@ function make(o, X) {
     // ---- the diamonds of an open room: inside each turn, as far off the flight as the walls of a tube
     const clear = (cc, r, m) => { for (let x = cc - m; x <= cc + 1 + m; x += 0.25) { const yy = Y(x); if (yy > r - m && yy < r + 1 + m) return false; } return true; };
     const gems = [];
-    for (let i = 1; i < V.length - 1; i++) { const [vc, vy] = V[i]; const z = zoneAt(vc - 0.1); if (z !== "open" && z !== "peaks") continue;
-      const top = V[i - 1][1] < vy && V[i + 1][1] < vy, bot = V[i - 1][1] > vy && V[i + 1][1] > vy; if (!top && !bot) continue; if (z === "peaks" && !bot) continue;
+    for (let i = 1; i < V.length - 1; i++) { const [vc, vy] = V[i]; const z = zoneAt(vc - 0.1); if (z !== "open") continue;
+      const top = V[i - 1][1] < vy && V[i + 1][1] < vy, bot = V[i - 1][1] > vy && V[i + 1][1] > vy; if (!top && !bot) continue;
       for (const rad of [2, 1]) { const cy = Math.round(vy + (top ? -1 : 1) * (rad + (g - 0.7) * 1.42)), cx = Math.round(vc); let free = cy - rad >= F[clamp(cx, 0, W)] + (z === "open" ? 0 : 1) && cy + rad <= T[clamp(cx, 0, W)] ;
         for (let a = -rad; a < rad && free; a++) for (let b = -rad; b < rad && free; b++) { const da = a < 0 ? -a : a + 1, db = b < 0 ? -b : b + 1; if (da + db > rad + 1) continue; if (at(cx + a, cy + b) !== ".") free = false; }
         for (let k = 0; k < 4 * rad && free; k++) for (const [px, py] of [[k / 4 - rad, k / 4], [k / 4, rad - k / 4], [rad - k / 4, -k / 4], [-k / 4, k / 4 - rad]]) if (Math.abs(Y(cx + px) - cy - py) < g * 0.62) free = false;
-        if (!free) continue; if (z === "peaks") { if (at(cx, cy) === ".") put(cx, cy, "o"); gems.push([cx, cy, 0]); break; }
-        for (let a = -rad; a < rad; a++) for (let b = -rad; b < rad; b++) { const da = a < 0 ? -a : a + 1, db = b < 0 ? -b : b + 1; if (da + db > rad + 1) continue;
+        if (!free) continue;         for (let a = -rad; a < rad; a++) for (let b = -rad; b < rad; b++) { const da = a < 0 ? -a : a + 1, db = b < 0 ? -b : b + 1; if (da + db > rad + 1) continue;
           put(cx + a, cy + b, da + db <= rad ? "#" : b >= 0 ? (a < 0 ? "/" : "\\") : (a < 0 ? "7" : "r")); }
+        const near = top ? cy - rad - F[clamp(cx, 0, W)] < 2 : T[clamp(cx, 0, W)] - cy - rad < 2;   // close to its wall: a house on it, no notches between
+        if (near) for (let a = -rad; a < rad; a++) for (let r = top ? cy - 1 : cy, n = 0; n < H && (n < rad || at(cx + a, r) !== "#"); n++, r += top ? -1 : 1) if (r >= 0 && r < H) put(cx + a, r, "#");
+        if (!near) for (const k of [-1, 0]) for (let r = top ? cy - rad : cy + rad - 1, n = 0; n < H && (n < rad || at(cx + k, r) !== "#"); n++, r += top ? -1 : 1) if (r >= 0 && r < H) put(cx + k, r, "#");   // its stem to the wall behind it
         gems.push([cx, cy, rad]); break; } }
+    // ---- the pillars of a row of gates: at the middle of each long leg, from the floor up to the flight and from the roof down to it
+    // (two columns wide, its tips cut along the flight, so the gap is the same all the way through)
+    for (let i = 1; i < V.length; i++) { const [xa, ya] = V[i - 1], [xb, yb] = V[i], xm = Math.round((xa + xb) / 2), rise = yb > ya, k = mix(2, 1.45); if (zoneAt(xm) !== "gates" || xb - xa < 4 || xm - 1 <= room) continue;
+      const lo0 = Math.floor(Math.min(Y(xm - 1), Y(xm + 1)) - k), hi0 = Math.ceil(Math.max(Y(xm - 1), Y(xm + 1)) + k) - 2; if (lo0 + 1 - F[xm] < 1 || T[xm] - hi0 - 1 < 1) continue;   // the cut faces: from (xm - 1, lo0) up to (xm + 1, lo0 + 2), and the roof's the same
+      for (const e of [0, 1]) { const n = xm - 1 + e, st = rise ? e : 1 - e; for (let r = Math.min(F[n], F[n + 1]); r <= lo0 + st; r++) put(n, r, r === lo0 + st ? (rise ? "/" : "\\") : "#");
+        for (let r = Math.max(T[n], T[n + 1]) - 1; r >= hi0 + st; r--) put(n, r, r === hi0 + st ? (rise ? "r" : "7") : "#"); } }
     // ---- hazards on the flats the flight never comes near: runs of spikes in the rooms (never on the grace room or a slide)
     const HZ = d < 0.35 ? 1.5 : 1.1;
-    for (let n = room + 2; n < W - 4; n++) { const z = zoneAt(n + 0.5); if (!z) continue;
-      if (F[n] === F[n + 1] && at(n, F[n]) === "." && clear(n, F[n], HZ)) put(n, F[n], "^");
-      if (T[n] === T[n + 1] && at(n, T[n] - 1) === "." && clear(n, T[n] - 1, HZ)) put(n, T[n] - 1, "v"); }
+    // (at the turns, on the wall the flight comes down or up to: where a late press ends; not a row of them all along)
+    for (let i = 1; i < V.length - 1; i++) { const [vc, vy] = V[i], hiT = V[i - 1][1] < vy && V[i + 1][1] < vy, loT = V[i - 1][1] > vy && V[i + 1][1] > vy; if (!hiT && !loT) continue;
+      for (let n = Math.max(room + 2, Math.round(vc) - 2); n < Math.min(W - 4, Math.round(vc) + 2); n++) { if (!zoneAt(n + 0.5)) continue;
+        if (loT && F[n] === F[n + 1] && at(n, F[n]) === "." && clear(n, F[n], HZ)) put(n, F[n], "^");
+        if (hiT && T[n] === T[n + 1] && at(n, T[n] - 1) === "." && clear(n, T[n] - 1, HZ)) put(n, T[n] - 1, "v"); } }
     // a low peak needs its press too: a hazard on the floor right under it, so sliding on along the floor dies (without it the whole
     // press was skippable, and sectiongen's forceAll took it out: waves with 2 s of floor at their end)
     for (let i = 1; i < V.length - 1; i++) { const [vc, vy] = V[i], n = Math.floor(vc); if (!(V[i - 1][1] < vy - 0.5 && V[i + 1][1] < vy - 0.5) || n <= room + 1 || n >= W - 1) continue;
@@ -102,12 +130,17 @@ function make(o, X) {
     // D tiles where the flight rides a floor of blocks (a wave only slides on a D block)
     for (let n = 0; n < W; n++) if (F[n] > 0 && F[n] === F[n + 1] && at(n, F[n]) === "." && (n < room || Math.min(Y(n), Y(n + 1)) - F[n] < 0.5 && (n >= W - 5 || zones.some(z => z.flat && n + 1 > z.flat[0] && n < z.flat[1])))) put(n, F[n], "D");
     const ev = []; for (let i = 1; i < V.length - 1; i++) { const rise = V[i + 1][1] > V[i][1] + 1e-6, was = V[i][1] > V[i - 1][1] + 1e-6; if (rise && !was) ev.push([V[i][0], null]); else if (!rise && was) ev[ev.length - 1][1] = V[i][0]; }
-    const presses = ev.map(p => [+p[0].toFixed(4), +(p[1] ?? W).toFixed(4)]);
+    // ---- the faster stretch: its two portals on the flight, where the walls leave them room, and the inputs in the time it really takes
+    const tc = []; if (fast && fast.b) { const spot = (x, lo1, hi1) => { let b = null; for (let n = Math.ceil(lo1); n <= hi1; n++) { const yy = Y(n + 0.5), r = Math.floor(yy); let rm = 9; for (let k = 1; k <= 2; k++) { if (at(n, r + k) !== ".") rm = Math.min(rm, k); if (at(n, r - k) !== ".") rm = Math.min(rm, k); } const v = rm * 2 - Math.abs(n + 0.5 - x) * 0.4; if (rm > 1 && at(n, r) === "." && (!b || v > b.v)) b = { n, r, v }; } return b; };
+      const p1 = spot(fast.a + 1, fast.a - 1, fast.a + 4), p2 = spot(fast.b + 0.5, fast.b - 3, fast.b + 4); if (!p1 || !p2 || p2.n - p1.n < 7) continue;
+      put(p1.n, p1.r, canFast.on); put(p2.n, p2.r, canFast.off); tc.push(p1.n + 0.5 - (HALF[canFast.on] + 15) / 30, p2.n + 0.5 - (HALF[canFast.off] + 15) / 30); }
+    const time = x => !tc.length || x <= tc[0] ? x : x <= tc[1] ? tc[0] + (x - tc[0]) / canFast.k : x - (tc[1] - tc[0]) * (1 - 1 / canFast.k);
+    const presses0 = ev.map(p => [time(p[0]), time(p[1] ?? W)]), presses = presses0.map(p => [+p[0].toFixed(4), +p[1].toFixed(4)]);
     const path = []; for (let x = 0; x <= W; x += 0.35) path.push([+x.toFixed(2), +(Y(x) - 0.5).toFixed(2)]);
     // the try with the least floor under it: columns slid with nothing forcing it, and presses to do
     let slide = 0; for (let x = 0; x < W; x += 0.25) if (Math.abs(Y(x + 0.25) - Y(x)) < 0.01 && !zones.some(z => z.flat && x >= z.flat[0] && x < z.flat[1])) slide += 0.25;
-    const score = slide - 0.35 * presses.length - (names ? 0 : new Set(zones.map(z => z.nm)).size);
-    if (!best || score < best.score) best = { score, z: { map: G.map(l => l.join("")), mode: "wave", presses, path, roomIn: room, slide, motifs: zones.map(z => z.nm) } }; if (tryN > 30 && best.z.slide < 5) break; }
+    const lows = V.slice(1, -1).map(v => Math.round(v[1] / 0.8)), score = slide - 0.35 * presses.length - (names ? 0 : 1.2 * new Set(zones.map(z => z.nm)).size) - 0.25 * new Set(lows).size - (fast ? 0.8 : 0) + 3 * offBeat(presses);
+    if (!best || score < best.score) best = { score, z: { map: G.map(l => l.join("")), mode: "wave", presses, path, roomIn: room, slide, motifs: zones.map(z => z.nm), phrases: zones.map(z => ({ k: z.nm, a: Math.round(z.a), b: Math.round(z.b) })), isles: [] } }; if (tryN > 30 && best.z.slide < 5) break; }
   return best && best.z; }
 module.exports = { make, LEGS };
 if (require.main === module) { const SG = require("./sectiongen.js"), arg = (k, v) => { const i = process.argv.indexOf("--" + k); return i < 0 ? v : process.argv[i + 1]; };

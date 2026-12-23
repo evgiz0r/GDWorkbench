@@ -1721,3 +1721,27 @@ roof bulging down and the floor up round the portal.
   version (node only: `o.pageSim` gives null).
 - **Slack by tier (2026-12-21, g198):** every input may be 5 ticks early or late at easy, 2 at insane (was 2 everywhere, so an easy ship solved Harder). Measured at easy: v2 cost 0.0141 to 0.0074 a second; normal hardly changes. `o.roomAdd` adds rows but gave nothing more at easy.
 
+## Flying that is fun: swing, wave and ship (2026-12-23)
+
+Evgeni on the full Hellgate: "the swing is not swingy enough yet", "swing easier and there is also some double swing portal, one after the
+other, super awkward and hard"; "in the wave ... we are sliding way too much ... there is no reason in a way to slide"; "the ship looks a bit
+too open at many times ... it's lacking some variety"; "more holds/releases in ship/wave"; no loose saws and spikes in the air. All three
+generators were changed, for every level. **Judge a change with `node tools/flybench.js`** (its `WANT` is the table below), never by one seed.
+
+| | what it is made of | what a good piece measures (80 columns, 145 bpm, hard; medians of seeds 1-8) |
+|---|---|---|
+| `smoothswing` | phrases roll / hall / flutter / tunnel, structures to swing round, walls round the flown path | 1.7 clicks/s, 6.4 rows/s up and down, moves of 5.8 rows, 1.3% of imperfect players die at normal, 0.4% at hard |
+| `motifwave` | open, tube, stairs, peaks, teeth, gates, slide; legs of 1-3 half beats | 2.6 inputs/s, 9.8 rows/s, moves of 4.3 rows, flat 6-9% of the time, longest slide 0.25 s, 60 of 68 presses on a half beat |
+| `smoothship` | phrases roll / spires / windows / tunnel; one is mini (30%), upside down (30%) or faster (20%) | 2.4 inputs/s, 4.8 rows/s, corridor 4-7 rows with structures in it, never an unmoving pipe |
+
+- **Never the same phrase twice running** (`tools/flyphrases.js` `cut`), and something to go over or under in the middle that grows out of the floor or
+  the roof: never a loose saw or spike in the air.
+- **No gravity portals in a swing** unless asked (`gravGates: true`), and **one swing portal at a join** (lib/scenejoin.js `oneDoor`).
+- **A slide needs a reason**: D tiles lie only on the wave's grace room, under the slide phrase's hanging block and on the way out. Every other floor kills.
+- **Presses on the beat**: a climb and the dive after it add up to whole half beats. A leg cut by the band's top gives its rest to the dive.
+- **An imperfect hand** (`lib/flyhand.js`): 60 ms late and off by some ms, it steers back to the route. A spot where most die is a wall in the wrong
+  place, even where each press has a wide window. Two clicks nearer than ~0.1 s were such spots in the swing: they are not made any more. The hand
+  must know gravity: one that aims at the route's height alone clicks during a right fall, and calls good swings deadly.
+- **Best seeds** (80 columns, 145 bpm, hard): swing 1, 3, 4, 5, 8; ship 2, 3, 4, 5, 6; wave 1, 2, 3, 4, 5, 6, 8.
+- **Open**: no `tier_calib` rows for the three (g153: hard solves as Demon on long pieces); a UFO made the same way; the way out of a wave may
+  stay flat for up to 1 s (seed 7).
