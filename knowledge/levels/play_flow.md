@@ -10,6 +10,19 @@ their **variety and speed of changes, not their difficulty**. These numbers are 
 - Compared: 59 newer rated levels, 7 later main levels, 105 popular ones (Mythic / Legendary / Epic and the levels of 15 recent
   showcases). The levels stay out of git; only numbers are here.
 
+## His verdict wins (2026-12-23, after the Hellgate built on these numbers)
+
+"The switch up between speeds and mini games and stuff like that is too short ... mini game sections with like one click ... we don't have to
+make every gameplay like 2 clicks and then switch. We can have a bit longer sections ... robot and cube ... those joins just look like cost
+a lot of clicks." "Moving back and forth, gravity portals are just really annoying." So the counts below are a **ceiling, not a target**:
+
+- A change inside a section is a stretch that is PLAYED: 4 s and about 5 clicks, or it is left out. One per section, not three per 10 s.
+- It may run on into the next section when that one has the same speed (the portal at the join then changes the mode alone).
+- Gravity turned by a portal stays turned for 4+ clicks, one there-and-back per section.
+- Sections 6.5 to 16 s; a short bridge keeps the mode of the part before it.
+- What comes back is the play, not the portals: a bar of the song that returns brings its clicks (tools/songrepeat.js).
+- Check: `flowcheck.js` SHORT and BACK. SAME now asks for a change every 7 s (median), not every 4.
+
 ## What holds, with our number beside it
 
 | | newer rated | main levels | popular / showcases | full Hellgate (12-23) |

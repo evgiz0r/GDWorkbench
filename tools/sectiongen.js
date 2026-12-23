@@ -4017,7 +4017,7 @@ function waveWins(key, z) { if (typeof window !== "undefined" || typeof require 
   try { return pieceActions(key, z).filter(a => a.mode === "wave").map(a => Math.round(a.ms)); } catch (e) { return null; } }
 function make(key, opts = {}) {
   let z = make0(key, opts);
-  if (z && z.changes && module.exports.keepGrace) z = module.exports.keepGrace(key, z);   // (a size change inside a click-by-click piece: tools/stepgen.js)
+  if (z && (z.changes || /^step(ball|spider|cube|robot)$/.test(key)) && module.exports.keepGrace) z = module.exports.keepGrace(key, z);   // (a size change inside a click-by-click piece: tools/stepgen.js)
   if (!z || z.mode !== "wave" || z.dual || opts.waveFloor === false || opts._waveFloor || !z.planOk || typeof window !== "undefined") return z;
   let ms = waveWins(key, z), min = ms && ms.length ? Math.min(...ms) : null; if (min == null || min >= WAVE_FLOOR_MS) return z;
   for (let k = 1; k <= 3; k++) { const add = (+opts.clearAdd || 0) + 0.2 * k, q = make0(key, Object.assign({}, opts, { clearAdd: add, _waveFloor: true }));
