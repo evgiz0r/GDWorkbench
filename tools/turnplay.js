@@ -9,8 +9,9 @@ const SONG = 743197, PERIOD = 0.400007, T0 = 0.0416, Y0 = 300, B = 30;
 const PARTS = [["light", 0, 128], ["tree", 128, 200], ["clock", 200, 272], ["rocket", 272, 336], ["station", 336, 400]];
 const ENDB = 400;
 
-// how early / late a press may come in the flown parts before a wall is there (lib/beatplan.js edges)
-const ROOM = { ms: { wave: 80, ship: 104, ufo: 120, swing: 155 } };
+// how early / late a press may come in the flown parts before a wall is there (lib/beatplan.js edges). The ufo has the ship's room, 9 rows and
+// more: at 5.5 it was "a bit too tight" (Evgeni 2026-12-23); its falls are as steep as they come, so it needs height, not only time
+const ROOM = { ms: { wave: 80, ship: 104, ufo: 190 }, slack: { ufo: { reach: 45, slack: 55 } } };
 
 function layout(o = {}) {
   // one section alone (o.only) starts four beats before its gate, so it can be changed in a second
@@ -39,18 +40,21 @@ function layout(o = {}) {
     G([[96.3, "fall", { y: -2 }], [97.5, "jump", { y: -1, hold: 0.25 }], [99.5, "jump", { y: 1, hold: 0.5 }], [101.5, "jump", { y: 1, hold: 0.25, spikes: 1 }], [103, "fall", { y: -1 }], [104, "jump", { y: 1, hold: 0.55 }], [106, "jump", { y: 1, hold: 0.25, spikes: 1 }], [107.5, "jump", { hold: 0.2 }], [108.25, "yellow", { y: 3 }],
       [110, "jump", { y: 5, hold: 0.55 }], [111.5, "fall", { y: 3 }], [112.5, "jump", { y: 5, hold: 0.55 }], [114.5, "jump", { y: 5, hold: 0.25, spikes: 1 }], [116, "jump", { y: 7, hold: 0.55 }], [118, "fall", { y: 5 }], [119, "jump", { y: 6, hold: 0.3 }], [120.5, "jump", { hold: 0.2 }], [121.25, "pink", { y: 7 }],
       [122.5, "jump", { y: 9, hold: 0.55 }], [124.5, "jump", { y: 9, hold: 0.25, spikes: 1 }], [126.25, "jump", { y: 11, hold: 0.55 }]], 128);
-    // ---- THE TREE, golden evening. The song goes quiet: wide swings from branch to branch
+    // ---- THE TREE, golden evening. The song goes quiet: up the great tree on foot, from bough to bough. The same three steps come back higher each
+    // time (hop, hop, a mushroom throws him up), once he hangs under a bough and runs on its under side
     }],
-    [128, () => { P.gate("swing", 128);
-    fly("swing", 160, [[128, 0], [130.5, 3], [133, -3], [136, 4], [139, -3], [142, 3], [145, 0], [148, 4], [151, -1], [154, 5], [157, 1], [160, 3]], { tol: 60, amp: 230, gap: 1, endV: 2 });
-    // ufo: from leaf to leaf
+    [128, () => { P.gate("cube", 128);
+    G([[128.3, "fall", { y: -2 }], [130, "jump", { y: -1 }], [132, "jump", { y: 1 }], [133.5, "pad", { y: 5 }], [135.5, "jump", { y: 5, spikes: 1 }], [137, "jump", { y: 6 }], [138.5, "jump", { y: 8 }], [140, "pad", { y: 12 }], [142, "jump", { y: 12, spikes: 1 }],
+      [143.5, "jump"], [144, "blue", { y: 16 }], [145.5, "jump", { y: 15 }], [147, "jump", { y: 15, spikes: 1 }], [148.5, "jump"], [149, "blue", { y: 11 }], [151, "jump", { y: 12 }], [152.5, "pad", { y: 16 }], [154.5, "jump", { y: 16, spikes: 1 }], [156, "jump"], [156.75, "yellow", { y: 18 }], [158.5, "jump", { y: 19 }]], 160);
+    // ufo: from lantern to lantern, wide open
     }],
     [160, () => { P.gate("ufo", 160);
-    fly("ufo", 184, [[160, 0], [162, 2], [164, 0], [166, 3], [168, 1], [170, 4], [172, 2], [174, 5], [176, 2], [178, 5], [180, 3], [182, 6], [184, 5]], { tol: 30, gap: 1, endV: 1, quiet: 1 });
+    fly("ufo", 184, [[160, 0], [162, 2], [164.5, -1], [167, 3], [169.5, 0], [172, 4], [174.5, 1], [177, 5], [179.5, 2], [182, 5], [184, 4]], { tol: 30, gap: 1, endV: 1, quiet: 1 });
     // mushrooms throw him up to the bells
     }],
     [184, () => { P.gate("cube", 184);
-    G([[184.3, "fall", { y: -2 }], [186, "jump", { y: -1 }], [187.5, "pad", { y: 3 }], [189.5, "jump", { y: 3, spikes: 1 }], [191, "pad", { y: 7 }], [193, "jump", { y: 8 }], [194.5, "jump"], [195.25, "yellow", { y: 10 }], [197, "jump", { y: 11 }], [198.5, "jump", { y: 12 }]], 200);
+    // the picture turns round here: he lands on a long flat step and nothing is asked for three beats
+    G([[184.3, "fall", { y: -2 }], [187, "jump", { y: -1 }], [188.5, "pad", { y: 3 }], [189.75, "jump", { y: 3, spikes: 1 }], [191, "pad", { y: 7 }], [193, "jump", { y: 8 }], [194.5, "jump"], [195.25, "yellow", { y: 10 }], [197, "jump", { y: 11 }], [198.5, "jump", { y: 12 }]], 200);
     // ---- THE CLOCK, dusk. Tick, tock: a spider between two rails
     }],
     [200, () => { P.gate("spider", 200); roof(5, 0.85);
@@ -64,7 +68,8 @@ function layout(o = {}) {
     // the song holds its breath: three, two, one
     }],
     [264, () => { P.gate("cube", 264);
-    G([[264.3, "fall", { y: -2 }], [266, "jump", { y: -1 }], [268, "jump", { y: 0 }], [270, "jump", { y: 1 }]], 272);
+    // and turns back: the same long step
+    G([[264.3, "fall", { y: -2 }], [267, "jump", { y: -1 }], [268.5, "jump", { y: 0 }], [270, "jump", { y: 1 }]], 272);
     // ---- THE ROCKET, night. The drop, twice as fast
     }],
     [272, () => { P.speed("2x", 272);
