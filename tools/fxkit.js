@@ -92,10 +92,11 @@ KIT.lean = (c, o) => { const out = [], x = c.xAt(o.t0), w = windowOf(c, x, c.xAt
 
 // ---- on the player ----
 doc.streak = "a small soft trail that stays where the player was: {t0, t1, colour, size, life, a}: one particle emitter riding the player by advanced follow (so it is right in every mode and through spider teleports), no light, no square";
-// GD lets the particles out once a frame (~5 units apart at 1x), so a dot must be wider than that or the trail is a row of dots
-KIT.streak = (c, o) => { const g = c.group(), x = c.xAt(o.t0), rgb = (o.colour || c.pal.light).map(v => +(v / 255).toFixed(3)), dim = rgb.map(v => +(v * 0.55).toFixed(3)), size = o.size ?? 8, life = o.life ?? 0.35;
+// GD lets the particles out once a frame (5+ units apart, more in a jump): only wide, very faint, overlapping ones read as one soft
+// band; small ones are a row of dots, spread ones puffs (six settings in GD: tools/fxtraillab.js, LABS.md)
+KIT.streak = (c, o) => { const g = c.group(), x = c.xAt(o.t0), rgb = (o.colour || c.pal.light).map(v => +(v / 255).toFixed(3)), dim = rgb.map(v => +(v * 0.55).toFixed(3)), size = o.size ?? 14, life = o.life ?? 0.38;
   const e = D(2065, x - 6, c.yAt(o.t0), { z: "B1", zo: 1, groups: [g] });
-  e.props[145] = TRAIL.settings(Object.assign({ max: Math.ceil(life * 260) + 20, life, lifeV: 0.05, rate: 240, angle: 180, angleV: 0, speed: 0, speedV: 0, spreadX: o.spreadX ?? 6, spreadY: o.spread ?? 1, size, sizeV: 1, endSize: o.endSize ?? 1.5, rgb, endRgb: dim, a: o.a ?? 0.45, endA: 0, pos: 1, tex: 25 }, o.settings));
+  e.props[145] = TRAIL.settings(Object.assign({ max: Math.ceil(life * 260) + 20, life, lifeV: 0.05, rate: 240, angle: 180, angleV: 0, speed: 0, speedV: 0, spreadX: 3, spreadY: o.spread ?? 3, size, sizeV: 1, endSize: o.endSize ?? 4, rgb, endRgb: dim, a: o.a ?? 0.15, endA: 0, pos: 1, tex: 25 }, o.settings));
   const out = [e, K.trig(3016, x, { 51: String(g), 138: "1", 298: "50000", 316: "1000", 64: "1", 67: "1", 96: "1", 116: "1", 507: "1" })];
   if (o.t1 != null) out.push(T.toggle(c.xAt(o.t1), g, false)); return out; };
 
