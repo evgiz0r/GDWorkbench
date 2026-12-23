@@ -93,3 +93,10 @@ WHICH PIECES ARE MISSING (level data against the pictures): all 98 moon pieces a
    units apart, they come from two different rims, and the pieces beside them on both sides are drawn. So it looks tied to that build spot,
    not to one piece; WHY GD drops them is not known. Nothing else is built within 9 units of there.
    To try: fill the rim with bars the whole width of the moon, all centred on the moon's centre, so no piece is centred near that spot.
+
+FIFTH VERSION (2026-12-23, level and tree at commit 5573d65a): 1 run with 4 pictures, cleared on the first attempt
+Complete after 38664 ticks (161.1 s). GD counts 142,974 objects, load 0.75 s. 60 fps, 1% low 57 over the whole run; 5 frames over 33 ms, 4 pictures
+   taken. Game vs sim as before.
+- MOON, FIXED: a whole round disc at 157.5, 159, 160.3 and 160.9. No notch, no triangle, no thin hole. The rim from pieces of three lengths works.
+  Only a zoomed view shows a tiny corner, 2-3 pixels, standing out of the rim at the top right; not seen at normal size.
+- END SIGN: clear at 159, 160.3 and 160.9; still fading in at 157.5 with a saw passing over it.
