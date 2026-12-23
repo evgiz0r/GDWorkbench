@@ -383,14 +383,20 @@ function signPlace(spec, objects, header, t0, t1, sc, dx) {
     return { cam: cams[k0], top: best.top, where: best.where, cover: best.cover, why: cands.map(c => c.where + " " + Math.round(c.cover * 100) + "%").join(", ") };
   } catch (e) { return null; }
 }
+let LAST_RUN = null;
 function outroArrival(spec, col) {
   try {
     const f = path.join(__dirname, "..", "levels", slug(spec.name) + ".gdlvl");
     if (!fs.existsSync(f)) return null;
-    const ls = require("./io.js").readGdlvl(f).levelStr, sol = require("./solutions.js").get(ls, true);
-    if (!sol || !sol.ok || !sol.events) return null;
-    const lv = GD.parseLevel(ls), w = GD.makeWorld(lv.objects, lv.header), path_ = GD.run(w, sol.events).path;
-    const s = path_.find(q => GD.progressX(q) >= col * 30) || null;
+    // the last build's route is replayed once per process and level file, without the triggers that only move deco (GD.playWorld:
+    // the same play): a build of a built spec was 1.5 s, over a second of it this replay (PERF.md, 2026-12-23)
+    const st = fs.statSync(f), key = f + "|" + st.size + "|" + st.mtimeMs;
+    if (!LAST_RUN || LAST_RUN.key !== key) {
+      const { level: lv, levelStr: ls } = require("./io.js").readGdlvl(f), sol = require("./solutions.js").get(ls, true);
+      LAST_RUN = { key, path: sol && sol.ok && sol.events ? GD.run(GD.playWorld(GD.makeWorld(lv.objects, lv.header)), sol.events).path : null };
+    }
+    if (!LAST_RUN.path) return null;
+    const s = LAST_RUN.path.find(q => GD.progressX(q) >= col * 30) || null;
     if (!s || s.dead) return null;
     const SP = { 0: "0.5x", 1: "1x", 2: "2x", 3: "3x", 4: "4x" }, sp = typeof s.sp === "string" ? s.sp : SP[s.sp] || "1x";
     return { mode: s.mode, grav: s.grav, mini: !!s.mini, speed: sp, row: +((s.y - 15) / 30).toFixed(1) };

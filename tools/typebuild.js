@@ -756,14 +756,19 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   let col = 0, prev = null, prevSpeed = "1x";
   // and the rows each type can come in at (probed once a type and speed: its planned way in asked at the bottom and the top),
   // so a section is also scored on leaving where the NEXT one can come in (both sides of a seam aim at it)
-  const ENTRY_RANGE = new Map(), entryRange = (type, speed) => { const k = type + "|" + speed; if (ENTRY_RANGE.has(k)) return ENTRY_RANGE.get(k);
-    let v = null; try { const PR = require("../lib/planreplay.js"), { GD } = require("./io.js"), at = (e, rows) => { const z = GC.make(SG, type, Object.assign({ cols: 40, seed: 1, tier: "normal", speed: BPS[speed] / BPS["1x"], window: false, entry: e }, /^motif/.test(type) ? { bpm: 140 } : {}, rows ? { rows } : {})); if (!z) return null;
-      const p = PR.replay(Object.assign({}, z, { speedName: speed }), { GD, SJ }).path, q = p && p.find(q => q[0] >= 1); return q ? Math.round(q[1]) : null; };
-      // several asks, not only the two ends: a type can clamp an out-of-range ask to a row in its middle (flappy: 99 -> 1)
-      const ask = () => [0, 2, 4, 6, 8, 99].map(e => at(e)).concat(TALL_OK.has(type) ? [at(8, TALL_ROWS), at(99, TALL_ROWS)] : []).filter(x => x != null);
-      // the pieces it asks for made side by side first (one after another they were 60 s of a 111 s sections stage, 2026-12-23)
-      if ((o.jobs || 1) > 1 && process.env.GDLM_GENPAR !== "0") GC.prefetch(GC.record(ask), o.jobs);
-      const got = ask();
+  const ENTRY_RANGE = new Map(), motifBpm = type => /^motif/.test(type) ? { bpm: 140 } : {};
+  // several asks, not only the two ends: a type can clamp an out-of-range ask to a row in its middle (flappy: 99 -> 1)
+  const entryAsks = (type, speed) => [[0], [2], [4], [6], [8], [99]].concat(TALL_OK.has(type) ? [[8, TALL_ROWS], [99, TALL_ROWS]] : [])
+    .map(([entry, rows]) => GC.make(SG, type, Object.assign({ cols: 40, seed: 1, tier: "normal", speed: BPS[speed] / BPS["1x"], window: false, entry }, motifBpm(type), rows ? { rows } : {})));
+  const pinnedAt = i => !!(o.pins && o.pins[i]), aimsOut = s => EXIT_AIM.has(s.type) || (brief.doors !== false && BANDED.has(s.mode));
+  const entryRange = (type, speed) => { const k = type + "|" + speed; if (ENTRY_RANGE.has(k)) return ENTRY_RANGE.get(k);
+    let v = null; try { const PR = require("../lib/planreplay.js"), { GD } = require("./io.js");
+      // the trial pieces of every type this build will ask about made side by side at the first ask: one type after another they
+      // were 50 s of a section swap's 5 min, each type's 6-8 pieces waiting on its slowest one (2026-12-23)
+      if ((o.jobs || 1) > 1 && process.env.GDLM_GENPAR !== "0") { const ask = [[type, speed]];
+        if (!ENTRY_RANGE.size) for (let i = 1; i < secs.length; i++) if (secs[i].type && secs[i].type !== "entrance" && (!pinnedAt(i - 1) || aimsOut(secs[i - 1]))) ask.push([secs[i].type, secs[i].speed]);
+        GC.prefetch(GC.record(() => { for (const [t, sp] of ask) try { entryAsks(t, sp); } catch (e) {} }), o.jobs); }
+      const got = entryAsks(type, speed).filter(Boolean).map(z => { const p = PR.replay(Object.assign({}, z, { speedName: speed }), { GD, SJ }).path, q = p && p.find(q => q[0] >= 1); return q ? Math.round(q[1]) : null; }).filter(x => x != null);
       if (got.length) v = { lo: Math.min(...got), hi: Math.max(...got) }; } catch (e) {}
     ENTRY_RANGE.set(k, v); return v; };
   const ENTRY_OFF = new Map();   // per type: the planned way-in row minus the entry asked (see MATCHED SEAMS), learned as seeds come
@@ -1141,8 +1146,9 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const way = c.ok && prev && prev.exitRow != null ? (() => { const q = c.route && c.route.find(q => q[0] >= 1); return q ? Math.abs(Math.round(q[1]) - prev.exitRow) : 0; })() : 0;
       const seam = DOORS && prev && prev.exitRow != null && s.type !== "entrance" && way > DOOR_MISS ? 1000 + 15 * way : 15 * Math.max(0, way - 2);
       if (seam) console.log(`   s${s.i} seed ${seed}: comes in ${way} rows from where s${secs[si - 1] ? secs[si - 1].i : "?"} leaves (-${seam})`);
-      // ... and the way out: an exit 2+ rows outside the rows the next section's type can come in at, 10 a row
-      const nx = secs[si + 1], nr = c.ok && nx && nx.type !== "entrance" && brief.match !== false ? entryRange(nx.type, nx.speed) : null, xq = c.ok && c.route && c.route.length ? Math.round(c.route[c.route.length - 1][1]) : null;
+      // ... and the way out: an exit 2+ rows outside the rows the next section's type can come in at, 10 a row (not for a pinned
+      // section: it has no other seed to win against)
+      const nx = secs[si + 1], nr = c.ok && !pin && nx && nx.type !== "entrance" && brief.match !== false ? entryRange(nx.type, nx.speed) : null, xq = c.ok && c.route && c.route.length ? Math.round(c.route[c.route.length - 1][1]) : null;
       const outBy = nr && xq != null ? Math.max(0, nr.lo - xq, xq - nr.hi) : 0, seamOut = 10 * Math.max(0, outBy - 1);
       if (seamOut) console.log(`   s${s.i} seed ${seed}: leaves at row ${xq}, ${outBy} rows from where a ${nx.type} can come in (${nr.lo}-${nr.hi}) (-${seamOut})`);
       // A HAIR-THIN WAY IS NO WAY (Hellgate 1:34 v26, 2026-12-22): a spider whose tightest click was 8 ms won on a shorter join
