@@ -36,7 +36,7 @@ function passOf(objects, header, events, o = {}) {
   const tickAt = x => { let k = 0; while (k < P.length - 1 && P[k].x < x) k++; return k; };
   for (const b of w.items) {
     if (!PORTAL.includes(b.kind) || b.x0 > end || !used.has(b.i)) continue;   // a portal the route never took: tools/skips.js
-    const kb = tickAt(b.x0 - 20), before = P[kb], d = b.d;
+    const kb = tickAt(b.x0 - 20), before = P[kb], d = b.d; if (o.at && !o.at(kb)) continue;   // o.at(tick): only the portals it says yes to
     // a portal that changes nothing for the player coming to it (already that mode / gravity / speed / size): passing it is harmless
     const noop = b.kind === "mode" ? d.mode === before.mode : b.kind === "gravity" ? d.grav === before.grav : b.kind === "speed" ? d.speed === before.sp : b.kind === "size" ? !!d.mini === !!before.mini : false;
     if (noop) continue;

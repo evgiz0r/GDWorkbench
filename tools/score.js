@@ -700,10 +700,10 @@ function inertHazards(level, w, r) {
   const pressT = ev.filter(e => e.type === "press").map(e => e.tick);
   const inJump = t => pressT.some(p => p <= t && t - p < AIR);
   const hz = level.objects.filter(o => GD.objInfo(o.id).kind === "hazard");
-  const bad = [];
+  const bad = [], WIDE = 45, slots = new Map();   // the route's ticks by place, so a hazard looks at the ones beside it only
+  for (let t = 0; t < path.length; t += 2) { const k = Math.floor(path[t].x / WIDE); if (!slots.has(k)) slots.set(k, []); slots.get(k).push([t, path[t]]); }
   for (const h of hz) {
-    const near = [];
-    for (let t = 0; t < path.length; t += 2) { const q = path[t]; if (Math.abs(q.x - h.x) <= 45) near.push([t, q]); }
+    const k = Math.floor(h.x / WIDE), near = [k - 1, k, k + 1].flatMap(j => slots.get(j) || []).filter(([, q]) => Math.abs(q.x - h.x) <= WIDE);
     if (!near.length) continue;
     const over = near.filter(([t, q]) => Math.abs(q.x - h.x) < 15 && /^(cube|robot)$/.test(q.mode) && Math.abs(q.y - h.y) >= 15 && Math.abs(q.y - h.y) <= 75);
     if (over.length && over.every(([t]) => !inJump(t))) { bad.push({ c: Math.round((h.x - 15) / 30), why: "walked over without a jump (a gap above it is crossed on foot)" }); continue; }
@@ -754,13 +754,14 @@ function reactiveSpots(level, w, r, presses, opts = {}) {
     if (d.kind === "solid" && !d.oneway) solids.push({ c: Math.floor(o.x / 30), top: o.y + (d.hit ? d.hit.h / 2 : 15) });
     else if (d.kind === "hazard") hazards.push({ c: Math.floor(o.x / 30), y: o.y });
   }
+  const byC = list => { const m = new Map(); for (const q of list) { if (!m.has(q.c)) m.set(q.c, []); m.get(q.c).push(q); } return c => m.get(c) || []; }, solidsAt = byC(solids), hazardsAt = byC(hazards);
   // how many columns, from the landing one on, the surface at height `top` goes on with nothing deadly on it
   const width = (c0, top) => {
     let n = 0;
     for (let c = c0; c < c0 + 4; c++) {
-      const floor = top <= 0.5 || solids.some(s => s.c === c && Math.abs(s.top - top) < 2);
-      const wall = solids.some(s => s.c === c && s.top > top + 2 && s.top - 30 < top + 28);
-      const spike = hazards.some(h => h.c === c && h.y > top && h.y < top + 30);
+      const floor = top <= 0.5 || solidsAt(c).some(s => Math.abs(s.top - top) < 2);
+      const wall = solidsAt(c).some(s => s.top > top + 2 && s.top - 30 < top + 28);
+      const spike = hazardsAt(c).some(h => h.y > top && h.y < top + 30);
       if (!floor || wall || spike) break;
       n++;
     }
@@ -803,7 +804,7 @@ function reactiveSpots(level, w, r, presses, opts = {}) {
   const SPAN = Math.round(0.2 * TPS), STEP = 2;
   for (const pr of opts.noWindows ? [] : presses) {   // opts.noWindows: skip the per-jump scan (fast sweeps)
     const q = path[pr.tick] || {};
-    if (!/^(cube|robot)$/.test(q.mode || "cube")) continue;
+    if (!/^(cube|robot)$/.test(q.mode || "cube") || (opts.at && !opts.at(pr.tick))) continue;
     const res = [];
     for (let d = -SPAN; d <= SPAN; d += STEP) res.push({ d, ...tryAt(pr.tick, pr.tick + d) });
     const i0 = res.findIndex(x => x.d === 0);
@@ -841,19 +842,20 @@ function reactiveSpots(level, w, r, presses, opts = {}) {
   // GDLM 47 ~29.3 s: "the same awkward jump, where you fall before a hill and it's hard to calculate where
   // you need to jump"). Fine: the step right after the spike (one jump lands on it), or farther away.
   // Jump length per speed from lib/physics.js: 0.5x 3.5, 1x 4.5, 2x 5.7, 3x 6.7 blocks; 0.43 s in the air.
-  const byCol = new Map();
-  for (const s of solids) { if (!byCol.has(s.c)) byCol.set(s.c, []); byCol.get(s.c).push(s.top); }
-  const floorTop = (c, below) => Math.max(below <= 0.5 ? 0 : -1, ...(byCol.get(c) || []).filter(t => t <= below + 2));
+  const topsAt = c => solidsAt(c).map(s => s.top), floorTop = (c, below) => Math.max(below <= 0.5 ? 0 : -1, ...topsAt(c).filter(t => t <= below + 2));
+  // the first tick at or past an x: the furthest x so far only grows, so it is found by search
+  const far = new Float64Array(path.length); path.forEach((q, t) => { far[t] = t ? Math.max(far[t - 1], q.x) : q.x; });
+  const firstAt = x => { let lo = 0, hi = path.length; while (lo < hi) { const m = (lo + hi) >> 1; if (far[m] >= x) hi = m; else lo = m + 1; } return lo; };
   const seen = new Set();
   for (const h of hazards) {
-    const ti = path.findIndex(q => q.x >= h.c * 30 + 15);
+    const ti = firstAt(h.c * 30 + 15);
     const q = path[ti]; if (!q || !/^(cube|robot)$/.test(q.mode) || q.grav === -1) continue;
-    const f = Math.max(0, ...(byCol.get(h.c) || []).filter(t => t <= h.y)), vx = ti > 0 ? (q.x - path[ti - 1].x) * TPS : 0;
+    const f = Math.max(0, ...topsAt(h.c).filter(t => t <= h.y)), vx = ti > 0 ? (q.x - path[ti - 1].x) * TPS : 0;
     if (h.y > f + 30 || vx <= 0) continue;                       // a floor hazard only
     const L = 0.43 * vx / 30, zone = L / 2 + 0.25 * vx / 30;
     for (let c = h.c + 1; c <= h.c + Math.ceil(zone); c++) {
-      if (hazards.some(z => z.c === c && z.y > f && z.y < f + 30)) break;   // more spikes: one wider jump
-      const rise = (byCol.get(c) || []).some(t => t > f + 2 && t - 30 < f + 2);
+      if (hazardsAt(c).some(z => z.y > f && z.y < f + 30)) break;   // more spikes: one wider jump
+      const rise = topsAt(c).some(t => t > f + 2 && t - 30 < f + 2);
       if (!rise) { if (floorTop(c, f) < f - 2) break; continue; }   // a drop ends it
       if (c - h.c >= 2 && !seen.has(c)) { seen.add(c); out.push({ block: h.c, why: `a spike then a step ${c - h.c} blocks after it: the jump comes down right before the step (put the step right after the spike, or ${Math.ceil(zone) + 1}+ blocks away)` }); }
       break;

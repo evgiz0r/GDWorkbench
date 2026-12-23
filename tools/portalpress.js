@@ -14,7 +14,7 @@
 //   check(GD, level, events, opts) -> [{ portal, mode, from, at, input, kind, y, routeY }]
 if (require.main === module) require("./heavy.js").claim();
 "use strict";
-const TPS = 240;
+const TPS = 240, { ONE } = require("./io.js");
 
 function check(GD, L, events, o = {}) {
   const around = Math.round((o.around || 0.6) * TPS), secs = Math.round((o.secs || 1.5) * TPS), every = o.every || 2;
@@ -23,7 +23,7 @@ function check(GD, L, events, o = {}) {
   // the route's mode changes (dual / hidden stretches count by their mode too)
   const changes = [];
   for (let i = 1; i < base.length; i++) if (base[i].mode !== base[i - 1].mode && !base[i].dead) changes.push({ i, mode: base[i].mode, from: base[i - 1].mode });
-  for (const c of changes) {
+  for (const c of changes) { if (!ONE.inTick(c.i)) continue;
     const seen = new Set(), end = Math.min(base.length - 1, c.i + secs), k0 = Math.max(1, c.i - around);   // k0: the first tick of the run anything below reads
     for (let k = k0; k <= Math.min(base.length - 2, c.i + around); k += every) {
       const pre = events.filter(e => e.tick < k), held = pre.length && pre[pre.length - 1].type === "press";

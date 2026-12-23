@@ -18,7 +18,12 @@ function pack(text) {
 // check the same world, without the triggers that only move deco (GD.playWorld), so the route is played once instead of once
 // per check and a nudged replay finds its way back onto it. A check that changes the level's objects or its world takes a
 // copy first (tests/rules_parallel.js freezes the level and runs them all).
-const ONE = { on: false, file: null, level: null, world: null };
+// ONE.stretch (tools/rules.js --from / --to / --since) narrows the slow checks to a stretch of the level: their main loops ask
+// inX (a place, units), inTick (a tick of the route) or inSec (its time) and go on to the next one outside it. No stretch: all in.
+const ONE = { on: false, file: null, level: null, world: null, stretch: null,
+  inX: x => { const s = ONE.stretch; return !s || s.ranges.some(([a, b]) => x >= a && x <= b); },
+  inTick: t => { const s = ONE.stretch; return !s || !!s.ticks[Math.max(0, Math.min(s.ticks.length - 1, Math.round(t)))]; },
+  inSec: t => ONE.inTick(t * GD.PHYS.TPS) };
 { const plain = GD.makeWorld;
   GD.makeWorld = (objects, header, fx) => {
     if (!ONE.on || fx) return plain(objects, header, fx);

@@ -7,7 +7,7 @@
 // --fix takes them out (a hazard taken out never kills the route; the saved / planned route is replayed to make sure the level
 // still clears). rules.js "ship edge"; the generator fix is the structures thread's (sectiongen). Same EDGE rule as tools/corridorroom.js edgeSpikes.
 const fs = require("fs"), path = require("path");
-const io = require("./io.js"), GD = require("../lib/physics.js"), OBJ = require("../lib/objects.js");
+const io = require("./io.js"), GD = io.GD, OBJ = require("../lib/objects.js");
 const kindOf = id => (OBJ.objInfo(id) || {}).kind;
 
 function flyRanges(L, events) {
@@ -19,8 +19,9 @@ function flyRanges(L, events) {
 // One definition with tools/corridorroom.js edgeSpikes (no slope or holder end within 2 columns either side, a plain block
 // under it): the two checks once disagreed on TowerOfSkill v22 (0 here, 7 there).
 function find(L, ranges, run) {
-  const CR = require("./corridorroom.js");
-  return CR.edgeSpikes(L.objects, run.path, io.GD).map(e => ({ o: L.objects.find(q => q.x === e.x && q.y === e.y && kindOf(q.id) === "hazard") || L.objects.find(q => q.x === e.x && q.y === e.y),
+  const CR = require("./corridorroom.js"), at = new Map();   // the hazard of each spot, else the first object there
+  for (const q of L.objects) { const k = q.x + "," + q.y, was = at.get(k); if (!was || (kindOf(q.id) === "hazard" && kindOf(was.id) !== "hazard")) at.set(k, q); }
+  return CR.edgeSpikes(L.objects, run.path, io.GD).map(e => ({ o: at.get(e.x + "," + e.y),
     x: Math.round(e.x), y: Math.round(e.y), mode: "ship", why: "cliff edge or slope end", side: e.up ? "floor" : "roof" })).filter(h => h.o);
 }
 function routeOf(file, L) {

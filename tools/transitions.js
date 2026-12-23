@@ -37,7 +37,7 @@ function routeChecks(GD, w, events, path, o = {}) {
   const N = Math.round((o.secs ?? 0.5) * TPS), out = [];
   for (let t = 1; t < path.length; t++) {
     const a = path[t - 1], b = path[t];
-    if (!a || !b || b.dead || keyOf(a) === keyOf(b)) continue;
+    if (!a || !b || b.dead || keyOf(a) === keyOf(b) || (o.at && !o.at(t))) continue;   // o.at(tick): only the changes it says yes to
     const pre = events.filter(e => e.tick < t), down = pre.length && pre[pre.length - 1].type === "press";
     const big = a.mode !== b.mode || !!a.mini !== !!b.mini || !!a.p2 !== !!b.p2, NN = big ? N : Math.round(N * 0.6);
     // INTO A FLIPPING MODE THE HOLD LIVES 0.75 s (2026-12-14, RainbowRoad v19's ball: a press held on from the ufo flipped the ball

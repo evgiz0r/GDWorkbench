@@ -2,6 +2,7 @@
 // value for each, the harder level by score is the one the verdict names, rows with a "better" side mark one winner, and
 // the page template takes the data. The two levels are in levels/archive/ and their routes come from local/solutions (the PC's shared local/).
 const assert = require("assert"), fs = require("fs"), path = require("path");
+if (!fs.existsSync(path.join(__dirname, "..", "local", "lego", "pieces.json"))) { console.log("skip: no local/lego/pieces.json here (node tools/lego.js mine official ours sketches)"); process.exit(0); }
 const C = require("../tools/compare.js");
 const a = C.measureLevel("levels/archive/gdlm_41_classic.gdlvl"), b = C.measureLevel("levels/archive/gdlm_43_climb.gdlvl");
 for (const L of [a, b]) {

@@ -14,7 +14,7 @@
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
-const SV = require("./sceneview.js");
+const SV = require("./sceneview.js"), { ONE } = require("./io.js");
 const CHAR_W = 21, LINE_H = 30, COVER = 0.7;
 
 function box(q) { const t = SV.textOf(q), s = +((q.props || {})[32] || 1), lines = t.split("\n"), n = Math.max(...lines.map(l => l.length));
@@ -28,7 +28,7 @@ function check(file, o = {}) {
   // plates: drawn objects near each text, on a lower layer (or the same layer, earlier in z order)
   const near = new Map(); for (const i of P.drawn) { const q = objs[i]; if (q.id === 914) continue; const c = Math.floor(q.x / 300); if (!near.has(c)) near.set(c, []); near.get(c).push(i); }
   const seen = new Map(texts.map(i => [i, { best: 0, run: 0 }])), step = 0.1;
-  for (let t = 0; t <= P.endT; t += step) {
+  for (let t = 0; t <= P.endT; t += step) { if (!ONE.inSec(t)) continue;
     const st = P.state(t), v = P.view(t, st);
     for (const i of texts) { const q0 = objs[i], a = P.alphaOf(i, st); const s = seen.get(i);
       const q = a > 0.3 ? (require("../lib/vfx.js").VFX.pose(P.V, st, q0, i) || q0) : null;

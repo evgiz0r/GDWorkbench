@@ -31,10 +31,12 @@ let missing = 0, fixed = 0;
 for (const rel of files) {
   const file = path.join(ROOT, rel); let src = fs.readFileSync(file, "utf8");
   if (rel === path.join("tests", "no_console_windows.js")) continue;
+  const own = /(?:const|let|function)\s+spawn\b/.test(src);   // the file's own spawn (GD's spawn trigger in tools/storyfight.js) starts no process
   const edits = [];
   CALL.lastIndex = 0; let m;
   while ((m = CALL.exec(src))) {
     const line = src.lastIndexOf("\n", m.index) + 1, lineText = src.slice(line, src.indexOf("\n", m.index));
+    if (own && /^spawn\s*\($/.test(m[0])) continue;
     if (/^\s*\/\//.test(lineText) || /^\s*(async\s+)?function\b/.test(lineText.slice(m.index - line - 9 < 0 ? 0 : m.index - line - 9))) continue;
     const r = callEnd(src, m.index + m[0].length); if (!r) continue;
     const body = src.slice(m.index + m[0].length, r.end);

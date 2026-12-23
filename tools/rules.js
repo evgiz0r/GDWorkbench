@@ -1,5 +1,10 @@
-// node tools/rules.js [levels/*.gdlvl | all] [--fast] [--json]
+// node tools/rules.js [levels/*.gdlvl | all] [--fast] [--json] [--from B --to B | --since old.gdlvl] [--jobs N] [--cap s] [--progress]
 //
+// A fix to one spot needs one stretch checked: --from / --to = blocks, --since = what changed since that version (every changed
+// object, what it can reach, what a changed trigger acts on, 8 blocks more each side; the whole level when a change acts everywhere).
+// Same findings there as a full run (tests/rules_parallel.js); findings that name no place are listed apart, read off the stretch.
+// Run the full sweep once before the level goes to Evgeni. The rules share one read level and run on all cores (--jobs);
+// --cap = seconds a rule may take before it is given up on and named, --progress = each rule as it ends.
 // Every soft rule from the user's notes, swept over levels at once, counted per rule (the user,
 // 2026-11-23: "each fix to be somewhat a soft rule. and reapplied across the level and anything in the
 // future"). Uses each level's SAVED route (tools/solutions.js: the player's natural replay); no solving,
@@ -126,10 +131,27 @@ function specOfLevel(file) { const dir = path.join(ROOT, "specs"), base = path.b
   for (const f of fs.readdirSync(dir)) { if (!f.endsWith(".json")) continue; try { const S = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); if (slug(S.name) === base) return S; } catch (e) {} }
   return null; }
 
+// where a finding is, in blocks: [[from, to], ...] read from its own words ("block 38", "blocks 435, 606", "x 11437", "at 7.0 s"), or
+// null for one about the whole level ("LOW zoom: 2", "52 hazards ... (first at block 43)"). blockAt(s): the route's block then
+function placesOf(text, blockAt) {
+  const N = "(\\d+(?:\\.\\d+)?)", t = String(text), out = [];
+  if (/first at|^error/.test(t)) return null;
+  for (const m of t.matchAll(new RegExp(`\\bblocks? ${N}(?:-${N})?((?:, ${N}(?![\\d.]*x))*)`, "g"))) { out.push([+m[1], +(m[2] || m[1])]); for (const q of (m[3] || "").match(/[\d.]+/g) || []) out.push([+q, +q]); }
+  if (!out.length) for (const m of t.matchAll(new RegExp(`\\bx ${N}`, "g"))) out.push([m[1] / 30, m[1] / 30]);
+  if (!out.length) { const m = t.match(new RegExp(`\\b(?:at|from) ${N}(?:-${N})? s\\b`)) || t.match(new RegExp(`${N}-${N} s\\b(?! (?:after|before))`)) || t.match(new RegExp(`^(?:[A-Z]+:? )?${N}() s\\b`));
+    if (m) out.push([blockAt(+m[1]), blockAt(+(m[2] || m[1]))]); }
+  return out.length ? out : null;
+}
+// a rule's findings on the stretch; the ones about the whole level apart, as { whole: text }
+const cut = (rules, ranges, blockAt) => { const o = {};
+  for (const [name, items] of Object.entries(rules)) o[name] = items.map(q => { const p = placesOf(q, blockAt); return !p ? { whole: q } : p.some(([a, b]) => ranges.some(([c, d]) => a <= d && b >= c)) ? q : null; }).filter(Boolean);
+  return o; };
+
 // every rule of a level as a unit { name, fn }; run(k) runs one, in any order
 function collect(file, opts) {
   ONE.on = true;   // every check reads the same level and world (tools/io.js)
   const L = readGdlvl(file), units = [];
+  const at = opts.ranges ? ONE.inTick : undefined;   // a rule on a stretch: the route's ticks it is about
   let out = null;   // where the rule running now writes
   const add = (rule, items) => { out[rule] = items; };
   const once = f => { let v, done = false; return () => { if (!done) { v = f(); done = true; } return v; }; };
@@ -141,6 +163,14 @@ function collect(file, opts) {
   const flow = once(() => F.measure(L.level, solution().events));
   const R = { get sol() { return solution(); }, get w() { return world(); }, get r() { return { ok: true, events: solution().events }; },
     get presses() { return solution().events.filter(e => e.type === "press").map(e => ({ tick: e.tick })); }, get auto() { return !solution().events.some(e => e.type === "press"); }, get m() { return flow(); } };
+  // the stretch (opts.ranges, blocks): two blocks more on each side are looked at, so a spot on its edge is found too; its ticks
+  // are the ones where the route stands in it (in the world: turned gameplay comes back over the same blocks)
+  const path = once(() => best() && best().events ? GD.run(world(), best().events.filter(e => typeof e === "object")).path : (svp() || { path: [] }).path);
+  ONE.stretch = !opts.ranges ? null : { ranges: opts.ranges.map(([a, b]) => [(a - 2) * 30, (b + 2) * 30]),
+    blockAt: s => { const p = path(), q = p[Math.max(0, Math.min(p.length - 1, Math.round(s * 240)))]; return q ? GD.worldXY(q)[0] / 30 : 0; },
+    get ticks() { const p = path(), v = new Uint8Array(Math.max(1, p.length));
+      p.forEach((s, t) => { if (this.ranges.some(([a, b]) => { const x = GD.worldXY(s)[0]; return x >= a && x <= b; })) v[t] = 1; });
+      Object.defineProperty(this, "ticks", { value: v }); return v; } };
   const route = (name, fn, notFast) => rule(name, () => { if (solution()) fn(R); }, notFast);
 
   rule("static", () => { for (const g of S.staticRules(L.level)) add(g.name, g.status === "PASS" ? [] : (g.note ? g.note.split("; ") : [g.value])); });
@@ -178,8 +208,8 @@ function collect(file, opts) {
   // gameplay jumps out" -- "can we identify such sections where we enter portal but we dont play the full gameplay"): the inputs
   // round each portal moved / dropped / an extra tap, then the route, nothing or a hold (tools/portalskip.js). Both on the route
   // sceneview finds (saved, the viewer's, the planned presses)
-  rule("portal pass", () => { const ev = svp() && svp().route && svp().route.events; add("portal pass", ev && ev.length ? require("./portalpass.js").passOf(L.level.objects, L.level.header, ev).map(q => `${q.name} at block ${q.block} (${q.t} s, ${q.mode}): ${q.how} gets past it`) : []); });
-  rule("portal skip", () => { const ev = svp() && svp().route && svp().route.events; add("portal skip", ev && ev.length && !GD.run(GD.makeWorld(L.level.objects, L.level.header), ev.filter(e => typeof e === "object")).dead ? require("./portalskip.js").skipsOf(GD, GD.makeWorld(L.level.objects, L.level.header), ev).map(q => `${q.kind} ${q.mode} from ${q.t} s (block ${q.block}): ${q.how}${q.kind === "OFFPATH" ? `, ${q.off} s off the route` : ", reaches the section's end"}`) : []); });
+  rule("portal pass", () => { const ev = svp() && svp().route && svp().route.events; add("portal pass", ev && ev.length ? require("./portalpass.js").passOf(L.level.objects, L.level.header, ev, { at }).map(q => `${q.name} at block ${q.block} (${q.t} s, ${q.mode}): ${q.how} gets past it`) : []); });
+  rule("portal skip", () => { const ev = svp() && svp().route && svp().route.events; add("portal skip", ev && ev.length && !GD.run(GD.makeWorld(L.level.objects, L.level.header), ev.filter(e => typeof e === "object")).dead ? require("./portalskip.js").skipsOf(GD, GD.makeWorld(L.level.objects, L.level.header), ev, { at }).map(q => `${q.kind} ${q.mode} from ${q.t} s (block ${q.block}): ${q.how}${q.kind === "OFFPATH" ? `, ${q.off} s off the route` : ", reaches the section's end"}`) : []); });
   // the gameplay we generated in GD's view top to bottom, centred, in every mode (Evgeni 2026-11-30; tools/gdframe.js)
   // every jump mark points into a block from the same distance (Evgeni 2026-11-30, Hellgate: "they should always point to a block")
   rule("indicator target", () => { const D = require("./decorate.js"); add("indicator target", D.targetIssues(L.level.objects, GD.makeWorld(L.level.objects, L.level.header)).map(q => `mark at block ${(q.x / 30 - 0.5).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: ${q.why} (make.js --look places them again)`)); });
@@ -201,7 +231,7 @@ function collect(file, opts) {
   rule("naked floor", () => add("naked floor", require("./nakedsurf.js").check(file).issues));
   rule("click density", () => add("click density", require("./clickdensity.js").check(file).issues));
   // awkward moments, found by playing the route badly; the slow kinds (spike, unseen) are in tools/gaps.js (Evgeni 2026-12-23, GAPS.md)
-  rule("awkward", () => { try { const A = require("./awkward.js"), W = A.open(file); add("awkward", A.find(W, { only: ["trap", "double", "fast", "hole", "ignore", "useless", "short", "wait", "rush", "bare", "out", "pit"] }).map(r => `${r.kind} at ${r.t} s (block ${r.block}): ${r.text}`)); } catch (e) { if (!/no route/.test(e.message)) throw e; } });
+  rule("awkward", () => { try { const A = require("./awkward.js"), W = A.open(file, { at }); add("awkward", A.find(W, { only: ["trap", "double", "fast", "hole", "ignore", "useless", "short", "wait", "rush", "bare", "out", "pit"] }).map(r => `${r.kind} at ${r.t} s (block ${r.block}): ${r.text}`)); } catch (e) { if (!/no route/.test(e.message)) throw e; } });
   // play changes and moves as real levels do: inside the sections too, short sweeps, dashes with room to let go (Evgeni 2026-12-23; tools/flowcheck.js)
   rule("play flow", () => add("play flow", require("./flowcheck.js").check(file).issues));
   // alive to look at, as popular levels are: structures and hazards that do something, zoom that breathes, the player answered (Evgeni 2026-12-23: "nothing moves"; tools/alive.js)
@@ -217,7 +247,7 @@ function collect(file, opts) {
   rule("respawn run-in", () => add("respawn run-in", require("./respawnrun.js").check(file).issues));
   rule("robot free", () => add("robot free", require("./robotfree.js").check(file).issues));
   // a side way off the route that kills only later: block falls off the map where they start (Evgeni 2026-11-30)
-  rule("dead end", () => add("dead end", require("./deadend.js").check(file).issues));
+  rule("dead end", () => add("dead end", require("./deadend.js").check(file, { at }).issues));
   // a drop off a ledge over a short gap that reads like a jump (Evgeni 2026-11-30, tower floor 2): tools/dropread.js
   rule("confusing drop", () => add("confusing drop", require("./dropread.js").check(file).issues));
   // sections balanced in difficulty (Evgeni 2026-11-30: "cant be like stereo madness and deadlocked diff"): tools/secbalance.js
@@ -279,7 +309,7 @@ function collect(file, opts) {
   // portal may put the player somewhere else; that's fine only if one tap or release brings the route back (tools/portalpress.js)
   rule("portal press", () => { const R = require("./shiproom.js").routeOf(L, file); if (R) add("portal press", require("./portalpress.js").check(GD, L.level, R.events).filter(q => q.kind === "STUCK")
     .map(q => `${q.from}->${q.mode} at ${q.portal} s: ${q.input} from ${q.at} s leaves the play with no way back`)); });
-  rule("transitions", () => add("transitions", require("./transitions.js").checkLevel(file).checks.filter(q => q.fail).map(q => `${q.t != null ? q.t + " s, " : ""}block ${q.x} ${q.change}: ${q.noinput.dies ? "no input" : "held"} dies`)));
+  rule("transitions", () => add("transitions", require("./transitions.js").checkLevel(file, { at }).checks.filter(q => q.fail).map(q => `${q.t != null ? q.t + " s, " : ""}block ${q.x} ${q.change}: ${q.noinput.dies ? "no input" : "held"} dies`)));
   // the first attempt opens without a jump of the view (startfade.js), and a lives level gives a death a countdown (Evgeni on the
   // tower, 2026-11-30: "no slowdown when you die, you almost instantly reset, we wanted some small countdown")
   rule("start fade", () => { const SF = require("./startfade.js"), R0 = require("./shiproom.js").routeOf(L, file), w0 = GD.makeWorld(L.level.objects, L.level.header);
@@ -403,13 +433,13 @@ function collect(file, opts) {
   // blockers (Evgeni 2026-11-30: "people put a "blocker" to a jump, to avoid just somebody clicking too much. or holding ...
   // we are not doing almost any of those"): the share of press gaps where a spammed tap dies (tools/blockers.js); under 25%
   // with 8+ gaps is a level a spammer gets through (the generators add them by tier: typebuild BLOCK_SHARE)
-  route("blockers", ({ sol, w, presses }) => { const B = require("./blockers.js").blockersOf(GD, w, sol.events);
+  route("blockers", ({ sol, w, presses }) => { const B = require("./blockers.js").blockersOf(GD, w, sol.events, { at });
     add("blockers", B.gaps >= 8 && B.spam < 0.25 ? [`spam blocked in ${Math.round(B.spam * 100)}% of ${B.gaps} press gaps, held presses in ${Math.round(B.hold * 100)}% (want 25%+ against spam)`] : []); }, NOT_FAST);
   // release window (Evgeni 2026-11-30: "you click and have to release not to jump again ... from a blue orb close to the
   // ground its sometimes really really hard"): presses that must be let go within SHORT_MS (tools/releasewin.js) -- a known
   // difficulty spike: fine on purpose at hard+, a WARN so nobody gets one by accident on an easy level
   route("release window", ({ sol, w }) => { const RW = require("./releasewin.js");
-    add("release window", RW.releaseOf(GD, w, sol.events).filter(r => !r.open && r.ms < RW.SHORT_MS).map(r => `a press at ${r.t} s (${r.mode}) must be let go within ${r.ms} ms or it jumps again (hard on purpose only)`)); }, NOT_FAST);
+    add("release window", RW.releaseOf(GD, w, sol.events, { at }).filter(r => !r.open && r.ms < RW.SHORT_MS).map(r => `a press at ${r.t} s (${r.mode}) must be let go within ${r.ms} ms or it jumps again (hard on purpose only)`)); }, NOT_FAST);
   // the start and the cube's density (Evgeni 2026-11-30 on ThroughHell v5: "the initial cube is way too dull in general ...
   // that entrance is too long too bad, straight decent gameplay from the start"): LATE START = the first press after 1.5 s or
   // fewer than 3 presses in the first 4 s; DULL CUBE = a cube stretch of 4 s+ under 1 press a second (official Normal ~1.5)
@@ -457,7 +487,7 @@ function collect(file, opts) {
   rule("glow joints", () => { const g = require("./glowjoints.js").check(L.level); add("glow joints", g.rough + g.fold ? [`${g.rough} rough and ${g.fold} folded joints in drawn lines (channels ${Object.keys(g.byCh).join(", ")}): blocks ${g.spots.join(", ")}`] : []); });
   rule("sheet order", () => { const m = require("./sheetorder.js").check(L.level); add("sheet order", m.map(e => `${e.what}: ${e.n} overlap(s) where GD may flip which is in front (blocks ${e.spots.join(", ")})`)); });
   rule("blend layer", () => { const b = require("./blendlayer.js").check(L.level); add("blend layer", b.covered ? [`${b.covered} blending object(s) under plain pieces of their own layer (GD hides them): channels ${Object.keys(b.byChannel).join(", ")}; blocks ${b.spots.join(", ")}`] : []); });
-  route("reactive", ({ w, r, presses }) => { add("reactive", S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast }).map(s => `block ${s.block}: ${s.why}`)); });
+  route("reactive", ({ w, r, presses }) => { add("reactive", S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast, at }).map(s => `block ${s.block}: ${s.why}`)); });
   route("player timing", ({ sol, w }) => { // lib/windows.js's player windows (the viewer's number), every input of the route
     const WI = require("../lib/windows.js"), p = GD.run(w, sol.events).path;
     const ws = WI.inputWindows(w, sol.events, p, {}).map(x => ({ x: (p[x.tick] || {}).x || 0, t: x.tick / GD.PHYS.TPS, type: x.type, ms: Math.round((x.hi - x.lo + 1) / GD.PHYS.TPS * 1000) }));
@@ -481,6 +511,7 @@ function collect(file, opts) {
   // one rule: its findings and its time; a rule that throws says so instead of taking the others down
   const run = k => { const u = units[k], t = Date.now(); out = {};
     try { u.fn(); } catch (e) { out[u.name] = ["error: " + e.message]; }
+    if (opts.ranges) out = cut(out, opts.ranges, s => ONE.stretch.blockAt(s));
     return { k, name: u.name, rules: out, ms: Date.now() - t }; };
   const head = () => { const s = solution(), h = {};
     if (!s) h.note = "no route that clears: route rules not run (node tools/solutions.js " + shown(file) + ")";
@@ -504,6 +535,7 @@ function rulesOf(file, opts = {}) {
   if (jobs > 1) runParallel(file, opts, C, done, jobs);
   C.units.forEach((u, k) => { if (!done[k]) done[k] = C.run(k); });   // (all of them on one core; none after a parallel run)
   const out = { name: C.L.name, file: shown(file), rules: {}, ms: {} };
+  if (opts.ranges) { out.ranges = opts.ranges; out.whole = {}; for (const d of done) for (const [n, v] of Object.entries(d.rules)) { const w = v.filter(q => q.whole); if (w.length) out.whole[n] = w.map(q => q.whole); d.rules[n] = v.filter(q => !q.whole); } }
   for (const d of done) { Object.assign(out.rules, d.rules); out.ms[d.name] = (out.ms[d.name] || 0) + d.ms; }
   return Object.assign(out, C.head());
 }
@@ -538,15 +570,43 @@ function workerMain() {
   try { const C = collect(file, opts); for (let i; (i = Atomics.add(S, 0, 1)) < order.length;) { say({ start: order[i] }); say(C.run(order[i])); } }
   finally { say({ end: true }); }
 }
-module.exports = { rulesOf, _collect: collect };
+// the stretches (blocks) an edit can touch: every object that went, came or looks different, what it can reach when the player can
+// touch it, and what a changed trigger acts on; `margin` blocks more on each side, near ones joined. null: nothing changed;
+// { all: why }: the whole level (start speed, a changed object that rides with the player ...)
+function rangesSince(oldFile, file, margin = 8) {
+  const was = ONE.on; ONE.on = false;
+  try {
+    const A = readGdlvl(oldFile).level, B = readGdlvl(file).level, I = require("../lib/incsolve.js").incsolve, key = o => o.id + JSON.stringify(Object.entries(o.props || {}).sort()), count = new Map(), spots = new Set();
+    for (const o of A.objects) { const k = key(o); count.set(k, (count.get(k) || 0) + 1); }
+    const added = B.objects.filter(o => { const k = key(o), n = count.get(k) || 0; if (n) count.set(k, n - 1); return !n; }), removed = A.objects.filter(o => { const k = key(o), n = count.get(k) || 0; if (n) count.set(k, n - 1); return n; });
+    if (A.header !== B.header && I.playHeader(A.header) !== I.playHeader(B.header)) return { all: "the level header changed (start speed, mode, size, gravity ...)" };
+    if (!added.length && !removed.length) return null;
+    for (const [L, list] of [[A, removed], [B, added]]) {
+      const w = GD.makeWorld(L.objects, L.header), at = new Map(L.objects.map((o, i) => [o, i])), groups = new Map();
+      L.objects.forEach(o => { for (const g of String((o.props || {})[57] || "").split(".")) if (+g > 0) { if (!groups.has(+g)) groups.set(+g, []); groups.get(+g).push(o); } });
+      for (const o of list) { spots.add(Math.round(o.x / 30));
+        const g = +((o.props || {})[51] || 0); if (g && groups.has(g) && (GD.objInfo(o.id, o) || {}).kind === "trigger") for (const q of groups.get(g)) spots.add(Math.round(q.x / 30));
+        const r = I.reachOf(w, at.get(o)); if (r) { if (!isFinite(r[0]) || !isFinite(r[1])) return { all: "a changed object moves with the player" }; for (let c = Math.floor(r[0] / 30); c <= r[1] / 30; c++) spots.add(c); } }
+    }
+    const out = []; for (const c of [...spots].sort((x, y) => x - y)) { const l = out[out.length - 1]; if (l && c - margin <= l[1] + 4) l[1] = c + margin; else out.push([c - margin, c + margin]); }
+    return out;
+  } finally { ONE.on = was; }
+}
+module.exports = { rulesOf, rangesSince, placesOf, _collect: collect };
 
 if (!isMainThread && workerData && workerData.rules) workerMain();
 else if (require.main === module) {
   const args = process.argv.slice(2), fast = args.includes("--fast"), num = n => { const i = args.indexOf(n); return i >= 0 ? +args[i + 1] : 0; };
-  let files = args.filter(a => a.endsWith(".gdlvl"));
+  let files = args.filter((a, i) => a.endsWith(".gdlvl") && args[i - 1] !== "--since");
   if (args.includes("all")) files = fs.readdirSync(path.join(ROOT, "levels")).filter(f => /^gdlm_\d+.*\.gdlvl$/.test(f)).map(f => path.join(ROOT, "levels", f));
   if (!files.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
-  const res = files.map(f => rulesOf(f, { fast, jobs: num("--jobs"), cap: num("--cap"), progress: args.includes("--progress") }));
+  // --from B --to B: that stretch only (blocks); --since <old.gdlvl>: what changed since that version
+  const since = args.includes("--since") ? args[args.indexOf("--since") + 1] : null;
+  let ranges = args.includes("--from") || args.includes("--to") ? [[num("--from"), num("--to") || 1e9]] : null;
+  if (since) { const r = rangesSince(since, files[0]);
+    if (!r) { console.log("nothing changed since " + since); process.exit(0); }
+    if (r.all) console.log("the whole level is checked: " + r.all); else { ranges = r; console.log(`changed since ${path.basename(since)}: blocks ${r.map(q => q.join("-")).join(", ")}`); } }
+  const res = files.map(f => rulesOf(f, { fast, ranges, jobs: num("--jobs"), cap: num("--cap"), progress: args.includes("--progress") }));
   if (args.includes("--json")) { console.log(JSON.stringify(res, null, 1)); process.exit(0); }
   const totals = {};
   for (const r of res) {
@@ -554,5 +614,6 @@ else if (require.main === module) {
     if (r.ms) { const slow = Object.entries(r.ms).sort((x, y) => y[1] - x[1]).slice(0, 5).filter(q => q[1] > 2000); if (slow.length) console.log("   (slowest rules: " + slow.map(([k, v]) => `${k} ${(v / 1000).toFixed(0)} s`).join(", ") + ")"); }
     for (const [k, v] of Object.entries(r.rules)) { totals[k] = (totals[k] || 0) + v.length; if (v.length) console.log(`   ${k.padEnd(16)} ${v.length}: ${v.slice(0, 6).join("; ")}${v.length > 6 ? " ..." : ""}`); }
   }
+  for (const r of res) if (r.whole) console.log(`\n== not about one place (${ranges ? "read off this stretch or the whole level" : ""}):\n` + Object.entries(r.whole).map(([k, v]) => `   ${k.padEnd(16)} ${v.slice(0, 2).join("; ").slice(0, 300)}`).join("\n"));
   console.log("\n== spots per rule, all levels: " + Object.entries(totals).map(([k, v]) => `${k} ${v}`).join(", "));
 }

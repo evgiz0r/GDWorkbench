@@ -14,7 +14,7 @@
 // rules.js "entry marks".
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
-const fs = require("fs"), path = require("path"), SV = require("./sceneview.js"), GDi = require("./io.js").GD;
+const fs = require("fs"), path = require("path"), SV = require("./sceneview.js"), { GD: GDi, ONE } = require("./io.js");
 const MIN_LEAD = 0.8, EDGE = 130, DY = 90, STEP = 0.05, AIR = 45;
 
 function check(file, o = {}) {
@@ -29,7 +29,7 @@ function check(file, o = {}) {
   if (!threats.length) return out;
   // walk the run once: per sample, which threats have a drawn, visible object in view
   const seen = new Map(), T = P.endT;
-  for (let t = 0; t <= T; t += STEP) {
+  for (let t = 0; t <= T; t += STEP) { if (!ONE.inSec(t)) continue;
     const st = P.state(t), v = P.view(t, st);
     for (const th of threats) { if (seen.has(th.g)) continue;
       for (const i of th.idx) { if (P.alphaOf(i, st) < 0.3) continue; const q = require("./io.js").GD.VFX.pose(P.V, st, objs[i], i) || objs[i];

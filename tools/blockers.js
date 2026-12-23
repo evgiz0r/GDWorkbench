@@ -9,11 +9,11 @@
 //   Exported: blockersOf(GD, world, events) -> {gaps, spam, hold, any, rows: [{t, spam, hold}]}.
 "use strict";
 const MIN_GAP = 60;   // ticks (0.25 s)
-function blockersOf(GD, w, ev) {
+function blockersOf(GD, w, ev, o = {}) {   // o.at(tick): only the gaps it says yes to
   const base = GD.run(w, ev), P = base.path || [], pr = ev.filter(e => e.type === "press").map(e => e.tick).sort((a, b) => a - b);
   const rel = t => { const r = ev.find(e => e.type === "release" && e.tick > t); return r ? r.tick : t + 1; };
   const rows = [];
-  for (let i = 0; i + 1 < pr.length; i++) { const a = rel(pr[i]), b = pr[i + 1]; if (b - a < MIN_GAP) continue;
+  for (let i = 0; i + 1 < pr.length; i++) { const a = rel(pr[i]), b = pr[i + 1]; if (b - a < MIN_GAP || (o.at && !o.at(b))) continue;
     const s = P[a]; if (!s || s.mode === "wave") continue;   // the wave is all holds and releases: not a tap gap
     // spam: extra taps a quarter, half and three quarters into the gap; one that changes nothing (a tap in the air) is no way
     // at all. A gap is OPEN to spam when a tap changes the run and lives; BLOCKED otherwise. The same for the hold.

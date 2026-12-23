@@ -51,7 +51,7 @@ function open(file, o = {}) {
     if (f) { const j = JSON.parse(fs.readFileSync(f, "utf8")); events = j.events || j; } else { const c = require("./solutions.js").get(levelStr, true); events = c && c.events; } } }
   level = GD.parseLevel(levelStr);
   if (!Array.isArray(events)) throw new Error(name + ": no route");
-  return fromLevel(GD, level, events, { name, file });
+  return fromLevel(GD, level, events, { name, file, ...(o.at ? { within: o.at } : {}) });   // o.at(tick): only the moments it says yes to
 }
 
 // the world, the route as held spans, every state of the run, and a full state every STEP ticks to start replays from
@@ -64,7 +64,7 @@ function fromLevel(GD, level, events, extra = {}) {
     while (k < P.length && P[k].b <= t) k++; const p = P[k], held = !!p && t >= p.a && t < p.b;
     GD.step(w, s, { press: held && t === p.a, held }); path.push(clone(s)); }
   while (P.length && P[P.length - 1].a >= path.length - 1) P.pop();   // a route that dies: the clicks after it say nothing
-  const L = { GD, level, w, P, ev, snap, path, clone, killers: new Set(), clears: !!s.done, end: path.length - 1, ...extra };
+  const L = { GD, level, w, P, ev, snap, path, clone, killers: new Set(), clears: !!s.done, end: path.length - 1, within: () => true, ...extra };
   L.block = t => GD.progressX(path[Math.max(0, Math.min(path.length - 1, Math.round(t)))]) / 30;
   // the state just before tick t, the route's own inputs up to there
   L.at = t => { const q = clone(snap[Math.floor(Math.max(0, t) / STEP)]); let j = 0; while (q.tick < t) { const u = q.tick; while (j < P.length && P[j].b <= u) j++; const p = P[j], h = !!p && u >= p.a && u < p.b; GD.step(w, q, { press: h && u === p.a, held: h }); } return q; };
@@ -104,7 +104,7 @@ function fly(L, mode, t, end, R, noise) { const { GD, w, path } = L, s = L.at(t)
 const CHECK = {
   // every moment a player could take this jump: which of them clear the thing it is for, and how many of those then die further on
   trap(L, say) { const { P, path } = L, span = Math.round(K.READ_MS / MS); L.traps = [];
-    P.forEach((p, i) => { const s = path[p.a]; if (!s || !s.grounded || (s.mode !== "cube" && s.mode !== "robot")) return;
+    P.forEach((p, i) => { const s = path[p.a]; if (!s || !L.within(p.a) || !s.grounded || (s.mode !== "cube" && s.mode !== "robot")) return;
       const nx = P[i + 1], until = Math.min(nx ? nx.a : L.end, p.a + 1.4 * TPS), prev = P[i - 1] ? P[i - 1].b + 1 : 0;
       const none = L.play(L.at(p.a), [], until + 40); if (!none.dead) return;   // left out, nothing kills: "useless" says so
       const end = reachOf(L, none.killer, none.x); let clear = 0, trap = 0, kill = null, near = 1e9;
@@ -121,14 +121,14 @@ const CHECK = {
     for (let i = 1; i < ms.length; i++) { const a = ms[i - 1], b = ms[i], g = (b.x - a.x) / 30; if (g > 0.5 && g < 8 && Math.abs(b.y - a.y) < 300) { const k = L.path.findIndex(s => s.x >= b.x); if (k > 0) say("double", k, `two mode portals ${g.toFixed(1)} blocks apart (${L.GD.objInfo(a.id).mode}, ${L.GD.objInfo(b.id).mode})`, g); } } },
 
   useless(L, say) { const { P } = L, same = (q, t) => { const b = L.path[t]; return b && Math.abs(q.y - b.y) < 0.6 && Math.abs(q.vy - b.vy) < 0.3 && q.grav === b.grav && q.mode === b.mode; };
-    P.forEach((p, i) => { const s = L.path[p.a]; if (FLY.has(s.mode) && s.mode !== "ufo" && s.mode !== "swing") return;
+    P.forEach((p, i) => { const s = L.path[p.a]; if (!L.within(p.a)) return; if (FLY.has(s.mode) && s.mode !== "ufo" && s.mode !== "swing") return;
       const rest = P.slice(i + 1), nx = rest[0], q = L.at(p.a); L.play(q, [], nx ? nx.a : L.end); if (q.dead) return;
       // back on the route's own state, or on to the end of the level, with every later input as it is
       let ok = same(q, q.tick); if (!ok) { L.play(q, rest, L.end + 5, z => (z.tick % 24 === 0 && same(z, z.tick) ? (ok = true) : false)); ok = ok || q.done; }
       if (ok) say("useless", p.a, "a click that changes nothing: the level clears without it", 1); }); },
 
   ignore(L, say) { const { P, path } = L; let covered = -1;
-    for (let t = STEP; t < L.end - TPS; t += STEP) { if (t < covered) continue; const best = { n: 0 };
+    for (let t = STEP; t < L.end - TPS; t += STEP) { if (t < covered || !L.within(t)) continue; const best = { n: 0 };
       for (const how of ["nothing", "holding", "lazy taps"]) { if (how === "lazy taps" && FLY.has(path[t].mode)) continue;
         const spans = how === "nothing" ? [] : how === "holding" ? [{ a: t, b: 1e9 }] : Array.from({ length: 40 }, (_, i) => ({ a: t + i * 96, b: t + i * 96 + 12 }));
         const q = L.play(L.at(t), spans, L.end), e = q.done ? L.end : q.tick; const m = path[t].mode; let to = t; while (to < e && path[to] && path[to].mode === m) to++;   // inside the part it starts in
@@ -239,7 +239,7 @@ const CHECK = {
   out(L, say) { const { path, P } = L, C = cellsOf(L), col = []; path.forEach((s, k) => { const c = Math.floor(s.x / 30); if (!col[c]) col[c] = { lo: 1e9, hi: -1e9 }; const r = Math.floor(s.y / 30); col[c].lo = Math.min(col[c].lo, r); col[c].hi = Math.max(col[c].hi, r); });
     const beyond = s => { const c = Math.floor(s.x / 30), r = Math.floor(s.y / 30), b = col[c]; if (!b || (r >= b.lo - 1 && r <= b.hi + 1)) return 0; const g = r > b.hi ? 1 : -1; let wall = false; for (let q = r - g; g > 0 ? q > b.hi : q < b.lo; q -= g) if (C.any(c, q)) { wall = true; break; }
       if (!wall) return 0; for (let q = r + g, n = 0; n < 14; q += g, n++) if (C.any(c, q)) return 0; return g; };
-    const seen = []; const stop = P.length ? P[P.length - 1].b : L.end; for (let t = K.OUT_EVERY; t < stop; t += K.OUT_EVERY) { const taps = (gap, len) => Array.from({ length: Math.ceil(K.OUT_LOOK * TPS / gap) }, (_, i) => ({ a: t + i * gap, b: t + i * gap + len }));
+    const seen = []; const stop = P.length ? P[P.length - 1].b : L.end; for (let t = K.OUT_EVERY; t < stop; t += K.OUT_EVERY) { if (!L.within(t)) continue; const taps = (gap, len) => Array.from({ length: Math.ceil(K.OUT_LOOK * TPS / gap) }, (_, i) => ({ a: t + i * gap, b: t + i * gap + len }));
       for (const [how, spans] of [["letting go", []], ["holding", [{ a: t, b: 1e9 }]], ["tapping fast", taps(30, 12)], ["tapping slowly", taps(96, 20)], ["one long press", [{ a: t, b: t + 60 }]]]) { let from = -1, side = 0, hit = null;
         L.play(L.at(t), spans, Math.min(L.end, t + K.OUT_LOOK * TPS), z => { const g = beyond(z); if (g !== side || !g) { side = g; from = z.tick; } if (g && z.tick - from >= K.OUT_S * TPS) hit = { x: z.x, tick: from, g }; return !!hit; });
         if (hit && hit.tick < stop && !seen.some(q => q.g === hit.g && Math.abs(q.x - hit.x) < 900)) { seen.push(hit); say("out", t, `${how} gets ${hit.g > 0 ? "over" : "under"} the whole picture and lives there, from block ${Math.floor((hit.x) / 30)}`, 1, hit.tick); } } } },
@@ -258,7 +258,7 @@ const BAD = { trap: n => 0.4 + 0.6 * n, spike: n => 0.3 + 0.7 * n, double: () =>
   idle: n => 0.1 * n, flip: () => 0.3, fast: () => 0.7, free: n => 0.15 + 0.05 * n, same: n => 0.05 * n, noflip: n => 0.02 * n, short: () => 0.5, wait: n => 0.3 * n, drop: n => 0.4 + 0.1 * n, rush: () => 0.8, bare: n => 0.4 + 0.3 * n, out: () => 1, pit: n => Math.min(0.6, 0.02 * n) };
 
 function find(L, o = {}) { const out = [], only = o.only || KINDS;
-  for (const k of KINDS) { if (!only.includes(k)) continue; const t0 = Date.now(); CHECK[k](L, (kind, tick, text, n, to) => { const r = { kind, t: +(tick / TPS).toFixed(2), ...(to ? { to: +(to / TPS).toFixed(2) } : {}), block: +L.block(tick).toFixed(1), mode: L.path[Math.min(L.end, Math.round(tick))].mode, text, n, bad: +Math.min(1, BAD[kind](n || 0)).toFixed(2) }; out.push(r); if (o.say) o.say(r); }, o); if (o.time) o.time(k, Date.now() - t0); }
+  for (const k of KINDS) { if (!only.includes(k)) continue; const t0 = Date.now(); CHECK[k](L, (kind, tick, text, n, to) => { if (!L.within(tick)) return; const r = { kind, t: +(tick / TPS).toFixed(2), ...(to ? { to: +(to / TPS).toFixed(2) } : {}), block: +L.block(tick).toFixed(1), mode: L.path[Math.min(L.end, Math.round(tick))].mode, text, n, bad: +Math.min(1, BAD[kind](n || 0)).toFixed(2) }; out.push(r); if (o.say) o.say(r); }, o); if (o.time) o.time(k, Date.now() - t0); }
   return out.sort((a, b) => a.t - b.t); }
 module.exports = { open, fromLevel, find, stretches, room, KINDS, K };
 

@@ -13,7 +13,7 @@
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
-const SV = require("./sceneview.js");
+const SV = require("./sceneview.js"), { ONE } = require("./io.js");
 const STEP = 0.25, CELL = 30, FILL = 0.65, HOLE = 5, MIN_S = 1;
 // soft glows and light disks (1764 / 1765, 1886-1890 glows, 1293 gradient shading) light the scene but are not things in it
 const GLOW = new Set([1764, 1765, 1886, 1887, 1888, 1889, 1890, 1293]);
@@ -35,7 +35,7 @@ function sampleAt(P, t) {
 
 function check(file, o = {}) {
   const P = SV.prepare(file, o), T = P.endT, out = { name: P.R.name, file, endT: +T.toFixed(2), runs: [], issues: [], series: [] };
-  for (let t = 0.5; t <= T - 0.25; t += STEP) out.series.push(sampleAt(P, t));
+  for (let t = 0.5; t <= T - 0.25; t += STEP) if (ONE.inSec(t)) out.series.push(sampleAt(P, t));
   if (!out.series.length) return out;
   const fs_ = out.series.map(s => s.fill).sort((a, b) => a - b); out.median = +fs_[Math.floor(fs_.length / 2)].toFixed(3);
   const bad = s => s.fill < FILL && s.hole >= HOLE;

@@ -258,6 +258,22 @@ The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make
   dies out of memory: keep `--max-old-space-size=8192` in it.
 - `tools/tickhash.js` runs on all cores less one (`--jobs`): every level in ~3 min.
 
+**The checks after a fix** (2026-12-23, the same level, 4 cores):
+
+| what | before | after | how |
+|---|---|---|---|
+| `rules.js`, all 145 rules | did not finish in 9 min on GDLM 113, 573 s on GDLM 111 | 49 s warm, 95 s cold | one read level, one world and one route shared by all rules (`io.js` `ONE`), rules on all cores, and the slowest scans looked up by column |
+| `rules.js` after a one-spot fix | the same | 21 s | `--since <old.gdlvl>` or `--from B --to B`: only the presses, moments and pieces there, the same findings |
+| timing windows after one spike went | 68 s | 13 s | windows carried from the last version (`carryWindowCache`): only a press whose searched ticks could meet a changed piece is measured again; a deco change costs 4 s |
+| "deco over player" | 27 s | 7 s | `VFX.poseAt(V, t)`: a group is posed when asked for, not every group at every moment |
+| the tests | one by one | all cores | `node tools/testall.js [--changed]` |
+| routes that die after a physics change | a full solve each, 13-50 min | full Hellgate remade (GDLM 103): 10 repairs, 202 s | `node tools/routefix.js --all`: searched only where the route dies |
+
+- A new rule that loops over presses, moments or pieces asks `ONE.inTick(t)`, `ONE.inSec(s)`, `ONE.inX(x)` first (or takes `at`): all
+  true on a full run. Its findings must name a place ("block N", "at N s"), or they land in the "not about one place" list.
+- A field that holds object indices inside a state goes into `STATE_REFS` (lib/physics.js), or carried windows are lost when an
+  object is inserted before it. Changing physics, difficulty or incsolve empties every window cache once.
+
 ## A deco-only change (2026-12-01, Evgeni: "no 14minutes" for a Hellgate re-deco)
 
 The deco pass alone (`decochunk.js build --spec specs/44_hellgate_short.json --only h` = make.js --look on the saved route)

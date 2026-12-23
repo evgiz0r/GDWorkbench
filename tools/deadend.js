@@ -19,7 +19,7 @@ function deadends(GD, objects, header, events, o = {}) {
   const off = p => { const c = Math.floor(p.x / 30); let d = Infinity; for (let k = c - 1; k <= c + 1; k++) { const b = band.get(k); if (b) d = Math.min(d, p.y < b[0] ? b[0] - p.y : p.y > b[1] ? p.y - b[1] : 0); } return d; };
   const pre = events.slice().sort((a, b) => a.tick - b.tick);
   let lastX = -1e9;
-  for (let t0 = every; t0 < pth.length - 240; t0 += every) {
+  for (let t0 = every; t0 < pth.length - 240; t0 += every) { if (o.at && !o.at(t0)) continue;   // o.at(tick): only from the moments it says yes to
     const before = pre.filter(e => e.tick < t0), held = before.length && before[before.length - 1].type === "press";
     const pats = { "let go": held ? [{ tick: t0, type: "release" }] : [], hold: held ? [] : [{ tick: t0, type: "press" }], tap: held ? [{ tick: t0, type: "release" }, { tick: t0 + 2, type: "press" }, { tick: t0 + 3, type: "release" }] : [{ tick: t0, type: "press" }, { tick: t0 + 1, type: "release" }] };
     for (const [name, ev] of Object.entries(pats)) {
