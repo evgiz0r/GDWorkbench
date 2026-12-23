@@ -2289,3 +2289,10 @@ Five probe runs of GDLM 121 (route, all presses 40 ms early, all late, two held-
   the sim, 289 rows of the route to 1.05 units. `GDLM_FREESAME=0` = the old rule; the committed levels with Free Mode play the same.
 - **A portal hidden by opacity 0 still draws its effects**: a ring as he touches it and the yellow disc over his head. Keys 116 (No
   Effects) and 507 on the portal take them off in our writer; confirmed in round 3 (stills: no ring, no disc).
+
+## One-tick triggers behind a spawn delay (2026-12-23, UNCHECKED in GD)
+
+An end (3600), teleport (3022), options (2899) or gravity (2066) trigger acts in one tick. Spawned by a 1268 with a delay (key 63) it acted the moment the
+spawn was read: the skydive lab's end, 20 s away, cleared the level on tick 12. It now waits in `s.pend` for its tick, as a repeated trigger already did
+(lib/physics.js fireTriggers; `GDLM_ONCEWAIT=0` = the old rule). No other committed level spawns one of the four with a delay, so no saved route changes.
+Test `node tests/concepts.js`; GD has the last word when a concept lab is played (LABS.md).
