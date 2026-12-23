@@ -1225,3 +1225,8 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - **Press an orb inside it, not on its way in** (the full Hellgate's first GD run, 2026-12-23: a tilted dash orb pressed 5 ticks before the
   cube reached it was taken 9 ticks later in GD and killed the run at 96%): a press held into an orb depends on the exact edge of its
   box; the route's press lands 5+ ticks after the player is inside. `tools/earlyorb.js <level>` lists the presses that lean on it.
+- **Mode and speed changes on the beat, the song's biggest hit is the level's biggest moment** (Evgeni 2026-12-23, the full Hellgate): the player takes the
+  portal within 60 ms of a beat; the biggest late hit gets a speed change, a new look and an effect of its own. `tools/beatmarks.js`.
+- **A long level has acts** (same message): each phase of the song has its own look, structure material and sky effect, and the play
+  itself moves on (easy and slow -> 2x and hard -> calm -> build -> the one 3x part). `tools/actdeco.js`, brief `sections[].act`.
+- **No gravity portals in a swing**, wide easy routes over the screen's height; a wave is made of different phrases, not one wobble.

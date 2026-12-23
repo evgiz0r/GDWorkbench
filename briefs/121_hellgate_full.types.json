@@ -2,7 +2,188 @@
  "name": "GDLM 121 hellgate full",
  "desc": "The whole of Hellgate, start to end, another mode in every part.",
  "out": "specs/121_hellgate_full.json",
- "dress": "forge",
+ "dress": {
+  "style": "forge",
+  "acts": [
+   {
+    "t": 0,
+    "look": "abyss",
+    "turn": "storm",
+    "skin": "contour",
+    "fx": [
+     "beams"
+    ],
+    "scenes": [
+     "graves",
+     "forest"
+    ],
+    "beat": 4
+   },
+   {
+    "t": 26.89,
+    "look": "steel",
+    "turn": "deep",
+    "skin": "facet",
+    "fx": [
+     "rain"
+    ],
+    "rain": 0.35,
+    "scenes": [
+     "wrecks",
+     "viaduct"
+    ]
+   },
+   {
+    "t": 40.14,
+    "looks": [
+     "war",
+     "blood"
+    ],
+    "turn": "storm",
+    "skins": [
+     "hatch",
+     "brick"
+    ],
+    "belt": true,
+    "fx": [
+     "rain",
+     "bolts",
+     "tail",
+     "slash"
+    ],
+    "rain": 0.9,
+    "scenes": [
+     "forge",
+     "volcano",
+     "gate",
+     "oilfield"
+    ]
+   },
+   {
+    "t": 66.62,
+    "looks": [
+     "crystal",
+     "storm"
+    ],
+    "turn": "deep",
+    "skin": "arrows",
+    "fx": [
+     "aurora"
+    ],
+    "scenes": [
+     "islands",
+     "crystals",
+     "cages"
+    ]
+   },
+   {
+    "t": 92.68,
+    "looks": [
+     "deep",
+     "hush"
+    ],
+    "turn": "steel",
+    "skin": "flute",
+    "fx": [
+     "beams"
+    ],
+    "scenes": [
+     "cathedral",
+     "cave",
+     "serpent"
+    ],
+    "beat": 4
+   },
+   {
+    "t": 122.9,
+    "looks": [
+     "neon",
+     "crystal"
+    ],
+    "turn": "storm",
+    "skins": [
+     "arrows",
+     "facet"
+    ],
+    "fx": [
+     "aurora",
+     "sweep",
+     "slash",
+     "tail"
+    ],
+    "scenes": [
+     "ropeway",
+     "stairs",
+     "arena",
+     "dragon"
+    ]
+   },
+   {
+    "t": 162.6,
+    "looks": [
+     "blood",
+     "war"
+    ],
+    "turn": "storm",
+    "skin": "vein",
+    "belt": true,
+    "fx": [
+     "rain",
+     "bolts",
+     "sweep"
+    ],
+    "bolts": 4,
+    "sweep": 4,
+    "scenes": [
+     "skulls",
+     "colossus",
+     "storm"
+    ]
+   },
+   {
+    "t": 189.09,
+    "look": "blaze",
+    "skins": [
+     "hatch",
+     "vein"
+    ],
+    "fx": [
+     "burst",
+     "rain",
+     "tail",
+     "slash"
+    ],
+    "scenes": [
+     "gate",
+     "volcano"
+    ]
+   },
+   {
+    "t": 205.6,
+    "looks": [
+     "dawn",
+     "dawn",
+     "home"
+    ],
+    "turn": "home",
+    "skins": [
+     "facet",
+     "contour"
+    ],
+    "fx": [
+     "beams"
+    ],
+    "scenes": [
+     "castle",
+     "city",
+     "forest"
+    ]
+   }
+  ],
+  "bang": {
+   "t": 189.09
+  }
+ },
  "song": 343707,
  "to": 227.9,
  "exactEnd": true,

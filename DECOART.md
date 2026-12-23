@@ -1204,6 +1204,28 @@ build: 20,947 objects in 8 groups, route still clears, wbshots clean. Lag: the a
 capped at 8000 objects split evenly over the sections until a GD run measures frame times on it (probe frame log,
 `tools/lagstress.js gd`). Test `node tests/areafx.js`.
 
+### Acts: a long level with phases you can feel (2026-12-23, `tools/actdeco.js`)
+
+Evgeni on the full Hellgate: "a 4-minute song and it has a lot of different phases and vibes. And these are not felt at all"; "much
+more dark ... colour changing, much more effects that are seen but not ruining the gameplay"; "structures ... half empty, half with
+squares"; "189 seconds, one of the biggest beats ... nothing is felt". So the living forge takes ACTS (one per phase of the song):
+
+    "dress": { "style": "forge", "bang": { "t": 189.09 },
+      "acts": [ { "t": 0, "look": "abyss", "turn": "storm", "skin": "contour", "fx": ["beams"], "scenes": ["graves"] }, ... ] }   (t = level seconds)
+
+- **looks** (12 night palettes: `node tools/actdeco.js list`): a dark body, one bright outline, a sky that is dark on top. One hue
+  family per act and a `turn` it goes to half way through a long section. The lake, lamps and falls take the look's own hue: molten
+  orange mixed into a blue sky is brown.
+- **skins**: one material over every structure of the act (nested lines, facets, slanted bars, flutes, arrows, bricks, veins), also on
+  pieces one cell thick (most of a generated level is). No windows, no empty insides. Light falls in from the edge in three thin
+  steps (unbroken inlines, mitred): gradient tiles per edge read as patches, and fan out into spokes on a curve.
+- **fx**: rain of fire, lightning, light shafts, sky sweeps, sky curtains, a burst turning behind the play, a tail behind a fast
+  player, a flash where a spider jumps. All behind the structures; a shaft is two strips of plain squares turned a little apart
+  (blended triangles show their seams).
+- **the bang**: three beats before it the light goes out (sky, structures, lake; hazards stay), then on the hit everything is lit in
+  the new act's colours at once, shards fly out and the screen shakes. One a level.
+- Belts, the breaking lake wave and lightning belong to the burning acts only: an effect everywhere is felt nowhere.
+
 ### The living forge: structures that work to the song (2026-12-21, `tools/forgedeco.js`)
 
 **Its light, as bright as meant (2026-12-22):** the horizon's heat (0.3) and the light shafts / torch glows (0.1) were written as plain
