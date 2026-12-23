@@ -1,0 +1,27 @@
+# The four concept labs in GD (probe mod, PC, 2026-12-23)
+
+CONCEPTS.md has the ideas. Every run is the lab's planned route, played from its file (nothing installed), 60 fps.
+
+## Round 1: as first built
+| lab | GD | first difference from the sim | fps median / 1% low | load |
+|---|---|---|---|---|
+| skydive | cleared 2 of 2 | tick 4655 (19.4 s), under 1 unit | 60 / 58 | 248 ms |
+| rewind | cleared 2 of 2 | none | 60 / 57 | 184 ms |
+| waterline | cleared 2 of 2 | none | 60 / 58 | 152 ms |
+| echo room | died 3 of 3, tick 2270 (9.46 s), on his own echo | 12 echo groups set to 0.8-2.525 s: none trails by more than 1.99 s | 60 / 55 | 149 ms |
+
+- The cause: follow player y (1814) remembers his height for 1.99 s only, in whole 0.01 s (PHYSICS.md "Follow player y remembers 1.99 s").
+  With that rule the sim dies on tick 2272.
+- Seen in the pictures, not in the viewer: rewind's arrows drawn upright and a red grid in its sky (a cross-fade of many squares; now one
+  colour turn), skydive's cave crystals cut flat.
+
+## Round 2: after the fixes
+| lab | GD | difference from the sim | fps median / 1% low | load |
+|---|---|---|---|---|
+| echo room (echoes 4, 2 and 1 beats behind) | cleared 3 of 3 | tick 458, 2.5 units in height: three jumps leave a tick early in GD, back in step after each | 60 / 58 | 115 ms |
+| rewind | cleared 1 of 1 | none | | |
+| skydive | cleared 1 of 1 | tick 4654, under 0.9 units | | |
+
+- The echoes trail him by 1.600, 0.800 and 0.400 s, each within 0.8 units (rms); the second is gone by 15.1 s; the end (door, town, sun) as drawn.
+- Left, small: very faint upright lines in rewind's sky at 7 s, a hairline seam in its arrows, a few flat-topped light facets in the crystals.
+- Open: why a held jump leaves one tick early in the echo room (tick 458) while the other three labs match.
