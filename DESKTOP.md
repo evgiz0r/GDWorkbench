@@ -47,4 +47,6 @@ Build: `node tools/desktopchaos.js --draw` (~20 s) -> `levels/gdlm_126_desktop_c
 Cleared 2 of 2 on the first try, a steady 60 fps (2026-12-23; knowledge/labs/gdlm_concepts_runs.md "Round 5"). Not installed, not uploaded.
 Played there as GDLM 125, renamed 126 the same evening (the doll house tower has 125).
 **GD's own pictures showed slivers of background past the shelves between the storeys** (grid lines and window tops between the ragged pixel edge and the black behind it, 49-63 s): since then the black goes nearly to the other storey's edge, and `T.lid` lies over a storey that is not there yet. A drawing-only change: `tools/playsame.js` says both versions play tick for tick alike.
+**With the new turns** (commit ccffc6d8, 2026-12-23): cleared 2 of 2 again on the first try, 60 fps, 1% low 58. Its 15 pictures of the turns are on the PC
+(`local/shots/desktop126_turns`) and were only checked there for being complete; nobody has held them beside the viewer's yet.
 Open: his verdict in the viewer. GD's progress bar runs back at the two turns, as in any level with mirror turns.
