@@ -494,7 +494,9 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   move hitboxes. Lab: GDLM 63 (`tools/lab63.js`). PHYSICS.md "Dual" and "Moving objects".
 - `lib/runcache.js` -- GD.run without replaying what an earlier run on the same world already played (exact: starts at the
   first differing input, joins the cached run once the state is identical); tools/io.js installs it, so every tool that
-  loads GD through io.js gets it (the planner's thousands of runs: 17x faster in `tests/runcache.js`). `GDLM_RUNCACHE=0` = off.
+  loads GD through io.js gets it (the planner's thousands of runs: 17x faster in `tests/runcache.js`). `GDLM_RUNCACHE=0` = off. A tool that tries many changes on one level runs the route
+  once first in the world it will use and passes `until` (`maxTicks` is not an option of `GD.run`): every try then starts at its own change (PERF.md "One section of a built level made again").
+  A build made only to time or test something: `GDLM_WORKBENCH=0`, or it lands in Evgeni's viewer.
 - `lib/difficulty.js` -- difficulty score from a solution: the human route (one tap per jump), per-input
   timing windows; the score is v2 since 2026-11-28 (`scoreV2`, `DIFF_V2`: jump timing + slips, flight room per second, wave
   windows, gravity / duals, fitted on the 21 mains vs his ranking and stars; `logAttemptsV1` the old timing + lapse model fitted on the user's real runs; DIFFICULTY.md "v2 is the score", with his reasons per main level); see DIFFICULTY.md
