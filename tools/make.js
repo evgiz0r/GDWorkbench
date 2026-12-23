@@ -828,7 +828,7 @@ function make(specFile, specObj, opts = {}) {
   if (r.ok && spec.thin !== false && (spec.thin || spec.dress)) { const io = require("./io.js"), R = io.readGdlvl(out), t = require("./thin.js").thin(R, r.events, { dt: 0.1 });
     // GD fades each object in and out at the screen's sides by its own centre: a dressed level is pictures of many small pieces, so
     // its deco stays as it is there (keys 64 / 67, tools/gdedge.js; seen on Canvas Run in GD 2026-12-23; "enterFade": true = GD's fade)
-    const flat = spec.enterFade ? [] : require("./gdedge.js").still(R.level.objects.filter(o => (GD.objInfo(o.id) || {}).kind === "decoration"));
+    const flat = spec.enterFade ? [] : require("./gdedge.js").still(R.level.objects.filter(o => !["trigger", undefined].includes((GD.objInfo(o.id) || {}).kind)));
     if (t.before > t.after || flat.length) io.writeGdlvl(out, R.rec, R.level); console.log("   " + t.note + " (tools/thin.js)"); }
   // save the solution (the human route, natural replay) so the viewer and the phone replay it, not solve it again
   // r: the check's solve (indicators have no hitbox, so it still holds)

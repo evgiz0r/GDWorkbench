@@ -1277,7 +1277,11 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - [ ] Dash orbs leave room for the jump into them, the press and the release: `tools/dashease.js` 0 tight (45 / 45 / 40 ms at least; aim 120+ for the release).
   - [ ] No part to sit out, no click that does nothing: `awkward.js` ignore / useless, cured by `tools/mustplay.js`.
   - [ ] Never two mode portals of one mode in a row (his "double swing portal"): `awkward.js` double.
-  - [ ] No hole, cut floor or stray post where two pieces meet: `tools/joinseal.js`, `holes.js`.
+  - [ ] No hole, cut floor or stray post where two pieces meet, and no dip right at a mode portal (NOTCH; a wave died on its far side in GD,
+        2026-12-23): `tools/joinseal.js`, `holes.js`.
+  - [ ] Moving parts of a block's design stay inside the block at the far end of their travel; fold lines of two curved walls never cross
+        (actdeco.js flute, forgedeco.js `owns`): look at a frame mid-beat, no number check yet.
+  - [ ] Portals, orbs, spikes and blocks don't fade in at the screen's side, so the next target is seen in full: make.js (`gdedge.still`).
   - [ ] The next platform or dash target is in the picture before the click, and the zoom is not one close value all level: `awkward.js` unseen, `tools/camplan.js`.
   - [ ] The end: no dead no-play (an auto on the beat, `tools/autoend.js`), and floor and roof run on past the last frame (forge does it; `tools/endfall.js` for the floor under the player). Not caught by a tool yet: a structure cut off in view in other dressings.
   - [ ] A wave slides only in a tight tube or to pass a gap: `flowcheck.js` / `flybench.js` slide share.

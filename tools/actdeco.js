@@ -108,9 +108,10 @@ function skins(ctx) {
       for (let r = Math.floor(y0 / 30); r * 30 < y1; r++) for (let c = Math.floor(x0 / 30); c * 30 < x1; c++) if (has(c, r) && skinC(c, r) === sk && !took.has(key(c, r)) && deep(c * 30 + 15, r * 30 + 15, 13.5)) for (const e of [1, -1]) B(211, c * 30 + 15, r * 30 + 15 + e * 4.6, { ch: S + mod(mod(r, 2) ? c : -c, NS), zo: 2, sx: 0.52, sy: 0.13, rot: (mod(r, 2) ? 45 : -45) * e }, sk); }
     else if (sk === "flute") {   // organ pipes: a pipe a column with its own shine, in each a column of light that climbs on the beat and sinks again, a bright rim on top; neighbours take turns
       for (let c = Math.floor(x0 / 30); c * 30 < x1; c++) { const x = c * 30 + 15; cut([[x, y0], [x, y1]], 13, sk, run => { const a = run[0][1], b = run[run.length - 1][1], h = b - a, at = (dx, w, ch, zo, a, b, g) => { const h = b - a, m = Math.ceil(h / 148); for (let i = 0; i < m; i++) B(211, x + dx, a + (i + 0.5) * h / m, { ch, zo, sx: +(w / 30).toFixed(3), sy: +((h / m + 0.6) / 30).toFixed(3), groups: g || [] }, sk); }; if (h < 8) return;
-          at(0, 21, AC.FACE2, 2, a, b); if (h < 44) { at(0, 12, S + mod(c, NS), 4, a + h * 0.2, b - h * 0.2); return; }
-          const room = Math.min(h, 260), top = a + 16 + (room - 44) * (0.54 + 0.3 * Math.sin(c * 0.62) + 0.16 * Math.sin(c * 1.7)), g = grp(x, mod(c, 2) ? "H1" : "H2"), t2 = Math.max(a + 14, Math.min(b - 30, top));
-          at(0, 15, AC.FC + 3, 3, a, t2 + 2); at(0, 15, AC.FC + 3, 3, Math.max(a, t2 - 60), t2, g); at(0, 15, S + mod(c, NS), 4, t2, t2 + 3.6, g); if (h > 100) at(0, 9, S + mod(c, NS), 4, t2 - 9, t2 - 7, g); }); } } }
+          at(0, 21, AC.FACE2, 2, a, b); if (h < 62) { at(0, 12, S + mod(c, NS), 4, a + h * 0.2, b - h * 0.2); return; }
+          // the piston stamps 22 down: what moves starts 23 over the pipe's foot, or it came out under the block (GD, 109 and 121 s, 2026-12-23)
+          const room = Math.min(h, 260), top = a + 16 + (room - 44) * (0.54 + 0.3 * Math.sin(c * 0.62) + 0.16 * Math.sin(c * 1.7)), g = grp(x, mod(c, 2) ? "H1" : "H2"), t2 = Math.max(a + 26, Math.min(b - 30, top));
+          at(0, 15, AC.FC + 3, 3, a, t2 + 2); at(0, 15, AC.FC + 3, 3, Math.max(a + 23, t2 - 60), t2, g); at(0, 15, S + mod(c, NS), 4, t2, t2 + 3.6, g); if (t2 > a + 34) at(0, 9, S + mod(c, NS), 4, t2 - 9, t2 - 7, g); }); } } }
   // a slat in every cell, all of them turning a quarter turn: half of them on one beat, the other half on the next
   // cut rock and cut crystal: a big facet over 2 x 2 cells, small ones where that doesn't fit; each on one of the facet lights, a seam along its long side
   const took = new Set(); for (const pass of [2, 1]) for (const [c, r] of cells) { const sk = skinC(c, r), x = c * 30 + 15, y = r * 30 + 15; if (!has(c, r)) continue;

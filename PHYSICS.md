@@ -130,7 +130,7 @@ not seen in the user's game yet.
   degrees), mini 2 (63.4 degrees); y is moved by the line, and the stored vy (what the next mode
   inherits) is +-speed with no mini factor. Contact box half 5 (mini 3), dies when its 1.5 half box
   enters a solid, keeps 10 (mini 6) off the band's floor and roof.
-- **A D-armed wave crossing a flat face in one tick is set on it (2026-12-14, UNCHECKED in GD).** A mini wave at 2x moves ~3.5 units a tick, so its 1.5-unit kill box could be inside a D-tiled roof before the touch rule saw it (RainbowRoad v18, a mini wave held into its room's roof). With `s.dArm > 0` a kill-box overlap with a face it reached this tick (within |vy| + 4) snaps it to the face, speed 0. `GDLM_WAVE_DCROSS=old` = the kill. Needs a probe run of a mini wave held into a D roof.
+- **A D-armed wave crossing a flat face in one tick is set on it (2026-12-14; its front face kills since GD's run of 2026-12-23, see "A slope's tip").** A mini wave at 2x moves ~3.5 units a tick, so its 1.5-unit kill box could be inside a D-tiled roof before the touch rule saw it (RainbowRoad v18, a mini wave held into its room's roof). With `s.dArm > 0` a kill-box overlap with a face it reached this tick (within its own step + 1 unit) snaps it to the face, speed 0. `GDLM_WAVE_DCROSS=old` = the kill. Needs a probe run of a mini wave held into a D roof.
 - **Wave under a ceiling slope (2026-12-20, measured).** Hellgate 1:34 v16 played by the probe mod died at game tick 7479
   (31.2 s), rising into a flipped 1338 at (10245,165). From tick 7082 GD's wave sat 6.98 units above the sim's: the sim
   pulled an unarmed wave down onto the ceiling slope as it turned down (vy -5.77) and held it there 3 ticks at 7226. Now an
@@ -2230,6 +2230,15 @@ switch for the old rule; with all four every sampled row up to the death is with
   22249-22263). `GDLM_SHIPCEIL=0`.
 - **An upside-down ball or ship rides a ceiling slope 15 / cos(angle) under its line**, as the cube does (ticks 22243-22248). `GDLM_UDRIDE=0`.
 - **A full-size ball's head stops 15 under a block** (ticks 14474, 15738), the mini's 9. `GDLM_BALLHEAD=9` = 9 for both.
+
+**The fourth play (2026-12-23, dead on tick 29511, 122.96 s) gave two more** (`knowledge/labs/gdlm121_full_run9.txt`):
+- **A full-size ship lands on and rides a floor slope on the cube's foot rule**: centre 15 / cos(angle) over the line (21.21 at 45 degrees),
+  held a tick at the top, then thrown by the ticks it rode (2.798 after 9). The sim had used the ship's corner. `GDLM_SHIPFOOT=0` = old.
+- **A D tile does not save a wave that flies into a block's FRONT**: it dies there within 3 units of the face. Only a top or underside it
+  crossed this tick (within its own step + 1 unit) sets it down. `GDLM_WAVE_DSIDE=old`.
+  routecheck over 222 levels: the D rule breaks no route; the ship rule breaks four that no GD run ever checked (`gdlm_111_tower_5` at 48.6%,
+  `gdlm_80_hellgate_chase` and its `_chase` at 43%, planned `gdlm_113_rainbow_road` earlier than before): likely wrong in GD too, re-solve
+  before any of them is shown again.
 
 `node tests/fly_tip.js`; numbers in `knowledge/labs/gdlm121_full_run8.txt`. routecheck over 226 files: two old paused levels lose their
 route (`gdlm_44_hellgate_full`, `gdlm_103_hellgate_full`, not repaired), no release level does.

@@ -881,7 +881,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **`tools/playnotes.js <level> [--route r.json]`** -- his notes on Hellgate 1:34 v25 read off the route (Evgeni 2026-12-22): FREE FLIP (gravity portals doing a click's job), STIFF WAVE (short even legs), DIP (a hole before a ground portal), SAME MODE (a mode portal that changes nothing), LONG JOIN (1.6 s+ with no input across a change), EMPTY (1.3 s+ with none inside one part; `handpolish.js --empty` fills them); rules.js "play notes"; test `node tests/playnotes.js`.
 - **The hand's tools on a built level** (Evgeni 2026-12-23, full Hellgate; all work on the spec + route, in the real physics, and keep a change only while the route clears; tests `node tests/handtools.js`, `node tests/answers.js`):
   - **`tools/swapsection.js <spec> --sec 9 --type smoothswing [--opts ..] [--atgate] [--write]`** one section made again at the same columns, nothing after it moves in time; `--W` its width, `--atgate` starts at the portal.
-  - **`tools/joinseal.js <spec> [--at a-b] [--pits] [--write]`** gaps, slots and wave pits where two pieces meet, closed. **`tools/gateopen.js <spec> --route r [--write]`** a mode change where a tap / hold / let-go kills gets a ramp, a level roof, a fill.
+  - **`tools/joinseal.js <spec> [--at a-b] [--pits] [--write]`** gaps, slots, dips at a mode portal and wave pits where two pieces meet, closed. **`tools/gateopen.js <spec> --route r [--write]`** a mode change where a tap / hold / let-go kills gets a ramp, a level roof, a fill.
   - **`tools/mustplay.js <spec> --route r [--write]`** no part a player can sit out, no click that does nothing. **`tools/dashease.js <spec|level> [--route r]`** the time each dash orb leaves (jump into it, press, release), TIGHT under 45 / 40 ms.
   - **`tools/calmroute.js <spec> --route r --at t,t [--write]`** the planned flight moved where a hand has room. **`tools/camplan.js <spec> --route r [--write]`** zoom per part, a breath on the song's moments, and the next platform / dash target in view before the click (no y offsets in band modes: they move the band).
   - **`tools/autoend.js <spec> --route r --bpm B [--write]`** the last seconds play themselves on pads, on the half beats. **`tools/playpic.js <spec|level> --at a-b`** the play of a stretch as a picture, ~4 s, no make. **`tools/actlab.js`** a built level tried with other act keys.
@@ -1180,7 +1180,8 @@ Confirmed:
   changes; upside down and slopes going up unmeasured. knowledge/labs/gdlm121_full_run4.txt.
 - A ship on the very point of a 45-degree slope is held a tick and thrown off at 2.222; let go under a falling ceiling slope it follows the
   line from vy -2; an upside-down ball / ship rides a ceiling slope 15 / cos(angle) under it; a ball's head stops 15 under a block (the full
-  Hellgate's third GD play, 2026-12-23, dead on tick 23093). lib/physics.js `SHIPTIP`, `SHIPCEIL`, `UDRIDE`, `BALLHEAD`; `node tests/fly_tip.js`;
+  Hellgate's third GD play, 2026-12-23, dead on tick 23093). The fourth play (tick 29511): a ship rides a floor slope 15 / cos(angle) over its line,
+  and a D tile does not save a wave flying into a block's front. lib/physics.js `SHIPTIP`, `SHIPCEIL`, `UDRIDE`, `BALLHEAD`, `SHIPFOOT`, `WAVE_DSIDE`; `node tests/fly_tip.js`;
   PHYSICS.md "A slope's tip".
 - An orb turned off the grid is touched by its turned box and the player's turned box, both ways (the full Hellgate's GD run,
   2026-12-23: three -45 degree dash orbs taken 5-9 ticks later than the box around them gave; now 0-3). Press a turned orb well
