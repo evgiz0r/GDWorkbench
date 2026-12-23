@@ -18,6 +18,7 @@
 "use strict";
 const AC = { SKIN: 928, FACE: 932, FACE2: 933, RAIN: 934, BOLT: 935, RAY: 936, RAY2: 937, TOUCH: 938, BEAM: 939, FLASH: 940, VEIL: 941, G1: 942, G2: 943, G3: 944, VN: 945, VG: 949, HG: 950, HZ: 951, FC: 954, HB: 958, HL: 959 };
 const NS = 4, NV = 4, NH = 3, NF = 4;   // so many skin lights, crack lights, hazard lights, facet lights
+const CRACK_GAP = 0.95;   // blocks between one crack and the next
 // AIR: the sky from its top down to the horizon. dim 1: taken as written
 const LOOKS = {
   abyss: { dim: 1, AIR: [[5, 5, 17], [10, 9, 32], [34, 15, 50], [128, 44, 58]], BODY: [25, 21, 48], DEEP: [20, 17, 40], SLOT: [9, 7, 18], STRIPE: [255, 118, 70], LINE: [178, 154, 255], MOLT: [255, 128, 62], IRON: [48, 44, 80] },
@@ -128,12 +129,17 @@ function skins(ctx) {
     else if (sk === "flute") for (const d of [-7.5, 7.5]) P1(d, 0, 4, 8.5); else if (sk === "arrows") for (const e of [1, -1]) P1(0, e * 2.7, 9, 3.2, 45 * e);
     else if (sk === "vein") { P1(-7.5, 0, 16.5, 1.8, r % 2 ? 20 : -20, { ch: AC.VN + mod(c * 2, NV), groups: [] }); P1(7.5, 0, 16.5, 1.8, r % 2 ? -20 : 20, { ch: AC.VN + mod(c * 2 + 1, NV), groups: [] }); } }
   // lightning in the rock: thin white-hot cracks from an edge inwards, forking; a tight glow round them, the light runs along each from the edge to its tip
-  { const seen = new Set(); for (const [c, r] of cells) { if (skinC(c, r) !== "vein" || !has(c, r) || hash(c, r, 3) > 0.46) continue; const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([a, b]) => !any(c + a, r + b)); const inner = !dirs.length && hash(c, r, 5) < 0.24; if (inner) dirs.push(hash(c, r, 6) < 0.5 ? [1, 0] : [0, 1]); if (dirs.length !== 1) continue;
-      const k = Math.floor(c / 4) + "," + Math.floor(r / 4); if (seen.has(k)) continue; seen.add(k); const [dx, dy] = dirs[0];
-      const grow = (px, py, a, i, N, th, side) => { for (; i < N; i++) { const l = (0.42 + hash(c, r, 20 + i + side) * 0.5) * (side ? 0.8 : 1), nx = px + Math.cos(a) * l, ny = py + Math.sin(a) * l; if (![[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([u, v]) => inS(nx + u, ny + v)) || belt(Math.floor(nx), Math.floor(ny)) || ny * 30 < FLOOR) break; const w = Math.max(1.2, th - i * 0.13);
-        const X = (px + nx) * 15, Y = (py + ny) * 15, rot = +(-a * 180 / Math.PI).toFixed(1); B(211, X, Y, { ch: AC.VN + i % NV, zo: 5, sx: +((l * 30 + 1) / 30).toFixed(3), sy: +(w / 30).toFixed(3), rot }, "vein"); B(211, X, Y, { ch: AC.VG, z: "T2", zo: 1, sx: +((l * 30 + 5) / 30).toFixed(3), sy: +((w + 5) / 30).toFixed(3), rot }, "vein");
-        px = nx; py = ny; if (!side && (i === 2 || i === 5)) grow(px, py, a + (i === 2 ? 0.85 : -0.95), i + 1, i + 4, th - 0.3, 50 + i * 7); a += (i % 2 ? 1 : -1) * (0.45 + hash(c, r, 40 + i + side) * 0.75); } };
-      grow(c + 0.5 + dx * 0.4, r + 0.5 + dy * 0.4, Math.atan2(-dy, -dx) + (hash(c, r, 7) - 0.5) * 1.1, 0, 11, 2.6, 0); } }
+  // Each crack is planned whole before it is drawn: it stops a block short of any other crack, forks at most twice, starts clear of the outline,
+  // and a crack of under 3 pieces is not drawn (the full Hellgate in GD, 2026-12-23: tangled knots brighter than the spikes at 187 and 199 s, stubs
+  // at 163 and 175 s, pale patches where the glow ran over the outline)
+  { const seen = new Set(), drawn = []; for (const [c, r] of cells) { if (skinC(c, r) !== "vein" || !has(c, r) || hash(c, r, 3) > 0.46) continue; const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([a, b]) => !any(c + a, r + b)); const inner = !dirs.length && hash(c, r, 5) < 0.24; if (inner) dirs.push(hash(c, r, 6) < 0.5 ? [1, 0] : [0, 1]); if (dirs.length !== 1) continue;
+      const k = Math.floor(c / 4) + "," + Math.floor(r / 4); if (seen.has(k)) continue; const [dx, dy] = dirs[0], segs = [];
+      const grow = (px, py, a, i, N, th, side) => { const mine = []; for (; i < N; i++) { const l = (0.42 + hash(c, r, 20 + i + side) * 0.5) * (side ? 0.8 : 1), nx = px + Math.cos(a) * l, ny = py + Math.sin(a) * l; if (![[0, 0], [0.36, 0], [-0.36, 0], [0, 0.36], [0, -0.36]].every(([u, v]) => inS(nx + u, ny + v)) || belt(Math.floor(nx), Math.floor(ny)) || ny * 30 < FLOOR) break;
+        if (drawn.some(q => Math.hypot(q[0] - nx, q[1] - ny) < CRACK_GAP) || (side && segs.some(q => !mine.includes(q) && Math.hypot(q[2] - nx, q[3] - ny) < 0.55))) break;
+        const q = [px, py, nx, ny, a, l, Math.max(1.2, th - i * 0.13), i]; segs.push(q); mine.push(q); px = nx; py = ny; a += (i % 2 ? 1 : -1) * (0.45 + hash(c, r, 40 + i + side) * 0.75); }
+        if (!side) for (const f of [2, 5]) { const q = mine.find(x => x[7] === f); if (q) grow(q[2], q[3], q[4] + (f === 2 ? 0.85 : -0.95), f + 1, f + 4, th - 0.3, 50 + f * 7); } };
+      grow(c + 0.5 + dx * 0.24, r + 0.5 + dy * 0.24, Math.atan2(-dy, -dx) + (hash(c, r, 7) - 0.5) * 1.1, 0, 11, 2.6, 0); if (segs.length < 3) continue; seen.add(k);
+      for (const [px, py, nx, ny, a, l, w, i] of segs) { const X = (px + nx) * 15, Y = (py + ny) * 15, rot = +(-a * 180 / Math.PI).toFixed(1); B(211, X, Y, { ch: AC.VN + i % NV, zo: 5, sx: +((l * 30 + 1) / 30).toFixed(3), sy: +(w / 30).toFixed(3), rot }, "vein"); B(211, X, Y, { ch: AC.VG, z: "T2", zo: 1, sx: +((l * 30 + 4) / 30).toFixed(3), sy: +((w + 4) / 30).toFixed(3), rot }, "vein"); drawn.push([nx, ny], [(px + nx) / 2, (py + ny) / 2]); } } }
   // the light that falls in from the edge: two steps of it, mitred round every corner, from the outline to the dark inside
   for (const L of OL.inlines(lps, [[4.9, 3.6, 0], [9, 4.8, 1]], { solid: inS, skip: e => e.a[1] === e.b[1] && e.a[1] <= -DOWN, skipOff: d => -d })) { const c = Math.floor(L.x / 30), r = Math.floor(L.y / 30), a = (L.rot || 0) * Math.PI / 180, m = Math.max(1, Math.ceil(L.len / 148)), pl = L.len / m; if (L.len < 2) continue; n.light = (n.light || 0) + m;
     for (let i = 0; i < m; i++) { const d = (i + 0.5) * pl - L.len / 2; mark(put(211, L.x + Math.cos(a) * d, L.y - Math.sin(a) * d, { ch: AC.G1 + L.tag, z: "T1", zo: 6 - L.tag, sx: +((pl + 0.6) / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 }), comp.get(key(c, r))); } }

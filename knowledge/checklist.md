@@ -1287,3 +1287,5 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - [ ] A wave slides only in a tight tube or to pass a gap: `flowcheck.js` / `flybench.js` slide share.
   - [ ] Nothing crude follows the player (square, light, big trail): a small particle trail only (`tools/answers.js`). Not caught by a tool yet.
   - [ ] No saw half inside a ceiling's or floor's own row: `tools/sawblock.js --row` (the stepball / stepspider pieces still make them, genissues).
+  - [ ] Cracks / lightning in a structure never cross or knot, and stop clear of its outline: `tools/actdeco.js` plans each crack whole (`CRACK_GAP`). Not caught by a tool yet on other looks.
+  - [ ] No spike hidden behind a portal (Hellgate 163 s, seen only in GD's screenshots). Not caught by a tool yet.

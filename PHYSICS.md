@@ -2240,6 +2240,11 @@ switch for the old rule; with all four every sampled row up to the death is with
   `gdlm_80_hellgate_chase` and its `_chase` at 43%, planned `gdlm_113_rainbow_road` earlier than before): likely wrong in GD too, re-solve
   before any of them is shown again.
 
+**The fifth play cleared (2026-12-23, `knowledge/labs/gdlm121_full_run10.txt`)** and showed one more: **an upside-down spider holds on to a ceiling
+slope that climbs away from it** (ticks 31181-31245): vy 0, 13.5 / cos 45 under the line, tile after tile, level again at the flat end. The sim had
+let go and fallen after it. `GDLM_CEILSTICK=0` = old; `node tests/spider_slope.js`; the upside-down cube by the same rule is unmeasured. routecheck
+over the 48 levels with a spider: no route changes.
+
 `node tests/fly_tip.js`; numbers in `knowledge/labs/gdlm121_full_run8.txt`. routecheck over 226 files: two old paused levels lose their
 route (`gdlm_44_hellgate_full`, `gdlm_103_hellgate_full`, not repaired), no release level does.
 Lesson for flights: a ship whose route leans on a point of a wall has a window of a tick or two in GD; plan past points with room.

@@ -1181,7 +1181,8 @@ Confirmed:
 - A ship on the very point of a 45-degree slope is held a tick and thrown off at 2.222; let go under a falling ceiling slope it follows the
   line from vy -2; an upside-down ball / ship rides a ceiling slope 15 / cos(angle) under it; a ball's head stops 15 under a block (the full
   Hellgate's third GD play, 2026-12-23, dead on tick 23093). The fourth play (tick 29511): a ship rides a floor slope 15 / cos(angle) over its line,
-  and a D tile does not save a wave flying into a block's front. lib/physics.js `SHIPTIP`, `SHIPCEIL`, `UDRIDE`, `BALLHEAD`, `SHIPFOOT`, `WAVE_DSIDE`; `node tests/fly_tip.js`;
+  and a D tile does not save a wave flying into a block's front. The fifth play cleared; from it: an upside-down spider holds on to a climbing
+  ceiling slope (`CEILSTICK`, `node tests/spider_slope.js`). lib/physics.js `SHIPTIP`, `SHIPCEIL`, `UDRIDE`, `BALLHEAD`, `SHIPFOOT`, `WAVE_DSIDE`; `node tests/fly_tip.js`;
   PHYSICS.md "A slope's tip".
 - An orb turned off the grid is touched by its turned box and the player's turned box, both ways (the full Hellgate's GD run,
   2026-12-23: three -45 degree dash orbs taken 5-9 ticks later than the box around them gave; now 0-3). Press a turned orb well
