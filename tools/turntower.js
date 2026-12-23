@@ -131,6 +131,10 @@ function dress(L, opt = {}) {
   for (const a of P.gates) { if (a.kind === "big") continue; const both = a.kind === "spider" && P.gates.find(q => q.kind === "big" && Math.abs(q.b - a.b) < 1); const lo = E.lo(a.x), hi = E.hi(a.x), fl = a.speed ? false : flying(a.kind) || flying(a.mode), y0 = fl ? Math.max(lo + 4, a.y - (a.tall || 5) * 42) : Math.max(lo + 6, a.y - 16), y1 = fl ? Math.min(hi - 4, a.y + (a.tall || 5) * 42) : Math.min(hi - 6, a.y + 96);
     whole(a.x, RAIL, g => { const G = flatGate(Q, { c, x: a.x, y0, y1, kind: a.kind, g: [g], also: FACE.includes(a.b) ? "back" : null }); if (a.x < xEnd - 60) trg.push(...G.pass(xB(a.b))); }); void both; }
 
+  // after a turn: arrows along the long step under him, up to where he jumps
+  for (const b of FACE) { const x0 = xB(b), nx = press.find(q => q.x > x0 + 60), S = SKINS[skinAt(x0 + 90)].ledge; if (nx && on(x0)) for (let x = x0 + 90, i = 0; x < nx.x - 45; x += 45, i++) { const p = P.pads.find(q => q.dir > 0 && x > q.x0 + 8 && x < q.x1 - 8 && Math.abs(q.y + 15 - nx.y) < 8); if (!p) continue; const l = c.hideAtStart(c.group()), y = p.y - 12.5;
+    whole(x, STEP, g => { for (const [col, zo, w, G] of [[S.top, 68, 4, [g]], ["#ffffff", 69, 6, [g, l]]]) for (const k of [-1, 1]) bar(x - 4, y + k * 6, x + 4, y, w, col, "B2", zo, p.up ? G.concat(p.up) : G); }); al(x0 + 20 + i * 28, l, 1, 0.06); al(x0 + 80 + i * 28, l, 0, 0.3); } }
+
   // ---- THE END: the last floor is an open deck under the moon
   { const S = SKINS[12]; for (let k = D.slice(deck.x0 + 40); k * W < deck.x1; k += 2) { const X = (k + 0.5) * W; if (X > deck.x1 || !on(X)) continue; D.on(k, STEP + 2, g => { rect(X - 3, TOP - 1, X + 3, TOP + 24, S.ink, "B3", 70, g); disk(X, TOP + 27, 9, 9, S.ledge.top, "B3", 72, g); bar(X - W, TOP + 21, X + W, TOP + 21, 4, S.ledge.trim, "B3", 71, g); }); } }
 
@@ -141,7 +145,7 @@ function dress(L, opt = {}) {
   for (let i = 0; i < ST; i++) { const ch = c.channel(hex(skyAt(SKY[0], (i + 0.5) / ST)), { own: true }), y0 = cam0 - HY + i * 2 * HY / ST; own.push(ch); for (let j = -SIDE; j < 7 + SIDE; j++) Q.put(211, -HX + (j + 0.5) * 130, y0 + HY / ST, { ch, z: "B5", zo: 1, sx: 131 / 30, sy: (2 * HY / ST + 1) / 30, groups: [sky.g] }); }
   SKY.forEach((q, i) => { if (i) own.forEach((ch, j) => trg.push(K.colour(xB(q.b) + 0.1 * j, ch, hex(skyAt(q, (j + 0.5) / ST)), q.secs))); });
   // GD's own background lies behind that sky and shows at both sides while a mirror portal turns the picture round: it takes the sky's middle colour
-  SKY.forEach((q, i) => { if (i) trg.push(K.colour(xB(q.b), 1000, hex(mix(skyAt(q, 0.5), "#3a1c50", 0.45)), q.secs)); });
+  SKY.forEach((q, i) => { if (i) trg.push(K.colour(xB(q.b), 1000, hex(mix(skyAt(q, 0.5), "#3a1c50", 0.2)), q.secs)); });
   // A DEPTH behind him (tools/turnplaces.js has the words): it goes with him at mx of his speed between beat b0 and b1, stands still in the view where a
   // building turns before or after that, and fades in and out there. mx over 1 = it slides the other way, as the far side does while he goes round
   const turning = b => TURNS.some(w => xB(b) >= w.a && xB(b) < w.b), layer = (mx, my, b0, b1) => { const g = c.group(), x0 = b0 <= 0 ? 0 : xB(b0), x1 = b1 >= ENDB ? xEnd : xB(b1), sIn = b0 > 0 && mx < 1 && turning(b0 - 1), sOut = b1 < ENDB && mx < 1 && turning(b1 + 1), xs = b0 <= 0 ? 0 : xB(b0 - (sIn ? 10 : 3)), xe = b1 >= ENDB ? xEnd : xB(b1 + (sOut ? 8 : 4));
