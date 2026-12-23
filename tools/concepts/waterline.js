@@ -49,7 +49,7 @@ function hazards(P) {
   for (const l of list) { l.x = (l.x0 + l.x1) / 2; l.w = (l.x1 - l.x0) / 2;
     l.top = d => { const q = l.x + d; let v = -FOOT; for (const h of l.in) v = Math.max(v, (h.H + FOOT) * shape((q - h.x) / h.w) - FOOT); for (let i = 1; i < l.in.length; i++) { const [m, n] = [l.in[i - 1], l.in[i]]; if (q > m.x && q < n.x) { const u = (q - m.x) / (n.x - m.x); v = Math.max(v, m.H + (n.H - m.H) * u - 0.5 * Math.min(m.H, n.H) * Math.sin(Math.PI * u)); } } return v; };
     for (let d = -l.w + 4; d <= l.w - 4 + 0.1; d += 13) play.push(saw(l.x + d, W + l.s * (l.top(d) - r), r)); for (let y = 0; y < 330; y += 24) for (const e of [-1, 1]) play.push(saw(l.x + e * (l.w - 16 + 0.05 * y), W - l.s * (60 + y), 14)); }
-  for (let x = 700; x < P.path[P.path.length - 1].x; x += 40) play.push(saw(x, W + 372, 16), saw(x, W - 372, 16)); // nobody flies over or under the picture
+  for (let x = 420; x < P.path[P.path.length - 1].x; x += 40) play.push(saw(x, W + (x < 700 ? 300 : 372), 16), saw(x, W - 372, 16)); // nobody flies over or under the picture
   return { list, play };
 }
 

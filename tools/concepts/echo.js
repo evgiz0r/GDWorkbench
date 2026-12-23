@@ -56,6 +56,17 @@ function pins(k, S) { const T = CK.TPS, out = [], PY = -4000;
     k.mv(Math.max(0.03, up - 0.1), g, 0, y0 - s * 44 - PY, 0); k.mv(up, g, 0, s * 44, 0.22, 15); k.mv(best.t / T + 0.16, g, 0, -s * 44, 0.2, 14); k.mv(best.t / T + 0.4, g, 0, -(y0 - s * 44 - PY), 0); }
   return out; }
 
+// a clock weight on a rod comes down from the roof where he only has to run: high enough to pass under, too low for someone who holds the
+// button and hops along instead (none in the first second: a held start must not hurt)
+const WEIGHTS = [4.32, 7.52];
+function weights(k, S) { const T = CK.TPS, out = [], PY = 4000;
+  for (const t of WEIGHTS) { const x = Math.round(S.path[Math.round(t * T)].x), g = k.group(), Y = F + 44, up = Math.max(0.03, t - 0.75);
+    for (const h of [15, 29]) { const q = O(8, x, PY + h, { ...HIDE, 57: String(g) }, { rot: 180 }); q.r = 180; out.push(q); }
+    k.poly([[x, PY], [x - 15, PY + 40], [x + 15, PY + 40]], "#05060c", "B3", 10, g); k.poly([[x, PY + 6], [x - 10.5, PY + 37], [x + 10.5, PY + 37]], "#ff3b47", "B3", 11, g); k.poly([[x, PY + 15], [x - 4, PY + 34], [x + 4, PY + 34]], "#ffe0c8", "B3", 12, g);
+    k.rect(x - 15, PY + 38, x + 15, PY + 58, "#05060c", "B3", 10, g); k.rect(x - 12, PY + 40, x + 12, PY + 55, "#c98a45", "B3", 11, g); k.rect(x - 12, PY + 51, x + 12, PY + 55, "#f4d9a0", "B3", 12, g); k.rect(x - 2.5, PY + 56, x + 2.5, PY + H + 60, "#8a6a4a", "B3", 9, g);
+    const drop = up > 0.1 ? 90 : 0; k.mv(up - 0.02, g, 0, Y + drop - PY, 0); if (drop) k.mv(up, g, 0, -drop, 0.3, 15); k.mv(t + 0.2, g, 0, 120, 0.3, 14); k.mv(t + 0.55, g, 0, PY - Y - 120, 0); }
+  return out; }
+
 // an echo: pieces built at (0, 0) of a hidden corner, brought in when it steps out, walked by timed moves, its height GD's follow player y
 function ghosts(k, S) {
   const { K } = k, saws = [], T = CK.TPS, PX = -900, PY = F + H / 2, xOf = t => S.path[Math.max(0, Math.min(S.path.length - 1, t))].x;
@@ -78,13 +89,13 @@ function draw(S) {
   const mx = cx + 62, my = cy + 6; { const n = 60, ra = 94; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1.1) / n * 6.2832; bar(mx + ra * Math.cos(a), my + ra * Math.sin(a), mx + ra * Math.cos(b), my + ra * Math.sin(b), 7, "#0f0b20", "B4", 30, null, { opacity: 0.55 }); }
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, r0 = i % 3 ? 78 : 68; bar(mx + r0 * Math.cos(a), my + r0 * Math.sin(a), mx + 86 * Math.cos(a), my + 86 * Math.sin(a), i % 3 ? 4 : 7, "#f7e6c4", "B4", 31, null, { opacity: 0.3 }); }
     const c = k.group(), h1 = k.group(), h2 = k.group(); put0(k, mx, my, c); rect(mx - 2, my - 18, mx + 2, my + 74, "#f7e6c4", "B4", 33, h1, { opacity: 0.55 }); rect(mx - 4, my - 12, mx + 4, my + 46, "#f7e6c4", "B4", 32, h2, { opacity: 0.4 }); disk(mx, my, 15, 15, "#f7e6c4", "B4", 34);
-    for (let b = 0; b < 4 * LAPS.length + 7; b++) { rot(sec(b), h1, 30, 0.16, { center: c, ease: 18 }); if (b % 4 === 0) rot(sec(b), h2, 30, 0.3, { center: c, ease: 18 }); } }
+    for (let b = 0; b < 4 * LAPS.length + 7; b++) { rot(sec(b), h1, 30, 0.16, { centre: c, ease: 18 }); if (b % 4 === 0) rot(sec(b), h2, 30, 0.3, { centre: c, ease: 18 }); } }
   // ---- the building round the room, cut open: masonry, beams, wheels in the walls that turn with the clock
   const M0 = "#141021", M1 = "#221a36", M2 = "#2e2447", EDGE = "#f4d9a0"; rect(L - 420, F - 330, Q + 46, F, M0, "B2", 1); rect(L - 420, TOP, Q + 46, TOP + 330, M0, "B2", 1); rect(L - 420, F, L, TOP, M0, "B2", 1);
   for (const [y0, y1] of [[F - 210, F - 12], [TOP + 12, TOP + 210]]) for (let y = y0, r = 0; y < y1 - 8; y += 22, r++) for (let x = L - 300 + (r % 2) * 26; x < Q - 30; x += 52) if (R() < 0.62) rect(x, y, x + 47, y + 17, R() < 0.3 ? M2 : M1, "B2", 2);
   for (let y = F - 200, r = 0; y < TOP + 200; y += 22, r++) for (let x = L - 300 + (r % 2) * 26; x < L - 60; x += 52) if (R() < 0.55) rect(x, y, Math.min(x + 47, L - 14), y + 17, M1, "B2", 2);
   const wheel = (x, y, r, dir, c) => { const g = k.group(), o = k.group(); put0(k, x, y, o); disk(x, y, r * 2, r * 2, c, "B2", 8, g); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832; bar(x + (r - 3) * Math.cos(a), y + (r - 3) * Math.sin(a), x + (r + 9) * Math.cos(a), y + (r + 9) * Math.sin(a), 11, c, "B2", 8, g); } disk(x, y, r * 1.3, r * 1.3, M0, "B2", 9, g); for (let i = 0; i < 3; i++) { const a = i / 3 * 3.1416; bar(x - r * 0.8 * Math.cos(a), y - r * 0.8 * Math.sin(a), x + r * 0.8 * Math.cos(a), y + r * 0.8 * Math.sin(a), 6, c, "B2", 10, g); } disk(x, y, r * 0.5, r * 0.5, c, "B2", 11, g);
-    for (let b = 0; b < 4 * LAPS.length + 7; b++) rot(sec(b), g, dir * 22.5, 0.2, { center: o, ease: 18 }); };
+    for (let b = 0; b < 4 * LAPS.length + 7; b++) rot(sec(b), g, dir * 22.5, 0.2, { centre: o, ease: 18 }); };
   wheel(L + 96, F - 58, 34, 1, "#c98a45"); wheel(L + 163, F - 82, 24, -1, "#9a6638"); wheel(Q - 120, TOP + 60, 36, -1, "#c98a45"); wheel(Q - 48, TOP + 78, 25, 1, "#9a6638"); wheel(L - 50, cy + 40, 26, 1, "#9a6638");
   // the floor and the roof he runs on: thick beams with one bright edge
   for (const s of [1, -1]) { const y = s > 0 ? F : TOP, z = (a, b) => [Math.min(y - s * a, y - s * b), Math.max(y - s * a, y - s * b)], w = (a, b, c, zo, x0 = L - 420, x1 = s > 0 ? OUT + 700 : Q + 46) => { const [p, q] = z(a, b); rect(x0, p, x1, q, c, "B2", zo); }; w(0, 13, "#3b2a3f", 20); w(0, 4, EDGE, 21); w(13, 16, "#0a0714", 21); for (let x = L - 100; x < Q; x += 62) rect(x, z(4, 13)[0], x + 3, z(4, 13)[1], "#1a1126", "B2", 22); }
@@ -105,11 +116,12 @@ const put0 = (k, x, y, g) => k.put(k.K.obj(211, x, y, { groups: [g], props: { 13
 function finish(S, q) { const { k, Q, X0, pR } = q, sec = b => SONG.t0 + b * per, last = 4 * LAPS.length;
   // the right wall slides up out of his way once he is on his last lap; until then masonry hides the town
   const m = k.group(); k.rect(Q + 46, F - 330, Q + 460, F + H + 330, "#141021", "B2", 60, m); k.al(sec(last + 1), m, 0, 1.0); k.mv(sec(last + 1.5), pR, 0, H + 10, 0.8, 2); k.al(sec(last + 2.2), pR, 0, 0.3);
-  const eas = t => cx + CK.smooth((t - sec(last + 2.6)) / 3.4) * 900; k.camera(t => ({ x: Math.max(cx, Math.min(eas(t), k.posAt(t).x + 90)), y: cy }), [[0, 1.0], [sec(21), 0.97, 1.2, 1], [sec(37), 0.94, 1.2, 1], [sec(last + 2.5), 1.05, 1.6, 1]]); }
+  k.at((S.path.length - 8) / CK.TPS, k.K.trig(3600, 0, {}));
+  const out = t => CK.smooth((t - sec(last + 1.8)) / 1.7); k.camera(t => ({ x: Math.min(S.path[S.path.length - 1].x - 10, cx + (k.posAt(t).x + 70 - cx) * out(t)), y: cy }), [[0, 1.0], [sec(21), 0.97, 1.2, 1], [sec(37), 0.94, 1.2, 1], [sec(last + 2.5), 1.05, 1.6, 1]]); }
 
 module.exports = { play, draw, ghosts, SONG };
 if (require.main === module) {
   const S = play(); console.log("presses", S.presses.length, "of beats", S.presses.join(" "), "\nmeetings", S.meet.map(m => `${((m.t - SONG.t0) / per).toFixed(1)}:${m.y - m.e > 0 ? "over" : "under"}`).join(" "), "\nseconds", (S.path.length / 240).toFixed(1));
-  const q = draw(S), saws = ghosts(q.k, S).concat(pins(q.k, S)); finish(S, q); const i = process.argv.indexOf("--out"), lvl = q.k.save(S.objs.concat(saws), S.events, i > 0 ? process.argv[i + 1] : BASE, { cover: true, tuck: true });
+  const q = draw(S), saws = ghosts(q.k, S).concat(pins(q.k, S), weights(q.k, S)); finish(S, q); const i = process.argv.indexOf("--out"), lvl = q.k.save(S.objs.concat(saws), S.events, i > 0 ? process.argv[i + 1] : BASE, { cover: true, tuck: true });
   if (process.argv.includes("--vet")) { const v = BP.vet(GD, lvl.objects, lvl.header, S.events, { t0: SONG.t0, period: per, cap: 32 }); console.log("clears", v.clears, "skips", v.skips.join(" ") || "none", "\nwindows", v.wins.map(q => `${q.b}${q.up ? "up" : ""}:${q.ms}`).join(" ")); }
 }

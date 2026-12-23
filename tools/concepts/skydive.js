@@ -58,6 +58,7 @@ function juts(S, R) {
 const slab = (x0, y0, x1, y1) => O(8, (x0 + x1) / 2, (y0 + y1) / 2, { 128: ((x1 - x0) / 6).toFixed(3), 129: ((y1 - y0) / 12).toFixed(3), ...HIDE });
 function solids(S, R, J) {
   const { XC, edge } = S, out = [], yEnd = R.world[TK(SPLASH)].y - 20, L = XC - HW, Q = XC + HW, ySplash = R.world[TK(SPLASH)].y;
+  for (let x = -300; x < L - 24; x += 90) out.push(slab(x, Y0 - 262, Math.min(x + 90, L - 24), Y0 - 236));   // the street: a missed roof ends there, not far under the picture
   for (let y = Y0 - 24; y > yEnd; y -= 110) for (const x of [L - 24, Q + 4]) out.push(slab(x, y - 112, x + 20, y));
   for (const j of J) { const w = j.b > WAVE, a = j.side < 0 ? L : j.tip, b = j.side < 0 ? j.tip : Q; if (!w) out.push(slab(a + (j.side > 0 ? 2 : 0), j.y - j.h / 2 + 2, b - (j.side < 0 ? 2 : 0), j.y + j.h / 2 - 2)); else for (const [u, h] of [[0, 1], [0.62, 0.62], [0.84, 0.3]]) { const len = b - a, x0 = j.side < 0 ? a : b - len * (u === 0 ? 0.66 : u === 0.62 ? 0.88 : 0.98), x1 = j.side < 0 ? a + len * (u === 0 ? 0.66 : u === 0.62 ? 0.88 : 0.98) : b; out.push(slab(x0, j.y - j.h * h / 2, x1, j.y + j.h * h / 2)); } }
   return out;
