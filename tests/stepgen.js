@@ -79,3 +79,12 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
     ds = z.actions.filter(q => q.dash); if (z.planOk && ds.some(q => q.dash.rot)) break; }
   if (!z.planOk || !ds.some(q => q.dash.rot) || !z.map.some(l => /[Q↗↘]/.test(l))) { console.error("dash", z.planOk, JSON.stringify(ds.map(q => q.dash))); process.exit(1); }
   console.log("stepgen dash ok"); }
+// size and speed changes inside a section (design.size / design.speedIn, 2026-12-23): taken on the way, back before the end, the plan
+// clears, and a player who lets go / holds / taps after a size change lives (tools/gengrace.js); a speed stretch keeps presses in
+// columns of the start speed and says how much sooner the piece ends (z.timeOff)
+{ const SG2 = require("../tools/sectiongen.js"), GC = require("../tools/gengrace.js");
+  for (const [t, seed] of [["stepball", 2], ["stepspider", 2], ["stepcube", 1], ["steprobot", 4]]) {
+    const z = SG2.make(t, { tier: "hard", seed, cols: 72, bpm: 130, design: { size: 1, speedIn: 1 } }), ch = z.actions.filter(q => q.a === "size" || q.a === "speed");
+    if (!z.planOk || !ch.length || ch.length % 2 || !/normal|1x/.test(ch[ch.length - 1].to) || GC.check(z).length || (ch.some(q => q.a === "speed") && !(z.timeOff < 0))) {
+      console.error("changes", t, seed, z.planOk, z.timeOff, JSON.stringify(ch.map(q => q.a + "@" + q.at + ">" + q.to)), JSON.stringify(GC.check(z))); process.exit(1); } }
+  console.log("stepgen changes ok"); }
