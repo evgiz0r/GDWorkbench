@@ -1641,6 +1641,22 @@ function joinBuilt(spec) {
   if (g.length || k.length) console.log(`joins: ${g.length} mode portal(s) sealed, ${k.length} cliff-edge spike(s) left out (before the solve)`);
   return { sealed: g.length, cliffs: k.length };
 }
+// THE LATE BLOCKS KEEP THE ROUTE (2026-12-22, Hellgate 3:51: the join check cleared, then the gate sealing put a block in the
+// corner a climbing wave cuts right after its portal, and make.js searched for 20+ min for a way that was gone): blocks written
+// after the join check (from index n0 on) are tried with its route; the one nearest a death that the bare layout does not have goes
+function keepRoute(spec, n0, file) {
+  const S = spec.seedPresses || [], added = () => spec.objects.slice(n0).filter(Array.isArray); if (!added().length || !S.length || S.some(q => q.t == null)) return 0;
+  const { GD } = require("./io.js"), MK = require("./make.js"), HP = require("./handpolish.js"), T = GD.PHYS.TPS, ev = HP.evOf(S.map(q => ({ a: Math.round(q.t * T), b: Math.round((q.t + q.hold) * T) }))), out = [];
+  const run = objects => { const log = console.log; let l; console.log = () => {}; try { l = MK.build({ ...spec, objects }, file || "spec").level; } finally { console.log = log; } return GD.run(GD.makeWorld(l.objects, l.header), ev); };
+  if (!run(spec.objects.slice(0, n0)).done) { console.log("   late blocks: the route does not clear without them either, left as they are"); return 0; }
+  for (let k = 0; k < 40; k++) {
+    const r = run(spec.objects); if (r.done) break;
+    const e = r.path[r.path.length - 1], q = added().map(o => ({ o, d: Math.hypot(o[1] * 30 + 15 - e.x, o[2] * 30 + 15 - e.y) })).sort((a, b) => a.d - b.d)[0]; if (!q) break;
+    spec.objects.splice(spec.objects.lastIndexOf(q.o), 1); out.push(`${q.o[1]}:${q.o[2]}`); }
+  if (out.length) console.log(`   late blocks: ${out.length} taken out again, in the route's way (${out.join(", ")})`);
+  return out.length;
+}
+function lateBlocks(spec, file) { const n0 = spec.objects.length; joinBuilt(spec); wallFoot(spec); return keepRoute(spec, n0, file); }
 function carryFixes(oldSpec, spec, only) {
   const oi = oldSpec.sectionsInfo || [], ni = spec.sectionsInfo || [];
   const gen = sp => { const g = []; let fix = false; for (const x of sp.objects || []) { if (typeof x === "string") { fix = /^\/\/ tools\/(?!typebuild)/.test(x); continue; } if (!fix && Array.isArray(x)) g.push(x); } return g; };
@@ -1748,6 +1764,16 @@ function joinCheck(brief, r, bo, rounds = 4) {
           const w2 = GD.makeWorld(l2.objects, l2.header);
           if (GD.run(w2, sd.events).done) { level = l2; w = w2; nl++; } else { spec.objects = keep; left++; } }
         if (nl || left) console.log(`   join check: ${nl} lone block(s) in the air made saws${left ? `, ${left} left (the route or a hazard needs them)` : ""}`);
+      }
+      // NO CRACK BETWEEN A FILLED BLOCK AND A SLOPE (2026-12-22, the full Hellgate at 123.8 s; his "weird glitches on the floors"): a
+      // fill set against a slope's low side leaves a wedge of air drawn as a horn; the slope becomes a block, all at once or one by
+      // one, only while the route still clears (tools/holes.js cracks, rules.js "holes")
+      if (brief.crackFill !== false) {
+        const all = require("./holes.js").cracks(level).map(q => [q.block, q.row]); let nc = 0;
+        const flat = cs => { const keep = spec.objects, k = new Set(cs.map(c => c.join())); spec.objects = keep.map(o => Array.isArray(o) && o[0] === "slope" && k.has(o[1] + "," + o[2]) ? ["block", o[1], o[2]] : o);
+          const log = console.log; let l2; console.log = () => {}; try { l2 = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+          const w2 = GD.makeWorld(l2.objects, l2.header); if (!GD.run(w2, sd.events).done) { spec.objects = keep; return; } level = l2; w = w2; nc += cs.length; };
+        if (all.length) { flat(all); if (!nc && all.length > 1) all.forEach(c => flat([c])); console.log(`   join check: ${nc} of ${all.length} crack(s) between a block and a slope closed`); }
       }
       // EVERY TRANSITION'S GRACE, BY ADDING STRUCTURE (2026-12-22, Hellgate 1:34 v25): a hold, a tap or no press right after a mode /
       // size change that dies on a block gets a D tile (wave) or the roof carried back to the portal (ball / spider), each only
@@ -1882,7 +1908,7 @@ function toTimed(events) {
     out.push(rel ? { t: +(e.tick / TPS).toFixed(6), hold: +((rel.tick - e.tick) / TPS).toFixed(6) } : { t: +(e.tick / TPS).toFixed(6), hold: 0.02, open: true }); }
   return out;
 }
-module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, bandPortalY, blockSlide, closeBelow, joinCheck, toTimed, joinPad, joinPrev, JOIN: { LEAD, TAIL0, FLEX, PRE, SETTLE_S } };
+module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, bandPortalY, blockSlide, closeBelow, joinCheck, keepRoute, toTimed, joinPad, joinPrev, JOIN: { LEAD, TAIL0, FLEX, PRE, SETTLE_S } };
 
 // THE CHECKS AFTER MAKE (judge, secret ways, view, deco and joint sheets, deco geometry -> <level>.report.txt). A --section run
 // starts them in the background (Evgeni 2026-12-01: "i want the joining at least to be almost instant"): the swapped level is
@@ -2058,7 +2084,7 @@ if (require.main === module) {
   if (a.includes("--map")) console.log(r.map.join("\n"));
   const out = path.join(ROOT, brief.out);
   if (ONLY && OLDSPEC && !a.includes("--dry")) carryFixes(OLDSPEC, r.spec, ONLY);
-  if (!a.includes("--dry")) { joinBuilt(r.spec); wallFoot(r.spec); }
+  if (!a.includes("--dry")) lateBlocks(r.spec, a[0]);
   fs.writeFileSync(out, JSON.stringify(r.spec, null, 1) + "\n");
   fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), r.map.join("\n") + "\n");   // the joined layout as text (columns = blocks)
   console.log("-> " + brief.out + (a.includes("--run") ? "" : "  (then: node tools/make.js " + brief.out + ", or --run for the whole flow)"));
@@ -2152,7 +2178,7 @@ if (require.main === module) {
       let r2 = build(brief, { dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre), avoid: avoidAll, label: "reroll build" });
       if (!a.includes("--no-joincheck") && brief.joinCheck !== false) r2 = joinCheck(brief, r2, { pins: PINS, avoid: avoidAll, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre });
       steps.push({ label: "reroll layout", ms: Date.now() - tR - runs.filter(q => q.t0 >= tR).reduce((x, q) => x + (q.r.ms || 0), 0) });
-      joinBuilt(r2.spec); wallFoot(r2.spec); fs.writeFileSync(out, JSON.stringify(r2.spec, null, 1) + "\n"); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), r2.map.join("\n") + "\n");
+      lateBlocks(r2.spec, a[0]); fs.writeFileSync(out, JSON.stringify(r2.spec, null, 1) + "\n"); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), r2.map.join("\n") + "\n");
       // a rerolled layout that make cannot clear (its join check ran out of rounds) is never kept, however few patches it has:
       // the fixers stop on a broken route and would count 0 (short Hellgate copy, 2026-12-01)
       const mr = run(["tools/make.js", brief.out], "make again (rerolled)"), clears = mr.status === 0 && !/NOT BEATABLE/.test(mr.stdout || "");

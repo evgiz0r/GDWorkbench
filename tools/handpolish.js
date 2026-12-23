@@ -12,7 +12,7 @@
 //        level plays exactly as before. Kept only when: the route clears, the press is needed (dies without it), its window is
 //        150 ms+ (WIN) with every later input held where it is, and nothing touches the player that did not before.
 //   --empty [1.2]            the same for stretches with no input INSIDE a part (tools/playnotes.js EMPTY), with --joins or alone
-//   --floors                 notches in floors and ceilings filled, lone blocks in the air joined to a structure or taken out
+//   --floors                 notches in floors and ceilings filled, wedges between a block and a slope closed, lone blocks in the air joined to a structure or taken out
 //   --grace                  a mode change where holding, letting go or a stray tap dies within 0.5 s (tools/transitions.js): the piece that
 //        kills is taken out, one at a time (at most GRACE_MAX), only while the route plays exactly as before, no press it needed
 //        becomes free, and no hole is cut into a floor. A change it can't open this way is said, for a hand edit.
@@ -148,6 +148,10 @@ function floorEdits(S) {
   let filled = 0, left = []; for (const h of require("./holes.js").check({ objects: S.objs }).holes) { const add = []; for (let i = 0; i < h.w; i++) add.push(["block", h.block + i, h.row]);
     if (add.some(q => G.has(q[1] + "," + q[2]))) { left.push(h.block + ":" + h.row + " (something in it)"); continue; }
     const e = { why: `a notch in the ${h.side} at block ${h.block} filled`, add }, a = keeps(e, h.block, h.block + h.w); if (a) { take(e, a); filled++; } else left.push(h.block + ":" + h.row); }
+  // a wedge of air between a block and a slope's low side (holes.js cracks): the slope becomes a block
+  let shut = 0; for (const k of require("./holes.js").cracks({ objects: S.objs })) { const e = { why: `the crack beside the slope at block ${k.block} closed`, del: [["*", k.block, k.block, k.row, k.row]], add: [["block", k.block, k.row]] };
+    if (S.objs.some(o => cell(o).join() === k.block + "," + k.row && !["solid", "slope", "deco"].includes(kindOf(o)))) continue; const a = keeps(e, k.block, k.block); if (a) { take(e, a); shut++; } else left.push(`crack ${k.block}:${k.row}`); }
+  log.push(`   cracks closed: ${shut}`);
   log.push(`   notches: ${filled} filled${left.length ? ", left " + left.join(", ") : ""}`);
   for (const comp of require("./loneblock.js").ofLevel(GD, S.objs)) { const c0 = comp[0][0], c1 = comp[comp.length - 1][0], tries = [];
     for (const up of [1, -1]) for (const [c, r] of comp) { const add = []; for (let i = 1; i <= 9; i++) { const k = G.get(c + "," + (r + up * i)); if (k === "solid") { if (add.length) tries.push({ n: add.length, e: { why: `the lone block at ${c}:${r} joined to the structure ${up > 0 ? "above" : "below"}`, add } }); break; } if (k || r + up * i < 0) break; add.push(["block", c, r + up * i]); } }
@@ -162,7 +166,10 @@ function applyEdit(S, e) { const objs = S.objs.filter(o => !(e.del || []).some(q
   const r = run(objs, S.header, P); return { ok: r.ok, objs, P, why: r.ok ? "" : `dies at ${(r.end / TPS).toFixed(2)} s (${r.why})` }; }
 
 function load(specFile, levelFile) { const spec = JSON.parse(fs.readFileSync(specFile, "utf8")), base = path.basename(specFile).replace(/\.json$/, ""), lf = levelFile || path.join("levels", "gdlm_" + base + ".gdlvl"), rf = lf.replace(/\.gdlvl$/, ".route.json");
-  const { rec, level: L } = io.readGdlvl(lf), R = JSON.parse(fs.readFileSync(rf, "utf8")); return { spec, base, lf, rf, R, rec, L, objs: playOf(L), header: L.header, P: pressesOf(R.events), grid: spec.grid, offset: spec.offset || 0 }; }
+  // the play as the spec builds it, not the dressed file: tools/thin.js hollows block insides there, and the floor checks read
+  // those as notches and lone blocks (85 wrong edits on the full Hellgate, 2026-12-22); --level x.gdlvl works on that file as it is
+  const { rec, level: L0 } = io.readGdlvl(lf); let L = L0; if (!levelFile) { const log = console.log; console.log = () => {}; try { L = M.build(spec, specFile).level; } finally { console.log = log; } }
+  const R = JSON.parse(fs.readFileSync(rf, "utf8")); return { spec, base, lf, rf, R, rec, L, objs: playOf(L), header: L.header, P: pressesOf(R.events), grid: spec.grid, offset: spec.offset || 0 }; }
 
 module.exports = { joinClicks, graceEdits, floorEdits, applyEdit, load, playOf, pressesOf, evOf, run };
 if (require.main === module) {

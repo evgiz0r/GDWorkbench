@@ -442,7 +442,7 @@ function apply(level, events, spec) {
       opts = Object.assign({}, SO, { budget: Math.max(3000, left) });
       console.log(`   structures: object budget ${opts.budget} (${level.objects.length} objects before the pass, ${hollowAfter} block insides to hollow after it, mark ${LB.MARGIN_OBJ})`); }
     const r = pass(level, events, opts, spec);
-    level.objects.push(...r.objects); level.header = r.header;
+    for (const o of r.objects) level.objects.push(o); level.header = r.header;
     if (hollowAfter) { const t = require("./thin.js").thin({ level }, events, { cull: false }); console.log("   structures: " + t.note); }
     // NO GLOW ON DRESSED BLOCKS (Evgeni 2026-11-28: "why is our block design not crisp?"): GD draws its own soft glow
     // sprite round blocks 1-7 (square_0N_glow) unless the object's key 96 ("no glow") is 1. Our design covers the block,

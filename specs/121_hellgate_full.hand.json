@@ -1,0 +1,2239 @@
+[
+ {
+  "why": "grace, robot to spider at 40.1 s: the low roof starts at the portal, so a hold rides it instead of hitting its face",
+  "add": [
+   [
+    "block",
+    447,
+    8
+   ],
+   [
+    "block",
+    448,
+    8
+   ],
+   [
+    "block",
+    449,
+    8
+   ],
+   [
+    "block",
+    450,
+    8
+   ],
+   [
+    "block",
+    451,
+    8
+   ],
+   [
+    "block",
+    452,
+    8
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "grace, ball to swing at 66.0 s: the saws at the way in become the roof, a stray tap rides it",
+  "del": [
+   [
+    "*",
+    768,
+    770,
+    8,
+    8
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    768,
+    8
+   ],
+   [
+    "block",
+    769,
+    8
+   ],
+   [
+    "block",
+    770,
+    8
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "grace, robot to ball at 86.4 s: the roof carried back to the portal, a stray tap lands on it",
+  "add": [
+   [
+    "block",
+    1013,
+    7
+   ],
+   [
+    "block",
+    1014,
+    7
+   ],
+   [
+    "block",
+    1015,
+    7
+   ],
+   [
+    "block",
+    1016,
+    7
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "grace, ship to wave at 123.5 s: a low roof with D tiles from the portal on, a held wave slides under it",
+  "add": [
+   [
+    "block",
+    1405,
+    10
+   ],
+   [
+    "block",
+    1406,
+    10
+   ],
+   [
+    "block",
+    1407,
+    10
+   ],
+   [
+    1755,
+    1405,
+    9,
+    {
+     "props": {
+      "129": "3"
+     }
+    }
+   ],
+   [
+    1755,
+    1406,
+    9,
+    {
+     "props": {
+      "129": "3"
+     }
+    }
+   ],
+   [
+    1755,
+    1407,
+    9,
+    {
+     "props": {
+      "129": "3"
+     }
+    }
+   ],
+   [
+    1755,
+    1408,
+    9,
+    {
+     "props": {
+      "129": "3"
+     }
+    }
+   ],
+   [
+    1755,
+    1409,
+    9,
+    {
+     "props": {
+      "129": "3"
+     }
+    }
+   ],
+   [
+    1755,
+    1410,
+    9,
+    {
+     "props": {
+      "129": "3"
+     }
+    }
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "grace, robot to swing at 154.9 s: the saws at the way in become the roof",
+  "del": [
+   [
+    "*",
+    1733,
+    1736,
+    8,
+    8
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    1732,
+    8
+   ],
+   [
+    "block",
+    1733,
+    8
+   ],
+   [
+    "block",
+    1734,
+    8
+   ],
+   [
+    "block",
+    1735,
+    8
+   ],
+   [
+    "block",
+    1736,
+    8
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "grace, ball to robot at 174.8 s: the first spike one block on, a held jump lands before it",
+  "del": [
+   [
+    "*",
+    1981,
+    1981,
+    2,
+    2
+   ]
+  ],
+  "add": [
+   [
+    "spike",
+    1982,
+    2
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "grace after ball to ball -> ship at 92.05 s (let go / a tap died)",
+  "del": [
+   [
+    "block",
+    1088,
+    0
+   ],
+   [
+    "block",
+    1089,
+    0
+   ],
+   [
+    "block",
+    1090,
+    0
+   ],
+   [
+    "spike",
+    1090,
+    -1
+   ],
+   [
+    "spike",
+    1090,
+    -1
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "grace after cube to cube -> ship at 204.42 s (a tap died)",
+  "del": [
+   [
+    "block",
+    2343,
+    9
+   ],
+   [
+    "block",
+    2343,
+    8
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "grace after ball to gravity normal at 214 s (let go died)",
+  "del": [
+   [
+    "spike",
+    2447,
+    6
+   ],
+   [
+    "spike",
+    2448,
+    6
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the floor at block 219 filled",
+  "add": [
+   [
+    "block",
+    219,
+    12
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 340 filled",
+  "add": [
+   [
+    "block",
+    340,
+    10
+   ],
+   [
+    "block",
+    341,
+    10
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the floor at block 347 filled",
+  "add": [
+   [
+    "block",
+    347,
+    1
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 351 filled",
+  "add": [
+   [
+    "block",
+    351,
+    8
+   ],
+   [
+    "block",
+    352,
+    8
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 358 filled",
+  "add": [
+   [
+    "block",
+    358,
+    6
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 523 filled",
+  "add": [
+   [
+    "block",
+    523,
+    9
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 677 filled",
+  "add": [
+   [
+    "block",
+    677,
+    7
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the floor at block 1306 filled",
+  "add": [
+   [
+    "block",
+    1306,
+    12
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the floor at block 1345 filled",
+  "add": [
+   [
+    "block",
+    1345,
+    12
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 1422 filled",
+  "add": [
+   [
+    "block",
+    1422,
+    9
+   ],
+   [
+    "block",
+    1423,
+    9
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the floor at block 1429 filled",
+  "add": [
+   [
+    "block",
+    1429,
+    0
+   ],
+   [
+    "block",
+    1430,
+    0
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 1436 filled",
+  "add": [
+   [
+    "block",
+    1436,
+    9
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 1439 filled",
+  "add": [
+   [
+    "block",
+    1439,
+    9
+   ],
+   [
+    "block",
+    1440,
+    9
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 1447 filled",
+  "add": [
+   [
+    "block",
+    1447,
+    5
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 1451 filled",
+  "add": [
+   [
+    "block",
+    1451,
+    7
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the floor at block 1812 filled",
+  "add": [
+   [
+    "block",
+    1812,
+    12
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the floor at block 2085 filled",
+  "add": [
+   [
+    "block",
+    2085,
+    9
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the floor at block 2087 filled",
+  "add": [
+   [
+    "block",
+    2087,
+    4
+   ],
+   [
+    "block",
+    2088,
+    4
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 2098 filled",
+  "add": [
+   [
+    "block",
+    2098,
+    9
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the floor at block 2100 filled",
+  "add": [
+   [
+    "block",
+    2100,
+    4
+   ],
+   [
+    "block",
+    2101,
+    4
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 2102 filled",
+  "add": [
+   [
+    "block",
+    2102,
+    9
+   ],
+   [
+    "block",
+    2103,
+    9
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 2113 filled",
+  "add": [
+   [
+    "block",
+    2113,
+    6
+   ],
+   [
+    "block",
+    2114,
+    6
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 2179 filled",
+  "add": [
+   [
+    "block",
+    2179,
+    6
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 2250 filled",
+  "add": [
+   [
+    "block",
+    2250,
+    9
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the floor at block 2309 filled",
+  "add": [
+   [
+    "block",
+    2309,
+    12
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the floor at block 2489 filled",
+  "add": [
+   [
+    "block",
+    2489,
+    12
+   ],
+   [
+    "block",
+    2490,
+    12
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the floor at block 2489 filled",
+  "add": [
+   [
+    "block",
+    2489,
+    13
+   ],
+   [
+    "block",
+    2490,
+    13
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the floor at block 2505 filled",
+  "add": [
+   [
+    "block",
+    2505,
+    13
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the lone block at 88:8 out",
+  "del": [
+   [
+    "block",
+    88,
+    8
+   ],
+   [
+    "block",
+    89,
+    8
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the lone block at 715:4 out",
+  "del": [
+   [
+    "block",
+    715,
+    4
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the lone block at 855:1 out",
+  "del": [
+   [
+    "block",
+    855,
+    1
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the lone block at 1029:8 out",
+  "del": [
+   [
+    "block",
+    1029,
+    8
+   ],
+   [
+    "block",
+    1030,
+    8
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the lone block at 1473:7 joined to the structure below",
+  "add": [
+   [
+    "block",
+    1473,
+    6
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the lone block at 1934:6 out",
+  "del": [
+   [
+    "block",
+    1934,
+    6
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the lone block at 2149:9 out",
+  "del": [
+   [
+    "block",
+    2149,
+    9
+   ],
+   [
+    "block",
+    2150,
+    9
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the lone block at 2448:10 out",
+  "del": [
+   [
+    "block",
+    2448,
+    10
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the lone block at 2467:10 out",
+  "del": [
+   [
+    "block",
+    2467,
+    10
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a click in the 1.55 s with none at 14.1 s",
+  "del": [],
+  "add": [
+   [
+    "spike",
+    153,
+    7,
+    {
+     "rot": 180
+    }
+   ]
+  ],
+  "press": [
+   [
+    14.6417,
+    0.0083
+   ],
+   [
+    14.8917,
+    0.0083
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a click in the 1.76 s with none at 166.8 s",
+  "del": [],
+  "add": [
+   [
+    "spike",
+    1875,
+    5,
+    {}
+   ],
+   [
+    "spike",
+    1876,
+    5,
+    {}
+   ]
+  ],
+  "press": [
+   [
+    167.175,
+    0.0083
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a click in the 1.32 s with none at 174.0 s",
+  "del": [
+   [
+    "spike",
+    1966,
+    7
+   ],
+   [
+    "spike",
+    1967,
+    7
+   ],
+   [
+    "spike",
+    1968,
+    7
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    1967,
+    6
+   ],
+   [
+    "block",
+    1967,
+    7
+   ],
+   [
+    "block",
+    1968,
+    6
+   ],
+   [
+    "block",
+    1968,
+    7
+   ],
+   [
+    "block",
+    1969,
+    6
+   ],
+   [
+    "block",
+    1969,
+    7
+   ],
+   [
+    "block",
+    1970,
+    6
+   ],
+   [
+    "block",
+    1970,
+    7
+   ],
+   [
+    "block",
+    1971,
+    6
+   ],
+   [
+    "block",
+    1971,
+    7
+   ],
+   [
+    "spike",
+    1969,
+    2,
+    {}
+   ]
+  ],
+  "press": [
+   [
+    174.4375,
+    0.0083
+   ],
+   [
+    174.7375,
+    0.0083
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a click in the 2.07 s with none at 196.4 s",
+  "del": [],
+  "add": [
+   [
+    "block",
+    2248,
+    5
+   ],
+   [
+    "block",
+    2248,
+    6
+   ],
+   [
+    "block",
+    2249,
+    5
+   ],
+   [
+    "block",
+    2249,
+    6
+   ],
+   [
+    "block",
+    2250,
+    5
+   ],
+   [
+    "block",
+    2250,
+    6
+   ],
+   [
+    "block",
+    2251,
+    5
+   ],
+   [
+    "block",
+    2251,
+    6
+   ],
+   [
+    "block",
+    2252,
+    5
+   ],
+   [
+    "block",
+    2252,
+    6
+   ],
+   [
+    "block",
+    2253,
+    5
+   ],
+   [
+    "block",
+    2253,
+    6
+   ],
+   [
+    "spike",
+    2250,
+    1,
+    {}
+   ]
+  ],
+  "press": [
+   [
+    197.5708,
+    0.0083
+   ],
+   [
+    197.9208,
+    0.0083
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a click in the 1.59 s with none at 210.4 s",
+  "del": [],
+  "add": [
+   [
+    "block",
+    2411,
+    12
+   ],
+   [
+    "block",
+    2411,
+    13
+   ],
+   [
+    "block",
+    2412,
+    12
+   ],
+   [
+    "block",
+    2412,
+    13
+   ],
+   [
+    "block",
+    2413,
+    12
+   ],
+   [
+    "block",
+    2413,
+    13
+   ],
+   [
+    "block",
+    2414,
+    12
+   ],
+   [
+    "block",
+    2414,
+    13
+   ],
+   [
+    "block",
+    2415,
+    12
+   ],
+   [
+    "block",
+    2415,
+    13
+   ],
+   [
+    "block",
+    2416,
+    12
+   ],
+   [
+    "block",
+    2416,
+    13
+   ],
+   [
+    "spike",
+    2413,
+    8,
+    {}
+   ]
+  ],
+  "press": [
+   [
+    211.4333,
+    0.0083
+   ],
+   [
+    211.7833,
+    0.0083
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a click in the 1.56 s with none at 215.7 s",
+  "del": [
+   [
+    "spike",
+    2477,
+    6
+   ],
+   [
+    "spike",
+    2478,
+    6
+   ],
+   [
+    "spike",
+    2479,
+    6
+   ],
+   [
+    "spike",
+    2480,
+    6
+   ],
+   [
+    "spike",
+    2481,
+    6
+   ],
+   [
+    "spike",
+    2482,
+    6
+   ],
+   [
+    "spike",
+    2483,
+    6
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    2478,
+    7
+   ],
+   [
+    "block",
+    2478,
+    6
+   ],
+   [
+    "block",
+    2479,
+    7
+   ],
+   [
+    "block",
+    2479,
+    6
+   ],
+   [
+    "block",
+    2480,
+    7
+   ],
+   [
+    "block",
+    2480,
+    6
+   ],
+   [
+    "block",
+    2481,
+    7
+   ],
+   [
+    "block",
+    2481,
+    6
+   ],
+   [
+    "block",
+    2482,
+    7
+   ],
+   [
+    "block",
+    2482,
+    6
+   ],
+   [
+    "spike",
+    2479,
+    11,
+    {
+     "rot": 180
+    }
+   ]
+  ],
+  "press": [
+   [
+    216.6083,
+    0.0083
+   ],
+   [
+    216.8583,
+    0.0083
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "wave to robot at 33.5 s: the opening over the portal closed, a held wave flew past it for 9 s",
+  "add": [
+   [
+    "block",
+    373,
+    8
+   ],
+   [
+    "block",
+    373,
+    9
+   ],
+   [
+    "block",
+    373,
+    10
+   ],
+   [
+    "block",
+    374,
+    8
+   ],
+   [
+    "block",
+    374,
+    9
+   ],
+   [
+    "block",
+    374,
+    10
+   ],
+   [
+    "block",
+    375,
+    8
+   ],
+   [
+    "block",
+    375,
+    9
+   ],
+   [
+    "block",
+    375,
+    10
+   ],
+   [
+    "block",
+    376,
+    8
+   ],
+   [
+    "block",
+    376,
+    9
+   ],
+   [
+    "block",
+    376,
+    10
+   ],
+   [
+    "block",
+    377,
+    8
+   ],
+   [
+    "block",
+    377,
+    9
+   ],
+   [
+    "block",
+    377,
+    10
+   ],
+   [
+    "block",
+    378,
+    8
+   ],
+   [
+    "block",
+    378,
+    9
+   ],
+   [
+    "block",
+    378,
+    10
+   ],
+   [
+    "block",
+    379,
+    8
+   ],
+   [
+    "block",
+    379,
+    9
+   ],
+   [
+    "block",
+    379,
+    10
+   ],
+   [
+    "block",
+    380,
+    8
+   ],
+   [
+    "block",
+    380,
+    9
+   ],
+   [
+    "block",
+    380,
+    10
+   ],
+   [
+    "block",
+    381,
+    8
+   ],
+   [
+    "block",
+    381,
+    9
+   ],
+   [
+    "block",
+    381,
+    10
+   ],
+   [
+    "block",
+    382,
+    8
+   ],
+   [
+    "block",
+    382,
+    9
+   ],
+   [
+    "block",
+    382,
+    10
+   ],
+   [
+    "block",
+    383,
+    8
+   ],
+   [
+    "block",
+    383,
+    9
+   ],
+   [
+    "block",
+    383,
+    10
+   ],
+   [
+    "block",
+    384,
+    8
+   ],
+   [
+    "block",
+    384,
+    9
+   ],
+   [
+    "block",
+    384,
+    10
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the boxes put into the flat tops and bottoms of the wave's peaks and valleys out again (they were no notches)",
+  "del": [
+   [
+    "block",
+    340,
+    10
+   ],
+   [
+    "block",
+    341,
+    10
+   ],
+   [
+    "block",
+    347,
+    1
+   ],
+   [
+    "block",
+    351,
+    8
+   ],
+   [
+    "block",
+    352,
+    8
+   ],
+   [
+    "block",
+    358,
+    6
+   ],
+   [
+    "block",
+    523,
+    9
+   ],
+   [
+    "block",
+    677,
+    7
+   ],
+   [
+    "block",
+    1422,
+    9
+   ],
+   [
+    "block",
+    1423,
+    9
+   ],
+   [
+    "block",
+    1429,
+    0
+   ],
+   [
+    "block",
+    1430,
+    0
+   ],
+   [
+    "block",
+    1436,
+    9
+   ],
+   [
+    "block",
+    1439,
+    9
+   ],
+   [
+    "block",
+    1440,
+    9
+   ],
+   [
+    "block",
+    1447,
+    5
+   ],
+   [
+    "block",
+    1451,
+    7
+   ],
+   [
+    "block",
+    2085,
+    9
+   ],
+   [
+    "block",
+    2087,
+    4
+   ],
+   [
+    "block",
+    2088,
+    4
+   ],
+   [
+    "block",
+    2098,
+    9
+   ],
+   [
+    "block",
+    2100,
+    4
+   ],
+   [
+    "block",
+    2101,
+    4
+   ],
+   [
+    "block",
+    2102,
+    9
+   ],
+   [
+    "block",
+    2103,
+    9
+   ],
+   [
+    "block",
+    2113,
+    6
+   ],
+   [
+    "block",
+    2114,
+    6
+   ],
+   [
+    "block",
+    2179,
+    6
+   ],
+   [
+    "block",
+    2250,
+    9
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "wave to robot at 33.5 s: a held jump off the portal hit the low roof, one row more room",
+  "del": [
+   [
+    "block",
+    378,
+    8
+   ],
+   [
+    "block",
+    379,
+    8
+   ],
+   [
+    "block",
+    380,
+    8
+   ],
+   [
+    "block",
+    381,
+    8
+   ],
+   [
+    "block",
+    382,
+    8
+   ],
+   [
+    "block",
+    383,
+    8
+   ],
+   [
+    "block",
+    384,
+    8
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "ship at 92 s: the curved roof started as a cut edge in the open, now it grows out of the gate; the lone block in its floor gone",
+  "add": [
+   [
+    "block",
+    1085,
+    7
+   ],
+   [
+    "block",
+    1085,
+    8
+   ],
+   [
+    "block",
+    1085,
+    9
+   ],
+   [
+    "block",
+    1085,
+    10
+   ],
+   [
+    "block",
+    1085,
+    11
+   ],
+   [
+    "block",
+    1085,
+    12
+   ],
+   [
+    "block",
+    1085,
+    13
+   ],
+   [
+    "block",
+    1085,
+    14
+   ],
+   [
+    "block",
+    1085,
+    15
+   ],
+   [
+    "block",
+    1085,
+    16
+   ],
+   [
+    "block",
+    1085,
+    17
+   ],
+   [
+    "block",
+    1085,
+    18
+   ],
+   [
+    "block",
+    1085,
+    19
+   ],
+   [
+    "block",
+    1085,
+    20
+   ],
+   [
+    "block",
+    1086,
+    7
+   ],
+   [
+    "block",
+    1086,
+    8
+   ],
+   [
+    "block",
+    1086,
+    9
+   ],
+   [
+    "block",
+    1086,
+    10
+   ],
+   [
+    "block",
+    1086,
+    11
+   ],
+   [
+    "block",
+    1086,
+    12
+   ],
+   [
+    "block",
+    1086,
+    13
+   ],
+   [
+    "block",
+    1086,
+    14
+   ],
+   [
+    "block",
+    1086,
+    15
+   ],
+   [
+    "block",
+    1086,
+    16
+   ],
+   [
+    "block",
+    1086,
+    17
+   ],
+   [
+    "block",
+    1086,
+    18
+   ],
+   [
+    "block",
+    1086,
+    19
+   ],
+   [
+    "block",
+    1086,
+    20
+   ],
+   [
+    "block",
+    1087,
+    7
+   ],
+   [
+    "block",
+    1087,
+    8
+   ],
+   [
+    "block",
+    1087,
+    9
+   ],
+   [
+    "block",
+    1087,
+    10
+   ],
+   [
+    "block",
+    1087,
+    11
+   ],
+   [
+    "block",
+    1087,
+    12
+   ],
+   [
+    "block",
+    1087,
+    13
+   ],
+   [
+    "block",
+    1087,
+    14
+   ],
+   [
+    "block",
+    1087,
+    15
+   ],
+   [
+    "block",
+    1087,
+    16
+   ],
+   [
+    "block",
+    1087,
+    17
+   ],
+   [
+    "block",
+    1087,
+    18
+   ],
+   [
+    "block",
+    1087,
+    19
+   ],
+   [
+    "block",
+    1087,
+    20
+   ],
+   [
+    "block",
+    1088,
+    7
+   ],
+   [
+    "block",
+    1088,
+    8
+   ],
+   [
+    "block",
+    1088,
+    9
+   ],
+   [
+    "block",
+    1088,
+    10
+   ],
+   [
+    "block",
+    1088,
+    11
+   ],
+   [
+    "block",
+    1088,
+    12
+   ],
+   [
+    "block",
+    1088,
+    13
+   ],
+   [
+    "block",
+    1088,
+    14
+   ],
+   [
+    "block",
+    1088,
+    15
+   ],
+   [
+    "block",
+    1088,
+    16
+   ],
+   [
+    "block",
+    1088,
+    17
+   ],
+   [
+    "block",
+    1088,
+    18
+   ],
+   [
+    "block",
+    1088,
+    19
+   ],
+   [
+    "block",
+    1088,
+    20
+   ],
+   [
+    "block",
+    1089,
+    7
+   ],
+   [
+    "block",
+    1089,
+    8
+   ],
+   [
+    "block",
+    1089,
+    9
+   ],
+   [
+    "block",
+    1089,
+    10
+   ],
+   [
+    "block",
+    1089,
+    11
+   ],
+   [
+    "block",
+    1089,
+    12
+   ],
+   [
+    "block",
+    1089,
+    13
+   ],
+   [
+    "block",
+    1089,
+    14
+   ],
+   [
+    "block",
+    1089,
+    15
+   ],
+   [
+    "block",
+    1089,
+    16
+   ],
+   [
+    "block",
+    1089,
+    17
+   ],
+   [
+    "block",
+    1089,
+    18
+   ],
+   [
+    "block",
+    1089,
+    19
+   ],
+   [
+    "block",
+    1089,
+    20
+   ]
+  ],
+  "del": [
+   [
+    "block",
+    1091,
+    0
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the hole left inside the roof at 123.6 s filled",
+  "add": [
+   [
+    "block",
+    1406,
+    11
+   ],
+   [
+    "block",
+    1407,
+    11
+   ]
+  ],
+  "del": [
+   [
+    "*",
+    1406,
+    1407,
+    11,
+    11
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 677 filled",
+  "add": [
+   [
+    "block",
+    677,
+    7
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "a notch in the ceiling at block 2179 filled",
+  "add": [
+   [
+    "block",
+    2179,
+    6
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the crack beside the slope at block 151 closed",
+  "del": [
+   [
+    "*",
+    151,
+    151,
+    8,
+    8
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    151,
+    8
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the crack beside the slope at block 153 closed",
+  "del": [
+   [
+    "*",
+    153,
+    153,
+    10,
+    10
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    153,
+    10
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the crack beside the slope at block 372 closed",
+  "del": [
+   [
+    "*",
+    372,
+    372,
+    8,
+    8
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    372,
+    8
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the crack beside the slope at block 443 closed",
+  "del": [
+   [
+    "*",
+    443,
+    443,
+    12,
+    12
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    443,
+    12
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the crack beside the slope at block 523 closed",
+  "del": [
+   [
+    "*",
+    523,
+    523,
+    10,
+    10
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    523,
+    10
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the crack beside the slope at block 763 closed",
+  "del": [
+   [
+    "*",
+    763,
+    763,
+    8,
+    8
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    763,
+    8
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the crack beside the slope at block 1007 closed",
+  "del": [
+   [
+    "*",
+    1007,
+    1007,
+    12,
+    12
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    1007,
+    12
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the crack beside the slope at block 1415 closed",
+  "del": [
+   [
+    "*",
+    1415,
+    1415,
+    10,
+    10
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    1415,
+    10
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the crack beside the slope at block 1417 closed",
+  "del": [
+   [
+    "*",
+    1417,
+    1417,
+    10,
+    10
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    1417,
+    10
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the crack beside the slope at block 1419 closed",
+  "del": [
+   [
+    "*",
+    1419,
+    1419,
+    10,
+    10
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    1419,
+    10
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the crack beside the slope at block 1878 closed",
+  "del": [
+   [
+    "*",
+    1878,
+    1878,
+    12,
+    12
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    1878,
+    12
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the crack beside the slope at block 2068 closed",
+  "del": [
+   [
+    "*",
+    2068,
+    2068,
+    10,
+    10
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    2068,
+    10
+   ]
+  ],
+  "done": true
+ },
+ {
+  "why": "the crack beside the slope at block 2250 closed",
+  "del": [
+   [
+    "*",
+    2250,
+    2250,
+    10,
+    10
+   ]
+  ],
+  "add": [
+   [
+    "block",
+    2250,
+    10
+   ]
+  ],
+  "done": true
+ }
+]

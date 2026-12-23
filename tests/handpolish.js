@@ -13,6 +13,11 @@ const s2 = S(); s2.objs = L.objects.filter(q => !(q.x === 1515 && q.y === 45)).c
 ok(HP.run(s2.objs, s2.header, s2.P).ok, "the level with a notch at block 50 and a lone block at 100 clears"); const f = HP.floorEdits(s2);
 ok(f.added.some(e => (e.add || []).some(q => q[1] === 50 && q[2] === 1)), "the notch is filled: " + f.log.join(";").trim()); ok(!require("../tools/loneblock.js").ofLevel(GD, s2.objs).length, "no lone block left");
 ok(HP.run(s2.objs, s2.header, s2.P).ok, "and it still clears");
+// a wave's V valley with a flat bottom is a shape, not a notch; a block against a slope's low side is a crack (tools/holes.js, 2026-12-22)
+{ const H = require("../tools/holes.js"), at = l => GD.parseLevel(GD.DEFAULT_HEADER + ";" + l.map(([id, c, r, x]) => `1,${id},2,${c * 30 + 15},3,${r * 30 + 15}${x || ""}`).join(";") + ";");
+  const row = r => [0, 1, 2, 3, 4, 5].map(c => [1, c, r]), V = [...row(5), [1, 0, 6], [1338, 1, 6, ",4,1"], [1338, 4, 6], [1, 5, 6]];
+  ok(!H.check(at(V)).holes.length, "a flat valley floor between two slopes is no notch"); ok(H.cracks(at(V)).length === 0, "and has no crack");
+  ok(H.cracks(at([...V, [1, 2, 6], [1, 3, 6]])).length === 2, "a box put into it leaves two cracks"); ok(H.check(at([...row(5), [1, 0, 6], [1, 1, 6], [1, 4, 6], [1, 5, 6]])).holes.length === 1, "between two walls it is a notch"); }
 // grace: a level whose mode changes are all kind needs no edit
 const g = HP.graceEdits(s2); ok(!g.added.length, "no grace edit where nothing kills");
 process.exit(bad ? 1 : 0);

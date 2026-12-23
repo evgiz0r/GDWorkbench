@@ -436,7 +436,7 @@ function bareSpec(spec) {
 function apply(level, events, spec) {
   if (!isForge(spec)) return [];
   const GD = require("./io.js").GD, r = dress(level, optionsFor(GD, level, events, spec));
-  level.objects.push(...r.objects); level.header = r.header;
+  for (const o of r.objects) level.objects.push(o); level.header = r.header;   // (a spread of 125k objects overflows the call stack: Hellgate 3:51)
   return r.notes.map(n => "forge: " + n).concat(`forge: ${r.objects.length} new objects, ${level.objects.length} in all`);
 }
 module.exports = { dress, apply, bareSpec, isForge, optionsFor, LOOKS, CH };
@@ -445,7 +445,7 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; }, io = require("./io.js"), GD = io.GD;
   if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(1, 3).join("\n")); process.exit(1); }
   const R = io.readGdlvl(a[0]), level = R.level, spec = opt("--spec") ? JSON.parse(fs.readFileSync(opt("--spec"), "utf8")) : null, ev = JSON.parse(fs.readFileSync(opt("--route"), "utf8")).events;
-  const r = dress(level, optionsFor(GD, level, ev, spec)); level.objects.push(...r.objects); level.header = r.header;
+  const r = dress(level, optionsFor(GD, level, ev, spec)); for (const o of r.objects) level.objects.push(o); level.header = r.header;
   const out = opt("--out") || a[0].replace(/\.gdlvl$/, "_forge.gdlvl"); io.writeGdlvl(out, R.rec, level);
   for (const n of r.notes) console.log("   " + n); console.log(`${path.relative(ROOT, out)}: ${level.objects.length} objects (${r.objects.length} new)`);
 }
