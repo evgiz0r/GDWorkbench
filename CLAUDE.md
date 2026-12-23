@@ -82,6 +82,9 @@ not after it:
   you"): every `wip.js put` draws a frame sheet with the viewer's own code (`tools/wbshots.js`: start, mode changes, zooms /
   static cameras, the death spot, the end) beside the version as `<stamp>__<session>.png`; Read it, fix what looks broken,
   and only then tell him the level is up.
+- **A version that dies never reaches the viewer** (Evgeni 2026-12-23: "if you see it dies, just don't show me"): `wip.js put` replays it
+  to the end in the viewer's own code and refuses it otherwise (exit 2); each version carries the engine it was checked on, so put
+  from the checkout that built it. WORKBENCH.md "Nothing that dies gets in"; test `node tests/workbench_page.js`.
 - **Every build shows its steps.** The user (2026-11-24): "i want even partial steps like song/layout/path/deco
   to be available in the process, not just the end result". Every build puts its stages (song, layout, path,
   deco, final) to local/wip/<session>/<base>.stages/ via tools/stages.js; compose and make.js do it themselves.
