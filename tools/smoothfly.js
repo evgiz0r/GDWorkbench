@@ -98,7 +98,7 @@ function make(o, X) {
   const lo0 = bnd ? Math.max(bandLo * 30, bnd.floorY) + m + 29 : (bandLo + 1) * 30 + m + 15, hi0 = bnd ? Math.min(H * 30, bnd.ceilY) - m - 29 : (H - 1) * 30 - m - 15, mid0 = (lo0 + hi0) / 2, room = (hi0 - lo0) / 2;
   if (room < 30) return fail(23);
   const A = Math.min(room, (o.swingAmp ?? mix(2.7, 1.7)) * 30), mAmp = Math.max(0, room - A), P1 = o.drift ? o.drift * (0.85 + 0.3 * R()) : R.int(25, 36), ph = R() * 6.283;
-  const PH = phr ? require("./flyphrases.js").cut(R, W, [{ k: "sweep", w: [18, 26], odds: 1.2 }, { k: "hall", w: [18, 26], odds: 1.2 }, { k: "flutter", w: [10, 14], odds: d < 0 ? 0.5 : 1.3, first: false }]) : null;
+  const PH = phr ? require("./flyphrases.js").cut(R, W, [{ k: "sweep", w: [18, 26], odds: 1.2 }, { k: "hall", w: [18, 26], odds: 1.2 }, { k: "flutter", w: [10, 14], odds: mix(0.4, 1.1), first: false }]) : null;
   { let side = R() < 0.5 ? 1 : -1; for (const p of PH || []) { p.A = Math.min(room, p.k === "sweep" ? (o.swingAmp ?? 3.3 + 0.9 * R()) * 30 : p.k === "hall" ? 1e9 : mix(1.7, 1.2) * 30); p.sd = side; if (p.k === "flutter") side = -side;
       p.win = p.k === "sweep" ? +(o.snake ?? 0.9) || 2 : p.k === "hall" ? 4 : 2.2; } }
   const mAt = (p, c) => { const k = Math.max(0, room - p.A), u = clamp((c - p.a) / (p.b - p.a), 0, 1); return p.k === "flutter" ? mid0 + p.sd * k * (2 * u - 1) * 0.95 : mid0 + k * Math.sin(6.283 * c / P1 + ph); };
@@ -117,6 +117,7 @@ function make(o, X) {
   // does a flip after `wait` ticks keep the turn inside its zone (on the side it heads to)
   const turnOK = (s, wait) => { const t = turnEnd(s, wait); if (!t) return false; const [a, b] = zone(t.c);
     return t.up ? t.y <= Math.min(b, hi0) : t.y >= Math.max(a, lo0); };
+  const quick = PH ? Math.round(mix(38, 20)) : 14;   // no two clicks closer than this (ticks): 0.16 s at easy, 0.1 s at insane; a quicker pair is a stumble, not a flutter
   let { s } = run(T0); let last = -1e9; const gateDone = new Set(); let forced = -1, hold = -1;   // hold: no free flips till this column
   const AIM = 5, flipGate = g => g.k === "grav" || g.k === "both";   // columns before a gate: the flip that puts the swing's turn (its top or bottom) on the gate is chosen
 
@@ -149,7 +150,7 @@ function make(o, X) {
       if (want || g.k === "speed" || g.k === "both") { Wd = world(); s = run(s.tick).s; } }
     let press = s.tick === forced;
     if (press || pend || c < hold) { /* the gate's own turn: no other flip */ }
-    else if (c > 1.6 && c < W - 0.3 && !freeze(c) && s.tick - last >= 14) {
+    else if (c > 1.6 && c < W - 0.3 && !freeze(c) && s.tick - last >= quick) {
       // wait one more tick (or through a freeze) if the turn after it still stays in its zone; else flip now. With beats,
       // only flip on a beat unless waiting for the next beat would leave the zone.
       let wait = 1; while (freeze(c + wait * dx0 / 30) && wait < 400) wait++;
@@ -180,10 +181,10 @@ function make(o, X) {
         cw.map = G.map(l => l.join("")); }
       return cw; };
     // THE AIR A HAND NEEDS (lib/flyhand.js): wider till the share of imperfect players that die is the tier's; o.airAdd = a fixed start
-    let cw = null; const want = mix(0.03, 0.14), FH = require("../lib/flyhand.js"); if (!PH || !(o.hand ?? 1)) cw = walls(0);
+    let cw = null; const want = mix(0.006, 0.05), FH = require("../lib/flyhand.js"); if (!PH || !(o.hand ?? 1)) cw = walls(0);
     else { let best = null; for (const add of [0, 5, 10, 16, 23, 31, 40]) { const q = walls(add); if (!q) { if (best) break; continue; } const zz = { map: q.map, mode: "swing", presses: [], free: q.free }; for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) zz[kx] = o[kx];
-        const L2 = PR.level(zz, SJ), w2 = GD.makeWorld(L2.objects, header), ev = []; for (const t of taps) ev.push({ tick: t, type: "press" }, { tick: t + 1, type: "release" }); const r2 = GD.run(w2, ev); const hr = FH.rate(GD, w2, r2, { mode: "swing", events: ev, a: T0, b: Math.min(r2.path.length - 1, T0 + Math.ceil(W * 30 / dx0)), trials: 10 });
-        q.hand = { mean: +hr.mean.toFixed(3), worst: +hr.worst.toFixed(2), air: m + add }; const sc = hr.mean + 0.25 * Math.max(0, hr.worst - 0.45); if (!best || sc < best.sc - 0.004) best = { sc, q }; if (hr.mean <= want && hr.worst <= 0.3 + want) break; } cw = best && best.q; }
+        const L2 = PR.level(zz, SJ), w2 = GD.makeWorld(L2.objects, header), ev = []; for (const t of taps) ev.push({ tick: t, type: "press" }, { tick: t + 1, type: "release" }); const r2 = GD.run(w2, ev); const hr = FH.rate(GD, w2, r2, { mode: "swing", events: ev, a: T0, b: Math.min(r2.path.length - 1, T0 + Math.ceil(W * 30 / dx0)), trials: 10, every: 60 });
+        q.hand = { mean: +hr.mean.toFixed(3), worst: +hr.worst.toFixed(2), air: m + add }; const sc = hr.mean + 0.25 * Math.max(0, hr.worst - 0.2); if (!best || sc < best.sc - 0.004) best = { sc, q }; if (hr.mean <= want && hr.worst <= 0.12 + 2 * want) break; } cw = best && best.q; }
     if (!cw) return null; if (PH) cw.phrases = PH.map(p => p.k + ":" + p.a + "-" + p.b).join(" ");
     const pth = []; for (let i = 0; i < path.length; i += 8) pth.push([+path[i][0].toFixed(2), +(path[i][1] / 30 - 0.5).toFixed(2)]);
     return Object.assign(cw, { mode: "swing", presses, path: pth, ...(zm < 1 ? { zoom: zm } : {}), gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed" }); }
@@ -282,7 +283,9 @@ function curvedWalls(P) {
         const mx = over.map((_, i) => { let m = 0; for (let k = -w; k <= w; k++) m = Math.max(m, at(over, i + k)); return m; });
         let b = mx; for (let pass = 0; pass < 2; pass++) { const h = pass ? 4 : 5; b = b.map((_, i) => { let t = 0; for (let k = -h; k <= h; k++) t += at(b, i + k); return t / (2 * h + 1); }); }
         return q.map((v, i) => i <= a ? f[i] : v - sgn * b[i]); };
-      const l1 = limF.map(v => Math.max(v, yLo)); fl = round(fl, l1, 1, 2 * K).map((v, i) => Math.max(yLo, Math.min(v, l1[i]))); cl = round(cl, limC, -1, 0).map((v, i) => Math.max(v, limC[i])); }
+      const l1 = limF.map(v => Math.max(v, yLo)); fl = round(fl, l1, 1, 2 * K).map((v, i) => Math.max(yLo, Math.min(v, l1[i]))); cl = round(cl, limC, -1, 0).map((v, i) => Math.max(v, limC[i])); 
+      // the entry floor rolls over into the corridor, no corner where it ends (each step 1.2 units steeper than the last, where the flight leaves room)
+      for (let k = 1, y = fl[2 * K], st = 0; k < 2 * K; k++) { st = Math.min(st + 1.2, MAXS); y -= st; const i = 2 * K + k; if (fl[i] >= y) break; fl[i] = Math.min(y, l1[i]); } }
     // THE WAY OUT LANDS ON WHOLE BLOCK ROWS (Evgeni 2026-12-23, the full Hellgate: "there are like weird holes when the join /
     // restructuring happens ... we can do this connection between structures of ship and something better"): the curve used to stop
     // wherever the flight ended, and the join's blocks began up to a row and a half off it behind a one-wide pillar. Over the last

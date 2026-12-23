@@ -35,7 +35,7 @@ const SHAPES = {
   steps: { w: [4, 6], row: (t, n, w) => { const h = Math.max(1, Math.round(n * 0.45)); return t < h ? " " + (t ? rep("#", w - 2) : "/" + rep("#", w - 4) + "\\") + " " : t === h ? "/" + rep("#", w - 2) + "\\" : rep("#", w); } },
   // a cap on a stem, its foot flared
   cap: { w: [4, 5], min: 4, row: (t, n, w) => { const s = w - 4 || 2, l = (w - s) >> 1, r = w - s - l; if (t === 0) return "/" + rep("#", w - 2) + "\\"; if (t === 1) return "7" + rep("#", w - 2) + "r"; return t === n - 1 && l ? rep(" ", l - 1) + "/" + rep("#", s) + "\\" + rep(" ", r - 1) : rep(" ", l) + rep("#", s) + rep(" ", r); } },
-// a gem on a thick foot: a diamond four wide, as wide a neck under it, the foot as wide as the gem
+  // a gem on a thick foot: a diamond four wide, as wide a neck under it, the foot as wide as the gem
   diamond: { w: [4, 4], min: 4.5, row: (t, n) => t === 0 ? "/##\\" : t === 1 ? "7##r" : t === n - 1 ? "####" : t === n - 2 && n > 4 ? "/##\\" : " ## " },
   // a mountain: every row a block wider on each side
   peak: { w: [4, 8], row: (t, n, w) => { const k = Math.min(t, w / 2 - 1), pad = rep(" ", w / 2 - 1 - k); return pad + (t < w / 2 ? "/" + rep("#", 2 * k) + "\\" : rep("#", w)) + pad; }, even: true },

@@ -46,10 +46,12 @@ function judge(z, L) { L = L || level(z); const { run, ev, w, a, b } = L, P = ru
   // two portals of the piece's own mode close together, or a second one it does not need
   const own = L.objs.filter(q => { const d = GD.objInfo(q.id, q); return d && d.kind === "mode" && d.mode === z.mode; }); r.ownPortals = own.length;
   return r; }
+// (numbers from knowledge/levels/play_flow.md, how rated levels fly: a wave turns every 3 blocks and never rides for long, a ship every 2-3;
+// open: rooms between towers count as open, so a ship may be over half in them; hand / handMax: see lib/flyhand.js, one deadly spot is a spike)
 const WANT = {
-  swing: { sweep: [5.5, 99], span: [5, 99], move: [2.6, 99], idle: [0, 1.1], ownPortals: [0, 1], hand: [0, 0.15] },
-  wave: { flat: [0, 0.2], flatS: [0, 0.75], ips: [2, 9], span: [4.5, 99], vary: [0.25, 9], tail: [0, 0.7], ownPortals: [0, 1], hand: [0, 0.2] },
-  ship: { ips: [2, 9], open: [0, 0.4], span: [3.5, 99], vary: [0.3, 9], shape: [0.8, 99], idle: [0, 1.1], flatS: [0, 0.2], ownPortals: [0, 1], hand: [0, 0.2] } };
+  swing: { sweep: [5.2, 99], span: [5, 99], move: [2.4, 99], idle: [0, 1.1], ownPortals: [0, 1], hand: [0, 0.06], handMax: [0, 0.7] },
+  wave: { flat: [0, 0.15], flatS: [0, 0.45], ips: [2, 9], span: [4.5, 99], vary: [0.25, 9], tail: [0, 0.7], ownPortals: [0, 1], hand: [0, 0.1], handMax: [0, 0.7] },
+  ship: { ips: [2, 9], open: [0, 0.6], span: [3.5, 99], vary: [0.25, 9], shape: [0.8, 99], idle: [0, 1.1], flatS: [0, 0.2], ownPortals: [0, 1], hand: [0, 0.1], handMax: [0, 0.7] } };
 const faults = (mode, r) => !r.ok ? ["dies"] : Object.entries(WANT[mode] || {}).filter(([k, [a, b]]) => r[k] != null && (r[k] < a || r[k] > b)).map(([k]) => `${k} ${r[k]}`);
 module.exports = { level, judge, faults, WANT };
 if (process.env.FLYBENCH_CHILD) { process.on("message", q => { let out; const t = Date.now(); try { const z = quiet(() => SG.make(q.type, Object.assign({ cols: q.cols, seed: q.seed, tier: q.tier, speed: q.speed, bpm: q.bpm }, q.opts))); if (!z || !z.map || !z.presses) out = { none: true }; else { const L = level(z), r = judge(z, L);

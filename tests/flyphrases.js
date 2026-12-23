@@ -1,0 +1,21 @@
+// node tests/flyphrases.js -- tools/flyphrases.js: a flying piece cut into phrases (never the same idea twice running, every column
+// covered) and the structures the flight goes round (no row of them comes nearer the flight than the air asked for, each stands on its
+// wall, never loose in the air).
+"use strict";
+const FP = require("../tools/flyphrases.js"), SG = require("../tools/sectiongen.js");
+let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
+const rng = SG.rng || (seed => { let a = seed >>> 0; const f = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.int = (x, y) => x + Math.floor(f() * (y - x + 1)); return f; });
+const menu = [{ k: "a", w: [18, 26] }, { k: "b", w: [18, 26] }, { k: "c", w: [10, 14], first: false }];
+{ let twice = 0, holes = 0, first = 0; for (let s = 1; s <= 200; s++) { const W = 40 + s % 80, P = FP.cut(rng(s), W, menu); if (P[0].a !== 0 || P[P.length - 1].b !== W || P.some((p, i) => i && p.a !== P[i - 1].b)) holes++; if (P.some((p, i) => i && p.k === P[i - 1].k)) twice++; if (P[0].k === "c") first++; }
+  ok(!holes, "200 cuts cover every column"); ok(!twice, "never the same idea twice running"); ok(!first, "an idea marked first: false never opens"); }
+// a flight that swings over 20 rows, a flat floor at row 1 and a roof at row 19
+{ const W = 80, H = 20, path = []; for (let x = 0; x < W; x += 0.05) path.push([x, 300 + 150 * Math.sin(x / 5)]);
+  let near = 0, loose = 0, n = 0; const kinds = new Set();
+  for (const shape of Object.keys(FP.SHAPES)) for (let s = 1; s <= 5; s++) { const G = Array.from({ length: H }, (_, r) => Array(W).fill(r === 0 || r === H - 1 ? "#" : "."));
+    const spots = FP.turnsOf(path, 1.5).map(t => ({ c: t.c, up: t.up, shape })), out = FP.structures({ R: rng(s), G, W, H, floor: () => 1, roof: () => H - 1, env: path, air: 1.5, from: 4, to: W - 4, spots, gapC: 3 }); n += out.length; for (const q of out) kinds.add(q.shape);
+    for (const [x, y] of path) { const c = Math.floor(x), r = Math.floor(y / 30); for (let k = -1; k <= 1; k++) for (let j = -1; j <= 1; j++) { const row = G[H - 1 - r - j]; if (row && row[c + k] && row[c + k] !== ".") near++; } }
+    // every solid cell joins on to the floor or the roof through solid cells
+    const seen = G.map(l => l.map(() => 0)), st = []; for (let c = 0; c < W; c++) st.push([0, c], [H - 1, c]); while (st.length) { const [r, c] = st.pop(); if (r < 0 || r >= H || c < 0 || c >= W || seen[r][c] || G[r][c] === ".") continue; seen[r][c] = 1; st.push([r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]); }
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (G[r][c] !== "." && !seen[r][c]) loose++; }
+  ok(n > 40, `${n} structures placed, shapes ${[...kinds].join(", ")}`); ok(!near, "none stands within a block of the flight"); ok(!loose, "none hangs loose in the air"); }
+console.log(bad ? `${bad} FAILED` : "all ok"); process.exit(bad ? 1 : 0);
