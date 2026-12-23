@@ -906,8 +906,10 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   (2026-12-23); filled behind the corner, away from the play; typebuild does it (`brief.pinchCorners: false` = off); rules.js "corner pinch".
 - **`tools/handround.js <spec> --route r [--write]` -- the hand's round, by itself** (Evgeni 2026-12-23: "everything ... to be for everyone for
   later"): joinseal, roofpocket (slots), sawblock, sealedhaz, gateopen, mustplay, cornerpinch, curvejoin and camplan, and a click in any join over 1.4 s, on any built spec, each step kept only while
-  the route clears and no mode change got worse (~45 s for Hellgate 1:34); typebuild --run does it on every new level (`brief.handRound: false` =
+  the route clears and no mode change got worse (39 s for Hellgate 1:34); typebuild --run does it on every new level (`brief.handRound: false` =
   off); test `node tests/handround.js`.
+- **`tools/inproc.js`** -- command line tools run one after another in ONE warm worker (`pool().run(file, args)` = the tool's own main block, output and exit code;
+  `.call(file, fn, args)` = one exported function): for any tool that starts other tools of ours in a row; handround.js 83 -> 39 s with it; test `node tests/inproc.js`.
 - **`tools/rideover.js <spec> --route r [--write]`** -- a careless player (hold / let go / slow taps from every input and every 0.25 s, in
   every mode) who gets out through an opening in the roof or floor and rides over the picture past the clicks (full Hellgate: 6.4 s past
   ten clicks, 2026-12-23); the opening gets blocks while the route clears; handround.js runs it; test `node tests/rideover.js`. A wave's closing gets D tiles; handround runs it again after "fair doors", which can open a roof.
