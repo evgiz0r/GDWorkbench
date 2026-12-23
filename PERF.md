@@ -232,6 +232,32 @@ A new 2-floor tower (`towerlab.js --side faces --seed N`, ~12 s of play a floor)
   ~4-6 s of build per second of play, from ~20 s (the 18 min tower: ~45 s per second of play).
 - Next: the seed pools' generation (sectiongen ~0.15 s a call, ~180 calls a floor try), and the winner's full check.
 
+## From a note to a dressed level (2026-12-23, Evgeni: "making a level, fixing a level much quicker")
+
+The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make.js --look`; now **25 s** (cloud, 4 cores). What it was:
+
+| what | before | after | how |
+|---|---|---|---|
+| the full solve ran again although the play was the same | 20+ min | 0 | `lookOnly()` said "gameplay changed" for exact doubles `objopt.js` had taken out and for the run-on under the end sign; it now compares the set of pieces up to the last input and names the first one that differs (solids were compared by number only before) |
+| deco-only triggers fired in every replay | up to 18% of stepping | 0 | **play worlds**, below |
+| timing windows, one after another | 100 s | 68 s | `tools/winpar.js`: worker threads, 4 presses at a time |
+| `thin.js` cull | 167 s | 5.7 s | the view per column once, not per object |
+| the viewer's list (109 MB) read, changed, written on every make | ~15 s and git's file limit | ~1 s | routes in git, the list built when asked |
+
+- **Play worlds** (`GD.playWorld(w)`, lib/physics.js): the same world without the triggers that only move or recolour deco. Tick for
+  tick the same player (`node tests/play_world.js all`: 82 levels, 54k triggers left out; `tools/tickhash.js`: 236 levels, 2.33M
+  ticks, against the commit before). Deco objects do NOT move in one: never draw from it. A tool that only replays, solves or
+  measures passes `GD.playWorld(w)`. `GDLM_GAMEONLY=0` = off.
+- **Windows on all cores** (`tools/winpar.js`; `node tools/winpar.js --check <level>` = the same windows as one core): used by
+  itself from 24 presses up; the batch checkers' children (lc_batch, gen_batch) never split again. `GDLM_WINPAR=0` = off. The gain is small on a level with one very slow press.
+- **viewer/levels.js is not in git.** `viewer/routes.jsonl` holds each level's saved route, one line a level (345 KB, merge=union);
+  `tools/viewer_routes.js` reads it, `node tools/index_levels.js` rebuilds list and routes (16 s for 101 levels), `tools/serve.js`
+  builds the list when it is stale. A branch that still changes the old file: `git rm viewer/levels.js` in the merge.
+- `make.js --look` does not run `thin.js` (a full make does): run it by hand on a level near GD's limits.
+- **Overriding NODE_OPTIONS** (say for `--cpu-prof`) drops the 8 GB heap flag of the cloud containers, and a 158k-object make then
+  dies out of memory: keep `--max-old-space-size=8192` in it.
+- `tools/tickhash.js` runs on all cores less one (`--jobs`): every level in ~3 min.
+
 ## A deco-only change (2026-12-01, Evgeni: "no 14minutes" for a Hellgate re-deco)
 
 The deco pass alone (`decochunk.js build --spec specs/44_hellgate_short.json --only h` = make.js --look on the saved route)

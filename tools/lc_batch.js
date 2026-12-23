@@ -13,7 +13,7 @@ if (process.argv[2] === "--child") {
   const go = () => {
     while (live < N && next < zs.length) {
       const i = next++; live++;
-      const ch = fork(__filename, ["--child"], { windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }) });
+      const ch = fork(__filename, ["--child"], { windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off", GDLM_WINPAR: "0" }) });
       ch.on("message", c => { out[i] = c; });
       ch.on("exit", () => { live--; if (!out[i]) out[i] = { ok: false, why: "check crashed" }; if (next >= zs.length && live === 0) fs.writeFileSync(a[1], JSON.stringify(out)); else go(); });
       ch.send(zs[i]);

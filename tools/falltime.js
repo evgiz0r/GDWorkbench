@@ -26,7 +26,6 @@ if (require.main === module) {
   for (const f of a.filter(x => x.endsWith(".gdlvl"))) { try {
     const L = readGdlvl(f), w = GD.makeWorld(L.level.objects, L.level.header); let ev = null;
     try { const S = require("./solutions.js").get(L.levelStr, true); if (S && S.events) ev = S.events; } catch (e) {}
-    if (!ev) { try { global.window = global.window || {}; if (!window.GD_LEVELS) require("../viewer/levels.js"); const e = (window.GD_LEVELS || []).find(l => l.file && f.replace(/\\/g, "/").endsWith(l.file)); if (e && e.solution) ev = e.solution.events; } catch (e) {} }
     if (!ev) ev = GR.routeOf(f); if (!ev) { console.log(`${path.basename(f)}: no route`); continue; }
     const fs = fallsOf(GD, w, ev, { lim }), bad = fs.filter(q => q.long);
     console.log(`${path.basename(f)}: ${fs.length} missed presses, ${bad.length} LONG (over ${lim} s)${fs.length ? `, longest ${Math.max(...fs.map(q => q.secs))} s` : ""}`);

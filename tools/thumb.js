@@ -2,7 +2,7 @@
 //                     [--at <s>[,<s>...]] [--shapes] [--out <dir>] [--port 8767]
 // A level -> one picture that shows it at its best (and, with --gif, a short loop around that moment), for sharing, the
 // board and level lists (the user, 2026-11-25: "Level -> thumbnail"). THUMBS.md: how the moment is picked, numbers, open.
-//   1. Every half second of the route (the saved one: tools/solutions.js or viewer/levels.js; none -> a ghost at the
+//   1. Every half second of the route (the saved one: tools/solutions.js, viewer/routes.jsonl; none -> a ghost at the
 //      level's speed) gets a level-data score from what is on screen there (the viewer's camera: 19 blocks, player at
 //      0.36): how much is drawn, how many kinds of object, play near the player (hazards, orbs, pads, portals), a mode
 //      other than the cube. The first 1.5 s and the last second are left out (empty start, end wall).
@@ -18,7 +18,7 @@
 // in the game look (--shapes, or a computer with no GD) has no RobTop art in it.
 // One heavy job (a headless browser: tools/heavy.js). Measured: THUMBS.md "Results".
 if (require.main === module) require("./heavy.js").claim();
-const fs = require("fs"), path = require("path"), vm = require("vm"), cp = require("child_process");
+const fs = require("fs"), path = require("path"), cp = require("child_process");
 const ROOT = path.join(__dirname, ".."), { headless } = require("./headless.js"), { readPng } = require("./png.js");
 const { GD } = require("./io.js");
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
@@ -35,15 +35,14 @@ function levelAndRoute(arg) {
   }
   const lv = require("./shoot.js").levelOf(file);
   if (!lv.solution) { try { const s = require("./solutions.js").get(lv.levelStr, true); if (s && s.events) lv.solution = s; } catch (e) {} }
-  if (!lv.solution) { const e = viewerLevels().find(e => e.level === lv.levelStr || (fs.existsSync(file) && path.resolve(ROOT, e.file) === path.resolve(file)));
+  if (!lv.solution) { const e = viewerLevels().find(e => fs.existsSync(file) && path.resolve(ROOT, e.file) === path.resolve(file));
     if (e && e.solution && e.solution.events) lv.solution = e.solution; }
   return { lv, file };
 }
 let VL = null;
 function viewerLevels() {
   if (VL) return VL;
-  try { const c = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(ROOT, "viewer", "levels.js"), "utf8"), c); VL = c.window.GD_LEVELS || []; } catch (e) { VL = []; }
-  return VL;
+  return (VL = require("./viewer_routes.js").levels());
 }
 
 // the player's x and mode at every tick: the route replayed, or a ghost at the start speed

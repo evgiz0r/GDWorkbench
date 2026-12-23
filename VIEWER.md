@@ -185,7 +185,7 @@ it. Notices float at the bottom so they never resize the level. Test: `node test
 ## The camera is GD's, at every moment; a planned level is never a ghost (2026-12-02)
 
 Evgeni on GDLM 102 tower regen in the phone viewer: "this camera bug again in the tower" (TowerOfSkill had it too). Two causes:
-- **No route in viewer/levels.js.** towerlab (and other builders) write a `.planned.json`, not a solve; tools/index_levels.js used a
+- **No route in the viewer's list.** towerlab (and other builders) write a `.planned.json`, not a solve; tools/index_levels.js used a
   plan only for auto levels, and the page does not solve a 3000+ object level, so it ran a ghost: a straight line at the last
   portal's height that ignores teleports and blocks, drawn through the tower's ceilings. Now index_levels (and levelpage.js) give
   every level its build's planned presses as the route when they clear it (tools/planned.js `plannedRoute`, one run).
