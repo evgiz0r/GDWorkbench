@@ -195,7 +195,7 @@ without a burst in a numbered level (the depth lab has one).
 | No orb can be skipped: a skip check always runs (the solver with the orb taken out must fail), and the skip is blocked by the design (the plan's own walls / hazards), not by blockers bolted on afterwards | `tests/orbclicks.js`, rules.js "orbs used" |
 | Orb chains (one orb's throw lands on the next), as in the cube orb gameplay (Evgeni 2026-12-02: "we might want to start chaining orbs") | ⚠ not built yet |
 | Later: fake orbs that kill if taken, marked (an X) or not (Evgeni 2026-12-02) | ⚠ not built yet |
-| Mode and speed changes sit on the beat of the song's own section change (Evgeni 2026-12-23; the full Hellgate had 42 of 48 off) | `tools/beatmarks.js`, brief `exactMarks` |
+| Mode and speed changes sit on the beat of the song's own section change (Evgeni 2026-12-23; the full Hellgate had 42 of 48 off) | `tools/beatmarks.js`, brief `exactMarks` (no lead before a big hit, tools/beatshift.js on the finished layout, then the hand's round) |
 | No gravity portals in a swing; its line is wide and covers the screen (Evgeni 2026-12-23) | `GEN.smoothswing` gravity off, `swingAmp`, `zoom` |
 | Flying sections are made of phrases that differ, with more holds and releases; a wave slides only where a block forces it; one swing portal at a join; an imperfect hand survives every spot (Evgeni 2026-12-23) | `tools/flybench.js` WANT, `tests/flybench.js` |
 

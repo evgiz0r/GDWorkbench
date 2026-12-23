@@ -1273,6 +1273,9 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - Order inside a layer (key 25): any numbers while building, the writer makes them whole and never 0, because GD reads a fraction or a 0 as the object's own default order (looks demo in GD, 2026-12-23: bricks hidden behind their wall). Check: rules.js "z order"; rebuild old files it names. Round pieces (1764) and gears (85-87) past ~30 units of radius blur in GD: draw them as polygons (tools/looks/kit.js `S.disk`, `S.gear`).
 - An area move (3006) only on things made of one piece: GD shifts every object by its own distance, so a drawing of several pieces tears into slices near the player, and the viewer never shows it (geode crystals in GD, 2026-12-23). Check: rules.js "area tear" (`node tools/areatear.js <level>`).
 - **From Evgeni's notes on the 8-act Hellgate, 2026-12-23 (every level):**
+  - [ ] No mode, mini or speed that is over after a click or two (3.5 s or 4 clicks at least), no gravity turned there and back within 3 clicks;
+        cube and robot parts 6.5 s+: `tools/flowcheck.js` SHORT / BACK (rules.js "play flow").
+  - [ ] Where a bar of the song comes back, its small click pattern comes back: typebuild does it for cube, robot, ball, spider and prints how many. Not checked on a finished level yet.
   - [ ] Nobody who holds, lets go or taps slowly gets out through an opening in the roof or floor and rides over the picture past the clicks: `tools/rideover.js` (handround.js closes it). A flown route never leans on the point of a slope or on a band's edge.
   - [ ] Portals at one gate do not lie on top of each other: `tools/portalstack.js`, rules.js "portal stack".
   - [ ] No spike + small gap + raised block, least of all before a portal: an early jump over the spike lands short and dies on the block. `tools/awkward.js` trap / spike.

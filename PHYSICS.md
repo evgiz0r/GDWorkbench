@@ -1519,7 +1519,10 @@ skips something, its 99% wrong. and will cause trouble. and anyway not the human
   Dash's teleport at y 1605) is not, and a finished solve names such portals in `outOfReach`. One the
   search got near and never took is the "stuck" case. A portal that would change nothing for the player
   there (a ship portal while already a ship, a speed portal at that speed, gravity already that way, the
-  same size) is not a requirement either.
+  same size) is not a requirement either. Nor is a portal switched off by a toggle as the run goes by (2026-12-23): the start
+  lane of a level with lives holds a respawn teleport per checkpoint, each off until its checkpoint is reached. And a portal
+  taken by a teleport ahead counts as taken on that very tick (the tall tower's last door was dropped from the run's list
+  because the player was already 80 units past it).
 - **Orbs, pads and dash orbs are NOT requirements** (the user, 2026-11-24: "Skipping an orb or a dash is not bad,
   sometimes they are actually fake and should be avoided. Unlike portals or whole paths which are rarely to be
   skipped."). A route that passes one untaken is valid, and the sweep no longer ranks routes by orbs taken (it only

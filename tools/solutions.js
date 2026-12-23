@@ -321,7 +321,9 @@ function findClearing(L, file) {
   }
   return best;
 }
-module.exports = { get, clearing, put, fromRun, humanPlan, routeOf, solve, keyOf, physicsCommit, planCommit, fresh, withWindows, windowsFresh, measureWindows, warmWindows, warmRoute };
+// where this computer keeps a level's solution
+const fileOf = levelStr => path.join(DIR, keyOf(levelStr) + ".json");
+module.exports = { get, fileOf, clearing, put, fromRun, humanPlan, routeOf, solve, keyOf, physicsCommit, planCommit, fresh, withWindows, windowsFresh, measureWindows, warmWindows, warmRoute };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
