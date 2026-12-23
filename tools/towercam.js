@@ -36,7 +36,7 @@ function check(file, o = {}) {
   // "the player is too high after the first level"): the landing's height as a share of GD's view (tools/sceneview.js: zooms,
   // offsets), 0.5 s and 1.5 s in; over 0.62 = the room above cut off
   try { const SV = require("./sceneview.js"), V = SV.prepare(file, { events: ev });
-    for (const f of out.floors) { f.frac = [0.5, 1.5].map(d => { const t = f.t + d, st = V.state(t), v = V.view(t, st), yy = v.py; return +((yy - v.y0) / (v.y1 - v.y0)).toFixed(2); });
+    for (const f of out.floors) { f.frac = [0.5, 1.5].map(d => { const t = f.t + d, v = V.view(t, V.camera(t)), yy = v.py; return +((yy - v.y0) / (v.y1 - v.y0)).toFixed(2); });
       if (Math.max(...f.frac) > (o.high ?? 0.62)) out.issues.push(`HIGH: at ${f.t} s (x ${f.x}) the player lands at ${f.frac.map(q => Math.round(q * 100) + "%").join(" / ")} of the view's height (0.5 / 1.5 s in; want 62% or less)`); } }
   catch (e) { out.note = (out.note ? out.note + "; " : "") + "no view: " + e.message; }
   for (const k of ["lift", "row"]) { const v = out.floors.map(f => f[k]); if (v.length < 2) continue;

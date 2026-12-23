@@ -23,7 +23,7 @@ function deadends(GD, objects, header, events, o = {}) {
     const before = pre.filter(e => e.tick < t0), held = before.length && before[before.length - 1].type === "press";
     const pats = { "let go": held ? [{ tick: t0, type: "release" }] : [], hold: held ? [] : [{ tick: t0, type: "press" }], tap: held ? [{ tick: t0, type: "release" }, { tick: t0 + 2, type: "press" }, { tick: t0 + 3, type: "release" }] : [{ tick: t0, type: "press" }, { tick: t0 + 1, type: "release" }] };
     for (const [name, ev] of Object.entries(pats)) {
-      const r = GD.run(w, before.concat(ev));
+      const r = GD.run(w, before.concat(ev), { until: t0 + span + 1 });   // (only a death within the span counts)
       const p = r.path; let leave = null;
       for (let t = t0; t < p.length; t++) if (off(p[t]) >= OFF) { leave = t; break; }
       if (leave == null) continue;

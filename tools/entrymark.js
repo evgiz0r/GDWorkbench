@@ -20,13 +20,13 @@ const MIN_LEAD = 0.8, EDGE = 130, DY = 90, STEP = 0.05, AIR = 45;
 function check(file, o = {}) {
   const P = SV.prepare(file, o), objs = P.objs, out = { name: P.R.name, file, entries: [], issues: [] };
   const hazard = i => { const k = (P.level && require("./io.js").GD.objInfo(objs[i].id) || {}).kind; return k === "hazard"; };
+  const drawnSet = new Set(P.drawn);
   // threat groups: moved groups (vfx moves) holding a hazard and a drawn non-hazard
   const byG = new Map();
   objs.forEach((q, i) => { for (const g of P.V.groups[i] || []) { if (!P.V.move[g]) continue; let e = byG.get(g); if (!e) byG.set(g, e = { haz: 0, drawn: [] });
-    if (hazard(i)) e.haz++; else if (P.drawn.includes(i)) e.drawn.push(i); } });
+    if (hazard(i)) e.haz++; else if (drawnSet.has(i)) e.drawn.push(i); } });
   const threats = [...byG].filter(([g, e]) => e.haz && e.drawn.length >= 3 && e.drawn.length < 400).map(([g, e]) => ({ g, idx: e.drawn }));
   if (!threats.length) return out;
-  const drawnSet = new Set(P.drawn);
   // walk the run once: per sample, which threats have a drawn, visible object in view
   const seen = new Map(), T = P.endT;
   for (let t = 0; t <= T; t += STEP) {

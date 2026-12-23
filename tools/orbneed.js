@@ -44,7 +44,7 @@ function sweep(objects, header, ev, k, goal, k0 = k, keep = null) {
   for (let t = k0 - BEFORE; t <= k + AFTER; t += STEP) T.push(t);
   let c = 0, n = 0;
   const run = taps => { n++; const ex = []; for (const [a, h] of taps) ex.push({ type: "press", tick: a }, { type: "release", tick: a + h });
-    const P = GD.run(w, [...pre, ...ex], { maxTicks: k + AFTER + 400 }).path, last = P[P.length - 1];
+    const P = GD.run(w, [...pre, ...ex], { until: k + AFTER + 400 }).path, last = P[P.length - 1];
     return { ok: GD.progressX(last) > goal, len: P.length }; };
   const rec = (taps, from) => { for (let i = from; i < T.length; i++) for (const h of HOLDS) { const a = T[i], lt = taps[taps.length - 1];
     if (lt && a <= lt[0] + lt[1] + 6) continue;

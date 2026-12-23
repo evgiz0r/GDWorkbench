@@ -15,7 +15,7 @@ const msOf = t => Math.round(t / 240 * 1000);
 function releaseOf(GD, w, ev, o = {}) {
   ev = ev.slice().sort((a, b) => a.tick - b.tick);
   const base = GD.run(w, ev), P = base.path || [], end = P.length, out = [];
-  const clears = list => { const r = GD.run(w, list); return !r.dead && (r.path || []).length >= end - 2; };
+  const clears = list => { const r = GD.run(w, list, { verdict: true }); return !r.dead && r.ticks >= end - 2; };
   if (base.dead) return out;
   for (let i = 0; i < ev.length; i++) { const e = ev[i]; if (e.type !== "press") continue; const s = P[e.tick]; if (!s || !MODES.has(s.mode)) continue;
     const ri = ev.findIndex((x, k) => k > i && x.type === "release"); if (ri < 0) continue;

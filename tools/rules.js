@@ -115,7 +115,7 @@
 const { Worker, isMainThread, workerData, MessageChannel, receiveMessageOnPort } = require("worker_threads");
 if (isMainThread && require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
 const fs = require("fs"), path = require("path");
-const { GD, readGdlvl } = require("./io.js");
+const { GD, readGdlvl, ONE } = require("./io.js");
 const S = require("./score.js"), F = require("./flow.js"), deco = require("./decorate.js");
 const ROOT = path.join(__dirname, "..");
 // the level's path as the caller knows it (a run from pinned code, tools/heavy.js, has another ROOT)
@@ -128,6 +128,7 @@ function specOfLevel(file) { const dir = path.join(ROOT, "specs"), base = path.b
 
 // every rule of a level as a unit { name, fn }; run(k) runs one, in any order
 function collect(file, opts) {
+  ONE.on = true;   // every check reads the same level and world (tools/io.js)
   const L = readGdlvl(file), units = [];
   let out = null;   // where the rule running now writes
   const add = (rule, items) => { out[rule] = items; };
@@ -488,7 +489,10 @@ function collect(file, opts) {
 // The rules on all cores: worker threads that take the next rule when they are free, the slow ones first; the result is put
 // together in the rules' own order, so it reads the same as one after the other. opts.jobs: 1 = this thread only.
 const NOT_FAST = true;   // a rule --fast leaves out
-const SLOW_FIRST = [];
+const SLOW_FIRST = ["awkward", "portal press", "portal pass", "blockers", "empty views", "sign clear", "framing", "transitions", "block pattern", "ending", "robot free",
+  "section balance", "coin view", "portal skip", "entry marks", "text"];
+// a worker's memory: its share of what is free, so the garbage of four big levels never takes the whole computer (a worker past it ends)
+const workerMb = jobs => Math.round(Math.max(1200, Math.min(4000, 0.7 * process.availableMemory() / 1e6 / jobs)));
 function rulesOf(file, opts = {}) {
   const C = collect(file, opts), done = new Array(C.units.length).fill(null);
   const jobs = opts.jobs || Math.min(isMainThread ? require("./winpar.js").jobsFor(1e6, C.L.level.objects.length) : 1, C.units.length);
@@ -503,30 +507,35 @@ function rulesOf(file, opts = {}) {
 function runParallel(file, opts, C, done, jobs) {
   const rank = u => { const i = SLOW_FIRST.indexOf(u.name); return i < 0 ? SLOW_FIRST.length : i; };
   const order = C.units.map((u, k) => k).sort((a, b) => rank(C.units[a]) - rank(C.units[b]) || a - b);
-  const sig = new SharedArrayBuffer(8), S = new Int32Array(sig), ports = [], workers = [];   // S[0] the next rule, S[1] messages sent
-  for (let i = 0; i < jobs; i++) { const { port1, port2 } = new MessageChannel(); ports.push(port1);
-    workers.push(new Worker(__filename, { workerData: { rules: true, file, opts, order, sig, port: port2 }, transferList: [port2], execArgv: [] })); }
+  const sig = new SharedArrayBuffer(8), S = new Int32Array(sig), ports = [], workers = [], running = [], live = new Set(), mb = workerMb(jobs);   // S[0] the next rule, S[1] messages sent
+  const start = () => { const { port1, port2 } = new MessageChannel(), i = ports.push(port1) - 1; running.push(null); live.add(i);
+    workers.push(new Worker(__filename, { workerData: { rules: true, file, opts, order, sig, port: port2 }, transferList: [port2], execArgv: [], resourceLimits: { maxOldGenerationSizeMb: mb } })); };
+  const stop = i => { live.delete(i); workers[i].unref(); workers[i].terminate(); ports[i].close(); };
+  for (let i = 0; i < jobs; i++) start();
   // this thread sleeps until a worker has something to say (the callers want an answer, not a promise). A rule past the cap is
-  // given up and says so; its worker goes with it, the others take the rest
-  const cap = (opts.cap || 600) * 1000, running = ports.map(() => null), live = new Set(ports.keys());
+  // given up and says so; its worker is stopped (it may also have run out of memory, which no message tells) and a new one goes on
+  const cap = (opts.cap || 600) * 1000, t0 = Date.now(), log = d => { if (opts.progress) process.stderr.write(`${((Date.now() - t0) / 1000).toFixed(0).padStart(5)} s  ${d.name}: ${(d.ms / 1000).toFixed(1)} s, ${Object.values(d.rules).flat().length} spots\n`); };
   while (live.size) {
     const seen = Atomics.load(S, 1);
-    for (const i of live) {
+    for (const i of [...live]) {
       for (let m; (m = receiveMessageOnPort(ports[i]));) { m = m.message;
-        if (m.end) live.delete(i); else if (m.start !== undefined) running[i] = { k: m.start, t: Date.now() }; else { done[m.k] = m; running[i] = null; } }
-      const q = running[i], u = q && C.units[q.k];
-      if (live.has(i) && q && Date.now() - q.t > cap) { live.delete(i); done[q.k] = { k: q.k, name: u.name, rules: { [u.name]: [`error: not finished after ${Math.round(cap / 1000)} s`] }, ms: Date.now() - q.t }; }
+        if (m.end) { stop(i); break; }
+        if (m.start !== undefined) running[i] = { k: m.start, t: Date.now() }; else { done[m.k] = m; running[i] = null; log(m); } }
+      const q = running[i];
+      if (!live.has(i) || !q || Date.now() - q.t <= cap) continue;
+      const { name } = C.units[q.k];
+      log(done[q.k] = { k: q.k, name, rules: { [name]: [`error: not finished after ${Math.round(cap / 1000)} s`] }, ms: Date.now() - q.t });
+      stop(i); start();
     }
     if (live.size) Atomics.wait(S, 1, seen, 1000);
   }
-  for (const w of workers) { w.unref(); w.terminate(); } for (const p of ports) p.close();
 }
 function workerMain() {
   const { file, opts, order, sig, port } = workerData, S = new Int32Array(sig), say = m => { port.postMessage(m); Atomics.add(S, 1, 1); Atomics.notify(S, 1); };
-  try { const C = collect(file, opts); for (let i; (i = Atomics.add(S, 0, 1)) < order.length;) say(C.run(order[i])); }
+  try { const C = collect(file, opts); for (let i; (i = Atomics.add(S, 0, 1)) < order.length;) { say({ start: order[i] }); say(C.run(order[i])); } }
   finally { say({ end: true }); }
 }
-module.exports = { rulesOf };
+module.exports = { rulesOf, _collect: collect };
 
 if (!isMainThread && workerData && workerData.rules) workerMain();
 else if (require.main === module) {
@@ -534,7 +543,7 @@ else if (require.main === module) {
   let files = args.filter(a => a.endsWith(".gdlvl"));
   if (args.includes("all")) files = fs.readdirSync(path.join(ROOT, "levels")).filter(f => /^gdlm_\d+.*\.gdlvl$/.test(f)).map(f => path.join(ROOT, "levels", f));
   if (!files.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
-  const res = files.map(f => rulesOf(f, { fast, jobs: num("--jobs"), cap: num("--cap") }));
+  const res = files.map(f => rulesOf(f, { fast, jobs: num("--jobs"), cap: num("--cap"), progress: args.includes("--progress") }));
   if (args.includes("--json")) { console.log(JSON.stringify(res, null, 1)); process.exit(0); }
   const totals = {};
   for (const r of res) {

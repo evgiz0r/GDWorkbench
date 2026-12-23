@@ -20,9 +20,9 @@ function blockersOf(GD, w, ev) {
     const differs = r => (r.path || []).some((q, t) => t > a && t <= b + 60 && P[t] && Math.abs(q.y - P[t].y) > 6);
     let eff = 0, died = 0;
     for (const f of [0.25, 0.5, 0.75]) { const m = Math.round(a + (b - a) * f), list = ev.concat([{ tick: m, type: "press" }, { tick: m + 2, type: "release" }]).sort((x, y) => x.tick - y.tick);
-      const r = GD.run(w, list); if (!(r.dead && r.path.length < b + 24) && !differs(r)) continue; eff++; if (r.dead && r.path.length < b + 24) died++; }
+      const r = GD.run(w, list, { until: b + 61 }); if (!(r.dead && r.path.length < b + 24) && !differs(r)) continue; eff++; if (r.dead && r.path.length < b + 24) died++; }
     const spam = died === eff;
-    const hr = GD.run(w, ev.map(e => e.type === "release" && e.tick === a ? { tick: b - 12, type: "release" } : e).sort((x, y) => x.tick - y.tick));
+    const hr = GD.run(w, ev.map(e => e.type === "release" && e.tick === a ? { tick: b - 12, type: "release" } : e).sort((x, y) => x.tick - y.tick), { until: b + 61 });
     const hold = (!!hr.dead && hr.path.length < b + 24) || !differs(hr);
     rows.push({ t: +(a / 240).toFixed(2), next: b, mode: s.mode, spam, hold }); }
   const n = rows.length, f = k => n ? +(rows.filter(k).length / n).toFixed(2) : 0;

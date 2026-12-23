@@ -772,6 +772,8 @@ function reactiveSpots(level, w, r, presses, opts = {}) {
   // its release moved later, every other input as planned; alive until the jump has landed or the next
   // planned press). Works the same on the exact solver's plan, the sweep's and a saved natural replay.
   const REACT = Math.round(REACT_MS / 1000 * TPS);
+  const aliveAt = (ev, horizon) => { const res = GD.run(w, ev.sort((a, b) => a.tick - b.tick), { from: horizon, until: horizon + 1 });   // played no further than the spot asked about
+    return { ok: !res.dead || res.end.tick >= horizon, why: res.why || "" }; };
   const lateOk = (pressTick, at) => {
     const ev = r.events.map(e => ({ ...e })), k = ev.findIndex(e => e.type === "press" && e.tick === pressTick);
     if (k < 0) return true;
@@ -780,9 +782,8 @@ function reactiveSpots(level, w, r, presses, opts = {}) {
     ev[k].tick += d;
     if (rel >= 0) ev[rel].tick = Math.max(ev[rel].tick + d, ev[k].tick + 1);
     if (next && next.tick <= ev[k].tick + 1) return false;      // the next input comes before it: a chain
-    const res = GD.run(w, ev.sort((a, b) => a.tick - b.tick));
     const horizon = Math.min(at + Math.round(0.5 * TPS), next ? next.tick : Infinity);
-    return !res.dead || res.path.length - 1 >= horizon;
+    return aliveAt(ev, horizon).ok;
   };
   // a jump over a spike must not also need timing around a block (the user on GDLM 45 v6, ~21.5 s: an
   // upside-down jump between hanging spikes with a ceiling step right after: "as if I need to time not to
@@ -797,9 +798,7 @@ function reactiveSpots(level, w, r, presses, opts = {}) {
     if ((next && at >= next.tick - 1) || (prev && at <= prev.tick)) return { ok: false, why: "input order" };
     ev[k].tick = Math.round(at);   // whole ticks: GD.run never fires a fractional one (the moved press would silently vanish; physics2, 2026-11-24)
     if (rel >= 0) ev[rel].tick = Math.max(Math.round(ev[rel].tick + d), Math.round(at) + 1);
-    const res = GD.run(w, ev.sort((a, b) => a.tick - b.tick));
-    const horizon = Math.min(Math.max(at, pressTick) + Math.round(0.5 * TPS), next ? next.tick : Infinity);
-    return { ok: !res.dead || res.path.length - 1 >= horizon, why: res.why || "" };
+    return aliveAt(ev, Math.min(Math.max(at, pressTick) + Math.round(0.5 * TPS), next ? next.tick : Infinity));
   };
   const SPAN = Math.round(0.2 * TPS), STEP = 2;
   for (const pr of opts.noWindows ? [] : presses) {   // opts.noWindows: skip the per-jump scan (fast sweeps)

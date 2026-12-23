@@ -58,15 +58,15 @@ function passOf(objects, header, events, o = {}) {
       tries.push([(hold ? "hold" : "let go") + " from " + (k / 240).toFixed(2) + "s", keep.concat(tail)]); }
     // its twins: copies of the same portal in the same column (a gate of them) -- taking any one is taking it
     const twins = new Set(w.items.filter(c => c.o.id === b.o.id && Math.abs(c.o.x - b.o.x) < 30).map(c => c.i));
-    let hit = null;
-    for (const [how, e2] of tries) { const r = GD.run(w, e2, { until: kx }), q = r.path;   // no further than past the portal
-      if (q.length - 1 < kx) continue;   // dead before it got past
-      let took = false; for (let t = k0; t <= kx && !took; t++) if ((q[t].used || []).some(i => twins.has(i))) took = true;
+    let hit = null; const qk = Math.max(0, Math.min(k0, tickAt(b.x0), kx));   // the first tick read below
+    for (const [how, e2] of tries) { const r = GD.run(w, e2, { from: qk, until: kx }), q = { at: t => r.path[t - qk] };   // no further than past the portal
+      if (r.end.tick < kx) continue;   // dead before it got past
+      let took = false; for (let t = k0; t <= kx && !took; t++) if ((q.at(t).used || []).some(i => twins.has(i))) took = true;
       if (took) continue;
       // falling into the sky is no way past (the lattice's upside-down stretch, 2026-11-28: a missed underside lets the cube
       // fall up past the gate's top copy, alive 2 blocks on, then dead in the sky): GD kills it too ("you cant just fly to the sky")
-      const all = GD.run(w, e2); if (all.dead && all.why === "sky") continue;
-      hit = { how, y: Math.round(Y(q[tickAt(b.x0)] || q[kx])) }; break; }
+      const all = GD.run(w, e2, { verdict: true }); if (all.dead && all.why === "sky") continue;
+      hit = { how, y: Math.round(Y(q.at(tickAt(b.x0)) || q.at(kx))) }; break; }
     if (hit) out.push({ i: b.i, id: b.o.id, x: b.o.x, y: b.o.y, block: +(b.o.x / 30).toFixed(1), t: +(kb / 240).toFixed(2), kind: b.kind, name: d.name,
       mode: before.mode, how: hit.how, passY: hit.y, portal: [Math.round(b.y0), Math.round(b.y1)] });
   }

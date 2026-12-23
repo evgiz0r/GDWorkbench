@@ -25,7 +25,7 @@ function skips(levelStr, events) {
     const i = presses[k], e = ev[i], rel = ev.findIndex((r, j) => j > i && r.type === "release");
     const nextT = k + 1 < presses.length ? ev[presses[k + 1]].tick : P.length - 1;
     const nextI = k + 1 < presses.length ? presses[k + 1] : -1, nextRel = nextI < 0 ? -1 : ev.findIndex((r, j) => j > nextI && r.type === "release");
-    const run = gone => { const r = GD.run(w, ev.filter((_, j) => !gone.includes(j))); const end = r.path.length - 1; return { r, end, clears: !r.dead && !!r.path[end].done }; };
+    const run = gone => { const r = GD.run(w, ev.filter((_, j) => !gone.includes(j)), { verdict: true }); return { r, end: r.ticks - 1, clears: !r.dead && !!r.done }; };
     const one = run([i, rel]), alive = one.end >= nextT;
     // a ball / gravity flip left out turns every later flip the wrong way: leaving the NEXT press out too is the same
     // player with two clicks fewer -- clearing that way is a skip as well

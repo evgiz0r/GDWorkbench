@@ -38,7 +38,14 @@ for (const name of LEVELS) {
     assert.strictEqual(c.path.length, p.path.length, name + ": path length");
     for (let t = 0; t < p.path.length; t++) if (!same(c.path[t], p.path[t])) assert.fail(`${name}: state at tick ${t} differs`);
     // { until }: the same run cut at that tick, both ways, unless it ended (or joined a whole cached run) before
-    const until = 1 + rnd(p.path.length + 50), pu = plain(w, ev, { until }), cu = GD.run(w, ev, { until });
+    // { from }: the same path without its first ticks
+    const from = rnd(p.path.length + 50), ff = plain(w, ev, { from }), cf = GD.run(w, ev, { from });
+    for (const f of [ff, cf]) assert(f.path.length === Math.max(0, p.path.length - from) && f.dead === p.dead && f.done === p.done && same(f.path[0], p.path[from]) && same(f.end, p.end), name + ": from " + from);
+    const until = 1 + rnd(p.path.length + 50), pu = plain(w, ev, { until }), cu = GD.run(w, ev, { until }), cut = GD.run(w, ev, { from, until });
+    assert(cut.path.length === Math.max(0, cu.path.length - from) && same(cut.path[0], cu.path[from]) && same(cut.end, cu.end), name + `: from ${from} until ${until}`);
+    // { verdict }: the same end without the path
+    for (const v of [plain(w, ev, { verdict: true }), GD.run(w, ev, { verdict: true })])
+      assert(!v.path && v.ticks === p.path.length && v.dead === p.dead && v.done === p.done && v.why === p.why && v.killer === p.killer && same(v.end, p.end), name + ": verdict");
     for (const u of [pu, cu]) {
       assert(u.partial ? u.path.length === until + 1 && until < p.path.length : u.dead === p.dead && u.done === p.done && u.path.length === p.path.length, name + ": until " + until);
       for (const t of [0, u.path.length >> 1, u.path.length - 1]) assert(same(u.path[t], p.path[t]), `${name}: until ${until}, state at tick ${t}`);

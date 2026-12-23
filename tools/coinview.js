@@ -39,7 +39,7 @@ function check(file) {
     // earlier catch, HouseAdventure's parachutes): its choice is that earlier play, which this check does not see
     if (mp.some(s => !s.dead && Math.abs(s.x - q.x) < 25 && Math.abs(s.y - q.y) < 30)) { res.rows.push(`coin at block ${(q.x / 30).toFixed(1)}: appears only after an earlier catch, not judged`); continue; }
     const pt = parts.find(p => p.k0 <= kc && p.k1 >= kc) || parts.filter(p => p.k0 <= kc).pop(); if (!pt) continue;
-    const t = pt.k0 / TPS, st = P.state(t), v = P.view(t, st);
+    const t = pt.k0 / TPS, v = P.view(t, P.camera(t));
     const inside = q.x >= v.x0 + M && q.x <= v.x1 - M && q.y >= v.y0 + M && q.y <= v.y1 - M;
     res.rows.push(`coin at block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: choice at ${t.toFixed(2)} s, ${inside ? "in view" : "OUT of view"}`);
     if (!inside) res.issues.push(`UNSEEN coin at block ${(q.x / 30).toFixed(1)} (y ${q.y}): out of GD's view at its choice point ${t.toFixed(2)} s ` +
