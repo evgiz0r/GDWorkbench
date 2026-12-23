@@ -4,21 +4,22 @@
 // presses is cleared by them alone (sim runs, ~10 s; --quick skips)
 const SG = require("../tools/sectiongen.js");
 let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
-for (const key of SG.KEYS) for (const cols of [20, 75]) for (const tier of ["easy", "harder"]) {
+const only = process.argv.find(a => a.startsWith("--keys=")), KEYS = only ? SG.KEYS.filter(k => only.slice(7).split(",").includes(k)) : SG.KEYS;   // --keys=ball,fly: a part of the types (run parts side by side)
+for (const key of KEYS) for (const cols of [20, 75]) for (const tier of ["easy", "harder"]) {
   const a = SG.make(key, { verify: false, cols, seed: 3, tier }), b = SG.make(key, { verify: false, cols, seed: 3, tier }), c = SG.make(key, { verify: false, cols, seed: 4, tier });
-  const rect = a.map.every(l => l.length === cols) && /^[.#/\\7r^voqsGNRYBEOFJKWHUALPCXZijISa-h0-4]+$/.test(a.map.join(""));
+  const rect = a.map.every(l => l.length === cols) && /^[.#/\\7r^voqsGNRYBEOFJKWHUALPCXZijmnIDSa-h0-4Q↗↘]+$/.test(a.map.join(""));
   ok(rect && a.mode && a.concept && a.map.join() === b.map.join() && (cols < 30 || a.map.join() !== c.map.join()), `${key} ${cols} cols ${tier}`);
 }
 // PRESSES FIRST: a type that carries its planned presses must be cleared by exactly those taps, no search (each a sim run:
 // a few seconds in all). Off with --quick.
 if (!process.argv.includes("--quick")) { const LC = require("../tools/layoutcheck.js"), log = console.log;
-  for (const key of SG.KEYS) for (const [cols, rows] of [[60, undefined], [60, 20]]) for (const tier of ["easy", "harder"]) {
+  for (const key of KEYS) for (const [cols, rows] of [[60, undefined], [60, 20]]) for (const tier of ["easy", "harder"]) {
     const z = SG.make(key, { cols, rows, seed: 2, tier }); if (!z.presses) continue;
     console.log = () => {}; let r; try { r = LC.planCheck(z); } finally { console.log = log; }
     ok(r.ok, `plan ${key} ${cols}x${rows || "-"} ${tier}: ${z.presses.length} presses` + (r.ok ? "" : ` die col ${r.dieCol} row ${r.dieRow} (${r.why})`)); } }
 // BEATS: with a bpm, the tap types put every planned press on a half beat; fly at least 3/4 of its press and release ends
 { const CPS = 311.58 / 30, hb = CPS * 60 / 140 / 2;
-  for (const key of SG.KEYS) { const z = SG.make(key, { verify: false, cols: 60, seed: 2, tier: "normal", bpm: 140 }); if (!z.presses) continue;
+  for (const key of KEYS) { const z = SG.make(key, { verify: false, cols: 60, seed: 2, tier: "normal", bpm: 140 }); if (!z.presses) continue;
     const cs = z.presses.flatMap(q => Array.isArray(q) ? q : [q]).filter(c => c < 59), on = cs.filter(c => Math.abs(c / hb - Math.round(c / hb)) < 0.02).length;
     // holds: 3/4 of the ends; orbs (my-mwz2haf0): half (an orb rides the arc of the last one, so a beat is taken only
     // where an arc can carry an orb); the other tap types: every press
@@ -43,12 +44,13 @@ if (!process.argv.includes("--quick")) { const LC = require("../tools/layoutchec
 // traced in the page (sectiongen tracePath): it reaches the section's end and stays within 0.35 rows of the real sim's
 // run of the same presses (points next to a jump of a row or more in the sim's path, e.g. a spider's teleport, skipped)
 if (!process.argv.includes("--quick")) { const LC = require("../tools/layoutcheck.js"), { GD } = require("../tools/io.js"), { build } = require("../tools/make.js"), log = console.log;
-  for (const key of SG.KEYS) for (const rows of [undefined, 20]) { const z = SG.make(key, { verify: false, cols: 60, rows, seed: 1, tier: "normal" }); if (!z.presses) continue;
+  for (const key of KEYS) for (const rows of [undefined, 20]) { const z = SG.make(key, { verify: false, cols: 60, rows, seed: 1, tier: "normal" }); if (!z.presses) continue;
     if (!z.path || !z.path.length) { ok(false, `path ${key}: none`); continue; }
     if (!["cube", "ball", "spider"].includes(z.mode)) { ok(z.path.length > 10, `path ${key}: from its planner, ${z.path.length} points`); continue; }
     console.log = () => {}; let S, level; try { S = LC.specOf(z); level = build(S.spec, "test", {}).level; } finally { console.log = log; }
     const w = GD.makeWorld(level.objects, level.header), p0 = GD.run(w, []).path, dx = p0[1].x - p0[0].x, T0 = Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9);
-    const real = GD.run(w, z.presses.map(q => T0 + Math.round((Array.isArray(q) ? q[0] : q) * 30 / dx))).path.map(q => [q.x / 30 - S.x0, q.y / 30 - 0.5]);
+    const tk = c => T0 + Math.round(c * 30 / dx);   // (a hold is played as a hold: a dash orb taken with a tap is another path)
+    const real = GD.run(w, z.presses.some(Array.isArray) ? [].concat(...z.presses.map(q => { const [a, b] = Array.isArray(q) ? q : [q, null]; return [{ tick: tk(a), type: "press" }, { tick: b == null ? tk(a) + 1 : tk(b), type: "release" }]; })) : z.presses.map(tk)).path.map(q => [q.x / 30 - S.x0, q.y / 30 - 0.5]);
     let mx = 0; for (const [c, y] of z.path) { if (c < 3) continue; const near = real.filter(q => Math.abs(q[0] - c) < 0.3); if (!near.length) continue;   // (c < 3: the first columns hang on the join in front, off a slope the player comes in still moving)
       const ys = near.map(q => q[1]); if (Math.max(...ys) - Math.min(...ys) > 1) continue;
       const b = near.reduce((a, q) => Math.abs(q[0] - c) < Math.abs(a[0] - c) ? q : a); mx = Math.max(mx, Math.abs(b[1] - y)); }
@@ -59,7 +61,7 @@ if (!process.argv.includes("--quick")) { const LC = require("../tools/layoutchec
 // ENTRY (Evgeni 2026-11-28: "lets make the initial spot in the generation random ... could be at any height (for the non
 // starting cube)"): over 12 seeds, the floor at column 0 (the height the player comes in at) takes at least 4 heights in
 // a 20-row map for every presses-first type (o.entry sets it)
-for (const key of SG.KEYS) { const hs = new Set(); let pr = false;
+for (const key of KEYS) { const hs = new Set(); let pr = false;
   for (let seed = 1; seed <= 12; seed++) { const z = SG.make(key, { verify: false, cols: 60, rows: 20, seed, tier: "normal" }), H = z.map.length; if (z.presses) pr = true;
     let f = 0; while (f < H && "#/\\".includes(z.map[H - 1 - f][0])) f++; hs.add(f); }
   if (pr && key !== "flappy" && key !== "entrance" && key !== "dual") ok(hs.size >= 4, `entry ${key}: ${hs.size} heights over 12 seeds (${[...hs].sort((a, b) => a - b).join(" ")})`); }   // the entrance starts the level: always from the ground; a dual comes in on its band's floor

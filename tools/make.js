@@ -21,6 +21,9 @@
 // "structures": true | {design, pal, effects, holders, interior, sections: [{from, design, pal, effects}]} -- the structure
 //                          deco pass after the solve (tools/structdeco.js: designs that follow whole structures, one look per
 //                          section, 3D, the inside of big ones, holders for islands); deco only, the solve is kept
+// "answers": true | {trail, orb, pad, gate, dash, landing: false} | false -- the level answers the player (tools/answers.js), on with "dress"
+// "dress": "forge" -- the living forge (tools/forgedeco.js, DECOART.md) instead of "structures", "scene" and "areafx": hammers,
+//                          pistons and conveyors in the structures, moving on the song's beats
 // Style (see STYLE.md; tools/patterns.js, tools/decorate.js):
 //   extra may also hold "group": n (fade/move target) and "ch": n (colour channel).
 //   ["pattern", name, col, row, {args}, {extra for every object}]   a named chunk
@@ -99,7 +102,8 @@ const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level);
   const bc = require("./basecolour.js").fix(level, { obj: OBJ_COLOUR }); if (bc.obj || bc.detail) console.log(`   base colour: ${bc.obj ? "Obj (1004) -> rgb " + bc.obj.join(",") + ", " : ""}${bc.detail} two-part object detail(s) coloured (tools/basecolour.js)`);
   // zooms about the view's middle: GD keeps the view's bottom on a zoom, so each zoom gets the camera offset that centres it
   // (Evgeni 2026-11-30: "we need to see the gameplay we generated top to bottom"; tools/zoomcentre.js, spec "zoomCentre": false = off)
-  if (ZOOM_CENTRE) { const zc = require("./zoomcentre.js").fix(level); if (zc) console.log(`   ${zc} camera offset(s) keep the zooms centred (tools/zoomcentre.js)`); }
+  if (CAMERA) { const n = require("./camplan.js").onlyPlan(level, MARK_SPEC); if (n) console.log(`   ${n} camera trigger(s) of the effects left out: the level has its own camera plan (tools/camplan.js)`); }
+  else if (ZOOM_CENTRE) { const zc = require("./zoomcentre.js").fix(level); if (zc) console.log(`   ${zc} camera offset(s) keep the zooms centred (tools/zoomcentre.js)`); }
   if (MARK_SPEC) recolourMarks(level, MARK_SPEC, true);   // the marks' colour from the whole finished look
   const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); const se = require("./spikeedge.js").fix(level); if (se) console.log(`   ${se} spike(s) over a structure edge made smaller to sit flush on it (tools/spikeedge.js)`); const pt = require("./playtop.js").fix(level); if (pt) console.log(`   ${pt} portal / orb / pad lift(s) above the blocks and deco over them (tools/playtop.js)`);
   // fewer objects, the same picture and play: duplicates, deco under opaque squares, squares merged, twin groups joined
@@ -392,12 +396,13 @@ function outroArrival(spec, col) {
     return { mode: s.mode, grav: s.grav, mini: !!s.mini, speed: sp, row: +((s.y - 15) / 30).toFixed(1) };
   } catch (e) { return null; }
 }
-let OBJ_COLOUR = null, ZOOM_CENTRE = true, MARK_SPEC = null, OBJOPT = true;
+let OBJ_COLOUR = null, ZOOM_CENTRE = true, CAMERA = false, MARK_SPEC = null, OBJOPT = true;
 function build(spec, specFile = "spec", opts = {}) {
   // every level sets Obj (1004): "auto" unless the spec names a colour or "white" (BoringAuto's pong look); per section look when
   // it has several (structdeco). TowerOfSkill 2026-12-01: never set, its designed spikes drew GD's white rims
+  spec = require("./forgedeco.js").bareSpec(spec);   // "dress": "forge": no scene, no structure pass
   if (spec.objColour == null) spec.objColour = "auto";
-  OBJ_COLOUR = spec.objColour === "white" ? null : spec.objColour; MARK_SPEC = spec; ZOOM_CENTRE = spec.zoomCentre !== false; OBJOPT = spec.objopt !== false;   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
+  OBJ_COLOUR = spec.objColour === "white" ? null : spec.objColour; MARK_SPEC = spec; ZOOM_CENTRE = spec.zoomCentre !== false; CAMERA = !!spec.camera; OBJOPT = spec.objopt !== false;   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
   spec = Object.assign({}, spec, { objects: spec.objects.filter(e => Array.isArray(e)) });   // a string entry is a comment
   const song = songOf(spec);
   const kA4 = spec.speed ? SPEED_NAMES[spec.speed] : 0;
@@ -593,11 +598,16 @@ function build(spec, specFile = "spec", opts = {}) {
         // NO ARRIVAL KNOWN (a first build, or the last build's route dies or differs): the play's last block column runs on as it
         // is, floor and roof, so the player keeps the surface it is on (GDLM 101 regen, Evgeni 2026-12-02: "falling up to the
         // skies, not great" -- a spider on a roof ran off its end into the sky; GENERATOR_ISSUES g045; tools/endscene.js FALL)
-        if (!added && !(grounded && arr && arr.row <= 0.5 && arr.grav > 0)) {
-          const bl = (spec.objects || []).filter(e => Array.isArray(e) && e[0] === "block" && !e[3] && e[1] * 30 <= playEnd + 30);
-          const lastC = bl.reduce((m, e) => Math.max(m, e[1]), -1), rows = [...new Set(bl.filter(e => e[1] === lastC).map(e => e[2]))];
-          if (lastC >= c0 - 8) for (let c = lastC + 1; c <= c1; c++) for (const r of rows) { objects.push(toObj(["block", c, r], specFile)); added++; }
-          if (added) console.log(`   run-on: no arrival from a saved route, the last column's ${rows.length} block row(s) run on to the end`);
+        // NEVER ON GD'S GROUND (2026-12-22, Hellgate 1:34 v25: typebuild's edge fill laid a floor row under the ball's last roll, the
+        // saved route from before it said "on the ground", so the floor stopped 3 blocks after the play and the ball dropped off it
+        // onto GD's ground for the last 1.4 s): a play whose last blocks have a floor row at the ground runs that row on
+        const bl = (spec.objects || []).filter(e => Array.isArray(e) && e[0] === "block" && !e[3] && e[1] * 30 <= playEnd + 30);
+        const lastC = bl.reduce((m, e) => Math.max(m, e[1]), -1), rows = [...new Set(bl.filter(e => e[1] === lastC).map(e => e[2]))];
+        const onGround = grounded && arr && arr.row <= 0.5 && arr.grav > 0;
+        if (!added && (!onGround || rows.includes(0))) {
+          const had = new Set((spec.objects || []).filter(e => Array.isArray(e) && e[0] === "block").map(e => e[1] + "," + e[2]));
+          if (lastC >= c0 - 8) for (let c = lastC + 1; c <= c1; c++) for (const r of onGround ? [0] : rows) if (!had.has(c + "," + r)) { objects.push(toObj(["block", c, r], specFile)); added++; }
+          if (added) console.log(`   run-on: ${onGround ? "the floor row under the last roll runs" : `no arrival from a saved route, the last column's ${rows.length} block row(s) run`} on to the end`);
         }
         endX = runX; secsRun = hold;
         console.log(`   signature: after the play -- fades in 0.3 s after the last gameplay object (x ${Math.round(playEnd)}), holds ${hold} s; run-on to x ${Math.round(runX)}${added ? ` on ${added} blocks (${arr ? (arr.grav < 0 ? "roof" : "floor") + ", " + arr.mode : "the last column's rows, no saved route"})` : arr ? ` (${arr.mode}, no surface added)` : " (no saved route yet: build again to place the run-on surface)"}`);
@@ -732,7 +742,7 @@ function putStages(spec, level, ctx, which) {
 // after the solve the orbs are checked and, when one is skippable, new blockers are searched and the level made once more.
 const orbBlockFile = specFile => specFile && /\.json$/.test(specFile) ? specFile.replace(/\.json$/, ".orbblock.json") : null;
 function make(specFile, specObj, opts = {}) {
-  let spec = specObj || JSON.parse(fs.readFileSync(specFile, "utf8"));
+  let spec = require("./forgedeco.js").bareSpec(specObj || JSON.parse(fs.readFileSync(specFile, "utf8")));
   const obf = spec.orbsNeeded ? orbBlockFile(specFile) : null;
   if (obf && fs.existsSync(obf)) { const add = JSON.parse(fs.readFileSync(obf, "utf8")).objects || [];
     if (add.length) { spec = Object.assign({}, spec, { objects: [...spec.objects, ...add] }); console.log(`   orbsNeeded: ${add.length} blocker(s) from ${path.relative(process.cwd(), obf)}`); }
@@ -776,6 +786,8 @@ function make(specFile, specObj, opts = {}) {
   } catch (err) { console.log("   hazards along the route: skipped (" + err.message + ")"); }
   // the structure deco pass (tools/structdeco.js), before the indicators so their colour sees the dressed hazards
   if (r.ok) { require("./structdeco.js").apply(level, r.events, spec);
+    for (const n of require("./forgedeco.js").apply(level, r.events, spec)) console.log("   " + n);   // "dress": "forge" (tools/forgedeco.js)
+    for (const n of require("./answers.js").apply(level, r.events, spec)) console.log("   " + n);   // orbs, pads, portals, dashes answer; a small trail (tools/answers.js)
     // the mode's name at each section gate (spec.gateSigns, typebuild brief "gateSigns"; tools/gatesigns.js), placed from the route
     if (spec.gateSigns) for (const n of require("./gatesigns.js").apply(level, r.events, spec).notes) console.log("   " + n);
     for (const n of require("./patharrows.js").apply(level, r.events, spec)) console.log("   " + n);  // ship / UFO path arrows (tools/patharrows.js)
@@ -811,6 +823,13 @@ function make(specFile, specObj, opts = {}) {
   // the beat report (each press window against the beats: printed only) costs ~40% of a make on a long level (GDLM 100: 30 of
   // 71 s, PERF.md); typebuild's makes skip it (GDLM_MAKE_BEATS=0), a make run by hand prints it
   if (ctx.grid && r.ok && process.env.GDLM_MAKE_BEATS !== "0") beatReport(objects, header, r, ctx);
+  // what nobody can see or touch along the route goes last (tools/thin.js: deco never in view, block insides), so a long dressed
+  // level stays light: always for "dress", or spec "thin": true; "thin": false = off
+  if (r.ok && spec.thin !== false && (spec.thin || spec.dress)) { const io = require("./io.js"), R = io.readGdlvl(out), t = require("./thin.js").thin(R, r.events, { dt: 0.1 });
+    // GD fades each object in and out at the screen's sides by its own centre: a dressed level is pictures of many small pieces, so
+    // its deco stays as it is there (keys 64 / 67, tools/gdedge.js; seen on Canvas Run in GD 2026-12-23; "enterFade": true = GD's fade)
+    const flat = spec.enterFade ? [] : require("./gdedge.js").still(R.level.objects.filter(o => (GD.objInfo(o.id) || {}).kind === "decoration"));
+    if (t.before > t.after || flat.length) io.writeGdlvl(out, R.rec, R.level); console.log("   " + t.note + " (tools/thin.js)"); }
   // save the solution (the human route, natural replay) so the viewer and the phone replay it, not solve it again
   // r: the check's solve (indicators have no hitbox, so it still holds)
   let saved = null;
@@ -893,6 +912,8 @@ function lookOnly(out, rec, level, spec) {
   const IG = String(deco.INDICATOR.group);
   let placed = false;
   require("./structdeco.js").apply(level, sol.events, spec || {});
+  for (const n of require("./forgedeco.js").apply(level, sol.events, spec)) console.log("   " + n);
+  for (const n of require("./answers.js").apply(level, sol.events, spec)) console.log("   " + n);   // orbs, pads, portals, dashes answer; a small trail (tools/answers.js)
   if (spec && spec.gateSigns) for (const n of require("./gatesigns.js").apply(level, sol.events, spec).notes) console.log("   " + n);
   for (const n of require("./patharrows.js").apply(level, sol.events, spec || {})) console.log("   " + n);  // ship / UFO path arrows (tools/patharrows.js)
   for (const n of require("./areafx.js").apply(level, sol.events, spec || {})) console.log("   " + n);  // deco that reacts to the player (tools/areafx.js)

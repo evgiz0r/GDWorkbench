@@ -160,6 +160,12 @@ type, so a builder can make a new one of any length, synced to the song, and so 
   time (column = tick * dx / 30, as planCheck plays it), and the jump's own tick moves x only (the page's arc was 2.4
   units too high). The other cube types do not use `sn` yet (their stairs are short; worth doing if long ones die late).
   Not yet: swing (the board thread's tools/swingbuild.js); fly's gravity pair (the planner flies upright only).
+- **The wave is wavy** (g215, Evgeni 2026-12-22 on Hellgate 1:34 v25: "too tight, a bit too straight ... too many clicks too little
+  holds and releases"): below insane, `waveLeg` draws each leg LONG (most of the band's room, 5-8 columns), MID (3-4.5) or QUICK
+  (1.6-2.2, once or twice, never more often than every ~5 columns), no quick middle, a long leg after each gravity portal; the
+  walls `WAVY_ROOM` 0.5 row further off on each side (6 rows open at normal; lowest player window 200-290 ms over 8 seeds).
+  `wavy: false` = the old even zigzag. **No mini stretch in a short wave** (g220): each size portal needs 0.75 s of flat open
+  room, three in a row read as a big empty square (`mini: false` in the brief's `gen`).
 - **The planned path, for every presses-first type** (the board's 🎲 draws it with no solve, 2026-11-28): fly, wave
   and flappy return `path` from their planner; the cube, ball and spider types (open / closer cube, staircase, stair
   path, orbs, ball, ball portals, spider) get it from `tracePath` in `make()`: the presses played over the map in the
@@ -1364,6 +1370,10 @@ Next (Evgeni 2026-12-02, queued after the orbs): MINI as a modifier like a speed
 in mini, harder (the wave's pattern may differ); a knob on the existing generators with a tier step and sim checks.
 
 ## Click by click (tools/stepgen.js, 2026-12-08)
+**A gravity portal has a click of its own** (g216, 2026-12-22, "too many portals that just replace a click. it doesnt have to replace
+the click"): `portalAdd` hangs the portal in the air of a jump or flip the player presses anyway; the free ones (a fall into a
+portal) stay under 1 in 5 of a part's flips (tools/playnotes.js FREE FLIP). Pieces start with a click right after the entry and end
+close to the last one (g217, `ENDC`, `UPC`).
 
 **The default in builds since 2026-12-12** (Evgeni: "yes lets try the new generators, they were better a bit"): typebuild gives a
 cube / ball / robot / spider section with no type in the brief its step type (`STEP_TYPES` in tools/typebuild.js); flying modes and
@@ -1504,6 +1514,14 @@ any jump meets them: reads "walk off here"), else another landing (`design.jumpR
 kept as before (6 in 9 pieces); in one sample piece 2 of 5 needed a blocker against a landing jump. Dashes have the same check
 built in (a tap, an early / late release must not land).
 
+**No way without the orb, and portals in every ground mode (g197, 2026-12-21).** Evgeni marked two green ball orbs on Hellgate
+1:34 v24 as redundant: dropping the press dies, but a ball taps a little earlier and again a little later and lands on the plan's
+landing. stepgen now takes the orb out and flies lines of 0-2 plain taps; one that lands there gets a saw on its way, else another
+landing is drawn (`design.orbNeed: false` = off). The whole level: `tools/orbneed.js <level> --all` (v24: 4 of 25 skippable). The
+ball, spider and robot menus also draw `portal` (a gravity portal met on the way, no click), and `design.counts.portal: N` asks
+for N in each piece. Section fields `gen` / `genB` (any sectiongen option, e.g. `{"reverseWave": true, "mini": true}` or
+`{"gateKinds": ["grav","speed"]}`) and `tierB` pass a section's own knobs through typebuild.
+
 **Click by click: difficulty and speed, measured 2026-12-09** (tools/layoutstats.js `section`, 80 cols, seeds 1-3,
 normal / hard / harder / insane; label on the blend scale). The step types are NOT in knowledge/tier_calib.json yet, so
 the tier asked is used raw. Ball and spider land 1-2 tiers high (normal -> Harder/Insane, hard+ -> Demon as a level);
@@ -1639,6 +1657,30 @@ local/stepsteer/<label>.jsonl, the generator's price against v2 on the finished 
   - Still open: the seed spread (one seed 0.4x, the next 1.4x at the same tier: a build's best-of-N evens it, a single piece
     does not); the extreme cube under target at d 1.6; the cube's normal cliff.
 
+### Changes, pace and dashes inside a piece (2026-12-23, from knowledge/levels/play_flow.md)
+
+171 real levels change gravity, size or speed about 3 times per 10 s INSIDE a section, breathe between calm and busy, move ball and
+spider in short steps and leave dashes 200 ms+ of room. The click-by-click generator now does the same; every option is a `design` key:
+
+| option | what it does | default |
+|---|---|---|
+| `dashSecs: [min, max]`, `dashLate` | how long a dash orb is held; how many seconds a late release still lands and makes the next click | 0.4 to 0.7 s, 0.2 s |
+| `swipeLong`, `fall` | share of long ball / spider moves; chance to leave a surface while waiting instead of rolling flat | short moves of 1-3 rows, a longer one now and then |
+| `size`, `speedIn`, `speedTo` | how many mini / speed stretches the piece gets (there and back, on the beat), and the speed's name | one mini stretch from Hard up in 6 s+, no speed stretch |
+| `energy: [0..1, ...]`, `swell` | loudness along the piece: quiet = fewer clicks, longer moves, falls; loud = more clicks, shorter moves. From a song: `tools/songenergy.js` `of(key, t0, t1, n)` | 8-beat phrases that build up and rest, strength 1 |
+| `pace` | clicks overall, 1 = the tier's | 1 |
+
+- **A speed stretch keeps its presses in columns of the piece's start speed** (`clock: "base-speed"`); `z.timeOff` (seconds, negative) is how
+  much sooner the piece ends, so whoever joins pieces on a song adds it to everything after.
+- **Grace after a size change is kept to the end**: sectiongen's later passes (blockers, orb tests, gap filling) used to put a spike or
+  a block back into the calm spot after a portal; `keepGrace` restores those cells last (`z.graceKept`, `z.graceLeft`).
+- **A spider can only change when its next surface is clear of the portal**: things on the far surface (4+ rows away) no longer count as in the way.
+- **Measured** (hard, bpm 130): 32 of 32 pieces with a size and a speed stretch clear and pass tools/gengrace.js; changes inside a piece
+  0.9 to 4.6 per 10 s (was about 0; newer levels 3.0, mains 1.4). A loud half gets 1.7 to 2 times the clicks of a quiet half in ball and
+  spider, 1.2 to 1.6 in cube and robot (96 columns, 6 seeds each, all clear).
+- **Open**: ball / spider still roll flat 55 to 74% of the time (real 20 to 35%), and clicks sit near 0.8 to 1.1 a second (real about
+  1.5): the timing window each click must keep at its tier is what limits it. `tools/stepflow.js` measures all of this.
+
 ## Smooth swing: curved walls and gates (tools/smoothfly.js, GEN.smoothswing, 2026-12-12)
 
 Evgeni (2026-12-12, two sketches): "flying smooth structures, both corridors and 'gates' (where you can place reverse /
@@ -1701,3 +1743,29 @@ roof bulging down and the floor up round the portal.
 - **Open**: the 1339 / hidden-saw hitboxes in GD (labs GDLM 117 / 118, tools/smoothlab.js); the deco pipeline (outline.js loops, structdeco) knows only 45-degree slopes
   (DECOART.md "Open: 2:1 slopes"); UFO / wave versions (the same walls round a flown wave / ufo path); the page (browser)
   version (node only: `o.pageSim` gives null).
+- **Slack by tier (2026-12-21, g198):** every input may be 5 ticks early or late at easy, 2 at insane (was 2 everywhere, so an easy ship solved Harder). Measured at easy: v2 cost 0.0141 to 0.0074 a second; normal hardly changes. `o.roomAdd` adds rows but gave nothing more at easy.
+
+## Flying that is fun: swing, wave and ship (2026-12-23)
+
+Evgeni on the full Hellgate: "the swing is not swingy enough yet", "swing easier and there is also some double swing portal, one after the
+other, super awkward and hard"; "in the wave ... we are sliding way too much ... there is no reason in a way to slide"; "the ship looks a bit
+too open at many times ... it's lacking some variety"; "more holds/releases in ship/wave"; no loose saws and spikes in the air. All three
+generators were changed, for every level. **Judge a change with `node tools/flybench.js`** (its `WANT` is the table below), never by one seed.
+
+| | what it is made of | what a good piece measures (80 columns, 145 bpm, hard; medians of seeds 1-8) |
+|---|---|---|
+| `smoothswing` | phrases roll / hall / flutter / tunnel, structures to swing round, walls round the flown path | 1.7 clicks/s, 6.4 rows/s up and down, moves of 5.8 rows, 1.3% of imperfect players die at normal, 0.4% at hard |
+| `motifwave` | open, tube, stairs, peaks, teeth, gates, slide; legs of 1-3 half beats | 2.6 inputs/s, 9.8 rows/s, moves of 4.3 rows, flat 6-9% of the time, longest slide 0.25 s, 60 of 68 presses on a half beat |
+| `smoothship` | phrases roll / spires / windows / tunnel; one is mini (30%), upside down (30%) or faster (20%) | 2.4 inputs/s, 4.8 rows/s, corridor 4-7 rows with structures in it, never an unmoving pipe |
+
+- **Never the same phrase twice running** (`tools/flyphrases.js` `cut`), and something to go over or under in the middle that grows out of the floor or
+  the roof: never a loose saw or spike in the air.
+- **No gravity portals in a swing** unless asked (`gravGates: true`), and **one swing portal at a join** (lib/scenejoin.js `oneDoor`).
+- **A slide needs a reason**: D tiles lie only on the wave's grace room, under the slide phrase's hanging block and on the way out. Every other floor kills.
+- **Presses on the beat**: a climb and the dive after it add up to whole half beats. A leg cut by the band's top gives its rest to the dive.
+- **An imperfect hand** (`lib/flyhand.js`): 60 ms late and off by some ms, it steers back to the route. A spot where most die is a wall in the wrong
+  place, even where each press has a wide window. Two clicks nearer than ~0.1 s were such spots in the swing: they are not made any more. The hand
+  must know gravity: one that aims at the route's height alone clicks during a right fall, and calls good swings deadly.
+- **Best seeds** (80 columns, 145 bpm, hard): swing 1, 3, 4, 5, 8; ship 2, 3, 4, 5, 6; wave 1, 2, 3, 4, 5, 6, 8.
+- **Open**: no `tier_calib` rows for the three (g153: hard solves as Demon on long pieces); a UFO made the same way; the way out of a wave may
+  stay flat for up to 1 s (seed 7).

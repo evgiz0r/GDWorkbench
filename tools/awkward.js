@@ -187,11 +187,11 @@ const CHECK = {
     // click modes: this click and the ones round it each NOISE_MS off; who dies before the click after next?
     P.forEach((p, i) => { const s = path[p.a]; if (FLY.has(s.mode)) return; const from = Math.max(0, (P[i - 1] ? P[i - 1].b + 1 : 0), p.a - 60), nx = P[i + 1], until = Math.min(L.end, nx ? nx.a - 8 : L.end, p.a + 1.5 * TPS);
       for (let j = 0; j < n; j++) { const d = Math.round(gauss(R) * K.NOISE_MS / MS), h = Math.round(gauss(R) * K.NOISE_MS / MS); const a = Math.max(from, p.a + d), b = Math.max(a + 2, p.b + d + (p.b - p.a > 30 ? h : 0)); const q = L.play(L.at(from), [{ a, b }], until); tried[i]++; if (q.dead) heat[i]++; } });
-    // flying: a hand that sees where the route goes, FLY_NOISE units off, from the route's state every half second
-    const hand = [];
-    for (const q of stretches(path)) { if (!FLY.has(q.mode)) continue; for (let t = q.a + 2; t < q.b - 60; t += 120) { let dead = 0; for (let j = 0; j < n; j++) { const s = fly(L, q.mode, t, Math.min(q.b - 2, t + 180), R, K.FLY_NOISE);
-          if (s.dead) { dead++; if (s.killer) L.killers.add(s.killer); } } hand.push({ t, v: dead / n, mode: q.mode }); } }
-    const all = P.map((p, i) => tried[i] ? { t: p.a, v: heat[i] / tried[i], mode: path[p.a].mode } : null).filter(Boolean).concat(hand).sort((a, b) => a.t - b.t); L.heat = all;
+    // flying: a hand that sees where the route goes, FLY_LAG_MS late and FLY_NOISE units off, from the route's state every half second
+    const FH = require("../lib/flyhand.js"), fly = [];   // the one flying hand, the generators use it too
+    for (const q of stretches(path)) { if (!FLY.has(q.mode)) continue; for (let t = q.a + 2; t < q.b - 60; t += 120) { let dead = 0; for (let j = 0; j < n; j++) { const s = FH.fly(GD, w, path, q.mode, L.at(t), Math.min(q.b - 2, t + 180), R);
+          if (s.dead) { dead++; if (s.killer) L.killers.add(s.killer); } } fly.push({ t, v: dead / n, mode: q.mode }); } }
+    const all = P.map((p, i) => tried[i] ? { t: p.a, v: heat[i] / tried[i], mode: path[p.a].mode } : null).filter(Boolean).concat(fly).sort((a, b) => a.t - b.t); L.heat = all;
     const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1] || 0; };
     for (const fam of [q => FLY.has(q.mode), q => !FLY.has(q.mode)]) { const list = all.filter(fam); let lastT = -1e9; list.forEach((q, i) => { const m = med(list.slice(Math.max(0, i - 12), i + 13).map(z => z.v)); if (q.v >= K.SPIKE_MIN && q.v > K.SPIKE_X * Math.max(m, 0.06)) { if (q.t - lastT < 300) { lastT = q.t; return; } lastT = q.t; say("spike", q.t, `${Math.round(q.v * 100)}% of imperfect players die here, ${Math.round(m * 100)}% around it`, +q.v.toFixed(2)); } }); } },
 

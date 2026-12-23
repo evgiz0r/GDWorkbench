@@ -41,6 +41,7 @@ run (`ctx.xAt`), so pads, falls and speed portals are taken into account. `ctx.b
 | `chase` | toggle | a row of lights, one of n groups on at a time, on every half beat | n, count, every, rgb |
 | `dancers` | move (+ lock to camera) | n blocks hopping on every beat, one after the other (a wave); bigger on the bar | n, dy, stagger, up, down, rgb |
 | `screenFrame` | lock to camera (mod 1 and 0.5) | a structure riding the screen + a far layer at half speed (depth) | rgb |
+| `surge` | move on the hit | a lava wave rolls through behind the structures (2026-12-21; replaces gateShut / riseReveal / slabsFall at section changes, which with `screenFrame` are never picked any more) | palette |
 | `contactFlash` | alpha, scale | a ring and a glow at every take-off and landing, growing and fading | rgb, size, secs |
 | `hitLines` | alpha, move | a line flashes in on every strong note, slides, fades | minS, rgb, len |
 | `pathGlow` | alpha | glow dots along the player's own path, lit as it passes, fading behind | every, rgb, linger |

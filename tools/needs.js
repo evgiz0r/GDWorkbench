@@ -12,6 +12,7 @@
 //   floating   tools/spikebase.js   a spike standing on nothing
 //   drops      tools/dropread.js    a walk-off that reads like a jump
 //   portalflat tools/portalflat.js  no 2 blocks of flat ground before a portal entered on the ground
+//   orbskip    tools/orbneed.js     an orb the player gets past with 0-2 plain taps (every mode; g197)
 //   lastclick  tools/lastclick.js   the last click of a mode stretch far looser than the stretch (level only: needs the next portal)
 // Two uses:
 //   ofCheck(c, z)      a SECTION's check (tools/layoutcheck.js: its level alone + its route): what lands inside its columns.
@@ -21,7 +22,7 @@
 //                      --run reports them and rerolls a section that has them, never patches (brief.fixers "patch" = the old way).
 "use strict";
 const FLYING = new Set(["ship", "wave", "swing"]);
-const KINDS = ["slides", "deadend", "landskip", "floating", "drops", "portalflat", "lastclick"];
+const KINDS = ["slides", "deadend", "landskip", "floating", "drops", "portalflat", "orbskip", "lastclick"];
 
 // every finder on one level + route; each finding as {kind, x (units), why}. o.skip: kinds left out; o.x0 / o.x1: only
 // findings inside [x0, x1) units count (a section in its check level)
@@ -40,6 +41,7 @@ function find(GD, level, events, o = {}) {
   T("floating", () => { for (const q of require("./spikebase.js").floating(level)) out.push({ kind: "floating", x: q.x, why: `spike on nothing at block ${q.block}` }); });
   T("drops", () => { for (const q of require("./dropread.js").drops(GD, level.objects, level.header, ev)) out.push({ kind: "drops", x: q.x0, why: `walk-off at ${q.t} s reads like a jump (gap ${q.gap}, drop ${q.drop})` }); });
   T("portalflat", () => { for (const q of require("./portalflat.js").spotsOf(GD, level.objects)) out.push({ kind: "portalflat", x: q.x, why: `${q.kinds[0]}: ${q.bad.map(b => b.why).join(", ")} before it` }); });
+  T("orbskip", () => { for (const q of require("./orbneed.js").skippable(level.objects, level.header, ev)) if (!q.needed) out.push({ kind: "orbskip", x: q.x, why: `${q.mode} orb ${q.id} at block ${q.block}: ${q.ways} ways without it` }); });
   T("lastclick", () => { for (const q of require("./lastclick.js").lastOf(GD, w, ev, { x0: o.x0, x1: o.x1 })) if (q.loose) out.push({ kind: "lastclick", x: (run.path[q.tick] || {}).x, why: `${q.mode} ending ${q.t} s: last press ${q.open ? "open" : q.ms + " ms"} vs ${q.median} ms` }); });
   const inside = q => q.x == null || ((o.x0 == null || q.x >= o.x0) && (o.x1 == null || q.x < o.x1));
   return { ok: true, list: out.filter(inside), ms };
@@ -52,7 +54,7 @@ function ofCheck(c, z, o = {}) {
   if (!c || !c.ok || !c.levelStr || !c.events) return null;
   const { GD } = require("./io.js"), level = GD.parseLevel(c.levelStr), wcols = z.map[0].length;
   const r = find(GD, level, c.events, { x0: (c.x0 + 0.5) * 30, x1: (c.x0 + wcols - 0.5) * 30, skip: ["lastclick", "slides"].concat(o.skip || []) });
-  return Object.assign(r, { n: count(r.list), total: r.list.filter(q => !q.error).length });
+  return Object.assign(r, { n: count(r.list), total: r.list.filter(q => !q.error).reduce((n, q) => n + (q.kind === "orbskip" ? 3 : 1), 0) });   // (an orb that can be skipped is what he marks first: g197)
 }
 
 // the built level, each finding in its section
