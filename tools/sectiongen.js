@@ -822,7 +822,7 @@ function flyDeps() { const w = typeof window !== "undefined" ? window : null; if
   return { GD: require("./io.js").GD, SJ: require("../lib/scenejoin.js"), PR: require("../lib/planreplay.js") }; }
 GEN.smoothswing = o => { const Q = flyDeps(); if (!Q) return null; const { GD, SJ, PR } = Q;
   // a seed whose walls or flight don't fit goes on to the next (make() tries only one seed when it has no replayer)
-  for (let k = 0; k < 16; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed), minSweep: k < 5 ? 5.3 : k < 8 ? 4.8 : 0 }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
+  for (let k = 0; k < 26; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed), minSweep: k < 12 ? 5.3 : k < 18 ? 4.8 : 0 }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
   return null; };
 CONCEPT.smoothswing = "a swing corridor between smooth curved walls (45-degree and 2:1 slopes), pinching to gates where the reverse / speed portals stand; flown first, walls fitted round the flight";
 // SMOOTH SHIP (Evgeni 2026-12-12: steady-height corridors, more up / down, longer holds and releases, a zoom-out for room):
