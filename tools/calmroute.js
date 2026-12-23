@@ -5,7 +5,7 @@
 // little late and a little off dies far more often than round them; often the walls are fine and only the PLANNED flight hugs one. Here the
 // two clicks before such a spot (and the one after) are moved and held a little longer or shorter, in the real physics, and the version the
 // imperfect hand (lib/flyhand.js) survives most often wins -- if the whole level still clears. Nothing in the level changes. A spot that
-// stays bad needs its walls opened by hand. Test: node tests/calmroute.js.
+// stays bad needs its walls opened by hand. Test: node tests/handtools.js.
 "use strict";
 const fs = require("fs");
 const { GD } = require("./io.js"), SW = require("./swapsection.js"), A = require("./awkward.js"), FH = require("../lib/flyhand.js");

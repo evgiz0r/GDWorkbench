@@ -12,7 +12,7 @@
 //               zoom, and a camera offset toward the target if that is not enough, on 0.9 s before the click and off after the landing
 //
 // It replaces every zoom (1913) and camera offset (1916) in the spec's objects; make.js, with spec.camera on, drops the ones moments and
-// effects bring (they would snap back to zoom 1). --write only when the route still clears. Test: node tests/camplan.js.
+// effects bring (they would snap back to zoom 1). --write only when the route still clears. Test: node tests/handtools.js.
 "use strict";
 const fs = require("fs");
 const { GD } = require("./io.js"), SW = require("./swapsection.js"), A = require("./awkward.js"), M = require("./make.js");

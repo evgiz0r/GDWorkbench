@@ -1260,3 +1260,14 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **No stray lines in narrow gaps or across spikes** (2026-12-23, found on frames, our own): a white line down the middle of a notch = turned bars merged as unturned (tools/objopt.js, fixed; rebuild old levels), a long thin slash through a spike = a dented outline cut as if convex (tools/looks/kit.js `convex`, tests/looks.js). Read `o.rot`, never key 6, on objects not yet written.
 - Order inside a layer (key 25): any numbers while building, the writer makes them whole and never 0, because GD reads a fraction or a 0 as the object's own default order (looks demo in GD, 2026-12-23: bricks hidden behind their wall). Check: rules.js "z order"; rebuild old files it names. Round pieces (1764) and gears (85-87) past ~30 units of radius blur in GD: draw them as polygons (tools/looks/kit.js `S.disk`, `S.gear`).
 - An area move (3006) only on things made of one piece: GD shifts every object by its own distance, so a drawing of several pieces tears into slices near the player, and the viewer never shows it (geode crystals in GD, 2026-12-23). Check: rules.js "area tear" (`node tools/areatear.js <level>`).
+- **From Evgeni's notes on the 8-act Hellgate, 2026-12-23 (every level):**
+  - [ ] No spike + small gap + raised block, least of all before a portal: an early jump over the spike lands short and dies on the block. `tools/awkward.js` trap / spike.
+  - [ ] Dash orbs leave room for the jump into them, the press and the release: `tools/dashease.js` 0 tight (45 / 45 / 40 ms at least; aim 120+ for the release).
+  - [ ] No part to sit out, no click that does nothing: `awkward.js` ignore / useless, cured by `tools/mustplay.js`.
+  - [ ] Never two mode portals of one mode in a row (his "double swing portal"): `awkward.js` double.
+  - [ ] No hole, cut floor or stray post where two pieces meet: `tools/joinseal.js`, `holes.js`.
+  - [ ] The next platform or dash target is in the picture before the click, and the zoom is not one close value all level: `awkward.js` unseen, `tools/camplan.js`.
+  - [ ] The end: no dead no-play (an auto on the beat, `tools/autoend.js`), and floor and roof run on past the last frame (forge does it; `tools/endfall.js` for the floor under the player). Not caught by a tool yet: a structure cut off in view in other dressings.
+  - [ ] A wave slides only in a tight tube or to pass a gap: `flowcheck.js` / `flybench.js` slide share.
+  - [ ] Nothing crude follows the player (square, light, big trail): a small particle trail only (`tools/answers.js`). Not caught by a tool yet.
+  - [ ] No saw half inside a ceiling's or floor's own row: `tools/sawblock.js --row` (the stepball / stepspider pieces still make them, genissues).

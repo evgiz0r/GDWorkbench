@@ -8,7 +8,7 @@
 // 1.5+ blocks off everything the route does, the clicks near it keep their room (moved MOVE_MS early and late they still live), and the
 // earliest place that ends the wrong run wins -- so the player learns at once, not three clicks later. A click nothing needs and no
 // hazard can make needed is taken out of the route instead.
-// Test: node tests/mustplay.js.
+// Test: node tests/handtools.js.
 "use strict";
 const fs = require("fs");
 const { GD } = require("./io.js"), SW = require("./swapsection.js"), A = require("./awkward.js"), M = require("./make.js");

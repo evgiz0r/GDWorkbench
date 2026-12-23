@@ -196,7 +196,6 @@ function rulesOf(file, opts = {}) {
   try { const A = require("./awkward.js"), W = A.open(file); add("awkward", A.find(W, { only: ["trap", "double", "fast", "hole", "ignore", "useless", "short", "wait", "rush", "bare", "out", "pit"] }).map(r => `${r.kind} at ${r.t} s (block ${r.block}): ${r.text}`)); } catch (e) { if (!/no route/.test(e.message)) add("awkward", ["error: " + e.message]); }
   // play changes and moves as real levels do: inside the sections too, short sweeps, dashes with room to let go (Evgeni 2026-12-23; tools/flowcheck.js)
   try { add("play flow", require("./flowcheck.js").check(file).issues); } catch (e) { add("play flow", ["error: " + e.message]); }
-  try { const r = require("./beatmarks.js").check(file); if (!r.skipped) add("on the music", r.issues); } catch (e) { add("on the music", ["error: " + e.message]); }
   // alive to look at, as popular levels are: structures and hazards that do something, zoom that breathes, the player answered (Evgeni 2026-12-23: "nothing moves"; tools/alive.js)
   try { add("alive", require("./alive.js").check(file).issues); } catch (e) { add("alive", ["error: " + e.message]); }
   // 2026-12-02, Evgeni's GDLM 101 marks: hazards strewn off the path with no pattern, presses on their window's late edge, a

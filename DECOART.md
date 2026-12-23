@@ -1384,3 +1384,15 @@ the openings hold one of six machines by part (hammer, ore carts on a rail, shut
 on a hot billet) and the belt along the edge is one of four (hazard tape, crawler track, chevrons, ingots), so twelve parts pass
 before a pair comes back. What holds a floating structure changes too: hydraulic pillars, hoist chains, lattice masts with a lift. They ride the groups that were there (no new triggers). A wall that runs through several parts takes each
 part's own machine by place. `node tools/machinelab.js` shows all of them on one sheet; a new one = a branch in `win()` / `slot()`.
+
+## The level answers the player, and the picture goes on past the end (2026-12-23)
+Evgeni on the 8-act Hellgate: "some effects in the structures when we jump, or some effect behind us, or some small trail", not the
+crude light and square that followed the player; "we end when the structure is cut off, and it looks weird".
+- `tools/answers.js` (make.js, every dressed level): each orb, pad and mode portal on the route throws a few thin streaks as it is
+  taken; a landing sends a line out along the surface (forge acts do their own, `actdeco.js` touch); a dash gets marks ahead of it; one
+  small particle trail in the act's colour. All off until used, own groups and channels, no play object. Test `node tests/answers.js`.
+- `tools/forgedeco.js` tail: GD ends a level 35 units past its furthest object, so the last picture showed the floor stop. The last
+  column's rows run on 26 columns as drawn structure (and 7 columns of hidden real floor under the player), stored 1500 units back in the file and moved
+  home by a trigger. `endfall.js` checks the floor.
+- Two layers that must not share an order: a smooth wall's own lines are B1 order 5-7, the slab that fills it to the top of the view order 4
+  (it hid the lines above 5 rows: a wall that looked cut off flat).
