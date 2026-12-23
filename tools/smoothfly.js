@@ -93,12 +93,12 @@ function make(o, X) {
   let Wd = world();
   if (zm < 1) { const s = GD.startState(Wd.w); s.used = []; let k = 0; while (!s.dead && s.mode !== "swing" && k++ < 4000) GD.step(Wd.w, s, { press: false, held: false });   // the zoom goes 1.5 columns before the swing portal
     if (s.mode !== "swing") return fail(21); zoomX = Math.round((s.x / 30 - Wd.L.x0 - 1.5) * 30); Wd = world(); }
-  const s0 = GD.startState(Wd.w), s1 = { ...s0, used: (s0.used || []).slice() }; GD.step(Wd.w, s1, { press: false, held: false });
+  const s0 = GD.startState(Wd.w), s1 = GD.cloneState(s0); GD.step(Wd.w, s1, { press: false, held: false });
   const dx0 = s1.x - s0.x, T0 = Math.ceil((Wd.L.x0 * 30 - s0.x) / dx0 - 1e-9), colOf = s => s.x / 30 - Wd.L.x0;
   const taps = [];   // ticks
   const run = (upTo) => { let s = GD.startState(Wd.w); s.used = (s.used || []).slice(); const set = new Set(taps); const P = [];
     while (!s.dead && !s.done && s.tick < upTo) { const t = s.tick; GD.step(Wd.w, s, { press: set.has(t), held: set.has(t) }); P.push({ x: s.x, y: s.y, t: s.tick }); } return { s, P }; };
-  const clone = s => ({ ...s, used: (s.used || []).slice() });
+  const clone = s => GD.cloneState(s);
   // the zone the swing's turns stay in: a slow meander of the corridor's middle
   // (the band GD really gives, always read: a level's join may set the swing portal rows under the piece, 2026-12-23)
   const bnd = zm < 1 || phr ? run(T0).s : null; if (bnd && (bnd.mode !== "swing" || bnd.floorY == null)) return fail(22);

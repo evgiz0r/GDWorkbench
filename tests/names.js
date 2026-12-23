@@ -6,14 +6,14 @@
 "use strict";
 const fs = require("fs"), path = require("path"), cp = require("child_process"), R = path.join(__dirname, "..");
 const NODE = "require module exports process console Buffer __dirname __filename setTimeout clearTimeout setInterval clearInterval setImmediate global globalThis performance fetch URL URLSearchParams TextDecoder TextEncoder structuredClone queueMicrotask DecompressionStream CompressionStream Response Request AbortController SharedArrayBuffer Atomics WebAssembly atob btoa Blob crypto";
-const BROWSER = "window document self navigator localStorage sessionStorage requestAnimationFrame cancelAnimationFrame Image HTMLCanvasElement CanvasRenderingContext2D OffscreenCanvas Path2D AudioContext alert confirm prompt location history DOMMatrix ResizeObserver IntersectionObserver MutationObserver KeyboardEvent MouseEvent PointerEvent Event CustomEvent WebSocket Worker getComputedStyle innerWidth innerHeight devicePixelRatio addEventListener matchMedia CSS Node Element HTMLElement FileReader Audio indexedDB createImageBitmap ImageData GD";
+const BROWSER = "window document self navigator localStorage sessionStorage requestAnimationFrame cancelAnimationFrame Image HTMLCanvasElement CanvasRenderingContext2D OffscreenCanvas Path2D AudioContext alert confirm prompt location history DOMMatrix ResizeObserver IntersectionObserver MutationObserver KeyboardEvent MouseEvent PointerEvent Event CustomEvent WebSocket Worker getComputedStyle innerWidth innerHeight devicePixelRatio addEventListener matchMedia CSS Node Element HTMLElement FileReader Audio indexedDB createImageBitmap ImageData";
 const PAGE = {
   "tests/draw_page.js": "DRAW", "tests/end_screen.js": "L P t playing endTime endStats", "tests/lab_play.js": "L playing t labGo loadWip",
   "tests/layoutplayer.js": "LAB_LP", "tests/note_typing.js": "L t playing setPlay draw askNote marking DRAWM MK levelMarks", "tests/snoweditor.js": "LP",
   "tests/stage_borrow.js": "ALL pick STG stageOpen", "tests/viewer_draw.js": "DRAW L sx sy playing t MAPCAM PLAY sk grid changed songInfo",
   "tests/viewer_fit.js": "L t playing setPlay VIEW", "tests/workbench_page.js": "st",
-  "tools/dull.js": "L", "tools/fresheyes.js": "PR", "tools/fxtab_page.js": "BlockFX", "tools/mainmoments.js": "GD_LEVELS_LOCAL",
-  "tools/scene_join.js": "ST", "tools/seeplay.js": "L D q", "tools/sketchshot.js": "DRAW", "tools/wbshot.js": "L", "tools/wbshots.js": "L",
+  "tools/dull.js": "L", "tools/fresheyes.js": "PR GD", "tools/fxtab_page.js": "BlockFX", "tools/mainmoments.js": "GD_LEVELS_LOCAL",
+  "tools/scene_join.js": "ST", "tools/seeplay.js": "L D q", "tools/sketchshot.js": "DRAW", "tools/wbshot.js": "L GD", "tools/wbshots.js": "L GD",
 };
 const KNOWN = [
   /^lib\/physics\.js .*Duplicate key 'header'/,   // harmless, the same value twice; any edit of physics.js marks every saved route for a re-check

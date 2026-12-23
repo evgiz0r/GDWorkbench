@@ -19,7 +19,7 @@ if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const TPS = 240, WIN = Math.round(0.35 * TPS), SHIFTS = [-48, -24, -12, 12, 24, 48], TAPS = [-24, 0, 24];
 const OFF = 75, OFF_S = 0.75, SEC_MAX = 10 * TPS, MIN_SEC = TPS;
-const clone = s => { const c = { ...s }; c.used = s.used.slice(); return c; };
+const clone = require("../lib/physics.js").cloneState;
 
 // the route's height along the way (by progress x, 5-unit bins) and its section cuts
 function routeShape(GD, path) {

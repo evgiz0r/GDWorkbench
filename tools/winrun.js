@@ -20,7 +20,7 @@ function same(a, b) {
   for (const k in b) if (!(k in a)) return false;
   return true;
 }
-const copy = s => { const c = { ...s }; c.used = s.used.slice(); return c; };
+const copy = require("../lib/physics.js").cloneState;
 
 function base(GD, objects, header, events) {
   const w = GD.makeWorld(objects, header), run = GD.run(w, events);

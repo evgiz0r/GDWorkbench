@@ -6,8 +6,8 @@ const fs = require("fs"), path = require("path"), { GD, readGdlvl } = require(".
 let bad = 0; const ok = (c, s) => { console.log((c ? "ok: " : "FAIL: ") + s); if (!c) bad++; }, LAB = path.join(__dirname, "..", "levels", "lab");
 const str = objs => GD.parseLevel("kA4,0;" + objs.map(o => GD.objToString(o)).join(";") + ";");
 
-for (const name of ["waterline", "echo_room", "skydive", "rewind", "chess", "giant", "pinball", "desktop"]) {
-  const f = path.join(LAB, `gdlm_${name}_lab.gdlvl`), lvl = GD.parseLevel(readGdlvl(f).levelStr), ev = JSON.parse(fs.readFileSync(f.replace(".gdlvl", ".planned.json"), "utf8")).events;
+for (const name of ["waterline", "echo_room", "skydive", "rewind", "chess", "giant", "pinball", "desktop", "desktop chaos"]) {
+  const f = name === "desktop chaos" ? path.join(LAB, "..", "gdlm_126_desktop_chaos.gdlvl") : path.join(LAB, `gdlm_${name}_lab.gdlvl`), lvl = GD.parseLevel(readGdlvl(f).levelStr), ev = JSON.parse(fs.readFileSync(f.replace(".gdlvl", ".planned.json"), "utf8")).events;
   const w = GD.playWorld(GD.makeWorld(lvl.objects, lvl.header)), r = GD.run(w, ev), N = r.path.length, taps = ev.filter(e => e.type === "press").map(e => e.tick);
   ok(r.done && !r.dead, `${name}: the planned route clears (${(N / 240).toFixed(1)} s, ${taps.length} presses)`);
   let most = 0, at = 0; for (let t = 30; t < N - 120; t += 60) { const k = ev.filter(e => e.tick < t); if (!k.length || k[k.length - 1].type === "release") k.push({ tick: t, type: "press" }); const n = GD.run(w, k).path.length, past = taps.filter(q => q >= t && q < n - 25).length; if (past > most) { most = past; at = t / 240; } }

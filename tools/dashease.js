@@ -14,7 +14,7 @@ if (require.main === module) require("./heavy.js").claim();
 const TPS = 240, MS = 1000 / TPS;
 function dashes(GD, w, events) {
   const P = []; for (const e of events) if (e.type === "press") P.push({ a: e.tick, b: e.tick + 2 }); else if (P.length) P[P.length - 1].b = e.tick;
-  const snap = {}, want = new Set(P.map(p => p.a - 2)); let s = GD.startState(w); s.used = (s.used || []).slice(); const clone = q => ({ ...q, used: (q.used || []).slice() });
+  const snap = {}, want = new Set(P.map(p => p.a - 2)); let s = GD.startState(w); s.used = (s.used || []).slice(); const clone = q => GD.cloneState(q);
   const rows = []; let k = 0, was = false; const dash = [];
   while (!s.dead && !s.done && s.tick < 2e5) { const t = s.tick; if (t % 60 === 0) snap[t] = clone(s); while (k < P.length && P[k].b <= t) k++; const p = P[k], held = !!p && t >= p.a && t < p.b; GD.step(w, s, { press: held && t === p.a, held }); if (s.dashing && !was) dash.push({ i: k, t, x: s.x }); was = s.dashing; }
   const alive = (list, from, until, needDash) => { let q = clone(snap[Math.max(0, Math.floor(from / 60) * 60)]), j = 0, d = false; while (q.tick < until) { const t = q.tick; while (j < list.length && list[j].b <= t) j++; const p = list[j], held = !!p && t >= p.a && t < p.b; GD.step(w, q, { press: held && t === p.a, held }); if (q.dashing) d = true; if (q.dead) return false; if (q.done) return true; } return d || !needDash; };
