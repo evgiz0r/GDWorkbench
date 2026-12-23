@@ -113,7 +113,8 @@ function dress(level, o) {
   const TAIL_COLS = 26, TAIL_BY = 1500, floorG = grp(), lastX = objs.reduce((m, q) => Math.max(m, q.x), 0); let runOn = 0; if (o.tail !== false && endX > TAIL_BY + 900) { const eC = Math.floor(endX / 30), lastC = Math.max(...[...solid].map(k => +k.split(",")[0]).filter(c => c <= eC + 1)), from = Math.max(lastC, eC);
     const rows = [...solid].map(k => k.split(",").map(Number)).filter(q => q[0] === lastC).map(q => q[1]), footE = Math.max(...rows.filter(r => r * 30 + 15 < yAt(lastC * 30 - 60) - 5), -99);
     // the player keeps a real floor under it to GD's own end too: hidden blocks that wait earlier in the file like the rest
-    if (lastC >= eC - 5 && footE > -99) for (let c = lastC + 1; c <= lastC + 7; c++) out.push(K.obj(1, c * 30 + 15, footE * 30 + 15, { groups: [hide, floorG] }));
+    if (lastC >= eC - 5 && footE > -99) for (let c = lastC + 1; c <= lastC + 7; c++) out.push(K.obj(1, c * 30 + 15, footE * 30 + 15, { groups: [hide, floorG] }),
+      K.obj(1755, c * 30 + 15, footE * 30 + 45, { groups: [hide, floorG] }));   // a D tile over each: a wave that comes down on the run-on slides out instead of dying on it (GDLM 130, 2026-12-23: dead 0.1 s before the end)
     if (lastC >= eC - 5) for (let c = lastC + 1; c <= from + TAIL_COLS; c++) for (const r of rows) { solid.add(key(c, r)); runOn++; } }
   const boxed = OL.boxedSlopes(slopeCells, (c, r) => solid.has(key(c, r))); for (const s of boxed) solid.add(key(s.c, s.r));
   const slo = slopeCells.filter(s => !boxed.includes(s)), sloAt = new Map(slo.map(s => [key(s.c, s.r), s]));
@@ -488,8 +489,8 @@ function dress(level, o) {
   for (let k = objs.length - 1; k >= 0; k--) { const q = objs[k]; if (q.id === 899 && q.props && [1000, 1001, 1002, 1004, 890, 891, 892].includes(+q.props[23])) objs.splice(k, 1); }
   notes.push(`structures: ${blocks.length} blocks + ${slo.length} slopes in ${comps.length} pieces -> ${nBody} bodies, ${belts.length} belts, ${nStripe} moving stripes / billets, windows ${JSON.stringify(nWin)}, ${nEdge} edge pieces, ${nPil} pillars, ${nFall} collapse behind the player, ${nRise} rise ahead`,
     `${nHaz} hazards; lava ${nLava}; ${nJet} lava waves; ${nWave} runs of light; ${nTorch} torches at the end; looks ${secs.map(s => s.look).join(" ")}; groups to ${g - 1}`);
-  if (runOn) { const tg = grp(); let n = 0; for (let i = out.length - 1; i >= 0; i--) { const q = out[i], deco = q.id === 211 || q.id === 693 || q.id === 1293 || q.id === 1764 || q.id === 1; 
-      if (q.x <= lastX) continue; if (!deco || q.x > endX + 900) { out.splice(i, 1); continue; } q.x -= TAIL_BY; addG(q, q.id === 1 ? floorG : tg); n++; }
+  if (runOn) { const tg = grp(); let n = 0; for (let i = out.length - 1; i >= 0; i--) { const q = out[i], deco = q.id === 211 || q.id === 693 || q.id === 1293 || q.id === 1764 || q.id === 1 || q.id === 1755; 
+      if (q.x <= lastX) continue; if (!deco || q.x > endX + 900) { out.splice(i, 1); continue; } q.x -= TAIL_BY; addG(q, q.id === 1 || q.id === 1755 ? floorG : tg); n++; }
     out.push(T.move(2, tg, TAIL_BY, 0, 0), T.move(2, floorG, TAIL_BY, 0, 0)); notes.push(`the end: ${runOn} cells of structure run on past it (${n} pieces)`); }
   return { objects: out, header: K.channels(level.header, defs), notes };
 }
