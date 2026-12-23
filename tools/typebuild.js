@@ -1031,7 +1031,8 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // AN EMPTY CORRIDOR IS NEVER PICKED EITHER (Evgeni 2026-12-01 on tower v23: "the ship on the last floor is too empty again,
       // need to add spikes"): a ship seed whose route passes fewer hazards than 0.6 of its tier's fill target
       // (corridorroom.js THREAT_MIN; sectiongen hazFill fills to THREAT_FILL on safe spots) ranks below every seed that has them
-      const thr = cr && s.mode === "ship" ? require("./corridorroom.js").threatOfMap(z.map, c.route, s.mode) : null, thrMin = thr == null ? 0 : (require("./corridorroom.js").THREAT_MIN.ship[require("./corridorroom.js").tierOf(gt || tier)] || 0);
+      const sawWalls = (z.free || []).some(f => f.props && f.props["135"] === "1");   // (a smooth corridor: its walls are hidden saws off the grid all the way, which the map does not hold -- every seed read 0.00 hazards)
+      const thr = cr && s.mode === "ship" && !sawWalls ? require("./corridorroom.js").threatOfMap(z.map, c.route, s.mode) : null, thrMin = thr == null ? 0 : (require("./corridorroom.js").THREAT_MIN.ship[require("./corridorroom.js").tierOf(gt || tier)] || 0);
       const emptyC = thr != null && thr < thrMin ? 1000 + Math.round(100 * (thrMin - thr)) : 0;
       // A WAVE TOO OPEN OR TOO STRAIGHT (Evgeni 2026-12-01 on Clubstep v5: "the wave is meh, its either too straightfly, or the
       // space is too big"): a wave seed whose median room is 2+ rows over its tier's ROOM is scored down 60 a row past that, and

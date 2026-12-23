@@ -1049,3 +1049,10 @@ lib/runcache.js joins a changed run to the cached one only when every field is e
 its last `hover`: a press moved in a wave was replayed to the end of the level each time (0.45 s a try on the 3:51 Hellgate).
 tools/edgecentre.js ignores those three fields to join (its result is replayed on the whole level): 1 h -> 78 s, same windows as full
 replays on Hellgate 1:34. make.js's timing windows (tools/solutions.js measureWindows) still pay it: 10+ min after `thin:` on that level.
+
+## Plan checks find their world by a cheap key (2026-12-23)
+
+A smooth corridor carries thousands of off-grid objects (`z.free`), and tools/layoutcheck.js `planCheck` turned all of them into a
+string on every call just to look its world up. The key now holds the map and the few settings, plus a 64-bit hash of `z.free` kept per
+array (`freeHash`). A 132-column smooth ship piece generates in 11.5 s instead of 25 s, the output bit for bit the same (ship, swing
+and wave hashed against `GDLM_PC_MEMO=0`).

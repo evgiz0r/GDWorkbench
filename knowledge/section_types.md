@@ -1745,3 +1745,9 @@ generators were changed, for every level. **Judge a change with `node tools/flyb
 - **Best seeds** (80 columns, 145 bpm, hard): swing 1, 3, 4, 5, 8; ship 2, 3, 4, 5, 6; wave 1, 2, 3, 4, 5, 6, 8.
 - **Open**: no `tier_calib` rows for the three (g153: hard solves as Demon on long pieces); a UFO made the same way; the way out of a wave may
   stay flat for up to 1 s (seed 7).
+
+**The tier is mostly the room (2026-12-23, g153).** v2 prices a swing by the free height round it, not by its flips: the same flight
+(seed 537) reads 2.9 with 30 units of air to its walls, 1.2 with 45, 0.7 with 60, 0.6 with 75. The air was about the same at every tier,
+so every swing read Harder. `smoothfly.js` now gives 76 units at easy down to 30 at harder: easy 0.5, normal 0.6-0.8, hard 1.2-1.3,
+harder 2.3 (blend targets .35, .78, 1.12, 2.5). The ship's median over 6 seeds is 0.9 at normal and 1.3 at hard, the wave's 0.4-0.9 and
+0.7-1.0, so neither needs a row in knowledge/tier_calib.json (`tools/tiercalib.js sweep --types smoothship,smoothswing,motifwave`).
