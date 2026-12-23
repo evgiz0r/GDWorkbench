@@ -20,7 +20,8 @@ function lone(blocks, slopes, max = 2) {
 }
 function ofLevel(GD, objects) {
   const at = k => new Set(objects.filter(o => (GD.objInfo(o.id) || {}).kind === k && !(o.props && (o.props[121] === "1" || o.props[134] === "1"))).map(o => Math.floor(o.x / 30) + "," + Math.floor(o.y / 30)));
-  return lone(at("solid"), at("slope"));
+  // the insides of thick walls are hollowed when a level is dressed (tools/thin.js): what is left of the wall is no block in the air
+  return lone(at("solid"), new Set([...at("slope"), ...require("./holes.js").insides(GD.objInfo, objects)]));
 }
 function toSaws(objects, comp) {
   const cell = new Set(comp.map(c => c.join())), near = new Set([].concat(...comp.map(([c, r]) => [[c, r + 1], [c, r - 1]])).map(c => c.join()));
