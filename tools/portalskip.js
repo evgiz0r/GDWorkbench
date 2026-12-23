@@ -94,8 +94,6 @@ module.exports = { skipsOf, routeFor: (...a) => routeFor(...a) };
 function routeFor(GD, f, L, given) {
   if (given) { const j = JSON.parse(fs.readFileSync(given, "utf8")); return Array.isArray(j) ? j : j.events; }
   try { const S = require("./solutions.js").get(L.levelStr, true); if (S && S.events) return S.events; } catch (e) {}
-  try { global.window = global.window || {}; if (!window.GD_LEVELS) require("../viewer/levels.js");
-    const e = (window.GD_LEVELS || []).find(l => l.file && f.endsWith(l.file)); if (e && e.solution && e.solution.events) return e.solution.events; } catch (e) {}
   return require("./gravrepeat.js").routeOf(f);
 }
 

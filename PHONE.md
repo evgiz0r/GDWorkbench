@@ -11,7 +11,7 @@ Link: in `local/phone/url.txt` (shared folder; also in Claude's memory). Not in 
 
 ## What is on it
 
-- **Pushed levels**: `viewer/levels.js`, baked in when the page is built. They change only when
+- **Pushed levels**: `viewer/levels.js` (built from `viewer/routes.jsonl` and the level files), baked in when the page is built. They change only when
   the page is republished.
 - **Work in progress, live**: the page's own database, collection `wip`, one row per level, the
   same shape as `tools/serve.js`'s `/wip/list` (name, session, file, level string, song, version,
@@ -143,7 +143,7 @@ the publish list never name them (the worker once imported them and would have f
 
 A work-in-progress row carries its solution (`solution: {ok, events, physics}`, the natural replay
 of `lib/natural.js`), solved on the PC by `node tools/wip.js put` (`--no-solve` skips it). Pushed
-levels carry theirs in `viewer/levels.js` (from `local/solutions/`, see `tools/solutions.js`; solve
+levels carry theirs in `viewer/routes.jsonl` (from `local/solutions/`, see `tools/solutions.js`; solve
 any missing with `node tools/solutions.js --all`). `physics` = the commit of lib/physics.js /
 lib/objects*.js it was solved on; older ones are stale and get solved again. The page
 then only replays. Without it the phone solved the level itself: GDLM 45 (61 s with ship and wave)
