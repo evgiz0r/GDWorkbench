@@ -84,7 +84,7 @@ Reported beside the score:
 - `forcedAfterSwitch`: inputs whose window closes under SETTLE (300 ms) after a portal switch
   (mode, speed, gravity portal, size). These are IN the score (item 5). `afterSwitchMs` per input.
 - `chainExtra`, `worstChain`: how much more the level costs if quick chains (jumping-mode inputs
-  under CHAIN_GAP = 300 ms apart, assumed) are not corrected. Joint chance of the chain versus the
+  under CHAIN_GAP = 300 ms apart, assumed) are not corrected; only with `chains: true` (tools/balance.js), 200 replays a chain. Joint chance of the chain versus the
   product of its windows; not in the score. See Open 3.
 - `room`: free height per flying mode, counting blocks AND hazards, min and median in units
   (30 = a row). The user found GDLM 44's wave "slightly too difficult" with the same windows as the

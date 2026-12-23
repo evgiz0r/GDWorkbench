@@ -23,6 +23,7 @@ function textOf(o) { try { return Buffer.from(String((o.props || {})[31] || ""),
 
 // the route a check should use: the saved solution (this computer's, else git's), else the build's planned presses, else none
 function routeOf(file, R) {
+  if (file) try { const b = require("./solutions.js").clearing(R, file); if (b && b.ok) return { events: b.events, from: b.from === "planned presses" ? "planned" : "saved" }; } catch (e) {}
   try { const S = require("./solutions.js").get(R.levelStr, true); if (S && S.events && S.events.length && S.ok !== false) return { events: S.events, from: "saved" }; } catch (e) {}
   try { const ev = require("./planned.js").plannedEvents(R.name, file); if (ev && ev.length) return { events: ev, from: "planned" }; } catch (e) {}
   return { events: [], from: "none" };
@@ -45,7 +46,17 @@ function ghostExtend(level, world, path, route) {
   route.ghostAt = +(k / TPS).toFixed(2);
 }
 
+// the last few views are kept (a rules run asks for the same one some 15 times): the same file, unchanged, the same inputs
+const VIEWS = new Map(), KEEP = 3;
 function prepare(file, o = {}) {
+  if (o.R) return build(file, o);
+  const st = fs.statSync(file), key = JSON.stringify([path.resolve(file), st.mtimeMs, st.size, o.items || null, o.events || null]);
+  let P = VIEWS.get(key); VIEWS.delete(key);
+  if (!P) P = build(file, o);
+  VIEWS.set(key, P); if (VIEWS.size > KEEP) VIEWS.delete(VIEWS.keys().next().value);
+  return P;
+}
+function build(file, o) {
   const R = o.R || readGdlvl(file), level = R.level, world = GD.makeWorld(level.objects, level.header);   // o.R: a level already read (tools/thin.js thins one in memory)
   if (o.items) world.itemStart = Object.assign({}, o.items);   // a later attempt: persistent items carried in (lib/lives.js session)
   const route = o.events ? { events: o.events, from: "given" } : routeOf(file, R);

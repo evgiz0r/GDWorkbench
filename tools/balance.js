@@ -192,7 +192,7 @@ function ours(arg) {
   const Lv = readGdlvl(file), w = GD.makeWorld(Lv.level.objects, Lv.level.header);
   let sol = e && e.solution && e.solution.events ? e.solution : null;
   if (!sol) { const r = GD.solveAny(w); sol = r.ok ? r : { events: r.trail || [] }; }
-  const d = DF.difficulty(w, sol, {});
+  const d = DF.difficulty(w, sol, { chains: true });
   const runPath = GD.run(w, d.events).path, fly = DF.flyRoom(w, runPath), flips = gravOf(d.actions, runPath); mirrorOf(d.actions, w);
   const b = balance(Lv.name || (e && e.name), d.actions, { fly, flips, kind: "gdlm", file: path.relative(R, file).replace(/\\/g, "/"), seconds: d.seconds, complete: d.complete,
     rerouted: d.rerouted || [], chainExtra: d.chainExtra, worstChain: d.worstChain });

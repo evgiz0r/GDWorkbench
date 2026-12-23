@@ -11,8 +11,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 let rng = 12345; const rnd = n => { rng = (rng * 1103515245 + 12345) & 0x7fffffff; return rng % n; };
 let tested = 0, levels = 0, plainMs = 0, cachedMs = 0;
 for (const name of LEVELS) {
-  const lv = readGdlvl(path.join(__dirname, "..", "levels", name + ".gdlvl")), sol = sols.get(lv.levelStr, true);
-  if (!sol || !sol.events || !sol.events.length) { console.log("skip", name, "(no saved route)"); continue; }
+  const file = ["levels", "levels/archive"].map(d => path.join(__dirname, "..", d, name + ".gdlvl")).find(f => require("fs").existsSync(f));
+  const lv = readGdlvl(file), sol = sols.clearing(lv, file);
+  if (!sol || !sol.events || !sol.events.length) { console.log("skip", name, "(no route)"); continue; }
   levels++;
   const L = GD.parseLevel ? GD.parseLevel(lv.levelStr) : require("../lib/gd.js").parseLevel(lv.levelStr);
   const w = GD.makeWorld(L.objects, L.header), base = sol.events.map(e => ({ ...e }));
@@ -36,6 +37,12 @@ for (const name of LEVELS) {
     assert(same(c.end, p.end), name + ": end state");
     assert.strictEqual(c.path.length, p.path.length, name + ": path length");
     for (let t = 0; t < p.path.length; t++) if (!same(c.path[t], p.path[t])) assert.fail(`${name}: state at tick ${t} differs`);
+    // { until }: the same run cut at that tick, both ways, unless it ended (or joined a whole cached run) before
+    const until = 1 + rnd(p.path.length + 50), pu = plain(w, ev, { until }), cu = GD.run(w, ev, { until });
+    for (const u of [pu, cu]) {
+      assert(u.partial ? u.path.length === until + 1 && until < p.path.length : u.dead === p.dead && u.done === p.done && u.path.length === p.path.length, name + ": until " + until);
+      for (const t of [0, u.path.length >> 1, u.path.length - 1]) assert(same(u.path[t], p.path[t]), `${name}: until ${until}, state at tick ${t}`);
+    }
     tested++;
   }
 }

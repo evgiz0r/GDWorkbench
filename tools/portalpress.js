@@ -32,7 +32,7 @@ function check(GD, L, events, o = {}) {
         if (input === "tap") ev.push({ tick: k + 1, type: "press" }, { tick: k + 13, type: "release" });
         if (input === "hold") ev.push({ tick: k + 1, type: "press" });
         // after the window, nothing (a player who keeps tapping is the route's business; this asks where the press leaves you)
-        const run = GD.run(w, ev), p = run.path; let kind = null, y = null, ry = null;
+        const run = GD.run(w, ev, { until: Math.max(end, c.i + 120) + 1 }), p = run.path; let kind = null, y = null, ry = null;
         if (run.done) continue;   // it finishes the level from there with no more input: nothing lost
         const d = p.findIndex((s, j) => j > k && s.dead);
         if (d >= 0 && d < c.i) continue;   // died before the portal: that input fails the obstacle before it, not the portal
@@ -45,7 +45,7 @@ function check(GD, L, events, o = {}) {
               if (p[j].hidden || base[j].hidden) { run = 0; continue; }
               const dy = Math.abs(Y(p[j]) - Y(base[j])); if (dy >= 120) { if (++run >= 0.4 * TPS) { kind = "OFF"; y = Math.round(Y(p[j])); ry = Math.round(Y(base[j])); break; } } else run = 0; } }
         }
-        if (!kind || seen.has(kind + input)) continue; seen.add(kind + input);
+        if (!kind || seen.has(kind + input) || (run.partial && GD.run(w, ev).done)) continue; seen.add(kind + input);
         // can the player get back? one tap (or a release) somewhere in the next 1.5 s, then the route as it was: if one clears,
         // the press only cost a correction; if none does, the level holds no way back from there (STUCK)
         let back = null;
