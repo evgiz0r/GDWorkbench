@@ -8,7 +8,7 @@
 // moment it is found: kind, block (column), second, what is wrong.
 //   trap     of the jumps that clear the thing in front of the player, a good share dies on something further on: the landing
 //            had to be predicted ("You jump before the spike, but you die because you get to the floor")
-//   spike    imperfect players (each input NOISE_MS off, flying modes flown by a lagging hand) die here far more often than around it
+//   spike    imperfect players (each input NOISE_MS off, flying modes flown by an unsteady hand) die here far more often than around it
 //   double   a mode that lasts under a second, two mode portals back to back ("some double swing portal, one after the other")
 //   useless  a click that changes nothing: the route clears without it
 //   ignore   no input / a button held / lazy taps live past MISS_N or more of the route's clicks ("gameplay exists but I don't need it")
@@ -17,6 +17,14 @@
 //   open     a ship / wave / swing / ufo with no walls near: nothing to do ("the ship is too open")
 //   hole     no floor under a grounded mode, or a corridor that stops, for a few columns at a mode change or at the level's end
 //   idle     a saw or spike hanging in the air near the route that no mistake ever reaches ("a lot of spikes in the air", "random saws")
+//   free     clicks with no timing in them ("too free"): 300 ms and more to press in; a flown part a rough hand cannot die in
+//   same     turn after turn at the same two heights ("same height, same gameplay")
+//   noflip   7 s and more of a cube / robot / ship / wave / ufo part with gravity never turning ("not even one reverse")
+//   short    a part over in under 4 s and 3 clicks ("section way too short")
+//   wait     nothing to do across a change of mode ("too long before the first jump")
+//   drop     a leap far down on to the first blocks of the next place ("too blind, can't see where you go")
+//   rush     a hazard right after a slope ends ("if there is a slope and you instantly die")
+//   bare     held up by GD's ground or a band's edge, no block drawn there ("riding a roof without a structure")
 //   flip     a portal turns the gravity of a ball / spider / swing: the one thing its click is for, done for the player ("portals replace a click")
 //   fast     two clicks closer than FAST_S that both have to happen ("impossible double click")
 // Module: open(file, {events}) -> L; find(L, {only, trials, say}) -> [{kind, t, block, mode, text, n}].
@@ -25,11 +33,12 @@ if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), zlib = require("zlib"), path = require("path");
 const TPS = 240, MS = 1000 / TPS, STEP = 30;
 const K = {
-  READ_MS: 260, BEYOND: 24, TRAP_SHARE: 0.35, TRAP_MS: 50, NOISE_MS: 26, FLY_LAG_MS: 60, FLY_NOISE: 7, SPIKE_X: 3, SPIKE_MIN: 0.3,
+  READ_MS: 260, BEYOND: 24, TRAP_SHARE: 0.35, TRAP_MS: 50, NOISE_MS: 26, FLY_NOISE: 7, SPIKE_X: 3, SPIKE_MIN: 0.3,
   DOUBLE_S: 1, MISS_N: 3, IGNORE_S: 0.8, SEE_S: 0.2, LEAD_S: 0.5, SEE_MARGIN: 15, HOLD_N: 5, HOLD_S: 1.5, SLIDE_S: 0.18, SLIDE_ROWS: 2.5, OPEN_ROWS: 8, OPEN_S: 1, HOLE_COLS: 2, FAST_S: 0.13,
+  FREE_MS: 300, SAME_UNITS: 20, SAME_TURNS: 7, SAME_S: 2.5, NOFLIP_S: 7, SHORT_S: 4, WAIT_S: 1.2, FIRST_S: 0.75, DROP_ROWS: 2.5, RUSH_S: 0.45, BARE_S: 0.25,
 };
 const FLY = new Set(["ship", "ufo", "wave", "swing"]), GROUND = new Set(["cube", "robot", "ball", "spider"]);
-const KINDS = ["trap", "spike", "double", "useless", "ignore", "unseen", "slide", "open", "hole", "idle", "flip", "fast"];
+const KINDS = ["trap", "spike", "double", "useless", "ignore", "unseen", "slide", "open", "hole", "idle", "flip", "fast", "free", "same", "noflip", "short", "wait", "drop", "rush", "bare"];
 
 function open(file, o = {}) {
   const io = require("./io.js"), { GD } = io; let level, events = o.events, name = path.basename(file), levelStr;
@@ -77,6 +86,16 @@ function reachOf(L, o, x) { if (!o) return x; const C = cellsOf(L); let c = Math
   for (let miss = 0, k = c + 1; miss < 2; k++) { if ([-1, 0, 1].some(d => C.hazard(k, r + d))) { end = k * 30 + 15; miss = 0; } else miss++; } return end; }
 // free rows over and under a point, up to `far`
 function room(L, x, y, far = 14, kind = "any") { const C = cellsOf(L)[kind], c = Math.floor(x / 30), r = Math.floor(y / 30); let u = 0, d = 0; while (u < far && !C(c, r + u + 1)) u++; while (d < far && !C(c, r - d - 1)) d++; return { up: u, down: d, all: u + d + 1 }; }
+
+// a person's hand flying the route from tick t to `end`: aims `noise` units off it, the error drifting; the state it ends in
+function fly(L, mode, t, end, R, noise) { const { GD, w, path } = L, s = L.at(t); let held = false, off = gauss(R) * noise, press = false, cool = 0;
+  while (!s.dead && !s.done && s.tick < end) { if (s.tick % 24 === 0) off = off * 0.6 + gauss(R) * noise * 0.8;
+    const up = path[Math.min(L.end, s.tick + 10)].y + off, e = up - s.y; press = false; cool--;
+    if (mode === "wave") { const want = held ? e > -3 : e > 3; press = want && !held; held = want; }
+    else if (mode === "ship") { const pr = s.y + s.vy * 12 * 0.9, want = path[Math.min(L.end, s.tick + 24)].y + off > pr; const z = s.grav < 0 ? !want : want; press = z && !held; held = z; }
+    else if (mode === "swing") { const N = 40, pr = s.y + 0.225 * (s.vy * N - Math.sign(s.grav) * 0.086 * N * N / 2), miss = path[Math.min(L.end, s.tick + N)].y + off - pr; held = false; if (cool <= 0 && (s.grav > 0 ? miss > 20 : miss < -20)) { press = held = true; cool = 30; } } // where this fall ends up, gravity and all (from lib/flyhand.js, PR 838)
+    else { const pr = s.y + s.vy * 20, tgt = path[Math.min(L.end, s.tick + 24)].y + off; held = false; if (cool <= 0 && (s.grav > 0 ? pr < tgt - 14 : pr > tgt + 14)) { press = held = true; cool = 24; } }
+    GD.step(w, s, { press, held }); } return s; }
 
 const CHECK = {
   // every moment a player could take this jump: which of them clear the thing it is for, and how many of those then die further on
@@ -163,20 +182,44 @@ const CHECK = {
     // click modes: this click and the ones round it each NOISE_MS off; who dies before the click after next?
     P.forEach((p, i) => { const s = path[p.a]; if (FLY.has(s.mode)) return; const from = Math.max(0, (P[i - 1] ? P[i - 1].b + 1 : 0), p.a - 60), nx = P[i + 1], until = Math.min(L.end, nx ? nx.a - 8 : L.end, p.a + 1.5 * TPS);
       for (let j = 0; j < n; j++) { const d = Math.round(gauss(R) * K.NOISE_MS / MS), h = Math.round(gauss(R) * K.NOISE_MS / MS); const a = Math.max(from, p.a + d), b = Math.max(a + 2, p.b + d + (p.b - p.a > 30 ? h : 0)); const q = L.play(L.at(from), [{ a, b }], until); tried[i]++; if (q.dead) heat[i]++; } });
-    // flying: a hand that sees where the route goes, FLY_LAG_MS late and FLY_NOISE units off, from the route's state every half second
-    const lag = Math.round(K.FLY_LAG_MS / MS), fly = [];
-    for (const q of stretches(path)) { if (!FLY.has(q.mode)) continue; for (let t = q.a + 2; t < q.b - 60; t += 120) { let dead = 0; for (let j = 0; j < n; j++) { const s = L.at(t); let held = false, off = gauss(R) * K.FLY_NOISE, seenY = s.y, seenV = s.vy, hist = [], press = false, cool = 0; const end = Math.min(q.b - 2, t + 180);
-          while (!s.dead && !s.done && s.tick < end) { if (s.tick % 24 === 0) off = off * 0.6 + gauss(R) * K.FLY_NOISE * 0.8; hist.push([s.y, s.vy, s.grav]); if (hist.length > lag) [seenY, seenV] = hist.shift();
-            const up = path[Math.min(L.end, s.tick + 10)].y + off, e = up - s.y; press = false; cool--;
-            if (q.mode === "wave") { const want = held ? e > -3 : e > 3; press = want && !held; held = want; }
-            else if (q.mode === "ship") { const pr = s.y + s.vy * 12 * 0.9, want = path[Math.min(L.end, s.tick + 24)].y + off > pr; const z = s.grav < 0 ? !want : want; press = z && !held; held = z; }
-            else if (q.mode === "swing") { const pr = s.y + s.vy * 14 * 0.9, tgt = path[Math.min(L.end, s.tick + 24)].y + off, needUp = tgt > pr + 4, needDn = tgt < pr - 4; held = false; if (cool <= 0 && ((needUp && s.grav > 0) || (needDn && s.grav < 0))) { press = held = true; cool = 24; } }
-            else { const pr = s.y + s.vy * 20, tgt = path[Math.min(L.end, s.tick + 24)].y + off; held = false; if (cool <= 0 && (s.grav > 0 ? pr < tgt - 14 : pr > tgt + 14)) { press = held = true; cool = 24; } }
-            GD.step(w, s, { press, held }); }
-          if (s.dead) { dead++; if (s.killer) L.killers.add(s.killer); } } fly.push({ t, v: dead / n, mode: q.mode }); } }
-    const all = P.map((p, i) => tried[i] ? { t: p.a, v: heat[i] / tried[i], mode: path[p.a].mode } : null).filter(Boolean).concat(fly).sort((a, b) => a.t - b.t); L.heat = all;
+    // flying: a hand that sees where the route goes, FLY_NOISE units off, from the route's state every half second
+    const hand = [];
+    for (const q of stretches(path)) { if (!FLY.has(q.mode)) continue; for (let t = q.a + 2; t < q.b - 60; t += 120) { let dead = 0; for (let j = 0; j < n; j++) { const s = fly(L, q.mode, t, Math.min(q.b - 2, t + 180), R, K.FLY_NOISE);
+          if (s.dead) { dead++; if (s.killer) L.killers.add(s.killer); } } hand.push({ t, v: dead / n, mode: q.mode }); } }
+    const all = P.map((p, i) => tried[i] ? { t: p.a, v: heat[i] / tried[i], mode: path[p.a].mode } : null).filter(Boolean).concat(hand).sort((a, b) => a.t - b.t); L.heat = all;
     const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1] || 0; };
     for (const fam of [q => FLY.has(q.mode), q => !FLY.has(q.mode)]) { const list = all.filter(fam); let lastT = -1e9; list.forEach((q, i) => { const m = med(list.slice(Math.max(0, i - 12), i + 13).map(z => z.v)); if (q.v >= K.SPIKE_MIN && q.v > K.SPIKE_X * Math.max(m, 0.06)) { if (q.t - lastT < 300) { lastT = q.t; return; } lastT = q.t; say("spike", q.t, `${Math.round(q.v * 100)}% of imperfect players die here, ${Math.round(m * 100)}% around it`, +q.v.toFixed(2)); } }); } },
+
+  // clicks without a timing: FREE_MS and more in which the click leaves the player where the route is at the next one. A flown
+  // part is free where a hand three times as rough as a person's never touches anything (no wall, no hazard decides anything there).
+  free(L, say) { const { P, path } = L, R = rng(11), run = [], flush = () => { if (run.length) say("free", run[0].t, `${run.length > 1 ? run.length + " clicks in a row" : "a click"} with ${Math.min(...run.map(r => r.ms))} ms${run.length > 1 ? " or more" : ""} to press in`, run.length, run[run.length - 1].t); run.length = 0; };
+    P.forEach((p, i) => { const s = path[p.a], nx = P[i + 1]; if (FLY.has(s.mode) || !nx || p.b - p.a > 60) return flush();
+      const from = P[i - 1] ? P[i - 1].b + 1 : 1, b = path[nx.a], good = d => { const a = p.a + d; if (a <= from || a + 2 >= nx.a) return false; const q = L.play(L.at(Math.min(a, p.a)), [{ a, b: a + p.b - p.a }], nx.a); return !q.dead && q.mode === b.mode && q.grav === b.grav && q.grounded === b.grounded && Math.abs(q.y - b.y) < 2; };
+      let lo = 0, hi = 0; while (lo > -60 && good(lo - 6)) lo -= 6; while (hi < 60 && good(hi + 6)) hi += 6; const ms = Math.round((hi - lo) * MS); if (ms >= K.FREE_MS) run.push({ t: p.a, ms }); else flush(); }); flush();
+    for (const q of stretches(path)) { if (!FLY.has(q.mode)) continue; let a = -1, last = -1; const done = () => { if (a >= 0 && last - a >= 240) say("free", a, `${q.mode} for ${((last - a + 120) / TPS).toFixed(1)} s where even a rough hand hits nothing`, +((last - a + 120) / TPS).toFixed(1), last + 120); a = -1; };
+      for (let t = q.a + 2; t < q.b - 60; t += 120) { let dead = 0; for (let j = 0; j < 8; j++) if (fly(L, q.mode, t, Math.min(q.b - 2, t + 180), R, 3 * K.FLY_NOISE).dead) dead++; if (!dead) { if (a < 0) a = t; last = t; } else done(); } done(); } },
+
+  // the same thing over and over: 3 s and more in one mode whose turns all come at the same two heights
+  same(L, say) { const { path } = L; for (const q of stretches(path)) { const T = []; let dir = 0, hi = q.a; for (let k = q.a + 1; k <= q.b; k++) { const d = Math.sign(+(path[k].y - path[hi].y).toFixed(1)); if (!dir) { if (d) { dir = d; hi = k; } continue; } if (d === dir) hi = k; else if (d && Math.abs(path[k].y - path[hi].y) > 12) { T.push({ k: hi, y: path[hi].y, up: dir > 0 }); dir = -dir; hi = k; } }
+      let a = 0; const even = (i, j) => [true, false].every(u => { const Y = T.slice(i, j + 1).filter(z => z.up === u).map(z => z.y); return Math.max(...Y) - Math.min(...Y) <= K.SAME_UNITS; });
+      for (let j = 1; j <= T.length; j++) { if (j < T.length && even(a, j)) continue; if (j - a >= K.SAME_TURNS && T[j - 1].k - T[a].k >= K.SAME_S * TPS) { say("same", T[a].k, `${q.mode}: ${j - a} turns in a row at the same two heights, ${((T[j - 1].k - T[a].k) / TPS).toFixed(1)} s`, j - a, T[j - 1].k); a = j - 1; } while (a < j && j < T.length && !even(a, j)) a++; } } },
+
+  noflip(L, say) { const { path } = L; for (const q of stretches(path)) { if (["ball", "spider", "swing"].includes(q.mode)) continue; let a = q.a; for (let k = q.a + 1; k <= q.b + 1; k++) if (k > q.b || path[k].grav !== path[k - 1].grav) { if (k - a >= K.NOFLIP_S * TPS) say("noflip", a, `${q.mode} for ${((k - a) / TPS).toFixed(1)} s with gravity never turning`, +((k - a) / TPS).toFixed(1), k); a = k; } } },
+
+  short(L, say) { const S = stretches(L.path); S.forEach((q, i) => { if (!i || i === S.length - 1) return; const d = (q.b - q.a) / TPS, n = L.P.filter(p => p.a >= q.a && p.a < q.b).length; if (d >= K.DOUBLE_S && d < K.SHORT_S && n <= 3) say("short", q.a, `${q.mode} is over after ${d.toFixed(1)} s and ${n} clicks`, n, q.b); }); },
+
+  // a change of mode the player waits through: the last input before it to the first one after it
+  wait(L, say) { const { P } = L, S = stretches(L.path); S.slice(1).forEach(q => { const nx = P.find(p => p.a >= q.a), pv = P.filter(p => p.a < q.a).pop(); if (!nx || !pv || pv.b > q.a) return; const after = (nx.a - q.a) / TPS, all = (nx.a - pv.b) / TPS; if (all >= K.WAIT_S || after >= K.FIRST_S) say("wait", pv.b, `${all.toFixed(1)} s with nothing to do across the change to ${q.mode}, the first click ${after.toFixed(1)} s after it`, +all.toFixed(1), nx.a); }); },
+
+  // a leap whose end cannot be judged: far down, on to the first block of the next place
+  drop(L, say) { const { P, path } = L, C = cellsOf(L); let up = 0; for (let k = 1; k < L.end; k++) { const s = path[k], b = path[k - 1]; if (FLY.has(s.mode) || s.mode === "ball" || s.mode === "spider") { up = k; continue; } if (s.grounded) { if (!b.grounded && k - up > 0.5 * TPS && path[up].mode === s.mode) { const g = s.grav < 0 ? -1 : 1, d = (path[up].y - s.y) * g / 30, c = Math.floor(s.x / 30), r = Math.floor(s.y / 30) - g; let n = 0; while (n < 4 && (C.solid(c - n, r) || (n === 0 && C.solid(c + 1, r)))) n++;
+            if (d >= K.DROP_ROWS && n <= 2) say("drop", up, `a leap ${d.toFixed(0)} rows down on to the first blocks of the next place`, +d.toFixed(1), k); } up = k; } } },
+
+  // on the ground, off a slope: how long until the player who does nothing is dead
+  rush(L, say) { const { path } = L; for (let k = 2; k < L.end; k++) { if (!path[k - 1].onSlope || path[k].onSlope || FLY.has(path[k].mode)) continue; const q = L.play(L.at(k), [], k + K.RUSH_S * TPS); if (q.dead && q.killer && (L.GD.objInfo(q.killer.id, q.killer) || {}).kind === "hazard") say("rush", k, `a hazard ${Math.round((q.tick - k) * MS)} ms after the slope ends`, Math.round((q.tick - k) * MS)); k += 24; } },
+
+  // held up by nothing that is drawn: GD's own ground, or the edge of the mode's band
+  bare(L, say) { for (const r of require("./bandride.js").rides(L.w, L.path)) if (r.i1 - r.i0 >= K.BARE_S * TPS) say("bare", r.i0, `${r.mode} on the ${r.e} for ${((r.i1 - r.i0) / TPS).toFixed(1)} s, no block there`, +((r.i1 - r.i0) / TPS).toFixed(1), r.i1); },
 };
 
 function find(L, o = {}) { const out = [], only = o.only || KINDS;
