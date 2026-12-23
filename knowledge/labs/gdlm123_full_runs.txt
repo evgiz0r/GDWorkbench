@@ -79,3 +79,17 @@ Pictures (local/shots/towers/123_v3 on the PC, not in git):
   faded spikes.
 - 82 s, clocktower: left side better, but the upper ledge still breaks into 4 separate steps past the tower's edge (the lower one is now a single block).
   Right side: one whole ledge is half see-through, and the next ledge's last block too, with the last spikes of both rails faded.
+
+FOURTH VERSION (2026-12-23, level at commit 81b1a368, tree at main bece6e8f): 1 run with 6 pictures, cleared on the first attempt
+Complete after 38668 ticks (161.1 s). 142,830 objects, load 0.65 s. 60 fps, 1% low 58 over the whole run; 7 frames over 33 ms, about one per
+   picture. Game vs sim as before.
+- MOON, STILL NOT WHOLE (157.5, 159, 160.3, 160.9): same notch at the top right (about 60 degrees up from the right), same small triangle under it,
+  a corner of the triangle now trimmed. The new layer works: the moon covers the castles. But a castle roof shows THROUGH the notch at 157.5,
+  so it is a hole, not something dark on top.
+- END SIGN: clear at 159, 160.3 and 160.9. At 157.5 it is still fading in and a saw passes over it.
+- 60 and 82 s: as in the third version.
+WHICH PIECES ARE MISSING (level data against the pictures): all 98 moon pieces are in the file. Leaving out only two gives this same notch and the
+   thin hole under it: object 109465 (first rim, built at x 50.07 y 489.81) and object 109510 (second rim, x 48.36 y 492.12). Their centres are 3
+   units apart, they come from two different rims, and the pieces beside them on both sides are drawn. So it looks tied to that build spot,
+   not to one piece; WHY GD drops them is not known. Nothing else is built within 9 units of there.
+   To try: fill the rim with bars the whole width of the moon, all centred on the moon's centre, so no piece is centred near that spot.
