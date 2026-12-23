@@ -87,7 +87,9 @@ Known and accepted on the demo: hazlayer (hazards are drawn over the structures 
 
 - The stage's smooth walls are read from its own squares on channels 890-892: that is shape data, never strip it.
 
-- About 102k objects for 95 s with 14 looks; one look over the same 95 s is 33k (tiles) to 122k (magma). GD has taken as many (HouseAdventure went up with 94k), but the frame rate **in GD is not measured**.
-- Nothing here has been seen in real GD yet, only in the viewer's own drawing. First things to check there: the seams of cut triangles, the
-  moved end scenery, the depth order of the lines on T1.
+- **In real GD (2026-12-23, PC, RTX 3060, 60 Hz):** the demo (101,650 objects, 95 s) cleared on the first attempt twice, 60 fps median in every
+  one of the 14 looks, 1% lows 56-58, 3 single frames over 20 ms in the whole run (worst 34 ms at the start), load 0.5 s. The monitor caps at
+  60, so the headroom is not known. Redo it: `tools/gdshots.js prep`, play it with the probe mod, `gdshots.js fps`.
+- **Outlines with a dent** (harpoon rims, spike sprouts, lava faces): `S.poly` cuts them into triangles first (`convex`). Before that each one
+  threw a thin bar 100+ units long across the spikes. tests/looks.js fails on such a bar.
 - City (16%), tanks and papercut (13%) have the most quiet views: high open stretches with little structure in them.
