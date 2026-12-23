@@ -3,9 +3,9 @@
 "use strict";
 const RED = "#e8232f", REDDK = "#8d1020", RIM = "#ffb3a6", SAFE = "#ffd21f", SAFEHI = "#fff0a0", INK = "#14121a", GOLD = "#c9973a", GOLDHI = "#ffe09a", GOLDDK = "#6d4517", B = 30;
 // hole: the ground of a painting (it brushes itself in with it, and what lies behind the play is hushed towards it by `hush`), key / hi: its strokes,
-// gate: the line he crosses into it, way: the arrows of a flown part
-const PAL = { hall: { hole: "#1c3336", key: GOLD, hi: GOLDHI, hush: 0.22 }, blocks: { hole: "#f3eee2", key: "#1f4fb8", hi: "#ffd21f", hush: 0.4 }, boogie: { hole: "#120f33", key: "#8f7fe8", hi: "#d8d0ff", hush: 0.45 }, sunrise: { hole: "#cfe6dc", key: "#2a7f80", hi: "#fff0c8", hush: 0.3, way: "#1f6a70" }, wave: { hole: "#ead9b4", key: "#15386e", hi: "#fbf6e8", hush: 0.3 },
-  night: { hole: "#4f86d6", key: "#cfe3fb", hi: "#ffffff", hush: 0.52 }, wedge: { hole: "#ecdfc6", key: "#1d1a22", hi: "#fff6e4", hush: 0.35 }, black: { hole: "#0e1526", key: "#8477d6", hi: "#c9bfff", hush: 0.3 }, boat: { hole: "#f9c391", key: "#3d1638", hi: "#fff0cf", hush: 0.3, way: "#7a2f55" }, last: { hole: "#f7f3ea", key: "#ff5fa2", hi: "#ffffff", hush: 0.45 }, out: { hole: "#1c3336", key: GOLD, hi: GOLDHI, hush: 0.22 } };
+// gate: the line he crosses into it, wall: both walls of a flown part, way: the arrows of a flown part
+const PAL = { hall: { hole: "#1c3336", key: GOLD, hi: GOLDHI, hush: 0.22 }, blocks: { hole: "#f3eee2", key: "#1f4fb8", hi: "#ffd21f", hush: 0.4 }, boogie: { hole: "#120f33", key: "#8f7fe8", hi: "#d8d0ff", hush: 0.45 }, sunrise: { hole: "#cfe6dc", wall: "#113f4a", key: "#2a7f80", hi: "#fff0c8", hush: 0.3, way: "#1f6a70" }, wave: { hole: "#ead9b4", wall: "#15386e", key: "#15386e", hi: "#fbf6e8", hush: 0.3 },
+  night: { hole: "#4f86d6", wall: "#0c2622", key: "#cfe3fb", hi: "#ffffff", hush: 0.52 }, wedge: { hole: "#ecdfc6", key: "#1d1a22", hi: "#fff6e4", hush: 0.35 }, black: { hole: "#0e1526", key: "#8477d6", hi: "#c9bfff", hush: 0.3 }, boat: { hole: "#f9c391", wall: "#3d1638", key: "#3d1638", hi: "#fff0cf", hush: 0.3, way: "#7a2f55" }, last: { hole: "#f7f3ea", key: "#ff5fa2", hi: "#ffffff", hush: 0.45 }, out: { hole: "#1c3336", key: GOLD, hi: GOLDHI, hush: 0.22 } };
 const S = {}, clamp = (a, b, v) => Math.max(a, Math.min(b, v));
 
 // ---- what the painters share
@@ -16,7 +16,7 @@ function solids(q, Z, st) {
       // some of them leave once he is past: they drop out of the picture behind him
       if (st.leave && p.b < q.x1 - 260) Z.mv(Z.sec(p.b, 0.16), g, 0, -d * 330, 0.8, 2); }
     st.draw(p, d > 0 ? q.lo - 90 : p.y, d > 0 ? p.y : q.hi + 90, zo, g);
-    const t = st.lit && Z.landT(p); if (t != null && t !== false) { const l = Z.c.hideAtStart(Z.c.group()), x = Z.c.xAt(t); st.lit(p, zo + 30, g == null ? [l] : [g, l], x); Z.al(Z.c.xAt(t - 0.01), l, 1, 0.02); Z.al(Z.c.xAt(t + 0.12), l, st.keep ?? 0, 0.55); } }
+    const t = st.lit && Z.landT(p); if (t != null && t !== false) { const l = Z.c.hideAtStart(Z.c.group()), x = Z.c.xAt(t); Z.sheer = true; st.lit(p, zo + 30, g == null ? [l] : [g, l], x); Z.sheer = false; Z.al(Z.c.xAt(t - 0.01), l, 1, 0.02); Z.al(Z.c.xAt(t + 0.12), l, st.keep ?? 0, 0.55); } }
 }
 // a group that goes along one way from the moment the painting comes into view to its end
 const drift = (q, Z, dx, dy = 0) => { const g = Z.c.group(), a = Z.sec(q.x0, -1.2), t = Z.c.tAt(q.x1) - Z.c.tAt(q.x0) + 1.4; Z.mv(Math.max(-9, a), g, dx, dy, t, 0); return g; };
@@ -133,7 +133,7 @@ function seaPainter(q, Z, k) {
   // the sea and the breaker over him, one colour: the edges of his way
   const swell = [0, 1, 2].map(i => sway(q, Z, i === 1 ? -5 : 6, i ? 3 : -4, 1, i / 3)), flow = [0, 1].map(i => sway(q, Z, i ? -26 : 26, 0, 1, i / 2));
   for (const dir of [-1, 1]) { const f = dir < 0 ? lo : hi, farY = dir < 0 ? q.lo - 60 : q.hi + 60; if (dir < 0) band(() => farY, f, q.x0, q.x1, 26, k.sea, "B1", 100); else band(f, () => farY, q.x0, q.x1, 26, k.sea, "B1", 100);
-    k.lines.forEach(([o, w, col], i) => ribbon(x => f(x) + dir * (o + 7 * Math.sin(x / 58 + i * 1.3 + dir)) * steep(f, x), q.x0 + 24, q.x1 - 24, 34, w, col, "B1", 104 + i, flow[i % 2])); clawEdge(q, Z, f, dir, { gs: swell, step: 38 }); }
+    k.lines.forEach(([o, w, col], i) => ribbon(x => f(x) + dir * (o + 7 * Math.sin(x / 58 + i * 1.3 + dir)) * steep(f, x), q.x0 + 6, q.x1 - 6, 34, w, col, "B1", 104 + i, flow[i % 2])); clawEdge(q, Z, f, dir, { gs: swell, step: 38 }); }
   boats(q, Z, k);
 }
 // the long boats a wave slides on; behind him (B1, over the sea): his arrow sinks half into the deck he slides along, GD would hide it on a T layer
@@ -224,7 +224,7 @@ S.last = (q, Z) => {
     for (let j = 0; j < n; j++) { const g = c.hideAtStart(c.group()), u0 = j * L / n - 1, u1 = (j + 1) * L / n + 1; for (let m = 0; m < 6; m++) { const v = -25 + m * 10, ragA = j ? 0 : 10 * R(), ragB = j < n - 1 ? 0 : -26 * R(), p0 = at(u0 + ragA, v), p1 = at(u1 + ragB, v); bar(p0[0], p0[1], p1[0], p1[1], 10.6, [col, Z.mix(col, "#ffffff", 0.16), col, Z.mix(col, "#000000", 0.1), Z.mix(col, "#ffffff", 0.28), col][m], "B4", 10 + k, g); } Z.al(c.xAt(Z.tB(b) + j * 0.03), g, 1, 0.03); } }
   // the ground is a pencil drawing; where he comes down it is painted
   let n = 0; solids(q, Z, { rise: 90, keep: 1, draw: (p, y0, y1, zo, g) => { const z = "T1", y = p.y; rect(p.a - 1, y0, p.b + 1, y, "#2b2833", z, zo, g); rect(p.a + 3, y0, p.b - 3, y - 4, "#b9d2f3", z, zo + 1, g); for (let x = p.a + 16; x < p.b - 8; x += 19) bar(x, y - 22, x - 9, Math.max(y0, y - 62 - 20 * ((x / 19 | 0) % 3)), 1.8, "#5f7fae", z, zo + 2, g); cap(p, Z, z, zo + 3, g); },
-    lit: (p, zo, g) => { const col = hues[(n++ * 2 + 3) % 6]; for (let u = 0, j = 0; u < 200; u += 34, j++) rect(p.a + 3, p.y - 15 - u - 30, p.b - 3, p.y - 15 - u + 5, Z.mix(col, j % 2 ? "#ffffff" : "#000000", 0.05 + 0.05 * j), "T1", zo + 1, g); rect(p.a + 3, p.y - 13, p.b - 3, p.y - 4, Z.mix(col, "#ffffff", 0.45), "T1", zo + 2, g); } });
+    lit: (p, zo, g) => { const col = hues[(n++ * 2 + 3) % 6]; for (let u = 0, j = 0; u < 200; u += 34, j++) rect(p.a + 3, p.y - 14 - u - 34, p.b - 3, p.y - 14 - u, Z.mix(col, j % 2 ? "#ffffff" : "#000000", 0.05 + 0.05 * j), "T1", zo + 1, g); } });
   redEdge(q, Z, 120, "#4a1020");
 };
 module.exports = { S, PAL };
