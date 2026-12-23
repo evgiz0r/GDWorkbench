@@ -35,5 +35,5 @@ if (require.main === module) {
   if (!a[0] || !rt || !at.length) { console.log("usage: node tools/calmroute.js <spec.json> --route r.json --at t,t [--write]"); process.exit(1); }
   const S = SW.load(a[0], rt); let L = A.fromLevel(GD, { objects: S.objs, header: S.header }, S.ev, { name: a[0] }), n = 0;
   for (const t of at) { const r = calm(S, L, t); console.log(`${t} s ${L.path[Math.round(t * TPS)].mode}: ${Math.round(r.was * 100)}% -> ${Math.round(r.now * 100)}% of imperfect hands die`); if (r.L !== L) { L = r.L; n++; } }
-  if (a.includes("--write") && n) { const spec = JSON.parse(fs.readFileSync(a[0], "utf8")); spec.seedPresses = L.P.map(p => ({ t: +(p.a / TPS).toFixed(6), hold: +((p.b - p.a) / TPS).toFixed(6) })); fs.writeFileSync(a[0], JSON.stringify(spec)); fs.writeFileSync(rt, JSON.stringify({ events: evOf(L.P) })); console.log("written"); }
+  if (a.includes("--write") && n) { const spec = JSON.parse(fs.readFileSync(a[0], "utf8")); spec.seedPresses = L.P.map(p => ({ t: +(p.a / TPS).toFixed(6), hold: +((p.b - p.a) / TPS).toFixed(6) })); require("./specjson.js").write(a[0], spec); fs.writeFileSync(rt, JSON.stringify({ events: evOf(L.P) })); console.log("written"); }
 }

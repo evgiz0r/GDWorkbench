@@ -49,9 +49,9 @@ function fillBuilt(spec, objs, route) {
 
 if (require.main === module && process.argv.includes("--built")) {
   const a = process.argv, arg = k => a[a.indexOf(k) + 1], { GD } = require("./io.js"), SW = require("./swapsection.js"), f = arg("--built"), L = SW.load(f, arg("--route")), spec = JSON.parse(fs.readFileSync(f, "utf8"));
-  const r = fillBuilt(spec, L.objs, L.run.path), tmp = f.replace(/\.json$/, ".sealed.json"); fs.writeFileSync(tmp, JSON.stringify(spec)); const N = SW.load(tmp, arg("--route")); fs.unlinkSync(tmp);
+  const r = fillBuilt(spec, L.objs, L.run.path), tmp = f.replace(/\.json$/, ".sealed.json"); require("./specjson.js").write(tmp, spec); const N = SW.load(tmp, arg("--route")); fs.unlinkSync(tmp);
   console.log(`${r.cells} cells of closed-off pockets filled, ${r.out} hazards out of them; the route ${N.run.done ? "clears" : "DIES at block " + (N.run.path[N.run.path.length - 1].x / 30).toFixed(1)}; left: ${builtPockets(N.objs, N.run.path).length}`);
-  if (a.includes("--write") && N.run.done) fs.writeFileSync(f, JSON.stringify(spec));
+  if (a.includes("--write") && N.run.done) require("./specjson.js").write(f, spec);
 } else if (require.main === module) {
   let files = process.argv.slice(2);
   if (!files.length) files = fs.readdirSync(path.join(__dirname, "..", "specs")).filter(f => f.endsWith(".map.txt")).map(f => path.join("specs", f));

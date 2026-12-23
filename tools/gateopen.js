@@ -120,5 +120,5 @@ if (require.main === module) {
   const L = SW.load(a[0], rt), spec = JSON.parse(fs.readFileSync(a[0], "utf8")), r = fix(spec, L, { only: arg("--only") && arg("--only").split(",").map(Number) });
   console.log(`${r.found} change(s) that kill a wrong input`); for (const l of r.lines) console.log("  " + l);
   console.log(r.clears ? "the route clears" : "THE ROUTE DIES at " + r.diesAt.toFixed(2));
-  if (a.includes("--write") && r.done.length && r.clears) { fs.writeFileSync(a[0], JSON.stringify(spec)); console.log(`written: ${r.done.length} way(s) in`); }
+  if (a.includes("--write") && r.done.length && r.clears) { require("./specjson.js").write(a[0], spec); console.log(`written: ${r.done.length} way(s) in`); }
 }

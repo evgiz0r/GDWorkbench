@@ -52,6 +52,6 @@ if (require.main === module) {
     const ok = entries.length === t.e - t.c + 1 && now >= was && GD.run(GD.makeWorld(next, S.header), ev).done;
     console.log(`${ok ? "MOVED" : "left "} ${say(t)}: ${(was / 0.24).toFixed(0)} -> ${(now / 0.24).toFixed(0)} ms to press in`);
     if (ok) { objs = next; entries.forEach(e => { e[1] += t.gap; }); moved++; } }
-  if (moved && a.includes("--write")) fs.writeFileSync(f, JSON.stringify(spec));
+  if (moved && a.includes("--write")) require("./specjson.js").write(f, spec);
   console.log(`${moved} spike(s) moved to the foot of their step`);
 }

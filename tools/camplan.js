@@ -77,5 +77,5 @@ if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; }, rt = arg("--route"); if (!a[0] || !rt) { console.log("usage: node tools/camplan.js <spec.json> --route r.json [--write]"); process.exit(1); }
   const S = SW.load(a[0], rt), r = solve(S, { wide: +arg("--wide") || 0, say: s => console.log(s) }); if (!r) { console.log("no camera plan keeps the route"); process.exit(1); }
   console.log(r.parts.map(p => `${(p.a / TPS).toFixed(0)}s ${p.mode} ${p.z}`).join(" | ")); for (const f of r.left) console.log(`  still unseen ${f.t} s, block ${f.block}: ${f.text}`);
-  if (a.includes("--write")) { const spec = JSON.parse(fs.readFileSync(a[0], "utf8")); spec.objects = spec.objects.filter(q => !isCam(q) && !/^\/\/ tools\/camplan/.test(q)); spec.objects.push("// tools/camplan.js: the camera, part by part", ...rowsOf(r.keys, r.L.path)); spec.camera = true; fs.writeFileSync(a[0], JSON.stringify(spec)); console.log("written"); }
+  if (a.includes("--write")) { const spec = JSON.parse(fs.readFileSync(a[0], "utf8")); spec.objects = spec.objects.filter(q => !isCam(q) && !/^\/\/ tools\/camplan/.test(q)); spec.objects.push("// tools/camplan.js: the camera, part by part", ...rowsOf(r.keys, r.L.path)); spec.camera = true; require("./specjson.js").write(a[0], spec); console.log("written"); }
 }

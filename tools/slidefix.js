@@ -117,7 +117,7 @@ if (require.main === module) {
   if (r.added.length && !a.includes("--dry")) {
     spec.objects.push("// tools/slidefix.js: spikes that block lazy slides of the built level");
     for (const q of r.added) spec.objects.push(["spike", q.c, q.r, q.rot ? { rot: q.rot } : {}]);
-    fs.writeFileSync(specF, JSON.stringify(spec, null, 1));
+    require("./specjson.js").write(specF, spec);
     console.log("wrote " + specF + " (now: node tools/make.js " + specF + ")");
   }
 }

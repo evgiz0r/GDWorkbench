@@ -232,6 +232,6 @@ if (require.main === module) {
     // the level file too, so the next look at it (and the next edit) starts from this one; its drawing round the edit is the old one until make --look
     for (const e of done) S.L.objects = S.L.objects.filter(o => DECO.has(o.id) || !(e.del || []).some(q => matches(o, q))).concat((e.add || []).map(q => M.toObj(q)).flat());
     if (S.rec) io.writeGdlvl(S.lf, S.rec, S.L);   // (--route alone: a spec with no level file yet, tools/handround.js)
-    fs.writeFileSync(sf, require("./specjson.js").text(S.spec)); fs.writeFileSync(S.rf, JSON.stringify(S.R)); { const pf = S.rf.replace(/\.route\.json$/, ".planned.json"); if (pf !== S.rf && fs.existsSync(pf)) fs.writeFileSync(pf, JSON.stringify(S.R)); } fs.writeFileSync(hf, require("./specjson.js").hand(hand)); console.log(`written: ${sf}, ${S.rf}, ${hf}; now node tools/make.js ${sf} --look`); }
+    require("./specjson.js").write(sf, S.spec); fs.writeFileSync(S.rf, JSON.stringify(S.R)); { const pf = S.rf.replace(/\.route\.json$/, ".planned.json"); if (pf !== S.rf && fs.existsSync(pf)) fs.writeFileSync(pf, JSON.stringify(S.R)); } fs.writeFileSync(hf, require("./specjson.js").hand(hand)); console.log(`written: ${sf}, ${S.rf}, ${hf}; now node tools/make.js ${sf} --look`); }
   process.exit(bad ? 1 : 0);
 }

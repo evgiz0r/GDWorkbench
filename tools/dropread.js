@@ -72,7 +72,7 @@ if (require.main === module) {
     if (!R) { console.log(`${L.name}: no saved route, nothing to check`); return; }
     const r = fixSpec(spec, L.level, R.events.filter(e => typeof e === "object"));
     for (const l of r.log) console.log("  " + l); console.log(`${L.name}: fixed ${r.n}`);
-    if (r.n && !a.includes("--dry")) { fs.writeFileSync(specF, JSON.stringify(spec, null, 1)); console.log("wrote " + specF); } return; }
+    if (r.n && !a.includes("--dry")) { require("./specjson.js").write(specF, spec); console.log("wrote " + specF); } return; }
   let files = a.filter(x => x.endsWith(".gdlvl")); if (a.includes("--all")) files = fs.readdirSync(path.join(__dirname, "..", "levels")).filter(f => f.endsWith(".gdlvl")).map(f => path.join("levels", f));
   let n = 0, lv = 0; for (const f of files) { let r; try { r = check(f); } catch (e) { console.log(f + ": error " + e.message); continue; }
     if (r.issues.length || !a.includes("--all")) { console.log(`${f}: ${r.issues.length} confusing drop(s)`); for (const i of r.issues.slice(0, 12)) console.log("  " + i); }

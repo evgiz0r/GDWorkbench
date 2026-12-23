@@ -44,7 +44,7 @@ if (require.main === module) {
   if (/\.json$/.test(f)) {
     const SW = require("./swapsection.js"), L = SW.load(f, rf), P = ofLevel(GD, L.w, L.run.path), spec = JSON.parse(fs.readFileSync(f, "utf8"));
     for (const p of P) { console.log(`PINCH ${p.side} at column ${p.c} row ${p.r}: ${p.cells.length} cell(s) behind it`); p.cells.forEach(([c, r]) => spec.objects.push(["block", c, r])); }
-    if (P.length && a.includes("--write")) { const old = fs.readFileSync(f); fs.writeFileSync(f, JSON.stringify(spec));
+    if (P.length && a.includes("--write")) { const old = fs.readFileSync(f); require("./specjson.js").write(f, spec);
       const ok = SW.load(f, rf).run.done; if (!ok) fs.writeFileSync(f, old); console.log(ok ? `${P.length} corner(s) filled` : "the route no longer clears: nothing written"); }
     else console.log(`${P.length} corner(s)`);
   } else {

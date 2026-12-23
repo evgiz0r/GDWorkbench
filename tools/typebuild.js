@@ -2203,7 +2203,7 @@ if (require.main === module) {
   const out = path.join(ROOT, brief.out);
   if (ONLY && OLDSPEC && !a.includes("--dry")) carryFixes(OLDSPEC, r.spec, ONLY);
   if (!a.includes("--dry")) lateBlocks(r.spec, a[0]);
-  fs.writeFileSync(out, JSON.stringify(r.spec, null, 1) + "\n");
+  require("./specjson.js").write(out, r.spec);
   fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), r.map.join("\n") + "\n");   // the joined layout as text (columns = blocks)
   console.log("-> " + brief.out + (a.includes("--run") ? "" : "  (then: node tools/make.js " + brief.out + ", or --run for the whole flow)"));
   // --run: the whole flow in one command (Evgeni 2026-11-27: "when i mean to generate i mean the whole process, orchistator

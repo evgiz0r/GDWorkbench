@@ -31,7 +31,7 @@ function eventsOf(file, route) {
 }
 
 function runEnd(level, events) {
-  const w = GD.makeWorld(level.objects, level.header), r = GD.run(w, events || []), path = r.path || r, s = path[path.length - 1];
+  const w = GD.playWorld(GD.makeWorld(level.objects, level.header)), r = GD.run(w, events || []), path = r.path || r, s = path[path.length - 1];
   return { dead: !!(r.dead || s.dead), x: GD.progressX ? GD.progressX(s) : s.x };
 }
 

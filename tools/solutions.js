@@ -64,7 +64,7 @@ function measureWindows(level, sol, wIn) {
   if (!sol || !sol.ok || !sol.events || !sol.events.length) return sol;
   // wIn: the world the natural plan costed its routes on (its window cache is warm: the windows are already there)
   const w = wIn || GD.makeWorld(level.objects, level.header), ev = sol.events.slice().sort((a, b) => a.tick - b.tick);
-  const path0 = GD.run(w, ev).path;
+  const path0 = GD.run(GD.playWorld(w), ev).path;
   sol.windows = WIN.inputWindows(w, ev, path0, {}).map(x => [x.type === "release" ? 1 : 0, x.tick, x.lo, x.hi, x.j]);
   sol.win = windowsCommit();
   return sol;
@@ -108,7 +108,7 @@ function put(levelStr, sol, level, w) {
   if (level) { try { measureWindows(level, sol, w); } catch (e) { delete sol.windows; } }
   // the window cache of that world goes along (local/solutions/wc/), so a later edit of this level starts warm
   if (w && GD.exportWindowCache) try { const ex = GD.exportWindowCache(w), IS = require("./inc_store.js"); IS.saveWindowCache(keyOf(levelStr), ex); IS.saveWindowCache(wcKey(levelStr), ex); } catch (e) { /* a cache */ }
-  if (level) incSave(levelStr, sol, level);
+  if (level) incSave(levelStr, sol, level, w);
   fs.mkdirSync(DIR, { recursive: true });
   fs.writeFileSync(path.join(DIR, keyOf(levelStr) + ".json"), JSON.stringify(sol));
   return sol;
@@ -116,12 +116,13 @@ function put(levelStr, sol, level, w) {
 // incremental solving (PHYSICS.md "Incremental solving"): a beaten route keeps checkpoints (its exact state about
 // every second, ~10-30 KB), its level is kept by hash (local/solutions/lv/) and its sections go into the section
 // cache, so an edit, a cut or a join of this level later re-solves only what changed (tools/incsolve.js)
-function incSave(levelStr, sol, level) {
+function incSave(levelStr, sol, level, wIn) {
   try {
     const INC = require("../lib/incsolve.js").incsolve, ST = require("./inc_store.js");
     ST.saveLevel(keyOf(levelStr), levelStr, sol.name);
     if (!sol.ok || !sol.events || !sol.events.length) return;
-    const w = GD.makeWorld(level.objects, level.header), p = GD.run(w, sol.events).path;
+    // (run without the triggers that only move deco: canon() leaves those out of a state anyway, tests/written_windows.js)
+    const w = GD.playWorld(wIn && wIn.objects === level.objects ? wIn : GD.makeWorld(level.objects, level.header)), p = GD.run(w, sol.events).path;
     sol.checkpoints = INC.checkpoints(w, sol.events, p);
     if (INC.finishes(w, { done: p[p.length - 1].done, end: p[p.length - 1] })) INC.cacheRoute(w, sol.events, p, ST.sections(), { stamp: physicsCommit() + "/" + planCommit() });
   } catch (e) { delete sol.checkpoints; }
@@ -181,25 +182,25 @@ function humanPlan(level, r, opts) {
   // route, must skip no portal or orb (a fresh solve's plan walked under a wave portal the raw route took), and a
   // windowed re-plan must add no jump over nothing (an incremental re-solve kept 13 old presses that no longer fit):
   // a windowed or reused plan that fails either is replaced by a whole-level plan
-  const N = GD.pointlessJumps || (() => []);
-  const clean = n => n && n.path[n.path.length - 1].done && !GD.skipCheck(w, n.path, n.events);
+  const N = GD.pointlessJumps || (() => []), wP = GD.playWorld(w);   // questions about play only: no deco triggers fire
+  const clean = n => n && n.path[n.path.length - 1].done && !GD.skipCheck(wP, n.path, n.events);
   // a seeded route with at most 3 small repairs at joins (tools/check.js r.seeded): its presses are the generated pieces' own plans, the human
   // route ("the plan is the route", PERF.md) -- taken as it is when it clears, skips nothing and has no jump over nothing.
   // The full Hellgate's whole-level natural plan took ~45 min of a 50 min make (Evgeni 2026-11-30: "50 minutes? we aimed for 5").
   // The cap grows with the level (Evgeni 2026-12-02, "what takes so long": GDLM 103's 33 sections needed ~40 join repairs, so its make
   // fell back to the whole-level natural plan, ~35 of its 40 min): a fifth of the pieces' presses, the route still checked below
   if (r.seeded && r.seeded.repairs <= Math.max(3, Math.round(0.2 * (r.seeded.seeds || 0))) && !r.inc && process.env.GDLM_SEEDED_HUMAN !== "0") try {
-    let q = { events: r.events, path: GD.run(w, r.events).path };
+    let q = { events: r.events, path: GD.run(wP, r.events).path };
     // a jump over nothing in the pieces' presses (GDLM 103: 1 of 257) is dropped and the next presses re-timed, as the natural
     // plan's last step does -- not a 16 min whole-level plan for one press (tools/seedwhy.js says why a route is refused)
-    if (clean(q) && N(w, q.events).length && GD.dropPointless) { const ev = GD.dropPointless(w, q.events, q.path), q2 = { events: ev, path: GD.run(w, ev).path };
-      if (clean(q2) && N(w, ev).length < N(w, q.events).length) q = q2; }
-    if (clean(q) && !N(w, q.events).length) {
+    if (clean(q) && N(wP, q.events).length && GD.dropPointless) { const ev = GD.dropPointless(wP, q.events, q.path), q2 = { events: ev, path: GD.run(wP, ev).path };
+      if (clean(q2) && N(wP, ev).length < N(wP, q.events).length) q = q2; }
+    if (clean(q) && !N(wP, q.events).length) {
       if (hpKey && GD.exportWindowCache) try { require("./inc_store.js").saveWindowCache(hpKey, GD.exportWindowCache(w)); } catch (e) {}
       if (opts.log !== false) console.log(`   human route: the pieces' own presses (seeded, ${r.seeded.repairs} repair(s))`);
       return { events: q.events, kind: "human", w, seeded: true }; }
     // say why it was refused: the whole-level natural plan after this is most of a long level's make (GDLM 103: 16 of 27 min)
-    if (opts.log !== false) { const end = q.path[q.path.length - 1], sk = end.done ? GD.skipCheck(w, q.path, q.events) : null, pj = N(w, q.events);
+    if (opts.log !== false) { const end = q.path[q.path.length - 1], sk = end.done ? GD.skipCheck(wP, q.path, q.events) : null, pj = N(wP, q.events);
       console.log(`   human route: the pieces' presses refused (${!end.done ? "does not clear, dies at block " + (end.x / 30).toFixed(1) : sk ? "skips: " + JSON.stringify(sk).slice(0, 160) : ""}${pj.length ? pj.length + " jump(s) over nothing, first at tick " + JSON.stringify(pj[0]).slice(0, 80) : ""}): the whole-level natural plan`); }
   } catch (e) { if (opts.log !== false) console.log("   human route: seeded check failed (" + e.message + ")"); }
   try { let n = r.inc && r.inc.reused ? { events: r.events, path: GD.run(w, r.events).path } : GD.naturalPlan(w, r, level.objects, win ? { cost: true, window: win, planned } : { cost: true, planned });

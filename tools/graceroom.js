@@ -60,5 +60,5 @@ if (require.main === module) {
   for (const q of r.done) console.log(`${q.t} s: ${q.how}, ${q.cells} cell(s)`);
   for (const q of r.left) console.log(`${q.t} s: left (${q.why})`);
   console.log(JSON.stringify(spec.objects.slice(n0)));
-  if (!a.includes("--dry") && spec.objects.length > n0) { fs.writeFileSync(f, JSON.stringify(spec, null, 1)); console.log("written"); }
+  if (!a.includes("--dry") && spec.objects.length > n0) { require("./specjson.js").write(f, spec); console.log("written"); }
 }

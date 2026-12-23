@@ -80,4 +80,4 @@ if (require.main === module) { const a = process.argv.slice(2), arg = k => { con
   const q = put(L, r, { route: arg("--route") }), pa = q.N.run.path, at = t => pa[Math.min(pa.length - 1, Math.round(t * TPS))];
   console.log(q.N.run.done ? "clears" : "dies at " + (pa[pa.length - 1].x / B).toFixed(1), (pa.length / TPS).toFixed(2), "s; thrown at", r.spots.map(z => { const i = pa.findIndex((v, k) => k > (z.t - 0.15) * TPS && pa[k - 1].grounded && !v.grounded); return `${z.t.toFixed(2)} ${i < 0 ? "never" : ((i / TPS - z.t) * 1000).toFixed(0) + " ms"}`; }).join(", "));
   if (arg("--pic")) { const PP = require("./playpic.js"); PP.save(PP.picture([{ objs: q.N.objs, header: q.N.header, w: q.N.w, events: q.N.ev, a: r.cut - 30, b: r.cEnd + 6 }], 12), arg("--pic")); }
-  if (a.includes("--write") && q.N.run.done) { fs.writeFileSync(a[0], JSON.stringify(q.spec)); console.log("in the spec"); } }
+  if (a.includes("--write") && q.N.run.done) { require("./specjson.js").write(a[0], q.spec); console.log("in the spec"); } }

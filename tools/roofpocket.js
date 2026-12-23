@@ -70,7 +70,7 @@ if (require.main === module) {
       if (spec.objects.some(o => Array.isArray(o) && fill.has(key(o)) && !["block", "slope", 1755].includes(o[0]))) { console.log("  something stands in it: left"); continue; }
       const face = []; for (let c = q.c; c <= q.e; c++) if (tooth.has(c + "," + (q.r + dn)) || !spec.objects.some(o => Array.isArray(o) && key(o) === c + "," + (q.r + dn))) face.push([1755, c, q.r + dn, { props: { 129: "3" } }]);
       spec.objects = spec.objects.filter(o => !(Array.isArray(o) && (fill.has(key(o)) || o[0] === "slope" && tooth.has(key(o))))).concat(q.cells.map(c => ["block", c[0], c[1]]), face);
-      fs.writeFileSync(f, JSON.stringify(spec)); if (SW.load(f, r0).run.done) n++; else { fs.writeFileSync(f, was); console.log("  the route needs it: left"); } }
+      require("./specjson.js").write(f, spec); if (SW.load(f, r0).run.done) n++; else { fs.writeFileSync(f, was); console.log("  the route needs it: left"); } }
     if (!write) fs.writeFileSync(f, old); console.log(write ? `${n} notch(es) filled` : `${n} notch(es)`); process.exit(0);
   }
   const L = io.readGdlvl(f), w = GD.makeWorld(L.level.objects, L.level.header), rf = ri > 0 ? process.argv[ri + 1] : f.replace(/\.gdlvl$/, ".route.json");

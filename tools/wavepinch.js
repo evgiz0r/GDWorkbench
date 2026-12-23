@@ -65,5 +65,5 @@ if (require.main === module) {
   for (const q of r.done) console.log(`${q.t} s: ${q.up ? "floor peak" : "roof dip"} at col ${q.c} row ${q.r} taken off, the click ${q.was} -> ${q.now} ms`);
   for (const q of r.left) console.log(`${q.t} s: ${q.ms} ms left as it is (no tooth near it opens it)`);
   if (!r.done.length && !r.left.length) console.log("no narrow wave spot");
-  if (!a.includes("--dry") && r.done.length) { fs.writeFileSync(f, JSON.stringify(spec, null, 1)); console.log("written"); }
+  if (!a.includes("--dry") && r.done.length) { require("./specjson.js").write(f, spec); console.log("written"); }
 }

@@ -67,7 +67,7 @@ if (require.main === module) {
     if (!S || !S.events) { console.log("no saved route for " + lvlF); process.exit(1); }
     const r = fixSpec(spec, L.level, S.events); for (const l of r.log) console.log("  " + l);
     console.log(`${L.name}: fixed ${r.n} spike(s) on nothing`);
-    if (r.n && !a.includes("--dry")) { fs.writeFileSync(specF, JSON.stringify(spec, null, 1)); console.log("wrote " + specF); }
+    if (r.n && !a.includes("--dry")) { require("./specjson.js").write(specF, spec); console.log("wrote " + specF); }
     process.exit(0);
   }
   let files = a.filter(x => !x.startsWith("--"));
