@@ -1,0 +1,7 @@
+GDLM 121 hellgate full, real GD (probe mod, PC, 2026-12-23), level and route of commit 8ae56648 (the redone version)
+result   died at 26.72 s, tick 6413 of 55,598, cube at 2x, x 9315.20, y 235.06; the sim cleared the same presses
+cause    a yellow pad (9302.3, 153) threw the cube head first into a 45-degree ceiling slope (1338 flipped, 9315, 255):
+         centre 23.9 under the line on tick 6412, 19.7 on 6413 = dead (limit 15 / cos 45 = 21.2)
+sim      no gap over 0.5 units before the death, x never parts by more than 0.05, all 47 presses due by then on their ticks
+load     129,637 objects, level load 0.93 s; median frame 16.66 ms, 99 % under 17.42 ms, worst 34.0 ms, 1 of 1,664 over 25 ms
+fixed    lib/physics.js CEILHEAD (the sim dies on the same tick), a pink pad at 26.7 s, two slope stubs out (310:8, 1528:3)

@@ -1,0 +1,12 @@
+GDLM 121 hellgate full, second GD play of the redone level, 2026-12-23 (Home PC, probe mod, level commit 3cbd9c7c)
+result   DIED tick 6627 of 55,598, 27.61 s, wave 1x, no button, x 9606.23 y 150.84 (sim coordinates; GD's y is +90)
+cause    the wave slid along a floor armed with D blocks (1755) up to x 9600 and on down a 45-degree slope (1338 flipped, 9615, 135)
+         that had none: it rode the slope while its box still touched the last D block, and died on the first tick clear of it
+GD y     the last ticks: 154.73, 153.44, 152.14, dead at 150.84: centre 7.07 (5 / cos 45) over the slope's line, from the tick the
+         wave's middle is past the floor's edge
+sim      had the wave 11.2 over the line (5 + 15 tan 22.5, the cube's foot) and let it ride with no D block: y off by 1.56, 2.86, 4.14
+         on the last 3 ticks, before that no gap over 0.5; x never parts by more than 0.05, all 94 inputs due by then on their ticks
+load     130,210 objects, level load 0.63 s; median frame 16.66 ms, 99 % under 17.26 ms, worst 33.9 ms, 2 of 1,717 over 25 ms
+fixed    lib/physics.js WAVERIDE (the sim gives GD's y to 0.01 and dies on the same tick); D blocks down both slopes the route slides:
+         27.6 s (320:4, 321:3, 321:4) and 180.4 s (2032:4, 2033:3, 2033:4)
+CEILHEAD (run 3's rule): 219 older probe logs of 125 levels replayed with it on and off: no change; it rests on run 3's death alone

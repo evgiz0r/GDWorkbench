@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Frame-by-frame check of a GDLM Probe log against our sim replaying the same presses (PHYSICS.md "The probe logs, step by step").
 // usage: node tools/probe_frames.js <log.jsonl> <level | official:N> steps <from> <to>   -- game vs sim per step (game tick n = sim path[n-1])
+//        node tools/probe_frames.js <log.jsonl> <level | official:N> launches             -- every launch off a floor slope's top
+//            (cube / ball / ufo, no press needed): the x speed, the slope's rise, the sim's and the game's vy, and the y gap 16
+//            ticks on (PHYSICS.md "Slope launch speed": the launch is scaled with x speed in the sim, UNMEASURED past 1x)
 //        node tools/probe_frames.js <log.jsonl> <level | official:N> jumps                -- every cube jump: fresh / held through a landing,
 //            and whether the game's position at the next frame is the sim's (positions, not the logged vy: the log reads vy before
 //            the step's gravity, so a jump's vy shows a tick early)
@@ -27,6 +30,18 @@ if (cmd === "steps") {
     const g = t.p, f = (v) => (typeof v === "number" ? v.toFixed(3) : v);
     console.log(`${n}${frames.has(n) ? "*" : " "} game x ${f(g[0])} y ${f(g[1])} vy ${f(g[2])} ${g[3]} ground ${g[5]} | sim x ${f(q.x)} y ${f(q.y + DY)} vy ${f(q.vy)} ${q.mode} ground ${q.grounded ? 1 : 0}${frames.has(n) && (Math.abs(g[0] - q.x) > 0.01 || Math.abs(g[1] - q.y - DY) > 0.01) ? "  <-- differs" : ""}`);
   }
+} else if (cmd === "launches") {
+  let n0 = 0;
+  for (let J = 2; J < P.length - 20; J++) {
+    const q0 = P[J - 1], q = P[J];
+    if (!(q0.slopeEdge && !q.slopeEdge && !q.grounded && q.vy * (q.grav || 1) > 1.5 && !q.dead)) continue;
+    const g = byN[J + 1], g16 = byN[J + 17];
+    if (!g || !g16) continue;
+    const pre = byN[J] ? byN[J].p[1] - (q0.y + DY) : NaN;
+    n0++;
+    console.log(`launch step ${J} ${q.mode} x ${q.x.toFixed(1)} dx/tick ${(q.x - q0.x).toFixed(3)} rise ${q0.slopeRise || "?"} | sim vy ${q.vy.toFixed(3)} game vy ${(+g.p[2]).toFixed(3)} | y before: game - sim ${pre.toFixed(2)}, 16 ticks on: ${(g16.p[1] - (P[J + 16].y + DY)).toFixed(2)}`);
+  }
+  console.log(`${n0} slope launches`);
 } else {
   const lastPress = (n) => { let p = null; for (const e of ev) { if (e.tick > n) break; if (e.type === "press") p = e.tick; } return p; };
   const tab = {};
