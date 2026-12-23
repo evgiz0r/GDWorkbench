@@ -689,6 +689,7 @@ async function loadFile(f) {
 }
 const pick = document.getElementById("pick");
 const ALL = (window.GD_LEVELS || []).concat(window.GD_LEVELS_LOCAL || []);
+if (!window.GD_LEVELS && location.protocol === "file:") setTimeout(() => notice("No level list yet: run <code>node tools/index_levels.js</code> once, or open the viewer through <code>node tools/serve.js</code>.", 20000), 500);   // the list is built, not in git (tools/viewer_routes.js)
 // ---------- a minimal view by default (VIEWER.md "Minimal by default"): the level, the player and the timeline; every
 // extra layer is a toggle in the "view" menu, remembered per browser (localStorage, every access in try/catch), or shows
 // only when it is relevant (stages, sections, variants, runs, the plan break)

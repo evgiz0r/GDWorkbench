@@ -6,7 +6,7 @@
 // level with modes takes minutes to solve; on the phone the page looked hung). A solution is
 // {ok, events} -- lib/natural.js's natural replay when it works -- cached by the level's content in
 // local/solutions/<hash>.json (shared folder). tools/index_levels.js puts the cached solution of
-// each repo level into viewer/levels.js; tools/make.js and tools/wip.js save one whenever they solve.
+// each repo level into viewer/routes.jsonl (in git) and viewer/levels.js (generated); tools/make.js and tools/wip.js save one whenever they solve.
 // Each carries `physics` (the commit of lib/physics.js / lib/objects*.js it was solved on): after a
 // physics change, get() treats older ones as stale and they are solved again.
 // --all: solve every repo level that has none yet (one at a time; heavy levels take minutes).
@@ -67,9 +67,12 @@ function measureWindows(level, sol, wIn) {
 }
 const windowsFresh = s => !!s && (!s.ok || (Array.isArray(s.windows) && (!windowsCommit() || s.win === windowsCommit())));
 const fresh = s => !!s && (!s.physics || !physicsCommit() || s.physics === physicsCommit()) && (!planCommit() || s.plan === planCommit());
+// this computer's solution, else the one in git (viewer/routes.jsonl): a fresh clone replays what everyone else solved
 function get(levelStr, any) {
   let s;
-  try { s = JSON.parse(fs.readFileSync(path.join(DIR, keyOf(levelStr) + ".json"), "utf8")); } catch (e) { return null; }
+  try { s = JSON.parse(fs.readFileSync(path.join(DIR, keyOf(levelStr) + ".json"), "utf8")); }
+  catch (e) { s = process.env.GDLM_SOLUTIONS_DIR ? null : require("./viewer_routes.js").byKey(keyOf(levelStr));
+    if (!s || (!any && !s.physics)) return null; s = { ...s }; }
   if (!any && s.physics && physicsCommit() && s.physics !== physicsCommit()) return null; // stale
   return s;
 }

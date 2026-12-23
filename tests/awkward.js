@@ -1,0 +1,18 @@
+// node tests/awkward.js -- tools/awkward.js on small levels made for it: a jump that dies on the block behind the spike is a trap and a
+// plain spike is not; a click over nothing is useless; two clicks at once, a mode under a second and a turned ball are named.
+const assert = require("assert"), A = require("../tools/awkward.js"), { GD } = require("../tools/io.js");
+const o = (id, x, y, props = {}) => ({ id, x, y, rot: 0, flipX: false, flipY: false, props }), header = GD.DEFAULT_HEADER || "";
+const base = [o(1, 4000, 900)], tap = (...t) => t.flatMap(k => [{ tick: k, type: "press" }, { tick: k + 4, type: "release" }]);
+const run = (objects, events, only) => A.find(A.fromLevel(GD, { objects: base.concat(objects), header }, events), { only });
+const per = (() => { const L = A.fromLevel(GD, { objects: base, header }, []); return L.path[200].x - L.path[199].x; })(), at = x => Math.round(x / per);
+// one spike at x 1200, taken by one jump: fine. With a raised block where an early jump comes down: a trap
+assert.deepStrictEqual(run([o(8, 1215, 15)], tap(at(1160)), ["trap", "useless", "fast"]).map(r => r.kind), []);
+{ let n = 0; for (const wx of [1275, 1290, 1305]) { const wall = Array.from({ length: 8 }, (_, i) => o(1, wx + 30 * i, 15));   // landing on top of it needs a late jump
+    for (let x = 1150; x < 1200; x += 5) { const L = A.fromLevel(GD, { objects: base.concat([o(8, 1215, 15)], wall), header }, tap(at(x))); if (L.path[L.path.length - 1].x > 3000 && A.find(L, { only: ["trap"] }).length) n++; } }
+  assert(n > 0, "no trap seen"); }
+assert.deepStrictEqual(run([], tap(at(1000)), ["useless"]).map(r => r.kind), ["useless"]);
+assert.deepStrictEqual(run([o(8, 1215, 15)], tap(at(600), at(600) + 20, at(1160)), ["fast"]).map(r => r.kind), ["fast"]);
+{ const r = run([o(47, 900, 15), o(12, 1000, 15), o(47, 2000, 15), o(11, 2300, 15)], [], ["double", "flip"]), k = r.map(q => q.kind); assert(k.includes("double"), k.join()); assert(k.includes("flip"), k.join()); }
+// a route that dies: no crash, only the part it plays
+assert(Array.isArray(run([o(8, 1215, 15), o(8, 1500, 15)], tap(at(1160), at(1450) + 400), A.KINDS.filter(k => k !== "unseen"))));
+console.log("ok awkward");

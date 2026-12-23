@@ -7,7 +7,7 @@
 // block: what a press is for), guard (1-3 blocks: frames the lane, shuts a secret way), fill (further: pit floors, scenery).
 // Paths: official:N -> the human route in knowledge/mains/routes.json, else local/difficulty/NN.json (the solver's), on
 // today's sim; a route that dies counts only the hazards up to where it died ("cut at x%"). c<id> -> local/community/<id>.gdlvl
-// with local/difficulty/c<id>.json. A .gdlvl -> its saved solution (viewer/levels.js, local/solutions/), none for an auto level.
+// with local/difficulty/c<id>.json. A .gdlvl -> its saved solution (local/solutions/, viewer/routes.jsonl), none for an auto level.
 // study --write writes knowledge/hazards_ref.json: numbers only (medians per group and tier), no level data.
 // Takes ~1 s a level (a replay + the measures); `study` over ~120 levels: ~2 min (cloud, 2026-11-26).
 if (require.main === module) require("./heavy.js").claim();
@@ -64,9 +64,7 @@ function load(spec) {
   }
   const r = readGdlvl(spec);
   let ev = null;
-  try { global.window = global.window || {}; require(path.join(ROOT, "viewer", "levels.js"));
-    const v = (global.window.GD_LEVELS || []).find(l => l.file && path.resolve(ROOT, l.file) === path.resolve(spec)); if (v && v.solution) ev = v.solution.events; } catch (e) {}
-  if (!ev) try { const s = require("./solutions.js").get(r.levelStr); if (s && s.events) ev = s.events; } catch (e) {}
+  try { const s = require("./solutions.js").get(r.levelStr, true); if (s && s.events) ev = s.events; } catch (e) {}
   const run = bestPath(r.level, [["saved solution", ev]]) || runPath(r.level, []);
   if (!run.src) { run.src = "no presses"; run.events = []; }
   return { name: r.name, group: "gdlm", tier: null, file: spec, objects: r.level.objects, run, L: r.level };

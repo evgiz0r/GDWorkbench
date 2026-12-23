@@ -58,8 +58,7 @@ if (require.main === module) {
   const R = readGdlvl(a[0]), world = GD.makeWorld(R.level.objects, R.level.header);
   let events = [];
   if (opt("--route")) { const j = JSON.parse(fs.readFileSync(opt("--route"), "utf8")); events = (j.solution || j).events; }
-  else { try { global.window = global.window || {}; require("../viewer/levels.js"); const e = (window.GD_LEVELS || []).find(l => a[0].endsWith(l.file)); if (e && e.solution) events = e.solution.events; } catch (e) {}
-    if (!events.length) try { const sol = require("./solutions.js").get(R.levelStr, true); if (sol && sol.events) events = sol.events; } catch (e) {} }
+  else { try { const sol = require("./solutions.js").get(R.levelStr, true); if (sol && sol.events) events = sol.events; } catch (e) {} }
   const run = GD.run(world, events), path = run.path || run;
   const r = flashPort(R.level, path), max = +(opt("--max") || 8);
   console.log(`${a[0]}: ${r.ports} PORT, ${r.flashes} FLASH, ${r.vanishes} VANISH, ${r.groups} groups (${r.endT.toFixed(1)} s)`);
