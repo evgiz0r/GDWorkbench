@@ -72,7 +72,9 @@ function edges(P) {
   const slack = (x, dir) => { const m = modeAt(x); return FLY.has(m) ? [EDGE[m].reach, EDGE[m].slack] : [EDGE.foot.reach, dir < 0 ? EDGE.foot.lo : EDGE.foot.hi]; };
   for (let i = 0; i < n; i++) { const x = i * STEP; let l = 0, h = 0, c = 0; for (let d = -8; d <= 8; d++) { const q = slack(x + d * 12, -1), p = slack(x + d * 12, 1); l += hull(-1, q[0])[i] - q[1]; h += hull(1, p[0])[i] + p[1]; c++; } lo[i] = l / c; hi[i] = h / c; }
   const at = arr => x => { const u = Math.max(0, Math.min(n - 1.001, x / STEP)), i = Math.floor(u); return arr[i] + (arr[i + 1] - arr[i]) * (u - i); };
-  return { lo: at(lo), hi: at(hi), segs, modeAt };
+  // the hall he comes out into is high: nothing is left to do there
+  const out = P.path[P.tickOf(96)].x, H0 = at(hi);
+  return { lo: at(lo), hi: x => H0(x) + 190 * Math.max(0, Math.min(1, (x - out + 40) / 60)), segs, modeAt };
 }
 function build(o = {}) {
   const P = layout(), end = P.path[P.path.length - 1], E = edges(P), clear = saws => saws.filter(q => !P.pads.some(p => q.x > p.x0 - 30 && q.x < p.x1 + 30 && (p.dir > 0 ? q.y < p.y + 5 : q.y > p.y - 5) && Math.abs(q.y - p.y) < 34 ));
@@ -83,8 +85,9 @@ function build(o = {}) {
 if (require.main === module) {
   const L = build(), { P, end } = L; console.log("ends at beat", P.beatNow().toFixed(2), "x", Math.round(end.x), "presses", P.events.filter(e => e.type === "press").length, "tight", JSON.stringify(P.tight || []));
   const i = process.argv.indexOf("--dump"); if (i > 0) fs.writeFileSync(process.argv[i + 1], JSON.stringify({ end: end.x, guards: L.guards, lo: Array.from({ length: Math.ceil(end.x / 20) }, (_, i) => L.E.lo(i * 20)), hi: Array.from({ length: Math.ceil(end.x / 20) }, (_, i) => L.E.hi(i * 20)), pads: P.pads, spikes: P.spikes, orbs: P.orbs, gates: P.gates, path: P.path.filter((p, k) => k % 6 === 0).map(p => [p.x, p.y]), ev: P.events.map(e => [P.path[e.tick].x, P.path[e.tick].y, e.type === "press"]), b: [] }));
+  const D = process.argv.includes("--bare") ? L : require("./gallerylook.js").dress(L);
   const oi = process.argv.indexOf("--out"), out = path.resolve(ROOT, oi > 0 ? process.argv[oi + 1] : "levels/" + BASE + ".gdlvl");
-  { const rec = GD.newRecord(NAME, "Made by evgiz0r. GitHub: evgiz0r GDWorkbench"); GD.setField(rec, "k45", "i", SONG); writeGdlvl(out, rec, { header: L.header, objects: L.objects }); fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: L.events })); console.log("wrote", path.relative(ROOT, out), L.objects.length, "objects"); }
+  { const rec = GD.newRecord(NAME, "Made by evgiz0r. GitHub: evgiz0r GDWorkbench"); GD.setField(rec, "k45", "i", SONG); writeGdlvl(out, rec, { header: D.header, objects: D.objects }); fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: L.events })); console.log("wrote", path.relative(ROOT, out), L.objects.length, "objects"); }
   if (process.argv.includes("--vet")) { const v = BP.vet(GD, L.objects, L.header, L.events, { t0: T0, period: PERIOD }); console.log("clears", v.clears, v.why || "", "skips", v.skips.join(" "), "\nunder 150 ms:", v.wins.filter(q => q.ms < 150).map(q => `${q.b}${q.up ? "^" : ""} ${q.mode} ${q.ms} (-${q.early}/+${q.late})`).join(", ")); }
 }
 module.exports = { build, layout, SCENES, SONG, BASE, NAME, PERIOD, T0, Y0 };
