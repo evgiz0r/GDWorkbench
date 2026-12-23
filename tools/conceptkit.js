@@ -2,7 +2,8 @@
 // static camera led by hand and the writing of the level. require("./conceptkit.js").kit({ name, song, offset, path, header, ... }).
 //   shapes   rect, disk, bar, grad, tri, poly, band(f, g, ...), ribbon(f, ...): GD's flat deco from hex colours (one channel per colour)
 //   timing   at(t, ...triggers): fired at level time t. By x along the path while the player only runs right; with `clock: true` by spawn
-//            triggers with a delay from one start (runs that turn round cross the same x twice, so x says nothing about the time there)
+//            triggers with a delay from one start (runs that turn round cross the same x twice, so x says nothing about the time there), or
+//            with `fold: F` by x and the strip's own trigger channel (no groups spent: for a long folded level)
 //   groups   mv, al, tog, rot, home(t, dx, dy): a group moved / faded / switched / turned / stored away and brought home by time t
 //   camera   camera(t => ({x, y}), [[t, zoom], ...]): GD's static camera hopping to a hidden aim every STEP seconds, eased by its own slide
 //   save     save(playObjects, events, out): the .gdlvl and its .planned.json; what plays stays hidden, only this kit's drawing shows
@@ -54,7 +55,9 @@ function kit(o) {
   const posAt = t => P[Math.max(0, Math.min(P.length - 1, Math.round(t * TPS)))];
   const clocks = new Map(), CX = P[0].x + 12, CT = P.findIndex(p => p.x >= CX) / TPS;
   // triggers made with any x; put here at level time t (t <= 0: before the start, so they act on load)
-  const at = (t, ...ts) => { for (const q of ts.flat()) { if (t <= 0 || !o.clock) q.x = +(t <= 0 ? -20 + t : xAt(t)).toFixed(2); else { const k = Math.max(0, Math.round((t - CT) * TPS)); let c = clocks.get(k); if (!c) { c = group(); clocks.set(k, c); trg.push(K.trig(1268, CX, Object.assign({ 51: String(c) }, k ? { 63: (k / TPS).toFixed(4) } : {}))); }
+  // with `fold: F` (lib/foldplan.js) by x along the folded path, in the channel of the strip he is on (never in the first ticks after a turn)
+  const onFold = (t, q) => { let i = Math.min(P.length - 1, Math.round(t * TPS)); while (i > 0 && i < P.length - 1 && P[i].part !== P[Math.max(0, i - 5)].part) i++; q.x = +(i === P.length - 1 ? xAt(t) : P[i].x).toFixed(2); if (P[i].part) q.props = { ...q.props, 170: String(o.fold.ch(P[i].part)) }; };
+  const at = (t, ...ts) => { for (const q of ts.flat()) { if (t > 0 && o.fold) onFold(t, q); else if (t <= 0 || !o.clock) q.x = +(t <= 0 ? -20 + t : xAt(t)).toFixed(2); else { const k = Math.max(0, Math.round((t - CT) * TPS)); let c = clocks.get(k); if (!c) { c = group(); clocks.set(k, c); trg.push(K.trig(1268, CX, Object.assign({ 51: String(c) }, k ? { 63: (k / TPS).toFixed(4) } : {}))); }
     q.x = CX - 200; q.props = { ...q.props, 57: [q.props[57], c].filter(Boolean).join("."), 62: "1", 87: "1" }; } trg.push(q); } };
   const mv = (t, g, dx, dy, d, e = 0) => at(t, K.move(0, g, dx, dy, d, e)), al = (t, g, v, d = 0) => at(t, K.alpha(0, g, v, d)), tog = (t, g, on) => at(t, K.toggle(0, g, on)), rot = (t, g, deg, d, q) => at(t, K.rotate(0, g, deg, d, q));
   // the pieces drawn in `col` with own: `own` turn to colour `to`: a big sky changes this way, not by fading squares over each other (their

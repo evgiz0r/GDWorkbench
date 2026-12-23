@@ -24,6 +24,5 @@
  "sectiongen": "over 7 minutes: every type is solved",
  "snapshot_offline": "needs local/phone, which is only on the owner's computer",
  "storyfight": "over 7 minutes: the search does not get past the boss wraith",
- "towers": "the doll house made again by tools/dollhouse.js dies on a saw at tick 3638 (the level in levels/ clears): the builder's shared code changed under it",
  "viewer_beats": "needs the songs, which are only on the owner's computers"
 }
