@@ -3,7 +3,7 @@
 Evgeni (2026-11-30, ThroughHell in GD): "maybe its something with how we layer things ... usually people have many layers ...
 and then its consistent what is behind what".
 
-## GD's two drawing rules (both measured in the game)
+## GD's three drawing rules (measured in the game)
 
 1. **Blending under plain, per layer.** On one z layer (key 24), GD draws every blending object (glows, the 1764 disks, any
    object on a blending channel) under every plain one, whatever their z order (key 25). GDLM 84 render lab;
@@ -13,6 +13,11 @@ and then its consistent what is behind what".
    depthflip.js: the moon in front of, then behind, the hills). `tools/sheetorder.js` (rules.js "sheet order") flags deco of
    two sheets overlapping on one layer. Sheets: `lib/objects_art.js` column 7 (`b` = blocks, fire, smoke, lava tops; `d` =
    the shapes 211 / 693 / 1764, glows 1293, skulls, chains, thorns, spike shapes).
+3. **Key 25 is a whole number, and 0 means "none given"** (42 GD screenshots of the looks demo, 2026-12-23). GD cuts 0.6 to 0, and a 0
+   gives the piece its own default order: 211 / 693 -7, 1764 -5, glows and gears 9, blocks and spikes 2 (`lib/objects_art.js` column 2).
+   So a square at 0 or 0.4 goes under everything, a gear at 0 over everything: magma's bricks vanished behind their own wall, saws lost
+   their discs. `tools/zorder.js` rewrites every level on writing (whole numbers, same sequence, never 0; `GDLM_ZWHOLE=0` = off),
+   the viewer sorts as GD does (`LOOK.zOrder`), rules.js "z order" lists old files (about 70 of 200 have some). Builders may go on using fractions.
 
 ## The stack (back to front)
 

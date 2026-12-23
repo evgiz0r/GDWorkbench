@@ -107,7 +107,7 @@ function prepare(file, o = {}) {
     list = list || P.inView(t, st, view);
     const nx = Math.max(1, Math.round((view.x1 - view.x0) / CELL)), ny = Math.max(1, Math.round((view.y1 - view.y0) / CELL));
     const sky = lum(st.col[1000] || start[1000]), L = new Float32Array(nx * ny).fill(sky), cov = new Uint8Array(nx * ny);
-    list.slice().sort((a, b) => a.z - b.z || (+(a.q.props || {})[25] || 0) - (+(b.q.props || {})[25] || 0)).forEach(e => {
+    list.slice().sort((a, b) => a.z - b.z || GD.LOOK.zOrder(a.q) - GD.LOOK.zOrder(b.q)).forEach(e => {
       const l = lum(P.colourOf(e.q, st)), i0 = Math.max(0, Math.floor((e.q.x - e.w - view.x0) / CELL)), i1 = Math.min(nx - 1, Math.floor((e.q.x + e.w - view.x0) / CELL));
       const j0 = Math.max(0, Math.floor((e.q.y - e.h - view.y0) / CELL)), j1 = Math.min(ny - 1, Math.floor((e.q.y + e.h - view.y0) / CELL));
       for (let j = j0; j <= j1; j++) for (let ii = i0; ii <= i1; ii++) { const c = j * nx + ii; L[c] = L[c] * (1 - e.a) + l * e.a; cov[c] = 1; } });
