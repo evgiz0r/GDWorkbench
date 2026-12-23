@@ -53290,3 +53290,106 @@
 {"at":"2026-12-23T17:54:34.043Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13032,"ok":true,"terms":[]}
 {"at":"2026-12-23T17:56:17.753Z","kind":"need","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","seed":13003,"terms":["needs lastclick"]}
 {"at":"2026-12-23T17:56:17.778Z","kind":"need","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","seed":13023,"terms":["needs portalflat"]}
+{"at":"2026-12-23T18:10:25.308Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:10:31.086Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:10:31.098Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:10:31.128Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:10:31.139Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:10:31.164Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:10:35.613Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13023,"ok":true,"terms":["tight=54"]}
+{"at":"2026-12-23T18:10:35.656Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:10:35.688Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13023,"ok":true,"terms":["tight=54"]}
+{"at":"2026-12-23T18:10:35.722Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:10:35.754Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13023,"ok":true,"terms":["tight=54"]}
+{"at":"2026-12-23T18:11:12.550Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13030,"ok":true,"terms":["needs portalflat"]}
+{"at":"2026-12-23T18:11:17.011Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13031,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:11:20.703Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13033,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:11:25.343Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13034,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:11:29.797Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13035,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:11:32.035Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:11:32.246Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:11:32.272Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:11:32.303Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:11:32.323Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:11:32.355Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:11:32.544Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13023,"ok":true,"terms":["tight=54"]}
+{"at":"2026-12-23T18:11:32.589Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:11:32.630Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13023,"ok":true,"terms":["tight=54"]}
+{"at":"2026-12-23T18:11:32.676Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:11:32.715Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13023,"ok":true,"terms":["tight=54"]}
+{"at":"2026-12-23T18:11:32.753Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13031,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:12:11.371Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:12:14.776Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:12:14.786Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:12:14.816Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:12:14.827Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:12:14.852Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:13:05.608Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13020,"ok":true,"terms":["spam","tight=42"]}
+{"at":"2026-12-23T18:13:06.797Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13021,"ok":true,"terms":["empty ends=0.59","spam"]}
+{"at":"2026-12-23T18:13:07.925Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13022,"ok":true,"terms":["tight=50"]}
+{"at":"2026-12-23T18:13:08.774Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13024,"ok":true,"terms":["empty ends=0.45","top hug=7","tight=50"]}
+{"at":"2026-12-23T18:13:10.041Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13025,"ok":true,"terms":["empty ends=0.2"]}
+{"at":"2026-12-23T18:13:12.160Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13026,"ok":true,"terms":["spam","tight=54"]}
+{"at":"2026-12-23T18:13:13.195Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13027,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:13:14.201Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13028,"ok":true,"terms":["tight=54"]}
+{"at":"2026-12-23T18:13:14.765Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:13:16.230Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13020,"ok":true,"terms":["spam","tight=42"]}
+{"at":"2026-12-23T18:13:16.231Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13021,"ok":true,"terms":["empty ends=0.59","spam"]}
+{"at":"2026-12-23T18:13:16.232Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13022,"ok":true,"terms":["tight=50"]}
+{"at":"2026-12-23T18:13:16.234Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13024,"ok":true,"terms":["empty ends=0.45","top hug=7","tight=50"]}
+{"at":"2026-12-23T18:13:16.236Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13025,"ok":true,"terms":["empty ends=0.2"]}
+{"at":"2026-12-23T18:13:16.238Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13026,"ok":true,"terms":["spam","tight=54"]}
+{"at":"2026-12-23T18:13:16.239Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13027,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:13:16.241Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13028,"ok":true,"terms":["tight=54"]}
+{"at":"2026-12-23T18:13:16.275Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:13:17.764Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13020,"ok":true,"terms":["spam","tight=42"]}
+{"at":"2026-12-23T18:13:17.766Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13021,"ok":true,"terms":["empty ends=0.59","spam"]}
+{"at":"2026-12-23T18:13:17.767Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13022,"ok":true,"terms":["tight=50"]}
+{"at":"2026-12-23T18:13:17.769Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13024,"ok":true,"terms":["empty ends=0.45","top hug=7","tight=50"]}
+{"at":"2026-12-23T18:13:17.770Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13025,"ok":true,"terms":["empty ends=0.2"]}
+{"at":"2026-12-23T18:13:17.773Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13026,"ok":true,"terms":["spam","tight=54"]}
+{"at":"2026-12-23T18:13:17.774Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13027,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:13:17.775Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13028,"ok":true,"terms":["tight=54"]}
+{"at":"2026-12-23T18:13:52.682Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13030,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:13:57.847Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13031,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:03.440Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13033,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:09.148Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13034,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:14.115Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13035,"ok":true,"terms":["needs portalflat"]}
+{"at":"2026-12-23T18:14:20.558Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13036,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:25.416Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13037,"ok":true,"terms":["needs portalflat"]}
+{"at":"2026-12-23T18:14:30.778Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13038,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:31.384Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13025,"ok":true,"terms":["empty ends=0.2"]}
+{"at":"2026-12-23T18:14:32.040Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13030,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:32.045Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13031,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:32.057Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13033,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:32.061Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13034,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:32.065Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13035,"ok":true,"terms":["needs portalflat"]}
+{"at":"2026-12-23T18:14:32.073Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13036,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:32.076Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13037,"ok":true,"terms":["needs portalflat"]}
+{"at":"2026-12-23T18:14:32.080Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13038,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:32.238Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13025,"ok":true,"terms":["empty ends=0.2"]}
+{"at":"2026-12-23T18:14:32.884Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13030,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:32.888Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13031,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:32.893Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13033,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:32.895Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13034,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:32.897Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13035,"ok":true,"terms":["needs portalflat"]}
+{"at":"2026-12-23T18:14:32.901Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13036,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:32.903Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13037,"ok":true,"terms":["needs portalflat"]}
+{"at":"2026-12-23T18:14:32.905Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13038,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:33.920Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:34.044Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:14:34.060Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:34.097Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:14:34.114Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:34.140Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:14:34.258Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13025,"ok":true,"terms":["empty ends=0.2"]}
+{"at":"2026-12-23T18:14:44.158Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:14:44.193Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13025,"ok":true,"terms":["empty ends=0.2"]}
+{"at":"2026-12-23T18:14:44.238Z","kind":"seed","level":"GDLM 130 three flyers","sec":1,"type":"smoothship","mode":"ship","tier":"normal","seed":13015,"ok":true,"terms":["empty ends=1.89","low cps=0.14"]}
+{"at":"2026-12-23T18:14:44.277Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13025,"ok":true,"terms":["empty ends=0.2"]}
+{"at":"2026-12-23T18:14:44.310Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13036,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:47.750Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13025,"ok":true,"terms":["empty ends=0.2"]}
+{"at":"2026-12-23T18:14:47.786Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13036,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:14:47.805Z","kind":"seed","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","tier":"normal","seed":13025,"ok":true,"terms":["empty ends=0.2"]}
+{"at":"2026-12-23T18:14:47.833Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13036,"ok":true,"terms":[]}
+{"at":"2026-12-23T18:16:24.718Z","kind":"need","level":"GDLM 130 three flyers","sec":2,"type":"smoothswing","mode":"swing","seed":13025,"terms":["needs slides","needs portalflat"]}
