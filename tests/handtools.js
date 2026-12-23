@@ -51,6 +51,11 @@ const pic = T("playpic").picture([{ objs: S.objs, header: S.header, w: S.w, even
 const roof = { objects: [["block", 9, 8], [1705, 10, 8], ["block", 11, 8], [1705, 20, 8]] }, did = T("sawblock").fix(roof);
 assert.deepStrictEqual(did, [{ c: 10, r: 8, side: -1 }]); assert(roof.objects.some(r => r[0] === "spike" && r[2] === 7 && r[3].rot === 180) && roof.objects.some(r => r[0] === 1705 && r[1] === 20));
 
+// one open column where the next piece's roof starts late (GDLM 130 at 32 s, 2026-12-23): closed level with its neighbour, 6 columns past the asked stretch too
+{ const roof = []; for (let c = 20; c < 42; c++) for (let r = 0; r < 12; r++) if (c !== 34 && (r < 1 || r > 7)) roof.push(["block", c, r]);
+  const way = []; for (let x = 20 * 30; x < 42 * 30; x += 3) way.push({ x, y: 4 * 30, mode: "ship" });
+  const objs = roof.map(e => T("make").toObj(e)).flat(), got = T("joinseal").seal(objs, way, 22, 30).map(r => r[1] + "," + r[2]).sort();
+  assert(got.includes("34,8") && got.includes("34,0") && got.every(k => k.startsWith("34,")), "one open column closed: " + got.join(" ")); }
 // sealedhaz: a cell closed in by blocks with a spike in it becomes block; the open cells the route plays in stay open
 const SH = T("sealedhaz"), ring = []; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) if (c !== 1 || r !== 1) ring.push(["block", 10 + c, 10 + r]);
 const box = { objects: [...ring, ["spike", 11, 11], ["spike", 20, 5]] }, asObjs = box.objects.filter(r => r[0] === "block").map(r => ({ id: 1, x: r[1] * 30 + 15, y: r[2] * 30 + 15 }));

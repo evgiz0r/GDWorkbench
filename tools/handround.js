@@ -20,6 +20,7 @@ const STEPS = [
   ["fair doors", (s, r) => [T("gateopen.js"), s, "--route", r, "--write"]],
   ["must play", (s, r) => [T("mustplay.js"), s, "--route", r, "--write"]],
   ["clicks in joins", (s, r) => [T("handpolish.js"), s, "--route", r, "--joins", "1.4"]],   // (his rule: at most 1.4 s with no click across a change; GDLM 130 had 1.6 s twice)
+  ["slots", (s, r) => [T("roofpocket.js"), s, "--route", r, "--write"]],
   ["corners", (s, r) => [T("cornerpinch.js"), s, "--route", r, "--write"]],
   ["curved walls", (s, r) => [T("curvejoin.js"), s, "--route", r, "--write"]],
   ["portal stacks", (s, r) => [T("portalstack.js"), s, "--route", r, "--write"]],

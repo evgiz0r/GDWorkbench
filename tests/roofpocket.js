@@ -10,4 +10,7 @@ ok(!notches(...A, c => [40, 170], 9).length, "a notch the route flies in stays")
 const P = read(["##############", "...######.....", "....7####.....", ".....7##......", "......7#......", "..............", "..............", "##############"]);
 ok(points(...P, at, 11).length === 1, "a rock point right before the portal is found (Hellgate 1:34 v25, ship -> robot)");
 ok(!points(...read(["##############", "...###########", "....7#########", ".....7########", "..............", "..............", "##############"]), at, 11).length, "a funnel that stays down to the portal: none");
+const S = read(["###.####", "###.####", "###.####", "###.####", "........", "........", "########"]), s = notches(...S, at, 1);
+ok(s.length === 1 && s[0].cells.length === 4, "GDLM 130 at 31 s: a slot one column wide right after the gate, open behind");
+ok(!notches(...read(["#########", "##r...7##", "#r.....7#", ".........", ".........", "#########"]), at, 0).length, "a valley between two slopes after the gate: the next part's own play");
 process.exit(bad ? 1 : 0);
