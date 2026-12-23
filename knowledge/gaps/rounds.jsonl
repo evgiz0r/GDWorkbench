@@ -4,3 +4,5 @@
 {"at":"2026-12-23T11:52:34.831Z","level":"cases","note":"his complaints","values":{"recall":0.4}}
 {"at": "2026-12-23T11:57:46.701Z", "level": "cases", "note": "his complaints, the ones kept aside", "values": {"recall": 0.54}, "luck": 0.34}
 {"at":"2026-12-23T12:21:42.728Z","level":"cases","note":"his complaints, the ones kept aside","values":{"recall":0.54},"luck":0.34}
+{"at":"2026-12-23T12:40:18.136Z","level":"cases","note":"his complaints, the ones kept aside","values":{"recall":0.54},"luck":0.32}
+{"at":"2026-12-23T12:42:36.245Z","level":"gdlm_121_hellgate_full","version":"261f229ab2","commit":"e4d97d1d","note":"same build as before, two new kinds","dur":231.7,"values":{"ignore":2.07,"useless":2.33,"trap":0.78,"spike":2.59,"double":0.78,"flow":6.47,"fast":1.04,"unseen":4.14,"dash":2.33,"slide":1.55,"stiff-wave":0.26,"open":0.52,"idle":0,"portal-flip":1.55,"long-join":1.04,"dip":0,"samemode":0,"offbeat":1.55,"hole":1.81,"broken":9.84,"dull":0.08,"still":0.34,"emptyview":8.03,"lights":0.19,"samelook":0.42,"decorepeat":1.04,"free":3.63,"same":1.29,"noflip":1.81,"short":0,"wait":3.11,"rush":0,"bare":0,"pit":2.33,"out":0,"recall":0.54,"build":50.2,"fix":7.7}}
