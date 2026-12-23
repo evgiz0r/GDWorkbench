@@ -407,12 +407,15 @@ function dress(level, o) {
     for (const q of out) if (q._c != null) (art.get(q._c) || art.set(q._c, []).get(q._c)).push(q);
     for (const c of cand) { const xr = (c.c1 + 1) * 30, s = secAt(xr), n = per.get(s.i) || 0; if (n >= (s.drop ? 5 : 3) || !art.has(c.id)) continue;
       const under = Math.min(...[0.2, 0.5, 0.8].map(f => Math.abs(yAt((c.c0 + (c.c1 - c.c0 + 1) * f) * 30) - (c.r1 + 1) * 30))); if (under > 60) continue;   // the player stood on it
+      // only over open lava: one that fell onto the floor or the spikes under it, still in view, looked like a drawing mistake (GD, 122 s)
+      let open = true; for (let k = c.c0 - 1; k <= c.c1 && open; k++) for (let r = 0; r < c.r0; r++) if (any(k, r)) { open = false; break; }
+      if (!open) continue;
       const gr = grp(), x = xr + 70; for (const q of art.get(c.id)) addG(q, gr);
       out.push(T.move(x, gr, 0, -7, P * 0.35, 13), T.move(xOfT(tOfX(x) + P * 0.4), gr, -14, -420, P * 1.9, 14)); per.set(s.i, n + 1); nFall++; } }
   // ---- the arrival: small structures ride up out of the lava on the beat, in place 2 beats before the player is there. Only ones
-  // with no hazard on them: what can kill is always drawn where it kills
+  // with no hazard on them (what can kill is always drawn where it kills) and no pad or orb (it would hang alone until its block came: GD, 226 s)
   let nRise = 0; { const art = new Map(), hz1 = new Set(); for (const q of out) if (q._c != null) (art.get(q._c) || art.set(q._c, []).get(q._c)).push(q);
-    for (const q of objs) if (info(q).kind === "hazard") for (const [a, b] of [[0, 0], [0, 30], [0, -30], [30, 0], [-30, 0]]) { const id = comp.get(key(Math.floor((q.x + a) / 30), Math.floor((q.y + b) / 30))); if (id != null) hz1.add(id); }
+    for (const q of objs) if (/^(hazard|pad|orb)$/.test(info(q).kind)) for (const [a, b] of [[0, 0], [0, 30], [0, -30], [30, 0], [-30, 0]]) { const id = comp.get(key(Math.floor((q.x + a) / 30), Math.floor((q.y + b) / 30))); if (id != null) hz1.add(id); }
     const last = new Map(); for (const c of comps.filter(c => c.r0 > 0 && c.c1 - c.c0 <= 11 && c.c0 * 30 > 700).sort((a, b) => a.c0 - b.c0)) { if (hz1.has(c.id) || !art.has(c.id)) continue;
       const t1 = tOfX(c.c0 * 30) - 2 * P, tb = beats.filter(t => t <= t1).pop(); if (tb == null || tb - P < 0.5) continue; const xs = xOfT(tb - P * 1.1), dy = yAt(c.c0 * 30) >= c.r1 * 30 ? -1 : 1;
       if (c.c0 * 30 - xs < 330) continue;

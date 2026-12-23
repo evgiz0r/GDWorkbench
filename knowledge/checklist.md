@@ -1309,6 +1309,7 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - [ ] no section under about 5 s, most 8 s. `tools/awkward.js` "short" only knows one second; look at the mode list.
   - [ ] halfway through a section something turns (light, colour), and something behind the play moves with the beat.
 - **Seen in GD's own pictures of the full Hellgate, 2026-12-23**
+  - [ ] nothing drawn that moves shows a drawing mistake while in view (GD pictures, full Hellgate 2026-12-23): a structure falls only over open lava, never onto a floor or spikes; one that carries a pad or an orb does not ride in; a sky bolt ends over the player's way; a portal sunk into the floor gets its picture lifted clear (`tools/portalseat.js`). Built into tools/forgedeco.js, tools/actdeco.js, make.js; no check yet for structures falling onto others in other looks.
   - [ ] every pad lies on its block (a spec entry stands in the middle of its cell: floor dy -12, roof dy 12): `node tools/padseat.js <level>` (rules.js "pad seat"). 32 older levels have one, mostly the auto outro's.
   - [ ] no spike with 1-3 clear blocks and then a raised block: the spike stands at the foot of the step, so nothing has to be predicted: `node tools/stepspike.js` (Evgeni 2026-12-23)
   - [ ] every orb is needed after hand work too: `node tools/orbneed.js <level> --all`. A pit five blocks wide is jumped without its orb; one block more, or spikes for its floor, and it is not. A robot jumps any pit, so its orb needs a low roof.

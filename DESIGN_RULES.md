@@ -86,7 +86,7 @@ without a burst in a numbered level (the depth lab has one).
 | A full screen shutdown is fine for an awkward scene change, with nothing to play while dark | storyfx `sceneCutCheck` |
 
 - The start ramp climbs to the floor the first section's route starts on, never over the section (Evgeni 2026-12-02: "we skip the gameplay"). Check: tools/clickdensity.js GAP at the start.
-- A portal's box is clear of blocks: seal above / below its real (moved, scaled) box (Evgeni 2026-12-02: "portal hidden with half block"). Check: rules.js portal in block.
+- A portal's box is clear of blocks: seal above / below its real (moved, scaled) box (Evgeni 2026-12-02: "portal hidden with half block"). Check: rules.js portal in block. When the band needs the portal low, its picture stands clear of the floor and the real one is not drawn (tools/portalseat.js, make.js).
 - A transition out of a ship / ufo / wave / swing is a short corridor: a roof and a floor over the last 4 columns before the portal wall, never a lone portal in open sky (Evgeni 2026-12-12: "out transitions supposed to be corridort"). Built: typebuild JOIN_CORR (brief `joinCorridor: false` = off). Check: tools/opengate.js, rules.js open gate.
 
 ## 2. Slow-downs, story moments, respawns
