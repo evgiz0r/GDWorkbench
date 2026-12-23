@@ -77,6 +77,15 @@ Cube, ship, ball, swing, cube, spider, cube.
 - GD run 3 (knowledge/labs/gdlm125_runs3.txt), with those changes: cleared, 60 fps, 34 pictures: no teleports, landings in view, no furniture in the
   holes. Two flaws seen and fixed after it (not re-shot in GD): the start cover was never written (`cover()` returns a list, art.js read `.triggers`),
   so the first 0.1 s showed the hidden teleport's jump and trail; wall stripes ran past the ceiling and stood up as stubs in the holes.
+- **The way up you can read** (Evgeni 2026-12-23, 20:39: the change between floors "looks a bit awkward. It's not clear if the icon jumps or not ... some
+  kind of teleportation. I cannot sight read it"). Every change now goes the same readable way: he runs to the wall on the ground, over one spike, turns there
+  (a turn sign on the wall says so), and climbs in the open on things that already hang there: two steps and a ledge, a spring, orbs, or through a door
+  (`WAYS` in plan.js, never the same twice in a row). First climb press 2 beats (0.76 s) after the turn, on the next floor by 5 beats. What makes it readable:
+  - the camera shows the steps and the landing before the turn, and the marks for the way back light only as he turns (before, they pointed against him);
+  - a gate he has used fades (`gateAt(..., once)`), so it never stands in front of the first step;
+  - the first hanging step is solid only on the way back (`lowStep` in fold.js), so a jump or a hold at the exit gate cannot die on it;
+  - the spike he hopped slides away before he comes back over it (`hopOf`).
+  Check: `tools/awkward.js --only lost` 16 -> 0. A button held through a change never carries anybody up a floor.
 - Known: GD's progress bar goes up and down, as he runs back and forth. tools/sceneview.js (and with it ~40 picture checks) reads levels with
   reverse turns right since this level.
 
