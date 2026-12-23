@@ -2290,9 +2290,18 @@ Five probe runs of GDLM 121 (route, all presses 40 ms early, all late, two held-
 - **A portal hidden by opacity 0 still draws its effects**: a ring as he touches it and the yellow disc over his head. Keys 116 (No
   Effects) and 507 on the portal take them off in our writer; confirmed in round 3 (stills: no ring, no disc).
 
-## One-tick triggers behind a spawn delay (2026-12-23, UNCHECKED in GD)
+## One-tick triggers behind a spawn delay (2026-12-23, confirmed in GD)
 
 An end (3600), teleport (3022), options (2899) or gravity (2066) trigger acts in one tick. Spawned by a 1268 with a delay (key 63) it acted the moment the
 spawn was read: the skydive lab's end, 20 s away, cleared the level on tick 12. It now waits in `s.pend` for its tick, as a repeated trigger already did
 (lib/physics.js fireTriggers; `GDLM_ONCEWAIT=0` = the old rule). No other committed level spawns one of the four with a delay, so no saved route changes.
-Test `node tests/concepts.js`; GD has the last word when a concept lab is played (LABS.md).
+Test `node tests/concepts.js`. Confirmed the same day: the skydive, rewind and waterline labs end in GD where the delayed end trigger is planned.
+
+## Follow player y remembers 1.99 s (2026-12-23, measured in GD)
+
+The first echo room lab died in GD on tick 2270, three runs of three; the sim had it clear. Its second echo asked for his height of 2.4 s ago (1814 key 91).
+All 12 follow groups of that run, delays 0.8 to 2.525 s, fit one rule at 0.9 units rms: GD counts the delay in whole 0.01 s, rounded down, and never looks
+further back than 1.99 s. A longer delay is played as 1.99 s, so the picture comes early and its hitbox with it. With the rule the sim dies there too
+(tick 2272). lib/physics.js `pfollow`, `GDLM_PFCAP=0` = the old rule; lib/vfx.js the same. Only the echo room uses 1814 with a delay.
+Also from these runs: turned gameplay (2900 back and straight down), portals lying in the turned frame, a flat sheet of gravity gates at 2x and orbs
+switched on for the way back all play in GD as in the sim, rewind and waterline on every tick. Runs: knowledge/labs/gdlm_concepts_runs.md.

@@ -416,7 +416,8 @@ function diff(f, levelArg) {
   const { levelOf } = require("./shoot.js"), { GD } = require("./io.js");
   const L = levelOf(what), lv = GD.parseLevel(L.levelStr), w = GD.makeWorld(lv.objects, lv.header);
   const ev = r.btn.filter((b) => b.button === 1 && b.p1).map((b) => ({ tick: b.n, type: b.down ? "press" : "release" }));
-  const run = GD.run(w, ev), P = run.path, T = r.ticks;
+  // world places, so a turned or reversed stretch (2900) is compared as the game logs it
+  const run = GD.run(w, ev), P = run.path.map((q) => { const [x, y] = GD.worldXY(q); return x === q.x && y === q.y ? q : { ...q, x, y }; }), T = r.ticks;
   console.log(`${st.level} attempt ${st.attempt}: game ${r.end ? r.end.result : "cut"} after ${T.length} steps${r.death ? " at x " + r.death.x.toFixed(1) : ""}; sim of the same ${ev.length} inputs: ${run.done ? "clears" : "dies at x " + run.end.x.toFixed(1) + " step " + (P.length - 1) + " (" + run.why + ")"}`);
   const dy0 = T[0].p[1] - P[0].y;
   const fresh = T.filter((t, i) => i > 0 && t.p[0] !== T[i - 1].p[0]);
