@@ -12,7 +12,7 @@
 "use strict";
 const GAP = 4, PRE = 48;
 function drops(GD, objects, header, events) {
-  const w = GD.makeWorld(objects, header), run = GD.run(w, events); if (!run.done) return [];
+  const w = GD.playWorld(GD.makeWorld(objects, header)), run = GD.run(w, events); if (!run.done) return [];
   const p = run.path, ev = events.slice().sort((a, b) => a.tick - b.tick), out = [];
   const solidAt = (x, y) => objects.some(q => { const k = (GD.objInfo(q.id) || {}).kind; return (k === "solid" || k === "slope") && Math.abs(q.x - x) < 15 && Math.abs(q.y - y) < 15; });
   for (let t = 1; t < p.length - 1; t++) {
