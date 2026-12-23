@@ -85,7 +85,7 @@ pictures still showed, changed after it (drawing only, the play is the same):
 - **The moon at the end showed a notch and a loose dark triangle** at its top right in GD, not in the viewer. Drawing its cream twice did not help, nor did
   its own layer (B4) with a second, turned rim (fourth run: castles showed through the notch, so a real hole). Leaving out two pieces gives the same
   picture: they belong to different rims but were built 3 units apart (x 49, y 491). Why GD drops pieces built round one spot is not known. **So a big
-  round thing needs pieces of several lengths over the same bit of rim, their middles well apart**; the moon has that since the fifth build.
+  round thing needs pieces of several lengths over the same bit of rim, their middles well apart**; the moon has that since the fifth build, seen whole in GD (cleared first try, 60 fps).
 - **First mirror turn:** the sides are calm since the plum mix, but darker than the scene, so the edge stays plain for 0.3 s; the second blends in.
 - Decals on a turning wall go out just before the wall's edge, ledges and rails a little after it (`drum.js` `SEE` 1.22, was 1.4: past that the
   slices stand like stairs).
