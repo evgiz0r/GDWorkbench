@@ -1,0 +1,44 @@
+// node tests/workbench_page.js -- the workbench viewer (WORKBENCH.md) plays what was checked, in the real page (headless), ~15 s:
+// 1. putRow refuses a route that dies and a level with no route (--ghost lets the second in), and writes nothing
+// 2. a row that clears goes in with its engine (the lib/ it was checked with)
+// 3. the page plays a row on ITS engine, not on the page's own older lib/ (2026-12-23: Night Slalom died in the viewer, not here)
+// 4. the newest version dies (put by an older tool): the page opens the one before it and says so
+// 5. an engine file whose text is not what its name says is not run
+"use strict";
+const fs = require("fs"), path = require("path"), os = require("os"), zlib = require("zlib"), assert = require("assert");
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wbpage-")), DIR = path.join(tmp, "workbench"); process.env.GDLM_WORKBENCH_DIR = DIR;
+const W = require("../tools/workbench.js");
+const level = "kA4,0;1,8,2,615,3,15;1,1,2,1215,3,-15;", tap = t => [{ tick: t, type: "press" }, { tick: t + 2, type: "release" }];
+const good = [...Array(500).keys()].find(t => W.check({ level, solution: { events: tap(t) } }).ok);   // a jump over the one spike
+assert(good > 0, "a tap clears the test level");
+const row = (events, made) => ({ name: "t", level, made, updated: made, solution: events ? { events } : undefined });
+const put = (base, r, o) => { try { return W.putRow(r, base, "test", o); } catch (e) { assert.strictEqual(e.code, "DIES", e.stack); return null; } };
+(async () => {
+  try {
+    assert.strictEqual(put("a", row(tap(1), "2026-12-23T00:00:00Z")), null, "a dying route is refused");
+    assert.strictEqual(put("a", row(null, "2026-12-23T00:00:00Z")), null, "no route is refused");
+    assert(!fs.existsSync(path.join(DIR, "levels", "a")), "a refused version leaves nothing behind");
+    assert(put("ghost", row(null, "2026-12-23T00:00:00Z"), { ghost: true }), "--ghost lets a layout with no route in");
+    const f = put("b", row(tap(good), "2026-12-23T00:00:00Z")); assert(f && /^[0-9a-f]{16}$/.test(W.readRow(f).engine), "a good one goes in with its engine");
+    const raw = (base, r) => { const d = path.join(DIR, "levels", base); fs.mkdirSync(d, { recursive: true }); W.writeRow(path.join(d, W.stampOf(r.made) + "__test.json.gz"), r); };
+    raw("b", row(tap(1), "2026-12-23T01:00:00Z"));   // newer, dies, no engine: an older tool's put
+    raw("c", Object.assign(row(tap(good), "2026-12-23T00:00:00Z"), { engine: "0123456789abcdef" })); fs.writeFileSync(path.join(DIR, "engines", "0123456789abcdef.js.gz"), zlib.gzipSync("globalThis.HACKED = 1;"));
+    let chromium; try { ({ chromium } = require("playwright")); } catch (e) { console.log("ok workbench page (no playwright here: the page itself not tested)"); return; }
+    // the page as published long ago: its own lib/ has a cube that can't jump
+    const html = fs.readFileSync(W.build(path.join(tmp, "out")), "utf8").replace("/* lib/scene.js */", "/* lib/scene.js */\n{ const run = GD.run; GD.run = (w, ev, ...a) => run(w, [], ...a); }");
+    const b = await chromium.launch(), pg = await b.newPage(); const errs = []; pg.on("pageerror", e => errs.push(e.message));
+    await pg.exposeFunction("fsList", p => { const out = [], base = path.join(tmp, p); if (!fs.existsSync(base)) return null; const go = d => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, x.name); out.push({ path: path.relative(tmp, q), isDirectory: x.isDirectory(), size: 0 }); if (x.isDirectory()) go(q); } }; go(base); return out; });
+    await pg.exposeFunction("fsRead", p => fs.readFileSync(path.join(tmp, p)).toString("base64"));
+    await pg.addInitScript(() => { const files = { list: async ({ path }) => { const e = await window.fsList(path); if (!e) throw Object.assign(new Error("no"), { code: "not_found" }); return { entries: e }; },
+      read: async (p, { offset }) => { const s = atob(await window.fsRead(p)), u = Uint8Array.from(s, c => c.charCodeAt(0)); return { bytes: u.slice(offset), size: u.length }; } };
+      window.claude = { use: async n => n === "files" ? files : null }; });
+    await pg.route("https://wb.test/", r => r.fulfill({ contentType: "text/html", body: html })); await pg.goto("https://wb.test/");
+    await pg.waitForFunction(() => st.levels.size === 3);
+    const open = async base => pg.evaluate(async x => { await open(x); return { t: st.L && st.L.death, path: st.curPath, note: document.getElementById("lvNote").textContent, msg: document.getElementById("msg").textContent, hacked: !!window.HACKED }; }, base);
+    const B = await open("b"); assert(!B.t && /T000000__/.test(B.path) && /does not play to the end yet/.test(B.note), "the page skips a newest version that dies: " + JSON.stringify(B));
+    const C = await open("c"); assert(!C.hacked && C.t && /__test/.test(C.path), "a changed engine file is not run (the page's own lib/ plays it): " + JSON.stringify(C));
+    const G = await open("ghost"); assert(G.t && G.t.noRoute, "a ghost layout still opens");
+    assert.deepStrictEqual(errs, []); await b.close();
+    console.log("ok workbench page: dying replays refused, each version plays on the engine it was checked with");
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+})().catch(e => { console.error(e); process.exit(1); });

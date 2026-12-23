@@ -51,7 +51,10 @@ async function shots(row, o = {}) {
   const W = 960, H = 540, n = o.n || 6;
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: W, height: H } });
   await pg.setContent(`<canvas id=c width=${W} height=${H}></canvas>`);
-  for (const f of LIBS) await pg.addScriptTag({ content: fs.readFileSync(path.join(ROOT, "lib", f), "utf8") });
+  // the engine the row was checked with is what the page draws it with (WORKBENCH.md "Engines"); else this checkout's lib/
+  let eng = null; if (row.engine) try { eng = require("./workbench.js").loadEngine(row.engine); } catch (e) {}
+  if (eng) { await pg.addScriptTag({ content: eng }); await pg.evaluate(() => { window.GD = window.WB_ENGINE; }); }
+  else for (const f of LIBS) await pg.addScriptTag({ content: fs.readFileSync(path.join(ROOT, "lib", f), "utf8") });
   const meta = await pg.evaluate(({ row, n, at }) => {
     const S = GD.SCENE; window.L = S.prepare(row.level, row.solution && row.solution.events); const L = window.L, TPS = 240;
     return { dur: (L.path.length - 1) / TPS, death: L.death, at };
