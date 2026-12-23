@@ -7,7 +7,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
 const only = process.argv.find(a => a.startsWith("--keys=")), KEYS = only ? SG.KEYS.filter(k => only.slice(7).split(",").includes(k)) : SG.KEYS;   // --keys=ball,fly: a part of the types (run parts side by side)
 for (const key of KEYS) for (const cols of [20, 75]) for (const tier of ["easy", "harder"]) {
   const a = SG.make(key, { verify: false, cols, seed: 3, tier }), b = SG.make(key, { verify: false, cols, seed: 3, tier }), c = SG.make(key, { verify: false, cols, seed: 4, tier });
-  const rect = a.map.every(l => l.length === cols) && /^[.#/\\7r^voqsGNRYBEOFJKWHUALPCXZijmnIDSa-h0-4Q↗↘]+$/.test(a.map.join(""));
+  const rect = a.map.every(l => l.length === cols) && /^[.#/\\7r^voqsGNRYBEOFJKWHUALPCXZijmnIDSa-hpl0-4Q↗↘]+$/.test(a.map.join(""));
   ok(rect && a.mode && a.concept && a.map.join() === b.map.join() && (cols < 30 || a.map.join() !== c.map.join()), `${key} ${cols} cols ${tier}`);
 }
 // PRESSES FIRST: a type that carries its planned presses must be cleared by exactly those taps, no search (each a sim run:
@@ -20,7 +20,7 @@ if (!process.argv.includes("--quick")) { const LC = require("../tools/layoutchec
 // BEATS: with a bpm, the tap types put every planned press on a half beat; fly at least 3/4 of its press and release ends
 { const CPS = 311.58 / 30, hb = CPS * 60 / 140 / 2;
   for (const key of KEYS) { const z = SG.make(key, { verify: false, cols: 60, seed: 2, tier: "normal", bpm: 140 }); if (!z.presses) continue;
-    const cs = z.presses.flatMap(q => Array.isArray(q) ? q : [q]).filter(c => c < 59), on = cs.filter(c => Math.abs(c / hb - Math.round(c / hb)) < 0.02).length;
+    const cs = z.presses.flatMap(q => Array.isArray(q) ? q : [q]).filter(c => c < 59), on = cs.filter(c => Math.abs(c / hb - Math.round(c / hb)) < (/^step(cube|robot)$/.test(key) ? 0.24 : 0.02)).length;
     // holds: 3/4 of the ends; orbs (my-mwz2haf0): half (an orb rides the arc of the last one, so a beat is taken only
     // where an arc can carry an orb); the other tap types: every press
     // the stair path (my-mwz1637w): its lattice fixes where the cube can jump (Evgeni chose to keep it), so its presses go
@@ -31,7 +31,8 @@ if (!process.argv.includes("--quick")) { const LC = require("../tools/layoutchec
     // sit a row inside the band since 2026-11-29); smoothship half its hold ends (a leg's hold may end off the beat when the
     // line ahead is far off: SYNC "how much to sync", the ship rides the song loosely); smoothswing 7 in 10: its gate turns are timed to the gate, and a flip that
     // would leave the swing's zone goes now
-    ok(on >= (holds ? 0.75 : key === "my-mwz2haf0" ? 0.5 : key === "my-mwz1890c" ? 0.9 : key === "smoothswing" ? 0.7 : key === "smoothship" ? 0.5 : 1) * cs.length, `beats ${key}: ${on}/${cs.length} presses on half beats`); } }
+    // click by click: 0.9 of its clicks aim for a beat, and a fitted spike jump then moves by up to half a column (48 ms) to the middle of its window
+    ok(on >= (holds ? 0.75 : key === "my-mwz2haf0" ? 0.5 : key === "my-mwz1890c" ? 0.9 : key === "smoothswing" ? 0.7 : key === "smoothship" ? 0.5 : key === "steprobot" || key === "stepufo" ? 0.4 : /^step/.test(key) ? 0.7 : 1) * cs.length, `beats ${key}: ${on}/${cs.length} presses on half beats`); } }
 // A SONG'S REAL HITS (tools/sectionbeats.js, from the committed knowledge/song_notes): the cube, ball and spider types put
 // every planned press on a note of Back On Track from 20 s, and the plans still clear
 { const { songBeats } = require("../tools/sectionbeats.js"), CPS = 311.58 / 30, beats = songBeats("official_BackOnTrack", 20, 20 + 70 / CPS);

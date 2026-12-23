@@ -90,9 +90,9 @@ console.log(bad ? `${bad} failed` : "stepgen ok"); if (bad) process.exit(1);
       console.error("changes", t, seed, z.planOk, z.timeOff, JSON.stringify(ch.map(q => q.a + "@" + q.at + ">" + q.to)), JSON.stringify(GC.check(z))); process.exit(1); } }
   console.log("stepgen changes ok"); }
 // calm and busy parts (design.energy, 2026-12-23): the loud half of a piece gets clearly more clicks than the quiet half, and the
-// loudness read from a song (tools/songenergy.js) is 0..1 and told apart
+// loudness read from a song (tools/songenergy.js) is 0..1 and told apart (8 seeds: 3 are ~36 clicks, 1.25-1.6 by luck)
 { const SG2 = require("../tools/sectiongen.js"), E = require("../tools/songenergy.js"); let a = 0, b = 0;
-  for (let seed = 1; seed <= 3; seed++) { const z = SG2.make("stepball", { tier: "hard", seed, cols: 96, bpm: 130, design: { energy: [0, 0, 0, 1, 1, 1] } });
+  for (let seed = 1; seed <= 8; seed++) { const z = SG2.make("stepball", { tier: "hard", seed, cols: 96, bpm: 130, design: { energy: [0, 0, 0, 1, 1, 1] } });
     if (!z.planOk) { console.error("energy: seed", seed, "dies"); process.exit(1); }
     for (const p of z.presses) if ((Array.isArray(p) ? p[0] : p) < 46) a++; else b++; }
   if (b < a * 1.3) { console.error("energy: quiet half", a, "loud half", b); process.exit(1); }

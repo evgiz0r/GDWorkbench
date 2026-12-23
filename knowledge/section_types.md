@@ -1683,6 +1683,16 @@ repetitions" missing). It overrides the table where they differ:
 | `phrases: [{from, to, id}]` | the bars of the song inside the piece, in seconds; the same id = the same bar again, and its clicks come back with it (`phraseMax`, 2 times). From a song: `tools/songrepeat.js` `of(key, t0, t1)` | from the song, by typebuild |
 | `bank: {id: clicks}` | what earlier sections of this mode played on those bars (`z.motifs`), so a pattern returns across the level too | filled by typebuild |
 
+- **Clicks on the beat** (`design.beat`, 0.9 since 2026-12-23, was 0.6): share of clicks within 35 ms of a half beat, Hard, 4 seeds a mode:
+  cube 63 -> 90%, robot 34 -> 88%, ball 45 -> 91%, spider 51 -> 86% (chance is 30%), clicks a piece the same but robot 8.8 -> 8.5 and
+  spider 12.8 -> 10.8. A fitted spike jump now moves at most half a column (48 ms) to centre its run, either way.
+- **The first click comes sooner**: a spider's 9.6 -> 4.4 columns after its portal at 1x (0.92 -> 0.42 s), a ball's 3.4-5.9 -> 4.4: the entry
+  sweep up to the join's own roof (`rep.full`) had been cut to 3 rows by the short sweeps and never fitted. No drop before the first click.
+  **Open**: 2 balls in 10 still end with 1.8 s of nothing; typebuild's seed score passes them over.
+- **Loud and quiet survive the beat**: a ball / spider clicks every 2-3 half beats, so rounding ate the difference (loud half 1.3x / 1.07x
+  the clicks of the quiet one); `loudLean` picks the half beat before in loud parts and the one after in quiet ones: 1.45x / 1.48x.
+- **A stray tap right after the portal lives**: the entry sweep is tried with taps in the first 0.3 s, and `keepGrace` now covers the way in
+  too (a filler spike 5 columns after the portal killed one). `node tools/gengrace.js stepcube steprobot stepball stepspider`: 0 of 48.
 - A stretch that finds no way back before the piece ends is taken out and the piece made again (`noStretch`): it used to leave mini or at 2x
   into a join planned for the start state.
 - `z.returned` = [clicks that came back, clicks that should]. Hard, 5 seeds a mode, six bars of which two to four return: ball 40 of 52,

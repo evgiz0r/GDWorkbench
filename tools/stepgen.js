@@ -77,6 +77,7 @@ const FALL = [0.25, 0.4];   // between two clicks the platform walks off a row o
 // AESTHETICS IN THE PATTERN: an action repeats its last kind (same action, same sizes) with this chance -- runs of 2-3 alike read as
 // a motif (Evgeni: "symmetry, consecutive things"); otherwise the one before is weighted down so the section varies
 const SWELL = 1;   // how strongly calm and busy parts differ (swellAt)
+const LEAN = 2;   // ball / spider: half beats a click leans early in the loudest part and late in the quietest, x 0.5
 const REST = 1.8;  // ball / spider: a click waits at most this many columns after the last landing (design.rest: false = off)
 const PADS = 0.8;   // ball / spider: a pad hop in the rest of a gap with room for it, this often (hop())
 const REPEAT = 0.35, NO_REPEAT = 0.35;
@@ -128,9 +129,12 @@ function stepcube(o) {
   setAt(0);
   // exact inputs per segment: the script queue, the counts placed, the motif run wanted
   const ST = {}, stOf = () => ST[seg] || (ST[seg] = { q: (DS.script || []).slice(), n: {}, runWant: 0, mMiss: 0, dMiss: 0, end: seg >= 0 && SEGS[seg] ? (SEGS[seg].to <= 1 ? SEGS[seg].to * W : SEGS[seg].to) : W, missed: 0 });
-  // a click on the beat only DS.beat of the time; otherwise where the pace wants it
-  const onBeat = (want, min) => R.chance(DS.beat != null ? DS.beat : 0.6) ? beatCol(want, min) : Math.max(want, min == null ? -1e9 : min);
+  // a click on the beat DS.beat of the time (0.9 since 2026-12-23, was 0.6: it costs no clicks, and ball / spider were at chance level); otherwise where the pace wants it
+  const onBeat = (want, min) => R.chance(DS.beat != null ? DS.beat : 0.9) ? beatCol(want, min) : Math.max(want, min == null ? -1e9 : min);
   const mixd = (a, b) => a + (b - a) * Math.min(1, d);
+  // (a ball / spider clicks every 2-3 half beats, so rounding to the beat ate the song's quiet and loud: 1.3 x and 1.07 x the clicks in
+  // the loud half, from 1.5 and 1.4. Loud leans to the half beat before, quiet to the one after)
+  const loudLean = c => ROLLS && Array.isArray(DS.energy) && o.bpm ? (0.5 - energyAt(c)) * LEAN * 30 / o.bpm * CPS : 0;
   // SPEED (Evgeni 2026-12-10, his pick "both": faster speed from Harder up AND narrow actions): o.speed / o.speedName as the caller
   // gives it (typebuild's section feel); unset, cube / robot pieces from harder (d 1) run at 2x, from extreme (1.4) at 3x -- a jump's
   // window in ms shrinks with the speed, as the mains build their harder cube parts. Every replay and v2 price plays that speed.
@@ -295,9 +299,12 @@ function stepcube(o) {
   // (held from a little before the portal too: a cube / robot press held on into the gate meets it mid-jump, and the level's join is
   // not this replay's -- one start let the ball rise under the first slab, another an inch earlier hit its face)
   const HELD_K = []; for (let k = -1.5; k <= 0.31; k += 0.125) HELD_K.push(+k.toFixed(3));
+  const TAP_K = []; for (let k = 0; k <= 0.33; k += 0.03) TAP_K.push(k);
   // the geometry first (no knife edge on the moment the held run meets it): no ceiling lower than the entry roof starts before EW
   const roofOk = ex => !ENTRY || !(ex.pillars || []).some(q => q.ud && q.h > 0 && q.a < EW + 1);
-  const heldOk = (map, p) => !ENTRY || p > EW + 3 || (pc => HELD_K.every(k => (q => alive(q, EW) || (q.dieCol != null && q.dieCol < 0.5))(run(map, [[+(pc + k).toFixed(3), +EW.toFixed(3)]]))))(run(map, []).portalCol ?? -3);
+  const heldOk = (map, p) => !ENTRY || p > EW + 3 || (pc => HELD_K.every(k => (q => alive(q, EW) || (q.dieCol != null && q.dieCol < 0.5))(run(map, [[+(pc + k).toFixed(3), +EW.toFixed(3)]]))) &&
+    // (and a stray tap in the first 0.3 s lives 0.35 s on: tools/transitions.js; the entry sweep puts surfaces this early since 2026-12-23)
+    TAP_K.every(k => (q => alive(q, pc + (k + 0.37) * CPS) || (q.dieCol != null && q.dieCol < 0.5))(run(map, [[+(pc + k * CPS).toFixed(3), +(pc + k * CPS + 0.3).toFixed(3)]]))))(run(map, []).portalCol ?? -3);
   // the cube's path after `from` in frame u (local rows)
   const after = (res, from, u) => res.path.filter(q => q[0] >= from).map(([c, y]) => [c, loc(y, u)]);
 
@@ -457,9 +464,9 @@ function stepcube(o) {
       return fit.length ? fit.slice(0, 3).map(pat => ({ pat, n: pat.length, m: -(T[pat][0] + T[pat][1]) / 2 })) : [N0]; };
     if (a === "spike") for (const hd of HOLDS) for (const NN of runsOf(hd)) { const N = NN.n || NN;
       // a fitted run sits under the middle of the measured arc (its first spike round mid - N / 2), else 1-3 columns after the press
-      // and the press moves later by under a column so the run is centred under it (cells are whole columns; at 3x one is 64 ms)
-      const KS = NN.m != null ? [0, 1].map(x => Math.ceil(p + NN.m) + x) : shuffle([1, 2, 3]).map(x => C0 + x - (N > 2 ? 1 : 0));
-      for (const k of KS) { const pk = NN.m != null ? +(k - NN.m).toFixed(3) : p; if (pk < p - 0.05 || k <= pk) continue;
+      // and the press moves by up to half a column, either way, so the run is centred under it (it only moved later, up to 96 ms off its beat, 2026-12-23) (cells are whole columns; at 3x one is 64 ms)
+      const KS = NN.m != null ? [...new Set([Math.round(p + NN.m), Math.ceil(p + NN.m), Math.ceil(p + NN.m) + 1])] : shuffle([1, 2, 3]).map(x => C0 + x - (N > 2 ? 1 : 0));
+      for (const k of KS) { const pk = NN.m != null ? +(k - NN.m).toFixed(3) : p; if (pk < Math.max(p - 0.52, land + 0.4) || k <= pk) continue;
         const it = []; for (let i = 0; i < N; i++) it.push([k + i, act(h + 1, u), mir(NN.pat ? NN.pat[i] : "^", u)]);
         const end = k + N + 4, ex = { items: it, pillars: [{ a: cur.a, b: end + 1, h, ud: u }] }, pr = n0.concat([hd ? [pk, +(pk + hd).toFixed(3)] : pk]);
         const ok = check(ex, pr, k + N + 1.5, k + N, h, u); if (ok) return { items: it, presses: pr, land: ok.L, h, newUd: u, edge: null, n: N, k: k - C0, pat: NN.pat }; } }
@@ -777,7 +784,8 @@ function stepcube(o) {
   // press for 0.85 s, which left nothing to click -- so the first click IS the flip up to that entry roof, a spike under it
   const ENDC = M === "spider" ? 5 : M === "ball" ? 7 : 9, UPC = M === "spider" || M === "ball" ? Math.min(16, Math.ceil(ENDC + 2 + gapS() * CPS)) : 16;
   if (ENTRY && EW > (M === "spider" ? 3 : 6) && DS.entrySwipe !== false) { let pl = null; const L0 = landed(run(render({ pillars: [Object.assign({}, cur, { b: 14 })] }, 14), []), -2, h, false), pA = Math.max(2.5, L0 != null ? L0 + delta() + 0.15 : 99);
-    for (let p = pA; p < EW + 2; p += 0.5) { for (let k = 1; k <= HMAX + 8 && !pl; k++) { const q = attempt("swipe", p, { k, full: true }); if (q && q.h === 0) pl = q; } if (pl) break; }
+    const AT = [...new Set([beatCol(pA, pA), beatCol(beatCol(pA, pA) + 1, pA)])].filter(q => q < EW + 1); for (let p = pA; p < EW + 2; p += 0.5) AT.push(p);   // on a beat first
+    for (const p of AT) { for (let k = 1; k <= HMAX + 8 && !pl; k++) { const q = attempt("swipe", p, { k, full: true }); if (q && q.h === 0) pl = q; } if (pl) break; }
     if (pl) { udFrom = pl.presses[0]; commit(pl, "swipe"); measure(0, 0); flips++; last = "swipe"; lastPl = pl; const S0 = stOf(); S0.n.swipe = (S0.n.swipe || 0) + 1; x = onBeat(Math.max(pe(presses[0]) + gapS() * CPS, land + 0.9), land + 0.7); } }
   // CHANGES INSIDE THE SECTION (2026-12-23, knowledge/levels/play_flow.md point 1: newer levels change gravity, size or speed ~3 times
   // in 10 s of one mode, the mains 1.4 times, ours only gravity): a stretch as the MINI player, a stretch at ANOTHER SPEED. Each
@@ -863,7 +871,7 @@ function stepcube(o) {
       if (!f) { a = "fall"; if (!((ROLLS || !late && !ud) && R.chance(DS.fall != null ? DS.fall : (ROLLS ? 0.95 : mixd(FALL[0], FALL[1])) * calm) && x - land > (ROLLS ? 2.6 : 4))) break;
         const e = Math.ceil(land + (ROLLS ? 0.4 + R() * 0.8 : 1.5 + R() * Math.max(0, x - land - 3.5))); if (e < x - (ROLLS ? 1.2 : 2)) f = fall(e); }
       if (!f || !commitSafe(f, a)) break; if (x - land < 1.2) x = onBeat(land + 1.2, land + 1); }
-    if (ROLLS && DS.rest !== false && land !== restAt && x - land > REST) { restAt = land; const q = beatCol(land + 1, land + 0.8); x = Math.min(x, q - land <= REST ? q : land + 1 + R() * 0.6); }
+    if (ROLLS && DS.rest !== false && land !== restAt && x - land > REST) { restAt = land; const q = beatCol(land + 1, land + 0.8); x = Math.min(x, DS.beat == null || q - land <= REST ? q : land + 1 + R() * 0.6); }
     let names = Object.keys(MN).filter(a => !(late && !GRAV_ACTS.has(a) && a !== "swipe"));
     // NOT THERE AND BACK (Evgeni 2026-12-23: "moving back and forth, gravity portals are just really annoying"): a cube / robot turned
     // upside down stays so for UDMIN clicks at least and turns once in UDGAP seconds; a ball / spider meets a gravity portal once in
@@ -925,7 +933,7 @@ function stepcube(o) {
     phQ.shift();   // played, or it does not fit here
     EASED = false; if (done) changeStep();
     const prev = presses.length ? pe(presses[presses.length - 1]) : x;
-    x = done ? onBeat(Math.max(prev + gapS() * CPS * (st => st > 0 ? 0.8 : st < 0 ? 1.25 : 1)(S.q.length ? 0 : steer()), land + 0.9 - 0.5 * busyAt(land)), land + 0.7 - 0.4 * busyAt(land)) : onBeat(x + 1, x + 0.5);
+    x = done ? onBeat(Math.max(prev + gapS() * CPS * (ROLLS && DS.beat == null ? 0.85 : 1) * (st => st > 0 ? 0.8 : st < 0 ? 1.25 : 1)(S.q.length ? 0 : steer()) + loudLean(land), land + 0.9 - 0.5 * busyAt(land)), land + 0.7 - 0.4 * busyAt(land)) : onBeat(x + 1, x + 0.5);
   }
   // the way out of a ball / spider piece: drops with no click instead of a long level roll (4.5 columns level before the portal)
   if (ROLLS && (!chOn || chOn.stay) && !ud && DS.fall !== 0) for (let k = 0; k < 3 && land < W - 9; k++) { const f = fall(Math.ceil(land + 0.6 + R() * 0.8)); if (!f || f.land > W - 4.5 || !commitSafe(f, "fall")) break; }
@@ -944,7 +952,7 @@ function stepcube(o) {
     return { seg: +k, script: D.script, scriptLeft: q.q.concat(q.skipped || []), counts: D.counts, placed: q.n, motif: D.motif }; })
     .filter(r => r.script || r.counts || r.motif);
   const CLK = clockOf(presses);
-  return { map, mode: M, presses: CLK, ...(GRACE.length ? { map0: map, changes: GRACE.map(g => g.a) } : {}), ...(PH.length ? { motifs: MINE, returned: [phHit, phWant] } : {}), ...(STRETCH.length ? { stretches: STRETCH } : {}), ...(chOn && chOn.stay ? { endSpeed: SPN_NOW } : {}), ...(SPANS.length ? { clock: "base-speed", timeOff: +((tau(W) - W) / CPS0).toFixed(3) } : {}), speedName: SPN, speed: +SPD.toFixed(3), path: fin.path, strain: { rate: STRAIN.t0 == null ? 0 : +(STRAIN.cost / Math.max(1.5, (tau(x) - STRAIN.t0 + PAD()) / CPS0)).toFixed(4), target: tgtRate() && +tgtRate().toFixed(4), wins: STRAIN.wins, ms: STRAIN.ms, price: PRICE.map(c => +(c || 0).toFixed(4)), err: STRAIN.err }, actions, steps, flips, ud, stepOk: !!fin.ok, asked, segments: SEGS.length ? SEGS.map((g, i) => ({ to: g.to, tier: g.tier, d: g.d, name: g.name, design: g.design })) : undefined };
+  return { map, mode: M, presses: CLK, map0: map, ...(GRACE.length ? { changes: GRACE.map(g => g.a) } : {}), ...(PH.length ? { motifs: MINE, returned: [phHit, phWant] } : {}), ...(STRETCH.length ? { stretches: STRETCH } : {}), ...(chOn && chOn.stay ? { endSpeed: SPN_NOW } : {}), ...(SPANS.length ? { clock: "base-speed", timeOff: +((tau(W) - W) / CPS0).toFixed(3) } : {}), speedName: SPN, speed: +SPD.toFixed(3), path: fin.path, strain: { rate: STRAIN.t0 == null ? 0 : +(STRAIN.cost / Math.max(1.5, (tau(x) - STRAIN.t0 + PAD()) / CPS0)).toFixed(4), target: tgtRate() && +tgtRate().toFixed(4), wins: STRAIN.wins, ms: STRAIN.ms, price: PRICE.map(c => +(c || 0).toFixed(4)), err: STRAIN.err }, actions, steps, flips, ud, stepOk: !!fin.ok, asked, segments: SEGS.length ? SEGS.map((g, i) => ({ to: g.to, tier: g.tier, d: g.d, name: g.name, design: g.design })) : undefined };
 }
 
 // THE ROOM AFTER A SIZE CHANGE, KEPT (2026-12-23): sectiongen's passes after this generator (skip blockers, spikes that tighten a
@@ -953,11 +961,12 @@ function stepcube(o) {
 // after that portal go back to what this generator built there (z.map0), a cell at a time as few as needed, while the plan
 // still clears. z.graceKept = cells put back, z.graceLeft = changes still failing
 function keepGrace(key, z) {
-  if (typeof window !== "undefined" || !z || !z.map || !z.map0 || !z.changes || !z.planOk || z.dual) return z;
+  if (typeof window !== "undefined" || !z || !z.map || !z.map0 || !z.planOk || z.dual) return z;
   const off = z.headCut || 0, H = z.map.length, W = z.map[0].length, m0 = z.map0.map(l => l.slice(off)); if (z.map0.length !== H || m0[0].length !== W) return z;
-  const GC = require("./gengrace.js"), size = f => f ? f.filter(q => /mini|big|normal|size/i.test(q.change)).length : 99, test = map => { try { return size(GC.check(Object.assign({}, z, { map }))); } catch (e) { return 99; } };
+  const GC = require("./gengrace.js"), size = f => f ? f.filter(q => /mini|big|normal|size|->/i.test(q.change)).length : 99, test = map => { try { return size(GC.check(Object.assign({}, z, { map }))); } catch (e) { return 99; } };
   let bad = test(z.map), n = 0; if (!bad || bad === 99) return z;
-  for (const c0 of z.changes) { if (!bad) break; const a = Math.max(0, c0 - off), diff = [];
+  // (and the way in, 0: a filler spike 5 columns after a spider's portal killed a stray tap, 2026-12-23)
+  for (const c0 of [off].concat(z.changes || [])) { if (!bad) break; const a = Math.max(0, c0 - off), diff = [];
     for (let c = a; c <= Math.min(W - 1, a + Math.ceil(1.1 * 10.4 * (z.speed || 1))); c++) for (let i = 0; i < H; i++) if (z.map[i][c] !== m0[i][c]) diff.push([c, i]);
     if (!diff.length) continue; const put = cells => { const g = z.map.map(l => [...l]); for (const [c, i] of cells) g[i][c] = m0[i][c]; return g.map(l => l.join("")); };
     const whole = test(put(diff)); if (whole >= bad) continue;
