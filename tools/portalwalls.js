@@ -16,7 +16,7 @@ const PORTALS = new Set([12, 13, 47, 111, 660, 745, 1331, 1933, 10, 11, 2926, 99
 
 function walls(objects) {
   const cols = new Map();
-  for (const o of objects) if (PORTALS.has(o.id)) {
+  for (const o of objects) if (PORTALS.has(o.id) && String((o.props || {})["135"]) !== "1") {   // (hidden catch copies, tools/gatecatch.js, are no wall anyone sees)
     const k = Math.round(o.x);
     if (!cols.has(k)) cols.set(k, new Map());
     const m = cols.get(k); m.set(o.id, (m.get(o.id) || 0) + 1);
