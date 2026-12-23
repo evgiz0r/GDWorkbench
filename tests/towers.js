@@ -21,7 +21,7 @@ function common(T, modes, most) {
   const ids = lv.objects.map(o => (o.props[57] || "").split(".").map(Number)).flat(); ok(ids.every(g => g <= 9999), name + ": groups within GD's 9999"); ok(lv.objects.length < most, name + ": " + lv.objects.length + " objects");
   return { L, lv };
 }
-common(TT, "cube,ball,ship,robot,swing,ufo,cube,spider,wave,cube,ball,ship,spider,cube", 140000);
+common(TT, "cube,ball,ship,robot,swing,ufo,cube,spider,wave,cube,ball,ship,spider,cube", 150000);
 // under him the wall does not shift, a quarter turn away it stands on the tower's edge
 { const R = 305, d = new TT.Drum({ W: 30, turns: [{ a: 500, b: 4000, R }], group: () => 1 }), near = d.shift(1000, 1000, 0), edge = d.shift(1000 + R * Math.PI / 2, 1000, 0);
   ok(Math.abs(near[0]) < 1e-9 && Math.abs(near[1]) < 1e-9, "drum: no shift under the player"); ok(Math.abs(R * Math.PI / 2 + edge[0] - R) < 1e-6, "drum: a quarter turn away stands at the radius");

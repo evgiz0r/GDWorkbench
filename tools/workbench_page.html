@@ -224,7 +224,7 @@ function fitAll() { const b = st.L.box; st.view.scale = Math.min(W / (b.x1 - b.x
 function setFollow(on) { st.follow = on; $("bFollow").classList.toggle("on", on); if (on && st.L) applyFollow(S.follow(st.L, st.k, W, H, st.view.scale)); dirty = true; }
 function saveView() { if (st.cur) store.set("view:" + st.cur, { view: st.view, k: st.k }); }
 // a mirror portal flips the picture while the view rides with him: what he points at is on the other side
-const flipped = () => !!(st.L && st.follow && S.mirrorAt(st.L, st.k) < 0);
+const flipped = () => !!(st.L && st.follow && S.mirrorAt && S.mirrorAt(st.L, st.k) < 0);
 const toWorld = (px, py, plain) => ({ x: st.view.cx + (px - W / 2) / st.view.scale * (!plain && flipped() ? -1 : 1), y: st.view.cy - (py - H / 2) / st.view.scale });
 function zoomAt(f, px, py) { if (!st.playing && flipped()) { px = W - px; setFollow(false); } const a = toWorld(px, py); st.view.scale = Math.max(0.004, Math.min(12, st.view.scale * f)); const b = toWorld(px, py); st.view.cx += a.x - b.x; st.view.cy += a.y - b.y; if (!st.playing) setFollow(false); dirty = true; }
 function panPx(dx, dy) { if (flipped()) dx = -dx; st.view.cx -= dx / st.view.scale; st.view.cy += dy / st.view.scale; setFollow(false); if (!st.playing) st.k = S.tickNear(st.L, st.view.cx, st.view.cy); dirty = true; }
