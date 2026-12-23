@@ -1,0 +1,64 @@
+# How newer levels play: changes, movement, pacing
+
+Made 2026-12-23 after Evgeni's notes on the full Hellgate (GDLM 121): spider and ball cross the whole screen almost all the time,
+waves slide, dashes are too hard, slow and dynamic sections are out of balance, the end has no play. His ask: "features or
+concepts that you can generalize from levels", mainly new ones. His limit the same day: the showcases may be too hard, so take
+their **variety and speed of changes, not their difficulty**. These numbers are a guide to general feel, not a pattern to copy.
+
+- Measure: `node tools/playflow.js [level | c<id> | --new | --mains | --dir D --src NAME]` -> numbers in `play_flow.json`.
+- Check a level of ours: `node tools/flowcheck.js <level>`; also the row "play flow" in `tools/rules.js`. Warnings, not gates.
+- Compared: 59 newer rated levels, 7 later main levels, 105 popular ones (Mythic / Legendary / Epic and the levels of 15 recent
+  showcases). The levels stay out of git; only numbers are here.
+
+## What holds, with our number beside it
+
+| | newer rated | main levels | popular / showcases | full Hellgate (12-23) |
+|---|---|---|---|---|
+| gravity + speed + size changes per 10 s **inside** sections | 3.0 (p10 0.8) | 1.4 | 2.9 (p10 0.7) | **0.04** |
+| mode changes that come alone (nothing else changes with them) | 40% | 33% | 26% | 21% |
+| mode changes that also flip gravity / change speed | 18% / 29% | 21% / 40% | 29% / 25% | **55% / 59%** |
+| section length, median | 5.8 s | 5.1 s | 3.0 s | 6.8 s |
+| time between any two changes on the route, median | 1.1 s | 1.2 s | not solved | **6.6 s** |
+| share of the time zoomed out (zoom under 0.95) | 46% | varies | 51% | 12% |
+| levels with a static camera somewhere | 68% | 14% | 89% | no |
+| busiest tenth of the level / median tenth (presses) | 1.7 | 1.6 | not solved | 1.16 |
+| last press to the end | 3.0 s | 2.9 s | not solved | 5.2 s |
+
+**1. A section changes inside, not only at its door.** This is the biggest gap. Real levels keep the mode and change something
+small every 3-7 s (a gravity flip, mini, a speed step). Ours keep one state for the whole section and then change three things at
+once at the join, which is both duller inside and harder at the door. So: a change or two inside each section on a strong beat,
+planned in the route, and about 4 in 10 mode changes alone. (His own rule wins where it says otherwise: no gravity portals
+inside a swing section; use size or speed there.)
+
+**2. Ball and spider: short moves, mid-screen.** Median move 2.5 blocks (ball) and 2.3 (spider), 2.7-3.0 moves a second, level
+20-36% of the time. Hellgate: 3.2 and 4.1 blocks, 1.9-2.0 a second, level 51-67%. A full crossing is one move among several.
+
+**3. Ship and wave never rest on a surface.** Level time 2% (ship; 9 in 10 stretches under 3%) and 0% (wave; under 5%).
+Hellgate's ship 11%, wave 17%.
+
+**4. A dash is hard to miss at its end.** Press windows are alike (ours ~250 ms, theirs ~215 ms, few samples), so the press is
+not the problem. The release is: holding on 367 ms+ too long is safe in 9 of 11 newer dashes, while 8 of 10 of Hellgate's must be
+let go within 33-83 ms. Theirs are also longer (0.6 s against 0.24 s). So: 200 ms+ of room after the planned release, 0.4 s+ of
+dash.
+
+**5. Calm and busy parts differ.** Busiest tenth 1.6-1.7 times the median tenth, the quietest 0.25-0.64 of it.
+
+**6. The camera helps.** Half of the time is zoomed out, usually to 0.8, and the zoom often changes at the mode change (29-43%).
+
+## Limits
+
+- Routes come from our solver, so press timing and hold lengths only hint at how a person plays. Counts of portals, cameras and
+  sizes come from the layout and do not depend on a route.
+- 21 levels have a route that still plays on today's physics, 5-54 stretches per mode. Swing (5), robot (8), spider (9) and wave (10) are thin: read their numbers as a direction. The popular / showcase levels are not solved: layout numbers only.
+- Section times use the speed portals met along x, so a level with teleports or turned gameplay reads roughly.
+- Platformer levels are left out.
+
+## flowcheck on what exists (2026-12-23)
+
+Full Hellgate gives 33 notes. Of the 26 newer and 7 main levels with a route, SAME fires on 9, FLAT on 10, ZOOM on 10 (6 of them older mains), TAIL on 4, JOINS on 4, EVEN, SWEEPS and RELEASE on 1 each. So one note is not a fault; the same note over and over in a level is.
+
+## Open
+
+- Building it in: the section generators plan no size or speed change inside a section (GENERATOR_ISSUES, family "changes only at
+  the joins"). Their owner has these numbers.
+- More solved spider, swing and wave stretches from 2.2 levels.
