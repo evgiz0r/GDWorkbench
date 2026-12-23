@@ -39,7 +39,8 @@ function lastOf(GD, w, events, opts = {}) {
 function check(file, opts = {}) {
   const { GD, readGdlvl } = require("./io.js"), L = readGdlvl(file), R = require("./shiproom.js").routeOf(L, file);
   if (!R) return { from: null, issues: [], stretches: [] };
-  const st = lastOf(GD, GD.makeWorld(L.level.objects, L.level.header), R.events.filter(e => typeof e === "object"), opts);
+  const w = GD.makeWorld(L.level.objects, L.level.header); require("./solutions.js").warmWindows(w, L.levelStr);
+  const st = lastOf(GD, w, R.events.filter(e => typeof e === "object"), opts);
   return { from: R.from, stretches: st, issues: st.filter(s => s.loose).map(s => `${s.mode} ending ${s.t} s (block ${s.block}): its last press has ${s.open ? "an open window" : s.ms + " ms"} against the stretch's ${s.median} ms`) };
 }
 module.exports = { check, lastOf, LOOSE_X, LOOSE_MS };

@@ -112,183 +112,195 @@
 //                   within 0.5 s (tools/transitions.js; with no saved route each portal from its way in)
 //   portal press    a tap / hold / nothing within 0.6 s of a mode change that leaves the player out of the play with no single
 //                   tap or release bringing the route back (STUCK; tools/portalpress.js)
-if (require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
+const { Worker, isMainThread, workerData, MessageChannel, receiveMessageOnPort } = require("worker_threads");
+if (isMainThread && require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
 const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("./io.js");
 const S = require("./score.js"), F = require("./flow.js"), deco = require("./decorate.js");
 const ROOT = path.join(__dirname, "..");
+// the level's path as the caller knows it (a run from pinned code, tools/heavy.js, has another ROOT)
+const shown = f => { const r = path.relative(process.cwd(), f); return (r.startsWith("..") ? path.relative(ROOT, f) : r).replace(/\\/g, "/"); };
 // the spec a level was made from (make.js names the level after the slug of spec.name), or null
 function specOfLevel(file) { const dir = path.join(ROOT, "specs"), base = path.basename(file, ".gdlvl");
   const slug = n => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
   for (const f of fs.readdirSync(dir)) { if (!f.endsWith(".json")) continue; try { const S = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); if (slug(S.name) === base) return S; } catch (e) {} }
   return null; }
 
-function rulesOf(file, opts = {}) {
-  const L = readGdlvl(file), out = { name: L.name, file: path.relative(ROOT, file).replace(/\\/g, "/"), rules: {} };
-  // (each rule's time: the time since the last add, so a slow rule shows -- 2026-12-14, a full run on RainbowRoad v20 took 15 min)
-  let last = Date.now(); out.ms = {};
-  const add = (rule, items) => { const now = Date.now(); out.ms[rule] = (out.ms[rule] || 0) + now - last; last = now; out.rules[rule] = items; };
-  for (const g of S.staticRules(L.level)) add(g.name, g.status === "PASS" ? [] : (g.note ? g.note.split("; ") : [g.value]));
-  const Z = deco.ATTEMPT_ZONE, att = [];
-  for (const o of L.level.objects.filter(o => o.id === 914)) {
-    const t = Buffer.from(String((o.props || {})[31] || ""), "base64").toString(), half = deco.textHalfWidth(t, +((o.props || {})[32] || 1));
-    if (o.x - half < Z.x1 && o.x + half > Z.x0 && o.y > Z.y0 - 20 && o.y < Z.y1 + 20) att.push(`"${t}" at block ${((o.x - 15) / 30).toFixed(0)}`);
-  }
-  add("attempt counter", att);
+// every rule of a level as a unit { name, fn }; run(k) runs one, in any order
+function collect(file, opts) {
+  const L = readGdlvl(file), units = [];
+  let out = null;   // where the rule running now writes
+  const add = (rule, items) => { out[rule] = items; };
+  const once = f => { let v, done = false; return () => { if (!done) { v = f(); done = true; } return v; }; };
+  const rule = (name, fn, notFast) => { if (!(notFast && opts.fast)) units.push({ name, fn }); };
+  // the route rules' state, each part built when a rule first asks for it
+  const svp = once(() => { try { return require("./sceneview.js").prepare(file); } catch (e) { return null; } });
+  const best = once(() => require("./solutions.js").clearing(L, file)), solution = () => { const b = best(); return b && b.ok ? b : null; };
+  const world = once(() => { const w = GD.makeWorld(L.level.objects, L.level.header); require("./solutions.js").warmWindows(w, L.levelStr); return w; });
+  const flow = once(() => F.measure(L.level, solution().events));
+  const R = { get sol() { return solution(); }, get w() { return world(); }, get r() { return { ok: true, events: solution().events }; },
+    get presses() { return solution().events.filter(e => e.type === "press").map(e => ({ tick: e.tick })); }, get auto() { return !solution().events.some(e => e.type === "press"); }, get m() { return flow(); } };
+  const route = (name, fn, notFast) => rule(name, () => { if (solution()) fn(R); }, notFast);
+
+  rule("static", () => { for (const g of S.staticRules(L.level)) add(g.name, g.status === "PASS" ? [] : (g.note ? g.note.split("; ") : [g.value])); });
+  rule("attempt counter", () => { const Z = deco.ATTEMPT_ZONE, att = [];
+    for (const o of L.level.objects.filter(o => o.id === 914)) {
+      const t = Buffer.from(String((o.props || {})[31] || ""), "base64").toString(), half = deco.textHalfWidth(t, +((o.props || {})[32] || 1));
+      if (o.x - half < Z.x1 && o.x + half > Z.x0 && o.y > Z.y0 - 20 && o.y < Z.y1 + 20) att.push(`"${t}" at block ${((o.x - 15) / 30).toFixed(0)}`);
+    }
+    add("attempt counter", att); });
   // one world from top to bottom (Evgeni 2026-11-30, deco chunk: "a cut in the middle ... half old half new looks ugly"): GD's
   // ground beside designed structures, a background layer's hard edge mid-view, the background stopping in view (tools/bgseam.js)
-  try { add("background", require("./bgseam.js").lines(require("./bgseam.js").checkLevel(file))); } catch (e) { add("background", ["error: " + e.message]); }
+  rule("background", () => add("background", require("./bgseam.js").lines(require("./bgseam.js").checkLevel(file))));
   // what the player sees (DESIGN_RULES.md, 2026-11-30): black / empty / still endings, loose or short text, effects before their
   // beat, the HUD off screen or drifting, a hidden player's death with nothing shown. Each runs the level as the viewer draws it
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
-  for (const [rule, tool] of [["ending", "endscene"], ["end fall", "endfall"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["music first", "musicfirst"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["sign during play", "signplay"], ["spike top", "spiketop"], ["checkpoint visible", "markvis"], ["island motion", "islandmotion"], ["grow pulse", "growpulse"]])
-    try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
+  for (const [name, tool] of [["ending", "endscene"], ["end fall", "endfall"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["music first", "musicfirst"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["sign during play", "signplay"], ["spike top", "spiketop"], ["checkpoint visible", "markvis"], ["island motion", "islandmotion"], ["grow pulse", "growpulse"]])
+    rule(name, () => { const r = require("./" + tool + ".js").check(file); add(name, r.skipped ? [] : r.issues); });
   // 3D blocks, 3D hazards (Evgeni 2026-12-03: "if 3d structures we need to make sure spike and hazards also bit of 3d")
-  try { const r = require("./hazard3d.js").check(require("./io.js").readGdlvl(file).level);
-    add("hazard 3d", r.flat.length ? [`FLAT ${r.flat.length} of ${r.near3d} hazards next to 3D structures have no depth (first at block ${(r.flat[0].x / 30).toFixed(1)})`] : []); } catch (e) { add("hazard 3d", ["error: " + e.message]); }
+  rule("hazard 3d", () => { const r = require("./hazard3d.js").check(require("./io.js").readGdlvl(file).level);
+    add("hazard 3d", r.flat.length ? [`FLAT ${r.flat.length} of ${r.near3d} hazards next to 3D structures have no depth (first at block ${(r.flat[0].x / 30).toFixed(1)})`] : []); });
   // fake hazards beside real ones, dark hazards (Evgeni 2026-12-03: "those non hazards should have weaker features than the
   // hazards themelves"; "the spikes are still much weaker than the structures")
-  try { const r = require("./hazdecoy.js").check(require("./io.js").readGdlvl(file).level);
-    add("hazard decoy", [].concat(r.decoy.length ? [`DECOY ${r.decoy.length} bright pointed deco beside hazards (first at block ${(r.decoy[0].x / 30).toFixed(1)})`] : [], r.weak.length ? [`WEAK ${r.weak.length} of ${r.dressed} dressed spikes with nothing bright`] : [])); } catch (e) { add("hazard decoy", ["error: " + e.message]); }
+  rule("hazard decoy", () => { const r = require("./hazdecoy.js").check(require("./io.js").readGdlvl(file).level);
+    add("hazard decoy", [].concat(r.decoy.length ? [`DECOY ${r.decoy.length} bright pointed deco beside hazards (first at block ${(r.decoy[0].x / 30).toFixed(1)})`] : [], r.weak.length ? [`WEAK ${r.weak.length} of ${r.dressed} dressed spikes with nothing bright`] : [])); });
   // hazards that blend in, background that looks like hazards (Evgeni 2026-12-11 on Hellgate 1:30 v11: "its hard to tell from
   // background to the actual hazards")
-  try { const r = require("./hazcontrast.js").check(require("./io.js").readGdlvl(file).level);
-    add("hazard contrast", [].concat(r.blend.length ? [`BLEND ${r.blend.length} hazards in their block's colour (first at block ${(r.blend[0].x / 30).toFixed(1)})`] : [], r.lookalike.length ? [`LOOKALIKE ${r.lookalike.length} screens of big background deco in the hazards' body colour (first at block ${(r.lookalike[0].x / 30).toFixed(0)})`] : [], r.hot.length ? [`HOT ${r.hot.length} big white-hot glows away from any hazard`] : [])); } catch (e) { add("hazard contrast", ["error: " + e.message]); }
+  rule("hazard contrast", () => { const r = require("./hazcontrast.js").check(require("./io.js").readGdlvl(file).level);
+    add("hazard contrast", [].concat(r.blend.length ? [`BLEND ${r.blend.length} hazards in their block's colour (first at block ${(r.blend[0].x / 30).toFixed(1)})`] : [], r.lookalike.length ? [`LOOKALIKE ${r.lookalike.length} screens of big background deco in the hazards' body colour (first at block ${(r.lookalike[0].x / 30).toFixed(0)})`] : [], r.hot.length ? [`HOT ${r.hot.length} big white-hot glows away from any hazard`] : [])); });
   // edges that are not there (Evgeni 2026-12-03, decobook th-p5 / th-p11: "those cutting lines are a bit annoying")
-  try { const r = require("./edgeglow.js").check(require("./io.js").readGdlvl(file).level);
-    add("edge glow", r.ground.length ? [`GROUND ${r.ground.length} edge halos along the ground under structures (first at block ${(r.ground[0].x / 30).toFixed(1)})`] : []); } catch (e) { add("edge glow", ["error: " + e.message]); }
+  rule("edge glow", () => { const r = require("./edgeglow.js").check(require("./io.js").readGdlvl(file).level);
+    add("edge glow", r.ground.length ? [`GROUND ${r.ground.length} edge halos along the ground under structures (first at block ${(r.ground[0].x / 30).toFixed(1)})`] : []); });
   // each section's way in framed (Evgeni 2026-11-30: "the screen should center around the entrance portal"): the portal off
   // the view's edge, the section's first 2 s inside the view and round its middle (tools/portalframe.js)
   // and sections entered but not played as built (Evgeni 2026-11-30 on HouseAdventure's ball: "if i reverse bit early maybe
   // gameplay jumps out" -- "can we identify such sections where we enter portal but we dont play the full gameplay"): the inputs
   // round each portal moved / dropped / an extra tap, then the route, nothing or a hold (tools/portalskip.js). Both on the route
   // sceneview finds (saved, the viewer's, the planned presses)
-  let SVP = null; try { SVP = require("./sceneview.js").prepare(file); } catch (e) {}
-  try { const ev = SVP && SVP.route && SVP.route.events; add("portal pass", ev && ev.length ? require("./portalpass.js").passOf(L.level.objects, L.level.header, ev).map(q => `${q.name} at block ${q.block} (${q.t} s, ${q.mode}): ${q.how} gets past it`) : []); } catch (e) { add("portal pass", ["error: " + e.message]); }
-  try { const ev = SVP && SVP.route && SVP.route.events; add("portal skip", ev && ev.length && !GD.run(GD.makeWorld(L.level.objects, L.level.header), ev.filter(e => typeof e === "object")).dead ? require("./portalskip.js").skipsOf(GD, GD.makeWorld(L.level.objects, L.level.header), ev).map(q => `${q.kind} ${q.mode} from ${q.t} s (block ${q.block}): ${q.how}${q.kind === "OFFPATH" ? `, ${q.off} s off the route` : ", reaches the section's end"}`) : []); } catch (e) { add("portal skip", ["error: " + e.message]); }
+  rule("portal pass", () => { const ev = svp() && svp().route && svp().route.events; add("portal pass", ev && ev.length ? require("./portalpass.js").passOf(L.level.objects, L.level.header, ev).map(q => `${q.name} at block ${q.block} (${q.t} s, ${q.mode}): ${q.how} gets past it`) : []); });
+  rule("portal skip", () => { const ev = svp() && svp().route && svp().route.events; add("portal skip", ev && ev.length && !GD.run(GD.makeWorld(L.level.objects, L.level.header), ev.filter(e => typeof e === "object")).dead ? require("./portalskip.js").skipsOf(GD, GD.makeWorld(L.level.objects, L.level.header), ev).map(q => `${q.kind} ${q.mode} from ${q.t} s (block ${q.block}): ${q.how}${q.kind === "OFFPATH" ? `, ${q.off} s off the route` : ", reaches the section's end"}`) : []); });
   // the gameplay we generated in GD's view top to bottom, centred, in every mode (Evgeni 2026-11-30; tools/gdframe.js)
   // every jump mark points into a block from the same distance (Evgeni 2026-11-30, Hellgate: "they should always point to a block")
-  try { const D = require("./decorate.js"); add("indicator target", D.targetIssues(L.level.objects, GD.makeWorld(L.level.objects, L.level.header)).map(q => `mark at block ${(q.x / 30 - 0.5).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: ${q.why} (make.js --look places them again)`)); } catch (e) { add("indicator target", ["error: " + e.message]); }
-  try { const D = require("./decorate.js"), W = GD.makeWorld(L.level.objects, L.level.header); add("indicator spike", D.indicatorIssues(L.level.objects, W).map(q => `mark at block ${(q.x / 30 - 0.5).toFixed(1)} on or next to a hazard (Evgeni 2026-11-30: "an indicator directly into a spike")`)); } catch (e) { add("indicator spike", ["error: " + e.message]); }
+  rule("indicator target", () => { const D = require("./decorate.js"); add("indicator target", D.targetIssues(L.level.objects, GD.makeWorld(L.level.objects, L.level.header)).map(q => `mark at block ${(q.x / 30 - 0.5).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: ${q.why} (make.js --look places them again)`)); });
+  rule("indicator spike", () => { const D = require("./decorate.js"), W = GD.makeWorld(L.level.objects, L.level.header); add("indicator spike", D.indicatorIssues(L.level.objects, W).map(q => `mark at block ${(q.x / 30 - 0.5).toFixed(1)} on or next to a hazard (Evgeni 2026-11-30: "an indicator directly into a spike")`)); });
   // spike glow as a thin halo, not a wider spike (2026-12-14, RainbowRoad v19: "doesnt look real glow just extended spike"): tools/spikehalo.js
-  try { add("spike halo", require("./spikehalo.js").check(L.level.objects).map(q => `${q.kind} block ${(q.x / 30 - 0.5).toFixed(1)}, row ${(q.y / 30 - 0.5).toFixed(1)}: ${q.why}`)); } catch (e) { add("spike halo", ["error: " + e.message]); }
+  rule("spike halo", () => add("spike halo", require("./spikehalo.js").check(L.level.objects).map(q => `${q.kind} block ${(q.x / 30 - 0.5).toFixed(1)}, row ${(q.y / 30 - 0.5).toFixed(1)}: ${q.why}`)));
   // a hazard's drawing never moves off its hitbox (2026-12-14, RainbowRoad v19: "rotating saws or something on the screen during flying - bug"): tools/hazart.js
-  try { add("hazard art moves", require("./hazart.js").check(L.level.objects).map(q => `MOVES block ${q.block}: group ${q.group} by (${q.dx}, ${q.dy}), ${q.pieces} piece(s) of ${q.hazards} hazard(s)`)); } catch (e) { add("hazard art moves", ["error: " + e.message]); }
-  try { const D = require("./decorate.js"); add("indicator pair", D.adjacentIssues(L.level.objects).map(q => `two marks ${q.dx} units apart at block ${(q.x / 30 - 0.5).toFixed(1)} (Evgeni 2026-11-30: "two adjustent indicators"; make.js --look places them again)`)); } catch (e) { add("indicator pair", ["error: " + e.message]); }
+  rule("hazard art moves", () => add("hazard art moves", require("./hazart.js").check(L.level.objects).map(q => `MOVES block ${q.block}: group ${q.group} by (${q.dx}, ${q.dy}), ${q.pieces} piece(s) of ${q.hazards} hazard(s)`)));
+  rule("indicator pair", () => { const D = require("./decorate.js"); add("indicator pair", D.adjacentIssues(L.level.objects).map(q => `two marks ${q.dx} units apart at block ${(q.x / 30 - 0.5).toFixed(1)} (Evgeni 2026-11-30: "two adjustent indicators"; make.js --look places them again)`)); });
   // the last click of a ball / spider / ufo / robot / cube stretch is as timed as the rest: the merge is no free timing (Evgeni 2026-11-30)
-  try { add("last click", require("./lastclick.js").check(file).issues); } catch (e) { add("last click", ["error: " + e.message]); }
+  rule("last click", () => add("last click", require("./lastclick.js").check(file).issues));
   // every click as timed as its tier (Evgeni 2026-12-02 on GDLM 101: "click too free", "fake timing as it jumps so late"): one
   // line per mode with the free inputs' times (tools/freeclick.js)
-  try { const r = require("./freeclick.js").check(file), by = {}; for (const q of r.items.filter(q => q.free)) (by[q.mode] = by[q.mode] || []).push(q);
-    add("free clicks", Object.entries(by).filter(([m, qs]) => qs.length >= 2).map(([m, qs]) => `FREE: ${qs.length} of ${r.items.filter(q => q.mode === m).length} ${m} inputs wider than ${require("./freeclick.js").FREE_X}x their tier window (at ${qs.slice(0, 6).map(q => q.t).join(", ")}${qs.length > 6 ? " ..." : ""} s) (Evgeni 2026-12-02: "click too free")`)); } catch (e) { add("free clicks", ["error: " + e.message]); }
+  rule("free clicks", () => { const r = require("./freeclick.js").check(file), by = {}; for (const q of r.items.filter(q => q.free)) (by[q.mode] = by[q.mode] || []).push(q);
+    add("free clicks", Object.entries(by).filter(([m, qs]) => qs.length >= 2).map(([m, qs]) => `FREE: ${qs.length} of ${r.items.filter(q => q.mode === m).length} ${m} inputs wider than ${require("./freeclick.js").FREE_X}x their tier window (at ${qs.slice(0, 6).map(q => q.t).join(", ")}${qs.length > 6 ? " ..." : ""} s) (Evgeni 2026-12-02: "click too free")`)); });
   // a level never outlasts its song (Evgeni 2026-12-02: "if some song ends, and restarts its really bad"; tools/songend.js)
-  try { add("song end", require("./songend.js").check(file).issues.filter(q => q.startsWith("OVER"))); } catch (e) { add("song end", ["error: " + e.message]); }
+  rule("song end", () => add("song end", require("./songend.js").check(file).issues.filter(q => q.startsWith("OVER"))));
   // no naked floor or roof: the play never rests on the band's own edge, a flying player never pinned to a surface (Evgeni 2026-12-02: "just always structure"; tools/nakedsurf.js, g061)
-  try { add("naked floor", require("./nakedsurf.js").check(file).issues); } catch (e) { add("naked floor", ["error: " + e.message]); }
-  try { add("click density", require("./clickdensity.js").check(file).issues); } catch (e) { add("click density", ["error: " + e.message]); }
+  rule("naked floor", () => add("naked floor", require("./nakedsurf.js").check(file).issues));
+  rule("click density", () => add("click density", require("./clickdensity.js").check(file).issues));
   // awkward moments, found by playing the route badly; the slow kinds (spike, unseen) are in tools/gaps.js (Evgeni 2026-12-23, GAPS.md)
-  try { const A = require("./awkward.js"), W = A.open(file); add("awkward", A.find(W, { only: ["trap", "double", "fast", "hole", "ignore", "useless"] }).map(r => `${r.kind} at ${r.t} s (block ${r.block}): ${r.text}`)); } catch (e) { if (!/no route/.test(e.message)) add("awkward", ["error: " + e.message]); }
+  rule("awkward", () => { try { const A = require("./awkward.js"), W = A.open(file); add("awkward", A.find(W, { only: ["trap", "double", "fast", "hole", "ignore", "useless"] }).map(r => `${r.kind} at ${r.t} s (block ${r.block}): ${r.text}`)); } catch (e) { if (!/no route/.test(e.message)) throw e; } });
   // play changes and moves as real levels do: inside the sections too, short sweeps, dashes with room to let go (Evgeni 2026-12-23; tools/flowcheck.js)
-  try { add("play flow", require("./flowcheck.js").check(file).issues); } catch (e) { add("play flow", ["error: " + e.message]); }
+  rule("play flow", () => add("play flow", require("./flowcheck.js").check(file).issues));
   // alive to look at, as popular levels are: structures and hazards that do something, zoom that breathes, the player answered (Evgeni 2026-12-23: "nothing moves"; tools/alive.js)
-  try { add("alive", require("./alive.js").check(file).issues); } catch (e) { add("alive", ["error: " + e.message]); }
+  rule("alive", () => add("alive", require("./alive.js").check(file).issues));
   // 2026-12-02, Evgeni's GDLM 101 marks: hazards strewn off the path with no pattern, presses on their window's late edge, a
   // saw in a slope, a portal with a block over its box (tools/hazpattern.js, latepress.js, sawblock.js, gateseal.js)
-  add("portal in block", require("./playtop.js").inBlock(L.level).map(q => `portal ${q.id} at block ${q.block} row ${q.row}: a block ${q.depth} units into its box (Evgeni 2026-12-02: "portal hidden with half block")`));
-  try { add("hazard pattern", require("./hazpattern.js").check(file).map(q => `SCATTER: ${q.side} run at block ${q.block} row ${q.row}: ${q.cells} (Evgeni 2026-12-02: "we want some patterns instead of randomness")`)); } catch (e) { add("hazard pattern", ["error: " + e.message]); }
-  try { add("late press", require("./latepress.js").check(file).map(q => `LATE: press at ${q.t} s, ${Math.round(q.at * 100)}% into its window (Evgeni 2026-12-02: "solver clicking way too late")`)); } catch (e) { add("late press", ["error: " + e.message]); }
+  rule("portal in block", () => add("portal in block", require("./playtop.js").inBlock(L.level).map(q => `portal ${q.id} at block ${q.block} row ${q.row}: a block ${q.depth} units into its box (Evgeni 2026-12-02: "portal hidden with half block")`)));
+  rule("hazard pattern", () => add("hazard pattern", require("./hazpattern.js").check(file).map(q => `SCATTER: ${q.side} run at block ${q.block} row ${q.row}: ${q.cells} (Evgeni 2026-12-02: "we want some patterns instead of randomness")`)));
+  rule("late press", () => add("late press", require("./latepress.js").check(file).map(q => `LATE: press at ${q.t} s, ${Math.round(q.at * 100)}% into its window (Evgeni 2026-12-02: "solver clicking way too late")`)));
   // after a checkpoint respawn GD's camera settles ~1.5 s: nothing to hit or press before then (Evgeni 2026-12-01: "i respawn into a spike")
-  try { add("ship edge", require("./shipedge.js").check(file).issues); } catch (e) { add("ship edge", ["error: " + e.message]); }
-  try { const io = require("./io.js"), PT = require("./portaltaken.js"), fs2 = require("fs"), R = io.readGdlvl(file), pf = file.replace(/\.gdlvl$/, ".planned.json"), ev = fs2.existsSync(pf) ? JSON.parse(fs2.readFileSync(pf, "utf8")).events : (R.level.solution || {}).events; if (ev) add("portal taken", PT.check(R.level, ev, io.GD).missed.map(m => `MISSED ${m.name} at x ${m.x} (${m.t} s)`)); } catch (e) { add("portal taken", ["error: " + e.message]); }
-  try { add("respawn run-in", require("./respawnrun.js").check(file).issues); } catch (e) { add("respawn run-in", ["error: " + e.message]); }
-  try { add("robot free", require("./robotfree.js").check(file).issues); } catch (e) { add("robot free", ["error: " + e.message]); }
+  rule("ship edge", () => add("ship edge", require("./shipedge.js").check(file).issues));
+  rule("portal taken", () => { const io = require("./io.js"), PT = require("./portaltaken.js"), fs2 = require("fs"), R = io.readGdlvl(file), pf = file.replace(/\.gdlvl$/, ".planned.json"), ev = fs2.existsSync(pf) ? JSON.parse(fs2.readFileSync(pf, "utf8")).events : (R.level.solution || {}).events; if (ev) add("portal taken", PT.check(R.level, ev, io.GD).missed.map(m => `MISSED ${m.name} at x ${m.x} (${m.t} s)`)); });
+  rule("respawn run-in", () => add("respawn run-in", require("./respawnrun.js").check(file).issues));
+  rule("robot free", () => add("robot free", require("./robotfree.js").check(file).issues));
   // a side way off the route that kills only later: block falls off the map where they start (Evgeni 2026-11-30)
-  try { add("dead end", require("./deadend.js").check(file).issues); } catch (e) { add("dead end", ["error: " + e.message]); }
+  rule("dead end", () => add("dead end", require("./deadend.js").check(file).issues));
   // a drop off a ledge over a short gap that reads like a jump (Evgeni 2026-11-30, tower floor 2): tools/dropread.js
-  try { add("confusing drop", require("./dropread.js").check(file).issues); } catch (e) { add("confusing drop", ["error: " + e.message]); }
+  rule("confusing drop", () => add("confusing drop", require("./dropread.js").check(file).issues));
   // sections balanced in difficulty (Evgeni 2026-11-30: "cant be like stereo madness and deadlocked diff"): tools/secbalance.js
-  if (!opts.fast) try { add("section balance", require("./secbalance.js").check(file).issues); } catch (e) { add("section balance", ["error: " + e.message]); }
-  try { add("framing", require("./gdframe.js").check(file).issues.map(q => q.what)); } catch (e) { add("framing", ["error: " + e.message]); }
-  try { add("portal frame", SVP && SVP.route && SVP.route.events && SVP.route.events.length ? require("./portalframe.js").framesOf(SVP).map(q => `${q.kind} ${q.mode} at ${q.t} s (block ${q.block}): ${q.what}${q.teleport ? " (after a teleport)" : ""}`) : []); } catch (e) { add("portal frame", ["error: " + e.message]); }
+  rule("section balance", () => { add("section balance", require("./secbalance.js").check(file).issues); }, NOT_FAST);
+  rule("framing", () => add("framing", require("./gdframe.js").check(file).issues.map(q => q.what)));
+  rule("portal frame", () => add("portal frame", svp() && svp().route && svp().route.events && svp().route.events.length ? require("./portalframe.js").framesOf(svp()).map(q => `${q.kind} ${q.mode} at ${q.t} s (block ${q.block}): ${q.what}${q.teleport ? " (after a teleport)" : ""}`) : []));
   // GDLM 95 v3 (Evgeni 2026-11-30): "lets mark where the ghost is coming from, so we can aim properly" -- a threat in the air
   // that comes in from off screen shows a mark at the edge first (tools/entrymark.js); "the family is on air when we jump" --
   // no creature / set piece locked to the player's height (tools/grounded.js check)
-  try { add("entry marks", require("./entrymark.js").check(file).issues); } catch (e) { add("entry marks", ["error: " + e.message]); }
-  add("grounded", require("./grounded.js").check(L.level).map(q => `x ${Math.round(q.x)}: group ${q.group} (${q.objects} objects) follows the player's y x${q.mod} for ${q.secs} s: grounded.js runner / glide`));
+  rule("entry marks", () => add("entry marks", require("./entrymark.js").check(file).issues));
+  rule("grounded", () => add("grounded", require("./grounded.js").check(L.level).map(q => `x ${Math.round(q.x)}: group ${q.group} (${q.objects} objects) follows the player's y x${q.mod} for ${q.secs} s: grounded.js runner / glide`)));
   // visible machinery: teleports, aims, portals left on screen while the player is hidden (tools/machinery.js)
-  try { add("machinery", Object.entries(require("./machinery.js").check(L.level)).map(([k, v]) => `${v} x ${k}`)); } catch (e) { add("machinery", ["error: " + e.message]); }
+  rule("machinery", () => add("machinery", Object.entries(require("./machinery.js").check(L.level)).map(([k, v]) => `${v} x ${k}`)));
   // "the moon is a bit glitchy with the deco, sometimes its hidden sometimes it hides" (GDLM 95 v3): a moving background
   // piece on the same z layer as static deco it passes over (tools/depthflip.js)
-  try { add("depth flip", require("./depthflip.js").check(file).issues); } catch (e) { add("depth flip", ["error: " + e.message]); }
+  rule("depth flip", () => add("depth flip", require("./depthflip.js").check(file).issues));
   // a prop that comes in and then sits idle (Evgeni 2026-11-30 on GDLM 93: "the tetris pops up too early and pieces fall only
   // after a while"): a panel slid into view with nothing happening in it for 2.5 s+ (tools/idleprop.js)
   // Evgeni 2026-11-30 on HouseAdventure: "if i hold before the level starts im somewhere else" (tools/holdstart.js)
   // "in the first floor already the camera went janky" (TowerOfSkill v8 in GD, 2026-11-30): zoom punches that slide the HUD,
   // 3+ camera moves in 2 s (tools/camjank.js)
-  try { add("camera", require("./camjank.js").check(file).issues); } catch (e) { add("camera", ["error: " + e.message]); }
-  try { add("band roof", require("./bandroof.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("band roof", ["error: " + e.message]); }
+  rule("camera", () => add("camera", require("./camjank.js").check(file).issues));
+  rule("band roof", () => add("band roof", require("./bandroof.js").check(file).issues.map(q => `${q.sev} ${q.what}`)));
   // "there is still a music glitch in the trasition to the ball. there are no lives ... not sure why we change the music"
   // (HouseAdventure, 2026-11-30): a Song trigger mid-level with no lives to need it (tools/songjump.js)
-  try { add("song jump", require("./songjump.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("song jump", ["error: " + e.message]); }
-  try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
-  try { add("bare hazards", require("./barehaz.js").check(L.level.objects, L.level.header).bare.map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a plain id ${q.id} with no design on it`)); } catch (e) { add("bare hazards", ["error: " + e.message]); }
-  try { add("off grid", require("./offgrid.js").offgrid(L.level).slice(0, 12).map(e => `block ${e.id} at ${e.x},${e.y}: off the grid by ${e.dx},${e.dy} -- its design is drawn on the grid; move the spike / saw instead (sectiongen tuneWindows)`)); } catch (e) { add("off grid", ["error: " + e.message]); }
-  try { add("bare blocks", (B => B.runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`).concat(B.plain.map(([x, y]) => `block ${x}, row ${y}: PLAIN, a block added with no colour or deco (a fixer's "plaster")`)).concat((B.grid || []).map(g => `blocks ${g.from}-${g.to}, row ${g.row}: GRID, ${g.count} blocks dressed one block at a time (a seam every block reads as GD's plain blocks)`)))(require("./bareblocks.js").bare(L.level, { file }))); } catch (e) { add("bare blocks", ["error: " + e.message]); }
+  rule("song jump", () => add("song jump", require("./songjump.js").check(file).issues.map(q => `${q.sev} ${q.what}`)));
+  rule("hold start", () => add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)));
+  rule("bare hazards", () => add("bare hazards", require("./barehaz.js").check(L.level.objects, L.level.header).bare.map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a plain id ${q.id} with no design on it`)));
+  rule("off grid", () => add("off grid", require("./offgrid.js").offgrid(L.level).slice(0, 12).map(e => `block ${e.id} at ${e.x},${e.y}: off the grid by ${e.dx},${e.dy} -- its design is drawn on the grid; move the spike / saw instead (sectiongen tuneWindows)`)));
+  rule("bare blocks", () => add("bare blocks", (B => B.runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`).concat(B.plain.map(([x, y]) => `block ${x}, row ${y}: PLAIN, a block added with no colour or deco (a fixer's "plaster")`)).concat((B.grid || []).map(g => `blocks ${g.from}-${g.to}, row ${g.row}: GRID, ${g.count} blocks dressed one block at a time (a seam every block reads as GD's plain blocks)`)))(require("./bareblocks.js").bare(L.level, { file }))));
   // "keep the spikes on the lower layers so we see ony the outside" (Evgeni 2026-11-30, Thumper jumper): a spike on a structure sits behind its body (tools/hazlayer.js)
-  try { add("hazard layer", require("./hazlayer.js").check(L.level).map(q => `block ${q.block}: a spike on a structure drawn over its body`)); } catch (e) { add("hazard layer", ["error: " + e.message]); }
+  rule("hazard layer", () => add("hazard layer", require("./hazlayer.js").check(L.level).map(q => `block ${q.block}: a spike on a structure drawn over its body`)));
   // "corridor in jumper still is like hole in the ground" (Evgeni 2026-11-30): a near-black ridge right over the floor's lit line (tools/floorpit.js)
   // block dressing that reads as none (Evgeni 2026-12-01, ThumperJumper v3: "many blocks with no deco"): tools/blockpattern.js
-  try { const BP = require("./blockpattern.js"), r = BP.weak(file);
+  rule("block pattern", () => { const BP = require("./blockpattern.js"), r = BP.weak(file);
     add("block pattern", r.weak.map(w => `blocks ${w.b0}-${w.b1} (${w.t} s): the blocks' pattern spreads only ${w.median} L* -- reads undressed: a stronger texture (tiles / inlay) or more contrast`));
     // two looks glued together inside one structure with no pillar / trim over the cut (Evgeni 2026-12-01: "Pillar or trim")
     // GD's own black block left on top of a dressed cell (deco ordered under it, or none): "those black wierd bricks" (Thumper v3.3)
     add("dark slot", BP.slots(file, { pre: r }).map(e => `x ${e.x} y ${e.y} (${e.t} s): GD's black block shows over ${e.bare}% of the cell -- deco ordered under the block (T1 order 0) or missing`));
-    const z = BP.seams(file, { pre: r }); add("raw seam", z.cols.length >= 3 ? z.raw.slice(0, 12).map(e => `x ${e.x} y ${e.y} (${e.t} s): two materials meet (dE ${e.dE}) with no joint -- a pillar / trim (structdeco seam pillar) or change at a gap`) : []);
-  } catch (e) { add("block pattern", ["error: " + e.message]); }
+    const z = BP.seams(file, { pre: r }); add("raw seam", z.cols.length >= 3 ? z.raw.slice(0, 12).map(e => `x ${e.x} y ${e.y} (${e.t} s): two materials meet (dE ${e.dE}) with no joint -- a pillar / trim (structdeco seam pillar) or change at a gap`) : []); });
   // grey ash / pale bone only in calm parts (the level's spec.sectionLook; tools/sectionlook.js offPalette)
-  try { const S = specOfLevel(file); add("off palette", S && S.sectionLook ? require("./sectionlook.js").offPalette(S.sectionLook.sections, S.sectionLook.theme || "hellgate") : []); } catch (e) { add("off palette", ["error: " + e.message]); }
-  try { add("floor pit", require("./floorpit.js").spots(L.level).map(q => `blocks ${q.block}-${Math.round(q.x1 / 30)}: a near-black ridge over the lit floor reads as a hole`)); } catch (e) { add("floor pit", ["error: " + e.message]); }
+  rule("off palette", () => { const S = specOfLevel(file); add("off palette", S && S.sectionLook ? require("./sectionlook.js").offPalette(S.sectionLook.sections, S.sectionLook.theme || "hellgate") : []); });
+  rule("floor pit", () => add("floor pit", require("./floorpit.js").spots(L.level).map(q => `blocks ${q.block}-${Math.round(q.x1 / 30)}: a near-black ridge over the lit floor reads as a hole`)));
   // "the portal is behind the blocks or the deco" (Evgeni 2026-12-01, ThroughHell v5.11): play objects draw over everything (tools/playtop.js)
-  try { const ev = SVP && SVP.route && SVP.route.events; add("deco over player", ev && ev.length ? require("./overplayer.js").check(L.level, ev).map(q => `OVER block ${Math.round(q.x / 30)}: id ${q.id} ch ${q.ch}, ${q.secs} s`) : []); } catch (e) { add("deco over player", ["error: " + e.message]); }
-  try { add("play on top", require("./playtop.js").check(L.level).map(q => `block ${q.block}: id ${q.id} under id ${q.by}`)); } catch (e) { add("play on top", ["error: " + e.message]); }
-  try { add("machinery shows", require("./playtop.js").throughCover(L.level).map(q => `block ${q.block}: id ${q.id} drawn over the cover (id ${q.cover})`)); } catch (e) { add("machinery shows", ["error: " + e.message]); }
-  try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }
+  rule("deco over player", () => { const ev = svp() && svp().route && svp().route.events; add("deco over player", ev && ev.length ? require("./overplayer.js").check(L.level, ev).map(q => `OVER block ${Math.round(q.x / 30)}: id ${q.id} ch ${q.ch}, ${q.secs} s`) : []); });
+  rule("play on top", () => add("play on top", require("./playtop.js").check(L.level).map(q => `block ${q.block}: id ${q.id} under id ${q.by}`)));
+  rule("machinery shows", () => add("machinery shows", require("./playtop.js").throughCover(L.level).map(q => `block ${q.block}: id ${q.id} drawn over the cover (id ${q.cover})`)));
+  rule("idle prop", () => add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)));
   // "all coins should be shiny somehow so its clear" (Evgeni 2026-11-30): a coin a scene hides has a shiny drawn coin (tools/coinshine.js)
-  try { add("coins", require("./coinshine.js").check(L.level).issues); } catch (e) { add("coins", ["error: " + e.message]); }
+  rule("coins", () => add("coins", require("./coinshine.js").check(L.level).issues));
   // a coin is a choice you can see: in GD's view where its way leaves the main route, and not on the main route (tools/coinview.js)
-  try { add("coin view", require("./coinview.js").check(file).issues); } catch (e) { add("coin view", ["error: " + e.message]); }
-  try { add("coin count", require("./coincount.js").check(file).issues); } catch (e) { add("coin count", ["error: " + e.message]); }
-  add("clusters", require("./clusters.js").check(L.level.objects).map(s => `block ${(s.x / 30 - 0.5).toFixed(1)} ${s.kind}: ${s.note}`));
+  rule("coin view", () => add("coin view", require("./coinview.js").check(file).issues));
+  rule("coin count", () => add("coin count", require("./coincount.js").check(file).issues));
+  rule("clusters", () => add("clusters", require("./clusters.js").check(L.level.objects).map(s => `block ${(s.x / 30 - 0.5).toFixed(1)} ${s.kind}: ${s.note}`)));
   // every transition safe (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): after each
   // mode / size / dual change a player who lets go and one who holds live 0.5 s; a gravity / speed portal on the ground, one who
   // lets go. Along the saved route, or each portal from its way in when there is none (tools/transitions.js)
   // Evgeni 2026-11-30 on HouseAdventure's ball: "stuck in the middle ... depends what i clicked in the portal": a press at a
   // portal may put the player somewhere else; that's fine only if one tap or release brings the route back (tools/portalpress.js)
-  try { const R = require("./shiproom.js").routeOf(L, file); if (R) add("portal press", require("./portalpress.js").check(GD, L.level, R.events).filter(q => q.kind === "STUCK")
-    .map(q => `${q.from}->${q.mode} at ${q.portal} s: ${q.input} from ${q.at} s leaves the play with no way back`)); } catch (e) { add("portal press", ["error: " + e.message]); }
-  try { add("transitions", require("./transitions.js").checkLevel(file).checks.filter(q => q.fail).map(q => `${q.t != null ? q.t + " s, " : ""}block ${q.x} ${q.change}: ${q.noinput.dies ? "no input" : "held"} dies`)); } catch (e) { add("transitions", ["error: " + e.message]); }
+  rule("portal press", () => { const R = require("./shiproom.js").routeOf(L, file); if (R) add("portal press", require("./portalpress.js").check(GD, L.level, R.events).filter(q => q.kind === "STUCK")
+    .map(q => `${q.from}->${q.mode} at ${q.portal} s: ${q.input} from ${q.at} s leaves the play with no way back`)); });
+  rule("transitions", () => add("transitions", require("./transitions.js").checkLevel(file).checks.filter(q => q.fail).map(q => `${q.t != null ? q.t + " s, " : ""}block ${q.x} ${q.change}: ${q.noinput.dies ? "no input" : "held"} dies`)));
   // the first attempt opens without a jump of the view (startfade.js), and a lives level gives a death a countdown (Evgeni on the
   // tower, 2026-11-30: "no slowdown when you die, you almost instantly reset, we wanted some small countdown")
-  try { const SF = require("./startfade.js"), R0 = require("./shiproom.js").routeOf(L, file), w0 = GD.makeWorld(L.level.objects, L.level.header);
-    add("start fade", SF.check(L.level, GD.run(w0, R0 ? R0.events : []).path)); } catch (e) { add("start fade", ["error: " + e.message]); }
+  rule("start fade", () => { const SF = require("./startfade.js"), R0 = require("./shiproom.js").routeOf(L, file), w0 = GD.makeWorld(L.level.objects, L.level.header);
+    add("start fade", SF.check(L.level, GD.run(w0, R0 ? R0.events : []).path)); });
   // a respawn shows the level as a normal run does (Evgeni 2026-12-05 on GDLM 105: the raw layout first, floor 2's deco gone)
-  if (L.level.objects.some(q => q.id === 2902 && q.x < 150)) { try { add("respawn look", require("./respawnlook.js").check(file).issues); } catch (e) { add("respawn look", ["error: " + e.message]); } }
+  if (L.level.objects.some(q => q.id === 2902 && q.x < 150)) rule("respawn look", () => { add("respawn look", require("./respawnlook.js").check(file).issues); });
   // a wave entry or exit with a bare floor / roof (tools/wavearm.js would add D tiles: Evgeni on the tower v6, 2026-11-30: "i cant
   // slide with my wave into the swing, need d blocks in the entrance")
-  try { const WA = require("./wavearm.js").arm({ objects: L.level.objects.slice(), header: L.level.header }); add("wave D", WA.per.filter(p => p.tiles).map(p => `block ${p.block}: wave ${p.exit ? "exit" : "entry"} with ${p.tiles} bare surface cell(s): node tools/wavearm.js <level>`)); } catch (e) { add("wave D", ["error: " + e.message]); }
-  add("load triggers", L.level.objects.filter(q => [899, 1007, 1913, 1916, 901, 2899, 1612, 1613, 1346].includes(q.id) && q.x >= 0 && q.x < 30 && q.props[62] !== "1")
-    .slice(0, 20).map(q => `trigger ${q.id} at x ${q.x}: on the start line, may not fire at load in GD (dream lab v6); put load triggers at x < 0 (x -2)`));
-  add("respawn", L.level.objects.some(q => q.id === 3641) && !L.level.objects.some(q => q.id === 1935) ? ["a lives level whose respawn has no slow-motion countdown (tools/lives.js add without --respawn off)"] : []);
+  rule("wave D", () => { const WA = require("./wavearm.js").arm({ objects: L.level.objects.slice(), header: L.level.header }); add("wave D", WA.per.filter(p => p.tiles).map(p => `block ${p.block}: wave ${p.exit ? "exit" : "entry"} with ${p.tiles} bare surface cell(s): node tools/wavearm.js <level>`)); });
+  rule("load triggers", () => { add("load triggers", L.level.objects.filter(q => [899, 1007, 1913, 1916, 901, 2899, 1612, 1613, 1346].includes(q.id) && q.x >= 0 && q.x < 30 && q.props[62] !== "1")
+    .slice(0, 20).map(q => `trigger ${q.id} at x ${q.x}: on the start line, may not fire at load in GD (dream lab v6); put load triggers at x < 0 (x -2)`)); });
+  rule("respawn", () => add("respawn", L.level.objects.some(q => q.id === 3641) && !L.level.objects.some(q => q.id === 1935) ? ["a lives level whose respawn has no slow-motion countdown (tools/lives.js add without --respawn off)"] : []));
   // saws too tight for a flying player, a UFO with a whole hop more (Evgeni 2026-11-29 on Hellgate's ship, 2026-11-30 on the
   // tower's UFO: "that saw in the ufo its too hard"): tools/shiproom.js on the route it finds (saved, beside the level, planned)
-  try { const q = require("./shiproom.js").check(file, opts.tier || "normal"); add("saw room", q ? q.bad.map(b => `block ${b.x} (${b.t} s, ${b.mode}): ${b.room} units of room past the saw, want ${b.rule}+`) : []); } catch (e) { add("saw room", ["error: " + e.message]); }
+  rule("saw room", () => { const q = require("./shiproom.js").check(file, opts.tier || "normal"); add("saw room", q ? q.bad.map(b => `block ${b.x} (${b.t} s, ${b.mode}): ${b.room} units of room past the saw, want ${b.rule}+`) : []); });
   // saws inside a structure (Evgeni 2026-11-30: "just put on top of the block if possible, or scale it"): tools/sawblock.js
-  add("saw in block", require("./sawblock.js").check(L.level).map(q => `block ${(q.x / 30).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: a saw ${q.depth} units inside a block`));
+  rule("saw in block", () => add("saw in block", require("./sawblock.js").check(L.level).map(q => `block ${(q.x / 30).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: a saw ${q.depth} units inside a block`)));
   // saws merged into a spike or another saw (Evgeni 2026-12-02: "no merged saws into other saws or spikes"): tools/hazoverlap.js
-  add("hazard overlap", require("./hazoverlap.js").check(L.level).map(q => `block ${(q.x / 30).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: a saw ${q.depth} units into a ${q.with}`));
+  rule("hazard overlap", () => add("hazard overlap", require("./hazoverlap.js").check(L.level).map(q => `block ${(q.x / 30).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: a saw ${q.depth} units into a ${q.with}`)));
   // (portals need no route: run on every level)
   // Evgeni 2026-11-30 on ThroughHell v5.3: "the big stretched portals are ugly": a portal scaled past 1.3 (keys 32 / 128 / 129)
-  { const PK = new Set(["mode", "gravity", "speed", "size", "dual", "mirror"]);
+  rule("stretched portal", () => { const PK = new Set(["mode", "gravity", "speed", "size", "dual", "mirror"]);
     add("stretched portal", L.level.objects.filter(o => PK.has((GD.objInfo(o.id) || {}).kind)).filter(o => { const p = o.props || {}, s = +(p[32] || 1);
       return Math.max(s * +(p[128] || 1), s * +(p[129] || 1)) > 1.3; }).map(o => { const p = o.props || {}; return `block ${(o.x / 30).toFixed(1)}: ${(GD.objInfo(o.id) || {}).name} scaled x${(+(p[32] || 1) * Math.max(+(p[128] || 1), +(p[129] || 1))).toFixed(2)}: one plain portal on the route's row`; }));
     // and static (Evgeni 2026-11-30: "those moving ones are soso, especially if you pass through the same place exactly"): a
@@ -299,110 +311,108 @@ function rulesOf(file, opts = {}) {
     const solids = L.level.objects.filter(o => /^(solid|slope)$/.test((GD.objInfo(o.id) || {}).kind || ""));
     const openAt = o => !solids.some(q => Math.abs(q.x - o.x) < 45 && Math.abs(q.y - o.y) < 105);
     add("moving portal", L.level.objects.filter(o => PK.has((GD.objInfo(o.id) || {}).kind) && [].concat(o.groups || [], o.props && o.props[57] ? String(o.props[57]).split(".") : []).some(g => moved.has(String(g))) && !openAt(o))
-      .map(o => `block ${(o.x / 30).toFixed(1)}: ${(GD.objInfo(o.id) || {}).name} moves (a follower): use a static portal on the route's row`)); }
+      .map(o => `block ${(o.x / 30).toFixed(1)}: ${(GD.objInfo(o.id) || {}).name} moves (a follower): use a static portal on the route's row`)); });
   // 2 blocks of flat ground before a portal entered on the ground (Evgeni 2026-11-30)
-  try { add("portal flat", require("./portalflat.js").check(file).issues); } catch (e) { add("portal flat", ["error: " + e.message]); }
-  const sol = require("./solutions.js").get(L.levelStr);
+  rule("portal flat", () => add("portal flat", require("./portalflat.js").check(file).issues));
   // the wave sliding into its exit, run in the sim (Evgeni on TowerOfSkill v7: "i die when i try to slide with my wave into the
   // swing"; the D tiles were there by the count above but on the wrong rows): on the saved route, else the planned one beside it
-  try { let ev = sol && sol.events; const pf = out.file.replace(/\.gdlvl$/, ".planned.json");
+  rule("wave slide", () => { let ev = (solution() || {}).events; const pf = file.replace(/\.gdlvl$/, ".planned.json");
     if (!ev && fs.existsSync(pf)) { const pj = JSON.parse(fs.readFileSync(pf, "utf8")); ev = pj.events || (Array.isArray(pj) ? pj : null); }
-    if (ev) add("wave slide", require("./wavearm.js").slides(GD, GD.makeWorld(L.level.objects, L.level.header), ev).map(b => `block ${b.block}: a wave sliding into the ${b.to} portal dies (${b.how.join(", ")}): D tiles on that surface through the portal (tools/wavearm.js)`));
-  } catch (e) { add("wave slide", ["error: " + e.message]); }
+    if (ev) add("wave slide", require("./wavearm.js").slides(GD, GD.makeWorld(L.level.objects, L.level.header), ev).map(b => `block ${b.block}: a wave sliding into the ${b.to} portal dies (${b.how.join(", ")}): D tiles on that surface through the portal (tools/wavearm.js)`)); });
   // every door the player goes into shines up (Evgeni 2026-11-30: "when we go inside a door, there should be ideally some animation
   // by that door"): tools/doorfx.js
-  try { add("door entry", require("./doorfx.js").check(out.file).issues); } catch (e) { add("door entry", ["error: " + e.message]); }
-  try { add("tower framing", require("./towercam.js").check(out.file).issues); } catch (e) { add("tower framing", ["error: " + e.message]); }
+  rule("door entry", () => add("door entry", require("./doorfx.js").check(file).issues));
+  rule("tower framing", () => add("tower framing", require("./towercam.js").check(file).issues));
   // the view right after a teleport up a floor (Evgeni 2026-11-30 on TowerOfSkill v10: "the gameplay on the upper and upper towers
   // in the beggining is too hght on the screen"): GD's camera climbs after the player for ~2 s; tools/doorcam.js
-  try { add("door camera", require("./doorcam.js").check(out.file).issues); } catch (e) { add("door camera", ["error: " + e.message]); }
+  rule("door camera", () => add("door camera", require("./doorcam.js").check(file).issues));
   // a hazard floor half bare (Evgeni 2026-11-30, TowerOfSkill v10: "not the whole floor/roof is covered in hazard and i could skip
   // through the floor"): tools/spikebed.js, beds the route can land on
-  try { let path = null; const ev = require("./sceneview.js").routeOf(out.file, L).events; if (ev && ev.length) path = GD.run(GD.makeWorld(L.level.objects, L.level.header), ev).path;
-    add("spike bed", require("./spikebed.js").check(L.level, { path }).holes.map(h => `${h.side} bed blocks ${h.run} (row ${h.row}): ${h.cells} bare cell(s) between its hazards to land on and hop along`)); } catch (e) { add("spike bed", ["error: " + e.message]); }
-  if (!sol || !sol.events) { out.note = "no saved solution: route rules not run (node tools/solutions.js " + out.file + ")"; return out; }
-  const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events }; require("./solutions.js").warmWindows(w, L.levelStr);   // (the windows its put() measured: reverse balance re-priced every press, 92 s)
-  const presses = sol.events.filter(e => e.type === "press").map(e => ({ tick: e.tick }));
+  rule("spike bed", () => { let path = null; const ev = require("./sceneview.js").routeOf(file, L).events; if (ev && ev.length) path = GD.run(GD.makeWorld(L.level.objects, L.level.header), ev).path;
+    add("spike bed", require("./spikebed.js").check(L.level, { path }).holes.map(h => `${h.side} bed blocks ${h.run} (row ${h.row}): ${h.cells} bare cell(s) between its hazards to land on and hop along`)); });
+  // a route that dies today hides every route rule after it, so it is a finding of its own
+  rule("route", () => { const b = best(); add("route", b && !b.ok ? [`DIES at ${b.pct}% (block ${Math.round(b.x / 30)}${b.why ? ", " + b.why : ""}) on today's physics: the route rules did not run (node tools/routefix.js or a new solve)`] : []); });
+  // -- the route rules: on the route that clears today (tools/solutions.js clearing) --
   // every orb and pad is used, and needed (Evgeni 2026-11-30 on GDLM 90: "we have an orb still in the level i dont need to take.
   // i want some orb used"): ORB = one the saved route never takes (tools/skips.js); SKIP = a press on an orb the route still
   // clears without (tools/skippress.js), so the orb asks for nothing
-  try { const SK = require("./skips.js").skipsOf(L.level.objects, L.level.header, sol.events), runO = GD.run(w, sol.events).path;
+  route("orbs used", ({ sol, w }) => { const SK = require("./skips.js").skipsOf(L.level.objects, L.level.header, sol.events), runO = GD.run(w, sol.events).path;
     const orbIdx = new Set(w.items.filter(b => b.kind === "orb").map(b => b.i));
     const spots = SK.missedOrbs.filter(b => !b.far && !b.moves).map(b => `ORB block ${b.block}: a ${b.name || "orb / pad"} the route never takes`);
     for (const q of require("./skippress.js").skips(L.levelStr, sol.events).list) if (q.kind === "SKIP") {
       const k = q.tick, was = new Set((runO[k - 1] || {}).used || []), onOrb = [k, k + 1, k + 2].some(j => runO[j] && (runO[j].used || []).some(i => orbIdx.has(i) && !was.has(i)));   // newly taken (used is kept along the run)
       if (onOrb) spots.push(`SKIP ${q.t} s (x ${q.x}): the orb press can be left out and the level still clears`); }
-    add("orbs used", spots); } catch (e) { add("orbs used", ["error: " + e.message]); }
+    add("orbs used", spots); });
   // flying up at the top (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
   // generation"): each flying stretch's height inside its band (tools/tophug.js)
   // every jump has its mark (Evgeni 2026-11-30, ThroughHell 17%: "missing indicator before 2 spikes"): decorate.js missingMarks
-  try { const D = require("./decorate.js"); add("mark gap", D.markGaps(L.level.objects, w).map(q => `${q.up ? "floor" : "roof"} mark at block ${(q.x / 30 - 0.5).toFixed(1)} sits ${q.gap} from the face as drawn (want ${D.INDICATOR.lift}; Evgeni 2026-12-01: "distances are not fully consistent ... ground/roof"; make.js --look places them again)`)); } catch (e) { add("mark gap", ["error: " + e.message]); }
+  route("mark gap", ({ w }) => { const D = require("./decorate.js"); add("mark gap", D.markGaps(L.level.objects, w).map(q => `${q.up ? "floor" : "roof"} mark at block ${(q.x / 30 - 0.5).toFixed(1)} sits ${q.gap} from the face as drawn (want ${D.INDICATOR.lift}; Evgeni 2026-12-01: "distances are not fully consistent ... ground/roof"; make.js --look places them again)`)); });
   // a mark over a jump that changes nothing (2026-12-14, RainbowRoad v19: "two indicators in the start idk why just bug"): decorate.js unneededMarks
-  try { const D = require("./decorate.js"); add("indicator needed", D.unneededMarks(L.level.objects, GD, w, sol.events).map(q => `mark over the jump at block ${(q.x / 30 - 0.5).toFixed(1)} (${q.t} s): the run without that press lives and is back on the route in 1.2 s (make.js --look places the marks again)`)); } catch (e) { add("indicator needed", ["error: " + e.message]); }
-  { const D = require("./decorate.js"); add("missing marks", D.missingMarks(L.level.objects, GD.run(w, sol.events).path, { GD, w, events: sol.events }).map(q => `jump at block ${(q.x / 30 - 0.5).toFixed(1)} with no mark before it (make.js --look places them again)`)); }
+  route("indicator needed", ({ sol, w }) => { const D = require("./decorate.js"); add("indicator needed", D.unneededMarks(L.level.objects, GD, w, sol.events).map(q => `mark over the jump at block ${(q.x / 30 - 0.5).toFixed(1)} (${q.t} s): the run without that press lives and is back on the route in 1.2 s (make.js --look places the marks again)`)); });
+  route("missing marks", ({ sol, w }) => { const D = require("./decorate.js"); add("missing marks", D.missingMarks(L.level.objects, GD.run(w, sol.events).path, { GD, w, events: sol.events }).map(q => `jump at block ${(q.x / 30 - 0.5).toFixed(1)} with no mark before it (make.js --look places them again)`)); });
   // ship / wave room by tier (Evgeni 2026-12-01: "the ship wave corridors still too hard ... if i just slide on the wall i die"):
   // the open rows over the player and the wall hazards near his flight, per stretch (tools/corridorroom.js; opts.tier, else harder)
-  try { const CR = require("./corridorroom.js"); const cp = GD.run(w, sol.events).path; add("corridor room", CR.ofPath(cp, w, CR.tierOf(opts.tier || "harder")).filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(CR.edgeSpikes(L.level.objects, cp, GD).map(e => `EDGE: ship corridor spike on a cliff edge / by a slope at block ${e.block} (Evgeni 2026-12-01: "if you slide the slope you done instantly die")`))); } catch (e) { add("corridor room", ["error: " + e.message]); }
+  route("corridor room", ({ sol, w }) => { const CR = require("./corridorroom.js"); const cp = GD.run(w, sol.events).path; add("corridor room", CR.ofPath(cp, w, CR.tierOf(opts.tier || "harder")).filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(CR.edgeSpikes(L.level.objects, cp, GD).map(e => `EDGE: ship corridor spike on a cliff edge / by a slope at block ${e.block} (Evgeni 2026-12-01: "if you slide the slope you done instantly die")`))); });
   // the band's floor on the level's floor (Evgeni 2026-12-02 on GDLM 103: "bugs will ball and ground, it hits the spike"): a
   // ball / spider / flying band set a block over the ground spikes by its portal's height (tools/bandfloor.js HAZ / AIR)
-  try { add("band floor", require("./bandfloor.js").ofPath(GD.run(w, sol.events).path, w).spots.map(q => `${q.kind} ${q.mode} ${q.t} s, block ${q.block}: band ${q.floorY}-${q.ceilY}, ${q.kind === "HAZ" ? "a hazard under the band's invisible floor / over its roof touches the player" : "the player rolls on the band's floor with no block under it"} (typebuild bandPortalY)`)); } catch (e) { add("band floor", ["error: " + e.message]); }
+  route("band floor", ({ sol, w }) => { add("band floor", require("./bandfloor.js").ofPath(GD.run(w, sol.events).path, w).spots.map(q => `${q.kind} ${q.mode} ${q.t} s, block ${q.block}: band ${q.floorY}-${q.ceilY}, ${q.kind === "HAZ" ? "a hazard under the band's invisible floor / over its roof touches the player" : "the player rolls on the band's floor with no block under it"} (typebuild bandPortalY)`)); });
   // the camera moving a flying / ball band (tools/bandcam.js; the band lab, 2026-12-04)
-  try { const BC = require("./bandcam.js"), br = BC.bandsOfPath(GD.run(w, sol.events).path, w);
-    add("band camera", br.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`)); } catch (e) { add("band camera", ["error: " + e.message]); }
+  route("band camera", ({ sol, w }) => { const BC = require("./bandcam.js"), br = BC.bandsOfPath(GD.run(w, sol.events).path, w);
+    add("band camera", br.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`)); });
   // deco locked to the player's height still following it through a mode change (tools/lockfall.js; HouseAdventure 2026-12-04)
-  try { add("lock fall", require("./lockfall.js").lockFalls(L.level.objects, GD.run(w, sol.events).path, w.warps).map(q => q.why)); } catch (e) { add("lock fall", ["error: " + e.message]); }
-  { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
-    add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
+  route("lock fall", ({ sol, w }) => { add("lock fall", require("./lockfall.js").lockFalls(L.level.objects, GD.run(w, sol.events).path, w.warps).map(q => q.why)); });
+  route("top hug", ({ sol, w }) => { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
+    add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); });
   // no ground (Evgeni 2026-12-14: "no playing on the ground ( i dont want those ground blocks anywhere please if possible ) alwys
   // our structures"; a rule for every level, g165): play on GD's ground, and GD's ground showing in a dressed level
-  { const GP = require("./groundplay.js"), gr = GP.check(L.level, sol.events);
-    add("ground play", gr.ground.map(q => `${q.mode} on GD's ground ${q.t0}-${q.t1} s`).concat(gr.bare ? ["GD's ground shows (structdeco floor off): our own structures only"] : [])); }
+  route("ground play", ({ sol }) => { const GP = require("./groundplay.js"), gr = GP.check(L.level, sol.events);
+    add("ground play", gr.ground.map(q => `${q.mode} on GD's ground ${q.t0}-${q.t1} s`).concat(gr.bare ? ["GD's ground shows (structdeco floor off): our own structures only"] : [])); });
   // start height (Evgeni 2026-12-14: "can we just start somewhere else ( on height for example ) instread of teleporting or
   // blacking the screen"): no start ramp / teleport / black cover -- the spawn group puts the player on the first floor
-  try { add("start height", require("./startcheck.js").check(L.level).issues); } catch (e) { add("start height", ["error: " + e.message]); }
+  rule("start height", () => add("start height", require("./startcheck.js").check(L.level).issues));
   // shock wave (2026-12-21, the RGB dream's torn picture at 46.5 s): GD frames show 2905 tears platforms apart along its front,
   // at strength 0.3 and still at 0.1; only GD draws it, so no render of ours shows it (knowledge/shaders.md, tools/warpvariants.js)
-  { const run = GD.run(w, sol.events).path, end = GD.progressX(run[run.length - 1]);
-    add("shock wave", L.level.objects.filter(q => (q.id === 2905 || q.id === 2907) && +(q.props[176] || 0) > 0 && q.x < end).map(q => `shock wave shader at x ${Math.round(q.x)}, strength ${q.props[176]}: tears the picture along its front`)); }
-  try { add("teleport target", require("./tpcheck.js").issues(L.level.objects)); } catch (e) { add("teleport target", ["error: " + e.message]); }
+  route("shock wave", ({ sol, w }) => { const run = GD.run(w, sol.events).path, end = GD.progressX(run[run.length - 1]);
+    add("shock wave", L.level.objects.filter(q => (q.id === 2905 || q.id === 2907) && +(q.props[176] || 0) > 0 && q.x < end).map(q => `shock wave shader at x ${Math.round(q.x)}, strength ${q.props[176]}: tears the picture along its front`)); });
+  rule("teleport target", () => add("teleport target", require("./tpcheck.js").issues(L.level.objects)));
   // reverse play (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains spend 17% of their time upside
   // down, 15-36% from Dry Out on, knowledge/levels/variety.md "Mode share"): the share of the route upside down in a mode that
   // does not flip by a click (cube, ship, ufo, wave, robot), under 8% in a level of 30 s+ of play (tools/reverseplay.js)
-  { const RV = require("./reverseplay.js"), sh = RV.shareOf(GD.run(w, sol.events).path);
-    add("reverse play", sh.secs >= 30 && sh.share < RV.MIN ? [`${Math.round(sh.share * 100)}% of the play upside down outside ball / spider / swing (want ${Math.round(RV.MIN * 100)}%+; the mains 17%)`] : []); }
+  route("reverse play", ({ sol, w }) => { const RV = require("./reverseplay.js"), sh = RV.shareOf(GD.run(w, sol.events).path);
+    add("reverse play", sh.secs >= 30 && sh.share < RV.MIN ? [`${Math.round(sh.share * 100)}% of the play upside down outside ball / spider / swing (want ${Math.round(RV.MIN * 100)}%+; the mains 17%)`] : []); });
   // reverse wave only on Extreme (Evgeni 2026-11-30: "reverse wave bit too hard, lets keep it only for extreme for now")
-  { const RV = require("./reverseplay.js"); add("short flip", RV.shortFlips(GD.run(w, sol.events).path).map(q => `${q.mode} upside down only ${q.t0}-${q.t1} s: two gravity portals for under ${RV.SHORT_FLIP} s (Evgeni 2026-12-02: "no need to portal")`)); }
-  { const RV = require("./reverseplay.js"); add("reverse wave", RV.reverseWave(GD.run(w, sol.events).path).map(q => `wave upside down ${q.t0}-${q.t1} s: Extreme levels only`)); }
+  route("short flip", ({ sol, w }) => { const RV = require("./reverseplay.js"); add("short flip", RV.shortFlips(GD.run(w, sol.events).path).map(q => `${q.mode} upside down only ${q.t0}-${q.t1} s: two gravity portals for under ${RV.SHORT_FLIP} s (Evgeni 2026-12-02: "no need to portal")`)); });
+  route("reverse wave", ({ sol, w }) => { const RV = require("./reverseplay.js"); add("reverse wave", RV.reverseWave(GD.run(w, sol.events).path).map(q => `wave upside down ${q.t0}-${q.t1} s: Extreme levels only`)); });
   // reverse balance (Evgeni 2026-12-02: "every reverse gameplay is slightly harder than normal"): v2 (with REV_K) a second of the
   // reverse play against the rest; over 2x = a reverse section not built a tier easier (tools/reverseplay.js balance)
-  if (!opts.fast) try { add("reverse balance", require("./reverseplay.js").balance(GD, w, sol.events).issues); } catch (e) { add("reverse balance", ["error: " + e.message]); }
+  route("reverse balance", ({ sol, w }) => { add("reverse balance", require("./reverseplay.js").balance(GD, w, sol.events).issues); }, NOT_FAST);
   // fall time (Evgeni 2026-11-30 on ThroughHell v5.2: "if i die in the reverse mode in the cube ... i just die to the top flying
   // a lot of time ... we need to die sooner if we fall. same as we would on the bottom"): each cube / robot press left out,
   // the time until the death; over 0.8 s (a fall into the sky) is flagged (tools/falltime.js)
-  if (!opts.fast) { const FT = require("./falltime.js");
-    add("fall time", FT.fallsOf(GD, w, sol.events).filter(q => q.long).map(q => `${q.secs} s to die after a missed press at ${q.t} s (${q.mode}${q.up ? ", upside down" : ""}; want ${FT.LIM} s or less)`)); }
+  route("fall time", ({ sol, w }) => { const FT = require("./falltime.js");
+    add("fall time", FT.fallsOf(GD, w, sol.events).filter(q => q.long).map(q => `${q.secs} s to die after a missed press at ${q.t} s (${q.mode}${q.up ? ", upside down" : ""}; want ${FT.LIM} s or less)`)); }, NOT_FAST);
   // transition length (Evgeni 2026-11-30: "many transitions still feel long"): the stretch with no input around each mode /
   // size / dual change on the route, over 1.4 s (the mains' human routes: 97% of their input gaps are under 1.37 s,
   // knowledge/genscore_ref.json); report.js "dead transition" uses the same number
-  { const pth = GD.run(w, sol.events).path, ins = sol.events.map(e => e.tick).sort((a, b) => a - b), out = [];
+  route("transition length", ({ sol, w }) => { const pth = GD.run(w, sol.events).path, ins = sol.events.map(e => e.tick).sort((a, b) => a - b), out = [];
     for (let k = 1; k < pth.length; k++) { const a = pth[k - 1], b = pth[k]; if (!a || !b || (a.mode === b.mode && !!a.mini === !!b.mini && !!a.dual === !!b.dual)) continue;
       const before = ins.filter(t => t <= k).pop(), after = ins.find(t => t > k); if (before == null || after == null) continue;
       const gap = (after - before) / 240; if (gap > 1.4) out.push(`${gap.toFixed(2)} s with no input around the ${a.mode} -> ${b.mode} change at ${(k / 240).toFixed(1)} s`); }
-    add("transition length", out); }
+    add("transition length", out); });
   // blockers (Evgeni 2026-11-30: "people put a "blocker" to a jump, to avoid just somebody clicking too much. or holding ...
   // we are not doing almost any of those"): the share of press gaps where a spammed tap dies (tools/blockers.js); under 25%
   // with 8+ gaps is a level a spammer gets through (the generators add them by tier: typebuild BLOCK_SHARE)
-  if (!opts.fast) { const B = require("./blockers.js").blockersOf(GD, w, sol.events);
-    add("blockers", B.gaps >= 8 && B.spam < 0.25 ? [`spam blocked in ${Math.round(B.spam * 100)}% of ${B.gaps} press gaps, held presses in ${Math.round(B.hold * 100)}% (want 25%+ against spam)`] : []); }
+  route("blockers", ({ sol, w, presses }) => { const B = require("./blockers.js").blockersOf(GD, w, sol.events);
+    add("blockers", B.gaps >= 8 && B.spam < 0.25 ? [`spam blocked in ${Math.round(B.spam * 100)}% of ${B.gaps} press gaps, held presses in ${Math.round(B.hold * 100)}% (want 25%+ against spam)`] : []); }, NOT_FAST);
   // release window (Evgeni 2026-11-30: "you click and have to release not to jump again ... from a blue orb close to the
   // ground its sometimes really really hard"): presses that must be let go within SHORT_MS (tools/releasewin.js) -- a known
   // difficulty spike: fine on purpose at hard+, a WARN so nobody gets one by accident on an easy level
-  if (!opts.fast) { const RW = require("./releasewin.js");
-    add("release window", RW.releaseOf(GD, w, sol.events).filter(r => !r.open && r.ms < RW.SHORT_MS).map(r => `a press at ${r.t} s (${r.mode}) must be let go within ${r.ms} ms or it jumps again (hard on purpose only)`)); }
+  route("release window", ({ sol, w }) => { const RW = require("./releasewin.js");
+    add("release window", RW.releaseOf(GD, w, sol.events).filter(r => !r.open && r.ms < RW.SHORT_MS).map(r => `a press at ${r.t} s (${r.mode}) must be let go within ${r.ms} ms or it jumps again (hard on purpose only)`)); }, NOT_FAST);
   // the start and the cube's density (Evgeni 2026-11-30 on ThroughHell v5: "the initial cube is way too dull in general ...
   // that entrance is too long too bad, straight decent gameplay from the start"): LATE START = the first press after 1.5 s or
   // fewer than 3 presses in the first 4 s; DULL CUBE = a cube stretch of 4 s+ under 1 press a second (official Normal ~1.5)
-  { const pt = sol.events.filter(e => e.type === "press").map(e => e.tick / 240), pth = GD.run(w, sol.events).path, out = [];
+  route("start", ({ sol, w, presses }) => { const pt = sol.events.filter(e => e.type === "press").map(e => e.tick / 240), pth = GD.run(w, sol.events).path, out = [];
     if (pt.length && (pt[0] > 1.5 || pt.filter(t => t < 4).length < 3)) out.push(`late start: first press at ${pt[0].toFixed(1)} s, ${pt.filter(t => t < 4).length} press(es) in the first 4 s`);
     let k0 = null; const close = k => { if (k0 == null) return; const a = k0 / 240, b = k / 240, n = pt.filter(t => t >= a && t < b).length;
       if (b - a >= 4 && n / (b - a) < 1) out.push(`dull cube: ${a.toFixed(1)}-${b.toFixed(1)} s, ${n} presses (${(n / (b - a)).toFixed(1)} a second, want 1+)`);
@@ -414,70 +424,117 @@ function rulesOf(file, opts = {}) {
       k0 = null; };
     for (let k = 0; k < pth.length; k += 6) { const c = pth[k].mode === "cube"; if (c && k0 == null) k0 = k; if (!c) close(k); }
     close(pth.length - 1);
-    add("start", out); }
+    add("start", out); });
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" hanging in mid air): tools/spikebase.js
-  add("slope inline", (require("./slopeinline.js").bare(L.level) || []).map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a slope with no inlines where the flat edges have them`));
-  add("outline joins", ((r => r.outlined ? r.gaps : [])(require("./outline.js").check(L.level, GD))).map(g => `block ${(g.x / 30).toFixed(1)}, row ${(g.y / 30).toFixed(1)}: an outline line stops with nothing joining it (channel ${g.ch})`));
-  if (sol && sol.events) add("slope trap", require("./slopetrap.js").slopeTraps(L.level, sol.events).map(q => `${q.t} s, block ${q.block} (${q.mode}): ${q.crest ? `a hazard at block ${q.at} right where the slope ends` : `only presses within ${q.span} ms get past`}`));
-  add("pattern edge", (r => [].concat(r.outside ? [`OUTSIDE ${r.outside} of ${r.n} pattern pieces outside a block cell (first at block ${r.spots[0].block}, row ${r.spots[0].row})`] : [],
-    r.over ? [`OVER ${r.over} pattern pieces drawn over the outline`] : [], r.n && r.coverage < 0.9 ? [`BARE only ${Math.round(r.coverage * 100)}% of block cells carry the pattern`] : []))(require("./patcheck.js").patCheck(L.level)));
-  add("split move", (r => (r.floor.length ? [`FLOOR ${r.floor.length} floor pieces moved by triggers (first at block ${r.floor[0]})`] : []).concat(r.split.length ? [`SPLIT ${r.split.length} block cells where part of the structure's drawing moves and part stays (first at blocks ${r.split.slice(0, 4).map(q => q[0]).join(", ")})`] : []))(require("./splitmove.js").splitMove(L.level)));
-  add("structure motion", (r => [...(r.dull.length > r.windows * 0.25 ? [`DULL in ${r.dull.length} of ${r.windows} 3 s windows: ${r.dull.slice(0, 8).join(", ")} s`] : []), ...(r.static.length > r.windows * 0.25 ? [`STATIC (nothing on the structures moves) in ${r.static.length} of ${r.windows} 3 s windows: ${r.static.slice(0, 8).join(", ")} s`] : [])])(require("./structmotion.js").structMotion(L.level)));
-  if (sol && sol.events) add("open gate", require("./opengate.js").openGates(L.level, GD.run(GD.makeWorld(L.level.objects, L.level.header), sol.events).path).map(q => `${q.t} s, block ${q.block}: ${q.from} -> ${q.to} in open air (${Math.round(q.open * 100)}% of the way in has no roof + floor)`));
-  add("spike edge", require("./spikeedge.js").over(L.level).map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a spike over its structure's edge (fits at size ${q.need})`));
+  rule("slope inline", () => add("slope inline", (require("./slopeinline.js").bare(L.level) || []).map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a slope with no inlines where the flat edges have them`)));
+  rule("outline joins", () => add("outline joins", ((r => r.outlined ? r.gaps : [])(require("./outline.js").check(L.level, GD))).map(g => `block ${(g.x / 30).toFixed(1)}, row ${(g.y / 30).toFixed(1)}: an outline line stops with nothing joining it (channel ${g.ch})`)));
+  route("slope trap", ({ sol, presses }) => { add("slope trap", require("./slopetrap.js").slopeTraps(L.level, sol.events).map(q => `${q.t} s, block ${q.block} (${q.mode}): ${q.crest ? `a hazard at block ${q.at} right where the slope ends` : `only presses within ${q.span} ms get past`}`)); });
+  rule("pattern edge", () => { add("pattern edge", (r => [].concat(r.outside ? [`OUTSIDE ${r.outside} of ${r.n} pattern pieces outside a block cell (first at block ${r.spots[0].block}, row ${r.spots[0].row})`] : [],
+    r.over ? [`OVER ${r.over} pattern pieces drawn over the outline`] : [], r.n && r.coverage < 0.9 ? [`BARE only ${Math.round(r.coverage * 100)}% of block cells carry the pattern`] : []))(require("./patcheck.js").patCheck(L.level))); });
+  rule("split move", () => add("split move", (r => (r.floor.length ? [`FLOOR ${r.floor.length} floor pieces moved by triggers (first at block ${r.floor[0]})`] : []).concat(r.split.length ? [`SPLIT ${r.split.length} block cells where part of the structure's drawing moves and part stays (first at blocks ${r.split.slice(0, 4).map(q => q[0]).join(", ")})`] : []))(require("./splitmove.js").splitMove(L.level))));
+  rule("structure motion", () => add("structure motion", (r => [...(r.dull.length > r.windows * 0.25 ? [`DULL in ${r.dull.length} of ${r.windows} 3 s windows: ${r.dull.slice(0, 8).join(", ")} s`] : []), ...(r.static.length > r.windows * 0.25 ? [`STATIC (nothing on the structures moves) in ${r.static.length} of ${r.windows} 3 s windows: ${r.static.slice(0, 8).join(", ")} s`] : [])])(require("./structmotion.js").structMotion(L.level))));
+  route("open gate", ({ sol }) => { add("open gate", require("./opengate.js").openGates(L.level, GD.run(GD.makeWorld(L.level.objects, L.level.header), sol.events).path).map(q => `${q.t} s, block ${q.block}: ${q.from} -> ${q.to} in open air (${Math.round(q.open * 100)}% of the way in has no roof + floor)`)); });
+  rule("spike edge", () => add("spike edge", require("./spikeedge.js").over(L.level).map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a spike over its structure's edge (fits at size ${q.need})`)));
   // structure deco hanging over empty cells (2026-12-20, GDLM 120 room 7: a fixer block dressed with a 4-row strip; tools/decoair.js)
-  if (sol && sol.events) add("deco over air", (h => h.filter(q => { const p = q.o.props || {}; return 30 * +(p[32] || 1) * +(p[128] || 1) <= 31; }).map(q => `block ${(q.o.x / 30).toFixed(1)}, row ${(q.o.y / 30).toFixed(1)}: a one-block design strip over ${q.cells.length} empty cell(s) (tools/decoair.js --fix --narrow)`))(require("./decoair.js").over(L.level, sol.events)));
-  add("spike base", require("./spikebase.js").floating(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a ${q.rot === 180 ? "hanging" : q.rot ? "side" : "standing"} spike with nothing on its base side`));
-  add("spike on slope", require("./slopespike.js").onSlope(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a spike square to the grid on a slope -- turn it to the slope or use a saw`));
+  route("deco over air", ({ sol }) => { add("deco over air", (h => h.filter(q => { const p = q.o.props || {}; return 30 * +(p[32] || 1) * +(p[128] || 1) <= 31; }).map(q => `block ${(q.o.x / 30).toFixed(1)}, row ${(q.o.y / 30).toFixed(1)}: a one-block design strip over ${q.cells.length} empty cell(s) (tools/decoair.js --fix --narrow)`))(require("./decoair.js").over(L.level, sol.events))); });
+  rule("spike base", () => add("spike base", require("./spikebase.js").floating(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a ${q.rot === 180 ? "hanging" : q.rot ? "side" : "standing"} spike with nothing on its base side`)));
+  rule("spike on slope", () => add("spike on slope", require("./slopespike.js").onSlope(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a spike square to the grid on a slope -- turn it to the slope or use a saw`)));
   // blending deco GD draws under the plain pieces of its layer (GDLM 84 render lab, Evgeni 2026-11-30: "no lava from the game")
   // ship / UFO path arrows (Evgeni 2026-12-12: "ship/ufo can show a general 'path'"); only on levels the structure pass dressed
   // (its rim channel 836 is there), so labs and bare layouts are left alone
-  if (sol && sol.events && L.level.objects.some(o => o.props && o.props[21] === "836")) add("path arrows", require("./patharrows.js").check(GD, L.level, sol.events).map(q => `${q.t} s, block ${q.block}: ${q.secs} s of ${q.mode} with no path arrow`));
-  if (sol && sol.events) add("flat flight", require("./flatflight.js").flatOfLevel(GD, L.level, sol.events).spots.map(q => `${q.t} s, block ${q.block}: the ${q.mode} flies level (${q.rows} rows in ${require("./flatflight.js").FLAT_S} s): nothing to do`));
-  if (sol && sol.events) { const pr = require("./portalroom.js").check(L.level, sol.events); add("portal room", pr.offPath.map(q => `${q.t} s: ${q.from} -> ${q.to} portal at y ${q.py} taken by its edge from y ${q.y}${q.wall ? " through a block" : ""} (OFFPATH: not in the corridor)`).concat(pr.crowded.map(q => `${q.t} s: ${q.from} -> ${q.to} with ${q.n} ${q.what} piece(s) within 1.5 blocks of the player at the portal`))); }
-  { const d = require("./decorepeat.js").check(L.level); add("deco repeat", d.repeats.map(r => `${r.n}x the same ${r.size}-object piece (${r.w} x ${r.h} blocks): blocks ${r.blocks.slice(0, 8).join(", ")}`)); }
-  { const b = require("./basecolour.js").check(L.level); add("base colour", [...(b.objWhite ? [`${b.objWhite} plain blocks / spikes on a white default channel (${Object.entries(b.byCh).map(([c, n]) => c + ": " + n).join(", ")}; blocks ${b.wspots.join(", ")}) in a dressed level: GD shows their white rim wherever the design leaves an edge -- set Obj per section look ("objColour": "auto")`] : []), ...(b.detail ? [`${b.detail} fires / smoke / lava tops coloured on the base only: the detail draws white (ids ${b.ids.join(", ")}; blocks ${b.spots.join(", ")})`] : [])]); }
-  { const b = require("./behindplay.js").check(L.level); add("deco behind play", b.spots.length ? [`${b.spots.length} spot(s) where bright glow / fountains crowd the blocks and hazards (worst ${b.worst} block^2 per 3 blocks): blocks ${b.spots.slice(0, 10).map(s => s.block).join(", ")}`] : []); }
-  { const w2 = require("./widesplit.js").check(L.level); const left = w2.wide.filter(q => !q.keep); add("wide pieces", left.length ? [`${left.length} plain square(s) wider / taller than 150 units (GD culls them by their centre while still on screen): ${left.slice(0, 6).map(q => q.w + "x" + q.h + " at x " + q.x).join(", ")}`] : []); }
-  { const h = require("./holes.js").check(L.level); add("holes", h.holes.length ? [`${h.holes.length} hole(s) 1-2 blocks wide cut into a floor / ceiling (a merge bug look, an edge a flyer dies on): ${h.holes.slice(0, 8).map(q => "block " + q.block + " row " + q.row).join(", ")}`] : []); }
-  { const g = require("./glowjoints.js").check(L.level); add("glow joints", g.rough + g.fold ? [`${g.rough} rough and ${g.fold} folded joints in drawn lines (channels ${Object.keys(g.byCh).join(", ")}): blocks ${g.spots.join(", ")}`] : []); }
-  { const m = require("./sheetorder.js").check(L.level); add("sheet order", m.map(e => `${e.what}: ${e.n} overlap(s) where GD may flip which is in front (blocks ${e.spots.join(", ")})`)); }
-  { const b = require("./blendlayer.js").check(L.level); add("blend layer", b.covered ? [`${b.covered} blending object(s) under plain pieces of their own layer (GD hides them): channels ${Object.keys(b.byChannel).join(", ")}; blocks ${b.spots.join(", ")}`] : []); }
-  const re = S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast });
-  add("reactive", re.map(s => `block ${s.block}: ${s.why}`));
-  if (!opts.fast) {   // lib/windows.js's player windows (the viewer's number), every input of the route
+  if (L.level.objects.some(o => o.props && o.props[21] === "836")) route("path arrows", ({ sol }) => { add("path arrows", require("./patharrows.js").check(GD, L.level, sol.events).map(q => `${q.t} s, block ${q.block}: ${q.secs} s of ${q.mode} with no path arrow`)); });
+  route("flat flight", ({ sol }) => { add("flat flight", require("./flatflight.js").flatOfLevel(GD, L.level, sol.events).spots.map(q => `${q.t} s, block ${q.block}: the ${q.mode} flies level (${q.rows} rows in ${require("./flatflight.js").FLAT_S} s): nothing to do`)); });
+  route("portal room", ({ sol }) => { const pr = require("./portalroom.js").check(L.level, sol.events); add("portal room", pr.offPath.map(q => `${q.t} s: ${q.from} -> ${q.to} portal at y ${q.py} taken by its edge from y ${q.y}${q.wall ? " through a block" : ""} (OFFPATH: not in the corridor)`).concat(pr.crowded.map(q => `${q.t} s: ${q.from} -> ${q.to} with ${q.n} ${q.what} piece(s) within 1.5 blocks of the player at the portal`))); });
+  rule("deco repeat", () => { const d = require("./decorepeat.js").check(L.level); add("deco repeat", d.repeats.map(r => `${r.n}x the same ${r.size}-object piece (${r.w} x ${r.h} blocks): blocks ${r.blocks.slice(0, 8).join(", ")}`)); });
+  rule("base colour", () => { const b = require("./basecolour.js").check(L.level); add("base colour", [...(b.objWhite ? [`${b.objWhite} plain blocks / spikes on a white default channel (${Object.entries(b.byCh).map(([c, n]) => c + ": " + n).join(", ")}; blocks ${b.wspots.join(", ")}) in a dressed level: GD shows their white rim wherever the design leaves an edge -- set Obj per section look ("objColour": "auto")`] : []), ...(b.detail ? [`${b.detail} fires / smoke / lava tops coloured on the base only: the detail draws white (ids ${b.ids.join(", ")}; blocks ${b.spots.join(", ")})`] : [])]); });
+  rule("deco behind play", () => { const b = require("./behindplay.js").check(L.level); add("deco behind play", b.spots.length ? [`${b.spots.length} spot(s) where bright glow / fountains crowd the blocks and hazards (worst ${b.worst} block^2 per 3 blocks): blocks ${b.spots.slice(0, 10).map(s => s.block).join(", ")}`] : []); });
+  rule("wide pieces", () => { const w2 = require("./widesplit.js").check(L.level); const left = w2.wide.filter(q => !q.keep); add("wide pieces", left.length ? [`${left.length} plain square(s) wider / taller than 150 units (GD culls them by their centre while still on screen): ${left.slice(0, 6).map(q => q.w + "x" + q.h + " at x " + q.x).join(", ")}`] : []); });
+  rule("holes", () => { const h = require("./holes.js").check(L.level); add("holes", h.holes.length ? [`${h.holes.length} hole(s) 1-2 blocks wide cut into a floor / ceiling (a merge bug look, an edge a flyer dies on): ${h.holes.slice(0, 8).map(q => "block " + q.block + " row " + q.row).join(", ")}`] : []); });
+  rule("glow joints", () => { const g = require("./glowjoints.js").check(L.level); add("glow joints", g.rough + g.fold ? [`${g.rough} rough and ${g.fold} folded joints in drawn lines (channels ${Object.keys(g.byCh).join(", ")}): blocks ${g.spots.join(", ")}`] : []); });
+  rule("sheet order", () => { const m = require("./sheetorder.js").check(L.level); add("sheet order", m.map(e => `${e.what}: ${e.n} overlap(s) where GD may flip which is in front (blocks ${e.spots.join(", ")})`)); });
+  rule("blend layer", () => { const b = require("./blendlayer.js").check(L.level); add("blend layer", b.covered ? [`${b.covered} blending object(s) under plain pieces of their own layer (GD hides them): channels ${Object.keys(b.byChannel).join(", ")}; blocks ${b.spots.join(", ")}`] : []); });
+  route("reactive", ({ w, r, presses }) => { add("reactive", S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast }).map(s => `block ${s.block}: ${s.why}`)); });
+  route("player timing", ({ sol, w }) => { // lib/windows.js's player windows (the viewer's number), every input of the route
     const WI = require("../lib/windows.js"), p = GD.run(w, sol.events).path;
     const ws = WI.inputWindows(w, sol.events, p, {}).map(x => ({ x: (p[x.tick] || {}).x || 0, t: x.tick / GD.PHYS.TPS, type: x.type, ms: Math.round((x.hi - x.lo + 1) / GD.PHYS.TPS * 1000) }));
-    add("player timing", ws.filter(x => x.ms < (opts.minMs || 60)).map(x => `block ${(x.x / 30).toFixed(1)} (${x.t.toFixed(2)} s) ${x.type} ${x.ms} ms`));
-  }
+    add("player timing", ws.filter(x => x.ms < (opts.minMs || 60)).map(x => `block ${(x.x / 30).toFixed(1)} (${x.t.toFixed(2)} s) ${x.type} ${x.ms} ms`)); }, NOT_FAST);
   // an auto level (its route has no press) is not judged on the player's inputs, as in score.js: a hazard there need not make
   // anyone jump, and the floor-change targets are for played levels (an auto's motion: tools/autojank.js, autocheck.js)
-  const auto = presses.length === 0;
-  if (auto) out.auto = true;
-  add("hazards matter", auto ? [] : S.inertHazards(L.level, w, r).map(s => `blocks ${s.a}-${s.b}: ${s.why}`));
-  { const N = require("../lib/natural.js");   // physics' route checks (the user's buffer / walk-off rules)
+  route("hazards matter", ({ w, r, auto }) => { add("hazards matter", auto ? [] : S.inertHazards(L.level, w, r).map(s => `blocks ${s.a}-${s.b}: ${s.why}`)); });
+  route("orb buffer", ({ sol, w }) => { const N = require("../lib/natural.js");   // physics' route checks (the user's buffer / walk-off rules)
     if (N.unbufferedOrbs) add("orb buffer", N.unbufferedOrbs(w, sol.events).map(o => `block ${(o.x / 30).toFixed(0)}: only a precise click takes it`));
-    if (N.pointlessJumps) add("pointless jumps", N.pointlessJumps(w, sol.events).map(j => `block ${(j.x / 30).toFixed(0)}: a jump over nothing${j.down ? " (off a step)" : ""}`)); }
-  const m = F.measure(L.level, sol.events), h = [];
-  if (m.jumpS >= 10 && !auto) {
-    if (m.changesPer10s < 10) h.push(`${m.changesPer10s} floor changes per 10 s (want 10+)`);
-    if (m.range != null && m.range < 3) h.push(`range ${m.range} blocks (want 3+)`);
-    if (m.flat10 > 0) h.push(`${Math.round(m.flat10 * 100)}% of 10 s windows flat`);
-    if (m.ground > 0.45) h.push(`${Math.round(m.ground * 100)}% on the bare floor (want 45% or less)`);
+    if (N.pointlessJumps) add("pointless jumps", N.pointlessJumps(w, sol.events).map(j => `block ${(j.x / 30).toFixed(0)}: a jump over nothing${j.down ? " (off a step)" : ""}`)); });
+  route("height", ({ m, auto }) => { const h = [];
+    if (m.jumpS >= 10 && !auto) {
+      if (m.changesPer10s < 10) h.push(`${m.changesPer10s} floor changes per 10 s (want 10+)`);
+      if (m.range != null && m.range < 3) h.push(`range ${m.range} blocks (want 3+)`);
+      if (m.flat10 > 0) h.push(`${Math.round(m.flat10 * 100)}% of 10 s windows flat`);
+      if (m.ground > 0.45) h.push(`${Math.round(m.ground * 100)}% on the bare floor (want 45% or less)`);
+    }
+    add("height", h); });
+  route("repetition", ({ m, auto }) => { add("repetition", !auto && m.jumpS >= 10 && m.repeat > 0.05 ? [`${Math.round(m.repeat * 100)}% of 4-move patterns repeat within 10 s`] : []); });
+
+  // one rule: its findings and its time; a rule that throws says so instead of taking the others down
+  const run = k => { const u = units[k], t = Date.now(); out = {};
+    try { u.fn(); } catch (e) { out[u.name] = ["error: " + e.message]; }
+    return { k, name: u.name, rules: out, ms: Date.now() - t }; };
+  const head = () => { const s = solution(), h = {};
+    if (!s) h.note = "no route that clears: route rules not run (node tools/solutions.js " + shown(file) + ")";
+    else { if (R.auto) h.auto = true; h.flow = flow(); }
+    return h; };
+  return { L, units, run, head, route: best };
+}
+
+// The rules on all cores: worker threads that take the next rule when they are free, the slow ones first; the result is put
+// together in the rules' own order, so it reads the same as one after the other. opts.jobs: 1 = this thread only.
+const NOT_FAST = true;   // a rule --fast leaves out
+const SLOW_FIRST = [];
+function rulesOf(file, opts = {}) {
+  const C = collect(file, opts), done = new Array(C.units.length).fill(null);
+  const jobs = opts.jobs || Math.min(isMainThread ? require("./winpar.js").jobsFor(1e6, C.L.level.objects.length) : 1, C.units.length);
+  // seven rules price every press by its timing window: measured once, on all cores, before they start
+  if (jobs > 1 && C.route()) require("./solutions.js").warmRoute(C.L, C.route().events.filter(e => typeof e === "object"));
+  if (jobs > 1) runParallel(file, opts, C, done, jobs);
+  C.units.forEach((u, k) => { if (!done[k]) done[k] = C.run(k); });   // (all of them on one core; none after a parallel run)
+  const out = { name: C.L.name, file: shown(file), rules: {}, ms: {} };
+  for (const d of done) { Object.assign(out.rules, d.rules); out.ms[d.name] = (out.ms[d.name] || 0) + d.ms; }
+  return Object.assign(out, C.head());
+}
+function runParallel(file, opts, C, done, jobs) {
+  const rank = u => { const i = SLOW_FIRST.indexOf(u.name); return i < 0 ? SLOW_FIRST.length : i; };
+  const order = C.units.map((u, k) => k).sort((a, b) => rank(C.units[a]) - rank(C.units[b]) || a - b);
+  const sig = new SharedArrayBuffer(8), S = new Int32Array(sig), ports = [], workers = [];   // S[0] the next rule, S[1] messages sent
+  for (let i = 0; i < jobs; i++) { const { port1, port2 } = new MessageChannel(); ports.push(port1);
+    workers.push(new Worker(__filename, { workerData: { rules: true, file, opts, order, sig, port: port2 }, transferList: [port2], execArgv: [] })); }
+  // this thread sleeps until a worker has something to say (the callers want an answer, not a promise). A rule past the cap is
+  // given up and says so; its worker goes with it, the others take the rest
+  const cap = (opts.cap || 600) * 1000, running = ports.map(() => null), live = new Set(ports.keys());
+  while (live.size) {
+    const seen = Atomics.load(S, 1);
+    for (const i of live) {
+      for (let m; (m = receiveMessageOnPort(ports[i]));) { m = m.message;
+        if (m.end) live.delete(i); else if (m.start !== undefined) running[i] = { k: m.start, t: Date.now() }; else { done[m.k] = m; running[i] = null; } }
+      const q = running[i], u = q && C.units[q.k];
+      if (live.has(i) && q && Date.now() - q.t > cap) { live.delete(i); done[q.k] = { k: q.k, name: u.name, rules: { [u.name]: [`error: not finished after ${Math.round(cap / 1000)} s`] }, ms: Date.now() - q.t }; }
+    }
+    if (live.size) Atomics.wait(S, 1, seen, 1000);
   }
-  add("height", h);
-  add("repetition", !auto && m.jumpS >= 10 && m.repeat > 0.05 ? [`${Math.round(m.repeat * 100)}% of 4-move patterns repeat within 10 s`] : []);
-  out.flow = m;
-  return out;
+  for (const w of workers) { w.unref(); w.terminate(); } for (const p of ports) p.close();
+}
+function workerMain() {
+  const { file, opts, order, sig, port } = workerData, S = new Int32Array(sig), say = m => { port.postMessage(m); Atomics.add(S, 1, 1); Atomics.notify(S, 1); };
+  try { const C = collect(file, opts); for (let i; (i = Atomics.add(S, 0, 1)) < order.length;) say(C.run(order[i])); }
+  finally { say({ end: true }); }
 }
 module.exports = { rulesOf };
 
-if (require.main === module) {
-  const args = process.argv.slice(2), fast = args.includes("--fast");
+if (!isMainThread && workerData && workerData.rules) workerMain();
+else if (require.main === module) {
+  const args = process.argv.slice(2), fast = args.includes("--fast"), num = n => { const i = args.indexOf(n); return i >= 0 ? +args[i + 1] : 0; };
   let files = args.filter(a => a.endsWith(".gdlvl"));
   if (args.includes("all")) files = fs.readdirSync(path.join(ROOT, "levels")).filter(f => /^gdlm_\d+.*\.gdlvl$/.test(f)).map(f => path.join(ROOT, "levels", f));
   if (!files.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
-  const res = files.map(f => rulesOf(f, { fast }));
+  const res = files.map(f => rulesOf(f, { fast, jobs: num("--jobs"), cap: num("--cap") }));
   if (args.includes("--json")) { console.log(JSON.stringify(res, null, 1)); process.exit(0); }
   const totals = {};
   for (const r of res) {

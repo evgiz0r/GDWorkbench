@@ -15,7 +15,7 @@ function check(file, opts = {}) {
   const WMS = require("./sectiongen.js").WINDOW_MS, X = opts.x || FREE_X;
   let spec = opts.spec; if (!spec) { const base = path.basename(file).replace(/^gdlm_/, "").replace(/\.gdlvl$/, ""), f = path.join(__dirname, "..", "specs", base + ".json"); if (fs.existsSync(f)) spec = f; }
   const info = spec ? (JSON.parse(fs.readFileSync(spec, "utf8")).sectionsInfo || []) : [];
-  const w = GD.makeWorld(L.level.objects, L.level.header), ev = R.events.filter(e => typeof e === "object"), run = GD.run(w, ev).path;
+  const w = GD.makeWorld(L.level.objects, L.level.header); require("./solutions.js").warmWindows(w, L.levelStr); const ev = R.events.filter(e => typeof e === "object"), run = GD.run(w, ev).path;
   const modeAt = t => (run[Math.min(t, run.length - 1)] || {}).mode, ticks = ev.map(e => e.tick).filter(t => MODES.includes(modeAt(t)));
   const acts = ticks.length ? GD.measureWindows(w, ev, { ticks }) : [];
   const med = acts.map(q => q.ms).sort((a, b) => a - b)[Math.floor(acts.length / 2)] || 250;

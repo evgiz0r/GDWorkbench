@@ -28,9 +28,13 @@ const DIR = process.env.GDLM_SOLUTIONS_DIR || path.join(__dirname, "..", "local"
 // key 155 (GD's colour-batch index) is left out of the hash: levels stopped carrying it on 2026-11-24 (tools/io.js
 // strip155) and a level with and without it is the same level (tools/strip155.js moved the saved routes over)
 const keyOf = levelStr => crypto.createHash("sha1").update(String(levelStr).replace(/,155,[^,;]*/g, "")).digest("hex").slice(0, 16);
-// a window cache kept for later builds (humanPlan): the level's key and the code it was measured on (physics, the natural
-// plan and difficulty, the window code), so a cache from other code is never read
-const wcKey = levelStr => keyOf(levelStr) + "-" + crypto.createHash("sha1").update([physicsCommit(), planCommit(), windowsCommit()].join("|")).digest("hex").slice(0, 8);
+// a window cache kept for later runs (humanPlan, warmWindows): the level's key and what the code it was measured with says
+// (physics, objects, the natural plan, difficulty, the window code), committed or not, so a cache from other code is never read
+let CODE = null;
+const codeKey = () => CODE = CODE || (() => { const h = crypto.createHash("sha1"), lib = path.join(__dirname, "..", "lib");
+  for (const f of fs.readdirSync(lib).filter(f => /^(physics|objects.*|dual|natural|difficulty|windows)\.js$/.test(f)).sort()) h.update(f).update(fs.readFileSync(path.join(lib, f)));
+  return h.digest("hex").slice(0, 8); })();
+const wcKey = levelStr => keyOf(levelStr) + "-" + codeKey();
 // the physics a solution was solved on: the last commit that changed lib/physics.js or lib/objects*.js
 // (as tools/difficulty_solve.js stamps the official answers). A cached solution from other physics is
 // stale: get() returns null for it, so it is solved again.
@@ -262,8 +266,46 @@ function solve(level, levelStr, opts) {
 // a world of a SAVED level, warmed with the timing windows its last put() measured (local/solutions/wc/): checks that price
 // every press again (secbalance, robotfree) start from them instead of measuring all again (2026-12-14: rules.js on RainbowRoad
 // v20 took 8-15 min, section balance alone 223 s, against ~30 s on other levels). Exact: a window depends only on its key.
-function warmWindows(w, levelStr) { try { const wc = require("./inc_store.js").loadWindowCache(wcKey(levelStr)) || require("./inc_store.js").loadWindowCache(keyOf(levelStr)); return wc && GD.importWindowCache ? GD.importWindowCache(w, wc) : 0; } catch (e) { return 0; } }
-module.exports = { get, put, fromRun, humanPlan, routeOf, solve, keyOf, physicsCommit, planCommit, fresh, withWindows, windowsFresh, measureWindows, warmWindows };
+// Within one process every world of the level shares one set of windows (SHARE), so the rules measure each window once.
+const SHARE = new Map();
+function warmWindows(w, levelStr) {
+  const k = wcKey(levelStr);
+  if (!SHARE.has(k)) { const wc = require("./inc_store.js").loadWindowCache(k); if (SHARE.size > 3) SHARE.clear(); SHARE.set(k, new Map(wc && wc.v === 1 ? wc.entries : [])); }
+  GD.shareWindowCache(w, SHARE.get(k)); return SHARE.get(k).size;
+}
+// measure a route's windows and its difficulty once, on all cores, and keep them on disk for the processes and worker threads
+// that judge the level next (tools/rules.js: seven rules price every press). Nothing to do when they are there already.
+function warmRoute(L, events) {
+  const IS = require("./inc_store.js"), k = wcKey(L.levelStr), w = GD.makeWorld(L.level.objects, L.level.header), n = warmWindows(w, L.levelStr);
+  GD.measureWindows(w, events, {}); GD.difficulty(w, { events }, {});
+  const ex = GD.exportWindowCache(w); if (ex.entries.length > n) IS.saveWindowCache(k, ex);
+  return ex.entries.length;
+}
+// the route to judge a level by, whatever physics it was solved on: the first of the saved one, the one in git and the build's
+// planned presses that still clears today: {ok: true, events, from}; when every one dies, the one that gets furthest:
+// {ok: false, events, from, pct, x, why}; null with none. (get() alone answers null for a route saved on older physics, so a
+// fresh clone judged most levels with no route at all.)
+const CLEARING = new Map();
+function clearing(L, file) {
+  const key = keyOf(L.levelStr) + "|" + (file || "");
+  if (!CLEARING.has(key)) { if (CLEARING.size > 50) CLEARING.clear(); CLEARING.set(key, findClearing(L, file)); }
+  return CLEARING.get(key);
+}
+function findClearing(L, file) {
+  const cands = [], side = file && file.replace(/\.gdlvl$/, ".planned.json");
+  for (const any of [false, true]) { const s = get(L.levelStr, any); if (s && s.ok !== false && s.events) cands.push({ events: s.events, from: "saved route" }); }
+  if (side && fs.existsSync(side)) try { const j = JSON.parse(fs.readFileSync(side, "utf8")); if (j && Array.isArray(j.events)) cands.push({ events: j.events, from: "route beside the level" }); } catch (e) { /* not a route file */ }
+  const ev = require("./planned.js").plannedEvents(L.name || "", file); if (ev) cands.push({ events: ev, from: "planned presses" });
+  if (!cands.length) return null;
+  const w = GD.playWorld(GD.makeWorld(L.level.objects, L.level.header)); let best = null;
+  for (const c of cands) {
+    const r = GD.run(w, c.events), e = r.path[r.path.length - 1], x = GD.progressX(e);
+    if (r.done || (!e.dead && e.x >= w.endX)) return { ok: true, events: c.events, from: c.from };
+    if (!best || x > best.x) best = { ok: false, events: c.events, from: c.from, pct: +Math.min(100, 100 * x / w.endX).toFixed(1), x, why: e.why || "" };
+  }
+  return best;
+}
+module.exports = { get, clearing, put, fromRun, humanPlan, routeOf, solve, keyOf, physicsCommit, planCommit, fresh, withWindows, windowsFresh, measureWindows, warmWindows, warmRoute };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
