@@ -2,7 +2,7 @@
 
 Evgeni picked it on 2026-12-23 out of the four samples of CONCEPTS.md round 2: "Desktop chaos", as the first of them built into a full level.
 **The idea:** he is a file that got loose on somebody's computer. The mouse pointer is always a moment behind and closes each window he leaves; every
-program turns him into what it handles. 100.6 s, 125 presses, eleven programs, own song: **Ablixa by garlagan (NG 547615, CC BY-NC-SA, 122 BPM)**.
+program turns him into what it handles. 100.9 s, 126 presses, eleven programs, own song: **Ablixa by garlagan (NG 547615, CC BY-NC-SA, 122 BPM)**.
 
 Build: `node tools/desktopchaos.js --draw` (~20 s) -> `levels/gdlm_126_desktop_chaos.gdlvl` + `.planned.json`. `--vet i/n` checks every n-th press
 (run 0/3, 1/3, 2/3 side by side: ~20 s). `PLAN=1` prints where each program starts.
@@ -16,7 +16,7 @@ Build: `node tools/desktopchaos.js --draw` (~20 s) -> `levels/gdlm_126_desktop_c
 | 72 | 35.7 | MAIL | ship | long glides between heaps of letters, a calm, then the junk mail at double speed |
 | 96 | 47.5 | SCAN | spider | he is the bug the scanner looks for |
 | 107 | 52.9 | UNDO (CTRL Z) | cube to ball | a key throws him back the other way, one storey up, into the TRASH |
-| 128.6 | 63.6 | REDO | cube to UFO | and round again, up into the music player |
+| 129 | 63.8 | REDO | cube to UFO | and round again, up into the music player |
 | 144 | 71.1 | PLEASE WAIT | cube | the segments of a loading wheel that turns under him |
 | 160 | 79 | the crash | wave, 2x | the drawing's phrase again, faster, windows leaving trails |
 | 176 | 86.9 | CHAT | robot | up a conversation, bubble by bubble |
@@ -27,6 +27,10 @@ Build: `node tools/desktopchaos.js --draw` (~20 s) -> `levels/gdlm_126_desktop_c
   the killing edges round it, one shared shelf between two storeys. `tools/desktoplook.js` draws a program round what stands there.
 - **One rule of colour: only hot pink kills.** Everything else, whatever its colour, is safe or background.
 - The two turns fold three storeys over each other: only the storey he is in, and the one he is about to reach, are shown.
+- **A turn is seen before it happens and asks for nothing** (the `lost` check of tools/awkward.js, after Evgeni's note of 2026-12-23 that a move or turn must
+  show beforehand where play goes on): the red key throws him up, the screen's edge throws him back with a hidden pad in the air (`"pad"` while he
+  flies, lib/beatplan.js), he lands on the next storey's window and the first click comes 0.8 s after the turn (it was 0.1 s). The view climbs
+  `rise()` before the key, so that window is in the picture before he steps on it.
 - What answers him: windows dip when landed on, open a moment before him and are closed by the pointer behind him, the copy bar fills with him,
   letters part, the scanner's frame locks on, the wheel turns, bars of the player follow the song.
 

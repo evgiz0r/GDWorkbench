@@ -19,4 +19,9 @@ const R = P.room(84), w = P.beatT(12); let shut = 0; for (let t = 0; t < 110; t+
 ok(shut === 0, "the room at the wave gate reaches as high as a held button takes him (" + shut + " ticks short)");
 P.gate("ball", 20); ok(P.state().mode === "ball", "a gate changes the mode"); P.gate("mini", 20.5); ok(!!P.state().mini, "a size gate shrinks him");
 const f = x => 100 + Math.sin(x / 200) * 40; ok(BP.edge(f, 0, 900, -1).every(s => s.y + +s.props[32] * BP.SAW_R <= f(s.x) + 6), "an edge's saws stay on their side of the line");
+// a pad he flies into: thrown up by one, thrown on by a second in the air, no press in between
+const Q = BP.plan({ GD, period, t0, y: 600, speed: "1x", mode: "cube", name: "air" }); Q.ground([[2, "bigpad"], [2.8, "pad", { y: 8 }], [4.6, "jump", { y: 8 }]], 6, { base: 495 });
+const air = Q.kicks.find(q => q.air), qs = BP.solids(GD, Q, BP.edges(Q)).objects, qr = GD.run(GD.makeWorld(qs, Q.header), Q.events);
+ok(!!air && Q.events.filter(e => e.type === "press").length === 1, "a pad in the air throws him on without a press");
+ok(qr.path.length > Q.path.length - 3 && Math.abs(qr.path[Q.path.length - 4].y - Q.path[Q.path.length - 4].y) < 1, "and the finished level flies the same there");
 process.exit(bad ? 1 : 0);
