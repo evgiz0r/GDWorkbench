@@ -55,6 +55,8 @@ function make(o, X) {
     if (last) { const fg = grav !== 1, fs = spd !== base;
       if (fs) { g.speed = base; k = fg ? "both" : "speed"; } else k = fg ? "grav" : "none"; }
     g.k = k; });
+  const isl0 = o.islands ?? 1;   // with structures to fly round (below) the walls run calm and wide, and a gate that carries no portal is no pinch
+  if (isl0 > 0) for (let i = gates.length - 1; i >= 0; i--) if (gates[i].k === "none") gates.splice(i, 1);
   // ---- the world: the entry floor, the gate portals so far, the zoom pair; o.runFloor / runMode / runRoof = the run-up the
   // level really has in front (typebuild runOn, g184: Hellgate v15's ship was planned from the ground run-up, came in off a
   // jump-in from a floor 5 rows up, and the level's solver patched 4 s of it with 0-tick taps)
@@ -158,19 +160,42 @@ function make(o, X) {
   // a corridor of ONE height wins over FULL slack (tests/smoothship.js: within 1.5 rows): slack 1 where the full one spreads
   // it, but never 0 (g192, Hellgate 1:34 v23 s10 seed 60514 at 67-68 s: the 0-slack fallback left 3 inputs with 1-tick strict
   // windows, 8 of 18 under 2 ticks): a fair ship wins over an even one, so the slack-1 corridor stays even when it is uneven
-  const airAdd = (o.air ?? airRows(d)) * 15; if (process.env.SMOOTHDBG) console.error("smoothship: d", d, "air", airAdd / 15);
+  const airAdd = ((o.air ?? airRows(d)) + (isl0 > 0 ? mix(1.6, 2.4) : 0)) * 15; if (process.env.SMOOTHDBG) console.error("smoothship: d", d, "air", airAdd / 15);
   let cw = null; for (const k of [...new Set([SLK, Math.min(SLK, 3), Math.min(SLK, 2), Math.min(SLK, 1)])].filter(k => k > 0 || SLK === 0)) { const slackP = slackOf(k);
   const cwk = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), graceTo: graceP.length ? Math.max(...graceP.map(q => q[0])) + 4 : 0, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
-    consistent: true, centreWin: mix(0.9, 0.6), minHalf: Math.max(0, (roomRows(d) + (o.roomAdd || 0)) * 30 / 2 - m), halfAdd: airAdd, yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
-  if (cwk) cw = cwk; if (cw && cw.gap && cw.gap.max - cw.gap.min <= 45) break; }
+    consistent: true, exitFloor: o.exitFloor, exitRoof: o.exitRoof, exitEase: o.exitEase, centreWin: o.snake ? +o.snake : isl0 > 0 ? mix(3.2, 2) : mix(0.9, 0.6), minHalf: Math.max(0, (roomRows(d) + (o.roomAdd || 0)) * 30 / 2 - m), halfAdd: airAdd, yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8) });
+  if (cwk) { cw = cwk; cw.env = slackP; } if (cw && cw.gap && cw.gap.max - cw.gap.min <= 45) break; }
   if (!cw) return fail(7);
   cw.free.push(...zoomObjs());
+  // SOMETHING TO FLY ROUND (Evgeni 2026-12-23 on the full Hellgate: "the ship looks a bit too open at many times. It's not bad, but it's
+  // lacking some variety", "these random saws in the ship also look meh"): a wide smooth corridor alone asks nothing of the ship. At
+  // the turns of the flight a structure grows out of the wall it turns away from: a spire standing under each climb's top, one hanging
+  // over each dive's bottom, now and then both at one column (a window). They stay clear of every flight the walls stay clear of (the
+  // slack, the way in's grace) by the tier's air. o.islands: 0 = none, 1 = at every turn that has room (default 1)
+  const isl = o.islands ?? 1, isles = [];
+  if (isl > 0) { const K = 6, fl = cw.curves.floor, cl = cw.curves.roof, G = cw.map.map(l => l.split("")), env = path.concat(graceP, cw.env), airR = mix(1.15, 0.6), gr = graceP.length ? Math.max(...graceP.map(q => q[0])) + 1 : 6;
+    const at = (cc, r) => r < 0 || r >= H || cc < 0 || cc >= W ? "#" : G[H - 1 - r][cc], put = (cc, r, t) => { if (r >= 0 && r < H && cc >= 0 && cc < W && at(cc, r) === ".") G[H - 1 - r][cc] = t; };
+    const span2 = (a, b) => { let lo = 1e9, hi = -1e9; for (const [x, y] of env) if (x > a - 0.6 && x < b + 0.6) { lo = Math.min(lo, y - 15); hi = Math.max(hi, y + 15); } return [lo / 30, hi / 30]; };
+    // the flight's turns: a top (up: the ship goes over a spire) or a bottom
+    const turns = []; { const st = Math.max(1, Math.round(0.25 * 30 / dx0)), wn = Math.round(1.6 * 30 / dx0); for (let i = wn; i < path.length - wn; i += st) { const y = path[i][1]; let top = true, bot = true; for (let k = i - wn; k <= i + wn; k += st) { if (path[k][1] > y + 0.01) top = false; if (path[k][1] < y - 0.01) bot = false; }
+      if (top !== bot) turns.push({ c: path[i][0], up: top }); } }
+    let lastC = -99; for (const t of turns) { const w = R.int(2, 4), a = Math.round(t.c - w / 2), b = a + w; if (a < gr || b > W - 6 || a - lastC < 4.5 || gates.some(g => Math.abs(g.c - t.c) < 4) || R() > isl) continue;
+      const [lo, hi] = span2(a, b), kind = (up) => { // one spire: rows from the wall to the flight less the air
+        const i0 = Math.round(a * K), i1 = Math.round(b * K); let n = 0;
+        if (up) { const f = Math.min(...fl.slice(i0, i1 + 1)) / 30, fm = Math.max(...fl.slice(i0, i1 + 1)) / 30, tp = Math.floor(lo - airR); if (tp - fm < 1.4) return 0;
+          for (let cc = a; cc < b; cc++) for (let r = Math.max(0, Math.floor(f) - 1); r < tp; r++) { const edge = r === tp - 1; if (edge && cc === a) put(cc, r, "/"); else if (edge && cc === b - 1) put(cc, r, "\\"); else put(cc, r, "#"); } n = tp - fm; }
+        else { const f = Math.max(...cl.slice(i0, i1 + 1)) / 30, fm = Math.min(...cl.slice(i0, i1 + 1)) / 30, bt = Math.ceil(hi + airR); if (fm - bt < 1.4) return 0;
+          for (let cc = a; cc < b; cc++) for (let r = bt; r <= Math.min(H - 1, Math.ceil(f)); r++) { const edge = r === bt; if (edge && cc === a) put(cc, r, "7"); else if (edge && cc === b - 1) put(cc, r, "r"); else put(cc, r, "#"); } n = fm - bt; }
+        return n; };
+      const n = kind(t.up); let n2 = 0; if (R() < 0.3) n2 = kind(!t.up); if (n || n2) { lastC = b; isles.push({ c: a, w, up: t.up, rows: +n.toFixed(1), other: +n2.toFixed(1) }); } }
+    cw.map = G.map(l => l.join("")); }
+  delete cw.env;
   // presses: [start, end] columns of each hold (base-speed time)
   const presses = []; for (let t = 0; t < held.length; t++) if (held[t] && !held[t - 1]) { let u = t; while (held[u + 1]) u++;
     presses.push([+(t * dx0 / 30).toFixed(4), +((u + 1) * dx0 / 30).toFixed(4)]); t = u; }
   const pth = []; for (let i = 0; i < path.length; i += 8) pth.push([+path[i][0].toFixed(2), +(path[i][1] / 30 - 0.5).toFixed(2)]);
   const holdC = presses.map(p => p[1] - p[0]);
-  return Object.assign(cw, { mode: "ship", presses, path: pth, zoom: z, gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed",
+  return Object.assign(cw, { mode: "ship", presses, path: pth, isles, zoom: z, gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed",
     flight: { holds: presses.length, longest: holdC.length ? +Math.max(...holdC).toFixed(2) : 0, span: +((Math.max(...path.map(p => p[1])) - Math.min(...path.map(p => p[1]))) / 30).toFixed(1) } });
 }
 module.exports = { make };

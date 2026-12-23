@@ -3992,7 +3992,7 @@ function make0(key, opts = {}) {
       if (Math.abs(miss) <= 0.75) break; ask = ask - 0.7 * miss; }
     return best; }
   const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "runFloor", "runMode", "runRoof", "runPost", "runShift", "paceMul", "roomAdd", "air", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear", "clearAdd", "zoom", "swingAmp", "drift", "airAdd"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "runFloor", "runMode", "runRoof", "runPost", "runShift", "paceMul", "roomAdd", "air", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear", "clearAdd", "zoom", "swingAmp", "drift", "airAdd", "snake", "exitFloor", "exitRoof", "exitEase", "islands", "gravGates"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
   if (Array.isArray(opts.motifs)) o.motifs = opts.motifs.slice(); if (opts.gapRows != null) o.gapRows = +opts.gapRows;   // motifwave (tools/wavemotif.js)
   if (Array.isArray(opts.gateKinds)) o.gateKinds = opts.gateKinds.slice();   // a list of names: +list was NaN, so the brief's gate order never reached smoothship / smoothswing and no piece could be cached (g200, 2026-12-21)
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
@@ -4146,7 +4146,8 @@ function make0(key, opts = {}) {
     // ball / spider (Evgeni 2026-11-28, played in GD: "if you can just not click and it passes you to the next clicks then
     // thats a skip"): a flip and its flip back left out together must die too
     if (["ball", "spider"].includes(r.mode)) for (let i = 0; i + 1 < r.presses.length; i++) unhold(key, r, LC2, i, i + 1); }
-  if (LC2 && r.presses && r.planOk && !r.dual && (r.mode === "ship" || r.mode === "wave") && opts.hazFill !== false) hazFill(key, r, LC2, o.tier0 ?? (typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2));
+  if (LC2 && r.presses && r.planOk && !r.dual && (r.mode === "ship" || r.mode === "wave") && opts.hazFill !== false && !r.isles)   // (a smooth ship flies round structures of its own, not saws strewn between them: Evgeni 2026-12-23, "these random saws in the ship also look meh")
+    hazFill(key, r, LC2, o.tier0 ?? (typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2));
   if (LC2 && r.presses && r.planOk && !r.dual && opts.blockers > 0) r.blockers = blockers(key, r, LC2, Math.min(1, +opts.blockers), o.seed);
   // release windows (opts.releaseWin; Evgeni 2026-11-30: "you click and have to release not to jump again ... from a blue orb
   // close to the ground its sometimes really really hard"): how long each press may stay down, for typebuild's seed score
@@ -4360,7 +4361,7 @@ function make0(key, opts = {}) {
         if (er(f.path) > Math.max(0.75, er(r.path) + 0.25)) continue; }
       if (f) { r.map = f.map; r.presses = f.presses; if (f.path && f.path.length) r.path = f.path; r.tailFill = p; break; } } }
   if (r.map && LC && r.presses && r.presses.length && r.planOk && LAND_CLOSE.has(key) && !r.dual && opts.closeLandings !== false) closeLandings(key, r, LC);
-  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FORCE_ALL.has(r.mode) && !r.dual && opts.forceAll !== false) forceAll(key, r, LC2);
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FORCE_ALL.has(r.mode) && !r.isles && !r.dual && opts.forceAll !== false) forceAll(key, r, LC2);
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.mode === "ship" && !r.dual && Array.isArray(r.presses[0]) && opts.busyFill !== false)
     shipBusy(key, r, LC2, o.tier0 ?? TIERS.normal, +o.speed || 1, o.exit);
   // (after the busy fill: its extra presses open slides of their own)
@@ -4422,6 +4423,12 @@ function make0(key, opts = {}) {
     for (const [c, row] of e) g[H - 1 - row][c] = "."; r.map = g.map(l => l.join("")); r.edgeSpikes = (r.edgeSpikes || 0) + e.length; } }
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && SLIDE_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft) {
     const n0 = r.slidesClosed || 0; delete r.slidesLeft; closeSlides(key, r, LC2, typeof opts.tier === "string" ? opts.tier : null); if (r.slidesClosed) r.slidesClosed += n0; else if (n0) r.slidesClosed = n0; }
+  // NO STRAY SAWS IN A SMOOTH SHIP (Evgeni 2026-12-23: "these random saws in the ship also look meh"): it has structures of its own to
+  // fly round, so a loose saw the passes above put in the air stays only when taking it out opens a lazy slide. r.strayOut = taken out
+  if (r.isles && r.map && r.planOk && r.presses && !opts.draft) { const lazyOf = m => { const q = slidesOfPlan(Object.assign({}, r, { map: m })); return q ? q.reduce((n, x) => n + x.skipped, 0) : Infinity; };
+    let base = lazyOf(r.map), out = 0; if (base < Infinity) for (let y = 0; y < r.map.length; y++) for (let x = 0; x < r.map[y].length; x++) if (/[oqs]/.test(r.map[y][x])) {
+      const m2 = r.map.map((l, i) => i === y ? l.slice(0, x) + "." + l.slice(x + 1) : l), n = lazyOf(m2); if (n <= base) { r.map = m2; base = n; out++; } }
+    if (out) r.strayOut = out; }
   const z = (LS.SECTIONS || []).find(s => s.key === key);
   // a section taller than 12 rows asks the builder to zoom out (Evgeni 2026-11-27: "maybe we need to zoom out a bit to allow
   // bigger gameplay"): camera zoom trigger 1913 at 0.85 over it, back to 1 after

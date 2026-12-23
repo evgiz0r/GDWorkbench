@@ -37,22 +37,25 @@ function make(o, X) {
   const C = ctx(Object.assign({ cols: 60 }, o), BAND), { R, d, mix, W, style, onBeat, entry } = C;
   // A WIDER SWING (Evgeni 2026-12-23 on the full Hellgate: "the swing seems a bit too hard ... better to put a bit more swingy
   // routes, a bit more coverage over the screen"): o.zoom (0.75-1) zooms out before the swing portal, so GD's band is 10 / zoom
-  // rows (as tools/smoothship.js); o.swingAmp = rows from the middle to a turn (default 1.7 easy .. 1.2 hard); o.drift = how many
-  // columns the corridor's own climbs and dives take (shorter = wavier route); o.airAdd = units of air more on each side
+  // rows (as tools/smoothship.js); o.swingAmp = rows from the middle to a turn (default 2.7 easy .. 1.7 hard, since 2026-12-23); o.drift = how many
+  // columns the corridor's own climbs and dives take (shorter = wavier route); o.airAdd = units of air more on each side;
+  // o.snake (columns, 0.5-1.2, on by default, 0 = off): the corridor bends with every swing instead of running level round all of them, so the walls
+  // themselves swing (his next note, the same day: "the swing is not swingy enough yet")
   const zm = o.zoom ? clamp(+o.zoom, 0.7, 1) : 1;
   const e = entry(0, zm < 1 && o.entry != null ? 8 : 5), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = zm < 1 ? bandLo + Math.ceil(BAND / zm) + 1 : bandLo + BAND;
   const m = Math.round(mix(30, 14)) + (+o.airAdd || 0), gm = Math.round(mix(22, 9)) + (+o.airAdd || 0) / 2;   // units of air: along the corridor, at a gate
   const minGap = Math.round(mix(95, 55) / (style.pace ? style.pace(W / 2) : 1));   // ticks between flips at least
   // ---- the gates: columns and kinds
+  // (Evgeni 2026-12-23: "no need to put gravity into the swing": gravity gates only when asked, o.gravGates or o.gateKinds)
   const gates = []; { const n = W < 20 ? 0 : W < 40 ? 1 : Math.max(2, Math.round((W - 12) / (R.int(22, 30)))), span = (W - 14) / Math.max(1, n);
     for (let i = 0; i < n; i++) gates.push({ c: Math.round(8 + span * (i + 0.5) + (R() - 0.5) * span * 0.3) }); }
   const base = o.speedName || "1x", SP = ["0.5x", "1x", "2x", "3x"], LET = { "0.5x": "0", "1x": "1", "2x": "2", "3x": "3", "4x": "4" };
   let grav = 1, spd = base;
   const reach = d >= 0.7 ? 2 : 1, bi = SP.indexOf(base) < 0 ? 1 : SP.indexOf(base);
   gates.forEach((g, i) => { const last = i === gates.length - 1, want = o.gateKinds ? o.gateKinds[i % o.gateKinds.length] : null;
-    let k = want || (last ? "none" : R() < mix(0.3, 0.1) ? "none" : R() < 0.55 ? "grav" : "speed");
+    let k = want || (last ? "none" : R() < mix(0.3, 0.1) ? "none" : R() < (o.gravGates ? 0.55 : 0) ? "grav" : "speed");
     if (last && !want && grav === 1 && spd === base) k = "none";   // nothing to put back: a plain pinch
-    if (!last && i === gates.length - 2 && !want && k === "none") k = R() < 0.6 ? "grav" : "speed";   // at least one change in the piece
+    if (!last && i === gates.length - 2 && !want && k === "none") k = R() < (o.gravGates ? 0.6 : 0) ? "grav" : "speed";   // at least one change in the piece
 
     if (k === "speed" && o.speedGates != null && !o.speedGates) k = "grav";   // one speed (tower floors: the floor's time is its song part)
     if (k === "grav") grav = -grav;
@@ -86,7 +89,7 @@ function make(o, X) {
   const bnd = zm < 1 ? run(T0).s : null; if (bnd && (bnd.mode !== "swing" || bnd.floorY == null)) return fail(22);
   const lo0 = bnd ? bnd.floorY + m + 29 : (bandLo + 1) * 30 + m + 15, hi0 = bnd ? bnd.ceilY - m - 29 : (H - 1) * 30 - m - 15, mid0 = (lo0 + hi0) / 2, room = (hi0 - lo0) / 2;
   if (room < 30) return fail(23);
-  const A = Math.min(room, o.swingAmp ? o.swingAmp * 30 : mix(50, 36)), mAmp = Math.max(0, room - A), P1 = o.drift ? o.drift * (0.85 + 0.3 * R()) : R.int(28, 46), ph = R() * 6.283;
+  const A = Math.min(room, (o.swingAmp ?? mix(2.7, 1.7)) * 30), mAmp = Math.max(0, room - A), P1 = o.drift ? o.drift * (0.85 + 0.3 * R()) : R.int(25, 36), ph = R() * 6.283;
   const center = c => mid0 + mAmp * Math.sin(6.283 * c / P1 + ph);
   const zone = c => [center(c) - A, center(c) + A];
   const freeze = c => gates.some(g => !(g.k === "grav" || g.k === "both") && c > g.c - 2.2 && c < g.c + 1.6);   // no flip near a gate
@@ -150,7 +153,7 @@ function make(o, X) {
   const fin = run(endT); if (fin.s.dead) return fail(4);
   const path = fin.P.map(p => [p.x / 30 - Wd.L.x0, p.y]).filter(p => p[0] > -1 && p[0] < W + 1);
   if (o.smooth !== false) { const cw = curvedWalls({ W, H, bandLo, e, path, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
-      consistent: o.consistent !== false, centreWin: mix(2.2, 1.2), ...(bnd ? { yLo: bnd.floorY + 8, yHi: Math.min(bnd.ceilY - 8, H * 30 - 8) } : {}) });
+      consistent: o.consistent !== false, centreWin: +(o.snake ?? mix(0.8, 1)) || mix(2.2, 1.2), exitFloor: o.exitFloor, exitRoof: o.exitRoof, ...(bnd ? { yLo: bnd.floorY + 8, yHi: Math.min(bnd.ceilY - 8, H * 30 - 8) } : {}) });
     if (!cw) return null; cw.free.push(...zoomObjs());
     const presses = taps.map(t => +((t - T0) * dx0 / 30).toFixed(4));
     const pth = []; for (let i = 0; i < path.length; i += 8) pth.push([+path[i][0].toFixed(2), +(path[i][1] / 30 - 0.5).toFixed(2)]);
@@ -234,6 +237,29 @@ function curvedWalls(P) {
     // rises to it slides on GD's band roof instead of hitting the wall's hidden saws -- tools/smoothship.js)
     let fl = smooth(limF, tF, 1).map(v => clamp(v, yLo, yHi - 48)), cl = smooth(limC, tC, -1).map((v, i) => clamp(v, yLo + 48, P.graceTop && xs(i) <= (P.graceTo || 0) ? Math.max(yHi, P.graceTop) : yHi));
     for (let i = 0; i <= K * 2; i++) fl[i] = Math.min(fl[i], i <= K ? eY : fl[i]);
+    // NO HOOKS IN A CURVE (2026-12-23): where the room asked for ends at once (the way in's grace stretch, a gate) the wall used to snap
+    // back in a column. The walls only ever open here: no steeper than MAXS, then rounded, never past what the flight needs
+    if (P.consistent) { const MAXS = 0.75 * 30 / K;
+      for (let i = 1; i < N; i++) { cl[i] = Math.max(cl[i], cl[i - 1] - MAXS); fl[i] = Math.min(fl[i], fl[i - 1] + MAXS); }
+      for (let i = N - 2; i >= 0; i--) { cl[i] = Math.max(cl[i], cl[i + 1] - MAXS); if (i > 2 * K) fl[i] = Math.min(Math.max(limF[i], yLo), Math.max(Math.min(fl[i], fl[i + 1] + MAXS), fl[2 * K] - MAXS * (i - 2 * K))); }
+      // (rounded freely, then moved off by a smooth bump wherever that touched the limit, so a limit never leaves a corner)
+      const round = (f, lim, sgn, a) => { let q = f.slice(); for (let it = 0; it < 40; it++) { const t = q.slice(); for (let i = a + 1; i < N - 1; i++) t[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4; q = t; }
+        const w = 9, at = (v, i) => v[Math.max(0, Math.min(N - 1, i))], over = q.map((v, i) => Math.max(0, sgn * (v - lim[i])));
+        const mx = over.map((_, i) => { let m = 0; for (let k = -w; k <= w; k++) m = Math.max(m, at(over, i + k)); return m; });
+        let b = mx; for (let pass = 0; pass < 2; pass++) { const h = pass ? 4 : 5; b = b.map((_, i) => { let t = 0; for (let k = -h; k <= h; k++) t += at(b, i + k); return t / (2 * h + 1); }); }
+        return q.map((v, i) => i <= a ? f[i] : v - sgn * b[i]); };
+      const l1 = limF.map(v => Math.max(v, yLo)); fl = round(fl, l1, 1, 2 * K).map((v, i) => Math.max(yLo, Math.min(v, l1[i]))); cl = round(cl, limC, -1, 0).map((v, i) => Math.max(v, limC[i])); }
+    // THE WAY OUT LANDS ON WHOLE BLOCK ROWS (Evgeni 2026-12-23, the full Hellgate: "there are like weird holes when the join /
+    // restructuring happens ... we can do this connection between structures of ship and something better"): the curve used to stop
+    // wherever the flight ended, and the join's blocks began up to a row and a half off it behind a one-wide pillar. Over the last
+    // columns both walls ease onto a row's edge and stand level there, so the block structure carries the line on. P.exitFloor /
+    // exitRoof = the rows the next structure has (tools/swapsection.js, typebuild); else the nearest ones the flight leaves room for
+    { const flat = Math.round(1.5 * K), ease = Math.round((P.exitEase ?? 5) * K), end = N - 1, tail = a => a.slice(end - flat);
+      const rf = P.exitFloor != null ? P.exitFloor * 30 : Math.floor((Math.min(fl[end], ...tail(limF)) + 0.01) / 30) * 30, rc = P.exitRoof != null ? P.exitRoof * 30 : Math.ceil((Math.max(cl[end], ...tail(limC)) - 0.01) / 30) * 30;
+      for (let i = Math.max(0, end - flat - ease); i <= end; i++) { const u = Math.min(1, (i - (end - flat - ease)) / ease), k = u * u * (3 - 2 * u);
+        fl[i] = Math.min(limF[i], fl[i] + (rf - fl[i]) * k); cl[i] = Math.max(limC[i], cl[i] + (rc - cl[i]) * k); }
+      // (where the flight held the wall off the row till late, the corner onto the row is rounded, on the open side only)
+      for (let it = 0; it < 12; it++) { const f2 = fl.slice(), c2 = cl.slice(); for (let i = Math.max(1, end - flat - ease); i < end - 4; i++) { f2[i] = Math.min(fl[i], (fl[i - 1] + 2 * fl[i] + fl[i + 1]) / 4); c2[i] = Math.max(cl[i], (cl[i - 1] + 2 * cl[i] + cl[i + 1]) / 4); } fl = f2; cl = c2; } }
     for (let i = 0; i < N; i++) { if (fl[i] > limF[i] + 0.01 && fl[i] > yLo + 0.01) return fail(11); if (cl[i] < limC[i] - 0.01 && cl[i] < yHi - 0.01) return fail(12); if (cl[i] - fl[i] < 30 + 2 * gm - 1) return fail(13); }
     // the objects, x / y in units from the piece's corner
     const free = [], CH = { fill: 890, edge: 891, line: 892 }, SAW = 1705, SR = GD.objInfo(SAW).r || 32.3;
@@ -262,11 +288,11 @@ function curvedWalls(P) {
     wall(fl, true); wall(cl, false);
     // the grid keeps the join's floor at the entry, the last column's floor / roof (the exit join reads them) and the portals
     const G = grid(W, H); G.box(0, 1, 0, e - 1);
-    const lastF = Math.floor(fl[N - 1] / 30), lastC = Math.ceil(cl[N - 1] / 30);
+    const lastF = Math.floor(fl[N - 1] / 30 + 0.001), lastC = Math.ceil(cl[N - 1] / 30 - 0.001);
     for (let r = bandLo; r < lastF; r++) G.put(W - 1, r, "#"); for (let r = lastC; r < H; r++) G.put(W - 1, r, "#");
     const at = (cc, r) => r < 0 || r >= H ? "#" : G.rows()[H - 1 - r][cc];
     for (const [c, r, ch] of portals) { if (ch === "G" || ch === "N") { for (let q = r - 1; q <= r + 1; q++) if (q >= 0 && q < H && at(c, q) === ".") G.put(c, q, ch); } else if (at(c, r) === ".") G.put(c, r, ch); }
-    const gaps = cl.map((v, k) => v - fl[k]).filter((v, k) => ngOf(xs(k)) > 3 && xs(k) > Math.max(2, P.graceTo || 0) && xs(k) < W - 2);   // (not the way in's grace room, g177)
+    const gaps = cl.map((v, k) => v - fl[k]).filter((v, k) => ngOf(xs(k)) > 3 && xs(k) > Math.max(2, P.graceTo ? P.graceTo + 4 : 0) && xs(k) < W - 6.5);   // (not the way in's grace room, g177)
     return { map: G.rows(), free, colours: { 890: [38, 50, 118], 891: [140, 220, 255], 892: [70, 110, 190] }, curves: { floor: fl, roof: cl, step: 1 / K },
       gap: gaps.length ? { min: Math.round(Math.min(...gaps)), max: Math.round(Math.max(...gaps)) } : null }; }
 

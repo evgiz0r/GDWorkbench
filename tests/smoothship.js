@@ -15,7 +15,7 @@ for (const tier of ["easy", "hard", "extreme"]) for (const seed of [1, 2]) {
   ok(c.ok, `${tier} ${seed}: its ${z.presses.length} holds clear it${c.ok ? "" : ` (dies at col ${c.dieCol}: ${c.why})`}`);
   const none = quiet(() => LC.planCheck(Object.assign({ key: "smoothship" }, z, { presses: [] })));
   ok(!none.ok && /saw/.test(none.why || ""), `${tier} ${seed}: no presses -> dies on the hidden saws (col ${none.dieCol})`);
-  ok(z.gap && z.gap.max - z.gap.min <= 45, `${tier} ${seed}: one corridor height off the gates (${z.gap && (z.gap.min / 30).toFixed(1)}-${z.gap && (z.gap.max / 30).toFixed(1)} rows)`);
+  ok(z.gap && z.gap.max - z.gap.min <= (z.isles ? 120 : 45), `${tier} ${seed}: a steady corridor height off the gates, ${(z.isles || []).length} structures to fly round (${z.gap && (z.gap.min / 30).toFixed(1)}-${z.gap && (z.gap.max / 30).toFixed(1)} rows)`);
   ok(z.flight.span >= 4 && z.flight.longest >= 3, `${tier} ${seed}: up and down over ${z.flight.span} rows, longest hold ${z.flight.longest} columns`);
   const zo = (z.free || []).filter(f => f.id === 1913);
   ok(z.zoom === 1 ? zo.length === 0 : zo.length === 2 && (z.free || []).filter(f => f.id === 1916).length === 2, `${tier} ${seed}: zoom ${z.zoom}${z.zoom < 1 ? " out and back, with its camera offsets" : ""}`);
