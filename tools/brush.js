@@ -49,4 +49,11 @@ function brush({ c, out }) {
     for (let i = 0; i < n; i++) { const a = x0 + i * d, b = a + d, ya = f(a), yb = f(b), l = Math.hypot(d, yb - ya); B.put(211, (a + b) / 2, (ya + yb) / 2, { ch: C(col, o), z, zo, sx: (l + w * 0.35) / 30, sy: w / 30, rot: -Math.atan2(yb - ya, d) * DEG, groups: gl(g) }); } };
   return B;
 }
-module.exports = { brush, hex, mix, rng, rights, MAXW };
+// a thorn that stands on a sloping edge a -> b: its foot lies along the edge and its point is square to it, over it (side 1) or under it (side -1).
+// An upright triangle on a steep edge hangs in the air on one side (Evgeni 2026-12-23: "it looks like the spike is on the air"). Three points for
+// B.poly. at = where on the edge (0..1), half = half the foot, h = the height from `lift` units over the edge, lean = how far the point leans along it
+function thorn(a, b, side, { at = 0.5, half = 10, h = 22, lift = 0, lean = 0 } = {}) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, nx = -side * uy, ny = side * ux, x = a[0] + dx * at + lift * nx, y = a[1] + dy * at + lift * ny;
+  return [[x - half * ux, y - half * uy], [x + half * ux, y + half * uy], [x + h * (nx + lean * ux), y + h * (ny + lean * uy)]];
+}
+module.exports = { brush, hex, mix, rng, rights, thorn, MAXW };

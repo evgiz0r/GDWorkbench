@@ -8,7 +8,7 @@
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const { GD, writeGdlvl } = require("./io.js"), BP = require("../lib/beatplan.js"), K = require("./scenekit.js"), FX = require("./effects.js"), KIT = require("./fxkit.js"), SG = require("./signature.js"), EDGE = require("./gdedge.js"), GLYPH = require("./glyphs.js");
-const { tuckEnd } = require("./islandkit.js"), { brush, mix, hex, rng } = require("./brush.js"), { Drum } = require("./drum.js"), { flatGate } = require("./flatgate.js"), PLACES = require("./turnplaces.js"), PLAY = require("./turnplay.js"), { SKINS, SKY, rnd, mod } = require("./turnskins.js");
+const { tuckEnd } = require("./islandkit.js"), { brush, mix, hex, rng, thorn } = require("./brush.js"), { Drum } = require("./drum.js"), { flatGate } = require("./flatgate.js"), PLACES = require("./turnplaces.js"), PLAY = require("./turnplay.js"), { SKINS, SKY, rnd, mod } = require("./turnskins.js");
 const { SONG, PERIOD, T0, Y0, B, ENDB } = PLAY, ROOT = path.resolve(__dirname, ".."), TPS = 240;
 const NAME = "GDLM 123 turning tower", BASE = "gdlm_123_turning_tower";
 const W = 30, SLICES = 64, TURN = W * SLICES, R = TURN / (2 * Math.PI), RAIL = 13, STEP = 14, STOP = 60;   // one turn = 1920 units = 7.7 s at 1x
@@ -85,11 +85,11 @@ function dress(L, opt = {}) {
             if (m1 > m0) rect(xa, m0 - 0.2, xb, m1 + 0.2, col, "B2", zo, g); if (Math.abs(B1 - B0) > 0.5) tri(xa, xb, m1, Math.abs(B1 - B0), col, "B2", zo, g, B1 > B0 ? 1 : 0); if (Math.abs(A1 - A0) > 0.5) tri(xa, xb, m0, -Math.abs(A1 - A0), col, "B2", zo, g, A1 < A0 ? 1 : 0); } };
           strip(() => 0, h => h + 8, S.ink, 12); strip(() => 0, h => h + 5, S.ledge.body, 14); if (thick > 8) bar(x0 - 1, a + d * (h0 * 0.66 + 2.5), x1 + 1, b + d * (h1 * 0.66 + 2.5), 5, S.ledge.trim, "B2", 15, g); if (k % 4 === 0 && thick > 30) disk(X, (a + b) / 2 + d * thick * 0.4, 9, 9, S.ledge.trim, "B2", 15, g); }
         bar(x0 - 2, a, x1 + 2, b, 13, S.ink, "B2", thick > 3 ? 21 : 23, g); bar(x0 - 2, a, x1 + 2, b, 8.5, S.rail, "B2", 24, g); // each thorn stands on its bit of the band: its foot along it, its point square to it (upright ones hung in the air where the way is steep)
-        const len = Math.hypot(W, b - a), ux = W / len, uy = (b - a) / len, nx = d * uy, ny = -d * ux, v = thick > 20 ? 0.72 : 1, lean = thick > 20 ? 0 : 0.2 * Math.sin(k * 1.7) - 0.1;
-        for (const u of thick > 20 ? [-7.5, 7.5] : [0]) { const px = X + u + 5 * nx, py = a + (b - a) * (0.5 + u / W) + 5 * ny; for (const [w2, h2, col, zo] of [[11, 24, S.ink, 16], [8.5, 20.5, RIM, 17], [5.4, 15, RED, 18]]) poly([[px - w2 * v * ux, py - w2 * v * uy], [px + w2 * v * ux, py + w2 * v * uy], [px + h2 * v * (nx + lean * ux), py + h2 * v * (ny + lean * uy)]], col, "B2", zo, g); } }); } }
+        const v = thick > 20 ? 0.72 : 1, lean = thick > 20 ? 0 : 0.2 * Math.sin(k * 1.7) - 0.1;
+        for (const u of thick > 20 ? [-7.5, 7.5] : [0]) for (const [w2, h2, col, zo] of [[11, 24, S.ink, 16], [8.5, 20.5, RIM, 17], [5.4, 15, RED, 18]]) poly(thorn([x0, a], [x1, b], -d, { at: 0.5 + u / W, half: w2 * v, h: h2 * v, lift: 5, lean }), col, "B2", zo, g); }); } }
 
   // ---- THE LEDGES: dark, one lit edge to stand on. Ahead of him they swing up into place while they come into the view and stand still a second before
-  // he needs them (tools/readmove.js), behind him some let go; a landing dips them and
+  // he needs them (tools/awkward.js "lost"), behind him some let go; a landing dips them and
   // lights their edge
   const press = P.events.filter(e => e.type === "press").map(e => at[e.tick]).filter(q => q && q.grounded);
   P.pads.forEach((p, i) => { if (!on((p.x0 + p.x1) / 2)) return; const d = p.dir, last = p === deck, flat = p.up = D.of(p.x0) || D.of(p.x1) || p.x0 < 470 || last ? null : c.group(), n = Math.max(1, Math.round((p.x1 - p.x0) / W)), w = (p.x1 - p.x0) / n, dip = c.group(), lt = c.hideAtStart(c.group()), T = (y0, y1) => [Math.min(p.y - d * y0, p.y - d * y1), Math.max(p.y - d * y0, p.y - d * y1)];

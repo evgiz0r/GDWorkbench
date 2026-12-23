@@ -73,8 +73,9 @@ function layout(o = {}) {
     // ---- THE ROCKET, night. The drop, twice as fast
     }],
     [272, () => { P.speed("2x", 272);
-    G([[273, "jump", { y: 1 }], [274.5, "jump", { y: 1, spikes: 1 }], [276, "jump"], [276.75, "yellow", { y: 3 }], [278.5, "jump", { y: 4 }], [280, "jump"], [280.5, "blue", { y: 8 }], [282, "jump", { y: 7 }], [283.5, "jump"], [284, "blue", { y: 3 }], [285.5, "jump", { y: 3, spikes: 1 }], [287, "pad", { y: 7 }],
-      [289, "jump", { y: 7, spikes: 2 }], [290.5, "jump"], [291, "dash", { hold: 1.5, y: 7 }], [294, "jump", { y: 8 }], [295.5, "jump"], [296.25, "yellow", { y: 10 }], [298, "jump", { y: 10, spikes: 1 }], [299.5, "jump"], [300, "dash", { hold: 1.5, y: 10 }], [302.75, "jump", { y: 11 }]], 304);
+    // (the ceiling after the first blue orb is far off: near it a normal tap is still down when he lands there, and he jumps again)
+    G([[273, "jump", { y: 1 }], [274.5, "jump", { y: 1, spikes: 1 }], [276, "jump"], [276.75, "yellow", { y: 3 }], [278.5, "jump", { y: 4 }], [280, "jump"], [280.5, "blue", { y: 11 }], [282, "jump", { y: 10 }], [283.5, "jump"], [284, "blue", { y: 6 }], [285.5, "jump", { y: 6, spikes: 1 }], [287, "pad", { y: 10 }],
+      [289, "jump", { y: 10, spikes: 2 }], [290.5, "jump"], [291, "dash", { hold: 1.5, y: 10 }], [294, "jump", { y: 11 }], [295.5, "jump"], [296.25, "yellow", { y: 13 }], [298, "jump", { y: 13, spikes: 1 }], [299.5, "jump"], [300, "dash", { hold: 1.5, y: 13 }], [302.75, "jump", { y: 14 }]], 304);
     }],
     [304, () => { P.gate("ball", 304); roof(4);
     G([[305, "jump", { y: 4 }], [306, "jump", { y: 0 }], [307, "jump", { y: 4 }], [308, "fall", { y: 5 }], [309, "jump", { y: 1 }], [310, "jump"], [310.5, "yellow", { y: 5 }], [312.5, "jump", { y: 1 }], [313.5, "jump", { y: 5 }], [314.5, "jump", { y: 2 }], [315.25, "fall", { y: 1 }], [316, "jump", { y: 5 }], [317, "jump", { y: 2 }], [318, "jump", { y: 6 }], [319, "fall", { y: 7 }],
