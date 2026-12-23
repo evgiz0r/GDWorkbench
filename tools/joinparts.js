@@ -5,7 +5,7 @@
 // WHY, per join of a typebuild level: the section before's empty end (its last press to the join), the join's own columns
 // (lib/scenejoin.js's core + typebuild's lead / tail / settle / flex), and the next section's empty start (the piece's first
 // column to its first press), in seconds along the saved route. Needs the spec's sectionsInfo (typebuild writes it) and a
-// saved route (tools/shiproom.js routeOf).
+// saved route (tools/shiproom.js routeOf). "across" is the longest wait between two inputs over all three (presses in the join count).
 //   LONG  a join over JOIN_S (0.6 s, about 6 columns at 1x)
 //   TAIL  a section's empty end over EDGE_S (0.4 s)      HEAD  an empty start over EDGE_S
 // ofLevel(file, specFile) -> {joins: [{k, mode, tail, join, head, across, cols}], issues}
@@ -27,7 +27,9 @@ function ofLevel(file, specFile, o = {}) {
     const before = Math.max(pt.filter(t => t < jA).pop() ?? -1, rel.filter(t => t < jA).pop() ?? -1), after = pt.find(t => t >= jB);
     if (before < 0 || after == null) continue;
     const r = { k, mode: s.mode, from: S[k - 1].mode, at: +jA.toFixed(2), cols: p0 - s.from, tail: +(jA - before).toFixed(2), join: +(jB - jA).toFixed(2), head: +(after - jB).toFixed(2) };
-    r.across = +(r.tail + r.join + r.head).toFixed(2); out.joins.push(r);
+    // across = the longest wait between two inputs over the whole join: presses inside the join count (GDLM 130, 2026-12-23: 1.60 s was said
+    // for a join with 5 inputs in it, longest wait 0.77 s)
+    const all = [before, ...pt, ...rel, after].filter(t => t >= before && t <= after).sort((x, y) => x - y); r.across = +Math.max(...all.slice(1).map((t, i) => t - all[i])).toFixed(2); out.joins.push(r);
     const at = `${r.from} -> ${r.mode} at ${r.at} s`;
     if (r.join > (o.join ?? JOIN_S)) out.issues.push(`LONG: ${at}: the join is ${r.join} s (${r.cols} columns)`);
     if (r.tail > (o.edge ?? EDGE_S)) out.issues.push(`TAIL: ${at}: ${r.tail} s from the last input to the join`);
@@ -41,7 +43,7 @@ if (require.main === module) {
   const r = ofLevel(f, opt("--spec"));
   if (a.includes("--json")) { console.log(JSON.stringify(r)); process.exit(0); }
   const med = k => { const v = r.joins.map(j => j[k]).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : 0; };
-  console.log(`${path.basename(f)}: ${r.joins.length} joins; median tail ${med("tail")} s + join ${med("join")} s (${med("cols")} columns) + head ${med("head")} s = across ${med("across")} s`);
-  for (const j of r.joins) console.log(`   s${j.k} ${j.from.padEnd(7)}-> ${j.mode.padEnd(7)} ${String(j.at).padStart(6)} s  tail ${j.tail.toFixed(2)}  join ${j.join.toFixed(2)} (${j.cols} col)  head ${j.head.toFixed(2)}  = ${j.across.toFixed(2)} s`);
+  console.log(`${path.basename(f)}: ${r.joins.length} joins; median tail ${med("tail")} s + join ${med("join")} s (${med("cols")} columns) + head ${med("head")} s ; longest wait ${med("across")} s`);
+  for (const j of r.joins) console.log(`   s${j.k} ${j.from.padEnd(7)}-> ${j.mode.padEnd(7)} ${String(j.at).padStart(6)} s  tail ${j.tail.toFixed(2)}  join ${j.join.toFixed(2)} (${j.cols} col)  head ${j.head.toFixed(2)}  longest wait ${j.across.toFixed(2)} s`);
   for (const i of r.issues) console.log("   " + i);
 }

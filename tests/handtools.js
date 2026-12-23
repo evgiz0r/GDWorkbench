@@ -17,6 +17,11 @@ const again = rows => { const q = JSON.parse(JSON.stringify(spec)); q.objects.pu
 const holes = T("joinseal").seal(S.objs, S.run.path, 20, 40), cells = new Set(holes.map(r => r[1] + "," + r[2]));
 for (const k of ["30,0", "31,0"]) assert(cells.has(k), "the hole at " + k + " is closed (kept off the route)"); assert(holes.every(r => r[1] >= 30 && r[1] < 32 && r[2] < 2), "nothing else is"); assert(again(holes).run.done, "clears with the hole closed");
 
+// a LIP: a block sticking out of a step with a slot under it (GDLM 130, 2026-12-23) -> the slot filled
+{ const M = T("make"), B = (c, r) => ["block", c, r], wall = []; for (let c = 34; c < 38; c++) for (let r = 0; r < 4; r++) wall.push(B(c, r)); for (let c = 24; c < 33; c++) for (let r = 0; r < 2; r++) wall.push(B(c, r)); wall.push(B(33, 3));
+  const way = []; for (let x = 24 * 30; x < 38 * 30; x += 5) way.push({ x, y: 230, mode: "swing" });
+  const got = T("joinseal").seal(wall.map(e => M.toObj(e)).flat(), way, 24, 38).filter(r => r[0] === "block").map(r => r[1] + "," + r[2]).sort().join(" "); assert.strictEqual(got, "33,0 33,1 33,2", "the slot under a lip is filled"); }
+
 // mustplay: the hop on bare ground at 37 does nothing; it goes out of the route (or gets a hazard that asks for it)
 const A = T("awkward"), L = A.fromLevel(GD, { objects: S.objs, header: S.header }, S.ev, { name: "hand" }), W = T("mustplay").world(L, []); assert(W.clears, "mustplay's world plays the route");
 const useless = A.find(L, { only: ["useless"] }); assert(useless.some(f => Math.abs(f.t - at(37)) < 0.1), "the hop that does nothing is found: " + JSON.stringify(useless.map(f => f.t)));
@@ -46,6 +51,11 @@ const pic = T("playpic").picture([{ objs: S.objs, header: S.header, w: S.w, even
 const roof = { objects: [["block", 9, 8], [1705, 10, 8], ["block", 11, 8], [1705, 20, 8]] }, did = T("sawblock").fix(roof);
 assert.deepStrictEqual(did, [{ c: 10, r: 8, side: -1 }]); assert(roof.objects.some(r => r[0] === "spike" && r[2] === 7 && r[3].rot === 180) && roof.objects.some(r => r[0] === 1705 && r[1] === 20));
 
+// one open column where the next piece's roof starts late (GDLM 130 at 32 s, 2026-12-23): closed level with its neighbour, 6 columns past the asked stretch too
+{ const roof = []; for (let c = 20; c < 42; c++) for (let r = 0; r < 12; r++) if (c !== 34 && (r < 1 || r > 7)) roof.push(["block", c, r]);
+  const way = []; for (let x = 20 * 30; x < 42 * 30; x += 3) way.push({ x, y: 4 * 30, mode: "ship" });
+  const objs = roof.map(e => T("make").toObj(e)).flat(), got = T("joinseal").seal(objs, way, 22, 30).map(r => r[1] + "," + r[2]).sort();
+  assert(got.includes("34,8") && got.includes("34,0") && got.every(k => k.startsWith("34,")), "one open column closed: " + got.join(" ")); }
 // sealedhaz: a cell closed in by blocks with a spike in it becomes block; the open cells the route plays in stay open
 const SH = T("sealedhaz"), ring = []; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) if (c !== 1 || r !== 1) ring.push(["block", 10 + c, 10 + r]);
 const box = { objects: [...ring, ["spike", 11, 11], ["spike", 20, 5]] }, asObjs = box.objects.filter(r => r[0] === "block").map(r => ({ id: 1, x: r[1] * 30 + 15, y: r[2] * 30 + 15 }));

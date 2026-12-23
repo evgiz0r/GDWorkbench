@@ -30,5 +30,8 @@ const menu = [{ k: "a", w: [18, 26] }, { k: "b", w: [18, 26] }, { k: "c", w: [10
 { const maps = new Set(), bc = 311.58 / 30 * 60 / 138, off = [];
   for (let seed = 1; seed <= 8; seed++) { const z = SG.make("motifwave", { cols: 70, seed, tier: "normal", beatCols: bc, verify: false }); maps.add(z.map.join());
     if (!/[0-4]/.test(z.map.join(""))) for (const p of z.presses) if (Math.abs(p[0] / (bc / 4) - Math.round(p[0] / (bc / 4))) > 0.1) off.push(seed); }
+  // no notch cut into a peak or a roof (GDLM 130 at 37 s, 2026-12-23: 95 of them in 36 waves before)
+  const { pits } = require("../tools/wavemotif.js"); ok(JSON.stringify(pits(["######", "#/..\\#", "......"])) === "[[2,1,2]]", "a notch between two slopes is found");
+  const n = [...maps].reduce((s, m) => s + pits(m.split(",").reverse()).length, 0); ok(n <= 2, `notches in ${maps.size} waves: ${n}`);
   ok(maps.size >= 6, `8 wave seeds, ${maps.size} different waves`); ok(!off.length, "beatCols: wave presses on the half beats" + (off.length ? `, off in seeds ${[...new Set(off)]}` : "")); }
 console.log(bad ? `${bad} FAILED` : "all ok"); process.exit(bad ? 1 : 0);

@@ -9,6 +9,8 @@
 //   SLOT  a notch up to 5 columns wide, 2+ rows deep between two walls -> filled level with the shallower side
 //   NOTCH a dip one block deep, up to 3 columns wide, within 5 columns of a mode portal the route takes -> level with the lower side: a player
 //         landing low sinks into it and the next mode starts against the block's front (a wave at 122.9 s of the full Hellgate, GD 2026-12-23)
+//   LIP   a block sticking 1-2 columns out of a wall with a slot under it -> the slot filled (GDLM 130 at 31 s, 2026-12-23)
+//   (a column whose wall is a drawn curve is left to tools/curvejoin.js)
 //   PIT   (--pits, a wave) a valley between two slopes with no floor at its bottom: one block level with the floor beside it, a D tile on
 //         it, so the shaft closes and a late press slides instead of falling out of the picture
 // Only cells 1.7 blocks clear of the route are filled (a notch right up to it), and a level keeps a fill only while its route still clears (swapsection.js runs it on
@@ -17,7 +19,8 @@
 const { GD } = require("./io.js");
 const FULL = q => { const d = GD.objInfo(q.id, q); return d && (d.kind === "solid" || d.kind === "slope"); };
 function seal(objs, path, a, b, o = {}) {
-  const A = Math.floor(a) - 14, B = Math.ceil(b) + 14, solid = new Map(), other = new Set(), dt = new Set(), K = (c, r) => c + "," + r;
+  const more = b + 6, A = Math.floor(a) - 14, B = Math.ceil(b) + 14,   // an open column (nothing over / under at all) is looked for 6 columns further: a piece's own first wall can start that late
+     solid = new Map(), other = new Set(), dt = new Set(), K = (c, r) => c + "," + r;
   for (const q of objs) { const c = Math.floor(q.x / 30), r = Math.floor(q.y / 30); if (c < A || c > B) continue; const hidden = q.props && q.props[135];
     if (FULL(q) || (q.id === 1705 && hidden)) { if (q.id === 1705) { const R = 32.3 * +(q.props[128] || 1); for (let x = Math.floor((q.x - R * .7) / 30); x <= (q.x + R * .7) / 30; x++) for (let y = Math.floor((q.y - R * .7) / 30); y <= (q.y + R * .7) / 30; y++) solid.set(K(x, y), 2); } else solid.set(K(c, r), 1); }
     else if (q.id === 1755) { dt.add(K(c, r)); other.add(K(c, r)); }
@@ -27,17 +30,26 @@ function seal(objs, path, a, b, o = {}) {
   const gates = objs.filter(q => (GD.objInfo(q.id, q) || {}).kind === "mode" && lo[Math.floor(q.x / 30)] != null && q.y + 60 > lo[Math.floor(q.x / 30)] && q.y - 60 < hi[Math.floor(q.x / 30)]).map(q => Math.floor(q.x / 30));
   for (const side of ["floor", "roof"]) {
     const up0 = side === "roof", eb = c => { const y = up0 ? hi[c] : lo[c]; if (y == null) return null; let r = Math.floor((up0 ? y + 14 : y - 14) / 30); for (let k = 0; k < 14; k++, r += up0 ? 1 : -1) { if (r < 0 || r > TOP) return null; if (solid.get(K(c, r)) === 1) return r; } return null; };
+    const drawn = c => { const y = up0 ? hi[c] : lo[c]; if (y == null) return false; for (let r = Math.floor((up0 ? y + 14 : y - 14) / 30), k = 0; k < 14; k++, r += up0 ? 1 : -1) if (solid.has(K(c, r))) return true; return false; };   // a curve closes it
     // a curved wall's end over a post of blocks: up to 3 columns with no block of their own between two that have one
-    for (let c = Math.floor(a); c <= b; c++) { if (eb(c) != null) continue; let l = c - 1, r = c + 1; while (c - l < 4 && eb(l) == null) l--; while (r - c < 4 && eb(r) == null) r++; const L = eb(l), R = eb(r); if (L == null || R == null || r - l > 4) continue;
-      const lv = up0 ? Math.max(L, R, Math.ceil((hi[c] + 50) / 30)) : Math.min(L, R, Math.floor((lo[c] - 50) / 30) - 1); let e = up0 ? lv : 0; if (up0) { while (solid.get(K(l, e + 1)) === 1 || solid.get(K(r, e + 1)) === 1) e++; } for (let q = lv; up0 ? q <= e : q >= e; q += up0 ? 1 : -1) put(c, q); }
+    for (let c = Math.floor(a); c <= more; c++) { if (eb(c) != null || (c > b && drawn(c))) continue; let l = c - 1, r = c + 1; while (c - l < 4 && eb(l) == null) l--; while (r - c < 4 && eb(r) == null) r++; const L = eb(l), R = eb(r); if (L == null || R == null || r - l > 4) continue;
+      const n0 = up0 ? Math.max(L, R) : Math.min(L, R), one = r - l === 2 && (up0 ? n0 * 30 - hi[c] : lo[c] - (n0 + 1) * 30) >= 30;   // one open column: level with its neighbour, a block clear of the flight is enough
+      const lv = one ? n0 : up0 ? Math.max(n0, Math.ceil((hi[c] + 50) / 30)) : Math.min(n0, Math.floor((lo[c] - 50) / 30) - 1); let e = up0 ? lv : 0; if (up0) { while (solid.get(K(l, e + 1)) === 1 || solid.get(K(r, e + 1)) === 1) e++; } for (let q = lv; up0 ? q <= e : q >= e; q += up0 ? 1 : -1) put(c, q); }
     const up = side === "roof", edge = c => { const y = up ? hi[c] : lo[c]; if (y == null) return null; let r = Math.floor((up ? y + 14 : y - 14) / 30); for (let k = 0; k < 14; k++, r += up ? 1 : -1) { if (r < 0 || r > TOP) return null; if (solid.has(K(c, r))) return r; } return null; };
     const ends = c => { let r = edge(c); if (r == null) return null; while (solid.has(K(c, r + (up ? 1 : -1))) && r > 0 && r < TOP) r += up ? 1 : -1; return r; };
     const room = c => up ? Math.ceil((hi[c] + 51 - 1) / 30) : Math.floor((lo[c] - 51 + 1) / 30) - 1;   // the first row a block may stand in
     const E = {}; for (let c = A; c <= B; c++) E[c] = edge(c);
-    for (let c = Math.floor(a); c <= b; c++) {
-      let l = c - 1, r = c + 1;
-      if (E[c] == null) { while (l >= A && E[l] == null) l--; while (r <= B && E[r] == null) r++; if (r - l > 13 || E[l] == null || E[r] == null) continue;
-        const lv = up ? Math.max(E[l], E[r], room(c)) : Math.min(E[l], E[r], room(c)), nl = ends(l), nr = ends(r), to = up ? Math.max(lv, Math.min(nl, nr)) : 0; for (let q = lv; up ? q <= to : q >= to; q += up ? 1 : -1) put(c, q); continue; }
+    const saw = c => E[c] != null && solid.get(K(c, E[c])) === 2;   // a curved wall there (its hidden saws): blocks beside it are tools/curvejoin.js's, here they hung loose under the drawn curve (GDLM 130 at 20 s, 2026-12-23)
+    for (let c = Math.floor(a); c <= more; c++) {
+      let l = c - 1, r = c + 1; if (saw(c) || (c > b && E[c] != null)) continue;
+      // a LIP: a block sticking 1-2 columns out of a wall with a slot under (over) it -> the slot filled, a clean step
+      const w = up ? 1 : -1, full = (x, q) => solid.has(K(x, q));
+      if (E[c] != null && !full(c, E[c] + w)) for (const d of [-1, 1]) { const k = [1, 2].find(k => full(c + d * k, E[c]) && full(c + d * k, E[c] + w)); if (!k || full(c - d, E[c])) continue;
+        const fl = E[c - d], q0 = []; for (let q = E[c] + w; q0.length < 7 && q >= 0 && q <= TOP && !full(c, q); q += w) q0.push(q);
+        if (fl != null && Math.abs(fl - E[c]) <= 6) for (const q of q0) { if (dt.has(K(c, q))) other.delete(K(c, q)); put(c, q); } break; }
+      if (E[c] == null) { while (l >= A && E[l] == null) l--; while (r <= B && E[r] == null) r++; if (r - l > 13 || E[l] == null || E[r] == null || saw(l) || saw(r)) continue;
+        const near1 = up ? Math.max(E[l], E[r]) : Math.min(E[l], E[r]), free = up ? near1 * 30 - hi[c] >= 30 && r - l === 2 : lo[c] - (near1 + 1) * 30 >= 30 && r - l === 2;   // one open column between two: level with the neighbour, a block clear of the flight is enough
+        const lv = free ? near1 : up ? Math.max(E[l], E[r], room(c)) : Math.min(E[l], E[r], room(c)), nl = ends(l), nr = ends(r), to = up ? Math.max(lv, Math.min(nl, nr)) : 0; for (let q = lv; up ? q <= to : q >= to; q += up ? 1 : -1) put(c, q); continue; }
       // a slot: walls within 5 columns on both sides that come 2+ rows nearer the route
       const at = gates.some(g => Math.abs(g - c) <= 5), nn = x => E[x] != null && (up ? E[c] - E[x] >= 1 : E[x] - E[c] >= 1); let u = 1, v = 1; while (u < 3 && !nn(c - u)) u++; while (v < 3 && !nn(c + v)) v++;
       if (at && nn(c - u) && nn(c + v) && u + v <= 4) { const lv = up ? Math.max(E[c - u], E[c + v]) : Math.min(E[c - u], E[c + v]); if (up ? (lv + 1) * 30 >= hi[c] : lv * 30 <= lo[c]) { for (let q = E[c] + (up ? -1 : 1); up ? q >= lv : q <= lv; q += up ? -1 : 1) { const D = dt.has(K(c, q)); if (D) other.delete(K(c, q)); put(c, q); if (D && q === lv) add.push([1755, c, q + (up ? -1 : 1), {}]); } continue; } }

@@ -4507,8 +4507,9 @@ function make0(key, opts = {}) {
   // plan still clears; else the piece is marked (r.gateOpen) and layoutcheck's skip test throws it out
   // ENTRY GRACE (2026-12-14, RainbowRoad v18 wave -> ship at 53.4 s, tools/transitions.js "held dies": a saw 4 columns into
   // the ship piece): a flying piece has no hazard in its first ~0.4 s -- with the join's portal in front, that is the 0.5 s a
-  // player who holds or lets go at the mode change gets; kept when the plan still clears
-  if (r && r.map && !r.dual && opts.entryGrace !== false && ["ship", "ufo", "swing"].includes(r.mode)) {
+  // player who holds or lets go at the mode change gets; kept when the plan still clears. Not in a smooth piece (r.curves): its
+  // generator gives its own way in that grace, and a slope in place of its first floor block put the start on a hidden saw
+  if (r && r.map && !r.dual && !r.curves && opts.entryGrace !== false && ["ship", "ufo", "swing"].includes(r.mode)) {
     const GE = Math.round(0.4 * COLS_PER_SEC * (+opts.speed || 1)), HZ = "^vijmnoqs", Hm = r.map.length; let n = 0;
     const m2 = r.map.map(l => l.split("")); for (let rr = 0; rr < Hm; rr++) for (let c = 0; c < Math.min(GE, m2[0].length); c++) if (HZ.includes(m2[rr][c])) { m2[rr][c] = "."; n++; }
     // (and no wall in the 3 rows over the way in there: a held ship rises ~2.5 rows in 0.5 s -- the v18 ship hit a pillar's foot
