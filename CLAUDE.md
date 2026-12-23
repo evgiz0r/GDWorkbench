@@ -685,6 +685,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **Deco as a picture** (DECOART.md: paint a section's backdrop as one picture first -- focal light, values, layers -- then build it from GD's flat shapes; A fit the painting with shapes, B the same scene as clean vector, C fit any picture): `lib/paintfit.js` (the fitter, toGD with base channels + HSV), `tools/paintscene.js` (the painter, scenes), `tools/decoart.js <level> --from --to` (one stretch three ways, for the viewer), `tools/blockart.js` (play blocks as a painted material: lit tops, depth, facets, glowing veins), `tools/blockdesigns.js` (22 single-block designs incl. small drawings, gallery level: DECOART.md "Block designs"), **`tools/layoutsections.js` -- the theme layout's sections** (entrance, staircase, cube corridors, hanging, fly, wave, flappy, ball; edited on the Themes tab board, DECOART.md "The theme layout board"), **`tools/designthemes.js` -- design themes** (**`tools/themeprops.js`**: GD's own deco -- fire, skulls, smoke, lava, chains -- tinted, lit and grouped per theme, DECOART.md "Theme props"; **`tools/themedemo.js <theme>`**: one theme with each of its backgrounds, a short lab level) (palette + structure design + 3D + spike / saw designs + holders + indicator + skies + backdrop options, `tools/backdrops.js`; presets changed or extended on the fly per section; gallery `node tools/designthemes.js spec`; DECOART.md "Design themes"), **`tools/structdeco.js` -- the structure deco pass make.js runs in the deco stage** (spec `"structures"`, on by default in compose / planbuild: structure designs per section, 3D, the inside of big structures, holders; DECOART.md "The structure deco pass"; test `node tests/structdeco.js`), `tools/connect.js` (island structures held by ropes / chains / rods, rope bridges, kept off the route; `tools/islands.js` measures islands; DECOART.md "Connected structures"; test `node tests/connect.js`), `tools/indstyles.js` (jump indicator styles apart from block designs: caret, drop, spark, ... spec `"indicators": {"style"}`; DECOART.md "Indicator styles"; test `node tests/indstyles.js`), `tools/structdesign.js` (a design on a whole structure (slopes too): layers follow the shape, notch at inner corners, 3D effects, `extend()` a structure to any size, the connector sheet; DECOART.md "Structure designs"; test `node tests/structdesign.js`), `tools/designs.js` (the block / spike / saw designs as cards in the lego catalogue's Designs tab with Evgeni's votes, `votes` -> knowledge/design_votes.json, `weight()` for generators), `tools/icypart.js` (a short icy part from one repeated structure, little gameplay: DECOART.md round 6), `tools/decofx.js` (what is not a flat shape: 1293 glow, a front layer, set pieces, motes, fades, zoom, a palette turn; DECOART.md round 5). Tests: `node tests/paintfit.js`, `node tests/decofx.js`.
 - **`tools/bgconcepts.js`** -- concept pictures of fiery backgrounds behind the fire blocks, to pick before building (DECOART.md "Fire backgrounds, concepts first").
 - **Deco options and composition** (ART.md "Deco options and composition"): `tools/decogallery.js` (one element at a time -- blocks, spikes, backgrounds -- in ice and fire, `--shots` gallery page), `tools/decodemo.js` (one stretch dressed rung by rung, ice / fire, `--shots` sheet), `tools/decocomp.js` (how deco is arranged vs the officials), `tools/lane.js` (the play lane, clutter, edge art, framing; spec `"lane": true`).
+- **knowledge/levels/play_flow.md -- how newer levels play against ours** (Evgeni 2026-12-23: "features or concepts that you can generalize from levels"; variety and speed of changes, not their difficulty): **`tools/playflow.js [level | c<id> | --new | --mains | --dir D --src NAME] [--write]`** measures changes inside sections and at joins, moves per mode, dashes, pacing, zoom (-> play_flow.json, numbers only); **`tools/flowcheck.js <level>`** = our level against them (SAME, JOINS, FLAT, SWEEPS, RELEASE, EVEN, TAIL, ZOOM), rules.js "play flow"; test `node tests/playflow.js`.
 - **`tools/modeshare.js` -- share of play time per game mode, upside down and mirrored** (route ticks, layout portals past a stale route; main means in knowledge/levels/variety.md "Mode share").
 - **`tools/repeat.js` -- gameplay repetition** (repeated play windows, the most used mini-structure, back-to-back loops, same-height corridors -> R 0..1; `--top N` pictures; `--ref` the officials' reference -> knowledge/repeat_ref.json); taste.js applies it as the user's rule on top of the model (TASTE_DATA.md "Repetition").
 - **Taste learned from real levels** (TASTE_DATA.md: the corpus of ~330 rated / unrated / official levels with
@@ -1032,6 +1033,13 @@ Confirmed:
   ~2.5-3 from it (probe logs of the live scenery lab, 2026-11-28, 3 of 3; the sim now dies on the game's step). Only the
   band's floor and roof hold a wave flat. (The older note -- slides on a block top, dies at its end, GDLM 44 videos
   2026-11-23 -- is kept for D-armed slides.) PHYSICS.md "No slide on a block face".
+- A wave is neither snapped onto nor held under a CEILING slope (no D tile), and its whole box kills it there (Hellgate 1:34
+  v16 probe run, 2026-12-20: GD's wave stayed 7 units above the sim's from a release under a ceiling slope, then died on
+  tick 7479; with both rules the sim matches GD's y to the unit and dies on the same tick). PHYSICS.md "Wave under a ceiling slope";
+  `GDLM_WAVECEIL=1.5 GDLM_WAVECEILSNAP=1` = the old rules. routecheck: only Hellgate 1:34 changes.
+  Upside down the same (v19 / v20 probe runs: an unarmed upside-down wave rising beside a 45-degree ceiling slope flew past it
+  14.5 under its line where the sim slid it up the slope; with the rule the sim dies on GD's tick 7032); `GDLM_WAVECEILFLIP=1` = the old
+  ride, routecheck: no saved route changes.
 - The wave dies flying head-on into a slope (down into a rising 45-degree floor): GDLM 44's zigzag,
   2026-11-23_03-11-47.mkv ~25 s. The sim had let it ride up the slope.
 - The teleport portal (747) fires on a 25 x 90 box centred 12 units right of the object: the user's hitbox-on Deadlocked
@@ -1055,6 +1063,15 @@ Confirmed:
   release by a tick, turned portals touch by their turned box, a -53 degree teleport moves the full key 54, a ship slides a
   ceiling slope and is launched off its low end, ship -> UFO keeps a quarter of vy. PHYSICS.md "The user's ToE / ToE2 /
   Hexagon Force / Deadlocked runs".
+- A cube's launch off a floor slope's top grows with the ticks it rode the slope: full (7.405 x the x-speed ratio) after 24
+  ticks, a share ticks/24 before (2026-12-21, 390 probe logs swept with `probe_frames.js <log> <level> launches`: 2x rides of
+  19 / 20 ticks launch 7.290 / 7.673 = 9.208 x 19/24, x 20/24; Hellgate 1:34 v21 died on it). The random tower's run found the same
+  rule for every mode and for ceilings the same day (lib/physics.js launchOff; never under 0.4 of the full launch, ball / flying
+  modes 0.75 of it); `GDLM_SLOPETIME=0` = the old fixed shares. PHYSICS.md "The launch off a slope".
+- A zoom out set just before a flying portal grows GD's band about its centre (height H / z at the zoom's target), so the
+  floor drops too: Hellgate 1:34 v22's smooth ship (zoom 0.9, band 90-390) glided through y 90 in GD and died on the saws under
+  it; with the rule the sim falls with GD tick for tick (2026-12-21). `GDLM_ZOOMBAND=bottom` = the old floor-kept band;
+  knowledge/camera_gd.md "A zoom before a ship portal".
 - A cube falling past a rising slope's foot (feet more than 10 under the foot's level) is not caught by the slope: it hits
   the block under it (Evgeni's auto hellgate probe logs, 2026-11-28; PHYSICS.md "A cube falling past a slope's foot").
 - A forward teleport (2902 -> 2064) FIRES the x-triggered triggers it jumps over (GDLM 87 run 2, 2026-11-29: a burst at
@@ -1087,6 +1104,18 @@ Confirmed:
 - A launch off a slope's top grows with the time ridden: full after 24 ticks, 0.4 at least; ship / UFO / ball 0.75 of it; spider
   and robot ride slopes on the cube's foot point (GDLM 120 v10 run, every logged frame now within 0.02 units). PHYSICS.md "The
   launch off a slope"; `node tests/slope_launch.js`.
+- An upright cube RISING into a ceiling slope dies the tick its centre comes within 15 / cos(angle) of the slope's line (21.2 at 45
+  degrees): the full Hellgate's GD run (2026-12-23, dead on tick 6413, a yellow pad under a sloped ceiling); the sim had pushed it down
+  and gone on. lib/physics.js `CEILHEAD`, `GDLM_CEILHEAD=0` = old; the robot by the same rule is unmeasured, and so is an upside-down
+  cube's head on a floor slope; `node tests/ceil_head.js`; routecheck: no saved route changes. knowledge/labs/gdlm121_full_run3.txt.
+- A wave slides down a 45-degree slope only while its box touches a D block (1755), at 7.07 (5 / cos 45) over the slope's line, from the
+  tick its middle is past the floor's edge; on the first tick clear of the last D block it dies (the full Hellgate's second GD play,
+  2026-12-23, dead on tick 6627; the sim had 11.2 and let it ride). So an armed floor that goes on down a slope needs D blocks down the
+  slope too. lib/physics.js `WAVERIDE`, `GDLM_WAVERIDE=0` = old; `node tests/wave_ride.js`; no saved route of the 63 other wave levels
+  changes; upside down and slopes going up unmeasured. knowledge/labs/gdlm121_full_run4.txt.
+- An orb turned off the grid is touched by its turned box and the player's turned box, both ways (the full Hellgate's GD run,
+  2026-12-23: three -45 degree dash orbs taken 5-9 ticks later than the box around them gave; now 0-3). Press a turned orb well
+  inside it. lib/physics.js `ORB_OBB`, `GDLM_ORB_OBB=0` = old; `node tests/turned_orb.js`; PHYSICS.md "Turned orbs".
 - A swing flips on the press's own tick, and a button held through a ball gate flips the ball on its first landing (GDLM 121 runs, every logged
   tick within 0.13 units). Under a static camera a flying band closes in from GD's sliding ground: Free Mode (key 111) on those portals
   (a second free portal of the same mode leaves no band either, `GDLM_FREESAME`).

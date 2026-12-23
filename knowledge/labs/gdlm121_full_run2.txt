@@ -1,0 +1,11 @@
+GDLM 121 hellgate full, real GD (probe mod, PC, 2026-12-23), level and route of commit d0fb58e6
+result   cleared on the first attempt: 55,292 ticks (230.4 s), all 362 presses on their planned ticks; the sim clears the same presses
+load     138,391 objects, level load 0.75 s; median frame 16.65 ms, 99 % under 17.28 ms, worst 31.80, 1 of 13,823 frames over 25 ms
+turned dash orbs: the three of run 1 (199.4, 201.9, 218.5 s) now within 0.5 units of the sim
+gaps left (y, over 0.5 units), none lethal; x never parts by more than 0.05 before the finish
+  59.24 s   ship on a slope: 123 ticks, up to 9.4 units; the sim starts sliding down 3 ticks before GD (tick 14217 / 14220)
+  92.18 s   ship: 21 ticks, up to 1.0
+  92.48 s   from the ship on: 3128 ticks (13 s), up to 7.3
+  154.88 s  robot to swing: 2 ticks, up to 0.65
+  229.39 s  cube, last 50 units of the level: 38 ticks, up to 76.7, x parts too; probably GD's own finish pulling the player in (not confirmed)
+  28 spider teleports land one tick apart (one tick each, 63 to 183 units): 40.84 .. 45.32, 128.98 .. 133.92, 189.80 .. 197.93 s
