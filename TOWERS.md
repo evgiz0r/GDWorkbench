@@ -86,6 +86,10 @@ Cube, ship, ball, swing, cube, spider, cube.
   - the first hanging step is solid only on the way back (`lowStep` in fold.js), so a jump or a hold at the exit gate cannot die on it;
   - the spike he hopped slides away before he comes back over it (`hopOf`).
   Check: `tools/awkward.js --only lost` 16 -> 0. A button held through a change never carries anybody up a floor.
+- GD run 4 (knowledge/labs/gdlm125_runs4.txt), with the new way up: three houses cleared at the first attempt, 60 fps, GD and the sim within 0.0003 in x. Its
+  80 pictures showed drawing flaws only GD has, fixed after it: GD's own orb sat UNDER our plate and read as a plain disc (now plate, ring and core on B2 and
+  the orb on layer 3 over them; `tools/playtop.js`), used gates stood in front of ledges and saws (now B2 240, behind both), a ledge made of two pieces tore
+  when it dipped, loose lava stubs beside the shaft's wall, a flash at the hidden teleports (key 116).
 - Known: GD's progress bar goes up and down, as he runs back and forth. tools/sceneview.js (and with it ~40 picture checks) reads levels with
   reverse turns right since this level.
 

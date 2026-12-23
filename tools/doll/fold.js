@@ -42,14 +42,15 @@ function tower(plan, nudge = []) {
 }
 
 // GD draws a teleport and its exit even with key 135 (GDLM 86), so they are also faded out in the first tick (tools/machinery.js)
-const unseen = o => inG(o, G.unseen);
+// and No Effects (key 116): without it GD flashes a disc on both ends and a line between them as he goes in (GD run 4)
+const unseen = o => { o.props = Object.assign({}, o.props, { 116: "1" }); return inG(o, G.unseen); };
 const inG = (o, g) => { o.props = Object.assign({}, o.props, { 57: o.props && o.props["57"] ? o.props["57"] + "." + g : String(g) }); return o; };
 const toggle = (x, y, g, on, q = {}) => O(1049, x, y, Object.assign({ 51: String(g), 56: on ? "1" : "0", 36: "1", 135: "1" }, q));
 const PORTAL = new Set([10, 11, 12, 13, 47, 111, 660, 745, 1331, 1933, 99, 101, 200, 201, 202, 203, 1334, 2926]);
 
 // the shaft: from the wall he turns at to where the next floor's first ledge starts there is no lava and no beam between the two floors, so the
 // steps, the orbs and the ledge he lands on are one open picture. [near, far] in tower x, or null (a door goes through the closed ceiling)
-function shaftOf(plan, T, k) { const f = plan.floors[k]; if (!f || !f.up || f.F.way === "door" || k + 1 >= T.n) return null; const S = T.S[k + 1], q = Math.max(...f.up.pads.map(p => p.y)), e = Math.min(...f.up.pads.filter(p => p.y === q).map(p => p.x0)), a = T.x(S - 26, k), b = T.x(e, k + 1); return [Math.min(a, b), Math.max(a, b)]; }
+function shaftOf(plan, T, k) { const f = plan.floors[k]; if (!f || !f.up || f.F.way === "door" || k + 1 >= T.n) return null; const S = T.S[k + 1], q = Math.max(...f.up.pads.map(p => p.y)), e = Math.min(...f.up.pads.filter(p => p.y === q).map(p => p.x0)), a = T.x(S + 48, k), b = T.x(e, k + 1); return [Math.min(a, b), Math.max(a, b)]; }
 const inShaft = (T, k, x) => { const s = T.shafts && T.shafts[k]; return !!s && x > s[0] - 8 && x < s[1] + 8; };
 // behind him, once he runs for the wall, spikes come up out of the ledge: the way back is shut and the only way is up
 // The spike he hops over on the way in lies where he comes back, so it slides away from him to the front of that row (hopOf): he turns with a
