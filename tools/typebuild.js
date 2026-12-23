@@ -2253,15 +2253,16 @@ if (require.main === module) {
       else { console.log(`   reroll not kept (${p2 ? p2.blocks + (PATCH ? " patched blocks" : " would-be patches") + " against " + patch.blocks : "it does not clear"}): the first build back`);
         fs.writeFileSync(out, keepTxt); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), keepMap.join("\n") + "\n"); remake("make back (reroll not kept)"); avoidAll.delete(secs[0].seed); patch.bySection[secs[0].i].blocks = 0; } }
     patchRow = PATCH ? { blocks: patch.blocks, hazards: patch.hazards, removed: patch.removed } : { blocks: 0, hazards: 0, removed: 0, needs: patch.found || 0, needsInSections: patch.blocks };
-    // THE CAMERA, PART BY PART (2026-12-23, knowledge/levels/play_flow.md: newer levels are zoomed out about half of the time and change it
-    // with the parts; Evgeni: "we are also zoomed too much all the time. We can use more of the screen"): tools/camplan.js plans a zoom
-    // per part from the finished route, kept only where the route still clears and the next landing is seen; then only the look is
-    // made again. brief.camera: false = as before; a section's own camera triggers in the brief also leave it out
-    if (brief.camera !== false) { const sol = require("./solutions.js").get(require("./io.js").readGdlvl(path.join(ROOT, lv)).levelStr, true);
-      if (!sol || !sol.ok) console.log("   camera: no saved route, left as it was");
-      else { const rf = path.join(ROOT, "local", "tmp", PB + ".camroute.json"), keep = fs.readFileSync(out, "utf8"); fs.mkdirSync(path.dirname(rf), { recursive: true }); fs.writeFileSync(rf, JSON.stringify({ events: sol.events }));
-        const c = run(["tools/camplan.js", brief.out, "--route", path.relative(ROOT, rf), "--write"], "camera");
-        if (c.status === 0) { const m3 = run(["tools/make.js", brief.out, "--look"], "make (camera)"); if (m3.status !== 0 || /NOT BEATABLE/.test(m3.stdout || "")) { console.log("   camera: the level does not clear with it, taken out again"); fs.writeFileSync(out, keep); remake("make back (camera)"); } } } }
+    // THE HAND'S ROUND (Evgeni 2026-12-23: "i want everything that we are doing again to be for everyone for later"): the tools the full
+    // Hellgate was gone over with, on every new level -- holes at joins, fair ways in, no part to sit out, corners, curved walls, a camera
+    // that shows the next target (tools/handround.js; each step kept only while the route clears). brief.handRound: false = off, or
+    // {"skip": ["camera"]}; a --section rebuild runs it too, on the whole level (~45 s for 94 s of level)
+    if (brief.handRound !== false) try {
+      const L0 = require("./io.js").readGdlvl(path.join(ROOT, lv)), sv = require("./solutions.js").get(L0.levelStr);
+      if (sv && sv.events) { const rf = path.join(ROOT, "local", "tmp", PB + ".handround.json"); fs.mkdirSync(path.dirname(rf), { recursive: true }); fs.writeFileSync(rf, JSON.stringify({ events: sv.events }));
+        const skip = ((brief.handRound || {}).skip || []).concat(brief.camera === false ? ["camera"] : []), hr = run(["--stack-size=30000", "tools/handround.js", brief.out, "--route", rf, "--write", ...(skip.length ? ["--skip", skip.join(",")] : [])], "the hand's round");
+        if (hr.status === 0 && /^[1-9]\d* step\(s\) kept/m.test(hr.stdout || "")) remake("make again after the hand's round"); }
+      else console.log("   the hand's round: no saved route, left out"); } catch (e) { console.log("   the hand's round failed: " + e.message.slice(0, 160)); }
     // THE LEVEL FIRST, THE JUDGE AFTER (Evgeni 2026-12-02, "what takes so long": the checks were ~8 of a 93 min build, run before
     // anyone could see the level): it goes into the viewer (wip put, the live folder) the moment make is done, every build, and
     // the checks run in the background (--checks waits for them, as before)
