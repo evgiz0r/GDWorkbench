@@ -21,7 +21,7 @@ const aw = kinds => async f => { const A = require("./awkward.js"), L = A.open(f
 const MEASURES = {
   spike: { row: true, gaps: ["spike"], run: aw(["spike"]) },
   ignore: { row: true, gaps: ["ignore", "useless"], run: aw(["ignore", "useless"]) },
-  play: { row: true, gaps: ["trap", "double", "unseen", "slide", "open", "hole", "idle", "fast", "portal-flip", "same", "noflip", "short", "wait", "rush", "bare"], run: aw(["trap", "double", "unseen", "slide", "open", "hole", "idle", "fast", "flip", "same", "noflip", "short", "wait", "drop", "rush", "bare"]) },
+  play: { row: true, gaps: ["trap", "double", "unseen", "slide", "open", "hole", "idle", "fast", "portal-flip", "same", "noflip", "short", "wait", "rush", "bare", "out", "pit"], run: aw(["trap", "double", "unseen", "slide", "open", "hole", "idle", "fast", "flip", "same", "noflip", "short", "wait", "drop", "rush", "bare", "out", "pit"]) },
   free: { row: true, gaps: ["free"], run: aw(["free"]) },
   notes: { row: true, gaps: ["stiff-wave", "long-join", "dip", "samemode"], run: async f => { const L = open(f), N = require("./playnotes.js").ofLevel(L.GD, L.w, L.ev).filter(n => n.kind !== "FREE FLIP"), M = { "STIFF WAVE": "stiff-wave", "LONG JOIN": "long-join", EMPTY: "long-join", DIP: "dip", "SAME MODE": "samemode" }; return { spots: N.map(n => ({ gap: M[n.kind] || n.kind, t: +n.t, text: n.text })) }; } },
   dash: { row: true, gaps: ["dash"], run: async f => { const L = open(f), D = require("./dashease.js"); return { spots: D.dashes(L.GD, L.w, L.ev).map(r => ({ r, tight: D.tightOf(r, 60) })).filter(q => q.tight.length).map(q => ({ gap: "dash", t: +q.r.t.toFixed(2), text: `dash orb: the ${q.tight.join(" and ")} has under 60 ms on one side` })) }; } },
