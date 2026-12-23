@@ -131,6 +131,19 @@ not seen in the user's game yet.
   inherits) is +-speed with no mini factor. Contact box half 5 (mini 3), dies when its 1.5 half box
   enters a solid, keeps 10 (mini 6) off the band's floor and roof.
 - **A D-armed wave crossing a flat face in one tick is set on it (2026-12-14, UNCHECKED in GD).** A mini wave at 2x moves ~3.5 units a tick, so its 1.5-unit kill box could be inside a D-tiled roof before the touch rule saw it (RainbowRoad v18, a mini wave held into its room's roof). With `s.dArm > 0` a kill-box overlap with a face it reached this tick (within |vy| + 4) snaps it to the face, speed 0. `GDLM_WAVE_DCROSS=old` = the kill. Needs a probe run of a mini wave held into a D roof.
+- **Wave under a ceiling slope (2026-12-20, measured).** Hellgate 1:34 v16 played by the probe mod died at game tick 7479
+  (31.2 s), rising into a flipped 1338 at (10245,165). From tick 7082 GD's wave sat 6.98 units above the sim's: the sim
+  pulled an unarmed wave down onto the ceiling slope as it turned down (vy -5.77) and held it there 3 ticks at 7226. Now an
+  unarmed wave (no D tile) is not snapped or held under a ceiling slope, and the kill test there uses the whole wave box
+  (WSK 5, x0.6 mini) like floor slopes: kill box 1.5 -> step 7481, 5 -> 7478 = GD's tick (game tick n = sim step n-1). Sim y
+  then equals GD's to 0.001 (step 7477: 160.193 vs 250.193 - 90). Old rules: `GDLM_WAVECEIL=1.5`, `GDLM_WAVECEILSNAP=1`.
+  routecheck over 208 committed levels: only gdlm_110_hellgate_90 changes (the route GD also killed). Mains not re-run yet
+  (PC only).
+  **Upside down too** (v19 and v20, same night, tick 6949 / sim step 6948): an unarmed wave with gravity flipped, rising beside a
+  45-degree ceiling slope 14.5 under its line, flew on in GD; the sim caught it on the slope and slid it up at 5.77, ending 5.56
+  lower, and its route cleared a roof GD died on at 29.3 s. Now an unarmed wave rides no ceiling slope in either gravity, and the
+  sim dies on GD's step 7031 / tick 7032. `GDLM_WAVECEILFLIP=1` = the old ride upside down; routecheck over 208 levels: no saved
+  route changes.
 - **No slide on a block face (2026-11-28, measured; was: slides along solid faces).** Probe logs of the live scenery lab
   (GDLM 44 v13 gameplay; attempts `*_live_scenery_7/10/16`): an upside-down cube under a ceiling row takes a wave portal,
   the wave rises at 45 degrees into the row's underside with no press and GD does not snap it: it flies on into the face
@@ -384,6 +397,13 @@ The solver session (official re-solves, human routes, dual / moving objects, lab
   around it.
 - Saws: player box against the circle (GD's playerCircleCollision branch B).
 - Orbs: touched at the end of either of the last two ticks; rotated orbs use turned boxes.
+- **Turned orbs** (`ORB_OBB`, `GDLM_ORB_OBB=0` = old, 2026-12-23): the orb's turned box against the player's turned box, both
+  ways, not the box around the orb. From the full Hellgate's GD run (15 dash orbs, all at -45 degrees at 2x, cube): 12 were
+  pressed inside the orb and start on the same tick in both; three were pressed before the cube reached them, and the old test
+  took them 4-7 ticks early (one death at 96%). First dash tick, x in GD / both-ways / old: 68136.34 / 68136.34 / 68131.49,
+  69098.57 / 69096.95 / 69095.34, 75021.23 / 75017.34 / 75012.16. Still 1 and 3 ticks early on two of them (open; perhaps the
+  player's drawn rotation lags the sim's, the log has none). So a level never leans on the edge: press a turned orb well
+  inside it. `node tests/turned_orb.js`; numbers in knowledge/labs/gdlm121_full_run1.txt.
 - Slopes: floor slopes, and ceiling slopes (flipped / half-turned) for the ship and an upside-down
   player. A slope turned a quarter is the slope whose square corner the turn puts where it lands
   (plain "/" has it bottom-right; turned clockwise BR -> BL -> TL -> TR), so 1338 flipped up and turned 90
@@ -1007,8 +1027,9 @@ jump's 11.180 shows one tick before our 10.964 although both start on the same s
 - **Slopes**: the cube's foot sits on the slope at x + 15 tan(angle / 2) (6.213 on a 45-degree slope, 3.541 on a 2:1;
   gdsolver's slopes.hpp, the same as GD's line under the centre + half / cos(angle)); it rides until that point passes the
   slope's top; that tick GD holds it at the top with speed 0, and the tick after it launches like a pad (one tick of
-  gravity from 0, then vy 7.405 on a 45-degree slope, 3.999 on a 2:1, at 1x; other slopes and speeds interpolated,
-  UNMEASURED). GDLM 52 steps 805-837 match to 0.05 units; `GDLM_SLOPE=old` = the old corner rule. Cube and wave only (the
+  gravity from 0, then vy 7.405 on a 45-degree slope, 3.999 on a 2:1, at 1x; other slopes interpolated; scaled with x speed:
+  2x = 9.208 MEASURED 2026-12-21; and only after 24 ticks on the slope: a shorter ride launches ticks/24 of it, "Slope launch
+  speed" in CLAUDE.md Calibration, `probe_frames.js ... launches`). GDLM 52 steps 805-837 match to 0.05 units; `GDLM_SLOPE=old` = the old corner rule. Cube and wave only (the
   launch: cube only): the wave gains in gdsolver's Fingerdash plan (295 -> 300, tried mode by mode) and in GDLM 44's wave
   log (parting 1425 -> 1545); for the ball it closed Hexagon Force's ball part (block 221), and ship / UFO / robot / spider
   change nothing in the plans, so they keep the corner rule until a probe log shows them on a slope.
@@ -2173,6 +2194,24 @@ the sixth's 6832: a new route), Fingerdash 17253 (sixth: 19735). Rules:
 - Sending spider-teleport presses a tick later (sixth replay) killed Fingerdash at 17253: the route's last teleport there
   needs GD's early one. Playback sends every press as planned again (`GDLM_SPIDERPLAY=1` = the shift). Open: the sim should
   teleport the spider on the tick GD does (a look-ahead at the next tick's press), so routes are planned with GD's timing.
+
+## A cube's head in a ceiling slope (the full Hellgate in GD, 2026-12-23)
+
+Probe run of GDLM 121 hellgate full (commit 8ae56648): a yellow pad throws an upright cube (vy 11.3, 2x speed) at a 45-degree ceiling
+slope. Sim and GD agree to two decimals up to the last tick. The centre is 23.9 under the slope's line on GD tick 6412 and 19.7 on 6413,
+where GD kills it. The limit is GD's own slope distance, h / cos(angle) = 21.2, the same one the upside-down cube rides at. The sim
+only knew the 9 x 9 inner box there and then pushed the cube down (`SLOPEPUSH`, measured on a FALLING ball). Now `CEILHEAD`: cube and
+robot, normal gravity, moving up, the foot point inside the slope, no H block. Open: the robot, the ball and spider rising, the
+mirrored case (an upside-down cube falling head first onto a floor slope), a slow graze. No committed level's saved or planned
+route changes (124 levels, old rule against new). Test `node tests/ceil_head.js`; numbers knowledge/labs/gdlm121_full_run3.txt.
+
+### A wave sliding from a floor onto a slope going down (2026-12-23, the full Hellgate's second GD play)
+
+GD's wave rode the 45-degree slope at 7.07 over its line (its own half 5 / cos 45, not the cube's 5 + 15 tan 22.5 = 11.2 of "Slopes"
+above), left the floor the tick its middle was past the edge although its box still stood on the floor's block, and died on the first
+tick its box was clear of the last D block (1755). lib/physics.js `WAVERIDE` does the same (`GDLM_WAVERIDE=0` = old): y to 0.01 and the
+same death tick. Only the right-way-up wave on a floor slope is measured; upside down and rising slopes keep the old rule. Every
+committed level with a wave (64) keeps its routes. Test `node tests/wave_ride.js`; numbers knowledge/labs/gdlm121_full_run4.txt.
 
 ## A spider on a ceiling slope (GDLM 120 v9 in GD, 2026-12-21)
 

@@ -1,0 +1,9 @@
+GDLM 121 hellgate full, real GD (probe mod, PC, 2026-12-23), level and route of commit 6404203
+result   died at 96.2 % (219.87 s, x 75437.5, cube) on the ceiling spike at (75427.5, 367.5); the sim cleared the same presses
+load     138,418 objects, level load 0.95 s; median frame 16.65 ms, 99 % under 17.29 ms, 1 frame over 25 ms
+turned dash orbs (1704, -45 degrees, 2x, cube): 15 taken; 12 pressed inside the orb start on the same tick in GD and the sim
+pressed before the touch: orb x | player - orb on GD's last tick before the dash | first dash x: GD / both boxes turned / box around the orb
+  68175 | -40.3  -2.3  | 68136.34 / 68136.34 / 68131.49
+  69135 | -38.1  +9.3  | 69098.57 / 69096.95 / 69095.34
+  75045 | -25.1 -25.5  | 75021.23 / 75017.34 / 75012.16
+other gaps, none lethal: 40.84 s one tick on a spider teleport; 59.24 s ship on a slope 123 ticks, up to 9.4 units; 92.18 s and 92.48 s ship 1.0 / 7.3
