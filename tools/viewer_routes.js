@@ -23,8 +23,9 @@ function lines() {
 }
 // the solution saved for a level string's key, or null
 function byKey(key) { const r = lines().filter(r => r.key === key && r.solution); return r.length ? r[r.length - 1].solution : null; }
-// a file's line: the one of the given key when the level is known, else the last
-function lineOf(file, key) { const r = lines().filter(r => r.file === file); return r.find(x => x.key === key) || r[r.length - 1] || null; }
+// a file's line: the one of the given key when the level is known, else the last. A merge can leave two lines of one key,
+// one of them without a route (RainbowRoad, 2026-12-23: the viewer had it as a ghost): the one with the route counts
+function lineOf(file, key) { const r = lines().filter(r => r.file === file), k = r.filter(x => x.key === key); return k.filter(x => x.solution).pop() || k[0] || r[r.length - 1] || null; }
 
 // one line per level, sorted, as buildIndex makes them; written only when something changed
 const slim = s => { if (!s) return undefined; const { checkpoints, ...rest } = s; return rest; };
