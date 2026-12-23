@@ -273,12 +273,27 @@ function warmWindows(w, levelStr) {
   if (!SHARE.has(k)) { const wc = require("./inc_store.js").loadWindowCache(k); if (SHARE.size > 3) SHARE.clear(); SHARE.set(k, new Map(wc && wc.v === 1 ? wc.entries : [])); }
   GD.shareWindowCache(w, SHARE.get(k)); return SHARE.get(k).size;
 }
+// windows of the last measured version of a level (same name, same code), carried onto w wherever the change cannot reach them:
+// an edit measures again only the clicks near it, a deco round none (lib/incsolve.js influence + carryWindows; exact:
+// tests/carry_windows.js). How many came over; 0 when no earlier version was measured.
+function carryFromLast(L, w) {
+  const IS = require("./inc_store.js"), INC = require("../lib/incsolve.js").incsolve, own = keyOf(L.levelStr);
+  for (const h of IS.byName(L.name || "").reverse()) {
+    if (h === own) continue;
+    const wc = IS.loadWindowCache(h + "-" + codeKey()), old = wc && IS.loadLevel(h); if (!old) continue;
+    const A = GD.parseLevel(old), wOld = GD.makeWorld(A.objects, A.header), d = INC.diffObjects(A.objects, L.level.objects);
+    return INC.carryWindows(wOld, w, INC.influence(wOld, w, d, A.header, L.level.header), d, wc);
+  }
+  return 0;
+}
 // measure a route's windows and its difficulty once, on all cores, and keep them on disk for the processes and worker threads
 // that judge the level next (tools/rules.js: seven rules price every press). Nothing to do when they are there already.
 function warmRoute(L, events) {
   const IS = require("./inc_store.js"), k = wcKey(L.levelStr), w = GD.makeWorld(L.level.objects, L.level.header), n = warmWindows(w, L.levelStr);
+  if (!n) try { carryFromLast(L, w); } catch (e) { /* measured from scratch */ }
   GD.measureWindows(w, events, {}); GD.difficulty(w, { events }, {});
   const ex = GD.exportWindowCache(w); if (ex.entries.length > n) IS.saveWindowCache(k, ex);
+  if (L.name) IS.saveLevel(keyOf(L.levelStr), L.levelStr, L.name);
   return ex.entries.length;
 }
 // the route to judge a level by, whatever physics it was solved on: the first of the saved one, the one in git and the build's
