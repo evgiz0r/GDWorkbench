@@ -75,11 +75,11 @@ function place(ctx) {
         pivot: (x, y, gs) => { const w = wrap(gs), g2 = grp(); box(x, y + w.dy, 3, 3, C, z, 0, { groups: w.gs.concat(g2) }); return g2; } }; };
     // how high the camera stands in this part: the place is lifted with it, so that a high part doesn't look over its roofs
     const ys = []; for (let t = p.a + 0.3; t < p.b; t += 0.1) ys.push(yAt(xOfT(t))); ys.sort((a, b) => a - b); const up0 = p.lift = Math.round(Math.max(0, Math.min(175, (ys[ys.length >> 2] || 0) - 92)));
-    const S = { K: lay(back, "B5", CH.BACK, CH.BACKLIT, 0.95), F: lay(far, "B4", CH.FAR, CH.FARLIT, 0.9), N: lay(near, "B3", CH.MID, CH.MIDLIT, 0.74), R, rnd, P, T, grp, out, CH, xOfT,
+    const S = { yAt, lift: up0, K: lay(back, "B5", CH.BACK, CH.BACKLIT, 0.95), F: lay(far, "B4", CH.FAR, CH.FARLIT, 0.9), N: lay(near, "B3", CH.MID, CH.MIDLIT, 0.74), R, rnd, P, T, grp, out, CH, xOfT,
       hot: ctx.sceneOf ? CH.LAMP : CH.MOLT2, X,
       // bars (every 4th beat), and beats, while this place is up
       on: every => beats.filter((t, k) => k % every === 0 && t > tA + (i ? sw * 0.5 : 0) && t < Math.min(tB - 0.2, tEnd - 0.2)), tA, tB };
-    BACKS[p.back = BACK[p.name] || "peaks"](S); SCENES[p.name](S);
+    BACKS[p.back = BACK[p.name] || "peaks"](S); SCENES[p.name](S); mist(S); const fl = FLOCK[p.name]; if (fl) { flock(S, fl); p.back += " + flock"; }
     // its sky: fades over two beats into the next one
     const air = grp(), ag = grp(); out.push(T.lockPlayer(Math.max(1, X), ag, tB - tA, { modX: 0.96 })); if (i) out.push(T.alpha(-10 - i, air, 0, 0), T.alpha(xOfT(p.a), air, 1, P * 2)); if (!last) out.push(T.alpha(xOfT(p.b), air, 0, P * 2.5));
     AIRS[p.air = AIR[p.name]]({ t: (a, b, c, ch, zo, gs = []) => { const u = v => [v[0], v[1] + up0]; tri([u(a), u(b), u(c)], ch, "B5", zo, [air, ag].concat(gs)); }, q: (a, b, c, d, ch, zo, gs = []) => { const u = v => [v[0], v[1] + up0]; quad(u(a), u(b), u(c), u(d), ch, "B5", zo, [air, ag].concat(gs)); },
@@ -95,6 +95,16 @@ function place(ctx) {
 
 // a swing about a pivot: to one side and back, the first half-swing from the middle
 function swing(S, g, pivot, deg, every, phase = 0) { const { T, P, out, xOfT } = S; let k = 0; for (const t of S.on(every)) { const d = k === 0 ? deg / 2 : deg, s = (k + phase) % 2 ? -1 : 1; out.push(T.rotate(xOfT(t), g, d * s, P * every - 0.03, { centre: pivot, ease: 13 })); k++; } }
+// places with little going on in the air get a flock of bats going by, every few bars, high or low over the lake
+const FLOCK = { graves: 214, forest: 226, cathedral: 244, cave: 214, castle: 244, crystals: 220, stairs: 214, arena: 216, falls: 234, storm: 214, wrecks: 226, islands: 244, city: 244, gate: 236 };
+// (never at the height of the play: a dark bat among the spikes reads as one more hazard)
+function flock(S, low) { const { N, R, P, T, out, xOfT, grp } = S; S.on(16).slice(0, 4).forEach((t, n) => { const ys = []; for (let k = 2; k < 13; k += 0.5) if (t + k * P < S.tB) ys.push(S.yAt(xOfT(t + k * P))); ys.sort((a, b) => a - b); const y0 = Math.max(low, (ys[Math.floor(ys.length * 0.7)] || 0) + 92 - S.lift), at = xOfT(t + P * 2), left = n % 2, runT = P * 11, g = grp(), w = [grp(), grp()], x0 = N.x0 + 400 + (left ? -330 : 640) + 0.26 * (at - S.X), m = 5;
+    for (let i = 0; i < m; i++) { const s = R(1, 1.6), x = x0 + (left ? -1 : 1) * i * R(34, 52), y = y0 + R(-26, 26) + i % 3 * 9; N.q([x - 4 * s, y + 5 * s], [x, y - 9 * s], [x + 4 * s, y + 5 * s], [x, y + 2 * s], N.C, 0, [g]);   // body with two ears; each wing one torn sail, turning about its own middle
+      for (const e of [-1, 1]) N.q([x + e * 2 * s, y + 3 * s], [x + e * 13 * s, y + 12 * s], [x + e * 22 * s, y + 1 * s], [x + e * 10 * s, y - 1 * s], N.C, 0, [g, w[e < 0 ? 0 : 1]]); }
+    out.push(T.move(at, g, left ? 1180 : -1180, 0, runT, 0)); for (let k = 0; k < 11; k++) { const X = xOfT(t + (2 + k) * P); if (t + (4 + k) * P > S.tB) break; w.forEach((q, e) => out.push(T.move(X + e, q, 0, k % 2 ? 9 : -9, P * 0.92, 13))); out.push(T.move(X + 2, g, 0, k % 4 < 2 ? 11 : -11, P * 0.95, 13)); } }); }
+// long torn sheets of mist low over the lake in every place, sliding to and fro behind what stands there
+function mist(S) { const { F, R, P, T, out, xOfT, grp } = S, g = [grp(), grp()]; [[F, 58, 300, 0], [F, 104, 380, 1]].forEach(([Q, y, st, k]) => { for (let x = Q.x0; x < Q.x1; x += st * R(0.7, 1.3)) { const w = R(130, 240), h = R(4, 8), Y = y + R(-14, 16); Q.q([x, Y], [x + w * 0.3, Y + h], [x + w, Y + h * 0.4], [x + w * 0.62, Y - h * 0.7], Q.CL, 0, [g[k]]); } });
+  S.on(8).forEach((t, n) => g.forEach((q, k) => out.push(T.move(xOfT(t) + 5 + k, q, (n + k) % 2 ? 62 : -62, 0, P * 8 - 0.03, 13)))); }
 // an uneven ridge line along a layer's foot
 function ridge(S, Q, h0, h1, step, ch, zo) { let h = S.R(h0, h1); for (let x = Q.x0; x < Q.x1; ) { const w = S.R(step * 0.6, step * 1.4), n = S.R(h0, h1); Q.q([x - 1, Y0], [x - 1, h], [x + w, n], [x + w, Y0], ch, zo); x += w; h = n; } }
 

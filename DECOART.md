@@ -1211,20 +1211,47 @@ more dark ... colour changing, much more effects that are seen but not ruining t
 squares"; "189 seconds, one of the biggest beats ... nothing is felt". So the living forge takes ACTS (one per phase of the song):
 
     "dress": { "style": "forge", "bang": { "t": 189.09 },
-      "acts": [ { "t": 0, "look": "abyss", "turn": "storm", "skin": "contour", "fx": ["beams"], "scenes": ["graves"] }, ... ] }   (t = level seconds)
+      "acts": [ { "t": 0, "look": "abyss", "turn": "storm", "skins": ["strata"], "fx": ["beams"], "scenes": ["graves"] }, ... ] }   (t = level seconds)
 
 - **looks** (12 night palettes: `node tools/actdeco.js list`): a dark body, one bright outline, a sky that is dark on top. One hue
   family per act and a `turn` it goes to half way through a long section. The lake, lamps and falls take the look's own hue: molten
   orange mixed into a blue sky is brown.
-- **skins**: one material over every structure of the act (nested lines, facets, slanted bars, flutes, arrows, bricks, veins), also on
+- **skins**: one material over every structure of the act (`skins` = one per section in turn), also on
   pieces one cell thick (most of a generated level is). No windows, no empty insides. Light falls in from the edge in three thin
   steps (unbroken inlines, mitred): gradient tiles per edge read as patches, and fan out into spokes on a curve.
-- **fx**: rain of fire, lightning, light shafts, sky sweeps, sky curtains, a burst turning behind the play, a tail behind a fast
-  player, a flash where a spider jumps. All behind the structures; a shaft is two strips of plain squares turned a little apart
+- **fx**: rain of fire, lightning, light shafts, sky sweeps, sky curtains, a burst turning behind the play. All behind the structures; a shaft is two strips of plain squares turned a little apart
   (blended triangles show their seams).
 - **the bang**: three beats before it the light goes out (sky, structures, lake; hazards stay), then on the hit everything is lit in
   the new act's colours at once, shards fly out and the screen shakes. One a level.
 - Belts, the breaking lake wave and lightning belong to the burning acts only: an effect everywhere is felt nowhere.
+
+**Round 2 (2026-12-23), after his play of the 3:51 Hellgate.** "a lot of places with structures that are almost empty from deco, and
+nothing moves on them"; "the spikes and the saws ... can be much prettier"; the lightning "was much better ... much more thin"; the trail
+"really looks bad ... too crude ... much more subtle ... effects in the structures when we jump".
+
+- **Skins, each with a part that moves on the beat:** `strata` (nested lines, a light running along them), `facet` (cut stone, facets light
+  in turn), `hatch` (slanted bars sliding in light), `flute` (columns of light climbing), `arrows` (lanes of nested chevrons, a lit one
+  running, lanes alternate direction), `circuit` (tracks with pulses), `louvre` (slats that catch the light), `vein` (cracks).
+  `contour` and `brick` are aliases of strata and louvre. `turnSkin` = another skin from the act's half-way turn.
+  Rule: judge a skin on the piece one cell thick AND on the big wall; nothing may be left with only a border.
+- **Cracks (`vein`)**: a core at most 2.6 units thick, white-hot, plus ONE tight glow; light runs along it in three groups. A wide glow at
+  half opacity is what made them dim (GD adds opacity squared).
+- **Hazards** (`HAZ` = a design per skin, act keys `spikes` / `saws` to choose): spikes blade / horn / crystal / prong / flame, saws buzz
+  (twelve teeth) / claw (hooked) with an inner blade turning the other way. All: a bright rim, a dark body, an inner detail lit from one
+  side that brightens every other beat. No dots, no concentric rings (they read as orbs).
+- **What the player causes** (act key `touch`: `edge` | `sparks` | `both` | false): two short lights run out along the edge from where the player lands
+  or a spider jumps; a few sparks at a take-off or a flown turn. Placed from the route in the world, never locked to the player.
+  The fx `tail` and `slash` are gone (old specs that name them just draw nothing).
+- **Smooth walls** have courses down to 149 units, so a deep wall is never half empty.
+- **Background**: a flock of bats in the quiet places (`FLOCK` in tools/hellscenes.js) and two sheets of mist in every place. The flock flies
+  above the route's height there: a dark bat among the spikes reads as a hazard.
+- **Cost**: beat triggers only for groups something is in; a triangle with a right angle is ONE 693 (`oneRight` in forgedeco.js;
+  svg2gd's triToRight always cuts it in two): 7000 objects less on this level. Total 146.5k -> 160.1k.
+- **`node tools/actlab.js <spec> --route r.json [--at t,...] [--keys '{"acts":[...]}']`**: a built level dressed with other act keys
+  and drawn in under a minute, without make.js. Compare the same moments before and after.
+- **Open**: none of it seen in GD yet (light over plain pieces: tools/blendlayer.js lifts on make). hazcontrast.js takes each channel's
+  brightest moment, so flashing block channels give BLEND warnings (109 of 3600 here) on blocks that are dark when passed.
+  The living forge's level is far over GD's 40k object mark: measure the frame rate on the laptop.
 
 ### The living forge: structures that work to the song (2026-12-21, `tools/forgedeco.js`)
 
