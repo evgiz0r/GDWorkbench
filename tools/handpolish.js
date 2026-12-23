@@ -9,10 +9,10 @@
 //   --joins [0.9]            clicks put into the stretches round a mode / speed change with no input for that long:
 //        a cube / robot on level ground gets a spike to jump, a ball / spider two flips over (or under) a spike, on a slab when no
 //        roof is there. The press falls on the song's half-beat, the player lands back on the path it was on, so the rest of the
-//        A ship that slides along its floor into its portal gets a hop over a spike; a step down after a cube's jump may move a few
-//        columns so that the spike has floor under it. A spike put in always stands on a block. The
 //        level plays exactly as before. Kept only when: the route clears, the press is needed (dies without it), its window is
 //        150 ms+ (WIN) with every later input held where it is, and nothing touches the player that did not before.
+//        A ship that slides along its floor into its portal gets a hop over a spike; a step down after a cube's jump may move a few
+//        columns so that the spike has floor under it. A spike put in always stands on a block.
 //   --empty [1.2]            the same for stretches with no input INSIDE a part (tools/playnotes.js EMPTY), with --joins or alone
 //   --autos [1.0]            a stretch with no input that long gets a pad the player runs onto, on a half beat, back on its path before the next click
 //   --floors                 notches in floors and ceilings filled, wedges between a block and a slope closed, lone blocks in the air joined to a structure or taken out

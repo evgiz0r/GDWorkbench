@@ -1,0 +1,7 @@
+GDLM 131 flow lab, probe run 1, 2026-12-23 (PC, GD 2.2091, saved route, 72 presses, level at commit f4b29d43)
+cleared, 1 attempt, no death; 11132 ticks in GD (46.4 s), the sim finishes at tick 10921 (45.5 s)
+x: within 0.05 units until tick 10892 (99.7%); then GD falls behind, 49 units at the end (probably GD's finish, not confirmed)
+y: within 0.5 units, but for: 12 spider teleports GD makes one tick earlier (largest 183 units for one tick, ticks 6599 and 8086);
+   1.5 units at tick 8379 (cube)
+frames: 60.0 fps, median 16.7 ms, one frame over 25 ms (34 ms)
+log: 1798054786531_GDLM_131_flow_lab_0.jsonl (probe mod's attempts folder on the PC)
