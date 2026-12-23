@@ -21,7 +21,7 @@ function layout() {
   P.fly("ship", 48, { way: [[32, y1], [33.5, at(22)], [35.5, at(20)], [37.5, at(25)], [39.5, at(23)], [42, at(28)], [44, at(26)], [46, at(30)], [48, at(29.5)]], tol: 18, amp: 200, gap: 0.5, endV: 2 });
   P.gate("cube", 48);
   G([[48.2, "fall", { y: 28 }], [50, "jump", { y: 29 }], [51.5, "jump", { y: 31 }], [53, "jump"], [53.75, "yellow", { y: 33 }], [55.5, "jump", { y: 33, spikes: 1 }], [57, "jump", { y: 34 }], [58.5, "jump"], [59.25, "yellow", { y: 36 }], [61, "jump", { y: 37 }], [62.5, "pad", { y: 40 }]], 68, { tail: 340 });
-  P.upTo(P.tickOf(68));
+  P.upTo(P.tickOf(68.55));
   // the ledge over the ball gate reaches back over it: a button still held there rolls him up onto it, not into the thorns
   const lid = P.pads.find(p => p.dir < 0 && p.y === at(14)), row = (a, b, y) => { const n = Math.ceil((b - a) / B); for (let i = 0; i < n; i++) P.objs.push(BP.O(1, +(a + B / 2 + (b - a - B) * i / Math.max(1, n - 1)).toFixed(2), y, BP.HIDE)); };
   { const x = P.path[P.tickOf(16)].x - 20; row(x, lid.x0, lid.y + B / 2); lid.x0 = x; }
@@ -139,7 +139,7 @@ function dress(L) {
   for (const s of [-1, 1]) for (const [w, op] of [[74, 0.5], [40, 0.5]]) for (const r of rights([[s * 30, LY], [s * 600, LY - w], [s * 600, LY + w]])) Q.put(693, r.x, r.y, { ch: Q.C("#8a7440", { blend: true, opacity: op }), z: "B5", zo: 60, sx: r.w / 30, sy: r.h / 30, rot: r.rot, flipX: r.fx, groups: [lamp, beam] });
 
   // ---- the world behind: sea, sun, islands, clouds, stars. The view goes round the tower, so what lies behind it drifts the other way
-  const layer = (mx, my) => ({ g: c.group(), mx, my }), sky = layer(1, 0.52), far = layer(1.012, 0.52), mid = layer(1.03, 0.6), near = layer(1.05, 0.72), Hx = 430, yS = Y0 - 230;
+  const layer = (mx, my) => ({ g: c.group(), mx, my }), sky = layer(1, 0.52), far = layer(1.012, 0.52), mid = layer(1.03, 0.6), near = layer(1.05, 0.72), Hx = 490, yS = Y0 - 230;
   const SK = [[0, "#f7a35c"], [70, "#f28a5f"], [140, "#dc6a6e"], [220, "#b2557e"], [310, "#814a86"], [410, "#584182"], [520, "#3b3672"], [640, "#292c5e"], [780, "#1c224b"], [940, "#141a3c"], [1200, "#0f1430"]]; const sea = yS + 200;
   for (let i = 0; i < SK.length - 1; i++) { const [a, u] = SK[i], [b, v] = SK[i + 1], n = Math.ceil((b - a) / 24); for (let j = 0; j < n; j++) rect(-Hx, sea + a + (b - a) * j / n, Hx, sea + a + (b - a) * (j + 1) / n + 1, mix(u, v, j / n), "B5", 1, sky.g); }
   disk(-255, sea + 34, 150, 150, "#ffd27a", "B5", 4, sky.g); disk(-255, sea + 34, 118, 118, "#ffe9ae", "B5", 5, sky.g);
