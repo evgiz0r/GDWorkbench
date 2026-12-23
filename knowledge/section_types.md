@@ -1797,3 +1797,6 @@ slide may be the last phrase (the way out lies on the floor already). 6 of 6 nor
   false` = off): both gates open in 3 s, no new seed needed.
 - **A wave that ends a level** came down on the run-on floor and died 0.1 s before the end. The forge's floor past the end carries D tiles.
 - **Speed portals on a half beat.** The wave's faster stretch puts its two portals on the song's full beats when the flight allows it.
+- **A swing seed that hardly swings** (3 of 6 at normal, under 5.2 rows a second up and down) is not made any more: the flight is asked for 5.3
+  rows a second and a middle turn of 2.4 rows before its walls are built (`minSweep`), else the next draw. Normal, seeds 1-6: 6 of 6 good,
+  the middle turn 3.0 -> 3.6 rows, the big ones 4.6 -> 5.8, clicks 2.2 -> 1.8 a second.

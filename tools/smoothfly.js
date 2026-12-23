@@ -169,6 +169,10 @@ function make(o, X) {
   // the flown path (every tick) from a clean replay of the final plan on the final portals
   const fin = run(endT); if (fin.s.dead) return fail(4);
   const path = fin.P.map(p => [p.x / 30 - Wd.L.x0, p.y]).filter(p => p[0] > -1 && p[0] < W + 1);
+  // A SWING THAT SWINGS (Evgeni 2026-12-23: "the swing is not swingy enough yet"): rows up and down a second and the middle turn's height, asked
+  // before the walls are made (they are the slow part); a lazy flight goes on to the next draw
+  if (PH && o.minSweep) { let sw = 0, y0 = path[0][1], dir = 0; const turns = []; for (let i = 1; i < path.length; i++) { const dy = path[i][1] - path[i - 1][1], q = Math.sign(dy); sw += Math.abs(dy); if (q && q !== dir) { if (dir) turns.push(Math.abs(path[i - 1][1] - y0) / 30); y0 = path[i - 1][1]; dir = q; } }
+    const mv = turns.filter(t => t > 0.25).sort((x, y) => x - y); if (sw / 30 / (path.length / GD.PHYS.TPS) < o.minSweep || mv.length && mv[mv.length >> 1] < 2.4) return fail(7); }
   if (o.smooth !== false) { const presses = taps.map(t => +((t - T0) * dx0 / 30).toFixed(4)), seed0 = R.int(1, 1e6);
     // the way in's grace (as tools/smoothship.js): the walls also go round a swing that does nothing and one that holds for 0.5 s
     const grace = []; if (PH && o.entryGrace !== false) for (const hold of [false, true]) { const q = GD.startState(Wd.w); q.used = []; let n = 0; while (!q.dead && !q.done && n < 0.55 * GD.PHYS.TPS) { const on = q.mode === "swing"; GD.step(Wd.w, q, { press: on && hold && n === 1, held: on && hold && n >= 1 }); if (on) { n++; const cx = q.x / 30 - Wd.L.x0; if (cx > 0) grace.push([cx, q.y]); } } }
