@@ -45,4 +45,9 @@ const pic = T("playpic").picture([{ objs: S.objs, header: S.header, w: S.w, even
 // sawblock: a big saw set into a ceiling's own row becomes a block with a spike hanging under it; one with air beside it stays
 const roof = { objects: [["block", 9, 8], [1705, 10, 8], ["block", 11, 8], [1705, 20, 8]] }, did = T("sawblock").fix(roof);
 assert.deepStrictEqual(did, [{ c: 10, r: 8, side: -1 }]); assert(roof.objects.some(r => r[0] === "spike" && r[2] === 7 && r[3].rot === 180) && roof.objects.some(r => r[0] === 1705 && r[1] === 20));
+
+// sealedhaz: a cell closed in by blocks with a spike in it becomes block; the open cells the route plays in stay open
+const SH = T("sealedhaz"), ring = []; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) if (c !== 1 || r !== 1) ring.push(["block", 10 + c, 10 + r]);
+const box = { objects: [...ring, ["spike", 11, 11], ["spike", 20, 5]] }, asObjs = box.objects.filter(r => r[0] === "block").map(r => ({ id: 1, x: r[1] * 30 + 15, y: r[2] * 30 + 15 }));
+assert.deepStrictEqual(SH.fillBuilt(box, asObjs, [{ x: 15, y: 15 }, { x: 900, y: 15 }]), { cells: 1, out: 1 }); assert(box.objects.some(r => r[0] === "block" && r[1] === 11 && r[2] === 11) && box.objects.some(r => r[0] === "spike" && r[1] === 20));
 fs.rmSync(dir, { recursive: true }); console.log("handtools ok");

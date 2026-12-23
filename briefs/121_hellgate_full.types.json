@@ -9,7 +9,6 @@
     "t": 0,
     "look": "abyss",
     "turn": "storm",
-    "skin": "contour",
     "fx": [
      "beams"
     ],
@@ -17,13 +16,15 @@
      "graves",
      "forest"
     ],
-    "beat": 4
+    "beat": 4,
+    "skins": [
+     "strata"
+    ]
    },
    {
     "t": 26.89,
     "look": "steel",
     "turn": "deep",
-    "skin": "facet",
     "fx": [
      "rain"
     ],
@@ -31,6 +32,9 @@
     "scenes": [
      "wrecks",
      "viaduct"
+    ],
+    "skins": [
+     "circuit"
     ]
    },
    {
@@ -42,14 +46,12 @@
     "turn": "storm",
     "skins": [
      "hatch",
-     "brick"
+     "louvre"
     ],
     "belt": true,
     "fx": [
      "rain",
-     "bolts",
-     "tail",
-     "slash"
+     "bolts"
     ],
     "rain": 0.9,
     "scenes": [
@@ -66,7 +68,6 @@
      "storm"
     ],
     "turn": "deep",
-    "skin": "arrows",
     "fx": [
      "aurora"
     ],
@@ -74,6 +75,10 @@
      "islands",
      "crystals",
      "cages"
+    ],
+    "skins": [
+     "facet",
+     "arrows"
     ]
    },
    {
@@ -84,7 +89,6 @@
      "hush"
     ],
     "turn": "steel",
-    "skin": "flute",
     "fx": [
      "beams"
     ],
@@ -93,7 +97,10 @@
      "cave",
      "serpent"
     ],
-    "beat": 4
+    "beat": 4,
+    "skins": [
+     "flute"
+    ]
    },
    {
     "t": 122.9,
@@ -103,14 +110,12 @@
     ],
     "turn": "storm",
     "skins": [
-     "arrows",
+     "circuit",
      "facet"
     ],
     "fx": [
      "aurora",
-     "sweep",
-     "slash",
-     "tail"
+     "sweep"
     ],
     "scenes": [
      "ropeway",
@@ -126,7 +131,6 @@
      "war"
     ],
     "turn": "storm",
-    "skin": "vein",
     "belt": true,
     "fx": [
      "rain",
@@ -139,6 +143,9 @@
      "skulls",
      "colossus",
      "storm"
+    ],
+    "skins": [
+     "vein"
     ]
    },
    {
@@ -150,9 +157,7 @@
     ],
     "fx": [
      "burst",
-     "rain",
-     "tail",
-     "slash"
+     "rain"
     ],
     "scenes": [
      "gate",
@@ -169,7 +174,7 @@
     "turn": "home",
     "skins": [
      "facet",
-     "contour"
+     "strata"
     ],
     "fx": [
      "beams"

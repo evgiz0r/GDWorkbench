@@ -1094,7 +1094,7 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - Deco never switches off while in view: tools/popin.js VANISH.
 - Structure patterns on an even lattice, a block clear of the outline: tools/patcheck.js (rules.js "pattern edge").
 - Structures change visibly at least as often as the background (minimal.js colour wave): tools/structmotion.js DULL (rules.js "structure motion").
-- No hazard boxed in by blocks where no route can reach it: tools/sealedhaz.js (typebuild fills such pockets).
+- No hazard boxed in by blocks where no route can reach it: tools/sealedhaz.js (typebuild fills such pockets; `--built` on a finished level: 28 in the full Hellgate, 2026-12-23).
 - Pattern motifs centred in each structure, symmetric per row: tools/patcheck.js OFFCENTRE (rules.js "pattern edge").
 - A structure's drawing moves as one (body, lines, patterns together) and joins the floor as one outline: tools/splitmove.js SPLIT (rules.js "split move").
 - Hazards are as lively as the structures (Evgeni 2026-12-12: "our spikes are kinda sad", "not a fan of this yellow circle on top of the spikes"): no round glow disc on a spike, its glow in its own shape; a moving heart (minimal.js crystal: a turning diamond flashing light / deep in the section's own hue on the beats, saw hearts too (not yellow: "keep close to the color of the sections")). Not caught by a tool yet: a hazard with no motion.
