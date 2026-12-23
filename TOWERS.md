@@ -52,6 +52,8 @@ second is covered: GD parks the camera on a first attempt).
 
 ## GD runs
 
+**GD kills a player left of about x -30** (GDLM 125 bare, 2026-12-23, one death: alive at x -29.16, dead at -30.46, no object; the sim has no such limit): keep every room's path right of x 0. `knowledge/labs/gdlm125_runs.txt`.
+
 **Run 1, 2026-12-23** (PC, probe mod, planned routes; `knowledge/labs/gdlm123_runs.txt`, `gdlm124_runs.txt`): both cleared 3 of 3 on the first attempt, 60 fps (1% low 57-58), loaded in 0.17 / 0.15 s. The sim and GD agree apart from single ticks at spider teleports. Turning wall, folds, turns and sliding rooms all work in GD. What the pictures showed, fixed after it:
 - 123's last 0.6 s: the tower slid away while the view stood still. Not GD's camera: 28 hidden blocks of the last platform reached 256 units past the planned end, so GD went on after the camera and the turning had stopped. Now they move out at the start (`tuckEnd`), and view, tower and sky stop together 60 units before the end while he runs on along the balcony.
 - 124's end was cramped and cut the sign (see run 2).
