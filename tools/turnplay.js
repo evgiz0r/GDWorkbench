@@ -10,7 +10,7 @@ const PARTS = [["light", 0, 128], ["tree", 128, 200], ["clock", 200, 272], ["roc
 const ENDB = 400;
 
 // how early / late a press may come in the flown parts before a wall is there (lib/beatplan.js edges)
-const ROOM = { ms: { wave: 80, ship: 104, ufo: 90, swing: 110 } };
+const ROOM = { ms: { wave: 80, ship: 104, ufo: 90, swing: 160 } };
 
 function layout(o = {}) {
   // one section alone (o.only) starts four beats before its gate, so it can be changed in a second
@@ -42,7 +42,7 @@ function layout(o = {}) {
     // ---- THE TREE, golden evening. The song goes quiet: wide swings from branch to branch
     }],
     [128, () => { P.gate("swing", 128);
-    fly("swing", 160, [[128, 0], [130, 3], [132.5, -3], [135, 4], [138, -3], [141, 4], [143, 0], [146, 5], [149, -2], [152, 5], [155, 0], [158, 4], [160, 3]], { tol: 60, amp: 230, gap: 1, endV: 2 });
+    fly("swing", 160, [[128, 0], [130.5, 3], [133, -3], [136, 4], [139, -3], [142, 3], [145, 0], [148, 4], [151, -1], [154, 5], [157, 1], [160, 3]], { tol: 60, amp: 230, gap: 1, endV: 2 });
     // ufo: from leaf to leaf
     }],
     [160, () => { P.gate("ufo", 160);
