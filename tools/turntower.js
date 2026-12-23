@@ -1,5 +1,5 @@
 // tools/turntower.js -- GDLM 123 turning tower (TOWERS.md A): a tower that stays in the middle of the screen and TURNS while he climbs round
-// its outside, from a lighthouse in the morning up to a moon tower among the stars. 160 s of Time Shaper, thirteen floors, all nine modes.
+// its outside, from a lighthouse in the morning up to a moon tower among the stars. 160 s of Time Shaper, fourteen sections, eight modes; only four buildings turn.
 //   node tools/turntower.js [--bare] [--vet] [--only 128-200] [--out levels/x.gdlvl]      --only: draws just those beats (a quick look)
 // The play is an ordinary run to the right (tools/turnplay.js). The turn is a drawing (tools/drum.js). What each floor is made of is data
 // (tools/turnskins.js). Here: the way he runs on (ledges that swing in ahead of him, thorn rails, spikes that come up), the gates
