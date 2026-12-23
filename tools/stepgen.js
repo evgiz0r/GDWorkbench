@@ -77,6 +77,8 @@ const FALL = [0.25, 0.4];   // between two clicks the platform walks off a row o
 // AESTHETICS IN THE PATTERN: an action repeats its last kind (same action, same sizes) with this chance -- runs of 2-3 alike read as
 // a motif (Evgeni: "symmetry, consecutive things"); otherwise the one before is weighted down so the section varies
 const SWELL = 1;   // how strongly calm and busy parts differ (swellAt)
+const REST = 1.8;  // ball / spider: a click waits at most this many columns after the last landing (design.rest: false = off)
+const PADS = 0.8;   // ball / spider: a pad hop in the rest of a gap with room for it, this often (hop())
 const REPEAT = 0.35, NO_REPEAT = 0.35;
 // GRAVITY BY TIER (his rule: Normal minimal, Hard some, Harder+ most): the flip / portal weights times GRAV(d); a flip is never
 // repeated as a motif (a repeat only flips back)
@@ -99,7 +101,9 @@ const GRAV = d => d < 0.3 ? 0 : d < 0.6 ? 0.25 : d < 0.9 ? 0.7 : 1;
 //   fall: 0..1          -- chance of a walk-off between clicks (default by tier)
 //   size: n             -- stretches as the mini player inside the piece (default 1 from hard up, a piece of 6 s+; 0 = none)
 //   speedIn: n, speedTo -- stretches at another speed inside the piece (default 0; speedTo "2x": which, default the next one up)
-//   pace: x             -- clicks a second, times this (default 1)
+//   pads: 0..1          -- ball / spider: chance that a pad throws the player on in a gap with room for it (default 0.8, less in
+//                            loud parts), rest: false = no click pulled up to right after a landing
+//   pace: x             -- clicks a second, times this (default 1; ball / spider 1.6)
 //   swell: 0..1, energy: [0..1, ...] -- calm and busy parts: the pace follows the energy along the piece (the song's loudness), else
 //                            each 8-beat phrase builds up and rests; swell = how strongly (default 1; 0 = one level pace)
 //   grav: 0..1          -- gravity actions' weight, instead of GRAV(tier)
@@ -182,7 +186,7 @@ function stepcube(o) {
   // 0 calm .. 1 busy, times how strongly: in a busy part the next click may come right after the landing, walk-offs and long moves
   // (both take the time of a click) are rare
   const busyAt = c => Math.min(1, swellK()) * Math.max(0, Math.min(1, (energyAt(c) - 0.4) / 0.4));
-  const gapS = () => mixd(0.85, 0.42) * (1 - 0.45 * Math.max(0, Math.min(0.6, d - 1)) / 0.6) * (0.85 + R() * 0.3) / style.pace(0) / (DS.pace || (ROLLS ? 1.3 : 1)) * swellAt(xNow ? xNow() : 0);   // seconds between clicks
+  const gapS = () => mixd(0.85, 0.42) * (1 - 0.45 * Math.max(0, Math.min(0.6, d - 1)) / 0.6) * (0.85 + R() * 0.3) / style.pace(0) / (DS.pace || (ROLLS ? 1.6 : 1)) * swellAt(xNow ? xNow() : 0);   // seconds between clicks
   const ROLLS = M === "ball" || M === "spider";
   const HMAX = H - 7;                           // a platform's top row (local), so jumps and orbs have room
   // TIGHT (2026-12-09, tools/tiercalib.js): cube / robot pieces stopped getting harder past hard -- check() asks only that a press
@@ -238,7 +242,7 @@ function stepcube(o) {
   let ud = false, h = C.entry(0, Math.min(4, HMAX)), cur = { a: 0, b: null, h, ud: false }, land = 0;
   const act = (rl, u) => u ? H - 1 - rl : rl;                    // local row -> actual
   const loc = (y, u) => u ? H - 1 - y : y;                       // actual path row -> local
-  const mir = (ch, u) => u ? ({ "^": "v", v: "^", i: "j", j: "i", m: "n", n: "m" }[ch] || ch) : ch;
+  const mir = (ch, u) => u ? ({ "^": "v", v: "^", i: "j", j: "i", m: "n", n: "m", J: "p", k: "l" }[ch] || ch) : ch;
 
   // the map: built pillars, `extra` pillars / items of a candidate, everything past `open` (not built yet) a pit to both sides
   function render(extra = {}, open = null, end = W) {
@@ -678,10 +682,29 @@ function stepcube(o) {
     return null;
   }
   // a walk-off a row or two down between two clicks (no click)
-  function fall(e) { let K = ROLLS ? R.pick([1, 1, 2]) : R.pick([1, 1, 2]); if (ROLLS) K = Math.min(K, h); if (K < 1 || h - K < 0) return null;
+  function fall(e) { let K = ROLLS ? R.pick([1, 2, 2]) : R.pick([1, 1, 2]); if (ROLLS) K = Math.min(K, h); if (K < 1 || h - K < 0) return null;
     for (const s of [e + 1, e + 2, e]) { const nw = { a: s, b: s + 6, h: h - K, ud: ud }, ex = { pillars: [{ a: cur.a, b: e, h, ud }, nw] };
       const map = render(ex, s + 6), res = run(map, presses); if (!alive(res, s + 2)) continue; const L = landed(res, e - 1, h - K, ud); if (L == null || !graceOk(map)) continue;
       return { pillar: { a: s, h: h - K, ud }, edge: e, land: L, h: h - K, gap: [e, s] }; }
+    return null; }
+  // A PAD HOP BETWEEN TWO CLICKS (2026-12-23, no click): a real ball / spider is in the air or on its way 65-80% of the time, ours
+  // rolled level for half of it, and drops alone ran out of height to fall from. A pad on the platform's last cell throws the
+  // player over a pit onto the next platform, a row or two higher, level or lower; higher makes room for the next drop. Yellow
+  // (~6 columns of air) where the gap has room, else pink (~4). The last click moved by its window must still make it.
+  // design.pads = the chance where there is room (default PADS), 0 = none
+  function hop(till) { const n = presses.length; if (!n) return null;
+    for (const [ch, need] of R.chance(0.6) ? [["J", 7.6], ["k", 5.6]] : [["k", 5.6], ["J", 7.6]]) {
+      const pc = Math.ceil(land + 0.35 + delta()), e = pc + 1; if (pc + need > till) continue;
+      const it = [[pc, act(h + 1, ud), mir(ch, ud)]], base = { pillars: [{ a: cur.a, b: e, h, ud }], items: it }, path = after(run(render(base, e), presses), pc, ud);
+      let top = 0; path.forEach((q, i) => { if (q[1] > path[top][1]) top = i; }); if (!path.length || path[top][1] < h + 2) continue;
+      for (const K of shuffle(h <= 1 ? [1, 1, 2, 0] : h >= HMAX - 1 ? [0, -1, -2] : [1, 0, -1, 2])) { const hl = h + K; if (hl < 0 || hl > HMAX || hl + 1 > path[top][1] - 0.4) continue;
+        const down = path.slice(top).find(q => q[1] <= hl + 1.6); if (!down) continue;
+        for (const s2 of [Math.floor(down[0]) - 1, Math.floor(down[0]), Math.floor(down[0]) - 2]) { if (s2 < e + 1) continue;
+          const ex = { pillars: base.pillars.concat([{ a: s2, b: s2 + 7, h: hl, ud }]), items: it }, map = render(ex, s2 + 7);
+          const lands = pr => { const r = run(map, pr); return alive(r, s2 + 4) ? landed(r, s2 - 1, hl, ud) : null; }, L = lands(presses);
+          if (L == null || !graceOk(map)) continue;
+          if ([-delta(), delta()].some(dl => { const q = presses.slice(), i = n - 1; q[i] = Array.isArray(q[i]) ? q[i].map(t => +(t + dl).toFixed(3)) : +(q[i] + dl).toFixed(3); return lands(q) == null; })) continue;
+          return { pillar: { a: s2, h: hl, ud }, edge: e, items: it, land: L, h: hl, k: K, gap: [e, s2] }; } } }
     return null; }
   function commit(pl, a) {
     if (pl.edge != null) { pillars.push(Object.assign({}, cur, { b: pl.edge })); cur = Object.assign({ b: null }, pl.pillar); }
@@ -744,7 +767,9 @@ function stepcube(o) {
     let L = []; for (let i = 0; i < Math.max(nS, nV); i++) { if (i < nS) L.push("size"); if (i < nV) L.push("speed"); } if (L.length > 1 && R.chance(0.5)) L.reverse();
     L = L.slice(0, Math.max(L.length ? 1 : 0, Math.floor(span / 3))); const w = (W - ENDC - 4) / Math.max(1, L.length);
     // k = the change, from = the column it is due at, len = the stretch's length (columns of the piece's own speed: 1.8 s and up)
-    L.forEach((k, i) => CH.push({ k, from: i ? 4 + w * (i + 0.08) : 4 + w * (0.08 + 0.22 * R()), len: Math.max(1.8 * CPS0, w * (0.36 + 0.14 * R())) })); }
+    L.forEach((k, i) => CH.push({ k, from: i ? 4 + w * (i + 0.08) : 4 + w * (0.08 + 0.22 * R()), len: Math.max(1.8 * CPS0, w * (0.36 + 0.14 * R())) })); 
+    // design.speedAt = where along the piece (0..1) the faster stretch starts: the loud part of its music (typebuild)
+    if (DS.speedAt != null) { const q = CH.find(c => c.k === "speed"); if (q) { q.from = Math.max(4, +DS.speedAt * W); CH.sort((a, b) => a.from - b.from); } } }
   const UPSP = { "0.5x": "1x", "1x": "2x", "2x": "3x", "3x": "2x" }, SPL = { "0.5x": "0", "1x": "1", "2x": "2", "3x": "3" };
   function change(kind, back, force) { const n = presses.length, sp = back ? SPN : SPB[DS.speedTo] && DS.speedTo !== SPN ? DS.speedTo : UPSP[SPN], cps1 = kind === "speed" ? CPS0 * SPB[sp] / SPB[SPN] : CPS;
     const ch = kind === "size" ? (back ? "S" : "I") : SPL[sp], mini1 = kind === "size" ? !back : MINI, room = 0.62 * cps1;
@@ -768,6 +793,7 @@ function stepcube(o) {
   const changeStep = () => { if (chOn) { if (land >= chOn.till - 0.5 * CPS && change(chOn.k, true)) { chOn = null; last = null; lastPl = null; } return; }
     const c = CH[0]; if (!c || land < c.from) return; const left = W - ENDC - land; if (left < 2.6 * CPS0) { CH = []; return; }
     if (change(c.k, false)) { chOn = CH.shift(); chOn.till = land + Math.min(chOn.len - 0.5 * CPS0, left - (ROLLS ? 2.7 : 2.2) * CPS0); last = null; lastPl = null; } };
+  let restAt = null;   // the landing whose click was moved up already (a click that can't be placed there goes on a column at a time)
   while (x < W - ENDC - (chOn ? 0.75 * CPS : 0)) {   // (changed: room for the way back)
     setAt(x); segAt.push(seg);
     const grav = () => DS.grav != null ? DS.grav : GRAV(KD()), wOf = a => (DS.menu && DS.menu[a] != null ? DS.menu[a] : a === "gap" ? 0 : 1) * (a === "spike" && SPIKE_UP() ? 2.5 : 1);
@@ -779,10 +805,14 @@ function stepcube(o) {
     // LESS FLAT ROLLING (2026-12-23): a real ball / spider is level 20-35% of the time with 2.7-3 moves a second for ~1.5 clicks, so
     // half its moves come with no click: it drops off ledges, on the roof as on the floor. A ball / spider here drops nearly every
     // time there is room, twice in a long gap, either way up (ours: level 60-80%). design.fall = the chance, all modes
-    for (let k = 0; k < (ROLLS ? 2 : 1); k++) { if (!((ROLLS || !late && !ud) && R.chance(DS.fall != null ? DS.fall : (ROLLS ? 0.9 : mixd(FALL[0], FALL[1])) * (1 - 0.75 * busyAt(x))) && x - land > (ROLLS ? 3 : 4))) break;
-      const e = Math.ceil(land + (ROLLS ? 0.8 + R() * 1.5 : 1.5 + R() * Math.max(0, x - land - 3.5))); let f = null;
-      if (e < x - (ROLLS ? 1.2 : 2)) { f = fall(e); if (f) { commit(f, "fall"); if (x - land < 1.2) x = onBeat(land + 1.2, land + 1); } }
-      if (!f) break; }
+    // (a pad hop first where the gap has room for one: it lands higher, which gives the next drop its height; and the click comes
+    // soon after the last landing instead of a roll up to its place)
+    for (let k = 0; k < (ROLLS ? 3 : 1); k++) { const calm = 1 - 0.75 * busyAt(x); let f = null, a = "fall";
+      if (ROLLS && x - land > 6.2 && R.chance(DS.pads != null ? DS.pads : PADS * calm)) { f = hop(x - 0.6); a = "pad"; }
+      if (!f) { a = "fall"; if (!((ROLLS || !late && !ud) && R.chance(DS.fall != null ? DS.fall : (ROLLS ? 0.95 : mixd(FALL[0], FALL[1])) * calm) && x - land > (ROLLS ? 2.6 : 4))) break;
+        const e = Math.ceil(land + (ROLLS ? 0.4 + R() * 0.8 : 1.5 + R() * Math.max(0, x - land - 3.5))); if (e < x - (ROLLS ? 1.2 : 2)) f = fall(e); }
+      if (!f) break; commit(f, a); if (x - land < 1.2) x = onBeat(land + 1.2, land + 1); }
+    if (ROLLS && DS.rest !== false && land !== restAt && x - land > REST) { restAt = land; const q = beatCol(land + 1, land + 0.8); x = Math.min(x, q - land <= REST ? q : land + 1 + R() * 0.6); }
     let names = Object.keys(MN).filter(a => !(late && !GRAV_ACTS.has(a) && a !== "swipe"));
     if (!ud && x > W - 24) names = names.filter(a => !GRAV_ACTS.has(a) && !(a === "swipe" && x > W - UPC));   // no flip with no room to come back
     // the order to try them: a repeat of the last first (a motif), else drawn by weight (the last one weighted down)
@@ -833,6 +863,8 @@ function stepcube(o) {
     const prev = presses.length ? pe(presses[presses.length - 1]) : x;
     x = done ? onBeat(Math.max(prev + gapS() * CPS * (st => st > 0 ? 0.8 : st < 0 ? 1.25 : 1)(S.q.length ? 0 : steer()), land + 0.9 - 0.5 * busyAt(land)), land + 0.7 - 0.4 * busyAt(land)) : onBeat(x + 1, x + 0.5);
   }
+  // the way out of a ball / spider piece: drops with no click instead of a long level roll (4.5 columns level before the portal)
+  if (ROLLS && !chOn && !ud && DS.fall !== 0) for (let k = 0; k < 3 && land < W - 9; k++) { const f = fall(Math.ceil(land + 0.6 + R() * 0.8)); if (!f || f.land > W - 4.5) break; commit(f, "fall"); }
   if (chOn) { if (land + 1 < W - 2) change(chOn.k, true, 1) || change(chOn.k, true, 2); }   // still changed at the last platform: back on it
   // the rest of the piece: the platform goes on to the end; upside down still (no flip found) -> the piece fails its check
   // THE SKY SPIKES HANG FROM A ROOF (2026-12-12: the top row of hanging spikes over every pit stood on nothing -- 60-90 "spike on

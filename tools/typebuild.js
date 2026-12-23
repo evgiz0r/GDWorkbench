@@ -761,7 +761,13 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // start AT the song's section change, so its portal came LEAD + join + 1 columns late (13 columns, 1.2 s, at 40.5 s). Now each
   // section ends PRE columns before the change when a portal follows, so the wall lands on the beat; the timeline is kept
   // absolute (tcol), so no drift builds up.
+  // ... and a section with its own speed portals inside (a click-by-click piece's fast stretch, a swing's or wave's speed gate) runs
+  // through its columns in less time than its own speed says: the columns that saves go onto the time line, so what comes after
+  // still lands on the music (2026-12-23; before, every section after such a piece came early by up to ~0.5 s each)
   let tcol = 0;
+  const sped = (map, speed) => { const V = { "0": "0.5x", "1": "1x", "2": "2x", "3": "3x", "4": "4x" }, HALF = { "0": 17, "1": 16.5, "2": 25.5, "3": 32.5, "4": 34 }, at = []; let v = speed, c0 = 0, d = 0;
+    for (let c = 0; c < map[0].length; c++) for (const l of map) if (V[l[c]]) { at.push([c + 0.5 - (HALF[l[c]] + 15) / 30, V[l[c]]]); break; }
+    for (const [c, n] of at.concat([[map[0].length, null]])) { d += Math.max(0, c - c0) * (1 - BPS[speed] / BPS[v]); c0 = c; if (n && BPS[n]) v = n; } return d; };
   const portalNext = (a, b) => b && (a.mode !== b.mode || a.speed !== b.speed || FLIPS.has(a.mode));
   // o.pre[si]: this section's own lead, from a first pass (the join's length is known only once the next section exists)
   // LOCAL ALIGN (2026-11-30, "regenerate full hellgate in like 5 minutes"): a join that would put its portal 1+ columns late
@@ -797,6 +803,19 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // was picked, so it comes out as before and every check of it is a cache hit; a pin whose seed the join check or a reroll
     // has since left out is dropped (the section searches as usual)
     const pin = redoPin[si] ? redoPin[si] : o.pins && o.pins[si] && !(o.avoid && o.avoid.has(o.pins[si].seed)) ? o.pins[si] : null;
+    // THE SECTION HEARS ITS SONG (2026-12-23, knowledge/levels/play_flow.md; Evgeni: "the speed of changes", "slow and dynamic sections
+    // not balanced"): a click-by-click piece gets the song's loudness along its own bars (tools/songenergy.js), so calm bars get
+    // fewer clicks and loud ones more, and where the music climbs inside one section from Hard up a faster stretch starts at the
+    // loudest part. A section pinned by a build from before this comes out as it was (its pin has no `music`). brief.sectionMusic: false,
+    // a section's own design.energy / design.speedIn = other choices
+    s.music = brief.sectionMusic === false || (pin && !pin.music) ? false : true;
+    if (s.music && /^step/.test(s.type)) { const D = Object.assign({}, brief.design || {}, s.design || {}), t0 = (SP.from || 0) + (s.b0 - 1) * P, SE = require("./songenergy.js");
+      const key = [`custom_${brief.song}`, String(brief.song)].find(k => SE.curve(k)), E = key && SE.of(key, t0, t0 + s.secs, Math.max(4, Math.round(s.secs / 0.8))), add = {};
+      if (E) { if (D.energy == null) add.energy = E; const hi = Math.max(...E), lo = Math.min(...E);
+        if (D.speedIn == null && /^(hard|harder|insane|extreme)$/i.test(s.tier) && s.secs >= 6 && hi - lo >= 0.3 && (s.speed === "1x" || s.speed === "2x" && /^(insane|extreme)$/i.test(s.tier))) {
+          const m = [0, 1, 2].map(k => { const p = E.slice(Math.floor(E.length * k / 3), Math.ceil(E.length * (k + 1) / 3)); return p.reduce((x, y) => x + y, 0) / p.length; }), k = m.indexOf(Math.max(...m));
+          add.speedIn = 1; add.speedAt = [0.1, 0.32, 0.5][k]; }
+        if (Object.keys(add).length) { s.design = Object.assign({}, s.design || {}, add); console.log(`   s${s.i}: loudness ${E.join(" ")}${add.speedIn ? `, a faster stretch from ${Math.round(add.speedAt * 100)}%` : ""}`); } } }
     let best = null, tier = pin && pin.tier ? pin.tier : s.tier; const secT0 = Date.now(), secP0 = Object.assign({}, PROF.t);
     PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
     // MORE CLICKS ASKED, MORE CLICKS PICKED (g203, Evgeni 2026-12-21 on Hellgate 1:34 v24: "i would prefer slightly more cps in general"):
@@ -1275,9 +1294,10 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
         pre = pp != null ? Math.min(0, (pp - c0) * 30 - 45) : 0;
       for (const f of z.free) { const g = f.x < 0 ? Object.assign({}, f, { x: Math.min(f.x, pre) }) : f; extra.push(...require("../lib/planreplay.js").freeCells([g], c0)); }
       Object.assign(freeChannels, z.colours || {}); }
-    picked[si] = { seed: best.seed, kk: best.kk, tier: best.tier || null, type: s.type };
-    if (o.journal) o.journal(si, { seed: best.seed, kk: best.kk, tier: best.tier || null, ...(best.gen ? { gen: best.gen } : {}) });
-    parts.push({ i: s.i, sub: s.sub, seed: best.seed, kk: best.kk, tier: best.tier, gen: best.gen, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, ud: !!s.ud, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
+    { const d = s.music !== false && brief.innerSpeed !== false ? sped(z.map, s.speed) : 0; if (Math.abs(d) > 0.05) { tcol += d; console.log(`   s${s.i}: speed portals inside, ${(d / BPS[s.speed]).toFixed(2)} s quicker than its length: the next section's time moved along`); } }
+    picked[si] = { seed: best.seed, kk: best.kk, tier: best.tier || null, type: s.type, ...(s.music !== false ? { music: 1 } : {}) };
+    if (o.journal) o.journal(si, { seed: best.seed, kk: best.kk, tier: best.tier || null, ...(s.music !== false ? { music: 1 } : {}), ...(best.gen ? { gen: best.gen } : {}) });
+    parts.push({ i: s.i, sub: s.sub, seed: best.seed, kk: best.kk, tier: best.tier, gen: best.gen, music: s.music !== false ? 1 : undefined, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, ud: !!s.ud, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
       (best.c.ok ? `${best.c.presses} presses, ${best.c.label}` : best.c.ok === null ? "not checked" : "DOES NOT SOLVE ALONE"));
     // (a ship's raw candidate check keeps no route: its door is then the plan's own path end -- 2026-12-13, every ship -> cube door was lost and the join ramped)
@@ -1601,7 +1621,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     ...(brief.contrast != null ? { contrast: brief.contrast } : {}),   // the hazard / board look (tools/structdeco.js contrastOf): {hazards: black | hue | ember, board}   // area effects (tools/areafx.js), opt-in per level: brief "areafx": true | {styles, max}
     modern: false, scene: "tools/scenes/typefx.js", fx, moments, outro: brief.outro ?? false,   // the quiet sign over the last 5 s is the ending since 0ce685b; an outro only when the brief asks
     signature: brief.signature ?? true, session: brief.session || "typebuild",
-    sectionsInfo: parts.map(p => ({ seed: p.seed, kk: p.kk, tier: p.tier, ...(p.gen ? { gen: p.gen } : {}), i: p.i, sub: p.sub, type: p.type, mode: p.mode, speed: p.speed, kind: p.kind, ...(p.drop ? { drop: p.drop.rank } : {}), look: p.look, from: Math.round(p.c0), to: Math.round(p.c1), beat: p.b0 })),
+    sectionsInfo: parts.map(p => ({ seed: p.seed, kk: p.kk, tier: p.tier, ...(p.gen ? { gen: p.gen } : {}), ...(p.music ? { music: 1 } : {}), i: p.i, sub: p.sub, type: p.type, mode: p.mode, speed: p.speed, kind: p.kind, ...(p.drop ? { drop: p.drop.rank } : {}), look: p.look, from: Math.round(p.c0), to: Math.round(p.c1), beat: p.b0 })),
     seedPresses: seedPresses.length ? seedPresses : undefined,
     ...(Object.keys(freeChannels).length ? { channels: freeChannels } : {}),
     objects,
@@ -1925,7 +1945,7 @@ function joinCheck(brief, r, bo, rounds = 4) {
     // all 29 again, ~4 min each): every section but the one with the new seed is pinned to this build's pick, as the knob build
     // does, so only that one is searched. GDLM_TYPEBUILD_JCPIN=0 = the old full search
     const keep = process.env.GDLM_TYPEBUILD_JCPIN === "0" ? {} : Object.assign({}, ...info.map((q, si) => si !== near && q && q.seed != null && !avoid.has(q.seed)
-      ? { [si]: { seed: q.seed, kk: q.kk != null && q.kk >= 0 ? q.kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}) } } : {}));
+      ? { [si]: { seed: q.seed, kk: q.kk != null && q.kk >= 0 ? q.kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}), ...(q.music ? { music: 1 } : {}) } } : {}));
     r = build(brief, Object.assign({}, bo, { dry: false, pre: Object.assign({}, bo.pre), avoid, pins: Object.assign(keep, bo.pins || {}), label: "join-check rebuild" }));
   }
   return r;
@@ -1998,10 +2018,10 @@ if (require.main === module) {
     PINS = {}; const seed0 = brief.seed || 7, avoidOld = new Set();
     old.forEach((q, si) => { if (ONLY.has(si)) { avoidOld.add(q.seed); return; }
       let kk = q.kk; if (kk == null && q.i != null) { const d = q.seed - seed0 * 100 - q.i * 10; kk = d >= 50000 ? d - 50000 : d; }
-      PINS[si] = { seed: q.seed, kk: kk != null && kk >= 0 ? kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}) }; });
+      PINS[si] = { seed: q.seed, kk: kk != null && kk >= 0 ? kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}), ...(q.music ? { music: 1 } : {}) }; });
     module.exports._onlyAvoid = avoidOld;
     const seedOf = si => { const v = opt("--seed"); if (v == null) return null; if (!v.includes(":")) return +v; const m = v.split(",").map(q => q.split(":")).find(q => +q[0] === +si); return m ? +m[1] : null; };
-    for (const si of ONLY) if (seedOf(si) != null) PINS[si] = { seed: seedOf(si), kk: 0, tier: null };   // --seed N: the named section(s) from that seed; --seed 3:10435,12:10527: each from its own
+    for (const si of ONLY) if (seedOf(si) != null) PINS[si] = { seed: seedOf(si), kk: 0, tier: null, music: 1 };   // --seed N: the named section(s) from that seed; --seed 3:10435,12:10527: each from its own
     console.log(`--section: rebuilding s${[...ONLY].join(", s")}; ${Object.keys(PINS).length} section(s) pinned to the last build's seeds (${old.length} in all)`); }
   // RESUME AFTER A RESTART (the coordinator, 2026-12-03: two cloud restarts each lost a long layout run, "a machine restart
   // costs only the section in progress"): every section a build call accepts is journalled the moment it is picked
@@ -2095,7 +2115,7 @@ if (require.main === module) {
     // THE KNOB BUILD KEEPS THE PICKS (2026-12-12: the knob build ranked every section's 16-seed pool again, 721 of a 1796 s build
     // with click-by-click sections, ~25 s a robot seed): each section is pinned to the seed the kept build chose (as --section
     // pins the untouched ones), so it makes that one seed on the kept leads and tunes it. GDLM_KNOBPIN=0 = the old full search
-    const knobPins = process.env.GDLM_KNOBPIN === "0" ? null : Object.assign({}, ...((r.spec && r.spec.sectionsInfo) || []).map((q, si) => q && q.seed != null ? { [si]: { seed: q.seed, kk: q.kk != null && q.kk >= 0 ? q.kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}) } } : {}));
+    const knobPins = process.env.GDLM_KNOBPIN === "0" ? null : Object.assign({}, ...((r.spec && r.spec.sectionsInfo) || []).map((q, si) => q && q.seed != null ? { [si]: { seed: q.seed, kk: q.kk != null && q.kk >= 0 ? q.kk : 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}), ...(q.music ? { music: 1 } : {}) } } : {}));
     const rKept = r; r = build(brief, { ...(knobPins ? { pins: Object.assign(knobPins, PINS || {}) } : {}), dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre) });
     // a pinned seed that no longer clears on the kept leads: the knob build searches as before
     if (knobPins && r.bad > (rKept.bad || 0)) { console.log(`   ${r.bad} pinned section(s) no longer clear on these leads: the knob build again with the full search`);

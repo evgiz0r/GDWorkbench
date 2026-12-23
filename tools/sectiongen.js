@@ -3167,7 +3167,7 @@ function gravPairs(key, r, LC, rate, seed) { const H = r.map.length, W = r.map[0
   // a portal wall over the open run of the column the path crosses (so no way round it)
   const wall = (m, c, ch, y) => { const row = Math.round(y); if (row < 0 || row >= H || m[H - 1 - row][c] !== ".") return null; let lo = row, hi = row;
     while (lo > 0 && m[H - lo][c] === ".") lo--; while (hi < H - 1 && m[H - 2 - hi][c] === ".") hi++;
-    for (let rr = lo; rr <= hi; rr++) for (const dc of [-1, 1]) if (/[GNYBEOKQMJF]/.test(m[H - 1 - rr][c + dc] || "")) return null;
+    for (let rr = lo; rr <= hi; rr++) for (const dc of [-1, 1]) if (/[GNYBEOKQMJFkpl]/.test(m[H - 1 - rr][c + dc] || "")) return null;
     const n = m.slice(); for (let rr = lo; rr <= hi; rr++) n[H - 1 - rr] = n[H - 1 - rr].slice(0, c) + ch + n[H - 1 - rr].slice(c + 1); return n; };
   const yAt = (p, c) => { let b = null; for (const x of p) if (!b || Math.abs(x[0] - c) < Math.abs(b[0] - c)) b = x; return b ? b[1] : -1; };
   let n = 0, tries = 0, from = 4; const t0 = Date.now();
@@ -3186,7 +3186,7 @@ function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((s
   const menu = ORB_MENU[r.mode] || (k => k), ks = [...new Set(kinds.map(menu))].filter(k => ORB_KINDS[k] && orbWorks(r.mode || "cube", ORB_KINDS[k])); if (!ks.length) return 0;
   const have = (r.orbClicks || []).length, want = Math.max(have ? 0 : 1, Math.round(amount * W / 10) - have), put = (m, c, row, k) => { const n = m.slice(); n[H - 1 - row] = n[H - 1 - row].slice(0, c) + k + n[H - 1 - row].slice(c + 1); return n; };
   const open = (m, c, row) => { if (row < 1 || row > H - 2 || c < 2 || c > W - 9) return false; if (![-1, 0, 1].every(dc => at(m, c + dc, row) === ".")) return false;
-    for (let dc = -1; dc <= 1; dc++) for (const dr of [-1, 1]) if (/[\^vioqsYBEOFQMJKGN]/.test(at(m, c + dc, row + dr))) return false; return true; };
+    for (let dc = -1; dc <= 1; dc++) for (const dr of [-1, 1]) if (/[\^vioqsYBEOFQMJKGNkpl]/.test(at(m, c + dc, row + dr))) return false; return true; };
   // a tap at column t into the plan: taps stay numbers; in a hold mode a hold over t is split (let go a little before, pressed
   // again at the orb), else a short hold
   const holdMode = r.presses.some(Array.isArray), addTap = (ps, t) => { if (!holdMode) return ps.concat([t]).sort((a, b) => st(a) - st(b));
@@ -3236,7 +3236,7 @@ function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((s
       let placed = false; if (ENV.ORBDBG) console.error("mustHit", oc, orow, "round", round, "pts", pts.length, "route", JSON.stringify((s.route || []).filter(([x]) => x >= oc - 6 && x <= oc + 10).map(([x, y]) => [Math.round(x), Math.round(y)])), "orb path", JSON.stringify(zc.path.filter(([x]) => x >= oc - 6 && x <= oc + 10).map(([x, y]) => [Math.round(x), Math.round(y)])));
       for (const [x, y] of pts) for (const rr of [Math.round(y), Math.floor(y)]) { const cc = Math.floor(x), kk = cc + "," + rr; if (banned.has(kk)) continue; banned.add(kk);
         if (rr < 0 || rr > H - 1 || cc < 1 || cc > W - 3 || Math.abs(cc - oc) <= 1 && Math.abs(rr - orow) <= 1 || at(m, cc, rr) !== ".") continue;
-        if ([-1, 0, 1].some(dc => [-1, 0, 1].some(dr => /[YBEOFQMJKGN]/.test(at(m, cc + dc, rr + dr))))) continue;
+        if ([-1, 0, 1].some(dc => [-1, 0, 1].some(dr => /[YBEOFQMJKGNkpl]/.test(at(m, cc + dc, rr + dr))))) continue;
         const ch = /[#\/]/.test(at(m, cc, rr - 1)) ? "^" : /[#7r]/.test(at(m, cc, rr + 1)) ? "v" : "q";
         // a single hazard; in the air also a short wall of saws (a flying player goes round one cell: the ship / ufo
         // found a new way past every single saw)
@@ -3590,7 +3590,7 @@ function udCeiling(map) { const H = map.length, W = map[0].length, up = new Arra
 function udMake(g, ok) { const W0 = ok.cols ?? 48, wave = g === GEN.wave, LEAD = wave ? (ok.rows ?? 13) + 4 : UD_LEAD;   // the wave climbs at 45 degrees: a column a row
   if (W0 < LEAD + 16) return null;
   const q = g(Object.assign({}, ok, { cols: W0 - LEAD, entry: 0 }));
-  if (!q || !q.map || !UD_MODES.has(q.mode) || q.dual || q.map.some(l => /[JKT]/.test(l))) return null;
+  if (!q || !q.map || !UD_MODES.has(q.mode) || q.dual || q.map.some(l => /[JKTpkl]/.test(l))) return null;
   const H = q.map.length, W = q.map[0].length, body = q.map.slice().reverse().map(l => [...l].map(ch => UD_SW[ch] || ch));
   for (let i = 0; i < H; i++) if (body[i][W - 2] === ".") body[i][W - 2] = "N";   // back to normal before the way out
   // (the wave comes in on GD's own ground: it dies sliding on a block; the gate covers the lowest 6 rows only: a portal
