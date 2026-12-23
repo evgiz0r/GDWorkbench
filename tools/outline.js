@@ -81,7 +81,10 @@ function inlines(lps, depths0, opts = {}) {
     const meet = (p, dp, q, dq) => { const P = [p.a[0] + p.n[0] * dp, p.a[1] + p.n[1] * dp], Q = [q.a[0] + q.n[0] * dq, q.a[1] + q.n[1] * dq];
       const den = p.u[0] * q.u[1] - p.u[1] * q.u[0]; if (Math.abs(den) < 1e-9) return [Q, 0, 0];
       const t = ((Q[0] - P[0]) * q.u[1] - (Q[1] - P[1]) * q.u[0]) / den;
-      return [[P[0] + p.u[0] * t, P[1] + p.u[1] * t], Math.acos(Math.max(-1, Math.min(1, p.u[0] * q.u[0] + p.u[1] * q.u[1]))), den]; };
+      const turn = Math.acos(Math.max(-1, Math.min(1, p.u[0] * q.u[0] + p.u[1] * q.u[1])));
+      // opts.blunt: at a tip sharper than a right angle the square ends stop where the two lines meet; stretched to the mitre their
+      // inner corners stuck out through the other side as little spurs (the full Hellgate's wave teeth, 2026-12-23)
+      return [[P[0] + p.u[0] * t, P[1] + p.u[1] * t], opts.blunt && den > 0 && turn > 1.8 ? 0 : turn, den]; };
     const seg = (A, B, e, ea, eb, th, tag) => { const len = (B[0] - A[0]) * e.u[0] + (B[1] - A[1]) * e.u[1];
       const L2 = len + ea + eb, sh = (eb - ea) / 2;
       return { x: (A[0] + B[0]) / 2 + e.u[0] * sh, y: (A[1] + B[1]) / 2 + e.u[1] * sh, len: L2, th, rot: +(-Math.atan2(e.u[1], e.u[0]) * 180 / Math.PI).toFixed(3), tag, edge: e, raw: len }; };
