@@ -73,7 +73,7 @@ function route(session, base, events, GDm) {
   for (const st of idx.stages) {
     if (!st.file) continue;
     try {
-      const L = readGdlvl(path.join(dir, st.file)), w = GDm.makeWorld(L.level.objects, L.level.header), r = GDm.run(w, events);
+      const L = readGdlvl(path.join(dir, st.file)), w = GDm.playWorld(GDm.makeWorld(L.level.objects, L.level.header)), r = GDm.run(w, events);
       if (r.done && !r.dead) { st.data = Object.assign({}, st.data, { events: events.map(e => ({ tick: e.tick, type: e.type })) }); got.push(st.stage); }
     } catch (e) {}
   }

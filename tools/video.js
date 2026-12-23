@@ -26,9 +26,6 @@ function resolve(w) {
   if (/^c\d+$/.test(w)) w = path.join(ROOT, "local", "community", w.slice(1) + ".gdlvl");
   const lv = levelOf(w);
   if (!lv.solution) try { const s = require("./solutions.js").get(lv.levelStr, true); if (s && s.events) lv.solution = s; } catch (e) {}
-  // a level solved elsewhere (cloud build) carries its route only in viewer/levels.js: use it when the level string matches
-  if (!lv.solution) try { const g = {}; new Function("window", fs.readFileSync(path.join(ROOT, "viewer", "levels.js"), "utf8"))(g);
-    const e = (g.GD_LEVELS || []).find(x => x.level === lv.levelStr && x.solution && x.solution.ok); if (e) lv.solution = e.solution; } catch (e) {}
   // the build's planned presses beside the level (<level>.planned.json), checked to clear it (GDLM 119 v3.1, 2026-12-14: the
   // video had no route and the cube died at the first hatch: "it dies instanty in the vid again")
   if (!lv.solution && /\.gdlvl$/.test(w)) try { const { readGdlvl, GD } = require("./io.js"), L = readGdlvl(w);

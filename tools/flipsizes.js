@@ -53,7 +53,6 @@ if (require.main === module) {
     for (const f of a.filter(x => x.endsWith(".gdlvl"))) {
       const L = readGdlvl(f), w = GD.makeWorld(L.level.objects, L.level.header);
       let ev = null; try { const S = require("./solutions.js").get(L.levelStr, true); if (S && S.events) ev = S.events; } catch (e) {}
-      if (!ev) { try { global.window = global.window || {}; if (!window.GD_LEVELS) require("../viewer/levels.js"); const e = (window.GD_LEVELS || []).find(l => l.file && f.replace(/\\/g, "/").endsWith(l.file)); if (e && e.solution) ev = e.solution.events; } catch (e) {} }
       if (!ev) ev = GR.routeOf(f);
       if (!ev) { console.log(`${f}: no route`); continue; }
       const P = GD.run(w, ev).path, by = {};

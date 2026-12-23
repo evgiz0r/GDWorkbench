@@ -93,8 +93,6 @@ function checkLevel(f, o = {}) {
   const L = readGdlvl(f), lv = GD.parseLevel(L.levelStr), w = GD.makeWorld(lv.objects, lv.header);
   let ev = o.route ? routeOf(f, o.route) : null;
   if (!ev) { const S = require("./solutions.js").get(L.levelStr, true); if (S && S.events) ev = S.events; }
-  if (!ev) { try { global.window = global.window || {}; if (!window.GD_LEVELS) require("../viewer/levels.js");   // the viewer's saved routes (in git)
-    const e = (window.GD_LEVELS || []).find(l => l.file && f.endsWith(l.file)); if (e && e.solution && e.solution.events) ev = e.solution.events; } catch (e) {} }
   if (!ev) ev = routeOf(f);
   if (!ev) { const all = staticRepeats(GD, lv.objects, lv.header); return { file: f, layout: true, repeats: all.filter(x => x.kind === "REPEAT"), safety: all.filter(x => x.kind === "SAFETY") }; }
   const r = GD.run(w, ev), all = repeatsOf(w, r.path);
