@@ -499,3 +499,21 @@ His notes in one line each, and what answers them now (level and shared tool):
   lightning as separate cracks, no dashes beside the wave's floor, the spike hidden behind the 163 s portal gone. In the viewer 2026-12-23
   15:28 UTC, waits on his verdict; the laptop still has the older 8-act version; not uploaded.
 - Known and left: a few saws near robot jumps, release of the dash at 166.8 s has 67 ms on its late side, 14 speed + mode portal pairs still close.
+
+### Round 3, 2026-12-23, his 16:40 UTC notes on the 15:28 build (same thread)
+His notes in one line each, and what answers them now (level and shared tool):
+- *Mini, speed, robot and cube parts far too short, gravity portals back and forth*: 14 longer parts, `specs/121_hellgate_full.parts.json`, built by
+  **`tools/longparts.js`**: a part of 7 to 13 s runs on over the song's section changes, mini or a speed portal lasts 2.8 s or more in it, no gravity
+  portal there and back. All 16 mode changes sit at the moments they had before. `playnotes.js` has SHORT PART and BACK FORTH now: 0 left.
+- *Small repetitions, above all where the music repeats*: **`tools/songrepeat.py`** finds the bars of a song that come back; longparts plays the same
+  phrase again there (`{echo, of}` in the plan).
+- *Wave: not clear where you can slide, path not well defined*: `motifwave` with phrases that return (forms ABAB) in one corridor width, no notches;
+  `wavesurf.js` draws a bright lip where the wave may slide and a black band with teeth where a wall kills.
+- *Flying structures blank*: the acts' materials fill the smooth walls too, with machines in cut-aways (`wallworks.js`); towers, caps and twins to fly round.
+- *Light changes more often, inside parts*: `breath` in the acts, about every 8 beats, on the song's marks.
+- *Fixes must not break transition timings*: every step after that is kept only while the route clears and no mode change got worse (`handround.js`).
+- Hand work after the parts is in `specs/121_hellgate_full.hand.json` ("round 3: ..."). A robot part ran on GD's own ground, where `mustplay.js` cannot put
+  a spike, so it took the robot's clicks out: that part has its own floor with pits now.
+- Room for a hand (`edgecentre.js --soon`, new): 7 clicks had 1 tick or less. Out of the wave at 106 s the floor is level behind the gate now, two ramps
+  lead up to the ledge at 135 s, the ship at 131-136 s is re-timed (1 tick -> 5). 0 left; rules.js "no room" says it for every level.
+- Left as is: 2.1 to 2.6 s with no click at 13.6, 122.9 and 179.6 s (a pad or the way into the wave plays them), two hops in the second wave that a tap can kill.

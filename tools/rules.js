@@ -61,6 +61,7 @@
 //   on the music   mode and speed portals off the beat, the song's big hits with nothing on them (tools/beatmarks.js; Evgeni 2026-12-23)
 //   hazard pattern  hazards strewn along a roof / floor off the path with no pattern (tools/hazpattern.js; Evgeni 2026-12-02)
 //   late press      route presses on the late edge of their window (tools/latepress.js; Evgeni 2026-12-02)
+//   no room         clicks with under 2 ticks either way for the next 0.8 s (tools/edgecentre.js --soon)
 //   portal in block a portal's box 4+ units into a block (tools/playtop.js inBlock; Evgeni 2026-12-02)
 //   short flip      upside down under 1.5 s between two gravity portals outside ball / spider / swing (tools/reverseplay.js; Evgeni 2026-12-02)
 //   checkpoint visible  a checkpoint marker off the view, under blocks / deco drawn in front, dim or small as the player passes (tools/markvis.js; Evgeni 2026-11-30)
@@ -254,6 +255,7 @@ function collect(file, opts) {
   rule("portal in block", () => add("portal in block", require("./playtop.js").inBlock(L.level).map(q => `portal ${q.id} at block ${q.block} row ${q.row}: a block ${q.depth} units into its box (Evgeni 2026-12-02: "portal hidden with half block")`)));
   rule("hazard pattern", () => add("hazard pattern", require("./hazpattern.js").check(file).map(q => `SCATTER: ${q.side} run at block ${q.block} row ${q.row}: ${q.cells} (Evgeni 2026-12-02: "we want some patterns instead of randomness")`)));
   rule("late press", () => add("late press", require("./latepress.js").check(file).map(q => `LATE: press at ${q.t} s, ${Math.round(q.at * 100)}% into its window (Evgeni 2026-12-02: "solver clicking way too late")`)));
+  rule("no room", () => add("no room", require("./edgecentre.js").checkNoRoom(file).map(q => `NO ROOM: ${q.mode} ${q.type} at ${(q.tick / 240).toFixed(2)} s may move ${q.lo}..+${q.hi} ticks before the next 0.8 s kill (tools/edgecentre.js --soon)`)));
   // after a checkpoint respawn GD's camera settles ~1.5 s: nothing to hit or press before then (Evgeni 2026-12-01: "i respawn into a spike")
   rule("ship edge", () => add("ship edge", require("./shipedge.js").check(file).issues));
   rule("portal taken", () => { const io = require("./io.js"), PT = require("./portaltaken.js"), fs2 = require("fs"), R = io.readGdlvl(file), pf = file.replace(/\.gdlvl$/, ".planned.json"), ev = fs2.existsSync(pf) ? JSON.parse(fs2.readFileSync(pf, "utf8")).events : (R.level.solution || {}).events; if (ev) add("portal taken", PT.check(R.level, ev, io.GD).missed.map(m => `MISSED ${m.name} at x ${m.x} (${m.t} s)`)); });
