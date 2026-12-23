@@ -80,11 +80,31 @@ function get(levelStr, any) {
   if (!any && s.physics && physicsCommit() && s.physics !== physicsCommit()) return null; // stale
   return s;
 }
+// what differs between two levels as far as play goes: a block with blocks on all four sides counts as nothing, there or not.
+// The last pass of a dressed level takes those out (tools/thin.js hollow), so every build had 2,800 blocks "more" than the
+// file of the build before it, all along the level, and no window could be carried
+function playDiff(a, b) {
+  const d = require("../lib/incsolve.js").incsolve.diffObjects(a, b), T = require("./thin.js"), drop = (l, objects) => { if (!l.length) return l;
+    const h = T.hollow({ objects }); return h.size ? l.filter(i => !h.has(i)) : l; };
+  return { ...d, removed: drop(d.removed, a), added: drop(d.added, b) };
+}
+// the world of the level as it is written, with the windows measured on the world its route was planned on (w: before the jump
+// marks went in and tools/thin.js / objopt.js took objects out). A window's key names objects and triggers by their place in the
+// list, so windows saved under the written level with the numbers of the unfinished one could never be used again (2026-12-23:
+// "0 carried" on every make), and the last inputs' windows were those of a level with another end.
+function writtenWorld(level, w) {
+  const lw = GD.makeWorld(level.objects, level.header);
+  if (!w.objects) return lw;
+  try { const INC = require("../lib/incsolve.js").incsolve, d = playDiff(w.objects, level.objects), h = level.header;
+    INC.carryWindows(w, lw, INC.influence(w, lw, d, h, h), d); } catch (e) { /* cold */ }
+  return lw;
+}
 function put(levelStr, sol, level, w) {
   // the plan stamp says which lib/natural.js made this route: only fromRun (which runs the natural plan) sets
   // it; a copied route keeps its own, so it shows up stale and is re-planned (make.js --look once copied an
   // old one-long-hold route and stamped it current: GDLM 45 wip v8, 2026-11-23)
   sol.physics = physicsCommit(); if (sol.plan === undefined) sol.plan = null; sol.solvedAt = new Date().toISOString();
+  if (level && w && w.objects !== level.objects) w = writtenWorld(level, w);
   if (level) { try { measureWindows(level, sol, w); } catch (e) { delete sol.windows; } }
   // the window cache of that world goes along (local/solutions/wc/), so a later edit of this level starts warm
   if (w && GD.exportWindowCache) try { const ex = GD.exportWindowCache(w), IS = require("./inc_store.js"); IS.saveWindowCache(keyOf(levelStr), ex); IS.saveWindowCache(wcKey(levelStr), ex); } catch (e) { /* a cache */ }
@@ -137,12 +157,14 @@ function humanPlan(level, r, opts) {
   if (!(r && r.world)) try {
     const IS = require("./inc_store.js"), ls = GD.serializeLevel({ header: level.header, objects: level.objects }); hpKey = "hp-" + wcKey(ls);
     const own = IS.loadWindowCache(hpKey);
-    if (own) { const n = GD.importWindowCache(w, own); if (opts.log !== false) console.log(`   windows: ${n} from an earlier build of this same level`); }
+    // (a route taken as the pieces' own presses costs no window here, so its cache is empty: that is no earlier build to start
+    // from, and until 2026-12-23 it kept the previous build's windows out, every one measured again on every make)
+    if (own && own.entries && own.entries.length) { const n = GD.importWindowCache(w, own); if (opts.log !== false) console.log(`   windows: ${n} from an earlier build of this same level`); }
     else if (opts.base && opts.base.level && opts.base.levelStr) {
       const INC = require("../lib/incsolve.js").incsolve, wc = IS.loadWindowCache(wcKey(opts.base.levelStr));
       // the old level was read back from its file (objects with their props), this one is in memory: compared as written
       const cur = GD.parseLevel(ls).objects;
-      if (wc && cur.length === level.objects.length) { const wOld = GD.makeWorld(opts.base.level.objects, opts.base.level.header), d = INC.diffObjects(opts.base.level.objects, cur);
+      if (wc && cur.length === level.objects.length) { const wOld = GD.makeWorld(opts.base.level.objects, opts.base.level.header), d = playDiff(opts.base.level.objects, cur);
         const n = INC.carryWindows(wOld, w, INC.influence(wOld, w, d, opts.base.level.header, level.header), d, wc);
         if (opts.log !== false) console.log(`   windows: ${n} carried from the previous build`); } } } catch (e) { /* cold */ }
   // THE DEFAULT (the user, 2026-11-23: "let's by default solve with the human route, then in the limits we
@@ -323,7 +345,7 @@ function findClearing(L, file) {
 }
 // where this computer keeps a level's solution
 const fileOf = levelStr => path.join(DIR, keyOf(levelStr) + ".json");
-module.exports = { get, fileOf, clearing, put, fromRun, humanPlan, routeOf, solve, keyOf, physicsCommit, planCommit, fresh, withWindows, windowsFresh, measureWindows, warmWindows, warmRoute };
+module.exports = { get, fileOf, clearing, put, fromRun, humanPlan, routeOf, solve, keyOf, physicsCommit, planCommit, fresh, withWindows, windowsFresh, measureWindows, warmWindows, warmRoute, playDiff, writtenWorld };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
