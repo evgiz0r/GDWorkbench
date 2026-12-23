@@ -286,16 +286,33 @@ const CODE = (() => {
   // floor's arrival (both lanes to the same spot, so every code meets there in one state); the last floor's doors lead out to
   // the street. Floor 0 is the hall we drop into; floors 1-3 each FH higher, the next one starting just past the last door.
   C.FH = 300; C.H_W = 120; C.MODE = ["cube", "robot", "cube", "robot"];
-  C.U = [0, 1, 2, 3].map(g => YL + C.FH * g); C.F = C.U.map(u => u - 150);
-  C.hole = []; C.gx = []; C.fx0 = []; C.ax = []; C.fence = [];
+  // round 16 (Evgeni 2026-12-20: "some gameplay in the last sections ... not only just choosing a path, but also some kind of
+  // obstacles and make it longer. Maybe some orbs, maybe you need to use some orbs, some reverse, the paths not symmetrical, and
+  // the numbers not exactly visible immediately"): each lane is ~2x longer (LANE_L) and 6 rows tall (the lower lane was 4), and
+  // carries its OWN obstacles (C.LN), never the other lane's mirror: live fences, a raised platform to jump onto, a pillar you
+  // only get over with its yellow orb, and a reverse stretch (a blue orb flips you onto the roof over a live floor, a gravity
+  // portal brings you back down). Both lanes still end at one door column, so every code meets the next floor in one state.
+  C.LH = 210;                                                   // a lane's floor to its roof (6 rows clear + the divider row)
+  C.U = [0, 1, 2, 3].map(g => YL + C.FH * g); C.F = C.U.map(u => u - C.LH);
+  C.LANE_L = [960, 990, 1050, 1020];
+  // the lanes, x from the lane's start (just past the hole): f fence, p platform (w wide, h rows), o pillar h rows behind its
+  // yellow orb, r reverse (blue orb at x, a live floor under the roof run, a roof fence at its middle, gravity back at x + len)
+  C.LN = [
+    [[["f", 150], ["p", 330, 180, 1], ["o", 690, 3]], [["r", 150, 450], ["f", 790]]],
+    [[["p", 150, 150, 2], ["o", 500, 3], ["f", 800]], [["f", 150], ["r", 470, 420]]],
+    [[["f", 150], ["r", 330, 420], ["f", 920]], [["o", 200, 3], ["p", 380, 180, 2], ["f", 820]]],
+    [[["r", 150, 450], ["o", 860, 3]], [["f", 150], ["p", 400, 180, 2], ["f", 660], ["f", 860]]]];
+  C.hole = []; C.gx = []; C.fx0 = []; C.ax = []; C.lane0 = [];
   for (let g = 0; g < 4; g++) {
     C.fx0[g] = g ? C.gx[g - 1] + 150 : C.DROP; C.ax[g] = C.fx0[g] + 45;
-    C.hole[g] = g ? C.fx0[g] + 420 : snap(C.DROP + 750);
-    C.gx[g] = C.hole[g] + C.H_W + 480 + 15;
-    C.fence[g] = [C.hole[g] + C.H_W + (g % 2 ? 260 : 200) + 15, C.hole[g] + C.H_W + (g % 2 ? 250 : 300) + 15];   // [low lane, upper lane] (one live fence each)
+    C.hole[g] = g ? C.fx0[g] + 540 : snap(C.DROP + 750);      // round 16: a longer run-in, so the digits can light up late
+    C.lane0[g] = C.hole[g] + C.H_W;
+    C.gx[g] = C.lane0[g] + C.LANE_L[g] + 15;
   }
-  C.roofY = g => g ? C.U[g] + 180 : TOP;                        // the ceiling's underside (floor 0: the hall's roof)
-  C.TOP2 = C.U[3] + 210;
+  C.roofY = g => g ? C.U[g] + C.LH : TOP;                      // the ceiling's underside (floor 0: the hall's roof)
+  C.laneRoof = (g, k) => k ? C.U[g] + C.LH : C.U[g] - 30;      // a lane's roof underside (floor 0's upper lane has its own roof)
+  C.laneFloor = (g, k) => k ? C.U[g] : C.F[g];
+  C.TOP2 = C.U[3] + C.LH + 30;
   C.DIG = [[3, 8], [1, 7], [4, 6], [2, 9]];                    // [low door, upper door] digit per floor
   C.HIS = [0, 1, 1, 0];                                        // his drawn trail: low, up, up, low -> "3 7 6 2"
   C.ESC = snap(C.gx[3] + 240);
@@ -444,6 +461,49 @@ function solids(seq, lane, combo) {
   return out;
 }
 
+// round 16: a tower lane's obstacles (CODE.LN), x from the lane's start -> absolute, with the lane's floor / roof
+function laneItems(g, k) {
+  const C = CODE, x0 = C.lane0[g], fy = C.laneFloor(g, k), ry = C.laneRoof(g, k);
+  return C.LN[g][k].map(([t, x, a, b]) => ({ t, x: x0 + x, xc: x0 + x + 15, fy, ry, w: t === "p" ? a : t === "o" ? 90 : 60, h: t === "p" ? b : t === "o" ? a : 0, len: t === "r" ? a : 0,
+    xf: t === "r" ? x0 + x + Math.round(a / 60) * 30 + 15 : 0, oy: fy + (C.MODE[g] === "robot" ? 40 : 60) }));
+}
+// the live floor spans (under a reverse stretch's roof run): bars replace the lane's floor there
+const laneBeds = (g, k) => laneItems(g, k).filter(i => i.t === "r").map(i => [i.x + 60, i.x + i.len]);
+const roofFence = (x, ry) => PK.liveFence(x, 0, null, 1).map(q => { q.y = ry - q.y; if (q.id === 8) q.flipY = true; return q; });
+const GRAV_YS = fy => [fy + 40, fy + 110, fy + 170];
+let NO_ORB = false;                                             // the orb-need check plans the lanes again without their orbs
+function laneSolids(g, k) {
+  const out = [];
+  for (const i of laneItems(g, k)) {
+    if (i.t === "f") out.push(...PK.liveFence(i.xc, i.fy, null, 1).filter(q => q.id === 8));
+    if (i.t === "p") for (let c = 0; c < i.w / 30; c++) for (let r = 0; r < i.h; r++) out.push(blk(i.x + 15 + 30 * c, i.fy + 15 + 30 * r));
+    if (i.t === "o") { for (let c = 0; c < 3; c++) for (let r = 0; r < i.h; r++) out.push(blk(i.x + 15 + 30 * c, i.fy + 15 + 30 * r));
+      if (!NO_ORB) out.push(o(36, i.x - 45, i.fy + 30 * i.h - 15)); }
+    if (i.t === "r") {
+      if (!NO_ORB) out.push(o(84, i.xc, i.oy));
+      for (const q of PK.barsRow(i.x + 60, i.x + i.len, i.fy, 1, {})) if (q.id === 1 || q.id === 39) out.push(q);
+      out.push(...roofFence(i.xf, i.ry).filter(q => q.id === 8));
+      for (const y of GRAV_YS(i.fy)) out.push(o(10, i.x + i.len + 15, y));
+    }
+  }
+  return out;
+}
+
+// round 16: what the lane's hazards and orbs look like (laneSolids keeps the hitboxes): fences as live bars, the reverse's live
+// floor as cell bars, its roof fence hanging, the orbs with their glow, a soft light on the gravity portals
+function laneDeco(g, k) {
+  const out = [];
+  for (const i of laneItems(g, k)) {
+    if (i.t === "f") out.push(...PK.liveFence(i.xc, i.fy, null, 1).filter(q => q.id !== 8));
+    if (i.t === "o") out.push(...PK.playMark(i.x - 45, i.fy + 30 * i.h - 15, "yellow"));
+    if (i.t === "r") { out.push(...PK.playMark(i.xc, i.oy, "blue"));
+      out.push(...PK.barsRow(i.x + 60, i.x + i.len, i.fy, 1, { solid: false }).filter(q => q.id !== 39));
+      out.push(...roofFence(i.xf, i.ry).filter(q => q.id !== 8));
+      out.push(o(1764, i.x + i.len + 15, i.fy + 105, { 21: CH.markB, 24: -1, 25: 40, 32: 3 })); }
+  }
+  return out;
+}
+
 // his cube room and code gates (CODE above); combo = the open door per gate (0 low, 1 upper), null = every door closed
 function codeSolids(combo) {
   const out = [], C = CODE, { Y0, YL, TOP } = C, row = (x0, x1, y) => { for (let x = x0 + 15; x < x1; x += 30) out.push(blk(x, y)); };
@@ -463,13 +523,14 @@ function codeSolids(combo) {
   for (let g = 0; g < 4; g++) {
     const U0 = C.U[g], F0 = C.F[g], h = C.hole[g], gx = C.gx[g], R = C.roofY(g), x0 = g ? C.fx0[g] : C.gap2[1] + 30;
     row(x0, h, U0 - 15);                                       // the run-in (floor 0: the hall's floor after the live bars)
-    row(h + C.H_W, gx - 15, U0 - 15);                          // the divider: the upper lane's floor, the lower lane's roof
-    row(h - 30, gx + 120, F0 - 15);                            // the lower lane's floor
+    // round 16: the lanes' floors (the divider is the upper lane's floor and the lower lane's roof) with their obstacles (laneSolids)
+    const bedL = laneBeds(g, 0), bedU = laneBeds(g, 1), inBed = (bs, x) => bs.some(([a, b]) => x > a && x < b);
+    for (let x = h + C.H_W + 15; x < gx - 15; x += 30) if (!inBed(bedU, x)) out.push(blk(x, U0 - 15));
+    for (let x = h - 15; x < gx + 120; x += 30) if (!inBed(bedL, x)) out.push(blk(x, F0 - 15));
     col(h - 15, F0, U0 - 30);                                  // the hole's back wall (falls straight down into the lane)
     if (g) { row(C.fx0[g] - 30, gx + 120, R + 15); col(C.fx0[g] - 15, U0 - 30, R); }   // its own roof and back wall
-    // a live fence (a hidden spike under bars, kit liveFence) in each lane
-    const [fl, fu] = C.fence[g];
-    out.push(...PK.liveFence(fl, F0, null, 1).filter(q => q.id === 8), ...PK.liveFence(fu, U0, null, 1).filter(q => q.id === 8));
+    else row(h + C.H_W, gx + 120, C.laneRoof(0, 1) + 15);      // floor 0: the upper lane's own roof under the hall's
+    out.push(...laneSolids(g, 0), ...laneSolids(g, 1));
     // the door column: wall from the lower lane's floor to the roof, a door per lane
     for (let y = F0 + 90 + 15; y < U0; y += 30) out.push(blk(gx, y));
     col(gx, U0 + 90, R);
@@ -660,21 +721,48 @@ function planCode(seq, lane, fly) {
   const C = CODE, Ws = [0, 1].map(k => GD.makeWorld(solids(seq, lane, [k, k, k, k]), HDR));
   const p = GD.run(Ws[0], fly).path, s0 = p[tickOfX(p, C.CP + 60)];
   if (!s0 || s0.mode !== "cube") throw new Error("the ship does not come out as a cube (" + (p[p.length - 1].why || "?") + " at x " + Math.round(p[p.length - 1].x) + ")");
-  const ref = (s, y, m = "cube") => !s.dead && s.grounded && Math.abs(s.y - y) < 1 && Math.abs(s.vy) < 0.01 && s.grav > 0 && s.mode === m;
+  const ref = (s, y, m = "cube", gs = 1) => !s.dead && s.grounded && Math.abs(s.y - y) < 1 && Math.abs(s.vy) < 0.01 && s.grav * gs > 0 && s.mode === m;
   const tickAt = (W, s, x) => s.tick + Math.round((x - s.x) / U * TPS);
   // the middle of the longest run of good ticks
   const mid = a => { let best = [], cur = []; a.forEach((t, i) => { if (i && t !== a[i - 1] + 1) cur = []; cur.push(t); if (cur.length > best.length) best = cur.slice(); }); return best.length ? { t: best[Math.floor(best.length / 2)], w: [best[0], best[best.length - 1]] } : null; };
   // beats one after another: each a tap (or a hold, for the robot) somewhere in its x window, judged at its check x (alive, on
-  // the floor at y, in mode m); the tap in the middle of the longest good run, the hold that gives the longest run
+  // the floor at y, in mode m, gravity gs); the tap in the middle of the longest good run, the hold that gives the longest run.
+  // round 16: a pair beat is a jump and then an orb press in the air (the orb's own press: the pillar's yellow orb, the reverse's
+  // blue orb), the jump in the middle of the jumps that have an orb press that works, the orb press in the middle of those
   const beats = (W, s, list, m) => {
     let ev = []; const wins = [];
-    for (const bt of list) { let best = null;
-      for (const d of m === "robot" ? [3, 10, 18, 28, 40] : [3]) {
-        const good = []; for (let a = tickAt(W, s, bt.x[0]); a <= tickAt(W, s, bt.x[1]); a++) if (ref(simTo(W, s, ev.concat(tap(a, d)), bt.chk), bt.y, m)) good.push(a);
-        const r = mid(good); if (r && (!best || r.w[1] - r.w[0] > best.r.w[1] - best.r.w[0])) best = { r, d }; }
-      if (!best) return null;
-      ev = ev.concat(tap(best.r.t, best.d)); wins.push(best.r.w); }
+    for (const bt of list) { let best = null; const gs = bt.gs || 1;
+      for (const d of m === "robot" ? (bt.pair ? [3, 10, 18] : [3, 10, 18, 28, 40]) : [3]) {
+        if (!bt.pair) { const good = []; for (let a = tickAt(W, s, bt.x[0]); a <= tickAt(W, s, bt.x[1]); a++) if (ref(simTo(W, s, ev.concat(tap(a, d)), bt.chk), bt.y, m, gs)) good.push(a);
+          const r = mid(good); if (r && (!best || r.w[1] - r.w[0] > best.r.w[1] - best.r.w[0])) best = { r, d, ev: tap(r.t, d) }; continue; }
+        const byA = new Map();
+        for (let a = tickAt(W, s, bt.x[0]); a <= tickAt(W, s, bt.x[1]); a++) for (let b2 = a + d + 4; b2 < a + d + 64; b2++)
+          if (ref(simTo(W, s, ev.concat(tap(a, d), tap(b2)), bt.chk), bt.y, m, gs)) { if (!byA.has(a)) byA.set(a, []); byA.get(a).push(b2); }
+        const r = mid([...byA.keys()]); if (!r) continue;
+        const rb = mid(byA.get(r.t));
+        if (!best || r.w[1] - r.w[0] > best.r.w[1] - best.r.w[0]) best = { r, d, ev: tap(r.t, d).concat(tap(rb.t)), w2: rb.w };
+      }
+      if (!best) { beats.fail = { bt, n: wins.length };
+        if (process.env.PV4_DBG && !NO_ORB) { console.log("dbg ev", JSON.stringify(ev)); for (let x = bt.x[0] - 600; x < bt.chk; x += 30) { const q = simTo(W, s, ev, x); console.log("dbg path", Math.round(q.x), Math.round(q.y), q.dead ? "dead" : "", q.grounded); } }
+        if (process.env.PV4_DBG && !NO_ORB) for (let a = tickAt(W, s, bt.x[0]); a <= tickAt(W, s, bt.x[1]); a += 6) { const q = simTo(W, s, ev.concat(tap(a, 3)), bt.chk);
+          console.log("dbg", a, q.dead ? "dead " + (q.why || "") : "", Math.round(q.x), Math.round(q.y), q.grounded, q.mode, q.grav); }
+        return null; }
+      ev = ev.concat(best.ev); wins.push(best.w2 ? [best.r.w, best.w2] : best.r.w); }
     return { ev, win: wins };
+  };
+  // round 16: a lane's beats from its obstacles (laneItems): each window starts no earlier than the last beat's check
+  const laneBeats = (g, k) => {
+    const out = []; let prev = C.lane0[g] + (k ? 60 : 30);
+    if (k) out.push({ x: [C.hole[g] - 160, C.hole[g] + 10], chk: prev, y: C.U[g] + 15 });
+    const add = (b) => { b.x[0] = Math.max(b.x[0], prev); out.push(b); prev = b.chk; };
+    for (const i of laneItems(g, k)) {
+      if (i.t === "f") add({ x: [i.xc - 170, i.xc - 20], chk: i.xc + 110, y: i.fy + 15 });
+      if (i.t === "p") add({ x: [i.x - 170, i.x - 20], chk: i.x + i.w - 20, y: i.fy + 30 * i.h + 15 });
+      if (i.t === "o") add({ pair: true, x: [i.x - 240, i.x - 30], chk: i.x + 45, y: i.fy + 30 * i.h + 15 });
+      if (i.t === "r") { add({ pair: true, x: [i.x - 200, i.x - 20], chk: i.x + 150, y: i.ry - 15, gs: -1 });
+        add({ x: [i.xf - 170, i.xf - 20], chk: i.xf + 110, y: i.ry - 15, gs: -1 }); prev = Math.max(prev, i.x + i.len + 120); }
+    }
+    return out;
   };
   // the roof gap over the cell's live floor
   const sA = simTo(Ws[0], s0, [], C.gap2[0] - 210);
@@ -688,16 +776,21 @@ function planCode(seq, lane, fly) {
   if (!ref(s, C.YL + 15)) throw new Error("not on the hall floor before the tower (" + (s.why || "") + " x " + Math.round(s.x) + " y " + Math.round(s.y) + ")");
   for (let g = 0; g < 4; g++) {
     gate[g] = []; wins[g] = [];
-    const h = C.hole[g], [fl, fu] = C.fence[g], m = C.MODE[g], mN = g < 3 ? C.MODE[g + 1] : "cube", yN = g < 3 ? C.U[g + 1] + 15 : C.YL + 15;
-    const list = [
-      [{ x: [fl - 170, fl - 20], chk: fl + 110, y: C.F[g] + 15 }],
-      [{ x: [h - 160, h + 10], chk: fu - 170, y: C.U[g] + 15 }, { x: [fu - 170, fu - 20], chk: fu + 110, y: C.U[g] + 15 }]];
+    const m = C.MODE[g], mN = g < 3 ? C.MODE[g + 1] : "cube", yN = g < 3 ? C.U[g + 1] + 15 : C.YL + 15;
+    const list = [laneBeats(g, 0), laneBeats(g, 1)];
     for (const k of [0, 1]) {
       const r = beats(Ws[k], s, list[k], m);
-      if (!r) throw new Error(`floor ${g + 1}: no ${k ? "upper" : "low"} lane presses`);
+      if (!r) throw new Error(`floor ${g + 1}: no ${k ? "upper" : "low"} lane presses (beat ${beats.fail.n + 1}: ${JSON.stringify(beats.fail.bt)})`);
       const e = simTo(Ws[k], s, r.ev, st[g + 1]);
       if (!ref(e, yN, mN)) throw new Error(`floor ${g + 1} ${k ? "upper" : "low"}: not on the next floor (${e.dead ? "dies " + (e.why || "") : "x " + Math.round(e.x)} y ${Math.round(e.y)} ${e.mode})`);
       gate[g][k] = r.ev; wins[g][k] = r.win;
+    }
+    // round 16: every lane with an orb must need it (Evgeni: "maybe you need to use some orbs"): planned again with the orbs
+    // gone, no presses get through
+    NO_ORB = true; const Wn = [0, 1].map(k => GD.makeWorld(solids(seq, lane, [k, k, k, k]), HDR)); NO_ORB = false;
+    for (const k of [0, 1]) if (laneItems(g, k).some(i => i.t === "o" || i.t === "r")) {
+      const r = beats(Wn[k], s, list[k], m), e = r && simTo(Wn[k], s, r.ev, st[g + 1]);
+      if (e && ref(e, yN, mN)) throw new Error(`floor ${g + 1} ${k ? "upper" : "low"}: clears with its orbs taken out`);
     }
     const e0 = simTo(Ws[0], s, gate[g][0], st[g + 1]), e1 = simTo(Ws[1], s, gate[g][1], st[g + 1]);
     if (e0.tick !== e1.tick || Math.abs(e0.y - e1.y) > 0.01) throw new Error(`floor ${g + 1}: the two lanes do not end the same`);
@@ -814,7 +907,12 @@ function codeLook(objs, deco, fixed) {
       deco.push(inG(o(1764, gx + 30, (a + b) / 2, { 21: CH.glow, 24: -1, 25: 3, 32: 2.6 }), gl));   // (a lamp square here read as a pink box in the shaft: the soft glow alone)
       // round 15: the digit seen from afar: a big lit sign in each lane just past the split (his "we can see from afar where the
       // number is and what path we need to go")
-      const hy = k ? C.U[g] + 120 : C.F[g] + 60; deco.push(...PK.codeSign(C.hole[g] + C.H_W + 75, hy, C.DIG[g][k], { s: 1.5, layer: -1 }));
+      // round 16 (Evgeni 2026-12-20: "the numbers not exactly visible immediately"): the sign hangs dark as we come out of the
+      // door, flickers, and lights up ~1.2 s before the split, so the choice is still read in time but not handed over at once
+      const hy = k ? C.U[g] + 120 : C.F[g] + 90, gS = 4940 + 2 * g + k, xL = C.hole[g] - 1.2 * U;
+      deco.push(...PK.codeSign(C.hole[g] + C.H_W + 75, hy, C.DIG[g][k], { s: 1.5, layer: -1 }).map(q => inG(q, gS)));
+      objs.push(alpha(2, gS, 0.07, 0), alpha(xL - 0.3 * U, gS, 0.45, 0.05), alpha(xL - 0.22 * U, gS, 0.1, 0.05), alpha(xL, gS, 1, 0.35));
+      deco.push(...laneDeco(g, k));
     }
     const R0 = C.roofY(g);
     deco.push(o(1764, gx, R0 - 25, { 21: CH.lamp, 24: 5, 25: 4, 32: 0.35 }), o(1764, gx, R0 - 35, { 21: CH.glow, 24: 5, 25: 0, 32: 4 }));   // a lamp over each door column
@@ -1157,6 +1255,8 @@ let ok = true; const say = (good, line) => { console.log((good ? "  ok  " : "  !
 console.log(`his maze: ${MZ.cols.map(c => c.doors.length).join("/")} doors, ${M.P.V.all} door paths a UFO can fly, ${M.vs.length} planned (his own first: ${M.vs[0].seq.join("-")})`);
 console.log(`sleeping guards: ship ${SH.guards.length} (${SH.guards.filter(g => g.ledge).length} on a ledge), maze ${MSLEEP.length}, cube parts ${CSLEEP.length}${CSLEEP.length ? " at x " + CSLEEP.map(c => c.x).join(", ") : ""}`);
 console.log(`opening presses: jump ${M.P.OP.wins.map(w => `${w.win[0]}-${w.win[1]}${w.b ? ` (orb ${w.b[0]}-${w.b[1]})` : " (guard)"}`).join(", ")} ticks`);
+{ const ms = w => Math.round((w[1] - w[0] + 1) * 1000 / TPS), cw = CP_;
+  if (cw && cw.wins) cw.wins.forEach((f, g) => console.log(`tower floor ${g + 1} (${CODE.MODE[g]}): ` + [0, 1].map(k => `${k ? "upper" : "low"} ${f[k].map(w => Array.isArray(w[0]) ? `jump ${ms(w[0])} + orb ${ms(w[1])} ms` : ms(w) + " ms").join(", ")}`).join(" | "))); }
 if (!ONLY) {
   const W0 = worldFor(M, 0), xMaze = MZ.x0;
   const reach = ev => { const p = GD.run(W0, ev).path; return p[p.length - 1].x; };
@@ -1203,7 +1303,7 @@ if (!ONLY) { const v = M.vs[0], W = worldFor(M, 0), p0 = GD.run(W, v.ev).path, s
 }
 // the code: every code clears with its presses (his maze path); at each gate the other door's presses die there
 if (!ONLY || ONLY === "code") { const C = CODE, ms = t => Math.round(t / TPS * 1000), cw = M.P.CODEP;
-  console.log(`code presses: roof gap ${cw.gapWin.map(w => ms(w[1] - w[0]) + " ms").join()}; gates ` + cw.wins.map((w, g) => `${g + 1}: ` + w.map((x, k) => (k ? "up " : "low ") + (x.length ? x.map(y => ms(y[1] - y[0]) + "ms").join("+") : "no press")).join(" / ")).join(", "));
+  console.log(`code presses: roof gap ${cw.gapWin.map(w => ms(w[1] - w[0]) + " ms").join()} (the tower's: the "tower floor" lines above)`);
   let bad = [], wrong = [];
   for (let n = 0; n < 16; n++) {
     const combo = [0, 1, 2, 3].map(g => (n >> g) & 1), W = worldFor(M, 0, combo), r = GD.run(W, evFor(M.vs[0], combo)), e = r.path[r.path.length - 1];
