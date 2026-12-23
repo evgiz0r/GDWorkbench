@@ -24,6 +24,7 @@ const events = (plan, picks = []) => joined(plan, picks, "events").filter(e => e
 function home(T) { const k = T.n - 1, t = tickOf(HOME.b + HOME.dt), x = T.x(T.path[t].x, k), lane = T.floors[k].y0 + 15, y = peakAt(T, t) - 12, out = [];
   out.push(O(2900, x, y, { 166: "2", 167: "4", 170: String(CH + k), 171: "1", 173: String(CH + k + 1), 135: "1" }), toggle(x + 4, y, G.homeOn, 1, { 170: String(CH + k + 1) }), inG(O(2902, x + 10, y, { 11: "1", 36: "1", 350: "1", 135: "1", 51: String(G.home) }), G.homeOn), inG(O(2064, HOME.x, lane + 45, { 135: "1" }), G.home));
   for (let q = HOME.x - 45; q <= HOME.x + HOME.run; q += 30) out.push(O(1, q, lane, BP.HIDE));
+  out.push(BP.saw(x + 8, T.floors[k].y0 + 44, 13)); // who does not jump runs into the chimney's bricks
   return { objects: out, x, y, t }; }
 // the height of the jump into the chimney at tick t, read off an earlier jump of the same kind (the garden's first)
 const peakAt = (T, t) => { const a = T.path, k = T.n - 1, t1 = tickOf(HOME.b - 6), dy = a[t1 + t - tickOf(HOME.b)].y - a[t1 - 2].y; return T.floors[k].y0 + 45 + dy; };
@@ -52,12 +53,14 @@ function level(plan, T, o = {}) {
   for (let k = 0; k < n; k++) {
     const f = all[k], t = T.floors[k];
     f.rooms.forEach((r, v) => { const solids = r.way.objs.concat(...r.cols.map(c => PL.column(f.F, c)), r.guards.map(g => BP.saw(g.x, g.y, g.r)), PL.FLYING.includes(r.mode) ? [] : r.way.pads.flatMap(p => p.dir ? BP.strip(p.x0, p.x1, p.y - p.dir * 30, p.dir) : []));
-      for (const q of solids) out.push(inG(T.obj(q, k), early(q, k) ? G.near(k, v) : G.room(k, v))); });
+      // the hidden ends of furniture stop at the floor and the ceiling: past them they would fill gaps on the next floor
+      for (const q of solids) if (!(q.id === 1 && (q.y > t.y1 || q.y < t.y0))) out.push(inG(T.obj(q, k), early(q, k) ? G.near(k, v) : G.room(k, v))); });
     // a trapdoor: the first blocks of the ledge above stand open while he comes up through them, and shut under him as he turns at the wall
     const rise = way(k).filter(p => k + 1 < n && p.x < T.S[k + 1]).map(p => [T.x(p.x, k), p.y]), inWay = w => rise.some(([a, b]) => Math.abs(a - w.x) < 38 && Math.abs(b - w.y) < 36);
     for (const q of f.up ? f.up.objs : []) { const j = T.at(q.x), w = T.obj(q, j); if (j > k && q.id === 1 && inWay(w)) { T.floors[j].lid = Math.max(T.floors[j].lid || 0, q.x + 15 - T.S[j]); out.push(inG(w, G.up(j))); continue; } out.push(j > k && early(q, j) ? inG(w, G.up(j)) : w); }
     // the lava on the floor and through the ceiling, off every way he passes, and a wall behind the turn for whoever misses the way up
     const near = [...way(k), ...(k ? way(k - 1) : plan.pre.path), ...f.rooms.flatMap(r => r.way.path.slice(0, 200).concat(r.way.path.slice(-120)))].filter((_, i) => i % 4 === 0).map(p => [T.x(p.x), p.y]), free = (x, y, r) => !near.some(([a, b]) => Math.abs(a - x) < 60 && Math.abs(b - y) < 60 && Math.hypot(a - x, b - y) < r + 27);
+    if (!k) for (let x = 330; x < t.x0 + 8; x += 20) if (free(x, t.y0 + 4, 20)) out.push(BP.saw(x, t.y0 + 4, 20)); // the garden ends in thorns below
     if (k < n - 1) { for (let x = t.x0 + 12; x < t.x1 - 8; x += 20) for (const [y, r] of [[t.y0 + 4, 20], [t.y1 - 4, 20]]) if (free(x, y, r)) out.push(BP.saw(x, y, r));
       const yT = T.path[T.tickOf(f.F.b1)].y; for (let y = t.y0 + 20; y < Math.min(t.y1 - 10, yT - 62); y += 20) out.push(BP.saw(t.to + t.dir * 13, y, 12)); }
   }

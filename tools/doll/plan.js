@@ -9,7 +9,7 @@
 "use strict";
 if (require.main === module) require("../heavy.js").claim();
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
-const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js");
+const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js"), FH = require("../../lib/flyhand.js");
 const ROOT = path.resolve(__dirname, "..", ".."), SONG = 763723, PERIOD = 0.379704, T0 = 0.0794, Y0 = 300, B = 30, TPS = 240;
 const FLYING = ["ship", "wave", "swing", "ufo"];
 
@@ -44,7 +44,7 @@ const pick = (R, menu) => { let t = 0; for (const [, w] of menu) t += w; let u =
 // ---- the ways up. Each starts from a run on the exit ledge (row `from` over the floor) and ends as a cube on the next floor's entry ledge.
 // lead = beats before the fold at which the ledge is left; the ledge itself is reached LAND beats before that at the latest.
 const WAYS = {
-  spring: { lead: 0.8, out: 1.3, from: h => h - 5, go(P, b, n) { P.ground([[b - 0.8, "bigpad", { y: n + 1 }]], b + 1.9, { base: Y0 }); } },
+  spring: { lead: 2.3, out: 1.3, from: h => h - 5, go(P, b, n) { P.ground([[b - 2.3, "jump", { y: Math.round((P.on().y - Y0) / B), spikes: 1 }], [b - 0.8, "bigpad", { y: n + 1 }]], b + 1.9, { base: Y0 }); } },
   orbs: { lead: 2.5, out: 1.4, from: h => h - 5, go(P, b, n) { P.ground([[b - 2.5, "jump"], [b - 1.75, "yellow"], [b - 0.75, "red", { y: n + 1 }]], b + 2, { base: Y0 }); } },
   lift: { lead: 1.6, out: 1.5, from: h => h - 5, go(P, b, n) { P.ground([[b - 1.6, "pad"], [b - 0.6, "red", { y: n + 1 }]], b + 2.4, { base: Y0 }); } },
 };
@@ -109,7 +109,7 @@ function fly(P, F, mode, R, to) {
     legs[L - 2][0] += (legs[L - 1][1] === "u" ? -1 : 1) * off / (4 * step); if (legs[L - 1][0] - legs[L - 2][0] < 0.45 || legs[L - 2][0] - (L > 2 ? legs[L - 3][0] : b0) < 0.45) return null; // the last turn but one moves a little, so he comes in over the ledge
     const m = attempt(P, F, () => P.wave(legs)); return m ? legs.map(l => l[1]) : null;
   }
-  const amp = 0.6 + 0.35 * F.d; while (b < end - 1.2) { const g = pick(R, mode === "ufo" ? [[1.5, 2], [2, 2]] : [[1, F.d], [1.5, 2 + F.d], [2, 2 - F.d]]) * (F.speed === "2x" ? 0.95 : 1); b += g; if (b > end - 1.1) break; const mid = (lo + hi) / 2, half = (hi - lo) / 2 * Math.min(1, amp * (0.75 + 0.5 * R())); way.push([b, row(mid + (up ? half : -half))]); up = !up; }
+  const amp = 0.6 + 0.35 * F.d; while (b < end - 1.2) { const g = pick(R, mode === "ufo" ? [[1.5, 2], [2, 2]] : [[1, F.d], [1.5, 2 + F.d], [2, 2 - F.d]]) * (F.speed === "2x" ? 0.95 : 1); b += g; if (b > end - 1.1) break; const mid = (lo + hi) / 2, half = (hi - lo) / 2 * Math.min(1, amp * (mode === "ufo" ? 0.35 + 1.1 * R() : 0.6 + 0.7 * R())); way.push([b, row(mid + (up ? half : -half))]); up = !up; }
   way.push([end, row(last)]); const m = attempt(P, F, () => P.fly(mode, end, { way, tol: 16, amp: 110, gap: 0.5, endV: 5, quiet: 0, beam: 260 })); return m ? way.slice(1).map(() => "turn") : null;
 }
 
@@ -167,10 +167,26 @@ function judge(P, F, way, objs, seam, held, o = {}) {
   if (guards.length && !good(run(E, T))) { out.ok = false; out.why = "guard"; return out; }
   const lives = (ids, d) => { const ev = E.map((e, i) => ids.includes(i) ? { ...e, tick: e.tick + d } : e), t = E[ids[0]].tick; for (let i = 1; i < ev.length; i++) if (ev[i].tick <= ev[i - 1].tick) return false; const j = ids[ids.length - 1] + (air ? 1 : 99); const q = run(ev, Math.min(T, t + 260, E[j] ? E[j].tick : 1e9)); if (q.dead) (out.last = out.last || []).push(d) && out.last.push(q.why, Math.round(q.x - way.path[0].x), Math.round(q.y - row(F.f)), Math.round(off(q.x, q.y))); return !q.dead; };
   for (const [a, b] of pr) { const tap = b > 0 && E[b].tick - E[a].tick <= 14; for (const ids of tap ? [[a, b]] : b > 0 ? [[a], [b]] : [[a]]) { let u = 0, v = 0; while (u < 48 && lives(ids, -(u + 4))) u += 4; while (v < 48 && lives(ids, v + 4)) v += 4; const ms = Math.round((u + v) / TPS * 1000), side = Math.round(Math.min(u, v) / TPS * 1000); out.wins.push([beat(E[ids[0]].tick), ms, side]); out.tight = Math.min(out.tight, ms); } if (out.tight < (o.need || 0)) return out; }
+  if (air) out.hand = hand(w, way, seam, held, o.mode, T);
   return out;
 }
+// how often a hand that sees late and aims a little off dies, at the worst spot of a flown room (lib/flyhand.js), 0..1
+function hand(w, way, seam, held, mode, T) {
+  const E = way.events, path = [], starts = [], q = { ...seam, used: [] }, R = rng(7); let j = 0, h = held, worst = 0;
+  while (q.tick < T && !q.dead) { path[q.tick] = { y: q.y, vy: q.vy }; if (q.mode === mode && q.tick % 60 === 0) starts.push({ ...q, used: [...q.used] }); let pr = false; while (j < E.length && E[j].tick <= q.tick) { h = E[j].type === "press"; if (h) pr = true; j++; } GD.step(w, q, { press: pr, held: h }); if (q.mode === mode) path.last = q.tick; }
+  for (const s of starts) { const end = Math.min(path.last - 4, s.tick + 180); if (end - s.tick < 40) continue; let dead = 0; for (let i = 0; i < 16; i++) if (FH.fly(GD, w, path, mode, { ...s, used: [...s.used] }, end, R).dead) dead++; worst = Math.max(worst, dead / 16); }
+  return worst;
+}
+const HAND = { ufo: 0.3, ship: 0.6, swing: 0.6, wave: 0.7 };
 const need = (F, mode) => mode === "wave" ? 130 - 45 * F.d : FLYING.includes(mode) ? 160 - 60 * F.d : 165 - 70 * F.d;
 
+// the longest run of turns (tops and bottoms of the way) that keep coming back to the same two heights: a room that stays there is dull
+function same(path, mode) {
+  const T = []; let dir = 0, hi = 0; const p = path.filter(q => q.mode === mode);
+  for (let k = 1; k < p.length; k++) { const d = Math.sign(+(p[k].y - p[hi].y).toFixed(1)); if (!dir || d === dir) { if (d) { dir = d; hi = k; } } else if (d && Math.abs(p[k].y - p[hi].y) > 12) { T.push([p[hi].y, dir]); dir = -dir; hi = k; } }
+  let most = 0, a = 0; const even = (i, j) => [1, -1].every(u => { const Y = T.slice(i, j + 1).filter(z => z[1] === u).map(z => z[0]); return Y.length < 2 || Math.max(...Y) - Math.min(...Y) <= 18; });
+  for (let j = 0; j < T.length; j++) { while (!even(a, j)) a++; most = Math.max(most, j - a + 1); } return most;
+}
 // ---- the best of many rooms of one mode for a floor. avoid: the kinds of move the floor's other rooms already lean on
 function explore(P, F, mode, o = {}) {
   const seam = P.copy(), all = [], why = {}, no = k => { why[k] = (why[k] || 0) + 1; }, air = FLYING.includes(mode), beats = F.bX - F.bS, lx = lava(F, P.xAt(F.bS) - 60, P.xAt(F.bX) - 40), want = { cube: [1.9, 1.35], robot: [2.1, 1.5], ball: [1.7, 1.2], spider: [1.7, 1.05], ship: [2, 1.3], swing: [1.7, 1.2], ufo: [1.5, 1.05], wave: [1.5, 1] }[mode], per = want[0] + (want[1] - want[0]) * F.d;
@@ -179,12 +195,13 @@ function explore(P, F, mode, o = {}) {
     let gap = 0; const ts = [P.tickOf(F.bS), ...pr, P.tickOf(F.bX)]; for (let i = 1; i < ts.length; i++) gap = Math.max(gap, (ts[i] - ts[i - 1]) / TPS); if (gap > (air ? 1.5 : 1.35)) { no("gap"); continue; }
     const ys = way.path.map(p => p.y), sp = (Math.max(...ys) - Math.min(...ys)) / 30 / F.h, kinds = {}; for (const k of way.moves) kinds[k] = (kinds[k] || 0) + 1;
     const levels = new Set(way.pads.map(p => Math.round(p.y))).size, most = Math.max(...Object.values(kinds)) / way.moves.length, nk = Object.keys(kinds).length;
-    let v = -Math.abs(beats / pr.length - per) * 2 + sp * 1.5; if (!air) v += Math.min(5, nk) * 0.35 - Math.max(0, most - 0.5) * 2 + Math.min(6, levels) * 0.15; for (const k of o.avoid || []) v -= (kinds[k] || 0) * 0.12; all.push({ way, v, kinds }); }
+    let v = -Math.abs(beats / pr.length - per) * 2 + sp * 1.5; if (!air) v += Math.min(5, nk) * 0.35 - Math.max(0, most - 0.5) * 2 + Math.min(6, levels) * 0.15; v -= Math.max(0, same(way.path, mode) - 5) * 0.35; for (const k of o.avoid || []) v -= (kinds[k] || 0) * 0.12; all.push({ way, v, kinds }); }
   all.sort((a, b) => b.v - a.v); const tier = need(F, mode); let best = null;
   for (const c of all) {
     const tries = air ? [2, 10, 20].map(g => columns(P, F, c.way, mode, tier / 2 + 8, g, mode === "wave", seam, lx)) : [null];
     for (const cols of tries) { const objs = lx.concat(...(cols || []).map(q => column(F, q)), air ? [] : c.way.pads.flatMap(p => p.dir ? BP.strip(p.x0, p.x1, p.y - p.dir * 30, p.dir) : [])), r = judge(P, F, c.way, objs, seam, false, { mode, need: tier });
       if (!r.ok) { no("walls:" + (r.why || "").slice(0, 12)); continue; } if (r.skips.length) { no("skip"); break; } if (r.lazy) { no("lazy"); break; } if (r.tight < tier) { no("tight"); if (process.env.WHY) console.log("     tight", JSON.stringify(r.wins[r.wins.length - 1]), JSON.stringify(r.last.slice(-10)), c.way.moves.join(" ").slice(0, 60)); continue; }
+      if (process.env.HAND) console.log("     hand", mode, r.hand); if (r.hand > HAND[mode]) { no("hand"); continue; }
       best = Object.assign(c, { cols, objs, r }); break; }
     if (best) break; }
   return { best, why, n: all.length };

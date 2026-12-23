@@ -92,12 +92,13 @@ function reachOf(L, o, x) { if (!o) return x; const C = cellsOf(L); let c = Math
 function room(L, x, y, far = 14, kind = "any") { const C = cellsOf(L)[kind], c = Math.floor(x / 30), r = Math.floor(y / 30); let u = 0, d = 0; while (u < far && !C(c, r + u + 1)) u++; while (d < far && !C(c, r - d - 1)) d++; return { up: u, down: d, all: u + d + 1 }; }
 
 // a person's hand flying the route from tick t to `end`: aims `noise` units off it, the error drifting; the state it ends in
-function fly(L, mode, t, end, R, noise) { const { GD, w, path } = L, s = L.at(t); let held = false, off = gauss(R) * noise, press = false, cool = 0;
+function fly(L, mode, t, end, R, noise) { const { GD, w, path } = L, s = L.at(t); let held = false, off = gauss(R) * noise, press = false, cool = 0, down = 0; const click = mode === "ufo" ? require("../lib/flyhand.js").clicks(path, s, R) : null;
   while (!s.dead && !s.done && s.tick < end) { if (s.tick % 24 === 0) off = off * 0.6 + gauss(R) * noise * 0.8;
     const up = path[Math.min(L.end, s.tick + 10)].y + off, e = up - s.y; press = false; cool--;
     if (mode === "wave") { const want = held ? e > -3 : e > 3; press = want && !held; held = want; }
     else if (mode === "ship") { const pr = s.y + s.vy * 12 * 0.9, want = path[Math.min(L.end, s.tick + 24)].y + off > pr; const z = s.grav < 0 ? !want : want; press = z && !held; held = z; }
     else if (mode === "swing") { const N = 40, pr = s.y + 0.225 * (s.vy * N - Math.sign(s.grav) * 0.086 * N * N / 2), miss = path[Math.min(L.end, s.tick + N)].y + off - pr; held = false; if (cool <= 0 && (s.grav > 0 ? miss > 20 : miss < -20)) { press = held = true; cool = 30; } } // where this fall ends up, gravity and all (from lib/flyhand.js, PR 838)
+    else if (click) { press = click(s); if (press) down = 10; held = down-- > 0; }
     else { const pr = s.y + s.vy * 20, tgt = path[Math.min(L.end, s.tick + 24)].y + off; held = false; if (cool <= 0 && (s.grav > 0 ? pr < tgt - 14 : pr > tgt + 14)) { press = held = true; cool = 24; } }
     GD.step(w, s, { press, held }); } return s; }
 
