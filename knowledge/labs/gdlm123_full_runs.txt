@@ -64,3 +64,18 @@ STILL THERE
   steep ends the bark splits into stair steps (53 right).
 - Small: ledges by a tower's edge break into stairs (82 and 88 left); faint last pieces of the spike rails at the tower's side (14, 82, 128).
 Nothing new broken. Not checked: moments between the pictures.
+
+THIRD VERSION (2026-12-23, level at commit 32633100, tree at 0a2f27e7): 1 run with 7 pictures, cleared on the first attempt
+Complete after 38668 ticks (161.1 s). 142,832 objects, load 0.71 s. 60 fps, 1% low 58 over the whole run (57-58 per stretch); 8 frames over 33 ms,
+   about one per picture plus one in the harbour. Game vs sim as before (x never parts; height 1.5 units apart from 153.65 s).
+Pictures (local/shots/towers/123_v3 on the PC, not in git):
+- MOON, NOT FIXED: the notch at the top right and the small triangle are both still there at 159.0 and 160.3, same shape and place as before.
+- FIRST MIRROR TURN, calmer, edge still hard: the sides at 73.8 and 73.9 are GD's cave background, mostly rgb(58, 27, 43) (was (85, 37, 51)), with
+  its rock patches up to rgb(140, 63, 105) (was a bright pink, up to about (207, 92, 125)). No bright side any more. The straight edge is still
+  plain, now because the scene is brighter than the sides: at mid height (58, 27, 43) against (180, 78, 113), near the bottom (58, 27, 43) against
+  (216, 109, 89). Smallest step near the top: (118, 52, 88) against (138, 69, 132).
+- Second turn (93.0): sides mostly rgb(24, 19, 43), rocks (61, 43, 103); blends well.
+- 60 s, tree: left wall end solid and clean. Right wall end still climbs in separate bark steps, and its last piece is half see-through with two
+  faded spikes.
+- 82 s, clocktower: left side better, but the upper ledge still breaks into 4 separate steps past the tower's edge (the lower one is now a single block).
+  Right side: one whole ledge is half see-through, and the next ledge's last block too, with the last spikes of both rails faded.
