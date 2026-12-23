@@ -1289,4 +1289,7 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - [ ] Nothing crude follows the player (square, light, big trail): a small particle trail only (`tools/answers.js`). Not caught by a tool yet.
   - [ ] No saw half inside a ceiling's or floor's own row: `tools/sawblock.js --row` (the stepball / stepspider pieces still make them, genissues).
   - [ ] Cracks / lightning in a structure never cross or knot, and stop clear of its outline: `tools/actdeco.js` plans each crack whole (`CRACK_GAP`). Not caught by a tool yet on other looks.
+  - [ ] In a wave part it is plain at a glance where the wave can lie: bright solid lip = slide, black band with teeth = dead (Evgeni 2026-12-23): `tools/wavesurf.js`, on in every forge level.
+  - [ ] Big walls and corridors in the flying parts have something moving in them (Evgeni 2026-12-23: "just blank colors"): `tools/wallworks.js`; look at frames, no number check yet.
+  - [ ] The light changes inside the parts too, about every 3-4 bars, never the same change twice running: `breath` in `tools/actdeco.js`; hazards and outlines keep their colours.
   - [ ] No spike hidden behind a portal (Hellgate 163 s, seen only in GD's screenshots). Not caught by a tool yet.
