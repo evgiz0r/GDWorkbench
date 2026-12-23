@@ -33,7 +33,13 @@ function brush({ c, out }) {
     for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; B.put(211, xa + (xb - xa) * k, ya + (yb - ya) * k, { ch: C(col, o), z, zo, sx: (l / n + (n > 1 ? 0.8 : 0)) / 30, sy: w / 30, rot: a, groups: gl(g) }); } };
   B.disk = (x, y, w, h, col, z, zo, g, rot, o) => {
     if (!rot && !o && EDGE.blocky(w, h)) { const r = EDGE.round(w, h); for (const q of r.fill) B.rect(x + q[0], y + q[1], x + q[2], y + q[3], col, z, zo, g); for (const q of r.bars) B.bar(x + q[0], y + q[1], x + q[2], y + q[3], q[4], col, z, zo, g); return; }
+    if (!rot && EDGE.blocky(w, h)) return slabs(x, y, w, h, col, z, zo, g, o); // see-through: pieces that never overlap, or the overlaps show
     B.put(1764, x, y, { ch: C(col, o), z, zo, sx: w / 8, sy: h / 8, rot, groups: gl(g) }); };
+  // a big see-through ellipse from flat slabs (a square with a right triangle at each end), side by side
+  const slabs = (x, y, w, h, col, z, zo, g, o) => { const a = w / 2, b = h / 2, n = Math.max(3, Math.min(9, Math.round(Math.sqrt(Math.max(w, h)) / 1.6))), P = i => [a * Math.cos(i / n * Math.PI / 2), b * Math.sin(i / n * Math.PI / 2)];
+    for (let i = 0; i < n; i++) { const [xa, ya] = P(i), [xb, yb] = P(i + 1), H = yb - ya, d = xa - xb; for (const s of [1, -1]) { const cy = y + s * (ya + yb) / 2, k = { ch: C(col, o), z, zo, groups: gl(g) };
+      if (xb > 0.3) for (let m = Math.ceil(2 * xb / MAXW), j = 0; j < m; j++) B.put(211, x - xb + (j + 0.5) * 2 * xb / m, cy, { ...k, sx: 2 * xb / m / 30, sy: H / 30 });
+      if (d > 0.3) { B.put(693, x + xb + d / 2, cy, { ...k, sx: d / 30, sy: H / 30, flipX: true, flipY: s < 0 }); B.put(693, x - xb - d / 2, cy, { ...k, sx: d / 30, sy: H / 30, flipY: s < 0 }); } } } };
   B.grad = (x0, x1, y, h, col, z, zo, g, op = 1) => { const n = Math.ceil((x1 - x0) / MAXW), w = (x1 - x0) / n; for (let i = 0; i < n; i++) B.put(1293, x0 + (i + 0.5) * w, y + h / 2, { ch: C(col, { opacity: op }), z, zo, sx: (w + 0.4) / 15, sy: Math.abs(h) / 30, flipY: h < 0, groups: gl(g) }); };
   B.tri = (xa, xb, y, h, col, z, zo, g, lean = 0.5) => { const m = xa + (xb - xa) * lean, H = Math.abs(h);
     if (m - xa > 0.5) B.put(693, (xa + m) / 2 + 0.15, y + h / 2, { ch: C(col), z, zo, sx: (m - xa + 0.3) / 30, sy: H / 30, flipY: h < 0, groups: gl(g) });

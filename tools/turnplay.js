@@ -10,7 +10,7 @@ const PARTS = [["light", 0, 128], ["tree", 128, 200], ["clock", 200, 272], ["roc
 const ENDB = 400;
 
 // how early / late a press may come in the flown parts before a wall is there (lib/beatplan.js edges)
-const ROOM = { ms: { wave: 80, ship: 104, ufo: 90, swing: 160 } };
+const ROOM = { ms: { wave: 80, ship: 104, ufo: 120, swing: 190 } };
 
 function layout(o = {}) {
   // one section alone (o.only) starts four beats before its gate, so it can be changed in a second
@@ -81,7 +81,7 @@ function layout(o = {}) {
     fly("ship", 368, [[352, 0], [353.5, -2.5], [355, 1.5], [356.5, -1], [358, 3], [359.5, 0], [361, 3.5], [362.5, 1], [364, 4], [366, 1], [368, 2]], { endV: 2, quiet: 1.25 }); P.gate("big", 368);
     }],
     [368, () => { P.gate("spider", 368.6); roof(5, 0.85);
-    G([[369, "fall", { y: -2 }], [370.5, "jump", { y: 3 }], [371.5, "jump", { y: -1 }], [372.5, "jump", { y: 4 }], [373.5, "fall", { y: 5 }], [374.5, "jump", { y: 1 }], [375.5, "jump", { y: 5 }], [376.5, "jump", { y: 2 }], [377.5, "jump", { y: 6 }], [378.5, "fall", { y: 7 }], [379.5, "jump", { y: 3 }], [380.5, "jump", { y: 7 }], [381.5, "jump", { y: 3 }]], 384);
+    G([[369, "fall", { y: -4 }], [370.5, "jump", { y: 5 }], [371.5, "jump", { y: -1 }], [372.5, "jump", { y: 4 }], [373.5, "fall", { y: 5 }], [374.5, "jump", { y: 1 }], [375.5, "jump", { y: 5 }], [376.5, "jump", { y: 2 }], [377.5, "jump", { y: 6 }], [378.5, "fall", { y: 7 }], [379.5, "jump", { y: 3 }], [380.5, "jump", { y: 7 }], [381.5, "jump", { y: 3 }]], 384);
     }],
     [384, () => { P.gate("cube", 384);
     G([[385, "jump", { y: 1 }], [386.5, "jump", { y: 1, spikes: 1 }], [388, "jump"], [388.75, "yellow", { y: 3 }], [390.5, "jump", { y: 4 }], [392, "jump"], [392.5, "dash", { hold: 1.5, y: 4 }], [395, "jump", { y: 5 }], [396.5, "pad", { y: 9 }]], ENDB, { tail: 420 });
