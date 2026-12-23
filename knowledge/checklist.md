@@ -1177,3 +1177,6 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **A ball section has things in the middle**: islands to land on, orbs, a gravity portal; floor-roof-floor alone is "just back and forth" (2026-12-23). A wave has slides and open stretches, not only a tube.
 - [ ] **A break with an event between the hard parts** (a jump over a gorge, an avalanche behind him): one per ~15 s, each place its own.
 - [ ] **A group that enters later is hidden from the start** (alpha 0 at 0 s, on at its beat): Night Slalom's avalanche sat at its build spot on the player. `tools/popin.js` PORT.
+- [ ] **The play changes inside each section, not only at the joins** (2026-12-23, 171 real levels: about 3 gravity / size / speed changes per 10 s inside sections; full Hellgate had none, and its joins changed 3 things at once). `tools/flowcheck.js` JOINS, SAME.
+- [ ] **Ball / spider: short moves mid-screen; ship / wave never slide; a dash can be held on 200 ms+ too long** (Evgeni 2026-12-23: "almost all the time" full screen, "dash orbs too hard"). `tools/flowcheck.js` SWEEPS, FLAT, RELEASE.
+- [ ] **Calm and busy parts differ, no dead tail over 4 s, zoomed out part of the time.** `tools/flowcheck.js` EVEN, TAIL, ZOOM.
