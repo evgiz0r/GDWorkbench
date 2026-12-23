@@ -520,4 +520,9 @@ His notes in one line each, and what answers them now (level and shared tool):
   their blocks (`tools/padseat.js`, rules.js "pad seat"), the gate at 106 s inside its opening, no hole under the finish (`forgedeco.js` carries on the last
   FULL column), 6 single boxes and an untouched pad out. `orbneed.js --all`: 31 orbs had 4 a player could skip, now 30 with 0. Same route but for one
   robot click at 33.5 s; this last step is not played in GD.
-- Left as is: 2.1 to 2.6 s with no click at 13.6, 122.9 and 179.6 s (a pad or the way into the wave plays them), two hops in the second wave that a tap can kill.
+- **Polish after it, 2026-12-23 20:00 UTC** (the worst spots `tools/gaps.js` named): 8 spikes with a short gap and then a raised block stand at the foot of that
+  block now (`tools/stepspike.js`, his 10:29 UTC note; room to press 67-192 -> 217-242 ms at 168.5 s and the others), handround.js does it on every new
+  level and rules.js says "spike before a step". The opening in the roof at 121 s, where holding rode over the picture, is closed; clicks at 12.30 (the pad behind it out), 122.03 and
+  179.08 s in three long joins; the wave at 104.6 s slides on a drawn floor. `tools/specjson.js` keeps the big spec one object a line.
+- Left as is: 1.7 s with no click out of the ship at 211 s (the ship is let go there), holding lives 2.0-2.3 s past a few clicks at 44.5 and 199.6 s (then
+  dies), two hops in the second wave that a tap can kill.
