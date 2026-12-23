@@ -18,4 +18,6 @@ const base = path.join(dir, "night"); fs.mkdirSync(dir, { recursive: true });
 const put = (n, o) => { fs.writeFileSync(`${base}.${n}.json`, JSON.stringify(o)); for (const r of o.runs) console.log(`${n}  ${r.name}: the sim ${r.sim}`); };
 put(1, { watch: { groups: [], every: 24, shots }, runs: [{ name: "route", sim: say(E), events: E }] });
 [-1, 1].forEach((d, i) => { const r = shift(d); if (r) put(2 + i, { runs: [r] }); else console.log(2 + i, "no shift clears"); });
-put(4, { runs: gates.slice(0, -1).map(held) });
+// the probe quits at the first clear: the holds that die share file .4, with one that clears as the last run; every other clearing hold gets its own file
+const holds = gates.slice(0, -1).map(held), live = holds.filter(r => r.sim === "clears"), dead = holds.filter(r => r.sim !== "clears");
+put(4, { runs: dead.concat(live.slice(0, 1)) }); live.slice(1).forEach((r, i) => put(5 + i, { runs: [r] }));
