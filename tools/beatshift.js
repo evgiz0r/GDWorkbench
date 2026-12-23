@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node tools/beatshift.js <spec.json> --brief <brief.json> [--dry] [--no-columns]   -- a built typebuild spec put exactly on the music
+// node tools/beatshift.js <spec.json> --brief <brief.json> [--dry] [--no-columns] [--route-out r.json]   -- a built typebuild spec put exactly on the music
 //
 // Evgeni 2026-12-23 on the full Hellgate: "not that many transitions ... hit exactly on the" beat. typebuild joins sections in whole
 // columns (77-96 ms each), so a change lands up to half a column off its mark, and more when a section came out longer than planned;
@@ -8,7 +8,7 @@
 //             beats again and the portal is near its mark; everything after moves along, routes and look sections too
 //   portals   the mode portal and the speed portal are moved (at most MAX_DX units) until both take the player on the mark
 // A move that loses the route is taken back and said. Marks: the brief's marks (song seconds, one per change) minus the spec's offset.
-// Before / after: tools/beatmarks.js. Then handpolish.js and `make.js <spec> --look`.
+// typebuild runs it on every brief with "exactMarks": true. Before / after: tools/beatmarks.js. Then handpolish.js and `make.js <spec> --look`.
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), io = require("./io.js"), { GD } = io, M = require("./make.js"), HP = require("./handpolish.js"), SS = require("./seedsolve.js");
@@ -94,8 +94,10 @@ function beatshift(specFile, briefFile, o = {}) {
   spec.seedPresses = seedsOf(R.events).map(q => ({ t: +q.t.toFixed(6), hold: +q.hold.toFixed(6) }));
   const J = joins(spec, marks, R.path), bad = J.filter(q => q.tm == null || Math.abs(q.tm - q.mark) > 0.045 || (q.speed && Math.abs(q.ts - q.mark) > 0.06));
   console.log(`${J.length - bad.length} of ${J.length} changes on their mark${bad.length ? "; off: " + bad.map(q => "s" + q.i).join(", ") : ""}`);
-  if (!o.dry) fs.writeFileSync(specFile, JSON.stringify(spec, null, 1) + "\n"); return { spec, bad, report }; }
+  if (!o.dry) fs.writeFileSync(specFile, JSON.stringify(spec, null, 1) + "\n");
+  if (o.routeOut && !o.dry) fs.writeFileSync(o.routeOut, JSON.stringify({ events: R.events }));
+  return { spec, bad, report }; }
 module.exports = { beatshift, joins, phase, flats, shiftFrom };
 if (require.main === module) { const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? null : a[i + 1]; };
   if (!a[0] || !opt("--brief")) { console.log("node tools/beatshift.js <spec.json> --brief <brief.json> [--dry] [--no-columns]"); process.exit(1); }
-  const r = beatshift(a[0], opt("--brief"), { dry: a.includes("--dry"), columns: !a.includes("--no-columns") }); process.exit(r.bad.length ? 1 : 0); }
+  const r = beatshift(a[0], opt("--brief"), { dry: a.includes("--dry"), columns: !a.includes("--no-columns"), routeOut: opt("--route-out") }); process.exit(r.bad.length ? 1 : 0); }
