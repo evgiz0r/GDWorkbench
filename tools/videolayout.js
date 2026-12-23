@@ -28,8 +28,6 @@ function build(o = {}) {
   // round 21: the planned presses died at 47 s), so try planned, the saved solution, then the viewer's entry, as video.js does
   const cands = [["planned", e.events]];
   try { const c = require("./solutions.js").get(e.level, true); if (c && c.events) cands.push(["solution", c.events]); } catch (x) {}
-  try { const w = {}; new Function("window", fs.readFileSync(path.join(ROOT, "viewer", "levels.js"), "utf8"))(w);
-    const v = (w.GD_LEVELS || []).find(x => x.level === e.level && x.solution && x.solution.ok); if (v) cands.push(["viewer", v.solution.events]); } catch (x) {}
   const pick = cands.find(([, ev]) => ev && ev.length && runOf(e.level, ev).ok);
   if (!pick) throw new Error("videolayout: no saved route clears " + file + " (tried " + cands.map(c => c[0]).join(", ") + ")");
   e.events = pick[1];

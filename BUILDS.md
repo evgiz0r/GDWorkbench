@@ -283,9 +283,8 @@ PR 398): "no need to work on clubstep for now i wanted 1 prompt->level".
 - Judge: 90.3 s, 139 presses, Insane by v2 (tightest 54 ms), Layout 2.5/10, 5 unfair spots (wave 509 / 586, a switch at 601),
   lazy ship slides at 11.7 / 16.3 / 56.9 s, no grace at ufo -> ball 34.9 s. Colour judge flags the hue jumps (wanted here).
 - Open: the fairness notes above; the deco sheets (visualjudge) fail in the cloud.
-- viewer/levels.js is at GitHub's 100 MiB file limit (97.9 MiB on main, 2026-12-11): with GDLM 113 added it was 103 MiB and
-  GitHub refused the push (GH001). GDLM 113 went in without its viewer/levels.js entry; the viewer needs levels.js split
-  into parts (as tools/web.js does for the phone page) before any new level can be added to it. Open.
+- viewer/levels.js was at GitHub's 100 MiB file limit, so GDLM 113 went in without an entry. Since 2026-12-23 the list is not in
+  git at all: it is built from levels/ and viewer/routes.jsonl (tools/viewer_routes.js; PERF.md "From a note to a dressed level").
 
 ## GDLM 113 v2 RainbowRoad (2026-12-11, cloud)
 

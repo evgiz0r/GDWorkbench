@@ -1,10 +1,9 @@
-// node tools/hardest.js  -- difficulty of every GDLM level from the saved routes in viewer/levels.js (no solving; ~15 min in the cloud),
+// node tools/hardest.js  -- difficulty of every GDLM level from the saved routes in viewer/routes.jsonl (no solving; ~15 min in the cloud),
 //   one JSON line per level: score (log10 attempts), label, tightest window, hardest input. Sort by "la" for a ranking.
-const R = require("path").join(__dirname, "..") + "/"; const vm = require("vm"), fs = require("fs");
+const R = require("path").join(__dirname, "..") + "/"; 
 const { GD, readGdlvl } = require(R + "tools/io.js"); const DF = require(R + "lib/difficulty.js");
-const ctx = { window: {} }; vm.runInNewContext(fs.readFileSync(R + "viewer/levels.js", "utf8"), ctx);
 const out = [];
-for (const e of ctx.window.GD_LEVELS) {
+for (const e of require("./viewer_routes.js").levels()) {
   if (!/^GDLM/.test(e.name) || !e.solution || !e.solution.events) continue;
   try {
     const Lv = readGdlvl(R + e.file); const w = GD.makeWorld(Lv.level.objects, Lv.level.header);

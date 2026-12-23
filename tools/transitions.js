@@ -147,7 +147,6 @@ function checkLevel(f, o = {}) {
   let ev = null;
   if (!o.static && o.route) ev = require("./gravrepeat.js").routeOf(f, o.route);   // --route r.json: a handed-over route
   if (!o.static && !ev) { const GR = require("./gravrepeat.js"); try { const S = require("./solutions.js").get(L.levelStr, true); if (S && S.events) ev = S.events; } catch (e) {}
-    if (!ev) { try { global.window = global.window || {}; if (!window.GD_LEVELS) require("../viewer/levels.js"); const e = (window.GD_LEVELS || []).find(l => l.file && f.replace(/\\/g, "/").endsWith(l.file)); if (e && e.solution && e.solution.events) ev = e.solution.events; } catch (e) {} }
     if (!ev) ev = GR.routeOf(f); }
   if (ev) { const p = GD.run(w, ev).path; return { file: f, name: L.name, route: true, presses: ev.filter(e => e.type === "press").length, checks: routeChecks(GD, w, ev, p, o) }; }
   return { file: f, name: L.name, route: false, checks: staticChecks(GD, w, L.level.objects, L.level.header, o) };

@@ -70,7 +70,7 @@ function plannedRoute(name, levelFile, level, GD) {
   if (!Array.isArray(ev)) return null;
   if (!ev.length) return { ok: true, events: [], kind: "auto", fromPlan: true };
   GD = GD || require("./io.js").GD;
-  const q = GD.run(GD.makeWorld(level.objects, level.header), ev);
+  const q = GD.run(GD.playWorld(GD.makeWorld(level.objects, level.header)), ev);
   if (q.dead || !(q.done || q.end && !q.end.dead && q.end.done)) return null;
   return { ok: true, events: ev, kind: "human", fromPlan: true, why: "the build's planned presses (they clear the level)" };
 }

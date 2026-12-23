@@ -144,7 +144,6 @@ if (require.main === module) {
   for (const f of argv.filter(x => !x.startsWith("--"))) { try {
     const L = readGdlvl(f), w = GD.makeWorld(L.level.objects, L.level.header); let ev = null;
     try { const S = require("./solutions.js").get(L.levelStr, true); if (S && S.events) ev = S.events; } catch (e) {}
-    if (!ev) { try { global.window = global.window || {}; if (!window.GD_LEVELS) require("../viewer/levels.js"); const e = (window.GD_LEVELS || []).find(l => l.file && f.replace(/\\/g, "/").endsWith(l.file)); if (e && e.solution) ev = e.solution.events; } catch (e) {} }
     if (!ev) ev = GR.routeOf(f); if (!ev) { console.log(`${path.basename(f)}: no route`); continue; }
     const r = GD.run(w, ev), ps = fromPath(r.path, ev);
     console.log(path.basename(f)); for (const pc of ps) console.log(`  ${pc.mode.padEnd(7)} ${pc.secs.toFixed(1).padStart(5)} s  ${report(score(pc))}`);

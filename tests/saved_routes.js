@@ -10,7 +10,7 @@
 // nothing (lib/natural.js pointlessJumps: walking off the step would do) is a warning.
 // --fix: refresh every route that fails or carries an old physics stamp (tools/solutions.js solve(): a clean
 // route is only restamped, instant; one that dies or skips is solved again, heavy, through the lock). Run
-// `node tests/saved_routes.js --all --fix` after any physics change, then push viewer/levels.js.
+// `node tests/saved_routes.js --all --fix` after any physics change, then push viewer/routes.jsonl.
 const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("../tools/io.js");
 const sols = require("../tools/solutions.js");

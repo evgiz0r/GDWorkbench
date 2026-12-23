@@ -84,7 +84,7 @@ if (gp.found.game && !missingLevels.length) {
   if (noRoute.length) check("main levels without a route in git", false, noRoute.join(", ") + " (listed without a replay)",
     "not beaten in the sim yet, or routes.json is missing: node tools/difficulty_solve.js all " + noRoute.join(" ") + " (long, see SETUP.md)", false);
 } else {
-  try { require("./index_levels.js").buildIndex(); } catch (e) {}
+  try { require("./viewer_routes.js").ensureList(); } catch (e) {}
 }
 
 // 5. our own levels (in git) and the viewer's list
