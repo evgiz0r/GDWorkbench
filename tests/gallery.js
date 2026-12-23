@@ -16,4 +16,13 @@ ok(require("../tools/channels.js").check(lv).ok, "no colour channel GD would dra
 const wide = lv.objects.filter(o => o.id === 211 && Math.max(+(o.props[128] || 1), +(o.props[129] || 1)) * 30 > 151).length; ok(!wide, "no square wider than 150 (GD would blink it out): " + wide);
 const ids = lv.objects.map(o => (o.props[57] || "").split(".").map(Number)).flat(); ok(Math.max(...ids) <= 9999, "groups within GD's 9999");
 const bg = GA.build(); ok(bg.events.length === ev.length && bg.events.every((e, i) => e.tick === ev[i].tick), "the builder still gives this route");
+const tr = require("../tools/transitions.js").routeChecks(GD, GD.makeWorld(lv.objects, lv.header), ev, p).filter(q => q.fail);
+ok(!tr.length, "every change gives half a second, button up, held or tapped" + tr.map(q => " / " + q.t + " s " + q.change).join(""));
+// nobody gets out of a flown part: from every quarter second, button up, held or tapped at three rhythms (a hole after the wave's slide, 2026-12-23)
+const w = GD.makeWorld(lv.objects, lv.header), E = bg.E, outs = []; let st = GD.startState(w), j = 0, h = false;
+for (let t = 0; t < p.length - 1; t++) { if (t % 60 === 0 && ["wave", "ship", "swing"].includes(st.mode)) for (const tap of [0, -1, 36, 60, 96]) { const q = { ...st, used: (st.used || []).slice() }; let was = h;
+    for (let k = 0; k < 480 && !q.dead && !q.done; k++) { const g = tap < 0 || tap > 0 && k % tap < tap / 2; GD.step(w, q, { press: g && !was, held: g }); was = g; if (!["wave", "ship", "swing"].includes(q.mode)) break;
+      if (q.y < E.lo(q.x) - 45 || q.y > E.hi(q.x) + 45) { outs.push((t / 240).toFixed(2) + " s " + st.mode + " tap " + tap); break; } } }
+  let pr = false; while (j < ev.length && ev[j].tick === t) { h = ev[j].type === "press"; pr = h; j++; } GD.step(w, st, { press: pr, held: h }); }
+ok(!outs.length, "nobody gets out of a flown part" + (outs.length ? ": " + outs.length + " ways, " + outs.slice(0, 6).join("; ") : ""));
 process.exit(bad ? 1 : 0);

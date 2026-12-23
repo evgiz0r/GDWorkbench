@@ -57,5 +57,16 @@ exactly on the beat. In the last hall hangs his own portrait, with the name plat
   (gallerylook.js, after the paintings; one alpha + move + alpha per stroke, 2 objects each, on the route's presses).
 - Button held through a gate: spikes in the ball's roof start 0.5 s after the gate (was 0.62), so holding on is not a way through.
 
+## Corridors, waits and grace (fourth version, 2026-12-23)
+- A corridor drawn too wide is as bad as one too tight: 10 open rows at ~200 ms a press meant even a rough hand hit nothing in the wave, ship
+  and swing. `ROOM_MS` / `EDGE` in lib/beatplan.js now give 7-8 rows and 100-150 ms (84 ms, reach 70, slack 20 before; 50 ms gave 33 ms presses).
+- Waits over 1.4 s across a change: a jump half a beat after each gate instead of a fall and a jump a whole beat later.
+- The grace is measured with a stray tap at any moment of the first 0.3 s too (tools/transitions.js), and a held button into a spider needs a
+  roof for 0.85 s: he teleports off a short one into the open.
+- Half a second of grace after a size gate in the wave opened a pit 24 rows deep. `[36.5, "s", { gate: "mini" }]` puts the gate on a boat he
+  slides along: letting go is safe, and he jumps off it on the beat.
+- A steep edge needs its hidden saws closer together, and the end of a slide needs one right after it: a wave that just let go fell through
+  there and flew under the whole picture. tests/gallery.js now tries five ways out of every flown part from every quarter second.
+
 ## Where it stands
 See the bottom lines of this file's git log and knowledge/labs/gdlm122_runs.md for the GD runs.
