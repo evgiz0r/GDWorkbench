@@ -43,9 +43,9 @@ module.exports = {
     for (const s of S.spikes) { const L = S.at(s.base, s.u, s.v), w = s.w / 2, h = s.h, d = Math.sin(s.x * 1.7) > 0 ? 1 : -1; S.poly([L(-w - 0.5, 0), L(w + 0.5, 0), L(w * 0.72, h * 0.42), L(d * 1.5 + 2, h + 1), L(d * 1.5 - 2, h + 1), L(-w * 0.72, h * 0.42)], "hzRim", "T2", 0);
       S.poly([L(-w + 3, 1), L(w - 3, 1), L(w * 0.6 - 2, h * 0.38), L(d * 1.5, h - 4), L(-w * 0.6 + 2, h * 0.38)], "hz", "T2", 1); S.poly([L(d * 1.5, 1), L(d * 7, 1), L(d * 6, h * 0.4), L(d * 1.5, h - 5)], "hz2", "T2", 2); S.poly([L(-d * 5.5, 1), L(-d * 1, 1), L(-d * 1.6, h * 0.5)], "hzCore", "T2", 3); }
   },
-  saws(S) {   // a star of five split shards, light side and dark side, a hot stone in the middle
-    for (const s of S.saws) S.wheel(s.x, s.y, 170, () => { const r = s.r * 1.5, P = (q, a) => [s.x + Math.cos(a) * q, s.y + Math.sin(a) * q]; for (let k = 0; k < 5; k++) { const a = k * Math.PI * 0.4; S.poly([P(0, a), P(r * 0.62, a - 0.5), P(r, a), P(r * 0.62, a + 0.5)], "hzRim", "T2", 0); S.poly([P(0, a), P(r * 0.5, a - 0.44), P(r * 0.84, a)], "hz2", "T2", 0.3); S.poly([P(0, a), P(r * 0.84, a), P(r * 0.5, a + 0.44)], "hz", "T2", 0.3); }
-      S.poly([P(r * 0.26, 0), P(r * 0.26, 2.1), P(r * 0.26, 4.2)], "hzCore", "T2", 0.6); });
+  saws(S) {   // a burst of split shards, long and short, round a hot stone; each shard has a light side and a dark side
+    for (const s of S.saws) S.wheel(s.x, s.y, 190, () => { const r = s.r * 1.46, P = (q, a) => [s.x + Math.cos(a) * q, s.y + Math.sin(a) * q], n = 10; for (let k = 0; k < n; k++) { const a = k * 2 * Math.PI / n, R = k % 2 ? r * 0.8 : r; S.poly([P(r * 0.5, a - 0.4), P(R, a + 0.06), P(r * 0.5, a + 0.4)], "hzRim", "T2", 0); S.poly([P(r * 0.44, a - 0.33), P(R * 0.84, a + 0.05), P(r * 0.44, a + 0.05)], "hz2", "T2", 0.3); S.poly([P(r * 0.44, a + 0.05), P(R * 0.84, a + 0.05), P(r * 0.44, a + 0.36)], "hz", "T2", 0.3); }
+      S.disk(s.x, s.y, r * 0.5, "hz", "T2", 0.4); S.poly([P(r * 0.36, 0.3), P(r * 0.36, 1.87), P(r * 0.36, 3.44), P(r * 0.36, 5.01)], "hzCore", "T2", 0.6); S.poly([P(r * 0.36, 0.3), P(r * 0.36, 1.87), [s.x, s.y]], "hzRim", "T2", 0.7); });
   },
   react(S) { for (const l of S.lands) { S.edgeRun(l, "glint"); S.throw(l, dir => { for (let k = 0; k < 3; k++) crystal(S, [l.x + dir * (6 + k * 7), l.y + l.side * (1 + k * 2)], [dir * 0.7, l.side * 0.7], 7 - k * 1.5, 1.6, ["glint", ["a1", "b1", "c1"][k]], "T3", 1); }, { dx: 20, dy: 16, secs: 0.45 }); } },
 };

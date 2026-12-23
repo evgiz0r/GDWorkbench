@@ -1,14 +1,15 @@
 // tools/looks/glass.js -- STAINED GLASS: structures are leaded windows. The panes are dark until the player comes, then the light walks
 // through them pane by pane, and goes out behind. A cathedral stands behind, its tall windows glowing faintly.
 "use strict";
+const DIM = 0.36;   // a pane with no light behind it: the same piece, let down to this, so a pane costs one drawing
 module.exports = {
   name: "glass", about: "leaded stained-glass windows whose panes light up in a wave as the player passes, iron finial spikes, rose-window saws, a dark cathedral",
   palettes: [
     m => ({ bg: [14, 12, 28], sky: [15, 13, 30], sky2: [34, 28, 62], sky3: [92, 60, 96], far: [22, 19, 42], far2: [18, 15, 35], win: [58, 46, 104], win2: [140, 88, 92], lead: [16, 14, 24], leadL: [84, 80, 110], rim: [238, 206, 138],
-      a0: [24, 46, 92], b0: [96, 28, 48], c0: [110, 78, 26], d0: [22, 78, 66], e0: [74, 34, 92], a1: [74, 158, 255], b1: [255, 86, 104], c1: [255, 208, 92], d1: [78, 232, 170], e1: [206, 116, 255], shine: { rgb: [255, 250, 230], opacity: 0.75 },
+      a1: [74, 158, 255], b1: [255, 86, 104], c1: [255, 208, 92], d1: [78, 232, 170], e1: [206, 116, 255], shine: { rgb: [255, 250, 230], opacity: 0.75 },
       hz: [6, 5, 14], hz2: [52, 46, 72], hzRim: [255, 252, 240], hzCore: [255, 70, 90] }),
     m => ({ bg: [30, 12, 14], sky: [32, 13, 15], sky2: [70, 28, 28], sky3: [190, 92, 48], far: [46, 19, 20], far2: [38, 16, 17], win: [120, 52, 36], win2: [220, 140, 64], lead: [24, 12, 14], leadL: [128, 92, 84], rim: [255, 226, 170],
-      a0: [120, 44, 20], b0: [92, 18, 38], c0: [116, 84, 24], d0: [26, 62, 84], e0: [84, 30, 66], a1: [255, 146, 58], b1: [255, 70, 96], c1: [255, 222, 110], d1: [90, 190, 240], e1: [240, 104, 180], shine: { rgb: [255, 250, 230], opacity: 0.75 },
+      a1: [255, 146, 58], b1: [255, 70, 96], c1: [255, 222, 110], d1: [90, 190, 240], e1: [240, 104, 180], shine: { rgb: [255, 250, 230], opacity: 0.75 },
       hz: [12, 5, 8], hz2: [70, 42, 44], hzRim: [255, 252, 240], hzCore: [70, 220, 255] }),
   ],
   sky(S) {
@@ -20,7 +21,7 @@ module.exports = {
   },
   structures(S) {
     const col = ["a", "b", "c", "d", "e"], bands = new Map(), BW = 45, band = x => { const k = Math.floor(x / BW); if (!bands.has(k)) bands.set(k, S.group()); return bands.get(k); };
-    const pane = (P, k) => { const c = [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length], q = 2.2, I = P.map((p, i) => { const L = Math.hypot(p[0] - c[0], p[1] - c[1]) || 1; return [p[0] + (c[0] - p[0]) / L * q * 1.4, p[1] + (c[1] - p[1]) / L * q * 1.4]; }); S.poly(I, col[k] + "0", "T1", 0.3); S.poly(I, col[k] + "1", "T1", 0.5, { g: band(c[0] + (c[1] % 60) * 0.4) }); };
+    const pane = (P, k) => { const c = [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length], q = 2.2, I = P.map((p, i) => { const L = Math.hypot(p[0] - c[0], p[1] - c[1]) || 1; return [p[0] + (c[0] - p[0]) / L * q * 1.4, p[1] + (c[1] - p[1]) / L * q * 1.4]; }); S.poly(I, col[k] + "1", "T1", 0.5, { g: band(c[0] + (c[1] % 60) * 0.4) }); };
     for (const C of S.comps) { S.fill(C, "lead", "T1", 0); let n = 0;
       for (const p of S.panels(C, { minW: 1, minH: 1, maxW: 4, maxH: 4, inset: 9 })) { if (p.y1 < -140) continue; const w = p.x1 - p.x0, h = p.y1 - p.y0, X = p.x0 + w / 2, Y = p.y0 + h / 2, m = (n++ + (p.c & 1)) % 3, k0 = Math.abs(p.c * 2 + p.r) % 5, P = (x, y) => [p.x0 + w * x, p.y0 + h * y], c = i => (k0 + i) % 5;
         if (Math.min(w, h) < 26) { const hz = w > h, N = Math.max(1, Math.round((hz ? w : h) / 26)); for (let i = 0; i < N; i++) { const s = i % 2 ? 0.16 : -0.16, a = i / N, b = (i + 1) / N, d = 0.24 / N; pane(hz ? [P(a + (i ? -d * s * 6 : 0), 0), P(b - (i < N - 1 ? d * s * 6 : 0), 0), P(b + (i < N - 1 ? d * s * 6 : 0), 1), P(a + (i ? d * s * 6 : 0), 1)] : [P(0, a), P(1, a), P(1, b), P(0, b)], c(i % 3)); } continue; }
@@ -30,11 +31,11 @@ module.exports = {
       for (const t of C.tris) { const c = [(t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3]; pane(t.map(p => [c[0] + (p[0] - c[0]) * 0.62, c[1] + (p[1] - c[1]) * 0.62]), Math.abs(Math.floor(c[0] / 30)) % 5); } }
     S.lines([[2, 4, "rim", "T1", 2.9], [6, 4, "lead", "T1", 2.8], [9, 1.4, "leadL", "T1", 2.7]]);
     // the light walks along with the player: on a little ahead, out behind, and a pane flickers on once far ahead on the beat
-    for (const [k, g] of bands) { const x = k * BW, a = S.path.length ? 1 : 1; void a; S.wake(g, x, x + BW, { lead: 130, tail: 40, rise: 0.16, fall: 0.8 }); const X = Math.max(0, x - 330 - (((k * 7) % 5) + 5) % 5 * 24); S.t(S.T.alpha(X, g, 0.65, 0.1)); S.t(S.T.alpha(X + 34, g, 0, 0.35)); }
+    for (const [k, g] of bands) { const x = k * BW; S.wake(g, x, x + BW, { off: DIM, lead: 130, tail: 40, rise: 0.16, fall: 0.8 }); const X = Math.max(0, x - 330 - (((k * 7) % 5) + 5) % 5 * 24); S.t(S.T.alpha(X, g, 0.65, 0.1)); S.t(S.T.alpha(X + 34, g, DIM, 0.35)); }
   },
   walls(S) { for (const c of S.curves) { S.wallFill(c, "lead", "T1", -1); S.strip(c, 0, 4, "rim", "T1", 2.9); S.strip(c, 4, 8, "lead", "T1", 2.8); const gs = new Map(), col = ["a", "b", "c", "d", "e"], P = (i, d) => [c.pts[i][0] - c.n[i][0] * d, c.pts[i][1] - c.n[i][1] * d];
-    for (let i = 0; i + 3 < c.pts.length; i += 3) { const x = c.pts[i][0], k = Math.floor(x / 45); if (!gs.has(k)) { gs.set(k, S.group()); S.wake(gs.get(k), k * 45, k * 45 + 45, { lead: 130, tail: 40, rise: 0.16, fall: 0.8 }); } const e = 0.12, L = (d, q) => { const a = P(i, d), b = P(i + 3, d); return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; };
-      for (const [d0, d1, o] of [[11, 27, 0], [30, 52, 2], [55, 84, 4]]) { const Q = [L(d0, e), L(d0, 1 - e), L(d1, 1 - e), L(d1, e)], q = (Math.floor(i / 3) * (o ? 2 : 1) + o) % 5; S.poly(Q, col[q] + "0", "T1", 0.3); S.poly(Q, col[q] + "1", "T1", 0.5, { g: gs.get(k) }); } } } },
+    for (let i = 0; i + 3 < c.pts.length; i += 3) { const x = c.pts[i][0], k = Math.floor(x / 45); if (!gs.has(k)) { gs.set(k, S.group()); S.wake(gs.get(k), k * 45, k * 45 + 45, { off: DIM, lead: 130, tail: 40, rise: 0.16, fall: 0.8 }); } const e = 0.12, L = (d, q) => { const a = P(i, d), b = P(i + 3, d); return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; };
+      for (const [d0, d1, o] of [[11, 27, 0], [30, 52, 2], [55, 84, 4]]) { const Q = [L(d0, e), L(d0, 1 - e), L(d1, 1 - e), L(d1, e)], q = (Math.floor(i / 3) * (o ? 2 : 1) + o) % 5; S.poly(Q, col[q] + "1", "T1", 0.5, { g: gs.get(k) }); } } } },
   spikes(S) {   // an iron finial: a spear head on a collar, a red glass drop in it
     for (const s of S.spikes) { const L = S.at(s.base, s.u, s.v), w = s.w / 2, h = s.h; S.poly([L(-w - 0.5, 0), L(w + 0.5, 0), L(w * 0.56, h * 0.34), L(w * 0.62, h * 0.46), L(0, h + 2.4), L(-w * 0.62, h * 0.46), L(-w * 0.56, h * 0.34)], "hzRim", "T2", 0); S.poly([L(-w + 3.4, 1), L(w - 3.4, 1), L(w * 0.36, h * 0.3), L(-w * 0.36, h * 0.3)], "hz2", "T2", 1); S.poly([L(-w * 0.44, h * 0.42), L(0, h * 0.24), L(w * 0.44, h * 0.42), L(0, h - 4.8)], "hz", "T2", 2); S.poly([L(-3, h * 0.42), L(0, h * 0.28), L(3, h * 0.42), L(0, h * 0.72)], "hzCore", "T2", 3); }
   },
