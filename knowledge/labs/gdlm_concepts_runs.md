@@ -25,3 +25,16 @@ CONCEPTS.md has the ideas. Every run is the lab's planned route, played from its
 - The echoes trail him by 1.600, 0.800 and 0.400 s, each within 0.8 units (rms); the second is gone by 15.1 s; the end (door, town, sun) as drawn.
 - Left, small: very faint upright lines in rewind's sky at 7 s, a hairline seam in its arrows, a few flat-topped light facets in the crystals.
 - Open: why a held jump leaves one tick early in the echo room (tick 458) while the other three labs match.
+
+## Round 3: chess, giant, pinball (2026-12-23, as first built)
+| lab | GD | difference from the sim | fps median / 1% low | load | objects |
+|---|---|---|---|---|---|
+| chess | cleared 1 of 1 | 18 ticks, one tick each (jumps leave a tick early), x never | 60 / 57 | 198 ms | 20,877 |
+| giant | cleared 1 of 1 | 8 ticks, one tick each | 60 / 56 | 231 ms | 16,719 |
+| pinball | cleared 1 of 1 | none during play | 60 / 55 | 199 ms | 8,031 |
+
+- Chess: captured pieces tumbled to another spot than in the viewer, since their hub stayed behind while they moved (fixed: the hub moves too;
+  the viewer's own model in lib/vfx.js `pose` is still open), and CHECKMATE left the screen half read (fixed: it goes along with the view).
+- Pinball: hardly any trail behind the ball, and at 15 s GD's view sits ~22 units beside the viewer's. Giant: fine stripes in the half-faded mouth
+  at 14 s, small notches where lava bands meet ledges. All small, left for a full level.
+- GD's progress bar jumps back and forth in giant and pinball, because the play goes both ways: hide it (or live with it) in a full level.
