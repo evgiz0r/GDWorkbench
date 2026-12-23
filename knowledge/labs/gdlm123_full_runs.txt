@@ -1,0 +1,40 @@
+GDLM 123 turning tower, the full 161 s level, in the real GD (2026-12-23, probe mod, planned route, muted, level at commit 749f3175)
+
+In short: 3 runs, 3 clears on the first attempt. 60 fps. The buildings turn well. Fix first: the dark bars at the two mirror turns,
+the wall joins, the planet at the station and the notch in the moon.
+
+RUNS
+1. Speed run: complete after 38664 ticks (161.1 s). Load 0.64 s, 141,610 objects. 60 fps (PC's cap) and 1% low 57-58 in all 12 stretches;
+   3 frames over 20 ms in the whole level, 1 of them over 33 ms (in the harbour).
+2. Picture run, 45 pictures. 3. Picture run, 42 pictures close together round the turns, the tree and the end. Both cleared. Their slow frames
+   (45 and 43 over 33 ms) are about one per picture; judge speed by run 1.
+Game vs sim, same in all 3: no x parting (0.05 unit). First height parting over 0.5 unit at tick 36877 (153.65 s, castle): cube at y 3375.0 in the
+   game, 3373.5 in the sim, x 51265. Jumps (run 1): 89 start on the sim's tick, 145 one tick later.
+Player on screen (run 1, camera log, after 1 s): 67 to 310 units above the view's bottom; the view is about 430 high (measured from one picture).
+   Both ends are the same spider teleport at 148.25 s. Never near an edge.
+
+WHAT LOOKS WRONG (seconds; pictures in local/shots/towers/123_full and 123_full_close on the PC, GD art, not in git)
+- MIRROR TURNS, both: while GD flips the picture, the whole scene squeezes to a narrow strip and GD's own near-black background shows on both
+  sides. First turn: thin dark edge at 73.7, wide bars at 73.8 and 73.9, gone at 74.0. Second: fine at 92.9, wide bars at 93.0 and 93.1, gone at
+  93.2. At the narrowest the strip is about 40% of the screen. The scene's sky is simply not wide enough for the squeeze. The walls also end
+  inside the picture with round black stumps (73.7, 92.9).
+- WALL JOINS where a thin wall meets a thick one: the thick wall starts as a round stump and a loose straight strip of it sticks out past the
+  thin one. 25-26 (lighthouse to windmills), 51-52 (viaduct to tree), 73.4-74.2, 92.6-93.3, 134.5 (rocket to station). Worst at 51.4: a blue strip
+  lies across a brown stump.
+- TREE, 52-63: the thick bark walls end at the trunk's sides as round grey see-through blobs with half-faded spikes (53, 55.8, 56.0, 58). The knots
+  also float in the open sky beside the trunk, with thin loose vertical lines (52, 56.6, 58).
+- STATION PLANET, 139-147: at 144.5 the planet covers the middle of a station module while its windows and rails still show on top, and grid
+  lines of a solar panel hang over the planet with no panel under them. The ring's ends are cut straight, with torn, blurry edges (139, 144.5).
+- MOON AT THE END, 159-160.4: a dark notch in its top right edge and a small loose dark triangle just under it, like tips of something behind.
+- END SIGN: whole and readable on the moon from 160.0. It slides in from the right while still faint: at 159.5 "MADE BY" and "GDWORKBENCH" are hard
+  to read against the castle. That leaves about 1 s of clear sign.
+- END FLOOR: the bottom spike wall stops in mid air under the bridge (159.5 on).
+- Small: ledges and stripes near a tower's edge break into clear stair steps (lighthouse 16-24, clocktower 82-91, rocket 122-134); strongest on the
+  clocktower's left side at 88. Hairline seams on ledges near the player (124).
+- Small: top and bottom spike walls on the turning towers end in the picture, a bit past the tower's side (16-24, 82-91, 122-133).
+- Start: black at 0.3 and 0.6, dim at 1.0, clear at 1.5.
+
+FINE
+No white shapes, no missing pieces found, nothing covers the player except the portal flash (73.8, 93.0; he stays visible in it). No open gaps in the
+turning walls. Suns, orbs and gears are round. The mirrored part (73.9 to 93.0) reads right, arrows and signs included.
+Not checked: pictures are single moments, so a pop between two of them would be missed.
