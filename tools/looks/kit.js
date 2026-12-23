@@ -14,10 +14,11 @@
 //   S.disk(x,y,r,ch,z,zo,o)  S.cog(x,y,r,teeth,ch,z,zo,o)
 //   S.clip(comp, points, ch, z, zo, o)    a polygon cut to the structure, so a pattern fills it and never pokes out
 //   S.lines([[depth, thickness, ch, z, zo]])   unbroken lines round every structure, `depth` units in from its edge
+//   curve.fits(i, d)  is there room d units behind point i of a smooth wall (inside a sharp bend there is not)
 //   S.strip(curve, d0, d1, ch, z, zo, o)  a band along a smooth wall, d0..d1 units in from its surface
 //   S.layer(par, z, fn)   far scenery that keeps `par` of the player's speed (1 = stands still on screen); fn(a, b, put) draws
 //                         from x = a to b, which is exactly as much as the section will show
-//   movement: S.group()  S.t(trigger)  S.T (tools/effects.js T)  S.spin(group, degPerSecond)  S.near(group, {len, dx, dy | push})
+//   movement: S.chase({n, w, secs, dir}) -> run(x), the group that lights the stripe at x  S.rock(group, deg, secs)  S.group()  S.t(trigger)  S.T (tools/effects.js T)  S.spin(group, degPerSecond)  S.near(group, {len, dx, dy | push})
 "use strict";
 const K = require("../scenekit.js"), OL = require("../outline.js"), SV = require("../svg2gd.js"), { T } = require("../effects.js");
 const TPS = 240, U = 30, DOWN = 9, r3 = v => +(+v).toFixed(3);
@@ -169,6 +170,7 @@ function dress(level, o) {
     // the biggest rectangles that fit in a structure, largest first (whole blocks), cut to at most maxW wide and set in by
     // `inset`: where a look puts a window, a machine, a pane. Rows deeper than the view shows are left out.
     S.panels = (C, a = {}) => { const left = new Set(C.cells.filter(([, r]) => r >= -4).map(q => key(...q))), res = [], minW = a.minW || 2, minH = a.minH || 2, ins = a.inset == null ? 6 : a.inset, c0 = Math.round(C.x0 / U), c1 = Math.round(C.x1 / U), r0 = Math.max(-4, Math.round(C.y0 / U)), r1 = Math.round(C.y1 / U);
+      for (const p of a.not || []) for (let c = 0; c < p.w; c++) for (let r = 0; r < p.h; r++) left.delete(key(p.c + c, p.r + r)); // cells other panels took
       for (let guard = 0; guard < 200; guard++) { let best = null; const h = new Array(c1 - c0).fill(0);
         for (let r = r0; r < r1; r++) { for (let c = c0; c < c1; c++) h[c - c0] = left.has(key(c, r)) ? h[c - c0] + 1 : 0;
           for (let i = 0; i < h.length; i++) { let m = h[i]; for (let j = i; j < h.length && h[j] >= minH; j++) { m = Math.min(m, h[j]); const w = j - i + 1; if (w >= minW) { const sc = Math.min(w, a.maxW || 12) * m * (w >= 3 && m >= 3 ? 1.3 : 1); if (!best || sc > best.sc) best = { sc, c: c0 + i, r: r - m + 1, w, h: m }; } } } }
@@ -192,10 +194,12 @@ function dress(level, o) {
     for (const s of S.spikes.slice().sort((a, b) => a.rot - b.rot || a.base[1] * Math.abs(a.v[1]) - b.base[1] * Math.abs(b.v[1]) || a.x - b.x || a.y - b.y)) { const r = S.spikeRuns[S.spikeRuns.length - 1], l = r && r[r.length - 1];
       if (l && l.rot === s.rot && l.s === s.s && Math.abs(Math.hypot(l.x - s.x, l.y - s.y) - s.w) < 3 && Math.abs((s.x - l.x) * s.v[0] + (s.y - l.y) * s.v[1]) < 1) r.push(s); else S.spikeRuns.push([s]); }
     S.curves = []; for (const c of W.curves) { const pts = c.pts.filter(p => p[0] >= sec.x0 - 6 && p[0] <= sec.x1 + 6); if (pts.length > 2) { const n = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, m = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; return c.roof ? [-m[0], -m[1]] : m; }); S.curves.push({ pts, n, roof: c.roof, side: c.roof ? -1 : 1 }); } }
+    // how deep behind a wall there is still room at a point: past that, what is drawn from here runs into what is drawn from the next bend
+    for (const c of S.curves) { const D = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120]; c.room = c.pts.map((p, i) => { for (const d of D) { const x = p[0] - c.n[i][0] * d, y = p[1] - c.n[i][1] * d; for (let j = 0; j < c.pts.length; j += 1) if (Math.hypot(c.pts[j][0] - x, c.pts[j][1] - y) < d * 0.93 - 1) return d - 8; } return 999; }); c.fits = (i, d) => c.room[Math.max(0, Math.min(c.pts.length - 1, i))] >= d; }
     // the end of the straight run that starts at point i of a wall (at least `st` points on, at most 12: 145 units)
     const straight = (c, i, st) => { const P = c.pts, a = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]), a0 = a(P[i], P[Math.min(P.length - 1, i + 1)]); let j = Math.min(P.length - 1, i + st); while (j + 1 < P.length && j - i < 12 && Math.abs(a(P[j], P[j + 1]) - a0) < 0.02 && Math.abs(a(P[j - 1], P[j]) - a0) < 0.02) j++; return j; };
     S.strip = (c, d0, d1, col, z, zo, a = {}) => { const st = a.step || 2, end = Math.min(c.pts.length - 1, a.to || 1e9), P = (i, d) => [c.pts[i][0] - c.n[i][0] * d, c.pts[i][1] - c.n[i][1] * d];
-      for (let i = a.from || 0; i < end;) { const j = Math.min(end, straight(c, i, st)), th = d1 - d0, p = P(i, (d0 + d1) / 2), q = P(j, (d0 + d1) / 2), L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, e = Math.min(6, th * 0.25 + 1); S.bar(p[0] - (q[0] - p[0]) / L * e, p[1] - (q[1] - p[1]) / L * e, q[0] + (q[0] - p[0]) / L * e, q[1] + (q[1] - p[1]) / L * e, th, col, z, zo, a); i = j; } };
+      for (let i = a.from || 0; i < end;) { const j = Math.min(end, straight(c, i, st)), th = d1 - d0; if (d0 > 12 && (!c.fits(i, (d0 + d1) / 2) || !c.fits(j, (d0 + d1) / 2))) { i = j; continue; } const p = P(i, (d0 + d1) / 2), q = P(j, (d0 + d1) / 2), L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, e = Math.min(6, th * 0.25 + 1); S.bar(p[0] - (q[0] - p[0]) / L * e, p[1] - (q[1] - p[1]) / L * e, q[0] + (q[0] - p[0]) / L * e, q[1] + (q[1] - p[1]) / L * e, th, col, z, zo, a); i = j; } };
     // everything behind a smooth wall, out of the view
     S.wallFill = (c, col, z, zo, d = 0, a) => { const s = c.roof ? d : -d; for (let i = 0; i + 1 < c.pts.length;) { const j = straight(c, i, 2), p = c.pts[i], q = c.pts[j]; i = j; if (q[0] - p[0] < 1) continue;
       const lo = (c.roof ? Math.max(p[1], q[1]) : Math.min(p[1], q[1])) + s, y1 = lo - s + (c.roof ? 330 : -330); S.box(p[0] - 0.3, lo, q[0] + 0.3, y1, col, z, zo, a); S.poly(c.roof ? [[p[0], p[1] + s], [q[0], q[1] + s], [p[1] < q[1] ? p[0] : q[0], lo + 0.4]] : [[p[0], p[1] + s], [q[0], q[1] + s], [p[1] > q[1] ? p[0] : q[0], lo - 0.4]], col, z, zo, Object.assign({ min: 0.2 }, a)); } };
@@ -220,6 +224,13 @@ function dress(level, o) {
     // what a landing (or take-off) throws: fn draws the pieces for one side (dir -1 / 1); they fly dx, dy and fade
     S.throw = (l, fn, a = {}) => { for (const dir of a.dirs || [-1, 1]) { const g = group(), x = xOfT(l.t), l0 = S.in(() => fn(dir, l), g); if (!l0.length) continue; out.push(T.alpha(-2, g, 0, 0), T.alpha(x, g, a.alpha == null ? 1 : a.alpha, 0), T.move(x, g, dir * (a.dx == null ? 26 : a.dx), l.side * (a.dy == null ? 12 : a.dy), a.secs || 0.4, 15), T.alpha(x + 14, g, 0, a.secs || 0.4)); } };
     // a light that runs out along the edge the player lands on, both ways, never past its ends
+    // everything in the group leans over and back about its own middle, for as long as the section lasts
+    S.rock = (g, deg, half, phase = 0) => { let k = 0; for (let t = Math.max(0, S.t0 - 1.2) + phase * half; t < S.t1 + 0.5; t += half, k++) out.push(T.rotate(Math.max(-2, xOfT(t)), g, (k ? 2 : 1) * (k % 2 ? -deg : deg), half, { ease: 13 })); };
+    // a wave of light that runs through everything: put what glows in run(x), and it is lit in turn, stripe after stripe. n stripes of
+    // width w; one stripe of light every `secs`; dir -1 = it comes toward the player, 1 = it runs ahead
+    S.chase = (a = {}) => { const n = a.n || 6, w = a.w || 40, P = a.secs || S.period * 3, dir = a.dir || -1, on = a.on == null ? 1 : a.on, off = a.off || 0, gs = Array.from({ length: n }, () => group()), wide = a.wide || 1.6, rise = P / n * wide, t0 = Math.max(0, S.t0 - 1);
+      gs.forEach((g, i) => { out.push(T.alpha(-2, g, off, 0)); for (let t = t0 + (dir > 0 ? i : n - i) / n * P - P; t < S.t1 + 0.6; t += P) if (t > 0) out.push(T.alpha(Math.max(-2, xOfT(t)), g, on, rise), T.alpha(xOfT(t + rise + 0.01), g, off, rise * 1.3)); });
+      return x => gs[((Math.floor(x / w) % n) + n) % n]; };
     S.edgeRun = (l, c, a = {}) => { const th = a.th || 4.4, len = a.len || 34, x = xOfT(l.t); for (const dir of [-1, 1]) { const end = dir < 0 ? l.a : l.b, room = Math.abs(end - l.x) - len; if (room < 14) continue; const go = Math.min(room, a.go || 190), g = group(), secs = go / (a.speed || 620), y = l.y - l.side * th / 2;
         S.in(() => S.box(l.x, y - th / 2, l.x + dir * len, y + th / 2, c, a.z || "T1", a.zo == null ? 3.2 : a.zo), g); out.push(T.alpha(-2, g, 0, 0), T.alpha(x, g, 1, 0), T.move(x, g, dir * go, 0, secs, 15), T.alpha(xOfT(l.t + secs * 0.45), g, 0, secs * 0.55)); } };
     // the colours change to the look's next palette in the middle of the section

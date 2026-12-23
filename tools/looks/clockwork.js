@@ -20,11 +20,11 @@ module.exports = {
   structures(S) {
     S.lines([[2.2, 4.4, "rim", "T1", 2.8], [6.6, 4.4, "bodyD", "T1", 2.7]]);
     const cw = S.group(), cc = S.group(), slow = S.group(), slow2 = S.group(); let n = 0;
-    for (const C of S.comps) {
+    for (const C of S.comps) { const used = [];
       S.fill(C, "body", "T1", 0);
       for (const e of S.edges) if (e.comp === C && e.side === "top") S.box(e.a[0], e.a[1] - 13, e.b[0], e.a[1] - 8.8, "bodyL", "T1", 2.6);
       for (const p of S.panels(C, { minW: 2, minH: 2, maxW: 7, maxH: 4, inset: 13 })) {
-        const { x0, y0, x1, y1 } = p, w = x1 - x0, h = y1 - y0; if (w < 30 || h < 30) continue; n++;
+        const { x0, y0, x1, y1 } = p, w = x1 - x0, h = y1 - y0; if (w < 30 || h < 30) continue; n++; used.push(p);
         S.box(x0, y0, x1, y1, "hole", "T1", 0.2); S.grad(x0, y0, x1, y0 + h * 0.7, "bottom", "brassD", "T1", 0.3);
         // wheels that mesh: a big one, a small one on its rim, another one the other way
         const R0 = Math.min(h * 0.62, w * 0.42, 66), wheel = (x, y, r, dir, far) => { const col = far ? "copperD" : dir > 0 ? "brass" : "copper", dk = far ? "copperD" : dir > 0 ? "brassD" : "copperD", big = r > 34, g = dir > 0 ? (big ? slow : cw) : (big ? slow2 : cc), zo = far ? 0.5 : 0.8;
@@ -38,14 +38,14 @@ module.exports = {
         const k = 11; for (const [cx, cy, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) S.poly([[cx, cy], [cx + sx * k, cy], [cx, cy + sy * k]], "bodyL", "T1", 1.45);
       }
       // one-block bars: a rack whose teeth run along under its cap
-      if (Math.min(C.x1 - C.x0, C.y1 - C.y0) < 45 && C.x1 - C.x0 > 50) for (const q of C.rects) if (q[3] - q[1] < 35 && q[2] - q[0] > 50) { const g = S.group(), y = (q[1] + q[3]) / 2; S.box(q[0] + 8, y - 6, q[2] - 8, y + 6, "hole", "T1", 0.3);
+      for (const e of S.panels(C, { minW: 2, minH: 1, maxW: 12, maxH: 1, inset: 0, not: used })) { const q = [e.x0, e.y0, e.x1, e.y1]; if (q[1] < -110) continue; const g = S.group(), y = (q[1] + q[3]) / 2; S.box(q[0] + 8, y - 6, q[2] - 8, y + 6, "hole", "T1", 0.3);
         for (let x = q[0] + 14; x < q[2] - 20; x += 15) S.poly([[x, y - 6], [x + 9, y - 6], [x + 6.5, y + 4], [x + 2.5, y + 4]], "brass", "T1", 0.6, { g });
         S.beats.forEach((t, i) => { const x = S.xOfT(t); if (x > q[0] - 420 && x < q[2] + 260) S.t(S.T.move(x, g, i % 2 ? -7 : 7, 0, S.period * 0.55, 13)); }); }
     }
     S.spin(cw, 74); S.spin(cc, -74); S.spin(slow, 34); S.spin(slow2, -34);
   },
   walls(S) { for (const c of S.curves) { S.wallFill(c, "body", "T1", -1); S.strip(c, 0, 4.4, "rim", "T1", 2.8); S.strip(c, 4.4, 9, "bodyD", "T1", 2.7); S.strip(c, 24, 40, "hole", "T1", 0.2); S.strip(c, 22, 25, "bodyL", "T1", 1.5); S.strip(c, 39, 42, "bodyL", "T1", 1.5);
-    const g = S.group(), g2 = S.group(); for (let i = 2, k = 0; i < c.pts.length - 1; i += 3, k++) { const p = c.pts[i], n = c.n[i]; S.cog(p[0] - n[0] * 32, p[1] - n[1] * 32, 14.5, 8, k % 2 ? "brass" : "copper", "T1", 0.8, { g: k % 2 ? g : g2 }); S.disk(p[0] - n[0] * 32, p[1] - n[1] * 32, 4, "brassL", "T1", 0.9); } S.spin(g, 80); S.spin(g2, -80); } },
+    const g = S.group(), g2 = S.group(); for (let i = 2, k = 0; i < c.pts.length - 1; i += 3, k++) { const p = c.pts[i], n = c.n[i]; S.cog(p[0] - n[0] * 32, p[1] - n[1] * 32, 14.5, 8, k % 2 ? "brass" : "copper", "T1", 0.8, { g: k % 2 ? g : g2 }); S.disk(p[0] - n[0] * 32, p[1] - n[1] * 32, 4, "brassL", "T1", 0.9); } S.strip(c, 56, 60, "bodyL", "T1", 1.5); S.strip(c, 58, 82, "hole", "T1", 0.2); S.strip(c, 81, 85, "bodyL", "T1", 1.5); for (let i = 3, k = 0; i < c.pts.length - 2; i += 2, k++) if (c.fits(i, 84)) { const p = c.pts[i], n = c.n[i]; S.cog(p[0] - n[0] * 70, p[1] - n[1] * 70, 11, 8, k % 2 ? "copper" : "brass", "T1", 0.8, { g: k % 2 ? g : g2 }); } S.spin(g, 80); S.spin(g2, -80); } },
   spikes(S) {   // a cutter's teeth: each with a steep front and a hollow back, fluted, on one steel bar
     for (const r of S.spikeRuns) { const a = r[0], b = r[r.length - 1]; for (const s of r) { const L = S.at(s.base, s.u, s.v), w = s.w / 2, h = s.h, dir = s.u[0] >= 0 ? 1 : -1, q = (x, y) => L(x * dir, y);
         S.poly([q(-w - 1, 0), q(w + 1, 0), q(2.4, h + 1.6), q(-0.6, h + 1.6)], "hzRim", "T2", 0); S.poly([q(-w + 3.4, 1), q(w - 3.4, 1), q(0.8, h - 5.4)], "hz", "T2", 1);

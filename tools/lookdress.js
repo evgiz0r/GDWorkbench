@@ -1,7 +1,7 @@
 // tools/lookdress.js -- dress any built level in one of the looks of tools/looks/ (LOOKS.md): structures, spikes, saws, sky and
 // the small answers to the player, all drawn new from the level's own shapes.
 // usage: node tools/lookdress.js <bare.gdlvl> --route <route.json> --look clockwork|papercut|...|all [--spec spec.json] [--from s --to s]
-//          [--out f.gdlvl] [--shots t1,t2,...]      (--look a,b,c = one look per section in turn; --shots also renders a sheet)
+//          [--out f.gdlvl] [--shots t1,t2,...]      (--look a,b:1,c = one look per section in turn, b in its second colours; --shots also renders a sheet)
 //        node tools/lookdress.js list               the looks and what each one is
 //        require("./lookdress.js").dress(level, { GD, events, sections, beats, period })     sections: [{ x0, look, seed?, palette?, zoom? }]
 // The level must be bare (no other deco pass) and its route must clear: landings, section times and the far scenery follow it.
@@ -24,10 +24,10 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   if (a[0] === "list" || !a[0]) { for (const n of names()) { const L = require("./looks/" + n + ".js"); console.log(n.padEnd(12), L.about || ""); } process.exit(0); }
   const io = require("./io.js"), GD = io.GD, R = io.readGdlvl(a[0]), level = R.level, spec = opt("--spec") ? JSON.parse(fs.readFileSync(opt("--spec"), "utf8")) : null, ev = JSON.parse(fs.readFileSync(opt("--route") || a[0].replace(/\.gdlvl$/, ".route.json"), "utf8")).events;
-  const want = opt("--look") === "all" ? names() : (opt("--look") || "").split(","), sections = sectionsOf(GD, level, ev, spec).map((s, i) => Object.assign(s, { look: want[i % want.length] }));
+  const want = opt("--look") === "all" ? names() : (opt("--look") || "").split(","), sections = sectionsOf(GD, level, ev, spec).map((s, i) => Object.assign(s, { look: want[i % want.length].split(":")[0], palette: +(want[i % want.length].split(":")[1] || 0) }));
   const t0 = Date.now(), r = KIT.dress(level, Object.assign({ GD, events: ev, sections }, beatsOf(spec, ev.length ? 600 : 60)));
   for (const q of r.objects) level.objects.push(q); level.header = r.header;
-  const out = opt("--out") || a[0].replace(/\.gdlvl$/, `_${want.join("_").slice(0, 40)}.gdlvl`); io.writeGdlvl(out, R.rec, level); fs.writeFileSync(out.replace(/\.gdlvl$/, ".route.json"), JSON.stringify({ events: ev }));
+  const out = opt("--out") || a[0].replace(/\.gdlvl$/, `_${want.join("_").replace(/:/g, "").slice(0, 40)}.gdlvl`); io.writeGdlvl(out, R.rec, level); fs.writeFileSync(out.replace(/\.gdlvl$/, ".route.json"), JSON.stringify({ events: ev }));
   for (const n of r.notes) console.log("  " + n); console.log(`${path.relative(process.cwd(), out)}: ${level.objects.length} objects (${r.objects.length} new), groups to ${r.groups}, colours to ${r.channels}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   if (opt("--shots")) { const q = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "wbshots.js"), out, "--at", opt("--shots"), "--out", out.replace(/\.gdlvl$/, ".png")], { stdio: "inherit", windowsHide: true }); process.exit(q.status || 0); }
 }
