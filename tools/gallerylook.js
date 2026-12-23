@@ -16,7 +16,7 @@ const rng = s => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let
 const mix = (a, b, k) => { a = hex(a); b = hex(b); return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, "0")).join(""); };
 const RED = "#e8232f", REDDK = "#8d1020", RIM = "#fff1dc", INK = "#14121a", GOLD = "#c9973a", GOLDHI = "#ffe09a", GOLDDK = "#6d4517";
 // the camera: zoom of each painting, and how far in front of him it looks
-const ZOOM = { hall: 0.95, blocks: 0.86, boogie: 0.88, wave: 0.86, boat: 0.82, wedge: 0.88, black: 0.86, night: 0.82, sunrise: 0.84, blocks2: 0.88, black2: 0.88, wave2: 0.86, last: 0.9, out: 0.92 }, AHEAD = 84, CAM0 = 0.85, STEP = 0.5;
+const ZOOM = { hall: 0.95, blocks: 0.86, boogie: 0.88, wave: 0.8, boat: 0.82, wedge: 0.88, black: 0.86, night: 0.82, sunrise: 0.84, blocks2: 0.88, black2: 0.88, wave2: 0.86, last: 0.9, out: 0.92 }, AHEAD = 84, CAM0 = 0.85, STEP = 0.5;
 
 function dress(L) {
   const { P, E, end } = L, G = require("./gallery.js"), c = FX.context({ path: P.path, grid: { t0: G.T0, period: G.PERIOD }, ch0: 60, group0: 7001, share: true });
@@ -74,13 +74,13 @@ function dress(L) {
   // ---- the frame between two paintings, and the hole in it he goes through
   const PAINT = require("./gallerypaint.js"), pal = PAINT.PAL;
   const frame = (x, y0, y1) => { const z = "B1"; rect(x - 27, y0, x + 27, y1, "#120f1a", z, 800); for (const s of [-1, 1]) { const a = x + s * 27, w = [[0, 22, GOLDDK], [2, 18, GOLD], [5, 5, GOLDHI], [14, 4, "#9a6c24"]]; for (const [d, t, col] of w) { const u = a + s * d, v = a + s * (d + t); rect(Math.min(u, v), y0, Math.max(u, v), y1, col, z, 801 + d); } } };
-  scenes.forEach((q, i) => { if (!i) return; const x = q.x0, g = q.gate, y = Math.max(E.lo(x) + 20, Math.min(E.hi(x) - 20, g.y)), p = pal[q.name], cy = camY(x); frame(x, cy - 270, cy + 270);
+  scenes.forEach((q, i) => { if (!i) return; const x = q.x0, g = q.gate, y = Math.max(E.lo(x) + 20, Math.min(E.hi(x) - 20, g.y)), p = pal[q.name], cy = camY(x); frame(x, cy - 345, cy + 345);
     // paint of the next picture running over the frame round the hole
     const z = "B1", Rn = rng(900 + i), W = 62, H = 150; for (const [k, col] of [[1.16, INK], [1.08, p.hi], [0.94, p.key], [0.8, p.hole]]) disk(x, y, W * k + 10, H * k + 10, col, z, 840 + Math.round(20 * (1.2 - k)));
     for (let n = 0; n < 5; n++) { const dx = -30 + n * 15 + Rn() * 6, l = 26 + Rn() * 42; bar(x + dx, y - H / 2 + 12, x + dx, y - H / 2 - l, 8, p.key, z, 838); disk(x + dx, y - H / 2 - l, 11, 13, p.key, z, 838); }
     // he goes through: the rim flies open, a sheet of its colour washes over the screen
     const fl = c.hideAtStart(c.group()); for (const s of [-1, 1]) for (const v of [-1, 0, 1]) { const g2 = c.hideAtStart(c.group()); const dx = s * (90 + Rn() * 60) + 60, dy = v * 95 + (Rn() - 0.5) * 60; dab(x + s * 22, y + v * 44, 54, 11 - 3 * Math.abs(v), Math.atan2(dy, dx) * 57.3, v ? p.key : p.hi, "T2", 60, g2); al(sec(x, 0), g2, 1, 0); mv(sec(x, 0.01), g2, dx, dy, 0.4, 13); al(sec(x, 0.12), g2, 0, 0.25); }
-    const cx = x + AHEAD; rect(cx - 460, cy - 280, cx + 460, cy + 280, p.hi, "T3", 5, fl); al(sec(x, -0.02), fl, 0.38, 0.02); al(sec(x, 0.03), fl, 0, 0.18); });
+    const cx = x + AHEAD; rect(cx - 460, cy - 345, cx + 460, cy + 345, p.hi, "T3", 5, fl); al(sec(x, -0.02), fl, 0.38, 0.02); al(sec(x, 0.03), fl, 0, 0.18); });
 
   // ---- the paintings
   for (const q of scenes) PAINT.S[q.name](q, Z);
@@ -116,7 +116,7 @@ function dress(L) {
 
   // ---- camera, cover, sign
   const zb = scenes.map((q, i) => [i ? tB(q.b0) : 0, ZOOM[q.name]]), Z0 = ZOOM.hall; trg.push(FX.T.zoom(-12, Z0, 0), FX.T.zoom(c.xAt(CAM0), Z0, 0));
-  zb.forEach(([t, z], i) => { if (!i) return; const p = zb[i - 1][1]; trg.push(FX.T.zoomE(c.xAt(t - 0.5), Math.min(1.02, p + 0.1), 0.5, 2), FX.T.zoomE(c.xAt(t + 0.02), z, 0.7, 13)); });
+  zb.forEach(([t, z], i) => { if (!i) return; const p = zb[i - 1][1]; trg.push(FX.T.zoomE(c.xAt(t - 0.5), Math.min(1.02, p + (p < 0.9 ? 0.05 : 0.1)), 0.5, 2), FX.T.zoomE(c.xAt(t + 0.02), z, 0.7, 13)); });
   const xStop = end.x - 6, aims = []; for (let t = CAM0; t < end.x && c.xAt(t) < end.x - 20; t += STEP) { const x = Math.min(end.x - 150, c.xAt(t + STEP)); aims.push({ t, x: x + AHEAD, y: camY(x + 30) }); }
   const MACH = c.group(); trg.push(K.alpha(-16, MACH, 0, 0)); for (const a of aims) { const ag = c.group(); out.push(K.obj(211, a.x, a.y, { groups: [MACH, ag], props: { 135: "1" } })); trg.push(K.trig(1914, c.xAt(a.t), { 71: String(ag), 10: String(STEP), 30: "0", 85: "2" })); }
   const camAt = t => { let y = aims[0].y, x = aims[0].x; for (let i = 0; i < aims.length; i++) if (t >= aims[i].t) { const k = Math.min(1, (t - aims[i].t) / STEP), p = aims[Math.max(0, i - 1)]; y = p.y + (aims[i].y - p.y) * k; x = p.x + (aims[i].x - p.x) * k; } return { x, y }; };

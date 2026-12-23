@@ -55,3 +55,7 @@
 
 - 60 fps; no frame over 25 ms but one of ~34 ms at the start of some attempts (the screenshot run: 58.5 fps, a ~50 ms frame per shot).
 - The build after it (fuller posters and brush strokes) changes drawing only: tools/playsame.js says the same play tick for tick.
+- The 24 screenshots compared match the viewer's frames: position, colours, moved groups, gates, ending. What they did show: in the
+  first wave he turned at row 0.97 (24.5 s) and 0.01 (26.5 s) of the screen, 0.08 s each (`tools/logframe.js`, GD's own camera).
+  The wave now has zoom 0.80 (was 0.86), and a painting zoomed out under 0.9 leans in 0.05 before its gate, not 0.1; the frames
+  reach further up and down so their ends stay out of the wider view. Same play tick for tick.
