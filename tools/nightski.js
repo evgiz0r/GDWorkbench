@@ -1,229 +1,242 @@
-// node tools/nightski.js [--seed N] [--plain] [--out levels/gdlm_121_night_slalom.gdlvl]
-// GDLM 121, the night ski course (NIGHTSKI in DEPTH3D.md): Snow Games' idea -- a skier seen from above, skis turning the way he
-// really moves -- on a floodlit piste at night. Evgeni 2026-12-22: "a ball, wave, ship, and the swing ... skis are really pointing to
-// the direction of the gameplay ... our shirt yellow or blue ... i don't want the pulses ... the vibes of a night ski course".
+// node tools/nightski.js [--seed N] [--bare] [--out levels/gdlm_121_night_slalom.gdlvl]
+// GDLM 121, the night ski run (DEPTH3D.md "Night ski"): a skier seen from above, skis along the way he really moves, down one mountain
+// at night. Round 4, redone from Evgeni's notes of 2026-12-23 ("way too small on the screen", "just back and forth in the ball ... land
+// on things in the middle ... some orbs ... gravity portals", "the wave needs more space and more sliding ... variety", "swing slightly
+// easier", "the deco is just the same across everything, zero flow ... no breaks for something interesting").
 //
-// THE RUN IS SKIED FIRST, in the real physics, on the song's beats (Glorious Morning 2, 150 bpm); the piste is then cut round the
-// tracks: two smooth snow banks, lower and upper, as curves of x.
-//   ball   crosses from bank to bank; each landing is a groomed ICE STRIP (hidden blocks) exactly where the plan lands, the bank between
-//          strips kills (hidden saws on the drawn curve), so every crossing is needed
-//   wave   a giant slalom: 45-degree legs, a pole inside every bend
-//   ship   long holds and long glides; swing: a turn on the beat. Both found by a beam search over on-beat inputs
-// Red edge = kills, blue edge = ice you may slide on (the first 0.6 s after each gate, both sides: letting go or holding is safe).
-// tools/nightlook.js draws all of it. --plain = the layout alone.
+// One run, seven places, on the song's quiet part and its drop (Glorious Morning 2, 150 bpm; beat 0 = 191.52 s, the drop = beat 28):
+//   summit  ball, half speed   calm: rails in the middle of the piste to land on, both sides; gravity gates, drops off a rail's end
+//   air     cube               a kicker, then press and HOLD on the drop: he flies the gorge (dash orb), lands at full speed
+//   forest  wave               open snow round big fir groves, then long slides on ice shelves, then giant slalom gates
+//   ravine  ship               an avalanche behind him; long swoops round boulders
+//   cave    ship               he dives into an ice cave: a gravity gate over and one back
+//   park    ball               kickers (pads), blue and yellow orbs, rails, drops
+//   village swing              big slow arcs, no gravity gates; then the finish
+// THE RUN IS SKIED FIRST in the real physics on the beats, then the mountain is cut round the tracks. What he may touch is ICE (hidden
+// blocks, drawn blue and thick); what kills is NET (hidden saws under a thick red line) or a solid thing with a red foot.
+// tools/nightlook.js draws all of it. --bare = the layout alone.
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
-const fs = require("fs"), path = require("path");
-const { writeGdlvl, GD } = require("./io.js"), K = require("./scenekit.js");
-const TPS = 240, B = 30, V = 251.16;
-const SONG = { id: 554504, period: 0.39997, at: 129.13 };   // the level's zero in the song; bars of 4 beats
-const COAST = 2.8;   // seconds from the finish line to the end of the level: the sign and the fireworks, no longer (the tail rule)
-const BAR0 = 132.32 - SONG.at;                              // the ball gate, on a bar line
-const beatT = b => BAR0 + b * SONG.period;                  // level time of beat b (0 = the ball gate)
-const SEC = { ball: 0, wave: 32, ship: 60, swing: 84, end: 108 };   // in beats: 8, 7, 6 and 6 bars
-const YC = 450, ID = { ball: 47, wave: 660, ship: 13, swing: 1933, cube: 12, up: 11, down: 10 };
-const tick = t => Math.round(t * TPS);
+const { writeGdlvl, GD } = require("./io.js");
+const TPS = 240, B = 30, V05 = 251.16, V1 = 311.58;
+const SONG = { id: 554504, period: 0.39997, at: 188.33 };
+const BAR0 = 191.52 - SONG.at;
+const beatT = b => BAR0 + b * SONG.period, tickOf = b => Math.round(beatT(b) * TPS);
+const SEC = { summit: 0, air: 24, forest: 34, ravine: 62, cave: 77, park: 92, village: 124, finish: 156 };   // in beats
+const COAST = 2.8, FAST = 28;                     // seconds after the line; the beat the speed goes to 1x
+const YC = 600;
+const ID = { ball: 47, wave: 660, ship: 13, swing: 1933, cube: 12, up: 11, down: 10, slow: 200, fast: 201, yellow: 36, blue: 84, dash: 1704, pad: 35, big: 1332 };
+const HIDE = { 135: "1" }, FREE = { 111: "1" }, QUIET = { 116: "1", 507: "1" };   // FREE: no band (PHYSICS.md "Night Slalom in GD")
+const SAW = 1705, SAW_R = 32.3;
 const O = (id, x, y, props = {}, o = {}) => Object.assign({ id, x: +x.toFixed(2), y: +y.toFixed(2), rot: 0, flipX: false, flipY: false, props: Object.assign({}, props) }, o);
-const HIDE = { 135: "1" };
-// every ball / flying gate is FREE MODE (GD 2.2 portal option 111): no floor / roof band. Under a static camera (1914, ours pan the
-// whole run) GD reads the band off its ground sprites while they slide in, and at ball -> wave they started crossed in the middle of
-// the view: GD run 1 (2026-12-22) threw the wave up 77 units at the gate, the skier's body lost the skis for the rest of the run
-const FREE = { 111: "1" }, BANDED = { ball: 1, wave: 1, ship: 1, swing: 1 };
-const QUIET = { 116: "1", 507: "1" };   // no effects, no particles: GD drew a ring and a yellow disc at every hidden gate he took (second GD run, 2026-12-22)
+const saw = (x, y, r) => O(SAW, x, y, Object.assign({ 32: (r / SAW_R).toFixed(3) }, HIDE));
 const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const HALF = { ball: 15, cube: 15, ship: 15, swing: 15, wave: 5 };
+const WIN = 0.13;                                 // seconds a click on ice may be early or late, as the ice's ends give it
 
-// a strip of hidden blocks whose top (dir 1) / underside (dir -1) lies at y, from x0 to x1; D blocks too where a wave may slide on it
-function strip(x0, x1, y, dir, slide) { const out = [], n = Math.max(1, Math.ceil((x1 - x0) / B - 1e-6)), cy = y - dir * 15;
+// hidden blocks whose top (dir 1) / underside (dir -1) lies at y, from x0 to x1; D blocks too where a wave slides on it
+function strip(x0, x1, y, dir, slide) {
+  const out = [], n = Math.max(1, Math.ceil((x1 - x0) / B - 1e-6)), cy = y - dir * 15;
   for (let i = 0; i < n; i++) { const x = n === 1 ? (x0 + x1) / 2 : x0 + 15 + i * (x1 - x0 - B) / (n - 1); out.push(O(1, x, cy, HIDE)); if (slide) out.push(O(1755, x, cy, HIDE)); }
-  if (slide) out.push(O(1755, x1 + 12, cy + dir * 8, HIDE));   // one past the end: a wave sliding off a bare block edge dies (lib/physics.js "block edge")
-  return out; }
+  if (slide) out.push(O(1755, x1 + 12, cy + dir * 8, HIDE));   // a wave sliding off a bare block edge dies (lib/physics.js "block edge")
+  return out;
+}
+
+// what happens on the ice, by beat: c a click, d the ice ends and he drops on, g a gravity gate, k a kicker (pad), y / b an orb in the
+// air (a press); then where he comes down: lo / hi = ice in the bank, mid = a rail out on the piste (a number: that many units off the middle)
+const SUMMIT = [[3, "c", "mid"], [5, "d", "hi"], [7, "c", "mid"], [9, "c", "hi"], [11, "g", "mid"], [13, "d", "lo"], [15, "c", "mid"], [17, "c", "lo"], [19, "c", "hi"], [21, "c", "lo"]];
+const PARK = [[94, "c", "hi"], [96, "c", "mid"], [98, "k"], [99, "b", "hi"], [101, "g", "mid"], [103, "c", "hi"], [104, "c", "lo"], [106, "k"], [107, "y", "mid"], [109, "c", "hi"], [110, "c", "mid"], [111, "d", "lo"], [113, "c", "mid"],
+  [115, "c", "lo"], [116, "k"], [117, "b", "hi"], [119, "c", "mid"], [121, "c", "hi"], [122, "c", "lo"]];
+// the wave: [until beat, up / down / slide]
+const FOREST = [[36, "s"], [37.5, "u"], [39, "d"], [40.5, "u"], [41.5, "d"], [42.5, "u"], [44, "d"], [46, "s"], [47, "u"], [49, "s"], [50, "d"], [52, "s"], [53, "u"], [54.5, "s"], [55.5, "d"], [56, "u"], [57, "d"], [58, "u"], [58.5, "d"], [59.5, "u"], [60.5, "d"], [62, "s"]];
 
 function plan(seed = 1) {
-  const R = rng(seed * 7919 + 17), objs = [], events = [], pads = [], poles = [], gates = [], marks = [];
+  const R = rng(seed * 7919 + 17), objs = [], events = [], pads = [], gates = [], orbs = [], kicks = [], pockets = [], P = [];
   const HEAD = GD.DEFAULT_HEADER.replace(/(^|,)kA4,\d+/, "$1kA4,1"), SPAWN = 9990;
   const header = /(^|,)kA36,/.test(HEAD) ? HEAD.replace(/(^|,)kA36,\d+/, "$1kA36," + SPAWN) : HEAD + ",kA36," + SPAWN;
-  const xOf = t => t * V;
-  const Y0 = YC - 45;                                       // the height the skier runs in at
-  objs.push(O(3801, 15, Y0, { 57: String(SPAWN), 135: "1", 155: "1" }), ...strip(-60, xOf(beatT(0)) + 10, Y0 - 15, 1));
-  const far = O(1, xOf(beatT(SEC.end) + 6.2), 3000, HIDE);   // the world's end while planning (never kept)
-  const world = () => GD.makeWorld(objs.concat(far), header);
-  let w = world(), s = GD.startState(w); s.used = [];
+  const Y0 = YC - 95, FAR = O(1, 24000, 4000, HIDE);
+  objs.push(O(3801, 15, Y0, { 57: String(SPAWN), 135: "1", 155: "1" }));
+  let w, s, held = false, speed = V05;
+  const remake = () => { w = GD.makeWorld(objs.concat(FAR), header); };
+  const put = (...o) => { objs.push(...o); remake(); };
   const copy = q => ({ ...q, used: (q.used || []).slice() });
-  let held = false; const P = [{ x: s.x, y: s.y, mode: s.mode, grav: s.grav }];
-  // one tick of the real physics with the button as asked, logged
-  const go = (h) => { const press = h && !held; if (press) events.push({ tick: s.tick, type: "press" }); if (!h && held) events.push({ tick: s.tick, type: "release" });
-    held = h; GD.step(w, s, { press, held: h }); P.push({ x: s.x, y: s.y, mode: s.mode, grav: s.grav }); };
-  const upTo = (T, h = false) => { while (s.tick < T && !s.dead) go(h); };
-  const gate = (kind, x, y, o) => { const n0 = objs.length; objs.push(O(ID[kind], x, y, BANDED[kind] ? FREE : {}));
-    if (kind === "wave" || kind === "ship" || kind === "swing") for (const d of [-90, 90]) objs.push(O(ID[kind], x, y + d, FREE));   // the whole lane, so no early or late press slips past it
-    if ((kind === "up" || kind === "down") && (s.mode === "ship" || s.mode === "swing") && !(o && o.finish)) for (const d of [-75, 75]) objs.push(O(ID[kind], x, y + d));
-    for (const q of objs.slice(n0)) Object.assign(q.props, QUIET);
-    gates.push(Object.assign({ kind, x, y }, o)); w = world(); };
-  const die = m => { const e = new Error("nightski: " + m + " at " + (s.tick / TPS).toFixed(2) + " s"); e.plan = true; throw e; };
+  const die = m => { const e = new Error("nightski: " + m + " at beat " + ((s.tick / TPS - BAR0) / SONG.period).toFixed(2)); e.plan = true; throw e; };
+  const go = h => { const press = h && !held; if (press) events.push({ tick: s.tick, type: "press" }); if (!h && held) events.push({ tick: s.tick, type: "release" }); held = h; GD.step(w, s, { press, held: h }); P.push({ x: s.x, y: s.y, mode: s.mode, grav: s.grav }); };
+  const upTo = (T, h = false) => { while (s.tick < T && !s.dead) go(h); if (s.dead) die("dies (" + s.why + ")"); };
+  const xAt = b => s.x + (beatT(b) - s.tick / TPS) * speed;             // where he will be at beat b, at today's speed
+  const ice = (x0, x1, y, dir, o = {}) => { const p = Object.assign({ x0, x1, y, dir }, o); pads.push(p); put(...strip(x0, x1, y, dir, o.slide)); return p; };
+  const tap = () => { for (let k = 0; k < 12; k++) go(true); go(false); };
+  // a mode gate: the whole lane, so no early or late press slips past it
+  const gate = (kind, x, y, o = {}) => { const mode = HALF[kind] && kind !== "cube", tall = kind === "up" || kind === "down" ? (o.tall ? [-75, 0, 75] : [0]) : [-90, 0, 90]; put(...tall.map(d => O(ID[kind], x, y + d, Object.assign({}, mode ? FREE : {}, QUIET)))); gates.push(Object.assign({ kind, x, y }, o)); };
+  const enter = kind => { let k = 0; while (s.mode !== kind && k++ < 90) go(held); if (s.mode !== kind) { if (process.env.NDBG) console.log("at", s.x, s.y, s.mode, "used", s.used, "gates", gates.slice(-2), "on", on); die("no " + kind); } };
 
-  // ---- ball: 8 bars. Each entry: a beat (from the gate) and what happens there: c = a click, g = a gravity gate on the strip (no click)
-  // the first click waits 3 beats: a button held into the gate flips the ball as it lands (GD), and he needs the time to roll off the
-  // upper ice and come back down (banks())
-  const BALL = [[3, "c"], [5, "c"], [6, "c"], [8, "c"], [9, "c"], [10, "c"], [12, "c"], [14, "c"], [15, "c"], [16, "g"], [18, "c"], [19, "c"], [20, "c"], [21, "c"], [24, "g"], [26, "c"], [27, "c"], [28, "c"], [29, "c"], [30, "c"]];
-  gate("ball", xOf(beatT(0)), YC);
-  upTo(tick(beatT(0)) + 12);
-  if (s.mode !== "ball") die("no ball");
-  const bLo = YC - 120, bHi = YC + 120, W2 = 0.1 * V;        // half a click's window, as the strips' ends give it
-  { // the run-in strip carries on under the gate to just past the first click
-    let py = Y0 - 15; const x1 = xOf(beatT(BALL[0][0])) + W2; objs.push(...strip(xOf(beatT(0)) - 20, x1, py, 1)); pads.push({ x0: -60, x1, y: py, dir: 1 }); w = world();
-    BALL.forEach(([b, what], i) => { const T = tick(beatT(b)), next = i + 1 < BALL.length ? beatT(BALL[i + 1][0]) : beatT(SEC.wave), room = next - beatT(b);
-      if (what === "g") { const px = xOf(beatT(b)) + 32, up = s.grav === 1; gate(up ? "up" : "down", px, s.y + (up ? 14 : -14)); }
-      upTo(T); if (s.dead) die("ball dies before beat " + b);
-      const g0 = s.grav, from = s.y; if (what === "c") { go(true); for (let k = 0; k < 11; k++) go(true); go(false); } else { let k = 0; while (s.grav === g0 && k++ < 60) go(false); }
-      if (s.grav === g0) die("no flip at beat " + b);
-      // how long this crossing lasts: near half to most of the time to the next click, aimed so the strips wander over the band
-      const dir = s.grav === 1 ? 1 : -1, near = dir === 1 ? bLo : bHi;   // dir 1 = he now falls to the lower bank
-      const lo = near + dir * 22, hi = near + dir * (room > 0.6 ? 74 : 92), want = i === BALL.length - 1 ? YC - 95 : lo + (hi - lo) * R();   // where that bank's strip should be
-      const tMin = Math.min(0.24, room * 0.45), tMax = Math.min(0.37, room - 0.15), t0 = s.tick, trial = copy(s); let best = null;
-      while (trial.tick - T < tMax * TPS && !trial.dead) { GD.step(w, trial, { press: false, held: false }); const y = trial.y - dir * 15, t = (trial.tick - T) / TPS;
-        if (t >= tMin && dir * (y - near) > 14) { const c = Math.abs(y - want); if (!best || c < best.c) best = { c, y, x: trial.x, tick: trial.tick }; } }
-      if (!best) die("no landing after beat " + b);
-      py = Math.round(best.y); const x0 = best.x - W2 - 4, x1b = (next - 0) * V + (i + 1 < BALL.length ? W2 : 40);
-      objs.push(...strip(x0, x1b, py, dir)); pads.push({ x0, x1: x1b, y: py, dir, t: best.tick / TPS }); w = world();
-      while (s.tick < best.tick + 6) go(false); if (s.dead || !s.grounded) die("missed strip after beat " + b);
-      marks.push({ t: T / TPS, what }); }); }
-  // ---- wave: legs in beats, + up, - down; it starts and ends sliding on an ice strip (letting go is safe there)
-  { const T = tick(beatT(SEC.wave)); if (s.grav !== 1) die("the ball must leave on the lower bank"); const y0 = s.y - 15; upTo(T - 40); gate("wave", xOf(beatT(SEC.wave)), YC - 30);
-    objs.push(...strip(xOf(beatT(SEC.wave)) - 20, xOf(beatT(SEC.wave + 1.5)), y0, 1, true)); pads[pads.length - 1].x1 = xOf(beatT(SEC.wave + 1.5)); w = world();
-    let k = 0; while (s.mode !== "wave" && k++ < 60) go(false); if (s.mode !== "wave") die("no wave (ball at y " + Math.round(s.y) + ")");
-    upTo(tick(beatT(SEC.wave + 1)));
-    const LEGS = [1, -1, 1, -1, 1.5, -1.5, 1, -1, 0.5, -0.5, 1, -0.5, 1, -1.5, 1, -1, 1, -0.5, 0.5, -1, 1.5, -0.5, 0.5, -1.5, 1, -1, 1, -1];
-    let b = SEC.wave + 1; LEGS.forEach((L, i) => { b += Math.abs(L); const last = i === LEGS.length - 1;
-      // the wave is 4 units tall, the ship 15: its ice lies a step lower, past the wave's own, or he would be born inside it
-      if (last) { const y = Math.round(s.y - 52), xg = xOf(beatT(SEC.ship)), y2 = y - 32; objs.push(...strip(s.x + 14, xg - 38, y, 1, true), ...strip(xg - 38, xOf(beatT(SEC.ship + 1.5)), y2, 1));
-        for (const d of [44, 72]) objs.push(O(1705, s.x + 24, y - d, Object.assign({ 32: "0.5" }, HIDE)));   // under the ice's lip: diving there went through below the whole piste
-        pads.push({ x0: s.x + 14, x1: xg - 38, y, dir: 1 }, { x0: xg - 38, x1: xOf(beatT(SEC.ship + 1.5)), y: y2, dir: 1 }); w = world(); }
-      const Te = tick(beatT(b)) - (last ? 36 : 0); while (s.tick < Te && !s.dead) go(L > 0); marks.push({ t: s.tick / TPS, what: "turn" }); });
-    if (process.env.NDBG) console.log("wave", Math.round(y0), "->", Math.round(s.y), "vy", s.vy, "grounded", s.grounded, s.dead);
-    if (Math.abs(b - SEC.ship) > 1e-6) die("wave legs sum to " + (b - SEC.wave)); if (s.dead) die("wave dies, " + s.why + " " + JSON.stringify(s.killer) + " at x " + s.x + " y " + s.y); }
-  // beam search: from the state now to beat b1, inputs only on the grid; free(y) band; score = lively, never flat, few taps
-  const search = (kind, b1, o) => { const HB = 0.5, beam0 = [{ s: copy(s), h: held, sc: 0, ev: [], since: 0, lastDir: 0, ext: s.y, runs: [] }]; let beam = beam0; const b0 = Math.ceil(((s.tick / TPS - BAR0) / SONG.period) / HB + 0.15) * HB;
-    const simTo = (n, Tt) => { while (n.s.tick < Tt) { GD.step(w, n.s, { press: n.pr, held: n.h || n.tap > 0 }); n.pr = false; if (n.tap > 0) n.tap--; if (n.s.dead) { if (process.env.NDBG) console.log("dead", n.s.x, n.s.y, n.s.why, n.s.killer); return false; }
-      const dy = n.s.y - o.mid; if (Math.abs(dy) > o.amp) return false; const v = n.s.y - n.py; n.py = n.s.y; const d = Math.abs(v) < 0.25 ? 0 : Math.sign(v);
-      if (d && d !== n.lastDir) { if (n.lastDir) { const rise = Math.abs(n.s.y - n.ext); n.sc += Math.min(rise, o.leg) / o.leg - (rise < o.leg * 0.4 ? 1.1 : 0); } n.ext = n.s.y; n.lastDir = d; }
-      if (Math.abs(v) < 0.3) n.sc -= 0.008; if (Math.abs(v) > o.vmax) n.sc -= 0.02; } return true; };
-    for (let b = b0; b <= b1 + 1e-6; b += HB) { const Tt = tick(beatT(b)) - (b >= b1 - 1e-6 ? o.early || 0 : 0), nx = [];
-      for (const n0 of beam) { const n = { ...n0, s: copy(n0.s), py: n0.py ?? n0.s.y, ev: n0.ev, runs: n0.runs }; if (!simTo(n, Tt)) continue;
-        if (b >= b1 - 1e-6) { n.sc -= Math.abs(n.s.y - (o.endY ?? o.mid)) / 60 * 4 + Math.max(0, Math.abs(n.s.vy || 0) - 1) * 0.5; nx.push(n); continue; }
-        n.since += HB; nx.push(n);
-        const onBeat = Math.abs(b - Math.round(b)) < 1e-6, can = n.since >= 0.5 - 1e-6;
-        if (can) { const m = { ...n, s: copy(n.s), ev: n.ev.concat(n.s.tick), since: 0 };
-          const rep = n.runs.length && n.runs[n.runs.length - 1] === n.since ? 0.12 : 0; m.runs = n.runs.concat(n.since); m.sc += (onBeat ? 0.12 : -0.12) - (n.since < 1 ? 1.3 : 0) - rep + R() * 0.7 - (n.since > 3 ? 0.4 : 0);
-          if (kind === "swing") { m.pr = true; m.tap = 12; } else { m.h = !n.h; m.pr = m.h; } nx.push(m); } }
-      nx.sort((a, c) => c.sc - a.sc); const seen = new Set(); beam = []; for (const n of nx) { const key = Math.round(n.s.y / 6) + "," + Math.round((n.s.vy || 0) * 2) + "," + n.h + "," + n.s.grav + "," + n.since; if (seen.has(key)) continue; seen.add(key); beam.push(n); if (beam.length >= 260) break; }
-      if (!beam.length) die(kind + " search ran dry at beat " + b + " from y " + Math.round(s.y) + " vy " + s.vy + " band " + s.floorY + ".." + s.ceilY); }
-    const top = beam[0], Te = tick(beatT(b1)) - (o.early || 0), set = new Set(top.ev); let h = held, tap = 0; if (process.env.NDBG) console.log(kind, b1, 'sc', top.sc.toFixed(2), 'runs', top.runs.join(' '), 'y', top.s.y.toFixed(0), 'vy', top.s.vy.toFixed(2));
-    while (s.tick < Te) { if (set.has(s.tick)) { marks.push({ t: s.tick / TPS, what: kind }); if (kind === "swing") tap = 13; else h = !h; } if (kind === "swing") { h = tap > 0; tap--; } go(h); if (s.dead) die(kind + " dies"); }
+  // the run-in, on ice at the height he spawns
+  remake(); s = GD.startState(w); s.used = []; P.push({ x: s.x, y: s.y, mode: s.mode, grav: s.grav });
+  let on = ice(-60, xAt(0) + 40, Y0 - 15, 1);
+
+  // ---- the two ball parts
+  const BAND = { lo: YC - 110, hi: YC + 110 };
+  const ball = (script, bEnd, mid0) => {
+    const grow = x1 => { put(...strip(on.x1 - 30, x1, on.y, on.dir)); on.x1 = x1; };
+    script.forEach(([b, what, where], i) => {
+      const T = tickOf(b), nx = script[i + 1], tNext = nx ? beatT(nx[0]) : beatT(bEnd), reach = what === "c" ? xAt(b) + WIN * speed : what === "d" ? xAt(b) - 10 : what === "g" ? xAt(b) + 40 : what === "k" ? xAt(b) + 34 : 0;
+      if (reach && reach > on.x1) grow(reach);
+      const g0 = s.grav;
+      if (what === "g") { gate(g0 === 1 ? "up" : "down", xAt(b) + 30, s.y + g0 * 14); upTo(T); let k = 0; while (s.grav === g0 && k++ < 60) go(false); if (s.grav === g0) die("no flip"); }
+      else if (what === "k") { const x = xAt(b); put(O(ID.big, x, on.y + on.dir * 2, QUIET, on.dir < 0 ? { flipY: true } : {})); kicks.push({ x, y: on.y, dir: on.dir }); upTo(T - 8); let k = 0; while (s.grounded && k++ < 60) go(false); if (s.grounded) die("no kick"); }
+      else if (what === "y" || what === "b") { const q = copy(s); let n = 0; while (q.tick < T && !q.dead && n++ < 400) GD.step(w, q, { press: false, held: false }); if (q.dead || q.grounded) die("no air at the orb"); put(O(what === "y" ? ID.yellow : ID.blue, q.x + 6, q.y, QUIET)); orbs.push({ x: q.x + 6, y: q.y, kind: what }); upTo(T); const v = s.vy; tap(); if (what === "b" ? s.grav === g0 : s.vy * g0 <= v * g0) die("the orb does nothing"); }
+      else { upTo(T); if (what === "c") { tap(); if (s.grav === g0) die("no flip"); } else { let k = 0; while (s.grounded && k++ < 60) go(false); if (s.grounded) die("no drop"); } }
+      if (!where) return;
+      // where he comes down: the spot on this flight nearest the height asked, in time for the next thing
+      const dir = s.grav, half = 15, want = where === "lo" ? BAND.lo : where === "hi" ? BAND.hi : where === "mid" ? YC + mid0 - dir * -15 : YC + where;
+      const t0 = beatT(b), room = tNext - t0, q = copy(s), fly = []; let best = null, air = 0;
+      while (q.tick / TPS < tNext - Math.min(0.2, room * 0.3) && !q.dead && air++ < 400) { const y0 = q.y; GD.step(w, q, { press: false, held: false }); fly.push([q.x, q.y]); if ((q.y - y0) * dir > -0.2) continue; const y = q.y - dir * half, c = Math.abs(y - want); if (q.tick / TPS > t0 + 0.12 && (!best || c < best.c)) best = { c, y, x: q.x, tick: q.tick, dir }; }
+      if (!best) die("nowhere to land after beat " + b);
+      const y = Math.round(best.y), rail = where !== "lo" && where !== "hi";
+      let x0 = best.x - WIN * speed - 6; for (const [x, y1] of fly) if (x < best.x - 30 && (y1 - dir * half - y) * dir < 4) x0 = Math.max(x0, x + 26);   // never in the way of his own rise
+      on = ice(Math.min(x0, best.x - 24), Math.max(best.x + 40, best.x + 0.1 * speed), y, dir, { rail, t: best.tick / TPS });
+      while (s.tick < best.tick + 6 && !s.dead) go(false); if (s.dead || !s.grounded) die("missed the ice after beat " + b + " " + (s.why || ""));
+    });
+    grow(xAt(bEnd) + 30);
+  };
+  upTo(tickOf(0) - 20); gate("ball", xAt(0), YC - 40); enter("ball"); ball(SUMMIT, SEC.air, 0);
+
+  // ---- the gorge: a kicker, then press on the drop and hold
+  { upTo(tickOf(SEC.air) - 60); if (s.grav !== 1) die("the ball leaves upside down"); const xg = xAt(SEC.air), xk = xAt(FAST) - 0.27 * speed; put(...strip(on.x1 - 30, xk + 20, on.y, 1)); on.x1 = xk + 20; gate("cube", xg, YC - 20); enter("cube");
+    put(O(ID.pad, xk, on.y + 2, QUIET)); kicks.push({ x: xk, y: on.y, dir: 1, big: true });
+    const T = tickOf(FAST), q = copy(s); while (q.tick < T && !q.dead) GD.step(w, q, { press: false, held: false }); if (q.grounded) die("the kicker does not throw him");
+    put(O(ID.dash, q.x + 8, q.y, QUIET)); orbs.push({ x: q.x + 8, y: q.y, kind: "dash" }); put(...[-60, 0, 60].map(d => O(ID.fast, q.x + 78, q.y + d, QUIET))); gates.push({ kind: "fast", x: q.x + 78, y: q.y, quiet: true });
+    upTo(T); while (s.tick < T + 60) go(true); if (!s.dashing) die("no dash"); speed = V1;
+    const y = Math.round(s.y - 42), xl = xAt(FAST + 3.2); on = ice(xl, xAt(SEC.forest) + 30, y, 1, { landing: true }); upTo(tickOf(FAST + 4), true); go(false); }
+  const XJ = [orbs[orbs.length - 1].x, on.x0];
+
+  // ---- the wave
+  { const xg = xAt(SEC.forest); upTo(tickOf(SEC.forest) - 30); if (!s.grounded) die("not down yet"); on.x1 = xg - 14; put(...strip(xg - 80, xAt(36) + 20, on.y, 1, true)); pads.push({ x0: xg - 14, x1: xAt(36) + WIN * speed, y: on.y, dir: 1, slide: true }); put(...strip(xAt(36), xAt(36) + WIN * speed, on.y, 1, true));
+    gate("wave", xg, YC - 20); enter("wave"); let prev = null, from = SEC.forest, up = false;
+    FOREST.forEach(([b, what], i) => { const T = tickOf(b), nx = FOREST[i + 1];
+      if (what !== "s") up = what === "u"; const x0 = s.x, y0 = s.y;
+      if (nx && nx[1] === "s" && what !== "s") { // the ice he comes to: it waits from a little before to a click's window past the end of the slide
+        const q = copy(s); let h = held; while (q.tick < T && !q.dead) { GD.step(w, q, { press: up && !h, held: up }); h = up; } const dir = up ? -1 : 1, y = Math.round(q.y - dir * 3), late = i + 2 < FOREST.length ? WIN * speed : 40;
+        ice(q.x - WIN * speed - 12, xAt(nx[0]) + late, y, dir, { slide: true, last: i + 2 >= FOREST.length }); }
+      while (s.tick < T && !s.dead) go(up); if (s.dead) die("the wave dies (" + s.why + ")");
+      if (what !== "s") pockets.push({ x0, y0, x1: s.x, y1: s.y, b0: from, b1: b }); prev = what; from = b; }); void prev; }
+
+  // ---- ship and swing: a beam search over inputs on the half beats; score = big smooth sweeps, few inputs, no two the same in a row
+  const search = (kind, b1, o) => { const HB = 0.5, b0 = Math.ceil(((s.tick / TPS - BAR0) / SONG.period) / HB + 0.15) * HB; let beam = [{ s: copy(s), h: held, sc: 0, ev: [], since: o.since || 0, dir: 0, ext: s.y, runs: [], tap: 0 }];
+    const sim = (n, Tt) => { while (n.s.tick < Tt) { const y0 = n.s.y; GD.step(w, n.s, { press: n.pr, held: n.h || n.tap > 0 }); n.pr = false; if (n.tap > 0) n.tap--; if (n.s.dead || Math.abs(n.s.y - o.mid) > o.amp) return false;
+        const v = n.s.y - y0, d = Math.abs(v) < 0.2 ? 0 : Math.sign(v); if (d && d !== n.dir) { if (n.dir) { const rise = Math.abs(n.s.y - n.ext); n.sc += Math.min(rise, o.leg) / o.leg * 1.4 - (rise < o.leg * 0.45 ? 1.2 : 0); } n.ext = n.s.y; n.dir = d; }
+        if (Math.abs(v) < 0.25) n.sc -= 0.006; if (Math.abs(v) > o.vmax) n.sc -= 0.03; } return true; };
+    for (let b = b0; b <= b1 + 1e-6; b += HB) { const last = b >= b1 - 1e-6, Tt = tickOf(b) - (last ? o.early || 0 : 0), nx = [];
+      for (const n0 of beam) { const n = { ...n0, s: copy(n0.s) }; if (!sim(n, Tt)) continue;
+        if (last) { n.sc -= Math.abs(n.s.y - (o.endY ?? o.mid)) / 60 * 3 + Math.max(0, Math.abs(n.s.vy || 0) - 1.5) * (o.endV ?? 0.5); nx.push(n); continue; }
+        n.since += HB; nx.push(n); const onBeat = Math.abs(b - Math.round(b)) < 1e-6; if (n.since < o.gap - 1e-6 || b > b1 - (o.quietEnd || 0) + 1e-6 || (!onBeat && o.onBeat)) continue;
+        const m = { ...n, s: copy(n.s), ev: n.ev.concat(n.s.tick), since: 0, runs: n.runs.concat(n.since) }; m.sc += (onBeat ? 0.12 : -0.12) - (n.runs[n.runs.length - 1] === n.since ? 0.3 : 0) - (n.runs.length > 2 && n.runs[n.runs.length - 2] === n.since && n.runs[n.runs.length - 3] === n.runs[n.runs.length - 1] ? 1.1 : 0) + R() * 0.7 - (n.since > 4 ? 0.4 : 0) - (o.tapCost || 0);
+        if (kind === "swing") { m.pr = true; m.tap = 12; } else { m.h = !n.h; m.pr = m.h; } nx.push(m); }
+      nx.sort((a, c) => c.sc - a.sc); const seen = new Set(); beam = []; for (const n of nx) { const key = [Math.round(n.s.y / 6), Math.round((n.s.vy || 0) * 2), n.h, n.s.grav, n.since, n.runs[n.runs.length - 1]].join(); if (seen.has(key)) continue; seen.add(key); beam.push(n); if (beam.length >= 1200) break; }
+      if (!beam.length) die(kind + " search ran dry at " + b + " y " + Math.round(s.y - o.mid) + " vy " + (s.vy || 0).toFixed(1)); }
+    const top = beam[0], Te = tickOf(b1) - (o.early || 0), set = new Set(top.ev); let h = held, k = 0; while (s.tick < Te) { if (set.has(s.tick)) { if (kind === "swing") k = 13; else h = !h; } if (kind === "swing") { h = k > 0; k--; } go(h); if (s.dead) die(kind + " dies"); }
     return top.sc; };
-  // ---- ship: 6 bars; two gravity gates turn him over (yellow) and back, taken in the glide
-  const fly = (kind, b0, cuts, bEnd, o) => { gate(kind, xOf(beatT(b0)), YC - 30); let k = 0; while (s.mode !== kind && k++ < 60) go(held); if (s.mode !== kind) die("no " + kind); let sc = 0;
-    cuts.forEach(([b, g]) => { sc += search(kind, b, Object.assign({ early: 36 }, o)); gate(g, xOf(beatT(b)), s.y + (s.vy || 0) * 8, {}); let q = 0; const g0 = s.grav; while (s.grav === g0 && q++ < 50) go(held); if (s.grav === g0) die("no gravity flip in the " + kind); });
-    sc += search(kind, bEnd, Object.assign({ early: 36 }, o)); return sc; };
-  const s1 = fly("ship", SEC.ship, [[SEC.ship + 8, "up"], [SEC.ship + 16, "down"]], SEC.swing, { mid: YC - 30, amp: 100, leg: 105, vmax: 3.2 });
-  // ---- swing: 6 bars; gates replace a turn
-  let s2 = 0; { gate("swing", xOf(beatT(SEC.swing)), YC - 30); let k = 0; while (s.mode !== "swing" && k++ < 60) go(false); if (s.mode !== "swing") die("no swing");
-    for (const b of [SEC.swing + 6, SEC.swing + 12, SEC.swing + 18]) { s2 += search("swing", b, { mid: YC - 30, amp: 100, leg: 95, vmax: 3.2, early: 36 }); const g0 = s.grav; gate(g0 === 1 ? "up" : "down", xOf(beatT(b)), s.y + (s.vy || 0) * 8); let q = 0; while (s.grav === g0 && q++ < 50) go(false); if (s.grav === g0) die("no gravity flip in the swing"); }
-    s2 += search("swing", SEC.end, { mid: YC - 30, amp: 100, leg: 95, vmax: 3.2, early: 36 }); }
-  // ---- the finish: a cube again (nothing left to press) on a hidden floor, gliding out under the lights
-  { const xe = xOf(beatT(SEC.end)), y = s.y; gate("cube", xe, y, { finish: true }); gate("down", xe, y, { with: true, finish: true });   // always: a late press sends the swing in upside down
-    const fy = Math.round(y - FY); objs.push(...strip(xe - 40, xe + (COAST + 0.1) * V, fy, 1)); pads.push({ x0: xe - 40, x1: xe + (COAST + 0.1) * V, y: fy, dir: 1, hidden: true }); w = world(); const kF = s.tick; upTo(tick(beatT(SEC.end) + COAST)); if (s.dead) die("finish"); void kF; }
-  // the gravity portal at the line does the last turn's job: a press right before it that nothing needs is taken out
-  { const k = events.map(e => e.type).lastIndexOf("press"), cut = events.slice(0, k), wl = GD.makeWorld(objs.concat(O(1, far.x, 3000, HIDE)), header), r = events[k].tick > tick(beatT(SEC.end)) - 60 && GD.run(wl, cut);
-    if (r && r.path.length > P.length && r.path[P.length - 1].mode === "cube") { events.length = k; const n0 = P.length; P.length = 0; for (const q of r.path.slice(0, n0)) P.push({ x: q.x, y: q.y, mode: q.mode, grav: q.grav }); } }
-  return { objs, header, events, path: P, pads, poles, gates, marks, band: [bLo, bHi], score: s1 + s2, seed };
+  // ---- the ship: the ravine, then the cave (a gate over, a gate back)
+  let score = 0; const flipAt = b => { const g0 = s.grav; gate(g0 === 1 ? "up" : "down", xAt(b), s.y + (s.vy || 0) * 7, { tall: true }); let q = 0; while (s.grav === g0 && q++ < 60) go(held); if (s.grav === g0) die("no gravity flip"); };
+  { const last = pads[pads.length - 1], xg = xAt(SEC.ravine), xe = xg - 32; upTo(tickOf(SEC.ravine) - 60);
+    // the slide's ice stops a ship's half width before the gate: he drops off its lip, turns into the ship, and glides on ice a little lower
+    for (let i = objs.length - 1; i >= 0; i--) { const o = objs[i]; if ((o.id === 1 || o.id === 1755) && o.x > xe - 15 && Math.abs(o.y - (last.y - 15)) < 9) objs.splice(i, 1); } last.x1 = xe; put(...strip(xe - 60, xe, last.y, 1, true));
+    { put(O(ID.ship, xg, last.y + 60, FREE), O(ID.ship, xg, last.y - 30, FREE)); const q = copy(s); let k = 0; while (q.mode !== "ship" && k++ < 200 && !q.dead) GD.step(w, q, { press: false, held: false }); objs.length -= 2; if (q.mode !== "ship") die("no ship at the ravine"); ice(q.x - 20, xAt(SEC.ravine + 1.6), Math.round(q.y - 17), 1); }
+    gate("ship", xg, last.y + 60); enter("ship"); const mid = last.y + 97, F = { mid, amp: 125, leg: 130, vmax: 4, gap: 1, early: 30 };
+    score += search("ship", SEC.cave + 2, { ...F, endV: 1.2, quietEnd: 1 }); flipAt(SEC.cave + 2); score += search("ship", SEC.cave + 9, { ...F, endV: 1.2, since: 0.5, quietEnd: 1 }); flipAt(SEC.cave + 9); score += search("ship", SEC.park, Object.assign({}, F, { early: 30, since: 0.5, endY: mid - 40, endV: 1, quietEnd: 1.5 })); }
+  // ---- the park
+  { gate("ball", xAt(SEC.park), s.y); enter("ball"); const q = copy(s); if (s.grav !== 1) die("park upside down"); BAND.lo = Math.round(s.y - 95); BAND.hi = BAND.lo + 220; let n = 0; while (q.y - 15 > BAND.lo && n++ < 300 && !q.dead) GD.step(w, q, { press: false, held: false });
+    on = ice(Math.min(q.x - WIN * speed, s.x + 30), q.x + 60, BAND.lo, 1); held && go(false); upTo(q.tick + 6); if (!s.grounded) die("no ice in the park"); ball(PARK.map(e => e), SEC.village, BAND.lo + 110 - YC); }
+  // ---- the swing
+  { upTo(tickOf(SEC.village) - 40); put(...strip(on.x1 - 30, xAt(SEC.village + 1), on.y, on.dir)); on.x1 = xAt(SEC.village + 1); if (s.grav !== 1) die("the ball must leave on the lower ice"); gate("swing", xAt(SEC.village), s.y + 70); enter("swing"); const mid = s.y + 105;
+    score += search("swing", SEC.finish, { mid, amp: 135, leg: 150, vmax: 4.5, gap: 1, early: 30, tapCost: 0.35, since: 0.5, endV: 0.1, quietEnd: 1, endY: mid }); }
+  // ---- the finish: a cube again, nothing left to press, gliding out
+  { const xe = xAt(SEC.finish), y = s.y; gate("cube", xe, y, { finish: true }); gate("down", xe, y, { with: true, tall: true, finish: true }); const fy = Math.round(y - 60); ice(xe - 40, xe + (COAST + 0.1) * speed, fy, 1, { hidden: true }); upTo(tickOf(SEC.finish) + Math.round(COAST * TPS)); }
+  { const r = GD.run(GD.makeWorld(objs.concat(FAR), header), events), q = r.path[r.path.length - 1]; if (!r.done && r.path.length < P.length - 2) die("the finished run does not replay (x " + Math.round(q.x) + ", " + r.why + ")"); }
+  return { objs, header, events, path: P, pads, gates, orbs, kicks, pockets, gorge: XJ, seed, score, FAR };
 }
 
-// ---- the piste round the tracks: the lower and upper bank as curves, sampled every STEP units; kill = the bank kills there (red), else
-// it is ice or the open run-in / run-out
-const HOLD_ICE = 2.75;   // beats of upper ice after the ball gate, for a player who held the button into it
-const STEP = 12, SAW_R = 32.3, SAW_K = 0.5, LIP = 3;
-const FY = 60;
-const RG = 76;
-const ROOM = { wave: { r: 24, g: 46, pole: 60 }, ship: { r: 18, g: RG, pole: RG + 8 }, swing: { r: 18, g: RG, pole: RG + 8 } };   // g: from his centre to the bank
-const SLACK = 12, SLACK_R = 32;   // ticks (50 ms) each way; his box, the saws' rim and a little air
-function slackPaths(P) {
-  const w = GD.makeWorld(P.objs.concat(O(1, xAtBeat(SEC.end) + 6 * V, 3000, HIDE)), P.header), E = P.events, a = xAtBeat(SEC.ship) / V, b = xAtBeat(SEC.end) / V, out = [];
-  E.forEach((e, i) => { const t = e.tick / TPS; if (t < a || t > b) return; const tap = E[i + 1] && e.type === "press" && E[i + 1].tick - e.tick <= 14; if (e.type === "release" && E[i - 1] && e.tick - E[i - 1].tick <= 14) return;
-    for (const d of [-SLACK, SLACK]) { if (!d) continue; const ev = E.map((q, j) => j === i || (tap && j === i + 1) ? { ...q, tick: q.tick + d } : q); if (ev.some((q, j) => j && q.tick <= ev[j - 1].tick)) continue;
-      GD.run(w, ev).path.slice(e.tick - SLACK, e.tick + TPS * 1.2).forEach((q, k) => { if (k % 4 === 0 && q.x < xAtBeat(SEC.end) && Math.abs(q.y - YC + 30) < 210) out.push({ x: q.x, y: q.y }); }); } });
-  return out; }
-function banks(P) {
-  const xEnd = xAtBeat(SEC.end) + COAST * V, x0 = -420, n = Math.ceil((xEnd - x0) / STEP) + 1, X = i => x0 + i * STEP, xs = P.path.map(q => q.x);
-  const at = x => { let a = 0, b = xs.length - 1; while (a < b) { const m = (a + b) >> 1; if (xs[m] >= x) b = m; else a = m + 1; } return P.path[a]; };
-  const G = { ball: xAtBeat(SEC.ball), wave: xAtBeat(SEC.wave), ship: xAtBeat(SEC.ship), swing: xAtBeat(SEC.swing), end: xAtBeat(SEC.end) };
-  const secOf = x => x < G.ball ? "start" : x < G.wave ? "ball" : x < G.ship ? "wave" : x < G.swing ? "ship" : x < G.end ? "swing" : "end";
-  const lo = new Float64Array(n), hi = new Float64Array(n), kLo = new Uint8Array(n), kHi = new Uint8Array(n), iLo = new Uint8Array(n), iHi = new Uint8Array(n);
-  // the ice above each flying gate: held from the gate on he slides under it (the strip below is part of the plan)
-  const near = slackPaths(P), pads = P.pads.filter(p => !p.hidden).slice(), extra = [];
-  for (const k of ["wave", "ship", "swing"]) { const a = G[k] - (k === "swing" ? 120 : 34), b = xAtBeat(SEC[k] + (k === "swing" ? 1 : 1.5)); let mx = -1e9, mn = 1e9; for (let x = a - 20; x < b + 36; x += 4) { const y = at(x).y; mx = Math.max(mx, y); mn = Math.min(mn, y); }
-    for (const q of near) if (q.x > a - 20 && q.x < b + 36) { mx = Math.max(mx, q.y - 8); mn = Math.min(mn, q.y + 8); }
-    const y = Math.round(mx + 34); extra.push(...strip(a, b, y, -1, k === "wave")); pads.push({ x0: a, x1: b, y, dir: -1 });
-    if (k === "swing") { const y2 = Math.round(mn - 34); extra.push(...strip(a, b, y2, 1)); pads.push({ x0: a, x1: b, y: y2, dir: 1 }); } }
-  { const a = G.ball - 40, b = xAtBeat(HOLD_ICE), y = YC + 92; extra.push(...strip(a, b, y, -1)); pads.push({ x0: a, x1: b, y, dir: -1 }); }   // held into the ball gate he rolls up: ice there too
-  const side = dir => pads.filter(p => p.dir === dir).sort((a, b) => a.x0 - b.x0);
-  const L = side(1), U = side(-1), smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-  const between = (A, x, d0) => { let a = null, b = null; for (const p of A) { if (p.x0 <= x) a = p; if (p.x0 > x && !b) b = p; } if (a && x <= a.x1) return a.y; if (!a) return b ? b.y : d0; if (!b) return a.y; return a.y + (b.y - a.y) * smooth((x - a.x1) / (b.x0 - a.x1)); };
-  for (let i = 0; i < n; i++) { const x = X(i), k = secOf(x);
-    if (k === "start") { lo[i] = YC - 60; hi[i] = YC + 110; } else if (k === "end") { lo[i] = YC - 140; hi[i] = YC + 80; }
-    else if (k === "ball") { lo[i] = between(L, x, YC - 60); hi[i] = between(U.filter(p => p.x0 < G.wave - 60), x, YC + 95); }
-    else { const q = ROOM[k]; let mn = 1e9, mx = -1e9; for (let u = -q.r; u <= q.r; u += 4) { const y = at(x + u).y; mn = Math.min(mn, y); mx = Math.max(mx, y); } lo[i] = mn - q.g; hi[i] = mx + q.g; }
-    kLo[i] = kHi[i] = k === "start" || k === "end" || (k === "ball" && x < G.ball + 40) ? 0 : 1; }
-  // one flowing line: a soft blur, then never closer to the tracks than the room asks
-  const W = [1, 4, 6, 4, 1], blur = A => { for (let pass = 0; pass < 3; pass++) { const c = A.slice(); for (let i = 0; i < n; i++) { let v = 0, w = 0; for (let j = -2; j <= 2; j++) { const q = i + j; if (q < 0 || q >= n) continue; v += c[q] * W[j + 2]; w += W[j + 2]; } A[i] = v / w; } } };
-  blur(lo); blur(hi);
-  for (let i = 0; i < n; i++) { const k = secOf(X(i)), q = ROOM[k]; if (!q) continue; const need = q.g - 4;
-    for (const [A, d] of [[lo, 1], [hi, -1]]) for (let guard = 0; guard < 40; guard++) { let m = 1e9; for (let u = -need; u <= need; u += 6) m = Math.min(m, Math.hypot(u, at(X(i) + u).y - A[i])); if (m >= need) break; A[i] -= d * 2; } }
-  blur(lo); blur(hi);
-  // room to be late or early: every ship / swing input alone, SLACK ticks either way with the rest as planned, still fits for the next second
-  // (a disc round each spot; what is missing is widened and blurred before it is taken off the bank, a few times over, so the edge stays
-  // one soft curve and still leaves the full room)
-  { const R = SLACK_R, tL = lo.slice(), tH = hi.slice();
-    for (const q of near) for (let i = Math.max(0, Math.ceil((q.x - R - x0) / STEP)); i <= Math.min(n - 1, Math.floor((q.x + R - x0) / STEP)); i++) { const h = Math.sqrt(R * R - (X(i) - q.x) ** 2); tL[i] = Math.min(tL[i], q.y - h); tH[i] = Math.max(tH[i], q.y + h); }
-    for (const [A, T, d] of [[lo, tL, 1], [hi, tH, -1]]) for (let pass = 0; pass < 12; pass++) { const miss = A.map((y, i) => Math.max(0, d * (y - T[i]))); if (Math.max(...miss) < 1) break;
-      const wide = miss.map((_, i) => Math.max(...miss.subarray(Math.max(0, i - 3), i + 4))); blur(wide); for (let i = 0; i < n; i++) A[i] -= d * wide[i]; } }
-  // the ice strips exactly, the bank easing into them over 48 units
-  const ice = (A, K, I, S, d) => { const base = A.slice(); for (const p of S) for (let i = 0; i < n; i++) { const x = X(i); if (x >= p.x0 - 1 && x <= p.x1 + 1) { A[i] = p.y; K[i] = 0; I[i] = 1; } }
-    for (const p of S) for (let i = 0; i < n; i++) { if (I[i]) continue; const x = X(i), e = x < p.x0 ? p.x0 - x : x - p.x1; if (e > 0 && e < 48) { const f = 1 - smooth(e / 48), y = base[i] + (p.y - base[i]) * f; A[i] = f > 0.5 || d * (y - A[i]) < 0 ? y : A[i]; } } };
-  ice(lo, kLo, iLo, L, 1); ice(hi, kHi, iHi, U, -1);
-  // the hidden saws on every killing stretch, their rims LIP units proud of the drawn edge
-  const r = SAW_R * SAW_K, saws = [], norm = (A, i) => { const a = Math.atan2(A[Math.min(n - 1, i + 1)] - A[Math.max(0, i - 1)], 2 * STEP); return [-Math.sin(a), Math.cos(a)]; };
-  for (const [A, K2, d] of [[lo, kLo, 1], [hi, kHi, -1]]) for (let i = 0; i < n; i++) if (K2[i]) { const [nx, ny] = norm(A, i), x = X(i) - d * nx * (r - LIP), y = A[i] - d * ny * (r - LIP);
-    if (pads.some(p => p.dir === d && x + r > p.x0 && x - r < p.x1 && Math.abs(p.y - A[i]) < 40 && (x + r > p.x0 + 2 && x - r < p.x1 - 2))) continue; saws.push(O(1705, x, y, Object.assign({ 32: String(SAW_K) }, HIDE))); }
-  // slalom poles: inside each bend of the wave, ship and swing, where the bank leaves room
-  const poles = []; { let last = 0; const p = P.path; for (let i = 8; i < p.length - 8; i++) { const k = secOf(p[i].x), q = ROOM[k]; if (!q) continue; const a = p[i].y - p[i - 8].y, b = p[i + 8].y - p[i].y; if (!(a * b < 0) || Math.abs(a) < 0.15 || Math.abs(b) < 0.02) continue; if (i - last < 40) continue;
-      let j = i; const s2 = a > 0 ? 1 : -1; for (let u = -8; u <= 8; u++) if (s2 * (p[i + u].y - p[j].y) > 0) j = i + u; last = i;
-      const f = Math.round(0.17 * TPS), dA = Math.abs(p[j].y - p[Math.max(0, j - f)].y), dB = Math.abs(p[Math.min(p.length - 1, j + f)].y - p[j].y);
-      poles.push({ x: p[j].x, y: p[j].y - s2 * q.pole, s: s2, sec: k, t: j / TPS, apex: p[j].y, big: Math.min(dA, dB) }); } }
-  const okP = poles.filter(q => { if (P.gates.some(g => !g.with && Math.abs(g.x - q.x) < 48)) return false; const i = Math.round((q.x - x0) / STEP), ed = q.s > 0 ? lo[i] : hi[i]; let m = 1e9; for (const z of P.path) if (Math.abs(z.x - q.x) < 90) m = Math.min(m, Math.hypot(z.x - q.x, z.y - q.y)); q.clear = m; return q.s * (q.y - ed) > -14 && m > ROOM[q.sec].g * 0.82 && !pads.some(z => z.dir === q.s && q.x > z.x0 - 30 && q.x < z.x1 + 30); });
-  // a pole stands clear of every such path too: further into its bend, or not at all
-  for (let j = okP.length - 1; j >= 0; j--) { const q = okP[j], ed = i => q.s > 0 ? lo[i] : hi[i], i = Math.round((q.x - x0) / STEP), hit = () => near.some(z => Math.abs(z.x - q.x) < 24 && Math.abs(z.y - q.y) < 25); while (hit() && q.s * (q.y - ed(i)) > -14) q.y -= q.s * 3; if (hit()) okP.splice(j, 1); }
-  const poleHaz = okP.map(q => O(1705, q.x, q.y, Object.assign({ 32: "0.2" }, HIDE)));
-  return { x0, n, step: STEP, X, lo, hi, kLo, kHi, iLo, iHi, saws, extra, pads, poles: okP, poleHaz, G, secOf, at, xEnd };
+// ---- the mountain round the tracks: the lower and upper bank as curves over x (every STEP units), what each bit of them is (net = kills,
+// ice = he may ride it), and the solid things out on the snow (groves, boulders, pillars, slalom poles ...) in the pockets of his turns.
+// by place: r = how far each way the bank looks at the tracks (big = wide open and straight, small = it hugs every bend), g = room from
+// the tracks to the net, obj = what stands in the pockets, og = room from the tracks to it, max / min = its radius
+const STEP = 12, SAW_K = 16, LIP = 2;
+const SLACK = 26, SLACK_R = 32;                   // every ship / swing input alone may be this many ticks early or late and still have room for a second
+const PLACE = {
+  open: { from: 34, to: 44, r: 330, g: 74, obj: "grove", og: 70, max: 80, min: 26 },
+  shelf: { from: 44, to: 54.5, r: 70, g: 80, obj: "grove", og: 72, max: 56, min: 24 },
+  slalom: { from: 54.5, to: 62, r: 40, g: 84, obj: "pole", og: 66, max: 11, min: 11 },
+  ravine: { from: 62, to: 77, r: 120, g: 84, obj: "boulder", og: 86, max: 44, min: 14 },
+  cave: { from: 77, to: 92, r: 30, g: 98, obj: "pillar", og: 98, max: 22, min: 10 },
+  village: { from: 124, to: 156, r: 100, g: 84, obj: "yard", og: 90, max: 40, min: 14 },
+};
+const placeAt = b => { for (const k in PLACE) if (b >= PLACE[k].from && b < PLACE[k].to) return k; return b < SEC.air ? "summit" : b < SEC.forest ? "air" : b < SEC.village ? "park" : "finish"; };
+function course(P) {
+  const p = P.path, xs = p.map(q => q.x), xEnd = xs[xs.length - 1], x0 = -420, n = Math.ceil((xEnd - x0) / STEP) + 1, X = i => x0 + i * STEP;
+  const at = x => { let a = 0, b = xs.length - 1; while (a < b) { const m = (a + b) >> 1; if (xs[m] >= x) b = m; else a = m + 1; } return p[a]; }, tickAt = x => { let a = 0, b = xs.length - 1; while (a < b) { const m = (a + b) >> 1; if (xs[m] >= x) b = m; else a = m + 1; } return a; };
+  const beatOf = x => x <= 0 ? -8 : (tickAt(x) / TPS - BAR0) / SONG.period, xBeat = b => xs[Math.max(0, Math.min(xs.length - 1, tickOf(b)))], G = {}; for (const k in SEC) G[k] = xBeat(SEC[k]);
+  const world = extra => GD.makeWorld(P.objs.concat(extra || [], P.FAR), P.header);
+  // where he may be when one input is early or late
+  const near = []; { const w = world(), E = P.events; E.forEach((e, i) => { const x = xs[Math.min(xs.length - 1, e.tick)]; if (x < G.ravine || (x > G.park && x < G.village) || x > G.finish) return; const tapOf = E[i + 1] && e.type === "press" && E[i + 1].tick - e.tick <= 14; if (e.type === "release" && E[i - 1] && e.tick - E[i - 1].tick <= 14) return;
+      for (const d of [-SLACK, SLACK]) { const ev = E.map((q, j) => j === i || (tapOf && j === i + 1) ? { ...q, tick: q.tick + d } : q); if (ev.some((q, j) => j && q.tick <= ev[j - 1].tick)) continue; GD.run(w, ev).path.slice(e.tick - SLACK, e.tick + 300).forEach((q, k) => { if (k % 4 === 0 && Math.abs(q.y - at(q.x).y) < 150) near.push({ x: q.x, y: q.y }); }); } }); }
+  const pads = P.pads.filter(q => !q.hidden).map(q => Object.assign({}, q)), extra = [];
+  // ice over (and under) each mode gate: letting go or holding there is safe for more than half a second
+  const guard = (b0, b1, dir, y, slide) => { const a = xBeat(b0), z = xBeat(b1); extra.push(...strip(a, z, y, dir, slide)); pads.push({ x0: a, x1: z, y, dir, slide }); };
+  const span = (b0, b1) => { let lo = 1e9, hi = -1e9; for (let t = tickOf(b0); t <= tickOf(b1); t += 4) { lo = Math.min(lo, p[t].y); hi = Math.max(hi, p[t].y); } return [lo, hi]; };
+  guard(-0.4, 2.6, -1, Math.round(span(0, 2)[1] + 150)); guard(34.1, 36.4, -1, Math.round(span(34, 36)[1] + 150), true); guard(61.9, 63.9, -1, Math.round(span(62, 64)[1] + 88)); guard(91.6, 94, -1, Math.round(span(92, 94)[1] + 100)); guard(123.6, 125.4, -1, Math.round(span(123.6, 125.6)[1] + 78));
+  const lo = new Float64Array(n), hi = new Float64Array(n), kLo = new Uint8Array(n), kHi = new Uint8Array(n), iLo = new Uint8Array(n), iHi = new Uint8Array(n), plc = Array.from({ length: n }, (_, i) => placeAt(beatOf(X(i))));
+  const bank = pads.filter(q => !q.rail), side = d => bank.filter(q => q.dir === d).sort((a, b) => a.x0 - b.x0), L = side(1), U = side(-1), sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  const between = (A, x, d0) => { let a = null, b = null; for (const q of A) { if (q.x0 <= x) a = q; if (q.x0 > x && !b) b = q; } if (a && x <= a.x1) return a.y; if (!a) return b ? b.y : d0; if (!b) return a.y; return a.y + (b.y - a.y) * sm((x - a.x1) / (b.x0 - a.x1)); };
+  const gx = P.gorge;
+  for (let i = 0; i < n; i++) { const x = X(i), k = plc[i], q = PLACE[k];
+    if (k === "summit" || k === "park" || k === "air") { const A = k === "park" ? [G.park - 60, G.village + 60] : [-1e9, G.forest + 60], W = (S) => S.filter(z => z.x0 < A[1] && z.x1 > A[0]); lo[i] = between(W(L), x, YC - 110); hi[i] = between(W(U), x, YC + 110); if (x > G.air - 60 && k === "air") hi[i] = at(x).y + 120; }
+    else if (k === "finish") { lo[i] = p[p.length - 1].y - 95; hi[i] = p[p.length - 1].y + 120; }
+    else { let mn = 1e9, mx = -1e9; for (let u = -q.r; u <= q.r; u += 6) { const b = beatOf(x + u); if (b < q.from - 0.3 || b > q.to + 0.3) continue; const y = at(x + u).y; mn = Math.min(mn, y); mx = Math.max(mx, y); } lo[i] = mn - q.g; hi[i] = mx + q.g; }
+    kLo[i] = kHi[i] = beatOf(x) < 0.3 || x > G.finish - 20 || k === "air" ? 0 : 1; }
+  const W = [1, 4, 6, 4, 1], blur = (A, k = 4) => { for (let pass = 0; pass < k; pass++) { const c = A.slice(); for (let i = 0; i < n; i++) { let v = 0, w = 0; for (let j = -2; j <= 2; j++) { const q = i + j; if (q < 0 || q >= n) continue; v += c[q] * W[j + 2]; w += W[j + 2]; } A[i] = v / w; } } };
+  blur(lo, 14); blur(hi, 14);
+  // never closer to the tracks, or to where an early or late input takes him, than the place asks
+  const push = pass => { const tL = lo.slice(), tH = hi.slice(), take = (x, y, R) => { for (let i = Math.max(0, Math.ceil((x - R - x0) / STEP)); i <= Math.min(n - 1, Math.floor((x + R - x0) / STEP)); i++) { if (!PLACE[plc[i]]) continue; const h = Math.sqrt(R * R - (X(i) - x) ** 2); tL[i] = Math.min(tL[i], y - h); tH[i] = Math.max(tH[i], y + h); } };
+    for (let t = 0; t < p.length; t += 6) { const q = PLACE[placeAt(beatOf(p[t].x))]; if (q) take(p[t].x, p[t].y, q.g - 6); } for (const q of near) take(q.x, q.y, SLACK_R);
+    let worst = 0; for (const [A, T, d] of [[lo, tL, 1], [hi, tH, -1]]) { const miss = A.map((y, i) => Math.max(0, d * (y - T[i]))); worst = Math.max(worst, ...miss); const wide = miss.map((_, i) => Math.max(...miss.subarray(Math.max(0, i - 3), i + 4))); blur(wide, 3); for (let i = 0; i < n; i++) A[i] -= d * wide[i]; } void pass; return worst; };
+  for (let k = 0; k < 14 && push(k) > 1; k++);
+  // the ice exactly, the bank easing into it over 60 units
+  const lay = (A, K, I, S, d) => { const base = A.slice(); for (const q of S) for (let i = 0; i < n; i++) { const x = X(i); if (x >= q.x0 - 1 && x <= q.x1 + 1) { A[i] = q.y; K[i] = 0; I[i] = 1; } }
+    for (const q of S) for (let i = 0; i < n; i++) { if (I[i]) continue; const x = X(i), e = x < q.x0 ? q.x0 - x : x - q.x1; if (e > 0 && e < 60) { const y = base[i] + (q.y - base[i]) * (1 - sm(e / 60)); A[i] = d > 0 ? Math.min(y, Math.max(base[i], q.y)) : Math.max(y, Math.min(base[i], q.y)); } } };
+  lay(lo, kLo, iLo, L, 1); lay(hi, kHi, iHi, U, -1);
+  // the net's hidden saws, their rims a hair proud of the drawn line; none over the ice
+  const saws = [], norm = (A, i) => { const a = Math.atan2(A[Math.min(n - 1, i + 1)] - A[Math.max(0, i - 1)], 2 * STEP); return [-Math.sin(a), Math.cos(a)]; };
+  for (const [A, K2, d] of [[lo, kLo, 1], [hi, kHi, -1]]) for (let i = 0; i < n; i++) if (K2[i]) { const [nx, ny] = norm(A, i), x = X(i) - d * nx * (SAW_K - LIP), y = A[i] - d * ny * (SAW_K - LIP);
+    if (bank.some(q => q.dir === d && x + SAW_K > q.x0 + 2 && x - SAW_K < q.x1 - 2 && Math.abs(q.y - A[i]) < 60)) continue; saws.push(saw(x, y, SAW_K)); }
+  // under the gorge: a fall ends there
+  for (let x = gx[0] - 40; x < gx[1] + 10; x += 40) saws.push(saw(x, at(gx[0]).y - 190, 24));
+  // the pockets: the inside of every turn of the wave, ship and swing
+  const things = [], taken = []; { const turns = []; for (let i = 8; i < p.length - 8; i++) { const a = p[i].y - p[i - 8].y, b = p[i + 8].y - p[i].y; if (a * b < 0 && Math.abs(a) > 0.1 && Math.abs(b) > 0.02 && (!turns.length || i - turns[turns.length - 1].i > 30)) { let j = i; const s2 = a > 0 ? 1 : -1; for (let u = -8; u <= 8; u++) if (s2 * (p[i + u].y - p[j].y) > 0) j = i + u; turns.push({ i: j, s: s2 }); } }
+    const distTo = (x, y) => { let m = 1e9; for (let t = Math.max(0, tickAt(x - 260)); t < Math.min(p.length, tickAt(x + 260)); t += 3) m = Math.min(m, Math.hypot(p[t].x - x, p[t].y - y)); return m; }, nearTo = (x, y) => { let m = 1e9; for (const q of near) if (Math.abs(q.x - x) < 200) m = Math.min(m, Math.hypot(q.x - x, q.y - y)); return m; };
+    for (const T of turns) { const x = p[T.i].x, k = plc[Math.max(0, Math.min(n - 1, Math.round((x - x0) / STEP)))], q = PLACE[k]; if (!q) continue; if (P.gates.some(g => !g.with && Math.abs(g.x - x) < 70)) continue;
+      let best = null; for (let d = q.og + q.min; d < 230; d += 4) { const y = p[T.i].y - T.s * d, r = Math.min(q.max, distTo(x, y) - q.og, nearTo(x, y) - SLACK_R + 6, ...taken.map(z => Math.hypot(z.x - x, z.y - y) - z.r - 40)); const i = Math.round((x - x0) / STEP), inside = y > lo[i] - r * 0.4 && y < hi[i] + r * 0.4; if (inside && r >= q.min && (!best || r > best.r + 1.5)) best = { x, y, r }; if (k === "slalom" && best) break; }
+      if (best) { const z = Object.assign(best, { kind: q.obj, s: T.s, place: k, b: beatOf(x) }); things.push(z); taken.push(z); } } }
+  const islandHaz = things.map(q => saw(q.x, q.y, q.r));
+  return { x0, n, step: STEP, X, lo, hi, kLo, kHi, iLo, iHi, saws, extra, pads, things, islandHaz, G, at, plc, placeAt, beatOf, xBeat, xEnd, near };
 }
-const xAtBeat = b => beatT(b) * V;
-function layout(seed) { const P = plan(seed), K1 = banks(P), objects = [...P.objs, ...K1.extra, ...K1.saws, ...K1.poleHaz]; return { P, K: K1, objects, header: P.header, events: P.events }; }
-// quick checks of one layout, in process: does it clear, which presses can be left out, each press's window with the rest fixed (ms), and
-// where an early / late release or press near a gate slips past it
-function vet(L) { const w = GD.makeWorld(L.objects.concat(O(1, L.K.xEnd, 3000, HIDE)), L.header), run = ev => GD.run(w, ev), r = run(L.events), out = { clears: !!r.done, skips: [], wins: [], pass: [] }; if (!r.done) { out.died = r.path[r.path.length - 1]; return out; }
-  const E = L.events, pairs = []; E.forEach((e, i) => { if (e.type === "press") pairs.push([i, E[i + 1] && E[i + 1].type === "release" ? i + 1 : -1]); });
-  for (const [a, b] of pairs) { const q = run(E.filter((e, i) => i !== a && i !== b)); if (q.done) out.skips.push({ t: E[a].tick / TPS, sec: L.K.secOf(E[a].tick / TPS * V) }); }
-  // the window: this press (a tap with its release; a hold's press and release each alone) moved until he dies within 1.2 s
+function layout(seed) { const P = plan(seed), K = course(P); return { P, K, objects: [...P.objs, ...K.extra, ...K.saws, ...K.islandHaz], header: P.header, events: P.events, FAR: O(1, K.xEnd, 4000, HIDE) }; }
+
+// quick checks of one layout, in process: does it clear, which presses can be left out, and each press's window (ms) with the rest as planned
+function vet(L) {
+  const w = GD.makeWorld(L.objects.concat(L.FAR), L.header), run = ev => GD.run(w, ev), r = run(L.events), out = { clears: !!r.done, skips: [], wins: [], idle: null }; if (!r.done) { out.died = r.path[r.path.length - 1]; return out; }
+  const E = L.events, beat = t => +((t / TPS - BAR0) / SONG.period).toFixed(1), pairs = []; E.forEach((e, i) => { if (e.type === "press") pairs.push([i, E[i + 1] && E[i + 1].type === "release" ? i + 1 : -1]); });
+  for (const [a, b] of pairs) if (run(E.filter((e, i) => i !== a && i !== b)).done) out.skips.push(beat(E[a].tick));
   const lives = (ids, d) => { const ev = E.map((e, i) => ids.includes(i) ? { ...e, tick: e.tick + d } : e), T = E[ids[0]].tick; for (let i = 1; i < ev.length; i++) if (ev[i].tick <= ev[i - 1].tick) return false; const q = run(ev); return q.done || q.path.length > T + 1.2 * TPS; };
-  const win = ids => { let a = 0, b = 0; while (a < 60 && lives(ids, -(a + 4))) a += 4; while (b < 60 && lives(ids, b + 4)) b += 4; return [a, b]; };
-  for (const [a, b] of pairs) { const tap = b > 0 && E[b].tick - E[a].tick <= 14, list = tap ? [[a, b]] : b > 0 ? [[a], [b]] : [[a]]; for (const ids of list) { const [x, y] = win(ids); out.wins.push({ t: +(E[ids[0]].tick / TPS).toFixed(2), sec: L.K.secOf(E[ids[0]].tick / TPS * V), ms: Math.round((x + y) / TPS * 1000), early: x, late: y }); } }
-  for (const g of L.P.gates) { const gt = g.x / V * TPS; E.forEach((e, i) => { if (e.tick > gt + 10 || e.tick < gt - 200) return; for (let d = -48; d <= 48; d += 8) { if (!d) continue; const ev = E.map((q, j) => j === i ? { ...q, tick: q.tick + d } : q); if (ev.some((q, j) => j && q.tick <= ev[j - 1].tick)) continue; const p = run(ev).path, k = Math.round(gt + 45); if (!p[k + 20] || p[k + 20].dead) continue; const q0 = r.path[k]; if (p[k].mode !== q0.mode || (p[k].grav !== q0.grav && q0.mode !== "ball" && q0.mode !== "swing")) { out.pass.push({ gate: g.kind, x: Math.round(g.x), d, y: Math.round(p[k - 45].y) }); } } }); }
-  return out; }
-module.exports = { vet, layout, banks, xAtBeat, STEP, plan, beatT, SEC, SONG, YC, V, TPS, ID, O, strip, HIDE };
+  for (const [a, b] of pairs) { const tap = b > 0 && E[b].tick - E[a].tick <= 14; for (const ids of tap ? [[a, b]] : b > 0 ? [[a], [b]] : [[a]]) { let x = 0, y = 0; while (x < 60 && lives(ids, -(x + 4))) x += 4; while (y < 60 && lives(ids, y + 4)) y += 4; const t = E[ids[0]].tick; out.wins.push({ b: beat(t), place: placeAt(beat(t)), ms: Math.round((x + y) / TPS * 1000), early: Math.round(x / 0.24), late: Math.round(y / 0.24) }); } }
+  return out;
+}
+module.exports = { vet, layout, course, plan, strip, beatT, tickOf, placeAt, PLACE, STEP, SEC, SONG, BAR0, YC, TPS, ID, O, saw, SAW, SAW_R, HIDE, COAST, FAST, V1, V05, HALF, WIN };
 if (require.main === module) {
+  if (process.argv.includes("--search")) { const i = process.argv.indexOf("--search"), a = +process.argv[i + 1], z = +process.argv[i + 2]; for (let q = a; q <= z; q++) { try { const L = layout(q), v = vet(L); if (!v.clears) { console.log(q, "dies", Math.round(v.died.x)); continue; } const m = v.wins.map(e => e.ms).sort((x, y) => x - y); console.log(q, "min", m[0], m[1], m[2], "10%", m[Math.floor(m.length / 10)], "score", L.P.score.toFixed(1), "skips", v.skips.join(" "), "things", L.K.things.length, "presses", L.events.filter(e => e.type === "press").length, "tight", v.wins.filter(e => e.ms < 160).map(e => e.b + e.place[0]).join(" ")); } catch (e) { if (!e.plan) throw e; console.log(q, e.message); } } process.exit(0); }
   const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, path = require("path"), fs = require("fs");
-  const { writeGdlvl } = require("./io.js"), out = arg("--out", path.join(__dirname, "..", "levels", "gdlm_121_night_slalom.gdlvl")), seed = +arg("--seed", 205), bare = process.argv.includes("--bare");
-  const L = layout(seed); let lv = { header: L.header, objects: L.objects.concat(O(1, L.K.xEnd, 3000, HIDE)) };
-  if (!bare) lv = require("./nightlook.js").dress(L, lv);
+  const out = arg("--out", path.join(__dirname, "..", "levels", "gdlm_121_night_slalom.gdlvl")), seed = +arg("--seed", 1), L = layout(seed);
+  if (process.argv.includes("--vet")) { const v = vet(L); console.log(v.clears ? "clears" : "DIES at x " + Math.round(v.died.x) + " y " + Math.round(v.died.y), "skips at beats", v.skips.join(" ") || "none"); for (const q of v.wins) console.log("  beat " + q.b + " " + q.place + " " + q.ms + " ms (-" + q.early + " / +" + q.late + ")"); process.exit(v.clears ? 0 : 1); }
+  let lv = { header: L.header, objects: L.objects.concat(L.FAR) }; if (!process.argv.includes("--bare")) lv = require("./nightlook.js").dress(L, lv);
   const rec = GD.newRecord("GDLM 121 Night Slalom", "Made by evgiz0r. GitHub: evgiz0r GDWorkbench"); GD.setField(rec, "k45", "i", String(SONG.id));
   lv.header = /(^|,)kA13,/.test(lv.header) ? lv.header.replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + SONG.at) : lv.header + ",kA13," + SONG.at;
   writeGdlvl(out, rec, lv); fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: L.events }));
