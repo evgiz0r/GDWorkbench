@@ -32,4 +32,7 @@
  {"id": "free", "area": "gameplay", "title": "stretches of clicks with no timing in them", "words": "too free, way too free", "said": 5, "unit": "rate", "goal": 0.5, "doing": ""},
  {"id": "same", "area": "gameplay", "title": "a part that flies or plays at one height, the same shape over and over", "words": "same height, same gameplay and structures", "said": 4, "unit": "rate", "goal": 0.2, "doing": ""},
  {"id": "noflip", "area": "gameplay", "title": "a long part with no turn of gravity", "words": "long section, not even one reverse", "said": 2, "unit": "rate", "goal": 0.3, "doing": ""},
- {"id": "short", "area": "gameplay", "title": "a part over before it begins", "words": "section way too short, 2 jumps", "said": 1, "unit": "rate", "goal": 0, "doing": ""}]
+ {"id": "short", "area": "gameplay", "title": "a part over before it begins", "words": "section way too short, 2 jumps", "said": 1, "unit": "rate", "goal": 0, "doing": ""},
+ {"id": "wait", "area": "gameplay", "title": "a change of mode the player waits through", "words": "too long before the first jump, too long without clicks", "said": 9, "unit": "rate", "goal": 0.3, "doing": ""},
+ {"id": "rush", "area": "gameplay", "title": "a hazard right after a slope ends", "words": "if there is a slope and you instantly die whatever you do, just dont", "said": 3, "unit": "rate", "goal": 0, "doing": ""},
+ {"id": "bare", "area": "gameplay", "title": "rolling or flying on a ground or roof where no block is drawn", "words": "i dont want those ground blocks anywhere", "said": 4, "unit": "rate", "goal": 0, "doing": ""}]
