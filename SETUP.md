@@ -117,7 +117,7 @@ means nobody has timed it yet. Heavy jobs run one or two at a time (`tools/heavy
 
 | what | on a fresh clone | rebuild with | how long | basis |
 |---|---|---|---|---|
-| our levels (GDLM) with their replays | in git (`levels/`, routes in `viewer/levels.js`) | nothing | 0 | |
+| our levels (GDLM) with their replays | in git (`levels/`, routes in `viewer/routes.jsonl`; the viewer's list is built from both by itself) | nothing | 0 | |
 | main levels 1-21 + their routes | levels from your game, routes from git (`knowledge/mains/routes.json`, kept current by the owner's PC) | `node tools/setup.js` | ~15 s: 21 of 22 replay to the end in 14.6 s (Fingerdash 9.9 s, the others 0.1-1.3 s) | `mains_routes.js check` on the owner's PC, 2026-11-25 |
 | song stems (drums / bass / vocals / other dB every 0.1 s, `stems` in knowledge/song_notes) | in git (numbers only) | `node tools/stems.js --all` (needs `pip install demucs` with CPU torch) | not measured | |
 | a main level whose route dies on today's sim | replays to the death spot | `node tools/mains.js run <n>` | replan 5-97 s; resume 29-95 s; the slow ones: Fingerdash replan 42 min, Hexagon Force resume 21 min, Deadlocked resume 5-32 min | DIFFICULTY.md "Main levels kept current", 2026-11-25 batch: 22 levels in 84 min |

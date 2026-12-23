@@ -1,6 +1,6 @@
 // tools/sceneview.js -- shared by the "what does the player see" checks (endscene, hudcheck, loosetext, deathvis, beatearly)
 //
-// A level's run as the viewer draws it: the route (saved solution -> viewer/levels.js -> planned presses -> none, a ghost),
+// A level's run as the viewer draws it: the route (saved solution, here or in git -> planned presses -> none, a ghost),
 // lib/vfx.js's state at any moment, GD's camera (lib/camera.js), the view window, each drawn object's pose, and a coarse
 // raster of the view (15-unit cells, topmost drawn object by z, else the sky) for "how light is the screen".
 //   const SV = require("./sceneview.js"), P = SV.prepare("levels/x.gdlvl");
@@ -21,13 +21,9 @@ function zOf(o) { const z = +(o.props && o.props[24]) || 0; if (z) return z; con
 function sizeOf(o) { const p = o.props || {}, s = +(p[32] || 1), sx = +(p[128] || 1) * s, sy = +(p[129] || 1) * s; return [15 * sx, 15 * sy]; }
 function textOf(o) { try { return Buffer.from(String((o.props || {})[31] || ""), "base64").toString(); } catch (e) { return ""; } }
 
-// the route a check should use: the saved solution, else the viewer's, else the build's planned presses, else none
+// the route a check should use: the saved solution (this computer's, else git's), else the build's planned presses, else none
 function routeOf(file, R) {
   try { const S = require("./solutions.js").get(R.levelStr, true); if (S && S.events && S.events.length && S.ok !== false) return { events: S.events, from: "saved" }; } catch (e) {}
-  try { global.window = global.window || {}; if (!global.window.GD_LEVELS) require("../viewer/levels.js");
-    const rel = path.relative(path.join(__dirname, ".."), path.resolve(file)).replace(/\\/g, "/");
-    const e = (global.window.GD_LEVELS || []).find(l => l.file === rel || (l.level === R.levelStr));
-    if (e && e.solution && e.solution.events && e.solution.events.length) return { events: e.solution.events, from: "viewer" }; } catch (e) {}
   try { const ev = require("./planned.js").plannedEvents(R.name, file); if (ev && ev.length) return { events: ev, from: "planned" }; } catch (e) {}
   return { events: [], from: "none" };
 }

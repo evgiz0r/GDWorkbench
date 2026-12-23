@@ -34,7 +34,7 @@ with its length in ms under it; the white mark inside is where the replay presse
 difficulty use too). Saved and natural replays carry no windows, so the page works them out after the level
 shows, in a Web Worker (`viewer/windows_worker.js`, shipped on the phone page too): one input can take 3.7 s,
 which froze the page when it ran there. ~40 s for GDLM 45 on the PC, filling in as it goes; the click table's
-window column fills when it is done. A level with no saved solution in viewer/levels.js is solved in the page
+window column fills when it is done. A level with no saved solution in viewer/routes.jsonl is solved in the page
 first (minutes, page frozen): `node tools/solutions.js <level>`, then `node tools/index_levels.js`.
 `node tools/shoot.js <level> --input` stamps the band under headless shots.
 
@@ -259,7 +259,7 @@ The page drew 942 frames in 45 s; ffmpeg `-preset veryfast -crf 30` encoded them
 (port 8767) drew no frame for 3 min and was given up as hung, while the same job (`viewer/?shoot=<id>&mute=1`) opened in the
 user's serve.js on 8765 rendered fine: open there if the headless one stalls, then encode the frames by hand (song file +
 `-ss <kA13 offset>`). It hung the same on 8765 headless, so it is the headless browser, not the port: open.
-A level solved in a cloud session has its route only in viewer/levels.js; video.js now takes it from there (before, the
+A level solved in a cloud session has its route only in git (viewer/routes.jsonl); video.js takes it from there (before, the
 video ran with no route and the player died at once: "it just disappears").
 ## The end (2026-11-25)
 

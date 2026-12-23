@@ -33,7 +33,7 @@ const PY = process.env.PYTHON || "python";
   if (srv) { try { srv.kill(); } catch (e) {} srv.unref(); }
   // ---- levels (as their generated JS, run in order before the viewer) and runs ----
   const js = f => { try { return fs.readFileSync(path.join(ROOT, f), "utf8"); } catch (e) { return ""; } };
-  const levelsJs = js("viewer/levels.js"), localJs = js("viewer/levels.local.js") || "window.GD_LEVELS_LOCAL = [];", beatsJs = js("local/beats.local.js") || "window.GD_BEATS = {};";
+  require("./viewer_routes.js").ensureList(); const levelsJs = js("viewer/levels.js"), localJs = js("viewer/levels.local.js") || "window.GD_LEVELS_LOCAL = [];", beatsJs = js("local/beats.local.js") || "window.GD_BEATS = {};";
   const attempts = {}; const AD = path.join(ROOT, "local", "attempts");
   if (fs.existsSync(AD)) for (const f of fs.readdirSync(AD)) if (f.endsWith(".jsonl")) attempts[f.replace(/\.jsonl$/, "")] = fs.readFileSync(path.join(AD, f), "utf8").split(/\r?\n/).filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
   // ---- GD's art: the hd sheets (2 px a unit) as WebP, their plists, the scenery the levels use ----

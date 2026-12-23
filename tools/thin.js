@@ -38,16 +38,23 @@ function runEnd(level, events) {
 function cull(R, events, o = {}) {
   const SV = require("./sceneview.js");
   const P = SV.prepare(null, { R, events: events || undefined });
-  const m = o.margin == null ? 90 : +o.margin, dt = o.dt || 0.05, seen = new Uint8Array(P.objs.length);
+  const m = o.margin == null ? 90 : +o.margin, dt = o.dt || 0.05, base = { zoom: 1 };
+  // only decoration nothing moves or fades can go, and it stands still: so the camera alone is read per moment (not the whole
+  // level's state) and each piece is asked only until it is seen once (the 231 s Hellgate, 157k objects: 167 s -> 5 s)
+  const left = new Map(), drop = new Set();
+  P.drawn.forEach(i => { const q = P.objs[i], p = q.props || {};
+    if ((GD.objInfo(q.id) || {}).kind !== "decoration" || p[57] != null && p[57] !== "" || (P.V.groups[i] || []).length) return;
+    const c = Math.floor(q.x / 120), [w, h] = SV.sizeOf(q);
+    if (!left.has(c)) left.set(c, []); left.get(c).push({ i, x0: q.x - w, x1: q.x + w, y0: q.y - h, y1: q.y + h }); });
   for (let t = 0; t <= P.endT + dt; t += dt) {
-    const st = P.state(Math.min(t, P.endT)), v = P.view(Math.min(t, P.endT), st);
-    for (const e of P.inView(Math.min(t, P.endT), st, { x0: v.x0 - m, x1: v.x1 + m, y0: v.y0 - m, y1: v.y1 + m })) seen[e.i] = 1;
+    const at = Math.min(t, P.endT), v = P.view(at, GD.VFX.cameraAt(P.V, at, base)), x0 = v.x0 - m, x1 = v.x1 + m, y0 = v.y0 - m, y1 = v.y1 + m;
+    for (let c = Math.floor((x0 - 2000) / 120); c <= Math.floor((x1 + 2000) / 120); c++) {   // the columns sceneview's inView looks in
+      const l = left.get(c); if (!l) continue;
+      const rest = l.filter(e => e.x1 < x0 || e.x0 > x1 || e.y1 < y0 || e.y0 > y1);
+      if (rest.length < l.length) rest.length ? left.set(c, rest) : left.delete(c);
+    }
   }
-  const drop = new Set();
-  P.drawn.forEach(i => { if (seen[i]) return; const q = P.objs[i], p = q.props || {};
-    if ((GD.objInfo(q.id) || {}).kind !== "decoration") return;
-    if (p[57] != null && p[57] !== "") return;
-    drop.add(i); });
+  for (const l of left.values()) for (const e of l) drop.add(e.i);
   return drop;
 }
 

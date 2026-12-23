@@ -1,14 +1,14 @@
 // node tests/viewer_routes.js  -- every level in the viewer whose build planned its presses plays them, never a ghost.
 // Evgeni 2026-12-02 on GDLM 102 tower regen (phone viewer): "this camera bug again in the tower" -- the level had no route in
-// viewer/levels.js, so the viewer ran it as a ghost: a straight line at the last portal's height through the tower's ceilings,
+// the viewer's list, so the viewer ran it as a ghost: a straight line at the last portal's height through the tower's ceilings,
 // the camera on it (TowerOfSkill too). tools/index_levels.js now gives such a level its planned route (planned.js plannedRoute).
 // Fails on a levels/ entry with no route whose plan clears it (rebuild the index: node tools/index_levels.js).
 "use strict";
 const fs = require("fs"), path = require("path"), assert = require("assert");
 const ROOT = path.join(__dirname, ".."), { GD, readGdlvl } = require("../tools/io.js"), PL = require("../tools/planned.js");
-const w = {}; new Function("window", fs.readFileSync(path.join(ROOT, "viewer/levels.js"), "utf8"))(w);
+const LIST = require("../tools/viewer_routes.js").levels();
 const bad = [];
-for (const l of w.GD_LEVELS) {
+for (const l of LIST) {
   if (!/^levels\//.test(l.file) || (l.solution && l.solution.events)) continue;
   const f = path.join(ROOT, l.file); if (!fs.existsSync(f)) continue;
   const R = readGdlvl(f), r = PL.plannedRoute(l.name, f, R.level, GD);
@@ -16,9 +16,9 @@ for (const l of w.GD_LEVELS) {
 }
 assert.deepStrictEqual(bad, [], "levels the viewer would ghost although their plan clears them: " + bad.join(", ") + " (run node tools/index_levels.js)");
 // the tower that showed it
-const t = w.GD_LEVELS.find(l => l.file === "levels/gdlm_102_tower_regen.gdlvl");
+const t = LIST.find(l => l.file === "levels/gdlm_102_tower_regen.gdlvl");
 if (t) assert.ok(t.solution && t.solution.ok && t.solution.events.length > 50, "GDLM 102 has its planned route");
-console.log("viewer routes: ok (" + w.GD_LEVELS.filter(l => l.solution && l.solution.fromPlan && l.solution.kind === "human").length + " levels play their build's plan)");
+console.log("viewer routes: ok (" + LIST.filter(l => l.solution && l.solution.fromPlan && l.solution.kind === "human").length + " levels play their build's plan)");
 
 // the viewer's camera with a route is the camera track of the whole run (lib/camera.js track), not eased frame to frame from
 // wherever the last drawn frame was: the same view at any moment, after a seek and after a door teleport

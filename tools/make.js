@@ -113,9 +113,9 @@ const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level);
 Object.assign(GD, require("../lib/sync.js"));
 const { report } = require("./check.js");
 const { sightread } = require("./sightread.js");
-const { buildIndex: buildIndex0 } = require("./index_levels.js");
-// GDLM_NO_INDEX=1: leave viewer/levels.js alone (batch builders that keep their levels elsewhere: tools/decobook.js)
-const buildIndex = () => { if (process.env.GDLM_NO_INDEX !== "1") buildIndex0(); };
+const { indexLevel } = require("./index_levels.js");
+// GDLM_NO_INDEX=1: leave viewer/routes.jsonl alone (batch builders that keep their levels elsewhere: tools/decobook.js)
+const listLevel = file => { if (process.env.GDLM_NO_INDEX !== "1") indexLevel(file); };
 const { expand } = require("./patterns.js");
 const deco = require("./decorate.js");
 
@@ -777,7 +777,7 @@ function make(specFile, specObj, opts = {}) {
     const avoid = level.objects.filter(o => { const k = (GD.objInfo(o.id) || {}).kind; return k === "mode" || k === "gravity"; }).map(o => [o.x - 60, o.x + 240]);
     const res = HZ.hazardsAlongPath(pth, level.objects, { tier: opt.tier || "normal", seed: opt.seed || 1, avoid, verify: { header, events: r.events } });
     const add = res.objects.map(o => ({ rot: 0, flipX: false, flipY: false, props: {}, ...o }));
-    const q = GD.run(GD.makeWorld(level.objects.concat(add), header), r.events), e = q.path[q.path.length - 1];
+    const q = GD.run(GD.playWorld(GD.makeWorld(level.objects.concat(add), header)), r.events), e = q.path[q.path.length - 1];
     if (e.done && !e.dead) { level.objects.push(...add); writeGdlvl(out, rec, level);
       console.log(`   hazards along the route: +${add.length} (${JSON.stringify(res.notes)})`); }
     else console.log(`   hazards along the route: left out (the route dies at block ${(e.x / 30).toFixed(1)} with them)`);
@@ -840,7 +840,7 @@ function make(specFile, specObj, opts = {}) {
     console.log(bad.length ? `   NOT sight-readable: ${bad.length} prejump(s)` : "   sight-readable: every press is cued by what is right in front");
   }
   putStages(spec, level, ctx, Object.assign(["final"], { note: r && r.ok ? "beaten" : "not beaten", events: r && r.ok ? r.events : null }));
-  buildIndex();
+  listLevel(out);
   if (obf && r && r.ok && !opts.orbPass) {
     const ON = require("./orbneed.js"), t0 = Date.now(), b = ON.blockers(out, undefined, { low: spec.orbsNeeded === "low" });
     for (const l of b.log) console.log("   orbsNeeded: " + l);
@@ -888,9 +888,19 @@ function lookOnly(out, rec, level, spec) {
   // block insides nothing can reach are left out of the compare: the structure pass hollows them (tools/thin.js) after the
   // gameplay is built, so the saved level lacks them while a fresh build has them (2026-12-11: every --look solved again)
   const solidOnly = objs => { const d = require("./thin.js").hollow({ objects: objs }); return d.size ? objs.filter((q, i) => !d.has(i)) : objs; };
-  const sig = (objs, h) => JSON.stringify(GD.makeWorld(solidOnly(objs), h).items.map(b => [b.kind, Math.round(b.x), Math.round(b.y)]));
+  // where every piece of gameplay stands, whatever the order. A solid's item keeps only its box and its object: its own x is not there
+  // (until 2026-12-23 every solid compared equal, so only their number was checked)
+  const sig = (objs, h, end) => new Set(GD.makeWorld(solidOnly(objs), h).items.map(b => { const o = b.o || b; return [b.kind, o.id, Math.round(o.x), Math.round(o.y), Math.round(o.rot || 0)]; })
+    .filter(q => q[2] <= end).map(String));   // a set: objopt has taken the doubles out of the saved level
   if (!sol || !sol.ok) { console.log("   --look: no saved solution (none yet, or lib/physics.js changed since: saved solves go stale), solving"); return false; }
-  if (sig(old.level.objects, old.level.header) !== sig(level.objects, level.header)) { console.log("   --look: gameplay changed, solving"); return false; }
+  // past the last input there is only the run-on under the end sign, which build() lays from the route it finds saved: a level
+  // whose run-on differs plays the same (the replay below still has to reach the end)
+  const wOld = GD.makeWorld(old.level.objects, old.level.header), turned = old.level.objects.some(o => o.id === 2900), lastIn = sol.events.length ? sol.events[sol.events.length - 1].tick : 0;
+  const pOld = GD.run(wOld, sol.events).path, end = turned ? Infinity : (pOld[Math.min(lastIn, pOld.length - 1)] || {}).x;
+  const was = sig(old.level.objects, old.level.header, end), now = sig(level.objects, level.header, end);
+  const gone = [...was].filter(q => !now.has(q)), more = [...now].filter(q => !was.has(q));
+  if (gone.length || more.length) {
+    console.log(`   --look: gameplay changed (${gone.length} pieces gone, ${more.length} new; first at x ${Math.min(...gone.concat(more).map(q => +q.split(",")[2]))}), solving`); return false; }
   // the jump marks: placed again from the saved route (the rules in tools/decorate.js may have changed
   // since the last build), else the last build's (group 990 and the alpha trigger that fades them)
   const IG = String(deco.INDICATOR.group);
@@ -916,12 +926,12 @@ function lookOnly(out, rec, level, spec) {
   } catch (e) { console.log("   --look: could not place the jump indicators again (" + e.message + "), keeping the old ones"); }
   if (!placed) level.objects.push(...old.level.objects.filter(o => o.props && (o.props[57] === IG || (o.id === 1007 && o.props[51] === IG))));
   lanePass(level, sol.events, spec || {}); recolourMarks(level, spec || {});
-  const q = GD.run(GD.makeWorld(level.objects, level.header), sol.events);
+  const q = GD.run(GD.playWorld(GD.makeWorld(level.objects, level.header)), sol.events);
   if (!(q.done || (q.end && !q.dead))) { console.log("   --look: the saved plan no longer clears it, solving"); return false; }
   writeGdlvl(out, rec, level);
   const L2 = io.readGdlvl(out);
   sols.put(L2.levelStr, Object.assign({}, sol));
-  buildIndex();
+  listLevel(out);
   console.log(`   --look: ${level.objects.length} objects; gameplay unchanged, saved plan replayed to the end -> ${path.relative(process.cwd(), out)}`);
   return true;
 }
