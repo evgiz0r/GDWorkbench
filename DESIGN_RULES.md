@@ -389,6 +389,7 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 - After every build, `node tools/gaps.js round <level>`: every measure at once, a ranked list in GAPS.md, better or worse than the round before. Fix the top rows where they come from (generator, deco pass), not on the one level.
 - A click must matter: leaving it out, holding or tapping wildly ends the run soon (tools/awkward.js `ignore`, `useless`, `free`; rules.js "awkward").
 - Never a landing the player has to predict: no raised block behind a spike and a gap (tools/awkward.js `trap`), no hazard within 0.45 s of a slope's end (`rush`), no leap of 3+ rows down on to the first blocks of the next place (`drop`).
+- Whatever moves, turns or teleports, the player sees beforehand where play goes on and whether to jump: the next floor in place and drawn before they leave the last one, no needed click within 0.7 s after a turn (tools/awkward.js `lost`).
 - A flown part keeps its floor and its roof all the way, joins and grace included (tools/awkward.js `pit`), and no careless hand gets out over or under the picture (`out`).
 - No structure without lines inside or motion on it for a whole part (tools/dull.js).
 - The play is told from the picture at a glance (Evgeni 2026-12-23, Canvas Run): the background never in a structure's colour, few shapes in it, nothing round of an orb's size; tools/readplay.js (rules.js "read the play").

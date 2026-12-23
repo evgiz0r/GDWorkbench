@@ -1317,3 +1317,6 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - **A way up shows its landing first, and nothing stands on a floor that is not there yet** (doll house tower, GD pictures 2026-12-23): the camera
   starts for the next floor before the last click (tools/awkward.js `unseen`, which now reads reverse turns), and props over a hole that closes
   behind the player are taken out (tools/doll/rooms.js `clearHole`). Not caught by a tool in other levels yet: furniture hanging in a hole.
+- [ ] **A move, a turn or a teleport shows first where play goes on** (Evgeni 2026-12-23, tower floors and the dream levels: "it's not obvious where the gameplay is going to continue"): the floor
+  they land on stands still and is drawn 0.5 s before the landing and before they leave the last one; no needed click within 0.7 s of a turn, a mirror portal or a teleport; a turn has something
+  drawn to turn at; the player is the one on screen, not a copy of it. `node tools/awkward.js <level> --only lost` (rules.js "awkward"). A slope or a deco slice sliding sideways is not asked.
