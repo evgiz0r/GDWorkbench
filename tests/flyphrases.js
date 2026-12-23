@@ -25,4 +25,10 @@ const menu = [{ k: "a", w: [18, 26] }, { k: "b", w: [18, 26] }, { k: "c", w: [10
     const z = SG.make(type, { cols: 50, seed: 1 + ask, tier: "normal", bpm: 145, entry: ask }), p = PR.replay(z, { GD, SJ }), q = p && p.path && p.path.find(q => q[0] >= 1);
     if (!p || !p.ok || !q || Math.abs(q[1] - want) > 0.6) wrong.push(`${type} asked ${ask}: ${q ? "in at " + q[1].toFixed(1) : "no way in"}, ${p && p.ok ? "clears" : "dies"}`); }
   ok(!wrong.length, "each starts where it is asked and clears" + (wrong.length ? ": " + wrong.join("; ") : "")); }
+// seeds are different waves, and the presses sit on the song's half beats (the ones between, after a slide) when the beat comes in columns (typebuild's way: read as nothing,
+// every wave in a built level was pressed at 120 a minute, 2026-12-23)
+{ const maps = new Set(), bc = 311.58 / 30 * 60 / 138, off = [];
+  for (let seed = 1; seed <= 8; seed++) { const z = SG.make("motifwave", { cols: 70, seed, tier: "normal", beatCols: bc, verify: false }); maps.add(z.map.join());
+    if (!/[0-4]/.test(z.map.join(""))) for (const p of z.presses) if (Math.abs(p[0] / (bc / 4) - Math.round(p[0] / (bc / 4))) > 0.1) off.push(seed); }
+  ok(maps.size >= 6, `8 wave seeds, ${maps.size} different waves`); ok(!off.length, "beatCols: wave presses on the half beats" + (off.length ? `, off in seeds ${[...new Set(off)]}` : "")); }
 console.log(bad ? `${bad} FAILED` : "all ok"); process.exit(bad ? 1 : 0);
