@@ -48,6 +48,15 @@ const far = () => ({ id: 1, x: 9000, y: 9000, props: { 1: "1", 2: "9000", 3: "90
   assert.strictEqual(run([sq(15, 15, { 57: "11" }), sq(300, 300, { 57: "12" }), mv("11", "1"), mv("12", "1"),
     { id: 1268, x: 0, y: 0, props: { 1: "1268", 51: "12" } }, far()]).r.groups, 0); }
 
+// objects a builder has just made carry their turn in o.rot, not in key 6: turned apart they are no copies, a turned bar merges
+// as it stands, and the two sides of a notch stay two lines
+{ const T = (x, y, rot, p) => Object.assign(sq(x, y, p), { rot, flipX: false, flipY: false });
+  assert.strictEqual(run([T(15, 15, 90, { 128: "2" }), T(15, 15, 0, { 128: "2" }), far()]).r.dup, 0);
+  const n = run([T(28.2, 60, -90, { 128: "2", 129: "0.12" }), T(61.8, 60, 90, { 128: "2", 129: "0.12" }), far()]);
+  assert.strictEqual(n.r.merged, 0); assert.strictEqual(n.r.dup, 0);
+  const { r, L } = run([T(15, 30, 90, { 128: "2", 129: "0.12" }), T(15, 90, -90, { 128: "2", 129: "0.12" }), far()]), m = L.objects.find(o => o.id === 211);
+  assert.strictEqual(r.merged, 1); assert.strictEqual(m.rot, 0); assert(Math.abs(+m.props[128] - 0.12) < 1e-6 && Math.abs(+m.props[129] - 4) < 1e-6); }
+
 // nothing to do: the level comes back the same
 { const a = [sq(15, 15), sq(200, 200, { 21: "701" }), far()], s = JSON.stringify(a); const { r, L } = run(a);
   assert.strictEqual(r.before, r.after); assert.strictEqual(JSON.stringify(L.objects), s); }
