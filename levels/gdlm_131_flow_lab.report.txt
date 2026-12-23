@@ -1,21 +1,23 @@
-GDLM 131 flow lab: 45.3 s, 55 presses, 4 modes
-Layout     5.3/10  balance 6 · modes 10 · transitions 0 · rests 10 · flow 10 · variety 7.5 · pacing 8 · clarity 2 · height 10 · ending 10
-Difficulty Normal (~2 attempts, tightest 108 ms)
+GDLM 131 flow lab: 45.5 s, 68 presses, 4 modes
+Layout     3.9/10  balance 3 · modes 10 · transitions 0 · rests 8.4 · flow 10 · variety 10 · pacing 8 · clarity 0 · height 10 · ending 10
+Difficulty Harder (~16 attempts, tightest 92 ms)
 Fairness   no unfair spots
-Taste      81/100
-Deco       not judged yet; geometry: INTO 3, LONG 4, HALF 64, GLOW 1
+Taste      82/100
+Deco       not judged yet; geometry: LONG 4, BARE 11, HALF 73, GLOW 1
 Colour     4 of 5 sections break a colour rule; hues 268 > 342 > 3 > 233 > 300; 4 different base hues over 5 sections (rated levels: one hue per section, a few families per level); 2 of 4 section changes jump to an unrelated hue
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 107):
-  1. 28.87 s, block 325.3: lazy slide: spider: edge the whole way from here skips 5 presses (to 31.99 s)
-  2. 23.55 s, block 268.2: uneven piece: a piece 104 ms tight, the level's typical piece 233 ms (unbalanced: one far harder than the rest)
-  3. 0 s, block 0: hidden creature: group 4114 (461 objects, 0-11.5 s): mostly in view only 0% of its time
-  4. 0 s, block 0: hidden creature: group 4124 (287 objects, 0-12.1 s): mostly in view only 0% of its time
-  5. 0 s, block 0: hidden creature: group 4113 (244 objects, 0-45.2 s): mostly in view only 0% of its time, contrast 1.54 on the sky
-Deco geometry: INTO 3, LONG 4, HALF 64, GLOW 1
+Top notes (5 of 115):
+  1. 32.45 s, block 366.2: off-screen gameplay: spider: a solid above the view for 0.22 s
+  2. 33.34 s, block 375.4: off-screen gameplay: spider: a solid above the view for 0.35 s
+  3. 13.01 s, block 144.5: uneven piece: a piece at 4.8 clicks/s, the level's typical piece 2.8
+  4. 14.18 s, block 159.6: uneven piece: a piece at 4.8 clicks/s, the level's typical piece 2.8
+  5. 17.18 s, block 198.4: uneven piece: a piece 88 ms tight, the level's typical piece 208 ms (unbalanced: one far harder than the rest)
+Deco geometry: LONG 4, BARE 11, HALF 71, GLOW 1
 3D joint sheets: local/visual_judge/gdlm_131_flow_lab_joints/sheet_1.jpg, local/visual_judge/gdlm_131_flow_lab_joints/sheet_2.jpg  -- judge: the prompt beside them, then visualjudge.js put levels/gdlm_131_flow_lab.gdlvl <answer> --focus joints
-Secret ways: GDLM 131 flow lab: takes all 18 portals, 0 of 7 orbs/pads untouched; GDLM 131 flow lab: the route stays inside the structures
-View: GDLM 131 flow lab: the gameplay stays in GD's view
+Secret ways: GDLM 131 flow lab: takes all 18 portals (3 passed that change nothing, are another lane, a stack of cancelling portals or lie over 2 blocks off the route), 0 of 18 orbs/pads untouched; GDLM 131 flow lab: the route stays inside the structures
+View: GDLM 131 flow lab: 2 stretch(es) of gameplay out of GD's view
+   32.45-32.67 s, block 366.2, spider: a solid above the view
+   33.34-33.69 s, block 375.4, spider: a solid above the view
 Deco sheets (2 frames a section): local/visual_judge/gdlm_131_flow_lab_deco/sheet_1.jpg, local/visual_judge/gdlm_131_flow_lab_deco/sheet_2.jpg, local/visual_judge/gdlm_131_flow_lab_deco/sheet_3.jpg  -- judge: node tools/visualjudge.js review levels/gdlm_131_flow_lab.gdlvl --sections

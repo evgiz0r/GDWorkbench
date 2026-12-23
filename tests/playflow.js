@@ -20,7 +20,9 @@ const row = () => ({ layout: { secs: 90, inside: { gravity: 1.5, speed: 0.4, siz
 assert.deepStrictEqual(F.issuesOf(row()), [], "a row that plays like the real levels gets no note");
 const breaks = { JOINS: r => { r.layout.inside = { gravity: 0.04, speed: 0, size: 0 }; }, SAME: r => { r.route.same.long = [{ t: 20, secs: 14 }]; },
   FLAT: r => { r.route.stretches[0].flat = 0.8; }, SWEEPS: r => { r.route.stretches[0].sweep = 6; }, RELEASE: r => { r.route.dashes[0].relLate = 50; },
+  SHORT: r => { r.route.runs = [{ kind: "size", is: "mini", t: 5, secs: 1.4, clicks: 1 }, { kind: "mode", is: "cube", t: 9, secs: 5, clicks: 2 }, { kind: "mode", is: "ship", t: 0, secs: 1, clicks: 0, edge: true }]; },
+  BACK: r => { r.route.turns = [{ t: 10, clicks: 20 }, { t: 11.2, clicks: 19 }, { t: 30, clicks: 9 }]; },
   EVEN: r => { r.route.energy = Array(10).fill(1); }, TAIL: r => { r.route.ends.tail = 5.2; }, ZOOM: r => { r.layout.zoom.wide = 0; } };
 for (const [k, f] of Object.entries(breaks)) { const r = row(); f(r); const q = F.issuesOf(r); assert.ok(q.length === 1 && q[0].startsWith(k + ":"), `${k}: got ${JSON.stringify(q)}`); }
 { const r = row(); r.route.inputs = 0; r.layout.inside = { gravity: 0, speed: 0, size: 0 }; assert.deepStrictEqual(F.issuesOf(r), [], "an auto level is left alone"); }
-console.log("playflow: layout, reference and the 8 flowcheck notes ok");
+console.log("playflow: layout, reference and the 10 flowcheck notes ok");

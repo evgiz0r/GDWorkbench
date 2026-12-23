@@ -1185,3 +1185,13 @@ smooth ship, swing or phrased wave was ever kept: every parallel round's work wa
 And gen_batch's children run with GDLM_WINPAR=0, which was part of the cache key: they wrote to another folder than the parent read, so the
 parallel pre-pass helped NO type since that switch came in. The switch is out of the key (speed only); `node tests/gencache.js` had caught it.
 And each smooth seed starts from the guesses its section began with (entry offset, join length), so no seed waits for the one before it.
+
+## Opening a level with 50,000 triggers (2026-12-23, the turning tower)
+
+`SCENE.prepare` (every picture tool and the viewer) took 70 s and 4.3 GB on GDLM 123 (186k objects, 54k triggers), so several judge tools at
+once ran out of memory. Two causes, both quadratic in the number of triggers, both fixed: 8 s and 1.2 GB.
+- `lib/physics.js` copied the whole "which triggers fired" record at every firing. Runs made for a picture (`world.drawRun`, set by
+  scene.js and sceneview.js) keep the last 256 firings on a shared base (`layerFired`). The solver's states are untouched.
+- `lib/vfx.js` sorted its queue again for every event: the level's own triggers are sorted once, only the spawned ones wait in a small queue.
+Checked: fires, events and posed objects hash the same before and after on 11 levels (Hellgate, House, Canvas Run, Rainbow Road ...).
+`tools/gaps.js` also starts only as many measures at once as fit the free memory (1.6 GB per MB-scale level).
