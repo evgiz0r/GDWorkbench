@@ -50,7 +50,7 @@ CONCEPTS.md has the ideas. Every run is the lab's planned route, played from its
   (overlapping pieces of one see-through square: `rect(..., { flat: true })`), white pieces cut by the ledge, CHECKMATE left behind in the last half second.
 - Dash orbs look like small green arrows in GD and the cube spins in a dash; the viewer draws a ring and a level cube. Open in the viewer.
 
-## Round 5: the full level, GDLM 125 Desktop chaos (2026-12-23, commit b81ce6fb)
+## Round 5: the full level, GDLM 126 Desktop chaos (2026-12-23, commit b81ce6fb)
 | level | GD | difference from the sim | fps / 1% low | load | objects |
 |---|---|---|---|---|---|
 | desktop chaos | cleared 2 of 2, each on its first try | one spider teleport (49.49 s) one tick late, 108 of 173 jumps one tick late, x never | 60 / 57 in every stretch | 0.28 s | 43,185 |

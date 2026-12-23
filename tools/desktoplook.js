@@ -1,4 +1,4 @@
-// tools/desktoplook.js -- how GDLM 125 Desktop chaos looks (DESKTOP.md): draw(L) takes tools/desktopchaos.js's layout and returns the kit with
+// tools/desktoplook.js -- how GDLM 126 Desktop chaos looks (DESKTOP.md): draw(L) takes tools/desktopchaos.js's layout and returns the kit with
 // everything drawn. One colour kills: the hot edge of the dead pixels. What he stands on is pale (windows, bubbles, segments), what lies behind is
 // the program's own backdrop, one tone for each. Every program is drawn by its own function and answers him in its own way.
 // Everything is written along the flat strip (x of the plan); the wrappers in brush() put it on the storey of the folded level it belongs to.
@@ -9,7 +9,7 @@ const Z = { B5: -5, B4: -3, B3: -1, B2: 1, B1: 3, T1: 5, T2: 7, T3: 9, T4: 11 },
 
 // ---- the shared tools of every program: shapes by flat x, times, the true walls, words
 function brush(L) {
-  const { P, F, E, S, song } = L, k = CK.kit({ name: "GDLM 125 desktop chaos", ...song, path: L.path, fold: F, header: L.header, bg: "#141c36", ch0: 60, group0: 6000 }), N = P.path.length, R = CK.rng(5);
+  const { P, F, E, S, song } = L, k = CK.kit({ name: "GDLM 126 desktop chaos", ...song, path: L.path, fold: F, header: L.header, bg: "#141c36", ch0: 60, group0: 6000 }), N = P.path.length, R = CK.rng(5);
   const sec = b => song.t0 + b * song.period, tx = x => { let a = 0, b = N - 1; while (a < b) { const m = (a + b) >> 1; if (P.path[m].x < x) a = m + 1; else b = m; } return a / 240; }, xt = t => P.path[Math.max(0, Math.min(N - 1, Math.round(t * 240)))].x, xb = b => xt(sec(b)), yt = t => P.path[Math.max(0, Math.min(N - 1, Math.round(t * 240)))].y;
   const X = (x, m = x) => F.x(x, F.part(m)), sgn = x => F.part(x) % 2 ? -1 : 1, ord = (a, b) => a < b ? [a, b] : [b, a];
   const rect = (x0, y0, x1, y1, ...q) => { const m = (x0 + x1) / 2, [a, b] = ord(X(x0, m), X(x1, m)); k.rect(a, y0, b, y1, ...q); };

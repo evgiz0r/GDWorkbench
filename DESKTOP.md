@@ -1,10 +1,10 @@
-# DESKTOP.md -- GDLM 125 Desktop chaos
+# DESKTOP.md -- GDLM 126 Desktop chaos
 
 Evgeni picked it on 2026-12-23 out of the four samples of CONCEPTS.md round 2: "Desktop chaos", as the first of them built into a full level.
 **The idea:** he is a file that got loose on somebody's computer. The mouse pointer is always a moment behind and closes each window he leaves; every
 program turns him into what it handles. 100.6 s, 125 presses, eleven programs, own song: **Ablixa by garlagan (NG 547615, CC BY-NC-SA, 122 BPM)**.
 
-Build: `node tools/desktopchaos.js --draw` (~20 s) -> `levels/gdlm_125_desktop_chaos.gdlvl` + `.planned.json`. `--vet i/n` checks every n-th press
+Build: `node tools/desktopchaos.js --draw` (~20 s) -> `levels/gdlm_126_desktop_chaos.gdlvl` + `.planned.json`. `--vet i/n` checks every n-th press
 (run 0/3, 1/3, 2/3 side by side: ~20 s). `PLAN=1` prints where each program starts.
 
 | beat | s | program | mode | what happens |
@@ -41,4 +41,6 @@ Build: `node tools/desktopchaos.js --draw` (~20 s) -> `levels/gdlm_125_desktop_c
 
 ## Real GD
 Cleared 2 of 2 on the first try, a steady 60 fps (2026-12-23; knowledge/labs/gdlm_concepts_runs.md "Round 5"). Not installed, not uploaded.
+Played there as GDLM 125, renamed 126 the same evening (the doll house tower has 125).
+**GD's own pictures showed slivers of background past the shelves between the storeys** (grid lines and window tops between the ragged pixel edge and the black behind it, 49-63 s): since then the black goes nearly to the other storey's edge, and `T.lid` lies over a storey that is not there yet. A drawing-only change: `tools/playsame.js` says both versions play tick for tick alike.
 Open: his verdict in the viewer. GD's progress bar runs back at the two turns, as in any level with mirror turns.

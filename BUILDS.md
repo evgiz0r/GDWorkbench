@@ -343,7 +343,7 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
 - what broke: rims drawn from each wall piece's middle frayed on steep walls (now from its ends); pads invisible in the viewer (drawn in the
   floor); `score.js` / `rules.js` overflowed the stack over ~125k objects (`Math.max(...objects)`: use reduce).
 
-## GDLM 125 Desktop chaos, 2026-12-23 (cloud)
+## GDLM 126 Desktop chaos, 2026-12-23 (cloud)
 - 100 s, eleven programs, 125 presses, picked and built the same evening. Plan + walls + drawing in ~8 s, so every look round was a full rebuild;
   the no-skip check in three shares ~20 s; put with frames ~10 s; the GD runs ~6 min.
 - what worked: the run planned first on the song, then each program drawn round what stands there; one rule of colour (only hot pink kills).

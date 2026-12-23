@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// node tools/desktopchaos.js [--vet [i/n]] [--plan] [--out x.gdlvl]    -> levels/gdlm_125_desktop_chaos.gdlvl + .planned.json
+// node tools/desktopchaos.js [--vet [i/n]] [--plan] [--out x.gdlvl]    -> levels/gdlm_126_desktop_chaos.gdlvl + .planned.json
 //
-// GDLM 125 Desktop chaos (DESKTOP.md; Evgeni 2026-12-23 picked it out of the four samples of CONCEPTS.md): he is a file that got loose on
+// GDLM 126 Desktop chaos (DESKTOP.md; Evgeni 2026-12-23 picked it out of the four samples of CONCEPTS.md): he is a file that got loose on
 // somebody's computer, the mouse pointer is after him, and every program turns him into what it handles. Desktop and pop-ups (cube), the drawing
 // program (wave), copying (cube, dashes), the mail (ship), the scanner (spider), UNDO throws him back the other way into the bin (ball), REDO
 // up again into the music player (UFO), a loading wheel that turns under him (cube), the crash at double speed (wave), the chat (robot), and home.
@@ -11,7 +11,7 @@
 if (require.main === module) require("./heavy.js").claim();
 const { GD } = require("./io.js"), BP = require("../lib/beatplan.js"), CK = require("./conceptkit.js"), { Fold } = require("../lib/foldplan.js"), { O, HIDE, saw } = BP;
 const SONG = CK.songAt("547615", 48), per = SONG.period, Y0 = 330, B = 30, row = r => Y0 + r * B;
-const BASE = "levels/gdlm_125_desktop_chaos.gdlvl";
+const BASE = "levels/gdlm_126_desktop_chaos.gdlvl";
 const S = { POP: 16, PAINT: 32, COPY: 54, MAIL: 72, SCAN: 96, UNDO: 112.6, TRASH: 107, BALL: 118.2, REDO: 128.6, MUSIC: 129.4, UFO: 134.3, WAIT: 144, CRASH: 160, CHAT: 176, STOP: 192, END: 204 };
 
 function play() {
