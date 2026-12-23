@@ -37,7 +37,7 @@ const LEGS = {
 const FILL = [[2, 1, 1, 2], [2, 2], [1, 1, 1, 1], [1, 1]];
 function make(o, X) {
   const { ctx, clamp } = X, C = ctx(Object.assign({ cols: 60 }, o), 10), { R, d, mix, W, entry } = C;
-  const b0 = entry(0, 5), bandLo = Math.max(0, Math.floor(((b0 + 1) * 30 + 15 - 150) / 30)), H = bandLo + 10;
+  const b0 = entry(1, o.entry != null ? 9 : 5), bandLo = Math.max(0, Math.floor(((b0 + 1) * 30 + 15 - 150) / 30)), H = bandLo + 10;
   const sp = +o.speed || 1, CPS = 311.58 / 30 * sp, bpm = +o.bpm || 120, hb = 30 / bpm * CPS / sp;   // columns a half beat (columns are base-speed time)
   let q0 = hb; while (q0 > 2.9) q0 /= 2; while (q0 < 1.45) q0 *= 2;                                         // legs of 1.5-3 rows a unit, whatever the song
   const lo = bandLo + 0.34, low = bandLo + 1.9, hi = H - 1.9, g = (o.gapRows ?? mix(2.3, 1.5));                          // rows of air to a tube's wall

@@ -47,7 +47,7 @@ function make(o, X) {
   // hand needs for the tier (lib/flyhand.js), not a fixed air
   const phr = (o.phrases ?? 1) && o.smooth !== false && W >= 24;
   const zm = o.zoom ? clamp(+o.zoom, 0.7, 1) : phr ? R.pick([0.75, 0.8, 0.8, 0.85]) : 1;
-  const e = entry(0, zm < 1 && o.entry != null ? 8 : 5), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = zm < 1 ? bandLo + Math.ceil(BAND / zm) + 1 : bandLo + BAND;
+  const e = entry(1, o.entry != null ? (zm < 1 ? 8 : 9) : 5), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = zm < 1 ? bandLo + Math.ceil(BAND / zm) + 1 : bandLo + BAND;
   // THE AIR FOLLOWS THE TIER (g153, 2026-12-23): v2 prices a swing by the room round it, and the air was nearly the same at every tier,
   // so an easy swing read Harder: 30 units = 2.9, 45 = 1.2, 60 = 0.7, 75 = 0.6 (seed 537, the same flight, only the walls moved)
   const m = Math.max(14, Math.round(phr ? mix(76, 30) : mix(30, 14))) + (+o.airAdd || 0), gm = Math.round(mix(22, 9)) + (+o.airAdd || 0) / 2;   // units of air: along the corridor, at a gate
