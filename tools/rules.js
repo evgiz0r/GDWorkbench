@@ -57,7 +57,7 @@
 //   respawn run-in  a checkpoint respawn meets a hazard / needed press within 1.5 s (tools/respawnrun.js; Evgeni 2026-12-01)
 //   play flow      SAME / JOINS (nothing changes for long, or only at the joins), FLAT, SWEEPS, RELEASE (dash), EVEN, TAIL, ZOOM (tools/flowcheck.js)
 //   awkward        the level played badly from its route: jumps that die on the block behind the spike, modes under a second, clicks and parts
-//                  that can be ignored, holes at joins, two clicks at once (tools/awkward.js; Evgeni 2026-12-23)
+//                  that can be ignored, holes at joins, two clicks at once, moves and turns nobody can read (tools/awkward.js; Evgeni 2026-12-23)
 //   alive          LOW: skin, hazards, still, moves, zoom, objects, player against 105 popular levels (tools/alive.js)
 //   click density  mode stretches with almost no clicks (SPARSE) and long no-click joins (JOIN, 1.2 s), GAP over 1.5 s, FALL after the last press (tools/clickdensity.js; Evgeni 2026-12-01 / 12-02)
 //   on the music   mode and speed portals off the beat, the song's big hits with nothing on them (tools/beatmarks.js; Evgeni 2026-12-23)
@@ -247,7 +247,7 @@ function collect(file, opts) {
   rule("click density", () => add("click density", require("./clickdensity.js").check(file).issues));
   rule("on the music", () => { const r = require("./beatmarks.js").check(file); if (!r.skipped) add("on the music", r.issues); });
   // awkward moments, found by playing the route badly; the slow kinds (spike, unseen) are in tools/gaps.js (Evgeni 2026-12-23, GAPS.md)
-  rule("awkward", () => { try { const A = require("./awkward.js"), W = A.open(file, { at }); add("awkward", A.find(W, { only: ["trap", "double", "fast", "hole", "ignore", "useless", "short", "wait", "rush", "bare", "out", "pit"] }).map(r => `${r.kind} at ${r.t} s (block ${r.block}): ${r.text}`)); } catch (e) { if (!/no route/.test(e.message)) throw e; } });
+  rule("awkward", () => { try { const A = require("./awkward.js"), W = A.open(file, { at }); add("awkward", A.find(W, { only: ["trap", "double", "fast", "hole", "ignore", "useless", "short", "wait", "rush", "bare", "out", "pit", "lost"] }).map(r => `${r.kind} at ${r.t} s (block ${r.block}): ${r.text}`)); } catch (e) { if (!/no route/.test(e.message)) throw e; } });
   // play changes and moves as real levels do: inside the sections too, short sweeps, dashes with room to let go (Evgeni 2026-12-23; tools/flowcheck.js)
   rule("play flow", () => add("play flow", require("./flowcheck.js").check(file).issues));
   // alive to look at, as popular levels are: structures and hazards that do something, zoom that breathes, the player answered (Evgeni 2026-12-23: "nothing moves"; tools/alive.js)
