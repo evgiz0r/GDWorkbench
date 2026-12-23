@@ -1773,7 +1773,7 @@ generators were changed, for every level. **Judge a change with `node tools/flyb
 |---|---|---|
 | `smoothswing` | phrases roll / hall / flutter / tunnel, structures to swing round, walls round the flown path | 1.7 clicks/s, 6.4 rows/s up and down, moves of 5.8 rows, 1.3% of imperfect players die at normal, 0.4% at hard |
 | `motifwave` | a form such as ABAB or AABA whose letters are tube / stairs / peaks / teeth phrases, one open room or slide at most; legs of 1-3 half beats | 2.6 inputs/s, 9.8 rows/s, moves of 4.3 rows, flat 6-9% of the time, longest slide 0.25 s, 60 of 68 presses on a half beat |
-| `smoothship` | phrases roll / spires / windows / tunnel; one is mini (30%), upside down (30%) or faster (20%) | 2.4 inputs/s, 4.8 rows/s, corridor 4-7 rows with structures in it, never an unmoving pipe |
+| `smoothship` | phrases roll / spires / windows / tunnel, one of them comes back; two or three together are mini or faster, 2.4 s at least | 2.4 inputs/s, 4.8 rows/s, corridor 4-7 rows with structures in it, never an unmoving pipe |
 
 - **Never the same phrase twice running** (`tools/flyphrases.js` `cut`), and something to go over or under in the middle that grows out of the floor or
   the roof: never a loose saw or spike in the air.
@@ -1815,6 +1815,17 @@ flight at one distance through a phrase. The two kinds with a flat floor and roo
 most, in 4 pieces of 10 and never first. A slide is planned in 3 of 10, and only there (and on the way in and out) do floors hold.
 A faster stretch lasts 2.4 s (`FAST_S`), in pieces of 7.5 s or more. Phrase list with repeats: `z.phrases` {k, a, b, same}.
 
+**Ship and swing: phrases that come back, changes that last (2026-12-23, g263).** Evgeni on the full Hellgate: "moving back and forth, gravity
+portals are just really annoying", "the switch up between speeds and mini games ... is too short", "small repetitions ... where similar
+gameplays reappears".
+- **A phrase comes back** (A B A) with the same structures at the same turns, in 9 of 10 pieces of 100 columns, and is FLOWN like the first
+  time: `tools/flyphrases.js` `echo` searches the switches on the song's beats that keep closest to the first flight's line. Measured (100
+  columns, seeds 1-10): 0.58 rows away in the ship, 0.66 in the swing. Copying only the heights of the turns did not do it: 1.1 rows, where
+  any two phrases are 1.0-1.3 apart, so nobody would have seen it. A phrase further than 1.1 / 1.2 rows off is not called a repeat.
+- **A mini or faster stretch lasts 2.4 s**, over two or three phrases, at least one in a ship of 100+ columns. The portals stand where phrases
+  start, so a phrase keeps one speed. **No gravity portals** in either unless asked (`gravGates`).
+- A ship that keeps to one height (under 3.8 rows) is drawn again. Test: `node tests/flyphrases.js`.
+
 **Portals inside a flying part (2026-12-23).** A speed, size or gravity portal in a wide room could be flown past (g261). `tools/gatecatch.js`
 puts hidden copies (key 135) above and below it up to the walls, and keeps them only while the route clears; tools/handround.js runs it on
 every built level. Test `node tests/gatecatch.js`.
@@ -1832,8 +1843,8 @@ every built level. Test `node tests/gatecatch.js`.
 
 **Long pieces (2026-12-23, GDLM 130: 13 s of ship and 13 s of swing with no change, and mostly open air).** The bench judged 80 columns; a
 section of a song is often 135. Judge both (`tools/flybench.js --cols 135`). What was wrong and what it is now:
-- **Changes.** A ship of 80+ columns gets a pair of gates per ~40 columns, each pair round one phrase, small, upside down or faster in turn
-  (mostly faster: a slower phrase reads as a wait). A swing of 90+ columns always gets one pair of speed gates.
+- **Changes.** A long ship gets mini or faster stretches of 2.4 s+, about one per 65 columns, each over two or three phrases
+  (mostly faster: a slower phrase reads as a wait). A long swing always gets one pair of speed gates.
 - **Open air.** The walls stay clear of flights with one input 3 ticks early or late. Those flights ran on uncorrected to the end, so the
   further into a piece, the wider they spread and the wider the corridor: 65% of the time in 6.5+ free rows. Now a moved input's flight
   counts for 1.2 s (a hand corrects by then) and only a 1-tick shift counts to the end: 37%, no imperfect hand dies, strict windows 5+

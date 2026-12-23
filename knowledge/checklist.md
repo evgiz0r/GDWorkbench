@@ -1290,6 +1290,7 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - [ ] No saw half inside a ceiling's or floor's own row: `tools/sawblock.js --row` (the stepball / stepspider pieces still make them, genissues).
   - [ ] Cracks / lightning in a structure never cross or knot, and stop clear of its outline: `tools/actdeco.js` plans each crack whole (`CRACK_GAP`). Not caught by a tool yet on other looks.
   - [ ] No spike hidden behind a portal (Hellgate 163 s, seen only in GD's screenshots). Not caught by a tool yet.
+- A mini, faster or upside-down stretch lasts 2.4 s or more, no gravity portals back and forth, and a gameplay phrase comes back in every longer part (Evgeni 2026-12-23: "mini game sections with like one click", "really annoying", "small repetitions"). Built into motifwave, smoothship and smoothswing; `node tests/flyphrases.js` (g263).
 - **The play is told from the picture behind it** (Evgeni 2026-12-23 on Canvas Run: "it's hard to tell where the gameplay is, whether the red is the gameplay or the blue"; "not clear what I could die to"):
   - [ ] the background never has a structure's colour, is not made of shapes, and holds no round thing of an orb's size: `node tools/readplay.js <level>` (rules.js "read the play"; LOOKALIKE over 30%, BUSY over 14%, ORBLIKE).
   - [ ] one sign for "stand here" and one for "kills" through the whole level, whatever the theme; both walls of a flown part in one colour, the middle in another. Not caught by a tool yet: the same sign everywhere.
