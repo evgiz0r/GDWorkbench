@@ -15,3 +15,17 @@ Pictures (45, local/shots/towers/124 and 124_moments on the PC; GD art, not in g
 - The length label comes out as Tiny (7 s) for a 25 s level: tools/install.js works it out from x, which is folded here.
 - Small: blue and green rings overlap at the bedroom door (15.5 s); the sign on the roof is behind the progress bar at 24.1 s.
 - First second: black until past 0.7 s, dim at 1.0 s.
+
+RUN 2 (2026-12-23, level at commit cd3b8833, one run with 10 pictures at 6.15-25.0 s; the one asked at 25.3 s came after GD's end at 25.25 s)
+Cleared first try, 6060 steps. Load 148 ms, 11,444 objects. 60 fps; 1% low 57-58 up to 21 s, 20 after it from the pictures (each shot costs 30-50 ms).
+Game vs sim: same as run 1, only single ticks at the spider's teleports, then GD's end pull from 24.3 s.
+- Turns FIXED: the player's centre stays 71-76 units (2.4-2.5 blocks) from the side edge at all six turns (was 7-11); whole player, wall and
+  about 635 units (21 blocks) of the way ahead in view.
+- End STILL NOT the whole house. FARVIEW asks for 0.185, but GD stops at 0.40: 8 rows (240 units) are 192 of 640 px at 24.7 s and at 25.0 s,
+  so the view is 800 units high (0.43 at 24.2 s, still moving). The house needs about 0.18. GD seems to hold the zoom at 0.4 at least
+  (seen in this one level).
+  The aim is set for the wide view, so it now looks too low: attic, bedroom, greenhouse and part of the library are in view; roof, sign, tank,
+  kitchen, cellar stones, town and lava are not. The player is off the top from 24.2 s and comes back in GD's end pull.
+- The view never stands still long: 24.4-24.6 s, then the camera sinks another 166 units until GD ends at 25.25 s.
+- No gaps in the sky in the pictures. The length label is now right (Short, 23 s). The progress bar still runs back and forth.
+- The sign on the roof is cut off at the right edge at 23.4 s and is not seen whole in any picture.
