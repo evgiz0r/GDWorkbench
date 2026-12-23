@@ -127,7 +127,7 @@ if (require.main === module) {
   if (arg("spec", null)) { const S = require("./handpolish.js").load(arg("spec")), b = GD.makeWorld(S.objs, S.header), x = GD.run(b, sol.events).path, y = GD.run(full, sol.events).path;
     // (the dressed level may end a few ticks later: its end sign is its last object)
     if (Math.abs(x.length - y.length) < 240 && x.slice(0, y.length).every((p, i) => Math.abs(p.y - y[i].y) < 1e-6 && Math.abs(p.x - y[i].x) < 1e-6)) w = b; else console.log("edgecentre: the spec does not play as the level does, searching on the level"); }
-  if (a.includes("--soon")) { const room = +(arg("soon", 2)) || 2, noRoom = q => q.filter(x => Math.min(-x.lo, x.hi) < room); let q = soonWindows(GD, w, sol.events), bad = noRoom(q);
+  if (a.includes("--soon")) { w = GD.playWorld(w); const room = +(arg("soon", 2)) || 2, noRoom = q => q.filter(x => Math.min(-x.lo, x.hi) < room); let q = soonWindows(GD, w, sol.events), bad = noRoom(q);
     if (arg("write", null) && bad.length) { let ev = sol.events; const done = []; for (const x of bad) { const t = x.tick / 240; if (done.some(d => Math.abs(d - t) < 2)) continue; done.push(t); const r = ease(GD, w, ev, t); ev = r.events; console.log(`   eased round ${t.toFixed(2)} s: room ${r.from} -> ${r.to} ticks`); }
       if (!clears(GD, full, ev)) { console.log("edgecentre: the eased route dies on the finished level, not written"); process.exit(1); }
       fs.writeFileSync(arg("write"), JSON.stringify({ ok: true, events: ev })); q = soonWindows(GD, w, ev); bad = noRoom(q); }
