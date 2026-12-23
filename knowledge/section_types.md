@@ -1783,3 +1783,9 @@ height the flyer has to change, the next floor one box in its last column. Ship 
 so every swing read Harder. `smoothfly.js` now gives 76 units at easy down to 30 at harder: easy 0.5, normal 0.6-0.8, hard 1.2-1.3,
 harder 2.3 (blend targets .35, .78, 1.12, 2.5). The ship's median over 6 seeds is 0.9 at normal and 1.3 at hard, the wave's 0.4-0.9 and
 0.7-1.0, so neither needs a row in knowledge/tier_calib.json (`tools/tiercalib.js sweep --types smoothship,smoothswing,motifwave`).
+
+**The wave's beat and its seeds (2026-12-23).** typebuild hands a piece the beat as `beatCols` (columns a beat at that section's speed), not
+as `bpm`. `motifwave` read `bpm` only, so every wave in a built level ran at 120 a minute whatever its song; a new generator with beats
+takes both (tests/flyphrases.js "beatCols"). Its seeds also ended in the same piece: the best of 90 tries has one winner, and only a few
+tries fit the length. Now it tries until 12 good ones fit and takes any of those near the best, a faster stretch is drawn per try, and no
+slide may be the last phrase (the way out lies on the floor already). 6 of 6 normal seeds are good in tools/flybench.js.
