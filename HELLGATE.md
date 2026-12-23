@@ -480,4 +480,7 @@ His notes in one line each, and what answers them now (level and shared tool):
   each keeping a change only while the route clears. A `typebuild --run` from the brief would not give this level back: the spec is the source.
 - To dress it again: `GDLM_HEAVY_PIN=0 node --stack-size=30000 --max-old-space-size=8192 tools/make.js specs/121_hellgate_full.json --look` (5 to 7 min,
   4 to 5 GB). `tools/layoutonly.js` checks the play in 2 s; it writes the bare play to the level file, so dress after it.
+- First GD play of this build (816d8331): dead at 40.3 s, a spider's head on a ceiling slope the sim let it slide off. The sim has the rule now
+  (CLAUDE.md Calibration), slope and low roof out. In the same round the ship's way out at 105.4 s got a ramp instead of a wall (83 % of
+  imperfect hands died there, now 0; `lib/flyhand.js` over every flying part), the wall leftovers over the ship at 205.6 s are solid roof.
 - Known and left: a few saws near robot jumps, release of the dash at 166.8 s has 67 ms on its late side.

@@ -1,0 +1,8 @@
+GDLM 121 hellgate full, probe mod run of the 10:08 notes' build, commit 816d8331, 2026-12-23, Evgeni's PC, GD 2.2091
+DIED at 40.30 s (17 %), tick 9672, x 13572, spider. Cause "slope": the sim let the same head slide off it.
+0.6 s earlier the robot met its spider portal (col 451) on a pink pad (450.3, 5.1), which threw the spider up at a 45-degree ceiling slope
+1338 at (452, 8). Centre under the slope's line: 20.2 on tick 9671 (alive), 17.6 on 9672 (dead); its half 13.5 / cos 45 = 19.1.
+Game and sim within 0.04 units up to there.
+fixed    lib/physics.js CEILHEAD covers the spider (the sim dies on tick 9672 too); the slope and the low roof behind it taken out.
+fps      median 60, 1 % low 57, load 0.85 s, 148011 objects
+looks    7 screenshots (not in git): small flaws noted at 1 s, 7 s, 13 s, 19 s, 25 s

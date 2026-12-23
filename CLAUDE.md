@@ -1151,6 +1151,8 @@ Confirmed:
   degrees): the full Hellgate's GD run (2026-12-23, dead on tick 6413, a yellow pad under a sloped ceiling); the sim had pushed it down
   and gone on. lib/physics.js `CEILHEAD`, `GDLM_CEILHEAD=0` = old; the robot by the same rule is unmeasured, and so is an upside-down
   cube's head on a floor slope; `node tests/ceil_head.js`; routecheck: no saved route changes. knowledge/labs/gdlm121_full_run3.txt.
+  The spider by the same rule with its own half (13.5, so 19.1 under a 45-degree line): the full Hellgate's next GD play the same day,
+  thrown by a pink pad through its portal, dead on tick 9672 (20.2 the tick before, 17.6 then). knowledge/labs/gdlm121_full_run6.txt.
 - A wave slides down a 45-degree slope only while its box touches a D block (1755), at 7.07 (5 / cos 45) over the slope's line, from the
   tick its middle is past the floor's edge; on the first tick clear of the last D block it dies (the full Hellgate's second GD play,
   2026-12-23, dead on tick 6627; the sim had 11.2 and let it ride). So an armed floor that goes on down a slope needs D blocks down the

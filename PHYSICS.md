@@ -2205,6 +2205,11 @@ robot, normal gravity, moving up, the foot point inside the slope, no H block. O
 mirrored case (an upside-down cube falling head first onto a floor slope), a slow graze. No committed level's saved or planned
 route changes (124 levels, old rule against new). Test `node tests/ceil_head.js`; numbers knowledge/labs/gdlm121_full_run3.txt.
 
+The spider too (same level, probe attempt 1798033190590, commit 816d8331, 2026-12-23): a pink pad under a robot-to-spider portal throws it
+at a 45-degree ceiling slope; game and sim agree within 0.04 units until GD kills it on tick 9672, 17.6 under the line, alive at 20.2 the
+tick before. Its own half 13.5 gives 19.1. 22 levels with a spider and slopes: no saved or planned route changes. Still open: the robot,
+the ball rising, the mirrored case. knowledge/labs/gdlm121_full_run6.txt.
+
 ### A wave sliding from a floor onto a slope going down (2026-12-23, the full Hellgate's second GD play)
 
 GD's wave rode the 45-degree slope at 7.07 over its line (its own half 5 / cos 45, not the cube's 5 + 15 tan 22.5 = 11.2 of "Slopes"
