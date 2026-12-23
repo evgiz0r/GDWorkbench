@@ -15,7 +15,7 @@ const joined = (plan, picks, key) => plan.floors.reduce((a, f, k) => { if (f.roo
 // the end: on the roof he jumps into the chimney (HOME). A teleport takes him to a hidden lane far to the right, where he turns and runs out the last
 // seconds unseen: GD ends a level at its furthest object, and the roof runs to the left, away from it. He turns inside the
 // chimney first (a channel that runs left counts every trigger further right as passed), and that turn opens the teleport
-const HOME = { b: 392, dt: 0.62, x: 6200, run: 760 };
+const HOME = { b: 392, dt: 0.62, x: 6200, run: 1400 };
 // GD kills a player left of x -30 (knowledge/labs/gdlm125_runs.txt), so the whole house stands SHIFT further right than the plan: a hidden
 // teleport takes him there in the first ticks, straight on at the same height
 const SHIFT = 300, ENTER = 34;

@@ -1,7 +1,7 @@
 // tools/dolltower.js -- GDLM 125 dollhouse tower: the whole doll house (TOWERS.md section B). 16 floors to Mainspring, three rooms a floor
 // (another mode each) of which every attempt rolls one: 3^15 houses. Plan: tools/doll/plan.js, fold and roll: tools/doll/fold.js.
 //   node tools/dolltower.js --check [n]     every room once and n rolled houses through the physics, bare
-//   node tools/dolltower.js [--bare] [--fixed 0,1,2,...] [--out levels/lab/x.gdlvl]
+//   node tools/dolltower.js [--bare] [--fixed 0,1,2,...] [--out levels/lab/x.gdlvl]     dressed by tools/doll/art.js; --bare = the play alone
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path"), { GD, writeGdlvl } = require("./io.js"), PL = require("./doll/plan.js"), FO = require("./doll/fold.js"), { tuckEnd } = require("./islandkit.js"), BP = require("../lib/beatplan.js");
@@ -26,6 +26,10 @@ if (require.main === module) {
   if (process.argv.includes("--check")) { const runs = [0, 1, 2].map(v => plan.floors.map((f, k) => (v + k) % Math.max(1, f.rooms.length))); for (let i = 0; i < +(arg("--check") || 0); i++) runs.push(plan.floors.map(f => Math.floor(rand() * Math.max(1, f.rooms.length))));
     for (const picks of runs) { const L = bare(plan, T, { fixed: picks }), t = Date.now(); console.log(JSON.stringify(play(plan, T, L.objects, L.header, picks)), ((Date.now() - t) / 1000).toFixed(1) + " s", L.objects.length); } process.exit(0); }
   const fixed = arg("--fixed") && arg("--fixed").split(",").map(Number), L = bare(plan, T, { fixed }), picks = fixed || FO.rolled(L.objects, plan), r = play(plan, T, L.objects, L.header, picks); console.log(JSON.stringify(r));
+  if (!r.ok) process.exitCode = 1;
+  if (!process.argv.includes("--bare")) { const A = require("./doll/art.js").dress(plan, T, L), ch = new Set(), gr = new Set(); for (const q of A.objects) { for (const c of [q.color, q.props && q.props["21"], q.props && q.props["22"]]) if (c) ch.add(+c); if (q.props && q.props["57"]) for (const g of String(q.props["57"]).split(".")) gr.add(+g); }
+    L.objects = A.objects; L.header = A.header; console.log("dressed", JSON.stringify(A.counts), "channels", ch.size, "max", Math.max(...ch), "groups", gr.size, "max", Math.max(...gr), "NaN", A.objects.filter(q => !(isFinite(q.x) && isFinite(q.y))).length); if (process.argv.includes("--rooms")) for (const q of A.stats) console.log(q.join(" "));
+    if (process.argv.includes("--again")) console.log("dressed run", JSON.stringify(play(plan, T, L.objects, L.header, picks))); }
   const out = path.resolve(ROOT, arg("--out") || "levels/lab/" + BASE + ".gdlvl"), rec = GD.newRecord(NAME, "Made by evgiz0r. GitHub: evgiz0r GDWorkbench"); GD.setField(rec, "k45", "i", PL.SONG); writeGdlvl(out, rec, { header: L.header, objects: L.objects }); fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: FO.events(plan, picks) })); console.log("wrote", path.relative(ROOT, out), L.objects.length);
 }
 module.exports = { play, bare, folded, NAME, BASE };
