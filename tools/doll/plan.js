@@ -29,7 +29,7 @@ const FLOORS = [
   [228, 11, "spring", "1x", 0.45, ["ufo", "ship", "swing"]],
   [260, 9, "orbs", "1x", 0.62, ["cube", "spider", "robot"]],
   [292, 11, "lift", "1x", 0.66, ["wave", "swing", "ship"]],
-  [316, 9, "spring", "1x", 0.74, ["ball", "cube", "spider"]],
+  [316, 9, "spring", "1x", 0.74, ["robot", "cube", "spider"]],
   [340, 11, "orbs", "2x", 0.85, ["ship", "wave", "swing"]],
   [364, 9, "spring", "2x", 1.0, ["spider", "cube", "robot"]],
   [384, 9, "roof", "1x", 0.1, ["cube"]],
@@ -65,7 +65,7 @@ const attempt = (P, F, go) => { const m = P.mark(); try { go(); const len = m.le
 function foot(P, F, mode, seed, to) {
   let R = rng(seed), part = 0; const bA = Math.ceil(P.beatNow());
   const win = 1 - 0.42 * F.d, q = { base: Y0, win, tail: 0 }, half = () => R() < 0.5, moves = []; let b = P.beatNow(), guard = 0, cur = Math.round((P.on().y - Y0) / B), motif = null;
-  const quick = F.speed === "2x" ? 0.92 : 1, grid = x => Math.ceil(x * 2 - 0.05) / 2; b = grid(b + 0.35);
+  const quick = F.speed === "2x" ? 0.92 : 1, grid = x => Math.ceil(x * 2 - 0.05) / 2; b = grid(b + (mode === "robot" ? 1.1 : 0.35)); // a robot's first hazard comes after the half second of grace
   const surf = () => Math.round((P.on().y - Y0) / B), lim = u => u > 0 ? [F.f + 1, F.f + F.h - 4] : [F.f + 4, F.f + F.h - 1];
   while (b < to - 0.6 && guard++ < 90) {
     { const i = Math.floor((b - bA) / 8 + 1e-6); if (i !== part) { part = i; R = rng(seed + 977 * [0, 0, 1, 0][i % 4]); } }
@@ -117,7 +117,7 @@ function fly(P, F, mode, R, to) {
 function room(P, F, mode, seed) {
   const R = rng(seed * 7919 + F.k * 101 + 13), m0 = P.mark(), mid = row(F.f + F.h / 2), tall = Math.floor((F.h * 30 - 10) / 75), air = FLYING.includes(mode);
   let moves = null; try {
-    if (mode !== "cube") { const q = { y: mid, tall }; if (mode === "wave") q.slide = F.bS + 1.4; else q.floor = air ? 60 : 150; P.gate(mode, F.bS, q); if (mode === "wave") P.upTo(P.tickOf(F.bS + 0.75)); }
+    if (mode !== "cube") { const q = { y: mid, tall }; if (mode === "wave") q.slide = F.bS + 1.4; else q.floor = air ? 60 : Math.max(150, P.speedNow * 0.56); P.gate(mode, F.bS, q); if (mode === "wave") P.upTo(P.tickOf(F.bS + 0.75)); }
     if (air) { if (mode !== "wave") P.grow(P.on(), P.xAt(F.bS + 2.1)); moves = fly(P, F, mode, R, F.bX); if (moves) { if (P.state().grav < 0) { P.back(m0); return null; } P.gate("cube", P.beatNow() + 0.1, { y: mid, tall }); P.ground([[P.beatNow() + 0.02, "fall", { y: F.ex, x0: 80 }]], F.bX, { base: Y0, tail: 0 }); } }
     else { moves = foot(P, F, mode, seed * 7919 + F.k * 101 + 13, mode === "cube" ? F.bX - 0.5 : F.bX - 0.9); if (moves && mode !== "cube") { P.gate("cube", F.bX - 0.5, { y: mid, tall, floor: 60 }); } }
     if (moves) { const t = P.tickOf(F.bX); if (P.state().tick > t) { P.back(m0); return null; } P.ground([], F.bX, { base: Y0, tail: 40 }); P.upTo(t); if (!P.state().grounded || P.state().mode !== "cube") moves = null; }
@@ -127,7 +127,7 @@ function room(P, F, mode, seed) {
 
 // ---- what stands in a room besides what he lands on
 // the lava under and over a floor's rooms: hidden saws (the drawn lava is art.js's); every room of a floor shares them
-const LAVA = 24;
+const LAVA = 24, OPEN = 0.66; // OPEN: seconds behind a gate with nothing standing in the way
 function lava(F, x0, x1) { const out = []; for (let x = x0 + 10; x < x1; x += 18) out.push(BP.saw(x, row(F.f) + LAVA - 20, 20), BP.saw(x, row(F.f + F.h) - LAVA + 20, 20)); return out; }
 // the furniture he flies between: over and under every turn of the way, two columns wide, so high that the way through is `g` over and under
 // him; where the way is long, one more in between. -> [{x0, x1, y, dir}] (dir 1 stands on the floor, -1 hangs), y on whole rows
@@ -142,34 +142,46 @@ function columns(P, F, way, mode, ms, slack, dense, seam, lx) {
   const a = p.findIndex(ok), z = p.length - 1 - [...p].reverse().findIndex(ok), all = [[p[a].x + 40, 1], ...turns.map(i => [p[i].x, 0]), [p[z].x - 20, 1]];
   const step = dense ? 75 : 150; for (let i = all.length - 1; i > 0; i--) { const d = all[i][0] - all[i - 1][0], n = Math.floor(d / step); for (let k = 1; k < n; k++) all.splice(i, 0, [all[i][0] - d * k / n, 2]); }
   let far = -1e9;
-  for (const [x, kind] of all.sort((u, v) => u[0] - v[0])) { if (kind === 1) continue; const x0 = Math.round((x - 30) / 30) * 30, x1 = x0 + 60; if (x0 < far || x0 < p[a].x + 100 || x1 > p[z].x - 30) continue; let l = 1e9, u = -1e9;
+  for (const [x, kind] of all.sort((u, v) => u[0] - v[0])) { if (kind === 1) continue; const x0 = Math.round((x - 30) / 30) * 30, x1 = x0 + 60; if (x0 < far || x0 < p[a].x + P.speedNow * OPEN + 24 || x1 > p[z].x - 30) continue; let l = 1e9, u = -1e9;
     for (let k = Math.floor((x0 - h - 4) / STEP); k <= Math.floor((x1 + h + 4) / STEP); k++) { if (lo.has(k)) l = Math.min(l, lo.get(k)); if (hi.has(k)) u = Math.max(u, hi.get(k)); } if (l > u) continue; far = x1;
     const G = h + slack + (kind === 2 && !dense ? 10 : 0), yl = row(0) + Math.floor((l - G - row(0)) / 15) * 15, yh = row(0) + Math.ceil((u + G - row(0)) / 15) * 15; if (yl > row(F.f) + 40) out.push({ x0, x1, y: yl, dir: 1 }); if (yh < row(F.f + F.h) - 40) out.push({ x0, x1, y: yh, dir: -1 }); }
   return out;
 }
 // a column as blocks: its top row, and both sides down to the lava
-function column(F, c) { const out = [], end = c.dir > 0 ? row(F.f) : row(F.f + F.h); for (let y = c.y; c.dir > 0 ? y > end - 1 : y < end + 1; y -= c.dir * 30) out.push(...BP.strip(c.x0, c.x1, y, c.dir)); return out; }
+function column(F, c) { const out = [], end = c.dir > 0 ? row(F.f) : row(F.f + F.h); for (let y = c.y; c.dir > 0 ? y > end - 1 : y < end + 1; y -= c.dir * 30) out.push(...BP.strip(c.x0, c.x1, y, c.dir, c.slide && y === c.y)); return out; }
 
 // ---- is the room fair and does it need him? Played from the state it starts in, on a small world of its own
 // Where he could leave a press out, hold on or let go and live through what is his to do, a guard goes on the way that takes: a hazard at
 // least `clear` units off every spot the planned run passes. -> {ok, skips, lazy, tight, wins, guards: [{x, y, r}]}
 function judge(P, F, way, objs, seam, held, o = {}) {
+  const gx = (way.path.find(q => q.mode === o.mode) || way.path[0]).x + (o.mode === "cube" ? 0 : P.speedNow * 0.55);
   const near = P.objs.filter(q => q.x > seam.x - 400), T = P.tickOf(F.bX), E = way.events, end = way.end.s, air = FLYING.includes(o.mode), clear = o.clear || (air ? 40 : 47), gr = air ? 13 : 15, guards = []; let w;
   const make = () => { w = GD.playWorld(GD.makeWorld(near.concat(way.objs, objs, guards.map(g => BP.saw(g.x, g.y, g.r)), P.FAR), P.header)); }; make();
   const cp = q => ({ ...q, used: [] });
-  const run = (ev, upto, tr) => { const q = cp(seam); let j = 0, h = held; while (q.tick < upto && !q.dead) { let pr = false; while (j < ev.length && ev[j].tick <= q.tick) { h = ev[j].type === "press"; if (h) pr = true; j++; } GD.step(w, q, { press: pr, held: h }); if (tr) tr.push([q.x, q.y]); } return q; };
+  const run = (ev, upto, tr, dx = 0) => { const q = cp(seam); q.x += dx; let j = 0, h = held; while (q.tick < upto && !q.dead) { let pr = false; while (j < ev.length && ev[j].tick <= q.tick) { h = ev[j].type === "press"; if (h) pr = true; j++; } GD.step(w, q, { press: pr, held: h }); if (tr) tr.push([q.x, q.y]); } return q; };
   const off = (x, y) => { let m = 1e9; for (const p of way.path) if (Math.abs(p.x - x) < 80) m = Math.min(m, Math.hypot(p.x - x, p.y - y)); return m; };
-  const guard = (ev, upto) => { if (guards.length >= (o.guards ?? 7)) return false; const tr = []; run(ev, upto, tr); let best = null; for (let i = 0; i < tr.length; i += 3) { const [x, y] = tr[i]; if (y < row(F.f) + 30 || y > row(F.f + F.h) - 30 || x > P.xAt(F.bX) - 90 || guards.some(g => Math.hypot(g.x - x, g.y - y) < 50)) continue; const d = off(x, y); if (d >= clear && (!best || d > best.d + 6)) best = { x: Math.round(x), y: Math.round(y), r: gr, d }; if (best && x > best.x + 160) break; } if (!best) return false; guards.push(best); make(); return true; };
+  const guard = (ev, upto, dx = 0) => { if (guards.length >= (o.guards ?? 7)) return false; const tr = []; run(ev, upto, tr, dx); let best = null; for (let i = 0; i < tr.length; i += 3) { const [x, y] = tr[i]; if (y < row(F.f) + 30 || y > row(F.f + F.h) - 30 || x > P.xAt(F.bX) - 90 || x < gx || guards.some(g => Math.hypot(g.x - x, g.y - y) < 50)) continue; const d = off(x, y); if (d >= clear && (!best || d > best.d + 6)) best = { x: Math.round(x), y: Math.round(y), r: gr, d }; if (best && x > best.x + 160) break; } if (!best) return false; guards.push(best); make(); return true; };
   const good = q => !q.dead && q.grounded && q.mode === "cube" && q.grav > 0 && Math.abs(q.y - end.y) < 2, r = run(E, T), out = { ok: good(r), why: r.why, x: r.x, y: r.y, skips: [], lazy: 0, tight: 999, wins: [], guards }; if (!out.ok) return out;
   const beat = t => +((t / TPS - T0) / PERIOD).toFixed(2), pr = []; E.forEach((e, i) => { if (e.type === "press") pr.push([i, E[i + 1] ? i + 1 : -1]); });
-  for (const [a, b] of pr) { const ev = E.filter((e, i) => i !== a && i !== b); while (!run(ev, T).dead) if (!guard(ev, T)) { out.skips.push(beat(E[a].tick)); return out; } }
+  // (a little to either side too: in the folded tower a block's edge he only just misses here can carry him)
+  for (const [a, b] of pr) { const ev = E.filter((e, i) => i !== a && i !== b); for (const dx of [0, 1.6, -1.6]) while (!run(ev, T, null, dx).dead) if (!guard(ev, T, dx)) { out.skips.push(beat(E[a].tick)); return out; } }
   for (let i = 0; i + 3 < pr.length; i++) { const a = pr[i][0], t3 = E[pr[i + 3][0]].tick + 40; for (const ev of [E.slice(0, a + 1), E.slice(0, a)]) while (!run(ev, t3).dead) if (!guard(ev, t3)) { out.lazy++; return out; } }
   if (guards.length && !good(run(E, T))) { out.ok = false; out.why = "guard"; return out; }
   const lives = (ids, d) => { const ev = E.map((e, i) => ids.includes(i) ? { ...e, tick: e.tick + d } : e), t = E[ids[0]].tick; for (let i = 1; i < ev.length; i++) if (ev[i].tick <= ev[i - 1].tick) return false; const j = ids[ids.length - 1] + (air ? 1 : 99); const q = run(ev, Math.min(T, t + 260, E[j] ? E[j].tick : 1e9)); if (q.dead) (out.last = out.last || []).push(d) && out.last.push(q.why, Math.round(q.x - way.path[0].x), Math.round(q.y - row(F.f)), Math.round(off(q.x, q.y))); return !q.dead; };
   for (const [a, b] of pr) { const tap = b > 0 && E[b].tick - E[a].tick <= 14; for (const ids of tap ? [[a, b]] : b > 0 ? [[a], [b]] : [[a]]) { let u = 0, v = 0; while (u < 48 && lives(ids, -(u + 4))) u += 4; while (v < 48 && lives(ids, v + 4)) v += 4; const ms = Math.round((u + v) / TPS * 1000), side = Math.round(Math.min(u, v) / TPS * 1000); out.wins.push([beat(E[ids[0]].tick), ms, side]); out.tight = Math.min(out.tight, ms); } if (out.tight < (o.need || 0)) return out; }
-  if (air) out.hand = hand(w, way, seam, held, o.mode, T);
+  if (o.mode !== "cube") out.grace = grace(w, way, seam, held, o.mode);
+  if (air && !out.grace) out.hand = hand(w, way, seam, held, o.mode, T);
   return out;
 }
+// the half second after the gate (tools/transitions.js, the same rules): letting go, holding on and one stray tap must all live. -> "" or what kills
+function grace(w, way, seam, held, mode) {
+  const E = way.events, q = { ...seam, used: [] }; let j = 0, h = held; while (q.mode !== mode && !q.dead) { let pr = false; while (j < E.length && E[j].tick <= q.tick) { h = E[j].type === "press"; if (h) pr = true; j++; } GD.step(w, q, { press: pr, held: h }); }
+  const go = (n, down) => { const s = { ...q, used: [...q.used] }; let was = h; for (let k = 0; k < n && !s.dead && s.mode === mode; k++) { const d = down(k); GD.step(w, s, { press: d && !was, held: d }); was = d; } return s.dead; };
+  if (go(122, () => false)) return "let go"; if (go(mode === "ball" || mode === "spider" || mode === "robot" ? 182 : 122, () => true)) return "held";
+  for (let a = 0; a <= 72; a += 2) if (go(a + 86, k => k >= a && k < a + 12)) return "tap"; return "";
+}
+// a shelf under the ceiling behind the gate, so that a ball or spider turned over too early lands on something
+function shelf(P, F, way, mode) { const x = way.path.find(q => q.mode === mode).x, out = []; for (let a = Math.floor((x - 45) / 30) * 30; a < x + P.speedNow * 0.95; a += 60) out.push({ x0: a, x1: a + 60, y: row(F.f + F.h) - 30, dir: -1 }); return out; }
 // how often a hand that sees late and aims a little off dies, at the worst spot of a flown room (lib/flyhand.js), 0..1
 function hand(w, way, seam, held, mode, T) {
   const E = way.events, path = [], starts = [], q = { ...seam, used: [] }, R = rng(7); let j = 0, h = held, worst = 0;
@@ -196,11 +208,12 @@ function explore(P, F, mode, o = {}) {
     const ys = way.path.map(p => p.y), sp = (Math.max(...ys) - Math.min(...ys)) / 30 / F.h, kinds = {}; for (const k of way.moves) kinds[k] = (kinds[k] || 0) + 1;
     const levels = new Set(way.pads.map(p => Math.round(p.y))).size, most = Math.max(...Object.values(kinds)) / way.moves.length, nk = Object.keys(kinds).length;
     let v = -Math.abs(beats / pr.length - per) * 2 + sp * 1.5; if (!air) v += Math.min(5, nk) * 0.35 - Math.max(0, most - 0.5) * 2 + Math.min(6, levels) * 0.15; v -= Math.max(0, same(way.path, mode) - 5) * 0.35; for (const k of o.avoid || []) v -= (kinds[k] || 0) * 0.12; all.push({ way, v, kinds }); }
-  all.sort((a, b) => b.v - a.v); const tier = need(F, mode); let best = null;
+  all.sort((a, b) => b.v - a.v); const tier = need(F, mode) * (o.ease || 1); let best = null;
   for (const c of all) {
-    const tries = air ? [2, 10, 20].map(g => columns(P, F, c.way, mode, tier / 2 + 8, g, mode === "wave", seam, lx)) : [null];
+    const tries = air ? [2, 10, 20].map(g => columns(P, F, c.way, mode, tier / 2 + 8, g, mode === "wave", seam, lx)) : mode === "ball" || mode === "spider" ? [[], shelf(P, F, c.way, mode)] : [null];
     for (const cols of tries) { const objs = lx.concat(...(cols || []).map(q => column(F, q)), air ? [] : c.way.pads.flatMap(p => p.dir ? BP.strip(p.x0, p.x1, p.y - p.dir * 30, p.dir) : [])), r = judge(P, F, c.way, objs, seam, false, { mode, need: tier });
       if (!r.ok) { no("walls:" + (r.why || "").slice(0, 12)); continue; } if (r.skips.length) { no("skip"); break; } if (r.lazy) { no("lazy"); break; } if (r.tight < tier) { no("tight"); if (process.env.WHY) console.log("     tight", JSON.stringify(r.wins[r.wins.length - 1]), JSON.stringify(r.last.slice(-10)), c.way.moves.join(" ").slice(0, 60)); continue; }
+      if (r.grace) { no("grace: " + r.grace); continue; }
       if (process.env.HAND) console.log("     hand", mode, r.hand); if (r.hand > HAND[mode]) { no("hand"); continue; }
       best = Object.assign(c, { cols, objs, r }); break; }
     if (best) break; }
@@ -216,7 +229,7 @@ function house(o = {}) {
     if (P.speedNow !== BP.V[F.speed]) P.die("speed");
     P.upTo(P.tickOf(F.bS)); if (k === 0) P.pre = JSON.parse(JSON.stringify(P.mark().len && Object.fromEntries(Object.keys(P.mark().len).map(q => [q, P[q]])))); const rooms = []; const seam = P.copy(); log(`floor ${k}  beats ${F.b0}-${F.b1}  ${F.speed}  ${F.way}  rows ${F.f}-${F.f + F.h}  at ${Math.round(seam.x)},${Math.round(seam.y)} ${seam.grounded ? "" : "IN THE AIR"}`);
     if (F.way === "roof") { const m = P.mark(), b = Math.ceil(F.bS + 0.6); P.ground([[b, "jump", { y: F.f + 1, spikes: 1 }], [b + 2, "jump", { y: F.f + 2 }], [b + 4, "jump", { y: F.f + 1 }]], END, { base: Y0, tail: 400 }); P.upTo(P.tickOf(END)); const up = P.back(m); P.take(up); out.push({ F, seam, rooms, up }); break; }
-    const avoid = []; F.modes.forEach((mode, v) => { let e; for (let r = 0; r < 4; r++) { e = explore(P, F, mode, { seed: v + (o.seed || 0) * 7 + r * 3, avoid }); if (e.best) break; } if (e.best) { rooms.push({ mode, ...e.best }); avoid.push(...Object.keys(e.best.kinds).filter(q => q !== "jump")); }
+    const avoid = []; F.modes.forEach((mode, v) => { let e; for (let r = 0; r < 4; r++) { e = explore(P, F, mode, { seed: v + (o.seed || 0) * 7 + r * 3, avoid, ease: 1 - r * 0.05, ...(r ? { tries: 700, keep: 60 } : {}) }); if (e.best) break; } if (e.best) { rooms.push({ mode, ...e.best }); avoid.push(...Object.keys(e.best.kinds).filter(q => q !== "jump")); }
       log(`   ${mode.padEnd(6)} ${e.best ? `seed ${e.best.way.seed}  presses ${e.best.way.events.filter(q => q.type === "press").length}  tightest ${e.best.r.tight} ms, ${e.best.r.guards.length} guards (needs ${Math.round(need(F, mode))})  ${e.best.way.moves.join(" ").slice(0, 110)}` : "NONE"}  [${e.n} planned; ${Object.entries(e.why).map(q => q.join(" ")).join(", ")}]`); });
     log(`   ${Math.round((Date.now() - t) / 100) / 10} s`); if (!rooms.length) throw new Error("floor " + k + " has no room"); const ends = new Set(rooms.map(r => [r.way.end.s.x, r.way.end.s.y, r.way.end.s.vy, r.way.end.s.grounded, r.way.end.s.mode].join())); if (ends.size > 1) log("   !! rooms end differently: " + [...ends].join(" | "));
     P.take(rooms[0].way); const m = P.mark(), nx = FLOORS[k + 1]; WAYS[F.way].go(P, F.b1, BASES[k + 1]); if (nx[3] !== F.speed) { const x = P.state().x; P.put(BP.O(BP.ID[nx[3]], x + 45, row(BASES[k + 1] + 2.5))); P.gates.push({ kind: nx[3], x: x + 45, y: row(BASES[k + 1] + 2.5) }); const v = BP.V[nx[3]]; let i = 0; for (;;) { const a = P.state().x; P.go(false); if (Math.abs((P.state().x - a) * TPS - v) < 1) break; if (++i > 90) P.die("speed gate missed"); } P.speedNow = v; }

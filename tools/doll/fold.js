@@ -59,7 +59,8 @@ function level(plan, T, o = {}) {
     const rise = way(k).filter(p => k + 1 < n && p.x < T.S[k + 1]).map(p => [T.x(p.x, k), p.y]), inWay = w => rise.some(([a, b]) => Math.abs(a - w.x) < 38 && Math.abs(b - w.y) < 36);
     for (const q of f.up ? f.up.objs : []) { const j = T.at(q.x), w = T.obj(q, j); if (j > k && q.id === 1 && inWay(w)) { T.floors[j].lid = Math.max(T.floors[j].lid || 0, q.x + 15 - T.S[j]); out.push(inG(w, G.up(j))); continue; } out.push(j > k && early(q, j) ? inG(w, G.up(j)) : w); }
     // the lava on the floor and through the ceiling, off every way he passes, and a wall behind the turn for whoever misses the way up
-    const near = [...way(k), ...(k ? way(k - 1) : plan.pre.path), ...f.rooms.flatMap(r => r.way.path.slice(0, 200).concat(r.way.path.slice(-120)))].filter((_, i) => i % 4 === 0).map(p => [T.x(p.x), p.y]), free = (x, y, r) => !near.some(([a, b]) => Math.abs(a - x) < 60 && Math.abs(b - y) < 60 && Math.hypot(a - x, b - y) < r + 27);
+    const spots = ps => ps.filter((_, i) => i % 4 === 0).map(p => [T.x(p.x), p.y]), near = spots([...way(k), ...(k ? way(k - 1) : plan.pre.path)]), inside = spots(f.rooms.flatMap(r => r.way.path));
+    const by = (list, x, y, d) => list.some(([a, b]) => Math.abs(a - x) < 60 && Math.abs(b - y) < 60 && Math.hypot(a - x, b - y) < d), free = (x, y, r) => !by(near, x, y, r + 27) && !by(inside, x, y, r + 18); // the rooms were flown over the lava (plan.js), so there it only keeps off his box
     if (!k) for (let x = 330; x < t.x0 + 8; x += 20) if (free(x, t.y0 + 4, 20)) out.push(BP.saw(x, t.y0 + 4, 20)); // the garden ends in thorns below
     if (k < n - 1) { for (let x = t.x0 + 12; x < t.x1 - 8; x += 20) for (const [y, r] of [[t.y0 + 4, 20], [t.y1 - 4, 20]]) if (free(x, y, r)) out.push(BP.saw(x, y, r));
       const yT = T.path[T.tickOf(f.F.b1)].y; for (let y = t.y0 + 20; y < Math.min(t.y1 - 10, yT - 62); y += 20) out.push(BP.saw(t.to + t.dir * 13, y, 12)); }
