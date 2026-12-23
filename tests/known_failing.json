@@ -17,12 +17,14 @@
  "outlooplab": "the outside ring's plan dies on a saw after 2 laps",
  "palettecheck": "GDLM 76 dressed: 2 sections with a colour discord",
  "playcut": "needs an NVIDIA video encoder",
+ "portalpass": "GDLM 78 has a saved route again since 2026-12-23, and on it two gravity portals in its wave can be flown past (blocks 147 and 192): tools/portalpass.js --fix, then a new make",
  "portalreact": "the stair path has no press right after a gravity portal any more (seeds 1-3): needs another example",
  "portalskip": "the short Hellgate: 2 ways in are not framed in the middle by the newer camera rules",
  "prisonv4": "over 7 minutes",
- "saved_routes": "levels 100-103 have no route that clears today: the lives versions count a respawn as progress, so repair the version without lives and add them again",
+ "saved_routes": "the lives towers GDLM 102 and 105, 44 auto, 44 auto hover, 44 easy, 44 gameplay seeded / full and the Snow Games sketch have no route that clears today (tools/routefix.js --solve does not get through)",
  "sectiongen": "over 7 minutes: every type is solved",
  "snapshot_offline": "needs local/phone, which is only on the owner's computer",
  "storyfight": "over 7 minutes: the search does not get past the boss wraith",
+ "towers": "the doll house made again by tools/dollhouse.js dies on a saw at tick 3638 (the level in levels/ clears): the builder's shared code changed under it",
  "viewer_beats": "needs the songs, which are only on the owner's computers"
 }

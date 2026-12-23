@@ -310,6 +310,17 @@ The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make
 - A field that holds object indices inside a state goes into `STATE_REFS` (lib/physics.js), or carried windows are lost when an
   object is inserted before it. Changing physics, difficulty or incsolve empties every window cache once.
 
+- **The human plan of a solved run** (lib/natural.js, lib/difficulty.js), the longest part of `make` on a level with no route and of
+  `routefix --solve`. After a flying stretch was flown anew the search went on past the point where it was back on the old route's exact
+  state; it stops there now. And a window was measured again whenever the state differed in something that is not read (the drawn trail,
+  the wave's last rise outside wave, a head hit after the button was up); the cache's key leaves those out. CPU: GDLM 99 90 -> 36 s, 113
+  Rainbow Road's bare layout 281 -> 132 s, 116 and 78 5-7% less, 114 (all flying) 4% more. Same route on 99, 78 and 116; 113 has 138 presses
+  against 139 and costs 2% more (7.23 / 7.08), its tightest windows the same.
+- **A saved route for every level**: on 2026-12-23 32 of 105 levels in levels/ failed tests/saved_routes.js. `node tools/routefix.js
+  <levels> --solve --jobs 3` solved, mended or borrowed them (1-60 s of search a level, 40-370 s with the human plan and every timing window,
+  beside other jobs); `--taps` split long holds (11 levels, 1-30 s each). What is left is in tests/known_failing.json.
+- **`tools/testall.js`-size checks**: tests/saved_routes.js runs in 4 processes on play worlds (over 2 min -> 43 s).
+
 ## A deco-only change (2026-12-01, Evgeni: "no 14minutes" for a Hellgate re-deco)
 
 The deco pass alone (`decochunk.js build --spec specs/44_hellgate_short.json --only h` = make.js --look on the saved route)
@@ -645,6 +656,9 @@ same order), and a moved copy is kept on its object while its offset stays (no c
 same presses and steps on all 21 cases: move_c_crowd_1 1.88 -> 0.75 s, move_c_1 0.62 -> 0.38 s, the whole bench 75.0 ->
 68.7 s. Tried and dropped: a moves-only shortcut past poseOf (no gain, and (x + dx) - x is not always dx in floats).
 Next: re-time Deadlocked on the PC (confirmation only); a y cull of far moving objects needs every caller checked first.
+
+**The long levels** (`run --modern`, 2026-12-23): the 24 cases above end in 0.1-15 s, so a slowdown on a real level of today did not show.
+`--modern` solves six instead, on the play world, from nothing: BENCHTABLE
 
 ## Per section, one level deeper (2026-11-29)
 
