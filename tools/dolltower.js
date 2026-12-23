@@ -13,10 +13,10 @@ const bare = (plan, T, o) => FO.level(plan, T, o);
 
 // the folds measured in the physics: floor by floor the tower is set where the run really is after each turn
 function folded(plan) {
-  const f = path.join(ROOT, "specs/125_dollhouse_folds.json"), key = plan.floors.map(q => Math.round(q.seam ? q.seam.x || 0 : 0) + ":" + q.rooms.length).join(",") + "|" + Math.round(FO.pathOf(plan).length), old = fs.existsSync(f) && JSON.parse(fs.readFileSync(f, "utf8")); if (old && old.key === key) return FO.tower(plan, old.nudge);
+  const f = path.join(ROOT, "specs/125_dollhouse_folds.json"), key = plan.floors.map(q => Math.round(q.seam ? q.seam.x || 0 : 0) + ":" + q.rooms.length).join(",") + "|" + Math.round(FO.pathOf(plan).length) + "|" + FO.SHIFT, old = fs.existsSync(f) && JSON.parse(fs.readFileSync(f, "utf8")); if (old && old.key === key) return FO.tower(plan, old.nudge);
   const nudge = plan.floors.map(() => 0), picks = nudge.map(() => 0), p = FO.pathOf(plan, picks);
-  for (let k = 1; k < plan.floors.length; k++) for (let i = 0; i < 5; i++) { const T = FO.tower(plan, nudge), t = T.tickOf(plan.floors[k].F.b0) + 40, L = bare(plan, T, { fixed: picks }), r = GD.run(GD.makeWorld(L.objects, L.header), FO.events(plan, picks), { until: t + 1 });
-    if (!r.path[t]) { console.log("!! the folded run ends before floor " + k, JSON.stringify(nudge), JSON.stringify([r.path.length, t, r.why, r.killer, GD.worldXY(r.path[r.path.length - 1])])); break; }; const d = GD.worldXY(r.path[t])[0] - T.x(p[t].x, k); if (Math.abs(d) < 0.03) break; nudge[k] += d; }
+  for (let k = 0; k < plan.floors.length; k++) for (let i = 0; i < 5; i++) { const T = FO.tower(plan, nudge), t = k ? T.tickOf(plan.floors[k].F.b0) + 40 : 60, L = bare(plan, T, { fixed: picks }), r = GD.run(GD.makeWorld(L.objects, L.header), FO.events(plan, picks), { until: t + 1 });
+    if (!r.path[t]) { console.log("!! the folded run ends before floor " + k, JSON.stringify(nudge), JSON.stringify([r.path.length, t, r.why, r.killer, GD.worldXY(r.path[r.path.length - 1])])); break; }; const d = GD.worldXY(r.path[t])[0] - T.x(p[t].x, k); if (Math.abs(d) < (k ? 0.03 : 0.004)) break; nudge[k] += k ? d : -d; }
   nudge.forEach((v, k) => { nudge[k] = +v.toFixed(3); }); fs.writeFileSync(f, JSON.stringify({ key, nudge }) + "\n"); return FO.tower(plan, nudge);
 }
 
