@@ -59,3 +59,12 @@
   first wave he turned at row 0.97 (24.5 s) and 0.01 (26.5 s) of the screen, 0.08 s each (`tools/logframe.js`, GD's own camera).
   The wave now has zoom 0.80 (was 0.86), and a painting zoomed out under 0.9 leans in 0.05 before its gate, not 0.1; the frames
   reach further up and down so their ends stay out of the wider view. Same play tick for tick.
+
+## Runs of 2026-12-23, fourth version (commit 7e3f1590): 13 attempts, 13 as the sim said
+
+Nearer walls in the flown parts, a boat through the mini gate, shorter waits. The route, every press 42 ms early and 42 ms late, and the button
+held at 15.8, 31.7 and 37.0 s cleared; held 0.8 s at 21.1, 26.4, 42.2, 47.5, 52.8, 55.4 and 58.0 s died at the sim's tick or one before it.
+
+- 27 screenshots. One flaw no check had named: at 9.2 s the hanging column's lit cap covered the top half of the cube. GD draws T layers over
+  the player, our viewer drew the player over everything. Fixed in the painter (a hanging column is now the standing one upside down), in the
+  viewer (lib/scene.js) and in tools/overplayer.js, which then also named the boats: they hid half the sliding wave. Boats are on B1 now.

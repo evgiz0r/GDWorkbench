@@ -68,5 +68,8 @@ exactly on the beat. In the last hall hangs his own portrait, with the name plat
 - A steep edge needs its hidden saws closer together, and the end of a slide needs one right after it: a wave that just let go fell through
   there and flew under the whole picture. tests/gallery.js now tries five ways out of every flown part from every quarter second.
 
+- GD draws the player between the B and the T layers: a cap that lights up, or a deck he sinks into, goes on B1 or stays inside its block. The
+  fourth GD run showed a cap over half the cube that our viewer had drawn behind him; the viewer (lib/scene.js) and tools/overplayer.js now show it.
+
 ## Where it stands
 See the bottom lines of this file's git log and knowledge/labs/gdlm122_runs.md for the GD runs.

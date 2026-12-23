@@ -56,11 +56,13 @@ S.hall = (q, Z, out) => {
     const t = Math.max(0.42, c.tAt(x - 250)), b = Math.round((t - 0.4225) / 0.659362 * 2) / 2, xt = c.xAt(0.4225 + b * 0.659362); Z.al(xt, sh, 0, 0.12); Z.al(xt, on, 1, 0.08); });
   // marble plinths and display cases
   const cases = [["#d9d6e2", "#b9b4c9", "#8f89a6"], ["#7b4a2c", "#5f3720", "#44260f"]];
-  solids(q, Z, { rise: 90, draw: (p, y0, y1, zo, g) => { const w = p.b - p.a, wood = w > 250, [a, b, d] = cases[wood ? 1 : 0], z = "T1"; rect(p.a - 3, y0, p.b + 3, y1 - 6, INK, z, zo, g); rect(p.a, y0, p.b, y1, a, z, zo + 1, g); rect(p.b - 13, y0, p.b, y1, d, z, zo + 2, g); rect(p.a + 1.5, y1 - 26, p.b - 1.5, y1 - 21, d, z, zo + 6, g);
+  // a hanging one is the same thing upside down: marble cap and light on the side he rides (it was drawn standing, its light over him: GD, 2026-12-23)
+  const side = (p, y0, y1) => { if (p.dir > 0) return Z; const f = v => y0 + y1 - v; return { rect: (a, u, b, v, ...o) => Z.rect(a, Math.min(f(u), f(v)), b, Math.max(f(u), f(v)), ...o), bar: (a, u, b, v, ...o) => Z.bar(a, f(u), b, f(v), ...o) }; };
+  solids(q, Z, { rise: 90, draw: (p, y0, y1, zo, g) => { const { rect, bar } = side(p, y0, y1); const w = p.b - p.a, wood = w > 250, [a, b, d] = cases[wood ? 1 : 0], z = "T1"; rect(p.a - 3, y0, p.b + 3, y1 - 6, INK, z, zo, g); rect(p.a, y0, p.b, y1, a, z, zo + 1, g); rect(p.b - 13, y0, p.b, y1, d, z, zo + 2, g); rect(p.a + 1.5, y1 - 26, p.b - 1.5, y1 - 21, d, z, zo + 6, g);
       const n = Math.max(1, Math.round((w - 20) / (wood ? 92 : 64))), s = (w - 14) / n; for (let k = 0; k < n; k++) { const x = p.a + 7 + k * s; rect(x + 5, y0, x + s - 5, y1 - 36, b, z, zo + 3, g); rect(x + 9, y0, x + s - 9, y1 - 40, wood ? "#6b4026" : "#cbc7d8", z, zo + 4, g); if (!wood) for (let u = x + 15; u < x + s - 13; u += 11) rect(u, y0, u + 4, y1 - 46, b, z, zo + 5, g); }
       rect(p.a - 3, y1 - 21, p.b + 3, y1, INK, z, zo + 7, g); rect(p.a, y1 - 18, p.b, y1, wood ? "#a56a3c" : "#f3f1f8", z, zo + 8, g); rect(p.a, y1 - 4, p.b, y1, wood ? "#e0a463" : "#ffffff", z, zo + 9, g);
       const m = (p.a + p.b) / 2; if (!wood && w > 60) { bar(p.a + 8, y1 - 9, p.a + 8 + w * 0.3, y1 - 14, 1.4, "#b9b4c9", z, zo + 10, g); bar(p.b - 10 - w * 0.34, y1 - 7, p.b - 10, y1 - 12, 1.4, "#c9c5d6", z, zo + 10, g); rect(m - 20, y1 - 61, m + 20, y1 - 43, INK, z, zo + 7, g); rect(m - 18, y1 - 59, m + 18, y1 - 45, GOLD, z, zo + 8, g); rect(m - 12, y1 - 54, m + 12, y1 - 52, GOLDDK, z, zo + 9, g); rect(m - 8, y1 - 50, m + 6, y1 - 48.4, GOLDDK, z, zo + 9, g); } },
-    lit: (p, zo, g) => { rect(p.a, p.y - 18, p.b, p.y, GOLDHI, "T1", zo, g); if (p.b - p.a <= 250) rect((p.a + p.b) / 2 - 17, p.y - 58, (p.a + p.b) / 2 + 17, p.y - 46, "#fff3cf", "T1", zo + 8, g); grad(p.a, p.b, p.y, 26, "#ffe09a", "B1", 300, g, 0.5); } });
+    lit: (p, zo, g) => { const { rect } = side(p, 2 * p.y, 0); rect(p.a, p.y - 18, p.b, p.y, GOLDHI, "T1", zo, g); if (p.b - p.a <= 250) rect((p.a + p.b) / 2 - 17, p.y - 58, (p.a + p.b) / 2 + 17, p.y - 46, "#fff3cf", "T1", zo + 8, g); grad(p.a, p.b, p.y, p.dir * 26, "#ffe09a", "B1", 300, g, 0.5); } });
   // the alarm: beams of red light over the floor and under the lamps
   for (const dir of [-1, 1]) { const st = Z.steps(q, dir, 150); st.forEach((s, i) => { const far = dir < 0 ? q.lo - 60 : q.hi + 60, y = s.y; rect(s.a, Math.min(y, far), s.b, Math.max(y, far), "#240a14", "B1", 100, null, { opacity: 0.86 });
       for (const [k, w, o] of [[0, 9, 0.45], [18, 6, 0.35], [36, 5, 0.25], [58, 4, 0.18]]) { rect(s.a, y + dir * (k) - w / 2, s.b, y + dir * k + w / 2, RED, "B1", 110, null, { opacity: Math.min(1, o + 0.25) }); rect(s.a, y + dir * k - 1.4, s.b, y + dir * k + 1.4, k ? "#ff7a80" : RIM, "B1", 111, null, { opacity: k ? 0.5 : 1 }); }
@@ -129,14 +131,14 @@ function seaPainter(q, Z, k) {
     let nf = 0; for (let x = q.x0 + 34; x < q.x1 - 34; x += 27 + R() * 15) { const gs = swell[nf++ % 3], y = f(x), s = 0.75 + R() * 0.55, m = (f(x + 8) - f(x - 8)) / 16, a = Math.atan(m) * 57.3, lean = dir < 0 ? 28 : -28; for (const [dx, dy, l, w] of [[0, 3, 25, 12], [11, 7, 15, 8], [-9, 1, 16, 9]]) { dab(x + dx * s, y - dir * dy * s, l * s + 5, w * s + 5, a + lean, k.ink, "B1", 119, gs); dab(x + dx * s, y - dir * dy * s, l * s, w * s, a + lean, k.foam, "B1", 124, gs); } dab(x + 2, y + dir * 6, 15 * s, 5 * s, a + lean, k.foamDk, "B1", 125, gs); } }
   boats(q, Z, k);
 }
-// the long boats a wave slides on
+// the long boats a wave slides on; behind him (B1, over the sea): his arrow sinks half into the deck he slides along, GD would hide it on a T layer
 function boats(q, Z, k) {
-  const { rect, tri, disk, bar } = Z; solids(q, Z, { rise: 0, draw: (p, y0, y1, zo, g) => { const y = p.y, z = "T1", a = p.a, b = p.b, H = 20, L = p.cut ? 0 : 34;
+  const { rect, tri, disk, bar } = Z; solids(q, Z, { rise: 0, draw: (p, y0, y1, zo0, g) => { const zo = zo0 + 400; const y = p.y, z = "B1", a = p.a, b = p.b, H = 20, L = p.cut ? 0 : 34;
       rect(a, y - H - 3, b, y, INK, z, zo, g); rect(a, y - H, b, y - 3, k.boat, z, zo + 1, g); rect(a, y - 7, b, y, k.boatHi, z, zo + 2, g); rect(a, y - 9, b, y - 7, INK, z, zo + 3, g); rect(a, y - H, b, y - H + 5, k.boatDk, z, zo + 2, g);
       for (let x = a + 26; x < b - 20; x += 34) { rect(x - 1.5, y - H, x + 1.5, y - 9, k.boatDk, z, zo + 3, g); }
       for (const [on, x, s] of [[p.a > q.x0 + 1, a, -1], [p.b < q.x1 - 1, b, 1]]) if (on) { const u = x + s * 40; tri(Math.min(x, u), Math.max(x, u), y, -H - 3, INK, z, zo, g, s < 0 ? 1 : 0); tri(Math.min(x, u) + (s < 0 ? 7 : 0), Math.max(x, u) - (s > 0 ? 7 : 0), y - 2, -H + 2, k.boat, z, zo + 1, g, s < 0 ? 1 : 0); }
     },
-    lit: (p, zo, g, x) => { for (let i = 0; i < 5; i++) disk(x - 26 + i * 13, p.y + 3 + 5 * Math.sin(i * 0.8), 16, 9, k.foam, "T1", zo, g); } });
+    lit: (p, zo0, g, x) => { for (let i = 0; i < 5; i++) disk(x - 26 + i * 13, p.y + 3 + 5 * Math.sin(i * 0.8), 16, 9, k.foam, "B1", zo0 + 440, g); } });
 }
 const PRINT = { sky: ["#dcc99f", "#e3d3ac", "#ead9b4", "#efe3c6"], mount: 0.62, mt: "#5f7fa3", far: ["#7fa3bf", "#4d7ba8"], farHi: ["#a9c4d2", "#7fa3bf"], sea: "#1a417a", lines: [[24, 8, "#3f74ad"], [44, 6, "#8fb6cc"], [66, 9, "#2c5c98"], [92, 6, "#5f93bd"], [118, 8, "#234f8a"]], foam: "#f8f4e8", foamDk: "#a8c3d0", ink: "#0f2344", boat: "#c98d4a", boatHi: "#f3cf8f", boatDk: "#8c5828" };
 S.wave = (q, Z) => seaPainter(q, Z, PRINT);
