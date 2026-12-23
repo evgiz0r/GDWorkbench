@@ -84,13 +84,14 @@ Centre: the player in 44% (538 = -1), the camera area in about 27% (-3). Easing 
 
 ## Event triggers (3604: key 430 = the event, 51 = the group it spawns)
 
-1-5 landings (feather to hard), 7 / 8 orb touched / used, 9 pad, 10 / 11 gravity turned / back, 12 jump, 13 / 14 robot boost, 15 UFO
-jump, 16 / 17 ship boost, 18 spider, 19 ball, 20 swing, 69 / 70 press / release. Read from how levels use them.
+1-5 landings (feather to hard), 7 / 8 orb touched / used, 9 pad, 10 / 11 gravity turned / back, 12 jump, 13 / 14 robot jump / let go, 15 UFO
+jump, 16 / 17 ship boost, 18 spider, 19 ball, 20 swing, 21 / 22 wave push / release, 69 / 70 press / release. Checked in GD per mode (tools/fxmodeslab.js).
 - One listener per event for the level; each reaction has a small "window" group, off at the start and on only while the player is at
   that structure, or every platform would answer every jump (fxkit `listener`, `windowOf`).
 - The way back is never gated, so nothing stays displaced. Only deco moves: a solid that moves changes the play.
 - The checker fires 69 / 70 only (they can drive gameplay). The viewer draws the rest by reading the route (lib/vfx.js `playEvents`).
-- **Not checked in GD yet**: that a listener fires on every landing, and that the 3016 streak sits right in every mode (LABS.md).
+- **Checked in GD 2026-12-23** (LABS.md "fxkit lab and fxmodes lab"): listeners fire on every landing and jump in every mode, and the 3016
+  streak stays on the player in every mode, size, speed and gravity.
 
 ## Open
 
