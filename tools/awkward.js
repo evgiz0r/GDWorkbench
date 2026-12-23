@@ -170,7 +170,7 @@ const CHECK = {
             const up = path[Math.min(L.end, s.tick + 10)].y + off, e = up - s.y; press = false; cool--;
             if (q.mode === "wave") { const want = held ? e > -3 : e > 3; press = want && !held; held = want; }
             else if (q.mode === "ship") { const pr = s.y + s.vy * 12 * 0.9, want = path[Math.min(L.end, s.tick + 24)].y + off > pr; const z = s.grav < 0 ? !want : want; press = z && !held; held = z; }
-            else if (q.mode === "swing") { const pr = s.y + s.vy * 14 * 0.9, tgt = path[Math.min(L.end, s.tick + 24)].y + off, needUp = tgt > pr + 4, needDn = tgt < pr - 4; held = false; if (cool <= 0 && ((needUp && s.grav > 0) || (needDn && s.grav < 0))) { press = held = true; cool = 24; } }
+            else if (q.mode === "swing") { const N = 40, pr = s.y + 0.225 * (s.vy * N - Math.sign(s.grav) * 0.086 * N * N / 2), miss = path[Math.min(L.end, s.tick + N)].y + off - pr; held = false; if (cool <= 0 && (s.grav > 0 ? miss > 20 : miss < -20)) { press = held = true; cool = 30; } } // where this fall ends up, gravity and all (from lib/flyhand.js, PR 838)
             else { const pr = s.y + s.vy * 20, tgt = path[Math.min(L.end, s.tick + 24)].y + off; held = false; if (cool <= 0 && (s.grav > 0 ? pr < tgt - 14 : pr > tgt + 14)) { press = held = true; cool = 24; } }
             GD.step(w, s, { press, held }); }
           if (s.dead) { dead++; if (s.killer) L.killers.add(s.killer); } } fly.push({ t, v: dead / n, mode: q.mode }); } }
