@@ -134,7 +134,8 @@ function plan(seed = 1) {
         if (kind === "swing") { m.pr = true; m.tap = 12; } else { m.h = !n.h; m.pr = m.h; } nx.push(m); }
       nx.sort((a, c) => c.sc - a.sc); const seen = new Set(); beam = []; for (const n of nx) { const key = [Math.round(n.s.y / 6), Math.round((n.s.vy || 0) * 2), n.h, n.s.grav, n.since, n.runs[n.runs.length - 1]].join(); if (seen.has(key)) continue; seen.add(key); beam.push(n); if (beam.length >= 1200) break; }
       if (!beam.length) die(kind + " search ran dry at " + b + " y " + Math.round(s.y - o.mid) + " vy " + (s.vy || 0).toFixed(1)); }
-    const top = beam[0], Te = tickOf(b1) - (o.early || 0), set = new Set(top.ev); let h = held, k = 0; while (s.tick < Te) { if (set.has(s.tick)) { if (kind === "swing") k = 13; else h = !h; } if (kind === "swing") { h = k > 0; k--; } go(h); if (s.dead) die(kind + " dies"); }
+    const top = beam[0], Te = tickOf(b1) - (o.early || 0);
+    const set = new Set(top.ev); let h = held, k = 0; while (s.tick < Te) { if (set.has(s.tick)) { if (kind === "swing") k = 13; else h = !h; } if (kind === "swing") { h = k > 0; k--; } go(h); if (s.dead) die(kind + " dies"); }
     return top.sc; };
   // ---- the ship: the ravine, then the cave (a gate over, a gate back)
   let score = 0; const flipAt = b => { const g0 = s.grav; gate(g0 === 1 ? "up" : "down", xAt(b), s.y + (s.vy || 0) * 7, { tall: true }); let q = 0; while (s.grav === g0 && q++ < 60) go(held); if (s.grav === g0) die("no gravity flip"); };
@@ -143,9 +144,12 @@ function plan(seed = 1) {
     for (let i = objs.length - 1; i >= 0; i--) { const o = objs[i]; if ((o.id === 1 || o.id === 1755) && o.x > xe - 15 && Math.abs(o.y - (last.y - 15)) < 9) objs.splice(i, 1); } last.x1 = xe; put(...strip(xe - 60, xe, last.y, 1, true));
     { put(O(ID.ship, xg, last.y + 60, FREE), O(ID.ship, xg, last.y - 30, FREE)); const q = copy(s); let k = 0; while (q.mode !== "ship" && k++ < 200 && !q.dead) GD.step(w, q, { press: false, held: false }); objs.length -= 2; if (q.mode !== "ship") die("no ship at the ravine"); ice(q.x - 20, xAt(SEC.ravine + 1.6), Math.round(q.y - 17), 1); }
     gate("ship", xg, last.y + 60); enter("ship"); const mid = last.y + 97, F = { mid, amp: 125, leg: 130, vmax: 4, gap: 1, early: 30 };
-    score += search("ship", SEC.cave + 2, { ...F, endV: 1.2, quietEnd: 1 }); flipAt(SEC.cave + 2); score += search("ship", SEC.cave + 9, { ...F, endV: 1.2, since: 0.5, quietEnd: 1 }); flipAt(SEC.cave + 9); score += search("ship", SEC.park, Object.assign({}, F, { early: 30, since: 0.5, endY: mid - 40, endV: 1, quietEnd: 1.5 })); }
+    score += search("ship", SEC.cave + 2, { ...F, endV: 1.2, quietEnd: 1 }); flipAt(SEC.cave + 2); score += search("ship", SEC.cave + 9, { ...F, endV: 1.2, since: 0.5, quietEnd: 1 }); flipAt(SEC.cave + 9); score += search("ship", SEC.park - 2, { ...F, since: 0.5, early: 0, endY: mid + 20, endV: 0.6, quietEnd: 1 });
+    // out of the cave on ice: he lets go, comes down on a long shelf and glides to the gate (three beats of coasting with no floor left 80 ms)
+    { const q = copy(s), pts = []; while (q.tick < tickOf(SEC.park - 0.7) && !q.dead) { GD.step(w, q, { press: false, held: false }); pts.push([q.x, q.y]); } if (q.dead) die("no way out of the cave"); const y = Math.round(q.y - 15), from = pts.find(e => e[1] < y + 15 + 58) || pts[0]; if (pts[0][1] < y + 40) die("the ship leaves the cave too flat");
+      ice(from[0], xAt(SEC.park) - 6, y, 1); go(false); upTo(tickOf(SEC.park) - 30); if (!s.grounded && Math.abs(s.y - y - 15) > 2) die("the ship misses the shelf"); } }
   // ---- the park
-  { gate("ball", xAt(SEC.park), s.y); enter("ball"); const q = copy(s); if (s.grav !== 1) die("park upside down"); BAND.lo = Math.round(s.y - 95); BAND.hi = BAND.lo + 220; let n = 0; while (q.y - 15 > BAND.lo && n++ < 300 && !q.dead) GD.step(w, q, { press: false, held: false });
+  { gate("ball", xAt(SEC.park), s.y + 50); enter("ball"); const q = copy(s); if (s.grav !== 1) die("park upside down"); BAND.lo = Math.round(s.y - 95); BAND.hi = BAND.lo + 220; let n = 0; while (q.y - 15 > BAND.lo && n++ < 300 && !q.dead) GD.step(w, q, { press: false, held: false });
     on = ice(Math.min(q.x - WIN * speed, s.x + 30), q.x + 60, BAND.lo, 1); held && go(false); upTo(q.tick + 6); if (!s.grounded) die("no ice in the park"); ball(PARK.map(e => e), SEC.village, BAND.lo + 110 - YC); }
   // ---- the swing
   { upTo(tickOf(SEC.village) - 40); put(...strip(on.x1 - 30, xAt(SEC.village + 1), on.y, on.dir)); on.x1 = xAt(SEC.village + 1); if (s.grav !== 1) die("the ball must leave on the lower ice"); gate("swing", xAt(SEC.village), s.y + 70); enter("swing"); const mid = s.y + 105;
