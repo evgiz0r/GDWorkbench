@@ -24,6 +24,5 @@
  "sectiongen": "over 7 minutes: every type is solved",
  "snapshot_offline": "needs local/phone, which is only on the owner's computer",
  "storyfight": "over 7 minutes: the search does not get past the boss wraith",
- "viewer_beats": "needs the songs, which are only on the owner's computers",
- "viewer_fit": "the old PC viewer scrolls 30 px on small screens (the workbench page replaced it on 2026-12-14)"
+ "viewer_beats": "needs the songs, which are only on the owner's computers"
 }
