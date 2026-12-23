@@ -16,6 +16,7 @@
 //   slide    a wave gliding level with room to fly ("sliding way too much with no reason")
 //   open     a ship / wave / swing / ufo with no walls near: nothing to do ("the ship is too open")
 //   hole     no floor under a grounded mode, or a corridor that stops, for a few columns at a mode change or at the level's end
+//   idle     a saw or spike hanging in the air near the route that no mistake ever reaches ("a lot of spikes in the air", "random saws")
 // Module: open(file, {events}) -> L; find(L, {only, trials, say}) -> [{kind, t, block, mode, text, n}].
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
@@ -26,7 +27,7 @@ const K = {
   DOUBLE_S: 1, MISS_N: 3, IGNORE_S: 0.8, SEE_S: 0.2, LEAD_S: 0.5, SEE_MARGIN: 15, HOLD_N: 5, HOLD_S: 1.5, SLIDE_S: 0.18, SLIDE_ROWS: 2.5, OPEN_ROWS: 8, OPEN_S: 1, HOLE_COLS: 2,
 };
 const FLY = new Set(["ship", "ufo", "wave", "swing"]), GROUND = new Set(["cube", "robot", "ball", "spider"]);
-const KINDS = ["trap", "spike", "double", "useless", "ignore", "unseen", "slide", "open", "hole"];
+const KINDS = ["trap", "spike", "double", "useless", "ignore", "unseen", "slide", "open", "hole", "idle"];
 
 function open(file, o = {}) {
   const io = require("./io.js"), { GD } = io; let level, events = o.events, name = path.basename(file), levelStr;
@@ -47,6 +48,7 @@ function fromLevel(GD, level, events, extra = {}) {
   while (!s.dead && !s.done && s.tick < 3e5) { const t = s.tick; if (t % STEP === 0) snap[t / STEP] = clone(s);
     while (k < P.length && P[k].b <= t) k++; const p = P[k], held = !!p && t >= p.a && t < p.b;
     GD.step(w, s, { press: held && t === p.a, held }); path.push(clone(s)); }
+  while (P.length && P[P.length - 1].a >= path.length - 1) P.pop();   // a route that dies: the clicks after it say nothing
   const L = { GD, level, w, P, ev, snap, path, clone, killers: new Set(), clears: !!s.done, end: path.length - 1, ...extra };
   L.block = t => GD.progressX(path[Math.max(0, Math.min(path.length - 1, Math.round(t)))]) / 30;
   // the state just before tick t, the route's own inputs up to there
@@ -139,6 +141,16 @@ const CHECK = {
         run = []; }
       } },
 
+  // hazards in the air that do no job: from the route 0.15-0.9 s before them, let go / hold / tap / click early: does any of it end there?
+  idle(L, say) { const { path, GD, level } = L, C = cellsOf(L), hz = [], list = []; const at = []; path.forEach((s, k) => { const c = Math.floor(s.x / 30); if (at[c] == null) at[c] = k; });
+    for (const o of level.objects) { const d = GD.objInfo(o.id, o), p = o.props || {}; if (!d || d.kind !== "hazard" || +p[121] || +p[134] || +p[135] || o.y < 60) continue; const c = Math.floor(o.x / 30), r = Math.floor(o.y / 30), k = at[c]; if (k == null) continue;
+      if ([-1, 0, 1].some(i => [-1, 0, 1].some(j => C.solid(c + i, r + j))) || Math.abs(path[k].y - o.y) > 150) continue;
+      const g = hz.find(q => [...q.all].some(z => Math.abs(z.x - o.x) < 50 && Math.abs(z.y - o.y) < 50)); if (g) { g.all.add(o); continue; } hz.push({ x: o.x, y: o.y, k, all: new Set([o]) }); }
+    for (const h of hz.filter(h => h.all.size < 4)) { let hit = false; for (let b = 36; b <= 216 && !hit; b += 30) { const t = Math.max(1, h.k - b); if (path[t].mode !== path[h.k].mode && b > 36) break;
+        for (const how of [[], [{ a: t, b: 1e9 }], [{ a: t, b: t + 10 }], [{ a: t, b: t + 40 }], Array.from({ length: 12 }, (_, i) => ({ a: t + i * 40, b: t + i * 40 + 12 }))]) { const q = L.play(L.at(t), how, h.k + 60); if (q.dead && q.killer && h.all.has(q.killer) || (q.killer && Math.hypot(q.killer.x - h.x, q.killer.y - h.y) < 50)) { hit = true; break; } } }
+      if (!hit) list.push(h); }
+    L.air = { all: hz.length, idle: list.length }; for (const h of list) say("idle", h.k, `a hazard in the air ${Math.abs((h.y - path[h.k].y) / 30).toFixed(1)} blocks ${h.y > path[h.k].y ? "over" : "under"} the route that no mistake reaches`, 1); },
+
   spike(L, say, o) { const { P, path, GD, w } = L, n = o.trials || 24, R = rng(7), heat = P.map(() => 0), tried = P.map(() => 0);
     // click modes: this click and the ones round it each NOISE_MS off; who dies before the click after next?
     P.forEach((p, i) => { const s = path[p.a]; if (FLY.has(s.mode)) return; const from = Math.max(0, (P[i - 1] ? P[i - 1].b + 1 : 0), p.a - 60), nx = P[i + 1], until = Math.min(L.end, nx ? nx.a - 8 : L.end, p.a + 1.5 * TPS);
@@ -156,7 +168,7 @@ const CHECK = {
           if (s.dead) { dead++; if (s.killer) L.killers.add(s.killer); } } fly.push({ t, v: dead / n, mode: q.mode }); } }
     const all = P.map((p, i) => tried[i] ? { t: p.a, v: heat[i] / tried[i], mode: path[p.a].mode } : null).filter(Boolean).concat(fly).sort((a, b) => a.t - b.t); L.heat = all;
     const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1] || 0; };
-    for (const fam of [q => FLY.has(q.mode), q => !FLY.has(q.mode)]) { const list = all.filter(fam); let lastT = -1e9; list.forEach((q, i) => { const m = med(list.slice(Math.max(0, i - 12), i + 13).map(z => z.v)); if (q.v >= K.SPIKE_MIN && q.v > K.SPIKE_X * Math.max(m, 0.06)) { if (q.t - lastT < 200) return; lastT = q.t; say("spike", q.t, `${Math.round(q.v * 100)}% of imperfect players die here, ${Math.round(m * 100)}% around it`, +q.v.toFixed(2)); } }); } },
+    for (const fam of [q => FLY.has(q.mode), q => !FLY.has(q.mode)]) { const list = all.filter(fam); let lastT = -1e9; list.forEach((q, i) => { const m = med(list.slice(Math.max(0, i - 12), i + 13).map(z => z.v)); if (q.v >= K.SPIKE_MIN && q.v > K.SPIKE_X * Math.max(m, 0.06)) { if (q.t - lastT < 300) { lastT = q.t; return; } lastT = q.t; say("spike", q.t, `${Math.round(q.v * 100)}% of imperfect players die here, ${Math.round(m * 100)}% around it`, +q.v.toFixed(2)); } }); } },
 };
 
 function find(L, o = {}) { const out = [], only = o.only || KINDS;

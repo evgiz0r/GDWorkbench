@@ -1,0 +1,264 @@
+[
+{
+"level": "gdlm_121_hellgate_full/20261223T094245__hellgate-90.json.gz",
+"t": 53.0,
+"words": "you jump before the spike but you die on the floor",
+"gaps": [
+"trap"
+]
+},
+{
+"level": "gdlm_121_hellgate_full/20261223T094245__hellgate-90.json.gz",
+"t": 129.6,
+"words": "gameplay exists but I don't need to do it (spider)",
+"gaps": [
+"ignore",
+"useless"
+]
+},
+{
+"level": "gdlm_121_hellgate_full/20261223T094245__hellgate-90.json.gz",
+"t": 67.1,
+"words": "double swing portal, one after the other",
+"gaps": [
+"double"
+]
+},
+{
+"level": "gdlm_121_hellgate_full/20261223T094245__hellgate-90.json.gz",
+"t": 99.8,
+"words": "ship too open",
+"gaps": [
+"open"
+]
+},
+{
+"level": "gdlm_121_hellgate_full/20261223T094245__hellgate-90.json.gz",
+"t": 103.7,
+"words": "ship too open",
+"gaps": [
+"open"
+]
+},
+{
+"level": "gdlm_121_hellgate_full/20261223T094245__hellgate-90.json.gz",
+"t": 162.0,
+"words": "weird hole at the swing's exit",
+"gaps": [
+"hole",
+"broken"
+]
+},
+{
+"level": "gdlm_121_hellgate_full/20261223T094245__hellgate-90.json.gz",
+"t": 231.4,
+"words": "ends with a cut-off structure",
+"gaps": [
+"hole"
+]
+},
+{
+"level": "gdlm_121_hellgate_full/20261223T094245__hellgate-90.json.gz",
+"t": 18.8,
+"words": "we don't see where we need to dash",
+"gaps": [
+"unseen",
+"dash"
+]
+},
+{
+"level": "gdlm_121_hellgate_full/20261223T094245__hellgate-90.json.gz",
+"t": 199.0,
+"words": "very bad patching in the last spider",
+"gaps": [
+"broken",
+"hole",
+"trap"
+]
+},
+{
+"level": "gdlm_121_hellgate_full/20261223T094245__hellgate-90.json.gz",
+"t": 209.0,
+"words": "random saws in the ship, meh",
+"gaps": [
+"idle",
+"open"
+]
+},
+{
+"level": "gdlm_121_hellgate_full/20261223T094245__hellgate-90.json.gz",
+"t": 185.0,
+"words": "wave sliding way too much with no reason",
+"gaps": [
+"slide",
+"stiff-wave"
+]
+},
+{
+"level": "gdlm_121_hellgate_full/20261223T094245__hellgate-90.json.gz",
+"t": 126.0,
+"words": "structures almost empty, nothing moving",
+"gaps": [
+"dull",
+"still"
+]
+},
+{
+"level": "gdlm_121_hellgate_full/20261223T094245__hellgate-90.json.gz",
+"t": 185.0,
+"words": "structures almost empty, nothing moving",
+"gaps": [
+"dull",
+"still"
+]
+},
+{
+"level": "gdlm_110_hellgate_90/20261221T202151__hellgate24.json.gz",
+"t": 14.55,
+"words": "can be skipped",
+"gaps": [
+"ignore",
+"useless"
+]
+},
+{
+"level": "gdlm_110_hellgate_90/20261221T202151__hellgate24.json.gz",
+"t": 15.46,
+"words": "can be skipped",
+"gaps": [
+"ignore",
+"useless"
+]
+},
+{
+"level": "gdlm_110_hellgate_90/20261222T055041__hellgate-90.json.gz",
+"t": 32.1,
+"words": "weird section, the gameplay skips portals",
+"gaps": [
+"slide",
+"open",
+"portal-flip"
+]
+},
+{
+"level": "gdlm_110_hellgate_90/20261222T055041__hellgate-90.json.gz",
+"t": 29.1,
+"words": "tight, straight, too many clicks, too few holds",
+"gaps": [
+"stiff-wave",
+"spike"
+]
+},
+{
+"level": "gdlm_110_hellgate_90/20261222T055041__hellgate-90.json.gz",
+"t": 34.25,
+"words": "empty",
+"gaps": [
+"long-join",
+"open"
+]
+},
+{
+"level": "gdlm_110_hellgate_90/20261222T055041__hellgate-90.json.gz",
+"t": 47.62,
+"words": "portals replace a click",
+"gaps": [
+"portal-flip"
+]
+},
+{
+"level": "gdlm_110_hellgate_90/20261222T055041__hellgate-90.json.gz",
+"t": 87.44,
+"words": "too big breaks in transitions",
+"gaps": [
+"long-join"
+]
+},
+{
+"level": "gdlm_110_hellgate_90/20261222T055041__hellgate-90.json.gz",
+"t": 20.3,
+"words": "useless portal",
+"gaps": [
+"samemode",
+"portal-flip"
+]
+},
+{
+"level": "gdlm_110_hellgate_90/20261222T055041__hellgate-90.json.gz",
+"t": 6.37,
+"words": "hole before the transition",
+"gaps": [
+"dip",
+"hole"
+]
+},
+{
+"level": "gdlm_rgb_dream/20261214T200903__rgbdream.json.gz",
+"t": 17.12,
+"words": "dont think i need to click here",
+"gaps": [
+"ignore",
+"useless"
+]
+},
+{
+"level": "gdlm_rgb_dream/20261215T011956__rgbdream.json.gz",
+"t": 17.38,
+"words": "impossible double click",
+"gaps": [
+"spike"
+]
+},
+{
+"level": "gdlm_rgb_dream/20261215T011956__rgbdream.json.gz",
+"t": 9.43,
+"words": "the dream hides where to jump",
+"gaps": [
+"unseen"
+]
+},
+{
+"level": "gdlm_rgb_dream/20261215T193502__rgbdream.json.gz",
+"t": 40.4,
+"words": "yellow orb makes no sense in spider",
+"gaps": [
+"useless",
+"ignore"
+]
+},
+{
+"level": "gdlm_rgb_dream/20261215T193502__rgbdream.json.gz",
+"t": 40.53,
+"words": "skips gameplay",
+"gaps": [
+"ignore",
+"useless"
+]
+},
+{
+"level": "gdlm_rgb_dream/20261215T193502__rgbdream.json.gz",
+"t": 45.06,
+"words": "spider flip off",
+"gaps": [
+"spike",
+"trap"
+]
+},
+{
+"level": "gdlm_rgb_dream/20261214T234608__rgbdream.json.gz",
+"t": 58.37,
+"words": "weird gameplay",
+"gaps": [
+"ignore",
+"trap"
+]
+},
+{
+"level": "gdlm_rainbow_road/20261215T203757__rainbow-layout.json.gz",
+"t": 57.67,
+"words": "this jump is really hard",
+"gaps": [
+"spike"
+]
+}
+]
