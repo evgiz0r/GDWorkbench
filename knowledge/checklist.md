@@ -1326,3 +1326,5 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   related idea (a rocket that flies beside him, a climb) or plain play. The turning tower's test counts its turning stretches; not caught by a tool in other levels yet.
 - [ ] **The ceiling after a blue orb is far enough off for a normal tap** (turning tower at 1:52, 2026-12-23): the button must be allowed to stay down 130 ms+ before he lands on it, or he jumps again.
   rules.js "release window"; no saw within three blocks before a gate (lib/beatplan.js guards).
+- [ ] **A plate drawn for an orb lies on a layer below GD's orb** (doll house in GD, 2026-12-23: our disc on the orb's own layer with a higher order hid it, a plain disc is all he saw): plate on B2, the orb on
+  layer 3. `tools/playtop.js` COVERED (rules.js "play on top"); it no longer counts hidden blocks, thin sparks or a room's front that a trigger opens.

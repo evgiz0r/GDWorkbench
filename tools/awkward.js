@@ -285,7 +285,8 @@ const CHECK = {
       if ((s.hd || 0) !== (q.hd || 0)) { if (T(q.hd)[0] * T(s.hd)[0] + T(q.hd)[1] * T(s.hd)[1] < -0.5) what = "the run turns round"; }
       else if (d > 60 && s.mode !== "spider") what = "a teleport"; else for (const o of mirrors) if (Math.abs(o.x - x) <= Math.abs(x - X) / 2 + 0.01 && Math.abs(o.y - y) < 60 && flipped !== o.id) { if (o.id === 45 || flipped) what = "the picture is mirrored"; flipped = o.id; }
       if (what && k - last > 0.3 * TPS) { turns.push({ k, what, dir: x - X, x, y }); last = k; } }
-    for (const { k, what } of turns) { const p = P.find(p => p.a >= k); if (p && p.a - k < K.SOON_S * TPS) { const off = L.play(L.at(k), P.filter(q => q.a < k), p.a + 1.5 * TPS); if (off.dead) { say("lost", k, `${what}, and a click is needed ${((p.a - k) / TPS).toFixed(2)} s later`, +(1 - (p.a - k) / (K.SOON_S * TPS)).toFixed(2), p.a); continue; } }
+    for (const { k, what } of turns) { const p = P.find(p => p.a >= k); if (!p) continue; // no click after it: nothing to get lost in
+      if (p.a - k < K.SOON_S * TPS) { const off = L.play(L.at(k), P.filter(q => q.a < k), p.a + 1.5 * TPS); if (off.dead) { say("lost", k, `${what}, and a click is needed ${((p.a - k) / TPS).toFixed(2)} s later`, +(1 - (p.a - k) / (K.SOON_S * TPS)).toFixed(2), p.a); continue; } }
       if (what === "the run turns round" && !path[k].grounded && !FLY.has(path[k].mode)) { const [x, y] = at(k - 1), [x0] = at(k - 2), g = x < x0 ? -1 : 1, S = st(k), wall = e => { const q = VF.pose(G, S, e.o, e.i); return q && Math.abs(q.y - y) < e.h + 30 && (q.x - x) * g > -15 && (q.x - x) * g < K.TURN_WALL * 30 + e.w; };
         let ok = false; for (let c = -2; c <= 2 && !ok; c++) ok = (near.get(Math.floor(x / 90) + c) || []).some(wall); ok = ok || moving.some(e => Math.abs(e.o.x - x) < 1500 && wall(e));
         // a wall may be a picture only: something of a block's size on a layer of the play, right ahead

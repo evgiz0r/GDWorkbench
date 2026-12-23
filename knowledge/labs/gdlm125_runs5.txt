@@ -1,0 +1,25 @@
+GDLM 125 doll house tower, house A (levels/lab/gdlm_125_dollhouse_fixed.gdlvl as of commit ce924471) in the real GD, 2026-12-24, probe mod
+v0.12.0, planned presses, muted, one attempt in one GD launch, 48 pictures. Not installed, save untouched. Before: gdlm125_runs4.txt.
+
+RESULT: CLEARED. GD logs "complete" at tick 36800 (153.33 s). Load 554 ms, 113273 objects.
+Median 60 fps (the PC's cap), 1% low (p99 frame) 57.2, 57.6 without the frames near a screenshot. 48 frames over 33 ms: 47 at the
+screenshots, one at 0.02 s (35.7 ms).
+GD vs sim, every tick up to 152.25 s: biggest x gap 0.0003, biggest y gap 1.50 (tick 26352); left out: 22 spider ticks (GD teleports a tick
+earlier, known), up to 123.
+
+THE QUESTIONS
+Orbs read as orbs?           YES. Dark plate, coloured ring, GD's own orb on top; pink and yellow (28.2-31.3, 38.1-40.4, 66.1-67.0, 74.1-76.5,
+                             136.8-139.1 s). One small thing, see 1.
+Used gate over step / ledge / saw?  NO. It stands behind the step (28.2-29.1, 46.4-47.3 s), the ledges and the saw (117.9-118.8 s, whole and clear).
+Ledge coming apart?          NO: whole in 19.9, 38.5, 97.3 and 137.2 s, just after he lands. 56.3 and 74.8 s, torn in run 4, were not shot at the landing.
+Loose lava stub at a wall?   NO: gone at 39, 48.3, 66.5, 75.6 and 137.7 s. The walls at 86 and 110 s were not shot.
+Flash or ring at a teleport? NO at 57.90 s, 0.08 s after the door (a few white specks only). The other doors and the chimney were not shot.
+Player or next step hidden?  NO, in none of the 48.
+
+LEFT, all small
+1. The first yellow orb of the way up changes its look: until 39.0 / 66.5 / 137.7 s only the drawn plate is there (black ring, pale dot), at
+   39.5 / 67.0 / 138.2 s GD's orb (white rings) sits on it. Read from the level (39 s orb): GD's orb is in a group switched off at the start and on
+   just before the turn. The second orb has GD's orb all the time, so side by side the two look different for a while.
+2. 74.1-76.5 s: a dull thin ring shows round the right end of the spring step, above and below it. Not traced.
+3. 46.8-49.2 s: a tiny pale triangle on the ledge where the pink half meets the plain half (the tip of a diamond that is cut there).
+Nothing else looks broken. Single pictures cannot show a flicker between them.

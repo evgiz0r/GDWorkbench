@@ -8,7 +8,7 @@
 const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js"), PL = require("./plan.js"), { O } = BP, { row, B, TPS, PERIOD, T0 } = PL;
 const CH = 40, tickOf = b => Math.round((T0 + b * PERIOD) * TPS);
 // groups: a room (what is drawn and what he touches), its doors and orbs near the fold behind him, the roll
-const G = { room: (k, v) => 1000 + k * 3 + v, near: (k, v) => 1100 + k * 3 + v, up: k => 1200 + k, turn: (k, v) => 1300 + k * 3 + v, pick: (k, v) => 1400 + k * 3 + v, link: k => 1500 + k, home: 1598, homeOn: 1597, tuck: 1599, enter: 1596, unseen: 1595 };
+const G = { room: (k, v) => 1000 + k * 3 + v, near: (k, v) => 1100 + k * 3 + v, up: k => 1200 + k, shut: k => 1230 + k, hop: k => 1250 + k, turn: (k, v) => 1300 + k * 3 + v, pick: (k, v) => 1400 + k * 3 + v, link: k => 1500 + k, home: 1598, homeOn: 1597, tuck: 1599, enter: 1596, unseen: 1595 };
 const NEAR = 300; // so far behind a fold a gate or an orb waits until he has turned
 
 const joined = (plan, picks, key) => plan.floors.reduce((a, f, k) => { if (f.rooms.length) a.push(...f.rooms[picks[k] || 0].way[key]); if (f.up) a.push(...f.up[key]); return a; }, plan.pre[key].slice());
@@ -42,35 +42,52 @@ function tower(plan, nudge = []) {
 }
 
 // GD draws a teleport and its exit even with key 135 (GDLM 86), so they are also faded out in the first tick (tools/machinery.js)
-const unseen = o => inG(o, G.unseen);
+// and No Effects (key 116): without it GD flashes a disc on both ends and a line between them as he goes in (GD run 4)
+const unseen = o => { o.props = Object.assign({}, o.props, { 116: "1" }); return inG(o, G.unseen); };
 const inG = (o, g) => { o.props = Object.assign({}, o.props, { 57: o.props && o.props["57"] ? o.props["57"] + "." + g : String(g) }); return o; };
 const toggle = (x, y, g, on, q = {}) => O(1049, x, y, Object.assign({ 51: String(g), 56: on ? "1" : "0", 36: "1", 135: "1" }, q));
 const PORTAL = new Set([10, 11, 12, 13, 47, 111, 660, 745, 1331, 1933, 99, 101, 200, 201, 202, 203, 1334, 2926]);
+
+// the shaft: from the wall he turns at to where the next floor's first ledge starts there is no lava and no beam between the two floors, so the
+// steps, the orbs and the ledge he lands on are one open picture. [near, far] in tower x, or null (a door goes through the closed ceiling)
+function shaftOf(plan, T, k) { const f = plan.floors[k]; if (!f || !f.up || f.F.way === "door" || k + 1 >= T.n) return null; const S = T.S[k + 1], q = Math.max(...f.up.pads.map(p => p.y)), e = Math.min(...f.up.pads.filter(p => p.y === q).map(p => p.x0)), a = T.x(S + 48, k), b = T.x(e, k + 1); return [Math.min(a, b), Math.max(a, b)]; }
+const inShaft = (T, k, x) => { const s = T.shafts && T.shafts[k]; return !!s && x > s[0] - 8 && x < s[1] + 8; };
+// behind him, once he runs for the wall, spikes come up out of the ledge: the way back is shut and the only way is up
+// The spike he hops over on the way in lies where he comes back, so it slides away from him to the front of that row (hopOf): he turns with a
+// clear ledge before him and one thing to jump, right in front of the first step
+const SHUT_AT = 128, SHUT_FROM = f => f.F.speed === "2x" ? 350 : 288;
+const hopOf = (plan, T, k) => { const f = plan.floors[k]; if (!f || !f.up || f.F.way === "door" || k + 1 >= T.n) return null; const S = T.S[k + 1], q = f.up.spikes.find(q => q.x > S - SHUT_FROM(f) && q.x < S); return q ? { q, x: T.x(q.x, k), to: T.x(S - SHUT_FROM(f), k), y: q.y, saw: BP.saw(T.x(S - SHUT_FROM(f), k), q.y + 9, 9) } : null; };
+function shutOf(plan, T, k) { const f = plan.floors[k]; if (!f || !f.up || f.F.way === "door" || k + 1 >= T.n) return []; const S = T.S[k + 1], led = f.up.pads.concat(f.up.on1 || []).filter(p => p.x0 < S && p.x1 > S - 40).sort((a, b) => a.y - b.y)[0], y = f.up.path[0].y - 15, x0 = Math.max(f.up.path[0].x + 6, led ? led.x0 + 12 : 0), out = [];
+  for (let x = S - SHUT_FROM(f) - 27; x > x0; x -= 24) out.push({ x: T.x(x, k), y, saw: BP.saw(T.x(x, k), y + 9, 9) }); return out; }
 
 function level(plan, T, o = {}) {
   const out = [], n = T.n, all = plan.floors, way = k => (all[k].up ? all[k].up.path : []), hop = new Set([36, 84, 141, 1022, 1330, 1333, 1704, 1751]);
   const early = (q, k) => k > 0 && q.x < T.S[k] + NEAR && (PORTAL.has(q.id) || hop.has(q.id));
   for (const q of plan.pre.objs) out.push(q.id === 3801 ? q : T.obj(q, 0));
-  out.push(...enter(T));
+  out.push(...enter(T)); T.shafts = all.map((f, k) => shaftOf(plan, T, k));
   for (let k = 0; k < n; k++) {
     const f = all[k], t = T.floors[k];
     f.rooms.forEach((r, v) => { const solids = r.way.objs.concat(...r.cols.map(c => PL.column(f.F, c)), r.guards.map(g => BP.saw(g.x, g.y, g.r)), PL.FLYING.includes(r.mode) ? [] : r.way.pads.flatMap(p => p.dir ? BP.strip(p.x0, p.x1, p.y - p.dir * 30, p.dir) : []));
       // the hidden ends of furniture stop at the floor and the ceiling: past them they would fill gaps on the next floor
       for (const q of solids) if (!(q.id === 1 && (q.y > t.y1 || q.y < t.y0))) out.push(inG(T.obj(q, k), early(q, k) ? G.near(k, v) : G.room(k, v))); });
-    // a trapdoor: the first blocks of the ledge above stand open while he comes up through them, and shut under him as he turns at the wall
-    const rise = way(k).filter(p => k + 1 < n && p.x < T.S[k + 1]).map(p => [T.x(p.x, k), p.y]), inWay = w => rise.some(([a, b]) => Math.abs(a - w.x) < 38 && Math.abs(b - w.y) < 36);
-    for (const q of f.up ? f.up.objs : []) { const j = T.at(q.x), w = T.obj(q, j); if (j > k && q.id === 1 && inWay(w)) { T.floors[j].lid = Math.max(T.floors[j].lid || 0, q.x + 15 - T.S[j]); out.push(inG(w, G.up(j))); continue; } out.push(j > k && early(q, j) ? inG(w, G.up(j)) : w); }
+    // the way up stands there in plain sight from the start: nothing of it appears, opens or shuts (Evgeni 2026-12-23: "you don't know where the
+    // gameplay is going to continue"). Only a door waits until he has turned, so that he does not run into it before
+    const hop1 = hopOf(plan, T, k); if (hop1) out.push(inG(hop1.saw, G.shut(k)), T.trig(toggle(T.S[k + 1] - SHUT_AT, t.y0 - 60, G.hop(k), 0), k));
+    // the first step hangs over the way in: there to stand on once he comes back, not to hit his head on at the gate below it
+    const lowStep = q => hop1 && q.x > T.S[k + 1] + 100 && q.y > f.up.path[0].y + 20 && q.y < f.up.path[0].y + 110 && q.x - T.S[k + 1] < T.S[k + 1] - f.up.path[0].x + 200;
+    for (const q of f.up ? f.up.objs : []) { const j = T.at(q.x), w = T.obj(q, j); if (q.id === 2902 || q.id === 2064) { w.flipX = false; w.rot = 0; out.push(unseen(q.id === 2902 ? inG(w, G.up(k + 1)) : w)); } else out.push(hop1 && q.id === 8 && Math.abs(q.x - hop1.q.x) < 2 ? inG(w, G.hop(k)) : lowStep(q) ? inG(w, G.shut(k)) : w); }
+    out.push(...shutOf(plan, T, k).map(q => inG(q.saw, G.shut(k)))); if (hop1 || shutOf(plan, T, k).length) out.push(toggle(2, 250, G.shut(k), 0), T.trig(toggle(T.S[k + 1] - SHUT_AT, t.y0 - 60, G.shut(k), 1), k));
     // the lava on the floor and through the ceiling, off every way he passes, and a wall behind the turn for whoever misses the way up
     const spots = ps => ps.filter((_, i) => i % 4 === 0).map(p => [T.x(p.x), p.y]), near = spots([...way(k), ...(k ? way(k - 1) : plan.pre.path)]), inside = spots(f.rooms.flatMap(r => r.way.path));
     const by = (list, x, y, d) => list.some(([a, b]) => Math.abs(a - x) < 60 && Math.abs(b - y) < 60 && Math.hypot(a - x, b - y) < d), free = (x, y, r) => !by(near, x, y, r + 27) && !by(inside, x, y, r + 18); // the rooms were flown over the lava (plan.js), so there it only keeps off his box
     if (!k) for (let x = 330; x < t.x0 + 8; x += 20) if (free(x, t.y0 + 4, 20)) out.push(BP.saw(x, t.y0 + 4, 20)); // the garden ends in thorns below
-    if (k < n - 1) { for (let x = t.x0 + 12; x < t.x1 - 8; x += 20) for (const [y, r] of [[t.y0 + 4, 20], [t.y1 - 4, 20]]) if (free(x, y, r)) out.push(BP.saw(x, y, r));
+    if (k < n - 1) { for (let x = t.x0 + 12; x < t.x1 - 8; x += 20) for (const [y, r] of [[t.y0 + 4, 20], [t.y1 - 4, 20]]) if (free(x, y, r) && !(y > t.y0 + 9 ? inShaft(T, k, x) : inShaft(T, k - 1, x))) out.push(BP.saw(x, y, r));
       const yT = T.path[T.tickOf(f.F.b1)].y; for (let y = t.y0 + 20; y < Math.min(t.y1 - 10, yT - 62); y += 20) out.push(BP.saw(t.to + t.dir * 13, y, 12)); }
   }
   // the turns, and what they switch on
   for (let k = 1; k < n; k++) { const p = T.path[T.tickOf(all[k].F.b0)], t = T.floors[k];
     out.push(O(2900, T.x(T.S[k] - 0.6, k - 1), p.y, { 166: p.grav < 0 ? "1" : "2", 167: t.dir < 0 ? "3" : "4", 170: String(k > 1 ? CH + k - 1 : 0), 171: "1", 173: String(CH + k), 135: "1" }, { flipX: t.dir < 0 }));
-    out.push(toggle(2, 240, G.up(k), 0), T.trig(toggle(T.S[k] + 4, t.y0 - 60, G.up(k), 1), k)); }
+    if (all[k - 1].F.way === "door") out.push(toggle(2, 240, G.up(k), 0), T.trig(toggle(T.S[k] + 4, t.y0 - 60, G.up(k), 1), k)); }
   // the roll: at the start of every attempt, one room a floor. All rooms are shut first; a chain of two random triggers a floor opens one
   all.forEach((f, k) => { const m = f.rooms.length; if (!m) return; const y = 2000 + k * 40;
     for (let v = 0; v < m; v++) { out.push(toggle(1, y, G.room(k, v), 0), toggle(1, y, G.near(k, v), 0), toggle(1, y, G.turn(k, v), 0));
@@ -87,4 +104,4 @@ function level(plan, T, o = {}) {
 function rolled(objects, plan, seed = 0) { const at = new Map(); objects.forEach((q, i) => { if (q.id === 1912) at.set(q.props["57"] ? "link" + q.props["57"] : "roll" + q.props["51"], i); });
   return plan.floors.map((f, k) => { const m = f.rooms.length; if (m < 2) return 0; const i = at.get("roll" + G.pick(k, 0)), j = at.get("link" + G.link(k)), c = q => +objects[q].props["10"]; return GD.randPick(seed, i, 0) * 100 < c(i) ? 0 : GD.randPick(seed, j, 0) * 100 < c(j) ? 1 : m - 1; }); }
 
-module.exports = { HOME, SHIFT, home, tower, level, events, pathOf, rolled, G, CH, tickOf, inG, toggle };
+module.exports = { shaftOf, shutOf, hopOf, SHUT_AT, inShaft, HOME, SHIFT, home, tower, level, events, pathOf, rolled, G, CH, tickOf, inG, toggle };

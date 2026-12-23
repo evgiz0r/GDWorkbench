@@ -17,21 +17,21 @@ const FLYING = ["ship", "wave", "swing", "ufo"];
 // A floor on foot and a floor in the air take turns, so the mode always changes whatever rooms a run gets, and a floor lasts about nine
 // seconds: long enough to get into it (Evgeni 2026-12-23: "sections a bit too short", no stretches of one or two clicks)
 const FLOORS = [
-  [8, 8, "spring", "1x", 0.0, ["cube", "robot", "cube"]],
-  [32, 11, "orbs", "1x", 0.08, ["ship", "ufo", "swing"]],
-  [56, 9, "lift", "1x", 0.16, ["ball", "cube", "robot"]],
-  [80, 11, "spring", "2x", 0.24, ["ufo", "ship", "swing"]],
-  [104, 9, "orbs", "1x", 0.32, ["spider", "ball", "cube"]],
-  [128, 11, "lift", "1x", 0.38, ["swing", "ufo", "wave"]],
-  [152, 9, "spring", "2x", 0.44, ["cube", "ball", "robot"]],
-  [176, 11, "orbs", "2x", 0.5, ["ship", "wave", "swing"]],
-  [200, 9, "lift", "1x", 0.55, ["robot", "spider", "ball"]],
-  [228, 11, "spring", "1x", 0.45, ["ufo", "ship", "swing"]],
-  [260, 9, "orbs", "1x", 0.62, ["cube", "spider", "robot"]],
-  [292, 11, "lift", "1x", 0.66, ["wave", "swing", "ship"]],
-  [316, 9, "spring", "1x", 0.74, ["robot", "cube", "spider"]],
+  [8, 8, "stairs", "1x", 0.0, ["cube", "robot", "cube"]],
+  [32, 11, "door", "1x", 0.08, ["ship", "ufo", "swing"]],
+  [56, 9, "spring", "1x", 0.16, ["ball", "cube", "robot"]],
+  [80, 11, "orbs", "2x", 0.24, ["ufo", "ship", "swing"]],
+  [104, 9, "stairs", "1x", 0.32, ["spider", "ball", "cube"]],
+  [128, 11, "door", "1x", 0.38, ["swing", "ufo", "wave"]],
+  [152, 9, "orbs", "2x", 0.44, ["cube", "ball", "robot"]],
+  [176, 11, "spring", "2x", 0.5, ["ship", "wave", "swing"]],
+  [200, 9, "stairs", "1x", 0.55, ["robot", "spider", "ball"]],
+  [228, 11, "door", "1x", 0.45, ["ufo", "ship", "swing"]],
+  [260, 9, "spring", "1x", 0.62, ["cube", "spider", "robot"]],
+  [292, 11, "door", "1x", 0.66, ["wave", "swing", "ship"]],
+  [316, 9, "stairs", "1x", 0.74, ["robot", "cube", "spider"]],
   [340, 11, "orbs", "2x", 0.85, ["ship", "wave", "swing"]],
-  [364, 9, "spring", "2x", 1.0, ["spider", "cube", "robot"]],
+  [364, 9, "door", "2x", 1.0, ["spider", "cube", "robot"]],
   [384, 9, "roof", "1x", 0.1, ["cube"]],
 ];
 const END = 397;
@@ -41,12 +41,21 @@ const row = r => Y0 + r * B;
 const rng = seed => { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const pick = (R, menu) => { let t = 0; for (const [, w] of menu) t += w; let u = R() * t; for (const [q, w] of menu) if ((u -= w) <= 0) return q; return menu[menu.length - 1][0]; };
 
-// ---- the ways up. Each starts from a run on the exit ledge (row `from` over the floor) and ends as a cube on the next floor's entry ledge.
-// lead = beats before the fold at which the ledge is left; the ledge itself is reached LAND beats before that at the latest.
+// ---- the ways up (round 2, Evgeni 2026-12-23: "it's not clear if the icon jumps or not ... some kind of teleportation. I cannot sight read it").
+// He runs along the exit ledge to the wall, TURNS THERE WITH HIS FEET ON THE GROUND, and only then goes up, over steps that have stood in plain sight
+// since before he came: nothing appears, nothing opens, no press lies on the turn. Four kinds, so none is met more than twice in a row of floors:
+//   stairs  he runs in under two hanging steps and the ledge, turns, and climbs back over them          spring  a pad throws him, an orb in the air carries him on
+//   orbs    he jumps off, two orbs lead up                                                  door    a door at the wall, the same door on the ledge above
+// All start from a run on the exit ledge (row `from` over the floor) and end as a cube on the next floor's entry ledge, six rows higher.
+// lead = beats before the fold of its first press; the ledge itself is reached LAND beats before that at the latest; out = beats after the fold to
+// the first of the next room. An orb stands a little past the beat (dx), so that he may come early and late alike
+const lift = q => ({ y: Math.round((q.y - Y0) / B) }), DOOR = 1520, thin = (P, from, y) => { let n = 0; for (let i = from; i < P.objs.length; i++) { const q = P.objs[i]; if (q.id === 1 && Math.abs(q.y - y + 15) < 1) { P.objs[i] = BP.O(40, q.x, y - 7, q.props); n++; } } if (!n) P.die("no step to make thin"); P.put(); };
 const WAYS = {
-  spring: { lead: 2.3, out: 1.3, from: h => h - 5, go(P, b, n) { P.ground([[b - 2.3, "jump", { y: Math.round((P.on().y - Y0) / B), spikes: 1 }], [b - 0.8, "bigpad", { y: n + 1 }]], b + 1.9, { base: Y0 }); } },
-  orbs: { lead: 2.5, out: 1.4, from: h => h - 5, go(P, b, n) { P.ground([[b - 2.5, "jump"], [b - 1.75, "yellow"], [b - 0.75, "red", { y: n + 1 }]], b + 2, { base: Y0 }); } },
-  lift: { lead: 1.6, out: 1.5, from: h => h - 5, go(P, b, n) { P.ground([[b - 1.6, "pad"], [b - 0.6, "red", { y: n + 1 }]], b + 2.4, { base: Y0 }); } },
+  stairs: { lead: 2, out: 5, from: h => h - 5, go(P, b, n) { const r = lift(P.on()).y, i = P.objs.length; P.ground([[b - 2, "jump", { y: r, spikes: 1 }], [b + 2, "jump", { y: r + 2 }], [b + 3, "jump", { y: r + 4 }], [b + 4, "jump", { y: n + 1 }]], b + 5, { base: Y0 }); thin(P, i, row(r + 2)); thin(P, i, row(r + 4)); } },
+  spring: { lead: 2, out: 5, from: h => h - 5, go(P, b, n) { const r = lift(P.on()).y, i = P.objs.length; P.ground([[b - 2, "jump", { y: r, spikes: 1 }], [b + 2, "jump", { y: r + 2 }], [b + 3, "pad"], [b + 4, "pink", { y: n + 1, dx: 16 }]], b + 5, { base: Y0 }); thin(P, i, row(r + 2)); } },
+  orbs: { lead: 2, out: 5, from: h => h - 5, go(P, b, n) { const r = lift(P.on()).y; P.ground([[b - 2, "jump", { y: r, spikes: 1 }], [b + 2, "jump"], [b + 2.75, "yellow"], [b + 3.5, "yellow", { y: n + 1, dx: 12 }]], b + 5, { base: Y0 }); } },
+  door: { lead: 2.5, out: 2, from: h => h - 5, go(P, b, n) { const r = lift(P.on()).y, k = FLOORS.findIndex(f => f[0] === b), x = P.xAt(b), y = row(n + 1); P.ground([[b - 2.5, "jump", { y: r, spikes: 1 }]], b, { base: Y0 }); P.upTo(P.tickOf(b) - 6);
+    P.put(BP.O(2902, x + 19.5, P.state().y, { 11: "1", 36: "1", 350: "1", 135: "1", 51: String(DOOR + k) }), BP.O(2064, x + 5.3, y + 15, { 57: String(DOOR + k), 135: "1" })); P.setOn(P.pad(x - 20, P.xAt(b + 1), y, 1)); for (let i = 0; P.state().y < y; i++) { if (i > 40) P.die("the door does not take him"); P.go(false); } P.grow(P.on(), P.xAt(b + 2.7)); P.upTo(P.tickOf(b + 0.6)); } },
 };
 
 // ---- one floor: what every room of it has in common
@@ -105,7 +114,7 @@ function fly(P, F, mode, R, to) {
   if (mode === "wave") { // legs of half beats; 45 degrees, so a beat is what the speed gives
     const step = P.speedNow * PERIOD * 0.5, legs = []; let t = Math.ceil(b0 * 2 + 0.2) / 2, y = P.state().y + (t - b0) * 2 * step, dir = 1, guard = 0; const T1 = Math.floor(end * 2) / 2, goal = row(F.ex) + 62;
     while (t < T1 - 1e-6 && guard++ < 60) { const room = dir > 0 ? row(hi + 0.8) - y : y - row(lo - 0.6), most = Math.floor(room / step + 0.15); if (most < 1) { dir = -dir; continue; } const n = Math.min(most, Math.round((T1 - t) * 2), 1 + Math.floor(R() * R() * 4 * (1.25 - F.d * 0.5))); t += n / 2; y += dir * n * step; legs.push([t, dir > 0 ? "u" : "d"]); dir = -dir; }
-    const off = goal - y, L = legs.length; if (Math.abs(off) > step || L < 2) return null;
+    const off = goal - y, L = legs.length; if (Math.abs(off) > step * 1.45 || L < 2) return null;
     legs[L - 2][0] += (legs[L - 1][1] === "u" ? -1 : 1) * off / (4 * step); if (legs[L - 1][0] - legs[L - 2][0] < 0.45 || legs[L - 2][0] - (L > 2 ? legs[L - 3][0] : b0) < 0.45) return null; // the last turn but one moves a little, so he comes in over the ledge
     const m = attempt(P, F, () => P.wave(legs)); return m ? legs.map(l => l[1]) : null;
   }
@@ -228,7 +237,7 @@ function house(o = {}) {
     const F = floorOf(k), t = Date.now(); if (k === 0) { P.ground([[3.8, "jump", { y: 1 }], [5.3, "jump", { y: 1, spikes: 1 }], [6.8, "jump", { y: 1 }]], F.bS, { base: Y0 }); }
     if (P.speedNow !== BP.V[F.speed]) P.die("speed");
     P.upTo(P.tickOf(F.bS)); if (k === 0) P.pre = JSON.parse(JSON.stringify(P.mark().len && Object.fromEntries(Object.keys(P.mark().len).map(q => [q, P[q]])))); const rooms = []; const seam = P.copy(); log(`floor ${k}  beats ${F.b0}-${F.b1}  ${F.speed}  ${F.way}  rows ${F.f}-${F.f + F.h}  at ${Math.round(seam.x)},${Math.round(seam.y)} ${seam.grounded ? "" : "IN THE AIR"}`);
-    if (F.way === "roof") { const m = P.mark(), b = Math.ceil(F.bS + 0.6); P.ground([[b, "jump", { y: F.f + 1, spikes: 1 }], [b + 2, "jump", { y: F.f + 2 }], [b + 4, "jump", { y: F.f + 1 }]], END, { base: Y0, tail: 400 }); P.upTo(P.tickOf(END)); const up = P.back(m); P.take(up); out.push({ F, seam, rooms, up }); break; }
+    if (F.way === "roof") { const m = P.mark(), b = Math.ceil(F.bS); P.ground([[b, "jump", { y: F.f + 1, spikes: 1 }], [b + 2, "jump", { y: F.f + 2 }], [b + 4, "jump", { y: F.f + 1 }]], END, { base: Y0, tail: 400 }); P.upTo(P.tickOf(END)); const up = P.back(m); P.take(up); out.push({ F, seam, rooms, up }); break; }
     const avoid = []; F.modes.forEach((mode, v) => { let e; for (let r = 0; r < 4; r++) { e = explore(P, F, mode, { seed: v + (o.seed || 0) * 7 + r * 3, avoid, ease: 1 - r * 0.05, ...(r ? { tries: 700, keep: 60 } : {}) }); if (e.best) break; } if (e.best) { rooms.push({ mode, ...e.best }); avoid.push(...Object.keys(e.best.kinds).filter(q => q !== "jump")); }
       log(`   ${mode.padEnd(6)} ${e.best ? `seed ${e.best.way.seed}  presses ${e.best.way.events.filter(q => q.type === "press").length}  tightest ${e.best.r.tight} ms, ${e.best.r.guards.length} guards (needs ${Math.round(need(F, mode))})  ${e.best.way.moves.join(" ").slice(0, 110)}` : "NONE"}  [${e.n} planned; ${Object.entries(e.why).map(q => q.join(" ")).join(", ")}]`); });
     log(`   ${Math.round((Date.now() - t) / 100) / 10} s`); if (!rooms.length) throw new Error("floor " + k + " has no room"); const ends = new Set(rooms.map(r => [r.way.end.s.x, r.way.end.s.y, r.way.end.s.vy, r.way.end.s.grounded, r.way.end.s.mode].join())); if (ends.size > 1) log("   !! rooms end differently: " + [...ends].join(" | "));
@@ -247,6 +256,6 @@ function cached(o = {}) {
   const text = JSON.stringify(out, (k, v) => typeof v === "number" ? +v.toFixed(3) : v); if (!o.floors && !o.seed) fs.writeFileSync(FILE, zlib.gzipSync(text, { level: 9 })); return JSON.parse(text);
 }
 
-module.exports = { cached, floorOf, room, explore, house, columns, column, lava, judge, need, FLOORS, BASES, END, WAYS, SONG, PERIOD, T0, Y0, B, TPS, FLYING, ROOT, row, rng, pick };
+module.exports = { cached, floorOf, room, explore, house, columns, column, lava, judge, need, FLOORS, BASES, END, WAYS, SONG, PERIOD, T0, Y0, B, TPS, FLYING, ROOT, row, rng, pick, DOOR };
 
 if (require.main === module) { const a = process.argv, g = k => { const i = a.indexOf("--" + k); return i > 0 ? +a[i + 1] : undefined; }; (a.includes('--floors') ? house : cached)({ fresh: a.includes('--fresh'), log: m => console.log(m), floors: g("floors"), seed: g("seed") }); }

@@ -27,15 +27,22 @@ const HB = () => require("./barehaz.js");
 const groupsOf = q => String((q.props || {})[57] || "").split(".").map(Number).filter(Boolean);
 const neverDrawn = (level, hid) => o => groupsOf(o).some(g => hid.has(g));
 function covers(level) {
-  const bl = BL.blendChannels(level.header), never = neverDrawn(level, HB().hiddenGroups(level.objects)), play = level.objects.filter(o => o.x != null && isPlay(o) && !never(o));
+  const bl = BL.blendChannels(level.header), never = neverDrawn(level, HB().hiddenGroups(level.objects)), unseen = o => (o.props || {})[135] === "1", play = level.objects.filter(o => o.x != null && isPlay(o) && !never(o) && !unseen(o));   // 135: never drawn, so neither covered nor covering
   if (!play.length) return [];
-  const pb = play.map(o => ({ o, b: box(o, 12, o.id === 35 || o.id === 67 || o.id === 140 || o.id === 1332 ? 6 : 36), L: layerOf(o), z: orderOf(o) }));
+  const pb = play.map(o => ({ o, b: box(o, 12, o.id === 35 || o.id === 67 || o.id === 140 || o.id === 1332 ? 6 : 36), L: layerOf(o), z: orderOf(o), ring: ["orb", "pad"].includes(O.objInfo(o.id).kind) }));
+  // a sheet (3+ blocks both ways) whose group is faded out or slid away by a trigger: a room's closed front that opens before he
+  // comes in, lights that go out once he has left (the doll house, 2026-12-23) -- a scene change, not a piece in front of the play
+  const drv = new Set(level.objects.filter(o => (o.id === 1007 && o.props[35] != null && +o.props[35] === 0) || (o.id === 901 && o.props[141] !== "1" && o.props[142] !== "1" && Math.hypot(+(o.props[28] || 0), +(o.props[29] || 0)) >= 90)).map(o => +o.props[51]));
+  const wide = d => { const p = d.props || {}, s = +(p[32] || 1); return s * +(p[128] || 1) >= 3 && s * +(p[129] || 1) >= 3; }, front = new Set();
+  if (drv.size) for (const d of level.objects) if (d.x != null && d.props && d.props[57] && wide(d)) for (const g of groupsOf(d)) if (drv.has(g)) front.add(g);
+  const sheet = d => front.size > 0 && groupsOf(d).some(g => front.has(g));   // with the trim drawn on it
   const xs = pb.map(q => q.o.x), lo = Math.min(...xs) - 120, hi = Math.max(...xs) + 120, out = [];
-  for (const d of level.objects) { if (d.x == null || d.x < lo || d.x > hi || isPlay(d) || d.id === 914) continue;
+  for (const d of level.objects) { if (d.x == null || d.x < lo || d.x > hi || isPlay(d) || d.id === 914 || unseen(d) || sheet(d)) continue;
     const p = d.props || {}; if (p[174] === "1" || bl.has(chOf(d))) continue;   // blending: drawn under the plain pieces of its layer
     const k = (O.objInfo(d.id) || {}).kind; if (k === "trigger" || k === "hazard") continue;
     const dl = layerOf(d), dz = orderOf(d); let db = null;
-    for (const q of pb) { if (dl < q.L || (dl === q.L && dz <= q.z)) continue; db = db || box(d, 15, 15);
+    const s = +(p[32] || 1), thin = 30 * s * Math.min(+(p[128] || 1), +(p[129] || 1)) < 6;   // a line or spark (an orb's flare as he takes it) crosses an orb, it does not hide it
+    for (const q of pb) { if (dl < q.L || (dl === q.L && dz <= q.z) || (thin && q.ring)) continue; db = db || box(d, 15, 15);
       if (db[0] < q.b[1] - 2 && db[1] > q.b[0] + 2 && db[2] < q.b[3] - 2 && db[3] > q.b[2] + 2) out.push({ q, d, dl, dz }); } }
   return out;
 }
