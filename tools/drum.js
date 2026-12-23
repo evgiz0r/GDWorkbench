@@ -27,17 +27,18 @@ class Drum {
   // is his speed the same all the way from a to b
   even(a, b) { const { tAt } = this, t = tAt(b) - tAt(a), m = tAt((a + b) / 2) - tAt(a), q = tAt(a + (b - a) / 4) - tAt(a); return Math.abs(m - t / 2) < 0.012 && Math.abs(q - t / 4) < 0.012; }
   turn() {
-    const { trg, A0, RATE, TILT, SEE, xEnd, tAt } = this, n0 = trg.length;
+    const { W, trg, A0, RATE, TILT, SEE, xEnd, tAt } = this, n0 = trg.length;
     for (const q of this.g.values()) {
-      const { X, g, d, w } = q, R = w.R, A = R * (A0 - Math.sin(A0)), H = R * TILT, HP = R * Math.PI / 2, see = d > 0 ? SEE : SEE + 0.04, seen0 = X - R * see, seen1 = X + R * see, from = X - A0 * R, to = X + A0 * R, b1 = Math.min(w.b, xEnd);
+      const { X, g, d, w } = q, R = w.R, A = R * (A0 - Math.sin(A0)), H = R * TILT, HP = R * Math.PI / 2, see = d > 0 ? SEE : Math.min(SEE, Math.asin(1 - W / 2 / (R + d))), seen0 = X - R * see, seen1 = X + R * see, from = X - A0 * R, to = X + A0 * R, b1 = Math.min(w.b, xEnd);
       const smooth = X - 2 * A0 * R >= Math.max(4, w.a) && to <= b1 && this.even(Math.max(0, X - 2 * A0 * R), to);
       let [sx, sy] = smooth ? [-2 * A + d, H] : this.shift(X, Math.max(w.a, from), d, w);
-      for (const o of q.objs) { o.x = f3(o.x + sx); o.y = f3(o.y + sy); }
+      const sx0 = sx; for (const o of q.objs) { o.x = f3(o.x + sx); o.y = f3(o.y + sy); }
       const go = (x, dx, dy, len, e, r) => { if (x < xEnd) trg.push(K.move(x, g, f3(dx), f3(dy), f3(tAt(x + len) - tAt(x)), e, r)); };
       if (smooth) { go(X - 2 * A0 * R, 2 * A, 0, 2 * A0 * R, 1, RATE); go(X - HP, 0, -H, HP, 15); if (d) go(X - HP, -2 * d, 0, 2 * HP, 13); go(X, A, 0, A0 * R, 2, RATE); go(X, 0, H, HP, 14); }
       else { const a = Math.max(w.a, from), b = Math.min(b1, to), m = Math.max(3, Math.ceil((b - a) / 45)), t = x => tAt(Math.max(0, x)); for (let i = 0; i < m && b > a; i++) { const p0 = a + (b - a) * i / m, p1 = a + (b - a) * (i + 1) / m, [bx, by] = this.shift(X, p1, d, w); trg.push(K.move(p0 <= 0 ? -5 : p0, g, f3(bx - sx), f3(by - sy), f3(t(p1) - t(p0)), 0, 2)); sx = bx; sy = by; } }
       // behind the edge = not there. The ones in front when the tower comes in are there from the start, the last ones stay on it
-      const hid = X - R * 2.3; if (seen0 > w.a) { trg.push(K.alpha(hid > w.a ? hid : w.a > 700 ? w.a - 690 : -16, g, 0, 0)); trg.push(K.alpha(seen0, g, 1, 0.08)); }
+      // (hidden while it is still out of the view, 370 units to his right, wherever its first shift has put it)
+      const hid = X - Math.max(R * 2.3, 372 - sx0); if (seen0 > w.a) { trg.push(K.alpha(hid > w.a ? hid : w.a > 700 ? w.a - 690 : -16, g, 0, 0)); trg.push(K.alpha(seen0, g, 1, 0.08)); }
       if (seen1 < b1) trg.push(K.alpha(seen1 - 20, g, 0, 0.07));
     }
     return this.moves = trg.length - n0;
