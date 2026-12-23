@@ -117,6 +117,30 @@ bottom is at -90 (GD's clamp).
 In the sim: lib/vfx.js (statics with exit / x only, centresOf for camera locks under a held view), viewer/index.html,
 tools/sceneview.js; lib/physics.js staticBand ends a static band at an exit / x-only 1914 (the band after an exit is ASSUMED).
 
+## A zoom + offset AFTER a wave portal moved GD's roof (Hellgate 1:34 v18 probe run, 2026-12-20)
+
+The hard wave (portal x 8925, band 0-300 in the sim) rode the band roof at x 9820 (31.2 s) in GD exactly as the sim did. Then
+a cameraBreath moment fired at x 11031.7: zoom 0.816 over 0.35 s with a camera offset -24.6 (1916, eased), both back over
+1.8 s from x 11187. At x 11166 (34.0 s) the sim rides the roof at y 290 again; GD flew straight past y 300 into the blocks over
+it and died at x 11187 (sim y 310.8). So in GD the roof was above 310 there (300 / 0.816 = 368 would fit a band re-taken with
+the zoom). RainbowRoad v10 saw a zoom easing in long after a SHIP portal leave GD's roof alone (lib/physics.js offsetBand), so
+the rule is not known: maybe GD re-takes the band when a 1916 offset fires, maybe wave differs from ship. **Checked the same night:** the area move was ruled out (v20 without it died on v19's exact tick, a separate wave rule), and the
+flipped wave held under this same band roof at x 9820 in GD before the zoom, so the zoom + offset stays the likely cause. Not modelled; the
+generator avoids it (tools/moments.js: no cameraBreath over a band part, g188). Settle with a band lab station: wave, zoom 0.8
++ offset fired 3 s after the portal, then hold up into a block row at y 300-330.
+
+
+## A zoom before a ship portal grows the band about its centre (Hellgate 1:34 v22 probe run, 2026-12-21)
+
+The smooth ship (tools/smoothship.js) zooms to 0.9 over 0.4 s at x 22409 with a camera offset of 0, and its ship portal sits at
+x 22485 (y 268.5): the sim's band 90-390, the zoom 0.975 of the way in at the portal. At x 23040 the route glides down with no
+press; the sim's floor caught the ship at y 90, GD's ship fell on through it and died on the hidden saws under the corridor
+(tick 16244, x 23046.7). Floors tried in the sim: 86 (the eased zoom about the centre) dies 15 ticks late; anything at 82 or
+under matches GD tick for tick, death included. **Rule (lib/physics.js offsetBand, `GDLM_ZOOMBAND=bottom` = old):** the band is
+taken at the zoom trigger's target, height H / z, grown about its centre (floor 90 - (333 - 300) / 2 = 73), never under the
+ground. Fits TowerOfSkill v15's view (a zoom about the band's centre). routecheck over 208 levels: only Hellgate 1:34 changes
+(and the hellgate lives planned route now clears). Open: the exact floor (one run puts it under 82), and whether the roof
+grows up by the same amount (no route has touched it yet).
 ### The zoom grows the band about its middle (2026-12-21)
 GDLM 120 v6 / v7 probe runs (knowledge/labs/gdlm120_v6v7_split.txt): a spider band set at 630 / 900 under zoom 0.7 had GD's roof
 at 957.9 (the spider teleported to 944.4 = roof - 13.5). That is the band's height H / z grown about its middle:

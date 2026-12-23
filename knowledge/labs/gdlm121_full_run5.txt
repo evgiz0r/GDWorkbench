@@ -1,0 +1,30 @@
+GDLM 121 hellgate full, probe mod run 3 of the redone level, commit 6e05d357, 2026-12-23, Evgeni's PC, GD 2.2091
+CLEARED on the first attempt, start to finish. One play of the planned route: it proves the level can be beaten, not how forgiving it is.
+Finish: GD takes over at tick 55562 (231.5 s), cube, 1x. 702 of 702 inputs on their planned ticks. The sim clears the same route.
+Frames: median 16.65 ms, 99 % under 17.25, worst 33.5 at the start; 2 of 14012 over 25 ms (the other 25.5 ms at 189.1 s). Load 0.70 s, 130216 objects.
+Passed: 26.7 s (CEILHEAD), 27.6 s (WAVERIDE), 180.35 s (the second bare slope).
+
+GD against the sim, y over 0.5 units (none killed the run; open physics rows, look at 189.45 s first)
+time (s)        mode            ticks  largest gap
+122.35-122.86   ship            123    9.0
+129.52-129.55   wave to spider    8    0.7
+130.08-130.21   spider           32    13.2
+135.84-136.15   spider to ball   37    3.0
+141.42-141.85   ball             68    1.5
+149.09-149.28   ball             24    0.5
+162.78-163.82   cube            105    2.9
+166.05-166.44   cube             74    2.3
+171.44-172.03   cube to robot   123    3.6
+179.57-179.86   robot to wave    58    2.2
+180.34-180.48   wave slope       23    0.5
+181.11-181.95   wave            154    0.5
+189.09          spider            1    3.5
+189.45-189.68   spider           57    41.2   GD teleports 8 ticks before the sim
+193.50          spider            1    2.2
+199.22-199.35   cube             32    0.8
+219.40-219.47   cube             17    0.8
+220.57          cube              1    5.5
+(leaving out ticks where only one side has teleported, up to 177.) 25 more spider teleports land one tick apart: 40.9-46.5, 130.7-135.1, 190.2-198.5 s.
+x: no gap before 118.75 s, then a small lasting offset: -0.25 from 118.75 (into the half speed ship), -0.50 from 122.89,
+-0.82 from 162.61, -0.50 from 179.60, -0.16 from 199.03, -0.48 from 212.26 to the finish.
+Log: 1798019074420_GDLM_121_hellgate_full_0.jsonl (PC, probe mod attempts folder).
