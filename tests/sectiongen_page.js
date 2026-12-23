@@ -5,7 +5,7 @@
 const vm = require("vm"), fs = require("fs"), path = require("path");
 const PR = require("../lib/planreplay.js"), SJ = require("../lib/scenejoin.js"), { GD } = require("../tools/io.js");
 // the page's own text (tools/pagebundle.js, what tools/designs.js and tools/genlab.js put in the pages), run with no node globals
-const win = {}, ctx = vm.createContext({ window: win, console, Math, JSON, Date, Array, Object, Number, String, Set, Map, Error, isNaN, parseInt, parseFloat, Infinity, NaN });
+const win = { GD, SceneJoin: SJ, PlanReplay: PR }, ctx = vm.createContext({ window: win, console, Math, JSON, Date, Array, Object, Number, String, Set, Map, Error, isNaN, parseInt, parseFloat, Infinity, NaN });
 vm.runInContext(require("../tools/pagebundle.js").sectionGen(), ctx, { filename: "sectiongen (page bundle)" });
 const SG = win.SectionGen, rp = (z, o) => PR.replay(z, Object.assign({ GD, SJ }, o || {}));
 let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };

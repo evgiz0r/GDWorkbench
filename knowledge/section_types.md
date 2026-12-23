@@ -1789,3 +1789,14 @@ as `bpm`. `motifwave` read `bpm` only, so every wave in a built level ran at 120
 takes both (tests/flyphrases.js "beatCols"). Its seeds also ended in the same piece: the best of 90 tries has one winner, and only a few
 tries fit the length. Now it tries until 12 good ones fit and takes any of those near the best, a faster stretch is drawn per try, and no
 slide may be the last phrase (the way out lies on the floor already). 6 of 6 normal seeds are good in tools/flybench.js.
+
+**What the demo's first build showed (2026-12-23, GDLM 130).** Three faults no single piece shows, all fixed where they are made:
+- **A join that kills a tap.** At two mode changes a stray tap or letting go died within 0.5 s. typebuild answered with new seeds, and the
+  last swing seed left 3 rows off its door, so the join grew to 20 columns and 2 s without a click. Now the join check runs
+  `tools/gateopen.js` `fix()` on the built level first (a level roof, a fill block, kept only while the route clears; `brief.gateFill:
+  false` = off): both gates open in 3 s, no new seed needed.
+- **A wave that ends a level** came down on the run-on floor and died 0.1 s before the end. The forge's floor past the end carries D tiles.
+- **Speed portals on a half beat.** The wave's faster stretch puts its two portals on the song's full beats when the flight allows it.
+- **A swing seed that hardly swings** (3 of 6 at normal, under 5.2 rows a second up and down) is not made any more: the flight is asked for 5.3
+  rows a second and a middle turn of 2.4 rows before its walls are built (`minSweep`), else the next draw. Normal, seeds 1-6: 6 of 6 good,
+  the middle turn 3.0 -> 3.6 rows, the big ones 4.6 -> 5.8, clicks 2.2 -> 1.8 a second.
