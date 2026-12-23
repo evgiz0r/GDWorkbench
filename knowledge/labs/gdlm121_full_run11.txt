@@ -1,0 +1,12 @@
+GDLM 121 hellgate full, probe mod run of round 3 (commit 7fd3f6cf), 2026-12-23, Evgeni's PC, GD 2.2091
+CLEARED on the first attempt, start to end: 346 presses, tick 55824, 232.6 s, no death.
+fps      median 60, 1% low 57.9, worst single frames 42 fps at 118.8 and 189.1 s, load 0.86 s
+partings (all close again): 199.7-211.7 s the ship up to 29.4 units (closes on its landing); 66.62 s ship -> swing 22.7 units for 0.28 s (GD's
+         vy is -2.0 one tick after the portal, the sim's -0.66); 134.2-136.2 s ship 7.1; 43.65 and 46.95 s spider 9.4 for 0.4 s (GD's
+         spider reaches the roof block at y 360, the sim stops it at its band's roof, 350.7); x up to 3.4
+         ahead from about 179 s. OPEN: none deadly, leads for the sim.
+looks    screenshots (not in git). Fixed after it: end pads half a block off their blocks (226-229 s; tools/padseat.js), the gate at 106.2 s partly
+         under the ceiling, a hole under the finish at 231 s that showed a claw (forgedeco.js run-on), 6 single boxes in the air, a pad nobody
+         touches (135 s). Left: the double floor line at 204 s, two orange teeth in the pale slide ceiling at 106 s, short loose lightning at 168 s.
+after it 4 orbs a player could skip (33.5, 109.8, 118.0, 163.1 s): three pits one block wider or with spikes, the robot's orb and its pit, whose bottom was GD's own ground, are a
+         floor with one spike now (150 ms of room). The route is the same but for that click. Not played in GD again.

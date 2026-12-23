@@ -238,6 +238,8 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   >= 3 ticks off both edges of its STRICT window (others fixed) where the window allows; GD is often a tick off the sim.
   `node tools/edgecentre.js <level> --route r.json --write r.json` (Hellgate 1:34 v14, 2026-12-20: died at 32.5 s on a
   2-tick edge press, cleared once centred). Windows under 2 x 3 ticks are a generator issue (g182: smoothship).
+- No click with under 2 ticks of room either way (`node tools/edgecentre.js <level> --soon`, rules.js "no room"): the usual places are a step right behind
+  a gate and a ledge one row over a ship's door; make the floor level there or put a ramp, then `--write` (full Hellgate, 2026-12-23).
 - [ ] **A landing you can stay on**: after an orb, pad or obstacle, the cube lands on one surface across
   every early/late press; never a gap in front of a wall that needs an instant jump (a dead end).
   `node tools/polish.js <level> --dry --passes none` (two 4 ms jumps there). (critiques.md GDLM 44 v12)
@@ -1296,6 +1298,8 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - [ ] Big walls and corridors in the flying parts have something moving in them (Evgeni 2026-12-23: "just blank colors"): `tools/wallworks.js`; look at frames, no number check yet.
   - [ ] The light changes inside the parts too, about every 3-4 bars, never the same change twice running: `breath` in `tools/actdeco.js`; hazards and outlines keep their colours.
   - [ ] No spike hidden behind a portal (Hellgate 163 s, seen only in GD's screenshots). Not caught by a tool yet.
+- **Parts long enough to play, phrases that come back** (Evgeni 2026-12-23, full Hellgate): a mode 7 s+, mini / speed 2.8 s+, no gravity pair within 3 s
+  (`tools/playnotes.js`); a phrase returns where the music does (`tools/songrepeat.py`); nobody runs on GD's bare ground.
 - A mini, faster or upside-down stretch lasts 2.4 s or more, no gravity portals back and forth, and a gameplay phrase comes back in every longer part (Evgeni 2026-12-23: "mini game sections with like one click", "really annoying", "small repetitions"). Built into motifwave, smoothship and smoothswing; `node tests/flyphrases.js` (g263).
 - **The play is told from the picture behind it** (Evgeni 2026-12-23 on Canvas Run: "it's hard to tell where the gameplay is, whether the red is the gameplay or the blue"; "not clear what I could die to"):
   - [ ] the background never has a structure's colour, is not made of shapes, and holds no round thing of an orb's size: `node tools/readplay.js <level>` (rules.js "read the play"; LOOKALIKE over 30%, BUSY over 14%, ORBLIKE).
@@ -1304,3 +1308,10 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - [ ] one place turns into the next by itself (a wipe, strokes, a colour), not through an object standing in the way. Not caught by a tool yet.
   - [ ] no section under about 5 s, most 8 s. `tools/awkward.js` "short" only knows one second; look at the mode list.
   - [ ] halfway through a section something turns (light, colour), and something behind the play moves with the beat.
+- **Seen in GD's own pictures of the full Hellgate, 2026-12-23**
+  - [ ] every pad lies on its block (a spec entry stands in the middle of its cell: floor dy -12, roof dy 12): `node tools/padseat.js <level>` (rules.js "pad seat"). 32 older levels have one, mostly the auto outro's.
+  - [ ] every orb is needed after hand work too: `node tools/orbneed.js <level> --all`. A pit five blocks wide is jumped without its orb; one block more, or spikes for its floor, and it is not. A robot jumps any pit, so its orb needs a low roof.
+  - [ ] the ground runs on past the finish as deep as before it (forgedeco.js run-on), nothing of the background shows through under it.
+- **A way up shows its landing first, and nothing stands on a floor that is not there yet** (doll house tower, GD pictures 2026-12-23): the camera
+  starts for the next floor before the last click (tools/awkward.js `unseen`, which now reads reverse turns), and props over a hole that closes
+  behind the player are taken out (tools/doll/rooms.js `clearHole`). Not caught by a tool in other levels yet: furniture hanging in a hole.
