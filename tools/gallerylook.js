@@ -85,6 +85,11 @@ function dress(L) {
   for (const q of scenes) PAINT.S[q.name](q, Z);
   for (const s of P.spikes) spike(s);
   for (const g of L.guards) mine(g.x, g.y, g.r);
+  // jump pads (GD's own is hidden): a yellow cushion on the plinth, and a ring that flies up as it throws him
+  for (const k of P.kicks) { const g = groupOf[padOf(k)], d = k.dir, up = (y0, y1) => [Math.min(k.y + d * y0, k.y + d * y1), Math.max(k.y + d * y0, k.y + d * y1)], slab = (w, y0, y1, col, zo) => { const [a, b] = up(y0, y1); rect(k.x - w / 2, a, k.x + w / 2, b, col, "B1", zo, g); };
+    slab(48, 0, 9, INK, 710); slab(38, 0, 13, INK, 710); slab(24, 0, 16, INK, 710); slab(42, 1, 6, "#c98a12", 711); slab(32, 1, 10, "#ffd21f", 712); slab(18, 1, 13, "#fff0a0", 713);
+    const h = c.group(), t = P.beatT(k.b), y = k.y + d * 18, N = 14; for (let i = 0; i < N; i++) { const p = j => { const u = j / N * 2 * Math.PI; return [k.x + 27 * Math.cos(u), y + 7 * Math.sin(u)]; }, [xa, ya] = p(i - 0.15), [xb, yb] = p(i + 1.15); bar(xa, ya, xb, yb, 5, "#ffd21f", "B1", 714, h); }
+    trg.push(K.alpha(-16, h, 0, 0)); al(c.xAt(t), h, 1, 0.02); mv(c.xAt(t), h, 0, d * 95, 0.4, 2); al(c.xAt(t) + 40, h, 0, 0.3); }
   const OR = new Set(P.orbs.map(o => o.x + ":" + o.y)), hid = new Set(Object.values(require("../lib/beatplan.js").ID).filter(v => typeof v === "number")); for (const o of L.objects) { if (P.orbs.some(a => Math.abs(a.x - o.x) < 1 && Math.abs(a.y - o.y) < 1)) { o.props["24"] = "7"; o.props["25"] = "5"; } else if (o.id !== 211) o.props["135"] = "1"; }
   // the gates inside a picture (gravity, size, speed), in GD's own colours so they read at once: a painted ring he goes through, half of
   // it behind him and half in front, with its sign inside; the sign flies on as he passes. Gates on a picture's frame need no drawing.
@@ -95,6 +100,7 @@ function dress(L) {
     if (a.speed) { const n = +a.kind[0], s = fly || a.kind ? 30 : 24; for (let i = 0; i < n; i++) chev(x - 14 + i * 27, y, s, "r", sign); const xs = P.path[P.tickOf(a.b)].x; mv(xs, sign, 150, 0, 0.45, 2); al(xs + 14, sign, 0, 0.4); continue; }
     const N = 24, el = (t, W, H) => [x + W * Math.cos(t), y + H * Math.sin(t)], shape = a.kind === "mini" ? t => 1 - 0.42 * Math.max(0, Math.cos(t)) : a.kind === "big" ? t => 1 - 0.42 * Math.max(0, -Math.cos(t)) : () => 1;
     for (let i = 0; i < N; i++) { const t0 = (i / N) * 2 * Math.PI - Math.PI / 2, t1 = ((i + 1) / N) * 2 * Math.PI - Math.PI / 2, front = i < N / 2, z = front ? "T1" : "B1", p = el(t0 - 0.05, w, h * shape(t0)), q = el(t1 + 0.05, w, h * shape(t1)); bar(p[0], p[1], q[0], q[1], 14, INK, z, 2990); bar(p[0], p[1], q[0], q[1], 8.5, col, z, 2991); bar(p[0] - 1, p[1] + 1, q[0] - 1, q[1] + 1, 2.6, hi, z, 2992); }
+    for (const k of [-1, 1]) { disk(x, y + k * h, 15, 15, INK, "T1", 2990); disk(x, y + k * h, 9.5, 9.5, col, "T1", 2991); }
     const xs = P.path[P.tickOf(a.b)].x;
     if (a.kind === "up" || a.kind === "down") { const d = a.kind === "up" ? 1 : -1; for (const k of [-1, 0, 1]) chev(x, y + k * 24, 12, d, sign); mv(xs, sign, 40, d * 130, 0.5, 2); }
     else { const small = a.kind === "mini"; for (const [cx, s] of [[x - 48, small ? 30 : 15], [x + 46, small ? 15 : 30]]) { rect(cx - s / 2 - 3, y - s / 2 - 3, cx + s / 2 + 3, y + s / 2 + 3, INK, "B1", 960, sign); rect(cx - s / 2, y - s / 2, cx + s / 2, y + s / 2, col, "B1", 961, sign); } mv(xs, sign, 90, 0, 0.4, 2); }

@@ -24,43 +24,43 @@ function layout() {
   // a held button at the gate of a mode that leaves the floor: a ceiling to come to rest on, half a second long
   const roof = rows => { const on = P.on(), x = P.state().x; P.pad(x - 40, x + 0.62 * P.speedNow, on.y + rows * B, -1, { b: P.beatNow(), roof: true }); };
   // the hall: benches, plinths and crates
-  G([[1, "jump", { y: 1 }], [2, "jump", { y: 2 }], [3, "jump", { y: 3 }], [4, "fall", { y: 1 }], [5, "jump", { y: 1, spikes: 1 }], [6, "jump", { y: 2 }], [7, "jump", { y: 2 }], [8, "jump"], [8.5, "yellow", { y: 4 }], [10, "jump", { y: 4, spikes: 1 }],
-    [11, "fall", { y: 2 }], [12, "jump", { y: 3 }], [12.8, "up", { y: 7 }], [13.55, "fall", { y: 8 }], [14, "jump", { y: 8, spikes: 1 }], [14.8, "down", { y: 4 }], [15.45, "fall", { y: 3 }]], 16);
+  G([[2, "jump", { y: 1 }], [3, "jump", { y: 3 }], [4, "pad", { y: 6 }], [5, "jump", { y: 5 }], [6, "jump", { y: 4 }], [7, "jump", { y: 4, spikes: 1 }], [8, "jump"], [8.5, "yellow", { y: 5 }], [9.5, "fall", { y: 3 }], [10, "jump", { y: 4 }],
+    [11, "pad", { y: 7 }], [12, "jump", { y: 6 }], [12.8, "up", { y: 10 }], [13.55, "fall", { y: 11 }], [14, "jump", { y: 11, spikes: 1 }], [14.8, "down", { y: 7 }], [15.45, "fall", { y: 5 }]], 16);
   // colour blocks: columns and hanging bars of a grid painting
   P.speed("2x", 16, { y: P.state().y });
   G([[16.1, "fall", { y: 2 }], [17, "jump", { y: 3 }], [18, "jump"], [18.5, "yellow", { y: 5 }], [19.5, "jump", { y: 5, spikes: 1 }], [20.5, "jump"], [21, "blue", { y: 9 }], [22, "jump"], [22.5, "blue", { y: 3 }]], 24);
   // the same grid at night: a ball between its lines, short hops in the middle of the screen
   P.gate("ball", 24); roof(4);
-  G([[24.4, "fall", { y: 2 }], [25, "jump", { y: 7 }], [26, "jump", { y: 4 }], [26.5, "jump", { y: 7 }], [27, "jump", { y: 3 }], [27.5, "fall", { y: 2 }], [28, "jump"], [28.5, "yellow", { y: 7 }], [29.25, "mini"], [29.5, "jump", { y: 4 }], [30, "jump", { y: 8 }], [30.5, "fall", { y: 9 }], [31, "jump", { y: 6 }], [31.5, "fall", { y: 4 }]], 32);
+  G([[24.4, "fall", { y: 2 }], [25, "jump", { y: 6 }], [25.5, "fall", { y: 7 }], [26, "jump", { y: 4 }], [26.5, "jump", { y: 7 }], [27, "jump", { y: 3 }], [27.5, "fall", { y: 2 }], [28, "jump"], [28.5, "yellow", { y: 7 }], [29.25, "mini"], [29.5, "jump", { y: 4 }], [30, "jump", { y: 8 }], [30.5, "fall", { y: 9 }], [31, "jump", { y: 6 }], [31.5, "fall", { y: 4 }]], 32);
   // the great wave
   P.gate("big", 32); P.gate("wave", 32, { slide: 32.5 });
-  P.wave([[32.5, "s"], [33.5, "u"], [34, "d"], [34.5, "u"], [35.5, "d"], [36, "s"]], { release: false }); P.gate("mini", 36);
-  P.wave([[36.5, "u"], [37, "d"], [37.5, "u"], [38, "d"], [38.4, "s"], [39, "u"], [39.5, "d"], [40, "u"]]);
+  P.wave([[32.5, "s"], [33.5, "u"], [34, "d"], [34.5, "u"], [35, "d"], [35.25, "u"], [36, "d"]], { release: false }); P.gate("mini", 36, { tall: 7 });
+  P.wave([[36.5, "u"], [37, "d"], [37.5, "u"], [38, "d"], [38.4, "s"], [39, "u"], [39.5, "d"], [40, "u"]], { release: false });
   // a boat on it
   P.gate("big", 40); P.gate("ship", 40); const y1 = P.state().y;
-  P.fly("ship", 44, { way: [[40, y1], [41, y1 + 20], [42, at(10)], [44, at(4)]], tol: 40, amp: 200, gap: 1, endV: 1, release: false }); P.speed("3x", 44); const y4 = P.state().y;
-  P.fly("ship", 48, { way: [[44, y4], [45.5, at(9)], [46.6, at(4)], [48, at(11)]], tol: 34, amp: 150, gap: 1, since: 1 }); P.speed("2x", 48);
+  P.fly("ship", 44, { way: [[40, y1], [41, y1 + 30], [42, at(10)], [42.75, at(7.5)], [43.4, at(9)], [44, at(7)]], tol: 24, amp: 200, gap: 0.5, endV: 4, release: false }); P.speed("3x", 44); const y4 = P.state().y;
+  P.fly("ship", 48, { way: [[44, y4], [44.75, y4 + 90], [46, at(6)], [46.75, at(9)], [47.4, at(7.5)], [48, at(9)]], tol: 24, amp: 220, gap: 0.5, since: 1 }); P.speed("2x", 48);
   // red wedge: a robot over the bars of a poster, then a spider on the black one
   P.gate("robot", 48);
   G([[48.2, "fall", { y: 5 }], [49, "jump", { y: 6, hold: 0.3 }], [50, "jump", { y: 8, hold: 0.45 }], [51, "fall", { y: 5 }], [52, "jump", { hold: 0.3 }], [52.6, "up", { y: 10 }], [53.5, "jump", { y: 9, hold: 0.15 }], [54.3, "down", { y: 6 }], [55, "jump", { y: 8, hold: 0.35 }]], 56);
   P.gate("spider", 56); roof(5);
-  G([[56.4, "fall", { y: 5 }], [57, "jump", { y: 10 }], [57.4, "fall", { y: 11 }], [58, "jump", { y: 7 }], [58.5, "jump", { y: 10 }], [59, "jump", { y: 6 }], [59.8, "3x"], [60, "jump", { y: 9 }], [60.4, "fall", { y: 10 }], [61, "jump", { y: 6 }], [61.5, "jump", { y: 9 }], [62, "jump", { y: 5 }], [62.4, "fall", { y: 3 }], [63, "jump", { y: 7 }], [63.4, "fall", { y: 8 }]], 64);
+  G([[56.4, "fall", { y: 5 }], [57, "jump", { y: 9 }], [57.4, "fall", { y: 11 }], [58, "jump", { y: 8 }], [58.5, "jump", { y: 11 }], [59, "jump", { y: 7 }], [59.8, "3x"], [60, "jump", { y: 10 }], [60.4, "fall", { y: 12 }], [61, "jump", { y: 9 }], [61.5, "jump", { y: 12 }], [62, "jump", { y: 8 }], [62.4, "fall", { y: 5 }], [63, "jump", { y: 9 }], [63.4, "fall", { y: 10 }]], 64);
   // starry night
   P.gate("swing", 64); P.speed("2x", 64); const y2 = P.state().y;
   P.fly("swing", 68, { way: [[64, y2], [65.5, at(10)], [68, at(3)]], tol: 60, amp: 220, gap: 1 }); P.speed("1x", 68); const y5 = P.state().y;
   P.fly("swing", 72, { way: [[68, y5], [69.5, at(10)], [71, at(5)], [72, at(6)]], tol: 60, amp: 220, gap: 1, endV: 3, quiet: 0 }); P.speed("2x", 72);
   P.gate("ship", 72); const y3 = P.state().y;
-  P.fly("ship", 76, { way: [[72, y3], [73.5, at(11)], [76, at(4)]], tol: 40, amp: 230, gap: 1, release: false }); P.gate("mini", 76); const y6 = P.state().y;
-  P.fly("ship", 80, { way: [[76, y6], [77.5, at(10)], [80, at(6)]], tol: 40, amp: 230, gap: 1 }); P.gate("big", 80);
+  P.fly("ship", 76, { way: [[72, y3], [73.5, at(11)], [74.25, at(8.5)], [75, at(10)], [76, at(6)]], tol: 24, amp: 230, gap: 0.5, release: false }); P.gate("mini", 76); const y6 = P.state().y;
+  P.fly("ship", 80, { way: [[76, y6], [76.75, at(4)], [77.5, at(8)], [78.25, at(6)], [79, at(9)], [80, at(6)]], tol: 24, amp: 230, gap: 0.5 }); P.gate("big", 80);
   // a bar of each again
   P.gate("cube", 80);
   G([[80.1, "fall", { y: 2 }], [81, "jump", { y: 3 }], [82, "jump"], [82.5, "yellow", { y: 6 }], [83.45, "fall", { y: 5 }]], 84);
   P.gate("ball", 84); roof(4);
-  G([[84.4, "fall", { y: 4 }], [85, "jump", { y: 9 }], [86, "jump", { y: 6 }], [86.5, "jump", { y: 9 }], [87, "jump", { y: 5 }], [87.5, "fall", { y: 4 }]], 88);
+  G([[84.4, "fall", { y: 4 }], [85, "jump", { y: 8 }], [85.5, "fall", { y: 9 }], [86, "jump", { y: 6 }], [86.5, "jump", { y: 9 }], [87, "jump", { y: 5 }], [87.5, "fall", { y: 4 }]], 88);
   P.gate("wave", 88, { slide: 88.5 });
   P.wave([[88.5, "s"], [89.5, "u"], [90, "d"], [90.5, "u"], [91, "d"], [91.5, "u"], [92, "d"]]);
   P.gate("cube", 92);
-  G([[92.1, "fall", { y: 7 }], [93, "jump", { y: 8 }], [94, "jump", { y: 8, spikes: 1 }], [95, "jump"], [95.5, "dash", { hold: 0.6, y: 7 }]], 98.4, { tail: 400 });
+  G([[92.1, "fall", { y: 7 }], [93, "pad", { y: 10 }], [94, "jump", { y: 9 }], [95, "jump"], [95.5, "dash", { hold: 0.6, y: 7 }]], 98.4, { tail: 400 });
   P.upTo(P.tickOf(98.4));
   return P;
 }

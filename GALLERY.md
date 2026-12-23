@@ -10,10 +10,10 @@ exactly on the beat. In the last hall hangs his own portrait, with the name plat
 
 | beats | place | plays as | what changes inside, on a strong beat |
 |---|---|---|---|
-| 0-16 | the night hall, laser alarm | cube | gravity up 12.8, down 14.8 |
+| 0-16 | the night hall, laser alarm | cube | jump pads 4 and 11, gravity up 12.8, down 14.8 |
 | 16-24 | colour blocks (primary colours) | cube, 2x | two blue orbs |
 | 24-32 | a city of neon streets | ball | mini 29.25 |
-| 32-40 | the great wave | wave | mini 36; two slides on boats |
+| 32-40 | the great wave | wave | a double V, mini 36; one slide on a boat |
 | 40-48 | the storm at sea | ship | 3x 44 |
 | 48-56 | the red wedge | robot | up 52.6, down 54.3 |
 | 56-64 | black squares | spider | 3x 59.8 |
@@ -40,7 +40,9 @@ exactly on the beat. In the last hall hangs his own portrait, with the name plat
 - Structures move by sliding into place BEFORE he needs them and answer when he lands (the top lights up, paint splashes). No growing or
   shrinking, no scattered dots, no frame round the screen, no light over the play.
 - Half a second of grace past every gate: button up, held or tapped, he hits nothing (`P.room`, `roof()` for ball and spider).
-- Gates in flying parts stand five portals high, so none can be flown past.
+- A GD pad is hidden too, so it gets a drawn one (a cushion on the plinth that throws a gold ring); a hidden gameplay thing with no drawing is a bug.
+- The first press waits until the opening cover has faded (beat 2), and every place climbs or drops: no stretch on one level.
+- Gates in flying parts stand five to seven portals high, so none can be flown past.
 - No gravity gate in the swing, never two swing gates in a row, no spike + gap + raised block before a gate.
 
 ## Where it stands
