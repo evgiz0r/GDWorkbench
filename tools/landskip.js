@@ -66,7 +66,7 @@ if (require.main === module) {
     const used = new Set(), taken = new Set(spec.objects.filter(Array.isArray).map(e => e[1] + "," + e[2]));
     for (const s of P) for (const dx of [-15, 0, 15]) for (const dy of [-15, 0, 15]) used.add(Math.floor((s.x + dx) / 30) + "," + Math.floor((s.y + dy) / 30));
     let n = 0; for (const q of landfix(r.list)) { const k = q.c + "," + q.r; if (taken.has(k) || used.has(k)) continue; spec.objects.push(["spike", q.c, q.r, {}]); taken.add(k); n++; }
-    console.log(`${path.basename(lvf)}: ${r.list.length} unplanned landing(s), ${n} spike(s) added`); if (n) fs.writeFileSync(sf, JSON.stringify(spec, null, 1) + "\n"); process.exit(0); }
+    console.log(`${path.basename(lvf)}: ${r.list.length} unplanned landing(s), ${n} spike(s) added`); if (n) require("./specjson.js").write(sf, spec); process.exit(0); }
   const files = a.filter(x => /\.gdlvl$/.test(x)); if (!files.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   const all = {};
   for (const f of files) {

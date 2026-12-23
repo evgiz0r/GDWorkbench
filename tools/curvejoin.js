@@ -75,8 +75,8 @@ if (require.main === module) {
   for (const s of F.stubs) console.log(`STUB ${s.v > 0 ? "roof" : "floor"} at column ${(s.a.x / 30).toFixed(1)} row ${(s.a.y / 30).toFixed(1)}, ${s.n} piece(s)`);
   for (const g of F.gaps) console.log(`GAP ${g.v > 0 ? "roof" : "floor"} at column(s) ${g.cols.join(" ")} rows ${g.rows.join(" / ")} up to ${g.top}`);
   if (a.includes("--write") && (F.stubs.length || F.gaps.length)) {
-    const old = fs.readFileSync(f); let L = null; const load = () => { fs.writeFileSync(f, JSON.stringify(spec)); return L = SW.load(f, rf); };
-    let r; try { r = repair(spec, () => load().run.done, () => solidOfWorld(GD, (L || load()).w), routeAt(GD, L0.run.path)); fs.writeFileSync(f, JSON.stringify(spec)); } catch (e) { fs.writeFileSync(f, old); throw e; }
+    const old = fs.readFileSync(f); let L = null; const load = () => { require("./specjson.js").write(f, spec); return L = SW.load(f, rf); };
+    let r; try { r = repair(spec, () => load().run.done, () => solidOfWorld(GD, (L || load()).w), routeAt(GD, L0.run.path)); require("./specjson.js").write(f, spec); } catch (e) { fs.writeFileSync(f, old); throw e; }
     console.log(`${r.stubs} stub(s) out, ${r.gaps} gap(s) closed, ${r.left} left`);
   } else { console.log(`${F.stubs.length} stub(s), ${F.gaps.length} gap(s)`); process.exit(F.stubs.length || F.gaps.length ? 1 : 0); }
 }

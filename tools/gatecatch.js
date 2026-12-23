@@ -56,5 +56,5 @@ if (require.main === module) {
   const L = require("./swapsection.js").load(a[0], arg("--route")), spec = JSON.parse(fs.readFileSync(a[0], "utf8")), r = fix(spec, L);
   for (const l of r.lines) console.log("  " + l);
   console.log(`${r.found} portal(s) in flying parts could be missed, ${r.done} closed; ${r.clears ? "the route clears" : "THE ROUTE DIES"}`);
-  if (a.includes("--write") && r.done && r.clears) fs.writeFileSync(a[0], JSON.stringify(spec));
+  if (a.includes("--write") && r.done && r.clears) require("./specjson.js").write(a[0], spec);
 }

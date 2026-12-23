@@ -126,4 +126,4 @@ if (require.main === module) { const a = process.argv.slice(2), arg = k => { con
     if (!r.ok) { const s = JSON.parse(snap); L.spec.objects = s.objects; L.spec.sectionsInfo = s.info; Object.assign(L, keep); process.exitCode = 1; continue; }
     console.log(`${part.id} in, the level clears in ${(L.run.path.length / TPS).toFixed(2)} s (was ${(ends0 / TPS).toFixed(2)})`);
     if (arg("--pic")) { const PP = require("./playpic.js"); PP.save(PP.picture(r.pieces.map(d => ({ objs: L.objs, header: L.header, w: L.w, events: L.ev, a: d.ca - 6, b: d.cb + 8 })), 12), path.join(arg("--pic"), part.id + ".png")); }
-    if (a.includes("--write")) { fs.writeFileSync(sf, JSON.stringify(L.spec)); if (arg("--route")) fs.writeFileSync(arg("--route"), JSON.stringify({ events: L.ev })); } } }
+    if (a.includes("--write")) { require("./specjson.js").write(sf, L.spec); if (arg("--route")) fs.writeFileSync(arg("--route"), JSON.stringify({ events: L.ev })); } } }

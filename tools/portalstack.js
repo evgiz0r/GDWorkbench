@@ -48,5 +48,5 @@ if (require.main === module) {
   if (moved) { const TR = require("./transitions.js"), grace = (objs, run) => TR.routeChecks(GD, GD.makeWorld(objs, L.header), L.ev, run.path, { secs: 0.5 }).filter(k => k.fail), was = grace(first, L.run).length, bad = grace(L.objs, GD.run(GD.makeWorld(L.objs, L.header), L.ev));
     if (bad.length > was) for (const m of log) if (bad.some(k => Math.abs(k.x * 30 - m.x) < 90)) { m.w[3] = m.old; moved--; } }
   const left = find(spec); console.log(`${before.length} pairs of portals on top of each other; ${hid} gravity portals that change nothing hidden, ${moved} portals moved apart, ${left.length} pairs left` + (left.length ? ": " + left.map(q => `${(q.x / 30).toFixed(1)} (${q.a[0]} + ${q.b[0]}, ${q.gap})`).join(", ") : ""));
-  if (a.includes("--write")) fs.writeFileSync(file, JSON.stringify(spec));
+  if (a.includes("--write")) require("./specjson.js").write(file, spec);
 }

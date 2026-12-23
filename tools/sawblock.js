@@ -46,6 +46,6 @@ function fix(spec) {
 }
 module.exports = { check, fix };
 if (require.main === module) { const { readGdlvl } = require("./io.js"), k = process.argv.indexOf("--row");
-  if (k > 0) { const fs = require("fs"), f = process.argv[k + 1], S = JSON.parse(fs.readFileSync(f, "utf8")), q = fix(S); console.log(`${f}: ${q.length} saw(s) in a row of blocks -> block + spike: ${q.map(z => z.c + "," + z.r + (z.side < 0 ? " hanging" : z.side ? " standing" : " no spike")).join("; ")}`); if (!process.argv.includes("--dry")) fs.writeFileSync(f, JSON.stringify(S)); }
+  if (k > 0) { const fs = require("fs"), f = process.argv[k + 1], S = JSON.parse(fs.readFileSync(f, "utf8")), q = fix(S); console.log(`${f}: ${q.length} saw(s) in a row of blocks -> block + spike: ${q.map(z => z.c + "," + z.r + (z.side < 0 ? " hanging" : z.side ? " standing" : " no spike")).join("; ")}`); if (!process.argv.includes("--dry")) require("./specjson.js").write(f, S); }
   for (const f of process.argv.slice(2).filter(x => x.endsWith(".gdlvl"))) { const r = check(readGdlvl(f).level);
     console.log(`${f}: ${r.length} saw(s) inside a block`); for (const q of r.slice(0, 20)) console.log(`  block ${(q.x / 30).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: ${q.depth} units in`); } }

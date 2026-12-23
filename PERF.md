@@ -244,7 +244,7 @@ A new 2-floor tower (`towerlab.js --side faces --seed N`, ~12 s of play a floor)
 
 ## From a note to a dressed level (2026-12-23, Evgeni: "making a level, fixing a level much quicker")
 
-The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make.js --look`; now **25 s** (cloud, 4 cores). What it was:
+The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make.js --look`; now **25 s** (cloud, 4 cores; by the evening it was 169 s again, then 60 s: "One section of a built level made again" below). What it was:
 
 | what | before | after | how |
 |---|---|---|---|
@@ -308,6 +308,17 @@ The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make
   takes out read as 2,800 edits (`playDiff`). `node tests/written_windows.js`: carried windows equal a measurement from nothing.
   They are kept where the play is the same at the same place: after `swapsection.js` 146 of them, none after a `typebuild --section` that
   changed every section (next line).
+  Two more causes on the full 3:51 Hellgate (2026-12-23): the end sign's floor is lifted by a trigger at the level's START, so one changed group number
+  made one stretch out of the whole level (`influence` now marks the trigger's own place and its group's reach, not what lies between), and
+  every saved state named the old trigger (`pairMoves` pairs a move trigger with the same one under a new group). 406 of its 462 windows
+  now come over.
+- **The full 3:51 Hellgate, one section changed: about 1 min 20 s** (was 3 min 10 s): `swapsection.js --write` 21 s, `make.js --look` 60 s on top of the last build
+  (76 s from nothing, 169 s before), the same file to the byte, the same saved route, plan and windows. What did it: the windows above, and
+  everything that only asks about play (`thin.js`, `solutions.js`, `sightread.js`) runs in `GD.playWorld`.
+- **A state field that names an object or a trigger belongs in `GD.STATE_REFS`** (lib/physics.js): `afs`, `pf` and `lis` were missing, so a state
+  carried to another version of a level could point at the wrong trigger. `node tests/written_windows.js`.
+- **Specs are written one object a line** by every tool (`specjson.js` `write(file, spec)`), as git holds them: a one-column change is a few
+  lines of diff, not the whole file.
 - **`typebuild --section` on an older level changes the whole level** (found 2026-12-23): it pins a section's SEED, and today's generators
   make another piece from it, and the hand's edits go. Hellgate 1:34, section 8 asked: all 13 came out new. It says so now (`!!`).
   `tools/swapsection.js` works on the built spec: the same columns, the rest untouched to the object, nothing after it moves in time.

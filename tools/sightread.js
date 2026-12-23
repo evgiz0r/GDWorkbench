@@ -108,6 +108,7 @@ function sightread(level, limit = 1.5, opts = {}) {
   return judge(w, level, presses, base, limit, approx);
 }
 
+const CUES = new Set(["solid", "slope", "hazard", "orb", "pad"]);
 function judge(w, level, presses, base, limit, approx) {
   const out = [];
   // objects a move trigger moves (GDLM 95's monsters and the hidden column riding behind each) are not where they were
@@ -115,11 +116,14 @@ function judge(w, level, presses, base, limit, approx) {
   // thing itself (the skeleton running at the player) is what the player reads
   const moved = new Set(level.objects.filter(o => o.id === 901 && o.props && o.props["51"] && !o.props["100"]).map(o => String(o.props["51"])));
   const movedObj = o => { const g = o.props && o.props["57"]; return !!g && String(g).split(".").some(x => moved.has(x)); };
+  // every object with its kind and box, looked up once (the full Hellgate: 138,000 objects at each of 362 presses)
+  const play = []; for (const o of level.objects) { const k = GD.objInfo(o.id).kind; if (!CUES.has(k)) continue; const hb = GD.hitbox(o); if (hb) play.push({ o, hb, k, still: !movedObj(o) }); }
+  const solids = play.filter(q => q.k === "solid"), flyGates = level.objects.filter(o => { const i = GD.objInfo(o.id); return i && i.kind === "mode" && FLYING.has(i.mode); });
   for (const c of presses) {
     // events strictly before this press (with their auto releases)
     const before = base.filter(e => e.tick < c.tick);
     const res = GD.run(w, before);
-    const hiState = GD.run(w, before.concat([{ tick: c.hi, type: "press" }, { tick: c.hi + 1, type: "release" }])).path[c.hi] || res.path[c.hi];
+    const hiState = GD.run(w, before.concat([{ tick: c.hi, type: "press" }, { tick: c.hi + 1, type: "release" }]), { until: c.hi + 1 }).path[c.hi] || res.path[c.hi];
     const xHi = hiState ? hiState.x : c.x;
     const loState = res.path[c.lo];
     const xLo = loState ? loState.x : c.x;
@@ -127,8 +131,7 @@ function judge(w, level, presses, base, limit, approx) {
     // reach (a hop's front face, an orb) if that is closer -- either way, something to react to
     let cue = null, lead = null;
     const y = hiState ? hiState.y : 0;
-    const cands = level.objects.filter(o => { const k = GD.objInfo(o.id).kind; return ["solid", "slope", "hazard", "orb", "pad"].includes(k) && !movedObj(o); })
-      .map(o => ({ o, hb: GD.hitbox(o) })).filter(c => c.hb && c.hb.x0 >= xHi + 15 - 1 && c.hb.y0 < y + 120 && c.hb.y1 > y - 15);
+    const cands = play.filter(c => c.still && c.hb.x0 >= xHi + 15 - 1 && c.hb.y0 < y + 120 && c.hb.y1 > y - 15);
     if (res.dead && res.killer && !movedObj(res.killer)) cands.push({ o: res.killer, hb: GD.hitbox(res.killer) });
     for (const c of cands) {
       if (!c.hb) continue;
@@ -151,11 +154,9 @@ function judge(w, level, presses, base, limit, approx) {
           if (!st.grounded) left = true; else if (left) { diesInFall = res.path.length - 1 - t <= 30; break; }
         }
       }
-      const ledge = diesInFall && level.objects.some(o => {
-        const k = GD.objInfo(o.id).kind; if (k !== "solid") return false;
-        const hb = GD.hitbox(o); if (!hb) return false;
+      const ledge = diesInFall && solids.some(({ o, hb }) => {
         const onIt = Math.abs(((hiState.grav || 1) > 0 ? hb.y1 : hb.y0) - foot) < 2 && hb.x0 <= hiState.x && hb.x1 >= hiState.x - 15;
-        return onIt && hb.x1 <= hiState.x + 15 + 15 && !level.objects.some(n => { if (n === o || GD.objInfo(n.id).kind !== "solid") return false; const h2 = GD.hitbox(n); return h2 && Math.abs(h2.x0 - hb.x1) < 1 && Math.abs(h2.y1 - hb.y1) < 1; });
+        return onIt && hb.x1 <= hiState.x + 15 + 15 && !solids.some(({ o: n, hb: h2 }) => { if (n === o) return false; return Math.abs(h2.x0 - hb.x1) < 1 && Math.abs(h2.y1 - hb.y1) < 1; });
       });
       if (ledge) { lead = 0; cue = null; }
     }
@@ -179,7 +180,7 @@ function judge(w, level, presses, base, limit, approx) {
     // a press right at a flying mode's portal (its latest moment within 2 blocks before the portal, still in cube) is the
     // hold that carries the player into the new mode: cued by the portal (GDLM 66: a cube press at block 141 "4.7 ahead"
     // of the ship corridor's first block, its portal at 142)
-    if (lead != null && lead > 0 && level.objects.some(o => { const i = GD.objInfo(o.id); return i && i.kind === "mode" && FLYING.has(i.mode) && o.x >= xHi - 15 && o.x <= xHi + 105; })) { lead = 0; cue = null; }
+    if (lead != null && lead > 0 && flyGates.some(o => { return o.x >= xHi - 15 && o.x <= xHi + 105; })) { lead = 0; cue = null; }
     // a press that would be flagged: its latest moment measured as a PLAYER's (lib/windows.js: the later inputs re-planned
     // around it, as a player corrects). With the later inputs fixed, a later first press breaks the NEXT jump, so the
     // window ends early and the lead reads long (GDLM 66 p1: "2.3 ahead" with the next jump 4 blocks on; GDLM 50 v3:

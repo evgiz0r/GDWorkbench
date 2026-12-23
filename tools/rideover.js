@@ -68,4 +68,4 @@ if (require.main === module) { require("./heavy.js").claim(); const fs = require
   const L = require("./swapsection.js").load(a[0], arg("--route")); if (!L.run.done) { console.log("!! the route does not clear"); process.exit(1); }
   const q = close(L, { secs: +arg("--secs") || 1, log: s => console.log(s) }); console.log(`${q.add.length} blocks close ways over the picture, ${q.left.length} careless run(s) still ride there${a.includes("--write") ? "" : " (not written)"}`);
   if (a.includes("--write")) { if (q.add.length) L.spec.objects.push("// rideover: openings a careless player got out through", ...q.add); const n = square(q.L, L.spec);
-    if (n) console.log(`${n} slope(s) beside a block made square`); if (q.add.length || n) fs.writeFileSync(a[0], JSON.stringify(L.spec)); } }
+    if (n) console.log(`${n} slope(s) beside a block made square`); if (q.add.length || n) require("./specjson.js").write(a[0], L.spec); } }

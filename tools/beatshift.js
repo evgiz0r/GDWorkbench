@@ -94,7 +94,7 @@ function beatshift(specFile, briefFile, o = {}) {
   spec.seedPresses = seedsOf(R.events).map(q => ({ t: +q.t.toFixed(6), hold: +q.hold.toFixed(6) }));
   const J = joins(spec, marks, R.path), bad = J.filter(q => q.tm == null || Math.abs(q.tm - q.mark) > 0.045 || (q.speed && Math.abs(q.ts - q.mark) > 0.06));
   console.log(`${J.length - bad.length} of ${J.length} changes on their mark${bad.length ? "; off: " + bad.map(q => "s" + q.i).join(", ") : ""}`);
-  if (!o.dry) fs.writeFileSync(specFile, JSON.stringify(spec, null, 1) + "\n");
+  if (!o.dry) require("./specjson.js").write(specFile, spec);
   if (o.routeOut && !o.dry) fs.writeFileSync(o.routeOut, JSON.stringify({ events: R.events }));
   return { spec, bad, report }; }
 module.exports = { beatshift, joins, phase, flats, shiftFrom };

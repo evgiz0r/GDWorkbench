@@ -46,7 +46,7 @@ function spare(cur, keep, was, now) {
   const old = new Map(); for (const e of JSON.parse(keep).objects) { const k = JSON.stringify(e); old.set(k, (old.get(k) || 0) + 1); }
   const S = JSON.parse(fs.readFileSync(cur, "utf8")); let n = 0;
   S.objects = S.objects.filter(e => { const k = JSON.stringify(e), left = old.get(k) || 0; if (left) { old.set(k, left - 1); return true; } const c = colOf(e); if (c == null || !worse.some(w => c > w - 10 && c < w + 16)) return true; n++; return false; });
-  if (n) fs.writeFileSync(cur, JSON.stringify(S)); return n; }
+  if (n) require("./specjson.js").write(cur, S); return n; }
 function round(specFile, routeFile, o) {
   o = o || {}; const dir = fs.mkdtempSync(path.join(os.tmpdir(), "handround-")), cur = path.join(dir, "spec.json"), out = [];
   fs.copyFileSync(specFile, cur);

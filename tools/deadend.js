@@ -70,7 +70,7 @@ if (require.main === module) {
     const r = fix(L.level, R.events.filter(e => typeof e === "object")); for (const l of r.log) console.log("  " + l);
     console.log(`${L.name}: ${r.added.length} spike(s) added`);
     if (r.added.length && !a.includes("--dry")) { spec.objects.push("// tools/deadend.js: spikes where a side way leaves the route (it died later)");
-      for (const q of r.added) spec.objects.push(["spike", q.c, q.r, q.rot ? { rot: q.rot } : {}]); fs.writeFileSync(specF, JSON.stringify(spec, null, 1)); console.log("wrote " + specF); }
+      for (const q of r.added) spec.objects.push(["spike", q.c, q.r, q.rot ? { rot: q.rot } : {}]); require("./specjson.js").write(specF, spec); console.log("wrote " + specF); }
   } else for (const f of a.filter(x => x.endsWith(".gdlvl"))) { const r = check(f, { every: +(opt("--every") || 0.5), secs: +(opt("--secs") || 3) });
     console.log(`${f}: ${r.issues.length} dead end(s)`); for (const i of r.issues) console.log("  " + i); }
 }
