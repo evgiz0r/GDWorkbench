@@ -13,9 +13,9 @@ module.exports = {
       hz: [10, 6, 12], hzRim: [255, 244, 232], hzCore: [80, 224, 214], glow: { rgb: [255, 140, 90], blend: true, opacity: 0.55 } }),
   ],
   sky(S) {
-    const far = (par, z, zo, col, R, y, n, dir) => S.layer(par, z, (a, b) => { const g = S.group(), step = (b - a) / Math.max(1, Math.round((b - a) / n)); for (let x = a; x <= b; x += step) { const r = R * (0.75 + S.R() * 0.5); S.cog(x + S.R() * 60, y + (S.R() - 0.5) * 120, r, 12, col, z, zo, { g }); S.cog(x + r * 1.25, y + 60 + (S.R() - 0.5) * 60, r * 0.55, 10, col, z, zo, { g }); } S.spin(g, dir); });
+    const far = (par, z, zo, col, R, y, n, dir) => S.layer(par, z, (a, b) => { const step = (b - a) / Math.max(1, Math.round((b - a) / n)); for (let x = a; x <= b; x += step) { const r = R * (0.75 + S.R() * 0.5); S.gear(x + S.R() * 60, y + (S.R() - 0.5) * 120, 12, [{ c: col, r, zo }], z, dir); S.gear(x + r * 1.25, y + 60 + (S.R() - 0.5) * 60, 10, [{ c: col, r: r * 0.55, zo }], z, -dir * 1.6); } });
     S.layer(1, "B5", (a, b) => { S.box(a, -260, b, 900, "sky", "B5", 0); S.grad(a, -120, b, 420, "bottom", "sky2", "B5", 1); S.grad(a, -120, b, 170, "bottom", "sky3", "B5", 2); });
-    far(0.86, "B5", 4, "far2", 210, 260, 420, 5); far(0.72, "B4", 4, "far", 120, 90, 330, -9);
+    far(0.86, "B5", 4, "far2", 190, 265, 540, 5); far(0.72, "B4", 4, "far", 112, 85, 420, -9);
     S.layer(0.72, "B4", (a, b) => { for (let x = a; x < b; x += 210) { const w = 16 + S.R() * 14, h = 120 + S.R() * 200; S.box(x, -200, x + w, h, "far", "B4", 5); S.box(x - 7, h, x + w + 7, h + 9, "far", "B4", 5); } });
   },
   structures(S) {
