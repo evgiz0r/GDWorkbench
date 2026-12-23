@@ -29,7 +29,7 @@ frame? Does the thing itself decide what is safe and what kills? Has GD seen it?
 | **Pinball** (GDLM pinball lab, 27 s, 34 presses) | he is the ball: flippers, bumpers worth 100, slingshots that throw him back, a plunger, a wire ramp, three balls at once, jackpot | every press is a flipper hit; a miss rolls into a hole | ball mode; orbs are the bumpers, pads the springs, `Fold` turns at the slingshots; for each missed or held press the sim's own way is followed and a kickout hole put on it | `tools/concepts/pinball.js` |
 | **Desktop chaos** (GDLM desktop lab, 30 s, 34 presses) | he is a file loose on a computer: the mouse pointer is always a moment behind and closes each window he leaves; each program turns him into what it handles | jumps over windows and error pop-ups (cube), is the line in a drawing program (wave), dashes along a COPYING bar that fills behind him, is scanned (spider), mailed (ship), thrown in the bin (ball); then SHUT DOWN is clicked and the screen collapses | play first, then a window drawn under each landing; the pointer is led from window to window by the plan; only hot pink kills | `tools/concepts/desktop.js` |
 
-Chess, giant and pinball cleared in real GD on the first try, 60 fps (knowledge/labs/gdlm_concepts_runs.md "Round 3"). Pitched with them and not
+All four cleared in real GD on the first try, 60 fps (knowledge/labs/gdlm_concepts_runs.md "Round 3", "Round 4"). Pitched with them and not
 built: **Ten times bigger** (one run through a town as a normal cube, then as a giant one that kicks cars and breaks roofs, then as an ant between grass
 blades). The desktop sample uses NG 575768, which another level of ours has too: a full level needs its own song.
 
