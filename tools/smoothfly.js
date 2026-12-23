@@ -35,8 +35,13 @@ const BAND = 10;
 function make(o, X) {
   const { ctx, clamp, GD, SJ, PR, grid } = X; if (!GD || !SJ || !PR) return fail(1);
   const C = ctx(Object.assign({ cols: 60 }, o), BAND), { R, d, mix, W, style, onBeat, entry } = C;
-  const e = entry(0, 5), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + BAND;
-  const m = Math.round(mix(30, 14)), gm = Math.round(mix(22, 9));   // units of air: along the corridor, at a gate
+  // A WIDER SWING (Evgeni 2026-12-23 on the full Hellgate: "the swing seems a bit too hard ... better to put a bit more swingy
+  // routes, a bit more coverage over the screen"): o.zoom (0.75-1) zooms out before the swing portal, so GD's band is 10 / zoom
+  // rows (as tools/smoothship.js); o.swingAmp = rows from the middle to a turn (default 1.7 easy .. 1.2 hard); o.drift = how many
+  // columns the corridor's own climbs and dives take (shorter = wavier route); o.airAdd = units of air more on each side
+  const zm = o.zoom ? clamp(+o.zoom, 0.7, 1) : 1;
+  const e = entry(0, zm < 1 && o.entry != null ? 8 : 5), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = zm < 1 ? bandLo + Math.ceil(BAND / zm) + 1 : bandLo + BAND;
+  const m = Math.round(mix(30, 14)) + (+o.airAdd || 0), gm = Math.round(mix(22, 9)) + (+o.airAdd || 0) / 2;   // units of air: along the corridor, at a gate
   const minGap = Math.round(mix(95, 55) / (style.pace ? style.pace(W / 2) : 1));   // ticks between flips at least
   // ---- the gates: columns and kinds
   const gates = []; { const n = W < 20 ? 0 : W < 40 ? 1 : Math.max(2, Math.round((W - 12) / (R.int(22, 30)))), span = (W - 14) / Math.max(1, n);
@@ -62,10 +67,15 @@ function make(o, X) {
   const map0 = grid(W, H); map0.box(0, 1, 0, e - 1); map0.put(W - 1, H - 1, "1"); // a harmless object at the far end (runs end past it)
   const header = GD.DEFAULT_HEADER.replace(/(^|,)kA4,\d+/, "$1kA4," + ({ "0.5x": 1, "1x": 0, "2x": 2, "3x": 3, "4x": 4 }[base] || 0));
   const portals = [];   // [col, row, letter] put so far
+  let zoomX = null; const zoomObjs = () => zoomX == null || zm === 1 ? [] : [
+    { id: 1913, x: zoomX, y: 15, rot: 0, props: { 371: String(zm), 10: "0.4", 30: "2" } }, { id: 1916, x: zoomX, y: 45, rot: 0, props: { 29: "0", 10: "0.4", 30: "2" } },
+    { id: 1913, x: (W - 1) * 30, y: 15, rot: 0, props: { 371: "1", 10: "0.4", 30: "2" } }, { id: 1916, x: (W - 1) * 30, y: 45, rot: 0, props: { 29: "0", 10: "0.4", 30: "2" } }];
   const world = () => { const G0 = grid(W, H); G0.box(0, 1, 0, e - 1); G0.put(W - 1, H - 1, LET[base]);
     for (const [c, r, ch] of portals) { if (ch === "G" || ch === "N") { for (let q = r - 1; q <= r + 1; q++) if (q >= 0 && q < H) G0.put(c, q, ch); } else G0.put(c, r, ch); }
-    const z = { map: G0.rows(), mode: "swing", presses: [] }, L = PR.level(z, SJ); return { w: GD.makeWorld(L.objects, header), L, map: z.map }; };
+    const z = { map: G0.rows(), mode: "swing", presses: [], free: zoomObjs() }; for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; const L = PR.level(z, SJ); return { w: GD.makeWorld(L.objects, header), L, map: z.map }; };
   let Wd = world();
+  if (zm < 1) { const s = GD.startState(Wd.w); s.used = []; let k = 0; while (!s.dead && s.mode !== "swing" && k++ < 4000) GD.step(Wd.w, s, { press: false, held: false });   // the zoom goes 1.5 columns before the swing portal
+    if (s.mode !== "swing") return fail(21); zoomX = Math.round((s.x / 30 - Wd.L.x0 - 1.5) * 30); Wd = world(); }
   const s0 = GD.startState(Wd.w), s1 = { ...s0, used: (s0.used || []).slice() }; GD.step(Wd.w, s1, { press: false, held: false });
   const dx0 = s1.x - s0.x, T0 = Math.ceil((Wd.L.x0 * 30 - s0.x) / dx0 - 1e-9), colOf = s => s.x / 30 - Wd.L.x0;
   const taps = [];   // ticks
@@ -73,8 +83,10 @@ function make(o, X) {
     while (!s.dead && !s.done && s.tick < upTo) { const t = s.tick; GD.step(Wd.w, s, { press: set.has(t), held: set.has(t) }); P.push({ x: s.x, y: s.y, t: s.tick }); } return { s, P }; };
   const clone = s => ({ ...s, used: (s.used || []).slice() });
   // the zone the swing's turns stay in: a slow meander of the corridor's middle
-  const lo0 = (bandLo + 1) * 30 + m + 15, hi0 = (H - 1) * 30 - m - 15, mid0 = (lo0 + hi0) / 2, room = (hi0 - lo0) / 2;
-  const A = Math.min(room, mix(50, 36)), mAmp = Math.max(0, room - A), P1 = R.int(28, 46), ph = R() * 6.283;
+  const bnd = zm < 1 ? run(T0).s : null; if (bnd && (bnd.mode !== "swing" || bnd.floorY == null)) return fail(22);
+  const lo0 = bnd ? bnd.floorY + m + 29 : (bandLo + 1) * 30 + m + 15, hi0 = bnd ? bnd.ceilY - m - 29 : (H - 1) * 30 - m - 15, mid0 = (lo0 + hi0) / 2, room = (hi0 - lo0) / 2;
+  if (room < 30) return fail(23);
+  const A = Math.min(room, o.swingAmp ? o.swingAmp * 30 : mix(50, 36)), mAmp = Math.max(0, room - A), P1 = o.drift ? o.drift * (0.85 + 0.3 * R()) : R.int(28, 46), ph = R() * 6.283;
   const center = c => mid0 + mAmp * Math.sin(6.283 * c / P1 + ph);
   const zone = c => [center(c) - A, center(c) + A];
   const freeze = c => gates.some(g => !(g.k === "grav" || g.k === "both") && c > g.c - 2.2 && c < g.c + 1.6);   // no flip near a gate
@@ -138,11 +150,11 @@ function make(o, X) {
   const fin = run(endT); if (fin.s.dead) return fail(4);
   const path = fin.P.map(p => [p.x / 30 - Wd.L.x0, p.y]).filter(p => p[0] > -1 && p[0] < W + 1);
   if (o.smooth !== false) { const cw = curvedWalls({ W, H, bandLo, e, path, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
-      consistent: o.consistent !== false, centreWin: mix(2.2, 1.2) });
-    if (!cw) return null;
+      consistent: o.consistent !== false, centreWin: mix(2.2, 1.2), ...(bnd ? { yLo: bnd.floorY + 8, yHi: Math.min(bnd.ceilY - 8, H * 30 - 8) } : {}) });
+    if (!cw) return null; cw.free.push(...zoomObjs());
     const presses = taps.map(t => +((t - T0) * dx0 / 30).toFixed(4));
     const pth = []; for (let i = 0; i < path.length; i += 8) pth.push([+path[i][0].toFixed(2), +(path[i][1] / 30 - 0.5).toFixed(2)]);
-    return Object.assign(cw, { mode: "swing", presses, path: pth, gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed" }); }
+    return Object.assign(cw, { mode: "swing", presses, path: pth, ...(zm < 1 ? { zoom: zm } : {}), gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed" }); }
   // ---- the walls round the path (the grid way: o.smooth false)
   const yb = Array(W).fill(1e9), yt = Array(W).fill(-1e9);
   for (const [x, y] of path) for (let cc = Math.floor(x - 0.5 - 0.3); cc <= Math.floor(x + 0.5 + 0.3); cc++) if (cc >= 0 && cc < W) { yb[cc] = Math.min(yb[cc], y - 15); yt[cc] = Math.max(yt[cc], y + 15); }

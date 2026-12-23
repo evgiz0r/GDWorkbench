@@ -1,5 +1,6 @@
 // tools/forgedeco.js -- THE LIVING FORGE: every structure is a machine that works to the song.
 // usage: node tools/forgedeco.js <bare.gdlvl> --route <route.json> --spec <spec.json> [--out f.gdlvl] [--budget 38000]
+//        "dress": { "style": "forge", "acts": [..], "bang": {"t": s} } = a long level told in acts, each its own look (tools/actdeco.js)
 //        require("./forgedeco.js").dress(level, { GD, path, sections, beats, period, booms, tOfX, xOfT }) -> { objects, header, notes }
 //
 // Evgeni 2026-12-21 on Hellgate 1:34 v24: "i want solid movements on strcutures i dont understand how it can be so dim. and why
@@ -22,7 +23,7 @@
 "use strict";
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..");
 const K = require("./scenekit.js"), OL = require("./outline.js"), SV = require("./svg2gd.js"), SD = require("./spikedesign.js");
-const FX = require("./effects.js"), T = FX.T, LOOK = require("../lib/look.js").LOOK;
+const AD = require("./actdeco.js"), FX = require("./effects.js"), T = FX.T, LOOK = require("../lib/look.js").LOOK;
 
 const CH = { SKY: 850, SKY1: 851, SKY2: 852, SKY3: 853, FAR: 854, FARLIT: 855, MID: 856, MIDLIT: 857, MOLT: 858, MOLT2: 859,
   BODY: 860, DEEP: 861, SLOT: 862, STRIPE: 863, FRAME: 864, IRON: 865, IRON2: 866, HOT: 867, INNER: 868,
@@ -48,15 +49,17 @@ const LOOKS = {
   white: { AIR: [[62, 10, 26], [156, 34, 22], [236, 112, 30], [255, 226, 132]],
     BODY: [186, 46, 16], DEEP: [124, 27, 14], SLOT: [46, 9, 8], STRIPE: [255, 190, 56], LINE: [255, 236, 176], MOLT: [255, 218, 112], IRON: [116, 48, 30] },
 };
+Object.assign(LOOKS, AD.LOOKS);   // the night looks of a level told in acts (tools/actdeco.js)
 // a section's other sky, halfway through it
 const TURN = { ember: "violet", gold: "blood", blood: "dusk", violet: "rose", dusk: "ember", rose: "violet", white: "gold" };
 const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
 // the sky at depth k (0 its top, 1 the horizon), a little dimmed: it is behind everything
-const airAt = (L, k) => { const n = L.AIR.length - 1, u = Math.max(0, Math.min(n - 1e-6, k * n)), i = Math.floor(u); return mix(L.AIR[i], L.AIR[i + 1], u - i).map(v => Math.round(v * 0.76)); };
+const airAt = (L, k) => { const n = L.AIR.length - 1, u = Math.max(0, Math.min(n - 1e-6, k * n)), i = Math.floor(u); return mix(L.AIR[i], L.AIR[i + 1], u - i).map(v => Math.round(v * (L.dim || 0.76))); };
 function paletteOf(L0) {
   // the ranges stand in the haze: the farther, the nearer to the sky's own light; the nearest never as dark as a hazard's black
   // body (tools/hazcontrast.js LOOKALIKE)
   const at = k => airAt(L0, k), hz = at(1), L = Object.assign({}, L0, { SKY: at(0), SKY1: at(0.25), SKY2: at(0.5), SKY3: at(0.8), BACK: mix(at(0.5), at(0.76), 0.5).map(v => Math.round(v * 0.86)), FAR: mix(at(0.28), at(0.56), 0.45).map(v => Math.round(v * 0.82)), MID: mix(at(0.06), at(0.34), 0.6).map(v => Math.round(v * 0.86)) });
+  if (L0.dim) { L.BACK = mix(at(0.5), at(0.8), 0.45); L.FAR = mix(at(0.3), at(0.7), 0.5); L.MID = mix(at(0.1), at(0.6), 0.5); }   // a night sky: the ranges must not sink into a hazard's black
   const p = { [CH.SKY]: L.SKY, [CH.SKY1]: L.SKY1, [CH.SKY2]: L.SKY2, [CH.SKY3]: L.SKY3, [CH.FAR]: L.FAR, [CH.FARLIT]: mix(L.FAR, at(0.8), 0.6), [CH.LAMP]: mix(hz, L.MOLT, 0.55), [CH.MIST]: mix(at(0.5), at(0.8), 0.45), [CH.MID]: L.MID, [CH.MIDLIT]: mix(L.MID, at(0.78), 0.6), [CH.BACK]: L.BACK, [CH.BACKLIT]: mix(L.BACK, hz, 0.42), [CH.LIGHT]: hz,
     [CH.BODY]: L.BODY, [CH.DEEP]: L.DEEP, [CH.SLOT]: L.SLOT, [CH.STRIPE]: L.STRIPE, [CH.FRAME]: mix(L.BODY, L.LINE, 0.45), [CH.INNER]: mix(L.BODY, L.SLOT, 0.55),
     [CH.IRON]: L.IRON, [CH.IRON2]: mix(L.IRON, L.LINE, 0.45), [CH.HOT]: mix(L.MOLT, [255, 255, 235], 0.6), [CH.MOLT]: L.MOLT, [CH.MOLT2]: mix(L.MOLT, L.BODY, 0.55),
@@ -67,7 +70,8 @@ function paletteOf(L0) {
   for (let k = 0; k < NSK; k++) p[CH.SK + k] = at(k / (NSK - 1));
   for (let k = 0; k < NW; k++) p[CH.WAVE + k] = L.LINE;
   for (let k = 0; k < NR; k++) p[CH.RIB + k] = mix(L.BODY, L.SLOT, 0.3);
-  return p;
+  if (L0.dim) Object.assign(p, { [CH.LAMP]: mix(hz, L.LINE, 0.22), [CH.LAVA]: mix(L.BODY, L.AIR[2], 0.65), [CH.LAVA2]: mix(L.SLOT, L.BODY, 0.6), [CH.CREST]: mix(L.AIR[2], L.AIR[3], 0.6) });   // the lake takes the night's colour, no brown mud under a blue sky
+  return Object.assign(p, AD.palette(L));
 }
 
 function dress(level, o) {
@@ -84,6 +88,10 @@ function dress(level, o) {
   const names = ["ember", "blood", "dusk", "gold", "violet", "rose"];
   const secs = (o.sections && o.sections.length ? o.sections : [{ x0: 0, x1: endX }]).map((s, i, a) => Object.assign({}, s, { i, x0: i ? s.x0 : -600, x1: i === a.length - 1 ? endX + 2000 : a[i + 1].x0,
     drop: /drop|release/.test(s.kind || ""), look: s.look2 && LOOKS[s.look2] ? s.look2 : null }));
+  // the acts of a long level (tools/actdeco.js): an act runs from its t to the next one's, and hands each of its sections a look, a skin, a place
+  const acts = (o.acts || []).map((A, i, a) => Object.assign({}, A, { a: i ? A.t : 0, b: i + 1 < a.length ? a[i + 1].t : T_END - 3.5 }));
+  if (acts.length) { const seen = new Map(); for (const s of secs) { const t = Math.max(0, tOfX(Math.max(0, s.x0))), A = acts.filter(q => q.a <= t + 0.3).pop() || acts[0], j = seen.get(A) || 0; seen.set(A, j + 1);
+    const L = A.looks || [A.look], K2 = A.skins || [A.skin]; s.act = A; s.look = L[j % L.length]; s.skin = K2[j % K2.length]; s.turn = A.turn; if (!LOOKS[s.look]) throw new Error("forgedeco: no look " + s.look); if (!AD.SKINS[s.skin]) throw new Error("forgedeco: no skin " + s.skin); } }
   let nl = 0; for (const s of secs) if (!s.look) s.look = s.drop ? "white" : names[nl++ % names.length];
   const secAt = x => secs.find(s => x < s.x1) || secs[secs.length - 1];
   for (const s of secs) s.pal = paletteOf(LOOKS[s.look]);
@@ -114,6 +122,10 @@ function dress(level, o) {
       const nrm = i => { const a = p[Math.max(0, i - 2)], b = p[Math.min(p.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * up, (b[0] - a[0]) / l * up]; };
       const course = d => p.map(([x, y], i) => { const n = nrm(i), q = [x + n[0] * d, y + n[1] * d]; for (let k = i; k >= 0 && x - p[k][0] < d + 6; k--) if (Math.hypot(q[0] - p[k][0], q[1] - p[k][1]) < d - 1.2) return null; for (let k = i; k < p.length && p[k][0] - x < d + 6; k++) if (Math.hypot(q[0] - p[k][0], q[1] - p[k][1]) < d - 1.2) return null; return q; });
       const line = (a, b, th, ch = 892, zo = 7, lap = 1.4) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > 0.5) put(211, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { ch, z: "B1", zo, sx: +((l + lap) / 30).toFixed(3), sy: +(th / 30).toFixed(3), rot: -Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI }); };
+      if (secAt((p[0][0] + p[p.length - 1][0]) / 2).act) {   // in an act: light falls into the wall from its edge, three lines run along with it
+        [24, 34, 44].forEach((d, k) => { const q = course(d).filter(Boolean); for (let i = 0; i + 1 < q.length;) { let j = i + 1; while (j + 1 < q.length && Math.hypot(q[j + 1][0] - q[i][0], q[j + 1][1] - q[i][1]) < 60) { const L = Math.hypot(q[j + 1][0] - q[i][0], q[j + 1][1] - q[i][1]); let ok = true; for (let m = i + 1; m <= j; m++) if (Math.abs((q[m][0] - q[i][0]) * (q[j + 1][1] - q[i][1]) - (q[m][1] - q[i][1]) * (q[j + 1][0] - q[i][0])) / L > 0.35) { ok = false; break; } if (!ok) break; j++; } line(q[i], q[j], 3 - k * 0.5, AD.AC.SKIN + k); i = j; } });
+        [5.4, 9, 12.4, 15.6].forEach((d, k) => { const q = course(d).filter(Boolean); for (let i = 0; i + 1 < q.length; i++) if (Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]) < 60) line(q[i], q[i + 1], 4, k < 3 ? AD.AC.G1 + k : AD.AC.G3, 9 - k, 1.6); });
+        continue; }
       const c1 = course(13.5), c2 = course(41.5);
       for (const c of [c1, c2]) { const q = c.filter(Boolean); for (let i = 0; i + 1 < q.length;) { let j = i + 1;   // near-straight runs become one piece
             while (j + 1 < q.length && Math.hypot(q[j + 1][0] - q[i][0], q[j + 1][1] - q[i][1]) < LEN) { const L = Math.hypot(q[j + 1][0] - q[i][0], q[j + 1][1] - q[i][1]); let ok = true; for (let k = i + 1; k <= j; k++) if (Math.abs((q[k][0] - q[i][0]) * (q[j + 1][1] - q[i][1]) - (q[k][1] - q[i][1]) * (q[j + 1][0] - q[i][0])) / L > 0.35) { ok = false; break; } if (!ok) break; j++; }
@@ -163,11 +175,12 @@ function dress(level, o) {
   const slopy = new Map(); for (const s of slo) { const id = comp.get(key(s.c, s.r)); slopy.set(id, (slopy.get(id) || 0) + 1); }
   const belts = []; for (const u of runs) { if (u.b - u.a < ((slopy.get(comp.get(key(u.a, u.r))) || 0) >= 5 ? 5 : 1)) continue; let ok = true;
     for (let c = u.a; c <= u.b; c++) for (const d of [-1, 0, 1]) if (edgeRow.has(key(c, u.r + d))) ok = false;
+    { const A = secAt(u.x).act; if (A && !A.belt) ok = false; }
     if (!ok || (u.near > 170 && comps[comp.get(key(u.a, u.r))].r1 - comps[comp.get(key(u.a, u.r))].r0 < 2)) continue;
     belts.push(u); for (let c = u.a; c <= u.b; c++) edgeRow.set(key(c, u.r), u); }
   let nBody = 0; const done = new Set(), depthOf = (c, r) => { for (let d = 0; d < 3; d++) for (const [dx, dy] of [[0, d], [0, -d], [d, 0], [-d, 0]]) if (!any(c + dx, r + dy)) return d; return 3; };
   // (a wall with slopes keeps one tone: a second one drawn in whole cells makes ragged steps along a slanted edge)
-  const tone = new Map(); for (const k of solid) { const [c, r] = k.split(",").map(Number); tone.set(k, (slopy.get(comp.get(k)) || 0) < 5 && depthOf(c, r) >= 2 && [[1, 1], [1, -1], [-1, 1], [-1, -1]].every(([a, b]) => any(c + a, r + b)) ? 1 : 0); }   // (the corners count too: without them the light rim broke into loose squares at every step)
+  const tone = new Map(); for (const k of solid) { const [c, r] = k.split(",").map(Number); tone.set(k, !acts.length && (slopy.get(comp.get(k)) || 0) < 5 && depthOf(c, r) >= 2 && [[1, 1], [1, -1], [-1, 1], [-1, -1]].every(([a, b]) => any(c + a, r + b)) ? 1 : 0); }   // (the corners count too: without them the light rim broke into loose squares at every step)
   for (const r of [...rowsOf.keys()].sort((a, b) => a - b)) for (const c of rowsOf.get(r).sort((a, b) => a - b)) { const k = key(c, r); if (done.has(k)) continue; const tn = tone.get(k), cid = comp.get(k);
     const fit = (a, b) => { const q = key(a, b); return solid.has(q) && !done.has(q) && tone.get(q) === tn; };
     let w = 1; while (w < 5 && fit(c + w, r)) w++; let h = 1; for (; h < 5; h++) { let all = true; for (let i = 0; i < w; i++) if (!fit(c + i, r + h)) { all = false; break; } if (!all) break; }
@@ -195,7 +208,7 @@ function dress(level, o) {
   for (const u of belts) { const s = secAt(u.x); slot(u.a, u.b, u.r * 30 + 15 + (u.up ? -1.5 : 1.5), 7, (s.i + (u.up ? 0 : 1)) % 2 === 0, "belt", comp.get(key(u.a, u.r))); }
 
   // ---- the inside: furnace windows where there is room for two rows, a billet pipe where there is one
-  const free = new Set(); for (const k of solid) { const [c, r] = k.split(",").map(Number); if (edgeRow.has(k)) continue;
+  const free = new Set(); for (const k of solid) { const [c, r] = k.split(",").map(Number); if (edgeRow.has(k) || acts.length) continue;
     if (has(c - 1, r) && has(c + 1, r) && has(c, r - 1) && has(c, r + 1)) free.add(k); }
   const MOTIF = ["hammer", "carts", "doors", "eyes", "engine", "rams"]; let nWin = { hammer: 0, carts: 0, doors: 0, eyes: 0, engine: 0, rams: 0, pipe: 0 };
   const win = (c, r, kind, n, cid) => {   // a 3 x 2 cell opening, lower left cell (c, r)
@@ -254,10 +267,12 @@ function dress(level, o) {
     const cid = L.edge ? compOf(L.edge.src) : comp.get(key(Math.floor(L.x / 30), Math.floor(L.y / 30)));
     for (let i = 0; i < n; i++) { const d = (i + 0.5) * pl - L.len / 2, x = L.x + ux * d, y = L.y + uy * d;
       mark(put(211, x, y, { ch: wave ? CH.WAVE + ((Math.floor(x / BAND) % NW) + NW) % NW : CH.INNER, z: "T1", zo: wave ? 12 : 11, sx: +((pl + (n > 1 ? 1 : 0)) / 30).toFixed(3), sy: +(L.th / 30).toFixed(3), rot: L.rot || 0 }), cid); nEdge++; } }
+  // (in an act: one material over the whole structure, edge to edge, and light falling in from its outline; tools/actdeco.js)
+  if (acts.length) notes.push("skins " + JSON.stringify(AD.skins({ put, box, mark, solid, comp, has: (c, r) => has(c, r) && !edgeRow.has(key(c, r)), any, inS: OL.solidAt(all, sMap), lps, OL, secAt, key, DOWN, CH })));
   // walls cut out of slopes (the wave's): masonry behind the edge, like the smooth walls': an inner course and the joints across. (A second course 40 deep stuck out as loose lines wherever the wall is two cells thick)
   // Each part with such walls another lining: a glowing pipe, masonry joints, girder braces.
   const inS = OL.solidAt(all, sMap); let nRib = 0; const WALL = {}; secs.filter(s => slo.filter(q => q.c * 30 >= s.x0 && q.c * 30 < s.x1).length >= 12).forEach((s, i) => { WALL[s.i] = (i + 2) % 3; });
-  for (const L of OL.inlines(lps.filter(lp => lp.some(e => e.a[0] !== e.b[0] && e.a[1] !== e.b[1]) && (slopy.get(compOf(lp[0])) || 0) >= 5), [[16, 2.4, "a"]], { solid: inS, skip: e => e.a[1] === e.b[1] && e.a[1] <= -DOWN, skipOff: d => -d })) {
+  for (const L of acts.length ? [] : OL.inlines(lps.filter(lp => lp.some(e => e.a[0] !== e.b[0] && e.a[1] !== e.b[1]) && (slopy.get(compOf(lp[0])) || 0) >= 5), [[16, 2.4, "a"]], { solid: inS, skip: e => e.a[1] === e.b[1] && e.a[1] <= -DOWN, skipOff: d => -d })) {
     const a = (L.rot || 0) * Math.PI / 180, ux = Math.cos(a), uy = -Math.sin(a), n = Math.max(1, Math.ceil(L.len / 150)), pl = L.len / n; if (L.len < 4) continue;
     const lin = WALL[secAt(L.x).i] || 0, zoL = 2; for (let i = 0; i < n; i++) { const d = (i + 0.5) * pl - L.len / 2; put(211, L.x + ux * d, L.y + uy * d, { ch: lin === 2 ? CH.STRIPE : CH.INNER, z: "T1", zo: zoL, sx: +(pl / 30).toFixed(3), sy: +(L.th * (lin === 2 ? 1.5 : 1) / 30).toFixed(3), rot: L.rot || 0 }); }
     if (L.tag !== "a" || !L.edge) continue; const nx = L.edge.n[0], ny = L.edge.n[1], m = Math.floor(L.len / 52);
@@ -268,17 +283,18 @@ function dress(level, o) {
   for (const q of objs) { const c = q.props && +q.props[21]; if (c === 891) q.props[21] = String(CH.WAVE + ((Math.floor(q.x / BAND) % NW) + NW) % NW); }
 
   // ---- pillars: a floating structure stands on them (or hangs from them), a sleeve slides up and down each (a lone block too)
-  let nPil = 0; const spans = comps.filter(c => c.r0 > 0 && c.n >= 1);
+  let nPil = 0; const pilX = [], spans = comps.filter(c => c.r0 > 0 && c.n >= 1);
+  const gates = objs.filter(q => info(q).kind === "portal").map(q => q.x);   // no posts standing about in a way in (Evgeni 2026-12-23: "this transition to the ship, which looks just incoherent screen")
   const hazAt = new Set(objs.filter(q => info(q).kind === "hazard" && !(q.props && q.props[135] === "1")).map(q => key(...cell(q))));
   const nearRoute = (x, y0, y1) => { const t = tOfX(x), i = Math.round(t * 240); for (let j = Math.max(0, i - 24); j < Math.min(run.length, i + 24); j++) if (run[j].y > y0 - 34 && run[j].y < y1 + 34) return true; return false; };
   for (const c of spans) { const w = c.c1 - c.c0 + 1, n = w < 3 ? 1 : w < 9 ? 2 : Math.min(4, Math.round(w / 6));
-    for (let i = 0; i < n; i++) { const col = n === 1 ? Math.floor((c.c0 + c.c1) / 2) : c.c0 + 1 + Math.round(i * (w - 3) / (n - 1)), x = col * 30 + 15; let r = null;
+    for (let i = 0; i < n; i++) { const col = n === 1 ? Math.floor((c.c0 + c.c1) / 2) : c.c0 + 1 + Math.round(i * (w - 3) / (n - 1)), x = col * 30 + 15; let r = null; if (acts.length && (secAt(x).act.pillars === false || gates.some(p => Math.abs(p - x) < 200) || pilX.some(p => Math.abs(p - x) < 100))) continue;
       for (let q = c.r0; q <= c.r1; q++) if (has(col, q)) { r = q; break; } if (r == null) continue;
       let top = r * 30, bot = -200, up = false; for (let q = r - 1; q >= -7; q--) if (any(col, q)) { bot = (q + 1) * 30; break; }
       if (nearRoute(x, bot, top)) { let rt = null; for (let q = c.r1; q >= c.r0; q--) if (has(col, q)) { rt = q; break; } bot = (rt + 1) * 30; top = bot + 420; for (let q = rt + 1; q < rt + 15; q++) if (any(col, q)) { top = q * 30; break; } up = true; if (nearRoute(x, bot, top)) continue; }
       const len = top - bot; if (len < 40) continue; const gr = [G[secAt(x).i].S], m = Math.ceil(len / 150);
       // what holds it goes with the part: a hydraulic pillar, a hoist chain running up and down, a lattice mast with a lift on it
-      const KIND = ["hydraulic", "chain", "mast"][secAt(x).i % 3]; nPil++;
+      const KIND = ["hydraulic", "chain", "mast"][secAt(x).i % 3]; nPil++; pilX.push(x);
       mark(box(x, (up ? bot + 5 : top - 5), 30, 10, CH.PIL2, "B1", 5), c.id);
       if (KIND === "chain") { for (let y = bot - 20; y < top + 24; y += 46) { mark(box(x, y, 15, 27, CH.PIL2, "B1", 3, { groups: gr }), c.id); mark(box(x, y, 6, 15, CH.BLACK, "B1", 4, { groups: gr }), c.id); mark(box(x, y + 23, 6, 27, CH.PIL, "B1", 5, { groups: gr }), c.id); } continue; }
       if (KIND === "mast") { for (let k = 0; k < m; k++) for (const e of [-1, 1]) mark(box(x + e * 12, bot + (k + 0.5) * len / m, 5, len / m + 0.5, CH.PIL, "B1", 3), c.id);
@@ -359,14 +375,22 @@ function dress(level, o) {
   put(1293, 160, hz + 110, { ch: CH.HEAT, z: "B4", zo: -90, sx: W0 / 15, sy: 320 / 30, groups: [sky, skyL] }); { const heat = grp(); put(1293, 160, 62, { ch: CH.HEAT, z: "B2", zo: -5, sx: W0 / 15, sy: 125 / 30, groups: [heat] }); out.push(T.lockPlayer(1, heat, T_END + 30, {})); }
   out.push(T.lockPlayer(1, sky, T_END + 30, {}));
   // the places behind the play, another one in each part (tools/hellscenes.js; Evgeni 2026-12-22: "need more background deco variation")
-  const placed = require("./hellscenes.js").place({ out, T, grp, tri, quad, box, CH, P, secs, tOfX, xOfT, yAt, beats, endX, tEnd: T_END, seed: o.seed, scenes: o.scenes }); notes.push(...placed.notes);
+  const placed = require("./hellscenes.js").place({ out, T, grp, tri, quad, box, CH, P, secs, tOfX, xOfT, yAt, beats, endX, tEnd: T_END, seed: o.seed, scenes: o.scenes, sceneOf: acts.length ? (n => t => { const A = acts.filter(q => q.a <= t + 0.3).pop() || acts[0], j = n.get(A) || 0, v = A.scenes || ["forge"]; n.set(A, j + 1); return v[j % v.length]; })(new Map()) : null }); notes.push(...placed.notes);
   // the sky stands as high as each place does (one sky for the whole level: nothing to fade, no seams)
   { let at = 0; placed.parts.forEach((p, i) => { const d = (p.lift || 0) - at; at = p.lift || 0; if (d) out.push(i ? T.move(xOfT(p.a), skyL, 0, d, P * 4, 13) : T.move(3, skyL, 0, d, 0, 0)); }); }
+
+  // ---- the acts' own sky effects, the fire near the player and the song's biggest hit
+  const bang = o.bang ? secs.map(s => Math.max(0, tOfX(Math.max(0, s.x0)))).filter(t => Math.abs(t - o.bang.t) < 0.5).concat(o.bang.t)[0] : null;
+  const turnAt = s => { const a = Math.max(0, tOfX(Math.max(0, s.x0))), b = tOfX(Math.min(s.x1, endX)), bs = beats.filter(t => t > a && t < b); return b - a < 5 ? null : bs[Math.round(bs.length / 8) * 4] || (a + b) / 2; };
+  const lookOf = t => { const s = secAt(xOfT(t)), u = turnAt(s), alt = s.turn || TURN[s.look]; return LOOKS[u != null && t >= u && alt ? alt : s.look]; };
+  if (acts.length) notes.push(...AD.sky({ out, put, box, tri, quad, T, K, grp, P, beats, xOfT, tOfX, yAt, secs, acts, endX, CH, NSK, path: run, bang, booms: o.booms || [], lookOf,
+    skyAt: (t, k) => airAt(lookOf(t), k / (NSK - 1)), liftAt: t => (placed.parts.filter(p => p.a <= t).pop() || { lift: 0 }).lift || 0, quiet: t => bang != null && t > bang - P * 5 && t < bang + P * 4 }));
 
   // ---- the song's big hits: a wave of lava breaks through the lake behind the play and runs on ahead of the player. (No jets,
   // bars or slabs standing up behind the structures: "that rectangular deco that pops up between background and strcutures its bad")
   let nJet = 0; const sc = { group: grp, xAt: xOfT, grid: { period: P } };
-  for (const tb of o.booms || []) { const x = xOfT(tb); if (x < 200 || x > endX - 200) continue; nJet++;
+  const wavesAt = t => { const A = acts.filter(q => q.a <= t + 0.2).pop(); return !A || A.waves || /bolts|burst/.test((A.fx || []).join()); };   // the lake only breaks in the burning acts
+  for (const tb of o.booms || []) { const x = xOfT(tb); if (!wavesAt(tb) || x < 200 || x > endX - 200) continue; nJet++;
     out.push(...FX.surge(sc, { t: tb, ch: CH.LAVA, crest: CH.CREST, zo: 6 }), ...FX.surge(sc, { t: tb + P * 0.5, size: 0.66, dx: -330, ch: CH.LAVA2, crest: CH.LAVA, zo: 3, lift: 10, cuts: false })); }
 
   // ---- THE END (Evgeni 2026-12-22: "until the song ends, and that would be the ending"): after the last hazard the road runs on past
@@ -396,18 +420,24 @@ function dress(level, o) {
   // ---- colour: each section's fire, faded in over a beat; the hot stretch along the edges; the molten metal flares on each beat
   // light: blending, kept so by its colour triggers (key 17); GD adds a light at its opacity squared (VISUALS.md "Blending at part opacity"),
   // so 0.3 and 0.1 written plain were 0.09 and 0.01 in the game: the horizon's heat, light shafts and torch glows were nearly gone
-  const SEE = { [CH.HEAT]: LOOK.glowOpacity(0.3), [CH.LIGHT]: LOOK.glowOpacity(0.1) };
+  const SEE = { [CH.HEAT]: LOOK.glowOpacity(0.3), [CH.LIGHT]: LOOK.glowOpacity(acts.length ? 0.17 : 0.1) }; for (const [c, v] of Object.entries(AD.GLOW)) SEE[c] = LOOK.glowOpacity(v);
   const hue = (x, c, rgb, secs) => { const q = K.colour(x, c, rgb, secs, SEE[c] ?? 1); if (SEE[c] != null) q.props[17] = "1"; return q; };
   const defs = {}; for (const [c, rgb] of Object.entries(secs[0].pal)) defs[c] = { rgb, blend: SEE[c] != null, opacity: SEE[c] ?? 1 };
-  for (const s of secs) if (s.i) { const x = s.x0; for (const [c, rgb] of Object.entries(s.pal)) out.push(hue(x, +c, rgb, P * 0.8)); }
+  for (const s of secs) if (s.i) { const x = s.x0, hit = bang != null && Math.abs(tOfX(x) - bang) < 0.3; for (const [c, rgb] of Object.entries(s.pal)) if (!(hit && +c >= CH.SK && +c < CH.SK + NSK)) out.push(hue(x, +c, rgb, hit ? 0.03 : P * 0.8)); }
   // halfway through a section the fire behind it turns: the sky and the lake take the next look's colours, the structures keep theirs
   for (const s of secs) { const a = Math.max(0, tOfX(s.x0)), b = tOfX(Math.min(s.x1, endX)), bs = beats.filter(t => t > a && t < b); if (b - a < 5) continue; const x = xOfT(bs[Math.round(bs.length / 8) * 4] || (a + b) / 2);
-    const alt = paletteOf(LOOKS[TURN[s.look]]); for (const c of [CH.SKY, CH.SKY1, CH.SKY2, CH.SKY3, CH.FAR, CH.FARLIT, CH.MID, CH.MIDLIT, CH.HEAT, CH.BACK, CH.BACKLIT, CH.LIGHT, CH.LAMP, CH.MIST, ...Array.from({ length: NSK }, (_, k) => CH.SK + k)]) out.push(hue(x, c, alt[c], P)); }
+    if (s.act && !s.turn) continue; const alt = paletteOf(LOOKS[s.turn || TURN[s.look]]); for (const c of [CH.SKY, CH.SKY1, CH.SKY2, CH.SKY3, CH.FAR, CH.FARLIT, CH.MID, CH.MIDLIT, CH.HEAT, CH.BACK, CH.BACKLIT, CH.LIGHT, CH.LAMP, CH.MIST, ...Array.from({ length: NSK }, (_, k) => CH.SK + k)]) out.push(hue(x, c, alt[c], P)); }
   let nWave = 0; beats.forEach((t, n) => { const s = secAt(xOfT(t)), hot = s.pal[CH.RIM], x1 = xOfT(t + P * 1.2);
     if (x1 < s.x1 && xOfT(t) > s.x0 + (s.i ? 330 : 0)) { out.push(K.colour(xOfT(t), CH.MOLT, s.pal[CH.HOT], 0.04, 1), K.colour(xOfT(t + 0.06), CH.MOLT, s.pal[CH.MOLT], P * 0.75, 1), K.colour(xOfT(t), CH.CORE, s.pal[CH.RIM], 0.04, 1), K.colour(xOfT(t + 0.06), CH.CORE, s.pal[CH.CORE], P * 0.7, 1)); }
     if (nCell && x1 < s.x1 && xOfT(t) > s.x0) { const c = CH.RIB + n % NR; out.push(K.colour(xOfT(t), c, s.pal[CH.STRIPE], 0.05, 1), K.colour(xOfT(t + 0.08), c, s.pal[c], P * 1.3, 1)); }
     if (n % (s.drop ? 2 : 4) || xOfT(t + P * 2.5) > s.x1 || xOfT(t) < s.x0 + 330) return; nWave++;
     const k0 = Math.floor((xOfT(t) - 250) / BAND); for (let k = 0; k < NW; k++) { const c = CH.WAVE + (((k0 + k) % NW) + NW) % NW, t1 = t + k * P * 0.17; out.push(K.colour(xOfT(t1), c, hot, P * 0.12, 1), K.colour(xOfT(t1 + P * 0.2), c, s.pal[c], P * 0.7, 1)); } });
+  if (acts.length) {   // light over the structures: from skin channel to skin channel, and in along the edge with the runs of light
+    beats.forEach((t, n) => { const s = secAt(xOfT(t)), A = s.act, L = LOOKS[s.look], ev = A.beat || 2; if (n % ev || xOfT(t + P * 1.6) > s.x1 || xOfT(t) < s.x0 + (s.i ? 330 : 0)) return;
+      for (let k = 0; k < AD.NS; k++) { const c = AD.AC.SKIN + k, u = t + k * P * 0.22; out.push(K.colour(xOfT(u), c, AD.skinLit(L), 0.06, 1), K.colour(xOfT(u + 0.1), c, AD.skinRest(L), P * 1.1, 1)); } 
+    });
+    // before the biggest hit the light goes out, all but the edges
+    if (bang != null) { const t0 = bang - P * 3, V = paletteOf(LOOKS.hush); for (const c of [CH.SKY, CH.SKY1, CH.SKY2, CH.SKY3, CH.FAR, CH.FARLIT, CH.MID, CH.MIDLIT, CH.HEAT, CH.BACK, CH.BACKLIT, CH.LIGHT, CH.LAMP, CH.MIST, CH.LAVA, CH.LAVA2, CH.CREST, CH.BODY, ...Array.from({ length: AD.NS }, (_, k) => AD.AC.SKIN + k), ...Array.from({ length: NSK }, (_, k) => CH.SK + k)]) { out.push(hue(xOfT(t0), c, mix(V[c], [0, 0, 0], 0.35), P * 2)); if (!(c >= CH.SK && c < CH.SK + NSK)) out.push(hue(xOfT(bang) + 1, c, paletteOf(lookOf(bang + 0.05))[c], 0.05)); } } }
   // GD's own sky / ground colour triggers give way
   for (let k = objs.length - 1; k >= 0; k--) { const q = objs[k]; if (q.id === 899 && q.props && [1000, 1001, 1002, 1004, 890, 891, 892].includes(+q.props[23])) objs.splice(k, 1); }
   notes.push(`structures: ${blocks.length} blocks + ${slo.length} slopes in ${comps.length} pieces -> ${nBody} bodies, ${belts.length} belts, ${nStripe} moving stripes / billets, windows ${JSON.stringify(nWin)}, ${nEdge} edge pieces, ${nPil} pillars, ${nFall} collapse behind the player, ${nRise} rise ahead`,
@@ -422,7 +452,7 @@ function optionsFor(GD, level, events, spec) {
   const xOfT = t => { const k = Math.round(t * TPS); return k < X.length ? X[Math.max(0, k)] : X[X.length - 1] + (k - X.length) / TPS * 311.58; };
   const grid = spec && spec.grid, period = 60 / (grid ? grid.bpm : 145); let first = grid ? grid.t0 - (spec.offset || 0) : 0; while (first < 0) first += period; while (first - period >= 0) first -= period;
   const beats = []; for (let t = first; t < X.length / TPS + 2; t += period) beats.push(t);
-  return { GD, path: p, tOfX, xOfT, period, beats, booms: ((spec && spec.moments) || []).map(m => m.t), scenes: spec && spec.dress && spec.dress.scenes, finale: spec && spec.dress && spec.dress.finale, sections: ((spec && spec.sectionsInfo) || []).map(s => ({ x0: s.from * 30, x1: s.to * 30, kind: s.look || s.kind, mode: s.mode })) };
+  return { GD, path: p, tOfX, xOfT, period, beats, booms: ((spec && spec.moments) || []).map(m => m.t), scenes: spec && spec.dress && spec.dress.scenes, acts: spec && spec.dress && spec.dress.acts, bang: spec && spec.dress && spec.dress.bang, finale: spec && spec.dress && spec.dress.finale, sections: ((spec && spec.sectionsInfo) || []).map(s => ({ x0: s.from * 30, x1: s.to * 30, kind: s.look || s.kind, mode: s.mode })) };
 }
 // spec / brief "dress": "forge" -> this pass instead of the structure pass and its scene (tools/make.js): bareSpec() takes
 // those keys off, apply() dresses the solved level along its route (make, and make --look)

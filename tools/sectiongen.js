@@ -819,7 +819,7 @@ CONCEPT.shipmoves = "a ship section made of moves: weave between pillars, dive a
 // gates (pinch points) carrying the planned gravity / speed portals; flown first in the real physics (tools/smoothfly.js)
 GEN.smoothswing = o => { if (o.pageSim) return null; const GD = require("./io.js").GD, SJ = require("../lib/scenejoin.js"), PR = require("../lib/planreplay.js");
   // a seed whose walls or flight don't fit goes on to the next (make() tries only one seed when it has no replayer)
-  for (let k = 0; k < 8; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, grid: LS.grid }); if (z) return z; }
+  for (let k = 0; k < 8; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
   return null; };
 CONCEPT.smoothswing = "a swing corridor between smooth curved walls (45-degree and 2:1 slopes), pinching to gates where the reverse / speed portals stand; flown first, walls fitted round the flight";
 // SMOOTH SHIP (Evgeni 2026-12-12: steady-height corridors, more up / down, longer holds and releases, a zoom-out for room):
@@ -827,6 +827,8 @@ CONCEPT.smoothswing = "a swing corridor between smooth curved walls (45-degree a
 GEN.smoothship = o => { if (o.pageSim) return null; const GD = require("./io.js").GD, SJ = require("../lib/scenejoin.js"), PR = require("../lib/planreplay.js");
   for (let k = 0; k < 8; k++) { const z = require("./smoothship.js").make(Object.assign({ speedName: speedName(o.speed) }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
   return null; };
+CONCEPT.motifwave = "a wave made of phrases on the half beats: open rooms with diamonds to fly round, clean zigzag tubes, mountains, teeth from the roof, slides (tools/wavemotif.js)";
+GEN.motifwave = o => { if (!o.pageSim && (o.cols ?? 60) >= 30) for (let k = 0; k < 6; k++) { const z = require("./wavemotif.js").make(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp }); if (z) return z; } return GEN.wave(o); };
 CONCEPT.smoothship = "a ship corridor of one steady height between smooth curved walls, following long climbs and dives (holds and releases), zoomed out a bit where it needs room; gates carry the reverse / speed portals";
 GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry, d } = ctx(o, 10), gap = Math.max(o.gap ?? room(6, 4), Math.min(H - 2, (o.gap ?? room(6, 4)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d) + SPEED_W(o.speed)))), wm = o.noWiden ? 8 : WALL_M(o.tier0 ?? d) * Math.max(1, +o.speed || 1);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4, so the
@@ -3990,7 +3992,8 @@ function make0(key, opts = {}) {
       if (Math.abs(miss) <= 0.75) break; ask = ask - 0.7 * miss; }
     return best; }
   const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "runFloor", "runMode", "runRoof", "runPost", "runShift", "paceMul", "roomAdd", "air", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear", "clearAdd"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "runFloor", "runMode", "runRoof", "runPost", "runShift", "paceMul", "roomAdd", "air", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear", "clearAdd", "zoom", "swingAmp", "drift", "airAdd"]) if (opts[k] != null) o[k] = +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
+  if (Array.isArray(opts.motifs)) o.motifs = opts.motifs.slice(); if (opts.gapRows != null) o.gapRows = +opts.gapRows;   // motifwave (tools/wavemotif.js)
   if (Array.isArray(opts.gateKinds)) o.gateKinds = opts.gateKinds.slice();   // a list of names: +list was NaN, so the brief's gate order never reached smoothship / smoothswing and no piece could be cached (g200, 2026-12-21)
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
   if (opts.design && typeof opts.design === "object") o.design = opts.design;   // the section designer's knobs (tools/stepgen.js)
@@ -4157,7 +4160,7 @@ function make0(key, opts = {}) {
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow orb") && opts.extras && opts.extras.orbs > 0) withOrbs(key, r, LC2, +opts.extras.orbs, o.seed ?? 1);
   // click-by-click ball / spider pieces place few orbs of their own (their jump-orb actions rarely keep the tier's window:
   // g169, Evgeni 2026-12-14 "i want some more orb play in sections"): orbClicks tops them up on their existing clicks
-  const stepOrbs = r.steps && (r.mode === "ball" || r.mode === "spider") && (r.orbClicks || []).length < Math.round(+opts.orbs * (r.map[0] || "").length / 10);
+  const stepOrbs = r && r.steps && (r.mode === "ball" || r.mode === "spider") && (r.orbClicks || []).length < Math.round(+opts.orbs * (r.map[0] || "").length / 10);
   if (LC2 && r.presses && r.planOk && !r.dual && (!r.steps || stepOrbs) && opts.orbs > 0 && !opts.draft) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"]);
   // the post-pass (portals put into a finished piece) only on request now (opts.gravPost): Evgeni 2026-12-04, "everything should
   // be planned ... only blockers make sense in post". Types not in GRAV_PLANNED carry no gravity pairs until they plan them.

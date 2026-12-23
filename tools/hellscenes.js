@@ -57,7 +57,7 @@ function place(ctx) {
   // nothing may stand past the level's end (GD ends a level at its furthest object): a short last part stays where the one before is
   while (parts.length > 1 && endX - parts[parts.length - 1].x0 < 1900) { const e = parts.pop(), q = parts[parts.length - 1]; q.b = e.b; q.x1 = e.x1; }
   const names = ctx.scenes && ctx.scenes.length ? ctx.scenes : ORDER;
-  parts.forEach((p, i) => { p.name = names[i % names.length]; if (i && p.name === parts[i - 1].name) p.name = names[(i + 1) % names.length]; });
+  parts.forEach((p, i) => { p.name = ctx.sceneOf ? ctx.sceneOf(p.a) : names[i % names.length]; if (ctx.sceneOf) { if (!SCENES[p.name]) throw new Error("hellscenes: no place " + p.name); return; } if (i && p.name === parts[i - 1].name) p.name = names[(i + 1) % names.length]; });
   let count = 0;
   parts.forEach((p, i) => {
     const n0 = out.length, last = i === parts.length - 1, sw = P * SWAP;
@@ -76,7 +76,7 @@ function place(ctx) {
     // how high the camera stands in this part: the place is lifted with it, so that a high part doesn't look over its roofs
     const ys = []; for (let t = p.a + 0.3; t < p.b; t += 0.1) ys.push(yAt(xOfT(t))); ys.sort((a, b) => a - b); const up0 = p.lift = Math.round(Math.max(0, Math.min(175, (ys[ys.length >> 2] || 0) - 92)));
     const S = { K: lay(back, "B5", CH.BACK, CH.BACKLIT, 0.95), F: lay(far, "B4", CH.FAR, CH.FARLIT, 0.9), N: lay(near, "B3", CH.MID, CH.MIDLIT, 0.74), R, rnd, P, T, grp, out, CH, xOfT,
-      hot: CH.MOLT2, X,
+      hot: ctx.sceneOf ? CH.LAMP : CH.MOLT2, X,
       // bars (every 4th beat), and beats, while this place is up
       on: every => beats.filter((t, k) => k % every === 0 && t > tA + (i ? sw * 0.5 : 0) && t < Math.min(tB - 0.2, tEnd - 0.2)), tA, tB };
     BACKS[p.back = BACK[p.name] || "peaks"](S); SCENES[p.name](S);

@@ -134,7 +134,7 @@ const NEED_PEN = 80;
 // join check no longer takes pieces out round a death point (that section is regenerated instead). brief.doors: false = the
 // old matched seams.
 const DOOR_RAISE = 6, DOOR_MISS = 1, GROUND_DOOR = /^(cube|cube-ud|robot|ball|spider)$/;
-const RUN_PLAN = new Set(["smoothship"]);   // pieces whose flight is planned from the run-up in front (runUp, g184)
+const RUN_PLAN = new Set(["smoothship", "smoothswing"]);   // pieces whose flight is planned from the run-up in front (runUp, g184)
 let RUNX = null;   // that run-up while such a piece is made again
 const N_ = require("./needs.js");
 // the mode name at each section gate (brief "gateSigns": true | {first: true, speed: false}): one sign where the mode (or its
@@ -705,6 +705,10 @@ function polishMany(items, sI, jobs, many = checkMany) {
 
 let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF_SECS;
   PROF.reset(); const tBuild = Date.now(); const ALIGN_TOL = +(ALIGN_TOL_ENV ?? brief.alignTol ?? 1.5);
+  // EXACT MARKS (Evgeni 2026-12-23 on the full Hellgate: "not that many transitions don't hit exactly on the beats"):
+  // brief.exactMarks: true -- every section's portal lands on its own mark, never on the half beat before it; a portal more than
+  // 2.5 columns early makes the section before again a little longer instead of standing on flat floor (tools/beatmarks.js checks)
+  const EXACT = brief.exactMarks === true;
   // LANE JOINS (Evgeni 2026-11-30: "if they finish on a corridor where they are, whats the stich? ... the joining should be just
   // free by design"): brief.corridors: true -- every piece starts and ends in a short closed lane (sectiongen opts.corridor:
   // z.corridors), the next piece is made to start in a lane at the row the last one ends in, and the join is nothing: the two
@@ -800,7 +804,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // press at ~3 points beside 80 for a patch, so the calmer seeds won and v25 had v24's clicks: with a pace asked each press a second
     // short of it costs PACE_W
     const paceAsk = (s.pace || brief.pace || 1) * ((s.design && s.design.pace) || 1), PACE_W = 400;
-    const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
+    const floor = CPS_FLOOR[(s.type === "wave" || s.type === "motifwave") ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
     const preZ = new Map(), polished = new Map(), gz = new Map(); let rank = null, jnGuess = null, DRAFT = false;
     const rankSeeds = (genBoth, genBoth0) => { const pool = Math.max(nSeeds, brief.seedPool ?? (/^step/.test(s.type) ? STEP_POOL : 16)), ids = [...Array(pool).keys()];
       if (pin || s.seed != null || o.dry || brief.match === false || (!prev && !secs[si + 1])) return ids;
@@ -855,7 +859,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // the wave eased (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest imo. the gravity
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
-      const wave = s.type === "wave", gt0 = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : s.mode === "ship" ? (SHIP_TIER[tier] || tier) : tier;
+      const wave = (s.type === "wave" || s.type === "motifwave"), gt0 = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : s.mode === "ship" ? (SHIP_TIER[tier] || tier) : tier;
       // REVERSE PLAY one tier down (Evgeni 2026-12-02: "every reverse gameplay is slightly harder than normal"; the model's REV_K,
       // lib/difficulty.js, fitted by tools/revfit.js): an upside-down section (s.ud, cube-ud) is generated a tier easier so it
       // plays at its section's tier, like the fast flying modes; tools/reverseplay.js balance checks the result
@@ -1185,14 +1189,14 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       { const late = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev;
         // ALIGN_TOL (2026-12-13, tower timing run: 2 of a floor's 4 redos were 0.5-1.2 columns late, each one a whole seed pool
         // made again, ~55 s): a portal within ALIGN_TOL columns of its beat (~0.1 s) stays; brief.alignTol / GDLM_ALIGNTOL
-        if (portalHere && (late > ALIGN_TOL || late < -FLEX - 0.5) && !o.dry && brief.localAlign !== false && !CORR && (redos[si - 1] || 0) < 2 && !(late > 0 && prev.map[0].length <= 16)) { redos[si - 1] = (redos[si - 1] || 0) + 1;
+        if (portalHere && (late > ALIGN_TOL || late < -(EXACT ? 2.5 : FLEX) - 0.5) && !o.dry && brief.localAlign !== false && !CORR && (redos[si - 1] || 0) < 2 && !(late > 0 && prev.map[0].length <= 16)) { redos[si - 1] = (redos[si - 1] || 0) + 1;
           localPre[si - 1] = Math.max(0, preOf(si - 1) + late + 0.5); const q = snaps[si - 1];
           console.log(`   join before s${s.i}: portal ${Math.abs(late).toFixed(1)} columns ${late > 0 ? "late" : "early"}: s${secs[si - 1].i} made again with its lead ${localPre[si - 1].toFixed(1)}`);
           if (brief.redoPool !== true && picked[si - 1] && !(o.pins && o.pins[si - 1])) redoPin[si - 1] = picked[si - 1];
           secs[si - 1].type = redoPin[si - 1] ? redoPin[si - 1].type : q.type; s.type = snaps[si].type; restoreTo(q);
           si -= 2; continue sections; } }
       if (portalHere) preSeen.push(j.portalAt);   // what a join here takes (preLearn)
-      const late0 = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev; let hb = s.boom ? Infinity : BPS[prevSpeed] * P / 2; while (hb < Infinity && hb > 0.27 * BPS[prevSpeed]) hb /= 2;   // (a slow song's half beat is 4 columns: its quarter then)
+      const late0 = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev; let hb = s.boom || EXACT ? Infinity : BPS[prevSpeed] * P / 2; while (hb < Infinity && hb > 0.27 * BPS[prevSpeed]) hb /= 2;   // (a slow song's half beat is 4 columns: its quarter then)
       // ONTO THE NEAREST HALF BEAT, NOT THE BAR (g217, Evgeni 2026-12-22 on Hellgate 1:34 v25: "too big breaks in these transitions"):
       // up to 5 flat columns were put before the wall only to reach the section's own downbeat, 0.2-0.5 s with nothing to do. A
       // half beat is on the music too (the pinned section after it keeps its clicks on beats); only a boom keeps its exact hit
