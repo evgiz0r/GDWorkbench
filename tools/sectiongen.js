@@ -4373,7 +4373,7 @@ function make0(key, opts = {}) {
       if (f) { r.map = f.map; r.presses = f.presses; if (f.path && f.path.length) r.path = f.path; r.tailFill = p; break; } } }
   if (r.map && LC && r.presses && r.presses.length && r.planOk && LAND_CLOSE.has(key) && !r.dual && opts.closeLandings !== false) closeLandings(key, r, LC);
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FORCE_ALL.has(r.mode) && !r.isles && !r.dual && opts.forceAll !== false) forceAll(key, r, LC2);
-  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.mode === "ship" && !r.dual && Array.isArray(r.presses[0]) && opts.busyFill !== false)
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.mode === "ship" && !r.dual && Array.isArray(r.presses[0]) && !r.phrases && opts.busyFill !== false)
     shipBusy(key, r, LC2, o.tier0 ?? TIERS.normal, +o.speed || 1, o.exit);
   // (after the busy fill: its extra presses open slides of their own)
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && SLIDE_MODES.has(r.mode) && !r.dual && opts.closeSlides !== false && !opts.draft)

@@ -49,7 +49,8 @@ function make(o, X) {
   // ---- the gates (as tools/smoothfly.js): kinds by tier, the last one putting gravity / speed back
   const FP = require("./flyphrases.js"), PH = phr ? FP.cut(R, W, [{ k: "roll", w: [16, 24], odds: 1.1 }, { k: "spires", w: [16, 24], odds: 1.4 }, { k: "windows", w: [15, 23], odds: 1.1, first: false }, { k: "tunnel", w: [9, 13], odds: 0.9, first: false }]) : null;
   const gates = []; if (PH && !o.gateKinds) { const at = PH.slice(1).map(p => p.a).filter(c => c > 12 && c < W - 9), u = R();
-    if (W >= 50 && at.length >= 2 && u < 0.75) { const i = R.int(0, at.length - 2); gates.push({ c: at[i], want: u < 0.45 && !(o.gravGates === 0) ? "grav" : "speed" }, { c: at[i + 1] }); } }
+    if (W >= 50 && at.length >= 2 && u < 0.8) { const i = R.int(0, at.length - 2), k = o.gravGates === 0 && u < 0.3 ? "mini" : u < 0.3 ? "grav" : u < 0.6 || o.speedGates === 0 ? "mini" : "speed";   // one change inside the piece: upside down, small, or another speed, for a phrase
+      gates.push({ c: at[i], want: k === "mini" ? "speed" : k, ch: k === "mini" ? "I" : null }, { c: at[i + 1], ch: k === "mini" ? "S" : null }); } }
   else { const n = W < 20 ? 0 : W < 40 ? 1 : Math.max(2, Math.round((W - 12) / R.int(22, 30))), sp = (W - 14) / Math.max(1, n);
     for (let i = 0; i < n; i++) gates.push({ c: Math.round(8 + sp * (i + 0.5) + (R() - 0.5) * sp * 0.3) }); }
   const base = o.speedName || "1x", SP = ["0.5x", "1x", "2x", "3x"], LET = { "0.5x": "0", "1x": "1", "2x": "2", "3x": "3", "4x": "4" };
@@ -62,7 +63,7 @@ function make(o, X) {
     else if (k === "speed") { spd = R.pick(SP.filter((s, j) => s !== spd && Math.abs(j - bi) <= reach)); g.speed = spd; }
     if (last) { const fg = grav !== 1, fs = spd !== base;
       if (fs) { g.speed = base; k = fg ? "both" : "speed"; } else k = fg ? "grav" : "none"; }
-    g.k = k; });
+    g.k = k; if (g.ch) { g.k = "speed"; g.speed = null; } });
   const isl0 = o.islands ?? 1;   // with structures to fly round (below) the walls run calm and wide, and a gate that carries no portal is no pinch
   if (isl0 > 0) for (let i = gates.length - 1; i >= 0; i--) if (gates[i].k === "none") gates.splice(i, 1);
   // ---- the world: the entry floor, the gate portals so far, the zoom pair; o.runFloor / runMode / runRoof = the run-up the
@@ -96,7 +97,7 @@ function make(o, X) {
   const pts = [[0, clamp(s.y, yMin, yMax)], [2, clamp(s.y, yMin, yMax)]];
   const gateNear = c => gates.some(g => c > g.c - 2.2 && c < g.c + 2.2);
   let c = 2, y = pts[1][1], dir = R() < 0.5 ? 1 : -1; const levels = [];   // levels: the middles of the windows' level runs
-  if (PH) { let last = null; for (const p of PH) { p.shape = last = FP.shapeFor(R, last, p.k === "windows" ? ["tower", "cap", "steps"] : null); p.win = { roll: +(o.snake ?? 0.7) || 1, spires: 3.2, windows: 2.6, tunnel: 1.6 }[p.k]; } }
+  if (PH) { let last = null; for (const p of PH) { p.shape = last = FP.shapeFor(R, last, p.k === "windows" ? ["tower", "cap", "steps"] : null); p.win = { roll: +(o.snake ?? 0.7) || 1, spires: 6, windows: 3.2, tunnel: 1.6 }[p.k]; } }
   else while (c < W - 1) {
     if (gateNear(c + 0.5)) { const g = gates.find(q => c + 0.5 > q.c - 2.2 && c + 0.5 < q.c + 2.2); c = g.c + 2.2; pts.push([c, y]); continue; }
     if (R() < mix(0.25, 0.12)) { c += R.int(2, 4); pts.push([c, y]); continue; }   // a level leg: taps
@@ -119,7 +120,7 @@ function make(o, X) {
       for (let k = 0; k < 260 && !q.dead; k++) { y = up ? Math.max(y, q.y) : Math.min(y, q.y); if (up ? q.vy * 1 < 0 && q.y < y : q.y > y) break; st(!up === q.grav > 0); } return { y, c: colOf(q) }; };
     const next = (cc, from) => { const p = FP.at(PH, cc + 2), K = p.k; if (p !== phN) { phN = p; n = 0; mid = lim(clamp(from, yMin + 50, yMax - 50)); drift = from > (yMin + yMax) / 2 ? -1 : 1; } n++;
       const dir = up ? 1 : -1, roomTo = (up ? yMax - from : from - yMin) / 30;
-      let rows = K === "roll" ? 2.4 + R() * (Math.min(span, 5) - 2.4) : K === "spires" ? mix(2.2, 1.7) + R() * 1.1 : K === "windows" ? 1.4 + R() * 2.2 : (0.9 + R() * 0.4) + (drift === dir ? 0.5 : 0); rows *= quick;
+      let rows = K === "roll" ? 2.4 + R() * (Math.min(span, 5) - 2.4) : K === "spires" ? mix(2.9, 2.5) + R() * 1.1 : K === "windows" ? 1.4 + R() * 2.2 : (0.9 + R() * 0.4) + (drift === dir ? 0.5 : 0); rows *= quick;
       if (K === "spires") return lim(mid + dir * rows * 15); return lim(from + dir * Math.min(rows, Math.max(0.7, roomTo)) * 30); };
     { const [a, b] = [yMax - s.y, s.y - yMin]; up = a > b ? true : false; if (s.y - bLo < 90) up = true; } yT = next(0, s.y); let hold0 = 1;
     while (!s.dead && !s.done && s.tick < endT) { const cc = colOf(s), t = s.tick - T0; if (cc > W + 0.3) break;
@@ -135,7 +136,7 @@ function make(o, X) {
         const e1 = ext(s, 0), beat = C.beats && C.beats.length, nx = beat && C.beats.find(b => b.c > t * dx0 / 30 + dx0 / 60);
         if (!(flip && cc > g.c - 3)) { if (!beat) sw = past(e1.y); else { const isB = C.beats.some(b => Math.abs(b.c - t * dx0 / 30) <= dx0 / 60), wn = nx ? Math.max(1, Math.round((nx.c - t * dx0 / 30) * 30 / dx0)) : 1, e2 = ext(s, wn).y;
           sw = isB ? past(e2) && (out(e2) || Math.abs(e1.y - yT) <= Math.abs(e2 - yT)) : out(e2) && past(e1.y); } }
-        if (sw && g && !flip && e1.c > g.c - 3) { gateDone.add(g); g.c = clamp(Math.round(e1.c - 0.5), 4, W - 6); g.r = clamp(Math.floor(e1.y / 30), Math.ceil(bLo / 30) + 1, Math.floor(bHi / 30) - 2); g.y = e1.y; if (g.speed) { portals.push([g.c, g.r, LET[g.speed]]); Wd = world(); const k = s.tick; s = run(k).s; } }
+        if (sw && g && !flip && e1.c > g.c - 3) { gateDone.add(g); g.c = clamp(Math.round(e1.c - 0.5), 4, W - 6); g.r = clamp(Math.floor(e1.y / 30), Math.ceil(bLo / 30) + 1, Math.floor(bHi / 30) - 2); g.y = e1.y; if (g.speed || g.ch) { portals.push([g.c, g.r, g.ch || LET[g.speed]]); Wd = world(); const k = s.tick; s = run(k).s; } }
         if (sw) { up = !up; yT = next(cc, e1.y); lastT = t; } }
       let h = hAt(s); if (cc < 0.4 || cc > W - 0.6) h = false; held[t] = h; GD.step(Wd.w, s, { press: h && !on, held: h }); on = h; }
     return !s.dead; };
@@ -209,13 +210,13 @@ function make(o, X) {
   // the phrases' corridor, drawn wider till an imperfect hand flies it often enough for the tier (lib/flyhand.js), as the swing's
   if (PH) { const slackP = slackOf(SLK > 0 ? 3 : 1), seed0 = R.int(1, 1e6), row = (o.air ?? 0) * 15, half0 = roomRows(d) * 30 / 2 - m, want = mix(0.04, 0.16), FH = require("../lib/flyhand.js"); let best = null;   // (3 ticks of slack at every tier, tools/genedge.js: the moved input's flight is never corrected, a hand's is)
     const walls = add => { const RS = X.rng ? X.rng(seed0) : R, q = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), graceTo, graceTop: H * 30, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0, consistent: true, ...exits, centreWin: 1, minHalf: 0, halfAdd: row + add + (o.roomAdd || 0) * 15, yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8),
-        phases: PH.map(p => ({ a: p.a, b: p.b, win: p.win, min: p.k === "tunnel" ? half0 * 0.75 : half0, add: { roll: 4, spires: mix(26, 14), windows: mix(20, 10), tunnel: 0 }[p.k] })) }); if (!q) return null; q.free.push(...zoomObjs());
+        phases: PH.map(p => ({ a: p.a, b: p.b, win: p.win, min: p.k === "tunnel" ? half0 * 0.75 : half0, add: { roll: 4, spires: mix(84, 70), windows: mix(44, 34), tunnel: 0 }[p.k] })) }); if (!q) return null; q.free.push(...zoomObjs());
       const G = q.map.map(l => l.split("")), K = 6, env = path.concat(graceP, slackP), wall = (v, f) => c => { let u = v[Math.max(0, Math.min(v.length - 1, Math.round(c * K)))]; for (let i = Math.max(0, Math.round(c * K)); i <= Math.min(v.length - 1, Math.round((c + 1) * K)); i++) u = f(u, v[i]); return u / 30; }, spots = [];
       for (const t of FP.turnsOf(path, dx0)) { const p = FP.at(PH, t.c); if (p.k === "spires" || p.k === "windows" || (p.k === "roll" && RS() < 0.6)) spots.push({ c: t.c, up: t.up, shape: p.k === "roll" ? "tower" : p.shape, both: p.k === "windows" || p.k === "spires" && RS() < 0.15 }); }
-      spots.sort((u, v) => u.c - v.c); q.isles = (o.islands ?? 1) > 0 ? FP.structures({ R: RS, G, W, H, floor: wall(q.curves.floor, Math.max), roof: wall(q.curves.roof, Math.min), env, air: (mix(16, 8) + add * 0.8) / 30, from: Math.ceil(graceTo) - 2, to: W - 4, spots, gapC: 3, avoid: gates.map(g => g.c) }) : [];
+      spots.sort((u, v) => u.c - v.c); q.isles = (o.islands ?? 1) > 0 ? FP.structures({ R: RS, G, W, H, floor: wall(q.curves.floor, Math.max), roof: wall(q.curves.roof, Math.min), env, air: Math.max(8, mix(18, 12) + add * 0.8) / 30, from: Math.ceil(graceTo) - 2, to: W - 4, spots, gapC: 3, avoid: gates.map(g => g.c) }) : [];
       q.map = G.map(l => l.join("")); return q; };
     const ev = []; for (let t = 0; t < held.length; t++) if (!!held[t] !== !!held[t - 1]) ev.push({ tick: T0 + t, type: held[t] ? "press" : "release" });
-    for (const add of o.hand != null && !+o.hand ? [0] : [-10, -4, 2, 8, 15, 23, 32]) { const q = walls(add); if (!q) { if (best) break; continue; } const zz = { map: q.map, mode: "ship", presses: [], free: q.free }; for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) zz[kx] = o[kx];
+    for (const add of o.hand != null && !+o.hand ? [0] : [-22, -16, -10, -4, 2, 8, 15, 23, 32]) { const q = walls(add); if (!q) { if (best) break; continue; } const zz = { map: q.map, mode: "ship", presses: [], free: q.free }; for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) zz[kx] = o[kx];
       const w2 = GD.makeWorld(PR.level(zz, SJ).objects, header), r2 = GD.run(w2, ev), hr = FH.rate(GD, w2, r2, { mode: "ship", events: ev, a: T0, b: Math.min(r2.path.length - 1, T0 + held.length), trials: 10 });
       q.hand = { mean: +hr.mean.toFixed(3), worst: +hr.worst.toFixed(2), air: add }; const sc = hr.mean + 0.25 * Math.max(0, hr.worst - 0.45); if (!best || sc < best.sc - 0.004) best = { sc, q }; if (hr.mean <= want && hr.worst <= 0.3 + want) break; }
     if (!best) return fail(7); cw = best.q; cw.phrases = PH.map(p => p.k + ":" + p.a + "-" + p.b).join(" "); cw.env = slackP; }

@@ -49,7 +49,7 @@ function judge(z, L) { L = L || level(z); const { run, ev, w, a, b } = L, P = ru
 const WANT = {
   swing: { sweep: [5.5, 99], span: [5, 99], move: [2.6, 99], idle: [0, 1.1], ownPortals: [0, 1], hand: [0, 0.15] },
   wave: { flat: [0, 0.2], flatS: [0, 0.75], ips: [2, 9], span: [4.5, 99], vary: [0.25, 9], tail: [0, 0.7], ownPortals: [0, 1], hand: [0, 0.2] },
-  ship: { ips: [2.2, 9], open: [0, 0.35], span: [3.5, 99], vary: [0.35, 9], shape: [0.8, 99], idle: [0, 1], ownPortals: [0, 1], hand: [0, 0.2] } };
+  ship: { ips: [2, 9], open: [0, 0.4], span: [3.5, 99], vary: [0.3, 9], shape: [0.8, 99], idle: [0, 1.1], flatS: [0, 0.2], ownPortals: [0, 1], hand: [0, 0.2] } };
 const faults = (mode, r) => !r.ok ? ["dies"] : Object.entries(WANT[mode] || {}).filter(([k, [a, b]]) => r[k] != null && (r[k] < a || r[k] > b)).map(([k]) => `${k} ${r[k]}`);
 module.exports = { level, judge, faults, WANT };
 if (process.env.FLYBENCH_CHILD) { process.on("message", q => { let out; const t = Date.now(); try { const z = quiet(() => SG.make(q.type, Object.assign({ cols: q.cols, seed: q.seed, tier: q.tier, speed: q.speed, bpm: q.bpm }, q.opts))); if (!z || !z.map || !z.presses) out = { none: true }; else { const L = level(z), r = judge(z, L);
