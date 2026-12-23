@@ -71,7 +71,8 @@ const readRow = f => JSON.parse(zlib.gunzipSync(fs.readFileSync(f)));
 function putRow(row, base, session, { ghost = false } = {}) {
   // GDLM_WORKBENCH=0: a build made only to be timed or tested stays out of his viewer (2026-12-23: two timed section swaps had
   // put themselves there as the newest version of the 1:34 Hellgate)
-  if (process.env.GDLM_WORKBENCH === "0") { console.log("workbench: left out (GDLM_WORKBENCH=0)"); return null; }
+  // (a folder of the caller's own, GDLM_WORKBENCH_DIR, is not his viewer)
+  if (process.env.GDLM_WORKBENCH === "0" && !process.env.GDLM_WORKBENCH_DIR) { console.log("workbench: left out (GDLM_WORKBENCH=0)"); return null; }
   const dir = DIR(); if (!dir) return null;
   const text = engineText(), r = check(row, text);
   if (!r.ok && !(ghost && r.death.noRoute)) throw Object.assign(new Error(`REFUSED, not in the viewer: ${clean(base)} ${saysOf(r)}. `

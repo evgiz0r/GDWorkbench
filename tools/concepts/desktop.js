@@ -111,10 +111,10 @@ function draw(L) {
   let c = [xb(0) - 40, Y0 + 190, 0]; mv(0, PT, c[0], c[1], 0); for (const [t, x, y] of all) { const d = Math.min(0.3, t - c[2]); mv(t - d, PT, x - c[0], y - c[1], d, 0); c = [x, y, t]; }
 
   // ---- the end: it lunges, misses him, and hits the wrong button
-  const bg = (() => { const g = k.group(); rect(sx - 78, sy - 27, sx + 78, sy + 27, FRAME, "B2", 12, g); rect(sx - 74, sy - 23, sx + 74, sy + 23, "#e2574c", "B2", 13, g); rect(sx - 74, sy + 12, sx + 74, sy + 23, "#f08a7f", "B2", 14, g); say(sx, sy - 3, "SHUT DOWN", 17, "#ffffff", "B2", 16, g); return g; })(); mv(stop, bg, 0, -4, 0.05); mv(stop + 0.08, bg, 0, 4, 0.08);
+  const bg = (() => { const g = k.group(); rect(sx - 78, sy - 27, sx + 78, sy + 27, FRAME, "B2", 50, g); rect(sx - 74, sy - 23, sx + 74, sy + 23, "#e2574c", "B2", 51, g); rect(sx - 74, sy + 12, sx + 74, sy + 23, "#f08a7f", "B2", 52, g); say(sx, sy - 3, "SHUT DOWN", 17, "#ffffff", "B2", 54, g); return g; })(); mv(stop, bg, 0, -4, 0.05); mv(stop + 0.08, bg, 0, 4, 0.08);
   const cx = xb(64.9) + 100, cy = L.last.y + 10, off = stop + 0.42; for (const s of [-1, 1]) { const g = k.home(off + 0.16, 0, s * 330, { dur: 0.16, ease: 2 }); rect(cx - 480, s > 0 ? cy + 1.5 : cy - 320, cx + 480, s > 0 ? cy + 320 : cy - 1.5, "#1b49b0", "T3", 10, g); }
   const LN = k.hidden(); rect(cx - 480, cy - 2, cx + 480, cy + 2, "#ffffff", "T3", 12, LN); al(off + 0.13, LN, 1, 0.02); al(off + 0.3, LN, 0, 0.18); const SH = k.hidden(); rect(cx - 480, cy - 4, cx + 480, cy + 4, "#1b49b0", "T3", 11, SH); al(off + 0.28, SH, 1, 0.02);
-  const TX = k.hidden(); say(cx, cy + 18, "IT IS NOW SAFE", 21, "#ffffff", "T3", 20, TX); say(cx, cy - 18, "TO STOP RUNNING", 21, "#ffffff", "T3", 20, TX); al(off + 0.5, TX, 1, 0.08);
+  const TX = k.hidden(); say(cx, cy + 18, "IT IS NOW SAFE", 21, "#ffffff", "T3", 20, TX); say(cx, cy - 18, "TO STOP RUNNING", 21, "#ffffff", "T3", 20, TX); al(off + 0.3, TX, 1, 0.1);
   const y = t => k.posAt(t).y, soft = t => { let v = 0; for (let n = -10; n <= 10; n++) v += y(t + n * 0.09); return v / 21; }, S = CK.smooth, w = t => S((t - sec(63.6)) / 0.8);
   k.camera(t => { const a = w(t); return { x: (k.xAt(t) + 115) * (1 - a) + cx * a, y: (soft(t) + 4) * (1 - a) + cy * a }; }, [[0, 0.86], [sec(PAINT) - 0.4, 0.8, 0.8, 1], [sec(COPY) - 0.2, 0.88, 0.7, 1], [sec(BUG) - 0.4, 0.8, 0.7, 1], [sec(MAIL) - 0.2, 0.78, 0.7, 1], [sec(TRASH), 0.82, 0.7, 1], [sec(63.6), 0.88, 0.8, 1]]);
   return k;

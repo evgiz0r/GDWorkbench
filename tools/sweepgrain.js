@@ -1,4 +1,4 @@
-// node tools/sweepgrain.js <level.gdlvl | official:N> [--every 4,8,12,coarse] [--cap 6000] [--loose] [--keep <dir>] [--json out.json] [--name "Stereo Madness"] [--nofallback] [--grains] [--aim]
+// node tools/sweepgrain.js <level.gdlvl | official:N> [--every 4,8,12,coarse] [--cap 6000] [--loose] [--keep <dir>] [--json out.json] [--name "Stereo Madness"] [--nofallback] [--grains] [--aim] [--passes]
 //   (coarse = the coarse-to-fine search; --json: the solve per section -- the route cut at mode and speed portals, each
 //   part's share of the search's state steps and its estimated seconds -- for the solving performance workboard,
 //   tools/solveperf_page.html; one entry per grain; --grains: each section's coarsest grain that still clears it alone
@@ -6,7 +6,9 @@
 //   each section's `detail`: shares of its steps that died / merged / were cut by the caps, the work on lines that later ended, by
 //   how they ended (wDead / wMerge / wCut: steps since the line split off, as a share of the section's steps), the share run in a later
 //   pass (retry), ticks, the mean front, its real seconds and µs a step (lib/physics.js SWEEPSTATS *ByCol);
-//   --keep: each grain's route as <dir>/sweep_<K>.json {events}, e.g. for tools/longhold.js --events)
+//   --keep: each grain's route as <dir>/sweep_<K>.json {events}, e.g. for tools/longhold.js --events;
+//   --passes: each sweep the solve took, in order (its grain and cap, from which tick, how far it came, what it cost): a slow
+//   solve is mostly passes that start over; PERF.md "Passes that start over")
 //   -- how fine the solver's sweep needs to be: solveSweep with the button allowed to change every K ticks (K=4 is one
 //   60 fps frame, the default), timed, with presses and whether the route clears. Evgeni (2026-11-29): "how grained do we
 //   test the clicks in the solver ... what if we loosen it a bit in easier levels?" PERF.md "Sweep grain".
@@ -60,10 +62,13 @@ function sections(K, r, q, secs, w) {
   return { every: K, used: r.every, ok: !!r.ok, secs: +secs.toFixed(1), steps: GD.SWEEPSTATS.steps, usPerStep: +(secs * 1e6 / tot).toFixed(1), presses: r.ok ? r.events.filter(e => e.type === "press").length : null,
     zones: r.zones ? r.zones.map(z => z.map(v => Math.round(v / 30))) : [], dieCol: r.ok ? null : r.dieAt && Math.round(GD.progressX(r.dieAt) / 30), beyondRoute: restSteps, sections: out, bins10: bins };
 }
+const PASSES = process.argv.includes("--passes");
 for (const K of Ks) {
+  if (PASSES) GD.SWEEPSTATS.passes = [];
   const tw = Date.now(), w = GD.makeWorld(L.level.objects, L.level.header), t0 = Date.now(); Object.assign(GD.SWEEPSTATS, { steps: 0, ticks: 0, maxFront: 0, byMode: {}, ticksByMode: {}, byCol: [], frontByCol: [], deadByCol: [], wDeadByCol: [], wMergeByCol: [], wCutByCol: [], mergeByCol: [], cutByCol: [], retryByCol: [], ticksByCol: [], msByCol: [], pass: 0 });
   const r = GD.solveSweep(w, Object.assign(K === "coarse" ? { coarse: true, cap } : { every: K, cap }, process.argv.includes("--loose") ? { loose: true } : {}, arg("--modek") ? { modeK: JSON.parse(arg("--modek")) } : {}, arg("--flycap") != null ? { flyCap: +arg("--flycap") } : {}, arg("--flymerge") ? { flyMerge: +arg("--flymerge") } : {}, process.argv.includes("--nofallback") ? { noFallback: true } : {}, process.argv.includes("--aim") ? { aim: arg("--aim") && !arg("--aim").startsWith("-") ? arg("--aim") : true } : {}));
   const s = (Date.now() - t0) / 1000, q = r.ok ? GD.run(w, r.events) : null;
+  if (PASSES) for (const p of GD.SWEEPSTATS.passes) console.log(`  pass every ${p.every}${p.cap ? ", " + p.cap + " flyers" : ""}${p.loose ? ", loose" : ""}${p.skips ? ", skips allowed" : ""}${p.zones ? ", " + p.zones + " fine zone(s)" : ""}: from tick ${p.from}, ${p.ok ? "clears" : "to block " + p.diedAt + " (" + p.why + ")"}, ${p.steps} steps, ${(p.ms / 1000).toFixed(1)} s`);
   if (arg("--keep") && r.ok) { const fs = require("fs"), d = arg("--keep"); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(require("path").join(d, `sweep_${K}.json`), JSON.stringify({ events: r.events })); }
   if (arg("--json")) JS.push(sections(K, r, q, s, w));
   console.log(JSON.stringify({ every: K, used: r.every, zones: r.zones && r.zones.map(z => z.map(v => Math.round(v / 30))), secs: +s.toFixed(1), ok: !!r.ok, clears: !!(q && (q.done || (!q.dead && q.end && q.end.x >= w.endX))),

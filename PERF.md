@@ -310,6 +310,17 @@ The full Hellgate (3:51, 158k objects, 362 presses) took **25-50 min** for `make
 - A field that holds object indices inside a state goes into `STATE_REFS` (lib/physics.js), or carried windows are lost when an
   object is inserted before it. Changing physics, difficulty or incsolve empties every window cache once.
 
+- **The human plan of a solved run** (lib/natural.js, lib/difficulty.js), the longest part of `make` on a level with no route and of
+  `routefix --solve`. After a flying stretch was flown anew the search went on past the point where it was back on the old route's exact
+  state; it stops there now. And a window was measured again whenever the state differed in something that is not read (the drawn trail,
+  the wave's last rise outside wave, a head hit after the button was up); the cache's key leaves those out. CPU: GDLM 99 90 -> 36 s, 113
+  Rainbow Road's bare layout 281 -> 132 s, 116 and 78 5-7% less, 114 (all flying) 4% more. Same route on 99, 78 and 116; 113 has 138 presses
+  against 139 and costs 2% more (7.23 / 7.08), its tightest windows the same.
+- **A saved route for every level**: on 2026-12-23 32 of 105 levels in levels/ failed tests/saved_routes.js. `node tools/routefix.js
+  <levels> --solve --jobs 3` solved, mended or borrowed them (1-60 s of search a level, 40-370 s with the human plan and every timing window,
+  beside other jobs); `--taps` split long holds (11 levels, 1-30 s each). What is left is in tests/known_failing.json.
+- **`tools/testall.js`-size checks**: tests/saved_routes.js runs in 4 processes on play worlds (over 2 min -> 43 s).
+
 ## A deco-only change (2026-12-01, Evgeni: "no 14minutes" for a Hellgate re-deco)
 
 The deco pass alone (`decochunk.js build --spec specs/44_hellgate_short.json --only h` = make.js --look on the saved route)
@@ -645,6 +656,29 @@ same order), and a moved copy is kept on its object while its offset stays (no c
 same presses and steps on all 21 cases: move_c_crowd_1 1.88 -> 0.75 s, move_c_1 0.62 -> 0.38 s, the whole bench 75.0 ->
 68.7 s. Tried and dropped: a moves-only shortcut past poseOf (no gain, and (x + dx) - x is not always dx in floats).
 Next: re-time Deadlocked on the PC (confirmation only); a y cull of far moving objects needs every caller checked first.
+
+**The long levels** (`run --modern`, 2026-12-23): the 24 cases above end in 0.1-15 s, so a slowdown on a real level of today did not show.
+`--modern` solves six instead, on the play world, from nothing. The search before and after "Passes
+that start over" below, run side by side at the same time: 116 smooth flying 27.8 -> 7.7 s, 113 Rainbow Road's bare layout 40.4 -> 11.5 s,
+121 the full Hellgate (3:51) 58.7 -> 19.2 s, 44 the older full Hellgate (not one of the six) 35.2 -> 19.0 s. All six clear at the same grain; five give the same presses, the full Hellgate
+327 against 326 (two lines that count the same, met in another order).
+
+**Passes that start over** (2026-12-23). `node tools/sweepgrain.js <level> --every coarse --passes` prints every sweep a solve took. On a
+long level most of the time went into passes that play again what the one before had played:
+- After a strict pass (no portal skipped) fails, the same search runs with skips allowed. That was the whole search a second time, to add
+  the few lines the strict one had dropped at a skipped portal. Now the strict pass leaves a log: each dropped line, and per tick from the first
+  of them the keys its front held, what changed in the portals' reach and how many flyers it kept. The second pass plays only the dropped
+  lines and loses a line where a strict one had the same key (a line with no skip always wins there), so its result is the one the
+  whole search gives. No dropped line: no second pass at all. The full Hellgate's steps 5.55 M -> 1.89 M, 113's 3.73 M -> 0.74 M.
+  The whole search still runs where the log cannot speak for it: over 1e6 keys, a front cut by the cap or by the dual mirror rule, a
+  goal or a corridor (`goal`, `keep`), a strict route turned down at the end. `GDLM_SKIPLOG=0` = always.
+  Tried first and dropped: the dropped lines alone, without the keys. Lines a strict twin should have ended lived on and changed the
+  grain and the route (fly_a_g3_s2_1 3.4 -> 11.6 s).
+- A line that does not split is stepped in place; only a split copies the state. Each tick used to copy every state and keep it for
+  good. The button's changes hang on the line as a chain instead of a parent per tick. Turned gameplay still copies (skipsTurned reads
+  the state before the step). Same presses, grain and steps on all 24 short cases.
+- What is left: the pass that wins is now most of the time. Next: several grains at once in workers (tools/winpar.js has the pattern),
+  and the key strings (`fkey`).
 
 ## Per section, one level deeper (2026-11-29)
 

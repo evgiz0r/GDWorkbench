@@ -4,7 +4,7 @@
 // Evgeni 2026-12-23, after the full Hellgate was gone over by hand: "i dont want everything local patches and to iterate. I want everything
 // that we are doing again to be for everyone for later". This runs the same tools, in the order that worked there, on any BUILT spec with
 // its route: holes and wave pits at joins, saws set in a roof's own row, pockets nobody can enter, corners that only touch, curved walls
-// cut short, fair ways into each mode, no part a player can sit out or ride over, a click in every join over 1.4 s without one, portals apart, and a camera that shows the next target. Each step works on a copy
+// cut short, fair ways into each mode, no part a player can sit out or ride over, a click in every join over 1.0 s without one, portals apart, and a camera that shows the next target. Each step works on a copy
 // and is kept only when the route still clears the whole level and no mode change got worse (tools/transitions.js); else it is dropped and
 // said so. Nothing moves in time. typebuild --run does it on every new level (brief "handRound": false = off).
 // Test: node tests/handround.js.
@@ -19,13 +19,14 @@ const STEPS = [
   ["pockets", (s, r) => [T("sealedhaz.js"), "--built", s, "--route", r, "--write"]],
   ["fair doors", (s, r) => [T("gateopen.js"), s, "--route", r, "--write"]],
   ["must play", (s, r) => [T("mustplay.js"), s, "--route", r, "--write"]],
-  ["clicks in joins", (s, r) => [T("handpolish.js"), s, "--route", r, "--joins", "1.4"]],   // (his rule: at most 1.4 s with no click across a change; GDLM 130 had 1.6 s twice)
+  ["clicks in joins", (s, r) => [T("handpolish.js"), s, "--route", r, "--joins", "1.0"]],   // (1.0 since 2026-12-23, Evgeni: "those joins just look like cost a lot of clicks that we could have"; before 1.4, his rule: at most 1.4 s with no click across a change; GDLM 130 had 1.6 s twice)
   ["slots", (s, r) => [T("roofpocket.js"), s, "--route", r, "--write"]],
   ["corners", (s, r) => [T("cornerpinch.js"), s, "--route", r, "--write"]],
   ["curved walls", (s, r) => [T("curvejoin.js"), s, "--route", r, "--write"]],
   ["portal stacks", (s, r) => [T("portalstack.js"), s, "--route", r, "--write"]],
   ["portals caught", (s, r) => [T("gatecatch.js"), s, "--route", r, "--write"]],   // after the stacks: they may move or hide one
   ["over it again", (s, r) => [T("rideover.js"), s, "--route", r, "--write"]],   // (a fair door opened a roof after the first look: a wave held from its gate rode 6 s over GDLM 130, 2026-12-23)
+  ["join clicks again", (s, r) => [T("handpolish.js"), s, "--route", r, "--joins", "1.0"]],   // (portals moved apart leave room for a click the first look had none for: 1.75 s into the lab's cube, 2026-12-23)
   ["camera", (s, r) => [T("camplan.js"), s, "--route", r, "--write"]],
 ];
 // {done, bad}: does the route clear, and how many mode changes give no grace
@@ -58,7 +59,7 @@ function round(specFile, routeFile, o) {
 if (require.main === module) {
   const A = process.argv.slice(2), at = f => { const i = A.indexOf(f); return i < 0 ? null : A[i + 1]; }, list = f => at(f) ? at(f).split(",") : null;
   if (!A[0] || !at("--route")) { console.log("usage: node tools/handround.js <spec.json> --route r.json [--write] [--skip a,b] [--only a,b]"); process.exit(2); }
-  const q = round(A[0], at("--route"), { write: A.includes("--write"), skip: list("--skip") || [], only: list("--only"), log: s => console.log(`${s.verdict.padEnd(16)} ${s.name.padEnd(13)} ${String(s.secs).padStart(3)} s  ${s.last}`) });
+  const q = round(A[0], at("--route"), { write: A.includes("--write"), skip: list("--skip") || [], only: list("--only"), log: s => console.log(`${s.verdict.padEnd(16)} ${s.name.padEnd(17)} ${String(s.secs).padStart(3)} s  ${s.last}`) });
   console.log(q.ok ? `${q.steps.filter(s => s.verdict === "kept").length} step(s) kept, ${q.bad} mode change(s) without grace${A.includes("--write") ? "" : " (not written)"}` : "!! " + q.why); process.exit(q.ok ? 0 : 1);
 }
 module.exports = { round, state, STEPS };

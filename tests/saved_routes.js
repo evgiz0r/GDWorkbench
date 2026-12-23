@@ -13,48 +13,73 @@
 // `node tests/saved_routes.js --all --fix` after any physics change, then push viewer/routes.jsonl.
 const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("../tools/io.js");
-const sols = require("../tools/solutions.js");
+const sols = require("../tools/solutions.js"), NAT = require("../lib/natural.js");
 const ROOT = path.join(__dirname, "..");
 const FIX = process.argv.includes("--fix");
-// the first hold (outside ship/wave, over 0.15 s) that a shorter release still finishes with: a route that is
+// the first hold (outside ship/wave, longer than a tap) that a shorter release still finishes with: a route that is
 // not the human route (tools/solutions.js fromRun makes it); null when every hold is needed
-function longHold(L, ev, path) {
-  const w = GD.makeWorld(L.level.objects, L.level.header), e = ev.slice().sort((a, b) => a.tick - b.tick);
+const TAP = 42;   // up to 0.175 s is a tap: a human's lasts 50-100 ms, and the generators plan theirs 40 ticks long
+function longHold(w, ev, path) {
+  const e = ev.slice().sort((a, b) => a.tick - b.tick);
   const fin = list => { const r = GD.run(w, list); return r.done || (!r.dead && r.end.x >= w.endX); };
+  let split;
   for (let i = 0; i < e.length; i++) {
     if (e[i].type !== "press") continue;
     const j = e.findIndex((x, k) => k > i && x.type === "release"); if (j < 0) continue;
     const len = e[j].tick - e[i].tick, m = (path[e[i].tick] || {}).mode;
     // a hold that fires several jumps/flips/orbs (an auto-jump chain): a human taps each one (GDLM 62)
-    if (m !== "ship" && m !== "wave" && len > 36) {
+    if (m !== "ship" && m !== "wave" && len > TAP) {
       let n = 0; for (let t = e[i].tick; t < e[j].tick && t + 1 < path.length; t++) { const a = path[t + 1].act || ""; if ((a === "jump" || a === "tap" || a === "flap" || /orb|pad/.test(a)) && a !== (path[t].act || "")) n++; }
-      if (n >= 2) return `HOLD of ${(len / 240).toFixed(2)} s at block ${(path[e[i].tick].x / 30).toFixed(1)} (${m}) through ${n} jumps/flips: a human taps each one`;
+      // a hold no split into taps gets through (the level asks for it) is not the route's fault
+      if (n >= 2 && split === undefined) split = NAT.tapsEach(w, e, path).filter(x => x.type === "press").length > e.filter(x => x.type === "press").length;
+      if (n >= 2 && split) return `HOLD of ${(len / 240).toFixed(2)} s at block ${(path[e[i].tick].x / 30).toFixed(1)} (${m}) through ${n} jumps/flips: a human taps each one`;
     }
-    if (len <= 36 || m === "ship" || m === "wave") continue;   // up to 0.15 s is a tap (a human tap lasts 50-100 ms)
+    if (!path[e[i].tick]) break;   // pressed after the end
+    if (len <= TAP || m === "ship" || m === "wave") continue;
     for (const d of [1, 2, 4, 8]) { if (d >= len) break;
       if (fin(e.map((x, k) => k === j ? { tick: e[i].tick + d, type: "release" } : x)))
         return `HOLD of ${(len / 240).toFixed(2)} s at block ${(path[e[i].tick].x / 30).toFixed(1)} (${m}) where a ${d}-tick tap finishes: not the human route`; }
   }
   return null;
 }
+// the levels are checked by a few processes side by side (one file each in turn; --fix one after the other)
+const PART = process.argv.includes("--part") ? process.argv[process.argv.indexOf("--part") + 1].split("/").map(Number) : null;
+const PROCS = Math.max(1, Math.min(4, require("os").cpus().length));
+if (!FIX && !PART && PROCS > 1) {
+  let left = PROCS, badAll = 0, all = 0;
+  for (let i = 0; i < PROCS; i++) {
+    const c = require("child_process").spawn(process.execPath, [__filename, ...process.argv.slice(2), "--part", `${i}/${PROCS}`], { stdio: ["ignore", "pipe", "inherit"], windowsHide: true });
+    let buf = "", sum = false;
+    const line = l => { const m = /^part (\d+) (\d+)$/.exec(l); if (m) { badAll += +m[1]; all += +m[2]; sum = true; } else if (l) console.log(l); };
+    c.stdout.on("data", d => { const L = (buf + d).split("\n"); buf = L.pop(); L.forEach(line); });
+    c.on("close", code => { line(buf); if (!sum) { console.log(`FAIL a part ended early (code ${code})`); badAll++; } if (!--left) finish(badAll, all); });
+  }
+} else main();
+function finish(bad, n) {
+  console.log(bad ? `${bad} of ${n} levels would replay a death (or nothing): node tools/routefix.js <level> --solve` : `ok: all ${n} saved routes finish on physics ${sols.physicsCommit()}`);
+  process.exit(bad ? 1 : 0);
+}
+function main() {
 if (FIX) require("../tools/heavy.js").claim();
 const dirs = ["levels", "examples"].concat(process.argv.includes("--all") ? fs.readdirSync(path.join(ROOT, "local", "wip")).map(d => "local/wip/" + d) : []);
-let bad = 0, n = 0;
+let bad = 0, n = 0, at = 0;
 for (const dir of dirs) {
   const d = path.join(ROOT, dir); if (!fs.existsSync(d) || !fs.statSync(d).isDirectory()) continue;
   for (const f of fs.readdirSync(d).filter(f => f.endsWith(".gdlvl")).sort()) {
+    if (PART && at++ % PART[1] !== PART[0]) continue;
     const L = readGdlvl(path.join(d, f)); n++;
     const s = sols.get(L.levelStr, true);
+    const w = GD.playWorld(GD.makeWorld(L.level.objects, L.level.header));   // the play alone (the same, tick for tick)
     let what;
     if (!s || !s.events) what = "NO SAVED ROUTE";
     else if (!s.ok) what = "saved route does not finish (ok: false)";
     else {
-      const q = GD.run(GD.makeWorld(L.level.objects, L.level.header), s.events), last = q.path[q.path.length - 1];
+      const q = GD.run(w, s.events), last = q.path[q.path.length - 1];
       what = (q.done || (q.end && !q.dead)) ? null : `DIES at block ${(last.x / 30).toFixed(1)} (${last.why || "?"})`;
-      if (!what) { const sk = GD.skipCheck(GD.makeWorld(L.level.objects, L.level.header), q.path, s.events); if (sk) what = `SKIPS ${sk.skipped} (${sk.why})`; }
+      if (!what) { const sk = GD.skipCheck(w, q.path, s.events); if (sk) what = `SKIPS ${sk.skipped} (${sk.why})`; }
       // the human route is the default: outside ship/wave no hold longer than needed (the user on GDLM 45 v8:
       // one hold from 1.7 s to 6.4 s, auto-jumping on every landing, "why does it jump there?")
-      if (!what) what = longHold(L, s.events, q.path);
+      if (!what) what = longHold(w, s.events, q.path);
     }
     const stale = s && (s.physics !== sols.physicsCommit() || s.plan !== sols.planCommit());   // old physics or an old route planner
     if (FIX && (what || stale)) {
@@ -66,14 +91,15 @@ for (const dir of dirs) {
     }
     if (what) { bad++; console.log(`FAIL ${dir}/${f} (${L.name}): ${what}`); }
     else if (s && s.ok) {   // a warning, not a failure: a jump over nothing (walking off would do)
-      const pj = require("../lib/natural.js").pointlessJumps(GD.makeWorld(L.level.objects, L.level.header), s.events);
+      const pj = NAT.pointlessJumps(w, s.events);
       if (pj.length) console.log(`warn ${dir}/${f}: ${pj.length} jump(s) over nothing at block ${pj.map(j => (j.x / 30).toFixed(0) + (j.down ? " (off a step)" : "")).join(", ")}`);
       // orbs only a precise click takes (no buffered press works): a level-design warning (the user: buffer orbs)
-      const ub = require("../lib/natural.js").unbufferedOrbs(GD.makeWorld(L.level.objects, L.level.header), s.events);
+      const ub = NAT.unbufferedOrbs(w, s.events);
       if (ub.length) console.log(`warn ${dir}/${f}: ${ub.length} orb(s) that cannot be buffered at block ${ub.map(o => (o.x / 30).toFixed(0) + " (" + o.act + ")").join(", ")}`);
     }
   }
 }
 if (FIX) require("../tools/index_levels.js").buildIndex();
-console.log(bad ? `${bad} of ${n} levels would replay a death (or nothing): node tools/solutions.js <level>` : `ok: all ${n} saved routes finish on physics ${sols.physicsCommit()}`);
-process.exit(bad ? 1 : 0);
+if (PART) { console.log(`part ${bad} ${n}`); process.exit(0); }
+finish(bad, n);
+}
