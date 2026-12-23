@@ -52205,3 +52205,11 @@
 {"at":"2026-12-23T12:27:39.174Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":63040,"ok":true,"terms":["top hug=3","seam in=1060","wave too open=1030","needs portalflat"]}
 {"at":"2026-12-23T12:27:39.278Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13031,"ok":true,"terms":["empty ends=1.99","top hug=6","seam in=1090","low cps=0.09","wave too open=1030","needs portalflat"]}
 {"at":"2026-12-23T12:27:39.365Z","kind":"seed","level":"GDLM 130 three flyers","sec":3,"type":"motifwave","mode":"wave","tier":"easy","seed":13032,"ok":true,"terms":["empty ends=0.87","seam in=1075","seam out=10","needs portalflat"]}
+{"at":"2026-12-23T12:28:35.980Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13000,"ok":true,"terms":[]}
+{"at":"2026-12-23T12:28:36.485Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13001,"ok":true,"terms":[]}
+{"at":"2026-12-23T12:28:37.130Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13002,"ok":true,"terms":["spam","needs orbskip"]}
+{"at":"2026-12-23T12:28:38.413Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13003,"ok":true,"terms":[]}
+{"at":"2026-12-23T12:28:38.746Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13004,"ok":true,"terms":[]}
+{"at":"2026-12-23T12:28:39.093Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13005,"ok":true,"terms":[]}
+{"at":"2026-12-23T12:34:01.786Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13005,"ok":true,"terms":[]}
+{"at":"2026-12-23T12:39:31.441Z","kind":"seed","level":"GDLM 130 three flyers","sec":0,"type":"stepcube","mode":"cube","tier":"normal","seed":13005,"ok":true,"terms":[]}

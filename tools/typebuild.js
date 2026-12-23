@@ -809,7 +809,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     const paceAsk = (s.pace || brief.pace || 1) * ((s.design && s.design.pace) || 1), PACE_W = 400;
     const floor = CPS_FLOOR[(s.type === "wave" || s.type === "motifwave") ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
     const preZ = new Map(), polished = new Map(), gz = new Map(); let rank = null, jnGuess = null, DRAFT = false;
-    const rankSeeds = (genBoth, genBoth0) => { const pool = Math.max(nSeeds, brief.seedPool ?? (/^step/.test(s.type) ? STEP_POOL : 16)), ids = [...Array(pool).keys()];
+    const rankSeeds = (genBoth, genBoth0, runTwice) => { const pool = Math.max(nSeeds, brief.seedPool ?? (/^step/.test(s.type) ? STEP_POOL : RUN_PLAN.has(s.type) ? 8 : 16)), ids = [...Array(pool).keys()];
       if (pin || s.seed != null || o.dry || brief.match === false || (!prev && !secs[si + 1])) return ids;
       // DRAFTS FOR THE POOL (2026-12-06: spider / ufo / robot pools took 600-710 s): the pool is ranked on where each seed's
       // planned presses come in and go out, which sectiongen's finishing passes (orb clicks, free-click tightening, slide
@@ -817,14 +817,15 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // checked are made in full. brief.draftPool false / GDLM_DRAFT=0 = off.
       // (not for click-by-click types: a stepgen draft costs as much as the piece -- its clicks are placed by the real physics
       // either way -- so a draft pool made every checked seed twice, 2026-12-12)
-      DRAFT = brief.draftPool !== false && process.env.GDLM_DRAFT !== "0" && !/^step/.test(s.type); try {
+      DRAFT = brief.draftPool !== false && process.env.GDLM_DRAFT !== "0" && !/^(step|smooth|motif)/.test(s.type);   // (nor for the smooth flyers and the motif wave: 2-6 s either way, 2026-12-23)
+      try {
       const nx = secs[si + 1], held = SEAMS && SEAMS.out.length === secs.length && nx && SEAMS.out[si] != null ? SEAMS.out[si] : null, nr = nx && nx.type !== "entrance" ? (held != null ? { lo: held + 1, hi: held - 1 } : entryRange(nx.type, nx.speed)) : null, miss = {};
       // the pool generated in parallel first (--jobs): a recording pass finds each seed's generator calls that are not on disk
       // yet, tools/gen_batch.js makes them in child processes, and the loop below then reads them from the cache; up to 3 rounds,
       // as a hit lets a seed get to its next call (re-aimed entry, the join's own width). What the loop learns on the way
       // (the entry offset, the join guess) is put back after each recording, so the choice is the one a serial run makes.
-      if (o.jobs > 1 && genBoth0 && GC.prefetch && process.env.GDLM_GENPAR !== "0") PROF.time("seed pool: parallel generation", () => { for (let round = 0; round < 3; round++) {
-        const eo = new Map(ENTRY_OFF), jg = jnGuess, todo = GC.record(() => { for (const kk of ids) try { genBoth0(rank0(kk), kk); } catch (e) { if (process.env.GENPAR_DEBUG) console.log("   prefetch record: " + e.stack.split("\n").slice(0, 3).join(" | ")); } });
+      if (o.jobs > 1 && genBoth0 && GC.prefetch && process.env.GDLM_GENPAR !== "0") PROF.time("seed pool: parallel generation", () => { for (let round = 0; round < (RUN_PLAN.has(s.type) ? 7 : 3); round++) {   // (a flight planned from its real run-up is made twice: more rounds)
+        const eo = new Map(ENTRY_OFF), jg = jnGuess, todo = GC.record(() => { for (const kk of ids) try { runTwice(rank0(kk), kk); } catch (e) { if (process.env.GENPAR_DEBUG) console.log("   prefetch record: " + e.stack.split("\n").slice(0, 3).join(" | ")); } });
         ENTRY_OFF.clear(); for (const [a, b] of eo) ENTRY_OFF.set(a, b); jnGuess = jg;
         if (!todo.length) break; GC.prefetch(todo, o.jobs); PROF.add("seed pool: generated in parallel", 0, todo.length); } });
       const g0 = PROF.t.generation || 0; PROF.time("seed pool (incl. its generation)", () => { for (const kk of ids) { const z = genBoth(rank0(kk), kk), e = plannedEnds(z);
@@ -937,7 +938,8 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
           post = Math.max(0, jp.n - jp.lead - jj.n); shift = jp.portalAt - jp.lead - pc0; } catch (e) {}
         if (post) z.runPost = post; else delete z.runPost; if (shift) z.runShift = shift; else delete z.runShift;
         if (f) z.runFloor = f; else delete z.runFloor; if (m && m !== "cube") z.runMode = m; else delete z.runMode; if (rr != null) z.runRoof = rr; else delete z.runRoof; return z; };
-      const genBoth = (sd, kk = k) => { const gk = sd + "|" + gt + (DRAFT ? "|d" : ""); if (gz.has(gk)) return runOn(gz.get(gk)); const z = runUp(runOn(genBoth0(sd, kk)), sd, kk); gz.set(gk, z); return z; },
+      const runTwice = (sd, kk = k) => runUp(runOn(genBoth0(sd, kk)), sd, kk),
+        genBoth = (sd, kk = k) => { const gk = sd + "|" + gt + (DRAFT ? "|d" : ""); if (gz.has(gk)) return runOn(gz.get(gk)); const z = runTwice(sd, kk); gz.set(gk, z); return z; },
         // A FLIGHT PLANNED FROM THE REAL RUN-UP (g184, Hellgate v15 2026-12-20): a piece that flies its own plan (smoothship) is
         // made again with the run-up runOn found (the floor / mode / roof the section before leaves on), so its presses are the
         // flight the level really has; planned from the ground run-up, v15's ship came in off a jump from 5 rows up, its plan died
@@ -962,12 +964,17 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // generated first (0.1-1 s each, no solve) and ordered by how far their planned presses come in from where the previous
       // section leaves and go out from the rows the next one can come in at (a row of slack each); the checks then go
       // through them in that order, so the seeds solved are the ones that meet both seams. A brief's pinned seed keeps its order.
-      if (!rank) { rank = rankSeeds(genBoth, genBoth0); seed = seedOf(k); }
+      if (!rank) { rank = rankSeeds(genBoth, genBoth0, runTwice); seed = seedOf(k); }
       if (o.avoid && o.avoid.has(seed)) { console.log(`   s${s.i} seed ${seed}: left out (rerolled: the join check found no way through it, or the fixers patched it)`); continue; }
       // --jobs N: the seeds of a batch (0-2, then 3-5 after the tier step) generated in order, as one at a time would, and
       // checked in parallel (tools/lc_batch.js); the choice below reads them in order, so the result is the same
       if (o.jobs > 1 && !o.dry && (pin || k % 3 === 0)) {
         const ks = []; for (let kk = k; kk < (pin ? k + 1 : Math.min(nSeeds, k + 3)); kk++) ks.push(kk);
+        // (the batch in full, in parallel first, as the pool's drafts: a 13 s smooth ship is ~10 s a seed, one after another
+        // 80% of its section; 2026-12-23)
+        if (GC.prefetch && process.env.GDLM_GENPAR !== "0" && RUN_PLAN.has(s.type)) PROF.time("batch: parallel generation", () => { for (let round = 0; round < 7; round++) {
+          const eo = new Map(ENTRY_OFF), jg = jnGuess, todo = GC.record(() => { for (const kk of ks) if (!gz.has(seedOf(kk) + "|" + gt)) try { runTwice(seedOf(kk), kk); } catch (e) {} });
+          ENTRY_OFF.clear(); for (const [q, b] of eo) ENTRY_OFF.set(q, b); jnGuess = jg; if (!todo.length) break; GC.prefetch(todo, o.jobs); } });
         const zs = ks.map(kk => genBoth(seedOf(kk), kk)); ks.forEach((kk, i) => preZ.set(kk, zs[i]));
         const live = ks.filter((kk, i) => zs[i] && !MEMO.has(memoKey(zs[i]))), res = checkMany(live.map(kk => preZ.get(kk)), o.jobs);
         live.forEach((kk, i) => MEMO.set(memoKey(preZ.get(kk)), res[i]));

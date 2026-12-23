@@ -1060,3 +1060,9 @@ A smooth corridor carries thousands of off-grid objects (`z.free`), and tools/la
 string on every call just to look its world up. The key now holds the map and the few settings, plus a 64-bit hash of `z.free` kept per
 array (`freeHash`). A 132-column smooth ship piece generates in 11.5 s instead of 25 s, the output bit for bit the same (ship, swing
 and wave hashed against `GDLM_PC_MEMO=0`).
+
+**Smooth ship / swing seeds are made in parallel (2026-12-23).** A smooth ship or swing plans its flight from the real run-up, so
+each seed is made twice (typebuild `runUp`), and the second make was never in the parallel pre-pass: a 13 s ship section made its
+16 seeds one after another in the main process (~11 s each, 10+ min). The pre-pass now records the second make too (`runTwice`), the
+seeds that get checked are pre-made the same way, there is no draft pass for them (a draft costs as much as the piece), and their
+pool is 8 seeds, not 16 (15 of 16 already met both seams).
