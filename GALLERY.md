@@ -45,5 +45,13 @@ exactly on the beat. In the last hall hangs his own portrait, with the name plat
 - Gates in flying parts stand five to seven portals high, so none can be flown past.
 - No gravity gate in the swing, never two swing gates in a row, no spike + gap + raised block before a gate.
 
+## Making structures live (third version, 2026-12-23)
+- A dressed structure still reads as dead when nothing on it moves. What helped, all inside the painters: parts that step on the beat
+  (`hop()` in gallerypaint.js: colour blocks sliding along, stripes hopping), slow flow along an edge (swell lines, brush strokes rolling
+  down the slopes), small things changing one after another (windows), light running along a beam. Never the whole structure at once.
+- Measured before / after: tools/dull.js empty or still views 51% -> 48%, tools/alive.js skin 0.41 -> 0.49 (popular levels 0.78),
+  hazards 0.13 -> 0.30 (popular 0.65). Still the weakest: the swing and the second wave (still), spider, second ship and ball (sparse).
+- Button held through a gate: spikes in the ball's roof start 0.5 s after the gate (was 0.62), so holding on is not a way through.
+
 ## Where it stands
 See the bottom lines of this file's git log and knowledge/labs/gdlm122_runs.md for the GD runs.
