@@ -1755,7 +1755,7 @@ generators were changed, for every level. **Judge a change with `node tools/flyb
 | | what it is made of | what a good piece measures (80 columns, 145 bpm, hard; medians of seeds 1-8) |
 |---|---|---|
 | `smoothswing` | phrases roll / hall / flutter / tunnel, structures to swing round, walls round the flown path | 1.7 clicks/s, 6.4 rows/s up and down, moves of 5.8 rows, 1.3% of imperfect players die at normal, 0.4% at hard |
-| `motifwave` | open, tube, stairs, peaks, teeth, gates, slide; legs of 1-3 half beats | 2.6 inputs/s, 9.8 rows/s, moves of 4.3 rows, flat 6-9% of the time, longest slide 0.25 s, 60 of 68 presses on a half beat |
+| `motifwave` | a form such as ABAB or AABA whose letters are tube / stairs / peaks / teeth phrases, one open room or slide at most; legs of 1-3 half beats | 2.6 inputs/s, 9.8 rows/s, moves of 4.3 rows, flat 6-9% of the time, longest slide 0.25 s, 60 of 68 presses on a half beat |
 | `smoothship` | phrases roll / spires / windows / tunnel; one is mini (30%), upside down (30%) or faster (20%) | 2.4 inputs/s, 4.8 rows/s, corridor 4-7 rows with structures in it, never an unmoving pipe |
 
 - **Never the same phrase twice running** (`tools/flyphrases.js` `cut`), and something to go over or under in the middle that grows out of the floor or
@@ -1789,6 +1789,18 @@ as `bpm`. `motifwave` read `bpm` only, so every wave in a built level ran at 120
 takes both (tests/flyphrases.js "beatCols"). Its seeds also ended in the same piece: the best of 90 tries has one winner, and only a few
 tries fit the length. Now it tries until 12 good ones fit and takes any of those near the best, a faster stretch is drawn per try, and no
 slide may be the last phrase (the way out lies on the floor already). 6 of 6 normal seeds are good in tools/flybench.js.
+
+**A wave with a clear path, and phrases that come back (2026-12-23).** Evgeni on the full Hellgate: "the path itself maybe is not so well
+defined as usually you have in the waves", "it's not really clear where you can slide or not", "small repetitions ... where similar gameplays
+reappears". A piece used to be five different ideas with flat rooms between them. Now (`tools/wavemotif.js` `FORMS`) it draws a form and flies
+a returning letter with the same legs from the same height, so its walls repeat too (18-20 of 24 seeds have one). Both walls follow the
+flight at one distance through a phrase. The two kinds with a flat floor and roof (`KEEP`: open, gates) come once in a long piece at
+most, in 4 pieces of 10 and never first. A slide is planned in 3 of 10, and only there (and on the way in and out) do floors hold.
+A faster stretch lasts 2.4 s (`FAST_S`), in pieces of 7.5 s or more. Phrase list with repeats: `z.phrases` {k, a, b, same}.
+
+**Portals inside a flying part (2026-12-23).** A speed, size or gravity portal in a wide room could be flown past (g261). `tools/gatecatch.js`
+puts hidden copies (key 135) above and below it up to the walls, and keeps them only while the route clears; tools/handround.js runs it on
+every built level. Test `node tests/gatecatch.js`.
 
 **What the demo's first build showed (2026-12-23, GDLM 130).** Three faults no single piece shows, all fixed where they are made:
 - **A join that kills a tap.** At two mode changes a stray tap or letting go died within 0.5 s. typebuild answered with new seeds, and the

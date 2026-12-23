@@ -165,7 +165,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 132. [play-test] no ground -- 4: 1 report(s) (g247-ju9), 1 not fixed at the source; GDLM 121 hellgate full
 133. [play-test] g250-3ja -- 4: 1 report(s) (g250-3ja), 1 not fixed at the source; 
 134. [play-test] skip -- 4: 2 report(s) (g251-b2k, g254-dlz), 2 not fixed at the source; GDLM 121 hellgate full, GDLM 130 three flyers
-135. [play-test] portal passed -- 4: 1 report(s) (g261-enq), 1 not fixed at the source; GDLM 130 three flyers
+135. [play-test] switch too short -- 4: 1 report(s) (g263-4ir), 1 not fixed at the source; GDLM 121 hellgate full
 136. [play-test] patch blocks -- 3: 1 report(s) (g007), 1 not fixed at the source; short Hellgate copy
 137. [play-test] ending -- 3: 3 report(s) (g013, g045-4bw, g249-c5e), 0 not fixed at the source; ThroughHell v5.13, GDLM 101 hellgate regen, GDLM 121 hellgate full
 138. [play-test] corridor room -- 3: 3 report(s) (g021-3ck, g023-z7a, g024-y30), 0 not fixed at the source; Hellgate v5.17, tower / Hellgate (after the corridor change)
@@ -278,28 +278,30 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 245. [play-test] on the music -- 1: 1 report(s) (g234-0vh), 0 not fixed at the source; GDLM 121 hellgate full
 246. [play-test] changes only at the joins -- 1: 1 report(s) (g181-hc7), 0 not fixed at the source; GDLM 121 hellgate full, against 171 real levels
 247. [play-test] dash release too tight -- 1: 1 report(s) (g182-0xx), 0 not fixed at the source; GDLM 121 hellgate full, against 17 solved newer levels
-248. [thrown] seam in -- 0.9: 9% of 52124 seeds; wave 16%, my-mwzejbmf 15%, my-mwz7nxue 14%
-249. [thrown] needs deadend -- 0.7: 7% of 52124 seeds; stepspider 48%, flappy 17%, stepball 24%
-250. [thrown] needs portalflat -- 0.7: 7% of 52124 seeds; wave 21%, shipmoves 76%, my-mwz1s7po 6%
-251. [thrown] lazy slide -- 0.7: 7% of 52124 seeds; my-mwz1s7po 21%, wave 10%, fly 53%
-252. [thrown] needs floating -- 0.6: 6% of 52124 seeds; my-mwz1s7po 35%, stepspider 43%, shipmoves 23%
-253. [thrown] flat flight -- 0.6: 6% of 52124 seeds; flappy 32%, shipmoves 35%, fly 41%
-254. [thrown] flies around -- 0.5: 5% of 52124 seeds; my-mwzejbmf 29%, opencube 31%, ball 6%
-255. [thrown] top hug -- 0.4: 4% of 52124 seeds; wave 12%, flappy 12%, fly 19%
-256. [thrown] slide blocked -- 0.4: 4% of 52124 seeds; wave 10%, shipmoves 25%, my-mwz1s7po 10%
-257. [thrown] facing spikes -- 0.3: 3% of 52124 seeds; stepspider 25%, my-mwz1637w 8%, my-mwz7nxue 10%
-258. [thrown] spam -- 0.3: 3% of 52124 seeds; wave 11%, smoothship 18%, smoothswing 30%
-259. [thrown] narrow corridor -- 0.3: 3% of 52124 seeds; wave 22%, shipmoves 3%, motifwave 3%
-260. [thrown] floor ride -- 0.3: 3% of 52124 seeds; flappy 19%, my-mwz1s7po 15%, shipmoves 3%
-261. [thrown] needs drops -- 0.1: 1% of 52124 seeds; my-mwz1637w 5%, staircase 11%, my-mwzejbmf 1%
-262. [thrown] needs landskip -- 0.1: 1% of 52124 seeds; my-mwz1637w 11%, staircase 3%, closecube 1%
-263. [thrown] fail -- 0.1: 1% of 52124 seeds; smoothswing 14%, smoothship 4%, my-mwz1s7po 2%
-264. [thrown] empty corridor -- 0.1: 1% of 52124 seeds; smoothship 20%, shipmoves 5%, fly 0%
-265. [thrown] too hard -- 0: 0% of 52124 seeds; my-mwz1s7po 4%
-266. [thrown] needs orbskip -- 0: 0% of 52124 seeds; stepcube 3%, stepball 2%, stepspider 1%
-267. [thrown] wave too open -- 0: 0% of 52124 seeds; motifwave 11%
+248. [play-test] portal passed -- 1: 1 report(s) (g261-enq), 0 not fixed at the source; GDLM 130 three flyers
+249. [play-test] wave path unclear -- 1: 1 report(s) (g262-syt), 0 not fixed at the source; GDLM 121 hellgate full
+250. [thrown] seam in -- 0.9: 9% of 52124 seeds; wave 16%, my-mwzejbmf 15%, my-mwz7nxue 14%
+251. [thrown] needs deadend -- 0.7: 7% of 52124 seeds; stepspider 48%, flappy 17%, stepball 24%
+252. [thrown] needs portalflat -- 0.7: 7% of 52124 seeds; wave 21%, shipmoves 76%, my-mwz1s7po 6%
+253. [thrown] lazy slide -- 0.7: 7% of 52124 seeds; my-mwz1s7po 21%, wave 10%, fly 53%
+254. [thrown] needs floating -- 0.6: 6% of 52124 seeds; my-mwz1s7po 35%, stepspider 43%, shipmoves 23%
+255. [thrown] flat flight -- 0.6: 6% of 52124 seeds; flappy 32%, shipmoves 35%, fly 41%
+256. [thrown] flies around -- 0.5: 5% of 52124 seeds; my-mwzejbmf 29%, opencube 31%, ball 6%
+257. [thrown] top hug -- 0.4: 4% of 52124 seeds; wave 12%, flappy 12%, fly 19%
+258. [thrown] slide blocked -- 0.4: 4% of 52124 seeds; wave 10%, shipmoves 25%, my-mwz1s7po 10%
+259. [thrown] facing spikes -- 0.3: 3% of 52124 seeds; stepspider 25%, my-mwz1637w 8%, my-mwz7nxue 10%
+260. [thrown] spam -- 0.3: 3% of 52124 seeds; wave 11%, smoothship 18%, smoothswing 30%
+261. [thrown] narrow corridor -- 0.3: 3% of 52124 seeds; wave 22%, shipmoves 3%, motifwave 3%
+262. [thrown] floor ride -- 0.3: 3% of 52124 seeds; flappy 19%, my-mwz1s7po 15%, shipmoves 3%
+263. [thrown] needs drops -- 0.1: 1% of 52124 seeds; my-mwz1637w 5%, staircase 11%, my-mwzejbmf 1%
+264. [thrown] needs landskip -- 0.1: 1% of 52124 seeds; my-mwz1637w 11%, staircase 3%, closecube 1%
+265. [thrown] fail -- 0.1: 1% of 52124 seeds; smoothswing 14%, smoothship 4%, my-mwz1s7po 2%
+266. [thrown] empty corridor -- 0.1: 1% of 52124 seeds; smoothship 20%, shipmoves 5%, fly 0%
+267. [thrown] too hard -- 0: 0% of 52124 seeds; my-mwz1s7po 4%
+268. [thrown] needs orbskip -- 0: 0% of 52124 seeds; stepcube 3%, stepball 2%, stepspider 1%
+269. [thrown] wave too open -- 0: 0% of 52124 seeds; motifwave 11%
 ```
-(2026-12-23 16:37 UTC, `node tools/genissues.js write`)
+(2026-12-23 16:53 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)

@@ -1285,6 +1285,7 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - [ ] The next platform or dash target is in the picture before the click, and the zoom is not one close value all level: `awkward.js` unseen, `tools/camplan.js`.
   - [ ] The end: no dead no-play (an auto on the beat, `tools/autoend.js`), and floor and roof run on past the last frame (forge does it; `tools/endfall.js` for the floor under the player). Not caught by a tool yet: a structure cut off in view in other dressings.
   - [ ] A wave slides only in a tight tube or to pass a gap: `flowcheck.js` / `flybench.js` slide share.
+  - [ ] A wave's path is clear at a glance: one corridor width through a phrase, phrases that come back, floors that hold only where a slide is planned; a mini or fast stretch lasts 2 s+, no gravity portals back and forth (`tests/flyphrases.js`; 2026-12-23).
   - [ ] Nothing crude follows the player (square, light, big trail): a small particle trail only (`tools/answers.js`). Not caught by a tool yet.
   - [ ] No saw half inside a ceiling's or floor's own row: `tools/sawblock.js --row` (the stepball / stepspider pieces still make them, genissues).
   - [ ] Cracks / lightning in a structure never cross or knot, and stop clear of its outline: `tools/actdeco.js` plans each crack whole (`CRACK_GAP`). Not caught by a tool yet on other looks.
