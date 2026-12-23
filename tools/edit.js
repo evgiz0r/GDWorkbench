@@ -297,8 +297,19 @@ function apply(level, ops, spot0) {
       // a jump mark moved back (left, along its surface) to the nearest spot clear of hazards (tools/indicators.js --fix)
       const sel = select(objs, Object.assign({ what: "mark" }, op), spot); if (!sel.length) throw new Error(`no jump mark near block ${spot.block}`);
       const D = require("./decorate.js"), w = GD.makeWorld(objs, level.header), o = sel[0], from = o.x;
-      let moved = false;
-      for (let dx = 15; dx <= 120 && !moved; dx += 15) { const t = Object.assign({}, o, { x: from - dx }); if (!D.indicatorIssues([t], w, D.INDICATOR.clear).length) { o.x = t.x; moved = true; } }
+      // clear of hazards by both checks that read it (rules.js "indicator spike", softrules.js "arrows"), then the spot with
+      // the fewest other complaints (on its block's centre, the right gap to the face as drawn), then the nearest
+      const SR = require("./softrules.js"), rest = objs.filter(q => q !== o);
+      let moved = false, best = null;
+      for (let dx = 5; dx <= 120; dx += 5) {
+        const t = Object.assign({}, o, { x: from - dx }), gapOf = () => D.markGaps(rest.concat([t]), w).find(m => Math.abs(m.x - t.x) < 20 && Math.abs(m.y - t.y) < 25);
+        const g0 = gapOf(); if (g0) t.y += (D.INDICATOR.lift - g0.gap) * (g0.up ? 1 : -1);
+        if (D.indicatorIssues([t], w, D.INDICATOR.clear).length || SR.arrows({ objects: [t] }, w).bad) continue;
+        const cost = D.targetIssues([t], w).length + (gapOf() ? 1 : 0);
+        if (!best || cost < best.cost) best = { cost, x: t.x, y: t.y };
+        if (!cost) break;
+      }
+      if (best) { o.x = best.x; o.y = best.y; moved = true; }
       if (!moved) throw new Error(`no clear spot for the mark at block ${blk(from)} within 4 blocks`);
       say(`moved the jump mark from block ${blk(from)} back to block ${blk(o.x)} (clear of the hazard)`, [o]);
     } else if (op.op === "set") {
@@ -329,18 +340,20 @@ function diff(a, b) {
 // ---------- re-solve: old route if it still clears, then incsolve, then a full solve ----------
 function resolve(level, levelStr, oldSol, opts = {}) {
   const S = require("./solutions.js"), w = GD.makeWorld(level.objects, level.header);
+  const old = oldSol && oldSol.events && oldSol.events.length ? oldSol.events : null;
+  const q = old && GD.run(w, old), clears = !!q && !q.dead && (q.done || q.end.x >= w.endX) && !GD.skipCheck(w, q.path, old);
+  // opts.samePlay: only looks changed, so the route and its windows are the level's own as they were (its checkpoints
+  // count objects by place in the list, so they go)
+  if (clears && opts.samePlay && oldSol.ok) { const keep = clone(oldSol); delete keep.checkpoints; return { sol: S.windowsFresh(keep) ? S.put(levelStr, keep) : S.put(levelStr, keep, level), how: "the old route, only looks changed" }; }
   const cached = S.get(levelStr, true);
   if (cached && S.fresh(cached) && cached.events) return { sol: cached, how: "cached" };
   // opts.raw: the events only, nothing saved (tools/retarget.js tries many candidates; fromRun re-plans and measures
   // every window of the level, which is the slow part)
-  if (oldSol && oldSol.events && oldSol.events.length) {
-    const q = GD.run(w, oldSol.events);
-    if (!q.dead && (q.done || q.end.x >= w.endX) && !GD.skipCheck(w, q.path, oldSol.events)) return opts.raw ? { sol: { ok: true, events: oldSol.events }, how: "the old route still clears" } : { sol: S.fromRun(level, levelStr, { ok: true, events: oldSol.events }), how: "the old route still clears (re-planned)" };
-  }
+  if (clears) return opts.raw ? { sol: { ok: true, events: oldSol.events }, how: "the old route still clears" } : { sol: S.fromRun(level, levelStr, { ok: true, events: oldSol.events }), how: "the old route still clears (re-planned)" };
   // lib/incsolve.js (gd-incsolve): keep the route up to a calm point before the change, search from there until the
   // run is back in the old route's exact state, splice the old rest back in (seconds instead of a whole solve)
   let INC = null; try { INC = require("../lib/incsolve.js").incsolve; } catch (e) {}
-  if (INC && opts.oldLevel && oldSol && oldSol.events && oldSol.events.length) {
+  if (INC && opts.oldLevel && old) {
     try {
       const r = INC.fromBase(opts.oldLevel, oldSol.events, level, {});
       if (r && r.ok) return { sol: opts.raw ? { ok: true, events: r.events } : S.fromRun(level, levelStr, { ok: true, events: r.events, inc: { from: r.from, to: r.to, rejoined: r.rejoined, reused: r.reused || null }, world: r.w }), how: `lib/incsolve.js (re-solved ${r.from != null ? "from tick " + r.from : "the changed stretch"}${r.ms != null ? ", " + (r.ms / 1000).toFixed(1) + " s" : ""})` };
@@ -350,6 +363,23 @@ function resolve(level, levelStr, oldSol, opts = {}) {
   if (opts.noSolve) return { sol: null, how: "not solved (--no-solve)" };
   const t0 = Date.now(), r = GD.solveAny(w);
   return { sol: S.fromRun(level, levelStr, r), how: `full solve (${((Date.now() - t0) / 1000).toFixed(0)} s)${opts.why ? "; " + opts.why : ""}` };
+}
+
+// the level before gets the after level's route for its checks (kept where it clears, mended where it does not); back()
+// puts its own saved route in place again
+function lendRoute(B, A, sol, wanted) {
+  const S = require("./solutions.js"), f = S.fileOf(B.levelStr), had = fs.existsSync(f) ? fs.readFileSync(f) : null;
+  const back = () => { if (had) fs.writeFileSync(f, had); };
+  if (!wanted || !sol || !sol.events) return { back };
+  const has = S.get(B.levelStr, true), play = v => JSON.stringify((v.events || []).map(e => [e.tick, e.type]));
+  if (has && has.ok && S.windowsFresh(has) && play(has) === play(sol)) return { back };
+  try {
+    const w = GD.makeWorld(B.level.objects, B.level.header), r = GD.run(w, sol.events);
+    let events = !r.dead && (r.done || r.end.x >= w.endX) ? sol.events : null;
+    if (!events) { const m = require("../lib/incsolve.js").incsolve.fromBase(A.level, sol.events, B.level, {}); if (m && m.ok) events = m.events; }
+    if (events) S.put(B.levelStr, { ok: true, events, kind: sol.kind, source: "after an edit", plan: S.planCommit() }, B.level);
+  } catch (e) {}
+  return { back };
 }
 
 // ---------- quick checks (no solve): soft rules on a saved route ----------
@@ -381,6 +411,16 @@ function quickChecks(file, opts = {}) {
     for (const b of require("./decorate.js").indicatorIssues(L.level.objects, w)) out.push({ rule: "indicators", text: `mark at block ${(b.x / 30 - 0.5).toFixed(1)}, ${b.gap} units from a hazard`, block: +(b.x / 30 - 0.5).toFixed(1) });
   } catch (e) {}
   return out;
+}
+// which issues are gone and which are new: the same rule saying the same thing (its numbers aside) within a block of the
+// same place is the same issue, so a count or a time that moved a little is not a new one
+function compareIssues(before, after) {
+  const kind = q => q.rule + "|" + q.text.replace(/-?\d+(\.\d+)?/g, "#").replace(/#(, #)+/g, "#"), left = before.slice(), added = [];
+  const gap = (p, q) => p.block == null || q.block == null ? 0 : Math.abs(p.block - q.block);
+  const take = (q, max) => { let best = -1; left.forEach((p, i) => { if (kind(p) === kind(q) && gap(p, q) <= max && (best < 0 || gap(p, q) < gap(left[best], q))) best = i; }); if (best >= 0) left.splice(best, 1); return best >= 0; };
+  const rest = after.filter(q => !take(q, 0));   // the ones still in place first, so a neighbour does not take their match
+  for (const q of rest) if (!take(q, 1)) added.push(q);
+  return { fixed: left, added };
 }
 // windows of the route's inputs between two x (the saved windows, ms)
 function windowsNear(sol, pathArr, x0, x1) {
@@ -434,11 +474,13 @@ function edit(o) {
   if (o.dry) return rep;
   // the original is never written: a before copy (for checks and the picture) and the after copy
   const out = o.out || nextOut(L.name), before = out.replace(/\.gdlvl$/, ".before.gdlvl");
-  const B = L.file ? readGdlvl(L.file) : writeCopy(before, L, L.level.objects);
-  const beforeFile = L.file || before;
+  // (the before copy goes through the same writer as the after copy, which tidies layers, wide squares and still discs:
+  // held against the file as it lay on disk, that tidying read as part of the edit)
+  const B = writeCopy(before, L, L.level.objects), beforeFile = before;
   if (route && route.sol && !require("./solutions.js").get(B.levelStr, true)) try { require("./solutions.js").put(B.levelStr, clone(route.sol), B.level); } catch (e) {}
   const A = writeCopy(out, L, res.objects);
-  const t0 = Date.now(), rs = resolve(A.level, A.levelStr, route && route.sol, { x: spot.x, noSolve: o.noSolve, oldLevel: L.level });
+  const samePlay = d.added.concat(d.removed).every(ob => ["deco", "decoration"].includes(kindOf(ob)));
+  const t0 = Date.now(), rs = resolve(A.level, A.levelStr, route && route.sol, { x: spot.x, noSolve: o.noSolve, oldLevel: L.level, samePlay });
   rep.file = rel(out); rep.solve = rs.how; rep.solveS = +((Date.now() - t0) / 1000).toFixed(1);
   const wA = GD.makeWorld(A.level.objects, A.level.header);
   const runA = rs.sol && rs.sol.events ? GD.run(wA, rs.sol.events) : null;
@@ -451,11 +493,14 @@ function edit(o) {
   const wb = route ? windowsNear(route.sol, route.path, x0, x1) : [], wa = runA ? windowsNear(rs.sol, runA.path, x0, x1) : [];
   const tight = l => l.length ? Math.min(...l.map(w => w.ms)) : null;
   rep.windows = { before: tight(wb), after: tight(wa), inputsBefore: wb.length, inputsAfter: wa.length };
-  // the checks before and after: what got better, what got worse (by rule and block)
+  // the checks before and after: what got better, what got worse. Both sides must stand on the same route but for the
+  // change, else a check that needs a route, or a route planned another way far from the change, reads as "new": the level
+  // before borrows the route of the level after, mended where the change was
+  const own = lendRoute(B, A, rs.sol, rep.beaten);
   const qb = quickChecks(beforeFile, { fast: true }).filter(q => !q.info), qa = quickChecks(out, { fast: true }).filter(q => !q.info);
-  const k = q => q.rule + "|" + q.text.replace(/[\d.]+ ms/g, "").replace(/\d+%/g, "");
-  const sb = new Set(qb.map(k)), sa = new Set(qa.map(k));
-  rep.checks = { before: qb.length, after: qa.length, fixed: qb.filter(q => !sa.has(k(q))), added: qa.filter(q => !sb.has(k(q))) };
+  own.back();
+  const cmp = compareIssues(qb, qa);
+  rep.checks = { before: qb.length, after: qa.length, fixed: cmp.fixed, added: cmp.added };
   // the fix against the level's MODEL (tools/model.js; the user: a fix should "match the level anyway"): its size, and
   // whether the touched sections keep their role, energy, look and vehicle (BUILDING.md 1 "Fixes through the model")
   try { rep.model = require("./model.js").checkFix(beforeFile, out); } catch (e) { rep.model = { error: e.message }; }
@@ -519,7 +564,7 @@ things: ${Object.keys(TYPES).join(", ")}; classes: ${Object.keys(CLASSES).join("
 "this" = the nearest one to the spot (4 blocks at most); "these" = its row (hazards, orbs) or its structure
 (touching blocks); a block moves with what stands on it. Ops JSON (--do): see the top of tools/edit.js.`;
 
-module.exports = { edit, loadLevel, routeOf, parseSpot, parse, apply, diff, select, quickChecks, windowsNear, resolve, writeCopy, nextOut, shots, textPicture, classOf, print };
+module.exports = { edit, loadLevel, routeOf, parseSpot, parse, apply, diff, select, quickChecks, compareIssues, windowsNear, resolve, writeCopy, nextOut, shots, textPicture, classOf, print };
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };

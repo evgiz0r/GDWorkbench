@@ -95,6 +95,13 @@ ok(RT.tierOf(0.2) === "Easy" && RT.tierOf(1.0) === "Hard", "tier cuts as DIFFICU
   const r = E.apply(L.level, ce.find(c => /shorter/.test(c.why)).ops, { x: a.x, col: 36, block: 36, y: null, playerY: 15 });
   ok(E.diff(L.level.objects, r.objects).removed.length === 1, "a row one shorter removes one hazard"); }
 
+// 3c. gone and new issues: the same thing under other numbers is not new, the same kind elsewhere is
+{ const I = (rule, text, block = null) => ({ rule, text, block }), c = E.compareIssues(
+    [I("ending", "WALK: the last press is at 38.1 s"), I("arrows", "mark at 40", 40), I("orbs", "orb at block 10", 10), I("orbs", "orb at block 11", 11)],
+    [I("ending", "WALK: the last press is at 38.4 s"), I("arrows", "mark at 55", 55), I("orbs", "orb at block 11", 11)]);
+  ok(c.added.length === 1 && c.added[0].block === 55, "only the mark at 55 is new: " + JSON.stringify(c.added));
+  ok(c.fixed.map(q => q.block).join() === "40,10", "the mark at 40 and the orb at 10 are gone: " + JSON.stringify(c.fixed)); }
+
 // 4. one real edit end to end (heavy: a route re-plan)
 if (!quick) {
   const out = path.join(ROOT, "local", "tmp", "test_edit_61.gdlvl");
@@ -104,7 +111,8 @@ if (!quick) {
   ok(rep.ok && rep.file, "the edit ran: " + (rep.error || ""));
   ok(rep.beaten, "still beaten after the edit (" + rep.solve + ")");
   ok(rep.added === 1 && rep.removed === 1 && rep.elsewhere === 0, "one object moved, nothing else changed");
-  ok(rep.checks.fixed.some(q => q.rule === "arrows" && q.block === 36.5), "the arrows issue at 36.5 is gone");
+  // (the mark's own rules: "arrows" reads another set of marks since the target marks came, so any of the three)
+  ok(rep.checks.fixed.some(q => ["arrows", "indicator target", "indicator spike", "indicators"].includes(q.rule) && q.block === 36.5), "the mark's issue at 36.5 is gone: " + rep.checks.fixed.map(q => q.rule + "@" + q.block).join(", "));
   ok(rep.checks.added.length === 0, "no new issue: " + rep.checks.added.map(q => q.rule + " " + q.text).join("; "));
   ok(hash(F61) === h0, "the original file is untouched by the edit");
 }
