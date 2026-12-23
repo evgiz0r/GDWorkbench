@@ -64,8 +64,7 @@ function load(file, opt = {}) {
 }
 
 function viewerRoute(levelStr) {
-  try { const w = {}; new Function("window", fs.readFileSync(path.join(ROOT, "viewer", "levels.js"), "utf8"))(w);
-    const e = (w.GD_LEVELS || []).find(x => x.level === levelStr); return e && e.solution; } catch (e) { return null; }
+  return require("./solutions.js").get(levelStr, true);
 }
 
 // the moments: the route crossing a portal of any kind that changes the play (mode, gravity, speed, size, dual)

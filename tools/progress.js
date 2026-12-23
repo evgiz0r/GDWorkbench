@@ -98,8 +98,7 @@ function timesOn(level, events, cols) {
 }
 function fromLevel(file, o = {}) {
   const { readGdlvl } = require("./io.js"), L = readGdlvl(path.join(ROOT, file)), base = o.base || path.basename(file).replace(/\.gdlvl$/, "");
-  let lv = null; try { global.window = global.window || {}; delete require.cache[require.resolve("../viewer/levels.js")]; require("../viewer/levels.js");
-    lv = (window.GD_LEVELS || []).find(x => x.file === file.replace(/\\/g, "/")); } catch (e) {}
+  let lv = null; try { lv = require("./viewer_routes.js").levels().find(x => x.file === file.replace(/\\/g, "/")); } catch (e) {}
   const specF = o.spec || (L.record && null), spec = specF ? JSON.parse(fs.readFileSync(path.join(ROOT, specF), "utf8")) : null;
   const name = (spec && spec.name) || L.name || base;
   const p = read(base) || fresh(base, { name });

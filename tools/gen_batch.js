@@ -20,7 +20,7 @@ if (process.argv[2] === "--child") {
   const ji = a.indexOf("--jobs"), N = Math.max(1, Math.min(items.length, ji >= 0 ? +a[ji + 1] : os.cpus().length - 1));
   let next = 0;
   for (let j = 0; j < N; j++) {
-    const ch = fork(__filename, ["--child"], { windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }) });
+    const ch = fork(__filename, ["--child"], { windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off", GDLM_WINPAR: "0" }) });
     const feed = () => { if (next < items.length) ch.send(items[next++]); else ch.send("bye"); };
     ch.on("message", m => { if (m === "ready" || m === "done") feed(); });
   }

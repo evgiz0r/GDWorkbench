@@ -4,7 +4,7 @@
 // ("ground too dark here"), which Claude reads to make the next round. See marks/README.md.
 // Keeps its own checkout current (the user reloaded and did not get the latest, 2026-11-23): every 60 s, and on a
 // page load when the last check is older, `git fetch` + `git merge --ff-only origin/main` -- only on branch main,
-// only when the tree is clean apart from the generated viewer/levels.js (restored first), never forced; local
+// only when the tree is clean, never forced; local
 // commits or changes: skipped and logged. When serve.js itself changed, it restarts itself. --no-update: off.
 // GET /version: {commit, subject, checked, note} -- the page footer shows it.
 const http = require("http"), fs = require("fs"), path = require("path");
@@ -22,8 +22,7 @@ function selfUpdate() {
   if (UPD.off || UPD.busy) return; UPD.busy = true; UPD.checked = Date.now();
   try {
     if (git(["rev-parse", "--abbrev-ref", "HEAD"]) !== "main") { UPD.note = "not on main: no self-update"; return; }
-    let dirty = git(["status", "--porcelain", "--untracked-files=no"]).split("\n").filter(Boolean);
-    if (dirty.length === 1 && / viewer\/levels\.js$/.test(dirty[0])) { git(["checkout", "--", "viewer/levels.js"]); dirty = []; } // generated: restore
+    const dirty = git(["status", "--porcelain", "--untracked-files=no"]).split("\n").filter(Boolean);
     if (dirty.length) { UPD.note = "local changes (" + dirty.length + "): skipped"; console.log("self-update skipped: local changes " + dirty.join(", ")); return; }
     git(["fetch", "-q", "origin", "main"]);
     const ahead = +git(["rev-list", "--count", "origin/main..HEAD"]), behind = +git(["rev-list", "--count", "HEAD..origin/main"]);
@@ -57,6 +56,15 @@ function mapNext() {
   MAPS.running = true; console.log("making the map of " + job[0]);
   const ch = cp.spawn(process.execPath, [path.join(__dirname, "levelmap.js"), job[0], "--name", job[1]], { cwd: root, stdio: "ignore", windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY_PRIORITY: "high" }) });
   ch.on("exit", () => { MAPS.seen.delete(job[0]); mapNext(); }); ch.on("error", () => { MAPS.seen.delete(job[0]); mapNext(); });
+}
+// the viewer's level list is generated, not in git (tools/viewer_routes.js): built in a child process when a page asks for
+// it and a level, a route or a main level's solve is newer (~10 s); pages that ask meanwhile wait for the same build
+let listing = null;
+function levelList(done) {
+  if (require("./viewer_routes.js").listFresh()) return done();
+  if (!listing) { listing = []; console.log("building the viewer's level list");
+    cp.execFile(process.execPath, [path.join(__dirname, "index_levels.js")], { windowsHide: true, cwd: root, maxBuffer: 1 << 26 }, e => { if (e) console.log("level list failed: " + e.message); const w = listing; listing = null; for (const f of w) f(); }); }
+  listing.push(done);
 }
 const SOLVE = { queue: [], seen: new Set(), running: false, high: new Set() };
 function solveLater(file) {
@@ -597,11 +605,14 @@ const SERVER = http.createServer((req, res) => {
   // custom songs: the game's save folder, else the shared cache tools/songs.js fills (either extension)
   if (song) f = song[1] === "official" ? path.join(GAME, "Resources", song[2] + "." + song[3]) : (require("./songs.js").songFile(song[2]) || path.join(SAVE, song[2] + "." + song[3]));
   else if (!f.startsWith(root)) { res.writeHead(403); return res.end(); }
-  fs.readFile(f, (e, data) => {
+  const list = /^\/viewer\/levels(\.local)?\.js$/.test(p);
+  // a headless shot, map or video carries its own level (viewer/index.html SHOOT): over 100 MB it need not load
+  if (list && /[?&]shoot=/.test(req.headers.referer || "")) { res.writeHead(200, { "Content-Type": "text/javascript", "Cache-Control": "no-store" }); return res.end(""); }
+  (list ? levelList : f => f())(() => fs.readFile(f, (e, data) => {
     if (e) { res.writeHead(404); return res.end("not found"); }
     res.writeHead(200, { "Content-Type": types[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-store" });
     res.end(data);
-  });
+  }));
 });
 // a restarted server (self-update) retries the port for 20 s while the old process lets go of it
 let listenTries = 0;

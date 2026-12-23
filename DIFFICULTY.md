@@ -320,7 +320,7 @@ The user: "i want to see how the difficulty is decided". `node tools/balance.js 
 **slips** (-log10(1 - LAPSE), the same 0.0033 for every press), **timing** (-log10 erf(...), a narrow window) and
 **after-portal** (-log10 of the SETTLE factor). It prints the costliest presses and the cost per mode stretch; `--html`
 fills `viewer/balance.html` (a page per level given, tabs between them, the main levels' scores as a ladder). GDLM levels
-use the saved route in viewer/levels.js (FROSTBITE: 88 s in the cloud); official levels the cached
+use the saved route in viewer/routes.jsonl (FROSTBITE: 88 s in the cloud); official levels the cached
 local/difficulty/scored_NN.json (seconds). The score it adds up equals lib/difficulty.js's (it warns when not).
 
 What it showed first (FROSTBITE 2.66 vs Electrodynamix 2.65, same model):

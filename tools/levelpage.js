@@ -6,7 +6,7 @@
 // The phone viewer (tools/web.js) built for this one level, with a panel on top (tools/levelpage_page.html): the build's stages
 // with their state, every section with ▶ alone (its own level as generated and checked) / ▶ in level / 🎮 you play / a note,
 // the judge with its notes as ⏱ jumps, this page's work (done / in progress / to do), 📨 send notes to Claude. Its levels:
-//   - the whole level (progress.level, with its saved route from viewer/levels.js when pushed),
+//   - the whole level (progress.level, with its saved route from viewer/routes.jsonl when pushed),
 //   - the build's stage levels (layout / deco / final, tools/stages.js files make.js writes before it solves),
 //   - each section's own level (typebuild writes them into the progress file as each one is checked),
 //   - a section with a "file" (another level: Hellgate's gameplay / auto / ending parts) opens that level.
@@ -18,7 +18,7 @@
 const fs = require("fs"), path = require("path"), { spawnSync } = require("child_process");
 const ROOT = path.join(__dirname, ".."), PG = require("./progress.js");
 
-function viewerEntries() { try { global.window = global.window || {}; delete require.cache[require.resolve("../viewer/levels.js")]; require("../viewer/levels.js"); return window.GD_LEVELS || []; } catch (e) { return []; } }
+const viewerEntries = () => require("./viewer_routes.js").levels();
 function gdlvlEntry(file, name, extra) {
   const { readGdlvl } = require("./io.js"), abs = path.isAbsolute(file) ? file : path.join(ROOT, file);
   if (!fs.existsSync(abs)) return null;

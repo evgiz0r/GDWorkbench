@@ -12,18 +12,17 @@
 //             bricks it is built from (tools/lego_match.js) and how much of it they cover
 // Prints a table; --html writes one page (template viewer/compare.html; default local/compare/<a>_vs_<b>.html);
 // --thumbs puts each level's picture on it (tools/thumb.js, local/thumbs/; made first when missing -- a headless render).
-// GDLM levels use their saved route (viewer/levels.js; no solve). Difficulty measures every window: seconds for a short
+// GDLM levels use their saved route (viewer/routes.jsonl; no solve). Difficulty measures every window: seconds for a short
 // cube level, a few minutes for a long one with modes. One heavy job (tools/heavy.js).
 if (require.main === module) require("./heavy.js").claim();
-const fs = require("fs"), path = require("path"), vm = require("vm"), cp = require("child_process");
+const fs = require("fs"), path = require("path"), cp = require("child_process");
 const ROOT = path.join(__dirname, ".."), { GD, readGdlvl } = require("./io.js");
 const B = 30, TPS = 240;
 
 let VL = null;
 function viewerLevels() {
   if (VL) return VL;
-  try { const c = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(ROOT, "viewer", "levels.js"), "utf8"), c); VL = c.window.GD_LEVELS || []; } catch (e) { VL = []; }
-  return VL;
+  return (VL = require("./viewer_routes.js").levels());
 }
 // a level argument -> { arg, kind, name, file?, n?, level, levelStr, events }
 function resolve(arg) {

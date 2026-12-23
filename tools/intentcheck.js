@@ -32,8 +32,6 @@ function loadGD() { const io = require("./io.js"); io.GD.VFX = io.GD.VFX || requ
 function routeOf(spec, levelStr, file) {
   if (spec.route) { const j = JSON.parse(fs.readFileSync(path.resolve(ROOT, spec.route), "utf8")); return (j.solution || j).events || []; }
   try { const s = require("./solutions.js").get(levelStr, true); if (s && s.events) return s.events; } catch (e) {}
-  try { const w = {}; new Function("window", fs.readFileSync(path.join(ROOT, "viewer", "levels.js"), "utf8"))(w);
-    const e = (w.GD_LEVELS || []).find(x => x.level === levelStr || (file && file.endsWith(x.file))); if (e && e.solution) return e.solution.events; } catch (e) {}
   return [];   // an auto level, or a ghost: no presses
 }
 

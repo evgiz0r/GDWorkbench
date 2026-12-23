@@ -13,7 +13,7 @@ real levels of the same type is another tool: `tools/compare_sections.js` (TASTE
 
 | row | source | ahead |
 |---|---|---|
-| length, objects, presses, presses / s, modes in order, mode switches | the saved route replayed (`viewer/levels.js` or `tools/solutions.js`; no solve) | more mode switches |
+| length, objects, presses, presses / s, modes in order, mode switches | the saved route replayed (`viewer/routes.jsonl` or `tools/solutions.js`; no solve) | more mode switches |
 | difficulty (log10 expected attempts, label, attempts), v2, timing / lapse / after-portal parts | `lib/difficulty.js` through `tools/balance.js` (DIFFICULTY.md "Balance") | none: harder is not better |
 | tightest window (ms, where), windows under 60 ms | the same per-press windows | none |
 | lone hard spikes | `balance.js` spikes(): a press far tighter than the ones around it (felt unfair) | fewer |

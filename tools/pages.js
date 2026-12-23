@@ -69,10 +69,9 @@ fs.writeFileSync(path.join(VIEW, "index.html"), html);
 fs.copyFileSync(path.join(ROOT, "viewer", "windows_worker.js"), path.join(VIEW, "windows_worker.js"));
 fs.copyFileSync(path.join(ROOT, "viewer", "song_grids.js"), path.join(VIEW, "song_grids.js")); // beat grids: numbers only, no audio
 
-// the user's allowlist only (knowledge/public_levels.json); viewer/levels.js lists levels/ and examples/
-global.window = {}; require(path.join(ROOT, "viewer", "levels.js"));
+// the user's allowlist only (knowledge/public_levels.json), of levels/ and examples/, with their routes from git
 const allowed = publicLevels();
-const ours = (global.window.GD_LEVELS || []).filter(l => /^(levels|examples)\//.test(String(l.file)) && allowed.includes(String(l.file)));
+const ours = require("./viewer_routes.js").levels().filter(l => /^(levels|examples)\//.test(String(l.file)) && allowed.includes(String(l.file)));
 fs.writeFileSync(path.join(VIEW, "levels.js"), "// built by tools/pages.js: our levels (levels/, examples/) only\nwindow.GD_LEVELS = " + JSON.stringify(ours) + ";\n");
 // the free songs these levels use: the file next to the page, and its credit (the license asks for it)
 const FREE = {}, used = new Set(ours.map(l => l.song && l.song.id ? String(l.song.id) : null).filter(Boolean));
