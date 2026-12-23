@@ -387,3 +387,6 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 - Never a landing the player has to predict: no raised block behind a spike and a gap (tools/awkward.js `trap`), no hazard within 0.45 s of a slope's end (`rush`), no leap of 3+ rows down on to the first blocks of the next place (`drop`).
 - A flown part keeps its floor and its roof all the way, joins and grace included (tools/awkward.js `pit`), and no careless hand gets out over or under the picture (`out`).
 - No structure without lines inside or motion on it for a whole part (tools/dull.js).
+- The play is told from the picture at a glance (Evgeni 2026-12-23, Canvas Run): the background never in a structure's colour, few shapes in it, nothing round of an orb's size; tools/readplay.js (rules.js "read the play").
+- One sign for "stand here", one for "kills", one for "jump here" through the whole level, and both walls of a flown part in one colour (same notes). ⚠ no check yet.
+- A gate is a full-height line that is where its hitbox is and fills the passage; places turn into each other by a wipe, not through a drawn frame; tools/portalpass.js for the filling, ⚠ no check yet for the look.
