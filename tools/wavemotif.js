@@ -14,19 +14,22 @@
 // Neighbouring motifs differ. The walls are the flight shifted by whole rows, so every slope is one clean 45-degree line.
 "use strict";
 const LEGS = {   // legs in half beats, the first one going up; every row starts and ends where the flight can carry on
-  open:  [[4, 4], [3, 3, 3, 3], [4, 2, 2, 4]],
-  tube:  [[2, 2, 2, 2], [3, 2, 1, 2], [2, 1, 2, 3], [3, 1, 1, 3]],
-  peaks: [[3, 3, 2, 2], [2, 2, 3, 3], [3, 1, 1, 3]],
-  teeth: [[4, 2, 2, 4], [3, 2, 2, 3], [4, 3, 1, 2]],
+  open:  [[3, 3, 2, 2], [4, 2, 1, 3], [2, 2, 3, 3], [4, 4]],
+  tube:  [[2, 2, 1, 1], [2, 1, 1, 2], [1, 1, 2, 2], [3, 1, 1, 3]],
+  peaks: [[2, 2, 2, 2], [3, 1, 1, 3], [1, 1, 2, 2]],
+  teeth: [[3, 2, 1, 2], [3, 1, 2, 4], [4, 2, 1, 3]],
   slide: [[2, 2], [3, 3]],
 };
+// what fills the beats left before the way out when no whole phrase fits (Evgeni's full Hellgate, 2026-12-23: a 6.6 s wave slid along
+// the floor for its last 3.3 s with nothing to press)
+const FILL = [[2, 1, 1, 2], [2, 2], [1, 1, 1, 1], [1, 1]];
 function make(o, X) {
   const { ctx, clamp } = X, C = ctx(Object.assign({ cols: 60 }, o), 10), { R, d, mix, W, entry } = C;
   const b0 = entry(0, 5), bandLo = Math.max(0, Math.floor(((b0 + 1) * 30 + 15 - 150) / 30)), H = bandLo + 10;
   const sp = +o.speed || 1, CPS = 311.58 / 30 * sp, bpm = +o.bpm || 120, hb = 30 / bpm * CPS / sp;   // columns a half beat (columns are base-speed time)
   let q = hb; while (q > 2.9) q /= 2; while (q < 1.45) q *= 2;                                         // legs of 1.5-3 rows a unit, whatever the song
   const lo = bandLo + 0.34, hi = H - 0.9, g = (o.gapRows ?? mix(2.3, 1.5));                          // rows of air to a tube's wall
-  const room = Math.max(5, Math.ceil(0.75 * CPS)), names = Array.isArray(o.motifs) && o.motifs.length ? o.motifs : null;
+  const room = Math.max(5, Math.ceil(0.55 * CPS)), names = Array.isArray(o.motifs) && o.motifs.length ? o.motifs : null;
   for (let tryN = 0; tryN < 60; tryN++) {
     // ---- the flight: [column, row] corners and the motif of each stretch
     const V = [[0, b0 + 0.34]], zones = []; let c = Math.ceil(room / q) * q, y = b0 + 0.34, last = null, mi = 0, ok = true;
@@ -34,18 +37,18 @@ function make(o, X) {
     V.push([c, y]); let up = true;
     const endAt = W - 2;
     while (ok) {
-      const left = endAt - c; if (left < (y - lo) + 3 * q) break;
+      const left = endAt - c; if (left < (y - lo) + 1.9 * q) break;
       let pick = null; const pool = names ? [names[mi % names.length]] : R.shuffle ? R.shuffle(Object.keys(LEGS)) : Object.keys(LEGS).sort(() => R() - 0.5);
-      for (const nm of pool) { if (nm === last && !names) continue;
-        for (const row of LEGS[nm].slice().sort(() => R() - 0.5)) { let yy = y, u = up, cc = c, fit = true; const pts = [];
+      for (const nm of pool.concat("fill")) { if (nm === last && !names) continue;
+        for (const row of nm === "fill" ? FILL : LEGS[nm].slice().sort(() => R() - 0.5)) { let yy = y, u = up, cc = c, fit = true; const pts = [];
           for (const k of row) { let len = k * q; if (u && yy + len > hi) len = Math.floor((hi - yy) / q * 2) / 2 * q; if (!u && yy - len < lo) len = yy - lo; if (len < 0.95 * q && !(nm === "slide")) { fit = false; break; }
             yy += u ? len : -len; cc += len; pts.push([cc, yy]); u = !u;
             // a leg that came down to the band's floor early slides on to the next beat, so the press off it is on the music
             if (u && yy < lo + 0.02) { const on = Math.ceil(cc / q - 0.02) * q; if (on > cc + 0.05) { cc = on; pts.push([cc, yy]); } } }
           if (!fit) continue; if (nm === "slide") { if (pts[pts.length - 1][1] > lo + 0.02) { const p = pts[pts.length - 1]; p[0] += p[1] - lo; p[1] = lo; } cc = pts[pts.length - 1][0]; const sl = Math.max(2, Math.round((4 + 2 * R()) / q)) * q, x1 = Math.ceil((cc + sl) / q) * q; pts.push([x1, lo]); cc = x1; yy = lo; u = true; }
           else if (u === false && false) fit = false;
-          if (cc + (yy - lo) > endAt - 1) continue;
-          pick = { nm, pts, u, cc, yy }; break; }
+          if (cc + (yy - lo) > endAt) continue;
+          pick = { nm: nm === "fill" ? (last === "tube" ? "peaks" : "tube") : nm, pts, u, cc, yy }; break; }
         if (pick) break; }
       if (!pick) break;
       zones.push({ nm: pick.nm, a: c, b: pick.cc }); V.push(...pick.pts); c = pick.cc; y = pick.yy; up = pick.u; last = pick.nm; mi++; }
@@ -86,6 +89,11 @@ function make(o, X) {
     for (let n = room + 2; n < W - 4; n++) { const z = zoneAt(n + 0.5); if (!z) continue;
       if (F[n] === F[n + 1] && at(n, F[n]) === "." && clear(n, F[n], HZ)) put(n, F[n], "^");
       if (T[n] === T[n + 1] && at(n, T[n] - 1) === "." && clear(n, T[n] - 1, HZ)) put(n, T[n] - 1, "v"); }
+    // a low peak needs its press too: a hazard on the floor right under it, so sliding on along the floor dies (without it the whole
+    // press was skippable, and sectiongen's forceAll took it out: waves with 2 s of floor at their end)
+    for (let i = 1; i < V.length - 1; i++) { const [vc, vy] = V[i], n = Math.floor(vc); if (!(V[i - 1][1] < vy - 0.5 && V[i + 1][1] < vy - 0.5) || n <= room + 1 || n >= W - 1) continue;
+      const fl = F[n]; if (F[n + 1] !== fl || vy - fl > 5.5 || at(n, fl) !== ".") continue;
+      let far = 9; for (let x = n - 3; x <= n + 4; x += 0.1) far = Math.min(far, Math.hypot(x - n - 0.5, Y(x) - fl - 0.4)); if (far >= 0.95) put(n, fl, "^"); }
     // D tiles where the flight rides a floor of blocks (a wave only slides on a D block)
     for (let n = 0; n < W; n++) if (Math.abs(Y(n) - Y(n + 1)) < 0.02 && F[n] > 0 && F[n] === F[n + 1] && Y(n) - F[n] < 0.5 && at(n, F[n]) === ".") put(n, F[n], "D");
     const ev = []; for (let i = 1; i < V.length - 1; i++) { const rise = V[i + 1][1] > V[i][1] + 1e-6, was = V[i][1] > V[i - 1][1] + 1e-6; if (rise && !was) ev.push([V[i][0], null]); else if (!rise && was) ev[ev.length - 1][1] = V[i][0]; }
