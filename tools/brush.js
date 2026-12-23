@@ -23,9 +23,9 @@ function rights([A, Bp, D]) {
   return r;
 }
 function brush({ c, out }) {
-  const C = (h, o) => c.channel(hex(h).map(v => Math.min(255, Math.round(v / 5) * 5)), o), gl = g => g == null ? undefined : [].concat(g);
+  const C = (h, o) => c.channel(hex(h).map(v => Math.min(255, Math.round(v / 5) * 5)), o), gl = g => { const q = [].concat(g).filter(v => v != null); return q.length ? q : undefined; };   // null = rides on nothing
   const B = { C, hex, mix, rng, K, out };
-  B.put = (id, x, y, o) => { const q = K.obj(id, x, y, o); out.push(q); return q; };
+  B.put = (id, x, y, o) => { if (o && o.groups) o = { ...o, groups: gl(o.groups) }; const q = K.obj(id, x, y, o); out.push(q); return q; };
   B.rect = (x0, y0, x1, y1, col, z, zo, g, o) => {
     if (x1 - x0 < 0.2 || y1 - y0 < 0.2) return; const nx = Math.ceil((x1 - x0) / MAXW), ny = Math.ceil((y1 - y0) / MAXW), w = (x1 - x0) / nx, h = (y1 - y0) / ny, ch = C(col, o), lap = o && o.opacity < 1 ? 0 : 0.8;
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) B.put(211, x0 + (i + 0.5) * w, y0 + (j + 0.5) * h, { ch, z, zo, sx: (w + (nx > 1 ? lap : 0)) / 30, sy: (h + (ny > 1 ? lap : 0)) / 30, groups: gl(g) }); };
