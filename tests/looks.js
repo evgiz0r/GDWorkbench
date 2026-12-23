@@ -29,7 +29,7 @@ for (const look of want) for (const palette of [0, 1]) {
   const front = r.objects.filter(q => q.id === 211 && +q.props[24] === 5 && !(+q.rot % 90) && !q.props[57]).sort((a, b) => a.x - b.x); let over = 0, i0 = 0;
   for (const s of lane) { while (i0 < front.length && front[i0].x < s.x - 100) i0++; for (let i = i0; i < front.length && front[i].x < s.x + 100; i++) { const q = front[i], turn = (+q.rot / 90) % 2, w = 15 * (+(q.props[turn ? 129 : 128] || 1)), h = 15 * (+(q.props[turn ? 128 : 129] || 1)); if (Math.abs(q.x - s.x) < w && Math.abs(q.y - s.y) < h) { over++; break; } } }
   if (over > 3) bad(`${n}: drawn over the player at ${over} of ${lane.length} moments`);
-  L.objects.push(...r.objects); L.header = r.header;
+  for (const q of r.objects) L.objects.push(q); L.header = r.header;
   if (palette === 0 && hash(GD.run(GD.makeWorld(L.objects, L.header), events).path) !== run0) bad(`${n}: the route no longer flies the same`);
   if (fail === f0) console.log(`ok   ${n}: ${r.objects.length} objects, groups to ${r.groups}`);
 }
