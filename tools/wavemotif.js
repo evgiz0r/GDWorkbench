@@ -47,6 +47,9 @@ function make(o, X) {
   const wantFast = !!canFast && R() < 0.45;
   // the share of presses beside the half beats (a faster stretch moves what comes after its portals: the try that keeps the beat wins)
   const offBeat = P => P.filter(p => { const u = p[0] / hb; return Math.abs(u - Math.round(u)) > 0.12; }).length / (P.length || 1);
+  // (each seed has a phrase of its own it would rather start with and one it would rather hold: the best of 90 tries was the same piece for
+  // seeds 1 and 4, 2026-12-23)
+  const kinds = Object.keys(LEGS).filter(k => k !== "slide"), first = kinds[Math.floor(R() * kinds.length)], fav = kinds[Math.floor(R() * kinds.length)];
   let best = null;
   for (let tryN = 0; tryN < 90; tryN++) { const slideOk = R() < 0.3;
     // ---- the flight: [column, row] corners and the motif of each stretch
@@ -142,7 +145,7 @@ function make(o, X) {
     // (and half of the piece close walls: the rows open round the flight, median, over what the tier wants -- Evgeni 2026-12-01 "the space
     // is too big", 12-02 "too open", 12-23 "very close corridor" beside "more open spaces": both kinds of phrase in one piece)
     const rm = []; for (let n = room + 1; n < W - 3; n++) { const r0 = Math.floor(Y(n + 0.5)); let u = 0, v = 0; while (r0 + u < H && at(n, r0 + u) === ".") u++; while (r0 - v - 1 >= 0 && at(n, r0 - v - 1) === ".") v++; rm.push(u + v); } rm.sort((x, y) => x - y); const med = rm[rm.length >> 1] || 0;
-    const lows = V.slice(1, -1).map(v => Math.round(v[1] / 0.8)), score = slide - 0.35 * presses.length - (names ? 0 : 1.2 * new Set(zones.map(z => z.nm)).size) - 0.25 * new Set(lows).size - (fast ? 0.8 : 0) + 3 * offBeat(presses) + 0.9 * Math.max(0, med - mix(5.5, 4));
+    const lows = V.slice(1, -1).map(v => Math.round(v[1] / 0.8)), score = slide - 0.35 * presses.length - (names ? 0 : 1.2 * new Set(zones.map(z => z.nm)).size) - 0.25 * new Set(lows).size - (fast ? 0.8 : 0) + 3 * offBeat(presses) + 0.9 * Math.max(0, med - mix(5.5, 4)) - (names ? 0 : (zones[0].nm === first ? 1 : 0) + (zones.some(z => z.nm === fav) ? 0.8 : 0));
     if (!best || score < best.score) best = { score, z: { map: G.map(l => l.join("")), mode: "wave", presses, path, roomIn: room, slide, medRoom: med, motifs: zones.map(z => z.nm), phrases: zones.map(z => ({ k: z.nm, a: Math.round(z.a), b: Math.round(z.b) })), isles: [] } }; if (tryN > 30 && best.z.slide < 5) break; }
   return best && best.z; }
 module.exports = { make, LEGS };
