@@ -294,7 +294,10 @@ function curvedWalls(P) {
     // columns both walls ease onto a row's edge and stand level there, so the block structure carries the line on. P.exitFloor /
     // exitRoof = the rows the next structure has (tools/swapsection.js, typebuild); else the nearest ones the flight leaves room for
     { const flat = Math.round(1.5 * K), ease = Math.round((P.exitEase ?? 5) * K), end = N - 1, tail = a => a.slice(end - flat);
-      const rf = P.exitFloor != null ? P.exitFloor * 30 : Math.floor((Math.min(fl[end], ...tail(limF)) + 0.01) / 30) * 30, rc = P.exitRoof != null ? P.exitRoof * 30 : Math.ceil((Math.max(cl[end], ...tail(limC)) - 0.01) / 30) * 30;
+      // (the floor comes right up under the flight, to 16 units of it, off the tier's wider air: left where the open corridor had it, up to
+      // 4 rows down, the join had to climb from there to the next piece's floor -- 6 columns, 1.6 s with no click ship -> swing, 2026-12-23)
+      if (P.exitFloor == null && P.exitSnug !== false) for (let i = Math.max(0, end - flat - ease); i <= end; i++) { const u = Math.min(1, (i - (end - flat - ease)) / ease), k = u * u * (3 - 2 * u); limF[i] += Math.max(0, bot[i] - 16 - limF[i]) * k; }
+      const rf = P.exitFloor != null ? P.exitFloor * 30 : Math.max(bandLo * 30, Math.floor((Math.min(...tail(limF)) + 0.01) / 30) * 30), rc = P.exitRoof != null ? P.exitRoof * 30 : Math.ceil((Math.max(cl[end], ...tail(limC)) - 0.01) / 30) * 30;
       for (let i = Math.max(0, end - flat - ease); i <= end; i++) { const u = Math.min(1, (i - (end - flat - ease)) / ease), k = u * u * (3 - 2 * u);
         fl[i] = Math.min(limF[i], fl[i] + (rf - fl[i]) * k); cl[i] = Math.max(limC[i], cl[i] + (rc - cl[i]) * k); }
       // (where the flight held the wall off the row till late, the corner onto the row is rounded, on the open side only)

@@ -283,8 +283,10 @@ function lastGrav(map) {
 // from the pit's ground into the smooth ship, the cube fell 8 rows into its wall and no ship seed got through (the join check
 // ran out of rounds, 2 h). Now the floor under the route's last row in the last column is the exit floor (exit.floor).
 // Ball / spider: hanging under its roof (g149) or leaving mid-flip (g164), as before.
+const FLYM = /^(ship|swing|wave|ufo)$/;
 function joinPrev(a, exitRow) {
   const base = { ...a, lowRise: true }; if (exitRow == null || !a) return base;
+  if (FLYM.test(a.mode || "")) return { ...base, flyRow: exitRow };   // (a flyer into a flyer needs no slope to the next floor: scenejoin flyFly)
   const last = (a.T || []).filter(q => q.c === a.w - 1);
   if (/^(ball|spider)$/.test(a.mode || "")) {
     if (last.some(q => q.r === exitRow + 1 && q.t === "#")) return { ...base, exit: { row: exitRow, hang: true } };
@@ -751,7 +753,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // and the rows each type can come in at (probed once a type and speed: its planned way in asked at the bottom and the top),
   // so a section is also scored on leaving where the NEXT one can come in (both sides of a seam aim at it)
   const ENTRY_RANGE = new Map(), entryRange = (type, speed) => { const k = type + "|" + speed; if (ENTRY_RANGE.has(k)) return ENTRY_RANGE.get(k);
-    let v = null; try { const PR = require("../lib/planreplay.js"), { GD } = require("./io.js"), at = (e, rows) => { const z = GC.make(SG, type, Object.assign({ cols: 40, seed: 1, tier: "normal", speed: BPS[speed] / BPS["1x"], window: false, entry: e }, rows ? { rows } : {})); if (!z) return null;
+    let v = null; try { const PR = require("../lib/planreplay.js"), { GD } = require("./io.js"), at = (e, rows) => { const z = GC.make(SG, type, Object.assign({ cols: 40, seed: 1, tier: "normal", speed: BPS[speed] / BPS["1x"], window: false, entry: e }, /^motif/.test(type) ? { bpm: 140 } : {}, rows ? { rows } : {})); if (!z) return null;
       const p = PR.replay(Object.assign({}, z, { speedName: speed }), { GD, SJ }).path, q = p && p.find(q => q[0] >= 1); return q ? Math.round(q[1]) : null; };
       // several asks, not only the two ends: a type can clamp an out-of-range ask to a row in its middle (flappy: 99 -> 1)
       const got = [0, 2, 4, 6, 8, 99].map(e => at(e)).concat(TALL_OK.has(type) ? [at(8, TALL_ROWS), at(99, TALL_ROWS)] : []).filter(x => x != null);
@@ -929,7 +931,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
         // checked from a cube died 1 column past their join in the level, where a ball rolled in)
         let m = null, rr = null, post = 0, shift = 0;
         if (prev && prev.cur && prev.mode !== s.mode && /^(ship|wave|ufo|swing)$/.test(s.mode) && /^(cube|robot|ball|spider)$/.test(prev.mode || "")) try {
-          const T = tilesOf(z.map), xr = /^(ball|spider|cube|robot)$/.test(prev.mode) ? prev.exitRow : null;   // (as joinPad: the same join, joinPrev)
+          const T = tilesOf(z.map), xr = prev.mode ? prev.exitRow : null;   // (as joinPad: the same join, joinPrev)
           const nx = { T, w: z.map[0].length, h: z.map.length, mode: s.mode }, jj = SJ.join(joinPrev(prev.cur, xr), nx); f = jj.exitFloor; m = prev.mode; rr = SJ.ceilEdge(prev.cur.T, prev.cur.w - 1, prev.cur.h, "R");
           // (and with the level's tail: joinPad puts flat columns after scenejoin's core and moves the portal into them -- g184 round
           // 3, Hellgate v15 s10: the level's ramp stood 6 columns before the ship portal, the check's 4, so the level's cube walked in
@@ -957,7 +959,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
           const g = prev && !CORR ? (jnGuess ?? 4) : 0; let z = gen(endCol - col - g, sd, kk); if (!z) return null;
         const cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length, mode: s.mode };
         const st = CORR && prev && prev.lane && z.corridors ? laneStep(prev.lane, z.corridors.start, prev.mode, s.mode === "cube-ud" ? "cube" : s.mode) : null;
-        const jn = prev && !CORR ? joinPad(prev.cur, cur, settleOf(cur)).n : st ? st.n : 0; if (prev && !CORR) jnGuess = jn;
+        const jn = prev && !CORR ? joinPad(prev.cur, cur, settleOf(cur), null, 0, FLYM.test(prev.mode) ? prev.exitRow : null).n : st ? st.n : 0; if (prev && !CORR) jnGuess = jn;
         if (jn !== g) z = gen(endCol - col - jn, sd, kk);
         // lane joins: the level's start ramp (below) takes columns off the first piece, so it is made that much shorter
         if (CORR && !prev && z && s.type !== "entrance" && (s.mode === "cube" || s.mode === "cube-ud")) { const T0 = tilesOf(z.map), fl = Math.max(0, ...T0.filter(q => q.c <= 1 && "#/\\".includes(q.t)).map(q => q.r + 1));
@@ -1008,7 +1010,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // across the join just before it: the previous section's empty end + the join's columns + this one's empty start, past
       // JOIN_GAP_S (a hair under the judge's 1.6 s), scored down twice as hard
       const zc = prev && c.ok ? { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length, mode: s.mode } : null;
-      const jp = zc ? joinPad(prev.cur, zc, settleOf(zc), null, 0, /^(ball|spider)$/.test(prev.mode) ? prev.exitRow : null, s.tier) : null, B = BPS[s.speed];
+      const jp = zc ? joinPad(prev.cur, zc, settleOf(zc), null, 0, /^(ball|spider|ship|swing|wave|ufo)$/.test(prev.mode) ? prev.exitRow : null, s.tier) : null, B = BPS[s.speed];
       // with a press in the join (joinJump) the no-click stretch is the longer of its two sides
       const across = !jp ? 0 : jp.pressAt == null ? (prev.tail || 0) + jp.n / B + edges.head : Math.max((prev.tail || 0) + jp.pressAt / B, (jp.n - jp.pressAt) / B + edges.head);
       const empty = Math.max(0, edges.tail - EDGE_S) * (si < secs.length - 1 ? 1 : 0) + Math.max(0, edges.head - EDGE_S) * (prev ? 1 : 0) + 2 * Math.max(0, across - JOIN_GAP_S);
@@ -1175,7 +1177,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     const fixGrav = prev && (prev.endsFlipped || (CLICKFLIP.has(prev.raw) && (changes || !standsOut(prev))));
     if (prev && !changes && !fixGrav && CLICKFLIP.has(prev.raw)) console.log(`   join before s${s.i}: ${prev.raw} into ${mode} at the same speed, out on the floor: no gravity portal`);
     const portalHere = prev && (changes || fixGrav);
-    const xr = prev && /^(ball|spider|cube|robot)$/.test(prev.mode) ? prev.exitRow : null;   // (cube / robot: a floating exit floor, joinPrev)
+    const xr = prev ? prev.exitRow : null;   // (cube / robot: a floating exit floor, joinPrev)
     const laneIn = CORR && z.corridors ? z.corridors.start : null, laneOut = prev && prev.lane, step = prev && laneIn && laneOut ? laneStep(laneOut, laneIn, prev.mode, mode) : null, laneJoin = !!step;
     if (CORR && prev && !laneJoin) console.log(`   join before s${s.i}: lanes at rows ${laneOut ? laneOut.row : "-"} -> ${laneIn ? laneIn.row : "-"}: no lane join, the old join`);
     if (laneJoin) {   // the lane before carried on by the columns the portal would be early (never late: the piece is cut to its width)

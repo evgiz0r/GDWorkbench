@@ -1750,6 +1750,10 @@ generators were changed, for every level. **Judge a change with `node tools/flyb
 make. Never row 0: that is GD's own ground, and the floor's hidden saws stood in the run-up there (every such piece died before its
 portal). Checked in `node tests/flyphrases.js`.
 
+**The way out, and flyer into flyer (2026-12-23).** The smooth floor rises to 16 units under the flight over its last 6 columns
+(`exitSnug: false` = off), and lib/scenejoin.js no longer slopes the floor between two flying sections: the join is as long as the
+height the flyer has to change, the next floor one box in its last column. Ship -> swing was 11 columns, 1.6 s with nothing to press.
+
 **The tier is mostly the room (2026-12-23, g153).** v2 prices a swing by the free height round it, not by its flips: the same flight
 (seed 537) reads 2.9 with 30 units of air to its walls, 1.2 with 45, 0.7 with 60, 0.6 with 75. The air was about the same at every tier,
 so every swing read Harder. `smoothfly.js` now gives 76 units at easy down to 30 at harder: easy 0.5, normal 0.6-0.8, hard 1.2-1.3,
