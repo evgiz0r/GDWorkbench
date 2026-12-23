@@ -37,6 +37,10 @@ left through the forest and the clock tower) and a second one turns it back.
   he lands on a long flat step with arrows that light up the new way, and nothing is asked for three beats; ledges stand in place earlier.
   Found by our own checks: the blue orb at 1:52 had its ceiling so near that a normal tap jumped again off it (70 -> 210 ms to let go), and a
   guard saw stood over the ball gate (`BP.guards` now keeps 95 units clear before a gate).
+- **Round two in GD** (PC, 2026-12-23, main ccd6c807): cleared on the first attempt, 60 fps in every stretch, loaded in 0.6 s; GD and the sim apart by at
+  most 1.5 units in height. Its pictures showed thorn tips through the wave's floor and ledges that fell apart into steps behind him: drawing
+  only, fixed after it (no thorns under a ledge, a ledge he has left fades with its arrow), not shot in GD again. Left as it is: for the half
+  second of a mirror turn GD draws only what its normal view holds, so the rails end 15-30 pixels before the sides of the squeezed picture.
 - **Not done:** no random floors (three rooms per floor would triple the objects), no lives.
 
 ## B. The doll house tower (GDLM 124, `tools/dollhouse.js`, rooms in `tools/dollrooms.js`)
