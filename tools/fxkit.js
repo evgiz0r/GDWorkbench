@@ -11,11 +11,11 @@
 // not at a planned x, so it is right for whoever plays. One listener per level and event; a structure answers only while its
 // window is on (a trigger spawned into a group that is toggled off does nothing in GD). The solid blocks never move: only deco
 // drawn on or under them does, so what you stand on is always where it looks. The viewer reads the same events off the route
-// (lib/vfx.js playEvents). UNCHECKED in GD: that the listeners fire again on every landing without a multi-activate key.
+// (lib/vfx.js playEvents). Checked in GD 2026-12-23 (tools/fxmodeslab.js): every listener fires again each time, in every mode.
 "use strict";
 const FX = require("./effects.js"), K = require("./scenekit.js"), SV = require("./svg2gd.js"), TRAIL = require("./skitrail.js");
 const T = FX.T, D = (id, x, y, o) => K.obj(id, x, y, o), r3 = v => String(Math.round(v * 1000) / 1000);
-const EV = { land: [1, 2, 3, 4, 5], jump: [12], flap: [15], tap: [19], swing: [20], spider: [18], orb: [8], pad: [9], gravity: [10, 11], press: [69], release: [70] };
+const EV = { land: [1, 2, 3, 4, 5], jump: [12, 13], flap: [15], tap: [19], swing: [20], spider: [18], orb: [8], pad: [9], ship: [16], shipoff: [17], wave: [21, 22], gravity: [10, 11], press: [69], release: [70] };
 const doc = {}, KIT = {};
 
 // ---- pieces ----
@@ -77,7 +77,7 @@ doc.flare = "an orb answers when it is hit: {x, y, rays, size, colour}: thin une
 KIT.flare = (c, o) => { const out = [], ch = c.channel(o.colour || [255, 214, 120], { blend: true, opacity: 0.9 }), R = K.rng(Math.round(o.x + o.y) || 1), n = o.rays || 7, S = o.size || 1, g = listener(c, "orb", out), w = windowOf(c, o.x - 60, o.x + 60, out), fade = c.hideAtStart(c.group()), later = c.group(), turn = R() * 6.28;
   for (let i = 0; i < n; i++) { const a = turn + (i % 3 ? 0.35 + (i / n) * 1.5 : 3.6 + i * 0.22) + R() * 0.5, l = (9 + R() * R() * 34) * S, r0 = (17 + R() * 5) * S, ray = c.group(), ca = Math.cos(a), sa = Math.sin(a);
     out.push(bar(o.x + ca * r0, o.y + sa * r0, o.x + ca * (r0 + l), o.y + sa * (r0 + l), 1 + R() * 1.2, ch, 8, [ray, fade])); out.push(spawned(T.move(o.x, ray, ca * 34 * S, sa * 34 * S, 0.4, 12), g, w)); }
-  out.push(D(50, o.x, o.y, { ch, z: "B1", zo: 1, s: 1.5 * S, groups: [fade] }));
+  out.push(D(1764, o.x, o.y, { ch, z: "B1", zo: 1, s: 5.4 * S, groups: [fade] }));   // 1764: GD does not pulse it with the music (50 it does)
   out.push(spawned(T.alpha(o.x, fade, 1, 0), g, w), spawned(K.trig(1268, o.x, { 51: String(later), 63: "0.06" }), g, w), spawned(T.alpha(o.x, fade, 0, 0.36), later)); return out; };
 
 doc.lean = "background deco answers the button: {t0, t1, group, dx, dy, deg, centre, secs}: moves / turns while the button is down, goes back on release (ship, wave, robot parts)";
@@ -141,6 +141,11 @@ doc.hit = "a short local flash on a strong note: {times, group, rgb, fade}: that
 KIT.hit = (c, o) => o.times.map(t => T.pulse(c.xAt(t), o.group, o.rgb || c.pal.light, 0, 0, o.fade ?? 0.2, { group: true }));
 doc.zooms = "the camera breathes with the parts: {plan: [{t, z, secs}]}: zoom 0.75-1, most of the level a bit out (popular levels: under 1 for half the time, 27 changes a minute, ours had 2). Eased in-out; a small knock on a hit = {t, z, knock: 0.03}. make.js adds the centring offset; a tool that writes a finished level runs tools/zoomcentre.js";
 KIT.zooms = (c, o) => o.plan.flatMap(p => { const z = (x, to, s, e) => { const t = T.zoom(x, to, s); t.props[30] = String(e); t.props[85] = "2"; return t; }; return p.knock ? [z(c.xAt(p.t), p.z + p.knock, 0.05, 3), z(c.xAt(p.t + 0.05), p.z, 0.25, 13)] : [z(c.xAt(p.t), p.z, p.secs ?? 0.8, 13)]; });
+
+// GD fades every object in and out at the screen's sides by its own centre, so a platform made of small pieces went grey and
+// patchy there (seen in Canvas Run, 2026-12-23): 64 = don't fade, 67 = don't enter, on every drawn piece of the kit
+const DRAWN = new Set([211, 693, 1293, 1764]);
+for (const k of Object.keys(doc)) { const f = KIT[k]; KIT[k] = (c, o) => { const out = f(c, o); for (const q of out) if (DRAWN.has(q.id)) { q.props[64] = "1"; q.props[67] = "1"; } return out; }; }
 
 module.exports = Object.assign(KIT, { doc, EV, tones, poly, bar, rect, listener, windowOf });
 if (require.main === module) for (const k of Object.keys(doc)) console.log(`${k}\n    ${doc[k]}`);
