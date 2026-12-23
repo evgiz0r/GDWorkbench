@@ -15,6 +15,9 @@ for (const l of LIST) {
   if (r) bad.push(l.file);
 }
 assert.deepStrictEqual(bad, [], "levels the viewer would ghost although their plan clears them: " + bad.join(", ") + " (run node tools/index_levels.js)");
+// a merge can leave two lines for one level, one without its route: the one with the route is read
+{ const VR = require("../tools/viewer_routes.js");
+  for (const r of VR.lines()) if (r.solution) assert.ok(VR.lineOf(r.file, r.key).solution, r.file + ": its line with a route is the one read"); }
 // the tower that showed it
 const t = LIST.find(l => l.file === "levels/gdlm_102_tower_regen.gdlvl");
 if (t) assert.ok(t.solution && t.solution.ok && t.solution.events.length > 50, "GDLM 102 has its planned route");
