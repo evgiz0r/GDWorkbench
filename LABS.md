@@ -151,3 +151,11 @@ levels/lab/gdlm_fxkit_lab.probe.json <log>` the positions. Summary: knowledge/la
   flash is several small disks stacked at low opacity; the trail's dots landed once a frame with gaps, so they are wider and spread over it.
 - Positions differ from the viewer by at most one drawn frame of the move.
 
+
+## fxtrail lab (tools/fxtraillab.js, 2026-12-23)
+The small player trail in several settings on a flat jump run, to pick from GD shots. Run 1 (bce84844, cleared, 24 shots, six settings):
+**haze wins** (wide, very faint, overlapping particles: one soft ribbon, also rising and falling), then smoke (joined, beady), big (puffs),
+small (a row of dots), box, dust (specks). fxkit `streak` is haze a quarter smaller and tapering since then; that exact mix is the lab's
+7th, not yet played.
+- **A screenshot freezes GD 2-3 frames (8-12 ticks), which tears a gap into any particle trail**: judge a trail only from a shot with no
+  other shot in the second before it.
