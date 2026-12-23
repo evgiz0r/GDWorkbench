@@ -135,3 +135,11 @@ scaling 0.4x-1.7x with no scale trigger; the bgart lab's 497 disks stay still in
 Result (laptop, 2026-12-13, 20.2 s with Ichor): PULSE = 497 in every form (key 32, 128/129, with or without 121; 0.8x-1.4x of
 its set scale), 236, 50 (0.29x-1.2x), 148, 405. STILL = 1764, 1765, 222, 1293, 211. Fix: tools/io.js writeGdlvl swaps every 497
 for 1764 (an 8-unit disk) at scale x 6.25 on every write (GDLM_STILLDISK=0 = off); growpulse.js NATIVE flags the pulsing ids.
+
+## fxkit lab (GDLM fxkit lab, tools/fxkitlab.js, 2026-12-23)
+
+Question: do event triggers (3604) fire again on every landing / jump / orb when they carry no multi-activate key, so each platform
+answers each time; does the particle streak (2065 riding by advanced follow 3016) sit right behind the player in cube and ship; do the
+portal doors, the thin lightning and the near-black cut look as in the viewer? 10.7 s, cube then ship, all 14 effects of tools/fxkit.js.
+Status: built, clears in the sim, waiting on his go. `node tools/probe.js play file:levels/lab/gdlm_fxkit_lab.gdlvl` with shots at the
+landings. If a listener fires once only: set the multi-activate key in fxkit `listener`.
