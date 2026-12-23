@@ -355,7 +355,7 @@ function stepcube(o) {
     // (a DASH keeps more than a full ground press's room, and its release too: Evgeni 2026-12-23 on the full Hellgate, "the dash orbs
     // usually look a bit too hard. Let's nerf almost all of the dash usages. Because the jump into the dash orb plus the timing in
     // general, it's not that easy": three timings in one move. design.dashEase: 0 = the old tight dash; tools/dashease.js measures it)
-    const DEASE = DS.dashEase != null ? +DS.dashEase : d >= 1.1 ? 0.5 : 1;
+    const DEASE = DS.dashEase != null ? +DS.dashEase : d >= 1.3 ? 0.7 : 1;
     const DL = (a === "dash" ? 0.6 + 0.55 * DEASE : /^j|orb/.test(a) ? 0.6 : 1) * delta();
     const n0 = presses.slice(), u = ud, keep = (q) => q, ST0 = EASED ? 0 : steer(), TL = (st => a === "dash" && DEASE > 0 ? null : st > 0 ? tightL(/^j|orb|dash/.test(a)) : st < 0 ? null : R.chance(tightShare()) ? tightL(/^j|orb|dash/.test(a)) : null)(ST0);
     // TWO-SIDED when the piece is under its target (steer > 0) from harder up, cube / robot spike jumps: moved by +-TL it must die
@@ -387,7 +387,7 @@ function stepcube(o) {
       // shifted tick, as GD plays an early press into a landing). Holds (robot) keep their own height check below.
       // One side at least (both sides only where the cube / robot geometry can't tell an early jump from a late one was too strict:
       // hard cube pieces stopped placing); the other side is free up to the tier's floor, which v2 prices and the strain steers.
-      if (FREE() > 0) for (let i = n0.length; i < pr.length; i++) { if (Array.isArray(pr[i])) continue; let dies = 0;
+      if (FREE() > 0 && !(a === "dash" && DEASE > 0)) for (let i = n0.length; i < pr.length; i++) { if (Array.isArray(pr[i])) continue; let dies = 0;
         for (const dl of [-FREE(), FREE()]) { const q = pr.slice(); q[i] = dl < 0 ? [+(pr[i] + dl).toFixed(3), +(pr[i] + 0.01).toFixed(3)] : +(pr[i] + dl).toFixed(3);
           if (i > 0 && ps(q[i]) <= pe(q[i - 1]) + 0.05) { dies++; continue; } const r6 = run(map, q); if (!alive(r6, upto) || landed(r6, lx, hl, uN) == null) dies++; }
         if (!dies) return why("free " + i); }
@@ -455,35 +455,51 @@ function stepcube(o) {
     // held on (the skip), the pit under the line kills no dash or a short one; a tap must not do it, and a release a column late or
     // early must not land either
     if (a === "dash") {
-      const p1 = +p.toFixed(3), e = Math.ceil(p + 0.6), p2 = +onBeat(p + 1.3 + R() * 1.0, p + 1.2).toFixed(3);
-      const base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, free = run(render(base, e), n0.concat([p1])), at = free.path.find(q => q[0] >= p2 - 0.02); if (!at) return null;
-      if (Math.abs(loc(at[1], u) - (h + 1)) < AIR) return null;
-      const oc = Math.floor(p2), orr = Math.round(at[1]); if (orr < 1 || orr > H - 2) return null;
-      const ROTS = DS.dashRot || (d < 0.4 || DEASE >= 1 && d < 0.6 ? [0] : d < 0.9 ? [0, 0, -45, 45] : [0, -45, 45]), LENS = DS.dashLen ? [DS.dashLen] : d < 0.4 || DEASE >= 1 ? [2.4, 3.2, 4, 4.8] : [1.6, 2.4, 3.2, 4];
+      // the run-up reaches past the latest press the window allows (it ended 0.6 columns on: a late jump ran off it); two gaps
+      // from the jump to the orb are tried
+      const g0 = R(), GAPS = DEASE > 0 ? [g0, (g0 + 0.5) % 1] : [g0];
+      for (const gp of GAPS) {
+      const p1 = +p.toFixed(3), e = Math.ceil(p + (DEASE > 0 ? Math.max(0.6, DL + 0.2) : 0.6)), p2 = +onBeat(p + 1.3 + gp * (DEASE > 0 ? Math.max(1, 0.12 * CPS) : 1), p + 1.2).toFixed(3);
+      const base = { pillars: [{ a: cur.a, b: e, h, ud: u }] }, free = run(render(base, e), n0.concat([p1])), at = free.path.find(q => q[0] >= p2 - 0.02); if (!at) continue;
+      if (Math.abs(loc(at[1], u) - (h + 1)) < AIR) continue;
+      const oc = Math.floor(p2), orr = Math.round(at[1]); if (orr < 1 || orr > H - 2) continue;
+      const ROTS = DS.dashRot || (d < 0.4 || DEASE >= 1 && d < 0.6 ? [0] : d < 0.9 ? [0, 0, -45, 45] : [0, -45, 45]),
+        // A LONG DASH, LET GO WITH ROOM (2026-12-23, knowledge/levels/play_flow.md point 4: real dashes last ~0.6 s and holding on
+        // 300 ms+ too long is safe in 9 of 11; ours lasted 0.24-0.38 s with 60-140 ms): design.dashSecs = [min, max] seconds held
+        // (default 0.4 .. 0.7), design.dashLate = seconds a late release still lands and makes the next click (default 0.2).
+        // Seconds, not columns: the same at every speed. dashEase under 1 scales both down, 0 = the old tight dash
+        // An ANGLED dash climbs / dives a row a column, so the same seconds leave the rows a landing can be in (none was placed with
+        // the flat numbers): 0.6 x the length and the late room unless the design names them
+        lateOf = sl => DEASE > 0 ? (DS.dashLate != null ? +DS.dashLate : 0.2 * Math.min(1, DEASE) * (sl ? 0.6 : 1)) : 0, SEC = DS.dashSecs || [0.4, 0.7],
+        lensOf = sl => DS.dashLen ? [DS.dashLen] : DEASE > 0 ? [0, 0.3, 0.6, 1].map(f => +((SEC[0] + (SEC[1] - SEC[0]) * f) * (DEASE < 1 ? 0.85 : 1) * (sl && !DS.dashSecs ? 0.6 : 1) * CPS).toFixed(2)) : d < 0.4 ? [2.4, 3.2, 4, 4.8] : [1.6, 2.4, 3.2, 4];
       // an eased dash: the release may be this many columns off (in seconds the same at every speed), the saw that ends an endless hold stands past it
-      const RELC = 1.0 + DEASE * 0.9 * Math.max(1, CPS / 10.386), SAWC = DEASE * (RELC - 0.6);
+      const RELC = 1.0 + DEASE * 0.9 * Math.max(1, CPS / 10.386);   // LATEMAX: held on this far past the release it must fail
       for (const rot of shuffle(ROTS.slice())) { const ch = rot === 0 ? "Q" : rot < 0 ? "↗" : "↘", sl = rot === 0 ? 0 : rot < 0 ? 1 : -1;
-        for (const L of shuffle(LENS.slice())) { const r = +(p2 + L).toFixed(3), pr = n0.concat([p1, [p2, r]]), orb = [oc, orr, ch];
+        const LATE = lateOf(sl), LATEC = LATE * CPS, LATEMAX = LATEC + Math.max(1.2, 0.16 * CPS), SAWC = LATE > 0 ? LATEC - 0.3 : DEASE * (RELC - 0.6);
+        for (const L of shuffle(lensOf(sl).slice())) { const r = +(p2 + L).toFixed(3), pr = n0.concat([p1, [p2, r]]), orb = [oc, orr, ch];
           const fly = run(render({ pillars: base.pillars, items: [orb] }, e), pr), atR = fly.path.find(q => q[0] >= r - 0.02); if (!atR || !alive(fly, r)) continue;
           // the line goes on past the release: a saw on it 1.5-2.1 columns on (a hold held on meets it; the released cube falls under it)
           // (a line going the way the cube falls, 45 degrees: the released cube stays by the line, so no saw there; the landing alone
           // must refuse a late release)
           const toward = (u ? -sl : sl) < 0;
-          for (const kd of toward ? [null] : (sl ? [1.1, 1.3] : [1.5, 1.8, 2.1]).map(v => v + SAWC)) {   /* a line rising away from the fall: the late holder leaves it slowly too, so the saw is closer */ const kc = kd == null ? -99 : Math.round(r + kd), kr = kd == null ? -99 : Math.round(atR[1] + sl * (kc + 0.5 - atR[0]));
+          for (const kd of toward ? [null] : (sl ? DEASE > 0 ? [1.1, 1.6, 2.1] : [1.1, 1.3] : DEASE > 0 ? [1.5, 2.1, 2.7] : [1.5, 1.8, 2.1]).map(v => v + SAWC)) {   /* a line rising away from the fall: the late holder leaves it slowly too, so the saw is closer */ const kc = kd == null ? -99 : Math.round(r + kd), kr = kd == null ? -99 : Math.round(atR[1] + sl * (kc + 0.5 - atR[0]));
             if (kd != null && (kr < 0 || kr > H - 1)) continue; const its = kd == null ? [orb] : [orb, [kc, kr, "s"]];
             const path = after(run(render({ pillars: base.pillars, items: its }, e), pr), r, u), lr = loc(atR[1], u);
-            for (const K of [2, 3, 1, 4]) { const hl = Math.round(lr) - K; if (hl < 0 || hl > HMAX + (sl ? 2 : 0) || lr - (hl + 1) < AIR_LAND) continue;   // an angled dash may land up to 2 rows higher than a jump's platform
+            for (const K of sl && !toward && DEASE > 0 ? [2, 3, 4, 5, 6, 1] : [2, 3, 1, 4]) { const hl = Math.round(lr) - K; if (hl < 0 || hl > HMAX + (sl ? 2 : 0) || lr - (hl + 1) < AIR_LAND) continue;   // an angled dash may land up to 2 rows higher than a jump's platform
               const down = path.find(q => q[1] <= hl + 1.6); if (!down) continue;
-              for (const s2 of [Math.floor(down[0]), Math.floor(down[0]) - 1, Math.floor(down[0]) + 1].concat(toward ? [Math.floor(down[0]) + 2] : [])) {   /* a line toward the fall: the platform's face takes the late holder */ if (s2 < Math.max(e + 1, Math.ceil(r) - 1) || s2 <= kc - 1 && s2 + 6 > kc && kr <= hl + 1) continue;
+              for (const s2 of [Math.floor(down[0]), Math.floor(down[0]) - 1, Math.floor(down[0]) + 1].concat(DEASE > 0 ? [Math.floor(down[0]) - 2, Math.floor(down[0]) - 3] : []).concat(toward ? [Math.floor(down[0]) + 2] : [])) {   /* a line toward the fall: the platform's face takes the late holder */ if (s2 < Math.max(e + 1, Math.ceil(r) - 1) || s2 <= kc - 1 && s2 + 6 > kc && kr <= hl + 1) continue;
                 const nw = { a: s2, b: s2 + 6, h: hl, ud: u }, ex = { pillars: base.pillars.concat([nw]), items: its, side: sideFor(e, s2, "b") };
                 const ok = check(ex, pr, s2 + 2, s2 - 1, hl, u); if (!ok) continue;
                 // the forced hold: released a column late or early, it must not land
                 const map = render(ex, s2 + 3); let loose = false;
                 // the release alone 60 ms either way still lands (an eased dash)
                 if (DEASE > 0 && [-1, 1].some(sg => { const q = pr.slice(); q[q.length - 1] = [p2, +(r + sg * 0.06 * DEASE * CPS).toFixed(3)]; const rr = run(map, q); return !alive(rr, s2 + 2) || landed(rr, s2 - 1, hl, u) == null; })) continue;
-                for (const dr of [RELC, -RELC]) { const q = pr.slice(); q[q.length - 1] = [p2, +Math.max(p2 + 0.2, r + dr).toFixed(3)]; const rr = run(map, q); if (alive(rr, s2 + 2) && landed(rr, s2 - 1, hl, u) != null) { loose = dr; break; } }
+                // ... and later, up to LATE: every one lands; the next click waits for the latest landing
+                let lateL = ok.L; if (LATE > 0) { let bad = false; for (const f of [0.35, 0.7, 1]) { const q = pr.slice(); q[q.length - 1] = [p2, +(r + f * LATEC).toFixed(3)]; const rr = run(map, q), l2 = alive(rr, s2 + 2) ? landed(rr, s2 - 1, hl, u) : null; if (l2 == null) { bad = true; break; } lateL = Math.max(lateL, l2); }
+                  if (bad) { if (process.env.STEPWHY) console.error("dash @", p.toFixed(1), "late release dies"); continue; } }
+                for (const dr of [LATE > 0 ? LATEMAX : RELC, -RELC]) { const q = pr.slice(); q[q.length - 1] = [p2, +Math.max(p2 + 0.2, r + dr).toFixed(3)]; const rr = run(map, q); if (alive(rr, s2 + 2) && landed(rr, s2 - 1, hl, u) != null) { loose = dr; break; } }
                 if (loose) { if (process.env.STEPWHY) console.error("dash @", p.toFixed(1), "release " + (loose > 0 ? "late" : "early") + " lands"); continue; }
-                return { pillar: { a: s2, h: hl, ud: u }, edge: e, items: its, presses: pr, land: ok.L, h: hl, newUd: u, k: K, gap: [e, s2], dash: { rot, len: L } }; } } } } }
+                return { pillar: { a: s2, h: hl, ud: u }, edge: e, items: its, presses: pr, land: LATE > 0 ? lateL : ok.L, h: hl, newUd: u, k: K, gap: [e, s2], dash: { rot, len: L, secs: +(L / CPS).toFixed(2), late: LATE } }; } } } } } }
       return null; }
     if (a === "down") { const K = rep && rep.k != null ? rep.k : R.pick([0, 1, 1, 2, 3]); if (h - K < 0) return null;
       const e = Math.ceil(p + 0.6);
