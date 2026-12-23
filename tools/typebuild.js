@@ -1773,6 +1773,22 @@ function joinCheck(brief, r, bo, rounds = 4) {
           if (GD.run(w2, sd.events).done) { level = l2; w = w2; nf++; } else { spec.objects = keep; skip++; left++; } }
         if (nf || left) console.log(`   join check: ${nf} notch(es) at a flying way out filled${left ? `, ${left} left (the route needs them)` : ""}`);
       }
+      // NO STRUCTURES THAT TOUCH BY A CORNER ONLY (2026-12-23, the full Hellgate in GD at 19 s and 43 s: crossed outlines and a scrap of trim
+      // over the first spike at 67 ceiling steps): filled behind the corner, away from the play, while the route clears (tools/cornerpinch.js)
+      if (brief.pinchCorners !== false) {
+        const keep = spec.objects, P = require("./cornerpinch.js").ofLevel(GD, w, GD.run(w, sd.events).path);
+        if (P.length) { spec.objects = [...keep, ...P.flatMap(p => p.cells.map(([c, r]) => ["block", c, r]))];
+          const log = console.log; let l2; console.log = () => {}; try { l2 = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+          const w2 = GD.makeWorld(l2.objects, l2.header), ok = GD.run(w2, sd.events).done; if (ok) { level = l2; w = w2; } else spec.objects = keep;
+          console.log(`   join check: ${P.length} corner(s) where structures only touched ${ok ? "filled" : "left (the route needs them)"}`); } }
+      // CURVED WALLS END ON A STRUCTURE (2026-12-23, the full Hellgate at 54, 67, 93 and 94 s; his "do this connection between structures of
+      // ship and something better"): a wall that stops a few columns short gets a pillar, a stub of its line goes out (tools/curvejoin.js)
+      if (brief.curveJoin !== false) {
+        const CJ = require("./curvejoin.js"), at = CJ.routeAt(GD, GD.run(w, sd.events).path); let L2 = level, W2 = w;
+        const clears = () => { const log = console.log; console.log = () => {}; try { L2 = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; } W2 = GD.makeWorld(L2.objects, L2.header); if (!GD.run(W2, sd.events).done) return false; level = L2; w = W2; return true; };
+        const q = CJ.repair(spec, clears, () => CJ.solidOfWorld(GD, w), at);
+        if (q.stubs || q.gaps || q.left) console.log(`   join check: curved walls: ${q.gaps} gap(s) closed, ${q.stubs} stub(s) out${q.left ? `, ${q.left} left (the route needs them)` : ""}`);
+      }
       // NO LONE BLOCK IN THE SKY (2026-12-22, Hellgate 1:34 v25; his "fixing the bad structures all over the place"): a blocker of
       // one or two blocks touching nothing was dressed as a small empty box; it becomes saws, which close the same way and read
       // as a hazard, each only while the route still clears (tools/loneblock.js, rules.js "lone blocks")

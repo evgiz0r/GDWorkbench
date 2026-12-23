@@ -130,6 +130,15 @@ generator avoids it (tools/moments.js: no cameraBreath over a band part, g188). 
 + offset fired 3 s after the portal, then hold up into a block row at y 300-330.
 
 
+**Settled 2026-12-23 (full Hellgate, second GD play of the day, tick 13359; knowledge/labs/gdlm121_full_run7.txt): a camera offset
+trigger (1916) met inside a band takes the band again, at the zoom target of that moment**, height H / z grown about its centre, even
+when the offset itself is 0. The level's ship portal was taken at zoom 1 (roof 300, a ship tops out at 285); 40 and 300 units on, a
+zoom of 0.82 / 0.88 came with an offset of 0, and GD's ship climbed to 299.3 where the sim held it at 285, then met a gravity portal from
+above. With the rule the sim dies one tick after GD, same spot. The v18 wave above fits (roof 368), and so does RainbowRoad v10: its
+last offsets came with the zoom back at 1, so its roof was the plain one where he died. lib/physics.js offsetBand, `GDLM_BANDRETAKE=0`
+= old; `node tests/band_retake.js`; routecheck over the 68 levels with both triggers: only the sim-made speedrun copy of Snow Games
+newly breaks. **For builders:** never plan a flight that leans on the band's invisible roof or floor; put blocks or D tiles there.
+
 ## A zoom before a ship portal grows the band about its centre (Hellgate 1:34 v22 probe run, 2026-12-21)
 
 The smooth ship (tools/smoothship.js) zooms to 0.9 over 0.4 s at x 22409 with a camera offset of 0, and its ship portal sits at
@@ -146,3 +155,10 @@ GDLM 120 v6 / v7 probe runs (knowledge/labs/gdlm120_v6v7_split.txt): a spider ba
 at 957.9 (the spider teleported to 944.4 = roof - 13.5). That is the band's height H / z grown about its middle:
 floor = f - (H / z - H) / 2, roof = floor + H / z, the floor never under 0 (band lab station 6: zoom 0.55 on the ground,
 floor 0, roof over 489 = 300 / 0.55 from 0). lib/physics.js offsetBand; `GDLM_ZOOMBAND=top` = the old guess (all growth on the roof).
+
+## GD never zooms out past 0.4 (2026-12-23)
+
+The dollhouse tower's end asked for zoom 0.185 (key 371); GD's own camera log stopped shrinking at 0.40 (GDLM 124 run 2,
+`knowledge/labs/gdlm124_runs.txt`; one level, one run). So the widest view is about 1420 x 800 units (47 x 27 blocks): a
+taller thing can never be shown whole, pan over it or build a small copy. The viewer clamps the same way (lib/vfx.js,
+lib/look.js). Not checked: whether a flying band set under such a zoom uses the asked or the clamped value.

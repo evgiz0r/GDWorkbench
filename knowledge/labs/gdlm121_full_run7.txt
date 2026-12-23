@@ -1,0 +1,10 @@
+GDLM 121 hellgate full, probe mod run of commit 0b161243, 2026-12-23, Evgeni's PC, GD 2.2091
+DIED at 55.66 s (24 %), tick 13359, x 19349, ship. The sim held the ship under the roof of its band at y 285; GD let it climb to 299.3, it came
+over the yellow gravity portal at column 647, touched it from above and died in the curved wall behind it.
+Cause: 40 and 300 units after the ship portal (taken at zoom 1) a zoom of 0.82 / 0.88 comes with a camera offset of 0, and GD takes the band
+again there at that zoom. Before that point the paths agree; nine spider teleports at 40.9-46.8 s land one tick earlier in GD, with no effect.
+fixed    lib/physics.js offsetBand (GDLM_BANDRETAKE), the sim dies on tick 13360 too; the ship flown again off the roof, the pillar brought
+         down over the portal so it cannot be flown over; D tiles on the wave's way out at 189 s, which had leaned on the same edge.
+fps      median 60, 1 % low 57.6, load 0.70 s, 147799 objects
+looks    38 screenshots (not in git): crossed trim over the first spike of ceiling steps at 19 s and 43 s -> tools/cornerpinch.js, 67 spots;
+         13 s portals and a pad close together, 49 s a dash orb coming in dim at the edge.

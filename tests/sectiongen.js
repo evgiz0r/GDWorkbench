@@ -7,7 +7,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
 const only = process.argv.find(a => a.startsWith("--keys=")), KEYS = only ? SG.KEYS.filter(k => only.slice(7).split(",").includes(k)) : SG.KEYS;   // --keys=ball,fly: a part of the types (run parts side by side)
 for (const key of KEYS) for (const cols of [20, 75]) for (const tier of ["easy", "harder"]) {
   const a = SG.make(key, { verify: false, cols, seed: 3, tier }), b = SG.make(key, { verify: false, cols, seed: 3, tier }), c = SG.make(key, { verify: false, cols, seed: 4, tier });
-  const rect = a.map.every(l => l.length === cols) && /^[.#/\\7r^voqsGNRYBEOFJKWHUALPCXZijmnIDSa-h0-4]+$/.test(a.map.join(""));
+  const rect = a.map.every(l => l.length === cols) && /^[.#/\\7r^voqsGNRYBEOFJKWHUALPCXZijmnIDSa-h0-4Q↗↘]+$/.test(a.map.join(""));
   ok(rect && a.mode && a.concept && a.map.join() === b.map.join() && (cols < 30 || a.map.join() !== c.map.join()), `${key} ${cols} cols ${tier}`);
 }
 // PRESSES FIRST: a type that carries its planned presses must be cleared by exactly those taps, no search (each a sim run:
@@ -49,7 +49,8 @@ if (!process.argv.includes("--quick")) { const LC = require("../tools/layoutchec
     if (!["cube", "ball", "spider"].includes(z.mode)) { ok(z.path.length > 10, `path ${key}: from its planner, ${z.path.length} points`); continue; }
     console.log = () => {}; let S, level; try { S = LC.specOf(z); level = build(S.spec, "test", {}).level; } finally { console.log = log; }
     const w = GD.makeWorld(level.objects, level.header), p0 = GD.run(w, []).path, dx = p0[1].x - p0[0].x, T0 = Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9);
-    const real = GD.run(w, z.presses.map(q => T0 + Math.round((Array.isArray(q) ? q[0] : q) * 30 / dx))).path.map(q => [q.x / 30 - S.x0, q.y / 30 - 0.5]);
+    const tk = c => T0 + Math.round(c * 30 / dx);   // (a hold is played as a hold: a dash orb taken with a tap is another path)
+    const real = GD.run(w, z.presses.some(Array.isArray) ? [].concat(...z.presses.map(q => { const [a, b] = Array.isArray(q) ? q : [q, null]; return [{ tick: tk(a), type: "press" }, { tick: b == null ? tk(a) + 1 : tk(b), type: "release" }]; })) : z.presses.map(tk)).path.map(q => [q.x / 30 - S.x0, q.y / 30 - 0.5]);
     let mx = 0; for (const [c, y] of z.path) { if (c < 3) continue; const near = real.filter(q => Math.abs(q[0] - c) < 0.3); if (!near.length) continue;   // (c < 3: the first columns hang on the join in front, off a slope the player comes in still moving)
       const ys = near.map(q => q[1]); if (Math.max(...ys) - Math.min(...ys) > 1) continue;
       const b = near.reduce((a, q) => Math.abs(q[0] - c) < Math.abs(a[0] - c) ? q : a); mx = Math.max(mx, Math.abs(b[1] - y)); }

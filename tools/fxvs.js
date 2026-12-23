@@ -88,7 +88,7 @@ function compare(J, S, G, outDir) {
   const match = matcher(S), res = path.join(outDir, "results.jsonl");
   fs.writeFileSync(res, "");
   const rows = [];
-  let done = 0, diffs = 0, nosim = 0;
+  let done = 0, diffs = 0, nosim = 0, nodata = 0;
   for (const st of J.stations) {
     const [k0, k1] = st.span || [0, S.P.length], gset = new Set(st.groups);
     const per = new Map();   // object index -> worst diffs
@@ -114,7 +114,7 @@ function compare(J, S, G, outDir) {
         // enter / exit fade), which no trigger does
         const inView = L.cam && x > L.cam[0] + 120 && x < L.cam[0] + 400;
         let d = per.get(m.i);
-        if (!d) per.set(m.i, d = { i: m.i, id, g, phys: { pos: 0, rot: 0, off: 0 }, vfx: { pos: 0, rot: 0, off: 0, op: 0 }, sc: 0, at: {} });
+        if (!d) per.set(m.i, d = { sx0: scx / sim.vfx.sc || 1, sy0: scy / sim.vfx.sc || 1, i: m.i, id, g, phys: { pos: 0, rot: 0, off: 0 }, vfx: { pos: 0, rot: 0, off: 0, op: 0 }, sc: 0, at: {} });
         for (const kind of ["phys", "vfx"]) {
           const s = sim[kind], dp = Math.hypot(gx - s.x, gy - s.y), dr = Math.abs((((rot - s.rot) % 360) + 540) % 360 - 180);
           const doff = (off ? 1 : 0) !== (s.off ? 1 : 0) ? 1 : 0;
@@ -123,7 +123,8 @@ function compare(J, S, G, outDir) {
           if (kind === "vfx" && inView) d.vfx.op = Math.max(d.vfx.op, Math.abs(gop - s.op));
           if (first === null && (dp > TOL.pos || dr > TOL.rot || doff)) first = { n: L.n, kind, obj: m.i };
         }
-        d.sc = Math.max(d.sc, Math.abs(scx - sim.vfx.sc), Math.abs(scy - sim.vfx.sc));
+        // against the scale it was first seen at: an object built at scale 7 is not a difference (a scale trigger is)
+        d.sc = Math.max(d.sc, Math.abs(scx / d.sx0 - sim.vfx.sc), Math.abs(scy / d.sy0 - sim.vfx.sc));
       }
     }
     const objs = [...per.values()];
@@ -141,11 +142,11 @@ function compare(J, S, G, outDir) {
     if (st.sim === "none") row.verdict = "NOSIM";
     else row.verdict = (st.sim.includes("phys") && row.phys === "DIFF") || row.vfx === "DIFF" ? "DIFF" : objs.length ? "agree" : "NO DATA";
     rows.push(row);
-    done++; if (row.verdict === "DIFF") diffs++; if (row.verdict === "NOSIM") nosim++;
+    done++; if (row.verdict === "NO DATA") nodata++; if (row.verdict === "DIFF") diffs++; if (row.verdict === "NOSIM") nosim++;
     fs.appendFileSync(res, JSON.stringify(row) + "\n" + JSON.stringify({ summary: true, done, total: J.stations.length, diff: diffs, nosim }) + "\n");
     console.log(`${String(st.n).padStart(2)} ${row.verdict.padEnd(7)} ${st.name.slice(0, 56).padEnd(56)} phys ${row.worst.phys}  vfx ${row.worst.vfx}  rot ${row.worst.rot}  op ${row.worst.op}  sc ${row.worst.scale}${row.cam && (row.cam.zoom || row.cam.off || row.cam.angle) ? `  cam z${row.cam.zoom} o${row.cam.off} a${row.cam.angle}` : ""}`);
   }
-  console.log(`${done} stations: ${done - diffs - nosim} agree, ${diffs} differ, ${nosim} with no sim model -> ${path.relative(ROOT, res)}`);
+  console.log(`${done} stations: ${done - diffs - nosim - nodata} agree, ${nodata} with no data, ${diffs} differ, ${nosim} with no sim model -> ${path.relative(ROOT, res)}`);
   return rows;
 }
 
