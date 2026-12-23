@@ -11,7 +11,7 @@
 "use strict";
 const OFF = 2.5 * 30, LIVE = 0.75;
 function deadends(GD, objects, header, events, o = {}) {
-  const w = GD.makeWorld(objects, header), run = GD.run(w, events);
+  const w = GD.playWorld(GD.makeWorld(objects, header)), run = GD.run(w, events);
   if (!run.done) return [];
   const pth = run.path, every = Math.round((o.every || 0.5) * 240), span = Math.round((o.secs || 3) * 240), out = [];
   // the route's height by x (its own band: min / max y at each 30-unit column)

@@ -18,7 +18,7 @@ const { GD, readGdlvl } = require("./io.js");
 const GROUND = new Set(["cube", "robot", "ball", "spider"]);
 
 function landings(levelStr, events, o = {}) {
-  const lv = typeof levelStr === "string" ? GD.parseLevel(levelStr) : levelStr, w = GD.makeWorld(lv.objects, lv.header);
+  const lv = typeof levelStr === "string" ? GD.parseLevel(levelStr) : levelStr, w = GD.playWorld(GD.makeWorld(lv.objects, lv.header));
   const ev = events.filter(e => typeof e === "object").slice().sort((a, b) => a.tick - b.tick);
   const base = GD.run(w, ev), P = base.path, cell = s => s.grounded && s.snapCy != null && s.snapCy > 0 ? s.snapCx + "," + s.snapCy : null;
   const planned0 = [...new Set(P.map(cell).filter(Boolean))].map(c => c.split(",").map(Number)), SH = o.shift || 48, found = new Map();
