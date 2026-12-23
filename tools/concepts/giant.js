@@ -154,7 +154,8 @@ function draw(L) {
   // ---- camera: ahead of him in the way he runs, back to see the face when he wakes, and again from the palm
   const N = L.path.length, y = t => k.posAt(t).y, soft = t => { let v = 0; for (let n = -10; n <= 10; n++) v += y(Math.max(0, Math.min((N - 1) / 240, t + n * 0.09))); return v / 21; }, lead = t => { let v = 0; for (let n = -6; n <= 6; n++) v += L.path[Math.max(0, Math.min(N - 1, Math.round((t + 0.35 + n * 0.1) * 240)))].dir; return v / 13 * 105; }, S = CK.smooth;
   const w1 = t => S((t - sec(28.4)) / 1.1) * (1 - S((t - sec(33)) / 1.1)), w2 = t => S((t - sec(83)) / 1.4), mx = (a, b, w) => a + (b - a) * w;
-  k.camera(t => { const a = w1(t), b = w2(t); return { x: mx(mx(k.xAt(t) + lead(t), X(71), a), X(100.5), b), y: mx(mx(soft(t) + 20, Y(23.2), a), Y(37), b) }; }, [[0, 0.8], [sec(28.4), 0.44, 1.1, 1], [sec(33), 0.8, 1.1, 1], [sec(51), 0.84, 1, 1], [sec(61), 0.8, 1, 1], [sec(83), 0.4, 1.4, 1]]);
+  k.at((N - 6) / 240, k.K.trig(3600, 0, {}));
+  k.camera(t => { const a = w1(t), b = w2(t); return { x: mx(mx(k.xAt(t) + lead(t), X(71), a), X(105), b), y: mx(mx(soft(t) + 20, Y(23.2), a), Y(37), b) }; }, [[0, 0.8], [sec(28.4), 0.44, 1.1, 1], [sec(33), 0.8, 1.1, 1], [sec(51), 0.84, 1, 1], [sec(61), 0.8, 1, 1], [sec(83), 0.4, 1.4, 1]]);
   return k;
 }
 
