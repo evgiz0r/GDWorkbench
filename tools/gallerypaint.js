@@ -51,7 +51,7 @@ S.hall = (q, Z, out) => {
   const names = ["blocks", "wave", "night", "boogie", "wedge", "sunrise", "black", "last"];
   if (out) portrait(q, Z); else names.forEach((n, k) => { const x = 330 + k * 408, y = clamp(q.lo + 200, q.hi - 200, Z.camY(x) + (k % 2 ? 66 : 48)), z = "B4", g = c.group(), r = (a, b, d, e, col, zo) => rect(x + a, y + b, x + d, y + e, col, z, 110 + zo, g);
     rect(x - 80, y - 66, x + 86, y + 58, "#0d1a1c", z, 90); rect(x - 78, y - 60, x + 78, y + 60, GOLDDK, z, 100, g); rect(x - 75, y - 57, x + 75, y + 57, GOLD, z, 101, g); rect(x - 69, y - 51, x + 69, y + 51, GOLDHI, z, 102, g); rect(x - 66, y - 48, x + 66, y + 48, "#1a120c", z, 103, g); MINI[n](r, Z, x, y, g);
-    const sh = c.group(); rect(x - 80, y - 62, x + 80, y + 62, "#0b1517", z, 200, sh, { opacity: 0.72 }); const on = c.hideAtStart(c.group()); poly([[x - 12, y + 128], [x + 12, y + 128], [x + 104, y - 84], [x - 104, y - 84]].map(a => a), "#ffe9b0", "B4", 95, on); for (const o of Z.out.slice(-8)) if (o.props[57] === String(on)) o.props[21] = String(Z.C("#fff0c4", { opacity: 0.16 }));
+    const sh = c.group(); rect(x - 80, y - 62, x + 80, y + 62, "#0b1517", z, 200, sh, { opacity: 0.72 }); const on = c.hideAtStart(c.group()); Z.cone(x, y + 128, 12, y - 84, 104, "B4", 95, on);
     rect(x - 2, y + 128, x + 2, y + 210, "#0c191b", z, 210); rect(x - 15, y + 122, x + 15, y + 134, GOLDDK, z, 211); rect(x - 11, y + 118, x + 11, y + 123, "#fff3cf", z, 212, on);
     const t = Math.max(0.42, c.tAt(x - 250)), b = Math.round((t - 0.4225) / 0.659362 * 2) / 2, xt = c.xAt(0.4225 + b * 0.659362); Z.al(xt, sh, 0, 0.12); Z.al(xt, on, 1, 0.08); });
   // marble plinths and display cases
@@ -185,7 +185,7 @@ function blackPainter(q, Z, k) {
     if (i % 2) disk(x + ux * l * 0.2 + uy * (w + 20), y + uy * l * 0.2 - ux * (w + 20), 34, 34, k.planes[(i + 2) % k.planes.length], "B4", 12, g); const t = c.tAt(x); Z.trg.push(require("./scenekit.js").rotate(Z.sec(x, -1.3), g, i % 2 ? 80 : -80, 2.6)); }
   poster(q, Z, k);
   // every leap leaves its line behind
-  const E = Z.P.events; for (const e of E) { const s = Z.P.path[e.tick]; if (e.type !== "press" || s.x < q.x0 || s.x > q.x1 || s.mode !== "spider") continue; const s2 = Z.P.path[Math.min(Z.P.path.length - 1, e.tick + 6)], l = c.hideAtStart(c.group()), a = Math.min(s.y, s2.y) - 10, b = Math.max(s.y, s2.y) + 10; rect(s.x - 5, a, s.x + 9, b, k.flash, "T2", 40, l); rect(s.x - 34, a, s.x - 30, b, k.flash, "T2", 40, l); rect(s.x - 56, a + 12, s.x - 54, b - 12, k.flash, "T2", 40, l); Z.al(Z.sec(s.x, 0.012), l, 0.9, 0); Z.al(Z.sec(s.x, 0.05), l, 0, 0.35); }
+  const E = Z.P.events; for (const e of E) { const s = Z.P.path[e.tick]; if (e.type !== "press" || s.x < q.x0 || s.x > q.x1 || s.mode !== "spider") continue; const s2 = Z.P.path[Math.min(Z.P.path.length - 1, e.tick + 6)], l = c.hideAtStart(c.group()), a = Math.min(s.y, s2.y) - 10, b = Math.max(s.y, s2.y) + 10; rect(s.x - 5, a, s.x + 9, b, k.flash, "B1", 640, l); rect(s.x - 34, a, s.x - 30, b, k.flash, "B1", 640, l); rect(s.x - 56, a + 12, s.x - 54, b - 12, k.flash, "B1", 640, l); Z.al(Z.sec(s.x, 0.012), l, 0.9, 0); Z.al(Z.sec(s.x, 0.05), l, 0, 0.35); }
   redEdge(q, Z, 120, (s, dir, far) => { for (let x = s.a + 24; x < s.b - 30; x += 38) bar(x, s.y + dir * 24, x + 34, s.y + dir * 150, 3, "#b0182b", "B1", 104); }, [RED, "#1b0a12"]);
 }
 S.black = (q, Z) => blackPainter(q, Z, { ink: "#2b2934", pale: "#0b0a0f", mid: "#625e76", hot: "#d9a441", cap: "#fff6e4", planes: ["#5d576c", "#a5823f", "#3f3c50", "#837d92"], flash: "#fff6e4" });
@@ -228,7 +228,7 @@ S.sunrise = (q, Z) => {
 // ---------------------------------------------------------------- the last picture: blank, until he runs through it
 // the last thing on the wall: his own run, framed; its lamp goes on with the last hit
 function portrait(q, Z) {
-  const { rect, dab, bar, disk, poly, c, end } = Z, x = end.x - 58, y = Z.camY(end.x - 150) + 66, z = "B4", w = 158, h = 92, g = c.group(), hues = ["#ff5fa2", "#ff9f43", "#ffd21f", "#38c6c0", "#3f86ff", "#8d5bff"];
+  const { rect, dab, bar, disk, poly, c, end } = Z, x = end.x - 58, y = Z.camY(end.x - 150) + 80, z = "B4", w = 158, h = 92, g = c.group(), hues = ["#ff5fa2", "#ff9f43", "#ffd21f", "#38c6c0", "#3f86ff", "#8d5bff"];
   rect(x - w - 6, y - h - 12, x + w + 14, y + h - 4, "#0d1a1c", z, 90); rect(x - w, y - h, x + w, y + h, GOLDDK, z, 100); rect(x - w + 4, y - h + 4, x + w - 4, y + h - 4, GOLD, z, 101); rect(x - w + 14, y - h + 14, x + w - 14, y + h - 14, GOLDHI, z, 102); rect(x - w + 18, y - h + 18, x + w - 18, y + h - 18, "#f7f3ea", z, 103);
   // six bands of paint in one leap, and the cube on top of them
   const f = u => y - 52 + 96 * (1 - ((u - 46) / 185) ** 2), wd = 8, inside = v => Math.max(y - h + 19, v);
@@ -236,7 +236,7 @@ function portrait(q, Z) {
   const cx = x + 56, cy = f(46) - 24; for (const [s, col, o] of [[62, "#14121a", 0], [52, "#7dff00", 1], [30, "#14121a", 2], [19, "#00ffff", 3]]) out4(Z, cx, cy, s, col, z, 120 + o);
   rect(x - 86, y - h - 46, x + 86, y - h - 14, "#0d1a1c", z, 90); rect(x - 88, y - h - 42, x + 88, y - h - 10, GOLDDK, z, 100); rect(x - 85, y - h - 39, x + 85, y - h - 13, GOLD, z, 101); rect(x - 82, y - h - 36, x + 82, y - h - 16, "#2a1c10", z, 102);
   Z.out.push(...require("./glyphs.js").text(x, y - h - 26, "MADE BY EVGIZ0R", { h: 11, style: "clean", ch: Z.C(GOLDHI), layer: z, z: 104 }));
-  const sh = c.group(); rect(x - w, y - h - 48, x + w, y + h + 2, "#0b1517", z, 200, sh, { opacity: 0.72 }); const on = c.hideAtStart(c.group()), m = Z.out.length; poly([[x - 16, y + 150], [x + 16, y + 150], [x + 196, y - 150], [x - 196, y - 150]], "#ffe9b0", z, 95, on); for (const o of Z.out.slice(m)) o.props[21] = String(Z.C("#fff0c4", { opacity: 0.16 }));
+  const sh = c.group(); rect(x - w, y - h - 48, x + w, y + h + 2, "#0b1517", z, 200, sh, { opacity: 0.72 }); const on = c.hideAtStart(c.group()); Z.cone(x, y + 150, 16, y - 150, 196, z, 95, on);
   rect(x - 2, y + 150, x + 2, y + 260, "#0c191b", z, 210); rect(x - 20, y + 142, x + 20, y + 156, GOLDDK, z, 211); rect(x - 15, y + 137, x + 15, y + 143, "#fff3cf", z, 212, on); const xt = Z.xB(96.5); Z.al(xt, sh, 0, 0.12); Z.al(xt, on, 1, 0.08);
 }
 const out4 = (Z, x, y, s, col, z, zo) => Z.bar(x - s / 2 * 0.94, y - s / 2 * 0.34, x + s / 2 * 0.94, y + s / 2 * 0.34, s, col, z, zo);
