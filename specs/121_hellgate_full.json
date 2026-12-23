@@ -44232,7 +44232,6 @@
   "// by hand: a click in the 1.56 s with none at 218.1 s",
   ["spike",2524,5,{}],
   "// by hand: auto bit at 11.81-13.50 s: 1 x pink pad on the beat",
-  ["pink pad",131,6,{"dx":-12.8,"dy":-12}],
   "// by hand: auto bit at 19.25-20.50 s: 1 x yellow pad on the beat",
   ["yellow pad",221,4,{"dx":14.4,"dy":-12}],
   "// by hand: auto bit at 49.28-50.69 s: 2 x spider pads on the beat",
@@ -45221,7 +45220,8 @@
   [1755,1215,0],
   [1755,1216,0],
   "// by hand: a click in the 2.63 s with none at 11.8 s",
-  ["spike",130,6,{}]
+  ["spike",130,6,{}],
+  "// by hand: 12.5 s: the pink pad out, the new jump lands past it (a click a little early hit it)"
  ],
  "decochunk": {
   "route": "auto",
