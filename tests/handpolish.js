@@ -8,6 +8,11 @@ s.P = [jump(570), jump(2370)]; const r = HP.run(s.objs, s.header, s.P); ok(r.ok,
 const no = HP.applyEdit(s, { add: [["spike", 40, 2]] }); ok(!no.ok && /dies/.test(no.why), "a spike with no jump over it is refused");
 const j = HP.joinClicks(s, 0.9); ok(j.added.length === 1 && j.added[0].ms[0] >= 150, "a click goes into the empty stretch: " + j.log.join(";").trim());
 if (j.added.length) { ok(HP.run(s.objs, s.header, s.P).ok, "the route clears with it"); const drop = s.P.filter(p => Math.abs(p.a / 240 - j.added[0].press[0][0]) > 0.01); ok(!HP.run(s.objs, s.header, drop).ok, "and dies without it"); }
+// a ship that slides along its floor into the next portal, out of the clicks: a spike under it and a hop over it (flow lab, 2026-12-23)
+{ const ship = GD.parseLevel(GD.DEFAULT_HEADER + ";1,13,2,900,3,105;1,12,2,1845,3,105;").objects, s4 = S(); s4.objs = L.objects.concat(ship); s4.P = [jump(570), jump(2370)];
+  ok(HP.run(s4.objs, s4.header, s4.P).ok, "the level with a ship sliding along the floor clears"); const js = HP.joinClicks(s4, 0.9), h = js.added.find(q => q.mode === "ship");
+  ok(h && h.ms[0] >= 150, "the ship gets a hop: " + js.log.join(";").trim()); ok(HP.run(s4.objs, s4.header, s4.P).ok, "and the route clears with it");
+  const solid = new Set(s4.objs.filter(q => q.id === 1).map(q => (q.x - 15) / 30 + "," + (q.y - 15) / 30)); ok(js.added.every(q => q.add.filter(e => e[0] === "spike").every(e => solid.has(e[1] + "," + (e[2] - (e[3].rot ? -1 : 1))))), "every spike put in stands on a block"); }
 // floors: a notch in the floor the player runs over is filled, a block alone in the air is joined or taken out, the route plays on
 const s2 = S(); s2.objs = L.objects.filter(q => !(q.x === 1515 && q.y === 45)).concat(GD.parseLevel(GD.DEFAULT_HEADER + ";1,1,2,3015,3,255;").objects); s2.P = [jump(570), jump(2370)];
 ok(HP.run(s2.objs, s2.header, s2.P).ok, "the level with a notch at block 50 and a lone block at 100 clears"); const f = HP.floorEdits(s2);

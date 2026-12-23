@@ -48,15 +48,15 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 15. [need] needs floating -- 10: 25 time(s), 61 in all; my-mwz1s7po 34, stepspider 19, shipmoves 4, my-mwzejbmf 3, flappy 1
 16. [reroll] no grace -- 10: 103 time(s), 103 in all; smoothship 33, shipmoves 18, wave 18, stepball 16, flappy 6, stepspider 6, stepcube 2, steprobot 2, smoothswing 2
 17. [play-test] section balance -- 9: 3 report(s) (g015, g068-dyp, g131-not), 2 not fixed at the source; ThroughHell v5.15, layout lab (any combo), GDLM 110 hellgate 90 v9
-18. [play-test] long corridor -- 9: 3 report(s) (g093-yv4, g139-xpd, g160-7nc), 2 not fixed at the source; GDLM 110 hellgate 90, GDLM 110 hellgate 90 v11, GDLM 110 hellgate 90 v12
-19. [play-test] sync -- 9: 3 report(s) (g244-uf8, g245-xyw, g266-84e), 2 not fixed at the source; GDLM 121 hellgate full, GDLM 131 flow lab
-20. [reroll] join stuck -- 9: 18 time(s), 18 in all; my-mwzejbmf 9, my-mwz1s7po 3, my-mwz7nxue 2, flappy 2, ball 1, opencube 1
-21. [play-test] wave slide -- 8: 4 report(s) (g029-lph, g186-m56, g238-al0, g240-uj9), 2 not fixed at the source; GDLM 100 clubstep, GDLM 110 hellgate 90 v15, GDLM 121 hellgate full
-22. [play-test] sparse section -- 8: 2 report(s) (g031-mp6, g092-n55), 2 not fixed at the source; GDLM 100 clubstep, GDLM 110 hellgate 90
-23. [play-test] dead time -- 8: 2 report(s) (g041-ukr, g062-ych), 2 not fixed at the source; GDLM 101 hellgate regen, GDLM 103, GDLM 102
-24. [play-test] naked floor/roof -- 8: 2 report(s) (g061-oz1, g097-w64), 2 not fixed at the source; GDLM 103, GDLM 102, GDLM 110 hellgate 90
-25. [play-test] fake hazard -- 8: 2 report(s) (g080-idl, g082-bkn), 2 not fixed at the source; decobook snippet (th-p1), decobook snippet (th-p4, th-p2)
-26. [play-test] joins -- 8: 5 report(s) (g089-p76, g153-g9k, g154-rd0, g155-ikv, g267-tl3), 1 not fixed at the source; layout stats (tools/layoutstats.js), GDLM 113 RainbowRoad (laptop project), GDLM 131 flow lab
+18. [play-test] joins -- 9: 6 report(s) (g089-p76, g153-g9k, g154-rd0, g155-ikv, g267-tl3, g269-0vk), 1 not fixed at the source; layout stats (tools/layoutstats.js), GDLM 113 RainbowRoad (laptop project), GDLM 131 flow lab, GDLM 121 hellgate full, 103, 100, 114
+19. [play-test] long corridor -- 9: 3 report(s) (g093-yv4, g139-xpd, g160-7nc), 2 not fixed at the source; GDLM 110 hellgate 90, GDLM 110 hellgate 90 v11, GDLM 110 hellgate 90 v12
+20. [play-test] sync -- 9: 3 report(s) (g244-uf8, g245-xyw, g266-84e), 2 not fixed at the source; GDLM 121 hellgate full, GDLM 131 flow lab
+21. [reroll] join stuck -- 9: 18 time(s), 18 in all; my-mwzejbmf 9, my-mwz1s7po 3, my-mwz7nxue 2, flappy 2, ball 1, opencube 1
+22. [play-test] wave slide -- 8: 4 report(s) (g029-lph, g186-m56, g238-al0, g240-uj9), 2 not fixed at the source; GDLM 100 clubstep, GDLM 110 hellgate 90 v15, GDLM 121 hellgate full
+23. [play-test] sparse section -- 8: 2 report(s) (g031-mp6, g092-n55), 2 not fixed at the source; GDLM 100 clubstep, GDLM 110 hellgate 90
+24. [play-test] dead time -- 8: 2 report(s) (g041-ukr, g062-ych), 2 not fixed at the source; GDLM 101 hellgate regen, GDLM 103, GDLM 102
+25. [play-test] naked floor/roof -- 8: 2 report(s) (g061-oz1, g097-w64), 2 not fixed at the source; GDLM 103, GDLM 102, GDLM 110 hellgate 90
+26. [play-test] fake hazard -- 8: 2 report(s) (g080-idl, g082-bkn), 2 not fixed at the source; decobook snippet (th-p1), decobook snippet (th-p4, th-p2)
 27. [play-test] tight press -- 8: 5 report(s) (g117-94h, g126-s8w, g145-fl4, g182-s5m, g214-1ca), 1 not fixed at the source; GDLM 110 hellgate 90 v3, GDLM 110 hellgate 90 v7, GDLM 113 v1 (RainbowRoad), GDLM 110 hellgate 90 v14, GDLM 110 v25
 28. [play-test] flat flight -- 8: 2 report(s) (g137-m2p, g140-52r), 2 not fixed at the source; GDLM 113 v1 (RainbowRoad)
 29. [play-test] awkward bumps -- 8: 2 report(s) (g141-wp5, g142-p0a), 2 not fixed at the source; GDLM 113 v1 (RainbowRoad)
