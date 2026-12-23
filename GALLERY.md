@@ -5,22 +5,21 @@ of changes"; "we can afford to zoom out a bit". A short original level beside He
 way to play every 5 seconds. Song: Nirmiti by Xtrullor (Newgrounds 730246, CC BY; 91 bpm, period 0.659362 s, first beat 0.4225 s).
 
 **The idea.** He runs through a museum at night and jumps into the paintings. A painting is a whole place in one painter's hand: its ground,
-its blocks, its edges, what moves in it. Between two paintings stands a gold frame, and the frame IS the gate: the mode always changes there,
-exactly on the beat. In the last hall hangs his own portrait, with the name plate as the end sign.
+its blocks, its edges, what moves in it. The next painting brushes itself over the last one as he comes, and the mode changes on the line between
+them, exactly on the beat. In the last hall hangs his own portrait, with the name plate as the end sign.
 
 | beats | place | plays as | what changes inside, on a strong beat |
 |---|---|---|---|
 | 0-16 | the night hall, laser alarm | cube | jump pads 4 and 11, gravity up 12.8, down 14.8 |
-| 16-24 | colour blocks (primary colours) | cube, 2x | two blue orbs |
-| 24-32 | a city of neon streets | ball | mini 29.25 |
-| 32-40 | the great wave | wave | a double V, mini 36; one slide on a boat |
-| 40-48 | the storm at sea | ship | 3x 44 |
-| 48-56 | the red wedge | robot | up 52.6, down 54.3 |
-| 56-64 | black squares | spider | 3x 59.8 |
-| 64-72 | the starry night | swing | 1x 68 |
-| 72-80 | sunrise in the harbour | ship | mini 76 |
-| 80-92 | blocks, squares, wave again, repainted | cube, ball, wave | a new place every 4 beats |
-| 92-96 | a drawing on paper | cube | the dash through the last frame |
+| 16-28 | colour blocks | cube, 2x | two blue orbs, a pad; the light turns warm at 22 |
+| 28-40 | the city at night | ball | mini 33.25 - 36.2; the sky turns violet at 34 |
+| 40-48 | sunrise in the harbour | ship | mini 44 |
+| 48-60 | the great wave (the drop of the song) | wave | mini 52.5 - 57 with two boats to slide on; the sky turns at 54 |
+| 60-72 | the starry night | swing | 1x from 64 |
+| 72-80 | the poster | robot | up 76.6, down 78.3 |
+| 80-92 | planes in the dark (the second drop) | spider | 3x 83.8 - 87.3 |
+| 92-104 | the evening sea | ship | 3x 96 - 100 |
+| 104-112 | a drawing on paper (the song's break ends it) | cube | the dash out through the last page |
 
 ## How it is built
 - **`lib/beatplan.js`** -- the run is flown first in the real physics with every press on its beat, and each surface is put where that run
@@ -30,19 +29,22 @@ exactly on the beat. In the last hall hangs his own portrait, with the name plat
   them, saws against a held button), `vet` (every press: can it be left out, how early / late). It is general: any song grid, any modes.
   Test `node tests/beatplan.js`.
 - **`tools/gallery.js`** -- the script of the run (`layout()`), scenes and build. `--bare` = no look, `--vet`, `--dump f`, `--out f`. ~15 s dressed.
-- **`tools/gallerypaint.js`** -- one painter per scene; **`tools/gallerylook.js`** -- brushes, frames, painted gates, landings, camera.
+- **`tools/gallerypaint.js`** -- one painter per scene; **`tools/gallerylook.js`** -- brushes, the wipe from picture to picture, gate lines, landings, marks, camera.
+- `BP.thorns` (lib/beatplan.js) -- hazards standing off the walls of a flown part where the way leaves a pocket nobody needs.
 - Test `node tests/gallery.js`.
 
 ## Rules it keeps (each came from a note of his or from a check)
-- One sign for danger in every painter's hand: RED with a pale rim kills, nothing else is red. On water and hills the pale rim is the edge.
-- GD's own gates are hidden: the frame, or a painted ring in GD's colour (yellow up, blue down, pink mini, green big), half behind and half in
-  front of him, with chevrons that fly on as he passes.
+- Three signs, the same in every painter's hand: a YELLOW cap = stand here, RED teeth / claws / stars = kills, a chevron in a structure's face =
+  jump here (it lights up half a second before the press). Pale arrows show the way through ship and swing.
+- What lies behind the play is hushed towards the picture's ground (`PAL.hush`), never red, never a round thing of an orb's size; both walls of a
+  flown part are one colour, far from the colour between them. Measured by `tools/readplay.js`.
+- GD's own gates are hidden: every gate is one line of light from floor to roof with its sign all the way up, and its portals fill the passage
+  (five high on foot, nine in the air), so it cannot be passed by. A mode gate carries a small tag with the mode's sign, clear of his way.
 - Structures move by sliding into place BEFORE he needs them and answer when he lands (the top lights up, paint splashes). No growing or
   shrinking, no scattered dots, no frame round the screen, no light over the play.
 - Half a second of grace past every gate: button up, held or tapped, he hits nothing (`P.room`, `roof()` for ball and spider).
 - A GD pad is hidden too, so it gets a drawn one (a cushion on the plinth that throws a gold ring); a hidden gameplay thing with no drawing is a bug.
 - The first press waits until the opening cover has faded (beat 2), and every place climbs or drops: no stretch on one level.
-- Gates in flying parts stand five to seven portals high, so none can be flown past.
 - No gravity gate in the swing, never two swing gates in a row, no spike + gap + raised block before a gate.
 
 ## Making structures live (third version, 2026-12-23)
@@ -70,6 +72,20 @@ exactly on the beat. In the last hall hangs his own portrait, with the name plat
 
 - GD draws the player between the B and the T layers: a cap that lights up, or a deck he sinks into, goes on B1 or stays inside its block. The
   fourth GD run showed a cap over half the cube that our viewer had drawn behind him; the viewer (lib/scene.js) and tools/overplayer.js now show it.
+
+## Round two, on his notes (sixth version, 2026-12-23)
+His words: "I overall like it", "it's a decent variety", but the 3D frame portals were bad, the background looked like the structures, some sections
+were too short, the wave too open, too much white in the outlines, too little that appears or disappears, backgrounds too still. What it became:
+- The gold frames with an oval hole are gone: ragged strokes of the next picture's ground slide in over the old one (0.95 s ahead, four groups).
+- Sections of 12 beats (7.9 s) instead of 8, no 4-beat ones; the wave starts on the song's drop (beat 48), the spider on the second (80), the end
+  on its break (112). `node -e` over the song's loudness per bar found them; look at that before cutting a level.
+- `tools/readplay.js` on the version he saw: the background had a structure's colour in 42% of the moments, 10 orb-like discs; now 5% and none.
+- Behind the play something jumps with the beat in each picture (`dancers`: planes, houses, fish, gulls, planes in the dark), and halfway through its light turns
+  (`mood`, a thin sheet of colour fading in over the ground only). Some structures come in from the side and drop away behind him (`side`, `leave`).
+- Two faults found on the way in lib/beatplan.js: `room` followed no early / late press of the first clicks after a gate from foot to flight (its
+  snapshot lay before the gate, still on foot), so the walls there stood as near as 33 ms; and a wave could slide on along its boat through the foot
+  of the wall that stands up over it (no saw there), out of the level.
+- A wave that ends on "up" into a swing: a release a moment late is a click of the swing and throws him at the roof. End it on "down".
 
 ## Where it stands
 See the bottom lines of this file's git log and knowledge/labs/gdlm122_runs.md for the GD runs.
