@@ -839,19 +839,23 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
 Evgeni: "reusing the same concept as the snow game one ... a ball, wave, ship, and the swing ... the skis are really pointing to the direction
 of the gameplay ... our shirt yellow or blue ... I don't want the pulses ... the vibes to be more of a night ski course with maybe some
 lighting". `node tools/nightski.js` (the layout, then the look; seconds) -> `levels/gdlm_121_night_slalom.gdlvl`, then
-`node tools/routesave.js <level>`. Test `node tests/nightski.js`. Song Glorious Morning 2 (Waterflame, CC BY-NC-SA, 554504) from 129.13 s, 150 bpm.
+`node tools/routesave.js <level>`. Test `node tests/nightski.js`. Song Glorious Morning 2 (Waterflame, CC BY-NC-SA, 554504) from 188.33 s, 150 bpm.
 
-- **Skied first, then dug** (`tools/nightski.js`): the run is found on the beats in the real physics, the piste cut round it as two smooth
-  banks. Red edge = kills (hidden saws on the drawn curve), blue edge = ice he may slide on (hidden blocks; 0.6 s after every gate, both
-  sides). Ball: every landing is an ice strip exactly where the plan lands. Wave: 45-degree legs with a pole inside each bend. Ship and swing:
-  a beam search over on-beat inputs. v3: seed 205 of 400 (no skippable press, no gate to slip past), 63 presses.
-  **The lane opens where a click has little room** (`slackPaths`): every ship / swing input is played alone 50 ms early and 50 ms late, the
-  banks, the ice and the poles leave room for each of those runs, and what is missing is taken off the bank as one soft curve. Tightest
-  press 83 ms (33 before), none under 80 (13-21 before); all presses together clear 29 ms early and 21 ms late. A press or a hold on
-  the wrong side of a mode gate is safe for 0.6 s; every wave / ship / swing gate fills the lane and is Free Mode (PHYSICS.md "Night Slalom in GD").
-- **The night** (`tools/nightlook.js`): dark blue snow in value rows, lanes that follow the banks, floodlight masts that switch on ahead of him
-  and tint each section (warm, cyan, violet, amber), a headlamp turned to where the run goes, slalom flags, chairlift, groomer, a
-  torchlight run, and a village with a crowd and fireworks at the finish. Nothing pulses or bobs; what moves goes one way at one speed.
+**v3 was rejected (2026-12-23), v4 is a new course and a new look.** His words: "the lights are way too strong", "I can't see the red pillars",
+"the gameplay is just too little of the screen", "just back and forth in the ball", "the deco is just the same across everything", "zero flow",
+"those people that have this lighting, it also looks terrible". v3 had cleared in GD and passed every check: clearing is not being good. What
+changed, and what catches it now: `tools/seeplay.js` (SMALL, LIGHTS, WASHED, SAME; run on every `wip.js put`) flags v3 three times and v4 never.
+
+- **The course** (`tools/nightski.js`, seed 9, 57 presses, tightest window 167 ms against 83): the piste is a wide hill and things stand IN it.
+  Ball: ice islands to land on in mid piste, orbs, gravity portals, the painted boxes of a snow park in the second one. Wave: long slides on
+  ice between short dives through an open forest. Then a gorge to jump as the breather, the ship down the ravine ahead of an avalanche and into a
+  cave, the park, the swing through a village street, the finish. Sections in beats: `SEC`. `--search a b` tries seeds, `--vet` prints the checks.
+- **One language for the play** (`tools/nightlook.js`): RED kills, CYAN edge holds, WHITE chevrons = click here. Same colours in every place,
+  nothing else on the piste uses them, and no added (blending) light lies over the play. The night is in the palette, not in glows.
+- **Seven places, each its own palette, props and one event**: summit, forest (long shadows, deer), ravine (the avalanche behind him), ice
+  cave, park (crowd, painted boxes), village (street, church, bulbs), finish. Colours fade over at each boundary (`PLACES`).
+- **Close, and the camera breathes**: GD zoom 1 by default, out only where the run needs it (`ZOOM`: .72 over the gorge, .84-.96 later); v3 was .75 all along.
+- An event group (the avalanche) is hidden from the start and shown when it begins: it once sat at its build spot on top of him.
 - **The skis point along his motion**: Advanced Follow 3016 on the ski group (keys 138, 339, 340), so GD turns them itself.
   `lib/vfx.js` `riders` draws the same in the viewer (it drew them straight before).
 - **The jacket** is yellow upside down, blue the right way up, and turns at portals only. Every MODE gate sets it too, to the gravity he leaves
