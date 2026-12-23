@@ -1312,3 +1312,6 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - [ ] every pad lies on its block (a spec entry stands in the middle of its cell: floor dy -12, roof dy 12): `node tools/padseat.js <level>` (rules.js "pad seat"). 32 older levels have one, mostly the auto outro's.
   - [ ] every orb is needed after hand work too: `node tools/orbneed.js <level> --all`. A pit five blocks wide is jumped without its orb; one block more, or spikes for its floor, and it is not. A robot jumps any pit, so its orb needs a low roof.
   - [ ] the ground runs on past the finish as deep as before it (forgedeco.js run-on), nothing of the background shows through under it.
+- **A way up shows its landing first, and nothing stands on a floor that is not there yet** (doll house tower, GD pictures 2026-12-23): the camera
+  starts for the next floor before the last click (tools/awkward.js `unseen`, which now reads reverse turns), and props over a hole that closes
+  behind the player are taken out (tools/doll/rooms.js `clearHole`). Not caught by a tool in other levels yet: furniture hanging in a hole.
