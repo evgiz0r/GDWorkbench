@@ -136,10 +136,16 @@ Result (laptop, 2026-12-13, 20.2 s with Ichor): PULSE = 497 in every form (key 3
 its set scale), 236, 50 (0.29x-1.2x), 148, 405. STILL = 1764, 1765, 222, 1293, 211. Fix: tools/io.js writeGdlvl swaps every 497
 for 1764 (an 8-unit disk) at scale x 6.25 on every write (GDLM_STILLDISK=0 = off); growpulse.js NATIVE flags the pulsing ids.
 
-## fxkit lab (GDLM fxkit lab, tools/fxkitlab.js, 2026-12-23)
+## fxkit lab and fxmodes lab (tools/fxkitlab.js, tools/fxmodeslab.js, 2026-12-23)
+Both played in GD 2026-12-23, one attempt each, no install, both cleared. fxkit lab: 10.7 s, all 14 effects of tools/fxkit.js, 32 shots.
+fxmodes lab: 18.6 s, a room per mode, size, speed and gravity, one marker per event number (3604 key 430, 1-74), the small trail through
+all of them. `node tools/fxmodeslab.js --vs <log>` prints each room's events and the trail's offset; `node tools/fxvs.js
+levels/lab/gdlm_fxkit_lab.probe.json <log>` the positions. Summary: knowledge/labs/gdlm_fxkit_labs.txt.
+- **Event listeners fire again every time**, no multi-activate key needed, in every mode. Numbers per mode: the summary file.
+- **One landing code a landing** (4 mostly, 5 for a hard one), so a listener names all of 1-5. **A robot's jump is 13**, not 12.
+- **The small trail stays on the player** in every mode, size, speed and gravity (within 3.3 units).
+- **Seen only in GD, fixed in fxkit:** the landing light was drawn under the platform (a layer's blending pieces go under its plain ones);
+  platforms made of small pieces fade at the screen's sides (keys 64 and 67); the hanging stones left a gap when they dipped; the light
+  round the lightning was a hard band; path marks lay over the orb.
+- Positions differ from the viewer by at most one drawn frame of the move.
 
-Question: do event triggers (3604) fire again on every landing / jump / orb when they carry no multi-activate key, so each platform
-answers each time; does the particle streak (2065 riding by advanced follow 3016) sit right behind the player in cube and ship; do the
-portal doors, the thin lightning and the near-black cut look as in the viewer? 10.7 s, cube then ship, all 14 effects of tools/fxkit.js.
-Status: built, clears in the sim, waiting on his go. `node tools/probe.js play file:levels/lab/gdlm_fxkit_lab.gdlvl` with shots at the
-landings. If a listener fires once only: set the multi-activate key in fxkit `listener`.
