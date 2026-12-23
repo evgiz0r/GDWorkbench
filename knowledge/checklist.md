@@ -1305,3 +1305,7 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   - [ ] one place turns into the next by itself (a wipe, strokes, a colour), not through an object standing in the way. Not caught by a tool yet.
   - [ ] no section under about 5 s, most 8 s. `tools/awkward.js` "short" only knows one second; look at the mode list.
   - [ ] halfway through a section something turns (light, colour), and something behind the play moves with the beat.
+- **Seen in GD's own pictures of the full Hellgate, 2026-12-23**
+  - [ ] every pad lies on its block (a spec entry stands in the middle of its cell: floor dy -12, roof dy 12): `node tools/padseat.js <level>` (rules.js "pad seat"). 32 older levels have one, mostly the auto outro's.
+  - [ ] every orb is needed after hand work too: `node tools/orbneed.js <level> --all`. A pit five blocks wide is jumped without its orb; one block more, or spikes for its floor, and it is not. A robot jumps any pit, so its orb needs a low roof.
+  - [ ] the ground runs on past the finish as deep as before it (forgedeco.js run-on), nothing of the background shows through under it.

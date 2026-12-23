@@ -516,4 +516,8 @@ His notes in one line each, and what answers them now (level and shared tool):
   a spike, so it took the robot's clicks out: that part has its own floor with pits now.
 - Room for a hand (`edgecentre.js --soon`, new): 7 clicks had 1 tick or less. Out of the wave at 106 s the floor is level behind the gate now, two ramps
   lead up to the ledge at 135 s, the ship at 131-136 s is re-timed (1 tick -> 5). 0 left; rules.js "no room" says it for every level.
+- **Cleared in real GD** on the first attempt, 60 fps (commit 7fd3f6cf, `knowledge/labs/gdlm121_full_run11.txt`). Cleaned up after its pictures: pads on
+  their blocks (`tools/padseat.js`, rules.js "pad seat"), the gate at 106 s inside its opening, no hole under the finish (`forgedeco.js` carries on the last
+  FULL column), 6 single boxes and an untouched pad out. `orbneed.js --all`: 31 orbs had 4 a player could skip, now 30 with 0. Same route but for one
+  robot click at 33.5 s; this last step is not played in GD.
 - Left as is: 2.1 to 2.6 s with no click at 13.6, 122.9 and 179.6 s (a pad or the way into the wave plays them), two hops in the second wave that a tap can kill.

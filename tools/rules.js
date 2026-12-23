@@ -40,6 +40,7 @@
 //   portal stack   mode, speed and gravity portals drawn on top of each other at one gate (tools/portalstack.js; full Hellgate in GD, 2026-12-23)
 //   corner pinch   structures that touch only by a corner, outlines crossed there (tools/cornerpinch.js; full Hellgate in GD, 2026-12-23)
 //   notches        a narrow notch left in a roof / floor where a flying section's wall meets the join (tools/roofpocket.js; Hellgate 1:34 v25 2026-12-22)
+//   pad seat       pads hanging off the block they belong to (tools/padseat.js; GD pictures of the full Hellgate 2026-12-23)
 //   lone blocks    one or two blocks hanging in the air, touching nothing (tools/loneblock.js; Hellgate 1:34 v25 2026-12-22)
 //   slope trap     a hazard right where a slope ends (CREST), or a slope whose way past a hazard is a reflex (TRAP) (tools/slopetrap.js; Evgeni 2026-12-12)
 //   open gate      a mode change out of a flying mode in open air, not through a corridor (tools/opengate.js; Evgeni 2026-12-12)
@@ -486,6 +487,7 @@ function collect(file, opts) {
   rule("portal stack", () => add("portal stack", require("./portalstack.js").ofLevel(L.level.objects).map(q => `x ${Math.round(q.a.x)} (block ${Math.floor(q.a.x / 30)}): portals ${q.a.id} and ${q.b.id} drawn on top of each other, ${q.gap} units apart`)));
   route("corner pinch", ({ sol }) => { add("corner pinch", ((rw, CP) => CP.ofLevel(GD, rw, GD.run(rw, sol.events).path))(GD.makeWorld(L.level.objects, L.level.header), require("./cornerpinch.js")).map(q => `block ${q.c}, row ${q.r}: two ${q.side} pieces touch only by a corner`)); });
   route("notches", ({ sol }) => { add("notches", ((rw, RP) => RP.ofLevel(GD, rw, GD.run(rw, sol.events).path))(GD.makeWorld(L.level.objects, L.level.header), require("./roofpocket.js")).map(q => q.side === "point" ? `block ${q.c}: a rock point hanging to row ${q.r} right before the portal at block ${q.exit}` : `blocks ${q.c}-${q.e}, row ${q.r}: a ${q.cells.length}-cell notch in the ${q.side} at the way out at block ${q.exit}`)); });
+  rule("pad seat", () => add("pad seat", require("./padseat.js").hanging(GD, L.level.objects).map(p => `block ${(p.x / 30).toFixed(1)}: a pad ${p.gap == null ? "with nothing to lie on" : p.gap + " units off its surface"}`)));
   rule("lone blocks", () => add("lone blocks", require("./loneblock.js").ofLevel(GD, L.level.objects).map(c => `block ${c[0][0]}, row ${c[0][1]}: ${c.length > 1 ? "two blocks" : "one block"} alone in the air`)));
   // structure deco hanging over empty cells (2026-12-20, GDLM 120 room 7: a fixer block dressed with a 4-row strip; tools/decoair.js)
   route("deco over air", ({ sol }) => { add("deco over air", (h => h.filter(q => { const p = q.o.props || {}; return 30 * +(p[32] || 1) * +(p[128] || 1) <= 31; }).map(q => `block ${(q.o.x / 30).toFixed(1)}, row ${(q.o.y / 30).toFixed(1)}: a one-block design strip over ${q.cells.length} empty cell(s) (tools/decoair.js --fix --narrow)`))(require("./decoair.js").over(L.level, sol.events))); });
