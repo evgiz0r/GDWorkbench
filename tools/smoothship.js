@@ -83,6 +83,8 @@ function make(o, X) {
   const bLo = s.floorY, bHi = s.ceilY, half = 15 + m + 8;   // the band GD gives (its zoom), the room the walls need round the path
   const yMin = bLo + half + 6, yMax = bHi - half - 6; if (yMax - yMin < 60) return fail(4);
   // ---- the target line: legs
+  // o.legs: how steep, so how short, a leg is -- more holds and releases for the same height (Evgeni 2026-12-23: "more
+  // holds/releases in ship/wave as we said"; 1 = before)
   const pts = [[0, clamp(s.y, yMin, yMax)], [2, clamp(s.y, yMin, yMax)]];
   const gateNear = c => gates.some(g => c > g.c - 2.2 && c < g.c + 2.2);
   let c = 2, y = pts[1][1], dir = R() < 0.5 ? 1 : -1;
@@ -92,7 +94,7 @@ function make(o, X) {
     const lo = Math.max(yMin, y - span * 30), hi = Math.min(yMax, y + span * 30);
     const want = Math.max(1.5, R() * span) * 30 * dir; let ny = clamp(y + want, lo, hi);
     if (Math.abs(ny - y) < 45) { dir = -dir; ny = clamp(y + Math.max(1.5, R() * span) * 30 * dir, lo, hi); }
-    const slope = mix(0.45, 0.85) * (0.75 + R() * 0.5), len = Math.abs(ny - y) / 30 / slope;
+    const slope = Math.min(1.15, mix(0.45, 0.85) * (o.legs ?? 1.35) * (0.75 + R() * 0.5)), len = Math.abs(ny - y) / 30 / slope;
     let nc = c + len; const g = gates.find(q => q.c - 2.2 > c && q.c - 2.2 < nc); if (g) { nc = g.c - 2.2; ny = y + (ny - y) * (nc - c) / len; }
     c = nc; y = ny; pts.push([c, y]); dir = -dir; }
   const target = cc => { if (cc <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (cc <= pts[i][0]) { const [a, ya] = pts[i - 1], [b, yb] = pts[i]; return ya + (yb - ya) * (cc - a) / Math.max(1e-6, b - a); } return pts[pts.length - 1][1]; };
