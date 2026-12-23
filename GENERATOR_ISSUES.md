@@ -287,7 +287,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 254. [thrown] needs orbskip -- 0: 0% of 51435 seeds; stepball 2%, stepcube 3%, stepspider 1%
 255. [thrown] wave too open -- 0: 0% of 51435 seeds; motifwave 2%
 ```
-(2026-12-23 11:12 UTC, `node tools/genissues.js write`)
+(2026-12-23 11:18 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)

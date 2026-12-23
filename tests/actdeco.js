@@ -16,6 +16,14 @@ const ch = q => [21, 22, 23].map(k => +q.props[k] || 0); assert(n.every(q => ch(
 assert(n.every(q => String(q.props[57] || "").split(".").every(g => +g <= 9999)), "groups GD has");
 assert(!n.some(q => [50, 236, 497, 148, 405].includes(q.id)), "nothing GD pulses by itself");
 const sky = i => A.palette(A.LOOKS[acts[i].look]); assert.notDeepStrictEqual(sky(0), sky(1), "each act has its own colours");
+// every skin, the names of the first version too, and a light behind the player ("tail", "slash": his 2026-12-23 "too crude") asked for by an old brief changes nothing
+const names = Object.keys(A.SKINS), act2 = (l, fx) => F.dress(level, F.optionsFor(GD, level, [], { ...base, dress: { style: "forge", acts: l.map((k, i) => ({ t: i * 5.8, look: "war", skin: k, fx })) } })).objects;
+const n2 = act2(names.slice(4), []); assert(n2.length > 1000 && n2.every(q => ch(q).every(c => c <= 1014) && String(q.props[57] || "").split(".").every(g => +g <= 9999)), "the other four skins");
+for (const [old, now] of Object.entries(A.ALIAS)) assert.strictEqual(act2([old], []).length, act2([now], []).length, old + " is " + now);
+assert.strictEqual(act2(["vein"], ["tail", "slash"]).length, act2(["vein"], []).length, "tail and slash draw nothing");
+for (const [k, v] of Object.entries(A.HAZ)) assert(A.SKINS[k] && v.length === 2, "hazards for " + k);
+// every group that is moved or turned holds something (triggers for nothing cost as much as an object)
+{ const has = new Set(); for (const q of n) for (const g of String(q.props[57] || "").split(".")) has.add(+g); const idle = n.filter(q => (q.id === 901 || q.id === 1346) && !has.has(+q.props[51])); assert(idle.length < 20, "triggers with nothing to move: " + idle.length); }
 // every palette is a night: the top of its sky stays dark
 for (const [k, L] of Object.entries(A.LOOKS)) assert(Math.max(...L.AIR[0]) < 90, k + " has a dark sky at the top");
 // motif waves: planned presses, 45-degree walls and D tiles only where it slides, the same piece for the same seed
