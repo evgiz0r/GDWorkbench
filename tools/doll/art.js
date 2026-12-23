@@ -163,7 +163,7 @@ function dress(plan, T, L) {
   const at = t => { const p = T.path[Math.max(0, Math.min(N, Math.round(Math.min(t, tHome) * TPS)))], k = T.at(p.x), f = floors[k]; return T.x(p.x, k) + f.dir * 72; }, cy = t => { const k = kAt(Math.min(t, tHome)), f = floors[k]; return k === n - 1 ? f.y0 + 118 : (f.y0 + f.y1) / 2; };
   const soft = (fn, t, w) => { let s = 0, q = 0; for (let i = -8; i <= 8; i++) { const u = i / 8.5, k = 1 + Math.cos(Math.PI * u); s += k * fn(t + u * w); q += k; } return s / q; }, END = [cx + 20, ry + 200], ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
   const cam = t => { const x = soft(at, t, 0.5), y = Math.min(soft(cy, t, 0.8), soft(low, t, 0.1) + 160 / ZOOM(kAt(t)) - FOOT), e = ease((t - tHome - 0.35) / 2.4); return [x + (END[0] - x) * e, y + (END[1] - y) * e]; };
-  const STEP = 0.25, CAM0 = 0.75; for (let t = CAM0; t < tEnd - 0.1; t += STEP) { const a = c.group(), [X, Y] = cam(t + STEP); out.push(K.obj(211, X, Y, { groups: [MACH, a], props: { 135: "1" } })); on(t, x => K.trig(1914, x, { 71: String(a), 10: String(STEP), 30: "0", 85: "2" })); }
+  const STEP = 0.25, CAM0 = 0.75; for (let t = CAM0; t < tEnd - 0.1; t += STEP) { const a = c.group(), [X, Y] = cam(t + STEP); out.push(K.obj(211, X, Y, { groups: [MACH, G.unseen, a], props: { 135: "1" } })); on(t, x => K.trig(1914, x, { 71: String(a), 10: String(STEP), 30: "0", 85: "2" })); }
   trg.push(FX.T.zoom(-12, ZOOM(0), 0), FX.T.hideGameUI(-2), K.trig(1819, -11, {})); on(CAM0, x => FX.T.zoom(x, ZOOM(0), 0)); for (let k = 1; k < n; k++) if (Math.abs(ZOOM(k) - ZOOM(k - 1)) > 0.001) on(cut[k] - 0.45, x => FX.T.zoomE(x, ZOOM(k), 0.9, 1)); on(tHome + 0.35, x => FX.T.zoomE(x, 0.4, 2.4, 1));
 
   // ---- put together
