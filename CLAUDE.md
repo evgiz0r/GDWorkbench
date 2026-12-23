@@ -888,6 +888,10 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **`tools/cornerpinch.js <level> | <spec> --route r --write`** -- structures that touch only by a corner (a ceiling that steps down where the next
   block starts): crossed outlines and a scrap of trim over the first spike, seen in GD's screenshots of the full Hellgate at 19 s and 43 s
   (2026-12-23); filled behind the corner, away from the play; typebuild does it (`brief.pinchCorners: false` = off); rules.js "corner pinch".
+- **`tools/handround.js <spec> --route r [--write]` -- the hand's round, by itself** (Evgeni 2026-12-23: "everything ... to be for everyone for
+  later"): joinseal, sawblock, sealedhaz, gateopen, mustplay, cornerpinch, curvejoin and camplan on any built spec, each step kept only while
+  the route clears and no mode change got worse (~45 s for Hellgate 1:34); typebuild --run does it on every new level (`brief.handRound: false` =
+  off); test `node tests/handround.js`.
 - **`tools/curvejoin.js <spec> --route r [--write]`** -- a smooth corridor's curved wall that stops a few columns short of the next structure gets a
   pillar, a loose stub of its line goes out (full Hellgate at 54, 67, 93 and 94 s, 2026-12-23); typebuild does it (`brief.curveJoin: false` = off).
 - **`tools/roofpocket.js <level> [--route r.json]`** -- narrow notches left in a roof / floor where a flying section's wall meets the join (Evgeni 2026-12-21: "fixing the bad structures all over the place"); typebuild fills them flush with D tiles while the route still clears (`brief.notchFill: false` = off); rules.js "notches"; test `node tests/roofpocket.js`.
