@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node tools/desktopchaos.js [--vet] [--plan] [--out x.gdlvl]    -> levels/gdlm_125_desktop_chaos.gdlvl + .planned.json
+// node tools/desktopchaos.js [--vet [i/n]] [--plan] [--out x.gdlvl]    -> levels/gdlm_125_desktop_chaos.gdlvl + .planned.json
 //
 // GDLM 125 Desktop chaos (DESKTOP.md; Evgeni 2026-12-23 picked it out of the four samples of CONCEPTS.md): he is a file that got loose on
 // somebody's computer, the mouse pointer is after him, and every program turns him into what it handles. Desktop and pop-ups (cube), the drawing
@@ -12,39 +12,42 @@ if (require.main === module) require("./heavy.js").claim();
 const { GD } = require("./io.js"), BP = require("../lib/beatplan.js"), CK = require("./conceptkit.js"), { Fold } = require("../lib/foldplan.js"), { O, HIDE, saw } = BP;
 const SONG = CK.songAt("547615", 48), per = SONG.period, Y0 = 330, B = 30, row = r => Y0 + r * B;
 const BASE = "levels/gdlm_125_desktop_chaos.gdlvl";
-const S = { POP: 16, PAINT: 32, COPY: 54, MAIL: 72, SCAN: 96, UNDO: 112.6, TRASH: 111, REDO: 128.6, MUSIC: 129.4, WAIT: 144, CRASH: 160, CHAT: 176, STOP: 192, END: 204 };
+const S = { POP: 16, PAINT: 32, COPY: 54, MAIL: 72, SCAN: 96, UNDO: 112.6, TRASH: 107, BALL: 118.2, REDO: 128.6, MUSIC: 129.4, UFO: 134.3, WAIT: 144, CRASH: 160, CHAT: 176, STOP: 192, END: 204 };
 
 function play() {
   const P = BP.plan({ GD, period: per, t0: SONG.t0, y: Y0 + 15, speed: "1x", mode: "cube", name: "desktop chaos" }), mark = {}, on = () => Math.round((P.on().y - Y0) / B * 2) / 2, step = n => { if (process.env.PLAN) console.log(n, "beat", P.beatNow().toFixed(2), "row", ((P.state().y - Y0) / B).toFixed(1), P.state().mode); mark[n] = P.path.length; };
   const G = (y, s, e, q = {}) => P.ground(s.map(([b, w, a]) => a && a.y != null ? [b, w, { ...a, y: a.y + y }] : [b, w, a]), e, { base: Y0, ...q });
+  // over a gate: something to come to rest on for a player who comes through it with the button down
+  const roof = (r, a, b) => { const g = P.gates.filter(q => !q.speed).pop(); P.pad(g.x + a, g.x + b, row(r), -1, { b: g.b }); };
   // the desktop, then the pop-ups: three steps up and an orb, twice, as the drums do
   G(0, [[4, "jump", { y: 1 }], [5.5, "jump", { y: 0 }], [7, "jump", { y: 1.5 }], [8.5, "jump", { y: 1.5, spikes: 1 }], [10, "fall", { y: 0 }], [11, "jump", { y: 1 }], [12.5, "jump", { y: 2 }], [14, "jump", { y: 2, spikes: 1 }],
-    [16, "jump", { y: 3 }], [17, "jump", { y: 4 }], [18, "jump", { y: 5 }], [19, "jump"], [19.6, "yellow", { y: 6 }], [21.5, "fall", { y: 3 }], [23, "jump", { y: 4 }], [24, "jump", { y: 5 }], [25, "jump", { y: 6 }], [26, "jump"], [26.6, "yellow", { y: 7 }], [28.5, "jump", { y: 7, spikes: 1 }], [30, "jump", { y: 8 }]], S.PAINT); step("desk");
+    [16, "jump", { y: 3 }], [17, "jump", { y: 4 }], [18, "jump", { y: 5 }], [19, "jump"], [19.6, "yellow", { y: 6 }], [21.5, "jump", { y: 4 }], [23, "jump", { y: 4 }], [24, "jump", { y: 5 }], [25, "jump", { y: 6 }], [26, "jump"], [26.6, "yellow", { y: 7 }], [28.5, "jump", { y: 7, spikes: 1 }], [30.4, "jump", { y: 8 }]], S.PAINT); step("desk");
   // the drawing program: a phrase of the drop (0, 0.75, 2, 3) and its answer, then both upside down
   const legs = (b, up, ls) => ls.map(l => { b = +(b + l).toFixed(3); const q = [b, up ? "u" : "d"]; up = !up; return q; });
   P.gate("wave", S.PAINT, { slide: 33.1, tall: 5 }); P.wave([[33.1, "s"], ...legs(33.1, true, [0.9, 1, 1, 0.75, 1.25, 1, 1, 0.5, 0.5, 1, 1, 1]), ...legs(44, false, [0.75, 1.25, 1, 1, 0.5, 0.5, 1, 1, 1, 0.6, 0.7]), [S.COPY - 0.1, "s"]]); P.setOn(P.pads[P.pads.length - 1]); step("paint");
   // copying: he is the file, twice through a bar that fills behind him
   P.gate("cube", S.COPY, { tall: 5 }); P.upTo(P.tickOf(S.COPY) + 25); let y = on();
-  G(y, [[56, "jump"], [56.7, "dash", { hold: 2.6, y: 0 }], [60.5, "jump", { y: 1 }], [61.5, "jump", { y: 2 }], [62.5, "jump", { y: 2, spikes: 1 }], [64, "jump"], [64.7, "dash", { hold: 2.6, y: 2 }], [68.5, "jump", { y: 3 }], [69.5, "jump", { y: 4 }], [70.8, "jump", { y: 4, spikes: 1 }]], S.MAIL); step("copy");
+  G(y, [[55, "jump", { y: 0, spikes: 1 }], [56, "jump"], [56.7, "dash", { hold: 2.6, y: 0 }], [60.5, "jump", { y: 1 }], [61.5, "jump", { y: 2 }], [62.5, "mini"], [63.6, "jump"], [64.25, "dash", { hold: 2.6, y: 2 }], [67.4, "jump", { y: 2.5 }], [68.2, "jump", { y: 3 }], [69.05, "jump", { y: 3, spikes: 1 }], [69.9, "big"], [71, "jump", { y: 3, spikes: 1 }]], S.MAIL); step("copy");
   // the mail: long holds and long glides, a calm in the middle, then the junk
-  const m = P.state().y; P.gate("ship", S.MAIL, { floor: 90, tall: 5 }); P.fly("ship", S.SCAN, { way: [[72, m + 10], [73.5, m + 100], [75, m + 10], [76.5, m + 130], [78, m + 60], [81, m + 80], [82.5, m + 190], [84, m + 90], [85.5, m + 200], [87, m + 70], [88.5, m + 180], [90, m + 60], [91.5, m + 160], [93, m + 70], [94.8, m + 130]], tol: 34, amp: 170, gap: 0.5 }); step("mail");
+  const m = P.state().y; P.gate("ship", S.MAIL, { floor: 90, tall: 5 }); const LONG = { tol: 34, amp: 170, gap: 0.5 }, mail = [[72, m + 10], [73.5, m + 100], [75, m + 10], [76.5, m + 130], [78, m + 60], [81, m + 80], [82.5, m + 190], [84, m + 90], [85.5, m + 200], [87, m + 70], [88.5, m + 180], [90, m + 60], [91.5, m + 160], [93, m + 70], [94.8, m + 130]];
+  P.fly("ship", 84, { way: mail, ...LONG, quiet: 0, endV: 0, endY: 30, release: false }); P.speed("2x", 84.2); P.fly("ship", S.SCAN, { way: mail, ...LONG }); step("mail");
   // the scanner: he is the bug
-  y = Math.round((P.state().y - 40 - Y0) / B * 2) / 2; P.setOn(P.pad(P.state().x - 20, P.state().x + 330, row(y), 1, { b: S.SCAN })); P.gate("spider", S.SCAN, { tall: 5 });
-  G(y, [[97.5, "jump", { y: 5 }], [98.5, "jump", { y: 1 }], [100, "jump", { y: 4.5 }], [101, "jump", { y: 0 }], [102, "jump", { y: 3.5 }], [103, "jump", { y: 0 }], [104.5, "jump", { y: 5 }], [105.5, "jump", { y: 1 }], [107, "jump", { y: 4.5 }], [108, "jump", { y: 0 }], [109, "jump", { y: 3.5 }], [110, "jump", { y: 0 }]], S.TRASH); step("scan");
+  y = Math.round((P.state().y - 40 - Y0) / B * 2) / 2; P.setOn(P.pad(P.state().x - 20, P.state().x + 330, row(y), 1, { b: S.SCAN })); P.gate("spider", S.SCAN, { tall: 5 }); P.speed("1x", S.SCAN + 0.3); roof(y + 5, -50, 130);
+  G(y, [[97.5, "jump", { y: 5 }], [98.5, "jump", { y: 1 }], [100, "jump", { y: 4.5 }], [101, "jump", { y: 0 }], [102, "jump", { y: 3.5 }], [103, "jump", { y: 0 }], [104.5, "jump", { y: 5 }], [105.5, "jump", { y: 0 }]], S.TRASH); step("scan");
   // UNDO throws him back the way he came, one floor higher: a ball on its way to the bin
-  P.gate("cube", S.TRASH, { tall: 5 }); G(y, [[112, "bigpad"], [112.8, "red", { y: 9.5 }]], 115); step("undo"); P.gate("ball", 115, { tall: 5 });
-  G(y + 9.5, [[116, "jump", { y: 4 }], [117, "jump", { y: 0 }], [118, "jump", { y: 4.5 }], [119, "jump", { y: 1 }], [120.2, "jump", { y: 5 }], [121.5, "jump", { y: 1 }], [122.5, "jump", { y: 4 }], [123.5, "jump", { y: 0 }], [124.7, "jump", { y: 4.5 }], [126, "jump", { y: 0.5 }]], 127); step("trash");
+  P.gate("cube", S.TRASH, { tall: 5 }); G(y, [[108.4, "jump", { y: 1 }], [109.6, "jump", { y: 1 }], [110.8, "jump", { y: 0, spikes: 1 }], [112, "bigpad"], [112.8, "red", { y: 9.5 }], [115.2, "jump", { y: 9.5, spikes: 1 }], [116.6, "jump", { y: 10.5 }]], S.BALL); step("undo"); P.gate("ball", S.BALL, { tall: 5 }); const t = on(); roof(t + 4.5, 10, 190);
+  G(t, [[119.2, "jump", { y: 4.5 }], [120.2, "jump", { y: 0.5 }], [121.2, "jump", { y: 5 }], [122.2, "jump", { y: 1 }], [123.1, "jump", { y: 4 }], [124, "jump", { y: 0 }], [125, "jump", { y: 4.5 }], [126, "jump", { y: 0.5 }]], 127); step("trash");
   // REDO, and up again: the music player, a hop over every bar
-  P.gate("cube", 127, { tall: 5 }); y = on(); G(y, [[128, "bigpad"], [128.8, "red", { y: 9.5 }]], 131); step("redo"); P.gate("ufo", 131, { floor: 90, tall: 5 });
-  const u = row(y + 9.5) + 15; P.fly("ufo", S.WAIT, { way: [[131, u + 10], [133, u + 90], [134, u + 30], [135.5, u + 110], [137, u + 20], [138.5, u + 120], [140, u + 40], [141.5, u + 110], [143.6, u + 60]], tol: 30, amp: 150, gap: 0.5 }); step("music");
+  P.gate("cube", 127, { tall: 5 }); y = on(); G(y, [[128, "bigpad"], [128.8, "red", { y: 9.5 }], [131.8, "jump", { y: 10.5 }], [133, "jump", { y: 9.5 }]], S.UFO); step("redo"); P.gate("ufo", S.UFO, { floor: 90, tall: 5 });
+  const u = row(y + 9.5) + 15; P.fly("ufo", S.WAIT, { way: [[134.3, u + 30], [135.5, u + 100], [137, u + 20], [138.5, u + 120], [140, u + 40], [141.5, u + 110], [143.6, u + 60]], tol: 30, amp: 150, gap: 0.5 }); step("music");
   // PLEASE WAIT: the segments of a loading wheel that turns under him
-  y = Math.round((P.state().y - 40 - Y0) / B * 2) / 2; P.setOn(P.pad(P.state().x - 20, P.state().x + 330, row(y), 1, { b: S.WAIT })); P.gate("cube", S.WAIT, { tall: 5 });
+  y = Math.round((P.state().y - 40 - Y0) / B * 2) / 2; P.setOn(P.pad(P.state().x - 20, P.state().x + 330, row(y), 1, { b: S.WAIT })); P.wheel = row(y); P.gate("cube", S.WAIT, { tall: 5 });
   G(y, [[145.5, "jump", { y: 1 }], [147, "jump", { y: 0 }], [148.5, "jump", { y: 1 }], [149.6, "jump", { y: 1, spikes: 1 }], [151, "fall", { y: 0 }], [152, "jump", { y: 0, spikes: 1 }], [153, "jump", { y: 1 }], [154, "jump", { y: 2 }], [155, "jump", { y: 3 }], [156, "jump", { y: 3, spikes: 1 }], [157.2, "fall", { y: 1 }], [158.5, "jump", { y: 1, spikes: 1 }]], S.CRASH); step("wait");
   // the crash: the drawing's phrase again, faster, through windows that leave trails
   P.gate("wave", S.CRASH, { slide: 161, tall: 5 }); P.speed("2x", 160.4); P.wave([[161, "s"], ...legs(161, true, [0.75, 0.75, 0.75, 0.75, 1, 1, 0.75, 1, 0.5, 0.5, 0.75, 0.75, 1, 1, 1, 1, 0.75, 0.75]), [S.CHAT - 0.1, "s"]]); P.setOn(P.pads[P.pads.length - 1]); step("crash");
   P.gate("robot", S.CHAT, { tall: 5 }); P.upTo(P.tickOf(S.CHAT) + 25); y = on();
-  G(y, [[177.5, "jump", { y: 1, hold: 0.3 }], [179, "jump", { y: 2.5, hold: 0.5 }], [180.6, "jump", { y: 3, hold: 0.3 }], [181.8, "jump", { y: 3, spikes: 1, hold: 0.3 }], [183.2, "jump", { y: 5.5, hold: 0.5 }], [184.7, "jump", { y: 6, hold: 0.3 }], [186, "jump", { y: 7, hold: 0.3 }], [187.4, "jump", { y: 9, hold: 0.5 }], [189, "jump", { y: 9, spikes: 2, hold: 0.5 }], [190.7, "fall", { y: 8 }]], S.STOP); step("chat");
-  P.gate("cube", S.STOP, { tall: 5 }); P.speed("1x", S.STOP + 0.2); P.grow(P.on(), P.xAt(S.END) + 700); P.upTo(P.tickOf(S.END)); step("end"); P.mark = mark;
+  G(y, [[177.5, "jump", { y: 1, hold: 0.3 }], [179, "jump", { y: 2.5, hold: 0.5 }], [180.6, "jump", { y: 3, hold: 0.3 }], [181.8, "jump", { y: 3, spikes: 1, hold: 0.3 }], [183.2, "jump", { y: 5.5, hold: 0.5 }], [184.7, "jump", { y: 6, hold: 0.3 }], [186, "jump", { y: 7, hold: 0.3 }], [187.4, "jump", { y: 9, hold: 0.5 }], [189, "jump", { y: 9, spikes: 2, hold: 0.5 }], [190.5, "jump", { y: 8, hold: 0.3 }]], S.STOP); step("chat");
+  P.gate("cube", S.STOP, { tall: 5 }); P.speed("1x", S.STOP + 0.2); y = on(); G(y, [[193, "jump", { y: 0, spikes: 1 }], [194.2, "jump", { y: 0, spikes: 1 }], [198.8, "jump", { y: 0, spikes: 1 }]], S.END, { tail: 700 }); P.upTo(P.tickOf(S.END)); step("end"); P.mark = mark;
   return P;
 }
 
@@ -60,17 +63,18 @@ function reach(P, b0, b1) {
 
 // the level where it stands: folded at UNDO and REDO, dead pixels under and over him everywhere, and one shared shelf between two storeys
 function layout() {
-  const P = play(), F = new Fold(P, [S.UNDO, S.REDO]), E0 = BP.edges(P, { slack: { foot: { reach: 150, lo: 130, hi: 200 } } }), last = P.path[P.path.length - 1], [xa, xb] = F.at;
+  const P = play(), F = new Fold(P, [S.UNDO, S.REDO]), E0 = BP.edges(P, { slack: { foot: { reach: 150, lo: 130, hi: 200 }, ufo: { reach: 55, slack: 40 } } }), last = P.path[P.path.length - 1], [xa, xb] = F.at;
   // the shelves: half way between the highest thing of one storey and the lowest of the next, by world x
   const back = (X, k) => { const x0 = [0, xa, xb][k], d = k === 1 ? -1 : 1; return x0 + d * (X - F.x(x0 + (k ? 1 : 0), k)); }, flown = x => ["ship", "wave", "ufo", "swing"].includes(E0.modeAt(x));
-  const at = (k, X) => P.pads.filter(p => { if (F.part((p.x0 + p.x1) / 2) !== k) return false; const a = F.x(p.x0, k), b = F.x(p.x1, k); return X > Math.min(a, b) - 160 && X < Math.max(a, b) + 160; }).map(p => p.y), memo = new Map();
+  const at = (k, X) => P.pads.filter(p => { if (F.part((p.x0 + p.x1) / 2) !== k) return false; const a = F.x(p.x0, k), b = F.x(p.x1, k); return X > Math.min(a, b) - 200 && X < Math.max(a, b) + 200; }).map(p => p.y), memo = new Map();
   const shelfAt = (k, X) => { const lowTop = Math.max(...at(k, X)), up = at(k + 1, X), x = back(X, k + 1); if (!isFinite(lowTop)) return null; if (flown(x)) return E0.lo(x) - 48; return up.length ? (lowTop + Math.min(...up)) / 2 : null; };
   const shelf = [0, 1].map(k => X => { const c = k * 1e6 + Math.round(X / 6); if (!memo.has(c)) memo.set(c, shelfAt(k, Math.round(X / 6) * 6)); return memo.get(c); }), X0 = F.x(xb, 1), X1 = F.x(xa, 0);
   // (a flown storey keeps the room it needs; the roof under it, saws and all, stays below)
   const clamp = (x, dir) => { const k = F.part(x), X = F.x(x, k), e = dir < 0 ? E0.lo(x) : E0.hi(x); if (X < X0 - 200 || X > X1 + 60) return e; const s = dir > 0 ? k < 2 && shelf[k](X) : k > 0 && !flown(x) && shelf[k - 1](X); return s ? dir > 0 ? Math.min(e, s) : Math.max(e, s) : e; };
-  const E = { ...E0, lo: x => clamp(x, -1), hi: x => clamp(x, 1) }, q = BP.solids(GD, P, E, { thorns: { r: 14 }, guards: { past: 1, r: 17 } }), way = reach(P, 110, 134).map(([x, y]) => [F.x(x), y]);
+  const E = { ...E0, lo: x => clamp(x, -1), hi: x => clamp(x, 1) }, near = (way, x, y, r) => way.some(p => Math.hypot(p[0] - x, p[1] - y) < 21 + r), turns = reach(P, 110, 134), way = turns.map(([x, y]) => [F.x(x), y]);
+  const q = BP.solids(GD, P, E, { thorns: { r: 14 }, guards: { past: 1, r: 17, early: [24] }, free: (x, y, r) => !near(turns, x, y, r) });
   // a killing edge of one storey never stands where he passes on another
-  const objects = F.objects(q.objects).filter(o => String(o.id) !== "1705" || !way.some(p => Math.hypot(p[0] - o.x, p[1] - o.y) < 15 + 6 + 32.3 * (+o.props["32"] || 1)));
+  const objects = F.objects(q.objects).filter(o => String(o.id) !== "1705" || !near(way, o.x, o.y, BP.SAW_R * (+o.props["32"] || 1)));
   return { P, F, E, S, last, X0, X1, objects, guards: q.guards, thorns: q.thorns, header: P.header, events: P.events, path: F.path(), way, shelf, song: SONG, Y0 };
 }
 
@@ -79,7 +83,8 @@ if (require.main === module) {
   if (process.argv.includes("--plan")) process.env.PLAN = "1";
   const L = layout(), b = t => (t / 240 - L.P.t0) / per, r = GD.run(GD.makeWorld(L.objects, L.header), L.events), e = r.path[r.path.length - 1]; if (L.P.tight) console.log("tight landings (beat, units over):", JSON.stringify(L.P.tight));
   console.log(r.done ? "clears" : `DIES at beat ${b(r.path.length).toFixed(2)} x ${Math.round(e.x)} row ${((e.y - Y0) / 30).toFixed(1)} ${r.why}`, L.objects.length, "objects", L.guards.length, "guards", L.thorns.length, "thorns", (L.path.length / 240).toFixed(1) + " s");
-  if (process.argv.includes("--vet")) { const v = BP.vet(GD, L.objects, L.header, L.events, { t0: L.P.t0, period: per }); console.log("skips", v.skips.join(" ") || "none", "| windows", v.wins.map(w => w.b + (w.up ? "u" : "") + ":" + w.ms).join(" "));
+  if (process.argv.includes("--vet")) { // (i/n: a share of the presses, so n runs side by side do them all)
+    const share = (process.argv[process.argv.indexOf("--vet") + 1] || "").split("/").map(Number), part = share.length === 2 ? share : null, v = BP.vet(GD, L.objects, L.header, L.events, { t0: L.P.t0, period: per, part }); console.log("skips", v.skips.join(" ") || "none", "| windows", v.wins.map(w => w.b + (w.up ? "u" : "") + ":" + w.ms).join(" "));
     const w = GD.playWorld(GD.makeWorld(L.objects, L.header)), taps = L.events.filter(q => q.type === "press"), far = []; for (const t of taps) { const n = GD.run(w, L.events.filter(q => q.tick < t.tick).concat({ tick: t.tick, type: "press" })).path.length, m = taps.filter(q => q.tick > t.tick && q.tick < n - 20).length; if (m > 1) far.push(b(t.tick).toFixed(1) + ":" + m); } console.log("held from press: gets past", far.join(" ")); }
   if (process.argv.includes("--draw") || !process.argv.includes("--vet") && r.done) { const k = require("./desktoplook.js").draw(L), i = process.argv.indexOf("--out"); for (const o of L.objects) if (["1704", "36", "1333", "1332"].includes(String(o.id))) o.show = true; k.save(L.objects.filter(o => o.x <= L.path[L.path.length - 1].x), L.events, i > 0 ? process.argv[i + 1] : BASE, { cover: true, tuck: true }); }
 }
