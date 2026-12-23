@@ -72,7 +72,9 @@ function level(plan, T, o = {}) {
     // the way up stands there in plain sight from the start: nothing of it appears, opens or shuts (Evgeni 2026-12-23: "you don't know where the
     // gameplay is going to continue"). Only a door waits until he has turned, so that he does not run into it before
     const hop1 = hopOf(plan, T, k); if (hop1) out.push(inG(hop1.saw, G.shut(k)), T.trig(toggle(T.S[k + 1] - SHUT_AT, t.y0 - 60, G.hop(k), 0), k));
-    for (const q of f.up ? f.up.objs : []) { const j = T.at(q.x), w = T.obj(q, j); if (q.id === 2902 || q.id === 2064) { w.flipX = false; w.rot = 0; out.push(unseen(q.id === 2902 ? inG(w, G.up(k + 1)) : w)); } else out.push(hop1 && q.id === 8 && Math.abs(q.x - hop1.q.x) < 2 ? inG(w, G.hop(k)) : w); }
+    // the first step hangs over the way in: there to stand on once he comes back, not to hit his head on at the gate below it
+    const lowStep = q => hop1 && q.x > T.S[k + 1] + 100 && q.y > f.up.path[0].y + 20 && q.y < f.up.path[0].y + 110 && q.x - T.S[k + 1] < T.S[k + 1] - f.up.path[0].x + 200;
+    for (const q of f.up ? f.up.objs : []) { const j = T.at(q.x), w = T.obj(q, j); if (q.id === 2902 || q.id === 2064) { w.flipX = false; w.rot = 0; out.push(unseen(q.id === 2902 ? inG(w, G.up(k + 1)) : w)); } else out.push(hop1 && q.id === 8 && Math.abs(q.x - hop1.q.x) < 2 ? inG(w, G.hop(k)) : lowStep(q) ? inG(w, G.shut(k)) : w); }
     out.push(...shutOf(plan, T, k).map(q => inG(q.saw, G.shut(k)))); if (hop1 || shutOf(plan, T, k).length) out.push(toggle(2, 250, G.shut(k), 0), T.trig(toggle(T.S[k + 1] - SHUT_AT, t.y0 - 60, G.shut(k), 1), k));
     // the lava on the floor and through the ceiling, off every way he passes, and a wall behind the turn for whoever misses the way up
     const spots = ps => ps.filter((_, i) => i % 4 === 0).map(p => [T.x(p.x), p.y]), near = spots([...way(k), ...(k ? way(k - 1) : plan.pre.path)]), inside = spots(f.rooms.flatMap(r => r.way.path));

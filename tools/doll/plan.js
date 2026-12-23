@@ -44,7 +44,7 @@ const pick = (R, menu) => { let t = 0; for (const [, w] of menu) t += w; let u =
 // ---- the ways up (round 2, Evgeni 2026-12-23: "it's not clear if the icon jumps or not ... some kind of teleportation. I cannot sight read it").
 // He runs along the exit ledge to the wall, TURNS THERE WITH HIS FEET ON THE GROUND, and only then goes up, over steps that have stood in plain sight
 // since before he came: nothing appears, nothing opens, no press lies on the turn. Four kinds, so none is met more than twice in a row of floors:
-//   stairs  he runs in under three hanging steps, turns, and climbs back over them          spring  a pad throws him, an orb in the air carries him on
+//   stairs  he runs in under two hanging steps and the ledge, turns, and climbs back over them          spring  a pad throws him, an orb in the air carries him on
 //   orbs    he jumps off, two orbs lead up                                                  door    a door at the wall, the same door on the ledge above
 // All start from a run on the exit ledge (row `from` over the floor) and end as a cube on the next floor's entry ledge, six rows higher.
 // lead = beats before the fold of its first press; the ledge itself is reached LAND beats before that at the latest; out = beats after the fold to
