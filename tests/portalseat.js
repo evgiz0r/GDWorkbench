@@ -7,6 +7,8 @@ assert.strictEqual(seats(GD, [...floor, port(140)])[0].dy, 16, "one 16 units int
 assert.strictEqual(seats(GD, [...roof(8), port(215)])[0].dy, -11, "one in the roof goes down");
 assert.strictEqual(seats(GD, [...floor, ...roof(5), port(140)]).length, 0, "no room either way: left alone");
 assert.strictEqual(seats(GD, [...floor, port(140, { 135: "1" })]).length, 0, "a hidden portal is machinery");
+assert.strictEqual(Math.round(seats(GD, [...floor, port(140, { 129: "1.3" })])[0].dy), 27, "a portal drawn 1.3 as tall goes up by its own height (GD run 13)");
+{ const q = seats(GD, [...floor, ...roof(7), port(140, { 129: "1.3" })])[0]; assert(q && q.tall === 1 && q.dy === 16, "no room for the tall one: the picture at normal height"); }
 const L = { objects: [...floor, port(140, { 57: "7" })], header: "kA4,0" }, real = L.objects[5];
 assert.strictEqual(fix(GD, L), 1); const pic = L.objects[6];
 assert(real.y === 140 && real.props[135] === "1" && !real.props[121], "the real one does not move");
