@@ -1657,6 +1657,30 @@ local/stepsteer/<label>.jsonl, the generator's price against v2 on the finished 
   - Still open: the seed spread (one seed 0.4x, the next 1.4x at the same tier: a build's best-of-N evens it, a single piece
     does not); the extreme cube under target at d 1.6; the cube's normal cliff.
 
+### Changes, pace and dashes inside a piece (2026-12-23, from knowledge/levels/play_flow.md)
+
+171 real levels change gravity, size or speed about 3 times per 10 s INSIDE a section, breathe between calm and busy, move ball and
+spider in short steps and leave dashes 200 ms+ of room. The click-by-click generator now does the same; every option is a `design` key:
+
+| option | what it does | default |
+|---|---|---|
+| `dashSecs: [min, max]`, `dashLate` | how long a dash orb is held; how many seconds a late release still lands and makes the next click | 0.4 to 0.7 s, 0.2 s |
+| `swipeLong`, `fall` | share of long ball / spider moves; chance to leave a surface while waiting instead of rolling flat | short moves of 1-3 rows, a longer one now and then |
+| `size`, `speedIn`, `speedTo` | how many mini / speed stretches the piece gets (there and back, on the beat), and the speed's name | one mini stretch from Hard up in 6 s+, no speed stretch |
+| `energy: [0..1, ...]`, `swell` | loudness along the piece: quiet = fewer clicks, longer moves, falls; loud = more clicks, shorter moves. From a song: `tools/songenergy.js` `of(key, t0, t1, n)` | 8-beat phrases that build up and rest, strength 1 |
+| `pace` | clicks overall, 1 = the tier's | 1 |
+
+- **A speed stretch keeps its presses in columns of the piece's start speed** (`clock: "base-speed"`); `z.timeOff` (seconds, negative) is how
+  much sooner the piece ends, so whoever joins pieces on a song adds it to everything after.
+- **Grace after a size change is kept to the end**: sectiongen's later passes (blockers, orb tests, gap filling) used to put a spike or
+  a block back into the calm spot after a portal; `keepGrace` restores those cells last (`z.graceKept`, `z.graceLeft`).
+- **A spider can only change when its next surface is clear of the portal**: things on the far surface (4+ rows away) no longer count as in the way.
+- **Measured** (hard, bpm 130): 32 of 32 pieces with a size and a speed stretch clear and pass tools/gengrace.js; changes inside a piece
+  0.9 to 4.6 per 10 s (was about 0; newer levels 3.0, mains 1.4). A loud half gets 1.7 to 2 times the clicks of a quiet half in ball and
+  spider, 1.2 to 1.6 in cube and robot (96 columns, 6 seeds each, all clear).
+- **Open**: ball / spider still roll flat 55 to 74% of the time (real 20 to 35%), and clicks sit near 0.8 to 1.1 a second (real about
+  1.5): the timing window each click must keep at its tier is what limits it. `tools/stepflow.js` measures all of this.
+
 ## Smooth swing: curved walls and gates (tools/smoothfly.js, GEN.smoothswing, 2026-12-12)
 
 Evgeni (2026-12-12, two sketches): "flying smooth structures, both corridors and 'gates' (where you can place reverse /
