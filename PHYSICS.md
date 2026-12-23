@@ -2205,6 +2205,11 @@ robot, normal gravity, moving up, the foot point inside the slope, no H block. O
 mirrored case (an upside-down cube falling head first onto a floor slope), a slow graze. No committed level's saved or planned
 route changes (124 levels, old rule against new). Test `node tests/ceil_head.js`; numbers knowledge/labs/gdlm121_full_run3.txt.
 
+The spider too (same level, probe attempt 1798033190590, commit 816d8331, 2026-12-23): a pink pad under a robot-to-spider portal throws it
+at a 45-degree ceiling slope; game and sim agree within 0.04 units until GD kills it on tick 9672, 17.6 under the line, alive at 20.2 the
+tick before. Its own half 13.5 gives 19.1. 22 levels with a spider and slopes: no saved or planned route changes. Still open: the robot,
+the ball rising, the mirrored case. knowledge/labs/gdlm121_full_run6.txt.
+
 ### A wave sliding from a floor onto a slope going down (2026-12-23, the full Hellgate's second GD play)
 
 GD's wave rode the 45-degree slope at 7.07 over its line (its own half 5 / cos 45, not the cube's 5 + 15 tan 22.5 = 11.2 of "Slopes"
@@ -2284,3 +2289,10 @@ Five probe runs of GDLM 121 (route, all presses 40 ms early, all late, two held-
   the sim, 289 rows of the route to 1.05 units. `GDLM_FREESAME=0` = the old rule; the committed levels with Free Mode play the same.
 - **A portal hidden by opacity 0 still draws its effects**: a ring as he touches it and the yellow disc over his head. Keys 116 (No
   Effects) and 507 on the portal take them off in our writer; confirmed in round 3 (stills: no ring, no disc).
+
+## One-tick triggers behind a spawn delay (2026-12-23, UNCHECKED in GD)
+
+An end (3600), teleport (3022), options (2899) or gravity (2066) trigger acts in one tick. Spawned by a 1268 with a delay (key 63) it acted the moment the
+spawn was read: the skydive lab's end, 20 s away, cleared the level on tick 12. It now waits in `s.pend` for its tick, as a repeated trigger already did
+(lib/physics.js fireTriggers; `GDLM_ONCEWAIT=0` = the old rule). No other committed level spawns one of the four with a delay, so no saved route changes.
+Test `node tests/concepts.js`; GD has the last word when a concept lab is played (LABS.md).

@@ -66,6 +66,7 @@ function read(level, o) {
   const GD = o.GD, objs = level.objects, info = q => GD.objInfo(q.id) || {};
   const run = GD.run(GD.makeWorld(objs, level.header), o.events || []), path = run.path || run, X = path.map(s => s.x);
   const tOfX = x => { let lo = 0, hi = X.length - 1; if (X[hi] < x) return hi / TPS + (x - X[hi]) / 311.58; while (lo < hi) { const m = (lo + hi) >> 1; if (X[m] >= x) hi = m; else lo = m + 1; } return lo / TPS; };
+  const yOfX = x => (path[Math.min(path.length - 1, Math.round(tOfX(x) * TPS))] || {}).y || 0;
   const xOfT = t => { const k = Math.round(t * TPS); return k < X.length ? X[Math.max(0, k)] : X[X.length - 1] + (k - X.length) / TPS * 311.58; };
   const off = q => q.props && (q.props[121] === "1" || q.props[134] === "1"), key = (c, r) => c + "," + r, cell = q => [Math.floor(q.x / U), Math.floor(q.y / U)];
   const blocks = objs.filter(q => info(q).kind === "solid" && q.id !== 1755 && !off(q)), slopes = objs.filter(q => info(q).kind === "slope" && !off(q));
@@ -99,7 +100,7 @@ function read(level, o) {
   for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i]; if (/ship|wave|swing|ufo/.test(b.mode)) continue;
     if (!a.grounded && b.grounded) lands.push({ t: i / TPS, x: b.x, y: b.y - 15 * b.grav, side: b.grav > 0 ? 1 : -1, air: lands.length || jumps.length ? i / TPS - (jumps.length ? jumps[jumps.length - 1].t : 0) : 0 });
     if (a.grounded && !b.grounded) jumps.push({ t: i / TPS, x: a.x, y: a.y - 15 * a.grav, side: a.grav > 0 ? 1 : -1, press: Math.abs(b.vy) > 3 }); }
-  return { GD, objs, path, tOfX, xOfT, cells, slopes: slo, sloAt: new Map(slo.map(s => [key(s.c, s.r), s])), blocks, slopeObjs: slopes, spikes, saws, hazards, curves, smooth, lands, jumps, key, endX: X[X.length - 1], info };
+  return { GD, objs, path, tOfX, xOfT, yOfX, cells, slopes: slo, sloAt: new Map(slo.map(s => [key(s.c, s.r), s])), blocks, slopeObjs: slopes, spikes, saws, hazards, curves, smooth, lands, jumps, key, endX: X[X.length - 1], info };
 }
 
 // a convex polygon (counter-clockwise) as the fewest GD shapes: a fan of triangles from its best corner (a triangle = one right triangle,
@@ -121,7 +122,7 @@ function pieces(P) {
 
 // ---------------------------------------------------------------- one section
 function dress(level, o) {
-  const W = read(level, o), GD = W.GD, out = [], notes = [], { key, tOfX, xOfT } = W, used = new Set(), usedCh = new Set();
+  const W = read(level, o), GD = W.GD, out = [], notes = [], { key, tOfX, xOfT, yOfX } = W, used = new Set(), usedCh = new Set();
   for (const q of W.objs) { const p = q.props || {}; for (const k of ["57"]) for (const g of String(p[k] || "").split(".")) if (g) used.add(+g); for (const k of ["51", "71"]) if (p[k]) used.add(+p[k]); for (const k of ["21", "22", "23"]) if (p[k]) usedCh.add(+p[k]); }
   let g0 = o.group0 || 4001, c0 = o.ch0 || 300; const group = () => { while (used.has(g0)) g0++; if (g0 > 8899) throw new Error("looks: groups past 8899"); return g0++; }, channel = () => { while (usedCh.has(c0)) c0++; if (c0 > 699) throw new Error("looks: colour channels past 699"); return c0++; };
   const secs = o.sections.map((s, i, a) => Object.assign({}, s, { x0: i ? s.x0 : -900, x1: i === a.length - 1 ? W.endX + 1500 : a[i + 1].x0 }));
@@ -259,6 +260,13 @@ function dress(level, o) {
     S.wheel = (x, y, dps, fn, a = {}) => { const g = group(), c = group(); S.in(fn, g); S.in(() => S.disk(x, y, 1, a.hub || "hz", a.z || "T2", a.zo == null ? 0.99 : a.zo), c); const x0 = Math.max(-2, x - 640 / (sec.zoom || 1)), d = tOfX(x + 420 / (sec.zoom || 1)) - tOfX(Math.max(0, x0)); out.push(T.rotate(x0, g, dps * d, d, { centre: c })); return g; };
     // parts that answer to the player being near (GD 2.2's area move): push = away from the player, dx / dy = that way
     S.near = (g, a) => out.push(K.trig(3006, Math.max(-2, sec.x0 - 500), Object.assign({ 51: String(g), 538: "-1", 10: "0", 222: String(a.len || 90), 248: "2", 249: "2", 242: "2", 243: "2" }, a.x ? { 262: "1", 283: "1" } : {}, a.push ? { 287: "1", 218: String(a.push) } : { 241: "1", 237: String(a.dx || 0), 239: String(a.dy || 0) })));
+    // the same answer for things drawn from more than one piece: S.near moves every object by its own distance, so GD tears a crystal into
+    // slices (seen in GD 2026-12-23). passing(x, y, dx, dy) -> a group that moves as one, there as the player comes level and back after;
+    // dy "away" = away from the player's height. Things in the same 40-unit column share a group; null where the player is far
+    const cols = new Map();
+    S.passing = (x, y, dx, dy, a = {}) => { const w = a.w || 40, c = Math.floor(x / w), xm = (c + 0.5) * w, py = yOfX(xm); if (Math.abs(y - py) > (a.reach || 340)) return null;
+      if (dy === "away") dy = (y < py ? -1 : 1) * a.push; const k = [c, dx, dy].join(); if (cols.has(k)) return cols.get(k); const g = group(), t = tOfX(xm), up = a.rise || 0.22; cols.set(k, g);
+      const x0 = Math.max(-2, xOfT(Math.max(0, t - up - (a.lead || 0.06)))), x1 = xOfT(t + (a.stay || 0.16)); out.push(T.move(x0, g, dx, dy, up, 3), T.move(Math.max(x0 + 1, x1), g, -dx, -dy, a.fall || 0.5, 1)); return g; };
     // back and forth for the whole section: dx, dy from rest and back again, one way in `half` seconds
     S.osc = (g, dx, dy, half, phase = 0) => { const t0 = Math.max(0, S.t0 - 1.2); let k = 0; for (let t = t0 + phase * half; t < S.t1 + 0.5; t += half, k++) out.push(T.move(Math.max(-2, xOfT(t)), g, k % 2 ? -dx : dx, k % 2 ? -dy : dy, half, 13)); };
     // lights up as the player comes by: `g` goes to `on` when the player is `lead` units before x0, back to `off` after x1

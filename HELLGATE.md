@@ -461,3 +461,29 @@ sections at fast speed; tiny auto parts in transitions; variety.
   song's own silence at 120-124 s, 5 ticks on the band edge at 122.3 s.
 - Build: `typebuild.js briefs/121_hellgate_full.types.json --jobs 3 --align-passes 0` (layout ~1.5 h cold, the smooth ships are the slow
   ones), then make, hand polish, checks, frames, the whole replay, `wip.js put`.
+
+### Round of 2026-12-23, his notes on the 8 acts (10:08 to 10:49 UTC, same thread)
+His notes in one line each, and what answers them now (level and shared tool):
+- *Structures empty and static, sections uneven*: `dress.acts` has a skin per act, machines and belts in every part, `answers.js` (thin streaks at
+  orbs, pads and mode portals, a line where he lands, marks before a dash). *The light square behind the player*: gone.
+- *Lightning much dimmer*: thin and bright again (forgedeco `bolt`). *Spikes, saws*: new designs per act; loose saws in the ships became structures.
+- *Dashes too hard*: `dashease.js` measures jump, press and release on either side; each has 65 ms or more now (was 20 to 40).
+- *Spike, gap, raised block before a portal*: 0 in the level; `awkward.js --only spike` finds it, stepgen does not build it.
+- *Holes and messes at joins*: `joinseal.js`; mode changes where a tap or a hold kills: `gateopen.js`; 0 of 44 kill.
+- *Gameplay I don't need to do, clicks that do nothing*: `mustplay.js`; 0 useless clicks, 4 spots where doing nothing lives 1.5 to 1.9 s and then dies.
+- *Swing easier and swingier, two swing portals in a row*: both swings remade with `swapsection.js --type smoothswing --atgate`.
+- *The screen is off where I need to jump*: `camplan.js`: a zoom for each part (0.72 to 0.84), the next landing in view before the click.
+- *Wave slides, few holds*: `wavemotif.js` with legs on the song's half beats. *Dead end of the level*: `autoend.js`, eight pads on the half beats
+  226.7 to 229.6 s; floor and scenery run on past GD's end.
+- *Boxes with a spike in them at the bottom of structures, saws set into ceilings* (found on our own frames): `sealedhaz.js --built`, `sawblock.js --row`.
+- How it was made: one section at a time on the built level (`swapsection.js`), then the hand's tools (CLAUDE.md "The hand's tools on a built level"),
+  each keeping a change only while the route clears. A `typebuild --run` from the brief would not give this level back: the spec is the source.
+- To dress it again: `GDLM_HEAVY_PIN=0 node --stack-size=30000 --max-old-space-size=8192 tools/make.js specs/121_hellgate_full.json --look` (5 to 7 min,
+  4 to 5 GB). `tools/layoutonly.js` checks the play in 2 s; it writes the bare play to the level file, so dress after it.
+- First GD play of this build (816d8331): dead at 40.3 s, a spider's head on a ceiling slope the sim let it slide off. The sim has the rule now
+  (CLAUDE.md Calibration), slope and low roof out. In the same round the ship's way out at 105.4 s got a ramp instead of a wall (83 % of
+  imperfect hands died there, now 0; `lib/flyhand.js` over every flying part), the wall leftovers over the ship at 205.6 s are solid roof.
+- Second GD play (0b161243): dead at 55.7 s. The ship had leaned on its band's roof, and GD moves that roof when a camera offset comes with a zoom
+  (lib/physics.js offsetBand, knowledge/labs/gdlm121_full_run7.txt). Ship flown again, the portal closed from above, D tiles on the wave's way out at 189 s,
+  67 ceiling steps that touched only by a corner filled (`cornerpinch.js`), 11 curved walls that stopped short of a structure closed (`curvejoin.js`).
+- Known and left: a few saws near robot jumps, release of the dash at 166.8 s has 67 ms on its late side.

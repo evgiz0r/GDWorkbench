@@ -8,7 +8,7 @@
 //   press    the press on the orb
 //   release  where the dash is let go
 // A timing "works" when the player still lives at the press after the dash (or 1.2 s on). TIGHT: a press or jump under --min ms on
-// either side (default 45), or a release under 40 ms on either side. Module: dashes(w, events) -> rows.
+// either side (default 45), or a release under 40 ms on either side. Module: dashes(GD, w, events) -> rows.
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const TPS = 240, MS = 1000 / TPS;

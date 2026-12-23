@@ -113,6 +113,8 @@ function lengthCode(file) {
     const io = require("./io.js"), GD = io.GD, L = io.readGdlvl(file); Object.assign(GD, require("../lib/sync.js"));
     const xs = L.level.objects.map(o => o.x).filter(x => x != null), end = Math.max(...xs);
     let t; try { t = GD.SYNC.tOfX(GD.SYNC.timeline(GD.makeWorld(L.level.objects, L.level.header)), end); } catch (e) { t = end / 311.58; }
+    // a level folded back on itself (dollhouse tower) lasts longer than its width: the last planned press says so
+    try { const pl = JSON.parse(fs.readFileSync(file.replace(/\.gdlvl$/, ".planned.json"), "utf8")); t = Math.max(t, ...(pl.events || []).map(e => e.tick / 240)); } catch (e) {}
     return { code: t < 10 ? 0 : t < 30 ? 1 : t < 60 ? 2 : t < 120 ? 3 : 4, secs: t };
   } catch (e) { return null; }
 }

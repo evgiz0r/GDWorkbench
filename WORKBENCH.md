@@ -106,3 +106,8 @@ presses died in the page. Fixed for every level:
 "maybe take like 1-2 screenshots before posting a level in the viewer especially in more complex parts its all bugged and
 could be found by you": before a `wip.js put`, render the level as this viewer draws it at its hardest moments
 (`node tools/wbshot.js <level> <planned.json> <out> t1,t2`) and fix what is wrong first. The first use found the game zoom ignoring the level's own zoom / camera offset (fixed in PR 718: follow() returns GD's view and zoom).
+
+## The player between the layers (2026-12-23)
+lib/scene.js draws the player, his trail and particles after the B layers and the blocks, and before deco on T1-T4, as GD does: front deco that
+covers him in GD covers him here. Before, he was drawn over everything, so a lit cap over half the cube (Canvas Run, 9.2 s) showed only in the
+real game. `tools/overplayer.js` names such spots, also for deco that triggers move or fade in. Versions put earlier keep the engine they came with.

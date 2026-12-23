@@ -7,6 +7,8 @@
 //   GAP   no floor under (roof over) the player for up to 12 columns between two structures that have one -> the blocks go on across,
 //         at the lower floor (higher roof) of the two, so nothing gets closer to the flight than what already stands there
 //   SLOT  a notch up to 5 columns wide, 2+ rows deep between two walls -> filled level with the shallower side
+//   PIT   (--pits, a wave) a valley between two slopes with no floor at its bottom: one block level with the floor beside it, a D tile on
+//         it, so the shaft closes and a late press slides instead of falling out of the picture
 // Only cells 1.7 blocks clear of the route are filled, and a level keeps a fill only while its route still clears (swapsection.js runs it on
 // every join it makes). Module: seal(objs, path, a, b, {route}) -> block rows [["block", col, row, {}], ...].
 "use strict";
@@ -36,8 +38,19 @@ function seal(objs, path, a, b, o = {}) {
       const near = x => E[x] != null && (up ? E[c] - E[x] >= 2 : E[x] - E[c] >= 2); let i = 1, j = 1; while (i < 5 && !near(c - i)) i++; while (j < 5 && !near(c + j)) j++;
       if (near(c - i) && near(c + j) && i + j <= 6) { const lv = up ? Math.max(E[c - i], E[c + j], room(c)) : Math.min(E[c - i], E[c + j], room(c)); for (let q = E[c] + (up ? -1 : 1); up ? q >= lv : q <= lv; q += up ? -1 : 1) put(c, q); } } }
   return add; }
-module.exports = { seal };
+const WAVE = new Set(["wave"]);
+function pits(objs, path) { const top = new Map(), under = new Map(), lo = new Map(), add = [];
+  for (const q of objs) if (FULL(q)) { const c = Math.floor(q.x / 30), r = Math.floor(q.y / 30); (top.get(c) || top.set(c, new Set()).get(c)).add(r); }
+  for (const p of path) if (WAVE.has(p.mode)) for (const x of [p.x - 6, p.x + 6]) { const c = Math.floor(x / 30); lo.set(c, Math.min(lo.get(c) ?? 1e9, p.y)); }
+  const base = c => { const s = top.get(c), y = lo.get(c); if (!s || y == null) return null; const v = [...s].filter(r => r * 30 < y); return v.length ? Math.min(...v) : null; };
+  for (const c of [...lo.keys()].sort((a, b) => a - b)) { if (base(c) != null) continue; let l = c - 1, r = c + 1; while (c - l < 8 && base(l) == null) l--; while (r - c < 8 && base(r) == null) r++;
+    const L = base(l), R = base(r); if (L == null || R == null) continue; const f = Math.min(L, R), room = lo.get(c) - (f + 1) * 30; if (room < 6) continue;
+    for (let q = f; q >= Math.max(0, f - 1); q--) add.push(["block", c, q, {}]); if (room < 75) add.push([1755, c, f + 1, { props: { 129: "3" } }]); under.set(c, f); }
+  return add; }
+module.exports = { seal, pits };
 if (require.main === module) { require("./heavy.js").claim(); const fs = require("fs"), M = require("./make.js"), a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; }, L = require("./swapsection.js").load(a[0], arg("--route"));
   const [x, y] = arg("--at") ? arg("--at").split("-").map(Number) : [0, Math.max(...L.run.path.map(p => p.x)) / 30], S = L.spec.sectionsInfo.slice(1).map(s => [Math.max(x, s.from - 8), Math.min(y, s.to - ((s.gen || {}).W || 0) + 4)]).filter(q => q[1] > q[0]); let n = 0, objs = L.objs;
   for (const [c, d] of S) { const add = seal(objs, L.run.path, c, d); if (!add.length) continue; const o2 = objs.concat(add.map(e => M.toObj(e))), r = GD.run(GD.makeWorld(o2, L.header), L.ev); console.log(`columns ${c}-${d}: ${add.length} blocks (${[...new Set(add.map(e => e[1]))].join(" ")})${r.done ? "" : " -- the route dies with them, left out"}`); if (r.done) { objs = o2; L.spec.objects.push(...add); n += add.length; } }
+  if (a.includes("--pits")) for (const [c, d] of L.spec.sectionsInfo.map(s => [Math.max(x, s.from), Math.min(y, s.to)]).filter(q => q[1] > q[0])) { const add = pits(objs, L.run.path.filter(p => p.x >= c * 30 && p.x <= d * 30)); if (!add.length) continue; const o2 = objs.concat(add.map(e => M.toObj(e))), r = GD.run(GD.makeWorld(o2, L.header), L.ev);
+    console.log(`pits, columns ${c}-${d}: ${add.filter(e => e[0] === "block").length} blocks: ${r.done ? "kept" : "the route dies at " + (r.path[r.path.length - 1].x / 30).toFixed(1) + ", left"}`); if (r.done) { objs = o2; L.spec.objects.push("// joinseal --pits: valley floors " + c + "-" + d, ...add); n += add.length; } }
   console.log(n + " blocks close holes at joins"); if (a.includes("--write")) fs.writeFileSync(a[0], JSON.stringify(L.spec)); }
