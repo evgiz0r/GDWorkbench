@@ -147,5 +147,7 @@ levels/lab/gdlm_fxkit_lab.probe.json <log>` the positions. Summary: knowledge/la
 - **Seen only in GD, fixed in fxkit:** the landing light was drawn under the platform (a layer's blending pieces go under its plain ones);
   platforms made of small pieces fade at the screen's sides (keys 64 and 67); the hanging stones left a gap when they dipped; the light
   round the lightning was a hard band; path marks lay over the orb.
+- Second run (level at cc88067d, 34 shots): all of those fixed. New: one big disk (1764 at 5.4x) is a flat plate with a stepped edge, so a
+  flash is several small disks stacked at low opacity; the trail's dots landed once a frame with gaps, so they are wider and spread over it.
 - Positions differ from the viewer by at most one drawn frame of the move.
 
