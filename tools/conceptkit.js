@@ -30,7 +30,7 @@ function rights([A, B, D]) {
 
 function kit(o) {
   const P = o.path, last = P[P.length - 1], out = [], trg = [], chans = new Map(), chDef = {}; let nextCh = o.ch0 || 60, nextG = o.group0 || 5001;
-  const C = (h, q = {}) => { const rgb = hex(h).map(v => Math.min(255, Math.round(v / 3) * 3)), key = [rgb, !!q.blend, q.opacity ?? 1, q.own || ""].join("|"); if (!chans.has(key)) { const ch = nextCh++; if (ch >= 970) throw new Error("conceptkit: out of colour channels"); chans.set(key, ch); chDef[ch] = { rgb, blend: !!q.blend, opacity: q.opacity ?? 1 }; } return chans.get(key); };
+  const C = (h, q) => { q = q || {}; const rgb = hex(h).map(v => Math.min(255, Math.round(v / 3) * 3)), key = [rgb, !!q.blend, q.opacity ?? 1, q.own || ""].join("|"); if (!chans.has(key)) { const ch = nextCh++; if (ch >= 970) throw new Error("conceptkit: out of colour channels"); chans.set(key, ch); chDef[ch] = { rgb, blend: !!q.blend, opacity: q.opacity ?? 1 }; } return chans.get(key); };
   const group = () => { if (nextG > 9900) throw new Error("conceptkit: out of groups"); return nextG++; }, gl = g => g == null ? undefined : [].concat(g).filter(v => v != null);
   const put = q => { out.push(q); return q; };
 
