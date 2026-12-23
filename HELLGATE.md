@@ -426,6 +426,9 @@ variety really evident; no awkward or skippable orbs, floor glitches or long joi
   blocks, 0 transition kills, no join over 1.6 s without a click but the song's own silence (120-124 s).
 - Real GD run 1 (2026-12-23, commit 6404203): 60 fps throughout, loads in 1 s, died at 96% on a tilted dash orb GD takes later than
   the sim did (fixed: lib/physics.js `ORB_OBB`, tools/earlyorb.js, four orb presses moved inside their orbs; knowledge/labs/gdlm121_full_run1.txt).
+- Real GD run 2 (2026-12-23, commit d0fb58e6): **cleared on the first attempt**, 362 presses on their ticks, 60 fps, loads in 0.75 s
+  (knowledge/labs/gdlm121_full_run2.txt; open there: the ship on a slope at 59.2 s and 92.5 s, up to 9.4 units off the sim). It is in the
+  workbench viewer (session hellgate-90) and waits on Evgeni's verdict; not installed, not uploaded.
 - To change it: add an edit to the hand file, `node tools/handpolish.js specs/121_hellgate_full.json` (it replays the route and writes the
   bare play into the level file), then `node tools/make.js specs/121_hellgate_full.json --look` (dresses it, ~4 min; the timing windows
   after the `thin:` line take 10 min more and only feed the viewer). `edgecentre --spec` centres the presses (80 s).
