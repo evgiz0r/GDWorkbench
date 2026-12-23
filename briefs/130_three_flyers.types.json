@@ -8,6 +8,7 @@
  "exactEnd": true,
  "marks": [8.135, 21.375, 34.615],
  "marksOnly": true,
+ "builds": false,
  "split": 99,
  "tier": "Normal",
  "seed": 130,

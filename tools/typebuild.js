@@ -553,6 +553,9 @@ function plan(brief, o = {}) {
   { const used = require("./songend.js").usedSongs().get(String(brief.song)); if (used && !brief.reuseSong) throw new Error(`song ${brief.song} is already used by ${used} (Evgeni 2026-12-02: "lets not reuse songs we did already for now"; brief "reuseSong": true to allow)`); }
   const SP = require("./songplan.js").plan(String(brief.song), { to: brief.to, from: brief.from, marks: brief.marks, rests: brief.rests, marksOnly: brief.marksOnly, exactEnd: brief.exactEnd, markSnap: brief.markSnap, builds: brief.builds });
   const FE = require("./feel.js").feel(SP.sections, { song: String(brief.song), tier: brief.tier || "Normal", speed: brief.speed || "1x", seed: brief.seed || 7 });
+  // (the brief's sections go by place: a build-up cut the marks do not name moves every one after it -- a demo's 13 s wave came out 3 s
+  // with a ball behind it, 2026-12-23)
+  if (brief.marksOnly && Array.isArray(brief.sections) && brief.sections.length && brief.sections.length !== FE.sections.length) console.log(`!!! brief.sections has ${brief.sections.length} entries, the song plan ${FE.sections.length} sections (${FE.sections.map(q => q.t0.toFixed(1)).join(", ")} s): sections are matched by place; "builds": false keeps to the marks`);
   const P = SP.period, secs = FE.sections.map((s, i) => {
     const over = (brief.sections || [])[i] || {}, mode = over.mode || s.mode, speed = over.speed || s.feel.speed;
     return { i, b0: s.b0, b1: s.b1, t0: s.t0, t1: s.t1, kind: s.type, drop: s.drop, bridge: s.bridge, mode, speed, ud: over.ud != null ? !!over.ud : !!s.ud && /^(ship|wave|ufo)$/.test(mode), feel: s.feel, secs: (s.b1 - s.b0) * P,
