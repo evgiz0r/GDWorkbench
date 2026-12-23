@@ -1,5 +1,5 @@
 // tools/turnskins.js -- the thirteen parts of the turning tower (TOWERS.md A) as data: what he stands on in each, the sky over it, and for the
-// four parts that TURN what the building in the middle is made of. tools/turntower.js draws them; the places between are tools/turnplaces.js.
+// two parts that TURN what the building in the middle is made of. tools/turntower.js draws them; the places between are tools/turnplaces.js.
 // A part: { b, name, ink, rail, ledge: { style, body, top, trim } }     what he stands on: dark body, one lit edge (never the wall's colour)
 //   a building that turns also has  { r, body, tex(w, k, s, y0, y1), marks(w) }
 //   r      how wide the wall is beside the way he runs (1 = as wide)
@@ -23,9 +23,7 @@ const SKINS = [
     marks(w) { w.lattice(16, 280, 0, (X, y, q) => w.window(X, y + 168, q, { frame: "#b99f86", glass: "#38517c", lit: "#ffd873" }), 4); } },
   { b: 64, name: "windmills", ink: "#26304f", rail: "#5a3d6a", ledge: L("plank", "#3a5a80", "#fff6d2", "#7fb4d0") },
   { b: 96, name: "viaduct", ink: "#26304f", rail: "#5a3d6a", ledge: L("iron", "#37405f", "#ffe9a8", "#7787a8") },
-  { b: 128, name: "great tree", ink: "#3a2440", rail: "#6a4038", ledge: L("bark", "#4c2f45", "#ffd98a", "#8a5a5c"), r: 0.62, body: "#a8714c",
-    tex(w, k, s, y0, y1) { rows(y0, y1, 92, (j, y) => { if (rnd(s, j, 3) < 0.34) w.r(8 + rnd(s, j) * 10, y + 8, 12 + rnd(s, j) * 10, y + 70, rnd(s, j, 5) < 0.5 ? "#99643f" : "#b57f5a", 21); }); },
-    marks(w) { w.lattice(16, 260, 130, (X, y) => { w.disk(X, y + 100, 26, "#8a5a3e", 24); w.disk(X, y + 100, 18, "#6d4434", 25); w.disk(X, y + 100, 9, "#8a5a3e", 26); }, 5); w.boughs(["#f5b53f", "#e98a35", "#ffd564"]); } },
+  { b: 128, name: "great tree", ink: "#3a2440", rail: "#6a4038", ledge: L("bark", "#4c2f45", "#ffd98a", "#8a5a5c") },
   { b: 160, name: "lantern forest", ink: "#33213f", rail: "#6a4038", ledge: L("plank", "#4a2f4c", "#ffd98a", "#98697a") },
   { b: 200, name: "clock tower", ink: "#211c3e", rail: "#4a3a66", ledge: L("stone", "#2f2a54", "#ffe3a1", "#5f5890"), r: 0.86, body: "#7d77a6",
     tex(w, k, s, y0, y1) { band(w, y0, y1, 280, [[0, 26, "#6a6493"], [22, 26, "#a29cc8", 21]]); band(w, y0, y1, 40, [[0, 2, "#716b99", 21]]); stones(w, s, y0, y1, 40, 0.07, ["#867fb0", "#746e9c"], 4); },
@@ -33,9 +31,7 @@ const SKINS = [
   { b: 232, name: "clockwork", ink: "#17132c", rail: "#4a3a66", ledge: L("stone", "#241e44", "#ffd07a", "#5a4c84") },
   { b: 264, name: "midnight", ink: "#120f22", rail: "#4a3a66", ledge: L("stone", "#15112c", "#fff2c4", "#4c4478") },
   { b: 272, name: "launch", ink: "#1b2148", rail: "#3f3a66", ledge: L("hull", "#26305e", "#ffe9a8", "#5b76c0") },
-  { b: 304, name: "rocket", ink: "#141833", rail: "#3f3a66", ledge: L("hull", "#1d2444", "#8ff0ff", "#4a68a8"), r: 0.84, body: "#b4bfdc",
-    tex(w, k, s, y0, y1) { band(w, y0, y1, 300, [[0, 62, "#5f7fcb"], [62, 68, "#9db8f2", 21], [180, 183, "#93a0c4", 21]]); if (mod(s, 16) === 12) { w.r(4, y0, 26, y1, "#8f9cc0", 22); w.r(4, y0, 8, y1, "#d3dcf2", 23); } },
-    marks(w) { w.lattice(16, 300, 0, (X, y, q) => w.port(X, y + 124, 29, q, { frame: "#7583ad", glass: "#24305c", lit: "#8ff0ff" }), 4); w.lattice(16, 300, 0, (X, y) => { w.rect(X - 26, y + 208, X + 26, y + 272, "#9ba8ca", 24); for (let i = 0; i < 4; i++) w.rect(X - 20, y + 215 + i * 14, X + 20, y + 221 + i * 14, "#7c89b0", 25); }, 4); } },
+  { b: 304, name: "rocket", ink: "#141833", rail: "#3f3a66", ledge: L("hull", "#1d2444", "#8ff0ff", "#4a68a8") },
   { b: 336, name: "station", ink: "#141833", rail: "#3f3a66", ledge: L("hull", "#2a3a70", "#fff2c4", "#6d92dc") },
   { b: 368, name: "star castle", ink: "#1d1a3c", rail: "#4a3a66", ledge: L("stone", "#322d5e", "#fff7dc", "#6d67a8") },
 ];

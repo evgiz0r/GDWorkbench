@@ -7,11 +7,11 @@ both in full, 2026-12-23: "Build both towers, and always let's try to reuse all 
 What was weak in the old one (GDLM 120, RANDOM_LAYOUTS.md): it never looks like a tower. He runs to the right through one corridor after
 another and a teleport says "floor 2". You never see how high you are, never see the floor you left or the one that is coming.
 
-## A. The turning tower (GDLM 123, `tools/turntower.js`), BUILT IN FULL 2026-12-23
+## A. The turning tower (GDLM 123, `tools/turntower.js`), BUILT IN FULL 2026-12-23, round two the same evening
 
-161 s on Time Shaper (NG 743197): a run through twelve places, 249 clicks, eight modes. **Only four stretches turn** (lighthouse, great tree,
-clock tower, rocket: 32% of the run); between them he runs past places that stand still (harbour, windmills, viaduct, lantern forest,
-clockwork, launch pad, space station, star castle). The first full version turned all the way; Evgeni on the sample, 2026-12-23: "a bit annoying
+161 s on Time Shaper (NG 743197): a run through twelve places, 243 clicks, seven modes. **Only two stretches turn, one each way round** (lighthouse
+and clock tower: 16% of the run); between them he runs past places that stand still (harbour, windmills, viaduct, great tree, lantern forest,
+clockwork, launch pad, a rocket flying beside him, space station, star castle). The first full version turned all the way; Evgeni on the sample, 2026-12-23: "a bit annoying
 visually ... We can't have all the level like rotating. It could be just like some rotation in some bigger paths ... maybe even other stuff than
 towers", and a mirror portal as a change of direction is fine. So at the top of the tree a mirror portal turns the picture round (he runs to the
 left through the forest and the clock tower) and a second one turns it back.
@@ -30,6 +30,13 @@ left through the forest and the clock tower) and a second one turns it back.
   need 4 GB; see PERF.md "Opening a level with 50,000 triggers".
 - **Mirror portals (45 / 46)** flip only the picture. The sim plays on as before; the viewer and `wbshots.js` flip while the view rides with him
   (`lib/scene.js` `mirrorAt`), and stand unflipped when you look around freely.
+- **Round two** (he played it to 32% on the laptop, 2026-12-23 20:35 UTC: "up to the point that I played, it's pretty decent"). The swing round the
+  tree ("doesn't exactly fit") is a cube climb from bough to bough, with a hop along the under side of a bough. The UFO ("a bit too tight") has the
+  ship's room (`turnplay.js` ROOM). The thorns on the rails stood upright on slopes and hung in the air: each now stands square on its edge
+  (`thorn()` in brush.js). Two turning towers instead of four ("I guess 2 times tower is enough. 1 in both direction"). After each mirror portal
+  he lands on a long flat step with arrows that light up the new way, and nothing is asked for three beats; ledges stand in place earlier.
+  Found by our own checks: the blue orb at 1:52 had its ceiling so near that a normal tap jumped again off it (70 -> 210 ms to let go), and a
+  guard saw stood over the ball gate (`BP.guards` now keeps 95 units clear before a gate).
 - **Not done:** no random floors (three rooms per floor would triple the objects), no lives.
 
 ## B. The doll house tower (GDLM 124, `tools/dollhouse.js`, rooms in `tools/dollrooms.js`)
