@@ -44,12 +44,13 @@ function swap(L, o) {
   // two of the join's own and a second swing portal to set it right, is awkward to fly (Evgeni 2026-12-23: "double swing portal, one
   // after the other, super awkward and hard"); the join's rows between go
   if (o.atGate != null) W = to - Math.round(gate + o.atGate);
-  const c0 = to - W, cA = Math.min(c0, S.to - S.gen.W);   // (cA: where the old piece began: none of it stays)
+  const c0 = to - W, cA = o.atGate != null || /^smooth/.test(type) ? Math.min(c0, S.to - S.gen.W) : c0;   // (cA: where the old piece began: none of it stays; a ground piece that starts a column or two later runs in on the old piece's floor)
   const at = x => run.path.findIndex(p => p.x >= x), t0 = at(c0 * 30), t1 = at(to * 30), pEnd = run.path[t1], dx = (run.path[t0 + 40].x - run.path[t0].x) / 40, secs = (t1 - t0) / TPS;
   const door = doorRows(L.w, to * 30 + 20, pEnd.y); for (let c = 1; c < 12 && (door.floor == null || door.roof == null); c++) { const d = doorRows(L.w, (to + c) * 30 + 15, run.path[at((to + c) * 30)].y); door.floor = door.floor ?? d.floor; door.roof = door.roof ?? d.roof; }
   const inRow = Math.round((run.path[t0].y - 15) / 30);
   const smooth = /^smooth/.test(type), portalC = Math.min(c0, ...L.objs.filter(q => (GD.objInfo(q.id, q) || {}).kind === "mode" && q.x > (c0 - 14) * 30 && q.x < (c0 + 0.5) * 30 && !PORTAL_IDS.has(q.id)).map(q => q.x / 30));
-  const oldPiece = e => { const c = colOf(e); if (c == null) return false; if (c >= cA && c < to) return true; if (o.atGate != null && c > gate + 1.2 && c < cA && !(e[0] === "block" && e[2] <= inRow)) return true;   // the piece's own objects before its column 0: the portals that set the band again, the camera pair
+  const GATE = new Set([10, 11, 12, 13, 47, 111, 660, 745, 1331, 1933, 99, 101, 200, 201, 202, 203, 1334, 1859, 1755]), atGate = (id, c) => GATE.has(id) && c > gate - 1.5 && c < Math.min(gate + 1.7, to);   // the mode change's own portals stay, also where the piece's columns begin beside them
+  const oldPiece = e => { const c = colOf(e); if (c == null || atGate(typeof e[0] === "string" && e[0] !== "block" ? (M.toObj(e) || {}).id : e[0], c)) return false; if (c >= cA && c < to) return true; if (o.atGate != null && c > gate + 1.2 && c < cA && !(e[0] === "block" && e[2] <= inRow)) return true;   // the piece's own objects before its column 0: the portals that set the band again, the camera pair
     return (PORTAL_IDS.has(e[0]) && c > gate + 1.2 && c < c0) || (CAM.has(e[0]) && S.type && /^smooth/.test(S.type) && c >= c0 - 12 && c < c0); };
   const kept = spec.objects.filter(e => !oldPiece(e)), P0 = HP.pressesOf(L.ev), before = P0.filter(p => p.a < (o.atGate != null ? mt : t0)), after = P0.filter(p => p.a >= t1);
   // the song's half beats as the piece's own clock (seconds from its column 0 at the base speed), so its presses fall on them wherever it starts
@@ -57,13 +58,18 @@ function swap(L, o) {
   const seedOf = p => ({ t: p.a / TPS, hold: (p.b - p.a) / TPS }), out = [], beatSec = spec.sync && spec.sync.beat;
   const goalX = ((next ? next.to : to + 60)) * 30, say = o.quiet ? () => {} : console.log;
   say(`s${S.i} ${S.mode} ${S.type} -> ${type} ${tier} ${S.speed}, columns ${c0}-${to} (${secs.toFixed(1)} s), way in row ${inRow} (entry ${S.gen.ent}), way out row ${((pEnd.y - 15) / 30).toFixed(1)} between floor ${door.floor} and roof ${door.roof}`);
+  // (an entry far under the piece -- a joined level put it there by hand -- moves the whole piece off its beats: 0 instead)
   for (const seed of o.seeds) {
-    const go = Object.assign({ cols: W, seed, tier, entry: S.gen.ent, speed, window: false, releaseWin: true }, beats ? { beats } : {}, spec.swapDesign ? { design: spec.swapDesign } : {},
+    const go = Object.assign({ cols: W, seed, tier, entry: S.gen.ent < -3 ? 0 : S.gen.ent, speed, window: false, releaseWin: true }, beats ? { beats } : {}, spec.swapDesign ? { design: spec.swapDesign } : {},
       smooth && door.floor != null && door.floor * 30 <= pEnd.y - 14 ? { exitFloor: door.floor } : {}, smooth && door.roof != null ? { exitRoof: door.roof } : {}, { exit: Math.round((pEnd.y - 15) / 30) }, o.opts || {});
-    let z; try { z = quiet(() => SG.make(type, go)); } catch (e) { say(`  seed ${seed}: ${e.message}`); continue; } if (!z || !z.map || !z.presses || z.planDies) { say(`  seed ${seed}: no piece`); continue; }
+    const make = () => { let z = null; try { z = quiet(() => SG.make(type, go)); } catch (e) { say(`  seed ${seed}: ${e.message}`); } return z && z.map && z.presses && !z.planDies ? z : null; };
+    let z = make(); if (!z) { say(`  seed ${seed}: no piece`); continue; }
+    // a piece whose presses all sit the same bit beside the beats (a 3x spider that comes in on the ground: 78 ms) is made again with the beats moved back by it
+    if (beats && z.presses.length > 4) { const per = hb * dx * TPS / 30, b0 = beats[0].t * 311.58 / 30, off = z.presses.map(q => { const k = ([].concat(q)[0] - b0) / per; return (k - Math.round(k)) * per; }).sort((a, b) => a - b), mid = off[off.length >> 1];
+      if (Math.abs(mid) > 0.2 * per && off.filter(d => Math.abs(d - mid) < 0.08 * per).length >= off.length * 0.4) { go.beats = beats.map(b => Object.assign({}, b, { t: +(b.t - mid / (311.58 / 30)).toFixed(4) })).filter(b => b.t > 0); z = make() || z; } }
     const rows = DT.withOffsets(DT.sampleOf(z.map), z.offsets || {}).filter(Array.isArray).map(e => { const q = e.slice(); q[1] += c0; return q; }), pre = Math.min(0, (portalC - c0) * 30 - 45);
     for (const f of z.free || []) rows.push(...PR.freeCells([f.x < 0 && CAM.has(f.id) ? Object.assign({}, f, { x: Math.min(f.x, pre) }) : f], c0));
-    let objs = L.objs.filter(q => { const c = q.x / 30; return !(c >= cA && c < to) && !(o.atGate != null && c > gate + 1.2 && c < cA && !(q.id === 1 && q.y < run.path[t0].y)) && !(PORTAL_IDS.has(q.id) && c > gate + 1.2 && c < c0) && !(CAM.has(q.id) && c >= c0 - 12 && c < c0 && /^smooth/.test(S.type)); }).concat(rows.map(e => M.toObj(e)));
+    let objs = L.objs.filter(q => { const c = q.x / 30; if (atGate(q.id, c)) return true; return !(c >= cA && c < to) && !(o.atGate != null && c > gate + 1.2 && c < cA && !(q.id === 1 && q.y < run.path[t0].y)) && !(PORTAL_IDS.has(q.id) && c > gate + 1.2 && c < c0) && !(CAM.has(q.id) && c >= c0 - 12 && c < c0 && /^smooth/.test(S.type)); }).concat(rows.map(e => M.toObj(e)));
     const zf = (z.free || []).find(f => f.id === 1913 && f.x < 0), tP = o.atGate != null && zf ? mt - Math.round((zf.x + 45) / dx) : t0, mine = z.presses.map(q => { const a = [].concat(q); return { a: tP + Math.round(a[0] * 30 / dx), b: tP + (a.length > 1 ? Math.max(Math.round(a[1] * 30 / dx), Math.round(a[0] * 30 / dx) + 1) : Math.round(a[0] * 30 / dx) + 2) }; });
     const offB = mine.map(p => { const k = (p.a / TPS - g0) / hb; return (k - Math.round(k)) * hb; }), onBeat = offB.filter(d => Math.abs(d) < 0.045).length / (offB.length || 1);
     let w = GD.makeWorld(objs, L.header); const seeds = before.concat(mine, after).map(seedOf), first = GD.run(w, SS.seedEvents(seeds)), dieC = first.dead ? first.path[first.path.length - 1].x / 30 : null;
