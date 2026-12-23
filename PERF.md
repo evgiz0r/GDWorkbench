@@ -40,6 +40,16 @@ Across all of it, `fireTriggers` self time was 47%: its toggle loop walked every
 375 + 275 + 127 min, Deadlocked 231 + 165 + 166 min, all runaways vs estimates of 4-15 min), tight.js 326 min (one run
 179 min), flystyle 137 min (Fingerdash 58 + 56 min), quality.js 100 min once.
 
+## The smooth ship, over 40 s -> 9-20 s a long piece (2026-12-23)
+
+A 143-column smooth ship in a typebuild took over 40 s a seed (7 of 9 seeds), so one join pass of the flyers demo took 6 min.
+Two causes, both work that changed nothing; the pieces are the same to the byte (hash of map, presses, free pieces, path, 6 seeds):
+- the exit loop (sectiongen make0, `DOOR_TYPES`) made it again up to 4 times with another exit asked, and the smooth ship does not
+  read the exit (`EXIT_AS_FLOWN`): one make now. A generator that starts to read `o.exit` comes off that list.
+- the orb pass tried orbs a smooth ship can always fly past: 0 placed in 24 pieces over 4 tiers, a third of the time. Skipped.
+
+What is left of one pass (seed 13011, 9.4 s): holds and slides ~3 s, the flight 1.2 s, garbage collection a quarter.
+
 ## Regenerating Hellgate and the tower as new levels, profiled (2026-12-02)
 
 Evgeni: "lets try with new layouts, on new levels" + "obviously we want to profile while we do those stuff". Cloud, 4 cores,
