@@ -24,4 +24,13 @@ const far = K.obj(211, 3000, 45);   // the level is long enough; he runs on GD's
   const p = GD.run(w, [{ tick: 100, type: "press" }, { tick: 110, type: "release" }]).path, B = V.build(l, p, null), off = t => V.groupOffset(B, 5, t)[1] + 45, want = t => p[Math.round(t * 240) - 120].y;
   const gap = Math.max(...[0.95, 1.05, 1.15, 1.6].map(t => Math.abs(off(t) - want(t)))), rose = off(1.1) - off(1.6);
   ok(gap < 2 && rose > 30, `follow player y is drawn half a second behind him (off by ${gap.toFixed(2)}, jump ${rose.toFixed(0)} high)`); }
+// GD remembers his height for 1.99 s: a longer delay (key 91) is played as 1.99 s, one that is no whole 0.01 s is rounded down (GD, 2026-12-23)
+{ const at = d => { const l = str([far, O8(d)]), p = GD.run(GD.makeWorld(l.objects, l.header), [{ tick: 100, type: "press" }, { tick: 110, type: "release" }]).path; return (V.build(l, p, null).pfol[5][0].delay); }, O8 = d => K.trig(1814, 0, { 51: "5", 90: "10", 91: String(d), 92: "0", 10: "-1", 105: "0" });
+  ok(at(2.4) === 1.99 && Math.abs(at(0.883) - 0.88) < 1e-9 && at(1.6) === 1.6, "follow player y looks back 1.99 s at most, in whole 0.01 s"); }
+// the first echo room died in GD on tick 2270, its second echo 2.4 s behind being played as 1.99 s: the sim's copy of that rule in lib/physics.js
+{ const l = str([far, K.trig(1814, 0, { 51: "5", 90: "10", 91: "2.4", 92: "0", 10: "-1", 105: "0" }), { id: 8, x: 900, y: -900, props: { 57: "5" } }]), w = GD.makeWorld(l.objects, l.header), p = GD.run(w, []).path; ok(p[p.length - 1].yh && p[p.length - 1].yh.length === Math.ceil(1.99 * 240) + 1, "the sim keeps 1.99 s of his height, no more"); }
+// no committed concept lab asks for more
+{ const l = GD.parseLevel(readGdlvl(path.join(LAB, "gdlm_echo_room_lab.gdlvl")).levelStr).objects.filter(o => o.id === 1814).map(o => +o.props[91]); ok(l.length && Math.max(...l) < 1.99, `the echo room's longest delay is ${Math.max(...l)} s`); }
+// a scale that rounds to 0 is drawn at full size by GD: scenekit never writes one
+ok(K.obj(693, 0, 0, { sx: 1, sy: 0.0003 }).props[129] === "0.001", "a scale that would round to 0 stays a hair");
 process.exit(bad ? 1 : 0);

@@ -57,6 +57,9 @@ function kit(o) {
   const at = (t, ...ts) => { for (const q of ts.flat()) { if (t <= 0 || !o.clock) q.x = +(t <= 0 ? -20 + t : xAt(t)).toFixed(2); else { const k = Math.max(0, Math.round((t - CT) * TPS)); let c = clocks.get(k); if (!c) { c = group(); clocks.set(k, c); trg.push(K.trig(1268, CX, Object.assign({ 51: String(c) }, k ? { 63: (k / TPS).toFixed(4) } : {}))); }
     q.x = CX - 200; q.props = { ...q.props, 57: [q.props[57], c].filter(Boolean).join("."), 62: "1", 87: "1" }; } trg.push(q); } };
   const mv = (t, g, dx, dy, d, e = 0) => at(t, K.move(0, g, dx, dy, d, e)), al = (t, g, v, d = 0) => at(t, K.alpha(0, g, v, d)), tog = (t, g, on) => at(t, K.toggle(0, g, on)), rot = (t, g, deg, d, q) => at(t, K.rotate(0, g, deg, d, q));
+  // the pieces drawn in `col` with own: `own` turn to colour `to`: a big sky changes this way, not by fading squares over each other (their
+  // seams show as a grid in GD while the fade runs)
+  const tint = (t, col, own, to, d = 0.5) => at(t, K.colour(0, C(col, { own }), hex(to), d));
   const home = (t, dx, dy, q = {}) => { const g = q.g || group(); mv(0, g, dx, dy, 0); mv(Math.max(0.05, t - (q.dur ?? 0.5)), g, -dx, -dy, q.dur ?? 0.5, q.ease ?? 15); return g; };
   const hidden = (g = group()) => { al(0, g, 0, 0); return g; };
 
@@ -78,7 +81,7 @@ function kit(o) {
     let hd = header(q.channels); if (o.offset) hd = /(^|,)kA13,/.test(hd) ? hd.replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + o.offset) : hd + ",kA13," + o.offset;
     const f = path.resolve(ROOT, file); writeGdlvl(f, rec, { header: hd, objects }); fs.writeFileSync(f.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events })); console.log("wrote", path.relative(ROOT, f), objects.length, "objects,", chans.size, "colours"); return { file: f, objects, header: hd };
   };
-  return { out, trg, C, group, put, rect, bar, disk, grad, tri, poly, band, ribbon, at, mv, al, tog, rot, home, hidden, camera, save, xAt, posAt, header, cams, K, FX };
+  return { out, trg, C, group, put, rect, bar, disk, grad, tri, poly, band, ribbon, at, mv, al, tog, rot, tint, home, hidden, camera, save, xAt, posAt, header, cams, K, FX };
 }
 // the song's beat 0 of a level that starts `lead` seconds before beat `b` of a measured song: { offset, period, t0 }
 function songAt(id, b, lead = 0.3) { const n = JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge/song_notes/custom_" + id + ".json"))); return { song: id, offset: +(n.t0 + b * n.period - lead).toFixed(4), period: n.period, t0: lead }; }
