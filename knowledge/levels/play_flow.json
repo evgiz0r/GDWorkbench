@@ -1,0 +1,1464 @@
+{
+ "at": "2026-12-23",
+ "by": "tools/playflow.js",
+ "groups": {
+  "new": {
+   "levels": 59,
+   "per10": {
+    "mode": 1.31,
+    "gravity": 1.93,
+    "speed": 0.73,
+    "size": 0.32,
+    "dual": 0
+   },
+   "inside": {
+    "gravity": 1.62,
+    "speed": 0.34,
+    "size": 0.14,
+    "all": 2.98,
+    "p10": 0.78,
+    "p25": 1.47
+   },
+   "with": {
+    "alone": 0.4,
+    "zoom": 0.29,
+    "gravity": 0.18,
+    "speed": 0.29,
+    "size": 0.13
+   },
+   "changes10": 5.42,
+   "sectionMed": 5.81,
+   "sectionP90": 13.69,
+   "modes": 5,
+   "zoomUsed": 0.78,
+   "zoomMean": 0.94,
+   "zoomWide": 0.46,
+   "zoomMin": 0.8,
+   "zoomN": 10,
+   "staticCam": 0.68,
+   "dashLevels": 0.54,
+   "dashN": 3,
+   "routes": 18,
+   "pps": 1.37,
+   "sameMed": 1.23,
+   "sameMax": 11.25,
+   "rChanges10": 4.96,
+   "join": {
+    "n": 125,
+    "before": 0.47,
+    "after": 0.55,
+    "gap": 1.11,
+    "gapP90": 3.26
+   },
+   "dash": {
+    "n": 16,
+    "secs": 0.53,
+    "blocks": 5.03,
+    "air": 1.09,
+    "lead": 0.77,
+    "next": 0.89,
+    "land": 0.75,
+    "ahead": 1.15,
+    "relEarly": 33,
+    "relLate": 500,
+    "endSeen": 0.81
+   },
+   "peak": 1.75,
+   "low": 0.44,
+   "ends": {
+    "first": 0.55,
+    "tail": 2.22
+   },
+   "byMode": {
+    "cube": {
+     "n": 51,
+     "secs": 4.74,
+     "pps": 0.53,
+     "hold": 0.38,
+     "off": 0.5,
+     "heldShare": 0.35,
+     "range": 6.55,
+     "sweeps": 2.83,
+     "sweep": 2.21,
+     "sweepLo": 1.13,
+     "sweepHi": 4.38,
+     "short": 0.81,
+     "flat": 0.17,
+     "spread": {
+      "flat": [
+       0.02,
+       0.08,
+       0.17,
+       0.28,
+       0.39
+      ],
+      "sweep": [
+       1.61,
+       2.03,
+       2.16,
+       2.45,
+       3.15
+      ],
+      "sweeps": [
+       1.5,
+       2.52,
+       2.91,
+       3.58,
+       4.22
+      ]
+     }
+    },
+    "robot": {
+     "n": 9,
+     "secs": 5.61,
+     "pps": 1.11,
+     "hold": 0.08,
+     "off": 0.58,
+     "heldShare": 0.22,
+     "range": 7.18,
+     "sweeps": 2.21,
+     "sweep": 2.32,
+     "sweepLo": 1,
+     "sweepHi": 5.31,
+     "short": 0.75,
+     "flat": 0.26,
+     "spread": {
+      "flat": [
+       0.02,
+       0.26,
+       0.29,
+       0.41,
+       0.44
+      ],
+      "sweep": [
+       1.91,
+       2,
+       2.32,
+       3.03,
+       4.07
+      ],
+      "sweeps": [
+       2.08,
+       2.14,
+       2.42,
+       2.73,
+       2.8
+      ]
+     }
+    },
+    "ball": {
+     "n": 18,
+     "secs": 5.34,
+     "pps": 1.44,
+     "hold": 0.02,
+     "off": 0.52,
+     "heldShare": 0.02,
+     "range": 4.17,
+     "sweeps": 2.55,
+     "sweep": 2.51,
+     "sweepLo": 1.44,
+     "sweepHi": 3.97,
+     "short": 0.96,
+     "flat": 0.22,
+     "spread": {
+      "flat": [
+       0.07,
+       0.21,
+       0.23,
+       0.32,
+       0.54
+      ],
+      "sweep": [
+       1.75,
+       1.91,
+       2.29,
+       3,
+       3.3
+      ],
+      "sweeps": [
+       1.88,
+       2.16,
+       2.55,
+       2.68,
+       3.56
+      ]
+     }
+    },
+    "spider": {
+     "n": 8,
+     "secs": 4.53,
+     "pps": 1.69,
+     "hold": 0.02,
+     "off": 0.53,
+     "heldShare": 0.03,
+     "range": 5.1,
+     "sweeps": 3.31,
+     "sweep": 2.3,
+     "sweepLo": 1.18,
+     "sweepHi": 4.12,
+     "short": 0.87,
+     "flat": 0.35,
+     "spread": {
+      "flat": [
+       0.12,
+       0.29,
+       0.36,
+       0.51,
+       0.59
+      ],
+      "sweep": [
+       1.66,
+       2.1,
+       2.72,
+       3.1,
+       3.95
+      ],
+      "sweeps": [
+       1.92,
+       2.1,
+       3.01,
+       3.31,
+       4.28
+      ]
+     }
+    },
+    "ship": {
+     "n": 25,
+     "secs": 5.8,
+     "pps": 1.54,
+     "hold": 0.27,
+     "off": 0.35,
+     "heldShare": 0.41,
+     "range": 4.17,
+     "sweeps": 1.8,
+     "sweep": 1.93,
+     "sweepLo": 0.76,
+     "sweepHi": 3.67,
+     "short": 0.95,
+     "flat": 0.03,
+     "spread": {
+      "flat": [
+       0.02,
+       0.02,
+       0.03,
+       0.03,
+       0.04
+      ],
+      "sweep": [
+       1.29,
+       1.58,
+       2.21,
+       2.83,
+       4.1
+      ],
+      "sweeps": [
+       1.51,
+       1.59,
+       1.79,
+       1.99,
+       2.22
+      ]
+     }
+    },
+    "ufo": {
+     "n": 13,
+     "secs": 6.58,
+     "pps": 2.34,
+     "hold": 0.02,
+     "off": 0.43,
+     "heldShare": 0.13,
+     "range": 3.95,
+     "sweeps": 2.96,
+     "sweep": 1.48,
+     "sweepLo": 0.78,
+     "sweepHi": 2.88,
+     "short": 1,
+     "flat": 0.02,
+     "spread": {
+      "flat": [
+       0.01,
+       0.01,
+       0.02,
+       0.02,
+       0.02
+      ],
+      "sweep": [
+       1.35,
+       1.45,
+       1.48,
+       2.39,
+       2.48
+      ],
+      "sweeps": [
+       2.1,
+       2.64,
+       2.89,
+       3.25,
+       3.33
+      ]
+     }
+    },
+    "wave": {
+     "n": 9,
+     "secs": 4.69,
+     "pps": 3.03,
+     "hold": 0.13,
+     "off": 0.13,
+     "heldShare": 0.48,
+     "range": 6.6,
+     "sweeps": 4.26,
+     "sweep": 2.86,
+     "sweepLo": 1.17,
+     "sweepHi": 6.5,
+     "short": 0.67,
+     "flat": 0,
+     "spread": {
+      "flat": [
+       0,
+       0,
+       0,
+       0,
+       0.05
+      ],
+      "sweep": [
+       1.82,
+       2.26,
+       3.01,
+       4.03,
+       4.72
+      ],
+      "sweeps": [
+       3.2,
+       3.73,
+       5.08,
+       5.18,
+       5.28
+      ]
+     }
+    },
+    "swing": {
+     "n": 4,
+     "secs": 2.8,
+     "pps": 3.68,
+     "hold": 0.12,
+     "off": 0.13,
+     "heldShare": 0.47,
+     "range": 2.92,
+     "sweeps": 2.14,
+     "sweep": 2.94,
+     "sweepLo": 1.75,
+     "sweepHi": 2.94,
+     "short": 1,
+     "flat": 0.03,
+     "spread": {
+      "flat": [
+       0.01,
+       0.01,
+       0.03,
+       0.03,
+       0.03
+      ],
+      "sweep": [
+       1.69,
+       1.69,
+       3.6,
+       3.6,
+       3.6
+      ],
+      "sweeps": [
+       2.14,
+       2.14,
+       2.22,
+       2.22,
+       2.22
+      ]
+     }
+    }
+   }
+  },
+  "main": {
+   "levels": 7,
+   "per10": {
+    "mode": 1.37,
+    "gravity": 1.28,
+    "speed": 0.95,
+    "size": 0.99,
+    "dual": 0
+   },
+   "inside": {
+    "gravity": 0.47,
+    "speed": 0.25,
+    "size": 0.34,
+    "all": 1.44,
+    "p10": 0.41,
+    "p25": 0.42
+   },
+   "with": {
+    "alone": 0.33,
+    "zoom": 0.09,
+    "gravity": 0.21,
+    "speed": 0.4,
+    "size": 0.39
+   },
+   "changes10": 4.35,
+   "sectionMed": 5.14,
+   "sectionP90": 9.91,
+   "modes": 6,
+   "zoomUsed": 0.14,
+   "zoomMean": 0.81,
+   "zoomWide": 0.77,
+   "zoomMin": 0.6,
+   "zoomN": 19,
+   "staticCam": 0.14,
+   "dashLevels": 0.29,
+   "dashN": 9,
+   "routes": 4,
+   "pps": 1.51,
+   "sameMed": 1.22,
+   "sameMax": 5.47,
+   "rChanges10": 10.55,
+   "join": {
+    "n": 27,
+    "before": 0.46,
+    "after": 0.44,
+    "gap": 0.83,
+    "gapP90": 1.81
+   },
+   "dash": {
+    "n": 1,
+    "secs": 0.12,
+    "blocks": 1.82,
+    "air": 0.29,
+    "lead": 0.29,
+    "next": 0.46,
+    "land": 0.3,
+    "ahead": 0.77,
+    "relEarly": 100,
+    "relLate": 500,
+    "endSeen": 1
+   },
+   "peak": 1.58,
+   "low": 0.64,
+   "ends": {
+    "first": 1.15,
+    "tail": 2.87
+   },
+   "byMode": {
+    "cube": {
+     "n": 9,
+     "secs": 6.85,
+     "pps": 1.07,
+     "hold": 0.11,
+     "off": 0.49,
+     "heldShare": 0.32,
+     "range": 7.93,
+     "sweeps": 2.77,
+     "sweep": 2.23,
+     "sweepLo": 1.29,
+     "sweepHi": 4.81,
+     "short": 0.74,
+     "flat": 0.2,
+     "spread": {
+      "flat": [
+       0.08,
+       0.15,
+       0.2,
+       0.24,
+       0.33
+      ],
+      "sweep": [
+       1.36,
+       2.21,
+       2.23,
+       2.29,
+       4.15
+      ],
+      "sweeps": [
+       2.28,
+       2.69,
+       2.77,
+       3.26,
+       3.8
+      ]
+     }
+    },
+    "ball": {
+     "n": 5,
+     "secs": 3.64,
+     "pps": 1.78,
+     "hold": 0.06,
+     "off": 0.46,
+     "heldShare": 0.17,
+     "range": 4.45,
+     "sweeps": 2.89,
+     "sweep": 2.35,
+     "sweepLo": 1.7,
+     "sweepHi": 3.93,
+     "short": 0.91,
+     "flat": 0.16,
+     "spread": {
+      "flat": [
+       0.14,
+       0.15,
+       0.16,
+       0.17,
+       0.2
+      ],
+      "sweep": [
+       2.17,
+       2.33,
+       2.35,
+       2.64,
+       2.75
+      ],
+      "sweeps": [
+       2.69,
+       2.75,
+       2.89,
+       3.01,
+       3.09
+      ]
+     }
+    },
+    "spider": {
+     "n": 1,
+     "secs": 1.9,
+     "pps": 2.11,
+     "hold": 0.06,
+     "off": 0.42,
+     "heldShare": 0.12,
+     "range": 5.1,
+     "sweeps": 2.11,
+     "sweep": 5.1,
+     "sweepLo": 1.6,
+     "sweepHi": 5.1,
+     "short": 0.5,
+     "flat": 0.75,
+     "spread": {
+      "flat": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "sweep": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "sweeps": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ]
+     }
+    },
+    "ship": {
+     "n": 6,
+     "secs": 4.24,
+     "pps": 1.18,
+     "hold": 0.4,
+     "off": 0.52,
+     "heldShare": 0.42,
+     "range": 5.01,
+     "sweeps": 2,
+     "sweep": 2.53,
+     "sweepLo": 0.82,
+     "sweepHi": 4.58,
+     "short": 0.93,
+     "flat": 0.02,
+     "spread": {
+      "flat": [
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.03
+      ],
+      "sweep": [
+       1.6,
+       2.35,
+       2.53,
+       2.93,
+       4.18
+      ],
+      "sweeps": [
+       1.41,
+       1.64,
+       2,
+       2.12,
+       2.19
+      ]
+     }
+    },
+    "ufo": {
+     "n": 5,
+     "secs": 3.77,
+     "pps": 2.25,
+     "hold": 0.06,
+     "off": 0.23,
+     "heldShare": 0.17,
+     "range": 4.57,
+     "sweeps": 2.24,
+     "sweep": 2.78,
+     "sweepLo": 0.65,
+     "sweepHi": 4.54,
+     "short": 0.87,
+     "flat": 0.06,
+     "spread": {
+      "flat": [
+       0.01,
+       0.04,
+       0.06,
+       0.08,
+       0.09
+      ],
+      "sweep": [
+       1.44,
+       1.72,
+       2.78,
+       3.33,
+       4.22
+      ],
+      "sweeps": [
+       2.05,
+       2.12,
+       2.24,
+       2.25,
+       2.96
+      ]
+     }
+    },
+    "wave": {
+     "n": 2,
+     "secs": 15.95,
+     "pps": 1.32,
+     "hold": 0.48,
+     "off": 0.48,
+     "heldShare": 0.49,
+     "range": 7.12,
+     "sweeps": 2.76,
+     "sweep": 4.85,
+     "sweepLo": 2.77,
+     "sweepHi": 6.06,
+     "short": 0.66,
+     "flat": 0.04,
+     "spread": {
+      "flat": [
+       0.02,
+       0.02,
+       0.04,
+       0.04,
+       0.04
+      ],
+      "sweep": [
+       3.46,
+       3.46,
+       4.85,
+       4.85,
+       4.85
+      ],
+      "sweeps": [
+       2.18,
+       2.18,
+       2.76,
+       2.76,
+       2.76
+      ]
+     }
+    },
+    "swing": {
+     "n": 1,
+     "secs": 5.46,
+     "pps": 2.01,
+     "hold": 0.06,
+     "off": 0.49,
+     "heldShare": 0.11,
+     "range": 9.85,
+     "sweeps": 1.65,
+     "sweep": 2.56,
+     "sweepLo": 0.97,
+     "sweepHi": 6.76,
+     "short": 0.67,
+     "flat": 0.02,
+     "spread": {
+      "flat": [
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02
+      ],
+      "sweep": [
+       2.56,
+       2.56,
+       2.56,
+       2.56,
+       2.56
+      ],
+      "sweeps": [
+       1.65,
+       1.65,
+       1.65,
+       1.65,
+       1.65
+      ]
+     }
+    }
+   }
+  },
+  "showcase": {
+   "levels": 105,
+   "per10": {
+    "mode": 2.08,
+    "gravity": 2.45,
+    "speed": 0.99,
+    "size": 0.72,
+    "dual": 0.07
+   },
+   "inside": {
+    "gravity": 1.91,
+    "speed": 0.5,
+    "size": 0.42,
+    "all": 2.88,
+    "p10": 0.72,
+    "p25": 1.72
+   },
+   "with": {
+    "alone": 0.26,
+    "zoom": 0.43,
+    "gravity": 0.29,
+    "speed": 0.25,
+    "size": 0.22
+   },
+   "changes10": 6.62,
+   "sectionMed": 3.01,
+   "sectionP90": 11.2,
+   "modes": 6,
+   "zoomUsed": 0.91,
+   "zoomMean": 0.94,
+   "zoomWide": 0.51,
+   "zoomMin": 0.55,
+   "zoomN": 47,
+   "staticCam": 0.89,
+   "dashLevels": 0.83,
+   "dashN": 5,
+   "routes": 0
+  },
+  "ours": {
+   "levels": 1,
+   "per10": {
+    "mode": 1.25,
+    "gravity": 0.73,
+    "speed": 0.73,
+    "size": 0,
+    "dual": 0
+   },
+   "inside": {
+    "gravity": 0.04,
+    "speed": 0,
+    "size": 0,
+    "all": 0.04,
+    "p10": 0.04,
+    "p25": 0.04
+   },
+   "with": {
+    "alone": 0.21,
+    "zoom": 0.14,
+    "gravity": 0.55,
+    "speed": 0.59,
+    "size": 0
+   },
+   "changes10": 2.71,
+   "sectionMed": 6.75,
+   "sectionP90": 13.23,
+   "modes": 7,
+   "zoomUsed": 1,
+   "zoomMean": 0.98,
+   "zoomWide": 0.12,
+   "zoomMin": 0.8,
+   "zoomN": 8,
+   "staticCam": 0,
+   "dashLevels": 1,
+   "dashN": 11,
+   "routes": 1,
+   "pps": 1.52,
+   "sameMed": 6.61,
+   "sameMax": 13.65,
+   "rChanges10": 2.71,
+   "join": {
+    "n": 29,
+    "before": 0.53,
+    "after": 0.56,
+    "gap": 1.11,
+    "gapP90": 1.69
+   },
+   "dash": {
+    "n": 10,
+    "secs": 0.24,
+    "blocks": 3.39,
+    "air": 0.3,
+    "lead": 0.67,
+    "next": 0.57,
+    "land": 0.17,
+    "ahead": 0.93,
+    "relEarly": 50,
+    "relLate": 67,
+    "endSeen": 1
+   },
+   "peak": 1.16,
+   "low": 0.64,
+   "ends": {
+    "first": 0.61,
+    "tail": 5.23
+   },
+   "byMode": {
+    "cube": {
+     "n": 7,
+     "secs": 9.1,
+     "pps": 1.54,
+     "hold": 0.01,
+     "off": 0.53,
+     "heldShare": 0.08,
+     "range": 6.82,
+     "sweeps": 2.7,
+     "sweep": 2.23,
+     "sweepLo": 1.42,
+     "sweepHi": 4.2,
+     "short": 0.88,
+     "flat": 0.3,
+     "spread": {
+      "flat": [
+       0.2,
+       0.22,
+       0.3,
+       0.4,
+       0.54
+      ],
+      "sweep": [
+       2.11,
+       2.13,
+       2.23,
+       2.23,
+       2.23
+      ],
+      "sweeps": [
+       1.86,
+       2.34,
+       2.7,
+       3.02,
+       3.1
+      ]
+     }
+    },
+    "robot": {
+     "n": 4,
+     "secs": 7.85,
+     "pps": 1.53,
+     "hold": 0.17,
+     "off": 0.5,
+     "heldShare": 0.31,
+     "range": 5.95,
+     "sweeps": 2.79,
+     "sweep": 2.28,
+     "sweepLo": 1.46,
+     "sweepHi": 3.52,
+     "short": 0.94,
+     "flat": 0.26,
+     "spread": {
+      "flat": [
+       0.15,
+       0.19,
+       0.26,
+       0.27,
+       0.27
+      ],
+      "sweep": [
+       2.06,
+       2.26,
+       2.28,
+       2.34,
+       2.34
+      ],
+      "sweeps": [
+       2.57,
+       2.76,
+       2.79,
+       3.06,
+       3.06
+      ]
+     }
+    },
+    "ball": {
+     "n": 5,
+     "secs": 6.62,
+     "pps": 1.51,
+     "hold": 0.01,
+     "off": 0.67,
+     "heldShare": 0.01,
+     "range": 5,
+     "sweeps": 1.89,
+     "sweep": 3.15,
+     "sweepLo": 1.74,
+     "sweepHi": 4,
+     "short": 0.93,
+     "flat": 0.51,
+     "spread": {
+      "flat": [
+       0.42,
+       0.5,
+       0.51,
+       0.52,
+       0.57
+      ],
+      "sweep": [
+       2.28,
+       3.11,
+       3.15,
+       3.68,
+       4
+      ],
+      "sweeps": [
+       1.51,
+       1.81,
+       1.89,
+       1.9,
+       2.14
+      ]
+     }
+    },
+    "spider": {
+     "n": 3,
+     "secs": 6.61,
+     "pps": 1.36,
+     "hold": 0.01,
+     "off": 0.6,
+     "heldShare": 0.02,
+     "range": 6.1,
+     "sweeps": 1.97,
+     "sweep": 4.1,
+     "sweepLo": 1.41,
+     "sweepHi": 5.85,
+     "short": 0.46,
+     "flat": 0.67,
+     "spread": {
+      "flat": [
+       0.61,
+       0.61,
+       0.67,
+       0.8,
+       0.8
+      ],
+      "sweep": [
+       3.51,
+       3.51,
+       4.1,
+       4.1,
+       4.1
+      ],
+      "sweeps": [
+       1.97,
+       1.97,
+       1.97,
+       2.12,
+       2.12
+      ]
+     }
+    },
+    "ship": {
+     "n": 4,
+     "secs": 6.63,
+     "pps": 1.21,
+     "hold": 0.32,
+     "off": 0.5,
+     "heldShare": 0.42,
+     "range": 6.29,
+     "sweeps": 1.54,
+     "sweep": 2.82,
+     "sweepLo": 1.14,
+     "sweepHi": 6.64,
+     "short": 0.86,
+     "flat": 0.11,
+     "spread": {
+      "flat": [
+       0.03,
+       0.05,
+       0.11,
+       0.18,
+       0.18
+      ],
+      "sweep": [
+       1.87,
+       1.93,
+       2.82,
+       3.2,
+       3.2
+      ],
+      "sweeps": [
+       1.21,
+       1.51,
+       1.54,
+       1.96,
+       1.96
+      ]
+     }
+    },
+    "wave": {
+     "n": 3,
+     "secs": 6.62,
+     "pps": 1.05,
+     "hold": 0.25,
+     "off": 0.5,
+     "heldShare": 0.38,
+     "range": 7.1,
+     "sweeps": 2.21,
+     "sweep": 2.51,
+     "sweepLo": 2.38,
+     "sweepHi": 5.02,
+     "short": 0.62,
+     "flat": 0.17,
+     "spread": {
+      "flat": [
+       0.03,
+       0.03,
+       0.17,
+       0.26,
+       0.26
+      ],
+      "sweep": [
+       1.64,
+       1.64,
+       2.51,
+       4.93,
+       4.93
+      ],
+      "sweeps": [
+       1.51,
+       1.51,
+       2.21,
+       3.78,
+       3.78
+      ]
+     }
+    },
+    "swing": {
+     "n": 2,
+     "secs": 9.01,
+     "pps": 2.82,
+     "hold": 0.07,
+     "off": 0.4,
+     "heldShare": 0.16,
+     "range": 5.95,
+     "sweeps": 2.01,
+     "sweep": 1.78,
+     "sweepLo": 0.91,
+     "sweepHi": 4.9,
+     "short": 1,
+     "flat": 0.06,
+     "spread": {
+      "flat": [
+       0.03,
+       0.03,
+       0.06,
+       0.06,
+       0.06
+      ],
+      "sweep": [
+       1.69,
+       1.69,
+       1.78,
+       1.78,
+       1.78
+      ],
+      "sweeps": [
+       1.66,
+       1.66,
+       2.01,
+       2.01,
+       2.01
+      ]
+     }
+    }
+   }
+  }
+ },
+ "real": {
+  "levels": 66,
+  "per10": {
+   "mode": 1.37,
+   "gravity": 1.77,
+   "speed": 0.73,
+   "size": 0.36,
+   "dual": 0
+  },
+  "inside": {
+   "gravity": 1.61,
+   "speed": 0.34,
+   "size": 0.17,
+   "all": 2.83,
+   "p10": 0.78,
+   "p25": 1.44
+  },
+  "with": {
+   "alone": 0.39,
+   "zoom": 0.27,
+   "gravity": 0.18,
+   "speed": 0.3,
+   "size": 0.16
+  },
+  "changes10": 5.42,
+  "sectionMed": 5.81,
+  "sectionP90": 13.48,
+  "modes": 5,
+  "zoomUsed": 0.71,
+  "zoomMean": 0.94,
+  "zoomWide": 0.48,
+  "zoomMin": 0.8,
+  "zoomN": 12,
+  "staticCam": 0.62,
+  "dashLevels": 0.52,
+  "dashN": 3,
+  "routes": 22,
+  "pps": 1.37,
+  "sameMed": 1.22,
+  "sameMax": 11.06,
+  "rChanges10": 5.92,
+  "join": {
+   "n": 152,
+   "before": 0.47,
+   "after": 0.5,
+   "gap": 1.01,
+   "gapP90": 3.14
+  },
+  "dash": {
+   "n": 17,
+   "secs": 0.35,
+   "blocks": 4.52,
+   "air": 0.96,
+   "lead": 0.45,
+   "next": 0.89,
+   "land": 0.3,
+   "ahead": 1.15,
+   "relEarly": 50,
+   "relLate": 500,
+   "endSeen": 0.82
+  },
+  "peak": 1.67,
+  "low": 0.45,
+  "ends": {
+   "first": 0.83,
+   "tail": 2.87
+  },
+  "byMode": {
+   "cube": {
+    "n": 60,
+    "secs": 6.33,
+    "pps": 0.69,
+    "hold": 0.3,
+    "off": 0.5,
+    "heldShare": 0.33,
+    "range": 6.76,
+    "sweeps": 2.83,
+    "sweep": 2.21,
+    "sweepLo": 1.21,
+    "sweepHi": 4.48,
+    "short": 0.8,
+    "flat": 0.17,
+    "spread": {
+     "flat": [
+      0.03,
+      0.1,
+      0.18,
+      0.26,
+      0.39
+     ],
+     "sweep": [
+      1.61,
+      2.06,
+      2.21,
+      2.43,
+      3.15
+     ],
+     "sweeps": [
+      1.63,
+      2.53,
+      2.91,
+      3.58,
+      4.19
+     ]
+    }
+   },
+   "robot": {
+    "n": 9,
+    "secs": 5.61,
+    "pps": 1.11,
+    "hold": 0.08,
+    "off": 0.58,
+    "heldShare": 0.22,
+    "range": 7.18,
+    "sweeps": 2.21,
+    "sweep": 2.32,
+    "sweepLo": 1,
+    "sweepHi": 5.31,
+    "short": 0.75,
+    "flat": 0.26,
+    "spread": {
+     "flat": [
+      0.02,
+      0.26,
+      0.29,
+      0.41,
+      0.44
+     ],
+     "sweep": [
+      1.91,
+      2,
+      2.32,
+      3.03,
+      4.07
+     ],
+     "sweeps": [
+      2.08,
+      2.14,
+      2.42,
+      2.73,
+      2.8
+     ]
+    }
+   },
+   "ball": {
+    "n": 23,
+    "secs": 3.72,
+    "pps": 1.45,
+    "hold": 0.02,
+    "off": 0.47,
+    "heldShare": 0.03,
+    "range": 4.17,
+    "sweeps": 2.59,
+    "sweep": 2.39,
+    "sweepLo": 1.44,
+    "sweepHi": 3.93,
+    "short": 0.91,
+    "flat": 0.21,
+    "spread": {
+     "flat": [
+      0.07,
+      0.16,
+      0.21,
+      0.26,
+      0.54
+     ],
+     "sweep": [
+      1.75,
+      2.03,
+      2.35,
+      2.93,
+      3.3
+     ],
+     "sweeps": [
+      1.88,
+      2.25,
+      2.68,
+      3.01,
+      3.56
+     ]
+    }
+   },
+   "spider": {
+    "n": 9,
+    "secs": 3.51,
+    "pps": 1.69,
+    "hold": 0.02,
+    "off": 0.5,
+    "heldShare": 0.03,
+    "range": 5.1,
+    "sweeps": 3.01,
+    "sweep": 2.3,
+    "sweepLo": 1.18,
+    "sweepHi": 4.12,
+    "short": 0.87,
+    "flat": 0.35,
+    "spread": {
+     "flat": [
+      0.12,
+      0.29,
+      0.36,
+      0.51,
+      0.59
+     ],
+     "sweep": [
+      1.66,
+      2.1,
+      2.72,
+      3.1,
+      3.95
+     ],
+     "sweeps": [
+      1.92,
+      2.1,
+      3.01,
+      3.31,
+      4.28
+     ]
+    }
+   },
+   "ship": {
+    "n": 31,
+    "secs": 5.72,
+    "pps": 1.46,
+    "hold": 0.3,
+    "off": 0.4,
+    "heldShare": 0.42,
+    "range": 4.17,
+    "sweeps": 1.82,
+    "sweep": 2.21,
+    "sweepLo": 0.76,
+    "sweepHi": 3.67,
+    "short": 0.93,
+    "flat": 0.02,
+    "spread": {
+     "flat": [
+      0.02,
+      0.02,
+      0.02,
+      0.03,
+      0.03
+     ],
+     "sweep": [
+      1.29,
+      1.6,
+      2.35,
+      2.83,
+      4.1
+     ],
+     "sweeps": [
+      1.41,
+      1.59,
+      1.8,
+      2,
+      2.19
+     ]
+    }
+   },
+   "ufo": {
+    "n": 18,
+    "secs": 6.58,
+    "pps": 2.34,
+    "hold": 0.02,
+    "off": 0.4,
+    "heldShare": 0.17,
+    "range": 4.45,
+    "sweeps": 2.89,
+    "sweep": 1.74,
+    "sweepLo": 0.76,
+    "sweepHi": 3.58,
+    "short": 1,
+    "flat": 0.02,
+    "spread": {
+     "flat": [
+      0.01,
+      0.02,
+      0.02,
+      0.06,
+      0.08
+     ],
+     "sweep": [
+      1.35,
+      1.45,
+      1.74,
+      2.71,
+      3.33
+     ],
+     "sweeps": [
+      2.05,
+      2.24,
+      2.81,
+      3.01,
+      3.33
+     ]
+    }
+   },
+   "wave": {
+    "n": 11,
+    "secs": 7.19,
+    "pps": 2.71,
+    "hold": 0.17,
+    "off": 0.17,
+    "heldShare": 0.48,
+    "range": 6.6,
+    "sweeps": 4,
+    "sweep": 2.86,
+    "sweepLo": 1.29,
+    "sweepHi": 6.37,
+    "short": 0.67,
+    "flat": 0,
+    "spread": {
+     "flat": [
+      0,
+      0,
+      0,
+      0.04,
+      0.05
+     ],
+     "sweep": [
+      1.82,
+      2.34,
+      3.46,
+      4.72,
+      4.85
+     ],
+     "sweeps": [
+      2.18,
+      3.2,
+      3.84,
+      5.18,
+      5.28
+     ]
+    }
+   },
+   "swing": {
+    "n": 5,
+    "secs": 2.8,
+    "pps": 2.77,
+    "hold": 0.08,
+    "off": 0.13,
+    "heldShare": 0.15,
+    "range": 2.92,
+    "sweeps": 1.85,
+    "sweep": 2.56,
+    "sweepLo": 0.97,
+    "sweepHi": 2.94,
+    "short": 1,
+    "flat": 0.03,
+    "spread": {
+     "flat": [
+      0.01,
+      0.01,
+      0.02,
+      0.03,
+      0.03
+     ],
+     "sweep": [
+      1.69,
+      1.69,
+      2.56,
+      3.6,
+      3.6
+     ],
+     "sweeps": [
+      1.65,
+      1.65,
+      2.14,
+      2.22,
+      2.22
+     ]
+    }
+   }
+  }
+ }
+}
