@@ -58,7 +58,7 @@ function open(file, o = {}) {
 function fromLevel(GD, level, events, extra = {}) {
   const w = GD.makeWorld(level.objects, level.header), P = [], ev = events.slice().sort((a, b) => a.tick - b.tick);
   for (const e of ev) if (e.type === "press") P.push({ a: e.tick, b: e.tick + 1 }); else if (P.length) P[P.length - 1].b = Math.max(P[P.length - 1].a + 1, e.tick);
-  const clone = s => { const c = { ...s }; c.used = s.used.slice(); return c; };
+  const clone = s => GD.cloneState(s);
   const snap = [], path = []; let s = GD.startState(w), k = 0; path.push(clone(s));
   while (!s.dead && !s.done && s.tick < 3e5) { const t = s.tick; if (t % STEP === 0) snap[t / STEP] = clone(s);
     while (k < P.length && P[k].b <= t) k++; const p = P[k], held = !!p && t >= p.a && t < p.b;

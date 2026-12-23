@@ -18,7 +18,7 @@ const fs = require("fs"), path = require("path");
 const { GD } = require("./io.js"), SW = require("./swapsection.js"), TR = require("./transitions.js"), M = require("./make.js");
 const TPS = 240, B = 30;
 
-const copy = s => { const c = { ...s }; c.used = s.used.slice(); return c; };
+const copy = s => GD.cloneState(s);
 const cellOf = o => [Math.floor(o.x / B), Math.floor(o.y / B)];
 const kindOf = o => (GD.objInfo(o.id, o) || {}).kind;
 

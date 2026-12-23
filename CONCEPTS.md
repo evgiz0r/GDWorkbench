@@ -3,7 +3,7 @@
 Evgeni (2026-12-23): "go explore more possible new gameplay designs that might be applicable as levels or ideas" (after ski, planets, towers,
 3D). So: think wide, rank by **how new** (nobody's level is about it), **how fun** (does it change what a click means) and **how doable** (GD's own
 triggers, GD's own icon as the player), prove the best few as ~20 s levels in the viewer, and build a full level only after he picks one.
-Thread "Explore novel gameplay concepts". **Round 1 is turned down (below); round 2's samples are in the viewer, his pick pending.**
+Thread "Explore novel gameplay concepts". **Round 1 is turned down (below); from round 2 he picked Desktop chaos (2026-12-23 20:44): the full level is GDLM 126, DESKTOP.md.**
 
 ## What counts as novel (his verdict on round 1, 2026-12-23)
 
