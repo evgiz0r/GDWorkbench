@@ -102,5 +102,7 @@ if (require.main === module) {
     console.log(`wbshots: ${r.out} (${r.frames.map(f => f.t + " s " + f.why).join(", ")})`);
     for (const f of r.found) console.log("wbshots: !! " + f);
     if (!r.found.length) console.log("wbshots: no machine findings; LOOK at the sheet before telling him it's up");
+    // can the play be seen (small, washed out, lit over, one look): tools/seeplay.js, --no-see skips it
+    if (!a.includes("--no-see") && !opt("--at") && r.found && row.solution) return require("./seeplay.js").measure(row, { every: 3 }).then(q => { if (!q.skipped) for (const f of q.found) console.log("wbshots: !! " + f); });
   }).catch(e => { console.log("wbshots: failed: " + e.message); });
 }

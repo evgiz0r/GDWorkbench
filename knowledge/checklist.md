@@ -1172,3 +1172,8 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **Portals hidden with opacity 0 also get No Effects (key 116, 507)**: GD still draws a ring and a disc when he touches them.
 - [ ] **Soft blending lights are written at sqrt of the light wanted** (`LOOK.glowOpacity`): GD adds the opacity squared, so 0.1 is invisible (VISUALS.md "Blending at part opacity"; the likely reason for "how can it be so dim" on Hellgate 1:34).
 - [ ] **A gate fills its lane**: early / late presses must not slip over or under it (`tools/portalpass.js`: 0), nor under the lip of an ice strip.
+- [ ] **The play is seen first** (Evgeni 2026-12-23 on Night Slalom v3, which had cleared in GD): GD zoom 0.8 or closer except for one set piece, no added light over the play, hazard edges that stand out, a look that changes by section. `tools/seeplay.js`, printed by every `wip.js put`.
+- [ ] **One colour language for kills / holds / click, the same in every place of the level**, and no deco in those colours on the play's ground (Night Slalom v4: red, cyan, white chevrons). Not caught by a tool yet when the hazards are hidden objects under a drawing.
+- [ ] **A ball section has things in the middle**: islands to land on, orbs, a gravity portal; floor-roof-floor alone is "just back and forth" (2026-12-23). A wave has slides and open stretches, not only a tube.
+- [ ] **A break with an event between the hard parts** (a jump over a gorge, an avalanche behind him): one per ~15 s, each place its own.
+- [ ] **A group that enters later is hidden from the start** (alpha 0 at 0 s, on at its beat): Night Slalom's avalanche sat at its build spot on the player. `tools/popin.js` PORT.
