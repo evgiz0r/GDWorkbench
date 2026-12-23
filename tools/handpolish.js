@@ -1,4 +1,4 @@
-// node tools/handpolish.js <spec.json> [--joins [secs]] [--floors] [--grace] [--dry] [--level levels/x.gdlvl]  -- small hand edits on a BUILT level, written into its spec
+// node tools/handpolish.js <spec.json> [--joins [secs]] [--autos [secs]] [--floors] [--grace] [--dry] [--level levels/x.gdlvl]  -- small hand edits on a BUILT level, written into its spec
 //
 // Evgeni 2026-12-22, for the full Hellgate: "we do by click and with many properties, and then we can iterate by hand and fix stuff.
 // Then we can make the gameplay pretty smooth, even around the joins ... making some maybe gameplay there as well, just by hand".
@@ -12,6 +12,7 @@
 //        level plays exactly as before. Kept only when: the route clears, the press is needed (dies without it), its window is
 //        150 ms+ (WIN) with every later input held where it is, and nothing touches the player that did not before.
 //   --empty [1.2]            the same for stretches with no input INSIDE a part (tools/playnotes.js EMPTY), with --joins or alone
+//   --autos [1.0]            a stretch with no input that long gets a pad the player runs onto, on a half beat, back on its path before the next click
 //   --floors                 notches in floors and ceilings filled, wedges between a block and a slope closed, lone blocks in the air joined to a structure or taken out
 //   --grace                  a mode change where holding, letting go or a stray tap dies within 0.5 s (tools/transitions.js): the piece that
 //        kills is taken out, one at a time (at most GRACE_MAX), only while the route plays exactly as before, no press it needed
@@ -172,14 +173,38 @@ function load(specFile, levelFile) { const spec = JSON.parse(fs.readFileSync(spe
   const R = JSON.parse(fs.readFileSync(rf, "utf8")); return { spec, base, lf, rf, R, rec, L, objs: playOf(L), header: L.header, P: pressesOf(R.events), grid: spec.grid, offset: spec.offset || 0 }; }
 
 module.exports = { joinClicks, graceEdits, floorEdits, applyEdit, load, playOf, pressesOf, evOf, run };
+// --autos: a stretch with no input gets a pad the player simply runs onto, on the song's half beat -- a small auto bit (Evgeni 2026-12-23:
+// "maybe some small auto parts ... of 1 second or something in transitions"). The pad must bring the player back onto the very path it left
+// before the next input, so no press and no portal time changes. Neighbouring bits use different pads; after a spider's change with
+// 1 s of floor and roof ahead, a run of spider pads throws it up and down on every half beat.
+const PADS = { ship: ["yellow pad", "pink pad"], cube: ["yellow pad", "red pad", "blue pad", "pink pad"], ball: ["yellow pad", "red pad", "pink pad"], robot: ["yellow pad", "red pad", "pink pad"], spider: ["spider pad", "yellow pad", "red pad", "pink pad"] };
+function autoPads(S, least) {
+  const bpm = (S.spec.grid || {}).bpm; if (!bpm) return { added: [], log: ["no grid in the spec"] }; const HB = 30 / bpm, ev = evOf(S.P), T = ev.map(e => e.tick), log = [], added = [];
+  const same = GD.run(GD.makeWorld(S.objs, S.header), ev); if (!same.done || same.dead) return { added, log: ["the route does not clear"] }; const p0 = same.path; let last = "";
+  const padAt = (n, s, up) => { const y = up ? s.y + 12 : s.y - 12, c = Math.floor(s.x / 30), r = Math.floor(y / 30); return [n, c, r, { dx: +(s.x - c * 30 - 15).toFixed(1), dy: +(y - r * 30 - 15).toFixed(1), ...(up ? { flipY: true } : {}) }]; };
+  const play = es => GD.run(GD.makeWorld(S.objs.concat(es.map(e => M.toObj(e)).flat()), S.header), ev);
+  for (let i = 1; i < T.length; i++) { const a = T[i - 1], b = T[i]; if (ev[i].type !== "press" || b - a < least * TPS) continue;
+    const fits = r => { if (!r.done || r.dead || r.path.length !== p0.length) return 0; let up = 0; for (let t = a; t < b + 90; t++) { const d = Math.abs(r.path[t].y - p0[t].y); if (t >= b - 1 && d > 0.6) return 0; if (t < b) up = Math.max(up, d); } return up; };
+    if (S.objs.some(o => (GD.objInfo(o.id, o) || {}).kind === "pad" && o.x > p0[a].x && o.x < p0[b].x)) { log.push(`   ${(a / TPS).toFixed(2)}-${(b / TPS).toFixed(2)} s: has a pad already`); continue; }
+    const ks = []; for (let k = Math.ceil((a / TPS + 0.1) / HB); k * HB < b / TPS - 0.2; k++) ks.push(k);
+    let best = null; const take = (es, r, score, what) => { if (!best || score > best.score) best = { es, score, what }; };
+    for (const k of ks) { const s = p0[Math.round(k * HB * TPS) - 1]; if (!s || !s.grounded || !PADS[s.mode]) continue; const ups = S.objs.length && s.grav === true || s.grav < 0;
+      if (s.mode === "spider") { let es = [], r = same; for (let q = k; ks.includes(q); q++) { const z = r.path[Math.round(q * HB * TPS) - 1]; if (!z || !z.grounded) break; const y1 = es.length % 2 === 1; es = es.concat([padAt("spider pad", z, y1)]); r = play(es); const u = es.length % 2 === 0 && fits(r); if (u > 40) take(es, r, 120 + es.length * 40 + u / 4, "spider pads"); } }
+      for (const n of PADS[s.mode]) { if (n === "spider pad") continue; const e = padAt(n, s, ups), r = play([e]), u = fits(r); if (u > 30) take([e], r, u + (k % 2 === 0 ? 15 : 0) + (n !== last ? 45 : 0), n); } }
+    if (!best) { log.push(`   ${(a / TPS).toFixed(2)}-${(b / TPS).toFixed(2)} s: no pad fits`); continue; }
+    last = best.what; S.objs = S.objs.concat(best.es.map(e => M.toObj(e)).flat()); const why = `auto bit at ${(a / TPS).toFixed(2)}-${(b / TPS).toFixed(2)} s: ${best.es.length} x ${best.what} on the beat`; log.push("   " + why); added.push({ why, add: best.es, del: [] }); }
+  return { added, log };
+}
+
 if (require.main === module) {
   const a = process.argv.slice(2), sf = a[0], dry = a.includes("--dry"), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-  if (!sf) { console.log("node tools/handpolish.js <spec.json> [--joins [secs]] [--empty [secs]] [--floors] [--grace] [--dry] [--level x.gdlvl]"); process.exit(1); }
+  if (!sf) { console.log("node tools/handpolish.js <spec.json> [--joins [secs]] [--empty [secs]] [--autos [secs]] [--floors] [--grace] [--dry] [--level x.gdlvl]"); process.exit(1); }
   const S = load(sf, opt("--level")), hf = sf.replace(/\.json$/, ".hand.json"), hand = fs.existsSync(hf) ? JSON.parse(fs.readFileSync(hf, "utf8")) : [];
   const r0 = run(S.objs, S.header, S.P); console.log(`${S.base}: route ${r0.ok ? "clears" : `DIES at ${(r0.end / TPS).toFixed(2)} s (${r0.why})`}, ${S.P.length} presses, ${S.objs.length} play objects`); if (!r0.ok && !hand.some(e => !e.done)) process.exit(1);
   const done = []; let bad = 0;
   for (const e of hand) { if (e.done) continue; const r = applyEdit(S, e); if (r.ok) { S.objs = r.objs; S.P = r.P; e.done = true; done.push(e); } else bad++; console.log(`   ${r.ok ? "ok     " : "REFUSED"} ${e.why || ""}${r.why ? ": " + r.why : ""}`); }
   if (a.includes("--joins") || a.includes("--empty")) { const g = a.includes("--joins") ? +opt("--joins") || 0.9 : 1e9, q = joinClicks(S, g, a.includes("--empty") ? +opt("--empty") || 1.2 : 0); (q.log || [q.why]).forEach(l => console.log(l)); for (const e of q.added) { e.done = true; hand.push(e); done.push(e); } console.log(`${q.added.length} stretch(es) with a click in them now`); }
+  if (a.includes("--autos")) { const q = autoPads(S, +opt("--autos") || 1); q.log.forEach(l => console.log(l)); for (const e of q.added) { e.done = true; hand.push(e); done.push(e); } console.log(`${q.added.length} auto bit(s)`); }
   if (a.includes("--floors")) { const q = floorEdits(S); q.log.forEach(l => console.log(l)); for (const e of q.added) { e.done = true; hand.push(e); done.push(e); } console.log(`${q.added.length} floor edit(s)`); }
   if (a.includes("--grace")) { const q = graceEdits(S); q.log.forEach(l => console.log(l)); for (const e of q.added) { e.done = true; hand.push(e); done.push(e); } console.log(`${q.added.length} mode change(s) opened`); }
   if (!dry && done.length) { for (const e of done) { S.spec.objects = S.spec.objects.filter(o => !(e.del || []).some(q => specMatch(o, q))); S.spec.objects.push("// by hand: " + (e.why || ""), ...(e.add || [])); }
