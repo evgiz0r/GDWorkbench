@@ -1,4 +1,4 @@
-// node tools/nightski.js [--seed N] [--bare] [--out levels/gdlm_121_night_slalom.gdlvl]
+// node tools/nightski.js [--seed N (9)] [--bare] [--out levels/gdlm_121_night_slalom.gdlvl]
 // GDLM 121, the night ski run (DEPTH3D.md "Night ski"): a skier seen from above, skis along the way he really moves, down one mountain
 // at night. Round 4, redone from Evgeni's notes of 2026-12-23 ("way too small on the screen", "just back and forth in the ball ... land
 // on things in the middle ... some orbs ... gravity portals", "the wave needs more space and more sliding ... variety", "swing slightly
@@ -238,7 +238,7 @@ module.exports = { vet, layout, course, plan, strip, beatT, tickOf, placeAt, PLA
 if (require.main === module) {
   if (process.argv.includes("--search")) { const i = process.argv.indexOf("--search"), a = +process.argv[i + 1], z = +process.argv[i + 2]; for (let q = a; q <= z; q++) { try { const L = layout(q), v = vet(L); if (!v.clears) { console.log(q, "dies", Math.round(v.died.x)); continue; } const m = v.wins.map(e => e.ms).sort((x, y) => x - y); console.log(q, "min", m[0], m[1], m[2], "10%", m[Math.floor(m.length / 10)], "score", L.P.score.toFixed(1), "skips", v.skips.join(" "), "things", L.K.things.length, "presses", L.events.filter(e => e.type === "press").length, "tight", v.wins.filter(e => e.ms < 160).map(e => e.b + e.place[0]).join(" ")); } catch (e) { if (!e.plan) throw e; console.log(q, e.message); } } process.exit(0); }
   const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, path = require("path"), fs = require("fs");
-  const out = arg("--out", path.join(__dirname, "..", "levels", "gdlm_121_night_slalom.gdlvl")), seed = +arg("--seed", 1), L = layout(seed);
+  const out = arg("--out", path.join(__dirname, "..", "levels", "gdlm_121_night_slalom.gdlvl")), seed = +arg("--seed", 9), L = layout(seed);
   if (process.argv.includes("--vet")) { const v = vet(L); console.log(v.clears ? "clears" : "DIES at x " + Math.round(v.died.x) + " y " + Math.round(v.died.y), "skips at beats", v.skips.join(" ") || "none"); for (const q of v.wins) console.log("  beat " + q.b + " " + q.place + " " + q.ms + " ms (-" + q.early + " / +" + q.late + ")"); process.exit(v.clears ? 0 : 1); }
   let lv = { header: L.header, objects: L.objects.concat(L.FAR) }; if (!process.argv.includes("--bare")) lv = require("./nightlook.js").dress(L, lv);
   const rec = GD.newRecord("GDLM 121 Night Slalom", "Made by evgiz0r. GitHub: evgiz0r GDWorkbench"); GD.setField(rec, "k45", "i", String(SONG.id));
