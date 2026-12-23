@@ -578,7 +578,8 @@ function plan(brief, o = {}) {
   // boomAt: an impact or drop of strength BOOM_S+ within 0.6 s) gets its portal earlier by boomLead seconds -- the join's settle
   // plus half a beat -- so its first presses run when the hit lands; tools/moments.js puts the deco moment on the hit itself.
   // brief.boomLead: false = off (the portal on the beat, as before).
-  if (brief.boomLead !== false) { const MO = require("./moments.js"), music = require("./sections.js").load(String(brief.song)).music;
+  // (and never with brief.exactMarks: there the portal itself lands on the mark; GDLM 131 had its ball portal 0.9 s before the drop, 2026-12-23)
+  if (brief.boomLead !== false && brief.exactMarks !== true) { const MO = require("./moments.js"), music = require("./sections.js").load(String(brief.song)).music;
     for (const s of secs) { if (!s.i) continue; const b = MO.boomAt(music, s.t0, { big: brief.boomS });
       if (b) { s.boom = +b.t.toFixed(2); s.boomLead = +Math.max(0, s.t0 - b.t + SETTLE_S + P / 2).toFixed(3); } } }
   if (brief.maxSections) secs.length = Math.min(secs.length, brief.maxSections);
@@ -1246,8 +1247,9 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       { const late = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev;
         // ALIGN_TOL (2026-12-13, tower timing run: 2 of a floor's 4 redos were 0.5-1.2 columns late, each one a whole seed pool
         // made again, ~55 s): a portal within ALIGN_TOL columns of its beat (~0.1 s) stays; brief.alignTol / GDLM_ALIGNTOL
-        if (portalHere && (late > ALIGN_TOL || late < -(EXACT ? 2.5 : FLEX) - 0.5) && !o.dry && brief.localAlign !== false && !CORR && (redos[si - 1] || 0) < 2 && !(late > 0 && prev.map[0].length <= 16)) { redos[si - 1] = (redos[si - 1] || 0) + 1;
-          localPre[si - 1] = Math.max(0, preOf(si - 1) + late + 0.5); const q = snaps[si - 1];
+        if (portalHere && (late > ALIGN_TOL || late < -(EXACT ? 2.5 : FLEX) - 0.5) && !o.dry && brief.localAlign !== false && !CORR && !(o.pins && o.pins[si - 1] && o.pins[si - 1].gen) && (redos[si - 1] || 0) < 2 && !(late > 0 && prev.map[0].length <= 16)) { redos[si - 1] = (redos[si - 1] || 0) + 1;
+          localPre[si - 1] = Math.max(EXACT ? -16 : 0, preOf(si - 1) + late + 0.5);   // (exact marks: a piece may be made longer than its time; one with a faster stretch to its end is short even at lead 0)
+          const q = snaps[si - 1];
           console.log(`   join before s${s.i}: portal ${Math.abs(late).toFixed(1)} columns ${late > 0 ? "late" : "early"}: s${secs[si - 1].i} made again with its lead ${localPre[si - 1].toFixed(1)}`);
           if (brief.redoPool !== true && picked[si - 1] && !(o.pins && o.pins[si - 1])) redoPin[si - 1] = picked[si - 1];
           secs[si - 1].type = redoPin[si - 1] ? redoPin[si - 1].type : q.type; s.type = snaps[si].type; restoreTo(q);
@@ -2144,7 +2146,7 @@ if (require.main === module) {
     // tried moving it and kept this (on the one-section change, moving the untouched first join rebuilt every section after it)
     const frozen = [];
     for (const q of r.aligned) { if (saved && saved[q.si] != null && savedLate[q.si] != null && Math.abs(savedLate[q.si] - q.late) < 0.01 && Math.abs(saved[q.si] - q.pre) < 0.01 && (q.pad || 0) < 2) { frozen.push("s" + q.si); continue; }
-      pre[q.si] = Math.max(0, q.pre + lateOf(q) + 0.5); }
+      pre[q.si] = Math.max(brief.exactMarks === true ? -16 : 0, q.pre + lateOf(q) + 0.5); }
     if (frozen.length) console.log(`   (${frozen.join(", ")}: as in the last build, lead kept)`);
     keepPinned();
     // leads tried already give the same build again (the passes go back to the best one): nothing new to try
@@ -2288,16 +2290,25 @@ if (require.main === module) {
       else { console.log(`   reroll not kept (${p2 ? p2.blocks + (PATCH ? " patched blocks" : " would-be patches") + " against " + patch.blocks : "it does not clear"}): the first build back`);
         fs.writeFileSync(out, keepTxt); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), keepMap.join("\n") + "\n"); remake("make back (reroll not kept)"); avoidAll.delete(secs[0].seed); patch.bySection[secs[0].i].blocks = 0; } }
     patchRow = PATCH ? { blocks: patch.blocks, hazards: patch.hazards, removed: patch.removed } : { blocks: 0, hazards: 0, removed: 0, needs: patch.found || 0, needsInSections: patch.blocks };
+    // EXACTLY ON THE MARKS (brief.exactMarks; Evgeni 2026-12-23: "making sure we still have all the timings and the transition as we want"):
+    // the joins come in whole columns, so the finished layout is put on its marks by tools/beatshift.js (columns, then portals, only
+    // while the route clears), before the hand's round: that one opens the gates again and plans the camera on the places as they end up
+    const shiftRoute = path.join(ROOT, "local", "tmp", PB + ".beatshift.json"); let shifted = false;
+    if (brief.exactMarks === true && (brief.marks || []).length) try {
+      fs.mkdirSync(path.dirname(shiftRoute), { recursive: true }); if (fs.existsSync(shiftRoute)) fs.unlinkSync(shiftRoute);
+      const bs = run(["--stack-size=30000", "tools/beatshift.js", brief.out, "--brief", a[0], "--route-out", shiftRoute], "exactly on the marks"); shifted = fs.existsSync(shiftRoute);
+      if (!shifted) console.log("   not put on the marks: " + ((bs.stdout || "").trim().split("\n").pop() || "no route").slice(0, 160)); } catch (e) { console.log("   exactly on the marks failed: " + e.message.slice(0, 160)); }
     // THE HAND'S ROUND (Evgeni 2026-12-23: "i want everything that we are doing again to be for everyone for later"): the tools the full
     // Hellgate was gone over with, on every new level -- holes at joins, fair ways in, no part to sit out, corners, curved walls, a camera
     // that shows the next target (tools/handround.js; each step kept only while the route clears). brief.handRound: false = off, or
     // {"skip": ["camera"]}; a --section rebuild runs it too, on the whole level (~45 s for 94 s of level)
     if (brief.handRound !== false) try {
       const L0 = require("./io.js").readGdlvl(path.join(ROOT, lv)), sv = require("./solutions.js").get(L0.levelStr);
-      if (sv && sv.events) { const rf = path.join(ROOT, "local", "tmp", PB + ".handround.json"); fs.mkdirSync(path.dirname(rf), { recursive: true }); fs.writeFileSync(rf, JSON.stringify({ events: sv.events }));
+      if (sv && sv.events) { const rf = path.join(ROOT, "local", "tmp", PB + ".handround.json"); fs.mkdirSync(path.dirname(rf), { recursive: true }); fs.writeFileSync(rf, shifted ? fs.readFileSync(shiftRoute, "utf8") : JSON.stringify({ events: sv.events }));
         const skip = ((brief.handRound || {}).skip || []).concat(brief.camera === false ? ["camera"] : []), hr = run(["--stack-size=30000", "tools/handround.js", brief.out, "--route", rf, "--write", ...(skip.length ? ["--skip", skip.join(",")] : [])], "the hand's round");
-        if (hr.status === 0 && /^[1-9]\d* step\(s\) kept/m.test(hr.stdout || "")) remake("make again after the hand's round"); }
+        if (hr.status === 0 && /^[1-9]\d* step\(s\) kept/m.test(hr.stdout || "")) { remake("make again after the hand's round"); shifted = false; } }
       else console.log("   the hand's round: no saved route, left out"); } catch (e) { console.log("   the hand's round failed: " + e.message.slice(0, 160)); }
+    if (shifted) remake("make again on the marks");
     // THE LEVEL FIRST, THE JUDGE AFTER (Evgeni 2026-12-02, "what takes so long": the checks were ~8 of a 93 min build, run before
     // anyone could see the level): it goes into the viewer (wip put, the live folder) the moment make is done, every build, and
     // the checks run in the background (--checks waits for them, as before)
