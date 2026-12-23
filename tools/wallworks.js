@@ -34,9 +34,10 @@ function works(ctx) {
     const run = (u0, u1, v, h, ch, zo) => { const m = Math.max(1, Math.ceil((u1 - u0) / 148)), l = (u1 - u0) / m; for (let i = 0; i < m; i++) box(u0 + (i + 0.5) * l, v, l + 0.6, h, ch, zo); };
     const tri = (t, ch, zo, g = []) => ctx.tri(t.map(p => W(p[0], p[1])), ch, z, zo0 + zo, g, q => mark(q, x + c * L / 2, y + s * L / 2));
     const mv = (k, du, dv, prog) => group(w, k, (e, t) => prog(T, e.g, t, du, dv, (g, a, b, u, v, d, ease) => T.move(Math.max(2, xOfT(a) + b), g, +(c0(w) * u - s0(w) * v).toFixed(3), +(s0(w) * u + c0(w) * v).toFixed(3), d, ease)));
-    // travelling things: a step of p on every beat (or on without a stop), back by p unseen just before the next one. The first and the last place lie under the mouths
+    // travelling things: back by p unseen just before a beat, then a step of p to where they are built (or on without a stop): the way of a piece
+    // is [u - p, u] to the right and [u, u + p] to the left, so both its ends lie under the mouths (the pieces outside the wall, 2026-12-23)
     const travel = (p, smooth) => mv("go" + p.toFixed(2) + (smooth ? "s" : "") + fw, 0, 0, (T, g, t, _, __, M) => smooth ? [M(g, t, -4, -p * fw, 0, 0), M(g, t, 0, p * fw, 0, P - 0.012)] : [M(g, t, -4, -p * fw, 0, 0), M(g, t + P * 0.16, 0, p * fw, 0, P * 0.56, 13)]);
-    const items = (p, f) => { const N = Math.round((L - 2 * END) / p); for (let j = 0; j < N; j++) f(END + (fw > 0 ? j : j + 1) * p, j); }, stay = (p, f) => { const N = Math.round((L - 2 * END) / p); for (let j = 1; j < N; j++) f(END + j * p, j); };
+    const items = (p, f) => { const N = Math.round((L - 2 * END) / p); for (let j = 0; j < N; j++) f(END + (fw > 0 ? j + 1 : j) * p, j); }, stay = (p, f) => { const N = Math.round((L - 2 * END) / p); for (let j = 1; j < N; j++) f(END + j * p, j); };
     const a0 = 30, a1 = L - 30; run(a0, a1, 0, H * 2, CH.SLOT, 0);
     if (w.kind === "carts") { const p = STEP.carts, g = travel(p); run(a0, a1, -7, 20, CH.WGLOW2, 1); run(a0, a1, -H + 4, 3, CH.WLIT, 2);
       items(p, u => { box(u, -5, 28, 13, CH.WIRON, 4, g); box(u, 2.5, 33, 4, CH.WLIT, 5, g); tri([[u - 12, 4], [u + 12, 4], [u + 3 * fw, 14]], CH.WGLOW, 3, g); for (const v of [-8, 8]) box(u + v, -13, 7, 6, CH.WLIT, 5, g); }); }

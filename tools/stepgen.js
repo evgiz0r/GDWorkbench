@@ -100,7 +100,7 @@ const GRAV = d => d < 0.3 ? 0 : d < 0.6 ? 0.25 : d < 0.9 ? 0.7 : 1;
 //   beat: 0..1          -- share of clicks snapped to the song's beat grid (the rest land where the pace puts them; default 0.6)
 //   repeat: 0..1        -- chance an action repeats the last one as a motif (default REPEAT)
 //   fall: 0..1          -- chance of a walk-off between clicks (default by tier)
-//   size: n             -- stretches as the mini player inside the piece (default 1 from hard up, a piece of 6 s+; 0 = none)
+//   size: n             -- stretches as the mini player inside the piece (default 1 from hard up, a piece of 8 s+; 0 = none)
 //   speedIn: n, speedTo -- stretches at another speed inside the piece (default 0; speedTo "2x": which, default the next one up)
 //   pads: 0..1          -- ball / spider: chance that a pad throws the player on in a gap with room for it (default 0.8, less in
 //                            loud parts), rest: false = no click pulled up to right after a landing
@@ -926,7 +926,7 @@ function stepcube(o) {
       if (scripted) { S.q.shift(); S.missed = 0; } S.mMiss = 0; S.dMiss = 0; S.n[ab] = (S.n[ab] || 0) + 1; if (ORB_ACTS.has(ab)) ORBN++;
       runN = ab === last ? runN + 1 : 1; if (runN === 1 && mot) S.runWant = mot[0] + Math.floor(R() * (mot[1] - mot[0] + 1));
       if (pl.newUd && !ud0) { udFrom = x; udClicks = presses.length; } if (ud0 && !ud) udBack = land; if (ab === "portal") portAt = land; if (pl.newUd !== undefined && pl.flipSide) flips++; last = ab; lastPl = pl; done = true;
-      if (ab === "swipe" && x < W - 26 && (M === "spider" || M === "ball")) { const want = (cnt.portal != null ? cnt.portal : GRAV(KD()) > 0.3 ? 1 : 0) - (S.n.portal || 0);
+      if (ab === "swipe" && x < W - 26 && (M === "spider" || M === "ball")) { const want = (cnt.portal != null ? cnt.portal : (DS.menu && DS.menu.portal === 0) || GRAV(KD()) <= 0.3 ? 0 : 1) - (S.n.portal || 0);
         if (want > 0 && !(S.n.portalLast && x - S.n.portalLast < 12) && !(UDMIN && x < portAt + UDGAP * CPS) && R.chance(Math.min(1, 1.6 * want / Math.max(1, roomN - 3)))) for (const w of [1.4, 2.4]) { const q = attempt("portalAdd", land + w, null); TRIES.portalAdd = (TRIES.portalAdd || 0) + 1;
           if (q) { commit(q, "portal"); S.n.portal = (S.n.portal || 0) + 1; S.n.portalLast = portAt = land; flips++; GOT.portalAdd = (GOT.portalAdd || 0) + 1; break; } } }
       break; }
