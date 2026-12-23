@@ -1180,3 +1180,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **The play changes inside each section, not only at the joins** (2026-12-23, 171 real levels: about 3 gravity / size / speed changes per 10 s inside sections; full Hellgate had none, and its joins changed 3 things at once). `tools/flowcheck.js` JOINS, SAME.
 - [ ] **Ball / spider: short moves mid-screen; ship / wave never slide; a dash can be held on 200 ms+ too long** (Evgeni 2026-12-23: "almost all the time" full screen, "dash orbs too hard"). `tools/flowcheck.js` SWEEPS, FLAT, RELEASE.
 - [ ] **Calm and busy parts differ, no dead tail over 4 s, zoomed out part of the time.** `tools/flowcheck.js` EVEN, TAIL, ZOOM.
+- [ ] **Spikes over a pit stand on something**: a floor of their own down out of the view, never a bare line with sky under it (2026-12-23, the looks demo). Not caught by a tool yet; tools/looks/kit.js builds it.

@@ -4,6 +4,7 @@
 const DIM = 0.36;   // a pane with no light behind it: the same piece, let down to this, so a pane costs one drawing
 module.exports = {
   name: "glass", about: "leaded stained-glass windows whose panes light up in a wave as the player passes, iron finial spikes, rose-window saws, a dark cathedral",
+  arrive: "shine",
   palettes: [
     m => ({ bg: [14, 12, 28], sky: [15, 13, 30], sky2: [34, 28, 62], sky3: [92, 60, 96], far: [22, 19, 42], far2: [18, 15, 35], win: [58, 46, 104], win2: [140, 88, 92], lead: [16, 14, 24], leadL: [84, 80, 110], rim: [238, 206, 138],
       a1: [74, 158, 255], b1: [255, 86, 104], c1: [255, 208, 92], d1: [78, 232, 170], e1: [206, 116, 255], shine: { rgb: [255, 250, 230], opacity: 0.75 },

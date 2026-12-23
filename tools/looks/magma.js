@@ -3,6 +3,7 @@
 "use strict";
 module.exports = {
   name: "magma", about: "black glass plates on running melt: the cracks open round the player; split-blade spikes, ember saws, a burning horizon",
+  arrive: "melt3",
   palettes: [
     m => ({ bg: [30, 6, 10], sky: [26, 6, 12], sky2: [92, 18, 16], sky3: [222, 70, 22], far: [46, 10, 16], far2: [66, 16, 18], near: [22, 6, 12],
       hot: [168, 40, 16], hot2: [238, 92, 22], melt: [214, 52, 14], melt2: [255, 128, 22], melt3: [255, 222, 120], pl: [30, 22, 30], plL: [66, 46, 56], plLL: [118, 80, 82], plD: [17, 12, 19], rim: [255, 150, 60], rimD: [120, 34, 20],

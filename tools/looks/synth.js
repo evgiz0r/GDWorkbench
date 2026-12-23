@@ -3,6 +3,7 @@
 "use strict";
 module.exports = {
   name: "synth", about: "structures as synthesizers: piano keys that go down and light under the player, faders, meters jumping on the beat, needle spikes, record saws",
+  arrive: "lit",
   palettes: [
     m => ({ bg: [30, 18, 44], sky: [30, 18, 46], sky2: [92, 34, 82], wav1: [62, 30, 74], wav2: [84, 36, 86], wav3: [50, 25, 64], body: [40, 38, 50], body2: [56, 53, 68], dark: [20, 18, 27], rim: [250, 232, 206], key: [246, 240, 228], keyS: [190, 180, 176], blk: [26, 22, 32], lit: [255, 120, 92], m1: [84, 226, 170], m2: [255, 210, 90], m3: [255, 92, 98], cap: [252, 244, 230], cap2: [255, 120, 92], slot: [12, 10, 17], txt: [130, 124, 146],
       hz: [10, 8, 16], hz2: [70, 62, 84], hzRim: [255, 255, 255], hzCore: [255, 78, 96] }),

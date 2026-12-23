@@ -2,6 +2,7 @@
 // the small answers to the player, all drawn new from the level's own shapes.
 // usage: node tools/lookdress.js <bare.gdlvl> --route <route.json> --look clockwork|papercut|...|all [--spec spec.json] [--from s --to s]
 //          [--out f.gdlvl] [--shots t1,t2,...]      (--look a,b:1,c = one look per section in turn, b in its second colours; --shots also renders a sheet)
+//          [--plan 0:magma,6.4:geode:1,...]      (instead of --look: a look from each second on, also inside one mode)
 //        node tools/lookdress.js list               the looks and what each one is
 //        require("./lookdress.js").dress(level, { GD, events, sections, beats, period })     sections: [{ x0, look, seed?, palette?, zoom? }]
 // The level must be bare (no other deco pass) and its route must clear: landings, section times and the far scenery follow it.
@@ -16,17 +17,27 @@ function sectionsOf(GD, level, events, spec) {
   const out = [{ x0: 0 }]; for (let i = 1; i < p.length; i++) if (p[i].mode !== p[i - 1].mode && p[i].x - out[out.length - 1].x0 > 1200) out.push({ x0: p[i].x });
   return out;
 }
+// the same from a list of seconds: a look may change in the middle of a mode
+function atTimes(GD, level, events, times) { const run = GD.run(GD.makeWorld(level.objects, level.header), events), p = run.path || run; return times.map((t, i) => ({ x0: i ? p[Math.min(p.length - 1, Math.round(t * 240))].x : 0 })); }
 function beatsOf(spec, secs) { const grid = spec && spec.grid, period = 60 / (grid ? grid.bpm : 140); let t = grid ? (grid.t0 - (spec.offset || 0)) % period : 0; const beats = []; for (; t < secs + 2; t += period) if (t >= 0) beats.push(t); return { beats, period }; }
 
-module.exports = { dress: KIT.dress, sectionsOf, beatsOf, names };
+// what make.js does to every level it writes, for a level dressed here: GD's draw order put right (blending pieces under plain ones,
+// portals and orbs under deco), then fewer objects for the same picture. -> notes
+function finish(level) {
+  const notes = [], bl = require("./blendlayer.js").fix(level), pt = require("./playtop.js").fix(level), oo = require("./objopt.js"), r = oo.opt(level), pt2 = require("./playtop.js").fix(level);
+  if (bl) notes.push(`${bl} blending pieces lifted over the plain ones they light`); if (pt + pt2) notes.push(`${pt + pt2} portals / orbs lifted over the deco`); if (r.before > r.after) notes.push("objects: " + oo.line(r));
+  return notes;
+}
+
+module.exports = { dress: KIT.dress, sectionsOf, atTimes, beatsOf, finish, names };
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   if (a[0] === "list" || !a[0]) { for (const n of names()) { const L = require("./looks/" + n + ".js"); console.log(n.padEnd(12), L.about || ""); } process.exit(0); }
   const io = require("./io.js"), GD = io.GD, R = io.readGdlvl(a[0]), level = R.level, spec = opt("--spec") ? JSON.parse(fs.readFileSync(opt("--spec"), "utf8")) : null, ev = JSON.parse(fs.readFileSync(opt("--route") || a[0].replace(/\.gdlvl$/, ".route.json"), "utf8")).events;
-  const want = opt("--look") === "all" ? names() : (opt("--look") || "").split(","), sections = sectionsOf(GD, level, ev, spec).map((s, i) => Object.assign(s, { look: want[i % want.length].split(":")[0], palette: +(want[i % want.length].split(":")[1] || 0) }));
+  const plan = opt("--plan"), want = plan ? plan.split(",").map(q => q.slice(q.indexOf(":") + 1)) : opt("--look") === "all" ? names() : (opt("--look") || "").split(","), sections = (plan ? atTimes(GD, level, ev, plan.split(",").map(parseFloat)) : sectionsOf(GD, level, ev, spec)).map((s, i) => Object.assign(s, { look: want[i % want.length].split(":")[0], palette: +(want[i % want.length].split(":")[1] || 0) }));
   const t0 = Date.now(), r = KIT.dress(level, Object.assign({ GD, events: ev, sections }, beatsOf(spec, ev.length ? 600 : 60)));
-  for (const q of r.objects) level.objects.push(q); level.header = r.header;
+  for (const q of r.objects) level.objects.push(q); level.header = r.header; r.notes.push(...finish(level));
   const out = opt("--out") || a[0].replace(/\.gdlvl$/, `_${want.join("_").replace(/:/g, "").slice(0, 40)}.gdlvl`); io.writeGdlvl(out, R.rec, level); fs.writeFileSync(out.replace(/\.gdlvl$/, ".route.json"), JSON.stringify({ events: ev }));
   for (const n of r.notes) console.log("  " + n); console.log(`${path.relative(process.cwd(), out)}: ${level.objects.length} objects (${r.objects.length} new), groups to ${r.groups}, colours to ${r.channels}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   if (opt("--shots")) { const q = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "wbshots.js"), out, "--at", opt("--shots"), "--out", out.replace(/\.gdlvl$/, ".png")], { stdio: "inherit", windowsHide: true }); process.exit(q.status || 0); }

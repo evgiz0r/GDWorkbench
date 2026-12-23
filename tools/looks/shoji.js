@@ -3,6 +3,7 @@
 "use strict";
 module.exports = {
   name: "shoji", about: "lacquered wood with sliding paper doors that open on ink paintings as the player comes near, blade spikes, shuriken saws, misty hills",
+  arrive: "petal",
   palettes: [
     m => ({ bg: [88, 80, 106], sky: [88, 80, 106], sky2: [156, 120, 122], sky3: [226, 160, 128], sun: [228, 78, 64], h1: [72, 64, 92], h2: [53, 51, 75], h3: [36, 38, 58], mist: { rgb: [214, 170, 150], opacity: 0.3 },
       wood: [34, 22, 24], wood2: [62, 38, 36], rim: [246, 214, 160], paper: [240, 226, 196], paper2: [220, 200, 164], lat: [92, 58, 48], ink: [48, 46, 58], ink2: [130, 120, 122], ink3: [186, 172, 158], scene: [250, 240, 216], red: [214, 58, 50], leaf: [66, 96, 76], pond: [150, 178, 176], koi: [232, 96, 56], petal: [255, 190, 190],

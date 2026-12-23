@@ -3,6 +3,7 @@
 "use strict";
 module.exports = {
   name: "clockwork", about: "steel cases with openings, meshing brass wheels turning behind them, drill-tooth spikes, saw blades, huge slow wheels in the haze",
+  arrive: "brassL",
   palettes: [
     m => ({ bg: [18, 30, 40], sky: [22, 40, 50], sky2: [58, 78, 76], sky3: [150, 128, 84], far: [40, 62, 66], far2: [31, 50, 57], near: [22, 37, 45],
       body: [38, 52, 62], bodyL: [58, 76, 86], bodyD: [24, 34, 43], hole: [10, 15, 20], brass: [206, 146, 62], brassL: [255, 208, 118], brassD: [132, 84, 36], copper: [176, 88, 54], copperD: [104, 50, 36], steel: [120, 146, 156], steelD: [70, 90, 100], rim: [244, 200, 124],

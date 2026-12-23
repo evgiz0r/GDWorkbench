@@ -3,6 +3,7 @@
 "use strict";
 module.exports = {
   name: "tiles", about: "two-colour tiles that turn a quarter row by row as the player comes by, so the wall's pattern keeps changing; flat poster shapes behind",
+  arrive: "t2",
   palettes: [
     m => ({ bg: [24, 40, 72], sky: [24, 40, 72], s1: [32, 54, 92], s2: [40, 68, 110], s3: [48, 84, 128], sun: [238, 118, 84], t1: [20, 30, 54], t2: [244, 196, 92], t3: [230, 92, 74], t4: [90, 178, 170], t5: [240, 232, 212], rim: [250, 240, 220], rimD: [14, 22, 42], hz: [8, 10, 22], hz2: [52, 44, 72], hzRim: [255, 255, 250], hzCore: [255, 74, 66] }),
     m => ({ bg: [58, 22, 44], sky: [58, 22, 44], s1: [78, 28, 54], s2: [100, 36, 62], s3: [124, 46, 68], sun: [250, 178, 88], t1: [40, 16, 36], t2: [250, 126, 86], t3: [70, 140, 160], t4: [250, 200, 120], t5: [252, 232, 214], rim: [255, 236, 214], rimD: [32, 12, 28], hz: [14, 6, 16], hz2: [62, 34, 62], hzRim: [255, 254, 248], hzCore: [64, 214, 208] }),

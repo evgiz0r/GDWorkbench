@@ -3,6 +3,7 @@
 "use strict";
 module.exports = {
   name: "city", about: "structures as buildings whose windows switch on as the player comes past, rooftop tanks and railings, traffic-cone-sharp spikes, a dusk skyline with a train",
+  arrive: "on3",
   palettes: [
     m => ({ bg: [26, 24, 60], sky: [24, 24, 62], sky2: [92, 48, 110], sky3: [255, 128, 110], sun: [255, 196, 140], far: [62, 40, 92], far2: [42, 32, 76], farW: [150, 86, 122], near: [28, 24, 58], train: [255, 200, 120],
       wall: [22, 24, 48], wall2: [30, 33, 62], wall3: [40, 44, 78], ledge: [88, 92, 140], rim: [214, 222, 255], off: [14, 16, 34], on: [255, 206, 112], on2: [255, 158, 96], on3: [120, 214, 255], cur: [196, 120, 70], roof: [36, 38, 70],

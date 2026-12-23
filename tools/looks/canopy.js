@@ -4,6 +4,7 @@
 const leaf = (S, p, v, L, w, c1, c2, z, zo, a) => { const q = S.at(p, [v[1], -v[0]], v); S.poly([q(0, 0), q(w, L * 0.42), q(0, L)], c1, z, zo, a); S.poly([q(0, 0), q(0, L), q(-w, L * 0.42)], c2, z, zo, a); };
 module.exports = {
   name: "canopy", about: "bunches of leaves on dark wood, grass that bends away from the player, swaying vines, hooked thorns, thorn-flower saws, a moonlit forest",
+  arrive: "fl",
   palettes: [
     m => ({ bg: [10, 34, 44], sky: [10, 36, 48], sky2: [24, 86, 88], sky3: [120, 176, 128], moon: [216, 244, 206], far: [18, 62, 68], far2: [14, 48, 56], near: [9, 33, 42], ray: { rgb: [150, 230, 180], blend: true, opacity: 0.34 },
       wood: [28, 22, 32], woodL: [58, 44, 50], l1: [54, 148, 100], l1d: [34, 104, 82], l2: [38, 118, 92], l2d: [22, 78, 70], l3: [96, 184, 104], l3d: [56, 136, 88], rim: [170, 226, 122], g1: [128, 206, 104], g2: [70, 156, 92], fl: [255, 140, 170], fl2: [255, 214, 130],

@@ -7,6 +7,7 @@ const crystal = (S, p, v, L, w, cs, z, zo, a, lean = 0.25) => { const u = [v[1],
 const gleam = (S, p, v, L, w, c, zo, a, lean = 0.25) => { const u = [v[1], -v[0]], q = S.at(p, u, v), r = w * lean; S.bar(...q((r - w) / 2, 1), ...q((r - w) / 2, L * 0.79), w + r, c, "T1", zo, a); S.bar(...q(r, 4), ...q(r, L * 0.94), 1.6, "glint", "T1", zo + 0.01, a); };
 module.exports = {
   name: "geode", about: "rough rock with hollows full of crystals that grow toward the player as they pass; shard spikes, crystal star saws, a cave of standing crystals",
+  arrive: "glint",
   palettes: [
     m => ({ bg: [22, 12, 44], sky: [24, 13, 48], sky2: [62, 30, 96], sky3: [150, 66, 150], far: [40, 22, 74], farL: [56, 32, 96], near: [28, 15, 55], nearL: [44, 24, 78], ray: { rgb: [190, 120, 255], blend: true, opacity: 0.42 },
       rock: [52, 44, 74], rockL: [80, 68, 106], rockD: [36, 30, 54], rim: [196, 170, 236], hole: [14, 8, 32], holeG: [96, 32, 130], a1: [246, 132, 226], a2: [178, 66, 190], b1: [128, 178, 255], b2: [74, 98, 214], c1: [214, 176, 255], c2: [134, 92, 220], glint: [255, 246, 255], g1: [255, 206, 246], g2: [214, 232, 255],

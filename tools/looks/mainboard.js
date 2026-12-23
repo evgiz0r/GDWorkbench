@@ -3,6 +3,7 @@
 "use strict";
 module.exports = {
   name: "mainboard", about: "circuit boards whose traces fill with light as the player passes, chips that switch on, dark boards with slow signals behind",
+  arrive: "on",
   palettes: [
     m => ({ bg: [6, 20, 24], sky: [6, 20, 25], sky2: [14, 58, 58], far: [10, 38, 42], far2: [8, 29, 34], farT: [18, 62, 62], sig: [70, 220, 180], body: [10, 40, 38], body2: [14, 52, 48], bus: [15, 58, 52], cap: [46, 96, 150], scan: [20, 84, 74], tr: [34, 100, 84], on: [130, 255, 190], pad: [214, 170, 90], chip: [18, 20, 26], chip2: [40, 44, 54], led: [255, 210, 90], led2: [255, 96, 90], pin: [170, 180, 186], rim: [214, 255, 226], hz: [4, 10, 12], hz2: [50, 74, 78], hzRim: [255, 255, 255], hzCore: [255, 84, 72] }),
     m => ({ bg: [14, 10, 34], sky: [15, 11, 36], sky2: [48, 26, 92], far: [28, 20, 62], far2: [21, 15, 48], farT: [54, 38, 104], sig: [255, 120, 200], body: [28, 18, 58], body2: [38, 25, 76], bus: [44, 30, 86], cap: [200, 90, 70], scan: [58, 40, 122], tr: [84, 60, 150], on: [120, 230, 255], pad: [230, 180, 210], chip: [16, 13, 28], chip2: [46, 40, 72], led: [255, 120, 200], led2: [120, 255, 220], pin: [170, 164, 200], rim: [226, 214, 255], hz: [6, 5, 16], hz2: [60, 54, 92], hzRim: [255, 255, 255], hzCore: [255, 200, 70] }),

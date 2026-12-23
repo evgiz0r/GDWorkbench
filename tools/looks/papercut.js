@@ -1,18 +1,19 @@
 // tools/looks/papercut.js -- PAPERCUT: a paper theatre. Every structure is a stack of cut sheets, one set back behind the other, each
 // throwing a soft shadow on the next; deep inside, paper waves roll. Hills, sun and clouds are sheets too.
 "use strict";
-const crest = (S, x0, x1, y, amp, len, th, c, z, zo, a) => { const n = Math.max(2, Math.round((x1 - x0) / (len / (len > 200 ? 12 : 6)))), f = x => y + Math.sin(x / len * Math.PI * 2) * amp; for (let i = 0; i < n; i++) { const xa = x0 + (x1 - x0) * i / n, xb = x0 + (x1 - x0) * (i + 1) / n; S.bar(xa, f(xa), xb, f(xb), th, c, z, zo, a); } };
+const crest = (S, x0, x1, y, amp, len, th, c, z, zo, a) => { const n = Math.max(2, Math.round((x1 - x0) / (len / (len > 200 ? 12 : 6)))), f = x => y + Math.sin(x / len * Math.PI * 2) * amp; for (let i = 0; i < n; i++) { const xa = x0 + (x1 - x0) * i / n, xb = x0 + (x1 - x0) * (i + 1) / n; const ya = f(xa), yb = f(xb), L = Math.hypot(xb - xa, yb - ya), u = (xb - xa) / L * th * 0.1, v = (yb - ya) / L * th * 0.1; S.bar(xa - u, ya - v, xb + u, yb + v, th, c, z, zo, a); } };   // a little long, or the bends show gaps
 const wave = (S, x0, x1, yb, y, amp, len, c, z, zo, a) => { // a sheet with a scalloped top edge
   const n = Math.max(2, Math.round((x1 - x0) / (len / (len > 200 ? 12 : 6)))); for (let i = 0; i < n; i++) { const xa = x0 + (x1 - x0) * i / n, xb = x0 + (x1 - x0) * (i + 1) / n, f = x => y + Math.sin(x / len * Math.PI * 2) * amp, ya = f(xa), yb2 = f(xb), lo = Math.min(ya, yb2);
-    S.box(xa - 0.4, yb, xb + 0.4, lo, c, z, zo, a); if (Math.abs(ya - yb2) > 0.8) S.poly(ya > yb2 ? [[xa, lo - 0.4], [xb, lo - 0.4], [xa, ya]] : [[xa, lo - 0.4], [xb, lo - 0.4], [xb, yb2]], c, z, zo, a); } };
+    S.box(xa - 0.4, yb, xb + 0.4, lo, c, z, zo, a); if (Math.abs(ya - yb2) > 0.8) { S.bar(xa, lo - 1.3, xb, lo - 1.3, 2.4, c, z, zo, a); S.poly(ya > yb2 ? [[xa, lo - 0.4], [xb, lo - 0.4], [xa, ya]] : [[xa, lo - 0.4], [xb, lo - 0.4], [xb, yb2]], c, z, zo, a); } } };   // the bar: GD would show the seam between box and slope
 module.exports = {
   leaf(x, y, g) { const S = this.S; for (const [c, zo, a] of [["cut", 1.62, {}], ["cutL", 1.64, { g }]]) S.poly([[x - 8, y - 5], [x + 8, y - 5], [x, y + 8]], c, "T1", zo, a); },
   name: "papercut", about: "a paper theatre: stacked cut sheets with shadows, waves of paper rolling deep inside, folded cone spikes, pinwheel saws, paper hills and sun",
+  arrive: "sun", edge: "lip",
   palettes: [
     m => ({ bg: [252, 190, 150], sky: [252, 190, 150], sun: [255, 236, 196], sun2: [255, 214, 170], h1: [240, 152, 128], h2: [214, 116, 112], h3: [172, 84, 100], s1: [226, 158, 130], s2: [204, 122, 112], s3: [176, 90, 96], ws: [18, 32, 54], ws2: [178, 80, 78], ws3: [204, 124, 88], cloud: [255, 224, 196], shade: { rgb: [60, 16, 40], opacity: 0.3 },
-      p1: [58, 96, 124], p2: [44, 76, 106], p3: [32, 57, 86], p4: [22, 41, 66], w1: [232, 116, 96], w2: [246, 164, 110], w3: [255, 214, 150], lip: [150, 196, 206], hz: [26, 14, 26], hz2: [66, 34, 50], hzRim: [255, 252, 242], pin: [214, 40, 62], fleck: [255, 244, 222], cut: [36, 66, 92], cutL: [255, 206, 140] }),
+      p1: [58, 96, 124], p2: [44, 76, 106], p3: [32, 57, 86], p4: [22, 41, 66], w1: [232, 116, 96], w2: [246, 164, 110], w3: [255, 214, 150], lip: [150, 196, 206], hz: [26, 14, 26], hz2: [66, 34, 50], hzRim: [255, 252, 242], pin: [214, 40, 62], pitGlow: [104, 30, 48], fleck: [255, 244, 222], cut: [36, 66, 92], cutL: [255, 206, 140] }),
     m => ({ bg: [44, 52, 96], sky: [44, 52, 96], sun: [246, 240, 214], sun2: [110, 116, 164], h1: [60, 72, 122], h2: [42, 54, 98], h3: [28, 38, 74], s1: [34, 40, 78], s2: [46, 56, 98], s3: [32, 42, 78], ws: [58, 20, 38], ws2: [40, 94, 108], ws3: [74, 142, 142], cloud: [84, 94, 146], shade: { rgb: [6, 8, 30], opacity: 0.42 },
-      p1: [206, 98, 84], p2: [170, 72, 74], p3: [128, 50, 64], p4: [84, 32, 52], w1: [58, 128, 140], w2: [104, 178, 170], w3: [196, 226, 196], lip: [255, 190, 150], hz: [12, 10, 26], hz2: [48, 40, 70], hzRim: [255, 252, 242], pin: [255, 196, 70], fleck: [255, 230, 200], cut: [150, 62, 60], cutL: [196, 240, 214] }),
+      p1: [206, 98, 84], p2: [170, 72, 74], p3: [128, 50, 64], p4: [84, 32, 52], w1: [58, 128, 140], w2: [104, 178, 170], w3: [196, 226, 196], lip: [255, 190, 150], hz: [12, 10, 26], hz2: [48, 40, 70], hzRim: [255, 252, 242], pin: [255, 196, 70], pitGlow: [104, 74, 42], fleck: [255, 230, 200], cut: [150, 62, 60], cutL: [196, 240, 214] }),
   ],
   sky(S) {
     S.layer(1, "B5", (a, b) => { S.box(a, -260, b, 900, "sky", "B5", 0); S.disk(a + (b - a) * 0.7, 250, 120, "sun2", "B5", 1); S.disk(a + (b - a) * 0.7, 250, 86, "sun", "B5", 2); });

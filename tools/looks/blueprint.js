@@ -3,6 +3,7 @@
 "use strict";
 module.exports = {
   name: "blueprint", about: "structures drawn in white lines on blue paper that are built in colour, plate by plate, as the player passes; machine drawings turning behind",
+  arrive: "p4",
   palettes: [
     m => ({ bg: [18, 56, 116], paper: [18, 56, 116], paper2: [14, 44, 96], line1: [36, 80, 146], line2: [54, 104, 172], draw: [96, 150, 214], body: [10, 34, 78], ink: [168, 208, 250], rim: [255, 255, 255], p1: [236, 118, 58], p2: [244, 158, 70], p3: [206, 88, 48], p4: [250, 206, 110], seam: [92, 34, 28], riv: [255, 232, 190], hz: [6, 14, 34], hz2: [52, 78, 120], hzRim: [255, 255, 255], hzCore: [255, 214, 60] }),
     m => ({ bg: [30, 32, 38], paper: [32, 34, 40], paper2: [24, 26, 31], line1: [50, 54, 62], line2: [72, 78, 88], draw: [122, 132, 146], body: [18, 20, 25], ink: [190, 202, 216], rim: [255, 244, 214], p1: [40, 148, 142], p2: [66, 178, 160], p3: [28, 112, 118], p4: [160, 222, 180], seam: [10, 44, 52], riv: [226, 255, 236], hz: [8, 9, 12], hz2: [74, 78, 88], hzRim: [255, 255, 255], hzCore: [255, 92, 80] }),

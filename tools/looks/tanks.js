@@ -4,6 +4,7 @@
 const surf = (S, x0, x1, yb, y, amp, len, c, z, zo, a, ph = 0) => { const n = Math.max(2, Math.round((x1 - x0) / (len / 5))), f = x => y + Math.sin((x / len + ph) * Math.PI * 2) * amp; for (let i = 0; i < n; i++) { const xa = x0 + (x1 - x0) * i / n, xb = x0 + (x1 - x0) * (i + 1) / n, ya = f(xa), yc = f(xb), lo = Math.min(ya, yc); S.poly(ya > yc ? [[xa, lo - 0.4], [xb + 0.3, lo - 0.4], [xa, ya]] : [[xa - 0.3, lo - 0.4], [xb, lo - 0.4], [xb, yc]], c, z, zo, a); S.box(xa - 0.3, y - amp - 1, xb + 0.3, lo, c, z, zo, a); } S.box(x0, yb, x1, y - amp, c, z, zo, a); };
 module.exports = {
   name: "tanks", about: "glass tanks full of rolling water that jumps when the player lands, fish and bubbles, harpoon spikes, propeller saws, a dim hall of tall tanks",
+  arrive: "bub",
   palettes: [
     m => ({ bg: [10, 22, 38], sky: [10, 22, 40], sky2: [18, 52, 78], sky3: [38, 110, 130], far: [18, 44, 66], farW: [22, 74, 96], farL: [34, 96, 118], near: [12, 28, 46],
       frame: [34, 48, 66], frameL: [82, 106, 126], frameD: [20, 30, 44], rim: [196, 234, 240], air: [16, 34, 54], w1: [24, 112, 140], w2: [34, 150, 172], w3: [92, 214, 210], deep: [14, 62, 96], f1: [255, 150, 74], f2: [255, 214, 120], f3: [255, 98, 110], bub: [186, 244, 240], weed: [28, 130, 110],

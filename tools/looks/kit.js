@@ -20,7 +20,7 @@
 //                         from x = a to b, which is exactly as much as the section will show
 //   movement: S.chase({n, w, secs, dir}) -> run(x), the group that lights the stripe at x  S.rock(group, deg, secs)  S.group()  S.t(trigger)  S.T (tools/effects.js T)  S.spin(group, degPerSecond)  S.near(group, {len, dx, dy | push})
 "use strict";
-const K = require("../scenekit.js"), OL = require("../outline.js"), SV = require("../svg2gd.js"), { T } = require("../effects.js");
+const K = require("../scenekit.js"), OL = require("../outline.js"), SV = require("../svg2gd.js"), { T } = require("../effects.js"), { tuckEnd } = require("../islandkit.js");
 const TPS = 240, U = 30, DOWN = 9, r3 = v => +(+v).toFixed(3);
 const Z = { B5: -5, B4: -3, B3: -1, B2: 1, B1: 3, T1: 5, T2: 7, T3: 9, T4: 11 };
 const FLAT = new Set([211, 693, 1764, 1293, 85, 86, 87]);
@@ -38,6 +38,18 @@ function clipPoly(P, Q) {
   return out;
 }
 const area = P => P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+const SEAM_AREA = 260;
+// the seams inside a polygon cut into pieces: edges of the pieces that are not its own outline, and the height each triangle is halved along
+function seams(P, ps) {
+  const on = (p, a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) < 0.05 * l; }, out = [], seen = new Set(), id = p => p.map(v => v.toFixed(1)).join();
+  for (const q of ps) { if (!q.tri) continue; const t = q.tri;
+    for (let i = 0; i < 3; i++) { const a = t[i], b = t[(i + 1) % 3], k = [id(a), id(b)].sort().join("|"); if (seen.has(k)) continue; seen.add(k);
+      if (!P.some((p, j) => { const n = P[(j + 1) % P.length]; return on(a, p, n) && on(b, p, n); })) out.push([a, b]); }
+    const l = [0, 1, 2].map(i => Math.hypot(t[i][0] - t[(i + 1) % 3][0], t[i][1] - t[(i + 1) % 3][1])), i = l.indexOf(Math.max(...l)), a = t[i], b = t[(i + 1) % 3], c = t[(i + 2) % 3];
+    const k = ((c[0] - a[0]) * (b[0] - a[0]) + (c[1] - a[1]) * (b[1] - a[1])) / (l[i] * l[i]), f = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+    if (Math.min(Math.hypot(f[0] - a[0], f[1] - a[1]), Math.hypot(f[0] - b[0], f[1] - b[1])) > 0.5 && l[(i + 1) % 3] ** 2 + l[(i + 2) % 3] ** 2 - l[i] ** 2 < -1) out.push([c, f]); }
+  return out;
+}
 const ccw = P => area(P) < 0 ? P.slice().reverse() : P;
 
 // ---------------------------------------------------------------- the level as shapes
@@ -133,7 +145,11 @@ function dress(level, o) {
         if (Math.abs(dot(e[0], e[1])) < 1e-3 * l[0] * l[1] + 1e-6 && Math.abs(dot(e[1], e[2])) < 1e-3 * l[1] * l[2] + 1e-6 && Math.abs(l[0] - l[2]) < 1e-2) { const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], s = m(P[0], P[3]), f = m(P[1], P[2]);
           if (Math.abs(e[0][1]) < 1e-3 || Math.abs(e[0][0]) < 1e-3) { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return S.box(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), c, z, zo, a); }
           return S.bar(s[0], s[1], f[0], f[1], l[1], c, z, zo, a); } }
-      const at = A(c, z, zo, a), gr = a.grow == null ? 0.4 : a.grow; for (const q of pieces(P)) if (q.sq) { const [p0, p1, th] = q.sq, L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), e = gr / 2 / L; S.bar(p0[0] - (p1[0] - p0[0]) * e, p0[1] - (p1[1] - p0[1]) * e, p1[0] + (p1[0] - p0[0]) * e, p1[1] + (p1[1] - p0[1]) * e, th + gr, c, z, zo, a); } else for (const r of SV.triToRight(q.tri.map(p => [p[0], -p[1]]), null, 1, gr))
+      const at = A(c, z, zo, a), gr = a.grow == null ? 0.4 : a.grow, ps = pieces(P);
+      // GD draws the edges of a triangle soft, so what is behind shows through every inner seam of a big face: a thin bar of its own colour under each
+      if (a.seams !== false && area(P) >= SEAM_AREA && solidCol(c)) for (const [p, q] of seams(P, ps)) { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 12) continue;
+        const u = [(q[0] - p[0]) / L * 2.5, (q[1] - p[1]) / L * 2.5]; S.bar(p[0] + u[0], p[1] + u[1], q[0] - u[0], q[1] - u[1], 1.6, c, z, zo - 0.003, a); }
+      for (const q of ps) if (q.sq) { const [p0, p1, th] = q.sq, L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), e = gr / 2 / L; S.bar(p0[0] - (p1[0] - p0[0]) * e, p0[1] - (p1[1] - p0[1]) * e, p1[0] + (p1[0] - p0[0]) * e, p1[1] + (p1[1] - p0[1]) * e, th + gr, c, z, zo, a); } else for (const r of SV.triToRight(q.tri.map(p => [p[0], -p[1]]), null, 1, gr))
         put(693, r.x, -r.y, Object.assign({}, at, { sx: r3(r.w / U), sy: r3(r.h / U), rot: ((r.rot % 360) + 360) % 360, flipX: !!r.fx })); };
     // a soft strip (GD's 1293): full colour at `side`, gone at the other end
     S.grad = (x0, y0, x1, y1, side, c, z, zo, a) => { if (x1 < x0) [x0, x1] = [x1, x0]; if (y1 < y0) [y0, y1] = [y1, y0]; const hz = side === "left" || side === "right", w = hz ? y1 - y0 : x1 - x0, h = hz ? x1 - x0 : y1 - y0, n = Math.max(1, Math.ceil(w / 150));
@@ -211,7 +227,7 @@ function dress(level, o) {
     const view = 640 / (sec.zoom || 1), enter = si ? Math.max(-2, sec.x0 - 40) : -2, leave = sec.x1 - 40, LEN = leave - enter, dur = tOfX(leave) - (si ? tOfX(enter) : 0) + 0.8;
     S.layer = (par, z, fn, a = {}) => { const g = group(), l = S.in(() => fn(enter - 260 / (sec.zoom || 1), enter + view + LEN * (1 - par)), g); if (!l.length) return g;
       if (si) out.push(T.alpha(-2, g, 0, 0), T.alpha(enter, g, a.alpha == null ? 1 : a.alpha, 0.3)); else if (a.alpha != null) out.push(T.alpha(-2, g, a.alpha, 0));
-      if (si < secs.length - 1) out.push(T.alpha(leave, g, 0, 0.35)); if (par) out.push(T.lockPlayer(enter, g, dur + 0.4, { x: true, y: false, modX: par })); return g; };
+      if (si < secs.length - 1) out.push(T.alpha(leave, g, 0, 0.35)); if (par) out.push(T.lockPlayer(enter, g, dur + (si === secs.length - 1 ? 25 : 0.4), { x: true, y: false, modX: par })); return g; };
     S.spin = (g, dps, t0, t1) => { const a = Math.max(-2, xOfT(Math.max(0, (t0 == null ? S.t0 - 1.5 : t0)))), d = (t1 == null ? S.t1 + 1 : t1) - Math.max(0, t0 == null ? S.t0 - 1.5 : t0); out.push(T.rotate(a < 1 ? -2 : a, g, dps * d, d)); };
     // a wheel of any drawing turning about (x, y): fn draws it; it turns only while it can be in view
     S.wheel = (x, y, dps, fn, a = {}) => { const g = group(), c = group(); S.in(fn, g); S.in(() => S.disk(x, y, 1, a.hub || "hz", a.z || "T2", a.zo == null ? 0.99 : a.zo), c); const x0 = Math.max(-2, x - 640 / (sec.zoom || 1)), d = tOfX(x + 420 / (sec.zoom || 1)) - tOfX(Math.max(0, x0)); out.push(T.rotate(x0, g, dps * d, d, { centre: c })); return g; };
@@ -240,8 +256,21 @@ function dress(level, o) {
     if (look.sky) look.sky(S); if (look.structures) look.structures(S); if (look.walls && S.curves.length) look.walls(S);
     if (look.spikes) look.spikes(S); if (look.saws) look.saws(S);
     if (look.react) look.react(S);
-    // a small floating structure gives under a landing and comes back (its hitbox stays)
-    if (look.dip !== 0) { const by = new Map(); for (const l of S.lands) { const C = l.edge.comp; if (!C || !C.floating || C.x1 - C.x0 > 420 || C.y1 - C.y0 > 160) continue; if (!by.has(C)) by.set(C, []); by.get(C).push(l); }
+    // a bed of spikes over a pit stands on a floor of its own: dark, warm at the top, going on down out of the view
+    if (look.pit !== false) { if (!pal.pitGlow) { const rgb = c => Array.isArray(c) ? c : c.rgb; pal.pitGlow = mix(rgb(pal.hz), rgb(pal.hzCore), 0.42); }
+      for (const row of S.spikeRuns) { if (row[0].v[1] < 0.9 || Math.abs(row[0].base[1]) > 8) continue; const xs = row.map(s => s.base[0]), w = row[0].w / 2;
+        for (const [p0, p1] of S.pits) { const a = Math.max(p0, Math.min(...xs) - w), b = Math.min(p1, Math.max(...xs) + w); if (b - a < 20) continue;
+          S.box(a, -330, b, 0.5, "hz", "B2", 1); S.grad(a, -34, b, 0, "top", "pitGlow", "B2", 1.1); } } }
+    // where a structure runs on into this look from the last one, both end on an upright edge: two buildings side by side, not one torn
+    if (si) { const c = Math.floor(sec.x0 / U), rows = [...W.cells].filter(k => +k.split(",")[0] === c && W.cells.has(key(c - 1, +k.split(",")[1]))).map(k => +k.split(",")[1]).sort((a, b) => a - b);
+      for (let i = 0; i < rows.length; i++) { let j = i; while (rows[j + 1] === rows[j] + 1) j++; S.box(sec.x0 - 6, rows[i] * U, sec.x0 + 6, (rows[j] + 1) * U, look.edge || "rim", "T1", 3.1); S.box(sec.x0 - 1.4, rows[i] * U + 1.4, sec.x0 + 1.4, (rows[j] + 1) * U - 1.4, "hz", "T1", 3.12); i = j; } }
+    // arriving in a new look: the moment the player crosses into it a light runs along the edges of its structures, away from the gate
+    if (si && look.arrive) { const N = 16, W0 = 48, gs = Array.from({ length: N }, () => group()), half = 2.6;
+      for (const e of S.edges) { const n = Math.max(1, Math.round(e.len / 40)); for (let i = 0; i < n; i++) { const d0 = e.len * i / n, d1 = e.len * (i + 1) / n, P = d => [e.a[0] + e.u[0] * d - e.n[0] * half, e.a[1] + e.u[1] * d - e.n[1] * half], a = P(d0), b = P(d1), k = Math.floor(((a[0] + b[0]) / 2 - sec.x0) / W0);
+        if (k >= 0 && k < N && Math.max(a[1], b[1]) > -150) S.bar(...a, ...b, half * 2, look.arrive, "T1", 3.3, { g: gs[k] }); } }
+      gs.forEach((g, k) => { const t = S.t0 + k * 0.035; out.push(T.alpha(-2, g, 0, 0), T.alpha(xOfT(t), g, 1, 0.05), T.alpha(xOfT(t + 0.12), g, 0, 0.45)); }); }
+    // a small floating structure gives under a landing and comes back (its hitbox stays); not one with spikes on it, whose drawing must stay on their hitboxes
+    if (look.dip !== 0) { const by = new Map(); for (const l of S.lands) { const C = l.edge.comp; if (!C || !C.floating || C.x1 - C.x0 > 420 || C.y1 - C.y0 > 160 || S.spikes.some(q => q.x > C.x0 - 6 && q.x < C.x1 + 6 && q.y > C.y0 - 34 && q.y < C.y1 + 34)) continue; if (!by.has(C)) by.set(C, []); by.get(C).push(l); }
       for (const [C, ls] of by) { const g = group(); let n = 0; for (let i = n0; i < out.length; i++) { const q = out[i], z = +q.props[24]; if (FLAT.has(q.id) && (z === Z.T1 || z === Z.T2) && q.x > C.x0 - 6 && q.x < C.x1 + 6 && q.y > C.y0 - 34 && q.y < C.y1 + 34 && (z === Z.T2 || (q.y > C.y0 - 1 && q.y < C.y1 + 1))) { addG(q, g); n++; } }
         ls.forEach((l, i) => { const d = (look.dip || 4) * -l.side, x = xOfT(l.t), next = ls[i + 1]; if (next && next.t - l.t < 0.5) return; out.push(T.move(x, g, 0, d, 0.07, 15), T.move(xOfT(l.t + 0.08), g, 0, -d, 0.36, 18)); }); } }
     // what the camera never shows is not kept
@@ -251,6 +280,10 @@ function dress(level, o) {
     notes.push(`${look.name} ${Math.max(0, sec.x0) / U | 0}-${sec.x1 / U | 0} (${S.mode}): ${out.length - n0} objects, ${S.comps.length} structures, ${S.spikes.length} spikes, ${S.saws.length} saws, ${S.lands.length} landings`);
   });
   out.push(...colourTrigs);
-  return { objects: out, header: K.channels(K.art(level.header, { bg: o.bg || 1 }), chans), notes, groups: g0, channels: c0 };
+  // a trigger on the start line may not fire when GD loads the level: those go a tenth of a second in (load triggers sit at x -2)
+  for (const q of out) if (q.x >= 0 && q.x < 30 && !FLAT.has(q.id) && ![503, 504, 1011, 1012].includes(q.id)) q.x = 31 + q.x / 30;
+  // GD ends a level just past its last object: what the last view shows past the play is stored back and moved into place at load
+  const lastX = Math.max(...W.objs.filter(q => !/^(decoration|trigger)$/.test(W.info(q).kind || "decoration")).map(q => q.x)), over = Math.max(0, ...out.map(q => q.x - lastX)), objects = over > 1 ? tuckEnd(out, lastX, over + 200, group()) : out;
+  return { objects, header: K.channels(K.art(level.header, { bg: o.bg || 1 }), chans), notes, groups: g0, channels: c0 };
 }
 module.exports = { dress, read, mix, clipPoly, Z };
