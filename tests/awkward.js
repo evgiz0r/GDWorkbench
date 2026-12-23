@@ -15,6 +15,10 @@ assert.deepStrictEqual(run([o(8, 1215, 15)], tap(at(600), at(600) + 20, at(1160)
 { const r = run([o(47, 900, 15), o(12, 1000, 15), o(47, 2000, 15), o(11, 2300, 15)], [], ["double", "flip"]), k = r.map(q => q.kind); assert(k.includes("double"), k.join()); assert(k.includes("flip"), k.join()); }
 // the kinds that need no bad play: a cube part of 8 s with no gravity turn, rolling on GD's own ground, clicks over nothing with all the time in the world
 { const L = [o(8, 1215, 15), o(1, 2600, 900)], k = run(L, tap(at(600), at(800), at(1160)), ["noflip", "bare", "free", "rush", "drop"]).map(r => r.kind); assert(k.includes("noflip"), k.join()); assert(!k.includes("rush") && !k.includes("drop"), k.join()); }
+// a slope up to a ledge with a block right behind it kills whoever does not jump; the same slope with a long ledge does not
+{ const ramp = n => [o(1338, 1215, 15), ...Array.from({ length: n }, (_, i) => o(1, 1245 + 30 * i, 15)), ...[45, 75, 105, 135].map(y => o(1, 1215 + 30 * n, y))], at2 = n => run(ramp(n), [], ["rush"]).length; assert.strictEqual(at2(2), 1); assert.strictEqual(at2(14), 0); }
+// one hazard far over the route is dressing, four close together read as strewn about: one spot, not four
+{ const air = n => run(Array.from({ length: n }, (_, i) => o(8, 1215 + 90 * i, 160)), [], ["idle"]); assert.strictEqual(air(1).length, 0); const r = air(4); assert.strictEqual(r.length, 1); assert(/^4 hazards/.test(r[0].text) && r[0].bad > 0 && r[0].bad <= 1); }
 { const r = run([o(12, 1000, 15), o(47, 2000, 15), o(8, 3400, 15)], [], ["wait", "short"]); assert(!r.some(q => q.t < 1), JSON.stringify(r)); }
 // a route that dies: no crash, only the part it plays
 assert(Array.isArray(run([o(8, 1215, 15), o(8, 1500, 15)], tap(at(1160), at(1450) + 400), A.KINDS.filter(k => k !== "unseen"))));
