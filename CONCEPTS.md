@@ -3,9 +3,42 @@
 Evgeni (2026-12-23): "go explore more possible new gameplay designs that might be applicable as levels or ideas" (after ski, planets, towers,
 3D). So: think wide, rank by **how new** (nobody's level is about it), **how fun** (does it change what a click means) and **how doable** (GD's own
 triggers, GD's own icon as the player), prove the best few as ~20 s levels in the viewer, and build a full level only after he picks one.
-Thread "Explore novel gameplay concepts". **His pick: pending.**
+Thread "Explore novel gameplay concepts". **Round 1 is turned down (below); round 2's samples are in the viewer, his pick pending.**
 
-## The four proofs (in the viewer, session `concepts`)
+## What counts as novel (his verdict on round 1, 2026-12-23)
+
+"There could be more weirder concepts. Again, I invented that we kill skeletons, lives, towers, rotating planets, ski. I mean, that kind of even
+novel thoughts or directions." So a concept is **a real thing everybody knows, put into GD, that changes the rules, and is understood at one look**
+(a ski run, a planet, a fight), not an abstract mechanic that needs a sentence to explain. Tests before building one: can he name it from one
+frame? Does the thing itself decide what is safe and what kills? Has GD seen it?
+
+| round 1 | what he said | what stays |
+|---|---|---|
+| waterline | "not very interesting" | nothing planned |
+| rewind | "I don't really get the point ... it doesn't have to be the same one" | **the mirror turn as a feature**: go back the other way on a NEW path, higher or lower, as a change of direction. Built: `lib/foldplan.js` |
+| echo room | "I didn't understand what's happening" | nothing planned |
+| long fall | "not bad having this top to bottom play sometimes, but it's not really novel" | a stretch played downwards now and then, more alive than ours |
+| turning tower (TOWERS.md) | "pretty nice ... a bit annoying visually" | **rotation as a stretch** of a varied level, also round other buildings, never a whole level |
+
+## Round 2: a known thing with its own rules (in the viewer, session `concepts`)
+
+| sample | the idea | what he does | how it is built | tool |
+|---|---|---|---|---|
+| **Living chessboard** (GDLM chess lab, 30 s, 40 presses) | he is a chess piece on a huge board, and moves as that piece moves: knight = cube hops, bishop = wave along the diagonals, rook = spider along the files, queen = dash orbs in straight and slanted lines; checkmate at the end | squares the enemy attacks are red and kill, pale squares are his way | play first (lib/beatplan.js), then every square he can reach within 80 ms early or late is safe, the ring round it is attacked; black pieces stand where they explain it | `tools/concepts/chess.js` |
+| **Waking giant** (GDLM giant lab, 35 s, 35 presses) | the hills he runs over are a sleeping giant: it breathes, wakes, stands up and carries him from hand to shoulder to head, and ends with him in its palm | runs over it, climbs it with mirror turns (left, right, left), is thrown from hand to hand | the giant is drawn round the planned path and moves only where he does not stand; the turns are `lib/foldplan.js` | `tools/concepts/giant.js` |
+| **Pinball** (GDLM pinball lab, 27 s, 34 presses) | he is the ball: flippers, bumpers worth 100, slingshots that throw him back, a plunger, a wire ramp, three balls at once, jackpot | every press is a flipper hit; a miss rolls into a hole | ball mode; orbs are the bumpers, pads the springs, `Fold` turns at the slingshots; for each missed or held press the sim's own way is followed and a kickout hole put on it | `tools/concepts/pinball.js` |
+
+Not built yet, pitched with them: **Desktop chaos** (the level runs over a computer desktop: windows are platforms, a pop-up blocks the way, the mouse
+cursor hunts him, a file is dragged to the bin with him on it) and **Ten times bigger** (one run through a town as a normal cube, then as a giant one that
+kicks cars and breaks roofs, then as an ant between grass blades).
+
+Lessons of round 2:
+- **Draw the thing round a finished run.** The play comes first (presses on the beat, windows 100 ms+), then the board, the body or the table is fitted
+  to it; the thing's own parts (attacked squares, holes) sit where a wrong press really goes, so they are both the story and the seal.
+- **Follow the wrong press.** For every press left out or held too long, run the sim and put the hazard on that way (pinball's holes, chess's `close`).
+- **A chess file for the spider needs roofs that do not repeat**: with three ledges at one height he sits there and skips six presses.
+
+## Round 1: four proofs (turned down as levels, kept as code)
 
 | proof | the idea in one line | what he does | how GD does it | tool |
 |---|---|---|---|---|
@@ -18,7 +51,7 @@ My ranking: 1 the long fall (new and at once readable, a real drop for a song's 
 an ending; the second half is free variety), 3 echo room (the newest rule, but it is hard to read past ~40 s: best as one section), 4 waterline (a new feel for the
 ship; a section or a short calm level).
 
-Build one: `node tools/concepts/<name>.js --vet` (each ~10-60 s) -> `levels/lab/gdlm_<name>_lab.gdlvl` + `.planned.json`; test `node tests/concepts.js`.
+Build one: `node tools/concepts/<name>.js --vet` (each ~10-60 s) -> `levels/lab/gdlm_<name>_lab.gdlvl` + `.planned.json`; test `node tests/concepts.js` (both rounds).
 All on Creative Commons songs (720737, 743197, 592012, 644761).
 
 **In real GD (2026-12-23, probe mod on the PC): all four clear, at 60 fps**, and the pictures match the viewer. Rewind and waterline match the sim
@@ -39,7 +72,7 @@ so its echoes now run at most 4 beats (1.6 s) behind. Runs and what is left: `kn
 | 12 | **Rope swings**: he hangs on a pendulum, press lets go at the right angle | timing by angle, not by place | drawn rope + dash / custom orbs at the release | GD has no pendulum physics: faked per swing |
 | 13 | **Growing small**: the world grows round him from a street to a desk to a circuit, one zoom, no cut | scale as the journey | mini portals + tools/recurselab.js's similarity map | near RECURSION.md: use it as a transition |
 | 14 | **Sonar**: a dark cave, each press sends a ring that lights what it passes | he pays a click to see | 3604 -> spawned alpha rings | blind phrases are unfair (STYLE.md): faint outlines always on |
-| 15 | **Möbius ribbon / folding pop-up book / pinball table** | shapes of world | round play as LOOP.md, folds as scaled moves, bumpers as pads | mostly looks: good as sets for the ones above |
+| 15 | **Möbius ribbon / folding pop-up book / pinball table** | shapes of world | round play as LOOP.md, folds as scaled moves (pinball: built, round 2) | mostly looks: good as sets for the ones above |
 
 Done before, so not repeated here: the helper that draws (DRAWER.md), follow the prisoner (PRISON.md), loops and planets (LOOP.md), nested dreams (RECURSION.md),
 random towers (RANDOM_LAYOUTS.md), story fights (STORYFIGHT.md), 3D tables and rooms (DEPTH3D.md), arcade games (AUTO.md), paintings (GALLERY.md), portal ideas

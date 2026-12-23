@@ -37,7 +37,7 @@ function squares(P) {
   E.forEach((e, i) => { const md = P.path[Math.min(N - 1, e.tick)].mode, L = LATE[md] || 20, tap = e.type === "press" && E[i + 1] && E[i + 1].tick - e.tick <= 14; if (e.type === "release" && i && e.tick - E[i - 1].tick <= 14) return;
     for (const d of [-L, -L >> 1, L >> 1, L]) { const ev = E.map((a, k) => k === i || tap && k === i + 1 ? { ...a, tick: a.tick + d } : a); if (ev.some((a, k) => k && a.tick <= ev[k - 1].tick)) continue; const n = E[i + (tap ? 2 : 1)]; go(ev, e.tick + Math.min(d, 0), Math.min(N, n ? n.tick + 20 : N)); } });
   for (const g of P.gates) if (!g.speed) { const t = P.path.findIndex(q => q.x > g.x); for (const way of [[], [[1, 121]], [[1, 12]], [[30, 12]]]) { const ev = E.filter(e => e.tick < t); if (ev.length && ev[ev.length - 1].type === "press") ev.push({ tick: t, type: "release" }); for (const [a, n] of way) ev.push({ tick: t + a, type: "press" }, { tick: t + a + n, type: "release" }); go(ev, t, t + 122); } }
-  return { gx, gy, safe, reach };
+  return { gx, gy, safe, reach, guards: guards(P) };
 }
 const slab = (x0, y0, x1, y1) => { const w = x1 - x0, k = y1 - y0; return O(8, (x0 + x1) / 2, (y0 + y1) / 2, { 128: (w / 6).toFixed(3), 129: (k / 12).toFixed(3), ...HIDE }); };
 // the attacked squares: two deep round the way he needs
@@ -58,7 +58,10 @@ function close(P, q) {
     if (!hit) break; }
   return q;
 }
-const kills = (q, red) => red.map(c => slab(q.gx + c.i * S + 2, q.gy + c.j * S + 2, q.gx + (c.i + 1) * S - 2, q.gy + (c.j + 1) * S - 2));
+const kills = (q, red) => red.map(c => slab(q.gx + c.i * S + 2, q.gy + c.j * S + 2, q.gx + (c.i + 1) * S - 2, q.gy + (c.j + 1) * S - 2)).concat(q.guards.map(g => slab(g.x - 7, Math.min(g.y - g.dir * 14, g.y + g.dir * 24), g.x + 7, Math.max(g.y - g.dir * 14, g.y + g.dir * 24))));
+// a pawn at the far end of each ledge of the rook's files (dir 1: a floor, -1: a roof): whoever stays on a ledge instead of taking the next file runs into it.
+// The planned run has left for the other side by then, and a press as late as the ledge allows still gets away.
+const guards = P => P.pads.filter(a => a.b >= ROOK + 1 && a.b < 46.5 && !P.pads.some(n => n.dir === a.dir && n.x0 > a.x0 && n.x0 < a.x1 + 45)).map(a => ({ x: a.x1 + 28, y: a.y, dir: a.dir }));
 
 
 // ---- the pieces: outlines in squares (0,0 = the middle of the foot, 1 = one square), all drawn as one dark shape with a light edge behind it
@@ -120,6 +123,8 @@ function draw(P, q, a) {
   for (const i of a.is) for (const up of [1, 0]) { if (i < 1 || i > a.is[a.is.length - 1] || (i + (up ? 0 : 1)) % 2) continue; const j = up ? hi(i) + 2 : lo(i) - 2; if (!isRed(i, j) || solid(i, j)) continue;
     const t = P.path.findIndex(p => p.x > X(i + 0.5)) / 240, ahead = t - 1.5 - (n % 3) * 0.12, g = ahead > 0.6 && n % 2 ? k.home(ahead, 0, (up ? 1 : -1) * S * 2, { dur: 0.35 }) : k.group(); piece(k, KINDS[n++ % KINDS.length], X(i + 0.5), Y(j) + 2, { k: S * 0.93, body: INK, rim: IVORY, z: "B3", zo: 4, g });
     if (n % 3 === 0 && t > 1) mv(t + 0.5, g, 0, (up ? -1 : 1) * S, 0.16, 6); }
+  // ---- the pawns at the ends of the rook's ledges
+  for (const g of q.guards) piece(k, "pawn", g.x, g.y - g.dir * 14, { k: 50, body: INK, rim: "#ff5a4d", z: "B2", zo: 6, up: g.dir });
   // ---- away from him the game goes on: white pieces take black ones on the beat
   for (let i = 3, m = 0; i < I1 - 14; i += 3, m++) for (const up of [1, 0]) { const c = Math.min(i, a.is[a.is.length - 1]), j = up ? hi(c) + 3 + (m % 2) : lo(c) - 4 - (m % 2), t = P.path.findIndex(p => p.x > X(i - 1)) / 240, g = k.group(); piece(k, ["knight", "bishop", "rook"][(m + up) % 3], X(i + 0.5), Y(j) + 2, { k: S * 0.93, body: "#fbf6ea", rim: "#4a4152", z: "B3", zo: 1, g }); if (t > 0.5) mv(sec(Math.round((t - SONG.t0) / per)), g, S * (m % 2 ? 1 : -1), 0, 0.2, 6); }
   // ---- the promotions: a white file, the new piece tall in it
