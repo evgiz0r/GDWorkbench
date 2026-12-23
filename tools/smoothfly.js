@@ -41,14 +41,21 @@ function make(o, X) {
   // columns the corridor's own climbs and dives take (shorter = wavier route); o.airAdd = units of air more on each side;
   // o.snake (columns, 0.5-1.2, on by default, 0 = off): the corridor bends with every swing instead of running level round all of them, so the walls
   // themselves swing (his next note, the same day: "the swing is not swingy enough yet")
-  const zm = o.zoom ? clamp(+o.zoom, 0.7, 1) : 1;
+  // PHRASES (tools/flyphrases.js, 2026-12-23, by default; o.phrases: 0 = one swing width all along, as before): "sweep" = wide swings, the
+  // corridor snaking with them; "hall" = the whole height, open, with structures standing under the tops and hanging over the bottoms
+  // to swing round; "flutter" = a short quick stretch in a narrow tube that climbs or dives. The corridor is drawn as wide as an imperfect
+  // hand needs for the tier (lib/flyhand.js), not a fixed air
+  const phr = (o.phrases ?? 1) && o.smooth !== false && W >= 24;
+  const zm = o.zoom ? clamp(+o.zoom, 0.7, 1) : phr ? R.pick([0.75, 0.8, 0.8, 0.85]) : 1;
   const e = entry(0, zm < 1 && o.entry != null ? 8 : 5), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = zm < 1 ? bandLo + Math.ceil(BAND / zm) + 1 : bandLo + BAND;
   const m = Math.round(mix(30, 14)) + (+o.airAdd || 0), gm = Math.round(mix(22, 9)) + (+o.airAdd || 0) / 2;   // units of air: along the corridor, at a gate
   const minGap = Math.round(mix(95, 55) / (style.pace ? style.pace(W / 2) : 1));   // ticks between flips at least
   // ---- the gates: columns and kinds
   // (Evgeni 2026-12-23: "no need to put gravity into the swing": gravity gates only when asked, o.gravGates or o.gateKinds)
   const gates = []; { const n = W < 20 ? 0 : W < 40 ? 1 : Math.max(2, Math.round((W - 12) / (R.int(22, 30)))), span = (W - 14) / Math.max(1, n);
-    for (let i = 0; i < n; i++) gates.push({ c: Math.round(8 + span * (i + 0.5) + (R() - 0.5) * span * 0.3) }); }
+    // (with phrases a gate is something asked for, or now and then a pair of speed gates from Hard up: the phrases make the variety)
+    const ask = o.gravGates || o.gateKinds || o.speedGates, few = phr && !ask, nn = !few ? n : W >= 60 && R() < mix(0, 0.45) && o.speedGates !== false ? 2 : 0, sp2 = (W - 14) / Math.max(1, nn);
+    for (let i = 0; i < nn; i++) gates.push({ c: Math.round(8 + (few ? sp2 : span) * (i + 0.5) + (R() - 0.5) * span * 0.3) }); }
   const base = o.speedName || "1x", SP = ["0.5x", "1x", "2x", "3x"], LET = { "0.5x": "0", "1x": "1", "2x": "2", "3x": "3", "4x": "4" };
   let grav = 1, spd = base;
   const reach = d >= 0.7 ? 2 : 1, bi = SP.indexOf(base) < 0 ? 1 : SP.indexOf(base);
@@ -86,12 +93,19 @@ function make(o, X) {
     while (!s.dead && !s.done && s.tick < upTo) { const t = s.tick; GD.step(Wd.w, s, { press: set.has(t), held: set.has(t) }); P.push({ x: s.x, y: s.y, t: s.tick }); } return { s, P }; };
   const clone = s => ({ ...s, used: (s.used || []).slice() });
   // the zone the swing's turns stay in: a slow meander of the corridor's middle
-  const bnd = zm < 1 ? run(T0).s : null; if (bnd && (bnd.mode !== "swing" || bnd.floorY == null)) return fail(22);
-  const lo0 = bnd ? bnd.floorY + m + 29 : (bandLo + 1) * 30 + m + 15, hi0 = bnd ? bnd.ceilY - m - 29 : (H - 1) * 30 - m - 15, mid0 = (lo0 + hi0) / 2, room = (hi0 - lo0) / 2;
+  // (the band GD really gives, always read: a level's join may set the swing portal rows under the piece, 2026-12-23)
+  const bnd = zm < 1 || phr ? run(T0).s : null; if (bnd && (bnd.mode !== "swing" || bnd.floorY == null)) return fail(22);
+  const lo0 = bnd ? Math.max(bandLo * 30, bnd.floorY) + m + 29 : (bandLo + 1) * 30 + m + 15, hi0 = bnd ? Math.min(H * 30, bnd.ceilY) - m - 29 : (H - 1) * 30 - m - 15, mid0 = (lo0 + hi0) / 2, room = (hi0 - lo0) / 2;
   if (room < 30) return fail(23);
   const A = Math.min(room, (o.swingAmp ?? mix(2.7, 1.7)) * 30), mAmp = Math.max(0, room - A), P1 = o.drift ? o.drift * (0.85 + 0.3 * R()) : R.int(25, 36), ph = R() * 6.283;
-  const center = c => mid0 + mAmp * Math.sin(6.283 * c / P1 + ph);
-  const zone = c => [center(c) - A, center(c) + A];
+  const PH = phr ? require("./flyphrases.js").cut(R, W, [{ k: "sweep", w: [18, 26], odds: 1.2 }, { k: "hall", w: [18, 26], odds: 1.2 }, { k: "flutter", w: [11, 15], odds: d < 0.2 ? 0.4 : 1, first: false }]) : null;
+  { let side = R() < 0.5 ? 1 : -1; for (const p of PH || []) { p.A = Math.min(room, p.k === "sweep" ? (o.swingAmp ?? 3.3 + 0.9 * R()) * 30 : p.k === "hall" ? 1e9 : mix(1.9, 1.3) * 30); p.sd = side; if (p.k === "flutter") side = -side;
+      p.win = p.k === "sweep" ? +(o.snake ?? 0.9) || 2 : p.k === "hall" ? 4 : 2.2; } }
+  const mAt = (p, c) => { const k = Math.max(0, room - p.A), u = clamp((c - p.a) / (p.b - p.a), 0, 1); return p.k === "flutter" ? mid0 + p.sd * k * (2 * u - 1) * 0.95 : mid0 + k * Math.sin(6.283 * c / P1 + ph); };
+  // (a value of the phrases at a column, eased over the 4 columns round each change)
+  const along = (f, c) => { let i = PH.findIndex(p => c < p.b); if (i < 0) i = PH.length - 1; const p = PH[i], q = c > p.b - 2 ? PH[i + 1] : c < p.a + 2 ? PH[i - 1] : null; if (!q) return f(p, c); const e = q === PH[i + 1] ? p.b - c : c - p.a, u = 0.5 + 0.5 * e / 2; return f(p, c) * u + f(q, c) * (1 - u); };
+  const center = c => PH ? along(mAt, c) : mid0 + mAmp * Math.sin(6.283 * c / P1 + ph);
+  const zone = c => { const a = PH ? along(p => p.A, c) : A; return [center(c) - a, center(c) + a]; };
   const freeze = c => gates.some(g => !(g.k === "grav" || g.k === "both") && c > g.c - 2.2 && c < g.c + 1.6);   // no flip near a gate
   // the extreme height of the swing's next turn if it flips after `wait` ticks (pressing then), and whether it stays in its zone
   // the turn's far end if the swing flips after `wait` ticks: {y, up} (null: it dies first)
@@ -152,10 +166,25 @@ function make(o, X) {
   // the flown path (every tick) from a clean replay of the final plan on the final portals
   const fin = run(endT); if (fin.s.dead) return fail(4);
   const path = fin.P.map(p => [p.x / 30 - Wd.L.x0, p.y]).filter(p => p[0] > -1 && p[0] < W + 1);
-  if (o.smooth !== false) { const cw = curvedWalls({ W, H, bandLo, e, path, gates, m, gm, mix, clamp, grid, portals, GD, lo0, hi0,
-      consistent: o.consistent !== false, centreWin: +(o.snake ?? mix(0.8, 1)) || mix(2.2, 1.2), exitFloor: o.exitFloor, exitRoof: o.exitRoof, ...(bnd ? { yLo: bnd.floorY + 8, yHi: Math.min(bnd.ceilY - 8, H * 30 - 8) } : {}) });
-    if (!cw) return null; cw.free.push(...zoomObjs());
-    const presses = taps.map(t => +((t - T0) * dx0 / 30).toFixed(4));
+  if (o.smooth !== false) { const presses = taps.map(t => +((t - T0) * dx0 / 30).toFixed(4)), seed0 = R.int(1, 1e6);
+    // the way in's grace (as tools/smoothship.js): the walls also go round a swing that does nothing and one that holds for 0.5 s
+    const grace = []; if (PH && o.entryGrace !== false) for (const hold of [false, true]) { const q = GD.startState(Wd.w); q.used = []; let n = 0; while (!q.dead && !q.done && n < 0.55 * GD.PHYS.TPS) { const on = q.mode === "swing"; GD.step(Wd.w, q, { press: on && hold && n === 1, held: on && hold && n >= 1 }); if (on) { n++; const cx = q.x / 30 - Wd.L.x0; if (cx > 0) grace.push([cx, q.y]); } } }
+    const graceTo = grace.length ? Math.max(...grace.map(p => p[0])) : 0;
+    const walls = add => { const RS = X.rng ? X.rng(seed0) : R, cw = curvedWalls({ W, H, bandLo, e, path: path.concat(grace), gates, m: m + add, gm: gm + add / 2, mix, clamp, grid, portals, GD, lo0, hi0, graceTo: graceTo && graceTo + 2, phases: PH && PH.map(p => ({ a: p.a, b: p.b, win: p.win })),
+        consistent: o.consistent !== false, centreWin: +(o.snake ?? mix(0.8, 1)) || mix(2.2, 1.2), exitFloor: o.exitFloor, exitRoof: o.exitRoof, exitEase: o.exitEase, ...(bnd ? { yLo: Math.max(bandLo * 30, bnd.floorY) + 8, yHi: Math.min(bnd.ceilY - 8, H * 30 - 8) } : {}) });
+      if (!cw) return null; cw.free.push(...zoomObjs());
+      if (PH && (o.islands ?? 1) > 0) { const FP = require("./flyphrases.js"), G = cw.map.map(l => l.split("")), K = 6, spots = []; let last = null; for (const p of PH) if (p.k === "hall") p.shape = last = FP.shapeFor(RS, last);
+        for (const t of FP.turnsOf(path, dx0)) { const p = FP.at(PH, t.c); if (p.k !== "hall") continue; const h = p.b - p.a; p.n = p.n || 0; spots.push({ c: t.c, up: t.up, shape: p.shape, both: RS() < 0.2 }); }
+        const wall = (v, f) => c => { let q = v[Math.round(c * K)]; for (let i = Math.round(c * K); i <= Math.min(v.length - 1, Math.round((c + 1) * K)); i++) q = f(q, v[i]); return q / 30; };
+        cw.isles = FP.structures({ R: RS, G, W, H, floor: wall(cw.curves.floor, Math.max), roof: wall(cw.curves.roof, Math.min), env: path.concat(grace), air: (m + add) / 30, from: Math.ceil(graceTo) + 1, to: W - 6, spots, gapC: 3, avoid: gates.map(g => g.c) });
+        cw.map = G.map(l => l.join("")); }
+      return cw; };
+    // THE AIR A HAND NEEDS (lib/flyhand.js): wider till the share of imperfect players that die is the tier's; o.airAdd = a fixed start
+    let cw = null; const want = mix(0.03, 0.14), FH = require("../lib/flyhand.js"); if (!PH || !(o.hand ?? 1)) cw = walls(0);
+    else { let best = null; for (const add of [0, 5, 10, 16, 23, 31, 40]) { const q = walls(add); if (!q) { if (best) break; continue; } const zz = { map: q.map, mode: "swing", presses: [], free: q.free }; for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) zz[kx] = o[kx];
+        const L2 = PR.level(zz, SJ), w2 = GD.makeWorld(L2.objects, header), ev = []; for (const t of taps) ev.push({ tick: t, type: "press" }, { tick: t + 1, type: "release" }); const r2 = GD.run(w2, ev); const hr = FH.rate(GD, w2, r2, { mode: "swing", events: ev, a: T0, b: Math.min(r2.path.length - 1, T0 + Math.ceil(W * 30 / dx0)), trials: 10 });
+        q.hand = { mean: +hr.mean.toFixed(3), worst: +hr.worst.toFixed(2), air: m + add }; const sc = hr.mean + 0.25 * Math.max(0, hr.worst - 0.45); if (!best || sc < best.sc - 0.004) best = { sc, q }; if (hr.mean <= want && hr.worst <= 0.3 + want) break; } cw = best && best.q; }
+    if (!cw) return null; if (PH) cw.phrases = PH.map(p => p.k + ":" + p.a + "-" + p.b).join(" ");
     const pth = []; for (let i = 0; i < path.length; i += 8) pth.push([+path[i][0].toFixed(2), +(path[i][1] / 30 - 0.5).toFixed(2)]);
     return Object.assign(cw, { mode: "swing", presses, path: pth, ...(zm < 1 ? { zoom: zm } : {}), gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed" }); }
   // ---- the walls round the path (the grid way: o.smooth false)
@@ -216,13 +245,18 @@ function curvedWalls(P) {
     // CONSISTENT CORRIDORS (Evgeni 2026-12-12 on the first smooth page: "we can make very consistent corridors with the same
     // heights or close"): the walls stand one fixed gap apart, round a centre line that is the path's middle smoothed over
     // P.centreWin columns; the gap is the widest the path needs anywhere off the gates (+ the margin). Gates still pinch in.
-    if (P.consistent) { const cw = Math.max(1, Math.round(P.centreWin * K)); let c = bot.map((b, i) => (b + top[i]) / 2);
-      for (let pass = 0; pass < 3; pass++) { const q = c.slice(); for (let i = 0; i < N; i++) { let sum = 0, n = 0; for (let k = i - cw; k <= i + cw; k++) if (k >= 0 && k < N) { sum += c[k]; n++; } q[i] = sum / n; } c = q; }
+    // (P.phases = [{a, b, win, add}]: a corridor made of phrases, tools/flyphrases.js: each has its own centre window -- a snake or a
+    // level hall -- and its own gap; both ease into the next one's)
+    if (P.consistent) { const line = win => { const cw = Math.max(1, Math.round(win * K)); let c = bot.map((b, i) => (b + top[i]) / 2);
+        for (let pass = 0; pass < 3; pass++) { const q = c.slice(); for (let i = 0; i < N; i++) { let sum = 0, n = 0; for (let k = i - cw; k <= i + cw; k++) if (k >= 0 && k < N) { sum += c[k]; n++; } q[i] = sum / n; } c = q; } return c; };
+      const F = P.phases, wOf = F && F.map(p => xs2 => Math.max(0, Math.min(1, Math.min(xs2 - p.a, p.b - xs2) / 3 + 0.5))), wt = i => { const w = wOf.map((f, j) => (j === 0 && xs(i) < F[0].b - 1.5) || (j === F.length - 1 && xs(i) > F[j].a + 1.5) ? 1 : f(xs(i))), t = w.reduce((a, b) => a + b, 0) || 1; return w.map(v => v / t); };
+      let c; if (F) { const L = new Map(); for (const p of F) if (!L.has(p.win)) L.set(p.win, line(p.win)); c = bot.map((_, i) => wt(i).reduce((v, w, j) => v + (w ? w * L.get(F[j].win)[i] : 0), 0)); } else c = line(P.centreWin);
       // the gap: what the path needs at 90% of the corridor (where it needs more -- a steep turn at a slow speed -- the hard
       // limit bulges the wall out there alone, so one spot doesn't widen the whole corridor)
       const need = []; for (let i = 0; i < N; i++) if (ngOf(xs(i)) > 2.5 && xs(i) > (P.graceTo || 0)) need.push(Math.max(top[i] - c[i], c[i] - bot[i])); need.sort((a, b) => a - b);
-      const half = Math.max(P.minHalf || 0, need.length ? need[Math.floor(need.length * (P.gapQ ?? 0.9))] : 0) + (P.halfAdd || 0);   // (P.minHalf: the tier's open rows, g181; P.halfAdd: air past what the flight needs, g204)
-      for (let i = 0; i < N; i++) { const ng = ngOf(xs(i)), h = ng < 2.5 ? Math.max(top[i] - c[i], c[i] - bot[i]) + (half - Math.max(top[i] - c[i], c[i] - bot[i])) * Math.max(0, (ng - 0.7) / 1.8) : half;
+      let half = Math.max(P.minHalf || 0, need.length ? need[Math.floor(need.length * (P.gapQ ?? 0.9))] : 0) + (P.halfAdd || 0);   // (P.minHalf: the tier's open rows, g181; P.halfAdd: air past what the flight needs, g204)
+      const halfs = F && F.map(p => { const v = []; for (let i = 0; i < N; i++) if (xs(i) >= p.a && xs(i) < p.b && ngOf(xs(i)) > 2.5 && xs(i) > (P.graceTo || 0)) v.push(Math.max(top[i] - c[i], c[i] - bot[i])); v.sort((a, b) => a - b); return Math.max(P.minHalf || 0, v.length > 6 ? v[Math.floor(v.length * (P.gapQ ?? 0.9))] : half) + (P.halfAdd || 0) + (p.add || 0); });
+      for (let i = 0; i < N; i++) { if (F) half = wt(i).reduce((v, w, j) => v + w * halfs[j], 0); const ng = ngOf(xs(i)), h = ng < 2.5 ? Math.max(top[i] - c[i], c[i] - bot[i]) + (half - Math.max(top[i] - c[i], c[i] - bot[i])) * Math.max(0, (ng - 0.7) / 1.8) : half;
         tF[i] = Math.min(limF[i], c[i] - h - mmOf(xs(i))); tC[i] = Math.max(limC[i], c[i] + h + mmOf(xs(i))); } }
     const PULL = P.consistent ? 0.3 : 0.03;
     const yLo = P.yLo ?? bandLo * 30 + 8, yHi = P.yHi ?? H * 30 - 8, eY = e * 30;   // inside the band; the entry floor's top
