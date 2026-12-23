@@ -66,4 +66,10 @@ assert(new Set(mv.map(q => Math.round(q.x / 30))).size >= 10, "spread over the l
 for (const e of [...M.SETS.flat(), ...M.BIG]) assert(!M.PLAIN.includes(e), e + " is picked again");
 const tb = fs.readFileSync(path.join(__dirname, "..", "tools", "typebuild.js"), "utf8"), fx = /const FX_OF = (.*)/.exec(tb)[1];
 for (const e of ["screenFrame", ...M.PLAIN]) assert(!fx.includes('"' + e + '"'), e + " in typebuild FX_OF");
+// nothing that moves looks like a mistake while in view (GD pictures, 2026-12-23): a structure falls only over open lava, never onto the
+// floor under it; one that carries a pad does not ride in without it
+{ const num = (r2, w) => +new RegExp("(\\d+) " + w).exec(r2.notes.join(" "))[1], dress = (floor, extra) => { const v = []; for (let c = 0; c < 160; c++) if (floor(c)) for (let r = 0; r < 4; r++) v.push(o(1, c, r));
+    for (let c = 60; c < 68; c++) v.push(o(1, c, 5)); for (let c = 100; c < 105; c++) v.push(o(1, c, 12), o(1, c, 13)); const L = { objects: [...v, ...extra], header: "kA4,0" }; const op = F.optionsFor(GD, L, [], spec); op.path = Array.from({ length: 1600 }, (_, i) => Object.assign({}, op.path[0], { x: i * 3, y: 135 })); return F.dress(L, op); };
+  const lava = dress(c => c < 57 || c > 70, []), low = dress(() => true, []), rise = num(lava, "rise ahead"), padded = num(dress(c => c < 57 || c > 70, [o(35, 102, 11, { rot: 180, y: 357 })]), "rise ahead");
+  assert(rise > padded, `a structure with a pad waits in its place (${rise} -> ${padded})`); assert(num(lava, "collapse behind") > 0, "it falls into open lava"); assert.strictEqual(num(low, "collapse behind"), 0, "no fall onto a floor"); }
 console.log(`forgedeco: ok (${n.length} objects, ${mv.length} motion triggers)`);
