@@ -32,3 +32,26 @@
 - FADES: small pieces (foam, windows, an orb) went grey and half clear within ~2 blocks of the screen's left and right side:
   GD's default enter fade, per object. Now off on every object of the level (keys 64 and 67, `gdedge.js still`).
 - The viewer's player glow and its line trail are the viewer's own; GD shows the player's icon and trail.
+
+## Third version in real GD (2026-12-23, commit 6354f5bf, 36,344 objects)
+
+13 of 13 attempts ended as the sim said, death times within 0.02 s (outcomes and times compared, not the path tick by tick).
+
+| run | GD | the sim |
+|---|---|---|
+| the route, 50 screenshots | cleared | clears |
+| every press 42 ms early | cleared | clears |
+| every press 42 ms late | cleared | clears |
+| held 15.8-16.6 s | died 17.05 s | 17.06 |
+| held 21.1-21.9 s | died 21.47 s | 21.48 |
+| held 26.4-27.2 s | died 27.43 s | 27.44 |
+| held 31.7-32.5 s | cleared | clears |
+| held 37.0-37.8 s | cleared | clears |
+| held 42.2-43.0 s | died 42.23 s | 42.23 |
+| held 47.5-48.3 s | died 48.55 s | 48.56 |
+| held 52.8-53.6 s | cleared | clears |
+| held 55.4-56.2 s | died 56.61 s | 56.63 |
+| held 58.0-58.9 s | died 58.38 s | 58.39 |
+
+- 60 fps; no frame over 25 ms but one of ~34 ms at the start of some attempts (the screenshot run: 58.5 fps, a ~50 ms frame per shot).
+- The build after it (fuller posters and brush strokes) changes drawing only: tools/playsame.js says the same play tick for tick.

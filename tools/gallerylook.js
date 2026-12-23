@@ -84,6 +84,10 @@ function dress(L) {
 
   // ---- the paintings
   for (const q of scenes) PAINT.S[q.name](q, Z);
+  // each jump leaves paint: four short strokes fly off the ground behind his feet and are gone in half a second
+  for (const e of P.events) { const s = P.path[e.tick]; if (e.type !== "press" || !s.grounded || !["cube", "robot", "ball"].includes(s.mode)) continue;
+    const q = scenes.find(v => s.x >= v.x0 && s.x < v.x1), p = pal[q && q.name] || pal.hall, d = s.grav < 0 ? -1 : 1, y = s.y - d * 13, Rn = rng(e.tick), x = s.x;
+    [[-34, 10, 24, p.key], [-24, 27, 20, p.hi], [22, 22, 17, p.key], [30, 8, 20, p.hi]].forEach(([dx, dy, l, col], i) => { const g = c.hideAtStart(c.group()), ux = dx * (1 + Rn() * 0.5), uy = d * dy * (0.9 + Rn() * 0.6), a = Math.atan2(uy, ux) * 57.3; dab(x + dx * 0.3, y + d * 3, l + 4, 9.5, a, INK, "B1", 716, g); dab(x + dx * 0.3, y + d * 3, l, 6, a, col, "B1", 717, g); al(sec(x, 0.004), g, 1, 0); mv(sec(x, 0.008), g, ux, uy, 0.3, 13); al(sec(x, 0.16), g, 0, 0.3); }); }
   for (const s of P.spikes) spike(s);
   for (const g of L.guards) mine(g.x, g.y, g.r);
   // jump pads (GD's own is hidden): a yellow cushion on the plinth, and a ring that flies up as it throws him

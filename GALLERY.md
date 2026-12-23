@@ -50,7 +50,11 @@ exactly on the beat. In the last hall hangs his own portrait, with the name plat
   (`hop()` in gallerypaint.js: colour blocks sliding along, stripes hopping), slow flow along an edge (swell lines, brush strokes rolling
   down the slopes), small things changing one after another (windows), light running along a beam. Never the whole structure at once.
 - Measured before / after: tools/dull.js empty or still views 51% -> 48%, tools/alive.js skin 0.41 -> 0.49 (popular levels 0.78),
-  hazards 0.13 -> 0.30 (popular 0.65). Still the weakest: the swing and the second wave (still), spider, second ship and ball (sparse).
+  hazards 0.13 -> 0.30 (popular 0.65). Then strokes over the whole hill (not only its edge), a face with stepping lamps on narrow blocks and
+  lighter panels on the black pictures: 48% -> 35%, spider's empty cells 57% -> 35%. dull.js reads only cells with solids, so in the swing and
+  wave pictures (whose walls are painted) its EMPTY / STILL lines mean little: look at the frames there.
+- The player's own mark: each jump throws four short strokes of the painting's colours off the surface behind his feet, gone in half a second
+  (gallerylook.js, after the paintings; one alpha + move + alpha per stroke, 2 objects each, on the route's presses).
 - Button held through a gate: spikes in the ball's roof start 0.5 s after the gate (was 0.62), so holding on is not a way through.
 
 ## Where it stands
