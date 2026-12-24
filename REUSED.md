@@ -10,7 +10,7 @@ against the point". After the two 21 s samples (CONCEPTS.md "Round 3"): "let's g
 | ways through | five: cube up (sunset), ball down (night), mini up, ship down (fire), robot upside down up (dawn) | 33 crossings: cube, ship, ball, mini, wave, spider, UFO, robot, swing, 2x at the end |
 | song | The World Before Us, JessieYun (NG 1007509, CC BY-NC-SA) | Friends, Wubbaduck & ColBreakz (NG 720737, CC BY-NC-SA), 110 bpm |
 | length | ~85 s | ~85 s, 105 clicks |
-| in real GD | cleared 2 of 2, 60 fps, 1% low 58 (2026-12-24; small drawing fixes since) | see "State" |
+| in real GD | cleared 2 of 2, 60 fps, 1% low 58 (2026-12-24; small drawing fixes since) | cleared 2 of 2 on the first attempt, 60 fps, 1% low 58 (2026-12-24, before the wave exits were rebuilt; see "State") |
 | builder | `tools/castle/{rooms,play,build,look}.js`, `specs/castle/` | `tools/field/{maps,play,build,look}.js`, `specs/field/` |
 
 Rebuild: `node tools/castle/look.js` / `node tools/field/look.js` draw the kept plan in seconds; `build.js` finds the plan again (minutes to an hour) and
@@ -42,5 +42,8 @@ Rebuild: `node tools/castle/look.js` / `node tools/field/look.js` draw the kept 
 
 ## State (2026-12-24)
 Both in the viewer (session `reuse`), nothing installed or uploaded, his verdict open.
+Field, the wave's four exits: GD draws the trail of a wave that is teleported as one bright line across the whole screen (`tools/wavetele.js` finds such spots). First cure, the next mode's
+portal a tick before the door: DIED in GD at 20.69 s (tick 4965), a wave sliding on the exit ledge that met the ship portal there; the sim clears it, and other levels do the same and clear in
+GD, so why is open. Second cure (2da5fc23): a short teleport lifts him into the open doorway, the portal stands there, the door comes 8 ticks later, the run back on its old path to the unit.
 Soft spots, field: seven door changes where a WRONG press dies within 0.5 s (5.5, 9.9, 14.3, 18.6, 35.8, 54.3 s; doing nothing is safe); zoom 0.76 by design, the whole screen is the
 idea; an unsteady hand dies most in the third crossing (ship, 16%) and the first long UFO (16%). Castle: three such changes.
