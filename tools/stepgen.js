@@ -934,6 +934,10 @@ function stepcube(o) {
     EASED = false; if (done) changeStep();
     const prev = presses.length ? pe(presses[presses.length - 1]) : x;
     x = done ? onBeat(Math.max(prev + gapS() * CPS * (ROLLS && DS.beat == null ? 0.85 : 1) * (st => st > 0 ? 0.8 : st < 0 ? 1.25 : 1)(S.q.length ? 0 : steer()) + loudLean(land), land + 0.9 - 0.5 * busyAt(land)), land + 0.7 - 0.4 * busyAt(land)) : onBeat(x + 1, x + 0.5);
+    // a calm piece's next click fell past the last place for one, and it ended with 2-3 s of nothing (easy ball / spider, 2026-12-24): the
+    // last click comes as late as it can instead, when that is still a pause after the one before
+    const lastX = W - ENDC - 0.5 - (chOn && !chOn.stay ? 0.75 * CPS : 0); if (done && x > lastX && lastX - Math.max(prev, land) > 0.7 * CPS) { x = lastX;
+      for (let k = 0; k <= 3; k += 0.5) { const b = beatCol(lastX - k); if (b <= lastX + 0.05 && b - Math.max(prev, land) > 0.6 * CPS) { x = b; break; } } }   // (on the half beat before it, when there is one)
   }
   // the way out of a ball / spider piece: drops with no click instead of a long level roll (4.5 columns level before the portal)
   if (ROLLS && (!chOn || chOn.stay) && !ud && DS.fall !== 0) for (let k = 0; k < 3 && land < W - 9; k++) { const f = fall(Math.ceil(land + 0.6 + R() * 0.8)); if (!f || f.land > W - 4.5 || !commitSafe(f, "fall")) break; }

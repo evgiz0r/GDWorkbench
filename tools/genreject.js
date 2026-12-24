@@ -21,7 +21,7 @@ function record(row) {
 const compact = r => ({ at: r.at, kind: r.kind, level: r.level || null, sec: r.sec, type: r.type, mode: r.mode, tier: r.tier, seed: r.seed, ok: r.ok,
   terms: (r.terms || []).map(x => typeof x === "string" ? x : (x.v === 1 || x.v === true ? x.name : x.name + "=" + (typeof x.v === "number" ? +x.v.toFixed(2) : String(x.v).slice(0, 40)))) });
 const TERMS = [   // [name, test on a log line] -- the same names typebuild writes in its jsonl
-  ["fail", /: no \(/], ["empty ends", /: empty [0-9.]+ s at its start/], ["too easy", /tiers under /],
+  ["fail", /: no \(/], ["empty ends", /: empty [0-9.]+ s at its start/], ["too easy", /tiers under |, too easy \(/], ["too hard", /tiers over |, too hard \(/],
   ["facing spikes", /spike\(s\) pointing into a platform -> taken out/], ["slide blocked", /spike on the (release|hold) slide/],
   ["lazy slide", /: (release|hold) skips [0-9]/], ["top hug", /flies the top quarter/], ["flat flight", /flies level/],
   ["seam in", /comes in [0-9]+ rows from where/], ["seam out", /leaves at row .* can come in/], ["spam", /chain\(s\) of 3 presses/],

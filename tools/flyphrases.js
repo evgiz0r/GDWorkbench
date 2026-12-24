@@ -53,13 +53,13 @@ const UPDOWN = { "/": "7", "\\": "r", "7": "/", r: "\\" };
 
 // q = {R, G: rows (arrays of letters, top first), W, H, floor(c), roof(c): the walls' heights in rows, env: [[col, y units]] every flight the
 // structures stay clear of, air (rows), from / to (columns), spots: [{c, up, shape, both, w}], gapC: free columns between two, avoid: [cols]}
-function structures(q) { const { R, G, W, H, env, air } = q, out = []; let lastB = -99;
+function structures(q) { const { R, G, W, H, env } = q, out = [], airAt = c => q.air + (q.fast ? 2 * (q.fast(c + 0.5) - 1) : 0); let lastB = -99;   // (q.fast: tools/smoothfly.js fastRoom, more air where it goes faster)
   const cell = (c, r) => r < 0 || r >= H || c < 0 || c >= W ? "#" : G[H - 1 - r][c], put = (c, r, t) => { if (r >= 0 && r < H && c >= 0 && c < W && cell(c, r) === ".") G[H - 1 - r][c] = t; };
   const lo = Array(W).fill(1e9), hi = Array(W).fill(-1e9); for (const [x, y] of env) for (let c = Math.floor(x - 0.6); c <= Math.floor(x + 0.6); c++) if (c >= 0 && c < W) { lo[c] = Math.min(lo[c], (y - 15) / 30); hi[c] = Math.max(hi[c], (y + 15) / 30); }
   const one = (spot, up, w, shape, extra) => { const S = SHAPES[shape], a = Math.round(spot.c - w / 2); let tip = 1e9, base = 1e9, top = -1e9;
     // the tip: as high as the flight leaves room for over every column of the outline (the outline's own steps counted)
     for (let k = 0; k < w; k++) { const c = a + k; if (c < 0 || c >= W) return null; let d = 0; while (d < 12 && S.row(d, 12, w)[k] === " ") d++; if (d >= 12) continue;
-      tip = Math.min(tip, (up ? lo[c] - air - extra : H - hi[c] - air - extra) + d); const wall = up ? q.floor(c) : H - q.roof(c); base = Math.min(base, wall); top = Math.max(top, wall); }
+      tip = Math.min(tip, (up ? lo[c] - airAt(c) - extra : H - hi[c] - airAt(c) - extra) + d); const wall = up ? q.floor(c) : H - q.roof(c); base = Math.min(base, wall); top = Math.max(top, wall); }
     tip = Math.floor(tip + 1e-6); if (tip - top < (S.min || 1.4)) return null; const foot = Math.max(0, Math.floor(base) - 1), n = tip - Math.floor(top);
     for (let r = foot; r < tip; r++) { const t = tip - 1 - r, row = S.row(Math.min(t, n - 1), n, w); for (let k = 0; k < w; k++) { const ch = t >= n && row[k] !== " " ? "#" : row[k];   // (under its last row it goes straight down into the wall)
       if (ch !== " ") put(a + k, up ? r : H - 1 - r, up ? ch : UPDOWN[ch] || ch); } }
@@ -76,7 +76,7 @@ function structures(q) { const { R, G, W, H, env, air } = q, out = []; let lastB
   if (q.fill) { const shut = c => (q.avoid || []).some(g => Math.abs(g - c) < 4), dead = new Set();
     for (let guard = 0; guard < 40; guard++) { const ends = [[q.from - 3, q.from - 3]].concat(out.map(o => [o.c, o.c + o.w]), [[q.to + 3, q.to + 3]]).sort((u, v) => u[0] - v[0]); let best = null;
       for (let i = 1; i < ends.length; i++) { const a = ends[i - 1][1], b = ends[i][0]; if (b - a <= q.fill) continue;
-        for (let c = a + 5; c <= b - 5; c++) { if (shut(c) || dead.has(c) || c - 1 < 0 || c + 1 >= W) continue; const f = Math.min(lo[c - 1], lo[c], lo[c + 1]) - air - Math.max(q.floor(c - 1), q.floor(c)), g = H - Math.max(hi[c - 1], hi[c], hi[c + 1]) - air - (H - Math.min(q.roof(c - 1), q.roof(c)));
+        for (let c = a + 5; c <= b - 5; c++) { if (shut(c) || dead.has(c) || c - 1 < 0 || c + 1 >= W) continue; const f = Math.min(lo[c - 1], lo[c], lo[c + 1]) - airAt(c) - Math.max(q.floor(c - 1), q.floor(c)), g = H - Math.max(hi[c - 1], hi[c], hi[c + 1]) - airAt(c) - (H - Math.min(q.roof(c - 1), q.roof(c)));
           const sc = Math.max(f, g) - 0.12 * Math.abs(c - (a + b) / 2); if (Math.max(f, g) >= 1.9 && (!best || sc > best.sc)) best = { sc, c, up: f >= g, both: Math.min(f, g) >= 1.9 }; } }
       if (!best) break; const w = best.sc > 3 ? 3 : 2, sh = "tower", m = one({ c: best.c }, best.up, w, sh, 0), m2 = best.both ? one({ c: best.c }, !best.up, w, sh, 0) : null;
       if (!m && !m2) { dead.add(best.c); continue; } out.push({ c: Math.round(best.c - w / 2), w, up: best.up, shape: sh, rows: m ? m.n : 0, other: m2 ? m2.n : 0, fill: 1 }); }
@@ -107,4 +107,23 @@ function spotsOf(R, PH, turns, pick) { const got = PH.map(() => []), out = [];
   return out; }
 // one shape a phrase, not the last one's
 function shapeFor(R, last, only) { const L = (only || Object.keys(SHAPES)).filter(k => k !== last); return L[Math.floor(R() * L.length)]; }
-module.exports = { cut, at, turnsOf, echo, spotsOf, structures, shapeFor, SHAPES };
+// A FLYING PART AS HARD AS IT WAS ASKED (2026-12-24). The walls used to open step by step till the tier's hand could fly them, which was
+// nearly always the first, tightest step, at every tier: a ship asked for Insane played like a Normal one, and a swing a tier above what was
+// asked. Now every width is drawn and its flight priced as the difficulty score prices it (lib/difficulty.js: free room, a second), and
+// the nearest to the tier's cost that the hand can fly wins.
+// COST = the score in the middle of each tier (knowledge/tier_calib.json `target`, for an 85 s level), on a line between the tiers' numbers.
+const COST = { easy: 0.35, normal: 0.78, hard: 1.12, harder: 2.52, insane: 5.47, extreme: 9.96 };
+function targetCost(d) { const T = require("./sectiongen.js").TIERS, k = Object.keys(COST).sort((a, b) => T[a] - T[b]); let i = 1; while (i < k.length - 1 && d > T[k[i]]) i++;
+  const a = k[i - 1], b = k[i], t = Math.max(-1, Math.min(1.2, (d - T[a]) / (T[b] - T[a]))); return COST[a] * Math.pow(COST[b] / COST[a], t) / 85; }
+// q = {GD, d: the tier, opts: the widths to try, make(opt) -> {q: the walls, air, w: its world, r: the planned flight in it, pen: what else speaks against it} or null, rate(u) ->
+// {mean, worst}: how often an imperfect hand dies (lib/flyhand.js), want: {mean, worst: what the tier allows, free: worst that costs nothing},
+// secs, to: the tick the flight ends, taps: a swing's clicks (ticks), d0: one fixed width, byCost: false or a page without the score = the walk through `walk` as before}
+function priced(q) { let D = q.GD.scoreV2 ? q.GD : null; if (!D) try { D = require("../lib/difficulty.js"); } catch (e) { D = null; }
+  const pr = D && q.byCost !== false && !q.d0, goal = targetCost(q.d), made = pr ? [] : (q.d0 ? [[0, 0]] : q.walk).map(o => ({ o })); let best = null;
+  const acts = P => (q.taps || []).map(t => ({ tick: t, x: (P[t] || {}).x || 0, ms: 999, mode: "swing", type: "press", afterSwitchMs: null }));   // (each click of a swing costs its slip)
+  if (pr) for (const o of q.opts) { const u = q.make(o); if (!u) continue; const P = u.r.path.slice(0, q.to); u.off = Math.abs(Math.log((D.scoreV2(u.w, P, acts(P), D.flyRoom(u.w, P)).score / q.secs + 1e-4) / goal)) + (u.pen || 0); made.push(u); }
+  if (pr) made.sort((a, b) => a.off - b.off);
+  for (const k of made) { const u = "o" in k ? q.make(k.o) : k; if (!u) { if (best) break; continue; } const h = q.rate(u); u.q.hand = { mean: +h.mean.toFixed(3), worst: +h.worst.toFixed(2), air: u.air };
+    if (h.mean <= q.want.mean && h.worst <= q.want.worst) return u.q; const sc = h.mean + 0.25 * Math.max(0, h.worst - q.want.free); if (!best || sc < best.sc - 0.004) best = { sc, q: u.q }; }
+  return best && best.q; }
+module.exports = { cut, at, turnsOf, echo, spotsOf, structures, shapeFor, SHAPES, targetCost, priced };

@@ -626,8 +626,8 @@
     "easy": 0.22,
     "normal": 0.7,
     "hard": 0.75,
-    "harder": 0.89,
-    "insane": 1.37,
+    "harder": 0.97,
+    "insane": 1.6,
     "extreme": 1.6
    },
    "scores": [
@@ -667,12 +667,12 @@
   },
   "stepball": {
    "tiers": {
-    "easy": 0,
-    "normal": 0.06,
+    "easy": -1,
+    "normal": 0,
     "hard": 0.16,
-    "harder": 0.52,
-    "insane": 0.98,
-    "extreme": 1.28
+    "harder": 0.65,
+    "insane": 1.2,
+    "extreme": 1.45
    },
    "scores": [
     [
@@ -703,10 +703,10 @@
   },
   "stepspider": {
    "tiers": {
-    "easy": -0.5,
+    "easy": -1,
     "normal": 0.1,
-    "hard": 0.3,
-    "harder": 0.91,
+    "hard": 0.2,
+    "harder": 0.7,
     "insane": 1.31,
     "extreme": 1.6
    },
@@ -744,10 +744,10 @@
   "steprobot": {
    "tiers": {
     "easy": 0.44,
-    "normal": 0.86,
-    "hard": 0.76,
-    "harder": 0.55,
-    "insane": 0.81,
+    "normal": 1,
+    "hard": 0.9,
+    "harder": 0.75,
+    "insane": 0.95,
     "extreme": 1.25
    },
    "scores": [
@@ -786,5 +786,5 @@
    ]
   }
  },
- "stepNote": "step* rows (2026-12-10) set by hand from the build path (tools/stepasked.js: tier by name, its speed and knobs, d swept around the row, 3 seeds); a tiercalib fit --write would replace them from a sweep that plays 1x and gates speed on d -- rerun stepasked after it"
+ "stepNote": "step* rows (2026-12-10) set by hand from the build path (tools/stepasked.js: tier by name, its speed and knobs, d swept around the row, 3 seeds); a tiercalib fit --write would replace them from a sweep that plays 1x and gates speed on d -- rerun stepasked after it. 2026-12-24: ball normal / harder / insane / extreme, cube harder / insane, robot normal - insane and spider hard / harder set again (6 seeds each) after phantom roof blocks and tight hold blockers left the pieces"
 }

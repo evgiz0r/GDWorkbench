@@ -4,7 +4,7 @@
 // generating tons and throwing"). Each type x tier x seed is made by sectiongen as typebuild makes a seed candidate, checked
 // the way typebuild checks a candidate (layoutcheck, the planned presses as the route), and scored on the terms typebuild
 // throws seeds for (tools/genreject.js): sparse (presses/s under typebuild MIN_PPS), low cps (under CPS_FLOOR), empty
-// end / start (over EDGE_S 0.5 s with no input), too easy (solves 2+ tiers under the one asked), plus gencheck's unforced
+// end / start (over EDGE_S 0.5 s with no input), too easy / too hard (under half / over twice the tier's difficulty a second), plus gencheck's unforced
 // share (planned clicks that can be left out: fake cps) and dies. "first" = none of the throw terms: the seed typebuild would
 // keep as it comes. Prints per type the first-try share and each term's share; each piece goes to --jsonl as it is measured.
 // Before / after numbers for each generator change go in GENERATOR_ISSUES.md "Right the first time". Test: node tests/genfirst.js.
@@ -14,27 +14,28 @@ const SG = require("./sectiongen.js");
 const BPS = { "0.5x": 8.372, "1x": 10.386, "2x": 12.914, "3x": 15.6, "4x": 19.2 }, EDGE_S = 0.5;
 const MIN_PPS = { easy: 0.5, normal: 0.7, hard: 0.9, harder: 1.05, insane: 1.2, extreme: 1.4 };       // typebuild.js MIN_PPS
 const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, insane: 1.9, extreme: 2 };          // typebuild.js CPS_FLOOR
-const LBL = ["Easy", "Normal", "Hard", "Harder", "Insane", "Extreme"];
 const quiet = f => { const l = console.log, w = console.warn; console.log = () => {}; console.warn = () => {}; try { return f(); } finally { console.log = l; console.warn = w; } };
 
 function measure(key, o = {}) {
-  const LC = require("./layoutcheck.js"), z = quiet(() => SG.make(key, Object.assign({ cols: o.cols || 64, seed: o.seed, tier: o.tier }, o.speed ? { speed: o.speed } : {})));
+  const LC = require("./layoutcheck.js"), sp = o.speed || (/^step/.test(key) ? require("./stepgen.js").tierSpeed(key.slice(4), o.tier) : null);   // the step types at their tier's speed, as a build has them
+  const z = quiet(() => SG.make(key, Object.assign({ cols: o.cols || 64, seed: o.seed, tier: o.tier }, sp ? { speedName: sp } : {})));
   const row = { key, tier: o.tier, seed: o.seed };
   if (!z || !z.map) return Object.assign(row, { skip: "no map" });
   if (!z.presses || !z.presses.length || z.failed) return Object.assign(row, { mode: z.mode, terms: { noplan: 1 } });
   const c = quiet(() => LC.check(Object.assign({ key, noNatural: true }, z)));
-  const w = z.map[0].length, bps = BPS[z.speed || o.speed || "1x"] || BPS["1x"], secs = w / bps, terms = {};
+  const w = z.map[0].length, bps = BPS[z.speedName || o.speed || "1x"] || BPS["1x"], secs = w / bps, terms = {};
   Object.assign(row, { mode: z.mode, w, ok: !!c.ok });
   if (!c.ok) { terms.fail = 1; return Object.assign(row, { terms }); }
   const cs = (c.inputs || []).flat(), head = cs.length ? Math.max(0, Math.min(...cs)) / bps : secs, tail = cs.length ? Math.max(0, w - Math.max(...cs)) / bps : secs;
   const cps = c.presses / Math.max(1, secs), minP = MIN_PPS[o.tier] ?? 0.8, floor = CPS_FLOOR[o.tier] || 1.2;
-  const gap = LBL.indexOf(String(o.tier).replace(/^./, x => x.toUpperCase())) - LBL.indexOf(c.label);
-  Object.assign(row, { presses: c.presses, cps: +cps.toFixed(2), head: +head.toFixed(2), tail: +tail.toFixed(2), label: c.label });
+  const off = require("./layoutstats.js").tierOff(c, o.tier, secs);   // a second, as typebuild scores it
+  Object.assign(row, { presses: c.presses, cps: +cps.toFixed(2), head: +head.toFixed(2), tail: +tail.toFixed(2), label: off ? off.label : c.label, x: off ? +off.x.toFixed(2) : null });
   if (cps < minP) terms.sparse = +(minP - cps).toFixed(2);
   if (cps < floor) terms["low cps"] = +(floor - cps).toFixed(2);
   if (tail > EDGE_S) terms["empty end"] = +(tail - EDGE_S).toFixed(2);
   if (head > EDGE_S) terms["empty start"] = +(head - EDGE_S).toFixed(2);
-  if (gap >= 2 && LBL.indexOf(c.label) >= 0) terms["too easy"] = gap;
+  if (off && off.x < 0.5 && o.tier !== "easy") terms["too easy"] = +off.x.toFixed(2);
+  if (off && off.x > 2) terms["too hard"] = +off.x.toFixed(2);
   if (o.unforced !== false) { z.key = key; let f = null; try { f = quiet(() => require("./gencheck.js").checkPiece(z, o.tier)); } catch (e) { f = null; }
     if (f && f.dies) terms.dies = 1;
     if (f && f.unforced) { row.unforced = +(f.unforced.n / Math.max(1, f.unforced.of)).toFixed(2); if (row.unforced > 0.34) terms.unforced = row.unforced; } else if (f) row.unforced = 0; }

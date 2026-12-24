@@ -831,7 +831,7 @@ GEN.smoothship = o => { const Q = flyDeps(); if (!Q) return null; const { GD, SJ
   for (let k = 0; k < 12; k++) { const z = require("./smoothship.js").make(Object.assign({ speedName: speedName(o.speed), minSpan: k < 6 ? 3.8 : 0 }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
   return null; };
 CONCEPT.motifwave = "a wave made of phrases on the half beats: open rooms with diamonds to fly round, clean zigzag tubes, mountains, teeth from the roof, slides (tools/wavemotif.js)";
-GEN.motifwave = o => { if ((o.cols ?? 60) >= 30) for (let k = 0; k < 6; k++) { const z = require("./wavemotif.js").make(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp }); if (z) return z; } return GEN.wave(o); };
+GEN.motifwave = o => { const X = Object.assign({ ctx, clamp }, flyDeps()); if ((o.cols ?? 60) >= 30) for (let k = 0; k < 6; k++) { const z = require("./wavemotif.js").make(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k }), X); if (z) return z; } return GEN.wave(o); };
 CONCEPT.smoothship = "a ship corridor of one steady height between smooth curved walls, following long climbs and dives (holds and releases), zoomed out a bit where it needs room; gates carry the reverse / speed portals";
 GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry, d } = ctx(o, 10), gap = Math.max(o.gap ?? room(6, 4), Math.min(H - 2, (o.gap ?? room(6, 4)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d) + SPEED_W(o.speed)))), wm = o.noWiden ? 8 : WALL_M(o.tier0 ?? d) * Math.max(1, +o.speed || 1);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4, so the
@@ -2812,6 +2812,9 @@ function playerWins(key, z) { if (typeof window !== "undefined" || typeof requir
   try { return pieceActions(key, z).filter(a => a.type !== "release" && a.mode === z.mode).map(a => Math.round(a.ms)); } catch (e) { return null; } }
 // the player's side of each tap in ticks (early = press - first tick that works, late = last tick - press; later presses
 // re-planned, lib/difficulty.js), in press order; null in the page or when it fails
+// does the piece z2 take one of its presses' player windows (pw0 = them before) under its own and TIGHT_TIER x the tier's target?
+function cutsWindow(key, z2, pw0, targetMs) { if (!pw0 || !(targetMs > 0)) return false;
+  const pw = playerWins(key, z2); return !!pw && pw.length === pw0.length && pw.some((ms, j) => ms < Math.min(pw0[j], TIGHT_TIER * targetMs) - 8); }
 function playerSides(key, z) { if (typeof window !== "undefined" || typeof require !== "function") return null;
   try { return pieceActions(key, z).filter(a => a.type !== "release" && a.mode === z.mode).map(a => ({ e: a.tick - a.lo, l: a.hi - a.tick, ms: Math.round(a.ms), open: !!a.open })); } catch (e) { return null; } }
 function tuneWindows(key, r, LC, targetMs, speed = 1) {
@@ -2855,8 +2858,7 @@ function hazGaps(key, r, LC2, speed = 1, targetMs = null) {
   const HG = require("./hazgap.js"), q = z => { const log = console.log; console.log = () => {}; try { return LC2.planCheck(Object.assign({ key }, z), { every: 1 }); } finally { console.log = log; } };
   const cps = COLS_PER_SEC * speed, H = r.map.length, W = r.map[0].length; let c0 = q(r); if (!c0.ok || !c0.path) return;
   const at = (m, c, y) => c < 0 || c >= W || y < 0 || y >= H ? "#" : m[H - 1 - y][c], sol = ch => "#/\\7".includes(ch);
-  const GZ = graceZone(r, speed); let added = 0; const pw0 = targetMs ? playerWins(key, r) : null, floor = targetMs ? TIGHT_TIER * targetMs : 0;
-  const cuts = z => { if (!pw0) return false; const pw = playerWins(key, z); return !pw || pw.length !== pw0.length ? false : pw.some((ms, j) => ms < Math.min(pw0[j], floor) - 8); };
+  const GZ = graceZone(r, speed); let added = 0; const pw0 = targetMs ? playerWins(key, r) : null, cuts = z => cutsWindow(key, z, pw0, targetMs);
   for (let round = 0; round < 8; round++) { const pth = c0.path.filter(p => p[0] >= 0 && p[0] <= W), g = HG.gaps(r.map, pth, { cps }); if (!g) break;
     // the stretches to fill, as column spans
     const spans = []; if (g.head > HG_EDGE) spans.push([1.5, g.head * cps - 1]); if (g.tail > HG_EDGE) spans.push([W - g.tail * cps + 1, W - 1.5]);
@@ -3342,6 +3344,7 @@ function blockers(key, r, LC, share, seed = 1, floor = 0) { const q = z => { con
   // three extra taps (a quarter, half, three quarters into the gap) that takes the player off the plan's path
   const yAt = (path, c) => { let best = null; for (const p of path) if (best == null || Math.abs(p[0] - c) < Math.abs(best[0] - c)) best = p; return best ? best[1] : null; };
   const differs = (wc, plan, a, b) => wc.path.some(p => p[0] >= a && p[0] <= b + 2 && Math.abs(p[1] - yAt(plan.path, p[0])) > 0.4);
+  let pw0 = null;
   for (const i of gaps) { if (out.length >= want) break;
     for (let round = 0; round < 1; round++) { const plan = q(r); if (!plan.ok) break;
     const a = t1(P[i]), b = t0(P[i + 1]);
@@ -3361,8 +3364,10 @@ function blockers(key, r, LC, share, seed = 1, floor = 0) { const q = z => { con
         if (!cand.some(k => k.cell === cell && k.row === row)) cand.push({ cell, row, ch }); }
       for (const k of cand.slice(0, 8)) { const m2 = put(r.map, k.cell, k.row, k.ch), z2 = Object.assign({}, r, { map: m2 });
         if (!q(z2).ok) continue; if (!inGap(q(Object.assign({}, wz, { map: m2 })))) continue;
-        if (!FLYING_MODES.has(r.mode) && tightens(key, r, m2, P, LC, [i, i + 1], floor)) continue;
-        r.map = m2; out.push({ gap: i, kind, cell: [k.cell, k.row], ch: k.ch }); break; } } } }
+        // (and measured as a player has it: a saw set before a robot's next take-off left 75-104 ms of 240-270, one such click
+        // costing as much as the rest of the piece, 2026-12-24)
+        if (!FLYING_MODES.has(r.mode) && (tightens(key, r, m2, P, LC, [i, i + 1], floor) || cutsWindow(key, z2, pw0 = pw0 || playerWins(key, r), 2 * floor))) continue;
+        pw0 = null; r.map = m2; out.push({ gap: i, kind, cell: [k.cell, k.row], ch: k.ch }); break; } } } }
   if (out.length) { const c = q(r); if (c.ok) r.path = c.path; }
   return out; }
 // RELEASE WINDOWS: for each press of a cube / robot / ball / spider piece, the longest it may stay down with the plan still
@@ -4735,15 +4740,18 @@ function ridesOf(map, pth, o = {}) {
   const SL = o.mode === "wave" ? "" : RIDE_SLOPE;
   const H = map.length, W = map[0].length, at = (c, r) => (r < 0 || r >= H || c < 0 || c >= W) ? "" : map[H - 1 - r][c];
   const EPS = o.eps ?? 0.12, from = o.from ?? 2, to = W - (o.tail ?? 2), max = o.max ?? 3;   // the first 2 columns (the run-up) and the last 2 (the way out: the join takes the player on) left out
+  // (a ball / spider ROLLS there only where the path is level: the top of an orb's throw is slow, not a roof. Read as one it got two
+  // blocks hung over it, and the tap into the orb went from 279 to 100 ms: easy balls three times too hard, 2026-12-24)
+  const P = pth || [], level = i => [i - 1, i + 1].every(k => !P[k] || Math.abs(P[k][1] - P[i][1]) < 0.005);
   const side = new Map();
-  for (const [x, y] of pth || []) { const c = Math.round(x); if (c < from || c >= to) continue;
+  for (let i = 0; i < P.length; i++) { const [x, y] = P[i], c = Math.round(x); if (c < from || c >= to) continue;
     const r = Math.round(y), fr = y - r; let s = "";
     const below = at(c, r - 1), above = at(c, r + 1), here = at(c, r);
-    if (y < EPS) s = BAND_ROLL.has(o.mode) ? "" : "bare floor"; else if (y > H - 1 - EPS) s = "bare roof";   // (a ball on GD's ground: real ground, raised with its box)
+    if (y < EPS) s = BAND_ROLL.has(o.mode) ? "" : "bare floor"; else if (y > H - 1 - EPS) s = BAND_ROLL.has(o.mode) && !level(i) ? "" : "bare roof";   // (a ball on GD's ground: real ground, raised with its box)
     // a ball / spider rolls on its BAND's floor / roof (the portal sets it, lib/physics.js BAND: 8-9 rows), which can lie inside
     // the map: flat on a whole row with no block on either side of it = an invisible surface (layout stats extreme run 5: a ball
     // planned on its band's roof rode it a row lower once its box was raised under the same portal band and died on a spike)
-    else if (BAND_ROLL.has(o.mode) && Math.abs(fr) < EPS && here === "." && below === "." && above === "." && r >= 1) s = r * 2 >= H ? "bare roof" : "bare floor";
+    else if (BAND_ROLL.has(o.mode) && Math.abs(fr) < EPS && level(i) && here === "." && below === "." && above === "." && r >= 1) s = r * 2 >= H ? "bare roof" : "bare floor";
     else if ((RIDE_SOLID.includes(below) && below && fr < EPS && fr > -EPS) || (SL && SL.includes(here) && here) || (SL && SL.includes(below) && below && fr < 0.5)) s = "floor";
     else if ((RIDE_SOLID.includes(above) && above && fr > -EPS && fr < EPS) || (SL && SL.includes(above) && above && fr > -0.5)) s = "roof";
     const k = side.get(c) || {}; k[s || "free"] = (k[s || "free"] || 0) + 1; if (s) k.row = r; side.set(c, k); }
