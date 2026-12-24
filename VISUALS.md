@@ -296,7 +296,7 @@ ground line with `tools/track.py --rows`. Source: Hexagon Force, recording 2026-
 | what | game (measured) | ours | status |
 |---|---|---|---|
 | cube spin in the air | 412 deg/s, clockwise | sim 416.5 deg/s | matches (1 %) |
-| cube landing | eases into square over ~0.1 s (6 frames) | 0.12 per tick toward the nearest 90 (~0.1 s) | matches |
+| cube landing | eases into square over ~0.1 s (6 frames) | 0.12 per tick toward the nearest 90 (~0.1 s) | matches; the simulation turns the player's box the same way since 2026-12-24 (`GDLM_LANDEASE`) |
 | ground at rest | 3.0 blocks above the bottom of the view | 3.1 | matches |
 | camera lift (cube) | 0.9 / 0.94 / 1.36 / 1.6 / 1.74 blocks at 4.4 / 5.2 / 5.6 / 6.5 / 6.6 blocks height | was 0 / 0.7 / 1.1 / 2.0 / 2.1 (s.y - 4.5 blocks); now 0.38 x (height - 2 blocks), player at most 5.5 blocks up the screen: 0.91 / 1.22 / 1.37 / 1.71 / 1.75 | superseded 2026-11-24 by the GDLM 68 fit ("Camera" below): follow at 205 units above the window's bottom, eased up 3/s, down 10/s |
 | trail (streak) | the user's streak 7 (orange texture) added onto the scene: pink over magenta; tapers; ~3.6 blocks behind the ship at 1x = ~0.35 s | was the icon green, 0.22 s | fixed: the user's own streak colour, 0.35 s, tapered |

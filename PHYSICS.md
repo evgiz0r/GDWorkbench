@@ -2345,8 +2345,8 @@ switched on for the way back all play in GD as in the sim, rewind and waterline 
 ## What the main levels played in GD showed (2026-12-24, measured)
 
 21 of the 22 main levels (not Fingerdash) were played in GD by the probe mod on their saved human routes, start to end where the route held, and laid
-beside the sim tick by tick with **`node tools/gdruns.js [n] [--at a-b] [--jump]`** (~3 s for all; logs in local/mains/gdruns/). Before: 16 to 20 and 22 died in GD
-where the sim cleared. Now the sim dies where GD does, within two ticks, on every one, and the other 15 clear in both. Each rule has its switch (the old
+beside the sim tick by tick with **`node tools/gdruns.js [n] [--at a-b] [--jump]`** (~3 s for all; logs in local/mains/gdruns/). Before: 16, 18, 19, 20 and 22
+died in GD where the sim cleared. Now the sim dies where GD does, within two ticks, on every one, and the other 16 clear in both (`node tests/gdruns.js` keeps it so). Each rule has its switch (the old
 behaviour) in lib/physics.js:
 
 | rule | seen in | switch |
