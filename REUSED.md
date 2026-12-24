@@ -44,6 +44,7 @@ Rebuild: `node tools/castle/look.js` / `node tools/field/look.js` draw the kept 
 Both in the viewer (session `reuse`), nothing installed or uploaded, his verdict open.
 Field, the wave's four exits: GD draws the trail of a wave that is teleported as one bright line across the whole screen (`tools/wavetele.js` finds such spots). First cure, the next mode's
 portal a tick before the door: DIED in GD at 20.69 s (tick 4965), a wave sliding on the exit ledge that met the ship portal there; the sim clears it, and other levels do the same and clear in
-GD, so why is open. Second cure (2da5fc23): a short teleport lifts him into the open doorway, the portal stands there, the door comes 8 ticks later, the run back on its old path to the unit.
+GD, so why is open. Second cure (2da5fc23): a short teleport lifts him into the open doorway, the portal stands there, the door comes 8 ticks later, the run back on its old path to the unit. CLEARED in GD on
+its one run (86.7 s), no trail line at any of the four spots. These portals flashed a magenta circle for under 0.2 s there; they carry No Effects (116) since, not yet seen in GD.
 Soft spots, field: seven door changes where a WRONG press dies within 0.5 s (5.5, 9.9, 14.3, 18.6, 35.8, 54.3 s; doing nothing is safe); zoom 0.76 by design, the whole screen is the
 idea; an unsteady hand dies most in the third crossing (ship, 16%) and the first long UFO (16%). Castle: three such changes.

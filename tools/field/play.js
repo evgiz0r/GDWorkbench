@@ -69,7 +69,7 @@ function alone(k, field, hall) { const w = WAY[k], p = WAY[k - 1] || w, x0 = w.x
 // WAVE_FIX: where the landing moves so that he is back on the planned path to the unit { crossing: [x, y] }.
 const WAVE_FIX = { 8: [9.09, 0], 9: [9.09, 0], 23: [9.69, 0], 24: [9.69, 0] }, HOP = 10;
 function waveOut(objs, w, n, cy, g) {
-  const q = { 11: "1", 36: "1", 135: "1", ...BP.FREE }, mid = n.mode === "wave" ? "ship" : n.mode, X1 = w.x0 + LEN;
+  const q = { 11: "1", 36: "1", 116: "1", 135: "1", ...BP.FREE }, mid = n.mode === "wave" ? "ship" : n.mode, X1 = w.x0 + LEN;
   objs.push(O(2064, X1 + HOP, cy, { ...HIDE, 57: String(G.hop(w.k)) }), O(BP.ID[mid], X1 + HOP + 16, cy, { ...q, 57: g }), O(2902, X1 + HOP + 24, cy, { 11: "1", 36: "1", 350: "1", 116: "1", ...HIDE, 51: String(G.target(w.k + 1)), 57: g }));
   if (n.mode === "wave") for (const d of [-30, 0, 30]) objs.push(O(BP.ID.wave, n.xin + 24, row(n.in) + d, { ...q, 57: String(G.pass(n.k)) })); }
 function world(maps, only = []) {
