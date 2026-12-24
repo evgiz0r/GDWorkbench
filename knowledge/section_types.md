@@ -1774,6 +1774,15 @@ roof bulging down and the floor up round the portal.
   80 columns normal 13-19 clicks. Test `node tests/smoothfly.js`; page `node tools/smoothfly.js page` (link:smoothfly).
 - **Smooth numbers** (cloud, 2026-12-12): 32 / 32 clear, easy .. extreme, 60 columns, 9-35 s each; ~1530 deco pieces + ~200
   hidden saws per 64 columns (object budget: merge the upright columns if it matters). A press-less run dies on a saw at col ~4.
+- **The roof stays under the band's own edge (2026-12-24).** The rounded roof stood 12-15 units over GD's unseen band roof, so a held
+  button rode that edge past up to 22 presses. `curvedWalls` bends the roof into the edge (`yU`) everywhere but in the way in and round
+  a size gate, where a wrong press needs the room to live. 4 seeds, 90 columns, presses that holding or letting go skips: normal 8 -> 0,
+  harder 13 -> 0, insane 52 -> 15; same shape numbers (flybench) and same time to make. Test `node tests/flyslides.js`.
+- **Closing slides (sectiongen `closeSlides`, all flying types)** counts the squares of what each slide skips, so cutting a long one in
+  two is progress; a wave gets a small two-slope tooth in the slide's way (`toothMaps`); with no spot far enough from the route it looks a bit closer.
+  shipmoves insane 11 -> 8, wave insane 48 -> 41. **Open:** the block wave at insane: after its mini / normal-size gates the room
+  is open to the band's roof (a held wave must live half a second), and the plan taps there many times, so a hold skips 7-16 presses. It
+  needs calmer legs in those rooms, not blockers; `motifwave`, the newer wave, has none.
 - **Open (smooth)**: in GD, key 135 hiding a saw with its hitbox kept, 211 stretched with 128 / 129, and the z layers (24 / 25)
   are not lab-checked; the deco pass (structdeco / minimal) doesn't dress `free` walls yet (channels 890-892 only); the
   hitbox outline against the drawn edge in GD (a lab with hitboxes on).

@@ -3871,6 +3871,13 @@ function crownMaps(map, isles, q) { const H = map.length, cs = (q.cells || []).m
     for (let c = p.c; c < p.c + p.w; c++) if (/[#\/\\7r]/.test(g[row][c] || "") && g[row - dy][c] === "#") { g[row][c] = up ? "^" : "v"; any = true; }
     if (any) out.push(g.map(l => l.join(""))); }
   return out; }
+// THE WAVE'S OWN TEETH (2026-12-24, wave insane: a held button rode the flat roof past 7-16 presses, and no spike was allowed there: a flat
+// stretch of a wave's roof is short, so every spot is by a slope or a cliff's end): one more tooth of the kind its floors are made of, two
+// slopes hanging from the roof (standing on the floor when the button is let go), where the ride is. A wave dies flying into a slope, so
+// the ride ends there, and the flight goes round it as round the others. -> maps, the middle of the slide first
+function toothMaps(map, q, minOff, max = 4) { const H = map.length, at = (c, r) => (map[H - 1 - r] || "")[c], up = q.input === "hold" ? 1 : -1, off = new Map((q.cells || []).map(([c, r, o]) => [c + "," + r, o]));
+  const all = (q.cells || []).filter(([c, r, o]) => o >= minOff && off.has((c + 1) + "," + r) && [c, c + 1].every(x => at(x, r) === "." && at(x, r + up) === "#")), mid = (q.cells || [])[(q.cells || []).length >> 1];
+  return all.sort((a, b) => Math.abs(a[0] - mid[0]) - Math.abs(b[0] - mid[0])).slice(0, max).map(([c, r]) => { const g = map.map(l => [...l]); [g[H - 1 - r][c], g[H - 1 - r][c + 1]] = up > 0 ? ["7", "r"] : ["/", "\\"]; return g.map(l => l.join("")); }); }
 // a slide is looked for from every 0.1 s of the plan, not only its own presses (tools/slides.js o.every; GDLM 110 v3: the level's route
 // pressed elsewhere and found 4 ship / ufo slides the pieces never showed)
 // (a ball / spider that skips 2 presses rode straight past a flip and its flip back: already lazy; the flying modes keep 3)
@@ -3895,20 +3902,25 @@ function slidesOfPlan(r) { let PR, SL, GD, SJ;
   return out.filter(q => q.x0 - X0 >= 0 && q.x0 - X0 < W); }
 // o.from: no blocker before that column; o.ok(z): one more condition on a map with a blocker (the ball / spider's windows)
 function closeSlides(key, r, LC2, tierName, o = {}) {
-  let sl = slidesOfPlan(r); if (!sl) return 0; let lazy = sl.reduce((a, q) => a + q.skipped, 0), n = 0;
+  // (a long slide counts for more than two half as long: a blocker in the middle of a wave's roof ride only cut it in two, which left as many
+  // presses skippable, so eight rounds gained nothing and all were dropped again: wave insane, 16 of its presses, 2026-12-24)
+  const weigh = l => l.reduce((a, q) => a + q.skipped * q.skipped, 0);
+  let sl = slidesOfPlan(r); if (!sl) return 0; let lazy = weigh(sl), n = 0;
   // a blocker often moves a slide a moment later instead of ending it (GDLM 110 v3's ufo: blocked from 2.4 s, the hold from
   // 2.6 s rode past it), so a round that leaves as many presses skippable is kept too and the next round blocks the moved
   // slide; the best state seen wins, so blockers that ended nothing are dropped again
-  let best = { map: r.map, path: r.path, lazy, n: 0 }, cur = { map: r.map, path: r.path };
+  let best = { map: r.map, path: r.path, lazy, sl, n: 0 }, cur = { map: r.map, path: r.path };
   for (let round = 0; lazy && round < SLIDE_ROUNDS; round++) {
     // each slide (most presses first) and each blocker for it (best first) until one keeps the plan and leaves no more skippable;
     // one that lowers it wins at once, an equal one is kept only when nothing lowers it (2026-12-12, g135)
     let got = null;
     const GZc = graceZone(Object.assign({}, r, { map: cur.map }));   // (no blocker in a transition's grace zone, g177)
-    for (const q0 of sl.slice().sort((a, b) => b.skipped - a.skipped).slice(0, 2)) { const q = Object.assign({}, q0, { cells: (q0.cells || []).filter(([c]) => !GZc(c) && !(c < o.from)) }); const own = Array.isArray(r.isles); for (const m2 of (own ? crownMaps(cur.map, r.isles, q) : []).concat(blockSlides(cur.map, q, SLIDE_OFF[tierName] ?? 40, r.mode === "ship" || r.mode === "wave", 4, own))) {
+    for (const q0 of sl.slice().sort((a, b) => b.skipped - a.skipped).slice(0, 2)) { const q = Object.assign({}, q0, { cells: (q0.cells || []).filter(([c]) => !GZc(c) && !(c < o.from)) }); const own = Array.isArray(r.isles), off = SLIDE_OFF[tierName] ?? 40, noEdge = r.mode === "ship" || r.mode === "wave";
+      let blk = blockSlides(cur.map, q, off, noEdge, 4, own); if (!blk.length && off > 40) blk = blockSlides(cur.map, q, Math.max(40, off * 0.7), noEdge, 4, own);   // (a slide that keeps near the route: a third closer)
+      for (const m2 of (own ? crownMaps(cur.map, r.isles, q) : r.mode === "wave" ? toothMaps(cur.map, q, 40) : []).concat(blk)) {
       const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, r, { map: m2 }), { every: 2 }); } finally { console.log = log; }
       if (!c || !c.ok) continue;
-      const sl2 = slidesOfPlan(Object.assign({}, r, { map: m2 })); if (!sl2) continue; const l2 = sl2.reduce((a, q) => a + q.skipped, 0);
+      const sl2 = slidesOfPlan(Object.assign({}, r, { map: m2 })); if (!sl2) continue; const l2 = weigh(sl2);
       if (l2 > lazy) continue;
       if (o.ok && !o.ok(Object.assign({}, r, { map: m2 }))) continue;
       if (!got || l2 < got.l2) got = { m2, c, sl2, l2 }; if (l2 < lazy) break; }
@@ -3916,8 +3928,8 @@ function closeSlides(key, r, LC2, tierName, o = {}) {
     if (!got) break;
     const { m2, c, sl2, l2 } = got;
     cur = { map: m2, path: c.path && c.path.length ? c.path : cur.path }; sl = sl2; lazy = l2; n++;
-    if (lazy < best.lazy) best = { map: cur.map, path: cur.path, lazy, n }; }
-  r.map = best.map; r.path = best.path; n = best.n; lazy = best.lazy;
+    if (lazy < best.lazy) best = { map: cur.map, path: cur.path, lazy, sl, n }; }
+  r.map = best.map; r.path = best.path; n = best.n; lazy = best.sl.reduce((a, q) => a + q.skipped, 0);
   if (n) r.slidesClosed = n; if (lazy) r.slidesLeft = lazy; return n; }
 // WRONG LANDINGS CLOSED IN THE GENERATOR (2026-12-02; GENERATOR_ISSUES.md: the stair path's "unplanned landings" on 28 of 65 seeds,
 // a jump timed earlier or later landing on a lattice block or the end platform the plan never stands on, and running on from
