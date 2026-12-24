@@ -284,8 +284,8 @@ function curvedWalls(P) {
       for (let i = 0; i < N; i++) { if (F) half = wt(i).reduce((v, w, j) => v + w * halfs[j], 0); const ng = ngOf(xs(i)), h = ng < 2.5 ? Math.max(top[i] - c[i], c[i] - bot[i]) + (half - Math.max(top[i] - c[i], c[i] - bot[i])) * Math.max(0, (ng - 0.7) / 1.8) : half;
         tF[i] = Math.min(limF[i], c[i] - h - mmOf(xs(i))); tC[i] = Math.max(limC[i], c[i] + h + mmOf(xs(i))); } }
     // (P.bulge: points the walls also stay clear of, without widening the corridor's one gap -- a gate's wrong presses, tools/smoothship.js)
-    let bulgeLo = null; if (P.bulge && P.bulge.length) { const b = Array(N).fill(1e9), u = Array(N).fill(-1e9); for (const [x, y] of P.bulge) for (let i = Math.max(0, Math.ceil((x - NEAR) * K)); i <= Math.min(N - 1, Math.floor((x + NEAR) * K)); i++) { b[i] = Math.min(b[i], y - 15); u[i] = Math.max(u[i], y + 15); }
-      for (let i = 0; i < N; i++) if (b[i] < u[i]) { limF[i] = Math.min(limF[i], b[i] - gm); limC[i] = Math.max(limC[i], u[i] + gm); tF[i] = Math.min(tF[i], limF[i]); tC[i] = Math.max(tC[i], limC[i]); } bulgeLo = b; }
+    let bulgeLo = null, bulgeHi = null; if (P.bulge && P.bulge.length) { const b = Array(N).fill(1e9), u = Array(N).fill(-1e9); for (const [x, y] of P.bulge) for (let i = Math.max(0, Math.ceil((x - NEAR) * K)); i <= Math.min(N - 1, Math.floor((x + NEAR) * K)); i++) { b[i] = Math.min(b[i], y - 15); u[i] = Math.max(u[i], y + 15); }
+      for (let i = 0; i < N; i++) if (b[i] < u[i]) { limF[i] = Math.min(limF[i], b[i] - gm); limC[i] = Math.max(limC[i], u[i] + gm); tF[i] = Math.min(tF[i], limF[i]); tC[i] = Math.max(tC[i], limC[i]); } bulgeLo = b; bulgeHi = u; }
     const PULL = P.consistent ? 0.3 : 0.03;
     const yLo = P.yLo ?? bandLo * 30 + 8, yHi = P.yHi ?? H * 30 - 8, eY = e * 30;   // inside the band; the entry floor's top
     // (where a wrong press falls to the band's own floor -- P.bulge -- the wall goes under that floor, so the ship slides on GD's band there as
@@ -313,7 +313,14 @@ function curvedWalls(P) {
         const mx = over.map((_, i) => { let m = 0; for (let k = -w; k <= w; k++) m = Math.max(m, at(over, i + k)); return m; });
         let b = mx; for (let pass = 0; pass < 2; pass++) { const h = pass ? 4 : 5; b = b.map((_, i) => { let t = 0; for (let k = -h; k <= h; k++) t += at(b, i + k); return t / (2 * h + 1); }); }
         return q.map((v, i) => i <= a ? f[i] : v - sgn * b[i]); };
-      const l1 = limF.map((v, i) => Math.max(v, yL[i])); fl = round(fl, l1, 1, 2 * K).map((v, i) => Math.max(yL[i], Math.min(v, l1[i]))); cl = round(cl, limC, -1, 0).map((v, i) => Math.max(v, limC[i])); 
+      const l1 = limF.map((v, i) => Math.max(v, yL[i])); fl = round(fl, l1, 1, 2 * K).map((v, i) => Math.max(yL[i], Math.min(v, l1[i])));
+      cl = round(cl, limC, -1, 0).map((v, i) => Math.max(v, limC[i]));
+      // THE ROOF STAYS UNDER THE BAND'S OWN EDGE (2026-12-24: rounded, it stood 12-15 units over GD's unseen band roof, so a held swing rode that
+      // past 22 presses): past the way in's grace, and but for a gate's wrong presses (P.bulge), which need the band's roof to live on. It
+      // bends into the edge over 20 units, no corner
+      const yU = Array.from({ length: N }, (_, i) => P.graceTop && xs(i) <= (P.graceTo || 0) ? Math.max(yHi, P.graceTop) : bulgeHi && bulgeHi[i] + gm > yHi ? bulgeHi[i] + gm + 8 : yHi);
+      for (let i = 1; i < N; i++) yU[i] = Math.max(yU[i], yU[i - 1] - MAXS); for (let i = N - 2; i >= 0; i--) yU[i] = Math.max(yU[i], yU[i + 1] - MAXS);
+      const under = (v, i) => { const h = Math.max(0, 20 - Math.abs(v - yU[i])) / 20; return Math.min(v, yU[i]) - h * h * 5; }; cl = cl.map(under); for (let i = 0; i < N; i++) limC[i] = under(limC[i], i);
       // the entry floor rolls over into the corridor, no corner where it ends (each step 1.2 units steeper than the last, where the flight leaves room)
       for (let k = 1, y = fl[2 * K], st = 0; k < 2 * K; k++) { st = Math.min(st + 1.2, MAXS); y -= st; const i = 2 * K + k; if (fl[i] >= y) break; fl[i] = Math.min(y, l1[i]); } }
     // THE WAY OUT LANDS ON WHOLE BLOCK ROWS (Evgeni 2026-12-23, the full Hellgate: "there are like weird holes when the join /

@@ -32,7 +32,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 <!-- RANK -->
 ```
  1. [play-test] empty space -- 20: 8 report(s) (g062-1np, g067-25u, g070-rz8, g071-m3t, g073-u0r, g149-jq3, g158-lsh, g253-t69), 4 not fixed at the source; all generated, layout lab 10 (strairpath + spider), layout lab 2, layout lab 4, GDLM 111 v3, GDLM 110 hellgate 90 v11, GDLM 130 three flyers
- 2. [play-test] lazy slide -- 19: 7 report(s) (g094-ph1, g099-55b, g116-k7n, g122-j63, g124-a6o, g135-nv9, g211-3nh), 4 not fixed at the source; GDLM 110 hellgate 90, GDLM 110 hellgate 90 v2, GDLM 110 hellgate 90 v3, GDLM T4 join test (110 v4 sections), GDLM 110 hellgate 90 v6, GDLM 111, GDLM 110 v25 build w
+ 2. [play-test] lazy slide -- 20: 8 report(s) (g094-ph1, g099-55b, g116-k7n, g122-j63, g124-a6o, g135-nv9, g211-3nh, g273-nx1), 4 not fixed at the source; GDLM 110 hellgate 90, GDLM 110 hellgate 90 v2, GDLM 110 hellgate 90 v3, GDLM T4 join test (110 v4 sections), GDLM 110 hellgate 90 v6, GDLM 111, GDLM 110 v25 build w, smoothswing / shipmoves / wave pieces
  3. [play-test] transition grace -- 17: 8 report(s) (g121-7qy, g123-v9k, g160-tr4, g199-ph9, g213-qm4, g237-lxq, g255-rpl, g259-ew7), 4 not fixed at the source; GDLM 110 hellgate 90 v4, GDLM 110 hellgate 90 v6 (test rebuild), gdlm_113_rainbow_road, gdlm_110_hellgate_90, GDLM 110 v25, GDLM 121 hellgate full, GDLM 130 three flyers
  4. [play-test] tier miss -- 17: 5 report(s) (g156-7zp, g158-yk6, g159-c3v, g181-78u, g198-21u), 4 not fixed at the source; click-by-click default (thread Speed up generators), GDLM 111 tower 5 (timing run), GDLM 110 hellgate 90 v12, GDLM 110 hellgate 90 v14, gdlm_110_hellgate_90
  5. [play-test] free timing -- 13: 4 report(s) (g065-kkm, g069-3rd, g072-t2h, g074-p42), 3 not fixed at the source; layout lab 10 (strairpath + spider), layout lab 2 (strairpath + wave + strairpath), layout lab 4 (ball + spider corridors + orb gameplay), layout lab (any)
@@ -314,7 +314,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 281. [thrown] needs orbskip -- 0: 0% of 53242 seeds; stepball 3%, stepcube 3%, stepspider 1%
 282. [thrown] wave too open -- 0: 0% of 53242 seeds; motifwave 8%
 ```
-(2026-12-24 02:40 UTC, `node tools/genissues.js write`)
+(2026-12-24 02:59 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)
