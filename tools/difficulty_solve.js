@@ -57,7 +57,7 @@ const COINS = process.argv.includes("--coins"), SUF = COINS ? ".coins" : "";
 // that skips, a stitched resume that skips, a human plan that skips a portal the raw one takes, --replan). A coin route is
 // judged by: every coin taken + it clears. Its skips are reported, not refused (DIFFICULTY.md "Coins").
 const ASK = COINS ? { allowSkips: true } : {};
-const mkW = L => { const w = GD.makeWorld(L.objects, L.header); if (COINS) { w.needCoins = true; const g = coinGates(w); if (g.length) w.coinGates = g; } return w; };
+const mkW = L => { const w = GD.playWorld(GD.makeWorld(L.objects, L.header)); if (COINS) { w.needCoins = true; const g = coinGates(w); if (g.length) w.coinGates = g; } return w; };
 // the coins' ways in from tools/coinseed.js (knowledge/mains/coins.json): a coin taken in another band than the normal route's
 // gets a gate at the portal that sets it (GDLM_COINGATES=0: none). Matched by the coin's place, so any level with a seeded entry.
 function coinGates(w) {
@@ -293,6 +293,10 @@ function toViewer(n, level, res) {
   let kind = events ? "human" : "humanize";   // tools/difficulty.js scores a "human" route as it is
   if (!events) { const h = require("../lib/difficulty.js").humanize(w, res.events).events;
     if (clean(h)) events = h; else { console.log(`${n}: humanize skips a portal too: the raw route is the viewer route`); events = res.events; kind = "raw"; } }
+  // a run of cube taps that one hold takes is held, as a person plays it (the planner turns every hold into taps; until
+  // 2026-12-24 only tools/tight.js --fix folded them back, so every --replan showed Can't Let Go with 28 taps too many)
+  if (res.ok) { const h = require("../lib/difficulty.js").holdRoute(w, events);
+    if (h.merged && skipsOf(h.events) === null && GD.run(w, h.events).done) events = h.events; }
   // stamped with the route planner's commit (tools/solutions.js planCommit) and the date, so a reader (tools/lego.js) can tell
   // a route planned before a planner change (e.g. the wave planner, 2026-11-25) from a current one
   let plan = null; try { plan = require("./solutions.js").planCommit() || null; } catch (e) {}

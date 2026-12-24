@@ -137,7 +137,7 @@ function balance(name, actions, meta) {
     // the open question in lib/difficulty.js settleOf: the score if late-open windows were not counted as forced
     ifOpenExempt: +sum("costIfOpenExempt").toFixed(3), openForced: inputs.filter(a => a.lateOpen && a.settle > 0).length,
     parts: { lapse: +sum("lapse").toFixed(3), timing: +sum("timing").toFixed(3), settle: +sum("settle").toFixed(3) },
-    model: { SIGMA: D.SIGMA, LAPSE: D.LAPSE, SETTLE: D.SETTLE, FLY_SPREAD: DF.FLY_SPREAD, FLY_SIZE: DF.FLY_SIZE }, inputs, sections, top, bands, curve,
+    model: { SIGMA: D.SIGMA, LAPSE: D.LAPSE, SETTLE: D.SETTLE, FLY_SPREAD: DF.DIFF_V2.FLY_SPREAD, FLY_SIZE: DF.FLY_SIZE }, inputs, sections, top, bands, curve,
     v2: v2Total(inputs, meta.fly, meta.lump || 0), spikes: spikes(inputs),
     asymPresses: actions.filter(a => a.asym).length, heldTicks: meta.heldTicks || null,
     // [s, mode, slack units, samples, speed index, slack from the nearest hazard all round]: for refitting the flight room
@@ -155,7 +155,7 @@ function v2Total(inputs, fly, lump = 0) {
     flySeconds: fly ? fly.length : null, worstFly, lump: +lump.toFixed(3), flyItems: fly ? fly.map(f => ({ t: f.t, mode: f.mode, slack: f.slackClean, n: f.n, cost: +f.cost.toFixed(4) })) : null, label: DF.difficultyLabel(presses + (flyTot || 0)) };
 }
 
-const LEVELS = process.env.GD_LEVELS || "C:/Program Files (x86)/Steam/steamapps/common/Geometry Dash/Resources/levels/";
+const LEVELS = require("./gdpaths.js").LEVELS;
 let MV2 = null;
 const mainsV2 = () => MV2 || (MV2 = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(R, "knowledge", "balance_mains_v2.json"), "utf8")).levels.map(m => [m.n, m])));
 function official(n) {
@@ -168,7 +168,7 @@ function official(n) {
   const lf = path.join(LEVELS, n + ".txt"), vf = path.join(R, "local", `official_${String(n).padStart(2, "0")}.json`);
   if (fs.existsSync(lf) && fs.existsSync(vf)) {
     const { GD, unpack } = require("./io.js"), L = GD.parseLevel(unpack(fs.readFileSync(lf, "utf8")));
-    const w = GD.makeWorld(L.objects, L.header), v = JSON.parse(fs.readFileSync(vf, "utf8")).solution;
+    const w = GD.playWorld(GD.makeWorld(L.objects, L.header)), v = JSON.parse(fs.readFileSync(vf, "utf8")).solution;
     if (v && v.events) { const pth = GD.run(w, v.events).path; fly = DF.flyRoom(w, pth); gravOf(c.actions, pth); mirrorOf(c.actions, w);
       // staircases a hold takes (lib/difficulty.js holdableOf; Evgeni 2026-11-28: "fake cps"), for the fit's HOLD weight
       heldTicks = DF.holdableOf(w, v.events, c.actions); }

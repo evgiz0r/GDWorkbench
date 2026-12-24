@@ -1,6 +1,8 @@
 // node tools/mains.js status [--json]   -- RobTop's 22 main levels: does each saved route still clear on today's sim?
 //   Per level: the raw solve (local/difficulty/NN.json) and the viewer's human route (local/official_NN.json),
 //   each replayed on today's physics (seconds, no solving), with the cheapest job that makes it current again:
+//     mend    the human route breaks somewhere: its own presses kept, searched again only where it dies (seconds a level; the
+//             physics changes of 12-12 to 12-24 broke 7 of 22, all mended in 1-47 spots each). When that fails, the next two:
 //     ok      the human route clears and takes every portal (the raw solve may be stale: nothing uses it then)
 //     replan  the raw solve still clears, only the human route fails (or is a fallback "humanize"): --replan
 //     resume  the raw solve dies (or skips a portal) on today's physics: --resume from a bit before the trouble
@@ -11,6 +13,9 @@
 //   (local/mains/runner.json); log local/mains/log.txt; each finished job: local/mains/history.jsonl.
 // After the jobs: tools/tight.js --fix on every route it redid (timings too hard for the level), then the all-coins routes
 // (coinPass: a resume --coins at low priority for a level whose coin route misses a coin; one try per physics commit).
+// node tools/mains.js mend <n ...>   -- just the mending of those levels, whatever their state.
+// node tools/mains.js levels   -- a computer without GD (a cloud session): the main levels' files written to local/levels/ from
+//   the staged local/official_NN.json, so every tool that reads them through gdpaths.js works (difficulty, balance, skips ...).
 // Automatic: tools/serve.js starts `mains.js run` after its self-update pulls a change to the physics or route code
 // (ROUTE_CODE below). DIFFICULTY.md "Main levels kept current".
 // RobTop's levels: everything stays in local/, nothing is committed.
@@ -31,7 +36,7 @@ const readJ = f => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catc
 function stateOf(n) {
   const { GD } = require("./io.js"), ds = require("./difficulty_solve.js");
   const raw = readJ(path.join(ROOT, "local", "difficulty", tag(n) + ".json")), view = readJ(path.join(ROOT, "local", `official_${tag(n)}.json`));
-  const level = ds.levelText(n), L = GD.parseLevel(level), w = GD.makeWorld(L.objects, L.header);
+  const level = ds.levelText(n), L = GD.parseLevel(level), w = GD.playWorld(GD.makeWorld(L.objects, L.header));
   const play = ev => { if (!ev) return { done: false, pct: 0, skip: null };
     const q = GD.run(w, ev), e = q.end || q.path[q.path.length - 1], done = !!(q.done || (!q.dead && !e.hd && e.x >= w.endX)), ex = GD.worldXY(e)[0];
     let skip = null; if (done) { const s = GD.skipCheck(w, q.path, ev); skip = s ? s.skipped : null; }
@@ -44,8 +49,28 @@ function stateOf(n) {
   const part = readJ(path.join(ROOT, "local", "difficulty", tag(n) + ".part.json"));
   // the human route is what the viewer and the difficulty score use: when it clears, nothing to redo even if the raw
   // solve under it went stale (Blast Processing, 2026-11-25)
-  const need = v.done && !v.skip && kind === "human" ? "ok" : r.done && !r.skip ? "replan" : "resume";
-  return { n, name: NAMES[n], raw: r, view: v, kind, need, physics: raw && raw.physics, part: part ? +(part.x / 30).toFixed(1) : null };
+  const solve = r.done && !r.skip ? "replan" : "resume", mendable = kind === "human" && view.solution.events.length > 0;
+  const need = v.done && !v.skip && kind === "human" ? "ok" : mendable ? "mend" : solve;
+  return { n, name: NAMES[n], raw: r, view: v, kind, need, next: need === "mend" ? solve : null, physics: raw && raw.physics, part: part ? +(part.x / 30).toFixed(1) : null };
+}
+// the human route mended where it dies, every other press kept, and saved when it clears without a skipped portal. A raw solve
+// that no longer clears is replaced by the mended route, so that a later replan or resume starts from something that works.
+function mend(n, o = {}) {
+  const { GD } = require("./io.js"), ds = require("./difficulty_solve.js"), SS = require("./seedsolve.js"), RF = require("./routefix.js");
+  const vf = path.join(ROOT, "local", `official_${tag(n)}.json`), rf = path.join(ROOT, "local", "difficulty", tag(n) + ".json"), view = readJ(vf);
+  const L = GD.parseLevel(ds.levelText(n)), w = GD.playWorld(GD.makeWorld(L.objects, L.header)), before = view.solution.events;
+  const s = SS.solveSeeded(w, RF.seedsOf(before), { maxRepairs: o.maxRepairs || 150, repairMs: o.repairMs || 60000 });
+  if (!s.ok) return { ok: false, repairs: s.repairs };
+  const q = GD.run(w, s.events), sk = q.done ? GD.skipCheck(w, q.path, s.events) : null;
+  if (!q.done || q.dead || sk) return { ok: false, repairs: s.repairs };
+  const physics = ds.physicsCommit(), at = new Date().toISOString();
+  Object.assign(view.solution, { ok: true, events: s.events, mended: { at, repairs: s.repairs } }); delete view.solution.dieX; delete view.solution.why;
+  view.physics = physics; fs.writeFileSync(vf, JSON.stringify(view));
+  const raw = readJ(rf), rr = raw && raw.events && GD.run(w, raw.events);
+  if (raw && !(rr && rr.done && !rr.dead)) {
+    Object.assign(raw, { ok: true, events: s.events, physics, from: "the mended human route", solvedAt: at }); delete raw.dieX; delete raw.why;
+    fs.writeFileSync(rf, JSON.stringify(raw)); }
+  return { ok: true, repairs: s.repairs };
 }
 const fmt = p => p.done ? (p.skip ? "skips " + p.skip : "clears") : p.block != null ? "dies b" + p.block : "dies " + p.pct + "%";
 
@@ -74,22 +99,24 @@ function run(only, dry) {
   if (!dry) fs.writeFileSync(path.join(DIR, "runner.json"), JSON.stringify({ pid: process.pid, since: new Date().toISOString() }));
   const done = new Set();
   try {
-    for (let round = 0; round < 3; round++) {   // re-check after a pass: physics may have moved again meanwhile
+    for (let round = 0; round < 4; round++) {   // re-check after a pass: physics may have moved again meanwhile
       const all = status().filter(s => s.need !== "ok" && s.need !== "owned" && (!only.length || only.includes(s.n)));
+      for (const s of all) if (s.need === "mend" && done.has(s.n + "mend")) s.need = s.next;   // mending was not enough
       const st = all.filter(s => !done.has(s.n + s.need));
       if (!st.length) {
         // what a resume could not fix on this physics is an open physics lead (PHYSICS.md), not a solver gap
         log(all.length ? `mains: still failing after their job: ${all.map(s => `${s.n} ${s.name} (${fmt(s.raw)})`).join(", ")} -- open physics leads, not re-run until physics changes`
           : only.length ? `mains: ${only.join(", ")} clear on today's sim` : "mains: every main level clears on today's sim");
         break; }
-      // cheap first: replans, then resumes (a level with a checkpoint waiting first: it carries on from there)
-      st.sort((a, b) => (a.need === "replan" ? 0 : 1) - (b.need === "replan" ? 0 : 1) || (b.part != null) - (a.part != null) || a.n - b.n);
+      // cheap first: mends, replans, then resumes (a level with a checkpoint waiting first: it carries on from there)
+      const COST = { mend: 0, replan: 1, resume: 2 };
+      st.sort((a, b) => COST[a.need] - COST[b.need] || (b.part != null) - (a.part != null) || a.n - b.n);
       log(`mains: to do: ${st.map(s => `${s.n} ${s.need}`).join(", ")}`);
       if (dry) return;
       for (const s of st) {
         done.add(s.n + s.need);
         const t0 = Date.now();
-        const args = [path.join(__dirname, "difficulty_solve.js"), String(s.n), "--" + s.need];
+        const args = s.need === "mend" ? [__filename, "mend", String(s.n)] : [path.join(__dirname, "difficulty_solve.js"), String(s.n), "--" + s.need];
         log(`mains: ${s.n} ${s.name}: ${s.need} (raw ${s.raw ? fmt(s.raw) : "?"}, route ${s.view ? fmt(s.view) : "?"})`);
         const r = cp.spawnSync(process.execPath, ["--max-old-space-size=3000"].concat(args), { windowsHide: true, cwd: ROOT, encoding: "utf8",
           env: Object.assign({}, process.env, { GDLM_HEAVY_PRIORITY: RUN_PRIO }), maxBuffer: 64 << 20 });
@@ -223,7 +250,7 @@ function afterUpdate(before, after, git) {
   return true;
 }
 
-module.exports = { stateOf, status, afterUpdate, coinState, ROUTE_CODE, NAMES };
+module.exports = { stateOf, mend, status, afterUpdate, coinState, ROUTE_CODE, NAMES };
 
 if (require.main === module) {
   const a = process.argv.slice(2), nums = a.filter(x => /^\d+$/.test(x)).map(Number);
@@ -233,7 +260,15 @@ if (require.main === module) {
     else for (const s of st) console.log(`${String(s.n).padStart(2)} ${(s.name || "").padEnd(24)} ${s.need.padEnd(7)} raw ${s.raw ? fmt(s.raw).padEnd(14) : "?".padEnd(14)} route ${s.view ? fmt(s.view).padEnd(14) : "?".padEnd(14)} ${s.kind || ""}${s.part != null ? `  checkpoint at block ${s.part}` : ""}${s.error ? "  " + s.error : ""}`);
     const r = runner(); if (r) console.log(`runner working: pid ${r.pid} since ${r.since}`);
   } else if (a[0] === "run") run(nums, a.includes("--dry"));
-  else if (a[0] === "replan") replanAll(nums);
+  else if (a[0] === "mend") {
+    require("./heavy.js").claim();
+    for (const n of nums) { const t0 = Date.now(), r = mend(n); console.log(`${n}: ${r.ok ? "mended" : "NOT mended"}, ${r.repairs} repair(s), ${Math.round((Date.now() - t0) / 1000)} s`); if (!r.ok) process.exitCode = 1; }
+  } else if (a[0] === "replan") replanAll(nums);
+  else if (a[0] === "levels") {
+    const { pack } = require("./io.js"), dir = require("./gdpaths.js").CLOUD_LEVELS; let k = 0; fs.mkdirSync(dir, { recursive: true });
+    for (const n of Object.keys(NAMES)) { const o = readJ(path.join(ROOT, "local", `official_${tag(n)}.json`)); if (o && o.level) { fs.writeFileSync(path.join(dir, n + ".txt"), pack(o.level)); k++; } }
+    console.log(`${k} level files in ${path.relative(ROOT, dir)}`);
+  }
   else if (a[0] === "export") exportRoutes(a.includes("--push"));
   else if (a[0] === "own" || a[0] === "free") {   // mains.js own <n> "<who>" | free <n>: another session owns a level's solve
     const f = path.join(DIR, "owned.json"), o = readJ(f) || {};

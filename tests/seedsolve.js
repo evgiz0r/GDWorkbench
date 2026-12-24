@@ -31,4 +31,12 @@ ok(!r.ok && r.stuck && /STUCK/.test(r.log.join(" ")), "a repair over its time li
   const late = base.events.map(e => inn(e) ? { ...e, tick: e.tick + 6 } : e), sd = []; for (const e of late) if (e.type === "press") { const up = late.find(q => q.type === "release" && q.tick > e.tick); sd.push({ t: e.tick / T, hold: ((up ? up.tick : e.tick + 6) - e.tick) / T }); }
   const plain = GD.run(w, late).done, r3 = solveSeeded(w, sd, {}), n0 = base.events.filter(inn).length, n1 = r3.events.filter(inn).length;
   ok(r3.ok && Math.abs(n1 - n0) <= 2, `a ship planned 25 ms late${plain ? " (clears as it is)" : ""}: ${n1} inputs, plan ${n0}`); }
+// a level that turns its gameplay (2900, tests/rotated.js's made-up one: right, up, right again) with a spike after each stretch: the
+// spots are found by the distance travelled, not world x (Dash's old route died 35 times and no repair started, 2026-12-24)
+{ const objs = []; for (let x = 15; x < 1500; x += 30) objs.push({ id: 1, x, y: -15, props: {} });
+  objs.push({ id: 1, x: 1500, y: 300, props: {} }, { id: 8, x: 195, y: 15, props: {} }, { id: 8, x: 1100, y: 15, props: {} },
+    { id: 2900, x: 300, y: 15, rot: -90, props: { "166": "3", "167": "1", "169": "1", "583": "1", "171": "1", "173": "1" } },
+    { id: 2900, x: 300, y: 600, props: { "166": "2", "167": "4", "169": "1", "583": "0", "170": "1", "171": "1", "173": "0" } });
+  const w = GD.makeWorld(objs, "kA4,0"), r4 = solveSeeded(w, [], {}), q = GD.run(w, r4.events || []);
+  ok(r4.ok && q.done && r4.repairs >= 2 && r4.repairs <= 6, `turned gameplay: a spike before and one after the turns, ${r4.repairs} repair(s)`); }
 process.exit(bad ? 1 : 0);

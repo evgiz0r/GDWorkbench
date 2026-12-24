@@ -18,9 +18,11 @@ function check(w, events, face) {
   const q = GD.run(w, events), P = q.path, used = new Set(), out = [];
   for (const s of P) for (const i of s.used || []) used.add(i);
   const orbs = w.items.filter(b => b.kind === "orb");
+  // two orbs drawn as one (Fingerdash: a toggle orb inside a dash orb): the press takes one of them, the other is not passed by
+  const taken = orbs.filter(b => used.has(b.i)), twin = b => taken.some(u => Math.hypot(u.x0 + u.x1 - b.x0 - b.x1, u.y0 + u.y1 - b.y0 - b.y1) / 2 < 10);
   const presses = events.filter(e => e.type === "press").map(e => e.tick);
   for (const b of orbs) {
-    if (used.has(b.i)) continue;
+    if (used.has(b.i) || twin(b)) continue;
     const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
     let best = null;
     for (const s of P) { if (Math.abs(s.x - cx) > 60) continue; const [wx, wy] = GD.worldXY ? GD.worldXY(s) : [s.x, s.y];
@@ -28,7 +30,7 @@ function check(w, events, face) {
       if (!best || d < best.d) best = { d, tick: s.tick, mode: s.mode }; }
     if (!best || best.d > 45) continue;
     const near = presses.reduce((m, t) => Math.abs(t - best.tick) < Math.abs(m - best.tick) ? t : m, Infinity);
-    out.push({ kind: best.d <= 15 ? "TOUCHED" : "NEAR", id: b.o.id, block: +(cx / 30).toFixed(1), y: Math.round(cy), mode: best.mode,
+    out.push({ kind: best.d <= 15 ? "TOUCHED" : "NEAR", i: b.i, tick: best.tick, id: b.o.id, block: +(cx / 30).toFixed(1), y: Math.round(cy), mode: best.mode,
       gap: +best.d.toFixed(1), pressMs: isFinite(near) ? Math.round((near - best.tick) * 1000 / 240) : null });
   }
   // orbs fired far off their centre (the showcase thread on Electroman: blue orbs taken 28-34 units past the centre, at the edge
@@ -58,7 +60,7 @@ if (require.main === module) {
     if (!fs.existsSync(f)) continue;
     const d = JSON.parse(fs.readFileSync(f, "utf8")), ev = raw ? d.events : d.solution && d.solution.events;
     if (!ev) continue;
-    const L = GD.parseLevel(ds.levelText(n)), w = GD.makeWorld(L.objects, L.header), r = check(w, ev, RATED[n][1]);
+    const L = GD.parseLevel(ds.levelText(n)), w = GD.playWorld(GD.makeWorld(L.objects, L.header)), r = check(w, ev, RATED[n][1]);
     const t = r.orbs.filter(o => o.kind === "TOUCHED").length;
     console.log(`${String(n).padStart(2)} ${RATED[n][0].padEnd(23)} orbs passed: ${t} touched, ${r.orbs.length - t} near; off-centre orb presses: ${r.late.length}; busy flying (> ${r.lim}/s): ${r.busy.length}`);
     for (const o of r.orbs) console.log(`     ${o.kind} orb ${o.id} @ block ${o.block} y ${o.y} (${o.mode}, ${o.gap} off), nearest press ${o.pressMs} ms`);

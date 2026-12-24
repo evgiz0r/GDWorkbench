@@ -116,6 +116,9 @@ function solveSeeded(w, seeds, opts = {}) {
   // the limit grows with the level: Hellgate's 3:51 (351 presses, 29 parts joined) needed ~125 small repairs, and a flat 120
   // stopped it in its last part as if the way were closed there (2026-12-22)
   const maxRepairs = opts.maxRepairs || Math.max(120, seeds.length);
+  // a level that turns its gameplay (Dash, 2900): a spot is the distance travelled, not world x, and the portals ahead cannot be
+  // found by world x, so a repair's goal is just past the death and the whole flight is never searched as one (2026-12-24)
+  const px = GD.progressX || (st => st.x), start = GD.run(w, []).path[0], turned = !!start && start.d !== undefined;
   let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0, spotX = -1e9, spotT0 = 0, shorts = 0; const nudgedAt = new Set(), tried = new Set();
   for (;;) {
     const res = GD.run(w, events), p = res.path, end = p[p.length - 1];
@@ -126,19 +129,19 @@ function solveSeeded(w, seeds, opts = {}) {
     // flew over the robot portal at block 867; found at the level's end, 112 later repairs were made twice over)
     const skip = !opts.through ? GD.skipCheck(w, p, events) : null;
     if (end.done && !skip) { const d = despam(w, events); if (d.dropped) log.push(`despam: ${d.dropped} press(es) of too-fast chains dropped, ${d.left} chain(s) left`); return { ok: true, events: d.events, repairs, ms: Date.now() - t0, log }; }
-    if (repairs >= maxRepairs) { say(`stopped at block ${(end.x / 30).toFixed(1)}: ${repairs} repairs, the limit for ${seeds.length} known presses`); return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: end.x }; }
+    if (repairs >= maxRepairs) { say(`stopped at block ${(px(end) / 30).toFixed(1)}: ${repairs} repairs, the limit for ${seeds.length} known presses`); return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: px(end) }; }
     repairs++;
-    const td = skip ? Math.max(0, p.findIndex(q => q.x >= skip.dieAt.x)) : p.length - 1, xd = p[td].x;
+    const td = skip ? Math.max(0, p.findIndex(q => px(q) >= px(skip.dieAt))) : p.length - 1, xd = px(p[td]);
     if (Math.abs(xd - lastDie) < 1) sameDie++; else sameDie = 0; lastDie = xd;
     // the limit is per SPOT, not per search: every window and every repeated death within 2 blocks of it share one budget, so
     // many short repairs grinding at one place stop too (each window alone under the limit could add up to minutes)
     if (Math.abs(xd - spotX) > 60) { spotX = xd; spotT0 = Date.now(); }
     let back = Infinity, fixed = false, wall = false, stuck = null;
     // a flight whose plan dies: first the plan itself, each input nudged a few ticks, from the flight's first tick to its end
-    if (opts.keepPlan !== false && NUDGE && FLY[p[td].mode] && !skip) {
+    if (opts.keepPlan !== false && NUDGE && FLY[p[td].mode] && !skip && !turned) {
       let c = td; while (c > 0 && FLY[p[c - 1].mode]) c--;
       const flight = c, out = w.items.filter(b => b.kind === "mode" && b.x0 > xd && !FLY[b.d.mode]).sort((x, y) => x.x0 - y.x0)[0], gx = out ? out.x1 + 45 : null;
-      const px = st => GD.progressX ? GD.progressX(st) : st.x, plan = seedEvents(seeds, c + 1);
+      const plan = seedEvents(seeds, c + 1);
       if (!nudgedAt.has(flight)) { nudgedAt.add(flight); const ts = Date.now();
         const goal = st => gx != null && px(st) >= gx && !FLY[st.mode], h = heldAt(events, c), pl = h && plan[0] && plan[0].type === "press" ? [{ type: "release", tick: c + 1 }].concat(plan) : plan;
         const tries = [], put = r => { const n = r.events.length, T = n ? r.events[n - 1].tick : c;   // (the seeds past the nudged ones follow as planned)
@@ -148,7 +151,7 @@ function solveSeeded(w, seeds, opts = {}) {
         const best = tries.sort((x, y) => y.end - x.end)[0];
         if (best && best.end > xd + 150) { events = best.ev; fixed = true; const part = best.end < gx - 1 ? `, up to block ${(best.end / 30).toFixed(1)}` : "";
           log.push(`block ${(xd / 30).toFixed(1)}: the flight's plan kept, ${best.n} inputs nudged by up to ${best.r.shift} ticks${part}`);
-          say(`block ${(xd / 30).toFixed(1)}: the flight from block ${(p[c].x / 30).toFixed(1)} keeps its plan, ${best.n} inputs nudged by up to ${best.r.shift} ticks${part} (${((Date.now() - ts) / 1000).toFixed(1)} s)`); }
+          say(`block ${(xd / 30).toFixed(1)}: the flight from block ${(px(p[c]) / 30).toFixed(1)} keeps its plan, ${best.n} inputs nudged by up to ${best.r.shift} ticks${part} (${((Date.now() - ts) / 1000).toFixed(1)} s)`); }
         if (fixed) continue; say(`block ${(xd / 30).toFixed(1)}: no nudge of the plan gets through (${((Date.now() - ts) / 1000).toFixed(1)} s)`); } }
     for (const secs of sameDie ? [2.5, 6, 12] : [1, 2.5, 6]) {
       let c = Math.max(0, td - Math.round(secs * GD.PHYS.TPS));
@@ -158,19 +161,19 @@ function solveSeeded(w, seeds, opts = {}) {
       // A DEATH JUST PAST A FLYING DOOR, COME IN FROM THE GROUND (g158, 2026-12-13, RainbowRoad v15 s5): the search's goal is the
       // door itself, reached on the ground -- the state the flying piece was checked from (its seeded presses then fly on).
       // A goal past the door took any way there: a ball flipped up in the mouth and met the wave portal mid-air, 1-2 rows off
-      const door = w.items.filter(b => b.kind === "mode" && FLY[b.d.mode] && b.x0 <= xd && b.x0 > xd - 90).sort((x, y) => y.x0 - x.x0)[0];
+      const door = turned ? null : w.items.filter(b => b.kind === "mode" && FLY[b.d.mode] && b.x0 <= xd && b.x0 > xd - 90).sort((x, y) => y.x0 - x.x0)[0];
       const doorIn = door ? p[Math.max(0, p.findIndex(q => q.x >= door.x0 - 45))] : null;
       // A FLYING DOOR JUST AHEAD, the death still on the ground before it (g195, Hellgate 1:34 v24: s3's ball died 4 blocks
       // before the wave door, the repair's goal lay past the door, and the sweep's way clicked the ball at the door: the wave
       // came in upside down and both wave pieces' plans died every few blocks): the goal is the door on the ground too
-      const ahead = !door && !FLY[p[td].mode] ? w.items.filter(b => b.kind === "mode" && FLY[b.d.mode] && b.x0 > xd && b.x0 <= goalX).sort((x, y) => x.x0 - y.x0)[0] : null;
+      const ahead = !turned && !door && !FLY[p[td].mode] ? w.items.filter(b => b.kind === "mode" && FLY[b.d.mode] && b.x0 > xd && b.x0 <= goalX).sort((x, y) => x.x0 - y.x0)[0] : null;
       // (twice at most: a third way to the same door dies at the same spot again -- GDLM 111 on newer physics, 2026-12-23: 300
       // repairs at one saw just past a door; then the goal lies past the death as everywhere else)
       if (door && doorIn && !FLY[doorIn.mode] && p[c].x < door.x0 - 60 && sameDie < 2) goalX = door.x0 - 12;
       else if (ahead && !sameDie && ahead.x0 - 12 > xd + 15) goalX = ahead.x0 - 12;
       else if (FLY[p[td].mode] || FLY[p[Math.max(0, td - 60)].mode]) {   // a flying stretch: searched to its end in one go
-        const out = w.items.filter(b => b.kind === "mode" && b.x0 > xd && !FLY[b.d.mode]).sort((x, y) => x.x0 - y.x0)[0];
-        goalX = Math.max(goalX, out ? out.x1 + 60 : w.endX);
+        const out = turned ? null : w.items.filter(b => b.kind === "mode" && b.x0 > xd && !FLY[b.d.mode]).sort((x, y) => x.x0 - y.x0)[0];
+        goalX = turned ? xd + 240 : Math.max(goalX, out ? out.x1 + 60 : w.endX);
         // ...but first only past the death, back onto the planned presses (g122, GDLM 110: one join repair before the ship made
         // the sweep fly the whole ship its own way, 20 presses where the piece's plan has 9, and the judge then found hold
         // slides the piece never had): a short search to 3 blocks past the death, kept when the seeds after it fly on
@@ -187,9 +190,8 @@ function solveSeeded(w, seeds, opts = {}) {
       // the same search from the same spot to the same goal gives the same way, which has just died here: further back instead
       // (RainbowRoad's old copy went round one spot 900 times, 2026-12-23)
       const same = [c, p[c].x, p[c].y, h, goalX, shortX, midX].join("|"); if (tried.has(same)) continue; tried.add(same);
-      const goalAt = gx => st => GD.progressX ? GD.progressX(st) >= gx && (!!st.grounded || !!FLY[st.mode]) : st.x >= gx && (!!st.grounded || !!FLY[st.mode]);
+      const goalAt = gx => st => px(st) >= gx && (!!st.grounded || !!FLY[st.mode]);
       const goal = goalAt(goalX);
-      const px = st => GD.progressX ? GD.progressX(st) : st.x;
       // the short search starts just before the death, in the air (a flying state needs no calm point): the calm point can lie
       // at the ship's portal, and a search from there replaced every planned press before the death too
       for (const sx of [shortX].concat(midX || [])) { if (fixed || sx == null || sx >= goalX) continue; shortX = sx;
@@ -207,10 +209,10 @@ function solveSeeded(w, seeds, opts = {}) {
           // the planned presses after it hold: the run clears, or flies on 4+ blocks past the short goal before its next death
           // (and no portal missed on the way: the way back onto the plan that flies past it is the same fault again)
           const sk = GD.skipCheck && !opts.through ? GD.skipCheck(w, q.path.slice(0, Math.min(T, q.path.length - 1) + 1), prefix) : null;
-          if (sk && sk.dieAt && sk.dieAt.x >= p[cs].x) continue;
+          if (sk && sk.dieAt && px(sk.dieAt) >= px(p[cs])) continue;
           if (!q.path[Math.min(T, q.path.length - 1)].dead && (e2.done || px(e2) > shortX + SHORT_ON)) {
-            events = ev2; log.push(`block ${(xd / 30).toFixed(1)}: searched from block ${(p[cs].x / 30).toFixed(1)} (${back} s back, in the air) to ${(shortX / 30).toFixed(0)}, back on the plan`);
-            say(`block ${(xd / 30).toFixed(1)}: repaired back onto the plan from block ${(p[cs].x / 30).toFixed(1)} (${back} s back${shortX - xd > 90 ? ", to " + ((shortX - xd) / 30).toFixed(0) + " blocks past" : ""})`);
+            events = ev2; log.push(`block ${(xd / 30).toFixed(1)}: searched from block ${(px(p[cs]) / 30).toFixed(1)} (${back} s back, in the air) to ${(shortX / 30).toFixed(0)}, back on the plan`);
+            say(`block ${(xd / 30).toFixed(1)}: repaired back onto the plan from block ${(px(p[cs]) / 30).toFixed(1)} (${back} s back${shortX - xd > 90 ? ", to " + ((shortX - xd) / 30).toFixed(0) + " blocks past" : ""})`);
             fixed = true; shorts++; break; } } } }
       if (fixed) break;
       shorts = 0;
@@ -218,15 +220,15 @@ function solveSeeded(w, seeds, opts = {}) {
       // repair across a long flying stretch at 1 tick was what kept Hellgate's seeded solve busy for 30+ min (2026-11-29)
       const ts = Date.now(), deadline = spotT0 + REPAIR_MS(opts);
       let sv = opts.fine ? null : GD.solveSweep(w, { start: p[c], held: h, coarse: true, cap: opts.cap || 6000, goal, deadline });
-      if (sv && sv.timeout) { stuck = { x: xd, from: p[c].x, secs: (Date.now() - spotT0) / 1000, mode: p[td].mode }; break; }
+      if (sv && sv.timeout) { stuck = { x: xd, from: px(p[c]), secs: (Date.now() - spotT0) / 1000, mode: p[td].mode }; break; }
       // the 1-tick sweep is the slow part (169 s on a Hellgate join): once one has found nothing past the death spot, the
       // further-back windows only try the coarse ladder -- a wall that no 1-tick move gets past is most likely a dead join
       if ((!sv || !sv.ok) && !wall) {
         sv = GD.solveSweep(w, { start: p[c], held: h, cap: opts.cap || 20000, goal, deadline });
-        if (sv.timeout) { stuck = { x: xd, from: p[c].x, secs: (Date.now() - spotT0) / 1000, mode: p[td].mode }; break; }
-        if (!sv.ok && !(sv.dieAt && (GD.progressX ? GD.progressX(sv.dieAt) : sv.dieAt.x) > xd + 30)) wall = true;
+        if (sv.timeout) { stuck = { x: xd, from: px(p[c]), secs: (Date.now() - spotT0) / 1000, mode: p[td].mode }; break; }
+        if (!sv.ok && !(sv.dieAt && px(sv.dieAt) > xd + 30)) wall = true;
       }
-      say(`block ${(xd / 30).toFixed(1)}: ${sv && sv.ok ? "repaired" : "no way"} from block ${(p[c].x / 30).toFixed(1)} (${secs} s back) to ${(goalX / 30).toFixed(0)} in ${((Date.now() - ts) / 1000).toFixed(1)} s${sv && sv.every ? ", grain " + sv.every : ""}`);
+      say(`block ${(xd / 30).toFixed(1)}: ${sv && sv.ok ? "repaired" : "no way"} from block ${(px(p[c]) / 30).toFixed(1)} (${secs} s back) to ${(goalX / 30).toFixed(0)} in ${((Date.now() - ts) / 1000).toFixed(1)} s${sv && sv.every ? ", grain " + sv.every : ""}`);
       if (!sv || !sv.ok) continue;
       const T = sv.goalTick != null ? sv.goalTick : (sv.events.length ? sv.events[sv.events.length - 1].tick + 1 : c);
       const prefix = events.filter(e => e.tick < c).concat(sv.events.filter(e => e.tick >= c && e.tick < T));
@@ -236,9 +238,9 @@ function solveSeeded(w, seeds, opts = {}) {
       // player stayed mini for the rest of the level, and four sections on the wave piece -- checked normal size -- died at its
       // door; the skip check ran only once the whole level cleared): a repair whose way misses a portal is no repair
       if (GD.skipCheck) { const sk = GD.skipCheck(w, pp.slice(0, Math.min(T, pp.length - 1) + 1), prefix);
-        if (sk && sk.dieAt && sk.dieAt.x <= st.x && sk.dieAt.x >= p[c].x) { log.push(`block ${(xd / 30).toFixed(1)}: a way from block ${(p[c].x / 30).toFixed(1)} skips a portal at block ${(sk.dieAt.x / 30).toFixed(1)}: not taken`); say(`block ${(xd / 30).toFixed(1)}: the repair skips a portal at block ${(sk.dieAt.x / 30).toFixed(1)}, not taken`); continue; } }
+        if (sk && sk.dieAt && px(sk.dieAt) <= px(st) && px(sk.dieAt) >= px(p[c])) { log.push(`block ${(xd / 30).toFixed(1)}: a way from block ${(px(p[c]) / 30).toFixed(1)} skips a portal at block ${(px(sk.dieAt) / 30).toFixed(1)}: not taken`); say(`block ${(xd / 30).toFixed(1)}: the repair skips a portal at block ${(px(sk.dieAt) / 30).toFixed(1)}, not taken`); continue; } }
       events = prefix.concat(after(seeds, T, heldAt(prefix, T + 1)));
-      log.push(`block ${(xd / 30).toFixed(1)}: searched from block ${(p[c].x / 30).toFixed(1)} (${secs} s back) to ${(goalX / 30).toFixed(0)}`);
+      log.push(`block ${(xd / 30).toFixed(1)}: searched from block ${(px(p[c]) / 30).toFixed(1)} (${secs} s back) to ${(goalX / 30).toFixed(0)}`);
       fixed = true; break;
     }
     if (stuck) { const m = `block ${(xd / 30).toFixed(1)}: STUCK -- ${stuck.mode} repairs at this spot ran past their ${Math.round(REPAIR_MS(opts) / 1000)} s limit (from block ${(stuck.from / 30).toFixed(1)}): stopped, for the builder to redo that section`;

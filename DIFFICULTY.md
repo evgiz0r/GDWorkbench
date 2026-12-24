@@ -339,7 +339,7 @@ What it showed first (FROSTBITE 2.66 vs Electrodynamix 2.65, same model):
   math is wrong." So `tools/balance.js` scores a second model, **v2**, beside the current one:
   - flying presses (ship, ufo, wave, swing) cost only the slip; the flight is scored by how open it is: per second,
     p = erf(slack / 2 / (FLY_SPREAD * sqrt2)), slack = free height around the player minus its size
-    (`lib/difficulty.js flyRoom`; FLY_SIZE ship/ufo/swing 30, wave 10, mini x0.6; FLY_SPREAD 12 units, ASSUMED);
+    (`lib/difficulty.js flyRoom`; FLY_SIZE ship/ufo/swing 30, wave 10, mini x0.6; FLY_SPREAD 12 units then, 28 now: "The flight room, measured again");
   - the after-portal cut only on a jumping press whose window opens after the portal and really closes;
   - gravity play (the user: "gravity play should be counted as increased difficulty slightly somehow"): a jumping press
     made upside down or within 1 s of a gravity flip has its chance x 0.99 (GRAV_PEN, ASSUMED; FROSTBITE: 20 presses,
@@ -436,6 +436,29 @@ So a long easy level read harder than a short hard one. Now:
   `difficulty.label` target is now read on the v2 scale (score.js gate "difficulty").
 - **Still off**: ToE reads too hard (his 11th, ours 17th: its UFO seconds at ~30 units of slack); xStep too easy for him
   (13th vs 8th); Polargeist just under Stereo Madness (his 3rd vs 2nd).
+
+### The flight room, measured again (2026-12-24)
+
+Evgeni: "that the difficulty makes sense. And anywhere where we are not great, we will use some reasoning and go deeper". The
+levels furthest from his ranking were ranked by the wrong seconds of flight: Theory of Everything's hardest second was its first
+ship, under a bare ceiling it can lean on, and Blast Processing's a ufo in a bare tube where nothing kills. Three things were wrong
+in `flyRoom` (lib/difficulty.js), tests in tests/mains_quirks.js:
+- **A wall he can lean on is not a danger.** A ship / ufo / swing slides along a flat or sloped wall; only a hazard, or the front
+  of a block where the wall steps in, kills. A wall with neither in the next 0.3 s is safe (`safeWalls`), and only the deadly side
+  counts. A wave dies on every wall, so nothing changes for it.
+- **Slopes are walls.** The room used to be measured through them.
+- **A second is all its ticks, not its narrowest one.** One spike passed in a wide hall read as a whole second between walls.
+  `slack` is now the constant room that would cost the same as the second did; `minSlack` keeps the narrowest tick.
+With those the spread that fits best is FLY_SPREAD 28 (was 20). Fit on the 22 mains (Spearman): his ranking FITRANK, stars FITSTARS,
+his attempts FITATT; on the same routes the old flight room gives 0.84 / 0.90 / 0.68. His step-ups hold (Stereo Madness < Dry Out <
+Can't Let Go < Clutterfunk < Clubstep).
+
+LADDER
+
+**Still under his ranking: Fingerdash and Dash** (levels 21 and 22, his 15th and 17th from the easiest). Looked at press by press: most of their clicks leave
+150-400 ms, and no stretch is tight for long. What makes them hard for him is seeing each new mechanic for the first time (dash orbs,
+the robot, turned gameplay, 3x) and reading where the play goes, which a score made from windows and room cannot see. No weight was
+bent for two levels; read their score as "once you know it".
 
 ### Route bugs are not difficulty (2026-11-28)
 
@@ -1013,10 +1036,29 @@ more whose release has a player window under 60 ms. A person taps there, or hold
 jump through landings on one exact release tick. The coarse sweep grain (PR 76) and the sweep's front cap are suspects:
 compare `sweepgrain.js official:1 --every coarse,4` routes with it.
 
+**What `tight.js N --fix` does to a route (2026-12-24, Evgeni: "all the human paths make sense, we don't have quirks anymore").**
+In this order, each step kept only when the level still clears with no portal skipped:
+1. tight presses searched again (`easierRoute`), and every orb the route goes past (orbskip.js TOUCHED / NEAR) tried as a way:
+   an orb that makes the spot easier is taken, one that does not is kept as the level's bait (`solution.decoyOrbs`, tied to
+   exactly this route), so mainquirks.js does not count it. A changed route can pass other orbs, so new ones are tried again
+   (6 rounds at most). A tight press searched to the end with no easier way is **the level's own timing** (`solution.ownTight`,
+   tied to the route too): Stereo Madness's triple spike at 561 leaves 71 ms from flat ground whoever plays it. mainquirks.js
+   lists those apart and does not count them.
+2. every flying stretch flown again by **lib/calmfly.js**: the whole stretch searched at once on the real physics, a button choice
+   per 60 fps frame, for the flight that costs least: presses, legs under 150 ms (under 100 ms far more), time near a wall (a safe
+   ride or slide is free). An end that does not carry on is mended by seedsolve. Kept only when a hand that is a little late and a
+   little off (lib/flyhand.js) dies in it no more often. Hexagon Force's last ship went from 45 presses and 61 twitches to 11 and 0,
+   Deadlocked's last wave from 17 and 16 to 7 and 0. The old merger (natural.js mergeLegs) only gets what is left.
+3. two taps closer than a hand makes them (under 80 ms) move apart, even where the full spacing does not fit; jumps that do nothing
+   go. "Nothing" is measured from the floor the cube stands on: upside down, a jump onto a lower step of the roof climbs (Can't
+   Let Go at 634 was called an empty jump, and dies without it).
+4. taps a hold takes become the hold (`holdRoute`); `difficulty_solve.js --replan` folds them too since 2026-12-24.
+
 Standing rule (the user, 2026-11-24): RobTop's 22 main levels always have a current, human-like solve, and a main level
 whose route fails is the **highest priority** heavy job ("If we have it failed then its highest priority").
 - `node tools/mains.js status` (~10 s, no solving): each level's raw solve and human route replayed on today's sim, and
-  the cheapest job that makes it current: `ok` (the human route clears, every portal taken), `replan` (the raw solve
+  the cheapest job that makes it current: `ok` (the human route clears, every portal taken), `mend` (it dies, but its own
+  presses are mended where they die: tools/seedsolve.js, seconds; tests/mains_mend.js), `replan` (the raw solve
   still clears: `difficulty_solve.js N --replan`, seconds to ~11 min -- Hexagon Force's is the long one), `resume`
   (the raw solve dies: `--resume` from a bit before the trouble, checkpointed every 30 s).
 - `node tools/mains.js run [n ...]`: does them one after another, replans first, at heavy priority `urgent` (above

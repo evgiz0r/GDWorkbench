@@ -34,14 +34,26 @@ function whatOf(name) {
   return i >= 0 ? "official:" + (i + 1) : "save:" + name;
 }
 
+const LIST_MAX = 4e8;   // `list` reads every log whole: one over 400 MB is listed by its name and size only
 function defaultDir() {
   const base = process.env.LOCALAPPDATA || path.join(require("os").homedir(), "AppData", "Local");
   return path.join(base, "GeometryDash", "geode", "mods", "gdlm.probe", "attempts");
 }
 
+// a file's lines, 16 MB at a time: one old attempt log on the PC is 2.2 GB, and a string that long is an error in node
+// (ERR_STRING_TOO_LONG after every play, 2026-12-24)
+function* linesOf(file) {
+  const fd = fs.openSync(file, "r"), buf = Buffer.alloc(1 << 24), dec = new (require("string_decoder").StringDecoder)("utf8");
+  try {
+    let rest = "";
+    for (let n; (n = fs.readSync(fd, buf, 0, buf.length, null)) > 0;) { const part = (rest + dec.write(buf.subarray(0, n))).split("\n"); rest = part.pop(); yield* part; }
+    if (rest) yield rest;
+  } finally { fs.closeSync(fd); }
+}
+
 function read(file) {
   const out = { file, start: null, ticks: [], btn: [], death: null, end: null, cps: [], cpdel: [] };
-  for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+  for (const line of linesOf(file)) {
     if (!line.trim()) continue;
     let o;
     try { o = JSON.parse(line); } catch { continue; } // a file cut short by a crash keeps its good lines
@@ -458,6 +470,8 @@ function main() {
   if (cmd === "list") {
     if (!all.length) { console.log(`no attempts in ${dir}`); return; }
     all.forEach((f, i) => {
+      const size = fs.statSync(f).size;
+      if (size > LIST_MAX) { const s = startOf(f) || {}; console.log(`${i}\t${s.level} #${s.attempt}\t${Math.round(size / 1e6)} MB, not read\t${path.basename(f)}`); return; }
       const r = read(f);
       const s = r.start || {};
       const last = r.ticks[r.ticks.length - 1];
@@ -496,7 +510,7 @@ function main() {
   } else if (cmd === "result" && a.includes("--last-batch")) {
     batch(dir);
   } else if (cmd === "result") {
-    const f = a[1] ? pick(a[1]) : all.slice().reverse().find((x) => (read(x).start || {}).playback);
+    const f = a[1] ? pick(a[1]) : all.slice().reverse().find((x) => (startOf(x) || {}).playback);
     if (!f || !fs.existsSync(f)) { console.error("no playback attempt in " + dir); process.exit(1); }
     result(f);
   } else {
