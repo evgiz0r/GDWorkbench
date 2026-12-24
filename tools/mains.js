@@ -211,16 +211,20 @@ function replanAll(ns) {
 function exportRoutes(push) {
   const crypto = require("crypto"), sha = t => crypto.createHash("sha1").update(t).digest("hex").slice(0, 12);
   const out = { note: "Human routes (press timings) for RobTop's 22 main levels, made by our solver. No level data: the levels come from the player's own game (tools/mains_routes.js import, SETUP.md).", exported: new Date().toISOString(), levels: [] };
+  const file = path.join(ROOT, "knowledge", "mains", "routes.json");
+  // what this computer does not have locally (a container without the coin routes) stays as git has it
+  const had = new Map(((readJ(file) || {}).levels || []).map(l => [l.n, l]));
   for (let n = 1; n <= 22; n++) {
     const o = readJ(path.join(ROOT, "local", `official_${tag(n)}.json`));
-    if (!o || !o.solution || !o.solution.events) continue;
+    if (!o || !o.solution || !o.solution.events) { if (had.has(n)) out.levels.push(had.get(n)); continue; }
     const raw = readJ(path.join(ROOT, "local", "difficulty", tag(n) + ".json")), c = readJ(path.join(ROOT, "local", `official_${tag(n)}_coins.json`));
     const row = { n, name: NAMES[n], levelSha: sha(o.level), physics: o.physics || null, ok: !!o.solution.ok, kind: o.solution.kind || null, events: o.solution.events };
     if (raw && raw.events) row.raw = { ok: !!raw.ok, physics: raw.physics || null, events: raw.events };
+    else if (had.has(n) && had.get(n).raw) row.raw = had.get(n).raw;
     if (c && c.solution && c.solution.events) row.coins = { ok: !!c.solution.ok, kind: c.solution.kind || null, physics: c.physics || null, events: c.solution.events };
+    else if (had.has(n) && had.get(n).coins) row.coins = had.get(n).coins;
     out.levels.push(row);
   }
-  const file = path.join(ROOT, "knowledge", "mains", "routes.json");
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const prev = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
   const strip = t => t.replace(/"exported":"[^"]*",?/, "");
