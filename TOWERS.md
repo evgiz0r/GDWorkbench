@@ -71,6 +71,8 @@ left through the forest and the clock tower) and a second one turns it back.
     station wheel, an astronaut, a saucer; domes, a shuttle and the Earth.
   - *Every change has its own event* instead of one repeated effect: the sea's surface, the blow, a blizzard, a sandstorm, banners, a breaking wave, steam, searchlights, a screen
     that shuts to a line, the count down, hangar doors.
+  - *In GD* (2026-12-24, commit 26a89ba): cleared on the first try, 60 fps, 45 pictures looked at (knowledge/labs/gdlm123_round4_runs.txt). Drawing flaws they showed are fixed
+    since, the play is the same to the press; that last drawing was not shot in GD again. Not installed (his laptop has round two), not uploaded. His verdict is open.
   - *Kits for any level:* **`tools/rig.js`** (a flat drawing with parts that turn, walk on, act and leave; `stream` = smoke, snow, bubbles), **`tools/actors.js`** (nineteen drawn
     actors; `node tools/actors.js <out>` = a sheet of them), `kit.stage` in turntower.js (a layer that stays in the view, so an actor goes where it is told to).
 - **Not done:** no random floors (three rooms per floor would triple the objects), no lives.

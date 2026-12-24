@@ -1343,3 +1343,5 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **A theme is something that HAPPENS, not a wallpaper** (Evgeni 2026-12-24, turning tower round three: "more thematic things happening along the whole timeline ... the deco along the level really doing something"): in every part an actor does one thing
   that belongs there, on the beats (tools/rig.js, tools/actors.js), and none comes twice ("not 5 times in a row the same rocket ship"). The parts with a gimmick of their own (a tower that turns) need it as well. tests/towers.js checks it for the tower; no general check yet.
 - [ ] **A number on the screen says what it counts** (same note: "clear somewhere that that's the year"): a word beside it. A flash is not an event.
+- [ ] **A big disc or cloud never fades and is never see-through** (GD pictures of the turning tower, 2026-12-24: planets and space clouds showed the pieces they are made of): it glides in whole from outside the view, and a soft
+  cloud is solid ribbons laid in one another, each a little brighter (tools/turntower.js `world`, `dust`). Not caught by a tool yet.
