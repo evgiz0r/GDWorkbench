@@ -99,12 +99,20 @@ function ease(GD, w, events, t, o = {}) {
   const until = ev[b].tick + 240, near = e => e.filter(x => x.tick < until);
   const score = e => { const h = near(e); if (GD.run(w, h, { until }).path.length < until - 1) return -1;
     const q = soonWindows(GD, w, h, { range: 5, only: (p => p.x >= x0 && p.x <= x1) }).filter(x => x.i >= a && x.i <= b).map(x => Math.min(-x.lo, x.hi)); return q.length ? Math.min(...q) * 10 + q.reduce((s, v) => s + v, 0) / q.length : -1; };
-  const path = GD.run(w, ev).path, x0 = path[ev[a].tick].x - 60, x1 = path[ev[b].tick].x + 60; let best = ev, bs = score(ev), seed = 7; const first = bs, rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, t0 = Date.now();
+  const path = GD.run(w, ev).path, xs = path.slice(ev[a].tick, ev[b].tick + 1).map(p => p.x), x0 = Math.min(...xs) - 60, x1 = Math.max(...xs) + 60;   // (he may turn round or be teleported back in between)
+  let best = ev, bs = score(ev), seed = 7; const first = bs, rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, t0 = Date.now();
   while (Date.now() - t0 < (o.ms || 15000) && bs < 50) { const e = best.map(x => ({ ...x }));
     for (let k = 1 + Math.floor(rnd() * 3); k > 0; k--) { const i = a + Math.floor(rnd() * (b - a + 1)), d = Math.round((rnd() - 0.5) * 16), tap = e[i].type === "press" && e[i + 1] && e[i + 1].tick - e[i].tick <= TAP; e[i].tick += d; if (tap) e[i + 1].tick += d; }
     if (e.some((x, i) => i && x.tick <= e[i - 1].tick)) continue;
     const s = score(e); if (s > bs && clears(GD, w, e)) { bs = s; best = e; } }
   return { events: best, from: Math.floor(first / 10), to: Math.floor(bs / 10) };
+}
+
+// every spot under `room` ticks eased, one after the other, for a builder that wants a fair route before it draws (tools/concepts/wrap.js, keep.js)
+function easeAll(GD, w, events, o = {}) {
+  const room = o.room || 3, left = ev => soonWindows(GD, w, ev).filter(x => Math.min(-x.lo, x.hi) < room), done = []; let ev = events;
+  for (let bad = left(ev); (bad = bad.filter(x => !done.some(d => Math.abs(d - x.tick / 240) < 1))).length; bad = left(ev)) { const t = bad[0].tick / 240; done.push(t); ev = ease(GD, w, ev, t, { before: 1, after: 1.2, ms: 6000, ...o }).events; }
+  return { events: ev, left: left(ev).map(x => +(x.tick / 240).toFixed(2)) };
 }
 
 // rules.js "no room": the saved route's clicks a hand cannot make
@@ -114,7 +122,7 @@ function checkNoRoom(file, room = 2) {
   return soonWindows(GD, w, sol.events).filter(x => Math.min(-x.lo, x.hi) < room);
 }
 
-module.exports = { checkNoRoom, ease, soonWindows, strictWindows, windowOf, centre, marginOf };
+module.exports = { checkNoRoom, ease, easeAll, soonWindows, strictWindows, windowOf, centre, marginOf };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };

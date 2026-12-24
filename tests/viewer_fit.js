@@ -16,7 +16,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m
     for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [390, 844]]) {
       const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
       p.on("pageerror", e => { console.log("page error: " + e.message); fails++; });
-      await p.goto(`http://127.0.0.1:${port}/viewer/?mute=1`);
+      await p.goto(`http://127.0.0.1:${port}/viewer/?mute=1#lv=levels/gdlm_130_three_flyers.gdlvl`);   // one that runs left to right: the newest one may turn round or teleport
       await p.waitForFunction(() => typeof L !== "undefined" && L && L.path && L.path.length > 1, null, { timeout: 60000 });
       await p.waitForTimeout(1200);
       const g = await p.evaluate(() => { const R = id => document.getElementById(id).getBoundingClientRect();

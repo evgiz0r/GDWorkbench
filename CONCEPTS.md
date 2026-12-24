@@ -20,6 +20,40 @@ frame? Does the thing itself decide what is safe and what kills? Has GD seen it?
 | long fall | "not bad having this top to bottom play sometimes, but it's not really novel" | a stretch played downwards now and then, more alive than ours |
 | turning tower (TOWERS.md) | "pretty nice ... a bit annoying visually" | **rotation as a stretch** of a varied level, also round other buildings, never a whole level |
 
+## Round 3: a place that is used again (in the viewer, session `reuse`, 2026-12-24)
+
+Evgeni: "we can reuse our own paths, with different modes ... one time we can be a cube, and then from another place we might re-enter as a ship".
+"It could be a tower of some levels, or just a single big playing field". On skips: "ideally we would not block everything, because that would be
+against the point". An exact replay of the same play has no point (round 1's rewind), so every pass must use the SAME blocks in another way.
+
+- **The field** (`tools/concepts/wrap.js` -> GDLM wrap lab, 21 s, song Friends): one screen that never moves. Out on the right, in again on the left at the lit
+  gate; eight passes: cube, cube, ship, ship, ball, ball, wave, wave. Every outline takes the colour of the mode that is on.
+- **The keep** (`tools/concepts/keep.js` -> GDLM keep lab, 21 s, song Wishful): a tower of three floors with no teleport, he turns at the walls. Up as a cube
+  over the platforms, down through the same rooms as a ship, up as a mini cube through the gap under the platforms. Dusk, night, dawn.
+
+What it taught:
+- **The tool is `lib/reuse.js`**: draw the place as text, name the passes (`legs`: mode, press grid, where it must end, which part of the room it should
+  use), and `search` finds presses for all of them on the beat; `prune` takes out clicks that do nothing; `report` says how many blocks two or more
+  passes meet, which click can be left out, and which careless player (holds, lets go, taps) reaches the end of a pass past two or more clicks.
+- One spike serves several modes: on the floor it stops the cube and the mini, hanging under a roof it stops the ship and the ball. A post (a block with a spike on
+  top) stops a ship that slides on the floor and is a jump for a cube.
+- A mini cube jumps 1.36 blocks high and 3.5 long, a cube 2.13 and 4.5: a gap a mini needs is a gap a cube cannot use, so size alone splits the ways.
+- Skips are measured, not blocked: the field lets 13 of 1116 careless tries past two or more clicks, the keep 27 of 1164 (nearly all slow taps in one ship
+  pass). No click of either can be left out.
+- An orb or pad works once an attempt: each pass has its own set, switched on for it and drawn only then.
+- Marks that carry the reading: the next gate and arrows in the next mode's colour, lit half a pass early; small squares along the way of this pass only; a row of
+  signs that fills up. The viewer draws the route line for this pass only (lib/scene.js), else all passes lie over each other.
+- A camera aim past the last hidden block is tucked away by the kit (`tuck`) and the view jumps back: let the camera stop 10 units short of the path's end and
+  he runs on out of the picture (tools/wbshots.js OFFVIEW at the end frame caught it).
+- A mode gate goes BEFORE a turn, not after it: 0.35 s from the turn to the first click was too little with a new mode on top (tools/transitions.js caught it).
+
+- **Round two (2026-12-24)**: every mode gate stands well before the teleport, so a tap, a hold or nothing lives 0.5 s after it (tools/transitions.js: 0 kills); the first click after a
+  re-entry comes 0.54 s or later (more than one beat of `quiet` finds no way on for the ship and the ball); `EC.easeAll` (tools/edgecentre.js) moves the clicks inside their
+  windows after the search, so none has under 2 ticks either way; hidden saws stand exactly behind the drawn teeth (same step), or tools/airhaz.js calls the gap between two teeth an undrawn killer.
+
+Open: neither was played in real GD; the ball in the field and the ship in the keep still let a careless player past a few clicks (25 of 1116 and 12 of 1164 tries); the keep's
+turns ask for a click 0.1 to 0.35 s after them; no robot, spider or swing pass tried; his verdict.
+
 ## Round 2: a known thing with its own rules (in the viewer, session `concepts`)
 
 | sample | the idea | what he does | how it is built | tool |
