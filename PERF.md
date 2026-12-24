@@ -1219,6 +1219,34 @@ And gen_batch's children run with GDLM_WINPAR=0, which was part of the cache key
 parallel pre-pass helped NO type since that switch came in. The switch is out of the key (speed only); `node tests/gencache.js` had caught it.
 And each smooth seed starts from the guesses its section began with (entry offset, join length), so no seed waits for the one before it.
 
+## A new 45 s level from nothing: 9.2 min -> 5.5 to 7.3 (2026-12-24, GDLM 131 flow lab, cube / ball / ship / spider / cube)
+
+`typebuild.js briefs/131_flow_lab.types.json --run --jobs 4`, cloud, 4 cores, no caches. (The 17 min row in builds.jsonl for the same brief is from
+another run on 12-23, cause not looked into.) A changed pool order picks other seeds, so whole builds vary by minutes: compare the section rows, not only totals.
+
+| | whole run | sections | first build |
+|---|---|---|---|
+| before | 9.2 min | 279 s | |
+| the ship's pieces kept (1) + quick windows (2) | 5.5 and 7.3 min | 196 and 274 s | 266 and 330 s |
+| + every pool made in parallel (3) | not run whole | 175 s | 238 s, its ball built three times |
+| + the join's length guessed first (4) | not run whole | 141 s | 207 s, its ball built three times |
+
+1. **A smooth ship behind a ball / robot / spider was never cached.** sectiongen.js read the run-up's mode as a number (`+"ball"` = NaN), and a piece
+   with a NaN does not come back from JSON, so every candidate was made up to seven times in parallel and once more, one after another, in
+   the parent. gencache.js now says it out loud once per type (`!! gencache: a smoothship piece is never kept ... z.opts.runMode`).
+2. **Timing windows: one run that lives is looked for first** (lib/difficulty.js `findsOne`): the planned inputs moved by the same shift, and where
+   that dies the last frame with another choice, up to 4000 steps; only then every run side by side. 2-4x less CPU on six real
+   levels (904 inputs: 54 wider, none narrower), 8x on the three short ones of `node tests/one_run.js`.
+3. **The pool's parallel pass stopped after 3 rounds** for every type but the smooth ship / swing, and each seed's entry guess leaned on the seeds
+   before it, so what the pass had not foreseen was made one seed at a time in the parent (73% of a profile of it; the spider: 59 s). Every seed
+   now starts from the same guesses and the pass goes on until no seed asks for anything new (`PRE_ROUNDS`): 0-1 s a section left in the parent.
+4. **Every seed was first made for a join of 4 columns** and then again at the join's real length (7 to 14), so a third of each pool was made at a
+   width nobody used. The length is now read from the type's small trial pieces before the first seed (`joinFirst` in typebuild.js; right for 4 of
+   5 joins at once, the ball after its own rebuild).
+5. Child processes that make and check pieces get a 64 MB young generation (`ROOMY`): ~5% less time, less garbage collection.
+
+Next: the pools themselves (10-26 s a section, 9 candidates re-aimed up to twice) and the 65 s outside the sections.
+
 ## Opening a level with 50,000 triggers (2026-12-23, the turning tower)
 
 `SCENE.prepare` (every picture tool and the viewer) took 70 s and 4.3 GB on GDLM 123 (186k objects, 54k triggers), so several judge tools at
