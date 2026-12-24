@@ -61,7 +61,7 @@ const GR = { guide: 2090, sign: 2091, cube: 2080, cubeC: 2081, ufo: 2082, ship: 
   { room: 2800, pick: 2840, link: 2870, spk: 2900, rim: 3000 } ] };
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => (s = Math.imul(s ^ (s >>> 15), 0x2C1B3C6D) + 0x9E3779B9 >>> 0, (s >>> 8) / 16777216); }
-const cl = s => { const c = { ...s }; for (const k in c) if (c[k] && typeof c[k] === "object") c[k] = Array.isArray(c[k]) ? c[k].slice() : { ...c[k] }; return c; };
+const cl = s => GD.cloneState(s);
 const tickOfX = (p, x) => { const i = p.findIndex(s => s.x >= x); if (i >= 0) return i; const e = p.length - 1; return Math.round(e + (x - p[e].x) / U * TPS); };
 const tapsAt = ticks => ticks.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 3, type: "release" }]);
 

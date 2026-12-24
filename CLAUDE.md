@@ -322,7 +322,7 @@ on a long one with modes). Wait for the heavy-job slot comes on top of all of th
 | typebuild `--run --jobs 4`, a new 40 s cube jumper (GDLM 99, 4 sections incl. robot + 2x drop) | cold 5.3-6.0 min incl. the judge (~30 s); the "new world" deco variant on top (`decochunk.js build --only j`) 17-24 s | cloud, 2026-11-30 |
 | towerlab 5-floor tower, cold (GDLM 111, 5 x 24 bars, --floors5 --lives 1) | 38 min (floors 31, finishing 6.5); was 94 before PERF.md "The 5-floor tower, cold, in 38 min" | cloud, 2026-12-13 |
 | score.js, every gate, short cube level | 10-20 s | loop.js, GDLM 02 / 41 |
-| score.js, level with modes, saved route current (checks the route, no solve) | ~1.5 min (GDLM 45, 40 s level: 89 s) | difficulty session, 2026-11-24 |
+| score.js, level with modes, saved route current (checks the route, no solve) | 16 s (GDLM 130, 48 s level); the judge's report on the full Hellgate (3:51) 94 s | cloud, PERF.md "What has fired, in two layers", 2026-12-24 |
 | score.js, level with modes, no saved route (`opts.saved:false` or nothing to build on) | ~2 solves + ~1 min fairness: 10-15 min | score.js header |
 | compose.js (brief, repair rounds) | one make + score per round | not timed yet |
 | solve an official level (`difficulty_solve.js`) | minutes to an hour+ (checkpoints every 30 s) | not timed yet: use `--time solve-official` |
