@@ -857,7 +857,10 @@ function stepcube(o) {
   // after an action landed: the next change when its time has come (the first try fails -> after the next action)
   const chEnd = () => STRETCH.push({ k: chOn.k, secs: +((tau(land) - tau(chOn.at)) / CPS0).toFixed(1), clicks: presses.length - chClicks });
   const changeStep = () => { if (chOn) { if (land >= chOn.till - 0.5 * CPS && (presses.length - chClicks >= MINC || land > W - ENDC - (ROLLS ? 3.7 : 2.4) * CPS0) && change(chOn.k, true)) { chEnd(); chOn = null; last = null; lastPl = null; } return; }
-    const c = CH[0], stay = STAY && c && c.k === "speed"; if (!c || land < c.from) return; const left = W - ENDC - land; if (left < (MINS * 0.9 + (stay ? 0 : ROLLS ? 2.7 : 2.2)) * CPS0) { CH = []; return; }
+    const c = CH[0], stay = STAY && c && c.k === "speed"; if (!c || land < c.from) return; const left = W - ENDC - land; 
+    // (one that runs on into the next section may start late: 2 s of it here are enough. It was given up under 3.8 s left, so the same
+    // piece asked a few columns wider came out with or without it, 1 s apart in time, and the join after it never settled)
+    if (left < (stay ? MINS * 0.48 : MINS * 0.9 + (ROLLS ? 2.7 : 2.2)) * CPS0) { CH = []; return; }
     if (change(c.k, false)) { chOn = CH.shift(); chOn.stay = stay; chOn.at = land; chClicks = presses.length; chOn.till = stay ? Infinity : land + Math.max(MINS * CPS0, Math.min(chOn.len - 0.5 * CPS0, left - (ROLLS ? 3.7 : 2.8) * CPS0));   /* back early enough for a click after it: else 1.4 s of nothing before the join */ last = null; lastPl = null; } };
   const UDMIN = DS.udMin != null ? +DS.udMin : 4, UDGAP = 5; let udClicks = 0, udBack = -99, portAt = -99;
   const S0scripted = () => { const s = stOf(); return !!(s.q.length || DS.motif || DS.counts && Object.keys(DS.counts).some(k => GRAV_ACTS.has(k)) || DS.grav >= 1); };

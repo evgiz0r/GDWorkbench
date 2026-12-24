@@ -794,7 +794,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // A section of 16 columns is at its shortest (genRaw00): a late portal after it cannot be pulled in by making it again
   // (Hellgate 3:51's 3.7 s glide, 2026-12-22: 12 columns late three times over, the pool after it searched each time)
   const motifBank = {}, motifFrom = {};   // the patterns played so far: step type -> bar id -> its clicks (tools/stepgen.js design.bank)
-  const localPre = {}, redos = {}, snaps = [];
+  const localPre = {}, redos = {}, early = {}, EARLY_M = 2, snaps = [];   // (EARLY_M: how far past the tolerance the guessed join must miss)
   // REDO THE PICK, NOT THE POOL (2026-12-13, the 5-floor tower timing run: each redo made the whole seed pool of the section
   // before again -- 4-9 pools a floor, ~55 s each): a redo re-makes the seed that section picked (picked[si]) at its new lead;
   // only when that seed no longer solves at the new width is the pool searched again. brief.redoPool: true = the old way
@@ -902,12 +902,25 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // THE JOIN'S LENGTH GUESSED BEFORE THE FIRST SEED (2026-12-24): all seeds of a section leave the same join (7 to 14 columns), but each
     // was first made for a join of 4, so a third of every pool was made at a width nobody wanted. The type's small trial pieces
     // (entryRange) already show it: the one that comes in nearest the section before, put behind it.
-    const joinFirst = () => { if (!prev || CORR || pin || o.dry || brief.match === false || s.type === "entrance") return 4;
+    const joinGuess = () => { if (!prev || CORR || pin || o.dry || brief.match === false || s.type === "entrance") return null;
       try { const tgt = entryTarget(0, 0); let at = null, z = null; entryRange(s.type, s.speed);
         for (const q of entryAsks(s.type, s.speed)) { const e = q && q.map ? plannedEntry(q) : null; if (e != null && (at == null || Math.abs(e - (tgt ?? e)) < Math.abs(at - (tgt ?? at)))) { at = e; z = q; } }
-        if (!z) return 4; if (DOORS && tgt != null && at < tgt && GROUND_DOOR.test(s.mode)) z = require("../lib/combo.js").raise(z, Math.min(DOOR_RAISE, tgt - at));
+        if (!z) return null; if (DOORS && tgt != null && at < tgt && GROUND_DOOR.test(s.mode)) z = require("../lib/combo.js").raise(z, Math.min(DOOR_RAISE, tgt - at));
         const cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length, mode: s.mode };
-        return joinPad(prev.cur, cur, settleOf(cur), null, 0, FLYM.test(prev.mode) ? prev.exitRow : null).n; } catch (e) { return 4; } };
+        return joinPad(prev.cur, cur, settleOf(cur), null, 0, FLYM.test(prev.mode) ? prev.exitRow : null); } catch (e) { return null; } }, joinFirst = () => (JG === undefined ? JG = joinGuess() : JG) ? JG.n : 4;
+    let JG;
+    // THE SECTION BEFORE FIRST, THEN THIS ONE'S SEEDS (2026-12-24, PERF.md "Pools searched for nothing"): when a section's portal missed its beat the
+    // section before was made again (one seed, ~4 s), but only after this section's whole pool had been made, checked and thrown away (~26 s; 5
+    // times in GDLM 131's build, 149 of its 513 s). Its trial pieces give the join's length to a few columns, so a clear miss is
+    // known before the first seed. What is left is still judged on the real join below. GDLM_EARLYJOIN=0 = off
+    { const mode1 = s.mode === "cube-ud" ? "cube" : s.mode;
+      if (process.env.GDLM_EARLYJOIN !== "0" && prev && !pin && s.seed == null && !o.dry && !CORR && brief.localAlign !== false && brief.redoPool !== true && (mode1 !== prev.mode || s.speed !== prevSpeed)
+        && !(o.pins && o.pins[si - 1]) && picked[si - 1] && (early[si - 1] || 0) < 3) { joinFirst();
+        const late = JG ? col + JG.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev : 0;
+        if ((late > ALIGN_TOL + EARLY_M || late < -(EXACT ? 2.5 : FLEX) - 0.5 - EARLY_M) && !(late > 0 && prev.map[0].length <= 16)) { early[si - 1] = (early[si - 1] || 0) + 1;
+          localPre[si - 1] = Math.max(EXACT ? -16 : 0, preOf(si - 1) + late + 0.5);
+          console.log(`   join before s${s.i}: portal about ${Math.abs(late).toFixed(1)} columns ${late > 0 ? "late" : "early"}: s${secs[si - 1].i} made again with its lead ${localPre[si - 1].toFixed(1)} before s${s.i}'s seeds`);
+          redoPin[si - 1] = picked[si - 1]; secs[si - 1].type = redoPin[si - 1].type; s.type = snaps[si].type; restoreTo(snaps[si - 1]); si -= 2; continue sections; } } }
     let JN0 = null;
     let goodN = 0; const stopGood = o.stopGood ?? brief.stopGood ?? STOP_GOOD;
     for (let k = pin ? pin.kk : 0; k < (pin ? pin.kk + 1 : nSeeds); k++) {

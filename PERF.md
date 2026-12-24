@@ -9,11 +9,11 @@ How to profile any tool: `NODE_OPTIONS="--cpu-prof --cpu-prof-dir=<dir>" node to
 ## Where the solver and cleanup work stands (2026-12-24, end of the thread "Improve the solver and clean up code")
 
 Done, PRs 839-904, each in its own section below or in GENERATOR_ISSUES.md: one section of a built level swapped in ~1 min; a new 45-48 s
-level from nothing in 5.5-7.3 min; one simulation step 2-6x faster; the full Hellgate solved in 19 s and replayed in ~1 s; every test on
+level from nothing in 4.0-5.0 min; one simulation step 2-6x faster; the full Hellgate solved in 19 s and replayed in ~1 s; every test on
 all cores (tools/testall.js, 14 known failures with reasons in tests/known_failing.json); generated parts as hard as their tier and busy
 to their end in every mode. Open, by what it would give:
-1. A new level: ~65 s of a cold typebuild outside its sections, ~70 s of seeds and 22 s of join check in a section swap, ~10 s to write a big level.
-2. Cubes at Easy / Normal .3-.4 of the difficulty asked, easy balls about 2x (g277). Other open rows: g244, g245, g264, g253-rob.
+1. (The time outside the sections is done: "Pools searched for nothing" below, a new 45 s level in 4-5 min.) ~70 s of seeds and 22 s of join check in a section swap, ~10 s to write a big level.
+2. Easy cubes about half of the difficulty asked, Normal robots three quarters, easy balls about 2x (GENERATOR_ISSUES.md g277). Other open rows: g244, g245, g264, g253-rob.
 3. The 14 known failures, and the levels with no route that clears today (GDLM 102, 105, 44 auto, 44 auto hover, Snow Games sketch).
 4. PR 797's physics (saw 1705, UFO on a sinking block) is not merged.
 Before a change to the physics' speed: tools/tickhash.js --against <checkout of main> must say "all paths identical"; after a change to its
@@ -1289,7 +1289,28 @@ another run on 12-23, cause not looked into.) A changed pool order picks other s
    5 joins at once, the ball after its own rebuild).
 5. Child processes that make and check pieces get a 64 MB young generation (`ROOMY`): ~5% less time, less garbage collection.
 
-Next: the pools themselves (10-26 s a section, 9 candidates re-aimed up to twice) and the 65 s outside the sections.
+Next: the pools themselves (10-26 s a section, 9 candidates re-aimed up to twice).
+
+### Pools searched for nothing: 8.5 -> 5.0 min (2026-12-24, same thread's follow-up)
+
+What the TIME TABLE called "outside the sections" (149 s of a cold GDLM 131 build) was no joining work: a section's time is only written down when
+it is kept, so a pool made, checked and then thrown away counted as outside. That happened 5 times: a section's portal missed its beat, the section
+BEFORE it was made again with another lead, and the whole pool of this one was searched again behind it. Why it did not settle after one redo:
+- **A faster stretch that came and went.** A click-by-click piece whose faster stretch runs on into the next section gave the stretch up
+  when under 3.8 s of the piece were left. The same seed a few columns wider came out with or without it, which is ~1 s (10 columns) in time, so
+  each redo missed the beat on the other side. As it runs on anyway, 2 s of it here are enough now (tools/stepgen.js `changeStep`): of 80 pieces (4 modes,
+  5 seeds, 4 widths) every one has it; before 7 of 48 did not.
+- **The miss is seen before the pool.** The type's small trial pieces give the join's length to a few columns, so a clear miss makes the section
+  before again first (one seed, ~4 s), then the pool is searched once. `GDLM_EARLYJOIN=0` = off. Alone it gave nothing (8.8 min: the stretch
+  still came and went); the two were not timed the other way round.
+
+| cold, `--run --jobs 4`, 4 cores | before | now |
+|---|---|---|
+| GDLM 131 flow lab (45 s, 5 sections) | 8.5 min: sections 310 s, "outside" 149 s, a second whole pass | 5.0 min: 216 s, 42 s, no second pass |
+| GDLM 130 three flyers (48 s, 4 sections) | 6.5 min (earlier the same day) | 4.0 min: 163 s, 2 s |
+
+Both clear, and no part idles before its join (tools/joinparts.js: last click 0.01-0.49 s before it). One run each: seeds differ from run to run, so
+expect minutes of spread. What is left of "outside" is still thrown-away pools (one in GDLM 131).
 
 ## The judge after a build: 233 s -> 33 s (2026-12-24, GDLM 130 three flyers, 48 s of cube / ship / swing / wave)
 
