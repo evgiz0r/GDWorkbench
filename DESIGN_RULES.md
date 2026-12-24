@@ -156,7 +156,7 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
-| Every orb is needed, in every mode: no line of 0-2 plain taps gets past it (Evgeni 2026-12-21: two green ball orbs "redundant") | `tools/orbneed.js --all`, needs.js `orbskip`, stepgen `orbNeed` |
+| Every orb is needed, in every mode: no line of 0-2 plain taps gets past it (Evgeni 2026-12-21: two green ball orbs "redundant") | `tools/orbneed.js --all`, needs.js `orbskip`, stepgen `orbNeed`, and once more on the finished piece: `tools/closeways.js` (also closes side ways that kill late) |
 | Reverse play and back inside every mode, a gravity portal pair in most sections, waves too (Evgeni 2026-12-21: "a bit more reverse portals and back during all game modes") | `tools/gravplay.js`; brief `design.counts.portal`, section `gen.reverseWave` / `gen.gateKinds` |
 | At most ~3 of the same concept in a row inside a section (Evgeni 2026-12-17 on prison escape's ship: "I don't want to have nine of these in a row. Max three of the same concept"). A soft spread, not a hard cap: after ~3 repeats of one idea (a gate, a door column, a jump pattern) the section changes concept, or the part is split into sections that do different things | no check yet |
 | The camera never moves a flying band: GD moves a ship / ufo / wave / swing / ball / spider band with the camera offset (1916) and makes it taller with a zoom out (band lab 2026-12-04, knowledge/camera_gd.md). Keep a flying section's offset at 0 or under, ease offsets in only after its portal, and put hidden blocks on the roof of a zoomed-out one | `tools/bandcam.js` (rules.js "band camera") |

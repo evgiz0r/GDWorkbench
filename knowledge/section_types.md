@@ -1522,6 +1522,15 @@ ball, spider and robot menus also draw `portal` (a gravity portal met on the way
 for N in each piece. Section fields `gen` / `genB` (any sectiongen option, e.g. `{"reverseWave": true, "mini": true}` or
 `{"gateKinds": ["grav","speed"]}`) and `tierB` pass a section's own knobs through typebuild.
 
+**Ways round, closed on the finished piece (2026-12-24, `tools/closeways.js`).** The checks above run while a piece is being placed,
+but later passes change it: the room made at a ball's way in took away the roof spikes that made its first orb needed (33 ways round
+it on stepball hard seed 2). So `make()` asks the finished cube / ball / robot / spider piece once more: an orb a player can get past,
+or a fall off the route that kills only 0.75 s later, gets one hazard on that way (the piece's own first, then a spike on a surface,
+then a small saw), kept only while the plan clears, every change keeps its grace and no window gets under 60 ms or its own.
+Measured on the four step types, hard and insane: 7 of 24 pieces had a way round, now none; same presses, same difficulty, same
+time to make (1-5 s). `opts.closeWays: false` = off; `node tools/closeways.js` = the study. Open: `ball` insane seed 5 (orb at column
+18), and a much freer search (LC.check with the orb out) still passes 2 of 82 orbs with three or more exact presses; left alone.
+
 **Click by click: difficulty and speed, measured 2026-12-09** (tools/layoutstats.js `section`, 80 cols, seeds 1-3,
 normal / hard / harder / insane; label on the blend scale). The step types are NOT in knowledge/tier_calib.json yet, so
 the tier asked is used raw. Ball and spider land 1-2 tiers high (normal -> Harder/Insane, hard+ -> Demon as a level);
