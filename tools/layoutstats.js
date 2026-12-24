@@ -32,7 +32,7 @@ const BLOCK_SHARE = { easy: 0, normal: 0.15, hard: 0.3, harder: 0.45, insane: 0.
 const QUICK_FLIP = { hard: 0.25, harder: 0.45, insane: 0.6, extreme: 0.75 };
 const ORB_RATE = { easy: 0.2, normal: 0.3, hard: 0.45, harder: 0.55, insane: 0.6, extreme: 0.6 }, ORB_KINDS_T = t => t === "easy" ? ["Y"] : ["Y", "B"];
 const DOWN = { easy: "easy", normal: "easy", hard: "normal", harder: "hard", extreme: "harder", insane: "harder" }, TYPE_EASE = { "my-mwz1637w": 1 };
-const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "hard" }, SHIP_TIER = { extreme: "insane" };
+const { WAVE_TIER } = require("./partpace.js"), SHIP_TIER = { extreme: "insane" };
 const TIERS = ["easy", "normal", "hard", "harder", "insane", "extreme"], LABEL = { easy: "Easy", normal: "Normal", hard: "Hard", harder: "Harder", insane: "Insane", extreme: "Demon" };
 const LABELS = ["Easy", "Normal", "Hard", "Harder", "Insane", "Demon"];
 // modes and the types typebuild picks for them (TYPES), minus entrance / hanging
@@ -88,14 +88,18 @@ function countsOf(map) { const DT = require("./designthemes.js"), S = DT.sampleO
 // one section: made as typebuild would, checked alone
 // a click-by-click cube / robot runs at its tier's speed, as typebuild gives its section (tools/stepgen.js tierSpeed)
 const STEP_SP = (type, m, tier) => /^step/.test(type) ? require("./stepgen.js").tierSpeed(m, tier) : null;
-function section(type, mode, tier, seed, o) {
-  const SG = require("./sectiongen.js"), GC = require("./gencheck.js"), FC = require("./freeclicks.js");
+// what a build asks the generator for (also tools/genfirst.js: without the tier's orbs, blockers and flips a Normal cube read four times
+// easier than the one a build gets, 2026-12-24)
+function genOpts(type, mode, tier, seed, o) { const SG = require("./sectiongen.js");
   const ud = mode === "cube-ud" || (o.ud && FLYING.has(mode)), gt0 = genTier(type, mode, tier, ud), m = mode === "cube-ud" ? "cube" : mode;
   // a measured tier (tools/tiercalib.js): the numeric tier for the tier ASKED; o.calib === false = the old downshifts
   const cd = o.tierNum == null && o.calib !== false ? SG.calibTier(type, tier, mode === "cube-ud") : null, gt = gt0;   // the knobs (orbs, blockers, quick flips) stay the tier's: orbs and gravity by tier are rules of their own (2026-12-04: the calibrated tier's knobs halved the orbs)
   // o.tierNum (tools/tiercalib.js): the generator's numeric tier as given (no calibration, no ease), the knobs still by `tier`
   const gopts = { cols: o.cols, seed, ...(o.design ? { design: o.design } : {}), tier: o.tierNum != null ? o.tierNum : cd != null ? cd : gt, ...(o.tierNum != null || cd != null ? { ease: false, calib: false } : {}), ud, ...(ud && m === "ufo" ? { reverse: true } : {}), ...(STEP_SP(type, m, tier) ? { speedName: STEP_SP(type, m, tier) } : { speed: 1 }), window: o.window ?? false, blockers: BLOCK_SHARE[gt] ?? 0,
     quickFlip: QUICK_FLIP[gt] ?? 0, orbs: ORB_RATE[gt] ?? 0.3, orbKinds: ORB_KINDS_T(gt), releaseWin: true, knobTier: gt, ...(o.paceMul ? { paceMul: o.paceMul } : {}), ...(o.roomAdd ? { roomAdd: o.roomAdd } : {}), ...(type === "wave" ? { gap: 7, grav: false } : {}), ...(o.bpm ? { bpm: o.bpm } : {}) };
+  return { gopts, gt, ud, m, cd }; }
+function section(type, mode, tier, seed, o) {
+  const SG = require("./sectiongen.js"), GC = require("./gencheck.js"), FC = require("./freeclicks.js"), { gopts, gt, ud, m, cd } = genOpts(type, mode, tier, seed, o);
   const row = { type, mode, tier, gt, ud, seed, ...(cd != null ? { d: cd } : {}) };
   // LEGO DOORS (lib/combo.js aim): o.door = the row the section before leaves at; this one is made to come in there
   let z; const tg = Date.now(); try { if (o.door != null) { const C = require("../lib/combo.js"), SJ = require("../lib/scenejoin.js");
@@ -236,7 +240,7 @@ function summary(rows, total) {
   L.push("", "## Worst sections", "", ...bad.slice(0, 25), "");
   return L.join("\n");
 }
-module.exports = { run, section, summary, labelOfRate, peakLabel, blendLabel, tierOff, MODES, TIERS };
+module.exports = { run, section, genOpts, summary, labelOfRate, peakLabel, blendLabel, tierOff, MODES, TIERS };
 
 if (require.main === module) {
   const OUT = path.resolve(arg("out", path.join(ROOT, "local", "layoutstats"))), RES = path.join(OUT, "results.jsonl"), SUM = path.join(OUT, "summary.md");

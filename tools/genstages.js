@@ -25,7 +25,7 @@ const quiet = f => { const l = console.log, w = console.warn; console.log = () =
 const BLOCK_SHARE = { easy: 0, normal: 0.15, hard: 0.3, harder: 0.45, insane: 0.6, extreme: 0.7 };
 const QUICK_FLIP = { hard: 0.25, harder: 0.45, insane: 0.6, extreme: 0.75 };
 const ORB_RATE = { easy: 0.2, normal: 0.3, hard: 0.45, harder: 0.55, insane: 0.6, extreme: 0.6 };
-const MIN_PPS = { easy: 0.5, normal: 0.7, hard: 0.9, harder: 1.05, insane: 1.2, extreme: 1.4 };
+const { MIN_PPS } = require("./partpace.js");
 const LBL = ["Easy", "Normal", "Hard", "Harder", "Insane", "Extreme", "Demon"];
 const MODE_OF = { fly: "ship", "my-mwz1s7po": "ship", opencube: "cube", closecube: "cube", staircase: "cube", ball: "ball", flappy: "ufo", wave: "wave", "my-mwzejbmf": "robot", "my-mwz7nxue": "spider", "my-mwz1890c": "swing" };
 const NAME = { closecube: "cube", fly: "ship", opencube: "cube", ball: "ball", flappy: "ufo", wave: "wave", "my-mwzejbmf": "robot", "my-mwz7nxue": "spider", "my-mwz1890c": "swing" };

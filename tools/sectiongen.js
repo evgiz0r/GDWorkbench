@@ -3778,7 +3778,7 @@ function dipAt(presses, p, d) { const q = presses.map(x => x.slice()).sort((a, b
   if (q.some(x => x[0] > p && x[0] < p + d + 0.6)) return null; q.push([p, p + d]); return q.sort((a, b) => a[0] - b[0]); }
 // SHIP CLICKS, EACH FORCED (2026-12-02; GENERATOR_ISSUES.md "data notes": 96% of the bar corridor's seeds came in under the
 // tier's presses a second, typebuild's most common throw for it; waiting less before each switch gave the presses but 83% of
-// them unforced): while a ship piece's plan is under its tier's pace (typebuild MIN_PPS x 1.3, capped at CPS_FLOOR), the longest
+// them unforced): while a ship piece's plan is under its tier's pace (SHIP_PPS, a goal; the limit a build scores by is tools/partpace.js), the longest
 // stretch with no input gets a side switch and back (dipAt), forced by a spike where riding on takes the ship (forceInput).
 // Each kept only if the plan clears with it and dies without it. r.busyFill = how many were added
 const SHIP_PPS = { easy: 0.65, normal: 0.9, hard: 1.17, harder: 1.37, insane: 1.56, extreme: 1.82 };

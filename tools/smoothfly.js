@@ -86,7 +86,7 @@ function make(o, X) {
   const portals = [];   // [col, row, letter] put so far
   let zoomX = null; const zoomObjs = () => zoomX == null || zm === 1 ? [] : [
     { id: 1913, x: zoomX, y: 15, rot: 0, props: { 371: String(zm), 10: "0.4", 30: "2" } }, { id: 1916, x: zoomX, y: 45, rot: 0, props: { 29: "0", 10: "0.4", 30: "2" } },
-    { id: 1913, x: (W - 1) * 30, y: 15, rot: 0, props: { 371: "1", 10: "0.4", 30: "2" } }, { id: 1916, x: (W - 1) * 30, y: 45, rot: 0, props: { 29: "0", 10: "0.4", 30: "2" } }];
+    { id: 1913, x: (W - 1) * 30, y: 15, rot: 0, props: { 371: "1", 10: "0.4", 30: "2" } }];
   const world = () => { const G0 = grid(W, H); G0.box(0, 1, 0, e - 1); G0.put(W - 1, H - 1, LET[base]);
     for (const [c, r, ch] of portals) { if (ch === "G" || ch === "N") { for (let q = r - 1; q <= r + 1; q++) if (q >= 0 && q < H) G0.put(c, q, ch); } else G0.put(c, r, ch); }
     const z = { map: G0.rows(), mode: "swing", presses: [], free: zoomObjs() }; for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; const L = PR.level(z, SJ); return { w: GD.makeWorld(L.objects, header), L, map: z.map }; };

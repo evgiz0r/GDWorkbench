@@ -868,6 +868,24 @@ Seconds from the last input to the end of a piece, 64 columns:
 
 Open: three hard / insane spiders where no sweep fits near the end; balls still end on 0.5-1.2 s in about 8 of 24.
 
+### The ship's jump at its end, more holds by tier, clicks per mode (2026-12-24, g275-g277)
+
+- **1 ship part in 12 came out five times too hard (g275).** A smooth ship that is zoomed out went back to zoom 1 in its last column
+  with a camera offset of 0 beside it. GD takes a flying band again at such an offset (knowledge/camera_gd.md), at 10 rows, while he is
+  still flying in a taller one: he was thrown 60-100 units in one tick. The smooth swing had it too (35 units, seed 3). Now only the
+  zoom trigger goes back. tests/smoothship.js: no tick moves the player 15 units.
+- **The ship was flown the same from Easy to Insane (g276).** Its climbs and dives get shorter with the tier now. On the beat, 8 parts a
+  tier (tools/flybench.js): Hard 1.04 -> 1.43 presses a second, Insane 1.17 -> 1.56, Normal 1.17 -> 1.18; the ships of newer popular
+  levels take 1.56. The flight still covers 4.9 rows at Hard (6.8 before, real ships 4.5); a steeper setting halved the climbs.
+- **How many clicks a part needs: one table by mode, tools/partpace.js,** read by typebuild, genfirst and genstages (three copies before).
+  Every ship at Hard and Insane was called too calm whatever it did, because a ship's press is a hold and a release.
+- **tools/genfirst.js asks as a build asks** (orbs, blockers, quick flips, the measured tier, the speed: `layoutstats.genOpts`), so its
+  tables are not comparable with the ones above. Asked bare, cubes and robots had looked four times too easy; on the build's own path
+  (tools/stepasked.js, 5 seeds, got / asked): robot Normal 1.00, Hard 1.20, Insane .70; spider 1.33, 1.22, .93; ball 1.31, 1.22, 1.15;
+  cube Hard .93, Insane .69.
+- **Open (g277):** cubes at Easy and Normal .3-.4 (either .2-.3 or ~1.2: one tight press decides it, another tier value does not help;
+  too easy is the harmless side), easy balls 2.55, ball pieces still end with .5-1.4 s of nothing.
+
 ## Robot free clicks: what was measured (2026-12-03, handoff)
 
 `node tools/freeclicks.js my-mwzejbmf my-mwz2haf0 --tiers normal,harder,insane` (3 seeds, 48 cols): robot platforms free
