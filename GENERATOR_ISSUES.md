@@ -843,6 +843,10 @@ What was wrong, each fixed where it is made:
 - **An easy ball or spider ended with 2-3 s of nothing**: the next click fell past the last place for one. It comes late instead (`stepgen.js lastX`).
 - `tools/genfirst.js` itself made step pieces at 1x speed whatever the tier; it uses the tier's speed now.
 
+One whole level with it (GDLM 130's brief from nothing, 7.1 min): it clears, and `tools/secbalance.js` finds 0 of 4 parts out of balance (1 before); its swing,
+asked at normal, costs .006 a second, before .014. An easy wave's candidates still read 2.4-3.2 x their target in the quick check, on that level's own
+measure they are level with the other parts.
+
 Open: the wave's and the spider's empty ends, the robot's click rate, easy ball / spider still ~2.5 x a very low target. Test: `node tests/tierfit.js`.
 
 ## Robot free clicks: what was measured (2026-12-03, handoff)
