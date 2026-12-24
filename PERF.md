@@ -382,6 +382,23 @@ does not copy, and fails when a replay's states are not one class or a world is 
 "step" being slow. `node --prof` + `--prof-process` names the builtins, and much time in `LoadIC` / `KeyedLoadIC` means reads that miss;
 `node --allow-natives-syntax` with `%HasFastProperties(o)` and `%HaveSameMap(a, b)` then says which object it is.
 
+### What has fired, in two layers (2026-12-24, the checks on the 3:51 Hellgate)
+
+The player's state holds which triggers have fired and when. On every trigger that fired the simulator copied that whole
+list; the full Hellgate ends with 11,621 of them (nearly all deco), so one run of its route spent most of its 5.5 s copying.
+- `layerFired` (lib/physics.js): a level with 512+ triggers keeps a big shared layer and a small one on top, so firing copies only the
+  small one. Read one trigger as before (`s.fired[k]`); to go through ALL of them use `GD.firedAll(s.fired)`, because `Object.keys` sees
+  only the top layer. JSON gives the whole record. `GDLM_FIREDLAYER=0` = the plain copy. Copy a state with `GD.cloneState` only
+  (`structuredClone` loses the shared layer; two tools did that).
+- `locksOf`: only locks to the player that still run are looked at each tick, not every lock of the level.
+- One run of the full Hellgate: 5.5 -> about 1 s. Weak spots (tools/gaps.js round) over 7 min -> 97 s (it also plays in `GD.playWorld` now).
+- `tools/actorview.js` (creatures the player can't see): pieces that share their groups move as one, so `GD.VFX.spanX` tells at once
+  that a creature is nowhere near him; `GD.VFX.place` = `pose` without a copy of the object. 76 -> 21 s, same findings on three levels.
+- The judge's report on the full Hellgate 177 -> 94 s; score.js on GDLM 130 (48 s) 87 -> 16 s.
+- **`node tools/tickhash.js --against <checkout of main>`** steps both checkouts' physics side by side and names the first tick and field that
+  differ: 259 levels, 2.09M ticks, identical in 3.4 min. It found a mistake in the first `locksOf` (a lock's last tick) that a hash
+  could only have called "differs".
+
 ## A deco-only change (2026-12-01, Evgeni: "no 14minutes" for a Hellgate re-deco)
 
 The deco pass alone (`decochunk.js build --spec specs/44_hellgate_short.json --only h` = make.js --look on the saved route)

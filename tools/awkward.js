@@ -60,7 +60,8 @@ function open(file, o = {}) {
 
 // the world, the route as held spans, every state of the run, and a full state every STEP ticks to start replays from
 function fromLevel(GD, level, events, extra = {}) {
-  const w = GD.makeWorld(level.objects, level.header), P = [], ev = events.slice().sort((a, b) => a.tick - b.tick);
+  // the play world: thousands of short runs, and none of them asks what the deco does (GD.playWorld; on the full Hellgate 40x faster)
+  const w = GD.playWorld(GD.makeWorld(level.objects, level.header)), P = [], ev = events.slice().sort((a, b) => a.tick - b.tick);
   for (const e of ev) if (e.type === "press") P.push({ a: e.tick, b: e.tick + 1 }); else if (P.length) P[P.length - 1].b = Math.max(P[P.length - 1].a + 1, e.tick);
   const clone = s => GD.cloneState(s);
   const snap = [], path = []; let s = GD.startState(w), k = 0; path.push(clone(s));

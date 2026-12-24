@@ -57,7 +57,7 @@ Last round: gdlm_125_dollhouse_tower, 2026-12-23 21:49 UTC (floor changes you ca
 
 ## The loop, every build
 
-1. **Measure**: `node tools/gaps.js round levels/<level>.gdlvl --note "what changed"` (one to two minutes, every measure at once).
+1. **Measure**: `node tools/gaps.js round levels/<level>.gdlvl --note "what changed"` (~20 s for a one-minute level, ~1.5 min for a four-minute one; every measure at once).
 2. **Fix the worst moments first**: a round ends with the ten worst (`node tools/gaps.js spots <level>` alone gives them; `--only ignore,trap --all` lists
    every spot of a row). A moment is worse the further its spot is over its line and the more kinds of check agree on it.
 3. **Look** at those moments in the viewer's own frames (`node tools/wbshots.js <level> --at t1,t2`), and throw out what is fine.

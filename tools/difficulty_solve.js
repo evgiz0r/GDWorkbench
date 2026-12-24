@@ -195,13 +195,13 @@ function solveOfficial(n, opts) {
 
 // the saved run replayed in the current physics: its states by tick, and where it ends
 function replay(w, events) {
-  const ev = new Map(events.map(e => [e.tick, e.type])), s = GD.startState(w), st = [structuredClone(s)];
+  const ev = new Map(events.map(e => [e.tick, e.type])), s = GD.startState(w), st = [GD.cloneState(s)];
   const max = GD.maxTicksOf(w);
   let held = false; const helds = [false];
   while (!s.dead && !s.done && s.tick < max) {
     const e = ev.get(s.tick); let press = false;
     if (e === "press") { press = true; held = true; } if (e === "release") held = false;
-    GD.step(w, s, { press, held }); st.push(structuredClone(s)); helds.push(held);
+    GD.step(w, s, { press, held }); st.push(GD.cloneState(s)); helds.push(held);
   }
   return { st, helds, end: s };
 }

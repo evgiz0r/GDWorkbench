@@ -44,8 +44,19 @@ function actorView(level, path, o = {}) {
   // the objects that could be in front of an actor: everything else that is drawn, bucketed by 60-unit columns
   const front = new Map();
   objs.forEach((q, i) => { if (actorIdx.has(i) || (V.trigIdx && V.trigIdx.has(i))) return; const info = GD.objInfo(q.id) || {}; if (info.kind === "trigger") return;
-    const c = Math.floor(q.x / 60); if (!front.has(c)) front.set(c, []); front.get(c).push([q, i, zOf(q)]); });
-  const zMin = Math.min(...actors.map(A => Math.min(...A.ms.map(([q]) => zOf(q)))));
+    const c = Math.floor(q.x / 60); if (!front.has(c)) front.set(c, []); const [w, h] = sizeOf(q); front.get(c).push({ q, i, x: q.x, y: q.y, z: zOf(q), w, h, still: !(V.groups[i] || []).length }); });
+  for (const A of actors) for (const m of A.ms) m.z = zOf(m[0]);
+  // pieces of a creature in the same groups move as one: their x span tells at once that they are nowhere near the player
+  const parted = ms => { const by = new Map(); for (const [q, i] of ms) { const gs = V.groups[i] || [], k = gs.join("."); let p = by.get(k);
+    if (!p) by.set(k, p = { gs, n: 0, x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity });
+    p.n++; p.x0 = Math.min(p.x0, q.x); p.x1 = Math.max(p.x1, q.x); p.y0 = Math.min(p.y0, q.y); p.y1 = Math.max(p.y1, q.y); } return [...by.values()]; };
+  for (const A of actors) A.parts = parted(A.ms);
+  const SPAN = [0, 0], farAway = (A, st, px) => { let posed = 0, maybe = 0;
+    for (const p of A.parts) if (GD.VFX.spanX(V, st, p.gs, p, SPAN)) { posed += p.n; if (SPAN[1] > px - 2 * BACK && SPAN[0] < px + 2 * AHEAD) maybe += p.n; }
+    return maybe < posed / 2; };
+  const zMin = Math.min(...actors.map(A => Math.min(...A.ms.map(m => m.z))));
+  for (const [c, l] of front) front.set(c, l.filter(f => f.z > zMin));   // the rest is behind every creature
+  const AT = { x: 0, y: 0, turn: 0 };
   const base = { col: {}, alpha: {}, zoom: 1 }, step = TPS / 10, from = (o.from || 0) * TPS, to = Math.min(path.length - 1, (o.to != null ? o.to : 1e9) * TPS);
   const acc = actors.map(() => ({ n: 0, view: 0, cov: 0, con: 0, t0: null, t1: null }));
   let cam = null;
@@ -57,19 +68,21 @@ function actorView(level, path, o = {}) {
     // the objects of a column that could cover a creature, as they are at this moment: posed once per moment, not once per piece of
     // every creature (80% of a judge's time on Three Flyers, 2026-12-24)
     const now = new Map(), frontAt = c => { let l = now.get(c); if (l) return l; l = []; now.set(c, l);
-      for (const [f, fi, z] of front.get(c) || []) { if (z <= zMin) continue; const pf = GD.VFX.pose(V, st, f, fi); if (pf) { const [w, h] = sizeOf(pf); l.push({ x: pf.x, y: pf.y, w, h, z }); } }
+      for (const f of front.get(c) || []) if (f.still) l.push(f); else if (GD.VFX.place(V, st, f.q, f.i, AT)) l.push({ x: AT.x, y: AT.y, w: f.w, h: f.h, z: f.z });
       return l; };
     const bg = st.col[1000] || (V.look && V.look.start && V.look.start[1000]) || [40, 40, 60];
     actors.forEach((A, ai) => {
       if (st.off[A.g] || (st.alpha[A.g] ?? 1) < 0.1) return;
       // only while it is meant to be on: near the player's x (a creature parked far ahead or behind is not "hidden")
-      const posed = A.ms.map(([q, i]) => GD.VFX.pose(V, st, q, i)).filter(Boolean);
+      if (farAway(A, st, px)) return;
+      const posed = [];
+      for (const m of A.ms) if (GD.VFX.place(V, st, m[0], m[1], AT)) posed.push({ x: AT.x, y: AT.y, z: m.z, props: m[0].props });
       if (!posed.length) return;
       const near = posed.filter(q => q.x > px - 2 * BACK && q.x < px + 2 * AHEAD); if (near.length < posed.length / 2) return;
       let inV = 0, cov = 0, colSum = [0, 0, 0], colN = 0;
       for (const q of posed) {
         if (q.x > px - BACK && q.x < px + AHEAD && q.y > bot && q.y < top) inV++;
-        const z = zOf(q), c = Math.floor(q.x / 60);
+        const z = q.z, c = Math.floor(q.x / 60);
         let hid = false;
         for (let cc = c - 1; cc <= c + 1 && !hid; cc++) for (const f of frontAt(cc))
           if (f.z > z && Math.abs(f.x - q.x) < f.w && Math.abs(f.y - q.y) < f.h) { hid = true; break; }
