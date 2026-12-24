@@ -25,6 +25,15 @@ const OFF_T = t => { const i = ["easy", "normal", "hard", "harder", "insane", "e
 
 function spikeObj(c, r, rot) { return { id: 8, x: c * 30 + 15, y: r * 30 + 15, rot, flipX: false, flipY: false, props: {} }; }
 
+// a spike on one half of a pointed top (two slopes meeting, one up, one down) sits beside the point and looks slipped off:
+// the column that puts it on the point itself, else the column it came with (the full Hellgate's ship at 203 s, 2026-12-24)
+function tip(objects, c, r, rot) {
+  const y = (r + (rot === 180 ? 1 : -1)) * 30 + 15, at = k => objects.find(o => Math.abs(o.x - (k * 30 + 15)) < 2 && Math.abs(o.y - y) < 2 && (GD.objInfo(o.id) || {}).kind === "slope");
+  const flip = o => !!(o.flipX || o.props && o.props[4] === "1"), a = at(c); if (!a) return c;
+  const b = at(flip(a) ? c - 1 : c + 1);
+  return b && flip(b) !== flip(a) ? c + (flip(a) ? -0.5 : 0.5) : c;
+}
+
 function fix(level, events, o = {}) {
   let objs = level.objects.slice(); const added = [], log = [];
   const EM = o.edgeMin || 3, minOf = s => s.input === "edge" ? EM : 3, SHIFT = 6;   // 6 ticks = 25 ms
@@ -76,8 +85,8 @@ function fix(level, events, o = {}) {
         const c = Math.floor(x / 30), r = Math.floor(y / 30); if (r < 0 || tried.has(c + "," + r) || tried.size >= 60) continue; tried.add(c + "," + r);
         // the spike points at the slide from the side it lies on: standing when the slide runs under the route, hanging over it
         const rot = y < ry ? 0 : 180;
-        const sp = spikeObj(c, r, rot);
-        if (!tryAdd([sp])) continue; added.push({ c, r, rot, slide: s }); log.push(`${s.mode} ${s.input} at ${s.t0} s (blocks ${s.x0}-${s.x1}, skipped ${s.skipped}): spike at column ${c}, row ${r}`); done = any = true; break;
+        const t = tip(objs, c, r, rot), at = t !== c && tryAdd([spikeObj(t, r, rot)]) ? t : tryAdd([spikeObj(c, r, rot)]) ? c : null;
+        if (at == null) continue; added.push({ c: at, r, rot, slide: s }); log.push(`${s.mode} ${s.input} at ${s.t0} s (blocks ${s.x0}-${s.x1}, skipped ${s.skipped}): spike at column ${at}, row ${r}`); done = any = true; break;
       }
       // none on the slide's own path: every empty cell over the slide's span, mounted on a block (hanging under one, standing on
       // one), 1+ block from the route (the short Hellgate's last ship corridor: the hold rides 1 row over the route)
@@ -91,7 +100,8 @@ function fix(level, events, o = {}) {
           if (d >= 30) opts.push({ c, r, rot, d }); }
         opts.sort((a, b) => a.c - b.c || b.d - a.d);
         for (const q of opts.slice(0, 80)) {
-          if (!tryAdd([spikeObj(q.c, q.r, q.rot)])) continue; added.push({ c: q.c, r: q.r, rot: q.rot, slide: s }); log.push(`${s.mode} ${s.input} at ${s.t0} s (blocks ${s.x0}-${s.x1}, skipped ${s.skipped}): spike at column ${q.c}, row ${q.r} (mounted, ${Math.round(q.d)} units from the route)`); done = any = true; break; }
+          const t = tip(objs, q.c, q.r, q.rot); if (t !== q.c && tryAdd([spikeObj(t, q.r, q.rot)])) q.c = t; else if (!tryAdd([spikeObj(q.c, q.r, q.rot)])) continue;
+          added.push({ c: q.c, r: q.r, rot: q.rot, slide: s }); log.push(`${s.mode} ${s.input} at ${s.t0} s (blocks ${s.x0}-${s.x1}, skipped ${s.skipped}): spike at column ${q.c}, row ${q.r} (mounted, ${Math.round(q.d)} units from the route)`); done = any = true; break; }
       }
       if (!done) log.push(`${s.mode} ${s.input} at ${s.t0} s: no spot found that blocks it and keeps the route`);
     }
@@ -101,7 +111,7 @@ function fix(level, events, o = {}) {
   const left = run.done ? slidesOf(w, run.path, {}) : null;
   return { added, log, left };
 }
-module.exports = { fix };
+module.exports = { fix, tip };
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };

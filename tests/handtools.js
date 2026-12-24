@@ -75,4 +75,8 @@ const CJ = T("curvejoin"), wall = (c, r) => [-10, 0, 10].flatMap(dx => [[211, c,
 const cv = { objects: [...[1, 2, 3, 4].flatMap(c => wall(c, 8)), ...wall(20, 8).slice(0, 2), ...[7, 8, 9, 10].map(r => ["block", 7, r])] }, cvSolid = () => new Set(cv.objects.filter(o => o[0] === "block").map(o => o[1] + "," + o[2]));
 assert.deepStrictEqual(CJ.repair(cv, () => true, cvSolid, () => [60, 90]), { stubs: 1, gaps: 1, left: 0 }); assert(cvSolid().has("5,8") && cvSolid().has("6,8") && !cv.objects.some(o => o[1] === 20));
 
+// slidefix: a spike on a pointed top (two slopes meeting) stands on the point, on a flat top or a lone ramp it stays in its column
+const tip = T("slidefix").tip, sl = (c, flipX) => ({ id: 1338, x: c * 30 + 15, y: 195, rot: 0, flipX, flipY: false, props: {} });
+assert.deepStrictEqual([tip([sl(10, false), sl(11, true)], 10, 7, 0), tip([sl(10, false), sl(11, true)], 11, 7, 0), tip([sl(10, false)], 10, 7, 0), tip([], 10, 7, 0)], [10.5, 10.5, 10, 10]);
+
 fs.rmSync(dir, { recursive: true }); console.log("handtools ok");
