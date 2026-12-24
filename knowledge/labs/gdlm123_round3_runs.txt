@@ -1,0 +1,6 @@
+GDLM 123 turning tower, round three (the climb through time), PC, probe mod, 2026-12-24, commit a08a4ae5
+cleared on the first attempt at tick 38668 (161.1 s), 228 presses; loaded in 758 ms (127,459 objects); 60 fps, 1% low 57
+game vs sim: within 0.5 unit nearly everywhere (robot up to 1.6 at 44.9 and 50.5 s; spider jumps one step)
+36 pictures: the year counter whole and never mirrored; slides and decks are part of the wall; posts and islands whole
+fixed after it, drawing only (not shot again): the count-down 3 seen mirrored before the second mirror portal; the large year behind the gate / on the planet / dark on dark;
+the name on the moon came in while a saw stood before it

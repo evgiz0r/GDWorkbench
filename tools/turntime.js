@@ -39,9 +39,11 @@ function clock(A) {
   const face = c.hideAtStart(c.group()), hub = c.group(), h1 = c.group(), h2 = c.group(), y = A.cam0, g = [A.sky, face], pale = "#fff4d8", R = 118; Q.put(211, 0, y, { groups: [A.sky, hub], props: { 135: "1" } });
   for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, l = i % 3 ? 12 : 24; bar((R - l) * Math.sin(a), y + (R - l) * Math.cos(a), R * Math.sin(a), y + R * Math.cos(a), i % 3 ? 4 : 7, pale, "B4", 60, g); } bar(0, y - 14, 0, y + R - 14, 6, pale, "B4", 61, [...g, h1]); bar(0, y - 10, 0, y + R * 0.55, 9, pale, "B4", 61, [...g, h2]);
   SK.forEach((S, i) => { if (!i || !A.vis(S.b - 4, S.b + 5)) return; const a = xB(S.b - RACE - 0.25), t = +(c.tAt(xB(S.b)) - c.tAt(a)).toFixed(2); al(a, face, 0.6, 0.25); trg.push(K.rotate(a, h1, 1080, t, { centre: hub, ease: 1 }), K.rotate(a, h2, 90, t, { centre: hub, ease: 1 })); al(xB(S.b), face, 0, 0.3);
+    // (ahead of him and a moment late, or the gate stands in the middle of it)
+    if (S.quiet) return;   // something else is written there already (the count down to 2000)
     // (seven bars a digit here too, none over another: see-through letters show every overlap. No outline: outlined it read as something to stand on)
-    const big = c.hideAtStart(c.group()), t4 = String(S.year); for (let j = 0; j < 4; j++) for (const k of SEG[+t4[j]]) { const m = flipped(S.b), [p, q, w, h] = barOf(m ? MIRROR[k] : k, 62, 112, 17); Q.put(211, ((m ? 3 - j : j) - 1.5) * 90 + p, y + 22 + q, { ch: Q.C(S.b < 128 ? "#2a2a5c" : pale), z: "B4", zo: 62, sx: w / 30, sy: h / 30, groups: [A.sky, big] }); }
-    al(xB(S.b + 0.35), big, S.b < 128 ? 0.5 : 0.78, 0.12); al(xB(S.b + 2.25), big, 0, 0.7); });
+    const big = c.hideAtStart(c.group()), t4 = String(S.year); for (let j = 0; j < 4; j++) for (const k of SEG[+t4[j]]) { const m = flipped(S.b), [p, q, w, h] = barOf(m ? MIRROR[k] : k, 62, 112, 17); Q.put(211, 80 + ((m ? 3 - j : j) - 1.5) * 90 + p, y + 22 + q, { ch: Q.C(S.b < 128 ? "#2a2a5c" : pale), z: "B4", zo: 62, sx: w / 30, sy: h / 30, groups: [A.sky, big] }); }
+    al(xB(S.b + 0.7), big, S.b < 128 ? 0.72 : 0.8, 0.12); al(xB(S.b + 2.6), big, 0, 0.7); });
 }
 module.exports = { clock, yearAt, readCounter };
 if (require.main === module) { const { SKINS } = require("./turnskins.js"); for (let b = 0; b <= 400; b += 4) process.stdout.write(b + ":" + yearAt(SKINS, b, 400) + (b % 40 === 36 ? "\n" : "  ")); console.log(); }
