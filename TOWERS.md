@@ -75,6 +75,23 @@ left through the forest and the clock tower) and a second one turns it back.
     since, the play is the same to the press; that last drawing was not shot in GD again. Not installed (his laptop has round two), not uploaded. His verdict is open.
   - *Kits for any level:* **`tools/rig.js`** (a flat drawing with parts that turn, walk on, act and leave; `stream` = smoke, snow, bubbles), **`tools/actors.js`** (nineteen drawn
     actors; `node tools/actors.js <out>` = a sheet of them), `kit.stage` in turntower.js (a layer that stays in the view, so an actor goes where it is told to).
+- **Round five: his own timeline** (2026-12-24, on round four: microbes and dinosaurs "less copy-paste", "it looks all the same when we climb the tower", the dragon and the mammoth "too
+  draw-ish ... too cartoonish", "2028 there starts to be more robots ... build for us ... cure us ... skyscrapers ... then going into space ... 2100 teleportation ... space-time itself ... in the end
+  we invent a time machine, and in some way it all reverts back to the start"). The play is the same tick for tick (`tools/playsame.js`), the drawing is not.
+  - *First life:* **`tools/germs.js`**: six kinds of microbe, outline, colours, size, insides and wandering from a seed; no two alike. Two divide in their own time, one is swallowed; vents, mounds, fans, tubes and
+    ribbons at uneven steps; shells, a school of fish.
+  - *Dinosaurs:* what is ON the rock is another thing every few beats (`turnskins.js` marks): a spiral shell, tracks, a whole skeleton half a turn long, a nest, a fall of water, a hunter's skull, fire in the cracks.
+    Live ones are shapes in the haze. New for any turning wall: `M.poly`, `M.bar`, `M.limb` (any shape cut over the slices), `M.yAt`. The second tower the same way: a hall with dancers, a clock, stone wings, bare steel with
+    the men who build it at lunch.
+  - *No cartoon faces:* the mammoths are people with torches crossing the ice, the dragon is a siege (burning arrows, stones that hit, roofs that burn); ape, whale, arms, fish and hunter are dark shapes.
+    **Rule: an animal is a shape against the light, never a face.**
+  - *After 2000* (**`tools/turnfuture.js`**): 2028 a robot, then a crew that builds towers floor by floor; 2045 gardens, a heartbeat over the sky, and at the size gate he goes INTO a body where small machines clean sick
+    cells, one a beat; 2065 the rocket and the station; 2100 teleportation: each jump of the spider opens a ring on both floors, three times the whole world is another; 2150 a galaxy, a black hole, rings round it;
+    at beat 389 the clock turns backwards and rocket, tower, engine, ship, pyramid, ice and dinosaur go past the wrong way, until the count is 3500 million again and he lands by the first cell, his name on it.
+  - *In GD* (2026-12-24, commit d74d8e0f, PC): cleared twice, first try each time, 60 fps in all 15 stretches (1% low 55-58), loads in 0.9 s, 57 pictures looked at: nothing missing, white or over the player;
+    game vs sim 1.6 units at most. Fixed after it, drawing only (not shot again): two labels of the counter over each other while they swap; the folds before and after the body did not reach the middle. Left:
+    GD's percentage touches the counter's corner while the picture is turned round. Not installed, not uploaded; his verdict is open.
+  - Looked wrong and changed: sick cells with spikes read as saws; white towers glared round the player; round smoke puffs read as orbs. 170k objects (143k before).
 - **Not done:** no random floors (three rooms per floor would triple the objects), no lives.
 
 ## B. The doll house tower (GDLM 124, `tools/dollhouse.js`, rooms in `tools/dollrooms.js`)
