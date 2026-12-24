@@ -144,7 +144,15 @@ function stepcube(o) {
   const KD = () => SEGS.length ? d : o.knobD != null ? o.knobD : o.tier0 != null ? o.tier0 : d;
   // the harder+ rules (the v2-derived floor, two-sided spike jumps, the fitted spike weighted up) go by the tier AS ASKED, as the
   // speed does: tier_calib moves a "harder" step cube to d 0.89, and with the rules on d they switched off while it ran at 2x
-  const HI = () => KD() >= (DS.hiFrom != null ? DS.hiFrom : M === "cube" || M === "robot" ? 0.7 : 1) - 1e-9;
+  // (a cube / robot at EVERY tier since 2026-12-24, g277: with its windows from the tier's floor alone an Easy / Normal cube came out .3-.4 as
+  // hard as asked, every click wide open, or one accidental 60 ms click made the whole piece; LOWMS keeps the low tiers' clicks fair)
+  const HI = () => KD() >= (DS.hiFrom != null ? DS.hiFrom : M === "cube" || M === "robot" ? 0 : 1) - 1e-9;
+  // the tightest a click is ever asked for: Easy 140 ms (two spikes at 1x), Normal 100 (two and a small one), from Hard up 45;
+  // an Easy robot 185: v2's timing spread is 1.5 x as wide for it. RCALM = the Easy robot, whose spike runs are sized by the window its PLAYER has
+  // (hold and moment both free); tried at Normal too and worse there (.54 of the target against .74): in a run of jumps v2 lets the player move
+  // the jump before as well, so 183 ms on its own reads as 265 (2026-12-24)
+  const RCALM = () => M === "robot" && KD() < 0.2;
+  const LOWMS = () => { const k = KD(), [e, n] = [M === "robot" ? 185 : 140, 100]; return k >= 0.7 - 1e-9 ? 45 : k >= 0.35 ? n + (45 - n) * (k - 0.35) / 0.35 : e + (n - e) * Math.max(0, k) / 0.35; };
   const SPB = { "0.5x": 8.372, "1x": 10.386, "2x": 12.914, "3x": 15.6 };
   const SPN = o.speedName || (o.speed ? Object.keys(SPB).reduce((b, k) => Math.abs(SPB[k] / SPB["1x"] - o.speed) < Math.abs(SPB[b] / SPB["1x"] - o.speed) ? k : b, "1x")
     : (M === "cube" || M === "robot") && (o.design || {}).speed !== false ? (KD() >= 1.4 - 1e-9 ? "3x" : KD() >= 1 - 1e-9 ? "2x" : "1x") : "1x");
@@ -174,9 +182,11 @@ function stepcube(o) {
     // (2026-12-23: as if every click carried its share; the eased dashes and the steps after them carry none, so while the piece is
     // behind its target the clicks that can be tight take up to CATCH x their share, by how far behind it is)
     const CATCH = DS.catchUp != null ? +DS.catchUp : 1.8, el = STRAIN.t0 == null || STRAIN_ON() !== true ? 0 : Math.max(1.5, (tau(xNow()) - STRAIN.t0 + PAD()) / CPS0), more = el ? Math.max(1, Math.min(CATCH, 2 - STRAIN.cost / el / r)) : 1;
-    const c = (r * more / STRAIN_K * gap - 0.0011) / k; if (c <= 0) return Infinity; const e = Math.pow(10, -c);
-    let lo = 1, hi = 600; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (erf(m / 2 / (SIGMA * Math.SQRT2)) < e) lo = m; else hi = m; }
-    return Math.max(45, hi); };
+    // (an Easy robot, 2026-12-24, g277: v2 widens its timing SPREAD 1.5 x, it does not multiply the cost: 217 ms costs .0033, 163 ms .013)
+    const wide = RCALM(), sg = wide ? SIGMA * k : SIGMA;
+    const c = wide ? r * more / STRAIN_K * gap - 0.0011 * k : (r * more / STRAIN_K * gap - 0.0011) / k; if (c <= 0) return Infinity; const e = Math.pow(10, -c);
+    let lo = 1, hi = 600; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (erf(m / 2 / (sg * Math.SQRT2)) < e) lo = m; else hi = m; }
+    return Math.max(LOWMS(), hi); };
   const winMs = () => (M === "cube" || M === "robot") && HI() && DS.need !== false ? Math.min(winMs0(), needMs()) : winMs0();
   const winMs0 = () => { if (d <= 0) return 300; for (let i = 1; i < WMS.length; i++) if (d <= WMS[i][0]) { const [a, x] = WMS[i - 1], [b, y] = WMS[i]; return x + (y - x) * (d - a) / (b - a); } return 100; };
   const delta = () => DS.delta != null ? DS.delta : 0.375 * winMs() / 1000 * CPS;
@@ -410,7 +420,7 @@ function stepcube(o) {
     // usually look a bit too hard. Let's nerf almost all of the dash usages. Because the jump into the dash orb plus the timing in
     // general, it's not that easy": three timings in one move. design.dashEase: 0 = the old tight dash; tools/dashease.js measures it)
     const DEASE = DS.dashEase != null ? +DS.dashEase : d >= 1.3 ? 0.7 : 1;
-    const DL = (a === "dash" ? 0.6 + 0.55 * DEASE : /^j|orb/.test(a) ? 0.6 : 1) * delta();
+    const DL = (a === "dash" ? 0.6 + 0.55 * DEASE : /^j|orb/.test(a) ? 0.6 : RCALM() && a === "spike" ? 0.33 : 1) * delta();   // (an Easy robot's spike: moved WITH its hold, which a player would change too, so only a little; its fairness is SPIKELIM's, on the player's own window)
     const n0 = presses.slice(), u = ud, keep = (q) => q, ST0 = EASED ? 0 : steer(), TL = (st => a === "dash" && DEASE > 0 ? null : st > 0 ? tightL(/^j|orb|dash/.test(a)) : st < 0 ? null : R.chance(tightShare()) ? tightL(/^j|orb|dash/.test(a)) : null)(ST0);
     // TWO-SIDED when the piece is under its target (steer > 0) from harder up, cube / robot spike jumps: moved by +-TL it must die
     // BOTH ways (2026-12-10: "one side" let a jump with a 250 ms window through as tight -- the press near one edge, the other
@@ -462,10 +472,17 @@ function stepcube(o) {
     // press at its middle, so the window comes out of the geometry, not 1-3 spikes drawn by chance. design.spikeFit: false = off
     const runsOf = hd => { if (rep && rep.pat) { const T = spikeTable(M, SPN_NOW, hd, MINI); if (T[rep.pat]) return [{ pat: rep.pat, n: rep.pat.length, m: -(T[rep.pat][0] + T[rep.pat][1]) / 2 }]; }   // a motif repeats the same run
       if (rep && rep.n) return [rep.n]; const N0 = 1 + R.int(0, d >= 0.6 ? 2 : 1); if (TL == null || DS.spikeFit === false) return [N0];
-      const T = spikeTable(M, SPN_NOW, hd, MINI), want = winMs() / 1000 * CPS * (ST0 > 0 ? 0.85 : 1), lo = 2 * DL;   // under target: the tighter run   // columns: the tier's window; the +-delta check's least
-      const fit = Object.keys(T).filter(n => T[n] && T[n][1] - T[n][0] >= lo).sort((x, y) => Math.abs(T[x][1] - T[x][0] - want) - Math.abs(T[y][1] - T[y][0] - want));
-      return fit.length ? fit.slice(0, 3).map(pat => ({ pat, n: pat.length, m: -(T[pat][0] + T[pat][1]) / 2 })) : [N0]; };
-    if (a === "spike") for (const hd of HOLDS) for (const NN of runsOf(hd)) { const N = NN.n || NN;
+      const T = spikeTable(M, SPN_NOW, hd, MINI), want = Math.max(winMs() * (ST0 > 0 ? 0.85 : 1), RCALM() ? LOWMS() : 0) / 1000 * CPS, lo = 2 * DL;   // under target: the tighter run   // columns: the tier's window; the +-delta check's least
+      // a robot's player picks the hold as well as the moment, so at Easy a run is weighed by the window that leaves (measured on flat
+      // ground against v2, 24 of 24 within 10 ms: the late side with the best hold + the early side and 57 ms, 200 at most; 2026-12-24, g277)
+      const mine = RCALM(), HT = mine ? [0.4, 1.1, 1.8, 2.5].map(h => spikeTable(M, SPN_NOW, h, MINI)) : null;
+      const wide = n => { const w = T[n][1] - T[n][0]; if (!mine) return w; const m = (T[n][0] + T[n][1]) / 2, q = HT.map(t => t[n]).filter(Boolean);
+        return Math.min(0.2 * CPS, m - Math.min(...q.map(t => t[0])) + 0.057 * CPS) + Math.max(...q.map(t => t[1])) - m; };
+      const fit = Object.keys(T).filter(n => T[n] && T[n][1] - T[n][0] >= (mine ? Math.min(lo, 0.45) : lo)).sort((x, y) => Math.abs(wide(x) - want) - Math.abs(wide(y) - want));
+      return fit.length ? fit.slice(0, 3).map(pat => ({ pat, n: pat.length, m: -(T[pat][0] + T[pat][1]) / 2, off: Math.abs(wide(pat) - want) })) : [N0]; };
+    // (an Easy robot: the hold whose best run comes nearest the wanted window first, not any hold)
+    const HOLDS1 = a === "spike" && RCALM() && TL != null && !rep ? HOLDS.map(h => [h, runsOf(h)[0].off]).sort((x, y) => (x[1] == null ? 99 : x[1]) - (y[1] == null ? 99 : y[1])).map(x => x[0]) : HOLDS;
+    if (a === "spike") for (const hd of HOLDS1) for (const NN of runsOf(hd)) { const N = NN.n || NN;
       // a fitted run sits under the middle of the measured arc (its first spike round mid - N / 2), else 1-3 columns after the press
       // and the press moves by up to half a column, either way, so the run is centred under it (it only moved later, up to 96 ms off its beat, 2026-12-23) (cells are whole columns; at 3x one is 64 ms)
       const KS = NN.m != null ? [...new Set([Math.round(p + NN.m), Math.ceil(p + NN.m), Math.ceil(p + NN.m) + 1])] : shuffle([1, 2, 3]).map(x => C0 + x - (N > 2 ? 1 : 0));
@@ -771,11 +788,14 @@ function stepcube(o) {
     set(pillars, q.p); set(items, q.i); set(side, q.s); set(presses, q.pr); set(actions, q.a); set(steps, q.st); set(PRICE, q.c); set(WINS, q.w);
     cur = q.cur; ud = q.ud; h = q.h; land = q.land; STRAIN.cost = q.cost; STRAIN.t0 = q.t0; };
   // (a robot's letting go is timed too: 67-96 ms releases made a Harder robot 1.7 x its tier; never under 85 ms below Insane)
-  const SPIKELIM = () => M === "robot" ? Math.max(SPIKEW * winMs(), SPIKEW > 0 && KD() < 1.2 ? 85 : 0) : SPIKEW * winMs();
-  const spiky = w0 => { const lim = SPIKELIM(); return WINS.some((w, i) => w != null && w < lim && !(w0[i] != null && w0[i] < lim)); };
+  const SPIKELIM = () => M === "robot" ? Math.max(SPIKEW * winMs(), SPIKEW > 0 && KD() < 1.2 ? (KD() < 0.7 - 1e-9 ? Math.max(85, (RCALM() ? 0.75 : 0.9) * LOWMS()) : 85) : 0) : SPIKEW * winMs();
+  // and under Hard no click costs more than half of what the whole piece may (2026-12-24, g277: a two-and-a-half spike jump is fair at
+  // Normal, the same jump upside down or cut short by the drop after it was most of the piece)
+  const dear = c0 => { const r = KD() < 0.7 - 1e-9 && (M === "cube" || M === "robot") ? tgtRate() : null; if (!r) return false; const cap = 0.5 * r * W / CPS0; return PRICE.some((c, i) => c > cap && !(c0[i] > cap)); };
+  const spiky = (w0, c0) => { if (c0 && dear(c0)) return true; const lim = SPIKELIM(); return WINS.some((w, i) => w != null && w < lim && !(w0[i] != null && w0[i] < lim)); };
   // a move with no click (a drop, a pad hop) taken back when it narrows the click before it
   const commitSafe = (pl, a) => { if (!(SPIKEW > 0) || !STRAIN_ON()) { commit(pl, a); return true; } const b = snap(); commit(pl, a); measure(presses.length, b.land);
-    if (!spiky(b.w)) return true; restore(b); return false; };
+    if (!spiky(b.w, b.c)) return true; restore(b); return false; };
   let undoAt = null, undoN = 0;
   const TRIES = {}, GOT = {}; let udFrom = 0, runN = 0, last = null, lastPl = null, x = beatCol(4 + R() * 1.5, 3.2), flips = 0;
   const segAt = [];
@@ -926,7 +946,7 @@ function stepcube(o) {
       if (!pl) { if (scripted) { if (++S.missed > 8) { S.skipped = (S.skipped || []).concat([S.q.shift()]); S.missed = 0; } else break; } else if (dueGo && a === due) { if (++S.dMiss <= 3) break; S.dMiss = 0; } else if (motifGo && a === last && order[0] === a) { if (++S.mMiss <= 4) break; S.mMiss = 0; } continue; }   // scripted: wait a column, no filler (in a row) GOT[a] = (GOT[a] || 0) + 1;
       const ud0 = ud, nPrev = presses.length, from0 = land, back0 = SPIKEW > 0 && STRAIN_ON() && !scripted && !dueGo && !motifGo ? snap() : null, ab = a.split(":")[0];
       commit(pl, ab); measure(nPrev, Math.min(from0, ps(pl.presses ? pl.presses[nPrev] ?? pl.presses[pl.presses.length - 1] : from0)));
-      if (back0 && spiky(back0.w)) { if (undoAt !== from0) { undoAt = from0; undoN = 0; } if (undoN < 5) { undoN++; restore(back0); TRIES.spiky = (TRIES.spiky || 0) + 1; continue; } }
+      if (back0 && spiky(back0.w, back0.c)) { if (undoAt !== from0) { undoAt = from0; undoN = 0; } if (undoN < 5) { undoN++; restore(back0); TRIES.spiky = (TRIES.spiky || 0) + 1; continue; } }
       if (phRep && a === phRep.a) phHit++; phraseKeep(ab, ps(pl.presses ? pl.presses[nPrev] ?? x : x), pl);
       if (scripted) { S.q.shift(); S.missed = 0; } S.mMiss = 0; S.dMiss = 0; S.n[ab] = (S.n[ab] || 0) + 1; if (ORB_ACTS.has(ab)) ORBN++;
       runN = ab === last ? runN + 1 : 1; if (runN === 1 && mot) S.runWant = mot[0] + Math.floor(R() * (mot[1] - mot[0] + 1));

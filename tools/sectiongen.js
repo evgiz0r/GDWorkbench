@@ -2808,8 +2808,12 @@ function pieceActions(key, z) {
     if (best && best.n <= 24) INC.carryWindows(best.W.w, L.w, best.n ? INC.influence(best.W.w, L.w, best.d, best.W.h, L.h) : { none: true }, best.d);
     PIECE_WORLDS.unshift({ key, w: L.w, h: L.h }); if (PIECE_WORLDS.length > 6) PIECE_WORLDS.pop(); }
   return GD.difficulty(L.w, { events: L.ev }, { raw: true, route: false }).actions; }
-function playerWins(key, z) { if (typeof window !== "undefined" || typeof require !== "function") return null;
-  try { return pieceActions(key, z).filter(a => a.type !== "release" && a.mode === z.mode).map(a => Math.round(a.ms)); } catch (e) { return null; } }
+// (a robot's letting go is timed as its press is, and v2 prices it so: without it a saw put in "beside the path" took a Normal robot's
+// release from 400 to 83 ms, 40% of a whole level's difficulty in one spot, and no pass saw it; 2026-12-24, g277)
+// (under Hard only: from Hard up tight releases are the tier's; pressesOnly = one number a press, for a pass that counts them against z.presses)
+const timed = (z, pressesOnly) => a => (a.type !== "release" || (z.mode === "robot" && !pressesOnly && z.asKnob < 0.7 - 1e-9)) && a.mode === z.mode;
+function playerWins(key, z, pressesOnly) { if (typeof window !== "undefined" || typeof require !== "function") return null;
+  try { return pieceActions(key, z).filter(timed(z, pressesOnly)).map(a => Math.round(a.ms)); } catch (e) { return null; } }
 // the player's side of each tap in ticks (early = press - first tick that works, late = last tick - press; later presses
 // re-planned, lib/difficulty.js), in press order; null in the page or when it fails
 // does the piece z2 take one of its presses' player windows (pw0 = them before) under its own and TIGHT_TIER x the tier's target?
@@ -2982,11 +2986,11 @@ function loosePass(key, r, LC, targetMs, speed = 1) {
       if (best) { r.map = best.map; r.offsets = best.o; S = best.S2; tuned.push([+r.presses[i].toFixed(2), sg < 0 ? "early" : "late", "loose " + best.k, 0, n, sg > 0 ? S[i].l : S[i].e]); } } }
   if (tuned.length !== (r.tuned || []).length) { r.tuned = tuned; const c = q(r); if (c.path) r.path = c.path; } }
 function tuneRounds(key, r, LC, targetMs, speed = 1) {
-  const map0 = r.map, off0 = r.offsets, path0 = r.path, pw = playerWins(key, r), skip = new Set();
+  const map0 = r.map, off0 = r.offsets, path0 = r.path, pw = playerWins(key, r, true), skip = new Set();
   for (let round = 0; round < 3; round++) {
     tuneOnce(key, r, LC, targetMs, speed, skip);
     if (!pw || !r.tuned || pw.length !== r.presses.length) return;
-    const pw2 = playerWins(key, r); if (!pw2 || pw2.length !== pw.length) return;
+    const pw2 = playerWins(key, r, true); if (!pw2 || pw2.length !== pw.length) return;
     const srt = pw2.slice().sort((a, b) => a - b), m = srt[srt.length >> 1];
     const bad = pw2.map((ms, i) => i).filter(i => pw2[i] < pw[i] - 8 && pw2[i] < 0.6 * m && pw2[i] < 0.75 * targetMs && !skip.has(i));   // (tools/winspread.js's outlier rule: a press tightened TO the tier's target in a loose piece is the knob's job, not a regression)
     if (ENV.KNOBDBG) console.error("player", pw.join(" "), "->", pw2.join(" "), "bad", bad.join(","));
@@ -4208,6 +4212,7 @@ function make0(key, opts = {}) {
     if (["ball", "spider"].includes(r.mode)) for (let i = 0; i + 1 < r.presses.length; i++) unhold(key, r, LC2, i, i + 1); }
   if (LC2 && r.presses && r.planOk && !r.dual && (r.mode === "ship" || r.mode === "wave") && opts.hazFill !== false && !r.isles)   // (a smooth ship flies round structures of its own, not saws strewn between them: Evgeni 2026-12-23, "these random saws in the ship also look meh")
     hazFill(key, r, LC2, o.tier0 ?? (typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2));
+  if (r.mode === "robot" && o.knobD != null) r.asKnob = o.knobD;   // the tier as asked, for the passes below (timed(): a robot's releases)
   if (LC2 && r.presses && r.planOk && !r.dual && opts.blockers > 0) r.blockers = blockers(key, r, LC2, Math.min(1, +opts.blockers), o.seed, roomFloor(opts));
   // release windows (opts.releaseWin; Evgeni 2026-11-30: "you click and have to release not to jump again ... from a blue orb
   // close to the ground its sometimes really really hard"): how long each press may stay down, for typebuild's seed score
